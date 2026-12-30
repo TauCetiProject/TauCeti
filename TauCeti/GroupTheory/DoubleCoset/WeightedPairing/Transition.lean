@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.Coset.ConjCover
 public import TauCeti.GroupTheory.DoubleCoset.WeightedPairing.Adjoint
 public import TauCeti.LinearAlgebra.End.Preserving
 public import TauCeti.RingTheory.AdicCompletion.FactorialPower
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.RingTheory.Ideal.Quotient.Index
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+import TauCeti.Algebra.Algebra.Subalgebra.LinearMap
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.Finiteness.Cardinality
 
@@ -28,28 +31,42 @@ characterized by
 
 `(t_U f)|_V = t (f|_V)`
 
-(`TauCeti.heckeTransition_apply_comp`). It sends `[Vgᵢ V]` to `[Ugᵢ U]` and is surjective.
+(`TauCeti.heckeTransition_apply_comp`). It sends `[Vgᵢ V]` to `[Ugᵢ U]` and is surjective. For
+`V = U` it is the identity, and for levels `W ≤ V ≤ U` the transition maps compose
+(`TauCeti.heckeTransition_self`, `TauCeti.heckeTransition_comp_heckeTransition`).
 
-If the same conditions hold for the `gᵢ⁻¹`, the level trace `tr` from `V`-orbits to `U`-orbits
-intertwines `t` with `t_U` (`TauCeti.levelTrace_heckeTransition`):
+If `V` has finite index in `U` and also `V ∩ gᵢ⁻¹Ugᵢ ≤ gᵢ⁻¹Vgᵢ` for each `i`, the level trace `tr`
+from `V`-orbits to `U`-orbits intertwines `t` with `t_U` (`TauCeti.levelTrace_heckeTransition`):
 
 `tr (t h) = t_U (tr h)`.
 
-For the adjoint operators `t⁺` of the stabiliser-weighted pairings no further condition is needed:
-when the pairings at both levels are perfect, the adjunction of trace and pullback turns the
-characterization of `t_U` into `tr (t⁺ h) = (t_U)⁺ (tr h)`
-(`TauCeti.levelTrace_adjointAlgEquiv_heckeTransition`).
+For the adjoint operators `t⁺` of the stabiliser-weighted pairings no condition on the `gᵢ⁻¹` is
+needed: when the pairings at both levels are perfect and `V` has finite index in `U`, the
+adjunction of trace and pullback turns the characterization of `t_U` into
+`tr (t⁺ h) = (t_U)⁺ (tr h)` (`TauCeti.levelTrace_adjointAlgEquiv_heckeTransition`).
 
-Over an adically complete noetherian coefficient ring with finite residue ring, the transition map
-carries the factorial idempotent `lim t^{n!}` of `t`, the ordinary projector of `t`, to that of
-`t_U` (`TauCeti.heckeTransition_factorialIdempotent`). So, under the conditions for the `gᵢ⁻¹`, the
-trace commutes with the ordinary projectors: `tr (e_t h) = e_{t_U} (tr h)`
+Over an adically complete noetherian coefficient ring with finite residue ring, and with finitely
+many `V`-orbits, the transition map carries the factorial idempotent `e_t = lim t^{n!}` of `t`, the
+ordinary projector of `t`, to that of `t_U` (`TauCeti.heckeTransition_factorialIdempotent`). Let
+`V` have finite index in `U`. Then the trace commutes with the adjoint projectors,
+`tr (e_t⁺ h) = (e_{t_U})⁺ (tr h)`, when the pairings at both levels are perfect
+(`TauCeti.levelTrace_adjointAlgEquiv_factorialIdempotent`), and with the projectors themselves,
+`tr (e_t h) = e_{t_U} (tr h)`, under the condition on the `gᵢ⁻¹`
 (`TauCeti.levelTrace_factorialIdempotent`).
 
-On the definite quaternionic class sets `X(U) = D^× \ G(𝔸_f) / U` of Skinner and Wiles, with
-`V = U_b ⊆ U = U_a`, these are the transition maps `T(U_b, 𝒪) → T(U_a, 𝒪)` and the compatibility
-of the trace `tr(U_b, U_a)` with `t`, `t⁺` and the ordinary projector `e`; see
-`TauCeti.GroupTheory.DoubleCoset.WeightedPairing` for how `X(U)` is an orbit space of this kind.
+## The tower of `p`-power levels
+
+On the definite quaternionic class sets `X(U) = D^× \ G(𝔸_f) / U` of Skinner and Wiles, let
+`V = U_b ⊆ U = U_a` for `b > a ≥ 1`, where at `p` the matrices in `U_a` are upper triangular
+unipotent modulo `p^a`. The operator `T₀(p)` commutes with pullback, so it is `[UgU]` for
+`g = diag(1, p)⁻¹` in the normalization used here. The conditions on `g` hold, but the condition on
+`g⁻¹` fails: the lower unipotent matrix with lower left entry `p^b` lies in `V ∩ g⁻¹Ug` and not in
+`g⁻¹Vg`. So for a Hecke algebra containing `T₀(p)` this file gives the transition map
+`T(U_b, 𝒪) → T(U_a, 𝒪)` and the compatibility of the trace with `t⁺` and with the adjoint `e⁺` of
+the ordinary projector `e` of `T₀(p)`, but not with `T₀(p)` or `e`. The condition on `g⁻¹` does hold
+for the operators `T(ℓ)` and `S(ℓ)` away from `p` at which the two levels agree, and for the diamond
+operators. See `TauCeti.GroupTheory.DoubleCoset.WeightedPairing` for how `X(U)` is an orbit space of
+this kind.
 
 ## Main definitions
 
@@ -61,11 +78,15 @@ of the trace `tr(U_b, U_a)` with `t`, `t⁺` and the ordinary projector `e`; see
   characterized by `(t_U f)|_V = t (f|_V)`.
 * `TauCeti.heckeTransition_heckeOperatorLinearMap`: it sends `[Vgᵢ V]` to `[Ugᵢ U]`.
 * `TauCeti.heckeTransition_surjective`: it is surjective.
+* `TauCeti.heckeTransition_self`, `TauCeti.heckeTransition_comp_heckeTransition`: the transition
+  map from a level to itself is the identity, and transition maps compose along `W ≤ V ≤ U`.
 * `TauCeti.levelTrace_heckeTransition`: `tr (t h) = t_U (tr h)`.
 * `TauCeti.levelTrace_adjointAlgEquiv_heckeTransition`,
   `TauCeti.levelTrace_heckeAdjointAlgEquiv`: `tr (t⁺ h) = (t_U)⁺ (tr h)`.
 * `TauCeti.heckeTransition_factorialIdempotent`: the transition map carries factorial idempotents
   to factorial idempotents.
+* `TauCeti.levelTrace_adjointAlgEquiv_factorialIdempotent`: `tr (e_t⁺ h) = (e_{t_U})⁺ (tr h)` for
+  the adjoints of the factorial idempotents.
 * `TauCeti.levelTrace_factorialIdempotent`: `tr (e_t h) = e_{t_U} (tr h)` for the factorial
   idempotents.
 
@@ -88,6 +109,11 @@ variable {R : Type*} [CommSemiring R] {G α : Type*} [Group G] [MulAction G α]
   {V U : Subgroup G} (hle : V ≤ U) {ι : Type*} {g : ι → G}
   [∀ i, (V ⊓ ConjAct.toConjAct (g i) • V).IsFiniteRelIndex V]
 
+/-- `LinearMap.funLeft` is precomposition. -/
+private theorem funLeft_eq_comp {X Y : Type*} (p : X → Y) (f : Y → R) :
+    LinearMap.funLeft R R p f = f ∘ p :=
+  funext (LinearMap.funLeft_apply R R p f)
+
 /-- Pullback from `U`-orbits to `V`-orbits is injective. -/
 private theorem funLeft_map_of_le_injective :
     Function.Injective (LinearMap.funLeft R R
@@ -98,8 +124,9 @@ variable (hcover : ∀ i, (U : Set G) ⊆ (V : Set G) * (ConjAct.toConjAct (g i)
   (hinf : ∀ i, V ⊓ ConjAct.toConjAct (g i) • U ≤ ConjAct.toConjAct (g i) • V)
 
 include hcover hinf in
-/-- The Hecke algebra generated by the `[Vgᵢ V]` preserves the functions pulled back from the
-`U`-orbits, when pullback carries each `[Ugᵢ U]` to `[Vgᵢ V]`. -/
+/-- If `U ⊆ V (gᵢUgᵢ⁻¹)` and `V ∩ gᵢUgᵢ⁻¹ ≤ gᵢVgᵢ⁻¹` for each `i`, so that pullback carries
+`[Ugᵢ U]` to `[Vgᵢ V]`, then the Hecke algebra generated by the `[Vgᵢ V]` preserves the functions
+pulled back from the `U`-orbits. -/
 theorem adjoin_heckeOperatorLinearMap_le_endPreserving_range :
     Algebra.adjoin R (Set.range fun i ↦ heckeOperatorLinearMap R α V (g i)) ≤
       (LinearMap.range (LinearMap.funLeft R R (Setoid.map_of_le
@@ -109,8 +136,8 @@ theorem adjoin_heckeOperatorLinearMap_le_endPreserving_range :
   rw [SetLike.mem_coe, Submodule.mem_endPreserving]
   rintro _ ⟨f, rfl⟩
   refine ⟨heckeOperator U (g i) f, ?_⟩
-  simp only [heckeOperatorLinearMap_apply]
-  exact (heckeOperator_comp_map_of_le hle (hcover i) (hinf i) f).symm
+  rw [funLeft_eq_comp, funLeft_eq_comp, heckeOperatorLinearMap_apply,
+    heckeOperator_comp_map_of_le hle (hcover i) (hinf i)]
 
 variable (R α) in
 /-- The action of the Hecke algebra at level `V` on the functions pulled back from level `U`, as
@@ -128,15 +155,11 @@ private theorem heckeTransitionEnd_apply_comp
     heckeTransitionEnd R α hle hcover hinf t f ∘
         Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le hle) =
       (t : Module.End R _) (f ∘ Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le hle)) := by
-  have h := LinearEquiv.ofInjective_symm_apply
-    (f := LinearMap.funLeft R R
-      (Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le (X := α) hle)))
-    (h := funLeft_map_of_le_injective hle)
-    (Submodule.endPreservingRestrictHom R _
-      (Subalgebra.inclusion (adjoin_heckeOperatorLinearMap_le_endPreserving_range hle hcover hinf)
-        t) (LinearEquiv.ofInjective _ (funLeft_map_of_le_injective hle) f))
-  rw [Submodule.coe_endPreservingRestrictHom_apply, LinearEquiv.ofInjective_apply] at h
-  exact h
+  rw [← funLeft_eq_comp, ← funLeft_eq_comp, heckeTransitionEnd]
+  simp only [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, LinearEquiv.conjAlgEquiv_apply,
+    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_symm]
+  rw [LinearEquiv.ofInjective_symm_apply, Submodule.coe_endPreservingRestrictHom_apply,
+    LinearEquiv.ofInjective_apply, Subalgebra.coe_inclusion]
 
 /-- An endomorphism `s` of the functions on the `U`-orbits is the action of `t` on pullbacks
 exactly when `(s f)|_V = t (f|_V)` for every `f`. -/
@@ -148,9 +171,8 @@ private theorem heckeTransitionEnd_eq_iff
         s f ∘ Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le hle) =
         (t : Module.End R _) (f ∘ Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le hle)) := by
   refine ⟨fun h f ↦ h ▸ heckeTransitionEnd_apply_comp hle hcover hinf t f, fun h ↦ ?_⟩
-  -- `funLeft` is composition, so pullback-injectivity applies to the two sides of `h f`
-  exact LinearMap.ext fun f ↦ funLeft_map_of_le_injective (R := R) hle
-    ((heckeTransitionEnd_apply_comp hle hcover hinf t f).trans (h f).symm)
+  refine LinearMap.ext fun f ↦ funLeft_map_of_le_injective (R := R) hle ?_
+  rw [funLeft_eq_comp, funLeft_eq_comp, heckeTransitionEnd_apply_comp, h f]
 
 variable [∀ i, (U ⊓ ConjAct.toConjAct (g i) • U).IsFiniteRelIndex U]
 
@@ -164,26 +186,31 @@ private theorem heckeTransitionEnd_heckeOperatorLinearMap (i : ι) :
 private theorem range_heckeTransitionEnd :
     (heckeTransitionEnd R α hle hcover hinf).range =
       Algebra.adjoin R (Set.range fun i ↦ heckeOperatorLinearMap R α U (g i)) := by
-  rw [← Algebra.map_top, ← Algebra.adjoin_adjoin_coe_preimage, AlgHom.map_adjoin]
-  congr 1
-  ext s
-  constructor
-  · rintro ⟨⟨t, ht⟩, ⟨i, rfl⟩, rfl⟩
-    exact ⟨i, (heckeTransitionEnd_heckeOperatorLinearMap hle hcover hinf i).symm⟩
-  · rintro ⟨i, rfl⟩
-    exact ⟨_, ⟨i, rfl⟩, heckeTransitionEnd_heckeOperatorLinearMap hle hcover hinf i⟩
+  rw [← Algebra.adjoin_image_eq_range _
+    (Algebra.adjoin_range_subtype_mk_eq_top fun i ↦ heckeOperatorLinearMap R α V (g i)),
+    ← Set.range_comp]
+  simp only [Function.comp_def, heckeTransitionEnd_heckeOperatorLinearMap]
 
 variable (R α) in
 /-- **The transition map of Hecke algebras** `t ↦ t_U`, from the algebra generated by the Hecke
-operators `[Vgᵢ V]` at level `V` to the algebra generated by the `[Ugᵢ U]` at level `U ≥ V`, when
-pullback from `U`-orbits to `V`-orbits carries each `[Ugᵢ U]` to `[Vgᵢ V]`. It is the action of
-`t` on the functions pulled back from level `U`, characterized by `(t_U f)|_V = t (f|_V)`
+operators `[Vgᵢ V]` at level `V` to the algebra generated by the `[Ugᵢ U]` at level `U ≥ V`. It is
+defined when `U ⊆ V (gᵢUgᵢ⁻¹)` and `V ∩ gᵢUgᵢ⁻¹ ≤ gᵢVgᵢ⁻¹` for each `i`, which makes pullback from
+`U`-orbits to `V`-orbits carry `[Ugᵢ U]` to `[Vgᵢ V]`. It is the action of `t` on the functions
+pulled back from level `U`, characterized by `(t_U f)|_V = t (f|_V)`
 (`TauCeti.heckeTransition_apply_comp`). -/
 noncomputable def heckeTransition :
     Algebra.adjoin R (Set.range fun i ↦ heckeOperatorLinearMap R α V (g i)) →ₐ[R]
       Algebra.adjoin R (Set.range fun i ↦ heckeOperatorLinearMap R α U (g i)) :=
   (heckeTransitionEnd R α hle hcover hinf).codRestrict _ fun t ↦
     range_heckeTransitionEnd (R := R) (α := α) hle hcover hinf ▸ AlgHom.mem_range_self _ t
+
+/-- The transition map is the action of the Hecke algebra on pulled back functions, with values
+restricted to the Hecke algebra at level `U`. -/
+private theorem coe_heckeTransition
+    (t : Algebra.adjoin R (Set.range fun i ↦ heckeOperatorLinearMap R α V (g i))) :
+    (heckeTransition R α hle hcover hinf t : Module.End R (orbitRel.Quotient U α → R)) =
+      heckeTransitionEnd R α hle hcover hinf t :=
+  AlgHom.coe_codRestrict _ _ _ t
 
 /-- **The characterization of the transition map**: `(t_U f)|_V = t (f|_V)`, where `f|_V` is `f`
 composed with the map from `V`-orbits to `U`-orbits. -/
@@ -192,8 +219,8 @@ theorem heckeTransition_apply_comp
     (f : orbitRel.Quotient U α → R) :
     (heckeTransition R α hle hcover hinf t : Module.End R _) f ∘
         Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le hle) =
-      (t : Module.End R _) (f ∘ Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le hle)) :=
-  heckeTransitionEnd_apply_comp hle hcover hinf t f
+      (t : Module.End R _) (f ∘ Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le hle)) := by
+  rw [coe_heckeTransition, heckeTransitionEnd_apply_comp]
 
 /-- The transition map sends `t` to the unique `s` with `(s f)|_V = t (f|_V)` for every `f`. -/
 theorem heckeTransition_eq_iff
@@ -203,9 +230,7 @@ theorem heckeTransition_eq_iff
       ∀ f : orbitRel.Quotient U α → R,
         (s : Module.End R _) f ∘ Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le hle) =
         (t : Module.End R _) (f ∘ Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le hle)) := by
-  rw [← heckeTransitionEnd_eq_iff hle hcover hinf (t := t) (s := (s : Module.End R _)),
-    ← Subtype.coe_inj]
-  rfl
+  rw [← heckeTransitionEnd_eq_iff hle hcover hinf, ← Subtype.coe_inj, coe_heckeTransition]
 
 /-- **The transition map sends `[Vgᵢ V]` to `[Ugᵢ U]`.** -/
 @[simp]
@@ -213,7 +238,8 @@ theorem heckeTransition_heckeOperatorLinearMap (i : ι) :
     heckeTransition R α hle hcover hinf
         ⟨heckeOperatorLinearMap R α V (g i), Algebra.subset_adjoin ⟨i, rfl⟩⟩ =
       ⟨heckeOperatorLinearMap R α U (g i), Algebra.subset_adjoin ⟨i, rfl⟩⟩ :=
-  Subtype.ext (heckeTransitionEnd_heckeOperatorLinearMap hle hcover hinf i)
+  Subtype.ext <| by
+    rw [coe_heckeTransition, heckeTransitionEnd_heckeOperatorLinearMap]
 
 variable (R α) in
 /-- **The transition map is surjective.** -/
@@ -221,42 +247,110 @@ theorem heckeTransition_surjective :
     Function.Surjective (heckeTransition R α hle hcover hinf) := by
   rintro ⟨s, hs⟩
   obtain ⟨t, ht⟩ := (range_heckeTransitionEnd (R := R) (α := α) hle hcover hinf).ge hs
-  exact ⟨t, Subtype.ext ht⟩
+  exact ⟨t, Subtype.ext ((coe_heckeTransition hle hcover hinf t).trans ht)⟩
 
 variable [V.IsFiniteRelIndex U]
-  (hcover' : ∀ i, (U : Set G) ⊆ (V : Set G) * (ConjAct.toConjAct (g i)⁻¹ • U : Subgroup G))
   (hinf' : ∀ i, V ⊓ ConjAct.toConjAct (g i)⁻¹ • U ≤ ConjAct.toConjAct (g i)⁻¹ • V)
 
-include hcover' hinf' in
-/-- **The level trace intertwines the Hecke algebras at two levels.** If pullback carries each
-`[Ugᵢ U]` to `[Vgᵢ V]` and each `[Ugᵢ⁻¹U]` to `[Vgᵢ⁻¹V]`, and `V` has finite index in `U`, then
-`tr (t h) = t_U (tr h)` for every `t` in the Hecke algebra at level `V`, where `tr` is the level
-trace from `V`-orbits to `U`-orbits and `t_U` the image of `t` under the transition map. -/
+include hinf' in
+/-- **The level trace intertwines the Hecke algebras at two levels.** Suppose that `V` has finite
+index in `U`, that `U ⊆ V (gᵢUgᵢ⁻¹)` and `V ∩ gᵢUgᵢ⁻¹ ≤ gᵢVgᵢ⁻¹` for each `i`, so that the
+transition map is defined, and that also `V ∩ gᵢ⁻¹Ugᵢ ≤ gᵢ⁻¹Vgᵢ`. Then `tr (t h) = t_U (tr h)` for
+every `t` in the Hecke algebra at level `V`, where `tr` is the level trace from `V`-orbits to
+`U`-orbits and `t_U` the image of `t` under the transition map.
+
+The condition on the `gᵢ⁻¹` fails for the operator `T₀(p)` between distinct `p`-power levels, as
+explained in the module docstring; there `TauCeti.levelTrace_adjointAlgEquiv_heckeTransition`
+applies. -/
 theorem levelTrace_heckeTransition
     (t : Algebra.adjoin R (Set.range fun i ↦ heckeOperatorLinearMap R α V (g i)))
     (h : orbitRel.Quotient V α → R) :
     levelTrace V U ((t : Module.End R _) h) =
       (heckeTransition R α hle hcover hinf t : Module.End R _) (levelTrace V U h) := by
-  obtain ⟨t, ht⟩ := t
-  induction ht using Algebra.adjoin_induction generalizing h with
-  | mem x hx =>
-    obtain ⟨i, rfl⟩ := hx
-    rw [heckeTransition_heckeOperatorLinearMap]
-    simpa using levelTrace_heckeOperator hle (hcover' i) (hinf' i) h
-  | algebraMap r =>
-    rw [Subalgebra.mk_algebraMap, AlgHom.commutes]
-    simp only [Subalgebra.coe_algebraMap, Module.algebraMap_end_apply]
-    exact levelTrace_smul V U r h
-  | add x y hx hy ihx ihy =>
-    dsimp only at ihx ihy ⊢
-    rw [← AddMemClass.mk_add_mk (hx := hx) (hy := hy), map_add, Subalgebra.coe_add,
-      LinearMap.add_apply, LinearMap.add_apply, levelTrace_add, ihx, ihy]
-  | mul x y hx hy ihx ihy =>
-    dsimp only at ihx ihy ⊢
-    rw [← MulMemClass.mk_mul_mk (hx := hx) (hy := hy), map_mul, Subalgebra.coe_mul,
-      mul_apply_eq_comp, mul_apply_eq_comp, ← ihy, ← ihx]
+  -- let the Hecke algebra at level `V` act on functions on `U`-orbits through the transition map
+  let φ := heckeTransition R α hle hcover hinf
+  let := Module.compHom (orbitRel.Quotient U α → R) φ.toRingHom
+  let tr : (orbitRel.Quotient V α → R) →+ (orbitRel.Quotient U α → R) :=
+    { toFun := levelTrace V U
+      map_zero' := levelTrace_zero V U
+      map_add' := levelTrace_add V U }
+  have htr (f : orbitRel.Quotient V α → R) : tr f = levelTrace V U f := rfl
+  -- the two actions, by definition of `Module.compHom` and of the action of a subalgebra of `End`
+  have hV (s : Algebra.adjoin R (Set.range fun i ↦ heckeOperatorLinearMap R α V (g i)))
+      (f : orbitRel.Quotient V α → R) : s • f = (s : Module.End R _) f := rfl
+  have hU (s : Algebra.adjoin R (Set.range fun i ↦ heckeOperatorLinearMap R α V (g i)))
+      (f : orbitRel.Quotient U α → R) : s • f = (φ s : Module.End R _) f := rfl
+  rw [← hV, ← htr, ← htr, ← hU]
+  -- it suffices to compare them on scalars and on the generators
+  refine tr.map_smul_of_adjoin_eq_top (Algebra.adjoin_range_subtype_mk_eq_top
+    fun i ↦ heckeOperatorLinearMap R α V (g i)) (fun r f ↦ ?_) ?_ t h
+  · rw [hV, hU, htr, htr, AlgHom.commutes, Subalgebra.coe_algebraMap, Subalgebra.coe_algebraMap,
+      Module.algebraMap_end_apply, Module.algebraMap_end_apply, levelTrace_smul]
+  · rintro _ ⟨i, rfl⟩ f
+    rw [hV, hU, htr, htr, heckeTransition_heckeOperatorLinearMap, heckeOperatorLinearMap_apply,
+      heckeOperatorLinearMap_apply]
+    exact levelTrace_heckeOperator hle
+      (Subgroup.subset_mul_conjAct_inv_smul hle (hcover i) (hinf i) (hinf' i)) (hinf' i) f
 
 end Transition
+
+section Functoriality
+
+variable {R : Type*} [CommSemiring R] {G α : Type*} [Group G] [MulAction G α]
+  {W V U : Subgroup G} {ι : Type*} {g : ι → G}
+  [∀ i, (V ⊓ ConjAct.toConjAct (g i) • V).IsFiniteRelIndex V]
+
+/-- **The transition map from a level to itself is the identity.** -/
+@[simp]
+theorem heckeTransition_self
+    (hcover : ∀ i, (V : Set G) ⊆ (V : Set G) * (ConjAct.toConjAct (g i) • V : Subgroup G))
+    (hinf : ∀ i, V ⊓ ConjAct.toConjAct (g i) • V ≤ ConjAct.toConjAct (g i) • V) :
+    heckeTransition R α le_rfl hcover hinf = AlgHom.id R _ := by
+  have hid : Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le (X := α) (le_refl V)) = id := by
+    funext q
+    induction q using Quotient.inductionOn with
+    | h x => rw [TauCeti.Setoid.map_of_le_mk, id]
+  refine AlgHom.ext fun t ↦ (heckeTransition_eq_iff le_rfl hcover hinf).2 fun f ↦ ?_
+  rw [hid, Function.comp_id, Function.comp_id, AlgHom.id_apply]
+
+variable [∀ i, (W ⊓ ConjAct.toConjAct (g i) • W).IsFiniteRelIndex W]
+  [∀ i, (U ⊓ ConjAct.toConjAct (g i) • U).IsFiniteRelIndex U]
+  (hWV : W ≤ V) (hVU : V ≤ U)
+  (hcover₁ : ∀ i, (V : Set G) ⊆ (W : Set G) * (ConjAct.toConjAct (g i) • V : Subgroup G))
+  (hinf₁ : ∀ i, W ⊓ ConjAct.toConjAct (g i) • V ≤ ConjAct.toConjAct (g i) • W)
+  (hcover₂ : ∀ i, (U : Set G) ⊆ (V : Set G) * (ConjAct.toConjAct (g i) • U : Subgroup G))
+  (hinf₂ : ∀ i, V ⊓ ConjAct.toConjAct (g i) • U ≤ ConjAct.toConjAct (g i) • V)
+
+/-- **Transition maps compose.** For levels `W ≤ V ≤ U`, the image in the Hecke algebra at level `U`
+of the image of `t` at level `V` is the image of `t` at level `U`. The conditions for `W ≤ U` follow
+from those for `W ≤ V` and `V ≤ U`. -/
+@[simp]
+theorem heckeTransition_heckeTransition
+    (t : Algebra.adjoin R (Set.range fun i ↦ heckeOperatorLinearMap R α W (g i))) :
+    heckeTransition R α hVU hcover₂ hinf₂ (heckeTransition R α hWV hcover₁ hinf₁ t) =
+      heckeTransition R α (hWV.trans hVU)
+        (fun i ↦ Subgroup.subset_mul_conjAct_smul_trans hVU (hcover₁ i) (hcover₂ i))
+        (fun i ↦ Subgroup.inf_conjAct_smul_le_trans hWV (hinf₁ i) (hinf₂ i)) t := by
+  -- pullback from `U`-orbits to `W`-orbits is pullback to `V`-orbits followed by pullback from them
+  have hcomp : Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le (X := α) (hWV.trans hVU)) =
+      Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le hVU) ∘
+        Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le hWV) := by
+    funext q
+    induction q using Quotient.inductionOn with
+    | h x => simp only [Function.comp_apply, TauCeti.Setoid.map_of_le_mk]
+  refine ((heckeTransition_eq_iff _ _ _).2 fun f ↦ ?_).symm
+  rw [hcomp, ← Function.comp_assoc, ← Function.comp_assoc, heckeTransition_apply_comp,
+    heckeTransition_apply_comp]
+
+/-- **Transition maps compose**, as an identity of algebra homomorphisms. -/
+theorem heckeTransition_comp_heckeTransition :
+    (heckeTransition R α hVU hcover₂ hinf₂).comp (heckeTransition R α hWV hcover₁ hinf₁) =
+      heckeTransition R α (hWV.trans hVU)
+        (fun i ↦ Subgroup.subset_mul_conjAct_smul_trans hVU (hcover₁ i) (hcover₂ i))
+        (fun i ↦ Subgroup.inf_conjAct_smul_le_trans hWV (hinf₁ i) (hinf₂ i)) :=
+  AlgHom.ext (heckeTransition_heckeTransition hWV hVU hcover₁ hinf₁ hcover₂ hinf₂)
+
+end Functoriality
 
 section Adjoint
 
@@ -274,7 +368,8 @@ variable {R : Type*} [CommSemiring R] {G α : Type*} [Group G] [MulAction G α]
 pairings at levels `V ≤ U` are perfect and `V` has finite index in `U`, then
 `tr (t⁺ h) = (t_U)⁺ (tr h)` for every `t` in the Hecke algebra at level `V`, where `⁺` is the
 adjoint for the pairing at each level and `t_U` is the image of `t` under the transition map.
-Unlike `TauCeti.levelTrace_heckeTransition`, no condition on the `gᵢ⁻¹` is needed. -/
+Unlike `TauCeti.levelTrace_heckeTransition`, no condition on the `gᵢ⁻¹` is needed, so this applies
+to `T₀(p)` between `p`-power levels. -/
 theorem levelTrace_adjointAlgEquiv_heckeTransition
     (t : Algebra.adjoin R (Set.range fun i ↦ heckeOperatorLinearMap R α V (g i)))
     (h : orbitRel.Quotient V α → R) :
@@ -325,8 +420,8 @@ variable {R : Type*} [CommRing R] (I : Ideal R) [IsNoetherianRing R] [IsAdicComp
   [Finite (orbitRel.Quotient V α)]
 
 /-- **The transition map carries ordinary projectors to ordinary projectors.** Over an
-`I`-adically complete noetherian ring with finite `R ⧸ I`, the transition map sends the factorial
-idempotent `lim t^{n!}` of `t` to that of `t_U`. -/
+`I`-adically complete noetherian ring with finite `R ⧸ I`, and with finitely many `V`-orbits, the
+transition map sends the factorial idempotent `lim t^{n!}` of `t` to that of `t_U`. -/
 @[simp]
 theorem heckeTransition_factorialIdempotent
     (t : Algebra.adjoin R (Set.range fun i ↦ heckeOperatorLinearMap R α V (g i))) :
@@ -354,21 +449,42 @@ theorem heckeTransition_factorialIdempotent
     (fun _ ↦ @Submodule.finite_quotient_smul_top R _ _ _ _ hV _ _) _ _
     (heckeTransition R α hle hcover hinf) t
 
-/-- **The level trace commutes with the ordinary projectors.** Under the hypotheses of
-`TauCeti.levelTrace_heckeTransition`, over an `I`-adically complete noetherian ring with finite
-`R ⧸ I` and with finitely many `V`-orbits, `tr (e_t h) = e_{t_U} (tr h)`, where `e_t = lim t^{n!}`
-is the factorial idempotent of `t` in the Hecke algebra at level `V` and `t_U` the image of `t`
-under the transition map. -/
+/-- **The level trace commutes with the adjoints of the ordinary projectors.** Over an `I`-adically
+complete noetherian ring with finite `R ⧸ I`, if the stabiliser-weighted pairings at levels `V ≤ U`
+are perfect and `V` has finite index in `U`, then `tr (e_t⁺ h) = (e_{t_U})⁺ (tr h)`, where
+`e_t = lim t^{n!}` is the factorial idempotent of `t` in the Hecke algebra at level `V`, `t_U` is
+the image of `t` under the transition map, and `⁺` is the adjoint for the pairing at each level. No
+condition on the `gᵢ⁻¹` is needed, so this applies to the projector of `T₀(p)` between `p`-power
+levels, where `TauCeti.levelTrace_factorialIdempotent` does not. -/
+theorem levelTrace_adjointAlgEquiv_factorialIdempotent [V.IsFiniteRelIndex U]
+    [Finite (orbitRel.Quotient U α)] [(stabilizerWeightedPairingBilin V α (R := R)).IsPerfPair]
+    [(stabilizerWeightedPairingBilin U α (R := R)).IsPerfPair]
+    (t : Algebra.adjoin R (Set.range fun i ↦ heckeOperatorLinearMap R α V (g i)))
+    (h : orbitRel.Quotient V α → R) :
+    levelTrace V U ((stabilizerWeightedPairingBilin V α).adjointAlgEquiv
+        (.op (↑(I.factorialIdempotent t) : Module.End R _)) h) =
+      (stabilizerWeightedPairingBilin U α).adjointAlgEquiv
+        (.op (↑(I.factorialIdempotent (heckeTransition R α hle hcover hinf t)) : Module.End R _))
+        (levelTrace V U h) := by
+  rw [levelTrace_adjointAlgEquiv_heckeTransition hle hcover hinf,
+    heckeTransition_factorialIdempotent]
+
+/-- **The level trace commutes with the ordinary projectors** when `V ∩ gᵢ⁻¹Ugᵢ ≤ gᵢ⁻¹Vgᵢ` for each
+`i`. Under this and the other hypotheses of `TauCeti.levelTrace_heckeTransition`, over an
+`I`-adically complete noetherian ring with finite `R ⧸ I` and with finitely many `V`-orbits,
+`tr (e_t h) = e_{t_U} (tr h)`, where `e_t = lim t^{n!}` is the factorial idempotent of `t` in the
+Hecke algebra at level `V` and `t_U` the image of `t` under the transition map.
+
+The condition on the `gᵢ⁻¹` fails for the operator `T₀(p)` between distinct `p`-power levels; for
+its projector use `TauCeti.levelTrace_adjointAlgEquiv_factorialIdempotent`. -/
 theorem levelTrace_factorialIdempotent [V.IsFiniteRelIndex U]
-    (hcover' : ∀ i, (U : Set G) ⊆ (V : Set G) * (ConjAct.toConjAct (g i)⁻¹ • U : Subgroup G))
     (hinf' : ∀ i, V ⊓ ConjAct.toConjAct (g i)⁻¹ • U ≤ ConjAct.toConjAct (g i)⁻¹ • V)
     (t : Algebra.adjoin R (Set.range fun i ↦ heckeOperatorLinearMap R α V (g i)))
     (h : orbitRel.Quotient V α → R) :
     levelTrace V U ((↑(I.factorialIdempotent t) : Module.End R _) h) =
       (↑(I.factorialIdempotent (heckeTransition R α hle hcover hinf t)) : Module.End R _)
         (levelTrace V U h) := by
-  rw [levelTrace_heckeTransition hle hcover hinf hcover' hinf',
-    heckeTransition_factorialIdempotent]
+  rw [levelTrace_heckeTransition hle hcover hinf hinf', heckeTransition_factorialIdempotent]
 
 end Ordinary
 
