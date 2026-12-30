@@ -29,16 +29,16 @@ open scoped Real
 namespace TauCeti.Examples.LozengeIncompleteBetaProcess
 
 /-- `0 < 1/3`, the coordinates of the slope `(1/3, 1/3)`. -/
-theorem third_pos : (0 : ℝ) < 1 / 3 := by norm_num
+private theorem third_pos : (0 : ℝ) < 1 / 3 := by norm_num
 
 /-- `1/3 + 1/3 < 1`: the slope `(1/3, 1/3)` is interior. -/
-theorem third_add_third_lt : (1 / 3 : ℝ) + 1 / 3 < 1 := by norm_num
+private theorem third_add_third_lt : (1 / 3 : ℝ) + 1 / 3 < 1 := by norm_num
 
 /-- **At `ξ = e^{πi/3}` the incomplete beta process is the uniform measure**: the determinantal
 measure of the weights `(1, 1, 1)`. -/
 theorem incompleteBetaProcess_third :
     incompleteBetaProcess (complexSlope (1 / 3) (1 / 3))
-        (im_complexSlope_pos third_pos third_pos third_add_third_lt) =
+        (im_complexSlope_pos (by norm_num) (by norm_num) (by norm_num)) =
       lozengeLiquidMeasure (fun _ => 1) LozengeCharFun.isLiquidWeights_one_one_one :=
   incompleteBetaProcess_eq_lozengeLiquidMeasure _ _
     (by rw [norm_one_sub_complexSlope_third, mul_one]) (by rw [norm_complexSlope_third, mul_one])
@@ -54,7 +54,7 @@ example : lozengeSlope (incompleteBetaProcess (complexSlope (1 / 3) (1 / 3))
 `2/9 − √3/(6π)`, computed from the incomplete beta kernel. -/
 theorem incompleteBetaProcess_third_real_setOf_vertical_pair :
     (incompleteBetaProcess (complexSlope (1 / 3) (1 / 3))
-        (im_complexSlope_pos third_pos third_pos third_add_third_lt) :
+        (im_complexSlope_pos (by norm_num) (by norm_num) (by norm_num)) :
       Measure (TriEdge → Bool)).real
         {ω | ω ⟨(0, 0), 0⟩ = true ∧ ω ⟨(0, 1), 0⟩ = true} = 2 / 9 - √3 / (6 * π) := by
   have hv : Function.Injective (![(0, 0), (0, 1)] : Fin 2 → ℤ × ℤ) := by
@@ -80,17 +80,17 @@ theorem incompleteBetaProcess_half_real_setOf_row_pair {t : ℝ} (ht : 0 < t) (h
   simp only [Fin.forall_fin_two, Matrix.cons_val_zero, Matrix.cons_val_one] at h
   exact_mod_cast h
 
--- The same value is the determinant of the discrete sine kernel at density `1/2`.
-example : (Matrix.of fun i j : Fin 2 => (1 / 2 : ℝ) *
-    Real.sinc (π * (1 / 2) * ((![0, 1] : Fin 2 → ℤ) i - (![0, 1] : Fin 2 → ℤ) j))).det =
+-- The same value is the determinant of the discrete sine kernel at density `1/2`, as in
+-- `TauCeti.incompleteBetaProcess_real_setOf_forall_row`.
+example : (Matrix.of fun i j : Fin 2 =>
+    discreteSineKernel (1 / 2) ((![0, 1] : Fin 2 → ℤ) i - (![0, 1] : Fin 2 → ℤ) j)).det =
       1 / 4 - 1 / π ^ 2 := by
-  have h : Real.sinc (π * (1 / 2)) = 2 / π := by
-    rw [Real.sinc_of_ne_zero (by positivity), mul_one_div, Real.sin_pi_div_two]
-    field_simp
+  have h : discreteSineKernel (1 / 2) 1 = 1 / π := by
+    rw [discreteSineKernel_of_ne_zero _ one_ne_zero, Int.cast_one, mul_one, mul_one,
+      mul_one_div, Real.sin_pi_div_two]
+  have h' : discreteSineKernel (1 / 2) (-1) = 1 / π := by rw [discreteSineKernel_neg, h]
   simp only [Matrix.det_fin_two, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
-    Int.cast_zero, Int.cast_one, sub_self, mul_zero, Real.sinc_zero, zero_sub, mul_neg, mul_one,
-    sub_zero, Real.sinc_neg, h]
-  field_simp
+    sub_self, zero_sub, sub_zero, discreteSineKernel_zero, h, h']
   ring
 
 end TauCeti.Examples.LozengeIncompleteBetaProcess

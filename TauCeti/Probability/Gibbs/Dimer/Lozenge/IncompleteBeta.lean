@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.IncompleteBeta.Kernel
 public import TauCeti.Combinatorics.Tiling.Lozenge.SineWeights
 public import TauCeti.Probability.Gibbs.Dimer.Lozenge.Determinantal
 public import TauCeti.Combinatorics.Tiling.Lozenge.IncompleteBeta
+import TauCeti.Probability.Determinantal.Kernel.Matrix
 import TauCeti.Probability.Gibbs.Dimer.Lozenge.Mixing
 import TauCeti.Probability.Gibbs.Dimer.Lozenge.Slope.Ergodic
 
@@ -30,8 +31,8 @@ translation-invariant lozenge Gibbs measure
 (`TauCeti.incompleteBetaProcess_mem_lozengeGibbsInvariant`,
 `TauCeti.ergodicVAdd_incompleteBetaProcess`) of slope `(arg ξ / π, −arg (1 − ξ) / π)`
 (`TauCeti.lozengeSlope_incompleteBetaProcess`). Along a row its correlations are determinants of
-the discrete sine kernel `S_s(m) = sin(πsm) / (πm)`, `S_s(0) = s`, for the density `s = arg ξ / π`
-(`TauCeti.incompleteBetaProcess_real_setOf_forall_row`).
+the discrete sine kernel `S_s(m) = sin(πsm) / (πm)`, `S_s(0) = s` (`TauCeti.discreteSineKernel`),
+for the density `s = arg ξ / π` (`TauCeti.incompleteBetaProcess_real_setOf_forall_row`).
 
 The correlation formula comes from the comparison of the inverse Kasteleyn kernel `G_w` with `K_ξ`
 (`TauCeti.det_mul_lozengeKernel_eq_det_incompleteBetaKernel`): the inner edge of the lozenge
@@ -149,35 +150,30 @@ theorem incompleteBetaProcess_real_setOf_forall_eq (hξ : 0 < ξ.im) {ι : Type*
 
 /-- **The correlations of `μ_ξ` along a row are determinants of the discrete sine kernel.** For
 pairwise distinct integers `x₁, …, x_m` and a row `y`, the probability under `μ_ξ` that the type-`1`
-lozenges `((x_i, y), 0)` all occur is `det [S_s(x_i − x_j)]`, where `s = arg ξ / π` and
-`S_s(m) = s sinc(πsm)` is the discrete sine kernel: `S_s(m) = sin(πsm) / (πm)` for `m ≠ 0` and
-`S_s(0) = s`. -/
+lozenges `((x_i, y), 0)` all occur is `det [S_s(x_i − x_j)]`, where `S_s` is the discrete sine
+kernel (`TauCeti.discreteSineKernel`) of density `s = arg ξ / π`. -/
 theorem incompleteBetaProcess_real_setOf_forall_row (hξ : 0 < ξ.im) {ι : Type*} [Fintype ι]
     [DecidableEq ι] {x : ι → ℤ} (hx : Function.Injective x) (y : ℤ) :
     (incompleteBetaProcess ξ hξ : Measure (TriEdge → Bool)).real
         {ω | ∀ i, ω ⟨(x i, y), 0⟩ = true} =
-      (Matrix.of fun i j => arg ξ / π * Real.sinc (arg ξ * (x i - x j))).det := by
+      (Matrix.of fun i j => discreteSineKernel (arg ξ / π) (x i - x j)).det := by
   have hξ₀ : ‖ξ‖ ≠ 0 := norm_ne_zero_iff.2 fun h => by simp [h] at hξ
-  set S : Matrix ι ι ℝ := Matrix.of fun i j => arg ξ / π * Real.sinc (arg ξ * (x i - x j))
-  -- The kernel matrix along the row is `diag(|ξ|^(-x)) Sᵀ diag(|ξ|^x)`, with determinant `det S`.
+  -- Along the row, `K_ξ` is the gauge change of `S_s` by `a ↦ |ξ|^(-a)`.
   have hK : (Matrix.of fun i j => incompleteBetaKernel ξ (x i, y) (x j, y)) =
-      (Matrix.of fun i j => ‖ξ‖ ^ x j * (‖ξ‖ ^ (-x i) * S j i)).map Complex.ofRealHom := by
+      (Matrix.of fun a b : ℤ => ((‖ξ‖ ^ (-a) : ℝ) : ℂ) *
+        ((discreteSineKernel (arg ξ / π) (a - b) : ℝ) : ℂ) * ((‖ξ‖ ^ (-b) : ℝ) : ℂ)⁻¹).submatrix
+          x x := by
     ext i j
-    rw [Matrix.map_apply, Matrix.of_apply, Matrix.of_apply,
-      incompleteBetaKernel_row_eq_sinc (mem_slitPlane_iff.2 (.inr hξ.ne')),
-      Complex.ofRealHom_eq_coe]
-    simp only [S, Matrix.of_apply, Int.cast_sub]
-    rw [sub_eq_add_neg (x j), zpow_add₀ hξ₀, mul_assoc]
-  have hrow := Matrix.det_mul_row (fun j => ‖ξ‖ ^ x j) (Matrix.of fun i j => ‖ξ‖ ^ (-x i) * S j i)
-  have hcol := Matrix.det_mul_column (fun i => ‖ξ‖ ^ (-x i)) S.transpose
-  simp only [Matrix.of_apply, Matrix.transpose_apply] at hrow hcol
-  have hdet : (Matrix.of fun i j => ‖ξ‖ ^ x j * (‖ξ‖ ^ (-x i) * S j i)).det = S.det := by
-    rw [hrow, hcol, Matrix.det_transpose, ← mul_assoc, ← Finset.prod_mul_distrib]
-    simp [mul_inv_cancel₀ (zpow_ne_zero _ hξ₀)]
+    rw [Matrix.of_apply, Matrix.submatrix_apply, Matrix.of_apply,
+      incompleteBetaKernel_row_eq_discreteSineKernel (mem_slitPlane_iff.2 (.inr hξ.ne')),
+      ← discreteSineKernel_neg, neg_sub, ← ofReal_inv, ← ofReal_mul, ← ofReal_mul, ← zpow_neg,
+      neg_neg, sub_eq_add_neg, zpow_add₀ hξ₀]
+    congr 1
+    ring
   have h := incompleteBetaProcess_real_setOf_forall_eq hξ
     (v := fun i => (x i, y)) fun i j h => hx (congrArg Prod.fst h)
-  rw [hK, ← RingHom.mapMatrix_apply, ← RingHom.map_det, hdet, Complex.ofRealHom_eq_coe] at h
-  exact_mod_cast h
+  rw [hK, det_submatrix_gauge _ fun a => ofReal_ne_zero.2 (zpow_ne_zero _ hξ₀)] at h
+  exact ofReal_injective (h.trans (ofRealHom.map_det _).symm)
 
 /-! ### Gibbs property, ergodicity and slope -/
 
