@@ -25,6 +25,8 @@ the Hall–Littlewood polynomials, see `TauCeti.prod_qFactorial_smul_hallLittlew
 
 * `TauCeti.antisymmetrization_mul_prod_sub_eq_prod_qFactorial_smul`: the comparison, for the pairs
   within a finite set of variables.
+* `TauCeti.antisymmetrization_mul_prod_filter_sub`: the comparison for the pairs that contain a
+  given variable, with the scalar `1 + t + ⋯ + t^{m-1}` for a fiber of size `m`.
 
 ## References
 
@@ -153,10 +155,12 @@ private theorem antisymmetrization_mul_prod_X_pow_mul_sub (t : R) {s : Finset σ
           congr 2
           ring
 
-/-- Let `F` be fixed by the transpositions within the fibers of `a` over `s ∪ {y}`, and let `B` be
-the part of the fiber of `y` in `s`. Under antisymmetrization, the factors `X_k - t X_y` for `k ∈ B`
-contribute the variables `X_k` and the scalar `1 + t + ⋯ + t^#B`. -/
-private theorem antisymmetrization_mul_prod_filter_sub [DecidableEq β] (t : R) (a : σ → β)
+/-- **Antisymmetrization of one variable against its fiber.** Let `F` be fixed by the transpositions
+within the fibers of `a` over `s ∪ {y}`, and let `B` be the part of the fiber of `y` in `s`. Under
+antisymmetrization, the factors `X_k - t X_y` for `k ∈ B` contribute the variables `X_k` and the
+scalar `1 + t + ⋯ + t^#B`, in the presence of the factors `X_i` of the pairs `i < j` of `s` in the
+same fiber. -/
+theorem antisymmetrization_mul_prod_filter_sub [DecidableEq β] (t : R) (a : σ → β)
     {s : Finset σ} {y : σ} (hys : y ∉ s) {F : MvPolynomial σ R}
     (hF : ∀ i ∈ insert y s, ∀ j ∈ insert y s, a i = a j → rename (swap i j) F = F) :
     antisymmetrization σ R (F * (∏ k ∈ s with a k = a y, (X k - C t * X y)) *
