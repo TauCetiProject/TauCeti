@@ -27,9 +27,13 @@ with a family of compact sets eventually contained in every open neighbourhood o
 that eventually lies in a compact set (`IsCompact.exists_isCompact_forall_mem_of_eventually_mem`),
 cluster points over `b` of maps whose graph frequently meets a compact set along a filter
 `l ≤ 𝓝 b` (`IsCompact.exists_mem_mapClusterPt_of_frequently_prodMk_mem`), families whose values
-tend to the cocompact filter, whose images therefore lie in no fixed compact set, and passing from
+tend to the cocompact filter, whose images therefore lie in no fixed compact set, families whose
+images under a continuous map converge to a point outside its range, which therefore tend to the
+cocompact filter (`Continuous.tendsto_cocompact_of_tendsto_comp`), and passing from
 constants valid near each point of a compact set to one constant valid on all of it, also for
-eventual bounds along a filter (`IsCompact.exists_eventually_forall_le_of_forall`), and for
+eventual bounds along a filter (`IsCompact.exists_eventually_forall_le_of_forall`), for
+properties holding eventually along a filter near each point
+(`IsCompact.eventually_forall_of_forall_eventually_prod`), and for
 positive multipliers `c` with `c * g ≤ h` near each point, one of which then works on a
 neighbourhood of the set (`IsCompact.exists_pos_eventually_nhdsSet_mul_le`). A property of
 sets that holds for the empty set and passes to unions of two compact sets holds for a compact set
@@ -618,6 +622,18 @@ theorem compactSpace_complSingleton_iff_isOpen_singleton [CompactSpace X] [T2Spa
   rw [← hrange]
   exact (isCompact_range continuous_subtypeVal).isClosed
 
+/-- **A family whose image converges outside the range leaves every compact set.** Let `f : X → Y`
+be a continuous map into a Hausdorff space, and let `g` be a family of points of `X` such that
+`f ∘ g` converges to a point that is not in the range of `f`. Then `g` tends to the cocompact filter
+of `X`. -/
+theorem _root_.Continuous.tendsto_cocompact_of_tendsto_comp {Y ι : Type*}
+    [TopologicalSpace Y] [T2Space Y] {f : X → Y} (hf : Continuous f) {g : ι → X} {l : Filter ι}
+    {y : Y} (hy : y ∉ range f) (h : Tendsto (f ∘ g) l (𝓝 y)) : Tendsto g l (cocompact X) := by
+  refine hasBasis_cocompact.tendsto_right_iff.2 fun K hK ↦ ?_
+  have hyK : y ∉ f '' K := fun hyK ↦ hy (image_subset_range f K hyK)
+  filter_upwards [h ((hK.image hf).isClosed.isOpen_compl.mem_nhds hyK)] with i hi hiK
+  exact hi (mem_image_of_mem f hiK)
+
 /-- In a compact space `X`, the inclusion of `{x : X // x ≠ x₀}` into `X` tends to `x₀` along the
 cocompact filter. -/
 theorem tendsto_subtypeVal_cocompact_nhds [CompactSpace X] (x₀ : X) :
@@ -679,6 +695,15 @@ theorem isCompact_iff_exists_forall_specializes {K : Set X} (hne : K.Nonempty)
   ⟨fun h ↦ h.exists_forall_specializes hne hc,
     fun ⟨_, hy, h⟩ ↦ IsCompact.of_forall_specializes hy h⟩
 
+/-- **Tube lemma along a filter.** If for every point `y` of a compact set `K` the property `P i x`
+holds for `i` near the filter `l` and `x` near `y`, then for `i` near `l` it holds at all points of
+`K`. For `l = 𝓝 x₀` this is Mathlib's `IsCompact.eventually_forall_of_forall_eventually`. -/
+theorem _root_.IsCompact.eventually_forall_of_forall_eventually_prod {ι : Type*} {l : Filter ι}
+    {K : Set X} (hK : IsCompact K) {P : ι → X → Prop}
+    (hP : ∀ y ∈ K, ∀ᶠ z : ι × X in l ×ˢ 𝓝 y, P z.1 z.2) : ∀ᶠ i in l, ∀ y ∈ K, P i y :=
+  (Filter.Eventually.curry (hK.mem_prod_nhdsSet_of_forall hP)).mono
+    fun _ hi ↦ hi.self_of_nhdsSet
+
 /-- If maps `f i` converge to `g` continuously within a compact set `A` at every point of `A`,
 that is `f p.1 p.2 → g a` as `p → (l, a)` with the second coordinate in `A`, and `g` maps `A` into
 an open set `t`, then eventually along `l` the map `f i` maps `A` into `t`. -/
@@ -687,13 +712,13 @@ theorem _root_.IsCompact.eventually_forall_mem_of_tendsto_prod_nhdsWithin {Y ι 
     (hA : IsCompact A) (ht : IsOpen t)
     (hconv : ∀ a ∈ A, Tendsto (fun p : ι × X ↦ f p.1 p.2) (l ×ˢ 𝓝[A] a) (𝓝 (g a)))
     (hmem : ∀ a ∈ A, g a ∈ t) : ∀ᶠ i in l, ∀ a ∈ A, f i a ∈ t := by
-  have h := hA.mem_prod_nhdsSet_of_forall (s := {p : ι × X | p.2 ∈ A → f p.1 p.2 ∈ t})
-    fun a ha ↦ by
+  have h := hA.eventually_forall_of_forall_eventually_prod (l := l)
+    (P := fun i x ↦ x ∈ A → f i x ∈ t) fun a ha ↦ by
       obtain ⟨P, hP, Q, hQ, hPQ⟩ := eventually_prod_iff.1
         ((hconv a ha).eventually (ht.mem_nhds (hmem a ha)))
       exact mem_of_superset (prod_mem_prod hP (eventually_nhdsWithin_iff.1 hQ))
         fun p hp hpA ↦ hPQ hp.1 (hp.2 hpA)
-  exact (Filter.Eventually.curry h).mono fun _ hi a ha ↦ hi.self_of_nhdsSet a ha ha
+  exact h.mono fun _ hi a ha ↦ hi a ha ha
 
 /-- If maps `f i` converge to `g` continuously at every point of a compact set `A`, that is
 `f p.1 p.2 → g a` as `p → (l, a)`, and `g` maps `A` into an open set `t`, then eventually along
