@@ -42,8 +42,8 @@ fractions are the values of `M(α)` and `M⁺(α)` in general only for a linearl
 
 ## Main results
 
-* `TauCeti.prod_one_sub_monomial_ne_zero_of_linearIndependent`: the denominator `∏ₖ (1 - x^(αₖ))`
-  is not zero.
+* `TauCeti.prod_one_sub_monomial_ne_zero_of_ne_zero`: the denominator `∏ₖ (1 - x^(αₖ))` is not zero
+  if no `αₖ` is zero.
 * `TauCeti.genFun_simplicialMonoid_mul_coe_eq_coe_iff`,
   `TauCeti.genFun_simplicialInterior_mul_coe_eq_coe_iff`: the values of the generating functions
   of `M(α)` and `M⁺(α)` as rational functions.
@@ -76,14 +76,21 @@ variable {ι κ : Type*} [Finite ι] [Fintype κ] (R : Type*) [CommRing R] {α :
 
 section Value
 
-/-- Over a nontrivial commutative ring, the denominator `∏ₖ (1 - x^(αₖ))` of a linearly independent
-family `α` is not zero. -/
-theorem prod_one_sub_monomial_ne_zero_of_linearIndependent [Nontrivial R]
-    (hα : LinearIndependent ℚ fun k i => (α k i : ℚ)) :
-    ∏ k, (1 - monomial (Finsupp.equivFunOnFinite.symm (α k)) (1 : R)) ≠ 0 := by
-  refine prod_one_sub_monomial_ne_zero (fun k _ => ?_) fun _ => (1 : R)
-  refine mt (Equiv.symm_apply_eq _).1 fun h0 => hα.ne_zero k (funext fun i => ?_)
-  simp [h0]
+/-- Over a nontrivial commutative ring, the denominator `∏ₖ (1 - x^(αₖ))` of a finite family `α` of
+nonzero vectors is not zero. -/
+theorem prod_one_sub_monomial_ne_zero_of_ne_zero [Nontrivial R] (hα : ∀ k, α k ≠ 0) :
+    ∏ k, (1 - monomial (Finsupp.equivFunOnFinite.symm (α k)) (1 : R)) ≠ 0 :=
+  prod_one_sub_monomial_ne_zero (fun k _ => mt (Equiv.symm_apply_eq _).1 (hα k)) fun _ => 1
+
+/-- An identity `F ∏ₖ (1 - x^(αₖ)) = ∑_{β ∈ s} x^β` of power series is a presentation of `F` by
+polynomials: the product and the sum are coercions of polynomials. -/
+private theorem mul_coe_prod_eq_coe_sum {F : MvPowerSeries ι R} {s : Finset (ι → ℕ)}
+    (h : F * ∏ k, (1 - MvPowerSeries.monomial (Finsupp.equivFunOnFinite.symm (α k)) 1) =
+      ∑ β ∈ s, MvPowerSeries.monomial (Finsupp.equivFunOnFinite.symm β) 1) :
+    F * (∏ k, (1 - monomial (Finsupp.equivFunOnFinite.symm (α k)) (1 : R)) : MvPolynomial ι R) =
+      (∑ β ∈ s, monomial (Finsupp.equivFunOnFinite.symm β) (1 : R) : MvPolynomial ι R) := by
+  rw [← coeToMvPowerSeries.ringHom_apply, ← coeToMvPowerSeries.ringHom_apply, map_prod, map_sum]
+  simpa only [map_sub, map_one, coeToMvPowerSeries.ringHom_apply, coe_monomial] using h
 
 /-- **The value of the generating function of a simplicial monoid**: for a linearly independent
 family `α` and polynomials `A` and `B ≠ 0`, `M(α)(x) B = A` holds exactly when
@@ -98,8 +105,10 @@ theorem genFun_simplicialMonoid_mul_coe_eq_coe_iff (K : Type*) [Field K]
             monomial (Finsupp.equivFunOnFinite.symm β) (1 : R)) /
           algebraMap _ K (∏ k, (1 - monomial (Finsupp.equivFunOnFinite.symm (α k)) (1 : R))) :=
   have : Nontrivial R := ((algebraMap (MvPolynomial ι R) K).comp C).domain_nontrivial
-  MvPowerSeries.mul_coe_eq_coe_iff_div_eq_div K (genFun_simplicialMonoid_mul_coe_prod R hα)
-    (prod_one_sub_monomial_ne_zero_of_linearIndependent R hα) hB
+  MvPowerSeries.mul_coe_eq_coe_iff_div_eq_div K
+    (mul_coe_prod_eq_coe_sum R (genFun_simplicialMonoid_mul_prod R hα))
+    (prod_one_sub_monomial_ne_zero_of_ne_zero R fun k h =>
+      hα.ne_zero k (funext fun i => by simp [h])) hB
 
 /-- **The value of the generating function of the interior of a simplicial monoid**: for a
 linearly independent family `α` and polynomials `A` and `B ≠ 0`, `M⁺(α)(x) B = A` holds exactly
@@ -114,8 +123,10 @@ theorem genFun_simplicialInterior_mul_coe_eq_coe_iff (K : Type*) [Field K]
             monomial (Finsupp.equivFunOnFinite.symm β) (1 : R)) /
           algebraMap _ K (∏ k, (1 - monomial (Finsupp.equivFunOnFinite.symm (α k)) (1 : R))) :=
   have : Nontrivial R := ((algebraMap (MvPolynomial ι R) K).comp C).domain_nontrivial
-  MvPowerSeries.mul_coe_eq_coe_iff_div_eq_div K (genFun_simplicialInterior_mul_coe_prod R hα)
-    (prod_one_sub_monomial_ne_zero_of_linearIndependent R hα) hB
+  MvPowerSeries.mul_coe_eq_coe_iff_div_eq_div K
+    (mul_coe_prod_eq_coe_sum R (genFun_simplicialInterior_mul_prod R hα))
+    (prod_one_sub_monomial_ne_zero_of_ne_zero R fun k h =>
+      hα.ne_zero k (funext fun i => by simp [h])) hB
 
 end Value
 
