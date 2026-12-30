@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
 public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.Basic
+public import TauCeti.Topology.Spectral.WLocal.Basic
 import TauCeti.AlgebraicGeometry.Limits.Sigma
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
@@ -27,6 +28,11 @@ Any small injective family of labels containing its image gives a coproduct of f
 isomorphic to the original affine scheme. Labels with empty fibres give empty summands.
 This construction applies
 before choosing modules or quotients on the components.
+
+## Main results
+
+* `AlgebraicGeometry.Scheme.Hom.exists_section_of_openCoversSplit`: a morphism with local
+  sections over a scheme with split open covers has a global section.
 
 ## References
 
@@ -220,3 +226,29 @@ theorem isIso_specCover (hs : Set.range f ⊆ Set.range e) : IsIso (f.specCover 
     exact hij (e.injective (hi.symm.trans hj))
 
 end LocallyConstant
+
+/-- A morphism with a section on an open neighbourhood of every point of the target admits a
+global section whenever the target has split open covers. -/
+theorem AlgebraicGeometry.Scheme.Hom.exists_section_of_openCoversSplit
+    {X Z : Scheme.{u}} (f : Z ⟶ X)
+    (hX : TauCeti.OpenCoversSplit X)
+    (hlocal : ∀ x : X, ∃ (U : X.Opens) (s : U.toScheme ⟶ Z), x ∈ U ∧ s ≫ f = U.ι) :
+    ∃ s : X ⟶ Z, s ≫ f = 𝟙 X := by
+  choose U s hx hs using hlocal
+  have hcov : ⋃ i, (U i : Set X) = Set.univ :=
+    Set.eq_univ_of_forall fun x ↦ Set.mem_iUnion.mpr ⟨x, hx x⟩
+  obtain ⟨g, hg, hgc⟩ := hX.exists_isLocallyConstant_index (fun i ↦ (U i).isOpen) hcov
+  let φ : LocallyConstant X X := ⟨g, hgc⟩
+  have hle (i : X) : (φ.fiberClopens i).toOpens ≤ U i := fun x hx ↦ by
+    rw [← SetLike.mem_coe, TopologicalSpace.Clopens.coe_toOpens, φ.coe_fiberClopens,
+      Set.mem_preimage, Set.mem_singleton_iff] at hx
+    have hgx : g x = i := by simpa only [φ, LocallyConstant.coe_mk] using hx
+    exact hgx ▸ hg x
+  let piece (i : X) := X.homOfLE (hle i) ≫ s i
+  refine ⟨inv (Sigma.desc fun i : X ↦ Scheme.Opens.ι (φ.fiberClopens i).toOpens) ≫
+    Sigma.desc piece, ?_⟩
+  rw [Category.assoc, IsIso.inv_comp_eq]
+  apply Sigma.hom_ext
+  intro i
+  simp only [Sigma.ι_comp_desc_assoc, Sigma.ι_comp_desc, Category.comp_id, piece,
+    Category.assoc, hs, Scheme.homOfLE_ι]

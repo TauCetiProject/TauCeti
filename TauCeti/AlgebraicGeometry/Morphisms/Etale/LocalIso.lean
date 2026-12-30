@@ -11,9 +11,12 @@ public import Mathlib.AlgebraicGeometry.Morphisms.SurjectiveOnStalks
 public import TauCeti.AlgebraicGeometry.Morphisms.Etale.Henselian
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
 public import TauCeti.RingTheory.Henselian.IntegrallyClosed
+public import TauCeti.RingTheory.TestRing
 import Mathlib.AlgebraicGeometry.Sites.EtalePoint
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Stalk
 import TauCeti.AlgebraicGeometry.Morphisms.Unramified.LocalIso
+import TauCeti.AlgebraicGeometry.Scheme.LocallyConstant
+import TauCeti.RingTheory.Spectrum.Prime.Idempotent
 
 /-!
 # Étale morphisms over schemes with strictly henselian local rings
@@ -26,6 +29,11 @@ This applies to any subscheme of a normal integral scheme with separably closed 
 field, including nonreduced closed subschemes. In fact only surjectivity on stalks is needed
 of the map to the normal scheme. This is the local input for comparing étale and Zariski
 sheaves on such subschemes.
+
+## Main results
+
+* `AlgebraicGeometry.Scheme.Hom.exists_section_of_etale_of_isTestRing`: every étale surjection
+  onto the spectrum of a test ring has a section.
 
 ## References
 
@@ -72,6 +80,25 @@ theorem Hom.isLocalIso_of_etale_of_isStrictlyHenselianLocalRing (f : Z ⟶ Y) [E
   have := h z
   obtain ⟨U, -, s, hs⟩ := f.exists_section_of_isStrictlyHenselianLocalRing z
   exact ⟨U, s, hs⟩
+
+/-- Every étale surjective morphism to the spectrum of a test ring has a section. -/
+theorem Hom.exists_section_of_etale_of_isTestRing {A : CommRingCat.{u}} [TauCeti.IsTestRing A]
+    (f : Z ⟶ Spec A) [Etale f] [Surjective f] :
+    ∃ s : Spec A ⟶ Z, s ≫ f = 𝟙 (Spec A) := by
+  refine f.exists_section_of_openCoversSplit
+    (PrimeSpectrum.openCoversSplit_of_idempotent_comparability
+      TauCeti.IsTestRing.exists_isIdempotentElem_dvd_mul) fun x ↦ ?_
+  obtain ⟨z, rfl⟩ := f.surjective x
+  let p : PrimeSpectrum A := f z
+  have : TauCeti.IsStrictlyHenselianLocalRing (Localization.AtPrime p.asIdeal) :=
+    TauCeti.ValuationRing.isStrictlyHenselianLocalRing _
+      (FractionRing (Localization.AtPrime p.asIdeal))
+  have : TauCeti.IsStrictlyHenselianLocalRing ((Spec A).presheaf.stalk (f z)) :=
+    (Spec.stalkIso A p).symm.commRingCatIsoToRingEquiv.isStrictlyHenselianLocalRing
+  obtain ⟨U, -, s, hs, y, hy⟩ := f.exists_section_of_isStrictlyHenselianLocalRing z
+  refine ⟨U, s, ?_, hs⟩
+  rw [← hy, ← Scheme.Hom.comp_apply, hs, Opens.ι_apply U y]
+  exact y.property
 
 /-- If a map to a normal integral scheme with separably closed function field is surjective
 on stalks, then every local ring of its source is strictly henselian. -/
