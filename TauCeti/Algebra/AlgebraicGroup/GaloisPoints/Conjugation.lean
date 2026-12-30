@@ -327,15 +327,13 @@ theorem scalarConj_eq_self_of_comp_eq {H₁ H₂ : _root_.CommHopfAlgCat.{u} k} 
     (h₂ : ψ₂.hom.hom.scalarConj σ = (ψ₂.hom ≫ (conjIso z₂).hom).hom)
     (hg : z₂ = g * z₁ * (σ • g)⁻¹) {F : baseChange (K := L) H₂ ⟶ baseChange (K := L) H₁}
     (hF : F ≫ ψ₁.hom = ψ₂.hom ≫ (conjIso g).hom) : F.hom.scalarConj σ = F.hom := by
-  -- Conjugate `F ∘ ψ₁ = ψ₂ ∘ Ad(g)` by `σ` and use the relations for `σ(ψ₁)` and `σ(ψ₂)`.
-  have hσ := congrArg (fun f ↦ BialgHom.scalarConj σ (_root_.CommHopfAlgCat.Hom.hom f)) hF
-  simp only [_root_.CommHopfAlgCat.hom_comp, BialgHom.scalarConj_comp, h₁, h₂,
-    scalarConj_conjIso] at hσ
-  have hz : (conjIso z₂).hom ≫ (conjIso (σ • g)).hom = (conjIso g).hom ≫ (conjIso z₁).hom := by
-    rw [← Iso.trans_hom, ← Iso.trans_hom, ← conjIso_mul, ← conjIso_mul, hg, inv_mul_cancel_right]
+  have hσ := scalarConj_trans_conjIso h₂ g
+  have hz : g⁻¹ * z₂ * σ • g = z₁ := by
+    rw [hg, mul_assoc g⁻¹ _ (σ • g), inv_mul_cancel_right, inv_mul_cancel_left]
+  rw [Iso.trans_hom, ← hF, hz] at hσ
+  rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.scalarConj_comp, h₁] at hσ
   have h : _root_.CommHopfAlgCat.ofHom (F.hom.scalarConj σ) ≫ ψ₁.hom ≫ (conjIso z₁).hom =
       F ≫ ψ₁.hom ≫ (conjIso z₁).hom := by
-    rw [reassoc_of% hF, ← hz]
     apply _root_.CommHopfAlgCat.hom_ext
     simpa only [_root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_ofHom,
       BialgHom.comp_assoc] using hσ
