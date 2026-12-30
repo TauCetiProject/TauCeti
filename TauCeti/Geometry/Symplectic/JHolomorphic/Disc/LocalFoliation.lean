@@ -295,7 +295,7 @@ theorem exists_openPartialHomeomorph_cauchyRiemann_slice_and_countable {E : Type
       {z | (0, z) ∈ e.source ∧ e (0, z) ∈ Z}.Countable := by
   have : FiniteDimensional ℝ E := Module.finite_of_finrank_pos (by omega)
   -- A complex frame `Φ : ℂⁿ → E` with `J(p) Φ = Φ i`, and `J` read through `A x = p + Φ x`.
-  obtain ⟨n, Φ, J', hJ', hJ'0, hJJ', htr, r', hr', -, hZ'⟩ :=
+  obtain ⟨n, Φ, J', -, hJ', hJ'0, hJJ', htr, r', hr', -, hZ'⟩ :=
     hJ.exists_continuousLinearEquiv_euclideanSpace_and_hausdorffMeasure_ne_top hJJ hr
       zero_le_two hZ
   have hEF := Φ.toLinearEquiv.finrank_eq

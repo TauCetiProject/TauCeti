@@ -435,7 +435,7 @@ theorem exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_le_of_mem_of_four_
         ∃ ρ < 1, ∀ z ∈ ball (0 : ℂ) 1, u z ∈ Z → ‖z‖ ≤ ρ := by
   have : FiniteDimensional ℝ E := Module.finite_of_finrank_pos (by omega)
   -- A complex frame `Φ : ℂⁿ → E` with `J(p) Φ = Φ i`, and `J` read through `x ↦ p + Φ x`.
-  obtain ⟨n, Φ, J', hJ', hJ'0, hJJ', htr, r', hr', hAball, hZ'⟩ :=
+  obtain ⟨n, Φ, J', -, hJ', hJ'0, hJJ', htr, r', hr', hAball, hZ'⟩ :=
     hJ.exists_continuousLinearEquiv_euclideanSpace_and_hausdorffMeasure_ne_top hJJ hr
       zero_le_two hZ
   have hF : 2 ≤ finrank ℂ (EuclideanSpace ℂ (Fin n)) := by

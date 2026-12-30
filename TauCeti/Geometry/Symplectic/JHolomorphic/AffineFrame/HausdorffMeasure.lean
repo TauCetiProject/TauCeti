@@ -35,12 +35,14 @@ open scoped Topology
 /-- **Adapted affine coordinates at a point, with a set of finite Hausdorff measure.** Let
 `J : E → (E →L[ℝ] E)`, on a finite-dimensional real normed space `E`, be `C^m` at `p`, with
 `J(x)² = -1` near `p`, and let `Z ⊆ E` have finite `d`-dimensional Hausdorff measure, `d ≥ 0`, in
-the ball of radius `r > 0` about `p`. In a frame `Φ : ℂⁿ → E` as in
-`ContDiffAt.exists_continuousLinearEquiv_euclideanSpace_of_apply_apply_eq_neg`, the structure `J'`
-read through the affine chart `x ↦ p + Φ x` is `C^m` at `0`, standard at `0`, and squares to `-1`
-near `0`, and the chart carries solutions of the Cauchy–Riemann equation for `J'` to
-solutions for `J`. Moreover the chart maps some ball about `0` into the ball about `p`, and the
-preimage of `Z` has finite `d`-dimensional Hausdorff measure in it. -/
+the ball of radius `r > 0` about `p`. As in
+`ContDiffAt.exists_continuousLinearEquiv_euclideanSpace_of_apply_apply_eq_neg`, there are a
+real-linear isomorphism `Φ : ℂⁿ → E` and the endomorphism field `J'` on `ℂⁿ` read from `J` through
+the affine chart `x ↦ p + Φ x`, `Φ (J'(x) v) = J(p + Φ x) (Φ v)`. The field `J'` is `C^m` at `0`,
+with `J'(0) v = i v`, and squares to `-1` near `0`. The chart carries solutions of the
+Cauchy–Riemann equation for `J'`, read with `fderiv`, to solutions for `J`. Moreover it maps some
+ball about `0` into the ball about `p`, and the preimage of `Z` has finite `d`-dimensional Hausdorff
+measure in it. -/
 theorem ContDiffAt.exists_continuousLinearEquiv_euclideanSpace_and_hausdorffMeasure_ne_top
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] {J : E → E →L[ℝ] E} {p : E} {m : WithTop ℕ∞}
@@ -48,7 +50,8 @@ theorem ContDiffAt.exists_continuousLinearEquiv_euclideanSpace_and_hausdorffMeas
     (hr : 0 < r) (hd : 0 ≤ d) (hZ : μH[d] (Z ∩ ball p r) ≠ ⊤) :
     ∃ (n : ℕ) (Φ : EuclideanSpace ℂ (Fin n) ≃L[ℝ] E)
       (J' : EuclideanSpace ℂ (Fin n) → EuclideanSpace ℂ (Fin n) →L[ℝ] EuclideanSpace ℂ (Fin n)),
-      ContDiffAt ℝ m J' 0 ∧ (∀ v, J' 0 v = I • v) ∧ (∀ᶠ x in 𝓝 0, ∀ v, J' x (J' x v) = -v) ∧
+      (∀ x v, Φ (J' x v) = J (p + Φ x) (Φ v)) ∧ ContDiffAt ℝ m J' 0 ∧ (∀ v, J' 0 v = I • v) ∧
+      (∀ᶠ x in 𝓝 0, ∀ v, J' x (J' x v) = -v) ∧
       (∀ (u : ℂ → EuclideanSpace ℂ (Fin n)) (z : ℂ),
         fderiv ℝ (fun w ↦ p + Φ (u w)) z = (Φ : EuclideanSpace ℂ (Fin n) →L[ℝ] E) ∘L
           fderiv ℝ u z ∧
@@ -59,7 +62,7 @@ theorem ContDiffAt.exists_continuousLinearEquiv_euclideanSpace_and_hausdorffMeas
         μH[d] ((fun x ↦ p + Φ x) ⁻¹' Z ∩ ball 0 r') ≠ ⊤ := by
   obtain ⟨n, Φ, J', hΦJ, hJ', hJ'0, htr⟩ :=
     hJ.exists_continuousLinearEquiv_euclideanSpace_of_apply_apply_eq_neg hJJ.self_of_nhds
-  refine ⟨n, Φ, J', hJ', hJ'0, ?_, htr,
+  refine ⟨n, Φ, J', hΦJ, hJ', hJ'0, ?_, htr,
     Φ.exists_pos_mapsTo_ball_and_hausdorffMeasure_preimage_inter_ne_top hr hd hZ⟩
   have hA : Tendsto (fun x ↦ p + Φ x) (𝓝 0) (𝓝 p) := by
     have h : Continuous fun x ↦ p + Φ x := by fun_prop
