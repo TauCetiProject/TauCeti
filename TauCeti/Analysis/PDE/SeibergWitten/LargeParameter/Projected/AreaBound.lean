@@ -24,8 +24,6 @@ the equations themselves, in `TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.
 
 * `TauCeti.SeibergWitten.integral_innerCovariantDerivative_add_le_of_norm_covariantDBar_le`: the
   energy bounds on a Hermitian line of area at most `A`.
-* `TauCeti.SeibergWitten.eq_zero_and_norm_eq_one_of_integral_innerCovariantDerivative_add_nonpos`: a
-  pair `(α, β)` whose energies are at most zero is the vacuum.
 
 ## References
 
@@ -133,39 +131,5 @@ theorem integral_innerCovariantDerivative_add_le_of_norm_covariantDBar_le
     integral_innerCovariantDerivative_add_le_of_poincarePairing_kahlerTwoForm_le
       o hjo hL (by linarith) (by linarith) hK₁ hrK hα hβ (hDβ.norm.pow 2) hsup hW' hdirac' _ hG₂
       hcurv hpair
-
-omit [I.Boundaryless] [T2Space M] in
-/-- **Zero energy is the vacuum on a line.** Let `α` and `β` be smooth sections of Riemannian
-bundles `L` and `V` over a compact Riemannian manifold, with connections `∇^L` and `∇`, and `0 < r`.
-If the energies `∫ |∇^L α|² + (r / 2) ∫ (1 - |α|²)²` and `∫ |∇β|² + (r / 8) ∫ |β|²` are at most
-zero, for a finite measure positive on nonempty open sets, then `β = 0`, `|α| = 1` and
-`∇^L α = 0` everywhere. -/
-theorem eq_zero_and_norm_eq_one_of_integral_innerCovariantDerivative_add_nonpos
-    {μ : Measure M} [IsFiniteMeasure μ] [μ.IsOpenPosMeasure]
-    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
-    {L : M → Type*} [TopologicalSpace (TotalSpace G L)]
-    [∀ x, NormedAddCommGroup (L x)] [∀ x, InnerProductSpace ℝ (L x)]
-    [FiberBundle G L] [VectorBundle ℝ G L]
-    [IsContMDiffRiemannianBundle I ∞ G L]
-    {covL : _root_.CovariantDerivative I G L} [ContMDiffCovariantDerivative covL ∞]
-    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    [TopologicalSpace (TotalSpace F V)] [∀ x, InnerProductSpace ℝ (V x)]
-    [FiberBundle F V] [VectorBundle ℝ F V]
-    [IsContMDiffRiemannianBundle I ∞ F V]
-    {cov : _root_.CovariantDerivative I F V} [ContMDiffCovariantDerivative cov ∞]
-    (hr : 0 < r) {α : Π x : M, L x} (hα : CMDiff ∞ (T% α)) (hβ : CMDiff ∞ (T% β))
-    (h₁ : ∫ x, covL.innerCovariantDerivative α α x ∂μ +
-      r / 2 * ∫ x, (1 - ‖α x‖ ^ 2) ^ 2 ∂μ ≤ 0)
-    (h₂ : ∫ x, cov.innerCovariantDerivative β β x ∂μ +
-      r / 8 * ∫ x, ‖β x‖ ^ 2 ∂μ ≤ 0) (x : M) :
-    β x = 0 ∧ ‖α x‖ = 1 ∧ covL α x = 0 := by
-  obtain ⟨e₁, e₂, -, e₄⟩ :=
-    cov_eq_zero_and_norm_eq_one_of_integral_innerCovariantDerivative_add_nonpos (β := β)
-      (Dβ := fun x ↦ √(cov.innerCovariantDerivative β β x)) hr hα
-      (by simpa only [real_inner_self_eq_norm_sq] using (ContMDiff.inner_bundle hβ hβ).continuous)
-      (by simpa only [norm_sqrt_innerCovariantDerivative_self_sq] using
-        (contMDiff_innerCovariantDerivative cov hβ hβ).continuous) h₁
-      (by simpa only [norm_sqrt_innerCovariantDerivative_self_sq] using h₂) x
-  exact ⟨norm_eq_zero.1 e₄, e₂, e₁⟩
 
 end TauCeti.SeibergWitten

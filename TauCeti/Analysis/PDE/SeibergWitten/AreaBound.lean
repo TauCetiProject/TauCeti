@@ -84,6 +84,8 @@ the case `η = 0` of `TauCeti.SeibergWitten.mul_integral_abs_one_sub_sub_le`.
   `cov_eq_zero_and_norm_eq_one_of_integral_innerCovariantDerivative_add_nonpos`: if the two energies
   are at most zero and `α` is a smooth section of a Riemannian bundle, then `α` is parallel of unit
   length.
+* `TauCeti.SeibergWitten.eq_zero_and_norm_eq_one_of_integral_innerCovariantDerivative_add_nonpos`: a
+  pair `(α, β)` of smooth sections whose energies are at most zero is the vacuum.
 
 The Dirac bound and the Weitzenböck inequality enter as hypotheses. The Weitzenböck inequality is
 derived from the projected equation in
@@ -466,6 +468,42 @@ theorem cov_eq_zero_and_norm_eq_one_of_integral_innerCovariantDerivative_add_non
     (by simpa only [cov.norm_sqrt_innerCovariantDerivative_self_sq] using h₁) h₂ x
   rw [norm_eq_zero, Real.sqrt_eq_zero (cov.innerCovariantDerivative_self_nonneg α x)] at e₁
   exact ⟨(cov.innerCovariantDerivative_self_eq_zero_iff α x).1 e₁, e₄, e₂, e₃⟩
+
+omit [I.Boundaryless] [T2Space M] in
+/-- **Zero energy is the vacuum on a line.** Let `α` and `β` be smooth sections of Riemannian
+bundles `L` and `V` over a compact Riemannian manifold, with connections `∇^L` and `∇`, and `0 < r`.
+If the energies `∫ |∇^L α|² + (r / 2) ∫ (1 - |α|²)²` and `∫ |∇β|² + (r / 8) ∫ |β|²` are at most
+zero, for a finite measure positive on nonempty open sets, then `β = 0`, `|α| = 1` and
+`∇^L α = 0` everywhere. -/
+theorem eq_zero_and_norm_eq_one_of_integral_innerCovariantDerivative_add_nonpos
+    {μ : Measure M} [IsFiniteMeasure μ] [μ.IsOpenPosMeasure]
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    {L : M → Type*} [TopologicalSpace (TotalSpace G L)]
+    [∀ x, NormedAddCommGroup (L x)] [∀ x, InnerProductSpace ℝ (L x)]
+    [FiberBundle G L] [VectorBundle ℝ G L] [IsContMDiffRiemannianBundle I (⊤ : ℕ∞) G L]
+    {covL : CovariantDerivative I G L}
+    [CovariantDerivative.ContMDiffCovariantDerivative covL (⊤ : ℕ∞)]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+    [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
+    [FiberBundle F V] [VectorBundle ℝ F V] [IsContMDiffRiemannianBundle I (⊤ : ℕ∞) F V]
+    {cov : CovariantDerivative I F V}
+    [CovariantDerivative.ContMDiffCovariantDerivative cov (⊤ : ℕ∞)]
+    {α : Π x : M, L x} {β : Π x : M, V x} (hr : 0 < r)
+    (hα : CMDiff (⊤ : ℕ∞) (T% α)) (hβ : CMDiff (⊤ : ℕ∞) (T% β))
+    (h₁ : ∫ x, covL.innerCovariantDerivative α α x ∂μ +
+      r / 2 * ∫ x, (1 - ‖α x‖ ^ 2) ^ 2 ∂μ ≤ 0)
+    (h₂ : ∫ x, cov.innerCovariantDerivative β β x ∂μ +
+      r / 8 * ∫ x, ‖β x‖ ^ 2 ∂μ ≤ 0) (x : M) :
+    β x = 0 ∧ ‖α x‖ = 1 ∧ covL α x = 0 := by
+  obtain ⟨e₁, e₂, -, e₄⟩ :=
+    cov_eq_zero_and_norm_eq_one_of_integral_innerCovariantDerivative_add_nonpos (β := β)
+      (Dβ := fun x ↦ √(cov.innerCovariantDerivative β β x)) hr hα
+      (by simpa only [real_inner_self_eq_norm_sq] using (ContMDiff.inner_bundle hβ hβ).continuous)
+      (by simpa only [cov.norm_sqrt_innerCovariantDerivative_self_sq] using
+        (cov.contMDiff_innerCovariantDerivative hβ hβ).continuous) h₁
+      (by simpa only [cov.norm_sqrt_innerCovariantDerivative_self_sq] using h₂) x
+  exact ⟨norm_eq_zero.1 e₄, e₂, e₁⟩
 
 end Manifold
 
