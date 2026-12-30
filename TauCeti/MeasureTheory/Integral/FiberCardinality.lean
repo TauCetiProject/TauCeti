@@ -45,8 +45,8 @@ For a weight `w : X → ℝ≥0∞` and a set `s`, the weighted fiber sum
 (`MeasureTheory.support_tsum_fiber_subset_image`) and is additive over disjoint unions
 (`MeasureTheory.tsum_fiber_iUnion`). Over a set on which `f` restricts to a measurable embedding
 it is measurable (`MeasurableEmbedding.measurable_tsum_fiber_of_domRestrict`). Two-sided
-comparisons between its integral and the integral of a density, known on every null-measurable
-subset of an open patch around each point of a Lindelöf set, glue to the whole set
+comparisons between its integral and the integral of a density, known on the part of a Lindelöf
+set in every measurable subset of an open patch around each of its points, glue to the whole set
 (`MeasureTheory.tsum_fiber_comparison_of_forall_mem_exists_isOpen`).
 -/
 
@@ -281,7 +281,7 @@ theorem _root_.MeasurableEmbedding.measurable_tsum_fiber_of_domRestrict [Measura
 
 /-- **Gluing two-sided comparisons of weighted fiber integrals.** If near every point of a
 null-measurable Lindelöf set `s` the weighted fiber integral of `f` and the integral of `J`
-compare with a factor `k` on every null-measurable subset of `s` inside an open patch, then they
+compare with a factor `k` on `s ∩ D` for every measurable subset `D` of an open patch, then they
 compare with the same factor on `s`. Almost-everywhere measurability of the weighted fiber sums
 also extends to `s`. -/
 theorem tsum_fiber_comparison_of_forall_mem_exists_isOpen [TopologicalSpace X]
@@ -289,10 +289,10 @@ theorem tsum_fiber_comparison_of_forall_mem_exists_isOpen [TopologicalSpace X]
     {μ : Measure X} {ν : Measure Y} {s : Set X} {f : X → Y} {w J : X → ℝ≥0∞} {k : ℝ≥0∞}
     (hs : NullMeasurableSet s μ) (hsL : IsLindelof s)
     (hpatch : ∀ x ∈ s, ∃ P : Set X, IsOpen P ∧ x ∈ P ∧
-      ∀ t ⊆ s ∩ P, NullMeasurableSet t μ →
-        AEMeasurable (fun y ↦ ∑' x : ↥(t ∩ f ⁻¹' {y}), w x) ν ∧
-        (∫⁻ y, ∑' x : ↥(t ∩ f ⁻¹' {y}), w x ∂ν) ≤ k * (∫⁻ z in t, J z ∂μ) ∧
-        (∫⁻ z in t, J z ∂μ) ≤ k * (∫⁻ y, ∑' x : ↥(t ∩ f ⁻¹' {y}), w x ∂ν)) :
+      ∀ D ⊆ P, MeasurableSet D →
+        AEMeasurable (fun y ↦ ∑' x : ↥(s ∩ D ∩ f ⁻¹' {y}), w x) ν ∧
+        (∫⁻ y, ∑' x : ↥(s ∩ D ∩ f ⁻¹' {y}), w x ∂ν) ≤ k * (∫⁻ z in s ∩ D, J z ∂μ) ∧
+        (∫⁻ z in s ∩ D, J z ∂μ) ≤ k * (∫⁻ y, ∑' x : ↥(s ∩ D ∩ f ⁻¹' {y}), w x ∂ν)) :
     AEMeasurable (fun y ↦ ∑' x : ↥(s ∩ f ⁻¹' {y}), w x) ν ∧
     (∫⁻ y, ∑' x : ↥(s ∩ f ⁻¹' {y}), w x ∂ν) ≤ k * (∫⁻ z in s, J z ∂μ) ∧
     (∫⁻ z in s, J z ∂μ) ≤ k * (∫⁻ y, ∑' x : ↥(s ∩ f ⁻¹' {y}), w x ∂ν) := by
@@ -308,8 +308,7 @@ theorem tsum_fiber_comparison_of_forall_mem_exists_isOpen [TopologicalSpace X]
   have hCcover : ⋃ n, s ∩ D n = s := by
     rw [← inter_iUnion]
     exact inter_eq_self_of_subset_left hsD
-  have hEach (n : ℕ) :=
-    hP (c n) (hc n) (s ∩ D n) (inter_subset_inter_right s (hcD n)) (hC n)
+  have hEach (n : ℕ) := hP (c n) (hc n) (D n) (hcD n) (hDm n)
   have hN : (fun y ↦ ∑' x : ↥(s ∩ f ⁻¹' {y}), w x) =
       fun y ↦ ∑' n, ∑' x : ↥((s ∩ D n) ∩ f ⁻¹' {y}), w x := by
     funext y
