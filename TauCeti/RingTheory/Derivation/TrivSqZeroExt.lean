@@ -113,6 +113,59 @@ lemma liftTrivSqZeroExt_snd {R A B M : Type*} [CommSemiring R] [CommSemiring A] 
   rw [liftTrivSqZeroExt_apply]
   simp
 
+/-- Composing `Derivation.liftTrivSqZeroExt` with `TrivSqZeroExt.fstHom` recovers the structure
+map `ι`. -/
+@[simp]
+theorem fstHom_comp_liftTrivSqZeroExt {R A B M : Type*} [CommSemiring R] [CommSemiring A]
+    [Semiring B] [AddCommMonoid M] [Algebra R A] [Algebra R B]
+    [Module A M] [Module B M] [Module Bᵐᵒᵖ M] [SMulCommClass B Bᵐᵒᵖ M]
+    [Module R M] [IsScalarTower R B M] [IsScalarTower R Bᵐᵒᵖ M]
+    (d : Derivation R A M) (ι : A →ₐ[R] B)
+    (hsmul : ∀ (a : A) (m : M), ι a • m = a • m)
+    (hop : ∀ (a : A) (m : M), MulOpposite.op (ι a) • m = a • m) :
+    (fstHom R B M).comp (d.liftTrivSqZeroExt ι hsmul hop) = ι := by
+  ext a
+  exact liftTrivSqZeroExt_fst d ι hsmul hop a
+
+/-- The zero derivation lifts along `ι` to `a ↦ inl (ι a)`. -/
+@[simp]
+theorem liftTrivSqZeroExt_zero_apply {R A B M : Type*} [CommSemiring R] [CommSemiring A]
+    [Semiring B] [AddCommMonoid M] [Algebra R A] [Algebra R B]
+    [Module A M] [Module B M] [Module Bᵐᵒᵖ M] [SMulCommClass B Bᵐᵒᵖ M]
+    [Module R M] [IsScalarTower R B M] [IsScalarTower R Bᵐᵒᵖ M]
+    (ι : A →ₐ[R] B)
+    (hsmul : ∀ (a : A) (m : M), ι a • m = a • m)
+    (hop : ∀ (a : A) (m : M), MulOpposite.op (ι a) • m = a • m) (a : A) :
+    (0 : Derivation R A M).liftTrivSqZeroExt ι hsmul hop a = inl (ι a) := by
+  rw [liftTrivSqZeroExt_apply]
+  simp
+
+/-- `Derivation.liftTrivSqZeroExt` is injective in the derivation. -/
+theorem liftTrivSqZeroExt_injective {R A B M : Type*} [CommSemiring R] [CommSemiring A]
+    [Semiring B] [AddCommMonoid M] [Algebra R A] [Algebra R B]
+    [Module A M] [Module B M] [Module Bᵐᵒᵖ M] [SMulCommClass B Bᵐᵒᵖ M]
+    [Module R M] [IsScalarTower R B M] [IsScalarTower R Bᵐᵒᵖ M]
+    (ι : A →ₐ[R] B)
+    (hsmul : ∀ (a : A) (m : M), ι a • m = a • m)
+    (hop : ∀ (a : A) (m : M), MulOpposite.op (ι a) • m = a • m) :
+    Function.Injective fun d : Derivation R A M ↦ d.liftTrivSqZeroExt ι hsmul hop := by
+  intro d₁ d₂ h
+  ext a
+  have ha := congrArg (fun f : A →ₐ[R] TrivSqZeroExt B M ↦ snd (f a)) h
+  simpa only [liftTrivSqZeroExt_snd] using ha
+
+/-- Two derivations have the same lift into `TrivSqZeroExt B M` if and only if they are equal. -/
+@[simp]
+theorem liftTrivSqZeroExt_inj {R A B M : Type*} [CommSemiring R] [CommSemiring A]
+    [Semiring B] [AddCommMonoid M] [Algebra R A] [Algebra R B]
+    [Module A M] [Module B M] [Module Bᵐᵒᵖ M] [SMulCommClass B Bᵐᵒᵖ M]
+    [Module R M] [IsScalarTower R B M] [IsScalarTower R Bᵐᵒᵖ M]
+    {d₁ d₂ : Derivation R A M} (ι : A →ₐ[R] B)
+    (hsmul : ∀ (a : A) (m : M), ι a • m = a • m)
+    (hop : ∀ (a : A) (m : M), MulOpposite.op (ι a) • m = a • m) :
+    d₁.liftTrivSqZeroExt ι hsmul hop = d₂.liftTrivSqZeroExt ι hsmul hop ↔ d₁ = d₂ :=
+  (liftTrivSqZeroExt_injective ι hsmul hop).eq_iff
+
 end Derivation
 
 namespace TauCeti
