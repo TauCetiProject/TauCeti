@@ -228,6 +228,13 @@ theorem submodule_ρ_apply_coe (g : K) (v : N.toLieSubmodule) :
     (((M.submodule N).ρ g v : N.toLieSubmodule) : V) = M.ρ g v :=
   (rfl)
 
+/-- A `(𝔤, K)`-submodule is admissible exactly when the subrepresentation of `K` underlying it has
+finite multiplicities. -/
+theorem hasFiniteMultiplicities_submodule_iff :
+    (M.submodule N).ρ.HasFiniteMultiplicities ↔
+      N.toSubrepresentation.toRepresentation.HasFiniteMultiplicities :=
+  Iff.rfl
+
 /-- The `(𝔤, K)`-module structure on the quotient by a `(𝔤, K)`-submodule. -/
 def quotient : GKModule Ad (V ⧸ N.toLieSubmodule) where
   ρ := M.ρ.quotient N.toLieSubmodule.toSubmodule fun g _ hv ↦ N.apply_mem g hv
