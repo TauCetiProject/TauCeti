@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
+import TauCeti.Data.Matrix.Basis
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
@@ -92,7 +93,7 @@ theorem Valuation.Integers.range_map_algebraMap_integer {K Γ₀ O m : Type*} [C
 /-- **An entry of largest valuation can be squared.** Let `v` be a valuation of a commutative ring
 `K`, let `g` be a square matrix over `K`, and let `g i j` be an entry of largest valuation. For any
 commutative ring `O` mapping to `K` there is `k ∈ GL m O` such that the `(i, j)` entry of `g k g`
-has valuation `v (g i j) ^ 2`. The proof takes `k` to be `1` or a transvection `1 + E_{pq}`.
+has valuation `v (g i j) ^ 2`.
 
 So if a subgroup of `GL m K` contains the image of `GL m O` and the valuations of the entries of its
 elements have a largest value, then this value is at most `1`. -/
@@ -111,11 +112,9 @@ theorem Valuation.exists_map_mul_map_mul_apply_eq_sq {K Γ₀ O m : Type*} [Comm
   -- Inserting the transvection `1 + E_{pq}` adds the single product `g i p * g q j` to the entry.
   have key {p q : m} (hpq : p ≠ q) : v (g i p * g q j) < v (g i j) ^ 2 := by
     refine lt_of_le_of_ne (hle _ _ _ _) fun he ↦ hne (TauCeti.transvectionUnit hpq 1) ?_
-    have hsingle : (g * single p q 1 * g : Matrix m m K) i j = g i p * g q j := by
-      simp [Matrix.mul_apply, Matrix.single_apply, ite_and]
     rw [TauCeti.map_transvectionUnit, TauCeti.coe_transvectionUnit_eq_one_add_single, map_one,
-      Matrix.mul_add, Matrix.mul_one, Matrix.add_mul, Matrix.add_apply, hsingle, Matrix.mul_apply,
-      v.map_add_eq_of_lt_right (by rwa [he]), he]
+      Matrix.mul_add, Matrix.mul_one, Matrix.add_mul, Matrix.add_apply, mul_single_mul_apply,
+      mul_one, Matrix.mul_apply, v.map_add_eq_of_lt_right (by rwa [he]), he]
   have haa : v (g i j * g i j) = v (g i j) ^ 2 := by rw [map_mul, sq]
   rcases eq_or_ne i j with rfl | hij
   · have hrest : v (∑ r ∈ Finset.univ.erase i, g i r * g r i) < v (g i i) ^ 2 := by

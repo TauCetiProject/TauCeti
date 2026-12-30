@@ -29,17 +29,19 @@ a finite set of places.
 * The maximal compact subgroups of `G(𝔸_K)` are the products `∏_w C_w × ∏_v U_v` in which every
   factor is a maximal compact subgroup and `U_v ≤ 𝓗(𝒪_v)` for almost all `v`. If the rings `𝒪_v`
   are compact, as over a number field, then in fact `U_v = 𝓗(𝒪_v)` for almost all `v`.
-* So any two maximal compact subgroups of `G(𝔸_K)` have the same factor at almost all places. If `G`
-  is connected reductive and `K` has characteristic zero, these factors are the integral points of a
-  reductive model outside a finite set of places.
-* A maximal compact subgroup exists in `G(𝔸_K)` exactly when each `G(K_v)`, for `v` finite, has one
-  and `𝓗(𝒪_v)` is one for almost all `v`. The infinite places impose no condition.
+* When every `𝒪_v` is compact and `G` is of finite type, any two maximal compact subgroups of
+  `G(𝔸_K)` have the same factor at almost all places. If moreover `G` is connected reductive and `K`
+  has characteristic zero, these factors are the integral points of a reductive model outside a
+  finite set of places.
+* When every `𝒪_v` is compact, a maximal compact subgroup exists in `G(𝔸_{K,f})` exactly when each
+  `G(K_v)` has one and `𝓗(𝒪_v)` is one for almost all `v`. For `G` of finite type, one exists in
+  `G(𝔸_K)` exactly when one exists in `G(𝔸_{K,f})`: the infinite places impose no condition.
 
 At the finitely many exceptional places any maximal compact subgroup of `G(K_v)` occurs as a factor;
 it need not be hyperspecial or special.
 
-For `GLₙ` the standard maximal compact subgroup is the product of `O(n)` or `U(n)` at the infinite
-places with `∏_v GLₙ(𝒪_v)`.
+For `GLₙ`, when every `𝒪_v` is compact, the standard maximal compact subgroup is the product of
+`O(n)` or `U(n)` at the infinite places with `∏_v GLₙ(𝒪_v)`.
 
 ## Main declarations
 
@@ -50,13 +52,15 @@ places with `∏_v GLₙ(𝒪_v)`.
   `TauCeti.IntegralModel.SIntegerModel.maximal_isCompact_productLevel_iff` and
   `TauCeti.IntegralModel.SIntegerModel.maximal_isCompact_iff_exists_eq_productLevel`.
 * `TauCeti.IntegralModel.SIntegerModel.exists_maximal_isCompact_finiteAdelicPoints_iff`,
-  `TauCeti.AdelicPoints.exists_maximal_isCompact_iff_finiteAdelicPoints`: existence.
+  `TauCeti.AdelicPoints.exists_maximal_isCompact_iff_exists_maximal_isCompact_finiteAdelicPoints`:
+  existence.
 * `TauCeti.AdelicPoints.eventually_eq_of_maximal_isCompact_placeProduct`: two maximal compact
-  subgroups have the same factor at almost all places.
+  subgroups have the same factor at almost all places, when every `𝒪_v` is compact.
 * `TauCeti.AdelicPoints.isOpen_of_maximal_isCompact_finiteAdelicPoints`: maximal compact subgroups
-  of `G(𝔸_{K,f})` are open.
+  of `G(𝔸_{K,f})` are open, when every `𝒪_v` is compact.
 * `TauCeti.AdelicPoints.exists_isReductive_forall_eq_localPoints`: for a connected reductive group
-  the factors are the integral points of a reductive model outside a finite set of places.
+  in characteristic zero, when every `𝒪_v` is compact, the factors are the integral points of a
+  reductive model outside a finite set of places.
 * `TauCeti.AdelicPoints.maximal_isCompact_placeProduct_generalLinear`: the standard maximal compact
   subgroup of `GLₙ(𝔸_K)`.
 
@@ -224,9 +228,9 @@ section Compact
 
 variable [∀ v : HeightOneSpectrum R, CompactSpace (v.adicCompletionIntegers K)]
 
-/-- For a family of maximal compact subgroups `U_v ≤ G(K_v)` and an integral model `𝓗` away from a
-finite set of places, `U_v ≤ 𝓗(𝒪_v)` for almost all `v` exactly when `U_v = 𝓗(𝒪_v)` for almost all
-`v`. -/
+/-- Suppose that every `𝒪_v` is compact. For a family of maximal compact subgroups `U_v ≤ G(K_v)`
+and an integral model `𝓗` away from a finite set of places, `U_v ≤ 𝓗(𝒪_v)` for almost all `v`
+exactly when `U_v = 𝓗(𝒪_v)` for almost all `v`. -/
 theorem eventually_le_level_iff_eventually_eq_level (hS : S.Finite)
     (hU : ∀ v, Maximal (fun P : Subgroup (LocalPoints R K H v) ↦
       IsCompact (P : Set (LocalPoints R K H v))) (U v)) :
@@ -235,9 +239,9 @@ theorem eventually_le_level_iff_eventually_eq_level (hS : S.Finite)
   filter_upwards [h, hS.compl_mem_cofinite] with v hv hvS
   exact (hU v).eq_of_le (M.isCompact_level v hvS) hv
 
-/-- **Existence of maximal compact subgroups of `G(𝔸_{K,f})`.** They exist exactly when every
-`G(K_v)` has a maximal compact subgroup and, for almost all `v`, the integral points of an integral
-model away from a finite set of places are one. -/
+/-- **Existence of maximal compact subgroups of `G(𝔸_{K,f})`.** When every `𝒪_v` is compact, they
+exist exactly when every `G(K_v)` has a maximal compact subgroup and, for almost all `v`, the
+integral points of an integral model away from a finite set of places are one. -/
 theorem exists_maximal_isCompact_finiteAdelicPoints_iff (hS : S.Finite) :
     (∃ P, Maximal (fun P : Subgroup (FiniteAdelicPoints R K H) ↦
       IsCompact (P : Set (FiniteAdelicPoints R K H))) P) ↔
@@ -265,8 +269,10 @@ end IntegralModel.SIntegerModel
 
 namespace AdelicPoints
 
-/-- **`G(𝔸_K)` has a maximal compact subgroup exactly when `G(𝔸_{K,f})` has one.** -/
-theorem exists_maximal_isCompact_iff_finiteAdelicPoints [Algebra.FiniteType K H] :
+/-- **`G(𝔸_K)` has a maximal compact subgroup exactly when `G(𝔸_{K,f})` has one**, for `G` of finite
+type over `K`. -/
+theorem exists_maximal_isCompact_iff_exists_maximal_isCompact_finiteAdelicPoints
+    [Algebra.FiniteType K H] :
     (∃ P, Maximal (fun P : Subgroup (AdelicPoints R K H) ↦
       IsCompact (P : Set (AdelicPoints R K H))) P) ↔
       ∃ P, Maximal (fun P : Subgroup (FiniteAdelicPoints R K H) ↦
@@ -283,7 +289,8 @@ theorem exists_maximal_isCompact_iff_finiteAdelicPoints [Algebra.FiniteType K H]
     exact ⟨_, (Subgroup.maximal_isCompact_comap_iff e).2
       (Subgroup.maximal_isCompact_prod_iff.2 ⟨Subgroup.maximal_isCompact_pi_iff.2 hC, hP⟩)⟩
 
-/-- Maximal compact subgroups of `G(K_v)` are open, for a finite place `v` with `𝒪_v` compact. -/
+/-- Maximal compact subgroups of `G(K_v)` are open, for `G` of finite type over `K` and a finite
+place `v` with `𝒪_v` compact. -/
 theorem isOpen_of_maximal_isCompact_localPoints [Algebra.FiniteType K H]
     {v : HeightOneSpectrum R} [CompactSpace (v.adicCompletionIntegers K)]
     {P : Subgroup (LocalPoints R K H v)} (hP : Maximal (fun P : Subgroup (LocalPoints R K H v) ↦
@@ -299,7 +306,8 @@ variable [Algebra.FiniteType K H]
   [∀ v : HeightOneSpectrum R, CompactSpace (v.adicCompletionIntegers K)]
   {C D : ∀ w, Subgroup (InfiniteLocalPoints K H w)} {U V : ∀ v, Subgroup (LocalPoints R K H v)}
 
-/-- **Two maximal compact subgroups of `G(𝔸_{K,f})` have the same factor at almost all places.** -/
+/-- **Two maximal compact subgroups of `G(𝔸_{K,f})` have the same factor at almost all places**,
+when every `𝒪_v` is compact and `G` is of finite type over `K`. -/
 theorem eventually_eq_of_maximal_isCompact_productLevel
     (hU : Maximal (fun P : Subgroup (FiniteAdelicPoints R K H) ↦
       IsCompact (P : Set (FiniteAdelicPoints R K H))) (productLevel U))
@@ -315,7 +323,8 @@ theorem eventually_eq_of_maximal_isCompact_productLevel
   filter_upwards [hM hU, hM hV] with v hUv hVv
   rw [hUv, hVv]
 
-/-- **Two maximal compact subgroups of `G(𝔸_K)` have the same factor at almost all places.** -/
+/-- **Two maximal compact subgroups of `G(𝔸_K)` have the same factor at almost all finite places**,
+when every `𝒪_v` is compact and `G` is of finite type over `K`. -/
 theorem eventually_eq_of_maximal_isCompact_placeProduct
     (hU : Maximal (fun P : Subgroup (AdelicPoints R K H) ↦
       IsCompact (P : Set (AdelicPoints R K H))) (placeProduct C U))
@@ -329,7 +338,8 @@ theorem eventually_eq_of_maximal_isCompact_placeProduct
     ((M.maximal_isCompact_productLevel_iff Set.finite_empty).2
       ((M.maximal_isCompact_placeProduct_iff Set.finite_empty).1 hV).2)
 
-/-- **Maximal compact subgroups of `G(𝔸_{K,f})` are open.** -/
+/-- **Maximal compact subgroups of `G(𝔸_{K,f})` are open**, when every `𝒪_v` is compact and `G` is
+of finite type over `K`. -/
 theorem isOpen_of_maximal_isCompact_finiteAdelicPoints {P : Subgroup (FiniteAdelicPoints R K H)}
     (hP : Maximal (fun P : Subgroup (FiniteAdelicPoints R K H) ↦
       IsCompact (P : Set (FiniteAdelicPoints R K H))) P) :
@@ -342,10 +352,10 @@ theorem isOpen_of_maximal_isCompact_finiteAdelicPoints {P : Subgroup (FiniteAdel
   exact Subgroup.isOpen_of_maximal_isCompact hP
 
 /-- **The factors of a maximal compact subgroup of a reductive adelic group are hyperspecial at
-almost all places.** Let `G` be connected reductive over `K`, of characteristic zero, and let
-`∏_w C_w × ∏_v U_v` be a maximal compact subgroup of `G(𝔸_K)`. Then there are a finite set `T` of
-finite places and a reductive integral model `𝓗` of `G` away from `T` such that `U_v = 𝓗(𝒪_v)` for
-all `v ∉ T`. -/
+almost all places.** Suppose that every `𝒪_v` is compact. Let `G` be connected reductive over `K`,
+of characteristic zero, and let `∏_w C_w × ∏_v U_v` be a maximal compact subgroup of `G(𝔸_K)`. Then
+there are a finite set `T` of finite places and a reductive integral model `𝓗` of `G` away from `T`
+such that `U_v = 𝓗(𝒪_v)` for all `v ∉ T`. -/
 theorem exists_isReductive_forall_eq_localPoints [CharZero K]
     (hH : reductiveCommHopfAlgProperty K (FiniteTypeCommHopfAlgCat.of K H))
     (hU : Maximal (fun P : Subgroup (AdelicPoints R K H) ↦
@@ -382,8 +392,8 @@ open IntegralModel.SIntegerModel
 
 variable {n : ℕ}
 
-/-- For `GLₙ`, the integral points `GLₙ(𝒪_v)` of the standard model are a maximal compact subgroup
-of `GLₙ(K_v)`. -/
+/-- For `GLₙ` and a finite place `v` with `𝒪_v` compact, the integral points `GLₙ(𝒪_v)` of the
+standard model are a maximal compact subgroup of `GLₙ(K_v)`. -/
 theorem maximal_isCompact_localPoints_generalLinear {S : Set (HeightOneSpectrum R)}
     {v : HeightOneSpectrum R} [CompactSpace (v.adicCompletionIntegers K)] (hv : v ∉ S) :
     Maximal (fun P : Subgroup (LocalPoints R K (GeneralLinear.coordinateHopfAlgebra K n) v) ↦
@@ -404,7 +414,7 @@ theorem maximal_isCompact_localPoints_generalLinear {S : Set (HeightOneSpectrum 
 variable (R K n) in
 /-- **The standard maximal compact subgroup of `GLₙ(𝔸_K)`** is `∏_w C_w × ∏_v GLₙ(𝒪_v)`, where
 `C_w` is the orthogonal group `O(n)` at a real place `w` and the unitary group `U(n)` at a complex
-place. -/
+place. Every `𝒪_v` is assumed to be compact. -/
 theorem maximal_isCompact_placeProduct_generalLinear
     [∀ v : HeightOneSpectrum R, CompactSpace (v.adicCompletionIntegers K)] :
     Maximal (fun P : Subgroup (AdelicPoints R K (GeneralLinear.coordinateHopfAlgebra K n)) ↦

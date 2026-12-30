@@ -6,44 +6,92 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
+import TauCeti.Algebra.Group.Subgroup.Prod
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Extension
 import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
-# Maximal compact subgroups of products, and their openness
+# Maximal compact subgroups
 
 A *maximal compact subgroup* of a group with a topology is a maximal element among the subgroups
-whose underlying set is compact. This file determines the maximal compact subgroups of a product:
-they are the products of maximal compact subgroups of the factors, for binary products and for
-products over any index type.
+whose underlying set is compact. This file studies them under conjugation and under preimages, and
+determines the maximal compact subgroups of a product: they are the products of maximal compact
+subgroups of the factors, for binary products and for products over any index type.
 
 If a topological group has a compact open subgroup, for instance if it is locally profinite, then
-every compact subgroup is contained in a compact open one. So its maximal compact subgroups are
-open.
+every compact subgroup is contained in a compact open one
+(`Subgroup.exists_compactOpenSubgroup_ge`). So its maximal compact subgroups are open.
 
 Maximal compact subgroups need not exist, for example in the additive group of `ℚ_p`, which is the
 union of its compact subgroups `p⁻ⁿ ℤ_p` and is not compact.
 
 ## Main results
 
+* `Subgroup.maximal_isCompact_iff_exists_eq_conj_smul`: if every compact subgroup is conjugate
+  into a maximal compact subgroup `U`, the maximal compact subgroups are the conjugates of `U`.
+* `Subgroup.maximal_isCompact_comap`: the compact preimage of a maximal compact subgroup under a
+  continuous surjective homomorphism is a maximal compact subgroup;
+  `Subgroup.maximal_isCompact_comap_of_isEmbedding`: likewise for a surjective topological
+  embedding, where compactness of the preimage is automatic.
 * `Subgroup.maximal_isCompact_comap_iff`: maximal compact subgroups correspond under isomorphisms
   of topological groups.
+* `Subgroup.maximal_isCompact_pi`: a product of maximal compact subgroups is a maximal compact
+  subgroup of the product group.
 * `Subgroup.maximal_isCompact_prod_iff`, `Subgroup.maximal_isCompact_pi_iff`: a product of
   subgroups is maximal compact exactly when every factor is.
 * `Subgroup.maximal_isCompact_iff_exists_eq_prod`, `Subgroup.maximal_isCompact_iff_exists_eq_pi`:
   every maximal compact subgroup of a product is a product of maximal compact subgroups.
-* `Subgroup.exists_compactOpenSubgroup_ge`: a compact subgroup lies in a compact open one, if there
-  is any compact open subgroup.
-* `Subgroup.isOpen_of_maximal_isCompact`: then maximal compact subgroups are open.
+* `Subgroup.isOpen_of_maximal_isCompact`: maximal compact subgroups are open, if there is any
+  compact open subgroup.
 -/
 
 public section
 
-open Topology
-open scoped Pointwise
-
 namespace Subgroup
 
 variable {G H : Type*} [Group G] [TopologicalSpace G] [Group H] [TopologicalSpace H]
+
+open scoped Pointwise in
+/-- **The maximal compact subgroups are the conjugates of one of them.** If `U` is a maximal
+compact subgroup of a group with continuous multiplication and every compact subgroup is conjugate
+into `U`, then the maximal compact subgroups are exactly the conjugates of `U`. -/
+theorem maximal_isCompact_iff_exists_eq_conj_smul [ContinuousMul G] {U : Subgroup G}
+    (hU : Maximal (fun H : Subgroup G ↦ IsCompact (H : Set G)) U)
+    (hconj : ∀ K : Subgroup G, IsCompact (K : Set G) → ∃ g : G, MulAut.conj g • K ≤ U)
+    {K : Subgroup G} :
+    Maximal (fun H : Subgroup G ↦ IsCompact (H : Set G)) K ↔ ∃ g : G, K = MulAut.conj g • U := by
+  constructor
+  · intro hK
+    obtain ⟨g, hg⟩ := hconj K hK.1
+    have hle : K ≤ MulAut.conj g⁻¹ • U := by
+      rwa [map_inv, ← pointwise_smul_subset_iff]
+    exact ⟨g⁻¹, le_antisymm hle (hK.2 (isCompact_conj_smul _ hU.1) hle)⟩
+  · rintro ⟨g, rfl⟩
+    refine ⟨isCompact_conj_smul g hU.1, fun L hL hle ↦ ?_⟩
+    rw [pointwise_smul_subset_iff, ← map_inv] at hle
+    rw [hU.eq_of_le (isCompact_conj_smul _ hL) hle, map_inv, smul_inv_smul]
+
+/-- If `K` is a maximal compact subgroup of `H` and `f : G →* H` is a continuous surjective
+homomorphism with `f⁻¹(K)` compact, then `f⁻¹(K)` is a maximal compact subgroup of `G`. -/
+theorem maximal_isCompact_comap {f : G →* H} (hf : Continuous f)
+    (hsurj : Function.Surjective f) {K : Subgroup H}
+    (hK : Maximal (fun L : Subgroup H ↦ IsCompact (L : Set H)) K)
+    (hKc : IsCompact (K.comap f : Set G)) :
+    Maximal (fun L : Subgroup G ↦ IsCompact (L : Set G)) (K.comap f) := by
+  refine ⟨hKc, fun L hL hle ↦ map_le_iff_le_comap.1 (hK.2 (isCompact_map hL f hf) fun k hk ↦ ?_)⟩
+  obtain ⟨g, rfl⟩ := hsurj k
+  exact ⟨g, hle hk, rfl⟩
+
+/-- If `K` is a maximal compact subgroup of `H` and `f : G →* H` is a surjective homomorphism
+which is a topological embedding, then `f⁻¹(K)` is a maximal compact subgroup of `G`. Unlike
+`Subgroup.maximal_isCompact_comap`, compactness of `f⁻¹(K)` is automatic here. -/
+theorem maximal_isCompact_comap_of_isEmbedding {f : G →* H} (hf : Topology.IsEmbedding f)
+    (hsurj : Function.Surjective f) {K : Subgroup H}
+    (hK : Maximal (fun L : Subgroup H ↦ IsCompact (L : Set H)) K) :
+    Maximal (fun L : Subgroup G ↦ IsCompact (L : Set G)) (K.comap f) := by
+  refine maximal_isCompact_comap hf.continuous hsurj hK ?_
+  rw [hf.isCompact_iff, coe_comap, Set.image_preimage_eq _ hsurj]
+  exact hK.1
 
 /-- Under an isomorphism of topological groups, a subgroup is maximal compact exactly when its
 preimage is. -/
@@ -69,11 +117,9 @@ theorem maximal_isCompact_prod_iff {K : Subgroup G} {L : Subgroup H} :
   constructor
   · intro h
     have hK : IsCompact (K : Set G) := by
-      have := h.1.image continuous_fst
-      rwa [coe_prod, Set.fst_image_prod _ ⟨1, L.one_mem⟩] at this
+      simpa only [prod_map_fst] using isCompact_map h.1 (MonoidHom.fst G H) continuous_fst
     have hL : IsCompact (L : Set H) := by
-      have := h.1.image continuous_snd
-      rwa [coe_prod, Set.snd_image_prod ⟨1, K.one_mem⟩] at this
+      simpa only [prod_map_snd] using isCompact_map h.1 (MonoidHom.snd G H) continuous_snd
     refine ⟨⟨hK, fun U hU hle g hg ↦ ?_⟩, ⟨hL, fun U hU hle g hg ↦ ?_⟩⟩
     · exact (mem_prod.1 (h.2 (y := U.prod L) (by simpa only [coe_prod] using hU.prod hL)
         (prod_mono_left L hle) (mem_prod.2 ⟨hg, L.one_mem⟩ : (g, 1) ∈ U.prod L))).1
@@ -109,6 +155,21 @@ section Pi
 
 variable {ι : Type*} {G : ι → Type*} [∀ i, Group (G i)] [∀ i, TopologicalSpace (G i)]
 
+/-- **A product of maximal compact subgroups is maximal compact**: if `K i` is a maximal compact
+subgroup of `G i` for every `i`, then `∏ i, K i` is a maximal compact subgroup of `∏ i, G i`. The
+index type may be infinite. -/
+theorem maximal_isCompact_pi {K : ∀ i, Subgroup (G i)}
+    (hK : ∀ i, Maximal (fun L : Subgroup (G i) ↦ IsCompact (L : Set (G i))) (K i)) :
+    Maximal (fun L : Subgroup (∀ i, G i) ↦ IsCompact (L : Set (∀ i, G i))) (pi Set.univ K) := by
+  classical
+  refine ⟨?_, fun L hL hle g hg ↦ (mem_pi _).2 fun i _ ↦ ?_⟩
+  · simpa only [coe_pi] using isCompact_univ_pi fun i ↦ (hK i).1
+  · -- The image of `L` in `G i` is compact and contains `K i`, through the elements of the product
+    -- that are trivial away from `i`.
+    refine (hK i).2 (isCompact_map hL (Pi.evalMonoidHom G i) (continuous_apply i))
+      (fun k hk ↦ ?_) (mem_map_of_mem _ hg)
+    exact ⟨Pi.mulSingle i k, hle ((mulSingle_mem_pi i k).2 fun _ ↦ hk), Pi.mulSingle_eq_same i k⟩
+
 /-- **A product of subgroups is maximal compact exactly when every factor is.** The index type may
 be infinite. -/
 theorem maximal_isCompact_pi_iff {K : ∀ i, Subgroup (G i)} :
@@ -117,11 +178,8 @@ theorem maximal_isCompact_pi_iff {K : ∀ i, Subgroup (G i)} :
   classical
   refine ⟨fun h i ↦ ?_, maximal_isCompact_pi⟩
   have hK (j : ι) : IsCompact (K j : Set (G j)) := by
-    convert isCompact_map h.1 (Pi.evalMonoidHom G j) (continuous_apply j)
-    refine le_antisymm (fun g hg ↦ ⟨Pi.mulSingle j g, (mulSingle_mem_pi j g).2 fun _ ↦ hg,
-      Pi.mulSingle_eq_same j g⟩) ?_
-    rintro _ ⟨x, hx, rfl⟩
-    exact hx j trivial
+    simpa only [coe_pi, Set.eval_image_univ_pi ⟨1, fun i _ ↦ (K i).one_mem⟩] using
+      h.1.image (continuous_apply j)
   refine ⟨hK i, fun U hU hle g hg ↦ ?_⟩
   -- Replacing the factor `K i` by `U` gives a compact subgroup containing the product.
   have hle' : pi Set.univ K ≤ pi Set.univ (Function.update K i U) := fun x hx j _ ↦
@@ -156,23 +214,6 @@ end Pi
 section CompactOpen
 
 variable [IsTopologicalGroup G] [Nonempty (TauCeti.CompactOpenSubgroup G)]
-
-/-- **Every compact subgroup is contained in a compact open subgroup**, in a topological group
-which has a compact open subgroup, for instance a locally profinite group. -/
-theorem exists_compactOpenSubgroup_ge {K : Subgroup G} (hK : IsCompact (K : Set G)) :
-    ∃ U : TauCeti.CompactOpenSubgroup G, K ≤ U.toSubgroup := by
-  obtain ⟨V⟩ := ‹Nonempty (TauCeti.CompactOpenSubgroup G)›
-  -- The stabilizer of the compact open set `K V` under left translation contains `K`. It is open,
-  -- hence closed, and it is contained in `K V` since `1 ∈ K V`.
-  have hc : IsCompact ((K : Set G) * (V : Set G)) := hK.mul V.isCompact'
-  let S := MulAction.stabilizer G ((K : Set G) * (V : Set G))
-  have hS : IsOpen (S : Set G) := hc.isOpen_stabilizer V.isOpen'.mul_left
-  have hsub : (S : Set G) ⊆ (K : Set G) * (V : Set G) := fun s hs ↦ by
-    have h := Set.smul_mem_smul_set (a := s)
-      (Set.mul_mem_mul K.one_mem V.one_mem' : (1 : G) * 1 ∈ (K : Set G) * (V : Set G))
-    rwa [MulAction.mem_stabilizer_iff.1 hs, mul_one, smul_eq_mul, mul_one] at h
-  refine ⟨⟨⟨S, hS⟩, hc.of_isClosed_subset (S.isClosed_of_isOpen hS) hsub⟩, fun k hk ↦ ?_⟩
-  exact MulAction.mem_stabilizer_iff.2 (by rw [← smul_mul_assoc, smul_coe_set hk])
 
 /-- **Maximal compact subgroups are open** in a topological group which has a compact open
 subgroup, for instance a locally profinite group. -/
