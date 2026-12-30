@@ -87,6 +87,19 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 
 namespace UniformGrowthStage
 
+omit [T2Space D] in
+/-- The bound of a derivative at a point translated by `t` in `D`, from a bound of the height. -/
+private theorem norm_mul_representation_translate_le {x : G × D} {t : D} {C b : ℝ}
+    (h : H (x * (1, t)) ^ N ≤ C * (H x ^ N * b)) (z : ℂ)
+    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
+    (f : UniformGrowthStage I H Γ J' N) :
+    ‖z * (representation ℂ _ (adelicSmoothFunctions I G D) u (toSmooth I H Γ J' N f)).val
+      (x.1, x.2 * t)‖ ≤ ‖z‖ * (seminorm u f * (C * (H x ^ N * b))) := by
+  have hx : H (x.1, x.2 * t) ^ N ≤ C * (H x ^ N * b) := by simpa [Prod.mul_def] using h
+  rw [norm_mul]
+  gcongr
+  exact (norm_representation_le u f _).trans (by gcongr)
+
 section SeparatelyContinuousMul
 
 variable [SeparatelyContinuousMul D] (ν : HaarMeasureWithValues ℂ D)
@@ -120,14 +133,8 @@ private theorem exists_forall_seminorm_restrict_le
     fun _ ht ↦ finiteRightTranslate_eq_self_of_mem_level hlevel ht]
   simp only [Finsupp.sum, AddSubmonoidClass.coe_finsetSum, Finset.sum_apply, Subalgebra.coe_smul,
     Pi.smul_apply, finiteRightTranslate_apply, smul_eq_mul, Finset.sum_mul]
-  refine norm_sum_le_of_le _ fun q _ ↦ ?_
-  have hx : H (x.1, x.2 * q.out) ^ N ≤ C * (H x ^ N * H (1, q.out) ^ k) := by
-    simpa [Prod.mul_def] using hmul x (1, q.out)
-  rw [norm_mul]
-  calc _ ≤ ‖c q‖ * (seminorm u f * (C * (H x ^ N * H (1, q.out) ^ k))) := by
-        gcongr
-        exact (norm_representation_le u f _).trans (by gcongr)
-    _ = _ := by ring
+  exact norm_sum_le_of_le _ fun q _ ↦
+    (norm_mul_representation_translate_le (hmul x (1, q.out)) (c q) u f).trans_eq (by ring)
 
 /-- **The finite Hecke operator `R(a)`** as a continuous linear map from the functions of open level
 `J` to those of level `J'`, where `J'` fixes the test function `a` under left translation. The
@@ -192,10 +199,10 @@ section Measure
 variable [MeasurableSpace D] [BorelSpace D] (m : Measure D) [m.IsMulLeftInvariant]
   [IsFiniteMeasureOnCompacts m]
 
-/-- **The bound by a weighted `L¹` norm.** If `H (x s) ^ N ≤ C * (H x ^ N * H (1, s) ^ k)` for `s` in
-`D`, then `p_u(R(a) f) ≤ C * (∫ |a(s)| H(1, s) ^ k dm(s)) * p_u(f)`. Every height satisfies this for
-some `C` and `k`, by `GroupHeight.exists_mul_rpow_le`. The constant does not depend on the level of
-`f`. -/
+/-- **The bound by a weighted `L¹` norm.** If `H (x s) ^ N ≤ C * (H x ^ N * H (1, s) ^ k)` for `s`
+in `D`, then `p_u(R(a) f) ≤ C * (∫ |a(s)| H(1, s) ^ k dm(s)) * p_u(f)`. Every height satisfies this
+for some `C` and `k`, by `GroupHeight.exists_mul_rpow_le`. The constant does not depend on the level
+of `f`. -/
 theorem seminorm_finiteHecke_le_integral {C k : ℝ}
     (hH : ∀ x (t : D), H (x * (1, t)) ^ N ≤ C * (H x ^ N * H (1, t) ^ k))
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
@@ -208,20 +215,14 @@ theorem seminorm_finiteHecke_le_integral {C k : ℝ}
   refine norm_integral_le_of_norm_le ?_ (.of_forall fun t ↦ ?_)
   · have hc : Continuous fun t : D ↦ ‖a.val t‖ * H (1, t) ^ k :=
       a.val.continuous.norm.mul <| (H.continuous.comp (by fun_prop)).rpow_const fun _ ↦
-        .inl (zero_lt_one.trans_le (H.one_le _)).ne'
+        .inl (H.pos _).ne'
     exact (hc.integrable_of_hasCompactSupport
       (mem_compactlySupported.1 a.property).norm.mul_right).const_mul _
-  · have hx : H (x.1, x.2 * t) ^ N ≤ C * (H x ^ N * H (1, t) ^ k) := by
-      simpa [Prod.mul_def] using hH x t
-    rw [norm_mul]
-    calc _ ≤ ‖a.val t‖ * (seminorm u f * (C * (H x ^ N * H (1, t) ^ k))) := by
-          gcongr
-          exact (norm_representation_le u f _).trans (by gcongr)
-      _ = _ := by ring
+  · exact (norm_mul_representation_translate_le (hH x t) (a.val t) u f).trans_eq (by ring)
 
-/-- For a nonnegative exponent `N` and a height with `H (x s) ≤ C * (H x * H (1, s))` for `s` in `D`,
-`p_u(R(a) f) ≤ C ^ N * (∫ |a(s)| H(1, s) ^ N dm(s)) * p_u(f)`. If `H` is submultiplicative, `C = 1`
-is allowed. -/
+/-- For a nonnegative exponent `N` and a height with `H (x s) ≤ C * (H x * H (1, s))` for `s` in
+`D`, `p_u(R(a) f) ≤ C ^ N * (∫ |a(s)| H(1, s) ^ N dm(s)) * p_u(f)`. If `H` is submultiplicative,
+`C = 1` is allowed. -/
 theorem seminorm_finiteHecke_le_integral_rpow (hN : 0 ≤ N) {C : ℝ}
     (hH : ∀ x (t : D), H (x * (1, t)) ≤ C * (H x * H (1, t)))
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
@@ -229,8 +230,7 @@ theorem seminorm_finiteHecke_le_integral_rpow (hN : 0 ≤ N) {C : ℝ}
     seminorm u (finiteHecke (ofMeasureRCLike ℂ m) ha f) ≤
       C ^ N * (∫ t, ‖a.val t‖ * H (1, t) ^ N ∂m) * seminorm u f :=
   seminorm_finiteHecke_le_integral ha m (fun x t ↦ by
-    have hpos : 0 < H x * H (1, t) :=
-      mul_pos (zero_lt_one.trans_le (H.one_le _)) (zero_lt_one.trans_le (H.one_le _))
+    have hpos : 0 < H x * H (1, t) := mul_pos (H.pos _) (H.pos _)
     have hC : 0 ≤ C := nonneg_of_mul_nonneg_left ((H.nonneg _).trans (hH x t)) hpos
     rw [← Real.mul_rpow (H.nonneg _) (H.nonneg _), ← Real.mul_rpow hC hpos.le]
     exact Real.rpow_le_rpow (H.nonneg _) (hH x t) hN) u f
