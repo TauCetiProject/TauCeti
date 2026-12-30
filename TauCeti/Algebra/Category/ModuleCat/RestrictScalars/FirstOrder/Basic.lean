@@ -95,6 +95,17 @@ noncomputable def firstOrderInverseRestrictionInnerIso (b : B) (h : E = D + inne
     exact firstOrderAlgEquiv_intertwine he (-b) (D := -D) (E := -E)
       (by rw [h, map_neg, neg_add]) a
 
+/-- The comparison on inverse flows is the one given by the intertwining unit `1 - e • b`. -/
+theorem firstOrderInverseRestrictionInnerIso_eq_restrictScalarsIsoOfUnit (b : B)
+    (h : E = D + innerDerivation K b) :
+    firstOrderInverseRestrictionInnerIso.{w} he b h =
+      RingHom.restrictScalarsIsoOfUnit _ _ (oneAddSmulUnit he (-b)) (fun a ↦ by
+        rw [← AlgEquiv.aut_inv, ← AlgEquiv.aut_inv, ← firstOrderAlgEquiv_neg,
+          ← firstOrderAlgEquiv_neg, val_oneAddSmulUnit]
+        exact firstOrderAlgEquiv_intertwine he (-b) (D := -D) (E := -E)
+          (by rw [h, map_neg, neg_add]) a) :=
+  (rfl)
+
 @[simp↓]
 theorem firstOrderInverseRestrictionInnerIso_hom_app_apply (b : B)
     (h : E = D + innerDerivation K b) (M : ModuleCat B) (x : M) :

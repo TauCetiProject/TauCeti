@@ -43,6 +43,8 @@ on `b`, and not only on the derivations `ad (b h)`.
   the two factors are exchanged.
 * `TauCeti.derivationLieAlgebra.isLeftLinear_firstOrderRestrictionInnerIso_hom`: replacing `D` by
   `D + ad c` and `b h` by `b h + (a h c - c)` gives an isomorphic equivariant functor.
+* `TauCeti.derivationLieAlgebra.isLeftLinear_firstOrderInverseRestrictionInnerIso_hom`: the same
+  for restriction of scalars along `(1 + e • D)⁻¹`.
 
 ## References
 
@@ -180,27 +182,50 @@ theorem leftLinearRestrictScalarsFirstOrder_δₗ_twistElem (c : Discrete H) (M 
     map_val_oneAddSmulUnit he _ fun r ↦ (RingEquiv.symm_apply_eq _).2 (ha c.as r).symm,
     val_oneAddSmulUnit]
 
+include ha in
+/-- If `a h z + y' = y + z`, then `1 + e • z` intertwines the units `1 + e • y` and `1 + e • y'`, up
+to the action of `a h`. -/
+private lemma val_oneAddSmulUnit_mul_apply {h : H} {y y' z : B} (hy : a h z + y' = y + z) :
+    (oneAddSmulUnit he y' : B) * a h (oneAddSmulUnit he z) =
+      oneAddSmulUnit he z * oneAddSmulUnit he y := by
+  rw [map_val_oneAddSmulUnit he _ (ha h), ← Units.val_mul, ← Units.val_mul,
+    oneAddSmulUnit_mul_oneAddSmulUnit, oneAddSmulUnit_mul_oneAddSmulUnit, hy]
+
+variable {E : derivationLieAlgebra K B} {b' : H → B} (hb' : IsInnerCorrection a E b') (c : B)
+  (hE : E = D + innerDerivation K c) (hc : ∀ h, b' h = b h + (a h c - c))
+
+include hc
+
 /-- **Changing the derivation by an inner derivation.** Replacing `D` by `D + ad c`, and the
 correction `b h` by `b h + (a h c - c)`, gives an isomorphic equivariant functor: the comparison
 `TauCeti.derivationLieAlgebra.firstOrderRestrictionInnerIso` for `c` is equivariant. -/
-theorem isLeftLinear_firstOrderRestrictionInnerIso_hom (c : B) :
+theorem isLeftLinear_firstOrderRestrictionInnerIso_hom :
     letI := a.restrictScalarsMonoidalLeftAction.{v}
     letI := leftLinearRestrictScalarsFirstOrder.{v} he ha hb
-    letI := leftLinearRestrictScalarsFirstOrder.{v} he ha (hb.add_innerDerivation c)
-    NatTrans.IsLeftLinear (firstOrderRestrictionInnerIso.{v} he c
-      (D := D) (E := D + innerDerivation K c) rfl).hom (Discrete H) := by
-  have hw (h : H) : (oneAddSmulUnit he (-(b h + (a h c - c))) : B) * a h (oneAddSmulUnit he c) =
-      oneAddSmulUnit he c * oneAddSmulUnit he (-b h) := by
-    rw [map_val_oneAddSmulUnit he _ (ha h), ← Units.val_mul, ← Units.val_mul,
-      oneAddSmulUnit_mul_oneAddSmulUnit, oneAddSmulUnit_mul_oneAddSmulUnit]
-    congr 2
-    abel
+    letI := leftLinearRestrictScalarsFirstOrder.{v} he ha hb'
+    NatTrans.IsLeftLinear (firstOrderRestrictionInnerIso.{v} he c hE).hom (Discrete H) := by
   rw [firstOrderRestrictionInnerIso_eq_restrictScalarsIsoOfUnit]
   -- Both equivariant structures are by definition those of `leftLinearRestrictScalarsOfUnits`, for
-  -- the units `1 - e • b h` and `1 - e • (b h + (a h c - c))`.
+  -- the units `1 - e • b h` and `1 - e • b' h`.
   exact RingHom.isLeftLinear_restrictScalarsIsoOfUnit_hom _ (oneAddSmulUnit_mul_apply he ha hb)
-    (val_oneAddSmulUnit_mul he ha hb)
-    (oneAddSmulUnit_mul_apply he ha (hb.add_innerDerivation c))
-    (val_oneAddSmulUnit_mul he ha (hb.add_innerDerivation c)) _ _ hw
+    (val_oneAddSmulUnit_mul he ha hb) (oneAddSmulUnit_mul_apply he ha hb')
+    (val_oneAddSmulUnit_mul he ha hb') _ _
+    fun h ↦ val_oneAddSmulUnit_mul_apply he ha (by rw [hc]; abel)
+
+/-- **Changing the derivation by an inner derivation, for inverse flows.** Replacing `D` by
+`D + ad c`, and the correction `b h` by `b h + (a h c - c)`, gives an isomorphic equivariant functor
+also for restriction along `(1 + e • D)⁻¹`: the comparison
+`TauCeti.derivationLieAlgebra.firstOrderInverseRestrictionInnerIso` for `c` is equivariant. -/
+theorem isLeftLinear_firstOrderInverseRestrictionInnerIso_hom :
+    letI := a.restrictScalarsMonoidalLeftAction.{v}
+    letI := leftLinearInverseRestrictScalarsFirstOrder.{v} he ha hb
+    letI := leftLinearInverseRestrictScalarsFirstOrder.{v} he ha hb'
+    NatTrans.IsLeftLinear (firstOrderInverseRestrictionInnerIso.{v} he c hE).hom
+      (Discrete H) := by
+  rw [firstOrderInverseRestrictionInnerIso_eq_restrictScalarsIsoOfUnit]
+  -- Both equivariant structures are by definition those of `leftLinearRestrictScalarsOfUnits`, for
+  -- the units `1 + e • b h` and `1 + e • b' h`.
+  exact RingHom.isLeftLinear_restrictScalarsIsoOfUnit_hom _ _ _ _ _ _ _
+    fun h ↦ val_oneAddSmulUnit_mul_apply he ha (by rw [hc, map_neg]; abel)
 
 end TauCeti.derivationLieAlgebra

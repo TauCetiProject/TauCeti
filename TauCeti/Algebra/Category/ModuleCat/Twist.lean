@@ -299,21 +299,19 @@ lemma actionHomRight_hom_twistElem (c : Discrete H) {X Y : ModuleCat.{v} A} (g :
     (c ⊴ₗ g).hom (a.twistElem c x) = a.twistElem c (g.hom x) :=
   (rfl)
 
-/-- **Equivariance can be checked on twisted elements.** Let `F` and `G` be functors between
-categories of modules which are lax equivariant for the twisting actions. A natural transformation
-from `F` to `G` is equivariant if it commutes with the lineators on the elements
-`a.twistElem c x`. -/
-lemma isLeftLinear_of_twistElem {B : Type*} [Ring B] {b : H →* RingAut B} :
+/-- **Equivariance can be checked on twisted elements.** Let `H` act on a category `C`, and let `F`
+and `G` be functors from `C` to `A`-modules which are lax equivariant for the twisting action on
+`A`-modules. A natural transformation from `F` to `G` is equivariant if it commutes with the
+lineators on the elements `a.twistElem c x`. -/
+lemma isLeftLinear_of_twistElem {C : Type*} [Category* C] [MonoidalLeftAction (Discrete H) C] :
     letI := a.restrictScalarsMonoidalLeftAction.{v}
-    letI := b.restrictScalarsMonoidalLeftAction.{v}
-    ∀ {F G : ModuleCat.{v} B ⥤ ModuleCat.{v} A} [F.LaxLeftLinear (Discrete H)]
+    ∀ {F G : C ⥤ ModuleCat.{v} A} [F.LaxLeftLinear (Discrete H)]
       [G.LaxLeftLinear (Discrete H)] (τ : F ⟶ G),
-      (∀ (c : Discrete H) (M : ModuleCat.{v} B) (x : F.obj M),
+      (∀ (c : Discrete H) (M : C) (x : F.obj M),
         (τ.app (c ⊙ₗ M)).hom ((Functor.LaxLeftLinear.μₗ F c M).hom (a.twistElem c x)) =
           (Functor.LaxLeftLinear.μₗ G c M).hom (a.twistElem c ((τ.app M).hom x))) →
       NatTrans.IsLeftLinear τ (Discrete H) := by
   let := a.restrictScalarsMonoidalLeftAction.{v}
-  let := b.restrictScalarsMonoidalLeftAction.{v}
   intro F G _ _ τ h
   exact ⟨fun c M ↦ ModuleCat.hom_ext <| LinearMap.ext fun x ↦ h c M x⟩
 

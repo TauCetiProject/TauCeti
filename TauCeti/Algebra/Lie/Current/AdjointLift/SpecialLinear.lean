@@ -308,7 +308,7 @@ theorem isPerfect_adjointFormStabilizer_specialLinear (S : Type*) [CommRing S] [
     [Module.Finite K S] : Group.IsPerfect (Derivation.adjointFormStabilizer S⸨X⸩ Φ) := by
   let : Algebra ℚ S := Algebra.compHom S (algebraMap ℚ K)
   have := HahnSeries.isArtinianRing_of_finite ℤ S K
-  have := SpecialLinearGroup.isPerfect_of_elementary_eq_top (ι := Fin n) K
+  have := SpecialLinearGroup.isPerfect_of_elementary_eq_top (ι := Fin n) (F := K) (by simp)
     (SpecialLinearGroup.elementary_eq_top_of_finite_maximalSpectrum (Fin n) S⸨X⸩)
   exact .ofSurjective (f := (specialLinearLoopEquiv S hΦ).toMonoidHom)
     (specialLinearLoopEquiv S hΦ).surjective

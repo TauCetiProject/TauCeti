@@ -70,20 +70,6 @@ variable {H : Type*} [Monoid H] {K : Type*} [CommRing K] {B : Type u} [Ring B] [
   {D E : derivationLieAlgebra K B} {b c : H → B}
   (hb : IsInnerCorrection a D b) (hc : IsInnerCorrection a E c)
 
-include ha in
-/-- Replacing `x` by `x + (a h z - z)` conjugates the first-order factor `1 - r • (a h)⁻¹ x` by
-`1 + r • z`, up to the action of `a h`. -/
-private theorem symm_one_add_smul_mul {r : K} (hr : r * r = 0) (h : H) {x y z : B}
-    (hy : y = x + (a h z - z)) :
-    (a h).symm (1 + r • z) * (1 - r • (a h).symm x) =
-      (1 - r • (a h).symm y) * (1 + r • z) := by
-  have hfix (y : B) : (a h).symm (r • y) = r • (a h).symm y :=
-    map_smul_of_commutes (a h).symm (map_mul _)
-      (fun r ↦ (RingEquiv.symm_apply_eq _).2 (ha h r).symm) _ _
-  simp only [hy, map_add, map_sub, map_one, hfix, RingEquiv.symm_apply_apply, smul_add, smul_sub,
-    mul_add, mul_sub, add_mul, sub_mul, one_mul, mul_one, smul_mul_smul_comm, hr, zero_smul]
-  abel
-
 /-- **Mixed restrictions are equivariant.** For scalars `e` and `f` of square zero and inner
 corrections `b` of `D` and `c` of `E`, the composite of the restrictions of scalars along
 `X, Y, X⁻¹, Y⁻¹`, for `X = 1 + e • D` and `Y = 1 + f • E`, commutes coherently with the twists by
@@ -172,6 +158,9 @@ theorem leftLinearMixedRestriction_δₗ_twistElem (d : Discrete H) (M : ModuleC
     rw [smul_smul, ← val_oneAddSmulUnit hef, ← val_inv_oneAddSmulUnit hef, Units.inv_mul, one_smul]
   have hμ := leftLinearMixedRestriction_μₗ_twistElem.{v} he hf ha hb hc d M
     ((1 + (e * f) • z) • x)
+  -- Restriction of scalars does not change the carrier, so `hx`, for the action on `M`, is used for
+  -- elements of `(mixedRestriction he hf D E).obj M`. The evaluation lemmas are applied as terms,
+  -- since `rw` does not identify these carriers.
   exact (congrArg (δₗ (mixedRestriction.{v} he hf D E) d M).hom
     (hμ.trans (congrArg (a.twistElem d) hx))).symm.trans
       (ModuleCat.inv_hom_apply (Functor.LeftLinear.μₗIso (mixedRestriction.{v} he hf D E) d M) _)
@@ -190,6 +179,9 @@ theorem isLeftLinear_mixedRestrictionIso_hom :
   let := leftLinearRestrictScalarsFirstOrder.{v} hef ha (hb.lie hc)
   let := leftLinearMixedRestriction.{v} he hf ha hb hc
   refine a.isLeftLinear_of_twistElem _ fun d M (x : M) ↦ ?_
+  -- Restriction of scalars does not change the carrier, so the elements of both restrictions of `M`
+  -- and of its twist are treated as elements of `M`. The evaluation lemmas are applied as terms,
+  -- since `rw` does not identify these carriers.
   exact (congrArg ((mixedRestrictionIso.{v} he hf D E).hom.app (d ⊙ₗ M)).hom
       (leftLinearRestrictScalarsFirstOrder_μₗ_twistElem.{v} hef ha (hb.lie hc) d M x)).trans <|
     (mixedRestrictionIso_hom_app_apply he hf D E (d ⊙ₗ M) _).trans <| .symm <|
@@ -213,15 +205,11 @@ theorem isLeftLinear_mixedRestrictionIsoOfLieEq_hom {F : derivationLieAlgebra K 
   let := a.restrictScalarsMonoidalLeftAction.{v}
   let := leftLinearRestrictScalarsFirstOrder.{v} hef ha hβ
   let := leftLinearMixedRestriction.{v} he hf ha hb hc
-  refine a.isLeftLinear_of_twistElem _ fun d M (x : M) ↦ ?_
-  refine (congrArg ((mixedRestrictionIsoOfLieEq.{v} he hf w h).hom.app (d ⊙ₗ M)).hom
-      (leftLinearRestrictScalarsFirstOrder_μₗ_twistElem.{v} hef ha hβ d M x)).trans <|
-    (mixedRestrictionIsoOfLieEq_hom_app_apply he hf w h (d ⊙ₗ M) _).trans <| .trans ?_ <|
-    .symm <| (congrArg (fun y ↦ (μₗ (mixedRestriction.{v} he hf D E) d M).hom (a.twistElem d y))
-      (mixedRestrictionIsoOfLieEq_hom_app_apply he hf w h M x)).trans <|
-    leftLinearMixedRestriction_μₗ_twistElem.{v} he hf ha hb hc d M _
-  exact (a.smul_twistElem d _ _).trans <| congrArg (a.twistElem d) <| (smul_smul _ _ x).trans <|
-    (congrArg (· • x) (symm_one_add_smul_mul ha hef d.as (hw d.as))).trans (smul_smul _ _ x).symm
+  let := leftLinearRestrictScalarsFirstOrder.{v} hef ha (hb.lie hc)
+  have := isLeftLinear_firstOrderRestrictionInnerIso_hom.{v} hef ha hβ (hb.lie hc) w h hw
+  have := isLeftLinear_mixedRestrictionIso_hom.{v} he hf ha hb hc
+  rw [mixedRestrictionIsoOfLieEq_def, Iso.trans_hom]
+  exact .comp _ _
 
 /-- **Changing both derivations by inner derivations.** Replacing `D` and `E` by `D + ad u` and
 `E + ad w`, and the corrections `b h` and `c h` by `b h + (a h u - u)` and `c h + (a h w - w)`,
@@ -239,20 +227,20 @@ theorem isLeftLinear_mixedRestrictionInnerIso_hom {D' E' : derivationLieAlgebra 
   let := leftLinearMixedRestriction.{v} he hf ha hb hc
   let := leftLinearMixedRestriction.{v} he hf ha hb' hc'
   have hef : e * f * (e * f) = 0 := by rw [mul_mul_mul_comm, he, zero_mul]
-  refine a.isLeftLinear_of_twistElem _ fun d M (x : M) ↦ ?_
-  refine (congrArg ((mixedRestrictionInnerIso.{v} he hf u w hD hE).hom.app (d ⊙ₗ M)).hom
-      (leftLinearMixedRestriction_μₗ_twistElem.{v} he hf ha hb hc d M x)).trans <|
-    (mixedRestrictionInnerIso_hom_app_apply he hf u w hD hE (d ⊙ₗ M) _).trans <| .trans ?_ <|
-    .symm <| (congrArg (fun y ↦ (μₗ (mixedRestriction.{v} he hf D' E') d M).hom (a.twistElem d y))
-      (mixedRestrictionInnerIso_hom_app_apply he hf u w hD hE M x)).trans <|
-    leftLinearMixedRestriction_μₗ_twistElem.{v} he hf ha hb' hc' d M _
+  let := leftLinearRestrictScalarsFirstOrder.{v} hef ha (hb.lie hc)
+  let := leftLinearRestrictScalarsFirstOrder.{v} hef ha (hb'.lie hc')
   let z := D.val w - E.val u + ⁅u, w⁆
-  have key : D'.val (c' d.as) - E'.val (b' d.as) + ⁅b' d.as, c' d.as⁆ =
-      D.val (c d.as) - E.val (b d.as) + ⁅b d.as, c d.as⁆ + (a d.as z - z) := by
+  have key (h : H) : D'.val (c' h) - E'.val (b' h) + ⁅b' h, c' h⁆ =
+      D.val (c h) - E.val (b h) + ⁅b h, c h⁆ + (a h z - z) := by
     simp only [z, hD, hE, hu, hw, AddMemClass.coe_add, LinearMap.add_apply, coe_innerDerivation,
       LieAlgebra.ad_apply, map_add, map_sub, Ring.lie_def, map_mul, hb.conj_apply, hc.conj_apply]
     noncomm_ring
-  exact (a.smul_twistElem d _ _).trans <| congrArg (a.twistElem d) <| (smul_smul _ _ x).trans <|
-    (congrArg (· • x) (symm_one_add_smul_mul ha hef d.as key)).trans (smul_smul _ _ x).symm
+  have := isLeftLinear_firstOrderRestrictionInnerIso_hom.{v} hef ha (hb.lie hc) (hb'.lie hc') z
+    (by rw [hD, hE, add_innerDerivation_lie_add_innerDerivation]) key
+  have := isLeftLinear_mixedRestrictionIso_hom.{v} he hf ha hb hc
+  have := isLeftLinear_mixedRestrictionIso_hom.{v} he hf ha hb' hc'
+  rw [(Iso.eq_inv_comp _).2 (congrArg Iso.hom
+    (mixedRestrictionIso_trans_mixedRestrictionInnerIso.{v} he hf u w hD hE)), Iso.trans_hom]
+  exact .comp _ _
 
 end TauCeti.derivationLieAlgebra

@@ -21,7 +21,9 @@ of the bracket. It uses `commutatorElement_firstOrderAlgEquiv` and Mathlib's
 
 If the bracket is known only up to an inner derivation, `[D,E] = F + ad w`, then
 `mixedRestrictionIsoOfLieEq` compares the four restrictions with restriction along `1 + efF`, by
-multiplication by `1 + ef w`.
+multiplication by `1 + ef w`. It is the bracket compositor for `w = 0`, and it is compatible with
+changes of `D` and `E` by inner derivations
+(`mixedRestrictionIsoOfLieEq_trans_mixedRestrictionInnerIso`).
 
 The comparison `mixedRestrictionInnerIso` for changes by `ad b, ad c` acts by
 `1 + ef (D c - E b + [b,c])`. The identity and composition laws retain actual witnesses,
@@ -123,6 +125,21 @@ noncomputable def mixedRestrictionIsoOfLieEq {F : derivationLieAlgebra K B} (w :
       (by rw [mul_mul_mul_comm, he, zero_mul]) F).toRingHom ≅ mixedRestriction.{w} he hf D E :=
   firstOrderRestrictionInnerIso (by rw [mul_mul_mul_comm, he, zero_mul]) w h ≪≫
     mixedRestrictionIso he hf D E
+
+/-- The comparison is that for the change of `⁅D, E⁆` by `ad w`, followed by the compositor. -/
+theorem mixedRestrictionIsoOfLieEq_def {F : derivationLieAlgebra K B} (w : B)
+    (h : ⁅D, E⁆ = F + innerDerivation K w) :
+    mixedRestrictionIsoOfLieEq.{w} he hf w h =
+      firstOrderRestrictionInnerIso (by rw [mul_mul_mul_comm, he, zero_mul]) w h ≪≫
+        mixedRestrictionIso he hf D E :=
+  (rfl)
+
+/-- For the zero witness the comparison is the bracket compositor. -/
+@[simp]
+theorem mixedRestrictionIsoOfLieEq_zero (D E : derivationLieAlgebra K B) :
+    mixedRestrictionIsoOfLieEq.{w} he hf 0 (D := D) (E := E) (F := ⁅D, E⁆) (by simp) =
+      mixedRestrictionIso he hf D E := by
+  rw [mixedRestrictionIsoOfLieEq_def, firstOrderRestrictionInnerIso_zero, Iso.refl_trans]
 
 /-- The comparison `mixedRestrictionIsoOfLieEq` multiplies the elements of `M` by
 `1 + (e * f) • w`. -/
@@ -256,6 +273,19 @@ theorem mixedRestrictionIso_trans_mixedRestrictionInnerIso (b c : B)
         (D.val c - E.val b + ⁅b, c⁆) (by rw [h, k, add_innerDerivation_lie_add_innerDerivation]) ≪≫
       mixedRestrictionIso he hf D' E' := by
   simp only [mixedRestrictionInnerIso, Iso.self_symm_id_assoc]
+
+/-- Changing `D` and `E` by `ad b` and `ad c` after comparing with restriction along `1 + efF` adds
+the witness `D c - E b + ⁅b, c⁆` to `w`. -/
+theorem mixedRestrictionIsoOfLieEq_trans_mixedRestrictionInnerIso {F : derivationLieAlgebra K B}
+    (w b c : B) (hw : ⁅D, E⁆ = F + innerDerivation K w)
+    (h : D' = D + innerDerivation K b) (k : E' = E + innerDerivation K c) :
+    mixedRestrictionIsoOfLieEq.{w} he hf w hw ≪≫ mixedRestrictionInnerIso he hf b c h k =
+      mixedRestrictionIsoOfLieEq he hf (w + (D.val c - E.val b + ⁅b, c⁆)) (by
+        rw [h, k, add_innerDerivation_lie_add_innerDerivation, hw, map_add (innerDerivation K) w,
+          add_assoc]) := by
+  rw [mixedRestrictionIsoOfLieEq_def, mixedRestrictionIsoOfLieEq_def, Iso.trans_assoc,
+    mixedRestrictionIso_trans_mixedRestrictionInnerIso, ← Iso.trans_assoc,
+    firstOrderRestrictionInnerIso_trans]
 
 /-- Unchanged representatives give the identity for the zero witnesses. -/
 @[simp]
