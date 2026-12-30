@@ -22,8 +22,10 @@ import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
 /-!
 # Compactness of the adelic quotient of a unipotent group
 
-Let `N` be a unipotent algebraic group over a number field `K`. Then `N(K) \ N(𝔸_K)` is compact:
-there is a compact set `C` in `N(𝔸_K)` with `N(𝔸_K) = N(K) C`.
+Let `N` be a unipotent algebraic group over a number field `K`. Then there is a compact set `C` in
+`N(𝔸_K)` with `N(𝔸_K) = N(K) C`. So the space `N(𝔸_K) / N(K)` of left cosets `n N(K)` is compact.
+This is the quotient in the `CompactSpace` statements below; inversion identifies it with
+`N(K) \ N(𝔸_K)`.
 
 For the additive group this is the compactness of `𝔸_K / K`
 (`TauCeti.GlobalNumberFields.exists_isCompact_forall_exists_sub_algebraMap_mem`), and the general
@@ -36,22 +38,23 @@ compact set of adeles with `𝔸_K = K + D`. For `g ∈ Nₘ(𝔸_K)` write `x(g
 `z ∈ D`. Then `φ(y)⁻¹ g φ(z)⁻¹` lies in `Nₘ₊₁(𝔸_K)`. So if `Nₘ₊₁(𝔸_K) ⊆ N(K) C`, then
 `Nₘ(𝔸_K) ⊆ N(K) C φ(D)`.
 
-For a closed subgroup `N` of an affine group `G`, such as the unipotent radical of a parabolic
-subgroup, the statement is also given for the points `N(𝔸_K)` inside `G(𝔸_K)`, with `N(K)` the
-intersection of `N(𝔸_K)` with the rational points of `G`. This is the domain of integration of the
-constant term `∫ f(n g) dn` of an automorphic form along a parabolic subgroup.
+For a unipotent closed subgroup `N` of finite type of an affine group `G`, such as the unipotent
+radical of a parabolic subgroup, the statement is also given for the points `N(𝔸_K)` inside
+`G(𝔸_K)`, with `N(K)` the intersection of `N(𝔸_K)` with the rational points of `G`. The constant term
+`∫ f(n g) dn` of an automorphic form `f` along a parabolic subgroup is an integral over
+`N(K) \ N(𝔸_K)`.
 
 ## Main declarations
 
 * `TauCeti.unipotentCommHopfAlgProperty.exists_isCompact_range_diagonal_mul_eq_univ`: there is a
   compact `C` with `N(K) C = N(𝔸_K)`.
-* `TauCeti.unipotentCommHopfAlgProperty.compactSpace_quotient_range_diagonal`: the quotient of
-  `N(𝔸_K)` by `N(K)` is compact.
+* `TauCeti.unipotentCommHopfAlgProperty.compactSpace_quotient_range_diagonal`: the space
+  `N(𝔸_K) / N(K)` of left cosets is compact.
 * `TauCeti.unipotentCommHopfAlgProperty.exists_isCompact_range_diagonal_subgroupOf_mul_eq_univ` and
   `TauCeti.unipotentCommHopfAlgProperty.compactSpace_quotient_range_diagonal_subgroupOf`: the same
-  for a unipotent closed subgroup of an affine group.
+  for a unipotent closed subgroup of finite type of an affine group.
 * `TauCeti.AdelicPoints.compactSpace_unipotentRadical_quotient_range_diagonal_subgroupOf`: the
-  instance for the unipotent radical of a closed subgroup.
+  instance for the unipotent radical of a closed subgroup of an affine algebraic group.
 
 ## References
 
@@ -144,7 +147,7 @@ theorem exists_isCompact_range_diagonal_mul_eq_univ {H : Type v} [CommRing H] [H
   exact ⟨C, hC, Set.eq_univ_of_univ_subset hGC⟩
 
 /-- **The adelic quotient of a unipotent group is compact**: for a unipotent algebraic group `N`
-over a number field `K`, the quotient of `N(𝔸_K)` by `N(K)` is compact. -/
+over a number field `K`, the space `N(𝔸_K) / N(K)` of left cosets `n N(K)` is compact. -/
 theorem compactSpace_quotient_range_diagonal {H : Type v} [CommRing H] [HopfAlgebra K H]
     [Algebra.FiniteType K H]
     (hH : unipotentCommHopfAlgProperty K (_root_.CommHopfAlgCat.of K H)) :
@@ -157,8 +160,8 @@ section ClosedSubgroup
 variable {H : _root_.CommHopfAlgCat.{v} K} {I : HopfIdeal K H}
   [Algebra.FiniteType K (CommHopfAlgCat.quotient H I)]
 
-/-- For a unipotent closed subgroup `N` of an affine group `G` over a number field `K`, there is a
-compact subset `C` of `N(𝔸_K)` with `(G(K) ∩ N(𝔸_K)) C = N(𝔸_K)`. -/
+/-- For a unipotent closed subgroup `N` of finite type of an affine group `G` over a number field
+`K`, there is a compact subset `C` of `N(𝔸_K)` with `(G(K) ∩ N(𝔸_K)) C = N(𝔸_K)`. -/
 theorem exists_isCompact_range_diagonal_subgroupOf_mul_eq_univ
     (hI : unipotentCommHopfAlgProperty K (CommHopfAlgCat.quotient H I)) :
     ∃ C : Set (quotientPointsSubgroup H I (CommAlgCat.of K 𝔸[K])), IsCompact C ∧
@@ -180,8 +183,8 @@ theorem exists_isCompact_range_diagonal_subgroupOf_mul_eq_univ
   rw [← AdelicPoints.mapDomain_diagonal, MonoidHom.coe_rangeRestrict,
     ← congrFun (coe_quotientPointsHom H I (CommAlgCat.of K 𝔸[K]))]
 
-/-- For a unipotent closed subgroup `N` of an affine group `G` over a number field `K`, the quotient
-of `N(𝔸_K)` by `G(K) ∩ N(𝔸_K)` is compact. -/
+/-- For a unipotent closed subgroup `N` of finite type of an affine group `G` over a number field
+`K`, the space `N(𝔸_K) / (G(K) ∩ N(𝔸_K))` of left cosets `n (G(K) ∩ N(𝔸_K))` is compact. -/
 theorem compactSpace_quotient_range_diagonal_subgroupOf
     (hI : unipotentCommHopfAlgProperty K (CommHopfAlgCat.quotient H I)) :
     CompactSpace (quotientPointsSubgroup H I (CommAlgCat.of K 𝔸[K]) ⧸
@@ -194,9 +197,9 @@ end ClosedSubgroup
 
 end unipotentCommHopfAlgProperty
 
-/-- For the unipotent radical `N` of a closed subgroup `P` of an affine group `G` over a number
-field `K`, for instance of a parabolic subgroup, the quotient of `N(𝔸_K)` by `G(K) ∩ N(𝔸_K)` is
-compact. -/
+/-- For the unipotent radical `N` of a closed subgroup `P` of an affine algebraic group `G` over a
+number field `K`, for instance of a parabolic subgroup, the space `N(𝔸_K) / (G(K) ∩ N(𝔸_K))` of left
+cosets `n (G(K) ∩ N(𝔸_K))` is compact. -/
 instance AdelicPoints.compactSpace_unipotentRadical_quotient_range_diagonal_subgroupOf
     {K : Type u} [Field K] [NumberField K] {G : FiniteTypeCommHopfAlgCat.{u, u} K}
     (P : HopfIdeal K G) :
