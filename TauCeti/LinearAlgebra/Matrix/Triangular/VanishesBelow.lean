@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Algebra.Operations
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart
+public import TauCeti.LinearAlgebra.Matrix.RaisesDegree.WeightShift.Basic
+import Mathlib.Algebra.Order.Group.Pointwise.Interval
 
 /-!
 # Matrices vanishing below a superdiagonal
@@ -22,9 +24,13 @@ vanishes below the `r`-th superdiagonal and `N` below the `s`-th, then `M * N` v
 matrix calculation behind the lower central series of the upper-unitriangular groups and behind
 the exponents of their superdiagonal subgroups.
 
+The condition is the case of `Matrix.HasWeightShift` in which the index `i` has the weight `-i` and
+the allowed shifts are `Set.Ici r`, and the closure properties follow from the general ones.
+
 ## Main declarations
 
 * `Matrix.VanishesBelow`: a matrix vanishes strictly below its `r`-th superdiagonal.
+* `Matrix.vanishesBelow_iff_hasWeightShift`: the condition as a weight shift.
 * `Matrix.vanishesBelow_zero_iff`: vanishing below the `0`-th superdiagonal is being upper
   triangular.
 * `Matrix.VanishesBelow.eq_zero`: vanishing below the `r`-th superdiagonal with `n ≤ r` forces
@@ -70,6 +76,21 @@ theorem vanishesBelow_iff {r : ℕ} {M : Matrix (Fin n) (Fin n) R} :
     VanishesBelow r M ↔ ∀ i j, j.val < i.val + r → M i j = 0 :=
   Iff.rfl
 
+/-- Vanishing below the `r`-th superdiagonal means that the matrix shifts the weight `-i` of the
+index `i` by at least `r`. -/
+theorem vanishesBelow_iff_hasWeightShift {r : ℕ} {M : Matrix (Fin n) (Fin n) R} :
+    VanishesBelow r M ↔ HasWeightShift (fun i : Fin n ↦ -(i : ℤ)) (Set.Ici (r : ℤ)) M := by
+  simp only [vanishesBelow_iff, hasWeightShift_iff, Set.mem_Ici]
+  refine forall₂_congr fun i j ↦ ⟨fun h h0 ↦ ?_, fun h hj ↦ ?_⟩
+  · by_contra hr
+    exact h0 (h (by lia))
+  · by_contra h0
+    have := h h0
+    lia
+
+alias ⟨VanishesBelow.hasWeightShift, HasWeightShift.vanishesBelow⟩ :=
+  vanishesBelow_iff_hasWeightShift
+
 /-- An entry strictly below the `r`-th superdiagonal of a matrix vanishing there is zero. -/
 theorem VanishesBelow.apply_eq_zero {r : ℕ} {M : Matrix (Fin n) (Fin n) R}
     (hM : VanishesBelow r M) {i j : Fin n} (hij : j.val < i.val + r) : M i j = 0 :=
@@ -77,15 +98,13 @@ theorem VanishesBelow.apply_eq_zero {r : ℕ} {M : Matrix (Fin n) (Fin n) R}
 
 /-- The zero matrix vanishes below every superdiagonal. -/
 theorem VanishesBelow.zero (r : ℕ) :
-    VanishesBelow (R := R) r (0 : Matrix (Fin n) (Fin n) R) := by
-  intro i j _
-  rfl
+    VanishesBelow (R := R) r (0 : Matrix (Fin n) (Fin n) R) :=
+  (hasWeightShift_zero _ _).vanishesBelow
 
 /-- Vanishing below the `s`-th superdiagonal implies vanishing below the `r`-th for `r ≤ s`. -/
 theorem VanishesBelow.mono {r s : ℕ} {M : Matrix (Fin n) (Fin n) R}
-    (hM : VanishesBelow s M) (hrs : r ≤ s) : VanishesBelow r M := by
-  intro i j hij
-  exact hM i j (by omega)
+    (hM : VanishesBelow s M) (hrs : r ≤ s) : VanishesBelow r M :=
+  (hM.hasWeightShift.mono (Set.Ici_subset_Ici.2 (Int.ofNat_le.2 hrs))).vanishesBelow
 
 /-- Vanishing below the `0`-th superdiagonal means being upper triangular. -/
 theorem vanishesBelow_zero_iff {M : Matrix (Fin n) (Fin n) R} :
@@ -102,9 +121,8 @@ theorem VanishesBelow.eq_zero {r : ℕ} {M : Matrix (Fin n) (Fin n) R}
 /-- Scalar multiples preserve the number of forced zero superdiagonals. -/
 theorem VanishesBelow.smul {S : Type*} [SMulZeroClass S R] {r : ℕ}
     {M : Matrix (Fin n) (Fin n) R} (hM : VanishesBelow r M) (c : S) :
-    VanishesBelow r (c • M) := by
-  intro i j hij
-  simp [hM i j hij]
+    VanishesBelow r (c • M) :=
+  (hM.hasWeightShift.smul c).vanishesBelow
 
 /-- The block-diagonal part of a matrix vanishing below a superdiagonal vanishes below it. -/
 theorem VanishesBelow.blockDiagonalPart {α : Type*} [DecidableEq α] {r : ℕ}
@@ -118,35 +136,27 @@ end Zero
 /-- Sums preserve the number of forced zero superdiagonals. -/
 theorem VanishesBelow.add [AddZeroClass R] {r : ℕ} {M N : Matrix (Fin n) (Fin n) R}
     (hM : VanishesBelow r M) (hN : VanishesBelow r N) :
-    VanishesBelow r (M + N) := by
-  intro i j hij
-  simp [hM i j hij, hN i j hij]
+    VanishesBelow r (M + N) :=
+  (hM.hasWeightShift.add hN.hasWeightShift).vanishesBelow
 
 /-- Negation preserves the number of forced zero superdiagonals. -/
 theorem VanishesBelow.neg [NegZeroClass R] {r : ℕ} {M : Matrix (Fin n) (Fin n) R}
-    (hM : VanishesBelow r M) : VanishesBelow r (-M) := by
-  intro i j hij
-  simp [hM i j hij]
+    (hM : VanishesBelow r M) : VanishesBelow r (-M) :=
+  hM.hasWeightShift.neg.vanishesBelow
 
 /-- Differences preserve the number of forced zero superdiagonals. -/
 theorem VanishesBelow.sub [SubNegZeroMonoid R] {r : ℕ} {M N : Matrix (Fin n) (Fin n) R}
     (hM : VanishesBelow r M) (hN : VanishesBelow r N) :
-    VanishesBelow r (M - N) := by
-  intro i j hij
-  simp [hM i j hij, hN i j hij]
+    VanishesBelow r (M - N) :=
+  (hM.hasWeightShift.sub hN.hasWeightShift).vanishesBelow
 
 /-- Products add the number of forced zero superdiagonals. -/
 theorem VanishesBelow.mul [NonUnitalNonAssocSemiring R] {r s : ℕ}
     {M N : Matrix (Fin n) (Fin n) R}
     (hM : VanishesBelow r M) (hN : VanishesBelow s N) :
-    VanishesBelow (r + s) (M * N) := by
-  intro i j hij
-  rw [Matrix.mul_apply]
-  apply Finset.sum_eq_zero
-  intro k _
-  by_cases hik : k.val < i.val + r
-  · rw [hM i k hik, zero_mul]
-  · rw [hN k j (by omega), mul_zero]
+    VanishesBelow (r + s) (M * N) :=
+  ((hM.hasWeightShift.mul hN.hasWeightShift).mono
+    (Nat.cast_add (R := ℤ) r s ▸ Set.Ici_add_Ici_subset _ _)).vanishesBelow
 
 /-- If `M` vanishes below the `r`-th superdiagonal and `N` below the `s`-th, then up to the
 `(r + s)`-th superdiagonal only the term of `(M * N) i j` through `k = i + r` can be nonzero. -/
@@ -184,15 +194,8 @@ theorem VanishesBelow.pow_eq_zero [Semiring R] {r k : ℕ} {M : Matrix (Fin n) (
 superdiagonals. -/
 theorem VanishesBelow.mul_isUpperTriangular [NonUnitalNonAssocSemiring R] {r : ℕ}
     {M N : Matrix (Fin n) (Fin n) R} (hM : VanishesBelow r M)
-    (hN : N.IsUpperTriangular) : VanishesBelow r (M * N) := by
-  intro i j hij
-  rw [Matrix.mul_apply]
-  apply Finset.sum_eq_zero
-  intro k _
-  by_cases hik : k.val < i.val + r
-  · rw [hM i k hik, zero_mul]
-  · have hjk : j < k := by omega
-    rw [hN hjk, mul_zero]
+    (hN : N.IsUpperTriangular) : VanishesBelow r (M * N) :=
+  hM.mul (vanishesBelow_zero_iff.2 hN)
 
 section Submodule
 

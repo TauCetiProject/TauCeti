@@ -49,6 +49,12 @@ strongly measurable function is the integral of `‖f‖ⁿ`
 norm as the integral of the squared pointwise norm, the analogue of Mathlib's
 `MeasureTheory.lpNorm_one_eq_integral_norm`.
 
+For `p ≠ 0`, a function in `Lᵖ` that is nonzero on a set of positive measure has a positive `Lᵖ`
+norm (`MeasureTheory.MemLp.lpNorm_pos_of_frequently_ne_zero`). For positive real-valued norms,
+comparing their logarithms is the same as comparing the extended norms `eLpNorm`
+(`MeasureTheory.log_lpNorm_le_log_lpNorm_iff`). The two functions may live on different measure
+spaces and have different exponents.
+
 For a natural number `k` and `g, h ∈ Lᵏ⁺¹`, Hölder's inequality reads `∫ ‖g‖ᵏ ‖h‖ ≤ ‖g‖ᵏ ‖h‖` with
 the `Lᵏ⁺¹` norms on the right (`MeasureTheory.MemLp.integral_norm_pow_mul_norm_le`). For
 `f, g ∈ Lᵏ` it bounds the integral of `(‖f‖ + ‖g‖)ᵏ⁻¹ ‖f - g‖`, which controls the difference of the
@@ -82,10 +88,12 @@ An `eLpNorm` bound by a finite constant `C` gives both `f ∈ Lᵖ(μ)` and
 `lpNorm f p μ ≤ C.toReal` (`MeasureTheory.memLp_and_lpNorm_le_of_eLpNorm_le`).
 
 An almost everywhere bound `‖g x‖ ≤ β` bounds the real `L^∞` norm,
-`(eLpNorm g ⊤ μ).toReal ≤ max β 0` (`MeasureTheory.toReal_eLpNorm_top_le_max_of_ae_bound`). So a
-function within `S` of an essentially bounded `g` is essentially bounded, with `L^∞` norm at most
-`S + ‖g‖_∞` (`MeasureTheory.memLp_top_and_toReal_eLpNorm_top_le_of_ae_norm_sub_le`). On a finite
-measure space, for `f ∈ L^q`, `1 ≤ q`, a scalar coefficient `‖c‖ ≤ Γ` and an essentially bounded
+`(eLpNorm g ⊤ μ).toReal ≤ max β 0` (`MeasureTheory.toReal_eLpNorm_top_le_max_of_ae_bound`). For
+`0 ≤ β` it gives `g ∈ L^∞(μ)` with real norm at most `β`
+(`MeasureTheory.memLp_top_and_toReal_eLpNorm_top_le_of_ae_bound`). So a function within `S` of
+an essentially bounded `g` is essentially bounded, with `L^∞` norm at most `S + ‖g‖_∞`
+(`MeasureTheory.memLp_top_and_toReal_eLpNorm_top_le_of_ae_norm_sub_le`). On a finite measure
+space, for `f ∈ L^q`, `1 ≤ q`, a scalar coefficient `‖c‖ ≤ Γ` and an essentially bounded
 `u`, `‖f - c • u‖_q ≤ ‖f‖_q + Γ μ(X)^{1/q} ‖u‖_∞`
 (`MeasureTheory.memLp_sub_smul_and_toReal_eLpNorm_le`).
 -/
@@ -186,6 +194,14 @@ theorem toReal_eLpNorm_top_le_max_of_ae_bound {g : α → F} (hg : AEStronglyMea
   exact ENNReal.toReal_le_of_le_ofReal (le_max_right _ _)
     ((eLpNormEssSup_le_of_ae_bound hgβ).trans (ENNReal.ofReal_le_ofReal (le_max_left _ _)))
 
+/-- An almost everywhere strongly measurable function with `‖g x‖ ≤ β` almost everywhere, `0 ≤ β`,
+lies in `L^∞(μ)`, with real norm at most `β`. -/
+theorem memLp_top_and_toReal_eLpNorm_top_le_of_ae_bound {g : α → F}
+    (hg : AEStronglyMeasurable g μ) {β : ℝ} (hβ : 0 ≤ β) (hgβ : ∀ᵐ x ∂μ, ‖g x‖ ≤ β) :
+    MemLp g ⊤ μ ∧ (eLpNorm g ⊤ μ).toReal ≤ β :=
+  ⟨memLp_top_of_bound hg β hgβ,
+    (toReal_eLpNorm_top_le_max_of_ae_bound hg hgβ).trans_eq (max_eq_left hβ)⟩
+
 /-- A function within `S` of an essentially bounded function is essentially bounded: if
 `g ∈ L^∞(μ)` and `‖u x - g x‖ ≤ S` almost everywhere, with `0 ≤ S`, then `u ∈ L^∞(μ)` and
 `‖u‖_∞ ≤ S + ‖g‖_∞`. -/
@@ -197,8 +213,7 @@ theorem memLp_top_and_toReal_eLpNorm_top_le_of_ae_norm_sub_le {u g : α → F} {
     filter_upwards [h, ae_le_lpNorm_exponent_top hg] with x hx hgx
     rw [← toReal_eLpNorm] at hgx
     linarith [norm_sub_norm_le (u x) (g x)]
-  exact ⟨memLp_top_of_bound hu _ hub,
-    (toReal_eLpNorm_top_le_max_of_ae_bound hu hub).trans_eq (max_eq_left (by positivity))⟩
+  exact memLp_top_and_toReal_eLpNorm_top_le_of_ae_bound hu (by positivity) hub
 
 /-- **Multiplication by a bounded coefficient.** On a finite measure space, if `f ∈ L^q`, `1 ≤ q`,
 the scalar coefficient `c` is measurable with `‖c‖ ≤ Γ` almost everywhere and `u` is essentially
@@ -344,6 +359,26 @@ theorem log_lpNorm_eq_log_integral_norm_rpow_div {f : α → F}
   · simp [← hzero, hp.ne']
   · rw [Real.log_rpow hpos]
     ring
+
+/-- For `p ≠ 0`, a function in `Lᵖ` that is nonzero on a set of positive measure has a positive
+real-valued `Lᵖ` norm. If `f` vanishes nowhere and the measure is nonzero, the hypothesis follows
+from `Filter.Frequently.of_forall`. -/
+theorem MemLp.lpNorm_pos_of_frequently_ne_zero {f : α → F} (hf : MemLp f p μ) (hp : p ≠ 0)
+    (hf0 : ∃ᵐ x ∂μ, f x ≠ 0) : 0 < lpNorm f p μ :=
+  lpNorm_nonneg.lt_of_ne' fun h ↦
+    hf0 (((lpNorm_eq_zero hf hp).mp h).mono fun _ hx ↦ not_not.mpr hx)
+
+/-- If the real-valued norms of `f` and `g` are positive, their logarithms compare in the same way
+as the extended norms. The functions may have different domains, codomains and exponents. Positivity
+makes both extended norms finite, so no `Lᵖ` hypothesis is needed. -/
+theorem log_lpNorm_le_log_lpNorm_iff {β : Type*} {mβ : MeasurableSpace β} {ν : Measure β}
+    {q : ℝ≥0∞} {f : α → F} {g : β → G} (hf : 0 < lpNorm f p μ) (hg : 0 < lpNorm g q ν) :
+    Real.log (lpNorm f p μ) ≤ Real.log (lpNorm g q ν) ↔ eLpNorm f p μ ≤ eLpNorm g q ν := by
+  rw [Real.log_le_log_iff hf hg]
+  rw [← toReal_eLpNorm] at hf hg ⊢
+  rw [← toReal_eLpNorm]
+  exact ENNReal.toReal_le_toReal (ENNReal.toReal_pos_iff.mp hf).2.ne
+    (ENNReal.toReal_pos_iff.mp hg).2.ne
 
 /-- **Cauchy–Schwarz for pointwise norms.** The integral of the product of the norms of two
 square-integrable functions is bounded by the product of their `L²` norms. -/

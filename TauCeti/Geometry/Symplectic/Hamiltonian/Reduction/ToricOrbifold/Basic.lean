@@ -19,6 +19,7 @@ import TauCeti.Geometry.Lie.Subgroup.NormalQuotient
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import TauCeti.Topology.Algebra.Group.Preconnected
 import TauCeti.Topology.Algebra.ProperAction.Orbit
 
 /-!
@@ -59,6 +60,7 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsToricOrbifoldPres
 * `mem_criticalPoints_iff`: the component `⟨μ, τ⟩` is critical at `x` exactly when `τ` is the
   image of an element of the isotropy algebra `𝔤_x`.
 * `eq_zero_of_forall_apply_eq`: the component `⟨μ, τ⟩` is constant only for `τ = 0`.
+* `finite_commutator_stabilizer`: the commutator subgroup of the stabilizer `G_x` is finite.
 * `properSMul`: if `T` is compact, `G` acts properly.
 * `ker_bilinFormAt_eq_orbitTangent`, `isotropy_ker_eq_bot`: `K` acts locally freely, and its orbit
   directions are the null directions of `σ`.
@@ -263,6 +265,20 @@ theorem isClosed_ker (h : σ.IsToricOrbifoldPresentation I π μ) : IsClosed (π
   have : T2Space T := IT.t2Space_of_lieGroup ∞
   exact (⟨π, h.contMDiff_hom.continuous⟩ : G →ₜ* T).isClosed_ker
 
+omit [FiniteDimensional ℝ ET] [LieGroup IT ∞ T] in
+/-- **Isotropy groups are commutative up to a finite group.** The commutator subgroup of the
+stabilizer `G_x` of a point of a toric orbifold presentation is finite: it lies in the orbifold
+isotropy group `K_x`, since `T` is commutative. -/
+theorem finite_commutator_stabilizer (h : σ.IsToricOrbifoldPresentation I π μ) (x : P) :
+    Finite (commutator (MulAction.stabilizer G x)) := by
+  have := h.finite_stabilizer_ker x
+  have hker (g : commutator (MulAction.stabilizer G x)) :
+      ((g : MulAction.stabilizer G x) : G) ∈ π.ker :=
+    Group.Abelianization.commutator_le_ker (π.comp (MulAction.stabilizer G x).subtype) g.property
+  exact .of_injective (β := MulAction.stabilizer π.ker x)
+    (fun g ↦ ⟨⟨_, hker g⟩, (g : MulAction.stabilizer G x).property⟩)
+    fun _ _ hgg ↦ Subtype.ext (Subtype.ext congr(($hgg : π.ker).val))
+
 /-- **The extension of the torus acts properly.** If the torus `T` of a toric orbifold presentation
 is compact, `G` acts properly on `P`, since its cocompact subgroup `K` does. In particular the
 stabilizers of the points of `P` in `G` are compact. -/
@@ -426,27 +442,20 @@ theorem exists_isMulCommutative_le_stabilizer [CompactSpace T]
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   have := h.properSMul
   have hGx := ProperSMul.isCompact_stabilizer (G := G) x
-  -- Take the identity component of `G_x`. Its commutators lie in the kernel of `π`, which meets
-  -- `G_x` in a finite group, so they are trivial by connectedness.
+  -- Take the identity component of `G_x`. It is central, because the commutator subgroup of `G_x`
+  -- is finite.
   have hle := (stabilizer G x).ambientConnectedComponentOfOne_le
   refine ⟨(stabilizer G x).ambientConnectedComponentOfOne, ⟨⟨fun a b ↦ ?_⟩⟩,
     hGx.of_isClosed_subset (Subgroup.isClosed_ambientConnectedComponentOfOne hGx.isClosed) hle, hle,
     fun ξ ↦ ⟨fun hξ t ↦ hle (hξ t), fun hξ ↦
       Subgroup.mem_ambientConnectedComponentOfOne_of_continuous
         (contMDiff_mulInvariantExp_smul ξ).continuous hξ (x₀ := 0) (by simp)⟩⟩
-  have := h.finite_stabilizer_ker x
-  -- The commutator map, from a connected space to a finite group, is constant.
-  let c (p : (stabilizer G x).ambientConnectedComponentOfOne ×
-      (stabilizer G x).ambientConnectedComponentOfOne) : stabilizer π.ker x :=
-    ⟨⟨(p.1 * p.2 * p.1⁻¹ * p.2⁻¹ : (stabilizer G x).ambientConnectedComponentOfOne), by
-      simp only [MonoidHom.mem_ker, Subgroup.coe_mul, Subgroup.coe_inv, map_mul, map_inv]
-      rw [mul_comm (π _), mul_inv_cancel_right, mul_inv_cancel]⟩,
-      hle (p.1 * p.2 * p.1⁻¹ * p.2⁻¹).property⟩
-  have hc : Continuous c := .subtype_mk (.subtype_mk (by fun_prop) _) _
-  have h1 := congrArg (fun z : stabilizer π.ker x ↦ ((z : π.ker) : G))
-    (hc.isConst_of_preconnectedSpace (a, b) (1, 1))
-  refine Subtype.ext ?_
-  simpa [c, mul_inv_eq_iff_eq_mul] using h1
+  have := h.finite_commutator_stabilizer x
+  obtain ⟨a', -, ha⟩ := Subgroup.mem_ambientConnectedComponentOfOne.1 a.property
+  obtain ⟨b', hb', hb⟩ := Subgroup.mem_ambientConnectedComponentOfOne.1 b.property
+  have hc := Subgroup.mem_center_iff.1
+    (Subgroup.connectedComponentOfOne_le_center_of_discreteTopology_commutator hb') a'
+  exact Subtype.ext (by simpa [← ha, ← hb] using congrArg Subtype.val hc)
 
 /-- Let `A ≤ G` be an embedded Lie subgroup with the same one-parameter subgroups as the stabilizer
 `G_x` of a point of a toric orbifold presentation, such as a compact commutative subgroup of `G_x`

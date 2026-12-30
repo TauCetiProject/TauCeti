@@ -185,7 +185,7 @@ theorem isPowMul_gaussSeminorm (hpow : IsPowMul f) (hπ : algebraMap O A π = 0)
       (hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ)
       (hpow.apply_algebraMap_le_one_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ)
       hπ hc hc1 hρ) :=
-  .of_forall_map_sq fun x ↦ by
+  .of_forall_map_pow one_lt_two fun x ↦ by
     simpa using gaussNorm_sq hpow hπ hc hc1 hρ ((mem_gaussSubalgebra ..).1 x.property)
 
 /-- **The Gauss norm of a power**: `|xⁿ|_ρ = |x|_ρ ^ n` for `n ≠ 0`, if `f` is power-multiplicative

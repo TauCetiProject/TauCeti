@@ -24,6 +24,7 @@ import TauCeti.Data.Nat.ExactDivisor
 import TauCeti.Data.ZMod.ChineseRemainder
 import TauCeti.Data.ZMod.Count
 import TauCeti.Data.ZMod.FinEquiv
+import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
 
 /-!
 # Values of the standard circle character of `ZMod N`
@@ -46,6 +47,8 @@ logarithmic estimate, after summing over nonzero frequencies.
 * `ZMod.toCircleContinuousMonoidHom`: `ZMod.toCircle` as a continuous character of
   `Multiplicative (ZMod N)`; for `N = 2` it sends the generator to
   `ZMod.toCircle 1 = -1` (`ZMod.toCircle_one_zmod_two`).
+* `ZMod.neg_one_uzpow_smul_eq_toCircle_mul`: the sign action `(-1) ^ s` of `s : ZMod 2` on `ℂ` is
+  multiplication by `ZMod.toCircle s`.
 * `ZMod.stdAddChar_natCast_sq`: `ZMod.stdAddChar (r²) = exp (2πi r²/N)` for a natural number `r`.
 * `ZMod.sum_stdAddChar_sq`, `ZMod.sum_stdAddChar_neg_sq`: the sum of `ZMod.stdAddChar (±t²)` over
   `ZMod N` is the sum of `exp (±2πi r²/N)` over `r < N`.
@@ -54,6 +57,7 @@ logarithmic estimate, after summing over nonzero frequencies.
 * `ZMod.stdAddChar_sum_add_ite_eq_prod_pow_mul_stdAddChar`: expanding a sum of conditional `n`
   shifts inside `stdAddChar` into a product of `{±1}` powers.
 * `ZMod.le_norm_stdAddChar_sub_one`: a lower bound for the distance to `1`.
+* `ZMod.isPrimitive_toCircle`: the standard circle-valued character is primitive.
 * `ZMod.map_stdAddChar_of_map_stdAddChar_one`: a multiplicative map of `ℂ` sending `ζ_N` to
   `ζ_N^d` sends every character value `stdAddChar j` to `stdAddChar (d * j)`.
 * `ZMod.stdAddChar_one_eq_exp`: `stdAddChar 1 = exp (2πi/N)`.
@@ -142,6 +146,14 @@ theorem toCircleContinuousMonoidHom_ofAdd {N : ℕ} [NeZero N] (j : ZMod N) :
 @[simp]
 theorem toCircle_one_zmod_two : toCircle (1 : ZMod 2) = -1 :=
   Subtype.ext <| by rw [← stdAddChar_apply, stdAddChar_one_zmod_two, Circle.coe_neg, Circle.coe_one]
+
+/-- Multiplication by the sign `(-1) ^ s` is multiplication by the value at `s` of the sign
+character `ZMod.toCircle` of `ZMod 2`. -/
+theorem neg_one_uzpow_smul_eq_toCircle_mul (s : ZMod 2) (w : ℂ) :
+    (-1 : ℤˣ) ^ s • w = (toCircle s : ℂ) * w := by
+  obtain rfl | rfl : s = 0 ∨ s = 1 := by decide +revert
+  · simp
+  · simp [Units.smul_def]
 
 /-- The standard additive character at the square of a natural number `r` is `exp (2πi r²/N)`. -/
 theorem stdAddChar_natCast_sq {N : ℕ} [NeZero N] (r : ℕ) :
@@ -232,6 +244,12 @@ theorem le_norm_stdAddChar_sub_one {N : ℕ} [NeZero N] (k : ZMod N) :
     _ ≤ _ := mul_le_mul_of_nonneg_left (Real.mul_abs_le_abs_sin hhalf) (by norm_num)
 
 variable {N : ℕ} [NeZero N]
+
+variable (N) in
+/-- The standard `Circle`-valued additive character of `ZMod N` is primitive. -/
+theorem isPrimitive_toCircle : (ZMod.toCircle (N := N)).IsPrimitive := by
+  apply AddChar.IsPrimitive.of_compMulHom (f := Circle.coeHom)
+  simpa only [ZMod.stdAddChar] using ZMod.isPrimitive_stdAddChar N
 
 /-- A multiplicative map of `ℂ` sending the generator `ζ_N = stdAddChar 1` to
 `stdAddChar d = ζ_N^d` sends every value `stdAddChar j` to `stdAddChar (d * j)`. -/
