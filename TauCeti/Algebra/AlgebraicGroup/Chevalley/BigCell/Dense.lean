@@ -204,7 +204,7 @@ instance : IsDomain (t.BigCellCoordinateRing κ) :=
 
 instance : CharZero (t.BigCellCoordinateRing κ) :=
   charZero_of_injective_algebraMap (R := ℤ) (A := t.BigCellCoordinateRing κ) <| by
-    rw [IsScalarTower.algebraMap_eq ℤ 𝐏]
+    rw [IsScalarTower.algebraMap_eq ℤ 𝐏, RingHom.coe_comp]
     exact (IsLocalization.injective (t.BigCellCoordinateRing κ)
       (powers_le_nonZeroDivisors (t := t) (κ := κ))).comp
       (MvPolynomial.C_injective _ _)
@@ -713,7 +713,8 @@ theorem ker_genericBigCellPoint :
   refine le_antisymm (fun x hx => ?_) fun x hx => RingHom.mem_ker.mpr ?_
   swap
   · rw [GeneralLinear.pointsMulEquiv_symm_apply]
-    exact (D.pointsPresentation _).generalLinearToPoint_apply_eq_zero D.genericBigCellPoint hx
+    exact (D.pointsPresentation _).generalLinearToPoint_apply_eq_zero D.genericBigCellPoint
+      (HopfIdeal.mem_toIdeal.mp hx)
   have hle : D.genericKerHopfIdeal ≤ I :=
     (le_kostantToralDefiningIdeal_iff _ _ _ _ _ _ _ _ _).mpr
       ⟨fun i => D.genericKer_le_ker_root i, D.genericKer_le_ker_torus⟩

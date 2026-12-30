@@ -139,7 +139,7 @@ theorem algHom_ext_map_mk_genericMatrix {S : Type*} [Semiring S] [Algebra R S]
 theorem map_counit_map_mk_genericMatrix :
     ((genericMatrix R n).map (Ideal.Quotient.mkₐ R I.toIdeal)).map
       (Bialgebra.counitAlgHom R (CommHopfAlgCat.quotient (coordinateHopfAlgebra R n) I)) = 1 := by
-  rw [Matrix.map_map, ← Bialgebra.Quotient.mkBialgHom_toAlgHom]
+  rw [Matrix.map_map, ← Bialgebra.Quotient.mkBialgHom_toAlgHom, BialgHom.coe_toAlgHom]
   exact map_counit_map_genericMatrix _
 
 /-- Comultiplication sends the generic matrix modulo a Hopf ideal to the product of its two copies
@@ -151,7 +151,7 @@ theorem map_comul_map_mk_genericMatrix :
           (Algebra.TensorProduct.includeLeft (R := R) (S := R)) *
         ((genericMatrix R n).map (Ideal.Quotient.mkₐ R I.toIdeal)).map
           (Algebra.TensorProduct.includeRight (R := R)) := by
-  rw [Matrix.map_map, ← Bialgebra.Quotient.mkBialgHom_toAlgHom]
+  rw [Matrix.map_map, ← Bialgebra.Quotient.mkBialgHom_toAlgHom, BialgHom.coe_toAlgHom]
   exact map_comul_map_genericMatrix _
 
 /-- The antipode sends the generic matrix modulo a Hopf ideal to its inverse. -/

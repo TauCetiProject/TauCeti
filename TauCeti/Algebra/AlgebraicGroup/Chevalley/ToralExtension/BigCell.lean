@@ -133,9 +133,8 @@ theorem isUnit_apply_bigCellDenominator_iff {A : Type v} [CommRing A] [Algebra �
     (f : E.coordinateHopfAlgebra →ₐ[ℤ] A) :
     IsUnit (f E.bigCellDenominator) ↔ ∀ i, IsUnit ((E.coordinateMatrix.map f).toBlock
       (fun j => β j ≤ β i) (fun j => β j ≤ β i)).det := by
-  rw [← Matrix.isUnit_leadingBlockMinorProduct_iff, bigCellDenominator_def]
-  exact iff_of_eq (congrArg IsUnit
-    (Matrix.leadingBlockMinorProduct_map (f := (f : E.coordinateHopfAlgebra →+* A)) ..).symm)
+  rw [← Matrix.isUnit_leadingBlockMinorProduct_iff, bigCellDenominator_def,
+    ← RingHom.coe_coe f, Matrix.leadingBlockMinorProduct_map]
 
 /-- The denominator is a unit on `U⁻ × T × U`. -/
 theorem isUnit_bigCellEval_bigCellDenominator : IsUnit (E.bigCellEval E.bigCellDenominator) := by
@@ -170,7 +169,9 @@ theorem isLocalizationAway_bigCellEval :
         genericBigCellPoint_def, Subgroup.coe_mul, Subgroup.coe_mul, coe_ofDatum, coe_ofDatum,
         coe_torusPoints]
   let ψ : Localization.Away E.bigCellDenominator →ₐ[E.coordinateHopfAlgebra]
-    t.BigCellCoordinateRing κ := { φ with commutes' := hφ }
+    t.BigCellCoordinateRing κ := { φ with
+      commutes' := fun x => (hφ x).trans (by
+        rw [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]) }
   exact IsLocalization.isLocalization_of_algEquiv (Submonoid.powers E.bigCellDenominator)
     (AlgEquiv.ofBijective ψ ⟨hinj, hsurj⟩)
 
@@ -198,7 +199,9 @@ instance isOpenImmersion_bigCellι : IsOpenImmersion E.bigCellι := by
   let := E.bigCellEval.toRingHom.toAlgebra
   have := E.isLocalizationAway_bigCellEval
   have : IsOpenImmersion (Spec.map (CommRingCat.ofHom E.bigCellEval.toRingHom)) :=
-    IsOpenImmersion.of_isLocalization E.bigCellDenominator
+    -- For the algebra structure given by `E.bigCellEval`, the structure map is `E.bigCellEval`.
+    RingHom.algebraMap_toAlgebra E.bigCellEval.toRingHom ▸
+      IsOpenImmersion.of_isLocalization E.bigCellDenominator
   rw [bigCellι_def]
   infer_instance
 
@@ -209,6 +212,8 @@ theorem range_comap_bigCellEval :
       PrimeSpectrum.basicOpen E.bigCellDenominator := by
   let := E.bigCellEval.toRingHom.toAlgebra
   have := E.isLocalizationAway_bigCellEval
+  -- For the algebra structure given by `E.bigCellEval`, the structure map is `E.bigCellEval`.
+  rw [← RingHom.algebraMap_toAlgebra E.bigCellEval.toRingHom]
   exact PrimeSpectrum.localization_away_comap_range _ E.bigCellDenominator
 
 /-- **The image of the open cell** is the principal open subscheme of `G` where the leading
@@ -220,6 +225,8 @@ theorem opensRange_bigCellι :
       PrimeSpectrum.basicOpen E.bigCellDenominator := by
     refine TopologicalSpace.Opens.ext ?_
     rw [Scheme.Hom.coe_opensRange, bigCellι_comp_eqToHom]
+    -- The points of `Spec` of a ring are its prime spectrum by definition.
+    rw [funext (Spec.map_apply _)]
     exact E.range_comap_bigCellEval
   rw [← h, Scheme.Hom.opensRange_comp, Scheme.Hom.preimage_image_eq]
 
@@ -228,6 +235,7 @@ theorem opensRange_bigCellι :
 theorem bigCellι_comp_groupScheme_X_hom :
     E.bigCellι ≫ E.groupScheme.X.hom =
       Spec.map (CommRingCat.ofHom (algebraMap ℤ (t.BigCellCoordinateRing κ))) := by
+  -- The group scheme is the spectrum of its coordinate Hopf algebra by definition.
   have h : E.groupScheme.X.hom = eqToHom E.groupScheme_X_left ≫
       Spec.map (CommRingCat.ofHom (algebraMap ℤ E.coordinateHopfAlgebra)) :=
     hopfSpec_obj_X_hom ℤ E.coordinateHopfAlgebra

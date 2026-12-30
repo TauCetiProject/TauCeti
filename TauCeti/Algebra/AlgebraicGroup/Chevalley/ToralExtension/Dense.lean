@@ -163,7 +163,8 @@ theorem map_genericBigCellPoint_mem_range_bigCellMul {A : Type v} [CommRing A]
     (E.pointsPresentation _).map (E.pointsPresentation A) f E.genericBigCellPoint ∈
       Set.range (E.bigCellMul A) := by
   rw [eq_bigCellCoordinateRingLift f, map_genericBigCellPoint]
-  exact ⟨(⟨_, D.rootProd_mem_negativePoints A _⟩, _, ⟨_, D.rootProd_mem_positivePoints A _⟩), rfl⟩
+  exact ⟨(⟨_, D.rootProd_mem_negativePoints A _⟩, _, ⟨_, D.rootProd_mem_positivePoints A _⟩),
+    E.bigCellMul_apply A _⟩
 
 /-! ### Evaluation at points -/
 
@@ -183,7 +184,8 @@ private theorem eval_bigCellMul_eq_zero {A : Type v} [CommRing A] [Algebra ℤ A
   rw [← h, GeneralLinear.IntegralPointsPresentation.coe_map,
     ← RingHom.toIntAlgHom'_toRingHom (bigCellCoordinateRingLift a y.2.1),
     GeneralLinear.generalLinearToPoint_map_apply]
-  exact (congrArg _ (RingHom.mem_ker.mp hx)).trans (map_zero _)
+  rw [RingHom.mem_ker, RingHom.coe_coe] at hx
+  rw [hx, map_zero]
 
 /-- The product of a big-cell point of `D` and a point of the larger torus is in the big cell. -/
 private theorem ofDatum_bigCellMul_mul_torusPoints {A : Type v} [CommRing A]
@@ -218,8 +220,10 @@ private theorem eval_mul_torusPoints_eq_zero {A : Type} [CommRing A] [Algebra �
   have hc {B : Type} [CommRing B] [Algebra ℤ B] (p : D.points B) :
       Matrix.GeneralLinearGroup.map ((((D.pointsPresentation B).mulEquiv
         (A := CommAlgCat.of ℤ B)).symm p).ofConv : _ →+* B) c = p := by
-    refine Units.ext ((D.map_coordinateMatrix _).trans ?_)
-    rw [WithConv.toConv_ofConv, MulEquiv.apply_symm_apply]
+    refine Units.ext ?_
+    simp only [c, Matrix.GeneralLinearGroup.val_map_apply, Matrix.GeneralLinearGroup.val_mk'',
+      RingHom.coe_coe]
+    rw [D.map_coordinateMatrix, WithConv.toConv_ofConv, MulEquiv.apply_symm_apply]
   have hs : (fun i => Units.map (bigCellCoordinateRingLift (t := t) 0 s : _ →* A)
       (t.bigCellTorusCoordinate i)) = s := funext fun i => Units.ext (by simp)
   have h := GeneralLinear.generalLinearToPoint_map_mul_map_apply_eq_zero (φ := φ) (c := c) (x := x)
@@ -279,7 +283,8 @@ private theorem comul_mem_genericKer {x : GeneralLinear.coordinateHopfAlgebra �
   let i₂ : t.BigCellCoordinateRing κ →ₐ[ℤ]
     t.BigCellCoordinateRing κ ⊗[ℤ] t.BigCellCoordinateRing κ := Algebra.TensorProduct.includeRight
   refine HopfIdeal.comul_mem_of_convMul_comp_eq_zero p i₁ i₂
-    (by rw [Algebra.TensorProduct.lift_includeLeft_includeRight]; exact Function.injective_id) ?_
+    (by rw [Algebra.TensorProduct.lift_includeLeft_includeRight, AlgHom.coe_id]
+        exact Function.injective_id) ?_
   rw [GeneralLinear.toConv_comp_generalLinearToPoint_ofConv,
     GeneralLinear.toConv_comp_generalLinearToPoint_ofConv, ← GeneralLinear.generalLinearToPoint_mul]
   have h := E.eval_eq_zero_of_mem_sup (mul_mem
@@ -299,7 +304,7 @@ private theorem antipode_mem_genericKer {x : GeneralLinear.coordinateHopfAlgebra
   have h := E.eval_eq_zero_of_mem_sup (inv_mem (E.map_genericBigCellPoint_mem_sup (.id _))) hx
   rw [Subgroup.coe_inv, GeneralLinear.generalLinearToPoint_inv,
     GeneralLinear.IntegralPointsPresentation.coe_map, Matrix.GeneralLinearGroup.map_id] at h
-  exact RingHom.mem_ker.mpr ((WithConv.algHom_inv_apply _ x).symm.trans h)
+  rwa [RingHom.mem_ker, RingHom.coe_coe, ← WithConv.algHom_inv_apply]
 
 /-- The kernel of evaluation at the generic big-cell point, as a Hopf ideal. -/
 private noncomputable def genericKerHopfIdeal :
@@ -330,8 +335,8 @@ private theorem genericKer_le_ker_torus :
   intro x hx
   have h := E.eval_mul_torusPoints_eq_zero 1 s hx
   rw [kostantTorusMatrix_apply, ← coe_torusPoints] at hs
-  rw [OneMemClass.coe_one, one_mul, ← (GeneralLinear.map_genericMatrix_eq_coe_iff _).mp hs] at h
-  exact RingHom.mem_ker.mpr h
+  rwa [OneMemClass.coe_one, one_mul, ← (GeneralLinear.map_genericMatrix_eq_coe_iff _).mp hs,
+    ← RingHom.coe_coe, ← AlgHom.toRingHom_eq_coe, ← RingHom.mem_ker] at h
 
 /-- **The big cell is schematically dense in the group scheme of a toral extension.** -/
 theorem ker_genericBigCellPoint :
@@ -345,7 +350,8 @@ theorem ker_genericBigCellPoint :
         (kostantToralDefiningIdeal_toIdeal_le_root_ker _ _ _ _ _ _ _ _ i),
         E.genericKer_le_ker_torus⟩
   · rw [GeneralLinear.pointsMulEquiv_symm_apply]
-    exact (E.pointsPresentation _).generalLinearToPoint_apply_eq_zero E.genericBigCellPoint hx
+    exact (E.pointsPresentation _).generalLinearToPoint_apply_eq_zero E.genericBigCellPoint
+      (HopfIdeal.mem_toIdeal.mp hx)
 
 /-- Evaluation of the regular functions on the group scheme of a toral extension at the generic
 point of its big cell. -/

@@ -8,11 +8,11 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.PolynomialFunctions.Basic
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.MvPolynomial
-import Mathlib.RingTheory.Flat.Basic
 import Mathlib.RingTheory.MvPolynomial.Tower
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.Polynomial
 import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Separation
+import TauCeti.RingTheory.TensorProduct.Injective
 
 /-!
 # Coordinate functions on `GLₙ` and their values at points
@@ -87,12 +87,12 @@ theorem generalLinearToPoint_map_mul_map_apply_eq_zero {O O' Λ A : Type*} [Comm
       Matrix.GeneralLinearGroup.map
         ((Algebra.TensorProduct.includeRight : Λ →ₐ[k] O ⊗[k] Λ) : Λ →+* O ⊗[k] Λ) h
   have hw : (generalLinearToPoint n w).ofConv x = 0 := by
-    refine Module.Flat.rTensor_preserves_injective_linearMap (M := Λ) φ.toLinearMap hφ ?_
+    refine (map_eq_zero_iff _ (Algebra.TensorProduct.map_id_injective (H := Λ) φ hφ)).mp ?_
     have h := generalLinearToPoint_map_apply n (Algebra.TensorProduct.map φ (AlgHom.id k Λ)) w x
     simp only [w, map_mul, ← MonoidHom.comp_apply, ← Matrix.GeneralLinearGroup.map_comp,
       ← AlgHom.comp_toRingHom, Algebra.TensorProduct.map_comp_includeLeft,
       Algebra.TensorProduct.map_comp_includeRight, AlgHom.comp_id] at h hx
-    exact (h.symm.trans hx).trans (map_zero _).symm
+    exact h.symm.trans hx
   have h := generalLinearToPoint_map_apply n
     (Algebra.TensorProduct.lift f g fun _ _ => Commute.all _ _) w x
   rw [hw, map_zero] at h

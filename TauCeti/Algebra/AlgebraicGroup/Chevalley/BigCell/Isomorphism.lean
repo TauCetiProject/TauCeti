@@ -175,14 +175,17 @@ theorem surjective_of_map_eq_rootProd_mul_diagonal_mul_rootProd
   choose s hs using D.exists_units_map_eq_bigCellTorusCoordinate (φ := φ.range.subtype)
     Subtype.val_injective hwt (M := M.map φ.rangeRestrict)
     (by simpa only [RingHom.map_det, RingHom.mapMatrix_apply] using hdet.map φ.rangeRestrict)
-    hM₂.symm
+    (by
+      ext i j
+      simpa only [Matrix.map_apply, Subring.subtype_apply, RingHom.coe_rangeRestrict] using
+        congrFun (congrFun hM₂.symm i) j)
   have hid : φ.range.subtype.comp (bigCellCoordinateRingLift (fun γ => ⟨_, hroot γ⟩) s) =
       RingHom.id _ :=
     BigCellCoordinateRing.ringHom_ext (fun γ => by simp) fun i => by
       simpa using congrArg Units.val (hs i)
   refine RingHom.range_eq_top.mp (eq_top_iff.mpr fun y _ => ?_)
-  rw [← RingHom.id_apply y, ← hid]
-  exact Subtype.property _
+  rw [← RingHom.id_apply y, ← hid, RingHom.comp_apply, Subring.subtype_apply]
+  exact SetLike.coe_mem _
 
 end Recognition
 
@@ -214,8 +217,9 @@ noncomputable def bigCellParametrizationInv :
 @[simp↓]
 theorem bigCellParametrization_bigCellParametrizationInv (y : t.BigCellCoordinateRing) :
     D.bigCellParametrization (D.bigCellParametrizationInv y) = y := by
-  rw [bigCellParametrizationInv, RingHom.toIntAlgHom'_apply]
-  exact (RingEquiv.ofBijective _ D.bigCellParametrization_bijective).apply_symm_apply y
+  rw [bigCellParametrizationInv, RingHom.toIntAlgHom'_apply, RingEquiv.toRingHom_eq_coe,
+    RingHom.coe_coe, ← RingEquiv.ofBijective_apply D.bigCellParametrization
+      D.bigCellParametrization_bijective, RingEquiv.apply_symm_apply]
 
 /-- The inverse is a right inverse of the parametrization. -/
 @[simp]

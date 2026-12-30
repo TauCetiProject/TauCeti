@@ -198,7 +198,8 @@ private theorem exists_lie_cartan_eq (c : κ) :
   refine ⟨q, hq, fun x => ?_⟩
   let r := D.representation.toLieHom.comp (_root_.UniversalEnvelopingAlgebra.ι ℚ)
   have hr (x : t.lieAlgebra ht) :
-      D.representation (_root_.UniversalEnvelopingAlgebra.ι ℚ x) = r x := rfl
+      D.representation (_root_.UniversalEnvelopingAlgebra.ι ℚ x) = r x := by
+    rw [LieHom.comp_apply, AlgHom.coe_toLieHom]
   have hgen (i : Fin t.rank ⊕ Fin t.rank) : ⁅E.cartan c, r ((t.lieBasis ht).rootGenerator i)⁆ =
       r ⁅∑ j, q j • (t.lieBasis ht).h j, (t.lieBasis ht).rootGenerator i⁆ := by
     rw [← hr, E.lie_cartan_rootGenerator, hr, ← map_smul, sum_lie]
@@ -350,7 +351,7 @@ noncomputable abbrev coordinateHopfAlgebra : _root_.CommHopfAlgCat ℤ :=
 /-- The group scheme of a toral extension is the spectrum of its coordinate algebra. -/
 theorem groupScheme_X_left :
     E.groupScheme.X.left = Spec (CommRingCat.of E.coordinateHopfAlgebra) :=
-  hopfSpec_obj_X_left _ _
+  kostantToralGroupScheme_X_left _ _ _ _ _ _ _ _
 
 /-- The universal matrix of a toral extension. -/
 noncomputable def coordinateMatrix : Matrix (Fin D.dim) (Fin D.dim) E.coordinateHopfAlgebra :=
@@ -362,21 +363,24 @@ theorem coordinateMatrix_def :
   (rfl)
 
 /-- The universal matrix of a toral extension has invertible determinant. -/
-theorem isUnit_det_coordinateMatrix : IsUnit E.coordinateMatrix.det :=
-  GeneralLinear.isUnit_det_map_mk_genericMatrix _
+theorem isUnit_det_coordinateMatrix : IsUnit E.coordinateMatrix.det := by
+  rw [coordinateMatrix_def]
+  exact GeneralLinear.isUnit_det_map_mk_genericMatrix _
 
 /-- Algebra maps out of the coordinate algebra of a toral extension agree if their matrices
 agree. -/
 theorem coordinateHopfAlgebra_algHom_ext {S : Type*} [Semiring S] [Algebra ℤ S]
     {f g : E.coordinateHopfAlgebra →ₐ[ℤ] S}
-    (h : E.coordinateMatrix.map f = E.coordinateMatrix.map g) : f = g :=
-  GeneralLinear.algHom_ext_map_mk_genericMatrix h
+    (h : E.coordinateMatrix.map f = E.coordinateMatrix.map g) : f = g := by
+  rw [coordinateMatrix_def] at h
+  exact GeneralLinear.algHom_ext_map_mk_genericMatrix h
 
 /-- The counit sends the universal matrix of a toral extension to the identity. -/
 @[simp↓]
 theorem map_counit_coordinateMatrix :
-    E.coordinateMatrix.map (Bialgebra.counitAlgHom ℤ E.coordinateHopfAlgebra) = 1 :=
-  GeneralLinear.map_counit_map_mk_genericMatrix _
+    E.coordinateMatrix.map (Bialgebra.counitAlgHom ℤ E.coordinateHopfAlgebra) = 1 := by
+  rw [coordinateMatrix_def]
+  exact GeneralLinear.map_counit_map_mk_genericMatrix _
 
 /-- Comultiplication on the universal matrix of a toral extension is matrix multiplication of its
 two copies in the tensor square. -/
@@ -384,23 +388,26 @@ two copies in the tensor square. -/
 theorem map_comul_coordinateMatrix :
     E.coordinateMatrix.map (Bialgebra.comulAlgHom ℤ E.coordinateHopfAlgebra) =
       E.coordinateMatrix.map (Algebra.TensorProduct.includeLeft (R := ℤ) (S := ℤ)) *
-        E.coordinateMatrix.map (Algebra.TensorProduct.includeRight (R := ℤ)) :=
-  GeneralLinear.map_comul_map_mk_genericMatrix _
+        E.coordinateMatrix.map (Algebra.TensorProduct.includeRight (R := ℤ)) := by
+  rw [coordinateMatrix_def]
+  exact GeneralLinear.map_comul_map_mk_genericMatrix _
 
 /-- The antipode sends the universal matrix of a toral extension to its inverse. -/
 @[simp↓]
 theorem map_antipode_coordinateMatrix :
     E.coordinateMatrix.map (HopfAlgebra.antipodeAlgHom (R := ℤ) (A := E.coordinateHopfAlgebra)) =
-      E.coordinateMatrix⁻¹ :=
-  GeneralLinear.map_antipode_map_mk_genericMatrix _
+      E.coordinateMatrix⁻¹ := by
+  rw [coordinateMatrix_def]
+  exact GeneralLinear.map_antipode_map_mk_genericMatrix _
 
 /-- Evaluation of the universal matrix gives the matrix of the corresponding point. -/
 theorem map_coordinateMatrix {A : Type v} [CommRing A] [Algebra ℤ A]
     (f : E.coordinateHopfAlgebra →ₐ[ℤ] A) :
     E.coordinateMatrix.map f =
       (((E.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A) (WithConv.toConv f)).val :
-        Matrix (Fin D.dim) (Fin D.dim) A) :=
-  (E.pointsPresentation A).map_map_genericMatrix (A := CommAlgCat.of ℤ A) f
+        Matrix (Fin D.dim) (Fin D.dim) A) := by
+  rw [coordinateMatrix_def]
+  exact (E.pointsPresentation A).map_map_genericMatrix (A := CommAlgCat.of ℤ A) f
 
 /-- The defining ideal of the extension is contained in that of `D`. -/
 theorem definingIdeal_le :
@@ -410,10 +417,11 @@ theorem definingIdeal_le :
   refine (le_kostantToralDefiningIdeal_iff _ _ _ _ _ _ _ _ _).mpr
     ⟨kostantToralDefiningIdeal_toIdeal_le_root_ker _ _ _ _ _ _ _ _, fun x hx => ?_⟩
   have h := RingHom.mem_ker.mp (kostantToralDefiningIdeal_toIdeal_le_torus_ker _ _ _ _ _ _ _ _ hx)
+  rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, BialgHom.coe_toAlgHom] at h
   rw [RingHom.mem_ker, ← funext E.restrict_weight,
-    GeneralLinear.weightTorusCoordinateMap_linearMap, _root_.CommHopfAlgCat.hom_comp]
-  exact (congrArg (DiagonalizableGroup.coordinateMap ℤ
-    (SplitTorus.characterGroupMapOfLinearMap E.restrict)).hom.hom h).trans (map_zero _)
+    GeneralLinear.weightTorusCoordinateMap_linearMap, _root_.CommHopfAlgCat.hom_comp,
+    AlgHom.toRingHom_eq_coe, RingHom.coe_coe, BialgHom.coe_toAlgHom, BialgHom.comp_apply, h,
+    map_zero]
 
 /-- **The group of `D` is contained in the group of the extension.** -/
 theorem le_points (A : Type v) [CommRing A] : D.points A ≤ E.points A := by

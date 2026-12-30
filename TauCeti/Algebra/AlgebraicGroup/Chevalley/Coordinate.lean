@@ -57,20 +57,23 @@ theorem coordinateMatrix_def :
   (rfl)
 
 /-- The universal Chevalley matrix has invertible determinant. -/
-theorem isUnit_det_coordinateMatrix : IsUnit D.coordinateMatrix.det :=
-  GeneralLinear.isUnit_det_map_mk_genericMatrix _
+theorem isUnit_det_coordinateMatrix : IsUnit D.coordinateMatrix.det := by
+  rw [coordinateMatrix_def]
+  exact GeneralLinear.isUnit_det_map_mk_genericMatrix _
 
 /-- Algebra maps out of the Chevalley coordinate algebra agree if their matrices agree. -/
 theorem coordinateHopfAlgebra_algHom_ext {S : Type*} [Semiring S] [Algebra ℤ S]
     {f g : D.coordinateHopfAlgebra →ₐ[ℤ] S}
-    (h : D.coordinateMatrix.map f = D.coordinateMatrix.map g) : f = g :=
-  GeneralLinear.algHom_ext_map_mk_genericMatrix h
+    (h : D.coordinateMatrix.map f = D.coordinateMatrix.map g) : f = g := by
+  rw [coordinateMatrix_def] at h
+  exact GeneralLinear.algHom_ext_map_mk_genericMatrix h
 
 /-- The counit sends the universal Chevalley matrix to the identity. -/
 @[simp↓]
 theorem map_counit_coordinateMatrix :
-    D.coordinateMatrix.map (Bialgebra.counitAlgHom ℤ D.coordinateHopfAlgebra) = 1 :=
-  GeneralLinear.map_counit_map_mk_genericMatrix _
+    D.coordinateMatrix.map (Bialgebra.counitAlgHom ℤ D.coordinateHopfAlgebra) = 1 := by
+  rw [coordinateMatrix_def]
+  exact GeneralLinear.map_counit_map_mk_genericMatrix _
 
 /-- Comultiplication on the universal Chevalley matrix is matrix multiplication of its two
 copies in the tensor square. -/
@@ -78,23 +81,26 @@ copies in the tensor square. -/
 theorem map_comul_coordinateMatrix :
     D.coordinateMatrix.map (Bialgebra.comulAlgHom ℤ D.coordinateHopfAlgebra) =
       D.coordinateMatrix.map (Algebra.TensorProduct.includeLeft (R := ℤ) (S := ℤ)) *
-        D.coordinateMatrix.map (Algebra.TensorProduct.includeRight (R := ℤ)) :=
-  GeneralLinear.map_comul_map_mk_genericMatrix _
+        D.coordinateMatrix.map (Algebra.TensorProduct.includeRight (R := ℤ)) := by
+  rw [coordinateMatrix_def]
+  exact GeneralLinear.map_comul_map_mk_genericMatrix _
 
 /-- The antipode sends the universal Chevalley matrix to its inverse. -/
 @[simp↓]
 theorem map_antipode_coordinateMatrix :
     D.coordinateMatrix.map (HopfAlgebra.antipodeAlgHom (R := ℤ) (A := D.coordinateHopfAlgebra)) =
-      D.coordinateMatrix⁻¹ :=
-  GeneralLinear.map_antipode_map_mk_genericMatrix _
+      D.coordinateMatrix⁻¹ := by
+  rw [coordinateMatrix_def]
+  exact GeneralLinear.map_antipode_map_mk_genericMatrix _
 
 /-- Evaluation of the universal matrix gives the matrix of the corresponding point. -/
 theorem map_coordinateMatrix {A : Type*} [CommRing A] [Algebra ℤ A]
     (f : D.coordinateHopfAlgebra →ₐ[ℤ] A) :
     D.coordinateMatrix.map f =
       (((D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A) (toConv f)).val :
-        Matrix (Fin D.dim) (Fin D.dim) A) :=
-  (D.pointsPresentation A).map_map_genericMatrix (A := CommAlgCat.of ℤ A) f
+        Matrix (Fin D.dim) (Fin D.dim) A) := by
+  rw [coordinateMatrix_def]
+  exact (D.pointsPresentation A).map_map_genericMatrix (A := CommAlgCat.of ℤ A) f
 
 end
 

@@ -278,7 +278,7 @@ theorem map_map_genericMatrix (P : IntegralPointsPresentation n I A)
   ext i j
   simp only [Matrix.map_apply, pointsMulEquiv_apply, pointToGeneralLinear_apply,
     genericMatrix_apply]
-  exact (CommHopfAlgCat.quotientPointsHom_apply_apply _ _ A (WithConv.toConv f) _).symm
+  rw [CommHopfAlgCat.quotientPointsHom_apply_apply, WithConv.ofConv_toConv]
 
 /-- **Evaluation at a presented point kills the defining ideal**, for any `ℤ`-algebra structure on
 the value ring. -/
@@ -298,8 +298,8 @@ theorem ofConv_mulEquiv_symm_injective_of_ker_le (P : IntegralPointsPresentation
   refine (injective_iff_map_eq_zero _).mpr fun y hy => ?_
   obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective y
   refine Ideal.Quotient.eq_zero_iff_mem.mpr (hg (RingHom.mem_ker.mpr ?_))
-  rw [← P.quotientPointsHom_mulEquiv_symm]
-  exact (CommHopfAlgCat.quotientPointsHom_apply_apply _ _ _ _ x).trans hy
+  rwa [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, ← P.quotientPointsHom_mulEquiv_symm,
+    CommHopfAlgCat.quotientPointsHom_apply_apply, Ideal.Quotient.mkₐ_eq_mk]
 
 /-- The representing equivalence is natural in the value algebra.
 
