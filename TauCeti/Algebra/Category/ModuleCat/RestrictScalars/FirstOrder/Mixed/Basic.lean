@@ -19,6 +19,12 @@ successive restrictions with a single restriction along `1 + ef[D,E]`, including
 of the bracket. It uses `commutatorElement_firstOrderAlgEquiv` and Mathlib's
 `ModuleCat.restrictScalarsComp'` cells.
 
+If the bracket is known only up to an inner derivation, `[D,E] = F + ad w`, then
+`mixedRestrictionIsoOfLieEq` compares the four restrictions with restriction along `1 + efF`, by
+multiplication by `1 + ef w`. It is the bracket compositor for `w = 0`, and it is compatible with
+changes of `D` and `E` by inner derivations
+(`mixedRestrictionIsoOfLieEq_trans_mixedRestrictionInnerIso`).
+
 The comparison `mixedRestrictionInnerIso` for changes by `ad b, ad c` acts by
 `1 + ef (D c - E b + [b,c])`. The identity and composition laws retain actual witnesses,
 including the central ambiguity in lifting an inner derivation.
@@ -110,6 +116,54 @@ private theorem mixedInner_product (b c : B) :
 variable {D E}
 variable {D' E' D'' E'' : derivationLieAlgebra K B}
 
+/-- **The mixed restriction for a bracket known up to an inner derivation.** If
+`⁅D, E⁆ = F + ad w`, then the four twists are isomorphic to restriction along `1 + (e * f) • F`, by
+multiplication by `1 + (e * f) • w`. -/
+noncomputable def mixedRestrictionIsoOfLieEq {F : derivationLieAlgebra K B} (w : B)
+    (h : ⁅D, E⁆ = F + innerDerivation K w) :
+    restrictScalars (firstOrderAlgEquiv (e * f)
+      (by rw [mul_mul_mul_comm, he, zero_mul]) F).toRingHom ≅ mixedRestriction.{w} he hf D E :=
+  firstOrderRestrictionInnerIso (by rw [mul_mul_mul_comm, he, zero_mul]) w h ≪≫
+    mixedRestrictionIso he hf D E
+
+/-- The comparison is that for the change of `⁅D, E⁆` by `ad w`, followed by the compositor. -/
+theorem mixedRestrictionIsoOfLieEq_def {F : derivationLieAlgebra K B} (w : B)
+    (h : ⁅D, E⁆ = F + innerDerivation K w) :
+    mixedRestrictionIsoOfLieEq.{w} he hf w h =
+      firstOrderRestrictionInnerIso (by rw [mul_mul_mul_comm, he, zero_mul]) w h ≪≫
+        mixedRestrictionIso he hf D E :=
+  (rfl)
+
+/-- For the zero witness the comparison is the bracket compositor. -/
+@[simp]
+theorem mixedRestrictionIsoOfLieEq_zero (D E : derivationLieAlgebra K B) :
+    mixedRestrictionIsoOfLieEq.{w} he hf 0 (D := D) (E := E) (F := ⁅D, E⁆) (by simp) =
+      mixedRestrictionIso he hf D E := by
+  rw [mixedRestrictionIsoOfLieEq_def, firstOrderRestrictionInnerIso_zero, Iso.refl_trans]
+
+/-- The comparison `mixedRestrictionIsoOfLieEq` multiplies the elements of `M` by
+`1 + (e * f) • w`. -/
+@[simp↓]
+theorem mixedRestrictionIsoOfLieEq_hom_app_apply {F : derivationLieAlgebra K B} (w : B)
+    (h : ⁅D, E⁆ = F + innerDerivation K w) (M : ModuleCat B) (x : M) :
+    (mixedRestrictionIsoOfLieEq he hf w h).hom.app M x = (1 + (e * f) • w) • x := by
+  simp only [mixedRestrictionIsoOfLieEq, Iso.trans_hom, NatTrans.comp_app]
+  -- The compositor is the identity on the original carrier M.
+  exact (mixedRestrictionIso_hom_app_apply he hf D E M _).trans
+    (firstOrderRestrictionInnerIso_hom_app_apply _ w h M x)
+
+/-- The inverse of `mixedRestrictionIsoOfLieEq` multiplies the elements of `M` by
+`1 - (e * f) • w`. -/
+@[simp↓]
+theorem mixedRestrictionIsoOfLieEq_inv_app_apply {F : derivationLieAlgebra K B} (w : B)
+    (h : ⁅D, E⁆ = F + innerDerivation K w) (M : ModuleCat B) (x : M) :
+    (mixedRestrictionIsoOfLieEq he hf w h).inv.app M x = (1 - (e * f) • w) • x := by
+  simp only [mixedRestrictionIsoOfLieEq, Iso.trans_inv, NatTrans.comp_app]
+  -- The compositor is the identity on the original carrier M.
+  exact (congrArg ((firstOrderRestrictionInnerIso _ w h).inv.app M)
+    (mixedRestrictionIso_inv_app_apply he hf D E M x)).trans
+      (firstOrderRestrictionInnerIso_inv_app_apply _ w h M x)
+
 /-- Compare the four twists for two choices of representatives, through the bracket
 compositors. The witnesses `b,c` specify changes of `D,E` respectively. -/
 noncomputable def mixedRestrictionInnerIso (b c : B)
@@ -168,6 +222,26 @@ private theorem restrictedActions (X Y Z : B →+* B) (a b c d : B) (M : ModuleC
     restrictScalars.smul_smul Y (M := (restrictScalars X).obj M),
     restrictScalars.smul_smul X (M := M)]
 
+variable (D E) in
+/-- **The product of four first-order factors.** Take an element of `M` and multiply it by
+`1 - f • c` in the restriction of `M` along `X, Y, X⁻¹`, then by `1 - e • b` in the restriction
+along `X, Y`, then by `1 + f • c` in the restriction along `X`, and then by `1 + e • b` in `M`. The
+result is multiplication by `1 + (e * f) • (D c - E b + ⁅b, c⁆)` in `M`. -/
+theorem mixedRestriction_smul_smul_smul_smul (b c : B) (M : ModuleCat B) (x : M) :
+    (1 + e • b) • (show M from (1 + f • c) •
+      (show (restrictScalars (firstOrderAlgEquiv e he D).toRingHom).obj M from (1 - e • b) •
+        (show (restrictScalars (firstOrderAlgEquiv f hf E).toRingHom).obj
+          ((restrictScalars (firstOrderAlgEquiv e he D).toRingHom).obj M) from (1 - f • c) •
+            (show (restrictScalars (firstOrderAlgEquiv e he D).symm.toRingHom).obj
+              ((restrictScalars (firstOrderAlgEquiv f hf E).toRingHom).obj
+                ((restrictScalars (firstOrderAlgEquiv e he D).toRingHom).obj M)) from x)))) =
+      (1 + (e * f) • (D.val c - E.val b + ⁅b, c⁆)) • x := by
+  have ha := restrictedActions (firstOrderAlgEquiv e he D).toRingHom
+    (firstOrderAlgEquiv f hf E).toRingHom (firstOrderAlgEquiv e he D).symm.toRingHom
+    (1 + e • b) (1 + f • c) (1 - e • b) (1 - f • c) M x
+  simp only [RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv] at ha
+  exact ha.trans (congrArg (fun z : B => z • (show M from x)) (mixedInner_product he hf D E b c))
+
 /-- The bracket comparison is the horizontal composite of the four individual flow cells. -/
 theorem mixedRestrictionInnerIso_eq_hcomp (b c : B)
     (h : D' = D + innerDerivation K b) (k : E' = E + innerDerivation K c) :
@@ -189,12 +263,7 @@ theorem mixedRestrictionInnerIso_eq_hcomp (b c : B)
   erw [ModuleCat.comp_apply, restrictScalars.map_apply,
     firstOrderInverseRestrictionInnerIso_hom_app_apply,
     firstOrderInverseRestrictionInnerIso_hom_app_apply]
-  have ha := restrictedActions (firstOrderAlgEquiv e he D).toRingHom
-    (firstOrderAlgEquiv f hf E).toRingHom (firstOrderAlgEquiv e he D).symm.toRingHom
-    (1 + e • b) (1 + f • c) (1 - e • b) (1 - f • c) M x
-  simp only [RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv] at ha
-  exact (congrArg (fun z : B => z • (show M from x)) (mixedInner_product he hf D E b c)).symm.trans
-    ha.symm
+  exact (mixedRestriction_smul_smul_smul_smul he hf D E b c M x).symm
 
 /-- The comparison square with the bracket compositor commutes. -/
 theorem mixedRestrictionIso_trans_mixedRestrictionInnerIso (b c : B)
@@ -204,6 +273,19 @@ theorem mixedRestrictionIso_trans_mixedRestrictionInnerIso (b c : B)
         (D.val c - E.val b + ⁅b, c⁆) (by rw [h, k, add_innerDerivation_lie_add_innerDerivation]) ≪≫
       mixedRestrictionIso he hf D' E' := by
   simp only [mixedRestrictionInnerIso, Iso.self_symm_id_assoc]
+
+/-- Changing `D` and `E` by `ad b` and `ad c` after comparing with restriction along `1 + efF` adds
+the witness `D c - E b + ⁅b, c⁆` to `w`. -/
+theorem mixedRestrictionIsoOfLieEq_trans_mixedRestrictionInnerIso {F : derivationLieAlgebra K B}
+    (w b c : B) (hw : ⁅D, E⁆ = F + innerDerivation K w)
+    (h : D' = D + innerDerivation K b) (k : E' = E + innerDerivation K c) :
+    mixedRestrictionIsoOfLieEq.{w} he hf w hw ≪≫ mixedRestrictionInnerIso he hf b c h k =
+      mixedRestrictionIsoOfLieEq he hf (w + (D.val c - E.val b + ⁅b, c⁆)) (by
+        rw [h, k, add_innerDerivation_lie_add_innerDerivation, hw, map_add (innerDerivation K) w,
+          add_assoc]) := by
+  rw [mixedRestrictionIsoOfLieEq_def, mixedRestrictionIsoOfLieEq_def, Iso.trans_assoc,
+    mixedRestrictionIso_trans_mixedRestrictionInnerIso, ← Iso.trans_assoc,
+    firstOrderRestrictionInnerIso_trans]
 
 /-- Unchanged representatives give the identity for the zero witnesses. -/
 @[simp]
