@@ -89,12 +89,17 @@ theorem map_torusPoints {ι' X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y']
     (t : Multiplicative X' →* Rˣ) :
     (M.map e h).torusPoints t =
       M.torusPoints (t.comp e.weightEquiv.toAddMonoidHom.toMultiplicative) := by
-  rw [torusPoints, torusPoints, MonoidHom.comp_apply, MonoidHom.comp_apply,
-    MulEquiv.coe_toMonoidHom, MulEquiv.coe_toMonoidHom, torusPointsMulEquiv, torusPointsMulEquiv,
-    MulEquiv.trans_apply, MulEquiv.trans_apply]
-  refine congrArg (fun s ↦ T.coordinateMap.hom.mapDomain
-    (DiagonalizableGroup.pointsMulEquiv.symm s)) (MonoidHom.ext fun x ↦ ?_)
-  simp
+  have ht : (M.map e h).torusPointsMulEquiv t =
+      M.torusPointsMulEquiv (t.comp e.weightEquiv.toAddMonoidHom.toMultiplicative) := by
+    apply DiagonalizableGroup.pointsMulEquiv.injective
+    refine MonoidHom.ext fun x ↦ ?_
+    obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective x
+    rw [pointsMulEquiv_torusPointsMulEquiv, pointsMulEquiv_torusPointsMulEquiv, map_characterEquiv]
+    simp only [LinearEquiv.trans_symm, LinearEquiv.symm_symm, LinearEquiv.trans_apply,
+      MonoidHom.comp_apply, AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd,
+      LinearMap.toAddMonoidHom_coe, LinearEquiv.coe_toLinearMap]
+  ext f
+  rw [torusPoints_apply, torusPoints_apply, ht]
 
 /-- The cocharacter as a homomorphism to the ambient group on points. -/
 def cocharacterPoints (y : Y) : Rˣ →* WithConv (H →ₐ[k] R) :=

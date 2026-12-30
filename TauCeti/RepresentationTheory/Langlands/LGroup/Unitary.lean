@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Pinning.GraphAutomorphism
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.GraphAutomorphism
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
@@ -69,9 +69,7 @@ theorem isTopologicalGroup_unitary [TopologicalSpace W] [IsTopologicalGroup W]
 def unitaryMulEquiv : LGroup ((GeneralLinear.typeAGraphAction R n).comp ε) A ≃*
     Matrix.GeneralLinearGroup (Fin (n + 1)) A ⋊[(typeAGraphMulAut n A).comp ε] W :=
   SemidirectProduct.congr (GeneralLinear.pointsMulEquiv (n + 1)) (.refl W) fun w ↦
-    MulEquiv.ext fun x ↦ by
-      rw [pointsAction_comp]
-      exact GeneralLinear.pointsMulEquiv_pointsAction_typeAGraphAction A (ε w) x
+    MulEquiv.ext fun x ↦ GeneralLinear.pointsMulEquiv_pointsAction_typeAGraphAction_comp ε A w x
 
 @[simp]
 theorem unitaryMulEquiv_left (x : LGroup ((GeneralLinear.typeAGraphAction R n).comp ε) A) :
@@ -147,10 +145,11 @@ theorem not_commute_inr_inl_scalar {w : W} (hw : ε w = -1) {u : Aˣ} (hu : u ^ 
       (inl ((GeneralLinear.pointsMulEquiv (n + 1)).symm
         (Matrix.GeneralLinearGroup.scalar (Fin (n + 1)) u))) := by
   intro h
-  have hl := congrArg (fun x ↦ GeneralLinear.pointsMulEquiv (n + 1) (SemidirectProduct.left x)) h.eq
-  rw [mul_left, mul_left, left_inr, left_inl, right_inr, right_inl, one_mul, map_one,
-    mul_one, pointsAction_comp, MonoidHom.comp_apply, hw,
-    GeneralLinear.pointsMulEquiv_pointsAction_typeAGraphAction, typeAGraphMulAut_neg_one,
+  -- An element of the section that commutes with a point acts trivially on it.
+  have hfix := inl_injective (φ := pointsAction ((GeneralLinear.typeAGraphAction R n).comp ε) A) <|
+    (inl_aut w _).trans <| (congrArg _ (map_inv inr w)).trans h.mul_inv_cancel
+  have hl := congrArg (GeneralLinear.pointsMulEquiv (n + 1)) hfix
+  rw [GeneralLinear.pointsMulEquiv_pointsAction_typeAGraphAction_comp, hw, typeAGraphMulAut_neg_one,
     MulEquiv.apply_symm_apply, typeAGraphAutomorphism_scalar] at hl
   have hu' := Matrix.GeneralLinearGroup.scalar_injective hl
   exact hu (by rw [sq, ← inv_eq_iff_mul_eq_one, hu'])

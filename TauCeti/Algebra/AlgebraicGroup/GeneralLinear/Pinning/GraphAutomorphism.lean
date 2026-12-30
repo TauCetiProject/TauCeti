@@ -29,16 +29,12 @@ this file.
 
 ## Main definitions
 
-* `TauCeti.GeneralLinear.typeAGraphAction`: the action of `{1, -1}` on `GL_{n+1}` by the graph
-  automorphism.
 * `TauCeti.GeneralLinear.unitaryPinnedAction`: the lift of the action through `ε` and the
   opposition automorphism to the pinned group `GL_{n+1}`.
 * `TauCeti.GeneralLinear.unitaryDualPinnedAction`: the lift of the dual action.
 
 ## Main results
 
-* `TauCeti.GeneralLinear.pointsMulEquiv_pointsAction_typeAGraphAction`: on points, `-1` acts by
-  `TauCeti.typeAGraphAutomorphism`.
 * `TauCeti.GeneralLinear.dualCotangentMap_typeAGraphCoordinateIso_matrixUnitTangent`: the
   differential permutes the simple root vectors.
 
@@ -74,41 +70,9 @@ theorem dualCotangentMap_typeAGraphCoordinateIso_matrixUnitTangent (i : Fin r) :
     ← cotangentDual_rootSubgroup_unit (Fin.castSucc_lt_succ (i := i.rev)).ne,
     Derivation.cotangentLinearEquiv_dualCotangentMap, LinearEquiv.apply_symm_apply,
     LinearEquiv.apply_symm_apply, ← typeAGraphCoordinateIso_hom_comp_rootSubgroupCoordinateMap,
-    CommHopfAlgCat.hom_comp, derivationComp_comp]
-  rfl
+    CommHopfAlgCat.hom_comp, derivationComp_comp, LinearMap.comp_apply]
 
 end Differential
-
-section Action
-
-variable (R : Type u) [CommRing R] (r : ℕ)
-
-/-- **The action of `{1, -1}` on `GL_{r+1}`** in which `-1` acts by the graph automorphism. -/
-def typeAGraphAction : ℤˣ →* Aut (coordinateHopfAlgebra R (r + 1)) :=
-  intUnitsHomOfMulSelfEqOne (.of (typeAGraphCoordinateIso R r)) <| by
-    ext1
-    exact Iso.ext typeAGraphCoordinateIso_hom_comp_self
-
-@[simp]
-theorem typeAGraphAction_neg_one :
-    typeAGraphAction R r (-1) = .of (typeAGraphCoordinateIso R r) :=
-  intUnitsHomOfMulSelfEqOne_neg_one _ _
-
-variable {R r}
-
-/-- **On points, `typeAGraphAction` is the action through the graph automorphism
-`g ↦ Q (g⁻¹)ᵀ Q⁻¹` of matrices.** -/
-theorem pointsMulEquiv_pointsAction_typeAGraphAction (A : Type*) [CommRing A] [Algebra R A]
-    (u : ℤˣ) (x : WithConv (coordinateHopfAlgebra R (r + 1) →ₐ[R] A)) :
-    pointsMulEquiv (r + 1) (pointsAction (typeAGraphAction R r) A u x) =
-      typeAGraphMulAut r A u (pointsMulEquiv (r + 1) x) := by
-  rcases Int.units_eq_one_or u with rfl | rfl
-  · simp only [map_one, MulAut.one_apply]
-  · rw [typeAGraphMulAut_neg_one, ← pointsMulEquiv_comp_typeAGraphCoordinateIso,
-      pointsAction_apply, ← map_inv, BialgHom.mapDomain_apply, Int.units_inv_eq_self,
-      typeAGraphAction_neg_one]
-
-end Action
 
 section PinnedAction
 
@@ -126,15 +90,18 @@ def unitaryPinnedAction :
     apply (pointsMulEquiv (n + 1)).injective
     rcases Int.units_eq_one_or (ε q) with h | h
     · simp [pointsAction_comp, h]
-    · rw [pointsAction_comp, MonoidHom.comp_apply, h,
-        pointsMulEquiv_pointsAction_typeAGraphAction, typeAGraphMulAut_neg_one,
-        pointsMulEquiv_torusPoints_rootModel, pointsMulEquiv_torusPoints_rootModel,
+    · -- The inverse of the based automorphism of `q` is the opposition automorphism.
+      have hq : ((diagonalRootBase.{u} n).oppositionAction.comp ε q)⁻¹ =
+          ⟨oppositionAut _ _, oppositionAut_mem_basedAut _ _⟩ := by
+        rw [MonoidHom.comp_apply, h, ← map_inv, Int.units_inv_eq_self,
+          Base.oppositionAction_neg_one]
+      rw [pointsMulEquiv_pointsAction_typeAGraphAction_comp, h, typeAGraphMulAut_neg_one,
+        pointsMulEquiv_rootModel_torusPoints, pointsMulEquiv_rootModel_torusPoints,
         typeAGraphAutomorphism_diagGL]
       refine congrArg _ (funext fun i ↦ ?_)
-      rw [MonoidHom.dualAction_apply, Representation.toMulAut_symm_apply, toAdd_ofAdd,
-        weightRepresentation_apply, MonoidHom.comp_apply, h,
-        ← map_inv (Base.oppositionAction _), Int.units_inv_eq_self, Base.oppositionAction_neg_one,
-        Subgroup.subtype_apply, oppositionAut_smul_single, ofAdd_neg, map_inv]
+      simp only [MonoidHom.dualAction_apply, Representation.toMulAut_symm_apply, toAdd_ofAdd,
+        weightRepresentation_apply, hq, Subgroup.subtype_apply, oppositionAut_smul_single,
+        ofAdd_neg, map_inv]
   coordinate_mem_borel_iff q f := by
     rw [MonoidHom.comp_apply, standardPinning_borel]
     rcases Int.units_eq_one_or (ε q) with h | h
@@ -144,11 +111,11 @@ def unitaryPinnedAction :
   dualCotangentMap_simpleRootVector q i := by
     obtain ⟨j, rfl⟩ := (diagonalSupportEquiv.{u} n).symm.surjective i
     have hj := coe_diagonalSupportEquiv_symm.{u} n j
-    rw [MonoidHom.comp_apply, MonoidHom.comp_apply, simpleRootVector_rootModel R n _ hj]
+    rw [MonoidHom.comp_apply, MonoidHom.comp_apply, rootModel_simpleRootVector R n _ hj]
     rcases Int.units_eq_one_or (ε q) with h | h
-    · rw [h, map_one, map_one, map_one, Equiv.Perm.one_apply, simpleRootVector_rootModel R n _ hj]
+    · rw [h, map_one, map_one, map_one, Equiv.Perm.one_apply, rootModel_simpleRootVector R n _ hj]
       simp
-    · rw [simpleRootVector_rootModel R n _ (j := j.rev) (by simp [h]), h, typeAGraphAction_neg_one]
+    · rw [rootModel_simpleRootVector R n _ (j := j.rev) (by simp [h]), h, typeAGraphAction_neg_one]
       dsimp only
       rw [typeAGraphCoordinateIso_inv]
       exact dualCotangentMap_typeAGraphCoordinateIso_matrixUnitTangent j

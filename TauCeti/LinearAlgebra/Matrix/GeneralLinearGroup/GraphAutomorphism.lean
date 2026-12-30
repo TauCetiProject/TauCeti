@@ -547,6 +547,7 @@ theorem typeAGraphAutomorphism_diagGL (r : ℕ) (d : Fin (r + 1) → Aˣ) :
     typeAGraphConjugator_mul_diagGL_mul_inv]
 
 /-- The pinned graph automorphism inverts the scalar matrices. -/
+@[simp]
 theorem typeAGraphAutomorphism_scalar (r : ℕ) (u : Aˣ) :
     typeAGraphAutomorphism r A (GeneralLinearGroup.scalar (Fin (r + 1)) u) =
       GeneralLinearGroup.scalar (Fin (r + 1)) u⁻¹ := by

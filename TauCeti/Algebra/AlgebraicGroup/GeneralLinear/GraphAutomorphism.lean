@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Action
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.InnerConjugation
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Iso
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InverseTranspose
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Subgroup
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.UpperTriangular.Basic
+public import TauCeti.GroupTheory.GroupAction.Involution
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GraphAutomorphism
 
 /-!
@@ -28,6 +30,8 @@ parameters.
 ## Main definitions
 
 * `TauCeti.GeneralLinear.typeAGraphCoordinateIso`: the graph automorphism on coordinates.
+* `TauCeti.GeneralLinear.typeAGraphAction`: the action of `{1, -1}` on `GL_{r+1}` in which `-1`
+  acts by the graph automorphism.
 
 ## Main results
 
@@ -37,6 +41,8 @@ parameters.
   on the simple root subgroups.
 * `TauCeti.GeneralLinear.typeAGraphCoordinateIso_hom_mem_definingHopfIdeal_iff`: it preserves the
   upper triangular subgroup.
+* `TauCeti.GeneralLinear.pointsMulEquiv_pointsAction_typeAGraphAction`: on points, the action is
+  `TauCeti.typeAGraphMulAut`.
 
 ## References
 
@@ -45,7 +51,7 @@ parameters.
 
 public section
 
-open CategoryTheory WithConv
+open CategoryTheory WithConv TauCeti.CommHopfAlgCat
 
 namespace TauCeti.GeneralLinear
 
@@ -93,10 +99,10 @@ theorem typeAGraphCoordinateIso_hom_comp_self :
       𝟙 (coordinateHopfAlgebra R (r + 1)) := by
   refine CommHopfAlgCat.hom_ext_of_apply_points (fun A ↦ pointsMulEquiv (R := R) (A := A) (r + 1))
     (fun A ↦ (pointsMulEquiv (r + 1)).injective) fun A x ↦ ?_
-  refine (pointsMulEquiv_comp_typeAGraphCoordinateIso R r A
-    (toConv (x.ofConv.comp (typeAGraphCoordinateIso R r).hom.hom.toAlgHom))).trans ?_
-  rw [pointsMulEquiv_comp_typeAGraphCoordinateIso, typeAGraphAutomorphism_typeAGraphAutomorphism]
-  exact congrArg _ (congrArg toConv (AlgHom.comp_id x.ofConv).symm)
+  rw [CommHopfAlgCat.hom_comp, BialgHom.comp_toAlgHom, ← AlgHom.comp_assoc,
+    ← ofConv_toConv (x.ofConv.comp _), pointsMulEquiv_comp_typeAGraphCoordinateIso,
+    pointsMulEquiv_comp_typeAGraphCoordinateIso, typeAGraphAutomorphism_typeAGraphAutomorphism,
+    CommHopfAlgCat.hom_id_eq_bialgHom_id, BialgHom.id_toAlgHom, AlgHom.comp_id, toConv_ofConv]
 
 /-- The inverse of the graph automorphism is itself. -/
 @[simp]
@@ -114,11 +120,15 @@ private theorem typeAGraphCoordinateIso_hom_comp_rootSubgroupCoordinateMap_of_tr
       rootSubgroupCoordinateMap (R := R) hkl := by
   refine CommHopfAlgCat.hom_ext_of_apply_points (fun A ↦ pointsMulEquiv (R := R) (A := A) (r + 1))
     (fun A ↦ (pointsMulEquiv (r + 1)).injective) fun A x ↦ ?_
+  have hroot {a b : Fin (r + 1)} (hab : a ≠ b) :
+      pointsMulEquiv (r + 1)
+          (toConv (x.ofConv.comp (rootSubgroupCoordinateMap (R := R) hab).hom.toAlgHom)) =
+        transvectionUnit hab (AdditiveGroup.gaPointsMulEquiv x).toAdd := by
+    rw [← pointsMulEquiv_rootSubgroupPoints, ← mapDomain_rootSubgroupCoordinateMap,
+      BialgHom.mapDomain_apply]
   have hx := pointsMulEquiv_comp_typeAGraphCoordinateIso R r A
-    (BialgHom.mapDomain (rootSubgroupCoordinateMap (R := R) hij).hom x)
-  rw [mapDomain_rootSubgroupCoordinateMap, pointsMulEquiv_rootSubgroupPoints, h,
-    ← pointsMulEquiv_rootSubgroupPoints, ← mapDomain_rootSubgroupCoordinateMap,
-    ← mapDomain_rootSubgroupCoordinateMap, BialgHom.mapDomain_apply, BialgHom.mapDomain_apply] at hx
+    (toConv (x.ofConv.comp (rootSubgroupCoordinateMap (R := R) hij).hom.toAlgHom))
+  rw [hroot, h, ← hroot] at hx
   exact hx
 
 /-- The graph automorphism exchanges the root subgroups of the positive simple roots `i` and
@@ -168,5 +178,45 @@ theorem typeAGraphCoordinateIso_hom_mem_definingHopfIdeal_iff
   refine ⟨fun h ↦ ?_, typeAGraphCoordinateIso_hom_mem_definingHopfIdeal⟩
   have hx := typeAGraphCoordinateIso_hom_mem_definingHopfIdeal h
   rwa [← CommHopfAlgCat.comp_apply, typeAGraphCoordinateIso_hom_comp_self] at hx
+
+section Action
+
+variable (R : Type u) [CommRing R] (r : ℕ)
+
+/-- **The action of `{1, -1}` on `GL_{r+1}`** in which `-1` acts by the graph automorphism. -/
+noncomputable def typeAGraphAction : ℤˣ →* Aut (coordinateHopfAlgebra R (r + 1)) :=
+  intUnitsHomOfMulSelfEqOne (.of (typeAGraphCoordinateIso R r)) <| by
+    ext1
+    exact Iso.ext typeAGraphCoordinateIso_hom_comp_self
+
+@[simp]
+theorem typeAGraphAction_neg_one :
+    typeAGraphAction R r (-1) = .of (typeAGraphCoordinateIso R r) :=
+  intUnitsHomOfMulSelfEqOne_neg_one _ _
+
+variable {R r}
+
+/-- **On points, `typeAGraphAction` is the action through the graph automorphism
+`g ↦ Q (g⁻¹)ᵀ Q⁻¹` of matrices.** -/
+theorem pointsMulEquiv_pointsAction_typeAGraphAction (A : Type*) [CommRing A] [Algebra R A]
+    (u : ℤˣ) (x : WithConv (coordinateHopfAlgebra R (r + 1) →ₐ[R] A)) :
+    pointsMulEquiv (r + 1) (pointsAction (typeAGraphAction R r) A u x) =
+      typeAGraphMulAut r A u (pointsMulEquiv (r + 1) x) := by
+  rcases Int.units_eq_one_or u with rfl | rfl
+  · simp only [map_one, MulAut.one_apply]
+  · rw [typeAGraphMulAut_neg_one, ← pointsMulEquiv_comp_typeAGraphCoordinateIso,
+      pointsAction_apply, ← map_inv, BialgHom.mapDomain_apply, Int.units_inv_eq_self,
+      typeAGraphAction_neg_one]
+
+/-- On points, an element `q` acts through a sign `ε` and `typeAGraphAction` as the sign `ε q` acts
+on matrices. -/
+theorem pointsMulEquiv_pointsAction_typeAGraphAction_comp {Q : Type*} [Monoid Q] (ε : Q →* ℤˣ)
+    (A : Type*) [CommRing A] [Algebra R A] (q : Q)
+    (x : WithConv (coordinateHopfAlgebra R (r + 1) →ₐ[R] A)) :
+    pointsMulEquiv (r + 1) (pointsAction ((typeAGraphAction R r).comp ε) A q x) =
+      typeAGraphMulAut r A (ε q) (pointsMulEquiv (r + 1) x) := by
+  rw [pointsAction_comp, MonoidHom.comp_apply, pointsMulEquiv_pointsAction_typeAGraphAction]
+
+end Action
 
 end TauCeti.GeneralLinear

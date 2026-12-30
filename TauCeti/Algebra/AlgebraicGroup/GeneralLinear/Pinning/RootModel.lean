@@ -30,8 +30,8 @@ realize the dual based root datum as well: `GL_{n+1}` is a dual group of itself.
 
 ## Main results
 
-* `TauCeti.GeneralLinear.simpleRootVector_rootModel` and
-  `TauCeti.GeneralLinear.pointsMulEquiv_torusPoints_rootModel`: the simple root vectors are matrix
+* `TauCeti.GeneralLinear.rootModel_simpleRootVector` and
+  `TauCeti.GeneralLinear.pointsMulEquiv_rootModel_torusPoints`: the simple root vectors are matrix
   units, and the torus embedding is given by diagonal matrices.
 * `TauCeti.GeneralLinear.dualRootModel_characterEquiv_apply`: the dual realization takes a
   cocharacter `y : ℤ^{n+1}` of the diagonal torus to the character with the same coordinates.
@@ -82,7 +82,7 @@ theorem rootModel_characterEquiv : (rootModel R n).characterEquiv = .refl ℤ _ 
 
 /-- The simple root vectors of the standard model of `GL_{n+1}` are the matrix units of the
 consecutive pairs of indices. -/
-theorem simpleRootVector_rootModel (i : (diagonalRootBase.{u} n).support) {j : Fin n}
+theorem rootModel_simpleRootVector (i : (diagonalRootBase.{u} n).support) {j : Fin n}
     (h : (i : DiagonalRootIndex.{u} (n + 1)) = diagonalSimpleRootIndex n j) :
     (rootModel R n).simpleRootVector i = matrixUnitTangent j.castSucc j.succ := by
   rw [SplitMaximalTorus.RootModel.simpleRootVector_eq_rootVector, ← standardPinning_rootVector]
@@ -93,7 +93,7 @@ theorem simpleRootVector_rootModel (i : (diagonalRootBase.{u} n).support) {j : F
 
 /-- The torus embedding of the standard model of `GL_{n+1}` is the diagonal matrix of the values on
 the standard characters. -/
-theorem pointsMulEquiv_torusPoints_rootModel (A : Type*) [CommRing A] [Algebra R A]
+theorem pointsMulEquiv_rootModel_torusPoints (A : Type*) [CommRing A] [Algebra R A]
     (t : Multiplicative (ULift.{u} (Fin (n + 1)) →₀ ℤ) →* Aˣ) :
     pointsMulEquiv (n + 1) ((rootModel R n).torusPoints t) =
       Matrix.GeneralLinearGroup.diagonal fun i ↦ t (.ofAdd (Finsupp.single ⟨i⟩ 1)) := by
@@ -111,8 +111,7 @@ theorem pointsMulEquiv_torusPoints_rootModel (A : Type*) [CommRing A] [Algebra R
   refine congrArg _ (funext fun i ↦ ?_)
   rw [diagonalTorusCoordinates_apply, SplitTorus.pointsMulEquiv_eq_freeAbelianCharEquiv,
     freeAbelianCharEquiv_apply, SplitMaximalTorus.RootModel.pointsMulEquiv_torusPointsMulEquiv,
-    rootModel_characterEquiv]
-  rfl
+    rootModel_characterEquiv, LinearEquiv.refl_symm, LinearEquiv.refl_apply]
 
 /-- **`GL_{n+1}` is its own dual group**: over every ring with connected spectrum, the
 standard pinning of `GL_{n+1}` also realizes the dual of the diagonal based root datum. -/
