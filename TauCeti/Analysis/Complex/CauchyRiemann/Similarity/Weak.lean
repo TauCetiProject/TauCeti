@@ -174,8 +174,8 @@ private theorem exists_similarity_of_isWeakLinearCauchyRiemannOn_I_smul {p : ℝ
   have := FiniteDimensional.completeSpace ℂ V
   have hp1' : (1 : ℝ≥0∞) < p := by exact_mod_cast one_lt_two.trans hp
   have : (p : ℝ≥0∞).HolderConjugate (p : ℝ≥0∞).conjExponent := .conjExponent hp1'.le
-  have hq : (p : ℝ≥0∞).conjExponent < 2 :=
-    ENNReal.HolderConjugate.lt_two (p := (p : ℝ≥0∞)) (by exact_mod_cast hp)
+  have hp2 : (2 : ℝ≥0∞) < p := by exact_mod_cast hp
+  have hq : (p : ℝ≥0∞).conjExponent < 2 := ENNReal.HolderConjugate.lt_two hp2
   -- a closed disc in `Ω`, and a complex-linear coefficient `D` with `D ξ = C ξ` on it
   obtain ⟨R, hR, hRΩ⟩ := Metric.nhds_basis_closedBall.mem_iff.1 (Ω.isOpen.mem_nhds hz₀)
   obtain ⟨D, hDp, hD⟩ :=
@@ -202,7 +202,7 @@ private theorem exists_similarity_of_isWeakLinearCauchyRiemannOn_I_smul {p : ℝ
   have hball : ball z₀ r ⊆ Ω := ball_subset_closedBall.trans (hsub.trans hRΩ)
   -- the Cauchy integral equation on the smaller disc
   obtain ⟨g, hgp, hgs, hTg, hgeq, hTg1⟩ :=
-    exists_eq_two_inv_smul_one_add_cauchyTransform_comp_of_memLp hq hK
+    exists_eq_two_inv_smul_one_add_cauchyTransform_comp_of_memLp hp2 hK
       (fun f hf hfs w hw ↦ norm_cauchyTransform_le hq hf (hfs.trans hsub) (hsub hw))
       (hDp.mono_measure (Measure.restrict_mono hsub le_rfl)) hKD
   set Ψ : ℂ → V →L[ℂ] V := fun z ↦ 1 + cauchyTransform g z with hΨ

@@ -13,7 +13,6 @@ import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.FDeriv.OfReal
 import TauCeti.Analysis.Complex.CauchyKernel
 import TauCeti.Analysis.Complex.Pompeiu.Pointwise
-import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
@@ -357,13 +356,12 @@ theorem HasWeakConjWirtingerDerivOn.exists_differentiableOn_ae_eq_cauchyTransfor
   rw [Pi.add_apply, ← hz, Pi.sub_apply, add_sub_cancel]
 
 /-- **Removable points for the weak `bar∂` equation.** Let `Ω` be a bounded open set, `u` continuous
-on `Ω` with finite-dimensional complex values, and `g` in `Lᵖ(Ω)` for some `p` conjugate to `q < 2`,
-so `p > 2`. If `bar∂ u = g` distributionally on `Ω ∖ {z₀}`, then `bar∂ u = g` distributionally on
-all of `Ω`: a continuous solution acquires no point mass at `z₀`. -/
+on `Ω` with finite-dimensional complex values, and `g` in `Lᵖ(Ω)` for some `p > 2`.
+If `bar∂ u = g` distributionally on `Ω ∖ {z₀}`, then `bar∂ u = g` distributionally on all of `Ω`:
+a continuous solution acquires no point mass at `z₀`. -/
 theorem HasWeakConjWirtingerDerivOn.of_diff_singleton [FiniteDimensional ℂ F] {Ω : Opens ℂ}
-    (hΩ : Bornology.IsBounded (Ω : Set ℂ)) {z₀ : ℂ} {u g : ℂ → F} {p q : ℝ≥0∞}
-    [p.HolderConjugate q] (hq : q < 2) (hu : ContinuousOn u Ω)
-    (hg : MemLp g p (volume.restrict Ω))
+    (hΩ : Bornology.IsBounded (Ω : Set ℂ)) {z₀ : ℂ} {u g : ℂ → F} {p : ℝ≥0∞}
+    (hp : 2 < p) (hu : ContinuousOn u Ω) (hg : MemLp g p (volume.restrict Ω))
     (h : HasWeakConjWirtingerDerivOn volume
       ⟨(Ω : Set ℂ) \ {z₀}, Ω.isOpen.sdiff isClosed_singleton⟩ u g) :
     HasWeakConjWirtingerDerivOn volume Ω u g := by
@@ -378,9 +376,8 @@ theorem HasWeakConjWirtingerDerivOn.of_diff_singleton [FiniteDimensional ℂ F] 
     isFiniteMeasure_restrict.2 hΩ.measure_lt_top.ne
   have hfi : Integrable f :=
     (integrable_indicator_iff Ω.isOpen.measurableSet).2
-      (hg.integrable (ENNReal.HolderConjugate.one_le p q))
-  have hT : Continuous (cauchyTransform f) :=
-    continuous_cauchyTransform_of_memLp (ENNReal.HolderConjugate.two_lt (p := q) hq) hf hfs
+      (hg.integrable (one_le_two.trans hp.le))
+  have hT : Continuous (cauchyTransform f) := continuous_cauchyTransform_of_memLp hp hf hfs
   have hfg : f =ᵐ[volume.restrict (Ω : Set ℂ)] g :=
     (ae_restrict_iff' Ω.isOpen.measurableSet).2
       (Eventually.of_forall fun z hz ↦ indicator_of_mem hz g)

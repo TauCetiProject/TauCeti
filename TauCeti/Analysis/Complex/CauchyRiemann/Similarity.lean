@@ -244,17 +244,16 @@ private theorem cauchyTransform_cauchySource_sub {D : ℂ → E →L[ℂ] E} {c 
     (support_cauchySource_subset D Ψ) (memLp_cauchySource hD Ψ').1
     (support_cauchySource_subset D Ψ')]
 
-/-- **The Cauchy integral equation of the similarity principle.** Let `p` be conjugate to some
-`q < 2`, so `p > 2`, and let `K` bound the Cauchy transform on the closed disc of radius `r`
-about `c` of data supported in it, by `K` times their `Lᵖ` norm. If a measurable field `D` of
-complex-linear maps has `K ‖D‖_p ≤ 1/2` on the disc, there is `g ∈ Lᵖ`, vanishing off the disc,
-whose Cauchy transform is continuous and satisfies `g = ½ (1 + T g) D` on the disc, with
-`‖T g‖ < 1` there. So `Ψ = 1 + T g` is a continuous family of invertible maps on the disc solving
+/-- **The Cauchy integral equation of the similarity principle.** Let `p > 2`, and let
+`K` bound the Cauchy transform on the closed disc of radius `r` about `c` of data supported in
+it, by `K` times their `Lᵖ` norm. If a measurable field `D` of complex-linear
+maps has `K ‖D‖_p ≤ 1/2` on the disc, there is `g ∈ Lᵖ`, vanishing off the disc, whose Cauchy
+transform is continuous and satisfies `g = ½ (1 + T g) D` on the disc, with `‖T g‖ < 1` there.
+So `Ψ = 1 + T g` is a continuous family of invertible maps on the disc solving
 `bar∂Ψ = ½ Ψ D`. It is the fixed point of the contraction `Ψ ↦ 1 + T (½ Ψ D)` of the continuous
 maps on the disc. -/
 theorem exists_eq_two_inv_smul_one_add_cauchyTransform_comp_of_memLp [CompleteSpace E]
-    {D : ℂ → E →L[ℂ] E} {c : ℂ} {r K : ℝ} {p q : ℝ≥0∞} [p.HolderConjugate q] (hq : q < 2)
-    (hK : 0 ≤ K)
+    {D : ℂ → E →L[ℂ] E} {c : ℂ} {r K : ℝ} {p : ℝ≥0∞} (hp : 2 < p) (hK : 0 ≤ K)
     (hT : ∀ f : ℂ → E →L[ℂ] E, MemLp f p volume → support f ⊆ closedBall c r →
       ∀ w ∈ closedBall c r, ‖cauchyTransform f w‖ ≤ K * (eLpNorm f p volume).toReal)
     (hD : MemLp D p (volume.restrict (closedBall c r)))
@@ -263,7 +262,6 @@ theorem exists_eq_two_inv_smul_one_add_cauchyTransform_comp_of_memLp [CompleteSp
       Continuous (cauchyTransform g) ∧
       (∀ z ∈ closedBall c r, g z = (2 : ℂ)⁻¹ • (1 + cauchyTransform g z).comp (D z)) ∧
       ∀ z ∈ closedBall c r, ‖cauchyTransform g z‖ < 1 := by
-  have hp : 2 < p := ENNReal.HolderConjugate.two_lt (p := q) hq
   have hTΨ := norm_cauchyTransform_cauchySource_le hK hT hD hKD
   have hcont (Ψ : C(closedBall c r, E →L[ℂ] E)) :
       Continuous (cauchyTransform (cauchySource D Ψ)) :=
@@ -335,7 +333,7 @@ theorem exists_closedBall_cauchyTransform_eq_of_memLpLoc [CompleteSpace E] {Ω :
       (w : ℂ) (hw : w ∈ closedBall z₀ r) :
       ‖cauchyTransform f w‖ ≤ K * (eLpNorm f p volume).toReal :=
     norm_cauchyTransform_le hq hf (hfs.trans hsub) (hsub hw)
-  exact ⟨r, hr, hsubΩ, exists_eq_two_inv_smul_one_add_cauchyTransform_comp_of_memLp hq hK hT
+  exact ⟨r, hr, hsubΩ, exists_eq_two_inv_smul_one_add_cauchyTransform_comp_of_memLp hp hK hT
     (memLpLoc_iff.1 hD _ hsubΩ (isCompact_closedBall _ _)) hKD⟩
 
 end CauchyEquation

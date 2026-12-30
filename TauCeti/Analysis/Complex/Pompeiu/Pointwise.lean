@@ -54,19 +54,6 @@ namespace TauCeti
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
   {f : ℂ → F} {c w : ℂ} {r R : ℝ} {p q : ENNReal}
 
-/-- Supercritical compactly supported data have an absolutely convergent Cauchy integral at
-every point. The conjugate exponent condition includes the bounded-data endpoint. -/
-theorem integrable_sub_inv_smul_of_memLp [p.HolderConjugate q] (hq : q < 2)
-    (hf : MemLp f p volume) (hs : support f ⊆ closedBall c r) (w : ℂ) :
-    Integrable (fun z ↦ (w - z)⁻¹ • f z) volume := by
-  have hw : w ∈ closedBall c (dist w c) := mem_closedBall.mpr le_rfl
-  have hk := memLp_truncatedCauchyKernel hq (r + dist w c)
-  have hi : Integrable (fun z ↦ truncatedCauchyKernel (r + dist w c) z • f (w - z)) := by
-    simpa only [ContinuousLinearMap.lsmul_apply] using
-      (ConvolutionExists.of_memLp_memLp (ContinuousLinearMap.lsmul ℝ ℂ) hk hf w).integrable
-  have hi' := hi.congr (ae_of_all _ (truncatedCauchyKernel_smul_eq hs hw))
-  simpa only [sub_sub_cancel] using hi'.comp_sub_left w
-
 /-- The planar Cauchy integrand of compactly supported `Lᵖ` data is integrable at each pole
 for every `p > 2`, including `p = ∞`. -/
 theorem _root_.HasCompactSupport.integrable_sub_inv_smul_of_memLp
@@ -76,9 +63,15 @@ theorem _root_.HasCompactSupport.integrable_sub_inv_smul_of_memLp
   let : p.HolderConjugate (ENNReal.conjExponent p) :=
     ENNReal.HolderConjugate.conjExponent (one_le_two.trans hp.le)
   obtain ⟨R, hR⟩ := hc.isCompact.isBounded.subset_closedBall (0 : ℂ)
-  exact TauCeti.integrable_sub_inv_smul_of_memLp
-    (ENNReal.HolderConjugate.lt_two (q := ENNReal.conjExponent p) hp)
-    hf ((subset_tsupport f).trans hR) z
+  have hz : z ∈ closedBall 0 (dist z 0) := mem_closedBall.mpr le_rfl
+  have hk := memLp_truncatedCauchyKernel
+    (ENNReal.HolderConjugate.lt_two (q := ENNReal.conjExponent p) hp) (R + dist z 0)
+  have hi : Integrable (fun x ↦ truncatedCauchyKernel (R + dist z 0) x • f (z - x)) := by
+    simpa only [ContinuousLinearMap.lsmul_apply] using
+      (ConvolutionExists.of_memLp_memLp (ContinuousLinearMap.lsmul ℝ ℂ) hk hf z).integrable
+  have hi' := hi.congr
+    (ae_of_all _ (truncatedCauchyKernel_smul_eq ((subset_tsupport f).trans hR) hz))
+  simpa only [sub_sub_cancel] using hi'.comp_sub_left z
 
 /-- The pointwise Cauchy-transform bound on a fixed output disc. Its explicit kernel factor
 is finite for `q < 2`; the constant is independent of the data and of the pole in that disc. -/
@@ -159,18 +152,20 @@ theorem tendsto_cauchyTransform_of_tendsto_eLpNorm_sub (hp : 2 < p) {ι : Type*}
   exact norm_cauchyTransform_le (ENNReal.HolderConjugate.lt_two hp) ((hg i).sub hf)
     ((support_sub _ _).trans (union_subset (hgs i) hfs)) (mem_closedBall.2 le_rfl)
 
-/-- The difference of two values of the Cauchy transform of data supported in a closed disc is
-the integral over the disc of the difference of the two reciprocal kernels against the data. -/
-theorem cauchyTransform_sub_cauchyTransform_eq_setIntegral [p.HolderConjugate q] (hq : q < 2)
+/-- The difference of two values of the Cauchy transform of `Lᵖ` data supported in a closed disc,
+for `p > 2`, is the integral over the disc of the difference of the two reciprocal kernels against
+the data. -/
+theorem cauchyTransform_sub_cauchyTransform_eq_setIntegral (hp : 2 < p)
     (hf : MemLp f p volume) (hs : support f ⊆ closedBall c r) (w w' : ℂ) :
     cauchyTransform f w' - cauchyTransform f w =
       (Real.pi : ℂ)⁻¹ • ∫ z in closedBall c r, ((w' - z)⁻¹ - (w - z)⁻¹) • f z := by
   rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun z hz ↦ by
       simp [notMem_support.1 fun h ↦ hz (hs h)],
     cauchyTransform_apply, cauchyTransform_apply, ← smul_sub]
+  have hc := HasCompactSupport.of_support_subset_isCompact (isCompact_closedBall c r) hs
   simp only [sub_smul]
-  rw [integral_sub (integrable_sub_inv_smul_of_memLp hq hf hs w')
-    (integrable_sub_inv_smul_of_memLp hq hf hs w)]
+  rw [integral_sub (hc.integrable_sub_inv_smul_of_memLp hp hf w')
+    (hc.integrable_sub_inv_smul_of_memLp hp hf w)]
 
 /-- **Continuity of the Cauchy transform of bounded data.** The Cauchy transform of an essentially
 bounded measurable map supported in a closed disc is continuous on the whole plane: moving the
@@ -190,8 +185,8 @@ theorem continuous_cauchyTransform_of_norm_le (hf : AEStronglyMeasurable f volum
       rw [← neg_sub w' z, ← neg_sub w z, inv_neg, inv_neg, neg_sub_neg, norm_sub_rev]
     calc ‖cauchyTransform f w' - cauchyTransform f w‖
         = Real.pi⁻¹ * ‖∫ z in closedBall c r, ((w' - z)⁻¹ - (w - z)⁻¹) • f z‖ := by
-          rw [cauchyTransform_sub_cauchyTransform_eq_setIntegral (p := ∞) (q := 1) (by norm_num)
-            hfM hs, norm_smul]
+          rw [cauchyTransform_sub_cauchyTransform_eq_setIntegral ENNReal.ofNat_lt_top hfM hs,
+            norm_smul]
           simp
       _ ≤ Real.pi⁻¹ * ∫ z in closedBall c r, M * ‖(w' - z)⁻¹ - (w - z)⁻¹‖ := by
           gcongr
