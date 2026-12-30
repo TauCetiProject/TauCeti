@@ -40,6 +40,8 @@ of moduli are shown to be finite over `ℚ`: the stabilizer of an object in a fi
 
 ## Main results
 
+* `IntermediateField.natDegree_minpoly_eq_index_stabilizer`: in a Galois extension `M / K`, the
+  degree of `x` over `K` is the index of its stabilizer in `Gal(M/K)`.
 * `IntermediateField.isGalois_fixedField_of_isAlgebraic`: if `M` is algebraic over `M^U` (in
   particular whenever `M / K` is algebraic), then `M / M^U` is Galois.
 * `IntermediateField.isSeparable_extendScalars_fixedField`: for `V ≤ U`, an integral
@@ -70,6 +72,12 @@ open Polynomial MulAction
 namespace IntermediateField
 
 variable {K M : Type*} [Field K] [Field M] [Algebra K M]
+
+/-- **The degree of an element of a Galois extension is the index of its stabilizer** in the Galois
+group. The extension may be infinite. -/
+theorem natDegree_minpoly_eq_index_stabilizer [IsGalois K M] (x : M) :
+    (minpoly K x).natDegree = (stabilizer Gal(M/K) x).index :=
+  TauCeti.Algebra.IsInvariant.natDegree_minpoly_eq_index_stabilizer K Gal(M/K) x
 
 variable (U : Subgroup (M ≃ₐ[K] M)) in
 /-- **Infinite Artin's theorem**: if `M` is algebraic over the fixed field `M^U` of a subgroup `U`

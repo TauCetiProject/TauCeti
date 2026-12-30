@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.Frobenius
 
 import TauCeti.GroupTheory.GroupAction.Period
 import TauCeti.RingTheory.Ideal.Maps
-import TauCeti.RingTheory.Invariant.Basic
+import TauCeti.RingTheory.Invariant.Orbit.Finite
 
 /-!
 # Frobenius elements for a group acting on a ring extension
@@ -254,9 +254,11 @@ theorem mem_stabilizer_of_isIntegral {G : Type*} [Group G] [MulSemiringAction G 
   refine le_antisymm ?_ fun x hx ↦ ?_
   · rw [Ideal.pointwise_smul_def, Ideal.map_le_iff_le_comap]
     exact h.le_comap
-  · obtain ⟨n, hn⟩ := TauCeti.MulSemiringAction.exists_pow_succ_smul_eq_of_isIntegral R σ x
-    rw [← hn, pow_succ', mul_smul]
-    exact Ideal.smul_mem_pointwise_smul σ _ Q (hle n x hx)
+  · have hpos : 1 ≤ MulAction.period σ x :=
+      MulAction.period_pos_of_finite_orbit
+        ((Algebra.IsIntegral.isIntegral (R := R) x).finite_orbit G) σ
+    have hmem := Ideal.smul_mem_pointwise_smul σ _ Q (hle (MulAction.period σ x - 1) x hx)
+    rwa [← mul_smul, ← pow_succ', Nat.sub_add_cancel hpos, MulAction.pow_period_smul] at hmem
 
 end IsArithFrobAt
 
