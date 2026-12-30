@@ -8,31 +8,37 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.Compactness.Paracompact
-public import Mathlib.Topology.VectorBundle.Basic
-import TauCeti.Topology.VectorBundle.RestrictScalars
+public import Mathlib.Topology.VectorBundle.Riemannian
+public import TauCeti.Topology.VectorBundle.RestrictScalars
+import TauCeti.LinearAlgebra.Complex.Module
+import TauCeti.Topology.Algebra.Module.ComplexSmulI
+import TauCeti.Topology.VectorBundle.Bilinear
 import TauCeti.Topology.VectorBundle.Riemannian.Basic
 import TauCeti.Topology.VectorBundle.Riemannian.Existence
 import TauCeti.Topology.VectorBundle.Smul
 
 /-!
-# Homogeneous size functions on complex vector bundles
+# Continuous Hermitian metrics on complex vector bundles
 
 Let `L → B` be a complex vector bundle of finite rank over a normal paracompact space. This file
-gives a continuous function `ν` on its total space, positive off the zero section and absolutely
-homogeneous for complex scalars, `ν (c v) = ‖c‖ ν v`
-(`TauCeti.exists_continuous_smul_eq_norm_mul_and_pos`). It is obtained by averaging the square
-norm of a continuous Riemannian metric `g` (`TauCeti.nonempty_continuousRiemannianMetric`) over
-multiplication by `i`, `ν v = √(g(v, v) + g(i v, i v))`. Only continuity, positivity and
-homogeneity are asserted, so in higher rank `ν` is not claimed to be a norm on the fibres; on a
-complex line these properties make it a Hermitian fibre norm, which is how the reduction of a
-complex line bundle to a principal circle bundle uses it
+shows that `L` has a continuous Hermitian metric, in the form of a continuous Riemannian metric
+invariant under multiplication by `i`
+(`TauCeti.exists_continuousRiemannianMetric_inner_smul_I`): such a metric is the real part of a
+unique Hermitian one. It is obtained from any continuous Riemannian metric `g`
+(`TauCeti.nonempty_continuousRiemannianMetric`) as `g(v, w) + g(i v, i w)`. This is the continuous
+counterpart of `TauCeti.exists_contMDiffRiemannianMetric_inner_smul_I`.
+
+The norms of this metric are complex norms on the fibres, continuous on the total space
+(`TauCeti.exists_seminorm_continuous_totalSpace_and_pos`). The reduction of a complex line bundle to
+a principal circle bundle uses them
 (`TauCeti.exists_principalBundle_circle_associatedBundle_equiv`).
 
 ## Main results
 
-* `TauCeti.exists_continuous_smul_eq_norm_mul_and_pos`: a complex vector bundle of finite rank has
-  a continuous function on its total space, positive off the zero section, that is absolutely
-  homogeneous for complex scalars.
+* `TauCeti.exists_continuousRiemannianMetric_inner_smul_I`: a complex vector bundle of finite rank
+  has a continuous Riemannian metric invariant under multiplication by `i`.
+* `TauCeti.exists_seminorm_continuous_totalSpace_and_pos`: a complex vector bundle of finite rank
+  has complex norms on its fibres that are continuous on the total space.
 -/
 
 public section
@@ -44,52 +50,86 @@ open Bundle Module
 namespace TauCeti
 
 variable {B : Type*} [TopologicalSpace B] [NormalSpace B] [ParacompactSpace B]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
   {L : B → Type*} [TopologicalSpace (TotalSpace F L)] [∀ b, AddCommGroup (L b)]
   [∀ b, Module ℂ (L b)] [∀ b, TopologicalSpace (L b)] [FiberBundle F L] [VectorBundle ℂ F L]
 
+section Metric
+
+variable [NormedSpace ℝ F] [IsScalarTower ℝ ℂ F] [∀ b, Module ℝ (L b)]
+  [∀ b, IsScalarTower ℝ ℂ (L b)]
+
+local instance : VectorBundle ℝ F L := VectorBundle.restrictScalars ℝ ℂ F L
+
 variable (F L) in
-/-- **A continuous homogeneous size function on a complex vector bundle.** On the total space of a
-complex vector bundle of finite rank over a normal paracompact space there is a continuous function
-`ν`, positive off the zero section, with `ν (c v) = ‖c‖ ν v` for complex `c`. The statement asserts
-no triangle inequality, so in higher rank `ν` need not be a norm on the fibres; on a line it is one,
-`ν (c u) = ‖c‖ ν u` for a nonzero `u`, a Hermitian fibre norm. -/
-theorem exists_continuous_smul_eq_norm_mul_and_pos [FiniteDimensional ℂ F] :
-    ∃ ν : TotalSpace F L → ℝ, Continuous ν ∧
-      (∀ b (c : ℂ) (v : L b), ν ⟨b, c • v⟩ = ‖c‖ * ν ⟨b, v⟩) ∧
-      ∀ b (v : L b), v ≠ 0 → 0 < ν ⟨b, v⟩ := by
-  let : NormedSpace ℝ F := NormedSpace.restrictScalars ℝ ℂ F
-  have : IsScalarTower ℝ ℂ F := .of_algebraMap_smul fun _ _ ↦ rfl
+/-- **Existence of continuous Hermitian metrics.** A complex vector bundle of finite rank over a
+normal paracompact space has a continuous Riemannian metric invariant under multiplication by `i`,
+hence a compatible Hermitian metric. -/
+theorem exists_continuousRiemannianMetric_inner_smul_I :
+    ∃ g : ContinuousRiemannianMetric F L,
+      ∀ b (v w : L b), g.inner b (Complex.I • v) (Complex.I • w) = g.inner b v w := by
   have : FiniteDimensional ℝ F := FiniteDimensional.trans ℝ ℂ F
-  let (b : B) : Module ℝ (L b) := Module.restrictScalars ℝ ℂ (L b)
-  have (b : B) : IsScalarTower ℝ ℂ (L b) := .of_algebraMap_smul fun _ _ ↦ rfl
+  have (b : B) : ContinuousSMul ℂ (L b) := VectorBundle.continuousSMul ℂ F L b
+  have (b : B) : ContinuousSMul ℝ (L b) := IsScalarTower.continuousSMul ℂ
+  have (b : B) : IsNormableSpace ℝ (L b) :=
+    (VectorBundle.continuousLinearEquivAt ℝ F L b).isNormableSpace
+  obtain ⟨g⟩ := nonempty_continuousRiemannianMetric (F := F) (E := L)
+  let J (b : B) : L b →L[ℝ] L b := Complex.smulIEquiv (L b)
+  let h (b : B) : L b →L[ℝ] L b →L[ℝ] ℝ := g.inner b + (g.inner b).bilinearComp (J b) (J b)
+  have hh (b : B) (v w : L b) :
+      h b v w = g.inner b v w + g.inner b (Complex.I • v) (Complex.I • w) := by simp [h, J]
+  refine ⟨⟨h, fun b v w ↦ ?_, fun b v hv ↦ ?_, fun b ↦ ?_, ?_⟩, fun b v w ↦ ?_⟩
+  · rw [hh, hh, g.symm b v, g.symm b (Complex.I • v)]
+  · exact hh b v v ▸ add_pos_of_pos_of_nonneg (g.pos b v hv) (g.inner_self_nonneg b _)
+  · refine (g.isVonNBounded b).subset fun v hv ↦ ?_
+    exact (le_add_of_nonneg_right (g.inner_self_nonneg b _)).trans_lt hv
+  · refine continuous_totalSpaceMk_bilinear_of_continuousOn fun x v w ↦ ?_
+    have hs (v : F) : ContinuousOn
+        (fun b ↦ TotalSpace.mk' F b ((trivializationAt F L x).symm b v))
+        (trivializationAt F L x).baseSet :=
+      (trivializationAt F L x).continuousOn_symm.comp (continuousOn_id.prodMk continuousOn_const)
+        fun b hb ↦ ⟨hb, Set.mem_univ _⟩
+    have hi (v : F) : ContinuousOn
+        (fun b ↦ TotalSpace.mk' F b (Complex.I • (trivializationAt F L x).symm b v))
+        (trivializationAt F L x).baseSet :=
+      ((continuous_const (y := Complex.I)).smul_totalSpace continuous_id).comp_continuousOn (hs v)
+    simp only [hh]
+    exact (g.continuousOn_inner (hs v) (hs w)).add (g.continuousOn_inner (hi v) (hi w))
+  · change h b _ _ = h b v w
+    simp [hh, Complex.I_smul_I_smul, add_comm]
+
+end Metric
+
+variable (F L) in
+/-- **Continuous Hermitian fibre norms.** The fibres of a complex vector bundle of finite rank over
+a normal paracompact space have complex norms, here positive definite seminorms, that are continuous
+on the total space. The proof takes the norms of the Hermitian metric of
+`TauCeti.exists_continuousRiemannianMetric_inner_smul_I`. -/
+theorem exists_seminorm_continuous_totalSpace_and_pos :
+    ∃ ν : ∀ b, Seminorm ℂ (L b), Continuous (fun v : TotalSpace F L ↦ ν v.proj v.snd) ∧
+      ∀ b (v : L b), v ≠ 0 → 0 < ν b v := by
   have (b : B) : IsTopologicalAddGroup (L b) := VectorBundle.isTopologicalAddGroup ℂ F L b
   have (b : B) : ContinuousSMul ℂ (L b) := VectorBundle.continuousSMul ℂ F L b
   have (b : B) : ContinuousSMul ℝ (L b) := IsScalarTower.continuousSMul ℂ
   let : VectorBundle ℝ F L := VectorBundle.restrictScalars ℝ ℂ F L
-  obtain ⟨g⟩ := nonempty_continuousRiemannianMetric (F := F) (E := L)
-  have hq : Continuous fun v : TotalSpace F L ↦ g.inner v.proj v.snd v.snd :=
-    g.continuous_inner continuous_id continuous_id
-  have hi : Continuous fun v : TotalSpace F L ↦ TotalSpace.mk' F v.proj (Complex.I • v.snd) :=
-    (continuous_const (y := Complex.I)).smul_totalSpace continuous_id
-  have key (b : B) (c : ℂ) (v : L b) : g.inner b (c • v) (c • v) +
-      g.inner b (Complex.I • c • v) (Complex.I • c • v) =
-        ‖c‖ ^ 2 * (g.inner b v v + g.inner b (Complex.I • v) (Complex.I • v)) := by
-    have h₁ : c • v = c.re • v + c.im • Complex.I • v := by
-      rw [← Complex.coe_smul, ← Complex.coe_smul, smul_smul, ← add_smul, Complex.re_add_im]
-    have h₂ : Complex.I • c • v = c.re • Complex.I • v - c.im • v := by
-      rw [smul_comm, ← Complex.coe_smul, ← Complex.coe_smul, smul_smul, smul_smul, ← sub_smul]
-      congr 1
-      apply Complex.ext <;> simp
-    rw [h₂, h₁, Complex.sq_norm, Complex.normSq_apply]
-    simp only [map_add, map_sub, map_smul, add_apply, sub_apply, smul_apply, smul_eq_mul,
+  obtain ⟨g, hg⟩ := exists_continuousRiemannianMetric_inner_smul_I F L
+  have hν (b : B) (v : L b) : g.toRiemannianMetric.seminorm b v = √(g.inner b v v) :=
+    g.toRiemannianMetric.seminorm_apply b v
+  have key (b : B) (c : ℂ) (v : L b) :
+      g.inner b (c • v) (c • v) = ‖c‖ ^ 2 * g.inner b v v := by
+    -- `v` and `i v` are orthogonal and have the same length.
+    have h₀ : g.inner b v (Complex.I • v) = 0 := by
+      have := hg b v (Complex.I • v)
+      rw [Complex.I_smul_I_smul, map_neg, g.symm b (Complex.I • v) v] at this
+      linarith
+    rw [← Complex.re_smul_add_im_smul c v, Complex.sq_norm, Complex.normSq_apply]
+    simp only [map_add, map_smul, add_apply, smul_apply, smul_eq_mul, hg, h₀,
       g.symm b (Complex.I • v) v]
     ring
-  refine ⟨fun v ↦ √(g.inner v.proj v.snd v.snd +
-    g.inner v.proj (Complex.I • v.snd) (Complex.I • v.snd)),
-    (hq.add (hq.comp hi)).sqrt, fun b c v ↦ ?_, fun b v hv ↦ ?_⟩
-  · dsimp only
-    rw [key, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (norm_nonneg c)]
-  · exact Real.sqrt_pos.2 (add_pos (g.pos b v hv) (g.pos b _ (smul_ne_zero Complex.I_ne_zero hv)))
+  refine ⟨fun b ↦ .of (g.toRiemannianMetric.seminorm b) (map_add_le_add _) fun c v ↦ ?_,
+    (g.continuous_inner continuous_id continuous_id).sqrt.congr fun v ↦ (hν v.proj v.snd).symm,
+    fun b v hv ↦ ?_⟩
+  · rw [hν, hν, key, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (norm_nonneg c)]
+  · exact (Real.sqrt_pos.2 (g.pos b v hv)).trans_eq (hν b v).symm
 
 end TauCeti

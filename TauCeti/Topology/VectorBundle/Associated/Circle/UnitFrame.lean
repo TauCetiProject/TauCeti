@@ -22,12 +22,11 @@ Hausdorff space. This file shows that `L` is the line `P ×_{U(1)} ℂ` of a pri
 lines of principal circle bundles, such as their classification by the first Chern class over a
 compact manifold, apply to all complex line bundles.
 
-A complex line bundle over such a base has a continuous Hermitian fibre norm: a continuous
-function on the total space, positive off the zero section and absolutely homogeneous for complex
-scalars (`TauCeti.exists_continuous_smul_eq_norm_mul_and_pos`), which on a line is a norm on each
-fibre. Local frames of unit length differ by functions with values in `U(1)`. These form a
-cocycle, `P` is the principal bundle glued from it, and `[p, z] ↦ z p u` identifies
-`P ×_{U(1)} ℂ` with `L`, for a unit frame `u` in whose chart the point of `P` is `p ∈ U(1)`.
+A complex line bundle over such a base has Hermitian fibre norms that are continuous on the total
+space (`TauCeti.exists_seminorm_continuous_totalSpace_and_pos`). Local frames of unit length differ
+by functions with values in `U(1)`. These form a cocycle, `P` is the principal bundle glued from it,
+and `[p, z] ↦ z p u` identifies `P ×_{U(1)} ℂ` with `L`, for a unit frame `u` in whose chart the
+point of `P` is `p ∈ U(1)`.
 
 ## Main results
 
@@ -56,9 +55,9 @@ variable {B : Type*} [TopologicalSpace B] [NormalSpace B] [ParacompactSpace B]
 omit [NormalSpace B] [ParacompactSpace B] in
 /-- Local unit frames of a line with a Hermitian fibre norm, with the circle-valued transition
 functions between them. -/
-private theorem exists_unitFrame (hF : finrank ℂ F = 1) {ν : TotalSpace F L → ℝ} (hν : Continuous ν)
-    (hνs : ∀ b (c : ℂ) (v : L b), ν ⟨b, c • v⟩ = ‖c‖ * ν ⟨b, v⟩)
-    (hν₀ : ∀ b (v : L b), v ≠ 0 → 0 < ν ⟨b, v⟩) :
+private theorem exists_unitFrame (hF : finrank ℂ F = 1) {ν : ∀ b, Seminorm ℂ (L b)}
+    (hν : Continuous fun v : TotalSpace F L ↦ ν v.proj v.snd)
+    (hν₀ : ∀ b (v : L b), v ≠ 0 → 0 < ν b v) :
     ∃ (u : B → ∀ b, L b) (c : B → B → B → Circle),
       (∀ x, ∀ b ∈ (trivializationAt F L x).baseSet,
         ContinuousAt (fun b ↦ TotalSpace.mk' F b (u x b)) b ∧ u x b ≠ 0) ∧
@@ -70,23 +69,24 @@ private theorem exists_unitFrame (hF : finrank ℂ F = 1) {ν : TotalSpace F L �
   have : FiniteDimensional ℂ F := .of_finrank_pos (hF ▸ one_pos)
   choose σ hσ using fun x ↦
     (trivializationAt F L x).exists_forall_mem_baseSet_continuousAt_and_ne_zero ℂ
-  let u (x b : B) : L b := ((ν ⟨b, σ x b⟩)⁻¹ : ℂ) • σ x b
+  let u (x b : B) : L b := ((ν b (σ x b))⁻¹ : ℂ) • σ x b
   have hu (x b : B) (hb : b ∈ (trivializationAt F L x).baseSet) :
-      ContinuousAt (fun b ↦ TotalSpace.mk' F b (u x b)) b ∧ u x b ≠ 0 ∧ ν ⟨b, u x b⟩ = 1 := by
+      ContinuousAt (fun b ↦ TotalSpace.mk' F b (u x b)) b ∧ u x b ≠ 0 ∧ ν b (u x b) = 1 := by
     have hpos := hν₀ b _ (hσ x b hb).2
-    have hne : (ν ⟨b, σ x b⟩ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hpos.ne'
+    have hne : (ν b (σ x b) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hpos.ne'
     refine ⟨?_, smul_ne_zero (inv_ne_zero hne) (hσ x b hb).2, ?_⟩
-    · have h : ContinuousAt (fun b ↦ ν ⟨b, σ x b⟩) b :=
+    · have h : ContinuousAt (fun b ↦ ν b (σ x b)) b :=
         ContinuousAt.comp (f := fun b ↦ TotalSpace.mk' F b (σ x b)) hν.continuousAt (hσ x b hb).1
       exact ((Complex.continuous_ofReal.continuousAt.comp h).inv₀ hne).smul_section (hσ x b hb).1
-    · rw [hνs, norm_inv, Complex.norm_real, Real.norm_of_nonneg hpos.le, inv_mul_cancel₀ hpos.ne']
+    · rw [map_smul_eq_mul, norm_inv, Complex.norm_real, Real.norm_of_nonneg hpos.le,
+        inv_mul_cancel₀ hpos.ne']
   have hc (x y b : B)
       (hb : b ∈ (trivializationAt F L x).baseSet ∩ (trivializationAt F L y).baseSet) :
       ∃ c : Circle, u x b = (c : ℂ) • u y b := by
     have hz := VectorBundle.lineCoord_smul_self (F := F) hF (hu y b hb.2).2.1 (u x b)
     set z := VectorBundle.lineCoord (F := F) hF (hu y b hb.2).2.1 (u x b)
     have hz₁ : ‖z‖ = 1 := by
-      have := hνs b z (u y b)
+      have := map_smul_eq_mul (ν b) z (u y b)
       rwa [hz, (hu x b hb.1).2.2, (hu y b hb.2).2.2, mul_one, eq_comm] at this
     exact ⟨⟨z, mem_sphere_zero_iff_norm.2 hz₁⟩, hz.symm⟩
   choose! c hc using hc
@@ -157,8 +157,8 @@ theorem exists_principalBundle_circle_associatedBundle_equiv (hF : finrank ℂ F
       Continuous fun v : TotalSpace ℂ (AssociatedBundle Circle P ℂ) ↦
         TotalSpace.mk' F v.proj (Φ v.proj v.snd) := by
   have : FiniteDimensional ℂ F := .of_finrank_pos (hF ▸ one_pos)
-  obtain ⟨ν, hν, hνs, hν₀⟩ := exists_continuous_smul_eq_norm_mul_and_pos F L
-  obtain ⟨u, c, hu, hcc, hcu⟩ := exists_unitFrame hF hν hνs hν₀
+  obtain ⟨ν, hν, hν₀⟩ := exists_seminorm_continuous_totalSpace_and_pos F L
+  obtain ⟨u, c, hu, hcc, hcu⟩ := exists_unitFrame hF hν hν₀
   have hmem (b : B) := FiberBundle.mem_baseSet_trivializationAt' (F := F) (E := L) b
   have hmul := unitFrame_cocycle (U := fun x ↦ (trivializationAt F L x).baseSet)
     (fun x b hb ↦ (hu x b hb).2) hcu
