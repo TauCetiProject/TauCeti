@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.OnCover
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.ContinuousOn
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.BiUnion
 import TauCeti.MeasureTheory.Integral.Lebesgue.BiUnion
 
 /-!
@@ -42,6 +44,8 @@ maximal inequalities for processes with values in `[0, ∞]`
 
 * `TauCeti.SubmartingaleOnCover.ae_le`: `u i` lies below every relative conditional expectation of
   `u j` at the level `i ≤ j`.
+* `TauCeti.SubmartingaleOnCover.finStronglyMeasurable`: each level has σ-finite support in the
+  σ-algebra of its time, also when the filtration is not σ-finite.
 * `TauCeti.submartingaleOnCover_iff`: agreement with Mathlib's submartingales for integrable
   levels.
 * `TauCeti.MartingaleOnCover.norm`: the norm of a martingale on a cover.
@@ -96,6 +100,13 @@ theorem MartingaleOnCover.submartingaleOnCover [Preorder E] {f : ι → Ω → E
   ⟨hf.stronglyAdapted, hf.sigmaIntegrable, fun i _ hij ↦ ⟨f i, hf.isRelativeCondExp hij, .rfl⟩⟩
 
 namespace SubmartingaleOnCover
+
+/-- Each level of a submartingale on a cover is finitely strongly measurable for the restriction of
+the measure to the σ-algebra of its time: it has σ-finite support there. The filtration need not be
+σ-finite. -/
+theorem finStronglyMeasurable [LE E] {u : ι → Ω → E} (hu : SubmartingaleOnCover u ℱ μ) (i : ι) :
+    FinStronglyMeasurable (u i) (μ.trim (ℱ.le i)) :=
+  (hu.sigmaIntegrable le_rfl).finStronglyMeasurable_trim (ℱ.le i) (hu.stronglyAdapted i)
 
 /-- A strongly adapted version of a submartingale on a cover is a submartingale on a cover. -/
 theorem congr [LE E] {u v : ι → Ω → E} (hu : SubmartingaleOnCover u ℱ μ)
@@ -175,21 +186,12 @@ theorem sum_setIntegral_le_integral [PartialOrder E] [IsOrderedAddMonoid E] [IsO
     (hτ : ∀ k ∈ s, τ k ≤ n) {C : κ → Set Ω} (hC : ∀ k ∈ s, MeasurableSet[ℱ (τ k)] (C k))
     (hdisj : (s : Set κ).Pairwise (Function.onFun (AEDisjoint μ) C)) :
     ∑ k ∈ s, ∫ ω in C k, u (τ k) ω ∂μ ≤ ∫ ω, u n ω ∂μ := by
-  have hCm (k : s) : MeasurableSet (C k) := ℱ.le _ _ (hC k k.property)
-  have hU : MeasurableSet (⋃ k : s, C k) := .iUnion hCm
-  calc ∑ k ∈ s, ∫ ω in C k, u (τ k) ω ∂μ
-      ≤ ∑ k ∈ s, ∫ ω in C k, u n ω ∂μ := Finset.sum_le_sum fun k hk ↦ by
-        by_cases hi : IntegrableOn (u (τ k)) (C k) μ
-        · exact hu.setIntegral_le (hτ k hk) (hC k hk) hi hn.integrableOn
-        · rw [integral_undef hi]
-          exact integral_nonneg_of_ae (ae_restrict_of_ae h0)
-    _ = ∫ ω in ⋃ k : s, C k, u n ω ∂μ := by
-        rw [integral_iUnion_ae (fun k ↦ (hCm k).nullMeasurableSet)
-          ((Finset.pairwise_subtype_iff_pairwise_finset' (AEDisjoint μ) C).2 hdisj)
-          hn.integrableOn, tsum_fintype, Finset.sum_coe_sort s fun k ↦ ∫ ω in C k, u n ω ∂μ]
-    _ = ∫ ω, (⋃ k : s, C k).indicator (u n) ω ∂μ := (integral_indicator hU).symm
-    _ ≤ ∫ ω, u n ω ∂μ := integral_mono_ae (hn.indicator hU) hn <|
-        h0.mono fun _ h ↦ indicator_apply_le' (fun _ ↦ le_rfl) fun _ ↦ h
+  refine (Finset.sum_le_sum fun k hk ↦ ?_).trans <| hn.sum_setIntegral_le_integral h0 s
+    (fun k hk ↦ (ℱ.le _ _ (hC k hk)).nullMeasurableSet) hdisj
+  by_cases hi : IntegrableOn (u (τ k)) (C k) μ
+  · exact hu.setIntegral_le (hτ k hk) (hC k hk) hi hn.integrableOn
+  · rw [integral_undef hi]
+    exact integral_nonneg_of_ae (ae_restrict_of_ae h0)
 
 /-- On a σ-finite filtration, the pointwise supremum of two submartingales on a cover with values in
 a Banach lattice is a submartingale on a cover. -/
@@ -258,6 +260,13 @@ section Real
 variable {u : ι → Ω → ℝ}
 
 namespace SubmartingaleOnCover
+
+/-- The positive part of each level of a real submartingale on a cover is finitely strongly
+measurable for the restriction of the measure to the σ-algebra of its time. -/
+theorem finStronglyMeasurable_ofReal (hu : SubmartingaleOnCover u ℱ μ) (i : ι) :
+    FinStronglyMeasurable (fun ω ↦ ENNReal.ofReal (u i ω)) (μ.trim (ℱ.le i)) :=
+  ENNReal.continuous_ofReal.comp_finStronglyMeasurable (hu.finStronglyMeasurable i)
+    ENNReal.ofReal_zero
 
 /-- **Positive parts in set integrals.** For `i ≤ j`, the nonnegative integral of the positive part
 of a real submartingale on a cover over an `ℱ i`-measurable set does not decrease from time `i` to

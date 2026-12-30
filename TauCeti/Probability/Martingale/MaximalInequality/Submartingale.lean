@@ -11,19 +11,23 @@ public import TauCeti.Probability.Martingale.OnCover.Submartingale
 /-!
 # Doob's inequalities for submartingales on a cover
 
-Let `u` be a real submartingale on a cover (`TauCeti.SubmartingaleOnCover`) for a σ-finite
-filtration indexed by a linear order, let `n` be a time with countably many times `j ≤ n` and let
-`w` be a nonnegative weight. With `A = {t < ⨆ j ≤ n, (u j)⁺}` and `W = ⨆ j ≤ n, μ⁻[w | ℱ j]`,
+Let `u` be a real submartingale on a cover (`TauCeti.SubmartingaleOnCover`) for a filtration indexed
+by a linear order, and let `n` be a time with countably many times `j ≤ n`. The running maximum up
+to `n` of the positive parts satisfies Doob's inequalities, with constant one from `Lᵖ` to weak `Lᵖ`
+for `1 ≤ p < ∞` and with constant `p / (p - 1)` on `Lᵖ` for `1 < p < ∞`. The levels need not be
+integrable, the measure may be infinite, the filtration need not be σ-finite and the past before `n`
+may be unbounded.
+
+On a σ-finite filtration there are weighted forms. Let `w` be a nonnegative weight. With
+`A = {t < ⨆ j ≤ n, (u j)⁺}` and `W = ⨆ j ≤ n, μ⁻[w | ℱ j]`,
 
 `t ∫_A w dμ ≤ ∫_A (u n)⁺ W dμ`
 
 for every threshold `t`, and from the input measure `W dμ` to the output measure `w dμ` the running
 maximum of the positive parts satisfies Doob's inequalities: with constant one from `Lᵖ` to weak
 `Lᵖ` for `1 ≤ p < ∞`, with constant `p / (p - 1)` on `Lᵖ` and on weak `Lᵖ` for `1 < p < ∞`, and with
-constant one on `L∞`. For `w = 1` the input measure is `μ`. The levels need not be integrable, the
-measure may be infinite and the past before `n` unbounded. For a nonnegative submartingale the
-positive parts are the submartingale itself. For the `L∞` inequality the times need only form a
-preorder.
+constant one on `L∞`. For the `L∞` inequality the times need only form a preorder. For a nonnegative
+submartingale the positive parts are the submartingale itself.
 
 For the supremum over a countable set of times when there may be uncountably many times before `n`,
 as in continuous time, see `TauCeti.eLpNorm_iSup_biSup_ofReal_le`, which is stated for families.
@@ -39,7 +43,7 @@ as in continuous time, see `TauCeti.eLpNorm_iSup_biSup_ofReal_le`, which is stat
   weak-type, weak-to-weak and `L∞` Doob inequalities.
 * `TauCeti.SubmartingaleOnCover.eLpNorm_biSup_ofReal_le`,
   `TauCeti.SubmartingaleOnCover.eLorentzNorm_biSup_ofReal_le_eLpNorm`: the unweighted strong and
-  weak-type inequalities.
+  weak-type inequalities, on an arbitrary filtration.
 
 ## References
 
@@ -69,11 +73,15 @@ theorem eLpNorm_top_biSup_ofReal_withDensity_le [Preorder ι] [Countable (Set.Ii
       eLpNorm (fun ω ↦ ENNReal.ofReal (u n ω)) ∞
         (μ.withDensity fun ω ↦ ⨆ j ≤ n, μ⁻[w | ℱ j] ω) :=
   eLpNorm_top_biSup_withDensity_le (u := fun j ω ↦ ENNReal.ofReal (u j ω))
-    (fun j _ ↦ (hu.stronglyAdapted j).measurable.ennreal_ofReal)
+    (fun j _ ↦ hu.finStronglyMeasurable_ofReal j)
     (fun _ hj _ hs ↦ hu.setLIntegral_ofReal_le hj hs) (fun _ _ ↦ measurable_condLExp _ _ _)
     (fun j _ _ hs ↦ (setLIntegral_condLExp (ℱ.le j) μ w hs).ge)
 
-variable [LinearOrder ι] [Countable (Set.Iic n)] {ℱ : Filtration ι m} [SigmaFiniteFiltration μ ℱ]
+variable [LinearOrder ι] [Countable (Set.Iic n)] {ℱ : Filtration ι m}
+
+section Weighted
+
+variable [SigmaFiniteFiltration μ ℱ]
 
 /-- **Weighted level-set inequality for submartingales.** On the set where the running maximum up to
 `n` of the positive parts of a submartingale on a cover over a σ-finite filtration indexed by a
@@ -99,7 +107,7 @@ theorem eLpNorm_biSup_ofReal_withDensity_le (hu : SubmartingaleOnCover u ℱ μ)
       ENNReal.ofReal (p / (p - 1)) * eLpNorm (fun ω ↦ ENNReal.ofReal (u n ω)) (ENNReal.ofReal p)
         (μ.withDensity fun ω ↦ ⨆ j ≤ n, μ⁻[w | ℱ j] ω) :=
   eLpNorm_biSup_withDensity_le (u := fun j ω ↦ ENNReal.ofReal (u j ω))
-    (fun j _ ↦ (hu.stronglyAdapted j).measurable.ennreal_ofReal)
+    (hu.stronglyAdapted n).measurable.ennreal_ofReal (fun j _ ↦ hu.finStronglyMeasurable_ofReal j)
     (fun _ hj _ hs ↦ hu.setLIntegral_ofReal_le hj hs) (fun _ _ ↦ measurable_condLExp _ _ _)
     (fun j _ _ hs ↦ (setLIntegral_condLExp (ℱ.le j) μ w hs).ge) hp
 
@@ -114,7 +122,7 @@ theorem eLorentzNorm_biSup_ofReal_withDensity_le_eLpNorm (hu : SubmartingaleOnCo
       eLpNorm (fun ω ↦ ENNReal.ofReal (u n ω)) (ENNReal.ofReal p)
         (μ.withDensity fun ω ↦ ⨆ j ≤ n, μ⁻[w | ℱ j] ω) :=
   eLorentzNorm_biSup_withDensity_le_eLpNorm (u := fun j ω ↦ ENNReal.ofReal (u j ω))
-    (fun j _ ↦ (hu.stronglyAdapted j).measurable.ennreal_ofReal)
+    (hu.stronglyAdapted n).measurable.ennreal_ofReal (fun j _ ↦ hu.finStronglyMeasurable_ofReal j)
     (fun _ hj _ hs ↦ hu.setLIntegral_ofReal_le hj hs) (fun _ _ ↦ measurable_condLExp _ _ _)
     (fun j _ _ hs ↦ (setLIntegral_condLExp (ℱ.le j) μ w hs).ge) hp
 
@@ -131,30 +139,35 @@ theorem eLorentzNorm_biSup_ofReal_withDensity_le (hu : SubmartingaleOnCover u �
         eLorentzNorm (fun ω ↦ ENNReal.ofReal (u n ω)) (ENNReal.ofReal p) ∞
           (μ.withDensity fun ω ↦ ⨆ j ≤ n, μ⁻[w | ℱ j] ω) :=
   eLorentzNorm_biSup_withDensity_le (u := fun j ω ↦ ENNReal.ofReal (u j ω))
-    (fun j _ ↦ (hu.stronglyAdapted j).measurable.ennreal_ofReal)
+    (hu.stronglyAdapted n).measurable.ennreal_ofReal (fun j _ ↦ hu.finStronglyMeasurable_ofReal j)
     (fun _ hj _ hs ↦ hu.setLIntegral_ofReal_le hj hs) (fun _ _ ↦ measurable_condLExp _ _ _)
     (fun j _ _ hs ↦ (setLIntegral_condLExp (ℱ.le j) μ w hs).ge) hp
 
+end Weighted
+
 /-- **Doob's `Lᵖ` inequality for submartingales on a cover.** For `1 < p < ∞`, the running maximum
-up to `n` of the positive parts of a submartingale on a cover over a σ-finite filtration indexed by
-a linear order with countably many times `j ≤ n` has `Lᵖ` norm at most `p / (p - 1)` times that of
-the positive part at time `n`. The measure may be infinite and the past before `n` unbounded. -/
+up to `n` of the positive parts of a submartingale on a cover, for a filtration indexed by a linear
+order with countably many times `j ≤ n`, has `Lᵖ` norm at most `p / (p - 1)` times that of the
+positive part at time `n`. The measure may be infinite, the filtration need not be σ-finite and the
+past before `n` may be unbounded. -/
 theorem eLpNorm_biSup_ofReal_le (hu : SubmartingaleOnCover u ℱ μ) {p : ℝ} (hp : 1 < p) :
     eLpNorm (fun ω ↦ ⨆ j ≤ n, ENNReal.ofReal (u j ω)) (ENNReal.ofReal p) μ ≤
       ENNReal.ofReal (p / (p - 1)) *
-        eLpNorm (fun ω ↦ ENNReal.ofReal (u n ω)) (ENNReal.ofReal p) μ := by
-  have h := hu.eLpNorm_biSup_ofReal_withDensity_le (n := n) 1 hp
-  simpa only [biSup_condLExp_one, ← Pi.one_def, withDensity_one] using h
+        eLpNorm (fun ω ↦ ENNReal.ofReal (u n ω)) (ENNReal.ofReal p) μ :=
+  eLpNorm_biSup_le (u := fun j ω ↦ ENNReal.ofReal (u j ω))
+    (hu.stronglyAdapted n).measurable.ennreal_ofReal (fun j _ ↦ hu.finStronglyMeasurable_ofReal j)
+    (fun _ hj _ hs ↦ hu.setLIntegral_ofReal_le hj hs) hp
 
 /-- **Doob's weak-type inequality for submartingales on a cover.** For `1 ≤ p < ∞`, the running
-maximum up to `n` of the positive parts of a submartingale on a cover over a σ-finite filtration
-indexed by a linear order with countably many times `j ≤ n` has weak `Lᵖ` norm at most the `Lᵖ` norm
-of the positive part at time `n`. -/
+maximum up to `n` of the positive parts of a submartingale on a cover, for a filtration indexed by a
+linear order with countably many times `j ≤ n`, has weak `Lᵖ` norm at most the `Lᵖ` norm of the
+positive part at time `n`. The filtration need not be σ-finite. -/
 theorem eLorentzNorm_biSup_ofReal_le_eLpNorm (hu : SubmartingaleOnCover u ℱ μ) {p : ℝ}
     (hp : 1 ≤ p) :
     eLorentzNorm (fun ω ↦ ⨆ j ≤ n, ENNReal.ofReal (u j ω)) (ENNReal.ofReal p) ∞ μ ≤
-      eLpNorm (fun ω ↦ ENNReal.ofReal (u n ω)) (ENNReal.ofReal p) μ := by
-  have h := hu.eLorentzNorm_biSup_ofReal_withDensity_le_eLpNorm (n := n) 1 hp
-  simpa only [biSup_condLExp_one, ← Pi.one_def, withDensity_one] using h
+      eLpNorm (fun ω ↦ ENNReal.ofReal (u n ω)) (ENNReal.ofReal p) μ :=
+  eLorentzNorm_biSup_le_eLpNorm (u := fun j ω ↦ ENNReal.ofReal (u j ω))
+    (hu.stronglyAdapted n).measurable.ennreal_ofReal (fun j _ ↦ hu.finStronglyMeasurable_ofReal j)
+    (fun _ hj _ hs ↦ hu.setLIntegral_ofReal_le hj hs) hp
 
 end TauCeti.SubmartingaleOnCover

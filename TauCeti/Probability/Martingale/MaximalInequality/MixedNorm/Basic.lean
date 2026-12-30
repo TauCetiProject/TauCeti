@@ -48,9 +48,10 @@ includes the diagonal `p = q` and which combines the two ranges.
 ## Main results
 
 * `TauCeti.lintegral_tsum_biSup_rpow_withDensity_le`: the weighted inequality above, for a family
-  whose members are each measurable at every time `j ≤ n` and dominated by their value at `n` in set
-  integrals over the conditioning sets, between the output measure `w dμ` and the input measure
-  `(⨆ j ≤ n, v j) dμ` for a weight `v j` dominating `w` on each conditioning level.
+  whose members are each finitely strongly measurable for the trimmed measure at every time `j ≤ n`
+  and dominated by their value at `n` in set integrals over the conditioning sets, between the
+  output measure `w dμ` and the input measure `(⨆ j ≤ n, v j) dμ` for a weight `v j` dominating `w`
+  on each conditioning level. The filtration need not be σ-finite.
 * `TauCeti.eLpNorm_tsum_biSup_rpow_rpow_inv_le`: Doob's inequality in `Lᵖ(ℓ^q)` for
   `1 < q ≤ p`.
 * `TauCeti.eLpNorm_tsum_biSup_ofReal_rpow_rpow_inv_le`: the same for countable families
@@ -82,16 +83,16 @@ private theorem measurable_tsum_rpow [Countable κ] {u : κ → ι → Ω → �
   Measurable.tsum fun i ↦ ((hu i n le_rfl).mono (ℱ.le n) le_rfl).pow_const q
 
 /-- **Weighted Doob inequality for families at the diagonal exponent.** Let `(u i)` be a countable
-family of processes with values in `[0, ∞]`, each measurable at every time `j ≤ n` and dominated by
-its value at `n` in set integrals over the conditioning sets of time `j`, on a σ-finite filtration
-indexed by a linear order with countably many times `j ≤ n`. Let each `v j` be measurable at time
-`j` and dominate the weight `w` in set integrals over the conditioning sets of time `j`. For
-`1 < q`, the sum over the family of the `q`-th powers of the running maxima up to `n` integrates
-against `w` to at most `(q / (q - 1)) ^ q` times the integral of the sum of the `q`-th powers of the
-values at `n` against `⨆ j ≤ n, v j`. -/
+family of processes with values in `[0, ∞]`, each dominated by its value at `n` in set integrals
+over the conditioning sets of every time `j ≤ n`, for a filtration indexed by a linear order with
+countably many times `j ≤ n`. At each time `j ≤ n`, let `u i j` be finitely strongly measurable for
+the restriction of the measure to `ℱ j`, which on a σ-finite filtration means `ℱ j`-measurable. Let
+each `v j` be measurable at time `j` and dominate the weight `w` in set integrals over the
+conditioning sets of time `j`. For `1 < q`, the sum over the family of the `q`-th powers of the
+running maxima up to `n` integrates against `w` to at most `(q / (q - 1)) ^ q` times the integral of
+the sum of the `q`-th powers of the values at `n` against `⨆ j ≤ n, v j`. -/
 theorem lintegral_tsum_biSup_rpow_withDensity_le [Countable (Iic n)] [Countable κ]
-    [SigmaFiniteFiltration μ ℱ] {u : κ → ι → Ω → ℝ≥0∞}
-    (hu : ∀ i, ∀ j ≤ n, Measurable[ℱ j] (u i j))
+    {u : κ → ι → Ω → ℝ≥0∞} (hu : ∀ i, ∀ j ≤ n, FinStronglyMeasurable (u i j) (μ.trim (ℱ.le j)))
     (hsub : ∀ i, ∀ j ≤ n, ∀ s, MeasurableSet[ℱ j] s →
       ∫⁻ ω in s, u i j ω ∂μ ≤ ∫⁻ ω in s, u i n ω ∂μ)
     {v : ι → Ω → ℝ≥0∞} {w : Ω → ℝ≥0∞} (hv : ∀ j ≤ n, Measurable[ℱ j] (v j))
@@ -102,15 +103,16 @@ theorem lintegral_tsum_biSup_rpow_withDensity_le [Countable (Iic n)] [Countable 
         ∫⁻ ω, ∑' i, u i n ω ^ q ∂μ.withDensity fun ω ↦ ⨆ j ≤ n, v j ω := by
   have hq0 : 0 < q := zero_lt_one.trans hq
   have hU (i : κ) : Measurable fun ω ↦ ⨆ j ≤ n, u i j ω :=
-    (measurable_biSup_le (hu i)).mono (ℱ.le n) le_rfl
-  have hun (i : κ) : Measurable (u i n) := (hu i n le_rfl).mono (ℱ.le n) le_rfl
+    (measurable_biSup_le fun j hj ↦ (hu i j hj).measurable).mono (ℱ.le n) le_rfl
+  have hun (i : κ) : Measurable (u i n) := (hu i n le_rfl).measurable.mono (ℱ.le n) le_rfl
   rw [lintegral_tsum fun i ↦ ((hU i).pow_const q).aemeasurable,
     lintegral_tsum fun i ↦ ((hun i).pow_const q).aemeasurable, ← ENNReal.tsum_mul_left]
   refine tsum_le_tsum fun i ↦ ?_
   rw [lintegral_rpow_eq_eLpNorm_ofReal_rpow (hU i).aemeasurable hq0,
     lintegral_rpow_eq_eLpNorm_ofReal_rpow (hun i).aemeasurable hq0,
     ← ENNReal.mul_rpow_of_nonneg _ _ hq0.le]
-  exact ENNReal.rpow_le_rpow (eLpNorm_biSup_withDensity_le (hu i) (hsub i) hv hw hq) hq0.le
+  exact ENNReal.rpow_le_rpow (eLpNorm_biSup_withDensity_le (hu i n le_rfl).measurable
+    (fun j hj ↦ hu i j hj.le) (hsub i) hv hw hq) hq0.le
 
 /-- Testing the weighted inequality against `g ^ (r - 1)` for a function `g ≤ ∑ᵢ (u i★) ^ q`. -/
 private theorem lintegral_rpow_le_lintegral_tsum_mul_biSup_condLExp [Countable (Iic n)]
@@ -136,7 +138,9 @@ private theorem lintegral_rpow_le_lintegral_tsum_mul_biSup_condLExp [Countable (
           ((measurable_tsum_biSup_rpow hu q).mono (ℱ.le n) le_rfl)).symm
     _ ≤ ENNReal.ofReal (q / (q - 1)) ^ q *
           ∫⁻ ω, ∑' i, u i n ω ^ q ∂μ.withDensity fun ω ↦ ⨆ j ≤ n, μ⁻[W | ℱ j] ω :=
-        lintegral_tsum_biSup_rpow_withDensity_le hu hsub (fun j _ ↦ measurable_condLExp _ _ _)
+        lintegral_tsum_biSup_rpow_withDensity_le
+          (fun i j hj ↦ (hu i j hj).stronglyMeasurable.finStronglyMeasurable _) hsub
+          (fun j _ ↦ measurable_condLExp _ _ _)
           (fun j _ s hs ↦ (setLIntegral_condLExp (ℱ.le j) μ W hs).ge) hq
     _ = _ := by
         rw [lintegral_withDensity_eq_lintegral_mul μ
@@ -205,8 +209,9 @@ private theorem eLpNorm_tsum_biSup_rpow_le [Countable (Iic n)] [Countable κ]
   have hG : Measurable G := measurable_tsum_rpow hu q
   rcases hr.eq_or_lt with rfl | hr1
   · -- At `r = 1` the estimate is the weighted inequality for the unit weight.
-    have h := lintegral_tsum_biSup_rpow_withDensity_le hu hsub (v := fun j ↦ μ⁻[1 | ℱ j])
-      (w := 1) (fun _ _ ↦ measurable_condLExp _ _ _)
+    have h := lintegral_tsum_biSup_rpow_withDensity_le
+      (fun i j hj ↦ (hu i j hj).stronglyMeasurable.finStronglyMeasurable _) hsub
+      (v := fun j ↦ μ⁻[1 | ℱ j]) (w := 1) (fun _ _ ↦ measurable_condLExp _ _ _)
       (fun j _ s hs ↦ (setLIntegral_condLExp (ℱ.le j) μ 1 hs).ge) hq
     simp only [biSup_condLExp_one, ← Pi.one_def, withDensity_one] at h
     rw [ENNReal.ofReal_one, mul_one,

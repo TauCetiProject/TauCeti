@@ -16,6 +16,8 @@ import Mathlib.Order.Interval.Finset.SuccPred
 import Mathlib.Order.SuccPred.LinearLocallyFinite
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.MeasurePreserving
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.ContinuousOn
+import TauCeti.MeasureTheory.Integral.Bochner.BiUnion
 import TauCeti.MeasureTheory.Integral.Lebesgue.BiUnion
 
 /-!
@@ -41,12 +43,16 @@ integrable levels, and it suffices that every level lie below an integrable one
 (`TauCeti.MartingaleOnCover.martingale_of_forall_exists_le_integrable`).
 Restricted by the indicator of an event measurable at every time on which the levels are
 integrable, a martingale on a cover becomes one of Mathlib's martingales.
+Each level of a martingale on a cover has σ-finite support in the σ-algebra of its time, also when
+the filtration is not σ-finite (`TauCeti.MartingaleOnCover.finStronglyMeasurable`).
 Over a set of an earlier level the lower integral of the norm does not decrease in time
 (`TauCeti.MartingaleOnCover.setLIntegral_eNorm_le`), and neither does its Bochner integral when the
 later level is integrable on the set (`TauCeti.MartingaleOnCover.setIntegral_norm_le`).
 For pairwise almost everywhere disjoint events, each known at its own time before `n`, the integrals
 of the norm at these times over the events add up to at most the integral of the norm at time `n`
-(`TauCeti.MartingaleOnCover.tsum_setLIntegral_eNorm_le`).
+(`TauCeti.MartingaleOnCover.tsum_setLIntegral_eNorm_le`). When the level at time `n` is integrable,
+the same holds for Bochner integrals over finitely many events
+(`TauCeti.MartingaleOnCover.sum_setIntegral_norm_le_integral`).
 On discrete time orders, among strongly adapted processes whose later levels are σ-integrable at
 every earlier level, adjacent differences with relative conditional mean zero characterize these
 martingales. Adding an initial value to partial sums of martingale differences gives a martingale
@@ -123,6 +129,19 @@ theorem _root_.MeasureTheory.StronglyAdapted.martingaleOnCover_of_isRelativeCond
     fun i j hij ↦ (hu j).isRelativeCondExp_of_le (hu i) (ℱ.mono hij) (hσ i)⟩
 
 namespace MartingaleOnCover
+
+/-- Each level of a martingale on a cover is finitely strongly measurable for the restriction of the
+measure to the σ-algebra of its time: it has σ-finite support there. The filtration need not be
+σ-finite. -/
+theorem finStronglyMeasurable (hf : MartingaleOnCover f ℱ μ) (i : ι) :
+    FinStronglyMeasurable (f i) (μ.trim (ℱ.le i)) :=
+  (hf.sigmaIntegrable le_rfl).finStronglyMeasurable_trim (ℱ.le i) (hf.stronglyAdapted i)
+
+/-- The norm of each level of a martingale on a cover is finitely strongly measurable for the
+restriction of the measure to the σ-algebra of its time. -/
+theorem finStronglyMeasurable_eNorm (hf : MartingaleOnCover f ℱ μ) (i : ι) :
+    FinStronglyMeasurable (fun ω ↦ ‖f i ω‖ₑ) (μ.trim (ℱ.le i)) :=
+  continuous_eNorm.comp_finStronglyMeasurable (hf.finStronglyMeasurable i) eNorm_zero
 
 /-- The difference between any two levels of a martingale on a cover is almost everywhere
 strongly measurable for the ambient measure. -/
@@ -310,6 +329,20 @@ theorem tsum_setLIntegral_eNorm_le {κ : Type*} (hf : MartingaleOnCover f ℱ μ
     _ ≤ ∫⁻ ω in ⋃ k, C k, ‖f n ω‖ₑ ∂μ := tsum_setLIntegral_le_setLIntegral_iUnion₀
         (fun k ↦ (ℱ.le _ _ (hC k)).nullMeasurableSet) hdisj _
     _ ≤ ∫⁻ ω, ‖f n ω‖ₑ ∂μ := setLIntegral_le_lintegral _ _
+
+/-- **Norm inequality on finitely many disjoint adapted events.** If `f` is a martingale on a cover,
+`f n` is integrable, the events `C k`, `k ∈ s`, are pairwise almost everywhere disjoint and each
+`C k` is known at a time `τ k ≤ n`, then `∑_{k ∈ s} ∫_{C k} ‖f (τ k)‖ ≤ ∫ ‖f n‖`. Neither the
+measure nor the filtration needs to be σ-finite. -/
+theorem sum_setIntegral_norm_le_integral {κ : Type*} (hf : MartingaleOnCover f ℱ μ) {n : ι}
+    (hn : Integrable (f n) μ) (s : Finset κ) (τ : κ → ι) (hτ : ∀ k ∈ s, τ k ≤ n) {C : κ → Set Ω}
+    (hC : ∀ k ∈ s, MeasurableSet[ℱ (τ k)] (C k))
+    (hdisj : (s : Set κ).Pairwise (Function.onFun (AEDisjoint μ) C)) :
+    ∑ k ∈ s, ∫ ω in C k, ‖f (τ k) ω‖ ∂μ ≤ ∫ ω, ‖f n ω‖ ∂μ :=
+  (Finset.sum_le_sum fun k hk ↦
+    hf.setIntegral_norm_le (hτ k hk) (hC k hk) hn.integrableOn).trans <|
+      hn.norm.sum_setIntegral_le_integral (ae_of_all _ fun _ ↦ norm_nonneg _) s
+        (fun k hk ↦ (ℱ.le _ _ (hC k hk)).nullMeasurableSet) hdisj
 
 /-- The increment between two levels has relative conditional mean zero at the earlier level. -/
 theorem isRelativeCondExp_sub (hf : MartingaleOnCover f ℱ μ) {i j : ι} (hij : i ≤ j) :

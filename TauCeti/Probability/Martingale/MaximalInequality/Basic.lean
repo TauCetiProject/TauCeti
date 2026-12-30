@@ -536,16 +536,11 @@ theorem sum_setIntegral_firstCrossingSet_norm_le {M : ι → Ω → E} (hM : Mar
       ⟨(mem_firstCrossingSet.1 h).1, fun i hi ↦ (mem_firstCrossingSet.1 h).2 i hi⟩
   have hj (j : s) : Integrable (M j) μ := (hM.isRelativeCondExp (hs j j.property)).integrable hint
   rw [← Finset.sum_coe_sort]
-  calc ∑ j : s, ∫ ω in firstCrossingSet (fun j ω ↦ ‖M j ω‖) ε j, ‖M j ω‖ ∂μ
-      ≤ ∑ j : s, ∫ ω in C j, ‖M n ω‖ ∂μ := Finset.sum_le_sum fun j _ ↦
-        (setIntegral_mono_set (hj j).norm.integrableOn (ae_of_all _ fun _ ↦ norm_nonneg _)
-          (hsub j).eventuallySubset).trans
-            (hM.setIntegral_norm_le (hs j j.property) (hC j) hint.integrableOn)
-    _ = ∫ ω in ⋃ j, C j, ‖M n ω‖ ∂μ :=
-        (integral_iUnion_fintype (s := C) (fun j ↦ ℱ.le j _ (hC j))
-          (pairwise_disjoint_firstCrossingSet _ ε) fun _ ↦ hint.norm.integrableOn).symm
-    _ ≤ ∫ ω, ‖M n ω‖ ∂μ :=
-        setIntegral_le_integral hint.norm (ae_of_all _ fun _ ↦ norm_nonneg _)
+  exact (Finset.sum_le_sum fun j _ ↦ setIntegral_mono_set (hj j).norm.integrableOn
+    (ae_of_all _ fun _ ↦ norm_nonneg _) (hsub j).eventuallySubset).trans <|
+      hM.sum_setIntegral_norm_le_integral hint .univ ((↑) : s → ι) (fun j _ ↦ hs j j.property)
+        (fun j _ ↦ hC j) fun _ _ _ _ hij ↦
+          Disjoint.aedisjoint (pairwise_disjoint_firstCrossingSet _ ε hij)
 
 /-- **Doob's weak maximal inequality for the norm of a martingale on a cover**: if the filtration is
 indexed by a linear order with countably many times `j ≤ n` and `M_n` is integrable, then

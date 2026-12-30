@@ -11,6 +11,7 @@ import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.LebesgueBochner
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.PartialSups
 import TauCeti.MeasureTheory.MeasurableSpace.Maximizer
 
 /-!
@@ -23,11 +24,13 @@ its restriction to the conditioning sigma-algebra is sigma-finite. Observables m
 expectation. On a sigma-finite sub-sigma-algebra, an `m`-measurable function is dominated by another
 in set integrals over the `m`-measurable sets exactly when it lies almost everywhere below the
 conditional expectation of the other
-(`TauCeti.MeasureTheory.ae_le_condLExp_iff_forall_setLIntegral_le`). This domination is preserved by
-truncating both functions at a constant level, and by countable suprema
-(`TauCeti.MeasureTheory.setLIntegral_iSup_le_of_forall_setLIntegral_le`). It bounds the `L∞`
-seminorm of the first function by that of the second also when the sub-sigma-algebra is not
-sigma-finite, if the first function is finitely strongly measurable for the trimmed measure
+(`TauCeti.MeasureTheory.ae_le_condLExp_iff_forall_setLIntegral_le`). On an arbitrary
+sub-sigma-algebra, if the dominated functions are finitely strongly measurable for the trimmed
+measure, that is, `m`-measurable with sigma-finite support, this domination is preserved by
+truncating both functions at a constant level
+(`TauCeti.MeasureTheory.setLIntegral_tsub_le_of_forall_setLIntegral_le`) and by countable suprema
+(`TauCeti.MeasureTheory.setLIntegral_iSup_le_of_forall_setLIntegral_le`), and it bounds the `L∞`
+seminorm of the first function by that of the second
 (`TauCeti.MeasureTheory.eLpNorm_top_le_of_forall_setLIntegral_le`). The real conditional probability
 of a set of finite measure agrees almost everywhere with the nonnegative conditional expectation of
 its indicator. On a sigma-finite sub-sigma-algebra, the lower integral of a measurable multiplier
@@ -301,48 +304,79 @@ theorem ae_le_condLExp_iff_forall_setLIntegral_le (hm : m ≤ m₀) [SigmaFinite
     rw [setLIntegral_trim hm hX ht, setLIntegral_condLExp_trim hm P Y ht]
     exact hXY t ht
 
-/-- **Suprema preserve domination in set integrals.** On a sigma-finite sub-sigma-algebra, let
-`X i` and `Y i` be countable families of functions, each `X i` being `m`-measurable and dominated
-by `Y i` in set integrals over the `m`-measurable sets. Then `⨆ i, X i` is dominated by
-`⨆ i, Y i` in the same sense. For instance, the supremum of countably many nonnegative
-submartingales is dominated by its value at a later time, as Doob's inequalities require. -/
+/-- If `F` vanishes off `t`, then a bound of a set integral of `F` by one of `G` need only be proved
+for the restriction of the measure to `t`. -/
+private theorem setLIntegral_le_of_setLIntegral_restrict_le {F G : Ω → ℝ≥0∞} {s t : Set Ω}
+    (ht : MeasurableSet[m₀] t) (hF : ∀ ω ∈ tᶜ, F ω = 0)
+    (h : ∫⁻ ω in s, F ω ∂P.restrict t ≤ ∫⁻ ω in s, G ω ∂P.restrict t) :
+    ∫⁻ ω in s, F ω ∂P ≤ ∫⁻ ω in s, G ω ∂P := by
+  have hsupp : F.support ⊆ t := fun ω hω ↦ by_contra fun h ↦ hω (hF ω h)
+  rw [← setLIntegral_eq_of_support_subset hsupp, Measure.restrict_comm ht]
+  exact h.trans (lintegral_mono' (Measure.restrict_mono_measure Measure.restrict_le_self s) le_rfl)
+
+/-- **Suprema preserve domination in set integrals.** Let `X i` and `Y i` be countable families of
+functions, each `X i` being finitely strongly measurable for the trimmed measure `P.trim hm`, that
+is, `m`-measurable with sigma-finite support, and dominated by `Y i` in set integrals over the
+`m`-measurable sets. Then `⨆ i, X i` is dominated by `⨆ i, Y i` in the same sense. For instance, the
+supremum of countably many nonnegative submartingales is dominated by its value at a later time, as
+Doob's inequalities require. If `P.trim hm` is sigma-finite, every `m`-measurable `X i` is
+allowed. -/
 theorem setLIntegral_iSup_le_of_forall_setLIntegral_le {ι : Type*} [Countable ι] (hm : m ≤ m₀)
-    [SigmaFinite (P.trim hm)] {X Y : ι → Ω → ℝ≥0∞} (hX : ∀ i, Measurable[m] (X i))
+    {X Y : ι → Ω → ℝ≥0∞} (hX : ∀ i, FinStronglyMeasurable (X i) (P.trim hm))
     (hXY : ∀ i s, MeasurableSet[m] s → ∫⁻ ω in s, X i ω ∂P ≤ ∫⁻ ω in s, Y i ω ∂P)
     {s : Set Ω} (hs : MeasurableSet[m] s) :
     ∫⁻ ω in s, ⨆ i, X i ω ∂P ≤ ∫⁻ ω in s, ⨆ i, Y i ω ∂P := by
-  have h : ∀ᵐ ω ∂P, ∀ i, X i ω ≤ P⁻[fun ω ↦ ⨆ i, Y i ω | m] ω := ae_all_iff.2 fun i ↦
-    ((ae_le_condLExp_iff_forall_setLIntegral_le hm (hX i)).2 (hXY i)).trans
+  -- Restrict the measure to the support `t` of the supremum, on which it is sigma-finite.
+  obtain ⟨t, ht, hXt, hσ⟩ := (FinStronglyMeasurable.iSup hX).exists_set_sigmaFinite
+  rw [restrict_trim hm P ht] at hσ
+  refine setLIntegral_le_of_setLIntegral_restrict_le (hm t ht) hXt ?_
+  have hXY' (i : ι) : X i ≤ᵐ[P.restrict t] (P.restrict t)⁻[Y i | m] :=
+    (ae_le_condLExp_iff_forall_setLIntegral_le hm (hX i).measurable).2 fun r hr ↦ by
+      simpa only [Measure.restrict_restrict (hm r hr)] using hXY i _ (hr.inter ht)
+  have h : ∀ᵐ ω ∂P.restrict t, ∀ i, X i ω ≤ (P.restrict t)⁻[fun ω ↦ ⨆ i, Y i ω | m] ω :=
+    ae_all_iff.2 fun i ↦ (hXY' i).trans
       (condLExp_mono (.of_forall fun ω ↦ le_iSup (fun i ↦ Y i ω) i))
-  calc ∫⁻ ω in s, ⨆ i, X i ω ∂P ≤ ∫⁻ ω in s, P⁻[fun ω ↦ ⨆ i, Y i ω | m] ω ∂P :=
+  calc ∫⁻ ω in s, ⨆ i, X i ω ∂P.restrict t
+      ≤ ∫⁻ ω in s, (P.restrict t)⁻[fun ω ↦ ⨆ i, Y i ω | m] ω ∂P.restrict t :=
         lintegral_mono_ae (ae_restrict_of_ae (h.mono fun _ hω ↦ iSup_le hω))
-    _ = ∫⁻ ω in s, ⨆ i, Y i ω ∂P := setLIntegral_condLExp hm P _ hs
+    _ = ∫⁻ ω in s, ⨆ i, Y i ω ∂P.restrict t := setLIntegral_condLExp hm _ _ hs
 
-/-- On a sigma-finite sub-sigma-algebra, domination in set integrals survives truncation at a
-constant. If `X` is `m`-measurable and `∫_s X ≤ ∫_s Y` for every `m`-measurable set `s`, then
-`∫_s (X - c) ≤ ∫_s (Y - c)` for every such `s` and every `c`, with truncated subtraction.
+/-- **Truncation preserves domination in set integrals.** Let `X` be finitely strongly measurable
+for the trimmed measure `P.trim hm`, that is, `m`-measurable with sigma-finite support. If
+`∫_s X ≤ ∫_s Y` for every `m`-measurable set `s`, then `∫_s (X - c) ≤ ∫_s (Y - c)` for every such
+`s` and every `c`, with truncated subtraction. If `P.trim hm` is sigma-finite, every `m`-measurable
+`X` is allowed.
 
-Sigma-finiteness is needed: for the trivial sigma-algebra under a measure of infinite mass, the
-constants `X = 2` and `Y = 1` satisfy the hypothesis, while `X - 1` has infinite integral and
-`Y - 1` vanishes. -/
-theorem setLIntegral_tsub_le_of_forall_setLIntegral_le (hm : m ≤ m₀) [SigmaFinite (P.trim hm)]
-    {Y : Ω → ℝ≥0∞} (hX : Measurable[m] X)
+The support of `X` must be sigma-finite: for the trivial sigma-algebra under a measure of infinite
+mass, the constants `X = 2` and `Y = 1` satisfy the hypothesis on set integrals, while `X - 1` has
+infinite integral and `Y - 1` vanishes. -/
+theorem setLIntegral_tsub_le_of_forall_setLIntegral_le (hm : m ≤ m₀) {Y : Ω → ℝ≥0∞}
+    (hX : FinStronglyMeasurable X (P.trim hm))
     (hXY : ∀ s, MeasurableSet[m] s → ∫⁻ ω in s, X ω ∂P ≤ ∫⁻ ω in s, Y ω ∂P) (c : ℝ≥0∞)
     {s : Set Ω} (hs : MeasurableSet[m] s) :
     ∫⁻ ω in s, (X ω - c) ∂P ≤ ∫⁻ ω in s, (Y ω - c) ∂P := by
+  -- Restrict the measure to the support `t` of `X`, on which it is sigma-finite.
+  obtain ⟨t, ht, hXt, hσ⟩ := hX.exists_set_sigmaFinite
+  rw [restrict_trim hm P ht] at hσ
+  refine setLIntegral_le_of_setLIntegral_restrict_le (hm t ht)
+    (fun ω hω ↦ by rw [hXt ω hω, zero_tsub]) ?_
   -- `X` lies below the conditional expectation of `Y`, which lies below that of `Y - c` plus `c`.
-  have hXle : X ≤ᵐ[P] P⁻[Y | m] := (ae_le_condLExp_iff_forall_setLIntegral_le hm hX).2 hXY
-  have hmono : P⁻[Y | m] ≤ᵐ[P] P⁻[(fun ω ↦ Y ω - c) + fun _ ↦ c | m] :=
+  have hXle : X ≤ᵐ[P.restrict t] (P.restrict t)⁻[Y | m] :=
+    (ae_le_condLExp_iff_forall_setLIntegral_le hm hX.measurable).2 fun r hr ↦ by
+      simpa only [Measure.restrict_restrict (hm r hr)] using hXY _ (hr.inter ht)
+  have hmono : (P.restrict t)⁻[Y | m] ≤ᵐ[P.restrict t]
+      (P.restrict t)⁻[(fun ω ↦ Y ω - c) + fun _ ↦ c | m] :=
     condLExp_mono (Filter.Eventually.of_forall fun ω ↦ le_tsub_add)
-  have hadd := condLExp_add_right (mΩ := m) (P := P) (fun ω ↦ Y ω - c)
-    (aemeasurable_const (b := c) (μ := P))
-  rw [condLExp_const hm P c] at hadd
-  calc ∫⁻ ω in s, (X ω - c) ∂P ≤ ∫⁻ ω in s, P⁻[fun ω ↦ Y ω - c | m] ω ∂P := by
+  have hadd := condLExp_add_right (mΩ := m) (P := P.restrict t) (fun ω ↦ Y ω - c)
+    (aemeasurable_const (b := c) (μ := P.restrict t))
+  rw [condLExp_const hm _ c] at hadd
+  calc ∫⁻ ω in s, (X ω - c) ∂P.restrict t
+      ≤ ∫⁻ ω in s, (P.restrict t)⁻[fun ω ↦ Y ω - c | m] ω ∂P.restrict t := by
         refine lintegral_mono_ae (ae_restrict_of_ae ?_)
         filter_upwards [hXle, hmono, hadd] with ω h₁ h₂ h₃
         rw [h₃] at h₂
         exact tsub_le_iff_right.2 (h₁.trans h₂)
-    _ = ∫⁻ ω in s, (Y ω - c) ∂P := setLIntegral_condLExp hm P _ hs
+    _ = ∫⁻ ω in s, (Y ω - c) ∂P.restrict t := setLIntegral_condLExp hm _ _ hs
 
 /-- **An `L∞` bound from set integrals.** If `∫_s X ≤ ∫_s Y` for every `m`-measurable set `s` of
 finite measure, then the `L∞` seminorm of `X` is at most that of `Y`. Instead of sigma-finiteness of

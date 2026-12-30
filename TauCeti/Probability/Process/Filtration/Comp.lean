@@ -124,6 +124,14 @@ theorem stronglyMeasurable_comp_iff {E : Type*} [TopologicalSpace E] (ℱ : Filt
     {τ : κ → ι} (hτ : Monotone τ) (n : κ) {f : Ω → E} :
     StronglyMeasurable[ℱ.comp hτ n] f ↔ StronglyMeasurable[ℱ (τ n)] f := (Iff.rfl)
 
+/-- Finite strong measurability for the restriction of a measure to the σ-algebra at a sampled index
+is that for its restriction to the σ-algebra at the sampling time. -/
+@[simp]
+theorem finStronglyMeasurable_trim_comp_iff {E : Type*} [TopologicalSpace E] [Zero E]
+    {μ : Measure Ω} (ℱ : Filtration ι m) {τ : κ → ι} (hτ : Monotone τ) (n : κ) {f : Ω → E} :
+    FinStronglyMeasurable f (μ.trim ((ℱ.comp hτ).le n)) ↔
+      FinStronglyMeasurable f (μ.trim (ℱ.le (τ n))) := (Iff.rfl)
+
 /-- Sampling a complete filtration along a monotone time map gives a complete filtration. -/
 instance isComplete_comp {μ : Measure Ω} (ℱ : Filtration ι m) [ℱ.IsComplete μ]
     {τ : κ → ι} (hτ : Monotone τ) : (ℱ.comp hτ).IsComplete μ :=
