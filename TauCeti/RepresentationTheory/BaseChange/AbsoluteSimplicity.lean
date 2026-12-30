@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.Irreducible
-public import TauCeti.RepresentationTheory.Irreducible.Absolute.BaseChange
 import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 import TauCeti.RepresentationTheory.Irreducible.Density
 
@@ -60,22 +60,6 @@ namespace Representation
 variable {k L G V : Type*} [Field k] [Field L] [Algebra k L] [Monoid G]
   [AddCommGroup V] [Module k V]
 
-/-- The base change of the action of any element of the monoid algebra preserves every
-subrepresentation of a base-changed representation. -/
-private theorem baseChange_asAlgebraHom_apply_mem {ρ : Representation k G V}
-    (U : Subrepresentation (baseChange L ρ)) (a : k[G]) {x : L ⊗[k] V} (hx : x ∈ U) :
-    (ρ.asAlgebraHom a).baseChange L x ∈ U := by
-  induction a using MonoidAlgebra.induction_linear with
-  | zero =>
-    rw [map_zero, LinearMap.baseChange_zero, LinearMap.zero_apply]
-    exact U.toSubmodule.zero_mem
-  | add a b ha hb =>
-    rw [map_add, LinearMap.baseChange_add, LinearMap.add_apply]
-    exact U.toSubmodule.add_mem ha hb
-  | single g c =>
-    rw [asAlgebraHom_single, LinearMap.baseChange_smul, LinearMap.smul_apply, ← baseChange_apply]
-    exact U.toSubmodule.smul_of_tower_mem c (U.apply_mem_toSubmodule g hx)
-
 /-- **Absolute irreducibility of an irreducible representation with scalar endomorphisms.** Let
 `ρ` be an irreducible representation of a monoid `G` over a field `k`, of any dimension, whose
 intertwining endomorphisms are all scalars. Then for every field extension `L` of `k`, the
@@ -103,14 +87,16 @@ theorem IsIrreducible.isIrreducible_baseChange_of_algebraMap_intertwiningMap_sur
     obtain ⟨a, ha⟩ := hρ.exists_forall_mem_asAlgebraHom_apply_eq hEnd
       ((b.coord i).smulRight w) (S.image Prod.snd)
     have key : (ρ.asAlgebraHom a).baseChange L x = (b.baseChange L).repr x i • (1 : L) ⊗ₜ[k] w := by
-      rw [hS, map_sum, map_sum, _root_.sum_apply, Finset.sum_smul]
+      rw [hS]
+      simp only [map_sum, _root_.sum_apply, Finset.sum_smul]
       refine Finset.sum_congr rfl fun p hp ↦ ?_
-      rw [LinearMap.baseChange_tmul, ha p.2 (Finset.mem_image_of_mem _ hp),
-        Module.Basis.baseChange_repr_tmul, TensorProduct.smul_tmul', smul_eq_mul, mul_one,
-        LinearMap.smulRight_apply, Module.Basis.coord_apply, TensorProduct.tmul_smul,
-        TensorProduct.smul_tmul']
-    have := U.toSubmodule.smul_mem ((b.baseChange L).repr x i)⁻¹
-      (key ▸ baseChange_asAlgebraHom_apply_mem U a hx)
+      simp [ha p.2 (Finset.mem_image_of_mem _ hp), TensorProduct.smul_tmul',
+        TensorProduct.tmul_smul]
+    have hmem : (ρ.asAlgebraHom a).baseChange L x ∈ U := by
+      rw [← asAlgebraHom_baseChange_mapAlgHom]
+      exact (baseChange L ρ).asAlgebraHom_mem_of_forall_mem U.toSubmodule
+        (fun g _ hv ↦ U.apply_mem_toSubmodule g hv) x hx _
+    have := U.toSubmodule.smul_mem ((b.baseChange L).repr x i)⁻¹ (key ▸ hmem)
     rwa [smul_smul, inv_mul_cancel₀ hi, one_smul] at this
   refine Subrepresentation.toSubmodule_injective (Submodule.eq_top_iff'.2 fun y ↦ ?_)
   induction y using TensorProduct.inductionOn with

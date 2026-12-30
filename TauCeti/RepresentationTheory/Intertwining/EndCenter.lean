@@ -43,6 +43,8 @@ admissible mod `p` representations.
   commutative, the endomorphisms of `ρ` over its centre are the scalars.
 * `Representation.IsIrreducible.isField_center_intertwiningMap`: the centre of the endomorphism
   algebra of an irreducible representation is a field.
+* `Representation.IsIrreducible.overEndCenter`: an irreducible representation is irreducible over
+  the centre of its endomorphism algebra.
 * `Representation.IsIrreducible.isIrreducible_baseChange_overEndCenter`: an irreducible
   representation with commutative endomorphism algebra `k'` is absolutely irreducible over `k'`.
 
@@ -122,6 +124,22 @@ theorem algebraMap_intertwiningMap_overEndCenter_bijective
   refine ⟨⟨f, Subalgebra.mem_center_iff.2 fun g ↦ (h g f).eq⟩, DFunLike.ext _ _ fun v ↦ ?_⟩
   simp [Subalgebra.smul_def, f]
 
+/-- If a representation has exactly two subrepresentations, then so has the same representation over
+the centre of its endomorphism algebra, since a subrepresentation over the centre is in particular
+one over `A`. Over a field, this is `Representation.IsIrreducible.overEndCenter`. -/
+instance [IsSimpleOrder (Subrepresentation ρ)] :
+    IsSimpleOrder (Subrepresentation ρ.overEndCenter) := by
+  have : Nontrivial V := by
+    by_contra! h
+    exact bot_ne_top (α := Subrepresentation ρ)
+      (Subrepresentation.toSubmodule_injective (Subsingleton.elim _ _))
+  refine ⟨fun U ↦ ?_⟩
+  let U' : Subrepresentation ρ :=
+    ⟨U.toSubmodule.restrictScalars A, fun g _ hv ↦ U.apply_mem_toSubmodule g hv⟩
+  refine (eq_bot_or_eq_top U').imp (fun hU ↦ ?_) fun hU ↦ ?_ <;>
+    exact Subrepresentation.toSubmodule_injective (Submodule.restrictScalars_injective A _ _
+      (by simpa [U'] using congrArg Subrepresentation.toSubmodule hU))
+
 section Field
 
 variable {k G V : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V]
@@ -131,21 +149,17 @@ variable {k G V : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V]
 irreducible representation is a field. -/
 theorem IsIrreducible.isField_center_intertwiningMap (hρ : ρ.IsIrreducible) :
     IsField (Subalgebra.center k (IntertwiningMap ρ ρ)) := by
-  classical
   have : IsSimpleModule k[G] ρ.asModule := (irreducible_iff_isSimpleModule_asModule ρ).mp hρ
-  have : Nontrivial V := hρ.nontrivial
-  let e := IntertwiningMap.equivAlgEnd ρ
-  refine ⟨⟨0, 1, fun h ↦ ?_⟩, mul_comm, fun {c} hc ↦ ?_⟩
-  · obtain ⟨v, hv⟩ := exists_ne (0 : V)
-    exact hv (by simpa using (DFunLike.congr_fun (congrArg Subtype.val h) v).symm)
-  -- A nonzero endomorphism is a unit, and the inverse of a central unit is central.
-  have hc' : (c : IntertwiningMap ρ ρ) ≠ 0 := fun h ↦ hc (Subtype.ext h)
-  obtain ⟨u, hu⟩ : IsUnit (c : IntertwiningMap ρ ρ) :=
-    (MulEquiv.isUnit_map e.toMulEquiv).mp (isUnit_iff_ne_zero.mpr (by simpa [e] using hc'))
-  refine ⟨⟨↑u⁻¹, Subalgebra.mem_center_iff.2 fun b ↦ ?_⟩, Subtype.ext ?_⟩
-  · have hcb : Commute b u := hu ▸ Subalgebra.mem_center_iff.1 c.property b
-    exact hcb.units_inv_right.eq
-  · simp [← hu]
+  exact MulEquiv.isField (Field.toIsField (Subring.center (Module.End k[G] ρ.asModule)))
+    (Subalgebra.centerCongr (IntertwiningMap.equivAlgEnd ρ)).toMulEquiv
+
+/-- **Irreducibility over the centre of the endomorphism algebra.** An irreducible representation is
+irreducible as a representation over the centre of its endomorphism algebra, which is a field by
+`Representation.IsIrreducible.isField_center_intertwiningMap`. -/
+theorem IsIrreducible.overEndCenter (hρ : ρ.IsIrreducible) :
+    letI := hρ.isField_center_intertwiningMap.toField
+    ρ.overEndCenter.IsIrreducible :=
+  inferInstance
 
 /-- **Absolute irreducibility over the endomorphism field.** Let `ρ` be an irreducible
 representation over a field `k` whose equivariant endomorphisms commute with each other, so that
@@ -157,17 +171,7 @@ theorem IsIrreducible.isIrreducible_baseChange_overEndCenter (hρ : ρ.IsIrreduc
     [Algebra (Subalgebra.center k (IntertwiningMap ρ ρ)) L] :
     (baseChange L ρ.overEndCenter).IsIrreducible := by
   let := hρ.isField_center_intertwiningMap.toField
-  have : Nontrivial V := hρ.nontrivial
-  -- `ρ` is irreducible over the centre, since a subrepresentation over the centre is one over `k`.
-  have hZ : ρ.overEndCenter.IsIrreducible := by
-    refine ⟨fun U ↦ ?_⟩
-    let U' : Subrepresentation ρ :=
-      ⟨U.toSubmodule.restrictScalars k, fun g _ hv ↦ U.apply_mem_toSubmodule g hv⟩
-    have := hρ
-    refine (eq_bot_or_eq_top U').imp (fun hU ↦ ?_) fun hU ↦ ?_ <;>
-      exact Subrepresentation.toSubmodule_injective (Submodule.restrictScalars_injective k _ _
-        (by simpa [U'] using congrArg Subrepresentation.toSubmodule hU))
-  exact hZ.isIrreducible_baseChange_of_algebraMap_intertwiningMap_surjective
+  exact hρ.overEndCenter.isIrreducible_baseChange_of_algebraMap_intertwiningMap_surjective
     (algebraMap_intertwiningMap_overEndCenter_bijective ρ h).2
 
 end Field
