@@ -11,6 +11,7 @@ public import TauCeti.Topology.VectorBundle.FiniteRank.HomotopyInvariance
 public import TauCeti.Topology.Homotopy.Homotopic.PathComponent
 public import TauCeti.Topology.PathComponent
 import Mathlib.RingTheory.Nilpotent.Basic
+import TauCeti.Analysis.Normed.Algebra.RealField
 import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 
 /-!
@@ -52,6 +53,9 @@ If `T` is contractible and `X × T` is paracompact and R₁, every bundle over `
 from `X` (`TauCeti.FiniteRankAtlas.essSurj_pullbackFunctor_fst`). For every `T`, the pullbacks of an
 isomorphism over `X × T` along maps `z ↦ (b z, c₀ z)` and `z ↦ (b z, c₁ z)` are homotopic when `c₀`
 and `c₁` are (`TauCeti.FiniteRankAtlas.finiteRankAtlasHomotopic_mapIso_prodMk`).
+
+Every bundle over a contractible paracompact R₁ space is trivial
+(`TauCeti.FiniteRankAtlas.nonempty_iso_trivial_of_contractibleSpace`).
 
 ## References
 
@@ -408,5 +412,22 @@ theorem essSurj_pullbackFunctor_fst {T : Type*} [TopologicalSpace T] [Contractib
   rw [← ContinuousMap.HomotopyEquiv.prodContractible_toFun]
   exact essSurj_pullbackFunctor_of_homotopic_id
     (ContinuousMap.HomotopyEquiv.prodContractible X T).left_inv
+
+omit [CompleteSpace 𝕜] in
+/-- **Bundles over a contractible space are trivial.** Over a contractible paracompact R₁ space,
+every bundle atlas is isomorphic to the trivial atlas of its rank. -/
+theorem nonempty_iso_trivial_of_contractibleSpace {X : Type*} [TopologicalSpace X] [R1Space X]
+    [ParacompactSpace X] [ContractibleSpace X] (A : FiniteRankAtlas 𝕜 X) :
+    Nonempty (A ≅ trivial 𝕜 X A.rank) := by
+  have : CompleteSpace 𝕜 := NormedAlgebra.Real.completeSpace 𝕜
+  obtain ⟨x₀, h⟩ := id_nullhomotopic X
+  obtain ⟨e⟩ := A.nonempty_pullback_iso_pullback_of_homotopic h
+  -- The constant map factors through a point, over which every atlas is trivial, and a trivial
+  -- atlas pulls back literally to a trivial atlas (`pullback_trivial`).
+  let c : C(X, Unit) := .const X ()
+  let a : A.pullback (.const X x₀) ≅ trivial 𝕜 X (.const X (A.rank x₀)) :=
+    (pullbackFunctor 𝕜 c).mapIso (isoTrivialOfSubsingleton (A.pullback (.const Unit x₀)))
+  rw [A.rank.eq_const x₀]
+  exact ⟨(pullbackIdIso A).symm ≪≫ e ≪≫ a⟩
 
 end TauCeti.FiniteRankAtlas

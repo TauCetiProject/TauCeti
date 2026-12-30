@@ -41,6 +41,8 @@ not be complete.
 
 * `FiniteRankAtlas.chartCLM_tensor`, `FiniteRankAtlas.chartSymmCLM_tensor` and
   `FiniteRankAtlas.chartBaseSet_tensor`: the charts of a tensor product.
+* `FiniteRankAtlas.pullbackTensorIso_hom_comp_pullbackMap_tensorTrivialIso`: the identification of a
+  tensor product of trivial atlases with a trivial atlas is compatible with pullbacks.
 * `FiniteRankAtlas.id_tensorHom_id`, `FiniteRankAtlas.tensorHom_comp_tensorHom`: functoriality.
 
 ## References
@@ -305,6 +307,19 @@ noncomputable def tensorTrivialIso (r s : LocallyConstant X ℕ) :
 @[simp] theorem fiberCLM_tensorTrivialIso_inv (r s : LocallyConstant X ℕ) (x : X) :
     (tensorTrivialIso (𝕜 := 𝕜) r s).inv.fiberCLM x = ContinuousLinearMap.id 𝕜 _ :=
   fiberCLM_isoOfChart_inv _ _ x
+
+/-- The identification of a tensor product of trivial bundles with a trivial bundle is compatible
+with pullbacks. -/
+theorem pullbackTensorIso_hom_comp_pullbackMap_tensorTrivialIso {Y : Type w}
+    [TopologicalSpace Y] (f : C(X, Y)) (r s : LocallyConstant Y ℕ) :
+    (pullbackTensorIso (𝕜 := 𝕜) f (trivial 𝕜 Y r) (trivial 𝕜 Y s)).hom ≫
+        pullbackMap f (tensorTrivialIso r s).hom =
+      (tensorTrivialIso (r.comap f) (s.comap f)).hom := by
+  refine hom_ext_fiberCLM fun x ↦ (fiberCLM_comp _ _ x).trans ?_
+  -- All three maps are identities, on fibres that agree after unfolding `pullback` and `trivial`.
+  refine (congrArg₂ ContinuousLinearMap.comp ((fiberCLM_pullbackMap f _ x).trans
+    (fiberCLM_tensorTrivialIso_hom r s (f x))) (fiberCLM_pullbackTensorIso_hom f _ _ x)).trans ?_
+  exact (ContinuousLinearMap.id_comp _).trans (fiberCLM_tensorTrivialIso_hom _ _ x).symm
 
 end Trivial
 
