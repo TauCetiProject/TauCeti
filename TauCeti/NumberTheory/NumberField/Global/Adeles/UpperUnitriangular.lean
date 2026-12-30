@@ -39,8 +39,10 @@ Splitting off the last column, `Uₙ₊₁(𝔸) = 𝔸ⁿ ⋊ Uₙ(𝔸)`, turn
 
 ## Main results
 
-* `TauCeti.GlobalNumberFields.isFundamentalDomain_upperUnitriangularFundamentalDomain`: it is a
-  fundamental domain for left multiplication by `Uₙ(K)`.
+* `TauCeti.GlobalNumberFields.mem_principalUpperUnitriangularSubgroup`: membership in `Uₙ(K)`.
+* `TauCeti.GlobalNumberFields.isFundamentalDomain_upperUnitriangularFundamentalDomain`: the
+  matrices with entries above the diagonal in `D` are a fundamental domain for left multiplication
+  by `Uₙ(K)`.
 * `TauCeti.GlobalNumberFields.exists_isCompact_upperUnitriangularFundamentalDomain_subset`: it is
   relatively compact.
 * `TauCeti.GlobalNumberFields.isMulRightInvariant_upperUnitriangularGroup`: `Uₙ(𝔸)` is unimodular.
@@ -68,9 +70,25 @@ variable (K : Type*) [Field K] [NumberField K]
 
 /-- The group of upper-unitriangular matrices over `K`, as a subgroup of the group of
 upper-unitriangular matrices over the adeles. -/
-abbrev principalUpperUnitriangularSubgroup (m : Type*) [Fintype m] [LinearOrder m] :
+def principalUpperUnitriangularSubgroup (m : Type*) [Fintype m] [LinearOrder m] :
     Subgroup (upperUnitriangularGroup m 𝔸[K]) :=
   (UpperUnitriangularGroup.map (algebraMap K 𝔸[K])).range
+
+/-- The upper-unitriangular matrices over `K` form the range of the entrywise map to the
+upper-unitriangular matrices over the adeles. -/
+theorem principalUpperUnitriangularSubgroup_def (m : Type*) [Fintype m] [LinearOrder m] :
+    principalUpperUnitriangularSubgroup K m =
+      (UpperUnitriangularGroup.map (algebraMap K 𝔸[K])).range :=
+  (rfl)
+
+/-- An adelic upper-unitriangular matrix lies in `Uₙ(K)` exactly when it is the entrywise image of
+an upper-unitriangular matrix over `K`. -/
+@[simp]
+theorem mem_principalUpperUnitriangularSubgroup {m : Type*} [Fintype m] [LinearOrder m]
+    {u : upperUnitriangularGroup m 𝔸[K]} :
+    u ∈ principalUpperUnitriangularSubgroup K m ↔
+      ∃ γ, UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ = u := by
+  rw [principalUpperUnitriangularSubgroup_def, MonoidHom.mem_range]
 
 /-- The upper-unitriangular matrices over `K` act by left multiplication. This is the action of a
 subgroup, `Subgroup.instMulActionSubtypeMem`, stated as a shortcut: without it, instance search
@@ -89,6 +107,7 @@ theorem principalUpperUnitriangularSubgroup_smul_def {m : Type*} [Fintype m] [Li
 /-- There are countably many upper-unitriangular matrices over `K`. -/
 instance countable_principalUpperUnitriangularSubgroup (m : Type*) [Fintype m] [LinearOrder m] :
     Countable (principalUpperUnitriangularSubgroup K m) := by
+  rw [principalUpperUnitriangularSubgroup_def]
   exact (UpperUnitriangularGroup.map (algebraMap K 𝔸[K])).rangeRestrict_surjective.countable
 
 /-- The adelic upper-unitriangular matrices all of whose entries above the diagonal lie in the
@@ -140,10 +159,12 @@ theorem existsUnique_smul_mem_upperUnitriangularFundamentalDomain {m : Type*} [F
     obtain rfl : -η = ξ := hξu _ (by simpa using hη)
     simp
   · rintro i j hij _ ⟨ξ, rfl⟩
-    refine ⟨UpperUnitriangularGroup.transvection hij ξ, Subtype.ext ?_⟩
+    refine (mem_principalUpperUnitriangularSubgroup K).2
+      ⟨UpperUnitriangularGroup.transvection hij ξ, Subtype.ext ?_⟩
     rw [UpperUnitriangularGroup.coe_map, UpperUnitriangularGroup.coe_transvection,
       UpperUnitriangularGroup.coe_transvection, map_transvectionUnit]
-  · rintro ⟨_, γ, rfl⟩ p
+  · rintro ⟨u, hu⟩ p
+    obtain ⟨γ, rfl⟩ := (mem_principalUpperUnitriangularSubgroup K).1 hu
     rw [upperUnitriangularEntries_apply, UpperUnitriangularGroup.map_apply]
     exact ⟨_, rfl⟩
 
@@ -215,7 +236,8 @@ theorem _root_.MeasureTheory.IsFundamentalDomain.setAverage_eq_upperUnitriangula
     ⨍ u in s, f u ∂μ = ⨍ u in upperUnitriangularFundamentalDomain K (Fin n), f u ∂ν := by
   have h𝓕 := isFundamentalDomain_upperUnitriangularFundamentalDomain K μ
   rw [hs.setAverage_eq h𝓕 (by
-    rintro ⟨_, γ, rfl⟩ u
+    rintro ⟨v, hv⟩ u
+    obtain ⟨γ, rfl⟩ := (mem_principalUpperUnitriangularSubgroup K).1 hv
     rw [principalUpperUnitriangularSubgroup_smul_def, hf])]
   exact setAverage_eq_of_isMulRightInvariant ν μ (h𝓕.measure_ne_zero (NeZero.ne μ))
     (measure_upperUnitriangularFundamentalDomain_ne_top K μ) f

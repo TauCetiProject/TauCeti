@@ -37,10 +37,12 @@ expresses `W_φ` on `GLₙ₋₁` as a Whittaker coefficient of `c_φ`.
 ## Main results
 
 * `TauCeti.GlobalNumberFields.whittakerCoefficient_eq_setAverage`: independence of the choices.
-* `TauCeti.GlobalNumberFields.whittakerCoefficient_unipotent_mul`: `W_φ(v g) = ψ_N(v) W_φ(g)`.
+* `TauCeti.GlobalNumberFields.whittakerCoefficient_upperUnitriangularGroup_mul`:
+  `W_φ(v g) = ψ_N(v) W_φ(g)`.
 * `TauCeti.GlobalNumberFields.whittakerCoefficient_comp_mul_right`: `φ ↦ W_φ` commutes with right
   translation.
-* `TauCeti.GlobalNumberFields.whittakerCoefficient_map_mul`: `W_φ` is left invariant under `N(K)`.
+* `TauCeti.GlobalNumberFields.whittakerCoefficient_upperUnitriangularGroupMap_mul`: `W_φ` is left
+  invariant under `N(K)`.
 * `TauCeti.GlobalNumberFields.continuous_whittakerCoefficient`: `W_φ` is continuous.
 * `TauCeti.GlobalNumberFields.whittakerCoefficient_add`,
   `TauCeti.GlobalNumberFields.whittakerCoefficient_smul`: `φ ↦ W_φ` is linear on continuous
@@ -119,7 +121,7 @@ theorem whittakerCoefficient_eq_setAverage (hK : ∀ ξ : K, ψ (algebraMap K �
 
 /-- **The Whittaker transformation law** `W_φ(v g) = ψ_N(v) W_φ(g)` for `v ∈ N(𝔸)`, when `φ` is left
 invariant under `N(K)`. -/
-theorem whittakerCoefficient_unipotent_mul (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
+theorem whittakerCoefficient_upperUnitriangularGroup_mul (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
     (hφ : ∀ (γ : upperUnitriangularGroup (Fin (n + 1)) K) g,
       φ (UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ * g) = φ g)
     (v : upperUnitriangularGroup (Fin (n + 1)) 𝔸[K]) (g : GL (Fin (n + 1)) 𝔸[K]) :
@@ -128,7 +130,8 @@ theorem whittakerCoefficient_unipotent_mul (hK : ∀ ξ : K, ψ (algebraMap K �
   let f (u : upperUnitriangularGroup (Fin (n + 1)) 𝔸[K]) : ℂ :=
     (UpperUnitriangularGroup.adjacentChar ψ 1 u : ℂ)⁻¹ * φ (u * g)
   have hf (γ : principalUpperUnitriangularSubgroup K (Fin (n + 1))) (u) : f (γ • u) = f u := by
-    obtain ⟨_, γ, rfl⟩ := γ
+    obtain ⟨v, hv⟩ := γ
+    obtain ⟨γ, rfl⟩ := (mem_principalUpperUnitriangularSubgroup K).1 hv
     rw [principalUpperUnitriangularSubgroup_smul_def]
     exact integrand_map_mul hK hφ γ u g
   have hv (u : upperUnitriangularGroup (Fin (n + 1)) 𝔸[K]) :
@@ -142,13 +145,14 @@ theorem whittakerCoefficient_unipotent_mul (hK : ∀ ξ : K, ψ (algebraMap K �
       (fun γ ↦ .of_forall (hf γ)) (MulOpposite.op v)]
 
 /-- If `φ` is left invariant under `N(K)`, then so is its Whittaker coefficient. -/
-theorem whittakerCoefficient_map_mul (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
+theorem whittakerCoefficient_upperUnitriangularGroupMap_mul
+    (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
     (hφ : ∀ (γ : upperUnitriangularGroup (Fin (n + 1)) K) g,
       φ (UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ * g) = φ g)
     (γ : upperUnitriangularGroup (Fin (n + 1)) K) (g : GL (Fin (n + 1)) 𝔸[K]) :
     whittakerCoefficient ψ φ (UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ * g) =
       whittakerCoefficient ψ φ g := by
-  rw [whittakerCoefficient_unipotent_mul hK hφ,
+  rw [whittakerCoefficient_upperUnitriangularGroup_mul hK hφ,
     UpperUnitriangularGroup.adjacentChar_map_eq_one (a := 1) hK fun _ ↦ one_mem _,
     Circle.coe_one, one_mul]
 
@@ -257,6 +261,15 @@ theorem lastColumnCoefficient_def (ψ : AddChar 𝔸[K] Circle) (φ : GL (Fin (n
     lastColumnCoefficient ψ φ g = (principalVectorSubgroup K (Fin (n + 1))).quotientMean fun x ↦
       (ψ (x (Fin.last n)) : ℂ)⁻¹ * φ (leftCornerGL 1 x * g) :=
   (rfl)
+
+/-- A function on `GL (n + 1)` over the adeles invariant under `N(K)` is invariant under rational
+translations of the last column. -/
+theorem apply_leftCornerGL_one_mul {X : Type*} {φ : GL (Fin (n + 1)) 𝔸[K] → X}
+    (hφ : ∀ (γ : upperUnitriangularGroup (Fin (n + 1)) K) g,
+      φ (UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ * g) = φ g)
+    (ξ : Fin n → K) (g : GL (Fin (n + 1)) 𝔸[K]) :
+    φ (leftCornerGL 1 (algebraMap K 𝔸[K] ∘ ξ) * g) = φ g := by
+  simpa using hφ (UpperUnitriangularGroup.lastColumnEquiv (1, ξ)) g
 
 /-- A function on `GL (n + 1)` over the adeles invariant under rational translations of the last
 column, evaluated at `[[a, x], [0, 1]] g`, is invariant under translation of `x` by `Kⁿ`. -/

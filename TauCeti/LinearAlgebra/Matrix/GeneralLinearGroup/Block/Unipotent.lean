@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Corner
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 
 /-!
 # Block unipotent matrices in the original coordinates
@@ -24,6 +25,8 @@ file describes them without reference to the blocks.
 * `Matrix.reindexGL_sumCompl_upperBlockGL_mulVec`: the action on column vectors, and
   `Matrix.reindexGL_sumCompl_upperBlockGL_mulVec_extend`: the vectors supported on the first block
   are fixed.
+* `Matrix.reindexGL_sumCompl_upperBlockGL_mem_upperUnitriangularGroup`: if the first block is an
+  initial segment, the matrix is upper unitriangular.
 * `Matrix.reindexGL_sumCompl_upperBlockGL_eq_leftCornerGL`: if the last coordinate lies in the
   second block, the matrix is a left corner matrix.
 * `Matrix.GeneralLinearGroup.map_reindexGL`, `Matrix.GeneralLinearGroup.map_upperBlockGL`: ring
@@ -72,6 +75,18 @@ theorem reindexGL_sumCompl_upperBlockGL_mulVec_extend (z : {i // p i} → R) :
   have h : (fun j : {i // ¬ p i} ↦ Function.extend Subtype.val z 0 j.val) = 0 :=
     funext fun j ↦ Function.extend_val_apply' j.property
   rw [reindexGL_sumCompl_upperBlockGL_mulVec, h, mulVec_zero, Function.extend_zero, add_zero]
+
+/-- If the coordinates with `p i` form an initial segment of a linear order, the block unipotent
+matrix `fromBlocks 1 X 0 1`, relabelled along `{i // p i} ⊕ {i // ¬ p i} ≃ n`, is upper
+unitriangular. -/
+theorem reindexGL_sumCompl_upperBlockGL_mem_upperUnitriangularGroup {n : Type*} [Fintype n]
+    [LinearOrder n] {p : n → Prop} [DecidablePred p] (hp : ∀ i j, i ≤ j → p j → p i)
+    (X : Matrix {i // p i} {i // ¬ p i} R) :
+    (Equiv.sumCompl p).reindexGL R (upperBlockGL X) ∈ TauCeti.upperUnitriangularGroup n R := by
+  rw [TauCeti.UpperUnitriangularGroup.mem_iff, isUpperUnitriangular_def]
+  refine ⟨fun i j (hji : j < i) ↦ ?_, fun i ↦ ?_⟩ <;> rw [coe_reindexGL_sumCompl_upperBlockGL_apply]
+  · rw [dite_eq_right fun h ↦ h.2 (hp j i hji.le h.1), one_apply_ne hji.ne']
+  · rw [dite_eq_right fun h ↦ h.2 h.1, one_apply_eq]
 
 /-- If the last coordinate lies in the second block, the block unipotent matrix
 `fromBlocks 1 X 0 1`, relabelled along `{i // p i} ⊕ {i // ¬ p i} ≃ Fin (m + 1)`, is the left corner
