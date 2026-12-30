@@ -53,6 +53,8 @@ complement `Z`, this gives the short exact sequence of representations of `Q`
 
 ## Main results
 
+* `Representation.image_val_sectionSupport_restrict`: the support of the restriction of a covariant
+  function to the preimage of `Z`.
 * `Representation.exists_mem_compactInduction_forall_eq_of_mem_compactCoindSections`: a compactly
   supported section over any subset extends to a vector of compact induction.
 * `Representation.ker_compactInductionRestrict`,
@@ -117,6 +119,20 @@ section Sections
 
 variable {A G V : Type*} [Semiring A] [Group G] [AddCommMonoid V] [Module A V]
   {H : Subgroup G}
+
+/-- The support in `G ⧸ H` of the restriction of a covariant function `f` to the preimage of `Z` is
+the part of the support of `f` in `Z`. -/
+theorem image_val_sectionSupport_restrict {σ : Representation A H V} (f : σ.coindV H.subtype)
+    (Z : Set (G ⧸ H)) :
+    Subtype.val '' sectionSupport (fun x : H.invCosetPreimage Z ↦ f.val x) =
+      coindSupport f ∩ Z := by
+  rw [sectionSupport_def, coindSupport_def, image_image]
+  ext t
+  constructor
+  · rintro ⟨x, hx, rfl⟩
+    exact ⟨⟨x, hx, rfl⟩, mem_invCosetPreimage.1 x.property⟩
+  · rintro ⟨⟨x, hx, rfl⟩, hxZ⟩
+    exact ⟨⟨x, mem_invCosetPreimage.2 hxZ⟩, hx, rfl⟩
 
 variable [TopologicalSpace G]
 
@@ -480,18 +496,8 @@ private theorem restrict_mem_compactCoindSections (hU : IsOpen U) (hZ : Z = W \ 
     continuous_subtypeVal, fun h x y hxy ↦ ?_⟩, ?_⟩
   · exact (congrArg f.val.val hxy).trans (f.val.property h x)
   · -- The support is the intersection of the compact support of `f` with the closed set `Uᶜ`.
-    have h : Subtype.val '' sectionSupport (fun x : H.invCosetPreimage Z ↦ f.val.val x) =
-        coindSupport f.val ∩ Uᶜ := by
-      subst hZ
-      rw [sectionSupport_def, coindSupport_def, image_image]
-      ext q
-      constructor
-      · rintro ⟨x, hx, rfl⟩
-        exact ⟨⟨x, hx, rfl⟩, (mem_invCosetPreimage.1 x.property).2⟩
-      · rintro ⟨⟨x, hx, rfl⟩, hxU⟩
-        have hxW := mem_invCosetPreimage.1 (not_not.1 (mt (hf x) hx))
-        exact ⟨⟨x, mem_invCosetPreimage.2 ⟨hxW, hxU⟩⟩, hx, rfl⟩
-    rw [Subtype.isCompact_iff, h]
+    rw [Subtype.isCompact_iff, image_val_sectionSupport_restrict, hZ, Set.sdiff_eq, ← inter_assoc,
+      inter_eq_left.2 (mem_compactInductionIn_iff_coindSupport_subset.1 hf)]
     exact hfc.inter_right hU.isClosed_compl
 
 /-- **Restriction to a stratum.** For `U ⊆ G ⧸ H` open and `Z = W \ U`, a vector of compact
@@ -711,10 +717,11 @@ private theorem exists_mk_mem_compactInduction {σ : Representation A H V} {Z : 
   obtain ⟨⟨hl, hσ⟩, hc⟩ := hs
   refine ⟨mem_coindV.2 fun h x ↦ hσ h ⟨x, hZ x⟩ ⟨h * x, hZ _⟩ rfl,
     mem_compactInduction_iff_isLocallyConstant.2 ⟨hl.comp_continuous (by fun_prop), ?_⟩⟩
+  have hZ' : Z = univ := eq_univ_of_forall fun t ↦ by
+    obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective t
+    simpa using hZ x⁻¹
   convert Subtype.isCompact_iff.1 hc using 1
-  rw [coindSupport_def, sectionSupport_def, image_image]
-  ext q
-  exact ⟨fun ⟨x, hx, hq⟩ ↦ ⟨⟨x, hZ x⟩, hx, hq⟩, fun ⟨x, hx, hq⟩ ↦ ⟨x, hx, hq⟩⟩
+  rw [← inter_univ (coindSupport _), ← hZ', ← image_val_sectionSupport_restrict]
 
 variable (Q) in
 /-- **Compact induction is the space of compactly supported sections over `G ⧸ H`**, for any

@@ -23,8 +23,9 @@ open. The hypothesis holds if `G` is locally compact, `H` is closed, `Q` is σ-c
 is locally closed (`TauCeti.isEmbedding_mackeyCoset_of_isLocallyClosed_range`).
 
 Now let `G` be locally profinite, and let `U ⊆ W` be open `Q`-stable subsets of `G ⧸ H` that differ
-by the orbit of `s H`. The vectors of `c-Ind_H^G σ` supported in `W`, modulo those supported in `U`,
-are the sections over the orbit, so they form the same compactly induced representation of `Q`
+by the orbit of `s H`, whose orbit map is again assumed to be an embedding. The vectors of
+`c-Ind_H^G σ` supported in `W`, modulo those supported in `U`, are the sections over the orbit, so
+they form the same compactly induced representation of `Q`
 (`Representation.compactInductionStratumMackeyEquiv`). The isomorphism sends the class of `f` to
 `q ↦ f (s⁻¹ q)`, and it is natural in `σ`.
 
@@ -89,20 +90,16 @@ private theorem exists_mk_mem_compactInduction_mackeyRep
   obtain ⟨q, rfl⟩ := inv_surjective u
   have h : mackeyCoset s H Q ((q⁻¹ : Q) : Q ⧸ _) = (((s⁻¹ * q)⁻¹ : G) : G ⧸ H) := by simp
   rw [coindSupport_mk_inv_mem_iff, mem_preimage, h, ← mk_inv_mem_sectionSupport_iff ht]
-  constructor
-  · exact fun h ↦ ⟨_, h, rfl⟩
-  · rintro ⟨x, hx, e⟩
-    convert hx
-    exact e.symm
+  exact Subtype.val_injective.mem_set_image.symm
 
 /-- For `σ` smooth, the extension by zero of a locally constant covariant function `φ` on `Q` is
-locally constant on the double coset `H s⁻¹ Q`, if the orbit map of `s H` is inducing: the map
-`(h, q) ↦ h s⁻¹ q` is open, and `(h, q) ↦ σ(h) φ(q)` is locally constant. -/
+locally constant on the double coset `H s⁻¹ Q`, if the orbit map of `s H` is inducing. -/
 theorem isLocallyConstant_coindMackeyExtend [IsSmooth σ] (hs : IsInducing (mackeyCoset s H Q))
     {φ : (σ.mackeyRep Q s).coindV ((mackeySubgroup s H Q).subgroupOf Q).subtype}
     (hφ : IsLocallyConstant φ.val) :
     IsLocallyConstant fun x : H.invCosetPreimage (range (mackeyCoset s H Q)) ↦
       (σ.coindMackeyExtend Q s φ).val x := by
+  -- The map `(h, q) ↦ h s⁻¹ q` is open, and `(h, q) ↦ σ(h) φ(q)` is locally constant.
   rw [IsLocallyConstant.iff_exists_open]
   rintro ⟨x, hx⟩
   obtain ⟨h, q, rfl⟩ := mem_invCosetPreimage_range_mackeyCoset_iff.1 hx
@@ -125,17 +122,9 @@ private theorem coindMackeyExtend_mem_compactCoindSections [IsSmooth σ]
     (congrArg _ hxy).trans (mem_coindV.1 (σ.coindMackeyExtend Q s φ.val).property h x)⟩, ?_⟩
   · rw [hZ]
     exact isLocallyConstant_coindMackeyExtend hs hl
-  · rw [Subtype.isCompact_iff]
-    convert hc.image (continuous_mackeyCoset s H Q) using 1
-    rw [← coindSupport_coindMackeyExtend, coindSupport_def, sectionSupport_def, image_image]
-    ext t
-    constructor
-    · rintro ⟨x, hx, rfl⟩
-      exact ⟨x, hx, rfl⟩
-    · rintro ⟨x, hx, rfl⟩
-      refine ⟨⟨x, ?_⟩, hx, rfl⟩
-      by_contra h
-      exact hx (coindMackeyExtend_apply_eq_zero _ (hZ ▸ mt Subgroup.mem_invCosetPreimage.2 h))
+  · rw [Subtype.isCompact_iff, image_val_sectionSupport_restrict, coindSupport_coindMackeyExtend,
+      hZ, inter_eq_left.2 (image_subset_range _ _)]
+    exact hc.image (continuous_mackeyCoset s H Q)
 
 variable (σ) in
 /-- **Compactly supported sections over an orbit are compactly induced.** Let `σ` be a smooth
@@ -190,10 +179,11 @@ variable {A G V V' : Type*} [Ring A] [Group G] [TopologicalSpace G] [Nonarchimed
   [IsSmooth τ] {s : G} {U W : SubMulAction Q (G ⧸ H)}
 
 variable (σ) in
-/-- **Two open subsets that differ by an orbit.** Let `U` and `W` be open `Q`-stable subsets of
-`G ⧸ H` whose difference `W \ U` is the orbit of `s H`. The vectors of `c-Ind_H^G σ` supported in
-`W`, modulo those supported in `U`, are the compact induction from `Q ∩ s H s⁻¹` to `Q` of the orbit
-representation `y ↦ σ(s⁻¹ y s)`. -/
+/-- **Two open subsets that differ by an orbit.** Let `G` be locally profinite, `σ` smooth, and let
+`U` and `W` be open `Q`-stable subsets of `G ⧸ H` whose difference `W \ U` is the orbit of `s H`,
+with inducing orbit map. The vectors of `c-Ind_H^G σ` supported in `W`, modulo those supported in
+`U`, are the compact induction from `Q ∩ s H s⁻¹` to `Q` of the orbit representation
+`y ↦ σ(s⁻¹ y s)`. -/
 def compactInductionStratumMackeyEquiv (hU : IsOpen (U : Set (G ⧸ H)))
     (hW : IsOpen (W : Set (G ⧸ H)))
     (hs : range (mackeyCoset s H Q) = (W : Set (G ⧸ H)) \ U)

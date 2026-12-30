@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Group.Quotient
-public import TauCeti.GroupTheory.Coset.InvPreimage
 public import TauCeti.RepresentationTheory.Induction.Mackey.Basic
 import Mathlib.Tactic.Group
 import Mathlib.Topology.Algebra.Group.Basic
@@ -128,23 +127,6 @@ variable {G : Type*} [Group G]
 private theorem mackeyCoset_comp_mk (s : G) (U V : Subgroup G) :
     mackeyCoset s U V ∘ QuotientGroup.mk = fun x : V ↦ ((x * s : G) : G ⧸ U) :=
   funext (mackeyCoset_mk s U V)
-
-/-- The preimage under `g ↦ g⁻¹ U` of the orbit of `sU` under `V` is the double coset `U s⁻¹ V`. -/
-theorem mem_invCosetPreimage_range_mackeyCoset_iff {s : G} {U V : Subgroup G} {x : G} :
-    x ∈ U.invCosetPreimage (range (mackeyCoset s U V)) ↔ ∃ (u : U) (v : V), u * s⁻¹ * v = x := by
-  rw [Subgroup.mem_invCosetPreimage]
-  constructor
-  · rintro ⟨w, hw⟩
-    induction w using QuotientGroup.induction_on with | H w =>
-    rw [mackeyCoset_mk, QuotientGroup.eq] at hw
-    exact ⟨⟨_, hw⟩⁻¹, w⁻¹, by simp [mul_assoc]⟩
-  · rintro ⟨u, v, rfl⟩
-    exact ⟨((v⁻¹ : V) : V ⧸ _), by rw [mackeyCoset_mk, QuotientGroup.eq]; simp [mul_assoc]⟩
-
-/-- The preimage under `g ↦ g⁻¹ U` of the orbit of `sU` under `V` contains `s⁻¹ v` for `v ∈ V`. -/
-theorem inv_mul_mem_invCosetPreimage_range_mackeyCoset (s : G) (U : Subgroup G) {V : Subgroup G}
-    (v : V) : s⁻¹ * (v : G) ∈ U.invCosetPreimage (range (mackeyCoset s U V)) :=
-  mem_invCosetPreimage_range_mackeyCoset_iff.2 ⟨1, v, by simp⟩
 
 variable [TopologicalSpace G]
 

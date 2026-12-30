@@ -11,10 +11,9 @@ public import Mathlib.Topology.GDelta.Basic
 public import Mathlib.Topology.Separation.Hausdorff
 public import Mathlib.Topology.LocallyClosed
 
-import Mathlib.Data.Fin.Tuple.Sort
-import Mathlib.SetTheory.Cardinal.NatCard
-import Mathlib.Data.Set.Card
 import Mathlib.Topology.Homeomorph.Lemmas
+import TauCeti.Order.Extension.Fintype
+import TauCeti.Topology.Closure
 
 /-!
 # Locally closed sets
@@ -39,8 +38,8 @@ finitely many locally closed sets covering an open set are dense in it
 Baire category arguments `dense_iUnion_interior_of_closed` and
 `nonempty_interior_of_iUnion_of_closed`, valid in every topological space.
 
-If finitely many locally closed sets cover a space, and the closure of each is a union of some of
-them, they can be numbered so that every initial union is open
+If finitely many locally closed sets have open union, and each of them that meets the closure of
+another one is contained in that closure, they can be numbered so that every initial union is open
 (`TauCeti.exists_equiv_fin_isOpen_biUnion_of_isLocallyClosed`).
 
 A nonempty open set has a point off a given nowhere dense set (`IsNowhereDense.exists_mem_notMem`).
@@ -161,45 +160,36 @@ theorem nonempty_interior_of_iUnion_of_isLocallyClosed [Nonempty X] [Finite ι] 
     ∃ i, (interior (f i)).Nonempty :=
   nonempty_iUnion.1 (dense_iUnion_interior_of_isLocallyClosed hf hU).nonempty
 
-/-- **Ordering a finite cover by locally closed sets.** Let finitely many locally closed sets `Z i`
-cover a space, and let `Z i ⊆ closure (Z j)` whenever `Z i` meets `closure (Z j)`; for disjoint
-`Z i` this says that the closure of each of them is a union of some of them. Then the sets can be
-numbered so that every initial union `Z₁ ∪ … ∪ Zₙ` is open. For instance the `Z i` may be the orbits
-of a group acting with finitely many orbits, all of them locally closed. -/
+/-- **Ordering a finite family of locally closed sets.** Let finitely many locally closed sets `Z i`
+have open union, for instance cover the space, and let `Z i ⊆ closure (Z j)` whenever `Z i` meets
+`closure (Z j)`. Then the sets can be numbered so that every initial union `Z₁ ∪ … ∪ Zₙ` is open.
+For instance the `Z i` may be the orbits of a group acting with finitely many orbits, all of them
+locally closed. -/
 theorem exists_equiv_fin_isOpen_biUnion_of_isLocallyClosed [Finite ι] {Z : ι → Set X}
-    (hcov : ⋃ i, Z i = univ) (hZ : ∀ i, IsLocallyClosed (Z i))
+    (hU : IsOpen (⋃ i, Z i)) (hZ : ∀ i, IsLocallyClosed (Z i))
     (hfr : ∀ i j, (Z i ∩ closure (Z j)).Nonempty → Z i ⊆ closure (Z j)) :
     ∃ e : Fin (Nat.card ι) ≃ ι,
       ∀ n : ℕ, IsOpen (⋃ (j : Fin (Nat.card ι)) (_ : (j : ℕ) < n), Z (e j)) := by
-  -- Number the sets by the number `f i` of sets whose closure contains `Z i`.
-  let f (i : ι) : ℕ := {j | Z i ⊆ closure (Z j)}.ncard
-  have hf {i j : ι} (hij : Z j ⊆ closure (Z i)) (h : f j ≤ f i) : Z i ⊆ closure (Z j) := by
-    have hsub : {l | Z i ⊆ closure (Z l)} ⊆ {l | Z j ⊆ closure (Z l)} := fun l hl ↦
-      hij.trans (closure_minimal hl isClosed_closure)
-    exact (Set.eq_of_subset_of_ncard_le hsub h (Set.toFinite _)).symm.subset
-      (show j ∈ {l | Z j ⊆ closure (Z l)} from subset_closure)
-  let e₀ : Fin (Nat.card ι) ≃ ι := (Finite.equivFin ι).symm
-  let e := (Tuple.sort (f ∘ e₀)).trans e₀
-  have he {j l : Fin (Nat.card ι)} (h : j ≤ l) : f (e j) ≤ f (e l) :=
-    Tuple.monotone_sort (f ∘ e₀) h
+  have := Fintype.ofFinite ι
+  -- List the sets with larger closure first.
+  obtain ⟨e, he⟩ := Fintype.exists_equiv_fin_lt_of_lt (fun i ↦ closure (Z i))
+    Nat.card_eq_fintype_card.symm
   refine ⟨e, fun n ↦ isOpen_iff_mem_nhds.2 fun x hx ↦ ?_⟩
   obtain ⟨j, hj, hxj⟩ := mem_iUnion₂.1 hx
-  -- Near `x ∈ Z (e j)` there are only points of `Z (e j)` and of sets whose closure contains `x`.
-  have hN : ∀ᶠ y in 𝓝 x, ∀ l, x ∉ closure (Z (e l)) → y ∉ closure (Z (e l)) :=
-    Filter.eventually_all.2 fun l ↦ by
-      by_cases hl : x ∈ closure (Z (e l))
-      · exact .of_forall fun _ h ↦ (h hl).elim
-      · filter_upwards [isClosed_closure.isOpen_compl.mem_nhds hl] with y hy _ using hy
-  filter_upwards [hN, (hZ (e j)).isOpen_coborder.mem_nhds (subset_coborder hxj)] with y hy hyj
-  obtain ⟨i, hi⟩ := mem_iUnion.1 (hcov.symm.subset (mem_univ y))
+  -- Near `x ∈ Z (e j)` there are only points of sets whose closure contains `x`.
+  have hN := (isOpen_sUnion_sep_mem_closure (finite_range Z) (by rwa [sUnion_range])
+    (forall_mem_range.2 fun i ↦ forall_mem_range.2 (hfr i)) x).mem_nhds
+      ⟨_, ⟨mem_range_self (e j), subset_closure hxj⟩, hxj⟩
+  filter_upwards [hN, (hZ (e j)).isOpen_coborder.mem_nhds (subset_coborder hxj)]
+    with y ⟨_, ⟨⟨i, rfl⟩, hxi⟩, hyi⟩ hyj
   obtain ⟨l, rfl⟩ := e.surjective i
   obtain hl | hl := lt_or_ge (l : ℕ) n
-  · exact mem_iUnion₂.2 ⟨l, hl, hi⟩
-  · have hxl : x ∈ closure (Z (e l)) := by
-      by_contra h
-      exact hy l h (subset_closure hi)
-    have hlj := hf (hfr _ _ ⟨x, hxj, hxl⟩) (he (Fin.le_def.2 (hj.le.trans hl)))
-    exact mem_iUnion₂.2 ⟨j, hj, coborder_inter_closure.subset ⟨hyj, hlj hi⟩⟩
+  · exact mem_iUnion₂.2 ⟨l, hl, hyi⟩
+  · -- `Z (e l)` comes after `Z (e j)`, so its closure is not larger.
+    have hjl := closure_minimal (hfr _ _ ⟨x, hxj, hxi⟩) isClosed_closure
+    have hlj : closure (Z (e l)) ⊆ closure (Z (e j)) := by_contra fun h ↦
+      (he j l ⟨hjl, h⟩).not_ge (Fin.le_def.2 (hj.le.trans hl))
+    exact mem_iUnion₂.2 ⟨j, hj, coborder_inter_closure.subset ⟨hyj, hlj (subset_closure hyi)⟩⟩
 
 end TauCeti
 

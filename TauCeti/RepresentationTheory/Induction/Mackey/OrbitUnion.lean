@@ -124,7 +124,11 @@ theorem exists_isOpen_mackeyOrbitUnion [SeparatelyContinuousMul G]
       range (mackeyCoset D.out H Q) = univ := eq_univ_of_forall fun t ↦ by
     obtain ⟨⟨D, u⟩, rfl⟩ := (mackeyQuotientEquiv H Q _ hr).surjective t
     exact mem_iUnion.2 ⟨D, u, (mackeyQuotientEquiv_apply H Q _ hr ⟨D, u⟩).symm⟩
-  obtain ⟨e, he⟩ := exists_equiv_fin_isOpen_biUnion_of_isLocallyClosed hcov (fun D ↦ h D.out)
+  have hU : IsOpen (⋃ D : DoubleCoset.Quotient (Q : Set G) (H : Set G),
+      range (mackeyCoset D.out H Q)) := by
+    rw [hcov]
+    exact isOpen_univ
+  obtain ⟨e, he⟩ := exists_equiv_fin_isOpen_biUnion_of_isLocallyClosed hU (fun D ↦ h D.out)
     fun _ _ ↦ range_mackeyCoset_subset_closure
   refine ⟨fun i ↦ (e i).out, by simpa only [hr] using e.bijective, fun n ↦ ?_⟩
   rw [coe_mackeyOrbitUnion]

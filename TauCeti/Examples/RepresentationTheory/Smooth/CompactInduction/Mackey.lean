@@ -20,9 +20,10 @@ and `Q` have a single double coset, every vector of the compact induction from `
 extends uniquely to one from `H` to `G`.
 
 If a closed subgroup `B` has exactly two double cosets `B w B` and `B` in `G`, as a Borel subgroup
-of `GL₂` has, then listing the big cell first gives open unions of orbits. The Mackey filtration of
-the restriction to `B` of `c-Ind_B^G σ` then has two graded pieces: the vectors supported in the big
-cell form the subrepresentation `c-Ind_{B ∩ w B w⁻¹}^B (w · σ)`, and the quotient is `σ`.
+of `GL₂` has, then listing the big cell first gives open unions of orbits. If moreover `G` is
+locally profinite, `B` is σ-compact and `σ` is smooth, the Mackey filtration of the restriction to
+`B` of `c-Ind_B^G σ` has two graded pieces: the vectors supported in the big cell form the
+subrepresentation `c-Ind_{B ∩ w B w⁻¹}^B (w · σ)`, and the quotient is `σ`.
 -/
 
 public section
@@ -116,8 +117,10 @@ example (hB : IsClosed (B : Set G))
       induction u using QuotientGroup.induction_on with | H u =>
       simp
     rw [h₂, h₁, SubMulAction.coe_top, ← compl_eq_univ_sdiff, Fin.val_one] at h
+    -- `G ⧸ B` is Hausdorff because `B` is closed.
     have := hB
-    exact compl_compl (mackeyOrbitUnion B B ![w, 1] 1 : Set (G ⧸ B)) ▸ h ▸ isOpen_compl_singleton
+    rw [← isClosed_compl_iff, ← h]
+    exact isClosed_singleton
   | n + 2 =>
     rw [mackeyOrbitUnion_eq_top hw.surjective (by lia)]
     simp

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.Coset.InvPreimage
 public import TauCeti.GroupTheory.DoubleCoset.Finite
 public import TauCeti.GroupTheory.TransversalWord
 public import TauCeti.RepresentationTheory.Induction.Character
@@ -57,6 +58,8 @@ conjugate Mackey subgroup (`TauCeti.mackeySubgroup_conj`).  The splitting
 
 ## Main statements
 
+* `TauCeti.mem_invCosetPreimage_range_mackeyCoset_iff`: the preimage of the `K`-orbit of `sH` under
+  `g ↦ g⁻¹ H` is the double coset `H s⁻¹ K`.
 * `TauCeti.index_eq_sum_relIndex_mackeySubgroup`: `[G : H] = ∑_{KsH} [K : K ⊓ sHs⁻¹]`.
 * `TauCeti.mackeyClassFun_mem_classFunction`: the conjugate of a class function is one.
 * `Subgroup.indClassFun_mackey`: the Mackey decomposition for induced class functions.
@@ -162,6 +165,24 @@ theorem doubleCosetMk_eq_of_mem_range_mackeyCoset {s s' : G} {H K : Subgroup G} 
   rw [eq_comm, mackeyCoset_mk, mackeyCoset_mk, QuotientGroup.eq] at hv
   exact DoubleCoset.eq.mpr ⟨(v : G)⁻¹ * u, K.mul_mem (K.inv_mem v.property) u.property, _, hv,
     by group⟩
+
+/-- The preimage under `g ↦ g⁻¹ H` of the orbit of `sH` under `K` is the double coset `H s⁻¹ K`. -/
+theorem mem_invCosetPreimage_range_mackeyCoset_iff {s : G} {H K : Subgroup G} {x : G} :
+    x ∈ H.invCosetPreimage (Set.range (mackeyCoset s H K)) ↔
+      ∃ (h : H) (k : K), h * s⁻¹ * k = x := by
+  rw [Subgroup.mem_invCosetPreimage]
+  constructor
+  · rintro ⟨w, hw⟩
+    induction w using QuotientGroup.induction_on with | H w =>
+    rw [mackeyCoset_mk, QuotientGroup.eq] at hw
+    exact ⟨⟨_, hw⟩⁻¹, w⁻¹, by simp [mul_assoc]⟩
+  · rintro ⟨h, k, rfl⟩
+    exact ⟨((k⁻¹ : K) : K ⧸ _), by rw [mackeyCoset_mk, QuotientGroup.eq]; simp [mul_assoc]⟩
+
+/-- The preimage under `g ↦ g⁻¹ H` of the orbit of `sH` under `K` contains `s⁻¹ k` for `k ∈ K`. -/
+theorem inv_mul_mem_invCosetPreimage_range_mackeyCoset (s : G) (H : Subgroup G) {K : Subgroup G}
+    (k : K) : s⁻¹ * (k : G) ∈ H.invCosetPreimage (Set.range (mackeyCoset s H K)) :=
+  mem_invCosetPreimage_range_mackeyCoset_iff.2 ⟨1, k, by simp⟩
 
 /-- The map `(D, u) ↦ mackeyCoset (r D) H K u` behind `TauCeti.mackeyQuotientEquiv` is injective:
 equal values force the same double coset, and then the same coset of the Mackey subgroup. -/
