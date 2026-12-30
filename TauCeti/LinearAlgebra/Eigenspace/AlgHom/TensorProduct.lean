@@ -1,0 +1,104 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.LinearAlgebra.Eigenspace.AlgHom
+public import TauCeti.LinearAlgebra.Eigenspace.Transport
+public import TauCeti.RingTheory.GradedAlgebra.MulEquiv
+
+/-!
+# Multiplication of eigenspaces of an algebra endomorphism
+
+For an algebra endomorphism `f`, multiplication sends the tensor product of its `a`- and
+`b`-eigenspaces to its `a * b`-eigenspace. The map commutes with equivariant algebra maps.
+Multiplication is an equivalence
+when the first space contains a unit and all fixed elements are scalars.
+
+This gives the degree-one tensor step in the change of uniformizer of Fargues–Fontaine,
+*Courbes et fibrés vectoriels en théorie de Hodge p-adique*, Astérisque 406, §6.1.
+-/
+
+public noncomputable section
+
+open TensorProduct Module.End TauCeti
+
+namespace AlgHom
+
+variable {R A B : Type*} [CommRing R] [Ring A] [Algebra R A]
+
+-- By `toMul_add` and `toMul_ofMul`, the target degree `(.ofMul a + .ofMul b).toMul`
+-- is definitionally `a * b`, so the codomains agree.
+/-- Equivariant algebra maps preserve multiplication of eigenspaces. -/
+theorem eigenspaceMapOfComp_comp_gradedMulMap [Ring B] [Algebra R B] (g : A →ₐ[R] B)
+    {f : A →ₐ[R] A} {k : B →ₐ[R] B}
+    (hc : k.toLinearMap.comp g.toLinearMap = g.toLinearMap.comp f.toLinearMap) (a b : R) :
+    (g.toLinearMap.eigenspaceMapOfComp hc (a * b)).comp
+      (gradedMulMap (fun r : Additive R ↦ eigenspace f.toLinearMap r.toMul)
+        (.ofMul a) (.ofMul b)) =
+      (gradedMulMap (fun r : Additive R ↦ eigenspace k.toLinearMap r.toMul)
+        (.ofMul a) (.ofMul b)).comp
+        (TensorProduct.map (g.toLinearMap.eigenspaceMapOfComp hc a)
+          (g.toLinearMap.eigenspaceMapOfComp hc b)) := by
+  apply TensorProduct.ext'
+  intro x y
+  apply Subtype.ext
+  simp only [LinearMap.comp_apply, map_tmul, LinearMap.coe_eigenspaceMapOfComp_apply,
+    coe_gradedMulMap_tmul, toLinearMap_apply, map_mul]
+
+/-- Multiplication is an equivalence if the first eigenspace contains a unit
+and every fixed element is a scalar. -/
+def eigenspaceMulTensorEquiv (f : A →ₐ[R] A) {a : R} {u : Aˣ}
+    (hu : f u = a • (u : A)) (h : ∀ x : A, f x = x → ∃ r : R, algebraMap R A r = x)
+    (b : R) : eigenspace f.toLinearMap a ⊗[R] eigenspace f.toLinearMap b ≃ₗ[R]
+      eigenspace f.toLinearMap (a * b) := by
+  exact (TensorProduct.congr (eigenspaceEquivBot f hu h) (LinearEquiv.refl R _)).trans
+    ((eigenspace f.toLinearMap b).lTensorOne.trans (mulUnitEigenspaceEquiv f hu b))
+
+/-- The tensor equivalence acts by multiplication on pure tensors. -/
+@[simp]
+theorem coe_eigenspaceMulTensorEquiv_tmul (f : A →ₐ[R] A) {a : R} {u : Aˣ}
+    (hu : f u = a • (u : A)) (h : ∀ x : A, f x = x → ∃ r : R, algebraMap R A r = x)
+    (b : R) (x : eigenspace f.toLinearMap a) (y : eigenspace f.toLinearMap b) :
+    (eigenspaceMulTensorEquiv f hu h b (x ⊗ₜ y) : A) = x * y := by
+  -- mulMap uses the underlying submodule, whose elements are definitionally the same.
+  have hm := LinearMap.congr_fun
+    (Submodule.mulMap_one_left_eq (eigenspace f.toLinearMap b)).symm
+    (eigenspaceEquivBot f hu h x ⊗ₜ[R] y)
+  rw [Submodule.mulMap_tmul] at hm
+  simp only [eigenspaceMulTensorEquiv, LinearEquiv.trans_apply, TensorProduct.congr_tmul,
+    LinearEquiv.refl_apply, coe_mulUnitEigenspaceEquiv_apply]
+  refine (congrArg (fun z : A ↦ ↑u * z) hm).trans ?_
+  simp [← mul_assoc]
+
+-- By `toMul_add` and `toMul_ofMul`, the target degree `(.ofMul a + .ofMul b).toMul`
+-- is definitionally `a * b`, so the codomains agree.
+/-- The linear map underlying tensor multiplication is the graded multiplication map. -/
+@[simp]
+theorem eigenspaceMulTensorEquiv_toLinearMap (f : A →ₐ[R] A) {a : R} {u : Aˣ}
+    (hu : f u = a • (u : A)) (h : ∀ x : A, f x = x → ∃ r : R, algebraMap R A r = x)
+    (b : R) : (eigenspaceMulTensorEquiv f hu h b).toLinearMap =
+      gradedMulMap (fun r : Additive R ↦ eigenspace f.toLinearMap r.toMul)
+        (.ofMul a) (.ofMul b) := by
+  apply TensorProduct.ext'
+  intro x y
+  apply Subtype.ext
+  simp only [LinearEquiv.coe_toLinearMap, coe_eigenspaceMulTensorEquiv_tmul, coe_gradedMulMap_tmul]
+
+/-- The inverse places the given unit in the first factor and divides the second by it. -/
+@[simp]
+theorem eigenspaceMulTensorEquiv_symm_apply (f : A →ₐ[R] A) {a : R} {u : Aˣ}
+    (hu : f u = a • (u : A)) (h : ∀ x : A, f x = x → ∃ r : R, algebraMap R A r = x)
+    (b : R) (z : eigenspace f.toLinearMap (a * b)) :
+    (eigenspaceMulTensorEquiv f hu h b).symm z =
+      (⟨u, mem_eigenspace_iff.mpr hu⟩ : eigenspace f.toLinearMap a) ⊗ₜ
+        (mulUnitEigenspaceEquiv f hu b).symm z := by
+  apply (eigenspaceMulTensorEquiv f hu h b).injective
+  rw [LinearEquiv.apply_symm_apply]
+  apply Subtype.ext
+  rw [coe_eigenspaceMulTensorEquiv_tmul, coe_mulUnitEigenspaceEquiv_symm_apply]
+  simp [← mul_assoc]
+
+end AlgHom
