@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import Mathlib.LinearAlgebra.DirectSum.Finite
 public import TauCeti.Algebra.Module.GradedModule.DirectSum
 public import TauCeti.RepresentationTheory.GaloisGerb.Linear
@@ -39,23 +38,32 @@ private theorem hasCoproductGerbRep {ι : Type} [Finite ι]
   let := MulSemiringAction.compHom K S.rightHom
   let M := fun i ↦ (V i).toEquivariant
   let G := fun i ↦ (V i).grading
+  have mem (x : X) (z : ⨁ i, M i) :
+      z ∈ (InternalGrading.directSum G).piece x ↔
+        ∀ i, DirectSum.component K ι (fun j ↦ M j) i z ∈ (G i).piece x := by
+    rw [InternalGrading.directSum_piece, InternalGrading.mem_directSumPiece_iff]
+    simp only [← DirectSum.apply_eq_component]
   let W : GerbRep.{f, k, x, e, v} S rho :=
     { toEquivariant := EquivariantModuleCat.directSum M
       finite := Module.Finite.instDirectSum (fun i ↦ ↥(M i))
-      grading := ⟨InternalGrading.directSumPiece G, InternalGrading.isInternal_directSumPiece G⟩
+      grading := InternalGrading.directSum G
       inl_smul := by
         intro x d z hz
-        have h := (InternalGrading.mem_directSumPiece_iff G x z).mp hz
-        exact DFinsupp.ext fun i ↦ (V i).inl_smul x d _ (h i)
+        refine DirectSum.ext_component K (M := fun i ↦ M i) fun i ↦ ?_
+        rw [EquivariantModuleCat.directSum_component_smul M]
+        exact ((V i).inl_smul x d _ ((mem x z).mp hz i)).trans
+          (map_smul (DirectSum.component K ι (fun j ↦ M j) i) (d (.ofAdd x) : K) z).symm
       smul_mem := by
         intro a x z hz
-        have h := (InternalGrading.mem_directSumPiece_iff G x z).mp hz
-        exact (InternalGrading.mem_directSumPiece_iff G _ _).mpr fun i ↦
-          (V i).smul_mem a x _ (h i) }
+        refine (mem _ _).mpr fun i ↦ ?_
+        rw [EquivariantModuleCat.directSum_component_smul M]
+        exact (V i).smul_mem a x _ ((mem x z).mp hz i) }
+  have piece (x : X) : W.grading.piece x = InternalGrading.directSumPiece G x :=
+    InternalGrading.directSum_piece G x
   let incl : ∀ i, V i ⟶ W := fun i ↦
     ⟨EquivariantModuleCat.directSum.ι.{0, v} M i, by
       intro x z hz
-      rw [EquivariantModuleCat.directSum.ι_hom_apply]
+      rw [EquivariantModuleCat.directSum.ι_hom_apply, piece]
       exact InternalGrading.lof_mem_directSumPiece G x i ⟨z, hz⟩⟩
   let desc (s : Cofan V) : W ⟶ s.pt :=
     ⟨EquivariantModuleCat.directSum.desc.{0, v} (fun i ↦ (s.inj i).hom), by
@@ -65,6 +73,7 @@ private theorem hasCoproductGerbRep {ι : Type} [Finite ι]
         exact DirectSum.linearMap_ext K fun i ↦ LinearMap.ext fun y ↦
           (EquivariantModuleCat.directSum.desc_hom_lof.{0, v} (fun j ↦ (s.inj j).hom) i y).trans
             (DirectSum.toModule_lof (φ := fun j ↦ (s.inj j).hom.hom) K i y).symm
+      rw [piece] at hz
       rw [h]
       exact InternalGrading.toModule_mem_of_mem_directSumPiece G s.pt.grading.piece
         (fun i ↦ (s.inj i).hom.hom) (fun i _ h ↦ (s.inj i).mapsTo x h) hz⟩
