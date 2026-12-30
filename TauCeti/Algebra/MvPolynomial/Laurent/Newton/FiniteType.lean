@@ -48,16 +48,18 @@ variable [CommRing R] {φ : LaurentRing R K}
 /-- **Splitting off part of an optimal combination.** Let `m = ∑ b_t t` be a nonnegative combination
 of exponents of `φ` with `∑ b_t` the Newton height of `m`, and let `m' = ∑ b'_t t` with
 `0 ≤ b'_t ≤ b_t` be a lattice point. Then `m'` has Newton height `∑ b'_t`, and in the Newton graded
-ring `x^m = x^{m'} · x^{m''}`, where `m'' = m - m'` has Newton height `h(m) - h(m')`. -/
+ring `x^m = x^{m'} · x^{m''}`, where the lattice point `m''` with `m' + m'' = m` has Newton height
+`h(m) - h(m')`. -/
 theorem exists_basis_eq_basis_mul_basis {m m' : newtonConeMonoid φ} {b b' : (K →₀ ℤ) → ℝ}
     (hb' : ∀ t ∈ φ.coeff.support, 0 ≤ b' t) (hle : ∀ t ∈ φ.coeff.support, b' t ≤ b t)
     (hbm : ∑ t ∈ φ.coeff.support, b t • latticePoint t = latticePoint (m : K →₀ ℤ))
     (hbg : ∑ t ∈ φ.coeff.support, b t = gauge (newtonPolytope φ) (latticePoint (m : K →₀ ℤ)))
     (hbm' : ∑ t ∈ φ.coeff.support, b' t • latticePoint t = latticePoint (m' : K →₀ ℤ)) :
     gauge (newtonPolytope φ) (latticePoint (m' : K →₀ ℤ)) = ∑ t ∈ φ.coeff.support, b' t ∧
-      ∃ m'' : newtonConeMonoid φ, gauge (newtonPolytope φ) (latticePoint (m'' : K →₀ ℤ)) =
-        gauge (newtonPolytope φ) (latticePoint (m : K →₀ ℤ)) -
-          gauge (newtonPolytope φ) (latticePoint (m' : K →₀ ℤ)) ∧
+      ∃ m'' : newtonConeMonoid φ, m' + m'' = m ∧
+        gauge (newtonPolytope φ) (latticePoint (m'' : K →₀ ℤ)) =
+          gauge (newtonPolytope φ) (latticePoint (m : K →₀ ℤ)) -
+            gauge (newtonPolytope φ) (latticePoint (m' : K →₀ ℤ)) ∧
         basis φ m = basis φ m' * basis φ m'' := by
   have hsub : ∑ t ∈ φ.coeff.support, (b - b') t • latticePoint t =
       latticePoint ((m : K →₀ ℤ) - (m' : K →₀ ℤ)) := by
@@ -79,22 +81,23 @@ theorem exists_basis_eq_basis_mul_basis {m m' : newtonConeMonoid φ} {b b' : (K 
     exact gauge_convexHull_insert_zero_sum_smul_eq_of_le hsub0
       (fun t ht ↦ sub_le_self _ (hb' t ht)) hopt
   have hadd : m' + ⟨(m : K →₀ ℤ) - (m' : K →₀ ℤ), hmem⟩ = m := Subtype.ext (add_sub_cancel _ _)
-  refine ⟨hm', ⟨_, hmem⟩, hm'', ?_⟩
+  refine ⟨hm', ⟨_, hmem⟩, hadd, hm'', ?_⟩
   rw [basis_mul, hadd, ite_eq_left (by rw [hm'', add_sub_cancel])]
 
 /-- **Splitting off an exponent of `φ`.** Let `m = ∑ b_t t` be a nonnegative combination of
 exponents of `φ` with `∑ b_t` the Newton height of `m`. An exponent `t` with `b_t ≥ 1` has Newton
-height `1`, and in the Newton graded ring `x^m = x^t · x^{m'}`, where `m' = m - t` has Newton height
-one less than `m`. -/
+height `1`, and in the Newton graded ring `x^m = x^t · x^{m'}`, where the lattice point `m'` with
+`t + m' = m` has Newton height one less than `m`. -/
 theorem exists_basis_eq_basis_mul_basis_of_one_le {m t : newtonConeMonoid φ} {b : (K →₀ ℤ) → ℝ}
     (hb : ∀ i ∈ φ.coeff.support, 0 ≤ b i)
     (hbm : ∑ i ∈ φ.coeff.support, b i • latticePoint i = latticePoint (m : K →₀ ℤ))
     (hbg : ∑ i ∈ φ.coeff.support, b i = gauge (newtonPolytope φ) (latticePoint (m : K →₀ ℤ)))
     (ht : (t : K →₀ ℤ) ∈ φ.coeff.support) (hbt : 1 ≤ b t) :
     gauge (newtonPolytope φ) (latticePoint (t : K →₀ ℤ)) = 1 ∧
-      ∃ m' : newtonConeMonoid φ, gauge (newtonPolytope φ) (latticePoint (m' : K →₀ ℤ)) =
-        gauge (newtonPolytope φ) (latticePoint (m : K →₀ ℤ)) - 1 ∧
-          basis φ m = basis φ t * basis φ m' := by
+      ∃ m' : newtonConeMonoid φ, t + m' = m ∧
+        gauge (newtonPolytope φ) (latticePoint (m' : K →₀ ℤ)) =
+          gauge (newtonPolytope φ) (latticePoint (m : K →₀ ℤ)) - 1 ∧
+        basis φ m = basis φ t * basis φ m' := by
   classical
   obtain ⟨ht1, h⟩ := exists_basis_eq_basis_mul_basis (m' := t) (b' := Pi.single (t : K →₀ ℤ) 1)
     (fun i _ ↦ by rw [Pi.single_apply]; split_ifs <;> simp)
@@ -127,7 +130,7 @@ theorem adjoin_basis_image_eq_top (φ : LaurentRing R K) :
       -- the coefficients add up to more than their number, so one of them is at least `1`
       obtain ⟨t, ht, hbt⟩ : ∃ t ∈ φ.coeff.support, 1 < b t :=
         exists_lt_of_sum_lt (by simpa [hbg] using hsmall)
-      obtain ⟨ht1, m', hm', h⟩ :=
+      obtain ⟨ht1, m', -, hm', h⟩ :=
         exists_basis_eq_basis_mul_basis_of_one_le
           (t := ⟨t, mem_newtonConeMonoid_of_mem_support ht⟩) hb hbm hbg ht hbt.le
       rw [h]

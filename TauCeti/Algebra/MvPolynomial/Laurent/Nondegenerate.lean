@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.MvPolynomial.Laurent.EulerDerivation
 public import TauCeti.Algebra.MvPolynomial.Laurent.Newton.Polytope
 public import TauCeti.Analysis.Convex.Exposed
+import TauCeti.Analysis.Convex.Exposed.FiniteDimensional
 
 /-!
 # Face polynomials and Newton nondegeneracy of a Laurent polynomial
@@ -187,32 +188,18 @@ variable [Semiring R] {φ : LaurentRing R K} {σ : Set (K → ℝ)}
 
 /-- A linear functional bounded above by `c` on the Newton polytope exposes the face where it takes
 the value `c`. The functional need not be continuous, which matters for infinitely many variables:
-on `Δ(φ)` it agrees with one depending only on the finitely many variables occurring in `φ`. -/
+`Δ(φ)` spans a finite-dimensional subspace, and on it the functional agrees with a continuous
+one. -/
 theorem _root_.Module.Dual.isExposed_newtonPolytope_setOf_apply_eq (l : Module.Dual ℝ (K → ℝ))
     {c : ℝ} (hl : ∀ x ∈ newtonPolytope φ, l x ≤ c) :
     IsExposed ℝ (newtonPolytope φ) {x | x ∈ newtonPolytope φ ∧ l x = c} := by
-  classical
-  let J : Finset K := φ.coeff.support.biUnion Finsupp.support
-  let l' : StrongDual ℝ (K → ℝ) :=
-    ∑ i ∈ J, l (Pi.single i 1) • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ ↦ ℝ) i
-  have hl' : newtonPolytope φ ⊆ (LinearMap.eqLocus l'.toLinearMap l : Set (K → ℝ)) := by
-    refine newtonPolytope_subset_of_convex (Submodule.convex _) (zero_mem _) fun m hm ↦ ?_
-    have hmJ : latticePoint m = ∑ i ∈ J, (m i : ℝ) • (Pi.single i 1 : K → ℝ) := by
-      ext j
-      have hj : j ∉ J → m j = 0 := fun hj ↦ Finsupp.notMem_support_iff.1 fun h ↦
-        hj (Finset.mem_biUnion.2 ⟨m, hm, h⟩)
-      simpa [Pi.single_apply, eq_comm (a := (0 : ℝ))] using hj
-    have h1 : l' (latticePoint m) = ∑ i ∈ J, l (Pi.single i 1) * m i := by simp [l']
-    have h2 : l (latticePoint m) = ∑ i ∈ J, l (Pi.single i 1) * m i := by
-      rw [hmJ, map_sum]
-      simp [mul_comm]
-    exact h1.trans h2.symm
-  have h := ContinuousAffineMap.isExposed_setOf_eq_of_le l'.toContinuousAffineMap (c := c)
-    fun x hx ↦ (hl' hx).trans_le (hl x hx)
-  have hset : {x | x ∈ newtonPolytope φ ∧ l x = c} = {x | x ∈ newtonPolytope φ ∧ l' x = c} :=
-    Set.ext fun x ↦ and_congr_right fun hx ↦ Eq.congr_left (hl' hx).symm
-  rw [hset]
-  exact h
+  have hle : Submodule.span ℝ (newtonPolytope φ) ≤
+      Submodule.span ℝ (latticePoint '' φ.coeff.support) :=
+    Submodule.span_le.2 <| newtonPolytope_subset_of_convex (Submodule.convex _) (zero_mem _)
+      fun m hm ↦ Submodule.subset_span ⟨m, hm, rfl⟩
+  have := FiniteDimensional.span_of_finite ℝ (φ.coeff.support.finite_toSet.image latticePoint)
+  have := Submodule.finiteDimensional_of_le hle
+  exact l.isExposed_setOf_apply_eq_of_finiteDimensional_span hl
 
 /-- A nonempty exposed face of the Newton polytope not containing the origin contains an exponent
 of `φ`. -/

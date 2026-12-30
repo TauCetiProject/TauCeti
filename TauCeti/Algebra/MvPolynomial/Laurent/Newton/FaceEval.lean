@@ -221,7 +221,7 @@ private theorem mem_nonvanishing_of_pos {m t : newtonConeMonoid φ} (hm : m ∈ 
     t ∈ nonvanishing χ ∧ gauge (newtonPolytope φ) (latticePoint (t : K →₀ ℤ)) = 1 := by
   obtain ⟨n, hn⟩ := Archimedean.arch 1 hbt
   have hnm : n • m ∈ nonvanishing χ := nsmul_mem hm n
-  obtain ⟨h1, m', -, h⟩ := exists_basis_eq_basis_mul_basis_of_one_le (m := n • m) (t := t)
+  obtain ⟨h1, m', -, -, h⟩ := exists_basis_eq_basis_mul_basis_of_one_le (m := n • m) (t := t)
     (b := fun i ↦ n • b i) (fun i hi ↦ nsmul_nonneg (hb i hi) n)
     (by simp only [smul_assoc, ← smul_sum, hbm, AddSubmonoidClass.coe_nsmul, map_nsmul])
     (by rw [← smul_sum, hbg, AddSubmonoidClass.coe_nsmul, gauge_newtonPolytope_nsmul]) ht hn
@@ -310,7 +310,7 @@ private theorem mem_nonvanishing_of_apply_eq_gauge {l : Module.Dual ℝ (K → �
     simp only [c]
     rw [← sum_filter, smul_sum]
     simp only [nsmul_eq_mul, mul_one, E]
-  obtain ⟨-, m', -, hmul⟩ := exists_basis_eq_basis_mul_basis hb hbc hcm hcg hbm
+  obtain ⟨-, m', -, -, hmul⟩ := exists_basis_eq_basis_mul_basis hb hbc hcm hcg hbm
   have hnS := nsmul_mem hS n
   rw [mem_nonvanishing, hmul, map_mul] at hnS
   exact left_ne_zero_of_mul hnS
@@ -337,6 +337,9 @@ private theorem mem_nonvanishing_iff_apply_eq_gauge {l : Module.Dual ℝ (K → 
 private noncomputable def nonvanishingHom : nonvanishing χ →+ (K →₀ ℤ) :=
   (newtonConeMonoid φ).subtype.comp (nonvanishing χ).subtype
 
+private theorem nonvanishingHom_apply (m : nonvanishing χ) :
+    nonvanishingHom χ m = ((m : newtonConeMonoid φ) : K →₀ ℤ) := (rfl)
+
 /-- The span of `S` is finitely generated: only the variables occurring in `φ` occur in `S`. -/
 private theorem fg_span_range_nonvanishingHom :
     (Submodule.span ℤ (Set.range (nonvanishingHom χ))).FG := by
@@ -359,9 +362,9 @@ private theorem fg_span_range_nonvanishingHom :
 of a cone. -/
 private theorem isTorsionFree_quotient_span_range_nonvanishingHom :
     Module.IsTorsionFree ℤ ((K →₀ ℤ) ⧸ Submodule.span ℤ (Set.range (nonvanishingHom χ))) := by
-  obtain ⟨l, hl, h⟩ := exists_dual_eq_one_iff χ
-  have hS := mem_nonvanishing_iff_apply_eq_gauge χ hl h
   set f := nonvanishingHom χ
+  have hf (m : nonvanishing χ) : f m = ((m : newtonConeMonoid φ) : K →₀ ℤ) :=
+    nonvanishingHom_apply χ m
   -- the elements of the span are the differences of two elements of `S`
   have hdiff (x : K →₀ ℤ) (hx : x ∈ Submodule.span ℤ (Set.range f)) :
       ∃ a b, x = f a - f b := by
@@ -388,16 +391,16 @@ private theorem isTorsionFree_quotient_span_range_nonvanishingHom :
     rw [hy, map_nsmul, Nat.cast_smul_eq_nsmul]
   have hpos : (0 : ℝ) < (n + 1 : ℕ) := by positivity
   have hyC : x + f b ∈ newtonConeMonoid φ := by
-    have := mem_newtonConeMonoid.1 (a + n • b).val.property
-    exact mem_newtonConeMonoid.2 (((ConvexCone.hull ℝ (newtonPolytope φ)).smul_mem_iff hpos).1
-      (hyR ▸ this))
+    rw [mem_newtonConeMonoid, ← (ConvexCone.hull ℝ (newtonPolytope φ)).smul_mem_iff hpos, ← hyR, hf]
+    exact mem_newtonConeMonoid.1 (a + n • b : nonvanishing χ).val.property
   have hyS : (⟨x + f b, hyC⟩ : newtonConeMonoid φ) ∈ nonvanishing χ := by
-    have := (hS _).1 (a + n • b).property
-    refine (hS _).2 (mul_left_cancel₀ hpos.ne' ?_)
-    rw [← smul_eq_mul, ← map_smul, ← smul_eq_mul, ← gauge_smul_of_nonneg hpos.le, ← hyR]
-    exact this
+    have hny : (n + 1) • (⟨x + f b, hyC⟩ : newtonConeMonoid φ) = (a + n • b : nonvanishing χ) :=
+      Subtype.ext (by rw [AddSubmonoidClass.coe_nsmul, ← hf, hy])
+    have h := (mem_nonvanishing χ).1 (a + n • b : nonvanishing χ).property
+    rw [← hny, basis_nsmul, map_pow, pow_ne_zero_iff n.succ_ne_zero] at h
+    exact (mem_nonvanishing χ).2 h
   rw [← add_sub_cancel_right x (f b)]
-  exact sub_mem (Submodule.subset_span ⟨⟨_, hyS⟩, rfl⟩) (Submodule.subset_span ⟨b, rfl⟩)
+  exact sub_mem (Submodule.subset_span ⟨⟨_, hyS⟩, hf _⟩) (Submodule.subset_span ⟨b, rfl⟩)
 
 /-- **Classification of the points of the Newton graded ring.** Every point of `gr` with values in a
 field is the evaluation at a point `z` of the torus along the face of `Δ(φ)` cut out by `l = 1`, for
@@ -417,15 +420,18 @@ theorem _root_.AlgHom.exists_eq_faceEval :
   have := isTorsionFree_quotient_span_range_nonvanishingHom χ
   obtain ⟨ψ, hψ⟩ := AddMonoidHom.exists_comp_eq_of_injective_of_isTorsionFree hf
     (fg_span_range_nonvanishingHom χ) u
-  let ψ' : Multiplicative (K →₀ ℤ) →* Ωˣ := AddMonoidHom.toMultiplicativeLeft ψ
-  refine ⟨l, hl, freeAbelianCharEquiv ψ',
+  refine ⟨l, hl, freeAbelianCharEquiv (AddMonoidHom.toMultiplicativeLeft ψ),
     AlgHom.toLinearMap_injective <| (basis φ).ext fun m ↦ ?_⟩
   rw [AlgHom.toLinearMap_apply, AlgHom.toLinearMap_apply, Module.Dual.faceEval_basis]
   split_ifs with hm
-  · have hu := congrArg (fun a ↦ (a.toMul : Ω)) (DFunLike.congr_fun hψ ⟨m, (hS m).2 hm⟩)
+  · have hmem := (hS m).2 hm
+    have hu := DFunLike.congr_fun hψ ⟨m, hmem⟩
+    have hum : u ⟨m, hmem⟩ = .ofMul (Units.mk0 (χ (basis φ m)) ((mem_nonvanishing χ).1 hmem)) := by
+      simp only [u, AddMonoidHom.coe_mk, ZeroHom.coe_mk]
+    rw [AddMonoidHom.comp_apply, nonvanishingHom_apply, hum] at hu
     rw [aeval_single, one_smul, ← freeAbelianCharEquiv_symm_apply_ofAdd,
-      MulEquiv.symm_apply_apply]
-    exact hu.symm
+      MulEquiv.symm_apply_apply, AddMonoidHom.toMultiplicativeLeft_apply_apply, toAdd_ofAdd, hu,
+      toMul_ofMul, Units.val_mk0]
   · exact not_not.1 fun h ↦ hm ((hS m).1 h)
 
 end Classification

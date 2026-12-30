@@ -206,17 +206,25 @@ theorem IsNewtonNondegenerate.finite_quotient (h : IsNewtonNondegenerate φ) :
       fun χ hχ ↦ isNewtonNondegenerate_iff_forall_algHom.1 h χ
         (fun i ↦ hχ (Ideal.subset_span ⟨i, rfl⟩)) m hm
     refine ⟨Polynomial.X ^ n, Polynomial.monic_X_pow n, ?_⟩
-    rw [Polynomial.eval₂_X_pow, ← map_pow]
+    rw [Polynomial.eval₂_X_pow, ← map_pow, Ideal.Quotient.mkₐ_eq_mk]
     exact Ideal.Quotient.eq_zero_iff_mem.2 hn
-  have hle : ⊤ ≤ (integralClosure k (NewtonGraded φ ⧸ I)).toSubmodule.comap
-      (Ideal.Quotient.mkₐ k I).toLinearMap := by
-    rw [← (basis φ).span_eq, Submodule.span_le]
-    rintro _ ⟨m, rfl⟩
-    exact hint m
+  -- the monomials span `gr`, and integral elements are closed under linear combinations
   have : Algebra.IsIntegral k (NewtonGraded φ ⧸ I) := by
     refine ⟨fun x ↦ ?_⟩
     obtain ⟨x, rfl⟩ := Ideal.Quotient.mkₐ_surjective k I x
-    exact hle (Submodule.mem_top (x := x))
+    induction (basis φ).mem_span x using Submodule.span_induction with
+    | mem x hx =>
+      obtain ⟨m, rfl⟩ := hx
+      exact hint m
+    | zero =>
+      rw [map_zero]
+      exact isIntegral_zero
+    | add x y _ _ hx hy =>
+      rw [map_add]
+      exact hx.add hy
+    | smul c x _ hx =>
+      rw [map_smul]
+      exact hx.smul c
   exact Algebra.IsIntegral.finite
 
 /-- **Kouchnirenko's criterion.** Over an algebraically closed field, a Laurent polynomial `φ` is
