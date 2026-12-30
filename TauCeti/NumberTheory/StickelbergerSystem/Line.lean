@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.MvPolynomial.PolynomialTwist
 public import TauCeti.NumberTheory.StickelbergerSystem.SingletonValuation
 public import TauCeti.NumberTheory.Cyclotomic.Stickelberger.Line
-public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Selmer.System
 public import TauCeti.RingTheory.Polynomial.Gauss.Valuation.OneAddXPowCongruence
 public import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
 import Mathlib.Algebra.BigOperators.Fin
@@ -37,6 +37,12 @@ Euler pairs are units. The congruence then bounds the valuation of `P_J` at some
 circle `v(x) = v(c)` with `0 ≤ v(c) ≤ v(p)` small enough against `N`: there
 `v(P_J(x)) ≤ β + 2r |J \ {P₀}| v(c)`.
 
+For a family of characters `χ_w` indexed by `J`, the multivariate polynomial is obtained by
+evaluating `Θ_J` against `∏_w (1 + X_w) ^ χ_w`. On the `P₀` coordinate line, where all other
+coordinates are zero, this polynomial specializes to `P_J` for `χ = χ_{P₀}`. Under the valuation
+hypotheses above, the bound therefore holds at a point with all coordinate valuations at least
+`v(c)`.
+
 ## Main results
 
 * `TauCeti.eval_evalMonoidAlgebra_one_add_X_pow`: the value of `P_Q` at an arbitrary point.
@@ -47,7 +53,6 @@ circle `v(x) = v(c)` with `0 ≤ v(c) ≤ v(p)` small enough against `N`: there
   of `P_J` with `P_{P₀}` times the cleared Euler product.
 * `TauCeti.IsStickelbergerSystem.exists_addValuation_eval_evalMonoidAlgebra_le`: the bound
   `v(P_J(x)) ≤ β + 2r |J \ {P₀}| v(c)` at some `x` with `v(x) = v(c)`.
-
 * `TauCeti.IsStickelbergerSystem.exists_addValuation_aeval_evalMonoidAlgebra_le`: under the same
   hypotheses for the character at `P₀`, the bound holds for the multivariate polynomial of a
   family of characters indexed by `J`, at a point with all coordinate valuations at least `v(c)`.
@@ -62,9 +67,10 @@ lsernau/grh-lean, Copyright 2026 Anthropic, PBC),
 `New.Selmer.StickelbergerSystem.exists_congruence_lineChar_element` and
 `New.Selmer.StickelbergerSystem.exists_point_ellVal_universalChar_le`. There the system is the
 concrete one on the norm-one class groups of a CM field, valued in the integral elements of an
-algebraic closure of `ℚ_ℓ`, the primes `J` are tied primes, and the point lies on a coordinate line
-of the polynomial character `∏_j (1 + X_j) ^ h_j`; here the system, the valuation and the
-hypotheses on `J` are abstract, and the statement is the one on the line.
+algebraic closure of `ℚ_ℓ`, and the primes `J` are tied primes. Here the system, the valuation and
+the hypotheses on `J` are abstract. The file proves the one-variable estimate and uses it to bound
+the multivariate evaluation of `∏_w (1 + X_w) ^ χ_w` on `Θ_J` by setting `X_{P₀} = x` and the
+other coordinates to zero.
 -/
 
 public section
