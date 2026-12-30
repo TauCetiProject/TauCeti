@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Group.ModularCharacter
 import Mathlib.Data.Finset.NoncommProd
+import TauCeti.MeasureTheory.Group.MapRestrict
 import TauCeti.MeasureTheory.Group.ModularCharacter
 
 /-!
@@ -52,13 +53,8 @@ private theorem modularCharacter_section {G H : Type*} [Group G] [TopologicalSpa
   let μ : Measure G := haar
   let ν : Measure H := (μ.restrict C).map f
   -- The image `ν` of Haar measure on `C` is left invariant and finite on compact sets.
-  have : ν.IsMulLeftInvariant := ⟨fun b ↦ by
-    have hμ : MeasurePreserving (s b * ·) (μ.restrict C) (μ.restrict C) := by
-      simpa only [preimage, hleft, ofPred_mem_eq] using
-        (measurePreserving_mul_left μ (s b)).restrict_preimage hC.measurableSet
-    have hcomp : (b * ·) ∘ f = f ∘ (s b * ·) := funext fun x ↦ by simp [hfs]
-    rw [map_map (measurable_const_mul b) hf.measurable, hcomp,
-      ← map_map hf.measurable (measurable_const_mul (s b)), hμ.map_eq]⟩
+  have : ν.IsMulLeftInvariant :=
+    isMulLeftInvariant_map_restrict μ hf.measurable fun b ↦ ⟨s b, hfs b, hleft b⟩
   have : IsFiniteMeasureOnCompacts ν := ⟨fun K hK ↦ by
     refine (measure_mono subset_closure).trans_lt ?_
     rw [map_apply hf.measurable isClosed_closure.measurableSet,

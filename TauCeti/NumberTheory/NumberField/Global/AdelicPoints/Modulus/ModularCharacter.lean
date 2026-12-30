@@ -35,6 +35,10 @@ computes their modular characters. The normalization is that of
 `MeasureTheory.Measure.modularCharacter`: the image of a left Haar measure `μ` under right
 translation by `x` is `Δ(x) • μ`.
 
+The product formula for `G(𝔸_{K,f})`, and its unimodularity for `G` reductive, are proved more
+generally when `K` is the fraction field of a Dedekind domain `R` with countably many primes and
+finite residue fields, in any characteristic.
+
 Since `K` has characteristic zero, `G` is smooth, so the modular character of `G` over a completion
 of `K` is the normalized absolute value of `det Ad`. The group `G(K_∞)` is the product of the groups
 `G(K_w)` over the infinite places, and `G(𝔸_{K,f})` is the restricted product of the groups `G(K_v)`
@@ -84,10 +88,8 @@ universe u
 
 namespace TauCeti.AdelicPoints
 
-variable {K H : Type u} [Field K] [NumberField K] [CommRing H] [HopfAlgebra K H]
-  [Algebra.FiniteType K H]
+variable {K H : Type u} [Field K] [CommRing H] [HopfAlgebra K H] [Algebra.FiniteType K H]
 
-omit [NumberField K] in
 /-- **The modular character of the points at an infinite place** `w` is the normalized absolute
 value of the determinant of the adjoint action: `Δ(g) = |det Ad(g)|_w`. -/
 theorem coe_modularCharacter_infiniteLocalPoints (w : InfinitePlace K)
@@ -97,10 +99,16 @@ theorem coe_modularCharacter_infiniteLocalPoints (w : InfinitePlace K)
   rw [PointTopology.coe_modularCharacter_eq_norm_det_adjointRepresentation_pow,
     InfinitePlace.Completion.finrank_real, InfinitePlace.completionNormalizedAbsValue_apply]
 
+section DedekindDomain
+
+variable {R : Type*} [CommRing R] [IsDedekindDomain R] [Algebra R K] [IsFractionRing R K]
+
 /-- **The modular character of the points at a finite place** `v` is the normalized absolute value
-of the determinant of the adjoint action: `Δ(g) = ‖det Ad(g)‖_v`. -/
-theorem modularCharacter_localPoints (v : HeightOneSpectrum (𝓞 K))
-    (g : LocalPoints (𝓞 K) K H v) :
+of the determinant of the adjoint action: `Δ(g) = ‖det Ad(g)‖_v`. Here `K` is the fraction field, of
+characteristic `0`, of a Dedekind domain `R` with finite quotients, and `v` is a height-one prime
+of `R`. -/
+theorem modularCharacter_localPoints [CharZero K] [Ring.HasFiniteQuotients R]
+    (v : HeightOneSpectrum R) (g : LocalPoints R K H v) :
     modularCharacter g =
       ‖LinearMap.det (Derivation.adjointRepresentation K H (v.adicCompletion K) g)‖₊ := by
   -- `H` is smooth over `K` by Cartier's theorem.
@@ -109,6 +117,23 @@ theorem modularCharacter_localPoints (v : HeightOneSpectrum (𝓞 K))
   rw [LocalIntegration.modularCharacter_eq_adjointModulus, LocalIntegration.adjointModulus_apply,
     v.normalizedAbsoluteValue_adicCompletion_eq_nnnorm]
 
+/-- **The modular character of the finite adelic points** is the finitary product of those of the
+groups `G(K_v)`, over the fraction field `K` of a Dedekind domain `R` with countably many primes and
+finite residue fields. The field `K` may have positive characteristic. -/
+theorem modularCharacter_finiteAdelicPoints [Countable (HeightOneSpectrum R)]
+    [∀ v : HeightOneSpectrum R, Finite (R ⧸ v.asIdeal)] (x : FiniteAdelicPoints R K H) :
+    modularCharacter x = ∏ᶠ v, modularCharacter (finiteLocalProjection R K H v x) := by
+  obtain ⟨M⟩ := IntegralModel.SIntegerModel.nonempty (R := R) (K := K) (H := H) ∅
+  let e := M.restrictedProductContinuousMulEquiv Set.finite_empty
+  have := M.fact_isOpen_level
+  have := e.symm.toHomeomorph.isClosedEmbedding.locallyCompactSpace
+  rw [← e.modularCharacter_apply, RestrictedProduct.modularCharacter_eq_finprod]
+  simp [e]
+
+end DedekindDomain
+
+variable [NumberField K]
+
 /-- **The modular character of the infinite points** is the product of those of the groups
 `G(K_w)`. -/
 theorem modularCharacter_infinitePoints (x : InfinitePoints K H) :
@@ -116,23 +141,14 @@ theorem modularCharacter_infinitePoints (x : InfinitePoints K H) :
   rw [← (infinitePointsContinuousMulEquiv K H).modularCharacter_apply, Measure.modularCharacter_pi]
   simp_rw [infinitePointsContinuousMulEquiv_apply]
 
-/-- **The modular character of the finite adelic points** is the finitary product of those of the
-groups `G(K_v)`. -/
-theorem modularCharacter_finiteAdelicPoints (x : FiniteAdelicPoints (𝓞 K) K H) :
-    modularCharacter x = ∏ᶠ v, modularCharacter (finiteLocalProjection (𝓞 K) K H v x) := by
-  obtain ⟨M⟩ := IntegralModel.SIntegerModel.nonempty (R := 𝓞 K) (K := K) (H := H) ∅
-  let e := M.restrictedProductContinuousMulEquiv Set.finite_empty
-  have := M.fact_isOpen_level
-  have := e.symm.toHomeomorph.isClosedEmbedding.locallyCompactSpace
-  rw [← e.modularCharacter_apply, RestrictedProduct.modularCharacter_eq_finprod]
-  simp [e]
-
 /-- The modular character of the adelic points is the product of those of the infinite and of the
 finite adelic points. -/
-theorem modularCharacter_eq_mul (x : AdelicPoints (𝓞 K) K H) :
-    modularCharacter x = modularCharacter (infiniteProjection (𝓞 K) K H x) *
-      modularCharacter (finiteProjection (𝓞 K) K H x) := by
-  rw [← (prodContinuousMulEquiv (𝓞 K) K H).modularCharacter_apply]
+theorem modularCharacter_eq_mul {R : Type*} [CommRing R] [IsDedekindDomain R] [Algebra R K]
+    [IsFractionRing R K] [∀ v : HeightOneSpectrum R, Finite (R ⧸ v.asIdeal)]
+    (x : AdelicPoints R K H) :
+    modularCharacter x = modularCharacter (infiniteProjection R K H x) *
+      modularCharacter (finiteProjection R K H x) := by
+  rw [← (prodContinuousMulEquiv R K H).modularCharacter_apply]
   simp
 
 /-- **The modular character of an adelic group is its modulus**: `Δ(x) = ‖det Ad(x)‖`. -/
@@ -162,7 +178,8 @@ theorem modularCharacter_eq_adjointModulus (x : AdelicPoints (𝓞 K) K H) :
 
 section Reductive
 
-variable (hH : reductiveCommHopfAlgProperty K (.of K H))
+variable {R : Type*} [CommRing R] [IsDedekindDomain R] [Algebra R K] [IsFractionRing R K]
+  (hH : reductiveCommHopfAlgProperty K (.of K H))
 include hH
 
 /-- **The modulus of a connected reductive group is trivial.** -/
@@ -181,20 +198,27 @@ theorem modularCharacter_infinitePoints_eq_one :
   exact Finset.prod_eq_one fun w _ ↦
     DFunLike.congr_fun hH.modularCharacter_eq_one_of_normedAlgebra_real _
 
-/-- **The group `G(𝔸_{K,f})` is unimodular** for `G` connected reductive over a number field
-`K`. -/
-theorem modularCharacter_finiteAdelicPoints_eq_one :
-    (modularCharacter : FiniteAdelicPoints (𝓞 K) K H →* ℝ≥0) = 1 := by
+omit [NumberField K] in
+/-- **The group `G(𝔸_{K,f})` is unimodular** for `G` connected reductive over the fraction field `K`
+of a Dedekind domain `R` with countably many primes and finite residue fields, for instance over a
+number field. The field `K` may have positive characteristic. -/
+theorem modularCharacter_finiteAdelicPoints_eq_one [Countable (HeightOneSpectrum R)]
+    [∀ v : HeightOneSpectrum R, Finite (R ⧸ v.asIdeal)] :
+    (modularCharacter : FiniteAdelicPoints R K H →* ℝ≥0) = 1 := by
   ext1 x
   rw [modularCharacter_finiteAdelicPoints]
   exact finprod_eq_one_of_forall_eq_one fun v ↦
     DFunLike.congr_fun hH.modularCharacter_eq_one _
 
-/-- **The group `G(𝔸_K)` is unimodular** for `G` connected reductive over a number field `K`. -/
-theorem modularCharacter_adelicPoints_eq_one :
-    (modularCharacter : AdelicPoints (𝓞 K) K H →* ℝ≥0) = 1 := by
+/-- **The group `G(𝔸_K)` is unimodular** for `G` connected reductive over a number field `K`. The
+ring `R` is `𝓞 K` for the adeles of `K`. -/
+theorem modularCharacter_adelicPoints_eq_one
+    [∀ v : HeightOneSpectrum R, Finite (R ⧸ v.asIdeal)] :
+    (modularCharacter : AdelicPoints R K H →* ℝ≥0) = 1 := by
+  have : Countable R := (IsFractionRing.injective R K).countable
   ext1 x
-  rw [modularCharacter_eq_adjointModulus, adjointModulus_eq_one_of_reductive hH]
+  rw [modularCharacter_eq_mul, modularCharacter_infinitePoints_eq_one hH,
+    modularCharacter_finiteAdelicPoints_eq_one hH]
   simp
 
 end Reductive

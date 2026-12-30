@@ -81,7 +81,7 @@ private theorem coe_modularCharacter_eq_norm_det_adjointRepresentation_pow_self 
       (SchemePointTopology.Points (R := E) ((Spec (.of H)).asOver (Spec (.of E))).hom) :=
     e.symm.toHomeomorph.secondCountableTopology
   rw [← e.modularCharacter_apply,
-    Lie.coe_modularCharacter_eq_norm_det_adjoint_pow (𝕜 := E) (E := Fin n → E),
+    Lie.coe_modularCharacter_eq_norm_det_adjoint_pow 𝓘(E, Fin n → E),
     SchemePointTopology.det_adjointContinuousLinearMap_affineContinuousMulEquiv]
 
 /-- **The modular character of an affine group over an archimedean local field** `E` is the

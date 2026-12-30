@@ -22,7 +22,7 @@ import TauCeti.Geometry.Lie.AutomaticSmoothness
 import TauCeti.Geometry.Lie.Exponential.LocalInverse
 import TauCeti.Geometry.Lie.Functor
 import TauCeti.Geometry.Lie.RestrictScalars
-import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
+import TauCeti.Geometry.Lie.Tangent.RestrictScalars
 import TauCeti.Geometry.Manifold.Polish
 import TauCeti.Geometry.Manifold.Riemannian.LieGroup.Haar
 import TauCeti.Geometry.Manifold.Riemannian.LieGroup.LeftInvariant
@@ -504,35 +504,32 @@ theorem exponentialDensity_neg_of_isMulRightInvariant [MeasurableSpace G] [Borel
 Lie group over a normed field `𝕜` that is a normed `ℝ`-algebra, such as a complex Lie group, it is
 `Δ g = ‖det Ad g‖ ^ [𝕜 : ℝ]`, for the determinant over `𝕜` of the adjoint action on the Lie algebra
 over `𝕜`. -/
-theorem coe_modularCharacter_eq_norm_det_adjoint_pow {𝕜 E G : Type*}
+theorem coe_modularCharacter_eq_norm_det_adjoint_pow {𝕜 E H G : Type*}
     [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-    [TopologicalSpace G] [ChartedSpace E G] [Group G] [LieGroup 𝓘(𝕜, E) ∞ G]
+    [TopologicalSpace H] (I : ModelWithCorners 𝕜 E H) [I.Boundaryless]
+    [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
     [SecondCountableTopology G] [IsTopologicalGroup G] [LocallyCompactSpace G] (g : G) :
     (Measure.modularCharacter g : ℝ) =
-      ‖LinearMap.det (adjointContinuousLinearMap (I := 𝓘(𝕜, E)) g).toLinearMap‖ ^
+      ‖LinearMap.det (adjointContinuousLinearMap (I := I) g).toLinearMap‖ ^
         Module.finrank ℝ 𝕜 := by
   have := NormedAlgebra.Real.finiteDimensional 𝕜
   have := NormedAlgebra.Real.completeSpace 𝕜
-  have := FiniteDimensional.of_locallyCompact_manifold G 𝓘(𝕜, E)
+  have := FiniteDimensional.of_locallyCompact_manifold G I
   let _ : NormedSpace ℝ E := .restrictScalars ℝ 𝕜 E
   have : IsScalarTower ℝ 𝕜 E := .restrictScalars ℝ 𝕜 E
   have : FiniteDimensional ℝ E := .trans ℝ 𝕜 E
-  have : LieGroup 𝓘(ℝ, E) ∞ G := .restrictScalars_self (𝕜 := 𝕜) ℝ
+  have : LieGroup (I.restrictScalars ℝ) ∞ G := .restrictScalars ℝ
   -- `Ad g` over `𝕜` and over `ℝ`, as operators on the model space `E`, which the Lie algebras are
   -- by definition.
-  let A : E →ₗ[𝕜] E := (adjointContinuousLinearMap (I := 𝓘(𝕜, E)) g).toLinearMap
-  let B : E →ₗ[ℝ] E := (tangentAd (I := 𝓘(ℝ, E)) g).toLinearEquiv.toLinearMap
-  have hconj : ⇑(conjDiffeomorph (I := 𝓘(ℝ, E)) (n := 1) g) =
-      conjDiffeomorph (I := 𝓘(𝕜, E)) (n := 1) g := by ext; simp
+  let A : E →ₗ[𝕜] E := (adjointContinuousLinearMap (I := I) g).toLinearMap
+  let B : E →ₗ[ℝ] E := (tangentAd (I := I.restrictScalars ℝ) g).toLinearEquiv.toLinearMap
   have hB : B = A.restrictScalars ℝ := LinearMap.ext fun v ↦
-    (tangentAd_apply g v).trans <| (adjointContinuousLinearMap_apply g v).trans <|
-      (DFunLike.congr_fun (mfderiv_congr (I := 𝓘(ℝ, E)) (I' := 𝓘(ℝ, E)) hconj) v).trans <|
-        (((conjDiffeomorph (I := 𝓘(𝕜, E)) (n := 1) g).mdifferentiable one_ne_zero
-          1).mfderiv_modelWithCornersSelf_restrictScalars_apply ℝ v).trans
-            (adjointContinuousLinearMap_apply (I := 𝓘(𝕜, E)) g v).symm
+    (tangentAd_apply g v).trans <|
+      (DFunLike.congr_fun (adjointContinuousLinearMap_restrictScalars ℝ g) v).trans <|
+        ContinuousLinearMap.restrictScalarsTangent_apply _ v
   have hdet : |LinearMap.det B| = ‖LinearMap.det A‖ ^ Module.finrank ℝ 𝕜 := by
     rw [hB, LinearMap.det_restrictScalars, abs_algebraNorm_eq_norm_pow]
-  exact (coe_modularCharacter_eq_abs_det_tangentAd 𝓘(ℝ, E) g).trans hdet
+  exact (coe_modularCharacter_eq_abs_det_tangentAd (I.restrictScalars ℝ) g).trans hdet
 
 end ModularCharacter
 
