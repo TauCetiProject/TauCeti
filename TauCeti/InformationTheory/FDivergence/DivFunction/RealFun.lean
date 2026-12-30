@@ -86,10 +86,12 @@ theorem realFun_zero : (0 : DivFunction).realFun = 0 := by
 
 theorem realFun_nonneg (x : ℝ) : 0 ≤ f.realFun x := ENNReal.toReal_nonneg
 
+@[simp]
 theorem realFun_toReal {x : ℝ≥0∞} (hx : x ≠ ∞) : f.realFun x.toReal = (f x).toReal := by
   rw [realFun_def, ENNReal.ofReal_toReal hx]
 
 variable {f} in
+@[simp]
 theorem ennrealOfReal_realFun {x : ℝ} (hx : f (ENNReal.ofReal x) ≠ ∞) :
     ENNReal.ofReal (f.realFun x) = f (ENNReal.ofReal x) :=
   ENNReal.ofReal_toReal hx

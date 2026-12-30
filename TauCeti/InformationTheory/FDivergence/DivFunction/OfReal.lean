@@ -124,6 +124,7 @@ theorem ofReal_apply_top_of_tendsto_atTop (h : Tendsto φ atTop atTop) :
 
 /-- The real function of the divergence function of `φ` is `φ` at the points of `(0, ∞)` where `φ`
 is nonnegative. -/
+@[simp]
 theorem realFun_ofReal {x : ℝ} (hx : 0 < x) (h0 : 0 ≤ φ x) :
     (ofReal φ hφ h1).realFun x = φ x := by
   rw [realFun_def, ofReal_apply_ennrealOfReal hx, ENNReal.toReal_ofReal h0]

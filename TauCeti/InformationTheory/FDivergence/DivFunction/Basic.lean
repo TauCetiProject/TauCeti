@@ -91,6 +91,9 @@ theorem ext {f g : DivFunction} (h : ∀ x, f x = g x) : f = g := DFunLike.ext f
 theorem coe_mk (φ : ℝ≥0∞ → ℝ≥0∞) (h1 : φ 1 = 0) (hφ : ConvexOn ℝ≥0 univ φ) (hc : Continuous φ) :
     ⇑(⟨φ, h1, hφ, hc⟩ : DivFunction) = φ := (rfl)
 
+@[simp]
+theorem toFun_eq_coe (f : DivFunction) : f.toFun = ⇑f := (rfl)
+
 section Basic
 
 variable (f : DivFunction)
