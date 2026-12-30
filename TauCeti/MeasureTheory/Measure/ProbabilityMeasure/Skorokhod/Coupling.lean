@@ -8,10 +8,9 @@ module
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 
 import TauCeti.MeasureTheory.Measure.Mod0MeasureIso
-import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Cdf
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Map
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Quantile
 import TauCeti.MeasureTheory.Measure.RealEncoding
-import TauCeti.Probability.Quantile
 
 /-!
 # Joint-law Skorokhod coupling
@@ -35,7 +34,6 @@ credited in their own modules. For the classical representation theorem, see Bil
 public section
 
 open Filter MeasureTheory Set TopologicalSpace
-open ProbabilityTheory
 open scoped Topology
 
 namespace MeasureTheory.ProbabilityMeasure
@@ -45,9 +43,8 @@ private theorem ae_tendsto_invFun_quantile {S : Type*} [TopologicalSpace S]
     (g : S → ℝ) (hg : MeasurableEmbedding g)
     (hreflect : ∀ (u : ℕ → S) (x : S),
       Tendsto (fun n => g (u n)) atTop (𝓝 (g x)) → Tendsto u atTop (𝓝 x))
-    (P : ℕ → ProbabilityMeasure S) (Q : ProbabilityMeasure S) {D : Set ℝ} (hD : Dense D)
-    (hcdf : ∀ x ∈ D, Tendsto (fun n => cdf ((P n).map g : Measure ℝ) x) atTop
-      (𝓝 (cdf (Q.map g : Measure ℝ) x))) :
+    (P : ℕ → ProbabilityMeasure S) (Q : ProbabilityMeasure S)
+    (hlim : Tendsto (fun n => (P n).map g) atTop (𝓝 (Q.map g))) :
     ∀ᵐ u ∂(volume.restrict (Ioo (0 : ℝ) 1)),
       Tendsto (fun n => hg.invFun (((P n).map g : Measure ℝ).quantile u)) atTop
         (𝓝 (hg.invFun ((Q.map g : Measure ℝ).quantile u))) := by
@@ -65,8 +62,7 @@ private theorem ae_tendsto_invFun_quantile {S : Type*} [TopologicalSpace S]
       (ν.map g : Measure ℝ)).quasiMeasurePreserving.ae_eq_comp hright_ae
   have hq : ∀ᵐ u ∂μ, Tendsto (fun n => ((P n).map g : Measure ℝ).quantile u) atTop
       (𝓝 ((Q.map g : Measure ℝ).quantile u)) :=
-    Measure.ae_tendsto_quantile_of_tendsto_cdf volume
-      (fun n => ((P n).map g : Measure ℝ)) (Q.map g : Measure ℝ) hD hcdf
+    ae_tendsto_quantile_of_tendsto hlim volume
   have hU : ∀ᵐ u ∂μ, ∀ n, g (hg.invFun (((P n).map g : Measure ℝ).quantile u)) =
       ((P n).map g : Measure ℝ).quantile u :=
     ae_all_iff.mpr fun n => hright (P n)
@@ -93,11 +89,6 @@ theorem exists_jointLaw_tendsto_ae_of_tendsto
     Measure.exists_ae_continuous_real_encoding (Q : Measure S)
   have hlim : Tendsto (fun n => (P n).map g) atTop (𝓝 (Q.map g)) :=
     tendsto_map_of_ae_continuousAt h (fun _ => hg.measurable.aemeasurable) hcont
-  obtain ⟨D, hD, hcdf⟩ : ∃ D : Set ℝ, Dense D ∧ ∀ x ∈ D,
-      Tendsto (fun n ↦ cdf ((P n).map g : Measure ℝ) x) atTop
-        (𝓝 (cdf (Q.map g : Measure ℝ) x)) :=
-    ⟨_, dense_setOf_continuousAt_cdf _,
-      fun _ hx ↦ tendsto_cdf_of_tendsto_of_continuousAt hlim hx⟩
   let μ : Measure ℝ := volume.restrict (Ioo 0 1)
   have : IsProbabilityMeasure μ := ⟨by simp [μ]⟩
   let X (ν : ProbabilityMeasure S) : ℝ → S := hg.invFun ∘ (ν.map g : Measure ℝ).quantile
@@ -113,7 +104,7 @@ theorem exists_jointLaw_tendsto_ae_of_tendsto
   let γ := μ.toProbabilityMeasure.map Φ
   have hconv : ∀ᵐ u ∂μ, Tendsto (fun n => X (P n) u) atTop (𝓝 (X Q u)) := by
     simpa only [X, Function.comp_apply, μ] using
-      ae_tendsto_invFun_quantile g hg hreflect P Q hD hcdf
+      ae_tendsto_invFun_quantile g hg hreflect P Q hlim
   have hγ : (γ : Measure (S × (ℕ → S))) = μ.map Φ := by
     simp only [γ, ProbabilityMeasure.toMeasure_map, Measure.coe_toProbabilityMeasure]
   refine ⟨γ, ?_, ?_, ?_⟩

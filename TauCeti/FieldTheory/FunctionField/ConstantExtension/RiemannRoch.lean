@@ -92,7 +92,7 @@ theorem repr_constantBasis_mem_riemannRochSpace (hex : IsIntegrallyClosedIn k F)
     (b : Basis ι k k') {D : Divisor k F} {z : F'}
     (hz : z ∈ riemannRochSpace (Divisor.conorm k' F' D)) (i : ι) :
     (constantBasis hex h b).repr z i ∈ riemannRochSpace D := by
-  have := finiteDimensional_base_of_constantCompositum_eq_top hex h
+  have := finiteDimensional_base_of_isIntegrallyClosedIn (k' := k') (F' := F') hex
   have := Module.Finite.finite_basis b
   set x := (constantBasis hex h b).repr z i with hx
   rcases eq_or_ne x 0 with hx0 | hx0
@@ -125,7 +125,7 @@ private theorem riemannRochSpace_conorm_eq_span_of_finite (hex : IsIntegrallyClo
     (h : constantCompositum F k' F' = ⊤) (hF' : IsFunctionField k' F') (D : Divisor k F) :
     riemannRochSpace (Divisor.conorm k' F' D) =
       Submodule.span k' (algebraMap F F' '' riemannRochSpace D) := by
-  have := finiteDimensional_base_of_constantCompositum_eq_top hex h
+  have := finiteDimensional_base_of_isIntegrallyClosedIn (k' := k') (F' := F') hex
   refine le_antisymm (fun z hz ↦ ?_) (Submodule.span_le.2 ?_)
   · let b := Module.finBasis k k'
     rw [← (constantBasis hex h b).linearCombination_repr z, Finsupp.linearCombination_apply]

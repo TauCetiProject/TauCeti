@@ -68,6 +68,8 @@ these homotheties, and they preserve principality.
   for `y, z ∈ Eⁿ`.
 * `TauCeti.CMType.baseChange_traceRiemannForm_apply`: the real scalar extension of `E_ξ` in the
   coordinates of `Φ`.
+* `TauCeti.CMType.baseChange_traceRiemannForm_complexScalarHom_mul_mul`:
+  `E_ξ(z u, z v) = |z|² E_ξ(u, v)` for the complex scalars defined by `Φ`.
 * `TauCeti.CMType.forall_pos_baseChange_traceRiemannForm_iff`: `E_ξ(u, J u) > 0` for all `u ≠ 0`
   if and only if `Im φ(ξ) > 0` for all `φ ∈ Φ`.
 * `TauCeti.CMType.PolarizedLattice.isPrincipallyPolarized_smul_iff`: homothety preserves
@@ -254,6 +256,21 @@ theorem baseChange_traceRiemannForm_apply (Φ : CMType E)
         ring
       simp only [this, ← Finset.mul_sum, Complex.re_ofReal_mul]
       ring
+
+/-- The complex scalars defined by `Φ` are similitudes of the real Riemann form:
+`E_ξ(z u, z v) = |z|² E_ξ(u, v)`. In particular `E_ξ` is invariant under the complex structure of
+`Φ`. -/
+theorem baseChange_traceRiemannForm_complexScalarHom_mul_mul (Φ : CMType E)
+    (hstar : ∀ (φ : E →+* ℂ) (x : E), φ (star x) = conj (φ x)) (ξ : E) (z : ℂ) (u v : ℝ ⊗[ℚ] E) :
+    (traceRiemannForm ξ).baseChange ℝ (Φ.complexScalarHom z * u) (Φ.complexScalarHom z * v) =
+      Complex.normSq z * (traceRiemannForm ξ).baseChange ℝ u v := by
+  have := Fintype.ofFinite Φ
+  simp only [baseChange_traceRiemannForm_apply Φ hstar, finsum_eq_sum_of_fintype]
+  rw [mul_left_comm, ← Complex.re_ofReal_mul (Complex.normSq z), Finset.mul_sum]
+  refine congrArg (fun w : ℂ ↦ 2 * w.re) (Finset.sum_congr rfl fun φ _ ↦ ?_)
+  simp only [map_mul, realTensorEquiv_complexScalarHom, Pi.mul_apply,
+    Complex.normSq_eq_conj_mul_self]
+  ring
 
 /-- The real Riemann form evaluated on a vector and its image under the complex structure of
 `Φ`: `E_ξ(u, J u) = 2 ∑_{φ ∈ Φ} Im φ(ξ) |u_φ|²`, where `J u = i u` in the type coordinates. -/

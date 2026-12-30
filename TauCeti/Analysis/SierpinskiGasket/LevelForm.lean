@@ -63,9 +63,13 @@ level-by-level solution of Poisson's equation.
 ## Main results
 
 * `TauCeti.SierpinskiGasket.energyForm_eq_sum_edges`: `E_m(u, v)` as a sum over the edges.
-* `TauCeti.SierpinskiGasket.energyForm_succ`: the self-similar identity for the level forms.
+* `TauCeti.SierpinskiGasket.energyForm_succ` and
+  `TauCeti.SierpinskiGasket.energyForm_add_eq_sum_comp_wordMap`: the self-similar identity for the
+  level forms, for the cells of level `1` and of level `m`.
 * `TauCeti.SierpinskiGasket.energyForm_succ_of_rule`: `E_(m+1)(u, v) = E_m(u, v)` when `v`
   follows the `(2/5, 2/5, 1/5)` rule from level `m` to level `m + 1`.
+* `TauCeti.SierpinskiGasket.energy_succ_add_of_rule`: `E_(m+1)(v + g) = E_m(v) + E_(m+1)(g)` for
+  such a `v` and every `g` vanishing on `V_m`.
 * `TauCeti.SierpinskiGasket.levelNetwork_laplacian_mulVec_succ_of_rule_of_mem` and
   `TauCeti.SierpinskiGasket.levelNetwork_laplacian_mulVec_succ_of_rule_of_notMem`: the Laplacian
   of such a function at the old and at the new vertices.
@@ -163,6 +167,19 @@ theorem energyForm_succ (m : ℕ) (u v : Plane → ℝ) :
   | _ x y =>
     simp only [Sym2.map_mk, Sym2.lift_mk, Function.comp_apply]
     ring
+
+/-- **The self-similar identity over words.** The level-`(m + n)` form of `u` and `v` is `(5/3)^m`
+times the sum, over the words `w` of length `m`, of the level-`n` forms of their restrictions to the
+cells `F_w`. This is the polarization of the identity `energy_add_eq_sum_comp_wordMap` for the level
+energies. -/
+theorem energyForm_add_eq_sum_comp_wordMap (m n : ℕ) (u v : Plane → ℝ) :
+    energyForm (m + n) u v = (5 / 3 : ℝ) ^ m * ∑ w : Fin m → Fin 3,
+      energyForm n (u ∘ sierpinskiIFS.wordMap (List.ofFn w))
+        (v ∘ sierpinskiIFS.wordMap (List.ofFn w)) := by
+  have h := energy_add_eq_sum_comp_wordMap m n (u + v)
+  simp only [Pi.add_comp, energy_add, ← energyForm_eq_sum_edges, sum_add_distrib, ← mul_sum,
+    mul_add] at h
+  linarith [energy_add_eq_sum_comp_wordMap m n u, energy_add_eq_sum_comp_wordMap m n v]
 
 /-- The level-`0` form is the sum of the products of the differences along the three sides of
 the triangle. -/
@@ -268,6 +285,16 @@ from level `m` to level `m + 1`, then `E_(m+1)(v, u) = E_m(v, u)` for every `u`.
 theorem energyForm_succ_of_rule_left (u : Plane → ℝ) :
     energyForm (m + 1) v u = energyForm m v u := by
   rw [energyForm_comm, energyForm_succ_of_rule hv, energyForm_comm]
+
+/-- **The energy added by leaving the rule at the new vertices.** If `v` follows the
+`(2/5, 2/5, 1/5)` rule from level `m` to level `m + 1` and `g` vanishes on `V_m`, then
+`E_(m+1)(v + g) = E_m(v) + E_(m+1)(g)`: `v` and `g` are orthogonal for the level form of level
+`m + 1`. -/
+theorem energy_succ_add_of_rule {g : Plane → ℝ} (hg : Set.EqOn g 0 (vertices m)) :
+    energy (m + 1) (v + g) = energy m v + energy (m + 1) g := by
+  rw [energy_add, ← energyForm_eq_sum_edges, (energy_succ_eq_iff m v).2 hv,
+    energyForm_succ_of_rule_left hv, energyForm_congr (Set.eqOn_refl v _) hg, map_zero, mul_zero,
+    add_zero]
 
 /-- **The rule preserves the Laplacian at the old vertices.** If `v` follows the
 `(2/5, 2/5, 1/5)` rule from level `m` to level `m + 1`, then at every vertex `x` of level `m` its

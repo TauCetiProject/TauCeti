@@ -192,9 +192,9 @@ theorem natCard_injective_prod_quotient_span_singleton_pow [Finite X]
           Nat.card (torsionBy R B f) * Nat.card (torsionBy R X (f ^ m))) := by
   -- A linear map out of the product is a map `g` on `B` and the image `x` of `(0, 1)`.
   let ev : ((R ⧸ Ideal.span {f ^ (m + 1)}) →ₗ[R] X) ≃ₗ[R] torsionBy R X (f ^ (m + 1)) :=
-    (Ideal.quotientLinearMapEquivTorsionBySet _ X).trans
-      (LinearEquiv.ofEq _ _ (torsionBySet_ideal_span_singleton_eq _))
-  have hev (h) : (ev h : X) = h 1 := by simp [ev]
+    Ideal.quotientSpanSingletonLinearMapEquivTorsionBy X (f ^ (m + 1))
+  have hev (h) : (ev h : X) = h 1 :=
+    Ideal.coe_quotientSpanSingletonLinearMapEquivTorsionBy_apply X h
   let E : {φ : B × (R ⧸ Ideal.span {f ^ (m + 1)}) →ₗ[R] X // Injective φ} ≃
       Σ g : {g : B →ₗ[R] X // Injective g}, {x : torsionBy R X (f ^ (m + 1)) //
         f ^ m • (x : X) ∉ (torsionBy R B f).map g.val} :=

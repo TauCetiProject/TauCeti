@@ -31,6 +31,7 @@ bound `O(x / log x)` (and `O(N / log N)` for prime powers strictly below `N : �
   `#{n ∈ Ioc 0 ⌊x⌋₊ | IsPrimePow n} ≤ π(x) + (log x / log 2 - 1) √x` for `x ≥ 2`.
 * `TauCeti.card_filter_isPrimePow_le_six_mul_div_log`:
   explicit `6 x / log x` upper bound for `x ≥ 2`.
+* `TauCeti.sum_filter_isPrimePow_log_le`: `∑ log q ≤ 6 y` over the prime powers `q ≤ y`.
 * `TauCeti.card_filter_range_isPrimePow_le_six_mul_div_log`: explicit `6 N / log N` upper bound
   for prime powers strictly below `N ≥ 2`.
 * `TauCeti.isBigO_card_filter_isPrimePow_div_log`,
@@ -131,6 +132,25 @@ theorem card_filter_isPrimePow_le_six_mul_div_log {x : ℝ} (hx : 2 ≤ x) :
           refine le_of_mul_le_mul_right ?_ (by positivity : 0 < exp 1 ^ 2)
           nlinarith
         linarith
+
+/-- The sum of `log q` over the prime powers `q ≤ y` is at most `6 y`. -/
+theorem sum_filter_isPrimePow_log_le {y : ℝ} (hy : 0 ≤ y) :
+    ∑ q ∈ Ioc 0 ⌊y⌋₊ with IsPrimePow q, log q ≤ 6 * y := by
+  rcases lt_or_ge y 2 with hy2 | hy2
+  · -- There is no prime power below `2`.
+    rw [filter_eq_empty_iff.2 fun q hq hpp ↦ ?_, sum_empty]
+    · positivity
+    · have hq2 : (q : ℝ) < 2 := ((Nat.le_floor_iff hy).1 (mem_Ioc.1 hq).2).trans_lt hy2
+      exact absurd hpp.two_le (not_le.2 (by exact_mod_cast hq2))
+  have hlog : 0 < log y := log_pos (one_lt_two.trans_le hy2)
+  calc ∑ q ∈ Ioc 0 ⌊y⌋₊ with IsPrimePow q, log q
+      ≤ ∑ _q ∈ Ioc 0 ⌊y⌋₊ with IsPrimePow _q, log y := sum_le_sum fun q hq ↦ by
+        have hq := mem_Ioc.1 (mem_filter.1 hq).1
+        exact log_le_log (by exact_mod_cast hq.1) ((Nat.le_floor_iff hy).1 hq.2)
+    _ = #{q ∈ Ioc 0 ⌊y⌋₊ | IsPrimePow q} * log y := by rw [sum_const, nsmul_eq_mul]
+    _ ≤ 6 * y / log y * log y :=
+        mul_le_mul_of_nonneg_right (card_filter_isPrimePow_le_six_mul_div_log hy2) hlog.le
+    _ = 6 * y := div_mul_cancel₀ _ hlog.ne'
 
 /-- For every integer `N ≥ 2`, the prime powers below `N` number at most `6 N / log N`. -/
 theorem card_filter_range_isPrimePow_le_six_mul_div_log {N : ℕ} (hN : 2 ≤ N) :

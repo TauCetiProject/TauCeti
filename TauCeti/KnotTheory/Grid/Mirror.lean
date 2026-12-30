@@ -153,6 +153,18 @@ theorem mirror_involutive : Function.Involutive (mirror (n := n)) :=
 theorem swapMarkings_mirror : G.swapMarkings.mirror = G.mirror.swapMarkings := by
   ext c <;> simp
 
+/-- Reflection takes a swap of rows to the same swap. -/
+@[simp]
+theorem swapRows_mirror (a b : Fin n) :
+    (G.swapRows a b).mirror = G.mirror.swapRows a b := by
+  rw [mirror_def, swapRows, relabelRows_relabelColumns, mirror_def, swapRows]
+
+/-- Reflection takes a swap of columns to the swap of the reversed labels. -/
+@[simp]
+theorem swapColumns_mirror (a b : Fin n) :
+    (G.swapColumns a b).mirror = G.mirror.swapColumns a.rev b.rev := by
+  rw [mirror_def, swapColumns_relabelColumns, mirror_def, Fin.revPerm_apply, Fin.revPerm_apply]
+
 end GridDiagram
 
 end TauCeti

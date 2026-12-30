@@ -139,7 +139,9 @@ private theorem tendsto_eLpNorm_orthonormalJet_cappedCutoff_smul_sub_preglueEnd
   obtain ⟨hwu', hdwu'⟩ := (hwu.mono hS).smul_and_fderiv_smul_of_contDiffOn (hdwu.mono hS)
     isOpen_thricePuncturedSphereReal contDiff_cappedCutoff.contDiffOn
     ((hu.mono hS).differentiableOn one_ne_zero)
-    (.of_forall fun k ↦ ((hw k).mono hS).differentiableOn one_ne_zero)
+    (Filter.Eventually.eventually_prod_nhds_differentiableAt
+      (.of_forall fun k ↦ ((hw k).mono hS).differentiableOn one_ne_zero)
+      isOpen_thricePuncturedSphereReal)
   rw [← cappedEndLoop_inf x y] at huy hwy
   obtain ⟨T, hT⟩ := eventually_atTop.1 huy
   have hr (r : Puncture) (hr : r ≠ one) : r = zero ∨ r = inf := by cases r <;> simp_all

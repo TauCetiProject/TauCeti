@@ -41,6 +41,7 @@ restriction, and conjugation transport properties.
   intertwined with `σ` by `f`.
 * `AlgHom.restrictNormalHom_toAlgHom`: for the algebra map of a scalar tower this is
   `AlgEquiv.restrictNormalHom`.
+* `AlgHom.restrictNormalHom_id`: restriction along the identity is the identity.
 * `IntermediateField.restrictNormalHom_val`: for the inclusion of an intermediate field this is
   `AlgEquiv.restrictNormalHom`.
 * `IntermediateField.fixingSubgroup_lift`: an automorphism fixes an intermediate field of a normal
@@ -102,6 +103,11 @@ restriction, and conjugation transport properties.
 * `AlgEquiv.isOpen_range_restrictScalarsHom`, `AlgEquiv.isOpenEmbedding_restrictScalarsHom`: in a
   tower `K ⊆ L ⊆ M` with `L/K` finite, the image of `Gal(M/L)` in `Gal(M/K)` is open and
   restriction of scalars is an open embedding.
+* `AlgEquiv.isOpenEmbedding_of_apply_apply_eq`: for an isomorphism `c : Ω' ≃ₐ[F] Ω`, `E' / F` finite
+  and `E / F` algebraic, a homomorphism `φ : Gal(Ω'/E') →* Gal(Ω/E)` with `φ g (c x) = c (g x)` is
+  an open embedding.
+* `AlgEquiv.range_restrictScalarsHom_mem_nhds_one`: in such a tower, the image of `Gal(M/L)` is a
+  neighbourhood of `1` in `Gal(M/K)`.
 * `AlgEquiv.index_range_restrictScalarsHom`: in a tower `K ⊆ L ⊆ M` with `M/K` normal and `L/K`
   separable, `Subgroup.index` of the image of `Gal(M/L)` in `Gal(M/K)` equals `Module.finrank K L`
   (both return `0` when `L/K` is infinite).
@@ -179,6 +185,12 @@ theorem AlgHom.restrictNormalHom_toAlgHom [Algebra M K] [IsScalarTower F M K]
     (IsScalarTower.toAlgHom F M K).restrictNormalHom = AlgEquiv.restrictNormalHom M :=
   MonoidHom.ext fun σ ↦ (IsScalarTower.toAlgHom F M K).restrictNormalHom_eq_iff.2
     fun y ↦ (AlgEquiv.restrictNormal_commutes σ M y).symm
+
+/-- Restriction along the identity is the identity. -/
+@[simp]
+theorem AlgHom.restrictNormalHom_id [Normal F M] :
+    (AlgHom.id F M).restrictNormalHom = MonoidHom.id Gal(M/F) :=
+  MonoidHom.ext fun _ ↦ (AlgHom.id F M).restrictNormalHom_eq_iff.2 fun _ ↦ by simp
 
 /-- For a normal `K/F`, every automorphism of `M/F` is the restriction of one of `K/F`. -/
 theorem AlgHom.restrictNormalHom_surjective (f : M →ₐ[F] K) [Normal F M] [Normal F K] :
@@ -655,6 +667,37 @@ theorem AlgEquiv.isOpenEmbedding_restrictScalarsHom [FiniteDimensional K L] :
     Topology.IsOpenEmbedding (AlgEquiv.restrictScalarsHom K : Gal(M/L) →* Gal(M/K)) :=
   ⟨isEmbedding_restrictScalarsHom K L M, by
     simpa [← MonoidHom.coe_range] using isOpen_range_restrictScalarsHom K L M⟩
+
+/-- **Conjugation is an open embedding of Galois groups.** Let `F ⊆ E ⊆ Ω` and `F ⊆ E' ⊆ Ω'` be
+towers of fields with `E / F` algebraic and `E' / F` finite, and let `c : Ω' ≃ Ω` be an isomorphism
+over `F`. A homomorphism `φ : Gal(Ω'/E') →* Gal(Ω/E)` with `φ g (c x) = c (g x)` is an open
+embedding. -/
+theorem AlgEquiv.isOpenEmbedding_of_apply_apply_eq {F E E' Ω Ω' : Type*} [Field F] [Field E]
+    [Field E'] [Field Ω] [Field Ω'] [Algebra F E] [Algebra F E'] [Algebra F Ω] [Algebra F Ω']
+    [Algebra E Ω] [Algebra E' Ω'] [IsScalarTower F E Ω] [IsScalarTower F E' Ω']
+    [Algebra.IsAlgebraic F E] [FiniteDimensional F E'] (c : Ω' ≃ₐ[F] Ω)
+    (φ : Gal(Ω'/E') →* Gal(Ω/E)) (hφ : ∀ g x, φ g (c x) = c (g x)) :
+    Topology.IsOpenEmbedding φ := by
+  have h : ⇑(AlgEquiv.restrictScalarsHom F : Gal(Ω/E) →* Gal(Ω/F)) ∘ φ =
+      c.autCongrContinuousMulEquiv ∘ (AlgEquiv.restrictScalarsHom F : Gal(Ω'/E') →* Gal(Ω'/F)) := by
+    ext g x
+    simpa using hφ g (c.symm x)
+  have hE := AlgEquiv.isEmbedding_restrictScalarsHom F E Ω
+  have hφ' : Topology.IsOpenEmbedding
+      (⇑(AlgEquiv.restrictScalarsHom F : Gal(Ω/E) →* Gal(Ω/F)) ∘ φ) := by
+    rw [h]
+    exact c.autCongrContinuousMulEquiv.toHomeomorph.isOpenEmbedding.comp
+      (AlgEquiv.isOpenEmbedding_restrictScalarsHom F E' Ω')
+  refine ⟨hE.of_comp_iff.1 hφ'.isEmbedding, ?_⟩
+  rw [← hE.injective.preimage_image (Set.range φ), ← Set.range_comp]
+  exact hφ'.isOpen_range.preimage hE.continuous
+
+open scoped Topology in
+/-- In a tower `K ⊆ L ⊆ M` with `L/K` finite, the image of `Gal(M/L)` in `Gal(M/K)` is a
+neighbourhood of `1`. -/
+theorem AlgEquiv.range_restrictScalarsHom_mem_nhds_one [FiniteDimensional K L] :
+    Set.range (AlgEquiv.restrictScalarsHom K : Gal(M/L) →* Gal(M/K)) ∈ 𝓝 1 :=
+  (isOpenEmbedding_restrictScalarsHom K L M).isOpen_range.mem_nhds ⟨1, map_one _⟩
 
 variable [Normal K L]
 

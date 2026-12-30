@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoriality
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.GroupCohomologyIso.Basic
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.Massey.Dwyer
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Massey.Product
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Central.Defect
+import TauCeti.Topology.Algebra.Group.DiscreteCoordinates
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import TauCeti.Topology.Algebra.MulAction.Discrete
@@ -46,6 +47,8 @@ The quantifier is over lifts: one lift `β` can have `β*u ≠ 0` while another 
   class of the value of `D` is `-β*u` for `β = D.toQuotientLift`.
 * `TauCeti.ContCohomology.masseyContainsZero_iff_exists_pullbackCornerExtensionClass_eq_zero`:
   the Massey product contains zero exactly when some lift `β` has `β*u = 0`.
+* `TauCeti.ContCohomology.exists_lift_of_pullbackCornerExtensionClass_eq_zero`: lifting a
+  continuous homomorphism `β : Γ → U/Z` to `Γ → U` when its corner class `β*u` vanishes.
 
 ## References
 
@@ -97,6 +100,41 @@ private theorem additiveMultiplicative_symm_quotientCenter_smul
     trivialMulDistribMulAction_smul]
   simp
 
+section CentralCorrection
+
+variable {Γ : Type*} [Monoid Γ] [TopologicalSpace Γ] [ContinuousMul Γ]
+  {R : Type*} [Ring R] {n : ℕ}
+  [TopologicalSpace R] [IsTopologicalAddGroup R] [DistribMulAction Γ R] [ContinuousSMul Γ R]
+  [NeZero n]
+
+/-- Turn a vanishing central obstruction `H2pi Γ R f = 0` for `b : Γ → Uₙ₊₁(R)` into a
+multiplicative central correction `g ↦ cornerHom (ofAdd (a g)) * b g` with continuous `a : Γ → R`,
+via `TauCeti.NonabelianH1.H2pi_eq_zero_iff_exists_central_mul_isCocycle`. -/
+theorem exists_central_mul_hom_of_H2pi_eq_zero (htriv : ∀ (g : Γ) (r : R), g • r = r)
+    {b : Γ → upperUnitriangularGroup (Fin (n + 1)) R} {f : Z2 Γ R}
+    (hf : ∀ g h : Γ,
+      cornerHom (Multiplicative.ofAdd (f.val (g, h))) = b g * b h * (b (g * h))⁻¹)
+    (h0 : H2pi Γ R f = 0) :
+    ∃ (a : Γ → R) (ρ' : Γ →* upperUnitriangularGroup (Fin (n + 1)) R),
+      Continuous a ∧ ∀ g : Γ, ρ' g = cornerHom (Multiplicative.ofAdd (a g)) * b g := by
+  let _ : MulDistribMulAction Γ (upperUnitriangularGroup (Fin (n + 1)) R) :=
+    trivialMulDistribMulAction Γ _
+  have hequiv : ∀ (g : Γ) (m : Multiplicative R),
+      cornerHom (n := n) (g • m) = g • cornerHom (n := n) m := fun g m ↦ by
+    have hsm : g • m = m := Multiplicative.toAdd.injective (htriv g m.toAdd)
+    rw [hsm, trivialMulDistribMulAction_smul]
+  obtain ⟨a, ha_cont, hmul⟩ :=
+    (NonabelianH1.H2pi_eq_zero_iff_exists_central_mul_isCocycle (G := Γ) (M := R)
+      (B := upperUnitriangularGroup (Fin (n + 1)) R) (i := cornerHom (R := R) (n := n))
+      cornerHom_injective hequiv range_cornerHom.le (b := b)
+      (fun ⟨g, h⟩ ↦ by
+        rw [NonabelianH1.defect_apply, trivialMulDistribMulAction_smul]; exact hf g h)).1 h0
+  exact ⟨a, MonoidHom.mk' (fun g ↦ cornerHom (Multiplicative.ofAdd (a g)) * b g)
+    (fun g h ↦ by simpa only [trivialMulDistribMulAction_smul] using hmul g h),
+    ha_cont, fun _ ↦ rfl⟩
+
+end CentralCorrection
+
 variable [TopologicalSpace R] [DiscreteTopology R]
 
 /-- The corner factor set `TauCeti.UpperUnitriangularGroup.cornerFactorSet`, read additively, is a
@@ -106,10 +144,8 @@ private theorem toAdd_cornerFactorSet_mem_Z2 [NeZero n] :
       Z2 (upperUnitriangularGroup (Fin (n + 1)) R ⧸
         Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R)) R := by
   refine mem_Z2_iff.2 ⟨continuous_of_discreteTopology, fun g h k ↦ ?_⟩
-  -- The multiplicative cocycle identity of the factor set, read additively.
-  have := congrArg Multiplicative.toAdd ((cornerFactorSet (R := R) (n := n)).isMulCocycle₂ g h k)
-  simp only [toAdd_mul, trivialMulDistribMulAction_smul] at this
-  simpa only [quotientCenter_smul] using this
+  rw [quotientCenter_smul]
+  exact toAdd_cornerFactorSet_cocycle g h k
 
 /-! ### The pulled-back corner class -/
 
@@ -187,16 +223,6 @@ theorem pullbackCornerExtensionClass_eq_H2pi (htriv : ∀ (g : Γ) (r : R), g �
   -- coerces to `β` by definition.
   rfl
 
-omit [ContinuousMul Γ] [ContinuousSMul Γ R] in
-/-- The value of a defining system is a continuous `2`-cocycle. -/
-theorem DefiningSystem.value_mem_Z2 [SeparatelyContinuousMul Γ] {χ : Fin n → Γ → R}
-    (htriv : ∀ (g : Γ) (r : R), g • r = r) (D : DefiningSystem Γ R n χ) : D.value ∈ Z2 Γ R := by
-  have hval : D.value = -fun x : Γ × Γ ↦
-      (cornerFactorSet (D.toQuotientLift x.1, D.toQuotientLift x.2)).toAdd :=
-    funext fun x ↦ D.value_eq_neg_toAdd_cornerFactorSet x.1 x.2
-  rw [hval]
-  exact neg_mem (toAdd_cornerFactorSet_comp_mem_Z2 htriv _ D.isOpen_ker_toQuotientLift)
-
 /-- **The value of a defining system is minus the pulled-back corner class** (Harpaz–Wittenberg,
 Proposition 2.2; Dwyer, Theorem 2.4, in the opposite sign convention). Let `R` be a discrete ring
 with trivial action. The class in `H²(Γ, R)` of the value of a defining system `D` is `-β*u`, for
@@ -233,14 +259,38 @@ theorem masseyContainsZero_iff_exists_pullbackCornerExtensionClass_eq_zero
         pullbackCornerExtensionClass htriv D.toQuotientLift D.isOpen_ker_toQuotientLift = 0 :=
     fun D ↦ by
       rw [← neg_eq_zero, ← D.H2pi_value_eq_neg_pullbackCornerExtensionClass htriv]
-      refine Iff.symm ((H2pi_eq_zero_iff (f := ⟨D.value, D.value_mem_Z2 htriv⟩)).trans
-        mem_B2_iff' |>.trans ?_)
-      simp only [htriv, eq_comm]
+      exact (D.H2pi_value_eq_zero_iff htriv).symm
   rw [masseyContainsZero_iff]
   refine ⟨fun ⟨D, hD⟩ ↦ ⟨_, (DefiningSystem.quotientLiftEquiv hn χ D).property.1,
     (DefiningSystem.quotientLiftEquiv hn χ D).property.2, ?_⟩, fun ⟨β, hβ, hχ, h0⟩ ↦
       ⟨DefiningSystem.ofQuotientLift hn β hβ hχ, (key _).2 ?_⟩⟩
   · simpa only [DefiningSystem.quotientLiftEquiv_apply_coe] using (key D).1 hD
   · simpa only [DefiningSystem.toQuotientLift_ofQuotientLift] using h0
+
+/-- **A homomorphism to `U/Z` with vanishing corner class lifts to `U`.** If `β*u = 0` in
+`H²(Γ, R)` (trivial action), then there exists a continuous homomorphism `ρ' : Γ → U` lifting
+`β`. -/
+theorem exists_lift_of_pullbackCornerExtensionClass_eq_zero
+    (htriv : ∀ (g : Γ) (r : R), g • r = r)
+    (β : Γ →* upperUnitriangularGroup (Fin (n + 1)) R ⧸
+      Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R))
+    (hβ : IsOpen (β.ker : Set Γ))
+    (h0 : pullbackCornerExtensionClass htriv β hβ = 0) :
+    ∃ ρ' : Γ →* upperUnitriangularGroup (Fin (n + 1)) R,
+      IsOpen (ρ'.ker : Set Γ) ∧ (QuotientGroup.mk' _).comp ρ' = β := by
+  rw [pullbackCornerExtensionClass_eq_H2pi] at h0
+  have hdef (g h : Γ) :
+      cornerHom (Multiplicative.ofAdd (cornerFactorSet (β g, β h)).toAdd) =
+        cornerSection (β g) * cornerSection (β h) * (cornerSection (β (g * h)))⁻¹ := by
+    rw [ofAdd_toAdd, cornerHom_cornerFactorSet, β.map_mul]
+  obtain ⟨a, ρ', ha_cont, hρ'⟩ := exists_central_mul_hom_of_H2pi_eq_zero htriv hdef h0
+  have hρ'open : IsOpen (ρ'.ker : Set Γ) :=
+    ρ'.isOpen_ker_of_discrete_coordinate ha_cont.continuousAt (hβ.mem_nhds (one_mem _))
+      fun g hg hag ↦ by
+        rw [hρ' g, hρ' 1, hag, MonoidHom.mem_ker.1 hg, β.map_one]
+  refine ⟨ρ', hρ'open, MonoidHom.ext fun g ↦ ?_⟩
+  simp only [MonoidHom.comp_apply, QuotientGroup.mk'_apply, hρ']
+  rw [QuotientGroup.mk_mul, (QuotientGroup.eq_one_iff _).2 (cornerHom_mem_center _), one_mul,
+    mk_cornerSection]
 
 end TauCeti.ContCohomology

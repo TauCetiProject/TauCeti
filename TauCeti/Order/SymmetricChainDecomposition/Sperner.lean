@@ -23,6 +23,8 @@ levels into statements about parts, whose shape is known. We deduce:
 * `P` has exactly `N (R / 2)` parts;
 * **symmetry and unimodality** of the rank numbers: `N (R - k) = N k` for `k ≤ R`, and `N` is
   monotone on `[0, R / 2]`;
+* an antichain whose elements all lie at least as far from the middle as level `k` has at most `N k`
+  elements;
 * the **strong Sperner property**: a set containing no chain of `k + 1` elements has at most
   `∑ j ∈ Icc 1 k, N ((R + 1 - j) / 2)` elements, the total size of the `k` largest levels when
   `k ≤ R + 1`.
@@ -41,6 +43,8 @@ follow.
   numbers.
 * `Finpartition.IsSymmetricChainDecomposition.monotoneOn_card_filter_grade_eq`: unimodality of the
   rank numbers, lower half.
+* `Finpartition.IsSymmetricChainDecomposition.card_le_of_isAntichain_of_forall_mem_uIcc`: the bound
+  for an antichain by a level at least as central as each of its elements.
 * `Finpartition.IsSymmetricChainDecomposition.card_le_sum_of_forall_card_inter_le`: the bound
   assuming only a bound on the intersection with each part.
 * `Finpartition.IsSymmetricChainDecomposition.card_le_sum_of_forall_isChain`: the strong Sperner
@@ -102,6 +106,25 @@ theorem monotoneOn_card_filter_grade_eq :
   obtain ⟨hc, h⟩ := mem_filter.1 hc
   simp only [Set.mem_Iic] at hl
   exact mem_filter.2 ⟨hc, hP.exists_mem_grade_eq_of_mem_uIcc hc h (mem_uIcc.2 (by omega))⟩
+
+/-- An antichain is at most as large as any level that is at least as central as each of its
+elements: if `k` lies between `grade ℕ x` and `R - grade ℕ x` for every `x ∈ s`, then `s` has at
+most as many elements as level `k`. For `k = R / 2` the condition holds for every `x`, and this is
+the Sperner property. -/
+theorem card_le_of_isAntichain_of_forall_mem_uIcc {s : Finset α} {k : ℕ}
+    (hs : IsAntichain (· ≤ ·) (s : Set α))
+    (hk : ∀ x ∈ s, k ∈ uIcc (grade ℕ x) (R - grade ℕ x)) :
+    #s ≤ #{x : α | grade ℕ x = k} := by
+  rw [hP.card_filter_grade_eq]
+  -- Each part contains at most one element of `s`, and then it also meets level `k`.
+  refine card_le_card_of_injOn P.part (fun x hx ↦ ?_) fun x hx y hy hxy ↦ ?_
+  · have hc := P.part_mem.2 (mem_univ x)
+    exact mem_filter.2 ⟨hc, hP.exists_mem_grade_eq_of_mem_uIcc hc
+      ⟨x, P.mem_part_self.2 (mem_univ x), rfl⟩ (hk x hx)⟩
+  · have hyx : y ∈ P.part x := hxy ▸ P.mem_part_self.2 (mem_univ y)
+    exact inter_subsingleton_of_isChain_of_isAntichain
+      (hP.isChain _ (P.part_mem.2 (mem_univ x))) hs
+      ⟨P.mem_part_self.2 (mem_univ x), hx⟩ ⟨hyx, hy⟩
 
 /-- The parts with at least `j ≥ 1` elements are among the parts meeting level `(R + 1 - j) / 2`,
 so there are at most as many of them as elements of that level. -/
