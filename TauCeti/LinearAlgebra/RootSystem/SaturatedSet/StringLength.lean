@@ -28,6 +28,8 @@ The reflection in `α` reverses the string through `x`, which gives `k_α = ⟨x
 
 * `RootPairing.sub_nsmul_root_mem_saturatedSet_iff`: for a member `x` of the saturated set
   and a natural number `n`, `x - n α_i` is a member exactly when `n` is at most the string length.
+* `RootPairing.mem_saturatedSet_of_saturatedStringLength_ne_zero`: if `⟨x, α_i^∨⟩ ≤ 0` and the
+  string length is not zero, then `x` lies in the saturated set.
 * `RootPairing.dominantRepresentative_sub_nsmul_root_rootLE_iff`: the string length is the largest
   `n` for which the dominant representative of `x - n α_i` lies below `μ`.
 * `RootPairing.saturatedStringLength_eq_add_reflectionPerm_self`: the identity
@@ -115,12 +117,35 @@ theorem le_saturatedStringLength {n : ℕ} (hn : x - n • P.root i ∈ P.satura
     n ≤ P.saturatedStringLength b μ x i :=
   le_csSup (bddAbove_setOf_sub_nsmul_root_mem_saturatedSet μ x i) hn
 
+/-- If the string length is not zero, then the last step of the string lies in the saturated set.
+Here `x` itself need not lie in the saturated set. -/
+theorem sub_saturatedStringLength_nsmul_root_mem_saturatedSet
+    (h : P.saturatedStringLength b μ x i ≠ 0) :
+    x - P.saturatedStringLength b μ x i • P.root i ∈ P.saturatedSet b μ := by
+  refine Nat.sSup_mem (Set.ne_empty_iff_nonempty.mp fun h0 ↦ h ?_)
+    (bddAbove_setOf_sub_nsmul_root_mem_saturatedSet μ x i)
+  rw [saturatedStringLength, h0, sSup_empty, bot_eq_zero]
+
 /-- **The string `x, x - α_i, x - 2 α_i, …` from a member `x` of the saturated set stays inside it
 exactly up to the string length.** -/
 theorem sub_nsmul_root_mem_saturatedSet_iff (hx : x ∈ P.saturatedSet b μ) {n : ℕ} :
     x - n • P.root i ∈ P.saturatedSet b μ ↔ n ≤ P.saturatedStringLength b μ x i := by
   refine ⟨le_saturatedStringLength, fun h ↦ sub_nsmul_root_mem_saturatedSet_of_le h hx ?_⟩
   exact Nat.sSup_mem ⟨0, by simpa using hx⟩ (bddAbove_setOf_sub_nsmul_root_mem_saturatedSet μ x i)
+
+/-- If `⟨x, α_i^∨⟩ ≤ 0` and the string of `x` in the direction `α_i` has nonzero length, then `x`
+lies in the saturated set: it lies between the last step of the string and its reflection. -/
+theorem mem_saturatedSet_of_saturatedStringLength_ne_zero {m : ℕ} (hm : P.coroot' i x = -m)
+    (h : P.saturatedStringLength b μ x i ≠ 0) : x ∈ P.saturatedSet b μ := by
+  have hk := sub_saturatedStringLength_nsmul_root_mem_saturatedSet h
+  set k := P.saturatedStringLength b μ x i
+  have hrefl : P.reflection i (x - k • P.root i) = x + (m + k) • P.root i := by
+    simp only [map_sub, map_nsmul, P.reflection_apply_self, P.reflection_apply i x, hm]
+    module
+  have h' := sub_nsmul_root_mem_saturatedSet_of_le (m := m + k) (n := m + k + k) (i := i) (by omega)
+    (hrefl ▸ reflection_mem_saturatedSet_iff.mpr hk)
+    (by convert hk using 1; module)
+  rwa [add_sub_cancel_right] at h'
 
 /-- The string length grows with `μ`. -/
 theorem saturatedStringLength_mono (h : P.rootLE b μ ν) :
