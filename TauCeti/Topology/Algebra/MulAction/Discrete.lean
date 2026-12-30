@@ -14,7 +14,9 @@ public import Mathlib.Topology.Algebra.MulAction
 Any scalar action of a discrete space on a discrete space is jointly continuous. This supplies
 the continuity hypothesis for discrete coefficient modules without requiring algebraic laws
 on the scalar action. Every action on the one-point space is continuous
-(`PUnit.continuousSMul`), so a point is a `G`-space for every topological monoid `G`.
+(`PUnit.continuousSMul`), so a point is a `G`-space for every topological monoid `G`. For discrete
+scalars, joint continuity follows from continuity of each scalar map. This applies in
+particular to the signs `ℤˣ = {1, -1}`.
 
 A continuous action on a discrete space also restricts along an injective equivariant map: an
 injective map out of a discrete space into a discrete space is inducing. This gives the
@@ -26,6 +28,8 @@ field containing it, such as a fraction field.
 * `TauCeti.continuousSMul_of_discreteTopology`: scalar actions between discrete spaces are
   continuous.
 * `PUnit.continuousSMul`: every action on the one-point space is continuous.
+* `ContinuousSMul.of_discrete_left`: continuous scalar maps suffice for discrete scalars.
+* `Int.instContinuousSMulUnits`: an action of `ℤˣ` by continuous maps is jointly continuous.
 * `MulAction.isClosed_stabilizer_set`: stabilizers of clopen sets under a continuous action are
   closed; on a discrete space, all set stabilizers are.
 * `Function.Injective.continuousSMul_of_discreteTopology`: a continuous action on a discrete
@@ -52,6 +56,19 @@ universe u in
 instance PUnit.continuousSMul {M : Type*} [TopologicalSpace M] [SMul M PUnit.{u + 1}] :
     ContinuousSMul M PUnit.{u + 1} :=
   ⟨continuous_of_const fun _ _ ↦ Subsingleton.elim _ _⟩
+
+/-- For discrete scalars, continuity of each scalar map implies joint continuity. -/
+@[to_additive /-- For discrete translations, continuity of each translation implies joint
+continuity. -/]
+theorem ContinuousSMul.of_discrete_left {M X : Type*} [TopologicalSpace M]
+    [DiscreteTopology M] [TopologicalSpace X] [SMul M X] [ContinuousConstSMul M X] :
+    ContinuousSMul M X :=
+  ⟨continuous_prod_of_discrete_left.mpr continuous_const_smul⟩
+
+/-- A scalar action of the discrete space `ℤˣ` by continuous maps is jointly continuous. -/
+instance (priority := 100) Int.instContinuousSMulUnits {X : Type*} [TopologicalSpace X]
+    [SMul ℤˣ X] [ContinuousConstSMul ℤˣ X] : ContinuousSMul ℤˣ X :=
+  ContinuousSMul.of_discrete_left
 
 section Injective
 
