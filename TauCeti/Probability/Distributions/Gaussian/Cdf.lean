@@ -58,6 +58,8 @@ over `Set.Iic x` is then the limit of those interval integrals, using
   a nonzero variance the cdf takes values strictly between `0` and `1`.
 * `TauCeti.Probability.strictMono_cdf_gaussianReal` — for a nonzero variance the cdf is strictly
   increasing.
+* `TauCeti.Probability.two_mul_cdf_gaussianReal_sub_one_mem_Ioo` — for a nonzero variance the
+  mass of an interval centered at the mean lies strictly between `0` and `1`.
 * `TauCeti.Probability.cdf_gaussianReal_sub_eq_intervalIntegral` — for a nonzero variance the
   increment of the cdf over `a..b` is the integral of the Gaussian density.
 * `TauCeti.Probability.hasDerivAt_cdf_gaussianReal` — the cdf has the Gaussian density as its
@@ -298,6 +300,15 @@ theorem strictMono_cdf_gaussianReal (m : ℝ) {v : ℝ≥0} (hv : v ≠ 0) :
     StrictMono (cdf (gaussianReal m v)) :=
   strictMono_cdf_of_eq_withDensity (by rw [gaussianReal_of_var_ne_zero m hv, gaussianPDF_def])
     (measurable_gaussianPDFReal m v).aemeasurable fun t ↦ gaussianPDFReal_pos m v t hv
+
+/-- To the right of the mean, twice a Gaussian cdf of nonzero variance minus one lies strictly
+between `0` and `1`. This is the mass of the interval centered at the mean with right endpoint
+`x`. -/
+theorem two_mul_cdf_gaussianReal_sub_one_mem_Ioo {m : ℝ} {v : ℝ≥0} (hv : v ≠ 0) {x : ℝ}
+    (hx : m < x) : 2 * cdf (gaussianReal m v) x - 1 ∈ Ioo (0 : ℝ) 1 := by
+  have h := strictMono_cdf_gaussianReal m hv hx
+  rw [cdf_gaussianReal_self m hv] at h
+  constructor <;> linarith [cdf_gaussianReal_lt_one m hv x]
 
 /-- The increment of a Gaussian cdf of nonzero variance over `a..b` is the integral of the
 Gaussian density over `a..b`, for endpoints in either order. -/

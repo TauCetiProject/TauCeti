@@ -34,6 +34,8 @@ The trace-class family is the `p = 1` member of the Schatten scale.
   membership in the ideal is finiteness of the nuclear gauge.
 * `TauCeti.OperatorIdealFamily.mem_finiteSubmodule_traceClass_iff`: membership in the ideal is
   summability of the approximation numbers.
+* `ContinuousLinearMap.comp_comp_mem_traceClass`: `V T W` is trace class for `T` trace class and
+  `V`, `W` bounded, between Hilbert spaces in any universes.
 * `TauCeti.OperatorIdealFamily.traceClass_isComplete`: its normed carriers are complete.
 * `TauCeti.OperatorIdealFamily.schatten_one`: the Schatten family at `p = 1` is the trace-class
   family.
@@ -87,6 +89,19 @@ theorem mem_finiteSubmodule_traceClass_iff (T : E →L[𝕜] F) :
     T ∈ ((traceClass.{u, v, w} 𝕜).operatorGauge E F).finiteSubmodule ↔
       Summable T.singularValue := by
   rw [mem_finiteSubmodule_traceClass_iff_nuclearENorm_ne_top, T.nuclearENorm_ne_top_iff_summable]
+
+/-- **The trace class is a two-sided ideal**: if `T` is trace class and `V`, `W` are bounded, then
+`V T W` is trace class. The four spaces may lie in different universes, unlike in
+`OperatorIdealFamily.comp_left_mem_finiteSubmodule`. This is the case `p = 1` of
+`TauCeti.comp_comp_mem_finiteSubmodule_schattenOperatorGauge`, stated for the trace-class family. -/
+theorem _root_.ContinuousLinearMap.comp_comp_mem_traceClass {E' F' : Type*}
+    [NormedAddCommGroup E'] [InnerProductSpace 𝕜 E'] [CompleteSpace E']
+    [NormedAddCommGroup F'] [InnerProductSpace 𝕜 F'] [CompleteSpace F']
+    (V : F →L[𝕜] F') {T : E →L[𝕜] F}
+    (hT : T ∈ ((traceClass 𝕜).operatorGauge E F).finiteSubmodule) (W : E' →L[𝕜] E) :
+    V ∘L T ∘L W ∈ ((traceClass 𝕜).operatorGauge E' F').finiteSubmodule := by
+  rw [mem_finiteSubmodule_traceClass_iff_nuclearENorm_ne_top] at hT ⊢
+  exact ne_top_of_le_ne_top (by finiteness) (V.nuclearENorm_comp_comp_le T W)
 
 /-- The trace-class operator-ideal family has complete normed carriers. -/
 instance traceClass_isComplete : (traceClass.{u, v, w} 𝕜).IsComplete :=
