@@ -11,11 +11,12 @@ public import TauCeti.MeasureTheory.Function.Lp.BoundedConvergence
 import TauCeti.Analysis.Sobolev.LipschitzDomain.SobolevEmbedding
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.Localization
 import TauCeti.Analysis.Sobolev.WeakDeriv.Bilinear.Holder
+import TauCeti.Analysis.Sobolev.WeakDeriv.ChainRule
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.Data.ENNReal.NatCastDiv
 
 /-!
-# Products of Sobolev functions at critical exponents
+# Products and compositions of Sobolev functions at critical exponents
 
 Let `Ω` be a bounded Lipschitz domain in dimension `d`. The spaces `W^{n, d/(n+a)}(Ω)` with a fixed
 integer `a` have the same scaling, and the derivatives of order `j ≤ n` of their elements lie in
@@ -36,12 +37,21 @@ The proof is an induction on `m` with directional weak derivatives: the Leibniz 
 derivative of the product as a sum of products of the same kind in which `a` or `b` has increased by
 one.
 
+For `a = 0` the bounded elements of `W^{m,d/m}` are also stable under composition with a function
+`g` of class `C^m`, and the composition is continuous for the same notion of convergence. By the
+chain rule `D(g ∘ u) = Dg(u) (Du)`, this follows by induction from the products with `a = 0` and
+`b = 1`.
+
 ## Main results
 
 * `TauCeti.TendstoWkp.bilin_of_critical`, `TauCeti.MemWkp.bilin_of_critical`: products on a bounded
   Lipschitz domain.
 * `TauCeti.TendstoWkpLoc.bilin_of_critical`, `TauCeti.memWkp_bilin_of_critical_of_forall`: products
   in the local spaces of an arbitrary open set.
+* `TauCeti.TendstoWkp.comp_contDiff_of_critical`, `TauCeti.MemWkp.comp_contDiff_of_critical`:
+  composition with `C^m` functions on a bounded Lipschitz domain.
+* `TauCeti.TendstoWkpLoc.comp_contDiff_of_critical`,
+  `TauCeti.memWkp_comp_contDiff_of_critical_of_forall`: composition in the local spaces.
 * `TauCeti.TendstoWkp.critical_of_le`, `TauCeti.MemWkp.critical_of_le`: the embeddings
   `W^{n, d/(n+a)} ⊆ W^{m, d/(m+a)}` on a bounded Lipschitz domain, for `m ≤ n`, `1 ≤ m + a` and
   `n + a ≤ d`. For `a = 0` the functions need not be bounded.
@@ -61,6 +71,8 @@ open Bornology Filter MeasureTheory Module Set TopologicalSpace
 open scoped ENNReal Topology
 
 namespace TauCeti
+
+universe u
 
 variable {E E' F G H ι : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
@@ -314,6 +326,124 @@ private theorem tendstoScale_of_tendstoWkp [μ.IsAddHaarMeasure] [FiniteDimensio
     choose D D₀ hDw hD₀w hDs using fun j => hD (finBasis ℝ E j)
     exact boundedTendstoLp_of_hasWeakLineDerivOn_basis hΩ hb ha.ne' (by omega) hfa
       (fun j => (hDs j).boundedTendstoLp) hDw hD₀w
+
+/-! ### Composition with `C^m` functions -/
+
+section Comp
+
+variable {V₁ V₂ : Type u} [NormedAddCommGroup V₁] [NormedSpace ℝ V₁] [FiniteDimensional ℝ V₁]
+  [NormedAddCommGroup V₂] [NormedSpace ℝ V₂] [FiniteDimensional ℝ V₂] {g : V₁ → V₂}
+  [μ.IsAddHaarMeasure]
+
+/-- The weak chain rule for a bounded function and a `C¹` outer function, in one direction. -/
+private theorem hasWeakLineDerivOn_comp_of_memLp_top (hg : ContDiff ℝ 1 g) {u : E → V₁}
+    (hu : MemLp u ∞ (μ.restrict Ω))
+    {D' : Fin (finrank ℝ E) → E → V₁}
+    (hD' : ∀ j, HasWeakLineDerivOn μ Ω u (D' j) (finBasis ℝ E j)) {e : E} {D : E → V₁}
+    (hD : HasWeakLineDerivOn μ Ω u D e) :
+    HasWeakLineDerivOn μ Ω (fun x => g (u x)) (fun x => fderiv ℝ g (u x) (D x)) e := by
+  have : CompleteSpace V₂ := FiniteDimensional.completeSpace ℝ V₂
+  have hw := (finBasis ℝ E).hasWeakFDerivOn_sum_smulRight hD.locallyIntegrableOn hD'
+  refine ((hw.contDiff_comp_of_memLp_top hu hg).hasWeakLineDerivOn e).congr_ae_deriv ?_
+  filter_upwards [(hw.hasWeakLineDerivOn e).ae_eq hD] with x hx
+  rw [ContinuousLinearMap.comp_apply, hx]
+
+/-- The scale with `a = 0` and order `m` is stable under composition with `C^m` functions. -/
+private theorem TendstoScale.comp_contDiff [IsFiniteMeasure (μ.restrict (Ω : Set E))]
+    (hm : m < finrank ℝ E) (hg : ContDiff ℝ m g) {u : ι → E → V₁} {u₀ : E → V₁}
+    (h : TendstoScale Ω l μ m 0 u u₀) :
+    TendstoScale Ω l μ m 0 (fun i x => g (u i x)) (fun x => g (u₀ x)) := by
+  have htop : (finrank ℝ E : ℝ≥0∞) / (0 : ℕ) = ∞ := by
+    rw [Nat.cast_zero, ENNReal.div_zero (by exact_mod_cast (by omega : finrank ℝ E ≠ 0))]
+  have hb : BoundedTendstoLp ∞ u u₀ l (μ.restrict Ω) := htop ▸ h.boundedTendstoLp
+  have hgb : BoundedTendstoLp (finrank ℝ E / (0 : ℕ)) (fun i x => g (u i x)) (fun x => g (u₀ x)) l
+      (μ.restrict Ω) := htop ▸ hb.comp_continuous hg.continuous
+  induction m generalizing V₂ g with
+  | zero => exact hgb
+  | succ m ih =>
+    refine ⟨hgb, fun e => ?_⟩
+    have : CompleteSpace V₂ := FiniteDimensional.completeSpace ℝ V₂
+    obtain ⟨D, D₀, hD, hD₀, hDm⟩ := h.2 e
+    have hg1 : ContDiff ℝ 1 g := hg.of_le (by exact_mod_cast Nat.le_add_left 1 m)
+    have hg' : ContDiff ℝ m (fderiv ℝ g) := hg.fderiv_right (by exact_mod_cast le_rfl)
+    -- `D(g ∘ u) = Dg(u) (Du)`, and `Dg ∘ u` lies in the scale by induction.
+    have key := (ih (by omega) hg' h.of_succ (htop ▸ hb.comp_continuous hg'.continuous)).bilin
+      (ContinuousLinearMap.id ℝ (V₁ →L[ℝ] V₂)) (by omega) hDm
+    choose D' D₀' hD' hD₀' _ using fun j => h.2 (finBasis ℝ E j)
+    refine ⟨_, _, ?_, hasWeakLineDerivOn_comp_of_memLp_top hg1 hb.memLp_lim hD₀' hD₀, key⟩
+    filter_upwards [hD, hb.memLp, eventually_all.2 hD'] with i hi hi' hi''
+    exact hasWeakLineDerivOn_comp_of_memLp_top hg1 hi' hi'' hi
+
+private theorem comp_contDiff_of_critical (hΩ : (Ω : Set E).IsLipschitzDomain E')
+    (hb : IsBounded (Ω : Set E)) (hm : 1 ≤ m) (hmd : m < finrank ℝ E) (hg : ContDiff ℝ m g)
+    {u : ι → E → V₁} {u₀ : E → V₁} (hu0 : BoundedTendstoLp ∞ u u₀ l (μ.restrict Ω))
+    (hu : ∀ᶠ i in l, MemWkp m (finrank ℝ E / m) Ω (u i) μ)
+    (hu₀ : MemWkp m (finrank ℝ E / m) Ω u₀ μ) (h : TendstoWkp m (finrank ℝ E / m) Ω u u₀ l μ) :
+    MemWkp m (finrank ℝ E / m) Ω (fun x => g (u₀ x)) μ ∧
+      TendstoWkp m (finrank ℝ E / m) Ω (fun i x => g (u i x)) (fun x => g (u₀ x)) l μ := by
+  have : CompleteSpace V₂ := FiniteDimensional.completeSpace ℝ V₂
+  have : IsFiniteMeasure (μ.restrict (Ω : Set E)) := isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
+  exact ((tendstoScale_of_tendstoWkp (a := 0) hΩ hb (by omega) (by omega) (fun _ => hu0) hu hu₀
+    h).comp_contDiff hmd hg).tendstoWkp (by omega) (by omega)
+
+/-- **Composition with `C^m` functions is continuous on the critical spaces.** On a bounded
+Lipschitz domain in dimension `d`, let `1 ≤ m < d` and let `g` be `C^m`. If `u i → u₀` in
+`W^{m, d/m}(Ω)` and boundedly in `L^∞(Ω)`, then `g ∘ u i → g ∘ u₀` in `W^{m, d/m}(Ω)`. -/
+theorem TendstoWkp.comp_contDiff_of_critical (hΩ : (Ω : Set E).IsLipschitzDomain E')
+    (hb : IsBounded (Ω : Set E)) (hm : 1 ≤ m) (hmd : m < finrank ℝ E) (hg : ContDiff ℝ m g)
+    {u : ι → E → V₁} {u₀ : E → V₁} (hu0 : BoundedTendstoLp ∞ u u₀ l (μ.restrict Ω))
+    (hu : ∀ᶠ i in l, MemWkp m (finrank ℝ E / m) Ω (u i) μ)
+    (hu₀ : MemWkp m (finrank ℝ E / m) Ω u₀ μ) (h : TendstoWkp m (finrank ℝ E / m) Ω u u₀ l μ) :
+    TendstoWkp m (finrank ℝ E / m) Ω (fun i x => g (u i x)) (fun x => g (u₀ x)) l μ :=
+  (TauCeti.comp_contDiff_of_critical hΩ hb hm hmd hg hu0 hu hu₀ h).2
+
+/-- **Composition with `C^m` functions preserves the critical spaces.** On a bounded Lipschitz
+domain in dimension `d`, let `1 ≤ m < d` and let `g` be `C^m`. If `u ∈ W^{m, d/m}(Ω)` is bounded,
+then `g ∘ u ∈ W^{m, d/m}(Ω)`. -/
+theorem MemWkp.comp_contDiff_of_critical (hΩ : (Ω : Set E).IsLipschitzDomain E')
+    (hb : IsBounded (Ω : Set E)) (hm : 1 ≤ m) (hmd : m < finrank ℝ E) (hg : ContDiff ℝ m g)
+    {u : E → V₁} (hu0 : MemLp u ∞ (μ.restrict Ω)) (hu : MemWkp m (finrank ℝ E / m) Ω u μ) :
+    MemWkp m (finrank ℝ E / m) Ω (fun x => g (u x)) μ :=
+  have : CompleteSpace V₁ := FiniteDimensional.completeSpace ℝ V₁
+  (TauCeti.comp_contDiff_of_critical (ι := Unit) (l := ⊤) hΩ hb hm hmd hg
+    (boundedTendstoLp_const hu0) (.of_forall fun _ => hu) hu (tendstoWkp_const u)).1
+
+/-- **Composition with `C^m` functions, locally.** Let `Ω` be an open set in dimension `d`, let
+`1 ≤ m < d` and let `g` be `C^m`. If `u` is bounded and in `W^{m, d/m}` on every open `W` with
+compact closure in `Ω`, then `g ∘ u` lies in `W^{m, d/m}` on every such `W`. -/
+theorem memWkp_comp_contDiff_of_critical_of_forall (hm : 1 ≤ m) (hmd : m < finrank ℝ E)
+    (hg : ContDiff ℝ m g) {u : E → V₁}
+    (hu0 : ∀ W : Opens E, IsCompact (closure (W : Set E)) → closure (W : Set E) ⊆ Ω →
+      MemLp u ∞ (μ.restrict W))
+    (hu : ∀ W : Opens E, IsCompact (closure (W : Set E)) → closure (W : Set E) ⊆ Ω →
+      MemWkp m (finrank ℝ E / m) W u μ)
+    {W : Opens E} (hW : IsCompact (closure (W : Set E))) (hWΩ : closure (W : Set E) ⊆ Ω) :
+    MemWkp m (finrank ℝ E / m) W (fun x => g (u x)) μ :=
+  have : CompleteSpace V₂ := FiniteDimensional.completeSpace ℝ V₂
+  memWkp_of_forall_isLipschitzDomain (by omega) (fun _ V hVL hVb hV hVΩ =>
+    MemWkp.comp_contDiff_of_critical hVL hVb hm hmd hg (hu0 V hV hVΩ) (hu V hV hVΩ)) hW hWΩ
+
+/-- **Continuity of composition with `C^m` functions, locally.** Let `Ω` be an open set in dimension
+`d`, let `1 ≤ m < d` and let `g` be `C^m`. If `u i → u₀` in `W^{m, d/m}_loc(Ω)`, and boundedly in
+`L^∞` on every open `W` with compact closure in `Ω`, then `g ∘ u i → g ∘ u₀` in
+`W^{m, d/m}_loc(Ω)`. -/
+theorem TendstoWkpLoc.comp_contDiff_of_critical (hm : 1 ≤ m) (hmd : m < finrank ℝ E)
+    (hg : ContDiff ℝ m g) {u : ι → E → V₁} {u₀ : E → V₁}
+    (hu0 : ∀ W : Opens E, IsCompact (closure (W : Set E)) → closure (W : Set E) ⊆ Ω →
+      BoundedTendstoLp ∞ u u₀ l (μ.restrict W))
+    (hu : ∀ W : Opens E, IsCompact (closure (W : Set E)) → closure (W : Set E) ⊆ Ω →
+      ∀ᶠ i in l, MemWkp m (finrank ℝ E / m) W (u i) μ)
+    (hu₀ : ∀ W : Opens E, IsCompact (closure (W : Set E)) → closure (W : Set E) ⊆ Ω →
+      MemWkp m (finrank ℝ E / m) W u₀ μ)
+    (h : TendstoWkpLoc m (finrank ℝ E / m) Ω u u₀ l μ) :
+    TendstoWkpLoc m (finrank ℝ E / m) Ω (fun i x => g (u i x)) (fun x => g (u₀ x)) l μ := by
+  have : CompleteSpace V₂ := FiniteDimensional.completeSpace ℝ V₂
+  refine tendstoWkpLoc_of_forall_isLipschitzDomain (by omega)
+    ((ENNReal.one_le_natCast_div_natCast_iff (by omega)).2 hmd.le) fun _ V hVL hVb hV hVΩ => ?_
+  exact TendstoWkp.comp_contDiff_of_critical hVL hVb hm hmd hg (hu0 V hV hVΩ) (hu V hV hVΩ)
+    (hu₀ V hV hVΩ) (h.tendstoWkp hV hVΩ)
+
+end Comp
 
 /-! ### Products on bounded Lipschitz domains -/
 

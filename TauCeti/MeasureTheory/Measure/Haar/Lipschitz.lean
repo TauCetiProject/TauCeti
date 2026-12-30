@@ -59,6 +59,9 @@ uses only Lipschitz control in the forward direction and inverse-Lipschitz contr
 * `LocallyLipschitzOn.hasLusinN` — a map locally Lipschitz on `s` sends every Haar-null subset
   of `s` to a Haar-null set when the source is finite-dimensional and the target has at least
   the same finite rank.
+* `AntilipschitzWith.addHaar_preimage_le`, `AntilipschitzWith.map_addHaar_le_smul` — an
+  inverse-Lipschitz self-map of `E` increases the Haar measure of preimages by at most
+  `K ^ finrank ℝ E`, so it pushes Haar measure forward to at most this multiple.
 * `LipschitzOnWith.hasLusinN` — the same result for a single Lipschitz constant on `s`.
 * `LocallyLipschitzOn.addHaar_inter_preimage_eq_zero_of_leftInvOn`,
   `LocallyLipschitzOn.ae_comp_of_leftInvOn` — for `φ : s → t` with a left inverse locally Lipschitz
@@ -267,6 +270,35 @@ theorem ae_euclideanHausdorffMeasure_of_image
     smul_eq_mul, mul_eq_zero, ENNReal.coe_eq_zero,
     addHaarScalarFactor_volume_hausdorffMeasure_ne_zero, false_or] at h ⊢
   exact hi.ae_hausdorffMeasure_of_image d.cast_nonneg h
+
+section AddHaar
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {f : E → E}
+
+/-- **Preimages under inverse-Lipschitz maps.** If `f : E → E` is inverse-Lipschitz with constant
+`K` on a finite-dimensional real normed space `E`, then `μ (f ⁻¹' s) ≤ K ^ finrank ℝ E * μ s` for
+every left-invariant measure `μ` that is finite on compact sets. -/
+theorem addHaar_preimage_le (hf : AntilipschitzWith L f) (μ : Measure E)
+    [IsFiniteMeasureOnCompacts μ] [μ.IsAddLeftInvariant] (s : Set E) :
+    μ (f ⁻¹' s) ≤ (L : ℝ≥0∞) ^ finrank ℝ E * μ s := by
+  rw [isAddLeftInvariant_eq_smul μ μH[finrank ℝ E]]
+  simp only [smul_apply, ENNReal.smul_def, smul_eq_mul]
+  rw [mul_left_comm]
+  gcongr
+  simpa only [ENNReal.rpow_natCast] using
+    hf.hausdorffMeasure_preimage_le (finrank ℝ E).cast_nonneg s
+
+/-- **The pushforward of Haar measure under an inverse-Lipschitz map.** If `f : E → E` is measurable
+and inverse-Lipschitz with constant `K`, it pushes `μ` forward to at most `K ^ finrank ℝ E • μ`. -/
+theorem map_addHaar_le_smul (hf : AntilipschitzWith L f) (μ : Measure E)
+    [IsFiniteMeasureOnCompacts μ] [μ.IsAddLeftInvariant] (hfm : AEMeasurable f μ) :
+    μ.map f ≤ (L : ℝ≥0∞) ^ finrank ℝ E • μ :=
+  Measure.le_iff.2 fun s hs => by
+    rw [Measure.map_apply_of_aemeasurable hfm hs]
+    exact hf.addHaar_preimage_le μ s
+
+end AddHaar
 
 end AntilipschitzWith
 
