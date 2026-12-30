@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction.Mackey.Filtration
-import Mathlib.Topology.Algebra.ProperAction.Basic
 
 /-!
 # Examples for the Mackey decomposition of compact induction
@@ -115,7 +114,7 @@ example (hB : IsClosed (B : Set G))
       induction u using QuotientGroup.induction_on with | H u =>
       simp
     rw [h₂, h₁, SubMulAction.coe_top, ← compl_eq_univ_sdiff, Fin.val_one] at h
-    -- `G ⧸ B` is Hausdorff because `B` is closed.
+    -- `G ⧸ B` is a T1 space because `B` is closed.
     have := hB
     rw [← isClosed_compl_iff, ← h]
     exact isClosed_singleton
