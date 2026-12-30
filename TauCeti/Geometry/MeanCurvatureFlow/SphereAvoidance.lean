@@ -113,9 +113,8 @@ theorem AvoidsShrinkingSpheres.closure (h : W.AvoidsShrinkingSpheres K n)
   rintro ⟨z, s⟩ ⟨⟨hs, hz⟩, hw⟩
   by_cases hzd : z = d
   · subst z
-    have hi := Metric.inseparable_iff.mpr (hz (dist_self d))
     have he (y : E) : dist y x = dist y d :=
-      (hi.map (continuous_const.dist continuous_id)).eq
+      dist_congr_left (hz (dist_self d))
     simpa only [mem_preimage, mem_ofPred_eq, he] using h hw hs x hd.symm
   exact h hw hs d hzd
 
