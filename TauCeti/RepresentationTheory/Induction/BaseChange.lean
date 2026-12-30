@@ -57,9 +57,9 @@ private theorem indBaseChangeLinearEquiv_tmul_mk (V : Rep.{t} R S) (a : A) (g : 
   rw [← hg, IndV.mk_map_mul, IndV.mk_map_mul, Representation.baseChange_apply,
     LinearMap.baseChange_tmul, ← IndV.ofCosetFinsupp_single S.subtype V.ρ q,
     ← IndV.ofCosetFinsupp_single S.subtype (V.ρ.baseChange A) q]
-  simp only [indBaseChangeLinearEquiv, LinearEquiv.trans_apply, LinearEquiv.baseChange_tmul,
-    LinearEquiv.ofBijective_symm_apply_apply, finsuppRight_tmul_single,
-    LinearEquiv.ofBijective_apply]
+  simp only [indBaseChangeLinearEquiv, LinearEquiv.trans_apply, LinearEquiv.baseChange_tmul]
+  erw [LinearEquiv.ofBijective_symm_apply_apply (IndV.ofCosetFinsupp S.subtype V.ρ),
+    finsuppRight_tmul_single, LinearEquiv.ofBijective_apply]
 
 /-- Extending scalars commutes with induction from any subgroup. The comparison extends scalars
 on each summand in the right-coset model of induction. -/
