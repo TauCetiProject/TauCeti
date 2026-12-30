@@ -11,9 +11,8 @@ public import Mathlib.FieldTheory.IsSepClosed
 public import TauCeti.AlgebraicGeometry.BaseChangeSection
 import Mathlib.AlgebraicGeometry.Sites.EtalePoint
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
-import TauCeti.AlgebraicGeometry.IrreducibleOfConnectedDomainStalk
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.EtaleCoordinates
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Irreducible
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.RationalPoint.AffineSpace
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
@@ -115,9 +114,8 @@ theorem Smooth.exists_isAffineOpen_isIntegral_of_mem {k : Type u} [Field k] {X :
       ∃ y₀ : Spec (.of k) ⟶ W.toScheme, y₀ ≫ W.ι = y := by
   have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian f
   let C := X.connectedComponentOpen (y default)
-  have : IsIntegral C.toScheme := by
-    have := TauCeti.AlgebraicGeometry.isRegularLocalRing_stalk_of_smooth (C.ι ≫ f)
-    exact TauCeti.AlgebraicGeometry.isIntegral_of_connected_of_isRegularLocalRing_stalk _
+  have : IsIntegral C.toScheme :=
+    TauCeti.AlgebraicGeometry.Smooth.isIntegral_of_connectedSpace (C.ι ≫ f)
   obtain ⟨W, hW, hxW, hWUC⟩ := exists_isAffineOpen_mem_and_subset (x := y default) (U := U ⊓ C)
     ⟨hyU, by simpa only [C, Scheme.coe_connectedComponentOpen] using mem_connectedComponent⟩
   have : Nonempty W.toScheme := ⟨⟨y default, hxW⟩⟩
