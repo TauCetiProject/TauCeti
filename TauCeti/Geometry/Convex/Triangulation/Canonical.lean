@@ -13,6 +13,7 @@ import TauCeti.Combinatorics.TopologicalCombinatorics.Enumeration
 import TauCeti.Combinatorics.TopologicalCombinatorics.Regular
 import TauCeti.Geometry.Convex.AEquivalent
 import TauCeti.LinearAlgebra.AffineSpace.Independent
+import TauCeti.LinearAlgebra.AffineSpace.Span
 
 /-!
 # The canonical triangulation of a dilated simplex
@@ -88,6 +89,15 @@ theorem coe_canonicalCell (v : Fin (k + 1) → E) (c : (Fin (k + 1) → ℤ) × 
   ext p
   simp
 
+/-- A canonical cell is the set of images of the staircase vertices, listed from the last one to the
+first. In this order the cell is A-equivalent to the simplex, by
+`TauCeti.aEquivalent_kuhnVertex`. -/
+theorem canonicalCell_eq_image_rev (v : Fin (k + 1) → E)
+    (c : (Fin (k + 1) → ℤ) × Equiv.Perm (Fin k)) :
+    canonicalCell v c = univ.image fun t : Fin (k + 1) ↦ ∑ i, kuhnVertex c.1 c.2 t.rev i • v i := by
+  rw [← coe_inj, coe_canonicalCell, coe_image, coe_univ, Set.image_univ]
+  exact (Fin.rev_surjective.range_comp fun t ↦ ∑ i, kuhnVertex c.1 c.2 t i • v i).symm
+
 /-- A canonical cell is the image of the staircase simplex with coordinates in `𝕜` under the linear
 map `x ↦ ∑ i, x i • v i`. -/
 theorem canonicalCell_eq_image (𝕜 : Type*) [Ring 𝕜] [DecidableEq 𝕜] [Module 𝕜 E]
@@ -108,8 +118,8 @@ span, over any ring, since the cell is A-equivalent to the simplex. -/
 @[simp] theorem vectorSpan_canonicalCell (R : Type*) [Ring R] [Module R E] (v : Fin (k + 1) → E)
     (c : (Fin (k + 1) → ℤ) × Equiv.Perm (Fin k)) :
     vectorSpan R (canonicalCell v c : Set E) = vectorSpan R (Set.range v) := by
-  rw [coe_canonicalCell, (aEquivalent_kuhnVertex v c.1 c.2).vectorSpan_eq R]
-  exact congrArg _ (Fin.rev_surjective.range_comp fun t ↦ ∑ i, kuhnVertex c.1 c.2 t i • v i).symm
+  rw [canonicalCell_eq_image_rev, coe_image, coe_univ, Set.image_univ,
+    (aEquivalent_kuhnVertex v c.1 c.2).vectorSpan_eq R]
 
 end TauCeti
 
@@ -256,9 +266,10 @@ namespace Submodule
 theorem edgeLattice_canonicalCell (hvL : ∀ i, v i ∈ L)
     (c : (Fin (k + 1) → ℤ) × Equiv.Perm (Fin k)) :
     L.edgeLattice (canonicalCell v c) = L.edgeLattice (univ.image v) := by
-  rw [L.edgeLattice_eq_vectorSpan_int _ (canonicalCell_subset hvL), vectorSpan_canonicalCell,
-    L.edgeLattice_eq_vectorSpan_int _ (by simpa [Set.range_subset_iff] using hvL), coe_image,
-    coe_univ, Set.image_univ]
+  rw [canonicalCell_eq_image_rev]
+  exact ((aEquivalent_kuhnVertex v c.1 c.2).edgeLattice_eq
+    (vectorSpan_range_le_iff_forall_succ_vsub_castSucc_mem.2 fun _ ↦
+      L.sub_mem (hvL _) (hvL _))).symm
 
 variable [Module ℝ E]
 
@@ -266,15 +277,16 @@ variable (L v) in
 /-- A canonical cell has the direction lattice of the simplex. -/
 @[simp] theorem directionLattice_canonicalCell (c : (Fin (k + 1) → ℤ) × Equiv.Perm (Fin k)) :
     L.directionLattice (canonicalCell v c) = L.directionLattice (univ.image v) := by
-  rw [directionLattice_def, directionLattice_def, vectorSpan_canonicalCell, coe_image, coe_univ,
-    Set.image_univ]
+  rw [canonicalCell_eq_image_rev, (aEquivalent_kuhnVertex v c.1 c.2).directionLattice_eq L]
 
 /-- A canonical cell of lattice points has the index of the simplex. -/
 theorem latticeIndex_canonicalCell (hvL : ∀ i, v i ∈ L)
     (c : (Fin (k + 1) → ℤ) × Equiv.Perm (Fin k)) :
     L.latticeIndex (canonicalCell v c) = L.latticeIndex (univ.image v) := by
-  rw [latticeIndex_def, latticeIndex_def, edgeLattice_canonicalCell hvL,
-    directionLattice_canonicalCell]
+  rw [canonicalCell_eq_image_rev]
+  exact ((aEquivalent_kuhnVertex v c.1 c.2).latticeIndex_eq
+    (vectorSpan_range_le_iff_forall_succ_vsub_castSucc_mem.2 fun _ ↦
+      L.sub_mem (hvL _) (hvL _))).symm
 
 end Submodule
 
