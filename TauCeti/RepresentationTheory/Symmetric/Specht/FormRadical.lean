@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.RepresentationTheory.InvariantForm.Radical
 public import TauCeti.RepresentationTheory.Symmetric.Specht.StandardBasis
 public import TauCeti.RepresentationTheory.Symmetric.Specht.SubmoduleTheorem
@@ -70,7 +71,7 @@ namespace TauCeti
 
 open YoungTableau
 open YoungDiagram (ofPartition card_ofPartition)
-open Nat.Partition (spechtFormRadical spechtFormRadical_def toSubmodule_spechtFormRadical
+open _root_.Nat.Partition (spechtFormRadical spechtFormRadical_def toSubmodule_spechtFormRadical
   mem_spechtFormRadical_iff spechtFormRadical_eq_top_iff_spechtModuleForm_eq_zero)
 open _root_.LinearMap (BilinForm)
 open _root_.Representation (IntertwiningMap)
@@ -275,9 +276,8 @@ theorem isIrreducible_jamesModule_iff {μ : n.Partition} :
     _root_.Representation.IsIrreducible (jamesModule (R := k) μ).ρ ↔
       spechtFormRadical (R := k) μ ≠ ⊤ := by
   refine ⟨fun h ↦ nontrivial_jamesModule_iff.mp h.nontrivial, fun h ↦ ?_⟩
-  rw [μ.jamesModule_eq_quotient]
   exact Subrepresentation.isIrreducible_quotient_iff_isCoatom.mpr
-    ((isCoatom_iff_eq_spechtFormRadical h).mpr rfl)
+    ((isCoatom_iff_eq_spechtFormRadical h).mpr (μ.spechtFormRadical_def (R := k)).symm)
 
 /-- **The equivariant endomorphisms of a nonzero `D^μ` are the scalars**, over any field: this holds
 as soon as the form radical of `S^μ` is proper. -/
