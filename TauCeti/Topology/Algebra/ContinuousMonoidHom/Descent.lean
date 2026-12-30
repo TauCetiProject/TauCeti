@@ -27,8 +27,8 @@ quotient-map hypothesis ensures that the descended homomorphism is continuous.
   quotient with continuous homomorphisms upstairs that kill the quotient kernel.
 * `ContinuousMonoidHom.homEquivOfKerLeCommutator` identifies them with all continuous homomorphisms
   upstairs when the target is commutative and the quotient kernel lies in the commutator subgroup.
-  `ContinuousMonoidHom.homMulEquivOfKerLeCommutator` is the isomorphism of groups for a commutative
-  topological group as target.
+  `ContinuousMonoidHom.homMulEquivOfKerLeCommutator` is the multiplicative equivalence for a
+  commutative topological monoid as target.
 -/
 
 public section
@@ -159,20 +159,20 @@ theorem homEquivOfKerLeCommutator_symm_apply (p : G →ₜ* Q) (hp : IsQuotientM
     (homEquivOfKerLeCommutator p hp hker).symm f (p x) = f x := by
   simp [homEquivOfKerLeCommutator]
 
-variable {A : Type*} [CommGroup A] [TopologicalSpace A] [IsTopologicalGroup A]
+variable [ContinuousMul M]
 
 /-- Precomposition with a quotient homomorphism `p : G →ₜ* Q` whose kernel lies in the commutator
-subgroup is an isomorphism between the groups of continuous homomorphisms from `Q` and from `G` to a
-commutative topological group. -/
+subgroup is a multiplicative equivalence between the continuous homomorphisms from `Q` and from `G`
+to a commutative topological monoid. -/
 noncomputable def homMulEquivOfKerLeCommutator (p : G →ₜ* Q) (hp : IsQuotientMap p)
-    (hker : (p : G →* Q).ker ≤ commutator G) : (Q →ₜ* A) ≃* (G →ₜ* A) where
+    (hker : (p : G →* Q).ker ≤ commutator G) : (Q →ₜ* M) ≃* (G →ₜ* M) where
   __ := homEquivOfKerLeCommutator p hp hker
   map_mul' _ _ := ContinuousMonoidHom.ext fun _ ↦ by simp
 
 /-- The isomorphism `homMulEquivOfKerLeCommutator p` is precomposition with `p`. -/
 @[simp]
 theorem homMulEquivOfKerLeCommutator_apply (p : G →ₜ* Q) (hp : IsQuotientMap p)
-    (hker : (p : G →* Q).ker ≤ commutator G) (f : Q →ₜ* A) :
+    (hker : (p : G →* Q).ker ≤ commutator G) (f : Q →ₜ* M) :
     homMulEquivOfKerLeCommutator p hp hker f = f.comp p :=
   homEquivOfKerLeCommutator_apply p hp hker f
 
@@ -180,7 +180,7 @@ theorem homMulEquivOfKerLeCommutator_apply (p : G →ₜ* Q) (hp : IsQuotientMap
 at `p x`. -/
 @[simp]
 theorem homMulEquivOfKerLeCommutator_symm_apply (p : G →ₜ* Q) (hp : IsQuotientMap p)
-    (hker : (p : G →* Q).ker ≤ commutator G) (f : G →ₜ* A) (x : G) :
+    (hker : (p : G →* Q).ker ≤ commutator G) (f : G →ₜ* M) (x : G) :
     (homMulEquivOfKerLeCommutator p hp hker).symm f (p x) = f x :=
   homEquivOfKerLeCommutator_symm_apply p hp hker f x
 
