@@ -49,8 +49,9 @@ by hyperbolic distance `|s|`, upward for `s > 0` and downward for `s < 0`.
   a dilation is diagonal.
 * `Matrix.SpecialLinearGroup.exists_dilation_conj_le`: conjugating by a suitable integer power of
   a dilation balances the two off-diagonal entries of a matrix of `SL(2, ℝ)`.
-* `Matrix.SpecialLinearGroup.trace_dilation`, `trace_commutatorElement_dilation`: the trace of a
-  dilation and of its commutator with any matrix of `SL(2, ℝ)`.
+* `Matrix.SpecialLinearGroup.trace_dilation`, `trace_dilation_mul` and
+  `trace_commutatorElement_dilation` give the traces of a dilation, its product with a matrix of
+  `SL(2, ℝ)`, and their commutator.
 * `Matrix.SpecialLinearGroup.off_diag_mul_neg_of_trace_nonneg_of_trace_dilation_mul_nonpos`
   gives opposite signs for the off-diagonal entries from trace inequalities.
 
@@ -308,6 +309,13 @@ theorem trace_dilation (s : ℝ) :
       Real.exp (s / 2) + Real.exp (-(s / 2)) := by
   simp [Matrix.trace_fin_two]
 
+/-- The trace of `dilation s * X` is the weighted sum of the diagonal entries of `X`. -/
+theorem trace_dilation_mul (s : ℝ) (X : SL(2, ℝ)) :
+    ((dilation s * X : SL(2, ℝ)) : Matrix (Fin 2) (Fin 2) ℝ).trace =
+      Real.exp (s / 2) * X 0 0 + Real.exp (-(s / 2)) * X 1 1 := by
+  rw [coe_mul, coe_dilation, ← Matrix.diagonal_vec2, Matrix.trace_fin_two]
+  simp only [Matrix.diagonal_mul, Matrix.cons_val_zero, Matrix.cons_val_one]
+
 open scoped commutatorElement in
 /-- The trace of the commutator of `dilation s` with `X = !![a, b; c, d]` is
 `2 - (exp (s / 2) - exp (-(s / 2))) ^ 2 * (b * c)`. -/
@@ -333,11 +341,7 @@ theorem off_diag_mul_neg_of_trace_nonneg_of_trace_dilation_mul_nonpos {s : ℝ}
     (hDX : ((dilation s * X : SL(2, ℝ)) : Matrix (Fin 2) (Fin 2) ℝ).trace ≤ 0) :
     X 0 1 * X 1 0 < 0 := by
   rw [Matrix.trace_fin_two] at hX
-  have htrace : ((dilation s * X : SL(2, ℝ)) : Matrix (Fin 2) (Fin 2) ℝ).trace =
-      Real.exp (s / 2) * X 0 0 + Real.exp (-(s / 2)) * X 1 1 := by
-    rw [coe_mul, coe_dilation, ← Matrix.diagonal_vec2, Matrix.trace_fin_two]
-    simp only [Matrix.diagonal_mul, Matrix.cons_val_zero, Matrix.cons_val_one]
-  rw [htrace] at hDX
+  rw [trace_dilation_mul] at hDX
   have hdiag : X 0 0 * X 1 1 ≤ 0 := by
     refine le_of_not_gt fun hpos ↦ ?_
     rcases mul_pos_iff.mp hpos with ⟨ha, hd⟩ | ⟨ha, hd⟩
