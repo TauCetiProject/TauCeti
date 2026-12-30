@@ -31,10 +31,9 @@ rings, the bounds used for elementary reduction of invertible matrices in algebr
 * **Bass's reduction step.** If every unimodular row `(a₀, …, aₛ₊₁)` has an element
   `x ∈ a₀ + (a₁, …, aₛ₊₁)` with `R ⧸ (x)` of stable range at most `s`, then `R` has stable range
   at most `s + 1`: the row `(a₁, …, aₛ₊₁)` is unimodular modulo `x`, and a shortening of it
-  modulo `x` lifts to a shortening of `(a₀, …, aₛ₊₁)`. Two choices of `x` are useful. Over a
-  nontrivial ring, one can take `a₀` if it is nonzero, and otherwise any nonzero entry of the row.
-  When there are finitely many minimal primes, prime avoidance for the coset
-  `a₀ + (a₁, …, aₛ₊₁)` gives an element outside every minimal prime.
+  modulo `x` lifts to a shortening of `(a₀, …, aₛ₊₁)`. Two choices of `x` are useful: any nonzero
+  element of the row, and, by prime avoidance for the coset `a₀ + (a₁, …, aₛ₊₁)`, an element
+  outside every minimal prime when there are finitely many of those.
 * **Bass's bound.** A commutative noetherian ring of Krull dimension at most `d` has stable range
   at most `d + 1`. Dividing by an element outside every minimal prime lowers the Krull dimension,
   so the reduction step gives the bound by induction on `d`, starting in dimension zero.
@@ -54,8 +53,7 @@ rings, the bounds used for elementary reduction of invertible matrices in algebr
   nonzero `m`.
 * `TauCeti.hasStableRangeLE_two_of_dimensionLEOne`: such a ring has stable range at most `2`.
 * `Ideal.exists_mem_isCoprime_add_mul`: over such a ring, shortening a unimodular triple at level
-  `I` by changing only its first coordinate, when that coordinate is congruent to `1` modulo `I`
-  and the second one is nonzero.
+  `I` by changing only its first coordinate.
 * `TauCeti.hasStableRangeLE_succ_of_forall_exists`: Bass's reduction step.
 * `TauCeti.hasStableRangeLE_succ_of_forall_ne_zero` and
   `TauCeti.hasStableRangeLE_succ_of_forall_notMem_minimalPrimes`: the reduction step through

@@ -28,10 +28,7 @@ it needs only a commutative ring over the rationals, because the constant coeffi
 The file also truncates Mathlib's formal identity `(log A).subst (exp A - 1) = X` to polynomials:
 composing the truncations of the two series gives `X` below both truncation degrees. Evaluating
 these polynomial identities is how the identity `log (exp x) = x` is proved at points where the
-two series converge and the part of higher degree of the composites, evaluated at `x`, tends to
-zero as the truncation degrees grow, for instance on the deep ideals of a `p`-adic field.
-Convergence of the two series does not suffice: at `x = 2πi` over `ℂ` the series `exp x - 1` sums to
-`0`, and so does the logarithm series there.
+two series converge, for instance on the deep ideals of a `p`-adic field.
 
 Finally, the file shows that `logOf` and substitution into `exp` are inverse bijections between
 power series with constant coefficient one and power series without constant term, and that
@@ -51,9 +48,6 @@ finite field with `q` elements whose point counts are `1 + qⁿ - tₙ`.
 
 ## Main results
 
-In the rules for `log` below, the series `f` and `g` under `log` have constant coefficient one. In
-`log (exp g) = g` and in the logarithmic derivative of `exp g`, the series `g` has no constant term.
-
 * `PowerSeries.coeff_logDeriv`: the coefficient formula for the formal logarithmic derivative.
 * `PowerSeries.logDeriv_mul`: the product identity characterizing the logarithmic derivative.
 * `PowerSeries.derivative_logOf_mk_one_mul_one_sub_X`: `(log (1 / (1 - X)))' (1 - X) = 1`,
@@ -63,8 +57,7 @@ In the rules for `log` below, the series `f` and `g` under `log` have constant c
   to polynomials: the composite of the truncations of the two series agrees with `X` below both
   truncation degrees.
 * `PowerSeries.coeff_exp_sub_one_of_ne_zero`, `PowerSeries.coeff_log_eq_neg_one_pow_div`: over a
-  field, the coefficients `1 / n!` of `exp - 1` in degrees `n ≥ 1`, and `(-1) ^ (n + 1) / n` of the
-  logarithm series.
+  field, the coefficients `1 / n!` of `exp - 1` and `(-1) ^ (n + 1) / n` of the logarithm series.
 * `PowerSeries.coeff_exp_sub_one_mul_pow`: over a field, the `n`-th term `xⁿ / n!` of `exp - 1`
   at `x`, which vanishes in degree zero.
 * `PowerSeries.logOf_eq_mvPowerSeries_logOf`: `logOf` is the case of one variable of
@@ -169,9 +162,8 @@ theorem logDeriv_eq_derivative_mul_inv {k : Type*} [Field k] [Algebra ℚ k]
 
 /-- Below degrees `M` and `N`, composing the truncation of the logarithm series below degree `M`
 after the truncation of `exp - 1` below degree `N` gives `X`: this is the truncated form of
-`PowerSeries.subst_log_exp_sub_one`. It evaluates the identity `log (exp x) = x` at a point where
-the two series converge and the part of higher degree of the composites, evaluated at `x`, tends to
-zero as `M` and `N` grow. -/
+`PowerSeries.subst_log_exp_sub_one`. It is what evaluates the identity `log (exp x) = x` at a
+point where the two series converge. -/
 theorem coeff_trunc_log_comp_trunc_exp_sub_one {M N k : ℕ} (hM : k < M) (hN : k < N) :
     ((trunc M (log A)).comp (trunc N (exp A - 1))).coeff k =
       (Polynomial.X : Polynomial A).coeff k := by
