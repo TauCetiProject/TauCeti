@@ -51,6 +51,11 @@ the divergence behind Rényi differential privacy.
   exactly when `P = Q`.
 * `renyiDiv_eq_top_iff_mutuallySingular`: for `0 < α < 1` the divergence of finite measures is
   `∞` exactly when they are mutually singular.
+* `renyiDiv_eq_add_of_hellingerIntegral_eq_mul`: if the Hellinger integral of a pair of measures is
+  the product of those of two pairs of probability measures, its divergence is the sum of theirs.
+* `isProbabilityMeasure_inv_hellingerIntegral_smul_withDensity`: if the divergence of order `α ≠ 1`
+  of σ-finite measures is finite, `(H_α(P, Q))⁻¹ • Q.withDensity ((dP/dQ)^α)` is a probability
+  measure.
 
 ## References
 
@@ -289,5 +294,79 @@ theorem renyiDiv_eq_zero_iff_hellingerIntegral_eq_one [IsProbabilityMeasure P]
 theorem renyiDiv_eq_zero_iff [IsProbabilityMeasure P] [IsProbabilityMeasure Q] (hα0 : 0 < α)
     (hα1 : α ≠ 1) : renyiDiv α P Q = 0 ↔ P = Q := by
   rw [renyiDiv_eq_zero_iff_hellingerIntegral_eq_one hα0.le, hellingerIntegral_eq_one_iff hα0 hα1]
+
+/-- If the Rényi divergence of order `α ≠ 1` of `P` from `Q` is finite, for σ-finite measures, the
+geometric mean `Q.withDensity ((dP/dQ)^α)` has mass `H_α(P, Q)`, and dividing by it gives a
+probability measure. -/
+theorem isProbabilityMeasure_inv_hellingerIntegral_smul_withDensity [SigmaFinite P] [SigmaFinite Q]
+    (hα : α ≠ 1) (hD : renyiDiv α P Q ≠ ∞) :
+    IsProbabilityMeasure
+      ((hellingerIntegral α P Q)⁻¹ • Q.withDensity fun x ↦ P.rnDeriv Q x ^ α) := by
+  obtain ⟨h0, htop⟩ := renyiDiv_ne_top_iff.mp hD
+  constructor
+  rw [smul_apply, withDensity_apply _ .univ, Measure.restrict_univ, smul_eq_mul,
+    ← hellingerIntegral_eq_lintegral_rnDeriv_rpow
+      (lt_one_or_absolutelyContinuous_of_hellingerIntegral_ne_top hα htop),
+    ENNReal.inv_mul_cancel h0 htop]
+
+section Additivity
+
+variable {Y Z : Type*} [MeasurableSpace Y] [MeasurableSpace Z]
+
+/-- If the Hellinger integral of order `α` of a pair `P`, `Q` is the product of the Hellinger
+integrals of two pairs of probability measures, and the Rényi divergence of the first pair is
+infinite, then so is the Rényi divergence of `P` from `Q`. -/
+private lemma renyiDiv_eq_top_of_hellingerIntegral_eq_mul {P Q : Measure X} {P₁ Q₁ : Measure Y}
+    {P₂ Q₂ : Measure Z} [IsProbabilityMeasure P₁] [IsProbabilityMeasure Q₁]
+    [IsProbabilityMeasure P₂] [IsProbabilityMeasure Q₂]
+    (h : hellingerIntegral α P Q = hellingerIntegral α P₁ Q₁ * hellingerIntegral α P₂ Q₂)
+    (h₁ : renyiDiv α P₁ Q₁ = ∞) : renyiDiv α P Q = ∞ := by
+  -- The Hellinger integral of the first pair is `0`, and then so is the product, or `∞`, and then
+  -- the second factor is at least `1` and the product is `∞`.
+  rw [renyiDiv_eq_top_iff, h]
+  rcases renyiDiv_eq_top_iff.mp h₁ with ha | ha
+  · exact .inl (by rw [ha, zero_mul])
+  · -- An infinite Hellinger integral of probability measures forces `α < 0` or `α > 1`.
+    have h1 : 1 ≤ hellingerIntegral α P₂ Q₂ := by
+      rcases le_or_gt α 0 with hα | hα
+      · exact one_le_hellingerIntegral_of_nonpos hα
+      rcases le_or_gt α 1 with hα1 | hα1
+      · exact absurd ha (hellingerIntegral_lt_top hα.le hα1).ne
+      · exact one_le_hellingerIntegral hα1.le
+    exact .inr (by rw [ha, ENNReal.top_mul (zero_lt_one.trans_le h1).ne'])
+
+/-- If the Hellinger integral of order `α` of a pair `P`, `Q` is the product of the Hellinger
+integrals of two pairs of probability measures, then the Rényi divergence of `P` from `Q` is the
+sum of their Rényi divergences, for every real `α`. -/
+theorem renyiDiv_eq_add_of_hellingerIntegral_eq_mul {P Q : Measure X} {P₁ Q₁ : Measure Y}
+    {P₂ Q₂ : Measure Z} [IsProbabilityMeasure P₁] [IsProbabilityMeasure Q₁]
+    [IsProbabilityMeasure P₂] [IsProbabilityMeasure Q₂]
+    (h : hellingerIntegral α P Q = hellingerIntegral α P₁ Q₁ * hellingerIntegral α P₂ Q₂) :
+    renyiDiv α P Q = renyiDiv α P₁ Q₁ + renyiDiv α P₂ Q₂ := by
+  by_cases h₁ : renyiDiv α P₁ Q₁ = ∞
+  · rw [h₁, top_add, renyiDiv_eq_top_of_hellingerIntegral_eq_mul h h₁]
+  by_cases h₂ : renyiDiv α P₂ Q₂ = ∞
+  · rw [h₂, add_top, renyiDiv_eq_top_of_hellingerIntegral_eq_mul (h.trans (mul_comm _ _)) h₂]
+  -- Finite summands: the logarithm of the product is the sum of the logarithms.
+  obtain ⟨ha0, hatop⟩ := renyiDiv_ne_top_iff.mp h₁
+  obtain ⟨hb0, hbtop⟩ := renyiDiv_ne_top_iff.mp h₂
+  have h0 : hellingerIntegral α P Q ≠ 0 := by rw [h]; exact mul_ne_zero ha0 hb0
+  have htop : hellingerIntegral α P Q ≠ ∞ := by rw [h]; exact ENNReal.mul_ne_top hatop hbtop
+  rw [renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top h0 htop,
+    renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top ha0 hatop,
+    renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top hb0 hbtop, h, ENNReal.toReal_mul,
+    Real.log_mul (ENNReal.toReal_pos ha0 hatop).ne' (ENNReal.toReal_pos hb0 hbtop).ne', add_div]
+  rcases le_or_gt 0 α with hα | hα
+  · exact ENNReal.ofReal_add (log_toReal_hellingerIntegral_div_nonneg hα)
+      (log_toReal_hellingerIntegral_div_nonneg hα)
+  -- For `α < 0` both Hellinger integrals are at least `1`, and all three terms are `0`.
+  have hle (H : ℝ≥0∞) (h1 : 1 ≤ H) (hH : H ≠ ∞) : Real.log H.toReal / (α - 1) ≤ 0 :=
+    div_nonpos_of_nonneg_of_nonpos
+      (Real.log_nonneg (by simpa using ENNReal.toReal_mono hH h1)) (by linarith)
+  have ha := hle _ (one_le_hellingerIntegral_of_nonpos (P := P₁) (Q := Q₁) hα.le) hatop
+  have hb := hle _ (one_le_hellingerIntegral_of_nonpos (P := P₂) (Q := Q₂) hα.le) hbtop
+  simp [ENNReal.ofReal_of_nonpos, ha, hb, add_nonpos ha hb]
+
+end Additivity
 
 end TauCeti
