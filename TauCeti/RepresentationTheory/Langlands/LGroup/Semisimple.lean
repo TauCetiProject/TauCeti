@@ -62,8 +62,9 @@ the image of every `w` in `σ(W)`, by `isSemisimple_inr` and `isSemisimple_inr_i
 * `TauCeti.Langlands.LGroup.IsSemisimple.map` and
   `TauCeti.Langlands.LGroup.isSemisimple_map_iff_of_surjective`: homomorphisms of L-groups preserve
   semisimple elements, and closed immersions detect them.
-* `TauCeti.Langlands.LGroup.isSemisimple_map_id_iff`: over a perfect field of any characteristic,
-  restriction along a homomorphism `W → W'` preserves and detects semisimple elements.
+* `TauCeti.Langlands.LGroup.isSemisimple_map_id_left_iff`: over a perfect field of any
+  characteristic, restriction along a homomorphism `W → W'` preserves and detects semisimple
+  elements.
 
 ## References
 
@@ -214,7 +215,7 @@ end Definition
 homomorphism `f : W →* W'`. Then an element `(g, w)` of the L-group for `W` is semisimple exactly
 when `(g, f w)` is semisimple in the L-group for `W'`. The finite form for `W` is a closed subgroup
 of the finite form for `W'`, so no assumption on the characteristic is needed. -/
-theorem isSemisimple_map_id_iff [PerfectField K] {W' : Type*} [Group W'] {f : W →* W'}
+theorem isSemisimple_map_id_left_iff [PerfectField K] {W' : Type*} [Group W'] {f : W →* W'}
     {σ' : W' →* Aut H} [Finite σ'.range] [Finite (σ'.comp f).range] (x : LGroup (σ'.comp f) K) :
     IsSemisimple (map (𝟙 H) f (σ' := σ') (fun _ ↦ by simp) K x) ↔ IsSemisimple x := by
   have hle : (σ'.comp f).range ≤ σ'.range :=

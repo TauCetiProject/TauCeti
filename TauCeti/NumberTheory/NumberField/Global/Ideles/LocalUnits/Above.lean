@@ -18,9 +18,10 @@ unit groups `𝒪_{L_w}ˣ` over the places `w` of `L` above `v` maps to the idel
 with component `1` at all other places. This file defines the image of this map and proves that it
 is contained in any given neighbourhood of `1` for all but finitely many `v`.
 
-For a finite Galois extension `L/K`, these subgroups contain the images of the inertia groups of the
-unramified places in the relative Weil group `W_{L/K}`, an extension of `Gal(L/K)` by `C_L`. So the
-result says that these images shrink to `1`.
+The motivation is the relative Weil group `W_{L/K}` of a finite Galois extension, an extension of
+`Gal(L/K)` by `C_L`. By local class field theory the inertia group of a place `v` that is unramified
+in `L` maps into the image of the local units above `v`; this is not proved here. With it, the
+result says that the images of these inertia groups shrink to `1`.
 
 ## Main definitions
 

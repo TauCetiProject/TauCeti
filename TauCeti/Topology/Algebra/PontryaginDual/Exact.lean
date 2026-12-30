@@ -89,7 +89,8 @@ theorem _root_.Topology.IsInducing.pontryaginDualMap_surjective
     Surjective (map f) := by
   intro χ
   obtain ⟨U, hU, hker⟩ :=
-    χ.exists_mem_nhds_one_forall_le_ker_of_hasNoSmallSubgroups Circle.hasNoSmallSubgroups
+    χ.exists_mem_nhds_one_forall_le_ker_of_hasNoSmallSubgroups χ.continuous.continuousAt
+      Circle.hasNoSmallSubgroups
   rw [hf.nhds_eq_comap, Filter.mem_comap] at hU
   have hf1 : f (1 : A) = 1 := _root_.map_one f
   rw [hf1] at hU

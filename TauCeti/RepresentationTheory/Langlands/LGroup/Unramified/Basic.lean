@@ -24,10 +24,10 @@ its inertia group, the induced homomorphism acts on the coset of Frobenius, whic
 Satake parameters of the spherical representations. This is how an L-homomorphism transports Satake
 parameters in the statement of functoriality.
 
-If `G₂(K)` has no small subgroups, for example if `K` is `ℂ` and `G₂` has finite type, then a
-continuous `ρ` is unramified on every sufficiently small subgroup of `W`. So it is unramified on
-almost all members of a family of subgroups that shrinks to `1`, such as the inertia groups at the
-places of a number field.
+Suppose that a neighbourhood of `1` in `W` acts trivially on `G₂` and that `G₂(K)` has no small
+subgroups, for example because `K` is `ℂ` and `G₂` has finite type over a field. Then a continuous
+`ρ` is unramified on every sufficiently small subgroup of `W`. So it is unramified on almost all
+members of a family of subgroups that shrinks to `1`.
 
 ## Main definitions
 
@@ -47,8 +47,9 @@ places of a number field.
   `W` exactly when it is unramified on the kernel.
 * `TauCeti.Langlands.LGroup.IsUnramifiedOn.isSemisimple_descend`: if `ρ` preserves semisimple
   elements, then so does the induced homomorphism.
-* `TauCeti.Langlands.LGroup.eventually_isUnramifiedOn`: a continuous `ρ` is unramified on almost all
-  members of a family of subgroups that shrinks to `1`.
+* `TauCeti.Langlands.LGroup.eventually_isUnramifiedOn`: if a neighbourhood of `1` in `W` acts
+  trivially on `G₂` and `G₂(K)` has no small subgroups, then a continuous `ρ` is unramified on
+  almost all members of a family of subgroups that shrinks to `1`.
 
 ## References
 
@@ -80,16 +81,11 @@ def IsUnramifiedOn (ρ : LGroup σ₁ K →* LGroup σ₂ K) (I : Subgroup W) : 
 theorem isUnramifiedOn_iff : IsUnramifiedOn ρ I ↔ ∀ w ∈ I, ρ (inr w) = inr w :=
   .rfl
 
-/-- A homomorphism over `W` preserves the second coordinate of `(1, w)`. -/
-private theorem right_apply_inr (hρ : rightHom.comp ρ = rightHom) (w : W) :
-    (ρ (inr w)).right = w := by
-  simpa using DFunLike.congr_fun hρ (inr w)
-
 /-- A homomorphism over `W` is unramified on `I` exactly when its cocycle `w ↦ (ρ (1, w)).left` is
 trivial on `I`. -/
 theorem isUnramifiedOn_iff_left_eq_one (hρ : rightHom.comp ρ = rightHom) :
     IsUnramifiedOn ρ I ↔ ∀ w ∈ I, (ρ (inr w)).left = 1 := by
-  simp [isUnramifiedOn_iff, SemidirectProduct.ext_iff, right_apply_inr hρ]
+  simp [isUnramifiedOn_iff, SemidirectProduct.ext_iff, right_apply_of_rightHom_comp hρ]
 
 /-- The subgroups on which `ρ` is unramified are those contained in the subgroup of all `w` with
 `ρ (1, w) = (1, w)`. -/
@@ -112,6 +108,7 @@ theorem isUnramifiedOn_sup :
 
 /-- The homomorphism of L-groups induced by an equivariant homomorphism of affine groups, for
 example the identity, is unramified everywhere. -/
+@[simp]
 theorem isUnramifiedOn_map (φ : H₂ ⟶ H₁)
     (h : ∀ w, (σ₂ (MonoidHom.id W w)).asIso.hom ≫ φ = φ ≫ (σ₁ w).asIso.hom) :
     IsUnramifiedOn (map φ (.id W) h K) I :=
@@ -127,12 +124,6 @@ theorem IsUnramifiedOn.comp {ρ' : LGroup σ₂ K →* LGroup σ₃ K} (h' : IsU
     (h : IsUnramifiedOn ρ I) : IsUnramifiedOn (ρ'.comp ρ) I :=
   fun w hw ↦ by rw [MonoidHom.comp_apply, h w hw, h' w hw]
 
-/-- An element of `W` that acts trivially on the affine group commutes with its points. -/
-private theorem commute_inl_inr {w : W} (hw : w ∈ σ₂.ker) (g : WithConv (H₂ →ₐ[k] K)) :
-    Commute (inl g : LGroup σ₂ K) (inr w) := by
-  refine (commute_inr_inl ?_).symm
-  rw [MonoidHom.mem_ker.mp (ker_le_ker_pointsAction σ₂ K hw), MulAut.one_apply]
-
 /-- **Equivalent homomorphisms.** If `I` acts trivially on `G₂`, then conjugating `ρ` by a point of
 `G₂` does not change whether it is unramified on `I`. -/
 theorem isUnramifiedOn_conj_iff (hI : I ≤ σ₂.ker) (g : WithConv (H₂ →ₐ[k] K)) :
@@ -140,7 +131,7 @@ theorem isUnramifiedOn_conj_iff (hI : I ≤ σ₂.ker) (g : WithConv (H₂ →�
       IsUnramifiedOn ρ I := by
   refine forall₂_congr fun w hw ↦ ?_
   have h : MulAut.conj (inl g : LGroup σ₂ K) (inr w) = inr w := by
-    rw [MulAut.conj_apply, (commute_inl_inr (hI hw) g).eq, mul_inv_cancel_right]
+    rw [MulAut.conj_apply, (commute_inl_inr_of_mem_ker (hI hw) g).eq, mul_inv_cancel_right]
   rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
   exact ⟨fun h' ↦ (MulAut.conj _).injective (h'.trans h.symm), fun h' ↦ by rw [h', h]⟩
 
@@ -154,8 +145,9 @@ theorem isUnramifiedOn_map_conj_iff (hρ : rightHom.comp ρ = rightHom) (hI : I 
   refine forall₂_congr fun w hw ↦ ?_
   -- `ρ (1, u) = (a, u)`, and `a` commutes with `(1, u * w * u⁻¹)`, which acts trivially.
   have h : ρ (inr u) * inr w * (ρ (inr u))⁻¹ = inr (u * w * u⁻¹) := by
-    have hc := commute_inl_inr (K := K) (σ₂.normal_ker.conj_mem w (hI hw) u) (ρ (inr u)).left
-    rw [← inl_left_mul_inr_right (ρ (inr u)), right_apply_inr hρ]
+    have hc := commute_inl_inr_of_mem_ker (K := K) (σ₂.normal_ker.conj_mem w (hI hw) u)
+      (ρ (inr u)).left
+    rw [← inl_left_mul_inr_right (ρ (inr u)), right_apply_of_rightHom_comp hρ, right_inr]
     simp only [map_mul, map_inv, mul_inv_rev] at hc ⊢
     simpa only [mul_assoc, mul_inv_cancel_right] using hc.mul_inv_cancel
   have h' : ρ (inr (u * w * u⁻¹)) = ρ (inr u) * ρ (inr w) * (ρ (inr u))⁻¹ := by
@@ -177,16 +169,12 @@ theorem isUnramifiedOn_iff_map {W' : Type*} [Group W'] {ι : W' →* W}
   have h' := DFunLike.congr_fun h (inr w)
   rw [MonoidHom.comp_apply, MonoidHom.comp_apply, map_inr] at h'
   rw [← h']
-  simp [SemidirectProduct.ext_iff, right_apply_inr hρ']
+  simp [SemidirectProduct.ext_iff, right_apply_of_rightHom_comp hρ']
 
 section Descend
 
 variable {W' : Type*} [Group W'] {η : W →* W'} {τ₁ : W' →* Aut H₁} {τ₂ : W' →* Aut H₂}
   {τ₃ : W' →* Aut H₃} {ρ : LGroup (τ₁.comp η) K →* LGroup (τ₂.comp η) K}
-
-private theorem surjective_map_id (hη : Function.Surjective η) :
-    Function.Surjective (map (𝟙 H₁) η (σ := τ₁.comp η) (σ' := τ₁) (fun _ ↦ by simp) K) :=
-  map_surjective _ _ _ K (fun g ↦ ⟨g, by simp⟩) hη
 
 private theorem IsUnramifiedOn.ker_le (h : IsUnramifiedOn ρ η.ker) :
     (map (𝟙 H₁) η (σ := τ₁.comp η) (σ' := τ₁) (fun _ ↦ by simp) K).ker ≤
@@ -200,7 +188,7 @@ and let `ρ : G₁(K) ⋊ W → G₂(K) ⋊ W` be unramified on the kernel of `�
 `G₁(K) ⋊ W' → G₂(K) ⋊ W'` induced by `ρ`. -/
 def IsUnramifiedOn.descend (h : IsUnramifiedOn ρ η.ker) (hη : Function.Surjective η) :
     LGroup τ₁ K →* LGroup τ₂ K :=
-  MonoidHom.liftOfSurjective _ (surjective_map_id hη) ⟨_, h.ker_le⟩
+  MonoidHom.liftOfSurjective _ (map_id_left_surjective K hη) ⟨_, h.ker_le⟩
 
 /-- The induced homomorphism maps the class of `x` to the class of `ρ x`. -/
 @[simp]
@@ -223,9 +211,8 @@ theorem IsUnramifiedOn.rightHom_comp_descend (h : IsUnramifiedOn ρ η.ker)
     (hη : Function.Surjective η) (hρ : rightHom.comp ρ = rightHom) :
     rightHom.comp (h.descend hη) = rightHom := by
   refine MonoidHom.ext fun y ↦ ?_
-  obtain ⟨x, rfl⟩ := surjective_map_id hη y
-  have hx : (ρ x).right = x.right := DFunLike.congr_fun hρ x
-  simp [hx]
+  obtain ⟨x, rfl⟩ := map_id_left_surjective K hη y
+  simp [right_apply_of_rightHom_comp hρ]
 
 /-- **Descent and ramification.** A homomorphism over `W` induces a homomorphism of the L-groups for
 the quotient `W'` of `W` exactly when it is unramified on the kernel of `W → W'`. -/
@@ -278,9 +265,9 @@ theorem IsUnramifiedOn.isSemisimple_descend (h : IsUnramifiedOn ρ η.ker)
     (hη : Function.Surjective η)
     (hρ : ∀ x, IsSemisimple x → IsSemisimple (ρ x)) {y : LGroup τ₁ K}
     (hy : IsSemisimple y) : IsSemisimple (h.descend hη y) := by
-  obtain ⟨x, rfl⟩ := surjective_map_id hη y
-  rw [h.descend_map, isSemisimple_map_id_iff]
-  exact hρ x ((isSemisimple_map_id_iff x).mp hy)
+  obtain ⟨x, rfl⟩ := map_id_left_surjective K hη y
+  rw [h.descend_map, isSemisimple_map_id_left_iff]
+  exact hρ x ((isSemisimple_map_id_left_iff x).mp hy)
 
 end Semisimple
 
@@ -309,9 +296,9 @@ private theorem exists_crossedCocycle (hρ : rightHom.comp ρ = rightHom) :
 /-- **A continuous homomorphism of L-groups is unramified on small subgroups.** Let `ρ` be a
 homomorphism over `W` whose restriction to `W` is continuous at `1`, let a neighbourhood of `1` in
 `W` act trivially on `G₂`, and suppose that `G₂(K)` has no small subgroups. The last condition holds
-for `G₂` of finite type over `ℂ` (`TauCeti.PointTopology.hasNoSmallSubgroups_of_finiteType`). Then
-there is a neighbourhood of `1` such that `ρ` is unramified on every subgroup of `W` that is
-contained in it. -/
+if `G₂` is of finite type over a field and `K` is `ℂ`
+(`TauCeti.PointTopology.hasNoSmallSubgroups_of_finiteType`). Then there is a neighbourhood of `1`
+such that `ρ` is unramified on every subgroup of `W` that is contained in it. -/
 theorem exists_mem_nhds_one_forall_isUnramifiedOn (hρ : rightHom.comp ρ = rightHom)
     (hc : ContinuousAt (fun w ↦ ρ (inr w)) 1) (hσ : (σ₂.ker : Set W) ∈ 𝓝 1)
     (hK : HasNoSmallSubgroups (WithConv (H₂ →ₐ[k] K))) :
@@ -323,8 +310,7 @@ theorem exists_mem_nhds_one_forall_isUnramifiedOn (hρ : rightHom.comp ρ = righ
   exact ⟨N, hN, fun I hI ↦ (hker I).mp ((h I hI).trans inf_le_right)⟩
 
 /-- **A continuous homomorphism of L-groups is unramified almost everywhere.** Let `I i` be a family
-of subgroups of `W` that shrinks to `1` along a filter, such as the inertia groups at the places of
-a number field. Under the hypotheses of
+of subgroups of `W` that shrinks to `1` along a filter. Under the hypotheses of
 `TauCeti.Langlands.LGroup.exists_mem_nhds_one_forall_isUnramifiedOn` the homomorphism `ρ` is
 unramified on `I i` for almost all `i`. -/
 theorem eventually_isUnramifiedOn (hρ : rightHom.comp ρ = rightHom)

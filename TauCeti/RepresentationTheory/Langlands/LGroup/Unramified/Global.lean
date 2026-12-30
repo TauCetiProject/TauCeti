@@ -14,19 +14,22 @@ import TauCeti.FieldTheory.KrullTopology
 /-!
 # Homomorphisms of L-groups are unramified almost everywhere
 
-Let `F` be a number field, let `W` be a form of its Galois group acting on affine groups `G₁` and
-`G₂`, with `G₂` of finite type over a field, and let `ρ : G₁(K) ⋊ W → G₂(K) ⋊ W` be a continuous
-homomorphism over `W`, for example an L-homomorphism over `K = ℂ`. This file proves that `ρ` is
-unramified at all but finitely many finite places of `F`. No semisimplicity is assumed, so this
-holds for L-homomorphisms that are not admissible.
+Let `F` be a number field, let `W` be a topological group acting on affine groups `G₁` and `G₂` over
+a field `k`, and let `ρ : G₁(K) ⋊ W → G₂(K) ⋊ W` be a continuous homomorphism over `W`, where `K` is
+a normed `k`-algebra such as `ℂ`. Assume that `G₂` is of finite type over `k` and that a
+neighbourhood of `1` in `W` acts trivially on `G₂`. This file proves that `ρ` is unramified on
+almost all members of certain families of subgroups of `W` indexed by the finite places of `F`. No
+semisimplicity is assumed, so this applies to L-homomorphisms that are not admissible.
 
 * For the Galois form, `W` is the absolute Galois group of `F`. There is a finite normal extension
   `L/F` such that `ρ` is unramified on `Gal(Fᵃˡᵍ/L)`, and `ρ` is unramified at all places that are
-  unramified in `L`.
-* For a relative Weil group `W = W_{L/F}`, which is an extension of `Gal(L/F)` by the idele class
-  group `C_L`, the inertia group of a place `v` that is unramified in `L` maps into the image in
-  `C_L` of the local units above `v`. The result is stated for every topological group `W` with a
-  continuous homomorphism from `C_L` and every family of subgroups of `W` with this property.
+  unramified in `L`. So `ρ` is unramified at all but finitely many finite places of `F`.
+* For the Weil form, `W` is any topological group with a continuous homomorphism from the idele
+  class group `C_L` of an extension `L/F`. The case in mind is the relative Weil group `W_{L/F}`, an
+  extension of `Gal(L/F)` by `C_L`. If `I v` are subgroups of `W` such that `I v` lies in the image
+  of the local units above `v` for almost all `v`, then `ρ` is unramified on `I v` for almost all
+  `v`. This containment is a hypothesis: the file does not construct `W_{L/F}`, and it does not
+  prove the containment for the inertia groups in it.
 
 ## Main results
 
@@ -36,8 +39,9 @@ holds for L-homomorphisms that are not admissible.
   are unramified in this extension.
 * `TauCeti.Langlands.LGroup.eventually_isUnramifiedOn_inertiaGroup`: over the absolute Galois group,
   `ρ` is unramified at almost all places.
-* `TauCeti.Langlands.LGroup.eventually_isUnramifiedOn_of_le_unitsAboveIdeleClass`: the result for
-  relative Weil groups.
+* `TauCeti.Langlands.LGroup.eventually_isUnramifiedOn_of_le_unitsAboveIdeleClass`: over a group `W`
+  that receives `C_L`, `ρ` is unramified on almost all members of a family of subgroups, if almost
+  all of them lie in the images of the local units.
 
 ## References
 
@@ -81,9 +85,10 @@ variable [Algebra.FiniteType k H₂] {K : Type*} [NormedCommRing K] [NormSMulCla
   {ρ : LGroup σ₁ K →* LGroup σ₂ K}
 
 /-- **Finite level.** Let `ρ` be a homomorphism of L-groups over the absolute Galois group of `F`
-whose restriction to the Galois group is continuous at `1`, with values in the points of an affine
-group of finite type over a ring such as `ℂ`, and let an open subgroup act trivially on `G₂`. Then
-there is a finite normal extension `L/F` such that `ρ` is unramified on `Gal(Fᵃˡᵍ/L)`. -/
+whose restriction to the Galois group is continuous at `1`, with `G₂` of finite type over the field
+`k` and with points in a normed `k`-algebra `K` such as `ℂ` (`NormSMulClass ℤ K`). Let a
+neighbourhood of `1` in the Galois group act trivially on `G₂`. Then there is a finite normal
+extension `L/F` such that `ρ` is unramified on `Gal(Fᵃˡᵍ/L)`. -/
 theorem exists_isUnramifiedOn_fixingSubgroup (hρ : rightHom.comp ρ = rightHom)
     (hc : ContinuousAt (fun w ↦ ρ (inr w)) 1)
     (hσ : (σ₂.ker : Set (Field.absoluteGaloisGroup F)) ∈ 𝓝 1) :
@@ -119,14 +124,14 @@ variable {F L : Type*} [Field F] [Field L] [NumberField L] [Algebra F L] {k : Ty
   [TopologicalSpace W] {σ₁ : W →* Aut H₁} {σ₂ : W →* Aut H₂}
   {K : Type*} [NormedCommRing K] [NormSMulClass ℤ K] [Algebra k K] {ρ : LGroup σ₁ K →* LGroup σ₂ K}
 
-/-- **Homomorphisms of L-groups are unramified almost everywhere: relative Weil groups.** Let `W` be
-a topological group with a continuous homomorphism `j` from the idele class group `C_L`, for example
-the relative Weil group `W_{L/F}`. Let `I v`, for the finite places `v` of `F`, be subgroups of `W`
-such that for almost all `v` the subgroup `I v` is contained in the image of the local units above
-`v`, as the inertia groups are. Let `ρ` be a homomorphism of L-groups over `W` whose restriction to
-`W` is continuous at `1`, with values in the points of an affine group of finite type over a ring
-such as `ℂ`, and let a neighbourhood of `1` in `W` act trivially on `G₂`. Then `ρ` is unramified on
-`I v` for almost all `v`. -/
+/-- **Homomorphisms of L-groups are unramified almost everywhere: groups that receive the idele
+classes.** Let `W` be a topological group with a continuous homomorphism `j` from the idele class
+group `C_L`, for example the relative Weil group `W_{L/F}`. Let `I v`, for the finite places `v` of
+`F`, be subgroups of `W` such that for almost all `v` the subgroup `I v` is contained in the image
+of the local units above `v`. Let `ρ` be a homomorphism of L-groups over `W` whose restriction to
+`W` is continuous at `1`, with `G₂` of finite type over the field `k` and with points in a normed
+`k`-algebra `K` such as `ℂ` (`NormSMulClass ℤ K`). Let a neighbourhood of `1` in `W` act trivially
+on `G₂`. Then `ρ` is unramified on `I v` for almost all `v`. -/
 theorem eventually_isUnramifiedOn_of_le_unitsAboveIdeleClass (hρ : rightHom.comp ρ = rightHom)
     (hc : ContinuousAt (fun w ↦ ρ (inr w)) 1) (hσ : (σ₂.ker : Set W) ∈ 𝓝 1)
     (j : IdeleClassGroup (𝓞 L) L →ₜ* W) {I : HeightOneSpectrum (𝓞 F) → Subgroup W}

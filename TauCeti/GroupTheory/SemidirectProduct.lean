@@ -66,6 +66,8 @@ normality of `H` in the ambient group (`SemidirectProduct.mulEquivSup`).
 * `SemidirectProduct.conj_inl_left_of_one`: the coordinate in `N` of such a conjugate, when the
   action is trivial.
 * `SemidirectProduct.inl_left_of_right_eq_one`: recover an element with trivial acting coordinate.
+* `SemidirectProduct.right_apply_of_rightHom_comp`: a homomorphism over the acting group preserves
+  the coordinate in the acting group.
 * `SemidirectProduct.map_surjective`: a map of semidirect products that is surjective on both
   factors is surjective.
 * `SemidirectProduct.ker_map_of_injective_left`: the kernel of a map of semidirect products that is
@@ -425,6 +427,13 @@ the join of the two subgroups. -/
 theorem range_monoidHomSubgroup (hLE : K ≤ Subgroup.normalizer (H : Set G)) :
     (monoidHomSubgroup hLE).range = H ⊔ K := by
   rw [monoidHomSubgroup, range_lift, Subgroup.range_subtype, Subgroup.range_subtype]
+
+/-- A homomorphism of semidirect products over the acting group preserves the coordinate in the
+acting group. -/
+theorem right_apply_of_rightHom_comp {N N' Q : Type*} [Group N] [Group N'] [Group Q]
+    {φ : Q →* MulAut N} {φ' : Q →* MulAut N'} {f : N ⋊[φ] Q →* N' ⋊[φ'] Q}
+    (hf : rightHom.comp f = rightHom) (x : N ⋊[φ] Q) : (f x).right = x.right := by
+  simpa using DFunLike.congr_fun hf x
 
 /-- A map of semidirect products is surjective if it is surjective on both factors. -/
 theorem map_surjective {N N' Q Q' : Type*} [Group N] [Group N'] [Group Q] [Group Q']

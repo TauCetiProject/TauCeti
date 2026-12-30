@@ -19,9 +19,10 @@ from the coordinate algebra of the corresponding general linear group. The same 
 work over all coefficient algebras. Over a field a finite-type affine group admits such a choice
 by the regular comodule construction in `Comodule.exists_coordinateBialgHom_surjective`.
 
-The point maps are injective and natural in the coefficient algebra. Over a topological ring
-they are embeddings for the point topology, with closed image if the ring is T1. Hence the group of
-points with values in `ℝ` or `ℂ` has no small subgroups, because an invertible matrix group has none
+The point maps are injective and natural in the coefficient algebra. Over a topological ring they
+are embeddings for the point topology, with closed image if the ring is T1. Hence, if the affine
+group is of finite type over a field, its group of points with values in `ℝ` or `ℂ` has no small
+subgroups, because an invertible matrix group has none
 (`TauCeti.PointTopology.hasNoSmallSubgroups_of_finiteType`).
 -/
 

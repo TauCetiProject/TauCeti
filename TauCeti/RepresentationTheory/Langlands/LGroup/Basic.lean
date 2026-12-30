@@ -52,8 +52,12 @@ trivially, the L-group is the product `G(K) × W`, by `SemidirectProduct.continu
   subgroup of `W` acts trivially.
 * `TauCeti.Langlands.LGroup.map_injective` and `TauCeti.Langlands.LGroup.map_surjective`:
   functoriality preserves injectivity and surjectivity.
+* `TauCeti.Langlands.LGroup.map_id_left_surjective`: restriction of the action along a surjection
+  `W → W'` gives a surjection of L-groups.
 * `TauCeti.Langlands.LGroup.ker_map`: for a closed immersion of affine groups, the kernel of the
   homomorphism of L-groups is the kernel on `W`.
+* `TauCeti.Langlands.LGroup.commute_inl_inr_of_mem_ker`: an element of `W` that acts trivially on
+  the affine group commutes with its points.
 * `TauCeti.Langlands.LGroup.ker_toFiniteForm`: the kernel of the comparison with a finite form is
   the kernel of `W → Q`.
 * `TauCeti.Langlands.LGroup.finite_image_toFiniteForm_iff`: a set of elements has finite image in
@@ -86,6 +90,12 @@ abbrev LGroup (σ : W →* Aut H) (K : Type w) [CommRing K] [Algebra k K] : Type
   WithConv (H →ₐ[k] K) ⋊[pointsAction σ K] W
 
 namespace LGroup
+
+/-- An element of `W` that acts trivially on the affine group commutes with its points. -/
+theorem commute_inl_inr_of_mem_ker {σ : W →* Aut H} {K : Type w} [CommRing K] [Algebra k K] {w : W}
+    (hw : w ∈ σ.ker) (g : WithConv (H →ₐ[k] K)) : Commute (inl g : LGroup σ K) (inr w) :=
+  (commute_inr_inl (by
+    rw [MonoidHom.mem_ker.mp (ker_le_ker_pointsAction σ K hw), MulAut.one_apply])).symm
 
 section Topology
 
@@ -170,6 +180,12 @@ theorem ker_map (hφ : Function.Surjective φ.hom) :
 theorem map_id : map (𝟙 H) (.id W) (fun _ ↦ by simp) K = .id (LGroup σ K) := by
   ext x : 1
   exact SemidirectProduct.ext (by simp) (by simp)
+
+/-- If `W` acts through a surjection `f : W → W'`, then the homomorphism `(g, w) ↦ (g, f w)` of
+L-groups is surjective. -/
+theorem map_id_left_surjective {f : W →* W'} {σ' : W' →* Aut H} (hf : Function.Surjective f) :
+    Function.Surjective (map (𝟙 H) f (σ := σ'.comp f) (σ' := σ') (fun _ ↦ by simp) K) :=
+  map_surjective _ _ _ K (fun g ↦ ⟨g, by simp⟩) hf
 
 /-- The homomorphism of L-groups induced by a composite is the composite of the induced
 homomorphisms. -/

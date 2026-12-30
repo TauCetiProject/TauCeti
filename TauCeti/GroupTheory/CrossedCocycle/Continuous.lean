@@ -158,17 +158,21 @@ neighbourhood of `1` such that the action and `c` are trivial on every subgroup 
 theorem exists_mem_nhds_one_forall_le_ker_of_hasNoSmallSubgroups (hc : ContinuousAt c 1)
     (hα : (α.ker : Set Γ) ∈ 𝓝 1) (hH : HasNoSmallSubgroups H) :
     ∃ N ∈ 𝓝 (1 : Γ), ∀ I : Subgroup Γ, (I : Set Γ) ⊆ N → I ≤ α.ker ⊓ c.ker := by
-  obtain ⟨U, hU, hbot⟩ := hasNoSmallSubgroups_iff.mp hH
-  refine ⟨α.ker ∩ c ⁻¹' U, inter_mem hα (hc.preimage_mem_nhds (by rwa [apply_one])), fun I hI ↦ ?_⟩
-  have hIα : I ≤ α.ker := fun γ hγ ↦ (hI hγ).1
-  -- On `I` the action is trivial, so `c` restricts to a homomorphism, with image contained in `U`.
-  let f : I →* H :=
+  -- On the kernel of the action `c` restricts to a homomorphism.
+  let f : α.ker →* H :=
     { toFun γ := c γ
       map_one' := c.apply_one
-      map_mul' γ δ := by simp [c.apply_mul, MonoidHom.mem_ker.mp (hIα γ.property)] }
-  have hf : f.range = ⊥ := hbot _ (Set.range_subset_iff.mpr fun γ ↦ (hI γ.property).2)
+      map_mul' γ δ := by simp [c.apply_mul, MonoidHom.mem_ker.mp γ.property] }
+  obtain ⟨N, hN, h⟩ := f.exists_mem_nhds_one_forall_le_ker_of_hasNoSmallSubgroups
+    (hc.comp_of_eq continuous_subtypeVal.continuousAt rfl) hH
+  refine ⟨Subtype.val '' N, ?_, fun I hI ↦ ?_⟩
+  · rw [← map_nhds_subtypeVal_eq_nhds (one_mem α.ker) hα]
+    exact image_mem_map hN
+  have hIα : I ≤ α.ker := fun γ hγ ↦ Subtype.coe_image_subset _ N (hI hγ)
+  have hIN : (I.subgroupOf α.ker : Set α.ker) ⊆ N :=
+    Set.preimage_subset_of_surjOn Subtype.val_injective hI
   exact le_inf hIα fun γ hγ ↦ mem_ker.mpr
-    (DFunLike.congr_fun (MonoidHom.range_eq_bot_iff.mp hf) (⟨γ, hγ⟩ : I))
+    (MonoidHom.mem_ker.mp (h _ hIN (Subgroup.mem_subgroupOf.mpr hγ : ⟨γ, hIα hγ⟩ ∈ _)))
 
 /-- On a nonarchimedean group, for example a Galois group with the Krull topology, a crossed cocycle
 that is continuous at `1` with values in a group with no small subgroups has open kernel, if the
