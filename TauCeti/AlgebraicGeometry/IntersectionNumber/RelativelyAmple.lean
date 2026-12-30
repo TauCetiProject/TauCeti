@@ -15,9 +15,10 @@ import TauCeti.AlgebraicGeometry.LineBundle.RelativelyAmple.AmpleLocus
 /-!
 # Degrees of pullbacks of relatively ample classes on curves in fibres
 
-Let `f : X ⟶ Z` be proper, `φ : X ⟶ P` a morphism over `Z` to a scheme `q : P ⟶ Z`, and `b` a
-class on `P` relatively ample for `q`. Since `b` is ample on the fibres of `q`, the degree of
-`φ^* b` on an integral curve `C` in a fibre of `f` detects whether `φ` contracts `C`: it is
+Let `f : X ⟶ Z` be a morphism, `φ : X ⟶ P` a morphism over `Z` to a scheme `q : P ⟶ Z`, and `b`
+a class on `P` relatively ample for `q`. Since `b` is ample on the fibres of `q`, the degree of
+`φ^* b` on a proper integral curve `C` mapping to a fibre of `f` detects whether `φ` contracts `C`
+(for instance, `C` a closed integral curve in a fibre of a proper `f`, or its normalization): it is
 positive when `φ` does not map `C` to a single point
 (`LineBundleClass.intersectionNumber_pullback_pos_of_not_subsingleton_range`),
 and zero exactly when it does
@@ -40,20 +41,20 @@ universe u
 variable {X Z : Scheme.{u}}
 
 /-- **Pullbacks of relatively ample classes are positive on the curves they do not contract.**
-Let `f : X ⟶ Z` be proper and `φ : X ⟶ P` a morphism over `Z`, and let `b` be a relatively ample
-class on `P`. Let `C` be an integral curve, of dimension one, in the fibre of `f` over `z`, as a
-scheme over `κ(z)`. If `φ` does not map `C` to a single point of `P`, then `φ^* b` has positive
-degree on `C` over `κ(z)`. -/
+Let `f : X ⟶ Z` and `φ : X ⟶ P` be morphisms with `φ` over `Z`, and let `b` be a relatively
+ample class on `P`. Let `C` be a proper integral curve over `κ(z)`, of dimension one, with a
+morphism `i : C ⟶ X_z` over `κ(z)` to the fibre of `f` over `z`. If `φ` does not map `C` to a
+single point of `P`, then `φ^* b` has positive degree on `C` over `κ(z)`. -/
 theorem intersectionNumber_pullback_pos_of_not_subsingleton_range {P : Scheme.{u}} {f : X ⟶ Z}
-    [IsProper f] {q : P ⟶ Z} {φ : X ⟶ P} (hφ : φ ≫ q = f) {b : LineBundleClass P}
+    {q : P ⟶ Z} {φ : X ⟶ P} (hφ : φ ≫ q = f) {b : LineBundleClass P}
     (hb : b.IsRelativelyAmple q) {z : Z} {C : Scheme.{u}} [IsIntegral C]
-    [C.Over (Spec (.of (Z.residueField z)))] (i : C ⟶ f.fiber z) [IsClosedImmersion i]
+    [C.Over (Spec (.of (Z.residueField z)))] [IsProper (C ↘ Spec (.of (Z.residueField z)))]
+    (i : C ⟶ f.fiber z)
     (hi : C ↘ Spec (.of (Z.residueField z)) = i ≫ f.fiberToSpecResidueField z)
     (hC : topologicalKrullDim C = 1) (hφC : ¬ (Set.range (i ≫ f.fiberι z ≫ φ)).Subsingleton) :
     0 < intersectionNumber (Z.residueField z) i (pullback (f.fiberι z) (pullback φ b)) := by
   subst hφ
   let κ := Z.residueField z
-  have : IsProper (C ↘ Spec (.of κ)) := by rw [hi]; infer_instance
   have : C.IsCurveOver κ := ⟨hC⟩
   -- The curve maps into the fibre of `q` over `z` through the induced map of fibres.
   let : (q.fiber z).Over (Spec (.of κ)) := ⟨q.fiberToSpecResidueField z⟩
@@ -75,15 +76,16 @@ theorem intersectionNumber_pullback_pos_of_not_subsingleton_range {P : Scheme.{u
     ← intersectionNumber_pullback] at hpos
 
 /-- **Pullbacks of relatively ample classes vanish exactly on the curves they contract.** Let
-`f : X ⟶ Z` be proper and `φ : X ⟶ P` a morphism over `Z`, and let `b` be a relatively ample class
-on `P`. Let `C` be an integral curve, of dimension one, in the fibre of `f` over `z`, as a scheme
-over `κ(z)`. Then `φ^* b` has degree zero on `C` over `κ(z)` exactly when `φ` maps `C` to a single
-point of `P`; otherwise its degree is positive
+`f : X ⟶ Z` and `φ : X ⟶ P` be morphisms with `φ` over `Z`, and let `b` be a relatively ample
+class on `P`. Let `C` be a proper integral curve over `κ(z)`, of dimension one, with a morphism
+`i : C ⟶ X_z` over `κ(z)` to the fibre of `f` over `z`. Then `φ^* b` has degree zero on `C` over
+`κ(z)` exactly when `φ` maps `C` to a single point of `P`; otherwise its degree is positive
 (`LineBundleClass.intersectionNumber_pullback_pos_of_not_subsingleton_range`). -/
 theorem intersectionNumber_pullback_eq_zero_iff_of_isRelativelyAmple {P : Scheme.{u}}
-    {f : X ⟶ Z} [IsProper f] {q : P ⟶ Z} {φ : X ⟶ P} (hφ : φ ≫ q = f) {b : LineBundleClass P}
+    {f : X ⟶ Z} {q : P ⟶ Z} {φ : X ⟶ P} (hφ : φ ≫ q = f) {b : LineBundleClass P}
     (hb : b.IsRelativelyAmple q) {z : Z} {C : Scheme.{u}} [IsIntegral C]
-    [C.Over (Spec (.of (Z.residueField z)))] (i : C ⟶ f.fiber z) [IsClosedImmersion i]
+    [C.Over (Spec (.of (Z.residueField z)))] [IsProper (C ↘ Spec (.of (Z.residueField z)))]
+    (i : C ⟶ f.fiber z)
     (hi : C ↘ Spec (.of (Z.residueField z)) = i ≫ f.fiberToSpecResidueField z)
     (hC : topologicalKrullDim C = 1) :
     intersectionNumber (Z.residueField z) i (pullback (f.fiberι z) (pullback φ b)) = 0 ↔

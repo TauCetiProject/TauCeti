@@ -81,6 +81,8 @@ theorem RelNumericallyTrivial.subsingleton_range_of_isRelativelyAmple {P : Schem
     [IsIntegral C] (i : C ⟶ f.fiber z) [IsClosedImmersion i] (hC : topologicalKrullDim C = 1) :
     (Set.range (i ≫ f.fiberι z ≫ φ)).Subsingleton := by
   let : C.Over (Spec (.of (Z.residueField z))) := ⟨i ≫ f.fiberToSpecResidueField z⟩
+  have : IsProper (C ↘ Spec (.of (Z.residueField z))) :=
+    inferInstanceAs (IsProper (i ≫ f.fiberToSpecResidueField z))
   exact (intersectionNumber_pullback_eq_zero_iff_of_isRelativelyAmple hφ hb i rfl hC).mp
     ((((relNumericallyTrivial_iff _ _).mp h) z).intersectionNumber_eq_zero i rfl hC)
 

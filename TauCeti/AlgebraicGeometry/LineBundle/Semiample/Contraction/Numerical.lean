@@ -96,10 +96,12 @@ theorem exists_iso_of_isContraction_of_isRelativelyAmple [CompactSpace X] {f : X
       (fun s C _ _ i _ hi hC hc ↦ ?_) hy C i hC)
     (fun y hy C i _ _ hC ↦ Scheme.Hom.subsingleton_range_comp_of_forall_fiber_comp c₂ q₂ c₁ h₂
       (fun s C _ _ i _ hi hC hc ↦ ?_) hy C i hC)
-  · exact (intersectionNumber_pullback_eq_zero_iff_of_isRelativelyAmple h₂ hb₂ i hi hC).mp
+  · have : IsProper (C ↘ Spec (.of (S.residueField s))) := by rw [hi]; infer_instance
+    exact (intersectionNumber_pullback_eq_zero_iff_of_isRelativelyAmple h₂ hb₂ i hi hC).mp
       ((H s C i hi hC).mp
         ((intersectionNumber_pullback_eq_zero_iff_of_isRelativelyAmple h₁ hb₁ i hi hC).mpr hc))
-  · exact (intersectionNumber_pullback_eq_zero_iff_of_isRelativelyAmple h₁ hb₁ i hi hC).mp
+  · have : IsProper (C ↘ Spec (.of (S.residueField s))) := by rw [hi]; infer_instance
+    exact (intersectionNumber_pullback_eq_zero_iff_of_isRelativelyAmple h₁ hb₁ i hi hC).mp
       ((H s C i hi hC).mpr
         ((intersectionNumber_pullback_eq_zero_iff_of_isRelativelyAmple h₂ hb₂ i hi hC).mpr hc))
 
@@ -124,6 +126,7 @@ theorem subsingleton_range_toContraction_iff {s : S} {C : Scheme.{u}} [IsIntegra
     (Set.range (i ≫ f.fiberι s ≫ L.toContraction f hL)).Subsingleton ↔
       LineBundleClass.intersectionNumber (S.residueField s) i
         (LineBundleClass.pullback (f.fiberι s) (LineBundleClass.mk L)) = 0 := by
+  have : IsProper (C ↘ Spec (.of (S.residueField s))) := by rw [hi]; infer_instance
   rw [← L.pullback_toContraction_contractionClass f hL]
   exact (LineBundleClass.intersectionNumber_pullback_eq_zero_iff_of_isRelativelyAmple
     (L.toContraction_contractionToBase f hL) (L.isRelativelyAmple_contractionClass f hL) i hi
@@ -142,6 +145,7 @@ theorem not_subsingleton_range_toContraction_iff {s : S} {C : Scheme.{u}} [IsInt
         (LineBundleClass.pullback (f.fiberι s) (LineBundleClass.mk L)) := by
   refine ⟨fun h ↦ ?_, fun h hc ↦
     h.ne' ((L.subsingleton_range_toContraction_iff f hL i hi hC).mp hc)⟩
+  have : IsProper (C ↘ Spec (.of (S.residueField s))) := by rw [hi]; infer_instance
   rw [← L.pullback_toContraction_contractionClass f hL]
   exact LineBundleClass.intersectionNumber_pullback_pos_of_not_subsingleton_range
     (L.toContraction_contractionToBase f hL) (L.isRelativelyAmple_contractionClass f hL) i hi hC h
