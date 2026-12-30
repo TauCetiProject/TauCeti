@@ -18,8 +18,9 @@ shifts in each variable. So there are isomorphisms `X⟦a⟧ ⊗ Y ≅ (X ⊗ Y)
 `X ⊗ Y⟦a⟧ ≅ (X ⊗ Y)⟦a⟧`. This file says what it means that they are compatible with the associator,
 the unitors and the braiding: a shift of any factor can be moved out of a tensor product before or
 after rearranging the factors. The class `CategoryTheory.BraidedCategory.IsCompatibleWithShift` asks
-this for the shift of the first factor and the associator, and for the shift of the second factor
-and the braiding. The other laws follow if the isomorphisms `X⟦a⟧ ⊗ Y ≅ (X ⊗ Y)⟦a⟧` are also
+this for the shift of the first factor and the associator, which is
+`CategoryTheory.MonoidalCategory.IsCompatibleWithShift`, and for the shift of the second factor and
+the braiding. The other laws follow if the isomorphisms `X⟦a⟧ ⊗ Y ≅ (X ⊗ Y)⟦a⟧` are also
 natural in `Y`, that is, if the transformations `- ◁ f` commute with the shifts. This is part of
 Mathlib's `Functor.CommShift₂`.
 
@@ -36,12 +37,12 @@ symmetry of `X` and `Y`. In particular the symmetry of `(𝟙_ C)⟦1⟧` with i
 * `CategoryTheory.BraidedCategory.commShiftIso_tensorLeft_whiskerRight_associator` and
   `CategoryTheory.BraidedCategory.commShiftIso_tensorLeft_associator`: the associator and a shift of
   the second or the third factor;
-* `CategoryTheory.BraidedCategory.commShiftIso_tensorRight_rightUnitor` and
+* `CategoryTheory.MonoidalCategory.commShiftIso_tensorRight_rightUnitor` and
   `CategoryTheory.BraidedCategory.commShiftIso_tensorLeft_leftUnitor`: the unitors;
 * `CategoryTheory.SymmetricCategory.braiding_shift_shift`: the Koszul sign rule;
-* `CategoryTheory.SymmetricCategory.selfBraidingScalar_shift`: for an invertible object `X`, the
+* `CategoryTheory.MonoidalCategory.selfBraidingScalar_shift`: for an invertible object `X`, the
   self-braidings of `X⟦n⟧` and of `X` are scalars that differ by the sign `(-1) ^ n`;
-* `CategoryTheory.SymmetricCategory.selfBraidingScalar_shift_one_tensorUnit`: the self-braiding of
+* `CategoryTheory.MonoidalCategory.selfBraidingScalar_shift_one_tensorUnit`: the self-braiding of
   `(𝟙_ C)⟦1⟧` is `-1`.
 
 ## References
@@ -68,25 +69,18 @@ braiding. If the first isomorphism is also natural in `Y`, which is the hypothes
 `Functor.CommShift₂`, then these two laws imply the laws for the other factors and for the unitors:
 `CategoryTheory.BraidedCategory.commShiftIso_tensorLeft_whiskerRight_associator`,
 `CategoryTheory.BraidedCategory.commShiftIso_tensorLeft_associator`,
-`CategoryTheory.BraidedCategory.commShiftIso_tensorRight_rightUnitor` and
+`CategoryTheory.MonoidalCategory.commShiftIso_tensorRight_rightUnitor` and
 `CategoryTheory.BraidedCategory.commShiftIso_tensorLeft_leftUnitor`. -/
-class IsCompatibleWithShift : Prop where
-  /-- A shift of the first factor of a triple tensor product can be moved out before or after
-  applying the associator. -/
-  commShiftIso_tensorRight_associator (X Y Z : C) (a : A) :
-    ((tensorRight Y).commShiftIso a).hom.app X ▷ Z ≫
-        ((tensorRight Z).commShiftIso a).hom.app (X ⊗ Y) ≫ (α_ X Y Z).hom⟦a⟧' =
-      (α_ (X⟦a⟧) Y Z).hom ≫ ((tensorRight (Y ⊗ Z)).commShiftIso a).hom.app X
+class IsCompatibleWithShift : Prop extends
+    toMonoidalIsCompatibleWithShift : MonoidalCategory.IsCompatibleWithShift C A where
   /-- A shift of the second factor can be moved out before or after applying the braiding. -/
   commShiftIso_tensorLeft_braiding (X Y : C) (a : A) :
     ((tensorLeft X).commShiftIso a).hom.app Y ≫ (β_ X Y).hom⟦a⟧' =
       (β_ X (Y⟦a⟧)).hom ≫ ((tensorRight X).commShiftIso a).hom.app Y
 
-attribute [reassoc] IsCompatibleWithShift.commShiftIso_tensorRight_associator
-  IsCompatibleWithShift.commShiftIso_tensorLeft_braiding
+attribute [reassoc] IsCompatibleWithShift.commShiftIso_tensorLeft_braiding
 
-export IsCompatibleWithShift (commShiftIso_tensorRight_associator
-  commShiftIso_tensorRight_associator_assoc commShiftIso_tensorLeft_braiding
+export IsCompatibleWithShift (commShiftIso_tensorLeft_braiding
   commShiftIso_tensorLeft_braiding_assoc)
 
 variable {C A} [IsCompatibleWithShift C A]
@@ -113,10 +107,9 @@ theorem commShiftIso_tensorLeft_whiskerRight_associator (X Y Z : C) (a : A) :
   have hβ := congrArg (· ▷ Z) (commShiftIso_tensorLeft_braiding X Y a)
   have hn := braiding_naturality_right X (((tensorRight Z).commShiftIso a).hom.app Y)
   have h₁ := (tensorRight Z).commShiftIso_hom_naturality (β_ X Y).hom a
-  have h₂ := commShiftIso_tensorRight_hom_app_comp_shift_tensorHom (𝟙 Y) (β_ X Z).hom a
-  simp only [Functor.map_comp, comp_whiskerRight, id_tensorHom, CategoryTheory.Functor.map_id]
-    at hex hβ h₂
-  dsimp at hn h₁ hβ h₂
+  have h₂ := commShiftIso_tensorRight_hom_app_comp_shift_whiskerLeft Y (β_ X Z).hom a
+  simp only [Functor.map_comp, comp_whiskerRight] at hex hβ
+  dsimp at hn h₁ hβ
   -- Move `X` past `Y ⊗ Z`, which reduces to a shift of the first factor.
   rw [← cancel_mono ((β_ X (Y ⊗ Z)).hom⟦a⟧' ≫ (α_ Y Z X).hom⟦a⟧')]
   simp only [Category.assoc]
@@ -124,27 +117,6 @@ theorem commShiftIso_tensorLeft_whiskerRight_associator (X Y Z : C) (a : A) :
     commShiftIso_tensorLeft_braiding_assoc]
   dsimp
   rw [reassoc_of% hn, commShiftIso_tensorRight_associator, hexagon_forward_assoc, h₂]
-
-/-- The right unitor commutes with the shifts. -/
-@[reassoc]
-theorem commShiftIso_tensorRight_rightUnitor (X : C) (a : A) :
-    ((tensorRight (𝟙_ C)).commShiftIso a).hom.app X ≫ (ρ_ X).hom⟦a⟧' = (ρ_ (X⟦a⟧)).hom := by
-  -- For objects of the form `X ⊗ Y` this is the associator law with `𝟙_ C` as last factor.
-  have key (Y : C) : ((tensorRight (𝟙_ C)).commShiftIso a).hom.app (X ⊗ Y) ≫
-      (ρ_ (X ⊗ Y)).hom⟦a⟧' = (ρ_ ((X ⊗ Y)⟦a⟧)).hom := by
-    have h₁ := commShiftIso_tensorRight_associator_assoc X Y (𝟙_ C) a ((X ◁ (ρ_ Y).hom)⟦a⟧')
-    have h₂ := commShiftIso_tensorRight_hom_app_comp_shift_tensorHom (𝟙 X) (ρ_ Y).hom a
-    have h₃ := rightUnitor_naturality (((tensorRight Y).commShiftIso a).hom.app X)
-    simp only [id_tensorHom, CategoryTheory.Functor.map_id] at h₂
-    dsimp at h₁ h₂ h₃
-    rw [← cancel_epi (((tensorRight Y).commShiftIso a).hom.app X ▷ 𝟙_ C)]
-    dsimp
-    rw [h₃, rightUnitor_tensor_hom, Functor.map_comp, h₁, h₂, rightUnitor_tensor_hom_assoc]
-  have h := (tensorRight (𝟙_ C)).commShiftIso_hom_naturality (ρ_ X).hom a
-  have h' := rightUnitor_naturality ((ρ_ X).hom⟦a⟧')
-  dsimp at h h'
-  rw [← cancel_epi ((ρ_ X).hom⟦a⟧' ▷ 𝟙_ C), h', ← key (𝟙_ C), reassoc_of% h, Category.assoc,
-    ← Functor.map_comp, ← Functor.map_comp, rightUnitor_naturality]
 
 /-- A shift of the last factor of a triple tensor product can be moved out before or after applying
 the associator. -/
@@ -224,8 +196,18 @@ theorem braiding_shift_shift (X Y : C) (m n : ℤ) :
   rw [← h'', ← Functor.map_comp, ← h', Functor.map_comp, ← Category.assoc, h]
   simp
 
+end CategoryTheory.SymmetricCategory
+
+namespace CategoryTheory.MonoidalCategory
+
+open SymmetricCategory TauCeti
+
+variable {C : Type*} [Category* C] [Preadditive C] [MonoidalCategory C] [SymmetricCategory C]
+  [HasShift C ℤ] [∀ n : ℤ, (shiftFunctor C n).Additive] [(curriedTensor C).CommShift₂Int]
+  [BraidedCategory.IsCompatibleWithShift C ℤ]
+
 /-- The self-braiding of `(𝟙_ C)⟦n⟧` is `(-1) ^ n`. This is the case `X = 𝟙_ C` of
-`CategoryTheory.SymmetricCategory.selfBraidingScalar_shift`, whose proof reduces to it. -/
+`CategoryTheory.MonoidalCategory.selfBraidingScalar_shift`, whose proof reduces to it. -/
 theorem selfBraidingScalar_shift_tensorUnit (n : ℤ) :
     selfBraidingScalar ((𝟙_ C)⟦n⟧) = n.negOnePow • 𝟙 _ := by
   symm
@@ -257,4 +239,4 @@ theorem selfBraidingScalar_shift_one_tensorUnit :
     selfBraidingScalar ((𝟙_ C)⟦(1 : ℤ)⟧) = -𝟙 _ := by
   simp
 
-end CategoryTheory.SymmetricCategory
+end CategoryTheory.MonoidalCategory

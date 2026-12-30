@@ -8,13 +8,13 @@ module
 public import Mathlib.CategoryTheory.Shift.ShiftedHom
 public import TauCeti.CategoryTheory.Monoidal.Braided.Shift
 public import TauCeti.CategoryTheory.Monoidal.GradedCentralRing.Commutativity
-import TauCeti.CategoryTheory.Monoidal.Shift
+import TauCeti.Algebra.Ring.NegOnePow
 
 /-!
 # The graded endomorphism ring of the unit
 
-Let `C` be a braided monoidal category with shifts by `A` which are compatible with the braided
-monoidal structure. The shifts `(𝟙_ C)⟦a⟧` of the unit form a monoidal family of objects indexed by
+Let `C` be a monoidal category with shifts by `A` which are compatible with the monoidal
+structure. The shifts `(𝟙_ C)⟦a⟧` of the unit form a monoidal family of objects indexed by
 `A`, with structure maps `(𝟙_ C)⟦m⟧ ⊗ (𝟙_ C)⟦n⟧ ≅ (𝟙_ C)⟦m + n⟧`. The graded central ring of this
 family (`TauCeti.GradedCentralRing`) has the shifted morphisms `𝟙_ C ⟶ (𝟙_ C)⟦n⟧` in degree `n`.
 It is the graded endomorphism ring `End*(𝟙_ C)`: its product, which is defined by the tensor
@@ -44,7 +44,7 @@ commutative: `f * g = (-1) ^ (m * n) • g * f` for `f` of degree `m` and `g` of
 
 public section
 
-open CategoryTheory MonoidalCategory BraidedCategory
+open CategoryTheory MonoidalCategory
 
 namespace TauCeti
 
@@ -97,8 +97,7 @@ private lemma unitShiftsμIso_zero_left (n : A) :
   rw [Iso.inv_hom_id_app, h]
   simp
 
-variable [BraidedCategory C] [∀ X : C, (tensorLeft X).CommShift A]
-  [IsCompatibleWithShift C A]
+variable [MonoidalCategory.IsCompatibleWithShift C A]
   [∀ {Y Z : C} (f : Y ⟶ Z), NatTrans.CommShift ((curriedTensor C).flip.map f) A]
 
 /-- Tensoring `(𝟙_ C)⟦m⟧` on the right with a shifted morphism `g` from the unit is the shift of
@@ -201,7 +200,7 @@ section Sign
 
 variable (C : Type*) [Category* C] [Preadditive C] [MonoidalCategory C] [SymmetricCategory C]
   [HasShift C ℤ] [∀ n : ℤ, (shiftFunctor C n).Additive] [(curriedTensor C).CommShift₂Int]
-  [IsCompatibleWithShift C ℤ]
+  [BraidedCategory.IsCompatibleWithShift C ℤ]
 
 /-- For the family of the shifts of the unit, the sign of the degrees `m` and `n` is
 `(-1) ^ (m * n)`. -/
@@ -222,15 +221,9 @@ theorem of_mul_of_unitShifts_comm {m n : ℤ} (f : ShiftedHom (𝟙_ C) (𝟙_ C
     GradedCentralRing.of (unitShifts C ℤ) m f * GradedCentralRing.of (unitShifts C ℤ) n g =
       (m * n).negOnePow • (GradedCentralRing.of (unitShifts C ℤ) n g *
         GradedCentralRing.of (unitShifts C ℤ) m f) := by
-  have h₁ : (-1 : (End (𝟙_ C))ˣ) ^ (m * n) =
-      Units.map (Int.castRingHom (End (𝟙_ C))).toMonoidHom (m * n).negOnePow := by
-    rw [Int.negOnePow_def, map_zpow]
-    congr 1
-    ext1
-    simp
   refine (GradedCentralRing.of_mul_of_eq_sign_mul (unitShifts C ℤ) f g).trans ?_
-  rw [braidingSign_unitShifts, h₁]
-  obtain h | h := Int.units_eq_one_or (m * n).negOnePow <;> simp [h]
+  rw [braidingSign_unitShifts, val_neg_one_zpow_eq_negOnePowCast, negOnePowCast_eq_intCast,
+    map_intCast, Units.smul_def, zsmul_eq_mul]
 
 /-- The graded endomorphism ring of the unit is `ε`-commutative, for the sign function
 `ε m n = (-1) ^ (m * n)`. -/

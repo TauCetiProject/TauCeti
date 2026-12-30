@@ -78,7 +78,7 @@ self-braiding `β_ X X` is the action of a unique scalar on the invertible objec
 (`CategoryTheory.MonoidalCategory.selfBraidingScalar`). In a symmetric monoidal category this
 scalar squares to the identity, and it is multiplicative in `X`. In a derived category of modules
 with the Koszul sign rule it is `-1` on the shift `𝟙[1]` of the unit
-(`CategoryTheory.SymmetricCategory.selfBraidingScalar_shift_one_tensorUnit`, in
+(`CategoryTheory.MonoidalCategory.selfBraidingScalar_shift_one_tensorUnit`, in
 `TauCeti.CategoryTheory.Monoidal.Braided.Shift`).
 
 ## Main definitions

@@ -22,10 +22,10 @@ symmetry.
 
 By symmetry the functors `- ⊗ Y` are then triangulated too, and the tensor product is additive. The
 compatibility with the unitors also follows, in
-`CategoryTheory.BraidedCategory.commShiftIso_tensorRight_rightUnitor` and
+`CategoryTheory.MonoidalCategory.commShiftIso_tensorRight_rightUnitor` and
 `CategoryTheory.BraidedCategory.commShiftIso_tensorLeft_leftUnitor`. The symmetry of `(𝟙_ C)⟦1⟧`
 with itself is `-1`, by
-`CategoryTheory.SymmetricCategory.selfBraidingScalar_shift_one_tensorUnit`.
+`CategoryTheory.MonoidalCategory.selfBraidingScalar_shift_one_tensorUnit`.
 
 ## Main declarations
 
