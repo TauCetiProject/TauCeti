@@ -10,29 +10,31 @@ public import Mathlib.Topology.Compactness.Lindelof
 public import Mathlib.Topology.Connected.Basic
 public import Mathlib.Topology.Separation.Basic
 public import Mathlib.SetTheory.Cardinal.Continuum
+import Mathlib.Topology.LocalAtTarget
+import TauCeti.Topology.Connected.Basic
 
 /-!
 # Topological bases, second countability and cardinality
 
 Open neighbourhood bases at all points, such as the balls of a metric, together form a basis of the
-topology, and in a second-countable space the neighbourhoods of a compact set are countably
-generated. A `T₀` space with basis `b` has cardinality at most `2 ^ #b`, so every second-countable
-`T₀` space has at most continuum many points. A star-countable open cover of a preconnected set has
-only countably many members meeting the set, giving open-cover criteria for second countability.
+topology. For a compact set, finite unions of basic open sets covering it form a basis of its
+neighbourhood filter, which is therefore countably generated in a second-countable space. A `T₀`
+space with basis `b` has cardinality at most `2 ^ #b`, so every second-countable `T₀` space has at
+most continuum many points. Open-cover criteria also establish second countability of a
+preconnected space from second-countable pieces.
 
 ## Main results
 
 * `TauCeti.isTopologicalBasis_of_hasBasis_nhds`: the union of neighbourhood bases of open sets at
   all points is a basis of the topology.
-* `IsCompact.isCountablyGenerated_nhdsSet`: the filter of neighbourhoods of a compact subset of a
-  second-countable space is countably generated.
+* `TopologicalSpace.IsTopologicalBasis.nhdsSet_hasBasis` and
+  `IsCompact.isCountablyGenerated_nhdsSet`: finite unions of basic open sets covering a compact set
+  form a basis of its neighbourhood filter, which is countably generated in a second-countable
+  space.
 * `Subtype.instSecondCountableTopology`: every subtype `Subtype p` of a second-countable space is
   second countable, covering `SetLike` carriers as well as `Set` subtypes.
 * `TauCeti.secondCountableTopology_iUnion` and `TauCeti.secondCountableTopology_union`: countable
   and binary unions of open second-countable subsets are second countable.
-* `IsPreconnected.countable_setOf_inter_nonempty_of_isOpen_cover`: in an open cover of a
-  preconnected set where each member meets only countably many others inside the set, only
-  countably many members meet the set.
 * `TauCeti.secondCountableTopology_of_isOpen_cover`: a preconnected space covered by open
   second-countable subsets, each meeting only countably many cover members, is second countable.
 * `TauCeti.secondCountableTopology_of_preimage_isOpen_cover`: a preconnected space mapping with
@@ -79,25 +81,28 @@ theorem TauCeti.isTopologicalBasis_of_hasBasis_nhds {X : Type*} {ι : X → Sort
   · obtain ⟨i, hi, hiU⟩ := (h x).mem_iff.1 (hU.mem_nhds hx)
     exact ⟨_, ⟨x, i, hi, rfl⟩, mem_of_mem_nhds ((h x).mem_of_mem hi), hiU⟩
 
+/-- For a compact subset `K` of a topological space with basis `b`, the finite unions of members
+of `b` that cover `K` form a basis of the neighbourhood filter `𝓝ˢ K`. -/
+theorem TopologicalSpace.IsTopologicalBasis.nhdsSet_hasBasis {X : Type*} [TopologicalSpace X]
+    {b : Set (Set X)} (hb : IsTopologicalBasis b) {K : Set X} (hK : IsCompact K) :
+    (𝓝ˢ K).HasBasis (fun F : Finset b ↦ K ⊆ ⋃ U ∈ F, (U : Set X))
+      (fun F : Finset b ↦ ⋃ U ∈ F, (U : Set X)) := by
+  refine (hasBasis_nhdsSet K).to_hasBasis' (fun O ⟨hO, hKO⟩ ↦ ?_) fun F hKF ↦
+    (isOpen_biUnion fun U _ ↦ hb.isOpen U.property).mem_nhdsSet.2 hKF
+  obtain ⟨B, hBO, hBfin, hKB⟩ := hK.elim_finite_subcover_image
+    (b := {U : b | (U : Set X) ⊆ O}) (fun U _ ↦ hb.isOpen U.property) <| by
+      rw [hb.open_eq_sUnion' hO, sUnion_eq_biUnion] at hKO
+      exact hKO.trans <| iUnion₂_subset fun U ⟨hUb, hUO⟩ ↦
+        subset_biUnion_of_mem (u := fun V : b ↦ (V : Set X)) (x := ⟨U, hUb⟩) hUO
+  exact ⟨hBfin.toFinset, by simpa only [Set.Finite.mem_toFinset] using hKB,
+    iUnion₂_subset fun U hU ↦ hBO (hBfin.mem_toFinset.mp hU)⟩
+
 /-- In a second-countable space, the filter of neighbourhoods of a compact set is countably
 generated. No separation axiom is needed. -/
 theorem IsCompact.isCountablyGenerated_nhdsSet {X : Type*} [TopologicalSpace X]
     [SecondCountableTopology X] {K : Set X} (hK : IsCompact K) :
-    (𝓝ˢ K).IsCountablyGenerated := by
-  refine Filter.HasBasis.isCountablyGenerated
-    (p := fun F : Finset (countableBasis X) ↦ K ⊆ ⋃ U ∈ F, (U : Set X))
-    (s := fun F : Finset (countableBasis X) ↦ ⋃ U ∈ F, (U : Set X)) ⟨fun t ↦ ⟨fun ht ↦ ?_, ?_⟩⟩
-  · obtain ⟨O, hO, hKO, hOt⟩ := mem_nhdsSet_iff_exists.1 ht
-    have hcov : K ⊆ ⋃ U ∈ {U : countableBasis X | (U : Set X) ⊆ O}, (U : Set X) := fun x hx ↦ by
-      obtain ⟨U, hU, hxU, hUO⟩ := (isBasis_countableBasis X).exists_subset_of_mem_open (hKO hx) hO
-      exact mem_biUnion (x := (⟨U, hU⟩ : countableBasis X)) hUO hxU
-    obtain ⟨B, hBO, hBfin, hKB⟩ := hK.elim_finite_subcover_image
-      (fun U _ ↦ isOpen_of_mem_countableBasis U.property) hcov
-    exact ⟨hBfin.toFinset, by simpa only [Set.Finite.mem_toFinset] using hKB,
-      iUnion₂_subset fun U hU ↦ (hBO (hBfin.mem_toFinset.mp hU)).trans hOt⟩
-  · rintro ⟨F, hKF, hFt⟩
-    exact mem_nhdsSet_iff_exists.2
-      ⟨_, isOpen_biUnion fun U _ ↦ isOpen_of_mem_countableBasis U.property, hKF, hFt⟩
+    (𝓝ˢ K).IsCountablyGenerated :=
+  ((isBasis_countableBasis X).nhdsSet_hasBasis hK).isCountablyGenerated
 
 /-! ### Subtypes, unions, and covers for second countability -/
 
@@ -112,8 +117,8 @@ theorem TauCeti.secondCountableTopology_iUnion {X : Type*} {ι : Sort*} [Topolog
     [Countable ι] {U : ι → Set X} (hU : ∀ i, IsOpen (U i))
     [∀ i, SecondCountableTopology (U i)] : SecondCountableTopology ↥(⋃ i, U i) := by
   have (i : ι) : SecondCountableTopology ↥((Subtype.val : ↥(⋃ j, U j) → X) ⁻¹' U i) :=
-    ((Topology.IsEmbedding.subtypeVal.comp .subtypeVal).codRestrict (U i)
-      fun x ↦ x.property).secondCountableTopology
+    ((Topology.IsEmbedding.subtypeVal (p := (· ∈ ⋃ j, U j))).restrictPreimage
+      (U i)).secondCountableTopology
   refine secondCountableTopology_of_countable_cover
     (U := fun i ↦ (Subtype.val : ↥(⋃ j, U j) → X) ⁻¹' U i)
     (fun i ↦ (hU i).preimage continuous_subtypeVal) ?_
@@ -128,37 +133,6 @@ theorem TauCeti.secondCountableTopology_union {X : Type*} [TopologicalSpace X] {
   have := TauCeti.secondCountableTopology_iUnion (U := fun b : Bool ↦ cond b s t)
     fun b ↦ by cases b <;> assumption
   exact (Topology.IsEmbedding.inclusion union_eq_iUnion.subset).secondCountableTopology
-
-/-- If a preconnected set `s` is covered by open sets `V`, each meeting only countably many
-members of `V` inside `s`, then only countably many members of `V` meet `s`. -/
-theorem IsPreconnected.countable_setOf_inter_nonempty_of_isOpen_cover {E ι : Type*}
-    [TopologicalSpace E] {s : Set E} (hs : IsPreconnected s) {V : ι → Set E}
-    (hVo : ∀ i, IsOpen (V i)) (hcover : s ⊆ ⋃ i, V i)
-    (hadj : ∀ i, {j | (s ∩ (V i ∩ V j)).Nonempty}.Countable) :
-    {i | (s ∩ V i).Nonempty}.Countable := by
-  rcases s.eq_empty_or_nonempty with rfl | ⟨x₀, hx₀⟩
-  · simp
-  obtain ⟨a₀, ha₀⟩ := mem_iUnion.mp (hcover hx₀)
-  let reach : ℕ → Set ι := Nat.rec {a₀} fun _ t ↦ ⋃ a ∈ t, {j | (s ∩ (V a ∩ V j)).Nonempty}
-  have hcount : ∀ k, (reach k).Countable := fun k ↦ by
-    induction k with
-    | zero => exact countable_singleton a₀
-    | succ k ih => exact ih.biUnion fun a _ ↦ hadj a
-  let R : Set ι := ⋃ k, reach k
-  have hstep {a b : ι} (ha : a ∈ R) (hab : (s ∩ (V a ∩ V b)).Nonempty) : b ∈ R := by
-    obtain ⟨k, hk⟩ := mem_iUnion.mp ha
-    exact mem_iUnion.mpr ⟨k + 1, mem_biUnion hk hab⟩
-  refine (countable_iUnion hcount).mono fun i ⟨x, hxs, hxi⟩ ↦ by_contra fun hiR ↦ ?_
-  have hdisj : (s ∩ ((⋃ a ∈ R, V a) ∩ (⋃ a ∈ Rᶜ, V a))).Nonempty := by
-    refine hs (⋃ a ∈ R, V a) (⋃ a ∈ Rᶜ, V a) (isOpen_biUnion fun a _ ↦ hVo a)
-      (isOpen_biUnion fun a _ ↦ hVo a) (fun y hy ↦ ?_)
-      ⟨x₀, hx₀, mem_biUnion (mem_iUnion.mpr ⟨0, rfl⟩) ha₀⟩ ⟨x, hxs, mem_biUnion hiR hxi⟩
-    obtain ⟨a, ha⟩ := mem_iUnion.mp (hcover hy)
-    exact (em (a ∈ R)).imp (fun h ↦ mem_biUnion h ha) (fun h ↦ mem_biUnion h ha)
-  obtain ⟨y, hys, hy₁, hy₂⟩ := hdisj
-  obtain ⟨a, haR, hya⟩ := mem_iUnion₂.mp hy₁
-  obtain ⟨b, hbR, hyb⟩ := mem_iUnion₂.mp hy₂
-  exact hbR (hstep haR ⟨y, hys, hya, hyb⟩)
 
 /-- Let `V` be a cover of a preconnected space by open second-countable subsets, each of which
 meets only countably many members of the cover. Then the space is second countable. -/
