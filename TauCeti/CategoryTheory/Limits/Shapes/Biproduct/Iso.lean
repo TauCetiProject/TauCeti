@@ -62,8 +62,8 @@ end TauCeti
 namespace CategoryTheory.Limits
 
 /-- The direct sum `f ⊞ g` of two isomorphisms is an isomorphism. This is the converse of
-`CategoryTheory.Limits.isIso_left_of_isIso_biprod_map` and
-`CategoryTheory.Limits.isIso_right_of_isIso_biprod_map`. -/
+`CategoryTheory.isIso_left_of_isIso_biprod_map` and
+`CategoryTheory.isIso_right_of_isIso_biprod_map`. -/
 instance isIso_biprod_map {C : Type*} [Category* C] [HasZeroMorphisms C]
     {X₁ X₂ Y₁ Y₂ : C} [HasBinaryBiproduct X₁ X₂] [HasBinaryBiproduct Y₁ Y₂] (f : X₁ ⟶ Y₁)
     (g : X₂ ⟶ Y₂) [IsIso f] [IsIso g] : IsIso (biprod.map f g) :=

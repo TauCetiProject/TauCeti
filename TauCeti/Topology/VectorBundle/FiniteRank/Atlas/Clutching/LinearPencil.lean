@@ -89,21 +89,6 @@ private theorem exists_iso_fiberMap_eq_smul_add {A : FiniteRankAtlas ℂ X} {S :
     (congrArg (t w • ·) (fiberMap_id (A.pullback .fst) (x, w)))
   exact LinearMap.congr_fun ((fiberMap_add _ _ (x, w)).trans (congrArg₂ (· + ·) hS h1)) v
 
-/-- The clutching function `zᵏ (z a + b)` on vectors. -/
--- Here and in the next lemma, the fibres over `(x, ζ)` and over `x` agree by unfolding `pullback`.
-private theorem fiberMap_circlePow_smul_linearPencilHom_apply (k : ℤ) (a b : E ⟶ F) (x : X)
-    (ζ : Circle) (v : E.Fiber x) :
-    (circlePow X k • linearPencilHom a b).fiberMap (x, ζ) v =
-      (ζ : ℂ) ^ k • ((ζ : ℂ) • a.fiberMap x v + b.fiberMap x v) :=
-  LinearMap.congr_fun ((fiberMap_smul _ _ _).trans
-    (congrArg₂ (· • ·) (circlePow_apply k (x, ζ)) (fiberMap_linearPencilHom a b x ζ))) v
-
-/-- The clutching function `zᵏ` on vectors. -/
-private theorem fiberMap_circlePow_smul_id_apply (k : ℤ) (x : X) (ζ : Circle) (v : E.Fiber x) :
-    (circlePow X k • 𝟙 (E.pullback .fst)).fiberMap (x, ζ) v = (ζ : ℂ) ^ k • v :=
-  LinearMap.congr_fun ((fiberMap_smul (circlePow X k) (𝟙 (E.pullback .fst)) (x, ζ)).trans
-    (congrArg₂ (· • ·) (circlePow_apply k (x, ζ)) (fiberMap_id (E.pullback .fst) (x, ζ)))) v
-
 /-- The clutching isomorphism `zᵏ (z a + b)`, written with `TauCeti.FiniteRankAtlas.circlePowIso`,
 is `zᵏ` times the pencil. -/
 private theorem trans_circlePowIso_hom_eq {a b : E ⟶ F}
@@ -146,10 +131,9 @@ private theorem nonempty_sphereClutchingFunctor_obj_iso_of_one_half_lt {V : Fini
     · field_simp
       ring
     · field_simp
-  rw [hf, hp, Iso.refl_hom, fiberMap_id]
-  exact (fiberMap_circlePow_smul_linearPencilHom_apply k S (𝟙 V - S) x ζ v).trans <|
-    key.trans <| (hβ x w _).symm.trans <|
-      congrArg (β.hom.fiberMap (x, w)) (fiberMap_circlePow_smul_id_apply (k + 1) x ζ v).symm
+  simp only [hf, hp, Iso.refl_hom, fiberMap_id, fiberMap_smul, circlePow_apply,
+    fiberMap_linearPencilHom]
+  exact key.trans (hβ x w _).symm
 
 /-- If the eigenvalues of `S` have real part less than `1 / 2`, the clutching function
 `zᵏ (z S + (1 - S))` gives the same bundle as `zᵏ`: the function `z S + (1 - S)` extends to the disc
@@ -172,10 +156,9 @@ private theorem nonempty_sphereClutchingFunctor_obj_iso_of_lt_one_half {W : Fini
     simp only [fiberMap_sub, fiberMap_id, coe_circleToClosedBall, LinearMap.sub_apply,
       LinearMap.id_apply]
     module
-  rw [hf, hq, Iso.refl_hom, fiberMap_id]
-  exact (fiberMap_circlePow_smul_id_apply k x ζ _).trans <|
-    (congrArg ((ζ : ℂ) ^ k • ·) ((hα x _ v).trans key)).trans
-      (fiberMap_circlePow_smul_linearPencilHom_apply k S (𝟙 W - S) x ζ v).symm
+  simp only [hf, hq, Iso.refl_hom, fiberMap_id, fiberMap_smul, circlePow_apply,
+    fiberMap_linearPencilHom]
+  exact congrArg ((ζ : ℂ) ^ k • ·) ((hα x _ v).trans key)
 
 variable [IsIdempotentComplete (FiniteRankAtlas ℂ X)]
 

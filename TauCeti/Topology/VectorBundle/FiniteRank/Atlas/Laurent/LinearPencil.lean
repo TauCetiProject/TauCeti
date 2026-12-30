@@ -222,7 +222,7 @@ theorem pencilOperator_def (a b : E ⟶ F) [IsIso (a + b)] :
     pencilOperator a b = a ≫ inv (a + b) := (rfl)
 
 -- This lemma and the next are not simp lemmas: `Preadditive.comp_add` rewrites their left sides.
-/-- The operator `S = (a + b)⁻¹ a` of a pencil is determined by `(a + b) S = a`. -/
+/-- The operator `S = (a + b)⁻¹ a` of a pencil satisfies `(a + b) S = a`. -/
 @[reassoc]
 theorem pencilOperator_comp_add (a b : E ⟶ F) [IsIso (a + b)] :
     pencilOperator a b ≫ (a + b) = a := by
