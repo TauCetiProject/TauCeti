@@ -92,10 +92,11 @@ on `f`.
 * `TauCeti.IsLubinTatePolynomial.aeval_aevalRoot_formalModuleHom`: for two Lubin–Tate polynomials
   `f` and `g`, the homomorphism `[a]_(f, g)` maps roots of the iterates of `g` to roots of the
   iterates of `f`.
-* `TauCeti.IsLubinTatePolynomial.aeval_aevalRoot_iterate_eq_zero_iff`: a solution `θ` of the
-  one-variable semilinear interpolation problem for `φ` and two polynomials, with invertible linear
-  coefficient, maps torsion points to torsion points of the same exact level, when `φ` fixes the
-  coefficients of both polynomials.
+* `TauCeti.IsLubinTatePolynomial.aeval_aevalRoot_iterate_eq_zero_iff`: over a complete local ring
+  with an endomorphism `φ`, let `P` be a Lubin–Tate polynomial and `Q` a polynomial, both with
+  coefficients fixed by `φ`. A series `θ` with `θ(0) = 0`, invertible linear coefficient and
+  `Q(θ) = θ^φ(P)` maps the roots of the iterates of `P` to roots of the iterates of `Q` of the same
+  exact level.
 * `TauCeti.IsLubinTatePolynomial.map_iterate_eq_X_pow_of_not_faithfulSMul`,
   `TauCeti.IsLubinTatePolynomial.faithfulSMul_of_aeval_iterate_ne_zero`: over a domain not
   containing `O` the iterates are powers of `X`, so a domain with a primitive root contains `O`.

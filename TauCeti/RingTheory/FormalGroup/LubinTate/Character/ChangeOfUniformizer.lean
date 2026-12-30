@@ -14,7 +14,7 @@ import TauCeti.RingTheory.FormalGroup.LubinTate.SemilinearIso
 Let `O` be a complete discrete valuation ring with finite residue field of cardinality `q`, and let
 `π` and `ϖ = v π` be two uniformizers, with `v` a unit. This file compares the Lubin–Tate characters
 `χ_π` and `χ_ϖ` on automorphisms `σ` which act on a large unramified extension. If `σ` restricts to
-a lift of Frobenius there, then `χ_ϖ(σ) = v χ_π(σ)`.
+a lift `φ` of Frobenius there, and `φ(w) = v w` for some unit `w`, then `χ_ϖ(σ) = v χ_π(σ)`.
 
 More precisely, let `A` be a complete discrete valuation ring over `O` in which `π` is a
 uniformizer, let `φ` be an `O`-algebra endomorphism of `A` lifting the `q`-power Frobenius of the
@@ -33,7 +33,8 @@ torsion points of the same exact level
 
 ## Main results
 
-* `TauCeti.IsLubinTatePolynomial.character_eq_mul_character`: `χ_ϖ(σ) = c χ_π(σ)`.
+* `TauCeti.IsLubinTatePolynomial.character_eq_mul_character`: `χ_ϖ(σ) = c χ_π(σ)`, for `σ` acting on
+  `A` as an `O`-algebra endomorphism `ψ` with `ψ(w) = c w`.
 
 ## References
 

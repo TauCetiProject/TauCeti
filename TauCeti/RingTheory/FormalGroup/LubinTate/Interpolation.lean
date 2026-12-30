@@ -34,9 +34,9 @@ coefficient `π`, and reduction `X ^ q` modulo the maximal ideal; the standard e
 ring with finite residue field of cardinality `q` and `π` is a uniformizer, these are the series
 from which Lubin and Tate build the formal groups of local class field theory.
 
-The basic tool is **Lubin–Tate interpolation** (`TauCeti.exists_lubinTate_interpolation`): for
-Lubin–Tate series `f` and `g` for the same `π` and `a₁, …, aₙ ∈ O`, there is a unique series
-`H ∈ O⟦X₁, …, Xₙ⟧` with zero constant term and linear part `∑ aᵢ Xᵢ` such that
+The basic tool is **Lubin–Tate interpolation** (`TauCeti.exists_lubinTate_interpolation`): for such
+`O`, `q` and `π`, Lubin–Tate series `f` and `g` for `π` and `q`, and `a₁, …, aₙ ∈ O`, there is a
+unique series `H ∈ O⟦X₁, …, Xₙ⟧` with zero constant term and linear part `∑ aᵢ Xᵢ` such that
 
   `f(H(X₁, …, Xₙ)) = H(g(X₁), …, g(Xₙ))`,
 
@@ -90,10 +90,12 @@ linear problem is the case `φ = id` and `d = π`, where completeness is not nee
   in the maximal ideal and `q ≥ 2`.
 * `TauCeti.IsLubinTatePolynomial.map`: mapping coefficients along a local ring homomorphism
   sending `π` to `π′` preserves the Lubin–Tate condition with the same `q`.
-* `TauCeti.eq_of_lubinTate_functional_equation`: two solutions of `f(H) = H(g(X))` with the same
-  linear part are equal, when `f` and `g` have linear coefficient `π` and every `π - πʳ`, `r ≥ 2`,
-  is a left-regular element. `TauCeti.eq_of_lubinTate_semilinear_functional_equation` is the
-  semilinear form.
+* `TauCeti.eq_of_lubinTate_functional_equation`: two solutions of `f(H) = H(g(X))` with zero
+  constant term and the same linear part are equal, when `g(0) = 0`, `f` and `g` have linear
+  coefficient `π`, and every `π - πʳ`, `r ≥ 2`, is a left-regular element.
+* `TauCeti.eq_of_lubinTate_semilinear_functional_equation`: two solutions of `f(H) = H^φ(g(X))` with
+  zero constant term and the same linear part are equal, when `g(0) = 0` and, for the linear
+  coefficients `c` of `f` and `d` of `g` and every `r ≥ 2`, `c x = dʳ φ(x)` only for `x = 0`.
 * `TauCeti.exists_lubinTate_interpolation`: **Lubin–Tate interpolation**, existence and uniqueness
   over `O`, and uniqueness over every torsion-free commutative `O`-algebra.
 * `TauCeti.IsLubinTateSeries.exponent_eq`: a Lubin–Tate series determines its exponent `q`.
@@ -109,11 +111,14 @@ linear problem is the case `φ = id` and `d = π`, where completeness is not nee
 * `TauCeti.IsSemilinearLubinTateInterpolant.map` and `TauCeti.IsLubinTateInterpolant.map`: change of
   coefficients in solutions for `f` and `g`, where `g(0) = 0`, along a ring homomorphism, which in
   the semilinear case intertwines the endomorphisms of the two coefficient rings.
-* `TauCeti.IsLubinTateInterpolant.eq_of_irreducible` and `TauCeti.IsLubinTateInterpolant.unique`:
-  uniqueness of solutions, over a torsion-free algebra and over `O`.
+* `TauCeti.IsLubinTateInterpolant.eq_of_irreducible`: uniqueness of solutions over a torsion-free
+  algebra over a domain, when `g(0) = 0` and the linear coefficient of `f` and of `g` is the image
+  of one irreducible element of the domain. `TauCeti.IsLubinTateInterpolant.unique` is the case of
+  two Lubin–Tate series over `O`.
 * `TauCeti.IsLubinTateSeries.existsUnique_isSemilinearLubinTateInterpolant`: existence and
-  uniqueness in semilinear interpolation over a complete discrete valuation ring, for linear forms
-  which satisfy the equation in degree one.
+  uniqueness in semilinear interpolation for two Lubin–Tate series, the first one for a uniformizer,
+  over a complete discrete valuation ring with a lift `φ` of Frobenius, for linear forms which
+  satisfy the equation in degree one.
 * `TauCeti.isSemilinearLubinTateInterpolant_unit_iff`: the one-variable semilinear problem in terms
   of univariate power series.
 
@@ -832,8 +837,8 @@ theorem IsLubinTateSeries.existsUnique_isSemilinearLubinTateInterpolant
   simp only [map_zero, mul_zero, sub_zero]
   linear_combination hx
 
-/-- The interpolation problem for two Lubin–Tate series for a uniformizer has exactly one
-solution. -/
+/-- The interpolation problem for two Lubin–Tate series for a uniformizer and the cardinality of the
+residue field, and any linear form, has exactly one solution. -/
 theorem IsLubinTateSeries.existsUnique_isLubinTateInterpolant
     (hf : IsLubinTateSeries π (Nat.card (ResidueField O)) f)
     (hg : IsLubinTateSeries π (Nat.card (ResidueField O)) g) (hπ : Irreducible π) (a : σ → O) :
@@ -857,7 +862,8 @@ theorem IsLubinTateSeries.isLubinTateInterpolant_interpolant
     IsLubinTateInterpolant f g a (hf.interpolant hg hπ a) :=
   (hf.existsUnique_isLubinTateInterpolant hg hπ a).choose_spec.1
 
-/-- Two solutions of the interpolation problem for Lubin–Tate series for a uniformizer agree. -/
+/-- Two solutions of the interpolation problem for the same linear form and Lubin–Tate series for a
+uniformizer and the cardinality of the residue field agree. -/
 theorem IsLubinTateInterpolant.unique (hf : IsLubinTateSeries π (Nat.card (ResidueField O)) f)
     (hg : IsLubinTateSeries π (Nat.card (ResidueField O)) g) (hπ : Irreducible π) {a : σ → O}
     {H G : MvPowerSeries σ O} (hH : IsLubinTateInterpolant f g a H)

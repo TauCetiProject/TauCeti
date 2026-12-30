@@ -42,10 +42,12 @@ polynomial, which is distinguished at the maximal ideal of `O`.
 * `Polynomial.IsDistinguishedAt.eq_aevalRoot`: it is the only `A`-algebra homomorphism
   `A⟦X⟧ →ₐ[A] B` sending `X` to a root of `g`.
 * `Polynomial.IsDistinguishedAt.map_aevalRoot_of_comp_eq` and
-  `Polynomial.IsDistinguishedAt.map_aevalRoot`: homomorphisms of algebras commute with it, also
-  semilinear ones.
-* `Polynomial.IsDistinguishedAt.aevalRoot_map_algebraMap`: it does not change under extension of the
-  coefficient ring.
+  `Polynomial.IsDistinguishedAt.map_aevalRoot`: homomorphisms of algebras commute with it. So do
+  homomorphisms `σ` which are semilinear along a map `A → A'` of coefficient rings, when `σ s` is a
+  root of a polynomial distinguished at an ideal for which `A'` is complete.
+* `Polynomial.IsDistinguishedAt.aevalRoot_map_algebraMap`: it does not change when the coefficients
+  are extended to an `A`-algebra `A'` under `B`, when `s` is also a root of a polynomial over `A'`
+  distinguished at an ideal for which `A'` is complete.
 * `Polynomial.IsDistinguishedAt.associated_aevalRoot`: a series without constant term whose linear
   coefficient is a unit takes at `s` a value which is a unit multiple of `s`.
 * `Polynomial.IsDistinguishedAt.aevalRoot_subst`: evaluating `φ(ψ)` at `s` is evaluating `φ` at
@@ -172,7 +174,8 @@ theorem map_aevalRoot {C : Type*} [CommRing C] [Algebra A C] (ψ : B →ₐ[A] C
     (by simp) H (by simp [aeval_algHom_apply, hs]) φ
 
 /-- **Change of coefficients.** For a tower `A → A' → B`, evaluating a series over `A` at `s ∈ B` is
-evaluating its image over `A'` at `s`. -/
+evaluating its image over `A'` at `s`. The second evaluation needs a polynomial `g'` over `A'` which
+is distinguished at an ideal `I'` for which `A'` is complete, and which has `s` as a root. -/
 theorem aevalRoot_map_algebraMap {A' : Type*} [CommRing A'] [Algebra A A'] [Algebra A' B]
     [IsScalarTower A A' B] {g' : A'[X]} {I' : Ideal A'} (H' : g'.IsDistinguishedAt I')
     [IsAdicComplete I' A'] (hs' : aeval s g' = 0) (ψ : A⟦X⟧) :

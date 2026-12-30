@@ -21,8 +21,9 @@ count. `Polynomial.iterate_comp_mul_X_succ` factors successive iterates,
 with constant derivative. The iterates of evaluation at a polynomial `Q` over `R` commute with
 `R`-algebra maps (`Polynomial.algHom_iterate_aeval`) and fix `0` when `Q(0) = 0`
 (`Polynomial.iterate_aeval_zero`). The value of an iterate from `q` at a point is the value of the
-iterate from `X` at the image of the point under `q` (`Polynomial.aeval_iterate_comp`), and does not
-change under extension of the coefficients (`Polynomial.aeval_iterate_comp_map_algebraMap`). We use
+iterate from `X` at the image of the point under `q` (`Polynomial.aeval_iterate_comp`). At a point
+of an algebra over an `R`-algebra `S`, the iterates from `X` of a polynomial over `R` and of its
+base change to `S` have the same value (`Polynomial.aeval_iterate_comp_map_algebraMap`). We use
 Mathlib's `Polynomial.map_comp`, `Polynomial.IsMonicOfDegree.comp`, and
 `Polynomial.derivative_comp`. -/
 
@@ -103,8 +104,8 @@ theorem aeval_iterate_comp (p q : R[X]) (n : ℕ) (a : A) :
   | zero => simp
   | succ n ih => simp only [Function.iterate_succ_apply', aeval_comp, ih]
 
-/-- The iterates of `p` and of its base change to an algebra `S` have the same values in an
-algebra over `S`. -/
+/-- The iterates from `X` of `p` and of its base change to an `R`-algebra `S` have the same values
+at the points of an `S`-algebra. -/
 @[simp]
 theorem aeval_iterate_comp_map_algebraMap {S : Type*} [CommSemiring S] [Algebra R S] [Algebra S A]
     [IsScalarTower R S A] (p : R[X]) (n : ℕ) (a : A) :

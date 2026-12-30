@@ -38,7 +38,8 @@ on which `χ_ϖ` is trivial, and `χ_π(Art(π)) = 1`; so `χ_π(Art(v)) = v⁻�
   `χ_{v π}(σ) = v χ_π(σ)` for a Frobenius lift `σ`.
 * `TauCeti.ClassFieldTheory.lubinTateCharacter_artinMap_unitsProdHom`: `χ_π(Art(π ^ n u)) = u⁻¹`.
 * `TauCeti.ClassFieldTheory.artinMap_apply_lubinTate_root`: the Artin symbol of `π ^ n u` sends a
-  torsion point `t` to `[u⁻¹]_f(t)`, stated with a polynomial congruent to `[u⁻¹]_f`.
+  root `t` of the `m`-th iterate of `f` to `[u⁻¹]_f(t)`, stated as the value at `t` of a polynomial
+  congruent to `[u⁻¹]_f` modulo this iterate.
 
 ## References
 

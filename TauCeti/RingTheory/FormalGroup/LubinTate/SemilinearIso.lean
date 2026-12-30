@@ -22,19 +22,20 @@ still a uniformizer and which has
 
 Both exist when `A` is the ring of integers of the completed maximal unramified extension.
 
-The isomorphism is the series `θ ∈ A⟦X⟧` with linear coefficient `w` and `g(θ) = θ^φ(f)`, where
-`θ^φ` is `θ` with `φ` applied to its coefficients. It exists and is unique by semilinear Lubin–Tate
-interpolation. By the same uniqueness it is a homomorphism of formal `O`-modules, and
-`θ^φ = θ ∘ [v]_f`. More generally `θ^ψ = θ ∘ [c]_f` for every `O`-algebra endomorphism `ψ` of `A`
-with `ψ(w) = c w` for some `c ∈ O`: both sides are homomorphisms of formal `O`-modules with linear
-coefficient `c w`. This equation measures the failure of `θ` to be defined over the ring of
-`ψ`-invariants.
+The isomorphism is the series `θ ∈ A⟦X⟧` with zero constant term, linear coefficient `w` and
+`g(θ) = θ^φ(f)`, where `θ^φ` is `θ` with `φ` applied to its coefficients. It exists and is unique by
+semilinear Lubin–Tate interpolation. By the same uniqueness it is a homomorphism of formal
+`O`-modules, and `θ^φ = θ ∘ [v]_f`. More generally `θ^ψ = θ ∘ [c]_f` for every `O`-algebra
+endomorphism `ψ` of `A` with `ψ(w) = c w` for some `c ∈ O`: both sides are homomorphisms of formal
+`O`-modules with linear coefficient `c w`. This equation measures the failure of `θ` to be defined
+over the ring of `ψ`-invariants.
 
 ## Main results
 
 * `TauCeti.IsLubinTateSeries.exists_formalModuleHom_map_eq_subst_act`: the homomorphism of formal
-  `O`-modules `θ : F_f → F_g` over `A` with linear coefficient `w`, an isomorphism when `w` is a
-  unit, with `θ^ψ = θ ∘ [c]_f` when `ψ(w) = c w`; in particular `θ^φ = θ ∘ [v]_f`.
+  `O`-modules `θ : F_f → F_g` over `A` with linear coefficient `w`, for every `w ∈ A` with
+  `φ(w) = v w`. It satisfies `θ^ψ = θ ∘ [c]_f` when `ψ(w) = c w`, in particular `θ^φ = θ ∘ [v]_f`,
+  and it is an isomorphism when `w` is a unit.
 
 ## References
 
@@ -89,10 +90,11 @@ variable {O A : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
 
 namespace IsLubinTateSeries
 
-/-- Let `A` be complete with uniformizer `ϖ = v π`, and let `φ` lift the `q`-power Frobenius of its
-residue field, where `q` is the residue cardinality of `O`. For Lubin–Tate series `f` and `g` for
-`π` and `ϖ`, the semilinear interpolation problem over `A` for `g` and `f` with linear form
-`∑ aᵢ w Xᵢ`, where `aᵢ ∈ O` and `φ(w) = v w`, has a unique solution. -/
+/-- Let `A` be a complete discrete valuation ring over `O` in which the uniformizer `ϖ = v π` of `O`
+is a uniformizer, and let `φ` be an `O`-algebra endomorphism of `A` which lifts the `q`-power
+Frobenius of the residue field, where `q` is the residue cardinality of `O`. For Lubin–Tate series
+`f` and `g` for `π` and `ϖ`, the semilinear interpolation problem over `A` for `g` and `f` with
+linear form `∑ aᵢ w Xᵢ`, where `aᵢ ∈ O` and `φ(w) = v w`, has a unique solution. -/
 private theorem existsUnique_isSemilinearLubinTateInterpolant_map
     [IsAdicComplete (maximalIdeal A) A] (hf : IsLubinTateSeries π (Nat.card (ResidueField O)) f)
     (hg : IsLubinTateSeries ϖ (Nat.card (ResidueField O)) g) (hϖ : Irreducible ϖ)
