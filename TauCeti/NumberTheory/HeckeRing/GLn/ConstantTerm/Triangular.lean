@@ -137,9 +137,9 @@ theorem constantTerm_eq_apply (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = 
   have key := constantTerm_add_apply_eq (f' := 0) hϖ hπ h
   rwa [zero_apply, add_zero, map_zero, Pi.zero_apply, zero_add] at key
 
-/-- **Injectivity of the unnormalized Satake transform.** A spherical function is determined by its
-constant terms at monotone exponents. The residue field may be infinite, and its cardinality need
-not be invertible in the coefficients. -/
+/-- **Injectivity of the unnormalized Satake transform.** If addition in the coefficient semiring is
+cancellative, a spherical function is determined by its constant terms at monotone exponents. The
+residue field may be infinite, and its cardinality need not be invertible in the coefficients. -/
 theorem eq_of_constantTerm_eq [IsCancelAdd A] (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
     {f f' : (integralGL R K (Fin n)).HeckeFunctionAlgebra A}
     (h : ∀ a, Monotone a → constantTerm π f a = constantTerm π f' a) : f = f' := by

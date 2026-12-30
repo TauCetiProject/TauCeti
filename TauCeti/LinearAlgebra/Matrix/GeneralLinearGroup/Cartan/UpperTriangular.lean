@@ -123,8 +123,9 @@ section Unitriangular
 
 variable {ϖ : R} {π : Kˣ} {u : GL (Fin n) K}
 
-/-- For `u` upper unitriangular, the exponents `a` are majorized by the Cartan exponents of
-`ϖ ^ a * u`: if `ϖ ^ a N(K)` meets `GL_n(R) ϖ ^ b GL_n(R)`, then `a` is majorized by `b`. -/
+/-- For a uniformizer `ϖ` and `u` upper unitriangular, the exponents `a` are majorized by the Cartan
+exponents of `ϖ ^ a * u`: if `ϖ ^ a N(K)` meets `GL_n(R) ϖ ^ b GL_n(R)`, then `a` is majorized by
+`b`. -/
 theorem majorizes_cartanExponents_diagGL_zpow_mul (hϖ : Irreducible ϖ)
     (hπ : algebraMap R K ϖ = π) (a : Fin n → ℤ) (hu : u ∈ upperUnitriangularGroup (Fin n) K) :
     Majorizes a ((GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) * u).cartanExponents R) :=
@@ -133,8 +134,9 @@ theorem majorizes_cartanExponents_diagGL_zpow_mul (hϖ : Irreducible ϖ)
       (UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup hu))) fun i ↦
       valuation_diagGL_zpow_mul_apply_self hϖ hπ a (UpperUnitriangularGroup.apply_diag ⟨u, hu⟩ i)
 
-/-- For increasing exponents `a` and `u` upper unitriangular, the Cartan exponents of `ϖ ^ a * u`
-are `a` exactly when `u` is integral: `ϖ ^ a N(K) ∩ GL_n(R) ϖ ^ a GL_n(R) = ϖ ^ a N(R)`. -/
+/-- For a uniformizer `ϖ`, increasing exponents `a` and `u` upper unitriangular, the Cartan
+exponents of `ϖ ^ a * u` are `a` exactly when `u` is integral:
+`ϖ ^ a N(K) ∩ GL_n(R) ϖ ^ a GL_n(R) = ϖ ^ a N(R)`. -/
 theorem cartanExponents_diagGL_zpow_mul_eq_iff (hϖ : Irreducible ϖ)
     (hπ : algebraMap R K ϖ = π) {a : Fin n → ℤ} (ha : Monotone a)
     (hu : u ∈ upperUnitriangularGroup (Fin n) K) :

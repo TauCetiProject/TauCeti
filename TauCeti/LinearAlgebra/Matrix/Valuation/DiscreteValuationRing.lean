@@ -97,8 +97,9 @@ theorem valuation_diagGL_zpow_mul_apply (hϖ : Irreducible ϖ) (hπ : algebraMap
     using Matrix.valuation_diagonal_zpow_mul_apply _
       (hπ ▸ TauCeti.IsDiscreteValuationRing.valuation_algebraMap_of_irreducible K hϖ) a g.val i j
 
-/-- If the diagonal entry of `g` at `i` is `1`, for instance if `g` is unitriangular, then the
-diagonal entry of `ϖ ^ a * g` at `i` has valuation `exp (-a i)`. -/
+/-- Let `ϖ` be an irreducible element of a discrete valuation ring. If the diagonal entry of `g` at
+`i` is `1`, for instance if `g` is unitriangular, then the diagonal entry of `ϖ ^ a * g` at `i` has
+valuation `exp (-a i)`. -/
 theorem valuation_diagGL_zpow_mul_apply_self (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
     (a : m → ℤ) {g : GL m K} {i : m} (hg : g i i = 1) :
     (IsDiscreteValuationRing.maximalIdeal R).valuation K

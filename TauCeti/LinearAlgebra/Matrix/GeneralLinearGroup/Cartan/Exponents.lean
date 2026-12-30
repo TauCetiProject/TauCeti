@@ -137,7 +137,8 @@ theorem exists_eq_map_mul_diagGL_zpow_cartanExponents_mul_map (hϖ : Irreducible
   exact ⟨x, y, hg⟩
 
 /-- **Cartan decomposition**: a function on `GLₙ(K)` which is bi-invariant under the image of
-`GLₙ(R)` takes the same value at `g` as at the diagonal matrix of the Cartan exponents of `g`. -/
+`GLₙ(R)` takes the same value at `g` as at `diag(π^(g.cartanExponents R))`, for any uniformizer `ϖ`
+of `R` with image `π` in `Kˣ`. -/
 theorem apply_eq_apply_diagGL_zpow_cartanExponents (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
     {X : Type*} {f : GL (Fin n) K → X}
     (hf : (map (n := Fin n) (algebraMap R K)).range.BiInvariant f) (g : GL (Fin n) K) :
@@ -146,7 +147,8 @@ theorem apply_eq_apply_diagGL_zpow_cartanExponents (hϖ : Irreducible ϖ) (hπ :
   conv_lhs => rw [hg, hf.mul_right _ ⟨y, rfl⟩, hf.mul_left _ ⟨x, rfl⟩]
 
 /-- A function on `GLₙ(K)` which is bi-invariant under the image of `GLₙ(R)` is determined by its
-values at the diagonal matrices `diag(π^a)` with `a` monotone. -/
+values at the diagonal matrices `diag(π^a)` with `a` monotone, for any uniformizer `ϖ` of `R` with
+image `π` in `Kˣ`. -/
 theorem eq_of_apply_diagGL_zpow_eq (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
     {X : Type*} {f f' : GL (Fin n) K → X}
     (hf : (map (n := Fin n) (algebraMap R K)).range.BiInvariant f)
