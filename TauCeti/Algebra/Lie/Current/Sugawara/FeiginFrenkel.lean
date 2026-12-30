@@ -46,7 +46,7 @@ characters `Z → R` (`TauCeti.CurrentAlgebra.slTwoCentralCharacterEquiv`).
 
 The isomorphism and the characters are the case `L = sl₂` of
 `TauCeti.CurrentAlgebra.sugawaraOperEquiv` and `TauCeti.CurrentAlgebra.operCentralCharacterEquiv`,
-which hold for every `L` whose modes topologically generate the critical center.
+which hold for every nontrivial `L` whose modes topologically generate the critical center.
 
 **Method.** Injectivity and the statement on topologies hold for every nontrivial `L` with
 nondegenerate Killing form, and are proved in `TauCeti.Algebra.Lie.Current.Sugawara.Independence`.
