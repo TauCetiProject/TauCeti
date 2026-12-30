@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Statistics.EValue.Basic
+import TauCeti.MeasureTheory.Integral.Lebesgue.Truncation
 
 /-!
 # The effective null of a set of measures
@@ -60,7 +61,7 @@ file `Statlib/EValues/RIPr.lean` by Rémy Degenne, declarations `effectiveSet`,
 public section
 
 open MeasureTheory ProbabilityTheory Set
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti
 
@@ -121,11 +122,15 @@ theorem effectiveSet_eq_effectiveSet_iff :
 
 /-! ### Bounds on integrals -/
 
-/-- A bound on the integral of a measurable function which holds for all the measures of `S` holds
-for the measures of its effective null. -/
-theorem lintegral_le_of_mem_effectiveSet (hμ : μ ∈ effectiveSet S) (hf : Measurable f) {c : ℝ≥0∞}
-    (h : ∀ ν ∈ S, ∫⁻ ω, f ω ∂ν ≤ c) : ∫⁻ ω, f ω ∂μ ≤ c :=
-  (isEVar_div_const_iff hf c).1 (isEVar_effectiveSet_iff.2 ((isEVar_div_const_iff hf c).2 h)) μ hμ
+/-- A bound on the integral of a function which holds for all the measures of `S` holds for the
+measures of its effective null. The function need not be measurable. -/
+theorem lintegral_le_of_mem_effectiveSet (hμ : μ ∈ effectiveSet S) {c : ℝ≥0∞}
+    (h : ∀ ν ∈ S, ∫⁻ ω, f ω ∂ν ≤ c) : ∫⁻ ω, f ω ∂μ ≤ c := by
+  -- replace `f` by a measurable minorant with the same integral for `μ`
+  obtain ⟨g, hg, hgf, hfg⟩ := exists_measurable_le_lintegral_eq μ f
+  rw [hfg]
+  exact (isEVar_div_const_iff hg c).1 (isEVar_effectiveSet_iff.2
+    ((isEVar_div_const_iff hg c).2 fun ν hν ↦ (lintegral_mono hgf).trans (h ν hν))) μ hμ
 
 /-- A bound on the measure of a set which holds for all the measures of `S` holds for the measures
 of its effective null. In particular a measurable set which is null for all the measures of `S` is
@@ -133,7 +138,7 @@ null for those of the effective null. -/
 theorem measure_le_of_mem_effectiveSet (hμ : μ ∈ effectiveSet S) {A : Set 𝓧} (hA : MeasurableSet A)
     {c : ℝ≥0∞} (h : ∀ ν ∈ S, ν A ≤ c) : μ A ≤ c := by
   simpa [hA] using lintegral_le_of_mem_effectiveSet (f := A.indicator 1) hμ
-    (measurable_one.indicator hA) (by simpa [hA] using h)
+    (by simpa [hA] using h)
 
 /-- If the measures of `S` have mass at most `1`, those of its effective null too. -/
 theorem measure_univ_le_one_of_mem_effectiveSet (hS : ∀ ν ∈ S, ν univ ≤ 1)
@@ -146,7 +151,7 @@ measures of `S`. -/
 theorem mem_effectiveSet_iff_forall_lintegral_le_iSup :
     μ ∈ effectiveSet S ↔
       ∀ f : 𝓧 → ℝ≥0∞, Measurable f → ∫⁻ ω, f ω ∂μ ≤ ⨆ ν ∈ S, ∫⁻ ω, f ω ∂ν :=
-  ⟨fun hμ f hf ↦ lintegral_le_of_mem_effectiveSet hμ hf fun ν hν ↦
+  ⟨fun hμ f _ ↦ lintegral_le_of_mem_effectiveSet hμ fun ν hν ↦
       le_iSup₂ (f := fun ν (_ : ν ∈ S) ↦ ∫⁻ ω, f ω ∂ν) ν hν,
     fun h X hX ↦ (h X hX.measurable).trans (iSup₂_le fun _ hν ↦ hX.lintegral_le_one hν)⟩
 
@@ -156,28 +161,25 @@ every measurable function with values in `[0, 1]`, which has level `α` for the 
 theorem mem_effectiveSet_iff_forall_test :
     μ ∈ effectiveSet S ↔ ∀ φ : 𝓧 → ℝ≥0∞, Measurable φ → φ ≤ 1 → ∀ α : ℝ≥0∞,
       (∀ ν ∈ S, ∫⁻ ω, φ ω ∂ν ≤ α) → ∫⁻ ω, φ ω ∂μ ≤ α := by
-  refine ⟨fun hμ φ hφ _ α h ↦ lintegral_le_of_mem_effectiveSet hμ hφ h, fun h X hX ↦ ?_⟩
-  -- `X` is the limit of the bounded e-variables `min X n`, which are multiples of tests
+  refine ⟨fun hμ φ _ _ α h ↦ lintegral_le_of_mem_effectiveSet hμ h, fun h X hX ↦ ?_⟩
+  -- `X` is the limit of the bounded e-variables `min X M`, which are multiples of tests
   have hXm := hX.measurable
-  have hbound (n : ℕ) : ∫⁻ ω, min (X ω) n ∂μ ≤ 1 := by
+  have hbound (M : ℝ≥0) : ∫⁻ ω, min (X ω) M ∂μ ≤ 1 := by
     have hdiv (ν : Measure 𝓧) :
-        ∫⁻ ω, min (X ω) n / n ∂ν = (∫⁻ ω, min (X ω) n ∂ν) / n := by
+        ∫⁻ ω, min (X ω) M / M ∂ν = (∫⁻ ω, min (X ω) M ∂ν) / M := by
       simp_rw [div_eq_mul_inv]
       exact lintegral_mul_const _ (by fun_prop)
-    rcases eq_or_ne n 0 with rfl | hn
+    rcases eq_or_ne M 0 with rfl | hM
     · simp
-    have hn' : (n : ℝ≥0∞) ≠ 0 := by exact_mod_cast hn
-    have key := h (fun ω ↦ min (X ω) n / n) (by fun_prop)
-      (fun ω ↦ ENNReal.div_le_of_le_mul (by simp)) (1 / n) fun ν hν ↦ by
+    have hM' : (M : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.2 hM
+    have key := h (fun ω ↦ min (X ω) M / M) (by fun_prop)
+      (fun ω ↦ ENNReal.div_le_of_le_mul (by simp)) (1 / M) fun ν hν ↦ by
         rw [hdiv]
         gcongr
         exact (lintegral_mono fun ω ↦ min_le_left _ _).trans (hX.lintegral_le_one hν)
-    rwa [hdiv, ENNReal.div_le_iff hn' (ENNReal.natCast_ne_top n),
-      ENNReal.div_mul_cancel hn' (ENNReal.natCast_ne_top n)] at key
-  have hsup : ∫⁻ ω, X ω ∂μ = ∫⁻ ω, ⨆ n : ℕ, min (X ω) n ∂μ :=
-    lintegral_congr fun ω ↦ by rw [← inf_iSup_eq, ENNReal.iSup_natCast, inf_top_eq]
-  rw [hsup, lintegral_iSup (fun n ↦ by fun_prop) fun m n hmn ω ↦ by dsimp only; gcongr]
-  exact iSup_le hbound
+    rwa [hdiv, ENNReal.div_le_iff hM' ENNReal.coe_ne_top,
+      ENNReal.div_mul_cancel hM' ENNReal.coe_ne_top] at key
+  exact le_of_tendsto' tendsto_lintegral_min_atTop hbound
 
 /-! ### Closure properties -/
 
@@ -218,7 +220,7 @@ theorem comp_mem_effectiveSet (hμ : μ ∈ effectiveSet S) (κ : Kernel 𝓧 �
   have h (ν : Measure 𝓧) : ∫⁻ y, Y y ∂(κ ∘ₘ ν) = ∫⁻ ω, ∫⁻ y, Y y ∂κ ω ∂ν :=
     Measure.lintegral_bind (by fun_prop) hY.measurable.aemeasurable
   rw [h]
-  refine lintegral_le_of_mem_effectiveSet hμ hY.measurable.lintegral_kernel fun ν hν ↦ ?_
+  refine lintegral_le_of_mem_effectiveSet hμ fun ν hν ↦ ?_
   exact h ν ▸ hY.lintegral_le_one (mem_image_of_mem _ hν)
 
 /-- The image by a measurable map `φ` of a measure of the effective null of `S` is in the effective
@@ -260,11 +262,11 @@ theorem effectiveSet_eq_of_dirac_mem (hS : ∀ ν ∈ S, ν univ ≤ 1)
 if `∫⁻ Y / X dP ≤ 1` for every e-variable `Y` for `S`. For a probability measure `P`, a numeraire
 `X` satisfies this condition, and the measure is then the reverse information projection of `P` on
 `S`. -/
-theorem withDensity_inv_mem_effectiveSet_iff {P : Measure 𝓧} (hX : Measurable X) :
+theorem withDensity_inv_mem_effectiveSet_iff {P : Measure 𝓧} (hX : AEMeasurable X P) :
     P.withDensity (fun ω ↦ (X ω)⁻¹) ∈ effectiveSet S ↔
       ∀ Y, IsEVar Y S → ∫⁻ ω, Y ω / X ω ∂P ≤ 1 := by
   refine forall₂_congr fun Y hY ↦ ?_
-  rw [lintegral_withDensity_eq_lintegral_mul _ hX.fun_inv hY.measurable]
+  rw [lintegral_withDensity_eq_lintegral_mul₀ hX.fun_inv hY.measurable.aemeasurable]
   simp only [Pi.mul_apply, ENNReal.div_eq_inv_mul]
 
 end TauCeti

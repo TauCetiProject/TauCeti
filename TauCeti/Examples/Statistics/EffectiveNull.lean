@@ -50,9 +50,8 @@ theorem bernoulliMeasure_half_notMem :
     Ber(true, false, half) ∉ ({Ber(true, false, quarter), Ber(true, false, σ quarter)} :
       Set (Measure Bool)) := by
   have key {p : I} (h : Ber(true, false, half) = Ber(true, false, p)) : (half : ℝ) = p := by
-    have h' := congrArg (fun μ : Measure Bool ↦ μ {true}) h
-    simp only [bernoulliMeasure_apply_singleton_left _ (by simp : true ≠ false)] at h'
-    exact congrArg NNReal.toReal (ENNReal.coe_injective h')
+    have h' := congrArg (fun μ : Measure Bool ↦ μ.real {true}) h
+    simpa only [bernoulliMeasure_real_apply_singleton_left _ (by simp : true ≠ false)] using h'
   rintro (h | h) <;> · have := key h; norm_num at this
 
 /-- The fair Bernoulli law is not in the effective null of the Bernoulli law with parameter
@@ -78,7 +77,7 @@ example {𝓧 : Type*} [MeasurableSpace 𝓧] (Q : Measure 𝓧) (A : Set 𝓧) 
 `X` with values `1` at `false` and `∞` at `true`, is in the effective null. -/
 example : Ber(true, false, half).withDensity (fun b ↦ (cond b ∞ 1)⁻¹) ∈
     effectiveSet {Measure.dirac false} := by
-  rw [withDensity_inv_mem_effectiveSet_iff (measurable_of_finite _)]
+  rw [withDensity_inv_mem_effectiveSet_iff (measurable_of_finite _).aemeasurable]
   intro Y hY
   have hY₁ : Y false ≤ 1 := by simpa using hY.lintegral_le_one rfl
   rw [Probability.lintegral_bernoulliMeasure]
