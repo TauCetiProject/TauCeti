@@ -50,9 +50,10 @@ composite homomorphism (`TauCeti.AbelianK0.mapOfTriangulated_comp`).
 ## Main results
 
 * `DerivedCategory.homologyClass_of_distTriang`: additivity on distinguished triangles.
-* `DerivedCategory.homologyClass_shift`, `DerivedCategory.homologyClass_singleFunctor_obj`,
-  `DerivedCategory.homologyClass_singleFunctor_zero_obj`: the homology classes of shifts and of
-  objects placed in one degree.
+* `DerivedCategory.homologyClass_congr`, `DerivedCategory.homologyClass_eq_zero_of_isZero`,
+  `DerivedCategory.homologyClass_shift`, `DerivedCategory.homologyClass_singleFunctor_obj`,
+  `DerivedCategory.homologyClass_singleFunctor_zero_obj`: the homology classes of isomorphic
+  objects, of zero objects, of shifts and of objects placed in one degree.
 * `TauCeti.QuasiIsoK0.homologyClass_of_eq_homologyClass_Q_obj`: the homology class of a complex
   (`TauCeti.QuasiIsoK0.homologyClass`) is that of the object it defines in the derived category.
 * `TauCeti.AbelianK0.mapOfTriangulated_homologyClass` and
@@ -119,10 +120,18 @@ theorem homologyClass_of_distTriang {T : Triangle (DerivedCategory A)} (hT : T �
     (bounded_iff_exists_finset_isZero_homology.1 h₂.1).choose_spec
     (bounded_iff_exists_finset_isZero_homology.1 h₃.1).choose_spec
 
+/-- The homology class of a zero object is zero. -/
+@[simp]
+theorem homologyClass_eq_zero_of_isZero (h : IsZero K)
+    (hK : (TStructure.t.bounded ⊓ homologyIn P) K) :
+    (homologyClass hK : AbelianK0 P.FullSubcategory) = 0 := by
+  rw [homologyClass_eq_sum hK (s := ∅) fun n _ ↦ Functor.map_isZero _ h, Finset.sum_empty]
+
 /-- Isomorphic objects have the same homology class. -/
-theorem homologyClass_congr (e : K ≅ L) (hK : (TStructure.t.bounded ⊓ homologyIn P) K)
-    (hL : (TStructure.t.bounded ⊓ homologyIn P) L) :
-    (homologyClass hK : AbelianK0 P.FullSubcategory) = homologyClass hL := by
+theorem homologyClass_congr (e : K ≅ L) (hK : (TStructure.t.bounded ⊓ homologyIn P) K) :
+    (homologyClass hK : AbelianK0 P.FullSubcategory) =
+      homologyClass (ObjectProperty.prop_of_iso _ e hK) := by
+  have hL := ObjectProperty.prop_of_iso _ e hK
   obtain ⟨s, hs⟩ := bounded_iff_exists_finset_isZero_homology.1 hK.1
   rw [homologyClass_eq_sum hK hs, homologyClass_eq_sum hL fun n hn ↦
     (hs n hn).of_iso ((homologyFunctor A n).mapIso e.symm)]
@@ -131,10 +140,11 @@ theorem homologyClass_congr (e : K ≅ L) (hK : (TStructure.t.bounded ⊓ homolo
       (Y := ⟨_, (homologyIn_iff _).1 hL.2 n⟩) ((homologyFunctor A n).mapIso e))]
 
 /-- The shift by `m` multiplies the homology class by `(-1)ᵐ`. -/
-theorem homologyClass_shift (hK : (TStructure.t.bounded ⊓ homologyIn P) K) (m : ℤ)
-    (hK' : (TStructure.t.bounded ⊓ homologyIn P) (K⟦m⟧)) :
-    (homologyClass hK' : AbelianK0 P.FullSubcategory) =
-      (m.negOnePow : ℤ) • homologyClass hK := by
+@[simp]
+theorem homologyClass_shift (m : ℤ) (hK' : (TStructure.t.bounded ⊓ homologyIn P) (K⟦m⟧)) :
+    (homologyClass hK' : AbelianK0 P.FullSubcategory) = (m.negOnePow : ℤ) •
+      homologyClass ((ObjectProperty.prop_shift_iff_of_isStableUnderShift _ K m).1 hK') := by
+  have hK := (ObjectProperty.prop_shift_iff_of_isStableUnderShift _ K m).1 hK'
   -- `homologyFunctor A n` is by definition the shift by `n` of `homologyFunctor A 0`
   -- (`DerivedCategory.shift_homologyFunctor`)
   let e (n : ℤ) : (homologyFunctor A n).obj (K⟦m⟧) ≅ (homologyFunctor A (n + m)).obj K :=
@@ -153,9 +163,12 @@ theorem homologyClass_shift (hK : (TStructure.t.bounded ⊓ homologyIn P) K) (m 
       (Y := ⟨_, (homologyIn_iff _).1 hK.2 (n + m)⟩) (e n))]
 
 /-- The homology class of an object `X` of `P`, placed in degree `n`, is `(-1)ⁿ [X]`. -/
-theorem homologyClass_singleFunctor_obj {X : A} (hX : P X) (n : ℤ)
+@[simp]
+theorem homologyClass_singleFunctor_obj {X : A} (n : ℤ)
     (h : (TStructure.t.bounded ⊓ homologyIn P) ((singleFunctor A n).obj X)) :
-    homologyClass h = (n.negOnePow : ℤ) • (.of ⟨X, hX⟩ : AbelianK0 P.FullSubcategory) := by
+    homologyClass h = (n.negOnePow : ℤ) •
+      (.of ⟨X, (homologyIn_singleFunctor_obj_iff X n).1 h.2⟩ : AbelianK0 P.FullSubcategory) := by
+  have hX := (homologyIn_singleFunctor_obj_iff X n).1 h.2
   rw [homologyClass_eq_sum h (s := {n}) fun m hm ↦
     isZero_homologyFunctor_obj_singleFunctor_obj X (Finset.notMem_singleton.1 hm),
     Finset.sum_singleton, AbelianK0.of_congr
@@ -163,21 +176,21 @@ theorem homologyClass_singleFunctor_obj {X : A} (hX : P X) (n : ℤ)
         ((singleFunctorCompHomologyFunctorIso A n).app X))]
 
 /-- The homology class of an object `X` of `P`, placed in degree zero, is `[X]`. -/
-@[simp]
 theorem homologyClass_singleFunctor_zero_obj {X : A}
     (h : (TStructure.t.bounded ⊓ homologyIn P) ((singleFunctor A 0).obj X)) :
     homologyClass h =
       (.of ⟨X, (homologyIn_singleFunctor_obj_iff X 0).1 h.2⟩ : AbelianK0 P.FullSubcategory) := by
-  simp [homologyClass_singleFunctor_obj ((homologyIn_singleFunctor_obj_iff X 0).1 h.2)]
+  simp
 
 /-- The homology class is compatible with enlarging the class `P`. -/
+@[simp]
 theorem map_ιOfLE_homologyClass {P' : ObjectProperty A} [P'.ContainsZero] [P'.IsClosedUnderKernels]
     [P'.IsClosedUnderCokernels] [P'.IsClosedUnderFiniteProducts]
     [EssentiallySmall.{w₁} P'.FullSubcategory] (h : P ≤ P')
-    (hK : (TStructure.t.bounded ⊓ homologyIn P) K)
-    (hK' : (TStructure.t.bounded ⊓ homologyIn P') K) :
+    (hK : (TStructure.t.bounded ⊓ homologyIn P) K) :
     AbelianK0.map (ObjectProperty.ιOfLE h) (homologyClass hK) =
-      (homologyClass hK' : AbelianK0 P'.FullSubcategory) := by
+      (homologyClass ⟨hK.1, (homologyIn_iff _).2 fun n ↦ h _ ((homologyIn_iff _).1 hK.2 n)⟩ :
+        AbelianK0 P'.FullSubcategory) := by
   obtain ⟨s, hs⟩ := bounded_iff_exists_finset_isZero_homology.1 hK.1
   simp only [homologyClass_eq_sum _ hs, map_sum, map_zsmul, AbelianK0.map_of]
   exact Finset.sum_congr rfl fun n _ ↦ congrArg (_ • AbelianK0.of ·)
@@ -246,7 +259,7 @@ theorem mapOfTriangulated_congr {F' : DerivedCategory A ⥤ DerivedCategory B} [
       ObjectProperty.prop_of_iso _ (e.app _) (h X hX) :=
   hom_ext fun X ↦ by
     rw [mapOfTriangulated_of, mapOfTriangulated_of]
-    exact homologyClass_congr (e.app _) _ _
+    exact homologyClass_congr (e.app _) _
 
 /-- The identity functor of `D(A)` induces the identity of `K₀(P)`. -/
 @[simp]
@@ -260,57 +273,47 @@ theorem mapOfTriangulated_id (h : ∀ X, P X →
 
 private lemma mapOfTriangulated_homologyClass_singleFunctor_obj
     (h : ∀ X, P X → (TStructure.t.bounded ⊓ homologyIn Q) (F.obj ((singleFunctor A 0).obj X)))
-    {X : A} (hX : P X) (i : ℤ)
-    (hK : (TStructure.t.bounded ⊓ homologyIn P) ((singleFunctor A i).obj X))
+    {X : A} (i : ℤ) (hK : (TStructure.t.bounded ⊓ homologyIn P) ((singleFunctor A i).obj X))
     (hF : (TStructure.t.bounded ⊓ homologyIn Q) (F.obj ((singleFunctor A i).obj X))) :
     mapOfTriangulated F h (homologyClass hK) = homologyClass hF := by
   -- an object in degree `i` is a shift of the same object in degree zero
-  let e : ((singleFunctor A 0).obj X)⟦-i⟧ ≅ (singleFunctor A i).obj X :=
-    ((singleFunctors A).shiftIso (-i) i 0 (by simp)).app X
-  let e' : (F.obj ((singleFunctor A 0).obj X))⟦-i⟧ ≅ F.obj (((singleFunctor A 0).obj X)⟦-i⟧) :=
-    ((F.commShiftIso (-i)).app _).symm
-  have hF' : (TStructure.t.bounded ⊓ homologyIn Q) ((F.obj ((singleFunctor A 0).obj X))⟦-i⟧) :=
-    ObjectProperty.le_shift _ (-i) _ (h X hX)
-  rw [homologyClass_singleFunctor_obj hX, map_zsmul, mapOfTriangulated_of,
-    ← homologyClass_congr (e' ≪≫ F.mapIso e) hF', homologyClass_shift (h X hX), Int.negOnePow_neg]
+  let e : F.obj ((singleFunctor A i).obj X) ≅ (F.obj ((singleFunctor A 0).obj X))⟦-i⟧ :=
+    F.mapIso (((singleFunctors A).shiftIso (-i) i 0 (by simp)).app X).symm ≪≫
+      (F.commShiftIso (-i)).app _
+  rw [homologyClass_singleFunctor_obj, map_zsmul, mapOfTriangulated_of, homologyClass_congr e,
+    homologyClass_shift, Int.negOnePow_neg]
 
 variable [Q.IsClosedUnderExtensions]
 
 /-- **A triangulated functor is compatible with homology classes**: if `Q` is a weak Serre
 subcategory, the homomorphism `K₀(P) →+ K₀(Q)` of `F` sends the homology class of `K` to that of
 `F(K)`. -/
+@[simp]
 theorem mapOfTriangulated_homologyClass
     (h : ∀ X, P X → (TStructure.t.bounded ⊓ homologyIn Q) (F.obj ((singleFunctor A 0).obj X)))
-    {K : DerivedCategory A} (hK : (TStructure.t.bounded ⊓ homologyIn P) K)
-    (hF : (TStructure.t.bounded ⊓ homologyIn Q) (F.obj K)) :
-    mapOfTriangulated F h (homologyClass hK) = homologyClass hF := by
+    {K : DerivedCategory A} (hK : (TStructure.t.bounded ⊓ homologyIn P) K) :
+    mapOfTriangulated F h (homologyClass hK) =
+      homologyClass (prop_obj_of_bounded_inf_homologyIn F h hK) := by
   -- `W` is the class of the objects for which the statement holds
   let W : ObjectProperty (DerivedCategory A) := fun K ↦
-    ∀ (hK : (TStructure.t.bounded ⊓ homologyIn P) K)
-      (hF : (TStructure.t.bounded ⊓ homologyIn Q) (F.obj K)),
-      mapOfTriangulated F h (homologyClass hK) = homologyClass hF
-  have : W.IsClosedUnderIsomorphisms := ⟨fun {K L} e hW hL hF ↦ by
-    have hK := ObjectProperty.prop_of_iso _ e.symm hL
-    have hF' := ObjectProperty.prop_of_iso _ (F.mapIso e).symm hF
-    rw [← homologyClass_congr e hK hL, hW hK hF', homologyClass_congr (F.mapIso e) hF' hF]⟩
-  have : W.ContainsZero := ⟨_, isZero_zero _, fun hK hF ↦ by
-    rw [homologyClass_eq_sum hK (s := ∅) fun n _ ↦ Functor.map_isZero _ (isZero_zero _),
-      homologyClass_eq_sum hF (s := ∅) fun n _ ↦
-        Functor.map_isZero _ (F.map_isZero (isZero_zero _)),
-      Finset.sum_empty, Finset.sum_empty, map_zero]⟩
+    ∀ hK : (TStructure.t.bounded ⊓ homologyIn P) K, mapOfTriangulated F h (homologyClass hK) =
+      homologyClass (prop_obj_of_bounded_inf_homologyIn F h hK)
+  have : W.IsClosedUnderIsomorphisms := ⟨fun {K L} e hW hL ↦ by
+    rw [homologyClass_congr e.symm hL, hW, homologyClass_congr (F.mapIso e)]⟩
+  have : W.ContainsZero := ⟨_, isZero_zero _, fun hK ↦ by
+    rw [homologyClass_eq_zero_of_isZero (isZero_zero _), map_zero,
+      homologyClass_eq_zero_of_isZero (F.map_isZero (isZero_zero _))]⟩
   have hadd {T : Triangle (DerivedCategory A)} (hT : T ∈ distTriang _)
       (h₁ : (TStructure.t.bounded ⊓ homologyIn P) T.obj₁)
       (h₃ : (TStructure.t.bounded ⊓ homologyIn P) T.obj₃) (hW₁ : W T.obj₁) (hW₃ : W T.obj₃) :
-      W T.obj₂ := fun h₂ hF₂ ↦ by
-    have hF₁ := prop_obj_of_bounded_inf_homologyIn F h h₁
-    have hF₃ := prop_obj_of_bounded_inf_homologyIn F h h₃
-    rw [homologyClass_of_distTriang hT h₁ h₂ h₃, map_add, hW₁ h₁ hF₁, hW₃ h₃ hF₃]
-    exact (homologyClass_of_distTriang (F.map_distinguished T hT) hF₁ hF₂ hF₃).symm
+      W T.obj₂ := fun h₂ ↦ by
+    rw [homologyClass_of_distTriang hT h₁ h₂ h₃, map_add, hW₁ h₁, hW₃ h₃]
+    exact (homologyClass_of_distTriang (F.map_distinguished T hT) _ _ _).symm
   -- the graded pieces of `K` are its homology objects, placed in their degrees
   have hgr (i : ℤ) : W ((TStructure.t.truncGELT i (i + 1)).obj K) :=
     W.prop_of_iso (truncGETruncLTIsoSingleFunctor K i).symm
-      (mapOfTriangulated_homologyClass_singleFunctor_obj F h ((homologyIn_iff _).1 hK.2 i) i)
-  refine TStructure.t.prop_of_bounded_of_truncLT W hK.1 (fun n hn ↦ ?_) hK hF
+      fun h' ↦ mapOfTriangulated_homologyClass_singleFunctor_obj F h i h' _
+  refine TStructure.t.prop_of_bounded_of_truncLT W hK.1 (fun n hn ↦ ?_) hK
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by lia⟩
   obtain ⟨⟨a, _⟩, -⟩ := hK.1
   -- the truncations of `K` have homology in `P`; `truncLE m` is by definition `truncLT (m + 1)`
@@ -387,7 +390,7 @@ theorem map₂OfTriangulated_congr {F' : DerivedCategory A ⥤ DerivedCategory B
       ObjectProperty.prop_of_iso _ ((e.app _).app _) (h X Y hX hY) :=
   hom_ext₂ fun X Y ↦ by
     rw [map₂OfTriangulated_of_of, map₂OfTriangulated_of_of]
-    exact homologyClass_congr ((e.app _).app _) _ _
+    exact homologyClass_congr ((e.app _).app _) _
 
 variable {F} in
 /-- If `F(K, L) ≅ F'(L, K)`, naturally in `K` and `L`, then the biadditive maps of `F` and `F'`
@@ -402,28 +405,29 @@ theorem map₂OfTriangulated_eq_flip
       ObjectProperty.prop_of_iso _ ((e.app _).app _) (h X Y hX hY)).flip :=
   hom_ext₂ fun X Y ↦ by
     rw [AddMonoidHom.flip_apply, map₂OfTriangulated_of_of, map₂OfTriangulated_of_of]
-    exact homologyClass_congr ((e.app _).app _) _ _
+    exact homologyClass_congr ((e.app _).app _) _
 
 variable [R.IsClosedUnderExtensions]
 
 /-- **A bifunctor triangulated in each variable is compatible with homology classes**: if `R`
 is a weak Serre subcategory, the biadditive map `K₀(P) →+ K₀(Q) →+ K₀(R)` of `F` sends the
 homology classes of `K` and `L` to that of `F(K, L)`. -/
+@[simp]
 theorem map₂OfTriangulated_homologyClass_homologyClass
     (h : ∀ X Y, P X → Q Y → (TStructure.t.bounded ⊓ homologyIn R)
       ((F.obj ((singleFunctor A 0).obj X)).obj ((singleFunctor B 0).obj Y)))
     {K : DerivedCategory A} {L : DerivedCategory B}
-    (hK : (TStructure.t.bounded ⊓ homologyIn P) K) (hL : (TStructure.t.bounded ⊓ homologyIn Q) L)
-    (hF : (TStructure.t.bounded ⊓ homologyIn R) ((F.obj K).obj L)) :
-    map₂OfTriangulated F h (homologyClass hK) (homologyClass hL) = homologyClass hF := by
+    (hK : (TStructure.t.bounded ⊓ homologyIn P) K) (hL : (TStructure.t.bounded ⊓ homologyIn Q) L) :
+    map₂OfTriangulated F h (homologyClass hK) (homologyClass hL) =
+      homologyClass (prop_obj_obj_of_bounded_inf_homologyIn F h hK hL) := by
   have hK' (Y : B) (hY : Q Y) := prop_obj_of_bounded_inf_homologyIn
     (F.flip.obj ((singleFunctor B 0).obj Y)) (fun X hX ↦ h X Y hX hY) hK
   -- both sides are additive in the second variable, so `L` may be taken in degree zero
-  rw [← mapOfTriangulated_homologyClass (F.obj K) hK' hL hF]
+  rw [← mapOfTriangulated_homologyClass (F.obj K) hK' hL]
   refine DFunLike.congr_fun (hom_ext fun Y ↦ ?_) _
   rw [mapOfTriangulated_of]
   refine Eq.trans ?_ (mapOfTriangulated_homologyClass (F.flip.obj ((singleFunctor B 0).obj Y.obj))
-    (fun X hX ↦ h X Y.obj hX Y.property) hK (hK' Y.obj Y.property))
+    (fun X hX ↦ h X Y.obj hX Y.property) hK)
   refine DFunLike.congr_fun (hom_ext (f := (map₂OfTriangulated F h).flip (.of Y)) fun X ↦ ?_) _
   rw [AddMonoidHom.flip_apply, map₂OfTriangulated_of_of, mapOfTriangulated_of]
 

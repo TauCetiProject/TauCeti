@@ -138,15 +138,15 @@ theorem torPairing_of_of_of_dim_le (hX : X.dim < ⊤) (h : ℒ ≤ 𝒥 ⊔ 𝒦
 
 /-- **The Tor pairing computes derived tensor products**: it sends the homology classes of `K` and
 `L` to that of `K ⊗ᴸ L`. -/
+@[simp]
 theorem torPairing_homologyClass_homologyClass (hX : X.dim < ⊤) (h : ℒ ≤ 𝒥 ⊔ 𝒦)
     {K L : DerivedCategory X.Modules}
     (hK : (TStructure.t.bounded ⊓ homologyIn 𝒥.cohSupported) K)
-    (hL : (TStructure.t.bounded ⊓ homologyIn 𝒦.cohSupported) L)
-    (hKL : (TStructure.t.bounded ⊓ homologyIn ℒ.cohSupported)
-      (((derivedTensor X.Modules).obj K).obj L)) :
+    (hL : (TStructure.t.bounded ⊓ homologyIn 𝒦.cohSupported) L) :
     torPairing hX h (DerivedCategory.homologyClass hK) (DerivedCategory.homologyClass hL) =
-      (DerivedCategory.homologyClass hKL : AbelianK0 ℒ.cohSupported.FullSubcategory) := by
-  rw [torPairing, AbelianK0.map₂OfTriangulated_homologyClass_homologyClass _ _ hK hL hKL]
+      (DerivedCategory.homologyClass (bounded_inf_homologyIn_derivedTensor hX h hK hL) :
+        AbelianK0 ℒ.cohSupported.FullSubcategory) := by
+  rw [torPairing, AbelianK0.map₂OfTriangulated_homologyClass_homologyClass _ _ hK hL]
 
 /-- The Tor pairing is symmetric. -/
 theorem torPairing_comm (hX : X.dim < ⊤) (h : ℒ ≤ 𝒥 ⊔ 𝒦)
@@ -183,21 +183,14 @@ theorem torPairing_assoc [EssentiallySmall.{w₄} 𝒜.cohSupported.FullSubcateg
     AddMonoidHom.flip_apply]
   have hF := (bounded_inf_homologyIn_singleFunctor_obj_iff F.obj 0).2 F.property
   have hH := (bounded_inf_homologyIn_singleFunctor_obj_iff H.obj 0).2 H.property
-  have hFG := bounded_inf_homologyIn_derivedTensor_single_single hX h₁₂ F.obj G.obj F.property
-    G.property
-  have hGH := bounded_inf_homologyIn_derivedTensor_single_single hX h₂₃ G.obj H.obj G.property
-    H.property
   rw [torPairing_of_of_eq_homologyClass, torPairing_of_of_eq_homologyClass,
     ← DerivedCategory.homologyClass_singleFunctor_zero_obj hF,
     ← DerivedCategory.homologyClass_singleFunctor_zero_obj hH,
-    torPairing_homologyClass_homologyClass hX h₁₂₃ hFG hH
-      (bounded_inf_homologyIn_derivedTensor hX h₁₂₃ hFG hH),
-    torPairing_homologyClass_homologyClass hX h₁₂₃' hF hGH
-      (bounded_inf_homologyIn_derivedTensor hX h₁₂₃' hF hGH)]
+    torPairing_homologyClass_homologyClass, torPairing_homologyClass_homologyClass]
   -- the values of `bifunctorComp₁₂` and `bifunctorComp₂₃`, between which the associator is an
   -- isomorphism, are by definition the two iterated derived tensor products
   exact DerivedCategory.homologyClass_congr
-    ((((derivedTensorAssociator X.Modules).app _).app _).app _) _ _
+    ((((derivedTensorAssociator X.Modules).app _).app _).app _) _
 
 /-! ### Enlargement of supports
 
@@ -260,7 +253,7 @@ theorem torPairing_unit_left
       ((bounded_inf_homologyIn_singleFunctor_obj_iff _ 0).2 ((ObjectProperty.ιOfLE
         (cohSupported_anti (h.trans_eq (bot_sup_eq _)))).obj F).property)]
   -- the unit of the tensor product of `𝒪_X`-modules is by definition the structure sheaf
-  exact DerivedCategory.homologyClass_congr ((derivedTensorLeftUnitor X.Modules).app _) _ _
+  exact DerivedCategory.homologyClass_congr ((derivedTensorLeftUnitor X.Modules).app _) _
 
 /-- The class of the structure sheaf is a right unit for the Tor pairing. -/
 @[simp]
@@ -357,16 +350,13 @@ theorem homologyClass_strictK0Cup [X.IsRegular] (hX : X.dim < ⊤) (h : ℒ ≤ 
           AbelianK0 ℒ.cohSupported.FullSubcategory) := by
   obtain ⟨E, rfl⟩ := QuasiIsoK0.of_surjective x
   obtain ⟨F, rfl⟩ := QuasiIsoK0.of_surjective y
-  have hE := bounded_inf_homologyIn_Q_obj E.property
-  have hF := bounded_inf_homologyIn_Q_obj F.property
   have := isKFlat_of_strictComplexes E.property
   rw [strictK0Cup_of_of, homologyClass_of_eq_homologyClass_Q_obj,
     homologyClass_of_eq_homologyClass_Q_obj, homologyClass_of_eq_homologyClass_Q_obj,
-    torPairing_homologyClass_homologyClass hX h hE hF
-      (bounded_inf_homologyIn_derivedTensor hX h hE hF)]
+    torPairing_homologyClass_homologyClass]
   -- the tensor product `⊗` of complexes is by definition `HomologicalComplex.tensorObj`
   exact DerivedCategory.homologyClass_congr
-    (CochainComplex.derivedTensorKFlatLeftIso E.obj F.obj).symm _ _
+    (CochainComplex.derivedTensorKFlatLeftIso E.obj F.obj).symm _
 
 end Cup
 

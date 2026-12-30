@@ -20,9 +20,8 @@ import TauCeti.CategoryTheory.ObjectProperty.Kernels
 
 Let `0 ⟶ K₁ ⟶ K₂ ⟶ K₃ ⟶ 0` be a short exact sequence of cochain complexes in an abelian category
 `C`, and let `v : C → G` be a function into an abelian group which is additive on the short exact
-sequences of a class `P` of objects closed under kernels and cokernels, such as a Serre class. If
-the homology objects of the three complexes lie in `P` and vanish outside finite sets of degrees,
-then
+sequences of a class `P` of objects closed under kernels, such as a Serre class. If the homology
+objects of the three complexes lie in `P` and vanish outside finite sets of degrees, then
 
 ```text
 ∑ n, (-1)ⁿ v (Hⁿ K₂) = ∑ n, (-1)ⁿ v (Hⁿ K₁) + ∑ n, (-1)ⁿ v (Hⁿ K₃)
@@ -75,14 +74,14 @@ universe w v u
 namespace CategoryTheory
 
 variable {C : Type u} [Category.{v} C] [Abelian C] {P : ObjectProperty C}
-  [P.IsClosedUnderKernels] [P.IsClosedUnderCokernels] {G : Type*} [AddCommGroup G] {v : C → G}
+  [P.IsClosedUnderKernels] {G : Type*} [AddCommGroup G] {v : C → G}
 
 /-- **Alternating sums of an additive function along a long exact sequence.** Let
 `⋯ ⟶ X₁ n ⟶ X₂ n ⟶ X₃ n ⟶ X₁ (n + 1) ⟶ ⋯` be a long exact sequence whose terms lie in a class `P`
-closed under kernels and cokernels, and let `v` be a function additive on short exact sequences in
-`P`. Then the alternating sum of the values of `v` on the objects `X₂ n` is the sum of those on the
-`X₁ n` and on the `X₃ n`. Each sum runs over any finite set of degrees outside which the
-corresponding objects vanish. -/
+closed under kernels, and let `v` be a function additive on short exact sequences in `P`. Then the
+alternating sum of the values of `v` on the objects `X₂ n` is the sum of those on the `X₁ n` and on
+the `X₃ n`. Each sum runs over any finite set of degrees outside which the corresponding objects
+vanish. -/
 theorem ObjectProperty.IsAdditiveOn.sum_negOnePow_smul_X₂_of_exact (hv : P.IsAdditiveOn v)
     {X₁ X₂ X₃ : ℤ → C} {f : ∀ n, X₁ n ⟶ X₂ n} {g : ∀ n, X₂ n ⟶ X₃ n}
     {δ : ∀ n, X₃ n ⟶ X₁ (n + 1)} {hfg : ∀ n, f n ≫ g n = 0} {hgδ : ∀ n, g n ≫ δ n = 0}
@@ -97,16 +96,23 @@ theorem ObjectProperty.IsAdditiveOn.sum_negOnePow_smul_X₂_of_exact (hv : P.IsA
   -- `P` contains the kernel of an identity, a zero object
   have : P.ContainsZero :=
     ⟨_, isZero_kernel_of_mono (𝟙 (X₁ 0)), P.prop_kernel _ (h₁ 0) (h₁ 0)⟩
-  -- the values of `v` on the images of the three kinds of maps in the long exact sequence
+  -- by exactness, the image of each map is the kernel of the next one, so it lies in `P`
+  have hP {S : ShortComplex C} (hS : S.Exact) (h₂ : P S.X₂) (h₃ : P S.X₃) :
+      P (Abelian.image S.f) :=
+    (P.prop_of_isLimit_kernelFork hS.isLimitImage h₂ h₃ :)
+  have hPf (n : ℤ) := hP (he₂ n) (h₂ n) (h₃ n)
+  have hPg (n : ℤ) := hP (he₃ n) (h₃ n) (h₁ (n + 1))
+  have hPδ (n : ℤ) := hP (he₁ n) (h₁ (n + 1)) (h₂ (n + 1))
+  -- the values of `v` on these images
   set a : ℤ → G := fun n ↦ v (Abelian.image (δ n))
   set b : ℤ → G := fun n ↦ v (Abelian.image (f n))
   set c : ℤ → G := fun n ↦ v (Abelian.image (g n))
   have hA (n : ℤ) : v (X₂ n) = b n + c n :=
-    (he₂ n).additive_X₂_eq_image_add_image hv (h₁ n) (h₂ n) (h₃ n)
+    (he₂ n).additive_X₂_eq_image_add_image hv (hPf n) (h₂ n) (hPg n)
   have hB (n : ℤ) : v (X₃ n) = c n + a n :=
-    (he₃ n).additive_X₂_eq_image_add_image hv (h₂ n) (h₃ n) (h₁ (n + 1))
+    (he₃ n).additive_X₂_eq_image_add_image hv (hPg n) (h₃ n) (hPδ n)
   have hC (n : ℤ) : v (X₁ (n + 1)) = a n + b (n + 1) :=
-    (he₁ n).additive_X₂_eq_image_add_image hv (h₃ n) (h₁ (n + 1)) (h₂ (n + 1))
+    (he₁ n).additive_X₂_eq_image_add_image hv (hPδ n) (h₁ (n + 1)) (hPf (n + 1))
   -- each of these images vanishes outside a finite set of degrees
   have ha : ∀ n ∉ s₃, a n = 0 := fun n hn ↦
     hv.eq_zero_of_isZero (IsZero.of_epi (Abelian.factorThruImage _) (hs₃ n hn))
@@ -137,9 +143,9 @@ theorem ObjectProperty.IsAdditiveOn.sum_negOnePow_smul_X₂_of_exact (hv : P.IsA
 
 /-- **Alternating sums of an additive function along the cohomology of a distinguished triangle.**
 Let `F` be a homological functor with a shift sequence, `X ⟶ Y ⟶ Z ⟶ X⟦1⟧` a distinguished triangle
-whose vertices have cohomology in a class `P` closed under kernels and cokernels, and `v` a function
-additive on short exact sequences in `P`. For finite sets `s₁`, `s₂`, `s₃` of degrees outside which
-the cohomology of `X`, `Y` and `Z` vanishes,
+whose vertices have cohomology in a class `P` closed under kernels, and `v` a function additive on
+short exact sequences in `P`. For finite sets `s₁`, `s₂`, `s₃` of degrees outside which the
+cohomology of `X`, `Y` and `Z` vanishes,
 `∑ n ∈ s₂, (-1)ⁿ v (Fⁿ Y) = ∑ n ∈ s₁, (-1)ⁿ v (Fⁿ X) + ∑ n ∈ s₃, (-1)ⁿ v (Fⁿ Z)`. -/
 theorem ObjectProperty.IsAdditiveOn.sum_negOnePow_smul_shift_obj_of_distTriang
     {D : Type*} [Category* D] [HasZeroObject D] [HasShift D ℤ] [Preadditive D]
@@ -163,10 +169,9 @@ variable {S : ShortComplex (CochainComplex C ℤ)}
 
 /-- **The alternating homology class is additive on short exact sequences of complexes.** For a
 short exact sequence `0 ⟶ K₁ ⟶ K₂ ⟶ K₃ ⟶ 0` of cochain complexes whose homology objects lie in a
-class `P` closed under kernels and cokernels, and for a function `v` additive on short exact
-sequences in `P`, the alternating sum of the values of `v` on the homology of `K₂` is the sum of
-those of `K₁` and `K₃`. Each sum runs over any finite set of degrees outside which the
-corresponding homology vanishes. -/
+class `P` closed under kernels, and for a function `v` additive on short exact sequences in `P`, the
+alternating sum of the values of `v` on the homology of `K₂` is the sum of those of `K₁` and `K₃`.
+Each sum runs over any finite set of degrees outside which the corresponding homology vanishes. -/
 theorem sum_negOnePow_smul_homology_X₂ (hS : S.ShortExact) (hv : P.IsAdditiveOn v)
     (h₁ : ∀ n, P (S.X₁.homology n)) (h₂ : ∀ n, P (S.X₂.homology n))
     (h₃ : ∀ n, P (S.X₃.homology n)) {s₁ s₂ s₃ : Finset ℤ}
