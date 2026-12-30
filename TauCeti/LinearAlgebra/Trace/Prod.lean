@@ -21,6 +21,8 @@ An endomorphism `F` of `A × C` that preserves the first summand, acting there a
 
 * `LinearMap.trace_prod` — the trace of an endomorphism of `A × C` is the sum of the traces of its
   diagonal blocks.
+* `LinearMap.trace_eq_add_of_linearEquiv_prod` — the same for an endomorphism of a module
+  identified with `A × C` by a linear equivalence, in terms of the values of its diagonal blocks.
 * `LinearMap.eq_prodMap_add_inl_comp_snd` — the block upper triangular normal form, over an
   arbitrary semiring.
 * `LinearMap.trace_prodMap_add_inl_comp_snd` — the trace of a block upper triangular endomorphism
@@ -60,6 +62,18 @@ theorem trace_prod {R A C : Type*} [CommRing R]
     ext <;> simp [Prod.mk_zero_zero]
   conv_lhs => rw [hF]
   rw [map_add, trace_comp_comm' (F ∘ₗ inl R A C), trace_comp_comm' (F ∘ₗ inr R A C)]
+
+/-- If a linear equivalence `e : V ≃ₗ[R] A × C` transports an endomorphism `F` of `V` to one with
+diagonal blocks `fA` and `fC`, the trace of `F` is the sum of the traces of `fA` and `fC`. -/
+theorem trace_eq_add_of_linearEquiv_prod {R V A C : Type*} [CommRing R]
+    [AddCommGroup V] [Module R V]
+    [AddCommGroup A] [Module R A] [Module.Free R A] [Module.Finite R A]
+    [AddCommGroup C] [Module R C] [Module.Free R C] [Module.Finite R C]
+    (e : V ≃ₗ[R] A × C) {F : V →ₗ[R] V} {fA : A →ₗ[R] A} {fC : C →ₗ[R] C}
+    (hA : ∀ a, (e (F (e.symm (a, 0)))).1 = fA a) (hC : ∀ c, (e (F (e.symm (0, c)))).2 = fC c) :
+    trace R V F = trace R A fA + trace R C fC := by
+  rw [← trace_conj' F e, trace_prod]
+  congr 2 <;> ext <;> simp [LinearEquiv.conj_apply, hA, hC]
 
 /-- The trace of a block upper triangular endomorphism of `A × C` is the sum of the traces of its
 diagonal blocks `fA` and `fC`; the off-diagonal block `u : C → A` does not contribute. -/
