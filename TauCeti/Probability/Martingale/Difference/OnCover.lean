@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.Martingale.Difference.Basic
 public import TauCeti.Probability.Martingale.Difference.Finite
 public import TauCeti.Probability.Martingale.OnCover
 
@@ -20,6 +21,10 @@ applied directly to the finite difference tests.
 
 Adding a constant path allows an arbitrary initially measurable value, as in
 `TauCeti.UMD.CubeBound.eLpNorm_smul_add_sum_smul_le_of_lpDifferences`.
+
+On a σ-finite filtration, stopping a martingale on a cover at an integrable level gives
+an ordinary martingale with the same terminal value and the same jumps through that time.
+This lets us apply ordinary martingale estimates to those jumps.
 -/
 
 public section
@@ -138,5 +143,19 @@ theorem LpDifferences.exists_martingaleOnCover_with_initial_value (hd : LpDiffer
   refine ⟨_, hg'.add hf, ?_, fun i ↦ ?_, hxg.symm.add hsum⟩
   · simpa only [Pi.add_apply, hf₀, add_zero] using hxg.symm
   · simpa only [Pi.add_apply, add_sub_add_left_eq_sub] using hdf i
+
+/-- If the level at time `n` is integrable, stopping there gives an ordinary martingale
+with the same terminal value and the same jumps through `n`, including time zero. -/
+theorem MartingaleOnCover.exists_martingale_eq_jumpDiff [SigmaFiniteFiltration μ F]
+    {f : ℕ → Ω → E}
+    (hf : MartingaleOnCover f F μ) (hfn : Integrable (f n) μ) :
+    ∃ u, Martingale u F μ ∧ u n = f n ∧ ∀ i : Fin (n + 1), jumpDiff u i = jumpDiff f i := by
+  refine ⟨fun j ↦ f (min j n), (hf.min_const n).martingale_of_forall_exists_le_integrable
+    (fun j ↦ ⟨max j n, le_max_left .., by
+      simpa only [min_eq_right (le_max_right j n)] using hfn⟩),
+    by simp only [min_self], fun i ↦ ?_⟩
+  ext ω
+  simp only [jumpDiff_def, min_eq_left (show i.val ≤ n by omega),
+    min_eq_left (show i.val - 1 ≤ n by omega)]
 
 end TauCeti

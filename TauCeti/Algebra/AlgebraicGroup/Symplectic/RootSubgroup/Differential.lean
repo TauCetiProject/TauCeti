@@ -104,6 +104,13 @@ noncomputable def rootVector (root : GLSymplecticFin.RootSubgroupIndex m) :
   derivationComp (B := B) (rootSubgroupCoordinateMap (R := R) root).hom
     ((AdditiveGroup.gaTangentLinearEquiv (R := R) (B := B)).symm 1)
 
+/-- The normalized root vector is the image of the additive unit tangent vector. -/
+theorem rootVector_def (root : GLSymplecticFin.RootSubgroupIndex m) :
+    rootVector (R := R) (B := B) root =
+      derivationComp (B := B) (rootSubgroupCoordinateMap (R := R) root).hom
+        ((AdditiveGroup.gaTangentLinearEquiv (R := R) (B := B)).symm 1) :=
+  (rfl)
+
 /-- The matrix of the normalized root vector has parameter one. -/
 @[simp]
 theorem tangentMatrix_rootVector (root : GLSymplecticFin.RootSubgroupIndex m) :

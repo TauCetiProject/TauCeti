@@ -60,6 +60,8 @@ which it increases by at least that amount between any two points has a least el
 * `TauCeti.exists_pos_nat_mul_inv_lt`: for `0 < c` there is `n > 0` with `L * n⁻¹ < c`.
 * `TauCeti.exists_div_pow_lt`: for `1 < r` and `0 < ε` there is `m` with `w / r ^ m < ε`.
 * `TauCeti.exists_mul_pow_lt`: for `r < 1` and `0 < ε` there is `m` with `w * r ^ m < ε`.
+* `TauCeti.exists_ge_geometric_bracket`: for `ρ < 1` and `0 < ε ≤ c * ρ ^ n`, there is `k ≥ n`
+  with `c * ρ ^ (k + 1) < ε ≤ c * ρ ^ k`.
 * `TauCeti.exists_lt_pow_mul`: for `1 < r` and `0 < u`, `r ^ n * u` is unbounded above.
 * `TauCeti.finite_zpow_mul_mem_Icc`: for `1 < r`, `0 < u` and `0 < a`, only finitely many integers
   `n` satisfy `a ≤ r ^ n * u ≤ b`.
@@ -171,6 +173,27 @@ theorem exists_mul_pow_lt [ExistsAddOfLE K] (w : K) {r ε : K} (hr : r < 1) (hε
   · exact ⟨0, by simpa using hw.trans_lt hε⟩
   · obtain ⟨m, hm⟩ := exists_pow_lt_of_lt_one (div_pos hε hw) hr
     exact ⟨m, (lt_div_iff₀' hw).1 hm⟩
+
+/-- For `ρ < 1` and `0 < ε ≤ c * ρ ^ n`, there is an index `k ≥ n` bracketing `ε` between
+consecutive geometric terms: `c * ρ ^ (k + 1) < ε ≤ c * ρ ^ k`. -/
+theorem exists_ge_geometric_bracket [ExistsAddOfLE K] {c ρ ε : K} {n : ℕ} (hρ₁ : ρ < 1)
+    (hε₀ : 0 < ε) (hε : ε ≤ c * ρ ^ n) :
+    ∃ k ≥ n, c * ρ ^ (k + 1) < ε ∧ ε ≤ c * ρ ^ k := by
+  rcases le_or_gt ρ 0 with hρ | hρ₀
+  · exact ⟨n, le_rfl, by
+      rw [pow_succ, ← mul_assoc]
+      exact (mul_nonpos_of_nonneg_of_nonpos (hε₀.trans_le hε).le hρ).trans_lt hε₀, hε⟩
+  · have hc : 0 < c := pos_of_mul_pos_left (hε₀.trans_le hε) (pow_pos hρ₀ n).le
+    obtain ⟨k, hk₁, hk₂⟩ := exists_nat_pow_near_of_lt_one (div_pos hε₀ hc)
+      ((div_le_iff₀' hc).2 (hε.trans (mul_le_mul_of_nonneg_left (pow_le_one₀ hρ₀.le hρ₁.le)
+        hc.le))) hρ₀ hρ₁
+    rw [lt_div_iff₀' hc] at hk₁
+    rw [div_le_iff₀' hc] at hk₂
+    have hnk : n ≤ k := by
+      have := (pow_lt_pow_iff_right_of_lt_one₀ hρ₀ hρ₁).1
+        (lt_of_mul_lt_mul_left (hk₁.trans_le hε) hc.le)
+      omega
+    exact ⟨k, hnk, hk₁, hk₂⟩
 
 /-- A geometric sequence with positive initial value and ratio greater than one is unbounded. -/
 theorem exists_lt_pow_mul [ExistsAddOfLE K] {r u : K} (hr : 1 < r) (hu : 0 < u) (w : K) :
