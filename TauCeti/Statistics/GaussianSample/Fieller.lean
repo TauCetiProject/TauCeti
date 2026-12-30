@@ -135,8 +135,9 @@ theorem _root_.Matrix.PosDef.exists_lt_and_fiellerSet_eq_Icc {V : Matrix (Fin 2)
   -- The coordinate bound for `V⁻¹`: `y₁² ≤ Q V₁₁`, so `c V₁₁ < Q V₁₁`.
   have hQ : c < ⟪y, (V⁻¹).toEuclideanLin y⟫ := by
     have h := hV.inv.sq_le_dotProduct_mulVec_mul_inv_apply y.ofLp 1
-    rw [Matrix.nonsing_inv_nonsing_inv V hV.det_pos.ne'.isUnit,
-      ← Matrix.inner_toEuclideanCLM V⁻¹ y y] at h
+    rw [Matrix.nonsing_inv_nonsing_inv V hV.det_pos.ne'.isUnit] at h
+    rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, Matrix.ofLp_toLpLin,
+      dotProduct_comm]
     exact lt_of_mul_lt_mul_right ((sub_pos.1 ha).trans_le h) (hV.diag_pos (i := 1)).le
   have hD : 0 < discrim (y 1 ^ 2 - c * V 1 1) (-2 * (y 0 * y 1 - c * V 0 1))
       (y 0 ^ 2 - c * V 0 0) := by
