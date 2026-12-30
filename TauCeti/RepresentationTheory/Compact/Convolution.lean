@@ -12,6 +12,7 @@ public import Mathlib.Topology.ContinuousMap.Bounded.ArzelaAscoli
 public import TauCeti.RepresentationTheory.Compact.Integrated
 public import TauCeti.RepresentationTheory.Compact.RegularRepresentation
 public import TauCeti.RepresentationTheory.Continuous.MatrixCoefficient.Basic
+import TauCeti.MeasureTheory.Group.Convolution.Basic
 import TauCeti.RepresentationTheory.Continuous.Integrated.Basic
 
 /-!
@@ -261,13 +262,8 @@ theorem convolutionCLM_toLp_comm {k : C(G, 𝕜)} (hk : ∀ g h : G, k (h * g * 
     convolutionCLM k (ContinuousMap.toLp 2 (haarProb G) 𝕜 f) =
       convolutionCLM f (ContinuousMap.toLp 2 (haarProb G) 𝕜 k) := by
   ext x
-  rw [convolutionCLM_toLp_apply, convolutionCLM_toLp_apply,
-    ← integral_inv_eq_self (fun z ↦ f z * k (z⁻¹ * x)),
-    ← integral_mul_left_eq_self (fun z ↦ f z⁻¹ * k (z⁻¹⁻¹ * x)) x⁻¹]
-  refine integral_congr_ae (.of_forall fun z ↦ ?_)
-  -- The arguments of `k` on the two sides are conjugate by `x⁻¹`.
-  have h : k (x⁻¹ * z * x) = k z := by simpa only [inv_inv] using hk z x⁻¹
-  simp only [mul_inv_rev, inv_inv, h, mul_comm (k z)]
+  simpa only [convolutionCLM_toLp_apply, mconvolution_def] using
+    congrFun (mconvolution_comm_of_forall_conj (μ := haarProb G) hk f) x
 
 /-- **Integrating against a convolution**: for a continuous function `F` with values in a normed
 space, `∫ x, (k * f) x • F x = ∫ z, k z • ∫ y, f y • F (z * y)`. -/
@@ -275,22 +271,9 @@ theorem integral_convolutionCLM_toLp_smul {E : Type*} [NormedAddCommGroup E] [No
     [NormedSpace ℝ E] (k f : C(G, 𝕜)) {F : G → E} (hF : Continuous F) :
     ∫ x, convolutionCLM k (ContinuousMap.toLp 2 (haarProb G) 𝕜 f) x • F x ∂(haarProb G) =
       ∫ z, k z • ∫ y, f y • F (z * y) ∂(haarProb G) ∂(haarProb G) := by
-  by_cases hE : CompleteSpace E
-  swap
-  · simp [integral_of_not_completeSpace hE]
-  have hcont : Continuous (Function.uncurry fun x z : G ↦ (k z * f (z⁻¹ * x)) • F x) := by
-    fun_prop
-  calc ∫ x, convolutionCLM k (ContinuousMap.toLp 2 (haarProb G) 𝕜 f) x • F x ∂(haarProb G)
-      = ∫ x, ∫ z, (k z * f (z⁻¹ * x)) • F x ∂(haarProb G) ∂(haarProb G) := by
-        simp_rw [convolutionCLM_toLp_apply, ← integral_smul_const]
-    _ = ∫ z, ∫ x, (k z * f (z⁻¹ * x)) • F x ∂(haarProb G) ∂(haarProb G) :=
-        integral_integral_swap_of_hasCompactSupport hcont (.of_compactSpace _)
-    _ = ∫ z, k z • ∫ y, f y • F (z * y) ∂(haarProb G) ∂(haarProb G) := by
-        refine integral_congr_ae (.of_forall fun z ↦ ?_)
-        -- Substitute `x = z * y` in the inner integral.
-        simpa only [inv_mul_cancel_left, mul_smul, integral_smul] using
-          (integral_mul_left_eq_self (μ := haarProb G)
-            (fun x ↦ (k z * f (z⁻¹ * x)) • F x) z).symm
+  simpa only [convolutionCLM_toLp_apply, mconvolution_def] using
+    integral_mconvolution_smul_of_hasCompactSupport (μ := haarProb G) (ν := haarProb G)
+      k.continuous (.of_compactSpace _) f.continuous (.of_compactSpace _) hF
 
 /-- The error of an approximation of `f` by `k * f`, when the kernel `k` has unit mass: the average
 against `k` of the increments of `f`. -/
