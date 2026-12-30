@@ -40,21 +40,23 @@ restrict to open subsets and are compared along homeomorphisms.
 
 ## Main results
 
-* `TauCeti.isIso_localHomologyMap`: excision along an open embedding `j`, for a closed subset of
-  its image.
+* `TauCeti.isIso_localHomologyMap`: excision along an open embedding `j`, for a subset closed in
+  the target and contained in the image of `j`.
 * `TauCeti.isIso_localHomologyPointClass_of_isClopen`: at an isolated point `x` with `{x}` closed,
   the point class identifies the coefficients with `H₀(M, M ∖ {x})`.
 * `TauCeti.isIso_localHomologyMap_singleton_of_isOpenEmbedding`: excision at a point along an
   open embedding into a `T₁` space.
 * `TauCeti.isZero_localHomology_iff_of_isOpenEmbedding`: excision along an open embedding, for a
-  closed subset of its image, preserves and reflects vanishing of local homology.
+  subset closed in the target and contained in the image of the embedding, preserves and reflects
+  vanishing of local homology.
 * `TauCeti.isZero_localHomology_of_isOpenEmbedding_of_isCompact`: vanishing of local homology
   along compact sets above a degree passes from a Hausdorff space to its open subspaces.
 * `TauCeti.localHomology_hom_ext_of_isOpen`: morphisms out of the local homology at a point of a
   `T₁` space agree when they agree on an open neighbourhood of the point.
-* `TauCeti.isIso_localHomologyMap_singleton_of_isOpenEmbedding_comp`: a map between `T₁` spaces
-  whose composite with an open embedding is an open embedding, and which separates the image of a
-  point from the other points, induces an isomorphism of local homology at that point.
+* `TauCeti.isIso_localHomologyMap_singleton_of_isOpenEmbedding_comp`: let `g` be a map between
+  `T₁` spaces and `j` an open embedding into its domain such that `g ∘ j` is an open embedding. If
+  `j x` is the only point that `g` sends to `g (j x)`, then `g` induces an isomorphism of local
+  homology at `j x`.
 * `TauCeti.localHomologyIsoOfIsOpenEmbedding_inv_comp_localHomologyMap`: the map induced by an
   open embedding undoes the inverse of this isomorphism.
 * `TauCeti.localHomologyIsoOfIsOpenEmbedding_inv_comp_localHomologyMap_comp`: the same for a map
@@ -71,9 +73,10 @@ restrict to open subsets and are compared along homeomorphisms.
 * `TauCeti.localHomologyIsoOfIsOpenEmbedding_hom_comp_localHomologyMap`: these isomorphisms
   intertwine the maps induced by maps `f : M → M'` and `F : N → N'` with `F ∘ j = j' ∘ f`, when
   `f` and `F` send no other point to the images of `x` and `j x`.
-* `TauCeti.localHomologyMap_eq_zsmul_id_iff_of_isOpenEmbedding`: for such self-maps `f` and `F`
-  with `j' = j`, `F` acts on the local homology at `j x` by an integer exactly when `f` acts by the
-  same integer at `x`.
+* `TauCeti.localHomologyMap_eq_zsmul_id_iff_of_isOpenEmbedding`: let `j` be an open embedding
+  into a `T₁` space, and `f` and `F` self-maps with `F ∘ j = j ∘ f`, such that `f` sends no point
+  other than `x` to `x` and `F` no point other than `j x` to `j x`. Then `F` acts on the local
+  homology at `j x` by an integer exactly when `f` acts by the same integer at `x`.
 * `TauCeti.localHomologyTransport_comp_localHomologyIsoOfIsOpenEmbedding_hom`: open embeddings of
   Hausdorff spaces modelled on the same finite-dimensional real normed space intertwine the
   transport of local homology.
