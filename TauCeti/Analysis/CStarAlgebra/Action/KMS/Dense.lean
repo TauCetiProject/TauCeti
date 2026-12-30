@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.Action.KMS.Basic
-import Mathlib.Analysis.Complex.LocallyUniformLimit
 import TauCeti.Analysis.CStarAlgebra.Action.GaussianSmearing
 
 /-!
@@ -62,27 +61,16 @@ private theorem exists_isKMSFunction_of_tendsto {u : ℕ → A} {F : ℕ → ℂ
       _ < ε := by
         rw [lt_div_iff₀ (by positivity : 0 < ‖φ‖ * ‖a‖ + 1)] at hdist
         simpa only [mul_comm] using hdist
-  let G : ℂ → ℂ := fun z => limUnder atTop (fun n => F n z)
-  have hlim (z : ℂ) (hz : z ∈ im ⁻¹' uIcc 0 β) :
-      Tendsto (fun n => F n z) atTop (𝓝 (G z)) :=
-    (hC.cauchySeq hz).tendsto_limUnder
-  have hU : TendstoUniformlyOn F G atTop (im ⁻¹' uIcc 0 β) :=
-    hC.tendstoUniformlyOn_of_tendsto hlim
-  refine ⟨G, hU.continuousOn (Frequently.of_forall fun n => (hF n).continuousOn),
-    ?_, ?_, ?_, ?_⟩
-  · exact ((hU.mono (preimage_mono Ioo_subset_Icc_self)).tendstoLocallyUniformlyOn).differentiableOn
-      (.of_forall fun n => (hF n).differentiableOn) (isOpen_Ioo.preimage continuous_im)
-  · refine isBounded_iff_forall_norm_le.mpr ⟨‖φ‖ * ‖a‖ * ‖b‖, ?_⟩
-    rintro _ ⟨z, hz, rfl⟩
-    exact le_of_tendsto_of_tendsto (hlim z hz |>.norm)
-      (tendsto_const_nhds.mul hu.norm) (.of_forall fun n => (hF n).norm_le hz)
+  obtain ⟨G, hG, hU⟩ := IsStripFunction.exists_tendstoUniformlyOn_of_uniformCauchySeqOn
+    (.of_forall fun n => (hF n).isStripFunction) hC
+  refine ⟨G, hG.continuousOn, hG.differentiableOn, hG.isBounded_image, ?_, ?_⟩
   · intro t
-    exact tendsto_nhds_unique (hlim t (by simp))
+    exact tendsto_nhds_unique (hU.tendsto_at (x := (t : ℂ)) (by simp))
       (((φ.continuous.comp (continuous_const.mul
         (StarAlgEquiv.isometry (α (Multiplicative.ofAdd t))).continuous)).tendsto b).comp hu
         |>.congr fun n => (hF n).apply_ofReal t |>.symm)
   · intro t
-    exact tendsto_nhds_unique (hlim (t + β * I) (by simp))
+    exact tendsto_nhds_unique (hU.tendsto_at (x := t + β * I) (by simp))
       (((φ.continuous.comp
         ((StarAlgEquiv.isometry (α (Multiplicative.ofAdd t))).continuous.mul
           continuous_const)).tendsto b).comp hu

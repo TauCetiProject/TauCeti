@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
+import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Calculus.SmoothSeries
 import Mathlib.Analysis.Calculus.UniformLimitsDeriv
@@ -31,6 +32,10 @@ neighbourhoods, so locally uniform limits of holomorphic maps are holomorphic as
 produced by Montel's theorem in several variables.
 
 ## Main results
+
+* `UniformCauchySeqOn.exists_tendstoUniformlyOn_of_differentiableOn` supplies bounded
+  continuous limits that are holomorphic on a specified open subset. This treats both
+  the strip and the half-plane in the KMS and ground-state density arguments.
 
 * `TauCeti.norm_fderiv_le_of_forall_mem_ball_norm_le`: if `‖f‖ ≤ M` on `ball c r`, then
   `‖fderiv ℂ f c‖ ≤ M / r`.
@@ -160,6 +165,38 @@ theorem TendstoUniformlyOn.differentiableOn [CompleteSpace E] {l : Filter ι} [l
       (hn.1.differentiableAt (hU.mem_nhds hn.2)).hasFDerivAt)
     (eventually_of_mem (hU.mem_nhds hx) fun y hy => hf.tendsto_at hy)).differentiableAt
     |>.differentiableWithinAt
+
+/-- A uniform limit on `S` of bounded continuous maps holomorphic on an open subset
+`U` retains all three properties. The boundary of `S` need not be regular. -/
+theorem TendstoUniformlyOn.continuousOn_isBounded_differentiableOn
+    [CompleteSpace E] {l : Filter ι} [l.NeBot] {F : ι → V → E} {f : V → E} {S U : Set V}
+    (h : TendstoUniformlyOn F f l S) (hU : IsOpen U) (hUS : U ⊆ S)
+    (hF : ∀ᶠ i in l, ContinuousOn (F i) S ∧ Bornology.IsBounded (F i '' S) ∧
+      DifferentiableOn ℂ (F i) U) :
+    ContinuousOn f S ∧ Bornology.IsBounded (f '' S) ∧ DifferentiableOn ℂ f U := by
+  refine ⟨h.continuousOn (hF.mono fun _ hi => hi.1).frequently, ?_,
+    (h.mono hUS).differentiableOn (hF.mono fun _ hi => hi.2.2) hU⟩
+  obtain ⟨i, hi, hdist⟩ := (hF.and (Metric.tendstoUniformlyOn_iff.mp h 1 zero_lt_one)).exists
+  refine (hi.2.1.thickening (δ := 1)).subset (image_subset_iff.mpr fun z hz => ?_)
+  exact mem_thickening_iff.mpr ⟨F i z, mem_image_of_mem _ hz, hdist z hz⟩
+
+/-- A uniformly Cauchy family of bounded continuous maps on `S` holomorphic on an
+open subset `U` converges uniformly to a map with the same regularity. -/
+theorem UniformCauchySeqOn.exists_tendstoUniformlyOn_of_differentiableOn
+    [CompleteSpace E] {l : Filter ι} {F : ι → V → E} {S U : Set V}
+    (h : UniformCauchySeqOn F l S) (hU : IsOpen U) (hUS : U ⊆ S)
+    (hF : ∀ᶠ i in l, ContinuousOn (F i) S ∧ Bornology.IsBounded (F i '' S) ∧
+      DifferentiableOn ℂ (F i) U) :
+    ∃ f, TendstoUniformlyOn F f l S ∧ ContinuousOn f S ∧ Bornology.IsBounded (f '' S) ∧
+      DifferentiableOn ℂ f U := by
+  rcases l.eq_or_neBot with rfl | hl
+  · refine ⟨fun _ => 0, ?_, continuousOn_const, ?_, differentiableOn_const _⟩
+    · simp [Metric.tendstoUniformlyOn_iff]
+    · exact (Bornology.isBounded_singleton (x := (0 : E))).subset
+        (image_subset_iff.mpr fun _ _ => rfl)
+  choose! f hf using fun z (hz : z ∈ S) => cauchy_map_iff_exists_tendsto.mp (h.cauchy_map hz)
+  have ht := h.tendstoUniformlyOn_of_tendsto hf
+  exact ⟨f, ht, ht.continuousOn_isBounded_differentiableOn hU hUS hF⟩
 
 /-- **A locally uniform limit of holomorphic maps is holomorphic.** If holomorphic maps `F n` on an
 open subset `U` of a locally compact complex normed space, such as `ℂⁿ`, converge locally uniformly

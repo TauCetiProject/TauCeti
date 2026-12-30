@@ -8,10 +8,10 @@ module
 public import TauCeti.Analysis.CStarAlgebra.Action.KMS.Basic
 import Mathlib.Analysis.CStarAlgebra.GelfandNaimarkSegal
 import Mathlib.Analysis.Complex.Liouville
-import Mathlib.Analysis.Complex.LocallyUniformLimit
 import TauCeti.Analysis.CStarAlgebra.Action.Generator.Core
 import TauCeti.Analysis.Complex.Conformal.Reflection.Principle
 import TauCeti.Analysis.Complex.PhragmenLindelof.Basic
+import TauCeti.Analysis.Complex.UniformLimit
 import TauCeti.Analysis.SpecificLimits.SqLeMulDoubling
 
 /-!
@@ -176,23 +176,14 @@ private theorem exists_isGroundStateFunction_of_tendsto {u : ℕ → A} {F : ℕ
       ‖F m z - F n z‖ ≤ ‖φ‖ * ‖a‖ * ‖u m - u n‖ := ((hF m).sub_right (hF n)).norm_le hz
       _ ≤ (‖φ‖ * ‖a‖ + 1) * ‖u m - u n‖ := by gcongr; linarith
       _ < ε := by linarith
-  let G : ℂ → ℂ := fun z => limUnder atTop (fun n => F n z)
-  have hlim (z : ℂ) (hz : 0 ≤ z.im) : Tendsto (fun n => F n z) atTop (𝓝 (G z)) :=
-    (hC.cauchySeq hz).tendsto_limUnder
-  have hU : TendstoUniformlyOn F G atTop {z | 0 ≤ z.im} :=
-    hC.tendstoUniformlyOn_of_tendsto hlim
-  refine ⟨G, hU.continuousOn (.of_forall fun n => (hF n).continuousOn), ?_, ?_, fun t => ?_⟩
-  · exact (hU.mono (ofPred_subset_ofPred.mpr fun _ => le_of_lt)).tendstoLocallyUniformlyOn
-      |>.differentiableOn (.of_forall fun n => (hF n).differentiableOn)
-        (isOpen_lt continuous_const continuous_im)
-  · refine isBounded_iff_forall_norm_le.mpr ⟨‖φ‖ * ‖a‖ * ‖b‖, ?_⟩
-    rintro _ ⟨z, hz, rfl⟩
-    exact le_of_tendsto_of_tendsto (hlim z hz).norm (tendsto_const_nhds.mul hu.norm)
-      (.of_forall fun n => (hF n).norm_le hz)
-  · refine tendsto_nhds_unique (hlim t (by simp)) ?_
-    exact (((φ.continuous.comp (continuous_const.mul
-      (StarAlgEquiv.isometry (α (Multiplicative.ofAdd t))).continuous)).tendsto b).comp hu).congr
-      fun n => ((hF n).apply_ofReal t).symm
+  obtain ⟨G, hU, hc, hb, hd⟩ := hC.exists_tendstoUniformlyOn_of_differentiableOn
+    (isOpen_lt continuous_const continuous_im) (ofPred_subset_ofPred.mpr fun _ => le_of_lt)
+    (.of_forall fun n => ⟨(hF n).continuousOn, (hF n).isBounded_image, (hF n).differentiableOn⟩)
+  refine ⟨G, hc, hd, hb, fun t => ?_⟩
+  refine tendsto_nhds_unique (hU.tendsto_at (x := (t : ℂ)) (by simp)) ?_
+  exact (((φ.continuous.comp (continuous_const.mul
+    (StarAlgEquiv.isometry (α (Multiplicative.ofAdd t))).continuous)).tendsto b).comp hu).congr
+    fun n => ((hF n).apply_ofReal t).symm
 
 /-- For a fixed first coefficient, the second coefficients admitting a ground-state function
 form a norm-closed set. -/

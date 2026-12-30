@@ -11,7 +11,7 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
-# The Phragmén–Lindelöf principle on half-planes
+# The Phragmén–Lindelöf principle on strips and half-planes
 
 A function that is bounded on the open upper half-plane, holomorphic there and continuous up to
 the real axis is bounded on the closed upper half-plane by any bound it satisfies on the real
@@ -39,6 +39,9 @@ bounded function that decays faster than every exponential on the positive real 
 Mathlib's `PhragmenLindelof.eq_zero_on_right_half_plane_of_superexponential_decay` applies.
 
 ## Main results
+
+* `TauCeti.PhragmenLindelof.horizontal_strip_of_isBounded`: a common bound on the edges
+  controls a bounded holomorphic function on the strip between them.
 
 * `TauCeti.PhragmenLindelof.upper_half_plane_of_isBounded`: the principle for bounded functions on
   the upper half-plane.
@@ -69,6 +72,26 @@ open scoped Real Topology
 namespace TauCeti.PhragmenLindelof
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {f : ℂ → E} {C : ℝ} {z : ℂ}
+
+/-- A bounded function holomorphic between two horizontal lines and continuous up to
+both edges satisfies any common norm bound on those edges. -/
+theorem horizontal_strip_of_isBounded {a b : ℝ}
+    (hc : ContinuousOn f (im ⁻¹' Icc a b))
+    (hd : DifferentiableOn ℂ f (im ⁻¹' Ioo a b))
+    (hb : Bornology.IsBounded (f '' (im ⁻¹' Ioo a b)))
+    (ha : ∀ z : ℂ, z.im = a → ‖f z‖ ≤ C)
+    (hb' : ∀ z : ℂ, z.im = b → ‖f z‖ ≤ C)
+    (hz : z ∈ im ⁻¹' Icc a b) : ‖f z‖ ≤ C := by
+  rcases (hz.1.trans hz.2).eq_or_lt with rfl | hab
+  · exact ha z (le_antisymm hz.2 hz.1)
+  obtain ⟨B, hB⟩ := isBounded_iff_forall_norm_le.mp hb
+  refine _root_.PhragmenLindelof.horizontal_strip ⟨hd, hc.mono ?_⟩
+    ⟨0, div_pos Real.pi_pos (sub_pos.mpr hab), 0, ?_⟩ ha hb' hz.1 hz.2
+  · rw [closure_preimage_im, closure_Ioo hab.ne]
+  · simp only [zero_mul, Real.exp_zero]
+    refine Asymptotics.IsBigO.of_bound B (eventually_inf_principal.mpr <|
+      .of_forall fun w hw => ?_)
+    simpa using hB _ (mem_image_of_mem f hw)
 
 /-- **Phragmén–Lindelöf principle on the upper half-plane.** If `f` is bounded on the open upper
 half-plane, holomorphic there, continuous on its closure, and bounded by `C` on the real axis,
