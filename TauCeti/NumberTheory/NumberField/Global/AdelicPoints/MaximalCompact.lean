@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Level.Quotient
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ProductLevel
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ReductiveModel
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.MaximalCompact
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Archimedean
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.CompactLevel
+import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.Group.Subgroup.MaximalCompact
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
 import TauCeti.Topology.Algebra.RestrictedProduct.ProductLevel
@@ -45,7 +47,9 @@ For `GLₙ`, when every `𝒪_v` is compact, the standard maximal compact subgro
 
 ## Main declarations
 
-* `TauCeti.AdelicPoints.placeProduct`: the subgroup `∏_w C_w × ∏_v U_v` of `G(𝔸_K)`.
+* `TauCeti.AdelicPoints.placeProduct`: the subgroup `∏_w C_w × ∏_v U_v` of `G(𝔸_K)`. It determines
+  its factors (`TauCeti.AdelicPoints.placeProduct_inj`), and
+  `TauCeti.IntegralModel.SIntegerModel.isCompact_placeProduct_iff` says when it is compact.
 * `TauCeti.IntegralModel.SIntegerModel.maximal_isCompact_placeProduct_iff`,
   `TauCeti.IntegralModel.SIntegerModel.maximal_isCompact_iff_exists_eq_placeProduct`: the maximal
   compact subgroups of `G(𝔸_K)`; for `G(𝔸_{K,f})` see
@@ -88,11 +92,18 @@ namespace AdelicPoints
 
 /-- The subgroup `∏_w C_w × ∏_v U_v` of the adelic points `G(𝔸_K)` cut out by a family of subgroups
 `C_w ≤ G(K_w)` at the infinite places and a family `U_v ≤ G(K_v)` at the finite places: the points
-whose component at every place lies in the given subgroup. -/
+whose component at every place lies in the given subgroup. It is the subgroup `K_∞ × U` of
+`TauCeti.AdelicPoints.levelSubgroup` for `K_∞ = ∏_w C_w` and the product level `U = ∏_v U_v`. -/
 noncomputable def placeProduct (C : ∀ w, Subgroup (InfiniteLocalPoints K H w))
     (U : ∀ v, Subgroup (LocalPoints R K H v)) : Subgroup (AdelicPoints R K H) :=
-  (⨅ w, (C w).comap (infinitePlaceProjection R K H w)) ⊓
-    ⨅ v, (U v).comap (localProjection R K H v)
+  levelSubgroup (productLevel U) (⨅ w, (C w).comap (infiniteLocalProjection K H w))
+
+/-- The subgroup `∏_w C_w × ∏_v U_v` is the level subgroup `K_∞ × U` for `K_∞ = ∏_w C_w` and
+`U = ∏_v U_v`. -/
+theorem placeProduct_def (C : ∀ w, Subgroup (InfiniteLocalPoints K H w))
+    (U : ∀ v, Subgroup (LocalPoints R K H v)) :
+    placeProduct C U =
+      levelSubgroup (productLevel U) (⨅ w, (C w).comap (infiniteLocalProjection K H w)) := (rfl)
 
 variable {C D : ∀ w, Subgroup (InfiniteLocalPoints K H w)}
   {U V : ∀ v, Subgroup (LocalPoints R K H v)}
@@ -103,7 +114,7 @@ the subgroup given there. -/
 theorem mem_placeProduct {x : AdelicPoints R K H} :
     x ∈ placeProduct C U ↔
       (∀ w, infinitePlaceProjection R K H w x ∈ C w) ∧ ∀ v, localProjection R K H v x ∈ U v := by
-  simp [placeProduct, Subgroup.mem_iInf]
+  simp [placeProduct, Subgroup.mem_iInf, localProjection_apply, infinitePlaceProjection_apply]
 
 /-- The product `∏_w C_w × ∏_v U_v` is monotone in both families. -/
 @[gcongr]
@@ -121,6 +132,55 @@ theorem comap_infinitePlacesFiniteContinuousMulEquiv_prod
         placeProduct C U := by
   ext x
   simp [Subgroup.mem_prod, Subgroup.mem_pi, localProjection_apply]
+
+/-- The finite component of the subgroup `∏_w C_w × ∏_v U_v` is the product level `∏_v U_v`. -/
+@[simp]
+theorem map_finiteProjection_placeProduct (C : ∀ w, Subgroup (InfiniteLocalPoints K H w))
+    (U : ∀ v, Subgroup (LocalPoints R K H v)) :
+    (placeProduct C U).map (finiteProjection R K H) = productLevel U := by
+  refine le_antisymm ?_ fun x hx ↦ ⟨finiteEmbed R K H x, ?_, finiteProjection_finiteEmbed x⟩
+  · rintro _ ⟨x, hx, rfl⟩
+    exact mem_productLevel.2 fun v ↦ localProjection_apply v x ▸ (mem_placeProduct.1 hx).2 v
+  · simpa [one_mem] using hx
+
+/-- The component at a finite place `v` of the subgroup `∏_w C_w × ∏_v U_v` is its factor `U_v`. -/
+@[simp]
+theorem map_localProjection_placeProduct (C : ∀ w, Subgroup (InfiniteLocalPoints K H w))
+    (U : ∀ v, Subgroup (LocalPoints R K H v)) (v : HeightOneSpectrum R) :
+    (placeProduct C U).map (localProjection R K H v) = U v := by
+  have h : localProjection R K H v =
+      (finiteLocalProjection R K H v).comp (finiteProjection R K H) :=
+    MonoidHom.ext (localProjection_apply v)
+  rw [h, ← Subgroup.map_map, map_finiteProjection_placeProduct,
+    map_finiteLocalProjection_productLevel]
+
+/-- The component at an infinite place `w` of the subgroup `∏_w C_w × ∏_v U_v` is its factor
+`C_w`. -/
+@[simp]
+theorem map_infinitePlaceProjection_placeProduct (C : ∀ w, Subgroup (InfiniteLocalPoints K H w))
+    (U : ∀ v, Subgroup (LocalPoints R K H v)) (w : InfinitePlace K) :
+    (placeProduct C U).map (infinitePlaceProjection R K H w) = C w := by
+  classical
+  refine le_antisymm ?_ fun g hg ↦
+    ⟨(infinitePlacesFiniteContinuousMulEquiv R K H).symm (Pi.mulSingle w g, 1), ?_, by simp⟩
+  · rintro _ ⟨x, hx, rfl⟩
+    exact (mem_placeProduct.1 hx).1 w
+  · refine mem_placeProduct.2 ⟨fun w' ↦ ?_, fun v ↦ by simp [localProjection_apply, one_mem]⟩
+    simpa using (Subgroup.mulSingle_mem_pi (H := C) (I := Set.univ) w g).2 (fun _ ↦ hg) w' trivial
+
+/-- One subgroup `∏_w C_w × ∏_v U_v` is contained in another exactly when each of its factors
+is. -/
+theorem placeProduct_le_placeProduct_iff :
+    placeProduct C U ≤ placeProduct D V ↔ (∀ w, C w ≤ D w) ∧ ∀ v, U v ≤ V v :=
+  ⟨fun h ↦ ⟨fun w ↦ by simpa using Subgroup.map_mono (f := infinitePlaceProjection R K H w) h,
+    fun v ↦ by simpa using Subgroup.map_mono (f := localProjection R K H v) h⟩,
+    fun h ↦ placeProduct_mono h.1 h.2⟩
+
+/-- The subgroup `∏_w C_w × ∏_v U_v` determines its factors. -/
+@[simp]
+theorem placeProduct_inj : placeProduct C U = placeProduct D V ↔ C = D ∧ U = V := by
+  simp only [le_antisymm_iff, placeProduct_le_placeProduct_iff, Pi.le_def]
+  exact and_and_and_comm
 
 end AdelicPoints
 
@@ -170,18 +230,24 @@ theorem maximal_isCompact_iff_exists_eq_productLevel (hS : S.Finite)
 
 /-! ### Adelic points -/
 
-/-- The subgroup `∏_w C_w × ∏_v U_v` of `G(𝔸_K)` is compact if all its factors are compact and, at
-almost all finite places, `U_v` is contained in the integral points of an integral model away from a
-finite set of places. -/
-theorem isCompact_placeProduct (hS : S.Finite)
-    (hC : ∀ w, IsCompact (C w : Set (InfiniteLocalPoints K H w)))
-    (hU : ∀ v, IsCompact (U v : Set (LocalPoints R K H v)))
-    (hUM : ∀ᶠ v in cofinite, U v ≤ M.level v) :
-    IsCompact (placeProduct C U : Set (AdelicPoints R K H)) := by
-  rw [← comap_infinitePlacesFiniteContinuousMulEquiv_prod]
-  refine (infinitePlacesFiniteContinuousMulEquiv R K H).toHomeomorph.isCompact_preimage.2 ?_
-  rw [Subgroup.coe_prod, Subgroup.coe_pi]
-  exact (isCompact_univ_pi hC).prod (M.isCompact_productLevel hS hU hUM)
+/-- The subgroup `∏_w C_w × ∏_v U_v` of `G(𝔸_K)` is compact exactly when all its factors are compact
+and, at almost all finite places, `U_v` is contained in the integral points of an integral model
+away from a finite set of places. -/
+theorem isCompact_placeProduct_iff (hS : S.Finite) :
+    IsCompact (placeProduct C U : Set (AdelicPoints R K H)) ↔
+      (∀ w, IsCompact (C w : Set (InfiniteLocalPoints K H w))) ∧
+      (∀ v, IsCompact (U v : Set (LocalPoints R K H v))) ∧
+        ∀ᶠ v in cofinite, U v ≤ M.level v := by
+  rw [← M.isCompact_productLevel_iff hS]
+  refine ⟨fun h ↦ ⟨fun w ↦ ?_, ?_⟩, fun ⟨hC, hU⟩ ↦ ?_⟩
+  · simpa only [map_infinitePlaceProjection_placeProduct] using
+      Subgroup.isCompact_map h _ (continuous_infinitePlaceProjection w)
+  · simpa only [map_finiteProjection_placeProduct] using
+      Subgroup.isCompact_map h _ continuous_finiteProjection
+  · rw [← comap_infinitePlacesFiniteContinuousMulEquiv_prod]
+    refine (infinitePlacesFiniteContinuousMulEquiv R K H).toHomeomorph.isCompact_preimage.2 ?_
+    rw [Subgroup.coe_prod, Subgroup.coe_pi]
+    exact (isCompact_univ_pi hC).prod hU
 
 /-- **The subgroup `∏_w C_w × ∏_v U_v` of `G(𝔸_K)` is a maximal compact subgroup exactly when all
 its factors are maximal compact and `U_v` lies in the integral points at almost all finite places**,

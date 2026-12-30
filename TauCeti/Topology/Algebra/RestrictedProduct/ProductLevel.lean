@@ -25,9 +25,10 @@ part of a point contains that point, by convergence of finite multiplicative ind
 These facts give both product comparisons and allow compact adelic levels to be compared with
 local levels.
 
-A product of local subgroups is compact exactly when all its factors are compact and almost all of
-them lie in the reference subgroups. The maximal compact subgroups of the restricted product are
-the products of maximal compact subgroups almost all of which lie in the reference subgroups.
+Suppose that the reference subgroups are open. Then a product of local subgroups is compact exactly
+when all its factors are compact and almost all of them lie in the reference subgroups. The maximal
+compact subgroups of the restricted product are the products of maximal compact subgroups almost all
+of which lie in the reference subgroups.
 
 ## References
 
@@ -179,19 +180,8 @@ theorem exists_compactOpen_product_ge (hB : ∀ i, IsOpen (B i : Set (G i)))
   · intro x hx
     exact (mem_integralSubgroupOf B _ x).mpr fun i ↦ ⟨x, hx, rfl⟩
 
-omit [∀ i, TopologicalSpace (G i)] in
-/-- The projection of a product level to the coordinate `i` is its factor at `i`. -/
-@[simp]
-theorem map_evalMonoidHom_integralSubgroupOf (V : ∀ i, Subgroup (G i)) (i : ι) :
-    (integralSubgroupOf B V).map (RestrictedProduct.evalMonoidHom G i) = V i := by
-  classical
-  refine le_antisymm ?_ fun g hg ↦ ⟨RestrictedProduct.mulSingle B i g,
-    mulSingle_mem_integralSubgroupOf_iff.2 hg, by simp⟩
-  rintro _ ⟨x, hx, rfl⟩
-  exact (mem_integralSubgroupOf B V x).1 hx i
-
-/-- A product level is compact exactly when its factors are compact and almost all of them lie in
-the reference subgroups. -/
+/-- When the reference subgroups are open, a product level is compact exactly when its factors are
+compact and almost all of them lie in the reference subgroups. -/
 theorem isCompact_integralSubgroupOf_iff (hB : ∀ i, IsOpen (B i : Set (G i)))
     {V : ∀ i, Subgroup (G i)} :
     IsCompact (integralSubgroupOf B V : Set (Πʳ i, [G i, B i])) ↔
@@ -199,14 +189,14 @@ theorem isCompact_integralSubgroupOf_iff (hB : ∀ i, IsOpen (B i : Set (G i)))
   classical
   refine ⟨fun h ↦ ⟨fun i ↦ ?_, ?_⟩,
     fun h ↦ isCompact_integralSubgroupOf_of_eventually_le B V h.1 h.2⟩
-  · rw [← map_evalMonoidHom_integralSubgroupOf (B := B) V i]
+  · rw [← map_evalMonoidHom_integralSubgroupOf B V i]
     exact Subgroup.isCompact_map h _ (RestrictedProduct.continuous_eval i)
   · filter_upwards [eventually_forall_mem_of_isCompact hB h] with i hi g hg
     simpa using hi _ (mulSingle_mem_integralSubgroupOf_iff.2 hg)
 
 /-- **A product level `∏ i, V i` is a maximal compact subgroup of the restricted product exactly
 when every factor `V i` is a maximal compact subgroup of `G i` and almost all of them lie in the
-reference subgroups.** -/
+reference subgroups**, which are assumed to be open. -/
 theorem maximal_isCompact_integralSubgroupOf_iff (hB : ∀ i, IsOpen (B i : Set (G i)))
     {V : ∀ i, Subgroup (G i)} :
     Maximal (fun U : Subgroup (Πʳ i, [G i, B i]) ↦ IsCompact (U : Set (Πʳ i, [G i, B i])))
@@ -235,11 +225,11 @@ theorem maximal_isCompact_integralSubgroupOf_iff (hB : ∀ i, IsOpen (B i : Set 
       fun U hU hle x hx ↦ (mem_integralSubgroupOf B V x).2 fun i ↦ ?_⟩
     refine (hV i).2 (Subgroup.isCompact_map hU (RestrictedProduct.evalMonoidHom G i)
       (RestrictedProduct.continuous_eval i)) ?_ ⟨x, hx, rfl⟩
-    exact (map_evalMonoidHom_integralSubgroupOf (B := B) V i).ge.trans (Subgroup.map_mono hle)
+    exact (map_evalMonoidHom_integralSubgroupOf B V i).ge.trans (Subgroup.map_mono hle)
 
-/-- **The maximal compact subgroups of a restricted product are product levels.** They are the
-subgroups `∏ i, V i` where every `V i` is a maximal compact subgroup of `G i` and almost all `V i`
-lie in the reference subgroups. -/
+/-- **The maximal compact subgroups of a restricted product are product levels**, when the reference
+subgroups are open. They are the subgroups `∏ i, V i` where every `V i` is a maximal compact
+subgroup of `G i` and almost all `V i` lie in the reference subgroups. -/
 theorem maximal_isCompact_iff_exists_eq_integralSubgroupOf (hB : ∀ i, IsOpen (B i : Set (G i)))
     {U : Subgroup (Πʳ i, [G i, B i])} :
     Maximal (fun U : Subgroup (Πʳ i, [G i, B i]) ↦ IsCompact (U : Set (Πʳ i, [G i, B i]))) U ↔
