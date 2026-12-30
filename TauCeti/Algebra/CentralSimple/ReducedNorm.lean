@@ -13,11 +13,13 @@ public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.RingTheory.Norm.Defs
 public import TauCeti.Algebra.CentralSimple.ReducedCharpoly
 public import TauCeti.Algebra.CentralSimple.ReducedTrace
--- Used only in proofs: the coefficients of the characteristic polynomial, and the determinant of a
--- base-changed map and of left multiplication on matrices.
+-- Used only in proofs: the coefficients of the characteristic polynomial, the determinant of a
+-- base-changed map and of left multiplication on matrices, and the value of an algebra map out of
+-- `L ⊗[K] A` on scalars.
 import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.LinearAlgebra.Matrix.Kronecker.MulLeftMulRight
+import TauCeti.RingTheory.TensorProduct.Maps
 -- Used only by the worked examples: the real numbers and the centrality of the real quaternions.
 import Mathlib.Basic.Real.Basic
 import TauCeti.Algebra.Central.Quaternion
@@ -133,6 +135,13 @@ theorem reducedNorm_eq_sign_mul_coeff_zero (a : A) :
     reducedNorm K A a = (-1) ^ deg K A * (reducedCharpoly K A a).coeff 0 :=
   (rfl)
 
+/-- The reduced norm in terms of the reduced characteristic polynomial alone, with `deg K A` written
+as its degree. Invariance of the polynomial then gives invariance of the norm by rewriting. -/
+private theorem reducedNorm_eq_natDegree_coeff_zero (a : A) :
+    reducedNorm K A a =
+      (-1) ^ (reducedCharpoly K A a).natDegree * (reducedCharpoly K A a).coeff 0 := by
+  rw [natDegree_reducedCharpoly, reducedNorm_eq_sign_mul_coeff_zero]
+
 /-- The constant coefficient of the reduced characteristic polynomial is
 `(-1) ^ deg K A * Nrd a`. -/
 @[simp]
@@ -151,9 +160,11 @@ theorem reducedNorm_eq_det {m : Type*} [Fintype m] [DecidableEq m]
 @[simp]
 theorem reducedNorm_algebraMap (c : K) :
     reducedNorm K A (algebraMap K A c) = c ^ deg K A := by
+  let e := sepClosureSplitting K A
+  have h : e (1 ⊗ₜ algebraMap K A c) = algebraMap _ _ (algebraMap K (SeparableClosure K) c) := by
+    simpa using e.toAlgHom.apply_one_tmul_algebraMap c
   apply (algebraMap K (SeparableClosure K)).injective
-  rw [algebraMap_reducedNorm (sepClosureSplitting K A), splitting_one_tmul_algebraMap,
-    Matrix.algebraMap_eq_diagonal, Matrix.det_diagonal]
+  rw [algebraMap_reducedNorm e, h, Matrix.algebraMap_eq_diagonal, Matrix.det_diagonal]
   simp
 
 /-- The reduced norm of the base field over itself is the identity. -/
@@ -166,34 +177,34 @@ theorem reducedNorm_self (c : K) : reducedNorm K K c = c := by
 theorem reducedNorm_algEquiv {B : Type*} [Ring B] [Algebra K B] [Algebra.IsCentral K B]
     [IsSimpleRing B] [FiniteDimensional K B] (f : A ≃ₐ[K] B) (a : A) :
     reducedNorm K B (f a) = reducedNorm K A a := by
-  rw [reducedNorm_eq_sign_mul_coeff_zero, ← natDegree_reducedCharpoly (f a),
-    reducedCharpoly_algEquiv, natDegree_reducedCharpoly, reducedNorm_eq_sign_mul_coeff_zero]
+  rw [reducedNorm_eq_natDegree_coeff_zero, reducedCharpoly_algEquiv,
+    ← reducedNorm_eq_natDegree_coeff_zero]
 
 /-- The reduced norm of the opposite algebra is the reduced norm: `Nrd (op a) = Nrd a`. -/
 @[simp]
 theorem reducedNorm_op (a : A) :
     reducedNorm K Aᵐᵒᵖ (MulOpposite.op a) = reducedNorm K A a := by
-  rw [reducedNorm_eq_sign_mul_coeff_zero, ← natDegree_reducedCharpoly (MulOpposite.op a),
-    reducedCharpoly_op, natDegree_reducedCharpoly, reducedNorm_eq_sign_mul_coeff_zero]
+  rw [reducedNorm_eq_natDegree_coeff_zero, reducedCharpoly_op,
+    ← reducedNorm_eq_natDegree_coeff_zero]
 
 /-- **A `K`-linear involution preserves the reduced norm**: `Nrd (star a) = Nrd a`. -/
 @[simp]
 theorem reducedNorm_star [StarRing K] [TrivialStar K] [StarRing A] [StarModule K A] (a : A) :
     reducedNorm K A (star a) = reducedNorm K A a := by
-  rw [reducedNorm_eq_sign_mul_coeff_zero, reducedCharpoly_star, reducedNorm_eq_sign_mul_coeff_zero]
+  rw [reducedNorm_eq_natDegree_coeff_zero, reducedCharpoly_star,
+    ← reducedNorm_eq_natDegree_coeff_zero]
 
 /-- **The reduced norm is compatible with base change**: on `L ⊗[K] A`, central simple over `L`,
 the reduced norm of `l ⊗ a` is `l ^ deg K A` times the reduced norm of `a`. -/
 @[simp]
 theorem reducedNorm_tmul (L : Type*) [Field L] [Algebra K L] (l : L) (a : A) :
     reducedNorm L (L ⊗[K] A) (l ⊗ₜ a) = l ^ deg K A * algebraMap K L (reducedNorm K A a) := by
-  have h : l ⊗ₜ[K] a = algebraMap L (L ⊗[K] A) l * (1 ⊗ₜ a) := by
-    rw [Algebra.TensorProduct.algebraMap_apply, Algebra.TensorProduct.tmul_mul_tmul, mul_one,
-      Algebra.algebraMap_self, RingHom.id_apply, one_mul]
-  rw [h, map_mul, reducedNorm_algebraMap, deg_baseChange, reducedNorm_eq_sign_mul_coeff_zero,
-    reducedNorm_eq_sign_mul_coeff_zero, deg_baseChange, reducedCharpoly_one_tmul,
-    Polynomial.coeff_map]
-  simp only [map_mul, map_pow, map_neg, map_one]
+  -- On `1 ⊗ a` the reduced characteristic polynomial is the image of that of `a`.
+  have h : reducedNorm L (L ⊗[K] A) (1 ⊗ₜ a) = algebraMap K L (reducedNorm K A a) := by
+    simp [reducedNorm_eq_natDegree_coeff_zero, -coeff_zero_reducedCharpoly,
+      -natDegree_reducedCharpoly]
+  rw [TensorProduct.tmul_eq_smul_one_tmul, Algebra.smul_def, map_mul, reducedNorm_algebraMap,
+    deg_baseChange, h]
 
 /-- **The regular norm is a power of the reduced norm**: the determinant of left multiplication by
 `a` on `A` is `reducedNorm K A a ^ deg K A`. -/
@@ -201,13 +212,9 @@ theorem det_mulLeft_eq_reducedNorm_pow (a : A) :
     LinearMap.det (LinearMap.mulLeft K a) = reducedNorm K A a ^ deg K A := by
   let e := sepClosureSplitting K A
   apply (algebraMap K (SeparableClosure K)).injective
-  -- Left multiplication by `M` on `n × n` matrices is two-sided multiplication by `M` and `1`.
-  have hdet := Matrix.det_mulLeft_comp_mulRight (e (1 ⊗ₜ a)) 1
-  rw [LinearMap.mulRight_one, LinearMap.comp_id, Matrix.det_one, one_pow, mul_one,
-    Fintype.card_fin] at hdet
-  rw [map_pow, algebraMap_reducedNorm e, ← LinearMap.det_baseChange, ← hdet,
-    ← splitting_conj_baseChange_mulLeft e, LinearEquiv.conj_apply, LinearMap.comp_assoc,
-    LinearMap.det_conj]
+  rw [← LinearMap.det_baseChange, ← LinearMap.det_conj _ e.toLinearEquiv, ← LinearMap.comp_assoc,
+    ← LinearEquiv.conj_apply, splitting_conj_baseChange_mulLeft, Matrix.det_mulLeft,
+    Fintype.card_fin, map_pow, algebraMap_reducedNorm e]
 
 /-- **The algebra norm is a power of the reduced norm**: `Algebra.norm K a = Nrd a ^ deg K A`. -/
 theorem norm_eq_reducedNorm_pow (a : A) :

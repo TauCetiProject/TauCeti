@@ -20,8 +20,8 @@ public import TauCeti.Algebra.CentralSimple.Splitting
 public import TauCeti.Algebra.Quaternion.ReducedCharpoly
 -- Used only in proofs: the algebraic closure and infinite Galois descent, minimal polynomials over
 -- a field, the coefficients of the characteristic polynomial, the Skolem-Noether theorem, the
--- Galois twist of a splitting, tower base change, and the algebra isomorphism onto the opposite
--- algebra given by an involution.
+-- Galois twist of a splitting, tower base change, the algebra isomorphism onto the opposite
+-- algebra given by an involution, and the value of an algebra map out of `L ⊗[K] A` on scalars.
 import Mathlib.FieldTheory.Galois.Infinite
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.FieldTheory.Minpoly.Field
@@ -30,6 +30,7 @@ import TauCeti.Algebra.CentralSimple.SkolemNoether
 import TauCeti.Algebra.CrossedProduct.Splitting.Basic
 import TauCeti.Algebra.Matrix.BaseChange
 import TauCeti.Algebra.Star.Opposite
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # The reduced characteristic polynomial of a central simple algebra
@@ -58,10 +59,9 @@ unfolding the definition.
 ## Main results
 
 * `TauCeti.Algebra.sepClosureSplitting`: a chosen splitting of `A` over the separable closure.
-* `TauCeti.Algebra.splitting_one_tmul_algebraMap`: an isomorphism `L ⊗[K] A ≃ₐ[L] B`, such as a
-  splitting, sends `1 ⊗ c`, for a scalar `c`, to the scalar `c`.
-* `TauCeti.Algebra.splitting_conj_baseChange_mulLeft`: such an isomorphism turns the base change of
-  left multiplication by `a` into left multiplication by the image of `1 ⊗ a`.
+* `TauCeti.Algebra.splitting_conj_baseChange_mulLeft`: an isomorphism `L ⊗[K] A ≃ₐ[L] B`, such as a
+  splitting, turns the base change of left multiplication by `a` into left multiplication by the
+  image of `1 ⊗ a`.
 * `TauCeti.Algebra.reducedCharpoly`: the reduced characteristic polynomial.
 * `TauCeti.Algebra.map_reducedCharpoly`: for every field extension `L / K` and every splitting
   `e : L ⊗[K] A ≃ₐ[L] Matrix m m L`, the reduced characteristic polynomial of `a` maps to the
@@ -101,13 +101,6 @@ section AlgEquiv
 
 variable {K A L B : Type*} [CommSemiring K] [Semiring A] [Algebra K A] [CommSemiring L]
   [Algebra K L] [Semiring B] [Algebra L B]
-
-/-- An `L`-algebra isomorphism `e : L ⊗[K] A ≃ₐ[L] B`, such as a splitting of `A` over `L`, sends
-`1 ⊗ c`, for a scalar `c : K`, to the scalar `c` of `B`. -/
-theorem splitting_one_tmul_algebraMap (e : L ⊗[K] A ≃ₐ[L] B) (c : K) :
-    e (1 ⊗ₜ algebraMap K A c) = algebraMap L B (algebraMap K L c) := by
-  rw [← Algebra.TensorProduct.tmul_one_eq_one_tmul]
-  exact e.commutes _
 
 /-- An `L`-algebra isomorphism `e : L ⊗[K] A ≃ₐ[L] B`, such as a splitting of `A` over `L`,
 conjugates the base change of left multiplication by `a : A` to left multiplication by
@@ -266,9 +259,11 @@ theorem aeval_self_reducedCharpoly (a : A) : aeval a (reducedCharpoly K A a) = 0
 @[simp]
 theorem reducedCharpoly_algebraMap (c : K) :
     reducedCharpoly K A (algebraMap K A c) = (X - C c) ^ deg K A := by
+  let e := sepClosureSplitting K A
+  have h : e (1 ⊗ₜ algebraMap K A c) = algebraMap _ _ (algebraMap K (SeparableClosure K) c) := by
+    simpa using e.toAlgHom.apply_one_tmul_algebraMap c
   apply map_injective _ (algebraMap K (SeparableClosure K)).injective
-  rw [map_reducedCharpoly (sepClosureSplitting K A), splitting_one_tmul_algebraMap,
-    Matrix.algebraMap_eq_diagonal, Matrix.charpoly_diagonal]
+  rw [map_reducedCharpoly e, h, Matrix.algebraMap_eq_diagonal, Matrix.charpoly_diagonal]
   simp
 
 /-- Over the base field itself: if `f : A ≃ₐ[K] Matrix m m K` presents `A` as a matrix algebra, the
