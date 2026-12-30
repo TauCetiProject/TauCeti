@@ -171,6 +171,8 @@ noncomputable def boxTensorCochainFunctorRetract (hidem : ∀ k, IsIdempotentEle
   i :=
     { app M := (boxTensorCochainComplexRetract hidem hι₀).i
       naturality M M' f := by
+        -- `change` also restates the objects: rewriting with the `_map` lemmas leaves `Functor.obj`
+        -- in the types of the composites, and `simp` then cannot split them.
         change boxTensorCochainComplexMap _ _ _ _ ≫ (boxTensorCochainComplexRetract _ _).i =
           (boxTensorCochainComplexRetract _ _).i ≫ boxCochainComplexMap f
         ext n φ
@@ -180,6 +182,8 @@ noncomputable def boxTensorCochainFunctorRetract (hidem : ∀ k, IsIdempotentEle
   r :=
     { app M := (boxTensorCochainComplexRetract hidem hι₀).r
       naturality M M' f := by
+        -- `change` also restates the objects: rewriting with the `_map` lemmas leaves `Functor.obj`
+        -- in the types of the composites, and `simp` then cannot split them.
         change boxCochainComplexMap f ≫ (boxTensorCochainComplexRetract _ _).r =
           (boxTensorCochainComplexRetract _ _).r ≫ boxTensorCochainComplexMap _ _ _ _
         ext n φ
