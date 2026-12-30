@@ -1,0 +1,456 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.ModelTheory.Scott.Rank
+public import TauCeti.ModelTheory.Infinitary.AlternationHierarchy
+import Mathlib.SetTheory.Ordinal.Principal
+import TauCeti.ModelTheory.Infinitary.Equiv
+
+/-!
+# Ash–Knight and parameterless Scott ranks
+
+This file defines Ash and Knight's rank `ashKnightRank M` (`r(M)`), the least ordinal at which the
+asymmetric back-and-forth relation `BFLe` stabilizes for all finite tuples of `M`, and Montalbán's
+parameterless Scott rank `parameterlessScottRank M` (`SR_{p-less}(M)`), the least positive ordinal
+at which every automorphism orbit of `M` is definable by a parameter-free `Σ^in_α` formula.
+
+It establishes the quantitative comparisons between `ashKnightRank M` and Tau Ceti's
+`selfStabilizationOrdinal M` (`r_K(M) = ⨆ orbitRank`, see
+`selfStabilizationOrdinal_eq_iSup_orbitRank`):
+
+* `ashKnightRank_le_two_mul_selfStabilizationOrdinal`: `r(M) ≤ 2 · r_K(M)`.
+* `selfStabilizationOrdinal_le_omega0_mul_ashKnightRank`: `r_K(M) ≤ ω · r(M)`.
+* `selfStabilizationOrdinal_eq_iff_ashKnightRank_eq`: at every limit ordinal `λ` closed under
+  left multiplication by `ω`, `r_K(M) = λ ↔ r(M) = λ`.
+
+For countable structures over a finite relational language, it proves Montalbán's sandwich
+inequalities:
+
+* `ashKnightRank_le_parameterlessScottRank`: `r(M) ≤ SR_{p-less}(M)`.
+* `parameterlessScottRank_le_ashKnightRank_add_one`: `SR_{p-less}(M) ≤ r(M) + 1`.
+
+All three ranks are isomorphism invariants and lie below `ω₁` for countable structures.
+
+## References
+
+* C. J. Ash and J. Knight, *Computable Structures and the Hyperarithmetical Hierarchy*,
+  Elsevier, 2000, Chapter 15.
+* A. Montalbán, *Computable Structure Theory: Beyond the Arithmetic* (draft of 2025-04-22),
+  Definition II.16 and §II.9.
+-/
+
+public section
+
+universe u v w w' o
+
+namespace TauCeti
+
+open FirstOrder FirstOrder.Language
+open scoped Ordinal
+
+variable {L : Language.{u, v}} [L.IsRelational]
+variable (M : Type w) [L.Structure M]
+
+/-- A structure stabilizes for the asymmetric back-and-forth relation `BFLe` at `α` when, for
+every tuple length and pair of tuples in `M`, `a ≤_α b` upgrades to `a ≤_β b` for all `β`. -/
+def BFLeStabilizes (α : Ordinal.{o}) : Prop :=
+  ∀ (n : ℕ) (a b : Fin n → M), BFLe (L := L) α n a b → ∀ β : Ordinal.{o}, BFLe (L := L) β n a b
+
+/-- Unfolding characterization of `BFLeStabilizes`. -/
+theorem bfLeStabilizes_def (α : Ordinal.{o}) :
+    BFLeStabilizes (L := L) M α ↔
+      ∀ (n : ℕ) (a b : Fin n → M),
+        BFLe (L := L) α n a b → ∀ β : Ordinal.{o}, BFLe (L := L) β n a b :=
+  Iff.rfl
+
+variable {M}
+
+namespace BFLeStabilizes
+
+/-- Above a `BFLe`-stabilizing level, `BFLe` holds at every level. -/
+theorem bfLe_of_bfLe {α β : Ordinal.{o}} (h : BFLeStabilizes (L := L) M α) {n : ℕ}
+    {a b : Fin n → M} (hab : BFLe (L := L) α n a b) : BFLe (L := L) β n a b :=
+  h n a b hab β
+
+/-- At every level above a `BFLe`-stabilizing level, `BFLe` coincides with it. -/
+theorem bfLe_iff {α β : Ordinal.{o}} (h : BFLeStabilizes (L := L) M α) (hαβ : α ≤ β) {n : ℕ}
+    {a b : Fin n → M} : BFLe (L := L) β n a b ↔ BFLe (L := L) α n a b :=
+  ⟨fun hab => hab.mono hαβ, h.bfLe_of_bfLe⟩
+
+/-- `BFLe`-stabilization persists at every higher level. -/
+theorem mono {α β : Ordinal.{o}} (h : BFLeStabilizes (L := L) M α) (hαβ : α ≤ β) :
+    BFLeStabilizes (L := L) M β :=
+  fun n a b hab γ => h n a b (hab.mono hαβ) γ
+
+end BFLeStabilizes
+
+/-- In a countable structure, `BFLe` stabilizes at `α` exactly when `a ≤_α b` implies that an
+automorphism carries `a` to `b`. -/
+theorem bfLeStabilizes_iff_of_countable [Countable M] {α : Ordinal.{w}} :
+    BFLeStabilizes (L := L) M α ↔
+      ∀ (n : ℕ) (a b : Fin n → M), BFLe (L := L) α n a b → ∃ σ : M ≃[L] M, σ ∘ a = b := by
+  simp only [bfLeStabilizes_def, ← bfLe_all_iff_exists_equiv_comp_eq]
+
+/-- In a countable structure, `BFLe` stabilizes at `α` exactly when `BFLe α` coincides with lying
+in the same automorphism orbit. -/
+theorem bfLeStabilizes_iff_eq_orbit_of_countable [Countable M] {α : Ordinal.{w}} :
+    BFLeStabilizes (L := L) M α ↔
+      ∀ (n : ℕ) (a b : Fin n → M), BFLe (L := L) α n a b ↔ ∃ σ : M ≃[L] M, σ ∘ a = b := by
+  rw [bfLeStabilizes_iff_of_countable]
+  exact forall₃_congr fun _ a b => ⟨fun h => ⟨h, fun ⟨σ, hσ⟩ => hσ ▸ σ.bfLe α a⟩, fun h => h.1⟩
+
+/-- Internal stabilization of `BFEquiv` at `α` implies `BFLe`-stabilization at `2 * α`. -/
+theorem SelfStabilizesCompletely.bfLeStabilizes_two_mul {α : Ordinal.{o}}
+    (h : SelfStabilizesCompletely (L := L) M α) :
+    BFLeStabilizes (L := L) M (2 * α) :=
+  fun _ _ _ hab β => (h.bfEquiv_of_bfEquiv (β := ω * β) hab.bfEquiv_of_two_mul).bfLe
+
+/-- `BFLe`-stabilization at `α` implies internal stabilization of `BFEquiv` at `ω * α`. -/
+theorem BFLeStabilizes.selfStabilizesCompletely_omega0_mul {α : Ordinal.{o}}
+    (h : BFLeStabilizes (L := L) M α) :
+    SelfStabilizesCompletely (L := L) M (ω * α) :=
+  (selfStabilizesCompletely_def M _).mpr fun _ _ _ =>
+    ⟨fun hab => (h.bfLe_of_bfLe (β := 2 * (ω * α + 1)) hab.bfLe).bfEquiv_of_two_mul,
+     fun hab => hab.mono le_self_add⟩
+
+variable (M)
+
+/-- Every structure has a `BFLe`-stabilizing ordinal in its own universe. -/
+theorem exists_bfLeStabilizes : ∃ α : Ordinal.{w}, BFLeStabilizes (L := L) M α :=
+  ⟨_, (selfStabilizesCompletely_selfStabilizationOrdinal (L := L) M).bfLeStabilizes_two_mul⟩
+
+/-- Ash and Knight's rank `r(M)`: the least ordinal in the universe of `M` at which the
+asymmetric back-and-forth relation `BFLe` stabilizes for all finite tuples of `M`. -/
+noncomputable def ashKnightRank : Ordinal.{w} :=
+  sInf {α | BFLeStabilizes (L := L) M α}
+
+/-- Unfolding lemma for `ashKnightRank`. -/
+theorem ashKnightRank_def :
+    ashKnightRank (L := L) M = sInf {α | BFLeStabilizes (L := L) M α} :=
+  (rfl)
+
+/-- The infimum defining `ashKnightRank` is attained. -/
+@[simp]
+theorem bfLeStabilizes_ashKnightRank :
+    BFLeStabilizes (L := L) M (ashKnightRank (L := L) M) :=
+  csInf_mem (s := {α : Ordinal.{w} | BFLeStabilizes (L := L) M α}) (exists_bfLeStabilizes M)
+
+variable {M}
+
+/-- `ashKnightRank` is at most any `BFLe`-stabilizing level. -/
+theorem ashKnightRank_le {α : Ordinal.{w}} (h : BFLeStabilizes (L := L) M α) :
+    ashKnightRank (L := L) M ≤ α :=
+  csInf_le' h
+
+variable (M)
+
+/-- A level stabilizes `BFLe` exactly when it is at least `ashKnightRank M`. -/
+theorem ashKnightRank_le_iff {α : Ordinal.{w}} :
+    ashKnightRank (L := L) M ≤ α ↔ BFLeStabilizes (L := L) M α :=
+  ⟨(bfLeStabilizes_ashKnightRank M).mono, ashKnightRank_le⟩
+
+/-- `r(M) ≤ 2 · r_K(M)`. -/
+theorem ashKnightRank_le_two_mul_selfStabilizationOrdinal :
+    ashKnightRank (L := L) M ≤ 2 * selfStabilizationOrdinal (L := L) M :=
+  ashKnightRank_le
+    (selfStabilizesCompletely_selfStabilizationOrdinal (L := L) M).bfLeStabilizes_two_mul
+
+/-- `r_K(M) ≤ ω · r(M)`. -/
+theorem selfStabilizationOrdinal_le_omega0_mul_ashKnightRank :
+    selfStabilizationOrdinal (L := L) M ≤ ω * ashKnightRank (L := L) M :=
+  selfStabilizationOrdinal_le M (bfLeStabilizes_ashKnightRank M).selfStabilizesCompletely_omega0_mul
+
+/-- The Ash–Knight rank of a countable structure is countable. -/
+theorem ashKnightRank_lt_omega_one [Countable M] :
+    ashKnightRank (L := L) M < ω₁ := by
+  refine (ashKnightRank_le_two_mul_selfStabilizationOrdinal M).trans_lt ?_
+  rw [← Cardinal.ord_aleph 1, Cardinal.lt_ord, Ordinal.card_mul]
+  have hlt : (selfStabilizationOrdinal (L := L) M).card < Cardinal.aleph 1 :=
+    Cardinal.lt_ord.mp ((Cardinal.ord_aleph 1).symm ▸ selfStabilizationOrdinal_lt_omega_one M)
+  have h2 : (2 : Ordinal.{w}).card < Cardinal.aleph 1 := by
+    rw [Ordinal.card_ofNat]
+    exact lt_trans (Cardinal.natCast_lt_aleph0 (n := 2)) Cardinal.aleph0_lt_aleph_one
+  exact Cardinal.mul_lt_of_lt Cardinal.isRegular_aleph_one.aleph0_le h2 hlt
+
+section LimitComparison
+
+variable {α : Ordinal.{w}} (hα : Order.IsSuccLimit α) (hω : ∀ β < α, ω * β < α)
+include hα hω
+
+/-- At any limit ordinal `α` closed under left multiplication by `ω`, `r_K(M) ≤ α ↔ r(M) ≤ α`. -/
+theorem selfStabilizationOrdinal_le_iff_ashKnightRank_le :
+    selfStabilizationOrdinal (L := L) M ≤ α ↔ ashKnightRank (L := L) M ≤ α := by
+  constructor
+  · intro h
+    have h2pos : (0 : Ordinal.{w}) < 2 := by exact_mod_cast (by decide : 0 < 2)
+    have h2α : (2 : Ordinal.{w}) * α = α :=
+      Ordinal.mul_omega0_dvd h2pos (Ordinal.natCast_lt_omega0 2)
+        (Ordinal.isSuccPrelimit_iff_omega0_dvd.mp hα.isSuccPrelimit)
+    exact (ashKnightRank_le_two_mul_selfStabilizationOrdinal M).trans
+      ((mul_le_mul_right h 2).trans_eq h2α)
+  · intro h
+    have hstab : BFLeStabilizes (L := L) M α := (ashKnightRank_le_iff M).mp h
+    refine selfStabilizationOrdinal_le M ((selfStabilizesCompletely_def M α).mpr fun n a b => ?_)
+    refine ⟨fun hab => ?_, fun hab => hab.mono le_self_add⟩
+    have hle : BFLe (L := L) α n a b := (bfEquiv_iff_bfLe_of_isSuccLimit hα hω a b).mp hab
+    have hall : ∀ β : Ordinal.{w}, BFEquiv (L := L) β n a b :=
+      (bfLe_all_iff_bfEquiv_all a b).mp (hstab n a b hle)
+    exact hall (α + 1)
+
+omit hα in
+/-- At any ordinal `α` closed under left multiplication by `ω`, `r_K(M) < α ↔ r(M) < α`. -/
+theorem selfStabilizationOrdinal_lt_iff_ashKnightRank_lt :
+    selfStabilizationOrdinal (L := L) M < α ↔ ashKnightRank (L := L) M < α := by
+  constructor
+  · intro h
+    have h2w : (2 : Ordinal.{w}) ≤ ω := (Ordinal.natCast_lt_omega0 2).le
+    refine (ashKnightRank_le_two_mul_selfStabilizationOrdinal M).trans_lt ?_
+    exact (mul_le_mul_left h2w _).trans_lt (hω _ h)
+  · intro h
+    exact (selfStabilizationOrdinal_le_omega0_mul_ashKnightRank M).trans_lt (hω _ h)
+
+/-- At any limit ordinal `α` closed under left multiplication by `ω`, `r_K(M) = α ↔ r(M) = α`. -/
+theorem selfStabilizationOrdinal_eq_iff_ashKnightRank_eq :
+    selfStabilizationOrdinal (L := L) M = α ↔ ashKnightRank (L := L) M = α := by
+  rw [eq_iff_le_not_lt, eq_iff_le_not_lt,
+    selfStabilizationOrdinal_le_iff_ashKnightRank_le M hα hω,
+    selfStabilizationOrdinal_lt_iff_ashKnightRank_lt M hω]
+
+end LimitComparison
+
+/-! ## Montalbán's parameterless Scott rank -/
+
+section Parameterless
+
+variable {L : Language.{u, v}} (M : Type w) [L.Structure M]
+
+/-- Every automorphism orbit of finite tuples in `M` is definable without parameters by a `Σ^in_α`
+formula. -/
+def OrbitsDefinableBySigmaInf (α : Ordinal.{o}) : Prop :=
+  ∀ (n : ℕ) (a : Fin n → M), ∃ φ : L.BoundedFormulaω Empty n,
+    φ.IsSigmaInf α ∧ ∀ b : Fin n → M, φ.Realize Empty.elim b ↔ ∃ σ : M ≃[L] M, σ ∘ a = b
+
+/-- Unfolding lemma for `OrbitsDefinableBySigmaInf`. -/
+theorem orbitsDefinableBySigmaInf_def (α : Ordinal.{o}) :
+    OrbitsDefinableBySigmaInf (L := L) M α ↔
+      ∀ (n : ℕ) (a : Fin n → M), ∃ φ : L.BoundedFormulaω Empty n,
+        φ.IsSigmaInf α ∧ ∀ b : Fin n → M, φ.Realize Empty.elim b ↔ ∃ σ : M ≃[L] M, σ ∘ a = b :=
+  Iff.rfl
+
+variable {M}
+
+/-- Definability of orbits by `Σ^in_α` formulas persists at every higher level. -/
+theorem OrbitsDefinableBySigmaInf.mono {α β : Ordinal.{o}} (hαβ : α ≤ β)
+    (h : OrbitsDefinableBySigmaInf (L := L) M α) : OrbitsDefinableBySigmaInf (L := L) M β := by
+  intro n a
+  obtain ⟨φ, hφ, hdef⟩ := h n a
+  exact ⟨φ, hφ.mono hαβ, hdef⟩
+
+variable (M)
+
+/-- Montalbán's parameterless Scott rank `SR_{p-less}(M)`: the least positive ordinal at which
+every automorphism orbit of finite tuples is definable without parameters by a `Σ^in_α` formula. -/
+noncomputable def parameterlessScottRank : Ordinal.{w} :=
+  sInf {α | 0 < α ∧ OrbitsDefinableBySigmaInf (L := L) M α}
+
+/-- Unfolding lemma for `parameterlessScottRank`. -/
+theorem parameterlessScottRank_def :
+    parameterlessScottRank (L := L) M =
+      sInf {α | 0 < α ∧ OrbitsDefinableBySigmaInf (L := L) M α} :=
+  (rfl)
+
+variable {M}
+
+/-- `parameterlessScottRank` is at most any positive level defining all orbits. -/
+theorem parameterlessScottRank_le {α : Ordinal.{w}} (hα : 0 < α)
+    (h : OrbitsDefinableBySigmaInf (L := L) M α) :
+    parameterlessScottRank (L := L) M ≤ α :=
+  csInf_le' ⟨hα, h⟩
+
+end Parameterless
+
+section ParameterlessRelational
+
+variable {L : Language.{u, v}} [L.IsRelational] {M : Type w} [L.Structure M]
+
+/-- If every orbit is `Σ^in_α`-definable without parameters, then `BFLe` stabilizes at `α`. -/
+theorem OrbitsDefinableBySigmaInf.bfLeStabilizes [Countable M] {α : Ordinal.{w}}
+    (h : OrbitsDefinableBySigmaInf (L := L) M α) : BFLeStabilizes (L := L) M α := by
+  rw [bfLeStabilizes_iff_of_countable]
+  intro n a b hab
+  obtain ⟨φ, hφ, hdef⟩ := h n b
+  have hbb : φ.Realize Empty.elim b := (hdef b).mpr ⟨Language.Equiv.refl L M, rfl⟩
+  obtain ⟨σ, hσ⟩ := (hdef a).mp (hab.realize_of_isSigmaInf hφ hbb)
+  exact ⟨σ.symm, by ext i; exact (σ.symm_apply_eq).mpr (congrFun hσ i).symm⟩
+
+/-- On a countable structure over a finite relational language, if `BFLe` stabilizes at `α`, then
+every orbit is `Σ^in_{α+1}`-definable without parameters. -/
+theorem BFLeStabilizes.orbitsDefinableBySigmaInf_add_one [Finite (Σ k, L.Relations k)]
+    [Countable M] {α : Ordinal.{w}} (h : BFLeStabilizes (L := L) M α) :
+    OrbitsDefinableBySigmaInf (L := L) M (α + 1) := by
+  intro n a
+  obtain ⟨φ, hφ, hdef⟩ := exists_isPiInf_iff_bfLe (L := L) α a
+  refine ⟨φ, BoundedFormulaInf.IsSigmaInf.of_isPiInf (lt_add_one α) hφ, fun b => ?_⟩
+  exact (hdef b).trans ((bfLeStabilizes_iff_eq_orbit_of_countable.mp h) n a b)
+
+section CountableFinite
+
+variable (M) [Finite (Σ k, L.Relations k)] [Countable M]
+
+/-- Every countable structure over a finite relational language has a positive ordinal at which
+all automorphism orbits are `Σ^in_α`-definable without parameters. -/
+theorem exists_pos_orbitsDefinableBySigmaInf :
+    ∃ α : Ordinal.{w}, 0 < α ∧ OrbitsDefinableBySigmaInf (L := L) M α :=
+  ⟨ashKnightRank (L := L) M + 1, lt_of_le_of_lt bot_le (lt_add_one _),
+    (bfLeStabilizes_ashKnightRank M).orbitsDefinableBySigmaInf_add_one⟩
+
+/-- The parameterless Scott rank is positive. -/
+theorem parameterlessScottRank_pos : 0 < parameterlessScottRank (L := L) M :=
+  (csInf_mem (s := {α : Ordinal.{w} | 0 < α ∧ OrbitsDefinableBySigmaInf (L := L) M α})
+    (exists_pos_orbitsDefinableBySigmaInf M)).1
+
+/-- The parameterless Scott rank is at least `1`. -/
+theorem one_le_parameterlessScottRank : 1 ≤ parameterlessScottRank (L := L) M :=
+  Order.one_le_iff_pos.mpr (parameterlessScottRank_pos M)
+
+/-- Every orbit is `Σ^in`-definable at the parameterless Scott rank. -/
+@[simp]
+theorem orbitsDefinableBySigmaInf_parameterlessScottRank :
+    OrbitsDefinableBySigmaInf (L := L) M (parameterlessScottRank (L := L) M) :=
+  (csInf_mem (s := {α : Ordinal.{w} | 0 < α ∧ OrbitsDefinableBySigmaInf (L := L) M α})
+    (exists_pos_orbitsDefinableBySigmaInf M)).2
+
+/-- A level is at least `parameterlessScottRank M` exactly when it is positive and defines every
+orbit by a `Σ^in_α` formula. -/
+theorem parameterlessScottRank_le_iff {α : Ordinal.{w}} :
+    parameterlessScottRank (L := L) M ≤ α ↔ 0 < α ∧ OrbitsDefinableBySigmaInf (L := L) M α :=
+  ⟨fun h => ⟨(parameterlessScottRank_pos M).trans_le h,
+      (orbitsDefinableBySigmaInf_parameterlessScottRank M).mono h⟩,
+   fun ⟨hα, h⟩ => parameterlessScottRank_le hα h⟩
+
+/-- Montalbán's lower bound: `r(M) ≤ SR_{p-less}(M)`. -/
+theorem ashKnightRank_le_parameterlessScottRank :
+    ashKnightRank (L := L) M ≤ parameterlessScottRank (L := L) M :=
+  ashKnightRank_le (orbitsDefinableBySigmaInf_parameterlessScottRank M).bfLeStabilizes
+
+/-- Montalbán's upper bound: `SR_{p-less}(M) ≤ r(M) + 1`. -/
+theorem parameterlessScottRank_le_ashKnightRank_add_one :
+    parameterlessScottRank (L := L) M ≤ ashKnightRank (L := L) M + 1 :=
+  parameterlessScottRank_le (lt_of_le_of_lt bot_le (lt_add_one _))
+    (bfLeStabilizes_ashKnightRank M).orbitsDefinableBySigmaInf_add_one
+
+/-- The parameterless Scott rank of a countable structure over a finite relational language is
+countable. -/
+theorem parameterlessScottRank_lt_omega_one :
+    parameterlessScottRank (L := L) M < ω₁ :=
+  (parameterlessScottRank_le_ashKnightRank_add_one M).trans_lt
+    ((Cardinal.isSuccLimit_omega 1).add_one_lt (ashKnightRank_lt_omega_one M))
+
+end CountableFinite
+
+end ParameterlessRelational
+
+end TauCeti
+
+section PureSet
+
+open FirstOrder FirstOrder.Language TauCeti
+
+variable (M : Type w) [Language.empty.Structure M]
+
+/-- Every pure set has Ash–Knight rank `0`. -/
+@[simp]
+theorem TauCeti.ashKnightRank_empty : ashKnightRank (L := Language.empty) M = 0 := by
+  have h := ashKnightRank_le_two_mul_selfStabilizationOrdinal (L := Language.empty) M
+  rw [selfStabilizationOrdinal_eq_zero_of_forall_perm M (fun _ _ r => isEmptyElim r), mul_zero] at h
+  exact le_antisymm h bot_le
+
+/-- Every countable pure set has parameterless Scott rank `1`. -/
+@[simp]
+theorem TauCeti.parameterlessScottRank_empty [Countable M] :
+    parameterlessScottRank (L := Language.empty) M = 1 := by
+  have : Finite (Σ k, Language.empty.Relations k) := by
+    have : IsEmpty (Σ k, Language.empty.Relations k) := ⟨fun p => isEmptyElim p.2⟩
+    infer_instance
+  refine le_antisymm ?_ (one_le_parameterlessScottRank M)
+  have h := parameterlessScottRank_le_ashKnightRank_add_one (L := Language.empty) M
+  simpa only [ashKnightRank_empty, zero_add] using h
+
+end PureSet
+
+namespace FirstOrder.Language.Equiv
+
+open TauCeti
+
+variable {L : Language.{u, v}}
+variable {M : Type w} {N : Type w'} [L.Structure M] [L.Structure N]
+
+private theorem orbitsDefinableBySigmaInf_of_equiv {α : Ordinal.{o}}
+    (h : OrbitsDefinableBySigmaInf (L := L) M α) (e : M ≃[L] N) :
+    OrbitsDefinableBySigmaInf (L := L) N α := by
+  intro n a
+  obtain ⟨φ, hφ, hdef⟩ := h n (e.symm ∘ a)
+  refine ⟨φ, hφ, fun b => ?_⟩
+  have hreal : φ.Realize Empty.elim b ↔ φ.Realize Empty.elim (e.symm ∘ b) := by
+    have := StrongHomClass.realize_boundedFormulaInf e.symm φ (v := Empty.elim) (xs := b)
+    rw [Subsingleton.elim (e.symm ∘ (Empty.elim : Empty → N)) Empty.elim] at this
+    exact this.symm
+  rw [hreal, hdef]
+  constructor
+  · rintro ⟨σ, hσ⟩
+    refine ⟨e.comp (σ.comp e.symm), ?_⟩
+    ext i
+    have hi := congrFun hσ i
+    simpa only [Function.comp_apply, Equiv.comp_apply, e.apply_symm_apply] using congrArg e hi
+  · rintro ⟨τ, hτ⟩
+    refine ⟨e.symm.comp (τ.comp e), ?_⟩
+    ext i
+    have hi := congrFun hτ i
+    simpa only [Function.comp_apply, Equiv.comp_apply, e.apply_symm_apply] using
+      congrArg e.symm hi
+
+/-- `Σ^in_α`-definability of automorphism orbits is invariant under isomorphism. -/
+theorem orbitsDefinableBySigmaInf_iff (e : M ≃[L] N) {α : Ordinal.{o}} :
+    OrbitsDefinableBySigmaInf (L := L) M α ↔ OrbitsDefinableBySigmaInf (L := L) N α :=
+  ⟨fun h => orbitsDefinableBySigmaInf_of_equiv h e,
+   fun h => orbitsDefinableBySigmaInf_of_equiv h e.symm⟩
+
+/-- Montalbán's parameterless Scott rank is an isomorphism invariant. -/
+theorem parameterlessScottRank_eq {N : Type w} [L.Structure N] (e : M ≃[L] N) :
+    parameterlessScottRank (L := L) M = parameterlessScottRank (L := L) N := by
+  simp only [parameterlessScottRank_def, e.orbitsDefinableBySigmaInf_iff]
+
+variable [L.IsRelational]
+
+private theorem bfLeStabilizes_of_equiv {α : Ordinal.{o}}
+    (h : BFLeStabilizes (L := L) M α) (e : M ≃[L] N) : BFLeStabilizes (L := L) N α := by
+  intro n a b hab β
+  have hcomp_a : e ∘ (e.symm ∘ a) = a := funext fun i => e.apply_symm_apply (a i)
+  have hcomp_b : e ∘ (e.symm ∘ b) = b := funext fun i => e.apply_symm_apply (b i)
+  have hleft : BFLe (L := L) α n (e.symm ∘ a) a := by
+    have := e.bfLe α (e.symm ∘ a)
+    rwa [hcomp_a] at this
+  have hright : BFLe (L := L) α n b (e.symm ∘ b) := e.symm.bfLe α b
+  have hmid : BFLe (L := L) β n (e.symm ∘ a) (e.symm ∘ b) :=
+    h n _ _ (hleft.trans (hab.trans hright)) β
+  have hleft' : BFLe (L := L) β n a (e.symm ∘ a) := e.symm.bfLe β a
+  have hright' : BFLe (L := L) β n (e.symm ∘ b) b := by
+    have := e.bfLe β (e.symm ∘ b)
+    rwa [hcomp_b] at this
+  exact hleft'.trans (hmid.trans hright')
+
+/-- `BFLe`-stabilization at a level is invariant under isomorphism. -/
+theorem bfLeStabilizes_iff (e : M ≃[L] N) {α : Ordinal.{o}} :
+    BFLeStabilizes (L := L) M α ↔ BFLeStabilizes (L := L) N α :=
+  ⟨fun h => bfLeStabilizes_of_equiv h e, fun h => bfLeStabilizes_of_equiv h e.symm⟩
+
+/-- Ash–Knight's rank is an isomorphism invariant. -/
+theorem ashKnightRank_eq {N : Type w} [L.Structure N] (e : M ≃[L] N) :
+    ashKnightRank (L := L) M = ashKnightRank (L := L) N := by
+  simp only [ashKnightRank_def, e.bfLeStabilizes_iff]
+
+end FirstOrder.Language.Equiv
