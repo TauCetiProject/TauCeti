@@ -179,7 +179,7 @@ omit [ParacompactSpace X] [RegularSpace X] in
 /-- The projection to a spectral subbundle for the operator `(a + b)⁻¹ a`, with restriction `S`,
 intertwines the clutching isomorphisms `zᵏ (z a + b)` and `zᵏ (z S + (1 - S))`. -/
 private theorem pullbackMap_spectralRetract_r_comp_trans_circlePowIso_hom {a b : E ⟶ F}
-    [IsIso (linearPencilHom a b)]
+    [IsIso (a + b)]
     {φ : E.pullback (ContinuousMap.fst : C(X × Circle, X)) ≅ F.pullback .fst}
     (hφ : φ.hom = linearPencilHom a b) {U : Set ℂ}
     (hU : SpectrumAvoids (pencilOperator a b) (frontier U))
