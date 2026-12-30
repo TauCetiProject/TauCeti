@@ -12,6 +12,8 @@ public import TauCeti.RingTheory.LaurentSeries.Derivative
 public import Mathlib.Algebra.Lie.Derivation.BaseChange
 -- Private: the dual numbers appear only in the construction below, never in a statement.
 import Mathlib.Algebra.DualNumber
+import TauCeti.Algebra.Lie.BaseChange.Basic
+import TauCeti.Algebra.Lie.InvariantForm.Basic
 
 /-!
 # Vector fields and the degree derivation on currents and level enveloping algebras
@@ -75,8 +77,9 @@ the dual numbers, as in `TauCeti.UniversalEnvelopingAlgebra.envelopingDerivation
 * `TauCeti.CurrentAlgebra.residuePairing_eq_residueProductPairing`: the residue pairing is the
   residue product pairing against the derivative `d/dt`.
 * `TauCeti.CurrentAlgebra.residueProductPairing_vectorFieldDerivation_one_left` and
-  `TauCeti.CurrentAlgebra.residueProductPairing_smul_vectorFieldDerivation_add_lie_left`:
-  integration by parts, and the residue product pairing with a covariant derivative.
+  `TauCeti.CurrentAlgebra.relativeResidueProductPairing_smul_vectorFieldDerivation_add_lie_left`:
+  integration by parts, and the residue product pairing with a covariant derivative, for a
+  connection over a commutative `R`-algebra.
 * `TauCeti.CurrentAlgebra.vectorFieldEnvelopingDerivation_envelopingι`: the lift acts by `h d/dt`
   on the current generators.
 * `TauCeti.CurrentAlgebra.lie_vectorFieldDerivation` and
@@ -267,16 +270,28 @@ theorem residueProductPairing_vectorFieldDerivation_one_left (Φ : LinearMap.Bil
       simpa using congr($h * Φ x y)
 
 /-- **The covariant derivative and the residue pairings.** For an invariant form `Φ`, a scalar `c`
-and currents `A`, `u` and `v`,
-`Res Φ(c u' + [A, u], v) dt = Res Φ(A, [u, v]) dt - c Res Φ(u, dv)`. -/
-theorem residueProductPairing_smul_vectorFieldDerivation_add_lie_left
-    {Φ : LinearMap.BilinForm R L} (hΦ : Φ.lieInvariant L) (c : R) (A u v : C) :
-    residueProductPairing R L Φ (c • vectorFieldDerivation R L 1 u + ⁅A, u⁆) v =
-      residueProductPairing R L Φ A ⁅u, v⁆ - c * residuePairing R L Φ u v := by
-  have h : residueProductPairing R L Φ ⁅A, u⁆ v = residueProductPairing R L Φ A ⁅u, v⁆ := by
-    rw [← lie_skew, map_neg, LinearMap.neg_apply, lieInvariant_residueProductPairing R L hΦ,
-      neg_neg]
-  simp [h, residueProductPairing_vectorFieldDerivation_one_left, neg_add_eq_sub]
+of a commutative `R`-algebra `S`, a current `A` over `S` and currents `u` and `v` over `R`,
+`Res Φ(c u' + [A, u], v) dt = Res Φ(A, [u, v]) dt - c Res Φ(u, dv)`. On the left `u` and `u'` are
+regarded as currents over `S`. -/
+theorem relativeResidueProductPairing_smul_vectorFieldDerivation_add_lie_left
+    {Φ : LinearMap.BilinForm R L} (hΦ : Φ.lieInvariant L) {S : Type*} [CommRing S] [Algebra R S]
+    (c : S) (A : S⸨X⸩ ⊗[R] L) (u v : C) :
+    relativeResidueProductPairing Φ S
+        (c • LieAlgebra.ExtendScalars.map (HahnSeries.mapAlgHom (Algebra.ofId R S)) LieHom.id
+            (vectorFieldDerivation R L 1 u) +
+          ⁅A, LieAlgebra.ExtendScalars.map (HahnSeries.mapAlgHom (Algebra.ofId R S)) LieHom.id u⁆)
+        v =
+      relativeResidueProductPairing Φ S A ⁅u, v⁆ -
+        c * algebraMap R S (residuePairing R L Φ u v) := by
+  -- The invariance of the `S⸨X⸩`-bilinear extension of `Φ`.
+  have h : relativeResidueProductPairing Φ S ⁅A, LieAlgebra.ExtendScalars.map
+      (HahnSeries.mapAlgHom (Algebra.ofId R S)) LieHom.id u⁆ v =
+        relativeResidueProductPairing Φ S A ⁅u, v⁆ := by
+    rw [← lie_skew, map_neg, LinearMap.neg_apply]
+    simp only [relativeResidueProductPairing_apply,
+      ← LieAlgebra.ExtendScalars.map_lieHomId_eq_rTensor, LieHom.map_lie, hΦ.baseChange S⸨X⸩ _ A,
+      HahnSeries.coeff_neg, neg_neg]
+  simp [h, residueProductPairing_vectorFieldDerivation_one_left, neg_add_eq_sub, Algebra.ofId_apply]
 
 /-- **Monomial vector fields on modes**: `tᵐ d/dt` sends `x_n = r tⁿ ⊗ x` to `n x_{m + n - 1}`. -/
 theorem vectorFieldDerivation_single_single_tmul (m n : ℤ) (r : R) (x : L) :

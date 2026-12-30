@@ -401,9 +401,6 @@ private theorem extensionAction_ofProd (p : P) (z : ZP) :
       loopAction hφ p + algebraMap R _ (a * TrivialLieModule.equiv R P R z) := by
   simp [extensionAction, Algebra.smul_def, mul_comm a]
 
-private theorem extensionAction_comp_section : extensionAction hφ hΦ hΦs ∘ₗ sP = loopAction hφ :=
-  LinearMap.ext fun p ↦ by simp [extensionAction_ofProd]
-
 private theorem extensionAction_lie (X Y : ofTwoCocycle cP) :
     extensionAction hφ hΦ hΦs ⁅X, Y⁆ =
       extensionAction hφ hΦ hΦs X * extensionAction hφ hΦ hΦs Y -
@@ -433,7 +430,7 @@ private theorem toLinearMap_extensionLieHom :
 
 private theorem isLoopSmooth_extensionLieHom :
     IsLoopSmooth ((extensionLieHom hφ hΦ hΦs).toLinearMap ∘ₗ sP) := by
-  rw [toLinearMap_extensionLieHom, extensionAction_comp_section]
+  rw [toLinearMap_extensionLieHom, extensionAction, ofTwoCocycle.extendLinearMap_comp_inl]
   exact isLoopSmooth_loopAction hφ
 
 /-- The level enveloping algebra acts on the bounded subspace, through the extension of the
@@ -461,8 +458,8 @@ private theorem envelopingHom_envelopingι_single (n : ℤ) (x : L) :
   have h := extendAction_ofLoop ((extensionLieHom hφ hΦ hΦs).toLinearMap ∘ₗ sP)
     (isLoopSmooth_extensionLieHom hφ hΦ hΦs) (AddMonoidAlgebra.single n 1 ⊗ₜ x)
   rw [ofLoop_tmul, LaurentPolynomial.toLaurentSeries_single] at h
-  rw [envelopingHom_envelopingι, h, toLinearMap_extensionLieHom, extensionAction_comp_section,
-    loopAction_single_tmul]
+  rw [envelopingHom_envelopingι, h, toLinearMap_extensionLieHom, extensionAction,
+    ofTwoCocycle.extendLinearMap_comp_inl, loopAction_single_tmul]
 
 /-- The currents of nonnegative order kill the vacuum. -/
 private theorem envelopingHom_envelopingι_apply_vacuum {u : currentAlgebra R L}
@@ -472,7 +469,8 @@ private theorem envelopingHom_envelopingι_apply_vacuum {u : currentAlgebra R L}
   have hvac : ∀ n : ℤ, 0 ≤ n → ∀ x : L, ((extensionLieHom hφ hΦ hΦs).toLinearMap ∘ₗ sP)
       (AddMonoidAlgebra.single n 1 ⊗ₜ x) ⟨B.vacuum, vacuum_mem_boundedSubmodule⟩ = 0 :=
     fun n hn x ↦ by
-      rw [toLinearMap_extensionLieHom, extensionAction_comp_section, loopAction_single_tmul]
+      rw [toLinearMap_extensionLieHom, extensionAction, ofTwoCocycle.extendLinearMap_comp_inl,
+        loopAction_single_tmul]
       ext
       rw [coe_boundedMode_apply, B.ncoeff_field_apply_vacuum_of_nonneg _ _ hn,
         ZeroMemClass.coe_zero]

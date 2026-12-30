@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.Current.ContinuousDual
 public import TauCeti.Algebra.Lie.Current.MaurerCartan.Lift
 public import TauCeti.Algebra.Lie.Extension.Topology
 public import TauCeti.Algebra.Lie.InvariantForm.Basic
+import TauCeti.Algebra.Lie.BaseChange.Basic
 import TauCeti.LinearAlgebra.PerfectPairing.BaseChange
 
 /-!
@@ -166,6 +167,22 @@ theorem affineFunctional_injective
     simpa using DFunLike.congr_fun hp (ofProd cκ (x, 0))
   · simpa using DFunLike.congr_fun hp (centralElement cκ)
 
+/-- **The functional of `(A, c)` on a bracket.** For `v` over the current `x` and `w` over the
+current `y`, the value at `⁅v, w⁆` is `Res κ(c x' + [A, x], y) dt`, where `x` and `x'` are regarded
+as currents over `S`. For `c = 1` the current `x' + [A, x]` is the covariant derivative of `x`. -/
+theorem affineFunctional_lie (p : (S⸨X⸩ ⊗[k] L) × S) (v w : ĝ) :
+    affineFunctional hκ hκs p ⁅v, w⁆ =
+      relativeResidueProductPairing κ S
+        (p.2 • LieAlgebra.ExtendScalars.map (HahnSeries.mapAlgHom (Algebra.ofId k S)) LieHom.id
+            (vectorFieldDerivation k L 1 (proj cκ v)) +
+          ⁅p.1, LieAlgebra.ExtendScalars.map (HahnSeries.mapAlgHom (Algebra.ofId k S)) LieHom.id
+            (proj cκ v)⁆) (proj cκ w) := by
+  obtain ⟨⟨x, a⟩, rfl⟩ := (ofProd cκ).surjective v
+  obtain ⟨⟨y, b⟩, rfl⟩ := (ofProd cκ).surjective w
+  rw [relativeResidueProductPairing_smul_vectorFieldDerivation_add_lie_left hκ]
+  simp [affineFunctional_apply, LieAlgebra.bracket_ofTwoCocycle, trivial_lie_zero, sub_eq_add_neg,
+    mul_comm p.2, Algebra.smul_def]
+
 end Functional
 
 /-! ### The continuous dual of the extension -/
@@ -299,19 +316,6 @@ section Coadjoint
 
 variable [TopologicalSpace k] [ContinuousAdd k] [ContinuousConstSMul k k]
 
-/-- **The functional of `(A, c)` on a bracket.** For `v` over the current `x` and `w` over the
-current `y`, the value at `⁅v, w⁆` is `Res κ(c x' + [A, x], y) dt`. For `c = 1` the current
-`x' + [A, x]` is the covariant derivative of `x`. -/
-theorem affineFunctional_lie (p : C × k) (v w : ĝ) :
-    affineFunctional hκ hκs p ⁅v, w⁆ =
-      residueProductPairing k L κ
-        (p.2 • vectorFieldDerivation k L 1 (proj cκ v) + ⁅p.1, proj cκ v⁆) (proj cκ w) := by
-  obtain ⟨⟨x, a⟩, rfl⟩ := (ofProd cκ).surjective v
-  obtain ⟨⟨y, b⟩, rfl⟩ := (ofProd cκ).surjective w
-  rw [residueProductPairing_smul_vectorFieldDerivation_add_lie_left hκ]
-  simp [affineFunctional_apply, LieAlgebra.bracket_ofTwoCocycle, trivial_lie_zero, sub_eq_add_neg,
-    mul_comm p.2]
-
 /-- **The coadjoint action is the infinitesimal gauge action.** An element `v` of the central
 extension over the current `x` carries the functional of `(A, c)` to that of `([x, A] - c x', 0)`.
 For `c = 1` the current `[x, A] - x'` is the motion of the connection `d + A dt` under the
@@ -325,9 +329,9 @@ theorem lie_affineFunctional (p : C × k) (v : ĝ) :
       -residueProductPairing k L κ ⁅proj cκ v, p.1⁆ (proj cκ w) := by
     rw [← lie_skew, map_neg, LinearMap.neg_apply]
   rw [Dual.lie_apply, ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe,
-    affineFunctional_lie, affineFunctional_apply, relativeResidueProductPairing_self]
-  simp only [map_add, map_sub, map_smul, LinearMap.add_apply, LinearMap.sub_apply, h, smul_zero]
-  ring
+    affineFunctional_lie, affineFunctional_apply]
+  simp [-LieAlgebra.ofTwoCocycle.proj_apply, LieAlgebra.ExtendScalars.map_lieHomId_eq_rTensor,
+    HahnSeries.mapAlgHom_id, h, sub_eq_add_neg]
 
 /-- **The lift of a Maurer–Cartan pair acts by a gauge transformation.** Let `(φ, θ)` be a
 Maurer–Cartan pair for `-κ`, such as the adjoint action and the logarithmic derivative of a loop

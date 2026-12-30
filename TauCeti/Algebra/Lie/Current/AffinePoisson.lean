@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Regular
 public import TauCeti.RingTheory.Poisson.LaurentCoordinateAlgebra
 public import TauCeti.RingTheory.Poisson.LiePoisson
 public import TauCeti.RingTheory.Poisson.Reduction
+import TauCeti.Algebra.Lie.BaseChange.Basic
 import TauCeti.Algebra.Lie.Current.PairingTopology
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 import TauCeti.LinearAlgebra.Dual.Basis
@@ -75,7 +76,8 @@ topology on `S`.
   `TauCeti.CurrentAlgebra.evalConnection_hamiltonian_eq_relativeResidueProductPairing`:
   `H_x(A) = Res κ(A, x) dt`, over `k` and over a commutative `k`-algebra.
 * `TauCeti.CurrentAlgebra.evalConnection_affinePoisson_hamiltonian_hamiltonian`: the bracket at a
-  connection.
+  connection, with values in a commutative `k`-algebra in
+  `evalConnection_affinePoisson_hamiltonian_hamiltonian_eq_relativeResidueProductPairing`.
 * `TauCeti.CurrentAlgebra.evalFirstOrder_vectorFieldDerivation_add_lie`: the Hamiltonian vector
   field of `H_x`.
 * `TauCeti.CurrentAlgebra.evalConnection_map`: evaluation is natural in the coefficient algebra, and
@@ -714,12 +716,26 @@ theorem evalConnection_hamiltonian (A x : currentAlgebra k L) :
 
 variable {κ} (hκ : κ.lieInvariant L) (hκs : κ.IsSymm)
 
+/-- **The bracket at a connection** `d + A dt` over a commutative `k`-algebra `S` is
+`{H_x, H_y}(A) = Res κ(x' + [A, x], y) dt`, where `x` and `x'` are regarded as currents over `S`. -/
+theorem evalConnection_affinePoisson_hamiltonian_hamiltonian_eq_relativeResidueProductPairing
+    {S : Type*} [CommRing S] [Algebra k S] (A : S⸨X⸩ ⊗[k] L) (x y : currentAlgebra k L) :
+    evalConnection b κ A (affinePoisson b hκ hκs (hamiltonian b x) (hamiltonian b y)) =
+      relativeResidueProductPairing κ S
+        (LieAlgebra.ExtendScalars.map (HahnSeries.mapAlgHom (Algebra.ofId k S)) LieHom.id
+            (vectorFieldDerivation k L 1 x) +
+          ⁅A, LieAlgebra.ExtendScalars.map (HahnSeries.mapAlgHom (Algebra.ofId k S)) LieHom.id x⁆)
+        y := by
+  simpa using
+    (relativeResidueProductPairing_smul_vectorFieldDerivation_add_lie_left hκ 1 A x y).symm
+
 /-- **The bracket at a connection**: `{H_x, H_y}(A) = Res κ([A, x] + x', y) dt`. -/
 theorem evalConnection_affinePoisson_hamiltonian_hamiltonian (A x y : currentAlgebra k L) :
     evalConnection b κ A (affinePoisson b hκ hκs (hamiltonian b x) (hamiltonian b y)) =
       residueProductPairing k L κ (vectorFieldDerivation k L 1 x + ⁅A, x⁆) y := by
-  simpa using
-    (residueProductPairing_smul_vectorFieldDerivation_add_lie_left hκ 1 A x y).symm
+  simpa [LieAlgebra.ExtendScalars.map_lieHomId_eq_rTensor, HahnSeries.mapAlgHom_id] using
+    evalConnection_affinePoisson_hamiltonian_hamiltonian_eq_relativeResidueProductPairing
+      b hκ hκs A x y
 
 /-- **The Hamiltonian vector field of `H_x` is the covariant derivative of `x`.** For every
 function `f` on connections,
