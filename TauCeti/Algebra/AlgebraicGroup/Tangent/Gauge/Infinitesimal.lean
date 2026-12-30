@@ -83,8 +83,8 @@ action of the loop group on the affine Kac–Moody algebra.
 * `Derivation.tangentDeriv_lie`: the Leibniz rule for the bracket.
 * `Derivation.lie_tangentDeriv`: the derivative along a commutator of derivations.
 * `Derivation.mapValue_tangentDeriv`: naturality in the coefficient algebra.
-* `Derivation.mapValue_firstOrderAut`: the automorphism `1 + s D` of `B` acts on tangent vectors by
-  `x ↦ x + s x′`.
+* `Derivation.mapValue_firstOrderAlgEquiv`: the automorphism `1 + s D` of `B` acts on tangent
+  vectors by `x ↦ x + s x′`.
 * `Derivation.toConv_algEquivSelf_comp_tangentDeriv` and
   `Derivation.toConv_algEquivSelf_comp_adConnection`: the derivative of tangent vectors and the
   adjoint connection, read in the convolution algebra of maps `H → B`.
@@ -215,9 +215,9 @@ theorem mapValue_tangentDeriv {C : Type*} [CommRing C] [Algebra R C] (f : B →�
 
 /-- **First-order automorphisms on tangent vectors**: the automorphism `1 + s D` of the coefficient
 algebra sends `x` to `x + s x′`, for the derivative `x′` along `D`. -/
-theorem mapValue_firstOrderAut {s : B} (hs : s * s = 0) (hd : s * D s = 0)
+theorem mapValue_firstOrderAlgEquiv {s : B} (hs : s * s = 0) (hd : s * D s = 0)
     (x : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
-    mapValue (firstOrderAut s hs D hd : B →ₐ[R] B) x = x + s • D.tangentDeriv x := by
+    mapValue (firstOrderAlgEquiv s hs D hd : B →ₐ[R] B) x = x + s • D.tangentDeriv x := by
   refine Derivation.ext fun a ↦ (Bialgebra.CounitAlgebra.algEquivSelf R H B).injective ?_
   rw [mapValue_apply, Bialgebra.CounitAlgebra.algEquivSelf_map, add_apply, map_add,
     algEquivSelf_derivation_smul_apply, algEquivSelf_tangentDeriv_apply]
@@ -229,7 +229,7 @@ theorem mapValue_toDualNumberAut_mapValue_inlAlgHom
     (x : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
     mapValue (D.toDualNumberAut : B[ε] →ₐ[R] B[ε]) (mapValue (inlAlgHom R B B) x) =
       dualNumberTangentEquiv (x, D.tangentDeriv x) := by
-  rw [← firstOrderAut_eps_mapCoeffsToDualNumber, mapValue_firstOrderAut,
+  rw [← firstOrderAlgEquiv_eps_mapCoeffsToDualNumber, mapValue_firstOrderAlgEquiv,
     dualNumberTangentEquiv_apply, mapValue_tangentDeriv D (inlAlgHom R B B) D.mapCoeffsToDualNumber
       (by simp)]
 

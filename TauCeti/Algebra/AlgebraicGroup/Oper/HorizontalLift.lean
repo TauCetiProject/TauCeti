@@ -133,11 +133,13 @@ theorem unipotentReduction_injective_iff :
   · have h0 := h ⟨⟨x, 0⟩, mk_zero_mem_isomonodromyAlgebroid_iff.mpr hxA⟩ <| by
       rw [unipotentReduction_apply, Prod.mk_eq_zero, Submodule.Quotient.mk_eq_zero, neg_mem_iff]
       exact ⟨hx, rfl⟩
-    exact congrArg (fun z ↦ z.val.left) h0
+    simpa using congrArg (fun z ↦ z.val.left) h0
   · rw [unipotentReduction_apply, Prod.mk_eq_zero, Submodule.Quotient.mk_eq_zero, neg_mem_iff] at hz
     have hz' := (mem_isomonodromyAlgebroid_iff.mp z.prop).2
     rw [hz.2, zero_tangentDeriv, LinearMap.zero_apply] at hz'
-    exact Subtype.ext (SemiDirectSum.ext (h _ hz.1 hz'.symm) hz.2)
+    refine Subtype.ext ?_
+    rw [ZeroMemClass.coe_zero, SemiDirectSum.zero_eq_mk]
+    exact SemiDirectSum.ext (h _ hz.1 hz'.symm) hz.2
 
 variable (hodd : ∀ χ : Multiplicative M,
   DiagonalizableGroup.pairing χ (P.twoWeylCocharacter b) = -1 →

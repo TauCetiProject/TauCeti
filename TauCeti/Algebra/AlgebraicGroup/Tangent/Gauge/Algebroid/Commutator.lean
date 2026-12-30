@@ -30,11 +30,11 @@ transported to the target of the preceding one, have the gauge product
 
 `1 + s t (-⁅x, y⁆ + ∂y - ∂'x)`
 
-(`Derivation.mapValue_commutatorElement_firstOrderAut_mul_firstOrderPoint`). This product is the
-inverse of the component in `G(B)` of the commutator `⁅1 + s z, 1 + t w⁆`. If `z` and `w` belong to
-the isomonodromy algebroid of a connection `D + A` and `D s = D t = 0`, then `1 + s z` and `1 + t w`
-are symmetries of `D + A` (`Derivation.firstOrderPair_mem_symmetryGroup`), and the product is
-the label of their commutator path in the gauge groupoid
+(`Derivation.mapValue_commutatorElement_firstOrderAlgEquiv_mul_firstOrderPoint`). This product is
+the inverse of the component in `G(B)` of the commutator `⁅1 + s z, 1 + t w⁆`. If `z` and `w` belong
+to the isomonodromy algebroid of a connection `D + A` and `D s = D t = 0`, then `1 + s z` and
+`1 + t w` are symmetries of `D + A` (`Derivation.firstOrderPair_mem_symmetryGroup`), and the product
+is the label of their commutator path in the gauge groupoid
 (`Derivation.gauge_symmetryHom_commutatorElement_firstOrderPair`).
 
 The derivatives of the labels come from the transport. Without them, for constant labels, the
@@ -50,7 +50,7 @@ of `Lie(G)`.
 ## Main results
 
 * `Derivation.commutatorElement_firstOrderPair`: the commutator of first-order pairs.
-* `Derivation.mapValue_commutatorElement_firstOrderAut_mul_firstOrderPoint`,
+* `Derivation.mapValue_commutatorElement_firstOrderAlgEquiv_mul_firstOrderPoint`,
   `Derivation.inv_mul_inv_mul_firstOrderPoint`: the mixed gauge product, for general and for
   constant gauge labels.
 * `Derivation.gauge_symmetryHom_commutatorElement_firstOrderPair`: the label of the commutator path
@@ -92,19 +92,19 @@ theorem commutatorElement_firstOrderPair (hzs : s * z.right s = 0) (hzt : s * z.
   have hds := mul_mul_commutator_apply_left_eq_zero hzs hzt hws
   have hdt := mul_mul_commutator_apply_right_eq_zero hzt hws hwt
   have hl := commutatorElement_firstOrderPoint s hs ht z.left w.left
-  have hr := commutatorElement_firstOrderAut hs ht hzs hzt hws hwt
+  have hr := commutatorElement_firstOrderAlgEquiv hs ht hzs hzt hws hwt
   rw [commutatorElement_def, mul_inv_eq_iff_eq_mul, mul_inv_eq_iff_eq_mul, mul_assoc] at hl hr ⊢
   refine SemidirectProduct.ext ?_ (by simpa using hr)
   -- `1 + s ∂` moves `1 + t Y` by `1 + s t ∂Y` and `1 + t ∂'` moves `1 + s X` by `1 + s t ∂'X`. All
   -- points with parameter `s t` commute with the others and are fixed by `1 + s t ⁅∂, ∂'⁆`.
   simp only [SemidirectProduct.mul_left, firstOrderPair_left, firstOrderPair_right,
     AlgEquiv.mapValueMulAut_apply_apply, lie_semiDirectSum_tangentLieHom]
-  rw [mapValue_firstOrderAut_firstOrderPoint s hs ht z.right _ hzt,
-    mapValue_firstOrderAut_firstOrderPoint t ht hs w.right _ hws, map_mul, map_mul,
-    mapValue_firstOrderAut_firstOrderPoint_of_mul_eq_zero _ hsts ht _ _ hdt hst,
-    mapValue_firstOrderAut_firstOrderPoint_of_mul_eq_zero _ hsts hs _ _ hds hts]
+  rw [mapValue_firstOrderAlgEquiv_firstOrderPoint s hs ht z.right _ hzt,
+    mapValue_firstOrderAlgEquiv_firstOrderPoint t ht hs w.right _ hws, map_mul, map_mul,
+    mapValue_firstOrderAlgEquiv_firstOrderPoint_of_mul_eq_zero _ hsts ht _ _ hdt hst,
+    mapValue_firstOrderAlgEquiv_firstOrderPoint_of_mul_eq_zero _ hsts hs _ _ hds hts]
   simp only [mul_comm t s]
-  rw [mapValue_firstOrderAut_firstOrderPoint_of_mul_eq_zero _ hsts hsts _ _
+  rw [mapValue_firstOrderAlgEquiv_firstOrderPoint_of_mul_eq_zero _ hsts hsts _ _
       (mul_mul_commutator_apply_mul_eq_zero hzs hzt hws hwt) hsts, sub_eq_add_neg,
     firstOrderPoint_add, firstOrderPoint_add, firstOrderPoint_neg,
     ← mul_assoc (firstOrderPoint s hs z.left), hl]
@@ -121,12 +121,12 @@ so that the first steps are `1 + s x` over `σ = 1 + s d` and `1 + t y` over `τ
 and `t d'` kill the square-zero parameters `s` and `t`, then the product of the labels of the four
 composable steps `x`, `y`, `-x`, `-y`, each transported to the target of the preceding one, is
 `1 + s t (-⁅x, y⁆ + d y - d' x)`. -/
-theorem mapValue_commutatorElement_firstOrderAut_mul_firstOrderPoint
+theorem mapValue_commutatorElement_firstOrderAlgEquiv_mul_firstOrderPoint
     (x y : Derivation R H (Bialgebra.CounitAlgebra R H B))
     {d d' : Derivation R B B} (hds : s * d s = 0) (hdt : s * d t = 0) (hds' : t * d' s = 0)
     (hdt' : t * d' t = 0) :
-    letI σ := firstOrderAut s hs d hds
-    letI τ := firstOrderAut t ht d' hdt'
+    letI σ := firstOrderAlgEquiv s hs d hds
+    letI τ := firstOrderAlgEquiv t ht d' hdt'
     AlgHom.mapValue ((⁅σ, τ⁆ : B ≃ₐ[R] B) : B →ₐ[R] B) (firstOrderPoint t ht y)⁻¹ *
         AlgHom.mapValue ((σ * τ * σ⁻¹ : B ≃ₐ[R] B) : B →ₐ[R] B) (firstOrderPoint s hs x)⁻¹ *
           AlgHom.mapValue (σ : B →ₐ[R] B) (firstOrderPoint t ht y) * firstOrderPoint s hs x =
@@ -206,7 +206,7 @@ theorem firstOrderPair_eps_semiDirectSumDualNumberMap :
       ⟨z.left.dualNumberPoint, z.right.toDualNumberAut⟩ := by
   refine SemidirectProduct.ext ?_ ?_
   · simp [firstOrderPoint_eps_mapValue_inlAlgHom]
-  · simp [firstOrderAut_eps_mapCoeffsToDualNumber]
+  · simp [firstOrderAlgEquiv_eps_mapCoeffsToDualNumber]
 
 /-- Different pairs over `B` have different constant extensions to `B[ε]`. -/
 theorem semiDirectSumDualNumberMap_injective :
@@ -253,7 +253,7 @@ theorem firstOrderPair_inl_eps_mul_eps_injective :
     exact dualNumberPoint_injective (AlgHom.mapValue_injective (epsMulEpsAlgHom_injective R B) h')
   · have h' := DFunLike.congr_fun (congrArg (·.right) h) (epsMulEpsAlgHom R B (inl b))
     simp only [firstOrderPair_right, semiDirectSumDualNumberMap_apply,
-      firstOrderAut_inl_eps_mul_eps_epsMulEpsAlgHom] at h'
+      firstOrderAlgEquiv_inl_eps_mul_eps_epsMulEpsAlgHom] at h'
     simpa using congrArg snd (epsMulEpsAlgHom_injective R B h')
 
 /-- **The commutator characterizes the bracket**: `v = ⁅z, w⁆` exactly when `1 + ε₁ ε₂ v` is the

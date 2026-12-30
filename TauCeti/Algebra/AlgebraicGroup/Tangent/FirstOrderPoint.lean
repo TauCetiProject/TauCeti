@@ -146,22 +146,22 @@ theorem firstOrderPoint_inl_eps_mul_eps_mapValue_inlAlgHom
 
 /-- The automorphism `1 + s d` carries the point `1 + t y` to `(1 + t y) (1 + s t y′)`, for the
 derivative `y′` along `d`, when `s * d t = 0`. -/
-theorem mapValue_firstOrderAut_firstOrderPoint {t : B} (ht : t * t = 0) (d : Derivation R B B)
+theorem mapValue_firstOrderAlgEquiv_firstOrderPoint {t : B} (ht : t * t = 0) (d : Derivation R B B)
     (hd : s * d s = 0) (hdt : s * d t = 0) (y : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
-    AlgHom.mapValue (firstOrderAut s hs d hd : B →ₐ[R] B) (firstOrderPoint t ht y) =
+    AlgHom.mapValue (firstOrderAlgEquiv s hs d hd : B →ₐ[R] B) (firstOrderPoint t ht y) =
       firstOrderPoint t ht y *
         firstOrderPoint (s * t) (by rw [mul_mul_mul_comm, hs, zero_mul]) (d.tangentDeriv y) := by
-  have h : firstOrderAut s hs d hd t = t := by simp [hdt]
-  simp only [mapValue_firstOrderPoint, AlgEquiv.coe_toAlgHom, h, mapValue_firstOrderAut,
+  have h : firstOrderAlgEquiv s hs d hd t = t := by simp [hdt]
+  simp only [mapValue_firstOrderPoint, AlgEquiv.coe_toAlgHom, h, mapValue_firstOrderAlgEquiv,
     firstOrderPoint_add, firstOrderPoint_smul, mul_comm t s]
 
 /-- The automorphism `1 + s d` fixes the point `1 + t y` when `s * d t = 0` and `s * t = 0`. -/
-theorem mapValue_firstOrderAut_firstOrderPoint_of_mul_eq_zero {t : B} (ht : t * t = 0)
+theorem mapValue_firstOrderAlgEquiv_firstOrderPoint_of_mul_eq_zero {t : B} (ht : t * t = 0)
     (d : Derivation R B B) (hd : s * d s = 0) (hdt : s * d t = 0) (hst : s * t = 0)
     (y : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
-    AlgHom.mapValue (firstOrderAut s hs d hd : B →ₐ[R] B) (firstOrderPoint t ht y) =
+    AlgHom.mapValue (firstOrderAlgEquiv s hs d hd : B →ₐ[R] B) (firstOrderPoint t ht y) =
       firstOrderPoint t ht y := by
-  rw [mapValue_firstOrderAut_firstOrderPoint s hs ht d hd hdt]
+  rw [mapValue_firstOrderAlgEquiv_firstOrderPoint s hs ht d hd hdt]
   simp only [hst, firstOrderPoint_zero_left, mul_one]
 
 /-- First-order points are natural in the group: the homomorphism given by `φ : H' →ₐc[R] H` carries

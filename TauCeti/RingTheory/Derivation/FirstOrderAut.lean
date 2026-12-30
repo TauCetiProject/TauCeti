@@ -16,9 +16,9 @@ import Mathlib.Tactic.LinearCombination
 
 Let `d` be an `R`-derivation of a commutative `R`-algebra `A` and let `s ∈ A` have square zero, with
 `s * d s = 0`. Then `a ↦ a + s * d a` is an automorphism of the `R`-algebra `A`, the first-order
-automorphism `1 + s d` (`Derivation.firstOrderAut`). For two parameters `s` and `t` that are
+automorphism `1 + s d` (`Derivation.firstOrderAlgEquiv`). For two parameters `s` and `t` that are
 killed by both `s d` and `t d'` the group commutator is `⁅1 + s d, 1 + t d'⁆ = 1 + s t ⁅d, d'⁆`
-(`Derivation.commutatorElement_firstOrderAut`).
+(`Derivation.commutatorElement_firstOrderAlgEquiv`).
 
 For `A = B[ε]`, `s = ε` and a derivation of `B` extended coefficientwise this is the infinitesimal
 automorphism `Derivation.toDualNumberAut`. The automorphism
@@ -28,15 +28,17 @@ base ring stays `R` when infinitesimal parameters are adjoined to `A`.
 
 ## Main definitions
 
-* `Derivation.firstOrderAut s hs d hd`: the automorphism `1 + s d`.
+* `Derivation.firstOrderAlgEquiv s hs d hd`: the automorphism `1 + s d`.
 
 ## Main results
 
-* `Derivation.firstOrderAut_add`: `1 + s (d + d') = (1 + s d) (1 + s d')`.
-* `Derivation.firstOrderAut_eps_mapCoeffsToDualNumber`: the comparison with the infinitesimal
-  automorphisms of the dual numbers. `Derivation.firstOrderAut_inl_eps_mul_eps_epsMulEpsAlgHom` is
-  the version for the parameter `ε₁ ε₂` of `A[ε₁, ε₂]`.
-* `Derivation.commutatorElement_firstOrderAut`: the commutator of two first-order automorphisms.
+* `Derivation.firstOrderAlgEquiv_add`: `1 + s (d + d') = (1 + s d) (1 + s d')`.
+* `Derivation.firstOrderAlgEquiv_eps_mapCoeffsToDualNumber`: the comparison with the infinitesimal
+  automorphisms of the dual numbers.
+* `Derivation.firstOrderAlgEquiv_inl_eps_mul_eps_epsMulEpsAlgHom`: the version for the parameter
+  `ε₁ ε₂` of `A[ε₁, ε₂]`.
+* `Derivation.commutatorElement_firstOrderAlgEquiv`: the commutator of two first-order
+  automorphisms.
 
 ## References
 
@@ -54,7 +56,7 @@ variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
 
 /-- **The first-order automorphism** `1 + s d`, `a ↦ a + s * d a`, of a derivation `d`, for `s` of
 square zero with `s * d s = 0`. Its inverse is `1 - s d`. -/
-def firstOrderAut (s : A) (hs : s * s = 0) (d : Derivation R A A) (hd : s * d s = 0) :
+def firstOrderAlgEquiv (s : A) (hs : s * s = 0) (d : Derivation R A A) (hd : s * d s = 0) :
     A ≃ₐ[R] A where
   toFun a := a + s * d a
   invFun a := a - s * d a
@@ -73,72 +75,72 @@ def firstOrderAut (s : A) (hs : s * s = 0) (d : Derivation R A A) (hd : s * d s 
 variable (s : A) (hs : s * s = 0)
 
 @[simp]
-theorem firstOrderAut_apply (d : Derivation R A A) (hd : s * d s = 0) (a : A) :
-    firstOrderAut s hs d hd a = a + s * d a :=
+theorem firstOrderAlgEquiv_apply (d : Derivation R A A) (hd : s * d s = 0) (a : A) :
+    firstOrderAlgEquiv s hs d hd a = a + s * d a :=
   (rfl)
 
 @[simp]
-theorem firstOrderAut_symm_apply (d : Derivation R A A) (hd : s * d s = 0) (a : A) :
-    (firstOrderAut s hs d hd).symm a = a - s * d a :=
+theorem firstOrderAlgEquiv_symm_apply (d : Derivation R A A) (hd : s * d s = 0) (a : A) :
+    (firstOrderAlgEquiv s hs d hd).symm a = a - s * d a :=
   (rfl)
 
 /-- The first-order automorphism of the zero derivation is the identity. -/
 @[simp]
-theorem firstOrderAut_zero :
-    firstOrderAut s hs (0 : Derivation R A A) (by simp) = 1 := by
+theorem firstOrderAlgEquiv_zero :
+    firstOrderAlgEquiv s hs (0 : Derivation R A A) (by simp) = 1 := by
   ext a
   simp
 
 /-- Sums of derivations go to composites: `1 + s (d + d') = (1 + s d) (1 + s d')`. -/
 @[simp]
-theorem firstOrderAut_add (d d' : Derivation R A A) (hd : s * d s = 0) (hd' : s * d' s = 0) :
-    firstOrderAut s hs (d + d') (by rw [add_apply, mul_add, hd, hd', add_zero]) =
-      firstOrderAut s hs d hd * firstOrderAut s hs d' hd' := by
+theorem firstOrderAlgEquiv_add (d d' : Derivation R A A) (hd : s * d s = 0) (hd' : s * d' s = 0) :
+    firstOrderAlgEquiv s hs (d + d') (by rw [add_apply, mul_add, hd, hd', add_zero]) =
+      firstOrderAlgEquiv s hs d hd * firstOrderAlgEquiv s hs d' hd' := by
   ext a
-  simp only [firstOrderAut_apply, AlgEquiv.mul_apply, add_apply, map_add, leibniz, smul_eq_mul]
+  simp only [firstOrderAlgEquiv_apply, AlgEquiv.mul_apply, add_apply, map_add, leibniz, smul_eq_mul]
   linear_combination (-d (d' a)) * hs - d' a * hd
 
 /-- The first-order automorphism of `-d` is the inverse of that of `d`. -/
 @[simp]
-theorem firstOrderAut_neg (d : Derivation R A A) (hd : s * d s = 0) :
-    firstOrderAut s hs (-d) (by rw [neg_apply, mul_neg, hd, neg_zero]) =
-      (firstOrderAut s hs d hd)⁻¹ := by
+theorem firstOrderAlgEquiv_neg (d : Derivation R A A) (hd : s * d s = 0) :
+    firstOrderAlgEquiv s hs (-d) (by rw [neg_apply, mul_neg, hd, neg_zero]) =
+      (firstOrderAlgEquiv s hs d hd)⁻¹ := by
   ext a
   simp [AlgEquiv.aut_inv, sub_eq_add_neg]
 
 /-- **First-order automorphisms and algebra maps.** An algebra map `f` with `f s = t` intertwines
 `1 + s d` and `1 + t d'` if it intertwines `d` and `d'`. -/
-theorem map_firstOrderAut {B : Type*} [CommRing B] [Algebra R B] (f : A →ₐ[R] B)
+theorem map_firstOrderAlgEquiv_apply {B : Type*} [CommRing B] [Algebra R B] (f : A →ₐ[R] B)
     (d : Derivation R A A) (hd : s * d s = 0) (t : B) (ht : t * t = 0) (d' : Derivation R B B)
     (hd' : t * d' t = 0) (hst : f s = t) (h : ∀ a, f (d a) = d' (f a)) (a : A) :
-    f (firstOrderAut s hs d hd a) = firstOrderAut t ht d' hd' (f a) := by
+    f (firstOrderAlgEquiv s hs d hd a) = firstOrderAlgEquiv t ht d' hd' (f a) := by
   simp [hst, h]
 
 /-- For the parameter `ε` of the dual numbers and a derivation of `A` extended coefficientwise, the
 first-order automorphism is the infinitesimal automorphism `a + b ε ↦ a + (b + d a) ε`. -/
-theorem firstOrderAut_eps_mapCoeffsToDualNumber (d : Derivation R A A) :
-    firstOrderAut (ε : A[ε]) eps_mul_eps d.mapCoeffsToDualNumber (by simp) =
+theorem firstOrderAlgEquiv_eps_mapCoeffsToDualNumber (d : Derivation R A A) :
+    firstOrderAlgEquiv (ε : A[ε]) eps_mul_eps d.mapCoeffsToDualNumber (by simp) =
       d.toDualNumberAut := by
   ext z <;> simp
 
 /-- For the parameter `ε₁ ε₂` of `A[ε₁, ε₂]` and a derivation of `A` extended coefficientwise, the
 first-order automorphism restricts along `ε ↦ ε₁ ε₂` to the infinitesimal automorphism of `A[ε]`. -/
-theorem firstOrderAut_inl_eps_mul_eps_epsMulEpsAlgHom (d : Derivation R A A) (z : A[ε]) :
-    firstOrderAut (inl ε * ε : A[ε][ε]) (by rw [mul_mul_mul_comm, eps_mul_eps, mul_zero])
+theorem firstOrderAlgEquiv_inl_eps_mul_eps_epsMulEpsAlgHom (d : Derivation R A A) (z : A[ε]) :
+    firstOrderAlgEquiv (inl ε * ε : A[ε][ε]) (by rw [mul_mul_mul_comm, eps_mul_eps, mul_zero])
         d.mapCoeffsToDualNumber.mapCoeffsToDualNumber (by simp) (epsMulEpsAlgHom R A z) =
       epsMulEpsAlgHom R A (d.toDualNumberAut z) := by
-  rw [← firstOrderAut_eps_mapCoeffsToDualNumber]
-  exact (map_firstOrderAut _ _ (epsMulEpsAlgHom R A) _ _ _ _ _ _ (epsMulEpsAlgHom_eps R A)
-    (fun a ↦ by ext <;> simp [epsMulEpsAlgHom_apply]) z).symm
+  rw [← firstOrderAlgEquiv_eps_mapCoeffsToDualNumber]
+  exact (map_firstOrderAlgEquiv_apply _ _ (epsMulEpsAlgHom R A) _ _ _ _ _ _
+    (epsMulEpsAlgHom_eps R A) (fun a ↦ by ext <;> simp [epsMulEpsAlgHom_apply]) z).symm
 
 /-- A first-order automorphism `1 + s d` commutes with a derivation `D` that kills `s` exactly when
 `s` kills the values of `⁅d, D⁆`. -/
-theorem firstOrderAut_comm_iff {D : Derivation R A A} (hD : D s = 0) (d : Derivation R A A)
+theorem firstOrderAlgEquiv_comm_iff {D : Derivation R A A} (hD : D s = 0) (d : Derivation R A A)
     (hd : s * d s = 0) :
-    (∀ a, firstOrderAut s hs d hd (D a) = D (firstOrderAut s hs d hd a)) ↔
+    (∀ a, firstOrderAlgEquiv s hs d hd (D a) = D (firstOrderAlgEquiv s hs d hd a)) ↔
       ∀ a, s * ⁅d, D⁆ a = 0 := by
   refine forall_congr' fun a ↦ ?_
-  simp only [firstOrderAut_apply, map_add, leibniz, hD, smul_eq_mul, mul_zero, add_zero,
+  simp only [firstOrderAlgEquiv_apply, map_add, leibniz, hD, smul_eq_mul, mul_zero, add_zero,
     add_right_inj, commutator_apply, mul_sub, sub_eq_zero]
 
 section Commutator
@@ -174,9 +176,9 @@ theorem mul_mul_commutator_apply_mul_eq_zero : s * t * ⁅d, d'⁆ (s * t) = 0 :
 
 /-- **The commutator of two first-order automorphisms**: if the derivations `s d` and `t d'` kill
 the square-zero parameters `s` and `t`, then `⁅1 + s d, 1 + t d'⁆ = 1 + s t ⁅d, d'⁆`. -/
-theorem commutatorElement_firstOrderAut :
-    ⁅firstOrderAut s hs d hds, firstOrderAut t ht d' hdt'⁆ =
-      firstOrderAut (s * t) (by rw [mul_mul_mul_comm, hs, zero_mul]) ⁅d, d'⁆
+theorem commutatorElement_firstOrderAlgEquiv :
+    ⁅firstOrderAlgEquiv s hs d hds, firstOrderAlgEquiv t ht d' hdt'⁆ =
+      firstOrderAlgEquiv (s * t) (by rw [mul_mul_mul_comm, hs, zero_mul]) ⁅d, d'⁆
         (mul_mul_commutator_apply_mul_eq_zero hds hdt hds' hdt') := by
   have hs' := mul_mul_commutator_apply_left_eq_zero hds hdt hds'
   have ht' := mul_mul_commutator_apply_right_eq_zero hdt hds' hdt'
@@ -186,7 +188,7 @@ theorem commutatorElement_firstOrderAut :
     simp only [map_add, leibniz, smul_eq_mul]
     linear_combination d a * hds'
   have hc : ⁅d, d'⁆ a = d (d' a) - d' (d a) := commutator_apply a
-  simp only [firstOrderAut_apply, AlgEquiv.mul_apply, h]
+  simp only [firstOrderAlgEquiv_apply, AlgEquiv.mul_apply, h]
   simp only [map_add, leibniz, smul_eq_mul]
   -- `hc` matches the terms in `s * t`. The other coefficients cancel the terms in which a
   -- derivation is applied to `s` or `t`, by `hdt`, `hs'` and `ht'`, and those with `s * s` or

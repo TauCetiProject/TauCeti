@@ -208,7 +208,7 @@ noncomputable def firstOrderPair (s : B) (hs : s * s = 0)
     (z : Derivation R H (Bialgebra.CounitAlgebra R H B) ⋊⁅tangentLieHom R H B⁆ Derivation R B B)
     (hz : s * z.right s = 0) :
     WithConv (H →ₐ[R] B) ⋊[AlgEquiv.mapValueMulAut R H B] (B ≃ₐ[R] B) :=
-  ⟨firstOrderPoint s hs z.left, firstOrderAut s hs z.right hz⟩
+  ⟨firstOrderPoint s hs z.left, firstOrderAlgEquiv s hs z.right hz⟩
 
 variable {s : B} (hs : s * s = 0)
   (z w : Derivation R H (Bialgebra.CounitAlgebra R H B) ⋊⁅tangentLieHom R H B⁆ Derivation R B B)
@@ -220,7 +220,7 @@ theorem firstOrderPair_left (hz : s * z.right s = 0) :
 
 @[simp]
 theorem firstOrderPair_right (hz : s * z.right s = 0) :
-    (firstOrderPair s hs z hz).right = firstOrderAut s hs z.right hz :=
+    (firstOrderPair s hs z hz).right = firstOrderAlgEquiv s hs z.right hz :=
   (rfl)
 
 /-- The first-order pair of `0` is the identity. The zero pair is written `⟨0, 0⟩`, its `simp`
@@ -235,8 +235,8 @@ because `simp` writes `z + w` as a pair (`LieAlgebra.SemiDirectSum.add_eq_mk`). 
 theorem firstOrderPair_add (hz : s * z.right s = 0) (hw : s * w.right s = 0) :
     firstOrderPair s hs (z + w) (by simp [mul_add, hz, hw]) =
       firstOrderPair s hs z hz * firstOrderPair s hs w hw := by
-  refine SemidirectProduct.ext ?_ (firstOrderAut_add s hs z.right w.right hz hw)
-  simp [mapValue_firstOrderAut_firstOrderPoint_of_mul_eq_zero s hs hs z.right hz hz hs]
+  refine SemidirectProduct.ext ?_ (firstOrderAlgEquiv_add s hs z.right w.right hz hw)
+  simp [mapValue_firstOrderAlgEquiv_firstOrderPoint_of_mul_eq_zero s hs hs z.right hz hz hs]
 
 /-- The first-order pair of `-z` is the inverse of that of `z`. This is not a `simp` lemma because
 `simp` writes `-z` as a pair (`LieAlgebra.SemiDirectSum.neg_eq_mk`). -/
@@ -254,11 +254,11 @@ theorem firstOrderPair_mem_symmetryGroup_iff {D : Derivation R B B} (hD : D s = 
       (∀ b, s * ⁅z.right, D⁆ b = 0) ∧
         s • z.right.tangentDeriv A = s • D.adConnection A z.left := by
   have hgauge : D.pointGauge (firstOrderPoint s hs z.left)
-      (mapValue (firstOrderAut s hs z.right hz : B →ₐ[R] B) A) =
+      (mapValue (firstOrderAlgEquiv s hs z.right hz : B →ₐ[R] B) A) =
         A + (s • z.right.tangentDeriv A - s • D.adConnection A z.left) := by
-    rw [mapValue_firstOrderAut, pointGauge_firstOrderPoint s hs D (by simp [hD])]
+    rw [mapValue_firstOrderAlgEquiv, pointGauge_firstOrderPoint s hs D (by simp [hD])]
     simp [adConnection_apply, smul_smul, hs, hD, add_sub_assoc]
-  rw [mem_symmetryGroup_iff, ← firstOrderAut_comm_iff s hs hD z.right hz]
+  rw [mem_symmetryGroup_iff, ← firstOrderAlgEquiv_comm_iff s hs hD z.right hz]
   refine and_congr (forall_congr' fun _ ↦ eq_comm) ?_
   simp [hgauge, sub_eq_zero]
 
