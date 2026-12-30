@@ -205,8 +205,8 @@ the unadjusted Langevin algorithm from `μ` is the image of `μ` under the gradi
 theorem ulaKernel_comp (hg : Measurable g) (h : ℝ) (μ : Measure E) [SFinite μ] :
     ulaKernel g h ∘ₘ μ =
       μ.map (fun x ↦ x - h • g x) ∗ (stdGaussian E).map fun ξ ↦ √(2 * h) • ξ := by
-  rw [ulaKernel, ← Measure.map_comp _ _ (by fun_prop), ← Measure.compProd_eq_comp_prod,
-    Measure.compProd_const, Measure.conv, Measure.map_prod_map _ _ (by fun_prop) (by fun_prop),
+  rw [ulaKernel, Kernel.map_id_prod_const_comp _ _ (by fun_prop), Measure.conv,
+    Measure.map_prod_map _ _ (by fun_prop) (by fun_prop),
     Measure.map_map (by fun_prop) (by fun_prop), Function.comp_def]
   simp only [Prod.map_fst, Prod.map_snd]
 

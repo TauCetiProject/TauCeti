@@ -56,7 +56,8 @@ theorem bayesPosterior_multivariateGaussian_eq_withDensity (C : Matrix ι ι ℝ
       ∫⁻ u, ENNReal.ofReal (Real.exp (α * ‖u‖ ^ 2)) ∂(multivariateGaussian m C) ≠ ∞ := by
     obtain ⟨α, hα, hint⟩ := IsGaussian.exists_integrable_exp_sq (multivariateGaussian m C)
     exact ⟨α, hα, hint.lintegral_lt_top.ne⟩
-  obtain ⟨hZ₀, hZ, -⟩ := bayesPosterior_isProbabilityMeasure _ hμ₀ Φ y hΦ hlow
+  obtain ⟨hZ₀, hZ, -⟩ := bayesPosterior_isProbabilityMeasure _ hμ₀ Φ y
+    (measurable_likelihood hΦ).aemeasurable hlow
   set Z := evidence (multivariateGaussian m C) Φ y with hZdef
   have hz : 0 < Z.toReal := ENNReal.toReal_pos hZ₀.ne' hZ
   have hc : 0 < (2 * Real.pi) ^ (-(Fintype.card ι : ℝ) / 2) * C.det ^ (-(1 : ℝ) / 2) := by

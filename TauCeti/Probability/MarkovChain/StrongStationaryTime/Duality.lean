@@ -192,8 +192,8 @@ theorem isStrongStationaryTime_hittingAfter_randomizedChain (hU : ∀ n, Measura
     calc (K ∘ₖ (Kernel.id ×ₖ Λ)) d = K ∘ₘ (Measure.dirac d).prod (Λ d) := by
           rw [Kernel.comp_apply, Kernel.prod_apply, Kernel.id_apply]
       _ = (((Measure.dirac d).prod (Λ d)).prod ρ).map
-            (uncurry fun p v ↦ (h p.1 v, f p.2 v)) := by
-          rw [← Measure.map_comp _ _ hF, ← Measure.compProd_eq_comp_prod, Measure.compProd_const]
+            (uncurry fun p v ↦ (h p.1 v, f p.2 v)) :=
+          Kernel.map_id_prod_const_comp _ ρ hF
       _ = ((Λ d).prod ρ).map fun p ↦ (h d p.2, f p.1 p.2) := by
           rw [hprod, Measure.map_map hF (by fun_prop)]
           rfl

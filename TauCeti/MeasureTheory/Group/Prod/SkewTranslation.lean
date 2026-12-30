@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.WithDensity
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Group.Arithmetic
-import TauCeti.MeasureTheory.Group.Prod.Translation
 import TauCeti.MeasureTheory.Measure.Prod.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
 
@@ -44,7 +44,7 @@ theorem map_skew_add_prod_withDensity [MeasurableSub₂ G] (μ : Measure α)
     measurable_fst.aemeasurable.prodMk (measurable_snd.aemeasurable.add hf.comp_fst)
   ext s hs
   rw [map_apply_of_aemeasurable hS hs, prod_apply₀ (hS.nullMeasurable hs),
-    withDensity_prod_apply (hρ.comp_sub_comp_fst μ hf) hs]
+    withDensity_prod_apply ((hρ.aestronglyMeasurable.comp_prod_sub hf).aemeasurable) hs]
   refine lintegral_congr fun x ↦ ?_
   have h := congrArg (fun m : Measure G ↦ m (Prod.mk x ⁻¹' s))
     (map_add_right_withDensity ν ρ (f x))
@@ -64,7 +64,7 @@ theorem map_add_prod_withDensity [MeasurableSub₂ G] (μ : Measure α)
   have : MeasurableAdd₂ G := TauCeti.measurableAdd₂_of_measurableSub₂
   have hT : AEMeasurable (fun p : α × G ↦ p.2 + f p.1) (μ.prod (ν.withDensity ρ)) :=
     measurable_snd.aemeasurable.add hf.comp_fst
-  have hh := hρ.comp_sub_comp_fst μ hf
+  have hh := (hρ.aestronglyMeasurable.comp_prod_sub hf).aemeasurable
   rw [← snd_map_prodMk₀ measurable_fst.aemeasurable hT, map_skew_add_prod_withDensity μ hf hρ]
   exact snd_withDensity_prod hh
 

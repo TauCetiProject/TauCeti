@@ -192,29 +192,27 @@ theorem bayesPosterior_eq_tilted {μ₀ : Measure X} {Φ : X → Y → ℝ} {y :
   refine setLIntegral_congr_fun hs fun u _ ↦ ?_
   rw [likelihood_def, ENNReal.ofReal_div_of_pos hpos, div_eq_mul_inv, mul_comm]
 
-/-- For a nonzero prior and a measurable potential `Φ(·; y)`, the posterior is a probability
+/-- For a nonzero prior and an a.e. measurable likelihood, the posterior is a probability
 measure exactly when the evidence is finite. -/
 theorem isProbabilityMeasure_bayesPosterior_iff {μ₀ : Measure X} (hμ₀ : μ₀ ≠ 0)
-    {Φ : X → Y → ℝ} {y : Y} (hm : Measurable fun u ↦ Φ u y) :
+    {Φ : X → Y → ℝ} {y : Y} (hm : AEMeasurable (likelihood Φ y) μ₀) :
     IsProbabilityMeasure (bayesPosterior μ₀ Φ y) ↔ evidence μ₀ Φ y ≠ ∞ := by
   refine ⟨fun h hZ ↦ ?_, fun hZ ↦ ?_⟩
   · rw [bayesPosterior_eq_zero hZ] at h
     simpa using h.measure_univ
-  · have : NeZero μ₀ := ⟨hμ₀⟩
-    rw [bayesPosterior_eq_tilted hm]
-    exact isProbabilityMeasure_tilted ((integrable_exp_neg_iff_evidence_ne_top hm).2 hZ)
+  · exact ⟨by rw [bayesPosterior_univ, ENNReal.inv_mul_cancel (evidence_pos hμ₀ hm).ne' hZ]⟩
 
 /-- **The posterior is a probability measure.** If the prior is nonzero and has a Gaussian
-tail `∫ exp(α ‖u‖²) dμ₀ < ∞` for some `α > 0`, and `Φ(·; y)` is measurable with
+tail `∫ exp(α ‖u‖²) dμ₀ < ∞` for some `α > 0`, the likelihood is a.e. measurable, and
 `Φ(u; y) ≥ M(ε) - ε ‖u‖²` for every `ε > 0`, then `0 < Z(y) < ∞` and `μʸ` is a probability
 measure. -/
 theorem bayesPosterior_isProbabilityMeasure [NormedAddCommGroup X] (μ₀ : Measure X)
     [NeZero μ₀]
     (hμ₀ : ∃ α > 0, ∫⁻ u, ENNReal.ofReal (Real.exp (α * ‖u‖ ^ 2)) ∂μ₀ ≠ ∞)
-    (Φ : X → Y → ℝ) (y : Y) (hm : Measurable fun u ↦ Φ u y)
+    (Φ : X → Y → ℝ) (y : Y) (hm : AEMeasurable (likelihood Φ y) μ₀)
     (hlow : ∀ ε > 0, ∃ M, ∀ u, M - ε * ‖u‖ ^ 2 ≤ Φ u y) :
     0 < evidence μ₀ Φ y ∧ evidence μ₀ Φ y ≠ ∞ ∧ IsProbabilityMeasure (bayesPosterior μ₀ Φ y) := by
-  have hpos := evidence_pos (NeZero.ne μ₀) (measurable_likelihood hm).aemeasurable
+  have hpos := evidence_pos (NeZero.ne μ₀) hm
   obtain ⟨α, hα, hint⟩ := hμ₀
   obtain ⟨M, hM⟩ := hlow α hα
   -- `Z(y) ≤ e^{-M} ∫ exp(α ‖u‖²) dμ₀`

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Kernel.CondDistrib
 public import TauCeti.Statistics.Bayes.Posterior.Kernel
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Group.Prod.SkewTranslation
 import TauCeti.MeasureTheory.Group.Prod.Translation
@@ -103,7 +104,7 @@ theorem setLIntegral_bayesPosterior_of_likelihood_eq [SFinite μ₀] (hG : AEMea
   rw [← snd_map_prodMk₀ measurable_fst.aemeasurable hm] at hΦρ ⊢
   simp_rw [add_comm (G _), map_skew_add_prod_withDensity μ₀ hG hρ] at hΦρ ⊢
   exact setLIntegral_bayesPosterior_withDensity_of_likelihood_eq
-    (hρ.comp_sub_comp_fst μ₀ hG) hfin hΦρ A B
+    (hρ.aestronglyMeasurable.comp_prod_sub hG).aemeasurable hfin hΦρ A B
 
 end AdditiveNoise
 
@@ -172,7 +173,7 @@ theorem bayesPosterior_ae_eq_posterior_additiveNoise (hG : Measurable G) (hρ : 
   let κ := (Kernel.id ×ₖ Kernel.const X (ν.withDensity ρ)).map (fun p ↦ G p.1 + p.2)
   let ℓ := fun u y ↦ ρ (y - G u)
   have hℓ : AEMeasurable (Function.uncurry ℓ) (μ₀.prod ν) :=
-    hρ.comp_sub_comp_fst μ₀ hG.aemeasurable
+    (hρ.aestronglyMeasurable.comp_prod_sub hG.aemeasurable).aemeasurable
   have hκ : ∀ᵐ u ∂μ₀, κ u = ν.withDensity (ℓ u) := by
     refine ae_of_all _ fun u ↦ ?_
     unfold κ

@@ -80,8 +80,8 @@ theorem bayes_gaussianNoise [MeasurableSpace X] (μ₀ : Measure X) [IsProbabili
         (μ₀.prod (multivariateGaussian 0 Γ)).map (fun p ↦ (p.1, G p.1 + p.2)) (A ×ˢ B) =
           ∫⁻ y in B, bayesPosterior μ₀ (gaussianPotential Γ G) y A
             ∂((μ₀.prod (multivariateGaussian 0 Γ)).map (fun p ↦ G p.1 + p.2)) := by
-  have hpos (y : EuclideanSpace ℝ κ) : 0 < evidence μ₀ (gaussianPotential Γ G) y := by
-    apply evidence_pos (NeZero.ne μ₀)
+  have hm (y : EuclideanSpace ℝ κ) :
+      AEMeasurable (likelihood (gaussianPotential Γ G) y) μ₀ := by
     refine (measurable_likelihood
       (measurable_gaussianPotential Γ hG.measurable_mk y)).aemeasurable.congr ?_
     filter_upwards [hG.ae_eq_mk] with u hu
@@ -90,9 +90,9 @@ theorem bayes_gaussianNoise [MeasurableSpace X] (μ₀ : Measure X) [IsProbabili
     (evidence_le_measure_univ (ae_of_all _ fun u ↦
       gaussianPotential_nonneg G u y hΓ.posSemidef)).trans_eq
       measure_univ
-  refine ⟨fun y ↦ ⟨hpos y, hle y⟩, fun y ↦ ⟨?_⟩, fun A B ↦ ?_⟩
-  · rw [bayesPosterior_univ, ENNReal.inv_mul_cancel (hpos y).ne'
-      (ne_top_of_le_ne_top ENNReal.one_ne_top (hle y))]
+  refine ⟨fun y ↦ ⟨evidence_pos (NeZero.ne μ₀) (hm y), hle y⟩, fun y ↦ ?_, fun A B ↦ ?_⟩
+  · exact (isProbabilityMeasure_bayesPosterior_iff (NeZero.ne μ₀) (hm y)).2
+      (ne_top_of_le_ne_top ENNReal.one_ne_top (hle y))
   rw [multivariateGaussian_eq_withDensity hΓ 0]
   have hρ := (measurable_multivariateGaussianPDF 0 Γ).aemeasurable (μ := volume)
   have hfin := ae_lintegral_sub_ne_top hG hρ
