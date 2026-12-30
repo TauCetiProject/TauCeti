@@ -39,7 +39,7 @@ The affine bound for two relatively prime polynomials in two variables is
 
 public section
 
-open MvPolynomial Filter
+open MvPolynomial
 
 variable {σ k : Type*} [Field k]
 
@@ -52,13 +52,8 @@ theorem MvPolynomial.IsHomogeneous.hilbertFunction_span_pair_eq_mul [Fintype σ]
     (Ideal.span {f, g}).hilbertFunction d = m * n := by
   obtain ⟨s, rfl⟩ := Nat.exists_eq_add_of_le hd
   have h := hf.hilbertFunction_span_pair_add hg hfg s
-  simp only [hσ, Nat.multichoose_three] at h
-  -- The alternating sum of the four binomial coefficients is `m n`.
-  have hchoose (a : ℕ) : 2 * (a + 2).choose 2 = (a + 2) * (a + 1) := by
-    simp [Nat.two_mul_choose_two]
-  have h2 := congrArg (2 * ·) h
-  simp only [mul_add, hchoose] at h2
-  nlinarith
+  simp only [hσ, Nat.multichoose_three, Nat.add_choose_two, add_mul] at h
+  omega
 
 /-- **The Bézout bound for projective plane curves.** Over any field, two relatively prime forms in
 three variables, of degrees `m` and `n`, have finitely many common zeros in the projective plane,
@@ -68,6 +63,5 @@ theorem TauCeti.ncard_projectiveZeroLocus_le_mul {f g : MvPolynomial (Fin 3) k} 
     (projectiveZeroLocus (Ideal.span {f, g})).Finite ∧
       (projectiveZeroLocus (Ideal.span {f, g})).ncard ≤ m * n := by
   rw [← Set.encard_le_coe_iff_finite_ncard_le]
-  refine Ideal.encard_projectiveZeroLocus_le_of_frequently_hilbertFunction_le
-    ((eventually_ge_atTop (m + n)).frequently.mono fun d hd ↦ ?_)
-  exact (hf.hilbertFunction_span_pair_eq_mul (Fintype.card_fin 3) hg hfg hd).le
+  refine Ideal.encard_projectiveZeroLocus_le_of_hilbertFunction_le (le_max_right (m + n) _) ?_
+  exact (hf.hilbertFunction_span_pair_eq_mul (Fintype.card_fin 3) hg hfg (le_max_left _ _)).le

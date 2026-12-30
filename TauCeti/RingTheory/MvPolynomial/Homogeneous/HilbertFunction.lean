@@ -26,6 +26,7 @@ import TauCeti.Algebra.Module.GradedModule.HilbertSerre
 import TauCeti.LinearAlgebra.Dimension.DirectSum
 import TauCeti.LinearAlgebra.Dimension.RankNullity
 import TauCeti.RingTheory.GradedAlgebra.HilbertSeries.SupSpanSingleton
+import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Ideal
 import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
 import TauCeti.RingTheory.MvPolynomial.Finrank
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
@@ -98,8 +99,8 @@ vanishing at a basis of `V`; hence `dim Vⁿ` agrees with a polynomial in `n` of
   `e`, `H((f); e + s)` is the difference between the numbers of monomials of degrees `e + s` and
   `s`.
 * `MvPolynomial.IsHomogeneous.hilbertFunction_span_pair_add`: for relatively prime forms `f`, `g`
-  of degrees `m`, `n`, `H((f, g); m + n + s)` is the alternating sum of the numbers of monomials of
-  degrees `m + n + s`, `n + s`, `m + s` and `s`.
+  of degrees `m`, `n`, `H((f, g); m + n + s)` is given by inclusion–exclusion:
+  `M(m + n + s) − M(n + s) − M(m + s) + M(s)`, where `M` counts monomials of a given degree.
 * `Ideal.hilbertPolynomial_eq_of_eventually_eq`: uniqueness of the Hilbert polynomial.
 * `Ideal.hilbertPolynomial_bot`: the Hilbert polynomial of `⊥` is `Polynomial.hilbertPoly 1 n`.
 * `Ideal.IsHomogeneous.exists_hilbertPolynomial`: existence of the Hilbert polynomial of a
@@ -352,8 +353,8 @@ theorem _root_.MvPolynomial.IsHomogeneous.hilbertFunction_span_singleton_add [Fi
 
 /-- **The Hilbert function of two relatively prime forms.** For relatively prime forms `f` and `g`
 of degrees `m` and `n` in finitely many variables, the Hilbert function of the ideal `(f, g)` in
-degree `m + n + s` is the alternating sum of the numbers of monomials of degrees `m + n + s`,
-`n + s`, `m + s` and `s`. One of the forms may be `0`; the other one is then a unit. -/
+degree `m + n + s` is `M(m + n + s) − M(n + s) − M(m + s) + M(s)`, where `M` counts monomials
+of a given degree. If one form is zero, the other is a unit. -/
 theorem _root_.MvPolynomial.IsHomogeneous.hilbertFunction_span_pair_add [Fintype σ]
     {f g : MvPolynomial σ k} {m n : ℕ} (hf : f.IsHomogeneous m) (hg : g.IsHomogeneous n)
     (hfg : IsRelPrime f g) (s : ℕ) :
@@ -373,7 +374,7 @@ theorem _root_.MvPolynomial.IsHomogeneous.hilbertFunction_span_pair_add [Fintype
     simp only [Submodule.mem_colon_singleton, smul_eq_mul, mem_span_singleton]
     exact ⟨hfg.dvd_of_dvd_mul_right, fun hh ↦ hh.mul_right g⟩
   have hI : (span {f}).IsHomogeneous (homogeneousSubmodule σ k) :=
-    homogeneous_span _ _ (by rintro _ rfl; exact ⟨m, hf⟩)
+    isHomogeneous_span_singleton _ ⟨m, hf⟩
   have h1 := hI.hilbertFunction_sup_span_singleton_add hg (m + s)
   have h2 := hf.hilbertFunction_span_singleton_add hf0 s
   have h3 := hf.hilbertFunction_span_singleton_add hf0 (n + s)

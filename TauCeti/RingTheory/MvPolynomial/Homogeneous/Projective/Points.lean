@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.HilbertFunction
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Projective.ZeroLocus
+import TauCeti.Data.Set.Card
 import TauCeti.RingTheory.MvPolynomial.Evaluation.Span
 import TauCeti.RingTheory.MvPolynomial.Finrank
 
@@ -18,25 +19,24 @@ many points `y₁, …, y_N` with `N ≤ d` and a further point `x`, some form o
 every `yᵢ` and not at `x`. It is a product of linear forms
 (`MvPolynomial.exists_isHomogeneous_eval_rep_ne_zero_and_forall_eval_rep_eq_zero`).
 
-So evaluation at `N ≤ d + 1` points of the projective zero set of an ideal `I` maps the forms of
-degree `d` onto a space of dimension `N`. It factors through their image in `k[X] ⧸ I`, so `N` is
-at most the Hilbert function `H(I; d)`. If `H(I; d) ≤ c` for arbitrarily large `d`, then the
-projective zero set of `I` has at most `c` points. No homogeneity of `I` and no assumption on the
-field are needed.
+In finitely many variables, evaluation at `N ≤ d + 1` points of the projective zero set of an
+ideal `I` maps the forms of degree `d` onto a space of dimension `N`. It factors through their image
+in `k[X] ⧸ I`, so `N ≤ H(I; d)`. If `H(I; d) ≤ c` for one degree `d ≥ c`, the projective zero set
+has at most `c` points. The ideal need not be homogeneous.
 
 ## Main results
 
 * `MvPolynomial.exists_isHomogeneous_eval_rep_ne_zero_and_forall_eval_rep_eq_zero`: a form of
   degree `d` that separates a point from at most `d` others.
-* `Ideal.card_le_hilbertFunction_of_subset_projectiveZeroLocus`: `N ≤ d + 1` points of the
-  projective zero set of `I` give `N ≤ H(I; d)`.
-* `Ideal.encard_projectiveZeroLocus_le_of_frequently_hilbertFunction_le`: the bound for the number
-  of points of the projective zero set.
+* `Ideal.card_le_hilbertFunction_of_subset_projectiveZeroLocus`: in finitely many variables,
+  `N ≤ d + 1` points of the projective zero set of `I` give `N ≤ H(I; d)`.
+* `Ideal.encard_projectiveZeroLocus_le_of_hilbertFunction_le`: in finitely many variables,
+  `H(I; d) ≤ c ≤ d` bounds the number of projective zeros by `c`.
 -/
 
 public section
 
-open MvPolynomial Filter
+open MvPolynomial
 open scoped LinearAlgebra.Projectivization
 
 variable {σ k : Type*} [Field k]
@@ -94,36 +94,28 @@ theorem card_le_hilbertFunction_of_subset_projectiveZeroLocus {S : Finset (ℙ k
     obtain ⟨p, hp, rfl⟩ := Finset.mem_map.mp hv
     simpa [P] using TauCeti.mem_projectiveZeroLocus_iff.mp (hS hp) f hf p.rep
       (by rw [p.submodule_eq]; exact Submodule.mem_span_singleton_self _)
-  have hE : (TauCeti.GradedAlgebra.quotientPiece (homogeneousSubmodule σ k) I d).map
-      E.toLinearMap = ⊤ := by
-    rw [TauCeti.GradedAlgebra.quotientPiece_def, ← Submodule.map_comp, ← AlgHom.comp_toLinearMap,
-      Ideal.Quotient.liftₐ_comp, hP]
-    refine map_pi_aeval_eq_top fun v hv ↦ ?_
-    obtain ⟨p, hp, rfl⟩ := Finset.mem_map.mp hv
+  have h := Submodule.finrank_map_le E.toLinearMap
+    (TauCeti.GradedAlgebra.quotientPiece (homogeneousSubmodule σ k) I d)
+  rw [TauCeti.GradedAlgebra.quotientPiece_def, ← Submodule.map_comp, ← AlgHom.comp_toLinearMap,
+    Ideal.Quotient.liftₐ_comp, hP, finrank_map_pi_aeval_eq_card fun v hv ↦ ?_] at h
+  · rw [hilbertFunction_def, TauCeti.GradedAlgebra.quotientPiece_def]
+    simpa only [T, Finset.card_map] using h
+  · obtain ⟨p, hp, rfl⟩ := Finset.mem_map.mp hv
     obtain ⟨F, hF, hFp, hFq⟩ := exists_isHomogeneous_eval_rep_ne_zero_and_forall_eval_rep_eq_zero
       (Finset.notMem_erase p S) (d := d) (by rw [Finset.card_erase_of_mem hp]; omega)
     refine ⟨F, hF, hFp, fun w hw hwp ↦ ?_⟩
     obtain ⟨q, hq, rfl⟩ := Finset.mem_map.mp hw
     exact hFq q (Finset.mem_erase.mpr ⟨fun h ↦ hwp (by rw [h]), hq⟩)
-  have h := Submodule.finrank_map_le E.toLinearMap
-    (TauCeti.GradedAlgebra.quotientPiece (homogeneousSubmodule σ k) I d)
-  rwa [hE, finrank_top, Module.finrank_fintype_fun_eq_card, Fintype.card_coe, Finset.card_map,
-    ← hilbertFunction_def] at h
 
 /-- **Counting projective points by the Hilbert function.** In finitely many variables, if
-`H(I; d) ≤ c` for arbitrarily large `d`, then the projective zero set of `I` is finite with at most
+`H(I; d) ≤ c` for some `d ≥ c`, then the projective zero set of `I` is finite with at most
 `c` points. The ideal need not be homogeneous, and the field is arbitrary. -/
-theorem encard_projectiveZeroLocus_le_of_frequently_hilbertFunction_le {c : ℕ}
-    (h : ∃ᶠ d in atTop, I.hilbertFunction d ≤ c) :
+theorem encard_projectiveZeroLocus_le_of_hilbertFunction_le {c d : ℕ}
+    (hcd : c ≤ d) (hd : I.hilbertFunction d ≤ c) :
     (TauCeti.projectiveZeroLocus I).encard ≤ c := by
   by_contra! hlt
-  obtain ⟨T, hT, hTcard⟩ := Set.exists_subset_encard_eq (Order.add_one_le_of_lt hlt)
-  obtain ⟨S, rfl⟩ := (Set.finite_of_encard_eq_coe (k := c + 1)
-    (by exact_mod_cast hTcard)).exists_finset_coe
-  have hS : S.card = c + 1 := by
-    rw [Set.encard_coe_eq_coe_finsetCard] at hTcard
-    exact_mod_cast hTcard
-  obtain ⟨d, hd, hcd⟩ := (h.and_eventually (eventually_ge_atTop c)).exists
+  obtain ⟨S, hT, hS⟩ := Set.exists_finset_subset_card_eq_of_le_encard
+    (n := c + 1) (by rwa [Nat.cast_add_one, ENat.natCast_add_one_le_iff])
   have := card_le_hilbertFunction_of_subset_projectiveZeroLocus hT (d := d) (by omega)
   omega
 
