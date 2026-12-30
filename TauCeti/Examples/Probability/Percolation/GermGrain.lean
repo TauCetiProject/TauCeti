@@ -79,8 +79,7 @@ theorem IsBooleanModel.not_ae_booleanSet_eq_closure_ballUnion_dirac_zero
         (fun p ↦ (p.1, p.2.grainRadius))).ballUnion = ∅ := by
       rw [ballUnion_map_germGrainMeasure]
       refine iUnion_eq_empty.2 fun m ↦ ?_
-      rw [hG m m.property, grainRadius_def, coe_ballGrain, max_self, closedBall_zero,
-        hausdorffDist_self_zero, ball_zero]
+      rw [hG m m.property, ballGrain_zero, grainRadius_singleton, dist_self, ball_zero]
     have hmem : X ω n ∈ booleanSet κ X G ω :=
       mem_booleanSet_iff.2 ⟨n, hn, by simp [hG n hn]⟩
     rwa [hω, hempty, closure_empty] at hmem
@@ -95,10 +94,9 @@ radii read off the grains with radius law `dirac 1` do not have law `dirac 1`. -
 theorem map_grainRadius_map_ballGrain_fin_zero_ne :
     ((dirac (1 : ℝ)).map (ballGrain (EuclideanSpace ℝ (Fin 0)))).map grainRadius ≠ dirac 1 := by
   rw [map_dirac' measurable_ballGrain, map_dirac' measurable_grainRadius]
-  have h : (ballGrain (EuclideanSpace ℝ (Fin 0)) 1).grainRadius = 0 := by
-    rw [grainRadius_def, coe_ballGrain, (subsingleton_of_subsingleton.eq_singleton_of_mem
-      (mem_closedBall_self (le_max_right 1 0)) : closedBall (0 : EuclideanSpace ℝ (Fin 0)) _ = {0})]
-    exact hausdorffDist_self_zero
+  have h : (ballGrain (EuclideanSpace ℝ (Fin 0)) 1).grainRadius = 0 :=
+    (grainRadius_nonneg _).antisymm' <| grainRadius_le_iff.2 fun x _ ↦
+      Subsingleton.elim 0 x ▸ mem_closedBall_self le_rfl
   rw [h]
   exact fun h' ↦ zero_ne_one (dirac_eq_dirac_iff.1 h')
 
