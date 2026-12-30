@@ -490,6 +490,33 @@ theorem map_map {R'' S'' N'' : Type*} [CommRing R''] [CommRing S''] [CommMonoid 
     linearMap_ext (fun s ↦ by simp [← IsScalarTower.algebraMap_apply]) fun n ↦ by simp
   exact congr($h ω)
 
+/-- If both `algebraMap S S'` and `φ : N →* N'` are surjective, then the induced map on
+logarithmic Kähler differentials is surjective. -/
+theorem map_surjective_of_surjective (hS : Function.Surjective (algebraMap S S'))
+    (hφ_surj : Function.Surjective φ) :
+    Function.Surjective (map R R' φ hφ hT) := by
+  intro ω
+  have hmem : ω ∈ Submodule.span S'
+      (Set.range (D R' β' T') ∪ Set.range (dlog R' β' T')) := by
+    rw [span_range_D_union_range_dlog]
+    trivial
+  induction hmem using Submodule.span_induction with
+  | mem x hx =>
+    rcases hx with ⟨s', rfl⟩ | ⟨n', rfl⟩
+    · obtain ⟨s, rfl⟩ := hS s'
+      exact ⟨D R β T s, by simp⟩
+    · obtain ⟨n, hn⟩ := hφ_surj (Additive.toMul n')
+      exact ⟨dlog R β T (.ofMul n), by simp [hn]⟩
+  | zero => exact ⟨0, map_zero _⟩
+  | add x y _ _ hx hy =>
+    obtain ⟨u, rfl⟩ := hx
+    obtain ⟨v, rfl⟩ := hy
+    exact ⟨u + v, map_add _ u v⟩
+  | smul s' x _ hx =>
+    obtain ⟨s, rfl⟩ := hS s'
+    obtain ⟨u, rfl⟩ := hx
+    exact ⟨s • u, by rw [map_smul, algebraMap_smul]⟩
+
 end Map
 
 end LogKaehlerDifferential
