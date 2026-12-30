@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 
 /-!
 # Scalar, diagonal and determinant facts for orthogonal matrices
@@ -75,6 +76,7 @@ variable {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
 /-! ### Diagonal, scalar, and permutation matrices -/
 
 /-- A diagonal matrix is orthogonal if and only if each diagonal entry squares to `1`. -/
+@[simp high]
 theorem diagonal_mem_orthogonalGroup_iff {d : n → R} :
     diagonal d ∈ orthogonalGroup n R ↔ ∀ i, d i ^ 2 = 1 := by
   rw [mem_orthogonalGroup_iff, diagonal_transpose, diagonal_mul_diagonal, diagonal_eq_one,
@@ -255,9 +257,9 @@ variable {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R] [StarRing R] [Tr
 
 /-- For a trivial star operation, the unitary elements of `GL n R` are the orthogonal matrices. -/
 theorem mem_unitarySubgroup_iff_mem_orthogonalGroup {M : GL n R} :
-    M ∈ unitarySubgroup (GL n R) ↔ (M : Matrix n n R) ∈ orthogonalGroup n R := by
-  rw [mem_unitarySubgroup_iff, Units.unitary_eq, Submonoid.mem_comap]
-  exact mem_unitaryGroup_iff_mem_orthogonalGroup
+    M ∈ unitarySubgroup (GL n R) ↔ (M : Matrix n n R) ∈ orthogonalGroup n R :=
+  TauCeti.mem_unitarySubgroup_GL_iff_mem_unitaryGroup.trans
+    mem_unitaryGroup_iff_mem_orthogonalGroup
 
 /-- Over a ring without zero divisors with trivial star, a unitary element of `GL n R` has
 determinant `1` or `-1`. -/
