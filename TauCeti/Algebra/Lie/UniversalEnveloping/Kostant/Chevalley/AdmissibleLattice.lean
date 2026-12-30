@@ -168,7 +168,7 @@ theorem highestWeightSumGenerator_mem_highestWeightLattice (lam : s) :
 
 /-- **The integral orbit of `s` is stable under the Kostant form**, hence under the divided powers
 of all root vectors and the binomial coefficients of the Cartan vectors. -/
-theorem apply_mem_highestWeightLattice {u : _root_.UniversalEnvelopingAlgebra ℚ Lℚ}
+theorem representation_mem_highestWeightLattice {u : _root_.UniversalEnvelopingAlgebra ℚ Lℚ}
     (hu : u ∈ kostantForm E H) {x : b.HighestWeightSum c s}
     (hx : x ∈ b.highestWeightLattice c bY s) :
     representation ℚ Lℚ (b.HighestWeightSum c s) u x ∈ b.highestWeightLattice c bY s :=
@@ -176,7 +176,7 @@ theorem apply_mem_highestWeightLattice {u : _root_.UniversalEnvelopingAlgebra �
 
 /-- The integral orbit of `s` spans the direct sum of the modules `V(λ)` over `ℚ`. The characters
 need not be dominant. -/
-theorem span_highestWeightLattice :
+theorem span_highestWeightLattice_eq_top :
     Submodule.span ℚ (b.highestWeightLattice c bY s : Set (b.HighestWeightSum c s)) = ⊤ := by
   classical
   rw [highestWeightLattice, Subring.span_orbitOfRep_eq_span _ _ _
@@ -208,7 +208,7 @@ theorem finiteDimensional_highestWeightSum_of_fg (h : (b.highestWeightLattice c 
     FiniteDimensional ℚ (b.HighestWeightSum c s) := by
   have := Submodule.IsLattice.of_fg ℚ h
   have : Submodule.IsFullLattice ℚ (b.highestWeightLattice c bY s) :=
-    { span_eq_top := b.span_highestWeightLattice c bY s }
+    { span_eq_top := b.span_highestWeightLattice_eq_top c bY s }
   exact Submodule.IsFullLattice.finiteDimensional ℚ (b.highestWeightLattice c bY s)
 
 /-- **The lattice of a finite set of dominant characters is a full lattice**: it is finitely
@@ -220,7 +220,7 @@ theorem isFullLattice_highestWeightLattice (hs : ↑s ⊆ dominantChamber P b) :
     exact isLattice_orbitOfRep_kostantForm_of_finite c bY
       (forall_mem_range.2 fun lam ↦
         ⟨lam, b.isCartanWeightVector_highestWeightSumGenerator c s lam⟩) (finite_range _)
-  span_eq_top := b.span_highestWeightLattice c bY s
+  span_eq_top := b.span_highestWeightLattice_eq_top c bY s
 
 /-- **An integral weight basis.** The lattice of a finite set `s` of dominant characters has a
 finite `ℤ`-basis of weight vectors. The Cartan vector of every cocharacter `y` acts on the `i`-th

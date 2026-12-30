@@ -62,7 +62,7 @@ theorem isClosedImmersion_kostantWeightTorusToToral_highestWeightLattice {n : �
       (fun j : J ↦ (1 : ℚ) ⊗ₜ[ℤ] cartan c (bY j))
       (representation ℚ (ℚ ⊗[ℤ] ChevalleyLieAlgebra c) (b.HighestWeightSum c s))
       (b.highestWeightLattice c bY s).toAddSubgroup
-      (fun _ hu _ hx ↦ b.apply_mem_highestWeightLattice c bY s hu hx)
+      (fun _ hu _ hx ↦ b.representation_mem_highestWeightLattice c bY s hu hx)
       (isNilpotent_apply_root c _) B
       (fun i j ↦ P.toLinearMap (μ i) (bY j))).hom.hom.left := by
   have := Module.Finite.finite_basis bY
