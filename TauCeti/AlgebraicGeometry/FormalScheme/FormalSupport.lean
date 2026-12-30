@@ -20,9 +20,10 @@ underlying space of `V(p)`. An `𝒪_X`-module `F` is therefore called *formally
 locally on `X` it is killed by a power of `𝒥`
 (`TauCeti.FormalScheme.IdealSheafData.formallySupported`).
 
-On a quasi-compact `X` a single power of `𝒥` kills `F`
-(`formallySupported_iff_exists_pow_le_annihilator`), and on any `X` finitely many modules formally
-supported on `Y` are killed by a common power of `𝒥` near each point
+If `X` is quasi-compact, or only `Y`, a single power of `𝒥` kills `F`
+(`formallySupported_iff_exists_pow_le_annihilator`,
+`formallySupported_iff_exists_pow_le_annihilator_of_isCompact`), and on any `X` finitely many
+modules formally supported on `Y` are killed by a common power of `𝒥` near each point
 (`exists_forall_ofOpen_mul_pow_le_annihilator`). The modules formally supported on `Y` form a
 Serre class of the abelian category of `𝒪_X`-modules, so they are closed under submodules,
 quotients and extensions, and the class depends only on the powers of `𝒥`: it grows with `Y`
@@ -130,19 +131,35 @@ theorem formallySupported_of_annihilator_le
     let ⟨U, hx, n, hn⟩ := formallySupported_iff.mp hF x
     ⟨U, hx, n, hn.trans h⟩
 
-/-- **A uniform exponent.** On a quasi-compact formal scheme, in particular on a noetherian one, a
+/-- **A uniform exponent.** If `𝒥` is the unit ideal at the points outside a compact set `K`, a
 module is formally supported on `V(𝒥)` exactly when one power of `𝒥` kills it. -/
-theorem formallySupported_iff_exists_pow_le_annihilator [CompactSpace X] :
+theorem formallySupported_iff_exists_pow_le_annihilator_of_isCompact {K : Set X} (hK : IsCompact K)
+    (h𝒥 : ∀ x ∉ K, 𝒥.stalkIdeal (R := X.sheaf) x = ⊤) :
     𝒥.formallySupported F ↔ ∃ n, 𝒥 ^ n ≤ SheafOfModules.annihilator (R := X.sheaf) F := by
   refine ⟨fun h ↦ ?_, fun ⟨_, hn⟩ ↦ formallySupported_of_pow_le_annihilator hn⟩
   choose U hxU n hn using formallySupported_iff.mp h
-  obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover (fun x ↦ (U x : Set X))
+  have hU {x y : X} (hy : y ∈ U x) : 𝒥.stalkIdeal (R := X.sheaf) y ^ n x ≤
+      Module.annihilator ↑(X.presheaf.stalk y) ↑(TopCat.Presheaf.stalk F.val.presheaf y) := by
+    have h1 : (ofOpen X.sheaf (U x)).stalkIdeal y = ⊤ := (Ideal.eq_top_iff_one _).mpr <|
+      map_one (X.presheaf.germ (U x) y hy).hom ▸ germ_mem_stalkIdeal (R := X.sheaf)
+        ((ofOpen_sections_eq_top (R := X.sheaf) le_rfl).ge trivial) hy
+    have := SheafOfModules.le_annihilator_iff_forall_stalkIdeal_le.mp (hn x) y
+    rwa [stalkIdeal_mul, stalkIdeal_pow, h1, Ideal.top_mul] at this
+  obtain ⟨t, ht⟩ := hK.elim_finite_subcover (fun x ↦ (U x : Set X))
     (fun x ↦ (U x).isOpen) fun x _ ↦ Set.mem_iUnion.mpr ⟨x, hxU x⟩
-  refine ⟨t.sup n, le_of_forall_exists_ofOpen_mul_le (R := X.sheaf) fun y ↦ ?_⟩
-  obtain ⟨x, hxt, hyx⟩ := Set.mem_iUnion₂.mp (ht (Set.mem_univ y))
-  exact ⟨U x, hyx, (mul_mono (R := X.sheaf) _ _ le_rfl
-    (SheafOfModules.Submodule.pow_le_pow_right (R := X.sheaf) _
-      (Finset.le_sup (f := n) hxt))).trans (hn x)⟩
+  refine ⟨t.sup n, SheafOfModules.le_annihilator_iff_forall_stalkIdeal_le.mpr fun y ↦ ?_⟩
+  rw [stalkIdeal_pow]
+  by_cases hy : y ∈ K
+  · obtain ⟨x, hxt, hyx⟩ := Set.mem_iUnion₂.mp (ht hy)
+    exact (Ideal.pow_le_pow_right (Finset.le_sup (f := n) hxt)).trans (hU hyx)
+  · exact le_top.trans ((Ideal.top_pow _ (n y)).ge.trans (h𝒥 y hy ▸ hU (hxU y)))
+
+/-- **A uniform exponent.** On a quasi-compact formal scheme, in particular on a noetherian one, a
+module is formally supported on `V(𝒥)` exactly when one power of `𝒥` kills it. -/
+theorem formallySupported_iff_exists_pow_le_annihilator [CompactSpace X] :
+    𝒥.formallySupported F ↔ ∃ n, 𝒥 ^ n ≤ SheafOfModules.annihilator (R := X.sheaf) F :=
+  formallySupported_iff_exists_pow_le_annihilator_of_isCompact isCompact_univ
+    fun x hx ↦ (hx (Set.mem_univ x)).elim
 
 /-! ### The Serre class -/
 

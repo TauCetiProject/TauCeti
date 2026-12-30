@@ -36,6 +36,10 @@ domain `ℤ[v, v⁻¹]`.
 
 ## Main results
 
+* `TauCeti.laurentEval_laurentQuantumBinomial`: at a unit `u` of a field, `[n choose r]_v` takes the
+  value `[n choose r]_u`.
+* `RingHom.map_laurentEval_laurentQuantumBinomial`: a ring homomorphism `f` to a field sends the
+  value of `[n choose r]_v` at a unit `u` of a ring to `[n choose r]_(f u)`.
 * `TauCeti.isUnit_laurentQuantumBinomial_iff` and
   `TauCeti.isUnit_laurentEval_laurentQuantumBinomial_iff`: `[n choose r]`, in `v` or in `v^d` for
   an integer `d`, is a unit of `ℤ[v, v⁻¹]` exactly when `r = 0` or `r = n`.
@@ -156,6 +160,14 @@ theorem laurentEval_laurentQuantumBinomial {K : Type*} [Field K] (u : Kˣ) (n r 
       by_cases h : r ≤ n
       · rw [← Nat.cast_sub h, zpow_natCast]
       · simp [quantumBinomial_eq_zero_of_lt _ (by omega : n < r)]
+
+/-- Let `u` be a unit of a ring `A` and `f : A →+* K` a homomorphism to a field. Then `f` sends the
+value of `[n choose r]_v` at `u` to the quantum binomial coefficient `[n choose r]_(f u)`. -/
+theorem _root_.RingHom.map_laurentEval_laurentQuantumBinomial {A K : Type*} [Ring A] [Algebra ℤ A]
+    [Field K] (f : A →+* K) (u : Aˣ) (n r : ℕ) :
+    f (laurentEval u (laurentQuantumBinomial n r)) = quantumBinomial (f u) n r := by
+  rw [RingHom.map_laurentEval, laurentEval_laurentQuantumBinomial, Units.coe_map,
+    MonoidHom.coe_ofClass]
 
 /-- Substituting `T ↦ T^d` in a Laurent Gaussian and specializing at `u` gives the Gaussian
 coefficient at `u ^ d`. -/

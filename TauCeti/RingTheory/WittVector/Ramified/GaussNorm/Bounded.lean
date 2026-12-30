@@ -8,6 +8,8 @@ module
 public import TauCeti.RingTheory.WittVector.Ramified.GaussNorm.PowMul
 public import Mathlib.RingTheory.Localization.Away.Basic
 
+import TauCeti.Algebra.Order.Archimedean.Basic
+
 /-!
 # Bounded ramified Witt vectors
 
@@ -46,13 +48,16 @@ localization depends neither on `A⁺` nor on `ϖ`.
 * `TauCeti.RamifiedWittVector.isPowMul_boundedSeminormIcc`: the maximum of two Gauss norms is
   power-multiplicative on bounded vectors.
 * `TauCeti.RamifiedWittVector.exists_add_eq_forall_gaussNorm_le`: every bounded vector is the sum of
-  one that is no larger at smaller exponents and one that is no larger at larger exponents.
+  one that is controlled at smaller exponents and one that is controlled at larger exponents, for
+  every threshold `δ > 0` between the coordinates of the two parts.
 * `TauCeti.RamifiedWittVector.exists_sum_boundedVerschiebung_pow_add_eq`: every bounded vector is a
   finite sum of terms `V ^ i [x_i]` and of a bounded vector of small Gauss norms.
 * `TauCeti.RamifiedWittVector.boundedFrobenius_bijective`: the Frobenius is bijective if `A` is
   perfect and `f` is power-multiplicative.
 * `TauCeti.RamifiedWittVector.boundedFrobenius_boundedVerschiebung`: `F (V x) = π x`. So the image
   of the Frobenius contains all multiples of `π`, for every `A`.
+* `TauCeti.RamifiedWittVector.exists_boundedTeichmuller_pow_mul_eq_mapBounded`: multiplication by a
+  power of `[ϖ]` makes a bounded vector integral if `f(ϖ) < 1`.
 * `TauCeti.RamifiedWittVector.isLocalizationAway_boundedSubalgebra`: the bounded vectors are
   `W(A⁺)[1 / [ϖ]]`.
 
@@ -215,25 +220,33 @@ theorem isPowMul_boundedSeminormIcc (hpow : IsPowMul f) (hc : 0 < c) (hc1 : c �
   simpa [boundedSeminormIcc] using isPowMul_gaussSeminormIcc hpow hπ hc hc1 hr hs
     (Subalgebra.inclusion (boundedSubalgebra_le_gaussSubalgebraIcc _ _ hπ hc hc1 hr hs) x) hn
 
-/-- **Splitting a bounded vector into parts for smaller and larger exponents.** Every bounded `x` is
-a sum `u + v` of bounded vectors with `|u|_ρ ≤ |x|_σ` and `|v|_σ ≤ |x|_ρ` for all exponents
-`0 < ρ ≤ σ`. -/
-theorem exists_add_eq_forall_gaussNorm_le (x : boundedSubalgebra (π := π) (f := f) hf hO hπ) :
+/-- **Splitting a bounded vector into parts for smaller and larger exponents.** Let `δ > 0`. Every
+bounded `x` is a sum `u + v` of bounded vectors with `|u|_ρ ≤ δ ^ (ρ - σ) |x|_σ` and
+`|v|_σ ≤ δ ^ (σ - ρ) |x|_ρ` for all exponents `0 < ρ ≤ σ`. -/
+theorem exists_add_eq_forall_gaussNorm_le {δ : ℝ} (hδ : 0 < δ)
+    (x : boundedSubalgebra (π := π) (f := f) hf hO hπ) :
     ∃ u v : boundedSubalgebra (π := π) (f := f) hf hO hπ, u + v = x ∧
       ∀ {c ρ σ : ℝ}, 0 ≤ c → c ≤ 1 → 0 < ρ → ρ ≤ σ →
-        gaussNorm f c ρ (u : W A) ≤ gaussNorm f c σ (x : W A) ∧
-          gaussNorm f c σ (v : W A) ≤ gaussNorm f c ρ (x : W A) := by
-  obtain ⟨u, v, huv, h⟩ := exists_add_eq_forall_gaussTerm_le (apply_nonneg f) (map_zero f) (x : W A)
+        gaussNorm f c ρ (u : W A) ≤ δ ^ (ρ - σ) * gaussNorm f c σ (x : W A) ∧
+          gaussNorm f c σ (v : W A) ≤ δ ^ (σ - ρ) * gaussNorm f c ρ (x : W A) := by
+  obtain ⟨u, v, huv, h⟩ :=
+    exists_add_eq_forall_gaussTerm_le (apply_nonneg f) (map_zero f) hδ (x : W A)
   have hx := (mem_boundedSubalgebra ..).1 x.property
   have h1 := h zero_le_one one_pos le_rfl
+  simp only [sub_self, Real.rpow_zero, one_mul] at h1
   have hu := HasGaussNorm.of_forall_le fun n ↦ (h1 n).1.trans (hx.gaussTerm_le n)
   have hv := HasGaussNorm.of_forall_le fun n ↦ (h1 n).2.trans (hx.gaussTerm_le n)
   refine ⟨⟨u, (mem_boundedSubalgebra ..).2 hu⟩, ⟨v, (mem_boundedSubalgebra ..).2 hv⟩,
     Subtype.ext huv, fun {c ρ σ} hc hc1 hρ hρσ ↦ ?_⟩
   have hx' {τ : ℝ} (hτ : 0 < τ) :=
     (hasGaussNorm_of_mem_boundedSubalgebra hf hO hπ x.property hc hc1 hτ.le).gaussTerm_le
-  exact ⟨gaussNorm_le fun n ↦ (h hc hρ hρσ n).1.trans (hx' (hρ.trans_le hρσ) n),
-    gaussNorm_le fun n ↦ (h hc hρ hρσ n).2.trans (hx' hρ n)⟩
+  constructor <;> refine gaussNorm_le fun n ↦ ?_
+  · refine (h hc hρ hρσ n).1.trans ?_
+    gcongr
+    exact hx' (hρ.trans_le hρσ) n
+  · refine (h hc hρ hρσ n).2.trans ?_
+    gcongr
+    exact hx' hρ n
 
 /-! ### Frobenius and Verschiebung on bounded vectors -/
 
@@ -458,6 +471,28 @@ theorem mapBounded_teichmuller (b : B) :
       boundedTeichmuller hf hO hπ (b : A) :=
   Subtype.ext (by simp)
 
+/-- **Small elements clear denominators.** Let `A⁺` be a subalgebra of `A` with
+`{f < 1} ⊆ A⁺ ⊆ {f ≤ 1}`. If `f(ϖ) < 1`, then every bounded ramified Witt vector over `A` becomes a
+ramified Witt vector over `A⁺` after multiplication by a power of `[ϖ]`. -/
+theorem exists_boundedTeichmuller_pow_mul_eq_mapBounded (hB' : ∀ a, f a < 1 → a ∈ B) {ϖ : A}
+    (hϖ : f ϖ < 1) (x : boundedSubalgebra (π := π) (f := f) hf hO hπ) :
+    ∃ (k : ℕ) (w : W B),
+      boundedTeichmuller hf hO hπ ϖ ^ k * x = mapBounded hf hO hπ hB w := by
+  obtain ⟨M, hM⟩ := (mem_boundedSubalgebra_iff_exists ..).1 x.property
+  have h1 : f 1 ≤ 1 := by simpa using hO 1
+  have hM0 : 0 ≤ M := by simpa using (apply_nonneg f _).trans (hM 0)
+  -- choose `k` with `M f(ϖ) ^ k < 1`; then all coordinates of `[ϖ] ^ k x` lie in `A⁺`
+  obtain ⟨k, hk⟩ := exists_mul_pow_lt M hϖ zero_lt_one
+  have hcoeff (n : ℕ) : f ((ϖ ^ k) ^ q ^ n * (x : W A).coeff n) < 1 := by
+    calc _ ≤ (f ϖ ^ k) ^ q ^ n * M ^ q ^ n := by
+          grw [map_mul_le_mul, map_pow_le_pow' h1, map_pow_le_pow' h1, hM n]
+      _ < 1 := by
+          rw [← mul_pow, mul_comm]
+          exact pow_lt_one₀ (by positivity) hk (pow_ne_zero n Nat.card_pos.ne')
+  refine ⟨k, mk fun n ↦ ⟨_, hB' _ (hcoeff n)⟩, Subtype.ext ?_⟩
+  ext n
+  simp [← map_pow, coeff_teichmuller_mul]
+
 /-- **The bounded ramified Witt vectors over `A` are `W(A⁺)[1 / [ϖ]]`**, for a subalgebra `A⁺` of
 `A` with `{f < 1} ⊆ A⁺ ⊆ {f ≤ 1}` and an element `ϖ ∈ A⁺` which is a unit of `A` with `f(ϖ) < 1`,
 for instance the ring of integral elements and a pseudouniformizer of a perfectoid Tate pair. -/
@@ -474,23 +509,8 @@ theorem isLocalizationAway_boundedSubalgebra (hB' : ∀ a, f a < 1 → a ∈ B) 
     ⟨0, by rw [mapBounded_injective hf hO hπ hB h]⟩
   · rw [hmap, mapBounded_teichmuller]
     exact hϖ.map _
-  · obtain ⟨M, hM⟩ := (mem_boundedSubalgebra_iff_exists ..).1 x.property
-    have h1 : f 1 ≤ 1 := by simpa using hO 1
-    have hM0 : 0 ≤ M := by simpa using (apply_nonneg f _).trans (hM 0)
-    -- choose `k` with `f(ϖ) ^ k M < 1`; then all coordinates of `[ϖ] ^ k x` lie in `A⁺`
-    obtain ⟨k, hk⟩ := exists_pow_lt_of_lt_one (inv_pos.2 (by positivity : 0 < M + 1)) hϖ1
-    have hlt : f (ϖ : A) ^ k * M < 1 := by
-      rw [← one_div, lt_div_iff₀ (by positivity)] at hk
-      exact (mul_le_mul_of_nonneg_left (by linarith) (by positivity)).trans_lt hk
-    have hcoeff (n : ℕ) : f (((ϖ : A) ^ k) ^ q ^ n * (x : W A).coeff n) < 1 := by
-      calc _ ≤ (f (ϖ : A) ^ k) ^ q ^ n * M ^ q ^ n := by
-            grw [map_mul_le_mul, map_pow_le_pow' h1, map_pow_le_pow' h1, hM n]
-        _ < 1 := by
-            rw [← mul_pow]
-            exact pow_lt_one₀ (by positivity) hlt (pow_ne_zero n Nat.card_pos.ne')
-    refine ⟨k, mk fun n ↦ ⟨_, hB' _ (hcoeff n)⟩, Subtype.ext ?_⟩
-    ext n
-    simp [hmap, ← map_pow, mul_comm (x : W A), coeff_teichmuller_mul]
+  · obtain ⟨k, w, hw⟩ := exists_boundedTeichmuller_pow_mul_eq_mapBounded hf hO hπ hB hB' hϖ1 x
+    exact ⟨k, w, by rw [hmap, hmap, mapBounded_teichmuller, mul_comm, hw]⟩
 
 end Localization
 

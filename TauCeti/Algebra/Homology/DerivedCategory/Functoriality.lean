@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Homology.DerivedCategory.ExactFunctor
 public import TauCeti.Algebra.Homology.HomotopyCategory.Functor
 
+import TauCeti.Algebra.Homology.Additive
+
 /-!
 # Functoriality of derived functors of exact functors
 
@@ -24,6 +26,7 @@ Mathlib compares the derived functor of a composite with the composite of derive
 induced by `τ : F ⋙ G ⟶ H` gives a natural transformation `F' ⋙ G' ⟶ H'` between the derived
 functors; on a complex `K` it is described by
 `CategoryTheory.Functor.mapDerivedCategoryCompIso_hom_app_comp_mapDerivedCategory_app_Q_obj`.
+The composition comparison is natural in both functors and intertwines the associators.
 These comparisons satisfy the associativity and unit laws of a pseudofunctor
 (`CategoryTheory.Functor.mapDerivedCategoryCompIso_associativity`,
 `CategoryTheory.Functor.mapDerivedCategoryCompIso_left_unitality`,
@@ -292,12 +295,96 @@ lemma mapDerivedCategoryCompIso_hom_app_comp_mapDerivedCategory_app_Q_obj (τ : 
         G.mapDerivedCategoryFactors.hom.app ((F.mapHomologicalComplex _).obj K) ≫
           Q.map ((NatTrans.mapHomologicalComplex τ (.up ℤ)).app K) ≫
             H.mapDerivedCategoryFactors.inv.app K := by
-  -- Mathlib's comparison is induced by the identity of `F ⋙ G` on complexes.
-  have : (mapHomologicalComplexCompIso (Iso.refl (F ⋙ G)) (.up ℤ)).hom.app K = 𝟙 _ :=
-    congr_app (NatTrans.mapHomologicalComplex_id (.up ℤ) (F ⋙ G)) K
-  simp [mapDerivedCategoryCompIso_hom_app_Q_obj, NatTrans.mapDerivedCategory_app_Q_obj, this]
+  simp [mapDerivedCategoryCompIso_hom_app_Q_obj, NatTrans.mapDerivedCategory_app_Q_obj]
 
 end Comp
+
+section Naturality
+
+variable {A B C : Type*} [Category* A] [Category* B] [Category* C]
+  [Abelian A] [Abelian B] [Abelian C]
+  [HasDerivedCategory.{w₁} A] [HasDerivedCategory.{w₂} B] [HasDerivedCategory.{w₃} C]
+  {F F' : A ⥤ B} {G G' : B ⥤ C}
+  [F.Additive] [PreservesFiniteLimits F] [PreservesFiniteColimits F]
+  [F'.Additive] [PreservesFiniteLimits F'] [PreservesFiniteColimits F']
+  [G.Additive] [PreservesFiniteLimits G] [PreservesFiniteColimits G]
+  [G'.Additive] [PreservesFiniteLimits G'] [PreservesFiniteColimits G']
+
+/-- On a cochain complex, the comparison for composition is the composite of the two
+termwise identifications. -/
+@[reassoc]
+theorem mapDerivedCategoryCompIso_hom_app_Q_obj_comp_mapDerivedCategoryFactors_hom_app
+    (F : A ⥤ B) (G : B ⥤ C)
+    [F.Additive] [PreservesFiniteLimits F] [PreservesFiniteColimits F]
+    [G.Additive] [PreservesFiniteLimits G] [PreservesFiniteColimits G]
+    (K : CochainComplex A ℤ) :
+    (mapDerivedCategoryCompIso F G).hom.app (Q.obj K) ≫
+      (F ⋙ G).mapDerivedCategoryFactors.hom.app K =
+      G.mapDerivedCategory.map (F.mapDerivedCategoryFactors.hom.app K) ≫
+        G.mapDerivedCategoryFactors.hom.app ((F.mapHomologicalComplex (.up ℤ)).obj K) := by
+  have hQ := (Q : CochainComplex C ℤ ⥤ DerivedCategory C).map_id
+    (((F ⋙ G).mapHomologicalComplex (.up ℤ)).obj K)
+  have h := mapDerivedCategoryCompIso_hom_app_comp_mapDerivedCategory_app_Q_obj_assoc
+    F G (𝟙 (F ⋙ G)) K ((F ⋙ G).mapDerivedCategoryFactors.hom.app K)
+  simp only [NatTrans.mapDerivedCategory_id, NatTrans.id_app, Category.id_comp,
+    NatTrans.mapHomologicalComplex_id, Iso.inv_hom_id_app, hQ] at h
+  -- Normalize the termwise composite and the composite of termwise functors to the same complex.
+  dsimp only [Functor.mapHomologicalComplex, Functor.comp_obj, Functor.comp_map] at h ⊢
+  simpa only [Category.id_comp, Category.comp_id] using h
+
+/-- The composition comparison for exact derived functors is natural in the first functor. -/
+@[reassoc]
+theorem mapDerivedCategoryCompIso_hom_naturality_left (τ : F ⟶ F') (G : B ⥤ C)
+    [G.Additive] [PreservesFiniteLimits G] [PreservesFiniteColimits G] :
+    (mapDerivedCategoryCompIso F G).hom ≫ (whiskerRight τ G).mapDerivedCategory =
+      whiskerRight τ.mapDerivedCategory G.mapDerivedCategory ≫
+        (mapDerivedCategoryCompIso F' G).hom := by
+  refine Localization.natTrans_ext Q (HomologicalComplex.quasiIso A (.up ℤ)) fun K ↦ ?_
+  simp only [NatTrans.comp_app, whiskerRight_app]
+  rw [mapDerivedCategoryCompIso_hom_app_comp_mapDerivedCategory_app_Q_obj]
+  rw [← cancel_mono ((F' ⋙ G).mapDerivedCategoryFactors.hom.app K)]
+  simp only [Category.assoc,
+    mapDerivedCategoryCompIso_hom_app_Q_obj_comp_mapDerivedCategoryFactors_hom_app]
+  rw [NatTrans.mapDerivedCategory_app_Q_obj]
+  rw [Iso.inv_hom_id_app]
+  dsimp only [Functor.comp_obj]
+  rw [Category.comp_id, ← G.mapDerivedCategory.map_comp_assoc]
+  simp only [Category.assoc, Iso.inv_hom_id_app]
+  dsimp only [Functor.comp_obj]
+  rw [Category.comp_id, G.mapDerivedCategory.map_comp, Category.assoc,
+    mapDerivedCategoryFactors_hom_naturality]
+  have hK : (NatTrans.mapHomologicalComplex (whiskerRight τ G) (.up ℤ)).app K =
+      (G.mapHomologicalComplex (.up ℤ)).map ((NatTrans.mapHomologicalComplex τ (.up ℤ)).app K) := by
+    ext n
+    simp
+  rw [hK]
+
+/-- The composition comparison for exact derived functors is natural in the second functor. -/
+@[reassoc]
+theorem mapDerivedCategoryCompIso_hom_naturality_right (F : A ⥤ B)
+    [F.Additive] [PreservesFiniteLimits F] [PreservesFiniteColimits F] (τ : G ⟶ G') :
+    (mapDerivedCategoryCompIso F G).hom ≫ (whiskerLeft F τ).mapDerivedCategory =
+      whiskerLeft F.mapDerivedCategory τ.mapDerivedCategory ≫
+        (mapDerivedCategoryCompIso F G').hom := by
+  refine Localization.natTrans_ext Q (HomologicalComplex.quasiIso A (.up ℤ)) fun K ↦ ?_
+  simp only [NatTrans.comp_app, whiskerLeft_app]
+  rw [mapDerivedCategoryCompIso_hom_app_comp_mapDerivedCategory_app_Q_obj]
+  rw [← cancel_mono ((F ⋙ G').mapDerivedCategoryFactors.hom.app K)]
+  simp only [Category.assoc,
+    mapDerivedCategoryCompIso_hom_app_Q_obj_comp_mapDerivedCategoryFactors_hom_app]
+  rw [← τ.mapDerivedCategory.naturality_assoc]
+  dsimp only [Functor.comp_obj]
+  rw [NatTrans.mapDerivedCategory_app_Q_obj]
+  simp only [Category.assoc, Iso.inv_hom_id_app]
+  dsimp only [Functor.comp_obj]
+  simp only [Category.comp_id]
+  have hK : (NatTrans.mapHomologicalComplex (whiskerLeft F τ) (.up ℤ)).app K =
+      (NatTrans.mapHomologicalComplex τ (.up ℤ)).app ((F.mapHomologicalComplex (.up ℤ)).obj K) := by
+    ext n
+    simp
+  rw [hK]
+
+end Naturality
 
 section ImageComplexes
 
@@ -420,6 +507,48 @@ theorem mapDerivedCategoryCompIso_associativity (τ₁ : F ⋙ G ⟶ FG) (τ₂ 
   simp only [← Q.map_comp, hK]
 
 end Associativity
+
+section Associator
+
+variable {A B C D : Type*} [Category* A] [Category* B] [Category* C] [Category* D]
+  [Abelian A] [Abelian B] [Abelian C] [Abelian D]
+  [HasDerivedCategory.{w₁} A] [HasDerivedCategory.{w₂} B] [HasDerivedCategory.{w₃} C]
+  [HasDerivedCategory.{w₄} D]
+  (F : A ⥤ B) (G : B ⥤ C) (H : C ⥤ D)
+  [F.Additive] [PreservesFiniteLimits F] [PreservesFiniteColimits F]
+  [G.Additive] [PreservesFiniteLimits G] [PreservesFiniteColimits G]
+  [H.Additive] [PreservesFiniteLimits H] [PreservesFiniteColimits H]
+
+/-- The associator of exact functors induces the associator of their derived functors,
+via the composition comparisons. -/
+@[reassoc]
+theorem mapDerivedCategoryCompIso_hom_assoc :
+    whiskerRight (mapDerivedCategoryCompIso F G).hom H.mapDerivedCategory ≫
+      (mapDerivedCategoryCompIso (F ⋙ G) H).hom ≫ (associator F G H).hom.mapDerivedCategory =
+    (associator F.mapDerivedCategory G.mapDerivedCategory H.mapDerivedCategory).hom ≫
+      whiskerLeft F.mapDerivedCategory (mapDerivedCategoryCompIso G H).hom ≫
+      (mapDerivedCategoryCompIso F (G ⋙ H)).hom := by
+  simpa using mapDerivedCategoryCompIso_associativity F G H (𝟙 (F ⋙ G))
+    (associator F G H).hom (𝟙 (G ⋙ H)) (𝟙 (F ⋙ G ⋙ H)) (by simp)
+
+/-- The inverse associator of exact functors induces the inverse associator on derived
+categories, via the composition comparisons. -/
+@[reassoc]
+theorem mapDerivedCategoryCompIso_hom_assoc_inv :
+    (mapDerivedCategoryCompIso F (G ⋙ H)).hom ≫ (associator F G H).inv.mapDerivedCategory =
+    whiskerLeft F.mapDerivedCategory (mapDerivedCategoryCompIso G H).inv ≫
+      (associator F.mapDerivedCategory G.mapDerivedCategory H.mapDerivedCategory).inv ≫
+      whiskerRight (mapDerivedCategoryCompIso F G).hom H.mapDerivedCategory ≫
+      (mapDerivedCategoryCompIso (F ⋙ G) H).hom := by
+  rw [← cancel_epi (whiskerLeft F.mapDerivedCategory (mapDerivedCategoryCompIso G H).hom),
+    ← cancel_mono ((NatIso.mapDerivedCategory (associator F G H)).hom)]
+  simp only [Category.assoc]
+  rw [← whiskerLeft_comp_assoc, Iso.hom_inv_id, whiskerLeft_id', Category.id_comp]
+  simp only [NatIso.mapDerivedCategory_hom, mapDerivedCategoryCompIso_hom_assoc,
+    Iso.inv_hom_id_assoc, ← NatTrans.mapDerivedCategory_comp, Iso.inv_hom_id,
+    NatTrans.mapDerivedCategory_id, Category.comp_id]
+
+end Associator
 
 section Unitality
 

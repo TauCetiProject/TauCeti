@@ -38,6 +38,9 @@ these are the secant numbers.
   `∑_(n ≤ N) (-1)^n C(kN, kn) β_(kn)({k, 2k, …} ∩ {1, …, kn - 1}) = 0`.
 * `TauCeti.egf_betaDescent_mul_egf_neg_one_pow`: over every `ℚ`-algebra,
   `(∑_n β_(kn)({k, 2k, …} ∩ {1, …, kn - 1}) x^(kn) / (kn)!) · (∑_n (-1)^n x^(kn) / (kn)!) = 1`.
+* `TauCeti.betaDescent_filter_dvd_eq_sum`: for every `n ≥ 1`, the number
+  `β_n({k, 2k, …} ∩ {1, …, n - 1})` as a signed sum over the multiples `j < n` of `k` of
+  `C(n, j) β_j({k, 2k, …} ∩ {1, …, j - 1})`.
 
 ## Implementation notes
 
@@ -49,6 +52,10 @@ and is the coefficientwise form of the reciprocal formula.
 
 ## References
 
+* `TauCeti.betaDescent_filter_dvd_eq_sum` generalizes `periodicAltSum_eq` in
+  `EnumerativeCombinatorics/Permutation/EulerNumber.lean` of AxiomMath/EnumerativeCombinatorics by
+  Colin Defant (Apache-2.0), commit 21382f1a5df31de0b713e59fd2bd0f8318cd6bfa, from the bounds
+  `m = kM ≤ n` to all `1 ≤ m ≤ n + 1`; the induction on the bound is the one used there.
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, §1.6.1, pp. 55–56,
   equation (1.59), and §3.19, Proposition 3.19.4.
 * R. P. Stanley, *A survey of alternating permutations*, Contemporary Mathematics 531 (2010),
@@ -198,5 +205,43 @@ theorem egf_betaDescent_mul_egf_neg_one_pow (A : Type*) [Ring A] [Algebra ℚ A]
     · have h2 : ¬ k ∣ p.2 := fun h2 ↦ hj (mem_antidiagonal.1 hp ▸ dvd_add h1 h2)
       simp [h2]
     · simp [h1]
+
+/-- **Periodic descent classes of every length**: for `1 ≤ m ≤ n + 1`, the permutations of `Fin n`
+whose descent positions, counted from `1`, are the multiples of `k` in `{1, …, m - 1}` number
+`∑_(j < m, k ∣ j) (-1)^⌊(m - 1 - j)/k⌋ C(n, j) β_j({k, 2k, …} ∩ {1, …, j - 1})`. For `m = n` this
+gives `β_n({k, 2k, …} ∩ {1, …, n - 1})` for every `n ≥ 1` from its values at the multiples of
+`k`. For `m = n + 1`, `n ≥ 1` and `k ∣ n` the left side is `0`, because `n` is not a descent
+position. -/
+theorem betaDescent_filter_dvd_eq_sum {m n : ℕ} (hm : 1 ≤ m) (hmn : m ≤ n + 1) :
+    (betaDescent n {s ∈ Icc 1 (m - 1) | k ∣ s} : ℤ) =
+      ∑ j ∈ range m with k ∣ j, (-1 : ℤ) ^ ((m - 1 - j) / k) * n.choose j *
+        betaDescent j {s ∈ Icc 1 (j - 1) | k ∣ s} := by
+  induction m, hm using Nat.le_induction with
+  | base => simp [filter_singleton]
+  | succ m hm ih =>
+    rw [Nat.add_sub_cancel, range_add_one, filter_insert, ← insert_Icc_sub_one_right_eq_Icc hm,
+      filter_insert]
+    -- Passing from `m - 1 - j` to `m - j` changes the sign exactly when `k` divides `m`.
+    have hstep {j : ℕ} (hj : j ∈ ({j ∈ range m | k ∣ j} : Finset ℕ)) :
+        m - j = m - 1 - j + 1 ∧ (k ∣ m - 1 - j + 1 ↔ k ∣ m) := by
+      obtain ⟨hjm, hkj⟩ := mem_filter.1 hj
+      have hjm := mem_range.1 hjm
+      have h : m - j = m - 1 - j + 1 := by omega
+      exact ⟨h, by rw [← h, Nat.dvd_sub_iff_left hjm.le hkj]⟩
+    split_ifs with hkm
+    · have h := congrArg (Nat.cast : ℕ → ℤ) <| betaDescent_add_insert_add_betaDescent (a := m)
+        (b := n - m) (S := {s ∈ Icc 1 (m - 1) | k ∣ s}) fun s hs ↦ by
+          have := mem_Icc.1 (mem_filter.1 hs).1
+          exact mem_range.2 (by omega)
+      rw [Nat.add_sub_cancel' (by omega), Nat.cast_add, Nat.cast_mul] at h
+      rw [ih (by omega)] at h
+      rw [sum_insert (by simp), eq_sub_of_add_eq h, sub_eq_add_neg, ← sum_neg_distrib]
+      simp only [Nat.sub_self, Nat.zero_div, pow_zero, one_mul]
+      refine congrArg _ (sum_congr rfl fun j hj ↦ ?_)
+      rw [(hstep hj).1, Nat.succ_div_of_dvd ((hstep hj).2.2 hkm), pow_succ]
+      ring
+    · rw [ih (by omega)]
+      refine sum_congr rfl fun j hj ↦ ?_
+      rw [(hstep hj).1, Nat.succ_div_of_not_dvd (mt (hstep hj).2.1 hkm)]
 
 end TauCeti

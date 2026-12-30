@@ -64,6 +64,8 @@ direct maps of Brown models do.
 * `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexRowFiniteDirectHom`: the direct map out of a DG
   Morse complex along any row-finite continuation cocycle out of `C_*(Ωg) ∘ m₀`, for instance to the
   cocycle of a Brown model of a space that is not a manifold.
+* `TauCeti.IsAdaptedPseudoGradient.kernelHomologyMapDGMorseComplexRowFiniteDirectHomIso`: its
+  kernel in homology is that of the direct map of the row-finite continuation cocycle.
 
 ## Main results
 
@@ -261,6 +263,93 @@ theorem homologyMap_dgMorseComplexRowFiniteDirectHom_naturality {P : Type u} {in
     ((congrArg (HomologicalComplex.homologyMap · n)
       (hX₀.dgMorseComplexRowFiniteDirectHom_naturality hf₀ hc₀ hdense₀ hθ₀ g hg ψ α)).trans
         (HomologicalComplex.homologyMap_comp _ _ n))
+
+omit [Countable ι] [DecidableEq (criticalPoints 𝓘(ℝ, E) f₀)] in
+/-- **The kernel of the direct map out of a DG Morse complex** along a row-finite continuation
+cocycle `ψ`, in homology, is that of the direct map of `ψ`, through the identification of the DG
+Morse complex with the row-finite twisted complex of its Barraud–Cornea cocycle. -/
+def kernelHomologyMapDGMorseComplexRowFiniteDirectHomIso {P : Type u} {indP : P → ℤ}
+    {m : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra Y y₀ R)
+      (cubicalChainGrading (MooreLoopSpace Y y₀) R)
+      (cubicalChainDifferential (MooreLoopSpace Y y₀) R) P indP}
+    (ψ : RowFiniteContinuationCocycle
+      ((hX₀.barraudCorneaCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).toRowFinite.map (loopChainMap R g hg)) m)
+    (𝓕 : DGLocalSystem.{uM} Y y₀ R) (n : ℤ) :
+    Limits.kernel (HomologicalComplex.homologyMap
+        (hX₀.dgMorseComplexRowFiniteDirectHom hf₀ hc₀ hdense₀ hθ₀ g hg ψ 𝓕) n) ≅
+      Limits.kernel (HomologicalComplex.homologyMap (ψ.directMap 𝓕) n) :=
+  Limits.kernel.mapIso _ _
+    (HomologicalComplex.homologyMapIso ((hX₀.barraudCorneaCocycle hf₀ hdense₀ hθ₀ hc₀
+      S₀).twistedCochainComplexIsoToRowFinite
+        ((DGLocalSystem.pullback R g hg).obj 𝓕).isDGRightModule) n) (Iso.refl _)
+    ((Category.comp_id _).trans
+      (hX₀.homologyMap_dgMorseComplexRowFiniteDirectHom hf₀ hc₀ hdense₀ hθ₀ g hg ψ 𝓕 n))
+
+omit [Countable ι] [DecidableEq (criticalPoints 𝓘(ℝ, E) f₀)] in
+/-- The identification of the kernels of the direct maps is compatible with their inclusions into
+the homology of the DG Morse complex and of the row-finite twisted complex. -/
+@[reassoc]
+theorem kernelHomologyMapDGMorseComplexRowFiniteDirectHomIso_hom_ι {P : Type u} {indP : P → ℤ}
+    {m : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra Y y₀ R)
+      (cubicalChainGrading (MooreLoopSpace Y y₀) R)
+      (cubicalChainDifferential (MooreLoopSpace Y y₀) R) P indP}
+    (ψ : RowFiniteContinuationCocycle
+      ((hX₀.barraudCorneaCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).toRowFinite.map (loopChainMap R g hg)) m)
+    (𝓕 : DGLocalSystem.{uM} Y y₀ R) (n : ℤ) :
+    (hX₀.kernelHomologyMapDGMorseComplexRowFiniteDirectHomIso hf₀ hc₀ hdense₀ hθ₀ g hg ψ 𝓕
+        n).hom ≫ Limits.kernel.ι _ =
+      Limits.kernel.ι _ ≫ HomologicalComplex.homologyMap ((hX₀.barraudCorneaCocycle hf₀ hdense₀ hθ₀
+        hc₀ S₀).twistedCochainComplexIsoToRowFinite
+          ((DGLocalSystem.pullback R g hg).obj 𝓕).isDGRightModule).hom n :=
+  Limits.kernel.lift_ι _ _ _
+
+omit [Countable ι] [DecidableEq (criticalPoints 𝓘(ℝ, E) f₀)] in
+/-- The inverse of the identification of the kernels of the direct maps is compatible with their
+inclusions into the homology of the row-finite twisted complex and of the DG Morse complex. -/
+@[reassoc]
+theorem kernelHomologyMapDGMorseComplexRowFiniteDirectHomIso_inv_ι {P : Type u} {indP : P → ℤ}
+    {m : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra Y y₀ R)
+      (cubicalChainGrading (MooreLoopSpace Y y₀) R)
+      (cubicalChainDifferential (MooreLoopSpace Y y₀) R) P indP}
+    (ψ : RowFiniteContinuationCocycle
+      ((hX₀.barraudCorneaCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).toRowFinite.map (loopChainMap R g hg)) m)
+    (𝓕 : DGLocalSystem.{uM} Y y₀ R) (n : ℤ) :
+    (hX₀.kernelHomologyMapDGMorseComplexRowFiniteDirectHomIso hf₀ hc₀ hdense₀ hθ₀ g hg ψ 𝓕
+        n).inv ≫ Limits.kernel.ι _ =
+      Limits.kernel.ι _ ≫ HomologicalComplex.homologyMap ((hX₀.barraudCorneaCocycle hf₀ hdense₀ hθ₀
+        hc₀ S₀).twistedCochainComplexIsoToRowFinite
+          ((DGLocalSystem.pullback R g hg).obj 𝓕).isDGRightModule).inv n :=
+  Limits.kernel.lift_ι _ _ _
+
+omit [Countable ι] [DecidableEq (criticalPoints 𝓘(ℝ, E) f₀)] in
+/-- If the direct map of a row-finite continuation cocycle `ψ` kills a class `z` with `r • z ≠ 0`,
+then so does the direct map of `ψ` out of the DG Morse complex. -/
+theorem exists_homologyMap_dgMorseComplexRowFiniteDirectHom_eq_zero_and_smul_ne_zero
+    {P : Type u} {indP : P → ℤ}
+    {m : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra Y y₀ R)
+      (cubicalChainGrading (MooreLoopSpace Y y₀) R)
+      (cubicalChainDifferential (MooreLoopSpace Y y₀) R) P indP}
+    (ψ : RowFiniteContinuationCocycle
+      ((hX₀.barraudCorneaCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).toRowFinite.map (loopChainMap R g hg)) m)
+    (𝓕 : DGLocalSystem.{uM} Y y₀ R) (r : R) (n : ℤ)
+    (h : ∃ z, (HomologicalComplex.homologyMap (ψ.directMap 𝓕) n).hom z = 0 ∧ r • z ≠ 0) :
+    ∃ z, (HomologicalComplex.homologyMap
+        (hX₀.dgMorseComplexRowFiniteDirectHom hf₀ hc₀ hdense₀ hθ₀ g hg ψ 𝓕) n).hom z = 0 ∧
+      r • z ≠ 0 := by
+  obtain ⟨z, hz, hrz⟩ := h
+  let I := (hX₀.barraudCorneaCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).twistedCochainComplexIsoToRowFinite
+    ((DGLocalSystem.pullback R g hg).obj 𝓕).isDGRightModule
+  let e := (HomologicalComplex.homologyMapIso I n).toLinearEquiv
+  refine ⟨e.symm z, ?_, fun h0 ↦ hrz ?_⟩
+  · have h1 : (HomologicalComplex.homologyMap I.hom n ≫
+        HomologicalComplex.homologyMap (ψ.directMap 𝓕) n).hom (e.symm z) = 0 := by
+      rw [ModuleCat.hom_comp, LinearMap.comp_apply, ← HomologicalComplex.homologyMapIso_hom,
+        ← Iso.toLinearEquiv_apply, e.apply_symm_apply]
+      exact hz
+    rw [homologyMap_dgMorseComplexRowFiniteDirectHom]
+    -- The DG Morse complex is the twisted complex of `I` by definition (`dgMorseComplex_def`).
+    exact h1
+  · exact (e.symm.map_eq_zero_iff).1 ((e.symm.map_smul r z).trans h0)
 
 /-- **The continuation cocycle of the direct map, in row-finite form**: the row-finite form of
 `morseDirectCocycle` (`ContinuationCocycle.toRowFiniteOfMap`), as a row-finite continuation cocycle

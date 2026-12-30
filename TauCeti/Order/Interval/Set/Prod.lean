@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Prod
 public import Mathlib.Algebra.Order.Monoid.Unbundled.Basic
 public import Mathlib.Data.Set.Prod
 public import Mathlib.Order.Filter.AtTopBot.Basic
+public import Mathlib.Order.Hom.Set
 public import Mathlib.Order.Interval.Set.Disjoint
 
 /-!
@@ -23,6 +24,10 @@ A product `Ioi c ×ˢ s` of an upper ray with a set is stable under translation 
 In a product of preorders, the strict lower ray of a point is the union of the products of a
 strict lower ray in one coordinate with the closed lower ray in the other (`Set.Iio_prod_eq`),
 the strict counterpart of Mathlib's `Set.Iic_prod_eq`.
+
+The principal ideal and the principal filter of a point `x` of a binary product are order isomorphic
+to the products of those of its coordinates (`Prod.iicOrderIso`, `Prod.iciOrderIso`), the binary
+counterparts of `Pi.iicOrderIso` and `Pi.iciOrderIso`.
 -/
 
 public section
@@ -53,3 +58,57 @@ theorem Iio_prod_eq {α β : Type*} [Preorder α] [Preorder β] (a : α × β) :
   simp [Prod.lt_iff]
 
 end Set
+
+namespace Prod
+
+variable {α β : Type*} [Preorder α] [Preorder β] (x : α × β)
+
+/-- The principal ideal of `x` in a binary product is order isomorphic to the product of the
+principal ideals of the two coordinates of `x`. -/
+def iicOrderIso : Set.Iic x ≃o Set.Iic x.1 × Set.Iic x.2 where
+  toFun z := (⟨(z : α × β).1, z.property.1⟩, ⟨(z : α × β).2, z.property.2⟩)
+  invFun z := ⟨(z.1, z.2), z.1.property, z.2.property⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_rel_iff' := Iff.rfl
+
+/-- The first component of the image of `z ≤ x` under `Prod.iicOrderIso` is the first component
+of `z`. -/
+@[simp]
+theorem coe_iicOrderIso_fst (z : Set.Iic x) : ((iicOrderIso x z).1 : α) = (z : α × β).1 := (rfl)
+
+/-- The second component of the image of `z ≤ x` under `Prod.iicOrderIso` is the second component
+of `z`. -/
+@[simp]
+theorem coe_iicOrderIso_snd (z : Set.Iic x) : ((iicOrderIso x z).2 : β) = (z : α × β).2 := (rfl)
+
+/-- The inverse of `Prod.iicOrderIso` pairs the two components into a point below `x`. -/
+@[simp]
+theorem coe_iicOrderIso_symm_apply (z : Set.Iic x.1 × Set.Iic x.2) :
+    ((iicOrderIso x).symm z : α × β) = (↑z.1, ↑z.2) := (rfl)
+
+/-- The principal filter of `x` in a binary product is order isomorphic to the product of the
+principal filters of the two coordinates of `x`. -/
+def iciOrderIso : Set.Ici x ≃o Set.Ici x.1 × Set.Ici x.2 where
+  toFun z := (⟨(z : α × β).1, z.property.1⟩, ⟨(z : α × β).2, z.property.2⟩)
+  invFun z := ⟨(z.1, z.2), z.1.property, z.2.property⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_rel_iff' := Iff.rfl
+
+/-- The first component of the image of `z ≥ x` under `Prod.iciOrderIso` is the first component
+of `z`. -/
+@[simp]
+theorem coe_iciOrderIso_fst (z : Set.Ici x) : ((iciOrderIso x z).1 : α) = (z : α × β).1 := (rfl)
+
+/-- The second component of the image of `z ≥ x` under `Prod.iciOrderIso` is the second component
+of `z`. -/
+@[simp]
+theorem coe_iciOrderIso_snd (z : Set.Ici x) : ((iciOrderIso x z).2 : β) = (z : α × β).2 := (rfl)
+
+/-- The inverse of `Prod.iciOrderIso` pairs the two components into a point above `x`. -/
+@[simp]
+theorem coe_iciOrderIso_symm_apply (z : Set.Ici x.1 × Set.Ici x.2) :
+    ((iciOrderIso x).symm z : α × β) = (↑z.1, ↑z.2) := (rfl)
+
+end Prod

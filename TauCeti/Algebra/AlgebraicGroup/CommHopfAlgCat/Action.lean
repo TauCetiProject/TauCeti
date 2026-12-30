@@ -31,6 +31,7 @@ automorphism gives a left action that commutes with changes of the coefficient a
 * `TauCeti.CommHopfAlgCat.pointsAction_comp`: restriction of the action along a homomorphism.
 * `TauCeti.CommHopfAlgCat.pointsAction_congr`: elements that act in the same way on `H` act in the
   same way on points.
+* `TauCeti.CommHopfAlgCat.pointsAction_quotientLift_mk`: the action on points of a quotient group.
 * `TauCeti.CommHopfAlgCat.mapDomain_pointsAction`: naturality in the affine group.
 * `TauCeti.CommHopfAlgCat.map_eq_one_of_epi`: an element that acts trivially on an affine group acts
   trivially on its stable closed subgroups.
@@ -157,6 +158,15 @@ theorem pointsAction_congr {Θ' : Type*} [Monoid Θ'] {ρ : Θ →* Aut H} {ρ' 
     pointsAction ρ' A θ' = pointsAction ρ A θ := by
   ext x a
   simp [h]
+
+/-- If a normal subgroup `N` acts trivially on `H`, then the class of `γ` in the quotient by `N`
+acts on points as `γ` does. -/
+@[simp]
+theorem pointsAction_quotientLift_mk {Γ : Type w} [Group Γ] {ρ : Γ →* Aut H} (N : Subgroup Γ)
+    [N.Normal] (hN : N ≤ ρ.ker) (A : Type w') [CommRing A] [Algebra R A] (γ : Γ) :
+    pointsAction (QuotientGroup.lift N ρ hN) A γ = pointsAction ρ A γ := by
+  ext x h
+  simp
 
 /-- **Naturality in the group.** If a homomorphism of affine groups, given by `φ` on coordinate
 rings, intertwines the actions of `θ` and `θ'`, then so does its map on points. -/

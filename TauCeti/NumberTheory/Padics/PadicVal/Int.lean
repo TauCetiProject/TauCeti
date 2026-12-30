@@ -23,7 +23,9 @@ An integer `k` with `k.natAbs < p` has `p`-adic valuation zero
 `padicValInt p k` is at most the number of `i < Nat.log p H` with `p ^ (i + 1) ∣ k`
 (`TauCeti.padicValInt_le_card_filter_pow_dvd`). A nonzero integer is, in absolute value, the
 product of the powers `p ^ padicValInt p d` over its prime factors
-(`TauCeti.prod_primeFactors_pow_padicValInt`).
+(`TauCeti.prod_primeFactors_pow_padicValInt`). The valuation is `v` as soon as
+`p ^ v` divides the integer and `p ^ (v + 1)` does not
+(`TauCeti.padicValInt_eq_of_dvd_of_not_dvd`).
 
 ## Provenance
 
@@ -81,6 +83,11 @@ theorem Finset.dvd_padicValInt_of_prod_eq_pow {ι : Type*} {s : Finset ι} {i : 
     exact dvd_zero _
 
 namespace TauCeti
+
+/-- If `p ^ v` divides an integer `a` and `p ^ (v + 1)` does not, then `padicValInt p a = v`. -/
+theorem padicValInt_eq_of_dvd_of_not_dvd {p v : ℕ} {a : ℤ} (h : (p : ℤ) ^ v ∣ a)
+    (h' : ¬ (p : ℤ) ^ (v + 1) ∣ a) : padicValInt p a = v :=
+  padicValInt.of_ne_one_ne_zero.trans (multiplicity_eq_of_dvd_of_not_dvd h h')
 
 /-- If `k.natAbs < p`, then `padicValInt p k = 0`. -/
 theorem padicValInt_eq_zero_of_natAbs_lt {p : ℕ} {k : ℤ} (hk : k.natAbs < p) :

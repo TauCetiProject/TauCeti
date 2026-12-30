@@ -63,6 +63,12 @@ chains on the fibre `F = p⁻¹(b)` is a quasi-isomorphism of DG local systems
 semi-free, carries it to a quasi-isomorphism. So the homology of `B` with coefficients in
 `C_*(F)_Φ` is the homology of `E` too (`TauCeti.BrownModel.liftingHomologyIso`).
 
+Brown's theorem does not depend on the phantom parameter of the model: if the comparison of `M` to
+the chains on `E` is a quasi-isomorphism, so is that of `M` moved to another phantom parameter
+(`TauCeti.BrownModel.changePhantom`), and the two models give the same isomorphism
+(`TauCeti.BrownModel.quasiIso_projFibrationComparisonCochainMap_changePhantom`,
+`TauCeti.BrownModel.fibrationHomologyIsoOfCocycleEq_changePhantom`).
+
 ## Main definitions
 
 * `TauCeti.BrownModel.projFibrationComparisonCochainMap`: the fibration comparison followed by the
@@ -88,6 +94,9 @@ semi-free, carries it to a quasi-isomorphism. So the homology of `B` with coeffi
   naturality of the homology isomorphism in maps over `B`, and
   `TauCeti.BrownModel.homologyMap_coefficientCochainComplexMap_fibrationHomologyIsoOfCocycleEq_hom`
   for a cocycle equal to that of the model.
+* `TauCeti.BrownModel.quasiIso_projFibrationComparisonCochainMap_changePhantom` and
+  `TauCeti.BrownModel.fibrationHomologyIsoOfCocycleEq_changePhantom`: Brown's theorem and its
+  isomorphism do not depend on the phantom parameter.
 
 ## References
 
@@ -127,34 +136,9 @@ theorem quasiIso_fibrationComparisonCochainMap_iff (M : BrownModel B b H R P ind
         ∃ u' w', M.cocycle.coefficientDifferential
             (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R) u' = u ∧
           M.fibrationComparison p u' +
-            cubicalChainModuleDifferential (MooreReplacement p) H R w' = w :=
-  -- The coefficient complex is a graded cochain complex only up to unfolding, which `rw` does
-  -- not see through; the term-mode `Iff.trans` elaborates up to definitional unfolding.
-  (quasiIso_iff_comp_right _ _).trans (quasiIso_gradedCochainComplexHom_iff_forall_exists _ _ _)
-
-/-- The fibration comparison followed by the push-forward along the projection `E' → E` raises no
-degree. -/
-private theorem isHomogeneous_proj_fibrationComparison (M : BrownModel B b H R P ind)
-    (p : C(E, B)) :
-    LinearMap.IsHomogeneous
-      (cubicalChainModuleLinearMap (G := H) (G' := H) R (proj p) ∘ₗ M.fibrationComparison p)
-      (rowFiniteTotalGrading (cubicalChainModuleGrading (Fiber p b) (MooreLoopSpace B b) R) ind)
-      (cubicalChainModuleGrading E H R) 0 := by
-  simpa only [add_zero] using
-    (cubicalChainModuleLinearMap_isHomogeneous (proj p)).comp
-      (M.isHomogeneous_fibrationComparison p)
-
-/-- The fibration comparison followed by the push-forward along the projection `E' → E`, as a
-cochain map to the graded cochain complex of the cubical chain module of `E`. -/
-private def projFibrationComparisonGradedHom (M : BrownModel B b H R P ind) (p : C(E, B)) :
-    M.cocycle.coefficientCochainComplex
-        (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R) ⟶
-      cubicalChainModuleCochainComplex E H R :=
-  gradedCochainComplexHom (cubicalChainModuleLinearMap (G := H) (G' := H) R (proj p) ∘ₗ
-      M.fibrationComparison p) (isHomogeneous_proj_fibrationComparison M p)
-      (fun _ f ↦ by
-        rw [LinearMap.comp_apply, LinearMap.comp_apply, cubicalChainModuleDifferential_linearMap,
-          M.fibrationComparison_coefficientDifferential])
+            cubicalChainModuleDifferential (MooreReplacement p) H R w' = w := by
+  rw [fibrationComparison_def]
+  exact quasiIso_coefficientPairingCochainMap_iff _ _ _ _
 
 /-- **The fibration comparison to the chains on `E`**: the fibration comparison of a Brown model
 `M`, from the twisted complex of `M` with coefficients in the DG local system `C_*(F'_b)` of `p`,
@@ -166,7 +150,9 @@ def projFibrationComparisonCochainMap (M : BrownModel B b H R P ind) (p : C(E, B
         (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R) ⟶
       ((normalizedCubicalChainComplex R).obj (TopCat.of E)).extend
         ComplexShape.embeddingDownNat :=
-  projFibrationComparisonGradedHom M p ≫ (cubicalChainModuleCochainComplexIso E H R).hom
+  coefficientPairingCochainMap M.cocycle M.comparison_mem M.linearCombination_comparison_m
+    (f := (proj p).comp (Fiber.appendFromMap p b))
+    fun a x y ↦ congrArg (proj p) (Fiber.appendFromMap_op_smul a x y)
 
 /-- The cochain map `TauCeti.BrownModel.projFibrationComparisonCochainMap` sends a coefficient
 vector of total degree `-n` to the push-forward along `E' → E` of its image under the fibration
@@ -180,9 +166,9 @@ theorem projFibrationComparisonCochainMap_f_apply (M : BrownModel B b H R P ind)
         ComplexShape.embeddingDownNat h).hom
           (((M.projFibrationComparisonCochainMap p).f i).hom x)) =
       cubicalChainModuleLinearMap R (proj p)
-        (M.fibrationComparison p (M.cocycle.coefficientCochainComplexXEquiv _ i x)) :=
-  (cubicalChainModuleCochainComplexIso_hom_f_apply h _).trans
-    (gradedCochainComplexXEquiv_gradedCochainComplexHom_f_apply _ _ _ i x)
+        (M.fibrationComparison p (M.cocycle.coefficientCochainComplexXEquiv _ i x)) := by
+  rw [fibrationComparison_def, cubicalChainModuleLinearMap_coefficientPairing]
+  exact coefficientPairingCochainMap_f_apply _ _ _ _ h x
 
 /-- The cochain map `TauCeti.BrownModel.projFibrationComparisonCochainMap` is the fibration
 comparison to the chains on `E'` followed by the map of chain complexes induced by the projection
@@ -192,14 +178,8 @@ theorem fibrationComparisonCochainMap_comp_extendMap (M : BrownModel B b H R P i
     M.fibrationComparisonCochainMap p ≫
         extendMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom (proj p)))
           ComplexShape.embeddingDownNat =
-      M.projFibrationComparisonCochainMap p := by
-  -- Move the projection across the cubical identification, then compose the graded cochain maps.
-  -- The graded cochain complexes only appear after unfolding, which `rw` does not see through.
-  have hproj := cubicalChainModuleCochainComplexHom_comp_cubicalChainModuleCochainComplexIso_hom
-    (G := H) (G' := H) (R := R) (proj p)
-  exact (Category.assoc _ _ _).trans <| (congrArg (_ ≫ ·) hproj.symm).trans <|
-    (Category.assoc _ _ _).symm.trans
-      (congrArg (· ≫ _) (gradedCochainComplexHom_comp _ _ _ _ _ _).symm)
+      M.projFibrationComparisonCochainMap p :=
+  coefficientPairingCochainMap_comp_extendMap _ _ _ _ (proj p)
 
 /-- **Naturality of the fibration comparison in maps over `B`.** Let `h : E → E''` be a map over
 `B`, from `p` to `p''`. The comparison of `p''` on the coefficients pushed forward along the induced
@@ -214,28 +194,10 @@ theorem coefficientCochainComplexMap_comp_fibrationComparisonCochainMap
       M.fibrationComparisonCochainMap p ≫
         extendMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom (mapOver h hh)))
           ComplexShape.embeddingDownNat := by
-  have key : M.cocycle.coefficientCochainComplexMap _ _ (fibrationLocalSystemMap R h hh) ≫
-      gradedCochainComplexHom (M.fibrationComparison p'') (M.isHomogeneous_fibrationComparison p'')
-        (fun _ f ↦ (M.fibrationComparison_coefficientDifferential p'' f).symm) =
-        gradedCochainComplexHom (M.fibrationComparison p) (M.isHomogeneous_fibrationComparison p)
-            (fun _ f ↦ (M.fibrationComparison_coefficientDifferential p f).symm) ≫
-          cubicalChainModuleCochainComplexHom (G := H) (G' := H) R (mapOver h hh) := by
-    -- Both sides are graded cochain maps of composite linear maps, which agree by the
-    -- naturality of the comparison on elements.
-    refine (gradedCochainComplexHom_comp _ _ _ _ _ _).symm.trans (Eq.trans ?_
-      (gradedCochainComplexHom_comp _ _ _ _ _ _))
-    congr 1
-    refine LinearMap.ext fun u ↦ ?_
-    simp only [LinearMap.comp_apply]
-    rw [← M.fibrationComparison_mapRange h hh u]
-    congr 1
-    ext x : 1
-    simp only [Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_apply,
-      LinearMap.restrictScalars_apply]
-    exact fibrationLocalSystemMap_apply R h hh (u x)
-  exact ((reassoc_of% key) _).trans ((congrArg (_ ≫ ·)
-    (cubicalChainModuleCochainComplexHom_comp_cubicalChainModuleCochainComplexIso_hom _)).trans
-      (Category.assoc _ _ _).symm)
+  -- Both sides pair the coefficients with the chains `g(x)` along `((e, γ), δ) ↦ (h e, γ ⋆ δ)`.
+  exact coefficientCochainComplexMap_comp_coefficientPairingCochainMap_eq_comp_extendMap _ _ _ _
+    (Fiber.map h hh) (fibrationLocalSystemMap R h hh) (fibrationLocalSystemMap_apply R h hh)
+    Fiber.appendFromMap_op_smul _ (Fiber.mapOver_comp_appendFromMap h hh).symm
 
 /-- **Naturality of the fibration comparison to the chains on `E` in maps over `B`.** Let
 `h : E → E''` be a map over `B`, from `p` to `p''`. The comparison of `p''` on the coefficients
@@ -276,6 +238,7 @@ Oancea for a Brown model. Let `p : E → B` be a map and `M` a Brown model at `b
 comparison followed by the projection `E' → E` is a quasi-isomorphism, as it is when a CW complex
 `C ⊆ B` contains the path component of `b` and the end points of the Moore-path replacement of `p`
 (`TauCeti.BrownModel.quasiIso_projFibrationComparisonCochainMap`) and when `B` is path connected
+and the spaces and the ring lie in `Type`
 (`TauCeti.BrownModel.quasiIso_projFibrationComparisonCochainMap_of_pathConnectedSpace`). The
 homology in degree `-n` of the twisted complex of `M` with coefficients in the DG local system
 `C_*(F'_b)` of `p`, the homology of `B` with coefficients in `C_*(F'_b)`, is isomorphic to the
@@ -350,6 +313,36 @@ theorem fibrationHomologyIsoOfCocycleEq_rfl (p : C(Z, B))
     fibrationHomologyIsoOfCocycleEq (M := M) rfl p n = M.fibrationHomologyIso p n := by
   simp [fibrationHomologyIsoOfCocycleEq]
 
+/-- Brown's isomorphism for a cocycle equal to that of the model is that of the copy of the model
+with this cocycle (`TauCeti.BrownModel.copy`). -/
+theorem fibrationHomologyIso_copy (p : C(Z, B)) [QuasiIso (M.projFibrationComparisonCochainMap p)]
+    [QuasiIso ((M.copy m hm).projFibrationComparisonCochainMap p)] (n : ℕ) :
+    (M.copy m hm).fibrationHomologyIso p n = fibrationHomologyIsoOfCocycleEq hm p n := by
+  subst hm
+  rw [fibrationHomologyIsoOfCocycleEq_rfl]
+  -- `M.copy M.cocycle rfl` is `M` by eta for structures (`TauCeti.BrownModel.copy_eq`), and the two
+  -- `QuasiIso` instances, which are proofs, then agree.
+  rfl
+
+/-- The fibration comparison of a copy of a Brown model (`TauCeti.BrownModel.copy`) is a
+quasi-isomorphism when that of the model is. -/
+instance quasiIso_projFibrationComparisonCochainMap_copy (p : C(Z, B))
+    [QuasiIso (M.projFibrationComparisonCochainMap p)] :
+    QuasiIso ((M.copy m hm).projFibrationComparisonCochainMap p) := by
+  subst hm
+  rwa [copy_eq]
+
+/-- Brown's isomorphism for a cocycle equal to that of the model is induced by the fibration
+comparison of the copy of the model with this cocycle, followed by the identification of the
+homology of the reindexed chain complex. -/
+theorem fibrationHomologyIsoOfCocycleEq_hom (p : C(Z, B))
+    [QuasiIso (M.projFibrationComparisonCochainMap p)] (n : ℕ) :
+    (fibrationHomologyIsoOfCocycleEq hm p n).hom =
+      homologyMap ((M.copy m hm).projFibrationComparisonCochainMap p) (-n) ≫
+        (((normalizedCubicalChainComplex R).obj (TopCat.of Z)).extendHomologyIso
+          ComplexShape.embeddingDownNat rfl).hom := by
+  rw [← fibrationHomologyIso_copy, fibrationHomologyIso_hom]
+
 /-- **Naturality of Brown's isomorphism in maps over `B`**, for a cocycle equal to that of the
 model: the map induced in homology by the morphism of DG local systems of a map `l : Z → W` over `B`
 is `l_*` on the total spaces. -/
@@ -366,6 +359,98 @@ theorem homologyMap_coefficientCochainComplexMap_fibrationHomologyIsoOfCocycleEq
   exact M.homologyMap_coefficientCochainComplexMap_fibrationHomologyIso_hom l hl n
 
 end CocycleEq
+
+/-! ### Changing the phantom parameter -/
+
+section ChangePhantom
+
+variable {E B : Type u} [TopologicalSpace E] [TopologicalSpace B] {b : B} {H H' : Type*}
+  {R : Type u} [CommRing R] {P : Type u} {ind : P → ℤ}
+
+variable {m : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra B b R)
+    (cubicalChainGrading (MooreLoopSpace B b) R) (cubicalChainDifferential (MooreLoopSpace B b) R)
+    P ind}
+
+/-- `TauCeti.BrownModel.fibrationComparison_changePhantom` for the copies of the two models with
+the cocycle `m`, whose twisted complexes are the same. -/
+private theorem fibrationComparison_copy_changePhantom (M : BrownModel B b H' R P ind)
+    (hM : M.cocycle = m) (hM' : (M.changePhantom H).cocycle = m) (p : C(E, B))
+    (u : P →₀ cubicalChainModule (MooreReplacement.Fiber p b) (MooreLoopSpace B b) R) :
+    ((M.changePhantom H).copy m hM').fibrationComparison p u =
+      cubicalChainModulePhantomEquiv (MooreReplacement p) H' H R
+        ((M.copy m hM).fibrationComparison p u) := by
+  rw [copy_eq, copy_eq, fibrationComparison_changePhantom]
+
+/-- The fibration comparison to the chains on `E` does not change when the Brown model is moved to
+another phantom parameter. Both models are copied to the cocycle `m`, so that the two cochain maps
+have the same source. -/
+private theorem projFibrationComparisonCochainMap_copy_changePhantom
+    (M : BrownModel B b H' R P ind) (hM : M.cocycle = m) (hM' : (M.changePhantom H).cocycle = m)
+    (p : C(E, B)) :
+    ((M.changePhantom H).copy m hM').projFibrationComparisonCochainMap p =
+      (M.copy m hM).projFibrationComparisonCochainMap p := by
+  refine HomologicalComplex.hom_ext _ _ fun i ↦ ?_
+  by_cases hi : ∃ n, ComplexShape.embeddingDownNat.f n = i
+  · obtain ⟨n, hn⟩ := hi
+    refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_)
+    refine (ModuleCat.mono_iff_injective (((normalizedCubicalChainComplex R).obj
+      (TopCat.of E)).extendXIso ComplexShape.embeddingDownNat hn).hom).1 inferInstance
+        (cubicalChainModuleLof_injective (G := H) n ?_)
+    -- Both sides are push-forwards of the fibration comparisons, which differ by the change of
+    -- phantom monoid.
+    refine (projFibrationComparisonCochainMap_f_apply _ p hn x).trans <| Eq.trans ?_ <|
+      (congrArg (cubicalChainModulePhantomEquiv E H' H R)
+        (projFibrationComparisonCochainMap_f_apply (M.copy m hM) p hn x).symm).trans
+          (cubicalChainModulePhantomEquiv_lof _)
+    rw [fibrationComparison_copy_changePhantom M hM hM', cubicalChainModulePhantomEquiv_apply,
+      cubicalChainModuleLinearMap_linearMap, cubicalChainModulePhantomEquiv_apply,
+      cubicalChainModuleLinearMap_linearMap, ContinuousMap.comp_id, ContinuousMap.id_comp]
+    -- The two sides differ only in the cocycles `((M.changePhantom H).copy m hM').cocycle` and
+    -- `(M.copy m hM).cocycle` of the equivalences applied to `x`, both `m` by unfolding `copy`
+    -- (`TauCeti.BrownModel.copy_cocycle`). The type of `x` mentions the first one, so
+    -- `copy_cocycle` cannot be rewritten in the goal.
+    rfl
+  · exact (isZero_extend_X _ _ i fun n h ↦ hi ⟨n, h⟩).eq_of_tgt _ _
+
+/-- **Brown's theorem survives a change of phantom parameter**: if the fibration comparison of a
+Brown model `M` to the chains on the total space of `p : E → B` is a quasi-isomorphism, so is that
+of `M` moved to any other phantom parameter (`TauCeti.BrownModel.changePhantom`). -/
+theorem quasiIso_projFibrationComparisonCochainMap_changePhantom (M : BrownModel B b H' R P ind)
+    (p : C(E, B)) [QuasiIso (M.projFibrationComparisonCochainMap p)] :
+    QuasiIso ((M.changePhantom H).projFibrationComparisonCochainMap p) := by
+  have : QuasiIso (((M.changePhantom H).copy M.cocycle
+      (changePhantom_cocycle M)).projFibrationComparisonCochainMap p) := by
+    rw [projFibrationComparisonCochainMap_copy_changePhantom M rfl]
+    -- The copy of `M` with its own cocycle is `M` up to unfolding.
+    exact ‹QuasiIso (M.projFibrationComparisonCochainMap p)›
+  rwa [copy_eq] at this
+
+/-- **Brown's isomorphism does not depend on the phantom parameter**: a Brown model `M` with cocycle
+`m` and the model moved to another phantom parameter (`TauCeti.BrownModel.changePhantom`) give the
+same isomorphism from the homology of the twisted complex of `m` with coefficients in `C_*(F'_p)` to
+the homology of `E`. -/
+theorem fibrationHomologyIsoOfCocycleEq_changePhantom (M : BrownModel B b H' R P ind)
+    (hM : M.cocycle = m) (hM' : (M.changePhantom H).cocycle = m) (p : C(E, B))
+    [QuasiIso (M.projFibrationComparisonCochainMap p)]
+    [QuasiIso ((M.changePhantom H).projFibrationComparisonCochainMap p)] (n : ℕ) :
+    fibrationHomologyIsoOfCocycleEq hM' p n = fibrationHomologyIsoOfCocycleEq hM p n := by
+  have : QuasiIso ((M.copy m hM).projFibrationComparisonCochainMap p) := by
+    rw [copy_eq]
+    infer_instance
+  have : QuasiIso (((M.changePhantom H).copy m hM').projFibrationComparisonCochainMap p) := by
+    rw [copy_eq]
+    infer_instance
+  rw [← fibrationHomologyIso_copy hM', ← fibrationHomologyIso_copy hM]
+  exact Iso.ext <| by
+    rw [fibrationHomologyIso_hom, fibrationHomologyIso_hom,
+      projFibrationComparisonCochainMap_copy_changePhantom M hM hM']
+    -- The two sides differ only in the source object of the composite, the homology of the twisted
+    -- complex of `((M.changePhantom H).copy m hM').cocycle` or of `(M.copy m hM).cocycle`, both `m`
+    -- by unfolding `copy` (`TauCeti.BrownModel.copy_cocycle`). The type of the equation mentions
+    -- the first one, so `copy_cocycle` cannot be rewritten in the goal.
+    rfl
+
+end ChangePhantom
 
 /-! ### Brown models over a CW complex -/
 

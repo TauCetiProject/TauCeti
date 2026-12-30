@@ -61,6 +61,10 @@ weight.
   the total weight of the spanning trees.
 * `TauCeti.ElectricalNetwork.sum_prod_edgeCond_pos_iff`: the total weight of the spanning trees is
   positive exactly on a connected network.
+* `TauCeti.ElectricalNetwork.prod_edgeCond_eq_one_of_cond_eq_one`,
+  `TauCeti.ElectricalNetwork.sum_prod_edgeCond_eq_numSpanningTrees_of_cond_eq_one`: if every edge
+  has conductance `1`, every finite set of edges has weight `1`, and the total weight of the
+  spanning trees is their number.
 * `TauCeti.ElectricalNetwork.effResistance_eq_sum_rootedForests_div`: **Kirchhoff's formula** for
   the effective resistance.
 * `TauCeti.ElectricalNetwork.voltage_eq_sum_rootedForests_div`: the voltage at every vertex
@@ -146,6 +150,28 @@ theorem sum_prod_edgeCond_pos_iff :
   ⟨fun h => spanningTrees_nonempty_iff.1 (nonempty_of_sum_ne_zero h.ne'),
     fun h => sum_pos (fun _ hT => N.prod_edgeCond_pos (mem_spanningTrees.1 hT).1)
       (spanningTrees_nonempty_iff.2 h)⟩
+
+omit [DecidableEq V] [DecidableRel N.graph.Adj] [Fintype V] in
+/-- If every edge of a network has conductance `1`, then every finite set of edges has weight
+`1`. -/
+theorem prod_edgeCond_eq_one_of_cond_eq_one
+    (h : ∀ ⦃x y⦄, N.graph.Adj x y → N.cond x y = 1) {F : Finset (Sym2 V)}
+    (hF : (F : Set (Sym2 V)) ⊆ N.graph.edgeSet) : ∏ e ∈ F, N.edgeCond e = 1 := by
+  refine prod_eq_one fun e he => ?_
+  have hadj := hF he
+  induction e with | _ x y
+  rw [edgeCond_mk]
+  exact h hadj
+
+omit [DecidableEq V] [DecidableRel N.graph.Adj] [Fintype V] in
+/-- If every edge of a network has conductance `1`, the total weight of the spanning trees is their
+number. -/
+theorem sum_prod_edgeCond_eq_numSpanningTrees_of_cond_eq_one
+    [Fintype N.graph.edgeSet] (h : ∀ ⦃x y⦄, N.graph.Adj x y → N.cond x y = 1) :
+    ∑ T ∈ N.graph.spanningTrees, ∏ e ∈ T, N.edgeCond e = N.graph.numSpanningTrees := by
+  rw [numSpanningTrees_def, ← nsmul_one, ← sum_const]
+  exact sum_congr rfl fun T hT =>
+    N.prod_edgeCond_eq_one_of_cond_eq_one h (Set.subset_toFinset.1 (mem_spanningTrees.1 hT).1)
 
 /-- The principal minor at `a` of the grounded Laplacian at `z ≠ a` is the total weight of the
 spanning forests rooted at `{a, z}`. -/

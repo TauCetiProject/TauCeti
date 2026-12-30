@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Basic
 import Mathlib.Topology.Separation.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.Twisted.Sections
 import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus.QuasiCompact
+import TauCeti.AlgebraicGeometry.LineBundle.Power.Sections
 
 /-!
 # Ample line bundles
@@ -224,25 +225,14 @@ theorem IsAmple.mul_of_forall_exists_nonvanishingLocus {a b : LineBundleClass X}
   compactSpace := ha.compactSpace
   exists_isAffineOpen_nonvanishingLocus x := by
     -- Take global sections `s` and `t` of line bundles of classes `aⁿ` and `bᵐ` that do not vanish
-    -- at `x`, with `X_s` affine. Moved to the common power `n * m`, the tensor product of their
-    -- powers, a section of a line bundle of class `(a * b)ⁿᵐ`, vanishes nowhere exactly on the
-    -- affine open `X_s ∩ X_t`.
+    -- at `x`, with `X_s` affine. The product of their powers, a section of a line bundle of class
+    -- `(a * b)ⁿᵐ`, vanishes nowhere exactly on the affine open `X_s ∩ X_t`.
     obtain ⟨n, hn, L, hL, s, hxs, hs⟩ := ha.exists_isAffineOpen_nonvanishingLocus x
     obtain ⟨m, hm, M, hM, t, hxt⟩ := hb x
-    -- Move both sections to the common power `n * m`.
-    obtain ⟨L', hL'⟩ := mk_surjective (a ^ (n * m))
-    obtain ⟨s', hs'⟩ := InvertibleSheaf.exists_nonvanishingLocus_eq_of_mk_eq_pow hm
-      (by rw [hL', hL, ← pow_mul]) s
-    obtain ⟨M', hM'⟩ := mk_surjective (b ^ (n * m))
-    obtain ⟨t', ht'⟩ := InvertibleSheaf.exists_nonvanishingLocus_eq_of_mk_eq_pow hn
-      (by rw [hM', hM, ← pow_mul, mul_comm m]) t
-    let u := Scheme.Modules.tmulRight L'.obj t' s'
-    have hu : (L' ⊗ M').obj.nonvanishingLocus u =
-        L.obj.nonvanishingLocus s ⊓ M.obj.nonvanishingLocus t := by
-      exact (Scheme.Modules.nonvanishingLocus_tmulRight s' t').trans (by rw [hs', ht'])
-    refine ⟨n * m, Nat.mul_pos hn hm, L' ⊗ M', ?_, u, hu ▸ ⟨hxs, hxt⟩, ?_⟩
-    · rw [mk_tensorObj, hL', hM', mul_pow]
-    · exact hu ▸ hs.inf_nonvanishingLocus le_top t
+    obtain ⟨K, hK, u, hu⟩ :=
+      InvertibleSheaf.exists_nonvanishingLocus_eq_inf_of_mk_eq_pow hn hm hL hM s t
+    exact ⟨n * m, Nat.mul_pos hn hm, K, hK, u, hu ▸ ⟨hxs, hxt⟩,
+      hu ▸ hs.inf_nonvanishingLocus le_top t⟩
 
 /-- **An ample class times a globally generated line bundle is ample.** If `a` is ample and the
 line bundle `K` is globally generated, then `a · [K]` is ample. -/

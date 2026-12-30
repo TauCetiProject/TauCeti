@@ -445,8 +445,11 @@ theorem energyFormH1_cutoff_eq_of_inter_ball_eq {Ω H : Opens E} {y₀ : E} {t :
     rw [hUc]
     have hx' := hts (tsupport_mul_subset_left hx)
     exact ⟨hΩH.1 ⟨φ.tsupport_subset (tsupport_mul_subset_right hx), hx'⟩, hx'⟩
-  have h := setIntegral_matrixBilinearForm_cutoff_eq ha hbd hUΩ hG hu hζ hζc 0 φ hψts
-  simp only [sub_zero] at h
+  have h := setIntegral_matrixBilinearForm_cutoff_eq ha hbd (SetLike.coe_subset_coe.2 hUΩ)
+    (hG.integrable one_le_two) (f := 0) (integrable_zero _ _ _)
+    (fun ψ _ => setIntegral_matrixBilinearForm_eq_of_energyFormH1_eq ((hu ψ).trans (by simp)))
+    hζ hζc 0 φ hψts
+  simp only [sub_zero, Pi.zero_apply, mul_zero, zero_add] at h
   rw [← hUc] at hw
   -- The energy of `w` is an integral over `U`.
   rw [energyFormH1_zero_zero_eq_setIntegral, ← hUc, ← h, ← inter_eq_right.2 hUH,
