@@ -8,8 +8,10 @@ module
 public import TauCeti.Analysis.Semigroups.Orbit.LongTime
 public import TauCeti.Probability.MarkovDiffusion.Conservative
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SemiboundedForm.Kernel
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 import TauCeti.LinearAlgebra.LinearPMap.Basic
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.L2Space.MeanZero
 
 /-!
 # Ergodic diffusion triples and the long-time behaviour of the semigroup
@@ -48,6 +50,8 @@ and tends to `0`.
   functions of zero energy, and the set of invariant functions.
 * `TauCeti.DiffusionTriple.ergodic_iff_closedDirichletForm`,
   `TauCeti.DiffusionTriple.ergodic_iff_semigroup`: ergodicity in terms of `ℰ` and of `P_t`.
+* `TauCeti.DiffusionTriple.Ergodic.sub_const_mem_topologicalClosure_range_generator`:
+  for an ergodic probability triple, every centered vector lies in the closure of the range of `L`.
 * `TauCeti.DiffusionTriple.tendsto_semigroup_starProjection`: `P_t u` tends to the orthogonal
   projection of `u` onto the invariant functions.
 * `TauCeti.DiffusionTriple.Ergodic.tendsto_semigroup_zero`,
@@ -128,6 +132,24 @@ theorem Ergodic.eq_zero_of_mem_graph (hT : T.Ergodic) (hμ : T.μ Set.univ = ∞
   obtain rfl : c = 0 := by
     simpa [memLp_const_iff ENNReal.ofNat_ne_top, hμ] using hmem
   exact Lp.eq_zero_iff_ae_eq_zero.2 hc
+
+/-- Every centered vector is in the closure of the generator range on an ergodic
+probability space, even if the semigroup does not preserve constants. -/
+theorem Ergodic.sub_const_mem_topologicalClosure_range_generator [IsFiniteMeasure T.μ]
+    (h : T.Ergodic)
+    (f : Lp ℝ 2 T.μ) :
+    f - Lp.const 2 T.μ (∫ x, f x ∂T.μ) ∈ T.generator.toFun.range.topologicalClosure := by
+  have := T.isProbabilityMeasure_of_isFiniteMeasure ‹_›
+  rw [← Submodule.orthogonal_orthogonal_eq_closure,
+    T.isSelfAdjoint_generator.orthogonal_range_eq_ker]
+  refine (Submodule.mem_orthogonal _ _).2 fun g hg ↦ ?_
+  obtain ⟨c, hc⟩ := ergodic_iff.mp h g (T.generator.mem_ker_iff_mem_graph.mp hg)
+  obtain rfl : g = Lp.const 2 T.μ c := Lp.ext (hc.trans (Lp.coeFn_const 2 T.μ c).symm)
+  have hcenter := Measure.sub_const_integral_mem_meanZeroL2 (𝕜 := ℝ) f
+  rw [Measure.meanZeroL2_def] at hcenter
+  exact Submodule.inner_right_of_mem_orthogonal
+    (LinearMap.mem_range_self (Lp.constₗ 2 T.μ ℝ) c)
+    hcenter
 
 /-! ### Long-time behaviour -/
 

@@ -12,6 +12,8 @@ import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 import TauCeti.Analysis.RCLike.SesquilinearForm
 import TauCeti.LinearAlgebra.LinearPMap.Basic
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.L2Space.MeanZero
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 
 /-!
@@ -61,28 +63,10 @@ theorem CD.integral_le_generator (h : T.CD ρ n)
   rw [LinearPMap.neg_apply, inner_neg_left, dirichletForm_apply] at he
   have hn : ‖T.testGenerator ⟨T.toL2 f, toL2_mem_domain_testGenerator f⟩‖ ^ 2 =
       ∫ x, T.L f x ^ 2 ∂T.μ := by
-    rw [testGenerator_toL2, ← Lp.integral_norm_sq_eq_norm_sq]
-    refine integral_congr_ae ?_
-    filter_upwards [(memLp_two_of_mem (T.L_mem f f.property)).coeFn_toLp] with x hx
-    rw [hx, Real.norm_eq_abs, sq_abs]
+    simp only [testGenerator_toL2, MemLp.norm_toLp_sq, Real.norm_eq_abs, sq_abs]
   simpa only [s, Set.mem_ofPred_eq, he, hn] using h.integral_le f.property
 
 variable [IsFiniteMeasure T.μ]
-
-/-- Every centered vector is in the closure of the generator range on an ergodic
-probability space, even if the semigroup does not preserve constants. -/
-theorem Ergodic.sub_const_mem_topologicalClosure_range_generator (h : T.Ergodic)
-    (f : Lp ℝ 2 T.μ) :
-    f - Lp.const 2 T.μ (∫ x, f x ∂T.μ) ∈ T.generator.toFun.range.topologicalClosure := by
-  have := T.isProbabilityMeasure_of_isFiniteMeasure ‹_›
-  rw [← Submodule.orthogonal_orthogonal_eq_closure,
-    T.isSelfAdjoint_generator.orthogonal_range_eq_ker]
-  refine (Submodule.mem_orthogonal _ _).2 fun g hg ↦ ?_
-  obtain ⟨c, hc⟩ := ergodic_iff.mp h g (T.generator.mem_ker_iff_mem_graph.mp hg)
-  obtain rfl : g = Lp.const 2 T.μ c := Lp.ext (hc.trans (Lp.coeFn_const 2 T.μ c).symm)
-  rw [inner_sub_right, L2.inner_const_left, L2.inner_const_left,
-    integral_congr_ae (Lp.coeFn_const 2 T.μ _)]
-  simp
 
 /-- On an ergodic probability space a bound on energy in terms of the squared generator
 norm implies the Poincaré inequality with the same constant. -/
@@ -111,9 +95,11 @@ theorem Ergodic.poincareInequality_of_neg_inner_generator_le (h : T.Ergodic)
   have := T.isProbabilityMeasure_of_isFiniteMeasure ‹_›
   have hi : ⟪y, x⟫_ℝ = ‖y‖ ^ 2 := by
     rw [← real_inner_self_eq_norm_sq, inner_sub_right y x, eq_comm, sub_eq_self]
-    rw [inner_sub_left, L2.inner_const_right, L2.inner_const_right,
-      integral_congr_ae (Lp.coeFn_const 2 T.μ _)]
-    simp
+    have hcenter := Measure.sub_const_integral_mem_meanZeroL2 (𝕜 := ℝ) x
+    rw [Measure.meanZeroL2_def] at hcenter
+    exact Submodule.inner_left_of_mem_orthogonal
+      (LinearMap.mem_range_self (Lp.constₗ 2 T.μ ℝ) (∫ t, x t ∂T.μ))
+      hcenter
   rw [← variance_congr (coeFn_toL2 g), variance_eq_norm_sub_const_sq,
     ← closedDirichletForm_form_toL2]
   simp only [s, Set.mem_ofPred_eq, hi, sq (‖y‖ ^ 2)] at hy
