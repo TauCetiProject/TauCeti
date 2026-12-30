@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.BeilinsonDrinfeld.Basic
 public import TauCeti.AlgebraicGeometry.Stack.VectorBundle.ModificationChain
-public import TauCeti.AlgebraicGeometry.VectorBundle.ModificationChain.Concat
+public import TauCeti.AlgebraicGeometry.VectorBundle.ModificationChain.Concat.Basic
 public import TauCeti.CategoryTheory.Limits.Shapes.WidePullback.Basic
 
 /-!

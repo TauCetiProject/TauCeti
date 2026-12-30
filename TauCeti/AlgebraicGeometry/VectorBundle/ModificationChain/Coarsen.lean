@@ -422,39 +422,52 @@ variable {U' : Fin k' → X.Opens}
 variable (n) in
 /-- A chain with `k'` modifications as a chain with `k` modifications, for `k = k'`. -/
 @[expose]
-def cast (e : k = k') (hU : U = U' ∘ Fin.cast e) :
+protected def cast (e : k = k') (hU : U = U' ∘ Fin.cast e) :
     ModificationChain n U' ⥤ ModificationChain n U :=
   coarsen (Fin.castOrderIso (congrArg (· + 1) e)).toOrderEmbedding.toOrderHom fun j i h₁ h₂ ↦ by
-    obtain rfl : i = j.cast e :=
-      le_antisymm (Fin.castSucc_lt_succ_iff.mp h₂) (Fin.castSucc_le_castSucc_iff.mp h₁)
+    obtain rfl : i = j.cast e := by
+      simp only [OrderEmbedding.toOrderHom_coe, OrderIso.coe_toOrderEmbedding,
+        Fin.castOrderIso_apply, Fin.le_def, Fin.lt_def, Fin.val_cast, Fin.val_castSucc,
+        Fin.val_succ] at h₁ h₂
+      exact Fin.ext (by rw [Fin.val_cast]; omega)
     simp [hU]
 
 variable (e : k = k') (hU : U = U' ∘ Fin.cast e)
 
 @[simp] lemma cast_obj_bundle (C : ModificationChain n U') (j : Fin (k + 1)) :
-    ((cast n e hU).obj C).bundle j = C.bundle (j.cast (congrArg (· + 1) e)) := (rfl)
+    ((ModificationChain.cast n e hU).obj C).bundle j =
+      C.bundle (j.cast (congrArg (· + 1) e)) := (rfl)
 
 @[simp] lemma cast_map_app {C D : ModificationChain n U'} (f : C ⟶ D) (j : Fin (k + 1)) :
-    ((cast n e hU).map f).app j = f.app (j.cast (congrArg (· + 1) e)) := (rfl)
+    ((ModificationChain.cast n e hU).map f).app j = f.app (j.cast (congrArg (· + 1) e)) := (rfl)
 
 /-- The modifications of the reindexed chain are those of the given chain, restricted to the equal
 opens `U_j`. -/
 @[simp] lemma cast_obj_modification_hom (C : ModificationChain n U') (j : Fin k) :
-    (((cast n e hU).obj C).modification j).hom =
+    (((ModificationChain.cast n e hU).obj C).modification j).hom =
       restrictOpenHom (by simp [hU]) (C.modification (j.cast e)).hom := by
-  simp only [cast, coarsen_obj_modification]
+  simp only [ModificationChain.cast, coarsen_obj_modification]
   -- The indices of the two bundles are by definition `(j.cast e).castSucc` and `(j.cast e).succ`.
   exact congrArg Iso.hom (composite_castSucc_succ C (U j) (j.cast e) _)
 
 @[simp] lemma cast_obj_modification_inv (C : ModificationChain n U') (j : Fin k) :
-    (((cast n e hU).obj C).modification j).inv =
+    (((ModificationChain.cast n e hU).obj C).modification j).inv =
       restrictOpenHom (by simp [hU]) (C.modification (j.cast e)).inv := by
-  simp only [cast, coarsen_obj_modification]
+  simp only [ModificationChain.cast, coarsen_obj_modification]
   -- As for `cast_obj_modification_hom`.
   exact composite_castSucc_succ_inv C (U j) (j.cast e) _
 
+/-- The composites of the reindexed chain are those of the given chain. -/
+@[simp] lemma composite_cast_obj (C : ModificationChain n U') (W : X.Opens) {a b : Fin (k + 1)}
+    (hab : a ≤ b) (hW : ∀ j : Fin k, a ≤ j.castSucc → j.castSucc < b → W ≤ U j) :
+    ((ModificationChain.cast n e hU).obj C).composite W hab hW =
+      C.composite W (a := a.cast (congrArg (· + 1) e)) (b := b.cast (congrArg (· + 1) e)) hab
+        fun i h₁ h₂ ↦ by simpa [hU] using hW (i.cast e.symm) h₁ h₂ :=
+  -- By definition `cast` is the coarsening along the cast of indices.
+  composite_coarsen_obj _ _ C W hab hW
+
 /-- Reindexing along the equality `k = k` does nothing. -/
-def castRefl : cast n rfl (U := U) rfl ≅ 𝟭 _ :=
+def castRefl : ModificationChain.cast n rfl (U := U) rfl ≅ 𝟭 _ :=
   -- The bundles of the reindexed chain are by definition those of the given one, and the components
   -- of the isomorphisms are identities.
   NatIso.ofComponents (fun C ↦ isoOfModificationEq _ _ C.modification fun j ↦
@@ -472,28 +485,31 @@ section Trans
 variable {U'' : Fin k'' → X.Opens} (e' : k' = k'') (hU' : U' = U'' ∘ Fin.cast e')
 
 /-- Reindexing twice is reindexing once. -/
-def castTrans : cast n e' hU' ⋙ cast n e hU ≅
-    cast n (e.trans e') (funext fun j ↦ by simp [hU, hU']) :=
+def castTrans : ModificationChain.cast n e' hU' ⋙ ModificationChain.cast n e hU ≅
+    ModificationChain.cast n (e.trans e') (funext fun j ↦ by simp [hU, hU']) :=
+  -- By definition the composite of the casts of indices along `e` and `e'` is that along
+  -- `e.trans e'`.
   coarsenCompOfEq _ _ _ _ rfl _
 
 @[simp] lemma castTrans_hom_app_app (C : ModificationChain n U'') (j : Fin (k + 1)) :
     ((castTrans e hU e' hU').hom.app C).app j =
       𝟙 (C.bundle (j.cast (congrArg (· + 1) (e.trans e')))).obj :=
-  coarsenCompOfEq_hom_app_app _ _ _ _ rfl _ C j
+  (coarsenCompOfEq_hom_app_app _ _ _ _ rfl _ C j).trans (eqToHom_refl _ _)
 
 @[simp] lemma castTrans_inv_app_app (C : ModificationChain n U'') (j : Fin (k + 1)) :
     ((castTrans e hU e' hU').inv.app C).app j =
       𝟙 (C.bundle (j.cast (congrArg (· + 1) (e.trans e')))).obj :=
-  coarsenCompOfEq_inv_app_app _ _ _ _ rfl _ C j
+  (coarsenCompOfEq_inv_app_app _ _ _ _ rfl _ C j).trans (eqToHom_refl _ _)
 
 end Trans
 
 /-- Reindexing commutes with pullback along `g : Y ⟶ X`. -/
 def castPullback (g : Y ⟶ X) {V : Fin k → Y.Opens} {V' : Fin k' → Y.Opens}
     (hV : V = V' ∘ Fin.cast e) (h : ∀ j, V' j ≤ g ⁻¹ᵁ U' j) :
-    cast n e hU ⋙ ModificationChain.pullback g
+    ModificationChain.cast n e hU ⋙ ModificationChain.pullback g
         (fun j ↦ by simpa [hU, hV] using h (j.cast e) : ∀ j, V j ≤ g ⁻¹ᵁ U j) ≅
-      ModificationChain.pullback g h ⋙ cast n e hV :=
+      ModificationChain.pullback g h ⋙ ModificationChain.cast n e hV :=
+  -- By definition `cast` is a coarsening. The same holds in the next two lemmas.
   coarsenPullback _ _ g h _ _
 
 @[simp] lemma castPullback_hom_app_app (g : Y ⟶ X) {V : Fin k → Y.Opens} {V' : Fin k' → Y.Opens}
@@ -518,8 +534,8 @@ variable (n) in
 /-- Reindexing along `k = k'` is an equivalence, with inverse the reindexing along `k' = k`. -/
 @[expose, simps functor inverse unitIso counitIso]
 def castEquivalence : ModificationChain n U' ≌ ModificationChain n U where
-  functor := cast n e hU
-  inverse := cast n e.symm (funext fun j ↦ by simp [hU])
+  functor := ModificationChain.cast n e hU
+  inverse := ModificationChain.cast n e.symm (funext fun j ↦ by simp [hU])
   unitIso := castRefl.symm ≪≫ (castTrans _ _ _ _).symm
   counitIso := castTrans _ _ _ _ ≪≫ castRefl
   -- By definition both factors are composites of two identities on every bundle.
@@ -527,7 +543,8 @@ def castEquivalence : ModificationChain n U' ≌ ModificationChain n U where
     have h₁ : 𝟙 (C.bundle (j.cast (congrArg (· + 1) e))).obj ≫ 𝟙 _ = 𝟙 _ := Category.comp_id _
     exact (congr($h₁ ≫ $h₁)).trans h₁
 
-instance : (cast n e hU).IsEquivalence := (castEquivalence n e hU).isEquivalence_functor
+instance : (ModificationChain.cast n e hU).IsEquivalence :=
+  (castEquivalence n e hU).isEquivalence_functor
 
 end Cast
 
