@@ -24,7 +24,14 @@ map, `t ≠ 0`, stays within `ε` of that of `x` at all integer times form the t
 of the flow (`Flow.localStableSet_inter_localUnstableSet_dynamicalPseudoMetricSpace`).
 
 Two-sided Bowen balls of small radius of a Bowen–Walters expansive flow are short orbit segments and
-carry no entropy. So all time-`t` maps are entropy-expansive at a common scale for these distances
+carry no entropy. More generally, whenever every two-sided Bowen ball of radius `ε` lies in an orbit
+segment over a compact set of times `K`, the time-`t` maps have finite topological entropy
+(`Flow.coverEntropy_lt_top_of_twoSidedBowenBall_subset`), flow-small countable labels bound
+`|t| * h_ν(g 1)` from above
+(`Flow.ofReal_abs_mul_measureEntropy_le_countablePartitionEntropy_of_twoSidedBowenBall_subset`),
+and the entropy map is upper semicontinuous on the invariant probabilities of each time map
+(`Flow.upperSemicontinuousOn_measureEntropy_of_twoSidedBowenBall_subset`). All time-`t` maps of an
+expansive flow are therefore entropy-expansive at a common scale for these distances
 (`TauCeti.IsExpansiveFlow.exists_isEntropyExpansive`). Bowen's theorems on
 entropy-expansive maps then give:
 
@@ -130,6 +137,18 @@ theorem ofReal_abs_mul_measureEntropy_le_countablePartitionEntropy_of_twoSidedBo
   rw [heq]
   exact partitionEntropyRate_le _ _ _
 
+/-- Under a compact orbit-segment bound on two-sided Bowen balls of positive radius, the entropy
+map `η ↦ h_η(g t)` is upper semicontinuous on the invariant probabilities of the time-`t` map,
+with the weak topology. -/
+theorem upperSemicontinuousOn_measureEntropy_of_twoSidedBowenBall_subset
+    [MeasurableSpace X] [BorelSpace X] {K : Set ℝ} (hK : IsCompact K) (hε : 0 < ε)
+    (hsub : ∀ x, g.twoSidedBowenBall x ε ⊆ (g · x) '' K) (t : ℝ) :
+    UpperSemicontinuousOn (fun η : ProbabilityMeasure X ↦
+      (measureEntropy (η : Measure X) (g t) : EReal)) (invariantProbabilities (g t)) := by
+  have hexp := g.isEntropyExpansive_dynamicalPseudoMetricSpace hK hε.le hsub t
+  let := g.dynamicalPseudoMetricSpace t
+  exact hexp.upperSemicontinuousOn_measureEntropy hε (g.continuous_toFun t)
+
 end Compact
 
 end Flow
@@ -149,9 +168,8 @@ theorem exists_isEntropyExpansive (h : IsExpansiveFlow g) :
 /-- **Expansive flows have finite entropy** (Bowen–Walters): the time maps of an expansive flow on a
 compact space have finite topological entropy. -/
 theorem coverEntropy_lt_top (h : IsExpansiveFlow g) (t : ℝ) : coverEntropy (g t) univ < ⊤ := by
-  obtain ⟨ε, hε, hexp⟩ := h.exists_isEntropyExpansive
-  let := g.dynamicalPseudoMetricSpace t
-  exact (hexp t).coverEntropy_lt_top (g.continuous_toFun t) hε
+  obtain ⟨ε, hε, hsub⟩ := h.exists_twoSidedBowenBall_subset one_pos
+  exact g.coverEntropy_lt_top_of_twoSidedBowenBall_subset isCompact_Icc hε hsub t
 
 variable [MeasurableSpace X] [BorelSpace X]
 
@@ -179,9 +197,9 @@ probabilities of the time-`t` map, with the weak topology. -/
 theorem upperSemicontinuousOn_measureEntropy (h : IsExpansiveFlow g) (t : ℝ) :
     UpperSemicontinuousOn (fun η : ProbabilityMeasure X ↦
       (measureEntropy (η : Measure X) (g t) : EReal)) (invariantProbabilities (g t)) := by
-  obtain ⟨ε, hε, hexp⟩ := h.exists_isEntropyExpansive
-  let := g.dynamicalPseudoMetricSpace t
-  exact (hexp t).upperSemicontinuousOn_measureEntropy hε (g.continuous_toFun t)
+  obtain ⟨ε, hε, hsub⟩ := h.exists_twoSidedBowenBall_subset one_pos
+  exact g.upperSemicontinuousOn_measureEntropy_of_twoSidedBowenBall_subset
+    isCompact_Icc hε hsub t
 
 /-- For an expansive flow on a compact space, the entropy of the time-`t` map is upper
 semicontinuous on the invariant probabilities of the flow, with the weak topology. -/

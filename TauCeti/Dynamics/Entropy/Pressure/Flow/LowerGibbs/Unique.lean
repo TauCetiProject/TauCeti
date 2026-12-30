@@ -11,11 +11,11 @@ public import TauCeti.Dynamics.Entropy.Pressure.Flow.LowerGibbs
 public import TauCeti.Dynamics.Expansive.Flow.Basic
 public import TauCeti.Dynamics.Flow.BowenProperty
 import Mathlib.Dynamics.Ergodic.RadonNikodym
+import TauCeti.Data.Set.Finite
 import TauCeti.Dynamics.BirkhoffSum.Integrable
 import TauCeti.Dynamics.Entropy.Pressure.Flow.Equilibrium.Compact
 import TauCeti.Dynamics.Entropy.Pressure.Flow.Equilibrium.Convex
 import TauCeti.Dynamics.Entropy.Pressure.Perturbation
-import TauCeti.Dynamics.Ergodic.MeasureEntropy.EntropyExpansive
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Goodwyn
 import TauCeti.Dynamics.Expansive.Flow.Entropy
 import TauCeti.Dynamics.Flow.InvariantProbabilities.Extreme
@@ -23,7 +23,6 @@ import TauCeti.Dynamics.TopologicalEntropy.AdaptedLabel
 import TauCeti.InformationTheory.LabelEntropy.Weighted
 import TauCeti.InformationTheory.PartitionEntropy.Finite
 import TauCeti.MeasureTheory.Integral.ContinuousMap
-import TauCeti.MeasureTheory.Measure.Real
 
 /-!
 # Flow equilibrium states are absolutely continuous with respect to a lower Gibbs measure
@@ -175,12 +174,10 @@ theorem measureEntropy_add_integral_lt_flowTopologicalPressure_of_mutuallySingul
       flowTopologicalPressure g F := by
   have hr : 0 < r := hμ.scale_pos
   have hX : Nonempty X := nonempty_of_isProbabilityMeasure (ν : Measure X)
-  have hfin : coverEntropy (g 1) univ < ⊤ :=
-    g.coverEntropy_lt_top_of_twoSidedBowenBall_subset hKt (by positivity) hsub_exp 1
+  have hfin := g.coverEntropy_lt_top_of_twoSidedBowenBall_subset hKt (by positivity) hsub_exp 1
   have hG : flowTopologicalPressure g F = ((flowTopologicalPressure g F).toReal : EReal) := by
     rw [flowTopologicalPressure_def]
-    exact (coe_toReal_topologicalPressure hfin
-      ⟨flowTimeOnePotential g F, continuous_flowTimeOnePotential g F⟩).symm
+    exact (coe_toReal_topologicalPressure hfin ⟨_, continuous_flowTimeOnePotential g F⟩).symm
   rw [← EReal.coe_ennreal_toReal
     (measureEntropy_ne_top_of_coverEntropy_lt_top
       (Flow.mem_flowInvariantProbabilities.1 hν 1) hfin),
@@ -188,7 +185,7 @@ theorem measureEntropy_add_integral_lt_flowTopologicalPressure_of_mutuallySingul
   refine lt_of_not_ge fun hle ↦ ?_
   have hK_B : 0 ≤ K_B := (abs_nonneg _).trans
     (hB 0 le_rfl (x := Classical.arbitrary X) (y := Classical.arbitrary X) fun _ _ ↦ by
-      rw [dist_self]; positivity)
+      simp; linarith)
   set L := K_B + log (2 * K_G)
   have hL : 0 < L := by have := log_pos (by linarith [hμ.one_le] : (1 : ℝ) < 2 * K_G); linarith
   obtain ⟨K, U, hKc, hUo, hKU, hνK, hμU⟩ := g.exists_isCompact_isOpen_of_mutuallySingular
@@ -196,29 +193,31 @@ theorem measureEntropy_add_integral_lt_flowTopologicalPressure_of_mutuallySingul
       |>.quasiMeasurePreserving)
     (fun t ↦ (Flow.mem_flowInvariantProbabilities.1 hν t).quasiMeasurePreserving) hνμ K_t
     (r := 2⁻¹) (by rw [measure_univ]; norm_num) (ENNReal.ofReal_pos.2 (exp_pos (-(2 * (L + 1)))))
-  obtain ⟨m, hm⟩ := g.exists_apply_mem_of_label_eq hKc hKt hUo hKU hsub_exp
+  obtain ⟨m, hm⟩ := g.exists_apply_mem_of_dynamicalDistance_le hKc hKt hUo hKU hsub_exp
   have hνKm : (2 : ℝ)⁻¹ ≤ (ν : Measure X).real (g m ⁻¹' K) := by
     rw [measureReal_def, (Flow.mem_flowInvariantProbabilities.1 hν m).measure_preimage_emb
       (g.toHomeomorph m).measurableEmbedding]
-    simpa only [ENNReal.toReal_inv, ENNReal.toReal_ofNat] using
-      ENNReal.toReal_mono (measure_ne_top (ν : Measure X) K) hνK.le
+    simpa using ENNReal.toReal_mono (measure_ne_top (ν : Measure X) K) hνK.le
   obtain ⟨N, x, ℓ, hℓ, hsub, hmem⟩ :=
     g.exists_measurable_label_ball_flowBowenEntourage hr (Nat.cast_nonneg (2 * m + 1))
-  have hμU' : (μ : Measure X).real (g m ⁻¹' U) ≤ exp (-(2 * (L + 1))) := by
-    rw [(Flow.mem_flowInvariantProbabilities.1 hμ.mem_flowInvariantProbabilities m)
-      |>.measureReal_preimage hUo.measurableSet.nullMeasurableSet]
-    exact ENNReal.toReal_le_of_le_ofReal (exp_pos _).le hμU.le
-  obtain ⟨J, hνC, hμC, hμC₀⟩ := exists_finset_preimage_measureReal_bounds (ℓ := ℓ)
-    (A := g m ⁻¹' K) (B := g m ⁻¹' U)
-    (hm (by push_cast; linarith) fun y z hyz ↦ (dynamicalDistance_lt_of_label_eq hr hmem hyz).le)
-    (by norm_num : (0 : ℝ) < 2⁻¹) hνKm hμU'
-    fun z _ ↦ (hμ.measureReal_ball_flowBowenEntourage_pos (x (ℓ z)) (Nat.cast_nonneg _)).trans_le
-      (measureReal_mono (hsub (ℓ z)))
+  obtain ⟨J, hKJ, hJU⟩ :=
+    (exists_finset_preimage_subset_iff (ℓ := ℓ) (A := g m ⁻¹' K) (B := g m ⁻¹' U)).2
+      ⟨toFinite _, fun y z hyz ↦
+        hm (by push_cast; linarith) y z (dynamicalDistance_lt_of_label_eq hr hmem hyz).le⟩
+  have hνC := hνKm.trans (measureReal_mono hKJ)
+  have hμC : (μ : Measure X).real (ℓ ⁻¹' J) ≤ exp (-(2 * (L + 1))) :=
+    (measureReal_mono hJU).trans <| by
+      rw [(Flow.mem_flowInvariantProbabilities.1 hμ.mem_flowInvariantProbabilities m)
+        |>.measureReal_preimage hUo.measurableSet.nullMeasurableSet]
+      exact ENNReal.toReal_le_of_le_ofReal (exp_pos _).le hμU.le
+  obtain ⟨z, hz⟩ :=
+    nonempty_of_measureReal_ne_zero ((by norm_num : (0 : ℝ) < 2⁻¹).trans_le hνKm).ne'
+  have hμC₀ : 0 < (μ : Measure X).real (ℓ ⁻¹' J) :=
+    (hμ.measureReal_ball_flowBowenEntourage_pos (x (ℓ z)) (Nat.cast_nonneg _)).trans_le
+      (measureReal_mono ((hsub (ℓ z)).trans (preimage_mono (singleton_subset_iff.2 (hKJ hz)))))
   have key := natCast_mul_measureEntropy_add_integral_le hμ hKt hsub_exp hB hν hℓ hsub hmem J
-  have hlog : log ((μ : Measure X).real (ℓ ⁻¹' J)) ≤ -(2 * (L + 1)) := by
-    simpa using log_le_log hμC₀ hμC
-  have hn : (0 : ℝ) ≤ ((2 * m + 1 : ℕ) : ℝ) := Nat.cast_nonneg _
-  nlinarith [mul_le_mul_of_nonneg_left hle hn]
+  have hlog := (log_le_log hμC₀ hμC).trans_eq (log_exp _)
+  nlinarith [mul_le_mul_of_nonneg_left hle (Nat.cast_nonneg (2 * m + 1) : (0 : ℝ) ≤ _)]
 
 end HasLowerGibbsProperty
 
@@ -279,11 +278,9 @@ theorem isFlowEquilibriumState_iff_eq
   have hr : 0 < r := hμ.scale_pos
   have husc : UpperSemicontinuousOn
       (fun η : ProbabilityMeasure X ↦ (measureEntropy (η : Measure X) (g 1) : EReal))
-      (flowInvariantProbabilities g) := by
-    have hexp := g.isEntropyExpansive_dynamicalPseudoMetricSpace hKt (by positivity) hsub_exp 1
-    let := g.dynamicalPseudoMetricSpace 1
-    exact (hexp.upperSemicontinuousOn_measureEntropy (by positivity) (g.continuous_toFun 1)).mono
-      (flowInvariantProbabilities_subset_invariantProbabilities g 1)
+      (flowInvariantProbabilities g) :=
+    (g.upperSemicontinuousOn_measureEntropy_of_twoSidedBowenBall_subset hKt (by positivity)
+      hsub_exp 1).mono (flowInvariantProbabilities_subset_invariantProbabilities g 1)
   obtain ⟨η, hη⟩ := Flow.exists_isFlowEquilibriumState F husc
   rw [hνμ, ← heq hη]
   exact hη

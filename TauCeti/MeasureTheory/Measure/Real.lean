@@ -64,8 +64,6 @@ at most the total mass divided by the size of the family.
   interval keeps its full length;
 * `TauCeti.ae_measureReal_preimage_ne_zero` — for a finite measure, almost every point lies in a
   fibre of positive mass of a countable label;
-* `TauCeti.exists_finset_preimage_measureReal_bounds` — separating two sets by fibres of a finite
-  label with lower, upper, and positivity mass bounds;
 * `MeasureTheory.Measure.map_abs_eq_restrict_add_restrict` — decomposition of the image under
   absolute value into the two half-lines;
 * `MeasureTheory.Measure.map_abs_apply_zero` — the image under absolute value preserves the atom
@@ -466,27 +464,5 @@ theorem ae_measureReal_preimage_ne_zero {X κ : Type*} {mX : MeasurableSpace X} 
       exact absurd hbx hx
     · exact Filter.Eventually.of_forall fun _ _ ↦ hj
   filter_upwards [ae_all_iff.mpr h] with x hx using hx (b x) rfl
-
-/-- **Separating two sets by fibres of a finite label.** Given a label `ℓ` into a finite type,
-sets `A` and `B` such that sharing a label with a point of `A` forces membership in `B`, finite
-measures `ν` and `μ` with `0 < a ≤ ν.real A`, `μ.real B ≤ b`, and positive `μ`-mass on every
-fibre meeting `A`, there is a finite set `J` of labels with `a ≤ ν.real (ℓ ⁻¹' J)`,
-`μ.real (ℓ ⁻¹' J) ≤ b`, and `0 < μ.real (ℓ ⁻¹' J)`. -/
-theorem exists_finset_preimage_measureReal_bounds {X ι : Type*} [MeasurableSpace X] [Finite ι]
-    {ν μ : Measure X} [IsFiniteMeasure ν] [IsFiniteMeasure μ] {ℓ : X → ι} {A B : Set X}
-    {a b : ℝ} (hAB : ∀ y z, ℓ y = ℓ z → z ∈ A → y ∈ B) (ha : 0 < a) (hνA : a ≤ ν.real A)
-    (hμB : μ.real B ≤ b) (hpos : ∀ z ∈ A, 0 < μ.real (ℓ ⁻¹' {ℓ z})) :
-    ∃ J : Finset ι, a ≤ ν.real (ℓ ⁻¹' (J : Set ι)) ∧ μ.real (ℓ ⁻¹' (J : Set ι)) ≤ b ∧
-      0 < μ.real (ℓ ⁻¹' (J : Set ι)) := by
-  classical
-  let J : Finset ι := (Set.toFinite (ℓ '' A)).toFinset
-  have hAJ : A ⊆ ℓ ⁻¹' (J : Set ι) := by simpa [J] using subset_preimage_image ℓ A
-  have hJB : ℓ ⁻¹' (J : Set ι) ⊆ B := by
-    intro y hy
-    obtain ⟨z, hz, hzy⟩ : y ∈ ℓ ⁻¹' (ℓ '' A) := by simpa [J] using hy
-    exact hAB y z hzy.symm hz
-  obtain ⟨z, hz⟩ := nonempty_of_measureReal_ne_zero (ha.trans_le hνA).ne'
-  exact ⟨J, hνA.trans (measureReal_mono hAJ), (measureReal_mono hJB).trans hμB,
-    (hpos z hz).trans_le (measureReal_mono (preimage_mono (singleton_subset_iff.2 (hAJ hz))))⟩
 
 end TauCeti

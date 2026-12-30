@@ -51,6 +51,9 @@ function vanishing off the set and somewhere on it (`Set.Finite.existsUnique_eq_
 
 A finite, nonempty strict superlevel set gives an attained maximum with finitely many maximizers
 and a gap to the remaining values (`Set.exists_isGreatest_image_and_gap_of_finite_superlevel`).
+
+A finset `J` satisfies `A ⊆ ℓ ⁻¹' J ⊆ B` if and only if `ℓ '' A` is finite and sharing an `ℓ`-value
+with a point of `A` forces membership in `B` (`TauCeti.exists_finset_preimage_subset_iff`).
 -/
 
 public section
@@ -232,5 +235,21 @@ theorem exists_embedding_fin_comp_eq {δ γ : Type*} [Finite δ] (h : δ → γ)
   obtain ⟨m, ⟨e⟩⟩ := Finite.exists_equiv_fin (Set.range h)
   exact ⟨m, e.symm.toEmbedding.trans (.subtype _), e ∘ Set.rangeFactorization h,
     by ext; simp, e.surjective.comp Set.rangeFactorization_surjective⟩
+
+/-- **Separating two sets by finitely many fibres of a map.** There is a finset `J` with
+`A ⊆ ℓ ⁻¹' J ⊆ B` if and only if `ℓ '' A` is finite and sharing an `ℓ`-value with a point of
+`A` forces membership in `B`. -/
+theorem exists_finset_preimage_subset_iff {X ι : Type*} {ℓ : X → ι} {A B : Set X} :
+    (∃ J : Finset ι, A ⊆ ℓ ⁻¹' (J : Set ι) ∧ ℓ ⁻¹' (J : Set ι) ⊆ B) ↔
+      (ℓ '' A).Finite ∧ ∀ y z, ℓ y = ℓ z → z ∈ A → y ∈ B := by
+  refine ⟨?_, fun ⟨hfin, hAB⟩ ↦ ⟨hfin.toFinset, ?_, ?_⟩⟩
+  · rintro ⟨J, hAJ, hJB⟩
+    refine ⟨J.finite_toSet.subset (Set.image_subset_iff.2 hAJ), fun y z hyz hz ↦ hJB ?_⟩
+    simpa only [Set.mem_preimage, hyz] using hAJ hz
+  · rw [hfin.coe_toFinset]
+    exact Set.subset_preimage_image ℓ A
+  · rw [hfin.coe_toFinset]
+    rintro y ⟨z, hz, hzy⟩
+    exact hAB y z hzy.symm hz
 
 end TauCeti
