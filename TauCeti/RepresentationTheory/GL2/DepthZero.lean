@@ -15,6 +15,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.ValuationPair
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
+import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Smooth.CompactInduction.Irreducible
 import TauCeti.RepresentationTheory.Smooth.ResidueInflation
 import TauCeti.Topology.Algebra.Group.Quotient.SubgroupOf
@@ -160,13 +161,14 @@ variable {F : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchi
 
 /-- **Depth-zero irreducible representations of `GL₂(F)`.** Let `F` be a nonarchimedean local field
 with ring of integers `𝒪` and residue field `𝓀`, and let `σ` be an irreducible representation
-of `H = Z GL₂(𝒪)`, where `Z` is the centre of `GL₂(F)`. The pro-order of `H ⧸ Z` is assumed
-invertible in the coefficient field, which is automatic in characteristic zero. If the restriction
-of `σ` to `GL₂(𝒪)` is inflated from a representation `τ` of `GL₂(𝓀)` which has no nonzero vector
-fixed by the upper unitriangular subgroup, then `c-Ind_H^G σ` is irreducible. -/
+of a subgroup `H` that contains `GL₂(𝒪)` and the centre `Z` of `GL₂(F)`. The pro-order of `H ⧸ Z` is
+assumed invertible in the coefficient field, which is automatic in characteristic zero. If the
+restriction of `σ` to `GL₂(𝒪)` is inflated from a representation `τ` of `GL₂(𝓀)` which has no
+nonzero vector fixed by the upper unitriangular subgroup, then `c-Ind_H^G σ` is irreducible. These
+hypotheses imply `H = Z GL₂(𝒪)`. -/
 theorem IsIrreducible.compactInduction_of_residue {σ : Representation k H V} [σ.IsIrreducible]
-    (hH : H = Subgroup.center (GL (Fin 2) F) ⊔
-      (GeneralLinearGroup.map (valuation F).valuationSubring.subtype).range)
+    (hZ : Subgroup.center (GL (Fin 2) F) ≤ H)
+    (hO : (GeneralLinearGroup.map (valuation F).valuationSubring.subtype).range ≤ H)
     (hU : HasUnitProOrder k (H ⧸ (Subgroup.center (GL (Fin 2) F)).subgroupOf H))
     {τ : Representation k (GL (Fin 2) (IsLocalRing.ResidueField (valuation F).valuationSubring)) V}
     (hσ : ∀ (g : GL (Fin 2) (valuation F).valuationSubring)
@@ -175,9 +177,15 @@ theorem IsIrreducible.compactInduction_of_residue {σ : Representation k H V} [�
         τ (GeneralLinearGroup.map (IsLocalRing.residue (valuation F).valuationSubring) g))
     (hτ : ∀ v, (∀ x, τ (upperRightHom x) v = v) → v = 0) :
     IsIrreducible (V := σ.compactInduction.toSubmodule) σ.compactInduction.toRepresentation := by
-  have hZ : Subgroup.center (GL (Fin 2) F) ≤ H := hH ▸ le_sup_left
-  have hO : (GeneralLinearGroup.map (valuation F).valuationSubring.subtype).range ≤ H :=
-    hH ▸ le_sup_right
+  -- The elements of `H` intertwine the restriction of `σ` to `Z GL₂(𝒪)`, so they lie in it.
+  have hH : H = Subgroup.center (GL (Fin 2) F) ⊔
+      (GeneralLinearGroup.map (valuation F).valuationSubring.subtype).range := by
+    refine le_antisymm (fun g hg ↦ ?_) (sup_le hZ hO)
+    have := ‹σ.IsIrreducible›.nontrivial
+    obtain ⟨f, hf, h⟩ := mem_intertwiningSet_iff.1 (coe_subset_intertwiningSet σ hg)
+    exact intertwiningSet_subset_of_residue (σ.comp (Subgroup.inclusion (sup_le hZ hO)))
+      le_sup_left le_sup_right (fun g _ ↦ hσ g _) hτ
+      (mem_intertwiningSet_iff.2 ⟨f, hf, fun a b hab v ↦ h _ _ hab v⟩)
   have hopen := HeckeRing.GLn.isOpen_integralGL_integer F (Fin 2)
   have hcomp := HeckeRing.GLn.compactSpace_integralGL_integer F (Fin 2)
   rw [(valuation F).integralGL_integer_eq, HeckeRing.GLn.integralGL,
