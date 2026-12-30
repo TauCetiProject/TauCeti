@@ -12,13 +12,13 @@ public import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.BaseAlgebra
 import TauCeti.RingTheory.MvPolynomial.Quotient.Polystable.LocalRing
 
 /-!
-# Local rings of the special fibre of a rank-one lattice chain model
+# Local rings of a rank-one lattice chain model
 
 For a nonempty standard periodic lattice chain in rank `h` with one-dimensional quotients,
-every local ring in a fibre over `π = 0` is a localization of `K[X₁, …, Xₕ] / (X₁ ⋯ Xₕ)`.
-This applies to arbitrary coefficient rings `K` killing `π`, including the algebraic closure
-of the residue field. The same equation works for every partial period and every point.
-The number of vanishing coordinates can vary.
+after any base change to `K`, every local ring is a localization of
+`K[X₁, …, Xₕ] / (X₁ ⋯ Xₕ - π)`, with `π` mapped to `K`. In particular, on the geometric
+special fibre the product is zero. The same equation works for every partial period
+and every point, although the number of vanishing coordinates can vary.
 
 For the full period this gives the local equation used in the comparison of the Drinfeld
 special fibre with the Iwahori local model. The pivot charts of
@@ -41,11 +41,11 @@ namespace TauCeti.AlgebraicGeometry
 
 variable {h r : ℕ} {K : Type u} [CommRing K]
 
-/-- At parameter zero every local ring of a pivot chart is a localization of the
-zero-parameter block on `h` coordinates. -/
+/-- Every local ring of a pivot chart is a localization of the block on `h` coordinates
+with the same parameter. -/
 theorem exists_localization_atPrime_standardChainChartRing {s : Fin h → Fin r} {κ : Fin r → Fin h}
-    (hκ : IsStandardChainPivot s κ) (x : PrimeSpectrum (StandardChainChartRing (0 : K) s κ)) :
-    ∃ p : PrimeSpectrum (PolystableBlock K (Fin h) 0),
+    {π : K} (hκ : IsStandardChainPivot s κ) (x : PrimeSpectrum (StandardChainChartRing π s κ)) :
+    ∃ p : PrimeSpectrum (PolystableBlock K (Fin h) π),
       Nonempty (Localization.AtPrime x.asIdeal ≃ₐ[K] Localization.AtPrime p.asIdeal) := by
   classical
   let e : Fin h ≃ {k : Fin h // k ∉ Set.range κ} ⊕ {i : Fin r // s (κ i) = i} :=
@@ -53,34 +53,51 @@ theorem exists_localization_atPrime_standardChainChartRing {s : Fin h → Fin r}
       rw [← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card, Nat.card_fin,
         Nat.card_sum, add_comm]
       exact hκ.ncard_add_ncard_compl_range.symm
-  let f := (standardChainChartRingEquiv (0 : K) s κ).symm
+  let f := (standardChainChartRingEquiv π s κ).symm
   let y := PrimeSpectrum.comap f.toRingHom x
-  obtain ⟨p, ⟨g⟩⟩ := PolystableBlock.exists_localization_atPrime_mvPolynomial e y
-  exact ⟨p, ⟨(Localization.localAlgEquiv y.asIdeal x.asIdeal f rfl).symm.trans g⟩⟩
+  cases isEmpty_or_nonempty (Fin r) with
+  | inl hr =>
+    have : IsEmpty (Fin h) := Function.isEmpty s
+    let b : PolystableBlock K (Fin h) π ≃ₐ[K] PolystableBlock K {i : Fin r // s (κ i) = i} π :=
+      Ideal.quotientEquivAlg _ _ (MvPolynomial.renameEquiv K (Equiv.equivOfIsEmpty _ _)) (by
+        simp [Ideal.map_span])
+    let b' := MvPolynomial.isEmptyAlgEquiv (PolystableBlock K {i : Fin r // s (κ i) = i} π)
+      {k : Fin h // k ∉ Set.range κ}
+    let c := b.trans (b'.restrictScalars K).symm
+    let d := c.trans f
+    exact ⟨PrimeSpectrum.comap d.toRingHom x,
+      ⟨(Localization.localAlgEquiv _ x.asIdeal d rfl).symm⟩⟩
+  | inr hr =>
+    obtain ⟨i⟩ := hr
+    have : Nonempty {i : Fin r // s (κ i) = i} := ⟨⟨s (κ i), congrArg s (hκ.apply_step i)⟩⟩
+    obtain ⟨p, ⟨g⟩⟩ := PolystableBlock.exists_localization_atPrime_mvPolynomial e y
+    exact ⟨p, ⟨(Localization.localAlgEquiv y.asIdeal x.asIdeal f rfl).symm.trans g⟩⟩
 
 variable [NeZero r] {a : Fin r → Fin h} {O : Type u} [CommRing O] {π : O}
 
-/-- **Local rings in quotient rank one over `π = 0`.** For any base change killing the
-period parameter, the stalk at every point is a localization of the union of the `h`
-coordinate hyperplanes over the new base. -/
+/-- **Local rings in quotient rank one.** After any base change to `K`, the stalk at
+every point is a localization of the block on `h` coordinates with parameter the image
+of `π` in `K`. -/
 theorem exists_stalk_algEquiv_of_isPullback_standardChainScheme_one
     [Algebra O K] {Y : Scheme.{u}} [Y.Over (Spec (.of K))]
-    {f : Y ⟶ (standardChainScheme O π 1 a).left} (hπ : algebraMap O K π = 0)
+    {f : Y ⟶ (standardChainScheme O π 1 a).left}
     (hY : IsPullback f (Y ↘ Spec (.of K)) (standardChainScheme O π 1 a).hom
       (Spec.map (CommRingCat.ofHom (algebraMap O K)))) (ha : StrictMono a) (x : Y) :
-    ∃ p : PrimeSpectrum (PolystableBlock K (Fin h) 0),
+    ∃ p : PrimeSpectrum (PolystableBlock K (Fin h) (algebraMap O K π)),
       Nonempty (Y.presheaf.stalk x ≃ₐ[K] Localization.AtPrime p.asIdeal) := by
-  let Z := standardChainScheme K 0 1 a
+  let π' := algebraMap O K π
+  let Z := standardChainScheme K π' 1 a
   let : Z.left.Over (Spec (.of K)) := ⟨Z.hom⟩
-  let e := hY.isoIsPullback _ _ (isPullback_standardChainSchemeBaseChangeHom 1 a hπ)
+  let e := hY.isoIsPullback _ _ (isPullback_standardChainSchemeBaseChangeHom 1 a
+    (rfl : algebraMap O K π = π'))
   have : e.hom.IsOver (Spec (.of K)) := ⟨hY.isoIsPullback_hom_snd _ _ _⟩
   obtain ⟨s, hs⟩ := exists_forall_mem_standardChainStep_iff_eq ha
-  obtain ⟨κ, hκ, hx⟩ := exists_mem_standardChainPivotOpen (0 : K) hs (e.hom x)
-  rw [← opensRange_standardChainChart_left (0 : K) hs hκ] at hx
+  obtain ⟨κ, hκ, hx⟩ := exists_mem_standardChainPivotOpen π' hs (e.hom x)
+  rw [← opensRange_standardChainChart_left π' hs hκ] at hx
   obtain ⟨y, hy⟩ := hx
-  let c := standardChainChart (0 : K) hs hκ
+  let c := standardChainChart π' hs hκ
   have : c.left.IsOver (Spec (.of K)) := ⟨Over.w c⟩
-  let A := StandardChainChartRing (0 : K) s κ
+  let A := StandardChainChartRing π' s κ
   let z : PrimeSpectrum A := y
   have : IsLocalization.AtPrime ((Spec (.of A)).presheaf.stalk y) z.asIdeal :=
     StructureSheaf.isLocalization_atPrime_stalk_Spec (.of A) y
@@ -100,8 +117,10 @@ theorem exists_stalk_algEquiv_specialFiber_standardChainScheme_one [IsLocalRing 
     (x : (specialFiber O (standardChainScheme O π 1 a).hom).left) :
     ∃ p : PrimeSpectrum (PolystableBlock (ResidueField O) (Fin h) 0),
       Nonempty (((specialFiber O (standardChainScheme O π 1 a).hom).left.presheaf.stalk x)
-        ≃ₐ[ResidueField O] Localization.AtPrime p.asIdeal) :=
-  exists_stalk_algEquiv_of_isPullback_standardChainScheme_one
-    ((residue_eq_zero_iff π).2 hπ) (isPullback_specialFiber _ _) ha x
+        ≃ₐ[ResidueField O] Localization.AtPrime p.asIdeal) := by
+  have h : algebraMap O (ResidueField O) π = 0 := (residue_eq_zero_iff π).2 hπ
+  rw [← h]
+  exact exists_stalk_algEquiv_of_isPullback_standardChainScheme_one
+    (isPullback_specialFiber _ _) ha x
 
 end TauCeti.AlgebraicGeometry

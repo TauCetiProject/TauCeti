@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Quotient
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.Localization.Ideal
+import Mathlib.RingTheory.Localization.LocalizationLocalization
 
 /-!
 # Quotients of a localization at a prime
@@ -25,8 +26,8 @@ on such quotients and the associated tensor product comparison.
 * `IsLocalization.AtPrime.quotient`: if `S` is a localization of `R` at `p`, then `S ⧸ I S` is a
   localization of `R ⧸ I` at `Q`.
 * `Localization.AtPrime.quotientEquiv`: the isomorphism `(R ⧸ I)_Q ≃ R_p ⧸ I R_p`.
-* `Localization.AtPrime.exists_quotient_mul_algEquiv` shows that multiplying the defining
-  ideal by an ideal not contained in the prime preserves the local ring.
+* `Localization.AtPrime.exists_quotient_algEquiv_of_isLocalization` compares local rings
+  of quotients that become isomorphic after localization.
 * `Ideal.exists_smul_eq_atPrime`: modulo a maximal-ideal power, every localisation scalar acts as
   a scalar from the original ring.
 * `Ideal.quotientTensorEquivAtPrime`: base change to the prime-power quotient agrees with
@@ -74,20 +75,38 @@ theorem quotientEquiv_symm_algebraMap (r : R) :
     (quotientEquiv I p Q).symm (algebraMap R _ r) = algebraMap R _ r :=
   ((quotientEquiv I p Q).symm.restrictScalars R).commutes r
 
-/-- If `J` is not contained in `p`, then `R ⧸ I` and `R ⧸ (J * I)` have isomorphic local
-rings over `p` as `R`-algebras. -/
-theorem exists_quotient_mul_algEquiv (J : Ideal R) (hJ : ¬ J ≤ p) :
-    ∃ (Q' : Ideal (R ⧸ (J * I))) (_ : Q'.IsPrime) (_ : Q'.LiesOver p),
-      Nonempty (Localization.AtPrime Q ≃ₐ[R] Localization.AtPrime Q') := by
-  have hle : J * I ≤ I := Ideal.mul_le_right
-  let φ := Ideal.Quotient.factorₐ R hle
-  let Q' := Q.comap φ.toRingHom
-  have hQ' : Q'.LiesOver p := Ideal.LiesOver.of_eq_comap p (Q := Q) φ rfl
-  have h : I.map (algebraMap R (Localization.AtPrime p)) =
-      (J * I).map (algebraMap R (Localization.AtPrime p)) := by
-    rw [Ideal.map_mul, IsLocalization.AtPrime.map_eq_top_of_not_le _ hJ, Ideal.top_mul]
-  exact ⟨Q', inferInstance, hQ', ⟨((quotientEquiv I p Q).restrictScalars R).trans <|
-    (Ideal.quotientEquivAlgOfEq R h).trans ((quotientEquiv (J * I) p Q').symm.restrictScalars R)⟩⟩
+/-- If two quotients become isomorphic over `R` after inverting `M`, every local ring of
+the first quotient at a prime avoiding `M` is a local ring of the second quotient over `R`. -/
+theorem exists_quotient_algEquiv_of_isLocalization
+    {A B : Type*} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
+    [Algebra A B] [IsScalarTower R A B] (M : Submonoid A) [IsLocalization M B]
+    (I J : Ideal A) (x : PrimeSpectrum (A ⧸ I)) (hx : Disjoint (M : Set A) (x.asIdeal.under A))
+    (e : (B ⧸ J.map (algebraMap A B)) ≃ₐ[R] B ⧸ I.map (algebraMap A B)) :
+    ∃ y : PrimeSpectrum (A ⧸ J),
+      Nonempty (Localization.AtPrime x.asIdeal ≃ₐ[R] Localization.AtPrime y.asIdeal) := by
+  let N (K : Ideal A) := Algebra.algebraMapSubmonoid (A ⧸ K) M
+  let S (K : Ideal A) := B ⧸ K.map (algebraMap A B)
+  have hd : Disjoint (N I : Set (A ⧸ I)) x.asIdeal := by
+    apply Set.disjoint_left.mpr
+    rintro _ ⟨a, ha, rfl⟩ h
+    exact Set.disjoint_left.mp hx ha h
+  obtain ⟨P, hP⟩ := (IsLocalization.primeSpectrumOrderIso (N I) (S I)).surjective ⟨x, hd⟩
+  have h : IsLocalization.AtPrime (Localization.AtPrime P.asIdeal) x.asIdeal := by
+    have hPx : ((IsLocalization.primeSpectrumOrderIso (N I) (S I)) P).val = x :=
+      congrArg Subtype.val hP
+    rw [← hPx]
+    exact IsLocalization.isLocalization_isLocalization_atPrime_isLocalization (N I) _ P.asIdeal
+  let Q := P.asIdeal.comap e.toRingHom
+  let y : PrimeSpectrum (A ⧸ J) := ⟨Q.under (A ⧸ J), inferInstance⟩
+  have : IsLocalization.AtPrime (Localization.AtPrime Q) y.asIdeal :=
+    IsLocalization.isLocalization_isLocalization_atPrime_isLocalization (N J) _ Q
+  let f := IsLocalization.algEquiv x.asIdeal.primeCompl (Localization.AtPrime x.asIdeal)
+    (Localization.AtPrime P.asIdeal)
+  let g := IsLocalization.algEquiv y.asIdeal.primeCompl (Localization.AtPrime Q)
+    (Localization.AtPrime y.asIdeal)
+  exact ⟨y, ⟨((f.restrictScalars A).restrictScalars R).trans <|
+    (Localization.localAlgEquiv Q P.asIdeal e rfl).symm.trans <|
+      (g.restrictScalars A).restrictScalars R⟩⟩
 
 end Localization.AtPrime
 
