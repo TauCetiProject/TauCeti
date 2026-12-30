@@ -9,7 +9,6 @@ public import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Restrict
 public import TauCeti.Geometry.RingedSpace.PresheafedSpace.GlueMorphisms
 
 import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Basic
-import TauCeti.Geometry.RingedSpace.OpenImmersion
 
 /-!
 # Gluing morphisms of locally ringed spaces along open covers
@@ -134,7 +133,7 @@ private theorem pullback_hom_ext_of_openCover {T : LocallyRingedSpace.{u}} (m n 
     (ha : m ≫ a = n ≫ a) (hb : m ≫ b = n ≫ b) : m = n := by
   let V (i : ι) := (Opens.map (m ≫ a).base).obj (U i)
   have hV : ⨆ i, V i = ⊤ := by
-    exact (Opens.map_iSup (m ≫ a).base U).symm.trans (by rw [hU, Opens.map_top])
+    exact ((IsOpenCover.mk hU).comap (m ≫ a).base.hom).iSup_eq_top
   apply LocallyRingedSpace.hom_ext_of_ofRestrict V hV
   intro i
   let t := T.ofRestrict (V i).isOpenEmbedding
@@ -152,8 +151,7 @@ private theorem pullback_hom_ext_of_openCover {T : LocallyRingedSpace.{u}} (m n 
     · dsimp [m', n']
       rw [IsPullback.lift_snd, IsPullback.lift_snd]
     · dsimp [m', n']
-      rw [← hk i, ← Category.assoc, ← Category.assoc,
-        IsPullback.lift_fst, IsPullback.lift_fst, Category.assoc, Category.assoc, hb]
+      simp only [← hk i, IsPullback.lift_fst_assoc, Category.assoc, hb]
   have := congrArg (· ≫ k i) he
   simpa only [m', n', IsPullback.lift_fst] using this
 
@@ -162,7 +160,7 @@ private theorem exists_lift_of_openCover (s : PullbackCone f g) :
     ∃ l : s.pt ⟶ W, l ≫ a = s.fst ∧ l ≫ b = s.snd := by
   let V (i : ι) := (Opens.map s.fst.base).obj (U i)
   have hV : ⨆ i, V i = ⊤ := by
-    exact (Opens.map_iSup s.fst.base U).symm.trans (by rw [hU, Opens.map_top])
+    exact ((IsOpenCover.mk hU).comap s.fst.base.hom).iSup_eq_top
   let t (i : ι) := s.pt.ofRestrict (V i).isOpenEmbedding
   let l (i : ι) := openCoverLift U j hj s.fst i
   have hl (i : ι) : l i ≫ j i = t i ≫ s.fst := openCoverLift_fac U j hj s.fst i

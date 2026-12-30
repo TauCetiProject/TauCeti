@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.ComplexAnalyticSpace.SchemeAnalytification
 import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Basic
 import TauCeti.Geometry.RingedSpace.OpenImmersion
-import TauCeti.AlgebraicGeometry.Pullback.OpenImmersion
 
 /-!
 # Analytification and open immersions
@@ -45,8 +44,6 @@ subspace of `Y^an` over `U` (`TauCeti.ComplexAnalyticSpace.IsAnalytificationOn.r
 * `TauCeti.complexSchemeAnalytification.isPullback_comparison`: `X^an` is the fibre product of
   `Y^an` and `X` over `Y`, in locally ringed spaces.
 * `TauCeti.complexSchemeAnalytification.map_comp_isoRestrict_hom`: naturality of `isoRestrict`.
-* `CategoryTheory.IsPullback.complexSchemeAnalytification`: analytification preserves pullback
-  squares of schemes locally of finite type over `ℂ`.
 * `TauCeti.complexSchemeAnalytification.exists_mem_range_map_base`: the analytifications of the
   members of an open cover form an open cover.
 
@@ -266,58 +263,6 @@ theorem exists_mem_range_map_base {ι : Type*} {V : ι → LocallyOfFiniteTypeCo
 
 end complexSchemeAnalytification
 
-namespace complexSchemeAnalytification
 
-/-! ### Pullbacks
-
-The locally ringed-space pullback comparison is local on an open cover of one leg. Apply it
-successively to affine covers of the two legs and of the base. The universal property of
-analytification then transports the comparison to complex analytic spaces.
--/
-
-open CategoryTheory.Limits Opposite TopologicalSpace
-
-private theorem isPullback_map_of_isPullback_lrs
-    {W X Y Z : LocallyOfFiniteTypeComplexScheme.{u}}
-    {a : W ⟶ X} {b : W ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z}
-    (h : IsPullback
-      (LocallyOfFiniteTypeComplexScheme.forgetToLocallyRingedSpace.map a)
-      (LocallyOfFiniteTypeComplexScheme.forgetToLocallyRingedSpace.map b)
-      (LocallyOfFiniteTypeComplexScheme.forgetToLocallyRingedSpace.map f)
-      (LocallyOfFiniteTypeComplexScheme.forgetToLocallyRingedSpace.map g)) :
-    IsPullback (complexSchemeAnalytification.map a) (complexSchemeAnalytification.map b)
-      (complexSchemeAnalytification.map f) (complexSchemeAnalytification.map g) := by
-  apply IsPullback.of_map_of_faithful yoneda
-  apply IsPullback.of_forall_isPullback_app
-  intro A
-  refine (h.map (coyoneda.obj (op A.unop.obj))).of_iso'
-    (homEquiv W A.unop).toIso (homEquiv X A.unop).toIso
-    (homEquiv Y A.unop).toIso (homEquiv Z A.unop).toIso ?_ ?_ ?_ ?_
-  · ext l
-    exact (homEquiv_comp_map l a).symm
-  · ext l
-    exact (homEquiv_comp_map l b).symm
-  · ext l
-    exact (homEquiv_comp_map l f).symm
-  · ext l
-    exact (homEquiv_comp_map l g).symm
-
-
-/-- **Analytification preserves pullbacks.** The hypothesis is a pullback square of the underlying
-schemes. No separatedness or global finite-type assumption is needed. -/
-theorem _root_.CategoryTheory.IsPullback.complexSchemeAnalytification
-    {W X Y Z : LocallyOfFiniteTypeComplexScheme.{u}}
-    {a : W ⟶ X} {b : W ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z}
-    (h : IsPullback a.hom.left b.hom.left f.hom.left g.hom.left) :
-    IsPullback (complexSchemeAnalytification.map a) (complexSchemeAnalytification.map b)
-      (complexSchemeAnalytification.map f) (complexSchemeAnalytification.map g) := by
-  apply isPullback_map_of_isPullback_lrs
-  apply IsPullback.of_map (Over.forget _)
-  · apply Over.OverMorphism.ext
-    exact (AlgebraicGeometry.Scheme.Pullback.isPullback_toLRSHom h).w
-  · exact AlgebraicGeometry.Scheme.Pullback.isPullback_toLRSHom h
-
-
-end complexSchemeAnalytification
 
 end TauCeti
