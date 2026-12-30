@@ -47,6 +47,8 @@ integral homology classes `c₁, …, c_b` dual to the integral basis of `H¹_dR
 * `TauCeti.exists_codifferential_sub_circleLogDeriv_eq_zero_and_harmonicPeriods_mem_Ico`:
   existence of the normalized Coulomb gauge.
 * `TauCeti.exists_circle_forall_eq_mul_of_harmonicPeriods_mem_Ico`: its uniqueness up to constants.
+* `TauCeti.exists_forall_abs_integral_alternatingFormInner_le`: the `L²` pairing of a one-form with
+  a harmonic one-form is bounded by its harmonic periods.
 * `TauCeti.exists_norm_toL2Form_le_mul_add_norm_harmonicPeriods`: the `L²` estimate for one-forms.
 
 ## References
@@ -313,6 +315,19 @@ theorem exists_norm_toL2Form_harmonicProjection_le :
       harmonicPeriodsEquiv_symm_harmonicPeriods, Submodule.subtype_apply]
   rw [← hS]
   exact S.toContinuousLinearMap.le_opNorm _
+
+/-- The `L²` pairing `∫ ⟨θ, α⟩ dV` of a one-form `θ` with a fixed harmonic one-form `α` is bounded
+by the harmonic periods of `θ`, since only the harmonic part of `θ` pairs with `α`. -/
+theorem exists_forall_abs_integral_alternatingFormInner_le (α : harmonicForms o hkl') :
+    ∃ C, ∀ θ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 1,
+      |∫ x, alternatingFormInner (TangentSpace 𝓘(ℝ, CoordinateSpace n) x) 1 (θ.val x) (α.val.val x)
+        ∂riemannianVolume 𝓘(ℝ, CoordinateSpace n) M| ≤ C * ‖harmonicPeriods o hkl hkl' θ‖ := by
+  obtain ⟨C, hC⟩ := exists_norm_toL2Form_harmonicProjection_le o hkl hkl'
+  refine ⟨C * ‖⟦α.val⟧₂‖, fun θ ↦ ?_⟩
+  rw [(harmonicProjection_eq_harmonicProjection_iff o hkl hkl').1
+    (harmonicProjection_coe o hkl hkl' (harmonicProjection o hkl hkl' θ)).symm _ α.property,
+    ← inner_toL2Form_ofCompactSpace, mul_right_comm]
+  exact (abs_real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right (hC θ) (norm_nonneg _))
 
 /-- **The `L²` estimate for one-forms.** On a closed connected oriented Riemannian manifold of
 dimension at least two there is a constant `C` such that every smooth one-form `θ` satisfies

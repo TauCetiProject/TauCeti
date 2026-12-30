@@ -79,7 +79,8 @@ is used anywhere.
   parameter and in space, the energy form is a.e. strongly measurable in the parameter.
 * `TauCeti.PDE.energyFormH1_zero_zero_eq_setIntegral`,
   `TauCeti.PDE.energyFormH1_zero_zero_eq_setIntegral_inner`: the energy form with no lower-order
-  terms is the integral of `⟨a ∇u, ∇v⟩`.
+  terms is the integral of `⟨a ∇u, ∇v⟩`; with `∇u` replaced by a field `Du` equal to it almost
+  everywhere, `TauCeti.PDE.energyFormH1_zero_zero_eq_setIntegral_inner_continuousLinearMapOfBilin`.
 * `TauCeti.PDE.energyFormH1_eq_zero_of_gradient_eq_zero`: with no mass term, a left argument
   with vanishing gradient has zero energy against everything.
 * `TauCeti.PDE.energyFormH1_add_const_left`: with no mass term, shifting the left argument by a
@@ -690,6 +691,21 @@ theorem energyFormH1_zero_zero_eq_setIntegral_inner [DecidableEq ι]
   dsimp only
   rw [real_inner_comm, Matrix.inner_toEuclideanCLM, matrixBilinearForm_apply]
 
+/-- With no lower-order terms, the energy of `u ∈ H¹(Ω)` against `v ∈ H¹(Ω)` is the integral of
+`⟪H, ∇v⟫` over `Ω`, where `H(x)` is the vector `a(x) Du(x)`, written as the Riesz representative
+of `η ↦ ⟨a(x) Du(x), η⟩`, for any field `Du` that agrees almost everywhere on `Ω` with `∇u`. -/
+theorem energyFormH1_zero_zero_eq_setIntegral_inner_continuousLinearMapOfBilin
+    (a : EuclideanSpace ℝ ι → Matrix ι ι ℝ) {u : W1p mu Omega 2}
+    {Du : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    (huD : ⇑(W1p.gradient u) =ᵐ[mu.restrict Omega] Du) (v : W1p mu Omega 2) :
+    energyFormH1 a 0 0 u v = ∫ x in Omega,
+      ⟪InnerProductSpace.continuousLinearMapOfBilin (matrixBilinearForm (a x)).flip (Du x),
+        W1p.gradient v x⟫_ℝ ∂mu := by
+  rw [energyFormH1_zero_zero_eq_setIntegral]
+  refine integral_congr_ae (huD.mono fun x hx => ?_)
+  dsimp only
+  rw [InnerProductSpace.continuousLinearMapOfBilin_apply, ContinuousLinearMap.flip_apply, hx]
+
 /-- The constant-coefficient energy form of `w ∈ H¹(Ω)` against a test function `ψ` is
 `∑ⱼ ∫ (∂_{cⱼ} ψ) ∂ⱼw`, where `cⱼ = Aᵀ j` is the `j`-th column of `A`. -/
 theorem energyFormH1_ofTestFunctionₗ_eq_sum {A : Matrix ι ι ℝ} (w : W1p mu Omega 2)
@@ -758,6 +774,26 @@ theorem energyFormH1_ofTestFunctionₗ_eq_of_forall_w1p0_eq_neg_integral
       ∫ x in Omega, ⟪(-F) x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu := by
   simpa using energyFormH1_ofTestFunctionₗ_eq_of_forall_w1p0 (f := 0)
     (fun w => by simpa using hu w) φ
+
+open scoped Gradient in
+/-- An equation `B(u, v) = ∫_Ω ⟨G, ∇v⟩ + ∫_Ω f v` tested against `H¹₀(Ω)`, the weak form of
+`-∂ᵢ(aⁱʲ ∂ⱼu) + ⋯ = f - div G`, holds in particular for test functions. This is
+`TauCeti.PDE.energyFormH1_ofTestFunctionₗ_eq_of_forall_w1p0` for an equation tested against
+`H¹₀(Ω)` that is already written in the `f - div G` convention. -/
+theorem energyFormH1_ofTestFunctionₗ_eq_add_of_forall_w1p0
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    {c f : EuclideanSpace ℝ ι → ℝ} {G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    {u : W1p mu Omega 2}
+    (hu : ∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) =
+      (∫ x in Omega, ⟪G x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu) +
+        ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu) (φ : 𝓓(Omega, ℝ)) :
+    energyFormH1 a b c u (W1p.ofTestFunctionₗ mu Omega 2 φ) =
+      (∫ x in Omega, ⟪G x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu) +
+        ∫ x in Omega, f x * φ x ∂mu := by
+  simpa only [neg_neg] using energyFormH1_ofTestFunctionₗ_eq_of_forall_w1p0 (F := -G) (fun v => by
+    rw [hu v, Pi.neg_def]
+    simp only [inner_neg_left, integral_neg, sub_neg_eq_add]
+    exact add_comm _ _) φ
 
 /-- The Sobolev energy form vanishes at zero in its left argument. -/
 @[simp]

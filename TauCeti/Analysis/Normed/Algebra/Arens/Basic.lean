@@ -51,6 +51,18 @@ def arensMulRev : StrongDual 𝕜 (StrongDual 𝕜 A) →L[𝕜]
     StrongDual 𝕜 (StrongDual 𝕜 A) →L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 A) :=
   (ContinuousLinearMap.mul 𝕜 A).flip.arensExtension.flip
 
+/-- The Arens extension of the multiplication is the first Arens product. -/
+@[simp]
+theorem arensExtension_mul :
+    (ContinuousLinearMap.mul 𝕜 A).arensExtension = arensMul 𝕜 A := (rfl)
+
+/-- The Arens extension of the opposite multiplication is the second Arens product with its
+arguments exchanged. -/
+@[simp]
+theorem arensExtension_mul_flip :
+    (ContinuousLinearMap.mul 𝕜 A).flip.arensExtension = (arensMulRev 𝕜 A).flip := by
+  rw [arensMulRev, ContinuousLinearMap.flip_flip]
+
 variable {𝕜 A}
 
 /-- Evaluation of the first Arens product, expressed with bounded transposes. -/

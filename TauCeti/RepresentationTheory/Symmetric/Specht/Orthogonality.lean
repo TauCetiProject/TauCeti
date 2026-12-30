@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Data.Nat.Cast.IsUnit
 public import TauCeti.RepresentationTheory.CharacterTable.Specification
 public import TauCeti.RepresentationTheory.Symmetric.ClassSize
 public import TauCeti.RepresentationTheory.Symmetric.Specht.Complex
@@ -28,13 +29,12 @@ bijection. Reindexing the rows by that bijection and the columns by
 `TauCeti.partitionEquivConjClasses` turns the integer table into `characterTable ℂ Sₙ` on the nose,
 whence the specification and, entry by entry, the two orthogonality relations.
 
-The orthogonality relations are stated over `ℤ`, where the values live: division by class sizes is
-avoided by weighting with the class size `n ! / z_ν` itself, which is exact by
-`TauCeti.zPart_dvd_factorial`. The rational form with the classical weights `1 / z_ν`,
-`TauCeti.sum_symmetricCharacterTable_mul_div_zPart`, is the shape the Hall inner product of
-symmetric-function theory uses, and follows by dividing by `n !`. Complex conjugation, which is
-what the general relations over `ℂ` carry, disappears here: the entries are integers, so a row and
-its conjugate coincide.
+The orthogonality relations are stated over `ℤ`, where the values live. Complex conjugation
+disappears since the entries are integers, and the class sizes `n ! / z_ν` are computed exactly
+in `ℕ` by `TauCeti.zPart_dvd_factorial`. When `n !` is a unit in a ring `R`, so is every `z_ν`.
+This gives the classical weights `1 / z_ν` of the Hall inner product and the expansion of
+`R`-valued class functions. Both formulas use the ordinary integer characters cast into `R`,
+not irreducibility over `R`.
 
 ## Main definitions
 
@@ -53,13 +53,14 @@ its conjugate coincide.
 * `TauCeti.symmetricCharacterTable_column_orthogonality`: **second (column) orthogonality**,
   `∑_μ χ^μ(ν) χ^μ(ν') = z_ν` when `ν = ν'` and `0` otherwise.
 * `TauCeti.symmetricCharacterTable_row_orthogonality`: **first (row) orthogonality**,
-  `∑_ν (n !/z_ν) χ^μ(ν) χ^μ'(ν) = n !` when `μ = μ'` and `0` otherwise, with
-  `TauCeti.sum_symmetricCharacterTable_mul_div_zPart` its rational form `∑_ν χ^μ(ν) χ^μ'(ν)/z_ν`.
+  `∑_ν (n !/z_ν) χ^μ(ν) χ^μ'(ν) = n !` when `μ = μ'` and `0` otherwise.
+* `IsUnit.sum_symmetricCharacterTable_mul_mul_ringInverse_zPart`: normalized row orthogonality
+  with weights `1 / z_ν` when `n !` is a unit.
 * `TauCeti.sum_perm_spechtChar_mul_spechtChar`: row orthogonality summed over the permutations,
   `∑_σ χ^μ(σ) χ^ν(σ) = n !` when `μ = ν` and `0` otherwise.
 * `TauCeti.sum_spechtChar_mul_spechtChar`: column orthogonality read at two permutations.
-* `TauCeti.eq_sum_spechtChar`: **every rational class function of `Sₙ` is
-  `∑_μ ⟨f, χ^μ⟩ χ^μ`**, so the Specht characters span the class functions.
+* `IsUnit.eq_sum_spechtChar`: **when `n !` is a unit in `R`, every `R`-valued class function
+  `f` of `Sₙ` is `∑_μ ⟨f, χ^μ⟩ χ^μ`**.
 * `TauCeti.sum_finrank_spechtModule_mul_spechtChar`: **`∑_{μ ⊢ n} f^μ χ^μ(σ)` is `n !` at the
   identity and `0` elsewhere**, column orthogonality against the identity class: the character of
   the regular representation is `∑_μ f^μ χ^μ`.
@@ -275,29 +276,23 @@ theorem symmetricCharacterTable_row_orthogonality (μ μ' : n.Partition) :
     push_cast
     exact key
 
-/-- **First (row) orthogonality for `Sₙ` in its classical rational form**: the characters are
-orthonormal for the pairing `⟨f, g⟩ = ∑_ν f(ν) g(ν) / z_ν`. This is
-`TauCeti.symmetricCharacterTable_row_orthogonality` divided by `n !`, the divisions being exact by
-`TauCeti.zPart_dvd_factorial`. -/
-theorem sum_symmetricCharacterTable_mul_div_zPart (μ μ' : n.Partition) :
-    ∑ ν : n.Partition,
-        (symmetricCharacterTable n μ ν * symmetricCharacterTable n μ' ν : ℚ) / zPart ν
-      = if μ = μ' then 1 else 0 := by
-  have hfac : (n ! : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_pos n).ne'
-  refine mul_left_cancel₀ hfac ?_
-  have h1 : (n ! : ℚ) * ∑ ν : n.Partition,
-      (symmetricCharacterTable n μ ν * symmetricCharacterTable n μ' ν : ℚ) / zPart ν
-      = ((∑ ν : n.Partition, ((n ! / zPart ν : ℕ) : ℤ) * symmetricCharacterTable n μ ν *
-        symmetricCharacterTable n μ' ν : ℤ) : ℚ) := by
-    rw [Finset.mul_sum, Int.cast_sum]
-    refine Finset.sum_congr rfl fun ν _ ↦ ?_
-    rw [Int.cast_mul, Int.cast_mul, Int.cast_natCast,
-      Nat.cast_div (zPart_dvd_factorial ν) (Nat.cast_ne_zero.mpr (zPart_pos ν).ne')]
-    ring
-  rw [h1, symmetricCharacterTable_row_orthogonality]
-  rcases eq_or_ne μ μ' with rfl | hne
-  · rw [ite_eq_left rfl, ite_eq_left rfl, mul_one, Int.cast_natCast]
-  · rw [ite_eq_right hne, ite_eq_right hne, mul_zero, Int.cast_zero]
+/-- **Normalized row orthogonality for `Sₙ`**: when `n !` is a unit in `R`, the rows are
+orthonormal for `⟨f, g⟩ = ∑_ν f(ν) g(ν) / z_ν`. Division by `z_ν` is multiplication by the
+inverse of a central unit, since `z_ν` divides `n !`. -/
+theorem _root_.IsUnit.sum_symmetricCharacterTable_mul_mul_ringInverse_zPart
+    {R : Type*} [Ring R] (hfac : IsUnit (n ! : R)) (μ μ' : n.Partition) :
+    ∑ ν : n.Partition, (symmetricCharacterTable n μ ν : R) * symmetricCharacterTable n μ' ν *
+        Ring.inverse (zPart ν : R) = if μ = μ' then 1 else 0 := by
+  have hrow := congrArg (Int.cast : ℤ → R) (symmetricCharacterTable_row_orthogonality μ μ')
+  simp only [Int.cast_sum, Int.cast_mul, Int.cast_natCast, Int.cast_ite, Int.cast_zero] at hrow
+  apply hfac.mul_left_cancel
+  rw [Finset.mul_sum, mul_ite, mul_one, mul_zero, ← hrow]
+  refine Finset.sum_congr rfl fun ν _ ↦ ?_
+  have hd := zPart_dvd_factorial ν
+  have hsize : ((n ! / zPart ν : ℕ) : R) * zPart ν = n ! := by
+    rw [← Nat.cast_mul, Nat.div_mul_cancel hd]
+  rw [← hsize, mul_assoc, ← mul_assoc (zPart ν : R), Nat.cast_comm (zPart ν),
+    Ring.mul_inverse_cancel_right _ _ (hfac.natCast_of_dvd hd), mul_assoc]
 
 /-! ### Column orthogonality at permutations, and the expansion of class functions -/
 
@@ -333,40 +328,31 @@ theorem sum_perm_spechtChar_mul_spechtChar (μ ν : n.Partition) :
   rw [h]
   split_ifs <;> simp
 
-/-- **The Specht characters span the rational class functions of `Sₙ`**: a class function `f` is
-`∑_μ ⟨f, χ^μ⟩ χ^μ`, the coefficient of `χ^μ` being the character pairing
-`⟨f, χ^μ⟩ = (1 / n!) ∑_π f(π) χ^μ(π)`. -/
-theorem eq_sum_spechtChar (f : ClassFunction ℚ (Equiv.Perm (Fin n))) (σ : Equiv.Perm (Fin n)) :
-    (f : Equiv.Perm (Fin n) → ℚ) σ = ∑ μ : n.Partition,
-      ((n ! : ℚ)⁻¹ * ∑ π, (f : Equiv.Perm (Fin n) → ℚ) π * spechtChar μ π) * spechtChar μ σ := by
-  have hfac : (n ! : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_pos n).ne'
-  -- exchange the two sums and apply column orthogonality to the inner one
-  simp_rw [Finset.mul_sum (s := Finset.univ), Finset.sum_mul (s := Finset.univ)]
-  rw [Finset.sum_comm]
-  simp_rw [mul_assoc, ← Finset.mul_sum]
-  have hcol : ∀ π, ∑ μ : n.Partition, (spechtChar μ π : ℚ) * spechtChar μ σ =
-      if IsConj π σ then (zPart σ.partition : ℚ) else 0 := fun π => by
-    have h := congrArg (Int.cast : ℤ → ℚ) (sum_spechtChar_mul_spechtChar π σ)
+/-- **The Specht characters span the `R`-valued class functions of `Sₙ` when `n !` is a unit**:
+the coefficient of the ordinary character `χ^μ` is `(1 / n!) ∑_π f(π) χ^μ(π)`. -/
+theorem _root_.IsUnit.eq_sum_spechtChar {R : Type*} [Ring R] (hfac : IsUnit (n ! : R))
+    (f : ClassFunction R (Equiv.Perm (Fin n))) (σ : Equiv.Perm (Fin n)) :
+    f.val σ = ∑ μ : n.Partition,
+      (Ring.inverse (n ! : R) * ∑ π, f.val π * spechtChar μ π) * spechtChar μ σ := by
+  have hcol (π : Equiv.Perm (Fin n)) :
+      ∑ μ : n.Partition, (spechtChar μ π : R) * spechtChar μ σ =
+        if IsConj σ π then (zPart σ.partition : R) else 0 := by
+    have h := congrArg (Int.cast : ℤ → R) (sum_spechtChar_mul_spechtChar σ π)
     push_cast at h
-    rw [h]
-    split_ifs with hπ
-    · rw [Equiv.Perm.partition_eq_of_isConj.mp hπ]
-    · rfl
-  simp_rw [hcol, mul_ite, mul_zero]
-  -- only the conjugacy class of `σ` survives, and it has `n! / z_{ρ(σ)}` elements
-  rw [Finset.sum_ite, Finset.sum_const_zero, add_zero,
+    rw [← h]
+    exact Finset.sum_congr rfl fun _ _ ↦ Int.cast_comm _ _
+  -- Only the conjugacy class of `σ` survives, with weight its centralizer order.
+  have hcard := card_isConj_mul_zPart σ
+  rw [Set.coe_ofPred, Nat.card_eq_fintype_card, Fintype.card_subtype] at hcard
+  simp_rw [Finset.mul_sum, Finset.sum_mul]
+  rw [Finset.sum_comm]
+  simp_rw [mul_assoc, ← Finset.mul_sum, hcol, mul_ite, mul_zero]
+  rw [← Finset.sum_filter,
     Finset.sum_congr rfl fun π hπ => by
-      rw [ClassFunction.eq_of_isConj f (Finset.mem_filter.mp hπ).2],
-    Finset.sum_const, nsmul_eq_mul]
-  have hcard : ((Finset.univ.filter fun π : Equiv.Perm (Fin n) => IsConj π σ).card : ℚ) *
-      zPart σ.partition = n ! := by
-    have h := card_isConj_mul_zPart σ
-    rw [Nat.card_eq_fintype_card, Fintype.card_subtype] at h
-    conv_rhs => rw [← Fintype.card_fin n, ← h, Nat.cast_mul]
-    congr 3
-    exact Finset.filter_congr fun π _ => isConj_comm
-  field_simp
-  linear_combination -((f : Equiv.Perm (Fin n) → ℚ) σ) * hcard
+      rw [← ClassFunction.eq_of_isConj f (Finset.mem_filter.mp hπ).2],
+    Finset.sum_const, nsmul_eq_mul, ← Nat.cast_comm (zPart σ.partition),
+    ← mul_assoc _ (zPart σ.partition : R), ← Nat.cast_mul, hcard, Fintype.card_fin,
+    Ring.inverse_mul_cancel_left _ _ hfac]
 
 /-! ### The regular character and Specht ranks -/
 

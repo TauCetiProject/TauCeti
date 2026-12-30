@@ -428,7 +428,7 @@ theorem adjoin_eq_top (h : P.primitives = {ρ}) (hx : P.IsCanonicalSequence ρ x
 noncomputable def mvPolynomialEquiv (h : P.primitives = {ρ}) (hx : P.IsCanonicalSequence ρ x) :
     MvPolynomial ℕ ℤ ≃ₐ[ℤ] H :=
   AlgEquiv.ofBijective (MvPolynomial.aeval fun i => P.basis (x (i + 1)))
-    ⟨hx.aeval_injective (P.mem_primitives.1 (h ▸ Set.mem_singleton ρ)), by
+    ⟨hx.aeval_injective (P.isPrimitiveElem_basis_of_primitives_eq h), by
       rw [← AlgHom.range_eq_top, ← Algebra.adjoin_range_eq_range_aeval, hx.adjoin_eq_top h]⟩
 
 /-- `mvPolynomialEquiv` is evaluation at `x₁, x₂, …`. -/

@@ -27,6 +27,9 @@ For a two-form `ω` of the fibre over `x`, the **Clifford projection**
   `-2`-eigenspace (`TauCeti.SpinCStructure.cliffordProjection_apply_eq_self_iff`,
   `TauCeti.SpinCStructure.cliffordProjection_apply_eq_zero_iff`);
 * `P_x(ω)` is self-adjoint (`TauCeti.SpinCStructure.isSelfAdjoint_cliffordProjection`);
+* read in the frame of a point `p` over `x`, `P_x(ω)` is the model projection of `⋀² κ_p ω`
+  (`TauCeti.SpinCStructure.halfSpinorFrame_cliffordProjection`), so it is idempotent when `ω` is
+  self-dual of norm `√2` (`TauCeti.SpinCStructure.cliffordProjection_cliffordProjection_apply`);
 * the `ω`-component of the quadratic two-form is
   `⟪q_x(ψ), ω⟫ = (‖P_x(ω) ψ‖² - ‖P_x(-ω) ψ‖²) / 2`
   (`TauCeti.SpinCStructure.inner_quadraticTwoForm`), so when `‖ω‖² = 2` the projection of
@@ -224,6 +227,38 @@ theorem isSelfAdjoint_cliffordProjection (s : SpinCStructure F E 4) {x : X}
     (A := s.halfSpinorBundle o hQ b ρ hρ 1 x →L[ℂ] s.halfSpinorBundle o hQ b ρ hρ 1 x)
     (((IsSelfAdjoint.ofNat 2).inv₀ (R := ℂ)).smul
       (isSelfAdjoint_cliffordRestriction (o := o) (hQ := hQ) (b := b) (hρ := hρ) s ω))
+
+/-- **The Clifford projection in a frame**: the frames of `W⁺_x` and `E x` of the same point `p`
+carry the Clifford projection of a two-vector `η` to that of its image on the model. -/
+@[simp]
+theorem halfSpinorFrame_cliffordProjection (s : SpinCStructure F E 4) {x : X} (p : s.P x)
+    (η : ⋀[ℝ]^2 (E x)) (ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
+    halfSpinorFrame o hQ b ρ hρ 1 s p (s.cliffordProjection o hQ b ρ hρ x η ψ) =
+      SeibergWitten.cliffordProjection o ρ
+        (exteriorPower.map 2 (s.vectorFrame b p).toLinearMap η)
+        ⟨halfSpinorFrame o hQ b ρ hρ 1 s p ψ, s.halfSpinorFrame_mem_positiveHalfSpinors p ψ⟩ := by
+  obtain ⟨φ, rfl⟩ := (AssociatedBundle.mkLinearIsometryEquiv ℂ SpinC p).surjective ψ
+  rw [AssociatedBundle.mkLinearIsometryEquiv_apply, cliffordProjection_mk, halfSpinorFrame_mk]
+  rw [← coe_toPositiveHalfSpinors, LinearIsometryEquiv.apply_symm_apply]
+  congr 2
+  exact Subtype.ext (by simp)
+
+/-- **The Clifford projection of a self-dual two-vector of norm `√2` is idempotent** on the fibres
+of `W⁺`. -/
+theorem cliffordProjection_cliffordProjection_apply (s : SpinCStructure F E 4) {x : X}
+    [∀ y, Fact (finrank ℝ (E y) = 4)] {η : ⋀[ℝ]^2 (E x)}
+    (hη : η ∈ s.selfDualForms o b x) (hη₂ : ‖η‖ ^ 2 = 2)
+    (ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
+    s.cliffordProjection o hQ b ρ hρ x η (s.cliffordProjection o hQ b ρ hρ x η ψ) =
+      s.cliffordProjection o hQ b ρ hρ x η ψ := by
+  obtain ⟨p⟩ : Nonempty (s.P x) := inferInstance
+  have hη' := s.hodgeStar_map_vectorFrame_of_mem_selfDualForms p hη
+  refine (halfSpinorFrame o hQ b ρ hρ 1 s p).injective ?_
+  simp only [halfSpinorFrame_cliffordProjection, Subtype.coe_eta]
+  refine congrArg Subtype.val
+    (SeibergWitten.cliffordProjection_cliffordProjection_apply o ρ hQ _ hη' ?_ _)
+  rw [← real_inner_self_eq_norm_sq, inner_map_vectorFrame_map_vectorFrame,
+    real_inner_self_eq_norm_sq, hη₂]
 
 /-- **The `ω`-component of `q_x`**: `⟪q_x(ψ), ω⟫ = (‖P_x(ω) ψ‖² - ‖P_x(-ω) ψ‖²) / 2` for every
 two-form `ω` of the fibre. -/

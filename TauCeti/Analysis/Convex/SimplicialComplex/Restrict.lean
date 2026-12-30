@@ -34,6 +34,11 @@ as soon as every simplex of `K` whose open simplex meets `B` lies in `B`
 (`Geometry.SimplicialComplex.space_restrictConvexHull`), as happens for the simplices of a complex
 lying in the underlying space of another one after cutting along its simplices.
 
+Over an ordered field, a simplex of `K` that is covered by some simplices of `K` is a face of one of
+them (`Geometry.SimplicialComplex.exists_mem_subset_of_convexHull_subset_biUnion`). So a subcomplex
+contains every simplex of `K` that lies in its underlying space
+(`Geometry.SimplicialComplex.mem_faces_of_convexHull_subset_space`).
+
 Both restrictions `K.restrict B` and `K.restrictConvexHull B` of a locally finite complex to a
 compact set `B` have finitely many faces (`Geometry.SimplicialComplex.finite_faces_restrict`,
 `Geometry.SimplicialComplex.finite_faces_restrictConvexHull`). In particular, a locally finite
@@ -57,6 +62,8 @@ complex with compact underlying space has finitely many faces
   subcomplex of `K` whose underlying space lies in `B`.
 * `Geometry.SimplicialComplex.space_restrictConvexHull`: `|K.restrictConvexHull B| = |K| ∩ B`
   when every simplex of `K` whose open simplex meets `B` lies in `B`.
+* `Geometry.SimplicialComplex.exists_mem_convexHull_subset_of_subset_biUnion`: a simplex that lies
+  in a simplex of `K` and is covered by some simplices of `K` lies in one of them.
 -/
 
 public section
@@ -253,6 +260,47 @@ theorem space_restrict_of_isExtreme (hB : IsExtreme 𝕜 K.space B) (hBc : Conve
   exact mem_space_iff.2 ⟨t, ht, hxt⟩
 
 end Extreme
+
+section LinearOrderedField
+
+variable {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+  [AddCommGroup E] [Module 𝕜 E] {K A : SimplicialComplex 𝕜 E} {s : Finset E}
+
+/-- A simplex that lies in a simplex of a complex and is covered by some simplices of the complex
+lies in one of them. -/
+theorem exists_mem_convexHull_subset_of_subset_biUnion {S : Set (Finset E)} (hS : S ⊆ K.faces)
+    {t : Finset E} (ht : t ∈ K.faces) (hs : s.Nonempty)
+    (hst : convexHull 𝕜 (s : Set E) ⊆ convexHull 𝕜 (t : Set E))
+    (h : convexHull 𝕜 (s : Set E) ⊆ ⋃ u ∈ S, convexHull 𝕜 (u : Set E)) :
+    ∃ u ∈ S, convexHull 𝕜 (s : Set E) ⊆ convexHull 𝕜 (u : Set E) := by
+  -- The barycenter of `s` lies in some `u`. The face of `t` in which `u` meets `t` contains it, and
+  -- hence contains `s`.
+  have hx : s.centerMass (fun _ ↦ (1 : 𝕜)) id ∈ convexHull 𝕜 (s : Set E) :=
+    s.centerMass_id_mem_convexHull (fun _ _ ↦ zero_le_one) (Finset.sum_pos (fun _ _ ↦ one_pos) hs)
+  obtain ⟨u, hu, hxu⟩ := mem_iUnion₂.mp (h hx)
+  have hext := (K.indep ht).isExtreme_convexHull_inter (u : Set E)
+  have hxtu := K.inter_subset_convexHull ht (hS hu) ⟨hst hx, hxu⟩
+  refine ⟨u, hu, convexHull_min ?_ (convex_convexHull 𝕜 _)⟩
+  exact (hext.subset_of_centerMass_mem (fun _ _ ↦ one_pos) hst hxtu).trans
+    (convexHull_mono inter_subset_right)
+
+/-- A simplex of a complex that is covered by some simplices of the complex is a face of one of
+them. -/
+theorem exists_mem_subset_of_convexHull_subset_biUnion {S : Set (Finset E)} (hS : S ⊆ K.faces)
+    (hs : s ∈ K.faces) (h : convexHull 𝕜 (s : Set E) ⊆ ⋃ u ∈ S, convexHull 𝕜 (u : Set E)) :
+    ∃ u ∈ S, s ⊆ u := by
+  obtain ⟨u, hu, hsu⟩ := exists_mem_convexHull_subset_of_subset_biUnion hS hs
+    (K.nonempty_of_mem_faces hs) subset_rfl h
+  exact ⟨u, hu, (K.face_subset_face_iff hs (hS hu)).mp hsu⟩
+
+/-- A simplex of a complex that lies in the underlying space of a subcomplex is a face of the
+subcomplex. -/
+theorem mem_faces_of_convexHull_subset_space (h : A ≤ K) (hs : s ∈ K.faces)
+    (hsA : convexHull 𝕜 (s : Set E) ⊆ A.space) : s ∈ A.faces := by
+  obtain ⟨u, hu, hsu⟩ := exists_mem_subset_of_convexHull_subset_biUnion h hs hsA
+  exact A.down_closed hu hsu (K.nonempty_of_mem_faces hs)
+
+end LinearOrderedField
 
 section Intrinsic
 

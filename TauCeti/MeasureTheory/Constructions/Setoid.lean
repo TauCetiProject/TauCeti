@@ -140,10 +140,7 @@ theorem measure_ext_of_finCylinders {μ ν : Measure (Setoid ℕ)} [IsFiniteMeas
     (h : ∀ s ∈ finCylinders, μ s = ν s) : μ = ν := by
   refine ext_of_generate_finite finCylinders generateFrom_finCylinders.symm
     isPiSystem_finCylinders h ?_
-  -- The restriction to the empty initial segment is the unique partition of `Fin 0`.
-  have huniv : (comap Fin.val ⁻¹' {(⊥ : Setoid (Fin 0))} : Set (Setoid ℕ)) = Set.univ :=
-    Set.eq_univ_of_forall fun r => Setoid.ext fun a => a.elim0
-  rw [← huniv]
+  rw [← preimage_comap_val_zero ⊥]
   exact h _ (preimage_comap_val_mem_finCylinders _)
 
 /-- A family of weights `a n p` on the partitions `p` of the initial segments `Fin n` is

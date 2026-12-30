@@ -14,8 +14,9 @@ public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 `TauCeti.TendstoInProbability μ X l c` says that the maps `X i : Ω i → E`, on measure spaces
 `(Ω i, μ i)` that vary with the index, converge in probability to the constant `c` along the
 filter `l`. This file adds the companion notion of boundedness in probability,
-`TauCeti.IsBoundedInProbabilityAlong μ X l`, and the algebra of the two notions. No
-measurability of the maps `X i` is assumed: all sets are measured by the outer measure.
+`TauCeti.IsBoundedInProbabilityAlong μ X l`, and the algebra of the two notions. It applies these
+results to solve linearized equations in probability. No measurability of the maps `X i` is assumed.
+All sets are measured by the outer measure.
 
 ## Main definitions
 
@@ -50,6 +51,11 @@ measurability of the maps `X i` is assumed: all sets are measured by the outer m
   `s < t`, the events that `X i` and `Y i` lie on opposite sides of it have vanishing measure,
   then `X i - Y i` tends to `0` in probability
   (Ghosh's crossing argument).
+* `ContinuousLinearEquiv.isBoundedInProbabilityAlong_of_inv_one_add_norm_smul` and
+  `ContinuousLinearEquiv.tendstoInProbability_add_symm_of_inv_one_add_norm_smul` solve a linearized
+  equation for finite measures. If `V` is invertible, `G` is bounded in probability and
+  `(1 + ‖u‖)⁻¹ (V u + G) → 0` in probability, then `u` is bounded in probability and
+  `u + V⁻¹ G → 0` in probability.
 * `TauCeti.tendstoInProbability_pi_iff`, `TauCeti.tendstoInProbability_piLp_iff`: in a finite
   product, and in `PiLp` such as `EuclideanSpace ℝ (Fin k)`, convergence in probability is
   coordinatewise.

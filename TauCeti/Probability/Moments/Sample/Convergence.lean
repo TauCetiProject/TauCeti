@@ -16,9 +16,10 @@ import TauCeti.Probability.StrongLaw
 /-!
 # Convergence in probability on finite product spaces
 
-For independent observations with a common law, sample means converge in probability to the
-Bochner integral. For centered square-integrable Hilbert-valued observations, the sums divided
-by the square root of the sample size are bounded in probability.
+For independent observations with a common law, sample means of an integrable Banach-valued
+statistic converge in probability to its Bochner integral. For centered square-integrable
+Hilbert-valued observations, the sums divided by the square root of the sample size are bounded
+in probability.
 -/
 
 public section
@@ -30,7 +31,9 @@ namespace TauCeti
 
 variable {X : Type*} [MeasurableSpace X] {P : Measure X} [IsProbabilityMeasure P]
 
-/-- **The weak law of large numbers for samples of size `n`.** -/
+/-- **The weak law of large numbers for samples of size `n`.** If the Banach-valued statistic
+`s` is integrable for the probability measure `P`, then the sample means `n⁻¹ ∑ᵢ s(xᵢ)` over `n`
+independent observations from `P` converge in probability to `∫ s dP`. -/
 theorem _root_.MeasureTheory.Integrable.tendstoInProbability_inv_smul_sum_pi
     {G : Type*} [NormedAddCommGroup G]
     [NormedSpace ℝ G] [CompleteSpace G] {s : X → G} (hs : Integrable s P) :
