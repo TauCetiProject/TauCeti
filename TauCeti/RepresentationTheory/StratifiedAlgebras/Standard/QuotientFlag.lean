@@ -9,11 +9,11 @@ public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Endpoints
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.Head
 
 /-!
-# The final quotient of a flag on a standard module
+# The last nonzero factor of a flag on a standard module
 
 If the nonzero factors map onto their labelled simples, the head of the standard
-forces the final factor to have the same label. We retain the flag on the kernel of this
-quotient to recognize presentations of proper standards.
+forces the last nonzero factor to have the same label. Its kernel retains a flag,
+which lets us recognize presentations of proper standards.
 
 The last nonzero factor is supplied by the general endpoint theorem for finite flags.
 Only the vanishing of maps to other labelled simples is specific to standards.
@@ -31,8 +31,8 @@ universe u v w
 
 variable {R : Type u} [Ring R] {I : Type w} [LE I] (D : LabelledCovers.{u, v} R I)
 
-/-- A flag of a nonzero standard ends in the factor at the original label if every
-other nonzero factor surjects onto its labelled simple. The kernel retains a flag. -/
+/-- The last nonzero factor of a flag on a nonzero standard has the original label if
+every other nonzero factor surjects onto its labelled simple. The kernel retains a flag. -/
 theorem exists_epi_of_filteredBy_standardQuotient (i : I) (hi : i ≤ i)
     {V : I → ModuleCat.{v} R} {s : Set I}
     (h : filteredBy V s (standardQuotient D.P i))

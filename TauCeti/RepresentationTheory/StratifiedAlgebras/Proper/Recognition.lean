@@ -76,6 +76,25 @@ theorem isWeaklyProperlyStratified_iff_exists :
     rw [ObjectProperty.ofObjOn_congr (s := Set.Icc i i) (fun j _ ↦ hw j)]
     exact hW i
 
+/-- For recognition, the support bound on the first family follows from the flags
+within strata and the strictly lower support of the kernels over the simples. -/
+theorem isWeaklyProperlyStratified_of_filteredBy {V W : I → ModuleCat.{v} R}
+    (q : ∀ i, D.P i ⟶ V i) [∀ i, Epi (q i)] (b : ∀ i, W i ⟶ D.L i)
+    (hq : ∀ i, filteredBy V (Set.Ioi i) (ModuleCat.of R (LinearMap.ker (q i).hom)))
+    (hb : ∀ i, D.supportedOn (Set.Iio i) (ModuleCat.of R (LinearMap.ker (b i).hom)))
+    (hf : ∀ i, filteredBy W (Set.Icc i i) (V i)) : IsWeaklyProperlyStratified D := by
+  refine (isWeaklyProperlyStratified_iff_exists D).mpr
+    ⟨V, W, q, b, fun i ↦ ⟨inferInstance, hq i⟩, ?_, hb, hf⟩
+  intro i
+  refine (filteredBy_le_iff (L := W) (s := Set.Icc i i)
+    (Q := D.supportedOn (Set.Iic i))).mpr ?_ _ (hf i)
+  intro j hj
+  apply (D.supportedOn (Set.Iic i)).prop_X₂_of_exact (ShortComplex.exact_kernel (b j))
+  · have hsub : Set.Iio j ⊆ Set.Iic i := fun _ h ↦ le_trans (le_of_lt h) hj.2
+    exact (D.supportedOn_le_supportedOn_iff _ _).mpr hsub _
+      ((D.supportedOn (Set.Iio j)).prop_of_iso (ModuleCat.kernelIsoKer (b j)).symm (hb j))
+  · exact (D.supportedOn_simple_iff _ _).mpr hj.2
+
 /-- **Frisk's four conditions.** Weak proper stratification with finite-length standards
 is equivalent to the existence of two families with triangular projective presentations,
 the two prescribed simple flags, and proper standard flags within the strata. -/
