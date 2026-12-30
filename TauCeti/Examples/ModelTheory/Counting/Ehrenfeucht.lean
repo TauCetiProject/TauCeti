@@ -103,10 +103,6 @@ noncomputable def ehrenfeuchtSentence : ehrenfeuchtLanguage.Sentenceω :=
   Theoryω.conjunction _ countable_image_toOmega_dlo ⊓
     (.iInf fun n => (existsUniqueSentence n).toInf) ⊓ .iInf fun n => (predLtSentence n).toInf
 
-/-- The language of Ehrenfeucht's example has countably many relation symbols of each arity. -/
-instance (n : ℕ) : Countable (ehrenfeuchtLanguage.Relations n) :=
-  inferInstanceAs (Countable (natPredicateLanguage.Relations n ⊕ Language.order.Relations n))
-
 variable {M : Type*} [ehrenfeuchtLanguage.Structure M]
 
 /-- The sentence unfolded in an arbitrary structure: the order axioms, the uniqueness of the
