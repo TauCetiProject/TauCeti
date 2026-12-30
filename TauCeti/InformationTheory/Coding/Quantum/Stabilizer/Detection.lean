@@ -9,7 +9,9 @@ public import Mathlib.Data.ZMod.Basic
 public import TauCeti.InformationTheory.Coding.Quantum.Distance
 public import TauCeti.InformationTheory.Coding.Quantum.Stabilizer.Symplectic
 import Mathlib.LinearAlgebra.Matrix.DotProduct
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.Data.ZMod.Two
+import TauCeti.InformationTheory.Coding.Binary.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
@@ -101,12 +103,7 @@ private theorem IsStabilizerGroup.isDetectable_of_mem_symplecticImage
     {a b : ι → ZMod 2} (hmem : (a, b) ∈ G.symplecticImage) :
     G.stabilizerCode.IsDetectable (TauCeti.pauliOp a b) := by
   obtain ⟨g, hg, c, hgc⟩ := mem_symplecticImage.mp hmem
-  have hc : c ≠ 0 := by
-    rintro rfl
-    have hmul : (g.val * (g⁻¹).val : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ) = 1 := by
-      rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
-    rw [hgc, zero_smul, Matrix.zero_mul] at hmul
-    exact zero_ne_one (by simpa using congrFun (congrFun hmul 0) 0 : (0 : ℂ) = 1)
+  have hc : c ≠ 0 := left_ne_zero_of_smul (hgc ▸ g.ne_zero)
   refine Submodule.isDetectable_iff.mpr ⟨c⁻¹, fun ψ _ φ hφ ↦ ?_⟩
   have hact : TauCeti.pauliOp a b *ᵥ φ = c⁻¹ • φ := by
     have hfg : (g : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ) *ᵥ φ = φ :=
@@ -291,16 +288,19 @@ private theorem fourQubitCode_symplecticImage_eq :
     (coe_pauliHermUnit 0 (fun _ : Fin 4 ↦ 1)) (pauliHermUnit_mul_self _ _)
     fourQubitCode_second_mem_orthogonal, fourQubitCode_first_symplecticImage]
 
+private theorem fourQubitCode_second_notMem_first :
+    ((0 : Fin 4 → ZMod 2), (fun _ : Fin 4 ↦ (1 : ZMod 2))) ∉
+      ((ZMod 2) ∙ ((fun _ : Fin 4 ↦ (1 : ZMod 2)), (0 : Fin 4 → ZMod 2))) := by
+  rw [Submodule.mem_span_singleton]
+  rintro ⟨r, hr⟩
+  have := congrFun (congrArg Prod.snd hr) 0
+  simp at this
+
 /-- The four-qubit `[[4, 2, 2]]` group is a stabilizer group. -/
-theorem fourQubitCode_isStabilizerGroup : fourQubitCode.IsStabilizerGroup := by
-  have hnotmem : ((0 : Fin 4 → ZMod 2), (fun _ : Fin 4 ↦ (1 : ZMod 2))) ∉
-      (Subgroup.zpowers (pauliHermUnit (fun _ : Fin 4 ↦ 1) 0)).symplecticImage := by
-    rw [fourQubitCode_first_symplecticImage, Submodule.mem_span_singleton]
-    rintro ⟨r, hr⟩
-    have := congrFun (congrArg Prod.snd hr) 0
-    simp at this
-  exact fourQubitCode_first_isStabilizerGroup.isStabilizerGroup_sup_zpowers_pauliHermUnit
-    fourQubitCode_second_mem_orthogonal hnotmem
+theorem fourQubitCode_isStabilizerGroup : fourQubitCode.IsStabilizerGroup :=
+  fourQubitCode_first_isStabilizerGroup.isStabilizerGroup_sup_zpowers_pauliHermUnit
+    fourQubitCode_second_mem_orthogonal
+    (by rw [fourQubitCode_first_symplecticImage]; exact fourQubitCode_second_notMem_first)
 
 private theorem fourQubitCode_mem_symplecticImage_iff
     (v : (Fin 4 → ZMod 2) × (Fin 4 → ZMod 2)) :
@@ -323,18 +323,13 @@ private theorem fourQubitCode_mem_symplecticImage_iff
 
 /-- The four-qubit `[[4, 2, 2]]` stabilizer group has order `4`. -/
 theorem fourQubitCode_natCard : Nat.card fourQubitCode = 4 := by
-  rw [fourQubitCode_isStabilizerGroup.natCard_eq_natCard_symplecticImage]
-  let e : Fin 2 × Fin 2 ≃ fourQubitCode.symplecticImage :=
-    { toFun p := ⟨(if p.1 = 0 then 0 else fun _ ↦ 1, if p.2 = 0 then 0 else fun _ ↦ 1),
-        (fourQubitCode_mem_symplecticImage_iff _).mpr
-          ⟨by split_ifs <;> simp, by split_ifs <;> simp⟩⟩
-      invFun v := (if v.val.1 = 0 then 0 else 1, if v.val.2 = 0 then 0 else 1)
-      left_inv := fun ⟨p₁, p₂⟩ ↦ by fin_cases p₁ <;> fin_cases p₂ <;> simp [funext_iff]
-      right_inv := fun ⟨⟨a, b⟩, hv⟩ ↦ by
-        rcases (fourQubitCode_mem_symplecticImage_iff (a, b)).mp hv with ⟨rfl | rfl, rfl | rfl⟩ <;>
-          simp [funext_iff] }
-  rw [← Nat.card_congr e]
-  simp [Nat.card_eq_fintype_card]
+  have hne : ((fun _ : Fin 4 ↦ (1 : ZMod 2)), (0 : Fin 4 → ZMod 2)) ≠ 0 := by
+    simp [Prod.ext_iff, funext_iff]
+  rw [fourQubitCode_isStabilizerGroup.natCard_eq_two_pow_finrank_symplecticImage,
+    fourQubitCode_symplecticImage_eq,
+    Submodule.finrank_sup_span_singleton fourQubitCode_second_notMem_first,
+    finrank_span_singleton hne]
+  norm_num
 
 /-- The four-qubit `[[4, 2, 2]]` stabilizer code has dimension `4`. -/
 theorem fourQubitCode_finrank : Module.finrank ℂ fourQubitCode.stabilizerCode = 4 := by
@@ -343,38 +338,29 @@ theorem fourQubitCode_finrank : Module.finrank ℂ fourQubitCode.stabilizerCode 
   norm_num at h
   omega
 
-private theorem eq_zero_of_sum_eq_zero_of_card_filter_le_one {f : Fin 4 → ZMod 2}
-    (hsum : ∑ i : Fin 4, f i = 0)
-    (hcard : (Finset.univ.filter fun i : Fin 4 ↦ f i ≠ 0).card ≤ 1) : f = 0 := by
-  by_contra hf
-  obtain ⟨i, hi⟩ := Function.ne_iff.mp hf
-  rw [Pi.zero_apply] at hi
-  have hmem : i ∈ Finset.univ.filter fun k : Fin 4 ↦ f k ≠ 0 := by simp [hi]
-  have huniq : ∀ j, j ≠ i → f j = 0 := fun j hj ↦ by
-    by_contra hfj
-    exact hj (Finset.card_le_one.mp hcard j (by simp [hfj]) i hmem)
-  exact hi ((Finset.sum_eq_single i (fun j _ hj ↦ huniq j hj) (by simp)).symm.trans hsum)
-
 /-- The four-qubit `[[4, 2, 2]]` code detects every Pauli error of weight at most `1`. -/
 theorem fourQubitCode_detectsUpTo_one : fourQubitCode.stabilizerCode.DetectsUpTo 1 := by
   rw [fourQubitCode_isStabilizerGroup.detectsUpTo_stabilizerCode_iff]
   intro a b horth hnotmem
-  rw [fourQubitCode_symplecticImage_eq, LinearMap.BilinForm.orthogonal,
-    Submodule.orthogonalBilin_sup, Submodule.mem_inf] at horth
-  have hsb : ∑ i : Fin 4, b i = 0 := by
-    have := Submodule.mem_orthogonalBilin_span.mp horth.1 (Set.mem_singleton _)
-    simpa [symplecticForm_apply, dotProduct] using this
-  have hsa : ∑ i : Fin 4, a i = 0 := by
-    have := Submodule.mem_orthogonalBilin_span.mp horth.2 (Set.mem_singleton _)
-    simpa [symplecticForm_apply, dotProduct] using this
+  rw [fourQubitCode_symplecticImage_eq, ← Submodule.span_insert,
+    LinearMap.BilinForm.mem_orthogonal_span_pair_iff] at horth
+  have hba : Even (hammingNorm b) := ZMod.natCast_eq_zero_iff_even.mp <| by
+    rw [← dotProduct_one_eq_hammingNorm, dotProduct_comm, one_dotProduct]
+    simpa [symplecticForm_apply] using horth.1
+  have hab : Even (hammingNorm a) := ZMod.natCast_eq_zero_iff_even.mp <| by
+    rw [← dotProduct_one_eq_hammingNorm, dotProduct_comm, one_dotProduct]
+    simpa [symplecticForm_apply] using horth.2
   by_contra hle
   push Not at hle
-  rw [pauliWeight_def] at hle
-  have ha0 := eq_zero_of_sum_eq_zero_of_card_filter_le_one hsa
-    ((Finset.card_le_card (Finset.monotone_filter_right _ fun _ _ ↦ Or.inl)).trans hle)
-  have hb0 := eq_zero_of_sum_eq_zero_of_card_filter_le_one hsb
-    ((Finset.card_le_card (Finset.monotone_filter_right _ fun _ _ ↦ Or.inr)).trans hle)
-  exact hnotmem ((fourQubitCode_mem_symplecticImage_iff (a, b)).mpr ⟨Or.inl ha0, Or.inl hb0⟩)
+  have ha0 : a = 0 := hammingNorm_eq_zero.mp <| by
+    have := (hammingNorm_le_pauliWeight_left a b).trans hle
+    rcases hab with ⟨k, hk⟩
+    omega
+  have hb0 : b = 0 := hammingNorm_eq_zero.mp <| by
+    have := (hammingNorm_le_pauliWeight_right a b).trans hle
+    rcases hba with ⟨k, hk⟩
+    omega
+  exact hnotmem (by rw [ha0, hb0]; exact fourQubitCode.symplecticImage.zero_mem)
 
 /-- The four-qubit `[[4, 2, 2]]` code fails to detect the weight-`2` error `X₁ X₂`. -/
 theorem fourQubitCode_not_isDetectable :
@@ -388,13 +374,12 @@ theorem fourQubitCode_not_isDetectable :
     rcases h.1 with h0 | h1
     · have := congrFun h0 0; simp at this
     · have := congrFun h1 2; simp at this
-  · rw [fourQubitCode_symplecticImage_eq, LinearMap.BilinForm.orthogonal,
-      Submodule.orthogonalBilin_sup, Submodule.mem_inf]
-    constructor <;> rw [Submodule.mem_orthogonalBilin_span] <;> rintro _ rfl
-    · simp [symplecticForm_apply, dotProduct]
-    · simp only [symplecticForm_apply, dotProduct_zero, dotProduct_cons, head_fin_const,
-        mul_one, mul_zero, dotProduct_of_isEmpty, add_zero, zero_add]
-      exact CharTwo.add_self_eq_zero 1
+  · rw [fourQubitCode_symplecticImage_eq, ← Submodule.span_insert,
+      LinearMap.BilinForm.mem_orthogonal_span_pair_iff]
+    refine ⟨by simp [symplecticForm_apply], ?_⟩
+    simp only [symplecticForm_apply, dotProduct_zero, dotProduct_cons, head_fin_const,
+      mul_one, mul_zero, dotProduct_of_isEmpty, add_zero, zero_add]
+    exact CharTwo.add_self_eq_zero 1
 
 /-- The `i`-th cyclic generator of the five-qubit `[[5, 1, 3]]` code (`XZZXI` shifted by `i`). -/
 def fiveQubitGen (i : ZMod 5) : (ZMod 5 → ZMod 2) × (ZMod 5 → ZMod 2) :=
@@ -410,11 +395,10 @@ private theorem fiveQubit_symplecticForm_eq (i : ZMod 5) (a b : ZMod 5 → ZMod 
     symplecticForm (fiveQubitGen i) (a, b) = b i + b (i + 3) + a (i + 1) + a (i + 2) := by
   have hsum_pair (p q : ZMod 5) (hpq : p ≠ q) (f : ZMod 5 → ZMod 2) :
       (fun j ↦ if j = p ∨ j = q then (1 : ZMod 2) else 0) ⬝ᵥ f = f p + f q := by
-    simp only [dotProduct, ite_mul, one_mul, zero_mul]
-    rw [← Finset.sum_filter]
-    have hfilt : (Finset.univ.filter fun j : ZMod 5 ↦ j = p ∨ j = q) = {p, q} := by
-      ext j; simp
-    rw [hfilt, Finset.sum_pair hpq]
+    have h : (fun j ↦ if j = p ∨ j = q then (1 : ZMod 2) else 0) =
+        (({p, q} : Finset (ZMod 5)) : Set (ZMod 5)).indicator 1 :=
+      funext fun j ↦ by simp [Set.indicator_apply]
+    rw [h, Matrix.indicator_one_dotProduct, Finset.sum_pair hpq]
   rw [symplecticForm_apply]
   have hne1 : i ≠ i + 3 := fun h ↦ by
     have : (3 : ZMod 5) = 0 := by linear_combination -h

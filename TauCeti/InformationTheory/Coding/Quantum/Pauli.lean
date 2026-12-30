@@ -17,6 +17,7 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import TauCeti.Algebra.Module.ZMod.Sign
 import TauCeti.Data.ZMod.Two
+import TauCeti.LinearAlgebra.Matrix.Dual.Basic
 import TauCeti.RepresentationTheory.Heisenberg.Schroedinger.Finite
 
 /-!
@@ -291,13 +292,10 @@ theorem isSymm_symplecticForm :
 /-- The binary symplectic form is nondegenerate. -/
 theorem nondegenerate_symplecticForm :
     (symplecticForm :
-      LinearMap.BilinForm (ZMod 2) ((ι → ZMod 2) × (ι → ZMod 2))).Nondegenerate := by
-  have hB : (dotProductBilin (ZMod 2) (ZMod 2) :
-      (ι → ZMod 2) →ₗ[ZMod 2] (ι → ZMod 2) →ₗ[ZMod 2] ZMod 2).Nondegenerate :=
-    ⟨fun x hx ↦ dotProduct_eq_zero_iff.mp hx,
-      fun y hy ↦ dotProduct_eq_zero_iff.mp fun x ↦ by rw [dotProduct_comm]; exact hy x⟩
-  exact isSymm_symplecticForm.isRefl.nondegenerate_iff_separatingLeft.mpr
-    (LinearMap.separatingLeft_polarizedForm_sub_flip hB)
+      LinearMap.BilinForm (ZMod 2) ((ι → ZMod 2) × (ι → ZMod 2))).Nondegenerate :=
+  isSymm_symplecticForm.isRefl.nondegenerate_iff_separatingLeft.mpr
+    (LinearMap.separatingLeft_polarizedForm_sub_flip
+      (dotProductBilin_isPerfPair (ZMod 2) ι).nondegenerate)
 
 /-- **The commutation rule** for Pauli operators:
 `X(a) Z(b) · X(a') Z(b') = (-1) ^ ω((a, b), (a', b')) X(a') Z(b') · X(a) Z(b)`. -/

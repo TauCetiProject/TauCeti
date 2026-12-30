@@ -12,6 +12,7 @@ import Mathlib.FieldTheory.Finiteness
 import Mathlib.LinearAlgebra.Basis.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Data.ZMod.Two
+import TauCeti.GroupTheory.Subgroup.CyclicExtension
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 
 /-!
@@ -75,17 +76,6 @@ section Helpers
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-private theorem ne_zero_of_unit_eq_smul_pauliOp
-    {g : (Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)ˣ} {c : ℂ} {a b : ι → ZMod 2}
-    (hg : (g : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ) = c • TauCeti.pauliOp a b) : c ≠ 0 := by
-  rintro rfl
-  have h0 : (g : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ) = 0 := by rw [hg, zero_smul]
-  have hmul : (g.val * (g⁻¹).val : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ) = 1 := by
-    rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
-  rw [h0, Matrix.zero_mul] at hmul
-  have h1 : (0 : ℂ) = 1 := by simpa using congrFun (congrFun hmul 0) 0
-  exact zero_ne_one h1
-
 private theorem I_pow_val_pow_four (p : ZMod 2) : (Complex.I ^ p.val) ^ 4 = 1 := by
   rw [← pow_mul, mul_comm, pow_mul, Complex.I_pow_four, one_pow]
 
@@ -94,37 +84,19 @@ private theorem mem_sup_zpowers_of_commute_of_mul_self
     {u x : (Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)ˣ}
     (hcomm : ∀ g ∈ G, Commute g u) (hu2 : u * u = 1) :
     x ∈ G ⊔ Subgroup.zpowers u ↔ x ∈ G ∨ ∃ g ∈ G, x = g * u := by
-  have huinv : u⁻¹ = u := inv_eq_of_mul_eq_one_right hu2
-  let K : Subgroup (Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)ˣ :=
-    { carrier := {y | y ∈ G ∨ ∃ g ∈ G, y = g * u}
-      one_mem' := Or.inl G.one_mem
-      mul_mem' := by
-        rintro a b (ha | ⟨g, hg, rfl⟩) (hb | ⟨h, hh, rfl⟩)
-        · exact Or.inl (G.mul_mem ha hb)
-        · exact Or.inr ⟨a * h, G.mul_mem ha hh, by rw [mul_assoc]⟩
-        · exact Or.inr ⟨g * b, G.mul_mem hg hb, by
-            rw [mul_assoc, (hcomm b hb).symm.eq, ← mul_assoc]⟩
-        · refine Or.inl ?_
-          have heq : g * u * (h * u) = g * h := by
-            calc
-              g * u * (h * u) = g * (u * h) * u := by group
-              _ = g * (h * u) * u := by rw [(hcomm h hh).symm.eq]
-              _ = g * h * (u * u) := by group
-              _ = g * h := by rw [hu2, mul_one]
-          exact heq ▸ G.mul_mem hg hh
-      inv_mem' := by
-        rintro a (ha | ⟨g, hg, rfl⟩)
-        · exact Or.inl (G.inv_mem ha)
-        · refine Or.inr ⟨g⁻¹, G.inv_mem hg, ?_⟩
-          rw [_root_.mul_inv_rev, huinv, ((hcomm g hg).inv_left).symm.eq] }
-  have hle : G ⊔ Subgroup.zpowers u ≤ K :=
-    sup_le (fun _ hg ↦ Or.inl hg)
-      (Subgroup.zpowers_le.mpr (Or.inr ⟨1, G.one_mem, by simp⟩))
-  refine ⟨fun hx ↦ hle hx, ?_⟩
-  rintro (hx | ⟨g, hg, rfl⟩)
-  · exact Subgroup.mem_sup_left hx
-  · exact Subgroup.mul_mem _ (Subgroup.mem_sup_left hg)
-      (Subgroup.mem_sup_right (Subgroup.mem_zpowers u))
+  have hu_norm : u ∈ Subgroup.normalizer G :=
+    Subgroup.centralizer_le_normalizer G (Subgroup.mem_centralizer_iff.mpr fun g hg ↦
+      (hcomm g hg).eq)
+  have hu_sq : u ^ 2 ∈ G := by rw [sq, hu2]; exact G.one_mem
+  rw [G.mem_sup_zpowers_iff_exists_mul_pow two_pos hu_norm hu_sq]
+  constructor
+  · rintro ⟨g, k, rfl⟩
+    fin_cases k
+    · exact Or.inl (by simp)
+    · exact Or.inr ⟨g.val, g.property, by simp⟩
+  · rintro (hx | ⟨g, hg, rfl⟩)
+    · exact ⟨⟨x, hx⟩, 0, by simp⟩
+    · exact ⟨⟨g, hg⟩, 1, by simp⟩
 
 end Helpers
 
@@ -205,7 +177,7 @@ theorem IsSymplecticImage.symplecticImage_eq
   constructor
   · rintro ⟨g, hg, c, hgc⟩
     obtain ⟨d, w, hw, hgd⟩ := h.1 g hg
-    have hc : c ≠ 0 := ne_zero_of_unit_eq_smul_pauliOp hgc
+    have hc : c ≠ 0 := left_ne_zero_of_smul (hgc ▸ g.ne_zero)
     obtain ⟨-, ha, hb⟩ :=
       (TauCeti.smul_pauliOp_eq_smul_pauliOp_iff hc).mp (hgc.symm.trans hgd)
     have hvw : v = w := Prod.ext ha hb
@@ -239,40 +211,32 @@ theorem IsStabilizerGroup.mem_orthogonal_symplecticImage_iff (hG : G.IsStabilize
     rw [hgc]
     exact ((TauCeti.commute_pauliOp_iff a' b' a b).mpr hω).smul_left c
   · rintro h v ⟨g, hg, c, hgc⟩
-    have hc : c ≠ 0 := ne_zero_of_unit_eq_smul_pauliOp hgc
-    have hcom := h g hg
-    rw [hgc, Commute, SemiconjBy, smul_mul_assoc, mul_smul_comm] at hcom
-    exact (TauCeti.commute_pauliOp_iff v.1 v.2 a b).mp (smul_right_injective _ hc hcom)
+    have hc : c ≠ 0 := left_ne_zero_of_smul (hgc ▸ g.ne_zero)
+    exact (TauCeti.commute_pauliOp_iff v.1 v.2 a b).mp
+      ((Commute.smul_left_iff₀ hc).mp (hgc ▸ h g hg))
 
 /-- The symplectic image of a stabilizer group is isotropic for `TauCeti.symplecticForm`. -/
 theorem IsStabilizerGroup.symplecticImage_le_orthogonal (hG : G.IsStabilizerGroup) :
     G.symplecticImage ≤ TauCeti.symplecticForm.orthogonal G.symplecticImage := by
   rintro ⟨a, b⟩ ⟨h, hh, d, hhd⟩
   refine hG.mem_orthogonal_symplecticImage_iff.mpr fun g hg ↦ ?_
-  have hd : d ≠ 0 := ne_zero_of_unit_eq_smul_pauliOp hhd
-  have hcom := hG.commute_coe hg hh
-  rw [hhd, Commute, SemiconjBy, mul_smul_comm, smul_mul_assoc] at hcom
-  exact smul_right_injective _ hd hcom
+  have hd : d ≠ 0 := left_ne_zero_of_smul (hhd ▸ h.ne_zero)
+  exact (Commute.smul_right_iff₀ hd).mp (hhd ▸ hG.commute_coe hg hh)
 
 /-- A stabilizer group and its symplectic image have the same cardinality. -/
 theorem IsStabilizerGroup.natCard_eq_natCard_symplecticImage (hG : G.IsStabilizerGroup) :
     Nat.card G = Nat.card G.symplecticImage := by
-  have hG1 := (isStabilizerGroup_iff.mp hG).1
-  choose coeff _ lab₁ lab₂ hspec using fun g : G ↦ hG1 g.val g.property
-  let f : G → G.symplecticImage := fun g ↦
-    ⟨(lab₁ g, lab₂ g), g.val, g.property, coeff g, hspec g⟩
-  refine Nat.card_congr (Equiv.ofBijective f ⟨?_, ?_⟩)
-  · intro g₁ g₂ heq
-    have hval : (lab₁ g₁, lab₂ g₁) = (lab₁ g₂, lab₂ g₂) := congrArg Subtype.val heq
-    obtain ⟨ha, hb⟩ := Prod.mk.inj hval
-    exact Subtype.ext (hG.eq_of_eq_smul_pauliOp g₁.property g₂.property (hspec g₁)
-      (by rw [ha, hb]; exact hspec g₂))
-  · rintro ⟨v, g, hg, c, hgc⟩
-    refine ⟨⟨g, hg⟩, Subtype.ext ?_⟩
-    have hc : coeff ⟨g, hg⟩ ≠ 0 := ne_zero_of_unit_eq_smul_pauliOp (hspec ⟨g, hg⟩)
-    obtain ⟨-, ha, hb⟩ := (TauCeti.smul_pauliOp_eq_smul_pauliOp_iff hc).mp
-      ((hspec ⟨g, hg⟩).symm.trans hgc)
-    exact Prod.ext ha hb
+  let f : G → G.symplecticImage := Set.codRestrict hG.pauliLabelEmbedding G.symplecticImage
+    fun g ↦
+      let ⟨c, hc⟩ := hG.exists_eq_smul_pauliOp_pauliLabelEmbedding g
+      ⟨g.val, g.property, c, hc⟩
+  refine Nat.card_congr (Equiv.ofBijective f ⟨hG.pauliLabelEmbedding.injective.codRestrict _, ?_⟩)
+  rintro ⟨v, g, hg, c, hgc⟩
+  obtain ⟨c', hc'⟩ := hG.exists_eq_smul_pauliOp_pauliLabelEmbedding ⟨g, hg⟩
+  have hne : c' ≠ 0 := left_ne_zero_of_smul (hc' ▸ g.ne_zero)
+  obtain ⟨-, ha, hb⟩ :=
+    (TauCeti.smul_pauliOp_eq_smul_pauliOp_iff hne).mp (hc'.symm.trans hgc)
+  exact ⟨⟨g, hg⟩, Subtype.ext (Prod.ext ha hb)⟩
 
 /-- A stabilizer group has cardinality `2 ^ dim (G.symplecticImage)`. -/
 theorem IsStabilizerGroup.natCard_eq_two_pow_finrank_symplecticImage (hG : G.IsStabilizerGroup) :
@@ -384,7 +348,7 @@ theorem IsStabilizerGroup.symplecticImage_sup_zpowers (hG : G.IsStabilizerGroup)
           Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ) =
           (c₁ * c * (-1 : ℂ) ^ (b₁ ⬝ᵥ a).val) • TauCeti.pauliOp (a₁ + a) (b₁ + b) := by
         rw [Units.val_mul, hgc, hu, smul_mul_smul_comm, TauCeti.pauliOp_mul_pauliOp, smul_smul]
-      have hd : d ≠ 0 := ne_zero_of_unit_eq_smul_pauliOp hxd
+      have hd : d ≠ 0 := left_ne_zero_of_smul (hxd ▸ (g * u).ne_zero)
       obtain ⟨-, ha, hb⟩ :=
         (TauCeti.smul_pauliOp_eq_smul_pauliOp_iff hd).mp (hxd.symm.trans hmul)
       have hv : v = (a₁, b₁) + (a, b) := Prod.ext ha hb
@@ -406,49 +370,29 @@ theorem symplecticImage_closure_range_pauliHermUnit
     {κ : Type*} (f : κ → (ι → ZMod 2) × (ι → ZMod 2)) :
     (Subgroup.closure (Set.range fun i ↦ pauliHermUnit (f i).1 (f i).2)).symplecticImage =
       Submodule.span (ZMod 2) (Set.range f) := by
-  set G := Subgroup.closure (Set.range fun i ↦ pauliHermUnit (f i).1 (f i).2)
   set V := Submodule.span (ZMod 2) (Set.range f)
-  refine le_antisymm ?_ (Submodule.span_le.mpr ?_)
-  · let K : Subgroup (Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)ˣ :=
-      { carrier := {g | ∃ c : ℂ, ∃ v ∈ V,
-          (g : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ) = c • pauliOp v.1 v.2}
-        one_mem' := ⟨1, 0, V.zero_mem, by simp⟩
-        mul_mem' := by
-          rintro g h ⟨c, u, hu, hgc⟩ ⟨d, v, hv, hhd⟩
-          refine ⟨c * d * (-1 : ℂ) ^ (u.2 ⬝ᵥ v.1).val, u + v, V.add_mem hu hv, ?_⟩
-          rw [Units.val_mul, hgc, hhd, smul_mul_smul_comm, pauliOp_mul_pauliOp, smul_smul]
-          rfl
-        inv_mem' := by
-          rintro g ⟨c, u, hu, hgc⟩
-          have hc : c ≠ 0 := ne_zero_of_unit_eq_smul_pauliOp hgc
-          refine ⟨c⁻¹ * (-1 : ℂ) ^ (u.1 ⬝ᵥ u.2).val, u, hu, ?_⟩
-          have hmul : (g.val * ((c⁻¹ * (-1 : ℂ) ^ (u.1 ⬝ᵥ u.2).val) • pauliOp u.1 u.2) :
-              Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ) = 1 := by
-            rw [hgc, smul_mul_smul_comm, pauliOp_mul_self, smul_smul]
-            have hsign : (-1 : ℂ) ^ (u.1 ⬝ᵥ u.2).val * (-1 : ℂ) ^ (u.1 ⬝ᵥ u.2).val = 1 := by
-              rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
-            have hcoef : c * (c⁻¹ * (-1 : ℂ) ^ (u.1 ⬝ᵥ u.2).val) *
-                (-1 : ℂ) ^ (u.1 ⬝ᵥ u.2).val = 1 := by
-              calc
-                c * (c⁻¹ * (-1 : ℂ) ^ (u.1 ⬝ᵥ u.2).val) * (-1 : ℂ) ^ (u.1 ⬝ᵥ u.2).val
-                  = (c * c⁻¹) * ((-1 : ℂ) ^ (u.1 ⬝ᵥ u.2).val *
-                      (-1 : ℂ) ^ (u.1 ⬝ᵥ u.2).val) := by ring
-                _ = 1 := by rw [mul_inv_cancel₀ hc, hsign, mul_one]
-            rw [hcoef, one_smul]
-          have h := congrArg (g⁻¹.val * ·) hmul
-          simp only [← Matrix.mul_assoc, ← Units.val_mul, inv_mul_cancel, Units.val_one,
-            Matrix.one_mul, Matrix.mul_one] at h
-          exact h.symm }
-    have hGK : G ≤ K := (Subgroup.closure_le K).mpr <| by
-      rintro _ ⟨i, rfl⟩
+  apply Subgroup.IsSymplecticImage.symplecticImage_eq
+  refine ⟨fun g hg ↦ ?_, fun v hv ↦ ?_⟩
+  · induction hg using Subgroup.closure_induction'' with
+    | one => exact ⟨1, 0, V.zero_mem, by simp⟩
+    | mem x hx =>
+      obtain ⟨i, rfl⟩ := hx
       exact ⟨Complex.I ^ ((f i).1 ⬝ᵥ (f i).2).val, f i, Submodule.subset_span ⟨i, rfl⟩,
         coe_pauliHermUnit _ _⟩
-    rintro v ⟨g, hg, c, hgc⟩
-    obtain ⟨d, w, hw, hgd⟩ := hGK hg
-    have hc : c ≠ 0 := ne_zero_of_unit_eq_smul_pauliOp hgc
-    obtain ⟨-, ha, hb⟩ := (smul_pauliOp_eq_smul_pauliOp_iff hc).mp (hgc.symm.trans hgd)
-    exact (Prod.ext ha hb : v = w) ▸ hw
-  · rintro _ ⟨i, rfl⟩
+    | inv_mem x hx =>
+      obtain ⟨i, rfl⟩ := hx
+      rw [pauliHermUnit_inv]
+      exact ⟨Complex.I ^ ((f i).1 ⬝ᵥ (f i).2).val, f i, Submodule.subset_span ⟨i, rfl⟩,
+        coe_pauliHermUnit _ _⟩
+    | mul x y _ _ hx hy =>
+      obtain ⟨c, u, hu, hxc⟩ := hx
+      obtain ⟨d, v, hv, hyd⟩ := hy
+      refine ⟨c * d * (-1 : ℂ) ^ (u.2 ⬝ᵥ v.1).val, u + v, V.add_mem hu hv, ?_⟩
+      rw [Units.val_mul, hxc, hyd, smul_mul_smul_comm, pauliOp_mul_pauliOp, smul_smul]
+      rfl
+  · refine (Submodule.span_le.mpr ?_ :
+      V ≤ (Subgroup.closure (Set.range fun i ↦ pauliHermUnit (f i).1 (f i).2)).symplecticImage) hv
+    rintro _ ⟨i, rfl⟩
     exact ⟨pauliHermUnit (f i).1 (f i).2, Subgroup.subset_closure ⟨i, rfl⟩,
       Complex.I ^ ((f i).1 ⬝ᵥ (f i).2).val, coe_pauliHermUnit _ _⟩
 
@@ -461,36 +405,27 @@ private theorem isStabilizerGroup_closure_range_pauliHermUnit_fin (k : ℕ)
   | zero =>
     simpa [Set.range_eq_empty] using Subgroup.isStabilizerGroup_bot (ι := ι)
   | succ k ih =>
-    let f' : Fin k → (ι → ZMod 2) × (ι → ZMod 2) := f ∘ Fin.castSucc
-    have hli' : LinearIndependent (ZMod 2) f' :=
-      hli.comp Fin.castSucc (Fin.castSucc_injective k)
+    obtain ⟨hli', hnot⟩ := linearIndependent_finSucc'.mp hli
     have hG' : (Subgroup.closure
-        (Set.range fun i ↦ pauliHermUnit (f' i).1 (f' i).2)).IsStabilizerGroup :=
+        (Set.range fun i ↦ pauliHermUnit (Fin.init f i).1 (Fin.init f i).2)).IsStabilizerGroup :=
       ih hli' fun i j ↦ hiso _ _
-    have hrange : (Set.range fun i : Fin (k + 1) ↦ pauliHermUnit (f i).1 (f i).2) =
-        (Set.range fun i : Fin k ↦ pauliHermUnit (f' i).1 (f' i).2) ∪
-          {pauliHermUnit (f (Fin.last k)).1 (f (Fin.last k)).2} := by
-      ext g
-      simp only [Set.mem_range, Set.mem_union, Set.mem_singleton_iff, f', Function.comp_apply]
-      constructor
-      · rintro ⟨i, rfl⟩
-        exact Fin.lastCases (Or.inr rfl) (fun j ↦ Or.inl ⟨j, rfl⟩) i
-      · rintro (⟨j, rfl⟩ | rfl)
-        · exact ⟨j.castSucc, rfl⟩
-        · exact ⟨Fin.last k, rfl⟩
     have hcomm : f (Fin.last k) ∈ symplecticForm.orthogonal
-        (Subgroup.closure (Set.range fun i ↦ pauliHermUnit (f' i).1 (f' i).2)).symplecticImage := by
+        (Subgroup.closure
+          (Set.range fun i ↦ pauliHermUnit (Fin.init f i).1 (Fin.init f i).2)).symplecticImage := by
       rw [symplecticImage_closure_range_pauliHermUnit,
         LinearMap.BilinForm.mem_orthogonal_span_range_iff]
       intro j
       exact hiso (Fin.castSucc j) (Fin.last k)
     have hnotmem : f (Fin.last k) ∉
-        (Subgroup.closure (Set.range fun i ↦ pauliHermUnit (f' i).1 (f' i).2)).symplecticImage := by
-      rw [symplecticImage_closure_range_pauliHermUnit]
-      have h := hli.notMem_span_image (s := Set.range Fin.castSucc) (x := Fin.last k)
-        (by rintro ⟨j, hj⟩; exact Fin.castSucc_ne_last j hj)
-      rwa [← Set.range_comp] at h
-    rw [hrange, Subgroup.closure_union, ← Subgroup.zpowers_eq_closure]
+        (Subgroup.closure
+          (Set.range fun i ↦ pauliHermUnit (Fin.init f i).1 (Fin.init f i).2)).symplecticImage := by
+      rwa [symplecticImage_closure_range_pauliHermUnit]
+    have hrange : (Set.range fun i : Fin (k + 1) ↦ pauliHermUnit (f i).1 (f i).2) =
+        insert (pauliHermUnit (f (Fin.last k)).1 (f (Fin.last k)).2)
+          (Set.range fun i : Fin k ↦ pauliHermUnit (Fin.init f i).1 (Fin.init f i).2) := by
+      conv_lhs => rw [← Fin.snoc_init_self (fun i ↦ pauliHermUnit (f i).1 (f i).2)]
+      exact Fin.range_snoc _ _
+    rw [hrange, Set.insert_eq, Subgroup.closure_union, sup_comm, ← Subgroup.zpowers_eq_closure]
     exact hG'.isStabilizerGroup_sup_zpowers_pauliHermUnit hcomm hnotmem
 
 /-- The subgroup generated by the `TauCeti.pauliHermUnit` operators of a linearly independent,
@@ -502,11 +437,7 @@ theorem isStabilizerGroup_closure_range_pauliHermUnit
     (Subgroup.closure (Set.range fun i ↦ pauliHermUnit (f i).1 (f i).2)).IsStabilizerGroup := by
   have : Finite κ := Finite.of_injective f hli.injective
   obtain ⟨k, ⟨e⟩⟩ := Finite.exists_equiv_fin κ
-  have hrange : (Set.range fun i ↦ pauliHermUnit (f i).1 (f i).2) =
-      Set.range fun j : Fin k ↦ pauliHermUnit (f (e.symm j)).1 (f (e.symm j)).2 := by
-    ext g
-    exact ⟨fun ⟨i, hi⟩ ↦ ⟨e i, by simpa using hi⟩, fun ⟨j, hj⟩ ↦ ⟨e.symm j, hj⟩⟩
-  rw [hrange]
+  rw [(e.symm.surjective.range_comp fun i ↦ pauliHermUnit (f i).1 (f i).2).symm]
   exact isStabilizerGroup_closure_range_pauliHermUnit_fin k
     (hli.comp e.symm e.symm.injective) fun i j ↦ hiso _ _
 
