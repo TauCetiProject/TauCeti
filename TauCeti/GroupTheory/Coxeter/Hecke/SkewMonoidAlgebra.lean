@@ -20,10 +20,11 @@ monoid element on the right. Multiplication on the left by `τ` sends this to `T
 For a length-zero group acting on an affine Coxeter diagram this is the algebraic part of
 the length-zero relation in the Iwahori–Matsumoto presentation.
 
+To use the skew algebra over the coefficient semiring, install the two local instances
+`letI := diagramMulSemiringAction c ρ h` and `letI := smulCommClass_diagramMulSemiringAction c ρ h`.
+
 ## Main results
 
-* `CoxeterMatrix.HeckeAlgebra.diagramAutHom` bundles the action by algebra automorphisms.
-* `CoxeterMatrix.HeckeAlgebra.diagramMulSemiringAction` gives the corresponding local action.
 * `CoxeterMatrix.HeckeAlgebra.single_one_mul_single_Tw` gives the mixed product.
 * `CoxeterMatrix.HeckeAlgebra.single_one_mul_single_one_Tw` gives the product with `T_w`.
 
@@ -42,36 +43,6 @@ namespace CoxeterMatrix.HeckeAlgebra
 variable {B Ω R : Type*} {M : CoxeterMatrix B} [Monoid Ω] [CommSemiring R]
   (c : R) (ρ : Ω →* Equiv.Perm B) (h : ∀ τ i j, M (ρ τ i) (ρ τ j) = M i j)
 
-/-- An action on the nodes preserving the Coxeter matrix induces an action on its Hecke
-algebra by algebra automorphisms. -/
-def diagramAutHom : Ω →* (M.HeckeAlgebra c ≃ₐ[R] M.HeckeAlgebra c) where
-  toFun τ := diagramAut c (ρ τ) (h τ)
-  map_one' := by
-    simp only [map_one, Equiv.Perm.one_def, diagramAut_refl, AlgEquiv.aut_one]
-  map_mul' τ σ := by
-    simp only [map_mul, Equiv.Perm.mul_def, AlgEquiv.aut_mul]
-    exact (diagramAut_trans c (ρ σ) (h σ) (ρ τ) (h τ)
-      (fun i j ↦ (h τ (ρ σ i) (ρ σ j)).trans (h σ i j))).symm
-
-/-- Evaluation gives the algebra automorphism of the specified node permutation. -/
-@[simp]
-theorem diagramAutHom_apply (τ : Ω) :
-    diagramAutHom c ρ h τ = diagramAut c (ρ τ) (h τ) :=
-  (rfl)
-
-/-- The diagram action used for skew multiplication. Install it locally with
-`letI := diagramMulSemiringAction c ρ h` to fix the action even for concrete coefficients. -/
-@[instance_reducible]
-def diagramMulSemiringAction : MulSemiringAction Ω (M.HeckeAlgebra c) :=
-  MulSemiringAction.compHom (M.HeckeAlgebra c) (diagramAutHom c ρ h)
-
-/-- The diagram action evaluates the automorphism induced by the node permutation. -/
-theorem diagramMulSemiringAction_smul (τ : Ω) (x : M.HeckeAlgebra c) :
-    letI := diagramMulSemiringAction c ρ h
-    τ • x = diagramAut c (ρ τ) (h τ) x := by
-  simpa only [AlgEquiv.smul_def, diagramAutHom_apply] using
-    MulAction.compHom_smul_def (diagramAutHom c ρ h) τ x
-
 variable {W : Type*} [Group W] (cs : CoxeterSystem M W)
 
 /-- Multiplication by a monoid element on the left acts on the Coxeter group index
@@ -81,7 +52,7 @@ theorem single_one_mul_single_Tw (τ σ : Ω) (w : W) :
     single τ (1 : M.HeckeAlgebra c) * single σ (Tw c cs w) =
       single (τ * σ) (Tw c cs (cs.diagramAut (ρ τ) (h τ) w)) := by
   let := diagramMulSemiringAction c ρ h
-  rw [single_mul_single, one_mul, diagramMulSemiringAction_smul c ρ h, diagramAut_Tw]
+  simp
 
 /-- The length-zero product with the copy of `T_w` at monoid index one. -/
 theorem single_one_mul_single_one_Tw (τ : Ω) (w : W) :
