@@ -48,9 +48,12 @@ space, by Mathlib's `MeasureTheory.L2.innerProductSpace`.
   conjugate-linear isometry of `X^{w,b}_h` onto `X^{w',b}_{h*}`, where `h*(ξ) = -h(-ξ)` and
   `w'(ξ) = w(-ξ)`, for a measure `m` invariant under `ξ ↦ -ξ`.
 
-The formulas for the norm and the statements on the shear, the reflection and translations assume
-that `h` and `w` are measurable. The last three, and the statement that moves the weight into the
-frequency measure, also assume that `m` is s-finite.
+The formulas for the norm, the comparison of null sets, the statements on the shear, the
+reflection and translations, and the statement that moves the weight into the frequency measure
+assume that `h` and `w` are measurable. The statements on the shear, the reflection and
+translations, and the one that moves the weight, also assume that `m` is s-finite. Interpolation
+assumes that `h`, `w₀` and `w₁` are measurable and that `F` is a.e. strongly measurable for
+`dτ dm`.
 
 ## Main statements
 
@@ -64,9 +67,9 @@ frequency measure, also assume that `m` is s-finite.
   (`TauCeti.FourierRestrictionSpace.dualEquiv`).
 * `TauCeti.fourierRestrictionMeasure_one_zero`: for `w = 1` and `b = 0` the measure is `dτ dm`,
   whatever `h` is, so `X^{1,0}_h = L²(ℝ × Ξ)`.
-* `TauCeti.absolutelyContinuous_fourierRestrictionMeasure`: if `w ≠ 0` almost everywhere, the
-  measure has the same null sets as `dτ dm`, so the elements of `X^{w,b}_h` are classes of
-  functions modulo `dτ dm`.
+* `TauCeti.absolutelyContinuous_fourierRestrictionMeasure`: if `h` and `w` are measurable and
+  `w ≠ 0` almost everywhere, the measure has the same null sets as `dτ dm`, so the elements of
+  `X^{w,b}_h` are classes of functions modulo `dτ dm`.
 * `TauCeti.fourierRestrictionMeasure_eq_fourierRestrictionMeasure_withDensity`: the weight can be
   moved into the frequency measure, so `X^{w,b}_h` over `m` is `X^{1,b}_h` over `w² m`.
 * `TauCeti.fourierRestrictionMeasure_mono`, `TauCeti.eLpNorm_fourierRestrictionMeasure_mono`: the
@@ -251,9 +254,10 @@ theorem ae_fourierRestrictionWeight_pos {m : Measure Ξ} (h : Ξ → ℝ) {w : �
     with p hp
   exact fourierRestrictionWeight_pos b hp
 
-/-- If the weight `w` vanishes only on an `m`-null set, then `dτ dm` is absolutely continuous with
-respect to the Fourier restriction measure. So the two measures have the same null sets, and the
-elements of `X^{w,b}_h` are classes of functions modulo `dτ dm`. -/
+/-- If `h` and `w` are measurable and the weight `w` vanishes only on an `m`-null set, then
+`dτ dm` is absolutely continuous with respect to the Fourier restriction measure. So the two
+measures have the same null sets, and the elements of `X^{w,b}_h` are classes of functions modulo
+`dτ dm`. -/
 theorem absolutelyContinuous_fourierRestrictionMeasure {m : Measure Ξ} {h w : Ξ → ℝ}
     (hh : Measurable h) (hw : Measurable w) (hw0 : ∀ᵐ ξ ∂m, w ξ ≠ 0) (b : ℝ) :
     volume.prod m ≪ fourierRestrictionMeasure m h w b :=
@@ -261,9 +265,9 @@ theorem absolutelyContinuous_fourierRestrictionMeasure {m : Measure Ξ} {h w : �
     (measurable_fourierRestrictionWeight hh hw b).aemeasurable
     (ae_fourierRestrictionWeight_pos h hw0 b)
 
-/-- **Moving the weight into the frequency measure.** The Fourier restriction measure of `w` over
-`m` is that of the constant weight `1` over `w² m`: both are
-`w(ξ)² ⟨τ - h(ξ)⟩^{2b} dτ dm(ξ)`. So `X^{w,b}_h` over `m` is `X^{1,b}_h` over `w² m`, and its
+/-- **Moving the weight into the frequency measure.** For `m` s-finite and `h` and `w` measurable,
+the Fourier restriction measure of `w` over `m` is that of the constant weight `1` over `w² m`: both
+are `w(ξ)² ⟨τ - h(ξ)⟩^{2b} dτ dm(ξ)`. So `X^{w,b}_h` over `m` is `X^{1,b}_h` over `w² m`, and its
 companion space of functions of time is `L²(w² m)`. -/
 theorem fourierRestrictionMeasure_eq_fourierRestrictionMeasure_withDensity {m : Measure Ξ}
     [SFinite m] {h w : Ξ → ℝ} (hh : Measurable h) (hw : Measurable w) (b : ℝ) :
@@ -351,8 +355,9 @@ theorem eLpNorm_fourierRestrictionMeasure_mono {E : Type*} [NormedAddCommGroup E
 
 /-- **Interpolation of Fourier restriction norms.** If `|w| = |w₀|^{1-θ} |w₁|^θ` and
 `b = (1 - θ) b₀ + θ b₁` with `0 ≤ θ ≤ 1`, then
-`‖F‖_{X^{w,b}} ≤ ‖F‖_{X^{w₀,b₀}}^{1-θ} ‖F‖_{X^{w₁,b₁}}^θ`. This is Hölder's inequality for the
-exponents `1/(1 - θ)` and `1/θ`. -/
+`‖F‖_{X^{w,b}} ≤ ‖F‖_{X^{w₀,b₀}}^{1-θ} ‖F‖_{X^{w₁,b₁}}^θ`, for `h`, `w₀` and `w₁` measurable
+and `F` a.e. strongly measurable for `dτ dm`. This is Hölder's inequality for the exponents
+`1/(1 - θ)` and `1/θ`. -/
 theorem eLpNorm_fourierRestrictionMeasure_le_rpow_mul_rpow {E : Type*} [NormedAddCommGroup E]
     {m : Measure Ξ} {h w w₀ w₁ : Ξ → ℝ} {b b₀ b₁ θ : ℝ} (hh : Measurable h)
     (hw₀ : Measurable w₀) (hw₁ : Measurable w₁) (hθ₀ : 0 ≤ θ) (hθ₁ : θ ≤ 1)

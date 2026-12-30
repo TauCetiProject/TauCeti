@@ -38,15 +38,17 @@ which is how a domain with `C^k` boundary is described near a boundary point. In
 * if `‖ν‖ = 1` and `γ` is `G`-Lipschitz, every segment from a point `x` on or above the graph to a
   point `x + ε ν + e` with `(1 + G) ‖e‖ ≤ ε` that stays in `U` lies in the closure of `Ω`
   (`TauCeti.segment_add_smul_add_subset_closure`): the graph rises by at most `G t ‖e‖` along
-  the segment, while `⟪·, ν⟫` rises by at least `t (ε - ‖e‖)`. So a point of the closure sees a
-  ball about `x + ε ν` through `closure Ω`
+  the segment, while `⟪·, ν⟫` rises by at least `t (ε - ‖e‖)`. So in a patch on a ball, for a
+  point `x` of the closure and small `ε` and `θ`, there is a point `p` within `ε` of `x` with all
+  segments from `x` to the closed ball of radius `θ ε` about `p` in the closure
   (`TauCeti.exists_forall_segment_subset_closure_of_ball_subset`).
 
 In the same Lipschitz setting, if `ε > 0` and the closed ball of radius `(2 G + 3) ε` about a point
-`z` on or above the graph lies in `U`, then `z` sees a closed
-ball of radius `ε` inside `Ω` at height `2 (G + 1) ε` above it
-(`TauCeti.closedBall_add_smul_subset_of_le_inner`). Under the same condition the segment from a
-point of the closure up to that centre stays in the closure
+`z` on or above the graph lies in `U`, then `z` sees a closed ball of radius `ε` inside `Ω` at
+height `2 (G + 1) ε` above it (`TauCeti.closedBall_add_smul_subset_of_le_inner`). If moreover `U` is
+open, then for a point `z` of the closure, under the same condition on `ε`, there is a closed ball
+of radius `ε` inside `Ω` whose centre `y` is at distance `2 (G + 1) ε` from `z`, with the segment
+`[z, y]` in the closure
 (`TauCeti.exists_closedBall_subset_segment_subset_closure_of_inter_eq`). For a bounded set of a
 proper space with such a patch at every frontier point this gives, by compactness, a uniform
 interior ball condition: there are `κ` and `ε₀ > 0` such that every `x ∈ closure Ω` and every
@@ -213,7 +215,7 @@ theorem closedBall_add_smul_subset_of_le_inner (hν : ‖ν‖ = 1) {G : ℝ≥0
 `U ∩ Ω = U ∩ {z | γ z < ⟪z, ν⟫}` on an open set `U`, with `‖ν‖ = 1` and `γ` `G`-Lipschitz and
 invariant along `ν`. If `x ∈ closure Ω`, `ε > 0` and the closed ball of radius `(2 G + 3) ε` about
 `x` lies in `U`, then there is a closed ball `B(y, ε) ⊆ Ω` with `‖x - y‖ = 2 (G + 1) ε` and the
-segment `[x, y]` contained in `closure Ω`: take `y = x + 2 (G + 1) ε ν`. -/
+segment `[x, y]` contained in `closure Ω`. -/
 theorem exists_closedBall_subset_segment_subset_closure_of_inter_eq (hU : IsOpen U)
     (hν : ‖ν‖ = 1) {G : ℝ≥0} (hγ : LipschitzWith G γ) (hγν : ∀ z (t : ℝ), γ (z + t • ν) = γ z)
     (hΩ : U ∩ Ω = U ∩ {z | γ z < ⟪z, ν⟫_ℝ}) {x : E} (hx : x ∈ closure Ω) {ε : ℝ} (hε : 0 < ε)
@@ -335,8 +337,7 @@ open Metric in
 /-- **The cone condition in a graph patch.** Inside a graph patch on `ball x₀ r`, with `‖ν‖ = 1` and
 `γ` `G`-Lipschitz and invariant along `ν`, let `x ∈ closure Ω` with `ball x η ⊆ ball x₀ r`. If
 `0 < 2 ε < η` and `(1 + G) θ ≤ 1`, then there is a point `p` with `dist x p ≤ ε` such that every
-segment from `x` to a point of `closedBall p (θ ε)` lies in `closure Ω`. The proof takes
-`p = x + ε ν`. -/
+segment from `x` to a point of `closedBall p (θ ε)` lies in `closure Ω`. -/
 theorem exists_forall_segment_subset_closure_of_ball_subset (hν : ‖ν‖ = 1) {G : ℝ≥0}
     (hγ : LipschitzWith G γ) (hγν : ∀ z (t : ℝ), γ (z + t • ν) = γ z) {x₀ : E} {r : ℝ}
     (hΩ : ball x₀ r ∩ Ω = ball x₀ r ∩ {z | γ z < ⟪z, ν⟫_ℝ}) {x : E} (hx : x ∈ closure Ω)

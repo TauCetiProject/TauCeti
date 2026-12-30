@@ -38,7 +38,9 @@ This is the reflection used to extend functions defined on one side of a flat bo
 other side, by odd or even reflection. It is Mathlib's `EuclideanGeometry.reflection` in the
 affine hyperplane `{x | ⟪x, ν⟫ = c}`, written out for the parametrisation of half-spaces by a
 normal vector and an offset. The statements below that the reflection reverses the height, has no
-other fixed points or exchanges the two sides assume `ν ≠ 0`.
+other fixed points or exchanges the two sides assume `ν ≠ 0`, and so do those on the closure of the
+part of an open set in the open half-space, on the half-space in which folding lands and on the
+oddness and continuity of the odd reflection of a function.
 
 ## Main declarations
 
@@ -153,7 +155,8 @@ theorem hyperplaneReflection_apply (ν : F) (c : ℝ) (x : F) :
   rw [sub_div, mul_sub, sub_smul]
   abel
 
-/-- The hyperplane reflection reverses the signed height `⟪x, ν⟫ - c` above the hyperplane. -/
+/-- For `ν ≠ 0`, the hyperplane reflection reverses the signed height `⟪x, ν⟫ - c` above the
+hyperplane. -/
 theorem inner_hyperplaneReflection {ν : F} (hν : ν ≠ 0) (c : ℝ) (x : F) :
     ⟪hyperplaneReflection ν c x, ν⟫_ℝ = 2 * c - ⟪x, ν⟫_ℝ := by
   rw [hyperplaneReflection_apply, inner_sub_left, inner_smul_left, real_inner_self_eq_norm_sq,
@@ -209,8 +212,8 @@ theorem closure_setOf_lt_inner_subset (ν : F) (c : ℝ) :
     closure {x : F | c < ⟪x, ν⟫_ℝ} ⊆ {x | c ≤ ⟪x, ν⟫_ℝ} :=
   closure_lt_subset_le continuous_const (continuous_id.inner continuous_const)
 
-/-- A point of the closed half-space `{x | c ≤ ⟪x, ν⟫}` lying in an open set `V` is a limit of
-points of the open half-space `{x | c < ⟪x, ν⟫}` in `V`. -/
+/-- For `ν ≠ 0`, a point of the closed half-space `{x | c ≤ ⟪x, ν⟫}` lying in an open set `V` is a
+limit of points of the open half-space `{x | c < ⟪x, ν⟫}` in `V`. -/
 theorem mem_closure_setOf_lt_inner_inter {ν y : F} (hν : ν ≠ 0) {c : ℝ} (hy : c ≤ ⟪y, ν⟫_ℝ)
     {V : Set F} (hV : IsOpen V) (hyV : y ∈ V) : y ∈ closure ({x | c < ⟪x, ν⟫_ℝ} ∩ V) := by
   have hT : Filter.Tendsto (fun t : ℝ => y + t • ν) (nhdsWithin 0 (Set.Ioi 0)) (nhds y) := by
@@ -258,15 +261,15 @@ theorem hyperplaneReflection_mem_closedBall_iff {ν : F} {c : ℝ} {x : F} (hx :
   rw [Metric.mem_closedBall, Metric.mem_closedBall, ← hyperplaneReflection_eq_self_of_inner_eq hx,
     (hyperplaneReflection ν c).dist_map, hyperplaneReflection_eq_self_of_inner_eq hx]
 
-/-- The hyperplane reflection maps the open half-space `{x | c < ⟪x, ν⟫}` onto the opposite
-open half-space `{x | ⟪x, ν⟫ < c}`, and conversely. -/
+/-- For `ν ≠ 0`, the hyperplane reflection maps the open half-space `{x | c < ⟪x, ν⟫}` onto the
+opposite open half-space `{x | ⟪x, ν⟫ < c}`, and conversely. -/
 theorem inner_hyperplaneReflection_lt_iff {ν : F} (hν : ν ≠ 0) (c : ℝ) {x : F} :
     ⟪hyperplaneReflection ν c x, ν⟫_ℝ < c ↔ c < ⟪x, ν⟫_ℝ := by
   rw [inner_hyperplaneReflection hν]
   constructor <;> intro h <;> linarith
 
-/-- The hyperplane reflection maps every point of the open half-space `H = {x | c < ⟪x, ν⟫}`
-outside `H`. -/
+/-- For `ν ≠ 0`, the hyperplane reflection maps every point of the open half-space
+`H = {x | c < ⟪x, ν⟫}` outside `H`. -/
 theorem hyperplaneReflection_notMem {ν : F} (hν : ν ≠ 0) {c : ℝ} {H : Set F}
     (hH : ∀ x, x ∈ H ↔ c < ⟪x, ν⟫_ℝ) {x : F} (hx : x ∈ H) : hyperplaneReflection ν c x ∉ H := by
   rw [hH, not_lt]
@@ -319,7 +322,7 @@ theorem lipschitzWith_one_ite_hyperplaneReflection (ν : F) (c : ℝ) :
     exact hmix hy hx
   · exact ((hyperplaneReflection ν c).dist_map x y).le
 
-/-- Folding across the hyperplane `{y | ⟪y, ν⟫ = c}` lands in the closed half-space
+/-- For `ν ≠ 0`, folding across the hyperplane `{y | ⟪y, ν⟫ = c}` lands in the closed half-space
 `{y | c ≤ ⟪y, ν⟫}`. -/
 theorem le_inner_ite_hyperplaneReflection {ν : F} (hν : ν ≠ 0) (c : ℝ) (x : F) :
     c ≤ ⟪if c ≤ ⟪x, ν⟫_ℝ then x else hyperplaneReflection ν c x, ν⟫_ℝ := by
@@ -342,8 +345,8 @@ section OddReflectionContinuous
 
 variable {G : Type*} [AddGroup G]
 
-/-- **The odd reflection is odd.** If `v` vanishes at `y` when `y` lies on the hyperplane
-`{x | ⟪x, ν⟫ = c}`, then the odd reflection of `v`, equal to `v` on the closed half-space
+/-- **The odd reflection is odd.** For `ν ≠ 0`, if `v` vanishes at `y` when `y` lies on the
+hyperplane `{x | ⟪x, ν⟫ = c}`, then the odd reflection of `v`, equal to `v` on the closed half-space
 `{x | c ≤ ⟪x, ν⟫}` and to `-v ∘ ρ` on the other side, takes opposite values at `ρ y` and `y`. -/
 theorem ite_neg_comp_hyperplaneReflection_apply_hyperplaneReflection {ν : F} (hν : ν ≠ 0)
     {c : ℝ} {v : F → G} {y : F} (hv0 : ⟪y, ν⟫_ℝ = c → v y = 0) :
@@ -357,10 +360,10 @@ theorem ite_neg_comp_hyperplaneReflection_apply_hyperplaneReflection {ν : F} (h
   · simp [show ¬c ≤ ⟪hyperplaneReflection ν c y, ν⟫_ℝ by linarith, h.le,
       hyperplaneReflection_hyperplaneReflection]
 
-/-- **Continuity of an odd reflection.** Let `S` be a set mapped into itself by the reflection `ρ`
-in the hyperplane `{x | ⟪x, ν⟫ = c}`. If `v` is continuous on the part of `S` in the closed
-half-space `{x | c ≤ ⟪x, ν⟫}` and vanishes on the hyperplane, then its odd reflection, equal to
-`v` on the closed half-space and to `-v ∘ ρ` on the other side, is continuous on `S`. -/
+/-- **Continuity of an odd reflection.** Let `ν ≠ 0` and let `S` be a set mapped into itself by the
+reflection `ρ` in the hyperplane `{x | ⟪x, ν⟫ = c}`. If `v` is continuous on the part of `S` in the
+closed half-space `{x | c ≤ ⟪x, ν⟫}` and vanishes on the hyperplane, then its odd reflection, equal
+to `v` on the closed half-space and to `-v ∘ ρ` on the other side, is continuous on `S`. -/
 theorem continuousOn_ite_neg_comp_hyperplaneReflection [TopologicalSpace G] [ContinuousNeg G]
     {ν : F} (hν : ν ≠ 0) {c : ℝ} {S : Set F} (hρS : ∀ y ∈ S, hyperplaneReflection ν c y ∈ S)
     {v : F → G}
@@ -464,9 +467,9 @@ theorem measurePreserving_restrict_hyperplaneReflection [FiniteDimensional ℝ F
   simpa only [hpre] using
     (measurePreserving_hyperplaneReflection μ ν c).restrict_preimage hVm
 
-/-- A field equal to `f` on the closed half-space `{x | c ≤ ⟪x, ν⟫}` and to `G ∘ f ∘ ρ` below
-it, for a continuous `G`, is a.e. strongly measurable on a measurable set `U` that `ρ` maps into
-itself, as soon as `f` is a.e. strongly measurable on the part `U ∩ H` of `U` above the
+/-- For `ν ≠ 0`, a field equal to `f` on the closed half-space `{x | c ≤ ⟪x, ν⟫}` and to `G ∘ f ∘ ρ`
+below it, for a continuous `G`, is a.e. strongly measurable on a measurable set `U` that `ρ` maps
+into itself, as soon as `f` is a.e. strongly measurable on the part `U ∩ H` of `U` above the
 hyperplane, where `H = {x | c < ⟪x, ν⟫}`. -/
 theorem aestronglyMeasurable_piecewise_comp_hyperplaneReflection [FiniteDimensional ℝ F]
     [MeasurableSpace F] [BorelSpace F] {μ : Measure F} [μ.IsAddHaarMeasure] {β : Type*}
