@@ -14,10 +14,12 @@ import TauCeti.Algebra.Order.Ring.Square
 # Scalar choices in the Cox presentation of the quadric cone
 
 For the cone with equation `xy = z²`, the polynomial presentation for a choice of unit
-`a` sends the three base coordinates to `a u²`, `a v²` and `a u v`. An isomorphism over the
-cone must preserve these images. We classify such isomorphisms up to existence, even
-without imposing the parity grading. The argument applies to all quadratic monomials in
-any nonempty family of variables.
+`a` sends the three base coordinates to `a u²`, `a v²` and `a u v`.
+Over ℝ there is no algebra map over the cone from the presentation with `a = 1` to
+the one with `a = -1`, even after forgetting the parity grading. By
+`TauCeti.exists_algHom_C_mul_X_mul_X_iff` in `TauCeti.RingTheory.MvPolynomial.Rescale`,
+such a map would make `-1` a real square. For the corresponding criterion for
+automorphisms, see `Units.exists_algEquiv_C_mul_X_mul_X_iff`.
 -/
 
 public section

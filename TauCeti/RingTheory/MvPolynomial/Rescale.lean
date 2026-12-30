@@ -26,6 +26,11 @@ Such diagonal changes of variables relate algebra maps `X i ↦ f i` and `X i �
 (`MvPolynomial.aeval_rescale`), for instance a presentation of a subalgebra by generators to the
 presentation by rescaled generators.
 
+For a nonempty family of variables, an algebra map taking every `a * X i * X j` to
+`b * X i * X j` exists exactly when `b = a * r ^ 2` for some `r`. For unit coefficients,
+an automorphism does this exactly when the coefficients have the same square class.
+This criterion compares polynomial presentations of the quadric cone.
+
 ## Main declarations
 
 * `MvPolynomial.rescale`: the endomorphism `X i ↦ a i * X i`.
@@ -46,6 +51,9 @@ presentation by rescaled generators.
 * `MvPolynomial.comap_rescale`, `MvPolynomial.comap_mapAlgHom_rescale`: contraction along the
   rescaling by `a` (and its coefficientwise lift to polynomials) is extension along the rescaling
   by an inverse family `b`.
+* `TauCeti.exists_algHom_C_mul_X_mul_X_iff` characterizes changes of the common coefficient
+  of quadratic coordinates by algebra maps.
+* `Units.exists_algEquiv_C_mul_X_mul_X_iff` gives the square class criterion for automorphisms.
 -/
 
 public section
@@ -218,7 +226,7 @@ theorem comap_mapAlgHom_rescale {a b : σ → R} (h : ∀ i, a i * b i = 1)
 
 end MvPolynomial
 
-/-! ## Uniform rescaling of quadratic coordinates -/
+/-! ## Changing quadratic coordinates by a square factor -/
 
 open MvPolynomial
 
@@ -231,9 +239,8 @@ private theorem rescale_C_mul_X_mul_X [CommSemiring R] (a r : R) (i j : σ) :
 
 variable [Nonempty σ]
 
-/-- An algebra map taking each quadratic coordinate with coefficient `a` to the
-corresponding coordinate with coefficient `b` exists exactly when `b = a r²`.
-Evaluate the image of a diagonal coordinate at the all-ones point for necessity. -/
+/-- An algebra map taking each quadratic coordinate `a * X i * X j` to the
+corresponding coordinate with coefficient `b` exists exactly when `b = a * r ^ 2` for some `r`. -/
 theorem TauCeti.exists_algHom_C_mul_X_mul_X_iff [CommSemiring R] (a b : R) :
     (∃ f : MvPolynomial σ R →ₐ[R] MvPolynomial σ R, ∀ i j : σ,
       f (C a * X i * X j) = C b * X i * X j) ↔ ∃ r : R, b = a * r ^ 2 := by
