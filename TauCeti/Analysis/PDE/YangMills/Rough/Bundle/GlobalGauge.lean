@@ -9,9 +9,8 @@ public import TauCeti.Analysis.PDE.YangMills.Rough.Bundle.Equivalence
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Basic
-import TauCeti.Analysis.Calculus.IntervalCompression
 import TauCeti.Analysis.Normed.Operator.FiniteDimensional
-import TauCeti.Analysis.PDE.YangMills.Rough.Bundle.Gauge
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Compression
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
@@ -94,21 +93,24 @@ private theorem box_le_sup [DecidableEq ι] {χ : OpenPartialHomeomorph E (ι �
     · simpa [hi] using hx'.2 i
 
 /-- The map which applies `φ i` to the coordinate `i` in the chart `χ`. -/
-private def coordMap (χ : OpenPartialHomeomorph E (ι → ℝ)) (φ : ι → ℝ → ℝ) (x : E) : E :=
-  χ.symm (Pi.map φ (χ x))
+private def coordMap (χ : OpenPartialHomeomorph E (ι → ℝ)) (φ : ι → ℝ → ℝ) : E → E :=
+  χ.symm ∘ Pi.map φ ∘ χ
 
 variable {χ : OpenPartialHomeomorph E (ι → ℝ)} {φ : ι → ℝ → ℝ}
+
+omit [Finite ι] in
+private theorem coordMap_apply (x : E) : coordMap χ φ x = χ.symm fun i => φ i (χ x i) := rfl
 
 private theorem coordMap_mem_box (ht : χ.target = univ) {l u : ι → ℝ} {x : E}
     (h : ∀ i, φ i (χ x i) ∈ Ioo (l i) (u i)) : coordMap χ φ x ∈ box χ l u :=
   mem_box.2 ⟨χ.map_target (ht ▸ mem_univ _), fun i => by
-    rw [coordMap, χ.right_inv (ht ▸ mem_univ _)]
+    rw [coordMap_apply, χ.right_inv (ht ▸ mem_univ _)]
     exact h i⟩
 
 omit [Finite ι] in
 private theorem coordMap_eq_self {x : E} (hx : x ∈ χ.source) (h : ∀ i, φ i (χ x i) = χ x i) :
     coordMap χ φ x = x := by
-  rw [coordMap, show Pi.map φ (χ x) = χ x from funext h, χ.left_inv hx]
+  rw [coordMap_apply, funext h, χ.left_inv hx]
 
 end Chart
 
@@ -131,7 +133,7 @@ private theorem det_fderiv_coordMap_ne_zero [FiniteDimensional ℝ E] (ht : χ.t
     (hχ.differentiableOn two_ne_zero).differentiableAt (χ.open_source.mem_nhds hx)
   have hfd := ((hχ'.differentiable two_ne_zero _).hasFDerivAt.comp x
     (hφd.hasFDerivAt.comp x hχd.hasFDerivAt)).fderiv
-  rw [show coordMap χ φ = χ.symm ∘ Pi.map φ ∘ χ from rfl, hfd]
+  rw [coordMap, hfd]
   refine ((χ.symm.isInvertible_fderiv_of_contDiffOn (n := 2) hχ'.contDiffOn
     (by simpa using hχ) two_ne_zero (by simp [ht])).comp
       ((TauCeti.isInvertible_fderiv_piMap fun i => by
@@ -351,7 +353,7 @@ theorem isEquivalent_trivial_of_chart {F : Type*} [NormedAddCommGroup F] [Normed
     P.IsEquivalent (trivial.{w₂} G X μ) := by
   -- Compose `χ` with linear coordinates on `F`.
   let e := (finBasis ℝ F).equivFunL
-  refine (isEquivalent_trivial_iff_exists_isGaugeOn hd).2 (P.exists_isGaugeOn_of_chart hd
+  refine (isEquivalent_trivial_iff hd).2 (P.exists_isGaugeOn_of_chart hd
     (χ := χ.trans e.toHomeomorph.toOpenPartialHomeomorph) ?_ ?_ ?_ ?_)
   · simpa using hs
   · simp [ht]
@@ -370,7 +372,7 @@ theorem isEquivalent_trivial_of_ball {c : E} {r : ℝ}
     (P : RoughBundle.{w₁} G ⟨Metric.ball c r, Metric.isOpen_ball⟩ μ) (hd : 3 ≤ finrank ℝ E) :
     P.IsEquivalent (trivial.{w₂} G ⟨Metric.ball c r, Metric.isOpen_ball⟩ μ) := by
   rcases le_or_gt r 0 with hr | hr
-  · refine (isEquivalent_trivial_iff_exists_isGaugeOn hd).2 ⟨0, (P.isGaugeOn_bot 0).mono ?_⟩
+  · refine (isEquivalent_trivial_iff hd).2 ⟨0, (P.isGaugeOn_bot 0).mono ?_⟩
     exact fun x hx => by simp [Metric.ball_eq_empty.2 hr, ← SetLike.mem_coe] at hx
   · exact P.isEquivalent_trivial_of_chart hd (OpenPartialHomeomorph.univBall c r).symm
       (by simp [OpenPartialHomeomorph.univBall_target c hr]) (by simp)

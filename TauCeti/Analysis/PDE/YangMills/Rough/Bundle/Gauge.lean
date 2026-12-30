@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.YangMills.Rough.Bundle.Equivalence
+public import TauCeti.Analysis.PDE.YangMills.Rough.Bundle.Basic
 import TauCeti.Analysis.PDE.YangMills.SobolevGauge.ChangeOfVariables
+import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Critical
 import TauCeti.MeasureTheory.Function.Gluing
 
 /-!
@@ -18,9 +19,9 @@ Let `P` be a rough bundle on `X` with structure group `G` (`ClosedSubgroup.Rough
 
 `T i * O i j = T j` almost everywhere on `U i ∩ U j ∩ W`.
 
-It trivializes the bundle over `W`: a gauge over `X` is an isomorphism with the trivial bundle, and
-a gauge over `W ⊆ X` is one of the restriction to `W`. The bundle has the gauge `T i = O a i` over
-the member `U a` of its cover.
+It trivializes the bundle over `W`: a gauge over `X` is an isomorphism with the trivial bundle
+(`ClosedSubgroup.RoughBundle.isIntertwiner_trivial_iff`), and a gauge over `W ⊆ X` is one of the
+restriction to `W`. The bundle has the gauge `T i = O a i` over the member `U a` of its cover.
 
 In dimension `d ≥ 3`, two gauges `T`, `T'` over `W` differ by a gauge transformation: `T' i = g T i`
 for one `g ∈ G^{2,d/2}_loc(X ∩ W)`. Suppose that `T` is a gauge over `W₁` and `T'` one over `W₂`.
@@ -42,10 +43,6 @@ gauge over `V ∪ W₂` (`ClosedSubgroup.RoughBundle.IsGaugeOn.exists_sup`).
   transformation.
 * `ClosedSubgroup.RoughBundle.IsGaugeOn.exists_sup`: patching two gauges.
 * `ClosedSubgroup.RoughBundle.exists_isGaugeOn_iSup_of_mapsTo`: patching along an exhaustion.
-* `ClosedSubgroup.RoughBundle.isGaugeOn_iff_isIntertwiner_trivial`: a gauge over `X` is an
-  isomorphism with the trivial bundle.
-* `ClosedSubgroup.RoughBundle.isEquivalent_trivial_iff_exists_isGaugeOn`,
-  `ClosedSubgroup.RoughBundle.isEquivalent_restrict_trivial_iff`: gauges and triviality.
 
 ## References
 
@@ -63,7 +60,7 @@ open scoped ENNReal
 
 namespace ClosedSubgroup.RoughBundle
 
-universe w₁ w₂
+universe w₁
 
 variable {n 𝕜 E : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜] [NormedAddCommGroup E]
   [MeasurableSpace E] {G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)} {X V W W₁ W₂ : Opens E}
@@ -264,31 +261,5 @@ theorem exists_isGaugeOn_iSup_of_mapsTo (hd : 3 ≤ finrank ℝ E) {V W : ℕ �
     · exact (hS hkl i).mono fun x hx hk _ hi => (hx hk hi).symm
     · exact (hS hkl i).mono fun x hx _ hl hi => hx hl hi
   exact ⟨T, hT⟩
-
-/-! ### Triviality -/
-
-/-- **Gauges over `X` are the isomorphisms with the trivial bundle.** The maps `T i` are a gauge of
-`P` over `X` exactly when they intertwine the cocycle of `P` with the trivial one. -/
-theorem isGaugeOn_iff_isIntertwiner_trivial :
-    P.IsGaugeOn X T ↔ P.IsIntertwiner (trivial.{w₂} G X μ) fun i _ => T i := by
-  rw [isIntertwiner_trivial_iff]
-  exact ⟨fun h => ⟨fun i => (h.memWkpLoc i).mono (le_inf le_rfl (P.cover_le i)), fun i j =>
-    (h.ae_mul_transition i j).mono fun _ hx hi => hx (P.cover_le i hi) hi⟩,
-    fun h => ⟨fun i => (h.1 i).mono inf_le_left, fun i j => (h.2 i j).mono fun _ hx _ => hx⟩⟩
-
-/-- **A rough bundle is trivial exactly when it has a gauge over `X`**, in dimension `d ≥ 3`. -/
-theorem isEquivalent_trivial_iff_exists_isGaugeOn (hd : 3 ≤ finrank ℝ E) :
-    P.IsEquivalent (trivial.{w₂} G X μ) ↔ ∃ T, P.IsGaugeOn X T := by
-  rw [isEquivalent_trivial_iff hd]
-  exact exists_congr fun _ =>
-    isIntertwiner_trivial_iff.symm.trans isGaugeOn_iff_isIntertwiner_trivial.{w₁, w₂}.symm
-
-/-- **The restriction of a rough bundle to `W ⊆ X` is trivial exactly when the bundle has a gauge
-over `W`**, in dimension `d ≥ 3`. -/
-theorem isEquivalent_restrict_trivial_iff (hd : 3 ≤ finrank ℝ E) (hW : W ≤ X) :
-    (P.restrict hW).IsEquivalent (trivial.{w₂} G W μ) ↔ ∃ T, P.IsGaugeOn W T := by
-  rw [isEquivalent_trivial_iff_exists_isGaugeOn hd]
-  exact exists_congr fun (T : P.ι → E → Matrix n n 𝕜) =>
-    (isGaugeOn_restrict_iff (T := T) hW).trans (by rw [inf_idem])
 
 end ClosedSubgroup.RoughBundle
