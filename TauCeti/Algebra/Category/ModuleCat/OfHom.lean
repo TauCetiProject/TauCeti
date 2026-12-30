@@ -13,7 +13,8 @@ public import Mathlib.Algebra.Category.ModuleCat.Basic
 `ModuleCat.ofHom` takes finite sums of linear maps to sums of morphisms. A commuting square of
 linear maps gives a commuting square of the corresponding morphisms `ModuleCat.ofHom` in the
 category of `R`-modules. A factorization of a difference of two linear maps gives an equation of
-these morphisms.
+these morphisms. The forgetful functor to abelian groups sends a morphism to the
+`AddCommGrpCat.ofHom` of its linear map, so it keeps the value of the morphism at each element.
 
 ## Main results
 
@@ -22,6 +23,8 @@ these morphisms.
   `ofHom f ≫ ofHom g' = ofHom g ≫ ofHom f'`.
 * `ModuleCat.ofHom_eq_comp_add_of_comp_eq_sub`: if `g ∘ₗ f = s - t` then
   `ofHom s = ofHom f ≫ ofHom g + ofHom t`.
+* `ModuleCat.forget₂_map_apply`: the forgetful functor to abelian groups keeps the values of a
+  morphism.
 
 ## Implementation notes
 
@@ -59,5 +62,12 @@ sum of the composite `ofHom f ≫ ofHom g` and `ofHom t`. -/
 theorem ofHom_eq_comp_add_of_comp_eq_sub {f : M →ₗ[R] N} {g : N →ₗ[R] P} {s t : M →ₗ[R] P}
     (h : g ∘ₗ f = s - t) : ofHom s = ofHom f ≫ ofHom g + ofHom t := by
   rw [← ofHom_comp, h, ← ofHom_add, sub_add_cancel]
+
+-- Not a `simp` lemma: `ModuleCat.forget₂_map` already simplifies its left side.
+/-- The forgetful functor from modules to abelian groups keeps the value of a morphism at each
+element. -/
+theorem forget₂_map_apply {A B : ModuleCat.{v} R} (f : A ⟶ B) (x : A) :
+    (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}).map f x = f x := by
+  rw [forget₂_map, AddCommGrpCat.ofHom_apply, AddMonoidHom.coe_ofClass]
 
 end ModuleCat

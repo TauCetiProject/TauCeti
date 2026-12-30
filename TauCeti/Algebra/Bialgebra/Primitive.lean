@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Nat.Choose.Sum
 public import Mathlib.RingTheory.Binomial
 public import Mathlib.RingTheory.Algebraic.Basic
+public import Mathlib.RingTheory.Bialgebra.Equiv
 public import Mathlib.RingTheory.Bialgebra.Primitive
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import TauCeti.Algebra.Module.Rat
@@ -20,6 +21,8 @@ This file records integral-coefficient formulas for the comultiplication of powe
 powers, and binomial coefficients of a primitive element. The two tensor factors commute even
 when the bialgebra itself is noncommutative. It also computes the counit of the latter two
 families when the underlying element has counit zero.
+
+An isomorphism of bialgebras preserves and reflects primitive elements.
 
 A nonzero square-zero primitive element in a bialgebra over a field forces
 characteristic two. Thus a square-zero differential cannot be modeled by an
@@ -41,6 +44,8 @@ base ring, because the counit sends it to zero.
   has coefficient one on every antidiagonal term.
 * `TauCeti.Bialgebra.comul_choose_of_primitive`: the comultiplication of a binomial coefficient
   has the same coefficient-one formula.
+* `Bialgebra.isPrimitiveElem_map_equiv`: a bialgebra isomorphism preserves and reflects primitive
+  elements.
 * `Bialgebra.IsPrimitiveElem.two_eq_zero_of_sq_eq_zero`: a nonzero square-zero primitive
   element forces characteristic two.
 * `Bialgebra.IsPrimitiveElem.eq_zero_of_sq_eq_zero`: outside characteristic two, every
@@ -78,6 +83,13 @@ theorem comul_pow_of_primitive
     Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]
 
 end TauCeti.Bialgebra
+
+/-- A bialgebra isomorphism preserves and reflects primitive elements. -/
+@[simp]
+theorem Bialgebra.isPrimitiveElem_map_equiv {R A B F : Type*} [CommSemiring R] [Semiring A]
+    [Bialgebra R A] [Semiring B] [Bialgebra R B] [EquivLike F A B] [BialgEquivClass F R A B]
+    (f : F) {a : A} : Bialgebra.IsPrimitiveElem R (f a) ↔ Bialgebra.IsPrimitiveElem R a := by
+  simpa only [map_one] using Coalgebra.isSkewPrimitiveElem_map_equiv (R := R) (g := 1) (h := 1) f
 
 namespace Bialgebra.IsPrimitiveElem
 

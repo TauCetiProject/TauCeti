@@ -80,6 +80,20 @@ theorem nonneg (h : IsComputedRankOneUpdate rnd u a b x y) (i : Fin m) : 0 ≤ u
   obtain ⟨s, -, hs⟩ := h
   exact (hs i).1.nonneg
 
+/-- **Exact zeros of a computed rank-one update.** If `xᵢ = 0` and either `aᵢ = 0` or every
+product `bⱼ xⱼ` vanishes, then the computed `yᵢ` is `0`, as is the exact `xᵢ - aᵢ (bᵀ x)`. -/
+theorem apply_eq_zero (h : IsComputedRankOneUpdate rnd u a b x y) {i : Fin m} (hx : x i = 0)
+    (hab : a i = 0 ∨ ∀ j, b j * x j = 0) : y i = 0 := by
+  obtain ⟨s, hs, hi⟩ := h
+  have has : a i * s = 0 := by
+    rcases hab with ha | hbx
+    · rw [ha, zero_mul]
+    · rw [hs.eq_zero hbx, mul_zero]
+  obtain ⟨h₁, h₂⟩ := hi i
+  rw [has] at h₁
+  rw [has, h₁.eq_zero, hx, sub_zero] at h₂
+  exact h₂.eq_zero
+
 /-- **Relative perturbation form of a computed rank-one update.** For `(m + 2) u < 1`,
 `yᵢ = xᵢ (1 + δᵢ) - aᵢ ∑ⱼ bⱼ xⱼ (1 + θᵢⱼ)` with `|δᵢ| ≤ u` and `|θᵢⱼ| ≤ γ_(m+2)`: the inner
 product contributes `γ_m`, and the product with `aᵢ` and the difference one rounding each. -/

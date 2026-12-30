@@ -170,6 +170,8 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
   measure preserving;
 * `MeasureTheory.Measure.measurePreserving_finCons_succ` — the same for a product measure
   `Measure.pi μ` given in advance, whose first factor `μ 0` is split off;
+* `MeasureTheory.Measure.lintegral_pi_le_lintegral_finCons` — the integral of an arbitrary function
+  is at most the iterated integral over the remaining coordinates and the first one;
 * `MeasureTheory.Measure.measurePreserving_finCons_prod` — prepending first coordinates to both
   points of a pair is measure preserving;
 * `TauCeti.measurePreserving_piCurry` — currying a product measure over a sigma type is measure
@@ -460,6 +462,18 @@ theorem _root_.MeasureTheory.Measure.measurePreserving_finCons_succ {n : ℕ}
       ((μ 0).prod (Measure.pi fun i : Fin n ↦ μ i.succ)) (Measure.pi μ) := by
   have hμ : (Fin.cons (μ 0) fun i ↦ μ i.succ : ∀ i, Measure (α i)) = μ := Fin.cons_self_tail μ
   simpa only [hμ] using Measure.measurePreserving_finCons (μ 0) fun i : Fin n ↦ μ i.succ
+
+/-- **Tonelli's inequality for the first coordinate.** For a function `F` on a product space that
+need not be measurable, the integral of `F` is at most the iterated integral, first over the
+remaining coordinates and then over the first one. -/
+theorem _root_.MeasureTheory.Measure.lintegral_pi_le_lintegral_finCons {n : ℕ}
+    {α : Fin (n + 1) → Type*} [∀ i, MeasurableSpace (α i)] (μ : ∀ i, Measure (α i))
+    [∀ i, SigmaFinite (μ i)] (F : (∀ i, α i) → ℝ≥0∞) :
+    ∫⁻ x, F x ∂Measure.pi μ ≤
+      ∫⁻ w, ∫⁻ y, F (Fin.cons w y) ∂Measure.pi (fun i : Fin n ↦ μ i.succ) ∂μ 0 := by
+  rw [← (Measure.measurePreserving_finCons_succ μ).lintegral_comp_emb
+    TauCeti.MeasureTheory.measurableEmbedding_finCons]
+  exact lintegral_prod_le _
 
 /-- **Prepending a coordinate, for volume.** `Fin.cons` carries the volume of `β × (Fin n → β)`
 to the volume of `Fin (n + 1) → β`: `MeasureTheory.Measure.measurePreserving_finCons_succ` with

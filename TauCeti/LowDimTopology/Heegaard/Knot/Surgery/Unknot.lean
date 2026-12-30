@@ -54,7 +54,7 @@ lattice complex of the one-vertex plumbing in
   there is `φ ∈ 𝔽₂[U]` with `v_s c = U ^ max(0, -s) φ x` and `h_s c = U ^ max(0, s) φ x`.
 * `TauCeti.HeegaardRegionSystem.range_knotSurgeryMaps_genusZero`: every `φ` arises.
 * `TauCeti.HeegaardRegionSystem.linkSurgeryDifferential_genusZero`: the differentials of the
-  generalized Floer complexes `A⁻(H, s)` of the genus-zero diagram vanish.
+  complexes `A⁻(H, s)` of the genus-zero diagram vanish.
 * `TauCeti.unknotSurgeryConeMap_apply`: the component of `𝔻 a` at `t` is
   `U ^ max(0, -t) a_t + U ^ max(0, t - n) a_{t - n}`.
 
@@ -191,9 +191,9 @@ theorem range_knotSurgeryMaps_genusZero :
     rw [← hφ]
     simp only [hc, hh, hφφ']
 
-/-- **The differentials of the generalized Floer complexes of the genus-zero diagram vanish**, for
-any components and Alexander multigrading: with region Euler characteristic `2`, no domain is
-counted. -/
+/-- **The differentials of the complexes `A⁻(H, s)` of the genus-zero diagram vanish**, for any
+sets of basepoints of the components and any functions in place of the Alexander gradings: with
+region Euler characteristic `2`, no domain is counted. -/
 @[simp]
 theorem linkSurgeryDifferential_genusZero {K : Type*} [Fintype K] (ws : K → Finset B)
     (A : K → (genusZero B).Generator → ℤ) (s : K → ℤ) :

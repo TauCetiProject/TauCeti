@@ -13,7 +13,7 @@ import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.BoundedDomain
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Ball.SphereChart
 import TauCeti.Analysis.PDE.Ellipticity.ScalarWeight
 import TauCeti.Analysis.Sobolev.W1p.Convex
-import TauCeti.Analysis.Sobolev.W1p.DivergenceFree
+import TauCeti.Analysis.Sobolev.W1p.Divergence.Free
 import TauCeti.Analysis.Sobolev.W1p.Lipschitz.Basic
 import TauCeti.Topology.EMetricSpace.Lipschitz
 import TauCeti.Analysis.Calculus.Rademacher
