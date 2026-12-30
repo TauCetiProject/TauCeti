@@ -105,7 +105,7 @@ theorem count_cycCard (A : LabelledClass.{u}) (k n : ℕ) :
     simp [hempty, hk]
   · have hne := card_pos.mp (P.property.symm ▸ Nat.pos_of_ne_zero hk : 0 < #P.val.parts)
     have hc := natCard_perm_forall_sameCycle P.val.parts
-    rw [Nat.card_eq_fintype_card (α := P.val.parts), Fintype.card_coe, P.property] at hc
+    rw [Nat.card_eq_finsetCard, P.property] at hc
     rw [ite_eq_right hk, ← hc]
     refine Nat.card_congr (Equiv.subtypeEquivRight fun σ ↦ ?_)
     simp [Perm.IsCycleOn, σ.bijective.bijOn_univ, hne]
@@ -133,9 +133,10 @@ theorem egf_cycCard (R : Type*) [Semiring R] [Algebra ℚ R] (hA : A.FiniteSizes
     simp [hk]
   · rw [← Nat.mul_factorial_pred hk, Nat.cast_mul, inv_mul_cancel_left₀ (Nat.cast_ne_zero.mpr hk),
       Nat.cast_smul_eq_nsmul]
-    ext n
-    simp only [map_nsmul, coeff_egf, count_cycCard, ite_eq_right hk, Nat.cast_mul]
-    rw [← nsmul_eq_mul, mul_smul_comm]
+    -- Match natural scalar multiplication with the pointwise action on power series.
+    erw [egf_def, egf_def, ← TauCeti.egf_smul, TauCeti.egf_inj]
+    funext n
+    simp only [Pi.smul_apply, count_cycCard, ite_eq_right hk, Nat.cast_mul, nsmul_eq_mul]
 
 /-- **The labelled cycle construction** (Flajolet–Sedgewick, Theorem II.1). For a class
 with finite sizes and no object on the empty label set, the exponential generating function
