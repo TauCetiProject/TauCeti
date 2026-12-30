@@ -34,6 +34,8 @@ those of `pullback.fst` and `pullback.snd`.
 * `CategoryTheory.MorphismProperty.leftPullbackFst_left`,
   `CategoryTheory.MorphismProperty.leftPullbackSnd_left`: the underlying morphisms of the
   projections inherit a property stable under base change from `g.left` and `v.left`.
+* `CategoryTheory.Over.exists_comp_eq_comp`: a morphism to `Y` lifts along `g` after precomposition
+  with a morphism that inherits all such properties from `g`.
 -/
 
 public section
@@ -110,3 +112,13 @@ theorem leftPullbackSnd_left [P.IsStableUnderBaseChange] (H : P v.left) :
   P.pullback_snd v.left g.left H
 
 end CategoryTheory.MorphismProperty
+
+/-- **Local lifting.** Every morphism `v : V ⟶ Y` of `Over X` lifts along `g : Z ⟶ Y` after
+precomposition with a morphism `c : V' ⟶ V` whose underlying morphism has every property stable
+under base change that the underlying morphism of `g` has. -/
+theorem CategoryTheory.Over.exists_comp_eq_comp {C : Type u} [Category.{v} C] {X : C}
+    {V Y Z : Over X} (v : V ⟶ Y) (g : Z ⟶ Y) [HasPullback v.left g.left] :
+    ∃ (V' : Over X) (c : V' ⟶ V) (y : V' ⟶ Z), y ≫ g = c ≫ v ∧
+      ∀ (P : MorphismProperty C) [P.IsStableUnderBaseChange], P g.left → P c.left :=
+  ⟨_, leftPullbackFst v g, leftPullbackSnd v g, (leftPullback_condition v g).symm,
+    fun _ _ H ↦ MorphismProperty.leftPullbackFst_left v g H⟩

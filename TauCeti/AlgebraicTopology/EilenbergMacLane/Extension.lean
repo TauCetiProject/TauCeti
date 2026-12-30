@@ -126,7 +126,8 @@ theorem bijective_homotopyGroupMap_of_ker_eq {z : Z}
   have hH : Function.Bijective (H.map F).hom := by
     refine ⟨(injective_iff_map_eq_zero _).2 fun y hy ↦ ?_,
       Function.Surjective.of_comp (g := (H.map ι).hom) hsurj⟩
-    obtain ⟨w, rfl⟩ := surjective_singularHomologyMap_cellAttachmentIncl (relationAttach A n ψ) ℤ y
+    obtain ⟨w, rfl⟩ := surjective_singularHomologyMap_cellAttachmentIncl (relationAttach A n ψ)
+      (ModuleCat.of ℤ ℤ) y
     have hw : w ∈ LinearMap.ker ((H.map F).hom ∘ₗ (H.map ι).hom) :=
       LinearMap.mem_ker.2 (by rw [LinearMap.comp_apply]; exact hy)
     rw [hker, ← ker_singularHomologyMap_presentation A n ψ] at hw

@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.DirectSum.Module
-public import Mathlib.Algebra.Lie.Basic
+public import TauCeti.Algebra.Lie.Graded.DirectSum
 public import TauCeti.Topology.Algebra.Group.LowerCentralSeries.Graded.PadicModule
-import Mathlib.Tactic.LinearCombination
 
 /-!
 # The graded Lie ring of the lower `p`-series
@@ -80,8 +78,7 @@ extension of the graded brackets, which on homogeneous elements of degrees `j` a
 bracket of the graded Lie ring (`TauCeti.gradedLieBracket_apply`). -/
 def gradedLieBracket :
     (⨁ k, gradedPiece p G k) →+ (⨁ k, gradedPiece p G k) →+ ⨁ k, gradedPiece p G k :=
-  toAddMonoid fun j => (toAddMonoid fun k =>
-    ((gradedBracket p G j k).compr₂ (of (gradedPiece p G) (j + k + 1))).flip).flip
+  TauCeti.DirectSum.bracketOfGraded (fun j k => j + k + 1) (gradedBracket p G)
 
 /-- The bracket of the graded Lie ring `⨁ k, gr_k(G)`, given by `TauCeti.gradedLieBracket`. -/
 instance : Bracket (⨁ k, gradedPiece p G k) (⨁ k, gradedPiece p G k) where
@@ -111,56 +108,17 @@ theorem gradedLieBracket_flip : (gradedLieBracket p G).flip = -gradedLieBracket 
 /-- The graded Lie ring `⨁ k, gr_k(G)` of the lower `p`-series: the graded brackets are
 alternating and satisfy the Jacobi identity degree by degree, hence so does their biadditive
 extension to the direct sum. -/
-instance : LieRing (⨁ k, gradedPiece p G k) where
-  add_lie x y z := by simp only [← gradedLieBracket_apply, map_add, _root_.add_apply]
-  lie_add x y z := by simp only [← gradedLieBracket_apply, map_add]
-  lie_self x := by
-    simp only [← gradedLieBracket_apply]
-    induction x using DirectSum.induction_on with
-    | zero => simp only [map_zero]
-    | of k a => rw [gradedLieBracket_apply, of_lie_of, gradedBracket_self, map_zero]
-    | add x y hx hy =>
-      simp only [map_add, _root_.add_apply, hx, hy, zero_add, add_zero]
-      rw [← AddMonoidHom.flip_apply (gradedLieBracket p G) x y, gradedLieBracket_flip,
-        _root_.neg_apply (gradedLieBracket p G), _root_.neg_apply, add_neg_cancel]
-  leibniz_lie x y z := by
-    simp only [← gradedLieBracket_apply]
-    -- By skew-symmetry, the Leibniz rule is the Jacobi identity
-    -- `[[x, y], z] + [[y, z], x] + [[z, x], y] = 0`, which is triadditive and so reduces to
-    -- homogeneous elements, where it is the graded Jacobi identity `gradedBracket_jacobi`.
-    have swap (a b) : gradedLieBracket p G b a = -gradedLieBracket p G a b := by
-      rw [← AddMonoidHom.flip_apply, gradedLieBracket_flip,
-        _root_.neg_apply (gradedLieBracket p G), _root_.neg_apply]
-    suffices jacobi : gradedLieBracket p G (gradedLieBracket p G x y) z +
-        gradedLieBracket p G (gradedLieBracket p G y z) x +
-        gradedLieBracket p G (gradedLieBracket p G z x) y = 0 by
-      rw [swap (gradedLieBracket p G y z) x, swap (gradedLieBracket p G x z) y, swap z x, map_neg,
-        _root_.neg_apply]
-      linear_combination (norm := abel) -jacobi
-    induction x using DirectSum.induction_on with
-    | zero => simp only [map_zero, _root_.zero_apply, add_zero]
-    | add x x' hx hx' =>
-      simp only [map_add, _root_.add_apply] at *
-      linear_combination (norm := abel) hx + hx'
-    | of i a =>
-      induction y using DirectSum.induction_on with
-      | zero => simp only [map_zero, _root_.zero_apply, add_zero]
-      | add y y' hy hy' =>
-        simp only [map_add, _root_.add_apply] at *
-        linear_combination (norm := abel) hy + hy'
-      | of j b =>
-        induction z using DirectSum.induction_on with
-        | zero => simp only [map_zero, _root_.zero_apply, add_zero]
-        | add z z' hz hz' =>
-          simp only [map_add, _root_.add_apply] at *
-          linear_combination (norm := abel) hz + hz'
-        | of k c =>
-          -- Move the three homogeneous terms to the common degree `i + j + k + 2`.
-          simp only [gradedLieBracket_apply, of_lie_of]
-          rw [← of_gradedCast (by omega : i + j + 1 + k + 1 = i + j + k + 2),
-            ← of_gradedCast (by omega : j + k + 1 + i + 1 = i + j + k + 2),
-            ← of_gradedCast (by omega : k + i + 1 + j + 1 = i + j + k + 2), ← map_add, ← map_add,
-            gradedBracket_jacobi, map_zero]
+instance : LieRing (⨁ k, gradedPiece p G k) :=
+  (gradedLieBracket p G).lieRingOfHomogeneous gradedLieBracket_flip (by
+    intro k a
+    rw [gradedLieBracket_apply, of_lie_of, gradedBracket_self, map_zero]) (by
+    intro i j k a b c
+    -- Move the three homogeneous terms to the common degree `i + j + k + 2`.
+    simp only [gradedLieBracket_apply, of_lie_of]
+    rw [← of_gradedCast (by omega : i + j + 1 + k + 1 = i + j + k + 2),
+      ← of_gradedCast (by omega : j + k + 1 + i + 1 = i + j + k + 2),
+      ← of_gradedCast (by omega : k + i + 1 + j + 1 = i + j + k + 2), ← map_add, ← map_add,
+      gradedBracket_jacobi, map_zero])
 
 /-- Every graded piece is a `ZMod p`-module and the graded bracket is biadditive, so the graded
 Lie ring is a Lie algebra over `ZMod p`. -/

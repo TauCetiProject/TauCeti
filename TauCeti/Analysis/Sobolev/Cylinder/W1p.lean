@@ -60,7 +60,9 @@ particular a nonzero constant section, although bounded with vanishing derivativ
 continuous representative of no element of `W^{1,p}`. Since `continuousValue p` is continuous,
 convergence in `W^{1,p}` implies uniform convergence of the continuous representatives: the values
 of `x` are bounded by `‖continuousValue p‖ * ‖x‖`
-(`TauCeti.CylinderSobolev.norm_continuousValue_apply_le_of_norm_le`), so they are uniformly small
+(`TauCeti.CylinderSobolev.norm_continuousValue_apply_le_of_norm_le`), so the linear conditions
+`ξ ↦ l (ξ z)` at the points `z` of the plane (`TauCeti.CylinderSobolev.pointConstraint`) are
+bounded uniformly in `z`, and the values are uniformly small
 for small `x` (`TauCeti.CylinderSobolev.eventually_forall_norm_continuousValue_lt`), and `w + x`
 stays in a given neighbourhood of a compact set containing the values of `w` once `x` is small
 (`TauCeti.CylinderSobolev.eventually_forall_add_continuousValue_mem`).
@@ -266,6 +268,25 @@ theorem continuous_eval_const_continuousValue (z : ℝ × ℝ) :
 theorem norm_continuousValue_apply_le_of_norm_le {x : W1p V p} {r : ℝ} (hx : ‖x‖ ≤ r)
     (z : ℝ × ℝ) : ‖continuousValue p x z‖ ≤ ‖continuousValue (V := V) p‖ * r :=
   ((continuousValue p x).norm_coe_le_norm z).trans ((continuousValue p).le_opNorm_of_le hx)
+
+variable (p) in
+/-- The linear condition `ξ ↦ l (ξ z)` on `W^{1,p}(ℝ × S¹, V)`, for a point `z` of the plane and a
+functional `l` on `V`, read through the continuous representative. -/
+noncomputable def pointConstraint (z : ℝ × ℝ) (l : V →L[ℝ] ℝ) : W1p V p →L[ℝ] ℝ :=
+  (l.comp (BoundedContinuousFunction.evalCLM ℝ z)).comp (continuousValue p)
+
+/-- The condition at `z` reads the continuous representative at `z`. -/
+@[simp]
+theorem pointConstraint_apply (z : ℝ × ℝ) (l : V →L[ℝ] ℝ) (ξ : W1p V p) :
+    pointConstraint p z l ξ = l (continuousValue p ξ z) :=
+  (rfl)
+
+/-- The conditions at the points of the plane are bounded independently of the point. -/
+theorem norm_pointConstraint_le (z : ℝ × ℝ) (l : V →L[ℝ] ℝ) :
+    ‖pointConstraint p z l‖ ≤ ‖l‖ * ‖continuousValue (V := V) p‖ := by
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun ξ ↦ ?_
+  rw [mul_assoc]
+  exact l.le_opNorm_of_le (norm_continuousValue_apply_le_of_norm_le le_rfl z)
 
 /-- The values of small elements of `W^{1,p}` under the Sobolev embedding are uniformly small. -/
 theorem eventually_forall_norm_continuousValue_lt {ε : ℝ} (hε : 0 < ε) :

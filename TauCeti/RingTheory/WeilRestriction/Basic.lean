@@ -74,7 +74,7 @@ finite type statement also holds.
 ## References
 
 * S. Bosch, W. Lütkebohmert, M. Raynaud, *Néron Models*, §7.6.
-* B. Conrad, *Weil and Grothendieck approaches to adelic points*, Exercise 2.4.
+* B. Conrad, *Weil and Grothendieck approaches to adelic points*, Example 2.4.
 * F. Bruhat, J. Tits, *Groupes réductifs sur un corps local II*, Publ. Math. IHÉS 60 (1984), §1.5.
 * [The Stacks Project, Section 05Y8](https://stacks.math.columbia.edu/tag/05Y8) (restriction of
   scalars), and [Lemma 05YC](https://stacks.math.columbia.edu/tag/05YC) (base change).

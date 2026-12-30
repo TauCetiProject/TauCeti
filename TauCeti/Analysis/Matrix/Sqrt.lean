@@ -59,6 +59,8 @@ commutative ring in `TauCeti/LinearAlgebra/Matrix/InvSub.lean`.
   `(√c)⁻¹ • 1`;
 * `Matrix.inner_toEuclideanCLM_sqrt_toEuclideanLin` — the quadratic form of `Θ` at
   `CFC.sqrt S x` is the quadratic form of the sandwich at `x`;
+* `Matrix.PosSemidef.surjective_dotProduct_toEuclideanCLM_sqrt` — pairing the image of
+  `CFC.sqrt S` with `v` gives every scalar when `v ⬝ᵥ S *ᵥ v ≠ 0`;
 * `Matrix.norm_sq_toEuclideanCLM_sqrt_single` — the squared length of the `i`th column of
   `CFC.sqrt S` is the diagonal entry `(CFC.sqrt S * CFC.sqrt S) i i`;
 * `Matrix.lipschitzWith_add_toEuclideanCLM_sqrt` — `z ↦ m + CFC.sqrt S z` is `√a`-Lipschitz from
@@ -234,6 +236,17 @@ theorem inner_toEuclideanCLM_sqrt_toEuclideanLin [DecidableEq ι] (S Θ : Matrix
       ⟪x, (CFC.sqrt S * Θ * CFC.sqrt S).toEuclideanLin x⟫_𝕜 := by
   simp only [← ContinuousLinearMap.coe_coe, coe_toEuclideanCLM_eq_toEuclideanLin,
     inner_toEuclideanLin_toEuclideanLin, (Matrix.LE.le.posSemidef (CFC.sqrt_nonneg S)).1.eq]
+
+/-- If `v ⬝ᵥ S *ᵥ v ≠ 0`, the dot product with `v` takes every value on the range of the
+square root of `S`, even when `S` is singular. -/
+theorem PosSemidef.surjective_dotProduct_toEuclideanCLM_sqrt [DecidableEq ι]
+    {S : Matrix ι ι 𝕜} (hS : S.PosSemidef) {v : ι → 𝕜} (hv : v ⬝ᵥ S *ᵥ v ≠ 0) :
+    Function.Surjective fun u ↦ WithLp.ofLp (toEuclideanCLM (𝕜 := 𝕜) (CFC.sqrt S) u) ⬝ᵥ v := by
+  intro y
+  refine ⟨(y / (v ⬝ᵥ S *ᵥ v)) • WithLp.toLp 2 (CFC.sqrt S *ᵥ v), ?_⟩
+  simp only [map_smul, WithLp.ofLp_smul, ofLp_toEuclideanCLM, mulVec_mulVec,
+    CFC.sqrt_mul_sqrt_self _ hS.nonneg, smul_dotProduct, smul_eq_mul]
+  rw [dotProduct_comm (S *ᵥ v), div_mul_cancel₀ _ hv]
 
 /-- The squared length of the `i`th column of the square root `CFC.sqrt S`, as an operator on
 `EuclideanSpace 𝕜 ι`, is the `i`th diagonal entry of `CFC.sqrt S * CFC.sqrt S`; this is `S i i`

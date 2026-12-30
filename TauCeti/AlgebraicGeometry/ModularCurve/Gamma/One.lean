@@ -297,7 +297,7 @@ theorem gammaOneBaseChangeEquiv_map (X : EllObj B) {T' T : Over X.base} (k : T' 
   -- both sides are compared as points of `E` with values in `T'`
   refine (cancel_mono (X.curve.exactOrderSchemeι N)).mp ?_
   ext1
-  simp only [Over.comp_left, Category.assoc, EllipticCurveGeom.exactOrderSchemeι_left,
+  simp only [Over.comp_left, Category.assoc, Scheme.IdealSheafData.subschemeOverι_left,
     gammaOneBaseChangeEquiv_apply_left_comp, gammaOneEquiv_map]
   -- the morphism `E_{T'} ⟶ E_T` lies over `k` and composes with `E_T ⟶ E` to `E_{T'} ⟶ E`
   have hk := congrArg EllObj.Hom.total (X.baseChangeFunctor_map_baseChangeFunctorHom k)

@@ -37,7 +37,8 @@ attached to `b`, at the level `M ∩ 𝒬` (their Lemma 2.1.15(3)). There `ν_a(
 double coset is the single coset `ν_a(ϖ) (M ∩ 𝒬)` and the classes multiply by adding the `a`. On
 the side of `(Δ, 𝒬)` treated here, a double coset is a union of many left cosets, and that the
 classes still multiply by adding the `a` is the multiplicity-one computation behind
-`TauCeti.positiveParahoricHeckeElem_mul`. The Levi side is not formalized here.
+`TauCeti.positiveParahoricHeckeElem_mul`. The isomorphism of the two Hecke rings sending the class
+of `ν_a(ϖ) (M ∩ 𝒬)` to `T_a` is `TauCeti.positiveParahoricLeviHeckeAlgEquiv`.
 
 ## Main definitions
 
