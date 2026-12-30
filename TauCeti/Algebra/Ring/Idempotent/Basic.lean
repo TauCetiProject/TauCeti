@@ -15,6 +15,7 @@ import Mathlib.Tactic.Abel
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NoncommRing
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Group.Idempotent
 
 /-!
 # Componentwise arithmetic along an idempotent
@@ -57,6 +58,10 @@ operator and restricts it to a scalar.
   then `q * (p - q) = 0`.
 * `IsIdempotentElem.sub_mul_eq_zero_of_mul_eq_self`: if `q` is idempotent and `p * q = q`,
   then `(p - q) * q = 0`.
+* `IsIdempotentElem.mul_sub_smul_one_mul`: for an idempotent `p`,
+  `p * (x - c • 1) * p = p * x * p - c • p`.
+* `IsIdempotentElem.sub_smul_one_mul_eq_zero_of_commute`: if `x` commutes with an idempotent `p`
+  and `p * x * p = c • p`, then `(x - c • 1) * p = 0`.
 * `IsIdempotentElem.mul_add_one_sub_mul`: elements of the form `e x + (1 - e) y`, with `x` and `y`
   commuting with `e`, multiply componentwise.
 * `IsIdempotentElem.mul_add_one_sub_mul_mul_add_one_sub`: `x ↦ p * x + 1 - p` is multiplicative
@@ -123,6 +128,22 @@ theorem mul_sub_eq_zero_of_mul_eq_self {R : Type*} [NonUnitalNonAssocRing R]
 theorem sub_mul_eq_zero_of_mul_eq_self {R : Type*} [NonUnitalNonAssocRing R]
     {p q : R} (hq : IsIdempotentElem q) (hpq : p * q = q) : (p - q) * q = 0 := by
   rw [sub_mul, hpq, hq.eq, sub_self]
+
+/-- For an idempotent `p`, compressing `x - c • 1` by `p` yields `p * x * p - c • p`. -/
+theorem mul_sub_smul_one_mul {R S : Type*} [NonAssocRing R] [SMul S R]
+    [IsScalarTower S R R] [SMulCommClass S R R] {p : R} (hp : IsIdempotentElem p)
+    (x : R) (c : S) :
+    p * (x - c • 1) * p = p * x * p - c • p := by
+  rw [mul_sub, sub_mul, mul_smul_comm, mul_one, smul_mul_assoc, hp.eq]
+
+/-- If `x` commutes with an idempotent `p` and compresses to `c • p`, then
+`(x - c • 1) * p = 0`. -/
+theorem sub_smul_one_mul_eq_zero_of_commute {R S : Type*} [Ring R] [SMul S R]
+    [IsScalarTower S R R] {p x : R} (hp : IsIdempotentElem p) (hcomm : Commute x p)
+    {c : S} (h : p * x * p = c • p) :
+    (x - c • 1) * p = 0 := by
+  rw [sub_mul, smul_mul_assoc, one_mul, sub_eq_zero,
+    ← hp.mul_mul_eq_mul_of_commute hcomm, ← mul_assoc, h]
 
 section Ring
 

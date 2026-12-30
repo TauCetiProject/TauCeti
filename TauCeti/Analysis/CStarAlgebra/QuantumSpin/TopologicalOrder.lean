@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.Analysis.CStarAlgebra.QuantumSpin.LocalAlgebra.Analysis
 public import TauCeti.InformationTheory.Coding.Quantum.KnillLaflamme
 import TauCeti.Algebra.Order.Star.Basic
+import TauCeti.Algebra.Ring.Idempotent.Basic
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.RCLike.Basic
 import TauCeti.Data.Finset.Pi
@@ -42,9 +43,10 @@ conditions and their basic API:
   nonzero rescaling invariance (over a star semifield), automatic satisfaction by matrices of rank
   at most one (over a star field), the algebraic and positivity properties of `localScalar`
   (including ambient-volume invariance over a nonempty local basis in characteristic zero, and
-  nonnegativity for positive semidefinite `P` and `O` over a star-ordered field), the canonical
-  compression and commuting-annihilation laws (for idempotents over a characteristic-zero star
-  field), the vector-expectation formula (for star projections over a star-ordered field), the
+  nonnegativity for positive semidefinite `P` and `O` over a star-ordered field), the
+  explicit-scalar compression and commuting-annihilation laws (for idempotents over a commutative
+  star ring) and their `localScalar` specializations (for idempotents over a characteristic-zero
+  star field), the vector-expectation formula (for star projections over a star-ordered field), the
   operator-norm bound `‖localScalar hA P O‖ ≤ ‖O‖` (for any positive semidefinite matrix over an
   `RCLike` field), and the equivalence for a star projection `P` over `ℂ` with error detection and
   erasure correction for the code `range P.mulVecLin` via the Knill–Laflamme theorem.
@@ -172,6 +174,29 @@ theorem IsLocallyIndistinguishable.existsUnique [IsCancelMulZero R]
   exact mul_right_cancel₀ hστ heq
 
 end CommSemiring
+
+section CommRing
+
+variable [CommRing R] [StarRing R]
+
+/-- Compressing a scalar-shifted local observable `O - c • 1` by an idempotent matrix `P`
+shifts the compression `P * inclusion hA O * P` by `-c • P`. -/
+theorem mul_inclusion_sub_smul_mul (hA : A ⊆ Λ) {P : Matrix (Λ → S) (Λ → S) R}
+    (hP : IsIdempotentElem P) (O : Matrix (A → S) (A → S) R) (c : R) :
+    P * inclusion hA (O - c • 1) * P = P * inclusion hA O * P - c • P := by
+  rw [map_sub, map_smul, map_one, hP.mul_sub_smul_one_mul]
+
+/-- If a local observable `O` commutes with an idempotent matrix `P` and compresses under `P`
+to `c • P`, then `inclusion hA (O - c • 1)` annihilates `P` from the left. -/
+theorem inclusion_sub_smul_mul_eq_zero_of_commute {hA : A ⊆ Λ}
+    {P : Matrix (Λ → S) (Λ → S) R} (hP : IsIdempotentElem P)
+    {O : Matrix (A → S) (A → S) R} {c : R}
+    (hcomm : Commute (inclusion hA O) P) (hscalar : P * inclusion hA O * P = c • P) :
+    inclusion hA (O - c • 1) * P = 0 := by
+  rw [map_sub, map_smul, map_one]
+  exact hP.sub_smul_one_mul_eq_zero_of_commute hcomm hscalar
+
+end CommRing
 
 section Semifield
 
@@ -376,13 +401,6 @@ section CharZero
 
 variable [CharZero K] [DecidableEq S] [StarRing K]
 
-private theorem mul_inclusion_sub_smul_mul {R : Type*} [CommRing R] [StarRing R]
-    {hA : A ⊆ Λ} {P : Matrix (Λ → S) (Λ → S) R}
-    (hP : IsIdempotentElem P) (O : Matrix (A → S) (A → S) R) (c : R) :
-    P * inclusion hA (O - c • 1) * P = P * inclusion hA O * P - c • P := by
-  simp only [map_sub, map_smul, map_one, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul,
-    Matrix.smul_mul, Matrix.mul_one, hP.eq]
-
 /-- Under local indistinguishability for an idempotent matrix `P` over a characteristic-zero star
 field, every local observable compresses to `localScalar hA P O • P`. -/
 theorem IsLocallyIndistinguishable.mul_inclusion_mul_eq_localScalar_smul
@@ -402,21 +420,7 @@ theorem IsLocallyIndistinguishable.mul_inclusion_sub_localScalar_mul_eq_zero
     {hA : A ⊆ Λ} {P : Matrix (Λ → S) (Λ → S) K} (hTQO : IsLocallyIndistinguishable hA P)
     (hP : IsIdempotentElem P) (O : Matrix (A → S) (A → S) K) :
     P * inclusion hA (O - localScalar hA P O • 1) * P = 0 := by
-  rw [mul_inclusion_sub_smul_mul hP, hTQO.mul_inclusion_mul_eq_localScalar_smul hP O, sub_self]
-
-private theorem inclusion_sub_smul_mul_eq_zero_of_commute {R : Type*} [CommRing R] [StarRing R]
-    {hA : A ⊆ Λ} {P : Matrix (Λ → S) (Λ → S) R} (hP : IsIdempotentElem P)
-    {O : Matrix (A → S) (A → S) R} {c : R}
-    (hcomm : Commute (inclusion hA O) P) (hscalar : P * inclusion hA O * P = c • P) :
-    inclusion hA (O - c • 1) * P = 0 := by
-  have hcomm' : Commute (inclusion hA (O - c • 1)) P := by
-    rw [map_sub, map_smul, map_one]
-    exact hcomm.sub_left ((Commute.one_left P).smul_left _)
-  calc inclusion hA (O - c • 1) * P
-      = inclusion hA (O - c • 1) * (P * P) := by rw [hP.eq]
-    _ = P * inclusion hA (O - c • 1) * P := by rw [← Matrix.mul_assoc, hcomm'.eq]
-    _ = P * inclusion hA O * P - c • P := mul_inclusion_sub_smul_mul hP O c
-    _ = 0 := sub_eq_zero.2 hscalar
+  rw [mul_inclusion_sub_smul_mul hA hP, hTQO.mul_inclusion_mul_eq_localScalar_smul hP O, sub_self]
 
 /-- If a local observable commutes with an idempotent matrix `P` satisfying local
 indistinguishability over a characteristic-zero star field, subtracting its induced local scalar
@@ -522,20 +526,27 @@ theorem reducedKernelsAgree_iff (hA : A ⊆ Λ) (P Q : Matrix (Λ → S) (Λ →
       LinearMap.ker (partialTrace hA P).mulVecLin = LinearMap.ker (partialTrace hA Q).mulVecLin :=
   Iff.rfl
 
-@[simp]
+@[simp, refl]
 theorem ReducedKernelsAgree.refl (hA : A ⊆ Λ) (P : Matrix (Λ → S) (Λ → S) R) :
     ReducedKernelsAgree hA P P :=
   (reducedKernelsAgree_iff hA P P).2 rfl
 
+@[symm]
 theorem ReducedKernelsAgree.symm {hA : A ⊆ Λ} {P Q : Matrix (Λ → S) (Λ → S) R}
     (h : ReducedKernelsAgree hA P Q) : ReducedKernelsAgree hA Q P :=
   (reducedKernelsAgree_iff hA Q P).2 ((reducedKernelsAgree_iff hA P Q).1 h).symm
 
+@[trans]
 theorem ReducedKernelsAgree.trans {hA : A ⊆ Λ} {P Q T : Matrix (Λ → S) (Λ → S) R}
     (h₁ : ReducedKernelsAgree hA P Q) (h₂ : ReducedKernelsAgree hA Q T) :
     ReducedKernelsAgree hA P T :=
   (reducedKernelsAgree_iff hA P T).2
     (((reducedKernelsAgree_iff hA P Q).1 h₁).trans ((reducedKernelsAgree_iff hA Q T).1 h₂))
+
+/-- Reduced-kernel agreement on a region `A ⊆ Λ` is an equivalence relation. -/
+theorem reducedKernelsAgree_equivalence (hA : A ⊆ Λ) :
+    Equivalence (ReducedKernelsAgree (S := S) (R := R) hA) :=
+  ⟨ReducedKernelsAgree.refl hA, ReducedKernelsAgree.symm, ReducedKernelsAgree.trans⟩
 
 @[simp]
 theorem reducedKernelsAgree_smul_left_iff [NoZeroDivisors R] (hA : A ⊆ Λ) {a : R} (ha : a ≠ 0)
