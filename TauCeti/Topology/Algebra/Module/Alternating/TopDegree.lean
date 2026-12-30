@@ -15,7 +15,9 @@ import TauCeti.LinearAlgebra.Determinant.Basic
 
 Top-degree scalar-valued continuous alternating forms over a commutative ring are determined
 by their basis coefficient, which vanishes only for the zero form. Pullback by a continuous
-linear endomorphism multiplies that coefficient, and so the form itself, by its determinant.
+linear endomorphism multiplies that coefficient, and so the form itself, by its determinant; the
+latter holds for forms with values in any module
+(`ContinuousAlternatingMap.compContinuousLinearMap_eq_det_smul`).
 Pullback along a continuous linear map `A : E → F` multiplies the coefficient by the determinant
 of `C⁻¹ ∘ A` for any continuous linear equivalence `C : E ≃ F`, the target coefficient being taken
 in the transported basis. Above the
@@ -31,7 +33,7 @@ On a plane, a linear map intertwining two rotations `J`, `J'` tamed by two-forms
 `ω'` back to a nonnegative multiple of `ω`.
 No compatibility between the topology and the module structure is required for those statements,
 except that writing the pullback as a scalar multiple of the form needs continuous scalar
-multiplication on the ring.
+multiplication on its values.
 -/
 
 public section
@@ -70,12 +72,13 @@ theorem compContinuousLinearMap_apply_basis [Finite ι] (ω : E [⋀^ι]→L[R] 
   rw [compContinuousLinearMap_apply, apply_eq_det_mul ω b]
   simp only [← ContinuousLinearMap.coe_coe A, b.det_comp, b.det_self, mul_one]
 
-omit [Fintype ι] [DecidableEq ι] in
+omit [TopologicalSpace R] [Fintype ι] [DecidableEq ι] in
 /-- **An endomorphism scales a top-degree continuous alternating form by its determinant.** Here
-`ω` is of top degree in the sense that its index type indexes a basis `b` of `E`; the basis does
-not occur in the conclusion. -/
-theorem compContinuousLinearMap_eq_det_smul [Finite ι] [ContinuousConstSMul R R]
-    (b : Module.Basis ι R E) (ω : E [⋀^ι]→L[R] R) (A : E →L[R] E) :
+`ω` takes values in any module, and is of top degree in the sense that its index type indexes a
+basis `b` of `E`; the basis does not occur in the conclusion. -/
+theorem compContinuousLinearMap_eq_det_smul [Finite ι] {F : Type*} [AddCommGroup F] [Module R F]
+    [TopologicalSpace F] [ContinuousConstSMul R F] (b : Module.Basis ι R E) (ω : E [⋀^ι]→L[R] F)
+    (A : E →L[R] E) :
     ω.compContinuousLinearMap A = A.toLinearMap.det • ω :=
   toAlternatingMap_injective <| AlternatingMap.compLinearMap_eq_det_smul b ω.toAlternatingMap
     A.toLinearMap

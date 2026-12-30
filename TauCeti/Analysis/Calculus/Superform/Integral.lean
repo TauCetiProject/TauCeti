@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Calculus.Superform.Basic
 public import TauCeti.Analysis.Normed.Module.Alternating.TopDegree
-public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Specializations
 public import TauCeti.LinearAlgebra.Basis.Fin
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 import Mathlib.MeasureTheory.Function.Jacobian
@@ -39,11 +38,15 @@ the determinant, that is through the Haar measure of the basis.
 
 * `Module.Basis.superformIntegral_smul_continuousDet`: the integral of
   `f d'x₁ ∧ d''x₁ ∧ ⋯ ∧ d'x_r ∧ d''x_r` is `∫ f dx`.
+* `Module.Basis.superformIntegral_add`, `Module.Basis.superformIntegral_smul`: linearity in the
+  superform. The coefficient of a continuous superform with compact support is integrable
+  (`Module.Basis.integrable_apply_interleave`).
 * `Module.Basis.superformIntegral_superformPullback`: the change of variables along an affine map.
 * `Module.Basis.superformIntegral_eq_abs_det_smul`: the dependence on the basis.
-* `Module.Basis.superformIntegral_extDerivAlong`: Stokes' theorem, `∫ d'β = 0` and `∫ d''β = 0`.
+* `Module.Basis.superformIntegral_extDerivAlong`: Stokes' theorem, `∫ d'β = 0` and `∫ d''β = 0` for
+  a `C¹` superform `β` with compact support.
 * `Module.Basis.superformIntegral_pairedWedge_extDerivAlong`: integration by parts for `d'` and
-  `d''`.
+  `d''`, for a `C¹` superform with compact support and one that is `C¹` near this support.
 
 ## References
 
@@ -64,25 +67,15 @@ namespace Module.Basis
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {r n : ℕ}
 
-/-- Applying a linear endomorphism `A` to both sets of variables multiplies the coefficient of an
-alternating form of top degree on `E × E` by the square of the determinant of `A`. -/
-private theorem compContinuousLinearMap_prodMap_apply_interleave (b : Basis (Fin r) ℝ E)
-    (h : r * 2 = n) (φ : (E × E) [⋀^Fin n]→L[ℝ] F) (A : E →L[ℝ] E) :
-    φ.compContinuousLinearMap (A.prodMap A) (b.interleave h) =
-      (A : E →ₗ[ℝ] E).det ^ 2 • φ (b.interleave h) := by
-  have : FiniteDimensional ℝ E := b.finiteDimensional_of_finite
-  have key := DFunLike.congr_fun (AlternatingMap.compLinearMap_eq_det_smul (b.interleave h)
-    φ.toAlternatingMap ((A : E →ₗ[ℝ] E).prodMap (A : E →ₗ[ℝ] E))) ⇑(b.interleave h)
-  rw [LinearMap.det_prodMap, ← sq] at key
-  simpa [Function.comp_def, Prod.map] using key
-
 /-- The coefficient of the pullback of a superform of top degree along an affine map `f` is the
 square of the determinant of `f` times the coefficient of the superform. -/
 theorem superformPullback_apply_interleave (b : Basis (Fin r) ℝ E) (h : r * 2 = n)
     (f : E →ᴬ[ℝ] E) (α : E → (E × E) [⋀^Fin n]→L[ℝ] F) (x : E) :
-    superformPullback f α x (b.interleave h) =
+    f.superformPullback α x (b.interleave h) =
       (f.contLinear : E →ₗ[ℝ] E).det ^ 2 • α (f x) (b.interleave h) := by
-  rw [← compContinuousLinearMap_prodMap_apply_interleave, superformPullback_def]
+  have : FiniteDimensional ℝ E := b.finiteDimensional_of_finite
+  rw [f.superformPullback_def, compContinuousLinearMap_eq_det_smul (b.interleave h), smul_apply,
+    ContinuousLinearMap.coe_prodMap, LinearMap.det_prodMap, sq]
 
 variable [MeasurableSpace E] [BorelSpace E]
 
@@ -99,6 +92,29 @@ theorem superformIntegral_def (α : E → (E × E) [⋀^Fin n]→L[ℝ] F) :
     b.superformIntegral h α = ∫ x, α x (b.interleave h) ∂b.addHaar :=
   (rfl)
 
+/-- The coefficient of a continuous superform of top degree with compact support is integrable. -/
+theorem integrable_apply_interleave {α : E → (E × E) [⋀^Fin n]→L[ℝ] F} (hα : Continuous α)
+    (hc : HasCompactSupport α) : Integrable (fun x ↦ α x (b.interleave h)) b.addHaar :=
+  (hα.eval_const _).integrable_of_hasCompactSupport (hc.mono fun x hx h0 ↦ hx (by simp [h0]))
+
+@[simp]
+theorem superformIntegral_zero :
+    b.superformIntegral h (0 : E → (E × E) [⋀^Fin n]→L[ℝ] F) = 0 := by
+  simp [superformIntegral_def]
+
+@[simp]
+theorem superformIntegral_smul (c : ℝ) (α : E → (E × E) [⋀^Fin n]→L[ℝ] F) :
+    b.superformIntegral h (c • α) = c • b.superformIntegral h α := by
+  simp [superformIntegral_def, integral_smul]
+
+/-- The integral is additive on superforms with integrable coefficients, for instance on continuous
+superforms with compact support (`Module.Basis.integrable_apply_interleave`). -/
+theorem superformIntegral_add {α β : E → (E × E) [⋀^Fin n]→L[ℝ] F}
+    (hα : Integrable (fun x ↦ α x (b.interleave h)) b.addHaar)
+    (hβ : Integrable (fun x ↦ β x (b.interleave h)) b.addHaar) :
+    b.superformIntegral h (α + β) = b.superformIntegral h α + b.superformIntegral h β := by
+  simpa [superformIntegral_def] using integral_add hα hβ
+
 /-- **The normalization of the integral.** The determinant form of the interleaved basis is
 `d'x₁ ∧ d''x₁ ∧ ⋯ ∧ d'x_r ∧ d''x_r`, and the integral of its product with a function `f` is the
 integral of `f`. -/
@@ -111,7 +127,7 @@ theorem superformIntegral_smul_continuousDet (f : E → ℝ) :
 affine map `f` is `|det f|` times the integral of the superform. The map need not be invertible: if
 `det f = 0`, then both sides vanish. -/
 theorem superformIntegral_superformPullback (f : E →ᴬ[ℝ] E) (α : E → (E × E) [⋀^Fin n]→L[ℝ] F) :
-    b.superformIntegral h (superformPullback f α) =
+    b.superformIntegral h (f.superformPullback α) =
       |(f.contLinear : E →ₗ[ℝ] E).det| • b.superformIntegral h α := by
   have : FiniteDimensional ℝ E := b.finiteDimensional_of_finite
   simp only [superformIntegral_def, superformPullback_apply_interleave]
@@ -134,22 +150,15 @@ theorem superformIntegral_eq_abs_det_smul (b' : Basis (Fin r) ℝ E)
     b'.superformIntegral h α = |b.det b'| • b.superformIntegral h α := by
   have : FiniteDimensional ℝ E := b.finiteDimensional_of_finite
   let e : E ≃ₗ[ℝ] E := b.equiv b' (Equiv.refl _)
-  have he : b.map e = b' := by
-    ext i
-    simp [e]
+  have he : b.map e = b' := by simp [e]
   have hdet : (e : E →ₗ[ℝ] E).det = b.det b' := by simpa only [e] using det_basis b' b
   have hcoeff (φ : (E × E) [⋀^Fin n]→L[ℝ] F) :
       φ (b'.interleave h) = b.det b' ^ 2 • φ (b.interleave h) := by
-    rw [← hdet, ← he, interleave_map]
-    have := compContinuousLinearMap_prodMap_apply_interleave b h φ
-      (e.toContinuousLinearEquiv : E →L[ℝ] E)
-    have hfun : ⇑((b.interleave h).map (e.prodCongr e)) =
-        (e.toContinuousLinearEquiv : E →L[ℝ] E).prodMap (e.toContinuousLinearEquiv : E →L[ℝ] E) ∘
-          b.interleave h := by
-      funext i
-      simp [Prod.map]
-    rw [hfun, ← compContinuousLinearMap_apply, this]
-    simp
+    -- The interleaved basis of `b'` is the image of that of `b` under `e × e`.
+    have key := b.superformPullback_apply_interleave h
+      (e.toContinuousLinearEquiv : E →L[ℝ] E).toContinuousAffineMap (fun _ ↦ φ) 0
+    rw [← hdet, ← he, interleave_map, coe_map]
+    simpa [Function.comp_def, Prod.map] using key
   have hne : b.det b' ≠ 0 := (b.isUnit_det b').ne_zero
   simp only [superformIntegral_def, hcoeff]
   rw [integral_smul, addHaar_eq_smul_of_basis b b', integral_smul_measure,
@@ -162,22 +171,24 @@ theorem superformIntegral_eq_abs_det_smul (b' : Basis (Fin r) ℝ E)
 compact support. -/
 theorem superformIntegral_extDerivAlong {m : ℕ} (h : r * 2 = m + 1) (P : E × E →L[ℝ] E)
     {β : E → (E × E) [⋀^Fin m]→L[ℝ] F} (hβ : ContDiff ℝ 1 β) (hc : HasCompactSupport β) :
-    b.superformIntegral h (extDerivAlong P β) = 0 :=
-  integral_extDerivAlong_eq_zero P hβ hc _
+    b.superformIntegral h (P.extDerivAlong β) = 0 :=
+  P.integral_extDerivAlong_eq_zero hβ hc _
 
 /-- **Integration by parts for superforms.** Let `D` be the exterior derivative along a linear map
-`P : E × E → E`, for instance `d'` or `d''`. For `C¹` superforms `φ` of degree `k` and `ψ` with
-compact support, `∫ φ ∧ Dψ = (-1) ^ (k + 1) ∫ Dφ ∧ ψ`. -/
+`P : E × E → E`, for instance `d'` or `d''`. If `ψ` is a `C¹` superform with compact support and `φ`
+is a superform of degree `k` that is `C¹` at every point of the support of `ψ`, then
+`∫ φ ∧ Dψ = (-1) ^ (k + 1) ∫ Dφ ∧ ψ`. -/
 theorem superformIntegral_pairedWedge_extDerivAlong {F₁ F₂ : Type*} [NormedAddCommGroup F₁]
     [NormedSpace ℝ F₁] [NormedAddCommGroup F₂] [NormedSpace ℝ F₂] {k l : ℕ}
-    (h : r * 2 = k + (l + 1)) (h' : r * 2 = k + 1 + l) (P : E × E →L[ℝ] E)
+    (h : r * 2 = k + (l + 1)) (P : E × E →L[ℝ] E)
     (B : F₁ →L[ℝ] F₂ →L[ℝ] F) {φ : E → (E × E) [⋀^Fin k]→L[ℝ] F₁}
-    {ψ : E → (E × E) [⋀^Fin l]→L[ℝ] F₂} (hφ : ContDiff ℝ 1 φ) (hψ : ContDiff ℝ 1 ψ)
-    (hc : HasCompactSupport ψ) :
-    b.superformIntegral h (fun x ↦ pairedWedge B B.continuous₂ (φ x) (extDerivAlong P ψ x)) =
+    {ψ : E → (E × E) [⋀^Fin l]→L[ℝ] F₂} (hφ : ∀ x ∈ tsupport ψ, ContDiffAt ℝ 1 φ x)
+    (hψ : ContDiff ℝ 1 ψ) (hc : HasCompactSupport ψ) :
+    b.superformIntegral h (fun x ↦ pairedWedge B B.continuous₂ (φ x) (P.extDerivAlong ψ x)) =
       (-1 : ℝ) ^ (k + 1) •
-        b.superformIntegral h' fun x ↦ pairedWedge B B.continuous₂ (extDerivAlong P φ x) (ψ x) := by
-  simpa [superformIntegral_def] using integral_pairedWedge_extDerivAlong (μ := b.addHaar)
-    P B hφ hψ hc (b.interleave (show r * 2 = k + l + 1 by omega))
+        b.superformIntegral (by omega)
+          fun x ↦ pairedWedge B B.continuous₂ (P.extDerivAlong φ x) (ψ x) := by
+  simpa [superformIntegral_def] using P.integral_pairedWedge_extDerivAlong (μ := b.addHaar)
+    B hφ hψ hc (b.interleave (show r * 2 = k + l + 1 by omega))
 
 end Module.Basis

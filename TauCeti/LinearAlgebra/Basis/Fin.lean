@@ -313,21 +313,20 @@ theorem coe_reindex_prod_finProdFinEquiv {k k₁ k₂ : ℕ} (d₁ : Basis (Fin 
 /-- The interleaved basis `(b 0, 0), (0, b 0), …, (b (n - 1), 0), (0, b (n - 1))` of `M × M`
 attached to a basis `b` of `M` indexed by `Fin n`, itself indexed by `Fin k` for `n * 2 = k`. -/
 def interleave {k : ℕ} (b : Basis (Fin n) R M) (h : n * 2 = k) : Basis (Fin k) R (M × M) :=
-  ((b.prod b).reindex <| (Equiv.boolProdEquivSum _).symm.trans <|
-    (Equiv.prodComm _ _).trans <| (Equiv.refl _).prodCongr finTwoEquiv.symm).reindex
-      (finProdFinEquiv.trans (finCongr h))
+  ((b.prod b).reindex (TauCeti.sumEquivProdFinTwo (Fin n))).reindex
+    (finProdFinEquiv.trans (finCongr h))
 
 @[simp]
 theorem interleave_cast_finProdFinEquiv_zero {k : ℕ} (b : Basis (Fin n) R M) (h : n * 2 = k)
     (i : Fin n) : b.interleave h (Fin.cast h (finProdFinEquiv (i, 0))) = (b i, 0) := by
   rw [interleave, coe_reindex_finProdFinEquiv]
-  simp [prod_apply, finTwoEquiv]
+  simp [prod_apply]
 
 @[simp]
 theorem interleave_cast_finProdFinEquiv_one {k : ℕ} (b : Basis (Fin n) R M) (h : n * 2 = k)
     (i : Fin n) : b.interleave h (Fin.cast h (finProdFinEquiv (i, 1))) = (0, b i) := by
   rw [interleave, coe_reindex_finProdFinEquiv]
-  simp [prod_apply, finTwoEquiv]
+  simp [prod_apply]
 
 /-- The interleaved basis of the image of `b` under a linear equivalence `e` is the image of the
 interleaved basis of `b` under `e × e`. -/

@@ -9,9 +9,12 @@ public import Mathlib.Analysis.Calculus.DifferentialForm.Basic
 public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
-import TauCeti.Analysis.Calculus.DifferentialForm.Integral
+import TauCeti.Algebra.Ring.NegOnePow
+import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.DifferentialForm.Wedge
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
+import TauCeti.Analysis.Normed.Module.Alternating.Uncurry.Fin
+import TauCeti.MeasureTheory.Integral.Bochner.Alternating
 
 /-!
 # The exterior derivative along a linear map
@@ -23,35 +26,39 @@ in the alternating forms on `V` of one degree more,
 `D_P ω (x; v₀, …, vₙ) = ∑ᵢ (-1) ^ i D_x ω (x; v₀, …, v̂ᵢ, …, vₙ) · P vᵢ`.
 
 For `P = id` it is the exterior derivative. For `V = E × E` and `P` one of the two projections it is
-one of the operators `d'`, `d''` on superforms. Along the affine map `v ↦ x + P v` from `V` to `E`
-it becomes the exterior derivative of differential forms on `V`, from which it inherits
-`D_P ∘ D_P = 0` and the Leibniz rule. Since `D_P` is linear in `P`, polarizing `D_P ∘ D_P = 0` gives
-`D_P ∘ D_Q = -D_Q ∘ D_P` for all `P` and `Q`.
+one of the operators `d'`, `d''` on superforms. For a differentiable `ω`, the pullback of `D_P ω`
+along the affine map `v ↦ x + P v` from `V` to `E` is the exterior derivative of the differential
+form `v ↦ ω (x + P v)` on `V`. From this `D_P` inherits `D_P ∘ D_P = 0` on functions that are `C²`
+over `ℝ` or `ℂ`, or analytic over another field, and the Leibniz rule for differentiable functions
+over `ℝ`. Since `D_P` is linear in `P`, polarizing `D_P ∘ D_P = 0` gives `D_P ∘ D_Q = -D_Q ∘ D_P` on
+the same functions, for all `P` and `Q`.
 
 ## Main definitions
 
-* `TauCeti.extDerivAlong`: the exterior derivative `D_P` along a continuous linear map `P`.
+* `ContinuousLinearMap.extDerivAlong`: the exterior derivative `D_P` along a continuous linear map
+  `P`.
 
 ## Main results
 
-* `TauCeti.extDerivAlong_id`: `D_id` is the exterior derivative.
-* `TauCeti.extDerivAlong_extDerivAlong_self`, `TauCeti.extDerivAlong_anticomm`: `D_P ∘ D_P = 0` and
-  `D_P ∘ D_Q = -D_Q ∘ D_P`.
-* `TauCeti.extDerivAlong_pairedWedge`: the Leibniz rule.
-* `TauCeti.extDerivAlong_pullback`: compatibility with pullbacks.
-* `TauCeti.integral_extDerivAlong_eq_zero`: the integral of `D_P ω` vanishes if `ω` is `C¹` with
-  compact support.
-* `TauCeti.integral_pairedWedge_extDerivAlong`: integration by parts.
+* `ContinuousLinearMap.extDerivAlong_id`: `D_id` is the exterior derivative.
+* `ContinuousLinearMap.extDerivAlong_extDerivAlong_self`,
+  `ContinuousLinearMap.extDerivAlong_anticomm`: `D_P ∘ D_P = 0` and `D_P ∘ D_Q = -D_Q ∘ D_P`.
+* `ContinuousLinearMap.extDerivAlong_pairedWedge`: the Leibniz rule.
+* `DifferentiableAt.extDerivAlong_pullback`: compatibility with pullbacks.
+* `ContinuousLinearMap.integral_extDerivAlong_eq_zero`: the integral of `D_P ω` vanishes if `ω` is
+  `C¹` with compact support.
+* `ContinuousLinearMap.integral_pairedWedge_extDerivAlong`: integration by parts for `C¹` functions,
+  one of them compactly supported.
 -/
 
 public section
 
 noncomputable section
 
-open ContinuousAlternatingMap MeasureTheory
+open ContinuousAlternatingMap MeasureTheory TauCeti
 open scoped Topology
 
-namespace TauCeti
+namespace ContinuousLinearMap
 
 section Def
 
@@ -159,8 +166,8 @@ theorem _root_.HasCompactSupport.extDerivAlong (P : V →L[𝕜] E) (hω : HasCo
 
 /-! ### Comparison with the exterior derivative on `V` -/
 
-/-- Along the affine map `v ↦ x + P v`, the exterior derivative along `P` is the exterior derivative
-of a differential form on `V`. -/
+/-- If `ω` is differentiable at `x + P v`, then the exterior derivative of `ω` along `P` at this
+point is the exterior derivative at `v` of the differential form `w ↦ ω (x + P w)` on `V`. -/
 theorem extDeriv_comp_const_add (P : V →L[𝕜] E) {v : V} (hω : DifferentiableAt 𝕜 ω (x + P v)) :
     extDeriv (fun w ↦ ω (x + P w)) v = extDerivAlong P ω (x + P v) := by
   have h : HasFDerivAt (fun w ↦ x + P w) P v := P.hasFDerivAt.const_add x
@@ -200,12 +207,13 @@ theorem extDerivAlong_anticomm (P Q : V →L[𝕜] E) (hω : ContDiffAt 𝕜 r �
   exact eq_neg_of_add_eq_zero_left h
 
 /-- **The exterior derivative along a linear map commutes with pullbacks.** Let `f : E' → E` be
-differentiable at `x`, and `L : V' → V` a linear map such that `P ∘ L = f' ∘ P'`, where `f'` is the
-derivative of `f` at `x`. Then `D_P'` of the form `y ↦ L^* (ω (f y))` is `L^* (D_P ω)` at `f x`. -/
-theorem extDerivAlong_pullback {E' V' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
-    [NormedAddCommGroup V'] [NormedSpace 𝕜 V'] {P : V →L[𝕜] E} {P' : V' →L[𝕜] E'} {f : E' → E}
-    {f' : E' →L[𝕜] E} {L : V' →L[𝕜] V} {x : E'} (hω : DifferentiableAt 𝕜 ω (f x))
-    (hf : HasFDerivAt f f' x) (hL : P ∘L L = f' ∘L P') :
+differentiable at `x` and `ω` differentiable at `f x`, and let `L : V' → V` be a linear map such
+that `P ∘ L = f' ∘ P'`, where `f'` is the derivative of `f` at `x`. Then `D_P'` of the form
+`y ↦ L^* (ω (f y))` is `L^* (D_P ω)` at `f x`. -/
+theorem _root_.DifferentiableAt.extDerivAlong_pullback {E' V' : Type*}
+    [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [NormedAddCommGroup V'] [NormedSpace 𝕜 V']
+    {P : V →L[𝕜] E} {P' : V' →L[𝕜] E'} {f : E' → E} {f' : E' →L[𝕜] E} {L : V' →L[𝕜] V} {x : E'}
+    (hω : DifferentiableAt 𝕜 ω (f x)) (hf : HasFDerivAt f f' x) (hL : P ∘L L = f' ∘L P') :
     extDerivAlong P' (fun y ↦ (ω (f y)).compContinuousLinearMap L) x =
       (extDerivAlong P ω (f x)).compContinuousLinearMap L := by
   have h : HasFDerivAt (fun y ↦ (ω (f y)).compContinuousLinearMap L)
@@ -213,9 +221,24 @@ theorem extDerivAlong_pullback {E' V' : Type*} [NormedAddCommGroup E'] [NormedSp
     simpa only [Function.comp_def, compContinuousLinearMapCLM_apply] using
       (compContinuousLinearMapCLM (𝕜 := 𝕜) (F := F) (ι := Fin n) L).hasFDerivAt.comp x
         (hω.hasFDerivAt.comp x hf)
-  ext v
-  have hP (w : V') : P (L w) = f' (P' w) := DFunLike.congr_fun hL w
-  simp +unfoldPartialApp [extDerivAlong_apply, h.fderiv, hP, Fin.removeNth, Function.comp_def]
+  rw [extDerivAlong, h.fderiv, ContinuousLinearMap.comp_assoc, ContinuousLinearMap.comp_assoc, ← hL,
+    ← ContinuousLinearMap.comp_assoc (fderiv 𝕜 ω (f x)), extDerivAlong,
+    alternatizeUncurryFin_compContinuousLinearMap]
+
+/-- If the linear map `L` multiplies the values of `ω` near `x` by `c`, and `P ∘ L = d • P`, then
+`L` multiplies the exterior derivative of `ω` along `P` at `x` by `d * c`. No differentiability is
+needed: if `ω` is not differentiable at `x`, then both sides vanish. -/
+theorem extDerivAlong_compContinuousLinearMap_eq_smul {P : V →L[𝕜] E} {L : V →L[𝕜] V} {c d : 𝕜}
+    (hc : ∀ᶠ y in 𝓝 x, (ω y).compContinuousLinearMap L = c • ω y) (hL : P ∘L L = d • P) :
+    (extDerivAlong P ω x).compContinuousLinearMap L = (d * c) • extDerivAlong P ω x := by
+  by_cases hω : DifferentiableAt 𝕜 ω x
+  · have h := hω.extDerivAlong_pullback (P' := d • P) (f := id) (hasFDerivAt_id x)
+      (by simpa using hL)
+    simp only [id_eq] at h
+    rw [← h, Filter.EventuallyEq.extDerivAlong_eq _ hc, extDerivAlong_smul_left,
+      extDerivAlong_fun_const_smul, smul_smul]
+  · ext v
+    simp [extDerivAlong_apply, fderiv_zero_of_not_differentiableAt hω]
 
 end Def
 
@@ -272,14 +295,15 @@ theorem integral_extDerivAlong_eq_zero (P : V →L[ℝ] E) (hω : ContDiff ℝ 1
   rw [integral_fderiv_eq_zero_of_hasCompactSupport hω hc, _root_.map_zero] at h
   simpa [extDerivAlongCLM_apply_fderiv] using h
 
-/-- **Integration by parts for the exterior derivative along a linear map.** If `φ` has degree `k`
-and `ψ` has compact support, then the coefficients of `φ ∧ D_P ψ` have the integrals of those of
+/-- **Integration by parts for the exterior derivative along a linear map.** If `ψ` is `C¹` with
+compact support and `φ`, of degree `k`, is `C¹` at every point of the support of `ψ`, then the
+coefficients of `φ ∧ D_P ψ` have the integrals of those of
 `(-1) ^ (k + 1) • D_P φ ∧ ψ`. The degrees `k + 1 + l` and `k + (l + 1)` are identified with
 `k + l + 1` by `Fin.cast`. -/
 theorem integral_pairedWedge_extDerivAlong {F₁ F₂ : Type*} [NormedAddCommGroup F₁]
     [NormedSpace ℝ F₁] [NormedAddCommGroup F₂] [NormedSpace ℝ F₂] {k l : ℕ} (P : V →L[ℝ] E)
     (B : F₁ →L[ℝ] F₂ →L[ℝ] F) {φ : E → V [⋀^Fin k]→L[ℝ] F₁} {ψ : E → V [⋀^Fin l]→L[ℝ] F₂}
-    (hφ : ContDiff ℝ 1 φ) (hψ : ContDiff ℝ 1 ψ) (hc : HasCompactSupport ψ)
+    (hφ : ∀ x ∈ tsupport ψ, ContDiffAt ℝ 1 φ x) (hψ : ContDiff ℝ 1 ψ) (hc : HasCompactSupport ψ)
     (v : Fin (k + l + 1) → V) :
     ∫ x, pairedWedge B B.continuous₂ (φ x) (extDerivAlong P ψ x)
         (v ∘ Fin.cast (show k + (l + 1) = k + l + 1 by omega)) ∂μ =
@@ -287,23 +311,35 @@ theorem integral_pairedWedge_extDerivAlong {F₁ F₂ : Type*} [NormedAddCommGro
         (v ∘ Fin.cast (show k + 1 + l = k + l + 1 by omega)) ∂μ := by
   rcases hc.eq_zero_or_finiteDimensional ℝ hψ.continuous with rfl | _
   · simp
-  have hw : ContDiff ℝ 1 fun x ↦ pairedWedge B B.continuous₂ (φ x) (ψ x) :=
-    contDiff_const.pairedWedge hφ hψ
+  -- A globally `C¹` function `Φ` equal to `φ` near the support of `ψ` gives the same integrands.
+  obtain ⟨Φ, hΦ, -, hΦφ⟩ := hc.isCompact.exists_contDiff_eventuallyEq 1 hφ
+  have hΦ₁ (x : E) : pairedWedge B B.continuous₂ (φ x) (extDerivAlong P ψ x) =
+      pairedWedge B B.continuous₂ (Φ x) (extDerivAlong P ψ x) := by
+    by_cases hx : x ∈ tsupport ψ
+    · rw [(hΦφ x hx).eq_of_nhds]
+    · simp [(notMem_tsupport_iff_eventuallyEq.1 hx).extDerivAlong_eq P]
+  have hΦ₂ (x : E) : pairedWedge B B.continuous₂ (extDerivAlong P φ x) (ψ x) =
+      pairedWedge B B.continuous₂ (extDerivAlong P Φ x) (ψ x) := by
+    by_cases hx : x ∈ tsupport ψ
+    · rw [(hΦφ x hx).extDerivAlong_eq P]
+    · simp [image_eq_zero_of_notMem_tsupport hx]
+  simp only [hΦ₁, hΦ₂]
+  have hw : ContDiff ℝ 1 fun x ↦ pairedWedge B B.continuous₂ (Φ x) (ψ x) :=
+    contDiff_const.pairedWedge hΦ hψ
   have h0 := integral_extDerivAlong_eq_zero (μ := μ) P hw
     (hc.pairedWedge_left (μ := fun _ ↦ B)) v
-  simp only [extDerivAlong_pairedWedge P B (hφ.differentiable one_ne_zero _)
+  simp only [extDerivAlong_pairedWedge P B (hΦ.differentiable one_ne_zero _)
     (hψ.differentiable one_ne_zero _)] at h0
-  have h1 := integrable_pairedWedge_apply (μ := μ) B
+  have h1 := B.integrable_pairedWedge_apply (μ := μ)
     (v ∘ Fin.cast (show k + 1 + l = k + l + 1 by omega))
-    (hφ.extDerivAlong P (s := 0) (by simp)).continuous hψ.continuous hc
-  have h2 := integrable_pairedWedge_apply (μ := μ) B
-    (v ∘ Fin.cast (show k + (l + 1) = k + l + 1 by omega)) hφ.continuous
+    (hΦ.extDerivAlong P (s := 0) (by simp)).continuous hψ.continuous hc
+  have h2 := B.integrable_pairedWedge_apply (μ := μ)
+    (v ∘ Fin.cast (show k + (l + 1) = k + l + 1 by omega)) hΦ.continuous
     (hψ.extDerivAlong P (s := 0) (by simp)).continuous (hc.extDerivAlong P)
   rw [integral_add h1 (h2.fun_smul _), integral_smul] at h0
-  rcases neg_one_pow_eq_or ℝ k with hk | hk <;> rw [hk] at h0 <;> rw [pow_succ, hk]
-  · linear_combination (norm := module) h0
-  · linear_combination (norm := module) -h0
+  simpa [neg_one_pow_smul_neg_one_pow_smul, pow_succ] using
+    congrArg ((-1 : ℝ) ^ k • ·) (eq_neg_of_add_eq_zero_right h0)
 
 end Integral
 
-end TauCeti
+end ContinuousLinearMap

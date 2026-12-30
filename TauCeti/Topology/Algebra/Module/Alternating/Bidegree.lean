@@ -9,6 +9,7 @@ public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.Topology.Algebra.Module.Equiv.Prod
 public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
+import Mathlib.Algebra.DirectSum.Decomposition
 import Mathlib.Algebra.Polynomial.Roots
 
 /-!
@@ -16,10 +17,12 @@ import Mathlib.Algebra.Polynomial.Roots
 
 An alternating form `φ` on a product `E₁ × E₂` has *bidegree `(p, q)`* if it vanishes on every
 family of vectors lying in `E₁ × 0` or `0 × E₂`, unless exactly `p` of them are taken from the
-first factor and `q` from the second. The forms of bidegree `(p, q)` are the image of
-`Λ^p E₁^* ⊗ Λ^q E₂^*` in `Λ^(p + q) (E₁ × E₂)^*`. This file defines the submodule
-`ContinuousAlternatingMap.bidegree` of these forms and proves that every form is uniquely the sum of
-its components of bidegree `(p, n - p)`.
+first factor and `q` from the second. This is defined for modules over any commutative semiring and
+forms with values in any module. For scalar-valued forms on finite-dimensional real vector spaces,
+the forms of bidegree `(p, q)` are the image of `Λ^p E₁^* ⊗ Λ^q E₂^*` in `Λ^(p + q) (E₁ × E₂)^*`.
+This file defines the submodule
+`ContinuousAlternatingMap.bidegree` of the forms of bidegree `(p, q)` and proves that every form is
+uniquely the sum of its components of bidegree `(p, n - p)`.
 
 Forms of bidegree `(p, q)` scale by `s ^ p * t ^ q` under `(x, y) ↦ (s • x, t • y)`. Over an
 infinite field this characterizes them.
@@ -33,6 +36,8 @@ infinite field this characterizes them.
 ## Main results
 
 * `ContinuousAlternatingMap.sum_bidegreeComponent`: a form is the sum of its components.
+* `ContinuousAlternatingMap.bidegreeComponent_bidegreeComponent`: the projections to the components
+  are complementary idempotents.
 * `ContinuousAlternatingMap.isInternal_bidegree`: the `n`-forms are the direct sum of the forms of
   bidegree `(p, n - p)`.
 * `ContinuousAlternatingMap.mem_bidegree_iff_forall_smul`: the characterization by scaling.
@@ -111,16 +116,11 @@ theorem compContinuousLinearMap_prodComm_mem_bidegree {φ : (E₁ × E₂) [⋀^
 omit [ContinuousAdd F] [ContinuousConstSMul R F] in
 /-- Scaling the vectors of `E₁ × 0` by `s` and those of `0 × E₂` by `t` multiplies the value of a
 form by `s` to the number of the former times `t` to the number of the latter. -/
-private theorem map_piecewise_smul_smul (φ : (E₁ × E₂) [⋀^ι]→L[R] F) (s t : R) (u : Finset ι)
-    (v : ι → E₁) (w : ι → E₂) :
+private theorem map_piecewise_prod_smul_smul (φ : (E₁ × E₂) [⋀^ι]→L[R] F) (s t : R)
+    (u : Finset ι) (v : ι → E₁) (w : ι → E₂) :
     φ (u.piecewise (fun i ↦ (s • v i, 0)) fun i ↦ (0, t • w i)) =
       (s ^ #u * t ^ #uᶜ) • φ (u.piecewise (fun i ↦ (v i, 0)) fun i ↦ (0, w i)) := by
-  have h := φ.map_smul_univ (fun i ↦ if i ∈ u then s else t)
-    (u.piecewise (fun i ↦ (v i, 0)) fun i ↦ (0, w i))
-  rw [prod_ite, prod_const, prod_const, filter_mem_eq_inter, univ_inter, filter_notMem_eq_sdiff,
-    ← compl_eq_univ_sdiff] at h
-  rw [← h]
-  congr 1 with i <;> by_cases hi : i ∈ u <;> simp [hi]
+  simpa using φ.map_piecewise_smul_smul s t u (fun i ↦ (v i, 0)) fun i ↦ (0, w i)
 
 /-- A form of bidegree `(p, q)` is multiplied by `s ^ p * t ^ q` when the first factor is scaled by
 `s` and the second by `t`. -/
@@ -134,39 +134,26 @@ theorem compContinuousLinearMap_smul_of_mem_bidegree [ContinuousConstSMul R E₁
   rw [compContinuousLinearMap_apply, smul_apply, apply_eq_sum_piecewise φ v,
     apply_eq_sum_piecewise φ, smul_sum]
   refine sum_congr rfl fun u _ ↦ ?_
-  have h := map_piecewise_smul_smul φ s t u (fun i ↦ (v i).1) fun i ↦ (v i).2
+  have h := map_piecewise_prod_smul_smul φ s t u (fun i ↦ (v i).1) fun i ↦ (v i).2
   by_cases hu : #u = p ∧ #uᶜ = q
   · simpa [hu.1, hu.2] using h
   · simp [hφ u _ _ hu]
 
-end Semiring
-
-section Component
-
-variable {R E₁ E₂ F ι : Type*} [CommRing R]
-  [AddCommGroup E₁] [Module R E₁] [TopologicalSpace E₁]
-  [AddCommGroup E₂] [Module R E₂] [TopologicalSpace E₂]
-  [AddCommGroup F] [Module R F] [TopologicalSpace F] [ContinuousAdd F]
-  [ContinuousConstSMul R F] [Fintype ι] [DecidableEq ι] {p q : ℕ}
+/-! ### The components of a form -/
 
 omit [ContinuousAdd F] [ContinuousConstSMul R F] [Fintype ι] in
-/-- Exchanging two equal vectors changes the sign of the value of a form on the family of
-components attached to a set of indices. -/
-private theorem map_piecewise_map_swap (φ : (E₁ × E₂) [⋀^ι]→L[R] F) {v : ι → E₁ × E₂} {i j : ι}
-    (hv : v i = v j) (hij : i ≠ j) (s : Finset ι) :
-    φ ((s.map (Equiv.swap i j).toEmbedding).piecewise (fun i ↦ ((v i).1, 0))
-        fun i ↦ (0, (v i).2)) =
-      -φ (s.piecewise (fun i ↦ ((v i).1, 0)) fun i ↦ (0, (v i).2)) := by
-  rw [← coe_toAlternatingMap, ← AlternatingMap.map_swap _ _ hij]
-  congr 1 with k
+/-- Exchanging the two indices of equal vectors turns the value of a form on the family of
+components attached to a set of indices into its additive inverse. -/
+private theorem map_piecewise_add_map_swap (φ : (E₁ × E₂) [⋀^ι]→L[R] F) {v : ι → E₁ × E₂}
+    {i j : ι} (hv : v i = v j) (hij : i ≠ j) (s : Finset ι) :
+    φ (s.piecewise (fun i ↦ ((v i).1, 0)) fun i ↦ (0, (v i).2)) +
+      φ ((s.map (Equiv.swap i j).toEmbedding).piecewise (fun i ↦ ((v i).1, 0))
+        fun i ↦ (0, (v i).2)) = 0 := by
+  rw [← φ.toAlternatingMap.map_add_swap (s.piecewise _ _) hij, coe_toAlternatingMap]
+  congr 2 with k
   all_goals
-    have hk : v (Equiv.swap i j k) = v k := by
-      rcases eq_or_ne k i with rfl | hki
-      · simp [hv]
-      rcases eq_or_ne k j with rfl | hkj
-      · simp [hv]
-      rw [Equiv.swap_apply_of_ne_of_ne hki hkj]
-    by_cases hs : Equiv.swap i j k ∈ s <;> simp [mem_map_equiv, hs, hk]
+    by_cases hs : Equiv.swap i j k ∈ s <;>
+      simp [mem_map_equiv, hs, Equiv.apply_swap_eq_self hv k]
 
 omit [Fintype ι] in
 /-- Replacing the vectors indexed by `s` by their first component and the others by their second
@@ -192,7 +179,7 @@ def bidegreeComponent (p : ℕ) :
         have hsum : ∑ s ∈ powersetCard p univ,
             φ (s.piecewise (fun k ↦ ((v k).1, 0)) fun k ↦ (0, (v k).2)) = 0 := by
           refine sum_involution (fun s _ ↦ s.map (Equiv.swap i j).toEmbedding)
-            (fun s _ ↦ by rw [map_piecewise_map_swap φ hv hij, add_neg_cancel])
+            (fun s _ ↦ map_piecewise_add_map_swap φ hv hij s)
             (fun s _ hs heq ↦ hs ?_) (fun s hs ↦ by simpa using hs)
             fun s _ ↦ by ext k; simp [mem_map_equiv]
           -- A set stable under the exchange contains both or neither of the two indices.
@@ -271,29 +258,52 @@ theorem bidegreeComponent_of_mem_bidegree_of_ne {φ : (E₁ × E₂) [⋀^ι]→
   refine sum_eq_zero fun s hs ↦ hφ s _ _ fun h ↦ hp ?_
   rw [← h.1, (mem_powersetCard.1 hs).2]
 
+/-- There are no components of bidegree `(p, n - p)` for `p > n`. -/
+@[simp]
+theorem bidegreeComponent_of_card_lt {p : ℕ} (hp : Fintype.card ι < p)
+    (φ : (E₁ × E₂) [⋀^ι]→L[R] F) : bidegreeComponent p φ = 0 := by
+  ext v
+  rw [bidegreeComponent_apply, powersetCard_eq_empty.2 (by simpa using hp), sum_empty, zero_apply]
+
+/-- The projections to the components are complementary idempotents. -/
+@[simp]
+theorem bidegreeComponent_bidegreeComponent (p p' : ℕ) (φ : (E₁ × E₂) [⋀^ι]→L[R] F) :
+    bidegreeComponent p' (bidegreeComponent p φ) =
+      if p' = p then bidegreeComponent p φ else 0 := by
+  rcases lt_or_ge (Fintype.card ι) p with hp | hp
+  · simp [hp]
+  have h := bidegreeComponent_mem_bidegree (Nat.add_sub_cancel' hp) φ
+  split_ifs with hpp
+  · rw [hpp, bidegreeComponent_of_mem_bidegree h]
+  · exact bidegreeComponent_of_mem_bidegree_of_ne h hpp
+
 variable (R E₁ E₂ F ι) in
 /-- **The bigrading of the alternating forms on a product.** The `n`-forms on `E₁ × E₂` are the
 direct sum of the forms of bidegree `(p, n - p)`, for `0 ≤ p ≤ n`. -/
 theorem isInternal_bidegree :
     DirectSum.IsInternal fun p : Fin (Fintype.card ι + 1) ↦
       bidegree R E₁ E₂ F ι p (Fintype.card ι - p) := by
-  have : IsTopologicalAddGroup F :=
-    { continuous_neg := by simpa using continuous_const_smul (T := F) (-1 : R) }
-  refine DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top (fun p ↦ ?_) ?_
-  · refine Submodule.disjoint_def.2 fun φ hφ hφ' ↦ ?_
-    have hle : ⨆ (p' : Fin (Fintype.card ι + 1)) (_ : p' ≠ p),
-        bidegree R E₁ E₂ F ι p' (Fintype.card ι - p') ≤ (bidegreeComponent (p : ℕ)).ker :=
-      iSup₂_le fun p' hp' ψ hψ ↦
-        bidegreeComponent_of_mem_bidegree_of_ne hψ (Fin.val_ne_of_ne hp'.symm)
-    rw [← bidegreeComponent_of_mem_bidegree hφ]
-    exact hle hφ'
-  · refine eq_top_iff.2 fun φ _ ↦ ?_
-    rw [← sum_bidegreeComponent φ]
-    refine Submodule.sum_mem _ fun p hp ↦ ?_
-    have hp' := mem_range.1 hp
-    exact Submodule.mem_iSup_of_mem ⟨p, hp'⟩ (bidegreeComponent_mem_bidegree (by omega) φ)
+  -- The inverse of the sum map sends a form to the family of its components.
+  let d (p : Fin (Fintype.card ι + 1)) : ((E₁ × E₂) [⋀^ι]→L[R] F) →ₗ[R]
+      bidegree R E₁ E₂ F ι p (Fintype.card ι - p) :=
+    (bidegreeComponent (p : ℕ)).codRestrict _ (bidegreeComponent_mem_bidegree (by omega))
+  refine (DirectSum.Decomposition.ofLinearMap _
+    (∑ p, DirectSum.lof R _ (fun p : Fin (Fintype.card ι + 1) ↦
+      bidegree R E₁ E₂ F ι p (Fintype.card ι - p)) p ∘ₗ d p) ?_ ?_).isInternal
+  · ext1 φ
+    simp only [d, LinearMap.comp_apply, LinearMap.sum_apply, _root_.map_sum,
+      DirectSum.coeLinearMap_lof, LinearMap.codRestrict_apply, LinearMap.id_apply]
+    rw [Fin.sum_univ_eq_sum_range (bidegreeComponent · φ), sum_bidegreeComponent]
+  · ext p φ : 2
+    simp only [LinearMap.comp_apply, LinearMap.sum_apply, DirectSum.coeLinearMap_lof,
+      LinearMap.id_apply]
+    rw [sum_eq_single_of_mem p (mem_univ p) fun p' _ hp' ↦ ?_]
+    · congr 1
+      exact Subtype.ext (bidegreeComponent_of_mem_bidegree φ.property)
+    · rw [show d p' φ = 0 from Subtype.ext <|
+        bidegreeComponent_of_mem_bidegree_of_ne φ.property (Fin.val_ne_of_ne hp'), _root_.map_zero]
 
-end Component
+end Semiring
 
 section Scaling
 
@@ -313,7 +323,7 @@ theorem mem_bidegree_iff_forall_smul {φ : (E₁ × E₂) [⋀^ι]→L[𝕜] F} 
   by_contra h0
   have key (s t : 𝕜) : s ^ #u * t ^ #uᶜ = s ^ p * t ^ q := by
     refine smul_left_injective 𝕜 h0 ?_
-    simp only [← map_piecewise_smul_smul]
+    simp only [← map_piecewise_prod_smul_smul]
     rw [← smul_apply, ← h, compContinuousLinearMap_apply]
     congr 1 with i <;> by_cases hi : i ∈ u <;> simp [hi]
   have hpow {a b : ℕ} (hab : ∀ s : 𝕜, s ^ a = s ^ b) : a = b := by
