@@ -132,7 +132,7 @@ theorem equivOfSimplicialMaps_apply (o : CoherentOrientation K) (c : Realization
 
 /-- In the transported orientation, the successor of an image vertex is the image of the
 original successor. -/
-@[simp]
+@[simp↓]
 theorem equivOfSimplicialMaps_apply_val (o : CoherentOrientation K) (c : RealizationCell K 2)
     (x : ↥c.val.val) :
     ((equivOfSimplicialMaps f g hgf hfg o).val (cellEquiv f g hgf hfg 2 c)
