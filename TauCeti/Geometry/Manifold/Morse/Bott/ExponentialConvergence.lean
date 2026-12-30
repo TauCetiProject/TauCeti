@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Bott.Family
 public import TauCeti.Geometry.Manifold.Morse.Bott.Lemma
 public import TauCeti.Geometry.Manifold.Morse.ExponentialConvergence
-import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Topology.Maps.Proper.LocallyCompact
 
 /-!

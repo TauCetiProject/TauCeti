@@ -15,7 +15,7 @@ import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.Order.Interval.Basic
 
 /-!
-# A uniform rate of exponential convergence near a compact critical set
+# A uniform rate of exponential convergence near a compact subset of a level set
 
 Let `f` be a function on a real Hilbert space and `K` a compact set on which `f = b` and near
 which `f` is differentiable. One example is a compact piece of a Morse–Bott critical manifold.
@@ -52,15 +52,15 @@ The trajectory converges to a point `p`
 `‖γ t - p‖ ≤ 2 * √(e(T) / lam) * exp (-(lam / 2 * (t - T)))`
 
 (`IsIntegralCurveOn.exists_tendsto_atTop_and_norm_sub_le_mul_exp`). The constants depend only on
-`lam` and the energy at time `T`.
+`lam` and the energy excess at time `T`.
 
-## Trapping near a compact critical set
+## Trapping near a compact subset of a level set
 
-The length bound also keeps trajectories near `K`. A trajectory starting close to `K`, with
-energy so small that its length is less than the distance to the boundary of the region where the
-inequality holds, never leaves that region
-(`IsIntegralCurveOn.mapsTo_thickening_of_mul_sub_le_norm_gradient_sq`), so the explicit estimate
-applies to it for all times. Hence
+A continuous trajectory on `[T, ∞)` with the equation and energy floor `b` on `(T, ∞)` stays
+near `K` if it starts close enough and its initial energy excess is small enough. Indeed,
+the displacement bound prevents a first exit from a thickening on which `f` is differentiable
+and the forward inequality holds
+(`IsIntegralCurveOn.mapsTo_thickening_of_mul_sub_le_norm_gradient_sq`). Hence
 (`IsCompact.exists_forall_mapsTo_and_norm_sub_le_mul_exp`) there are `κ, C > 0` and a
 neighbourhood `W` of `K` such that every continuous curve on `[T, ∞)` with `γ T ∈ W`
 solving the negative gradient equation with `f ∘ γ ≥ b` on `(T, ∞)` stays in a prescribed
@@ -68,24 +68,29 @@ neighbourhood of `K` and converges to a point `p` with
 
 `‖γ t - p‖ ≤ C * √(f (γ T) - b) * exp (-(κ * (t - T)))` for all `t ≥ T`.
 
-Every trajectory converging to a point of `K` eventually enters `W`, so all of them converge at
-the rate `κ` (`IsCompact.exists_pos_forall_norm_sub_le_mul_exp_atTop`), and by reversing time all
-trajectories emanating from `K` do as well
+A negative gradient trajectory converging to a point of `K` as `t → +∞` eventually enters
+`W`, so the forward inequality gives a uniform exponential rate for all such trajectories
+(`IsCompact.exists_pos_forall_norm_sub_le_mul_exp_atTop`). Reversing time and negating `f`
+gives the corresponding rate as `t → -∞` under the backward inequality
 (`IsCompact.exists_pos_forall_norm_sub_le_mul_exp_atBot`).
 
 ## Main results
 
 * `IsIntegralCurveOn.sub_le_mul_exp_of_mul_sub_le_norm_gradient_sq`: exponential energy
-  comparison on a finite segment, assuming only energy continuity at the endpoints.
+  comparison under the forward inequality on the interior of a finite segment, assuming
+  differentiability along the solution there and continuity of the energy up to the endpoints.
 * `IsIntegralCurveOn.exists_tendsto_atTop_and_norm_sub_le_mul_exp`: exponential convergence with
-  explicit constants depending only on the Łojasiewicz constant and the initial energy.
-* `IsIntegralCurveOn.mapsTo_thickening_of_mul_sub_le_norm_gradient_sq`: a trajectory whose
-  Łojasiewicz length bound is smaller than its distance to the boundary of a thickening stays in it.
-* `IsCompact.exists_forall_mapsTo_and_norm_sub_le_mul_exp`: trajectories entering a neighbourhood
-  of a compact critical set stay near it and converge with uniform constants.
+  explicit constants depending on the positive square-gradient multiplier and initial energy
+  excess, under the forward-ray hypotheses above.
+* `IsIntegralCurveOn.mapsTo_thickening_of_mul_sub_le_norm_gradient_sq`: under the trapping
+  hypotheses above, the displacement bound keeps the trajectory inside the thickening.
+* `IsCompact.exists_forall_mapsTo_and_norm_sub_le_mul_exp`: under the forward square-gradient
+  inequality near `K`, trajectories starting near `K` with energy at least `b` stay close and
+  converge with uniform constants.
 * `IsCompact.exists_pos_forall_norm_sub_le_mul_exp_atTop`,
   `IsCompact.exists_pos_forall_norm_sub_le_mul_exp_atBot`: one rate `κ > 0` of exponential
-  convergence for all trajectories ending on, or emanating from, a compact critical set.
+  convergence for trajectories ending on or emanating from `K`, assuming the corresponding
+  signed square-gradient inequality near each point of `K`.
 
 ## References
 
@@ -110,10 +115,10 @@ namespace IsIntegralCurveOn
 
 section Explicit
 
-/-- **Exponential energy comparison on a finite segment.** Assume the energy is continuous on
+/-- **Energy comparison on a finite segment.** Let `T ≤ t` and suppose the energy is continuous on
 `[T, t]`. On `(T, t)` let `γ` solve the negative gradient equation, with `f` differentiable along
-the trajectory and `lam * (f - b) ≤ ‖∇ f‖ ^ 2`. Then the energy above `b` at `t` is bounded by
-its initial value times `exp (-(lam * (t - T)))`. -/
+the trajectory and `lam * (f - b) ≤ ‖∇ f‖ ^ 2`. Then `f (γ t) - b` is bounded above by
+its initial value times `exp (-(lam * (t - T)))`. No sign assumption on `lam` is needed. -/
 theorem sub_le_mul_exp_of_mul_sub_le_norm_gradient_sq {t : ℝ}
     (hγ : IsIntegralCurveOn γ (fun _ x ↦ -∇ f x) (Ioo T t))
     (hfc : ContinuousOn (f ∘ γ) (Icc T t))
@@ -163,20 +168,20 @@ theorem exists_tendsto_atTop_and_norm_sub_le_mul_exp (hfc : ContinuousOn (f ∘ 
     _ ≤ 2 / √lam * (√(f (γ T) - b) * Real.exp (-(lam / 2 * (t - T)))) := by gcongr
     _ = 2 * (√(f (γ T) - b) / √lam) * Real.exp (-(lam / 2 * (t - T))) := by ring
 
-/-- **Trapping by the Łojasiewicz length bound.** Let `lam * (f - b) ≤ ‖∇ f‖ ^ 2` hold, and `f` be
-differentiable, on the `δ`-thickening of a set `K`. A continuous curve on `[T, ∞)` solving the
-negative gradient equation with `f ≥ b` on `(T, ∞)`, starting in the `r`-thickening of `K` with
-`r + 2 * √((f (γ T) - b) / lam) ≤ δ`, never leaves the `δ`-thickening: as long as it stays
-there, its length is at most `2 * √((f (γ T) - b) / lam)`. This is the counterpart, for a single
-trajectory defined on a half-line, of `Flow.dist_apply_le_of_infDist_lt` for flows. -/
+/-- **Trapping by the Łojasiewicz displacement bound.** For `lam > 0`, let `f` be differentiable
+and satisfy `lam * (f - b) ≤ ‖∇ f‖ ^ 2` on the `δ`-thickening of `K`. Suppose `γ` is continuous
+on `[T, ∞)` and solves the negative gradient equation with `f ≥ b` on `(T, ∞)`. If `γ T` lies
+in the `r`-thickening of `K` and `r + 2 * √((f (γ T) - b) / lam) ≤ δ`, then `γ` stays in the
+`δ`-thickening. Until a first exit its distance to `γ T` is at most `2 * √((f (γ T) - b) / lam)`.
+This is the single-trajectory counterpart of `Flow.dist_apply_le_of_infDist_lt` for flows. -/
 theorem mapsTo_thickening_of_mul_sub_le_norm_gradient_sq {K : Set E} {r δ : ℝ} (hlam : 0 < lam)
     (hK : ∀ x ∈ thickening δ K, lam * (f x - b) ≤ ‖∇ f x‖ ^ 2 ∧ DifferentiableAt ℝ f x)
     (hb : ∀ t ∈ Ioi T, b ≤ f (γ t)) (hT : γ T ∈ thickening r K)
     (hr : r + 2 * √((f (γ T) - b) / lam) ≤ δ) : MapsTo γ (Ici T) (thickening δ K) := by
   set ρ := 2 * √((f (γ T) - b) / lam) with hρdef
   obtain ⟨z, hzK, hz⟩ := mem_thickening_iff.1 hT
-  -- While the trajectory stays in the thickening, the length bound keeps it within `ρ` of `γ T`.
-  have hlength : ∀ u ∈ Ici T, Icc T u ⊆ γ ⁻¹' thickening δ K → ‖γ u - γ T‖ ≤ ρ := by
+  -- While the trajectory stays in the thickening, its distance to `γ T` is at most `ρ`.
+  have hdisp : ∀ u ∈ Ici T, Icc T u ⊆ γ ⁻¹' thickening δ K → ‖γ u - γ T‖ ≤ ρ := by
     intro u hu hsub
     have hcont : ContinuousOn γ (Icc T u) := hγc.mono Icc_subset_Ici_self
     refine (norm_sub_le_of_lojasiewicz (θ := 1 / 2) (c := √lam) hu
@@ -208,7 +213,7 @@ theorem mapsTo_thickening_of_mul_sub_le_norm_gradient_sq {K : Set E} {r δ : ℝ
       Ico_subset_Ici_self).mem_closure (by rw [closure_Ico hTs.ne]; exact right_mem_Icc.2 hTs.le)
       fun u hu ↦ ?_)
     rw [mem_closedBall, dist_eq_norm]
-    exact hlength u hu.1 fun v hv ↦ hbefore v ⟨hv.1, hv.2.trans_lt hu.2⟩
+    exact hdisp u hu.1 fun v hv ↦ hbefore v ⟨hv.1, hv.2.trans_lt hu.2⟩
   refine hsout (mem_thickening_iff.2 ⟨z, hzK, ?_⟩)
   rw [mem_closedBall] at hclose
   linarith [dist_triangle (γ s) (γ T) z]
@@ -221,14 +226,12 @@ namespace IsCompact
 
 variable {K : Set E}
 
-/-- **Trapping and uniform exponential convergence near a compact critical set.** Let `K` be a
-compact set on which `f = b`, near which `f` is differentiable, and near each point `p` of which
-Łojasiewicz's inequality `lam * (f x - f p) ≤ ‖∇ f x‖ ^ 2` holds for some `lam > 0`. For every
-neighbourhood `U` of `K` there are `κ, C > 0` and a neighbourhood `W` of `K` such that every
-continuous curve `γ` on `[T, ∞)` with `γ T ∈ W` that solves the negative gradient equation with
-`f ∘ γ ≥ b` on `(T, ∞)` stays in `U` and
-converges to a point `p` with `‖γ t - p‖ ≤ C * √(f (γ T) - b) * exp (-(κ * (t - T)))` for every
-`t ≥ T`. -/
+/-- **Trapping and uniform exponential convergence.** Let `K` be compact with `f = b` on `K`
+and `f` differentiable near `K`. For each `p ∈ K` suppose there is a `lam > 0` such that
+`lam * (f x - f p) ≤ ‖∇ f x‖ ^ 2` near `p`. For each neighbourhood `U` of `K` there are `κ, C > 0`
+and a neighbourhood `W` of `K` such that every continuous curve `γ` on `[T, ∞)` with `γ T ∈ W`
+that solves the negative gradient equation with `f ∘ γ ≥ b` on `(T, ∞)` stays in `U` and converges
+to a point `p` with `‖γ t - p‖ ≤ C * √(f (γ T) - b) * exp (-(κ * (t - T)))` for every `t ≥ T`. -/
 theorem exists_forall_mapsTo_and_norm_sub_le_mul_exp (hK : IsCompact K) {U : Set E}
     (hU : U ∈ 𝓝ˢ K) (hfK : ∀ p ∈ K, f p = b) (hdiff : ∀ᶠ x in 𝓝ˢ K, DifferentiableAt ℝ f x)
     (hloj : ∀ p ∈ K, ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * (f x - f p) ≤ ‖∇ f x‖ ^ 2) :
@@ -249,28 +252,25 @@ theorem exists_forall_mapsTo_and_norm_sub_le_mul_exp (hK : IsCompact K) {U : Set
   have hsigned := hloj.mono fun _ hx ↦
     (mul_le_mul_of_nonneg_left (le_max_left _ _) hlam.le).trans hx
   -- A thickening of `K` on which the inequality holds, `f` is differentiable and which lies in `U`.
-  obtain ⟨O, hO, hKO, hOV⟩ := mem_nhdsSet_iff_exists.1 ((hsigned.and hdiff).and hU)
-  obtain ⟨δ, hδ, hδO⟩ := hK.exists_thickening_subset_open hO hKO
-  have hδV : ∀ x ∈ thickening (δ / 2) K,
-      (lam * (f x - b) ≤ ‖∇ f x‖ ^ 2 ∧ DifferentiableAt ℝ f x) ∧ x ∈ U := fun x hx ↦
-    hOV (hδO (thickening_mono (by linarith) _ hx))
-  -- Start within `δ / 4` of `K`, with energy so small that the length bound is below `δ / 4`.
-  set ε : ℝ := lam * (δ / 8) ^ 2 with hεdef
+  obtain ⟨δ, hδ, hδV⟩ := (Metric.hasBasis_nhdsSet_thickening hK).eventually_iff.mp
+    ((hsigned.and hdiff).and hU)
+  -- Reserve half the radius for the initial distance and half for the displacement bound.
+  set ε : ℝ := lam * (δ / 4) ^ 2 with hεdef
   have hfε : {x | f x < b + ε} ∈ 𝓝ˢ K := mem_nhdsSet_iff_forall.2 fun p hp ↦
     ((hdiff.self_of_nhdsSet p hp).continuousAt.eventually_lt continuousAt_const
       (by rw [hfK p hp]; linarith [show 0 < ε by positivity]))
   refine ⟨lam / 2, by positivity, 2 / √lam, by positivity,
-    thickening (δ / 4) K ∩ {x | f x < b + ε},
+    thickening (δ / 2) K ∩ {x | f x < b + ε},
     inter_mem (thickening_mem_nhdsSet K (by positivity)) hfε, fun {γ T} hγ hγc hT hb ↦ ?_⟩
   have hTε : f (γ T) - b < ε := by
     have : f (γ T) < b + ε := hT.2
     linarith
-  have hρ : 2 * √((f (γ T) - b) / lam) ≤ δ / 4 := by
+  have hρ : 2 * √((f (γ T) - b) / lam) ≤ δ / 2 := by
     have : √((f (γ T) - b) / lam) ≤ √(ε / lam) := Real.sqrt_le_sqrt (by gcongr)
-    rw [show ε / lam = (δ / 8) ^ 2 by rw [hεdef]; field_simp, Real.sqrt_sq (by positivity)] at this
+    rw [show ε / lam = (δ / 4) ^ 2 by rw [hεdef]; field_simp, Real.sqrt_sq (by positivity)] at this
     linarith
-  have hV := fun t (ht : t ∈ Ici T) ↦ hδV _ (hγ.mapsTo_thickening_of_mul_sub_le_norm_gradient_sq
-    hγc hlam (fun x hx ↦ (hδV x hx).1) hb hT.1 (by linarith) ht)
+  have hV := fun t (ht : t ∈ Ici T) ↦ hδV (hγ.mapsTo_thickening_of_mul_sub_le_norm_gradient_sq
+    hγc hlam (fun _ hx ↦ (hδV hx).1) hb hT.1 (by linarith) ht)
   refine ⟨fun t ht ↦ (hV t ht).2, ?_⟩
   obtain ⟨p, hp, hbound⟩ := hγ.exists_tendsto_atTop_and_norm_sub_le_mul_exp hγc
     (fun t ht ↦ (hV t ht).1.2.continuousAt.comp_continuousWithinAt (hγc t ht))
@@ -281,11 +281,11 @@ theorem exists_forall_mapsTo_and_norm_sub_le_mul_exp (hK : IsCompact K) {U : Set
   rw [Real.sqrt_div' _ hlam.le]
   ring
 
-/-- **A uniform rate of convergence for the trajectories ending on a compact critical set.** Under
-the hypotheses of `IsCompact.exists_forall_mapsTo_and_norm_sub_le_mul_exp`, there is one rate
-`κ > 0` such that every negative gradient trajectory on an open forward ray converging
-to a point `p` of `K` satisfies
-`‖γ t - p‖ ≤ C * exp (-(κ * t))` for all large `t`, with a constant `C` depending on `γ`. -/
+/-- **A uniform rate at the positive end.** Let `K` be compact with `f = b` on `K` and `f`
+differentiable near `K`. Suppose around each `p ∈ K` we have
+`lam * (f x - f p) ≤ ‖∇ f x‖ ^ 2` for some `lam > 0`. There is one rate `κ > 0` such that every
+negative gradient trajectory on `(a, ∞)` tending to `p ∈ K` at `+∞` satisfies
+`‖γ t - p‖ ≤ C * exp (-(κ * t))` for all large `t`, with `C > 0` depending on `γ`. -/
 theorem exists_pos_forall_norm_sub_le_mul_exp_atTop (hK : IsCompact K) (hfK : ∀ p ∈ K, f p = b)
     (hdiff : ∀ᶠ x in 𝓝ˢ K, DifferentiableAt ℝ f x)
     (hloj : ∀ p ∈ K, ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * (f x - f p) ≤ ‖∇ f x‖ ^ 2) :
@@ -321,12 +321,12 @@ theorem exists_pos_forall_norm_sub_le_mul_exp_atTop (hK : IsCompact K) (hfK : �
         gcongr
         linarith
 
-/-- **A uniform rate of convergence for the trajectories emanating from a compact critical set.**
-Under the hypotheses of `IsCompact.exists_forall_mapsTo_and_norm_sub_le_mul_exp` with the energy
-difference reversed, there is one rate `κ > 0` such that every negative gradient trajectory on
-an open backward ray converging as `t → -∞` to a point `p` of
-`K` satisfies `‖γ t - p‖ ≤ C * exp (κ * t)` for all `t` near `-∞`. Reversing time turns these
-trajectories into trajectories of `-f` ending on `K`. -/
+/-- **A uniform rate at the negative end.** Let `K` be compact with `f = b` on `K` and `f`
+differentiable near `K`. Suppose around each `p ∈ K` we have
+`lam * (f p - f x) ≤ ‖∇ f x‖ ^ 2` for some `lam > 0`. There is one rate `κ > 0` such that every
+negative gradient trajectory on `(-∞, a)` tending to `p ∈ K` at `-∞` satisfies
+`‖γ t - p‖ ≤ C * exp (κ * t)` for all sufficiently negative `t`, with `C > 0` depending on `γ`.
+Reversing time turns these trajectories into trajectories of `-f` ending on `K`. -/
 theorem exists_pos_forall_norm_sub_le_mul_exp_atBot (hK : IsCompact K) (hfK : ∀ p ∈ K, f p = b)
     (hdiff : ∀ᶠ x in 𝓝ˢ K, DifferentiableAt ℝ f x)
     (hloj : ∀ p ∈ K, ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * (f p - f x) ≤ ‖∇ f x‖ ^ 2) :

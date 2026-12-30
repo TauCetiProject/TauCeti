@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.ExponentialConvergence
 import TauCeti.Analysis.SpecialFunctions.Exp.Shift
-import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Distance
 import TauCeti.Topology.Order.Compact
 

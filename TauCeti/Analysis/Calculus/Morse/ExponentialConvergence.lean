@@ -28,8 +28,9 @@ Then `‖γ t - p‖ ≤ C * exp (-μ * t)` for some `μ, C > 0` and all suffici
 The energy `f (γ t) - f p` decays exponentially too. When `f` is `C²` at `p`, the gradient
 vanishes there and both gradient and velocity decay exponentially. If `f` is `C³` at `p`, the
 same holds for the difference of Hessians `Hess f (γ t) - Hess f (p)`. For backward trajectories
-on `t < a`, use the reversed difference `f p - f x` in the gradient inequality. No condition
-is needed at the finite endpoint in either direction.
+on `t < a` converging to `p` at `-∞`, use the reversed difference `f p - f x` in the inequality
+and bound the corresponding quantities by `C * exp (μ * t)` for all sufficiently negative `t`.
+No condition is needed at the finite endpoint in either direction.
 
 This is the asymptotic input the moduli spaces of Morse and
 Floer theory are built on: it is what puts a trajectory running between two critical points into
@@ -60,16 +61,20 @@ so `g` decays like `exp (-lam * t)`.
 
 The quadratic form of an indefinite Hessian can vanish on nonzero vectors, so the energy
 difference need not uniformly control the squared distance to `p`. The
-distance is instead recovered from the *length* of the trajectory, which by the Łojasiewicz length
-bound is at most a multiple of `sqrt (g t)`, and so decays like `exp (-lam * t / 2)`. This is the
-explicit estimate `IsIntegralCurveOn.exists_tendsto_atTop_and_norm_sub_le_mul_exp`; the
-convergence theorem below is the case `K = {p}` of its uniform form
+distance is bounded by the remaining *length* at time `t`, which by the Łojasiewicz length
+bound `IsIntegralCurveOn.integral_Ioi_norm_gradient_le_of_lojasiewicz` is at most a multiple of
+`sqrt (g t)`, and so decays like `exp (-lam * t / 2)`.
+For displacement bounds see `IsIntegralCurveOn.exists_tendsto_atTop_and_norm_sub_le_mul_exp`.
+The convergence theorem below uses the case `K = {p}` of the uniform estimate
 `IsCompact.exists_pos_forall_norm_sub_le_mul_exp_atTop`.
 
 ## Main results
 
-* `IsIntegralCurveOn.exists_sub_le_mul_exp_atTop`: the energy along a trajectory
-  converging to a point satisfying the forward inequality decays exponentially.
+All the forward results assume that the negative gradient trajectory on `(a, ∞)` converges to
+`p` and that `f` is differentiable near `p` with `lam * (f x - f p) ≤ ‖∇ f x‖ ^ 2` there for
+some `lam > 0`. All bounds are eventual.
+
+* `IsIntegralCurveOn.exists_sub_le_mul_exp_atTop`: the energy excess decays exponentially.
 * `IsIntegralCurveOn.exists_norm_sub_le_mul_exp_atTop`: **the trajectory itself
   converges exponentially fast**.
 * `IsIntegralCurveOn.exists_norm_gradient_le_mul_exp_atTop` and
@@ -78,7 +83,8 @@ convergence theorem below is the case `K = {p}` of its uniform form
 * `IsIntegralCurveOn.exists_norm_hessianOperator_sub_le_mul_exp_atTop`: for `f` of class `C³` at
   the limit, the Hessian operator along the trajectory converges exponentially to its limit.
 * The corresponding `atBot` theorems give backward-time energy, position, gradient, velocity and
-  Hessian decay by reversing time and negating the function.
+  Hessian decay for trajectories on `(-∞, a)` converging at `-∞`, with the same regularity and
+  the reversed inequality `lam * (f p - f x) ≤ ‖∇ f x‖ ^ 2` near the limit for some `lam > 0`.
 
 ## References
 
@@ -104,8 +110,10 @@ section Forward
 variable (hγ : IsIntegralCurveOn γ (fun _ x ↦ -∇ f x) (Ioi a))
 include hγ
 
-/-- **Energy decay in forward time.** Assume differentiability near the limit `p` and the
-square-gradient inequality there for `f x - f p`. The energy excess decays exponentially. -/
+/-- **Energy decay in forward time.** Let `γ` solve the negative gradient equation on `(a, ∞)`
+and tend to `p` at `+∞`. Assume `f` is differentiable near `p` with
+`lam * (f x - f p) ≤ ‖∇ f x‖ ^ 2` there for some `lam > 0`. Then `f (γ t) - f p` is bounded
+by `C * exp (-μ * t)` for some `μ, C > 0` and all sufficiently large `t`. -/
 theorem exists_sub_le_mul_exp_atTop
     (hdiff : ∀ᶠ x in 𝓝 p, DifferentiableAt ℝ f x)
     (hloj : ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * (f x - f p) ≤ ‖∇ f x‖ ^ 2)
@@ -124,8 +132,10 @@ theorem exists_sub_le_mul_exp_atTop
     rw [neg_mul]
     exact neg_le_neg (hT s hs).1.1
 
-/-- **Exponential convergence in forward time.** Assume differentiability near the limit `p`
-and the square-gradient inequality for `f x - f p`. Apply the uniform rate theorem to `{p}`. -/
+/-- **Exponential convergence in forward time.** Let a negative gradient trajectory on `(a, ∞)`
+tend to `p` at `+∞`. If `f` is differentiable near `p` and satisfies
+`lam * (f x - f p) ≤ ‖∇ f x‖ ^ 2` there for some `lam > 0`, the distance to `p` decays
+exponentially. Apply the uniform rate theorem to `{p}`. -/
 theorem exists_norm_sub_le_mul_exp_atTop
     (hdiff : ∀ᶠ x in 𝓝 p, DifferentiableAt ℝ f x)
     (hloj : ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * (f x - f p) ≤ ‖∇ f x‖ ^ 2)
@@ -135,8 +145,11 @@ theorem exists_norm_sub_le_mul_exp_atTop
     (b := f p) (fun _ hq ↦ by rw [hq]) (by rwa [nhdsSet_singleton]) fun _ hq ↦ by rwa [hq]
   exact ⟨μ, hμ, h hγ rfl hconv⟩
 
-/-- **Exponential decay of the gradient in forward time.** If `f` is `C²` at the limit, the
-gradient vanishes there by convergence. The local Lipschitz bound then gives exponential decay. -/
+/-- **Exponential decay of the gradient in forward time.** Let a negative gradient trajectory
+on `(a, ∞)` tend to `p` at `+∞`. Assume `f` is `C²` at `p` and satisfies the square-gradient
+inequality (exponent `1 / 2`) `lam * (f x - f p) ≤ ‖∇ f x‖ ^ 2` near `p` for some `lam > 0`.
+The gradient vanishes at `p`, so its local Lipschitz bound gives
+`‖∇ f (γ t)‖ ≤ C * exp (-μ * t)` for some `μ, C > 0` and all sufficiently large `t`. -/
 theorem exists_norm_gradient_le_mul_exp_atTop
     (hf : ContDiffAt ℝ 2 f p)
     (hloj : ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * (f x - f p) ≤ ‖∇ f x‖ ^ 2)
@@ -153,8 +166,9 @@ theorem exists_norm_gradient_le_mul_exp_atTop
     _ ≤ D * (C * Real.exp (-(μ * t))) := mul_le_mul_of_nonneg_left ht hD.le
     _ = D * C * Real.exp (-(μ * t)) := by ring
 
-/-- **The velocity of a trajectory decays exponentially when `f` is `C²` at the limit
-and satisfies the forward inequality there.** -/
+/-- **Velocity decay in forward time.** Let a negative gradient trajectory on `(a, ∞)` tend
+to `p` at `+∞`. If `f` is `C²` at `p` and satisfies `lam * (f x - f p) ≤ ‖∇ f x‖ ^ 2` near
+`p` for some `lam > 0`, the speed decays exponentially as `t → +∞`. -/
 theorem exists_norm_deriv_le_mul_exp_atTop
     (hf : ContDiffAt ℝ 2 f p)
     (hloj : ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * (f x - f p) ≤ ‖∇ f x‖ ^ 2)
@@ -168,9 +182,12 @@ theorem exists_norm_deriv_le_mul_exp_atTop
   rw [hderiv.deriv, norm_neg]
   exact ht
 
-/-- **The Hessian along a trajectory converging to a point with a Łojasiewicz inequality
-converges exponentially.** For `f` of class `C³` at `p`, the Hessian operator is Lipschitz near
-`p`, so the exponential convergence of `γ t` to `p` carries over to `Hess f(γ t) → Hess f(p)`. -/
+/-- **Exponential convergence of the Hessian in forward time.** Let a negative gradient
+trajectory on `(a, ∞)` tend to `p` at `+∞`. Assume `f` is `C³` at `p` and satisfies the
+square-gradient inequality (exponent `1 / 2`) `lam * (f x - f p) ≤ ‖∇ f x‖ ^ 2` near `p` for
+some `lam > 0`. Since the Hessian is Lipschitz near `p`, the operator norm of
+`Hess f(γ t) - Hess f(p)` is bounded by `C * exp (-μ * t)` for some `μ, C > 0` and all
+sufficiently large `t`. -/
 theorem exists_norm_hessianOperator_sub_le_mul_exp_atTop
     (hf : ContDiffAt ℝ 3 f p)
     (hloj : ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * (f x - f p) ≤ ‖∇ f x‖ ^ 2)
@@ -190,8 +207,10 @@ section Backward
 variable (hγ : IsIntegralCurveOn γ (fun _ x ↦ -∇ f x) (Iio a))
 include hγ
 
-/-- **Energy decay in backward time.** The square-gradient inequality near the limit `p`
-is needed only for the difference `f p - f x`. -/
+/-- **Energy decay in backward time.** Let `γ` solve the negative gradient equation on `(-∞, a)`
+and tend to `p` at `-∞`. Assume `f` is differentiable near `p` with
+`lam * (f p - f x) ≤ ‖∇ f x‖ ^ 2` there for some `lam > 0`. Then `f p - f (γ t)` is bounded
+by `C * exp (μ * t)` for some `μ, C > 0` and all sufficiently negative `t`. -/
 theorem exists_sub_le_mul_exp_atBot
     (hdiff : ∀ᶠ x in 𝓝 p, DifferentiableAt ℝ f x)
     (hloj : ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * (f p - f x) ≤ ‖∇ f x‖ ^ 2)
@@ -206,8 +225,10 @@ theorem exists_sub_le_mul_exp_atBot
   filter_upwards [tendsto_neg_atBot_atTop.eventually hbound] with t ht
   simpa only [Pi.neg_apply, neg_sub_neg, neg_neg, mul_neg] using ht
 
-/-- **Exponential convergence in backward time.** Assume differentiability near the limit `p`
-and the square-gradient inequality for `f p - f x`. Apply the uniform rate theorem to `{p}`. -/
+/-- **Exponential convergence in backward time.** Let a negative gradient trajectory on
+`(-∞, a)` tend to `p` at `-∞`. If `f` is differentiable near `p` and satisfies
+`lam * (f p - f x) ≤ ‖∇ f x‖ ^ 2` there for some `lam > 0`, the distance to `p` decays
+exponentially as `t → -∞`. Apply the uniform rate theorem to `{p}`. -/
 theorem exists_norm_sub_le_mul_exp_atBot
     (hdiff : ∀ᶠ x in 𝓝 p, DifferentiableAt ℝ f x)
     (hloj : ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * (f p - f x) ≤ ‖∇ f x‖ ^ 2)
@@ -217,8 +238,11 @@ theorem exists_norm_sub_le_mul_exp_atBot
     (b := f p) (fun _ hq ↦ by rw [hq]) (by rwa [nhdsSet_singleton]) fun _ hq ↦ by rwa [hq]
   exact ⟨μ, hμ, h hγ rfl hconv⟩
 
-/-- **Exponential decay of the gradient in backward time.** Reverse time and negate the
-potential to apply forward decay when `f` is `C²` at the limit. -/
+/-- **Exponential decay of the gradient in backward time.** Let a negative gradient trajectory
+on `(-∞, a)` tend to `p` at `-∞`. Assume `f` is `C²` at `p` and satisfies the square-gradient
+inequality (exponent `1 / 2`) `lam * (f p - f x) ≤ ‖∇ f x‖ ^ 2` near `p` for some `lam > 0`.
+Reversing time and negating the potential gives `‖∇ f (γ t)‖ ≤ C * exp (μ * t)` for some
+`μ, C > 0` and all sufficiently negative `t`. -/
 theorem exists_norm_gradient_le_mul_exp_atBot
     (hf : ContDiffAt ℝ 2 f p)
     (hloj : ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * (f p - f x) ≤ ‖∇ f x‖ ^ 2)
@@ -232,8 +256,9 @@ theorem exists_norm_gradient_le_mul_exp_atBot
   filter_upwards [tendsto_neg_atBot_atTop.eventually hbound] with t ht
   simpa only [gradient_neg, norm_neg, neg_neg, mul_neg] using ht
 
-/-- **The velocity of a backward trajectory decays exponentially when `f` is `C²` at
-the limit and satisfies the backward inequality there.** -/
+/-- **Velocity decay in backward time.** Let a negative gradient trajectory on `(-∞, a)` tend
+to `p` at `-∞`. If `f` is `C²` at `p` and satisfies `lam * (f p - f x) ≤ ‖∇ f x‖ ^ 2` near
+`p` for some `lam > 0`, the speed decays exponentially as `t → -∞`. -/
 theorem exists_norm_deriv_le_mul_exp_atBot
     (hf : ContDiffAt ℝ 2 f p)
     (hloj : ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * (f p - f x) ≤ ‖∇ f x‖ ^ 2)
@@ -247,8 +272,11 @@ theorem exists_norm_deriv_le_mul_exp_atBot
   rw [hderiv.deriv, norm_neg]
   exact ht
 
-/-- **The Hessian along a backward trajectory converging to a point with a Łojasiewicz
-inequality converges exponentially if `f` is `C³` there.** -/
+/-- **Exponential convergence of the Hessian in backward time.** Let a negative gradient
+trajectory on `(-∞, a)` tend to `p` at `-∞`. Assume `f` is `C³` at `p` and satisfies the
+square-gradient inequality (exponent `1 / 2`) `lam * (f p - f x) ≤ ‖∇ f x‖ ^ 2` near `p` for
+some `lam > 0`. The operator norm of `Hess f(γ t) - Hess f(p)` is bounded by
+`C * exp (μ * t)` for some `μ, C > 0` and all sufficiently negative `t`. -/
 theorem exists_norm_hessianOperator_sub_le_mul_exp_atBot
     (hf : ContDiffAt ℝ 3 f p)
     (hloj : ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * (f p - f x) ≤ ‖∇ f x‖ ^ 2)
