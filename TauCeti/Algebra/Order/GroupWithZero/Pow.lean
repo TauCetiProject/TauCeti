@@ -56,6 +56,8 @@ with zero and divisibility rigidity in discrete archimedean ordered groups with 
   `c ^ s * b ^ (L - 2 * s)` does not increase with `s` while `2 * s ≤ L`.
 * `TauCeti.mul_pow_lt_mul_pow_of_le`: `c * a ^ k < d * b ^ k` implies `c * a ^ m < d * b ^ m`
   for `k ≤ m`, `0 ≤ c`, `0 ≤ a ≤ b` and `0 < b`.
+* `TauCeti.mul_inv_pow_add_lt_inv_pow_iff`: for `0 < b`, `c * b⁻¹ ^ (n + k) < b⁻¹ ^ n` holds
+  if and only if `c < b ^ k`.
 * `TauCeti.pow_mul_pow_sub_le_mul_pow_div_pow`: for `0 ≤ c ≤ b ^ 2`, `c ≤ A ^ 2 / m`,
   `0 ≤ b ≤ A * γ ^ 2` and `m > 0`, a word of length `L` with `e` distinct edges, `2 * e ≤ L`, and
   `1 ≤ t ≤ e + 1` vertices has weight `c ^ e * b ^ (L - 2 * e)` at most
@@ -213,6 +215,21 @@ theorem mul_pow_lt_mul_pow_of_le {M₀ : Type*} [MonoidWithZero M₀] [Preorder 
     rw [pow_succ, pow_succ, ← mul_assoc, ← mul_assoc]
     exact (mul_le_mul_of_nonneg_left hab (mul_nonneg hc (pow_nonneg ha _))).trans_lt
       (mul_lt_mul_of_pos_right ih hb)
+
+/-- In a partially ordered group with zero where right multiplication by positive elements
+reflects `<`, for `0 < b`, `c * b⁻¹ ^ (n + k) < b⁻¹ ^ n` holds if and only if `c < b ^ k`. -/
+theorem mul_inv_pow_add_lt_inv_pow_iff {G₀ : Type*} [GroupWithZero G₀] [PartialOrder G₀]
+    [MulPosReflectLT G₀] {b c : G₀} (hb : 0 < b) (n k : ℕ) :
+    c * b⁻¹ ^ (n + k) < b⁻¹ ^ n ↔ c < b ^ k := by
+  have := MulPosReflectLT.toMulPosStrictMono G₀
+  have h1 : (0 : G₀) < 1 := by simpa [hb.ne'] using Right.mul_pos hb (Right.inv_pos.2 hb)
+  have hpow : ∀ {x : G₀}, 0 < x → ∀ m : ℕ, 0 < x ^ m := fun {x} hx m ↦ by
+    induction m with
+    | zero => simpa using h1
+    | succ m ih => rw [pow_succ]; exact Right.mul_pos ih hx
+  rw [Nat.add_comm n k, pow_add, ← mul_assoc,
+    mul_lt_iff_lt_one_left (hpow (Right.inv_pos.2 hb) n), inv_pow,
+    mul_inv_lt_iff₀ (hpow hb k), one_mul]
 
 /-- **Weight of a trace word.** In a linearly ordered semifield, let `0 ≤ c ≤ b ^ 2`,
 `c ≤ A ^ 2 / m` and `0 ≤ b ≤ A * γ ^ 2` with `m > 0`. Then a word of length `L` with `e` distinct
