@@ -22,6 +22,8 @@ from the error, so `TauCeti.integral_sq_sub_eq_variogramMSE` gives the objective
 `TauCeti.isMinOn_variogramMSE_iff_isBLUP_of_isIntrinsicallyStationary` identifies the feasible
 minimizers with ordinary kriging weights for intrinsically stationary fields with one integrable
 coordinate. `TauCeti.isMinOn_variogramMSE_iff_isBLUP` specializes this to second-order stationarity.
+`TauCeti.variogram_kriging_system_iff_ordinary` identifies the two systems under a probability
+measure, with opposite signs for their multipliers.
 
 ## References
 
@@ -39,6 +41,42 @@ namespace TauCeti
 variable {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι] {P : Measure Ω}
 
 variable {G : Type*} [AddCommGroup G] {Z : G → Ω → ℝ}
+
+/-- With unit-sum weights, a constant shift of the field cancels from the ordinary
+kriging error for every trend parameter, leaving the variogram objective. -/
+theorem ukMSE_eq_variogramMSE (hZ : IsIntrinsicallyStationary Z P)
+    (x : ι → G) (x₀ : G) (c : ℝ) {w : ι → ℝ} (hw : ∑ i, w i = 1) (β : Fin 1 → ℝ) :
+    ukMSE P (fun t ω ↦ Z t ω - c) (fun (_ : G) (_ : Fin 1) ↦ (1 : ℝ)) x x₀ β 0 w =
+      variogramMSE (semivariogram Z P) x x₀ w := by
+  have hF : (designMatrix (fun (_ : G) (_ : Fin 1) ↦ (1 : ℝ)) x)ᵀ *ᵥ w = fun _ ↦ 1 := by
+    simp [hw]
+  rw [ukMSE_eq_affineMSE_of_transpose_designMatrix_mulVec_eq P _ hF β, affineMSE_def,
+    ← integral_sq_sub_eq_variogramMSE hZ x x₀ hw]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun ω ↦ ?_)
+  simp only [sub_zero]
+  rw [sum_mul_sub_eq_dotProduct_sub hw (fun i ↦ Z (x i) ω),
+    sub_sub_sub_cancel_right, dotProduct]
+
+/-- For a second-order stationary field under a probability measure, unit-sum weights
+solve the variogram system with multiplier `μ` exactly when they solve the ordinary
+kriging system for the centred field with multiplier `-μ`. -/
+theorem variogram_kriging_system_iff_ordinary [IsProbabilityMeasure P]
+    (hZ : IsSecondOrderStationary Z P) (x : ι → G) (x₀ : G)
+    {w : ι → ℝ} (hw : ∑ i, w i = 1) (μ : ℝ) :
+    (∀ i, ∑ j, w j * semivariogram Z P (x i - x j) + μ = semivariogram Z P (x₀ - x i)) ↔
+      obsCov P (fun t ω ↦ Z t ω - P[Z t]) x *ᵥ w +
+        designMatrix (fun (_ : G) (_ : Fin 1) ↦ (1 : ℝ)) x *ᵥ (fun _ ↦ -μ) =
+      crossCov P (fun t ω ↦ Z t ω - P[Z t]) x x₀ := by
+  have hi (t : G) := (hZ.isSecondOrderField.memLp t).integrable one_le_two
+  rw [funext_iff]
+  refine forall_congr' fun i ↦ ?_
+  simp only [Pi.add_apply, mulVec, dotProduct, obsCov_apply, designMatrix_apply,
+    crossCov_apply, covariance_sub_const_left (hi _), covariance_sub_const_right (hi _),
+    hZ.isIntrinsicallyStationary.2, mul_sub, sum_sub_distrib, ← sum_mul, hw, one_mul,
+    Fin.sum_univ_one]
+  rw [covariance_comm (Z (x i)) (Z x₀)]
+  simp only [hZ.covariance_eq, mul_comm (w _)]
+  constructor <;> intro h <;> linarith
 
 /-- For an intrinsically stationary field integrable at the target, feasible variogram
 minimizers are exactly the BLUP weights for `Z_β(t) = β + (Z(t) - P[Z t])` for every `β`. -/
@@ -61,17 +99,10 @@ theorem isMinOn_variogramMSE_iff_isBLUP_of_isIntrinsicallyStationary
     simp only [ε]
     rw [integral_sub (hZi s) (integrable_const _), integral_sub (hZi t) (integrable_const _),
       heq s t]
-  -- for weights summing to `1`, the mean squared error is `variogramMSE`, at every `β`
   have hmse (w : ι → ℝ) (hw : ∑ i, w i = 1) (β : Fin 1 → ℝ) :
       ukMSE P ε (fun (_ : G) (_ : Fin 1) ↦ (1 : ℝ)) x x₀ β 0 w =
         variogramMSE (semivariogram Z P) x x₀ w := by
-    have hF : (designMatrix (fun (_ : G) (_ : Fin 1) ↦ (1 : ℝ)) x)ᵀ *ᵥ w = fun _ ↦ 1 :=
-      (transpose_designMatrix_one_mulVec_eq_one_iff x w).2 hw
-    rw [ukMSE_eq_affineMSE_of_transpose_designMatrix_mulVec_eq P ε hF β, affineMSE_def,
-      ← integral_sq_sub_eq_variogramMSE hZ x x₀ hw]
-    refine integral_congr_ae (Filter.Eventually.of_forall fun ω ↦ ?_)
-    simp only [ε, heq _ x₀, sub_zero]
-    rw [sum_mul_sub_eq_dotProduct_sub hw (fun i ↦ Z (x i) ω), sub_sub_sub_cancel_right, dotProduct]
+    simpa only [ε, heq _ x₀] using ukMSE_eq_variogramMSE hZ x x₀ (P[Z x₀]) hw β
   rw [isBLUP_iff_isMinOn_of_ukMSE_eq x x₀ (isUnbiasedPredictor_one_iff x x₀ hε hm) hmse,
     and_comm]
 

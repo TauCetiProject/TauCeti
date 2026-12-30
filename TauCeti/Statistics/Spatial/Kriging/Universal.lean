@@ -57,10 +57,10 @@ covariances with `ε(x₀)`.
 * `TauCeti.isBLUP_of_krigingSystem`: every solution of the kriging system gives a best linear
   unbiased predictor, also under the zero measure; `TauCeti.ukMSE_eq_of_krigingSystem`: its mean
   squared error is `k₀ − wᵀ𝐤 − μᵀf(x₀)`.
-* `TauCeti.isBLUP_blupWeights`: the chosen weights are best whenever `f(x₀)` lies in the column
-  space of `𝐅ᵀ`.
-* `TauCeti.IsBLUP.ae_eq`: any two best linear unbiased predictors agree almost surely, for
-  every `β`.
+* `TauCeti.isBLUP_blupWeights`: under a finite measure with a centred second-order residual
+  field, the chosen weights are best whenever `f(x₀)` lies in the column space of `𝐅ᵀ`.
+* `TauCeti.IsBLUP.ae_eq`: under a finite measure with a second-order residual field, any two
+  best linear unbiased predictors agree almost surely for every `β`.
 
 The unbiasedness criteria assume a finite nonzero measure and an integrable residual field.
 The kriging-system theorems assume a finite measure and a second-order residual
@@ -268,6 +268,7 @@ theorem isUnbiasedPredictor_iff_of_integrable [IsFiniteMeasure P] [NeZero P]
     simp [hw, ← hc]
 
 /-- With the single constant regressor, reproducing the design means the weights sum to one. -/
+@[simp]
 theorem transpose_designMatrix_one_mulVec_eq_one_iff (w : ι → ℝ) :
     (designMatrix (fun (_ : T) (_ : Fin 1) ↦ (1 : ℝ)) x)ᵀ *ᵥ w = (fun _ ↦ 1) ↔
       ∑ i, w i = 1 := by
