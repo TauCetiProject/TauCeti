@@ -236,11 +236,11 @@ private theorem norm_cauchyTransform_cauchySource_le {D : ℂ → E →L[ℂ] E}
 
 /-- The Cauchy transform of the source `½ Ψ D` is linear in `Ψ`. -/
 private theorem cauchyTransform_cauchySource_sub {D : ℂ → E →L[ℂ] E} {c : ℂ} {r : ℝ}
-    {p q : ℝ≥0∞} [p.HolderConjugate q] (hq : q < 2)
+    {p : ℝ≥0∞} (hp : 2 < p)
     (hD : MemLp D p (volume.restrict (closedBall c r))) (Ψ Ψ' : C(closedBall c r, E →L[ℂ] E)) :
     cauchyTransform (cauchySource D Ψ) - cauchyTransform (cauchySource D Ψ') =
       cauchyTransform (cauchySource D (Ψ - Ψ')) := by
-  rw [cauchySource_sub, cauchyTransform_sub_of_memLp hq (memLp_cauchySource hD Ψ).1
+  rw [cauchySource_sub, cauchyTransform_sub_of_memLp hp (memLp_cauchySource hD Ψ).1
     (support_cauchySource_subset D Ψ) (memLp_cauchySource hD Ψ').1
     (support_cauchySource_subset D Ψ')]
 
@@ -263,10 +263,11 @@ theorem exists_eq_two_inv_smul_one_add_cauchyTransform_comp_of_memLp [CompleteSp
       Continuous (cauchyTransform g) ∧
       (∀ z ∈ closedBall c r, g z = (2 : ℂ)⁻¹ • (1 + cauchyTransform g z).comp (D z)) ∧
       ∀ z ∈ closedBall c r, ‖cauchyTransform g z‖ < 1 := by
+  have hp : 2 < p := ENNReal.HolderConjugate.two_lt (p := q) hq
   have hTΨ := norm_cauchyTransform_cauchySource_le hK hT hD hKD
   have hcont (Ψ : C(closedBall c r, E →L[ℂ] E)) :
       Continuous (cauchyTransform (cauchySource D Ψ)) :=
-    continuous_cauchyTransform_of_memLp hq (memLp_cauchySource hD Ψ).1
+    continuous_cauchyTransform_of_memLp hp (memLp_cauchySource hD Ψ).1
       (support_cauchySource_subset D Ψ)
   let op (Ψ : C(closedBall c r, E →L[ℂ] E)) : C(closedBall c r, E →L[ℂ] E) :=
     ⟨fun w ↦ 1 + cauchyTransform (cauchySource D Ψ) w,
@@ -276,7 +277,7 @@ theorem exists_eq_two_inv_smul_one_add_cauchyTransform_comp_of_memLp [CompleteSp
     rw [Real.coe_toNNReal _ (by norm_num)]
     refine (ContinuousMap.dist_le (by positivity)).2 fun w ↦ ?_
     simp only [op, ContinuousMap.coe_mk, dist_eq_norm, add_sub_add_left_eq_sub, ← Pi.sub_apply,
-      cauchyTransform_cauchySource_sub hq hD]
+      cauchyTransform_cauchySource_sub hp hD]
     rw [dist_eq_norm Ψ Ψ']
     exact hTΨ (Ψ - Ψ') w.property
   set Ψ₀ := ContractingWith.fixedPoint op hop

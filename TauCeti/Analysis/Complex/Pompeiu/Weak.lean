@@ -13,6 +13,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.FDeriv.OfReal
 import TauCeti.Analysis.Complex.CauchyKernel
 import TauCeti.Analysis.Complex.Pompeiu.Pointwise
+import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
@@ -378,7 +379,8 @@ theorem HasWeakConjWirtingerDerivOn.of_diff_singleton [FiniteDimensional ℂ F] 
   have hfi : Integrable f :=
     (integrable_indicator_iff Ω.isOpen.measurableSet).2
       (hg.integrable (ENNReal.HolderConjugate.one_le p q))
-  have hT : Continuous (cauchyTransform f) := continuous_cauchyTransform_of_memLp hq hf hfs
+  have hT : Continuous (cauchyTransform f) :=
+    continuous_cauchyTransform_of_memLp (ENNReal.HolderConjugate.two_lt (p := q) hq) hf hfs
   have hfg : f =ᵐ[volume.restrict (Ω : Set ℂ)] g :=
     (ae_restrict_iff' Ω.isOpen.measurableSet).2
       (Eventually.of_forall fun z hz ↦ indicator_of_mem hz g)

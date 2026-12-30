@@ -105,7 +105,11 @@ symplectic map is moved into place by complex-linear automorphisms in
 * `ContinuousLinearMap.pushforwardBeltramiCoeff`: the pushforward Beltrami coefficient `A ∘ P⁻¹` of
   a real-linear endomorphism with parts `P` and `A`, characterized by `D (P v) = A v` when `P` is a
   unit (`IsUnit.pushforwardBeltramiCoeff_apply_complexLinearPart`) and `0` otherwise
-  (`ContinuousLinearMap.pushforwardBeltramiCoeff_of_not_isUnit`). It is complex-antilinear
+  (`ContinuousLinearMap.pushforwardBeltramiCoeff_of_not_isUnit`). The characterization determines
+  it (`IsUnit.eq_pushforwardBeltramiCoeff_iff`). It does not change when a complex-linear unit is
+  composed on the right (`ContinuousLinearMap.pushforwardBeltramiCoeff_comp_restrictScalars`), and
+  is conjugated by a complex-linear unit composed on the left
+  (`ContinuousLinearMap.pushforwardBeltramiCoeff_restrictScalars_comp`). It is complex-antilinear
   (`ContinuousLinearMap.pushforwardBeltramiCoeff_apply_smul`), and `0` for a complex-linear map
   (`ContinuousLinearMap.pushforwardBeltramiCoeff_restrictScalars`). On a complete space it depends
   continuously on the endomorphism wherever `P` is a unit
@@ -736,6 +740,50 @@ theorem pushforwardBeltramiCoeff_of_not_isUnit {M : E →L[ℝ] E} (hM : ¬IsUni
     pushforwardBeltramiCoeff M = 0 := by
   ext w
   simp [pushforwardBeltramiCoeff_apply, Ring.inverse_non_unit _ hM]
+
+/-- When the complex-linear part `P` is a unit, the pushforward Beltrami coefficient is the only
+real-linear map `D` with `D (P v) = A v` for all `v`, where `A` is the complex-antilinear part. -/
+theorem _root_.IsUnit.eq_pushforwardBeltramiCoeff_iff {M D : E →L[ℝ] E}
+    (hM : IsUnit M.complexLinearPart) :
+    D = pushforwardBeltramiCoeff M ↔
+      ∀ v, D (M.complexLinearPart v) = M.complexAntilinearPart v := by
+  refine ⟨fun h v ↦ by rw [h, hM.pushforwardBeltramiCoeff_apply_complexLinearPart], fun h ↦ ?_⟩
+  ext w
+  rw [pushforwardBeltramiCoeff_apply, ← h, apply_ringInverse_apply hM]
+
+/-- Precomposing with a complex-linear unit does not change the pushforward Beltrami coefficient. -/
+@[simp]
+theorem pushforwardBeltramiCoeff_comp_restrictScalars (M : E →L[ℝ] E) {L : E →L[ℂ] E}
+    (hL : IsUnit L) :
+    pushforwardBeltramiCoeff (M.comp (L.restrictScalars ℝ)) = pushforwardBeltramiCoeff M := by
+  have hP : IsUnit (M.comp (L.restrictScalars ℝ)).complexLinearPart ↔
+      IsUnit M.complexLinearPart := by
+    rw [complexLinearPart_comp_restrictScalars, ← mul_def, hL.mul_right_iff]
+  by_cases hM : IsUnit M.complexLinearPart
+  · refine ((hP.2 hM).eq_pushforwardBeltramiCoeff_iff.2 fun v ↦ ?_).symm
+    rw [complexLinearPart_comp_restrictScalars, complexAntilinearPart_comp_restrictScalars,
+      comp_apply, comp_apply, hM.pushforwardBeltramiCoeff_apply_complexLinearPart]
+  · rw [pushforwardBeltramiCoeff_of_not_isUnit hM,
+      pushforwardBeltramiCoeff_of_not_isUnit (hP.not.2 hM)]
+
+/-- Postcomposing with a complex-linear unit `L` conjugates the pushforward Beltrami coefficient
+by `L`. -/
+@[simp]
+theorem pushforwardBeltramiCoeff_restrictScalars_comp (M : E →L[ℝ] E) {L : E →L[ℂ] E}
+    (hL : IsUnit L) :
+    pushforwardBeltramiCoeff ((L.restrictScalars ℝ).comp M) =
+      (L.restrictScalars ℝ).comp
+        ((pushforwardBeltramiCoeff M).comp ((Ring.inverse L).restrictScalars ℝ)) := by
+  have hP : IsUnit ((L.restrictScalars ℝ).comp M).complexLinearPart ↔
+      IsUnit M.complexLinearPart := by
+    rw [complexLinearPart_restrictScalars_comp, ← mul_def, hL.mul_left_iff]
+  by_cases hM : IsUnit M.complexLinearPart
+  · refine ((hP.2 hM).eq_pushforwardBeltramiCoeff_iff.2 fun v ↦ ?_).symm
+    rw [complexLinearPart_restrictScalars_comp, complexAntilinearPart_restrictScalars_comp]
+    simp only [comp_apply, coe_restrictScalars', ringInverse_apply_apply hL]
+    rw [hM.pushforwardBeltramiCoeff_apply_complexLinearPart]
+  · rw [pushforwardBeltramiCoeff_of_not_isUnit hM,
+      pushforwardBeltramiCoeff_of_not_isUnit (hP.not.2 hM), zero_comp, comp_zero]
 
 /-- On a complete space, the pushforward Beltrami coefficient depends continuously on the operator
 at every real-linear endomorphism whose complex-linear part is a unit. -/

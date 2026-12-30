@@ -140,6 +140,7 @@ theorem _root_.MeasureTheory.Lp.norm_beurlingL2_apply (u : Lp F 2 (volume : Meas
 
 /-- The Beurling operator on `L²` commutes with continuous complex-linear maps of the
 coefficients. -/
+@[simp]
 theorem _root_.ContinuousLinearMap.beurlingL2_compLp {G : Type*} [NormedAddCommGroup G]
     [InnerProductSpace ℂ G] [CompleteSpace G] (L : F →L[ℂ] G) (u : Lp F 2 (volume : Measure ℂ)) :
     beurlingL2 G (L.compLp u) = L.compLp (beurlingL2 F u) := by
@@ -309,6 +310,7 @@ theorem beurlingLp_ae_eq_beurlingL2 (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0�
 
 /-- The Beurling operator on `Lᵖ` commutes with continuous complex-linear maps of the
 coefficients. -/
+@[simp]
 theorem _root_.ContinuousLinearMap.beurlingLp_compLp {G : Type*} [NormedAddCommGroup G]
     [InnerProductSpace ℂ G] [CompleteSpace G] (L : F →L[ℂ] G) (hp : 1 < p)
     (hp_top : p ≠ (∞ : ℝ≥0∞)) (u : Lp F p (volume : Measure ℂ)) :

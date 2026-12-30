@@ -203,7 +203,7 @@ theorem integrable_and_integral_mul_sq_norm_one_add_beurlingLp_sub_eq {p : ℝ} 
       (.of_forall fun z hz ↦ notMem_support.1 fun h ↦ hz (hs h))
   have hgm (n : ℕ) : MemLp (g n) (ENNReal.ofReal p) volume :=
     (hg n).continuous.memLp_of_hasCompactSupport (hgc n)
-  have hT := tendsto_cauchyTransform_of_tendsto_eLpNorm_sub_of_two_lt hP2 hgm hh
+  have hT := tendsto_cauchyTransform_of_tendsto_eLpNorm_sub hP2 hgm hh
     (fun n ↦ (subset_tsupport _).trans (hgs n))
     (hs.trans (closedBall_subset_closedBall (by linarith))) hglim
   replace hglim := (Lp.tendsto_Lp_iff_tendsto_eLpNorm'' g hgm h hh).2 hglim
@@ -328,7 +328,7 @@ theorem integrable_and_integral_mul_sq_norm_add_beurlingLp_sub_le {p : ℝ} (hp 
       ‖1 + innerSL ℂ e w‖ ^ 2 + (‖w‖ ^ 2 - ‖innerSL ℂ e w‖ ^ 2) := by
     simpa only [innerSL_apply_apply] using norm_add_sq_eq_norm_one_add_inner_sq_add he w
   have hVc : Continuous V := (continuous_id.add continuous_const).add
-    (continuous_cauchyTransform_of_memLp_of_two_lt hP2 hLh hLs)
+    (continuous_cauchyTransform_of_memLp hP2 hLh hLs)
   have hi : Integrable (fun z ↦ β (V z) *
       (‖e + beurlingLp _ hp1 ENNReal.ofReal_ne_top (hh.toLp h) z‖ ^ 2 - ‖h z‖ ^ 2)) := by
     refine (hi₀.add (hi₁.bdd_mul (hβ.comp hVc).aestronglyMeasurable
@@ -341,8 +341,9 @@ theorem integrable_and_integral_mul_sq_norm_add_beurlingLp_sub_le {p : ℝ} (hp 
   filter_upwards [hB, hB1, hu, hβh] with z h1 h2 h3 h4
   simp only [Pi.add_apply, h1, h2, h3, hsq]
   rcases eq_or_ne (h z) 0 with h0 | h0
-  · have h5 : ‖innerSL ℂ e (beurlingL2 E u z)‖ ^ 2 ≤ ‖beurlingL2 E u z‖ ^ 2 :=
-      pow_le_pow_left₀ (norm_nonneg _) (norm_inner_le_of_norm_le_one (𝕜 := ℂ) he.le _) 2
+  · have h5 : ‖innerSL ℂ e (beurlingL2 E u z)‖ ^ 2 ≤ ‖beurlingL2 E u z‖ ^ 2 := by
+      rw [innerSL_apply_apply]
+      exact pow_le_pow_left₀ (norm_nonneg _) (norm_inner_le_of_norm_le_one he.le _) 2
     have h6 := mul_nonneg (sub_nonneg.2 (hβ1 (V z))) (sub_nonneg.2 h5)
     simp only [h0, map_zero, norm_zero]
     linarith

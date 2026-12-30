@@ -212,7 +212,10 @@ theorem nonsqueezing_of_injOn {e : E} (he : ‖e‖ = 1) {R : ℝ} (hr : 0 < r)
   · exact hs0.trans hR
   obtain ⟨D, a, hD, ha, hDa, hDW, hDf⟩ := exists_cutoff_coefficient hf hinj hsympl hsr
   obtain ⟨Z, G, hZ, hZ0, hZG, hbdd, harea⟩ := hD.exists_entire_quasilinear_beltrami ha hDa he
-    (fun y hy ↦ by obtain ⟨x, hx, rfl⟩ := hDW y hy; exact hcylinder x hx) (f 0)
+    (fun y hy ↦ by
+      obtain ⟨x, hx, rfl⟩ := hDW y hy
+      rw [innerSL_apply_apply]
+      exact hcylinder x hx) (f 0)
   have hsub : ball (0 : E) s ⊆ ball 0 r := ball_subset_ball hsr.le
   obtain ⟨hU, u, hu, huZ, hderiv⟩ := exists_differentiableOn (hf.mono hsub) (hinj.mono hsub)
     (fun x hx ↦ hsympl x (hsub hx)) (fun x hx ↦ hDf x (ball_subset_closedBall hx)) hZ hZG

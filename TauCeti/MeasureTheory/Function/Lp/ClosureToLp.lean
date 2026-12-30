@@ -107,6 +107,13 @@ def extendZeroToLpTopL (𝕜 : Type*) [NormedField 𝕜] [NormedAddCommGroup F] 
         exact MemLp.toLp_const_smul _ _ }
     1 fun u ↦ (norm_toLp_extendZero_le hs u).trans_eq (one_mul _).symm
 
+/-- The value of `ContinuousMap.extendZeroToLpTopL` at `u` is the class in `L^∞` of the extension of
+`u` by zero. -/
+theorem extendZeroToLpTopL_apply (𝕜 : Type*) [NormedField 𝕜] [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] (hs : NullMeasurableSet s μ) (u : C(s, F)) :
+    extendZeroToLpTopL 𝕜 hs u = (u.memLp_top_extendZero hs).toLp _ :=
+  (rfl)
+
 /-- The class of `u` in `L^∞` is represented by the extension of `u` by zero. -/
 theorem coeFn_extendZeroToLpTopL (𝕜 : Type*) [NormedField 𝕜] [NormedAddCommGroup F]
     [NormedSpace 𝕜 F] (hs : NullMeasurableSet s μ) (u : C(s, F)) :
@@ -116,8 +123,9 @@ theorem coeFn_extendZeroToLpTopL (𝕜 : Type*) [NormedField 𝕜] [NormedAddCom
 /-- Taking the class in `L^∞` of the extension by zero does not increase the norm. -/
 theorem norm_extendZeroToLpTopL_apply_le (𝕜 : Type*) [NormedField 𝕜] [NormedAddCommGroup F]
     [NormedSpace 𝕜 F] (hs : NullMeasurableSet s μ) (u : C(s, F)) :
-    ‖extendZeroToLpTopL 𝕜 hs u‖ ≤ ‖u‖ :=
-  norm_toLp_extendZero_le hs u
+    ‖extendZeroToLpTopL 𝕜 hs u‖ ≤ ‖u‖ := by
+  rw [extendZeroToLpTopL_apply]
+  exact norm_toLp_extendZero_le hs u
 
 end Top
 
@@ -188,8 +196,9 @@ theorem coeFn_extendZeroHolderL (B : F →L[𝕜] F' →L[𝕜] G) (hs : NullMea
 
 /-- Pairing with `u` under `B` has operator norm at most `‖B‖ ‖u‖` on `Lᵖ`. -/
 theorem norm_extendZeroHolderL_apply_le (B : F →L[𝕜] F' →L[𝕜] G) (hs : NullMeasurableSet s μ)
-    (p : ℝ≥0∞) [Fact (1 ≤ p)] (u : C(s, F)) : ‖B.extendZeroHolderL hs p u‖ ≤ ‖B‖ * ‖u‖ :=
-  (B.holderL μ ∞ p p).le_of_opNorm_le_of_le B.norm_holderL_le
+    (p : ℝ≥0∞) [Fact (1 ≤ p)] (u : C(s, F)) : ‖B.extendZeroHolderL hs p u‖ ≤ ‖B‖ * ‖u‖ := by
+  rw [extendZeroHolderL, comp_apply]
+  exact (B.holderL μ ∞ p p).le_of_opNorm_le_of_le B.norm_holderL_le
     (ContinuousMap.norm_extendZeroToLpTopL_apply_le 𝕜 hs u)
 
 end ContinuousLinearMap

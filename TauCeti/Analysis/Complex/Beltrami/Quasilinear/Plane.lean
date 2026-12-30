@@ -85,7 +85,7 @@ private theorem inner_curve_eq (hp : 2 < p) {e : E} (he : ‖e‖ = 1) (q : E) {
         cauchyTransform (fun z ↦ innerSL ℂ e (h z)) z := by
   have hT (w : ℂ) : innerSL ℂ e (cauchyTransform h w) =
       cauchyTransform (fun z ↦ innerSL ℂ e (h z)) w :=
-    ((innerSL ℂ e).cauchyTransform_comp_comm_of_memLp_of_two_lt (ENNReal.ofNat_lt_ofReal.2 hp)
+    ((innerSL ℂ e).cauchyTransform_comp_comm_of_memLp (ENNReal.ofNat_lt_ofReal.2 hp)
       hh hs w).symm
   have hee : innerSL ℂ e e = 1 := by simp [he]
   simp only [map_add, map_sub, map_smul, hT, hee, smul_eq_mul, mul_one]
@@ -220,7 +220,7 @@ private theorem lt_norm_inner_curve (H : IsDiscSolution hp D a e q ρ h hh)
 
 private theorem continuous_curve (H : IsDiscSolution hp D a e q ρ h hh) :
     Continuous fun z ↦ q + z • e + (cauchyTransform h z - cauchyTransform h 0) := by
-  have := continuous_cauchyTransform_of_memLp_of_two_lt (ENNReal.ofNat_lt_ofReal.2 hp) hh
+  have := continuous_cauchyTransform_of_memLp (ENNReal.ofNat_lt_ofReal.2 hp) hh
     H.support_subset
   fun_prop
 
@@ -313,7 +313,8 @@ theorem _root_.Continuous.exists_entire_quasilinear_beltrami {D : E → E →L[�
         ENNReal.ofReal (Real.pi * R ^ 2) := by
   have := FiniteDimensional.completeSpace ℂ E
   obtain ⟨p, hfact, hp, ha⟩ := exists_two_lt_mul_norm_beurlingLp_lt_one E ha1
-  obtain ⟨C, -, hC⟩ := exists_nonneg_norm_cauchyTransform_sub_le_rpow hp
+  obtain ⟨C, -, hC⟩ := exists_nonneg_norm_cauchyTransform_sub_le_rpow hp (θ := 1 / 2) (by norm_num)
+  simp only [sub_half] at hC
   -- Choose the disc so large that the curve leaves the strip `‖⟪e, y⟫‖ ≤ R` outside it.
   set C' := C * ((√(Real.pi * (R + 1) ^ 2 / (1 - a ^ 2))) ^ (1 / 2 : ℝ) *
     (a * Real.pi ^ (1 / p) / (1 - a * ‖beurling (E := E) hp‖)) ^ (1 / 2 : ℝ))

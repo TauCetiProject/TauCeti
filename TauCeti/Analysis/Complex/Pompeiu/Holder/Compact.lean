@@ -63,7 +63,7 @@ private theorem discCauchy_congr {c : ℂ} {ρ : ℝ} {u v : ℂ → E} (h : u =
 private theorem discCauchy_sub (hp : 2 < p) (c : ℂ) (ρ : ℝ)
     (u v : Lp E (ENNReal.ofReal p) (volume : Measure ℂ)) (z : ℂ) :
     discCauchy c ρ ⇑(u - v) z = discCauchy c ρ u z - discCauchy c ρ v z := by
-  have h := cauchyTransform_sub_of_memLp_of_two_lt (ENNReal.ofNat_lt_ofReal.2 hp)
+  have h := cauchyTransform_sub_of_memLp (ENNReal.ofNat_lt_ofReal.2 hp)
     (memLp_indicator c ρ u) support_indicator_subset (memLp_indicator c ρ v)
     support_indicator_subset
   rw [discCauchy_congr (Lp.coeFn_sub u v)]
@@ -80,7 +80,7 @@ private theorem discCauchy_smul (c : ℂ) (ρ : ℝ) (a : ℂ)
 
 private theorem continuous_discCauchy (hp : 2 < p) (c : ℂ) (ρ : ℝ)
     (u : Lp E (ENNReal.ofReal p) (volume : Measure ℂ)) : Continuous (discCauchy c ρ u) :=
-  (continuous_cauchyTransform_of_memLp_of_two_lt (ENNReal.ofNat_lt_ofReal.2 hp)
+  (continuous_cauchyTransform_of_memLp (ENNReal.ofNat_lt_ofReal.2 hp)
     (memLp_indicator c ρ u) support_indicator_subset).sub continuous_const
 
 private theorem exists_norm_discCauchy_sub_le (hp : 2 < p) :
@@ -153,7 +153,8 @@ theorem exists_nonneg_norm_discCauchyTransformL_sub_le (hp : 2 < p) :
       ‖discCauchyTransformL hp c ρ u z - discCauchyTransformL hp c ρ u w‖ ≤
         C * ‖u‖ * ‖(z : ℂ) - w‖ ^ (1 - 2 / p) := by
   obtain ⟨C, hC0, hC⟩ := exists_norm_discCauchy_sub_le hp
-  exact ⟨C, hC0, fun c ρ u z w ↦ hC c ρ u z w⟩
+  refine ⟨C, hC0, fun c ρ u z w ↦ ?_⟩
+  simpa only [discCauchyTransformL_apply, discCauchy] using hC c ρ u z w
 
 /-- **Compactness of the Cauchy transform.** For `p > 2` and a finite-dimensional space `E`, the
 operator `TauCeti.discCauchyTransformL` from `Lᵖ(ℂ, E)` to the continuous functions on a closed
