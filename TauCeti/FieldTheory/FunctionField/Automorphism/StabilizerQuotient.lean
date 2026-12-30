@@ -8,7 +8,7 @@ module
 public import Mathlib.GroupTheory.NoncommCoprod
 public import TauCeti.Algebra.AlgebraicGroup.Connected.ComponentGroup.FiniteIndex
 public import TauCeti.FieldTheory.FunctionField.Automorphism.ProjectiveStabilizer
-import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
+import TauCeti.FieldTheory.FunctionField.Automorphism.Tricanonical
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 
 /-!
@@ -118,25 +118,8 @@ theorem pluricanonicalScalarHom_injective (n : ℕ)
     simpa using LinearMap.congr_fun
       ((coe_pluricanonicalScalarHom_apply hF hex hmem hω n (a, σ)).symm.trans
         (congrArg Units.val h)) f
-  have hdeg' : 2 * (genus k F : ℤ) + 1 ≤
-      Divisor.degree (n • weilDifferentialDivisor hF hex hmem hω) := by
-    rw [map_nsmul, nsmul_eq_mul]
-    omega
-  -- The common multiplier cancels in ratios, which generate the function field.
-  obtain ⟨t, ht, ht0⟩ :=
-    (Submodule.ne_bot_iff _).mp (riemannRochSpace_nsmul_ne_bot hF hex hmem hω n hdeg)
-  let c := algebraMap k F (a : k) * weilDifferentialMultiplier hF hex hmem hω σ ^ n
-  have hc : c ≠ 0 := mul_ne_zero (by simp)
-    (pow_ne_zero n (weilDifferentialMultiplier_ne_zero hF hex hmem hω σ))
-  have hmul (f : riemannRochSpace (n • weilDifferentialDivisor hF hex hmem hω)) :
-      c * σ (f : F) = f := by
-    simpa only [Submodule.coe_smul, coe_pluricanonicalRepresentation_apply,
-      Algebra.smul_def, ← mul_assoc] using congrArg Subtype.val (h' f)
-  have hσ : σ = 1 := IntermediateField.algEquiv_eq_one_of_adjoin_eq_top
-    (Divisor.adjoin_div_riemannRochSpace_eq_top hF hex hdeg' ht0) (by
-      rintro _ ⟨f, hf, rfl⟩
-      dsimp only
-      rw [map_div₀, ← mul_div_mul_left _ _ hc, hmul ⟨f, hf⟩, hmul ⟨t, ht⟩])
+  have hσ : σ = 1 := eq_one_of_pluricanonicalRepresentation_eq_smul hF hex hmem hω n hdeg σ
+    (a : k)⁻¹ fun f ↦ (eq_inv_smul_iff₀ a.ne_zero).2 (h' f)
   subst hσ
   have : Nontrivial (riemannRochSpace (n • weilDifferentialDivisor hF hex hmem hω)) :=
     Submodule.nontrivial_iff_ne_bot.mpr (riemannRochSpace_nsmul_ne_bot hF hex hmem hω n hdeg)
