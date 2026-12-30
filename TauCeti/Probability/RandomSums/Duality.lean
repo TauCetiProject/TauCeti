@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.RandomSums.Norm
 public import TauCeti.Probability.Independence.Biorthogonal
 public import TauCeti.Probability.RandomSums.CoefficientLaw
+public import TauCeti.Probability.RandomSums.Norm.Double
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.Data.Fintype.Pi
@@ -21,7 +22,9 @@ Biorthogonal scalar coordinates recover the diagonal pairing of vector and dual-
 tuples. Hölder's inequality bounds this pairing by the two conjugate random moments,
 including the exponents one and infinity. For independent centered coefficients with
 second absolute moment one, the dual sum uses conjugated coefficients. Its coefficient
-law is the conjugate pushforward of the primal law.
+law is the conjugate pushforward of the primal law. The same change of law conjugates the products
+of row and column coefficients in a double random sum
+(`MeasureTheory.Measure.doubleNorm_map_star`).
 
 Independent coordinates with a common unit probability law, such as real signs or uniform
 complex phases, are their own biorthogonal tests at every exponent, including both endpoints
@@ -155,6 +158,25 @@ theorem lawNorm_map_star [SigmaFinite ν] (x : ι → F) :
     (fun _ : ι ↦ (continuous_star.measurable : Measurable (star : 𝕜 → 𝕜)).aemeasurable)]
   simpa only [Function.comp_def, RCLike.star_def] using
     eLpNorm_map_measure hsum.aestronglyMeasurable hm.aemeasurable
+
+variable (ν) in
+/-- A double random sum with the conjugate pushforward law is a sum of conjugated products of row
+and column coefficients with the original σ-finite law, at every moment. -/
+theorem doubleNorm_map_star {κ : Type*} [Fintype κ] [SigmaFinite ν] (x : ι × κ → F) :
+    doubleNorm (ν.map star) s x =
+      eLpNorm (fun z : (ι → 𝕜) × (κ → 𝕜) ↦ ∑ ij, conj (z.1 ij.1 * z.2 ij.2) • x ij) s
+        ((Measure.pi fun _ ↦ ν).prod (Measure.pi fun _ ↦ ν)) := by
+  have hstar : Measurable (star : 𝕜 → 𝕜) := continuous_star.measurable
+  have : SigmaFinite (ν.map star) :=
+    (MeasurableEquiv.ofInvolutive star star_involutive hstar).sigmaFinite_map
+  have hι : Measurable (fun z : ι → 𝕜 ↦ fun i ↦ star (z i)) := by fun_prop
+  have hκ : Measurable (fun z : κ → 𝕜 ↦ fun i ↦ star (z i)) := by fun_prop
+  have hsum : Continuous
+      (fun z : (ι → 𝕜) × (κ → 𝕜) ↦ ∑ ij, (z.1 ij.1 * z.2 ij.2) • x ij) := by fun_prop
+  rw [doubleNorm_eq_eLpNorm_sum, ← Measure.pi_map_pi (fun _ : ι ↦ hstar.aemeasurable),
+    ← Measure.pi_map_pi (fun _ : κ ↦ hstar.aemeasurable), Measure.map_prod_map _ _ hι hκ,
+    eLpNorm_map_measure hsum.aestronglyMeasurable (hι.prodMap hκ).aemeasurable]
+  simp only [Function.comp_def, Prod.map_fst, Prod.map_snd, RCLike.star_def, map_mul]
 
 variable [IsProbabilityMeasure ν]
 
