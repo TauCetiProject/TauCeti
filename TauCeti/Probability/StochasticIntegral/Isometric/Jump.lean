@@ -11,8 +11,8 @@ import Mathlib.Topology.Order.AtTopBotIxx
 import TauCeti.Algebra.Group.Pi.Lemmas
 import TauCeti.Analysis.MeanInequalities
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
-import TauCeti.Probability.Martingale.JumpSum.Weighted
 import TauCeti.Probability.Process.Jump.Sum
+import TauCeti.Probability.Process.Jump.Weighted
 import TauCeti.Probability.Process.SimpleProcess.Approximation
 import TauCeti.Probability.Process.SimpleProcess.NormalForm
 import TauCeti.Topology.Order.Cadlag
@@ -20,7 +20,7 @@ import TauCeti.Topology.Order.Cadlag
 /-!
 # The jumps of the isometric stochastic integral
 
-Let `M` be a square-integrable martingale with values in a Hilbert space, let `B` be a continuous
+Let `M` be a square-integrable martingale with values in a Banach space, let `B` be a continuous
 bilinear map with values in a Hilbert space and let `ν` be a finite measure dominating the masses
 `E[1_A ‖M v - M u‖²]` on the predictable rectangles `(u, v] × A`. For a predictable process `V` with
 `∫ ‖V‖² dν < ∞`, the jumps of the stochastic integral `N = ∫ B(V, dM)` are those of `M` transformed
@@ -57,12 +57,12 @@ variable {ι Ω E F G : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace 
   [SecondCountableTopology ι] [MeasurableSpace ι] [OpensMeasurableSpace ι]
   {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsFiniteMeasure P] {𝓕 : Filtration ι mΩ}
   [𝓕.IsComplete P] [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [NormedAddCommGroup F] [InnerProductSpace ℝ F] [CompleteSpace F]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
   [NormedAddCommGroup G] [InnerProductSpace ℝ G] [CompleteSpace G]
   {M : ι → Ω → F} {B : E →L[ℝ] F →L[ℝ] G} {ν : Measure (ι × Ω)} [IsFiniteMeasure ν]
   {V : ι → Ω → E}
 
-omit [IsFiniteMeasure P] [𝓕.IsComplete P] in
+omit [CompleteSpace F] [IsFiniteMeasure P] [𝓕.IsComplete P] in
 /-- If simple processes `W n` converge to `V` in `L²(ν)` with summable errors, then almost surely
 `‖W n s - V s‖ ‖ΔM s‖` tends to `0` at every time `s` after the initial time. -/
 private theorem ae_forall_tendsto_eNorm_sub_mul_zero (hM : IsSquareIntegrable M 𝓕 P)
@@ -88,7 +88,8 @@ private theorem ae_forall_tendsto_eNorm_sub_mul_zero (hM : IsSquareIntegrable M 
     simp only [ENNReal.rpow_one, ENNReal.rpow_two, div_one] at h
     exact fun h' ↦ hW (top_le_iff.1 (by simpa [h'] using h))
   filter_upwards [ae_lt_top_of_outerLIntegral_ne_top (ne_top_of_le_ne_top hf_fin
-    (hM.martingale.outerLIntegral_tsum_mul_eNorm_sub_sq_le ℝ hν (fun t ↦ measure_ne_top ν _)
+    (outerLIntegral_tsum_Ioi_mul_eNorm_sub_sq_le (fun t ↦ (hM.memLp_two t).aestronglyMeasurable) hν
+      (fun t ↦ measure_ne_top ν _)
       (.of_forall fun ω ↦ (hM.isCadlag ω).isRightContinuous.isRightContinuousOn) hM' hf))]
     with ω h' s hs
   have hs' : ∑' n, (‖W n s ω - V s ω‖ₑ * ‖M s ω - M' s ω‖ₑ) ^ 2 ≠ ∞ := by
