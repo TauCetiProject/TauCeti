@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-public import Mathlib.Data.Set.Pairwise.Basic
-import Mathlib.Data.Finset.Image
+import Mathlib.Data.Set.Pairwise.Lattice
 
 /-!
 # Sums along maps with pairwise disjoint nonempty sets
@@ -43,8 +42,7 @@ theorem sum_le_of_pairwiseDisjoint_of_nonempty {α X Y M : Type*} [AddCommMonoid
     exact hsep x hx x' hx' z hz (he ▸ hz)
   rw [← Finset.sum_image (f := w) hinj]
   refine hS _ ?_
-  rw [Finset.coe_image]
-  rintro _ ⟨x, hx, rfl⟩ _ ⟨x', hx', rfl⟩ hne'
-  exact Set.disjoint_left.2 fun z hz hz' ↦ hne' (congrArg y (hsep x hx x' hx' z hz hz'))
+  rw [Finset.coe_image, hinj.pairwiseDisjoint_image, Set.pairwiseDisjoint_iff]
+  exact fun x hx x' hx' ⟨z, hz, hz'⟩ ↦ hsep x hx x' hx' z hz hz'
 
 end TauCeti

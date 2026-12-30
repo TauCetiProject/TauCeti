@@ -11,7 +11,7 @@ public import TauCeti.Dynamics.Flow.BowenProperty
 public import TauCeti.Dynamics.Specification.Basic
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Algebra.BigOperators.Finset.PairwiseDisjoint
-import TauCeti.Algebra.Order.Floor.Semiring
+import TauCeti.Algebra.Order.Floor.UniformMesh
 import TauCeti.Analysis.Asymptotics.ExpGrowth
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.ENNReal.Basic
@@ -68,17 +68,6 @@ section Upper
 
 variable {X : Type*} [PseudoMetricSpace X]
 
-/-- Start times starting at `0` with consecutive step at least `n ≥ 0` are nonnegative. -/
-private theorem start_nonneg {k : ℕ} {n : ℝ} (hn : 0 ≤ n) {start : Fin k → ℝ}
-    (hzero : ∀ i, i.val = 0 → start i = 0)
-    (hstep : ∀ i j, j.val = i.val + 1 → start i + n ≤ start j) (i : Fin k) :
-    0 ≤ start i := by
-  have h0 : start ⟨0, Nat.zero_lt_of_lt i.isLt⟩ = 0 := hzero _ rfl
-  have hlo := Fin.zero_add_nsmul_le_apply_of_add_le (g := start) (c := n)
-    (fun j hj ↦ hstep j ⟨j.val + 1, hj⟩ rfl) i
-  rw [h0, zero_add, nsmul_eq_mul] at hlo
-  exact (mul_nonneg (Nat.cast_nonneg _) hn).trans hlo
-
 /-- Bounds on the start times of `k` segments of length `n` with consecutive gaps in `[0, τ]`. -/
 private theorem start_nonneg_and_add_le {k : ℕ} {n τ : ℝ} (hn : 0 ≤ n) (hτ : 0 ≤ τ)
     {start : Fin k → ℝ} (hzero : ∀ i, i.val = 0 → start i = 0)
@@ -87,14 +76,17 @@ private theorem start_nonneg_and_add_le {k : ℕ} {n τ : ℝ} (hn : 0 ≤ n) (h
     ∀ i : Fin k, 0 ≤ start i ∧ start i + n ≤ k * (n + τ) := by
   intro i
   have h0 : start ⟨0, Nat.zero_lt_of_lt i.isLt⟩ = 0 := hzero _ rfl
+  have hlo : (i : ℕ) • n ≤ start i := by
+    have := Fin.zero_add_nsmul_le_apply_of_add_le (g := start) (c := n)
+      (fun j hj ↦ (hstep j ⟨j.val + 1, hj⟩ rfl).1) i
+    rwa [h0, zero_add] at this
   have hhi : start i ≤ (i : ℕ) • (n + τ) := by
     have := Fin.apply_le_zero_add_nsmul_of_le_add (g := start) (c := n + τ)
       (fun j hj ↦ by have h2 := (hstep j ⟨j.val + 1, hj⟩ rfl).2; linarith) i
     rwa [h0, zero_add] at this
-  rw [nsmul_eq_mul] at hhi
-  refine ⟨start_nonneg hn hzero (fun a b hab ↦ (hstep a b hab).1) i, ?_⟩
+  rw [nsmul_eq_mul] at hlo hhi
   have h1 : (i.val : ℝ) + 1 ≤ k := by exact_mod_cast i.isLt
-  nlinarith
+  exact ⟨(mul_nonneg (Nat.cast_nonneg _) hn).trans hlo, by nlinarith⟩
 
 /-- The orbit integrals of `F` over `k` segments of length `n` with gaps in `[0, τ]` add up to at
 most the orbit integral over `[0, (n + τ) * k]` plus `k * (τ * ‖F‖)`. -/
@@ -133,74 +125,6 @@ private theorem sum_intervalIntegral_start_le [CompactSpace X] (g : Flow ℝ X) 
     intervalIntegrable_const, intervalIntegral.integral_const, sub_zero, smul_eq_mul] at hsum
   push_cast at hsum ⊢
   linarith
-
-/-- Discretized gap code of a sequence of floored start times `q i = ⌊start i / σ⌋₊`. -/
-private def startCode {k : ℕ} (a : ℕ) (q : Fin k → ℕ) : Fin k → ℕ :=
-  fun i ↦ if h : 0 < i.val then q i - q ⟨i.val - 1, by omega⟩ - a else 0
-
-/-- Each entry of `startCode` for start times with upper gap bound `τ` lies below
-`⌊τ / σ⌋₊ + 3`. -/
-private theorem startCode_lt {k n τ : ℕ} {σ : ℝ} (hσ : 0 < σ) {start : Fin k → ℝ}
-    (hstep : ∀ i j, j.val = i.val + 1 → start j ≤ start i + n + τ) (i : Fin k) :
-    startCode ⌊(n : ℝ) / σ⌋₊ (fun j ↦ ⌊start j / σ⌋₊) i < ⌊(τ : ℝ) / σ⌋₊ + 3 := by
-  unfold startCode
-  split_ifs with h
-  · let j : Fin k := ⟨i.val - 1, by omega⟩
-    have hsi : start i / σ ≤ start j / σ + (n : ℝ) / σ + (τ : ℝ) / σ := by
-      rw [← add_div, ← add_div]
-      exact div_le_div_of_nonneg_right (hstep j i (by dsimp [j]; omega)) hσ.le
-    have hqi : ⌊start i / σ⌋₊ ≤ ⌊start j / σ⌋₊ + ⌊(n : ℝ) / σ⌋₊ + ⌊(τ : ℝ) / σ⌋₊ + 2 := by
-      calc ⌊start i / σ⌋₊
-          ≤ ⌊start j / σ + (n : ℝ) / σ + (τ : ℝ) / σ⌋₊ := Nat.floor_mono hsi
-        _ ≤ ⌊start j / σ + (n : ℝ) / σ⌋₊ + ⌊(τ : ℝ) / σ⌋₊ + 1 :=
-            Nat.floor_add_le_floor_add_floor_add_one _ _
-        _ ≤ ⌊start j / σ⌋₊ + ⌊(n : ℝ) / σ⌋₊ + 1 + ⌊(τ : ℝ) / σ⌋₊ + 1 := by
-            gcongr; exact Nat.floor_add_le_floor_add_floor_add_one _ _
-        _ = ⌊start j / σ⌋₊ + ⌊(n : ℝ) / σ⌋₊ + ⌊(τ : ℝ) / σ⌋₊ + 2 := by omega
-    dsimp only [j] at hqi
-    dsimp only
-    omega
-  · omega
-
-/-- Two valid sequences of start times with the same `startCode` agree up to `σ` at every segment.
--/
-private theorem abs_sub_le_of_startCode_eq {k n : ℕ} {σ : ℝ} (hσ : 0 < σ)
-    {start start' : Fin k → ℝ}
-    (hzero : ∀ i, i.val = 0 → start i = 0)
-    (hstep : ∀ i j, j.val = i.val + 1 → start i + n ≤ start j)
-    (hzero' : ∀ i, i.val = 0 → start' i = 0)
-    (hstep' : ∀ i j, j.val = i.val + 1 → start' i + n ≤ start' j)
-    (heq : startCode ⌊(n : ℝ) / σ⌋₊ (fun j ↦ ⌊start j / σ⌋₊) =
-      startCode ⌊(n : ℝ) / σ⌋₊ (fun j ↦ ⌊start' j / σ⌋₊)) :
-    ∀ i : Fin k, |start i - start' i| ≤ σ := by
-  have hnonneg : ∀ i, 0 ≤ start i := start_nonneg (Nat.cast_nonneg n) hzero hstep
-  have hnonneg' : ∀ i, 0 ≤ start' i := start_nonneg (Nat.cast_nonneg n) hzero' hstep'
-  have hqeq (i : Fin k) : ⌊start i / σ⌋₊ = ⌊start' i / σ⌋₊ := by
-    induction hm : i.val generalizing i with
-    | zero => rw [hzero i hm, hzero' i hm]
-    | succ m ih =>
-      let j : Fin k := ⟨m, by omega⟩
-      have hj := ih j rfl
-      have hcode := congrFun heq i
-      have hpos : 0 < i.val := by omega
-      simp only [startCode, hpos, ↓reduceDIte,
-        show (⟨i.val - 1, _⟩ : Fin k) = j by ext; dsimp [j]; omega] at hcode
-      have hle_step {s : Fin k → ℝ} (h0 : 0 ≤ s j) (hs : s j + n ≤ s i) :
-          ⌊s j / σ⌋₊ + ⌊(n : ℝ) / σ⌋₊ ≤ ⌊s i / σ⌋₊ := by
-        refine (Nat.le_floor_add (div_nonneg h0 hσ.le)
-          (div_nonneg (Nat.cast_nonneg n) hσ.le)).trans ?_
-        rw [← add_div]
-        exact Nat.floor_mono (div_le_div_of_nonneg_right hs hσ.le)
-      have h1 := hle_step (hnonneg j) (hstep j i (by dsimp [j]; omega))
-      have h2 := hle_step (hnonneg' j) (hstep' j i (by dsimp [j]; omega))
-      omega
-  intro i
-  have hfl : ⌊start i / σ⌋ = ⌊start' i / σ⌋ := by
-    rw [← Int.natCast_floor_eq_floor (div_nonneg (hnonneg i) hσ.le),
-      ← Int.natCast_floor_eq_floor (div_nonneg (hnonneg' i) hσ.le), hqeq i]
-  have hlt : |start i / σ - start' i / σ| < 1 := Int.abs_sub_lt_one_of_floor_eq_floor hfl
-  rw [← sub_div, abs_div, abs_of_pos hσ, div_lt_one hσ] at hlt
-  exact hlt.le
 
 /-- Two tuples of points of a flow `(n, ε)`-net must coincide if orbits `y`, `y'` `δ`-shadow them
 with start times agreeing up to `σ` (where the flow moves points by at most `α`) and a common
@@ -249,8 +173,7 @@ private theorem eq_of_flow_shadow_of_mem_ball (g : Flow ℝ X) {α γ δ ε σ :
   have hσ0 : 0 ≤ σ := (abs_nonneg (start i - start' i)).trans (hdiff i)
   have hmem₁ := key (t₀ := start i) (hbnd i) (by simpa using hσ0) (hy i) hz
   have hmem₂ := key (t₀ := start i) (hbnd' i) (hdiff i) (hy' i) hz'
-  by_contra hne
-  exact Set.disjoint_left.1 (hs (hx i) (hx' i) hne) hmem₁ hmem₂
+  exact hs.elim_set (hx i) (hx' i) _ hmem₁ hmem₂
 
 /-- For shadowing orbits with start times agreeing up to `σ`, the weights over a fiber of tuples
 add up to at most the flow pressure sum at time `(n + τ) * k` and radius `γ`. -/
@@ -309,7 +232,7 @@ private theorem prod_ofReal_exp_le_of_flow_shadow [CompactSpace X] (g : Flow ℝ
       linarith)
 
 /-- Gluing `k` segments of length `n` from a flow `(n, ε)`-net bounds the `k`-th power of its
-weighted sum by `((⌊τ / σ⌋₊ + 3) * exp (K + τ * ‖F‖)) ^ k` times the flow pressure sum at time
+weighted sum by `((⌊τ / σ⌋₊ + 2) * exp (K + τ * ‖F‖)) ^ k` times the flow pressure sum at time
 `(n + τ) * k` and radius `γ`. -/
 private theorem sum_pow_le_mul_flowPressureNetSum [CompactSpace X] (g : Flow ℝ X) (F : C(X, ℝ))
     {α γ δ ε σ K : ℝ} (hγ : 0 ≤ γ) (hσpos : 0 < σ) (hαγε : α + γ + δ ≤ ε)
@@ -325,25 +248,28 @@ private theorem sum_pow_le_mul_flowPressureNetSum [CompactSpace X] (g : Flow ℝ
     (hs : (s : Set X).PairwiseDisjoint fun x ↦
       (g.flowBowenEntourage {p | dist p.1 p.2 ≤ ε} n).inv.ball x) :
     (∑ x ∈ s, ENNReal.ofReal (Real.exp (∫ u in (0 : ℝ)..n, F (g u x)))) ^ k ≤
-      (((⌊(τ : ℝ) / σ⌋₊ + 3 : ℕ) : ℝ≥0∞) * ENNReal.ofReal (Real.exp (K + τ * ‖F‖))) ^ k *
+      (((⌊(τ : ℝ) / σ⌋₊ + 2 : ℕ) : ℝ≥0∞) * ENNReal.ofReal (Real.exp (K + τ * ‖F‖))) ^ k *
         g.flowPressureNetSum F {p | dist p.1 p.2 ≤ γ} (((n + τ) * k : ℕ) : ℝ) := by
   classical
   choose y start hzero hstep hsh using hspec
+  obtain ⟨code, hcode_lt, hcode_eq⟩ := exists_code_abs_sub_lt (k := k) (n : ℝ) (τ : ℝ) hσpos
   simpa only [Finset.card_range] using sum_pow_le_mul_of_fiber_bound
-    (t := Finset.range (⌊(τ : ℝ) / σ⌋₊ + 3))
+    (t := Finset.range (⌊(τ : ℝ) / σ⌋₊ + 2))
     (fun x ↦ ENNReal.ofReal (Real.exp (∫ u in (0 : ℝ)..n, F (g u x))))
     (fun x ↦ ENNReal.ofReal (Real.exp (∫ u in (0 : ℝ)..(((n + τ) * k : ℕ) : ℝ), F (g u (y x)))))
-    (fun x ↦ startCode ⌊(n : ℝ) / σ⌋₊ (fun j ↦ ⌊start x j / σ⌋₊))
+    (fun x ↦ code (start x))
     zero_le
     (fun x _ ↦ prod_ofReal_exp_le_of_flow_shadow g F hK (hzero x) (hstep x) (hsh x))
-    (fun x _ i ↦ Finset.mem_range.2 (startCode_lt hσpos (fun i j hij ↦ (hstep x i j hij).2) i))
+    (fun x _ i ↦ Finset.mem_range.2
+      (hcode_lt (start x) (fun j hj ↦ (hstep x j ⟨j.val + 1, hj⟩ rfl).2) i))
     fun _ _ ↦ sum_ofReal_exp_le_of_flow_shadow g F hγ hαγε hσ hs
       (fun _ hx ↦ Fintype.mem_piFinset.1 (Finset.mem_filter.1 hx).1)
       (fun x _ ↦ hzero x) (fun x _ ↦ hstep x)
-      (fun x hx x' hx' ↦ abs_sub_le_of_startCode_eq hσpos
-        (hzero x) (fun i j hij ↦ (hstep x i j hij).1)
-        (hzero x') (fun i j hij ↦ (hstep x' i j hij).1)
-        ((Finset.mem_filter.1 hx).2.trans (Finset.mem_filter.1 hx').2.symm))
+      (fun x hx x' hx' i ↦ (hcode_eq (start x) (start x')
+        (fun j hj ↦ (hzero x j hj).trans (hzero x' j hj).symm)
+        (fun j hj ↦ (hstep x j ⟨j.val + 1, hj⟩ rfl).1)
+        (fun j hj ↦ (hstep x' j ⟨j.val + 1, hj⟩ rfl).1)
+        ((Finset.mem_filter.1 hx).2.trans (Finset.mem_filter.1 hx').2.symm) i).le)
       (fun x _ ↦ hsh x)
 
 /-- Upper bound for flow pressure sums under weak specification at natural horizons. -/
@@ -361,10 +287,10 @@ private theorem exists_flowPressureNetSum_le_nat [CompactSpace X] {g : Flow ℝ 
   have hτ₀τ : τ₀ ≤ (τ : ℝ) := by
     push_cast [τ]; linarith [Nat.le_ceil τ₀]
   set P := (flowTopologicalPressure g F).toReal
-  set c : ℝ := ((⌊(τ : ℝ) / σ⌋₊ + 3 : ℕ) : ℝ) * Real.exp (K + τ * ‖F‖)
+  set c : ℝ := ((⌊(τ : ℝ) / σ⌋₊ + 2 : ℕ) : ℝ) * Real.exp (K + τ * ‖F‖)
   refine ⟨c * Real.exp (τ * P), by positivity, fun n ↦
     (g.flowPressureNetSum_le_iff F).2 fun s hs ↦ ?_⟩
-  have hc' : ((⌊(τ : ℝ) / σ⌋₊ + 3 : ℕ) : ℝ≥0∞) * ENNReal.ofReal (Real.exp (K + τ * ‖F‖)) =
+  have hc' : ((⌊(τ : ℝ) / σ⌋₊ + 2 : ℕ) : ℝ≥0∞) * ENNReal.ofReal (Real.exp (K + τ * ‖F‖)) =
       ENNReal.ofReal c := by
     rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_natCast]
   have hpow (k : ℕ) := sum_pow_le_mul_flowPressureNetSum g F (α := ε / 3) (γ := ε / 3)

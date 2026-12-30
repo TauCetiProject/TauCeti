@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Entropy.Pressure.Flow
-public import TauCeti.Dynamics.Flow.DynamicalDistance
+public import TauCeti.Dynamics.TopologicalEntropy.Flow
 import TauCeti.Analysis.Asymptotics.ExpGrowth
 import TauCeti.Topology.MetricSpace.Pseudo.Defs
 import TauCeti.Topology.Order.Monotone.OneSidedLimit
@@ -114,7 +114,7 @@ theorem pressureNetSum_timeOne_flowBowenEntourage_eq (ϕ : Flow ℝ X) (F : C(X,
     (U : SetRel X X) {n : ℕ} (hn : 0 < n) :
     pressureNetSum (ϕ 1) (flowTimeOnePotential ϕ F) (ϕ.flowBowenEntourage U 1) n =
       ϕ.flowPressureNetSum F U n := by
-  have hent := ϕ.dynEntourage_flowBowenEntourage_eq U zero_le_one hn
+  have hent := ϕ.dynEntourage_flowBowenEntourage_eq U (r := 1) hn
   rw [mul_one] at hent
   simp only [pressureNetSum_def, flowPressureNetSum_def, birkhoffSum_flowTimeOnePotential,
     IsDynNetIn, subset_univ, true_and, hent]

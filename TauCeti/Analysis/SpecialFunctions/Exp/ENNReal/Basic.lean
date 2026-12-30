@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Basic.ENNReal.Real
 import Mathlib.Basic.ENNReal.BigOperators

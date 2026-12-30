@@ -44,9 +44,9 @@ with the Bowen property on nonempty compact pseudometric spaces when `ε > 0`.
 
 * `TauCeti.exists_pressureNetSum_le_mul_exp_pow_mul`: finite-horizon comparison between pressure
   sums at any scale `η > 0` and any scale `δ ≥ 0` with `2 * δ ≤ ε` when every local stable set at
-  scale `ε` has entropy less than `b`.
+  scale `ε` has entropy less than `b`, with constant independent of `φ`, `δ`, and `n`.
 * `TauCeti.IsEntropyExpansive.exists_pressureNetSum_le_mul_exp_pow_mul`: the entropy-expansive
-  specialization for every `b > 0`.
+  specialization for every `b > 0`, with constant independent of `φ`, `δ`, and `n`.
 * `TauCeti.IsEntropyExpansive.topologicalPressure_eq_netPressureEntourage`: the pressure of an
   entropy-expansive map at scale `ε` is computed at every closed scale `0 < δ` with `2 * δ ≤ ε`.
 * `TauCeti.IsEntropyExpansive.exists_le_pressureNetSum`: on a nonempty compact pseudometric space
@@ -71,20 +71,22 @@ variable {X : Type*} [PseudoMetricSpace X] [CompactSpace X] {T : X → X}
 
 /-- **Finite-horizon scale comparison under a local entropy bound.** If `T` is a continuous map of
 a compact pseudometric space whose local stable sets at scale `ε` all have entropy less than `b`,
-then for every `δ ≥ 0` with `2 * δ ≤ ε` and every `η > 0`, the pressure sum at scale `η` is bounded
-by `C * exp b ^ n` times the pressure sum at scale `δ`, with `C > 0` independent of `n`. -/
-theorem exists_pressureNetSum_le_mul_exp_pow_mul (hT : Continuous T) (φ : X → ℝ)
-    {ε δ η : ℝ} (hδ : 0 ≤ δ) (hδε : 2 * δ ≤ ε) (hη : 0 < η)
+then for every `η > 0` there exists `C > 0` (independent of `φ`, `δ`, and `n`) such that for every
+potential `φ : X → ℝ`, every `δ ≥ 0` with `2 * δ ≤ ε`, and every `n`, the pressure sum at scale `η`
+is bounded by `C * exp b ^ n` times the pressure sum at scale `δ`. -/
+theorem exists_pressureNetSum_le_mul_exp_pow_mul (hT : Continuous T) {ε η : ℝ} (hη : 0 < η)
     {b : EReal} (hb : ∀ y, coverEntropy T (localStableSet T y ε) < b) :
-    ∃ C : ℕ, 0 < C ∧ ∀ n : ℕ,
+    ∃ C : ℕ, 0 < C ∧ ∀ (φ : X → ℝ) (δ : ℝ), 0 ≤ δ → 2 * δ ≤ ε → ∀ n : ℕ,
       pressureNetSum T φ {p | dist p.1 p.2 ≤ η} n ≤
         (C : ℝ≥0∞) * (EReal.exp b ^ n * pressureNetSum T φ {p | dist p.1 p.2 ≤ δ} n) := by
   classical
+  rcases lt_or_ge ε 0 with hε | hε
+  · exact ⟨1, one_pos, fun _ δ hδ hδε ↦ absurd (by linarith : 0 ≤ ε) hε.not_ge⟩
+  obtain ⟨C, hC₀, hC⟩ := exists_forall_coverMincard_le_mul_exp_pow hT hε hb hη
+  refine ⟨C, hC₀, fun φ δ hδ hδε n ↦ pressureNetSum_le_iff.2 fun E hE ↦ ?_⟩
   let U : SetRel X X := {p | dist p.1 p.2 ≤ δ}
   have : U.IsRefl := ⟨fun x ↦ by simp [U, hδ]⟩
   have : U.IsSymm := ⟨fun x y hxy ↦ by simpa [U, dist_comm] using hxy⟩
-  obtain ⟨C, hC₀, hC⟩ := exists_forall_coverMincard_le_mul_exp_pow hT (by linarith : 0 ≤ ε) hb hη
-  refine ⟨C, hC₀, fun n ↦ pressureNetSum_le_iff.2 fun E hE ↦ ?_⟩
   obtain ⟨M, -, hMnet, hMcov⟩ := exists_subset_isDynNetIn_of_finset (T := T) (U := U) (n := n)
     (subset_univ (E : Set X)) (birkhoffSum T φ n)
   choose f hfM hfball hfw using fun y : {y // y ∈ E} ↦ hMcov y y.property
@@ -117,16 +119,16 @@ theorem exists_pressureNetSum_le_mul_exp_pow_mul (hT : Continuous T) (φ : X →
         gcongr; exact hMnet.sum_le_pressureNetSum
 
 /-- **Finite-horizon scale comparison for entropy-expansive maps.** If `T` is a continuous map of a
-compact pseudometric space which is entropy-expansive at scale `ε`, then for every `δ ≥ 0` with
-`2 * δ ≤ ε`, every `η > 0`, and every `b > 0`, the pressure sum at scale `η` is bounded by
-`C * exp b ^ n` times the pressure sum at scale `δ`, with `C > 0` independent of `n`. -/
-theorem IsEntropyExpansive.exists_pressureNetSum_le_mul_exp_pow_mul {ε δ η b : ℝ}
-    (h : IsEntropyExpansive T ε) (hT : Continuous T) (φ : X → ℝ) (hδ : 0 ≤ δ) (hδε : 2 * δ ≤ ε)
-    (hη : 0 < η) (hb : 0 < b) :
-    ∃ C : ℕ, 0 < C ∧ ∀ n : ℕ,
+compact pseudometric space which is entropy-expansive at scale `ε`, then for every `η > 0` and
+every `b > 0` there exists `C > 0` (independent of `φ`, `δ`, and `n`) such that for every potential
+`φ : X → ℝ`, every `δ ≥ 0` with `2 * δ ≤ ε`, and every `n`, the pressure sum at scale `η` is
+bounded by `C * exp b ^ n` times the pressure sum at scale `δ`. -/
+theorem IsEntropyExpansive.exists_pressureNetSum_le_mul_exp_pow_mul {ε η b : ℝ}
+    (h : IsEntropyExpansive T ε) (hT : Continuous T) (hη : 0 < η) (hb : 0 < b) :
+    ∃ C : ℕ, 0 < C ∧ ∀ (φ : X → ℝ) (δ : ℝ), 0 ≤ δ → 2 * δ ≤ ε → ∀ n : ℕ,
       pressureNetSum T φ {p | dist p.1 p.2 ≤ η} n ≤
         (C : ℝ≥0∞) * (EReal.exp (b : EReal) ^ n * pressureNetSum T φ {p | dist p.1 p.2 ≤ δ} n) :=
-  TauCeti.exists_pressureNetSum_le_mul_exp_pow_mul hT φ hδ hδε hη fun y ↦ by
+  TauCeti.exists_pressureNetSum_le_mul_exp_pow_mul hT hη fun y ↦ by
     rw [isEntropyExpansive_def.1 h y]
     exact EReal.coe_pos.2 hb
 
@@ -143,12 +145,13 @@ theorem IsEntropyExpansive.topologicalPressure_eq_netPressureEntourage {ε δ : 
       topologicalPressure T φ ≤ (b : EReal) + netPressureEntourage T φ {p | dist p.1 p.2 ≤ δ} := by
     rw [topologicalPressure_eq_iSup_basis Metric.uniformity_basis_dist_le]
     refine iSup₂_le fun η hη ↦ ?_
-    obtain ⟨C, _, hC⟩ := h.exists_pressureNetSum_le_mul_exp_pow_mul hT φ hδ.le hδε hη hb
+    obtain ⟨C, _, hC⟩ := h.exists_pressureNetSum_le_mul_exp_pow_mul hT hη hb
     calc netPressureEntourage T φ {p | dist p.1 p.2 ≤ η}
         ≤ expGrowthSup ((fun n ↦ EReal.exp (b : EReal) ^ n) *
             pressureNetSum T φ {p | dist p.1 p.2 ≤ δ}) := by
           rw [netPressureEntourage_def]
-          exact expGrowthSup_le_of_eventually_le (ENNReal.natCast_ne_top C) (.of_forall hC)
+          exact expGrowthSup_le_of_eventually_le (ENNReal.natCast_ne_top C)
+            (.of_forall (hC φ δ hδ.le hδε))
       _ = (b : EReal) + netPressureEntourage T φ {p | dist p.1 p.2 ≤ δ} := by
           rw [netPressureEntourage_def]
           exact expGrowthSup_mul_of_expGrowthInf_eq

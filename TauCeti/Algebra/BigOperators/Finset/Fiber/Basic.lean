@@ -10,9 +10,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.GroupWithZero.Action.Defs
 public import Mathlib.Algebra.Order.Ring.Defs
-public import Mathlib.Data.Fintype.Pi
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Tactic.Ring
@@ -314,11 +312,10 @@ theorem sum_pow_le_mul_of_fiber_bound {X κ R : Type*} [DecidableEq κ] [CommSem
     _ ≤ ∑ x ∈ P, D ^ k * W x := sum_le_sum hprod
     _ = D ^ k * ∑ h ∈ H, ∑ x ∈ P with code x = h, W x := by
         rw [← mul_sum, sum_fiberwise_of_maps_to hmaps]
-    _ ≤ D ^ k * ∑ _h ∈ H, S :=
-        mul_le_mul_of_nonneg_left (sum_le_sum hfiber) hDk
+    _ ≤ D ^ k * (H.card • S) :=
+        mul_le_mul_of_nonneg_left (sum_le_card_nsmul H _ S hfiber) hDk
     _ = ((t.card : R) * D) ^ k * S := by
-        rw [sum_const, Fintype.card_piFinset_const, nsmul_eq_mul, Nat.cast_pow, mul_pow,
-          ← mul_assoc]
+        rw [Fintype.card_piFinset_const, nsmul_eq_mul, Nat.cast_pow, mul_pow, ← mul_assoc]
         ring
 
 end TauCeti

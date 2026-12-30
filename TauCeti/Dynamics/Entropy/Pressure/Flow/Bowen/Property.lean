@@ -43,7 +43,7 @@ theorem HasFlowBowenProperty.hasBowenProperty_flowTimeOnePotential
   rcases n.eq_zero_or_pos with rfl | hn
   · simpa using hK
   simp only [g.dist_dynamicalPseudoMetricSpace 1, abs_one,
-    g.dynEntourage_dynamicalDistance_eq_flowBowenEntourage zero_le_one hn ε, mul_one] at hxy
+    g.dynEntourage_dynamicalDistance_le_eq_flowBowenEntourage zero_le_one hn ε, mul_one] at hxy
   rw [birkhoffSum_flowTimeOnePotential, birkhoffSum_flowTimeOnePotential]
   exact h (Nat.cast_nonneg n) hxy
 

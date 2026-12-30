@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.TopologicalEntropy.NetEntropy
-import TauCeti.MeasureTheory.Covering.FiniteVitali
+import TauCeti.Data.Finset.PairwiseDisjoint
 
 /-!
 # Maximal and weighted greedy dynamical nets
@@ -63,7 +63,7 @@ theorem exists_subset_isDynNetIn_of_finset [U.IsRefl] [U.IsSymm] {β : Type*} [L
     {F : Set X} {E : Finset X} (hE : (E : Set X) ⊆ F) (w : X → β) :
     ∃ M ⊆ E, IsDynNetIn T F U n M ∧
       ∀ y ∈ E, ∃ z ∈ M, y ∈ (dynEntourage T (U ○ U) n).ball z ∧ w y ≤ w z := by
-  obtain ⟨M, hME, hdisj, hcov⟩ := TauCeti.exists_disjoint_subfamily_of_finset E
+  obtain ⟨M, hME, hdisj, hcov⟩ := E.exists_subset_pairwiseDisjoint
     (fun x ↦ (dynEntourage T U n).inv.ball x) w
   refine ⟨M, hME, ⟨(Finset.coe_subset.2 hME).trans hE, hdisj⟩, fun y hy ↦ ?_⟩
   obtain ⟨z, hzM, hwy, hcase⟩ := hcov y hy
@@ -78,12 +78,10 @@ theorem exists_subset_isDynNetIn_of_finset [U.IsRefl] [U.IsSymm] {β : Type*} [L
 theorem IsDynNetIn.sum_le_coverMincard_mul {F : Set X} {E : Finset X}
     (hE : IsDynNetIn T F U n E) {w : X → ℝ≥0∞} {c : ℝ≥0∞} (hw : ∀ y ∈ E, w y ≤ c) :
     ∑ y ∈ E, w y ≤ (coverMincard T F U n : ℝ≥0∞) * c := by
-  calc ∑ y ∈ E, w y
-      ≤ ∑ _y ∈ E, c := Finset.sum_le_sum hw
-    _ = (E.card : ℝ≥0∞) * c := by simp
-    _ ≤ (coverMincard T F U n : ℝ≥0∞) * c := by
-        gcongr
-        simpa only [ENat.toENNReal_coe] using
-          ENat.toENNReal_mono (hE.card_le_netMaxcard.trans (netMaxcard_le_coverMincard T F n))
+  refine (Finset.sum_le_card_nsmul E w c hw).trans ?_
+  rw [nsmul_eq_mul]
+  gcongr
+  simpa only [ENat.toENNReal_coe] using
+    ENat.toENNReal_mono (hE.card_le_netMaxcard.trans (netMaxcard_le_coverMincard T F n))
 
 end Dynamics
