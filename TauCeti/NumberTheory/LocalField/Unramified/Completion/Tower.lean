@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.LocalField.Unramified.Completion
 public import TauCeti.NumberTheory.LocalField.Unramified.DiscreteValuation
 public import TauCeti.NumberTheory.LocalField.Unramified.Factorization
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.Group.Pow
 import TauCeti.NumberTheory.LocalField.Norm.Basic
 import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
@@ -207,9 +208,7 @@ theorem exists_isUniformizer_norm_tensorProduct (K : Type*) [Field K] [Algebra E
   obtain ⟨y, hy⟩ :=
     Algebra.FormallyUnramified.exists_unit_norm_tensorProduct_eq (R := E) (S := K₀) (Breve E) ϖ
   refine ⟨y, hy ▸ ?_⟩
-  have hι (x : K₀) : algebraMap K₀ (Breve E) x = ι x :=
-    DFunLike.congr_fun (RingHom.algebraMap_toAlgebra ι.toRingHom) x
-  rw [hι, ← Algebra.coe_normUnits]
+  rw [ι.algebraMap_toAlgebra_apply, ← Algebra.coe_normUnits]
   exact isUniformizer_algHom ι hN
 
 end TauCeti.MaxUnramifiedCompletion

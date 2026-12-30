@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Norm.Defs
 import Mathlib.RingTheory.Idempotents
 import Mathlib.RingTheory.Norm.Basic
 import TauCeti.Algebra.Group.Units.Prod
+import TauCeti.LinearAlgebra.Determinant.Projective.Operations
 
 /-!
 # Norms of binary products
@@ -58,22 +59,17 @@ theorem Algebra.norm_prod [Module.Free K A] [Module.Finite K A] [Module.Free K B
     Algebra.norm_apply]
 
 /-- The norm of `(a, 1)` in a product `A × B` of two algebras is the norm of `a`. In contrast to
-`Algebra.norm_prod`, only `A` and `A × B` need to be free, so that `B` is stably free but need not be
-free. -/
+`Algebra.norm_prod`, only `A` and `A × B` need to be free, so that `B` is stably free but need not
+be free. -/
 @[simp]
 theorem Algebra.norm_prod_mk_one [Module.Free K A] [Module.Free K (A × B)] [Module.Finite K (A × B)]
     (a : A) : Algebra.norm K ((a, 1) : A × B) = Algebra.norm K a := by
   have : Module.Finite K A := .of_surjective (LinearMap.fst K A B) LinearMap.fst_surjective
-  -- As `B` need not be free, compute the determinant on `(A × B) × A ≃ A × (A × B)`.
-  let g : ((A × B) × A) ≃ₗ[K] A × (A × B) :=
-    (LinearEquiv.prodAssoc K A B A).trans (.prodCongr (.refl K A) (.prodComm K B A))
-  have hg : (g : _ →ₗ[K] _) ∘ₗ (Algebra.lmul K (A × B) (a, 1)).prodMap (.id : A →ₗ[K] A) =
-      (Algebra.lmul K A a).prodMap (.id : A × B →ₗ[K] A × B) ∘ₗ (g : _ →ₗ[K] _) := by
-    ext <;> simp [g]
-  have hdet := LinearMap.det_conj ((Algebra.lmul K (A × B) (a, 1)).prodMap (.id : A →ₗ[K] A)) g
-  rw [← LinearMap.comp_assoc, hg, LinearMap.comp_assoc, LinearEquiv.comp_symm] at hdet
-  simpa only [LinearMap.comp_id, LinearMap.det_prodMap, LinearMap.det_id, mul_one,
-    Algebra.norm_apply] using hdet.symm
+  have : Module.Finite K B := .of_surjective (LinearMap.snd K A B) LinearMap.snd_surjective
+  have : Module.Projective K B := .of_split (LinearMap.inr K A B) (LinearMap.snd K A B) (by simp)
+  rw [Algebra.norm_apply, ← LinearMap.projectiveDet_eq_det, Algebra.lmul_prod,
+    LinearMap.projectiveDet_prodMap, map_one, map_one, mul_one, LinearMap.projectiveDet_eq_det,
+    Algebra.norm_apply]
 
 /-- **Lifting a unit without changing its norm.** Let `p : A → B` be a surjection of commutative
 algebras over a commutative ring `L`, both free as `L`-modules and `A` finite, whose kernel is

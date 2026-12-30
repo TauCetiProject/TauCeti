@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.LocalField.Unramified.Completion
 public import TauCeti.RingTheory.Henselian.Basic
 public import TauCeti.RingTheory.Valuation.Discrete.AddVal
 public import TauCeti.Topology.Algebra.ValuativeRel.Completion
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.Topology.Algebra.ValuativeRel.ContinuousRingHom
 
@@ -237,9 +238,7 @@ theorem isUniformizer_algHom {E' : Type*} [Field E'] [ValuativeRel E'] [Topologi
   have : ValuativeExtension E' (Breve E) := ι.valuativeExtension
   have : IsScalarTower E E' (Breve E) := .of_algebraMap_eq fun x ↦ (ι.commutes x).symm
   obtain ⟨ϖ, hϖ, hϖπ⟩ := (isUniformizer_iff_exists_irreducible E' π).1 hπ
-  have hι (x : E') : algebraMap E' (Breve E) x = ι x :=
-    DFunLike.congr_fun (RingHom.algebraMap_toAlgebra ι.toRingHom) x
-  rw [← hι, ← hϖπ]
+  rw [← ι.algebraMap_toAlgebra_apply, ← hϖπ]
   exact hϖ.isUniformizer_algebraMap_of_surjective_mapValueGroupWithZero
     (ValuativeExtension.mapValueGroupWithZero_surjective_of_isScalarTower E
       mapValueGroupWithZero_breve_surjective)
