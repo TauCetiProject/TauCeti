@@ -142,9 +142,7 @@ end WeylGroup
 
 section AdjointWeight
 
-universe u
-
-variable {R H X Y : Type u} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommGroup X] [CommGroup Y]
+variable {R H X Y : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommGroup X] [CommGroup Y]
   [Module.Finite R (Bialgebra.CotangentSpace R H)]
   [Module.Projective R (Bialgebra.CotangentSpace R H)]
   {π : H →ₐc[R] MonoidAlgebra R X} {ρ : H →ₐc[R] MonoidAlgebra R Y}
@@ -156,15 +154,7 @@ theorem IsConjugationEquiv.apply_mem_nontrivialAdjointWeights_iff {u : X ≃* Y}
     u α ∈ Derivation.nontrivialAdjointWeights ρ ↔
       α ∈ Derivation.nontrivialAdjointWeights π := by
   obtain ⟨g, hg⟩ := hu
-  have hcomp : ρ.comp (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom =
-      (MonoidAlgebra.domCongrBialgEquiv R R u).toBialgHom.comp π :=
-    coe_toAlgHom_injective <| by
-      rw [comp_toAlgHom, HopfAlgebra.pointConjugationBialgEquiv_toAlgHom, hg, comp_toAlgHom,
-        MonoidAlgebra.domCongrBialgEquiv_toAlgHom]
-  rw [← Derivation.nontrivialAdjointWeights_comp_bialgEquiv
-    (HopfAlgebra.pointConjugationBialgEquiv g), hcomp, Derivation.mem_nontrivialAdjointWeights,
-    Derivation.mem_nontrivialAdjointWeights, Derivation.adjointWeightSpace_domCongr]
-  exact and_congr_left' (not_congr u.map_eq_one_iff)
+  exact Derivation.mem_nontrivialAdjointWeights_apply_iff π g⁻¹ u (by rwa [inv_inv]) α
 
 end AdjointWeight
 

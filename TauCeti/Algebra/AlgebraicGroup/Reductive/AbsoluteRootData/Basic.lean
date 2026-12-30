@@ -312,10 +312,10 @@ theorem characterMulAut_injective : Function.Injective D.characterMulAut := fun 
   D.characterMulEquiv_injective D <| by rwa [characterMulAut_apply, characterMulAut_apply] at h
 
 /-- The reflections of the root datum act on the characters through the absolute Weyl group. -/
-theorem characterMulAut_reflection_mem_absoluteWeylGroup (i : ι) :
-    D.characterMulAut (D.rootDatum.reflection i) ∈ D.torus.absoluteWeylGroup D.isTorus := by
+theorem characterMulEquiv_reflection_mem_absoluteWeylGroup (i : ι) :
+    D.characterMulEquiv D (D.rootDatum.reflection i) ∈ D.torus.absoluteWeylGroup D.isTorus := by
   obtain ⟨w, hw, h⟩ := D.exists_reflection i
-  rwa [characterMulAut_apply, (D.characterMulEquiv_eq_iff D).mpr h]
+  rwa [(D.characterMulEquiv_eq_iff D).mpr h]
 
 /-- The isomorphism of characters attached to the action of `σ` on the weights is the action of `σ`
 on the characters. -/
@@ -335,7 +335,8 @@ theorem weightAction_mem_range_weightHom (σ : Field.absoluteGaloisGroup k) :
     rw [characterMulAut_apply, characterMulEquiv_weightAction]
   refine RootPairing.mem_range_weightHom_of_conj_mem D.characterMulAut_injective
     (D.torus.absoluteWeylGroup D.isTorus) (fun i ↦ ?_) (fun w hw ↦ ?_) fun i ↦ ?_
-  · exact D.characterMulAut_reflection_mem_absoluteWeylGroup i
+  · rw [characterMulAut_apply]
+    exact D.characterMulEquiv_reflection_mem_absoluteWeylGroup i
   · rw [map_mul, map_mul, map_inv, hσ]
     exact D.torus.conj_mem_absoluteWeylGroup D.isTorus σ hw
   · obtain ⟨j, hj⟩ := D.mem_absoluteRoots_iff.mp <|

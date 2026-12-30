@@ -40,7 +40,7 @@ to a canonical isomorphism.
 
 ## Main results
 
-* `TauCeti.AbsoluteRootData.characterMulAut_mem_absoluteWeylGroup_iff`: an automorphism of the root
+* `TauCeti.AbsoluteRootData.characterMulEquiv_mem_absoluteWeylGroup_iff`: an automorphism of the root
   datum acts on the characters of the torus through the absolute Weyl group exactly when it belongs
   to the Weyl group of the root datum.
 * `TauCeti.AbsoluteRootData.isConjugation_self_iff`: the automorphisms of one absolute root datum
@@ -115,7 +115,7 @@ private theorem toMulAut_autCongr_characterDatumEquiv (f : D.rootDatum.Aut) :
     MulDistribMulAction.toMulAut D.characterDatum.Aut (Multiplicative
         (CommHopfAlgCat.additiveCharacterGroup (CommHopfAlgCat.quotient H.obj D.torus)))
         (D.characterDatumEquiv.autCongr f) =
-      (D.characterTag.symm.trans (D.characterMulAut f.weightEquiv)).trans D.characterTag := by
+      (D.characterTag.symm.trans (D.characterMulEquiv D f.weightEquiv)).trans D.characterTag := by
   ext1 χ
   obtain ⟨x, rfl⟩ : ∃ x, Multiplicative.ofAdd (D.characterEquiv x) = χ :=
     ⟨D.characterEquiv.symm χ.toAdd, by rw [LinearEquiv.apply_symm_apply, ofAdd_toAdd]⟩
@@ -140,8 +140,8 @@ private theorem nontrivialAdjointWeights_taggedTorusRestriction :
 
 /-- **An automorphism of the root datum acts on the characters of the torus through the absolute
 Weyl group exactly when it belongs to the Weyl group of the root datum.** -/
-theorem characterMulAut_mem_absoluteWeylGroup_iff {f : D.rootDatum.Aut} :
-    D.characterMulAut f.weightEquiv ∈ D.torus.absoluteWeylGroup D.isTorus ↔
+theorem characterMulEquiv_mem_absoluteWeylGroup_iff {f : D.rootDatum.Aut} :
+    D.characterMulEquiv D f.weightEquiv ∈ D.torus.absoluteWeylGroup D.isTorus ↔
       f ∈ D.rootDatum.weylGroup := by
   have hsurj : Function.Surjective D.torusRestriction :=
     BialgHom.characterRestriction_surjective _ (CommHopfAlgCat.mkQuotient_surjective H.obj D.torus)
@@ -150,7 +150,7 @@ theorem characterMulAut_mem_absoluteWeylGroup_iff {f : D.rootDatum.Aut} :
       D.characterTag).surjective.comp hsurj
   -- The statement can be tested on the root datum transported to the characters of the torus.
   have key (f : D.rootDatum.Aut) :
-      D.characterMulAut f.weightEquiv ∈ D.torus.absoluteWeylGroup D.isTorus ↔
+      D.characterMulEquiv D f.weightEquiv ∈ D.torus.absoluteWeylGroup D.isTorus ↔
         MulDistribMulAction.toMulAut D.characterDatum.Aut _ (D.characterDatumEquiv.autCongr f) ∈
           BialgHom.weylGroup D.taggedTorusRestriction hsurj' := by
     rw [toMulAut_autCongr_characterDatumEquiv, D.torus.absoluteWeylGroup_def,
@@ -160,7 +160,7 @@ theorem characterMulAut_mem_absoluteWeylGroup_iff {f : D.rootDatum.Aut} :
         BialgHom.weylGroup D.taggedTorusRestriction hsurj' := by
     have h := (key (Equiv.reflection D.rootDatum i)).mp <| by
       rw [Equiv.reflection_weightEquiv]
-      exact D.characterMulAut_reflection_mem_absoluteWeylGroup i
+      exact D.characterMulEquiv_reflection_mem_absoluteWeylGroup i
     rwa [Equiv.autCongr_reflection, D.rootDatum.equivMapDual_indexEquiv] at h
   -- The group is smooth and connected over the algebraic closure.
   have hH := (reductiveCommHopfAlgProperty_iff k H).mp D.reductive
@@ -203,8 +203,8 @@ theorem isConjugation_iff {e : D.rootDatum.Equiv D'.rootDatum} :
 /-- **The automorphisms of an absolute root datum induced by conjugation are the Weyl group.** -/
 theorem isConjugation_self_iff {f : D.rootDatum.Aut} :
     D.IsConjugation D f ↔ f ∈ D.rootDatum.weylGroup := by
-  rw [isConjugation_iff, HopfIdeal.isCharacterConjugation_self_iff, ← characterMulAut_apply,
-    characterMulAut_mem_absoluteWeylGroup_iff]
+  rw [isConjugation_iff, HopfIdeal.isCharacterConjugation_self_iff,
+    characterMulEquiv_mem_absoluteWeylGroup_iff]
 
 /-- The inverse of an equivalence induced by conjugation is induced by conjugation. -/
 theorem IsConjugation.symm {e : D.rootDatum.Equiv D'.rootDatum} (h : D.IsConjugation D' e) :
@@ -241,7 +241,7 @@ theorem exists_isConjugation : ∃ e, D.IsConjugation D' e := by
   have hroot : g '' Set.range D.rootDatum.root = Set.range D'.rootDatum.root := by
     ext x
     obtain ⟨x, rfl⟩ := g.surjective x
-    have h := hu.mem_absoluteRoots_iff (χ := (D.characterEquiv x).toMul)
+    have h := hu.apply_mem_absoluteRoots_iff (χ := (D.characterEquiv x).toMul)
     rw [← hg, characterMulEquiv_apply, D.mem_absoluteRoots_iff, D'.mem_absoluteRoots_iff] at h
     rw [g.injective.mem_set_image]
     simpa using h.symm
@@ -249,12 +249,14 @@ theorem exists_isConjugation : ∃ e, D.IsConjugation D' e := by
       ((g.symm.trans (D.rootDatum.reflection i)).trans g) ∈
         D'.torus.absoluteWeylGroup D'.isTorus := by
     rw [characterMulAut_apply, D'.characterMulEquiv_trans D D', D'.characterMulEquiv_trans D D,
-      D.characterMulEquiv_symm, hg, ← D.characterMulAut_apply (D.rootDatum.reflection i),
-      ← HopfIdeal.isCharacterConjugation_self_iff]
+      D.characterMulEquiv_symm, hg, ← HopfIdeal.isCharacterConjugation_self_iff]
     exact (hu.symm.trans (HopfIdeal.isCharacterConjugation_self_iff.mpr
-      (D.characterMulAut_reflection_mem_absoluteWeylGroup i))).trans hu
+      (D.characterMulEquiv_reflection_mem_absoluteWeylGroup i))).trans hu
   obtain ⟨e, he⟩ := exists_weightEquiv_eq_of_conj_mem D.rootDatum D'.rootDatum
-    D'.characterMulAut_injective _ hrefl D'.characterMulAut_reflection_mem_absoluteWeylGroup hroot
+    D'.characterMulAut_injective _ hrefl
+    (fun j ↦ by
+      rw [characterMulAut_apply]
+      exact D'.characterMulEquiv_reflection_mem_absoluteWeylGroup j) hroot
   exact ⟨e, by rwa [isConjugation_iff, he, hg]⟩
 
 /-- **An equivalence induced by conjugation intertwines the Galois actions on the root data of the

@@ -36,7 +36,7 @@ the isomorphisms `u` arising in this way (`TauCeti.HopfIdeal.IsCharacterConjugat
 * `TauCeti.HopfIdeal.exists_isCharacterConjugation`: such isomorphisms exist for maximal tori.
 * `TauCeti.HopfIdeal.isCharacterConjugation_self_iff`: for one torus they are the absolute Weyl
   group.
-* `TauCeti.HopfIdeal.IsCharacterConjugation.mem_absoluteRoots_iff`: they match the absolute roots.
+* `TauCeti.HopfIdeal.IsCharacterConjugation.apply_mem_absoluteRoots_iff`: they match the absolute roots.
 * `TauCeti.HopfIdeal.IsCharacterConjugation.conj_galois`: they are stable under the Galois action.
 
 ## References
@@ -107,7 +107,7 @@ theorem IsCharacterConjugation.trans
     (isCharacterConjugation_iff.mp h).trans (isCharacterConjugation_iff.mp h')
 
 /-- **Isomorphisms induced by conjugation match the absolute roots.** -/
-theorem IsCharacterConjugation.mem_absoluteRoots_iff (h : IsCharacterConjugation hT hT' u)
+theorem IsCharacterConjugation.apply_mem_absoluteRoots_iff (h : IsCharacterConjugation hT hT' u)
     {χ : CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj T)} :
     Additive.ofMul (u χ) ∈ T'.absoluteRoots hT' ↔ Additive.ofMul χ ∈ T.absoluteRoots hT := by
   rw [HopfIdeal.mem_absoluteRoots_iff, HopfIdeal.mem_absoluteRoots_iff, toMul_ofMul, toMul_ofMul,

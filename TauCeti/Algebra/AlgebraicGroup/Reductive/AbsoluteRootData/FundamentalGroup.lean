@@ -78,7 +78,7 @@ noncomputable def fundamentalGroupRepresentation :
   D.rootDatum.fundamentalGroupRepresentation D.torusGaloisAction
 
 /-- The Galois action on the algebraic fundamental group is that of the root datum of the torus. -/
-theorem fundamentalGroupRepresentation_eq_torusGaloisAction :
+theorem fundamentalGroupRepresentation_def :
     D.fundamentalGroupRepresentation =
       D.rootDatum.fundamentalGroupRepresentation D.torusGaloisAction :=
   (rfl)
