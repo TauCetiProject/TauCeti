@@ -46,8 +46,9 @@ induction along its finite partial coproducts. Hence a countably generated modul
 resolution `⋯ → P₁ → P₀ → M → 0` by countable coproducts of representables. If `M` has flat
 dimension at most `n`, its `n`-th syzygy is flat and countably presented, so it has projective
 dimension at most `1` (`TauCeti.ModCat.Flat.hasProjectiveDimensionLE_one_of_cokernel`), and `M`
-has projective dimension at most `n + 1`. The global dimension is attained on cyclic modules
-`Hom(-, X) ⧸ I` (`TauCeti.ModCat.globalDimension_eq_iSup_cyclic`), which are countably generated.
+has projective dimension at most `n + 1`. The global dimension is the supremum of the projective
+dimensions of cyclic modules `Hom(-, X) ⧸ I` (`TauCeti.ModCat.globalDimension_eq_iSup_cyclic`),
+which are countably generated.
 
 ## References
 
@@ -69,7 +70,9 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [EssentiallySmall.{v} C]
 then so is every submodule of a countable coproduct of representable modules. -/
 theorem isCountablyGeneratedElement_subobject_sigma_yoneda
     (hC : ∀ (X : C) (S : Subobject ((yoneda C).obj X)), IsCountablyGeneratedElement S)
-    {κ : Type} [Countable κ] (Y : κ → C) (S : Subobject (∐ fun k ↦ (yoneda C).obj (Y k))) :
+    {κ : Type*} [Countable κ] (Y : κ → C)
+    [HasCoproduct fun k ↦ (yoneda C).obj (Y k)]
+    (S : Subobject (∐ fun k ↦ (yoneda C).obj (Y k))) :
     IsCountablyGeneratedElement S := by
   let B := fun k ↦ (yoneda C).obj (Y k)
   have htop : ⨆ k, Subobject.mk (Sigma.ι B k) = ⊤ := by
