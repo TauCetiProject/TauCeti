@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Oper.Regular.Locus
 public import TauCeti.RingTheory.DifferentialPolynomial.LambdaBracket.Mode
 public import TauCeti.RingTheory.DifferentialPolynomial.LambdaBracket.Virasoro
+import TauCeti.Algebra.Ring.Invertible
 
 /-!
 # The Poisson bracket on `PGL₂`-opers and the Virasoro λ-bracket
@@ -54,8 +55,7 @@ theorem isModeBracket_completedOperPoisson :
         (4 • OreExtension.monomial 1 (MvPolynomial.X ((), 0)) +
           2 • OreExtension.monomial 0 (MvPolynomial.X ((), 1)) - OreExtension.monomial 3 1) := by
       simp [← OreExtension.C_mul_X_pow_eq_monomial]
-    have h2 : 2 * algebraMap R (LaurentCoordinateAlgebra Unit R) ⅟2 = 1 := by
-      rw [← map_ofNat (algebraMap R _) 2, ← map_mul, mul_invOf_self, map_one]
+    have h2 := two_mul_map_invOf_two (algebraMap R (LaurentCoordinateAlgebra Unit R))
     rw [completedOperPoisson_coord_coord, operPoisson_X_X, hH,
       show -1 - m + n + 2 = n - m + 1 by ring, show -1 - m + n + 4 = n - m + 3 by ring]
     simp only [map_add, map_sub, map_smul, map_nsmul, add_smul, sub_smul, smul_assoc,

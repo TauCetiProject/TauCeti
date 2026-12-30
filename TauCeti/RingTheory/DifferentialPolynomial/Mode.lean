@@ -9,7 +9,8 @@ public import TauCeti.Algebra.OreExtension.Derivation
 public import TauCeti.RingTheory.DifferentialPolynomial.Basic
 public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.CompletedLaurentSeries.Basic
 public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Regular
-import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.CompletedLaurentSeries.Topology
+import Mathlib.Order.Filter.AtTopBot.Group
+import TauCeti.RingTheory.LaurentSeries.Basic
 
 /-!
 # Modes of differential polynomials
@@ -156,7 +157,8 @@ theorem hasSum_mode_mul (m : ℤ) (P Q : DifferentialPolynomial k ι) :
 theorem tendsto_mode_atTop (P : DifferentialPolynomial k ι) :
     Tendsto (fun m ↦ mode m P) atTop (𝓝 0) :=
   (CompletedLaurentSeries.tendsto_coeff_atBot (universalValue k ι P)).comp <|
-    tendsto_const_nhds.add_atBot tendsto_neg_atTop_atBot
+    (tendsto_atBot_add_const_left atTop (-1) tendsto_neg_atTop_atBot).congr fun _ ↦
+      (sub_eq_add_neg ..).symm
 
 /-! ### The values of the modes -/
 
@@ -186,36 +188,19 @@ theorem eval_mode (q : ι → R⸨X⸩) (hq : ∃ N, IsPoleBound q N) (m : ℤ)
       (lift (relativeLaurentSeriesDerivation k R) q P).coeff (-1 - m) := by
   rw [← mapCoeff_eval_universalValue q hq, CompletedLaurentSeries.coeff_mapCoeff, mode_apply]
 
-end Eval
-
 /-- **The modes of nonnegative degree vanish at tuples of power series.** -/
 theorem mode_mem_regularIdeal {m : ℤ} (hm : 0 ≤ m) (P : DifferentialPolynomial k ι) :
     mode m P ∈ regularIdeal ι k := by
-  -- The values at the universal tuple lie in the lattice of the series without negative exponents
-  -- in the stage `0`.
-  have h : universalValue k ι P ∈ CompletedLaurentSeries.lattice ι k 0 0 := by
-    rw [CompletedLaurentSeries.mem_lattice_iff]
-    induction P using induction_on_deriv with
-    | C r =>
-      intro j hj
-      rw [coeff_universalValue, mode_C, ite_eq_right (by omega), map_zero]
-    | X i =>
-      intro j hj
-      simpa using proj_coord_of_lt (N := 0) i (by simpa using hj)
-    | add P Q hP hQ =>
-      rw [← CompletedLaurentSeries.mem_lattice_iff] at hP hQ ⊢
-      rw [map_add]
-      exact add_mem hP hQ
-    | mul P Q hP hQ =>
-      rw [← CompletedLaurentSeries.mem_lattice_iff] at hP hQ ⊢
-      simpa using CompletedLaurentSeries.mul_mem_lattice hP hQ
-    | deriv P hP =>
-      intro j hj
-      rw [universalValue_deriv, CompletedLaurentSeries.coeff_derivative, map_zsmul]
-      obtain rfl | hj' : j = -1 ∨ j + 1 < 0 := by omega
-      · simp
-      · rw [hP _ hj', smul_zero]
-  exact mem_regularIdeal_iff.2 (CompletedLaurentSeries.mem_lattice_iff.1 h _ (by omega))
+  -- The generic tuple of the stage `0` consists of power series, so the value of `P` is one too.
+  choose q hq using isPoleBound_zero_iff.1 (isPoleBound_genericTuple ι k 0)
+  have h := map_lift (D := PowerSeries.derivative.restrictScalars k) q
+    (HahnSeries.ofPowerSeriesAlg ℤ k)
+    (fun f ↦ (relativeLaurentSeriesDerivation_ofPowerSeriesAlg k _ f).symm) P
+  simp only [HahnSeries.coe_ofPowerSeriesAlg, hq] at h
+  rw [mem_regularIdeal_iff, ← eval_genericTuple, eval_mode, ← h]
+  exact TauCeti.LaurentSeries.mem_range_ofPowerSeries_iff.1 ⟨_, rfl⟩ _ (by omega)
+
+end Eval
 
 /-! ### Differential operators at the universal tuple -/
 

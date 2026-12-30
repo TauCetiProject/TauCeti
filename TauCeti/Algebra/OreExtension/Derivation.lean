@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Derivation.Basic
 public import TauCeti.Algebra.OreExtension.Basic
+import TauCeti.Algebra.Algebra.Tower
 
 /-!
 # Differential operator rings
@@ -189,9 +190,8 @@ instance instIsScalarTower : IsScalarTower A D.OperatorRing A where
     simp [smul_eq_operatorRingEnd, smul_eq_C_mul]
 
 /-- The action of the differential operators is compatible with the action of the scalars `R`. -/
-instance instIsScalarTowerBase : IsScalarTower R D.OperatorRing A where
-  smul_assoc r P b := by
-    simp [smul_eq_operatorRingEnd]
+instance instIsScalarTowerBase : IsScalarTower R D.OperatorRing A :=
+  D.operatorRingEnd.isScalarTower_compHom (M := A)
 
 /-- The differential operators of an `S`-linear derivation `D`, regarded as a derivation over `R`,
 act `S`-linearly. -/

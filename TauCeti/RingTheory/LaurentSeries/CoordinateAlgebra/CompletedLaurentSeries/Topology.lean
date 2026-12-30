@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.OreExtension.Derivation
 public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.CompletedLaurentSeries.Derivation
 public import TauCeti.RingTheory.LaurentSeries.Lattice
+import TauCeti.RingTheory.Derivation.Topology
 import TauCeti.RingTheory.LaurentSeries.HahnModuleDerivative
 
 /-!
@@ -290,11 +291,9 @@ theorem continuous_derivative : Continuous (derivative ι k) :=
       simp
 
 /-- The differential operators `∑ xᵢ (d/dt)ⁱ` act continuously. -/
-instance : ContinuousConstSMul ((derivative ι k).restrictScalars k).OperatorRing ℱ where
-  continuous_const_smul P := by
-    simp only [Derivation.OperatorRing.smul_eq_sum, Derivation.coe_restrictScalars]
-    exact continuous_finsetSum _ fun i _ ↦
-      continuous_const.mul ((continuous_derivative ι k).iterate i)
+instance : ContinuousConstSMul ((derivative ι k).restrictScalars k).OperatorRing ℱ :=
+  Derivation.OperatorRing.continuousConstSMul <| by
+    simpa only [Derivation.coe_restrictScalars] using continuous_derivative ι k
 
 /-- **The action of a continuous derivation on the coefficients is continuous.** -/
 @[fun_prop]
