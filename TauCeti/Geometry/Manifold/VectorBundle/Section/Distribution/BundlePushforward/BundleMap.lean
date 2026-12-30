@@ -378,6 +378,11 @@ theorem mapPushforward_precompAlong_delta {f : C^∞⟮I, X; J, Y⟯}
       delta (I := J) (F := F₂ →L[ℝ] ℝ) (V := fun y ↦ B₂ y →L[ℝ] Trivial Y ℝ y) (f x)
         (ContinuousLinearMap.applyₗ (Trivial Y ℝ (f x)) (.id ℝ) (A x e)) := by
   refine (mapPushforward_delta _ _ x _ h).trans (congrArg _ (ContinuousLinearMap.ext fun τ ↦ ?_))
+  -- Both sides are `τ (A x e)`: on the left the composition `∘L` and the evaluation
+  -- `ContinuousLinearMap.applyₗ` at `e` unfold to `fiberCLM _ _ x τ e`, on the right `applyₗ` at
+  -- `A x e` unfolds to `τ (A x e)`. The fibre at `x` of the pullback of `B₂*` is `(B₂ (f x))*`, and
+  -- those of the trivial bundles are `ℝ`, only by definition, so `rw` with
+  -- `ContinuousLinearMap.comp_apply` does not apply and the equations are composed as terms.
   exact (DFunLike.congr_fun (fiberCLM_apply
     (Bundle.Pullback.precompAlong (ContinuousMap.ofClass f) A)
     (Bundle.Pullback.contMDiff_precompAlong (ContinuousMap.ofClass f) hA).continuous x τ) e).trans
