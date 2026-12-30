@@ -48,7 +48,7 @@ def ofDivisionAlgebra : FieldSpecies k Bool := by
     cases i <;> try (intro j; cases j)
     all_goals dsimp only [Species.Arrow.singleSpecies, A]; infer_instance
 
-/-- The vertex weights are one at the source and the degree at the target. -/
+/-- The vertex weights are one at the source and `dimₖ D` at the target. -/
 @[simp]
 theorem finrank_D_ofDivisionAlgebra (i : Bool) :
     finrank k ((ofDivisionAlgebra k D).D i) = bif i then finrank k D else 1 := by

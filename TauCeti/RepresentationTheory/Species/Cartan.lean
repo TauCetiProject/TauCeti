@@ -7,6 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Cartan.Basic
 public import TauCeti.RepresentationTheory.Species.Relabel
+-- The public matrix characterization needs finite indices. The definition does not.
+import all Mathlib.LinearAlgebra.Matrix.Symmetrizable
 
 /-!
 # Valuations and the Cartan matrix of a species
@@ -14,7 +16,8 @@ public import TauCeti.RepresentationTheory.Species.Relabel
 The two ranks of an arrow are recorded in source–target order. Each rank contributes
 to the row of its own vertex, so arrows in either direction contribute to each entry.
 A loop contributes both ranks to the diagonal. Thus the usual generalized Cartan
-matrices occur exactly for loopless species.
+matrices occur exactly for loopless species. Weights balancing the two ranks on
+each arrow symmetrize the matrix, even for an infinite set of vertices.
 
 ## Reference
 
@@ -44,6 +47,12 @@ theorem valuation_fst (i j : ι) :
 theorem valuation_snd (i j : ι) :
     (S.valuation i j).2 = finrank (S.D j) (S.M i j) := (rfl)
 
+/-- The valuation detects absence of the directed arrow, including a loop. -/
+@[simp]
+theorem valuation_eq_zero_iff (i j : ι) :
+    S.valuation i j = 0 ↔ Subsingleton (S.M i j) := by
+  simp only [valuation, Prod.mk_eq_zero, finrank_eq_zero_iff_of_free, and_self]
+
 /-- Pulling back a species pulls back both ranks of every arrow. -/
 @[simp]
 theorem valuation_comap (f : κ → ι) (i j : κ) :
@@ -60,6 +69,24 @@ def cartanMatrix : Matrix ι ι ℤ :=
 theorem cartanMatrix_apply (i j : ι) :
     S.cartanMatrix i j = (if i = j then 2 else 0) -
       ((S.valuation i j).1 + (S.valuation j i).2 : ℕ) := (rfl)
+
+/-- Weights balancing each directed valuation symmetrize the Cartan entries.
+The weights may vanish, and arrows in both directions are allowed. -/
+theorem mul_cartanMatrix_of_valuation_balance {d : ι → ℕ}
+    (h : ∀ i j, d i * (S.valuation i j).1 = d j * (S.valuation i j).2) (i j : ι) :
+    (d i : ℤ) * S.cartanMatrix i j = (d j : ℤ) * S.cartanMatrix j i := by
+  by_cases hij : i = j
+  · subst j
+    rfl
+  rw [cartanMatrix_apply, cartanMatrix_apply, if_neg hij, if_neg (Ne.symm hij),
+    zero_sub, zero_sub, mul_neg, mul_neg, ← Nat.cast_mul, ← Nat.cast_mul,
+    Nat.mul_add, Nat.mul_add, h i j, h j i, Nat.add_comm]
+
+/-- Positive weights balancing the relative valuations give a positive symmetrizer. -/
+theorem isPosSymmetrizable_cartanMatrix_of_valuation_balance {d : ι → ℕ}
+    (h : ∀ i j, d i * (S.valuation i j).1 = d j * (S.valuation i j).2)
+    (hd : ∀ i, 0 < d i) : S.cartanMatrix.IsPosSymmetrizable :=
+  ⟨fun i ↦ d i, fun i ↦ Int.natCast_pos.mpr (hd i), S.mul_cartanMatrix_of_valuation_balance h⟩
 
 /-- A diagonal entry is two exactly at a vertex without loops. -/
 @[simp]

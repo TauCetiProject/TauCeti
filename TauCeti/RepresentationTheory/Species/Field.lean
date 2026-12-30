@@ -9,8 +9,6 @@ public import TauCeti.RepresentationTheory.Species.Cartan
 public import Mathlib.Algebra.Algebra.Opposite
 import Mathlib.LinearAlgebra.Basis.MulOpposite
 import Mathlib.LinearAlgebra.Dimension.Free
--- The public matrix characterization needs finite indices. The definition does not.
-import all Mathlib.LinearAlgebra.Matrix.Symmetrizable
 
 /-!
 # Species over a common field
@@ -82,16 +80,13 @@ theorem finrank_mul_cartanMatrix_apply (i j : ι) :
 /-- Vertex dimensions symmetrize the Cartan matrix. -/
 theorem finrank_mul_cartanMatrix (i j : ι) :
     (finrank k (S.D i) : ℤ) * S.cartanMatrix i j =
-      (finrank k (S.D j) : ℤ) * S.cartanMatrix j i := by
-  by_cases h : i = j
-  · subst j
-    rfl
-  simp [finrank_mul_cartanMatrix_apply, h, Ne.symm h, add_comm]
+      (finrank k (S.D j) : ℤ) * S.cartanMatrix j i :=
+  S.toSpecies.mul_cartanMatrix_of_valuation_balance S.valuation_balance i j
 
 /-- The Cartan matrix of a field species is positively symmetrizable. -/
 theorem isPosSymmetrizable_cartanMatrix : S.cartanMatrix.IsPosSymmetrizable :=
-  ⟨fun i ↦ finrank k (S.D i), fun _ ↦ Int.natCast_pos.mpr (Module.finrank_pos),
-    S.finrank_mul_cartanMatrix⟩
+  S.toSpecies.isPosSymmetrizable_cartanMatrix_of_valuation_balance S.valuation_balance
+    fun _ ↦ Module.finrank_pos
 
 end FieldSpecies
 

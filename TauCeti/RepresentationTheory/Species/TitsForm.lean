@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import TauCeti.RepresentationTheory.Species.Field
+import TauCeti.LinearAlgebra.QuadraticForm.Matrix
 
 /-!
 # The Euler and Tits forms of a field species
@@ -42,6 +43,14 @@ def eulerForm : LinearMap.BilinForm R (ι → R) :=
   Matrix.toBilin' (diagonal (fun i ↦ (finrank k (S.D i) : R)) -
     Matrix.of fun i j ↦ (finrank k (S.M i j) : R))
 
+/-- The Euler matrix subtracts the arrow dimensions from the diagonal of vertex weights. -/
+@[simp]
+theorem toMatrix'_eulerForm :
+    LinearMap.BilinForm.toMatrix' (S.eulerForm (R := R)) =
+      diagonal (fun i ↦ (finrank k (S.D i) : R)) -
+        Matrix.of fun i j ↦ (finrank k (S.M i j) : R) := by
+  rw [eulerForm, LinearMap.BilinForm.toMatrix'_toBilin']
+
 /-- The arrow term pairs the source of the first vector with the target of the second. -/
 theorem eulerForm_apply (x y : ι → R) :
     S.eulerForm x y = (∑ i, (finrank k (S.D i) : R) * x i * y i) -
@@ -53,44 +62,50 @@ theorem eulerForm_apply (x y : ι → R) :
 def titsForm : QuadraticForm R (ι → R) :=
   S.eulerForm.toQuadraticMap
 
+/-- The Tits form is the quadratic map associated to the Euler form. -/
+theorem titsForm_eq : S.titsForm (R := R) = S.eulerForm.toQuadraticMap := (rfl)
+
+/-- Evaluating the Tits form amounts to using the same vector in both Euler arguments. -/
+@[simp]
+theorem titsForm_apply_eq_eulerForm (x : ι → R) : S.titsForm x = S.eulerForm x x := by
+  rw [titsForm_eq, LinearMap.BilinMap.toQuadraticMap_apply]
+
+/-- The vertex and arrow contributions to the Tits form. -/
 theorem titsForm_apply (x : ι → R) :
     S.titsForm x = (∑ i, (finrank k (S.D i) : R) * x i ^ 2) -
       ∑ i, ∑ j, (finrank k (S.M i j) : R) * x i * x j := by
-  simp only [titsForm, LinearMap.BilinMap.toQuadraticMap_apply, eulerForm_apply,
-    sq, mul_assoc]
+  simp only [titsForm_apply_eq_eulerForm, eulerForm_apply, sq, mul_assoc]
 
 /-- The full polar form is the sum of the Euler form and its transpose. -/
 theorem polarBilin_titsForm :
     (S.titsForm (R := R)).polarBilin = S.eulerForm + LinearMap.flip S.eulerForm := by
-  rw [titsForm, LinearMap.BilinMap.polarBilin_toQuadraticMap]
+  rw [titsForm_eq, LinearMap.BilinMap.polarBilin_toQuadraticMap]
 
 /-- The matrix of the full polarization, in the vertex basis, is the Cartan matrix
 weighted by the ground-field dimensions of the division algebras. -/
 theorem toMatrix'_polarBilin_titsForm :
     LinearMap.BilinForm.toMatrix' (S.titsForm (R := R)).polarBilin =
       diagonal (fun i ↦ (finrank k (S.D i) : R)) * S.cartanMatrix.map (Int.cast : ℤ → R) := by
+  have hE := Matrix.toMatrix_polarBilin_toQuadraticForm'
+    (LinearMap.BilinForm.toMatrix' (S.eulerForm (R := R)))
+  rw [LinearMap.BilinForm.toMatrix_basisFun, toMatrix'_eulerForm] at hE
+  -- `Matrix.toQuadraticForm'` takes the diagonal of `Matrix.toBilin'` by definition.
+  refine hE.trans ?_
+  rw [transpose_sub, diagonal_transpose, sub_add_sub_comm, diagonal_add]
   ext i j
   have h := congrArg (Int.cast : ℤ → R) (S.finrank_mul_cartanMatrix_apply i j)
   simp only [Int.cast_mul, Int.cast_natCast, Int.cast_sub, apply_ite (Int.cast : ℤ → R),
     Int.cast_ofNat, Int.cast_zero, Int.cast_add, Nat.cast_add] at h
-  rw [diagonal_mul, Matrix.map_apply, h, LinearMap.BilinForm.toMatrix'_apply,
-    polarBilin_titsForm]
-  simp only [LinearMap.add_apply, LinearMap.flip_apply, eulerForm, Matrix.toBilin'_single,
-    Matrix.sub_apply, diagonal_apply, Matrix.of_apply]
-  by_cases hij : i = j
-  · subst j
-    simp only [ite_true]
-    ring
-  simp only [ite_eq_right hij, ite_eq_right (Ne.symm hij)]
-  ring
+  rw [diagonal_mul, Matrix.map_apply, h]
+  simp only [Matrix.sub_apply, diagonal_apply, Matrix.add_apply, Matrix.transpose_apply,
+    Matrix.of_apply, two_mul]
 
 /-- Twice the Tits form is the quadratic expression of the weighted Cartan matrix.
 Over the reals this gives the normalization by one half. -/
 theorem two_mul_titsForm (x : ι → R) :
     2 * S.titsForm x = x ⬝ᵥ (diagonal (fun i ↦ (finrank k (S.D i) : R)) *
       S.cartanMatrix.map (Int.cast : ℤ → R)) *ᵥ x := by
-  rw [← toMatrix'_polarBilin_titsForm, ← Matrix.toBilin'_apply',
-    Matrix.toBilin'_toMatrix', QuadraticMap.polarBilin_apply_apply, QuadraticMap.polar_self,
-    two_smul, two_mul]
+  rw [← toMatrix'_polarBilin_titsForm, ← QuadraticMap.polar_eq_dotProduct_toMatrix'_mulVec,
+    QuadraticMap.polar_self, two_smul, two_mul]
 
 end TauCeti.FieldSpecies
