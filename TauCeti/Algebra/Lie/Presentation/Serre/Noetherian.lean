@@ -56,10 +56,10 @@ theorem IsSerreSystem.of_isNoetherian (hC : ∀ i, C i i = 2)
   -- The relation for one triple `(h, e, f)` and a vector `y` of weight `a` killed by `f`.
   have key {h e f y : L} {a : ℤ} (t : IsSl2TripleOrZero h e f) (hy : ⁅h, y⁆ = a • y)
       (hfy : ⁅f, y⁆ = 0) : (LieAlgebra.ad K L e ^ (-a).toNat) ⁅e, y⁆ = 0 := by
-    by_cases hh : h = 0
-    · have : HasUniqueDiv L := .of_isTorsionFree K L
-      rw [t.e_eq_zero_iff.2 hh, zero_lie, map_zero]
-    · exact ad_pow_lie_eq_zero_of_isSl2Triple_of_lie_h_eq_smul_of_lie_f_eq_zero (t.isSl2Triple hh)
+    have : HasUniqueDiv L := .of_isTorsionFree K L
+    rcases isSl2TripleOrZero_iff.1 t with ⟨_, he, _⟩ | ht
+    · rw [he, zero_lie, map_zero]
+    · exact ad_pow_lie_eq_zero_of_isSl2Triple_of_lie_h_eq_smul_of_lie_f_eq_zero ht
         (by rw [hy, Int.cast_smul_eq_zsmul]) hfy
   refine ⟨hHH, hEF, hEF', hHE, hHF, fun i j => ?_, fun i j => ?_⟩
   · obtain rfl | hij := eq_or_ne i j
