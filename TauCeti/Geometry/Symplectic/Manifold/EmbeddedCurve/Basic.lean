@@ -9,7 +9,7 @@ public import Mathlib.Geometry.Manifold.SmoothEmbedding
 public import TauCeti.AlgebraicTopology.Singular.MinimalGenus
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.Complex.FundamentalClass
-public import TauCeti.Geometry.Symplectic.JHolomorphic.ConfigurationCount
+public import TauCeti.Geometry.Symplectic.JHolomorphic.PointConfigurationCount
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Data.Finsupp.Single
 import TauCeti.Geometry.Manifold.Complex.Analytic
@@ -75,7 +75,9 @@ almost complex manifold `(X, J)` modelled on a real normed space.
   pseudoholomorphic images with `∑ l S • [S] = A`
   (`TauCeti.mem_embeddedCurveConfigurations`). Finitely many embedded curves with pairwise disjoint
   images and multiplicities give one
-  (`TauCeti.sum_single_range_mem_embeddedCurveConfigurations`). This is the set
+  (`TauCeti.sum_single_range_mem_embeddedCurveConfigurations`), and a point configuration
+  (`TauCeti.pointConfigurations`) if the multiplicities are positive and every point lies on one of
+  the images (`TauCeti.sum_single_range_mem_pointConfigurations`). The configurations are the set
   `TauCeti.compatibleConfigurations` of the abstract weighted count
   (`TauCeti.configurationCount`), with the images as candidates, their classes and disjointness
   as compatibility. An image `S` taken with multiplicity `m` is a configuration in class
@@ -576,5 +578,22 @@ theorem sum_single_range_mem_embeddedCurveConfigurations {κ : Type*} [Fintype �
   · obtain ⟨i, -, -, rfl⟩ := Finsupp.mem_support_finsetSum_single_iff.1 hT
     obtain ⟨j, -, -, rfl⟩ := Finsupp.mem_support_finsetSum_single_iff.1 hT'
     exact hC fun h ↦ hTT' (h ▸ rfl)
+
+/-- **Disjoint embedded curves through the points are a point configuration.** Let `C i` be finitely
+many embedded closed pseudoholomorphic curves with pairwise disjoint images, and `m i` positive
+multiplicities. If every point lies on one of the images, the images with the multiplicities `m i`
+are a point configuration of embedded pseudoholomorphic images in the class `∑ i, m i • [C i]`. -/
+theorem sum_single_range_mem_pointConfigurations {κ P : Type*} [Fintype κ]
+    {C : κ → EmbeddedPseudoholomorphicCurve J} {m : κ → ℕ}
+    (hC : Pairwise fun i j ↦ Disjoint (range (C i).toFun) (range (C j).toFun)) (hm : ∀ i, 0 < m i)
+    {pts : Set X → Finset P} (hcov : ∀ p, ∃ i, p ∈ pts (range (C i).toFun)) :
+    ∑ i, Finsupp.single (range (C i).toFun) (m i) ∈
+      pointConfigurations Disjoint (embeddedCurveClass J) pts
+        {T | IsEmbeddedPseudoholomorphicImage J T} (∑ i, m i • (C i).homologyClass) := by
+  refine mem_pointConfigurations.2 ⟨?_, fun p ↦ ?_⟩
+  · rw [← embeddedCurveConfigurations_def]
+    exact sum_single_range_mem_embeddedCurveConfigurations hC
+  · obtain ⟨i, hi⟩ := hcov p
+    exact ⟨_, Finsupp.mem_support_finsetSum_single_iff.2 ⟨i, Finset.mem_univ i, hm i, rfl⟩, hi⟩
 
 end TauCeti

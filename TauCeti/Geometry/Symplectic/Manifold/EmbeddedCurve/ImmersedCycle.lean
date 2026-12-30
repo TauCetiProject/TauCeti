@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.RiemannSurface.Genus
 public import TauCeti.Geometry.Symplectic.JHolomorphic.SomewhereInjective
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.CanonicalClass
-public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Weight
 public import TauCeti.Geometry.Symplectic.Manifold.ExceptionalImage
-import TauCeti.Analysis.Complex.RiemannSurface.Genus
-import TauCeti.Data.Finsupp.Single
 import TauCeti.Geometry.Symplectic.JHolomorphic.IntersectionPositivity.Global
 import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Generalized.Adjunction.Inequality
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.CanonicalClass.Parity
@@ -46,16 +44,18 @@ and may meet each other; the theorem says that they do neither.
   (`TauCeti.SmoothAlmostComplexStructure.isGoodCycle_and_injective_and_disjoint_of_isGoodClass`).
   By the general theory of good cycles each image then contains exactly `d([u i]) / 2` points and
   each point lies on one image. The images of negative square are exceptional spheres of
-  multiplicity one, and those of multiplicity at least two are square-zero tori
+  multiplicity one, and those of multiplicity at least two are square-zero tori, by the general
+  results on embedded components of good cycles
   (`TauCeti.IsGoodCycle.range_mem_exceptionalImages_and_mult_eq_one_of_apply_self_neg`,
   `TauCeti.IsGoodCycle.range_mem_squareZeroTorusImages_of_one_lt_mult`).
 * **A cycle in the canonical class.** A cycle of simple immersed curves of nonnegative index in the
   class `κ` likewise consists of disjoint embedded curves
   (`TauCeti.SmoothAlmostComplexStructure.`
   `isCanonicalCycle_and_injective_and_disjoint_of_sum_eq_canonicalClass`).
-* **Configurations.** Disjoint embedded curves through the points, with their multiplicities, are a
-  point configuration of embedded images (`TauCeti.sum_single_range_mem_pointConfigurations`), one
-  of those over which Taubes's count (`TauCeti.SmoothAlmostComplexStructure.taubesCount`) runs.
+
+By `TauCeti.sum_single_range_mem_pointConfigurations`, the disjoint embedded images in a good class,
+with their multiplicities, are a point configuration, one of those over which Taubes's count
+(`TauCeti.SmoothAlmostComplexStructure.taubesCount`) runs.
 
 Simple curves with critical points are not treated: each critical point also contributes to `δ`, and
 the adjunction formula used here is for immersions.
@@ -77,26 +77,6 @@ open scoped Manifold ContDiff TauCeti.ComplexManifold
 namespace TauCeti
 
 open SmoothAlmostComplexStructure
-
-/-- **Disjoint embedded curves through the points are a point configuration.** Let `C i` be finitely
-many embedded closed pseudoholomorphic curves with pairwise disjoint images, and `m i` positive
-multiplicities. If every point lies on one of the images, the images with the multiplicities `m i`
-are a point configuration of embedded pseudoholomorphic images in the class `∑ i, m i • [C i]`. -/
-theorem sum_single_range_mem_pointConfigurations {E H : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {X : Type}
-    [TopologicalSpace X] [T2Space X] [ChartedSpace H X] [IsManifold I ∞ X]
-    {J : SmoothAlmostComplexStructure I X} {ι P : Type*} [Fintype ι]
-    {C : ι → EmbeddedPseudoholomorphicCurve J} {m : ι → ℕ}
-    (hC : Pairwise fun i j ↦ Disjoint (range (C i).toFun) (range (C j).toFun)) (hm : ∀ i, 0 < m i)
-    {pts : Set X → Finset P} (hcov : ∀ p, ∃ i, p ∈ pts (range (C i).toFun)) :
-    ∑ i, Finsupp.single (range (C i).toFun) (m i) ∈
-      pointConfigurations Disjoint (embeddedCurveClass J) pts
-        {T | IsEmbeddedPseudoholomorphicImage J T} (∑ i, m i • (C i).homologyClass) := by
-  refine mem_pointConfigurations.2 ⟨?_, fun p ↦ ?_⟩
-  · rw [← embeddedCurveConfigurations_def]
-    exact sum_single_range_mem_embeddedCurveConfigurations hC
-  · obtain ⟨i, hi⟩ := hcov p
-    exact ⟨_, Finsupp.mem_support_finsetSum_single_iff.2 ⟨i, Finset.mem_univ i, hm i, rfl⟩, hi⟩
 
 variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {I : ModelWithCorners ℝ E E} [I.Boundaryless] {X : Type} [TopologicalSpace X] [T2Space X]
@@ -270,46 +250,5 @@ theorem isCanonicalCycle_and_injective_and_disjoint_of_sum_eq_canonicalClass
         (hcan.apply_eq_zero_of_ne (HomologicalOrientation.isSymm_intersectionForm _ hE rfl) hij)⟩
 
 end SmoothAlmostComplexStructure
-
-/-! ### Components of a good cycle -/
-
-namespace IsGoodCycle
-
-variable {ι P : Type*} [Fintype ι] [Fintype P] {A : secondHomology X} {c : ι → secondHomology X}
-  {m δ : ι → ℕ} {pts : ι → Finset P}
-
-omit [ConnectedSpace X] in
-/-- **Components of negative square are exceptional spheres of multiplicity one.** If the class
-`c i` of a component of a good cycle is the class of an embedded pseudoholomorphic curve `C`, and
-`c i · c i < 0`, then the image of `C` is an exceptional image and `m i = 1`. -/
-theorem range_mem_exceptionalImages_and_mult_eq_one_of_apply_self_neg
-    (h : IsGoodCycle BJ (J.canonicalClass G' hE) A c m δ pts) {i : ι}
-    (C : EmbeddedPseudoholomorphicCurve J) (hC : C.homologyClass = c i)
-    (hneg : BJ (c i) (c i) < 0) : range C.toFun ∈ exceptionalImages J BJ ∧ m i = 1 := by
-  have hd : 0 ≤ BJ (c i) (c i) - BJ (J.canonicalClass G' hE) (c i) := by
-    rw [h.apply_self_sub_apply_canonical_eq i]
-    positivity
-  exact ⟨C.range_mem_exceptionalImages_of_apply_self_neg G' hE (hC ▸ hd) (hC ▸ hneg),
-    h.mult_eq_one_of_apply_self_neg (HomologicalOrientation.isSymm_intersectionForm _ hE rfl) hneg⟩
-
-omit [ConnectedSpace X] in
-/-- **Repeated components are square-zero tori.** If the class `c i` of a component of a good cycle
-is the class of an embedded pseudoholomorphic curve `C`, and `m i ≥ 2`, then the image of `C` is an
-embedded torus of square zero. By `TauCeti.IsGoodCycle.eq_empty_of_one_lt_mult` and
-`TauCeti.IsGoodCycle.apply_canonical_eq_zero_of_one_lt_mult` the component contains none of the
-points and is orthogonal to the canonical class. -/
-theorem range_mem_squareZeroTorusImages_of_one_lt_mult
-    (h : IsGoodCycle BJ (J.canonicalClass G' hE) A c m δ pts) {i : ι}
-    (C : EmbeddedPseudoholomorphicCurve J) (hC : C.homologyClass = c i) (hi : 1 < m i) :
-    range C.toFun ∈ squareZeroTorusImages J BJ := by
-  have hB := HomologicalOrientation.isSymm_intersectionForm
-    ((J.orientation hE).toHomologicalOrientation hE) hE rfl
-  have hsq := h.apply_self_eq_zero_of_one_lt_mult hB hi
-  have hκ := h.apply_canonical_eq_zero_of_one_lt_mult hB hi
-  rw [← hC] at hsq hκ
-  have hadj := C.two_mul_genus_sub_two_eq_add_canonicalClass G' hE
-  exact C.range_mem_squareZeroTorusImages_iff.2 ⟨by lia, hsq⟩
-
-end IsGoodCycle
 
 end TauCeti
