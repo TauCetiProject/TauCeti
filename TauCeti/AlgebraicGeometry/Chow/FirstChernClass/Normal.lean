@@ -38,9 +38,12 @@ this sum is a rational equivalence.
 * `Chow.cyclesC1_div_eq_zero_of_isNormalScheme`: `c₁(L) ∩ div r = 0`.
 
 Both statements hold on every integral scheme locally of finite type over a field (Fulton,
-Theorem 2.4), which this file does not treat: that case reduces to the normal one by passing to the
-normalization and pushing forward along it with the projection formula
-`Chow.properPushforward_cyclesC1`.
+Theorem 2.4), which reduces to the normal case by passing to the normalization and pushing forward
+along it with the projection formula `Chow.properPushforward_cyclesC1`. This is done in
+`TauCeti.AlgebraicGeometry.Chow.FirstChernClass.ChowGroup`: for the second statement in
+`Chow.cyclesC1_eq_zero_of_mem_ratEquiv`, where it makes `c₁(L)` descend to Chow groups, and for the
+first in `Chow.cyclesC1_toLineBundleClass_comm`, through the commutativity `Chow.c1_comm` of first
+Chern classes on Chow groups.
 
 ## References
 

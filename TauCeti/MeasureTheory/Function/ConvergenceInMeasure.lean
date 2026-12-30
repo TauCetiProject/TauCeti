@@ -154,6 +154,8 @@ with families converging in measure
   around convergent centers give convergence in probability to the limit.
   `TauCeti.tendstoInProbability_iff_tendstoInMeasure` identifies it with convergence in measure
   when the domain and measure are fixed.
+* `Filter.Tendsto.tendstoInProbability_const`: a convergent family of constants converges in
+  probability.
 * `MeasureTheory.TendstoInMeasure.prodMk`: convergence in measure of paired functions,
   for arbitrary measures and filters, without measurability assumptions.
 * `MeasureTheory.TendstoInMeasure.pi`: the same for finite families of functions.
@@ -364,6 +366,14 @@ theorem TendstoInProbability.of_tendsto_center {ι E : Type*} [PseudoMetricSpace
     TendstoInProbability P X l c :=
   tendstoInProbability_iff_dist.mpr fun ε hε ↦
     tendsto_measure_dist_ge_of_tendsto ha hε (hfluc (ε / 2) (half_pos hε))
+
+/-- If the constants `c i` converge to `a`, then they converge to `a` in probability, as constant
+functions. -/
+theorem _root_.Filter.Tendsto.tendstoInProbability_const {ι E : Type*} [PseudoMetricSpace E]
+    {l : Filter ι} {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)] {P : ∀ i, Measure (Ω i)}
+    {c : ι → E} {a : E} (hc : Tendsto c l (𝓝 a)) :
+    TendstoInProbability P (fun i _ ↦ c i) l a :=
+  .of_tendsto_center hc fun ε hε ↦ by simpa [hε.not_ge] using tendsto_const_nhds
 
 end TauCeti
 

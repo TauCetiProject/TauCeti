@@ -21,6 +21,8 @@ exactly when their difference has values in the derived algebra `[𝔨, 𝔨]`.
 
 * `TauCeti.PrincipalBundle.pushforwardForm_eq_iff_adCenterProjection_sub_eq_zero`: two connection
   forms `A` and `A'` have the same pushforward along `φ` exactly when `p_𝔷 (A - A') = 0`.
+* `TauCeti.PrincipalBundle.pushforwardForm_add_eq_iff_adCenterProjection_eq`: for a one-form `c`
+  with central values, `A + η` has the pushforward of `A + c` exactly when `p_𝔷 η = c`.
 
 ## References
 
@@ -88,5 +90,25 @@ theorem pushforwardForm_eq_iff_adCenterProjection_sub_eq_zero (hφ : ContMDiff I
   refine forall₂_congr fun x v ↦ ?_
   rw [hval]
   exact hker _
+
+include hA in
+/-- For a tensorial one-form `c` with central values, `A + η` has the same pushforward as `A + c`
+along a homomorphism `φ` whose differential has kernel the derived algebra exactly when the central
+part of `η` is `c`. -/
+theorem pushforwardForm_add_eq_iff_adCenterProjection_eq (hφ : ContMDiff IG IH ∞ φ)
+    (hfφ : ∀ b (p : P b) (g : G), f b (op g • p) = op (φ g) • f b p)
+    (hker : ∀ ξ : GroupLieAlgebra IG G,
+      φ.groupLieAlgebraMap IG IH ξ = 0 ↔ Lie.centerProjection IG G ξ = 0)
+    {c : adTensorialForms G P IB IG 1} (hc : adCenterProjection G P IB IG 1 c = c)
+    (η : adTensorialForms G P IB IG 1) :
+    pushforwardForm IG IH f hf φ (A + (η : SmoothForm _ _ EG 1)) =
+        pushforwardForm IG IH f hf φ (A + (c : SmoothForm _ _ EG 1)) ↔
+      adCenterProjection G P IB IG 1 η = c := by
+  rw [pushforwardForm_eq_iff_adCenterProjection_sub_eq_zero
+    (hA.add_isAdTensorialForm (mem_adTensorialForms.1 η.property)) hφ hfφ hker
+    (hA.add_isAdTensorialForm (mem_adTensorialForms.1 c.property)),
+    show (⟨_, _⟩ : adTensorialForms G P IB IG 1) = η - c from
+      Subtype.ext (by rw [Submodule.coe_sub, Submodule.coe_mk, add_sub_add_left_eq_sub]),
+    map_sub, hc, sub_eq_zero]
 
 end TauCeti.PrincipalBundle

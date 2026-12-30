@@ -106,6 +106,18 @@ theorem comp (h : IsKuratowskiLimit l Z Z₀) {l' : Filter κ} {φ : κ → ι}
     obtain ⟨U, hU, hZU⟩ := h.exists_mem_nhds_eventually_disjoint x hx
     exact ⟨U, hU, hφ.eventually hZU⟩
 
+/-- Kuratowski convergence depends only on the eventual values of the family. -/
+theorem congr' (h : IsKuratowskiLimit l Z Z₀) {Z' : ι → Set X} (hZ : Z =ᶠ[l] Z') :
+    IsKuratowskiLimit l Z' Z₀ where
+  eventually_inter_nonempty x hx U hU := by
+    filter_upwards [h.eventually_inter_nonempty x hx U hU, hZ] with i hi hi'
+    rwa [← hi']
+  exists_mem_nhds_eventually_disjoint x hx := by
+    obtain ⟨U, hU, hZU⟩ := h.exists_mem_nhds_eventually_disjoint x hx
+    refine ⟨U, hU, ?_⟩
+    filter_upwards [hZU, hZ] with i hi hi'
+    rwa [← hi']
+
 /-- Along a nontrivial filter, a point lies in the Kuratowski limit exactly when every
 neighbourhood of it eventually meets the sets. -/
 theorem mem_iff_eventually [l.NeBot] (h : IsKuratowskiLimit l Z Z₀) {x : X} :

@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Modification.GraphClosure
 public import TauCeti.AlgebraicGeometry.Scheme.DenseAffineCover
 public import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Morphisms.Proper
+import TauCeti.AlgebraicGeometry.Pullback.Immersion
 
 /-!
 # Chow's lemma
@@ -289,12 +290,6 @@ theorem exists_chowModification_of_finite_irreducibleComponents
     rw [this]
     infer_instance
   -- The graph of `i'` over `X` is an immersion whose first component `p` is proper.
-  have : IsImmersion (pullback.lift p i' h) := by
-    have : IsImmersion (pullback.lift p i' h ≫
-        pullback.snd f (Proj.toSpecCoeff (homogeneousSubmodule σ R))) := by
-      rw [pullback.lift_snd]
-      infer_instance
-    exact IsImmersion.of_comp _ (pullback.snd f (Proj.toSpecCoeff (homogeneousSubmodule σ R)))
   have : UniversallyClosed (pullback.lift p i' h ≫
       pullback.fst f (Proj.toSpecCoeff (homogeneousSubmodule σ R))) := by
     rw [pullback.lift_fst]

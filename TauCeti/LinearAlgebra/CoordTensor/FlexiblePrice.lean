@@ -30,7 +30,8 @@ The entry size `e_v(T) = log₂ max_x v(T_x)` (`TauCeti.CoordTensor.entrySize`) 
 Every flexible price lies above it, and agrees with it on simple tensors and on tensors with all
 legs at one site. For the trivial absolute value, a flexible price is monotone under all
 restrictions, invariant under nonzero scaling, nonnegative on nonzero tensors and zero on nonzero
-tensors with all legs at one site.
+tensors with all legs at one site. Adding it to a flexible price for `v` gives another flexible
+price for `v`.
 
 Flexible prices are the common frame of the local prices of tensors over a valued field, which
 add a direct-sum law on block families; over a number field they are compared across the places
@@ -57,6 +58,8 @@ through the product formula.
   `TauCeti.IsFlexiblePrice.coeff_eq_zero_of_trivial_of_add_le_nsmul`,
   `TauCeti.IsFlexiblePrice.apply_eq_zero_of_trivial_of_subsingleton`:
   the case of the trivial absolute value.
+* `TauCeti.IsFlexiblePrice.add_of_trivial`: a flexible price for the trivial absolute value plus a
+  flexible price for `v` is a flexible price for `v`.
 
 ## References
 
@@ -234,6 +237,20 @@ one site. -/
 theorem apply_eq_zero_of_trivial_of_subsingleton (hF : IsFlexiblePrice AbsoluteValue.trivial F)
     {S : Finset X} [Subsingleton S] {T : CoordTensor K S} (hT : T.coeff ≠ 0) : F S T = 0 :=
   (hF.apply_eq_entrySize_of_subsingleton S T).trans (entrySize_trivial hT)
+
+omit hF in
+/-- **Adding a flexible price for the trivial absolute value.** If `H` is a flexible price for the
+trivial absolute value and `F` a flexible price for `v`, then `H + F` is a flexible price for `v`.
+-/
+theorem add_of_trivial {H : (S : Finset X) → CoordTensor K S → WithBot ℝ}
+    (hH : IsFlexiblePrice AbsoluteValue.trivial H) (hF : IsFlexiblePrice v F) :
+    IsFlexiblePrice v fun S T => H S T + F S T where
+  nonarchimedean := hF.nonarchimedean
+  eq_bot_iff S T := by rw [WithBot.add_eq_bot, hH.eq_bot_iff, hF.eq_bot_iff, or_self]
+  map_mul S T U := by rw [hH.map_mul, hF.map_mul, add_add_add_comm]
+  map_smul S T c hc := by rw [hH.map_smul_of_trivial T hc, hF.map_smul S T c hc, add_left_comm]
+  mono S U T h := add_le_add (hH.mono_of_trivial h.restrictLE) (hF.mono S U T h)
+  map_pad h T := by rw [hH.map_pad, hF.map_pad]
 
 end Trivial
 
