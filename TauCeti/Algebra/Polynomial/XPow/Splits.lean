@@ -11,16 +11,17 @@ import Mathlib.RingTheory.Polynomial.ScaleRoots
 /-!
 # Splitting of `X ^ n - r ^ n`
 
-The polynomial `X ^ n - r ^ n` splits as soon as `X ^ n - 1` does: its roots are the multiples of
-`r` by the roots of unity. This does not ask for a primitive `n`-th root of unity, so it applies to
-every `n` in every characteristic. Over a domain, the polynomial `X ^ n - 1` splits in particular if
-all polynomials of degree less than `n` do, since `1` is a root.
+The polynomial `X ^ n - r ^ n` splits as soon as `X ^ n - 1` does: scaling the roots in a
+factorization of `X ^ n - 1` into linear factors `X - ζᵢ` by `r` gives the factorization of
+`X ^ n - r ^ n` into the factors `X - r ζᵢ`. This does not ask for a primitive `n`-th root of unity,
+so it applies to every `n` over every commutative ring. The polynomial `X ^ n - 1` splits in
+particular if all polynomials of degree less than `n` do, since it is divisible by `X - 1`.
 
 ## Main results
 
 * `Polynomial.splits_X_pow_sub_one_of_forall_natDegree_lt`: `X ^ n - 1` splits if all polynomials
   of degree less than `n` split.
-* `Polynomial.splits_X_pow_sub_C_pow`: `X ^ n - r ^ n` splits if `X ^ n - 1` does.
+* `Polynomial.Splits.X_pow_sub_C_pow`: `X ^ n - r ^ n` splits if `X ^ n - 1` does.
 -/
 
 public section
@@ -29,22 +30,21 @@ namespace Polynomial
 
 variable {R : Type*} [CommRing R] {n : ℕ}
 
-/-- If all polynomials over a domain of degree less than `n` split, then so does `X ^ n - 1`. -/
-theorem splits_X_pow_sub_one_of_forall_natDegree_lt [IsDomain R]
+/-- If all polynomials of degree less than `n` split, then so does `X ^ n - 1`. -/
+theorem splits_X_pow_sub_one_of_forall_natDegree_lt
     (h : ∀ f : R[X], f.natDegree < n → f.Splits) : (X ^ n - 1 : R[X]).Splits := by
+  rcases subsingleton_or_nontrivial R with _ | _
+  · rw [Subsingleton.elim (X ^ n - 1 : R[X]) 0]
+    exact .zero
   rcases eq_or_ne n 0 with rfl | hn
   · simp
-  obtain ⟨q, hq⟩ := dvd_iff_isRoot.2 (show (X ^ n - 1 : R[X]).IsRoot 1 by simp)
-  have hq0 : q ≠ 0 := by
-    rintro rfl
-    exact (monic_X_pow_sub_C (1 : R) hn).ne_zero (by simpa using hq)
-  have hdeg := congrArg natDegree hq
-  rw [← C_1, natDegree_X_pow_sub_C, natDegree_mul (X_sub_C_ne_zero 1) hq0, natDegree_X_sub_C]
-    at hdeg
-  exact hq ▸ (Splits.X_sub_C 1).mul (h q (by omega))
+  rw [← mul_divByMonic_eq_iff_isRoot.2 (show (X ^ n - 1 : R[X]).IsRoot 1 by simp)]
+  refine (Splits.X_sub_C 1).mul (h _ ?_)
+  rw [natDegree_divByMonic _ (monic_X_sub_C 1), ← C_1, natDegree_X_pow_sub_C, natDegree_X_sub_C]
+  omega
 
 /-- If `X ^ n - 1` splits, then so does `X ^ n - r ^ n`. -/
-theorem splits_X_pow_sub_C_pow (h : (X ^ n - 1 : R[X]).Splits) (r : R) :
+theorem Splits.X_pow_sub_C_pow (h : (X ^ n - 1 : R[X]).Splits) (r : R) :
     (X ^ n - C (r ^ n)).Splits := by
   rcases subsingleton_or_nontrivial R with _ | _
   · rw [Subsingleton.elim (X ^ n - C (r ^ n) : R[X]) 0]

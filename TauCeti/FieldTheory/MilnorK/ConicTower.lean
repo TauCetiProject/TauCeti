@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.ConicTower
+public import TauCeti.FieldTheory.FunctionField.ConicTower
 public import TauCeti.RingTheory.MilnorK.Transfer.Tower
-import TauCeti.FieldTheory.Galois.Basic
-import TauCeti.FieldTheory.Galois.Cyclic
+import TauCeti.FieldTheory.Galois.Cyclic.Basic
 import TauCeti.FieldTheory.MilnorK.Hilbert90
 import TauCeti.RingTheory.Norm.Quadratic
 
@@ -68,8 +67,6 @@ theorem exists_isConicTower_forall_degreeMap_sub_eq (hE : finrank F E = 2) {a : 
   have hσ1 : σ ≠ 1 := fun h ↦ hσ (by simp [h])
   have := Algebra.IsQuadraticExtension.isGalois_of_algEquiv_ne_one F E hσ1
   have hp : (finrank F E).Prime := hE ▸ Nat.prime_two
-  have hneg : σ s = -s := (sq_eq_sq_iff_eq_or_eq_neg.1
-    (by rw [← map_pow, hs, σ.commutes])).resolve_left hσ
   obtain ⟨T, hT⟩ := exists_finset_forall_degreeMap_sub_eq.{u, u}
     (σ.mem_zpowers_of_prime_finrank hp hσ1) hp
     (fun f hf ↦ .of_natDegree_le_one (by omega)) h hx
@@ -79,13 +76,14 @@ theorem exists_isConicTower_forall_degreeMap_sub_eq (hE : finrank F E = 2) {a : 
   -- The element `u + v √a` has norm `u² - a v²`.
   obtain ⟨u, v, huv⟩ := hTK c hc
   have : Algebra.IsQuadraticExtension K L := ⟨hL⟩
-  have hτs : τ (algebraMap E L s) = -algebraMap E L s := by rw [← hτ, hneg, map_neg]
   have hτ1 : τ ≠ 1 := fun h ↦ hσ <| (algebraMap E L).injective (by rw [hτ, h, AlgEquiv.one_apply])
-  refine ⟨algebraMap K L u + algebraMap K L v * algebraMap E L s, (algebraMap K L).injective ?_⟩
+  have hsK : algebraMap E L s ∉ Set.range (algebraMap K L) := fun h ↦ hσ <|
+    (algebraMap E L).injective <| by
+      rw [hτ, (Algebra.IsQuadraticExtension.mem_range_algebraMap_iff_apply_eq_self K L hτ1).1 h]
   have hsL : algebraMap E L s ^ 2 = algebraMap K L (algebraMap F K a) := by
     rw [← map_pow, hs, ← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply]
-  rw [Algebra.IsQuadraticExtension.algebraMap_norm_eq_mul K L hτ1, huv]
-  simp only [map_add, map_mul, map_sub, map_pow, AlgEquiv.commutes, hτs]
-  linear_combination -algebraMap K L v ^ 2 * hsL
+  exact ⟨algebraMap K L u + algebraMap K L v * algebraMap E L s, by
+    rw [Algebra.IsQuadraticExtension.norm_algebraMap_add_algebraMap_mul_of_sq_eq hsK hsL, huv,
+      mul_comm]⟩
 
 end TauCeti.MilnorK

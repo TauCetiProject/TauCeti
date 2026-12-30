@@ -63,14 +63,11 @@ private theorem mem_closure_isSymbolRelation {f : FreeAddCommGroup (Fin n → R�
       fun g i hi h ↦ hrel (.steinberg g i hi h)
   let ev : FreeAddCommGroup (Fin n → Rˣ) →+ degree R n :=
     FreeAddCommGroup.lift fun g ↦ ⟨symbol (List.ofFn g), symbol_ofFn_mem_degree g⟩
-  have hev : (degree R n).subtype.toAddMonoidHom.comp ev =
-      FreeAddCommGroup.lift fun g ↦ symbol (List.ofFn g) := by
-    ext g
-    simp [ev]
   have hφ : φ.toAddMonoidHom.comp ev = QuotientAddGroup.mk' S := by
     ext g
     simp [ev, φ]
-  have h0 : ev f = 0 := Subtype.ext ((DFunLike.congr_fun hev f).trans hf)
+  have h0 : ev f = 0 := Subtype.ext <|
+    (FreeAddCommGroup.lift_comp_apply f _ (degree R n).subtype.toAddMonoidHom).symm.trans hf
   rw [← QuotientAddGroup.eq_zero_iff, ← QuotientAddGroup.mk'_apply, ← hφ]
   simp [h0]
 

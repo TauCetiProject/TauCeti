@@ -8,7 +8,6 @@ module
 public import Mathlib.FieldTheory.Galois.Notation
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.RingTheory.Norm.Defs
-import TauCeti.FieldTheory.Galois.Cyclic
 import TauCeti.FieldTheory.Galois.Trace
 
 /-!
@@ -58,15 +57,10 @@ theorem Algebra.norm_algebraMap_of_semiconj [Algebra F F'] [Algebra F E'] [IsSca
     [IsScalarTower F E E'] (hσ : orderOf σ = finrank F E) (hdeg : finrank F' E' = finrank F E)
     (hτ : Function.Semiconj (algebraMap E E') σ τ) (x : E) :
     Algebra.norm F' (algebraMap E E' x) = algebraMap F F' (Algebra.norm F x) := by
-  by_cases hfin : FiniteDimensional F' E'
-  · apply (algebraMap F' E').injective
-    rw [← IsScalarTower.algebraMap_apply, IsScalarTower.algebraMap_apply F E E',
-      τ.algebraMap_norm_eq_prod_pow_of_orderOf_eq_finrank
-        (AlgEquiv.orderOf_eq_finrank_of_semiconj hσ hdeg hτ),
-      σ.algebraMap_norm_eq_prod_pow_of_orderOf_eq_finrank hσ, map_prod, hdeg]
-    refine Finset.prod_congr rfl fun i _ ↦ ?_
-    rw [AlgEquiv.coe_pow, AlgEquiv.coe_pow, hτ.iterate_right i x]
-  · have hfin' : ¬FiniteDimensional F E := fun h ↦ hfin <|
-      .of_finrank_pos (hdeg ▸ finrank_pos)
-    rw [Algebra.norm_eq_one_of_not_module_finite hfin,
-      Algebra.norm_eq_one_of_not_module_finite hfin', map_one]
+  apply (algebraMap F' E').injective
+  rw [← IsScalarTower.algebraMap_apply, IsScalarTower.algebraMap_apply F E E',
+    τ.algebraMap_norm_eq_prod_pow_of_orderOf_eq_finrank
+      (AlgEquiv.orderOf_eq_finrank_of_semiconj hσ hdeg hτ),
+    σ.algebraMap_norm_eq_prod_pow_of_orderOf_eq_finrank hσ, map_prod, hdeg]
+  refine Finset.prod_congr rfl fun i _ ↦ ?_
+  rw [AlgEquiv.coe_pow, AlgEquiv.coe_pow, hτ.iterate_right i x]

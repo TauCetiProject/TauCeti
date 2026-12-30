@@ -9,8 +9,8 @@ public import TauCeti.RingTheory.MilnorK.Transfer.Tower
 import Mathlib.FieldTheory.KummerPolynomial
 import Mathlib.RingTheory.Adjoin.PowerBasis
 import TauCeti.Algebra.Polynomial.XPow.Splits
-import TauCeti.FieldTheory.Galois.Cyclic
-import TauCeti.FieldTheory.Galois.CyclicBaseChange
+import TauCeti.FieldTheory.Galois.Cyclic.Basic
+import TauCeti.FieldTheory.Galois.Cyclic.BaseChange
 import TauCeti.FieldTheory.Galois.Hilbert90
 import TauCeti.FieldTheory.IntermediateField.Adjoin.PrimitiveElement
 import TauCeti.FieldTheory.MilnorK.SymbolGenerators
@@ -36,10 +36,12 @@ extends fixing a list of generators, and that it vanishes when `[E : F] = p` is 
 polynomials over `F` of degree less than `p` split and every unit of `F` is a norm from `E`. No
 assumption is made on the characteristic.
 
-A single class involves only finitely many units, so more is true: a class with `N x = 0` lies in
-the image of `σ - 1` after base change to every extension of `F` in which a certain finite set of
-units of `F` consists of norms. The case of a norm that is onto is the one of the trivial base
-change.
+A single class involves only finitely many units, so more is true. Suppose that `[E : F] = p` is
+prime and that all polynomials over `F` of degree less than `p` split, and let `N x = 0`. There is a
+finite set `T` of units of `F` with the following property. If `E' / F'` is an extension of the same
+degree `p` with `F ⊆ F'` and `E ⊆ E'`, if `τ` is an automorphism of `E' / F'` extending `σ`, and if
+the units in `T` are norms from `E'`, then `x` maps into the image of `τ - 1`. The case of a norm
+that is onto is the one of the trivial base change.
 
 The vanishing is proved by inverting the transfer. For `n ≥ 1` the inverse should be
 
@@ -71,9 +73,10 @@ symbols (`TauCeti.MilnorK.exists_finset_lift_eq_zero`).
 * `TauCeti.MilnorK.exists_degreeMap_sub_eq_of_coprime`: if `N x = 0` and `x` maps into the image of
   `σ' - 1` over an extension `E' / E` of degree prime to `[E : F]`, where `σ'` extends `σ` and fixes
   a list of generators of `E' / E`, then `x` lies in the image of `σ - 1`.
-* `TauCeti.MilnorK.exists_finset_forall_degreeMap_sub_eq`: if `N x = 0`, there is a finite set of
-  units of `F` such that `x` maps into the image of `τ - 1` over every extension `E' / F'` of degree
-  `[E : F]` in which these units are norms, for every `τ` extending `σ`.
+* `TauCeti.MilnorK.exists_finset_forall_degreeMap_sub_eq`: let `[E : F] = p` be prime and let all
+  polynomials over `F` of degree less than `p` split. If `N x = 0`, there is a finite set of units
+  of `F` such that `x` maps into the image of `τ - 1` over every extension `E' / F'` of the same
+  degree `p` in which these units are norms, for every automorphism `τ` of `E' / F'` extending `σ`.
 * `TauCeti.MilnorK.exact_degreeMap_sub_towerTransfer`: the exact sequence
   `K_nᴹ(E) → K_nᴹ(E) → K_nᴹ(F)` with maps `σ - 1` and `N`, when the norm is onto.
 
@@ -352,7 +355,7 @@ private theorem steinberg [IsGalois F E] {σ : E ≃ₐ[F] E}
   -- its roots `r`.
   obtain ⟨r, hr⟩ := hroot
   have hsplits : (X ^ finrank F E - C (Algebra.normUnits F u : F)).Splits :=
-    hr ▸ splits_X_pow_sub_C_pow hF r
+    hr ▸ hF.X_pow_sub_C_pow r
   obtain ⟨s, hs, hprod⟩ := exists_multiset_add_eq_one_and_eq_prod_snd hp.ne_zero hab hsplits
   rw [hprod]
   clear hprod
@@ -441,63 +444,26 @@ private theorem normSection_eq_zero (hτ : ∀ ρ, ρ ∈ Subgroup.zpowers τ)
 
 end NormSection
 
-/-! ### Symbols with one entry outside the base -/
-
-variable (F E) in
-omit [FiniteDimensional F E] in
-/-- The class `{y, a₁, …, aₙ}` of `K_{n+1}ᴹ(E)` for `y` in `E` and `a₁, …, aₙ` in `F`, extended to
-formal combinations. -/
-private noncomputable def mixedSymbol (n : ℕ) :
-    FreeAddCommGroup (Eˣ × (Fin n → Fˣ)) →+ degree E (n + 1) :=
-  FreeAddCommGroup.lift fun q ↦ ⟨ofUnit q.1 * map (algebraMap F E) (symbol (List.ofFn q.2)),
-    Nat.add_comm 1 n ▸ SetLike.mul_mem_graded (ofUnit_mem_degree_one q.1)
-      (map_mem_degree _ (symbol_ofFn_mem_degree q.2))⟩
-
-omit [FiniteDimensional F E] in
-@[simp]
-private theorem coe_mixedSymbol_of {n : ℕ} (q : Eˣ × (Fin n → Fˣ)) :
-    (mixedSymbol F E n (.of q) : MilnorK E) =
-      ofUnit q.1 * map (algebraMap F E) (symbol (List.ofFn q.2)) := by
-  simp [mixedSymbol]
-
-omit [FiniteDimensional F E] in
-private theorem mixedSymbol_surjective (hp : (finrank F E).Prime)
-    (hF : ∀ f : F[X], f.natDegree < finrank F E → f.Splits) (n : ℕ) :
-    Function.Surjective (mixedSymbol F E n) := fun x ↦ by
-  obtain ⟨pb⟩ := TauCeti.Field.nonempty_powerBasis_of_finrank_prime hp
-  have hle : degree E (n + 1) ≤
-      LinearMap.range ((degree E (n + 1)).subtype ∘ₗ (mixedSymbol F E n).toIntLinearMap) := by
-    refine (degree_succ_eq_span_symbol_cons_of_splits pb (by rwa [← pb.finrank]) n).le.trans
-      (Submodule.span_le.2 ?_)
-    rintro _ ⟨y, -, l, ⟨hn, hl⟩, rfl⟩
-    obtain ⟨l, rfl⟩ := (Set.range_list_map _).ge hl
-    obtain rfl : l.length = n := by simpa using hn
-    refine ⟨.of (y, l.get), ?_⟩
-    dsimp only
-    rw [symbol_cons, ← map_symbol]
-    simp [-map_symbol]
-  obtain ⟨e, he⟩ := hle x.property
-  exact ⟨e, Subtype.ext he⟩
+/-! ### Comparison with the transfer -/
 
 variable (F E) in
 omit [FiniteDimensional F E] in
 /-- The operation `(y, a₁, …, aₙ) ↦ (N(y), a₁, …, aₙ)`, extended to formal combinations. -/
 private noncomputable def normTuple (n : ℕ) :
     FreeAddCommGroup (Eˣ × (Fin n → Fˣ)) →+ FreeAddCommGroup (Fin (n + 1) → Fˣ) :=
-  FreeAddCommGroup.lift fun q ↦ .of (Fin.cons (Algebra.normUnits F q.1) q.2)
+  FreeAddCommGroup.map fun q ↦ Fin.cons (Algebra.normUnits F q.1) q.2
 
 /-- The transfer sends `{y, a₁, …, aₙ}` to `{N(y), a₁, …, aₙ}`. -/
 private theorem lift_symbol_normTuple {l : List E} (h : adjoin F {b | b ∈ l} = ⊤) {n : ℕ}
     (e : FreeAddCommGroup (Eˣ × (Fin n → Fˣ))) :
     FreeAddCommGroup.lift (fun g ↦ symbol (List.ofFn g)) (normTuple F E n e) =
       (towerTransfer h (n + 1) (mixedSymbol F E n e) : MilnorK F) := by
-  refine DFunLike.congr_fun (?_ : (FreeAddCommGroup.lift fun g ↦ symbol (List.ofFn g)).comp
-    (normTuple F E n) = (degree F (n + 1)).subtype.toAddMonoidHom.comp
-      ((towerTransfer h (n + 1)).toAddMonoidHom.comp (mixedSymbol F E n))) e
-  ext q
+  rw [normTuple, ← FreeAddCommGroup.lift_comp]
+  refine FreeAddCommGroup.lift_unique _ ((degree F (n + 1)).subtype.toAddMonoidHom.comp
+    ((towerTransfer h (n + 1)).toAddMonoidHom.comp (mixedSymbol F E n))) (fun q ↦ ?_) |>.symm
   have := coe_towerTransfer_ofUnit_mul_map_algebraMap h q.1
     ⟨_, symbol_ofFn_mem_degree q.2⟩ (mixedSymbol F E n (.of q)) (by simp)
-  simpa [normTuple, List.ofFn_succ] using this.symm
+  simpa [List.ofFn_succ] using this
 
 omit [FiniteDimensional F E] in
 /-- The inverse of the norm sends `(N(y), a₁, …, aₙ)` to the class of `{y, a₁, …, aₙ}`. -/
@@ -510,17 +476,16 @@ private theorem lift_normSection_normTuple {F' E' : Type v} [Field F'] [Field E'
     (e : FreeAddCommGroup (Eˣ × (Fin n → Fˣ))) :
     FreeAddCommGroup.lift (normSection τ s n) (normTuple F E n e) =
       (subOneRange τ (n + 1)).mkQ (map (algebraMap E E') (mixedSymbol F E n e : MilnorK E)) := by
-  refine DFunLike.congr_fun (?_ : (FreeAddCommGroup.lift (normSection τ s n)).comp
-    (normTuple F E n) = (subOneRange τ (n + 1)).mkQ.toAddMonoidHom.comp
-      ((map (algebraMap E E')).toAddMonoidHom.comp
-        ((degree E (n + 1)).subtype.toAddMonoidHom.comp (mixedSymbol F E n)))) e
-  ext q
+  rw [normTuple, ← FreeAddCommGroup.lift_comp]
+  refine FreeAddCommGroup.lift_unique _ ((subOneRange τ (n + 1)).mkQ.toAddMonoidHom.comp
+    ((map (algebraMap E E')).toAddMonoidHom.comp
+      ((degree E (n + 1)).subtype.toAddMonoidHom.comp (mixedSymbol F E n)))) (fun q ↦ ?_) |>.symm
   have hsq (z : MilnorK F) : map (algebraMap E E') (map (algebraMap F E) z) =
       map (algebraMap F' E') (map (algebraMap F F') z) := by
     rw [map_map, map_map, ← IsScalarTower.algebraMap_eq, ← IsScalarTower.algebraMap_eq]
   have := mkQ_ofUnit_mul_eq hτ (hs q.1)
     (map_mem_degree (algebraMap F F') (symbol_ofFn_mem_degree q.2))
-  simpa [normTuple, normSection, hsq, -map_symbol, -map_map] using this
+  simpa [normSection, hsq, -map_symbol, -map_map] using this.symm
 
 /-! ### Vanishing of the norm obstruction -/
 
@@ -550,7 +515,8 @@ theorem exists_finset_forall_degreeMap_sub_eq [IsGalois F E] {σ : E ≃ₐ[F] E
   | succ n =>
     -- Write `x` as a combination `e` of symbols `{y, a₁, …, aₙ}` with `aᵢ` in `F`. Its transfer is
     -- a combination of symbols `{N(y), a₁, …, aₙ}` that vanishes by finitely many relations.
-    obtain ⟨e, rfl⟩ := mixedSymbol_surjective hp hF n x
+    obtain ⟨pb⟩ := TauCeti.Field.nonempty_powerBasis_of_finrank_prime hp
+    obtain ⟨e, rfl⟩ := mixedSymbol_surjective pb (by rwa [← pb.finrank]) n x
     obtain ⟨T, hT⟩ := exists_finset_lift_eq_zero.{v}
       ((lift_symbol_normTuple h e).trans (congrArg Subtype.val hx))
     refine ⟨T, fun {F' E'} _ _ _ _ _ _ _ _ τ hdeg hτ hnorm ↦ ?_⟩
@@ -560,16 +526,12 @@ theorem exists_finset_forall_degreeMap_sub_eq [IsGalois F E] {σ : E ≃ₐ[F] E
     have := IsGalois.of_finrank_le_orderOf hord.ge
     have hτ' := AlgEquiv.mem_zpowers_of_finrank_le_orderOf hord.ge
     -- Choose a preimage under the norm for every unit of `F` that has one.
-    have hex (c : Fˣ) : ∃ u : E'ˣ, (∃ v : E', Algebra.norm F' v = algebraMap F F' c) →
-        Algebra.normUnits F' u = Units.map (algebraMap F F' : F →* F') c := by
-      by_cases hc : ∃ v : E', Algebra.norm F' v = algebraMap F F' c
-      · obtain ⟨v, hv⟩ := hc
-        have hv0 : v ≠ 0 := by
-          rintro rfl
-          exact c.ne_zero (by simpa using hv.symm)
-        exact ⟨.mk0 v hv0, fun _ ↦ Units.ext (by simpa using hv)⟩
-      · exact ⟨1, fun h ↦ absurd h hc⟩
-    choose s hs using hex
+    let s (c : Fˣ) : E'ˣ := Function.invFun (Algebra.normUnits F' : E'ˣ → F'ˣ)
+      (Units.map (algebraMap F F' : F →* F') c)
+    have hs (c : Fˣ) (hc : ∃ v : E', Algebra.norm F' v = algebraMap F F' c) :
+        Algebra.normUnits F' (s c) = Units.map (algebraMap F F' : F →* F') c :=
+      Function.invFun_eq <| mem_normGroup_iff_exists_normUnits.1 <|
+        mem_normGroup_of_norm_eq hc.choose_spec
     -- The resulting inverse of the norm kills the transfer of `x` and sends it to the class of `x`.
     have hzero := hT (normSection τ s n)
       (fun g i a b _ ha hb hab ↦
