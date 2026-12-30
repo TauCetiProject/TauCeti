@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.HeckeRing.GLn.TransposeAntiInvolution
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 import TauCeti.NumberTheory.HeckeRing.GL2.Gamma0.ElementaryDivisors
 import TauCeti.NumberTheory.HeckeRing.GL2.AntiInvolution
-import TauCeti.NumberTheory.HeckeRing.GLn.OfIntMatrix
 import TauCeti.Data.ZMod.Units
 import Mathlib.Data.Nat.Prime.Int
 
