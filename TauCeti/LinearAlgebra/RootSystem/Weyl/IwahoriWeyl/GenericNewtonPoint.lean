@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.NewtonPoint
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.TwistedReduction
 import TauCeti.LinearAlgebra.RootSystem.Reduced
+import TauCeti.LinearAlgebra.RootSystem.RootSpan
 import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.GenericNewtonPoint
 
 /-!
@@ -125,8 +126,9 @@ theorem IwahoriWeylBruhatLE.rootConeLE_dominantNewtonPoint_of_isTwistedTerminal
     have h := (hnorm v).trans ((congrArg _ hq).trans (hnorm w).symm)
     rw [twistedNorm_eq_cocharacterTranslation hx, twistedNorm_eq_cocharacterTranslation hy] at h
     simpa [Submodule.Quotient.eq] using h
-  have hdom (z : N) : P.flip.dominantRepresentative b.flip z - z ∈ P.corootSpan ℤ :=
-    dominantRepresentative_sub_self_mem_rootSpan b.flip
+  have hdom (z : N) : P.flip.dominantRepresentative b.flip z - z ∈ P.corootSpan ℤ := by
+    rw [← rootSpan_flip]
+    exact dominantRepresentative_sub_self_mem_rootSpan b.flip
       (P.flip.flip.coweightLattice_eq_top ▸ Submodule.mem_top)
   have := sub_mem (sub_mem (hdom y) (hdom x)) hx'
   convert this using 1

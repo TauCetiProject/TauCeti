@@ -59,6 +59,8 @@ with the same total is majorized by every vector.
   vectors.
 * `TauCeti.Majorizes.smul`, `TauCeti.WeaklyMajorizes.smul`: scaling both vectors by a
   nonnegative scalar.
+* `StrictMono.majorizes_comp_iff`: a strictly monotone additive map, such as the inclusion of the
+  integers in the rationals, preserves and reflects majorization.
 * `TauCeti.WeaklyMajorizes.mono_left`, `TauCeti.WeaklyMajorizes.mono_right`,
   `TauCeti.WeaklyMajorizes.of_le`: in an ordered additive monoid, weak majorization is antitone
   in the smaller and monotone in the larger vector, and coordinatewise order implies it.
@@ -194,6 +196,14 @@ theorem WeaklyMajorizes.smul (h : WeaklyMajorizes a b) (hr : 0 ≤ r) :
       exact smul_le_smul_of_nonneg_left (h.sums i) hr⟩
 
 end SMul
+
+/-- **Strictly monotone additive maps preserve and reflect majorization**: applying such a map to
+the entries of both vectors does not change whether one majorizes the other. -/
+theorem _root_.StrictMono.majorizes_comp_iff {N : Type*} [AddCommMonoid N]
+    [LinearOrder N] {f : M →+ N} (hf : StrictMono f) :
+    Majorizes (f ∘ a) (f ∘ b) ↔ Majorizes a b := by
+  simp only [majorizes_iff, hf.monotone.maxSubsetSum_comp, hf.le_iff_le, Function.comp_apply,
+    ← map_sum, hf.injective.eq_iff]
 
 /-- Majorization is invariant under reindexing both vectors along an equivalence. -/
 theorem majorizes_comp_equiv_iff (e : κ ≃ ι) : Majorizes (a ∘ e) (b ∘ e) ↔ Majorizes a b := by

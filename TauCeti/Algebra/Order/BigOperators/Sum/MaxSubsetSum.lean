@@ -173,9 +173,11 @@ theorem _root_.Monotone.maxSubsetSum_comp {N : Type*} [AddCommMonoid N] [LinearO
 /-- `maxSubsetSum i` is positively homogeneous. -/
 theorem maxSubsetSum_smul {R : Type*} [Zero R] [Preorder R] [DistribSMul R M] [PosSMulMono R M]
     {c : R} (hc : 0 ≤ c) (i : Fin (Fintype.card ι)) (a : ι → M) :
-    maxSubsetSum i (c • a) = c • maxSubsetSum i a :=
-  Monotone.maxSubsetSum_comp (f := DistribSMul.toAddMonoidHom M c)
-    (fun _ _ h ↦ smul_le_smul_of_nonneg_left h hc) i a
+    maxSubsetSum i (c • a) = c • maxSubsetSum i a := by
+  have hf : Monotone (DistribSMul.toAddMonoidHom M c) := fun _ _ h ↦ by
+    simpa using smul_le_smul_of_nonneg_left h hc
+  have h : c • a = DistribSMul.toAddMonoidHom M c ∘ a := by ext; simp
+  rw [h, hf.maxSubsetSum_comp, DistribSMul.toAddMonoidHom_apply]
 
 /-- A set of indices attaining the largest sum of `i` coordinates of `a` contains the largest
 coordinates: every coordinate outside it is at most every coordinate inside it. -/

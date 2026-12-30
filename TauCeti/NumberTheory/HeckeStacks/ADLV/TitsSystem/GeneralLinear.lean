@@ -26,11 +26,12 @@ Weyl group, this file proves the reduction of Deligne and Lusztig:
 * if `ℓ(t w t) = ℓ(w) - 2`, then `B_w = B_(t w) ∪ B_(t w t)`.
 
 The simple reflection `t` may be the affine one, so that all steps of the reduction paths
-`MonoidHom.HasReductionPath` in the Iwahori–Weyl group are covered. It follows that `B_x ⊆ B_w` if
-there is a reduction path from `w` to `x`.
+`MonoidHom.HasReductionPath` in the Iwahori–Weyl group are covered. The inclusion `B_x ⊆ B_w`, if
+there is a reduction path from `w` to `x`, holds over any local ring with principal maximal ideal:
+it is `TauCeti.ADLV.occurringClasses_iwahoriWeylLift_subset_of_hasReductionPath`.
 
-The first rule is `TauCeti.ADLV.occurringClasses_iwahoriWeylLift_mul_mul_of_length_eq`.
-The proof of the second rule uses the Tits system `Valuation.glAffineTitsSystem` for the affine Weyl
+The first rule is `TauCeti.ADLV.occurringClasses_iwahoriWeylLift_mul_mul_of_length_eq`, which holds
+in the same generality. The proof of the second rule uses the Tits system `Valuation.glAffineTitsSystem` for the affine Weyl
 group in the subgroup of the matrices whose determinant is a unit. An element `w` is a product `y ω`
 with `y` in the affine Weyl group and `ℓ(ω) = 0`. The lift of `ω` normalizes `I`, and conjugation by
 it, composed with `σ`, is an automorphism of the Tits system.
@@ -39,8 +40,6 @@ it, composed with `σ`, is an automorphism of the Tits system.
 
 * `TauCeti.ADLV.occurringClasses_iwahoriWeylLift_eq_union_of_length_add_two`: the recursion for a
   conjugation which lowers the length by two.
-* `TauCeti.ADLV.occurringClasses_iwahoriWeylLift_subset_of_hasReductionPath`: the classes which
-  occur for the end of a reduction path occur for its beginning.
 * `TauCeti.ADLV.exists_hasReductionPath_mem_occurringClasses_of_not_isTwistedTerminal`: a class
   which occurs for `w` occurs for a shorter element at the end of a reduction path from `w`, unless
   no reduction of `w` is shorter than `w`.
@@ -240,41 +239,6 @@ theorem occurringClasses_iwahoriWeylLift_eq_union_of_length_add_two (s : Option 
   simp only [Set.mem_union, mk_mem_occurringClasses_iff, ← hTB, ← hrkr, ← hrkw, ← hkw]
   exact T.affineDeligneLusztigPoints_mul_nonempty_iff_of_wordLength_add_two σ' hB hN hσ' hτ b hr
     (by rw [hrk, hw, hk])
-
-/-- **Occurring classes along a reduction path**: if there is a reduction path from `w` to `x`, then
-the classes which occur for `x` occur for `w`. -/
-theorem occurringClasses_iwahoriWeylLift_subset_of_hasReductionPath
-    {w x : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))} {m : ℕ}
-    (h : (MonoidHom.id _).HasReductionPath (diagonalRootBase n).iwahoriWeylLength
-      (fun s ↦ Subgroup.inclusion (affineWeylGroup_le_extendedAffineWeylGroup _)
-          ((diagonalRootBase n).componentAffineWeylCoxeterSystem.simple s)) m
-      (diagonalExtendedAffineWeylGroupMulEquiv.{v} _ w)
-      (diagonalExtendedAffineWeylGroupMulEquiv _ x)) :
-    occurringClasses (GeneralLinearGroup.map σ)
-        ((iwahori (Fin (n + 1)) O).map (GeneralLinearGroup.map (algebraMap O L)))
-        (iwahoriWeylLift u x) ⊆
-      occurringClasses (GeneralLinearGroup.map σ)
-        ((iwahori (Fin (n + 1)) O).map (GeneralLinearGroup.map (algebraMap O L)))
-        (iwahoriWeylLift u w) := by
-  replace h := h.of_forall_exists_eq (t := fun t ↦
-    diagonalExtendedAffineWeylGroupMulEquiv.{v} _ (affineSimpleReflection n t))
-    exists_affineSimpleReflection_eq_inclusion_simple
-  generalize hf : diagonalExtendedAffineWeylGroupMulEquiv.{v} _ w = f at h
-  generalize hg : diagonalExtendedAffineWeylGroupMulEquiv.{v} _ x = g at h
-  induction h generalizing w with
-  | refl f => rw [(diagonalExtendedAffineWeylGroupMulEquiv _).injective (hf.trans hg.symm)]
-  | conj t hs _ ih =>
-    subst hf
-    simp only [MonoidHom.id_apply, ← map_inv, inv_affineSimpleReflection, ← map_mul] at hs ih
-    obtain ⟨ϖ, hϖ, huϖ, hI⟩ := exists_maximalIdeal_eq_span (n := n) hO hσ hv hu
-    exact (ih rfl hg).trans (occurringClasses_iwahoriWeylLift_mul_mul_of_length_eq hI hϖ huϖ hσu t
-      hs).subset
-  | mul t hs hs' _ ih | conj_of_lt t hs hs' _ ih =>
-    subst hf
-    simp only [MonoidHom.id_apply, ← map_inv, inv_affineSimpleReflection, ← map_mul] at hs hs' ih
-    rw [occurringClasses_iwahoriWeylLift_eq_union_of_length_add_two (w := w) hO hσ hv hu hσu t
-      (by omega)]
-    exact (ih rfl hg).trans (by simp)
 
 /-- **The inductive step of the Deligne–Lusztig reduction**: if a class occurs for `w`, and some
 reduction of `w` is shorter than `w`, then there is a reduction path from `w` to a shorter element

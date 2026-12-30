@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.ExtendedAffine
 public import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.Newton.Order
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Dominance
-import TauCeti.Algebra.Order.BigOperators.Majorization.Monotone
 import TauCeti.Dynamics.PeriodicPts.Basic
 
 /-!

@@ -16,6 +16,7 @@ import TauCeti.NumberTheory.HeckeStacks.ADLV.TitsSystem.GeneralLinear
 import TauCeti.RingTheory.DiscreteValuationRing.DifferenceEquation
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.Newton.IwahoriWeyl
+import TauCeti.RingTheory.LocalRing.DifferenceEquation
 import TauCeti.RingTheory.LocalRing.Frobenius.Lift
 import TauCeti.RingTheory.WittVector.Complete
 import TauCeti.RingTheory.WittVector.ResidueField
@@ -125,7 +126,10 @@ theorem mem_occurringClasses_iwahoriWeylLift_iff_exists_hasReductionPath :
         TwistedConjClasses.mk _ (iwahoriWeylLift u x) = c := by
   obtain ⟨v, hO, hσs, hv, hvu, -, hσu⟩ := exists_valuation hσ hφ hπ hφπ hu
   refine ⟨fun hc ↦ ?_, fun ⟨m, x, h, hx⟩ ↦ hx ▸
-    occurringClasses_iwahoriWeylLift_subset_of_hasReductionPath hO hσs hv hvu hσu h
+    occurringClasses_iwahoriWeylLift_subset_of_hasReductionPath
+      (map_map_algebraMap_iwahori_of_surjective hσ
+        (IsLocalRing.surjective_of_residue_eq_pow hφ hπ.maximalIdeal_eq hφπ))
+      hπ.maximalIdeal_eq hu hσu h
       (mk_self_mem_occurringClasses _ _ _)⟩
   induction hm : (diagonalRootBase n).iwahoriWeylLength
     (diagonalExtendedAffineWeylGroupMulEquiv.{v} _ w) using Nat.strong_induction_on

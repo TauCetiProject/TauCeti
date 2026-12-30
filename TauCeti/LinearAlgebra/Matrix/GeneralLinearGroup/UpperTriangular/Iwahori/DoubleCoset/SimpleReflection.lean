@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.AffineWeyl
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.ExtendedAffine
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 import TauCeti.Data.Fin.Basic
@@ -24,7 +25,8 @@ adjacent transposition. This file proves the rule for products of double cosets
 `I s I m_w I = I s m_w I` if `ℓ(s w) = ℓ(w) + 1`,
 
 in the form that `s g m_w` lies in `I s m_w I` for every `g ∈ I`, and its mirror image for `w s`. It
-also shows that `s I s` meets `I s I`, so that `(I s I)²` contains `I s I`.
+also shows that `s I s` meets `I s I`, so that `(I s I)²` contains `I s I`, for all simple
+reflections `s` of the affine Weyl group.
 
 ## Main results
 
@@ -34,6 +36,8 @@ also shows that `s I s` meets `I s I`, so that `(I s I)²` contains `I s I`.
   `TauCeti.iwahoriWeylLift_mul_mul_permutationGL_swap_mem_doubleCoset_of_lt`: the rules for `s w`
   and `w s`, with the condition on lengths.
 * `TauCeti.exists_mem_iwahori_permutationGL_swap_mul_mul_mem_doubleCoset`: `s I s` meets `I s I`.
+* `TauCeti.exists_mem_iwahori_affineSimpleReflection_mul_mul_mem_doubleCoset`: the same for the
+  lifts of all simple reflections of the affine Weyl group.
 
 ## References
 
@@ -170,5 +174,106 @@ theorem iwahoriWeylLift_mul_mul_permutationGL_swap_mem_doubleCoset_of_lt
   rwa [_root_.mul_inv_rev, _root_.mul_inv_rev, permutationGL_swap_inv, ← mul_assoc]
 
 end Length
+
+section AffineSimpleReflection
+
+variable {L : Type*} [CommRing L]
+
+/-- Let `m = diag(c, c⁻¹) (a b)`, with `c` at the index `a` and `c⁻¹` at `b`. Then
+`m x_ab(c) m = x_ba(c⁻¹)`, and `m x_ab(c) = x_ab(c) d x_ba(c⁻¹)`, where `d` is the diagonal matrix
+with the entry `-1` at `a`. Therefore `m x_ab(c) m = (x_ab(c) d)⁻¹ m x_ab(c)`. -/
+private theorem mul_transvectionUnit_mul_eq {ι : Type*} [Fintype ι] [DecidableEq ι] {a b : ι}
+    (hab : a ≠ b) (c : Lˣ) {m : GL ι L}
+    (hm : m = GeneralLinearGroup.diagonal (Pi.mulSingle a c * Pi.mulSingle b c⁻¹) *
+      permutationGL (swap a b)) :
+    m * transvectionUnit hab (c : L) * m = (transvectionUnit hab (c : L) *
+      GeneralLinearGroup.diagonal (Pi.mulSingle a (-1)))⁻¹ * m * transvectionUnit hab (c : L) := by
+  have hdiag {i j : ι} (hij : i ≠ j) (x : L) := (mul_inv_eq_iff_eq_mul.1
+    (diagGL_mul_transvectionUnit_mul_inv hij (Pi.mulSingle a c * Pi.mulSingle b c⁻¹) x))
+  have hconj : m * transvectionUnit hab (c : L) * m =
+      transvectionUnit hab.symm ((c⁻¹ : Lˣ) : L) := by
+    have hmm : m = permutationGL (swap a b) *
+        (GeneralLinearGroup.diagonal (Pi.mulSingle a c * Pi.mulSingle b c⁻¹))⁻¹ := by
+      rw [hm, diagGL_mul_permutationGL, ← map_inv]
+      congr 2
+      ext i
+      simp only [Pi.mul_apply, Pi.inv_apply, Pi.mulSingle_apply, swap_apply_eq_iff,
+        swap_apply_left, swap_apply_right]
+      split_ifs <;> simp_all
+    nth_rw 2 [hmm]
+    rw [hm, ← mul_assoc, mul_inv_eq_iff_eq_mul]
+    simp only [mul_assoc]
+    rw [← mul_assoc (permutationGL _),
+      permutationGL_swap_mul_transvectionUnit_mul_permutationGL_swap, hdiag]
+    simp [hab, hab.symm]
+  have hrel : m * transvectionUnit hab (c : L) = transvectionUnit hab (c : L) *
+      GeneralLinearGroup.diagonal (Pi.mulSingle a (-1)) *
+        transvectionUnit hab.symm ((c⁻¹ : Lˣ) : L) := by
+    have hD : (Pi.mulSingle a c * Pi.mulSingle b c⁻¹ * (Pi.mulSingle a (-c⁻¹) * Pi.mulSingle b c) :
+        ι → Lˣ) = Pi.mulSingle a (-1) := by
+      ext i
+      simp only [Pi.mul_apply, Pi.mulSingle_apply]
+      split_ifs <;> simp_all
+    rw [hm, mul_assoc, permutationGL_swap_mul_transvectionUnit hab c, ← mul_assoc, ← mul_assoc,
+      hdiag, mul_assoc (transvectionUnit _ _) (GeneralLinearGroup.diagonal _), ← map_mul, hD]
+    simp [hab, hab.symm]
+  rw [hconj, mul_assoc, hrel, inv_mul_cancel_left]
+
+variable {n : ℕ} {O : Type*} [CommRing O] [IsLocalRing O] [Algebra O L]
+
+/-- The Iwahori subgroup of `GL_(n+1)(L)`. -/
+local notation "I" =>
+  Subgroup.map (GeneralLinearGroup.map (algebraMap O L)) (iwahori (Fin (n + 1)) O)
+
+/-- Let `m` be the lift of a simple reflection of the affine Weyl group, possibly the affine one,
+for a unit `u` of `L` which is the image of an element of `O`. Then `m I m` meets the double coset
+`I m I` of the Iwahori subgroup `I` of `GL_(n+1)(L)`. -/
+theorem exists_mem_iwahori_affineSimpleReflection_mul_mul_mem_doubleCoset {ϖ : O} {u : Lˣ}
+    (hu : (u : L) = algebraMap O L ϖ) (s : Option (Fin n)) :
+    ∃ g ∈ I, iwahoriWeylLift u (affineSimpleReflection n s) * g *
+        iwahoriWeylLift u (affineSimpleReflection n s) ∈
+      doubleCoset (iwahoriWeylLift u (affineSimpleReflection n s)) I I := by
+  obtain rfl | hn := eq_or_ne n 0
+  · refine ⟨1, one_mem _, ?_⟩
+    rw [affineSimpleReflection_zero, map_one, mul_one, mul_one]
+    exact mem_doubleCoset_self _ _ 1
+  -- Choose a transvection `x_ab(c)` in `I` such that `m = diag(c, c⁻¹) (a b)`.
+  obtain ⟨a, b, hab, c₀, c, hc, hcI, hm⟩ : ∃ (a b : Fin (n + 1)) (hab : a ≠ b) (c₀ : O) (c : Lˣ),
+      algebraMap O L c₀ = c ∧ (a < b ∨ c₀ ∈ maximalIdeal O) ∧
+      iwahoriWeylLift u (affineSimpleReflection n s) = GeneralLinearGroup.diagonal
+        (Pi.mulSingle a c * Pi.mulSingle b c⁻¹) * permutationGL (swap a b) := by
+    have h0 : (0 : Fin (n + 1)) < Fin.last n := Fin.lt_def.2 (by simpa using Nat.pos_of_ne_zero hn)
+    cases s with
+    | some k => exact ⟨k.castSucc, k.succ, k.castSucc_lt_succ.ne, 1, 1, by simp,
+        .inl k.castSucc_lt_succ, by simp⟩
+    | none =>
+      have ht : (fun i ↦ u ^ (-((affineSimpleReflection n none).left i).toAdd)) =
+          Pi.mulSingle (Fin.last n) u * Pi.mulSingle 0 u⁻¹ := by
+        ext i
+        simp only [affineSimpleReflection_none, toAdd_ofAdd, Pi.mul_apply, Pi.mulSingle_apply]
+        split_ifs <;> simp_all
+      by_cases hϖ : ϖ ∈ maximalIdeal O
+      · exact ⟨Fin.last n, 0, h0.ne', ϖ, u, hu.symm, .inr hϖ, by
+          rw [iwahoriWeylLift_apply, ht, affineSimpleReflection_none, Equiv.swap_comm]⟩
+      · obtain ⟨ϖ, rfl⟩ := notMem_maximalIdeal.1 hϖ
+        have hu' : Units.map (algebraMap O L : O →* L) ϖ = u := Units.ext hu.symm
+        exact ⟨0, Fin.last n, h0.ne, ↑ϖ⁻¹, u⁻¹, by simp [← hu'], .inl h0, by
+          rw [iwahoriWeylLift_apply, ht, affineSimpleReflection_none, inv_inv, mul_comm]⟩
+  have hX : transvectionUnit hab (c : L) ∈ I :=
+    ⟨transvectionUnit hab c₀,
+      (transvectionUnit_mem_upperTriangularCongruenceSubgroup_iff _ _).2 hcI,
+      by rw [map_transvectionUnit, hc]⟩
+  have hD : GeneralLinearGroup.diagonal (Pi.mulSingle a (-1)) ∈ I := by
+    refine ⟨GeneralLinearGroup.diagonal (Pi.mulSingle a (-1)),
+      diagGL_mem_upperTriangularCongruenceSubgroup _, ?_⟩
+    rw [map_diagGL]
+    congr 1
+    ext i
+    simp only [Pi.mulSingle_apply]
+    split_ifs <;> simp
+  exact ⟨_, hX, mem_doubleCoset.2 ⟨_, inv_mem (mul_mem hX hD), _, hX,
+    mul_transvectionUnit_mul_eq hab c hm⟩⟩
+
+end AffineSimpleReflection
 
 end TauCeti

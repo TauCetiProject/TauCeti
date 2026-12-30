@@ -19,9 +19,6 @@ ordered by increasing divisibility.
 Majorizations add when the upper bounds are ordered the same way: for monotone tuples this is
 `TauCeti.Majorizes.add_of_monotone`, and for vectors on any finite type it is
 `TauCeti.Majorizes.add_of_monovary`.
-
-A strictly monotone additive map, such as the inclusion of the integers in the rationals, preserves
-and reflects majorization: this is `StrictMono.majorizes_comp_iff`.
 -/
 
 public section
@@ -89,13 +86,5 @@ theorem Majorizes.add_of_monovary {ι : Type*} [Fintype ι] [IsOrderedAddMonoid 
   let e := Fintype.orderIsoFinOfCardEq ι rfl
   rw [← majorizes_comp_equiv_iff e.toEquiv] at hxy hzw ⊢
   exact hxy.add_of_monotone hzw (hy.comp e.monotone) (hw.comp e.monotone)
-
-/-- **Strictly monotone additive maps preserve and reflect majorization**: applying such a map to
-the entries of both vectors does not change whether one majorizes the other. -/
-theorem _root_.StrictMono.majorizes_comp_iff {ι N : Type*} [Fintype ι] [AddCommMonoid N]
-    [LinearOrder N] {f : M →+ N} (hf : StrictMono f) {x y : ι → M} :
-    Majorizes (f ∘ x) (f ∘ y) ↔ Majorizes x y := by
-  simp only [majorizes_iff, hf.monotone.maxSubsetSum_comp, hf.le_iff_le, Function.comp_apply,
-    ← map_sum, hf.injective.eq_iff]
 
 end TauCeti

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Adjoint.RootSpace
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Basic
 import TauCeti.LinearAlgebra.Quotient.Basic
+import TauCeti.LinearAlgebra.RootSystem.RootSpan
 
 /-!
 # Coordinate roots for the diagonal torus in the general linear group
@@ -218,9 +219,9 @@ theorem mem_corootSpan_diagonalRootDatum_iff {n : ℕ} {x : ULift.{u} (Fin n) �
 instance isTorsionFree_quotient_rootSpan_flip_diagonalRootDatum (n : ℕ) :
     Module.IsTorsionFree ℤ
       ((ULift.{u} (Fin n) → ℤ) ⧸ (diagonalRootDatum.{u} n).flip.rootSpan ℤ) := by
+  rw [RootPairing.rootSpan_flip]
   refine Submodule.isTorsionFree_quotient_iff.mpr fun m x hm hx ↦ ?_
-  have hx := mem_corootSpan_diagonalRootDatum_iff.mp hx
-  refine mem_corootSpan_diagonalRootDatum_iff.mpr ?_
+  rw [mem_corootSpan_diagonalRootDatum_iff] at hx ⊢
   simpa [← Finset.mul_sum, hm.ne_zero] using hx
 
 /-- **The characters of `GL_n` killed by every coroot are the constant ones**, the powers of the
