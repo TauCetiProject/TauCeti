@@ -90,9 +90,9 @@ instance isMulRightInvariant_orbitUnfold {G : Type*} [Group G] [MeasurableSpace 
 /-- **Right translation of an integral over `H \ G`**: for a right invariant measure on `H \ G` and
 a left `H`-invariant function `f` on `G`, the integral over `H \ G` of a right translate of `f` is
 that of `f`. No measurability or integrability of `f` is needed. -/
-@[to_additive /-- **Right translation of an integral over `H \ G`**: for a right invariant measure on
-`H \ G` and a left `H`-invariant function `f` on `G`, the integral over `H \ G` of a right translate
-of `f` is that of `f`. No measurability or integrability of `f` is needed. -/]
+@[to_additive /-- **Right translation of an integral over `H \ G`**: for a right invariant measure
+on `H \ G` and a left `H`-invariant function `f` on `G`, the integral over `H \ G` of a right
+translate of `f` is that of `f`. No measurability or integrability of `f` is needed. -/]
 theorem integral_out_mul_eq_self {G : Type*} [Group G] [MeasurableSpace G] [MeasurableMul G]
     (H : Subgroup G) (ρ : Measure (orbitRel.Quotient H G))
     [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient H G) ρ] {E : Type*} [NormedAddCommGroup E]

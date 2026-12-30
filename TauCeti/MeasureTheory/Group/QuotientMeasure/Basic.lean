@@ -68,8 +68,8 @@ of `ν` it does not depend on the representative (`MeasureTheory.lintegral_smul_
   the action of `H` has an orbit cutoff.
 * `MeasureTheory.Measure.smulInvariantMeasure_orbitUnfold`: conversely, a measure on `H \ X`
   invariant under an action that commutes with that of `H` unfolds to an invariant measure on `X`.
-* `MeasureTheory.integral_smul_out_eq_self`: for such a measure on `H \ X`, the integral over `H \ X`
-  of an `H`-invariant function on `X` does not change if the function is translated.
+* `MeasureTheory.integral_smul_out_eq_self`: for such a measure on `H \ X`, the integral over
+  `H \ X` of an `H`-invariant function on `X` does not change if the function is translated.
 * `MeasureTheory.Measure.map_smul_orbitUnfold_eq_modularCharacter_inv_smul`: `H` scales an unfolded
   measure by its modular character.
 
@@ -94,8 +94,8 @@ variable {H X : Type*} [Group H] [MulAction H X] [MeasurableSpace H] [Measurable
 
 omit [MeasurableSpace H] in
 /-- **Translation of an integral over `H \ X`**: if an action of `L` on `X` commutes with that of
-`H`, and `ρ` is an `L`-invariant measure on `H \ X`, then the integral over `H \ X` of a translate of
-an `H`-invariant function `f` on `X` is that of `f`. No measurability or integrability of `f` is
+`H`, and `ρ` is an `L`-invariant measure on `H \ X`, then the integral over `H \ X` of a translate
+of an `H`-invariant function `f` on `X` is that of `f`. No measurability or integrability of `f` is
 needed. -/
 @[to_additive /-- **Translation of an integral over `H \ X`**: if an additive action of `L` on `X`
 commutes with that of `H`, and `ρ` is an `L`-invariant measure on `H \ X`, then the integral over
