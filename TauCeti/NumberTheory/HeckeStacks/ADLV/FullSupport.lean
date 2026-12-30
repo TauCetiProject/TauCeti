@@ -134,7 +134,7 @@ theorem affineDeligneLusztigPoints_iwahoriWeylLift_nonempty_of_hasReductionPath
       diagonalExtendedAffineWeylGroupMulEquiv_inr_swap_castSucc_succ, ← hs] at hw
     have h :=
       RootPairing.Base.iwahoriWeylLength_lt_or_lt_or_inclusion_simple_mul_eq_mul_inclusion_simple
-        _ hw
+        _ hw.le
     rwa [hs, ← diagonalExtendedAffineWeylGroupMulEquiv_inr_swap_castSucc_succ, ← map_mul, ← map_mul,
       EmbeddingLike.apply_eq_iff_eq] at h
 
