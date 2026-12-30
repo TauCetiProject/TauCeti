@@ -45,6 +45,13 @@ theorem _root_.CommHopfAlgCat.finiteType_iteratedTensorProduct (R : Type u) [Com
     let _ := hY
     exact tensorProduct_finiteType X Y
 
+/-- A finite product of affine groups of finite type is of finite type. -/
+instance _root_.CommHopfAlgCat.instFiniteTypeIteratedTensorProduct (R : Type u) [CommRing R]
+    {ι : Type*} [Finite ι] (H : ι → _root_.CommHopfAlgCat.{max u w} R)
+    [h : ∀ i, Algebra.FiniteType R (H i)] :
+    Algebra.FiniteType R (_root_.CommHopfAlgCat.iteratedTensorProduct R H) :=
+  _root_.CommHopfAlgCat.finiteType_iteratedTensorProduct R H h
+
 variable (R : Type u) [CommRing R] {ι : Type*} [Finite ι]
 
 /-- The finite tensor product of coordinate Hopf algebras represents the product of their groups. -/
