@@ -82,6 +82,25 @@ theorem polynomialSelfEquiv_jet (m : ℕ) (f : R[X]) :
   refine AdjoinRoot.mk_X_pow_eq_mk_iff.mpr fun d hd ↦ ?_
   simp [hd, taylor_coeff, hasseDeriv_map, eval_map, coeff_X_pow]
 
+/-- Under `polynomialSelfEquiv R m`, the universal `m`-jet of a constant polynomial `C r` is
+`C (C r)` in the truncated Taylor quotient. -/
+theorem polynomialSelfEquiv_jet_C (m : ℕ) (r : R) :
+    polynomialSelfEquiv R m (jet R R[X] R[X] m (C r)) =
+      Ideal.Quotient.mk (Ideal.span {(X : R[X][X]) ^ (m + 1)}) (C (C r)) := by
+  rw [polynomialSelfEquiv_jet_eq_taylor, Polynomial.map_C, taylor_C]
+
+/-- Under `polynomialSelfEquiv R m`, the universal `m`-jet of `1` is `1`. -/
+theorem polynomialSelfEquiv_jet_one (m : ℕ) :
+    polynomialSelfEquiv R m (jet R R[X] R[X] m 1) = 1 := by
+  simp
+
+/-- Under `polynomialSelfEquiv R m`, the universal `m`-jet of `X` is `X + C X` in the truncated
+Taylor quotient. -/
+theorem polynomialSelfEquiv_jet_X (m : ℕ) :
+    polynomialSelfEquiv R m (jet R R[X] R[X] m X) =
+      Ideal.Quotient.mk (Ideal.span {(X : R[X][X]) ^ (m + 1)}) (X + C X) := by
+  rw [polynomialSelfEquiv_jet_eq_taylor, Polynomial.map_X, taylor_X]
+
 end PrincipalParts
 
 end TauCeti
