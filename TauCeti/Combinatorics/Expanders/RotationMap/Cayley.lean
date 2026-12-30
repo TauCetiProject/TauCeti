@@ -15,9 +15,9 @@ Let `A` be a finite commutative group and `s : P → A` a finite family of eleme
 `R : A × P → A × P` whose `i`-th edge at `a` leads to `a + s i` describes the Cayley multigraph of
 `A` with respect to `s`; an involutive such `R` exists only when the family `s` is symmetric.
 Every character `ψ` of `A` is an eigenvector of the normalized adjacency matrix, for the average
-`𝔼 i, ψ (s i)` of `ψ` over the family. So, for nontrivial `A`, the spectral parameter of `R` is the
-largest absolute value of these averages over the nontrivial characters
-(`TauCeti.isGreatest_secondEigenvalue_of_fst_eq_add`).
+`𝔼 i, ψ (s i)` of `ψ` over the family (`TauCeti.normAdj_map_mulVec_addChar`). So, for nontrivial
+`A`, the spectral parameter of `R` is the largest absolute value of these averages over the
+nontrivial characters (`TauCeti.isGreatest_secondEigenvalue_of_fst_eq_add`).
 
 The family may take the value `0`, which gives half-loops or loops, and may repeat values, which
 gives parallel edges.
@@ -58,8 +58,22 @@ variable [Fintype A] [DecidableEq A]
 /-- The normalized adjacency matrix of a Cayley graph averages over the translates by the steps. -/
 private theorem normAdj_mulVec_of_fst_eq_add (hs : ∀ a i, (R (a, i)).1 = a + s i) (x : A → ℝ)
     (a : A) : (normAdj R *ᵥ x) a = (∑ i, x (a + s i)) / Fintype.card P := by
-  rw [normAdj_eq_inv_card_smul_map_adjCount, smul_mulVec, adjCount_mulVec]
-  simp only [Pi.smul_apply, smul_eq_mul, hs, div_eq_inv_mul]
+  simp only [normAdj_mulVec_apply, hs]
+
+/-- **Characters are eigenvectors of a Cayley graph.** If the `i`-th edge at `a` leads to `a + s i`,
+then every character `ψ` of `A` is an eigenvector of the complexified normalized adjacency matrix,
+for the average `𝔼 i, ψ (s i)` of `ψ` over the steps. No involutivity is needed. -/
+theorem normAdj_map_mulVec_addChar (hs : ∀ a i, (R (a, i)).1 = a + s i) (ψ : AddChar A ℂ) :
+    (normAdj R).map ((↑) : ℝ → ℂ) *ᵥ ⇑ψ = (𝔼 i, ψ (s i)) • ⇑ψ := by
+  have h : (normAdj R).map ((↑) : ℝ → ℂ) =
+      (Fintype.card P : ℂ)⁻¹ • (adjCount R).map (Nat.cast : ℕ → ℂ) := by
+    ext v w
+    simp [div_eq_inv_mul]
+  funext a
+  rw [h, smul_mulVec, adjCount_mulVec]
+  simp only [Pi.smul_apply, smul_eq_mul, hs, AddChar.map_add_eq_mul, ← mul_sum,
+    Fintype.expect_eq_sum_div_card]
+  ring
 
 /-- Pairing with a character `ψ` turns the normalized adjacency matrix of a Cayley graph into
 multiplication by the average of `ψ` over the steps. -/
@@ -116,11 +130,8 @@ theorem isGreatest_secondEigenvalue_of_fst_eq_add [Nontrivial A] (hR : Function.
       rw [← Complex.re_sum, AddChar.sum_eq_zero_iff_ne_zero.2 hψ, Complex.zero_re]
     have hμ : normAdj R *ᵥ (fun a ↦ (ψ a).re) = r • fun a ↦ (ψ a).re := by
       funext a
-      have h : (∑ i, ψ (a + s i)) / Fintype.card P = r * ψ a := by
-        simp only [hr, Fintype.expect_eq_sum_div_card, AddChar.map_add_eq_mul, ← mul_sum]
-        ring
-      rw [normAdj_mulVec_of_fst_eq_add hs, ← Complex.re_sum, Pi.smul_apply, smul_eq_mul,
-        ← Complex.re_ofReal_mul, ← h, Complex.div_natCast_re]
+      have h := congrArg (fun f ↦ (f a).re) (normAdj_map_mulVec_addChar hs ψ)
+      simpa [mulVec, dotProduct, Complex.re_sum, ← hr] using h
     have h := abs_le_secondEigenvalue_of_mulVec_eq_smul R hx0 hx hμ
     rwa [← Real.norm_eq_abs, ← Complex.norm_real, hr] at h
 

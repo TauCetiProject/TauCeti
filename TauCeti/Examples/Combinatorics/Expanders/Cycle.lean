@@ -110,10 +110,10 @@ example : secondEigenvalue (zigZag (completeRotation 4) (cycleRotation 4)) = 1 :
     (fun h ↦ by simpa [w] using congrFun h (0, 0))
     (by exact_mod_cast (by decide : ∑ v, w v = 0)) ?_
   · simpa using h
-  · rw [normAdj_eq_inv_card_smul_map_adjCount, smul_mulVec, adjCount_mulVec]
-    funext v
+  · funext v
     have hv : ∑ i, (w (zigZag (completeRotation 4) (cycleRotation 4) (v, i)).1 : ℝ) =
         -4 * w v := by exact_mod_cast hw v
-    simp only [Pi.smul_apply, smul_eq_mul, hv, Fintype.card_prod, Fintype.card_fin]
+    rw [normAdj_mulVec_apply, hv, Pi.smul_apply, smul_eq_mul, Fintype.card_prod,
+      Fintype.card_fin]
     push_cast
     ring
