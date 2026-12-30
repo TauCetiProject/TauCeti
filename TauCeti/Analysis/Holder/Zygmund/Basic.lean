@@ -43,7 +43,7 @@ Each block `Δⱼ u` has a smooth, everywhere-defined representative `Gⱼ` with
 (`exists_contDiff_ae_eq_and_norm_iteratedFDeriv_le_of_littlewoodPaleyBlock_eq` in the namespace
 `TemperedDistribution`). For `m ≤ k` these bounds are summable in `j`, so `f = ∑ⱼ Gⱼ` is `C^k` with
 `D^m f = ∑ⱼ D^m Gⱼ`, and `f` represents `u`
-(`TauCeti.BesovSpace.exists_toLpTop_eq_and_contDiff_and_iteratedFDeriv_eq_tsum`). For the `k`-th
+(`TemperedDistribution.exists_toLpTop_eq_and_contDiff_and_iteratedFDeriv_eq_tsum`). For the `k`-th
 derivatives, the sup bounds `O(2^{-jα})` together with the Lipschitz bounds `O(2^{j (1 - α)})`
 coming from `m = k + 1` give the Hölder bound (`exists_holderWith_tsum_of_rpow_mul_le`).
 
@@ -267,8 +267,8 @@ theorem exists_toLpTop_eq_and_contDiff_and_norm_iteratedFDeriv_le_and_holderWith
     exact h.trans_eq (mul_comm _ _)
   -- The sum `f = ∑ⱼ Gⱼ` is `C^k` and represents `u`, and its derivatives are the sums of the
   -- derivatives.
-  obtain ⟨f, hf, hfk, hfD⟩ := exists_toLpTop_eq_and_contDiff_and_iteratedFDeriv_eq_tsum (k := k) hG
-    (fun j ↦ (hGs j).of_le (by exact_mod_cast le_top))
+  obtain ⟨f, hf, hfk, hfD⟩ := exists_toLpTop_eq_and_contDiff_and_iteratedFDeriv_eq_tsum (k := k)
+    (fun j ↦ (u.coe_block j).symm) hG (fun j ↦ (hGs j).of_le (by exact_mod_cast le_top))
     (fun m _ ↦ (summable_geometric_of_lt_one q.coe_nonneg hq1').mul_left (B m * ‖u‖))
     fun m hm ↦ hgeom m (by exact_mod_cast hm)
   refine ⟨f, hf, hfk, fun i hi x ↦ ?_, ?_⟩

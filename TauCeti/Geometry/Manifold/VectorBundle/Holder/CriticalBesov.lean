@@ -46,8 +46,8 @@ This is the borderline case `α = 0` of the Hölder embeddings `B^s_{p,q}(V) ⊆
 * **Compactness above the critical order.** For `k < s - n / p` the operator is compact
   (`TauCeti.SquareChartPartition.isCompactOperator_besovToHolderSectionExponentZero`).
 
-The Bernstein embedding reduces the statement to `B^k_{∞,1}(V)`. The localizations of an element of
-this space are bounded `C^k` functions, by the Euclidean embedding `B^k_{∞,1} ⊆ C^k_b`
+The localizations of an element of `B^s_{p,1}(V)` lie in `B^s_{p,1}`, so they are bounded `C^k`
+functions by the Euclidean critical embedding `B^s_{p,1} ⊆ C^k_b`
 (`TauCeti.BesovSpace.toCkHolderSpaceExponentZero`), and they reassemble to a `C^k` section
 (`TauCeti.FiniteBundleAtlas.exists_contMDiff_ofSection_eq_of_localization_eq`). The operator is
 bounded by the closed graph theorem, since evaluation of the represented distributional sections at
@@ -105,7 +105,8 @@ theorem MemBesov.exists_contMDiff_ofSection_eq
   have hP := (B.memBesov_iff_memBesov φ (A.dualDensitySquareChartPartition ρ hρ)).1 hT
   choose g hg using fun i j ↦ (hP.localization i j).exists_ckHolderSpace_exponent_zero_eq h
   exact A.exists_contMDiff_ofSection_eq_of_localization_eq ρ hρ (n := k)
-    (g := fun i j ↦ (g i j).toBoundedContinuousFunction) (fun i j ↦ (hg i j).symm)
+    (G := fun i j ↦ (g i j).toBoundedContinuousFunction) (fun i j ↦ (hg i j).symm)
+    (fun i j ↦ ae_restrict_of_ae (BoundedContinuousFunction.coeFn_toLpTop (𝕜 := ℂ) _ _))
     fun i j ↦ by
       rw [CkHolderSpace.coe_toBoundedContinuousFunction]
       exact (g i j).contDiff.contDiffOn

@@ -196,8 +196,9 @@ blocks `Δⱼ u`.
   `Δⱼ` with a Lipschitz function is `O(2^{-j})` on `Lᵖ`.
 * `TemperedDistribution.exists_littlewoodPaleyBlock_eq_and_norm_le_of_le`: Bernstein's inequality
   `‖Δⱼ u‖_r ≤ C 2^{j n (1/p - 1/r)} ‖Δⱼ u‖_p` for `p ≤ r`.
-* `exists_contDiff_ae_eq_and_norm_iteratedFDeriv_le_of_littlewoodPaleyBlock_eq`: a bounded
-  block `Δⱼ u` has a smooth representative `G` with `‖D^m G‖ ≤ C_m 2^{jm} ‖Δⱼ u‖_∞` at every point.
+* `exists_contDiff_ae_eq_and_norm_iteratedFDeriv_le_of_littlewoodPaleyBlock_eq`, in the namespace
+  `TemperedDistribution`: a bounded block `Δⱼ u` has a smooth representative `G` with
+  `‖D^m G‖ ≤ C_m 2^{jm} ‖Δⱼ u‖_∞` at every point.
 * `TemperedDistribution.exists_littlewoodPaleyBlock_eq_and_sum_norm_sq_le`: the blocks of an
   `L²` function are square summable in `L²`.
 * `TemperedDistribution.exists_inner_eq_zero_of_littlewoodPaleyBlock_eq`: `L²` blocks with indices

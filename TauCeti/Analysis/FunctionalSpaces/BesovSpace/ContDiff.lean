@@ -49,8 +49,9 @@ represents `u`.
   `TauCeti.BesovSpace.map_add_of_forall_toLpTop_eq` and
   `TauCeti.BesovSpace.map_smul_of_forall_toLpTop_eq`: a choice of bounded continuous representatives
   of the elements of `B^s_{p,q}` is unique and linear.
-* `TauCeti.BesovSpace.exists_toLpTop_eq_and_contDiff_and_iteratedFDeriv_eq_tsum`: a distribution is
-  the sum of `C^k` representatives of its blocks if their derivatives have summable bounds.
+* `TemperedDistribution.exists_toLpTop_eq_and_contDiff_and_iteratedFDeriv_eq_tsum`: a tempered
+  distribution is the sum of `C^k` representatives of its blocks if their derivatives have summable
+  bounds.
 * `TauCeti.BesovSpace.exists_toLpTop_eq_and_contDiff_and_norm_iteratedFDeriv_le`:
   `B^k_{∞,1} ⊆ C^k_b`, with a norm bound.
 * `TauCeti.BesovSpace.toCkHolderSpaceExponentZero`: the embedding `B^s_{p,1} → C^k_b` for
@@ -77,6 +78,50 @@ open scoped ENNReal NNReal SchwartzMap ContDiff
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+
+/-! ### Summing the blocks -/
+
+namespace TemperedDistribution
+
+open BoundedContinuousFunction
+
+/-- **Summing smooth representatives of the blocks.** Let `u` be a tempered distribution whose
+Littlewood–Paley blocks `Δⱼ u` are `L^∞` functions with `C^k` representatives `Gⱼ`, `k ≤ ∞`, and
+suppose that for every finite `m ≤ k` the derivatives `D^m Gⱼ` are bounded by the terms of a
+summable series. Then `u` is the tempered distribution of a bounded `C^k` function, whose
+derivatives of finite order `m ≤ k` are the sums of those of the `Gⱼ`. -/
+theorem exists_toLpTop_eq_and_contDiff_and_iteratedFDeriv_eq_tsum {φ : ContDiffBump (0 : E)}
+    {k : ℕ∞} {u : 𝓢'(E, F)} {g : ℕ → Lp F ∞ (volume : Measure E)}
+    (hu : ∀ j, littlewoodPaleyBlock F φ j u = g j) {G : ℕ → E → F}
+    (hG : ∀ j, g j =ᵐ[volume] G j) (hGk : ∀ j, ContDiff ℝ k (G j))
+    {v : ℕ → ℕ → ℝ} (hv : ∀ m : ℕ, m ≤ k → Summable (v m))
+    (hGv : ∀ m : ℕ, m ≤ k → ∀ j x, ‖iteratedFDeriv ℝ m (G j) x‖ ≤ v m j) :
+    ∃ f : E →ᵇ F, (toLpTop volume ℂ f : 𝓢'(E, F)) = u ∧ ContDiff ℝ k f ∧
+      ∀ m : ℕ, m ≤ k → iteratedFDeriv ℝ m f = fun x ↦ ∑' j, iteratedFDeriv ℝ m (G j) x := by
+  have hGv' (m j : ℕ) (x : E) (hm : m ≤ k) : ‖iteratedFDeriv ℝ m (G j) x‖ ≤ v m j := hGv m hm j x
+  have hv0 : Summable (v 0) := hv 0 zero_le
+  have h0 (j : ℕ) (x : E) : ‖G j x‖ ≤ v 0 j := by
+    simpa only [norm_iteratedFDeriv_zero] using hGv 0 zero_le j x
+  have hk : ContDiff ℝ k fun x ↦ ∑' j, G j x := contDiff_tsum hGk hv hGv'
+  refine ⟨ofNormedAddCommGroup _ hk.continuous (∑' j, v 0 j) fun x ↦
+    tsum_of_norm_bounded hv0.hasSum (h0 · x), ?_, hk, fun m hm ↦ iteratedFDeriv_tsum hGk hv hGv' hm⟩
+  set f : E →ᵇ F := ofNormedAddCommGroup _ hk.continuous _ _
+  -- The blocks are absolutely summable in `L^∞`, and their sum is the class of `f`.
+  have hsum : Summable fun j ↦ ‖g j‖ := hv0.of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun j ↦
+    Lp.norm_le_of_ae_bound_top ((norm_nonneg _).trans (h0 j 0)) <| by
+      filter_upwards [hG j] with x hx
+      exact hx ▸ h0 j x
+  have hf : toLpTop volume ℂ f = ∑' j, g j := Lp.ext <| by
+    filter_upwards [coeFn_toLpTop (𝕜 := ℂ) volume f,
+      Lp.coeFn_tsum (tsum_eNorm_ne_top_iff_summable_norm.2 hsum), ae_all_iff.2 hG] with x h₁ h₂ h₃
+    rw [h₁, h₂, tsum_congr h₃, coe_ofNormedAddCommGroup]
+  -- In `𝓢'` the blocks sum to `u`.
+  have h := hsum.of_norm.hasSum.mapL (Lp.toTemperedDistributionCLM F volume ∞)
+  simp only [Lp.toTemperedDistributionCLM_apply, ← hu] at h
+  rw [hf]
+  exact h.unique (hasSum_littlewoodPaleyBlock φ u)
+
+end TemperedDistribution
 
 namespace TauCeti
 
@@ -117,44 +162,6 @@ theorem map_smul_of_forall_toLpTop_eq
 
 end Representative
 
-/-! ### Summing the blocks -/
-
-variable {φ} in
-/-- **Summing smooth representatives of the blocks.** Let `u` be an element of `B^s_{∞,q}` whose
-blocks `Δⱼ u` have `C^k` representatives `Gⱼ`, `k ≤ ∞`, and suppose that for every finite `m ≤ k`
-the derivatives `D^m Gⱼ` are bounded by the terms of a summable series. Then `u` is the tempered
-distribution of a bounded `C^k` function, whose derivatives of finite order `m ≤ k` are the sums of
-those of the `Gⱼ`. -/
-theorem exists_toLpTop_eq_and_contDiff_and_iteratedFDeriv_eq_tsum {s : ℝ} {q : ℝ≥0∞} {k : ℕ∞}
-    {u : BesovSpace F φ s ∞ q} {G : ℕ → E → F}
-    (hG : ∀ j, (u.block j : E → F) =ᵐ[volume] G j) (hGk : ∀ j, ContDiff ℝ k (G j))
-    {v : ℕ → ℕ → ℝ} (hv : ∀ m : ℕ, m ≤ k → Summable (v m))
-    (hGv : ∀ m : ℕ, m ≤ k → ∀ j x, ‖iteratedFDeriv ℝ m (G j) x‖ ≤ v m j) :
-    ∃ f : E →ᵇ F, (toLpTop volume ℂ f : 𝓢'(E, F)) = u.toDistr ∧ ContDiff ℝ k f ∧
-      ∀ m : ℕ, m ≤ k → iteratedFDeriv ℝ m f = fun x ↦ ∑' j, iteratedFDeriv ℝ m (G j) x := by
-  have hGv' (m j : ℕ) (x : E) (hm : m ≤ k) : ‖iteratedFDeriv ℝ m (G j) x‖ ≤ v m j := hGv m hm j x
-  have hv0 : Summable (v 0) := hv 0 zero_le
-  have h0 (j : ℕ) (x : E) : ‖G j x‖ ≤ v 0 j := by
-    simpa only [norm_iteratedFDeriv_zero] using hGv 0 zero_le j x
-  have hk : ContDiff ℝ k fun x ↦ ∑' j, G j x := contDiff_tsum hGk hv hGv'
-  refine ⟨ofNormedAddCommGroup _ hk.continuous (∑' j, v 0 j) fun x ↦
-    tsum_of_norm_bounded hv0.hasSum (h0 · x), ?_, hk, fun m hm ↦ iteratedFDeriv_tsum hGk hv hGv' hm⟩
-  set f : E →ᵇ F := ofNormedAddCommGroup _ hk.continuous _ _
-  -- The blocks are absolutely summable in `L^∞`, and their sum is the class of `f`.
-  have hsum : Summable fun j ↦ ‖u.block j‖ := hv0.of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun j ↦
-    Lp.norm_le_of_ae_bound_top ((norm_nonneg _).trans (h0 j 0)) <| by
-      filter_upwards [hG j] with x hx
-      exact hx ▸ h0 j x
-  have hf : toLpTop volume ℂ f = ∑' j, u.block j := Lp.ext <| by
-    filter_upwards [coeFn_toLpTop (𝕜 := ℂ) volume f,
-      Lp.coeFn_tsum (tsum_eNorm_ne_top_iff_summable_norm.2 hsum), ae_all_iff.2 hG] with x h₁ h₂ h₃
-    rw [h₁, h₂, tsum_congr h₃, coe_ofNormedAddCommGroup]
-  -- In `𝓢'` the blocks sum to `u`.
-  have h := hsum.of_norm.hasSum.mapL (Lp.toTemperedDistributionCLM F volume ∞)
-  simp only [Lp.toTemperedDistributionCLM_apply, coe_block] at h
-  rw [hf]
-  exact h.unique (hasSum_littlewoodPaleyBlock φ u.toDistr)
-
 /-- **`B^k_{∞,1}` consists of bounded `C^k` functions.** There is a constant `C`, depending only on
 `E`, `k` and `φ`, such that every `u ∈ B^k_{∞,1}`, with values in any complex Banach space `F`, is
 the tempered distribution of a bounded continuous `C^k` function whose derivatives through order `k`
@@ -178,8 +185,8 @@ theorem exists_toLpTop_eq_and_contDiff_and_norm_iteratedFDeriv_le (k : ℕ) :
     rw [mul_assoc]
     gcongr
     exact one_le_pow₀ one_le_two
-  obtain ⟨f, hf, hfk, hfD⟩ := exists_toLpTop_eq_and_contDiff_and_iteratedFDeriv_eq_tsum (k := k) hG
-    (fun j ↦ (hGs j).of_le (by exact_mod_cast le_top))
+  obtain ⟨f, hf, hfk, hfD⟩ := exists_toLpTop_eq_and_contDiff_and_iteratedFDeriv_eq_tsum (k := k)
+    (fun j ↦ (u.coe_block j).symm) hG (fun j ↦ (hGs j).of_le (by exact_mod_cast le_top))
     (fun m _ ↦ hu.summable.mul_left (C m : ℝ)) fun m hm ↦ hbound m (by exact_mod_cast hm)
   refine ⟨f, hf, hfk, fun m hm x ↦ ?_⟩
   rw [hfD m (by exact_mod_cast hm)]

@@ -208,7 +208,8 @@ theorem exists_memHolderSection_ofSection_eq (hα0 : 0 < α) (hα1 : α < 1)
   choose g hg using fun i j ↦
     (TemperedDistribution.memBesov_iff_exists_holderSpace φ hα0 hα1).1 (hP.localization i j)
   obtain ⟨s, hs, hsT⟩ := A.exists_contMDiff_ofSection_eq_of_localization_eq ρ hρ (n := 0)
-    (g := fun i j ↦ (g i j).toBoundedContinuousFunction) (fun i j ↦ (hg i j).symm)
+    (G := fun i j ↦ (g i j).toBoundedContinuousFunction) (fun i j ↦ (hg i j).symm)
+    (fun i j ↦ ae_restrict_of_ae (BoundedContinuousFunction.coeFn_toLpTop (𝕜 := ℂ) _ _))
     fun i j ↦ contDiffOn_zero.2 (g i j).toBoundedContinuousFunction.continuous.continuousOn
   exact ⟨s, (memBesov_ofSection_iff_memHolderSection B φ hα0 hα1
     (contMDiff_zero_iff.1 hs)).1 (hsT ▸ hT), hsT⟩
