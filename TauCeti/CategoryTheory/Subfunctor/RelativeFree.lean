@@ -102,13 +102,19 @@ lemma relativeFreeMap_comp {V'' V' V : C ⥤ Type w} (U'' : Subfunctor V'') (U' 
         (by simpa only [preimage_comp] using h₁.trans (U'.preimage_mono h₂ v)) :=
   (cancel_epi (cokernel.π _)).1 (by simp [Functor.whiskerRight_comp])
 
+/-- If `u : V' ⟶ V` lands in `U`, the map `ℤ[V'] ⟶ ℤ[V] / ℤ[U]` induced by `u` is zero. -/
+lemma whiskerRight_comp_cokernel_π_eq_zero_of_range_le {V' V : C ⥤ Type w} (U : Subfunctor V)
+    (u : V' ⟶ V) (hu : range u ≤ U) :
+    Functor.whiskerRight u AddCommGrpCat.free ≫
+      cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free) = 0 := by
+  rw [← lift_ι u hu, Functor.whiskerRight_comp, Category.assoc, cokernel.condition, comp_zero]
+
 /-- If `u : V' ⟶ V` lands in `U`, the induced map `ℤ[V'] / ℤ[U'] ⟶ ℤ[V] / ℤ[U]` is zero. -/
 lemma relativeFreeMap_eq_zero_of_range_le {V' V : C ⥤ Type w} (U' : Subfunctor V')
     (U : Subfunctor V) (u : V' ⟶ V) (h : U' ≤ U.preimage u) (hu : range u ≤ U) :
     U'.relativeFreeMap U u h = 0 := by
   refine (cancel_epi (cokernel.π _)).1 ?_
-  rw [π_comp_relativeFreeMap, comp_zero, ← lift_ι u hu, Functor.whiskerRight_comp,
-    Category.assoc, cokernel.condition, comp_zero]
+  rw [π_comp_relativeFreeMap, comp_zero, whiskerRight_comp_cokernel_π_eq_zero_of_range_le U u hu]
 
 /-- The composite `ℤ[V'] / ℤ[u⁻¹ U] ⟶ ℤ[V] / ℤ[U] ⟶ ℤ[V] / ℤ[range u ⊔ U]` vanishes. -/
 @[reassoc (attr := simp high)]
@@ -147,9 +153,8 @@ theorem shortExact_relativeFreeMap {V' V : C ⥤ Type w} (U : Subfunctor V) (u :
 lemma whiskerRight_homOfLe_comp_cokernel_π_eq_zero {V : C ⥤ Type w} {U A U' : Subfunctor V}
     (h : U' ≤ A) (hU : U'.preimage A.ι = U.preimage A.ι) :
     Functor.whiskerRight (homOfLe h) AddCommGrpCat.free ≫
-      cokernel.π (Functor.whiskerRight (U.preimage A.ι).ι AddCommGrpCat.free) = 0 := by
-  rw [← lift_ι (homOfLe h) ((range_homOfLe h).trans hU).le, Functor.whiskerRight_comp,
-    Category.assoc, cokernel.condition, comp_zero]
+      cokernel.π (Functor.whiskerRight (U.preimage A.ι).ι AddCommGrpCat.free) = 0 :=
+  whiskerRight_comp_cokernel_π_eq_zero_of_range_le _ _ ((range_homOfLe h).trans hU).le
 
 /-- If `U' ≤ A` has the same preimage in `A` as `U`, then `ℤ[A] / ℤ[U ∩ A]` is a cokernel of
 `ℤ[U'] ⟶ ℤ[A]`. -/

@@ -280,6 +280,12 @@ theorem stabilizer_inftyZeroEmbedding :
     smul_mk, smul_mk, mk_eq_mk_iff_det_eq_zero, mk_eq_mk_iff_det_eq_zero]
   simp [Matrix.det_fin_two, Matrix.IsDiag, Pairwise, Fin.forall_fin_two]
 
+/-- A matrix is diagonal if and only if it fixes the two coordinate points `∞` and `0`. -/
+theorem mem_diagonalTorus_iff_forall_smul_inftyZeroEmbedding_eq {g : GL (Fin 2) K} :
+    g ∈ diagonalTorus K 2 ↔ ∀ c, g • inftyZeroEmbedding K c = inftyZeroEmbedding K c := by
+  rw [← stabilizer_inftyZeroEmbedding, MulAction.mem_stabilizer_iff, Embedding.ext_iff]
+  simp only [smul_apply]
+
 variable (K) in
 /-- The stabilizer of the pair `(∞, 0)` in `GL(2, K)` is `Kˣ × Kˣ`, the pair `(a, d)` corresponding
 to the diagonal matrix with entries `a` and `d`
@@ -300,9 +306,8 @@ theorem coe_stabilizerInftyZeroEquiv_symm_apply (t : Kˣ × Kˣ) :
 /-- The identification of `Kˣ × Kˣ` with the stabilizer of `(∞, 0)` is the split torus
 `TauCeti.GL2Borel.torusHom` of the Borel subgroup. -/
 theorem coe_stabilizerInftyZeroEquiv_symm_apply_eq_torusHom (t : Kˣ × Kˣ) :
-    ((stabilizerInftyZeroEquiv K).symm t : GL (Fin 2) K) = (GL2Borel.torusHom t : GL2Borel K) := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp
+    ((stabilizerInftyZeroEquiv K).symm t : GL (Fin 2) K) = (GL2Borel.torusHom t : GL2Borel K) :=
+  (coe_stabilizerInftyZeroEquiv_symm_apply t).trans (GL2Borel.coe_torusHom_eq_diagonal t).symm
 
 /-- Diagonal matrices fix the pair `(∞, 0)`. -/
 theorem torusHom_smul_inftyZeroEmbedding (t : Kˣ × Kˣ) :

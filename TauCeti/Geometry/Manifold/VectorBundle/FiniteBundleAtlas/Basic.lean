@@ -1041,6 +1041,27 @@ theorem coord_smul (i : Fin A.n) (c : 𝕜) (s : ∀ x, V x) {y : E} (hy : y ∈
   rw [coord_def, coord_def, ← (A.triv i).continuousLinearMapAt_apply_of_mem (R := 𝕜) h,
     ← (A.triv i).continuousLinearMapAt_apply_of_mem (R := 𝕜) h, Pi.smul_apply, map_smul]
 
+variable (𝕜) in
+include 𝕜 in
+/-- The reading of the zero section in chart `i` vanishes at the points read from the base set of
+bundle chart `i`, in particular on the closure of the image of the chart
+(`TauCeti.FiniteBundleAtlas.closure_image_subset_target_inter_preimage_baseSet`). -/
+theorem coord_zero (i : Fin A.n) {y : E} (hy : (A.chart i).symm y ∈ (A.triv i).baseSet) :
+    A.coord i (0 : ∀ x, V x) y = 0 := by
+  rw [coord_def]
+  exact congrArg Prod.snd ((A.triv i).zeroSection 𝕜 hy)
+
+/-- The derivative of the reading of the zero section in chart `i` vanishes at the points of the
+chart target lying over the base set of bundle chart `i`. -/
+theorem fderiv_coord_zero {E : Type u} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [ChartedSpace E M]
+    (A : FiniteBundleAtlas E M F V) (i : Fin A.n) {y : E}
+    (hy : y ∈ (A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.triv i).baseSet) :
+    fderiv 𝕜 (A.coord i (0 : ∀ x, V x)) y = 0 := by
+  have hO : IsOpen ((A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.triv i).baseSet) :=
+    (A.chart i).isOpen_inter_preimage_symm (A.triv i).open_baseSet
+  refine (Filter.EventuallyEq.fderiv_eq (f := fun _ ↦ (0 : F)) ?_).trans (fderiv_const_apply 0)
+  filter_upwards [hO.mem_nhds hy] with z hz using A.coord_zero 𝕜 i hz.2
+
 end FiniteBundleAtlas
 
 end ScalarLinear
@@ -1076,9 +1097,6 @@ theorem coord_fun_smul (i : Fin A.n) (φ : M → ℝ) (s : ∀ x, V x) {y : E} (
     A.coord i (fun x ↦ φ x • s x) y = φ ((A.chart i).symm y) • A.coord i s y := by
   have h := A.dom_subset_baseSet i (A.symm_mem_dom hy)
   simp only [coord, ← (A.triv i).continuousLinearMapAt_apply_of_mem (R := ℝ) h, map_smul]
-
-theorem coord_zero (i : Fin A.n) {y : E} (hy : y ∈ A.image i) : A.coord i (0 : ∀ x, V x) y = 0 := by
-  simpa using A.coord_smul i (0 : ℝ) 0 hy
 
 /-- At a point of the base set of bundle chart `i`, a section is recovered from its reading in
 chart `i` by the inverse of the trivialization. -/
@@ -1214,7 +1232,8 @@ theorem exists_continuous_coord_eqOn {g : Fin A.n → E → F}
 theorem coord_eq_zero {s : ∀ x, V x} {i : Fin A.n} {y : E} (hy : y ∈ A.image i)
     (h : s ((A.chart i).symm y) = 0) : A.coord i s y = 0 := by
   rw [A.coord_def, h]
-  simpa only [A.coord_def, Pi.zero_apply] using A.coord_zero i hy
+  simpa only [A.coord_def, Pi.zero_apply] using
+    A.coord_zero ℝ i (A.dom_subset_baseSet i (A.symm_mem_dom hy))
 
 /-- On the image of chart `i`, the reading of a section vanishes exactly where the section
 vanishes. -/
@@ -1223,7 +1242,7 @@ theorem coord_eq_zero_iff {s : ∀ x, V x} {i : Fin A.n} {y : E} (hy : y ∈ A.i
   refine ⟨fun h ↦ ?_, A.coord_eq_zero hy⟩
   obtain ⟨x, hx, rfl⟩ := A.mem_image.1 hy
   rw [(A.chart i).left_inv (A.dom_subset_chart_source i hx)]
-  exact A.eq_of_coord_chart_eq (t := 0) hx (h.trans (A.coord_zero i hy).symm)
+  exact A.eq_of_coord_chart_eq (t := 0) hx (h.trans (A.coord_eq_zero (s := 0) hy rfl).symm)
 
 open Classical in
 /-- The section whose coordinates in chart `i` are `G` on the domain of the chart, and which

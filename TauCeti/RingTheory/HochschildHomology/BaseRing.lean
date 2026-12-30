@@ -19,12 +19,12 @@ face becomes the identity of `k`. The Hochschild boundary `b : Cₙ₊₁(k, k) 
 multiplication by `∑_{i ≤ n + 1} (-1)ⁱ`, which is `0` for even `n` and `1` for odd `n`. Hence
 `HH₀(k, k) = k` and `HHₙ(k, k) = 0` for `n ≥ 1`. This is the basic sanity check on the faces of
 the Hochschild simplicial module: omitting the last face would make the boundary out of degree one
-the identity and kill `HH₀(k, k)`.
+the identity and kill `HH₀(k, k)`. The identification `HH₀(k, k) ≃ k` is
+`TauCeti.hochschildHomologyZeroEquiv k k k`, which exists for every symmetric bimodule.
 
 ## Main definitions
 
 * `TauCeti.hochschildChainsBaseRingEquiv`: the identification `Cₙ(k, k) ≃ k`.
-* `TauCeti.hochschildHomologyBaseRingZeroIso`: `HH₀(k, k) ≅ k`.
 
 ## Main results
 
@@ -132,45 +132,6 @@ theorem range_hochschildBoundary_baseRing_succ_eq_ker (n : ℕ) :
   · rw [hochschildBoundary_baseRing_eq_zero_of_even hn.add_one, LinearMap.range_zero, eq_comm,
       LinearMap.ker_eq_bot]
     exact (hochschildBoundary_baseRing_bijective_of_odd hn).1
-
-variable (k)
-
-/-- The differential of the Hochschild chain complex of the base ring into degree zero
-vanishes. -/
-private theorem hochschildChainComplex_baseRing_d_one_zero :
-    (hochschildChainComplex k k k).d 1 0 = 0 := by
-  rw [hochschildChainComplex_d]
-  exact (congrArg ModuleCat.ofHom (hochschildBoundary_baseRing_eq_zero_of_even ⟨0, rfl⟩)).trans
-    ModuleCat.ofHom_zero
-
-/-- The Hochschild homology of the base ring in degree zero is the base ring: the boundary into
-degree zero vanishes, so every chain of degree zero is a cycle and no nonzero cycle is a
-boundary. -/
-noncomputable def hochschildHomologyBaseRingZeroIso :
-    hochschildHomology k k k 0 ≅ ModuleCat.of k k :=
-  ((hochschildChainComplex k k k).isoHomologyπ 1 0 (ChainComplex.prev ℕ 0)
-      (hochschildChainComplex_baseRing_d_one_zero k)).symm ≪≫
-    (hochschildChainComplex k k k).iCyclesIso 0 0 (by simp)
-      ((hochschildChainComplex k k k).shape 0 0 (by simp)) ≪≫
-    (hochschildChainsBaseRingEquiv k 0).toModuleIso
-
-variable {k}
-
-/-- The isomorphism `HH₀(k, k) ≅ k` sends the class of a cycle `m ⊗ ()` to `m`. -/
-@[simp]
-theorem hochschildHomologyBaseRingZeroIso_hom_homologyπ
-    (z : (hochschildChainComplex k k k).cycles 0) :
-    (hochschildHomologyBaseRingZeroIso k).hom ((hochschildChainComplex k k k).homologyπ 0 z) =
-      hochschildChainsBaseRingEquiv k 0 ((hochschildChainComplex k k k).iCycles 0 z) := by
-  have h : ((hochschildChainComplex k k k).isoHomologyπ 1 0 (ChainComplex.prev ℕ 0)
-      (hochschildChainComplex_baseRing_d_one_zero k)).inv
-        ((hochschildChainComplex k k k).homologyπ 0 z) = z := by
-    rw [← HomologicalComplex.isoHomologyπ_hom _ 1 0 (ChainComplex.prev ℕ 0)
-      (hochschildChainComplex_baseRing_d_one_zero k), Iso.hom_inv_id_apply]
-  -- The isomorphism is the inverse of `homologyπ`, followed by `iCycles` and the identification
-  -- `C₀(k, k) ≃ k`; the composite of isomorphisms unfolds to the composite of these maps.
-  exact congrArg
-    (fun y ↦ hochschildChainsBaseRingEquiv k 0 ((hochschildChainComplex k k k).iCycles 0 y)) h
 
 /-- The Hochschild homology of the base ring vanishes in every positive degree. -/
 theorem isZero_hochschildHomology_baseRing_succ (n : ℕ) :

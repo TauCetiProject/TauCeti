@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.CWComplex.Classical.Subcomplex
 public import TauCeti.Topology.CWComplex.Classical.Skeleton.Basic
+import TauCeti.Topology.CWComplex.Classical.PathComponent
 
 /-!
 # The zero-skeleton of a CW complex
@@ -20,9 +21,11 @@ in any topological space: the boundary sphere of a cell of positive dimension is
 in cells of lower dimension.
 
 For a CW complex relative to a base `D`, the zero-skeleton is `D` together with the points of the
-zero-cells, which lie outside `D` (`TauCeti.coe_zeroCellCenter_notMem_base`). The base and each of
-these points are open and closed in the zero-skeleton, so a map from a preconnected space into the
-zero-skeleton stays in `D` or is constant at the point of a single zero-cell
+zero-cells, which lie outside `D` (`TauCeti.coe_zeroCellCenter_notMem_base`). If all cells whose
+open cell misses a point have positive dimension, then every zero-cell is at that point
+(`TauCeti.map_zero_eq_of_forall_notMem_openCell`). The base and each of these points are open and
+closed in the zero-skeleton, so a map from a preconnected space into the zero-skeleton stays
+in `D` or is constant at the point of a single zero-cell
 (`TauCeti.forall_mem_base_or_exists_forall_eq_zeroCellCenter`); for an absolute CW complex, whose
 base is empty, such a map from a nonempty space is constant.
 -/
@@ -45,6 +48,15 @@ variable {X : Type w} [TopologicalSpace X] [T2Space X] (C : Set X) {D : Set X} [
 theorem coe_zeroCellCenter_eq_map_vecEmpty (i : cell C 0) :
     (zeroCellCenter C i : X) = map 0 i ![] := by
   rw [coe_zeroCellCenter, Subsingleton.elim (0 : Fin 0 → ℝ) ![]]
+
+variable {C} in
+omit [T2Space X] in
+/-- If every cell whose open cell misses a point `x` has positive dimension, then `x` is the image
+of every zero-cell. -/
+theorem map_zero_eq_of_forall_notMem_openCell {x : X}
+    (h : ∀ n (e : cell C n), x ∉ openCell n e → 0 < n) (e : cell C 0) : map 0 e 0 = x := by
+  have he : x ∈ openCell 0 e := by_contra fun hx ↦ (h 0 e hx).false
+  simpa [openCell_zero_eq_singleton, Matrix.empty_eq, eq_comm] using he
 
 /-- Distinct zero-cells have distinct centres. -/
 theorem zeroCellCenter_injective : Function.Injective (zeroCellCenter C) := fun _ _ h ↦
@@ -89,25 +101,12 @@ theorem forall_mem_base_or_exists_forall_eq_zeroCellCenter {Z : Type*} [Topologi
 
 end Relative
 
-/-- **A nonempty CW complex has a `0`-cell.** No separation axiom is needed: the boundary of a
-cell of positive dimension lies in finitely many cells of lower dimension. -/
+/-- **A nonempty CW complex has a `0`-cell.** No separation axiom is needed: every point is joined
+to the point of a `0`-cell. -/
 theorem nonempty_cell_zero {Y : Type*} [TopologicalSpace Y] {K : Set Y}
     [CWComplex K] (hK : K.Nonempty) : Nonempty (cell K 0) := by
-  -- The boundary sphere of a cell of positive dimension is nonempty and lies in the closed cells
-  -- of lower dimension, so descending from any cell reaches a `0`-cell.
-  have key (n : ℕ) (i : cell K n) : Nonempty (cell K 0) := by
-    induction n using Nat.strong_induction_on with
-    | _ n ih =>
-      rcases n with _ | n
-      · exact ⟨i⟩
-      obtain ⟨s, hs⟩ := CWComplex.mapsTo (C := K) (n + 1) i
-      obtain ⟨x, hx⟩ := (NormedSpace.sphere_nonempty (E := Fin (n + 1) → ℝ)).2 zero_le_one
-      obtain ⟨m, hm, j, -⟩ := by simpa only [Set.mem_iUnion] using hs hx
-      exact ih m hm j
   obtain ⟨x, hx⟩ := hK
-  rw [← CWComplex.union (C := K)] at hx
-  obtain ⟨n, i, -⟩ := by simpa only [Set.mem_iUnion] using hx
-  exact key n i
+  exact (exists_joinedIn_map_zero hx).nonempty
 
 variable {X : Type w} [TopologicalSpace X] [T2Space X] (C : Set X) [CWComplex C]
 

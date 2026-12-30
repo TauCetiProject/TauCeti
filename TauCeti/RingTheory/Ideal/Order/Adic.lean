@@ -35,6 +35,7 @@ For the maximal ideal of a local ring, `ord_𝔪(x)` is the local order of the p
 * `Ideal.natCast_le_adicOrder_iff`: `n ≤ ord_I(x)` if and only if `x ∈ I ^ n`.
 * `Ideal.adicOrder_eq_top_iff`: `ord_I(x) = ∞` if and only if `x ∈ I ^ n` for every `n`.
 * `Ideal.adicOrder_add_le_adicOrder_mul`: `ord_I(x) + ord_I(y) ≤ ord_I(x * y)`.
+* `Ideal.adicOrder_span_singleton_pow_self`: `ord_{(a)}(aⁿ) = n` for a regular nonunit `a`.
 * `Ideal.min_adicOrder_le_adicOrder_add`: `min (ord_I(x)) (ord_I(y)) ≤ ord_I(x + y)`.
 
 ## References
@@ -140,6 +141,21 @@ theorem nsmul_adicOrder_le_adicOrder_pow (x : R) (n : ℕ) :
   | succ n ih =>
     rw [succ_nsmul, pow_succ]
     exact (add_le_add_left ih _).trans (adicOrder_add_le_adicOrder_mul I _ _)
+
+/-- The order of `aⁿ` with respect to `(a)` is `n`, for a regular nonunit `a`. -/
+@[simp]
+theorem adicOrder_span_singleton_pow_self {a : R} (ha : IsRegular a) (hau : ¬ IsUnit a) (n : ℕ) :
+    (span {a}).adicOrder (a ^ n) = n := by
+  rw [adicOrder_eq_natCast_iff, span_singleton_pow, span_singleton_pow, mem_span_singleton,
+    mem_span_singleton]
+  refine ⟨dvd_rfl, fun ⟨b, hb⟩ ↦ hau (.of_mul_eq_one b ((ha.pow n).left ?_))⟩
+  simp only [mul_one, ← mul_assoc, ← pow_succ, ← hb]
+
+/-- The order of `a` with respect to `(a)` is `1`, for a regular nonunit `a`. -/
+@[simp]
+theorem adicOrder_span_singleton_self {a : R} (ha : IsRegular a) (hau : ¬ IsUnit a) :
+    (span {a}).adicOrder a = 1 := by
+  simpa using adicOrder_span_singleton_pow_self ha hau 1
 
 /-- The order of a sum is at least the smaller of the two orders. -/
 theorem min_adicOrder_le_adicOrder_add (x y : R) :

@@ -38,6 +38,7 @@ trivial on `ℝ_{>0}`.
   when the rational intersection of `J` is the image of a subgroup `Γ` of `SL₂(ℤ)`.
 * `TauCeti.AdelicGL2.lowerRightZMod_map_mapGL`: the lower-right character of `K₀(N)` at the finite
   part of a matrix in `Γ₀(N)`.
+* `TauCeti.AdelicGL2.isOpen_ker_levelCharacter`: the level character has open kernel.
 * `TauCeti.AdelicGL2.levelFunctions_level0`: the functions of level `K₀(N)` and character
   `levelCharacter N χ` are `functionCharSpace k χ`.
 * `TauCeti.AdelicGL2.mem_levelFunctions_level1_iff`: the functions of level `K₁(N)` and trivial
@@ -80,6 +81,15 @@ theorem levelCharacter_eq_one_of_mem_level1 (χ : (ZMod N)ˣ →* ℂˣ)
     (hu : (u : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) ∈ level1 ℚ (Ideal.span {(N : ℤ)})) :
     levelCharacter N χ u = 1 := by
   rw [levelCharacter_apply, lowerRightZMod_eq_one_iff.mpr hu, map_one, inv_one]
+
+/-- The kernel of the level character of `K₀(N)` is open: it contains `K₁(N)`. -/
+theorem isOpen_ker_levelCharacter (χ : (ZMod N)ˣ →* ℂˣ) :
+    IsOpen ((levelCharacter N χ).ker : Set (level0 ℚ (Ideal.span {(N : ℤ)}))) := by
+  have hle : (level1 ℚ (Ideal.span {(N : ℤ)})).subgroupOf (level0 ℚ (Ideal.span {(N : ℤ)})) ≤
+      (levelCharacter N χ).ker := fun u hu ↦
+    MonoidHom.mem_ker.2 (levelCharacter_eq_one_of_mem_level1 N χ (Subgroup.mem_subgroupOf.1 hu))
+  exact Subgroup.isOpen_mono hle (Subgroup.subgroupOf_isOpen _ _
+    (isOpen_level1 ℚ (Ideal.span_singleton_natCast_ne_bot (NeZero.ne N))))
 
 /-- At the finite part of a matrix `γ ∈ Γ₀(N)` the lower-right character of `K₀(N)` is the
 lower-right entry of `γ` modulo `N`. -/
