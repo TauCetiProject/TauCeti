@@ -43,6 +43,8 @@ of the `n`-fold product of the Witt vector affine Grassmannian.
   the standard chain are points.
 * `TauCeti.AffineGrassmannian.preimage_wittFlags_piMap_wittTranslateHom`: invariance under the
   translations by `GL_n(W(k)[1/p])`.
+* `TauCeti.AffineGrassmannian.wittMapGL_iwahoriWeylLift`: base change preserves the monomial lifts
+  of the elements of the Iwahori–Weyl group for the uniformizer `p`.
 
 ## References
 
@@ -58,7 +60,7 @@ open CategoryTheory CommAlgCat TauCeti.CommAlgCat TauCeti.FunctorOfPoints.Perfec
 
 namespace TauCeti.AffineGrassmannian
 
-open ProjectiveLattice
+open GeneralLinear ProjectiveLattice
 
 universe w u
 
@@ -66,6 +68,17 @@ variable {p : ℕ} [Fact p.Prime] {k : Type u} [CommRing k] {n : ℕ}
   {S : (CommAlgCat.isPerfectFpAlgebra.{w} (R := k) p).FullSubcategory}
 
 local notation "𝕎" => WittVector p
+
+/-- Base change along `k → S` carries the monomial lift of `w` for the unit `p` to the one over
+`S`. This is not a `simp` lemma: its left side is not in `simp` normal form, because `simp` rewrites
+the image of `p : W(k)` in `W(k)[1/p]`, which occurs in the unit, to the numeral `p`. -/
+theorem wittMapGL_iwahoriWeylLift (k S : Type*) [CommRing k] [CommRing S] [Algebra k S] {n : ℕ}
+    (w : PermutationWreathProduct (Multiplicative ℤ) (Equiv.Perm (Fin n)) (Fin n)) :
+    wittMapGL S (iwahoriWeylLift (IsLocalization.Away.algebraMap_isUnit
+        (S := Localization.Away (p : 𝕎 k)) (p : 𝕎 k)).unit w) =
+      iwahoriWeylLift (IsLocalization.Away.algebraMap_isUnit
+        (S := Localization.Away (p : 𝕎 S)) (p : 𝕎 S)).unit w := by
+  rw [wittMapGL_def, map_iwahoriWeylLift, Localization.unitsMap_awayNatCastMap_unit]
 
 variable (p k n) in
 /-- **The Witt vector affine flag variety of `GL_n`** on perfect `k`-algebras of characteristic `p`,

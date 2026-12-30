@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.Isocrystal.SlopeSpace.Basic
 import TauCeti.Algebra.Ring.Frobenius.Lift
 import TauCeti.RingTheory.Isocrystal.SlopeSpace.Existence
 import TauCeti.RingTheory.WittVector.Complete
-import TauCeti.RingTheory.WittVector.FractionRing
+import TauCeti.RingTheory.WittVector.Frobenius.Basic
 import TauCeti.RingTheory.WittVector.ResidueField
 
 /-!

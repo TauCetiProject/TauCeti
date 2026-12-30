@@ -147,13 +147,13 @@ theorem exists_isAlgClosed_mk_eq_toENat_trdeg_eq (x : pointSet F) :
 
 /-- A point has transcendence degree `0` exactly when it is defined over a perfect field which is
 algebraic over `k`. -/
-theorem trdeg_eq_zero_iff {x : pointSet F} : x.trdeg = 0 ↔
+protected theorem trdeg_eq_zero_iff {x : pointSet F} : x.trdeg = 0 ↔
     ∃ (K : PerfectFpAlgCat.{w} p k) (hK : IsField K.obj) (y : F.obj K),
       mk hK y = x ∧ Algebra.IsAlgebraic k K.obj := by
   have h {K : PerfectFpAlgCat.{w} p k} (hK : IsField K.obj) :
       (Algebra.trdeg k K.obj).toENat = 0 ↔ Algebra.IsAlgebraic k K.obj := by
     let := hK.toField
-    rw [Cardinal.toENat_eq_zero, _root_.trdeg_eq_zero_iff]
+    rw [Cardinal.toENat_eq_zero, trdeg_eq_zero_iff]
   refine ⟨fun hx ↦ ?_, ?_⟩
   · obtain ⟨K, hK, y, hy, hKy⟩ := x.exists_mk_eq_toENat_trdeg_eq
     exact ⟨K, hK, y, hy, (h hK).1 (hKy.trans hx)⟩

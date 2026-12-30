@@ -121,17 +121,6 @@ variable {k : Type u} [CommRing k] {n r : ℕ}
   {w w' : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n)}
   {S : (CommAlgCat.isPerfectFpAlgebra.{w} (R := k) p).FullSubcategory}
 
-/-- Base change along `k → S` carries the monomial lift of `w` for the unit `p` to the one over
-`S`. This is not a `simp` lemma: its left side is not in `simp` normal form, because `simp` rewrites
-the image of `p : W(k)` in `W(k)[1/p]`, which occurs in the unit, to the numeral `p`. -/
-theorem wittMapGL_iwahoriWeylLift (k S : Type*) [CommRing k] [CommRing S] [Algebra k S] {n : ℕ}
-    (w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n)) :
-    wittMapGL S (iwahoriWeylLift (IsLocalization.Away.algebraMap_isUnit
-        (S := Localization.Away (p : 𝕎 k)) (p : 𝕎 k)).unit w) =
-      iwahoriWeylLift (IsLocalization.Away.algebraMap_isUnit
-        (S := Localization.Away (p : 𝕎 S)) (p : 𝕎 S)).unit w := by
-  rw [wittMapGL_def, map_iwahoriWeylLift, Localization.unitsMap_awayNatCastMap_unit]
-
 variable (r b w) in
 /-- **The affine Deligne–Lusztig locus `X_w(b)` at Iwahori level**: the points `Λ` of the affine
 flag variety such that `Λ i` and `bσ(Λ j)` are in the relative position of `L i` and `m_w L j` at
