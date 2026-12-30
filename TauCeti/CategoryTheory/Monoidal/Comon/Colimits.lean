@@ -41,25 +41,22 @@ namespace CategoryTheory.Comon
 
 variable {J : Type u₂} [Category.{v₂} J] {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
 
-/-- The forgetful functor from comonoids of `C` is the opposite of the forgetful functor from
-monoids of `Cᵒᵖ`. -/
-private def equivCompForgetIso :
-    (Comon_EquivMon_OpOp C).functor ⋙ (Mon.forget Cᵒᵖ).leftOp ≅ Comon.forget C :=
-  NatIso.ofComponents (fun X => Iso.refl X.X) fun {X Y} f => by
-    -- `Comon_EquivMon_OpOp` sends `f` to `f.hom.op`, which `leftOp` turns back into `f.hom`.
-    change f.hom ≫ 𝟙 Y.X = 𝟙 X.X ≫ f.hom
-    rw [Category.comp_id, Category.id_comp]
-
 /-- The forgetful functor from comonoids creates colimits of any shape. -/
 @[no_expose]
 noncomputable instance forgetCreatesColimitsOfShape : CreatesColimitsOfShape J (Comon.forget C) :=
   letI := createsColimitsOfShapeLeftOp J (Mon.forget Cᵒᵖ)
   letI : CreatesColimitsOfShape J (Comon_EquivMon_OpOp C).functor :=
     (Functor.createsColimitsOfIsEquivalence _).CreatesColimitsOfShape
-  createsColimitsOfShapeOfNatIso equivCompForgetIso
+  -- The forgetful functor from comonoids of `C` is the opposite of that from monoids of `Cᵒᵖ`.
+  createsColimitsOfShapeOfNatIso (F := (Comon_EquivMon_OpOp C).functor ⋙ (Mon.forget Cᵒᵖ).leftOp)
+    (NatIso.ofComponents (fun X => Iso.refl X.X) fun {X Y} f => by
+      -- `Comon_EquivMon_OpOp` sends `f` to `f.hom.op`, which `leftOp` turns back into `f.hom`.
+      change f.hom ≫ 𝟙 Y.X = 𝟙 X.X ≫ f.hom
+      rw [Category.comp_id, Category.id_comp])
 
 /-- The forgetful functor from comonoids creates colimits of any size. -/
-noncomputable instance forgetCreatesColimitsOfSize : CreatesColimitsOfSize.{w, w'} (Comon.forget C) :=
+noncomputable instance forgetCreatesColimitsOfSize :
+    CreatesColimitsOfSize.{w, w'} (Comon.forget C) :=
   ⟨inferInstance⟩
 
 instance [HasColimitsOfShape J C] : HasColimitsOfShape J (Comon C) :=

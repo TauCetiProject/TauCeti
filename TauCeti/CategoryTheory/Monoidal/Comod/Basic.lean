@@ -120,13 +120,23 @@ def transport (M : Comod D H) {X : D} (e : X ≅ M.X) : Comod D H where
       MonoidalLeftAction.actionHomRight_comp, MonoidalLeftAction.actionHomRight_inv_hom_assoc]
 
 /-- A comodule is isomorphic to its transport along an isomorphism of underlying objects. -/
-@[expose, simps!]
 def transportIso (M : Comod D H) {X : D} (e : X ≅ M.X) : M.transport e ≅ M :=
   isoMk (M := M.transport e) (N := M) e <| by
-    -- Write out the transported coaction.
+    -- Write out the transported coaction, whose source is `X` and not `(M.transport e).X`, so that
+    -- the terms can be reassociated.
     change e.hom ≫ M.coact = (e.hom ≫ M.coact ≫ H ⊴ₗ e.inv) ≫ H ⊴ₗ e.hom
     rw [Category.assoc, Category.assoc, ← MonoidalLeftAction.actionHomRight_comp,
       e.inv_hom_id, MonoidalLeftAction.actionHomRight_id, Category.comp_id]
+
+@[simp]
+lemma transportIso_hom_hom (M : Comod D H) {X : D} (e : X ≅ M.X) :
+    (M.transportIso e).hom.hom = e.hom :=
+  (rfl)
+
+@[simp]
+lemma transportIso_inv_hom (M : Comod D H) {X : D} (e : X ≅ M.X) :
+    (M.transportIso e).inv.hom = e.inv :=
+  (rfl)
 
 instance : (forget D H).ReflectsIsomorphisms where
   reflects {M N} f hf :=

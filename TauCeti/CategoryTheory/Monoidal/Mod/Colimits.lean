@@ -414,8 +414,7 @@ instance forgetRightCreatesColimitsOfShape (A : C) [MonObj A]
     [PreservesColimitsOfShape J (tensorRight A)] :
     CreatesColimitsOfShape J
       (Mod.forget (D := Cᴹᵒᵖ) (mop A) ⋙ unmopFunctor C) := by
-  let : PreservesColimitsOfShape J (tensorLeft (mop A)) :=
-    preservesColimitsOfShape_of_natIso (tensorLeftMopIso A).symm
+  have := MonoidalOpposite.preservesColimitsOfShape_tensorLeft (J := J) (mop A)
   infer_instance
 
 /-- Native right modules inherit ambient colimits of shape `J` when tensoring

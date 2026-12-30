@@ -118,14 +118,14 @@ def comodIso {j : J} {X : M} (hX : E.P j X) : E.comod hX ≅ (E.piece j).obj ⟨
 @[simp]
 theorem comodIso_hom_hom {j : J} {X : M} (hX : E.P j X) :
     (E.comodIso hX).hom.hom = (E.pieceForgetIso j).inv.app ⟨X, hX⟩ :=
-  (rfl)
+  transportIso_hom_hom _ _
 
 /-- The inverse of the comparison with the `j`-th functor is the identification of underlying
 objects. -/
 @[simp]
 theorem comodIso_inv_hom {j : J} {X : M} (hX : E.P j X) :
     (E.comodIso hX).inv.hom = (E.pieceForgetIso j).hom.app ⟨X, hX⟩ :=
-  (rfl)
+  transportIso_inv_hom _ _
 
 /-- The coactions of `K i` and `K j` on `G.obj X` are compatible. -/
 theorem coact_comp_map {i j : J} (h : i ≤ j) {X : M} (hX : E.P i X) :
@@ -167,8 +167,9 @@ theorem glueCoact_eq {j : J} {X : M} (hX : E.P j X) :
   have key {i k : J} (h : i ≤ k) (hi : E.P i X) :
       E.coact hi ≫ (c.ι.app i).hom ⊵ₗ G.obj X =
         E.coact (E.monotone h X hi) ≫ (c.ι.app k).hom ⊵ₗ G.obj X := by
-    rw [← E.coact_comp_map h hi, Category.assoc, ← MonoidalLeftAction.comp_actionHomLeft]
-    exact congr(_ ≫ ($(c.w (homOfLE h)).hom ⊵ₗ G.obj X)).symm
+    have hc : (K.map (homOfLE h)).hom ≫ (c.ι.app k).hom = (c.ι.app i).hom :=
+      congrArg Comon.Hom.hom (c.w (homOfLE h))
+    rw [← E.coact_comp_map h hi, Category.assoc, ← MonoidalLeftAction.comp_actionHomLeft, hc]
   obtain ⟨k, hik, hjk⟩ := exists_ge_ge (E.exists_mem X).choose j
   exact (key hik _).trans (key hjk hX).symm
 
@@ -299,7 +300,8 @@ theorem full_glue [∀ X : M, PreservesColimitsOfShape J
       inferInstanceAs (IsFinitelyPresentable.{w} (G.obj X))
     have : PreservesColimitsOfShape J (MonoidalLeftAction.actionRight C (E.comod hY).X) :=
       inferInstanceAs (PreservesColimitsOfShape J (MonoidalLeftAction.actionRight C (G.obj Y)))
-    -- View `f` as a morphism of comodules over `K k`, corestricted to the colimit.
+    -- View `f` as a morphism between the corestrictions to the colimit of the comodules `E.comod _`
+    -- over `K k`. Their coactions are given by `corestrict_obj_coact` and `comod_coact`.
     let φ : G.obj X ⟶ G.obj Y := f.hom
     have hφ := f.hom_coact
     rw [E.glue_obj_coact c hX, E.glue_obj_coact c hY] at hφ
@@ -310,6 +312,8 @@ theorem full_glue [∀ X : M, PreservesColimitsOfShape J
     have hl : φ ≫ E.coact (E.monotone u.le Y hY) =
         E.coact (E.monotone u.le X hX) ≫ (K.obj l).X ⊴ₗ φ := by
       rw [← E.coact_comp_map u.le hX, ← E.coact_comp_map u.le hY, ← hg]
+      -- The coactions in `g.hom_coact` are given by `corestrict_obj_coact` and `comod_coact`, and
+      -- the morphism `u` of the preorder `J` is `homOfLE u.le`.
       exact g.hom_coact
     let ψ : E.comod (E.monotone u.le X hX) ⟶ E.comod (E.monotone u.le Y hY) :=
       { hom := φ, hom_coact := hl }
@@ -389,6 +393,22 @@ def Exhaustion.map (E : Exhaustion G K) (F : C ⥤ C') [F.OplaxMonoidal] :
       (E.coact_comp h hX)).trans (map_comp_map_comp_δ_comp_whiskerLeft F _ _ _).symm)
 
 variable (E : Exhaustion G K) (F : C ⥤ C')
+
+/-- The identification of underlying objects for the image of an exhaustion under `F` is the image
+of the identification. -/
+@[simp]
+theorem Exhaustion.map_pieceForgetIso_hom_app [F.OplaxMonoidal] (j : J)
+    (X : (E.P j).FullSubcategory) :
+    ((E.map F).pieceForgetIso j).hom.app X = F.map ((E.pieceForgetIso j).hom.app X) :=
+  (rfl)
+
+/-- The inverse of the identification of underlying objects for the image of an exhaustion under `F`
+is the image of the inverse. -/
+@[simp]
+theorem Exhaustion.map_pieceForgetIso_inv_app [F.OplaxMonoidal] (j : J)
+    (X : (E.P j).FullSubcategory) :
+    ((E.map F).pieceForgetIso j).inv.app X = F.map ((E.pieceForgetIso j).inv.app X) :=
+  (rfl)
 
 /-- The coaction for the image of an exhaustion under `F` is the image of the coaction, followed by
 the cotensorator of `F`. -/
