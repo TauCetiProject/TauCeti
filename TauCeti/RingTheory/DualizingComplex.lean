@@ -7,12 +7,15 @@ module
 
 public import TauCeti.Algebra.Homology.DerivedCategory.DerivedHom
 public import TauCeti.Algebra.Homology.DerivedCategory.FiniteInjectiveDimension
+public import TauCeti.Algebra.Homology.DerivedCategory.Homology.In
 public import TauCeti.Algebra.Homology.DerivedCategory.HomFromProjective.Basic
 public import TauCeti.Algebra.Homology.ModuleCat.KInjective
+public import Mathlib.Algebra.Category.FGModuleCat.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Projective
 public import Mathlib.Algebra.Module.Injective
 
 import Mathlib.Algebra.Category.ModuleCat.Injective
+import TauCeti.Algebra.Category.FGModuleCat.Basic
 import TauCeti.Algebra.Homology.DerivedCategory.Homology.SingleShift
 import TauCeti.Algebra.Homology.ModuleCat.DerivedCategory.Generator
 
@@ -30,7 +33,8 @@ Following Stacks, Definition 47.15.1 (0A7B), `ω` is a *dualizing complex* for `
 
 1. `ω` has finite injective dimension: it is represented by a bounded complex of injective
    modules (`DerivedCategory.HasFiniteInjectiveDimension`);
-2. every cohomology module `Hⁿ(ω)` is a finite `A`-module;
+2. every cohomology module `Hⁿ(ω)` is a finite `A`-module, that is, `ω` lies in
+   `DerivedCategory.homologyIn (ModuleCat.isFG A)` (`TauCeti.DualizingComplex.homologyIn_isFG`);
 3. the homothety map `A ⟶ RHom_A(ω, ω)` is a quasi-isomorphism, that is, an isomorphism in `D(A)`.
 
 Stacks states the definition for a Noetherian ring `A`, where the theory of dualizing complexes
@@ -115,22 +119,17 @@ morphisms to its nonzero shifts and `a ↦ a • 𝟙 ω` is a bijection from `A
 theorem isIso_derivedHomothety_iff (ω : DerivedCategory (ModuleCat.{u} A)) :
     IsIso (derivedHomothety A ω) ↔
       (∀ n : ℤ, n ≠ 0 → Subsingleton (ω ⟶ ω⟦n⟧)) ∧ Function.Bijective fun a : A ↦ a • 𝟙 ω := by
-  have hn (n : ℤ) (hn : n ≠ 0) :
-      IsIso ((homologyFunctor (ModuleCat.{u} A) n).map (derivedHomothety A ω)) ↔
-        Subsingleton (ω ⟶ ω⟦n⟧) := by
-    have hz := isZero_homologyFunctor_obj_singleFunctor_obj (ModuleCat.of A A) hn
+  have hz (n : ℤ) : IsZero ((homologyFunctor (ModuleCat.{u} A) n).obj
+      (((derivedHom A (ModuleCat.{u} A)).obj (op ω)).obj ω)) ↔ Subsingleton (ω ⟶ ω⟦n⟧) := by
     rw [← (derivedHomHomologyLinearEquiv A ω ω n).toEquiv.subsingleton_congr,
       ← ModuleCat.isZero_iff_subsingleton]
-    exact ⟨fun _ ↦ hz.of_iso
-      (asIso ((homologyFunctor (ModuleCat.{u} A) n).map (derivedHomothety A ω))).symm,
-      fun h ↦ hz.isIso h _⟩
-  rw [isIso_iff]
-  refine ⟨fun h ↦ ⟨fun n hn' ↦ (hn n hn').1 (h n),
-    (isIso_homologyFunctor_zero_map_derivedHomothety_iff ω).1 (h 0)⟩, fun ⟨h₁, h₂⟩ n ↦ ?_⟩
-  by_cases hn' : n = 0
-  · subst hn'
-    exact (isIso_homologyFunctor_zero_map_derivedHomothety_iff ω).2 h₂
-  · exact (hn n hn').2 (h₁ n hn')
+  refine ⟨fun h ↦ ⟨fun n hn ↦ (hz n).1
+    ((isZero_homologyFunctor_obj_singleFunctor_obj (ModuleCat.of A A) hn).of_iso
+      (asIso ((homologyFunctor (ModuleCat.{u} A) n).map (derivedHomothety A ω))).symm),
+    (isIso_homologyFunctor_zero_map_derivedHomothety_iff ω).1 inferInstance⟩, fun ⟨h₁, h₂⟩ ↦ ?_⟩
+  have := (isIso_homologyFunctor_zero_map_derivedHomothety_iff ω).2 h₂
+  exact isIso_from_singleFunctor_obj_of_isZero_homology_of_isIso_homologyFunctor_map _
+    fun n hn ↦ (hz n).2 (h₁ n hn)
 
 variable (A) in
 /-- An object `ω` of the derived category of `A`-modules is a *dualizing complex* for `A` if it
@@ -160,6 +159,11 @@ namespace DualizingComplex
 
 variable {ω : DerivedCategory (ModuleCat.{u} A)}
 
+/-- The cohomology of a dualizing complex is finite in every degree: it lies in the property
+`DerivedCategory.homologyIn` of the finitely generated modules. -/
+theorem homologyIn_isFG (h : DualizingComplex A ω) : homologyIn (ModuleCat.isFG A) ω :=
+  (homologyIn_iff ω).2 fun n ↦ (ModuleCat.isFG_iff _).2 (h.cohomology_finite n)
+
 /-- The homothety isomorphism `A ≅ RHom_A(ω, ω)` of a dualizing complex. -/
 def homothety (h : DualizingComplex A ω) :
     (singleFunctor (ModuleCat.{u} A) 0).obj (ModuleCat.of A A) ≅
@@ -187,8 +191,8 @@ theorem of_iso (h : DualizingComplex A ω) {ω' : DerivedCategory (ModuleCat.{u}
     (e : ω ≅ ω') : DualizingComplex A ω' := by
   refine (dualizingComplex_iff ω').2 ⟨h.hasFiniteInjectiveDimension.of_iso e,
     fun n ↦ ?_, fun n hn ↦ ?_, ?_⟩
-  · have := h.cohomology_finite n
-    exact Module.Finite.equiv ((homologyFunctor (ModuleCat.{u} A) n).mapIso e).toLinearEquiv
+  · exact (ModuleCat.isFG_iff _).1
+      ((homologyIn_iff ω').1 ((homologyIn _).prop_of_iso e h.homologyIn_isFG) n)
   · have := h.subsingleton_hom_shift hn
     exact (e.homCongr ((shiftFunctor _ n).mapIso e)).subsingleton_congr.1 inferInstance
   · have hcomp : (fun a : A ↦ a • 𝟙 ω') = Linear.homCongr A e e ∘ fun a : A ↦ a • 𝟙 ω := by
@@ -201,10 +205,8 @@ theorem of_iso (h : DualizingComplex A ω) {ω' : DerivedCategory (ModuleCat.{u}
 theorem shift (h : DualizingComplex A ω) (k : ℤ) : DualizingComplex A (ω⟦k⟧) := by
   refine (dualizingComplex_iff _).2 ⟨h.hasFiniteInjectiveDimension.shift k,
     fun n ↦ ?_, fun n hn ↦ ?_, ?_⟩
-  · have := h.cohomology_finite (k + n)
-    have e := ((homologyFunctor (ModuleCat.{u} A) 0).shiftIso k n (k + n) rfl).app ω
-    rw [shift_homologyFunctor, shift_homologyFunctor] at e
-    exact Module.Finite.equiv e.toLinearEquiv.symm
+  · exact (ModuleCat.isFG_iff _).1 ((homologyIn_iff _).1
+      ((ObjectProperty.prop_shift_iff_of_isStableUnderShift _ ω k).2 h.homologyIn_isFG) n)
   · have := h.subsingleton_hom_shift hn
     exact ((Functor.FullyFaithful.ofFullyFaithful (shiftFunctor _ k)).homEquiv.trans
       (Iso.homCongr (Iso.refl _) ((shiftFunctorComm _ n k).app ω))).subsingleton_congr.1
@@ -238,14 +240,8 @@ theorem dualizingComplex_singleFunctor_obj_self [Module.Injective A A] :
   have : Injective (ModuleCat.of A A) := Module.injective_object_of_injective_module A A
   refine (dualizingComplex_iff _).2 ⟨hasFiniteInjectiveDimension_singleFunctor_obj _ 0,
     fun n ↦ ?_, fun n hn ↦ ?_, ?_⟩
-  · by_cases hn : n = 0
-    · subst hn
-      have : Module.Finite A ((𝟭 (ModuleCat.{u} A)).obj (ModuleCat.of A A)) := Module.Finite.self A
-      exact Module.Finite.equiv
-        ((singleFunctorCompHomologyFunctorIso _ 0).app (ModuleCat.of A A)).toLinearEquiv.symm
-    · have := ModuleCat.isZero_iff_subsingleton.1
-        (isZero_homologyFunctor_obj_singleFunctor_obj (ModuleCat.of A A) hn)
-      infer_instance
+  · exact (ModuleCat.isFG_iff _).1 ((homologyIn_iff _).1 ((homologyIn_singleFunctor_obj_iff _ 0).2
+      ((ModuleCat.isFG_iff _).2 (Module.Finite.self A))) n)
   · have hz := isZero_homologyFunctor_obj_shift_singleFunctor_obj (ModuleCat.of A A)
       (n := n) (i := 0) (a := 0) (by lia)
     exact (homFromProjectiveSingleAddEquiv (ModuleCat.of A A) _ 0).toEquiv.subsingleton_congr.2
