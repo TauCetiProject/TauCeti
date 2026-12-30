@@ -10,8 +10,8 @@ public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.NumberTheory.Padics.PadicNumbers
 public import Mathlib.Topology.Defs.Basic
 public import TauCeti.Data.Nat.Prime.Basic
+import Mathlib.NumberTheory.Padics.HeightOneSpectrum
 import TauCeti.NumberTheory.NumberField.Global.Approximation.Weak
-import TauCeti.NumberTheory.Padics.HeightOneSpectrum
 
 /-!
 # Weak approximation over `ℚ` in `p`-adic and real coordinates
@@ -46,7 +46,8 @@ theorem denseRange_ratCast_padic_and_real (S : Finset Nat.Primes) :
   let ψ₁ : (∀ v : Sf, v.val.adicCompletion ℚ) ≃ₜ ∀ p : S, ℚ_[p.val] :=
     (Homeomorph.piCongrLeft (Y := fun v : Sf ↦ v.val.adicCompletion ℚ)
         (Finset.equivMap emb S)).symm.trans
-      (Homeomorph.piCongrRight fun p : S ↦ (Padic.adicCompletionHomeomorph (𝓞 ℚ) p.val).symm)
+      (Homeomorph.piCongrRight fun p : S ↦
+        (Homeomorph.ofClass (Padic.adicCompletionEquiv (𝓞 ℚ) p.val)).symm)
   let ψ : (∀ v : Sf, v.val.adicCompletion ℚ) × (T → ℝ) ≃ₜ (∀ p : S, ℚ_[p.val]) × ℝ :=
     ψ₁.prodCongr (Homeomorph.funUnique T ℝ)
   have h := ψ.surjective.denseRange.comp
@@ -61,15 +62,16 @@ theorem denseRange_ratCast_padic_and_real (S : Finset Nat.Primes) :
         = (ψ₁ (fun v : Sf ↦ algebraMap ℚ (v.val.adicCompletion ℚ) s)) p := by
             dsimp only [ψ]
             rw [Homeomorph.coe_prodCongr, Prod.map_apply]
-    _ = (Padic.adicCompletionHomeomorph (𝓞 ℚ) p.val).symm
+    _ = (Homeomorph.ofClass (Padic.adicCompletionEquiv (𝓞 ℚ) p.val)).symm
           (algebraMap ℚ
             (((Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm p.val).adicCompletion ℚ) s) := by
           -- `Finset.equivMap emb S p` has underlying place `primesEquiv.symm p.val` by defeq.
           simp only [ψ₁, Homeomorph.trans_apply, Homeomorph.piCongrLeft_symm_apply]
           rfl
-    _ = (s : ℚ_[p.val]) := by
-          rw [Padic.adicCompletionHomeomorph_symm_apply,
-            Padic.adicCompletionRingEquiv_symm_algebraMap]
+    _ = (s : ℚ_[p.val]) :=
+          eq_ratCast
+            ((RingEquiv.ofClass (Padic.adicCompletionEquiv (𝓞 ℚ) p.val)).symm.toRingHom.comp
+              (algebraMap ℚ _)) s
 
 /-- Given finitely many rational primes `S`, nonempty open subsets `U p ⊆ ℚ_[p]` for `p ∈ S`,
 and a nonempty open subset `V ⊆ ℝ`, there exists `s : ℚ` lying in every `U p` and in `V`. -/

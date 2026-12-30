@@ -17,7 +17,6 @@ import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import TauCeti.NumberTheory.LocalField.Padic
 import TauCeti.NumberTheory.LocalField.QuadraticForm.Representation
 import TauCeti.NumberTheory.NumberField.Global.Approximation.Rat
-import TauCeti.NumberTheory.Padics.HeightOneSpectrum
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.NumberTheory.Padics.SerreSigns
 import TauCeti.NumberTheory.Padics.Squares
@@ -123,7 +122,10 @@ theorem mem_quaternionTraceSet_iff_of_hilbertSymbol_eq_neg_one {K : Type*} [Fiel
   let c : Kˣ := Units.mk0 ((t / 2) ^ 2 - 1) (mt hrel.mp hz)
   let w : Fin 3 → Kˣ := ![a, b, -(a * b)]
   let Q : QuadraticForm K (Fin 3 → K) := weightedSumSquares K (fun i ↦ (w i : K))
-  have hQw : Q = weightedSumSquares K ![(a : K), b, -((a : K) * b)] := by congr 1
+  have hw : (fun i ↦ (w i : K)) = ![(a : K), b, -((a : K) * b)] := by
+    funext i; fin_cases i <;> simp [w]
+  have hQw : Q = weightedSumSquares K ![(a : K), b, -((a : K) * b)] :=
+    congrArg (weightedSumSquares K) hw
   have hQnd : Q.Nondegenerate :=
     nondegenerate_weightedSumSquares_iff.mpr fun i ↦ (w i).isUnit.isRegular
   have hQaniso : Q.Anisotropic :=
@@ -402,9 +404,9 @@ private theorem represents_weightedSumSquares_map_iff_mem_quaternionTraceSet
   rw [hw]
   simp only [map_sub, map_pow, map_div₀, map_one, map_ofNat, eq_ratCast]
 
-private theorem represents_adicCompletionRingEquivPadic_iff_mem_quaternionTraceSet
+private theorem represents_padicEquiv_iff_mem_quaternionTraceSet
     (v : HeightOneSpectrum (𝓞 ℚ)) (a b : ℚˣ) (t : ℚ) :
-    let e := Rat.HeightOneSpectrum.adicCompletionRingEquivPadic v
+    let e := RingEquiv.ofClass (Rat.HeightOneSpectrum.adicCompletion.padicEquiv v)
     Represents
         (weightedSumSquares ℚ_[Rat.HeightOneSpectrum.primesEquiv v] fun i ↦
           e ((@algebraMap ℚ (v.adicCompletion ℚ) _ _
@@ -432,15 +434,15 @@ theorem mem_quaternionTraceSet_rat_iff_local (a b : ℚˣ) (t : ℚ) :
   let w : Fin 3 → ℚ := ![(a : ℚ), b, -((a : ℚ) * b)]
   rw [mem_quaternionTraceSet_iff_represents, QuadraticForm.represents_iff_locallyRepresentsScalar,
     QuadraticForm.locallyRepresentsScalar_weightedSumSquares_iff_of_ringEquiv
-      Rat.HeightOneSpectrum.adicCompletionRingEquivPadic w]
+      (fun v ↦ RingEquiv.ofClass (Rat.HeightOneSpectrum.adicCompletion.padicEquiv v)) w]
   refine and_congr ?_ ?_
   · constructor
     · intro h p hp
       obtain ⟨v, hv⟩ := (Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).surjective ⟨p, hp.out⟩
       obtain rfl : (Rat.HeightOneSpectrum.primesEquiv v : ℕ) = p := congrArg Subtype.val hv
-      exact (represents_adicCompletionRingEquivPadic_iff_mem_quaternionTraceSet v a b t).mp (h v)
+      exact (represents_padicEquiv_iff_mem_quaternionTraceSet v a b t).mp (h v)
     · intro h v
-      exact (represents_adicCompletionRingEquivPadic_iff_mem_quaternionTraceSet v a b t).mpr (h _)
+      exact (represents_padicEquiv_iff_mem_quaternionTraceSet v a b t).mpr (h _)
   · exact ⟨fun h ↦ (represents_weightedSumSquares_map_iff_mem_quaternionTraceSet
         (embedding_of_isReal Rat.isReal_infinitePlace) a b t).mp
         (h ⟨Rat.infinitePlace, Rat.isReal_infinitePlace⟩),

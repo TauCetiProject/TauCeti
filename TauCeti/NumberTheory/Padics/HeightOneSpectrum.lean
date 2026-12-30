@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Padics.HeightOneSpectrum
-public import TauCeti.Data.Nat.Prime.Basic
 import TauCeti.NumberTheory.Padics.PadicNumbers
 import TauCeti.NumberTheory.Padics.PadicVal.Rat
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
@@ -64,10 +63,6 @@ along `Rat.IsIntegralClosure.intEquiv R`).
   at `w` whenever `natGenerator w ∤ b` (via Mathlib's
   `IsDedekindDomain.HeightOneSpectrum.valuation_div_le_one_iff`), and in particular
   `a / p ^ k` is integral at every height-one prime other than the one corresponding to `p`.
-* `Rat.HeightOneSpectrum.adicCompletionRingEquivPadic` and `Padic.adicCompletionRingEquiv`
-  (with `Padic.adicCompletionHomeomorph`): ring and topological equivalences between the completion
-  of `ℚ` at a finite place and `ℚ_[p]`, pinning `HeightOneSpectrum.instAlgebraAdicCompletion`
-  internally, together with continuity and `algebraMap` lemmas.
 -/
 
 public section
@@ -254,101 +249,4 @@ theorem valuation_intCast_div_pow_le_one {p : Nat.Primes} (a : ℤ) (k : ℕ)
 
 end Valuation
 
-section AdicCompletion
-
-variable [IsDedekindDomain R] [IsFractionRing R ℚ]
-
-/-- The ring isomorphism `v.adicCompletion ℚ ≃+* ℚ_[primesEquiv v]`, pinning
-`HeightOneSpectrum.instAlgebraAdicCompletion` internally so callers need not resolve the
-`Algebra ℚ` instance mismatch with `DivisionRing.toRatAlgebra`. -/
-noncomputable def adicCompletionRingEquivPadic (v : HeightOneSpectrum R) :
-    v.adicCompletion ℚ ≃+* ℚ_[primesEquiv v] :=
-  let _ : Algebra ℚ (v.adicCompletion ℚ) := HeightOneSpectrum.instAlgebraAdicCompletion R ℚ v
-  (adicCompletion.padicEquiv v).toAlgEquiv.toRingEquiv
-
-/-- `adicCompletionRingEquivPadic` is continuous. -/
-theorem continuous_adicCompletionRingEquivPadic (v : HeightOneSpectrum R) :
-    Continuous (adicCompletionRingEquivPadic v) :=
-  let _ : Algebra ℚ (v.adicCompletion ℚ) := HeightOneSpectrum.instAlgebraAdicCompletion R ℚ v
-  (adicCompletion.padicEquiv v).continuous
-
-/-- The inverse of `adicCompletionRingEquivPadic` is continuous. -/
-theorem continuous_adicCompletionRingEquivPadic_symm (v : HeightOneSpectrum R) :
-    Continuous (adicCompletionRingEquivPadic v).symm :=
-  let _ : Algebra ℚ (v.adicCompletion ℚ) := HeightOneSpectrum.instAlgebraAdicCompletion R ℚ v
-  (adicCompletion.padicEquiv v).symm.continuous
-
-/-- `adicCompletionRingEquivPadic` maps rational numbers via the canonical cast into
-`ℚ_[primesEquiv v]`. -/
--- Not @[simp]: simp already proves this via eq_ratCast and map_ratCast.
-theorem adicCompletionRingEquivPadic_algebraMap (v : HeightOneSpectrum R)
-    [Algebra ℚ (v.adicCompletion ℚ)] (s : ℚ) :
-    adicCompletionRingEquivPadic v (algebraMap ℚ (v.adicCompletion ℚ) s) = s :=
-  eq_ratCast ((adicCompletionRingEquivPadic v).toRingHom.comp (algebraMap ℚ _)) s
-
-end AdicCompletion
-
 end Rat.HeightOneSpectrum
-
-namespace Padic
-
-variable (R : Type*) [CommRing R] [IsDedekindDomain R] [Algebra R ℚ] [IsFractionRing R ℚ]
-  [IsIntegralClosure R ℤ ℚ]
-
-/-- The ring isomorphism
-`ℚ_[p] ≃+* ((Rat.HeightOneSpectrum.primesEquiv (R := R)).symm p).adicCompletion ℚ`, pinning
-`HeightOneSpectrum.instAlgebraAdicCompletion` internally so callers need not resolve the
-`Algebra ℚ` instance mismatch with `DivisionRing.toRatAlgebra`. -/
-noncomputable def adicCompletionRingEquiv (p : Nat.Primes) :
-    ℚ_[p] ≃+* ((Rat.HeightOneSpectrum.primesEquiv (R := R)).symm p).adicCompletion ℚ :=
-  let _ : Algebra ℚ (((Rat.HeightOneSpectrum.primesEquiv (R := R)).symm p).adicCompletion ℚ) :=
-    HeightOneSpectrum.instAlgebraAdicCompletion R ℚ _
-  (adicCompletionEquiv R p).toAlgEquiv.toRingEquiv
-
-/-- `Padic.adicCompletionRingEquiv` is continuous. -/
-theorem continuous_adicCompletionRingEquiv (p : Nat.Primes) :
-    Continuous (adicCompletionRingEquiv R p) :=
-  let _ : Algebra ℚ (((Rat.HeightOneSpectrum.primesEquiv (R := R)).symm p).adicCompletion ℚ) :=
-    HeightOneSpectrum.instAlgebraAdicCompletion R ℚ _
-  (adicCompletionEquiv R p).continuous
-
-/-- The inverse of `Padic.adicCompletionRingEquiv` is continuous. -/
-theorem continuous_adicCompletionRingEquiv_symm (p : Nat.Primes) :
-    Continuous (adicCompletionRingEquiv R p).symm :=
-  let _ : Algebra ℚ (((Rat.HeightOneSpectrum.primesEquiv (R := R)).symm p).adicCompletion ℚ) :=
-    HeightOneSpectrum.instAlgebraAdicCompletion R ℚ _
-  (adicCompletionEquiv R p).symm.continuous
-
-/-- The homeomorphism
-`ℚ_[p] ≃ₜ ((Rat.HeightOneSpectrum.primesEquiv (R := R)).symm p).adicCompletion ℚ` underlying
-`Padic.adicCompletionRingEquiv`. -/
-noncomputable def adicCompletionHomeomorph (p : Nat.Primes) :
-    ℚ_[p] ≃ₜ ((Rat.HeightOneSpectrum.primesEquiv (R := R)).symm p).adicCompletion ℚ where
-  toEquiv := (adicCompletionRingEquiv R p).toEquiv
-  continuous_toFun := continuous_adicCompletionRingEquiv R p
-  continuous_invFun := continuous_adicCompletionRingEquiv_symm R p
-
-/-- Applying `Padic.adicCompletionHomeomorph` agrees with `Padic.adicCompletionRingEquiv`. -/
-@[simp]
-theorem adicCompletionHomeomorph_apply (p : Nat.Primes) (x : ℚ_[p]) :
-    adicCompletionHomeomorph R p x = adicCompletionRingEquiv R p x :=
-  (rfl)
-
-/-- Applying the inverse of `Padic.adicCompletionHomeomorph` agrees with the inverse of
-`Padic.adicCompletionRingEquiv`. -/
-@[simp]
-theorem adicCompletionHomeomorph_symm_apply (p : Nat.Primes)
-    (x : ((Rat.HeightOneSpectrum.primesEquiv (R := R)).symm p).adicCompletion ℚ) :
-    (adicCompletionHomeomorph R p).symm x = (adicCompletionRingEquiv R p).symm x :=
-  (rfl)
-
-/-- The inverse of `Padic.adicCompletionRingEquiv` maps rational numbers via the canonical cast
-into `ℚ_[p]`. -/
--- Not @[simp]: simp already proves this via eq_ratCast and map_ratCast.
-theorem adicCompletionRingEquiv_symm_algebraMap (p : Nat.Primes)
-    [Algebra ℚ (((Rat.HeightOneSpectrum.primesEquiv (R := R)).symm p).adicCompletion ℚ)]
-    (s : ℚ) :
-    (adicCompletionRingEquiv R p).symm (algebraMap ℚ _ s) = s :=
-  eq_ratCast ((adicCompletionRingEquiv R p).symm.toRingHom.comp (algebraMap ℚ _)) s
-
-end Padic
