@@ -46,20 +46,17 @@ namespace TauCeti.PadicComplexInt
 
 variable {p : ℕ} [Fact p.Prime] {ε : PreTilt 𝓞_ℂ_[p] p}
 
-/-- **Bounded denominators over `ℂ_p`.** Let `ξ = xi p ε` be regular modulo `p` and generate the
-kernel of `θ`, and view `B_dR⁺` of `ℂ_p` as an `A_max`-algebra through `B⁺_max`. For a finite
-`A_max`-module `M`, an `A_max`-linear map `O : M → B_dR⁺` and `e ∈ A_max` with nonzero image in
-`B_dR⁺`, there is `κ ∈ B_dR⁺` with `θ κ ≠ 0` such that, composing `θ` with the canonical
-identification `𝓞_ℂ_[p][1/p] ≃ ℂ_p`, one has `‖θ (κ z)‖ ≤ 1` whenever `e • z` lies in the image of
-`O`. -/
+/-- **Bounded denominators over `ℂ_p`.** Let `ξ = xi p ε` generate the kernel of `θ`, and view
+`B_dR⁺` of `ℂ_p` as an `A_max`-algebra through `B⁺_max`. For a finite `A_max`-module `M`, an
+`A_max`-linear map `O : M → B_dR⁺` and `e ∈ A_max` with nonzero image in `B_dR⁺`, there is
+`κ ∈ B_dR⁺` with `θ κ ≠ 0` such that, composing `θ` with the canonical identification
+`𝓞_ℂ_[p][1/p] ≃ ℂ_p`, one has `‖θ (κ z)‖ ≤ 1` whenever `e • z` lies in the image of `O`. -/
 theorem exists_norm_algEquiv_fontaineThetaBDeRhamPlus_mul_le
-    (hξ : IsSMulRegular
-      (WittVector p (PreTilt 𝓞_ℂ_[p] p) ⧸
-        span {(p : WittVector p (PreTilt 𝓞_ℂ_[p] p))}) (xi p ε))
     (hker : RingHom.ker (WittVector.fontaineTheta 𝓞_ℂ_[p] p) = span {xi p ε})
     [Algebra (AMax p ε) (BDeRhamPlus 𝓞_ℂ_[p] p)]
     (halg : ∀ a, algebraMap (AMax p ε) (BDeRhamPlus 𝓞_ℂ_[p] p) a =
-      BMaxPlus.toBDeRhamPlus p hξ hker (algebraMap (AMax p ε) (BMaxPlus p ε) a))
+      BMaxPlus.toBDeRhamPlus p (PreTilt.isSMulRegular_xi_of_ker (NeZero.ne (p : 𝓞_ℂ_[p])) hker)
+        hker (algebraMap (AMax p ε) (BMaxPlus p ε) a))
     {M : Type*} [AddCommMonoid M] [Module (AMax p ε) M] [Module.Finite (AMax p ε) M]
     (O : M →ₗ[AMax p ε] BDeRhamPlus 𝓞_ℂ_[p] p) {e : AMax p ε}
     (he : algebraMap (AMax p ε) (BDeRhamPlus 𝓞_ℂ_[p] p) e ≠ 0) :
@@ -74,7 +71,8 @@ theorem exists_norm_algEquiv_fontaineThetaBDeRhamPlus_mul_le
   set e₀ := IsLocalization.algEquiv (Submonoid.powers (p : 𝓞_ℂ_[p]))
     (Localization.Away (p : 𝓞_ℂ_[p])) ℂ_[p]
   obtain ⟨κ, hκ, hbound⟩ :=
-    TauCeti.Perfectoid.AMax.exists_fontaineThetaBDeRhamPlus_mul_mem_range hξ hker halg O he
+    TauCeti.Perfectoid.AMax.exists_fontaineThetaBDeRhamPlus_mul_mem_range
+      (PreTilt.isSMulRegular_xi_of_ker (NeZero.ne (p : 𝓞_ℂ_[p])) hker) hker halg O he
   refine ⟨κ, (map_ne_zero_iff e₀ e₀.injective).mpr hκ, fun z hz ↦ ?_⟩
   obtain ⟨o, ho⟩ := hbound z hz
   rw [← ho, e₀.commutes, ValuationSubring.algebraMap_apply]
