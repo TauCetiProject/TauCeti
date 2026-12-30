@@ -75,24 +75,13 @@ def equivMapDomain : LHom σ τ ≃
     {f : G' →* G // ∀ w, (τ w).asIso.hom ≫
         _root_.CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom E f) =
       _root_.CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom E f) ≫ (σ w).asIso.hom} ×
-      {a : CrossedCocycle (pointsAction τ E) // Continuous a} where
-  toFun φ := (⟨MonoidAlgebra.mapDomainOfBialgHom φ.hom.hom, fun w ↦ by
-    simpa only [MonoidAlgebra.mapDomainBialgHom_mapDomainOfBialgHom,
-      _root_.CommHopfAlgCat.ofHom_hom] using φ.asIso_hom_comp_hom_of_isCocomm w⟩,
-    ⟨φ.cocycle, φ.continuous_cocycle⟩)
-  invFun p := ofIsCocomm _ p.fst.property p.snd.val p.snd.property
-  left_inv φ := LHom.ext (by simp) (by simp)
-  right_inv p := Prod.ext (Subtype.ext (by simp)) (Subtype.ext (by simp))
-
-@[simp]
-theorem coe_equivMapDomain_fst (φ : LHom σ τ) :
-    ((equivMapDomain φ).fst : G' →* G) = MonoidAlgebra.mapDomainOfBialgHom φ.hom.hom :=
-  (rfl)
-
-@[simp]
-theorem coe_equivMapDomain_snd (φ : LHom σ τ) :
-    ((equivMapDomain φ).snd : CrossedCocycle (pointsAction τ E)) = φ.cocycle :=
-  (rfl)
+      {a : CrossedCocycle (pointsAction τ E) // Continuous a} :=
+  equivOfIsCocomm.trans <| .prodCongr
+    ((MonoidAlgebra.mapDomainBialgHomEquiv.trans
+      (ConcreteCategory.homEquiv (X := _root_.CommHopfAlgCat.of E (MonoidAlgebra E G'))
+        (Y := _root_.CommHopfAlgCat.of E (MonoidAlgebra E G))).symm).subtypeEquiv
+          fun _ ↦ Iff.rfl).symm
+    (.refl _)
 
 @[simp]
 theorem equivMapDomain_symm_apply
@@ -101,8 +90,23 @@ theorem equivMapDomain_symm_apply
       _root_.CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom E f) ≫ (σ w).asIso.hom} ×
       {a : CrossedCocycle (pointsAction τ E) // Continuous a}) :
     equivMapDomain.symm p = ofIsCocomm (_root_.CommHopfAlgCat.ofHom
-      (MonoidAlgebra.mapDomainBialgHom E p.fst.val)) p.fst.property p.snd.val p.snd.property :=
-  (rfl)
+      (MonoidAlgebra.mapDomainBialgHom E p.fst.val)) p.fst.property p.snd.val p.snd.property := by
+  rw [equivMapDomain, Equiv.symm_trans_apply, equivOfIsCocomm_symm_apply]
+  -- The equivalence between `f` and its Hopf algebra map computes by definition.
+  rfl
+
+@[simp]
+theorem coe_equivMapDomain_fst (φ : LHom σ τ) :
+    ((equivMapDomain φ).fst : G' →* G) = MonoidAlgebra.mapDomainOfBialgHom φ.hom.hom := by
+  obtain ⟨p, rfl⟩ := equivMapDomain.symm.surjective φ
+  rw [Equiv.apply_symm_apply, equivMapDomain_symm_apply, ofIsCocomm_hom,
+    _root_.CommHopfAlgCat.hom_ofHom, MonoidAlgebra.mapDomainOfBialgHom_mapDomainBialgHom]
+
+@[simp]
+theorem coe_equivMapDomain_snd (φ : LHom σ τ) :
+    ((equivMapDomain φ).snd : CrossedCocycle (pointsAction τ E)) = φ.cocycle := by
+  obtain ⟨p, rfl⟩ := equivMapDomain.symm.surjective φ
+  rw [Equiv.apply_symm_apply, equivMapDomain_symm_apply, ofIsCocomm_cocycle]
 
 /-- In terms of characters, the point homomorphism of an L-homomorphism between diagonalizable
 groups takes `(χ, w)` to `((χ ∘ f) * c w, w)`. Here `f` is the homomorphism of character groups, and
