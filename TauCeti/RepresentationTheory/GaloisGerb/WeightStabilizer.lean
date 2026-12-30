@@ -7,13 +7,21 @@ module
 
 public import TauCeti.RepresentationTheory.GaloisGerb.Category
 public import Mathlib.RepresentationTheory.Stabilizer
+import TauCeti.Algebra.GroupAction.QuotientAddGroup
 
 /-!
 # The action over the stabilizer of a weight
 
 The preimage of the stabilizer of a weight acts semilinearly on the corresponding
 piece of a gerb representation. The band acts through evaluation at that weight.
-Taking the piece is functorial since gerb morphisms preserve all weights.
+The instance `instSMulDistribClassPiece` gives semilinearity for the scalar action
+pulled back along the extension projection. The functor `pieceFunctor` restricts
+gerb morphisms to these pieces.
+
+## References
+
+* `AddSubgroup.restrictDistribMulAction` in
+  `TauCeti.Algebra.GroupAction.QuotientAddGroup`.
 -/
 
 public section
@@ -34,12 +42,18 @@ local notation "H" =>
   Subgroup.comap (GroupExtension.rightHom S) (Representation.stabilizer rho i)
 
 /-- The extension elements above the stabilizer act on the weight space. -/
-instance instDistribMulActionPiece : DistribMulAction H (V.grading.piece i) := by
-  letI : SMul H (V.grading.piece i) := ⟨fun a w ↦ ⟨a.val • w.val, by
+instance instDistribMulActionPiece : DistribMulAction H (V.grading.piece i) :=
+  (V.grading.piece i).toAddSubgroup.restrictDistribMulAction (G := H) fun a w hw ↦ by
     have ha := Representation.mem_stabilizer.mp (Subgroup.mem_comap.mp a.property)
-    simpa only [ha] using V.smul_mem a.val i w.val w.property⟩⟩
-  exact Function.Injective.distribMulAction (V.grading.piece i).subtype.toAddMonoidHom
-    (V.grading.piece i).subtype_injective (fun _ _ ↦ rfl)
+    rw [Submodule.mem_toAddSubgroup, Subgroup.smul_def]
+    simpa only [ha] using V.smul_mem a.val i w hw
+
+/-- The stabilizer preimage acts semilinearly over the action pulled back along `S.rightHom`. -/
+instance instSMulDistribClassPiece :
+    letI := MulSemiringAction.compHom K S.rightHom
+    SMulDistribClass H K (V.grading.piece i) :=
+  letI := MulSemiringAction.compHom K S.rightHom
+  ⟨fun a c w ↦ Subtype.ext (smul_distrib_smul a.val c w.val)⟩
 
 /-- Inclusion of the weight space intertwines the action with the ambient action. -/
 @[simp]
@@ -60,10 +74,7 @@ variable (S rho)
     letI := MulSemiringAction.compHom K S.rightHom
     GerbRep.{f, k, x, e, v} S rho ⥤ EquivariantModuleCat K H :=
   letI := MulSemiringAction.compHom K S.rightHom
-  { obj := fun V ↦ by
-      letI : SMulDistribClass H K (V.grading.piece i) :=
-        ⟨fun a c w ↦ Subtype.ext (smul_distrib_smul a.val c w.val)⟩
-      exact EquivariantModuleCat.of K H (V.grading.piece i)
+  { obj := fun V ↦ EquivariantModuleCat.of K H (V.grading.piece i)
     map := fun {V W} f ↦ by
       refine ⟨f.hom.hom.restrict (p := V.grading.piece i) (q := W.grading.piece i)
         (fun _ h ↦ f.mapsTo i h), ?_⟩
