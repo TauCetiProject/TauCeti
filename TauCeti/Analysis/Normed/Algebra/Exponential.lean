@@ -14,7 +14,7 @@ import Mathlib.Tactic.Module
 import TauCeti.Algebra.Ring.Commute
 import TauCeti.Algebra.Ring.Idempotent.Basic
 import TauCeti.RingTheory.Idempotents.Combination
-import TauCeti.Analysis.Normed.Algebra.QuadraticRemainder
+import TauCeti.Analysis.Normed.Algebra.PowerSeries.Truncation
 import TauCeti.Topology.Algebra.Field
 
 /-!

@@ -24,6 +24,11 @@ built from its action on smooth sections (`TauCeti.LpSection.smulWithDensityEqui
 dense in both spaces, and its inverse is multiplication by `g⁻¹`
 (`TauCeti.LpSection.smulWithDensityEquiv_symm_toLp`).
 
+The norm computation holds for smooth sections `u`, `v` of two Hermitian bundles with
+`‖v‖² = w ‖u‖²` pointwise and `ν = w μ`
+(`TauCeti.LpSection.norm_toLp_eq_norm_toLp_of_norm_sq_eq`), so it also compares two Hermitian
+metrics on the same bundle.
+
 Any two measures with smooth positive densities differ by a smooth positive weight `w`
 (`TauCeti.HasSmoothPositiveDensity.exists_eq_withDensity`), and `g = √w` then identifies their
 `L²` spaces of sections isometrically. This is how an operator that is self-adjoint for one density
@@ -49,27 +54,34 @@ variable {EB HB B F : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [Finit
   [∀ x, InnerProductSpace ℂ (E x)] [FiberBundle F E] [VectorBundle ℝ F E] [VectorBundle ℂ F E]
   [ContMDiffVectorBundle ∞ F E I] [ContinuousFiberNorm F E]
 
+section NormSq
+
 omit [FiniteDimensional ℝ EB] [IsManifold I ∞ B] [FiniteDimensional ℂ F]
-  [ContMDiffVectorBundle ∞ F E I] in
-/-- Multiplication by a smooth function `g` takes `L²` norms for `|g|² μ` to `L²` norms for `μ` on
-smooth sections: `‖g u‖_{L²(μ)} = ‖u‖_{L²(|g|² μ)}`. -/
-private theorem norm_toLp_smul (g : C^∞⟮I, B; 𝓘(ℝ, ℂ), ℂ⟯)
-    (hν : ν = μ.withDensity fun x ↦ ENNReal.ofReal (‖g x‖ ^ 2)) (u : Cₛ^∞⟮I; F, E⟯) :
-    ‖ContMDiffSection.toLp 2 μ (g • u)‖ = ‖ContMDiffSection.toLp 2 ν u‖ := by
+  [ContMDiffVectorBundle ∞ F E I]
+
+variable {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℂ F']
+  {E' : B → Type*} [TopologicalSpace (TotalSpace F' E')] [∀ x, NormedAddCommGroup (E' x)]
+  [∀ x, InnerProductSpace ℂ (E' x)] [FiberBundle F' E'] [VectorBundle ℝ F' E']
+  [VectorBundle ℂ F' E'] [ContinuousFiberNorm F' E']
+
+/-- **`L²` norms for a density and a change of fibre metric.** Let `u` and `v` be smooth sections of
+two Hermitian bundles over `B`. If `‖v x‖² = w x ‖u x‖²` for a nonnegative measurable function `w`,
+the norm of `v` in `L²(μ)` is the norm of `u` in `L²(w μ)`. -/
+theorem norm_toLp_eq_norm_toLp_of_norm_sq_eq {w : B → ℝ} (hw : Measurable w) (hw₀ : ∀ x, 0 ≤ w x)
+    (hν : ν = μ.withDensity fun x ↦ ENNReal.ofReal (w x)) {u : Cₛ^∞⟮I; F, E⟯}
+    {v : Cₛ^∞⟮I; F', E'⟯} (huv : ∀ x, ‖v x‖ ^ 2 = w x * ‖u x‖ ^ 2) :
+    ‖ContMDiffSection.toLp 2 μ v‖ = ‖ContMDiffSection.toLp 2 ν u‖ := by
   refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
-  have hw : Measurable fun x ↦ ENNReal.ofReal (‖g x‖ ^ 2) :=
-    ENNReal.measurable_ofReal.comp ((continuous_norm.comp g.contMDiff.continuous).pow 2).measurable
-  have hμu : ∫ x, ‖ContMDiffSection.toLp 2 μ (g • u) x‖ ^ 2 ∂μ = ∫ x, ‖(g • u) x‖ ^ 2 ∂μ :=
-    integral_congr_ae ((ContMDiffSection.coeFn_toLp 2 μ (g • u)).mono fun _ hx ↦
-      congrArg (‖·‖ ^ 2) hx)
+  have hμv : ∫ x, ‖ContMDiffSection.toLp 2 μ v x‖ ^ 2 ∂μ = ∫ x, ‖v x‖ ^ 2 ∂μ :=
+    integral_congr_ae ((ContMDiffSection.coeFn_toLp 2 μ v).mono fun _ hx ↦ congrArg (‖·‖ ^ 2) hx)
   have hνu : ∫ x, ‖ContMDiffSection.toLp 2 ν u x‖ ^ 2 ∂ν = ∫ x, ‖u x‖ ^ 2 ∂ν :=
     integral_congr_ae ((ContMDiffSection.coeFn_toLp 2 ν u).mono fun _ hx ↦ congrArg (‖·‖ ^ 2) hx)
-  rw [norm_sq_eq_integral, norm_sq_eq_integral, hμu, hνu, hν,
-    integral_withDensity_eq_integral_toReal_smul hw (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
-  refine integral_congr_ae (.of_forall fun x ↦ ?_)
-  dsimp only
-  rw [ContMDiffSection.smul_apply_of_normedAlgebra, norm_smul,
-    ENNReal.toReal_ofReal (by positivity), smul_eq_mul, mul_pow]
+  rw [norm_sq_eq_integral, norm_sq_eq_integral, hμv, hνu, hν,
+    integral_withDensity_eq_integral_toReal_smul hw.ennreal_ofReal
+      (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
+  simp only [huv, ENNReal.toReal_ofReal (hw₀ _), smul_eq_mul]
+
+end NormSq
 
 /-- **Multiplication by a smooth weight as a unitary.** For a unit `g` of the ring of complex
 smooth functions on a compact manifold and the measure `ν = |g|² μ`, multiplication by `g` is a
@@ -83,7 +95,12 @@ def smulWithDensityEquiv (g : C^∞⟮I, B; 𝓘(ℝ, ℂ), ℂ⟯ˣ)
     (ContMDiffSection.toLp 2 ν) (ContMDiffSection.toLp 2 μ)
     (ContMDiffSection.denseRange_toLp 2 ν ENNReal.ofNat_ne_top)
     (ContMDiffSection.denseRange_toLp 2 μ ENNReal.ofNat_ne_top)
-    fun u ↦ norm_toLp_smul (g : C^∞⟮I, B; 𝓘(ℝ, ℂ), ℂ⟯) hν u
+    fun u ↦ norm_toLp_eq_norm_toLp_of_norm_sq_eq
+      (w := fun x ↦ ‖(g : C^∞⟮I, B; 𝓘(ℝ, ℂ), ℂ⟯) x‖ ^ 2)
+      ((continuous_norm.comp (g : C^∞⟮I, B; 𝓘(ℝ, ℂ), ℂ⟯).contMDiff.continuous).pow 2).measurable
+      (fun _ ↦ sq_nonneg _) hν fun x ↦ by
+        rw [DistribMulAction.toLinearEquiv_apply, Units.smul_def,
+          ContMDiffSection.smul_apply_of_normedAlgebra, norm_smul, mul_pow]
 
 variable (g : C^∞⟮I, B; 𝓘(ℝ, ℂ), ℂ⟯ˣ)
   (hν : ν = μ.withDensity fun x ↦ ENNReal.ofReal (‖(g : C^∞⟮I, B; 𝓘(ℝ, ℂ), ℂ⟯) x‖ ^ 2))

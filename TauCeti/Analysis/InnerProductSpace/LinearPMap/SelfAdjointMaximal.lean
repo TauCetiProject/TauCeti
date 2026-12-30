@@ -14,8 +14,8 @@ import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 /-!
 # Maximality of self-adjoint partial operators
 
-Taking the adjoint reverses extension order on densely defined partial linear maps
-(`LinearPMap.adjoint_anti`). Consequently, a self-adjoint partial operator on a Hilbert space over
+Since taking the adjoint reverses extension order on densely defined partial linear maps
+(`LinearPMap.adjoint_anti`), a self-adjoint partial operator on a Hilbert space over
 an `RCLike` scalar field has no proper formally self-adjoint extension
 (`LinearPMap.eq_of_le_of_isFormalAdjoint`) and in particular no proper self-adjoint extension
 (`LinearPMap.eq_of_le_of_isSelfAdjoint`). If a densely defined `A` has a self-adjoint extension,
@@ -51,13 +51,6 @@ public section
 namespace LinearPMap
 
 variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
-
-/-- Taking the adjoint reverses extension order on densely defined partial linear maps. -/
-theorem adjoint_anti {F : Type*} [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
-    {A B : H →ₗ.[𝕜] F} (hAB : A ≤ B) (hA : Dense (A.domain : Set H)) : B† ≤ A† :=
-  IsFormalAdjoint.le_adjoint hA fun x y => by
-    rw [hAB.2 (x := x) (y := ⟨x, hAB.1 x.property⟩) rfl]
-    exact (adjoint_isFormalAdjoint (hA.mono hAB.1)).symm ⟨x, hAB.1 x.property⟩ y
 
 /-- A self-adjoint partial operator has no proper formally self-adjoint extension. -/
 theorem eq_of_le_of_isFormalAdjoint {A B : H →ₗ.[𝕜] H}

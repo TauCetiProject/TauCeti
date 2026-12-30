@@ -45,6 +45,7 @@ ordinary Kähler differentials as logarithmic differentials.
 * `TauCeti.LogDerivation.liftLogKaehlerDifferential`: the linear map attached to a logarithmic
   derivation.
 * `TauCeti.LogKaehlerDifferential.ofKaehlerDifferential`: the map `Ω[S⁄R] → ω¹`.
+* `TauCeti.LogKaehlerDifferential.map`: the map induced by a map of prelog rings.
 
 ## Main results
 
@@ -152,16 +153,15 @@ namespace LogKaehlerDifferential
 instance : AddCommGroup (LogKaehlerDifferential R β T) :=
   inferInstanceAs (AddCommGroup (_ ⧸ relations R β T))
 
+/-- The logarithmic differentials are a module over every ring `R₀` over which `S` is an algebra,
+in particular over `S` and over `R`. -/
 @[no_expose]
-instance : Module S (LogKaehlerDifferential R β T) :=
-  inferInstanceAs (Module S (_ ⧸ relations R β T))
+instance {R₀ : Type*} [CommRing R₀] [Algebra R₀ S] : Module R₀ (LogKaehlerDifferential R β T) :=
+  inferInstanceAs (Module R₀ (_ ⧸ relations R β T))
 
-@[no_expose]
-instance : Module R (LogKaehlerDifferential R β T) :=
-  inferInstanceAs (Module R (_ ⧸ relations R β T))
-
-instance : IsScalarTower R S (LogKaehlerDifferential R β T) :=
-  inferInstanceAs (IsScalarTower R S (_ ⧸ relations R β T))
+instance {R₀ R₁ : Type*} [CommRing R₀] [CommRing R₁] [Algebra R₀ S] [Algebra R₁ S] [Algebra R₀ R₁]
+    [IsScalarTower R₀ R₁ S] : IsScalarTower R₀ R₁ (LogKaehlerDifferential R β T) :=
+  inferInstanceAs (IsScalarTower R₀ R₁ (_ ⧸ relations R β T))
 
 /-- The quotient map onto the logarithmic Kähler differentials. -/
 private def mk : Ω[S⁄R] × (N →₀ S) →ₗ[S] LogKaehlerDifferential R β T :=
@@ -420,6 +420,77 @@ theorem ofKaehlerDifferentialEquiv_symm_dlog (hβ : ∀ n, IsUnit (β n))
   rw [LinearEquiv.symm_apply_eq, ofKaehlerDifferentialEquiv_apply, map_smul,
     ofKaehlerDifferential_D]
   exact dlog_eq_smul_of_mul_eq_one R β T (Ring.inverse_mul_cancel _ (hβ n))
+
+section Map
+
+/-! ### Functoriality -/
+
+variable {R' S' N' : Type*} [CommRing R'] [CommRing S'] [CommMonoid N'] [Algebra R' S']
+  [Algebra R R'] [Algebra R S'] [IsScalarTower R R' S'] [Algebra S S'] [IsScalarTower R S S']
+  {β' : N' →* S'} {T' : Submonoid N'} (φ : N →* N')
+  (hφ : ∀ n, β' (φ n) = algebraMap S S' (β n)) (hT : T ≤ T'.comap φ)
+
+/-- The logarithmic derivation `(s ↦ d s, n ↦ dlog (φ n))` of `(S, N)` attached to a map of prelog
+rings `(S, N) → (S', N')`. -/
+private def mapLogDerivation : LogDerivation R β T (LogKaehlerDifferential R' β' T') where
+  toDerivation := ((D R' β' T').restrictScalars R).compAlgebraMap S
+  dlog := (dlog R' β' T').comp φ.toAdditive
+  apply_eq_smul_dlog n := by
+    simp [← hφ, D_apply_eq_smul_dlog, ← algebraMap_smul S' (β n)]
+  dlog_of_mem ht := by simp [dlog_of_mem R' β' T' (hT ht)]
+
+variable (R R') in
+/-- **Functoriality of logarithmic Kähler differentials.** A map of prelog rings
+`(S, N) → (S', N')`, given by `S → S'` and `φ : N → N'`, over a map `(R, T) → (R', T')` of the
+base, induces the map `d s ↦ d s`, `dlog n ↦ dlog (φ n)` of logarithmic differentials. -/
+def map : LogKaehlerDifferential R β T →ₗ[S] LogKaehlerDifferential R' β' T' :=
+  (mapLogDerivation φ hφ hT).liftLogKaehlerDifferential
+
+@[simp]
+theorem map_D (s : S) : map R R' φ hφ hT (D R β T s) = D R' β' T' (algebraMap S S' s) := by
+  simp [map, mapLogDerivation]
+
+@[simp]
+theorem map_dlog (n : N) :
+    map R R' φ hφ hT (dlog R β T (.ofMul n)) = dlog R' β' T' (.ofMul (φ n)) := by
+  simp [map, mapLogDerivation]
+
+/-- The maps induced on ordinary and on logarithmic differentials are compatible. -/
+@[simp]
+theorem map_ofKaehlerDifferential (ω : Ω[S⁄R]) :
+    map R R' φ hφ hT (ofKaehlerDifferential R β T ω) =
+      ofKaehlerDifferential R' β' T' (KaehlerDifferential.map R R' S S' ω) := by
+  have h : map R R' φ hφ hT ∘ₗ ofKaehlerDifferential R β T =
+      (ofKaehlerDifferential R' β' T').restrictScalars S ∘ₗ KaehlerDifferential.map R R' S S' := by
+    ext s
+    simp
+  exact congr($h ω)
+
+@[simp]
+theorem map_id : map R R (.id N) (fun _ ↦ by simp) T.comap_id.ge =
+    (.id : LogKaehlerDifferential R β T →ₗ[S] LogKaehlerDifferential R β T) :=
+  linearMap_ext (fun s ↦ by simp) fun n ↦ by simp
+
+/-- The map induced by a composite of maps of prelog rings is the composite of the induced maps. -/
+theorem map_map {R'' S'' N'' : Type*} [CommRing R''] [CommRing S''] [CommMonoid N'']
+    [Algebra R'' S''] [Algebra R R''] [Algebra R S''] [IsScalarTower R R'' S''] [Algebra S S'']
+    [IsScalarTower R S S''] [Algebra R' R''] [Algebra R' S''] [IsScalarTower R' R'' S'']
+    [Algebra S' S''] [IsScalarTower R' S' S''] [IsScalarTower S S' S'']
+    {β'' : N'' →* S''} {T'' : Submonoid N''} (ψ : N' →* N'')
+    (hψ : ∀ n, β'' (ψ n) = algebraMap S' S'' (β' n)) (hT' : T' ≤ T''.comap ψ)
+    (ω : LogKaehlerDifferential R β T) :
+    map R' R'' ψ hψ hT' (map R R' φ hφ hT ω) =
+      map R R'' (β' := β'') (T' := T'') (ψ.comp φ)
+        (fun n ↦ by simp [hψ, hφ, ← IsScalarTower.algebraMap_apply])
+        (hT.trans fun _ h ↦ hT' h) ω := by
+  have h : (map R' R'' ψ hψ hT').restrictScalars S ∘ₗ map R R' φ hφ hT =
+      map R R'' (β' := β'') (T' := T'') (ψ.comp φ)
+        (fun n ↦ by simp [hψ, hφ, ← IsScalarTower.algebraMap_apply])
+        (hT.trans fun _ h ↦ hT' h) :=
+    linearMap_ext (fun s ↦ by simp [← IsScalarTower.algebraMap_apply]) fun n ↦ by simp
+  exact congr($h ω)
+
+end Map
 
 end LogKaehlerDifferential
 
