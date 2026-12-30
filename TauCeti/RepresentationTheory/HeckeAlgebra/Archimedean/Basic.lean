@@ -223,14 +223,10 @@ variable [IsTopologicalGroup G] [MeasurableSpace K] [BorelSpace K]
 /-- **The density of a representative function belongs to the Hecke algebra.** -/
 theorem haarDensity_mem_archimedeanHeckeAlgebra {a : C(K, ℂ)}
     (ha : a ∈ representativeSubmodule ℂ K) : haarDensity I K a ∈ archimedeanHeckeAlgebra I K := by
-  have := finiteDimensional_span_range_comp_mulLeft ha
+  have := finiteDimensional_span_range_comp_mulLeft ha fun k : K ↦ k⁻¹
   have := finiteDimensional_span_range_comp_mulRight ha
   refine mem_archimedeanHeckeAlgebra_iff.2 ⟨haarDensity_mem_supportedOn a, ?_, ?_⟩
-  · have : FiniteDimensional ℂ (Submodule.span ℂ
-        (range fun k : K ↦ a.comp (ContinuousMap.mulLeft k⁻¹))) :=
-      Submodule.finiteDimensional_of_le (Submodule.span_mono (range_comp_subset_range (·⁻¹)
-        fun k : K ↦ a.comp (ContinuousMap.mulLeft k)))
-    exact .of_apply_eq (haarDensity I K) (u := fun k : K ↦ a.comp (ContinuousMap.mulLeft k⁻¹))
+  · exact .of_apply_eq (haarDensity I K) (u := fun k : K ↦ a.comp (ContinuousMap.mulLeft k⁻¹))
       fun k ↦ by simpa using delta_mul_haarDensity k a
   · refine .of_apply_eq (haarDensity I K) (u := fun k : K ↦ a.comp (ContinuousMap.mulRight k))
       fun k ↦ ?_

@@ -62,31 +62,18 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {f : V → C^∞
 omit [IsManifold I ∞ M] in
 /-- The derivative of a jointly smooth family of functions, in a direction of the parameter space,
 is jointly smooth. -/
-private theorem deriv_family
+private theorem lineDeriv_family
     (hf : ContMDiff (𝓘(ℝ, V).prod I) 𝓘(ℝ, F) ∞ fun z : V × M ↦ f z.1 z.2) (w : V) :
     ContMDiff (𝓘(ℝ, V).prod I) 𝓘(ℝ, F) ∞
-      fun z : V × M ↦ deriv (fun s : ℝ ↦ f (z.1 + s • w) z.2) 0 := by
-  intro z
-  have h : ContMDiff (𝓘(ℝ).prod (𝓘(ℝ, V).prod I)) 𝓘(ℝ, F) ∞
-      (uncurry fun (s : ℝ) (z : V × M) ↦ f (z.1 + s • w) z.2) := by
-    have hadd : ContDiff ℝ ∞ fun q : V × ℝ ↦ q.1 + q.2 • w := by fun_prop
-    exact hf.comp ((hadd.contMDiff.comp
-      (contMDiff_snd.fst.prodMk_space contMDiff_fst)).prodMk contMDiff_snd.snd)
-  exact TauCeti.Manifold.contMDiffAt_deriv_of_contMDiffAt_uncurry (h (0, z)) (by simp)
+      fun z : V × M ↦ lineDeriv ℝ (fun u ↦ f u z.2) z.1 w := fun z ↦
+  TauCeti.Manifold.contMDiffAt_lineDeriv_fst_of_contMDiffAt (hf z) w (by simp)
 
 omit [IsManifold I ∞ M] in
-/-- The members of a jointly smooth family are differentiable along lines in the parameter space. -/
-private theorem hasDerivAt_family
-    (hf : ContMDiff (𝓘(ℝ, V).prod I) 𝓘(ℝ, F) ∞ fun z : V × M ↦ f z.1 z.2) (v w : V) (x : M)
-    (s : ℝ) :
-    HasDerivAt (fun s : ℝ ↦ f (v + s • w) x) (deriv (fun r : ℝ ↦ f (v + s • w + r • w) x) 0) s := by
-  have hx : ContDiff ℝ ∞ fun u : V ↦ f u x :=
-    (hf.comp (contMDiff_id.prodMk contMDiff_const)).contDiff
-  have hd : Differentiable ℝ fun s : ℝ ↦ f (v + s • w) x :=
-    (hx.comp (by fun_prop : ContDiff ℝ ∞ fun s : ℝ ↦ v + s • w)).differentiable (by simp)
-  have h := deriv_comp_const_add (fun r : ℝ ↦ f (v + r • w) x) s 0
-  simp only [add_zero, add_smul, ← add_assoc] at h
-  exact h ▸ (hd s).hasDerivAt
+/-- The members of a jointly smooth family are differentiable in the parameter. -/
+private theorem differentiable_family
+    (hf : ContMDiff (𝓘(ℝ, V).prod I) 𝓘(ℝ, F) ∞ fun z : V × M ↦ f z.1 z.2) (x : M) :
+    Differentiable ℝ fun u ↦ f u x :=
+  (hf.comp (contMDiff_id.prodMk contMDiff_const)).contDiff.differentiable (by simp)
 
 variable [CompleteSpace F]
 
@@ -102,25 +89,27 @@ theorem hasLineDerivAt_continuousLinearMap_apply
     HasLineDerivAt ℝ (fun u ↦ T (f u)) (T f') v w := by
   -- The average `q t` of the derivative of the family along the segment from `v` to `v + t • w`.
   have hq : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ, F) ∞ fun z : ℝ × M ↦
-      ∫ s in Icc (0 : ℝ) 1, deriv (fun r : ℝ ↦ f (v + (s * z.1) • w + r • w) z.2) 0 := fun z ↦ by
+      ∫ s in Icc (0 : ℝ) 1, lineDeriv ℝ (fun u ↦ f u z.2) (v + (s * z.1) • w) w := fun z ↦ by
     refine isCompact_Icc.contMDiffAt_parametric_setIntegral (J := 𝓘(ℝ))
       isCompact_Icc.measure_lt_top.ne fun s _ ↦ ?_
     have hadd : ContDiff ℝ ∞ fun q : ℝ × ℝ ↦ v + (q.2 * q.1) • w := by fun_prop
-    exact ((hf.deriv_family w).comp ((hadd.contMDiff.comp
+    exact ((hf.lineDeriv_family w).comp ((hadd.contMDiff.comp
       (contMDiff_fst.fst.prodMk_space contMDiff_snd)).prodMk contMDiff_fst.snd)) (z, s)
   let q : ℝ → C^∞⟮I, M; 𝓘(ℝ, F), F⟯ := fun t ↦
-    ⟨fun x ↦ ∫ s in Icc (0 : ℝ) 1, deriv (fun r : ℝ ↦ f (v + (s * t) • w + r • w) x) 0,
+    ⟨fun x ↦ ∫ s in Icc (0 : ℝ) 1, lineDeriv ℝ (fun u ↦ f u x) (v + (s * t) • w) w,
       hq.comp (contMDiff_const.prodMk contMDiff_id)⟩
   have hqc : Continuous q := ContMDiff.continuous_manifoldWeakWhitney hq
   have hq₀ : q 0 = f' := ContMDiffMap.ext fun x ↦ by
-    simpa [q] using (hf' x).deriv
+    simpa [q] using (hf' x).lineDeriv
   have hfq (t : ℝ) : f (v + t • w) = f v + t • q t := ContMDiffMap.ext fun x ↦ by
     have h₁ (s : ℝ) : HasDerivAt (fun s : ℝ ↦ f (v + (s * t) • w) x)
-        (t • deriv (fun r : ℝ ↦ f (v + (s * t) • w + r • w) x) 0) s := by
-      simpa [comp_def] using
-        (hf.hasDerivAt_family v w x (s * t)).scomp s ((hasDerivAt_id s).mul_const t)
-    have hc : Continuous fun s : ℝ ↦ deriv (fun r : ℝ ↦ f (v + (s * t) • w + r • w) x) 0 :=
-      (hf.deriv_family w).continuous.comp (by fun_prop : Continuous fun s : ℝ ↦
+        (t • lineDeriv ℝ (fun u ↦ f u x) (v + (s * t) • w) w) s := by
+      have hd := hf.differentiable_family x (v + (s * t) • w)
+      have hs : HasDerivAt (fun s : ℝ ↦ v + (s * t) • w) (t • w) s := by
+        simpa using (((hasDerivAt_id s).mul_const t).smul_const w).const_add v
+      simpa [hd.lineDeriv_eq_fderiv, comp_def] using hd.hasFDerivAt.comp_hasDerivAt s hs
+    have hc : Continuous fun s : ℝ ↦ lineDeriv ℝ (fun u ↦ f u x) (v + (s * t) • w) w :=
+      (hf.lineDeriv_family w).continuous.comp (by fun_prop : Continuous fun s : ℝ ↦
         (v + (s * t) • w, x))
     have h₂ := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun s _ ↦ h₁ s)
       ((hc.const_smul t).intervalIntegrable 0 1)
@@ -149,14 +138,12 @@ private theorem contDiff_continuousLinearMap_apply_nat (T : C^∞⟮I, M; 𝓘(�
   | succ n ih =>
     intro f hf
     let d (w v : V) : C^∞⟮I, M; 𝓘(ℝ, F), F⟯ :=
-      ⟨fun x ↦ deriv (fun s : ℝ ↦ f (v + s • w) x) 0,
-        (hf.deriv_family w).comp (contMDiff_const.prodMk contMDiff_id)⟩
-    have hline (v w : V) (x : M) : HasLineDerivAt ℝ (fun u ↦ f u x) (d w v x) v w := by
-      simpa [d, HasLineDerivAt] using hf.hasDerivAt_family v w x 0
-    have hx (x : M) : Differentiable ℝ fun u : V ↦ f u x :=
-      (hf.comp (contMDiff_id.prodMk contMDiff_const)).contDiff.differentiable (by simp)
+      ⟨fun x ↦ lineDeriv ℝ (fun u ↦ f u x) v w,
+        (hf.lineDeriv_family w).comp (contMDiff_const.prodMk contMDiff_id)⟩
+    have hline (v w : V) (x : M) : HasLineDerivAt ℝ (fun u ↦ f u x) (d w v x) v w :=
+      ((hf.differentiable_family x v).lineDifferentiableAt).hasLineDerivAt
     have hd (v w : V) (x : M) : d w v x = fderiv ℝ (fun u ↦ f u x) v w :=
-      (hline v w x).unique ((hx x v).hasFDerivAt.hasLineDerivAt w)
+      (hf.differentiable_family x v).lineDeriv_eq_fderiv
     -- The candidate derivative of `v ↦ T (f v)`, continuous in `v` by the case `n = 0`.
     let D (v : V) : V →L[ℝ] F' := LinearMap.toContinuousLinearMap
       { toFun := fun w ↦ T (d w v)
@@ -168,7 +155,7 @@ private theorem contDiff_continuousLinearMap_apply_nat (T : C^∞⟮I, M; 𝓘(�
           exact congrArg T (ContMDiffMap.ext fun x ↦ by simp [hd]) }
     have hD (v w : V) : D v w = T (d w v) := rfl
     have hDc : Continuous D := continuous_clm_apply.2 fun w ↦
-      T.continuous.comp (hf.deriv_family w).continuous_manifoldWeakWhitney
+      T.continuous.comp (hf.lineDeriv_family w).continuous_manifoldWeakWhitney
     have hderiv (v : V) : HasFDerivAt (fun v ↦ T (f v)) (D v) v :=
       (TauCeti.hasStrictFDerivAt_of_hasLineDerivAt_of_continuousAt (𝕜 := ℝ) (f' := D)
         (.of_forall fun u w ↦ hf.hasLineDerivAt_continuousLinearMap_apply T (hline u w))
@@ -176,7 +163,7 @@ private theorem contDiff_continuousLinearMap_apply_nat (T : C^∞⟮I, M; 𝓘(�
     rw [Nat.cast_add_one, contDiff_succ_iff_fderiv_apply]
     refine ⟨fun v ↦ (hderiv v).differentiableAt, by simp, fun w ↦ ?_⟩
     simp only [(hderiv _).fderiv, hD]
-    exact ih (hf.deriv_family w)
+    exact ih (hf.lineDeriv_family w)
 
 end NormedSpace
 

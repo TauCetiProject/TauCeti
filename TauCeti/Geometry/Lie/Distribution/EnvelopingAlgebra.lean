@@ -152,12 +152,20 @@ def ofEnvelopingAlgebra :
     UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) →ₐ[ℂ] LieDistribution I G :=
   UniversalEnvelopingAlgebra.lift ℂ (ofLieAlgebra.liftBaseChange ℂ)
 
-/-- The homomorphism `ofEnvelopingAlgebra` extends the derivatives at the identity. This is not a
-`simp` lemma because `simp` unfolds `UniversalEnvelopingAlgebra.ι` on its left-hand side. -/
+/-- The homomorphism `ofEnvelopingAlgebra` extends the derivatives at the identity. The `simp` form
+is `TauCeti.LieDistribution.ofEnvelopingAlgebra_ι_tmul'`. -/
 theorem ofEnvelopingAlgebra_ι_tmul (c : ℂ) (X : GroupLieAlgebra I G) :
     (ofEnvelopingAlgebra (UniversalEnvelopingAlgebra.ι ℂ (c ⊗ₜ[ℝ] X)) : LieDistribution I G) =
       c • ofLieAlgebra X := by
   rw [ofEnvelopingAlgebra, UniversalEnvelopingAlgebra.lift_ι_apply, LieHom.liftBaseChange_tmul]
+
+/-- The form of `TauCeti.LieDistribution.ofEnvelopingAlgebra_ι_tmul` in which `simp` has unfolded
+`UniversalEnvelopingAlgebra.ι`, as in Mathlib's `UniversalEnvelopingAlgebra.lift_ι_apply'`. -/
+@[simp]
+theorem ofEnvelopingAlgebra_ι_tmul' (c : ℂ) (X : GroupLieAlgebra I G) :
+    (ofEnvelopingAlgebra (UniversalEnvelopingAlgebra.mkAlgHom ℂ _
+      (TensorAlgebra.ι ℂ (c ⊗ₜ[ℝ] X))) : LieDistribution I G) = c • ofLieAlgebra X := by
+  simpa using ofEnvelopingAlgebra_ι_tmul c X
 
 /-- A subalgebra of distributions which contains the derivatives at the identity contains the image
 of the enveloping algebra. -/
@@ -179,7 +187,7 @@ theorem ofEnvelopingAlgebra_mem_supportedOn
   let A : Subalgebra ℂ (LieDistribution I G) :=
     (supportedOn {1}).toSubalgebra (by simpa using delta_mem_supportedOn (mem_singleton (1 : G)))
       fun S T hS hT ↦ by
-        simpa using mul_mem_supportedOn isCompact_singleton isCompact_singleton hS hT
+        simpa using mul_mem_supportedOn isCompact_singleton hS hT
   exact ofEnvelopingAlgebra_mem (A := A) ofLieAlgebra_mem_supportedOn u
 
 end LieAlgebra

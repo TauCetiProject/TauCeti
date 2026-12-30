@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.WithConv
 public import Mathlib.Analysis.Distribution.Support
 public import Mathlib.RepresentationTheory.Basic
-public import Mathlib.Topology.Algebra.Algebra
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Complex
 import TauCeti.Analysis.Distribution.Support
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
@@ -37,7 +36,7 @@ translations.
 
 A distribution `T` is supported on a closed set `A` when it kills the functions which vanish near
 `A`, that is, when it vanishes on `Aᶜ` in the sense of Mathlib's `Distribution.IsVanishingOn`. The
-product of distributions supported on compact sets `A` and `B` is supported on `A * B`.
+product of distributions supported on `A` and on a compact set `B` is supported on `A * B`.
 
 ## Main definitions
 
@@ -371,20 +370,20 @@ theorem delta_mem_supportedOn {A : Set G} {g : G} (hg : g ∈ A) :
     rw [delta_apply]
     exact image_eq_zero_of_notMem_tsupport fun h ↦ hf h hg
 
-/-- **The support of a convolution.** If `S` and `T` are supported on compact sets `A` and `B`, then
-`S * T` is supported on `A * B`. -/
-theorem mul_mem_supportedOn {A B : Set G} (hA : IsCompact A) (hB : IsCompact B)
+/-- **The support of a convolution.** If `S` is supported on `A` and `T` is supported on a compact
+set `B`, then `S * T` is supported on `A * B`. -/
+theorem mul_mem_supportedOn {A B : Set G} (hB : IsCompact B)
     {S T : LieDistribution I G} (hS : S ∈ supportedOn A) (hT : T ∈ supportedOn B) :
     S * T ∈ supportedOn (A * B) := by
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   refine mem_supportedOn_iff.2 fun f hf ↦ ?_
-  -- Neighbourhoods `U` of `A` and `V` of `B` with `f = 0` on `U * V`.
-  obtain ⟨U, V, hU, hV, hAU, hBV, hUV⟩ := generalized_tube_lemma hA hB
-    ((isClosed_tsupport f).isOpen_compl.preimage continuous_mul) fun p hp h ↦
-      hf h (mul_mem_mul hp.1 hp.2)
   rw [mul_apply]
   refine mem_supportedOn_iff.1 hS _ fun x hx hxA ↦ notMem_tsupport_iff_eventuallyEq.2 ?_ hx
-  filter_upwards [hU.mem_nhds (hAU hxA)] with u hu
+  -- Neighbourhoods `U` of `x` and `V` of `B` with `f = 0` on `U * V`.
+  obtain ⟨U, V, hU, hV, hxU, hBV, hUV⟩ := generalized_tube_lemma (isCompact_singleton (x := x)) hB
+    ((isClosed_tsupport f).isOpen_compl.preimage continuous_mul) fun p hp h ↦
+      hf h (mul_mem_mul (mem_singleton_iff.1 hp.1 ▸ hxA) hp.2)
+  filter_upwards [hU.mem_nhds (singleton_subset_iff.1 hxU)] with u hu
   rw [convolutionOperator_apply_apply]
   -- For `u` in `U`, the function `y ↦ f (u * y)` vanishes on the neighbourhood `V` of `B`.
   refine mem_supportedOn_iff.1 hT _ fun y hy hyB ↦ notMem_tsupport_iff_eventuallyEq.2 ?_ hy
@@ -397,7 +396,7 @@ theorem mul_mem_supportedOn_subgroup {K : Subgroup G} [CompactSpace K]
     {S T : LieDistribution I G} (hS : S ∈ supportedOn (K : Set G))
     (hT : T ∈ supportedOn (K : Set G)) : S * T ∈ supportedOn (K : Set G) := by
   have hK : IsCompact (K : Set G) := isCompact_iff_compactSpace.2 ‹_›
-  simpa using mul_mem_supportedOn hK hK hS hT
+  simpa using mul_mem_supportedOn hK hS hT
 
 end Convolution
 

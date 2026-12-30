@@ -204,14 +204,15 @@ theorem finiteDimensional_span_range_comp_mulRight {f : C(G, 𝕜)}
 
 /-- **The left translates of a function in `𝓡(G)` span a finite-dimensional space.** For a
 matrix coefficient of a representation on `V`, they are matrix coefficients of the same
-representation with the same first vector, so their span has dimension at most `dim V`. -/
+representation with the same first vector, so their span has dimension at most `dim V`. The
+translates are by any family `g` of elements, such as `g ↦ g⁻¹` on a group. -/
 theorem finiteDimensional_span_range_comp_mulLeft {f : C(G, 𝕜)}
-    (hf : f ∈ representativeSubmodule 𝕜 G) :
+    (hf : f ∈ representativeSubmodule 𝕜 G) {ι : Type*} (g : ι → G) :
     FiniteDimensional 𝕜
-      (Submodule.span 𝕜 (Set.range fun g : G => f.comp (ContinuousMap.mulLeft g))) :=
+      (Submodule.span 𝕜 (Set.range fun i ↦ f.comp (ContinuousMap.mulLeft (g i)))) :=
   finiteDimensional_span_range_comp _ (fun _ π hπ v w ↦
-    ⟨LinearMap.range (matrixCoeffₛₗ π hπ v), inferInstance, fun g ↦ by
-      refine ⟨(π g).adjoint w, ?_⟩
+    ⟨LinearMap.range (matrixCoeffₛₗ π hπ v), inferInstance, fun i ↦ by
+      refine ⟨(π (g i)).adjoint w, ?_⟩
       ext h
       simp [matrixCoeff_apply, ContinuousLinearMap.adjoint_inner_right]⟩) hf
 

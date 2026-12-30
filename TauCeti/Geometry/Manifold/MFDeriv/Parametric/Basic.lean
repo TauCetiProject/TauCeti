@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
+public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import Mathlib.Analysis.Calculus.Deriv.Shift
@@ -46,6 +47,8 @@ boundary points.
   identity near `x` at time `t` is, read in the chart at `x`, the identity near the image of `x`.
 * `TauCeti.Manifold.contMDiffAt_deriv_of_contMDiffAt_uncurry`: the parameter derivative of a
   jointly `C^n` family is `C^m` for `m + 1 ≤ n`.
+* `TauCeti.Manifold.contMDiffAt_lineDeriv_fst_of_contMDiffAt`: the derivative of a `C^n` function on
+  `V × M` in a fixed direction of the normed space `V` is `C^m` for `m + 1 ≤ n`.
 * `TauCeti.Manifold.contMDiffAt_deriv_fst_of_contMDiffAt`: the partial derivative in the parameter
   of a `C^n` function on `𝕜 × M` is `C^m` for `m + 1 ≤ n`.
 * `ContMDiffAt.contMDiffAt_curveVelocity_snd`: for a jointly `C^n` map `f : 𝕜 → 𝕜 → M`, the
@@ -155,20 +158,30 @@ theorem contMDiffAt_deriv_of_contMDiffAt_uncurry
     (contDiffWithinAt_extChartAt_symm_of_contMDiffAt_uncurry hF) (hrange x) hmn
   exact contMDiffAt_iff_source.2 (contMDiffWithinAt_iff_contDiffWithinAt.2 hD')
 
+/-- **Regularity of a directional derivative in the parameter.** If `G : V × M → F'` is `C^n` at
+`p`, for a normed space `V`, then its derivative `q ↦ ∂_w G (·, q.2)` at `q.1` in a fixed direction
+`w` of `V` is `C^m` at `p` for every `m` with `m + 1 ≤ n`. -/
+theorem contMDiffAt_lineDeriv_fst_of_contMDiffAt {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace 𝕜 V] {G : V × M → F'} {p : V × M}
+    (hG : ContMDiffAt (𝓘(𝕜, V).prod I) 𝓘(𝕜, F') n G p) (w : V) (hmn : m + 1 ≤ n) :
+    ContMDiffAt (𝓘(𝕜, V).prod I) 𝓘(𝕜, F') m
+      (fun q ↦ lineDeriv 𝕜 (fun v ↦ G (v, q.2)) q.1 w) p := by
+  -- Shift the parameter, so that the derivative is taken at the fixed parameter `0`.
+  have hf : ContMDiffAt (𝓘(𝕜).prod (𝓘(𝕜, V).prod I)) 𝓘(𝕜, F') n
+      (uncurry fun (r : 𝕜) (q : V × M) ↦ G (q.1 + r • w, q.2)) (0, p) :=
+    hG.comp_of_eq ((contMDiffAt_snd.fst.add (contMDiffAt_fst.smul contMDiffAt_const)).prodMk
+      contMDiffAt_snd.snd) (by simp)
+  exact contMDiffAt_deriv_of_contMDiffAt_uncurry hf hmn
+
 /-- **Regularity of the partial derivative in the parameter.** If `G : 𝕜 × M → F'` is `C^n` at
 `p`, then its partial derivative `q ↦ ∂ᵣ G (r, q.2)` at `r = q.1` is `C^m` at `p` for every `m`
 with `m + 1 ≤ n`. -/
 theorem contMDiffAt_deriv_fst_of_contMDiffAt {G : 𝕜 × M → F'} {p : 𝕜 × M}
     (hG : ContMDiffAt (𝓘(𝕜).prod I) 𝓘(𝕜, F') n G p) (hmn : m + 1 ≤ n) :
     ContMDiffAt (𝓘(𝕜).prod I) 𝓘(𝕜, F') m (fun q ↦ deriv (fun r ↦ G (r, q.2)) q.1) p := by
-  -- Shift the parameter, so that the derivative is taken at the fixed parameter `0`.
-  have hf : ContMDiffAt (𝓘(𝕜).prod (𝓘(𝕜).prod I)) 𝓘(𝕜, F') n
-      (uncurry fun (r : 𝕜) (q : 𝕜 × M) ↦ G (q.1 + r, q.2)) (0, p) :=
-    hG.comp_of_eq ((contMDiffAt_snd.fst.add contMDiffAt_fst).prodMk contMDiffAt_snd.snd)
-      (by simp)
-  refine (contMDiffAt_deriv_of_contMDiffAt_uncurry hf hmn).congr_of_eventuallyEq
+  refine (contMDiffAt_lineDeriv_fst_of_contMDiffAt hG 1 hmn).congr_of_eventuallyEq
     (Eventually.of_forall fun q ↦ ?_)
-  simp only
+  simp only [lineDeriv, smul_eq_mul, mul_one]
   rw [deriv_comp_const_add (f := fun r ↦ G (r, q.2)), add_zero]
 
 variable [IsManifold I 1 M]

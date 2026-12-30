@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Lie.Distribution.Basic
 public import TauCeti.RepresentationTheory.Compact.Haar
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Evaluation
-import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.RepresentationTheory.Compact.Averaging
 
 /-!
 # Densities on a compact subgroup as distributions
@@ -46,56 +46,38 @@ namespace TauCeti.LieDistribution
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
-  [IsTopologicalGroup G]
-  {K : Subgroup G} [CompactSpace K] [MeasurableSpace K] [BorelSpace K]
+  [FiniteDimensional ℝ E] {K : Subgroup G}
 
-omit [LieGroup I ∞ G] in
-private theorem integrable_mul (a : C(K, ℂ)) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
-    Integrable (fun k : K ↦ a k * f k) (haarProb K) :=
-  Continuous.integrable_of_hasCompactSupport
-    (a.continuous.mul (f.contMDiff.continuous.comp continuous_subtypeVal)) (.of_compactSpace _)
+/-- The restriction of smooth functions to `K`. -/
+private def restrict : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ →L[ℂ] C(K, ℂ) where
+  toFun f := (ContMDiffMap.forgetManifoldWeakWhitney f).comp ⟨Subtype.val, continuous_subtypeVal⟩
+  map_add' f g := by ext; simp
+  map_smul' c f := by ext; simp
+  cont := (ContinuousMap.continuous_precomp _).comp
+    ContMDiffMap.forgetManifoldWeakWhitney.continuous
 
-variable [FiniteDimensional ℝ E]
+private theorem restrict_apply (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) (k : K) : restrict f k = f k :=
+  ContMDiffMap.forgetManifoldWeakWhitney_apply f k
 
-/-- The distribution `f ↦ ∫ a(k) f(k) dk`, for a fixed density `a`. -/
-private def density (a : C(K, ℂ)) : LieDistribution I G :=
-  .toConv
-    { toFun := fun f ↦ ∫ k : K, a k * f k ∂haarProb K
-      map_add' := fun f g ↦ by
-        simp only [ContMDiffMap.coe_add, Pi.add_apply, mul_add]
-        exact integral_add (integrable_mul a f) (integrable_mul a g)
-      map_smul' := fun c f ↦ by
-        simp only [ContMDiffMap.complex_smul_apply, RingHom.id_apply, mul_left_comm,
-          integral_const_mul, smul_eq_mul]
-      cont := by
-        refine continuous_integral_of_compact_support _ isCompact_univ ?_ fun _ _ _ ↦ mem_univ _
-        exact (a.continuous.comp continuous_snd).mul
-          (ContMDiffMap.continuous_eval_manifoldWeakWhitney.comp
-            (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))) }
-
-private theorem density_apply (a : C(K, ℂ)) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
-    density a f = ∫ k : K, a k * f k ∂haarProb K :=
-  rfl
+variable [IsTopologicalGroup G] [CompactSpace K] [MeasurableSpace K] [BorelSpace K]
 
 variable (I K) in
 /-- The distribution `a · dk` of a continuous density `a` on the compact subgroup `K`, with respect
 to the normalized Haar measure: `f ↦ ∫ a(k) f(k) dk`. -/
 def haarDensity : C(K, ℂ) →ₗ[ℂ] LieDistribution I G where
-  toFun := density
-  map_add' a b := by
-    ext f
-    simp only [WithConv.ofConv_add, density_apply, add_apply, add_mul]
-    exact integral_add (integrable_mul a f) (integrable_mul b f)
-  map_smul' c a := by
-    ext f
-    simp only [WithConv.ofConv_smul, density_apply, smul_apply, smul_eq_mul, mul_assoc,
-      integral_const_mul, RingHom.id_apply]
+  toFun a := .toConv (haarAverage K ∘L ContinuousLinearMap.mul ℂ C(K, ℂ) a ∘L restrict)
+  map_add' a b := by ext f; simp
+  map_smul' c a := by ext f; simp
+
+private theorem haarDensity_eq_haarAverage (a : C(K, ℂ)) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
+    haarDensity I K a f = haarAverage K (𝕜 := ℂ) (a * restrict f) :=
+  rfl
 
 /-- The value of the density `a · dk` on `f` is `∫ a(k) f(k) dk`. -/
 @[simp]
 theorem haarDensity_apply (a : C(K, ℂ)) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
-    haarDensity I K a f = ∫ k : K, a k * f k ∂haarProb K :=
-  (rfl)
+    haarDensity I K a f = ∫ k : K, a k * f k ∂haarProb K := by
+  simp [haarDensity_eq_haarAverage, haarAverage_apply, restrict_apply]
 
 /-- The density `a · dk` is supported on `K`. -/
 theorem haarDensity_mem_supportedOn (a : C(K, ℂ)) :
@@ -108,21 +90,25 @@ section Translation
 
 variable [SigmaCompactSpace G]
 
-/-- Left translation of a density translates its argument by the inverse. -/
+/-- Convolving a density on the left with `δ_k` translates its argument on the left by `k⁻¹`. -/
 theorem delta_mul_haarDensity (k : K) (a : C(K, ℂ)) :
     delta (k : G) * haarDensity I K a = haarDensity I K (a.comp (ContinuousMap.mulLeft k⁻¹)) := by
   ext f
-  rw [delta_mul_apply, haarDensity_apply, haarDensity_apply,
-    ← integral_mul_left_eq_self _ (k⁻¹ : K)]
-  simp
+  rw [delta_mul_apply, haarDensity_eq_haarAverage, haarDensity_eq_haarAverage,
+    ← haarAverage_comp_mulLeft K _ k⁻¹]
+  congr 1
+  ext
+  simp [restrict_apply]
 
-/-- Right translation of a density translates its argument by the inverse. -/
+/-- Convolving a density on the right with `δ_k` translates its argument on the right by `k⁻¹`. -/
 theorem haarDensity_mul_delta (a : C(K, ℂ)) (k : K) :
     haarDensity I K a * delta (k : G) = haarDensity I K (a.comp (ContinuousMap.mulRight k⁻¹)) := by
   ext f
-  rw [mul_delta_apply, haarDensity_apply, haarDensity_apply,
-    ← integral_mul_right_eq_self _ (k⁻¹ : K)]
-  simp
+  rw [mul_delta_apply, haarDensity_eq_haarAverage, haarDensity_eq_haarAverage,
+    ← haarAverage_comp_mulRight K _ k⁻¹]
+  congr 1
+  ext
+  simp [restrict_apply]
 
 end Translation
 
