@@ -257,9 +257,9 @@ theorem IsUnramifiedOn.descend_comp {ρ' : LGroup (τ₂.comp η) K →* LGroup 
 /-- Conjugating `ρ` by a point `g` of `G₂` conjugates the induced homomorphism by `g`. So the map
 that `ρ` induces on conjugacy classes depends only on the equivalence class of `ρ`. -/
 theorem IsUnramifiedOn.descend_conj (h : IsUnramifiedOn ρ η.ker) (hη : Function.Surjective η)
-    (g : WithConv (H₂ →ₐ[k] K))
-    (h' : IsUnramifiedOn ((MulAut.conj (inl g : LGroup (τ₂.comp η) K)).toMonoidHom.comp ρ) η.ker) :
-    h'.descend hη = (MulAut.conj (inl g : LGroup τ₂ K)).toMonoidHom.comp (h.descend hη) :=
+    (g : WithConv (H₂ →ₐ[k] K)) :
+    ((isUnramifiedOn_conj_iff ((η.ker_le_comap τ₂.ker).trans_eq (τ₂.comap_ker η)) g).mpr
+      h).descend hη = (MulAut.conj (inl g : LGroup τ₂ K)).toMonoidHom.comp (h.descend hη) :=
   (IsUnramifiedOn.eq_descend _ hη (MonoidHom.ext fun x ↦ by simp)).symm
 
 end Descend
