@@ -432,8 +432,9 @@ theorem pathTubeField_sub_pathTubeField (h : IsPathTube J x y Θ)
   generalize (Θ (s, v)).2 = n at hs ⊢
   rw [hs] at hΦ ⊢
   -- The difference of the suspensions is `(0, X₁ - X₂)`, so only the slice at time `s` matters.
-  rw [hΦ.mvfderiv_prod_eq_apply_of_fst_eq_zero (fst_timeDependentSuspensionField_sub X₁ X₂ _),
-    snd_timeDependentSuspensionField_sub, pathTubeTangentCoord_def]
+  rw [hΦ.mvfderiv_prod_eq_apply_of_fst_eq_zero
+      (timeDependentSuspensionField_sub_timeDependentSuspensionField_fst X₁ X₂ _),
+    timeDependentSuspensionField_sub_timeDependentSuspensionField_snd, pathTubeTangentCoord_def]
 
 /-- The coordinates in a tube of a `C^n` field on the manifold are a `C^n` function. -/
 theorem contDiffOn_pathTubeTangentCoord_apply [IsManifold J 1 N] {n : ℕ∞} (h : IsPathTube J x y Θ)
