@@ -21,8 +21,8 @@ It keeps the left stabilizers, including the whole positive-loop group at the un
 The comparison is at the level of action categories, before sheafification or stackification.
 
 For group-valued functors, `CategoryTheory.NatTrans.twoSidedToCoset` assembles these
-comparisons into a natural transformation. Apply `isEquivalence_map_toCoset_iff`
-to its components to test for objectwise equivalence.
+comparisons into a natural transformation. Apply
+`MonoidHom.isEquivalence_map_twoSidedActToCoset_iff` to test each component.
 
 ## References
 
@@ -34,39 +34,45 @@ public section
 
 open CategoryTheory
 
-namespace TauCeti.TwoSidedAct
+namespace MonoidHom
 
-variable {H K G : Type*} [Monoid H] [Group K] [Group G] (φ : H →* G) (ψ : K →* G)
+open TauCeti
+
+variable {H K G : Type*} [Monoid H] [Group K] [Group G]
+
+section
+
+variable (φ : H →* G) (ψ : K →* G)
 
 /-- Passing to cosets of the right image is surjective on objects. -/
-theorem map_toCoset_obj_surjective :
+theorem map_twoSidedActToCoset_obj_surjective :
     letI := MulAction.compHom (G ⧸ ψ.range) φ
-    Function.Surjective (ActionCategory.map _ (toCoset φ ψ)).obj := by
+    Function.Surjective (ActionCategory.map _ (twoSidedActToCoset φ ψ)).obj := by
   let := MulAction.compHom (G ⧸ ψ.range) φ
   intro y
   obtain ⟨q, rfl⟩ := (ActionCategory.objEquiv H (G ⧸ ψ.range)).surjective y
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
   exact ⟨ActionCategory.objEquiv (H × K) (TwoSidedAct φ ψ) ⟨g⟩, by
-    rw [ActionCategory.map_obj, toCoset_apply]⟩
+    rw [ActionCategory.map_obj, twoSidedActToCoset_apply]⟩
 
 instance :
     letI := MulAction.compHom (G ⧸ ψ.range) φ
-    (ActionCategory.map _ (toCoset φ ψ)).EssSurj :=
-  Functor.essSurj_of_surj (map_toCoset_obj_surjective φ ψ)
+    (ActionCategory.map _ (twoSidedActToCoset φ ψ)).EssSurj :=
+  Functor.essSurj_of_surj (map_twoSidedActToCoset_obj_surjective φ ψ)
 
 instance :
     letI := MulAction.compHom (G ⧸ ψ.range) φ
-    (ActionCategory.map _ (toCoset φ ψ)).Full := by
+    (ActionCategory.map _ (twoSidedActToCoset φ ψ)).Full := by
   let := MulAction.compHom (G ⧸ ψ.range) φ
   refine (ActionCategory.full_map_iff _ _).2 fun x y h e ↦ ?_
-  obtain ⟨k, hk⟩ := (smul_toCoset_eq_iff φ ψ x y h).mp e
+  obtain ⟨k, hk⟩ := (smul_twoSidedActToCoset_eq_iff φ ψ x y h).mp e
   exact ⟨(h, k), rfl, hk⟩
 
 /-- The left label determines an arrow between representatives exactly when the right
 homomorphism is injective. -/
-theorem faithful_map_toCoset_iff :
+theorem faithful_map_twoSidedActToCoset_iff :
     letI := MulAction.compHom (G ⧸ ψ.range) φ
-    (ActionCategory.map _ (toCoset φ ψ)).Faithful ↔ Function.Injective ψ := by
+    (ActionCategory.map _ (twoSidedActToCoset φ ψ)).Faithful ↔ Function.Injective ψ := by
   let := MulAction.compHom (G ⧸ ψ.range) φ
   rw [ActionCategory.faithful_map_iff]
   constructor
@@ -74,28 +80,33 @@ theorem faithful_map_toCoset_iff :
     exact congrArg Prod.snd (h ⟨1⟩ (1, k) (1, k') (TwoSidedAct.ext (by simp [e])) rfl)
   · intro h x p q e hp
     have hl : p.1 = q.1 := hp
-    rw [TwoSidedAct.ext_iff, val_smul, val_smul, hl] at e
+    rw [TwoSidedAct.ext_iff, TwoSidedAct.val_smul, TwoSidedAct.val_smul, hl] at e
     exact Prod.ext hl (h (inv_injective (mul_left_cancel e)))
 
 /-- The double action presents the action category on cosets if and only if the
 right action is free. No normality of the image or injectivity on the left is needed. -/
-theorem isEquivalence_map_toCoset_iff :
+theorem isEquivalence_map_twoSidedActToCoset_iff :
     letI := MulAction.compHom (G ⧸ ψ.range) φ
-    (ActionCategory.map _ (toCoset φ ψ)).IsEquivalence ↔ Function.Injective ψ := by
+    (ActionCategory.map _ (twoSidedActToCoset φ ψ)).IsEquivalence ↔ Function.Injective ψ := by
   let := MulAction.compHom (G ⧸ ψ.range) φ
-  rw [← faithful_map_toCoset_iff φ ψ]
+  rw [← faithful_map_twoSidedActToCoset_iff φ ψ]
   exact ⟨fun h ↦ h.faithful, fun h ↦ { faithful := h }⟩
 
+end
+
 variable {H' K' G' : Type*} [Monoid H'] [Group K'] [Group G']
-  {φ ψ} {φ' : H' →* G'} {ψ' : K' →* G'}
+  (a : H →* H') (b : K →* K') (γ : G →* G')
+  {φ : H →* G} {ψ : K →* G} {φ' : H' →* G'} {ψ' : K' →* G'}
 
 /-- The comparison commutes strictly with a compatible change of all three monoids. -/
-theorem map_comp_map_toCoset (a : H →* H') (b : K →* K') (γ : G →* G')
+theorem map_comp_map_twoSidedActToCoset
     (hφ : ∀ h, γ (φ h) = φ' (a h)) (hψ : ∀ k, γ (ψ k) = ψ' (b k)) :
     letI := MulAction.compHom (G ⧸ ψ.range) φ
     letI := MulAction.compHom (G' ⧸ ψ'.range) φ'
-    ActionCategory.map _ (map a b γ hφ hψ) ⋙ ActionCategory.map _ (toCoset φ' ψ') =
-      ActionCategory.map _ (toCoset φ ψ) ⋙ ActionCategory.map _ (mapCoset a b γ hφ hψ) := by
+    ActionCategory.map _ (TwoSidedAct.map a b γ hφ hψ) ⋙
+      ActionCategory.map _ (twoSidedActToCoset φ' ψ') =
+      ActionCategory.map _ (twoSidedActToCoset φ ψ) ⋙
+        ActionCategory.map _ (mapCoset a b γ hφ hψ) := by
   let := MulAction.compHom (G ⧸ ψ.range) φ
   let := MulAction.compHom (G' ⧸ ψ'.range) φ'
   let r := a.comp (MonoidHom.fst H K)
@@ -104,14 +115,12 @@ theorem map_comp_map_toCoset (a : H →* H') (b : K →* K') (γ : G →* G')
   refine (ActionCategory.map_comp (χ := r) _ _ _).trans ?_
   refine Eq.trans ?_ (ActionCategory.map_comp (χ := r) _ _ _).symm
   exact ActionCategory.map_congr rfl fun x ↦ by
-    rw [MulActionHom.comp_apply, MulActionHom.comp_apply, toCoset_apply, val_map,
-      toCoset_apply, mapCoset_mk]
+    rw [MulActionHom.comp_apply, MulActionHom.comp_apply, twoSidedActToCoset_apply,
+      TwoSidedAct.val_map, twoSidedActToCoset_apply, mapCoset_mk]
 
-end TauCeti.TwoSidedAct
+end MonoidHom
 
 namespace CategoryTheory.NatTrans
-
-open TauCeti
 
 universe w v u
 
@@ -128,7 +137,7 @@ with transition maps induced by those of `N` and `G`. -/
   map {X Y} f := by
     letI := MulAction.compHom (G.obj X ⧸ (j.app X).hom.range) (i.app X).hom
     letI := MulAction.compHom (G.obj Y ⧸ (j.app Y).hom.range) (i.app Y).hom
-    exact ActionCategory.map _ (TwoSidedAct.mapCoset (N.map f).hom (M.map f).hom (G.map f).hom
+    exact ActionCategory.map _ ((N.map f).hom.mapCoset (M.map f).hom (G.map f).hom
       (fun n ↦ (ConcreteCategory.congr_hom (i.naturality f) n).symm)
       fun m ↦ (ConcreteCategory.congr_hom (j.naturality f) m).symm)
   map_id X := by
@@ -160,7 +169,7 @@ theorem cosetActionGroupoid_map {X Y : D} (f : X ⟶ Y) :
     letI := MulAction.compHom (G.obj X ⧸ (j.app X).hom.range) (i.app X).hom
     letI := MulAction.compHom (G.obj Y ⧸ (j.app Y).hom.range) (i.app Y).hom
     (cosetActionGroupoid i j).map f =
-      ActionCategory.map _ (TwoSidedAct.mapCoset (N.map f).hom (M.map f).hom (G.map f).hom
+      ActionCategory.map _ ((N.map f).hom.mapCoset (M.map f).hom (G.map f).hom
         (fun n ↦ (ConcreteCategory.congr_hom (i.naturality f) n).symm)
         fun m ↦ (ConcreteCategory.congr_hom (j.naturality f) m).symm) := (rfl)
 
@@ -168,15 +177,16 @@ theorem cosetActionGroupoid_map {X Y : D} (f : X ⟶ Y) :
 def twoSidedToCoset : twoSidedActionGroupoid i j ⟶ cosetActionGroupoid i j where
   app X := by
     letI := MulAction.compHom (G.obj X ⧸ (j.app X).hom.range) (i.app X).hom
-    exact ActionCategory.map _ (TwoSidedAct.toCoset (i.app X).hom (j.app X).hom)
-  naturality X Y f := TwoSidedAct.map_comp_map_toCoset (N.map f).hom (M.map f).hom (G.map f).hom
-    (fun n ↦ (ConcreteCategory.congr_hom (i.naturality f) n).symm)
-    fun m ↦ (ConcreteCategory.congr_hom (j.naturality f) m).symm
+    exact ActionCategory.map _ ((i.app X).hom.twoSidedActToCoset (j.app X).hom)
+  naturality X Y f :=
+    (N.map f).hom.map_comp_map_twoSidedActToCoset (M.map f).hom (G.map f).hom
+      (fun n ↦ (ConcreteCategory.congr_hom (i.naturality f) n).symm)
+      fun m ↦ (ConcreteCategory.congr_hom (j.naturality f) m).symm
 
 @[simp]
 theorem twoSidedToCoset_app (X : D) :
     letI := MulAction.compHom (G.obj X ⧸ (j.app X).hom.range) (i.app X).hom
     (twoSidedToCoset i j).app X =
-      ActionCategory.map _ (TwoSidedAct.toCoset (i.app X).hom (j.app X).hom) := (rfl)
+      ActionCategory.map _ ((i.app X).hom.twoSidedActToCoset (j.app X).hom) := (rfl)
 
 end CategoryTheory.NatTrans
