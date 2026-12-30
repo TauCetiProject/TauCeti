@@ -283,10 +283,13 @@ theorem exists_pos_forall_isNondegenerateFixedPt_and_surjective
     refine hu.surjective_floerSobolevOperator_of_isMorseSmale hω (contDiff_const.mul hH₂) hf'
       (hasNondegenerateCriticalPointsOn_iff.2 fun p hp hcrit ↦ ?_) (hMS' hMS) hK.isClosed ha haK
       (hind hu)
+    have hεH : (fun y ↦ ε * H y) = ε • H := by
+      ext y
+      simp
+    rw [hεH] at hcrit ⊢
     refine (isNondegenerateCriticalPoint_const_smul_iff hε.ne').2
       (hasNondegenerateCriticalPointsOn_iff.1 hM hp ?_)
-    exact (ω.hasDerivAt_const_hamiltonianVectorField_const_mul_iff hε.ne' 0).1
-      (ω.hasDerivAt_const_hamiltonianVectorField hcrit 0)
+    rwa [fderiv_const_smul_field, Pi.smul_apply, smul_eq_zero_iff_right hε.ne'] at hcrit
 
 /-- **The Floer matrix of a small autonomous Morse Hamiltonian counts gradient lines.** Let `H` be a
 smooth autonomous Hamiltonian on `F` with `∇(-H)` globally Lipschitz, for `ω = Im ⟪·, ·⟫` and the
@@ -320,9 +323,13 @@ theorem exists_pos_forall_floerMatrix_const_mul_eq_ite (hω : ∀ v w, ω v w = 
     exact ⟨⟨⟨x.val 0, (hasNondegenerateCriticalPointsOn_iff.1 hM (periodicOrbitsIn.apply_mem x 0)
       hcrit).neg⟩, periodicOrbitsIn.apply_mem x 0⟩, Subtype.ext hx.symm⟩
   · obtain ⟨L', hf', -, hflow⟩ := exists_lipschitzWith_gradient_neg_const_mul hf hε
+    have hεH : (fun y ↦ ε * H y) = ε • H := by
+      ext y
+      simp
     have hcrit (p : {p : MorseCriticalPoint (-H) // (p : F) ∈ K}) :
-        IsNondegenerateCriticalPoint (fun y ↦ ε * H y) p.val :=
-      (isNondegenerateCriticalPoint_const_smul_iff hε.ne').2
+        IsNondegenerateCriticalPoint (fun y ↦ ε * H y) p.val := by
+      rw [hεH]
+      exact (isNondegenerateCriticalPoint_const_smul_iff hε.ne').2
         (isNondegenerateCriticalPoint_neg.1 p.val.property)
     have hindex (p : F) : morseIndex (-fun y ↦ ε * H y) p = morseIndex (-H) p := by
       rw [← morseIndex_smul_of_pos hε (-H)]
