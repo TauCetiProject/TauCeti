@@ -35,6 +35,9 @@ carries `D(E')` to `D(E)` and `S(E')` to `S(E)` and so induces a pointed map `Th
 differ. A norm-preserving homeomorphism of total spaces induces a homeomorphism of Thom spaces
 (`TauCeti.thomSpaceCongr`).
 
+The Thom space is compact if the unit disc bundle is (`TauCeti.compactSpace_thomSpace`), and
+Hausdorff if the unit disc bundle is regular and Hausdorff (`TauCeti.t2Space_thomSpace`).
+
 For a real vector bundle of finite rank `r` over a Hausdorff CW complex, with inner-product fibres
 whose norm is continuous on the total space (`TauCeti.ContinuousFiberNorm`), the Thom space is a CW
 complex with one `0`-cell, the basepoint, and one `(m + r)`-cell for each `m`-cell of the base
@@ -183,6 +186,28 @@ theorem thomSpaceDesc_basepoint : thomSpaceDesc f y h (thomSpaceBasepoint F E) =
   (discSpherePair F E).ordinaryPairQuotientDesc_basepoint _ _ _
 
 end Desc
+
+/-! ### Compactness and separation -/
+
+variable (F E) in
+/-- The Thom space of a bundle with compact unit disc bundle is compact. -/
+instance compactSpace_thomSpace [CompactSpace (discBundle F E)] : CompactSpace (thomSpace F E) :=
+  haveI : CompactSpace (discSpherePair F E).fst := ‹CompactSpace (discBundle F E)›
+  (discSpherePair F E).compactSpace_ordinaryPairQuotient
+
+variable (F E) in
+/-- The Thom space of a bundle with continuous fibre norm is Hausdorff if the unit disc bundle is
+regular and Hausdorff, for instance if it is compact and Hausdorff. -/
+instance t2Space_thomSpace [T3Space (discBundle F E)] [ContinuousFiberNorm F E] :
+    T2Space (thomSpace F E) :=
+  haveI : T3Space (discSpherePair F E).fst := ‹T3Space (discBundle F E)›
+  (discSpherePair F E).t2Space_ordinaryPairQuotient (by
+    have h : range (discSpherePair F E).map =
+        {v : discBundle F E | (v : TotalSpace F E) ∈ sphereBundle F E} :=
+      Set.ext fun v : discBundle F E ↦
+        ⟨fun ⟨w, hw⟩ ↦ hw ▸ w.property, fun hv ↦ ⟨(⟨v, hv⟩ : sphereBundle F E), rfl⟩⟩
+    rw [h]
+    exact (isClosed_sphereBundle F E).preimage continuous_subtypeVal)
 
 /-! ### Functoriality -/
 
