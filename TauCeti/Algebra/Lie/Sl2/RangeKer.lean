@@ -58,8 +58,9 @@ dimension the two disjointness statements together with rank-nullity force
   span subspaces of the same dimension.
 * `IsSl2Triple.isCompl_range_ad_e_ker_ad_f` and
   `IsSl2Triple.finrank_ker_ad_e_eq_finrank_ker_ad_f`: the adjoint forms.
-* `IsSl2Triple.apply_f_e_ne_zero_of_ker_ad_e_le_span`: `κ(f, e) ≠ 0` for an invariant form `κ` with
-  `κ(f, ·) ≠ 0`, if the centralizer of `e` is spanned by `e`.
+* `IsSl2Triple.apply_f_e_ne_zero_of_ker_ad_e_le_span`: over a field of characteristic zero,
+  `κ(f, e) ≠ 0` for an invariant form `κ` on a finite-dimensional Lie algebra with `κ(f, ·) ≠ 0`, if
+  the centralizer of `e` is spanned by `e`.
 
 ## References
 
@@ -212,13 +213,14 @@ theorem isCompl_range_ad_e_ker_ad_f (t : IsSl2Triple h e f) :
   -- `ad K L` is by definition the action `toEnd K L L` of `L` on itself.
   t.isCompl_range_toEnd_e_ker_toEnd_f (M := L)
 
-/-- Let `κ` be an invariant form with `κ(f, ·) ≠ 0`. If the centralizer of `e` is spanned by `e`,
-then `κ(f, e) ≠ 0`, because `L` is the sum of `[f, L]`, which is orthogonal to `f`, and of
-`ker (ad e)`. -/
+/-- Let `(h, e, f)` be an `sl₂` triple in a finite-dimensional Lie algebra over a field of
+characteristic zero, and let `κ` be an invariant form with `κ(f, ·) ≠ 0`. If the centralizer of `e`
+is spanned by `e`, then `κ(f, e) ≠ 0`. -/
 theorem apply_f_e_ne_zero_of_ker_ad_e_le_span (t : IsSl2Triple h e f) {κ : LinearMap.BilinForm K L}
     (hκ : κ.lieInvariant L) (hf : κ f ≠ 0) (he : LinearMap.ker (ad K L e) ≤ K ∙ e) :
     κ f e ≠ 0 := by
   refine fun h0 ↦ hf (LinearMap.ext fun y ↦ ?_)
+  -- `L` is the sum of `[f, L]`, which is orthogonal to `f`, and of `ker (ad e)`.
   obtain ⟨_, ⟨z, rfl⟩, w, hw, rfl⟩ := Submodule.mem_sup.1 <|
     (t.symm.isCompl_range_ad_e_ker_ad_f (K := K)).sup_eq_top ▸ Submodule.mem_top (x := y)
   obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 (he hw)

@@ -119,13 +119,12 @@ theorem energyMomentum_add_smul (hκs : κ.IsSymm) (A B : S⸨X⸩ ⊗[k] L) {s 
         relativeLaurentSeriesDerivation k S (κ.baseChange S⸨X⸩ B (1 ⊗ₜ ρ))) := by
   have hBA : κ.baseChange S⸨X⸩ B A = κ.baseChange S⸨X⸩ A B :=
     (LinearMap.BilinForm.isSymm_baseChange S⸨X⸩ hκs).eq _ _
-  have h2 (x : S⸨X⸩) : (⅟2 : k) • (x + x) = x := by
-    rw [← two_smul k x, smul_smul, invOf_mul_self, one_smul]
   have hq : κ.baseChange S⸨X⸩ (A + s • B) (A + s • B) = κ.baseChange S⸨X⸩ A A +
       (s * κ.baseChange S⸨X⸩ A B + s * κ.baseChange S⸨X⸩ A B) := by
     simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul, hBA]
     linear_combination κ.baseChange S⸨X⸩ B B * hs
-  rw [energyMomentum_def, energyMomentum_def, hq, smul_add, h2]
+  rw [energyMomentum_def, energyMomentum_def, hq, smul_add, smul_add,
+    invOf_two_smul_add_invOf_two_smul]
   simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
     Derivation.leibniz, hs', mul_zero, add_zero]
   ring

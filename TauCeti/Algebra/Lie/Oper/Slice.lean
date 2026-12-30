@@ -13,6 +13,7 @@ import TauCeti.Algebra.Lie.BaseChange.Basic
 import TauCeti.Algebra.Lie.Sl2.Centralizer
 import TauCeti.Algebra.Ring.Invertible
 import TauCeti.LinearAlgebra.TensorProduct.Tower
+import TauCeti.RingTheory.Derivation.Basic
 
 /-!
 # The pullback of oper normal forms along a change of coordinate
@@ -231,11 +232,9 @@ theorem expGauge_connectionPullback_one_tmul_f_add (σ : B →ₐ[K] B') (v : B'
   have hhalf : δ'.logDeriv (.ofMul v) • (1 : B') ⊗ₜ[K] ((2 : K)⁻¹ • h) =
       (⅟(2 : B') * δ'.logDeriv (.ofMul v)) • 1 ⊗ₜ h := by
     rw [TensorProduct.tmul_inv_ofNat_smul, smul_smul, mul_comm]
-  have h2 : δ' ⅟(2 : B') = 0 := by
-    rw [← map_inv_ofNat (algebraMap K B') 2, Derivation.map_algebraMap]
   rw [t.connectionPullback_one_tmul_f_add, hhalf, t.expGauge_smul_one_tmul_e δ' _ hmem,
-    operPullback_def, Derivation.schwarzian_def, Derivation.leibniz, h2, smul_zero, add_zero,
-    smul_eq_mul]
+    operPullback_def, Derivation.schwarzian_def, Derivation.leibniz, Derivation.map_invOf_ofNat,
+    smul_zero, add_zero, smul_eq_mul]
   module
 
 /-- **The normal form of the pullback of a canonical representative.** For `q ∈ B ⊗ ker (ad e)`, the
@@ -338,7 +337,6 @@ theorem operLieDeriv_eq_gradedLieDeriv_sub_add (a : B) {w : B ⊗[K] 𝔤}
     rw [← lie_skew, neg_eq_zero]
     exact ExtendScalars.mem_baseChange_ker_toEnd_iff.1 (by rwa [← ad_eq_toEnd])
   have h0 : Lie.Derivation.ofDerivation 𝔤 δ ((1 : B) ⊗ₜ[K] e) = 0 := by simp
-  have h2 : δ ⅟(2 : B) = 0 := by rw [← map_inv_ofNat (algebraMap K B) 2, Derivation.map_algebraMap]
   have hfe : ⁅(1 : B) ⊗ₜ[K] f, (1 : B) ⊗ₜ[K] e⁆ = -(2 : B) • 1 ⊗ₜ ((2 : K)⁻¹ • h) := by
     rw [ExtendScalars.bracket_tmul, t.symm.lie_e_f, TensorProduct.tmul_inv_ofNat_smul]
     simp [TensorProduct.tmul_neg]
@@ -347,8 +345,8 @@ theorem operLieDeriv_eq_gradedLieDeriv_sub_add (a : B) {w : B ⊗[K] 𝔤}
   -- The two parts of the covariant derivative of `x = -(1/2) δ²(a) e`.
   have hδx : Lie.Derivation.ofDerivation 𝔤 δ (-(⅟(2 : B) * δ (δ a)) • (1 : B) ⊗ₜ[K] e) =
       -((⅟(2 : B) * δ (δ (δ a))) • (1 : B) ⊗ₜ[K] e) := by
-    simp only [neg_smul, map_neg, Lie.Derivation.ofDerivation_leibniz, h0, Derivation.leibniz, h2,
-      smul_zero, mul_zero, zero_add, add_zero, smul_eq_mul]
+    simp only [neg_smul, map_neg, Lie.Derivation.ofDerivation_leibniz, h0, Derivation.leibniz,
+      Derivation.map_invOf_ofNat, smul_zero, mul_zero, zero_add, add_zero, smul_eq_mul]
   have hlie : ⁅1 ⊗ₜ f + w, -(⅟(2 : B) * δ (δ a)) • (1 : B) ⊗ₜ[K] e⁆ =
       δ (δ a) • (1 : B) ⊗ₜ[K] ((2 : K)⁻¹ • h) := by
     simp only [lie_smul, add_lie, hwe, hfe, add_zero, smul_smul, hs]
@@ -387,7 +385,6 @@ theorem operLieDeriv_commutator (a b : B) (q : B ⊗[K] 𝔤) :
     gradedLieDeriv ((2 : K)⁻¹ • h) δ a (t.operLieDeriv δ b q) -
         gradedLieDeriv ((2 : K)⁻¹ • h) δ b (t.operLieDeriv δ a q) =
       t.operLieDeriv δ (a * δ b - b * δ a) q := by
-  have h2 : δ ⅟(2 : B) = 0 := by rw [← map_inv_ofNat (algebraMap K B) 2, Derivation.map_algebraMap]
   have he : ⁅(1 : B) ⊗ₜ[K] ((2 : K)⁻¹ • h), (1 : B) ⊗ₜ[K] e⁆ = 1 ⊗ₜ e := by
     rw [ExtendScalars.bracket_tmul, one_mul, smul_lie, t.lie_h_e_nsmul,
       TensorProduct.tmul_inv_ofNat_smul, two_nsmul, TensorProduct.tmul_add, ← two_smul B,
@@ -396,7 +393,7 @@ theorem operLieDeriv_commutator (a b : B) (q : B ⊗[K] 𝔤) :
   rw [operLieDeriv_def, operLieDeriv_def, operLieDeriv_def, map_sub, map_sub, sub_sub_sub_comm,
     gradedLieDeriv_commutator]
   simp only [gradedLieDeriv_apply, Lie.Derivation.ofDerivation_leibniz, lie_smul, he, hconst,
-    Derivation.leibniz, map_sub, map_add, h2, smul_eq_mul]
+    Derivation.leibniz, Derivation.map_invOf_ofNat, map_sub, map_add, smul_eq_mul]
   module
 
 /-- **The infinitesimal pullback in homogeneous coordinates.** The coordinate `u i` of an
