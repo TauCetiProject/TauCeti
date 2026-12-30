@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.MvPowerSeries.Substitution
 public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.Topology.MetricSpace.Ultra.Basic
+public import TauCeti.RingTheory.MvPowerSeries.CopySubst
 import Mathlib.Algebra.BigOperators.Fin
 import TauCeti.RingTheory.MvPowerSeries.MonomialSelection
 import TauCeti.RingTheory.MvPowerSeries.Rescale
@@ -21,13 +22,19 @@ the product of the norms records a lower bound without having to take the logari
 This formulation lets valuation bounds from independent blocks of copies be combined.
 In an ultrametric ring with `‖1‖ = 1`, a positive lower bound on a coefficient norm of a
 product of copies rescaled by scalars in the closed unit ball yields a witness for the
-unrescaled copies at the same multidegree. For integral multipliers in substituted
-coordinates, it suffices to test monomials of bounded combined degree
+unrescaled copies at the same multidegree. Over a seminormed ultrametric commutative ring,
+substitute each variable of each factor in a nonempty family of multiplied copies by a linear
+combination of finitely many copies of that variable, using scalars of norm at most one. A
+coefficient norm lower bound for the product of the substituted factors gives a witness at the
+degree obtained by adding the exponents of the copies of each variable. For integral multipliers
+in substituted coordinates, it suffices to test monomials of bounded combined degree
 (`MvPowerSeries.hasCoeffNormProductGE_iff_exists_monomials`).
+
+## References
 
 The statements use the coefficient-witness formulation of `New.CMLattice.LeastValLE`,
 `New.CMLattice.LeastValLE.add`, `New.CMLattice.LeastValLE.exists_monomial` and
-`New.CMLattice.leastValLE_of_rescale` in
+`New.CMLattice.leastValLE_of_rescale` and `New.CMLattice.leastValLE_of_copySubst` in
 `grh/src/New/Derivatives/Sharpness/LeastValuation.lean` of [grh-lean] (revision `72fead1`).
 
 [grh-lean]: https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh
@@ -119,6 +126,21 @@ theorem HasCoeffNormProductGE.of_le_nnNorm_coeff_prod_rescale [IsUltrametricDist
     obtain ⟨α, hα, hb⟩ := TauCeti.exists_le_prod_nnNorm_coeff_of_le_nnNorm_coeff_prod_rescale
       (fun i ↦ (H i : MvPowerSeries σ R) * Θ) Finset.univ_nonempty a (fun i _ ↦ ha i) h
     exact hasCoeffNormProductGE_iff.mpr ⟨H, α, hα, hb⟩
+
+/-- Take at least one copy of `Θ`, each with an allowed multiplier `H i`, in a seminormed
+ultrametric commutative ring. If all entries of the copy substitution `a` have norm at most one,
+then a lower bound `r` for the norm of the coefficient at `γ` in the product of the substituted
+factors gives a witness with bound `r` at the degree obtained by summing the exponents of the
+finitely many copies of each variable. -/
+theorem HasCoeffNormProductGE.of_le_nnNorm_coeff_prod_copySubst {K : Type*} [Fintype K]
+    [IsUltrametricDist R] (hn : 0 < n) (H : Fin n → S) (a : Fin n → K → R)
+    (ha : ∀ i k, ‖a i k‖₊ ≤ 1) {γ : σ × K →₀ ℕ}
+    (h : r ≤ ‖coeff γ (∏ i, copySubst (a i) ((H i : MvPowerSeries σ R) * Θ))‖₊) :
+    Θ.HasCoeffNormProductGE S n (γ.mapDomain Prod.fst) r := by
+  have ht : (Finset.univ : Finset (Fin n)).Nonempty := ⟨⟨0, hn⟩, Finset.mem_univ _⟩
+  obtain ⟨α, hα, hr⟩ := TauCeti.exists_le_prod_nnNorm_coeff_of_le_nnNorm_coeff_prod_copySubst
+    (fun i ↦ (H i : MvPowerSeries σ R) * Θ) ht a (fun i _ ↦ ha i) h
+  exact hasCoeffNormProductGE_iff.mpr ⟨H, α, hα, hr⟩
 
 /-- Integral multipliers can be replaced by monomials without decreasing the product
 bound. The monomials need not belong to the original set of allowed multipliers. -/

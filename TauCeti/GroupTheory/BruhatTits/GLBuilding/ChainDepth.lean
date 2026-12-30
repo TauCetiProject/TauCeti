@@ -8,8 +8,9 @@ module
 public import Mathlib.Basic.Real.Basic
 public import TauCeti.GroupTheory.BruhatTits.LatticeClass
 import Mathlib.Order.Int.LeastGreatest
-import Mathlib.RingTheory.Filtration
 import TauCeti.Algebra.Module.Lattice.LengthIndex
+import TauCeti.Order.Chain
+import TauCeti.RingTheory.Ideal.KrullIntersection
 
 /-!
 # Vector values in a graded lattice chain
@@ -22,14 +23,15 @@ decreasing grading then recovers each lattice as the set of vectors of value at 
 
 * `IsChain.exists_isLeast_mem_of_isFullLattice` finds the least member containing a nonzero
   vector by maximizing a length index.
-* `IsChain.exists_latticeDepth` gives a function with these grades as its nonzero vector values
-  and value `⊤` at zero, and proves the membership criterion.
+* `IsChain.exists_forall_mem_iff_grade_le` recovers each member as the closed ball at its grade.
+  The value at zero is `⊤`.
 
 ## References
 
 * F. Bruhat and J. Tits, *Schémas en groupes et immeubles des groupes classiques sur un corps
   local*, Bull. Soc. Math. France 112 (1984), §§1.8–1.9, pp. 267–268.
-* `Ideal.iInf_pow_smul_eq_bot_of_isLocalRing` gives separation in a finite module.
+* `Submodule.FG.eq_zero_of_forall_mem_ideal_pow_smul` separates a finitely generated
+  submodule by powers of the maximal ideal.
 * `Submodule.lengthIndex_anti_right`, `Submodule.lengthIndex_add_lengthIndex` and
   `Submodule.lengthIndex_pos_of_lt` compare the indices of full lattices.
 * OpenAI Codex assisted with the formalization.
@@ -57,21 +59,18 @@ theorem IsChain.exists_isLeast_mem_of_isFullLattice (hC : IsChain (· ≤ ·) C)
   let A := a⁻¹ • N
   have hA := hs a⁻¹ N hN
   have hxA : x ∈ (A : Submodule O V) := by
+    have ha : a • x = r • x := by
+      simp only [a, Units.smul_def, Units.val_mk0, IsScalarTower.algebraMap_smul]
+    simp only [A, SubMulAction.val_smul]
     refine (mem_smul_pointwise_iff_exists x a⁻¹ (N : Submodule O V)).2 ⟨r • x, hrx, ?_⟩
-    rw [← IsScalarTower.algebraMap_smul K r x]
-    exact inv_smul_smul a x
-  have := Module.Finite.of_fg (IsLattice.fg K (A : Submodule O V))
+    rw [← ha, inv_smul_smul]
   obtain ⟨ϖ, π, hϖ, hπ, _⟩ := exists_units_maximalIdeal_smul_eq O K V
   have hex : ∃ n : ℕ, x ∉ (π ^ n • A : fullLattices O K V).val := by
     by_contra! hall
-    let y : (A : Submodule O V) := ⟨x, hxA⟩
-    have hy : y ∈ ⨅ n : ℕ, maximalIdeal O ^ n • (⊤ : Submodule O (A : Submodule O V)) := by
-      refine (mem_iInf _).2 fun n ↦ (mem_smul_top_iff _ _ y).2 ?_
-      rw [maximalIdeal_pow_smul_eq_units_pow_smul hϖ hπ]
-      exact hall n
-    rw [Ideal.iInf_pow_smul_eq_bot_of_isLocalRing _ (maximalIdeal.isMaximal O).ne_top,
-      mem_bot] at hy
-    exact hx (congrArg Subtype.val hy)
+    refine hx ((IsLattice.fg K (A : Submodule O V)).eq_zero_of_forall_mem_ideal_pow_smul
+      (ringJacobson_eq_maximalIdeal O).symm.le fun n ↦ ?_)
+    rw [maximalIdeal_pow_smul_eq_units_pow_smul hϖ hπ]
+    simpa only [SubMulAction.val_smul] using hall n
   obtain ⟨n, hn⟩ := hex
   let B := π ^ n • A
   have hB := hs (π ^ n) A hA
@@ -100,7 +99,7 @@ theorem IsChain.exists_isLeast_mem_of_isFullLattice (hC : IsChain (· ≤ ·) C)
 lattices over a discrete valuation ring, there is a function `α` taking zero to `⊤` and each
 nonzero vector to the grade of its least containing member. For every member `L`, membership
 is equivalent to having value at least `c L`. -/
-theorem IsChain.exists_latticeDepth (hC : IsChain (· ≤ ·) C)
+theorem IsChain.exists_forall_mem_iff_grade_le (hC : IsChain (· ≤ ·) C)
     (hne : C.Nonempty) (hs : ∀ a : Kˣ, ∀ L ∈ C, a • L ∈ C)
     (c : fullLattices O K V → ℝ) (hc : StrictAntiOn c C) :
     ∃ α : V → WithTop ℝ, α 0 = ⊤ ∧
@@ -117,10 +116,7 @@ theorem IsChain.exists_latticeDepth (hC : IsChain (· ≤ ·) C)
     exact iff_of_true (zero_mem _) (by simp)
   simp only [dite_eq_right hx, WithTop.coe_le_coe]
   have hmin := hL x hx
-  refine ⟨fun hm ↦ hc.antitoneOn hmin.1.1 hM (hmin.2 ⟨hM, hm⟩), ?_⟩
-  intro hgrade
-  rcases hC.total hmin.1.1 hM with h | h
-  · exact h hmin.1.2
-  by_contra hm
-  have hlt : M < L x hx := lt_of_le_not_ge h fun hle ↦ hm (hle hmin.1.2)
-  exact (hc hM hmin.1.1 hlt).not_ge hgrade
+  have hmem : x ∈ (M : Submodule O V) ↔ L x hx ≤ M :=
+    ⟨fun hm ↦ hmin.2 ⟨hM, hm⟩, fun h ↦ h hmin.1.2⟩
+  simpa only [Function.comp_apply, OrderDual.toDual_le_toDual] using
+    hmem.trans (hC.le_iff_le_of_strictMonoOn hc.dual_right hmin.1.1 hM)

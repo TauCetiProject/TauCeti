@@ -50,6 +50,8 @@ integral holds for `𝐅` on its whole domain.
   of its series, for every `z` if `p ≤ q` and for `‖z‖ < 1` if `p = q + 1`.
 * `Complex.regularizedGeneralizedHypergeometric_eventuallyEq`: near each point of the open unit
   disk, `𝐅(𝐚; 𝐛; ·)` is Mathlib's series, for all parameters.
+* `Complex.regularizedGeneralizedHypergeometric_apply_zero`,
+  `Complex.generalizedHypergeometric_apply_zero`: the values at `0`.
 * `Complex.regularizedGeneralizedHypergeometric_eq_eulerIntegral`: Euler's integral (DLMF 16.5.2)
   for `𝐅` on its domain, when `p ≤ q + 1`.
 
@@ -228,6 +230,24 @@ theorem regularizedGeneralizedHypergeometric_eventuallyEq {a b : Multiset ℂ} {
   · exact eventually_of_mem (Metric.isOpen_ball.mem_nhds (mem_ball_zero_iff.2 hz))
       (isPrincipalContinuation_regularizedGeneralizedHypergeometric h.le).eqOn_ball
   · rw [funext (regularizedGeneralizedHypergeometric_of_card_ne h)]
+
+/-- The value at `0`, for all parameters: `𝐅(𝐚; 𝐛; 0) = Γ(b₁)⁻¹ ⋯ Γ(b_q)⁻¹`. -/
+@[simp]
+theorem regularizedGeneralizedHypergeometric_apply_zero (a b : Multiset ℂ) :
+    regularizedGeneralizedHypergeometric a b 0 = (b.map fun x => (Gamma x)⁻¹).prod := by
+  rw [(regularizedGeneralizedHypergeometric_eventuallyEq (by simp)).eq_of_nhds,
+    regularizedHGFun_zero]
+  simp [regularizedHGFunCoeff, Multiset.prod_map_inv]
+
+/-- The value at `0`: `F(𝐚; 𝐛; 0) = 1` when no lower parameter lies in `{0, −1, −2, …}`. -/
+@[simp]
+theorem generalizedHypergeometric_apply_zero (a : Multiset ℂ) {b : Multiset ℂ}
+    (hb : ∀ x ∈ b, ∀ k : ℕ, x ≠ -k) : generalizedHypergeometric a b 0 = 1 := by
+  rw [generalizedHypergeometric_def, regularizedGeneralizedHypergeometric_apply_zero,
+    ← Multiset.prod_map_mul]
+  exact Multiset.prod_eq_one fun y hy => by
+    obtain ⟨x, hx, rfl⟩ := Multiset.mem_map.1 hy
+    exact mul_inv_cancel₀ (Gamma_ne_zero (hb x hx))
 
 /-- **Euler's integral** (DLMF 16.5.2) in regularized form: when there is at most one more upper
 than lower parameter and `0 < Re a₀ < Re b₀`,
