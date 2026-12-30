@@ -90,18 +90,21 @@ namespace TauCeti
 /-- **The second-order expansion of `(1 + x) ^ p`.** For a prime `p`,
 `(1 + x) ^ p = 1 + p x + x ^ p + p x ^ 2 w` for some `w`: every binomial coefficient `C(p, k)` with
 `0 < k < p` is divisible by `p`, and the terms with `2 ≤ k < p` carry `x ^ 2`. -/
-theorem exists_one_add_pow_prime_eq (hp : p.Prime) (x : A) :
+theorem exists_one_add_pow_prime_eq {A : Type*} [Semiring A] (hp : p.Prime) (x : A) :
     ∃ w, (1 + x) ^ p = 1 + p * x + x ^ p + p * x ^ 2 * w := by
+  have hsum : ∑ k ∈ (Finset.Ioo 0 p).erase 1, x ^ (k - 1) * ((p.choose k / p : ℕ) : A) =
+      x * ∑ k ∈ (Finset.Ioo 0 p).erase 1, x ^ (k - 2) * ((p.choose k / p : ℕ) : A) := by
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun k hk ↦ ?_
+    simp only [Finset.mem_erase, Finset.mem_Ioo] at hk
+    rw [show k - 1 = k - 2 + 1 by omega, pow_succ', mul_assoc]
   refine ⟨∑ k ∈ (Finset.Ioo 0 p).erase 1, x ^ (k - 2) * ((p.choose k / p : ℕ) : A), ?_⟩
   rw [add_comm 1 x, (Commute.one_right x).add_pow_prime_eq hp,
-    ← Finset.add_sum_erase _ _ (by simp [hp.one_lt] : 1 ∈ Finset.Ioo 0 p), Finset.mul_sum]
+    ← Finset.add_sum_erase _ _ (by simp [hp.one_lt] : 1 ∈ Finset.Ioo 0 p)]
   simp only [one_pow, mul_one, Nat.choose_one_right, Nat.div_self hp.pos, Nat.sub_self, pow_zero,
-    Nat.cast_one, mul_add, Finset.mul_sum]
-  rw [Finset.sum_congr rfl fun k hk ↦ ?_]
-  · abel
-  simp only [Finset.mem_erase, Finset.mem_Ioo] at hk
-  rw [show k - 1 = k - 2 + 1 by omega, pow_succ', sq]
-  simp only [mul_assoc]
+    Nat.cast_one]
+  rw [hsum, mul_add, mul_one, sq, ← mul_assoc, ← mul_assoc]
+  abel
 
 /-- **The `p`-th power of a perturbation of `1`.** If `x ^ 2 = (c p) • y` in a ring and `p > 3`
 is prime, then `(1 + x) ^ p = 1 + p • x + (c p²) • w` for some `w`: in the third-order binomial

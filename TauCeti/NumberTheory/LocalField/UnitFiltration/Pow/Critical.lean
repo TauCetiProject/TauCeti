@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Pow.Basic
 import Mathlib.Algebra.Polynomial.Roots
 import TauCeti.Algebra.Ring.SubOnePow
+import TauCeti.GroupTheory.Index.NSmul
 import TauCeti.NumberTheory.LocalField.UnitFiltration.Graded
 import TauCeti.NumberTheory.LocalField.UnitFiltration.Uniformizer
 import TauCeti.NumberTheory.LocalField.PowerSubgroup.Units
@@ -251,31 +252,20 @@ theorem relIndex_map_powMonoidHom_unitFiltration_eq_natCard (hp : p.Prime) (hpK 
   rw [Subgroup.relIndex, hcomap, Subgroup.index_comap_of_surjective _
     (QuotientGroup.mk'_surjective _), hindex, hker]
 
-/-- At depth zero, the index of `U(K,0) ^ p` in `U(K,0)` is `#μ_p(K)` when `v_K(p) = 0`. -/
+/-- At depth zero, the index of `U(K,0) ^ p` in `U(K,0)` is at most `#μ_p(K) ≤ p` when
+`v_K(p) = 0`, by `TauCeti.card_integerUnitPowerClasses`. -/
 private theorem relIndex_map_powMonoidHom_unitFiltration_zero_le (hp : p.Prime)
     (hpK : (p : K) ≠ 0) (he : natCastValuation K p hpK = 0) :
     ((unitFiltration K 0).map (powMonoidHom p)).relIndex (unitFiltration K 0) ≤ p := by
-  set E := unitFiltrationZeroEquivIntegerUnits (K := K)
-  have hcomap : ((unitFiltration K 0).map (powMonoidHom p)).subgroupOf (unitFiltration K 0) =
-      (powMonoidHom p : 𝒪[K]ˣ →* 𝒪[K]ˣ).range.comap E.toMonoidHom := by
-    ext x
-    simp only [Subgroup.mem_subgroupOf, Subgroup.mem_comap, Subgroup.mem_map, MonoidHom.mem_range,
-      powMonoidHom_apply, MulEquiv.coe_toMonoidHom]
-    constructor
-    · rintro ⟨z, hz, hzx⟩
-      exact ⟨E ⟨z, hz⟩, by rw [← map_pow]; exact congrArg E (Subtype.ext hzx)⟩
-    · rintro ⟨v, hv⟩
-      refine ⟨(E.symm v : Kˣ), (E.symm v).property, ?_⟩
-      have h : E.symm v ^ p = x := E.injective (by rw [map_pow, MulEquiv.apply_symm_apply, hv])
-      exact congrArg Subtype.val h
-  rw [Subgroup.relIndex, hcomap, Subgroup.index_comap_of_surjective _ E.surjective,
-    Subgroup.index_eq_card, card_integerUnitPowerClasses hpK, he, pow_zero, mul_one]
+  rw [Subgroup.relIndex, Subgroup.subgroupOf_map_powMonoidHom_eq_range,
+    unitFiltrationZeroEquivIntegerUnits.index_range_powMonoidHom p, Subgroup.index_eq_card,
+    card_integerUnitPowerClasses hpK, he, pow_zero, mul_one]
   have : NeZero p := ⟨hp.ne_zero⟩
   exact card_rootsOfUnity K p
 
 /-- **`p`-th powers have index at most `p` at the critical depth.** If `(p - 1) i = v_K(p)`, then
 `[U(K, p i) : U(K,i) ^ p] ≤ p`. At `i = 0`, where `p` is prime to the residue characteristic, the
-index is the number of `p`-th roots of unity in `K`. -/
+index is at most the number of `p`-th roots of unity in `K`, which is at most `p`. -/
 theorem relIndex_map_powMonoidHom_unitFiltration_le (hp : p.Prime) (hpK : (p : K) ≠ 0) {i : ℕ}
     (hi : (p - 1) * i = natCastValuation K p hpK) :
     ((unitFiltration K i).map (powMonoidHom p)).relIndex (unitFiltration K (p * i)) ≤ p := by

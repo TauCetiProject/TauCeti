@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LocalField.UnitFiltration.Pow.Critical
+public import TauCeti.NumberTheory.LocalField.UnitFiltration.Pow.Basic
 
 import TauCeti.NumberTheory.LocalField.UnitFiltration.Graded
+import TauCeti.NumberTheory.LocalField.UnitFiltration.Pow.Critical
 import TauCeti.RingTheory.Valuation.Irreducible
 
 /-!
