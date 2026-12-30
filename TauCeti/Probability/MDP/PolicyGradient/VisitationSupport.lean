@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.MDP.PolicyGradient.Value
+import TauCeti.LinearAlgebra.Matrix.Block
 
 /-!
 # The support of the visitation vector
@@ -36,8 +37,9 @@ for every set.
   entries, `d^σ_μ` vanishes wherever `d^π_μ` does, for every weight table `σ`.
 * `MDP.objective_eq_of_eqOn`: two policies that agree at the states charged by `d^π_ρ` have the
   same averaged value `V^π(ρ) = V^σ(ρ)`.
-* `MDP.advantage_eq_of_eqOn`: two policies that agree on a set `R` that no action leaves have the
-  same values and advantages at the states of `R`.
+* `MDP.policyValue_eqOn_of_eqOn`, `MDP.advantage_eq_of_eqOn`: two policies that agree on a set `R`
+  have the same values, respectively advantages, at the states of `R`; for the values `R` must not
+  be left by `γ P^π`, for the advantages by any action after discounting.
 -/
 
 public section
@@ -51,21 +53,6 @@ namespace TauCeti.MDP
 
 variable {S A : Type*} [Fintype A] [Fintype S] [DecidableEq S] {M : MDP S A} {γ : ℝ≥0}
   {π σ : S → A → ℝ}
-
-omit [DecidableEq S] in
-/-- If the row vector `v ᵥ* B` vanishes off a set `R` of states and `B` has no entry from `R` to
-its complement, then the restriction of `v` to the complement of `R` is annihilated by the block
-of `B` on the complement. -/
-private theorem vecMul_toBlock_compl_eq_zero {α : Type*} [NonUnitalNonAssocSemiring α]
-    {R : Set S} [DecidablePred (· ∈ R)] {B : Matrix S S α} {v : S → α}
-    (hB : ∀ s ∈ R, ∀ s' ∉ R, B s s' = 0) (hv : ∀ s' ∉ R, (v ᵥ* B) s' = 0) :
-    (fun i : {s // s ∉ R} ↦ v i) ᵥ* B.toBlock (· ∉ R) (· ∉ R) = 0 := funext fun j ↦ by
-  have h := hv j j.property
-  simp only [vecMul, dotProduct] at h
-  -- The terms with an index in `R` vanish, leaving the sum over the complement.
-  rw [← Fintype.sum_subtype_add_sum_subtype (· ∈ R),
-    Fintype.sum_eq_zero _ fun i ↦ by simp [hB i i.property j j.property], zero_add] at h
-  simpa [vecMul, dotProduct, toBlock_apply] using h
 
 /-- If a weight vector `μ` vanishes off a set `R` of states, and the discounted transition matrix
 `γ P^π` of a weight table has no entry from `R` to its complement, then the visitation vector
@@ -92,8 +79,11 @@ theorem support_visitation_subset {μ : S → ℝ} {R : Set S} (hμ : Function.s
   -- The visitation vector solves `d B = (1 - γ) μ`; off `R` this reads `d_c B_cc = 0`.
   have heq : M.visitation γ μ π ᵥ* B = (1 - (γ : ℝ)) • μ := by
     rw [visitation_def, smul_vecMul, vecMul_vecMul, Ring.inverse_mul_cancel _ hu, vecMul_one]
-  have hzero := eq_zero_of_vecMul_eq_zero hdet <| vecMul_toBlock_compl_eq_zero hB fun s' hs' ↦ by
-    rw [heq, Pi.smul_apply, Function.notMem_support.1 fun h ↦ hs' (hμ h), smul_zero]
+  have hzero := eq_zero_of_vecMul_eq_zero hdet <|
+    (vecMul_toBlock_of_apply_eq_zero _ B _ _ fun s s' hs hs' ↦ hB s (not_not.1 hs) s' hs').trans
+      (funext fun s' ↦ by
+        rw [heq, Pi.smul_apply, Function.notMem_support.1 fun h ↦ s'.property (hμ h), smul_zero,
+          Pi.zero_apply])
   intro s hs
   by_contra hsR
   exact hs (congrFun hzero ⟨s, hsR⟩)

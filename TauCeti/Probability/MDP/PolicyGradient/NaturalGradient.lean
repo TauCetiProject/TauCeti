@@ -38,11 +38,13 @@ solution of the normal equation without changing the resulting softmax policy. N
 at the other states.
 
 The *natural policy gradient iterates* `θ_t` start at the zero table, whose softmax policy is
-uniform. A softmax policy plays every action, so its visitation vector charges every state that
-any policy's visitation vector charges (`TauCeti.MDP.support_visitation_subset_support_visitation`),
-and these states form a set that no action leaves. On that set the softmax policies of the
-iterates are the iterates of the multiplicative-weights step from the uniform policy, and the
-values there, hence the averaged values `V(ρ)`, are those of the multiplicative-weights iterates.
+uniform. Assume a discount `γ < 1` and a nonnegative weight vector `ρ ≥ 0`. A softmax policy plays
+every action, so its visitation vector charges every state that any policy's visitation vector
+charges (`TauCeti.MDP.support_visitation_subset_support_visitation`), and these states form a set
+that no action leaves after discounting (for `γ = 0` this is no condition). On that set the
+softmax policies of the iterates are the iterates of the multiplicative-weights step from the
+uniform policy, and the values there, hence the averaged values `V(ρ)`, are those of the
+multiplicative-weights iterates.
 The convergence rate of the multiplicative-weights iterates
 (`TauCeti.MDP.objective_sub_objective_iterate_mwStep_uniform_le`) therefore applies to natural
 policy gradient.
@@ -322,7 +324,8 @@ theorem softmaxPolicy_npgIterate_eq_iterate_mwStep (hγ : γ < 1) {ρ : S → �
   have hu : IsChannel u := hu₀ ▸ isChannel_softmaxPolicy 0
   have hupos : ∀ s a, 0 < u s a := hu₀ ▸ softmaxPolicy_pos 0
   -- The states charged by the visitation vector of the uniform policy form a set `R` that no
-  -- action leaves, and every softmax policy charges each of them.
+  -- action leaves after discounting (for `γ = 0` this is no condition), and every softmax policy
+  -- charges each of them.
   set R := Function.support (M.visitation γ ρ u)
   have hR : ∀ s ∈ R, ∀ a, ∀ s' ∉ R, (γ : ℝ) * (M.trans s a s').toReal = 0 :=
     fun s hs a s' hs' ↦ mul_trans_eq_zero_of_visitation_eq_zero hγ hu hρ hs
