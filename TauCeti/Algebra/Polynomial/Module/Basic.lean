@@ -9,6 +9,8 @@ public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.Algebra.Polynomial.Module.Basic
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import Mathlib.Algebra.Polynomial.Module.TensorProduct
+import Mathlib.Algebra.Polynomial.Roots
+import Mathlib.LinearAlgebra.Basis.VectorSpace
 
 /-!
 # Coefficients and evaluation of polynomial modules
@@ -48,6 +50,8 @@ This file records facts on the polynomial module `PolynomialModule R M` of an `R
   its components (`PolynomialModule.exists_sum_map_lof_comp_component_eq`).
 * For a family of submodules `P` of `M`, every coefficient of a monomial `m tⁿ` with `m ∈ P n`
   lies in the corresponding member of the family (`PolynomialModule.coeff_single_mem`).
+* Over a field, a polynomial vector whose values at infinitely many points lie in a subspace takes
+  all its values in that subspace (`PolynomialModule.eval_mem_of_infinite`).
 -/
 
 public section
@@ -222,5 +226,20 @@ theorem fintypeLinearCombination_single_zero_surjective {ι : Type*} [Fintype ι
     ← span_single_zero_image_eq_top hm, ← Set.range_comp']
 
 end Span
+
+/-- Over a field `K`, let `x` be a polynomial with coefficients in a vector space `V` and `W` a
+subspace of `V`. If the values of `x` at the points of an infinite subset of `K` lie in `W`, then
+all its values do. -/
+theorem eval_mem_of_infinite {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+    {x : PolynomialModule K V} {W : Submodule K V} {S : Set K} (hS : S.Infinite)
+    (h : ∀ t ∈ S, eval t x ∈ W) (t : K) : eval t x ∈ W := by
+  by_contra ht
+  -- A linear form vanishing on `W` but not at the value at `t` turns `x` into a polynomial.
+  obtain ⟨φ, hφt, hφ⟩ := Submodule.exists_le_ker_of_notMem ht
+  have he (r : K) : (equivPolynomial (map K φ x)).eval r = φ (eval r x) := by
+    simpa using eval_map K φ x r
+  have h0 : equivPolynomial (map K φ x) = 0 :=
+    Polynomial.eq_zero_of_infinite_isRoot _ <| hS.mono fun r hr ↦ (he r).trans (hφ (h r hr))
+  exact hφt (by rw [← he, h0, Polynomial.eval_zero])
 
 end PolynomialModule

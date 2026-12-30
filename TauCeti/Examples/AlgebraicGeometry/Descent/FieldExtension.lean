@@ -11,7 +11,6 @@ import TauCeti.AlgebraicGeometry.Descent.Galois
 import TauCeti.AlgebraicGeometry.Descent.QuasiCompact
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 import TauCeti.Analysis.Complex.FieldEmbedding
-import TauCeti.FieldTheory.IsAlgClosed.Automorphism
 import TauCeti.RingTheory.Etale.Torsor.Basic
 
 /-!

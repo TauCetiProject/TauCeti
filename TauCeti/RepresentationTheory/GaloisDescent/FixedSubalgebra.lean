@@ -20,10 +20,11 @@ not necessarily commutative, and let `act` be an action of `L ≃ₐ[k] L` on `A
 automorphisms that is semilinear over `L`: `act σ (a • x) = σ a • act σ x`. Let `S` be a
 `k`-subalgebra of `A`. The scalar extension `L ⊗[k] S → A` of the inclusion sends `a ⊗ x` to
 `a • x`. It is surjective when `S` contains the fixed points and the automorphism group of `L/k` is
-finite (`span_invariants_eq_top`). It is injective when `act` fixes `S` pointwise, `k` is a field
-and `k` is the fixed field of `L ≃ₐ[k] L`, for instance when `L/k` is a finite or infinite Galois
-extension (`liftBaseChange_injective_of_invariant`). So over a finite Galois extension the fixed
-subalgebra `S` exhibits `A` as its base change, and the map is an equivalence of `L`-algebras.
+finite (`span_invariants_eq_top`). It is injective when `act` fixes `S` pointwise and `k` is the
+fixed field of `L ≃ₐ[k] L`, for instance when `L/k` is a finite or infinite Galois extension
+(`liftBaseChange_injective_of_invariant`); here `L ≃ₐ[k] L` can be replaced by any group acting on
+`L` with fixed field `k`. So over a finite Galois extension the fixed subalgebra `S` exhibits `A` as
+its base change, and the map is an equivalence of `L`-algebras.
 
 ## Main definitions
 
@@ -76,20 +77,20 @@ end CommRing
 variable {k L A : Type*} [Field k] [Field L] [Algebra k L] [Ring A] [Algebra k A]
 variable [Algebra L A] [IsScalarTower k L A]
 
-/-- Let `A` be an `L`-algebra and let `act` be an action of `L ≃ₐ[k] L` on `A` by `k`-algebra
-automorphisms that is semilinear over `L`, and let `S` be a `k`-subalgebra whose elements `act`
-fixes. If `k` is the fixed field of `L ≃ₐ[k] L`, for instance if `L/k` is a Galois extension,
-possibly infinite, then the scalar extension `L ⊗[k] S → A` of the inclusion is injective. -/
+/-- Let a group `G` act on `L` with fixed field `k`, for instance the group of automorphisms of a
+Galois extension `L/k`, possibly infinite. Let `A` be an `L`-algebra, let `act` be an action of `G`
+on `A` by `k`-algebra automorphisms that is semilinear over `L`, and let `S` be a `k`-subalgebra
+whose elements `act` fixes. Then the scalar extension `L ⊗[k] S → A` of the inclusion is
+injective. -/
 theorem _root_.MonoidHom.liftEquiv_fixedSubalgebra_injective
-    [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
-    (act : (L ≃ₐ[k] L) →* (A ≃ₐ[k] A))
-    (hact : ∀ σ (a : L) x, act σ (a • x) = σ a • act σ x)
+    {G : Type*} [Group G] [MulSemiringAction G L] [Algebra.IsInvariant k L G]
+    (act : G →* (A ≃ₐ[k] A)) (hact : ∀ σ (a : L) x, act σ (a • x) = (σ • a) • act σ x)
     (S : Subalgebra k A) (hS : ∀ x ∈ S, ∀ σ, act σ x = x) :
     Function.Injective (AlgHom.liftEquiv k L S A S.val) := by
   have h := liftBaseChange_injective_of_invariant (ρ := act.toRepresentation)
     (f := S.val.toLinearMap) Subtype.val_injective fun σ a x ↦ by
       rw [MonoidHom.toRepresentation_apply, AlgHom.toLinearMap_apply, Subalgebra.coe_val, hact,
-        hS x x.property σ, AlgEquiv.smul_def]
+        hS x x.property σ]
   rwa [← AlgHom.liftEquiv_toLinearMap] at h
 
 variable [FiniteDimensional k L] [IsGalois k L]
@@ -104,7 +105,8 @@ theorem _root_.MonoidHom.isBaseChange_fixedSubalgebra
     (S : Subalgebra k A) (hS : ∀ x, x ∈ S ↔ ∀ σ, act σ x = x) :
     IsBaseChange L S.val.toLinearMap :=
   IsBaseChange.iff_liftEquiv_bijective.mpr
-    ⟨act.liftEquiv_fixedSubalgebra_injective hact S fun x hx ↦ (hS x).mp hx,
+    ⟨act.liftEquiv_fixedSubalgebra_injective (by simpa only [AlgEquiv.smul_def] using hact) S
+        fun x hx ↦ (hS x).mp hx,
       act.liftEquiv_fixedSubalgebra_surjective hact S fun x hx ↦ (hS x).mpr hx⟩
 
 /-- Let `A` be an `L`-algebra and let `act` be an action of `L ≃ₐ[k] L` on `A` by `k`-algebra

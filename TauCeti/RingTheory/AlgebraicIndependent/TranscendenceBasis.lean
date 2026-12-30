@@ -35,6 +35,8 @@ transcendence degree of at least `n` provides `n` algebraically independent elem
   preserves transcendence degree in any commutative algebra over the larger base.
 * `TauCeti.lift_trdeg_eq_of_isAlgebraic_top` and `TauCeti.trdeg_eq_of_isAlgebraic_top`: an
   injective algebraic extension of domains preserves transcendence degree over any base ring.
+* `TauCeti.exists_transcendental_of_trdeg_lt`: a domain contains an element transcendental over any
+  subring of smaller transcendence degree.
 * `TauCeti.lift_trdeg_int_eq_lift_trdeg_rat`: a domain of characteristic zero has the same
   transcendence degree over `ℤ` as its fraction field over `ℚ`.
 * `TauCeti.isAlgebraic_of_trdeg_le`: if the top ring has finite transcendence degree over the
@@ -136,6 +138,16 @@ theorem trdeg_eq_of_isAlgebraic_top {A : Type v} [CommRing A] [Algebra S A] [Alg
     [IsScalarTower R S A] [NoZeroDivisors A] [FaithfulSMul S A] [Algebra.IsAlgebraic S A] :
     Algebra.trdeg R S = Algebra.trdeg R A := by
   simpa only [Cardinal.lift_id] using lift_trdeg_eq_of_isAlgebraic_top (R := R) (S := S) (A := A)
+
+/-- Let `S → A` be an injective extension of domains, compatible with maps from a commutative ring
+`R`. If `S` has smaller transcendence degree over `R` than `A`, then `A` contains an element
+transcendental over `S`. -/
+theorem exists_transcendental_of_trdeg_lt {A : Type v} [CommRing A] [Algebra S A] [Algebra R A]
+    [IsScalarTower R S A] [NoZeroDivisors A] [FaithfulSMul S A]
+    (h : Algebra.trdeg R S < Algebra.trdeg R A) : ∃ x : A, Transcendental S x := by
+  by_contra! hx
+  have : Algebra.IsAlgebraic S A := ⟨hx⟩
+  exact h.ne trdeg_eq_of_isAlgebraic_top
 
 variable [Nontrivial R] [FaithfulSMul R S] [FaithfulSMul S A]
 
