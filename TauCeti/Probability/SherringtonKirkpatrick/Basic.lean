@@ -259,6 +259,10 @@ theorem continuous_partitionFunction : Continuous (partitionFunction : Disorder 
   simp only [funext partitionFunction_def, exponent_def]
   fun_prop
 
+theorem continuous_log_partitionFunction :
+    Continuous fun ω : Disorder ι ↦ Real.log (partitionFunction ω) :=
+  continuous_partitionFunction.log fun ω ↦ (partitionFunction_pos ω).ne'
+
 /-- Adding a constant `c` to the energy of every configuration multiplies the partition function
 by `exp c`. -/
 theorem partitionFunction_add_const (ω : Disorder ι) (c : ℝ) :
