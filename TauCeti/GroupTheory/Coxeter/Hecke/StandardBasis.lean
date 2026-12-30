@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Coxeter.Hecke.Basis
+import TauCeti.Algebra.Algebra.Basic
 import TauCeti.GroupTheory.Coxeter.Liftable
 
 /-!
@@ -102,10 +103,10 @@ theorem standardBasis_quadratic (i : B) :
 theorem standardBasis_simple_mul_self (i : B) :
     standardBasis v cs (cs.simple i) * standardBasis v cs (cs.simple i) =
       ((v : R) ^ 2 - 1) • standardBasis v cs (cs.simple i) + algebraMap R _ ((v : R) ^ 2) := by
-  rw [← sub_eq_zero, ← standardBasis_quadratic v cs i]
-  rw [sub_smul, one_smul]
-  simp only [sub_mul, mul_add, mul_one, Algebra.smul_def]
-  abel
+  have h := TauCeti.sub_algebraMap_mul_add_algebraMap_eq_zero_iff ((v : R) ^ 2) 1
+    (standardBasis v cs (cs.simple i))
+  rw [map_one, mul_one] at h
+  exact h.mp (standardBasis_quadratic v cs i)
 
 /-- The products of the standard generators along the two braid words agree. -/
 theorem standardBasis_braid (i j : B) :

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.FreeAlgebra
 public import Mathlib.Algebra.RingQuot
 public import Mathlib.RingTheory.Adjoin.Basic
 public import TauCeti.GroupTheory.Coxeter.Matsumoto
+import TauCeti.Algebra.Algebra.Basic
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.GroupTheory.Coxeter.Liftable
 
@@ -235,12 +236,7 @@ theorem isUnit_T (i : B) : IsUnit (T M c i) := (unitT M c i).isUnit
 theorem T_sub_algebraMap_mul_T_add_algebraMap_eq_zero (v : Rˣ) (i : B) :
     (T M ((v : R) - ↑v⁻¹) i - algebraMap R _ (v : R)) *
         (T M ((v : R) - ↑v⁻¹) i + algebraMap R _ (↑v⁻¹ : R)) = 0 := by
-  have hv : algebraMap R (M.HeckeAlgebra ((v : R) - ↑v⁻¹)) (v : R) * algebraMap R _ (↑v⁻¹ : R) =
-      1 := by
-    simp [← map_mul]
-  simp only [sub_mul, mul_add, T_mul_self, ← Algebra.commutes _ (T M _ i), hv,
-    Algebra.smul_def, map_sub]
-  abel
+  rw [TauCeti.sub_algebraMap_mul_add_algebraMap_eq_zero_iff, Units.mul_inv, map_one, T_mul_self]
 
 variable {M} (v : Rˣ) {A : Type*} [Ring A] [Algebra R A]
 
@@ -256,11 +252,8 @@ theorem smul_quadratic_iff (x : A) :
   have h₂ : v • (x + algebraMap R A (↑v⁻¹ : R)) = v • x + 1 := by
     rw [smul_add, hv, Units.mul_inv, map_one]
   rw [← h₁, ← h₂, smul_mul_smul_comm, smul_eq_zero_iff_eq]
-  have hinv : algebraMap R A (v : R) * algebraMap R A (↑v⁻¹ : R) = 1 :=
-    map_mul_eq_one (algebraMap R A) (Units.mul_inv v)
-  rw [← sub_eq_zero (a := x * x)]
-  simp only [sub_mul, mul_add, ← Algebra.commutes _ x, hinv, Algebra.smul_def, map_sub]
-  abel
+  rw [TauCeti.sub_algebraMap_mul_add_algebraMap_eq_zero_iff, map_mul,
+    map_mul_eq_one (algebraMap R A) (Units.mul_inv v)]
 
 /-- A family satisfying the quadratic relation at `v²` and the braid relations of `M`
 defines an algebra homomorphism taking the standard generators to that family. -/
