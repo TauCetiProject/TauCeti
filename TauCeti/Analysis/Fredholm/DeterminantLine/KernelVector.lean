@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fredholm.DeterminantLine.Transport
 public import TauCeti.LinearAlgebra.Determinant.Surjective
 import TauCeti.Analysis.Fredholm.DeterminantLine.Surjective
+import TauCeti.Analysis.Normed.Operator.Splitting.Basic
 
 /-!
 # Orienting surjective operators by a kernel vector
@@ -44,28 +45,15 @@ open ContinuousLinearMap
 variable {E F X : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] [TopologicalSpace X]
 
-/-- A surjective operator with one-dimensional kernel, paired with a functional that does not
-vanish at a kernel vector, is invertible. The operator is stabilized by the zero space, so that the
-pair is a kernel chart. -/
+/-- The kernel chart given by a functional `l` that does not vanish at a kernel vector of a
+surjective operator with one-dimensional kernel. The operator is stabilized by the zero space. -/
 private theorem isInvertible_prod_coprod_of_apply_ne_zero {T : E →L[ℝ] F}
     (hT : Function.Surjective T) (h1 : finrank ℝ T.ker = 1) {ξ : T.ker} {l : E →L[ℝ] ℝ}
     (hl : l ξ ≠ 0) :
     ((T.coprod (0 : PUnit.{1} →L[ℝ] F)).prod (l ∘L fst ℝ E PUnit.{1})).IsInvertible := by
-  have hξ : ξ ≠ 0 := by rintro rfl; simp at hl
-  let A := (T.coprod (0 : PUnit.{1} →L[ℝ] F)).prod (l ∘L fst ℝ E PUnit.{1})
-  have hA (x : E × PUnit.{1}) : A x = (T x.1, l x.1) := by simp [A]
-  refine ⟨ContinuousLinearEquiv.ofBijective A (LinearMap.ker_eq_bot'.2 fun x hx ↦ ?_)
-    (LinearMap.range_eq_top.2 fun y ↦ ?_), ContinuousLinearEquiv.coe_ofBijective A _ _⟩
-  · have hx' := (hA x).symm.trans hx
-    obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero' ξ hξ).1 h1 ⟨x.1, congrArg Prod.fst hx'⟩
-    have hc' : c • (ξ : E) = x.1 := congrArg Subtype.val hc
-    have h2 : l x.1 = 0 := congrArg Prod.snd hx'
-    rw [← hc', map_smul, smul_eq_mul, mul_eq_zero, or_iff_left hl] at h2
-    exact Prod.ext (by rw [← hc', h2, zero_smul]; rfl) (Subsingleton.elim _ _)
-  · obtain ⟨x, hx⟩ := hT y.1
-    refine ⟨(x + ((y.2 - l x) / l ξ) • (ξ : E), 0), (hA _).trans (Prod.ext ?_ ?_)⟩
-    · simp [hx]
-    · simp [hl]
+  convert (isInvertible_prod_of_finrank_ker_eq_one hT h1 hl).comp
+    (ContinuousLinearMap.isInvertible_equiv (f := ContinuousLinearEquiv.prodUnique ℝ E PUnit.{1}))
+  ext <;> simp
 
 omit [CompleteSpace E] [CompleteSpace F] in
 /-- The kernel chart of `TauCeti.isInvertible_prod_coprod_of_apply_ne_zero` reads the orientation

@@ -34,7 +34,7 @@ For regular data and nondegenerate orbits:
   gives them the opposite sign;
 * two choices of orientations give the same entries up to sign
   (`TauCeti.SymplecticForm.signedFloerMatrix_apply_eq_or_eq_neg`);
-* changing the orientations by signs `σ x`, `σ y` attached to the ends conjugates the matrix by the
+* for signs `σ x`, changing the orientations `o x y` by `σ x * σ y` conjugates the matrix by the
   diagonal matrix of `σ` (`TauCeti.SymplecticForm.signedFloerMatrix_eq_diagonal_mul_mul_diagonal`).
 
 For every choice of orientations, the reduction of the integral matrix modulo two is the Floer
@@ -146,7 +146,7 @@ theorem signedFloerMatrix_map_castRingHom :
   ext x y
   rw [Matrix.map_apply, signedFloerMatrix_apply, floerMatrix_apply]
   split_ifs
-  · exact Int.cast_finsum_units (ZMod 2) _
+  · exact Int.cast_finsum_units_eq_natCard (ZMod 2) _
   · simp
 
 end Defs
@@ -234,8 +234,7 @@ theorem ConnectingModuliSpace.sign_neg {x y : ω.periodicOrbitsIn H K}
   have hμ : ω.orbitConleyZehnderIndex hH₂ (periodicOrbitsIn.continuous y) =
       ω.orbitConleyZehnderIndex hH₂ (periodicOrbitsIn.continuous x) + 1 := by
     rw [← intCast_floerDegree hH₂ hL x (hndw x), ← intCast_floerDegree hH₂ hL y (hndw y), h]
-    push_cast
-    rfl
+    norm_cast
   obtain ⟨w, hw, hr⟩ := hu.exists_isRigid hns hω hH hHper hJ hJper hJc hL
     (periodicOrbitsIn.hasDerivAt x) (hndw x) (periodicOrbitsIn.hasDerivAt y) (hndw y) hμ
     (hreg _ _ _ hu hns) hp hpt
@@ -279,11 +278,10 @@ theorem signedFloerMatrix_apply_eq_or_eq_neg
     (signedFloerMatrix_apply_of_eq_neg hω hHper hJper hJc hL hnd hreg hH hJ)
   rw [signedFloerMatrix_apply, signedFloerMatrix_apply, ho]
 
-/-- **Changing the orientations at the ends conjugates the integral Floer matrix.** Let `σ` be a
-choice of a sign for every orbit in `K`. For regular data, changing the orientation for the ends
-`x`, `y` by the sign `σ x * σ y`, that is, reversing it when `σ x ≠ σ y`, conjugates the integral
-Floer matrix by the diagonal matrix of `σ`. In particular reversing the orientations attached to one
-orbit gives an isomorphic matrix. -/
+/-- **A sign change `σ x * σ y` of the orientations conjugates the integral Floer matrix.** Let `σ`
+be a choice of a sign for every orbit in `K`. For regular data, changing every orientation `o x y`
+by the sign `σ x * σ y`, that is, reversing it when `σ x ≠ σ y`, conjugates the integral Floer
+matrix by the diagonal matrix of `σ`. -/
 theorem signedFloerMatrix_eq_diagonal_mul_mul_diagonal
     [Fintype (ω.periodicOrbitsIn H K)] [DecidableEq (ω.periodicOrbitsIn H K)]
     {o o' : ∀ x y : ω.periodicOrbitsIn H K, AsymptoticMap.FloerOrientation ω H J x y p}
@@ -294,12 +292,12 @@ theorem signedFloerMatrix_eq_diagonal_mul_mul_diagonal
   ext x y
   rw [mul_diagonal, diagonal_mul]
   have ho' := ho x y
+  have hσσ : (σ y : ℤ) * σ y = 1 := by rw [← Units.val_mul, Int.units_mul_self, Units.val_one]
   split_ifs at ho' with hσ
-  · rw [signedFloerMatrix_apply, signedFloerMatrix_apply, ho', hσ, mul_right_comm, ← Units.val_mul,
-      Int.units_mul_self, Units.val_one, one_mul]
+  · rw [signedFloerMatrix_apply, signedFloerMatrix_apply, ho', hσ, mul_right_comm, hσσ, one_mul]
   · rw [signedFloerMatrix_apply_of_eq_neg hω hHper hJper hJc hL hnd hreg hH hJ ho',
       Int.units_ne_iff_eq_neg.1 hσ, Units.val_neg, neg_mul, neg_mul, mul_right_comm,
-      ← Units.val_mul, Int.units_mul_self, Units.val_one, one_mul]
+      hσσ, one_mul]
 
 end Regular
 

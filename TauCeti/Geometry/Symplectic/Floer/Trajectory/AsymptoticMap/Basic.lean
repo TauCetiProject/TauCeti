@@ -35,7 +35,7 @@ the segment `u + r (v - u)` between two such maps consists of such maps
 ## Main definitions
 
 * `TauCeti.SymplecticForm.AsymptoticMap ω H x₀ x₁`: the maps, with their topology.
-* `TauCeti.SymplecticForm.AsymptoticMap.segment`: the segment between two maps.
+* `TauCeti.SymplecticForm.AsymptoticMap.lineMap`: the points of the line through two maps.
 * `TauCeti.SymplecticForm.AsymptoticMap.translate`: the translates of a map.
 
 ## References
@@ -167,7 +167,7 @@ theorem exists_forall_norm_le (hH : ContDiff ℝ 2 (uncurry H)) :
 /-! ### Contractibility -/
 
 /-- The point `u + r (v - u)` of the line through two asymptotic maps with the same ends. -/
-def segment (hH : ContDiff ℝ 2 (uncurry H)) (u v : AsymptoticMap ω H x₀ x₁) (r : ℝ) :
+def lineMap (hH : ContDiff ℝ 2 (uncurry H)) (u v : AsymptoticMap ω H x₀ x₁) (r : ℝ) :
     AsymptoticMap ω H x₀ x₁ where
   toFun := u + r • (v - u)
   contDiff' := u.contDiff.add (contDiff_const.smul (v.contDiff.sub u.contDiff))
@@ -198,20 +198,32 @@ def segment (hH : ContDiff ℝ 2 (uncurry H)) (u v : AsymptoticMap ω H x₀ x�
     v.tendstoUniformlyOn_sliceDefect_atTop r).2
 
 @[simp]
-theorem segment_apply (hH : ContDiff ℝ 2 (uncurry H)) (u v : AsymptoticMap ω H x₀ x₁) (r : ℝ)
-    (z : ℝ × ℝ) : segment hH u v r z = u z + r • (v z - u z) :=
+theorem lineMap_apply (hH : ContDiff ℝ 2 (uncurry H)) (u v : AsymptoticMap ω H x₀ x₁) (r : ℝ)
+    (z : ℝ × ℝ) : lineMap hH u v r z = u z + r • (v z - u z) :=
   (rfl)
 
-/-- The derivative along the segment between two asymptotic maps. -/
-theorem fderiv_segment_apply (hH : ContDiff ℝ 2 (uncurry H)) (u v : AsymptoticMap ω H x₀ x₁) (r : ℝ)
-    (z w : ℝ × ℝ) : fderiv ℝ (segment hH u v r) z w =
+/-- The line through `u` and `v` is at `u` for the parameter `0`. -/
+@[simp]
+theorem lineMap_zero (hH : ContDiff ℝ 2 (uncurry H)) (u v : AsymptoticMap ω H x₀ x₁) :
+    lineMap hH u v 0 = u :=
+  ext fun z ↦ by simp
+
+/-- The line through `u` and `v` is at `v` for the parameter `1`. -/
+@[simp]
+theorem lineMap_one (hH : ContDiff ℝ 2 (uncurry H)) (u v : AsymptoticMap ω H x₀ x₁) :
+    lineMap hH u v 1 = v :=
+  ext fun z ↦ by simp
+
+/-- The derivative of a point of the line through two asymptotic maps. -/
+theorem fderiv_lineMap_apply (hH : ContDiff ℝ 2 (uncurry H)) (u v : AsymptoticMap ω H x₀ x₁) (r : ℝ)
+    (z w : ℝ × ℝ) : fderiv ℝ (lineMap hH u v r) z w =
       fderiv ℝ u z w + r • (fderiv ℝ v z w - fderiv ℝ u z w) :=
   fderiv_add_smul_sub_apply (u.differentiable z) (v.differentiable z) r w
 
-/-- The segments from a fixed asymptotic map to `v` depend continuously on `v` and on the parameter
-in `[0, 1]`. -/
-theorem continuous_segment (hH : ContDiff ℝ 2 (uncurry H)) (u : AsymptoticMap ω H x₀ x₁) :
-    Continuous fun p : I × AsymptoticMap ω H x₀ x₁ ↦ segment hH u p.2 p.1 := by
+/-- The points of the line from a fixed asymptotic map to `v` depend continuously on `v` and on the
+parameter in `[0, 1]`. -/
+theorem continuous_lineMap (hH : ContDiff ℝ 2 (uncurry H)) (u : AsymptoticMap ω H x₀ x₁) :
+    Continuous fun p : I × AsymptoticMap ω H x₀ x₁ ↦ lineMap hH u p.2 p.1 := by
   refine continuous_iff_continuousAt.2 fun ⟨r₀, v₀⟩ ↦ tendsto_nhds_iff.2 ?_
   obtain ⟨C, hC⟩ := u.exists_forall_norm_le hH
   obtain ⟨C₀, hC₀⟩ := v₀.exists_forall_norm_le hH
@@ -229,11 +241,10 @@ theorem continuous_segment (hH : ContDiff ℝ 2 (uncurry H)) (u : AsymptoticMap 
   -- difference is `(r₀ - r) • (a - c) + r • (a - b)`, for `r = p.1`.
   have h₁ := hp z hz
   have hseg (v : AsymptoticMap ω H x₀ x₁) (r : ℝ) :
-      (segment hH u v r z, fderiv ℝ (segment hH u v r) z (0, 1)) =
+      (lineMap hH u v r z, fderiv ℝ (lineMap hH u v r) z (0, 1)) =
         (u z, fderiv ℝ u z (0, 1)) +
           r • ((v z, fderiv ℝ v z (0, 1)) - (u z, fderiv ℝ u z (0, 1))) := by
-    rw [fderiv_segment_apply]
-    rfl
+    ext <;> simp [fderiv_lineMap_apply]
   rw [hseg, hseg]
   have ha := hC₀ z hz
   have hc := hC z hz
@@ -255,16 +266,16 @@ theorem continuous_segment (hH : ContDiff ℝ 2 (uncurry H)) (u : AsymptoticMap 
           gcongr
     _ < ε := by linarith
 
-/-- **The space of maps with fixed asymptotics is contractible**, unless it is empty. The segments
-to a fixed map are a contraction. -/
+/-- **The space of maps with fixed asymptotics is contractible**, unless it is empty. The
+lines through a fixed map give a contraction. -/
 theorem contractibleSpace (hH : ContDiff ℝ 2 (uncurry H)) [Nonempty (AsymptoticMap ω H x₀ x₁)] :
     ContractibleSpace (AsymptoticMap ω H x₀ x₁) := by
   obtain ⟨u⟩ := ‹Nonempty (AsymptoticMap ω H x₀ x₁)›
   refine (contractible_iff_id_nullhomotopic _).2 ⟨u, ⟨ContinuousMap.Homotopy.symm
-    { toFun := fun p ↦ segment hH u p.2 p.1
-      continuous_toFun := continuous_segment hH u
-      map_zero_left := fun v ↦ ext fun z ↦ by simp
-      map_one_left := fun v ↦ ext fun z ↦ by simp }⟩⟩
+    { toFun := fun p ↦ lineMap hH u p.2 p.1
+      continuous_toFun := continuous_lineMap hH u
+      map_zero_left := fun v ↦ lineMap_zero hH u v
+      map_one_left := fun v ↦ lineMap_one hH u v }⟩⟩
 
 /-! ### Translations -/
 
@@ -298,6 +309,11 @@ theorem coe_translate (c : ℝ) : ⇑(u.translate c) = fun z ↦ u (z + (c, 0)) 
 @[simp]
 theorem translate_zero : u.translate 0 = u :=
   ext fun z ↦ by rw [translate_apply, Prod.mk_zero_zero, add_zero]
+
+/-- Translations compose by adding the translation lengths. -/
+@[simp]
+theorem translate_translate (a b : ℝ) : (u.translate a).translate b = u.translate (a + b) :=
+  ext fun z ↦ by simp [add_assoc, add_comm b a]
 
 /-- The derivative of a translate is the translate of the derivative. -/
 theorem fderiv_translate (c : ℝ) (z : ℝ × ℝ) :

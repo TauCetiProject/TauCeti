@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Analysis.Sobolev.Cylinder.W1p
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.AsymptoticMap.Orientation
+public import TauCeti.LinearAlgebra.Determinant.Surjective
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Analysis.Fredholm.DeterminantLine.KernelVector
 import TauCeti.Analysis.Sobolev.Strip.Glued.Basic
+import TauCeti.LinearAlgebra.Ray
 
 /-!
 # The sign of a rigid Floer trajectory
@@ -109,6 +111,14 @@ def velocityOrientation (h : u.IsRigid J p) : (ω.floerSobolevOperator p
   rayOfNeZero ℝ (LinearMap.kerEquivDetLine h.surjective h.finrank_ker h.velocity)
     ((LinearEquiv.map_ne_zero_iff _).2 h.velocity_ne_zero)
 
+/-- The orientation given by the infinitesimal translation is the ray of the element of the
+determinant line that `LinearMap.kerEquivDetLine` attaches to it. -/
+theorem velocityOrientation_def (h : u.IsRigid J p) :
+    h.velocityOrientation =
+      rayOfNeZero ℝ (LinearMap.kerEquivDetLine h.surjective h.finrank_ker h.velocity)
+        ((LinearEquiv.map_ne_zero_iff _).2 h.velocity_ne_zero) :=
+  (rfl)
+
 end IsRigid
 
 /-- **The linearized Floer operator commutes with translation**: the operator along the translate of
@@ -201,9 +211,9 @@ theorem IsRigid.apply_translate_eq_velocityOrientation (hp : 2 < p) (hpt : p ≠
     exact ho
   have hov' (c : ℝ) := (o.comp_apply htr c).symm.trans (hov c)
   have h0' := (hov' 0).symm.trans (h0 _ (hr 0) u.translate_zero)
-  refine (hov' c).trans ((ray_eq_iff _ _).2 ?_)
-  exact hv.sameRay hT.continuousOn isPreconnected_univ hw (mem_univ 0) (mem_univ c)
-    ((ray_eq_iff _ _).1 h0')
+  rw [IsRigid.velocityOrientation_def, ray_eq_iff] at h0'
+  rw [hov', IsRigid.velocityOrientation_def, ray_eq_iff]
+  exact hv.sameRay hT.continuousOn isPreconnected_univ hw (mem_univ 0) (mem_univ c) h0'
 
 open Classical in
 /-- The **sign** of a map `v` of the cylinder for a continuous orientation `o` of the linearized
@@ -237,8 +247,13 @@ theorem floerSign_neg (o : FloerOrientation ω H J x₀ x₁ p) (h : u.IsRigid J
     floerSign (-o) u = -floerSign o u := by
   classical
   have hiff : (-o) u = h.velocityOrientation ↔ o u ≠ h.velocityOrientation := by
-    rw [DetLineFamilyOrientation.neg_apply, neg_eq_iff_eq_neg,
-      ContinuousLinearMap.DetLineOrientation.eq_neg_iff_ne]
+    rw [DetLineFamilyOrientation.neg_apply, neg_eq_iff_eq_neg]
+    -- Negation of orientations of determinant lines is `Module.Ray`'s negation for the additive
+    -- group structure of the tensor product (`LinearMap.instNegRayDetLine`).
+    let : AddCommGroup (ω.floerSobolevOperator p
+      (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        (fun w ↦ H w.2) u).toLinearMap.detLine := TensorProduct.addCommGroup
+    exact Module.Ray.eq_neg_iff_ne (LinearMap.finrank_detLine _)
   rw [floerSign_coe (-o) h, floerSign_coe o h, if_congr hiff rfl rfl, ite_not]
   split_ifs <;> simp
 

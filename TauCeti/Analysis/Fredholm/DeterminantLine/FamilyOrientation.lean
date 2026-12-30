@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Fredholm.DeterminantLine.Transport
 public import Mathlib.Topology.Homotopy.Contractible
 import Mathlib.Topology.Homotopy.Lifting
 import TauCeti.Analysis.Fredholm.DeterminantLine.OrientationCover
+import TauCeti.LinearAlgebra.Ray
 
 /-!
 # Continuous orientations of families of Fredholm operators
@@ -34,8 +35,6 @@ a contractible space.
 
 ## Main results
 
-* `ContinuousLinearMap.DetLineOrientation.eq_or_eq_neg`: a determinant line has only two
-  orientations.
 * `TauCeti.DetLineFamilyOrientation.eq_or_eq_neg`: over a preconnected space any two continuous
   orientations are equal or opposite.
 * `TauCeti.DetLineFamilyOrientation.nonempty_of_contractibleSpace`: a continuous family of Fredholm
@@ -57,33 +56,6 @@ noncomputable section
 
 open Filter Set Topology ContinuousLinearMap Module
 open scoped unitInterval
-
-/-- The determinant line of an operator has only two orientations: any two are equal or
-opposite. -/
-theorem ContinuousLinearMap.DetLineOrientation.eq_or_eq_neg {E F : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] {T : E →L[ℝ] F}
-    (o o' : T.DetLineOrientation) : o = o' ∨ o = -o' := by
-  -- Negation of orientations of determinant lines is `Module.Ray`'s negation for the additive
-  -- group structure of the tensor product (`LinearMap.instNegRayDetLine`).
-  let : AddCommGroup (T : E →ₗ[ℝ] F).detLine := TensorProduct.addCommGroup
-  have hrank := LinearMap.finrank_detLine (T : E →ₗ[ℝ] F)
-  have := Module.finite_of_finrank_pos (hrank ▸ one_pos)
-  induction o using Module.Ray.ind with | h x hx => ?_
-  induction o' using Module.Ray.ind with | h y hy => ?_
-  refine (sameRay_or_sameRay_neg_iff_not_linearIndependent.2 fun h ↦ ?_).imp
-    (ray_eq_iff hx hy).2 fun h ↦ ((ray_eq_iff hx (neg_ne_zero.2 hy)).2 h).trans
-      (neg_rayOfNeZero ℝ y hy).symm
-  simpa [hrank] using h.fintype_card_le_finrank
-
-/-- An orientation of a determinant line is the opposite of `o'` exactly when it is not `o'`. -/
-theorem ContinuousLinearMap.DetLineOrientation.eq_neg_iff_ne {E F : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] {T : E →L[ℝ] F}
-    {o o' : T.DetLineOrientation} : o = -o' ↔ o ≠ o' := by
-  refine ⟨?_, (o.eq_or_eq_neg o').resolve_left⟩
-  -- See `eq_or_eq_neg` for the additive group structure.
-  let : AddCommGroup (T : E →ₗ[ℝ] F).detLine := TensorProduct.addCommGroup
-  rintro rfl
-  exact (Module.Ray.ne_neg_self o').symm
 
 namespace TauCeti
 
@@ -158,6 +130,12 @@ theorem comp_apply {Y : Type*} [TopologicalSpace Y] (o : DetLineFamilyOrientatio
     (hf : Continuous f) (y : Y) : o.comp hf y = o (f y) :=
   (rfl)
 
+/-- The pullback of the opposite orientation is the opposite of the pullback. -/
+@[simp]
+theorem neg_comp {Y : Type*} [TopologicalSpace Y] (o : DetLineFamilyOrientation T) {f : Y → X}
+    (hf : Continuous f) : (-o).comp hf = -o.comp hf :=
+  ext fun y ↦ by simp only [comp_apply, neg_apply]
+
 variable [CompleteSpace E]
 
 /-- **Uniqueness.** Two continuous orientations over a preconnected space which agree at one point
@@ -176,7 +154,11 @@ theorem eq_or_eq_neg [PreconnectedSpace X] (hT : Continuous T)
     (o o' : DetLineFamilyOrientation T) : o = o' ∨ o = -o' := by
   rcases isEmpty_or_nonempty X with hX | ⟨⟨x₀⟩⟩
   · exact .inl (ext fun x ↦ hX.elim x)
-  · exact ((o x₀).eq_or_eq_neg (o' x₀)).imp (eq_of_apply_eq hT) (eq_of_apply_eq hT)
+  · -- Negation of orientations of determinant lines is `Module.Ray`'s negation for the additive
+    -- group structure of the tensor product (`LinearMap.instNegRayDetLine`).
+    let : AddCommGroup (T x₀ : E →ₗ[ℝ] F).detLine := TensorProduct.addCommGroup
+    exact (Module.Ray.eq_or_eq_neg (LinearMap.finrank_detLine _) (o x₀) (o' x₀)).imp
+      (eq_of_apply_eq hT) (eq_of_apply_eq hT)
 
 variable [CompleteSpace F]
 

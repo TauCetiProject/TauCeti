@@ -27,8 +27,8 @@ of terms equal to `-1` (`Finset.sum_units_eq_card_sub_two_mul_card_filter`), and
 of terms equal to `1` minus the number of terms equal to `-1`
 (`Finset.sum_units_eq_card_filter_sub_card_filter`). Over a finite type, the `finsum` form expresses
 this as the difference of set cardinalities (`Int.finsum_units_eq_ncard_sub_ncard`). In a ring of
-characteristic two such a sum is the number of its terms (`Int.cast_finsum_units`). Every finset
-carries signs `±1` whose sum is the parity of its cardinality
+characteristic two such a sum is the number of its terms (`Int.cast_finsum_units_eq_natCard`).
+Every finset carries signs `±1` whose sum is the parity of its cardinality
 (`Finset.exists_sum_units_eq_card_mod_two`). The same sum is twice the number of terms equal to
 `1` minus the cardinality (`Finset.sum_units_eq_two_mul_card_filter_sub_card`). Weighting each sign
 function by a power of `x` for the number of positive signs gives `(1 + x) ^ Fintype.card ι`
@@ -131,8 +131,8 @@ theorem finsum_units_eq_ncard_sub_ncard {ι : Type*} [Finite ι] (s : ι → ℤ
 /-- **A sum of signs reduces modulo two to the number of its terms.** In a ring of characteristic
 two, the image of the `finsum` of a family of integer units is the cardinality of the index type;
 for an infinite index type both are zero. -/
-theorem cast_finsum_units {ι : Type*} (R : Type*) [NonAssocRing R] [CharP R 2] (s : ι → ℤˣ) :
-    ((∑ᶠ i, (s i : ℤ) : ℤ) : R) = Nat.card ι := by
+theorem cast_finsum_units_eq_natCard {ι : Type*} (R : Type*) [NonAssocRing R] [CharP R 2]
+    (s : ι → ℤˣ) : ((∑ᶠ i, (s i : ℤ) : ℤ) : R) = Nat.card ι := by
   cases finite_or_infinite ι
   · have := Fintype.ofFinite ι
     rw [finsum_eq_sum_of_fintype, Finset.sum_units_eq_card_sub_two_mul_card_filter]

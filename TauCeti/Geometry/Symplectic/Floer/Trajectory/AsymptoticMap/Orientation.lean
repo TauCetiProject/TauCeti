@@ -77,33 +77,14 @@ private theorem eventually_dist_floerJetCoeff_lt (hH : ContDiff ℝ 2 (uncurry H
           (fun w ↦ H w.2) v z)
         (ω.floerJetCoeff (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
           (fun w ↦ H w.2) u z) < r := by
-  obtain ⟨g, hg, hgu⟩ := ω.exists_continuous_floerJetCoeff_eq
+  obtain ⟨C, hC⟩ := u.exists_forall_norm_le hH
+  obtain ⟨δ, hδ, h⟩ := ω.exists_pos_forall_dist_floerJetCoeff_lt
     (Floer.isCylindricalNearEnds_comp_snd hJ hH (R := 0) u)
     (hJ.comp (contDiff_fst.snd.prodMk contDiff_snd)) contDiff_const
-    (hH.comp (contDiff_fst.snd.prodMk contDiff_snd))
-  obtain ⟨C, hC⟩ := u.exists_forall_norm_le hH
-  -- The coefficients are a continuous function `g` of the point, the value and the `t`-derivative,
-  -- which stay in a compact set for maps near `u`.
-  have hK : IsCompact ((Icc (-|(0 : ℝ)|) |0| ×ˢ Icc (0 : ℝ) 1) ×ˢ
-    Metric.closedBall (0 : V × V) (C + 1)) :=
-    (isCompact_Icc.prod isCompact_Icc).prod (isCompact_closedBall _ _)
-  obtain ⟨δ, hδ, hδg⟩ := (Metric.uniformContinuousOn_iff (f := g)).1
-    (hK.uniformContinuousOn_of_continuous (f := g) hg.continuousOn) r hr
-  filter_upwards [Metric.tendstoUniformlyOn_iff.1 (tendsto_nhds_iff.1 tendsto_id)
-    (min δ 1) (lt_min hδ one_pos)] with v hv z hz
-  have hz' : z ∈ (univ : Set ℝ) ×ˢ Icc (0 : ℝ) 1 := ⟨mem_univ _, hz⟩
-  have hd := hv z hz'
-  rw [dist_comm] at hd
-  have hCz := hC z hz'
-  rw [hgu, hgu]
-  refine hδg _ ⟨⟨Subtype.property _, hz⟩, ?_⟩ _ ⟨⟨Subtype.property _, hz⟩, ?_⟩ ?_
-  · have hle := norm_le_norm_add_norm_sub' (v z, fderiv ℝ v z (0, 1)) (u z, fderiv ℝ u z (0, 1))
-    refine mem_closedBall_zero_iff.2 (hle.trans (add_le_add hCz ?_))
-    rw [← dist_eq_norm]
-    exact (hd.trans_le (min_le_right _ _)).le
-  · exact mem_closedBall_zero_iff.2 (hCz.trans (by linarith))
-  · rw [Prod.dist_eq, dist_self, max_eq_right dist_nonneg]
-    exact hd.trans_le (min_le_left _ _)
+    (hH.comp (contDiff_fst.snd.prodMk contDiff_snd)) (fun z hz ↦ hC z ⟨mem_univ _, hz⟩) hr
+  filter_upwards [Metric.tendstoUniformlyOn_iff.1 (tendsto_nhds_iff.1 tendsto_id) δ hδ]
+    with v hv z hz
+  exact h v z hz ((dist_comm _ _).trans_lt (hv z ⟨mem_univ _, hz⟩))
 
 /-- The coefficients of the linearized Floer operator along an asymptotic map are bounded. -/
 theorem memLp_floerJetCoeff (u : AsymptoticMap ω H x₀ x₁) (hH : ContDiff ℝ 2 (uncurry H))
