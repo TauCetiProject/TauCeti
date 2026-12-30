@@ -95,13 +95,10 @@ theorem IsFredholm.finiteDimensional_restrictEigenspace {T : X →L[𝕜] Y} (hT
 its restrictions to the `1`- and `-1`-eigenspaces. -/
 theorem IsFredholm.index_eq_index_restrictEigenspace_add {T : X →L[𝕜] Y} (hTF : IsFredholm T)
     (hσX : Function.Involutive σX) (hσY : Function.Involutive σY) (hT : T.comp σX = σY.comp T) :
-    T.index = (T.restrictEigenspace hT 1).index + (T.restrictEigenspace hT (-1)).index := by
-  obtain ⟨_, _, _, _⟩ := hTF.finiteDimensional_restrictEigenspace hσX hσY hT
-  rw [index_eq_finrank_sub, index_eq_finrank_sub, index_eq_finrank_sub,
-    T.finrank_ker_eq_finrank_ker_restrictEigenspace_add hσX hσY hT,
-    T.finrank_coker_eq_finrank_coker_restrictEigenspace_add hσX hσY hT]
-  push_cast
-  ring
+    T.index = (T.restrictEigenspace hT 1).index + (T.restrictEigenspace hT (-1)).index :=
+  have := hTF.finite_ker
+  have := hTF.finite_coker
+  T.index_eq_index_restrictEigenspace_add hσX hσY hT
 
 /-- An operator commuting with the involutions `σ` and the anticommuting maps `J` is Fredholm if
 and only if its restriction to the `1`-eigenspaces is. -/

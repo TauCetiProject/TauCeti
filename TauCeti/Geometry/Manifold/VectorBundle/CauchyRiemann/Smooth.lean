@@ -39,7 +39,7 @@ a set to `C^n` sections of `Hom(TM, V)` there.
   smooth operator is smooth.
 * `TauCeti.contMDiffCovariantDerivativeOn_sectionTransport`: the transport of a smooth operator
   along a smooth bundle isomorphism (`TauCeti.sectionTransport`) is smooth, and
-  `ContMDiff.mdifferentiableAt_clm_bundle_symm_apply` gives the differentiability hypothesis of
+  `ContMDiffAt.mdifferentiableAt_clm_bundle_symm_apply` gives the differentiability hypothesis of
   `TauCeti.IsRealCauchyRiemannOperator.transport`
   (`TauCeti.IsRealCauchyRiemannOperator.transport_of_contMDiff`).
 * `TauCeti.contMDiffCovariantDerivativeOn_operatorCompression`: the restriction of a smooth operator
@@ -178,14 +178,14 @@ theorem _root_.ContMDiffCovariantDerivativeOn.sectionTransport_of_contMDiff {k :
 omit [FiniteDimensional ℝ E] [T2Space M] [∀ x, ContinuousSMul ℂ (V x)] in
 /-- The transport of a real Cauchy–Riemann operator along a smooth bundle isomorphism is a real
 Cauchy–Riemann operator: `IsRealCauchyRiemannOperator.transport`, with the differentiability of
-`Φ⁻¹` on sections supplied by `ContMDiff.mdifferentiableAt_clm_bundle_symm_apply`. -/
+`Φ⁻¹` on sections supplied by `ContMDiffAt.mdifferentiableAt_clm_bundle_symm_apply`. -/
 theorem IsRealCauchyRiemannOperator.transport_of_contMDiff
     (hD : IsRealCauchyRiemannOperator F j D)
     (hΦ : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] G)) ∞ fun x ↦
       TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) x
         ((Φ x).restrictScalars' ℝ : V x →L[ℝ] W x)) :
     IsRealCauchyRiemannOperator G j (sectionTransport Φ D) :=
-  hD.transport fun _ _ ↦ hΦ.mdifferentiableAt_clm_bundle_symm_apply (by simp)
+  hD.transport fun _ x ↦ (hΦ x).mdifferentiableAt_clm_bundle_symm_apply (by simp)
 
 end Transport
 
