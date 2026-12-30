@@ -10,7 +10,7 @@ import TauCeti.Analysis.Optimization.ProximalGradient.Quadratic
 /-!
 # Examples of projected gradient steps
 
-A unit projected gradient step for squared distance projects the center onto a unit ball.
+A unit projected gradient step for half the squared distance projects the center onto a unit ball.
 -/
 
 open TauCeti Set Metric
