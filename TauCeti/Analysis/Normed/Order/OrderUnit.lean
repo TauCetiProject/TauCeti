@@ -68,6 +68,7 @@ self-adjoint part of a unital C⋆-algebra is treated in `TauCeti.Analysis.CStar
 * `TauCeti.IsArchimedeanOrderUnit.orderUnitSeminorm_le_iff`: the interval formula.
 * `TauCeti.IsArchimedeanOrderUnit.orderUnitSeminorm_eq_zero_iff`: definiteness.
 * `TauCeti.IsOrderUnit.orderUnitSeminorm_self`: `‖e‖ = 1` for `e ≠ 0`.
+* `TauCeti.IsOrderUnit.orderUnitSeminorm_le_of_le_of_nonneg`: monotonicity on the positive cone.
 * `TauCeti.IsArchimedeanOrderUnit.isOrderUnitNorm`: the constructed norm is an order-unit norm.
 * `TauCeti.IsOrderUnitNorm.isArchimedeanOrderUnit`: the interval formula excludes
   non-Archimedean cones.
@@ -181,6 +182,14 @@ theorem IsOrderUnit.orderUnitSeminorm_le (he : IsOrderUnit e) (hr : 0 ≤ r)
   (he.orderUnitSeminorm_le_iff_forall_lt hr).2 fun _s hs =>
     ⟨(neg_le_neg (smul_le_smul_of_nonneg_right hs.le he.nonneg)).trans h₁,
       h₂.trans (smul_le_smul_of_nonneg_right hs.le he.nonneg)⟩
+
+/-- The order-unit seminorm is monotone on the positive cone. -/
+theorem IsOrderUnit.orderUnitSeminorm_le_of_le_of_nonneg (he : IsOrderUnit e) (hab : a ≤ b)
+    (ha : 0 ≤ a) : orderUnitSeminorm he a ≤ orderUnitSeminorm he b := by
+  have hb : 0 ≤ orderUnitSeminorm he b := apply_nonneg _ b
+  exact (he.orderUnitSeminorm_le_iff_forall_lt hb).2 fun s hs =>
+    ⟨(neg_nonpos.2 (smul_nonneg (hb.trans hs.le) he.nonneg)).trans ha,
+      hab.trans ((he.orderUnitSeminorm_le_iff_forall_lt hb).1 le_rfl s hs).2⟩
 
 /-- A nonzero order unit has order-unit seminorm one. -/
 theorem IsOrderUnit.orderUnitSeminorm_self (he : IsOrderUnit e) (he₀ : e ≠ 0) :

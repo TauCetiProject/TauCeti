@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Jordan.FunctionalCalculus
 public import TauCeti.Algebra.Jordan.SquareCone
 public import TauCeti.Analysis.Normed.Order.OrderUnit
 
@@ -14,8 +13,9 @@ public import TauCeti.Analysis.Normed.Order.OrderUnit
 
 The squares of a finite-dimensional formally real unital Jordan algebra `J` are the nonnegative
 elements of a partial order. A scalar multiple `r • 1` of the unit is above `x` in this order
-exactly when no eigenvalue of `x` exceeds `r`. Over the real numbers the unit is therefore an
-Archimedean order unit, and its order-unit norm is the largest absolute value of an eigenvalue.
+exactly when no eigenvalue of `x` exceeds `r` (`TauCeti.Jordan.squareConeLe_smul_one_iff`). Over the
+real numbers the unit is therefore an Archimedean order unit, and its order-unit norm is the largest
+absolute value of an eigenvalue.
 
 The order on `J` is not a global instance, because it would compete with existing orders on
 algebras such as `ℝ`. The norm is accordingly defined as a seminorm on `J`, and its interval
@@ -27,14 +27,16 @@ formula is stated with the relation `squareConeLe`.
 
 ## Main results
 
-* `TauCeti.Jordan.squareConeLe_smul_one_iff`, `TauCeti.Jordan.smul_one_squareConeLe_iff`:
-  comparison with a multiple of the unit is a bound on the eigenvalues.
 * `TauCeti.Jordan.isArchimedeanOrderUnit_one`: the unit is an Archimedean order unit.
 * `TauCeti.Jordan.orderUnitNorm_le_iff`, `TauCeti.Jordan.isGreatest_orderUnitNorm`: the
   order-unit norm of `x` is the maximum of `|μ|` over the eigenvalues `μ` of `x`.
+* `TauCeti.Jordan.orderUnitNorm_eq_orderUnitSeminorm`, `TauCeti.Jordan.norm_eq_orderUnitNorm`: it is
+  the seminorm `TauCeti.orderUnitSeminorm` of the unit and the norm of
+  `TauCeti.IsArchimedeanOrderUnit.normedAddCommGroup`.
 * `TauCeti.Jordan.isOrderUnitNorm_one`: it is an order-unit norm in the sense of
   `TauCeti.IsOrderUnitNorm`.
-* `TauCeti.Jordan.orderUnitNorm_mul_self`, `TauCeti.Jordan.orderUnitNorm_mul_self_le_add_mul_self`,
+* `TauCeti.Jordan.orderUnitNorm_mul_self`,
+  `TauCeti.Jordan.orderUnitNorm_mul_self_le_orderUnitNorm_add_mul_self`,
   `TauCeti.Jordan.orderUnitNorm_mul_le`: the norm laws `‖x²‖ = ‖x‖²`, `‖x²‖ ≤ ‖x² + y²‖` and
   `‖x y‖ ≤ ‖x‖ ‖y‖` of a JB-algebra.
 
@@ -49,42 +51,6 @@ public section
 namespace TauCeti.Jordan
 
 attribute [local instance] IsScalarTower.of_commMagma
-
-section Scalar
-
-variable {K J : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [IsRealClosed K]
-  [NonAssocCommRing J] [Module K J] [SMulCommClass K J J] [IsCommJordan J] [Module.Finite K J]
-  [IsFormallyReal J] {x : J} {r : K}
-
-/-- An element lies below `r • 1` exactly when none of its eigenvalues exceeds `r`. -/
-theorem squareConeLe_smul_one_iff :
-    squareConeLe x (r • (1 : J)) ↔ ∀ μ ∈ spectralEigenvalues K x, μ ≤ r := by
-  have h : r • (1 : J) - x = spectralMap K ((fun _ ↦ r) - id) x := by
-    rw [spectralMap_sub, spectralMap_const, spectralMap_id]
-  rw [squareConeLe_iff, mem_squareCone, h,
-    isSquare_iff_forall_mem_spectralEigenvalues_nonneg (K := K)]
-  simp
-
-/-- An element lies above `r • 1` exactly when all its eigenvalues are at least `r`. -/
-theorem smul_one_squareConeLe_iff :
-    squareConeLe (r • (1 : J)) x ↔ ∀ μ ∈ spectralEigenvalues K x, r ≤ μ := by
-  have h : x - r • (1 : J) = spectralMap K (id - fun _ ↦ r) x := by
-    rw [spectralMap_sub, spectralMap_const, spectralMap_id]
-  rw [squareConeLe_iff, mem_squareCone, h,
-    isSquare_iff_forall_mem_spectralEigenvalues_nonneg (K := K)]
-  simp
-
-/-- An element lies between `-(r • 1)` and `r • 1` exactly when all its eigenvalues have absolute
-value at most `r`. -/
-theorem neg_smul_one_squareConeLe_and_squareConeLe_smul_one_iff :
-    squareConeLe (-(r • (1 : J))) x ∧ squareConeLe x (r • (1 : J)) ↔
-      ∀ μ ∈ spectralEigenvalues K x, |μ| ≤ r := by
-  rw [← neg_smul, smul_one_squareConeLe_iff, squareConeLe_smul_one_iff]
-  simp only [abs_le, forall₂_and]
-
-end Scalar
-
-section Norm
 
 variable (J : Type*) [NonAssocCommRing J] [Module ℝ J] [SMulCommClass ℝ J J] [IsCommJordan J]
   [Module.Finite ℝ J] [IsFormallyReal J]
@@ -116,6 +82,24 @@ noncomputable def orderUnitNorm : Seminorm ℝ J :=
   orderUnitSeminorm (isArchimedeanOrderUnit_one J).toIsOrderUnit
 
 variable {J} {x y : J} {r : ℝ}
+
+/-- The order-unit norm is the order-unit seminorm of `1` for the order whose nonnegative elements
+are the squares. -/
+theorem orderUnitNorm_eq_orderUnitSeminorm (x : J) :
+    letI := squareConePartialOrder ℝ J
+    haveI := isOrderedAddMonoid_squareConePartialOrder ℝ J
+    haveI := isOrderedModule_squareConePartialOrder ℝ J
+    orderUnitNorm J x = orderUnitSeminorm (isArchimedeanOrderUnit_one J).toIsOrderUnit x :=
+  (rfl)
+
+/-- The norm that the order unit `1` puts on `J` is the order-unit norm. -/
+theorem norm_eq_orderUnitNorm (x : J) :
+    letI := squareConePartialOrder ℝ J
+    haveI := isOrderedAddMonoid_squareConePartialOrder ℝ J
+    haveI := isOrderedModule_squareConePartialOrder ℝ J
+    letI := (isArchimedeanOrderUnit_one J).normedAddCommGroup
+    ‖x‖ = orderUnitNorm J x :=
+  (rfl)
 
 /-- The interval formula: `x` has order-unit norm at most `r ≥ 0` exactly when it lies between
 `-(r • 1)` and `r • 1`. -/
@@ -192,15 +176,14 @@ theorem isOrderUnitNorm_one [Nontrivial J] :
   refine ⟨orderUnitNorm_one J, fun hr ↦ (orderUnitNorm_le_iff_squareConeLe hr).trans ?_⟩
   rw [squareConePartialOrder_le_iff, squareConePartialOrder_le_iff]
 
-/-- Below a square, the order-unit norm is monotone: if `0 ≤ x ≤ y` then `‖x‖ ≤ ‖y‖`. -/
-theorem orderUnitNorm_le_of_squareConeLe (hx : x ∈ squareCone J) (hxy : squareConeLe x y) :
-    orderUnitNorm J x ≤ orderUnitNorm J y := by
-  have hy : 0 ≤ orderUnitNorm J y := apply_nonneg _ y
-  refine (orderUnitNorm_le_iff hy).2 fun μ hμ ↦ ?_
-  rw [abs_of_nonneg ((isSquare_iff_forall_mem_spectralEigenvalues_nonneg x).1
-    (mem_squareCone.1 hx) μ hμ)]
-  exact squareConeLe_smul_one_iff.1
-    (hxy.trans ℝ ((orderUnitNorm_le_iff_squareConeLe hy).1 le_rfl).2) μ hμ
+/-- The order-unit norm is monotone on the cone of squares: if `0 ≤ x ≤ y` then `‖x‖ ≤ ‖y‖`. -/
+theorem orderUnitNorm_le_orderUnitNorm_of_mem_squareCone_of_squareConeLe (hx : x ∈ squareCone J)
+    (hxy : squareConeLe x y) : orderUnitNorm J x ≤ orderUnitNorm J y := by
+  let _ := squareConePartialOrder ℝ J
+  have := isOrderedAddMonoid_squareConePartialOrder ℝ J
+  have := isOrderedModule_squareConePartialOrder ℝ J
+  exact (isArchimedeanOrderUnit_one J).toIsOrderUnit.orderUnitSeminorm_le_of_le_of_nonneg
+    (squareConePartialOrder_le_iff.2 hxy) (squareConePartialOrder_nonneg_iff.2 hx)
 
 /-- The order-unit norm of a square is the square of the order-unit norm. -/
 theorem orderUnitNorm_mul_self (x : J) : orderUnitNorm J (x * x) = orderUnitNorm J x ^ 2 := by
@@ -218,9 +201,9 @@ theorem orderUnitNorm_mul_self (x : J) : orderUnitNorm J (x * x) = orderUnitNorm
     exact (le_abs_self _).trans (abs_le_orderUnitNorm (h.2 ⟨t, ht, rfl⟩))
 
 /-- The order-unit norm of a square does not decrease when another square is added. -/
-theorem orderUnitNorm_mul_self_le_add_mul_self (x y : J) :
+theorem orderUnitNorm_mul_self_le_orderUnitNorm_add_mul_self (x y : J) :
     orderUnitNorm J (x * x) ≤ orderUnitNorm J (x * x + y * y) :=
-  orderUnitNorm_le_of_squareConeLe (mem_squareCone.2 (.mul_self x))
+  orderUnitNorm_le_orderUnitNorm_of_mem_squareCone_of_squareConeLe (mem_squareCone.2 (.mul_self x))
     (squareConeLe_iff.2 (by rw [add_sub_cancel_left]; exact mem_squareCone.2 (.mul_self y)))
 
 /-- A nonzero idempotent has order-unit norm one. -/
@@ -272,7 +255,5 @@ theorem orderUnitNorm_mul_le (x y : J) :
   rw [smul_mul_smul_comm, map_smul_eq_mul, ← mul_inv, norm_inv,
     Real.norm_of_nonneg (mul_pos hx' hy').le, inv_mul_le_one₀ (mul_pos hx' hy')] at h
   exact h
-
-end Norm
 
 end TauCeti.Jordan
