@@ -20,7 +20,6 @@ import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Regular
 import TauCeti.Algebra.Module.Projective.Complement
-import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.LinearAlgebra.Basis.Span.Extend
 import TauCeti.Order.SupIndep
 
@@ -60,8 +59,10 @@ specialization to the adjoint representation.
   `π` acts on the vectors of weight `x` through its value at `x`.
 * `TauCeti.DiagonalizableGroup.isInternal_weightSpace`: **the corestricted comodule is the internal
   direct sum of its weight submodules.**
-* `TauCeti.DiagonalizableGroup.isCompl_weightSpace`: over a ring, each weight submodule is a direct
-  summand, hence projective or finitely generated when the comodule is.
+* `TauCeti.DiagonalizableGroup.isCompl_weightSpace`: each weight submodule is a direct summand. It
+  is projective or finitely generated when the comodule is
+  (`TauCeti.DiagonalizableGroup.projective_weightSpace`,
+  `TauCeti.DiagonalizableGroup.finite_weightSpace`).
 * `TauCeti.DiagonalizableGroup.finite_setOf_weightSpace_ne_bot`: a comodule that is finitely
   generated as a module has finitely many nonzero weight submodules after corestriction.
 * `TauCeti.DiagonalizableGroup.finite_setOf_weightSpace_inf_ne_bot`: in any comodule, a finitely
@@ -187,6 +188,30 @@ theorem isInternal_weightSpace (π : C →ₗc[R] MonoidAlgebra R X) :
   letI : Comodule R (MonoidAlgebra R X) V := Comodule.Corestrict (M := V) π
   Comodule.isInternal_weightSpace R X V
 
+/-- Each weight submodule is a direct summand of the comodule, complemented by the sum of the other
+weight submodules. -/
+theorem isCompl_weightSpace (π : C →ₗc[R] MonoidAlgebra R X) (x : X) :
+    IsCompl (weightSpace V π x) (⨆ (y) (_ : y ≠ x), weightSpace V π y) :=
+  have h := isInternal_weightSpace V π
+  h.submodule_iSupIndep.isCompl_biSup_ne h.submodule_iSup_eq_top x
+
+/-- The weight submodules of a projective comodule are projective, as ranges of the weight
+projections. -/
+instance projective_weightSpace [Module.Projective R V] (π : C →ₗc[R] MonoidAlgebra R X) (x : X) :
+    Module.Projective R (weightSpace V π x) := by
+  let : Comodule R (MonoidAlgebra R X) V := Comodule.Corestrict (M := V) π
+  rw [weightSpace_eq_comoduleWeightSpace, ← Comodule.range_weightProj]
+  exact LinearMap.IsIdempotentElem.projective_range
+    (LinearMap.ext (Comodule.weightProj_weightProj_self x))
+
+/-- The weight submodules of a finitely generated comodule are finitely generated, as ranges of the
+weight projections. -/
+instance finite_weightSpace [Module.Finite R V] (π : C →ₗc[R] MonoidAlgebra R X) (x : X) :
+    Module.Finite R (weightSpace V π x) := by
+  let : Comodule R (MonoidAlgebra R X) V := Comodule.Corestrict (M := V) π
+  rw [weightSpace_eq_comoduleWeightSpace, ← Comodule.range_weightProj]
+  infer_instance
+
 /-- The weight projections of the comodule corestricted along `π` are contractions of the original
 coaction: the projection onto the `x`-weight submodule contracts the coaction against the
 functional taking the coefficient of `x` after `π`. -/
@@ -296,33 +321,6 @@ theorem weightSpace_mapDomainBialgHom_comp_of_injective [Monoid X] {Y : Type*} [
     iSup_singleton]
 
 end Decomposition
-
-section DirectSummand
-
-variable {R : Type*} [CommRing R]
-variable {C : Type*} [AddCommMonoid C] [Module R C] [Coalgebra R C]
-variable {X : Type*}
-variable (V : Type*) [AddCommGroup V] [Module R V] [Comodule R C V]
-
-/-- Each weight submodule is a direct summand of the comodule, complemented by the sum of the other
-weight submodules. -/
-theorem isCompl_weightSpace (π : C →ₗc[R] MonoidAlgebra R X) (x : X) :
-    IsCompl (weightSpace V π x) (⨆ (y) (_ : y ≠ x), weightSpace V π y) :=
-  have h := isInternal_weightSpace V π
-  h.submodule_iSupIndep.isCompl_biSup_ne h.submodule_iSup_eq_top x
-
-/-- The weight submodules of a projective comodule are projective, as direct summands. -/
-instance projective_weightSpace [Module.Projective R V] (π : C →ₗc[R] MonoidAlgebra R X) (x : X) :
-    Module.Projective R (weightSpace V π x) :=
-  .of_isCompl (isCompl_weightSpace V π x)
-
-/-- The weight submodules of a finitely generated comodule are finitely generated, as direct
-summands. -/
-instance finite_weightSpace [Module.Finite R V] (π : C →ₗc[R] MonoidAlgebra R X) (x : X) :
-    Module.Finite R (weightSpace V π x) :=
-  .of_isCompl (isCompl_weightSpace V π x)
-
-end DirectSummand
 
 section Convolution
 

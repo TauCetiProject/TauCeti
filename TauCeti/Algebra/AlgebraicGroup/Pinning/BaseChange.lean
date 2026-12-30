@@ -241,10 +241,9 @@ variable [Algebra.Smooth R H] [ConnectedSpace (PrimeSpectrum R)]
 variable (S : Type u) [CommRing S] [Algebra R S] [ConnectedSpace (PrimeSpectrum S)]
 
 /-- Base change does not change the simple roots of the torus and the Borel subgroup of a
-pinning. This indexes the root vectors of `TauCeti.Pinning.baseChange`; the statement for the
-base-changed pinning itself is `TauCeti.Pinning.isSimpleRoot_baseChange_iff`. -/
-@[simp]
-theorem isSimpleRoot_torus_baseChange_iff (P : Pinning R H r)
+pinning. This indexes the root vectors of `TauCeti.Pinning.baseChange`; for the base-changed
+pinning itself see `TauCeti.Pinning.isSimpleRoot_baseChange_iff`. -/
+private theorem isSimpleRoot_torus_baseChange_iff (P : Pinning R H r)
     (α : ULift.{u} (Fin r) →₀ ℤ) :
     (P.torus.baseChange S).IsSimpleRoot
         (CommHopfAlgCat.baseChangeHopfIdeal (K := S) P.borel) α ↔
