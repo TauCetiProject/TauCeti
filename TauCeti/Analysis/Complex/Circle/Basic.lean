@@ -45,6 +45,8 @@ that the circle is two closed intervals glued at their endpoints `±1`.
 
 ## Main declarations
 
+* `Circle.coe_mul_zpow_injective`: recovery of a circle point and an integer exponent from
+  their scaled product for a nonzero base of norm different from one.
 * `Circle.homeomorphSphere`: `Circle ≃ₜ sphere (0 : ℂ) 1`, the identity on underlying complex
   numbers, with `Circle.homeomorphSphere_one` (it sends `1` to `1`),
   `Circle.coe_homeomorphSphere_exp_re` and `Circle.coe_homeomorphSphere_exp_im`
@@ -154,6 +156,17 @@ theorem exists_eq_exp_two_mul_I_of_norm_eq_one {Q : ℂ} (hQ : ‖Q‖ = 1)
 end Complex
 
 namespace Circle
+
+/-- For nonzero `r` with `‖r‖ ≠ 1`, the product `z * r ^ k` determines both the point
+`z` on the unit circle and the integer `k`. -/
+theorem coe_mul_zpow_injective {r : ℂ} (hr : r ≠ 0) (hu : ‖r‖ ≠ 1) :
+    Function.Injective (fun p : Circle × ℤ => (p.1 : ℂ) * r ^ p.2) := by
+  rintro ⟨x, i⟩ ⟨y, j⟩ h
+  have hij := congrArg norm h
+  simp only [norm_mul, Circle.norm_coe, one_mul, norm_zpow,
+    (zpow_right_injective₀ (norm_pos_iff.mpr hr) hu).eq_iff] at hij
+  subst j
+  exact Prod.ext (Circle.coe_injective (mul_right_cancel₀ (zpow_ne_zero i hr) h)) rfl
 
 /-- The unit circle `Circle` is homeomorphic to the unit sphere `sphere (0 : ℂ) 1`, by the identity
 on underlying complex numbers. -/

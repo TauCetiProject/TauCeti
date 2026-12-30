@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Hom.Defs
 public import Mathlib.Algebra.Group.Subgroup.Basic
 public import Mathlib.Data.Set.Operations
+import Mathlib.GroupTheory.Congruence.Basic
 
 /-!
 # Lifting homomorphisms through injections and surjections
@@ -92,17 +93,19 @@ theorem existsUnique_comp_eq_iff_ker_le {G H M : Type*} [Group G] [MulOneClass H
     (∃! ψ : H →* M, ψ.comp f = χ) ↔ f.ker ≤ χ.ker := by
   refine ⟨fun ⟨ψ, hψ, _⟩ g hg ↦ by
     rw [mem_ker, ← hψ, comp_apply, mem_ker.mp hg, map_one], fun hχ ↦ ?_⟩
-  have h : Function.FactorsThrough χ f :=
-    fun _ _ he ↦ χ.eq_iff.mpr (hχ (f.eq_iff.mp he))
-  let ψ : H → M := Function.extend f χ (fun _ ↦ 1)
-  have he (x : G) : ψ (f x) = χ x := h.extend_apply _ x
-  let φ : H →* M :=
-    { toFun := ψ
-      map_one' := by rw [← map_one f, he, map_one]
-      map_mul' := hf.forall.mpr fun x ↦ hf.forall.mpr fun y ↦ by
-        rw [← map_mul, he, he, he, map_mul] }
-  have hφ : φ.comp f = χ := MonoidHom.ext he
-  exact ⟨φ, hφ, fun τ hτ ↦ (cancel_right hf).mp (hτ.trans hφ.symm)⟩
+  have h : Con.ker f ≤ Con.ker χ := by
+    intro x y hxy
+    rw [Con.ker_apply] at hxy ⊢
+    exact χ.eq_iff.mpr (hχ (f.eq_iff.mp hxy))
+  let e := Con.quotientKerEquivOfSurjective f hf
+  let ψ := ((Con.ker f).lift χ h).comp e.symm.toMonoidHom
+  have hψ : ψ.comp f = χ := by
+    refine MonoidHom.ext fun x ↦ ?_
+    -- The forward map of the first isomorphism theorem is the kernel lift.
+    have hx : e (x : (Con.ker f).Quotient) = f x := Con.kerLift_mk (f := f) x
+    simp only [ψ, comp_apply, MulEquiv.coe_toMonoidHom, ← hx, MulEquiv.symm_apply_apply,
+      Con.lift_coe]
+  exact ⟨ψ, hψ, fun τ hτ ↦ (cancel_right hf).mp (hτ.trans hψ.symm)⟩
 
 section LiftThrough
 
