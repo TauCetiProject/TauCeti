@@ -542,6 +542,24 @@ theorem integral_riemannianVolume_eq_integral_relativeVolumeDensity_smul {F : Ty
   simp only [ENNReal.toReal_ofReal (relativeVolumeDensity_nonneg g g' _)]
 
 variable (g g') in
+/-- Integration over a set against the volume of `g'` equals integration over that set against
+the volume of `g`, with the integrand scaled by the relative volume density. -/
+theorem setIntegral_riemannianVolume_eq_setIntegral_relativeVolumeDensity_smul {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] (S : Set M) (φ : M → F) :
+    ∫ x in WithMetric.ofWithMetric ⁻¹' S, φ x.ofWithMetric ∂riemannianVolume I (WithMetric g') =
+      ∫ x in WithMetric.ofWithMetric ⁻¹' S,
+        relativeVolumeDensity g g' x.ofWithMetric • φ x.ofWithMetric
+        ∂riemannianVolume I (WithMetric g) := by
+  have : SecondCountableTopology H := I.isClosedEmbedding.isEmbedding.secondCountableTopology
+  have := ChartedSpace.secondCountable_of_lindelof H (WithMetric g)
+  let e := WithMetric.measurableEmbedding_toWithMetric_ofWithMetric g g'
+  rw [riemannianVolume_eq_map_withDensity_relativeVolumeDensity g g', e.restrict_map,
+    e.integral_map, restrict_withDensity',
+    integral_withDensity_eq_integral_toReal_smul measurable_ofReal_relativeVolumeDensity
+      (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
+  simp only [preimage_preimage, ENNReal.toReal_ofReal (relativeVolumeDensity_nonneg g g' _)]
+
+variable (g g') in
 /-- The volume of a set, measurable or not, for the metric `g'` is the integral of its relative
 volume density over the set for the reference metric `g`. -/
 theorem riemannianVolume_eq_setLIntegral_relativeVolumeDensity (S : Set M) :
@@ -577,13 +595,9 @@ theorem riemannianVolume_real_eq_setIntegral_relativeVolumeDensity (S : Set M) :
     (riemannianVolume I (WithMetric g')).real (WithMetric.ofWithMetric ⁻¹' S) =
       ∫ x in WithMetric.ofWithMetric ⁻¹' S, relativeVolumeDensity g g' x.ofWithMetric
         ∂riemannianVolume I (WithMetric g) := by
-  have hnonneg : ∀ᵐ x ∂(riemannianVolume I (WithMetric g)).restrict (WithMetric.ofWithMetric ⁻¹' S),
-      0 ≤ relativeVolumeDensity g g' x.ofWithMetric :=
-    ae_of_all _ fun x ↦ relativeVolumeDensity_nonneg g g' x.ofWithMetric
-  rw [measureReal_def, riemannianVolume_eq_setLIntegral_relativeVolumeDensity g g']
-  exact (integral_eq_lintegral_of_nonneg_ae hnonneg
-    ((continuous_relativeVolumeDensity g g').comp
-      WithMetric.continuous_ofWithMetric).aestronglyMeasurable).symm
+  simpa only [integral_const, measureReal_def, Measure.restrict_apply_univ, smul_eq_mul, mul_one]
+    using setIntegral_riemannianVolume_eq_setIntegral_relativeVolumeDensity_smul g g' S
+      (fun _ ↦ (1 : ℝ))
 
 variable (g g') in
 /-- Integrability under a change of metric is integrability after multiplying by its density. -/

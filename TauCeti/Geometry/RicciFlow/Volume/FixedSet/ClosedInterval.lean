@@ -40,7 +40,7 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
-  [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
+  [LindelofSpace M]
   {g : ℝ → ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _)}
   {S K : Set M}
 
@@ -52,8 +52,9 @@ theorem IsRicciFlowOn.continuousOn_setIntegral_scalarCurvature
     (hflow : IsRicciFlowOn g J) (hJ : Convex ℝ J)
     (hK : IsCompact K) (hSK : S ⊆ K) :
     ContinuousOn (fun t ↦ ∫ x in WithMetric.ofWithMetric ⁻¹' S, (g t).scalarCurvature x.ofWithMetric
-      ∂riemannianVolume I (WithMetric (g t))) J :=
-  hflow.isSmoothMetricFamilyOn.continuousOn_setIntegral_riemannianVolume
+      ∂riemannianVolume I (WithMetric (g t))) J := by
+  borelize M
+  exact hflow.isSmoothMetricFamilyOn.continuousOn_setIntegral_riemannianVolume
     hK hK.isClosed.measurableSet hSK
     ((hflow.continuousOn_scalarCurvature hJ).mono (prod_mono_right (subset_univ K)))
 
@@ -66,6 +67,7 @@ theorem IsRicciFlowOn.hasDerivWithinAt_riemannianVolume_real_Icc
       (riemannianVolume I (WithMetric (g τ))).real (WithMetric.ofWithMetric ⁻¹' S))
       (-(∫ x in WithMetric.ofWithMetric ⁻¹' S, (g t).scalarCurvature x.ofWithMetric
         ∂riemannianVolume I (WithMetric (g t)))) (Icc a b) t := by
+  borelize M
   apply hasDerivWithinAt_Icc_of_continuousOn
     (hflow.isSmoothMetricFamilyOn.continuousOn_riemannianVolume_real
       hK hK.isClosed.measurableSet hSK)
@@ -93,6 +95,7 @@ theorem IsRicciFlowOn.riemannianVolume_real_sub_riemannianVolume_real_eq_integra
       (riemannianVolume I (WithMetric (g b))).real (WithMetric.ofWithMetric ⁻¹' S) =
         ∫ t in a..b, ∫ x in WithMetric.ofWithMetric ⁻¹' S, (g t).scalarCurvature x.ofWithMetric
           ∂riemannianVolume I (WithMetric (g t)) := by
+  borelize M
   rcases hab.lt_or_eq with hab | rfl
   swap
   · simp

@@ -40,13 +40,12 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
-  [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
+  [LindelofSpace M]
   {g : ℝ → ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _)}
   {S K : Set M} {J : Set ℝ} {t : ℝ}
 
 open Bundle.ContMDiffRiemannianMetric
 
-omit [MeasurableSpace M] [BorelSpace M] in
 /-- At an interior time of a smooth Ricci flow, the real volume of a fixed subset
 of a compact set has derivative minus the scalar-curvature integral over the subset. -/
 theorem IsRicciFlowOn.hasDerivAt_riemannianVolume_real
@@ -87,7 +86,6 @@ theorem IsRicciFlowOn.hasDerivAt_riemannianVolume_real
   simpa only [f, μ, S₀,
     riemannianVolume_real_eq_setIntegral_relativeVolumeDensity (g t) _ S] using hint
 
-omit [MeasurableSpace M] [BorelSpace M] in
 /-- The derivative of total volume on a compact Ricci flow is minus the total
 scalar curvature at every interior time. -/
 theorem IsRicciFlowOn.hasDerivAt_riemannianTotalVolume [CompactSpace M]
@@ -108,6 +106,7 @@ theorem IsRicciFlowOn.riemannianVolume_real_sub_mul_le_of_setIntegral_scalarCurv
       (g t).scalarCurvature x.ofWithMetric ∂riemannianVolume I (WithMetric (g t))) ≤ P) :
     (riemannianVolume I (WithMetric (g a))).real (WithMetric.ofWithMetric ⁻¹' S) - P * (b - a) ≤
       (riemannianVolume I (WithMetric (g b))).real (WithMetric.ofWithMetric ⁻¹' S) := by
+  borelize M
   have hcont := hflow.isSmoothMetricFamilyOn.continuousOn_riemannianVolume_real
     hK hK.isClosed.measurableSet hSK
   have hd (t : ℝ) (ht : t ∈ interior J) :=
@@ -126,6 +125,7 @@ theorem IsRicciFlowOn.antitoneOn_riemannianVolume_real_of_setIntegral_scalarCurv
       (g t).scalarCurvature x.ofWithMetric ∂riemannianVolume I (WithMetric (g t))) :
     AntitoneOn (fun t ↦ (riemannianVolume I (WithMetric (g t))).real
       (WithMetric.ofWithMetric ⁻¹' S)) J := by
+  borelize M
   apply antitoneOn_of_deriv_nonpos hJ
     (hflow.isSmoothMetricFamilyOn.continuousOn_riemannianVolume_real
       hK hK.isClosed.measurableSet hSK)

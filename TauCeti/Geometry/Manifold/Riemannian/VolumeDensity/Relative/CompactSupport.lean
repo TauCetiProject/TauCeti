@@ -233,19 +233,8 @@ theorem IsSmoothMetricFamilyOn.continuousOn_setIntegral_riemannianVolume
   apply (continuousOn_setIntegral_of_isCompact_of_subset
     (μ := riemannianVolume I (WithMetric g₀)) hK₀ (hKm.preimage hm) (preimage_mono hSK) hf).congr
   intro t _
-  have : SecondCountableTopology H := I.isClosedEmbedding.isEmbedding.secondCountableTopology
-  have := ChartedSpace.secondCountable_of_lindelof H (WithMetric g₀)
-  have hρm : Measurable fun x : WithMetric g₀ ↦
-      ENNReal.ofReal (relativeVolumeDensity g₀ (g t) x.ofWithMetric) :=
-    ((continuous_relativeVolumeDensity g₀ (g t)).comp
-      (WithMetric.continuous_ofWithMetric (g := g₀))).measurable.ennreal_ofReal
-  let e := WithMetric.measurableEmbedding_toWithMetric_ofWithMetric g₀ (g t)
-  dsimp only
-  rw [riemannianVolume_eq_map_withDensity_relativeVolumeDensity g₀ (g t), e.restrict_map,
-    e.integral_map, restrict_withDensity',
-    integral_withDensity_eq_integral_toReal_smul hρm (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
-  simp only [f, preimage_preimage,
-    ENNReal.toReal_ofReal (relativeVolumeDensity_nonneg _ _ _), smul_eq_mul]
+  simpa only [f, smul_eq_mul] using
+    setIntegral_riemannianVolume_eq_setIntegral_relativeVolumeDensity_smul g₀ (g t) S (u t)
 
 /-- The real volume of a fixed subset of a measurable compact set varies
 continuously along a smooth family of metrics. -/
