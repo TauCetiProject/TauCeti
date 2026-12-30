@@ -7,7 +7,6 @@ module
 
 public import TauCeti.GroupTheory.CrossedCocycle.Continuous
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Semisimple
-public import TauCeti.RepresentationTheory.Langlands.LHom.Basic
 import TauCeti.GroupTheory.SemidirectProduct
 
 /-!
@@ -38,8 +37,8 @@ members of a family of subgroups that shrinks to `1`.
 
 ## Main results
 
-* `TauCeti.Langlands.LHom.isUnramifiedOn_pointHom_iff`: the point homomorphism of an L-homomorphism
-  `(f, a)` is unramified on `I` exactly when the cocycle `a` is trivial on `I`.
+* `TauCeti.Langlands.LGroup.le_ker_crossedCocycle_iff`: `ρ` is unramified on `I` exactly when its
+  crossed cocycle is trivial on `I`.
 * `TauCeti.Langlands.LGroup.isUnramifiedOn_conj_iff` and
   `TauCeti.Langlands.LGroup.isUnramifiedOn_subgroupMap_conj_iff`: if `I` acts trivially on `G₂`,
   then being unramified on `I` depends only on the equivalence class of `ρ` under `G₂(K)` and on the
@@ -91,6 +90,13 @@ trivial on `I`. -/
 theorem isUnramifiedOn_iff_left_eq_one (hρ : rightHom.comp ρ = rightHom) :
     IsUnramifiedOn ρ I ↔ ∀ w ∈ I, (ρ (inr w)).left = 1 := by
   simp [isUnramifiedOn_iff, SemidirectProduct.ext_iff, right_apply_of_rightHom_comp hρ]
+
+/-- The subgroups on which a homomorphism over `W` is unramified are those contained in the kernel
+of its crossed cocycle. -/
+@[simp]
+theorem le_ker_crossedCocycle_iff (hρ : rightHom.comp ρ = rightHom) :
+    I ≤ (crossedCocycle ρ hρ).ker ↔ IsUnramifiedOn ρ I := by
+  simp [isUnramifiedOn_iff_left_eq_one hρ, IsMemLE.le_iff_mem_imp_mem, CrossedCocycle.mem_ker]
 
 /-- The subgroups on which `ρ` is unramified are those contained in the subgroup of all `w` with
 `ρ (1, w) = (1, w)`. -/
@@ -299,23 +305,6 @@ variable {k : Type u} [CommRing k] {H₁ H₂ : _root_.CommHopfAlgCat.{u} k} {W 
   [TopologicalSpace W] {σ₁ : W →* Aut H₁} {σ₂ : W →* Aut H₂} {K : Type*} [CommRing K] [Algebra k K]
   [TopologicalSpace K] {ρ : LGroup σ₁ K →* LGroup σ₂ K}
 
-omit [TopologicalSpace W] [TopologicalSpace K] in
-/-- The first coordinate of a homomorphism over `W` is a crossed cocycle on `W`, and its kernel
-contains exactly the subgroups on which the homomorphism is unramified. -/
-private theorem exists_crossedCocycle (hρ : rightHom.comp ρ = rightHom) :
-    ∃ c : CrossedCocycle (pointsAction σ₂ K), (∀ w, c w = (ρ (inr w)).left) ∧
-      ∀ I : Subgroup W, I ≤ c.ker ↔ IsUnramifiedOn ρ I := by
-  let c' : CrossedCocycle ((pointsAction σ₂ K).comp (.id W)) :=
-    .ofSemidirectHom (ρ.comp inr) (by rw [← MonoidHom.comp_assoc, hρ, rightHom_comp_inr])
-  let c : CrossedCocycle (pointsAction σ₂ K) :=
-    c'.comapOfEq (.id W) (by simp only [MonoidHom.comp_id])
-  have hc (w : W) : c w = (ρ (inr w)).left := by
-    rw [CrossedCocycle.comapOfEq_apply, CrossedCocycle.ofSemidirectHom_apply, MonoidHom.id_apply,
-      MonoidHom.comp_apply]
-  refine ⟨c, hc, fun I ↦ ?_⟩
-  simp only [isUnramifiedOn_iff_left_eq_one hρ, IsMemLE.le_iff_mem_imp_mem,
-    CrossedCocycle.mem_ker, hc]
-
 /-- **A continuous homomorphism of L-groups is unramified on small subgroups.** Let `ρ` be a
 homomorphism over `W` whose restriction to `W` is continuous at `1`, let a neighbourhood of `1` in
 `W` act trivially on `G₂`, and suppose that `G₂(K)` has no small subgroups. The last condition holds
@@ -326,11 +315,11 @@ theorem exists_mem_nhds_one_forall_isUnramifiedOn (hρ : rightHom.comp ρ = righ
     (hc : ContinuousAt (fun w ↦ ρ (inr w)) 1) (hσ : (σ₂.ker : Set W) ∈ 𝓝 1)
     (hK : HasNoSmallSubgroups (WithConv (H₂ →ₐ[k] K))) :
     ∃ N ∈ 𝓝 (1 : W), ∀ I : Subgroup W, (I : Set W) ⊆ N → IsUnramifiedOn ρ I := by
-  obtain ⟨c, hcρ, hker⟩ := exists_crossedCocycle hρ
   obtain ⟨N, hN, h⟩ := CrossedCocycle.exists_mem_nhds_one_forall_le_ker_of_hasNoSmallSubgroups
-    ((continuous_left.continuousAt.comp hc).congr (.of_forall fun w ↦ (hcρ w).symm))
+    ((continuous_left.continuousAt.comp hc).congr (.of_forall fun w ↦
+      (crossedCocycle_apply ρ hρ w).symm))
     (mem_of_superset hσ (ker_le_ker_pointsAction σ₂ K)) hK
-  exact ⟨N, hN, fun I hI ↦ (hker I).mp ((h I hI).trans inf_le_right)⟩
+  exact ⟨N, hN, fun I hI ↦ (le_ker_crossedCocycle_iff hρ).mp ((h I hI).trans inf_le_right)⟩
 
 /-- **A continuous homomorphism of L-groups is unramified almost everywhere.** Let `I i` be a family
 of subgroups of `W` that shrinks to `1` along a filter. Under the hypotheses of
@@ -357,16 +346,5 @@ theorem exists_openSubgroup_isUnramifiedOn [NonarchimedeanGroup W]
 end Topology
 
 end LGroup
-
-/-- **Unramified L-homomorphisms.** The point homomorphism of an L-homomorphism `(f, a)` is
-unramified on `I` exactly when the crossed cocycle `a` is trivial on `I`. The results on
-homomorphisms over `W` apply to it by `TauCeti.Langlands.LHom.rightHom_comp_pointHom`. -/
-@[simp]
-theorem LHom.isUnramifiedOn_pointHom_iff {E : Type u} [CommRing E] [TopologicalSpace E]
-    [IsTopologicalSemiring E] {A B : _root_.CommHopfAlgCat.{u} E} {W : Type*} [Group W]
-    [TopologicalSpace W] {σ : W →* Aut A} {τ : W →* Aut B} (φ : LHom σ τ) {I : Subgroup W} :
-    LGroup.IsUnramifiedOn (φ.pointHom : LGroup σ E →* LGroup τ E) I ↔ I ≤ φ.cocycle.ker := by
-  simp [LGroup.isUnramifiedOn_iff_left_eq_one φ.rightHom_comp_pointHom, IsMemLE.le_iff_mem_imp_mem,
-    CrossedCocycle.mem_ker]
 
 end TauCeti.Langlands

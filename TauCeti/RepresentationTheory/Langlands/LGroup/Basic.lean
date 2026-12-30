@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Action
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.Points
 public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
+public import TauCeti.GroupTheory.CrossedCocycle.Splitting
 public import TauCeti.Topology.Algebra.Group.Semidirect.Product
 public import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.GroupTheory.SemidirectProduct
@@ -39,6 +40,8 @@ trivially, the L-group is the product `G(K) × W`, by `SemidirectProduct.continu
 ## Main definitions
 
 * `TauCeti.Langlands.LGroup`: the semidirect product `G(K) ⋊ W`.
+* `TauCeti.Langlands.LGroup.crossedCocycle`: the crossed cocycle `w ↦ (ρ (1, w)).left` of a
+  homomorphism `ρ` of L-groups over `W`.
 * `TauCeti.Langlands.LGroup.map`: the homomorphism of L-groups induced by an equivariant
   homomorphism of affine groups.
 * `TauCeti.Langlands.LGroup.toFiniteForm`: the homomorphism from `G(K) ⋊ W` to the `K`-points of
@@ -108,6 +111,27 @@ theorem conj_inl_left {σ : W →* Aut H} {K : Type w} [CommRing K] [Algebra k K
     (inl g * x * (inl g)⁻¹).left =
       g * x.left * (BialgHom.mapDomain ((σ x.right)⁻¹).asIso.hom.hom g)⁻¹ := by
   rw [← MulAut.conj_apply, SemidirectProduct.conj_inl_left, map_inv, pointsAction_apply]
+
+section CrossedCocycle
+
+variable {H' : _root_.CommHopfAlgCat.{u} k} {σ : W →* Aut H} {τ : W →* Aut H'} {K : Type w}
+  [CommRing K] [Algebra k K]
+
+/-- The crossed cocycle `w ↦ (ρ (1, w)).left` of a homomorphism `ρ : G(K) ⋊ W → G'(K) ⋊ W` of
+L-groups over `W`. -/
+def crossedCocycle (ρ : LGroup σ K →* LGroup τ K) (hρ : rightHom.comp ρ = rightHom) :
+    CrossedCocycle (pointsAction τ K) :=
+  (CrossedCocycle.ofSemidirectHom (ρ.comp inr) (η := .id W)
+    (by rw [← MonoidHom.comp_assoc, hρ, rightHom_comp_inr])).comapOfEq (.id W)
+      (by simp only [MonoidHom.comp_id])
+
+@[simp]
+theorem crossedCocycle_apply (ρ : LGroup σ K →* LGroup τ K) (hρ : rightHom.comp ρ = rightHom)
+    (w : W) : crossedCocycle ρ hρ w = (ρ (inr w)).left := by
+  rw [crossedCocycle, CrossedCocycle.comapOfEq_apply, CrossedCocycle.ofSemidirectHom_apply,
+    MonoidHom.id_apply, MonoidHom.comp_apply]
+
+end CrossedCocycle
 
 section Topology
 
