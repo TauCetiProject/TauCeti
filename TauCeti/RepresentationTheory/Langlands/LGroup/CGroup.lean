@@ -115,8 +115,9 @@ theorem continuous_mk [TopologicalSpace K] [IsTopologicalSemiring K] [Topologica
     continuous_iff_continuous_pointsMulEquiv_apply.mpr fun n ↦
       (continuous_snd.zpow n.toAdd).congr fun x ↦ by
         rw [MulEquiv.apply_symm_apply, zpowersMulHom_apply, Pi.pow_apply]
-  refine (SemidirectProduct.continuous_inl.comp <| (BialgHom.continuous_mapDomain (CentralPushout.ι hε
-    (toMultiplicativeZMod_surjective 2))).comp <|
+  refine (SemidirectProduct.continuous_inl.comp <|
+    (BialgHom.continuous_mapDomain
+      (CentralPushout.ι hε (toMultiplicativeZMod_surjective 2))).comp <|
       (AffineGroup.Product.pointsContinuousMulEquiv k H _ K).symm.continuous.comp <|
         continuous_fst.prodMk hz).congr fun x ↦ ?_
   simp only [Function.comp_apply, mk_apply, CentralPushout.mk_apply,
