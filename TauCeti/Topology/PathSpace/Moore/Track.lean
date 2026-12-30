@@ -9,13 +9,18 @@ public import Mathlib.Topology.Homotopy.Path
 public import TauCeti.Topology.PathSpace.Moore.Between.Basic
 public import TauCeti.Topology.PathSpace.Moore.Comparison.Basic
 public import TauCeti.Topology.PathSpace.Moore.Truncate
+import TauCeti.Topology.Homotopy.Path
+import TauCeti.Topology.PathSpace.Moore.Comparison.Trans
 
 /-!
 # Switching between homotopic maps along a Moore path
 
 Let `H` be a homotopy from `θ₀ : B → X` to `θ₁ : B → X`. The **track** of `H` at a point `b`
 (`ContinuousMap.Homotopy.mooreTrack`) is the path `t ↦ H (t, b)` from `θ₀ b` to `θ₁ b`, as a
-Moore path of length one; it depends continuously on `b`.
+Moore path of length one; it depends continuously on `b`. The reversed homotopy has the reversed
+tracks (`ContinuousMap.Homotopy.mooreTrack_symm`), and the tracks of two homotopies, one after the
+other, are the track of their concatenation, reparametrized from length one to length two
+(`ContinuousMap.Homotopy.mooreTrack_trans_mooreTrack`).
 
 A Moore path `γ` in `B` and a time `τ` give the Moore path in `X`
 
@@ -119,6 +124,29 @@ theorem target_mooreTrack : (H.mooreTrack b).target = θ₁ b := by
 @[simp]
 theorem mooreTrack_cast {θ₀' θ₁' : C(B, X)} (h₀ : θ₀ = θ₀') (h₁ : θ₁ = θ₁') :
     (H.cast h₀ h₁).mooreTrack b = H.mooreTrack b :=
+  TauCeti.MoorePath.ext (by simp) fun t ↦ by simp
+
+/-- The track of the reversed homotopy is the reversed track. -/
+@[simp]
+theorem mooreTrack_symm : H.symm.mooreTrack b = (H.mooreTrack b).symm := by
+  refine TauCeti.MoorePath.ext (by simp) fun t ↦ ?_
+  simp only [mooreTrack_apply, symm_apply, TauCeti.MoorePath.symm_apply, length_mooreTrack]
+  congr 2
+  apply unitInterval.toNNReal_inj.mp
+  simp only [unitInterval.symm_projIcc, unitInterval.toNNReal_projIcc, Real.toNNReal_coe,
+    NNReal.sub_def, NNReal.coe_one]
+
+/-- The tracks of two homotopies, one after the other, are the track of their concatenation,
+reparametrized from length one to length two. -/
+theorem mooreTrack_trans_mooreTrack {θ₂ : C(B, X)} (K : θ₁.Homotopy θ₂) :
+    (H.mooreTrack b).trans (K.mooreTrack b) (by simp) = ((H.trans K).mooreTrack b).rescale 2 := by
+  simp only [mooreTrack_eq_toMoorePath, evalAt_trans, Path.transMoorePath_eq_rescale]
+
+/-- The track at `b` of a homotopy composed with a map `φ` of parameters is its track at `φ b`. -/
+@[simp]
+theorem mooreTrack_compContinuousMap {B' : Type*} [TopologicalSpace B'] {θ θ' : C(B', X)}
+    (H : θ.Homotopy θ') (φ : C(B, B')) (b : B) :
+    (H.compContinuousMap φ).mooreTrack b = H.mooreTrack (φ b) :=
   TauCeti.MoorePath.ext (by simp) fun t ↦ by simp
 
 /-- The **track loop** of a homotopy `H` from `θ₀` to `θ₁` at a point `b` which both maps send to
