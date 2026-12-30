@@ -1,0 +1,65 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Matrix.IterativeMethods.MinimalResidual
+public import TauCeti.LinearAlgebra.Matrix.Arnoldi.EnergyNorm
+
+/-!
+# GMRES as a Hessenberg least-squares problem
+
+At step `k` of GMRES the full residual and a vector with `k + 1` entries have the same
+Euclidean norm. The smaller problem uses the extended Arnoldi matrix and the length
+of the initial residual.
+
+This reduction works even after the Krylov spaces stabilize. The columns of the Arnoldi
+basis need not be independent: the residual belongs to the next Krylov space, on which
+projection onto the Arnoldi coordinates preserves the norm.
+
+## References
+
+* L. N. Trefethen and D. Bau III, *Numerical Linear Algebra*, SIAM, 1997,
+  Lecture 35, equations (35.3)–(35.6).
+-/
+
+public section
+
+open scoped Matrix
+
+namespace Matrix
+
+variable {ι 𝕜 : Type*} [Fintype ι] [DecidableEq ι] [RCLike 𝕜]
+
+/-- **GMRES via Arnoldi least squares.** A correction in Arnoldi coordinates gives
+a minimal residual iterate exactly when its coefficients minimize the reduced residual.
+There is no assumption on the matrix or the grade of the initial residual. -/
+theorem isGMRESIterate_iff_arnoldiMatrix (A : Matrix ι ι 𝕜) (b x₀ : ι → 𝕜)
+    {k : ℕ} (y : Fin k → 𝕜) :
+    let r := b - A *ᵥ x₀
+    IsGMRESIterate A b x₀ k (x₀ + arnoldiBasis A r k *ᵥ y) ↔
+      ∀ z : Fin k → 𝕜,
+        energyNorm 1 ((energyNorm 1 r : 𝕜) • Pi.single 0 1 - arnoldiMatrix A r k *ᵥ y) ≤
+          energyNorm 1 ((energyNorm 1 r : 𝕜) • Pi.single 0 1 - arnoldiMatrix A r k *ᵥ z) := by
+  let r := b - A *ᵥ x₀
+  have hmem (z : Fin k → 𝕜) : x₀ + arnoldiBasis A r k *ᵥ z - x₀ ∈ krylov A r k :=
+    (sub_mem_krylov_iff_exists_arnoldiBasis_mulVec ..).2 ⟨z, rfl⟩
+  have he (z : Fin k → 𝕜) :
+      ‖WithLp.toLp 2 (b - A *ᵥ (x₀ + arnoldiBasis A r k *ᵥ z))‖ =
+        energyNorm 1 ((energyNorm 1 r : 𝕜) • Pi.single 0 1 - arnoldiMatrix A r k *ᵥ z) := by
+    rw [← energyNorm_one, mulVec_add, sub_add_eq_sub_sub]
+    exact energyNorm_one_sub_mulVec_arnoldiBasis A r z
+  dsimp only
+  rw [isGMRESIterate_def]
+  constructor
+  · intro hx z
+    rw [← he, ← he]
+    exact hx.2 _ (hmem z)
+  · refine fun h ↦ ⟨hmem y, fun x hx ↦ ?_⟩
+    obtain ⟨z, rfl⟩ := (sub_mem_krylov_iff_exists_arnoldiBasis_mulVec A r k x x₀).1 hx
+    rw [he, he]
+    exact h z
+
+end Matrix

@@ -13,8 +13,10 @@ import Mathlib.Algebra.Module.Submodule.Union
 import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Order.Interval.Set.Infinite
+import TauCeti.Algebra.Module.Submodule.FilteredIntersection
 import TauCeti.LinearAlgebra.LinearIndependent.Extend
 import TauCeti.LinearAlgebra.LinearMap.Comp
+import TauCeti.LinearAlgebra.LinearMap.Ker
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!
@@ -110,6 +112,9 @@ space contains such a family, which gives coordinates on the space.
   ordered division ring, any two linear functionals are both nonpositive at some nonzero vector.
 * `Module.Dual.exists_bijective_pi_of_iInf_ker_eq_bot`: on a finite-dimensional space, a family
   of functionals with no common zero but `0` contains `finrank K V` members that form coordinates.
+* `Module.Dual.exists_finset_forall_eq_of_separating_ker`: if a family of functionals separates
+  the finite-dimensional kernel of a linear map `P`, then finitely many of them separate all
+  vectors together with `P`, over a division ring and with no cardinality assumption on the family.
 * `Module.Dual.exists_eq_sum_smul_of_iInf_ker_le_ker`: on a finite-dimensional space, a functional
   vanishing on the common kernel of a family of functionals is a finite combination of its members.
 * `Matrix.of_apply_eq_mul_transpose_toMatrix'_pi` and `Matrix.det_of_apply_eq_det_mul_det_pi`:
@@ -295,6 +300,30 @@ theorem span_sub_div_smul_eq_ker (f : Dual K V) {ι : Type*} [Fintype ι]
   · have hker := finrank_ker_add_one_of_ne_zero fun h : f = 0 ↦ hj (by simp [h])
     rw [finrank_span_eq_card hli, Fintype.card_subtype_compl, Fintype.card_subtype_eq, hcard]
     exact Nat.sub_eq_of_eq_add hker.symm
+
+/-- **A finite separating subfamily.** If a linear map `P` has finite-dimensional kernel and a
+family `L` of functionals separates that kernel, then finitely many members of `L` already
+separate all of `V` together with `P`: there is a finite `s` such that two vectors with the same
+image under `P` and the same values under every `L i`, `i ∈ s`, are equal. The ambient space need
+not be finite-dimensional, the target of `P` is only an additive monoid, and no cardinality
+assumption is made on the index type. -/
+theorem exists_finset_forall_eq_of_separating_ker {ι U : Type*} [AddCommMonoid U] [Module K U]
+    (P : V →ₗ[K] U) [FiniteDimensional K (LinearMap.ker P)] (L : ι → Dual K V)
+    (hsep : ∀ x : V, P x = 0 → (∀ i, L i x = 0) → x = 0) :
+    ∃ s : Finset ι, ∀ F G : V, P F = P G → (∀ i ∈ s, L i F = L i G) → F = G := by
+  classical
+  let S (s : Finset ι) : Submodule K V := ⨅ i ∈ s, LinearMap.ker (L i)
+  have hS : Antitone S := fun _ _ hst ↦ biInf_mono fun _ hi ↦ hst hi
+  have hbot : LinearMap.ker P ⊓ ⨅ s, S s = ⊥ := by
+    refine eq_bot_iff.mpr fun x hx ↦ (Submodule.mem_bot K).mpr ?_
+    simp only [S, Submodule.mem_inf, Submodule.mem_iInf, LinearMap.mem_ker] at hx
+    exact hsep x hx.1 fun i ↦ hx.2 {i} i (Finset.mem_singleton_self i)
+  obtain ⟨s, hs⟩ := Submodule.exists_forall_inf_eq_inf_iInf_of_antitone (LinearMap.ker P) S hS
+  refine ⟨s, fun F G hP hL ↦ sub_eq_zero.mp ((Submodule.mem_bot K).mp ?_)⟩
+  rw [← hbot, ← hs s le_rfl]
+  refine Submodule.mem_inf.mpr ⟨(LinearMap.sub_mem_ker_iff_eq P).mpr hP, ?_⟩
+  simp only [S, Submodule.mem_iInf, LinearMap.mem_ker, map_sub]
+  exact fun i hi ↦ sub_eq_zero.mpr (hL i hi)
 
 end DivisionRing
 
@@ -798,35 +827,6 @@ theorem exists_bijective_pi_of_iInf_ker_eq_bot [FiniteDimensional K V] (L : ι �
       (hli.comp _ e.symm.injective).eq_zero_of_forall_apply_eq_zero (by simp) fun i ↦
         congrFun hx i
   exact ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (by simp)).mp hinj⟩
-
-/-- **A finite separating subfamily.** If a linear map `P` has finite-dimensional kernel and a
-family `L` of functionals separates that kernel, then finitely many members of `L` already
-separate all of `V` together with `P`: there is a finite `s` such that two vectors with the same
-image under `P` and the same values under every `L i`, `i ∈ s`, are equal. The ambient space need
-not be finite-dimensional, and no cardinality assumption is made on the index type. -/
-theorem exists_finset_forall_eq_of_separating_ker {U : Type*} [AddCommGroup U] [Module K U]
-    (P : V →ₗ[K] U) [FiniteDimensional K (LinearMap.ker P)] (L : ι → Dual K V)
-    (hsep : ∀ x : V, P x = 0 → (∀ i, L i x = 0) → x = 0) :
-    ∃ s : Finset ι, ∀ F G : V, P F = P G → (∀ i ∈ s, L i F = L i G) → F = G := by
-  classical
-  set W := LinearMap.ker P with hW
-  let restrict : ι → Dual K W := fun i ↦ (L i).domRestrict W
-  have hker : ⨅ i, LinearMap.ker (restrict i) = ⊥ := by
-    refine le_antisymm (fun x hx ↦ ?_) bot_le
-    rw [Submodule.mem_bot]
-    refine Subtype.ext (hsep x x.property fun i ↦ ?_)
-    exact LinearMap.mem_ker.mp ((Submodule.mem_iInf _).mp hx i)
-  obtain ⟨c, hc⟩ := exists_bijective_pi_of_iInf_ker_eq_bot restrict hker
-  refine ⟨Finset.image c Finset.univ, fun F G hP hL ↦ ?_⟩
-  have hmem : F - G ∈ W := by simp [hW, hP]
-  have hpi : LinearMap.pi (restrict ∘ c) ⟨F - G, hmem⟩ = 0 := by
-    funext i
-    simp only [LinearMap.pi_apply, Function.comp_apply, restrict, LinearMap.domRestrict_apply,
-      Pi.zero_apply, map_sub]
-    rw [hL (c i) (Finset.mem_image_of_mem c (Finset.mem_univ i)), sub_self]
-  have hx0 : (⟨F - G, hmem⟩ : W) = 0 :=
-    hc.injective (by simpa only [map_zero] using hpi)
-  exact sub_eq_zero.mp (congrArg Subtype.val hx0)
 
 /-- **Functionals vanishing on a common kernel are finite combinations.** On a finite-dimensional
 space, a functional `f` vanishing wherever all members of a family `L` vanish is a finite linear

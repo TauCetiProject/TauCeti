@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Basic
 import Mathlib.Analysis.Calculus.DerivativeTest
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Moments
+import TauCeti.Analysis.SpecialFunctions.Pow.Exp.Mul
 
 /-!
 # Diagonal asymptotics of the incomplete Gamma functions
@@ -640,14 +641,12 @@ private theorem rpow_exp_cancel {a : ℝ} (ha : 0 < a) :
     a * a ^ (a - 1) = a ^ a := by
   have ha1 : a ^ (1 - a) * a ^ a = a := by
     rw [← Real.rpow_add ha, show 1 - a + a = 1 by ring, Real.rpow_one]
-  have ha0 : a ^ (a - 1) * a ^ (1 - a) = 1 := by
-    rw [← Real.rpow_add ha, show a - 1 + (1 - a) = 0 by ring, Real.rpow_zero]
   have haa : a * a ^ (a - 1) = a ^ a := by
     conv_lhs => arg 1; rw [← Real.rpow_one a]
     rw [← Real.rpow_add ha]; congr 1; ring
   have he1 : Real.exp a * Real.exp (-a) = 1 := by rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]
   exact ⟨by linear_combination Real.exp a * Real.exp (-a) * ha1 + a * he1,
-    by linear_combination Real.exp a * Real.exp (-a) * ha0 + he1, haa⟩
+    by rw [mul_comm, Real.rpow_mul_exp_mul_rpow_mul_exp_neg a ha], haa⟩
 
 private theorem lower_scaled_integral {a : ℝ} (ha : 2 ≤ a) :
     a ^ (1 - a) * Real.exp a * lowerIncompleteGamma a a =

@@ -43,6 +43,7 @@ individuals, the chain dies out with probability `q ^ j`, where `q` is the extin
 * `MeasureTheory.Measure.isLeast_extinctionProb`: `q` is the least fixed point of `f` in
   `[0, 1]`; in particular `0 ≤ q ≤ 1` and `f q = q` (`extinctionProb_nonneg`,
   `extinctionProb_le_one`, `pgf_extinctionProb`).
+* `MeasureTheory.Measure.extinctionProb_eq_zero_iff`: `q = 0` if and only if `ν {0} = 0`.
 * `MeasureTheory.Measure.extinctionProb_le_of_pgf_le`: if `f s ≤ s` for some `s ≥ 0`, then `q ≤ s`.
 * `MeasureTheory.Measure.eq_extinctionProb_of_pgf_eq_self`: unless `ν {1} = 1`, any fixed point
   of `f` in `[0, 1)` equals `q`; in particular there is none when `q = 1`.
@@ -171,6 +172,14 @@ theorem extinctionProb_le_one : ν.extinctionProb ≤ 1 :=
 theorem pgf_extinctionProb : pgf id ν ν.extinctionProb = ν.extinctionProb :=
   isLeast_extinctionProb.1.2.2
 
+/-- The extinction probability is zero if and only if almost surely every individual has a child. -/
+@[simp]
+theorem extinctionProb_eq_zero_iff : ν.extinctionProb = 0 ↔ ν {0} = 0 := by
+  rw [← measureReal_eq_zero_iff, ← pgf_zero]
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · simpa only [h] using pgf_extinctionProb (ν := ν)
+  · exact le_antisymm (isLeast_extinctionProb.2 ⟨le_rfl, zero_le_one, h⟩) extinctionProb_nonneg
+
 /-- If the offspring generating function `f` satisfies `f s ≤ s` at some `s ≥ 0`, then the
 extinction probability is at most `s`. -/
 theorem extinctionProb_le_of_pgf_le {s : ℝ} (hs : 0 ≤ s) (hfs : pgf id ν s ≤ s) :
@@ -252,12 +261,8 @@ theorem mem_Ioc_and_pgf_one_sub_eq_iff (h1 : ν {1} ≠ 1) {ζ : ℝ} :
 /-- A critical or subcritical offspring law other than the point mass at `1` charges `0`: its
 population dies out, so some individual has no child. -/
 theorem apply_singleton_zero_ne_zero_of_offspringMean_le_one (hm : ν.offspringMean ≤ 1)
-    (h1 : ν {1} ≠ 1) : ν {0} ≠ 0 := by
-  intro h0
-  have hfix : pgf id ν 0 = 0 := by rw [pgf_zero, measureReal_def, h0, ENNReal.toReal_zero]
-  have hle := (isLeast_extinctionProb (ν := ν)).2 ⟨le_rfl, zero_le_one, hfix⟩
-  rw [extinctionProb_eq_one_iff.2 ⟨hm, h1⟩] at hle
-  exact absurd hle (by norm_num)
+    (h1 : ν {1} ≠ 1) : ν {0} ≠ 0 := fun h0 ↦
+  zero_ne_one ((extinctionProb_eq_zero_iff.2 h0).symm.trans (extinctionProb_eq_one_iff.2 ⟨hm, h1⟩))
 
 /-- If a critical or subcritical offspring law has nonzero mean and is not the point mass at `1`,
 the iterates of its generating function at zero tend to `1` from below. -/
@@ -274,8 +279,7 @@ theorem _root_.TauCeti.Probability.tendsto_iterate_pgf_zero_nhdsLT_one
 /-- When every individual has exactly one child, the population never dies out. -/
 @[simp]
 theorem extinctionProb_dirac_one : (dirac 1 : Measure ℕ).extinctionProb = 0 :=
-  isLeast_extinctionProb.unique ⟨⟨le_rfl, zero_le_one, by simp⟩,
-    fun _ hs => hs.1⟩
+  extinctionProb_eq_zero_iff.2 (by simp)
 
 /-- When every individual has no child, the population dies out after one generation. -/
 @[simp]

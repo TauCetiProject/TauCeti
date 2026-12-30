@@ -258,6 +258,12 @@ noncomputable def translateTime (c : ℝ) :
   Lp.compMeasurePreservingₗᵢ ℝ (Prod.map (· + c) id)
     (measurePreserving_translate c)
 
+/-- Translation in time is composition with the translation of space-time. -/
+private theorem translateTime_apply (c : ℝ) (φ : Lp ℝ 2 ((volume : Measure ℝ).prod ν)) :
+    translateTime ν c φ = Lp.compMeasurePreserving (Prod.map (· + c) id)
+      (measurePreserving_translate c) φ :=
+  Subtype.ext (by simp [translateTime])
+
 /-- The values of a function translated in time. -/
 theorem coeFn_translateTime (c : ℝ) (φ : Lp ℝ 2 ((volume : Measure ℝ).prod ν)) :
     translateTime ν c φ =ᵐ[(volume : Measure ℝ).prod ν] fun z ↦ φ (z.1 + c, z.2) :=
@@ -272,6 +278,24 @@ theorem translateTime_mem_timeSlab (c : ℝ) (hφ : φ ∈ timeSlab ν I) :
     with z hz hzI hzc
   rw [hz]
   exact hzI hzc
+
+/-- Successive translations in time add up. -/
+@[simp]
+theorem translateTime_translateTime (c d : ℝ) (φ : Lp ℝ 2 ((volume : Measure ℝ).prod ν)) :
+    translateTime ν c (translateTime ν d φ) = translateTime ν (c + d) φ := by
+  have h : (Prod.map (· + d) id ∘ Prod.map (· + c) id : ℝ × E → ℝ × E) =
+      Prod.map (· + (c + d)) id := by
+    ext z <;> simp [add_assoc]
+  simp only [translateTime_apply, ← h, Lp.compMeasurePreserving_comp_apply φ
+    (measurePreserving_translate d) (measurePreserving_translate c)]
+
+/-- Translation in time by zero does nothing. -/
+@[simp]
+theorem translateTime_zero (φ : Lp ℝ 2 ((volume : Measure ℝ).prod ν)) :
+    translateTime ν 0 φ = φ := by
+  have h : (Prod.map (· + 0) id : ℝ × E → ℝ × E) = id := by
+    ext z <;> simp
+  simp only [translateTime_apply, h, Lp.compMeasurePreserving_id_apply]
 
 /-- Translation in time moves the interval: `1_{(a + c, b + c]} ⊗ φ` becomes `1_{(a, b]} ⊗ φ`. -/
 @[simp]

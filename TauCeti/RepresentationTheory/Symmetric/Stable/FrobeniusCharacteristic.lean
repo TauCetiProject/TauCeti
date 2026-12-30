@@ -40,8 +40,10 @@ The monomial coordinates of `ch_n(f)` are the pairings `⟨ψ^ν, f⟩` with the
 (`TauCeti.stablePsumPart_eq_sum_mergeCount_smul_stableMsymm`). This is the number `ψ^ν(π)` of
 `ν`-tabloids fixed by `π` (`TauCeti.mergeCount_eq_card_fixedPoints`). Collecting the terms in
 `m_ν` in the ungrouped average gives `(1 / n!) ∑_π f(π) ψ^ν(π) = ⟨ψ^ν, f⟩`, since `π` and `π⁻¹`
-fix the same cosets. When `f` is the permutation character of a finite `Sₙ`-set `Y`, the pairing
-is the number `o_ν` of orbits of `S_ν` on `Y`, so `ch_n(f) = ∑_ν o_ν m_ν`.
+fix the same cosets. For the permutation character `f` of an `Sₙ`-set `Y`, this gives
+`ch_n(f) = ∑_ν o_ν m_ν`, where `o_ν` is the `Nat.card` of the `S_ν`-orbit space of `Y`. If `Y`
+is infinite, the trace vanishes and each Young subgroup has infinitely many orbits, so every
+`o_ν` is zero.
 
 The Schur coordinates of `ch_n(f)` are the character pairings `⟨χ^μ, f⟩`, which are the
 multiplicities of the irreducible characters when `f` is a character. Hence `f` is a virtual
@@ -81,8 +83,8 @@ functions of degree `n` having integer Schur coordinates, the `ℤ`-span of the 
   `ch_n(f) = ∑_ν ⟨ψ^ν, f⟩ m_ν`, with the coordinate form
   `TauCeti.stableMsymmBasis_repr_stableFrobeniusCharacteristic`.
 * `TauCeti.stableFrobeniusCharacteristic_ofMulAction`: the characteristic of the permutation
-  character of a finite `Sₙ`-set `Y` is `∑_ν o_ν m_ν`, with `o_ν` the number of orbits of the
-  Young subgroup `S_ν` on `Y`.
+  character of any `Sₙ`-set `Y` is `∑_ν o_ν m_ν`, with `o_ν` the `Nat.card` of the orbit space
+  of the Young subgroup `S_ν` on `Y`.
 
 ## References
 
@@ -211,33 +213,12 @@ theorem stableFrobeniusCharacteristic_eq_sum_stablePsumPart (f : ClassFunction �
       ∑ ρ : n.Partition,
         (ClassFunction.toConjClasses f (partitionEquivConjClasses n ρ) / (zPart ρ : ℂ)) •
           stablePsumPart ℂ ρ := by
-  refine stableSymmetricSubmodule_ext fun d => Subtype.ext ?_
-  classical
-  -- the summand `π ↦ f(π) p_{ρ(π)}` is a class function, so the sum runs over conjugacy classes
-  let g : ClassFunction (MvPolynomial (Fin d) ℂ) (Perm (Fin n)) :=
-    ClassFunction.ofConjClasses fun C =>
-      ClassFunction.toConjClasses f C • psumPart (Fin d) ℂ ((partitionEquivConjClasses n).symm C)
-  have hg (π : Perm (Fin n)) :
-      g.val π = (f : Perm (Fin n) → ℂ) π • psumPart (Fin d) ℂ π.partition := by
-    simp only [g, ClassFunction.ofConjClasses_apply, ClassFunction.toConjClasses_mk,
-      psumPart_partitionEquivConjClasses_symm_mk]
-  rw [coe_stableSymmetricProj_stableFrobeniusCharacteristic_eq_sum_psumPart,
-    ← Finset.sum_congr rfl fun π _ => hg π, ClassFunction.sum_eq_sum_conjClasses,
-    ← (partitionEquivConjClasses n).sum_comp, Finset.smul_sum]
+  apply stableSymmetricProj_injective (d := n) le_rfl
+  apply Subtype.ext
+  rw [stableSymmetricProj_stableFrobeniusCharacteristic le_rfl,
+    frobeniusCharacteristic_eq_sum_div_zPart_smul_psumPart]
   simp only [map_sum, map_smul, Submodule.coe_sum, Submodule.coe_smul,
-    coe_stableSymmetricProj_stablePsumPart, g, ClassFunction.toConjClasses_ofConjClasses,
-    Equiv.symm_apply_apply]
-  -- the class of cycle type `ρ` has `n! / z_ρ` elements
-  refine Finset.sum_congr rfl fun ρ _ => ?_
-  have hcard : (Nat.card (partitionEquivConjClasses n ρ).carrier : ℂ) * zPart ρ =
-      n.factorial := by
-    exact_mod_cast card_carrier_partitionEquivConjClasses_mul_zPart ρ
-  have hz : (zPart ρ : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (zPart_pos ρ).ne'
-  have hc : (Nat.card (partitionEquivConjClasses n ρ).carrier : ℂ) ≠ 0 :=
-    left_ne_zero_of_mul (hcard ▸ Nat.cast_ne_zero.mpr n.factorial_ne_zero)
-  rw [← nsmul_eq_mul, ← Nat.cast_smul_eq_nsmul ℂ, smul_smul, smul_smul, ← hcard]
-  congr 1
-  field_simp
+    coe_stableSymmetricProj_stablePsumPart]
 
 /-- **The Frobenius characteristic of the trivial character is the complete homogeneous symmetric
 function**, `ch_n(1) = h_n`. -/
@@ -370,11 +351,11 @@ theorem stableMsymmBasis_repr_stableFrobeniusCharacteristic (f : ClassFunction �
   simp [stableFrobeniusCharacteristic_eq_sum_stableMsymm, ← stableMsymmBasis_apply,
     Finsupp.single_apply]
 
-/-- **The Frobenius characteristic of a permutation character**: for a finite set `Y` on which
-`Sₙ` acts, the characteristic of the permutation character `π ↦ #{y ∈ Y | π • y = y}` is
-`∑_ν o_ν m_ν`, where `o_ν` is the number of orbits of the Young subgroup `S_ν` on `Y`. -/
-theorem stableFrobeniusCharacteristic_ofMulAction (Y : Type*) [MulAction (Perm (Fin n)) Y]
-    [Finite Y] :
+/-- **The Frobenius characteristic of a permutation character**: for any `Sₙ`-set `Y`, the
+characteristic of the permutation character of `Y` is `∑_ν o_ν m_ν`, where `o_ν` is the `Nat.card`
+of the orbit space of the Young subgroup `S_ν` on `Y`. For finite `Y` the character counts fixed
+points; for infinite `Y` both the character and all the `o_ν` vanish. -/
+theorem stableFrobeniusCharacteristic_ofMulAction (Y : Type*) [MulAction (Perm (Fin n)) Y] :
     stableFrobeniusCharacteristic n
         (ClassFunction.ofCharacter (Representation.ofMulAction ℂ (Perm (Fin n)) Y)) =
       ∑ ν : n.Partition,

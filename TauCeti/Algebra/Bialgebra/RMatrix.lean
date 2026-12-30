@@ -471,11 +471,19 @@ theorem coe_map_monodromy (hf : Function.Surjective f) :
       Algebra.TensorProduct.map (f : H →ₐ[k] H') (f : H →ₐ[k] H') r.monodromy := by
   rw [coe_monodromy, coe_monodromy, coe_map_R, map_mul, comm_comp_map_apply]
 
+/-- A surjective bialgebra morphism `f` sends the inverse of the monodromy of `R` to that of
+`(f ⊗ f) R`. -/
+@[simp]
+theorem coe_map_monodromy_inv (hf : Function.Surjective f) :
+    (↑(r.map f hf).monodromy⁻¹ : H' ⊗[k] H') =
+      Algebra.TensorProduct.map (f : H →ₐ[k] H') (f : H →ₐ[k] H') ↑r.monodromy⁻¹ := by
+  rw [coe_monodromy_inv, coe_monodromy_inv, coe_map_R_inv, map_mul, comm_comp_map_apply]
+
 /-- The image of a triangular R-matrix under a surjective bialgebra morphism is triangular. -/
 theorem IsTriangular.map {r : RMatrix k H} (hr : r.IsTriangular) (hf : Function.Surjective f) :
     (r.map f hf).IsTriangular := by
-  rw [isTriangular_iff_monodromy_eq_one, Units.ext_iff, coe_map_monodromy, hr, Units.val_one,
-    map_one, Units.val_one]
+  rw [isTriangular_iff_monodromy_eq_one, Units.ext_iff, coe_map_monodromy,
+    r.isTriangular_iff_monodromy_eq_one.1 hr, Units.val_one, map_one, Units.val_one]
 
 /-- The image of the reverse of `R` under a surjective bialgebra morphism is the reverse of the
 image of `R`. -/

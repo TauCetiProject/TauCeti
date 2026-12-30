@@ -8,6 +8,9 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Degree
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.ProjModel
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.MulBy
+import TauCeti.AlgebraicGeometry.Curves.Morphism
+import TauCeti.AlgebraicGeometry.Morphisms.Finite.Flat.Degree
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Dominant
 
 /-!
 # The degree and separability of the morphism of an isogeny
@@ -36,6 +39,9 @@ The morphism of the isogeny `[n]`, for `n ≠ 0`, is the scheme-theoretic multip
 
 * `TauCeti.Isogeny.finrank_fieldRange_functionFieldMap_toProjModelHom`: the degree of
   `toProjModelHom φ` is the degree of `φ`.
+* `TauCeti.Isogeny.isFinite_toProjModelHom_hom`, `TauCeti.Isogeny.flat_toProjModelHom_hom` and
+  `TauCeti.Isogeny.finrank_toProjModelHom_hom`: `toProjModelHom φ` is finite and flat, and its rank
+  at every point is the degree of `φ`.
 * `TauCeti.Isogeny.isSeparable_fieldRange_functionFieldMap_toProjModelHom_iff`: the morphism
   `toProjModelHom φ` is separable exactly when `φ` is.
 * `TauCeti.Isogeny.toProjModelHom_mulByIntIsogenyOfNeZero`: the morphism of the isogeny `[n]` is
@@ -89,6 +95,23 @@ theorem finrank_fieldRange_functionFieldMap_toProjModelHom (φ : Isogeny W₁.to
       W₁.projModel.functionField = φ.degree := by
   rw [degree_def]
   exact Algebra.finrank_eq_of_equiv_equiv _ _ (algebraMap_comp_fieldRangeEquiv φ)
+
+/-- The morphism of an isogeny is finite, being a dominant morphism of proper curves. -/
+instance isFinite_toProjModelHom_hom (φ : Isogeny W₁.toAffine W₂.toAffine) :
+    IsFinite φ.toProjModelHom.hom :=
+  φ.toProjModelHom.hom.isFinite_of_isDominant_of_isCurveOver (k := K)
+
+/-- The morphism of an isogeny is flat, being a dominant morphism to a smooth curve. -/
+instance flat_toProjModelHom_hom (φ : Isogeny W₁.toAffine W₂.toAffine) :
+    Flat φ.toProjModelHom.hom :=
+  φ.toProjModelHom.hom.flat_of_isDominant_of_smooth W₂.projModelOver
+
+/-- **The rank of the morphism of an isogeny is the degree of the isogeny**, at every point. -/
+@[simp]
+theorem finrank_toProjModelHom_hom (φ : Isogeny W₁.toAffine W₂.toAffine) (y : W₂.projModel) :
+    φ.toProjModelHom.hom.finrank y = φ.degree := by
+  rw [Scheme.Hom.finrank_eq_finrank_fieldRange_functionFieldMap,
+    finrank_fieldRange_functionFieldMap_toProjModelHom]
 
 /-- **The morphism of an isogeny is separable exactly when the isogeny is**: for the morphism
 `f = toProjModelHom φ` of projective models, `K(E₁) / f^* K(E₂)` is separable exactly when

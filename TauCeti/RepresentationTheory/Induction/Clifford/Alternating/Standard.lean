@@ -14,11 +14,11 @@ import TauCeti.RepresentationTheory.Induction.Permutation
 /-!
 # The three-dimensional constituent for `A₄ ◁ S₄`
 
-Restrict the standard representation of `S₄` to `A₄`. Its character is the fixed-point
-count minus one, with values `3, -1, 0, 0` on the four conjugacy classes. The character
-has norm one, so the restriction is irreducible over an algebraically closed field of
-characteristic zero. It has full inertia in `S₄`, since it extends to the standard
-representation there. This supplies the nonlinear fixed constituent in Clifford theory
+Restrict the standard representation of `S₄` to `A₄`. Over any commutative ring its trace
+character is the fixed-point count minus one, with values `3, -1, 0, 0` on the four conjugacy
+classes. Over an algebraically closed field of characteristic zero the character has norm
+one, so the restriction is irreducible. It has full inertia in `S₄`, since it extends to the
+standard representation there. This supplies the nonlinear fixed constituent in Clifford theory
 for `A₄ ◁ S₄`, complementary to the two conjugate nontrivial linear characters.
 
 ## References
@@ -52,21 +52,36 @@ theorem alternatingGroupFourStandard_def :
       (alternatingGroup (Fin 4)).resFDRep (FDRep.of (standardRepresentation k (Fin 4))) :=
   (rfl)
 
+/-- The restricted standard character is the number of fixed points minus one. -/
+@[simp]
+theorem character_alternatingGroupFourStandard (g : alternatingGroup (Fin 4)) :
+    Representation.character (alternatingGroupFourStandard k).ρ g =
+      (Fintype.card {x : Fin 4 // g.val x = x} : k) - 1 := by
+  rw [alternatingGroupFourStandard_def, Subgroup.resFDRep_ρ, FDRep.of_ρ']
+  -- Restriction and `FDRep.of` leave the carrier of the trace unchanged.
+  change (standardRepresentation k (Fin 4)).character g.val = _
+  rw [char_standardRepresentation, char_ofMulAction]
+  simp only [Equiv.Perm.smul_def, Nat.card_eq_fintype_card]
+
+/-- On the identity, double transpositions, and the two classes of three-cycles,
+the restricted standard character takes the values `3, -1, 0, 0`. -/
+@[simp high]
+theorem character_alternatingGroupFourStandard_rep
+    (i : Fin alternatingGroupFourClassData.numClasses) :
+    Representation.character (alternatingGroupFourStandard k).ρ
+        (alternatingGroupFourClassData.rep i) =
+      (![3, -1, 0, 0] : Fin 4 → k) (i.cast numClasses_alternatingGroupFourClassData) := by
+  have hc : Fintype.card {x : Fin 4 // (alternatingGroupFourClassData.rep i).val x = x} =
+      (![4, 0, 1, 1] : Fin 4 → ℕ) (i.cast numClasses_alternatingGroupFourClassData) := by
+    fin_cases i <;> decide
+  rw [character_alternatingGroupFourStandard, hc]
+  fin_cases i <;> norm_num [Fin.cast, Matrix.cons_val]
+
 end Ring
 
 section Field
 
 variable [Field k]
-
-/-- The restricted standard character is the number of fixed points minus one. -/
-@[simp]
-theorem character_alternatingGroupFourStandard (g : alternatingGroup (Fin 4)) :
-    (alternatingGroupFourStandard k).character g =
-      (Fintype.card {x : Fin 4 // g.val x = x} : k) - 1 := by
-  classical
-  simp [alternatingGroupFourStandard, Subgroup.resFDRep, FDRep.character_actionRes,
-    FDRep.character_of, char_standardRepresentation, char_ofMulAction,
-    Equiv.Perm.smul_def, Nat.card_eq_fintype_card]
 
 /-- The restricted standard representation is three-dimensional. -/
 @[simp]
@@ -76,22 +91,6 @@ theorem finrank_alternatingGroupFourStandard :
   change Module.finrank k
     (augmentationSubrepresentation k (Equiv.Perm (Fin 4)) (Fin 4)).toSubmodule = 3
   simp
-
-private theorem standardCharacter_rep (i : Fin alternatingGroupFourClassData.numClasses) :
-    (Fintype.card {x : Fin 4 // (alternatingGroupFourClassData.rep i).val x = x} : ℤ) - 1 =
-      ![3, -1, 0, 0] i := by
-  fin_cases i <;> decide
-
-/-- On the identity, double transpositions, and the two classes of three-cycles,
-the restricted standard character takes the values `3, -1, 0, 0`. -/
-@[simp high]
-theorem character_alternatingGroupFourStandard_rep
-    (i : Fin alternatingGroupFourClassData.numClasses) :
-    (alternatingGroupFourStandard k).character (alternatingGroupFourClassData.rep i) =
-      ((![3, -1, 0, 0] i : ℤ) : k) := by
-  rw [character_alternatingGroupFourStandard]
-  simpa only [Int.cast_sub, Int.cast_natCast, Int.cast_one] using
-    congrArg (fun z : ℤ ↦ (z : k)) (standardCharacter_rep i)
 
 private theorem standard_norm_sum :
     ∑ g : alternatingGroup (Fin 4),
@@ -105,7 +104,8 @@ theorem simple_alternatingGroupFourStandard (k : Type) [Field k] [IsAlgClosed k]
     Simple (alternatingGroupFourStandard k) := by
   classical
   apply (FDRep.simple_iff_char_is_norm_one (alternatingGroupFourStandard k)).mpr
-  simp only [character_alternatingGroupFourStandard, natCard_alternatingGroup_four]
+  simp only [← FDRep.character_ρ, character_alternatingGroupFourStandard,
+    natCard_alternatingGroup_four]
   exact_mod_cast standard_norm_sum
 
 end Field

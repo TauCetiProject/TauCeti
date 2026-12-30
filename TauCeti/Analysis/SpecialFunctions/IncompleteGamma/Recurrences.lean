@@ -27,6 +27,8 @@ recurrence is an integration by parts along that ray, which stays in the slit pl
 * `Complex.lowerIncompleteGamma_add_one`, `Complex.upperIncompleteGamma_add_one`:
   `γ(a + 1, z) = a γ(a, z) − z^a e^{−z}` for `a ∉ −ℕ` (DLMF 8.8.1), and
   `Γ(a + 1, z) = a Γ(a, z) + z^a e^{−z}` on the slit plane for every `a` (DLMF 8.8.2);
+* `Real.upperIncompleteGamma_ofReal_re_add_one`: DLMF 8.8.2 in real form, for real `a` and
+  `x > 0`;
 * `Complex.lowerIncompleteGamma_add_two`, `Complex.upperIncompleteGamma_add_two`: the three-term
   recurrence `w(a + 2, z) = (a + z + 1) w(a + 1, z) − a z w(a, z)` (DLMF 8.8.3);
 * `Complex.regularizedGamma_add_one`, `Complex.regularizedGammaQ_add_one`: the one-step
@@ -230,6 +232,16 @@ theorem upperIncompleteGamma_add_one {z : ℂ} (hz : z ∈ slitPlane) (a : ℂ) 
   rw [upperIncompleteGamma_eq_integral, upperIncompleteGamma_eq_integral, add_sub_cancel_right]
   simp only [ofReal_zero, add_zero, zero_sub, neg_neg] at h
   linear_combination h
+
+/-- **DLMF 8.8.2** in real form: `Γ(a + 1, x) = a Γ(a, x) + x^a e^{−x}` for real `a` and `0 < x`. -/
+theorem _root_.Real.upperIncompleteGamma_ofReal_re_add_one (a : ℝ) {x : ℝ} (hx : 0 < x) :
+    (upperIncompleteGamma (a + 1 : ℝ) x).re =
+      a * (upperIncompleteGamma a x).re + x ^ a * Real.exp (-x) := by
+  have h : (x : ℂ) ^ (a : ℂ) * cexp (-(x : ℂ)) = ((x ^ a * Real.exp (-x) : ℝ) : ℂ) := by
+    push_cast [ofReal_cpow hx.le]
+    rfl
+  rw [ofReal_add, ofReal_one, upperIncompleteGamma_add_one (ofReal_mem_slitPlane.2 hx), h, add_re,
+    re_ofReal_mul, ofReal_re]
 
 /-- **DLMF 8.8.3** for `Γ`: `Γ(a + 2, z) = (a + z + 1) Γ(a + 1, z) − a z Γ(a, z)` for `z` in the
 slit plane and every `a`. -/

@@ -7,6 +7,10 @@ module
 
 public import Mathlib.CategoryTheory.Sites.SheafOfTypes
 public import TauCeti.Algebra.AlgebraicGroup.PointsFunctor
+public import TauCeti.Algebra.Category.CommAlgCat.RestrictScalars
+public import TauCeti.Algebra.Category.CommAlgCat.TensorModule
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.Basic
+import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.StructureSheaf
 
 /-!
 # Points of a Hopf algebra in a sheaf of algebras
@@ -21,10 +25,17 @@ topology, then so is the presheaf of sets underlying the points. A compatible fa
 There is no finiteness condition on `H`, and `H`, `k` and the values of `P` may live in different
 universes.
 
+In particular this applies to the sheaf of algebras `A ↦ A` on the affine site of a commutative
+ring: the points of `H` in commutative algebras over a `k`-algebra form an fpqc sheaf of groups.
+
 ## Main results
 
 * `CategoryTheory.Presieve.IsSheafFor.comp_pointsFunctor`: the sheaf condition for one presieve.
 * `CategoryTheory.Presieve.IsSheaf.comp_pointsFunctor`: the sheaf condition for a topology.
+* `TauCeti.HopfAlgebra.restrictScalars_pointsFunctor_map_apply`: the restriction maps of the
+  presheaf of points in commutative algebras over a `k`-algebra `R`.
+* `TauCeti.HopfAlgebra.isSheaf_restrictScalars_pointsFunctor`: the points of a Hopf algebra over `k`
+  are an fpqc sheaf of groups on the affine site of every ring `R` over `k`.
 -/
 
 public section
@@ -83,3 +94,42 @@ theorem IsSheaf.comp_pointsFunctor {J : GrothendieckTopology C}
   fun _ S hS ↦ (hP S hS).comp_pointsFunctor H
 
 end CategoryTheory.Presieve
+
+section
+
+attribute [local instance 10] CommAlgCat.baseAlgebra
+attribute [local instance] CommAlgCat.baseScalarTower
+
+/-- Let `R` be a commutative `k`-algebra and `H` a Hopf algebra over `k`. The presheaf of groups
+`A ↦ (H →ₐ[k] A)` on the affine site of commutative `R`-algebras restricts a point along a map
+`g : A → A'` of `R`-algebras to its composite with `g`. -/
+-- Not `@[simp]`: `Functor.comp_map` rewrites the left-hand side; use it by name.
+theorem TauCeti.HopfAlgebra.restrictScalars_pointsFunctor_map_apply {k : Type w} [CommRing k]
+    {R : Type u} [CommRing R] [Algebra k R] (H : Type v) [Semiring H] [HopfAlgebra k H]
+    {X Y : (CommAlgCat.{u} R)ᵒᵖᵒᵖ} (f : X ⟶ Y) (x : WithConv (H →ₐ[k] X.unop.unop)) :
+    ((CommAlgCat.restrictScalars.{u} (algebraMap k R)).op.op ⋙ unopUnop _ ⋙
+      pointsFunctor (R := k) (H := H)).map f x =
+        AlgHom.mapValue (f.unop.unop.hom.restrictScalars k) x :=
+  -- By definition, `CommAlgCat.restrictScalars` equips an `R`-algebra with the structure
+  -- `CommAlgCat.baseAlgebra` of a `k`-algebra, and sends a map `g` to `g.restrictScalars k`.
+  pointsFunctor_map_eq_mapValue
+    ((CommAlgCat.restrictScalars.{u} (algebraMap k R)).map f.unop.unop) x
+
+end
+
+/-- **The points of a Hopf algebra form an fpqc sheaf of groups.** Let `f : k → R` be a homomorphism
+of commutative rings and `H` a Hopf algebra over `k`. The presheaf of groups `A ↦ (H →ₐ[k] A)` on
+the affine site of commutative `R`-algebras is a sheaf for every topology `J` coarser than the fpqc
+topology. -/
+theorem TauCeti.HopfAlgebra.isSheaf_restrictScalars_pointsFunctor {k : Type w} [CommRing k]
+    {R : Type u} [CommRing R] (f : k →+* R) (H : Type v) [Semiring H] [HopfAlgebra k H]
+    {J : GrothendieckTopology (CommAlgCat.{u} R)ᵒᵖ} (hJ : J ≤ TauCeti.CommAlgCat.fpqcTopology R) :
+    Presheaf.IsSheaf J ((CommAlgCat.restrictScalars.{u} f).op.op ⋙ unopUnop _ ⋙
+      pointsFunctor (R := k) (H := H)) := by
+  refine Presheaf.isSheaf_of_isSheaf_comp J _ (forget GrpCat) <|
+    (isSheaf_iff_isSheaf_of_type _ _).mpr <| Presieve.IsSheaf.comp_pointsFunctor
+      (P := unopUnop _ ⋙ CommAlgCat.restrictScalars.{u} f) ?_ H
+  -- The presheaf of sets underlying `A ↦ A` is the one of `isSheaf_forget_fpqcTopology`, because
+  -- restriction of scalars does not change the underlying sets.
+  exact Presieve.isSheaf_of_le _ hJ <|
+    (isSheaf_iff_isSheaf_of_type _ _).mp (TauCeti.CommAlgCat.isSheaf_forget_fpqcTopology R)

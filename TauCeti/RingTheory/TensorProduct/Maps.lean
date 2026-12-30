@@ -497,8 +497,8 @@ variable {R A B C : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [Semiring
 /-- The flip of algebras is an involution. -/
 @[simp]
 theorem comm_comm (x : A ⊗[R] B) :
-    Algebra.TensorProduct.comm R B A (Algebra.TensorProduct.comm R A B x) = x :=
-  _root_.TensorProduct.comm_comm R B A x
+    Algebra.TensorProduct.comm R B A (Algebra.TensorProduct.comm R A B x) = x := by
+  rw [← Algebra.TensorProduct.comm_symm, AlgEquiv.symm_apply_apply]
 
 /-- The flip of the first two factors after `includeLeft ⊗ id` is `includeRight ⊗ id`. -/
 theorem map_comm_comp_map_includeLeft :
