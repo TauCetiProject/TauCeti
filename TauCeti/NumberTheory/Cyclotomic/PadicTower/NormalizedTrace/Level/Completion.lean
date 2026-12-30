@@ -18,8 +18,9 @@ The normalized trace fixes the finite level, and the algebraic trace-zero subspa
 isometrically and densely into its completed kernel. These maps specialize the general
 bounded normalized trace between intermediate fields and its kernel embedding. The completed trace
 is invariant under the completed restrictions of `ℚ_p`-automorphisms of `Ω` fixing the root at
-level `n`. The inclusion `levelToCompletion` of level `n` into the completed tower is a section of
-the completed trace, fixed by those restrictions. These maps support Tate's decomposition
+level `n`. The inclusion `levelToCompletion` of level `n` into the completed tower specializes the
+general section `IntermediateField.inclusionToCompletion` of the completed trace, and is fixed by
+those restrictions. These maps support Tate's decomposition
 `K̂_∞ = K n ⊕ ker R_n` and the extension of bounded operators from the algebraic trace kernel to
 the completed kernel.
 
@@ -159,21 +160,19 @@ theorem normalizedTraceCompletionToLevel_completion_eq_of_apply_compatibleCyclot
 /-- The inclusion of cyclotomic level `n` into the completed cyclotomic tower. It is a section of
 `normalizedTraceCompletionToLevel`. -/
 noncomputable def levelToCompletion (n : ℕ) : K n →L[ℚ_[p]] Completion F :=
-  (Completion.toComplₗᵢ.comp
-    { toLinearMap := (IntermediateField.inclusion (le_cyclotomicTower p Ω n)).toLinearMap
-      norm_map' := fun _ ↦ rfl }).toContinuousLinearMap
+  (K n).inclusionToCompletion F (le_cyclotomicTower p Ω n)
 
 /-- The inclusion of level `n` is the coercion of the element, viewed in the tower. -/
 theorem levelToCompletion_apply (n : ℕ) (y : K n) :
     levelToCompletion p n y = ((⟨(y : Ω), le_cyclotomicTower p Ω n y.property⟩ : F) :
       Completion F) :=
-  (rfl)
+  (K n).inclusionToCompletion_apply F (le_cyclotomicTower p Ω n) y
 
 /-- The completed trace to level `n` is a retraction of the inclusion of that level. -/
 @[simp]
 theorem normalizedTraceCompletionToLevel_levelToCompletion (n : ℕ) (y : K n) :
     normalizedTraceCompletionToLevel p n (levelToCompletion p n y) = y :=
-  normalizedTraceCompletionToLevel_coe_of_mem p n _ y.property
+  (K n).normalizedTraceCompletion_inclusionToCompletion F _ (le_cyclotomicTower p Ω n) y
 
 /-- The completed restriction of a `ℚ_p`-automorphism of `Ω` fixing the root at level `n` fixes
 the image of that level. -/
@@ -190,8 +189,7 @@ theorem completion_levelToCompletion (n : ℕ) {σ : Ω ≃ₐ[ℚ_[p]] Ω}
 trace kernel: this is Tate's decomposition `K̂_∞ = K n ⊕ ker R_n`. -/
 theorem sub_levelToCompletion_mem_ker (n : ℕ) (x : Completion F) :
     x - levelToCompletion p n (normalizedTraceCompletionToLevel p n x) ∈
-      (normalizedTraceCompletionToLevel p n).ker := by
-  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, map_sub,
-    normalizedTraceCompletionToLevel_levelToCompletion, sub_self]
+      (normalizedTraceCompletionToLevel p n).ker :=
+  (K n).sub_inclusionToCompletion_mem_ker F _ (le_cyclotomicTower p Ω n) x
 
 end TauCeti.padicCyclotomicField
