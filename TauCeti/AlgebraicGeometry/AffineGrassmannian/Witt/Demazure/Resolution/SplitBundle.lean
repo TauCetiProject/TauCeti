@@ -7,12 +7,11 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Demazure.Resolution.GrassmannianBundle
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Demazure.Resolution.Minuscule
-import TauCeti.Algebra.Category.ModuleCat.Biproducts
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Demazure.Resolution.Splitting
 import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Functor
+import TauCeti.AlgebraicGeometry.Modules.Products
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
-import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 import TauCeti.LinearAlgebra.Quotient.Exact
 
 /-!
@@ -65,21 +64,6 @@ open ProjectiveLattice
 
 variable {p n d : ℕ} [Fact p.Prime] {k : Type u} [CommRing k] {μ : Fin n → ℕ}
 
-/-- The sections of a direct sum of two modules over an open `U` are the pairs of sections. -/
-private noncomputable def biprodSectionsEquiv {X : Scheme.{u}} (M N : X.Modules) (U : X.Opens) :
-    Γ(M ⊞ N, U) ≃ₗ[Γ(X, U)] Γ(M, U) × Γ(N, U) :=
-  haveI := preservesBinaryBiproducts_of_preservesBiproducts (Scheme.Modules.sectionsFunctor U)
-  -- By definition `sectionsFunctor U` takes a module to its sections over `U`.
-  (Scheme.Modules.sectionsFunctor U).mapBiprodLinearEquiv M N
-
-private theorem biprodSectionsEquiv_apply {X : Scheme.{u}} (M N : X.Modules) (U : X.Opens)
-    (s : Γ(M ⊞ N, U)) : biprodSectionsEquiv M N U s =
-      ((biprod.fst : M ⊞ N ⟶ M).app U s, (biprod.snd : M ⊞ N ⟶ N).app U s) :=
-  haveI := preservesBinaryBiproducts_of_preservesBiproducts (Scheme.Modules.sectionsFunctor U)
-  ((Scheme.Modules.sectionsFunctor U).mapBiprodLinearEquiv_apply M N s).trans
-    (Prod.ext (Scheme.Modules.sectionsFunctor_map_hom_apply ..)
-      (Scheme.Modules.sectionsFunctor_map_hom_apply ..))
-
 section Splitting
 
 variable {X : Over (Spec (.of k))} [Scheme.IsPerfect X.left p]
@@ -107,16 +91,20 @@ private theorem classifiedQuotientπ_eq_zero_iff (U : X.left.affineOpens)
   have hN : Module.Grassmannian.toSchemeHom N = U.property.fromSpec ≫ f ≫
       (Scheme.Modules.grassmannianTildeIso
         (ModuleCat.of (CommRingCat.of k) (Fin n → k)) d).hom := by
-    refine (wittDemazureResolutionIsoGrassmannianPoints_hom_app_left p n k
-      (fun _ ↦ min_le_right _ _) hd (S := X.perfectSectionsAlg U.val)
-      (affineOpenDemazureSublattice y U)).symm.trans ?_
-    refine (congrArg (· ≫ _) ?_).trans (Category.assoc _ _ _)
-    refine (congrArg (fun z ↦ Over.Hom.left z) ?_).trans
-      ((perfectPointsFunctor_map_app_apply_left (Over.homMk f hf :
-        X ⟶ Over.mk (Scheme.Modules.grassmannianToBase _ d)) _).trans
-          (congrArg (· ≫ f) U.property.fromSpecOver_left))
-    exact (congrArg _ (affineOpenDemazureSublattice_def y U)).trans
-      ((NatTrans.comp_app_apply ..).symm.trans congr(($hy).app _ _))
+    let e := wittDemazureResolutionIsoGrassmannianPoints p n k (fun _ ↦ min_le_right _ _) hd
+    let F : X ⟶ Over.mk (Scheme.Modules.grassmannianToBase _ d) := Over.homMk f hf
+    -- By `hy` the scheme-valued point attached to the chain over `U` is the restriction of `f`.
+    have h : e.hom.app (X.perfectSectionsAlg U.val) (affineOpenDemazureSublattice y U) =
+        ((perfectPointsFunctor p k).map F).app (X.perfectSectionsAlg U.val)
+          (U.property.fromSpecOver (R := k)) :=
+      (congrArg _ (affineOpenDemazureSublattice_def y U)).trans
+        ((NatTrans.comp_app_apply ..).symm.trans congr(($hy).app _ _))
+    have h' : Over.Hom.left (e.hom.app (X.perfectSectionsAlg U.val)
+        (affineOpenDemazureSublattice y U)) = U.property.fromSpec ≫ f :=
+      congr(Over.Hom.left $h).trans <| (perfectPointsFunctor_map_app_apply_left F _).trans
+        (congrArg (· ≫ f) U.property.fromSpecOver_left)
+    rw [← wittDemazureResolutionIsoGrassmannianPoints_hom_app_left, h']
+    exact Category.assoc _ _ _
   have h := X.hom.ker_appₗ_grassmannianClassifiedQuotientπ_tilde _ d f hf U N hN
   rw [← LinearMap.mem_ker, h]
   refine (iff_of_eq (congrArg (· ∈ _) (X.hom.pullbackTildePiSectionsEquiv_apply_of_isAffineOpen
@@ -169,9 +157,9 @@ private theorem exists_wittFirstStep_prod_equiv (U : X.left.affineOpens)
       exact h.symm
   let K := X.hom.grassmannianClassifiedKernel f hf
   let Q := (X.hom.grassmannianClassifiedQuotient f hf).obj
-  let b := biprodSectionsEquiv K Q U.val
+  let b := Scheme.Modules.sectionsLinearEquivProd K Q U.val
   refine ⟨e.trans b.symm, fun s v ↦ ?_⟩
-  have h := Prod.ext_iff.1 ((biprodSectionsEquiv_apply K Q U.val _).symm.trans
+  have h := Prod.ext_iff.1 ((Scheme.Modules.sectionsLinearEquivProd_apply K Q U.val _).symm.trans
     (b.apply_symm_apply (e (s, Submodule.Quotient.mk v))))
   have he := he s v
   rw [← h.1, ← h.2] at he
@@ -285,8 +273,8 @@ theorem exists_reducedLatticeBundle_iso_biprod (hn : d + 1 = n) :
             ((biprod.fst : K ⊞ Q ⟶ K).app V.val s'))
         (h₂ : (biprod.snd : K ⊞ Q ⟶ Q).app V.val s = (biprod.snd : K ⊞ Q ⟶ Q).app V.val s') :
         s = s' := by
-      refine (biprodSectionsEquiv K Q V.val).injective ?_
-      rw [biprodSectionsEquiv_apply, biprodSectionsEquiv_apply]
+      refine (Scheme.Modules.sectionsLinearEquivProd K Q V.val).injective ?_
+      simp only [Scheme.Modules.sectionsLinearEquivProd_apply]
       exact Prod.ext (Scheme.Modules.Hom.app_injective_of_mono _ _ h₁) h₂
     have hc (u : Fin n → Γ(X.left, U.val)) :=
       X.hom.map_pullbackTildePiSectionsEquiv (Fin n) h u
@@ -342,9 +330,9 @@ theorem exists_iso_grassmannianOver_biprod (hμ : ∀ j, μ j ≤ 2)
       biprod.mapIso (Scheme.Hom.grassmannianUniversalKernelPullbackIso f.left (Over.w f)).symm
         (Scheme.Hom.grassmannianUniversalQuotientPullbackIso f.left (Over.w f)).symm ≪≫ i.symm
   let c : Scheme.Modules.grassmannianOver X _ #{j | 1 < μ j} ⟶ E.grassmannianOver P _ := Over.homMk
-    (j.hom.grassmannianComap _ ≫ f.left.pullbackGrassmannianHom E #{j | 1 < μ j}) (by simp)
+    (j.hom.grassmannianPullbackHom #{j | 1 < μ j}) (by simp)
   have : IsIso ((perfectPointsFunctor p k).map c) :=
-    Scheme.Modules.isIso_perfectPointsFunctor_map_grassmannianComap_comp p f E _ j
+    Scheme.Modules.isIso_perfectPointsFunctor_map_grassmannianPullbackHom p f E _ j.hom
   have hc : c ≫ E.grassmannianOverToBase P _ = Scheme.Modules.grassmannianOverToBase X _ _ ≫ f :=
     Over.OverMorphism.ext (by simp [c])
   refine ⟨e ≪≫ asIso ((perfectPointsFunctor p k).map c), ?_⟩

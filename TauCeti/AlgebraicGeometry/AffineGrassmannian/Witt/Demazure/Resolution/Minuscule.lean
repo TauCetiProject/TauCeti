@@ -89,6 +89,7 @@ private theorem coe_perfectToCell_app_apply {S : PerfectFpAlgCat.{u} p k}
     (x : DemazureSublattice (Ideal.span {(p : 𝕎 S.obj)}) ν
       (standard (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj)) (Fin n))) :
     ((perfectToCell p n k hν).app S x).val = x.lattice :=
+  -- By definition `perfectToCell` over `S` is `wittDemazureResolutionToLattice` over the ring `S`.
   wittDemazureResolutionToLattice_app_apply (A := (ObjectProperty.ιOfLE
     isPerfectFpAlgebra_le_isReducedFpAlgebra).obj ((perfectForgetToRing p k).obj S)) x
 
@@ -97,15 +98,18 @@ private theorem isIso_perfectToCell : IsIso (perfectToCell p n k hν) := by
     isPerfectFpAlgebra_le_isReducedFpAlgebra
   let P := (schubertCellWittLatticeSubfunctor p n ν).preimage
     (wittDemazureResolutionToLattice p n ν)
-  -- Every chain lies over the cell, so that `toCell` is the restriction of itself to `P`.
+  -- Every chain lies over the cell.
   have hP : P = ⊤ := (Subfunctor.preimage_eq_top_iff _ _).2 (range_toLattice_le p n hν)
   have : IsIso P.ι := P.eq_top_iff_isIso.1 hP
-  have h : Functor.whiskerLeft F P.ι ≫ perfectToCell p n k hν = Functor.whiskerLeft F
-      ((schubertCellWittLatticeSubfunctor p n ν).fromPreimage
-        (wittDemazureResolutionToLattice p n ν)) := rfl
+  have h : P.ι ≫ toCell p n hν = (schubertCellWittLatticeSubfunctor p n ν).fromPreimage
+      (wittDemazureResolutionToLattice p n ν) := by
+    rw [← cancel_mono (schubertCellWittLatticeSubfunctor p n ν).ι, Category.assoc, toCell,
+      Subfunctor.lift_ι, Subfunctor.fromPreimage_ι]
   have := isIso_whiskerLeft_fromPreimage_schubertCellWittLatticeSubfunctor ν F fun S ↦
     (CommAlgCat.isPerfectFpAlgebra_iff.mp S.property).1
-  exact IsIso.of_isIso_fac_left h
+  rw [← h, Functor.whiskerLeft_comp] at this
+  -- By definition whiskering with the composite `F` is whiskering twice.
+  exact IsIso.of_isIso_comp_left (Functor.whiskerLeft F P.ι) (Functor.whiskerLeft F (toCell p n hν))
 
 end Cell
 

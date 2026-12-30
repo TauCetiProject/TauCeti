@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.BaseChange
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Classified
+import TauCeti.Algebra.Algebra.Tower
 
 /-!
 # The relative Grassmannian of the sheaf of a module
@@ -166,7 +167,7 @@ theorem Hom.ker_appₗ_grassmannianClassifiedQuotientπ_tilde (g : X ⟶ Spec R)
     refine congrArg toSchemeHom ?_
     refine (congrArg _ ((grassmannianCongr_baseChange Γ(X, U.val) e.symm _).trans
       (congrArg (·.baseChange Γ(X, U.val)) he))).trans ?_
-    rw [baseChangeEquiv_baseChange]
+    rw [baseChangeEquiv_baseChange, TauCeti.IsScalarTower.toAlgHom_self]
     exact map_id k (.of R Γ(X, U.val)) N
   rw [ker_appₗ_grassmannianClassifiedQuotientπ, h, LinearEquiv.toSubmodule_grassmannianCongr_apply]
 

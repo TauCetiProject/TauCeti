@@ -83,10 +83,9 @@ theorem exists_iso_projectiveBundle_twistingSheaf_biprod (p : ℕ) [Fact p.Prime
   let i : (Scheme.Modules.pullback w.hom.left).obj _ ≅ E :=
     (Scheme.Modules.pullback w.hom.left).mapBiprod _ _ ≪≫ biprod.mapIso s q ≪≫ biprod.braiding _ _
   let c : E.grassmannianOver L 1 ⟶ Scheme.Modules.grassmannianOver _ _ 1 :=
-    Over.homMk (i.hom.grassmannianComap 1 ≫ w.hom.left.pullbackGrassmannianHom _ 1)
-      (by simp [w, L, hv])
+    Over.homMk (i.hom.grassmannianPullbackHom 1) (by simp [w, L, hv])
   have : IsIso ((perfectPointsFunctor p k).map c) :=
-    Scheme.Modules.isIso_perfectPointsFunctor_map_grassmannianComap_comp p w.hom _ 1 i
+    Scheme.Modules.isIso_perfectPointsFunctor_map_grassmannianPullbackHom p w.hom _ 1 i.hom
   have hc : c ≫ Scheme.Modules.grassmannianOverToBase _ _ 1 =
       E.grassmannianOverToBase L 1 ≫ w.hom :=
     Over.OverMorphism.ext (by simp [c])
