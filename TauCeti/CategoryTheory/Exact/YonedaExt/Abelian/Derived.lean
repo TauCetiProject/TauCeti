@@ -77,7 +77,8 @@ theorem toExt_mk (e : E.Extension Z X) :
 
 /-- The Yoneda extension of a conflation represents the derived class of its short complex. -/
 @[simp high] -- Recover the given short complex before `toExt_mk` expands the representative.
-theorem toExt_mk_ofConflation (S : ShortComplex C) (hS : E.Conflation S) :
+theorem _root_.CategoryTheory.ShortComplex.toExt_mk_ofConflation
+    (S : ShortComplex C) (hS : E.Conflation S) :
     (mk (Extension.ofConflation S hS)).toExt =
       (E.isKernelCokernelPair S hS).shortExact.extClass := by
   rw [toExt_mk]
