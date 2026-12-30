@@ -819,6 +819,24 @@ theorem smul_derivative_mem {S : Submodule (Polynomial R) A⟦X⟧} {p : Polynom
   rw [key]
   exact S.sub_mem (S.smul_mem _ (hS _ hx)) (S.smul_mem _ hx)
 
+/-- Let `N` be a submodule of `A⟦X⟧` over `R[X]` and `M` a submonoid of `R[X]`. If the derivative
+of every element of `N` has a multiple by an element of `M` in `N`, then so do all derivatives of
+every series that itself has such a multiple. -/
+theorem iterate_derivative_mem_saturation {M : Submonoid (Polynomial R)}
+    {N : Submodule (Polynomial R) A⟦X⟧} (hN : ∀ y ∈ N, d⁄dX y ∈ Submodule.saturation M N)
+    {y : A⟦X⟧} (hy : y ∈ Submodule.saturation M N) (m : ℕ) :
+    (d⁄dX)^[m] y ∈ Submodule.saturation M N := by
+  induction m with
+  | zero => exact hy
+  | succ m ih =>
+    rw [Function.iterate_succ_apply']
+    obtain ⟨r, hr, hry⟩ := Submodule.mem_saturation_iff.mp ih
+    refine Submodule.mem_saturation_of_smul_mem dvd_rfl hr ?_
+    -- `r y' = (r y)' - r' y`, and both terms lie in the saturation.
+    rw [← add_sub_cancel_left (Polynomial.derivative r • (d⁄dX)^[m] y) (r • d⁄dX _),
+      ← derivative_polynomial_smul]
+    exact Submodule.sub_mem _ (hN _ hry) (Submodule.smul_mem _ _ ih)
+
 /-- Suppose `R` has no zero divisors. If a submodule is stable under a nonzero polynomial
 multiple of differentiation and contains a nonzero polynomial multiple of a series,
 it contains such a multiple of each of its derivatives. -/
@@ -827,12 +845,11 @@ theorem exists_smul_iterate_derivative_mem [NoZeroDivisors R]
     (hS : ∀ y ∈ S, p • d⁄dX y ∈ S) {a : Polynomial R} (ha : a ≠ 0)
     {f : A⟦X⟧} (hf : a • f ∈ S) (m : ℕ) :
     ∃ s : Polynomial R, s ≠ 0 ∧ s • (d⁄dX)^[m] f ∈ S := by
-  induction m with
-  | zero => exact ⟨a, ha, hf⟩
-  | succ m ih =>
-    obtain ⟨s, hs, h⟩ := ih
-    rw [Function.iterate_succ_apply']
-    exact ⟨p * s ^ 2, mul_ne_zero hp (pow_ne_zero 2 hs), smul_derivative_mem hS h⟩
+  have : Nontrivial (Polynomial R) := ⟨⟨a, 0, ha⟩⟩
+  simpa only [Submodule.mem_saturation_iff, mem_nonZeroDivisors_iff_ne_zero] using
+    iterate_derivative_mem_saturation (M := nonZeroDivisors (Polynomial R)) (N := S)
+      (fun y hy ↦ Submodule.mem_saturation_iff.mpr ⟨p, mem_nonZeroDivisors_of_ne_zero hp, hS y hy⟩)
+      (y := f) (Submodule.mem_saturation_iff.mpr ⟨a, mem_nonZeroDivisors_of_ne_zero ha, hf⟩) m
 
 /-- **The chain rule for a polynomial in a power series**: for `P(X, Y)` with coefficients in
 `R[X]` and `g ∈ A⟦X⟧`, `(P(X, g))' = Q(X, g) + P_Y(X, g) g'`, where `Q` differentiates every
@@ -859,24 +876,6 @@ theorem exists_smul_iterate_derivative_mem_adjoin [NoZeroDivisors R] {f : A⟦X�
     (S := Subalgebra.toSubmodule (Algebra.adjoin (Polynomial R) {f})) hr
     (fun _ hy ↦ smul_derivative_mem_adjoin (by simpa using hrf) hy) one_ne_zero
     (by rw [one_smul]; exact Algebra.self_mem_adjoin_singleton _ _) m
-
-/-- Let `N` be a submodule of `A⟦X⟧` over `R[X]` and `M` a submonoid of `R[X]`. If the derivative
-of every element of `N` has a multiple by an element of `M` in `N`, then so do all derivatives of
-every series that itself has such a multiple. -/
-theorem iterate_derivative_mem_saturation {M : Submonoid (Polynomial R)}
-    {N : Submodule (Polynomial R) A⟦X⟧} (hN : ∀ y ∈ N, d⁄dX y ∈ Submodule.saturation M N)
-    {y : A⟦X⟧} (hy : y ∈ Submodule.saturation M N) (m : ℕ) :
-    (d⁄dX)^[m] y ∈ Submodule.saturation M N := by
-  induction m with
-  | zero => exact hy
-  | succ m ih =>
-    rw [Function.iterate_succ_apply']
-    obtain ⟨r, hr, hry⟩ := Submodule.mem_saturation_iff.mp ih
-    refine Submodule.mem_saturation_of_smul_mem dvd_rfl hr ?_
-    -- `r y' = (r y)' - r' y`, and both terms lie in the saturation.
-    rw [← add_sub_cancel_left (Polynomial.derivative r • (d⁄dX)^[m] y) (r • d⁄dX _),
-      ← derivative_polynomial_smul]
-    exact Submodule.sub_mem _ (hN _ hry) (Submodule.smul_mem _ _ ih)
 
 /-- **Logarithmic derivative of `∏ Q(x t)`**: if `Q G = X Q'`, then for a multiset `s` of roots,
 `t F' = F · ∑ₘ gₘ pₘ(s) tᵐ` for `F = ∏_{x ∈ s} Q(x t)`, where `pₘ(s)` is the `m`-th power sum. -/

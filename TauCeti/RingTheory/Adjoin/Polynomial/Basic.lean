@@ -91,7 +91,8 @@ variable {R A : Type*} [CommRing R] [Semiring A] [Algebra R A]
 /-- **The powers below the degree span `R[x]` up to torsion.** If `x` is a root of a polynomial
 `P` over `R` whose leading coefficient lies in a submonoid `M`, then every element of the
 subalgebra `R[x]` has a multiple by an element of `M` in the span of the powers `x ^ i`,
-`i < P.natDegree`. For `P` constant this says that `R[x]` is `M`-torsion. -/
+`i < P.natDegree`. For `P` constant this says that `R[x]` is `M`-torsion. This is the non-monic
+counterpart of Mathlib's `Submodule.span_range_natDegree_eq_adjoin`. -/
 theorem Submodule.adjoin_le_saturation_span_range_natDegree {x : A} {P : Polynomial R}
     (hP : Polynomial.aeval x P = 0) {M : Submonoid R} (hM : P.leadingCoeff ∈ M) :
     Subalgebra.toSubmodule (Algebra.adjoin R {x}) ≤ Submodule.saturation M

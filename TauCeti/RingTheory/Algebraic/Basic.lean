@@ -43,11 +43,9 @@ infinitesimal over `K`: it is greater than `|x|` for some nonzero `x` in `K`
 Over a domain, a finite sum of algebraic elements is algebraic (`IsAlgebraic.sum`).
 A retract `R` of a ring `A` without zero divisors is algebraically closed in `A`: a retraction
 `A → R` fixes every element algebraic over `R` (`IsAlgebraic.algebraMap_apply_of_leftInverse`).
-If `x` is a root of a polynomial `P` of degree `d` whose leading coefficient is a nonzerodivisor,
-then every element of `R[x]` has a multiple by a nonzerodivisor of `R` in the `R`-span of
-`1, x, …, x ^ (d - 1)` (`Submodule.adjoin_le_saturation_span_range_natDegree`), the
-counterpart for non-monic `P` of Mathlib's `Submodule.span_range_natDegree_eq_adjoin`. The same
-holds for the `R[x]`-span of a family `v` in a module and the `R`-span of the elements `x ^ i • v j`
+If `x` is a root of a polynomial `P` of degree `d` whose leading coefficient lies in a submonoid
+`T` of `R`, every element of the `R[x]`-span of a family `v` has a multiple by an element of `T`
+in the `R`-span of the elements `x ^ i • v j` with `i < d`
 (`Submodule.span_adjoin_le_saturation_span_range_natDegree`).
 -/
 
@@ -285,15 +283,15 @@ theorem RingHom.notMem_range_of_isAlgebraic_of_transcendental_comp
   have : IsScalarTower K L M := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
   exact htr ((halg.isAlgebraic u).algebraMap (A := M))
 
-open scoped nonZeroDivisors in
-/-- If `x` is a root of a polynomial `P` whose leading coefficient is a nonzerodivisor, then every
-element of the `R[x]`-span of a family `v` in an `A`-module has a multiple by a nonzerodivisor of
-`R` in the `R`-span of the elements `x ^ i • v j`, `i < P.natDegree`. -/
+/-- If `x` is a root of a polynomial `P` whose leading coefficient lies in a submonoid `T` of `R`,
+then every element of the `R[x]`-span of a family `v` in an `A`-module has a multiple by an element
+of `T` in the `R`-span of the elements `x ^ i • v j`, `i < P.natDegree`. -/
 theorem Submodule.span_adjoin_le_saturation_span_range_natDegree {R A M ι : Type*} [CommRing R]
-    [Ring A] [Algebra R A] [AddCommGroup M] [Module R M] [Module A M] [IsScalarTower R A M]
-    {x : A} {P : R[X]} (hP : P.leadingCoeff ∈ R⁰) (hPx : aeval x P = 0) (v : ι → M) :
+    [Semiring A] [Algebra R A] [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M]
+    {x : A} {P : R[X]} {T : Submonoid R} (hP : P.leadingCoeff ∈ T)
+    (hPx : aeval x P = 0) (v : ι → M) :
     (span (Algebra.adjoin R {x}) (Set.range v)).restrictScalars R ≤
-      saturation R⁰
+      saturation T
         (span R (Set.range fun ij : Fin P.natDegree × ι ↦ x ^ (ij.1 : ℕ) • v ij.2)) := by
   intro y hy
   obtain ⟨a, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp hy
