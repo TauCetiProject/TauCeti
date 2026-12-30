@@ -33,7 +33,7 @@ all its paths vanish somewhere.
   `M_T > 0` then the path is bounded below by a positive constant up to time `T`.
 * `MeasureTheory.Supermartingale.ae_forall_pos_imp_exists_pos_forall_le`: the same simultaneously
   for all horizons.
-* `MeasureTheory.Supermartingale.ae_forall_eq_zero_of_le`: a path which vanishes at some time
+* `MeasureTheory.Supermartingale.ae_forall_eq_zero_of_eq_zero`: a path which vanishes at some time
   vanishes from then on.
 * `MeasureTheory.Supermartingale.ae_forall_eq_zero_of_leftLimProcess_eq_zero`: so does a path one of
   whose left limits vanishes.
@@ -153,7 +153,7 @@ theorem ae_forall_pos_imp_exists_pos_forall_le (hM : Supermartingale M ℱ μ)
 
 /-- **Zero is absorbing** for a nonnegative supermartingale with right-continuous paths: almost
 every path which vanishes at a time vanishes at all later times. -/
-theorem ae_forall_eq_zero_of_le (hM : Supermartingale M ℱ μ)
+theorem ae_forall_eq_zero_of_eq_zero (hM : Supermartingale M ℱ μ)
     (hc : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω)) (hpos : ∀ t, 0 ≤ᵐ[μ] M t) :
     ∀ᵐ ω ∂μ, ∀ s, M s ω = 0 → ∀ t, s ≤ t → M t ω = 0 := by
   filter_upwards [hM.ae_forall_pos_imp_exists_pos_forall_le hc hpos,

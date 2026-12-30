@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Martingale.Basic
+import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Measure.Continuity
 
 /-!
@@ -58,14 +59,11 @@ private theorem setLIntegral_ofReal_exists_mem_finset_le_le (hM : Supermartingal
     have ht : 0 ≤ᵐ[μ] M t := (condExp_nonneg hT).trans (hM.condExp_ae_le htT)
     rw [hset]
     calc ∫⁻ ω in A ∪ B, ENNReal.ofReal (M T ω) ∂μ
-        = ENNReal.ofReal (∫ ω in A ∪ B, M T ω ∂μ) :=
-          (ofReal_integral_eq_lintegral_ofReal (hM.integrable T).integrableOn
-            (ae_restrict_of_ae hT)).symm
-      _ ≤ ENNReal.ofReal (∫ ω in A ∪ B, M t ω ∂μ) :=
-          ENNReal.ofReal_le_ofReal (hM.setIntegral_le htT (hAt.union hBt))
-      _ = ∫⁻ ω in A ∪ B, ENNReal.ofReal (M t ω) ∂μ :=
-          ofReal_integral_eq_lintegral_ofReal (hM.integrable t).integrableOn
-            (ae_restrict_of_ae ht)
+        ≤ ∫⁻ ω in A ∪ B, ENNReal.ofReal (M t ω) ∂μ := by
+          refine TauCeti.MeasureTheory.setLIntegral_ofReal_le_of_condExp_le_condExp (ℱ.le t)
+            (hM.integrable T) hT ?_ (hAt.union hBt)
+          rw [condExp_of_stronglyMeasurable (ℱ.le t) (hM.stronglyMeasurable t) (hM.integrable t)]
+          exact hM.condExp_ae_le htT
       _ = ∫⁻ ω in A, ENNReal.ofReal (M t ω) ∂μ + ∫⁻ ω in B, ENNReal.ofReal (M t ω) ∂μ :=
           lintegral_union (ℱ.le t _ hBt) hdisj
       _ ≤ ENNReal.ofReal ε * μ A + ENNReal.ofReal ε * μ B := by
@@ -89,16 +87,10 @@ theorem setLIntegral_ofReal_exists_mem_le_le (hM : Supermartingale M ℱ μ) {S 
       measurableSet_le ((hM.stronglyMeasurable s).mono (ℱ.le s)).measurable measurable_const
   -- Pass from finite subsets of `S` to `S`, for the measure with density `M_T`.
   rw [← withDensity_apply _ (hmeas hS), ← one_mul (μ.withDensity _ _)]
-  refine TauCeti.mul_measure_le_of_forall_finset (G := fun R ↦ {ω | ∃ s ∈ R, M s ω ≤ ε})
-    (fun _ _ h _ ⟨s, hs, hsε⟩ ↦ ⟨s, h hs, hsε⟩) hS ?_ fun F hF ↦ ?_
-  · ext ω
-    simp only [mem_ofPred_eq, mem_iUnion]
-    exact ⟨fun ⟨s, hs, hsε⟩ ↦ ⟨⟨{s}, by simpa using hs⟩, s, by simp, hsε⟩,
-      fun ⟨F, s, hs, hsε⟩ ↦ ⟨s, F.property hs, hsε⟩⟩
-  · rw [one_mul, withDensity_apply _ (hmeas F.countable_toSet)]
-    refine (hM.setLIntegral_ofReal_exists_mem_finset_le_le F (fun s hs ↦ hST s (hF hs)) hT ε).trans
-      ?_
-    gcongr with ω s
-    exact fun hs ↦ hF hs
+  refine TauCeti.mul_measure_exists_mem_le_of_forall_finset hS fun F hF ↦ ?_
+  rw [one_mul, withDensity_apply _ (by simpa using hmeas F.countable_toSet)]
+  refine (hM.setLIntegral_ofReal_exists_mem_finset_le_le F (fun s hs ↦ hST s (hF hs)) hT ε).trans ?_
+  gcongr with ω s
+  exact fun hs ↦ hF hs
 
 end MeasureTheory.Supermartingale
