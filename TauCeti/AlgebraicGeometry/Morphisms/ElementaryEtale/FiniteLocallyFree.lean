@@ -11,9 +11,10 @@ public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
 public import TauCeti.AlgebraicGeometry.Morphisms.ElementaryEtale.Basic
 
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.QuasiFinite
 
 /-!
-# Étale-local finite locally free refinements of quasi-finite flat covers
+# Étale-local finite locally free refinements of fppf covers
 
 Let `f : X ⟶ S` be flat and locally of finite presentation, and quasi-finite at `x`. After an
 elementary étale neighbourhood `(U, u)` of `f x`, a neighbourhood of `x` in `X ×[S] U` becomes
@@ -25,23 +26,31 @@ refined by a family `V_a ⟶ U_a ⟶ S` of surjective finite locally free morphi
 of an étale covering of `S` (Stacks, Lemma 37.48.1 (0DET), for coverings with locally
 quasi-finite members).
 
-The general case of Stacks 0DET first refines an arbitrary fppf covering by one with locally
-quasi-finite members (Stacks, Lemma 37.23.7 (0572)), which is not proved here. Together they
-reduce fppf cohomology vanishing, étale locally, to the Čech complexes of finite locally free
-surjections, as in the comparison of étale and fppf cohomology of Stacks, Lemma 59.100.5
-(0F0H), property (5).
+The general case of Stacks 0DET first replaces each member of an arbitrary fppf covering, over
+each point of the base, by a locally quasi-finite slice of it
+(`AlgebraicGeometry.Scheme.Hom.exists_locallyQuasiFinite_comp`, Stacks, Lemma 37.23.6 (0571),
+which also gives Lemma 37.23.7 (0572)). So every jointly surjective family of flat, locally
+finitely presented morphisms is refined, étale locally on the base, by surjective finite locally
+free morphisms (`AlgebraicGeometry.Scheme.exists_etaleCover_isFinite_flat_surjective`). This
+reduces fppf cohomology vanishing, étale locally, to the Čech complexes of finite locally free
+surjections: it is property (5) of Stacks, Situation 21.30.1, in the comparison of étale and fppf
+cohomology of Stacks, Lemma 59.100.5 (0F0H).
 
 ## Main results
 
 * `AlgebraicGeometry.Scheme.Hom.exists_elementaryEtale_isFinite_flat_surjective`: the local
   statement at a quasi-finite point.
-* `AlgebraicGeometry.Scheme.exists_etaleCover_isFinite_flat_surjective`: a flat, locally finitely
-  presented family that is quasi-finite at some point over each point of the base, for instance an
-  fppf covering with locally quasi-finite members, is refined, étale locally on the base, by
-  surjective finite locally free morphisms.
+* `AlgebraicGeometry.Scheme.exists_etaleCover_isFinite_flat_surjective_of_quasiFiniteAt`: a flat,
+  locally finitely presented family that is quasi-finite at some point over each point of the base,
+  for instance an fppf covering with locally quasi-finite members, is refined, étale locally on the
+  base, by surjective finite locally free morphisms.
+* `AlgebraicGeometry.Scheme.exists_etaleCover_isFinite_flat_surjective`: the same for every jointly
+  surjective flat, locally finitely presented family, that is, for every fppf covering (Stacks,
+  Lemma 37.48.1 (0DET)).
 
 ## References
 
+* [Stacks Project, Lemma 37.23.6](https://stacks.math.columbia.edu/tag/0571)
 * [Stacks Project, Lemma 37.41.1](https://stacks.math.columbia.edu/tag/02LK)
 * [Stacks Project, Lemma 37.48.1](https://stacks.math.columbia.edu/tag/0DET)
 * [Stacks Project, Lemma 59.100.5](https://stacks.math.columbia.edu/tag/0F0H)
@@ -105,8 +114,8 @@ cover `𝒰` of `S` such that over each member `𝒰.X j` there are a surjective
 morphism `p : V ⟶ 𝒰.X j` and an index `i` for which `p ≫ 𝒰.f j` factors through `f i`. Thus the
 fppf covering `{V ⟶ S}` refines `{f i}`. -/
 @[stacks 0DET "for fppf coverings with locally quasi-finite members"]
-theorem Scheme.exists_etaleCover_isFinite_flat_surjective {S : Scheme.{u}} {ι : Type*}
-    {X : ι → Scheme.{u}} (f : ∀ i, X i ⟶ S) [∀ i, Flat (f i)]
+theorem Scheme.exists_etaleCover_isFinite_flat_surjective_of_quasiFiniteAt {S : Scheme.{u}}
+    {ι : Type*} {X : ι → Scheme.{u}} (f : ∀ i, X i ⟶ S) [∀ i, Flat (f i)]
     [∀ i, LocallyOfFinitePresentation (f i)]
     (hf : ∀ s : S, ∃ (i : ι) (x : X i), f i x = s ∧ (f i).QuasiFiniteAt x) :
     ∃ 𝒰 : S.Cover.{u} (precoverage @Etale), ∀ j : 𝒰.I₀,
@@ -117,5 +126,29 @@ theorem Scheme.exists_etaleCover_isFinite_flat_surjective {S : Scheme.{u}} {ι :
     using fun s : S ↦ (f (i s)).exists_elementaryEtale_isFinite_flat_surjective (hqf s)
   exact ⟨.mkOfCovers S U φ (fun s ↦ ⟨s, u s, (hφu s).trans (hx s)⟩) hφ,
     fun s ↦ ⟨V s, p s, i s, g s, hp₁ s, hp₂ s, hp₃ s, hp₄ s, hgp s⟩⟩
+
+/-- **Étale-local finite locally free refinement of an fppf covering** (Stacks, Lemma 37.48.1
+(0DET)). Let `f i : X i ⟶ S` be a jointly surjective family of flat, locally finitely presented
+morphisms. Then there is an étale cover `𝒰` of `S` such that over each member `𝒰.X j` there are a
+surjective finite locally free morphism `p : V ⟶ 𝒰.X j` and an index `i` for which `p ≫ 𝒰.f j`
+factors through `f i`. Thus the fppf covering `{V ⟶ S}` refines `{f i}`. Over each point of `S`
+a member `f i` is first replaced by a locally quasi-finite slice `g ≫ f i`
+(`AlgebraicGeometry.Scheme.Hom.exists_locallyQuasiFinite_comp`), to which
+`AlgebraicGeometry.Scheme.exists_etaleCover_isFinite_flat_surjective_of_quasiFiniteAt` applies. -/
+@[stacks 0DET]
+theorem Scheme.exists_etaleCover_isFinite_flat_surjective {S : Scheme.{u}} {ι : Type*}
+    {X : ι → Scheme.{u}} (f : ∀ i, X i ⟶ S) [∀ i, Flat (f i)]
+    [∀ i, LocallyOfFinitePresentation (f i)] (hf : ∀ s : S, ∃ (i : ι) (x : X i), f i x = s) :
+    ∃ 𝒰 : S.Cover.{u} (precoverage @Etale), ∀ j : 𝒰.I₀,
+      ∃ (V : Scheme.{u}) (p : V ⟶ 𝒰.X j) (i : ι) (g : V ⟶ X i), IsFinite p ∧ Flat p ∧
+        LocallyOfFinitePresentation p ∧ Surjective p ∧ g ≫ f i = p ≫ 𝒰.f j := by
+  choose i x hx using hf
+  choose Z g z hflat hfp hqf hgz using fun s ↦ (f (i s)).exists_locallyQuasiFinite_comp (x s)
+  obtain ⟨𝒰, h𝒰⟩ := exists_etaleCover_isFinite_flat_surjective_of_quasiFiniteAt
+    (fun s ↦ g s ≫ f (i s)) fun s ↦ ⟨s, z s,
+      (Scheme.Hom.comp_apply _ _ _).trans ((hgz s).trans (hx s)), Scheme.Hom.quasiFiniteAt _ _⟩
+  refine ⟨𝒰, fun j ↦ ?_⟩
+  obtain ⟨V, p, s, h, hp₁, hp₂, hp₃, hp₄, hhp⟩ := h𝒰 j
+  exact ⟨V, p, i s, h ≫ g s, hp₁, hp₂, hp₃, hp₄, by rw [Category.assoc, hhp]⟩
 
 end AlgebraicGeometry
