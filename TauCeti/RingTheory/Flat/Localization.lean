@@ -231,9 +231,9 @@ theorem flat {S M M' : Type*} [CommSemiring S] [AddCommMonoid M] [Module S M] [A
 end IsLocalizedModule
 
 open scoped TensorProduct in
-/-- Let `T` be a submonoid of `A`. If the localization `M'` of the `A`-module `M` at `T` is flat over
-the localization `A'` of `A` at `T`, then the base change of `M` to any `A`-algebra `B` in which the
-elements of `T` are invertible is flat over `B`. -/
+/-- Let `T` be a submonoid of `A`. If the localization `M'` of the `A`-module `M` at `T` is flat
+over the localization `A'` of `A` at `T`, then the base change of `M` to any `A`-algebra `B` in
+which the elements of `T` are invertible is flat over `B`. -/
 theorem Module.Flat.baseChange_of_isUnit_algebraMap {A : Type*} [CommSemiring A] (T : Submonoid A)
     (A' : Type*) [CommSemiring A'] [Algebra A A'] [IsLocalization T A']
     {M M' : Type*} [AddCommMonoid M] [Module A M] [AddCommMonoid M'] [Module A M'] [Module A' M']

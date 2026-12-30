@@ -75,8 +75,8 @@ section Enlarge
 /-- For each function `h` on `G` there is a finite set `S₀` of places such that, for every `T`
 containing `S₀`, `h` is the image of `1 ⊗ a` for some `a` in the coordinate algebra of the
 enlargement of the model to `T`. -/
-theorem exists_finset_forall_exists_enlarge_genericFiberEquiv_eq (M : SIntegerModel R K H S)
-    (h : H) :
+private theorem exists_finset_forall_exists_enlarge_genericFiberEquiv_eq
+    (M : SIntegerModel R K H S) (h : H) :
     ∃ S₀ : Finset (HeightOneSpectrum R), ∀ T : Set (HeightOneSpectrum R), (S₀ : Set _) ⊆ T →
       ∀ [Algebra (S.integer K) (T.integer K)] [IsScalarTower (S.integer K) (T.integer K) K],
         ∃ a, (M.enlarge T).genericFiberEquiv (1 ⊗ₜ a) = h := by
@@ -198,17 +198,15 @@ theorem exists_finset_existsUnique_bialgEquiv_enlarge_of_bialgEquiv (M : SIntege
   obtain ⟨S₁, h₁⟩ := M.exists_finset_existsUnique_bialgHom_enlarge N φ.toBialgHom
   obtain ⟨S₂, h₂⟩ := M.exists_finset_forall_surjective_enlarge N (EquivLike.surjective φ)
   obtain ⟨S₃, h₃⟩ := N.exists_finset_flat_enlarge
-  obtain ⟨S₄, h₄⟩ := M.exists_finset_flat_enlarge
-  refine ⟨S₁ ∪ S₂ ∪ S₃ ∪ S₄, fun T hT _ _ _ _ ↦ ?_⟩
+  refine ⟨S₁ ∪ S₂ ∪ S₃, fun T hT _ _ _ _ ↦ ?_⟩
   simp only [Finset.coe_union, Set.union_subset_iff] at hT
-  have := h₃ T hT.1.2
-  have := h₄ T hT.2
-  obtain ⟨F, hF, -⟩ := h₁ T hT.1.1.1
+  have := h₃ T hT.2
+  obtain ⟨F, hF, huniq⟩ := h₁ T hT.1.1
   have hbij : Function.Bijective F :=
     ⟨injective_of_injective_genericFiber _ _ (EquivLike.injective φ) hF,
-      h₂ T hT.1.1.2 F.toAlgHom hF⟩
+      h₂ T hT.1.2 F.toAlgHom hF⟩
   exact ⟨.ofBijective F hbij, hF, fun e he ↦ BialgEquiv.ext fun a ↦
-    apply_one_tmul_injective (M.enlarge T).genericFiberEquiv ((he a).trans (hF a).symm)⟩
+    DFunLike.congr_fun (huniq e.toBialgHom he) a⟩
 
 /-- **Uniqueness of integral models up to enlarging `S`.** Two integral models of the same affine
 group become isomorphic over the `T`-integers, by a unique isomorphism compatible with the
