@@ -5,17 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.FDeriv.Analytic
 public import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv
-public import Mathlib.Analysis.Complex.Convex
 public import Mathlib.Analysis.Complex.LocallyUniformLimit
 public import Mathlib.Analysis.Normed.Group.Tannery
 public import Mathlib.Analysis.PSeries
-public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 public import TauCeti.Dynamics.AbelEquation
 public import TauCeti.Dynamics.Holomorphic.Local.Flower
 public import TauCeti.Dynamics.Holomorphic.Local.TangentToIdentity
-import TauCeti.Analysis.Complex.HolomorphicFunctions.NormalFamilies
+import TauCeti.Analysis.Complex.HalfPlane.Deriv
 import TauCeti.Analysis.ODE.Gronwall.Discrete
 import TauCeti.Order.Iterate
 
@@ -88,41 +85,19 @@ private lemma nonneg_of_norm_sub_le (hGM : ∀ w : ℂ, R < w.re → ‖G w - (w
   rw [ofReal_re] at h
   exact nonneg_of_mul_nonneg_left h (Real.rpow_pos_of_pos hx _)
 
-/-- Cauchy's estimate turns the decay of `G w - (w + 1)` into a Lipschitz bound for this
-difference on the half-plane `t ≤ Re w`. -/
+/-- The decay of `G w - (w + 1)` gives a Lipschitz bound for this difference on the half-plane
+`t ≤ Re w`, by `TauCeti.norm_sub_le_of_halfPlane_bound`. -/
 private lemma norm_sub_sub_le (hδ : 0 < δ) (hG : DifferentiableOn ℂ G {w | R < w.re})
     (hGM : ∀ w : ℂ, R < w.re → ‖G w - (w + 1)‖ ≤ M * w.re ^ (-δ)) {t : ℝ} (ht : 0 < t)
     (htR : 2 * R < t) {u v : ℂ} (hu : t ≤ u.re) (hv : t ≤ v.re) :
     ‖(G u - (u + 1)) - (G v - (v + 1))‖ ≤ M * (t / 2) ^ (-(1 + δ)) * ‖u - v‖ := by
-  have hM := nonneg_of_norm_sub_le hGM
-  set ε : ℂ → ℂ := fun w => G w - (w + 1)
-  have hεd : DifferentiableOn ℂ ε {w | R < w.re} :=
-    hG.sub ((differentiable_id.add_const 1).differentiableOn)
-  refine (convex_halfSpace_re_ge t).norm_image_sub_le_of_norm_deriv_le (f := ε)
-    (fun w hw => hεd.differentiableAt ((isOpen_lt continuous_const continuous_re).mem_nhds
-      (show R < w.re by linarith [show t ≤ w.re from hw]))) (fun w hw => ?_) hv hu
-  have hw : t ≤ w.re := hw
-  have hr : 0 < w.re / 2 := by linarith
-  have hball : closedBall w (w.re / 2) ⊆ {z | w.re / 2 ≤ z.re} := fun z hz => by
-    have h1 := abs_re_le_norm (z - w)
-    rw [mem_closedBall, dist_eq_norm] at hz
-    simp only [sub_re] at h1
-    simp only [mem_ofPred_eq]
-    linarith [(abs_le.1 (h1.trans hz)).1]
-  have hsub : closedBall w (w.re / 2) ⊆ {z | R < z.re} := fun z hz =>
-    show R < z.re by linarith [show w.re / 2 ≤ z.re from hball hz]
-  have hle := norm_deriv_le_of_forall_mem_closedBall_norm_le hεd hr hsub
-    (M := M * (w.re / 2) ^ (-δ)) fun z hz => by
-      have hz' : w.re / 2 ≤ z.re := hball hz
-      exact (hGM z (by linarith)).trans (mul_le_mul_of_nonneg_left
-        (Real.rpow_le_rpow_of_nonpos hr hz' (by linarith)) hM)
-  calc ‖deriv ε w‖ ≤ M * (w.re / 2) ^ (-δ) / (w.re / 2) := hle
-    _ = M * (w.re / 2) ^ (-(1 + δ)) := by
-        rw [mul_div_assoc, ← Real.rpow_sub_one hr.ne']
-        ring_nf
-    _ ≤ M * (t / 2) ^ (-(1 + δ)) := by
-        gcongr ?_ * ?_
-        exact Real.rpow_le_rpow_of_nonpos (by linarith) (by linarith) (by linarith)
+  have h := norm_sub_le_of_halfPlane_bound (by linarith : -δ ≤ 1)
+    (hG.sub (differentiable_id.add_const 1).differentiableOn) hGM
+    (by rcases max_cases R 0 with h | h <;> linarith) hu hv
+  refine h.trans_eq ?_
+  rw [abs_neg, abs_of_pos hδ, Real.div_rpow ht.le two_pos.le, Real.rpow_neg two_pos.le,
+    div_inv_eq_mul, show -δ - 1 = -(1 + δ) by ring, add_comm δ 1]
+  ring
 
 /-- The Lipschitz constants of `G w - (w + 1)` along the orbits starting in `t ≤ Re w`. -/
 private def lipBound (M δ t : ℝ) (k : ℕ) : ℝ :=
@@ -401,7 +376,7 @@ private lemma exists_nearTranslation (hc : n * a * c ^ n = -1) (hg : AnalyticAt 
       rw [norm_petalInv]
       gcongr ‖c‖ * ?_
       exact Real.rpow_le_rpow_of_nonpos hre (re_le_norm w) (by linarith)
-    refine ⟨hw0, by simp [petalInv_eq_zero_iff hn, hc0, hw0],
+    refine ⟨hw0, by simp [hn, hc0, hw0],
       hle.trans_lt (lt_of_le_of_lt ?_ hR₁ρ), hle⟩
     gcongr ‖c‖ * ?_
     exact Real.rpow_le_rpow_of_nonpos hR₁ hw.le (by linarith)

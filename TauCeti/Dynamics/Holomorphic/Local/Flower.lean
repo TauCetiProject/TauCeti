@@ -272,6 +272,16 @@ def petalCoord (n : ℕ) (a z : ℂ) : ℂ := (-(n * a * z ^ n))⁻¹
 theorem petalCoord_def (n : ℕ) (a z : ℂ) : petalCoord n a z = (-(n * a * z ^ n))⁻¹ := by
   rw [petalCoord]
 
+/-- The coordinate `TauCeti.petalCoord` takes the value `0` at `0`. -/
+@[simp]
+theorem petalCoord_zero (n : ℕ) (a : ℂ) : petalCoord n a 0 = 0 := by
+  rcases eq_or_ne n 0 with rfl | hn <;> simp [petalCoord, *]
+
+/-- The coordinate `TauCeti.petalCoord n a` vanishes only at `0`, unless `n = 0` or `a = 0`. -/
+@[simp]
+theorem petalCoord_eq_zero_iff : petalCoord n a z = 0 ↔ n = 0 ∨ a = 0 ∨ z = 0 := by
+  rcases eq_or_ne n 0 with rfl | hn <;> simp [petalCoord, or_comm, *]
+
 /-- The inverse `w ↦ c w ^ (-1 / n)` of `TauCeti.petalCoord` on the petals around `c`, for
 `n a c ^ n = -1`. -/
 def petalInv (n : ℕ) (c w : ℂ) : ℂ := c * w⁻¹ ^ (n⁻¹ : ℂ)
@@ -286,10 +296,12 @@ theorem petalInv_zero (hn : n ≠ 0) (c : ℂ) : petalInv n c 0 = 0 := by
   rw [petalInv, inv_zero, petalMap_zero hn c]
 
 /-- The inverse coordinate `TauCeti.petalInv n c` vanishes only at `0`, unless `c = 0`. -/
+@[simp]
 theorem petalInv_eq_zero_iff (hn : n ≠ 0) : petalInv n c w = 0 ↔ c = 0 ∨ w = 0 := by
   simp [petalInv, cpow_eq_zero_iff, hn]
 
 /-- `TauCeti.petalInv` is a right inverse of the coordinate `TauCeti.petalCoord`. -/
+@[simp]
 theorem petalCoord_petalInv (hc : n * a * c ^ n = -1) (w : ℂ) :
     petalCoord n a (petalInv n c w) = w := by
   have hn : n ≠ 0 := by rintro rfl; simp at hc
@@ -336,6 +348,7 @@ theorem bijOn_petalCoord_flowerPetal (hc : n * a * c ^ n = -1) (R : ℝ) :
   exact zero_notMem_flowerPetal hc0 R (h' ▸ hz)
 
 /-- The norm of `TauCeti.petalInv n c w` is `‖c‖ ‖w‖ ^ (-1 / n)`. -/
+@[simp]
 theorem norm_petalInv (c w : ℂ) : ‖petalInv n c w‖ = ‖c‖ * ‖w‖ ^ (-(n : ℝ)⁻¹) := by
   rw [petalInv, norm_mul, show (n⁻¹ : ℂ) = ((n : ℝ)⁻¹ : ℝ) by push_cast; rfl, norm_cpow_real,
     norm_inv, Real.inv_rpow (norm_nonneg _), Real.rpow_neg (norm_nonneg _)]
