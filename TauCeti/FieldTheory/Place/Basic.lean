@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Algebraic.Defs
 public import TauCeti.Analysis.AbsoluteValue.Rpow
 public import TauCeti.Analysis.AbsoluteValue.ValuationSubring
 
+import TauCeti.Algebra.Order.AbsoluteValue.Nonarchimedean
 import TauCeti.Analysis.AbsoluteValue.FiniteOrder
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 

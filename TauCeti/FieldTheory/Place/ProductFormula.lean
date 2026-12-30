@@ -13,6 +13,7 @@ public import TauCeti.FieldTheory.Place.Basic
 import Mathlib.Analysis.Normed.Field.Ultra
 import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.Algebra.Order.AbsoluteValue.Nonarchimedean
 import TauCeti.Analysis.AbsoluteValue.FiniteOrder
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.FieldTheory.Place.Rat

@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Order.AbsoluteValue.Basic
+public import Mathlib.Algebra.Order.Archimedean.Basic
 public import Mathlib.Data.Finset.Card
 public import Mathlib.Order.ConditionallyCompleteLattice.Finset
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+import Mathlib.Algebra.Module.NatInt
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Linarith
@@ -31,7 +33,9 @@ costs only the factor `c` (`AbsoluteValue.apply_sub_div_mul_le`), and a maximizi
 (`AbsoluteValue.exists_pos_forall_apply_div_le`).
 
 The largest absolute value `⨆ i, v (f i)` of a finite nonzero family is attained at a nonzero member
-(`AbsoluteValue.exists_ne_zero_and_apply_eq_ciSup`).
+(`AbsoluteValue.exists_ne_zero_and_apply_eq_ciSup`), and a semiring carrying an absolute value into
+an Archimedean partially ordered semiring has no zero divisors
+(`AbsoluteValue.noZeroDivisors_of_archimedean`).
 -/
 
 public section
@@ -134,5 +138,21 @@ theorem exists_ne_zero_and_apply_eq_ciSup {ι R S : Type*} [Finite ι] [Semiring
   have : Nonempty ι := ⟨j⟩
   obtain ⟨i, hi⟩ := exists_eq_ciSup_of_finite (f := fun i ↦ v (f i))
   exact ⟨i, v.pos_iff.mp ((v.pos hj).trans_le (hi ▸ Finite.le_ciSup (fun i ↦ v (f i)) j)), hi⟩
+
+/-- A semiring carrying an absolute value into an Archimedean partially ordered semiring has no
+zero divisors. -/
+theorem noZeroDivisors_of_archimedean {R S : Type*} [Semiring R] [Semiring S] [PartialOrder S]
+    [IsOrderedRing S] [Archimedean S] (v : AbsoluteValue R S) : NoZeroDivisors R := by
+  rcases subsingleton_or_nontrivial S with _ | _
+  · exact ⟨fun _ ↦ .inl (v.eq_zero.mp (Subsingleton.elim _ _))⟩
+  refine noZeroDivisors_iff_right_eq_zero_of_mul.mpr fun a ha b hab ↦ ?_
+  by_contra hb
+  obtain ⟨m, hm⟩ := Archimedean.arch (1 : S) (v.pos ha)
+  obtain ⟨n, hn⟩ := Archimedean.arch (1 : S) (v.pos hb)
+  have h10 : (1 : S) ≤ 0 := calc (1 : S) = 1 * 1 := (one_mul 1).symm
+    _ ≤ (m • v a) * (n • v b) := mul_le_mul hm hn zero_le_one (nsmul_nonneg (v.nonneg a) m)
+    _ = (m * n) • (v a * v b) := smul_mul_smul_comm m (v a) n (v b)
+    _ = 0 := by rw [← map_mul, hab, map_zero, nsmul_zero]
+  exact zero_lt_one.not_ge h10
 
 end AbsoluteValue

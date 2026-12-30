@@ -5,9 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Order.Archimedean.Basic
 public import Mathlib.Basic.Finite.Defs
 public import Mathlib.Order.CompleteLattice.Basic
+import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+import Mathlib.Algebra.Order.Archimedean.Real.Basic
+import Mathlib.Algebra.Order.Ring.Pow
 import Mathlib.Data.Int.Interval
 import Mathlib.Data.Nat.Cast.Order.Field
 import Mathlib.Tactic.GCongr
@@ -86,6 +90,11 @@ lines, and that the inverse of a positive twist lift twists negatively.
   supremum over the positive parameters is the supremum over the parameters `1 / (m + 1)`.
 * `TauCeti.exists_nnrat_btwn`: in an Archimedean ordered field, between an element and a larger
   positive element there is a nonnegative rational.
+* `TauCeti.le_of_forall_pow_le_succ_mul_pow`: in an Archimedean linearly ordered strictly ordered
+  semiring with `ExistsAddOfLE`, if `a ^ n ≤ (n + 1) * M ^ n` for all `n : ℕ`, then `a ≤ M`.
+* `TauCeti.not_forall_exists_pow_le_sum_range`: in an Archimedean linearly ordered semiring with
+  `ExistsAddOfLE`, no element `r > 1` with a right inverse `s` has every power `r ^ m` satisfying
+  `(r ^ m) ^ d ≤ ∑ i < d, (r ^ m) ^ i`.
 -/
 
 public section
@@ -380,5 +389,80 @@ theorem _root_.Antitone.iSup_pos_eq_iSup_one_div {α : Type*} [CompleteLattice �
     (iSup_le fun m ↦ le_iSup₂_of_le (1 / (m + 1)) Nat.one_div_pos_of_nat le_rfl)
   obtain ⟨m, hm⟩ := exists_nat_one_div_lt hε
   exact le_iSup_of_le m (hf hm.le)
+
+/-- In an Archimedean linearly ordered strictly ordered semiring with `ExistsAddOfLE`, if
+`a ^ n ≤ (n + 1) * M ^ n` for all `n : ℕ`, then `a ≤ M`. -/
+theorem le_of_forall_pow_le_succ_mul_pow {S : Type*} [Semiring S] [LinearOrder S]
+    [IsStrictOrderedRing S] [ExistsAddOfLE S] [Archimedean S] {a M : S}
+    (hpow : ∀ n : ℕ, a ^ n ≤ ((n + 1 : ℕ) : S) * M ^ n) : a ≤ M := by
+  rcases le_or_gt M 0 with hM0 | hM
+  · have h1 := hpow 1
+    simp only [pow_one, Nat.cast_add, Nat.cast_one, add_mul, one_mul] at h1
+    exact h1.trans (add_le_of_nonpos_right hM0)
+  by_contra! hlt
+  obtain ⟨d, hd, hxy⟩ := exists_pos_add_of_lt' hlt
+  obtain ⟨k, hk⟩ := Archimedean.arch M hd
+  have hkpos : 0 < k := Nat.pos_of_ne_zero fun h0 ↦ hM.not_ge (by simpa [h0] using hk)
+  have hstep : (k + 1) • M ≤ k • (M + d) := by
+    rw [succ_nsmul, nsmul_add]; exact add_le_add_right hk _
+  have hnat_le (n : ℕ) : (k + 1) ^ n ≤ k ^ n * (n + 1) := by
+    refine Nat.cast_le.mp (le_of_mul_le_mul_right ?_ (pow_pos hM n))
+    calc ((k + 1) ^ n : ℕ) * M ^ n = ((k + 1) • M) ^ n := by
+            rw [nsmul_eq_mul, (Nat.cast_commute _ _).mul_pow, Nat.cast_pow]
+      _ ≤ (k • (M + d)) ^ n := pow_le_pow_left₀ (nsmul_nonneg hM.le _) hstep n
+      _ = (k ^ n : ℕ) * a ^ n := by
+            rw [nsmul_eq_mul, (Nat.cast_commute _ _).mul_pow, Nat.cast_pow, hxy]
+      _ ≤ (k ^ n : ℕ) * (((n + 1 : ℕ) : S) * M ^ n) :=
+            mul_le_mul_of_nonneg_left (hpow n) (Nat.cast_nonneg _)
+      _ = ((k ^ n * (n + 1) : ℕ) : S) * M ^ n := by rw [Nat.cast_mul, mul_assoc]
+  have hk_real : (0 : ℝ) < k := Nat.cast_pos.mpr hkpos
+  obtain ⟨n, hn⟩ := Real.exists_natCast_add_one_lt_pow_of_one_lt
+    ((one_lt_div hk_real).mpr (by linarith : (k : ℝ) < k + 1))
+  rw [div_pow, lt_div_iff₀ (pow_pos hk_real n), mul_comm] at hn
+  exact hn.not_ge (by exact_mod_cast hnat_le n)
+
+/-- In an Archimedean linearly ordered semiring with `ExistsAddOfLE`, no element `r > 1` with a
+right inverse `s` can have every power `r ^ m` satisfy a polynomial-degree bound
+`(r ^ m) ^ d ≤ ∑ i < d, (r ^ m) ^ i`. -/
+theorem not_forall_exists_pow_le_sum_range {S : Type*} [Semiring S] [LinearOrder S]
+    [IsOrderedRing S] [ExistsAddOfLE S] [Archimedean S] {r s : S} (hr : 1 < r)
+    (hrs : r * s = 1) (hpoly : ∀ m : ℕ, ∃ d : ℕ, (r ^ m) ^ d ≤ ∑ i ∈ Finset.range d, (r ^ m) ^ i) :
+    False := by
+  let : PosMulReflectLT S := PosMulMono.toPosMulReflectLT
+  have : Nontrivial S := ⟨⟨1, r, hr.ne⟩⟩
+  have hs0 : 0 ≤ s := (pos_of_mul_pos_right (hrs.symm ▸ zero_lt_one) (zero_le_one.trans hr.le)).le
+  obtain ⟨d, hd, rfl⟩ := exists_pos_add_of_lt' hr
+  have h12 : (1 : S) < 2 := lt_of_le_of_ne one_le_two fun h12 ↦ by
+    have hd2 (n : ℕ) (hn : 1 ≤ n) : n • d = d := Nat.le_induction (by simp)
+      (fun _ _ ih ↦ by rw [succ_nsmul, ih, ← two_mul, ← h12, one_mul]) n hn
+    obtain ⟨n, hn⟩ := Archimedean.arch ((1 + d) * (1 + d)) hd
+    rcases n.eq_zero_or_pos with rfl | hn0
+    · exact (zero_le_one.trans_lt hr).not_ge
+        ((le_mul_of_one_le_left (zero_le_one.trans hr.le) hr.le).trans (by simpa using hn))
+    · have hmul := mul_le_mul_of_nonneg_right
+        ((hd2 n hn0 ▸ hn).trans (le_add_of_nonneg_left zero_le_one)) hs0
+      rw [mul_assoc, hrs, mul_one] at hmul; exact hr.not_ge hmul
+  have hbern (m : ℕ) : 1 + m • d ≤ (1 + d) ^ m := by
+    simpa only [nsmul_eq_mul] using
+      one_add_le_pow_of_two_add_nonneg (add_nonneg zero_le_two hd.le) m
+  obtain ⟨m, hm⟩ := Archimedean.arch (2 : S) hd
+  set R := (1 + d) ^ m
+  have hR3 : (3 : S) ≤ R :=
+    (show (3 : S) = 1 + 2 by norm_num).le.trans ((add_le_add_right hm 1).trans (hbern m))
+  have hgeom (n : ℕ) : 2 * ∑ i ∈ Finset.range n, R ^ i + 1 ≤ R ^ n := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [Finset.sum_range_succ, mul_add, add_right_comm]
+      calc 2 * ∑ i ∈ Finset.range n, R ^ i + 1 + 2 * R ^ n
+          ≤ 3 * R ^ n := (add_le_add_left ih _).trans_eq (by rw [← one_add_mul]; norm_num)
+        _ ≤ R ^ (n + 1) := (pow_succ' R n).symm ▸
+            mul_le_mul_of_nonneg_right hR3 (pow_nonneg (pow_nonneg (zero_le_one.trans hr.le) m) n)
+  obtain ⟨k, hk⟩ := hpoly m
+  have hfin := mul_le_mul_of_nonneg_right
+    ((add_le_add_left (mul_le_mul_of_nonneg_left hk zero_le_two) 1).trans (hgeom k))
+    (pow_nonneg (pow_nonneg hs0 m) k)
+  rw [add_mul, mul_assoc, pow_mul_pow_eq_one k (pow_mul_pow_eq_one m hrs), mul_one, one_mul] at hfin
+  exact h12.not_ge ((le_add_of_nonneg_right (pow_nonneg (pow_nonneg hs0 m) k)).trans hfin)
 
 end TauCeti
