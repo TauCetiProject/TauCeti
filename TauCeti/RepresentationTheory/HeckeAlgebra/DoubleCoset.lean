@@ -42,6 +42,7 @@ characteristic-zero semiring `A`, its support is therefore the union of the left
   whenever `K ∩ g K g⁻¹` has finite index in `K`.
 * `Subgroup.IsHeckeFunction.isFiniteRelIndex_of_ne_zero` shows that if a Hecke function is
   nonzero at `g`, then `K ∩ g K g⁻¹` has finite index in `K`.
+* `Subgroup.HeckeFunctionAlgebra.indicatorDoubleCoset_one`: the indicator of `K 1 K` is the unit.
 * `Subgroup.HeckeFunctionAlgebra.support_indicatorDoubleCoset_subset`,
   `Subgroup.HeckeFunctionAlgebra.support_indicatorDoubleCoset`: the support of `1_{K g K}` is
   contained in `K g K`, and equals `K g K` when `A` is nontrivial.
@@ -107,6 +108,13 @@ theorem coe_indicatorDoubleCoset (K : Subgroup G) (A : Type*) [CommSemiring A] (
     [(ConjAct.toConjAct g • K).IsFiniteRelIndex K] :
     ⇑(indicatorDoubleCoset K A g) = (doubleCoset g (K : Set G) K).indicator 1 :=
   (rfl)
+
+/-- The indicator of the double coset `K · 1 · K = K` is the unit of the Hecke algebra. -/
+@[simp]
+theorem indicatorDoubleCoset_one (K : Subgroup G) (A : Type*) [CommSemiring A]
+    [(ConjAct.toConjAct (1 : G) • K).IsFiniteRelIndex K] : indicatorDoubleCoset K A 1 = 1 :=
+  DFunLike.coe_injective <| by
+    rw [coe_indicatorDoubleCoset, TauCeti.doubleCoset_one_self, coe_one]
 
 /-- The support of `indicatorDoubleCoset K A g` is contained in the double coset `K g K`. -/
 theorem support_indicatorDoubleCoset_subset (K : Subgroup G) (A : Type*) [CommSemiring A] (g : G)

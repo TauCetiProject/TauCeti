@@ -180,10 +180,7 @@ theorem comp_ofContinuousMonoidHom
       (1 : W →* Aut (GeneralLinear.coordinateHopfAlgebra E l))) (r : W →ₜ* GL (Fin m) E) :
     ψ.comp (ofContinuousMonoidHom n r) =
       ofContinuousMonoidHom n (ψ.generalLinearHom.comp (r.prod (.id W))) :=
-  LHom.ext (_root_.CommHopfAlgCat.hom_ext (by
-      rw [comp_hom, ofContinuousMonoidHom_hom, ofContinuousMonoidHom_hom,
-        _root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_ofHom,
-        _root_.CommHopfAlgCat.hom_ofHom, BialgHom.unitBialgHom_comp_counitBialgHom_comp])) <|
+  (comp_ofCocycle ..).trans <| LHom.ext (by rw [ofCocycle_hom, ofContinuousMonoidHom_hom]) <|
     CrossedCocycle.ext fun w ↦ (pointsMulEquiv l).injective <| by
       simp [generalLinearHom_apply, -BialgHom.mapDomain_apply]
 
@@ -193,10 +190,8 @@ theorem ofContinuousMonoidHom_comap {W' : Type*} [Group W'] [TopologicalSpace W'
     (r : W →ₜ* GL (Fin m) E) (ι : W' →ₜ* W) :
     -- The trivial action of `W` pulls back to the trivial action of `W'` by definition.
     (ofContinuousMonoidHom n r).comap ι = ofContinuousMonoidHom n (r.comp ι) :=
-  LHom.ext (by rw [comap_hom, ofContinuousMonoidHom_hom, ofContinuousMonoidHom_hom]) <|
-    CrossedCocycle.ext fun w ↦ (comap_cocycle_apply _ ι w).trans <| by
-      rw [ofContinuousMonoidHom_cocycle_apply, ofContinuousMonoidHom_cocycle_apply,
-        ContinuousMonoidHom.comp_toFun]
+  (ofCocycle_comap ..).trans <| LHom.ext (by rw [ofCocycle_hom, ofContinuousMonoidHom_hom]) <|
+    CrossedCocycle.ext fun w ↦ by simp
 
 /-- **Conjugating the L-homomorphism of `r`** by a point `g` of `GL_m` conjugates `r` by the matrix
 of `g`. -/
@@ -206,9 +201,8 @@ theorem smul_ofContinuousMonoidHom
     (g : WithConv (GeneralLinear.coordinateHopfAlgebra E m →ₐ[E] E)) (r : W →ₜ* GL (Fin m) E) :
     g • ofContinuousMonoidHom n r = ofContinuousMonoidHom n
       ((ContinuousMonoidHom.ofClass (ContinuousAut.conj (pointsMulEquiv m g))).comp r) :=
-  LHom.ext (by rw [smul_hom, ofContinuousMonoidHom_hom, ofContinuousMonoidHom_hom,
-      CommHopfAlgCat.smul_hom_unit_comp_counit]) <|
-    CrossedCocycle.ext fun w ↦ (pointsMulEquiv m).injective <| by simp [smul_cocycle]
+  (smul_ofCocycle ..).trans <| LHom.ext (by rw [ofCocycle_hom, ofContinuousMonoidHom_hom]) <|
+    CrossedCocycle.ext fun w ↦ (pointsMulEquiv m).injective <| by simp
 
 /-! ### Powers of the determinant -/
 
@@ -264,12 +258,10 @@ theorem determinantZPow_one_one :
 `GL₁`, is `det ^ (k * j)`. -/
 @[simp]
 theorem determinantZPow_comp_determinantZPow (j k : ℤ) :
-    (determinantZPow E W 1 j).comp (determinantZPow E W n k) = determinantZPow E W n (k * j) :=
-  LHom.ext (by
-      rw [comp_hom, determinantZPow_hom, determinantZPow_hom, determinantZPow_hom,
-        ← CommHopfAlgCat.ofHom_comp, GeneralLinear.comp_coordinateBialgHomOfGroupLike, map_zpow,
-        GeneralLinear.mapGroupLike_coordinateBialgHomOfGroupLike, _root_.zpow_mul]) <|
-    CrossedCocycle.ext fun w ↦ by simp [-BialgHom.mapDomain_apply]
+    (determinantZPow E W 1 j).comp (determinantZPow E W n k) = determinantZPow E W n (k * j) := by
+  simp only [determinantZPow, ofEquivariant_comp_ofEquivariant, ← CommHopfAlgCat.ofHom_comp,
+    GeneralLinear.comp_coordinateBialgHomOfGroupLike, map_zpow,
+    GeneralLinear.mapGroupLike_coordinateBialgHomOfGroupLike, _root_.zpow_mul]
 
 omit [IsTopologicalRing E] in
 /-- The pull-back of `det ^ k` along `ι : W' → W` is `det ^ k`. -/
@@ -278,10 +270,7 @@ theorem determinantZPow_comap {W' : Type*} [Group W'] [TopologicalSpace W'] (k :
     (ι : W' →ₜ* W) :
     -- The trivial action of `W` pulls back to the trivial action of `W'` by definition.
     (determinantZPow E W n k).comap ι = determinantZPow E W' n k :=
-  LHom.ext (by rw [comap_hom, determinantZPow_hom, determinantZPow_hom]) <|
-    CrossedCocycle.ext fun w ↦ (comap_cocycle_apply _ ι w).trans <| by
-      rw [determinantZPow_cocycle, determinantZPow_cocycle, CrossedCocycle.one_apply,
-        CrossedCocycle.one_apply]
+  ofEquivariant_comap ..
 
 /-- Conjugation by a point of `GL₁` fixes `det ^ k`. -/
 @[simp]
