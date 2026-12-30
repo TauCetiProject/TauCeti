@@ -94,6 +94,7 @@ private theorem sub_congrLeftₗ_mem_of_stratum {τ : X ≃ₜ X} {θ : H → H}
   let g' : compactlySupportedIn k k (W : Set X) :=
     ⟨(f - T f).val, mem_compactlySupportedIn.2 ⟨mem_compactlySupported.1 (f - T f).property,
       fun x hx ↦ by simp [hf x hx, hT, hf _ fun h ↦ hx (hWτ x h)]⟩⟩
+  have hg : g'.val = f.val - (T f).val := Submodule.coe_sub _ f (T f)
   have hφa (u) (a : (W ⊓ Vᶜ : SubMulAction H X)) : (φ u).val a = u.val a := by
     rw [coe_compactlySupportedRestrictStratum]
     exact restrictStratum_apply hV _ u a
@@ -103,8 +104,7 @@ private theorem sub_congrLeftₗ_mem_of_stratum {τ : X ≃ₜ X} {θ : H → H}
       have hτa : ((τZ.symm a : (W ⊓ Vᶜ : SubMulAction H X)) : X) = τ a := by
         rw [← hsymm, τ.eq_symm_apply, ← hτZ, τZ.apply_symm_apply]
       have hg' : (φ g').val a = f.val a - f.val (τ a) := by
-        rw [hφa]
-        exact congrArg (f.val a - ·) (hT f a)
+        rw [hφa, hg, sub_apply, hT]
       rw [hg', Submodule.coe_sub, sub_apply, compactlySupported.congrLeftₗ_apply, hφa, hφa, hτa]
   obtain ⟨d', hd', hφd⟩ := exists_mem_ker_charTwist_of_surjective _ φ (by
     rw [coe_compactlySupportedRestrictStratum]
@@ -119,8 +119,9 @@ private theorem sub_congrLeftₗ_mem_of_stratum {τ : X ≃ₜ X} {θ : H → H}
   -- so `j = f - T f - d'` vanishes off `V`, while `j + T j` lies in the kernel
   obtain ⟨j, hj⟩ : ∃ j, j = f - T f - ι d' := ⟨_, rfl⟩
   have h₁ := hfV j fun x hx ↦ by
-    rw [hj, Submodule.coe_sub, coe_compactlySupportedInIncl_apply]
-    exact (mem_compactlySupportedIn.1 hker).2 x hx
+    rw [hj, Submodule.coe_sub, Submodule.coe_sub, coe_compactlySupportedInIncl_apply]
+    have := (mem_compactlySupportedIn.1 (Submodule.mem_comap.1 hker)).2 x hx
+    rwa [Submodule.subtype_apply, Submodule.coe_sub, hg] at this
   have h₂ : j + T j ∈ eigendistributionKer X χ := by
     have : j + T j = -(ι d' + T (ι d')) := by rw [hj, map_sub, map_sub, hTT]; abel
     exact this ▸ neg_mem (add_mem hd (congrLeftₗ_mem_eigendistributionKer hτ hθ hd))

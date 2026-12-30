@@ -108,7 +108,7 @@ private theorem self_mem_orbitOpens (K : OpenSubgroup H) (hK : IsCompact (K : Se
 
 variable (k) in
 /-- The indicator function of `K • x`. -/
-private noncomputable def orbitIndicator (K : OpenSubgroup H) (hK : IsCompact (K : Set H))
+private noncomputable abbrev orbitIndicator (K : OpenSubgroup H) (hK : IsCompact (K : Set H))
     (x : X) : compactlySupported k X k :=
   openIndicator k (orbitOpens K hK x)
 
@@ -123,9 +123,10 @@ private theorem compactlySupportedRep_orbitIndicator {K K' : OpenSubgroup H}
     {hK : IsCompact (K : Set H)} {hK' : IsCompact (K' : Set H)} {x y : X} (h : H)
     (H' : ∀ z, (∃ g ∈ K, g • x = h⁻¹ • z) ↔ ∃ g ∈ K', g • y = z) :
     compactlySupportedRep k H X k h (orbitIndicator k K hK x) = orbitIndicator k K' hK' y :=
-  (compactlySupportedRep_apply_compactOpenIndicator h _ _).trans <|
-    congrArg (openIndicator k) <| SetLike.ext fun z ↦
-      CompactOpens.mem_smul_iff_inv_smul_mem.trans (H' z)
+  compactlySupported.ext fun z ↦ by
+    classical
+    rw [compactlySupportedRep_apply_coe, orbitIndicator_apply, orbitIndicator_apply]
+    exact if_congr (H' z) rfl rfl
 
 /-- Let `K` be a compact open subgroup in the kernel of `χ`, and let `C` be a compact open set with
 `x ∈ C ⊆ K • x`. Modulo the eigendistribution kernel, the indicators of `K • x` and `C` are nonzero
@@ -147,9 +148,12 @@ private theorem exists_smul_orbitIndicator_sub_mem [CharZero k] {K : OpenSubgrou
   have := Fintype.ofFinite ((K : Subgroup H) ⧸ L)
   let s := relNorm σ L e'
   have hsK (h : (K : Subgroup H)) (y : X) : s.val ((h : H) • y) = s.val y := by
-    have := congrArg (fun f ↦ f.val ((h : H) • y))
-      (relNorm_apply_eq_self (ρ := σ) (H := L) (x := e') (fun h ↦ mem_stabilizer.1 h.property) h)
-    exact this.symm.trans (compactlySupportedRep_apply_smul _ _ _)
+    have hL (l : L) : σ l e' = e' := by
+      rw [MonoidHom.comp_apply, Subgroup.subtype_apply]
+      exact mem_stabilizer.1 (Subgroup.mem_subgroupOf.1 l.property)
+    have := congrArg (fun f ↦ f.val ((h : H) • y)) (relNorm_apply_eq_self σ hL h)
+    rw [MonoidHom.comp_apply, Subgroup.subtype_apply, compactlySupportedRep_apply_smul] at this
+    exact this.symm
   have hs (y : X) : s.val y =
       (Finset.univ.filter fun q : (K : Subgroup H) ⧸ L ↦ (q.out : H)⁻¹ • y ∈ C).card := by
     have : s.val y = ∑ q : (K : Subgroup H) ⧸ L, e'.val ((q.out : H)⁻¹ • y) := by
@@ -164,8 +168,8 @@ private theorem exists_smul_orbitIndicator_sub_mem [CharZero k] {K : OpenSubgrou
       QuotientGroup.eq.1 (Quotient.out_eq' q).symm
     rw [inv_one, one_mul] at h₁
     -- `q.out` fixes the indicator of `C`, and `x ∈ C`
-    have h₂ := congrArg (fun f ↦ f.val x) (mem_stabilizer.1 h₁)
-    simp only [Subgroup.subtype_apply, compactlySupportedRep_apply_coe, he, ite_eq_left hx] at h₂
+    have h₂ := congrArg (fun f ↦ f.val x) (mem_stabilizer.1 (Subgroup.mem_subgroupOf.1 h₁))
+    simp only [compactlySupportedRep_apply_coe, he, ite_eq_left hx] at h₂
     by_contra h
     simp [h] at h₂
   · have h₁ : s.val x • orbitIndicator k K hK x = s := compactlySupported.ext fun y ↦ by

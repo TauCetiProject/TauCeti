@@ -25,7 +25,6 @@ statement about this subspace, in which no distribution appears.
 
 ## Main results
 
-* `TauCeti.eigendistributionKer_eq_span`: the description as a span.
 * `TauCeti.eigendistributionKer_le_ker_iff`: a linear map vanishes on this subspace if and only if
   it is `χ`-equivariant.
 * `TauCeti.map_mem_eigendistributionKer`: functoriality.
@@ -71,16 +70,6 @@ theorem eigendistributionKer_le_ker_iff {M : Type*} [AddCommGroup M] [Module k M
     eigendistributionKer X χ ≤ LinearMap.ker T ↔
       ∀ h f, T (compactlySupportedRep k H X k h f) = χ h • T f := by
   simp [coinvariantsKer_charTwist_inv_le_iff, sub_eq_zero, Units.smul_def]
-
-variable (X χ) in
-/-- The eigendistribution kernel is the span of the functions `h • f - χ h • f`. -/
-theorem eigendistributionKer_eq_span :
-    eigendistributionKer X χ = Submodule.span k (Set.range fun p : H × compactlySupported k X k ↦
-      compactlySupportedRep k H X k p.1 p.2 - (χ p.1 : k) • p.2) :=
-  le_antisymm
-    (coinvariantsKer_charTwist_inv_le_iff.2 fun h f ↦ Submodule.subset_span ⟨(h, f), rfl⟩)
-    (Submodule.span_le.2 (Set.range_subset_iff.2 fun p ↦
-      apply_sub_smul_mem_eigendistributionKer χ p.1 p.2))
 
 /-- Let `L` be a linear map from the test functions on `X` to those on `X'` with
 `L (h • f) = θ h • L f`, where `χ' (θ h) = χ h`. Then `L` maps the eigendistribution kernel of `χ`

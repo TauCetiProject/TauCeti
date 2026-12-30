@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.LocalField.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.RegularCharacter
 public import TauCeti.RepresentationTheory.Smooth.CompactSupport
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Antitranspose
+import TauCeti.GroupTheory.DoubleCoset.TwoSided
 import TauCeti.GroupTheory.Perm.Involution
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.CornerRank
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Monomial
@@ -172,23 +173,20 @@ private theorem antitranspose_monomial_eq (hψ : ψ ≠ 1) {w : Equiv.Perm (Fin 
     simp only [p, Equiv.trans_apply, Fin.revPerm_apply, h', Fin.rev_rev] at this
     exact hab (Fin.rev_injective this ▸ rfl)
 
-/-- The action `(u, u') • g = u g u'⁻¹` of `N × N` on `GLₙ₊₁(F)`. -/
+/-- The action `(u, u') • g = u g u'⁻¹` of `N × N` on `GLₙ₊₁(F)`, transported from
+`TauCeti.TwoSidedAct`. -/
 @[instance_reducible]
-private def unitriangularProdAction : MulAction (N × N) (GL (Fin (n + 1)) F) where
-  smul p g := p.1 * g * (p.2 : GL (Fin (n + 1)) F)⁻¹
-  -- in both proofs `change` unfolds the scalar multiplication just defined
-  one_smul g := by
-    change ((1 : N) : GL (Fin (n + 1)) F) * g * ((1 : N) : GL (Fin (n + 1)) F)⁻¹ = g
-    simp
-  mul_smul p q g := by
-    change ((p.1 * q.1 : N) : GL (Fin (n + 1)) F) * g * ((p.2 * q.2 : N) : GL (Fin (n + 1)) F)⁻¹ =
-      p.1 * (q.1 * g * (q.2 : GL (Fin (n + 1)) F)⁻¹) * (p.2 : GL (Fin (n + 1)) F)⁻¹
-    simp [mul_assoc]
+private def unitriangularProdAction : MulAction (N × N) (GL (Fin (n + 1)) F) :=
+  Equiv.mulAction (N × N)
+    (β := TwoSidedAct (Subgroup.subtype N) (Subgroup.subtype N))
+    ⟨TwoSidedAct.mk, TwoSidedAct.val, fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 attribute [local instance] unitriangularProdAction
 
 private theorem prod_smul_def (p : N × N) (g : GL (Fin (n + 1)) F) :
-    p • g = p.1 * g * (p.2 : GL (Fin (n + 1)) F)⁻¹ := rfl
+    p • g = p.1 * g * (p.2 : GL (Fin (n + 1)) F)⁻¹ :=
+  -- by definition of the transported action, `p • g` is the value of `p • ⟨g⟩`
+  TwoSidedAct.val_smul (φ := Subgroup.subtype N) (ψ := Subgroup.subtype N) p ⟨g⟩
 
 /-- The character `(u, u') ↦ ψ_N(u) ψ_N(u')⁻¹` of `N × N`. -/
 private def prodChar (ψ : AddChar F A) : N × N →* A :=
