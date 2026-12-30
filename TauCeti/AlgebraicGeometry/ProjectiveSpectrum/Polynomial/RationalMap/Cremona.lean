@@ -161,11 +161,7 @@ theorem Proj.rationalMapOfForms_cremonaForm_comp_self [Nonempty I]
   · rw [Scheme.RationalMap.comp_congr_left (rationalMapOfForms_cremonaForm_of_subsingleton I R h),
       Scheme.RationalMap.id_comp,
       rationalMapOfForms_cremonaForm_of_subsingleton]
-  rw [rationalMapOfForms_comp _ _ h h (dense_formsDomain_compForms _ _ h h),
-    ← rationalMapOfForms_X dense_formsDomain_X]
-  refine rationalMapOfForms_eq_of_mul_eq_mul _ _ _ _ fun i j ↦ ?_
-  rw [coe_compForms_cremonaForm, coe_compForms_cremonaForm]
-  ring
+  exact rationalMapOfForms_comp_eq_id_of_compForms_eq_mul_X _ h h (coe_compForms_cremonaForm I R)
 
 end Involution
 

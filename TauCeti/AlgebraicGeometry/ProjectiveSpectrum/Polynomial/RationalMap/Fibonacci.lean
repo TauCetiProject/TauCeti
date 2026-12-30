@@ -25,9 +25,11 @@ The iterates of `f` are monomial maps whose exponents are Fibonacci numbers: for
 `fⁿ = [x^{fib (n-1)} y^{fib n} z^{fib n} : x^{fib n} y^{fib (n+1)} : z^{fib (n+2)}]`. Substituting
 `f` into these forms produces the common factor `z^{fib n}`, and dividing it out gives the forms of
 `fⁿ⁺¹`. The forms of `fⁿ` have no common factor, so the degree of `fⁿ` is `fib (n + 2)`, also for
-`n = 0`, where `f⁰` is the identity. Hence `(deg fⁿ)^{1/n}` tends to the golden ratio `φ`: this is
-Silverman's first dynamical degree of `f`. Since `deg f = 2`, the degrees of the iterates grow
-strictly more slowly than the powers of `deg f`.
+`n = 0`, where `f⁰` is the identity. Hence `(deg fⁿ)^{1/n}` tends to the golden ratio `φ`. This
+limit is Silverman's definition of the first dynamical degree `λ₁(f)` on the projective plane; its
+identification with `AlgebraicGeometry.Scheme.RationalMap.dynamicalDegree` is not proved here.
+Since `deg f = 2`, the degrees of the iterates grow strictly more slowly than the powers of
+`deg f`.
 
 To avoid a natural subtraction, `AlgebraicGeometry.Proj.fibonacciIterateForm R n` are the forms of
 `fⁿ⁺¹`, of degree `fib (n + 3)`.
@@ -47,10 +49,10 @@ To avoid a natural subtraction, `AlgebraicGeometry.Proj.fibonacciIterateForm R n
   has topological degree `1`.
 * `AlgebraicGeometry.Proj.rationalMapOfForms_fibonacciIterateForm`: the forms of the iterates.
 * `AlgebraicGeometry.Proj.isJointlyRelPrime_fibonacciIterateForm`: they have no common factor.
-* `AlgebraicGeometry.Proj.formsDegree_iterate_rationalMapOfForms_fibonacciForm`:
+* `AlgebraicGeometry.Scheme.RationalMap.formsDegree_iterate_rationalMapOfForms_fibonacciForm`:
   `deg fⁿ = fib (n + 2)`.
-* `AlgebraicGeometry.Proj.tendsto_formsDegree_iterate_rationalMapOfForms_fibonacciForm`:
-  `(deg fⁿ)^{1/n} → φ`.
+* `Scheme.RationalMap.tendsto_formsDegree_iterate_rationalMapOfForms_fibonacciForm` (in the
+  namespace `AlgebraicGeometry`): `(deg fⁿ)^{1/n} → φ`.
 
 ## References
 
@@ -195,12 +197,9 @@ theorem rationalMapOfForms_fibonacciForm_comp_fibonacciInvForm
     (h : Dense (formsDomain (fibonacciForm R) : Set (Proj ℬ)))
     (h' : Dense (formsDomain (fibonacciInvForm R) : Set (Proj ℬ))) :
     (rationalMapOfForms (fibonacciForm R) h).comp (rationalMapOfForms (fibonacciInvForm R) h') =
-      Scheme.RationalMap.id _ := by
-  rw [rationalMapOfForms_comp _ _ h h' (dense_formsDomain_compForms _ _ h h'),
-    ← rationalMapOfForms_X dense_formsDomain_X]
-  refine rationalMapOfForms_eq_of_mul_eq_mul _ _ _ _ fun i j ↦ ?_
-  rw [coe_compForms_fibonacciForm_fibonacciInvForm, coe_compForms_fibonacciForm_fibonacciInvForm]
-  ring
+      Scheme.RationalMap.id _ :=
+  rationalMapOfForms_comp_eq_id_of_compForms_eq_mul_X _ h h'
+    (coe_compForms_fibonacciForm_fibonacciInvForm R)
 
 /-- `[x₁x₂ : x₀² : x₀x₂]` followed by the Fibonacci map is the identity. -/
 @[simp]
@@ -208,12 +207,9 @@ theorem rationalMapOfForms_fibonacciInvForm_comp_fibonacciForm
     (h : Dense (formsDomain (fibonacciForm R) : Set (Proj ℬ)))
     (h' : Dense (formsDomain (fibonacciInvForm R) : Set (Proj ℬ))) :
     (rationalMapOfForms (fibonacciInvForm R) h').comp (rationalMapOfForms (fibonacciForm R) h) =
-      Scheme.RationalMap.id _ := by
-  rw [rationalMapOfForms_comp _ _ h' h (dense_formsDomain_compForms _ _ h' h),
-    ← rationalMapOfForms_X dense_formsDomain_X]
-  refine rationalMapOfForms_eq_of_mul_eq_mul _ _ _ _ fun i j ↦ ?_
-  rw [coe_compForms_fibonacciInvForm_fibonacciForm, coe_compForms_fibonacciInvForm_fibonacciForm]
-  ring
+      Scheme.RationalMap.id _ :=
+  rationalMapOfForms_comp_eq_id_of_compForms_eq_mul_X _ h' h
+    (coe_compForms_fibonacciInvForm_fibonacciForm R)
 
 /-- **The Fibonacci map is birational**: its topological degree is `1`. -/
 @[simp]
@@ -256,35 +252,49 @@ theorem isJointlyRelPrime_fibonacciIterateForm [UniqueFactorizationMonoid R] (n 
     (h2.irreducible.isRelPrime_iff_not_dvd.mpr fun hdvd ↦ hk (X_dvd_X.mp hdvd).symm).symm
   simpa using ((hX 0 (by decide)).pow_left.mul_left (hX 1 (by decide)).pow_left).pow_right
 
+end AlgebraicGeometry.Proj
+
+namespace AlgebraicGeometry.Scheme.RationalMap
+
+open Proj
+
+attribute [local instance] MvPolynomial.gradedAlgebra
+
+variable (R : Type) [CommRing R] [IsDomain R] [UniqueFactorizationMonoid R]
+
+local notation "ℬ" => MvPolynomial.homogeneousSubmodule (Fin 3) R
+
 /-- **The degrees of the iterates of the Fibonacci map are Fibonacci numbers**: the `n`-th iterate
 of `[yz : xy : z²]` has degree `fib (n + 2)`. For `n = 0` this is the degree `1` of the identity. -/
 @[simp]
-theorem formsDegree_iterate_rationalMapOfForms_fibonacciForm [UniqueFactorizationMonoid R]
+theorem formsDegree_iterate_rationalMapOfForms_fibonacciForm
     (h : Dense (formsDomain (fibonacciForm R) : Set (Proj ℬ))) (n : ℕ) :
     ((rationalMapOfForms (fibonacciForm R) h).iterate n).formsDegree = Nat.fib (n + 2) := by
   cases n with
-  | zero => rw [Scheme.RationalMap.iterate_zero, Scheme.RationalMap.formsDegree_id]; rfl
+  | zero => rw [iterate_zero, formsDegree_id]; rfl
   | succ n =>
     have hn := isJointlyRelPrime_fibonacciIterateForm R n
     rw [← rationalMapOfForms_fibonacciIterateForm R h n (dense_formsDomain_of_isJointlyRelPrime hn),
-      Scheme.RationalMap.formsDegree_rationalMapOfForms hn]
+      formsDegree_rationalMapOfForms hn]
 
 /-- The Fibonacci map has degree `2`. -/
 @[simp]
-theorem formsDegree_rationalMapOfForms_fibonacciForm [UniqueFactorizationMonoid R]
+theorem formsDegree_rationalMapOfForms_fibonacciForm
     (h : Dense (formsDomain (fibonacciForm R) : Set (Proj ℬ))) :
     (rationalMapOfForms (fibonacciForm R) h).formsDegree = 2 := by
-  rw [← Scheme.RationalMap.iterate_one (rationalMapOfForms (fibonacciForm R) h),
+  rw [← iterate_one (rationalMapOfForms (fibonacciForm R) h),
     formsDegree_iterate_rationalMapOfForms_fibonacciForm]
   rfl
 
-/-- **Silverman's first dynamical degree of the Fibonacci map is the golden ratio**: the `n`-th
-roots of the degrees of its iterates tend to `φ`. -/
+/-- **The `n`-th roots of the degrees of the iterates of the Fibonacci map tend to the golden
+ratio** `φ`. This limit is Silverman's definition of the first dynamical degree `λ₁` of a rational
+self-map of the projective plane; its identification with
+`AlgebraicGeometry.Scheme.RationalMap.dynamicalDegree` is not proved here. -/
 theorem tendsto_formsDegree_iterate_rationalMapOfForms_fibonacciForm
-    [UniqueFactorizationMonoid R] (h : Dense (formsDomain (fibonacciForm R) : Set (Proj ℬ))) :
+    (h : Dense (formsDomain (fibonacciForm R) : Set (Proj ℬ))) :
     Tendsto (fun n : ℕ ↦
       (((rationalMapOfForms (fibonacciForm R) h).iterate n).formsDegree : ℝ) ^ (1 / n : ℝ))
       atTop (𝓝 φ) := by
   simpa using Real.tendsto_fib_add_rpow_one_div_natCast_atTop 2
 
-end AlgebraicGeometry.Proj
+end AlgebraicGeometry.Scheme.RationalMap

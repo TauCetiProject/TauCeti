@@ -11,6 +11,7 @@ public import Mathlib.Order.Filter.AtTopBot.Archimedean
 public import Mathlib.Topology.Algebra.Order.Field
 public import Mathlib.Topology.Instances.Real.Lemmas
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.NumberTheory.Real.GoldenRatio
 
 /-!
 # Growth of the Fibonacci numbers
@@ -20,16 +21,16 @@ consecutive Fibonacci numbers. This file records the cruder fact that the Fibona
 themselves tend to infinity, which follows from `n ≤ fib n + 1`, and the consequence that
 `1 / fib (n + 1) ^ 2 → 0`, the rate at which the cylinders of the Gauss map shrink.
 
-It also records their exponential growth rate: `φ ^ n ≤ fib (n + 2) ≤ φ ^ (n + 1)` for the golden
-ratio `φ`, so the `n`-th roots of the Fibonacci numbers tend to `φ`. This is the growth rate of the
-degrees of the iterates of the Fibonacci map `[yz : xy : z²]` of the projective plane.
+It also records their exponential growth rate: from the bounds
+`φ ^ n ≤ fib (n + 2) ≤ φ ^ (n + 1)` for the golden ratio `φ`, proved in
+`TauCeti.NumberTheory.Real.GoldenRatio`, the `n`-th roots of the Fibonacci numbers tend to `φ`. This
+is the growth rate of the degrees of the iterates of the Fibonacci map `[yz : xy : z²]` of the
+projective plane.
 
 ## Main statements
 
 * `Nat.tendsto_fib_atTop`: `fib n → ∞` as `n → ∞`.
 * `Nat.tendsto_inv_fib_add_one_sq_atTop_nhds_zero`: `1 / fib (n + 1) ^ 2 → 0` as `n → ∞`.
-* `Real.goldenRatio_pow_le_fib_add_two` and `Real.fib_add_one_le_goldenRatio_pow`: the bounds
-  `φ ^ n ≤ fib (n + 2)` and `fib (n + 1) ≤ φ ^ n`.
 * `Real.tendsto_fib_add_rpow_one_div_natCast_atTop`: `fib (n + k) ^ (1 / n) → φ` as `n → ∞`, for
   every `k`.
 -/
@@ -55,25 +56,6 @@ end Nat
 
 namespace Real
 
-/-- The Fibonacci numbers grow at least like the powers of the golden ratio:
-`φ ^ n ≤ fib (n + 2)`. -/
-theorem goldenRatio_pow_le_fib_add_two (n : ℕ) : φ ^ n ≤ Nat.fib (n + 2) := by
-  -- `φ fib (n + 2) = φ fib (n + 1) + φ fib n ≥ φ fib (n + 1) + fib n = φ ^ (n + 1)`.
-  have h := goldenRatio_mul_fib_succ_add_fib n
-  have hfib : (Nat.fib n : ℝ) ≤ φ * Nat.fib n :=
-    le_mul_of_one_le_left (Nat.cast_nonneg _) one_lt_goldenRatio.le
-  refine le_of_mul_le_mul_left ?_ goldenRatio_pos
-  rw [← pow_succ', ← h, Nat.fib_add_two, Nat.cast_add, mul_add]
-  linarith
-
-/-- The Fibonacci numbers grow at most like the powers of the golden ratio:
-`fib (n + 1) ≤ φ ^ n`. -/
-theorem fib_add_one_le_goldenRatio_pow (n : ℕ) : (Nat.fib (n + 1) : ℝ) ≤ φ ^ n := by
-  -- `φ fib (n + 1) ≤ φ fib (n + 1) + fib n = φ ^ (n + 1)`.
-  refine le_of_mul_le_mul_left ?_ goldenRatio_pos
-  rw [← pow_succ', ← goldenRatio_mul_fib_succ_add_fib n]
-  exact le_add_of_nonneg_right (Nat.cast_nonneg _)
-
 /-- **The `n`-th roots of the Fibonacci numbers tend to the golden ratio**: for every `k`,
 `fib (n + k) ^ (1 / n) → φ` as `n → ∞`. -/
 theorem tendsto_fib_add_rpow_one_div_natCast_atTop (k : ℕ) :
@@ -83,9 +65,10 @@ theorem tendsto_fib_add_rpow_one_div_natCast_atTop (k : ℕ) :
   have hpow {n m : ℕ} (hm : n + k = m + 2) :
       φ ^ n * (φ ^ k / φ ^ 2) = φ ^ m ∧ φ ^ n * (φ ^ k / φ) = φ ^ (m + 1) := by
     have h : φ ^ n * φ ^ k = φ ^ m * φ ^ 2 := by rw [← pow_add, ← pow_add, hm]
-    constructor
-    · rw [← mul_div_assoc, h, mul_div_cancel_right₀ _ (pow_ne_zero 2 hφ.ne')]
-    · rw [← mul_div_assoc, h, sq, ← mul_assoc, mul_div_cancel_right₀ _ hφ.ne', pow_succ]
+    have hφ0 := hφ.ne'
+    -- `field_simp` would unfold `φ`, so treat it as a variable.
+    generalize φ = x at h hφ0 ⊢
+    constructor <;> field_simp <;> linear_combination h
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le'
     (tendsto_pow_mul_const_rpow_one_div_natCast_atTop hφ.le (by positivity : φ ^ k / φ ^ 2 ≠ 0))
     (tendsto_pow_mul_const_rpow_one_div_natCast_atTop hφ.le (by positivity : φ ^ k / φ ≠ 0)) ?_ ?_
