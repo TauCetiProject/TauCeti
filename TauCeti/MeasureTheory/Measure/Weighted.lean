@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 public import Mathlib.Probability.Kernel.WithDensity
 public import TauCeti.MeasureTheory.Measure.NatCast
+import TauCeti.MeasureTheory.Measure.Decomposition.WithDensity
 
 /-!
 # Measures weighted by a nonnegative function
@@ -142,11 +143,8 @@ theorem ae_weighted_ne_zero {μ : Measure α} {w : α → ℝ≥0} (hw : AEMeasu
 of the weight is mutually singular with the weighted measure. -/
 theorem restrict_mutuallySingular_weighted {μ : Measure α} {w : α → ℝ≥0}
     (hw : AEMeasurable w μ) : μ.restrict {x | w x = 0} ⟂ₘ μ.weighted w := by
-  -- The restriction lives on the zero set of `w`, which the weighted measure does not charge.
-  refine .mk (s := {x | w x ≠ 0}) (t := {x | w x = 0}) ?_ ?_ fun x _ => em' (w x = 0)
-  · rw [restrict_apply₀' (nullMeasurableSet_eq_fun hw aemeasurable_const)]
-    exact measure_mono_null (fun x hx => hx.1 hx.2) measure_empty
-  · simpa using ae_iff.1 (ae_weighted_ne_zero hw)
+  simpa using (restrict_mutuallySingular_withDensity hw.coe_nnreal_ennreal).mono_ac .rfl
+    weighted_absolutelyContinuous_withDensity
 
 /-- For an almost everywhere measurable weight with positive finite total weight `Z`, the base
 measure is its restriction to the zero set of the weight plus the weighted measure with density
@@ -156,34 +154,12 @@ theorem eq_restrict_add_withDensity_weighted {μ : Measure α} {w : α → ℝ�
     (hfin : ∫⁻ x, (w x : ℝ≥0∞) ∂μ ≠ ∞) :
     μ = μ.restrict {x | w x = 0} +
       (μ.weighted w).withDensity fun x => (∫⁻ y, (w y : ℝ≥0∞) ∂μ) / w x := by
-  -- Pass to a measurable representative `v` of `w`, which changes neither side.
-  obtain ⟨v, hv, hwv⟩ := hw
-  have hZ : ∫⁻ x, (w x : ℝ≥0∞) ∂μ = ∫⁻ x, (v x : ℝ≥0∞) ∂μ := lintegral_congr_ae (hwv.fun_comp _)
-  rw [hZ] at h0 hfin ⊢
-  set Z := ∫⁻ y, (v y : ℝ≥0∞) ∂μ
-  have hdens : (fun x => Z / (w x : ℝ≥0∞)) =ᵐ[μ.weighted v] fun x => Z / v x := by
-    filter_upwards [weighted_absolutelyContinuous.ae_le hwv] with x hx
-    rw [hx]
-  have hzero : {x | w x = 0} =ᵐ[μ] {x | v x = 0} := hwv.preimage {0}
-  rw [restrict_congr_set hzero, weighted_congr hwv, withDensity_congr_ae hdens]
-  have hS : MeasurableSet {x | v x = 0} := measurableSet_eq_fun hv measurable_const
-  have hdiv : Measurable fun x => Z / v x := measurable_const.div hv.coe_nnreal_ennreal
-  -- Off the zero set of `v`, the density `Z / v` cancels the weight `v`.
-  have hprod : ((fun x => (v x : ℝ≥0∞)) * fun x => Z / v x) =
-      {x | v x = 0}ᶜ.indicator fun _ => Z := by
-    ext x
-    by_cases hx : v x = 0
-    · simp [hx]
-    · simp [hx, ENNReal.mul_div_cancel (ENNReal.coe_ne_zero.2 hx) ENNReal.coe_ne_top]
-  have hwd : (μ.weighted v).withDensity (fun x => Z / v x) = μ.restrict {x | v x = 0}ᶜ := by
-    calc (μ.weighted v).withDensity (fun x => Z / v x)
-        = Z⁻¹ • μ.withDensity ({x | v x = 0}ᶜ.indicator fun _ => Z) := by
-          rw [weighted_def, withDensity_smul_measure,
-            ← withDensity_mul _ hv.coe_nnreal_ennreal hdiv, hprod]
-      _ = μ.restrict {x | v x = 0}ᶜ := by
-          rw [withDensity_indicator hS.compl, withDensity_const, smul_smul,
-            ENNReal.inv_mul_cancel h0 hfin, one_smul]
-  rw [hwd, restrict_add_restrict_compl hS]
+  have hdiv : (fun x => (∫⁻ y, (w y : ℝ≥0∞) ∂μ) / w x) =
+      (∫⁻ y, (w y : ℝ≥0∞) ∂μ) • (fun x => (w x : ℝ≥0∞))⁻¹ :=
+    funext fun _ => div_eq_mul_inv _ _
+  rw [hdiv, withDensity_smul' _ _ hfin, weighted_def, withDensity_smul_measure, smul_smul,
+    ENNReal.mul_inv_cancel h0 hfin, one_smul]
+  simpa using (restrict_add_withDensity_withDensity_inv hw.coe_nnreal_ennreal (by simp)).symm
 
 /-- The Radon--Nikodym derivative of the base measure with respect to a weighted measure is the
 total weight divided by the weight, almost everywhere for the weighted measure. -/
