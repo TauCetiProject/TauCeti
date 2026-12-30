@@ -519,7 +519,7 @@ theorem regularToPuncturedGaugeGroupoid_comp_map {S : Type*} [CommRing S] [Algeb
 for a `ℚ`-algebra `R`: extend the isomorphism to the disc and take its value at `t = 0`. The
 identity corresponds to `1` (`TauCeti.HopfAlgebra.puncturedHomEquiv_id`), composition to
 multiplication in `G(R)` (`TauCeti.HopfAlgebra.puncturedHomEquiv_comp`) and the inverse isomorphism
-to the inverse in `G(R)` (`TauCeti.HopfAlgebra.puncturedHomEquiv_iso_inv`). -/
+to the inverse in `G(R)` (`TauCeti.HopfAlgebra.puncturedHomEquiv_inv`). -/
 noncomputable def puncturedHomEquiv [Algebra ℚ R]
     (a b : (d⁄dX.restrictScalars k : Derivation k R⟦X⟧ R⟦X⟧).GaugeGroupoid H) :
     ((regularToPuncturedGaugeGroupoid k H R).obj a ⟶
@@ -575,15 +575,25 @@ theorem puncturedHomEquiv_comp [Algebra ℚ R]
   rw [← Functor.map_comp, puncturedHomEquiv_map, puncturedHomEquiv_map, puncturedHomEquiv_map,
     Derivation.GaugeGroupoid.gauge_comp, map_mul]
 
+/-- The inverse of an arrow over the punctured disc corresponds to the inverse in `G(R)`. -/
+-- Every arrow is an isomorphism, but instance search does not find `IsIso f` over `R⸨t⸩`.
+@[simp]
+theorem puncturedHomEquiv_inv [Algebra ℚ R]
+    {a b : (d⁄dX.restrictScalars k : Derivation k R⟦X⟧ R⟦X⟧).GaugeGroupoid H}
+    (f : (regularToPuncturedGaugeGroupoid k H R).obj a ⟶
+      (regularToPuncturedGaugeGroupoid k H R).obj b) [IsIso f] :
+    puncturedHomEquiv b a (inv f) = (puncturedHomEquiv a b f)⁻¹ :=
+  eq_inv_of_mul_eq_one_left <| by
+    rw [← puncturedHomEquiv_comp, IsIso.hom_inv_id, puncturedHomEquiv_id]
+
 /-- The inverse of an isomorphism over the punctured disc corresponds to the inverse in `G(R)`. -/
 @[simp]
 theorem puncturedHomEquiv_iso_inv [Algebra ℚ R]
     {a b : (d⁄dX.restrictScalars k : Derivation k R⟦X⟧ R⟦X⟧).GaugeGroupoid H}
     (i : (regularToPuncturedGaugeGroupoid k H R).obj a ≅
       (regularToPuncturedGaugeGroupoid k H R).obj b) :
-    puncturedHomEquiv b a i.inv = (puncturedHomEquiv a b i.hom)⁻¹ :=
-  eq_inv_of_mul_eq_one_left <| by
-    rw [← puncturedHomEquiv_comp, i.hom_inv_id, puncturedHomEquiv_id]
+    puncturedHomEquiv b a i.inv = (puncturedHomEquiv a b i.hom)⁻¹ := by
+  rw [← puncturedHomEquiv_inv, IsIso.Iso.inv_hom]
 
 /-- `TauCeti.HopfAlgebra.puncturedHomEquiv` as a bijection from the isomorphisms, in the sense of
 category theory, between the restrictions of two connections on the disc to `G(R)`. -/

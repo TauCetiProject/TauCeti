@@ -204,6 +204,61 @@ theorem regularToPuncturedOperGroupoid_comp_toGaugeGroupoid :
   rw [regularToPuncturedGaugeGroupoid_eq_map, regularToPuncturedOperGroupoid_eq_map]
   exact Derivation.OperGroupoid.map_comp_toGaugeGroupoid _ _
 
+/-- Restriction of opers is compatible with the inclusion of the groupoid of opers into the
+isomonodromy groupoid. -/
+theorem regularToPuncturedOperGroupoid_comp_inclusion :
+    regularToPuncturedOperGroupoid e S ⋙ wideSubcategoryInclusion (Derivation.operGauge _ e) =
+      wideSubcategoryInclusion (Derivation.operGauge _ e) ⋙
+        regularToPuncturedOperIsomonodromyGroupoid e S := by
+  rw [regularToPuncturedOperGroupoid_eq_map, regularToPuncturedOperIsomonodromyGroupoid_eq_map]
+  exact Derivation.OperGroupoid.map_comp_inclusion _ _
+
+section BaseChange
+
+variable {S' : Type*} [CommRing S'] [Algebra R S'] (φ : S →ₐ[R] S')
+
+/-- Restriction to the punctured disc commutes with base change along an `R`-algebra map
+`φ : S → S'`, for the isomonodromy groupoids of opers. -/
+theorem regularToPuncturedOperIsomonodromyGroupoid_comp_map :
+    regularToPuncturedOperIsomonodromyGroupoid e S ⋙
+        Derivation.IsomonodromyGroupoid.map (HahnSeries.mapAlgHom φ)
+          (relativeLaurentSeriesDerivation_mapAlgHom φ)
+          (fun A : {A // Derivation.IsOper e A} ↦
+            (⟨Derivation.mapValue (HahnSeries.mapAlgHom φ) A.val, A.property.mapValue _⟩ :
+              {A // Derivation.IsOper e A}))
+          (fun _ ↦ rfl) =
+      Derivation.IsomonodromyGroupoid.map (PowerSeries.mapAlgHom φ)
+          (derivative_restrictScalars_mapAlgHom φ)
+          (fun A : {A // Derivation.IsOper e A} ↦
+            (⟨Derivation.mapValue (PowerSeries.mapAlgHom φ) A.val, A.property.mapValue _⟩ :
+              {A // Derivation.IsOper e A}))
+          (fun _ ↦ rfl) ⋙
+        regularToPuncturedOperIsomonodromyGroupoid e S' := by
+  rw [regularToPuncturedOperIsomonodromyGroupoid_eq_map,
+    regularToPuncturedOperIsomonodromyGroupoid_eq_map]
+  refine (Derivation.IsomonodromyGroupoid.map_comp _ _ _ _ _ _ _ _).trans <|
+    .trans ?_ (Derivation.IsomonodromyGroupoid.map_comp _ _ _ _ _ _ _ _).symm
+  refine Derivation.IsomonodromyGroupoid.map_congr _ _ _ _
+    (HahnSeries.mapAlgHom_comp_ofPowerSeriesAlg φ) <| funext fun A ↦ Subtype.ext ?_
+  simp only [Function.comp_apply, ← LinearMap.comp_apply, ← Derivation.mapValue_comp,
+    HahnSeries.mapAlgHom_comp_ofPowerSeriesAlg]
+
+/-- Restriction to the punctured disc commutes with base change along an `R`-algebra map
+`φ : S → S'`, for the groupoids of opers. -/
+theorem regularToPuncturedOperGroupoid_comp_map :
+    regularToPuncturedOperGroupoid e S ⋙
+        Derivation.OperGroupoid.map (HahnSeries.mapAlgHom φ)
+          (relativeLaurentSeriesDerivation_mapAlgHom φ) =
+      Derivation.OperGroupoid.map (PowerSeries.mapAlgHom φ)
+          (derivative_restrictScalars_mapAlgHom φ) ⋙
+        regularToPuncturedOperGroupoid e S' := by
+  rw [regularToPuncturedOperGroupoid_eq_map, regularToPuncturedOperGroupoid_eq_map]
+  refine (Derivation.OperGroupoid.map_comp _ _ _ _).trans <|
+    .trans ?_ (Derivation.OperGroupoid.map_comp _ _ _ _).symm
+  simp only [HahnSeries.mapAlgHom_comp_ofPowerSeriesAlg]
+
+end BaseChange
+
 /-- Isomorphisms of connections of opers on the disc are determined by their restriction to the
 punctured disc. -/
 instance faithful_regularToPuncturedOperIsomonodromyGroupoid :
@@ -214,14 +269,16 @@ instance faithful_regularToPuncturedOperIsomonodromyGroupoid :
 disc**, when `S` has no additive torsion: every isomorphism over the punctured disc between the
 connections of two opers on the disc extends to the disc. -/
 instance full_regularToPuncturedOperIsomonodromyGroupoid [HasUniqueDiv S] :
-    (regularToPuncturedOperIsomonodromyGroupoid e S).Full :=
-  .of_comp_faithful_iso
-    (eqToIso (regularToPuncturedOperIsomonodromyGroupoid_comp_toGaugeGroupoid e))
+    (regularToPuncturedOperIsomonodromyGroupoid e S).Full := by
+  have := full_regularToPuncturedGaugeGroupoid (k := R) (H := H) (R := S)
+  rw [regularToPuncturedGaugeGroupoid_eq_map] at this
+  rw [regularToPuncturedOperIsomonodromyGroupoid_eq_map]
+  exact Derivation.IsomonodromyGroupoid.full_map _ _ _ _
 
 /-- Isomorphisms of opers on the disc are determined by their restriction to the punctured disc. -/
 instance faithful_regularToPuncturedOperGroupoid :
     (regularToPuncturedOperGroupoid e S).Faithful :=
-  .of_comp_eq (regularToPuncturedOperGroupoid_comp_toGaugeGroupoid e)
+  Derivation.OperGroupoid.faithful_map _ _ HahnSeries.ofPowerSeries_injective
 
 variable (S) in
 /-- **The connection of an oper on the disc, restricted to the punctured disc**, as a functor from

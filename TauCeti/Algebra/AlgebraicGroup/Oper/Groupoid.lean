@@ -317,6 +317,11 @@ theorem gauge_map {a b' : D.OperGroupoid e} (f : a ⟶ b') :
     gauge ((map φ hφ).map f) = AlgHom.mapValue φ (gauge f) :=
   IsomonodromyGroupoid.gauge_map _ _ _ _ f.hom
 
+/-- Base change of opers along an injective algebra map is faithful. -/
+theorem faithful_map (hφinj : Function.Injective φ) : (map (e := e) φ hφ).Faithful :=
+  have := GaugeGroupoid.faithful_map (H := H) φ D' hφ hφinj
+  .of_comp_eq (map_comp_toGaugeGroupoid φ hφ)
+
 variable (D e) in
 /-- Base change along the identity is the identity functor. -/
 theorem map_id :
