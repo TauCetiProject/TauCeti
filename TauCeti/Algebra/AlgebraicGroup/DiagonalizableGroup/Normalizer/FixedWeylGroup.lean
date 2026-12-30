@@ -10,28 +10,28 @@ public import TauCeti.GroupTheory.FixedSubgroup
 import TauCeti.Algebra.MonoidAlgebra.MapDomain
 
 /-!
-# The twisted Weyl group of a closed diagonalizable subgroup
+# The fixed Weyl group of a closed diagonalizable subgroup
 
 Let `G = Spec H` be an affine group over a commutative ring `R` with connected spectrum, let `σ` be
 an endomorphism of `G`, and let `D(X)` be a closed diagonalizable subgroup, given by a surjective
 map `π : H →ₐc[R] R[X]`. The rational points of the normalizer of `D(X)` that are fixed by `σ` act
-on the character group `X`. Their image is a subgroup `twistedWeylGroup σ π hπ` of the Weyl group.
+on the character group `X`. Their image is a subgroup `fixedWeylGroup σ π hπ` of the Weyl group.
 
-Suppose that `σ` acts on `D(X)` through an endomorphism `f` of `X`. Then the twisted Weyl group
+Suppose that `σ` acts on `D(X)` through an endomorphism `f` of `X`. Then the fixed Weyl group
 commutes with `f`, so it acts on the group `X ^ f` of characters fixed by `f`. This file defines its
 invariants in the group algebra `R[X ^ f]`.
 
 ## Main definitions
 
-* `BialgHom.twistedWeylGroup`: the automorphisms of `X` induced by the points of the normalizer that
+* `BialgHom.fixedWeylGroup`: the automorphisms of `X` induced by the points of the normalizer that
   are fixed by `σ`.
-* `BialgHom.twistedWeylInvariants`: the invariants of this group in `R[X ^ f]`.
+* `BialgHom.fixedWeylInvariants`: the invariants of this group in `R[X ^ f]`.
 
 ## Main results
 
-* `BialgHom.comp_comm_of_mem_twistedWeylGroup`: the twisted Weyl group commutes with `f`.
-* `BialgHom.twistedWeylGroup_id`: for `σ = 1` this is the Weyl group.
-* `BialgHom.mem_twistedWeylInvariants_iff_domCongr`: the invariants in terms of the action on
+* `BialgHom.comp_comm_of_mem_fixedWeylGroup`: the fixed Weyl group commutes with `f`.
+* `BialgHom.fixedWeylGroup_id`: for `σ = 1` this is the Weyl group.
+* `BialgHom.mem_fixedWeylInvariants_iff_domCongr`: the invariants in terms of the action on
   `X ^ f`.
 -/
 
@@ -48,23 +48,23 @@ variable [CommRing R] [CommRing H] [HopfAlgebra R H] [ConnectedSpace (PrimeSpect
 variable (σ : H →ₐc[R] H) (π : H →ₐc[R] MonoidAlgebra R X) (hπ : Function.Surjective π)
   {f : X →* X}
 
-/-- The **twisted Weyl group** of a closed diagonalizable subgroup `D(X)` of `G` for an endomorphism
+/-- The **fixed Weyl group** of a closed diagonalizable subgroup `D(X)` of `G` for an endomorphism
 `σ` of `G`: the automorphisms of `X` induced by the rational points of the normalizer of `D(X)` that
 are fixed by `σ`. For the maximal torus of a pinned split reductive group over a field and an
 automorphism `σ` that preserves the pinning, this is the subgroup of the Weyl group fixed by `σ`.
 The analogue for root data is `RootPairing.fixedWeylGroup`. -/
-def twistedWeylGroup : Subgroup (MulAut X) :=
+def fixedWeylGroup : Subgroup (MulAut X) :=
   ((fixedSubgroup σ.mapDomain).subgroupOf (normalizerPoints π hπ)).map
     (normalizerCharacterHom π hπ)
 
 variable {σ π hπ}
 
-/-- An automorphism of `X` is in the twisted Weyl group exactly when some rational point fixed by
+/-- An automorphism of `X` is in the fixed Weyl group exactly when some rational point fixed by
 `σ` acts on `D(X)` through it. -/
-theorem mem_twistedWeylGroup_iff_exists_conjugatesBy {w : MulAut X} :
-    w ∈ twistedWeylGroup σ π hπ ↔
+theorem mem_fixedWeylGroup_iff_exists_conjugatesBy {w : MulAut X} :
+    w ∈ fixedWeylGroup σ π hπ ↔
       ∃ n : WithConv (H →ₐ[R] R), σ.mapDomain n = n ∧ π.ConjugatesBy n w.toMonoidHom := by
-  rw [twistedWeylGroup, Subgroup.mem_map]
+  rw [fixedWeylGroup, Subgroup.mem_map]
   constructor
   · rintro ⟨n, hn, rfl⟩
     refine ⟨(n⁻¹ : normalizerPoints π hπ), ?_, ?_⟩
@@ -79,54 +79,54 @@ theorem mem_twistedWeylGroup_iff_exists_conjugatesBy {w : MulAut X} :
     rw [Subgroup.mem_subgroupOf, mem_fixedSubgroup, map_inv, hn]
 
 variable (σ π hπ) in
-/-- The twisted Weyl group is a subgroup of the Weyl group. -/
-theorem twistedWeylGroup_le_weylGroup : twistedWeylGroup σ π hπ ≤ weylGroup π hπ := fun _ hw ↦
+/-- The fixed Weyl group is a subgroup of the Weyl group. -/
+theorem fixedWeylGroup_le_weylGroup : fixedWeylGroup σ π hπ ≤ weylGroup π hπ := fun _ hw ↦
   (mem_weylGroup_iff_exists_normalizerCharacterHom_eq π hπ).mpr <|
     MonoidHom.mem_range.mp (Subgroup.map_le_range (normalizerCharacterHom π hπ) _ hw)
 
 variable (π hπ) in
-/-- For the identity endomorphism the twisted Weyl group is the Weyl group. -/
+/-- For the identity endomorphism the fixed Weyl group is the Weyl group. -/
 @[simp]
-theorem twistedWeylGroup_id : twistedWeylGroup (.id R H) π hπ = weylGroup π hπ :=
+theorem fixedWeylGroup_id : fixedWeylGroup (.id R H) π hπ = weylGroup π hπ :=
   Subgroup.ext fun w ↦ by
-    simp [mem_twistedWeylGroup_iff_exists_conjugatesBy, mem_weylGroup_iff_exists_conjugatesBy]
+    simp [mem_fixedWeylGroup_iff_exists_conjugatesBy, mem_weylGroup_iff_exists_conjugatesBy]
 
-/-- If `σ` acts on `D(X)` through `f`, then the twisted Weyl group commutes with `f`. -/
-theorem comp_comm_of_mem_twistedWeylGroup
+/-- If `σ` acts on `D(X)` through `f`, then the fixed Weyl group commutes with `f`. -/
+theorem comp_comm_of_mem_fixedWeylGroup
     (hσ : π.comp σ = (MonoidAlgebra.mapDomainBialgHom R f).comp π) {w : MulAut X}
-    (hw : w ∈ twistedWeylGroup σ π hπ) : (w : X →* X).comp f = f.comp (w : X →* X) := by
+    (hw : w ∈ fixedWeylGroup σ π hπ) : (w : X →* X).comp f = f.comp (w : X →* X) := by
   have : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
-  obtain ⟨n, hn, h⟩ := mem_twistedWeylGroup_iff_exists_conjugatesBy.mp hw
-  exact h.comp_comm_of_mapDomain hπ hσ (hn.symm ▸ h)
+  obtain ⟨n, hn, h⟩ := mem_fixedWeylGroup_iff_exists_conjugatesBy.mp hw
+  exact h.comp_eq_comp_of_mapDomain hπ hσ (hn.symm ▸ h)
 
 variable (σ π hπ f) in
-/-- The **twisted Weyl invariants**: the elements of `R[X ^ f]` that are fixed by the twisted Weyl
-group as functions on `D(X)`. If `σ` acts on `D(X)` through `f`, then the twisted Weyl group acts on
+/-- The **fixed Weyl invariants**: the elements of `R[X ^ f]` that are fixed by the fixed Weyl
+group as functions on `D(X)`. If `σ` acts on `D(X)` through `f`, then the fixed Weyl group acts on
 `X ^ f` and these are the invariants of the action
-(`BialgHom.mem_twistedWeylInvariants_iff_domCongr`). -/
-def twistedWeylInvariants : Subalgebra R (MonoidAlgebra R (fixedSubgroup f)) :=
+(`BialgHom.mem_fixedWeylInvariants_iff_domCongr`). -/
+def fixedWeylInvariants : Subalgebra R (MonoidAlgebra R (fixedSubgroup f)) :=
   (FixedPoints.subalgebra R (MonoidAlgebra R X)
-    ((twistedWeylGroup σ π hπ).map (MonoidAlgebra.domCongrAut (R := R) (A := R)))).comap
+    ((fixedWeylGroup σ π hπ).map (MonoidAlgebra.domCongrAut (R := R) (A := R)))).comap
       (MonoidAlgebra.mapDomainAlgHom R R (fixedSubgroup f).subtype)
 
-/-- An element of `R[X ^ f]` is a twisted Weyl invariant exactly when the twisted Weyl group fixes
+/-- An element of `R[X ^ f]` is a fixed Weyl invariant exactly when the fixed Weyl group fixes
 it as a function on `D(X)`. -/
 @[simp]
-theorem mem_twistedWeylInvariants_iff {q : MonoidAlgebra R (fixedSubgroup f)} :
-    q ∈ twistedWeylInvariants σ π hπ f ↔ ∀ w ∈ twistedWeylGroup σ π hπ,
+theorem mem_fixedWeylInvariants_iff {q : MonoidAlgebra R (fixedSubgroup f)} :
+    q ∈ fixedWeylInvariants σ π hπ f ↔ ∀ w ∈ fixedWeylGroup σ π hπ,
       MonoidAlgebra.domCongr R R w (MonoidAlgebra.mapDomain Subtype.val q) =
         MonoidAlgebra.mapDomain Subtype.val q := by
-  simp [twistedWeylInvariants, FixedPoints.mem_subalgebra, Subgroup.smul_def]
+  simp [fixedWeylInvariants, FixedPoints.mem_subalgebra, Subgroup.smul_def]
 
-/-- If `σ` acts on `D(X)` through `f`, then an element of `R[X ^ f]` is a twisted Weyl invariant
-exactly when it is fixed by the action of the twisted Weyl group on `X ^ f`. -/
-theorem mem_twistedWeylInvariants_iff_domCongr
+/-- If `σ` acts on `D(X)` through `f`, then an element of `R[X ^ f]` is a fixed Weyl invariant
+exactly when it is fixed by the action of the fixed Weyl group on `X ^ f`. -/
+theorem mem_fixedWeylInvariants_iff_domCongr
     (hσ : π.comp σ = (MonoidAlgebra.mapDomainBialgHom R f).comp π)
     {q : MonoidAlgebra R (fixedSubgroup f)} :
-    q ∈ twistedWeylInvariants σ π hπ f ↔ ∀ (w : MulAut X) (hw : w ∈ twistedWeylGroup σ π hπ),
+    q ∈ fixedWeylInvariants σ π hπ f ↔ ∀ (w : MulAut X) (hw : w ∈ fixedWeylGroup σ π hπ),
       MonoidAlgebra.domCongr R R
-        (fixedSubgroupCongr w (comp_comm_of_mem_twistedWeylGroup hσ hw)) q = q := by
-  rw [mem_twistedWeylInvariants_iff]
+        (fixedSubgroupCongr w (comp_comm_of_mem_fixedWeylGroup hσ hw)) q = q := by
+  rw [mem_fixedWeylInvariants_iff]
   refine forall₂_congr fun w hw ↦ ?_
   rw [← (MonoidAlgebra.mapDomain_injective (R := R) Subtype.val_injective).eq_iff]
   simp only [MonoidAlgebra.domCongr_eq_mapDomainRingHom, MonoidAlgebra.mapDomainRingHom_apply,

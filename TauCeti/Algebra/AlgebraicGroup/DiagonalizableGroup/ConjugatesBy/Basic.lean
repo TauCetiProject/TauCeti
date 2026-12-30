@@ -51,9 +51,9 @@ any algebra, `w` is given, and `D(X) → G` need not be a closed immersion. The 
 * `BialgHom.conjugatesBy_mapDomain`: the points of `D(X)` act trivially.
 * `BialgHom.ConjugatesBy.unique`: if `D(X)` is a closed subgroup of a group `G` and `B` is nonzero,
   then `n` determines `w`.
-* `BialgHom.ConjugatesBy.comp_comm_of_mapDomain`: if `B` is nonzero, `n` and `σ(n)` act on a closed
-  subgroup `D(X)` through the same `w`, and an endomorphism `σ` of `G` acts on `D(X)` through `f`,
-  then `w` commutes with `f`.
+* `BialgHom.ConjugatesBy.comp_eq_comp_of_mapDomain`: if `B` is nonzero, `n` and `σ(n)` act on a
+  closed subgroup `D(X)` through `w` and `w'`, and an endomorphism `σ` of `G` acts on `D(X)` through
+  `f`, then `w ∘ f = f ∘ w'`.
 * `BialgHom.ConjugatesBy.comp`, `BialgHom.conjugatesBy_comp_iff`: homomorphisms `G' → G` preserve
   the action, and if `G'` is closed in `G`, then the action of a point of `G'` can be computed in
   `G`.
@@ -275,16 +275,17 @@ theorem ConjugatesBy.unique [Nontrivial B] (hπ : Function.Surjective π) {w w' 
 
 /-- Let `σ` be an endomorphism of a group `G` that acts on a closed subgroup `D(X)` through the
 endomorphism `f` of `X`. If the algebra `B` is nonzero and the `B`-points `n` and `σ(n)` act on
-`D(X)` through the same endomorphism `w` of `X`, then `w` commutes with `f`. -/
-theorem ConjugatesBy.comp_comm_of_mapDomain [Nontrivial B] (hπ : Function.Surjective π)
-    {σ : H →ₐc[R] H} {f w : X →* X}
+`D(X)` through `w` and `w'`, then `w ∘ f = f ∘ w'`. In particular, if `w = w'`, then `w` commutes
+with `f`. -/
+theorem ConjugatesBy.comp_eq_comp_of_mapDomain [Nontrivial B] (hπ : Function.Surjective π)
+    {σ : H →ₐc[R] H} {f w w' : X →* X}
     (hσ : π.comp σ = (MonoidAlgebra.mapDomainBialgHom R f).comp π) (h : π.ConjugatesBy n w)
-    (h' : π.ConjugatesBy (σ.mapDomain n) w) : w.comp f = f.comp w := by
+    (h' : π.ConjugatesBy (σ.mapDomain n) w') : w.comp f = f.comp w' := by
   -- On the points of `D(X)` the endomorphism `σ` is `pointsMap f`.
   have hf (s : WithConv (MonoidAlgebra R X →ₐ[R] MonoidAlgebra B X)) :
       (π.comp σ).mapDomain s = π.mapDomain (pointsMap f s) := by
     rw [hσ, mapDomain_comp, MonoidHom.comp_apply, pointsMap]
-  -- Compare the image under `σ` of `n t = w(t) n` with `σ(n) σ(t) = w(σ(t)) σ(n)`.
+  -- Compare the image under `σ` of `n t = w(t) n` with `σ(n) σ(t) = w'(σ(t)) σ(n)`.
   have h₁ := conjugatesBy_iff_groupLikePoint.mp (h.comp σ)
   rw [hf, hf, h'.mapValue_mul_mapDomain] at h₁
   have h₂ := mapDomain_injective_of_surjective π hπ (mul_right_cancel h₁)
