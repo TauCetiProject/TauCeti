@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.Order.Floor.Semifield
 import Mathlib.Analysis.SpecificLimits.ArithmeticGeometric
+import TauCeti.Topology.Algebra.Order.Field
 
 /-!
 # Specific limits for real sequences
@@ -76,6 +77,8 @@ finite sum of powers `(c + d_j s + 1) ^ n` of natural numbers with `N (s + 1) ^ 
   then `y ≤ M`.
 * `TauCeti.tendsto_const_div_atTop_nhdsGT_zero_nat`: `C / n → 0+` for `0 < C`. This refines
   `tendsto_const_div_atTop_nhds_zero_nat`, which gives the limit in `𝓝 0`.
+* `TauCeti.tendsto_mul_pow_nhdsGT_zero`: a geometric sequence `c * ρ ^ k` with `0 < c` and
+  `0 < ρ < 1` tends to `0⁺`.
 * `TauCeti.tendsto_nat_floor_mul_add_one_div_atTop`: `(⌊c * n⌋₊ + 1) / n → c` for `0 ≤ c`, with
   the `ℝ≥0∞`-valued form `TauCeti.tendsto_ennreal_nat_floor_mul_add_one_div_atTop`.
 * `TauCeti.forall_lt_and_tendsto_zero_of_le_mul`: a nonnegative sequence with `u 0 < r` that
@@ -466,5 +469,15 @@ theorem le_of_forall_le_max_pow {y M r : ℝ} (hM : 0 ≤ M) (hr : 0 ≤ r) (hr1
     (h : ∀ n : ℕ, y ≤ max M (r ^ n)) : y ≤ M := by
   have := ge_of_tendsto' (tendsto_const_nhds.max (tendsto_pow_atTop_nhds_zero_of_lt_one hr hr1)) h
   rwa [max_eq_left hM] at this
+
+open Topology in
+/-- A geometric sequence `c * ρ ^ k` with `0 < c` and `0 < ρ < 1` tends to `0⁺`. -/
+theorem tendsto_mul_pow_nhdsGT_zero {𝕜 : Type*} [Semifield 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [ExistsAddOfLE 𝕜] [Archimedean 𝕜] [TopologicalSpace 𝕜]
+    [OrderTopology 𝕜] [SeparatelyContinuousMul 𝕜] {c ρ : 𝕜} (hc : 0 < c) (hρ₀ : 0 < ρ)
+    (hρ₁ : ρ < 1) :
+    Tendsto (fun k : ℕ => c * ρ ^ k) atTop (𝓝[>] 0) :=
+  (tendsto_const_mul_nhdsGT_zero hc).comp
+    (tendsto_pow_atTop_nhdsWithin_zero_of_lt_one hρ₀ hρ₁)
 
 end TauCeti

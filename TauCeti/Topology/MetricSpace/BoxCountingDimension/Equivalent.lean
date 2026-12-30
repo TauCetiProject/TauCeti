@@ -10,6 +10,8 @@ public import TauCeti.Topology.MetricSpace.BoxCountingDimension
 public import TauCeti.Topology.MetricSpace.CoveringNumbers
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.GrowthExponent
+import TauCeti.Analysis.SpecificLimits.Basic
+import TauCeti.Data.ENat.ENNReal
 
 /-!
 # Equivalent characterizations of box-counting dimensions
@@ -74,9 +76,11 @@ theorem TotallyBounded.upperBoxDim_eq_limsup_ofReal_log_div {A : Set X} (hA : To
       limsup (fun ε : ℝ≥0 =>
         ENNReal.ofReal (Real.log (coveringNumber ε A).toNat / Real.log (ε : ℝ)⁻¹)) (𝓝[>] 0) := by
   rw [upperBoxDim_def]
-  exact ENNReal.iInf_eventually_le_inv_rpow_eq_limsup_ofReal_log_div _
-    eventually_mem_Ioo_nhdsGT_zero
-    (eventually_mem_Ioo_nhdsGT_zero.mono fun _ h => hA.coveringNumber_ne_top h.1.ne')
+  simpa only [ENat.toReal_toENNReal] using
+    ENNReal.iInf_eventually_le_inv_rpow_eq_limsup_ofReal_log_div
+      (fun ε => (coveringNumber ε A : ℝ≥0∞)) eventually_mem_Ioo_nhdsGT_zero
+      (eventually_mem_Ioo_nhdsGT_zero.mono fun _ h =>
+        ENat.toENNReal_ne_top.2 (hA.coveringNumber_ne_top h.1.ne'))
 
 /-- For a totally bounded set, `lowerBoxDim` is the `liminf` of
 `ENNReal.ofReal (Real.log (coveringNumber ε A).toNat / Real.log ε⁻¹)` as `ε → 0⁺`. -/
@@ -85,14 +89,16 @@ theorem TotallyBounded.lowerBoxDim_eq_liminf_ofReal_log_div {A : Set X} (hA : To
       liminf (fun ε : ℝ≥0 =>
         ENNReal.ofReal (Real.log (coveringNumber ε A).toNat / Real.log (ε : ℝ)⁻¹)) (𝓝[>] 0) := by
   rw [lowerBoxDim_def]
-  exact ENNReal.iInf_frequently_le_inv_rpow_eq_liminf_ofReal_log_div _
-    eventually_mem_Ioo_nhdsGT_zero
-    (eventually_mem_Ioo_nhdsGT_zero.mono fun _ h => hA.coveringNumber_ne_top h.1.ne')
+  simpa only [ENat.toReal_toENNReal] using
+    ENNReal.iInf_frequently_le_inv_rpow_eq_liminf_ofReal_log_div
+      (fun ε => (coveringNumber ε A : ℝ≥0∞)) eventually_mem_Ioo_nhdsGT_zero
+      (eventually_mem_Ioo_nhdsGT_zero.mono fun _ h =>
+        ENat.toENNReal_ne_top.2 (hA.coveringNumber_ne_top h.1.ne'))
 
 /-! ### Invariance under counting schemes -/
 
 /-- `upperBoxDim` is unchanged when `coveringNumber` is replaced by `externalCoveringNumber`. -/
-theorem Set.upperBoxDim_eq_externalCoveringNumber (A : Set X) :
+theorem Set.upperBoxDim_eq_iInf_externalCoveringNumber (A : Set X) :
     upperBoxDim A =
       ⨅ (d : ℝ≥0) (_ : ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0,
         (externalCoveringNumber ε A : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞) := by
@@ -108,7 +114,7 @@ theorem Set.upperBoxDim_eq_externalCoveringNumber (A : Set X) :
         simpa using ENat.toENNReal_le.2 (externalCoveringNumber_le_coveringNumber ε A))
 
 /-- `lowerBoxDim` is unchanged when `coveringNumber` is replaced by `externalCoveringNumber`. -/
-theorem Set.lowerBoxDim_eq_externalCoveringNumber (A : Set X) :
+theorem Set.lowerBoxDim_eq_iInf_externalCoveringNumber (A : Set X) :
     lowerBoxDim A =
       ⨅ (d : ℝ≥0) (_ : ∃ᶠ ε : ℝ≥0 in 𝓝[>] 0,
         (externalCoveringNumber ε A : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞) := by
@@ -123,73 +129,77 @@ theorem Set.lowerBoxDim_eq_externalCoveringNumber (A : Set X) :
       (C := 1) ENNReal.one_ne_top (Eventually.of_forall fun ε => by
         simpa using ENat.toENNReal_le.2 (externalCoveringNumber_le_coveringNumber ε A))
 
-/-- `upperBoxDim` is unchanged when `coveringNumber` is replaced by `packingNumber`. -/
-theorem Set.upperBoxDim_eq_packingNumber (A : Set X) :
+/-- `upperBoxDim` agrees with the upper power-growth exponent of any count `N : ℝ≥0 → ℕ∞`
+sandwiched eventually between `coveringNumber ε A` and `externalCoveringNumber (a⁻¹ * ε) A`. -/
+theorem Set.upperBoxDim_eq_iInf_of_coveringNumber_le_of_le_externalCoveringNumber (A : Set X)
+    {N : ℝ≥0 → ℕ∞} {a : ℝ≥0} (ha : 0 < a)
+    (hlo : ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0, coveringNumber ε A ≤ N ε)
+    (hhi : ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0, N (a * ε) ≤ externalCoveringNumber ε A) :
     upperBoxDim A =
-      ⨅ (d : ℝ≥0) (_ : ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0,
-        (packingNumber ε A : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞) := by
+      ⨅ (d : ℝ≥0) (_ : ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0, (N ε : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)),
+        (d : ℝ≥0∞) := by
   refine le_antisymm ?_ ?_
   · rw [upperBoxDim_def]
     exact (tendsto_id (x := 𝓝[>] (0 : ℝ≥0))).iInf_eventually_le_inv_rpow_le_of_le_mul
-      (C := 1) ENNReal.one_ne_top (Eventually.of_forall fun ε => by
-        simpa using ENat.toENNReal_le.2 (coveringNumber_le_packingNumber ε A))
-  · rw [← iInf_eventually_le_inv_rpow_comp_const_mul
-      (fun ε => (packingNumber ε A : ℝ≥0∞)) (two_pos : (0 : ℝ≥0) < 2),
-      A.upperBoxDim_eq_externalCoveringNumber]
+      (C := 1) ENNReal.one_ne_top (hlo.mono fun ε h => by simpa using ENat.toENNReal_le.2 h)
+  · rw [← iInf_eventually_le_inv_rpow_comp_const_mul (fun ε => (N ε : ℝ≥0∞)) ha,
+      A.upperBoxDim_eq_iInf_externalCoveringNumber]
     exact (tendsto_id (x := 𝓝[>] (0 : ℝ≥0))).iInf_eventually_le_inv_rpow_le_of_le_mul
-      (C := 1) ENNReal.one_ne_top (Eventually.of_forall fun ε => by
-        simpa using ENat.toENNReal_le.2 (packingNumber_two_mul_le_externalCoveringNumber ε A))
+      (C := 1) ENNReal.one_ne_top (hhi.mono fun ε h => by simpa using ENat.toENNReal_le.2 h)
+
+/-- `lowerBoxDim` agrees with the lower power-growth exponent of any count `N : ℝ≥0 → ℕ∞`
+sandwiched eventually between `coveringNumber ε A` and `externalCoveringNumber (a⁻¹ * ε) A`. -/
+theorem Set.lowerBoxDim_eq_iInf_of_coveringNumber_le_of_le_externalCoveringNumber (A : Set X)
+    {N : ℝ≥0 → ℕ∞} {a : ℝ≥0} (ha : 0 < a)
+    (hlo : ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0, coveringNumber ε A ≤ N ε)
+    (hhi : ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0, N (a * ε) ≤ externalCoveringNumber ε A) :
+    lowerBoxDim A =
+      ⨅ (d : ℝ≥0) (_ : ∃ᶠ ε : ℝ≥0 in 𝓝[>] 0, (N ε : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)),
+        (d : ℝ≥0∞) := by
+  refine le_antisymm ?_ ?_
+  · rw [lowerBoxDim_def]
+    exact (tendsto_id (x := 𝓝[>] (0 : ℝ≥0))).iInf_frequently_le_inv_rpow_le_of_le_mul
+      (C := 1) ENNReal.one_ne_top (hlo.mono fun ε h => by simpa using ENat.toENNReal_le.2 h)
+  · rw [← iInf_frequently_le_inv_rpow_comp_const_mul (fun ε => (N ε : ℝ≥0∞)) ha,
+      A.lowerBoxDim_eq_iInf_externalCoveringNumber]
+    exact (tendsto_id (x := 𝓝[>] (0 : ℝ≥0))).iInf_frequently_le_inv_rpow_le_of_le_mul
+      (C := 1) ENNReal.one_ne_top (hhi.mono fun ε h => by simpa using ENat.toENNReal_le.2 h)
+
+/-- `upperBoxDim` is unchanged when `coveringNumber` is replaced by `packingNumber`. -/
+theorem Set.upperBoxDim_eq_iInf_packingNumber (A : Set X) :
+    upperBoxDim A =
+      ⨅ (d : ℝ≥0) (_ : ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0,
+        (packingNumber ε A : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞) :=
+  A.upperBoxDim_eq_iInf_of_coveringNumber_le_of_le_externalCoveringNumber (two_pos : (0 : ℝ≥0) < 2)
+    (Eventually.of_forall fun ε => coveringNumber_le_packingNumber ε A)
+    (Eventually.of_forall fun ε => packingNumber_two_mul_le_externalCoveringNumber ε A)
 
 /-- `lowerBoxDim` is unchanged when `coveringNumber` is replaced by `packingNumber`. -/
-theorem Set.lowerBoxDim_eq_packingNumber (A : Set X) :
+theorem Set.lowerBoxDim_eq_iInf_packingNumber (A : Set X) :
     lowerBoxDim A =
       ⨅ (d : ℝ≥0) (_ : ∃ᶠ ε : ℝ≥0 in 𝓝[>] 0,
-        (packingNumber ε A : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞) := by
-  refine le_antisymm ?_ ?_
-  · rw [lowerBoxDim_def]
-    exact (tendsto_id (x := 𝓝[>] (0 : ℝ≥0))).iInf_frequently_le_inv_rpow_le_of_le_mul
-      (C := 1) ENNReal.one_ne_top (Eventually.of_forall fun ε => by
-        simpa using ENat.toENNReal_le.2 (coveringNumber_le_packingNumber ε A))
-  · rw [← iInf_frequently_le_inv_rpow_comp_const_mul
-      (fun ε => (packingNumber ε A : ℝ≥0∞)) (two_pos : (0 : ℝ≥0) < 2),
-      A.lowerBoxDim_eq_externalCoveringNumber]
-    exact (tendsto_id (x := 𝓝[>] (0 : ℝ≥0))).iInf_frequently_le_inv_rpow_le_of_le_mul
-      (C := 1) ENNReal.one_ne_top (Eventually.of_forall fun ε => by
-        simpa using ENat.toENNReal_le.2 (packingNumber_two_mul_le_externalCoveringNumber ε A))
+        (packingNumber ε A : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞) :=
+  A.lowerBoxDim_eq_iInf_of_coveringNumber_le_of_le_externalCoveringNumber (two_pos : (0 : ℝ≥0) < 2)
+    (Eventually.of_forall fun ε => coveringNumber_le_packingNumber ε A)
+    (Eventually.of_forall fun ε => packingNumber_two_mul_le_externalCoveringNumber ε A)
 
 /-- `upperBoxDim` is unchanged when `coveringNumber` is replaced by `diamCoverNumber`. -/
-theorem Set.upperBoxDim_eq_diamCoverNumber (A : Set X) :
+theorem Set.upperBoxDim_eq_iInf_diamCoverNumber (A : Set X) :
     upperBoxDim A =
       ⨅ (d : ℝ≥0) (_ : ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0,
-        (diamCoverNumber ε A : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞) := by
-  refine le_antisymm ?_ ?_
-  · rw [upperBoxDim_def]
-    exact (tendsto_id (x := 𝓝[>] (0 : ℝ≥0))).iInf_eventually_le_inv_rpow_le_of_le_mul
-      (C := 1) ENNReal.one_ne_top (Eventually.of_forall fun ε => by
-        simpa using ENat.toENNReal_le.2 (coveringNumber_le_diamCoverNumber ε A))
-  · rw [← iInf_eventually_le_inv_rpow_comp_const_mul
-      (fun ε => (diamCoverNumber ε A : ℝ≥0∞)) (two_pos : (0 : ℝ≥0) < 2),
-      A.upperBoxDim_eq_externalCoveringNumber]
-    exact (tendsto_id (x := 𝓝[>] (0 : ℝ≥0))).iInf_eventually_le_inv_rpow_le_of_le_mul
-      (C := 1) ENNReal.one_ne_top (Eventually.of_forall fun ε => by
-        simpa using ENat.toENNReal_le.2 (diamCoverNumber_two_mul_le_externalCoveringNumber ε A))
+        (diamCoverNumber ε A : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞) :=
+  A.upperBoxDim_eq_iInf_of_coveringNumber_le_of_le_externalCoveringNumber (two_pos : (0 : ℝ≥0) < 2)
+    (Eventually.of_forall fun ε => coveringNumber_le_diamCoverNumber ε A)
+    (Eventually.of_forall fun ε => diamCoverNumber_two_mul_le_externalCoveringNumber ε A)
 
 /-- `lowerBoxDim` is unchanged when `coveringNumber` is replaced by `diamCoverNumber`. -/
-theorem Set.lowerBoxDim_eq_diamCoverNumber (A : Set X) :
+theorem Set.lowerBoxDim_eq_iInf_diamCoverNumber (A : Set X) :
     lowerBoxDim A =
       ⨅ (d : ℝ≥0) (_ : ∃ᶠ ε : ℝ≥0 in 𝓝[>] 0,
-        (diamCoverNumber ε A : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞) := by
-  refine le_antisymm ?_ ?_
-  · rw [lowerBoxDim_def]
-    exact (tendsto_id (x := 𝓝[>] (0 : ℝ≥0))).iInf_frequently_le_inv_rpow_le_of_le_mul
-      (C := 1) ENNReal.one_ne_top (Eventually.of_forall fun ε => by
-        simpa using ENat.toENNReal_le.2 (coveringNumber_le_diamCoverNumber ε A))
-  · rw [← iInf_frequently_le_inv_rpow_comp_const_mul
-      (fun ε => (diamCoverNumber ε A : ℝ≥0∞)) (two_pos : (0 : ℝ≥0) < 2),
-      A.lowerBoxDim_eq_externalCoveringNumber]
-    exact (tendsto_id (x := 𝓝[>] (0 : ℝ≥0))).iInf_frequently_le_inv_rpow_le_of_le_mul
-      (C := 1) ENNReal.one_ne_top (Eventually.of_forall fun ε => by
-        simpa using ENat.toENNReal_le.2 (diamCoverNumber_two_mul_le_externalCoveringNumber ε A))
+        (diamCoverNumber ε A : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞) :=
+  A.lowerBoxDim_eq_iInf_of_coveringNumber_le_of_le_externalCoveringNumber (two_pos : (0 : ℝ≥0) < 2)
+    (Eventually.of_forall fun ε => coveringNumber_le_diamCoverNumber ε A)
+    (Eventually.of_forall fun ε => diamCoverNumber_two_mul_le_externalCoveringNumber ε A)
 
 /-! ### Geometric-subsequence characterizations -/
 
@@ -202,8 +212,8 @@ theorem Set.upperBoxDim_eq_geometric (A : Set X) {c ρ : ℝ≥0} (hc : 0 < c) (
         (coveringNumber (c * ρ ^ k) A : ℝ≥0∞) ≤ ((c * ρ ^ k : ℝ≥0) : ℝ≥0∞)⁻¹ ^ (d : ℝ)),
         (d : ℝ≥0∞) := by
   rw [upperBoxDim_def]
-  exact Antitone.iInf_eventually_le_inv_rpow_eq_geometric
-    (fun _ _ h => ENat.toENNReal_le.2 (coveringNumber_anti h)) hc hρ₀ hρ₁
+  exact AntitoneOn.iInf_eventually_le_inv_rpow_eq_geometric
+    (fun _ _ _ _ h => ENat.toENNReal_le.2 (coveringNumber_anti h)) hc hρ₀ hρ₁
 
 /-- `lowerBoxDim` can be computed along any geometric sequence `c * ρ ^ k` with `0 < c` and
 `0 < ρ < 1`. -/
@@ -214,8 +224,8 @@ theorem Set.lowerBoxDim_eq_geometric (A : Set X) {c ρ : ℝ≥0} (hc : 0 < c) (
         (coveringNumber (c * ρ ^ k) A : ℝ≥0∞) ≤ ((c * ρ ^ k : ℝ≥0) : ℝ≥0∞)⁻¹ ^ (d : ℝ)),
         (d : ℝ≥0∞) := by
   rw [lowerBoxDim_def]
-  exact Antitone.iInf_frequently_le_inv_rpow_eq_geometric
-    (fun _ _ h => ENat.toENNReal_le.2 (coveringNumber_anti h)) hc hρ₀ hρ₁
+  exact AntitoneOn.iInf_frequently_le_inv_rpow_eq_geometric
+    (fun _ _ _ _ h => ENat.toENNReal_le.2 (coveringNumber_anti h)) hc hρ₀ hρ₁
 
 /-- Unconditional `limsup` formula for `upperBoxDim` along a geometric sequence `c * ρ ^ k`. -/
 theorem Set.upperBoxDim_eq_limsup_toENNReal_log_div_geometric (A : Set X) {c ρ : ℝ≥0} (hc : 0 < c)
@@ -248,9 +258,12 @@ theorem TotallyBounded.upperBoxDim_eq_limsup_ofReal_log_div_geometric {A : Set X
         ENNReal.ofReal (Real.log (coveringNumber (c * ρ ^ k) A).toNat /
           Real.log ((c * ρ ^ k : ℝ≥0) : ℝ)⁻¹)) atTop := by
   rw [A.upperBoxDim_eq_geometric hc hρ₀ hρ₁]
-  exact ENNReal.iInf_eventually_le_inv_rpow_eq_limsup_ofReal_log_div _
-    ((tendsto_mul_pow_nhdsGT_zero hc hρ₀ hρ₁).eventually eventually_mem_Ioo_nhdsGT_zero)
-    (Eventually.of_forall fun k => hA.coveringNumber_ne_top (mul_pos hc (pow_pos hρ₀ k)).ne')
+  simpa only [ENat.toReal_toENNReal] using
+    ENNReal.iInf_eventually_le_inv_rpow_eq_limsup_ofReal_log_div
+      (fun k : ℕ => (coveringNumber (c * ρ ^ k) A : ℝ≥0∞))
+      ((tendsto_mul_pow_nhdsGT_zero hc hρ₀ hρ₁).eventually eventually_mem_Ioo_nhdsGT_zero)
+      (Eventually.of_forall fun k =>
+        ENat.toENNReal_ne_top.2 (hA.coveringNumber_ne_top (mul_pos hc (pow_pos hρ₀ k)).ne'))
 
 /-- For a totally bounded set, `lowerBoxDim` is the `liminf` of the real log ratio along any
 geometric sequence `c * ρ ^ k` with `0 < c` and `0 < ρ < 1`. -/
@@ -261,9 +274,12 @@ theorem TotallyBounded.lowerBoxDim_eq_liminf_ofReal_log_div_geometric {A : Set X
         ENNReal.ofReal (Real.log (coveringNumber (c * ρ ^ k) A).toNat /
           Real.log ((c * ρ ^ k : ℝ≥0) : ℝ)⁻¹)) atTop := by
   rw [A.lowerBoxDim_eq_geometric hc hρ₀ hρ₁]
-  exact ENNReal.iInf_frequently_le_inv_rpow_eq_liminf_ofReal_log_div _
-    ((tendsto_mul_pow_nhdsGT_zero hc hρ₀ hρ₁).eventually eventually_mem_Ioo_nhdsGT_zero)
-    (Eventually.of_forall fun k => hA.coveringNumber_ne_top (mul_pos hc (pow_pos hρ₀ k)).ne')
+  simpa only [ENat.toReal_toENNReal] using
+    ENNReal.iInf_frequently_le_inv_rpow_eq_liminf_ofReal_log_div
+      (fun k : ℕ => (coveringNumber (c * ρ ^ k) A : ℝ≥0∞))
+      ((tendsto_mul_pow_nhdsGT_zero hc hρ₀ hρ₁).eventually eventually_mem_Ioo_nhdsGT_zero)
+      (Eventually.of_forall fun k =>
+        ENat.toENNReal_ne_top.2 (hA.coveringNumber_ne_top (mul_pos hc (pow_pos hρ₀ k)).ne'))
 
 end PseudoEMetricSpace
 
@@ -273,45 +289,59 @@ section GridCube
 
 variable {ι : Type*} [Fintype ι]
 
-private theorem gridCubeCount_le_three_pow_mul_coveringNumber (ε : ℝ≥0) (A : Set (ι → ℝ)) :
-    (gridCubeCount ε A : ℝ≥0∞) ≤ (3 : ℝ≥0∞) ^ Fintype.card ι * (coveringNumber ε A : ℝ≥0∞) := by
-  have h1 : gridCubeCount ε A ≤ (3 : ℕ∞) ^ Fintype.card ι * coveringNumber ε A :=
-    (gridCubeCount_le_three_pow_mul_externalCoveringNumber ε A).trans
-      (mul_le_mul_right (externalCoveringNumber_le_coveringNumber ε A) _)
-  simpa [ENat.toENNReal_mul] using ENat.toENNReal_le.2 h1
+/-- In `ι → ℝ` with finite `ι`, along any scale family `r : α → ℝ≥0` tending to `0⁺`, the upper
+power-growth exponent of `coveringNumber` equals that of `gridCubeCount`. -/
+theorem Set.iInf_eventually_le_inv_rpow_coveringNumber_eq_gridCubeCount (A : Set (ι → ℝ))
+    {α : Type*} {l : Filter α} {r : α → ℝ≥0} (hr : Tendsto r l (𝓝[>] 0)) :
+    (⨅ (d : ℝ≥0) (_ : ∀ᶠ a in l,
+        (coveringNumber (r a) A : ℝ≥0∞) ≤ (r a : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞)) =
+      ⨅ (d : ℝ≥0) (_ : ∀ᶠ a in l,
+        (gridCubeCount (r a) A : ℝ≥0∞) ≤ (r a : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞) := by
+  refine le_antisymm ?_ ?_
+  · exact hr.iInf_eventually_le_inv_rpow_le_of_le_mul (C := 1) ENNReal.one_ne_top
+      ((hr.eventually self_mem_nhdsWithin).mono fun a ha => by
+        simpa using ENat.toENNReal_le.2 (coveringNumber_le_gridCubeCount ha A))
+  · exact hr.iInf_eventually_le_inv_rpow_le_of_le_mul
+      (C := (3 : ℝ≥0∞) ^ Fintype.card ι) (ENNReal.pow_ne_top ENNReal.ofNat_ne_top)
+      (Eventually.of_forall fun a => by
+        simpa [ENat.toENNReal_mul] using
+          ENat.toENNReal_le.2 (gridCubeCount_le_three_pow_mul_coveringNumber (r a) A))
 
-private theorem three_pow_ne_top : (3 : ℝ≥0∞) ^ Fintype.card ι ≠ ∞ :=
-  ENNReal.pow_ne_top ENNReal.ofNat_ne_top
+/-- In `ι → ℝ` with finite `ι`, along any scale family `r : α → ℝ≥0` tending to `0⁺`, the lower
+power-growth exponent of `coveringNumber` equals that of `gridCubeCount`. -/
+theorem Set.iInf_frequently_le_inv_rpow_coveringNumber_eq_gridCubeCount (A : Set (ι → ℝ))
+    {α : Type*} {l : Filter α} {r : α → ℝ≥0} (hr : Tendsto r l (𝓝[>] 0)) :
+    (⨅ (d : ℝ≥0) (_ : ∃ᶠ a in l,
+        (coveringNumber (r a) A : ℝ≥0∞) ≤ (r a : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞)) =
+      ⨅ (d : ℝ≥0) (_ : ∃ᶠ a in l,
+        (gridCubeCount (r a) A : ℝ≥0∞) ≤ (r a : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞) := by
+  refine le_antisymm ?_ ?_
+  · exact hr.iInf_frequently_le_inv_rpow_le_of_le_mul (C := 1) ENNReal.one_ne_top
+      ((hr.eventually self_mem_nhdsWithin).mono fun a ha => by
+        simpa using ENat.toENNReal_le.2 (coveringNumber_le_gridCubeCount ha A))
+  · exact hr.iInf_frequently_le_inv_rpow_le_of_le_mul
+      (C := (3 : ℝ≥0∞) ^ Fintype.card ι) (ENNReal.pow_ne_top ENNReal.ofNat_ne_top)
+      (Eventually.of_forall fun a => by
+        simpa [ENat.toENNReal_mul] using
+          ENat.toENNReal_le.2 (gridCubeCount_le_three_pow_mul_coveringNumber (r a) A))
 
 /-- In `ι → ℝ` with finite `ι`, `upperBoxDim` is unchanged when `coveringNumber` is replaced by
 `gridCubeCount`. -/
-theorem Set.upperBoxDim_eq_gridCubeCount (A : Set (ι → ℝ)) :
+theorem Set.upperBoxDim_eq_iInf_gridCubeCount (A : Set (ι → ℝ)) :
     upperBoxDim A =
       ⨅ (d : ℝ≥0) (_ : ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0,
         (gridCubeCount ε A : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞) := by
   rw [upperBoxDim_def]
-  refine le_antisymm ?_ ?_
-  · exact (tendsto_id (x := 𝓝[>] (0 : ℝ≥0))).iInf_eventually_le_inv_rpow_le_of_le_mul
-      (C := 1) ENNReal.one_ne_top (Filter.Eventually.mono self_mem_nhdsWithin fun ε hε => by
-        simpa using ENat.toENNReal_le.2 (coveringNumber_le_gridCubeCount hε A))
-  · exact (tendsto_id (x := 𝓝[>] (0 : ℝ≥0))).iInf_eventually_le_inv_rpow_le_of_le_mul
-      three_pow_ne_top (Eventually.of_forall fun ε =>
-        gridCubeCount_le_three_pow_mul_coveringNumber ε A)
+  exact A.iInf_eventually_le_inv_rpow_coveringNumber_eq_gridCubeCount tendsto_id
 
 /-- In `ι → ℝ` with finite `ι`, `lowerBoxDim` is unchanged when `coveringNumber` is replaced by
 `gridCubeCount`. -/
-theorem Set.lowerBoxDim_eq_gridCubeCount (A : Set (ι → ℝ)) :
+theorem Set.lowerBoxDim_eq_iInf_gridCubeCount (A : Set (ι → ℝ)) :
     lowerBoxDim A =
       ⨅ (d : ℝ≥0) (_ : ∃ᶠ ε : ℝ≥0 in 𝓝[>] 0,
         (gridCubeCount ε A : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞) := by
   rw [lowerBoxDim_def]
-  refine le_antisymm ?_ ?_
-  · exact (tendsto_id (x := 𝓝[>] (0 : ℝ≥0))).iInf_frequently_le_inv_rpow_le_of_le_mul
-      (C := 1) ENNReal.one_ne_top (Filter.Eventually.mono self_mem_nhdsWithin fun ε hε => by
-        simpa using ENat.toENNReal_le.2 (coveringNumber_le_gridCubeCount hε A))
-  · exact (tendsto_id (x := 𝓝[>] (0 : ℝ≥0))).iInf_frequently_le_inv_rpow_le_of_le_mul
-      three_pow_ne_top (Eventually.of_forall fun ε =>
-        gridCubeCount_le_three_pow_mul_coveringNumber ε A)
+  exact A.iInf_frequently_le_inv_rpow_coveringNumber_eq_gridCubeCount tendsto_id
 
 /-- Unconditional `limsup` formula for `upperBoxDim` in `ι → ℝ` using `gridCubeCount` and
 `ENNReal.log`. -/
@@ -320,7 +350,7 @@ theorem Set.upperBoxDim_eq_limsup_toENNReal_log_div_gridCubeCount (A : Set (ι �
       limsup (fun ε : ℝ≥0 =>
         (ENNReal.log (gridCubeCount ε A : ℝ≥0∞) / ENNReal.log (ε : ℝ≥0∞)⁻¹).toENNReal)
         (𝓝[>] 0) := by
-  rw [A.upperBoxDim_eq_gridCubeCount]
+  rw [A.upperBoxDim_eq_iInf_gridCubeCount]
   exact ENNReal.iInf_eventually_le_inv_rpow_eq_limsup_toENNReal_log_div _
     eventually_mem_Ioo_nhdsGT_zero
 
@@ -331,7 +361,7 @@ theorem Set.lowerBoxDim_eq_liminf_toENNReal_log_div_gridCubeCount (A : Set (ι �
       liminf (fun ε : ℝ≥0 =>
         (ENNReal.log (gridCubeCount ε A : ℝ≥0∞) / ENNReal.log (ε : ℝ≥0∞)⁻¹).toENNReal)
         (𝓝[>] 0) := by
-  rw [A.lowerBoxDim_eq_gridCubeCount]
+  rw [A.lowerBoxDim_eq_iInf_gridCubeCount]
   exact ENNReal.iInf_frequently_le_inv_rpow_eq_liminf_toENNReal_log_div _
     eventually_mem_Ioo_nhdsGT_zero
 
@@ -342,9 +372,11 @@ theorem TotallyBounded.upperBoxDim_eq_limsup_ofReal_log_div_gridCubeCount {A : S
     upperBoxDim A =
       limsup (fun ε : ℝ≥0 =>
         ENNReal.ofReal (Real.log (gridCubeCount ε A).toNat / Real.log (ε : ℝ)⁻¹)) (𝓝[>] 0) := by
-  rw [A.upperBoxDim_eq_gridCubeCount]
-  exact ENNReal.iInf_eventually_le_inv_rpow_eq_limsup_ofReal_log_div _
-    eventually_mem_Ioo_nhdsGT_zero (Eventually.of_forall fun ε => hA.gridCubeCount_ne_top ε)
+  rw [A.upperBoxDim_eq_iInf_gridCubeCount]
+  simpa only [ENat.toReal_toENNReal] using
+    ENNReal.iInf_eventually_le_inv_rpow_eq_limsup_ofReal_log_div
+      (fun ε => (gridCubeCount ε A : ℝ≥0∞)) eventually_mem_Ioo_nhdsGT_zero
+      (Eventually.of_forall fun ε => ENat.toENNReal_ne_top.2 (hA.gridCubeCount_ne_top ε))
 
 /-- For a totally bounded subset of `ι → ℝ` (finite `ι`), `lowerBoxDim` is the `liminf` of the
 real log ratio of `gridCubeCount` as `ε → 0⁺`. -/
@@ -353,9 +385,11 @@ theorem TotallyBounded.lowerBoxDim_eq_liminf_ofReal_log_div_gridCubeCount {A : S
     lowerBoxDim A =
       liminf (fun ε : ℝ≥0 =>
         ENNReal.ofReal (Real.log (gridCubeCount ε A).toNat / Real.log (ε : ℝ)⁻¹)) (𝓝[>] 0) := by
-  rw [A.lowerBoxDim_eq_gridCubeCount]
-  exact ENNReal.iInf_frequently_le_inv_rpow_eq_liminf_ofReal_log_div _
-    eventually_mem_Ioo_nhdsGT_zero (Eventually.of_forall fun ε => hA.gridCubeCount_ne_top ε)
+  rw [A.lowerBoxDim_eq_iInf_gridCubeCount]
+  simpa only [ENat.toReal_toENNReal] using
+    ENNReal.iInf_frequently_le_inv_rpow_eq_liminf_ofReal_log_div
+      (fun ε => (gridCubeCount ε A : ℝ≥0∞)) eventually_mem_Ioo_nhdsGT_zero
+      (Eventually.of_forall fun ε => ENat.toENNReal_ne_top.2 (hA.gridCubeCount_ne_top ε))
 
 /-- In `ι → ℝ` with finite `ι`, `upperBoxDim` can be computed using `gridCubeCount` along any
 geometric sequence `c * ρ ^ k` with `0 < c` and `0 < ρ < 1`. -/
@@ -365,15 +399,9 @@ theorem Set.upperBoxDim_eq_geometric_gridCubeCount (A : Set (ι → ℝ)) {c ρ 
       ⨅ (d : ℝ≥0) (_ : ∀ᶠ k : ℕ in atTop,
         (gridCubeCount (c * ρ ^ k) A : ℝ≥0∞) ≤ ((c * ρ ^ k : ℝ≥0) : ℝ≥0∞)⁻¹ ^ (d : ℝ)),
         (d : ℝ≥0∞) := by
-  have hlim := tendsto_mul_pow_nhdsGT_zero hc hρ₀ hρ₁
   rw [A.upperBoxDim_eq_geometric hc hρ₀ hρ₁]
-  refine le_antisymm ?_ ?_
-  · exact hlim.iInf_eventually_le_inv_rpow_le_of_le_mul (C := 1) ENNReal.one_ne_top
-      (Eventually.of_forall fun k => by
-        simpa using ENat.toENNReal_le.2
-          (coveringNumber_le_gridCubeCount (mul_pos hc (pow_pos hρ₀ k)) A))
-  · exact hlim.iInf_eventually_le_inv_rpow_le_of_le_mul three_pow_ne_top
-      (Eventually.of_forall fun k => gridCubeCount_le_three_pow_mul_coveringNumber _ A)
+  exact A.iInf_eventually_le_inv_rpow_coveringNumber_eq_gridCubeCount
+    (tendsto_mul_pow_nhdsGT_zero hc hρ₀ hρ₁)
 
 /-- In `ι → ℝ` with finite `ι`, `lowerBoxDim` can be computed using `gridCubeCount` along any
 geometric sequence `c * ρ ^ k` with `0 < c` and `0 < ρ < 1`. -/
@@ -383,15 +411,9 @@ theorem Set.lowerBoxDim_eq_geometric_gridCubeCount (A : Set (ι → ℝ)) {c ρ 
       ⨅ (d : ℝ≥0) (_ : ∃ᶠ k : ℕ in atTop,
         (gridCubeCount (c * ρ ^ k) A : ℝ≥0∞) ≤ ((c * ρ ^ k : ℝ≥0) : ℝ≥0∞)⁻¹ ^ (d : ℝ)),
         (d : ℝ≥0∞) := by
-  have hlim := tendsto_mul_pow_nhdsGT_zero hc hρ₀ hρ₁
   rw [A.lowerBoxDim_eq_geometric hc hρ₀ hρ₁]
-  refine le_antisymm ?_ ?_
-  · exact hlim.iInf_frequently_le_inv_rpow_le_of_le_mul (C := 1) ENNReal.one_ne_top
-      (Eventually.of_forall fun k => by
-        simpa using ENat.toENNReal_le.2
-          (coveringNumber_le_gridCubeCount (mul_pos hc (pow_pos hρ₀ k)) A))
-  · exact hlim.iInf_frequently_le_inv_rpow_le_of_le_mul three_pow_ne_top
-      (Eventually.of_forall fun k => gridCubeCount_le_three_pow_mul_coveringNumber _ A)
+  exact A.iInf_frequently_le_inv_rpow_coveringNumber_eq_gridCubeCount
+    (tendsto_mul_pow_nhdsGT_zero hc hρ₀ hρ₁)
 
 /-- Unconditional `limsup` formula for `upperBoxDim` in `ι → ℝ` using `gridCubeCount` and
 `ENNReal.log` along a geometric sequence `c * ρ ^ k`. -/
@@ -427,9 +449,11 @@ theorem TotallyBounded.upperBoxDim_eq_limsup_ofReal_log_div_geometric_gridCubeCo
         ENNReal.ofReal (Real.log (gridCubeCount (c * ρ ^ k) A).toNat /
           Real.log ((c * ρ ^ k : ℝ≥0) : ℝ)⁻¹)) atTop := by
   rw [A.upperBoxDim_eq_geometric_gridCubeCount hc hρ₀ hρ₁]
-  exact ENNReal.iInf_eventually_le_inv_rpow_eq_limsup_ofReal_log_div _
-    ((tendsto_mul_pow_nhdsGT_zero hc hρ₀ hρ₁).eventually eventually_mem_Ioo_nhdsGT_zero)
-    (Eventually.of_forall fun k => hA.gridCubeCount_ne_top (c * ρ ^ k))
+  simpa only [ENat.toReal_toENNReal] using
+    ENNReal.iInf_eventually_le_inv_rpow_eq_limsup_ofReal_log_div
+      (fun k : ℕ => (gridCubeCount (c * ρ ^ k) A : ℝ≥0∞))
+      ((tendsto_mul_pow_nhdsGT_zero hc hρ₀ hρ₁).eventually eventually_mem_Ioo_nhdsGT_zero)
+      (Eventually.of_forall fun k => ENat.toENNReal_ne_top.2 (hA.gridCubeCount_ne_top (c * ρ ^ k)))
 
 /-- For a totally bounded subset of `ι → ℝ` (finite `ι`), `lowerBoxDim` is the `liminf` of the
 real log ratio of `gridCubeCount` along any geometric sequence `c * ρ ^ k`. -/
@@ -441,8 +465,10 @@ theorem TotallyBounded.lowerBoxDim_eq_liminf_ofReal_log_div_geometric_gridCubeCo
         ENNReal.ofReal (Real.log (gridCubeCount (c * ρ ^ k) A).toNat /
           Real.log ((c * ρ ^ k : ℝ≥0) : ℝ)⁻¹)) atTop := by
   rw [A.lowerBoxDim_eq_geometric_gridCubeCount hc hρ₀ hρ₁]
-  exact ENNReal.iInf_frequently_le_inv_rpow_eq_liminf_ofReal_log_div _
-    ((tendsto_mul_pow_nhdsGT_zero hc hρ₀ hρ₁).eventually eventually_mem_Ioo_nhdsGT_zero)
-    (Eventually.of_forall fun k => hA.gridCubeCount_ne_top (c * ρ ^ k))
+  simpa only [ENat.toReal_toENNReal] using
+    ENNReal.iInf_frequently_le_inv_rpow_eq_liminf_ofReal_log_div
+      (fun k : ℕ => (gridCubeCount (c * ρ ^ k) A : ℝ≥0∞))
+      ((tendsto_mul_pow_nhdsGT_zero hc hρ₀ hρ₁).eventually eventually_mem_Ioo_nhdsGT_zero)
+      (Eventually.of_forall fun k => ENat.toENNReal_ne_top.2 (hA.gridCubeCount_ne_top (c * ρ ^ k)))
 
 end GridCube
