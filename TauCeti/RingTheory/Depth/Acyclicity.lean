@@ -77,21 +77,15 @@ theorem le_depth_range_d {i : ℕ} (hdepth : ∀ j : ℕ, i < j → (j : ℕ∞)
     (hexact : ∀ j : ℕ, i < j → C.ExactAt j) {j : ℕ} (hij : i ≤ j) :
     ((j + 1 : ℕ) : ℕ∞) ≤ depth (ModuleCat.of R (LinearMap.range (C.d (j + 1) j).hom)) := by
   obtain ⟨N, hN⟩ := C.exists_subsingleton_X_of_le_depth
-  -- Descending induction on `j`, measured by the distance `t` from `j` to the bound `N`.
-  suffices H : ∀ t j, i ≤ j → N ≤ j + t →
-      ((j + 1 : ℕ) : ℕ∞) ≤ depth (ModuleCat.of R (LinearMap.range (C.d (j + 1) j).hom)) from
-    H N j hij (Nat.le_add_left N j)
-  intro t
-  induction t with
-  | zero =>
-    intro j hij hj
+  induction j using Nat.strong_decreasing_induction with
+  | base =>
+    refine ⟨N, fun j hj hij ↦ ?_⟩
     have := hN (j + 1) (by omega) (hdepth (j + 1) (by omega))
     have : Subsingleton (LinearMap.range (C.d (j + 1) j).hom) :=
       (C.d (j + 1) j).hom.surjective_rangeRestrict.subsingleton
     rw [depth_eq_top_of_subsingleton]
     exact le_top
-  | succ t ih =>
-    intro j hij hj
+  | step j ih =>
     have hnext := ih (j + 1) (by omega) (by omega)
     refine le_trans (le_inf (hdepth (j + 1) (by omega)) ?_)
       (depth_min_snd_fst_sub_one_le_trd_of_exact _ _
@@ -134,26 +128,18 @@ theorem exactAt_of_le_depth (hdepth : ∀ j : ℕ, 0 < j → (j : ℕ∞) ≤ de
     (hH : ∀ j : ℕ, 0 < j → C.ExactAt j ∨ depth (C.homology j) = 0) {i : ℕ} (hi : 0 < i) :
     C.ExactAt i := by
   obtain ⟨N, hN⟩ := C.exists_subsingleton_X_of_le_depth
-  -- Descending induction on the lowest index `i` of the range of exactness, measured by the
-  -- distance `t` from `i` to the bound `N`.
-  suffices H : ∀ t i, 0 < i → N < i + t → ∀ j, i ≤ j → C.ExactAt j from
-    H (N + 1) i hi (by omega) i le_rfl
-  intro t
-  induction t with
-  | zero =>
-    intro i hi hNi j hij
-    have := hN j (by omega) (hdepth j (by omega))
-    exact HomologicalComplex.ExactAt.of_isZero (ModuleCat.isZero_of_subsingleton (C.X j))
-  | succ t ih =>
-    intro i hi hNi j hij
-    obtain hij | rfl := hij.lt_or_eq
-    · exact ih (i + 1) (by omega) (by omega) j hij
-    · refine (hH i hi).resolve_right fun h0 ↦ ?_
-      have h1 := C.one_le_depth_homology hi
-        ((by exact_mod_cast hi : (1 : ℕ∞) ≤ i).trans (hdepth i hi))
-        (fun j hj ↦ hdepth j (by omega))
-        (fun j hj ↦ ih (i + 1) (by omega) (by omega) j hj)
-      rw [h0] at h1
-      exact absurd h1 (by simp)
+  induction i using Nat.strong_decreasing_induction with
+  | base =>
+    refine ⟨N, fun i hNi hi ↦ ?_⟩
+    have := hN i hNi (hdepth i hi)
+    exact HomologicalComplex.ExactAt.of_isZero (ModuleCat.isZero_of_subsingleton (C.X i))
+  | step i ih =>
+    refine (hH i hi).resolve_right fun h0 ↦ ?_
+    have h1 := C.one_le_depth_homology hi
+      ((by exact_mod_cast hi : (1 : ℕ∞) ≤ i).trans (hdepth i hi))
+      (fun j hj ↦ hdepth j (by omega))
+      (fun j hj ↦ ih j hj (by omega))
+    rw [h0] at h1
+    exact absurd h1 (by simp)
 
 end ChainComplex
