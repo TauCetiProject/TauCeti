@@ -30,8 +30,10 @@ over that rectangle gives `t - s` times its integral over `A`
 
 Translations preserve the measure of every set (`TauCeti.nnvolume_image_const_add`).
 Translation by `s` maps `TauCeti.nnvolume` to its restriction to `[s, ∞)`
-(`TauCeti.map_const_add_nnvolume`), so `∫ f (u - s) du` over `(s, t]` is `∫ f r dr` over
-`(0, t - s]` (`TauCeti.setLIntegral_Ioc_comp_sub_right_nnvolume`).
+(`TauCeti.map_const_add_nnvolume`), so a property holds at `s + r` for almost every `r` exactly when
+it holds at almost every time of `[s, ∞)` (`TauCeti.ae_nnvolume_const_add_iff`), and
+`∫ f (u - s) du` over `(s, t]` is `∫ f r dr` over `(0, t - s]`
+(`TauCeti.setLIntegral_Ioc_comp_sub_right_nnvolume`).
 -/
 
 public section
@@ -165,12 +167,23 @@ theorem map_const_add_nnvolume (s : ℝ≥0) :
     refine ⟨(y - s : ℝ≥0), ?_, by rw [NNReal.coe_sub hsy, hyx, add_sub_cancel_left]⟩
     rwa [mem_preimage, add_tsub_cancel_of_le (mem_Ici.1 hsy)]
 
+/-- Translation by `s` is a measurable embedding of the half-line. -/
+private theorem measurableEmbedding_const_add (s : ℝ≥0) : MeasurableEmbedding (s + ·) :=
+  (Isometry.of_dist_eq fun a b ↦ by simp [NNReal.dist_eq]).isClosedEmbedding.measurableEmbedding
+
+/-- Translating the variable: a property holds at `s + r` for almost every `r` exactly when it holds
+at almost every time from `s` on. -/
+theorem ae_nnvolume_const_add_iff (s : ℝ≥0) {p : ℝ≥0 → Prop} :
+    (∀ᵐ r ∂nnvolume, p (s + r)) ↔ ∀ᵐ t ∂nnvolume, s ≤ t → p t := by
+  rw [← (measurableEmbedding_const_add s).ae_map_iff, map_const_add_nnvolume,
+    ae_restrict_iff' measurableSet_Ici]
+  simp only [mem_Ici]
+
 /-- Translating the variable: the integral of `u ↦ f (u - s)` over `(s, t]` is that of `f` over
 `(0, t - s]`. For `t ≤ s` both integrals are `0`. -/
 theorem setLIntegral_Ioc_comp_sub_right_nnvolume (f : ℝ≥0 → ℝ≥0∞) (s t : ℝ≥0) :
     ∫⁻ u in Ioc s t, f (u - s) ∂nnvolume = ∫⁻ r in Ioc 0 (t - s), f r ∂nnvolume := by
-  have he : MeasurableEmbedding (s + ·) :=
-    (Isometry.of_dist_eq fun a b ↦ by simp [NNReal.dist_eq]).isClosedEmbedding.measurableEmbedding
+  have he := measurableEmbedding_const_add s
   have hpre : (s + ·) ⁻¹' Ioc s t = Ioc 0 (t - s) := by
     ext r
     simp only [mem_preimage, mem_Ioc, lt_add_iff_pos_right]

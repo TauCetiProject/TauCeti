@@ -9,11 +9,13 @@ public import TauCeti.Probability.InfinitelyDivisible.Basic
 public import TauCeti.Probability.LevyProcesses.Basic
 public import TauCeti.Probability.Process.SkorokhodSpace.Concat
 import TauCeti.Probability.Independence.CondExp
+import TauCeti.Probability.Independence.Process.HasIndepIncrements
 import TauCeti.Probability.InfinitelyDivisible.Representation
 import TauCeti.Probability.LevyProcesses.Existence
 import TauCeti.Probability.LevyProcesses.PathLaw
 import TauCeti.Probability.LevyProcesses.StrongMarkov
 import TauCeti.Probability.Process.Indistinguishable
+import TauCeti.Probability.Process.SkorokhodSpace.Filtration
 import TauCeti.Probability.Process.SkorokhodSpace.IndepIncrements
 
 /-!
@@ -39,8 +41,11 @@ process is a Lévy process with this law at time `1`.
   future increments. Restarted at an almost surely finite stopping time of the right-continuous hull
   of the filtration, the path has the law of the original one and is independent of the past at this
   time.
-* `TauCeti.IsLevyProcessInLaw.setLIntegral_prodMk_restart`: the same property, under the same
-  hypotheses, as an identity for functions of the past and of the restarted path.
+* `TauCeti.IsLevyProcessInLaw.identDistrib_restart`,
+  `TauCeti.IsLevyProcessInLaw.indepFun_stop_restart`: at a fixed time, with no filtration, the
+  restarted path has the law of the original one and is independent of the stopped path.
+* `TauCeti.IsLevyProcessInLaw.setLIntegral_prodMk_restart`: the strong Markov property as an
+  identity for functions of the past and of the restarted path.
 * `TauCeti.IsLevyProcess.eq_map_cadlag_iff`: the law of a random càdlàg path `Y` which is a Lévy
   process is the only one under which the coordinate process is a Lévy process with the law of `Y 1`
   at time `1`.
@@ -154,6 +159,38 @@ theorem IsLevyProcessInLaw.strongMarkov_restart {Y : Ω → Cadlag ℝ}
     exact hL.map_cadlag_eq hY h1.map_eq
   · let _ : MeasurableSpace Ω := .comap (fun ω t ↦ R ω t) inferInstance
     exact Cadlag.measurable_iff_eval.2 (measurable_pi_iff.1 (comap_measurable _))
+
+/-- The strong Markov property on the Skorokhod space at a fixed time, for the natural
+filtration. -/
+private theorem IsLevyProcessInLaw.identDistrib_restart_and_indepFun_stop {Y : Ω → Cadlag ℝ}
+    (hY : IsLevyProcessInLaw (fun t ω ↦ Y ω t) P) (s : ℝ≥0) :
+    IdentDistrib (fun ω ↦ Cadlag.restart s (Y ω)) Y P P ∧
+      IndepFun (fun ω ↦ Cadlag.stop s (Y ω)) (fun ω ↦ Cadlag.restart s (Y ω)) P := by
+  have := hY.isProbabilityMeasure
+  let ℱ := Filtration.natural (fun t ω ↦ Y ω t) fun t ↦ (hY.measurable t).stronglyMeasurable
+  have hℱ : StronglyAdapted ℱ fun t ω ↦ Y ω t := Filtration.stronglyAdapted_natural _
+  have h := hY.strongMarkov_restart hℱ
+    (fun _ _ hst ↦ hY.hasIndepIncrements.indep_comap_sub_natural _ hY.ae_eval_zero hst)
+    (isStoppingTime_const ℱ.rightCont s) (ae_of_all _ fun _ ↦ WithTop.coe_ne_top)
+  simp only [WithTop.untopA_eq_untop WithTop.coe_ne_top, WithTop.untop_coe] at h
+  refine ⟨h.1, ((IndepFun_iff_Indep _ _ _).2 (indep_of_indep_of_le_right h.2 ?_)).symm⟩
+  rw [IsStoppingTime.measurableSpace_const]
+  exact (hℱ.adapted.measurable_cadlag_stop s).comap_le.trans (ℱ.le_rightCont s)
+
+/-- **Restarting at a fixed time on the Skorokhod space.** Restarted at a fixed time `s`, a random
+càdlàg path which is a Lévy process in law keeps its law on `D([0, ∞); ℝ)`. -/
+theorem IsLevyProcessInLaw.identDistrib_restart {Y : Ω → Cadlag ℝ}
+    (hY : IsLevyProcessInLaw (fun t ω ↦ Y ω t) P) (s : ℝ≥0) :
+    IdentDistrib (fun ω ↦ Cadlag.restart s (Y ω)) Y P P :=
+  (hY.identDistrib_restart_and_indepFun_stop s).1
+
+/-- **The Markov property at a fixed time on the Skorokhod space.** For a random càdlàg path which
+is a Lévy process in law, the path stopped at a fixed time `s` is independent of the path restarted
+at `s`. -/
+theorem IsLevyProcessInLaw.indepFun_stop_restart {Y : Ω → Cadlag ℝ}
+    (hY : IsLevyProcessInLaw (fun t ω ↦ Y ω t) P) (s : ℝ≥0) :
+    IndepFun (fun ω ↦ Cadlag.stop s (Y ω)) (fun ω ↦ Cadlag.restart s (Y ω)) P :=
+  (hY.identDistrib_restart_and_indepFun_stop s).2
 
 /-- **The strong Markov property on the Skorokhod space, with a parameter from the past.** Let the
 random càdlàg path `Y`, adapted to `ℱ`, be a Lévy process in law with every increment `Y t - Y s`,
