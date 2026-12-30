@@ -15,7 +15,8 @@ For an extension `E` of an `R`-algebra `S`, the conormal module `E.Cotangent` is
 the kernel of `E.Ring → S`. This file compares it with `I ⧸ I²` for an ideal `I` which is equal to
 `J` but given in another form, for instance by generators. It also records that linear maps out of
 `E.Cotangent` are determined by their values on classes of elements of `J`, and that a homomorphism
-of extensions is compatible with the differentials `J ⧸ J² → S ⊗ Ω` tensored with a module.
+of extensions is compatible with the differentials `J ⧸ J² → S ⊗ Ω` tensored with a module, and
+with their transposes.
 
 ## Main definitions
 
@@ -30,6 +31,8 @@ of extensions is compatible with the differentials `J ⧸ J² → S ⊗ Ω` tens
   agree on classes of elements of the kernel.
 * `Algebra.Extension.lTensor_cotangentComplex_map`: the maps induced by a homomorphism of extensions
   commute with the differentials, after tensoring with a module.
+* `Algebra.Extension.dualMap_map_comp_dualMap_cotangentComplex`: the transposes of these maps
+  commute with the transposes of the differentials.
 * `Algebra.Extension.Hom.finite_cotangentSpace`: finiteness of the cotangent space passes along
   homomorphisms of extensions with finite relative differentials.
 -/
@@ -104,6 +107,17 @@ theorem lTensor_cotangentComplex_map {R' S' : Type*} [CommRing R'] [CommRing S']
   induction x with
   | tmul n m => simp [CotangentSpace.map_cotangentComplex]
   | add x y hx hy => simp only [map_add, hx, hy]
+
+/-- The transposes of the maps of naive cotangent complexes induced by a homomorphism of extensions
+over `S → S'` commute with the transposes of the differentials. For `S = S'`, the restriction of
+scalars is removed by `LinearMap.restrictScalars_self`. -/
+theorem dualMap_map_comp_dualMap_cotangentComplex {R' S' : Type*} [CommRing R'] [CommRing S']
+    [Algebra R' S'] [Algebra R R'] [Algebra S S'] [Algebra R S'] [IsScalarTower R R' S']
+    {P : Extension R S} {P' : Extension R' S'} (f : P.Hom P') :
+    (Cotangent.map f).dualMap ∘ₗ (P'.cotangentComplex.restrictScalars S).dualMap =
+      P.cotangentComplex.dualMap ∘ₗ (CotangentSpace.map f).dualMap := by
+  rw [LinearMap.dualMap_comp_dualMap, LinearMap.dualMap_comp_dualMap,
+    CotangentSpace.map_comp_cotangentComplex]
 
 /-- Let `P → E` be a homomorphism of extensions over `S → T` such that `T ⊗[E] Ω[E⁄P]` is finite
 over `T`, for instance one whose map of rings is essentially of finite type. If `S ⊗[P] Ω[P⁄R]` is

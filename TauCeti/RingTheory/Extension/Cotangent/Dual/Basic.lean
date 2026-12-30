@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.TensorProduct.Dual
 public import TauCeti.RingTheory.Extension.Cotangent.Coefficients
 import TauCeti.LinearAlgebra.LinearEquiv.Basic
 import TauCeti.LinearAlgebra.LinearMap.Range
+import TauCeti.RingTheory.Extension.Cotangent.Basic
 
 /-!
 # The first cohomology of the dual of the naive cotangent complex
@@ -72,18 +73,10 @@ section Map
 
 variable {P : Extension.{w} R S} {P' : Extension.{w'} R S}
 
-/-- The transposes of the maps induced by a homomorphism of presentations commute with the
-transposes of the differentials. -/
-private theorem dualMap_map_comp_dualMap_cotangentComplex (f : P.Hom P') :
-    (Cotangent.map f).dualMap ∘ₗ P'.cotangentComplex.dualMap =
-      P.cotangentComplex.dualMap ∘ₗ (CotangentSpace.map f).dualMap := by
-  rw [LinearMap.dualMap_comp_dualMap, LinearMap.dualMap_comp_dualMap,
-    CotangentSpace.map_comp_cotangentComplex, LinearMap.restrictScalars_self]
-
 /-- The map induced by a homomorphism of presentations of the same algebra. It is contravariant. -/
 protected def map (f : P.Hom P') : P'.H1DualCotangentComplex →ₗ[S] P.H1DualCotangentComplex :=
-  Submodule.mapQ _ _ (Cotangent.map f).dualMap <|
-    LinearMap.range_le_comap_range_of_comp_eq (dualMap_map_comp_dualMap_cotangentComplex f)
+  Submodule.mapQ _ _ (Cotangent.map f).dualMap <| LinearMap.range_le_comap_range_of_comp_eq <| by
+    simpa only [LinearMap.restrictScalars_self] using dualMap_map_comp_dualMap_cotangentComplex f
 
 @[simp]
 theorem map_mk (f : P.Hom P') (φ : Dual S P'.Cotangent) :
@@ -96,8 +89,7 @@ theorem map_eq (f g : P.Hom P') :
     H1DualCotangentComplex.map f = H1DualCotangentComplex.map g := by
   refine Submodule.linearMap_qext _ (LinearMap.ext fun φ ↦ ?_)
   rw [LinearMap.comp_apply, LinearMap.comp_apply, Submodule.mkQ_apply, map_mk, map_mk]
-  refine (Submodule.Quotient.eq _).mpr ⟨φ ∘ₗ f.sub g, ?_⟩
-  ext x
+  refine (Submodule.Quotient.eq _).mpr ⟨φ ∘ₗ f.sub g, LinearMap.ext fun x ↦ ?_⟩
   simpa using congr(φ ($(Cotangent.map_sub_map f g) x)).symm
 
 @[simp]
@@ -126,10 +118,12 @@ theorem map_toInfinitesimal_bijective (P : Extension.{w} R S) :
   let e₁ := LinearEquiv.ofBijective _ (Cotangent.map_toInfinitesimal_bijective P)
   let e₂ := LinearEquiv.ofBijective _ (CotangentSpace.map_toInfinitesimal_bijective P)
   have hd : e₁.dualMap.toLinearMap ∘ₗ P.infinitesimal.cotangentComplex.dualMap =
-      P.cotangentComplex.dualMap ∘ₗ e₂.dualMap.toLinearMap :=
+      P.cotangentComplex.dualMap ∘ₗ e₂.dualMap.toLinearMap := by
+    have h := dualMap_map_comp_dualMap_cotangentComplex P.toInfinitesimal
+    rw [LinearMap.restrictScalars_self] at h
     -- By definition, the linear maps underlying `e₁.dualMap` and `e₂.dualMap` are the transposes of
     -- the maps induced by `P.toInfinitesimal`.
-    dualMap_map_comp_dualMap_cotangentComplex P.toInfinitesimal
+    exact h
   let e := LinearMap.cokerEquivOfComp e₂.dualMap e₁.dualMap hd
   have he : H1DualCotangentComplex.map P.toInfinitesimal = e.toLinearMap := by
     refine Submodule.linearMap_qext _ (LinearMap.ext fun φ ↦ ?_)
