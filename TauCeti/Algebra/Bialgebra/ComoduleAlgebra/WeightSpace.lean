@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Basic
 public import Mathlib.RingTheory.Ideal.Operations
-public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Corestrict
 
 /-!
 # Weight submodules of comodule algebras over monoid algebras
@@ -24,10 +24,6 @@ When `M` and `A` are commutative this is an action of the diagonalizable monoid 
 ## Main results
 
 * `TauCeti.ComoduleAlgebra.mul_mem_weightSpace`: weights multiply in a comodule algebra.
-* `TauCeti.DiagonalizableGroup.one_mem_weightSpace` and
-  `TauCeti.DiagonalizableGroup.mul_mem_weightSpace`: the same for a comodule algebra over any
-  bialgebra `H` and the weights for a homomorphism `H → R[M]`, for example for the functions on an
-  affine group and a diagonalizable subgroup.
 * `TauCeti.ComoduleAlgebra.weightProj_mem_mul`: the weight projections preserve a product of ideals
   that they preserve.
 * `TauCeti.ComoduleAlgebra.weightProj_mem_pow`: the weight projections preserve the powers of an
@@ -85,23 +81,3 @@ theorem weightProj_mem_pow {I : Ideal A} (hI : ∀ m, ∀ a ∈ I, weightProj R 
     exact weightProj_mem_mul (fun m _ hb ↦ ih m hb) hI m ha
 
 end TauCeti.ComoduleAlgebra
-
-namespace TauCeti.DiagonalizableGroup
-
-variable {R H M A : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H] [Monoid M] [Semiring A]
-  [Algebra R A] [ComoduleAlgebra R H A] (π : H →ₐc[R] MonoidAlgebra R M)
-
-/-- The unit of a comodule algebra has weight `1`. -/
-theorem one_mem_weightSpace : (1 : A) ∈ weightSpace A π.toCoalgHom 1 := by
-  simp [ComoduleAlgebra.coact_one, Algebra.TensorProduct.one_def, MonoidAlgebra.one_def]
-
-variable {π} in
-/-- **Weights multiply in a comodule algebra**: for a homomorphism `D(M) → G`, the product of a
-function of weight `m` and a function of weight `n` has weight `m * n`. -/
-theorem mul_mem_weightSpace {m n : M} {a b : A} (ha : a ∈ weightSpace A π.toCoalgHom m)
-    (hb : b ∈ weightSpace A π.toCoalgHom n) : a * b ∈ weightSpace A π.toCoalgHom (m * n) := by
-  let := ComoduleAlgebra.Corestrict (A := A) π
-  rw [weightSpace_eq_comoduleWeightSpace, ← ComoduleAlgebra.toComodule_corestrict] at ha hb ⊢
-  exact ComoduleAlgebra.mul_mem_weightSpace ha hb
-
-end TauCeti.DiagonalizableGroup

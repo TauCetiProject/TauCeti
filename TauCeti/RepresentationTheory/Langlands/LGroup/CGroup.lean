@@ -36,6 +36,7 @@ C-group has a homomorphism `d` to `Kˣ`, whose kernel is the L-group of `G`.
 * `TauCeti.Langlands.CGroup.mk`: the element of the C-group given by `g ∈ G(K)` and `z ∈ Kˣ`.
 * `TauCeti.Langlands.CGroup.d`: the homomorphism from the C-group to `Kˣ`.
 * `TauCeti.Langlands.CGroup.ofLGroup`: the homomorphism from the L-group to the C-group.
+  It is continuous (`TauCeti.Langlands.CGroup.continuous_ofLGroup`).
 
 ## Main results
 
@@ -100,6 +101,18 @@ theorem mk_apply (x : WithConv (H →ₐ[k] K) × Kˣ) :
     mk hε σ hσ K x =
       inl (CentralPushout.mk hε (toMultiplicativeZMod_surjective 2) (x.1, zpowersMulHom Kˣ x.2)) :=
   (rfl)
+
+/-- The component of `[(g, z)]` in `E(K)` is the class of `(g, z)`. -/
+@[simp]
+theorem mk_left (x : WithConv (H →ₐ[k] K) × Kˣ) :
+    (mk hε σ hσ K x).left =
+      CentralPushout.mk hε (toMultiplicativeZMod_surjective 2) (x.1, zpowersMulHom Kˣ x.2) := by
+  rw [mk_apply, left_inl]
+
+/-- The element `[(g, z)]` has trivial image in `W`. -/
+@[simp]
+theorem mk_right (x : WithConv (H →ₐ[k] K) × Kˣ) : (mk hε σ hσ K x).right = 1 := by
+  rw [mk_apply, right_inl]
 
 variable {K} in
 /-- **The element `[(g, z)]` is trivial exactly when `(g, z)` is the image `(ε(ζ), ζ⁻¹)` of a square
@@ -192,6 +205,18 @@ def ofLGroup : LGroup σ K →* CGroup hε σ hσ K :=
     refine (congrArg (BialgHom.comp _) (CentralPushout.mapAut_apply_asIso_hom_hom ..)).trans ?_
     exact CentralPushout.inl_comp_map ..) K
 
+/-- On the first component, the homomorphism from the L-group is the homomorphism `G → E`. -/
+@[simp]
+theorem ofLGroup_left (x : LGroup σ K) :
+    (ofLGroup hε σ hσ K x).left = BialgHom.mapDomain
+      (CentralPushout.inl hε (toMultiplicativeZMod_surjective 2)) x.left :=
+  LGroup.map_left ..
+
+/-- The homomorphism from the L-group to the C-group is a homomorphism over `W`. -/
+@[simp]
+theorem ofLGroup_right (x : LGroup σ K) : (ofLGroup hε σ hσ K x).right = x.right :=
+  LGroup.map_right ..
+
 @[simp]
 theorem ofLGroup_inl (g : WithConv (H →ₐ[k] K)) :
     ofLGroup hε σ hσ K (inl g) = mk hε σ hσ K (g, 1) := by
@@ -206,6 +231,11 @@ theorem ofLGroup_inr (w : W) : ofLGroup hε σ hσ K (inr w) = inr w :=
 theorem ofLGroup_injective : Function.Injective (ofLGroup hε σ hσ K) :=
   LGroup.map_injective _ _ _ _ (CentralPushout.inl_surjective _ _) Function.injective_id
 
+/-- The homomorphism from the L-group to the C-group is continuous. -/
+theorem continuous_ofLGroup [TopologicalSpace K] [TopologicalSpace W] :
+    Continuous (ofLGroup hε σ hσ K) :=
+  LGroup.continuous_map _ _ _ K continuous_id
+
 /-- **The L-group is the kernel of the homomorphism `d`** from the C-group to `Kˣ`. -/
 theorem range_ofLGroup : (ofLGroup hε σ hσ K).range = (d hε σ hσ K).ker := by
   refine le_antisymm ?_ fun x hx ↦ ?_
@@ -218,8 +248,7 @@ theorem range_ofLGroup : (ofLGroup hε σ hσ K).range = (d hε σ hσ K).ker :=
         rw [← map_eq_one_iff (DiagonalizableGroup.pointsMulEquiv (R := k) (A := K))
           (MulEquiv.injective _)]
         refine MonoidHom.ext_mint ?_
-        rw [← d_apply]
-        exact hx
+        rw [← d_apply, MonoidHom.mem_ker.mp hx, one_apply]
     refine ⟨inl g * inr x.right, ?_⟩
     rw [map_mul, ofLGroup_inl, ofLGroup_inr, mk_apply, map_one, ← CentralPushout.mapDomain_inl, hg,
       inl_left_mul_inr_right]

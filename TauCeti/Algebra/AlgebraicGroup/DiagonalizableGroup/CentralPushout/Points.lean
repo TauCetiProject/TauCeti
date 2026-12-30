@@ -8,9 +8,10 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Action
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.CentralPushout.Hom
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.ComoduleAlgebra
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Points
 import TauCeti.Algebra.AlgebraicGroup.Product
-import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.WeightSpace
+import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.LinearAlgebra.Submodule.EqOn
 
 /-!
@@ -36,6 +37,8 @@ which points are classes, and the kernel of the homomorphism to `D(Z)` given by 
   homomorphism from the points of the quotient to `D(Z)(A)`.
 * `TauCeti.DiagonalizableGroup.CentralPushout.exists_mk_eq_iff`: a point of the quotient is a class
   `[(g, χ)]` exactly when its image in `D(Z)(A)` lifts to `D(Y)(A)`.
+* `TauCeti.DiagonalizableGroup.CentralPushout.mapDomain_map_mk`: a homomorphism `f : G' → G` under
+  `D(X)` sends the class of `(g, χ)` to the class of `(f g, χ)`.
 * `TauCeti.DiagonalizableGroup.CentralPushout.pointsAction_mapAut_mk`: an action on `G` that fixes
   `D(X)` acts on classes through the first component.
 
@@ -90,6 +93,15 @@ theorem mk_ofWeight (x : WithConv (H →ₐ[R] A) × (Y →* Aˣ)) (y : Y)
 theorem mapDomain_inl (g : WithConv (H →ₐ[R] A)) :
     BialgHom.mapDomain (inl hε hp) g = mk hε hp (g, 1) :=
   points_ext fun y h ↦ by simp [BialgHom.mapDomain_apply]
+
+/-- The homomorphism `D(Y) → (G × D(Y)) / D(X)` sends `t` to the class of `(1, t)`. -/
+theorem mapDomain_inr (t : WithConv (MonoidAlgebra R Y →ₐ[R] A)) :
+    BialgHom.mapDomain (inr hε hp) t = mk hε hp (1, pointsMulEquiv t) :=
+  points_ext fun y h ↦ by
+    have hs : MonoidAlgebra.single y (Coalgebra.counit (R := R) (h : H)) =
+        Coalgebra.counit (R := R) (h : H) • MonoidAlgebra.single y 1 := by simp
+    rw [mk_ofWeight, BialgHom.mapDomain_apply_apply, inr_ofWeight, hs, map_smul, Algebra.smul_def]
+    simp [AlgHom.convOne_apply]
 
 /-- **The class of `(g, χ)` is trivial exactly when `(g, χ)` lies in the subgroup `D(X)`**, that is,
 if there is a point `ξ` of `D(X)` such that `g` is the image of `ξ` and `χ` is the inverse of
@@ -164,11 +176,10 @@ theorem exists_mapDomain_inl_eq (hjp : p.ker ≤ j.range)
       (ofWeight hε hp (s x)).comp (Submodule.inclusion (by rw [hs]))) ∘ₗ e.symm.toLinearMap
   have hS (x : X) (a : H) (ha : a ∈ weightSpace H ε.toCoalgHom x) :
       S a = ofWeight hε hp (s x) ⟨a, by rwa [hs]⟩ := by
-    have he : e.symm a = DirectSum.lof R X _ x ⟨a, ha⟩ := by
-      rw [LinearEquiv.symm_apply_eq]
-      exact (DirectSum.coeLinearMap_lof (weightSpace H ε.toCoalgHom) x ⟨a, ha⟩).symm
-    simp only [S, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, he, DirectSum.toModule_lof]
-    rfl
+    have he : e.symm a = DirectSum.lof R X _ x ⟨a, ha⟩ :=
+      DirectSum.IsInternal.ofBijective_coeLinearMap_symm_eq_lof _ ha
+    simp only [S, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, he, DirectSum.toModule_lof,
+      Submodule.inclusion_apply]
   -- The point `q` is unchanged by the section, so it factors through the restriction to `G`.
   have hqS : q.ofConv.toLinearMap ∘ₗ S ∘ₗ (inl hε hp : centralPushout hε hp →ₗ[R] H) =
       q.ofConv.toLinearMap := linearMap_ext hε hp fun y h ↦ by
@@ -176,7 +187,7 @@ theorem exists_mapDomain_inl_eq (hjp : p.ker ≤ j.range)
     simpa [this] using hq₁ _ _ (hs (p y)) h _ h.property
   have hker : RingHom.ker (inl hε hp).toAlgHom.toRingHom ≤ RingHom.ker q.ofConv.toRingHom :=
     fun u hu ↦ by
-      have hu' : inl hε hp u = 0 := hu
+      have hu' : inl hε hp u = 0 := RingHom.mem_ker.mp hu
       have := LinearMap.congr_fun hqS u
       simpa [hu'] using this.symm
   refine ⟨toConv (AlgHom.liftOfSurjective _ (inl_surjective hε hp) _ hker), ?_⟩
@@ -212,6 +223,26 @@ theorem exists_mk_eq_iff (hjp : p.ker ≤ j.range) {q : WithConv (centralPushout
 
 end Points
 
+section Map
+
+variable {H H' : Type*} [CommRing H] [HopfAlgebra R H] [Module.Flat R H]
+  [CommRing H'] [HopfAlgebra R H'] [Module.Flat R H']
+  {ε : H →ₐc[R] MonoidAlgebra R X} {ε' : H' →ₐc[R] MonoidAlgebra R X}
+  (hε : HopfAlgebra.IsCentralPoint (toConv ε.toAlgHom))
+  (hε' : HopfAlgebra.IsCentralPoint (toConv ε'.toAlgHom))
+  (hp : Function.Surjective p) {A : Type*} [CommRing A] [Algebra R A]
+
+/-- The homomorphism `(G' × D(Y)) / D(X) → (G × D(Y)) / D(X)` given by a homomorphism `G' → G` under
+`D(X)` acts on the class of `(g, χ)` through `g`. -/
+@[simp]
+theorem mapDomain_map_mk (f : H →ₐc[R] H') (hf : ε'.comp f = ε)
+    (x : WithConv (H' →ₐ[R] A) × (Y →* Aˣ)) :
+    BialgHom.mapDomain (map hε hε' hp f hf) (mk hε' hp x) =
+      mk hε hp (BialgHom.mapDomain f x.1, x.2) :=
+  points_ext fun y h ↦ by simp [BialgHom.mapDomain_apply]
+
+end Map
+
 section Action
 
 variable {H : CommHopfAlgCat.{v} R} [Module.Flat R H] {ε : H →ₐc[R] MonoidAlgebra R X}
@@ -224,22 +255,18 @@ variable {H : CommHopfAlgCat.{v} R} [Module.Flat R H] {ε : H →ₐc[R] MonoidA
 theorem pointsAction_mapAut_mk (w : W) (x : WithConv (H →ₐ[R] A) × (Y →* Aˣ)) :
     CommHopfAlgCat.pointsAction (mapAut hε hp σ hσ) A w (mk hε hp x) =
       mk hε hp (CommHopfAlgCat.pointsAction σ A w x.1, x.2) := by
-  refine points_ext fun y h ↦ ?_
-  simp only [CommHopfAlgCat.pointsAction_apply_apply, ← map_inv, mapAut_apply_asIso_hom_hom,
-    map_ofWeight, mk_ofWeight]
+  rw [CommHopfAlgCat.pointsAction_apply, CommHopfAlgCat.pointsAction_apply, ← map_inv, ← map_inv,
+    mapAut_apply_asIso_hom_hom, mapDomain_map_mk]
 
 /-- The homomorphism `(G × D(Y)) / D(X) → D(Z)` is invariant under an action on `G` that fixes
 `D(X)`. -/
-theorem mapDomain_toDiagonalizable_pointsAction_mapAut {Z : Type*} [Group Z] {j : Z →* Y}
+theorem mapDomain_toDiagonalizable_pointsAction_mapAut {Z : Type*} [Monoid Z] {j : Z →* Y}
     (hj : p.comp j = 1) (w : W) (q : WithConv (centralPushout hε hp →ₐ[R] A)) :
     BialgHom.mapDomain (toDiagonalizable hε hp hj)
       (CommHopfAlgCat.pointsAction (mapAut hε hp σ hσ) A w q) =
         BialgHom.mapDomain (toDiagonalizable hε hp hj) q := by
-  refine ofConv_injective (AlgHom.ext fun a ↦ ?_)
-  have h := DFunLike.congr_fun (map_comp_toDiagonalizable hε hε hp hj _ (hσ w⁻¹)) a
-  rw [BialgHom.comp_apply] at h
-  simp only [BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.comp_apply, BialgHom.coe_toAlgHom,
-    CommHopfAlgCat.pointsAction_apply_apply, ← map_inv, mapAut_apply_asIso_hom_hom, h]
+  rw [CommHopfAlgCat.pointsAction_apply, ← map_inv, mapAut_apply_asIso_hom_hom,
+    ← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp, map_comp_toDiagonalizable]
 
 end Action
 

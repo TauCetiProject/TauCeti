@@ -12,11 +12,15 @@ public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Quotient
 public import TauCeti.Algebra.Bialgebra.TensorProduct
 import TauCeti.Algebra.AlgebraicGroup.Centralizer.Basic
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.ComoduleAlgebra
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.GroupLike
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Regular
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Diagonalizable
 import TauCeti.Algebra.AlgebraicGroup.Product.CentralPoint
-import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.WeightSpace
+import TauCeti.Algebra.Bialgebra.Hom.Basic
+import TauCeti.Algebra.Bialgebra.Hom.CodRestrictOfInjective
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
+import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.LinearAlgebra.Submodule.EqOn
 
 /-!
@@ -29,9 +33,11 @@ of `D(Y)`. This file constructs the affine group
 ```text
 (G × D(Y)) / D(X),
 ```
-where `D(X)` is embedded by `t ↦ (t, t⁻¹)`. It is the pushout of `G` and `D(Y)` along `D(X)`. For
-example, if `D(X) = μ₂` and `D(Y) = 𝔾ₘ`, it is the group `(G × 𝔾ₘ) / μ₂` attached to a central
-element of order two; for `G = SL₂` and the element `-1` this is `GL₂`.
+where `D(X)` is embedded by `t ↦ (t, t⁻¹)`. The homomorphisms out of it are the homomorphisms out of
+`G × D(Y)` that are trivial on `D(X)`. We call it the *central* pushout of `G` and `D(Y)` along
+`D(X)`. It is not the pushout in the category of affine groups, since the images of `G` and `D(Y)`
+in it commute. For example, if `D(X) = μ₂` and `D(Y) = 𝔾ₘ`, it is the group `(G × 𝔾ₘ) / μ₂` attached
+to a central homomorphism `μ₂ → G`; for the centre of `G = SL₂` this is `GL₂`.
 
 The coordinate ring is the ring of functions on `G × D(Y)` that are invariant under `D(X)`. It is
 spanned by the functions `h ⊗ y`, where `y ∈ Y` and `h` is a function on `G` of weight `p y` for
@@ -45,6 +51,8 @@ spanned by the functions `h ⊗ y`, where `y ∈ Y` and `h` is a function on `G`
   `(G × D(Y)) / D(X)`.
 * `TauCeti.DiagonalizableGroup.CentralPushout.ι`: the coordinate map of the projection from
   `G × D(Y)`.
+* `TauCeti.DiagonalizableGroup.CentralPushout.lift`: the coordinate map of the homomorphism out of
+  the quotient given by a homomorphism out of `G × D(Y)` that is trivial on `D(X)`.
 * `TauCeti.DiagonalizableGroup.CentralPushout.ofWeight`: the function `h ⊗ y` on the quotient, for
   `h` of weight `p y`.
 
@@ -52,8 +60,10 @@ spanned by the functions `h ⊗ y`, where `y ∈ Y` and `h` is a function on `G`
 
 * `TauCeti.DiagonalizableGroup.CentralPushout.mem_range_ι_iff`: the functions on the quotient are
   the functions on `G × D(Y)` of weight `1` for `D(X)`.
-* `TauCeti.DiagonalizableGroup.CentralPushout.iSup_range_ofWeight`: they are spanned by the
-  functions `h ⊗ y`.
+* `TauCeti.DiagonalizableGroup.CentralPushout.exists_ι_comp_eq_iff`: the universal property of the
+  quotient.
+* `TauCeti.DiagonalizableGroup.CentralPushout.iSup_range_ofWeight`: the functions on the
+  quotient are spanned by the functions `h ⊗ y`.
 
 ## References
 
@@ -101,6 +111,14 @@ theorem antidiagonal_comp_includeRight :
 
 variable {ε p}
 
+/-- The homomorphisms `D(X) → G × D(Y)` are natural in the group `G` under `D(X)`. -/
+theorem antidiagonal_comp_map {H' : Type*} [Semiring H'] [Bialgebra R H']
+    {ε' : H' →ₐc[R] MonoidAlgebra R X} {f : H →ₐc[R] H'} (hf : ε'.comp f = ε) :
+    (antidiagonal ε' p).comp (Bialgebra.TensorProduct.map f (.id R (MonoidAlgebra R Y))) =
+      antidiagonal ε p := by
+  subst hf
+  exact BialgHom.coe_toAlgHom_injective <| Algebra.TensorProduct.ext' fun h a ↦ by simp
+
 /-- If `D(X) → D(Y)` is a closed immersion, then so is `D(X) → G × D(Y)`. -/
 theorem antidiagonal_surjective (hp : Function.Surjective p) :
     Function.Surjective (antidiagonal ε p) := by
@@ -118,13 +136,13 @@ theorem tmul_single_mem_weightSpace_antidiagonal {x : X} {h : H}
   have hl : h ⊗ₜ[R] 1 ∈
       weightSpace (H ⊗[R] MonoidAlgebra R Y) (antidiagonal ε p).toCoalgHom x := by
     rw [← includeLeft_apply]
-    refine apply_mem_weightSpace (C := H ⊗[R] MonoidAlgebra R Y) (D := H) (π' := ε.toCoalgHom)
-      (π := (antidiagonal ε p).toCoalgHom) includeLeft.toCoalgHom ?_ hh
+    refine coalgHom_apply_mem_weightSpace (C := H ⊗[R] MonoidAlgebra R Y) (D := H)
+      (π' := ε.toCoalgHom) (π := (antidiagonal ε p).toCoalgHom) includeLeft.toCoalgHom ?_ hh
     exact congrArg BialgHom.toCoalgHom (antidiagonal_comp_includeLeft ε p)
   have hr : 1 ⊗ₜ[R] MonoidAlgebra.single y 1 ∈
       weightSpace (H ⊗[R] MonoidAlgebra R Y) (antidiagonal ε p).toCoalgHom (p y)⁻¹ := by
     rw [← includeRight_apply]
-    refine apply_mem_weightSpace (C := H ⊗[R] MonoidAlgebra R Y) (D := MonoidAlgebra R Y)
+    refine coalgHom_apply_mem_weightSpace (C := H ⊗[R] MonoidAlgebra R Y) (D := MonoidAlgebra R Y)
       (π := (antidiagonal ε p).toCoalgHom) includeRight.toCoalgHom ?_
       (single_mem_weightSpace p⁻¹ y 1)
     exact congrArg BialgHom.toCoalgHom (antidiagonal_comp_includeRight ε p)
@@ -187,7 +205,8 @@ noncomputable def ι : centralPushout hε hp →ₐc[R] H ⊗[R] MonoidAlgebra R
     (isNormal_antidiagonalHopfIdeal hε hp)).hom
 
 theorem ι_injective : Function.Injective (ι hε hp) :=
-  Subtype.val_injective
+  CommHopfAlgCat.hopfSubalgebraι_injective
+    (isNormal_antidiagonalHopfIdeal hε hp).isHopfSubalgebra_coinvariants
 
 /-- The functions on `(G × D(Y)) / D(X)` are the functions on `G × D(Y)` of weight `1` for
 `D(X)`. -/
@@ -196,11 +215,69 @@ theorem mem_range_ι_iff {z : H ⊗[R] MonoidAlgebra R Y} :
       z ∈ weightSpace (H ⊗[R] MonoidAlgebra R Y) (antidiagonal ε p).toCoalgHom 1 := by
   rw [← HopfIdeal.toSubmodule_coinvariants_kerOfSurjective _ (antidiagonal_surjective hp),
     Subalgebra.mem_toSubmodule]
-  exact ⟨fun ⟨x, hx⟩ ↦ hx ▸ x.property, fun hz ↦ ⟨⟨z, hz⟩, rfl⟩⟩
+  exact SetLike.ext_iff.mp (CommHopfAlgCat.range_hopfSubalgebraι
+    (isNormal_antidiagonalHopfIdeal hε hp).isHopfSubalgebra_coinvariants) z
 
 /-- The quotient `(G × D(Y)) / D(X)` is flat. -/
 instance : Module.Flat R (centralPushout hε hp) :=
   inferInstanceAs (Module.Flat R (antidiagonalHopfIdeal ε hp).coinvariants)
+
+/-! ### The universal property -/
+
+/-- The projection `G × D(Y) → (G × D(Y)) / D(X)` is trivial on `D(X)`. -/
+@[simp]
+theorem antidiagonal_comp_ι : (antidiagonal ε p).comp (ι hε hp) =
+    (Bialgebra.unitBialgHom R (MonoidAlgebra R X)).comp
+      (Bialgebra.counitBialgHom R (centralPushout hε hp)) := by
+  ext1 q
+  have hq := map_eq_counit_smul_single_of_mem_weightSpace (antidiagonal ε p).toCoalgHom
+    ((mem_range_ι_iff hε hp).mp ⟨q, rfl⟩)
+  simpa [Algebra.algebraMap_eq_smul_one, MonoidAlgebra.one_def] using hq
+
+variable {B : Type*} [Semiring B] [Bialgebra R B]
+
+/-- The coordinate map of the homomorphism `(G × D(Y)) / D(X) → K` given by a homomorphism
+`G × D(Y) → K` that is trivial on `D(X)`, with coordinate map `f`. -/
+noncomputable def lift (f : B →ₐc[R] H ⊗[R] MonoidAlgebra R Y)
+    (hf : (antidiagonal ε p).comp f =
+      (Bialgebra.unitBialgHom R (MonoidAlgebra R X)).comp (Bialgebra.counitBialgHom R B)) :
+    B →ₐc[R] centralPushout hε hp :=
+  f.codRestrictOfInjective (ι hε hp) (ι_injective hε hp) fun b ↦ (mem_range_ι_iff hε hp).mpr <|
+    coalgHom_apply_mem_weightSpace f.toCoalgHom (congrArg BialgHom.toCoalgHom hf) <| by
+      classical
+      rw [weightSpace_unitBialgHom_comp_counitBialgHom, ite_eq_left rfl]
+      exact Submodule.mem_top
+
+@[simp]
+theorem ι_lift (f : B →ₐc[R] H ⊗[R] MonoidAlgebra R Y)
+    (hf : (antidiagonal ε p).comp f =
+      (Bialgebra.unitBialgHom R (MonoidAlgebra R X)).comp (Bialgebra.counitBialgHom R B)) (b : B) :
+    ι hε hp (lift hε hp f hf b) = f b :=
+  BialgHom.codRestrictOfInjective_comp_apply ..
+
+@[simp]
+theorem ι_comp_lift (f : B →ₐc[R] H ⊗[R] MonoidAlgebra R Y)
+    (hf : (antidiagonal ε p).comp f =
+      (Bialgebra.unitBialgHom R (MonoidAlgebra R X)).comp (Bialgebra.counitBialgHom R B)) :
+    (ι hε hp).comp (lift hε hp f hf) = f :=
+  BialgHom.codRestrictOfInjective_comp ..
+
+/-- The homomorphism out of `(G × D(Y)) / D(X)` given by a homomorphism out of `G × D(Y)` is
+unique. -/
+theorem eq_lift {f : B →ₐc[R] H ⊗[R] MonoidAlgebra R Y}
+    (hf : (antidiagonal ε p).comp f =
+      (Bialgebra.unitBialgHom R (MonoidAlgebra R X)).comp (Bialgebra.counitBialgHom R B))
+    {g : B →ₐc[R] centralPushout hε hp} (hg : (ι hε hp).comp g = f) : g = lift hε hp f hf :=
+  BialgHom.eq_codRestrictOfInjective _ _ hg
+
+/-- **The universal property of `(G × D(Y)) / D(X)`**: a homomorphism out of `G × D(Y)` factors
+through the quotient exactly when it is trivial on `D(X)`. -/
+theorem exists_ι_comp_eq_iff {f : B →ₐc[R] H ⊗[R] MonoidAlgebra R Y} :
+    (∃ g, (ι hε hp).comp g = f) ↔ (antidiagonal ε p).comp f =
+      (Bialgebra.unitBialgHom R (MonoidAlgebra R X)).comp (Bialgebra.counitBialgHom R B) := by
+  refine ⟨?_, fun hf ↦ ⟨lift hε hp f hf, ι_comp_lift ..⟩⟩
+  rintro ⟨g, rfl⟩
+  rw [← BialgHom.comp_assoc, antidiagonal_comp_ι, BialgHom.unitBialgHom_comp_counitBialgHom_comp]
 
 /-! ### The functions `h ⊗ y` -/
 
@@ -248,12 +325,10 @@ theorem iSup_range_ofWeight : ⨆ y, LinearMap.range (ofWeight hε hp y) = ⊤ :
     Comodule.convolutionAction
       ((antidiagonal ε p).toCoalgHom.convPrecomp (toConv (Comodule.monoidCoeff R X 1)))
   have hP (z : H ⊗[R] MonoidAlgebra R Y) : P z ∈ S.map (ι hε hp : _ →ₗ[R] _) := by
-    have htop : (⊤ : Submodule R H) = ⨆ x, weightSpace H ε.toCoalgHom x :=
-      (isInternal_weightSpace H ε.toCoalgHom).submodule_iSup_eq_top.symm
     have hy (y : Y) (h : H) : P (h ⊗ₜ MonoidAlgebra.single y 1) ∈ S.map (ι hε hp : _ →ₗ[R] _) := by
-      refine Submodule.iSup_induction (weightSpace H ε.toCoalgHom)
+      refine DirectSum.IsInternal.induction (isInternal_weightSpace H ε.toCoalgHom)
         (motive := fun h ↦ P (h ⊗ₜ MonoidAlgebra.single y 1) ∈ S.map (ι hε hp : _ →ₗ[R] _))
-        (htop ▸ Submodule.mem_top : h ∈ _) (fun x h hh ↦ ?_) (by simp) fun h h' hh hh' ↦ ?_
+        (fun x h hh ↦ ?_) (by simp) (fun h h' hh hh' ↦ ?_) h
       · have hw := tmul_single_mem_weightSpace_antidiagonal (p := p) hh y
         by_cases hx : p y = x
         · subst hx

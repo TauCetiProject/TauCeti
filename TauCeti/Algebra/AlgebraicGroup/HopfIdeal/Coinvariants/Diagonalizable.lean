@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Basic
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Flat
 
 /-!
 # Functions invariant under a closed diagonalizable subgroup
@@ -50,8 +50,8 @@ theorem toSubmodule_coinvariants_kerOfSurjective :
     Subalgebra.toSubmodule (kerOfSurjective π hπ).coinvariants = weightSpace H π.toCoalgHom 1 := by
   ext h
   rw [Subalgebra.mem_toSubmodule, mem_coinvariants_kerOfSurjective_iff, mem_weightSpace,
-    MonoidAlgebra.one_def, LinearMap.lTensor_def]
-  rfl
+    MonoidAlgebra.one_def, LinearMap.lTensor_def, Comodule.instSelf_coact,
+    CoalgHom.toLinearMap_eq_ofClass]
 
 variable [Module.Flat R H]
 

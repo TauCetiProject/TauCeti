@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.CentralPushout.Basic
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Regular
-import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.WeightSpace
-import TauCeti.Algebra.Bialgebra.Hom.CodRestrictOfInjective
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.ComoduleAlgebra
+import TauCeti.Algebra.Bialgebra.Hom.Basic
 
 /-!
 # Homomorphisms into and out of `(G × D(Y)) / D(X)`
@@ -17,7 +17,8 @@ Let `D(X) → G = Spec H` be a central homomorphism with coordinate map `ε`, le
 surjective homomorphism of commutative groups, and let `(G × D(Y)) / D(X)` be the affine group with
 coordinate ring `TauCeti.DiagonalizableGroup.centralPushout`. This file constructs
 
-* the homomorphism `G → (G × D(Y)) / D(X)`, which is a closed immersion;
+* the homomorphism `G → (G × D(Y)) / D(X)`, which is a closed immersion, and the homomorphism
+  `D(Y) → (G × D(Y)) / D(X)`; they agree on `D(X)`;
 * for every homomorphism `j : Z → Y` with `p ∘ j = 1`, the homomorphism
   `(G × D(Y)) / D(X) → D(Z)` that is trivial on `G` and is `D(j)` on `D(Y)`;
 * the homomorphism `(G' × D(Y)) / D(X) → (G × D(Y)) / D(X)` given by a homomorphism `G' → G` under
@@ -30,6 +31,8 @@ For `D(X) = μ₂` and `D(Y) = 𝔾ₘ` and `j` the multiplication by `2` on `�
 ## Main definitions
 
 * `TauCeti.DiagonalizableGroup.CentralPushout.inl`: the coordinate map of the homomorphism from `G`.
+* `TauCeti.DiagonalizableGroup.CentralPushout.inr`: the coordinate map of the homomorphism from
+  `D(Y)`.
 * `TauCeti.DiagonalizableGroup.CentralPushout.toDiagonalizable`: the coordinate map of the
   homomorphism to `D(Z)`.
 * `TauCeti.DiagonalizableGroup.CentralPushout.map`: functoriality in `G`.
@@ -40,6 +43,8 @@ For `D(X) = μ₂` and `D(Y) = 𝔾ₘ` and `j` the multiplication by `2` on `�
 
 * `TauCeti.DiagonalizableGroup.CentralPushout.inl_surjective`: `G` is a closed subgroup of
   `(G × D(Y)) / D(X)`.
+* `TauCeti.DiagonalizableGroup.CentralPushout.mapDomainBialgHom_comp_inr`: the homomorphisms from
+  `G` and `D(Y)` agree on `D(X)`.
 
 ## References
 
@@ -55,6 +60,13 @@ open TauCeti.Bialgebra.TensorProduct
 namespace TauCeti.DiagonalizableGroup.CentralPushout
 
 universe u v w x
+
+/-- Constant functions have weight `p (j z)` if `p ∘ j = 1`. -/
+theorem one_mem_weightSpace_of_comp_eq_one {R H X Y Z : Type*} [CommSemiring R] [Semiring H]
+    [Bialgebra R H] [Monoid X] [Monoid Y] [Monoid Z] {ε : H →ₐc[R] MonoidAlgebra R X} {p : Y →* X}
+    {j : Z →* Y} (hj : p.comp j = 1) (z : Z) : 1 ∈ weightSpace H ε.toCoalgHom (p (j z)) := by
+  rw [← MonoidHom.comp_apply, hj]
+  exact one_mem_weightSpace ε
 
 variable {R : Type u} {Y : Type w} {X : Type x} [CommRing R] [CommGroup X] [CommGroup Y]
   {p : Y →* X}
@@ -90,30 +102,48 @@ theorem inl_surjective : Function.Surjective (inl hε hp) := by
   obtain ⟨y, rfl⟩ := hp x
   exact ⟨ofWeight hε hp y ⟨h, hh⟩, inl_ofWeight ..⟩
 
+/-! ### The homomorphism from `D(Y)` -/
+
+/-- The coordinate map of the homomorphism `D(Y) → (G × D(Y)) / D(X)`. -/
+noncomputable def inr : centralPushout hε hp →ₐc[R] MonoidAlgebra R Y :=
+  projectRight.comp (ι hε hp)
+
+theorem inr_def : inr hε hp = projectRight.comp (ι hε hp) :=
+  (rfl)
+
+/-- The restriction of the function `h ⊗ y` to `D(Y)` is `h(1) • y`. -/
+@[simp]
+theorem inr_ofWeight (y : Y) (h : weightSpace H ε.toCoalgHom (p y)) :
+    inr hε hp (ofWeight hε hp y h) =
+      MonoidAlgebra.single y (Coalgebra.counit (R := R) (h : H)) := by
+  simp [inr]
+
+/-- Two morphisms out of the coordinate ring of `(G × D(Y)) / D(X)` are equal if they agree on the
+functions `h ⊗ y`. -/
+theorem bialgHom_ext {B : Type*} [Semiring B] [Bialgebra R B] {f g : centralPushout hε hp →ₐc[R] B}
+    (hfg : ∀ y h, f (ofWeight hε hp y h) = g (ofWeight hε hp y h)) : f = g :=
+  BialgHom.ext fun q ↦ LinearMap.congr_fun
+    (linearMap_ext hε hp (f := (f : _ →ₗ[R] B)) (g := (g : _ →ₗ[R] B)) hfg) q
+
+/-- The homomorphisms from `G` and from `D(Y)` to `(G × D(Y)) / D(X)` agree on `D(X)`. -/
+theorem mapDomainBialgHom_comp_inr :
+    (MonoidAlgebra.mapDomainBialgHom R p).comp (inr hε hp) = ε.comp (inl hε hp) :=
+  bialgHom_ext hε hp fun y h ↦ by
+    simpa using (map_eq_counit_smul_single_of_mem_weightSpace ε.toCoalgHom h.property).symm
+
 /-! ### The homomorphism to `D(Z)` -/
 
 section ToDiagonalizable
 
 variable {Z : Type*} [Monoid Z] {j : Z →* Y} (hj : p.comp j = 1)
 
-omit [Module.Flat R H] in
-include hj in
-/-- Constant functions have weight `p (j z)` if `p ∘ j = 1`. -/
-theorem one_mem_weightSpace_of_comp_eq_one (z : Z) : 1 ∈ weightSpace H ε.toCoalgHom (p (j z)) := by
-  rw [← MonoidHom.comp_apply, hj]
-  exact one_mem_weightSpace ε
-
 /-- The coordinate map of the homomorphism `(G × D(Y)) / D(X) → D(Z)` given by `j : Z → Y` with
 `p ∘ j = 1`. It sends the class of `(g, t)` to the image of `t` under `D(j) : D(Y) → D(Z)`. -/
 noncomputable def toDiagonalizable : MonoidAlgebra R Z →ₐc[R] centralPushout hε hp :=
-  (includeRight.comp (MonoidAlgebra.mapDomainBialgHom R j)).codRestrictOfInjective (ι hε hp)
-    (ι_injective hε hp) fun a ↦ by
-      induction a using MonoidAlgebra.induction_linear with
-      | zero => simp
-      | add a b ha hb => rw [map_add]; exact add_mem ha hb
-      | single z r =>
-        refine ⟨r • ofWeight hε hp (j z) ⟨1, one_mem_weightSpace_of_comp_eq_one hj z⟩, ?_⟩
-        simp [← TensorProduct.tmul_smul]
+  lift hε hp (includeRight.comp (MonoidAlgebra.mapDomainBialgHom R j)) <| by
+    rw [← BialgHom.comp_assoc, antidiagonal_comp_includeRight,
+      ← MonoidAlgebra.mapDomainBialgHom_comp, MonoidHom.inv_comp, hj, inv_one]
+    ext; simp
 
 @[simp]
 theorem ι_toDiagonalizable (a : MonoidAlgebra R Z) :
@@ -126,6 +156,18 @@ theorem toDiagonalizable_single (z : Z) :
     toDiagonalizable hε hp hj (MonoidAlgebra.single z 1) =
       ofWeight hε hp (j z) ⟨1, one_mem_weightSpace_of_comp_eq_one hj z⟩ :=
   ι_injective hε hp <| by simp
+
+/-- The homomorphism to `D(Z)` is trivial on `G`. -/
+@[simp]
+theorem inl_comp_toDiagonalizable : (inl hε hp).comp (toDiagonalizable hε hp hj) =
+    (Bialgebra.unitBialgHom R H).comp (Bialgebra.counitBialgHom R (MonoidAlgebra R Z)) := by
+  ext; simp
+
+/-- The homomorphism to `D(Z)` is `D(j)` on `D(Y)`. -/
+@[simp]
+theorem inr_comp_toDiagonalizable :
+    (inr hε hp).comp (toDiagonalizable hε hp hj) = MonoidAlgebra.mapDomainBialgHom R j := by
+  ext; simp
 
 end ToDiagonalizable
 
@@ -149,16 +191,8 @@ variable {H H' H'' : Type*} [CommRing H] [HopfAlgebra R H] [Module.Flat R H]
 homomorphism `G' → G` under `D(X)` with coordinate map `f`. -/
 noncomputable def map (f : H →ₐc[R] H') (hf : ε'.comp f = ε) :
     centralPushout hε hp →ₐc[R] centralPushout hε' hp :=
-  ((Bialgebra.TensorProduct.map f (.id R (MonoidAlgebra R Y))).comp
-    (ι hε hp)).codRestrictOfInjective (ι hε' hp) (ι_injective hε' hp) fun q ↦ by
-      rw [mem_range_ι_iff]
-      refine apply_mem_weightSpace
-        (Bialgebra.TensorProduct.map f (.id R (MonoidAlgebra R Y))).toCoalgHom
-        (congrArg BialgHom.toCoalgHom (?_ : (antidiagonal ε' p).comp
-          (Bialgebra.TensorProduct.map f (.id R (MonoidAlgebra R Y))) = antidiagonal ε p))
-        ((mem_range_ι_iff hε hp).mp ⟨q, rfl⟩)
-      subst hf
-      exact BialgHom.coe_toAlgHom_injective <| Algebra.TensorProduct.ext' fun h a ↦ by simp
+  lift hε' hp ((Bialgebra.TensorProduct.map f (.id R (MonoidAlgebra R Y))).comp (ι hε hp)) <| by
+    rw [← BialgHom.comp_assoc, antidiagonal_comp_map hf, antidiagonal_comp_ι]
 
 @[simp]
 theorem ι_map (f : H →ₐc[R] H') (hf : ε'.comp f = ε) (q : centralPushout hε hp) :
@@ -171,15 +205,8 @@ theorem map_ofWeight (f : H →ₐc[R] H') (hf : ε'.comp f = ε) (y : Y)
     (h : weightSpace H ε.toCoalgHom (p y)) :
     map hε hε' hp f hf (ofWeight hε hp y h) =
       ofWeight hε' hp y ⟨f h,
-        apply_mem_weightSpace f.toCoalgHom (congrArg BialgHom.toCoalgHom hf) h.property⟩ :=
+        coalgHom_apply_mem_weightSpace f.toCoalgHom (congrArg BialgHom.toCoalgHom hf) h.property⟩ :=
   ι_injective hε' hp <| by simp [map]
-
-/-- Two morphisms out of the coordinate ring of `(G × D(Y)) / D(X)` are equal if they agree on the
-functions `h ⊗ y`. -/
-theorem bialgHom_ext {B : Type*} [Semiring B] [Bialgebra R B] {f g : centralPushout hε hp →ₐc[R] B}
-    (hfg : ∀ y h, f (ofWeight hε hp y h) = g (ofWeight hε hp y h)) : f = g :=
-  BialgHom.ext fun q ↦ LinearMap.congr_fun
-    (linearMap_ext hε hp (f := (f : _ →ₗ[R] B)) (g := (g : _ →ₗ[R] B)) hfg) q
 
 @[simp]
 theorem map_id : map hε hε hp (.id R H) (BialgHom.comp_id ε) = .id R _ :=
@@ -202,6 +229,12 @@ theorem map_comp_toDiagonalizable {Z : Type*} [Monoid Z] {j : Z →* Y} (hj : p.
 @[simp]
 theorem inl_comp_map (f : H →ₐc[R] H') (hf : ε'.comp f = ε) :
     (inl hε' hp).comp (map hε hε' hp f hf) = f.comp (inl hε hp) :=
+  bialgHom_ext hε hp fun y h ↦ by simp
+
+/-- The homomorphism from `D(Y)` is natural in `G`. -/
+@[simp]
+theorem inr_comp_map (f : H →ₐc[R] H') (hf : ε'.comp f = ε) :
+    (inr hε' hp).comp (map hε hε' hp f hf) = inr hε hp :=
   bialgHom_ext hε hp fun y h ↦ by simp
 
 end Map
