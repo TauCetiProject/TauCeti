@@ -178,4 +178,35 @@ theorem exists_iterate_add_eq_zero_of_commute {D E : Derivation R A A}
       (fun b => D.exists_pow_toLinearMap_apply_eq_zero_iff.2 (hD b))
       (fun b => E.exists_pow_toLinearMap_apply_eq_zero_iff.2 (hE b)) a
 
+/-- A scalar multiple of a locally nilpotent derivation by a base scalar `c : R` is locally
+nilpotent. -/
+theorem exists_iterate_const_smul_eq_zero (c : R) (hD : ∀ a, ∃ n, D^[n] a = 0) (a : A) :
+    ∃ n, (c • D)^[n] a = 0 := by
+  obtain ⟨n, hn⟩ := hD a
+  refine ⟨n, ?_⟩
+  have hiter : ∀ k : ℕ, (c • D)^[k] a = c ^ k • D^[k] a := by
+    intro k
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [Function.iterate_succ_apply', Function.iterate_succ_apply', ih, smul_apply,
+        map_smul, smul_smul, pow_succ']
+  rw [hiter n, hn, smul_zero]
+
+/-- The negation of a locally nilpotent derivation over a commutative ring is locally nilpotent. -/
+theorem exists_iterate_neg_eq_zero {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    {D : Derivation R A A} (hD : ∀ a, ∃ n, D^[n] a = 0) (a : A) :
+    ∃ n, (-D)^[n] a = 0 := by
+  rw [← neg_one_smul R D]
+  exact D.exists_iterate_const_smul_eq_zero (-1 : R) hD a
+
+/-- **The difference of two commuting locally nilpotent derivations is locally nilpotent.** -/
+theorem exists_iterate_sub_eq_zero_of_commute {R A : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] {D E : Derivation R A A} (h : Commute (D : Module.End R A) E)
+    (hD : ∀ a, ∃ n, D^[n] a = 0) (hE : ∀ a, ∃ n, E^[n] a = 0) (a : A) :
+    ∃ n, (D - E)^[n] a = 0 := by
+  rw [sub_eq_add_neg]
+  refine exists_iterate_add_eq_zero_of_commute ?_ hD (exists_iterate_neg_eq_zero hE) a
+  simpa only [Derivation.coe_neg_linearMap] using h.neg_right
+
 end Derivation
