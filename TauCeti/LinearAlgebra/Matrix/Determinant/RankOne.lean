@@ -67,8 +67,10 @@ theorem det_add_vecMulVec (A : Matrix ι ι R) (u v : ι → R) :
     rw [add_comm, det_add_eq_sum]
     refine Finset.sum_congr rfl fun s _ => ?_
     convert D.map_piecewise_smul u (s.piecewise (fun _ => v) fun i => A i) s using 2
-    exact congrArg D <| s.piecewise_congr (fun i hi => by ext; simp [hi, vecMulVec_apply])
-      fun i hi => by simp [hi]
+    -- Write the determinant as `D` on the rows, and compare the rows one at a time.
+    rw [← hD]
+    refine congrArg D (funext fun i ↦ ?_)
+    by_cases hi : i ∈ s <;> ext <;> simp [hi, vecMulVec_apply]
   -- The singleton `{i}` gives the determinant with row `i` replaced by `v`, a cofactor
   -- expansion along that row; sets with two rows give `0`.
   have hterm (s : Finset ι) : (∏ i ∈ s, u i) * e s =

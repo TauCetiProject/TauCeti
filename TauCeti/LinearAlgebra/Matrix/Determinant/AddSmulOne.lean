@@ -51,10 +51,14 @@ theorem det_add_smul_one_eq_sum_principalMinor [Fintype ι] [CommRing R] (M : Ma
     (t : R) :
     (M + t • 1).det = ∑ s : Finset ι, t ^ (Fintype.card ι - #s) * M.principalMinor s := by
   rw [det_add_smul_eq_sum]
+  refine sum_congr rfl fun s _ ↦ ?_
+  -- The row-wise `if` is Mathlib's `Finset.piecewise` of the rows.
+  have h : (of fun i ↦ if i ∈ s then M i else (1 : Matrix ι ι R) i) =
+      of (s.piecewise M.row (1 : Matrix ι ι R).row) := by
+    ext i j
+    by_cases hi : i ∈ s <;> simp [hi]
   -- Replacing the rows outside `s` by those of the identity leaves the principal minor on `s`.
-  exact sum_congr rfl fun s _ ↦ by
-    rw [principalMinor_def, ← det_piecewise_one_eq_submatrix_det M s]
-    rfl
+  rw [principalMinor_def, h, det_piecewise_one_eq_submatrix_det M s]
 
 /-- For a finite set `S` of indices, the determinant of `A_S + t • 1`, where `A_S` is the
 restriction of `A` to the rows and columns in `S`, is the sum over the subsets `s` of `S` of
