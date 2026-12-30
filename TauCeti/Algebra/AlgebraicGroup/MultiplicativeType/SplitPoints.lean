@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
+public import Mathlib.RingTheory.Valuation.Basic
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 public import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
@@ -42,6 +43,8 @@ with `X →* Lˣ` it acts by `b ↦ σ ∘ b ∘ σ⁻¹`.
 
 * `TauCeti.MultiplicativeType.val_splitPointsMulEquiv_apply`: the homomorphism attached to a point
   sends a character to its value at the point.
+* `TauCeti.MultiplicativeType.exists_forall_valuation_apply_le`: every function on `Spec H` has
+  bounded valuation on the points at which all characters have valuation at most `1`.
 * `TauCeti.MultiplicativeType.splitPointsMulEquiv_mapValue_apply`: a map of coefficient
   algebras over an automorphism of `L` acts through its inverse on characters.
 * `TauCeti.MultiplicativeType.splitPointsMulEquiv_mapValue`,
@@ -109,6 +112,38 @@ theorem liftEquiv_splitPointsMulEquiv_symm_apply (f : CharacterGroup k L H →* 
     (χ : CharacterGroup k L H) :
     AlgHom.liftEquiv k L H A ((splitPointsMulEquiv A hsplit).symm f).ofConv χ.val = f χ := by
   rw [← val_splitPointsMulEquiv_apply A hsplit, MulEquiv.apply_symm_apply]
+
+/-- For a valuation `v` of `A`, the values `v (f(b))` of a function `f` on `Spec H` are bounded on
+the set of points `b` at which every character `χ` over `L` satisfies `v (χ(b)) ≤ 1`. -/
+theorem exists_forall_valuation_apply_le {A Γ₀ : Type*} [CommRing A] [Algebra L A] [Algebra k A]
+    [IsScalarTower k L A] [LinearOrderedCommMonoidWithZero Γ₀] (v : Valuation A Γ₀) (f : H) :
+    ∃ γ : Γ₀, ∀ b : WithConv (H →ₐ[k] A),
+      (∀ χ : CharacterGroup k L H, v (splitPointsMulEquiv A hsplit b χ) ≤ 1) →
+        v (b.ofConv f) ≤ γ := by
+  -- Bound the values of every element of `L ⊗[k] H`, by induction on its expansion in characters.
+  suffices h : ∀ z ∈ Submodule.span L (Set.range (GroupLike.val (R := L) (A := L ⊗[k] H))),
+      ∃ γ : Γ₀, ∀ b : WithConv (H →ₐ[k] A),
+        (∀ χ : CharacterGroup k L H, v (splitPointsMulEquiv A hsplit b χ) ≤ 1) →
+          v (AlgHom.liftEquiv k L H A b.ofConv z) ≤ γ by
+    simpa using h (1 ⊗ₜ f) (hsplit ▸ Submodule.mem_top)
+  intro z hz
+  induction hz using Submodule.span_induction with
+  | mem _ hx =>
+    obtain ⟨χ, rfl⟩ := hx
+    exact ⟨1, fun b hb ↦ by simpa using hb χ⟩
+  | zero => exact ⟨0, fun b _ ↦ by simp⟩
+  | add x y _ _ hx hy =>
+    obtain ⟨γ, hγ⟩ := hx
+    obtain ⟨δ, hδ⟩ := hy
+    exact ⟨max γ δ, fun b hb ↦ by
+      rw [map_add]
+      exact (v.map_add _ _).trans (max_le_max (hγ b hb) (hδ b hb))⟩
+  | smul c x _ hx =>
+    obtain ⟨γ, hγ⟩ := hx
+    exact ⟨v (algebraMap L A c) * γ, fun b hb ↦ by
+      rw [map_smul, Algebra.smul_def, map_mul]
+      gcongr
+      exact hγ b hb⟩
 
 variable {A} in
 /-- **Semilinear naturality.** Suppose that the coefficient map `q` agrees on `L` with

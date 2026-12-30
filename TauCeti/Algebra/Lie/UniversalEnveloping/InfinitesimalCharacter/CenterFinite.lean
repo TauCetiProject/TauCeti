@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Algebra.Lie.UniversalEnveloping.InfinitesimalCharacter.Basic
 public import TauCeti.RingTheory.Finiteness.Cofinite
+import TauCeti.Algebra.Lie.UniversalEnveloping.CenterFinite
+import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
+import TauCeti.Algebra.Lie.UniversalEnveloping.Module
 import Mathlib.Algebra.Module.LinearMap.FiniteRange
 import Mathlib.Algebra.Module.Torsion.Basic
 
@@ -19,13 +22,16 @@ Equivalently, its orbit under the centre spans a finitely generated submodule
 over the base ring. More generally, the images of a finitely generated submodule of such vectors
 under the centre together span a finitely generated submodule. Negation preserves this condition
 over every base ring. Over a Noetherian ring it is also stable under sums and differences and
-defines a Lie submodule, and
-a single ideal kills finitely many such vectors.
+defines a Lie submodule, and a single ideal kills finitely many such vectors.
 
 For automorphic forms this is a condition on one function at a time. The ideal
 may depend on the function. The result on intertwining the centre allows the
 action on the centre itself to be nontrivial, as can happen for translations
 by elements outside the identity component.
+
+For a finite-dimensional Lie algebra over a field of positive characteristic, a finite-dimensional
+space of such vectors generates a finite-dimensional Lie submodule
+(`IsCenterFinite.finiteDimensional_lieSpan_of_charP`).
 
 ## References
 
@@ -146,6 +152,72 @@ theorem map_of_intertwining (hm : IsCenterFinite R L m) (f : M →ₗ[R] N)
   simp only [Function.comp_apply, LinearMap.flip_apply, AlgHom.toLinearMap_apply]
   exact (hf z).symm
 
+/-- A linear map intertwining the Lie actions along an automorphism `e` of the Lie algebra preserves
+finiteness under the centre. For a group acting on a Lie module, `e` is the adjoint action. -/
+theorem map_of_map_lie (hm : IsCenterFinite R L m) (e : L ≃ₗ⁅R⁆ L) (f : M →ₗ[R] N)
+    (hf : ∀ x v, f ⁅x, v⁆ = ⁅e x, f v⁆) : IsCenterFinite R L (f m) :=
+  hm.map_of_intertwining f (Subalgebra.centerCongr (mapEquiv R e)).surjective fun z ↦ by
+    have h : (Subalgebra.centerCongr (mapEquiv R e) z : _) = mapEquiv R e z :=
+      Subalgebra.centerCongr_apply_coe _ z
+    rw [centralAction_apply, centralAction_apply, h,
+      _root_.UniversalEnvelopingAlgebra.map_representation_of_map_lie e.toLieHom f hf,
+      ← mapEquiv_toAlgHom, AlgEquiv.toAlgHom_apply]
+
+/-- If a finitely generated submodule `W` consists of vectors finite under the centre `Z`, then the
+submodule `Z W` is finitely generated. -/
+theorem fg_map₂_centralAction {W : Submodule R M} (hW : W.FG)
+    (hWc : ∀ w ∈ W, IsCenterFinite R L w) :
+    (Submodule.map₂ (centralAction R L M).toLinearMap ⊤ W).FG := by
+  obtain ⟨s, rfl⟩ := hW
+  simp only [Submodule.span_eq_iSup_of_singleton_spans (s : Set M), Submodule.map₂_iSup_right]
+  refine Submodule.fg_biSup s _ fun m hm ↦ ?_
+  rw [Submodule.map₂_span_singleton_eq_map_flip, Submodule.map_top]
+  exact isCenterFinite_iff_fg_range.1 (hWc m (Submodule.subset_span hm))
+
+/-- For a finite-dimensional Lie algebra `L` over a field of positive characteristic, a
+finite-dimensional space of vectors finite under the centre generates a finite-dimensional Lie
+submodule, because `U(L)` is finite over its centre. -/
+theorem finiteDimensional_lieSpan_of_charP {K L M : Type*} [Field K] [LieRing L] [LieAlgebra K L]
+    [FiniteDimensional K L] [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M]
+    (p : ℕ) [Fact p.Prime] [CharP K p] {W : Submodule K M} [FiniteDimensional K W]
+    (hWc : ∀ w ∈ W, IsCenterFinite K L w) :
+    FiniteDimensional K (LieSubmodule.lieSpan K L (W : Set M)) := by
+  let _ : Module (_root_.UniversalEnvelopingAlgebra K L) M := asModule K L M
+  have : IsScalarTower K (_root_.UniversalEnvelopingAlgebra K L) M := isScalarTower_asModule K L M
+  let r := (representation K L M).toLinearMap
+  let c := (centralAction K L M).toLinearMap
+  obtain ⟨s, hs⟩ := (moduleFinite_over_center K L p).fg_top
+  have : FiniteDimensional K
+      (Submodule.map₂ r (Submodule.span K s) (Submodule.map₂ c ⊤ W)) :=
+    Module.Finite.iff_fg.2 ((Submodule.fg_span s.finite_toSet).map₂ r
+      (fg_map₂_centralAction (Module.Finite.iff_fg.1 inferInstance) hWc))
+  -- `U(L) W` is contained in the span of the finitely many translates `s (Z W)`.
+  refine Submodule.finiteDimensional_of_le
+    (S₂ := Submodule.map₂ r (Submodule.span K s) (Submodule.map₂ c ⊤ W)) fun m hm ↦ ?_
+  rw [LieSubmodule.mem_toSubmodule, ← mem_lieSubmoduleOrderIso (asModule_ι_smul K L M),
+    lieSubmoduleOrderIso_lieSpan] at hm
+  induction hm using Submodule.closure_induction with
+  | zero => exact zero_mem _
+  | add _ _ _ _ hx hy => exact add_mem hx hy
+  | smul_mem u w hw =>
+    rw [asModule_smul_def]
+    replace hw : w ∈ Submodule.map₂ c ⊤ W := by
+      simpa [c] using Submodule.apply_mem_map₂ c (Submodule.mem_top (x := 1)) hw
+    have hu : u ∈ Submodule.span (Subalgebra.center K (_root_.UniversalEnvelopingAlgebra K L))
+      (s : Set (_root_.UniversalEnvelopingAlgebra K L)) := hs ▸ Submodule.mem_top
+    induction hu using Submodule.span_induction generalizing w with
+    | mem u hu => exact Submodule.apply_mem_map₂ r (Submodule.subset_span hu) hw
+    | zero => rw [map_zero, LinearMap.zero_apply]; exact zero_mem _
+    | add u v _ _ hu hv => rw [map_add, LinearMap.add_apply]; exact add_mem (hu w hw) (hv w hw)
+    | smul z u _ hu =>
+      have hz : representation K L M (z • u) w = representation K L M u (c z w) := by
+        simp [c, Subalgebra.smul_def, ← mul_apply_eq_comp, ← map_mul,
+          Subalgebra.mem_center_iff.1 z.property u]
+      have hzw : Submodule.map₂ c ⊤ W ≤ (Submodule.map₂ c ⊤ W).comap (c z) :=
+        Submodule.map₂_le.2 fun z' _ w hw ↦ by
+          simpa [c] using Submodule.apply_mem_map₂ c (Submodule.mem_top (x := z * z')) hw
+      exact hz ▸ hu _ (hzw hw)
+
 theorem lie (hm : IsCenterFinite R L m) (x : L) : IsCenterFinite R L ⁅x, m⁆ :=
   hm.map_of_intertwining (LieModule.toEnd R L M x) Function.surjective_id
     fun z ↦ (centralAction_lie z x m).symm
@@ -174,21 +246,6 @@ def centerFiniteSubmodule [IsNoetherianRing R] : LieSubmodule R L M where
 theorem mem_centerFiniteSubmodule [IsNoetherianRing R] :
     m ∈ centerFiniteSubmodule R L M ↔ IsCenterFinite R L m :=
   (Iff.rfl)
-
-/-- The images of a finitely generated submodule `W` of vectors finite under the centre, under all
-central operators, together span a finitely generated submodule. It is the least submodule that
-contains `W` and is stable under the centre. -/
-theorem fg_iSup_map_centralAction {W : Submodule R M} (hW : W.FG)
-    (h : ∀ m ∈ W, IsCenterFinite R L m) : (⨆ z, W.map (centralAction R L M z)).FG := by
-  obtain ⟨s, rfl⟩ := hW
-  have hs : ⨆ z, (Submodule.span R s).map (centralAction R L M z) =
-      ⨆ m ∈ s, LinearMap.range ((centralAction R L M).toLinearMap.flip m) := by
-    refine le_antisymm (iSup_le fun z ↦ (Submodule.map_span_le _ _ _).2 fun m hm ↦
-      Submodule.mem_iSup_of_mem m <| Submodule.mem_iSup_of_mem hm ⟨z, rfl⟩) (iSup₂_le fun m hm ↦ ?_)
-    rintro _ ⟨z, rfl⟩
-    exact Submodule.mem_iSup_of_mem z (Submodule.mem_map_of_mem (Submodule.subset_span hm))
-  exact hs ▸ Submodule.fg_biSup s _ fun m hm ↦
-    isCenterFinite_iff_fg_range.1 (h m (Submodule.subset_span hm))
 
 /-- Over a Noetherian ring, finitely many vectors that are finite under the centre are killed,
 together with their `R`-span, by a single ideal with quotient finite over `R`. -/

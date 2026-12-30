@@ -143,7 +143,7 @@ theorem exists_finiteDimensional_hull {J : Subgroup G} {u : V}
         ∀ U : GKSubmodule M, A.IsStable U → u ∈ U → ∀ x ∈ X, x ∈ U := by
   let Y := cyclicSubrepresentation (A.ρ.comp J.subtype) u
   let W := ⨆ a, Y.toSubmodule.map (M.ρ a)
-  let X := ⨆ z, W.map (centralAction k 𝔤 V z)
+  let X := Submodule.map₂ (centralAction k 𝔤 V).toLinearMap ⊤ W
   have : Module.Finite k Y.toSubmodule := by
     rw [toSubmodule_cyclicSubrepresentation]
     exact (isGFinite_iff _ u).1 hJ
@@ -160,16 +160,17 @@ theorem exists_finiteDimensional_hull {J : Subgroup G} {u : V}
   have hWc : W ≤ (centerFiniteSubmodule k 𝔤 V).toSubmodule :=
     iSup_le fun a ↦ Submodule.map_le_iff_le_comap.2 fun y hy ↦
       mem_centerFiniteSubmodule.2 (M.isCenterFinite_apply (mem_centerFiniteSubmodule.1 (hYc hy)) a)
-  have hX : Module.Finite k X := .of_fg <| fg_iSup_map_centralAction (Module.Finite.iff_fg.1 this)
-    fun w hw ↦ mem_centerFiniteSubmodule.1 (hWc hw)
+  have hX : Module.Finite k X := .of_fg <| IsCenterFinite.fg_map₂_centralAction
+    (Module.Finite.iff_fg.1 this) fun w hw ↦ mem_centerFiniteSubmodule.1 (hWc hw)
   have hXmem {z y a} (hy : y ∈ Y.toSubmodule) : centralAction k 𝔤 V z (M.ρ a y) ∈ X :=
-    Submodule.mem_iSup_of_mem z <| Submodule.mem_map_of_mem <|
+    Submodule.apply_mem_map₂ (centralAction k 𝔤 V).toLinearMap (Submodule.mem_top (x := z)) <|
       Submodule.mem_iSup_of_mem a <| Submodule.mem_map_of_mem hy
   -- `X` is spanned by the vectors `z a y` with `z` central, `a ∈ K` and `y ∈ Y`.
   have hXle {X' : Submodule k V}
       (h : ∀ z a, ∀ y ∈ Y.toSubmodule, centralAction k 𝔤 V z (M.ρ a y) ∈ X') : X ≤ X' :=
-    iSup_le fun z ↦ Submodule.map_le_iff_le_comap.2 <| iSup_le fun a ↦
-      Submodule.map_le_iff_le_comap.2 fun y hy ↦ h z a y hy
+    Submodule.map₂_le.2 fun z _ _ hw ↦
+      (iSup_le fun a ↦ Submodule.map_le_iff_le_comap.2 fun y hy ↦ h z a y hy :
+        W ≤ X'.comap (centralAction k 𝔤 V z)) hw
   refine ⟨X, hX, ?_, fun a ↦ hXle (X' := X.comap (M.ρ a)) fun z b y hy ↦ ?_,
     fun g hg ↦ hXle (X' := X.comap (A.ρ g)) fun z b y hy ↦ ?_,
     fun z ↦ hXle (X' := X.comap (centralAction k 𝔤 V z)) fun z' b y hy ↦ ?_,

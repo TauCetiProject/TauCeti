@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.ExtendedAffine
 import TauCeti.GroupTheory.DoubleCoset.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
-import TauCeti.RingTheory.AffineGrassmannian.Lattice.IwahoriChain
+import TauCeti.RingTheory.AffineGrassmannian.Lattice.IwahoriChain.Basic
 
 /-!
 # Products of Iwahori double cosets when lengths add up
@@ -72,7 +72,7 @@ private theorem iwahoriWeylLift_mul_map_mul_inv_mem_of_faithfulSMul [FaithfulSMu
       I := by
   have hξ : IsUnit (algebraMap O L ϖ) := hu ▸ u.isUnit
   obtain rfl : u = hξ.unit := Units.ext hu
-  rw [← one_mul (_ * _), ← inv_one, ← forall_smul_standardChain_eq_iff (hξ := hξ) hϖ]
+  rw [← one_mul (_ * _), ← inv_one, iwahori, hϖ, ← forall_smul_standardChain_eq_iff (hξ := hξ)]
   intro i
   rw [one_smul, mul_smul, mul_smul, eq_comm, ← eq_inv_smul_iff, ← map_inv]
   rw [standardChain_def, iwahoriWeylLift_smul_diagonal, map_smul_diagonal_eq_iff,
