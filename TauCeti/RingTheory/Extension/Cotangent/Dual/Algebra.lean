@@ -317,14 +317,16 @@ namespace H1DualCotangentComplex
 theorem toBaseChange_self (x : Algebra.H1DualCotangentComplex R S) :
     toBaseChange R S S x = 1 ⊗ₜ x := by
   let P := (Generators.self R S).toExtension
-  let h := TensorProduct.mk S S (Algebra.H1DualCotangentComplex R S) 1
+  -- The map `x ↦ 1 ⊗ x`, whose extension to `S ⊗[S] H¹(L^∨)` is the identity.
+  let h : Algebra.H1DualCotangentComplex R S →ₗ[S] S ⊗[S] Algebra.H1DualCotangentComplex R S :=
+    (LinearMap.liftBaseChangeEquiv S).symm .id
   have hP := coeffH1CotangentEquivHom_map_eq_comp_toBaseChange (.id P)
     ((P.coeffH1CotangentEquivHom S _).symm h)
   have hh : h.liftBaseChange S = LinearMap.id :=
     (LinearMap.liftBaseChangeEquiv S).apply_symm_apply .id
   rw [coeffH1Cotangent.map_id, LinearMap.id_apply, LinearEquiv.apply_symm_apply, hh,
     LinearMap.id_comp] at hP
-  exact (LinearMap.congr_fun hP x).symm
+  exact (LinearMap.congr_fun hP x).symm.trans (LinearMap.liftBaseChangeEquiv_symm_apply S .id x)
 
 /-- The maps `toBaseChange` are transitive for a tower `S → T → U`. -/
 theorem toBaseChange_trans (U : Type*) [CommRing U] [Algebra R U] [Algebra S U] [Algebra T U]
@@ -334,7 +336,9 @@ theorem toBaseChange_trans (U : Type*) [CommRing U] [Algebra R U] [Algebra S U] 
     toBaseChange R S U x = AlgebraTensorModule.cancelBaseChange S T U U _
       ((toBaseChange R S T).baseChange U (toBaseChange R T U x)) := by
   have : IsScalarTower R S U := .to₁₂₄ R S T U
-  let h := TensorProduct.mk S U (Algebra.H1DualCotangentComplex R S) 1
+  -- The map `x ↦ 1 ⊗ x`, whose extension to `U ⊗[S] H¹(L^∨)` is the identity.
+  let h : Algebra.H1DualCotangentComplex R S →ₗ[S] U ⊗[S] Algebra.H1DualCotangentComplex R S :=
+    (LinearMap.liftBaseChangeEquiv U).symm .id
   obtain ⟨y, hy⟩ :=
     ((Generators.self R S).toExtension.coeffH1CotangentEquivHom U _).surjective h
   -- Compute the pairing with the image of `y` for `U` directly, and through its image for `T`.

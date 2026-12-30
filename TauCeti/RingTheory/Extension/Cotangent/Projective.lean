@@ -22,10 +22,10 @@ Let `S` be an `R`-algebra of finite type. This file studies the condition that t
 `I/I²` of a formally smooth presentation `P → S` of finite type with kernel `I` is finite projective
 over `S`. The condition does not depend on the presentation, because the conormal module of one
 formally smooth presentation `Q` is a direct summand of the sum of the conormal module of another
-one and `S ⊗[Q] Ω[Q⁄R]` (`Algebra.Extension.exists_comp_eq_id_of_formallySmooth`). For the same
-reason, it then holds for every formally smooth presentation `Q` such that `S ⊗[Q] Ω[Q⁄R]` is
-finite, for instance if `Q` is essentially of finite type. It is local on `Spec S`, it passes from
-`S` to a smooth `S`-algebra, and it holds for syntomic algebras.
+one and `S ⊗[Q] Ω[Q⁄R]` (`Algebra.Extension.Cotangent.exists_comp_eq_id_of_formallySmooth`). For
+the same reason, it then holds for every formally smooth presentation `Q` such that
+`S ⊗[Q] Ω[Q⁄R]` is finite, for instance if `Q` is essentially of finite type. It is local on
+`Spec S`, it passes from `S` to a smooth `S`-algebra, and it holds for syntomic algebras.
 
 ## Main definitions
 
@@ -87,7 +87,7 @@ theorem finite_and_projective_cotangent_of_span_eq_top (Q : Extension.{w} R S)
         have : IsStandardSmooth Q.Ring E.Ring := hE
         infer_instance
     obtain ⟨P, _, _, _⟩ := h g
-    exact ⟨E, q, hq, P.finite_cotangent_of_formallySmooth E,
+    exact ⟨E, q, hq, P.finite_cotangent_of_finite E,
       P.projective_cotangent_of_projective E⟩
   choose E q hq _ _ using key
   have (g : s) : IsLocalizedModule (.powers g.val) (Cotangent.map (q g)) :=
@@ -148,7 +148,7 @@ theorem HasFiniteProjectiveConormal.finite_and_projective_cotangent
     [Module.Finite S Q.CotangentSpace] :
     Module.Finite S Q.Cotangent ∧ Projective S Q.Cotangent := by
   obtain ⟨P, _, _, _, _⟩ := h.exists_extension
-  exact ⟨P.finite_cotangent_of_formallySmooth Q, P.projective_cotangent_of_projective Q⟩
+  exact ⟨P.finite_cotangent_of_finite Q, P.projective_cotangent_of_projective Q⟩
 
 variable {R S} in
 /-- An algebra with finite projective conormal module is of finite type. -/
@@ -164,7 +164,7 @@ theorem HasFiniteProjectiveConormal.of_extension (P : Extension.{w} R S) [Formal
     [FiniteType R S] [Module.Finite S P.Cotangent] [Projective S P.Cotangent] :
     HasFiniteProjectiveConormal R S := by
   obtain ⟨Q, _, _⟩ := FiniteType.exists_extension_formallySmooth R S
-  exact ⟨Q, ‹_›, ‹_›, P.finite_cotangent_of_formallySmooth Q,
+  exact ⟨Q, ‹_›, ‹_›, P.finite_cotangent_of_finite Q,
     P.projective_cotangent_of_projective Q⟩
 
 /-- A syntomic algebra has finite projective conormal module. -/

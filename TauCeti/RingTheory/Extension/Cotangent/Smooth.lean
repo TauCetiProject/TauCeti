@@ -29,8 +29,8 @@ are compatible with homomorphisms of extensions
 
 For two formally smooth extensions `P → S` and `Q → S`, the conormal module of `Q` is a direct
 summand of the sum of the conormal module of `P` and `S ⊗[Q] Ω[Q⁄R]`
-(`Algebra.Extension.exists_comp_eq_id_of_formallySmooth`). So projectivity of the conormal module
-passes from `P` to `Q`, and so does finiteness if `S ⊗[Q] Ω[Q⁄R]` is finite.
+(`Algebra.Extension.Cotangent.exists_comp_eq_id_of_formallySmooth`). So projectivity of the conormal
+module passes from `P` to `Q`, and so does finiteness if `S ⊗[Q] Ω[Q⁄R]` is finite.
 
 A homomorphism of extensions `P → E` over `S → T` whose map of rings is formally smooth makes
 `T ⊗[S] (S ⊗[P] Ω[P⁄R])` a direct summand of `T ⊗[E] Ω[E⁄R]`
@@ -62,8 +62,8 @@ theorem projective_cotangent_of_formallySmooth (P : Extension R S)
 
 /-- For formally smooth presentations `P` and `Q` of `S`, the conormal module of `Q` is a direct
 summand of the sum of the conormal module of `P` and `S ⊗[Q] Ω[Q⁄R]`. -/
-theorem exists_comp_eq_id_of_formallySmooth (P : Extension.{w} R S) (Q : Extension.{w'} R S)
-    [FormallySmooth R P.Ring] [FormallySmooth R Q.Ring] :
+theorem Cotangent.exists_comp_eq_id_of_formallySmooth (P : Extension.{w} R S)
+    (Q : Extension.{w'} R S) [FormallySmooth R P.Ring] [FormallySmooth R Q.Ring] :
     ∃ (i : Q.Cotangent →ₗ[S] P.Cotangent × Q.CotangentSpace)
       (r : P.Cotangent × Q.CotangentSpace →ₗ[S] Q.Cotangent), r ∘ₗ i = LinearMap.id := by
   let a := LinearEquiv.ofBijective _ (Cotangent.map_toInfinitesimal_bijective P)
@@ -85,17 +85,17 @@ theorem exists_comp_eq_id_of_formallySmooth (P : Extension.{w} R S) (Q : Extensi
 
 /-- Finiteness of the conormal module passes from a formally smooth presentation `P` to a formally
 smooth presentation `Q` for which `S ⊗[Q] Ω[Q⁄R]` is finite. -/
-theorem finite_cotangent_of_formallySmooth (P : Extension.{w} R S) (Q : Extension.{w'} R S)
+theorem finite_cotangent_of_finite (P : Extension.{w} R S) (Q : Extension.{w'} R S)
     [FormallySmooth R P.Ring] [FormallySmooth R Q.Ring] [Module.Finite S P.Cotangent]
     [Module.Finite S Q.CotangentSpace] : Module.Finite S Q.Cotangent :=
-  have ⟨_, r, h⟩ := P.exists_comp_eq_id_of_formallySmooth Q
+  have ⟨_, r, h⟩ := Cotangent.exists_comp_eq_id_of_formallySmooth P Q
   .of_surjective r (LinearMap.surjective_of_comp_eq_id _ _ h)
 
 /-- Projectivity of the conormal module passes from one formally smooth presentation to another. -/
 theorem projective_cotangent_of_projective (P : Extension.{w} R S) (Q : Extension.{w'} R S)
     [FormallySmooth R P.Ring] [FormallySmooth R Q.Ring] [Module.Projective S P.Cotangent] :
     Module.Projective S Q.Cotangent :=
-  have ⟨i, r, h⟩ := P.exists_comp_eq_id_of_formallySmooth Q
+  have ⟨i, r, h⟩ := Cotangent.exists_comp_eq_id_of_formallySmooth P Q
   .of_split i r h
 
 /-- The inverse of `equivH1CotangentOfFormallySmooth` is induced by any homomorphism from the
