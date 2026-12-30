@@ -75,7 +75,9 @@ locally uniform convergence on the union to the pointwise limit
 (`TauCeti.tendstoLocallyUniformlyOn_iUnion_limUnder`).
 In a pseudometric space, locally uniform convergence on the traces on `s` of the balls of integer
 radii about a point is locally uniform convergence on `s`
-(`TauCeti.tendstoLocallyUniformlyOn_of_forall_ball_inter`).
+(`TauCeti.tendstoLocallyUniformlyOn_of_forall_ball_inter`). Maps between pseudometric spaces
+converge locally uniformly if, on every closed ball about a fixed point, they are eventually within
+every `ε > 0` of the limit (`TauCeti.tendstoLocallyUniformly_of_forall_eventually_dist_le`).
 
 On an open set on which the limit is continuous, locally uniform convergence is the same as
 continuous convergence at every point of the set
@@ -646,6 +648,20 @@ theorem tendstoLocallyUniformlyOn_of_forall_ball_inter {X γ : Type*} [PseudoMet
   obtain ⟨t, ht, htev⟩ := h m U hU x ⟨mem_ball.2 hm, hx⟩
   exact ⟨t, nhdsWithin_inter_of_mem (mem_nhdsWithin_of_mem_nhds
     (isOpen_ball.mem_nhds (mem_ball.2 hm))) ▸ ht, htev⟩
+
+/-- **Locally uniform convergence from error bounds on balls.** Maps `F i` from a pseudometric space
+converge to `f` locally uniformly if, for every `R > 0` and `ε > 0`, eventually `F i` is within `ε`
+of `f` on the closed ball of radius `R` about a fixed point `a`. -/
+theorem tendstoLocallyUniformly_of_forall_eventually_dist_le {X : Type*} [PseudoMetricSpace X]
+    {F : ι → X → β} {f : X → β} (a : X)
+    (h : ∀ R > 0, ∀ ε > 0, ∀ᶠ i in l, ∀ x ∈ closedBall a R, dist (F i x) (f x) ≤ ε) :
+    TendstoLocallyUniformly F f l := by
+  refine tendstoLocallyUniformlyOn_univ.1 (tendstoLocallyUniformlyOn_of_forall_ball_inter (a := a)
+    fun m ↦ (Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_).tendstoLocallyUniformlyOn)
+  filter_upwards [h (m + 1) (by positivity) (ε / 2) (half_pos hε)] with i hi x hx
+  rw [dist_comm]
+  exact (hi x (closedBall_subset_closedBall (by linarith) (ball_subset_closedBall hx.1))).trans_lt
+    (half_lt_self hε)
 
 /-- **Gluing locally uniform limits over open windows.** If `F i` converges locally uniformly on
 `Uⱼ \ Zⱼ` for every open window `Uⱼ`, then it converges locally uniformly on `(⋃ⱼ Uⱼ) \ Z` for
