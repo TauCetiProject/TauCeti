@@ -292,6 +292,11 @@ open _root_.ModularGroup
 theorem S_sq : S ^ 2 = (-1 : SL(2, ℤ)) :=
   by rw [pow_two, S_mul_S_eq]
 
+/-- The reduction of `S` modulo two is an involution, since `S² = -I` and `-1 = 1` in `ZMod 2`. -/
+theorem map_zmod_two_S_sq :
+    Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod 2)) S ^ 2 = 1 := by
+  decide +kernel
+
 /-- `S⁴ = I` in the integral modular group. -/
 theorem S_pow_four : S ^ 4 = (1 : SL(2, ℤ)) := by
   calc
