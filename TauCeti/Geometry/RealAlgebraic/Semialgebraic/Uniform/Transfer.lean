@@ -50,9 +50,9 @@ is not real closed is first carried to a real closure of `R'`
   system with parameters is a uniformly semialgebraic property of the parameters.
 * `TauCeti.exists_sign_aeval_sumElim_iff_of_forall`: a description of such solvability valid in
   every ordered real closed field of a larger universe is valid in a smaller one.
-* `TauCeti.exists_sign_eval_map_of_strictMono`: a system with coefficients in an ordered ring `K`
+* `StrictMono.exists_sign_eval_map`: a system with coefficients in an ordered ring `K`
   that is solvable in some ordered field containing `K` is solvable in every ordered real closed
-  field containing `K`; `TauCeti.exists_sign_aeval_sumElim_of_strictMono` is the form for integer
+  field containing `K`; `StrictMono.exists_sign_aeval_sumElim` is the form for integer
   systems with parameters in `K`.
 * `TauCeti.exists_sign_aeval_sumElim_comp_iff`: transfer of an integer system with parameters
   along a ring homomorphism from an ordered real closed field to an ordered field.
@@ -116,7 +116,7 @@ an ordered real closed field `R` and `j` to an ordered field `R'`. If a sign con
 finitely many integer polynomials in unknowns `κ` and in parameters `x` from `K` is solvable in
 `R'`, then it is solvable in `R`. The unknowns `κ` may be infinite in number: the polynomials
 involve only finitely many of them. -/
-theorem exists_sign_aeval_sumElim_of_strictMono {σ κ ι : Type*} [Finite ι]
+theorem _root_.StrictMono.exists_sign_aeval_sumElim {σ κ ι : Type*} [Finite ι]
     {i : K →+* R} (hi : StrictMono i) {j : K →+* R'} (hj : StrictMono j)
     (p : ι → MvPolynomial (κ ⊕ σ) ℤ) (Φ : (ι → SignType) → Prop) (x : σ → K)
     (h : ∃ y : κ → R', Φ fun k => sign (aeval (Sum.elim y (j ∘ x)) (p k))) :
@@ -154,7 +154,7 @@ field `R` and `j` to an ordered field `R'`. If a sign condition `Φ` on finitely
 with coefficients in `K` is solvable in `R'`, with the coefficients mapped by `j`, then it is
 solvable in `R`, with the coefficients mapped by `i`. The unknowns `κ` may be infinite in number:
 the polynomials involve only finitely many of them. -/
-theorem exists_sign_eval_map_of_strictMono {κ ι : Type*} [Finite ι]
+theorem _root_.StrictMono.exists_sign_eval_map {κ ι : Type*} [Finite ι]
     {i : K →+* R} (hi : StrictMono i) {j : K →+* R'} (hj : StrictMono j)
     (p : ι → MvPolynomial κ K) (Φ : (ι → SignType) → Prop)
     (h : ∃ y : κ → R', Φ fun k => sign (eval y ((p k).map j))) :
@@ -162,7 +162,7 @@ theorem exists_sign_eval_map_of_strictMono {κ ι : Type*} [Finite ι]
   -- The values of the images of `p k` are values of its integer model `p₀ k`.
   choose p₀ hp₀ using fun k ↦ (p k).exists_aeval_X_C_eq
   simp only [← hp₀, eval_map_aeval_X_C] at h ⊢
-  exact exists_sign_aeval_sumElim_of_strictMono hi hj p₀ Φ id h
+  exact StrictMono.exists_sign_aeval_sumElim hi hj p₀ Φ id h
 
 end CommonSubring
 
@@ -181,7 +181,7 @@ theorem exists_sign_aeval_sumElim_comp_iff {σ κ ι : Type*} [Finite ι] (f : R
     (∃ y : κ → R', Φ fun i => sign (aeval (Sum.elim y (f ∘ x)) (p i))) ↔
       ∃ y : κ → R, Φ fun i => sign (aeval (Sum.elim y x) (p i)) := by
   constructor
-  · simpa only [RingHom.coe_id, Function.id_comp] using exists_sign_aeval_sumElim_of_strictMono
+  · simpa only [RingHom.coe_id, Function.id_comp] using StrictMono.exists_sign_aeval_sumElim
       (i := RingHom.id R) strictMono_id f.strictMono_of_isRealClosed p Φ x
   · -- `f` preserves signs, since it is strictly monotone.
     rintro ⟨y, hy⟩
@@ -200,7 +200,7 @@ theorem exists_sign_eval_map_iff {κ ι : Type*} [Finite ι] (f : R →+* R')
     (∃ y : κ → R', Φ fun i => sign (eval y ((p i).map f))) ↔
       ∃ y : κ → R, Φ fun i => sign (eval y (p i)) := by
   constructor
-  · simpa only [map_id] using exists_sign_eval_map_of_strictMono
+  · simpa only [map_id] using StrictMono.exists_sign_eval_map
       (i := RingHom.id R) strictMono_id f.strictMono_of_isRealClosed p Φ
   · -- `f` preserves signs, since it is strictly monotone.
     rintro ⟨y, hy⟩
@@ -222,7 +222,7 @@ theorem exists_sign_aeval_iff_of_isRealClosed (R : Type u) (R' : Type v) [Field 
   have hR : StrictMono (Int.castRingHom R) := Int.cast_strictMono
   have hR' : StrictMono (Int.castRingHom R') := Int.cast_strictMono
   simp only [aeval_def, algebraMap_int_eq, ← eval_map]
-  exact ⟨exists_sign_eval_map_of_strictMono hR' hR p Φ,
-    exists_sign_eval_map_of_strictMono hR hR' p Φ⟩
+  exact ⟨StrictMono.exists_sign_eval_map hR' hR p Φ,
+    StrictMono.exists_sign_eval_map hR hR' p Φ⟩
 
 end TauCeti

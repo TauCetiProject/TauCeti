@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.FieldTheory.IsRealClosed.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
+public import TauCeti.FieldTheory.RealClosure.OrderExtension
 import Mathlib.Topology.Algebra.MvPolynomial
 import TauCeti.Algebra.Order.Ring.Ordering.Space
 import TauCeti.Algebra.Ring.Semireal
@@ -69,7 +70,39 @@ public section
 
 namespace TauCeti.MvPolynomial
 
-open _root_.MvPolynomial
+open _root_.MvPolynomial RealClosure
+
+section Subfield
+
+variable {σ K R F : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+  [Field R] [LinearOrder R] [IsStrictOrderedRing R] [Field F] [Algebra (MvPolynomial σ K) F]
+  {f : MvPolynomial σ K} {i : K →+* R}
+
+/-- Let `K` be an ordered field with an order embedding `i` in an ordered real closed field `R`, and
+let `F` be a field that is an algebra over the polynomials over `K`, for instance the field of
+rational functions. If a polynomial over `K` is nonnegative at every point with coordinates in `R`,
+then its image in `F` is a finite sum of squares with nonnegative weights from `K`. -/
+theorem _root_.StrictMono.algebraMap_mem_extensionCone_of_forall_eval₂_nonneg [IsRealClosed R]
+    (hi : StrictMono i) (hf : ∀ x : σ → R, 0 ≤ eval₂ i x f) :
+    algebraMap (MvPolynomial σ K) F f ∈
+      extensionCone ((algebraMap (MvPolynomial σ K) F).comp C) := by
+  let φ : K →+* F := (algebraMap (MvPolynomial σ K) F).comp C
+  have : NeZero (2 : F) := NeZero.nat_of_injective (n := 2) φ.injective
+  refine (OrderingSpace.mem_iff_forall_mem_cone (φ.sumSq_le_extensionCone)).2 fun P hP ↦ ?_
+  let := P.linearOrder
+  have := P.isStrictOrderedRing_linearOrder
+  have hφ : StrictMono φ :=
+    φ.strictMono_of_extensionCone_nonneg fun x hx ↦ P.linearOrder_nonneg_iff.2 (hP hx)
+  rw [← P.linearOrder_nonneg_iff]
+  by_contra! h
+  -- The images of the variables form a point at which `f` takes the value `algebraMap _ F f`.
+  have hgen : eval (algebraMap (MvPolynomial σ K) F ∘ X) (f.map φ) = algebraMap _ F f := by
+    simp only [φ, eval_map, RingHom.eval₂_comp_C_comp_X]
+  obtain ⟨x, hx⟩ := hi.exists_sign_eval_map hφ (fun _ : Unit ↦ f) (· () = -1)
+    ⟨_, sign_eq_neg_one_iff.2 (hgen.trans_lt h)⟩
+  exact (hf x).not_gt (eval_map i x f ▸ sign_eq_neg_one_iff.1 hx)
+
+end Subfield
 
 variable {σ R F : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R] {f : MvPolynomial σ R}
 
@@ -80,19 +113,10 @@ squares. -/
 theorem isSumSq_algebraMap_of_forall_eval_nonneg [IsRealClosed R] [Field F]
     [Algebra (MvPolynomial σ R) F] (hf : ∀ x, 0 ≤ eval x f) :
     IsSumSq (algebraMap (MvPolynomial σ R) F f) := by
-  let φ : R →+* F := (algebraMap (MvPolynomial σ R) F).comp C
-  have : NeZero (2 : F) := NeZero.nat_of_injective (n := 2) φ.injective
-  refine OrderingSpace.isSumSq_iff_forall_mem_cone.2 fun P ↦ ?_
-  let := P.linearOrder
-  have := P.isStrictOrderedRing_linearOrder
-  rw [← P.linearOrder_nonneg_iff]
-  by_contra! h
-  -- The images of the variables form a point at which `f` takes the value `algebraMap _ F f`.
-  have hgen : eval (algebraMap (MvPolynomial σ R) F ∘ X) (f.map φ) = algebraMap _ F f := by
-    simp only [φ, eval_map, RingHom.eval₂_comp_C_comp_X]
-  obtain ⟨x, hx⟩ := (exists_sign_eval_map_iff φ (fun _ : Unit ↦ f) (· () = -1)).1
-    ⟨_, sign_eq_neg_one_iff.2 (hgen.trans_lt h)⟩
-  exact (hf x).not_gt (sign_eq_neg_one_iff.1 hx)
+  refine RingHom.isSumSq_of_mem_extensionCone ((algebraMap (MvPolynomial σ R) F).comp C)
+    (fun _ ha ↦ (IsSquare.of_nonneg ha).isSumSq.map _) ?_
+  exact StrictMono.algebraMap_mem_extensionCone_of_forall_eval₂_nonneg
+    (i := RingHom.id R) strictMono_id (by simpa only [eval₂_id] using hf)
 
 /-- Over an ordered field, if `h ^ 2 * f` is a sum of squares of polynomials for some polynomial
 `h ≠ 0`, then `f` is nonnegative at every point. -/

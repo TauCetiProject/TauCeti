@@ -19,7 +19,7 @@ The `extensionCone` namespace groups membership, evaluation, and order-extension
 
 The members of the cone are the finite sums `∑ cᵢ rᵢ²` with positive `cᵢ` in the base
 (`mem_extensionCone_iff_exists_sum`). If nonnegative base elements become sums of squares in the
-extension, the members of the cone are sums of squares (`extensionCone.isSumSq`).
+extension, the members of the cone are sums of squares (`RingHom.isSumSq_of_mem_extensionCone`).
 -/
 
 public section
@@ -72,7 +72,8 @@ theorem extensionCone.mul_self_mem (f : K →+* L) (x : L) : x * x ∈ extension
   extensionCone.weightedSquares_subset f ⟨1, zero_le_one, x, by simp [pow_two]⟩
 
 /-- Sums of squares in the extension belong to the extension cone. -/
-theorem extensionCone.sumSq_le (f : K →+* L) : Subsemiring.sumSq L ≤ extensionCone f := by
+theorem _root_.RingHom.sumSq_le_extensionCone (f : K →+* L) :
+    Subsemiring.sumSq L ≤ extensionCone f := by
   rw [← Subsemiring.closure_isSquare, Subsemiring.closure_le]
   rintro _ ⟨y, rfl⟩
   exact extensionCone.mul_self_mem f y
@@ -137,7 +138,8 @@ theorem extensionCone.map_nonneg {M : Type*} [AddCommMonoid M] [Preorder M]
 
 /-- If the images of the nonnegative elements of the base are sums of squares, then every element of
 the generated cone is a sum of squares. -/
-theorem extensionCone.isSumSq (f : K →+* L) (hf : ∀ a, 0 ≤ a → IsSumSq (f a)) {x : L}
+theorem _root_.RingHom.isSumSq_of_mem_extensionCone (f : K →+* L)
+    (hf : ∀ a, 0 ≤ a → IsSumSq (f a)) {x : L}
     (hx : x ∈ extensionCone f) : IsSumSq x := by
   rw [← Subsemiring.mem_sumSq]
   refine (extensionCone.le_iff f).2 (fun y hy ↦ ?_) hx
@@ -148,9 +150,9 @@ end CommSemiring
 
 /-- If every element of the generated cone is nonnegative, then the embedding of the base field is
 strictly monotone. -/
-theorem extensionCone.strictMono [Field K] [PartialOrder K] [IsOrderedRing K] [Field L]
-    [PartialOrder L] [IsOrderedRing L] (f : K →+* L) (hf : ∀ x ∈ extensionCone f, 0 ≤ x) :
-    StrictMono f :=
+theorem _root_.RingHom.strictMono_of_extensionCone_nonneg [Field K] [PartialOrder K]
+    [IsOrderedRing K] [CommRing L] [Nontrivial L] [PartialOrder L] [IsOrderedAddMonoid L]
+    (f : K →+* L) (hf : ∀ x ∈ extensionCone f, 0 ≤ x) : StrictMono f :=
   ((monotone_iff_map_nonneg f).2 fun _ hx ↦
     hf _ (extensionCone.map_mem_of_nonneg f hx)).strictMono_of_injective f.injective
 
@@ -176,13 +178,10 @@ theorem extensionCone.exists_linearOrder_iff [Field K] [PartialOrder K] [IsOrder
     norm_num at this
   · intro h
     have hpre : (extensionCone f).IsPreordering :=
-      { mem_of_isSquare := by
-          rintro x ⟨y, rfl⟩
-          exact extensionCone.mul_self_mem f y
-        neg_one_notMem := h }
+      .of_sumSq_le f.sumSq_le_extensionCone h
     obtain ⟨o, ho, hP⟩ := hpre.exists_linearOrder
     let := o
-    exact ⟨o, ho, extensionCone.strictMono f hP⟩
+    exact ⟨o, ho, f.strictMono_of_extensionCone_nonneg hP⟩
 
 /-- Adjoining a square root of a nonnegative element does not force a sum of weighted
 squares to equal `-1`. -/
