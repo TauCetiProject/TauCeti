@@ -38,7 +38,8 @@ globally Lipschitz. When none of these holds it fails in general: in the plane, 
 `u = -log |z|` has the locally integrable weak derivative `-z / |z|²` near `0`, but for
 `g = exp (2 ·)` the composition `g ∘ u = |z|⁻²` is not even locally integrable there. Continuity
 also matters for the `W^{1,p}` form: for `p = 4/3` the function `u = |z|^{-2/5}` lies in
-`W^{1,4/3}` near `0`, but `u²` does not, since its derivative has size `|z|^{-9/5}` and `(9/5)(4/3) > 2`.
+`W^{1,4/3}` near `0`, but `u²` does not, since its derivative has size `|z|^{-9/5}` and
+`(9/5)(4/3) > 2`.
 
 ## Proof
 
