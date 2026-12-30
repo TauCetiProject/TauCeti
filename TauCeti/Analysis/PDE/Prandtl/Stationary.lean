@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import TauCeti.Analysis.Calculus.IteratedFDeriv.NormalDilationMap
 import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
@@ -126,11 +127,16 @@ theorem congr (h : IsStationaryPrandtlSolution ν dpE D w) {w' : ℝ × ℝ → 
   · rw [(hx hz).deriv_eq, (hV hz).deriv_eq, h.divergence z hz]
 
 /-- **Rescaling the normal variable.** If `(U, V)` solves the stationary Prandtl equations with
-viscosity `ν`, then `(U(x, c Y), V(x, c Y) / c)` solves them with viscosity `ν / c²` and the same
-outer pressure gradient. -/
+viscosity `ν`, then its normal dilation `(U(x, c Y), V(x, c Y) / c)` solves them with viscosity
+`ν / c²` and the same outer pressure gradient. -/
 theorem rescale (h : IsStationaryPrandtlSolution ν dpE D w) {c : ℝ} (hc : c ≠ 0) :
     IsStationaryPrandtlSolution (ν / c ^ 2) dpE ((fun z : ℝ × ℝ ↦ (z.1, c * z.2)) ⁻¹' D)
+      (normalDilationMap w c) := by
+  have hdil : normalDilationMap w c =
       fun z ↦ ((w (z.1, c * z.2)).1, (w (z.1, c * z.2)).2 / c) := by
+    funext z
+    rw [normalDilationMap_apply, smul_eq_mul, smul_eq_mul, inv_mul_eq_div]
+  rw [hdil]
   have hφ : ContDiff ℝ 1 fun z : ℝ × ℝ ↦ (z.1, c * z.2) := by fun_prop
   have hw : ContDiffOn ℝ 1 (fun z : ℝ × ℝ ↦ w (z.1, c * z.2))
       ((fun z : ℝ × ℝ ↦ (z.1, c * z.2)) ⁻¹' D) :=
@@ -178,11 +184,12 @@ theorem snd_eq_sub_intervalIntegral (h : IsStationaryPrandtlSolution ν dpE D w)
 end IsStationaryPrandtlSolution
 
 /-- **Reduction to viscosity one.** For `ν > 0`, the variables `Y = y / √ν` and `V' = V / √ν`
-convert the stationary Prandtl equations with viscosity `ν` into those with viscosity one. -/
+convert the stationary Prandtl equations with viscosity `ν` into those with viscosity one: the
+velocity becomes the normal dilation `(U(x, √ν Y), V(x, √ν Y) / √ν)`. -/
 theorem isStationaryPrandtlSolution_iff_viscosity_one (hν : 0 < ν) :
     IsStationaryPrandtlSolution ν dpE D w ↔
       IsStationaryPrandtlSolution 1 dpE ((fun z : ℝ × ℝ ↦ (z.1, √ν * z.2)) ⁻¹' D)
-        fun z ↦ ((w (z.1, √ν * z.2)).1, (w (z.1, √ν * z.2)).2 / √ν) := by
+        (normalDilationMap w √ν) := by
   have hs : √ν ≠ 0 := (Real.sqrt_pos.2 hν).ne'
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · simpa only [Real.sq_sqrt hν.le, div_self hν.ne'] using h.rescale hs
