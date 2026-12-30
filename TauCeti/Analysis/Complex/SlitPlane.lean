@@ -15,6 +15,7 @@ import TauCeti.Algebra.Field.LinearFractional
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.Normed.Module.Connected
+import TauCeti.Basic.Complex.PartialFractions
 import TauCeti.LinearAlgebra.Complex.Finrank
 
 /-!
@@ -65,6 +66,12 @@ particular about `0`), and preconnected, and is preserved under scaling by `[0, 
 every `m`, the pullback `{z : ℂ | 1 - z ^ m ∈ slitPlane}` is open, star-convex about `0`, and
 connected for `0 < m`. By the identity theorem, two functions analytic on the principal cut plane
 that agree on the open unit disc agree on all of it, and likewise on each such pullback.
+Functions on the principal cut plane are studied near the tip `z = 1` of the cut through
+`w = 1 - z`, which maps the cut-plane neighbourhood of `1` to the slit-plane neighbourhood of `0`
+(`Complex.tendsto_one_sub_nhdsWithin_setOf_one_sub_mem_slitPlane`). The real limit `x → 1⁻` takes
+place inside that cut-plane neighbourhood
+(`Complex.tendsto_ofReal_nhdsLT_one_nhdsWithin_setOf_one_sub_mem_slitPlane`), so limits along it
+specialise to real ones.
 The plane `slitPlane ∩ {z | 1 - z ∈ slitPlane}`, cut along both `(-∞, 0]` and `[1, ∞)`, is
 star-convex about `1/2`, hence preconnected, and two functions analytic on it that agree on
 `ball 0 1 ∩ ball 1 1` agree on all of it.
@@ -95,6 +102,12 @@ star-convex about every negative real, hence connected.
 * `Complex.closedBall_one_subset_slitPlane_iff`
 * `Complex.conj_mem_slitPlane`, `Complex.inv_mem_slitPlane_iff`,
   `Complex.mem_slitPlane_iff_add_ofReal_ne_zero`
+* `Complex.ofReal_add_mul_I_mem_slitPlane_iff`, `Complex.ofReal_sub_mul_I_mem_slitPlane_iff`,
+  `Complex.neg_I_mul_ofReal_add_mul_I_mem_slitPlane_iff`,
+  `Complex.neg_I_mul_ofReal_sub_mul_I_mem_slitPlane_iff`: when `t ± ia` and `−i (t ± ia)` lie in
+  the slit plane, for real `t`
+* `Complex.sq_add_sq_ne_zero_of_mem_slitPlane`: `a² + t² ≠ 0` when some multiples `c (t ± ia)` lie
+  in the slit plane
 * `Complex.one_sub_mem_slitPlane_of_neg_mem_slitPlane`,
   `Complex.one_sub_inv_mem_slitPlane_of_neg_mem_slitPlane`: for `-z` in the slit plane, so are
   `1 - z` and `1 - z⁻¹`
@@ -114,6 +127,9 @@ star-convex about every negative real, hence connected.
   `Complex.starConvex_ofReal_setOf_one_sub_mem_slitPlane`,
   `Complex.starConvex_zero_setOf_one_sub_mem_slitPlane`,
   `Complex.isPreconnected_setOf_one_sub_mem_slitPlane`
+* `Complex.tendsto_one_sub_nhdsWithin_setOf_one_sub_mem_slitPlane`,
+  `Complex.tendsto_ofReal_nhdsLT_one_nhdsWithin_setOf_one_sub_mem_slitPlane`: limits at `1` in the
+  cut plane
 * `Complex.eqOn_setOf_one_sub_mem_slitPlane_of_eqOn_ball`: the identity theorem on the cut plane
 * `Complex.isPreconnected_slitPlane_inter_setOf_one_sub_mem_slitPlane`,
   `Complex.eqOn_slitPlane_inter_setOf_one_sub_mem_slitPlane_of_eqOn_ball_inter_ball`: the plane cut
@@ -592,6 +608,36 @@ theorem inv_mem_slitPlane_iff {z : ℂ} : z⁻¹ ∈ slitPlane ↔ z ∈ slitPla
   · have hn : 0 < normSq z := normSq_pos.mpr hz
     simp only [hz, or_false, div_pos_iff_of_pos_right hn]
 
+/-- For real `t`, the point `t + ia` lies in the slit plane iff `Im a < t` or `Re a ≠ 0`. -/
+theorem ofReal_add_mul_I_mem_slitPlane_iff {a : ℂ} {t : ℝ} :
+    t + a * I ∈ slitPlane ↔ a.im < t ∨ a.re ≠ 0 := by
+  simp [mem_slitPlane_iff]
+
+/-- For real `t`, the point `t − ia` lies in the slit plane iff `−Im a < t` or `Re a ≠ 0`. -/
+theorem ofReal_sub_mul_I_mem_slitPlane_iff {a : ℂ} {t : ℝ} :
+    t - a * I ∈ slitPlane ↔ -a.im < t ∨ a.re ≠ 0 := by
+  simp [mem_slitPlane_iff, neg_lt_iff_pos_add]
+
+/-- For real `t`, the point `−i (t + ia) = a − it` lies in the slit plane iff `0 < Re a` or
+`Im a ≠ t`. -/
+theorem neg_I_mul_ofReal_add_mul_I_mem_slitPlane_iff {a : ℂ} {t : ℝ} :
+    -I * (t + a * I) ∈ slitPlane ↔ 0 < a.re ∨ a.im ≠ t := by
+  simp [mem_slitPlane_iff, add_neg_eq_zero]
+
+/-- For real `t`, the point `−i (t − ia) = −a − it` lies in the slit plane iff `Re a < 0` or
+`−Im a ≠ t`. -/
+theorem neg_I_mul_ofReal_sub_mul_I_mem_slitPlane_iff {a : ℂ} {t : ℝ} :
+    -I * (t - a * I) ∈ slitPlane ↔ a.re < 0 ∨ -a.im ≠ t := by
+  simp [mem_slitPlane_iff, add_neg_eq_zero]
+
+/-- `a² + t² = (t + ia)(t − ia)` does not vanish when `c (t + ia)` and `c (t − ia)` lie in the slit
+plane. -/
+theorem sq_add_sq_ne_zero_of_mem_slitPlane {a c t : ℂ} (h₁ : c * (t + a * I) ∈ slitPlane)
+    (h₂ : c * (t - a * I) ∈ slitPlane) : a ^ 2 + t ^ 2 ≠ 0 := by
+  rw [sq_add_sq_eq_mul]
+  exact mul_ne_zero (right_ne_zero_of_mul (slitPlane_ne_zero h₁))
+    (right_ne_zero_of_mul (slitPlane_ne_zero h₂))
+
 /-- `1 - z` lies in the slit plane when `-z` does. -/
 theorem one_sub_mem_slitPlane_of_neg_mem_slitPlane {z : ℂ} (hz : -z ∈ slitPlane) :
     1 - z ∈ slitPlane := by
@@ -822,6 +868,26 @@ theorem starConvex_zero_setOf_one_sub_mem_slitPlane :
 theorem isPreconnected_setOf_one_sub_mem_slitPlane :
     IsPreconnected {z : ℂ | 1 - z ∈ slitPlane} :=
   (starConvex_zero_setOf_one_sub_mem_slitPlane.isPathConnected (by simp)).isConnected.isPreconnected
+
+open Filter Topology in
+/-- The map `z ↦ 1 - z` sends the neighbourhood of `1` in the cut plane `1 - z ∈ slitPlane` to the
+neighbourhood of `0` in the slit plane. -/
+theorem tendsto_one_sub_nhdsWithin_setOf_one_sub_mem_slitPlane :
+    Tendsto (fun z : ℂ => 1 - z) (𝓝[{z | 1 - z ∈ slitPlane}] 1) (𝓝[slitPlane] 0) := by
+  refine tendsto_nhdsWithin_iff.2 ⟨?_, self_mem_nhdsWithin⟩
+  have h₁ : Tendsto (fun z : ℂ => 1 - z) (𝓝 1) (𝓝 (1 - 1)) := (continuous_sub_left 1).tendsto 1
+  rw [sub_self] at h₁
+  exact h₁.mono_left nhdsWithin_le_nhds
+
+open Filter Topology in
+/-- The real limit `x → 1⁻` takes place in the cut plane `1 - z ∈ slitPlane`. -/
+theorem tendsto_ofReal_nhdsLT_one_nhdsWithin_setOf_one_sub_mem_slitPlane :
+    Tendsto (fun x : ℝ => (x : ℂ)) (𝓝[<] 1) (𝓝[{z | 1 - z ∈ slitPlane}] 1) := by
+  refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
+  · simpa using (continuous_ofReal.tendsto (1 : ℝ)).mono_left nhdsWithin_le_nhds
+  · filter_upwards [self_mem_nhdsWithin] with x hx
+    rw [← ofReal_one, ← ofReal_sub, ofReal_mem_slitPlane]
+    exact sub_pos.mpr (Set.mem_Iio.mp hx)
 
 /-- The plane minus `0` and the ray `[1, ∞)`, `{z | z ≠ 0 ∧ 1 - z ∈ slitPlane}`, is
 path-connected: removing the point `0` from the open preconnected principal cut plane

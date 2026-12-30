@@ -9,41 +9,37 @@ public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.Valuation.Basic
 
 /-!
-# Valuations on spanned ideals
+# Valuations on spanned ideals and ideal powers
 
-If `v ≤ δ` on a generating set `s` and `v ≤ 1` on the ideal `Ideal.span s`, then
-`v ≤ δ ^ n` on `Ideal.span s ^ (n + 1)`.
+For a valuation `v : Valuation R Γ₀` on a ring `R` with values in a
+`LinearOrderedCommMonoidWithZero Γ₀`:
 
-`s` is an arbitrary `Set R`: the bound needs no finiteness. Finiteness enters only at the
-intended call site, Wedhorn's Theorem 7.10, where `δ` is chosen as the maximum of `v` over a
-*finite* generating set of an ideal of definition — a maximum that needs the set to be finite,
-whereas this bound does not.
+* If `v ≤ γ` on an ideal `I` and `v ≤ δ` on a set `s`, then `v ≤ γ * δ` on `I * Ideal.span s`
+  (`Valuation.map_le_mul_of_mem_mul_span`) and `v ≤ γ * δ ^ n` on `I * Ideal.span s ^ n`
+  (`Valuation.map_le_mul_pow_of_mem_mul_span_pow`).
+* In particular, if `v ≤ γ` on `Ideal.span s` and `v ≤ δ` on `s`, then `v ≤ γ * δ ^ n` on
+  `Ideal.span s ^ (n + 1)` (`Valuation.map_le_mul_pow_of_mem_span_pow_succ`).
+* If `v < γ` on an ideal `I`, then `v < γ ^ n` on `I ^ n` for `n ≠ 0`
+  (`Valuation.map_lt_pow_of_mem_pow`).
+* Over a commutative ring `R`, a finite set `T` contains a nonvanishing element of greatest value
+  whenever `(Ideal.span (T : Set R)).radical` contains an element of nonzero value
+  (`Valuation.exists_mem_max_ne_zero`).
 
-## Why the two hypotheses, and why the shift
-
-Both are needed and neither can be dropped. An element of `Ideal.span s ^ (n + 1)` is a sum of
-terms `c * t₀ * ⋯ * tₙ` with `tᵢ ∈ s` and the coefficient `c` **arbitrary**, so a bound on the
-generators alone says nothing: `v c` can be as large as it likes. The trick is to attach the
-coefficient to one generator — `c * t₀` lies in the ideal, so `v (c * t₀) ≤ 1` — and to bound the
-remaining `n` bare generators by `δ` each. That is exactly where the shift comes from: `n + 1`
-factors give `δ ^ n`, because one of them is spent absorbing the coefficient.
-
-It is also why the proof does not simply induct along `I ^ (n + 1) = I ^ n * I`: splitting off an
-element of `I` rather than a generator only ever yields the bound `1`, so the exponent never
-grows. Instead the power is rewritten as the span of the pointwise power `s ^ n`
-(`Submodule.span_pow`), which keeps the generators visible.
-
-A strict bound on the whole ideal, rather than on generators, needs no shift: if `v < γ` on an ideal
-`I`, then `v < γ ^ n` on `I ^ n` for `n ≠ 0`.
-
-A finite set also contains a nonvanishing element of greatest value whenever the radical
-of its span contains an element of nonzero value. This maximum needs no bound on the ideal.
+In `Valuation.map_le_mul_pow_of_mem_span_pow_succ`, `s` is an arbitrary `Set R`: the bound needs
+no finiteness. Both the bound on `Ideal.span s` and the bound on `s` are necessary because elements
+of `Ideal.span s ^ (n + 1)` involve arbitrary ring coefficients `c` whose value `v c` may be
+unbounded; absorbing `c` into one generator leaves `n` bare generator factors bounded by `δ`,
+producing `γ * δ ^ n` rather than `δ ^ (n + 1)`. Finiteness enters only at call sites such as
+Wedhorn's Theorem 7.10, where `δ` is chosen as the maximum of `v` over a finite generating set of
+an ideal of definition.
 
 ## Main results
 
-* `Valuation.map_le_pow_of_mem_span_pow_succ`
+* `Valuation.map_le_mul_of_mem_mul_span`
+* `Valuation.map_le_mul_pow_of_mem_mul_span_pow`
+* `Valuation.map_le_mul_pow_of_mem_span_pow_succ`
 * `Valuation.map_lt_pow_of_mem_pow`
-* `Valuation.exists_mem_max_restrict_ne_zero`
+* `Valuation.exists_mem_max_ne_zero`
 
 ## References
 
@@ -54,84 +50,102 @@ public section
 
 namespace Valuation
 
-open scoped Pointwise
+variable {R : Type*} {Γ₀ : Type*} [LinearOrderedCommMonoidWithZero Γ₀]
 
-variable {R : Type*} [CommRing R] {Γ₀ : Type*} [LinearOrderedCommMonoidWithZero Γ₀]
-  (v : Valuation R Γ₀) {s : Set R} {δ : Γ₀}
+section Ring
 
-/-- The engine of `map_le_pow_of_mem_span_pow_succ`: for `y` in the span of the `n`-fold pointwise
-power of `s` and `r` in the ideal, `v (r * y) ≤ δ ^ n`. -/
-private theorem map_mul_le_pow_of_mem_span_pow (hs : ∀ t ∈ s, v t ≤ δ)
-    (h1 : ∀ a ∈ Ideal.span s, v a ≤ 1) (n : ℕ) :
-    ∀ y ∈ Ideal.span (s ^ n), ∀ r ∈ Ideal.span s, v (r * y) ≤ δ ^ n := by
-  induction n with
-  | zero => intro y _ r hr; simpa using h1 _ (Ideal.mul_mem_right y _ hr)
+variable [Ring R] (v : Valuation R Γ₀)
+
+/-- If `v ≤ γ` on an ideal `I` and `v ≤ δ` on a set `s`, then `v ≤ γ * δ` on
+`I * Ideal.span s`. -/
+theorem map_le_mul_of_mem_mul_span {I : Ideal R} {s : Set R} {γ δ : Γ₀}
+    (hI : ∀ a ∈ I, v a ≤ γ) (hs : ∀ t ∈ s, v t ≤ δ) {a : R}
+    (ha : a ∈ I * Ideal.span s) : v a ≤ γ * δ := by
+  refine Submodule.mul_induction_on ha (fun r hr y hy ↦ ?_) fun _ _ hx hy ↦ v.map_add_le hx hy
+  induction hy using Submodule.span_induction generalizing r with
+  | mem t ht =>
+    rw [map_mul]
+    exact mul_le_mul' (hI r hr) (hs t ht)
+  | zero => simp
+  | add y₁ y₂ _ _ ih₁ ih₂ =>
+    rw [mul_add]
+    exact v.map_add_le (ih₁ r hr) (ih₂ r hr)
+  | smul c y _ ih =>
+    have h : v (r * (c • y)) = v (c * r * y) := by
+      simp only [smul_eq_mul, map_mul]
+      ac_rfl
+    rw [h]
+    exact ih (c * r) (I.smul_mem c hr)
+
+/-- If `v ≤ γ` on an ideal `I` and `v ≤ δ` on a set `s`, then `v ≤ γ * δ ^ n` on
+`I * Ideal.span s ^ n`. -/
+theorem map_le_mul_pow_of_mem_mul_span_pow {I : Ideal R} {s : Set R} {γ δ : Γ₀}
+    (hI : ∀ a ∈ I, v a ≤ γ) (hs : ∀ t ∈ s, v t ≤ δ) {n : ℕ} {a : R}
+    (ha : a ∈ I * Ideal.span s ^ n) : v a ≤ γ * δ ^ n := by
+  induction n generalizing a with
+  | zero =>
+    rw [pow_zero, mul_one]
+    rw [Submodule.pow_zero] at ha
+    refine Submodule.mul_induction_on ha (fun r hr c _ ↦ ?_) fun _ _ hx hy ↦ v.map_add_le hx hy
+    have h : v (r * c) = v (c * r) := by rw [map_mul, map_mul, mul_comm]
+    rw [h]
+    exact hI _ (I.smul_mem c hr)
   | succ n ih =>
-    intro y hy
-    induction hy using Submodule.span_induction with
-    | mem q hq =>
-      obtain ⟨q', hq', t, ht, rfl⟩ := Set.mem_mul.mp (by rwa [pow_succ] at hq)
-      intro r hr
-      rw [← mul_assoc, map_mul, pow_succ]
-      exact mul_le_mul' (ih _ (Ideal.subset_span hq') r hr) (hs t ht)
-    | zero => intro r _; simp
-    | add y₁ y₂ _ _ ih₁ ih₂ =>
-      intro r hr
-      rw [mul_add]
-      exact v.map_add_le (ih₁ r hr) (ih₂ r hr)
-    | smul c y _ ih' =>
-      intro r hr
-      rw [smul_eq_mul, ← mul_assoc]
-      exact ih' _ (Ideal.mul_mem_right c _ hr)
+    rw [pow_succ, ← mul_assoc]
+    rw [Submodule.pow_succ, ← mul_assoc] at ha
+    exact v.map_le_mul_of_mem_mul_span (fun _ hx ↦ ih hx) hs ha
 
-/-- **A valuation on a power of a span.** If `v ≤ δ` on a generating set `s` and `v ≤ 1` on
-`Ideal.span s`, then `v ≤ δ ^ n` on `Ideal.span s ^ (n + 1)`.
+/-- **A valuation on a power of a span.** If `v ≤ γ` on `Ideal.span s` and `v ≤ δ` on `s`, then
+`v ≤ γ * δ ^ n` on `Ideal.span s ^ (n + 1)`.
 
-One of the `n + 1` factors is spent absorbing the arbitrary coefficient, which is why the exponent
-on the right is `n` and not `n + 1`; see the module docstring. -/
-theorem map_le_pow_of_mem_span_pow_succ (hs : ∀ t ∈ s, v t ≤ δ)
-    (h1 : ∀ a ∈ Ideal.span s, v a ≤ 1) {n : ℕ} {a : R}
-    (ha : a ∈ Ideal.span s ^ (n + 1)) : v a ≤ δ ^ n := by
-  have hspan : Ideal.span s ^ n = Ideal.span (s ^ n) := Submodule.span_pow s n
-  rw [pow_succ', hspan] at ha
-  refine Submodule.mul_induction_on ha (fun r hr y hy ↦ ?_) fun x y hx hy ↦ ?_
-  · exact v.map_mul_le_pow_of_mem_span_pow hs h1 n y hy r hr
-  · exact v.map_add_le hx hy
+One of the `n + 1` factors absorbs the arbitrary ring coefficient, which is why the bound is
+`γ * δ ^ n` rather than `δ ^ (n + 1)`. -/
+theorem map_le_mul_pow_of_mem_span_pow_succ {s : Set R} {γ δ : Γ₀}
+    (hI : ∀ a ∈ Ideal.span s, v a ≤ γ) (hs : ∀ t ∈ s, v t ≤ δ) {n : ℕ} {a : R}
+    (ha : a ∈ Ideal.span s ^ (n + 1)) : v a ≤ γ * δ ^ n := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · rw [pow_zero, mul_one]
+    rw [Submodule.pow_one] at ha
+    exact hI a ha
+  · rw [Submodule.pow_succ' _ hn] at ha
+    exact v.map_le_mul_pow_of_mem_mul_span_pow hI hs ha
 
 /-- If a valuation is less than `γ` on an ideal `I`, then it is less than `γ ^ n` on `I ^ n`, for
 `n ≠ 0`. -/
 theorem map_lt_pow_of_mem_pow {I : Ideal R} {γ : Γ₀}
     (hI : ∀ a ∈ I, v a < γ) {n : ℕ} (hn : n ≠ 0) {y : R} (hy : y ∈ I ^ n) : v y < γ ^ n := by
   induction n, Nat.one_le_iff_ne_zero.mpr hn using Nat.le_induction generalizing y with
-  | base => simpa using hI y (by simpa using hy)
+  | base =>
+    rw [Submodule.pow_one] at hy
+    rw [pow_one]
+    exact hI y hy
   | succ n hn ih =>
-    rw [pow_succ] at hy
-    induction hy using Submodule.mul_induction_on' with
-    | mem_mul_mem a ha b hb =>
-      rw [map_mul, pow_succ]
-      exact mul_lt_mul'' (ih (by omega) ha) (hI b hb) zero_le zero_le
-    | add a _ b _ ha hb => exact v.map_add_lt ha hb
+    rw [Submodule.pow_succ] at hy
+    refine Submodule.mul_induction_on hy (fun a ha b hb ↦ ?_) fun _ _ ↦ v.map_add_lt
+    rw [map_mul, pow_succ]
+    exact mul_lt_mul'' (ih (by omega) ha) (hI b hb) zero_le zero_le
+
+end Ring
+
+section CommRing
+
+variable [CommRing R] (v : Valuation R Γ₀)
 
 /-- A finite set has a nonvanishing element of greatest value if the radical of its span
 contains an element of nonzero value. -/
-theorem exists_mem_max_restrict_ne_zero {A Γ : Type*} [CommRing A]
-    [LinearOrderedCommGroupWithZero Γ] {v : Valuation A Γ} {T : Finset A} {a₀ : A}
-    (ha₀ : a₀ ∈ (Ideal.span (T : Set A)).radical) (ha₀0 : v a₀ ≠ 0) :
-    ∃ t₀ ∈ T, v t₀ ≠ 0 ∧ ∀ t ∈ T, v.restrict t ≤ v.restrict t₀ := by
-  have hsupp : ¬ ∀ t ∈ T, t ∈ v.supp := by
-    intro hall
-    have hspan : Ideal.span (T : Set A) ≤ v.supp := Ideal.span_le.mpr hall
-    have ha₀supp := (inferInstance : v.supp.IsPrime).radical_le_iff.mpr hspan ha₀
-    exact ha₀0 ((v.mem_supp_iff _).mp ha₀supp)
-  have hTne : T.Nonempty := by
-    rcases T.eq_empty_or_nonempty with rfl | hne'
-    · exact absurd (by simp) hsupp
-    · exact hne'
-  obtain ⟨t₀, ht₀T, ht₀max⟩ := T.exists_max_image (fun t ↦ v.restrict t) hTne
-  refine ⟨t₀, ht₀T, fun hz ↦ hsupp fun t ht ↦ ?_, ht₀max⟩
-  rw [v.mem_supp_iff]
-  have hle : v.restrict t ≤ v.restrict t₀ := ht₀max t ht
-  rw [v.restrict_eq_zero_iff.mpr hz] at hle
-  exact v.restrict_eq_zero_iff.mp (le_antisymm hle zero_le)
+theorem exists_mem_max_ne_zero {T : Finset R} {a₀ : R}
+    (ha₀ : a₀ ∈ (Ideal.span (T : Set R)).radical) (ha₀0 : v a₀ ≠ 0) :
+    ∃ t₀ ∈ T, v t₀ ≠ 0 ∧ ∀ t ∈ T, v t ≤ v t₀ := by
+  have hne : ∃ t ∈ T, v t ≠ 0 := by
+    by_contra! h
+    obtain ⟨n, hn⟩ := Ideal.mem_radical_iff.mp ha₀
+    have hmem : a₀ ^ n ∈ v.supp :=
+      Ideal.span_le.mpr (fun t ht ↦ (v.mem_supp_iff t).mpr (h t (Finset.mem_coe.mp ht))) hn
+    exact pow_ne_zero n ha₀0 ((v.map_pow a₀ n).symm.trans ((v.mem_supp_iff _).mp hmem))
+  obtain ⟨t₁, ht₁T, ht₁0⟩ := hne
+  obtain ⟨t₀, ht₀T, ht₀max⟩ := T.exists_max_image v ⟨t₁, ht₁T⟩
+  exact ⟨t₀, ht₀T, fun h0 ↦ ht₁0 (le_antisymm (h0 ▸ ht₀max t₁ ht₁T) zero_le), ht₀max⟩
+
+end CommRing
 
 end Valuation

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
 /-!
@@ -16,7 +15,7 @@ set of vectors with integer coordinates.
 
 ## References
 
-Both rational subspaces and commuting families use these frames to define heights.
+Both rational subspaces and families with centralizers use these frames to define heights.
 For the nondivergence argument, see N. A. Shah's thesis,
 Theorem 1.12, pp. 8–9, and S. G. Dani and G. A. Margulis (1993), Theorem 6.1.
 -/
@@ -27,19 +26,19 @@ open Set Module Submodule
 
 namespace TauCeti
 
-variable {ι : Type*} {k : ℕ} {D : Set (ι → ℝ)}
-  {W : Submodule ℝ (ι → ℝ)} {v : Fin k → ι → ℝ} {x : ι → ℝ}
+variable {K V : Type*} [DivisionRing K] [AddCommGroup V] [Module K V]
+  {k : ℕ} {D : Set V} {W : Submodule K V} {v : Fin k → V} {x : V}
 
-/-- A basis of a nonzero real subspace whose vectors belong to a given set. -/
-structure IsFrame (D : Set (ι → ℝ)) (W : Submodule ℝ (ι → ℝ)) (v : Fin k → ι → ℝ) : Prop where
+/-- A basis of a nonzero subspace whose vectors belong to a given set. -/
+structure IsFrame (D : Set V) (W : Submodule K V) (v : Fin k → V) : Prop where
   /-- The frame is nonempty. -/
   pos : 0 < k
   /-- Each vector belongs to the specified set. -/
   mem : ∀ i, v i ∈ D
   /-- The vectors are linearly independent. -/
-  independent : LinearIndependent ℝ v
+  independent : LinearIndependent K v
   /-- These vectors span the given subspace. -/
-  span_eq : span ℝ (range v) = W
+  span_eq : span K (range v) = W
 
 namespace IsFrame
 
@@ -49,7 +48,7 @@ theorem mem_inter (h : IsFrame D W v) (i : Fin k) : v i ∈ D ∩ W := by
   exact ⟨h.mem i, subset_span (mem_range_self i)⟩
 
 /-- The dimension of a subspace equals the number of vectors in its frame. -/
-theorem finrank_eq (h : IsFrame D W v) : finrank ℝ W = k := by
+theorem finrank_eq (h : IsFrame D W v) : finrank K W = k := by
   rw [← h.span_eq, finrank_span_eq_card h.independent, Fintype.card_fin]
 
 /-- A subspace with a frame is nonzero. -/
@@ -60,17 +59,18 @@ theorem ne_bot (h : IsFrame D W v) : W ≠ ⊥ := by
   exact lt_irrefl _ hp
 
 /-- A frame has at most as many vectors as the ambient dimension. -/
-theorem le_card [Fintype ι] (h : IsFrame D W v) : k ≤ Fintype.card ι := by
-  rw [← h.finrank_eq, ← finrank_pi ℝ]
+theorem le_card {ι : Type*} [Fintype ι] {D : Set (ι → K)} {W : Submodule K (ι → K)}
+    {v : Fin k → ι → K} (h : IsFrame D W v) : k ≤ Fintype.card ι := by
+  rw [← h.finrank_eq, ← finrank_pi K]
   exact W.finrank_le
 
 /-- Each nonzero vector in `D` gives a frame for its span. -/
-theorem singleton (hx : x ∈ D) (hne : x ≠ 0) : IsFrame D (ℝ ∙ x) (fun _ : Fin 1 ↦ x) :=
+theorem singleton (hx : x ∈ D) (hne : x ≠ 0) : IsFrame D (K ∙ x) (fun _ : Fin 1 ↦ x) :=
   ⟨zero_lt_one, fun _ ↦ hx, linearIndependent_unique_iff.mpr hne, by simp⟩
 
 /-- A vector of `D` outside the subspace extends its frame to the larger span. -/
-theorem cons (h : IsFrame D W v) (hx : x ∈ D) (hne : ¬ℝ ∙ x ≤ W) :
-    IsFrame D (W ⊔ ℝ ∙ x) (Fin.cons x v) := by
+theorem cons (h : IsFrame D W v) (hx : x ∈ D) (hne : ¬K ∙ x ≤ W) :
+    IsFrame D (W ⊔ K ∙ x) (Fin.cons x v) := by
   refine ⟨Nat.succ_pos _, ?_, h.independent.finCons ?_, ?_⟩
   · intro i
     cases i using Fin.cases with

@@ -19,7 +19,7 @@ A pivot of maximal determinant gives an upper bound on lengths of linear combina
 
 ## References
 
-These bounds control the sizes of frames in a commuting family.
+These bounds control the sizes of frames in a family with centralizers.
 This is an auxiliary step for the nondivergence argument in N. A. Shah's thesis,
 Theorem 1.12, pp. 8–9, and S. G. Dani and G. A. Margulis (1993), Theorem 6.1.
 -/

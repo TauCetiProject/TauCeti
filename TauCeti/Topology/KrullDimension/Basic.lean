@@ -88,6 +88,8 @@ closed, since a proper specialization of such a point would have codimension at 
   increase point height.
 * `Topology.IsInducing.height_apply_eq_height`: an inducing specializing map preserves point
   height; `Topology.IsClosedEmbedding.height_apply_eq_height` is the case of a closed embedding.
+* `Topology.IsClosedEmbedding.topologicalKrullDim_closure_singleton`: a closed embedding preserves
+  the dimension of the closure of a point.
 * `Topology.IsInducing.coheight_apply_eq_coheight`: dually, an inducing generalizing map
   preserves the codimension of a point, with no sobriety or separation axiom;
   `Topology.IsInducing.coheight_subtype_eq` is its version for subsets matched by the map.
@@ -505,6 +507,13 @@ theorem Topology.IsClosedEmbedding.height_apply_eq_height {X Y : Type*}
     [TopologicalSpace X] [TopologicalSpace Y] {f : X → Y}
     (hf : IsClosedEmbedding f) (x : X) : height (f x) = height x :=
   hf.isInducing.height_apply_eq_height hf.isClosedMap.specializingMap x
+
+/-- A closed embedding preserves the dimension of the closure of a point. -/
+theorem Topology.IsClosedEmbedding.topologicalKrullDim_closure_singleton {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] {f : X → Y} (hf : IsClosedEmbedding f)
+    (x : X) : topologicalKrullDim (closure {f x}) = topologicalKrullDim (closure {x}) := by
+  rw [← Set.image_singleton, hf.isClosedMap.closure_image_eq_of_continuous hf.continuous]
+  exact (hf.isEmbedding.homeomorphImage _).isHomeomorph.topologicalKrullDim_eq.symm
 
 attribute [local instance] specializationPreorder specializationOrder in
 /-- A surjective specializing map from a T₀ space to a quasi-sober space cannot increase

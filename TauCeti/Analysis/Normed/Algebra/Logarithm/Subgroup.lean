@@ -31,17 +31,27 @@ open Set Filter Topology NormedSpace MonoidHom
 
 namespace MonoidHom
 
-variable {G R : Type*} [Group G] [TopologicalSpace G]
-  [NormedRing R] [NormedAlgebra ℚ R] [CompleteSpace R]
-  {ρ : G →* Rˣ}
+variable {G R : Type*} [Group G]
+
+section TopologicalRing
+
+variable [Ring R] [TopologicalSpace R] [IsTopologicalRing R] {ρ : G →* Rˣ}
 
 /-- All logarithms of images of subgroup elements. -/
 def logSet (ρ : G →* Rˣ) (Γ : Subgroup G) : Set R :=
   {x | ∃ g ∈ Γ, (ρ g : R) = exp x}
 
-omit [TopologicalSpace G] [NormedAlgebra ℚ R] [CompleteSpace R] in
 theorem mem_logSet_iff {Γ : Subgroup G} {x : R} :
     x ∈ logSet ρ Γ ↔ ∃ g ∈ Γ, (ρ g : R) = exp x := Iff.rfl
+
+/-- Zero is a logarithm of the identity. -/
+@[simp] theorem zero_mem_logSet {Γ : Subgroup G} : 0 ∈ logSet ρ Γ :=
+  mem_logSet_iff.mpr ⟨1, Γ.one_mem, by simp⟩
+
+end TopologicalRing
+
+variable [TopologicalSpace G] [NormedRing R] [NormedAlgebra ℚ R] [CompleteSpace R]
+  {ρ : G →* Rˣ}
 
 /-- Uniform isolation of the identity gives uniform isolation of the zero logarithm. -/
 theorem exists_logSet_isolating_nhds (ρ : G →* Rˣ) (hρ : IsInducing ρ) {V : Set G} (hv : V ∈ 𝓝 1) :
@@ -110,11 +120,6 @@ theorem exists_small_commuting_log (ρ : G →* Rˣ) (hρ : IsInducing ρ) :
 omit [TopologicalSpace G]
 
 variable {Γ : Subgroup G} {x y : R}
-
-omit [NormedAlgebra ℚ R] [CompleteSpace R] in
-/-- Zero is a logarithm of the identity. -/
-@[simp] theorem zero_mem_logSet : 0 ∈ logSet ρ Γ :=
-  mem_logSet_iff.mpr ⟨1, Γ.one_mem, by simp⟩
 
 /-- Commuting logarithms have a sum in the same set. -/
 theorem add_mem_logSet (hx : x ∈ logSet ρ Γ) (hy : y ∈ logSet ρ Γ) (hc : Commute x y) :

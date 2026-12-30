@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Height.CommutingFamily.Marked
-public import TauCeti.NumberTheory.Height.CommutingFamily.Integral
+public import TauCeti.NumberTheory.Height.FamilyWithCentralizers.Marked
+public import TauCeti.NumberTheory.Height.FamilyWithCentralizers.Integral
 
 /-!
 # Lower bound for the norm of an integer vector at a marked time
@@ -14,7 +14,7 @@ public import TauCeti.NumberTheory.Height.CommutingFamily.Integral
 A flag of rational subspaces with controlled heights gives a lower bound for
 the norm of the image of each nonzero integer vector under a linear map.
 
-The integer bound follows from `CommutingFamily.le_norm_of_isMarked_centralizer`
+The integer bound follows from `FamilyWithCentralizers.le_norm_of_isMarked_centralizer`
 with `C = 1`.
 
 See Kleinbock and Margulis, *Flows on homogeneous spaces and Diophantine
@@ -25,7 +25,7 @@ public section
 
 namespace TauCeti
 
-open CommutingFamily
+open FamilyWithCentralizers
 
 variable {ι : Type*} [Fintype ι] [LinearOrder ι] {T : (ι → ℝ) →ₗ[ℝ] (ι → ℝ)}
   {δ ρ : ℝ}

@@ -371,25 +371,23 @@ include k in
 lemma mem_admissibleCubePoints_of_map_mem (f : U ⟶ X) [IsOpenImmersion f]
     {x : 𝔸(ULift.{u} (Fin n); U)} (hx : AffineSpace.map _ f x ∈ admissibleCubePoints X j n) :
     x ∈ admissibleCubePoints U j n := by
-  let g := AffineSpace.map (ULift.{u} (Fin n)) f
-  let : IsOpenImmersion g := MorphismProperty.of_isPullback (isPullback_map f).flip inferInstance
   obtain ⟨hx, hZ⟩ := mem_admissibleCubePoints_iff.mp hx
   refine mem_admissibleCubePoints_iff.mpr ⟨?_, (hZ.preimage f).mono ?_⟩
   · rw [mem_pointsOfDimension] at hx ⊢
-    rwa [← height_apply_of_surjectiveOnStalks k g x]
-  · exact (Set.mapsTo_singleton.mpr (Set.mem_singleton _)).closure g.continuous
+    rwa [← height_apply_of_surjectiveOnStalks k (AffineSpace.map _ f) x]
+  · exact (Set.mapsTo_singleton.mpr (Set.mem_singleton _)).closure
+      (AffineSpace.map _ f).continuous
 
 /-- Restriction of raw cubical cycles to an open subscheme. -/
 def cubicalCyclesRestrict (f : U ⟶ X) [IsOpenImmersion f] (j : ℤ) (n : ℕ) :
     cubicalCycles X j n →+ cubicalCycles U j n := by
-  let g := AffineSpace.map (ULift.{u} (Fin n)) f
-  letI : IsOpenImmersion g := MorphismProperty.of_isPullback (isPullback_map f).flip inferInstance
-  let res := (cyclesRestrict k g (n := j + n)).comp (AddSubgroup.inclusion
-    (cubicalCycles_le_cyclesOfDimension (X := X)))
+  let res := (cyclesRestrict k (AffineSpace.map (ULift.{u} (Fin n)) f) (n := j + n)).comp
+    (AddSubgroup.inclusion (cubicalCycles_le_cyclesOfDimension (X := X)))
   refine (((cyclesOfDimension _ (j + n)).subtype).comp res).codRestrict _ fun α ↦ ?_
   refine mem_cubicalCycles_iff.mpr fun y hy ↦ mem_admissibleCubePoints_of_map_mem k f ?_
   apply mem_cubicalCycles_iff.mp α.property
-  exact (Function.mem_support.mp hy) ∘ fun h ↦ (cyclesRestrict_apply g _ y).trans h
+  exact (Function.mem_support.mp hy) ∘ fun h ↦
+    (cyclesRestrict_apply (AffineSpace.map _ f) _ y).trans h
 
 /-- Open restriction reads the original coefficient at the image point of the cube. -/
 @[simp]

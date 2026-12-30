@@ -40,6 +40,14 @@ theorem isIntegralVector_iff {v : ι → ℝ} :
     IsIntegralVector v ↔ ∀ i, ∃ z : ℤ, (z : ℝ) = v i := by
   simp [isIntegralVector_def, Submodule.mem_integralVectors_iff]
 
+/-- The zero vector has integer coordinates. -/
+@[simp] theorem isIntegralVector_zero : IsIntegralVector (0 : ι → ℝ) :=
+  isIntegralVector_iff.mpr fun _ ↦ ⟨0, by simp⟩
+
+/-- The constant vector of ones has integer coordinates. -/
+@[simp] theorem isIntegralVector_one : IsIntegralVector (1 : ι → ℝ) :=
+  isIntegralVector_iff.mpr fun _ ↦ ⟨1, by simp⟩
+
 /-- The maximum norm of an integral vector is a natural number. -/
 theorem IsIntegralVector.exists_nat_norm [Fintype ι] {v : ι → ℝ} (h : IsIntegralVector v) :
     ∃ n : ℕ, ‖v‖ = n := by

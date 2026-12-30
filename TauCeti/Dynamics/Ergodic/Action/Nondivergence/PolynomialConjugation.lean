@@ -96,7 +96,7 @@ theorem _root_.Topology.IsInducing.exists_volume_thinPart_bound_of_polynomial_co
   obtain ⟨r, hr, hr'⟩ := Metric.mem_nhds_iff.mp (h0' hu)
   obtain ⟨r', hrp, hrp'⟩ := Metric.nhds_basis_closedBall.mem_iff.mp (h0' hd)
   obtain ⟨α, ha, hh⟩ :=
-    TauCeti.Polynomial.exists_volume_central_bound
+    TauCeti.Polynomial.exists_volume_bound_of_commuting_with_short_vectors
       (Fin (finrank ℝ R)) d hε hr hrp
   obtain ⟨B, hb, hB⟩ := hD _ (h0 (Metric.ball_mem_nhds 0 ha))
   obtain ⟨W, hw, ho, h1⟩ := mem_nhds_iff.mp hb
@@ -119,7 +119,8 @@ theorem _root_.Topology.IsInducing.exists_volume_thinPart_bound_of_polynomial_co
   have := discreteTopology_stabilizer_of_mem_orbit (G := G) (x := u s • y) (y := u t • y)
     ⟨u t * (u s)⁻¹, by simp [mul_smul]⟩
   obtain ⟨x, hx, hn, hs, hc⟩ := hB (MulAction.stabilizer G (u t • y)) g hfix hne (hw hg)
-  refine ⟨ht, exists_short_central_vector ρ e (u t) y hx hn (mem_ball_zero_iff.mp hs) ?_⟩
+  refine ⟨ht, exists_short_vector_commuting_with_short_vectors ρ e (u t) y hx hn
+    (mem_ball_zero_iff.mp hs) ?_⟩
   intro z hz hz'
   apply hc z hz
   have hmem : e.symm (e z) ∈ D := hrp' (mem_closedBall_zero_iff.mpr hz')

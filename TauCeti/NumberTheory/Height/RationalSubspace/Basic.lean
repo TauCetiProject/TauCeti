@@ -74,21 +74,14 @@ theorem exists_minimal_frame (hW : W ∈ rationalSubspaces ι) :
     ∃ k : ℕ, ∃ v : Fin k → ι → ℝ, IsFrame {x | IsIntegralVector x} W v ∧
       ∀ {m : ℕ} (w : Fin m → ι → ℝ), IsFrame {x | IsIntegralVector x} W w →
         ∀ T : (ι → ℝ) →ₗ[ℝ] (ι → ℝ), ‖plucker (T ∘ v)‖ ≤ ‖plucker (T ∘ w)‖ := by
-  classical
-  let P (n : ℕ) := ∃ k : ℕ, ∃ v : Fin k → ι → ℝ,
-        IsFrame {x | IsIntegralVector x} W v ∧ ‖plucker v‖ = n
-  have hex : ∃ n, P n := by
-    obtain ⟨k, v, hv⟩ := mem_rationalSubspaces_iff.mp hW
-    obtain ⟨n, hn⟩ := (isIntegralVector_plucker hv.mem).exists_nat_norm
-    exact ⟨n, k, v, hv, hn⟩
-  obtain ⟨k, v, hv, he⟩ := Nat.find_spec hex
+  obtain ⟨k, v, hv, hmin⟩ :=
+    LinearMap.exists_frame_norm_plucker_le_ceil LinearMap.id (mem_rationalSubspaces_iff.mp hW)
   refine ⟨k, v, hv, ?_⟩
   intro m w hw T
   have hp := norm_pos_iff.mpr ((plucker_ne_zero_iff v).mpr hv.independent)
   have hle : ‖plucker v‖ ≤ ‖plucker w‖ := by
     obtain ⟨n, hn⟩ := (isIntegralVector_plucker hw.mem).exists_nat_norm
-    rw [he, hn]
-    exact_mod_cast Nat.find_min' hex ⟨_, w, hw, hn⟩
+    simpa only [LinearMap.id_coe, Function.id_comp, hn, Nat.ceil_natCast] using hmin w hw
   simpa only [one_mul] using hv.norm_plucker_comp_le_mul (T := LinearMap.id) (C := 1) hw
     (by simpa using hp) (by simpa using hle) T
 
@@ -175,7 +168,8 @@ theorem rationalSubspaceHeight_span_singleton_le (hx : IsIntegralVector x) :
   · subst x
     rw [span_singleton_eq_bot.mpr rfl, rationalSubspaceHeight_of_notMem T
       bot_notMem_rationalSubspaces, map_zero, norm_zero]
-  have hW := (IsFrame.singleton (D := {x | IsIntegralVector x}) hx hne).mem_rationalSubspaces
+  have hW := (IsFrame.singleton (K := ℝ)
+    (D := {x | IsIntegralVector x}) hx hne).mem_rationalSubspaces
   simpa only [one_mul] using
     (isHeight_rationalSubspaceHeight hW).span_singleton_le hx hne T
 

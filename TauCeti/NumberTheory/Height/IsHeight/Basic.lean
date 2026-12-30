@@ -47,20 +47,11 @@ norm at least one. If such a frame exists, `W` has a height with factor two. -/
 theorem exists_height (hW : ∃ k : ℕ, ∃ v : Fin k → ι → ℝ, IsFrame D W v)
     (h : ∀ {n : ℕ} (w : Fin n → ι → ℝ), IsFrame D W w → 1 ≤ ‖plucker (T ∘ w)‖) :
     ∃ F, IsHeight 2 D W F := by
-  classical
-  let P (m : ℕ) := ∃ k : ℕ, ∃ v : Fin k → ι → ℝ, IsFrame D W v ∧ ‖plucker (T ∘ v)‖ ≤ m
-  have hex : ∃ m, P m := by
-    obtain ⟨k, v, hv⟩ := hW
-    obtain ⟨m, hm⟩ := exists_nat_gt ‖plucker (T ∘ v)‖
-    exact ⟨m, k, v, hv, hm.le⟩
-  obtain ⟨k, v, hv, he⟩ := Nat.find_spec hex
+  obtain ⟨k, v, hv, hmin⟩ := T.exists_frame_norm_plucker_le_ceil hW
   refine ⟨fun U ↦ ‖plucker (U ∘ v)‖, ⟨k, v, hv, fun _ ↦ rfl⟩, ?_⟩
   intro n w hw
   apply hv.norm_plucker_comp_le_mul hw (zero_lt_one.trans_le (h v hv))
-  have hb : P ⌈‖plucker (T ∘ w)‖⌉₊ := ⟨n, w, hw, Nat.le_ceil _⟩
-  have hmin := Nat.find_min' hex hb
-  apply he.trans
-  apply (Nat.cast_le.mpr hmin).trans
+  apply (hmin w hw).trans
   linarith [Nat.ceil_lt_add_one (norm_nonneg (plucker (T ∘ w))), h w hw]
 
 variable {C : ℝ} {F F' : ((ι → ℝ) →ₗ[ℝ] (ι → ℝ)) → ℝ}

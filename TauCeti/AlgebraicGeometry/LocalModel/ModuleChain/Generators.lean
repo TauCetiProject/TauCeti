@@ -459,6 +459,7 @@ theorem hom_ext {R : Type u} [CommRing R] [Algebra O R] {P : PeriodicSystem.{u, 
     (h : ∀ L q, f.hom L.val (1 ⊗ₜ[O] G.toLattice L q) = g.hom L.val (1 ⊗ₜ[O] G.toLattice L q)) :
     f = g := by
   refine PeriodicSystem.baseChange_hom_ext fun Λ x ↦ ?_
+  rw [PeriodicSystem.toBaseChange_apply]
   obtain ⟨q, rfl⟩ := G.surjective_sum Λ x
   have key (f : (D.standard R).Hom P) : f.hom Λ (1 ⊗ₜ[O] G.sum D.latticeSystem G.toLattice Λ q) =
       ∑ L, P.map _ (exponent_smul_le (hϖ := hϖ) L Λ) (f.hom L (1 ⊗ₜ[O] G.toLattice L (q L))) := by
@@ -534,8 +535,8 @@ theorem exists_latticeSystem_hom (P : PeriodicSystem.{_, w} D O) (m : ∀ L, G.o
   -- `D.latticeSystem.baseChange O` by definition, as in the previous proof
   exact ⟨f.comp D.latticeSystem.baseChangeSelfIso.symm.toHom, fun L q ↦
     (comp_toHom_hom_apply f _ L.val _).trans <|
-      (congrArg (f.hom L.val) (D.latticeSystem.baseChangeSelfIso_equiv_symm_apply _ _)).trans
-        (hf L q)⟩
+      (congrArg (f.hom L.val) ((D.latticeSystem.baseChangeSelfIso_equiv_symm_apply _ _).trans
+        (D.latticeSystem.toBaseChange_apply O _ _))).trans (hf L q)⟩
 
 end Standard
 

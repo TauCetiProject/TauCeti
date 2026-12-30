@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Height.CommutingFamily.Logarithms
+public import TauCeti.NumberTheory.Height.FamilyWithCentralizers.Logarithms
 public import TauCeti.Algebra.Algebra.Unipotent
 public import TauCeti.RepresentationTheory.Intertwining.Transport
 
@@ -17,8 +17,9 @@ import TauCeti.Analysis.Normed.Algebra.Basic
 
 The vectors of `MonoidHom.logFamily` are the coordinates of subgroup logarithms.
 They form an additive group on each commuting subspace. Conjugation transports
-stabilizer logarithms in both directions. `MonoidHom.exists_short_central_vector`
-uses this transport to express a short logarithm in the coordinates of the
+stabilizer logarithms in both directions.
+`MonoidHom.exists_short_vector_commuting_with_short_vectors` uses this transport
+to express a short logarithm in the coordinates of the
 original stabilizer and to preserve commutation with all short logarithms.
 
 ## References
@@ -67,7 +68,7 @@ theorem exists_transport_conjLinear_eq (g : G) (y : X) {x : R}
 
 /-- A short logarithm commuting with every short logarithm gives a vector
 with the same properties under the conjugation map. -/
-theorem exists_short_central_vector [Fintype ι] (g : G) (y : X) {α r : ℝ}
+theorem exists_short_vector_commuting_with_short_vectors [Fintype ι] (g : G) (y : X) {α r : ℝ}
     {x : R} (hx : x ∈ logSet ρ (MulAction.stabilizer G (g • y)))
     (hne : x ≠ 0) (hs : ‖e x‖ < α)
     (hc : ∀ z ∈ logSet ρ (MulAction.stabilizer G (g • y)), ‖e z‖ ≤ r → Commute z x) :

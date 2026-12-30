@@ -5,16 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Height.CommutingFamily.Marked
+public import TauCeti.NumberTheory.Height.FamilyWithCentralizers.Marked
 public import TauCeti.NumberTheory.Height.IsHeight.PolynomialPath
 public import TauCeti.MeasureTheory.Polynomial.Norm
 
 /-!
 # Nondivergence for vectors that commute with every short vector
 
-`exists_volume_central_bound` bounds the measure of times when a nonzero member of
-`A.vectors` is short and commutes with every member of bounded length. This estimate
-controls time in the thin part.
+`exists_volume_bound_of_commuting_with_short_vectors` bounds the measure of times
+when a nonzero member of `A.vectors` is short and commutes with every member of
+bounded length. This estimate controls time in the thin part.
 
 ## Implementation notes
 
@@ -38,7 +38,7 @@ open scoped ENNReal
 
 namespace TauCeti.Polynomial
 
-open TauCeti.CommutingFamily
+open TauCeti.FamilyWithCentralizers
 
 variable {ε : ℝ}
 
@@ -46,7 +46,7 @@ variable {ε : ℝ}
 commuting with all the short members is small. The first length bound is normalized
 to depend on the dimension alone. -/
 private theorem exists_normalized_bound (ι : Type*) [Fintype ι] (d : ℕ) (hε : 0 < ε) :
-    ∃ α M : ℝ, 0 < α ∧ 0 < M ∧ ∀ (A : CommutingFamily ι) (Q : ℝ → (ι → ℝ) →ₗ[ℝ] (ι → ℝ)),
+    ∃ α M : ℝ, 0 < α ∧ 0 < M ∧ ∀ (A : FamilyWithCentralizers ι) (Q : ℝ → (ι → ℝ) →ₗ[ℝ] (ι → ℝ)),
       (∀ x, IsPolynomialPath d (fun t ↦ Q t x)) →
       ∀ {a b : ℝ}, a < b →
       (∃ s ∈ Icc a b, ∀ x ∈ A.vectors, x ≠ 0 →
@@ -57,7 +57,8 @@ private theorem exists_normalized_bound (ι : Type*) [Fintype ι] (d : ℕ) (hε
   obtain ⟨δ, hδ, hu⟩ := (uniformSublevelBounds_isPolynomialNorm
     (Fintype.card ι * d)).exists_unmarked_bound (Fintype.card ι) hε zero_lt_one
   let : LinearOrder ι := LinearOrder.lift' (Fintype.equivFin ι) (Fintype.equivFin ι).injective
-  obtain ⟨M, hm, hh⟩ := exists_bound_of_isMarked ι ⟨hδ.1, hδ.2.le⟩
+  obtain ⟨M, hm, hh⟩ :=
+    exists_bound_of_isMarked ι (C := 2) (by positivity) hδ.1 hδ.2.le le_rfl
   have hd := hδ.1
   refine ⟨δ / (2 * (Fintype.card ι + 1 : ℝ)), M, by positivity, hm, ?_⟩
   rintro A Q hQ a b hab ⟨s, hs, h⟩
@@ -68,15 +69,15 @@ private theorem exists_normalized_bound (ι : Type*) [Fintype ι] (d : ℕ) (hε
   exact ⟨ht, fun hmark ↦ hsmall.not_ge
     (hh A F Q t (fun W hW ↦ (hF W hW).1) hmark x hx hne hc)⟩
 
-/-- Let `A` be a commuting family. Let `Q` be a polynomial path of linear maps of
+/-- Let `A` be a family with centralizers. Let `Q` be a polynomial path of linear maps of
 degree at most `d`. Suppose that at some `s ∈ [a, b]` we have `r ≤ ‖Q s x‖` for each
 nonzero `x ∈ A.vectors`. Consider the times `t` when some nonzero `x ∈ A.vectors` satisfies
 `‖Q t x‖ < α` and commutes with all `y ∈ A.vectors` with `‖Q t y‖ ≤ R`. These times
 in `[a, b]` have measure at most `ε * (b - a)`. The choice of `α` depends only on
 `ι`, `d`, `ε`, `r` and `R`. -/
-theorem exists_volume_central_bound (ι : Type*) [Fintype ι] (d : ℕ) {r R : ℝ}
-    (hε : 0 < ε) (hr : 0 < r) (hR : 0 < R) :
-    ∃ α : ℝ, 0 < α ∧ ∀ (A : CommutingFamily ι) (Q : ℝ → (ι → ℝ) →ₗ[ℝ] (ι → ℝ)),
+theorem exists_volume_bound_of_commuting_with_short_vectors (ι : Type*) [Fintype ι] (d : ℕ)
+    {r R : ℝ} (hε : 0 < ε) (hr : 0 < r) (hR : 0 < R) :
+    ∃ α : ℝ, 0 < α ∧ ∀ (A : FamilyWithCentralizers ι) (Q : ℝ → (ι → ℝ) →ₗ[ℝ] (ι → ℝ)),
       (∀ x, IsPolynomialPath d (fun t ↦ Q t x)) →
       ∀ {a b : ℝ},
       (∃ s ∈ Icc a b, ∀ x ∈ A.vectors, x ≠ 0 → r ≤ ‖Q s x‖) →

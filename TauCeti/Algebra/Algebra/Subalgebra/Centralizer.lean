@@ -66,9 +66,9 @@ theorem mem_centralizer_singleton_iff {R A : Type*} [CommSemiring R] [Semiring A
 
 /-- A vector belongs to the inverse image of the centralizer of `x` if and only if
 its image commutes with `x`. -/
-theorem _root_.LinearMap.mem_comap_centralizer_iff {R M A : Type*} [CommSemiring R]
-    [AddCommMonoid M] [Module R M] [Semiring A] [Algebra R A]
-    (f : M →ₗ[R] A) {x : A} {y : M} :
+theorem _root_.LinearMap.mem_comap_centralizer_iff {S R M A : Type*} [Semiring S]
+    [CommSemiring R] [AddCommMonoid M] [Module S M] [Semiring A] [Algebra R A]
+    {σ : S →+* R} (f : M →ₛₗ[σ] A) {x : A} {y : M} :
     y ∈ (centralizer R {x}).toSubmodule.comap f ↔ Commute (f y) x := by
   rw [Submodule.mem_comap, mem_toSubmodule, mem_centralizer_singleton_iff]
   exact ⟨Commute.symm, Commute.symm⟩
