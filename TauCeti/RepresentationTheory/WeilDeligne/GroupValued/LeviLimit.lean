@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Quotient
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.LeviDecomposition.Differential
 public import TauCeti.RepresentationTheory.WeilDeligne.GroupValued.Basic
 

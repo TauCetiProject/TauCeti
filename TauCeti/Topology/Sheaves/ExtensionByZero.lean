@@ -14,6 +14,7 @@ public import TauCeti.CategoryTheory.Sites.CoverLifting
 public import TauCeti.CategoryTheory.Sites.ExtensionByZero.Basic
 public import TauCeti.Topology.Sheaves.Over
 public import TauCeti.Topology.Sheaves.Skyscraper
+import TauCeti.CategoryTheory.Adjunction.EpiMono
 
 /-!
 # Extension by zero along an open subset
@@ -50,15 +51,22 @@ left exact sheafification, extension by zero preserves finite limits.
   extension by zero of `F` is naturally the stalk of `F`.
 * `TopologicalSpace.Opens.isZero_stalk_extendByZero_obj`: for coefficients with a zero object,
   the stalk outside `U` is zero.
-
+* `TopologicalSpace.Opens.mono_extendByZeroAdjunction_counit_app`: the counit `j_! j^* F ⟶ F` is a
+  monomorphism.
+* `TopologicalSpace.Opens.isIso_stalkFunctor_map_extendByZeroAdjunction_counit_app`: the counit
+  induces isomorphisms of stalks at the points of `U`.
 * `TopologicalSpace.Opens.isIso_extendByZeroAdjunction_counit_app_iff`: a sheaf whose stalks
   vanish on a closed subset is the extension by zero of its restriction to the open complement.
   In Scholze's Lemma 19.4 the closed subset is the special fibre.
+
 
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, Exercise II.1.19.
 * P. Scholze, *Étale cohomology of diamonds*, proof of Theorem 16.1 and Lemmas 19.4 and 20.4.
+
+The two results on the counit are the topological form of those for modules on a scheme in
+`TauCeti.AlgebraicGeometry.Modules.Restriction.ExtensionByZero.Basic`.
 -/
 
 public section
@@ -66,7 +74,6 @@ public section
 open CategoryTheory Limits TopologicalSpace Opposite
 
 universe u
-
 namespace TopologicalSpace.Opens
 
 variable {X : TopCat.{u}} (U : Opens X)
@@ -150,6 +157,23 @@ noncomputable def extendByZeroIsoSheafify [HasZeroObject A] [HasZeroMorphisms A]
   U.extendByZeroIsoSheafPullback A ≪≫ U.sheafEquivOver.inverse.isoWhiskerLeft
     (TauCeti.CategoryTheory.SheafExtensionByZero.sheafPullbackIsoSheafify U _)
 
+/-- The counit `j_! j^* F ⟶ F` of extension by zero from an open subset is a monomorphism. -/
+instance mono_extendByZeroAdjunction_counit_app [HasInitial A] [InitialMonoClass A]
+    [HasSheafify (Opens.grothendieckTopology X) A] (F : X.Sheaf A) :
+    Mono ((U.extendByZeroAdjunction A).counit.app F) := by
+  -- the counit on the slice site, composed with an equivalence and transported along an isomorphism
+  have := Adjunction.mono_comp_counit_app_of_equivalence
+    ((Over.forget U).sheafAdjunctionContinuous A ((Opens.grothendieckTopology X).over U)
+      (Opens.grothendieckTopology X)) U.sheafEquivOver.symm F
+  rw [extendByZeroAdjunction, Adjunction.ofNatIsoRight_counit]
+  rw [NatTrans.comp_app, Functor.whiskerRight_app]
+  refine mono_comp' ?_ this
+  -- The left adjoint of the composite maps the inverse of the restriction comparison.
+  change Mono ((U.sheafEquivOver.symm.functor ⋙ (Over.forget U).sheafPullback A
+    ((Opens.grothendieckTopology X).over U) (Opens.grothendieckTopology X)).map
+      (U.overPullbackSheafEquivOver.inv.app F))
+  infer_instance
+
 end Extension
 
 section Stalks
@@ -191,6 +215,16 @@ theorem isZero_stalk_extendByZero_obj [HasZeroObject A]
   let := HasZeroObject.zeroMorphismsOfZeroObject (C := A)
   exact (IsZero.iff_id_eq_zero _).2 ((adj.homEquiv F _).injective (Subsingleton.elim _ _))
 
+/-- At a point of `U`, the counit of extension by zero induces an isomorphism of stalks. -/
+theorem isIso_stalkFunctor_map_extendByZeroAdjunction_counit_app (F : X.Sheaf A) {x : X}
+    (hx : x ∈ U) :
+    IsIso ((TopCat.Presheaf.stalkFunctor A x).map
+      ((U.extendByZeroAdjunction A).counit.app F).hom) := by
+  -- the restriction of the counit to `U` is inverse to the unit
+  have : IsIso (U.sheafRestrict.map ((U.extendByZeroAdjunction A).counit.app F)) :=
+    IsIso.of_isIso_fac_left ((U.extendByZeroAdjunction A).right_triangle_components F)
+  exact U.isIso_stalkFunctor_map_of_isIso_sheafRestrict_map _ hx
+
 open TopCat.Presheaf
 
 variable [HasLimits A] [HasZeroObject A]
@@ -212,15 +246,7 @@ lemma isIso_extendByZeroAdjunction_counit_app_iff (F : X.Sheaf A) :
       (asIso ((stalkFunctor _ x).map ((U.extendByZeroAdjunction _).counit.app F).hom)).symm
   · intro h x
     by_cases hx : x ∈ U
-    · -- The counit becomes invertible on restriction, hence on stalks in the open.
-      let adj := U.extendByZeroAdjunction A
-      have := adj.fullyFaithfulLOfIsIsoUnit.full
-      have := adj.fullyFaithfulLOfIsIsoUnit.faithful
-      let y : U := ⟨x, hx⟩
-      exact (NatIso.isIso_map_iff (U.sheafRestrictCompStalkFunctorIso y)
-        (adj.counit.app F)).mp
-          (Functor.map_isIso (TopCat.Sheaf.forget A (TopCat.of U) ⋙
-            stalkFunctor (X := TopCat.of U) A y) (U.sheafRestrict.map (adj.counit.app F)))
+    · exact U.isIso_stalkFunctor_map_extendByZeroAdjunction_counit_app F hx
     · exact (U.isZero_stalk_extendByZero_obj (U.sheafRestrict.obj F) hx).isIso (h x hx) _
 
 end Stalks

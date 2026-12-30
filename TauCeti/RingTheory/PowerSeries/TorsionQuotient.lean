@@ -9,12 +9,15 @@ public import Mathlib.LinearAlgebra.TensorProduct.Projective
 public import Mathlib.LinearAlgebra.TensorProduct.Quotient
 public import Mathlib.RingTheory.PowerSeries.Trunc
 public import Mathlib.RingTheory.Regular.IsSMulRegular
+public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import Mathlib.RingTheory.TensorProduct.Free
+public import TauCeti.LinearAlgebra.Quotient.Subquotient
 public import TauCeti.LinearAlgebra.TensorProduct.KoszulDiff
 public import TauCeti.RingTheory.Adjoin.Polynomial.Basic
 public import TauCeti.RingTheory.Flat.Extensions
 public import TauCeti.RingTheory.PowerSeries.Cartier
 public import TauCeti.RingTheory.PowerSeries.Ideal
+import TauCeti.RingTheory.Spectrum.Prime.Rank.BaseChange
 
 /-!
 # Submodules of power-series modules with an `X`-power-torsion quotient
@@ -39,6 +42,11 @@ coefficient ring `R`, for arbitrary `R`, including nonreduced and non-Noetherian
 
 The second statement is applied with `Λ₀ = X ^ N R⟦X⟧ⁿ ⊆ F = X ^ (-N) R⟦X⟧ⁿ`, where `F ⧸ Λ₀` is
 free of finite rank over `R`; together with finite presentation it gives projectivity of `Q`.
+
+For submodules `P` and `Q` of an `R⟦X⟧`-module with `X P ⊆ Q`, the subquotient `P / Q` is killed by
+`X`, so it is a module over `R⟦X⟧ ⧸ (X) = R`. It is finite projective of constant rank over
+`R⟦X⟧ ⧸ (X)` exactly when it is so over `R`
+(`TauCeti.PowerSeries.finite_projective_rankAtStalk_subquotient_iff`).
 
 Finally an `R`-submodule whose elements are killed by powers of `X` and that is stable under `X`
 is stable under all of `R⟦X⟧` (`TauCeti.PowerSeries.smul_mem_of_forall_X_smul_mem`), so it is an
@@ -281,5 +289,29 @@ theorem projective_of_projective_quotient {F : Type*} [AddCommGroup F] [Module R
   exact projective_of_koszulDiff_injective (koszulDiff_injective hkQ) (range_koszulDiff hkQ)
 
 end Resolution
+
+section Subquotient
+
+/-- **Subquotients killed by `X`.** Let `P` and `Q` be submodules of an `R⟦X⟧`-module with
+`X P ⊆ Q`. The base change of `P / Q` to `R⟦X⟧ ⧸ (X)`, which is `P / Q` itself, is finite projective
+of constant rank `r` over `R⟦X⟧ ⧸ (X)` exactly when `P / Q` is so over the coefficient ring `R`. -/
+theorem finite_projective_rankAtStalk_subquotient_iff {M : Type*} [AddCommGroup M] [Module R⟦X⟧ M]
+    [Module R M] [IsScalarTower R R⟦X⟧ M] {P Q : Submodule R⟦X⟧ M}
+    (h : ∀ v ∈ P, (X : R⟦X⟧) • v ∈ Q) {r : ℕ} :
+    (Module.Finite (R⟦X⟧ ⧸ Ideal.span {(X : R⟦X⟧)})
+          ((R⟦X⟧ ⧸ Ideal.span {(X : R⟦X⟧)}) ⊗[R⟦X⟧] P.Subquotient Q) ∧
+        Module.Projective (R⟦X⟧ ⧸ Ideal.span {(X : R⟦X⟧)})
+          ((R⟦X⟧ ⧸ Ideal.span {(X : R⟦X⟧)}) ⊗[R⟦X⟧] P.Subquotient Q) ∧
+        ∀ 𝔭, Module.rankAtStalk (R := R⟦X⟧ ⧸ Ideal.span {(X : R⟦X⟧)})
+          ((R⟦X⟧ ⧸ Ideal.span {(X : R⟦X⟧)}) ⊗[R⟦X⟧] P.Subquotient Q) 𝔭 = r) ↔
+      Module.Finite R (P.Subquotient Q) ∧ Module.Projective R (P.Subquotient Q) ∧
+        ∀ 𝔭, Module.rankAtStalk (R := R) (P.Subquotient Q) 𝔭 = r := by
+  refine TauCeti.Module.finite_projective_rankAtStalk_tensorProduct_quotient_iff
+    (bijective_algebraMap_of_linearEquiv (quotientSpanXAlgEquiv R R).symm.toLinearEquiv) ?_
+  rw [← Submodule.le_annihilator_iff, Submodule.annihilator_top,
+    Submodule.annihilator_subquotient P Q, Ideal.span_singleton_le_iff_mem, Submodule.mem_colon]
+  exact h
+
+end Subquotient
 
 end TauCeti.PowerSeries

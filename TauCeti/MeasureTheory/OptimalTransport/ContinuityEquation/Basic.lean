@@ -188,6 +188,12 @@ theorem congr (h : IsContinuityEquation μ v a b) (hw : Measurable (uncurry w))
     filter_upwards [hvw] with t ht hmem
     exact integral_congr_ae <| (ht hmem).mono fun x hx ↦ by simp [hx]
 
+/-- The mass `μₜ s` of a measurable set `s` is an almost everywhere measurable function of the time
+`t ∈ (a, b)`. -/
+private lemma aemeasurable_measure (h : IsContinuityEquation μ v a b) (s : Set E)
+    (hs : MeasurableSet s) : AEMeasurable (fun t ↦ μ t s) (volume.restrict (Ioo a b)) :=
+  ((Measure.measurable_coe hs).comp h.measurable).aemeasurable
+
 /-- For almost every time `t ∈ (a, b)` the slice `μₜ` has finite mass. -/
 private lemma ae_measure_univ_ne_top (h : IsContinuityEquation μ v a b) :
     ∀ᵐ t ∂volume.restrict (Ioo a b), μ t univ ≠ ∞ :=
@@ -226,8 +232,7 @@ theorem ae_integrable_fderiv (h : IsContinuityEquation μ v a b) {φ : ℝ × E 
       (measurable_id.prodMk (measurable_const.prodMk h.measurable_velocity))
   rw [← ae_restrict_iff' measurableSet_Ioo]
   filter_upwards [ae_lt_top' (hF.eNorm.aemeasurable_lintegral_measure
-      (fun _ ht ↦ ((Measure.measurable_coe ht).comp h.measurable).aemeasurable)
-      h.ae_measure_univ_ne_top)
+      h.aemeasurable_measure h.ae_measure_univ_ne_top)
     (h.lintegral_lintegral_enorm_fderiv_lt_top hφ hφc).ne] with t ht
   exact ⟨(hF.comp measurable_prodMk_left).aestronglyMeasurable, ht⟩
 
@@ -240,8 +245,7 @@ theorem integrableOn_integral_fderiv (h : IsContinuityEquation μ v a b) {φ : �
     (measurable_fderiv_apply ℝ φ).comp
       (measurable_id.prodMk (measurable_const.prodMk h.measurable_velocity))
   refine ⟨hF.stronglyMeasurable.aestronglyMeasurable_integral_measure
-    (fun _ ht ↦ ((Measure.measurable_coe ht).comp h.measurable).aemeasurable)
-    h.ae_measure_univ_ne_top, ?_⟩
+    h.aemeasurable_measure h.ae_measure_univ_ne_top, ?_⟩
   exact (lintegral_mono fun t ↦ eNorm_integral_le_lintegral_eNorm _).trans_lt
     (h.lintegral_lintegral_enorm_fderiv_lt_top hφ hφc)
 
@@ -251,8 +255,7 @@ theorem ae_isFiniteMeasure_and_integrable (h : IsContinuityEquation μ v a b) :
   have hm : Measurable fun t ↦ μ t univ := (Measure.measurable_coe .univ).comp h.measurable
   filter_upwards [ae_lt_top hm h.lintegral_measure_univ_lt_top.ne,
     ae_lt_top' (h.measurable_velocity.eNorm.aemeasurable_lintegral_measure
-      (fun _ ht ↦ ((Measure.measurable_coe ht).comp h.measurable).aemeasurable)
-      h.ae_measure_univ_ne_top)
+      h.aemeasurable_measure h.ae_measure_univ_ne_top)
       h.lintegral_lintegral_enorm_lt_top.ne] with t h₁ h₂
   exact ⟨⟨h₁⟩, (h.measurable_velocity.comp measurable_prodMk_left).aestronglyMeasurable, h₂⟩
 
@@ -261,7 +264,7 @@ theorem integrableOn_measureReal_univ (h : IsContinuityEquation μ v a b) :
     IntegrableOn (fun t ↦ (μ t).real univ) (Ioo a b) := by
   simp_rw [measureReal_def]
   exact integrable_toReal_of_lintegral_ne_top
-    ((Measure.measurable_coe .univ).comp h.measurable).aemeasurable
+    (h.aemeasurable_measure _ .univ)
     h.lintegral_measure_univ_lt_top.ne
 
 /-- The `μₜ`-integral of `‖vₜ‖` is integrable over `(a, b)`. -/
@@ -269,8 +272,7 @@ theorem integrableOn_integral_norm (h : IsContinuityEquation μ v a b) :
     IntegrableOn (fun t ↦ ∫ x, ‖v t x‖ ∂μ t) (Ioo a b) := by
   refine (integrable_toReal_of_lintegral_ne_top
     (h.measurable_velocity.eNorm.aemeasurable_lintegral_measure
-      (fun _ ht ↦ ((Measure.measurable_coe ht).comp h.measurable).aemeasurable)
-      h.ae_measure_univ_ne_top)
+      h.aemeasurable_measure h.ae_measure_univ_ne_top)
     h.lintegral_lintegral_enorm_lt_top.ne).congr (ae_of_all _ fun t ↦ ?_)
   exact (integral_norm_eq_lintegral_eNorm
     (h.measurable_velocity.comp measurable_prodMk_left).aestronglyMeasurable).symm
@@ -283,8 +285,7 @@ theorem integrableOn_integral_of_norm_le (h : IsContinuityEquation μ v a b) {f 
     IntegrableOn (fun t ↦ ∫ x, f (t, x) ∂μ t) (Ioo a b) := by
   refine (h.integrableOn_measureReal_univ.const_mul M).mono'
     (hf.aestronglyMeasurable_integral_measure (f := fun t x ↦ f (t, x))
-      (fun _ ht ↦ ((Measure.measurable_coe ht).comp h.measurable).aemeasurable)
-      h.ae_measure_univ_ne_top) ?_
+      h.aemeasurable_measure h.ae_measure_univ_ne_top) ?_
   filter_upwards [h.ae_isFiniteMeasure_and_integrable] with t ⟨_, _⟩
   exact norm_integral_le_of_norm_le_const (ae_of_all _ fun x ↦ hM _)
 
@@ -299,8 +300,7 @@ theorem integrableOn_integral_fderiv_of_norm_fderiv_le (h : IsContinuityEquation
       (measurable_id.prodMk (measurable_const.prodMk h.measurable_velocity))
   refine ((h.integrableOn_measureReal_univ.add h.integrableOn_integral_norm).const_mul M).mono'
     (hF.stronglyMeasurable.aestronglyMeasurable_integral_measure
-      (fun _ ht ↦ ((Measure.measurable_coe ht).comp h.measurable).aemeasurable)
-      h.ae_measure_univ_ne_top) ?_
+      h.aemeasurable_measure h.ae_measure_univ_ne_top) ?_
   filter_upwards [h.ae_isFiniteMeasure_and_integrable] with t ⟨_, hvi⟩
   have hbi : Integrable (fun x ↦ M * (1 + ‖v t x‖)) (μ t) :=
     ((integrable_const 1).add hvi.norm).const_mul M
