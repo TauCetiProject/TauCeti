@@ -6,22 +6,106 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
+import TauCeti.Probability.Distributions.BetaBinomial.Complement
 import TauCeti.Probability.RandomWalk.ArcsineLaw
 
 /-!
-# Values of the arcsine laws
+# Examples: the arcsine laws of the simple random walk
 
-In the limit, the last zero of a simple random walk falls in the first half of the time interval
-with probability `1 / 2`, but already in the first quarter with probability `1 / 3`, more than the
-`1 / 4` a uniform law would give. The time spent positive has the same limits.
+For a simple random walk on the integers, the last zero `lastZero ξ (2 * n)` and the time spent
+positive `timePositive ξ (2 * n)` share the discrete arcsine law:
+
+* Up to time `4`, both take the values `0`, `2` and `4` with probabilities `3 / 8`, `1 / 4` and
+  `3 / 8`, and each of the odd values `1` and `3` with probability `0`.
+* Up to time `14`, the last zero is at most `7` with probability `1 / 2`, by symmetry of the
+  discrete arcsine law about `7`.
+* In the limit, the last zero falls in the first half of the time interval with probability
+  `1 / 2`, but already in the first quarter with probability `1 / 3`, more than the `1 / 4` a
+  uniform law would give. The time spent positive has the same limits.
+
+## References
+
+* R. Durrett, *Probability: Theory and Examples*, fifth edition, Cambridge University Press,
+  2019, §4.9, Lemma 4.9.4 and Theorems 4.9.5 and 4.9.6.
 -/
 
 open Filter MeasureTheory TauCeti.Probability
-open scoped Topology
+open scoped ENNReal Topology
 
 namespace TauCeti.Examples.RandomWalk
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {ξ : ℕ → Ω → ℤ}
+
+/-- Up to time `4`, both the last zero and the time spent positive take the values `0`, `2`, `4`
+with probabilities `3 / 8`, `1 / 4`, `3 / 8`, and the odd values `1`, `3` with probability `0`. -/
+example (h : IsSimpleRandomWalk P ξ) :
+    (P {ω | lastZero ξ 4 ω = 0} = 3 / 8 ∧
+      P {ω | lastZero ξ 4 ω = 1} = 0 ∧
+      P {ω | lastZero ξ 4 ω = 2} = 1 / 4 ∧
+      P {ω | lastZero ξ 4 ω = 3} = 0 ∧
+      P {ω | lastZero ξ 4 ω = 4} = 3 / 8) ∧
+    (P {ω | timePositive ξ 4 ω = 0} = 3 / 8 ∧
+      P {ω | timePositive ξ 4 ω = 1} = 0 ∧
+      P {ω | timePositive ξ 4 ω = 2} = 1 / 4 ∧
+      P {ω | timePositive ξ 4 ω = 3} = 0 ∧
+      P {ω | timePositive ξ 4 ω = 4} = 3 / 8) := by
+  have ⟨hw0, hw1, hw2⟩ :
+      ((0 : ℕ).centralBinom : ℝ≥0∞) / 4 ^ 0 *
+          (((2 - 0 : ℕ).centralBinom : ℝ≥0∞) / 4 ^ (2 - 0)) = 3 / 8 ∧
+        ((1 : ℕ).centralBinom : ℝ≥0∞) / 4 ^ 1 *
+          (((2 - 1 : ℕ).centralBinom : ℝ≥0∞) / 4 ^ (2 - 1)) = 1 / 4 ∧
+        ((2 : ℕ).centralBinom : ℝ≥0∞) / 4 ^ 2 *
+          (((2 - 2 : ℕ).centralBinom : ℝ≥0∞) / 4 ^ (2 - 2)) = 3 / 8 := by
+    refine ⟨?_, ?_, ?_⟩
+    all_goals
+      rw [← ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)]
+      norm_num [ENNReal.toReal_div, ENNReal.toReal_mul, Nat.centralBinom_eq_two_mul_choose,
+        Nat.choose]
+  have hodd {T : Ω → ℕ} (hT : ∀ᵐ ω ∂P, Even (T ω)) (m : ℕ) (hm : ¬ Even m) :
+      P {ω | T ω = m} = 0 :=
+    measure_mono_null (fun ω hω ↦ by
+      simp only [Set.mem_ofPred_eq] at hω ⊢
+      exact fun he ↦ hm (hω ▸ he)) (ae_iff.1 hT)
+  exact ⟨⟨(h.measure_lastZero_eq_centralBinom (n := 2) (k := 0) (by omega)).trans hw0,
+      hodd (h.ae_even_lastZero 4) 1 (by decide),
+      (h.measure_lastZero_eq_centralBinom (n := 2) (k := 1) (by omega)).trans hw1,
+      hodd (h.ae_even_lastZero 4) 3 (by decide),
+      (h.measure_lastZero_eq_centralBinom (n := 2) (k := 2) (by omega)).trans hw2⟩,
+    ⟨(h.measure_timePositive_eq_centralBinom (n := 2) (k := 0) (by omega)).trans hw0,
+      hodd (h.ae_even_timePositive 2) 1 (by decide),
+      (h.measure_timePositive_eq_centralBinom (n := 2) (k := 1) (by omega)).trans hw1,
+      hodd (h.ae_even_timePositive 2) 3 (by decide),
+      (h.measure_timePositive_eq_centralBinom (n := 2) (k := 2) (by omega)).trans hw2⟩⟩
+
+/-- By symmetry of the discrete arcsine law, the last zero up to time `14` is at most `7` with
+probability `1 / 2`. -/
+example (h : IsSimpleRandomWalk P ξ) :
+    P {ω | lastZero ξ 14 ω ≤ 7} = 1 / 2 := by
+  let μ := betaBinomialMeasure 7 (1 / 2) (1 / 2)
+  have : IsProbabilityMeasure μ :=
+    isProbabilityMeasure_betaBinomialMeasure (by norm_num) (by norm_num) 7
+  have hlaw : P {ω | lastZero ξ 14 ω ≤ 7} = μ (Set.Iic 3) := by
+    have hmeas := (h.hasLaw_lastZero 7).measure_eq (p := fun j ↦ j ≤ 7) (MeasurableSet.of_discrete)
+    rw [show 2 * 7 = 14 by norm_num] at hmeas
+    rw [hmeas, Measure.map_apply (measurable_const_mul 2) MeasurableSet.of_discrete]
+    congr 1
+    ext k
+    simp only [Set.mem_preimage, Set.mem_ofPred_eq, Set.mem_Iic]
+    omega
+  have hsymm : μ (Set.Iic 3) = μ (Set.Ioi 3) := by
+    have hmap : μ.map (fun k ↦ 7 - k) = μ := map_sub_betaBinomialMeasure 7 (1 / 2) (1 / 2)
+    refine (Measure.measure_preimage_of_map_eq_self hmap Measurable.of_discrete.aemeasurable
+      MeasurableSet.of_discrete.nullMeasurableSet).symm.trans ?_
+    congr 1
+    ext k
+    simp only [Set.mem_preimage, Set.mem_Iic, Set.mem_Ioi]
+    omega
+  have htwo : 2 * μ (Set.Iic 3) = 1 := by
+    have htot := prob_add_prob_compl (μ := μ) (s := Set.Iic 3) MeasurableSet.of_discrete
+    rw [Set.compl_Iic, ← hsymm, ← two_mul] at htot
+    exact htot
+  rw [hlaw]
+  exact (ENNReal.eq_div_iff two_ne_zero ENNReal.ofNat_ne_top).2 htwo
 
 /-- In the limit, the last zero is in the first half of the time interval with probability `1/2`. -/
 example (h : IsSimpleRandomWalk P ξ) :
