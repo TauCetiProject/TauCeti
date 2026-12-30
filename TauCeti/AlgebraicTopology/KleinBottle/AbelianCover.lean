@@ -14,6 +14,7 @@ import TauCeti.AlgebraicTopology.FundamentalGroup.Homeomorph.Basic
 import TauCeti.AlgebraicTopology.FundamentalGroup.Product
 import TauCeti.AlgebraicTopology.UniversalCover.Circle.FundamentalGroup
 import TauCeti.Topology.Homotopy.Monodromy.Quotient
+import TauCeti.Topology.Instances.AddCircle.Loops
 
 /-!
 # The universal abelian cover of the Klein bottle
@@ -184,9 +185,7 @@ namespace AbelianCover
 theorem sectionLoop_mul_fiberLoop_mul_inv :
     sectionLoop * fiberLoop * sectionLoop⁻¹ = fiberLoop⁻¹ := by
   apply (KleinBottle.fundamentalGroupMulEquiv angleBasepoint).injective
-  simp only [map_mul, map_inv, fundamentalGroupMulEquiv_sectionLoop,
-    fundamentalGroupMulEquiv_fiberLoop]
-  apply SemidirectProduct.ext <;> simp
+  simpa [map_mul, map_inv] using DeckGroup.inr_one_mul_inl_one_mul_inv
 
 /-- The commutator of `a` and `b` is `b⁻²`. -/
 theorem commutatorElement_sectionLoop_fiberLoop :
@@ -197,24 +196,24 @@ theorem commutatorElement_sectionLoop_fiberLoop :
 theorem existsUnique_eq_fiberLoop_zpow_mul_sectionLoop_zpow
     (γ : FundamentalGroup KleinBottle (toKleinBottle (ofProd (0, 0)))) :
     ∃! p : ℤ × ℤ, γ = fiberLoop ^ p.1 * sectionLoop ^ p.2 := by
-  let g := KleinBottle.fundamentalGroupMulEquiv angleBasepoint γ
-  have hpow_inl (m : ℤ) : KleinBottle.fundamentalGroupMulEquiv angleBasepoint (fiberLoop ^ m) =
-      SemidirectProduct.inl (Multiplicative.ofAdd m) := by
-    rw [map_zpow, fundamentalGroupMulEquiv_fiberLoop, ← map_zpow, ← ofAdd_zsmul, zsmul_one,
-      Int.cast_id]
-  have hpow_inr (k : ℤ) : KleinBottle.fundamentalGroupMulEquiv angleBasepoint (sectionLoop ^ k) =
-      SemidirectProduct.inr (Multiplicative.ofAdd k) := by
-    rw [map_zpow, fundamentalGroupMulEquiv_sectionLoop, ← map_zpow, ← ofAdd_zsmul, zsmul_one,
-      Int.cast_id]
-  refine ⟨(g.left.toAdd, g.right.toAdd), ?_, ?_⟩
-  · apply (KleinBottle.fundamentalGroupMulEquiv angleBasepoint).injective
-    rw [map_mul, hpow_inl, hpow_inr, ← SemidirectProduct.mk_eq_inl_mul_inr]
-    exact SemidirectProduct.ext (by simp [g]) (by simp [g])
-  · rintro ⟨m, k⟩ hmk
-    have heq := congrArg (KleinBottle.fundamentalGroupMulEquiv angleBasepoint) hmk
-    rw [map_mul, hpow_inl, hpow_inr, ← SemidirectProduct.mk_eq_inl_mul_inr] at heq
-    exact Prod.ext (by simpa using congrArg (fun x : DeckGroup ↦ x.left.toAdd) heq.symm)
-      (by simpa using congrArg (fun x : DeckGroup ↦ x.right.toAdd) heq.symm)
+  let e : FundamentalGroup KleinBottle (toKleinBottle (ofProd (0, 0))) ≃ ℤ × ℤ :=
+    (KleinBottle.fundamentalGroupMulEquiv angleBasepoint).toEquiv.trans
+      (SemidirectProduct.equivProd.trans
+        (Equiv.prodCongr Multiplicative.toAdd Multiplicative.toAdd))
+  have he (p : ℤ × ℤ) : e.symm p = fiberLoop ^ p.1 * sectionLoop ^ p.2 := by
+    apply (KleinBottle.fundamentalGroupMulEquiv angleBasepoint).injective
+    have hl : (SemidirectProduct.inl (Multiplicative.ofAdd 1) : DeckGroup) ^ p.1 =
+        SemidirectProduct.inl (Multiplicative.ofAdd p.1) := by
+      simpa only [toAdd_ofAdd] using
+        (MonoidHom.apply_mint DeckGroup SemidirectProduct.inl (Multiplicative.ofAdd p.1)).symm
+    have hr : (SemidirectProduct.inr (Multiplicative.ofAdd 1) : DeckGroup) ^ p.2 =
+        SemidirectProduct.inr (Multiplicative.ofAdd p.2) := by
+      simpa only [toAdd_ofAdd] using
+        (MonoidHom.apply_mint DeckGroup SemidirectProduct.inr (Multiplicative.ofAdd p.2)).symm
+    rw [map_mul, map_zpow, map_zpow, fundamentalGroupMulEquiv_fiberLoop,
+      fundamentalGroupMulEquiv_sectionLoop, hl, hr, ← SemidirectProduct.mk_eq_inl_mul_inr]
+    exact (KleinBottle.fundamentalGroupMulEquiv angleBasepoint).apply_symm_apply _
+  simpa only [he, eq_comm] using e.symm.bijective.existsUnique γ
 
 /-! ### The monodromy homomorphism and the universal abelian cover -/
 
@@ -340,32 +339,27 @@ theorem bijective_homologyLift_monodromyHom :
 
 /-! ### `π₁(C) ≃* ℤ`, `H₁(C; ℤ) ≃+ ℤ`, and the induced maps -/
 
-private theorem ofProdHomeomorph_symm_ofProd (p : ℝ × AddCircle (2 : ℝ)) :
-    ofProdHomeomorph.symm (ofProd p) = p := by
-  rw [coe_ofProdHomeomorph_symm]
-  exact Equiv.symm_apply_apply ofProd p
-
 /-- **The fundamental group of the abelian cover `C = ℝ × ℝ / 2ℤ` is `ℤ`.** -/
 def fundamentalGroupMulEquiv :
     FundamentalGroup AbelianCover (ofProd (0, 0)) ≃* Multiplicative ℤ :=
   letI : Unique (FundamentalGroup ℝ (0 : ℝ)) := Unique.mk' _
-  (FundamentalGroup.homeomorphMulEquivOfEq ofProdHomeomorph.symm
-      (ofProdHomeomorph_symm_ofProd (0, 0))).trans <|
+  (FundamentalGroup.homeomorphMulEquivOfEq ofProdHomeomorph.symm (by simp)).trans <|
     (FundamentalGroup.prodMulEquiv (0 : ℝ) (0 : AddCircle (2 : ℝ))).trans <|
       MulEquiv.uniqueProd.trans (AddCircle.fundamentalGroupMulEquivZero 2 two_ne_zero)
 
 /-- The fibre loop `t ↦ (0, 2t)` generating `π₁(C, (0, 0))`. -/
-def upstairsFiberPath : Path (ofProd (0, 0)) (ofProd (0, 0)) where
-  toFun t := ofProd (0, ((2 * (t : ℝ) : ℝ) : AddCircle (2 : ℝ)))
-  continuous_toFun := continuous_ofProd.comp (continuous_const.prodMk
-    ((AddCircle.continuous_mk' 2).comp (continuous_const.mul continuous_subtypeVal)))
-  source' := by simp
-  target' := by simp [AddCircle.coe_period]
+def upstairsFiberPath : Path (ofProd (0, 0)) (ofProd (0, 0)) :=
+  ((AddCircle.zsmulLoop (2 : ℝ) 0 1).map
+    (f := fun y : AddCircle (2 : ℝ) ↦ ofProd (0, y))
+    (continuous_ofProd.comp (continuous_const.prodMk continuous_id))).cast
+    (congrArg (fun y ↦ ofProd (0, y)) (AddCircle.coe_zero 2).symm)
+    (congrArg (fun y ↦ ofProd (0, y)) (AddCircle.coe_zero 2).symm)
 
 @[simp]
 theorem upstairsFiberPath_apply (t : unitInterval) :
-    upstairsFiberPath t = ofProd (0, ((2 * (t : ℝ) : ℝ) : AddCircle (2 : ℝ))) :=
-  (rfl)
+    upstairsFiberPath t = ofProd (0, ((2 * (t : ℝ) : ℝ) : AddCircle (2 : ℝ))) := by
+  simp only [upstairsFiberPath, Path.cast_coe, Path.map_coe, Function.comp_apply]
+  rw [AddCircle.zsmulLoop_zero_one_apply]
 
 /-- The class of the fibre loop generating `π₁(C, (0, 0))`. -/
 def upstairsFiberLoop : FundamentalGroup AbelianCover (ofProd (0, 0)) :=
@@ -380,8 +374,7 @@ theorem upstairsFiberLoop_eq_fromPath :
 @[simp]
 theorem fundamentalGroupMulEquiv_upstairsFiberLoop :
     fundamentalGroupMulEquiv upstairsFiberLoop = Multiplicative.ofAdd 1 := by
-  have h1 : ofProdHomeomorph.symm.toContinuousMap (ofProd (0, 0)) = (0, 0) :=
-    ofProdHomeomorph_symm_ofProd (0, 0)
+  have h1 : ofProdHomeomorph.symm.toContinuousMap (ofProd (0, 0)) = (0, 0) := by simp
   have h0 : (ContinuousMap.snd.comp ofProdHomeomorph.symm.toContinuousMap) (ofProd (0, 0)) =
       (0 : AddCircle (2 : ℝ)) :=
     congrArg Prod.snd h1
@@ -392,11 +385,11 @@ theorem fundamentalGroupMulEquiv_upstairsFiberLoop :
     apply congrArg (FundamentalGroup.fromPath ∘ Path.Homotopic.Quotient.mk)
     ext t
     rw [Path.cast_coe, Path.map_coe, Function.comp_apply, upstairsFiberPath_apply,
-      AddCircle.zsmulLoop_apply]
-    simp [ofProdHomeomorph_symm_ofProd, mul_comm]
+      AddCircle.zsmulLoop_zero_one_apply]
+    simp
   have hcomp : FundamentalGroup.map (ContinuousMap.snd : C(ℝ × AddCircle (2 : ℝ), _)) (0, 0)
-      (FundamentalGroup.homeomorphMulEquivOfEq ofProdHomeomorph.symm
-        (ofProdHomeomorph_symm_ofProd (0, 0)) upstairsFiberLoop) =
+      (FundamentalGroup.homeomorphMulEquivOfEq ofProdHomeomorph.symm (by simp)
+        upstairsFiberLoop) =
       FundamentalGroup.mapOfEq
         (ContinuousMap.snd.comp ofProdHomeomorph.symm.toContinuousMap) h0 upstairsFiberLoop := by
     rw [FundamentalGroup.homeomorphMulEquivOfEq_apply, ← FundamentalGroup.mapOfEq_rfl]
@@ -406,8 +399,8 @@ theorem fundamentalGroupMulEquiv_upstairsFiberLoop :
   have hval : fundamentalGroupMulEquiv upstairsFiberLoop =
       AddCircle.fundamentalGroupMulEquivZero 2 two_ne_zero
         ((FundamentalGroup.prodMulEquiv (0 : ℝ) (0 : AddCircle (2 : ℝ))
-          (FundamentalGroup.homeomorphMulEquivOfEq ofProdHomeomorph.symm
-            (ofProdHomeomorph_symm_ofProd (0, 0)) upstairsFiberLoop)).2) := rfl
+          (FundamentalGroup.homeomorphMulEquivOfEq ofProdHomeomorph.symm (by simp)
+            upstairsFiberLoop)).2) := rfl
   rw [hval, FundamentalGroup.prodMulEquiv_apply, hcomp, hsnd,
     AddCircle.fundamentalGroupMulEquivZero_fromPath_zsmulLoop 2 two_ne_zero 1]
 
@@ -428,7 +421,7 @@ theorem mapOfEq_toKleinBottle_upstairsFiberLoop :
       (Γ := ⟨fun t : unitInterval ↦ (4 * π * (t : ℝ), 0),
         (continuous_const.mul continuous_subtypeVal).prodMk continuous_const⟩)
       (funext fun t ↦ by
-        simp [angleCover_apply, upstairsFiberPath, toKleinBottle_ofProd_coe]
+        simp [angleCover_apply, upstairsFiberPath_apply, toKleinBottle_ofProd_coe]
         ring_nf)
       (by simp)
       (Prod.ext (by simp; ring) (by simp))]
@@ -500,6 +493,7 @@ theorem exact_singularHomologyMap_toKleinBottle_homologyLift :
 
 /-- **The covering projection induces the zero map** `H₁(C; ℤ) → H₁(K; ℤ)`, reflecting that `C`
 is the universal abelian cover of `K`. -/
+@[simp]
 theorem singularHomologyMap_toKleinBottle_eq_zero :
     ContinuousMap.singularHomologyMap ℤ 1 ⟨toKleinBottle, continuous_toKleinBottle⟩ = 0 :=
   HurewiczOne.homologyMap_eq_zero_of_range_mapOfEq_le_commutator
@@ -507,7 +501,6 @@ theorem singularHomologyMap_toKleinBottle_eq_zero :
     (rfl : toKleinBottle (ofProd (0, 0)) = _) (.refl ℤ) range_mapOfEq_eq_commutator.le
 
 /-- Every class of `H₁(C; ℤ)` maps to `0` in `H₁(K; ℤ)` under the covering projection. -/
-@[simp]
 theorem singularHomologyMap_toKleinBottle_apply
     (c : ((singularChains ℤ).obj (TopCat.of AbelianCover)).homology 1) :
     ContinuousMap.singularHomologyMap ℤ 1 ⟨toKleinBottle, continuous_toKleinBottle⟩ c = 0 :=

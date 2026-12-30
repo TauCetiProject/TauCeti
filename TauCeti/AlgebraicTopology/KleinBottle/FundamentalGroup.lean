@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.Riemannian.KleinBottle
 public import TauCeti.GroupTheory.SpecificGroups.KleinBottle
 import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 import Mathlib.Analysis.Convex.Contractible
-import TauCeti.Algebra.Group.Units.Equiv
 import TauCeti.GroupTheory.GroupAction.Free
 import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Homotopy.Monodromy.Quotient
