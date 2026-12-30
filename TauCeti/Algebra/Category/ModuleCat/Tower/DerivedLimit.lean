@@ -6,10 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.ExactFunctor
+public import Mathlib.CategoryTheory.ObjectProperty.LimitsOfShape
+public import Mathlib.CategoryTheory.Triangulated.Subcategory
 public import TauCeti.Algebra.Category.ModuleCat.Tower.Product
 public import TauCeti.Algebra.Homology.DerivedCategory.MappingCone
 public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCocone.Basic
 public import TauCeti.CategoryTheory.Preadditive.FunctorCategory
+import Mathlib.Algebra.Category.ModuleCat.Products
+import TauCeti.Algebra.Category.ModuleCat.AB
+import TauCeti.Algebra.Homology.DerivedCategory.Product
 
 /-!
 # Derived limits of towers of complexes of modules
@@ -80,6 +85,9 @@ with localization.
   `K` is `K`; its levels are identified with `K` by `TauCeti.ModuleTower.constComplexEvalIso`.
 * `TauCeti.ModuleTower.constDerivedLimitIso`: the derived limit of the constant tower on an object
   `M` of `D(R)` is `M`.
+* `CategoryTheory.ObjectProperty.prop_derivedLimit`: a property closed under isomorphisms,
+  fibres and countable products passes from all stages of a tower to its derived limit.
+  This applies in particular to any such triangulated subcategory.
 
 ## References
 
@@ -617,3 +625,34 @@ end Const
 end ModuleTower
 
 end TauCeti
+
+open CategoryTheory CategoryTheory.Limits DerivedCategory Opposite TauCeti TauCeti.ModuleTower
+
+/-- A property closed under isomorphisms, fibres and countable products holds for the derived
+limit of any tower whose stages have the property. This applies in particular to any such
+triangulated subcategory. -/
+theorem CategoryTheory.ObjectProperty.prop_derivedLimit {R : Type u} [Ring R]
+    [HasDerivedCategory.{w} (ModuleTower.{v} R)] [HasDerivedCategory.{w'} (ModuleCat.{v} R)]
+    (P : ObjectProperty (DerivedCategory (ModuleCat.{v} R))) [P.IsTriangulatedClosed₁]
+    [P.IsClosedUnderIsomorphisms] [P.IsClosedUnderLimitsOfShape (Discrete ℕ)]
+    (M : DerivedCategory (ModuleTower.{v} R))
+    (h : ∀ n : ℕ, P (((evaluation ℕᵒᵖ (ModuleCat.{v} R)).obj (op n)).mapDerivedCategory.obj M)) :
+    P ((TauCeti.ModuleTower.derivedLimit R).obj M) := by
+  let K := Q.objPreimage M
+  let F := fun n : ℕ ↦ (evaluation ℕᵒᵖ (ModuleCat.{v} R)).obj (op n)
+  let c : Fan (fun n ↦ ((F n).mapHomologicalComplex (ComplexShape.up ℤ)).obj K) :=
+    Fan.mk ((productComplexFunctor R).obj K) fun n ↦
+      (NatTrans.mapHomologicalComplex (productπ R n) _).app K
+  -- In each degree the projections are the concrete product projections of modules.
+  have hc : IsLimit c := HomologicalComplex.isLimitOfEval _ c fun i ↦
+    (Fan.isLimitMapConeEquiv (HomologicalComplex.eval _ _ i) _ c).symm <|
+      ModuleCat.productConeIsLimit (fun n : ℕ ↦ (K.X i).obj (op n))
+  have hp : P (Q.obj ((productComplexFunctor R).obj K)) := by
+    refine P.prop_of_isLimit (isLimitOfPreserves Q hc) ?_
+    intro ⟨n⟩
+    exact P.prop_of_iso ((F n).mapDerivedCategory.mapIso (Q.objObjPreimageIso M).symm ≪≫
+      (F n).mapDerivedCategoryFactors.app K) (h n)
+  let e := ((derivedLimitFactors R).app K).symm ≪≫
+    (TauCeti.ModuleTower.derivedLimit R).mapIso (Q.objObjPreimageIso M)
+  exact P.prop_of_iso e
+    (P.ext_of_isTriangulatedClosed₁ _ (homotopyLimitTriangle_distinguished K) hp hp)
