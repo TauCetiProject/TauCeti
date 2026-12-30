@@ -57,6 +57,20 @@ theorem simpleRootVector_eq_rootVector (i : b.support) :
       p.rootVector ⟨M.characterEquiv (P.root i), (M.isSimpleRoot_root_iff i).mpr i.property⟩ :=
   (rfl)
 
+/-- The simple root vector of a node lies in the root space of its root. -/
+theorem simpleRootVector_mem (i : b.support) :
+    M.simpleRootVector i ∈ Derivation.adjointWeightSpace p.torus.coordinateMap.hom
+      (Multiplicative.ofAdd (M.characterEquiv (P.root i))) := by
+  rw [simpleRootVector_eq_rootVector]
+  exact p.rootVector_mem ⟨M.characterEquiv (P.root i), (M.isSimpleRoot_root_iff i).mpr i.property⟩
+
+/-- The simple root vectors are nonzero. -/
+theorem simpleRootVector_ne_zero (i : b.support) : M.simpleRootVector i ≠ 0 := fun h ↦ by
+  have : Nontrivial k := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
+  refine one_ne_zero (α := k) <|
+    p.smul_rootVector_injective ⟨_, (M.isSimpleRoot_root_iff i).mpr i.property⟩ ?_
+  simp only [← M.simpleRootVector_eq_rootVector, h, smul_zero]
+
 /-- A lift of a based action through automorphisms preserving the pinning. -/
 @[ext]
 structure PinnedAction (M : p.torus.RootModel p.borel b) (a : Q →* b.basedAut) where

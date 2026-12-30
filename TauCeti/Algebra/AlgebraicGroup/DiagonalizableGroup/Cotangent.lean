@@ -33,6 +33,9 @@ group of points of the dual is larger when `Spec R` is disconnected.
   `R ⊗[ℤ] Additive M ≃ₗ[R] CotangentSpace R R[M]`, sending `r ⊗ g` to `r • [[g] - 1]`.
 * `TauCeti.DiagonalizableGroup.cotangentSpaceMap_mapDomainBialgHom_cotangentSpaceEquiv`:
   naturality in the character group.
+* `TauCeti.DiagonalizableGroup.tangentLinearEquiv`: the tangent vectors at the identity of the
+  diagonalizable group `D(X)` of an additive group `X` are the additive maps on `X`, naturally in
+  `X` (`TauCeti.DiagonalizableGroup.tangentLinearEquiv_derivationComp_mapDomainBialgHom`).
 * `TauCeti.DiagonalizableGroup.bijective_liftBaseChange_characterDifferential_toPoints`: the
   linearised character differential of the constant points of the dual of `D(M)` is bijective.
 * `TauCeti.DiagonalizableGroup.characterDifferentialEquiv`: the resulting Hodge–Tate isomorphism
@@ -144,6 +147,73 @@ theorem cotangentSpaceMap_mapDomainBialgHom_cotangentSpaceEquiv {N : Type*} [Com
   | tmul r g =>
     obtain ⟨g, rfl⟩ := Additive.ofMul.surjective g
     simp
+
+section Tangent
+
+variable (X : Type*) [AddCommGroup X] (B : Type*) [Ring B] [Algebra R B]
+
+/-- **The tangent space at the identity of a diagonalizable group** `D(X)`, with coefficients in an
+algebra `B`, is the group of additive maps `X → B`: a tangent vector `d` corresponds to the map
+`x ↦ d x` that differentiates the characters. For a free group `X` with a finite basis,
+`TauCeti.SplitTorus.tangentLinearEquiv` describes it by the values on the basis. -/
+noncomputable def tangentLinearEquiv :
+    Derivation R (MonoidAlgebra R (Multiplicative X))
+      (CounitAlgebra R (MonoidAlgebra R (Multiplicative X)) B) ≃ₗ[B] (X →ₗ[ℤ] B) where
+  toFun d := (LinearMap.liftBaseChangeEquiv R).symm
+    (Derivation.cotangentLinearEquiv.symm d ∘ₗ
+      (cotangentSpaceEquiv R (Multiplicative X)).toLinearMap) ∘ₗ
+        (AddEquiv.additiveMultiplicative X).symm.toAddMonoidHom.toIntLinearMap
+  map_add' d e := by simp [LinearMap.add_comp]
+  map_smul' b d := by ext; simp
+  invFun c := Derivation.cotangentLinearEquiv (LinearMap.liftBaseChangeEquiv R
+    (c ∘ₗ (AddEquiv.additiveMultiplicative X).toAddMonoidHom.toIntLinearMap) ∘ₗ
+      (cotangentSpaceEquiv R (Multiplicative X)).symm.toLinearMap)
+  left_inv d := by
+    refine (LinearEquiv.eq_symm_apply _).mp (LinearMap.ext fun x ↦ ?_)
+    obtain ⟨x, rfl⟩ := (cotangentSpaceEquiv R (Multiplicative X)).surjective x
+    induction x with
+    | add x y hx hy => simp only [map_add, hx, hy]
+    | tmul a x =>
+      obtain ⟨x, rfl⟩ := (AddEquiv.additiveMultiplicative X).symm.surjective x
+      simp
+  right_inv c := by ext; simp
+
+variable {R X B}
+
+/-- The additive map of a tangent vector consists of the derivatives of the characters. -/
+@[simp]
+theorem tangentLinearEquiv_apply
+    (d : Derivation R (MonoidAlgebra R (Multiplicative X))
+      (CounitAlgebra R (MonoidAlgebra R (Multiplicative X)) B)) (x : X) :
+    tangentLinearEquiv R X B d x =
+      CounitAlgebra.algEquivSelf R (MonoidAlgebra R (Multiplicative X)) B
+        (d (MonoidAlgebra.single (.ofAdd x) 1)) := by
+  obtain ⟨f, rfl⟩ := Derivation.cotangentLinearEquiv.surjective d
+  simp [tangentLinearEquiv]
+
+/-- The tangent vector of an additive map `c` differentiates the character `x` to `c x`. -/
+-- Apply before the underlying algebra equivalence is unfolded.
+@[simp↓]
+theorem algEquivSelf_tangentLinearEquiv_symm_single (c : X →ₗ[ℤ] B) (x : X) :
+    CounitAlgebra.algEquivSelf R (MonoidAlgebra R (Multiplicative X)) B
+      ((tangentLinearEquiv R X B).symm c (MonoidAlgebra.single (.ofAdd x) 1)) = c x := by
+  rw [← tangentLinearEquiv_apply, LinearEquiv.apply_symm_apply]
+
+/-- **Naturality in the character group.** The differential of the homomorphism `D(Y) → D(X)` given
+by `f : X →+ Y` restricts the additive maps on `Y` along `f`. -/
+theorem tangentLinearEquiv_derivationComp_mapDomainBialgHom {Y : Type*} [AddCommGroup Y]
+    (f : X →+ Y) (d : Derivation R (MonoidAlgebra R (Multiplicative Y))
+      (CounitAlgebra R (MonoidAlgebra R (Multiplicative Y)) B)) :
+    tangentLinearEquiv R X B
+        (derivationComp (MonoidAlgebra.mapDomainBialgHom R f.toMultiplicative) d) =
+      tangentLinearEquiv R Y B d ∘ₗ f.toIntLinearMap := by
+  ext x
+  rw [tangentLinearEquiv_apply, algEquivSelf_derivationComp_apply, LinearMap.comp_apply,
+    AddMonoidHom.coe_toIntLinearMap, tangentLinearEquiv_apply]
+  exact congrArg (fun a ↦ CounitAlgebra.algEquivSelf R _ B (d a))
+    (MonoidAlgebra.mapDomain_single ..)
+
+end Tangent
 
 section HodgeTate
 

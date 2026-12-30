@@ -58,6 +58,8 @@ any algebra, `w` is given, and `D(X) → G` need not be a closed immersion. The 
 * `BialgHom.ConjugatesBy.comp`, `BialgHom.conjugatesBy_comp_iff`: homomorphisms `G' → G` preserve
   the action, and if `G'` is closed in `G`, then the action of a point of `G'` can be computed in
   `G`.
+* `BialgHom.ConjugatesBy.mapDomainBialgHom_comp`: the action is compatible with homomorphisms
+  `D(Y) → D(X)`.
 * `BialgHom.conjugatesBy_baseChangePointsMulEquiv_iff`: for a point with values in an `S`-algebra,
   the action can be tested after base change to `S`.
 * `BialgHom.conjugatesBy_iff_comp_pointConjugationAlgHom`,
@@ -208,6 +210,21 @@ theorem ConjugatesBy.mul {m : WithConv (H →ₐ[R] B)} {w' : X →* X} (hn : π
   (conjugatesBy_iff _).mpr fun t ↦ by
     rw [map_mul, mul_assoc, hm.mapValue_mul_mapDomain, ← mul_assoc, hn.mapValue_mul_mapDomain,
       mul_assoc, pointsMap_comp, MonoidHom.comp_apply]
+
+/-- **Change of the character group.** If `n` acts on `D(X)` through `w`, then it acts on `D(Y)`
+through every endomorphism `w'` that corresponds to `w` under a homomorphism `f : X → Y`, where
+`D(Y)` maps to `G` through `D(X)`. -/
+theorem ConjugatesBy.mapDomainBialgHom_comp (h : π.ConjugatesBy n w) {Y : Type*} [CommGroup Y]
+    {f : X →* Y} {w' : Y →* Y} (hw : w'.comp f = f.comp w) :
+    ((MonoidAlgebra.mapDomainBialgHom R f).comp π).ConjugatesBy n w' :=
+  (conjugatesBy_iff _).mpr fun t ↦ by
+    have hf (s : WithConv (MonoidAlgebra R Y →ₐ[R] MonoidAlgebra B Y)) :
+        ((MonoidAlgebra.mapDomainBialgHom R f).comp π).mapDomain s =
+          π.mapDomain (pointsMap f s) := by
+      rw [mapDomain_comp, MonoidHom.comp_apply, pointsMap]
+    have hw' := congrArg (fun v ↦ pointsMap (R := R) v t) hw
+    simp only [pointsMap_comp, MonoidHom.comp_apply] at hw'
+    rw [hf, hf, h.mapValue_mul_mapDomain, hw']
 
 section Comp
 
