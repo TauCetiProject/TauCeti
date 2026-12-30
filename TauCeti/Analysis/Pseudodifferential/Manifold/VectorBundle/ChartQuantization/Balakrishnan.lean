@@ -173,7 +173,7 @@ variable {R : γ → Opens ℂ} {d m σ : ℝ} (hR : ∀ i, ∀ τ : ℝ, τ < 0
 parameter-dependent symbols, between fixed operators.** Let `Bᵢ` be weakly parameter-dependent
 symbols of frequency order `m` and anisotropy `d` with values in `V →L[ℂ] W`, whose sets `Rᵢ` of
 reciprocal parameters, which may differ from chart to chart, contain the open negative real axis,
-which decay in the parameter and vanish at the positions outside compact sets `Kᵢ`, and let
+which decay in the parameter and have compact spatial support, and let
 `0 < σ < 1`, `m < m'` and `m - d ≤ m'`. For bounded operators `P : H^{r - m'}(M; F) → G` and
 `Q : G' → H^r(M; E)`, the chart quantization between the bundles of the Balakrishnan integrals
 `B_σ(Bᵢ)` (`TauCeti.WeakParameterSymbol.balakrishnanIntegral`), of order `m - d σ ≤ m'`, satisfies
@@ -185,34 +185,30 @@ theorem comp_sectionChartSobolevQuantization_balakrishnanIntegral_comp
     {G G' : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G] [CompleteSpace G]
     [NormedAddCommGroup G'] [NormedSpace ℂ G'] {B : ∀ i, WeakParameterSymbol n (R i) V W d m}
     (hB : ∀ i, (B i).HasParameterDecay) {m' : ℝ} (hm' : m < m') (hmd : m - d ≤ m')
-    (K : γ → Compacts (CoordinateSpace n))
-    (hBK : ∀ i, ∀ x ∉ K i, ∀ ξ r, (B i).coefficient (x, ξ) r = 0) (r : ℝ)
+    (hBc : ∀ i, (B i).HasCompactSpatialSupport) (r : ℝ)
     (P : sectionChartSobolevSpace he' φ t' χ hχ b' (r - m') →L[ℂ] G)
     (Q : G' →L[ℂ] sectionChartSobolevSpace he ψ t ρ hρ b r) :
     P ∘L sectionChartSobolevQuantization he ψ t ρ hρ b he' φ t' χ hχ b' hc θ ψ₀ s ρ₀ hρ₀ s' χ₀ hχ₀
         (fun i ↦ Symbol.inclusion (m' := m') (by nlinarith)
           (balakrishnanIntegral (hR i) hσ0 hσ1 (hB i)))
         (fun i ↦ (hasCompactSpatialSupport_balakrishnanIntegral (hR i) hσ0 hσ1 (hB i)
-          (K i).isCompact (hBK i)).inclusion (by nlinarith)) r ∘L Q =
+          (hBc i)).inclusion (by nlinarith)) r ∘L Q =
       (Real.sin (Real.pi * σ) / Real.pi) • ∫ τ in Ioi (0 : ℝ), τ ^ (-σ - 1) •
         (P ∘L sectionChartSobolevQuantization he ψ t ρ hρ b he' φ t' χ hχ b' hc θ ψ₀ s ρ₀ hρ₀ s'
           χ₀ hχ₀ (fun i ↦ Symbol.inclusion hm'.le ((B i).eval (-(τ : ℂ)⁻¹)))
-          (fun i ↦ ((B i).hasCompactSpatialSupport_eval (K i).isCompact (hBK i) _).inclusion
-            hm'.le) r ∘L Q) := by
-  -- The entries `ℓ ∘ Bᵢ ∘ v` are weakly parameter-dependent symbols vanishing outside `Kᵢ`, and
-  -- the entry of a Balakrishnan integral is the Balakrishnan integral of the entry.
-  have hBK' (i) (ℓ : W →L[ℂ] ℂ) (v : V) (x) (hx : x ∉ K i) (ξ r) :=
-    coefficient_map_eq_zero_of_coefficient_eq_zero (Symbol.entryMapL ℓ v) (hBK i x hx ξ r)
+          (fun i ↦ ((hBc i).eval _).inclusion hm'.le) r ∘L Q) := by
+  -- The entries `ℓ ∘ Bᵢ ∘ v` are weakly parameter-dependent symbols with compact spatial support,
+  -- and the entry of a Balakrishnan integral is the Balakrishnan integral of the entry.
   refine comp_sectionChartSobolevQuantization_comp_eq_smul_integral he ψ t ρ hρ b he' φ t' χ hχ b'
     hc θ ψ₀ s ρ₀ hρ₀ s' χ₀ hχ₀ r (fun i ℓ v ↦ ?_) (fun i ℓ v ↦ ?_) P Q
   · refine (integrableOn_smul_quantizeSobolev_eval (hR i) hσ0 hσ1
-      ((hB i).map (Symbol.entryMapL ℓ v)) hm' hmd (K i) (hBK' i ℓ v) r).congr_fun
+      ((hB i).map (Symbol.entryMapL ℓ v)) hm' hmd ((hBc i).map _) r).congr_fun
         (fun τ _ ↦ ?_) measurableSet_Ioi
     simp only [Symbol.map_inclusion, eval_map, Symbol.entryMap_eq_restrictScalars]
   · simp only [Symbol.map_inclusion, Symbol.entryMap_eq_restrictScalars,
       ← balakrishnanIntegral_map, ← eval_map]
-    exact quantizeSobolev_balakrishnanIntegral (hR i) hσ0 hσ1 ((hB i).map _) hm' hmd (K i)
-      (hBK' i ℓ v) r
+    exact quantizeSobolev_balakrishnanIntegral (hR i) hσ0 hσ1 ((hB i).map _) hm' hmd
+      ((hBc i).map _) r
 
 end WeakParameterSymbol
 

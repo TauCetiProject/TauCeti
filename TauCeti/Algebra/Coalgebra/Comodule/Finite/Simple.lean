@@ -7,10 +7,12 @@ module
 
 public import Mathlib.CategoryTheory.Simple
 public import Mathlib.RingTheory.Flat.Basic
-public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Preadditive
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Monoidal
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.Abelian
+import TauCeti.Algebra.Coalgebra.Subcomodule.Finrank
 import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
+import TauCeti.RingTheory.Flat.Semisimple
 
 /-!
 # Simple objects of the category of finite comodules
@@ -26,11 +28,13 @@ directions are instances.
 * `TauCeti.FGComoduleCat.simple_iff_isSimpleOrder`: the comparison of the two notions.
 * `TauCeti.FGComoduleCat.simple_of_isSimpleOrder`,
   `TauCeti.FGComoduleCat.isSimpleOrder_of_simple`: its two directions, as instances.
+* `TauCeti.FGComoduleCat.simple_tensorUnit`: over a field, the trivial one-dimensional comodule is
+  simple.
 -/
 
 public section
 
-open CategoryTheory
+open CategoryTheory MonoidalCategory
 
 namespace TauCeti.FGComoduleCat
 
@@ -91,5 +95,14 @@ instance simple_of_isSimpleOrder (M : FGComoduleCat.{u, v, w} R C)
 instance isSimpleOrder_of_simple (M : FGComoduleCat.{u, v, w} R C) [Simple M] :
     IsSimpleOrder (Subcomodule R C M) :=
   (simple_iff_isSimpleOrder M).mp ‹_›
+
+/-- The tensor unit of the finite comodules over a bialgebra over a field is simple, being
+one-dimensional. -/
+instance simple_tensorUnit {K : Type u} [Field K] {H : Type v} [Semiring H] [Bialgebra K H] :
+    Simple (𝟙_ (FGComoduleCat.{u, v, u} K H)) :=
+  have : Module.Flat K H := .of_isSemisimpleRing
+  -- The module underlying the tensor unit is `K`.
+  (simple_iff_isSimpleOrder _).2 (Subcomodule.isSimpleOrder_of_finrank_eq_one
+    (Module.finrank_self K))
 
 end TauCeti.FGComoduleCat

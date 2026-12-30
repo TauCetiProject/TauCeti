@@ -46,6 +46,9 @@ log-canonical degree `TauCeti.DualGraph.logCanonicalDegree` without markings.
 * `AlgebraicGeometry.Scheme.intersectionNumber_blowupComponent_comap_singularLocus`: over a
   separably closed field, the ideal of the branch points has degree `- val(v)` on the component
   `v`.
+* `AlgebraicGeometry.Scheme.intersectionNumber_blowupComponent_blowupExceptionalClass`: over a
+  separably closed field, the divisor of the branch points has degree their number on the
+  component `v`.
 
 ## References
 
@@ -197,5 +200,21 @@ theorem intersectionNumber_blowupComponent_comap_singularLocus
   rw [LineBundleClass.intersectionNumber_mk_toInvertibleSheaf_eq_neg_natCard_of_etale K _ hJ hJ',
     ← X.natCard_inter_preimage_compl_smoothLocus_eq_valence p v, ← himage,
     Nat.card_image_of_injective (X.blowupComponent v).ι.isEmbedding.injective]
+
+/-- **The degree of the divisor of the points over the nodes.** For a prestable curve `X` over a
+separably closed field with normalization `ν : X^ν ⟶ X` and exceptional divisor `D`, the divisor
+of the points of `X^ν` over the nodes of `X`, the line bundle `𝒪(D)` has degree on a component
+`v` of `X^ν` the number of points of `v` over the nodes. -/
+@[simp]
+theorem intersectionNumber_blowupComponent_blowupExceptionalClass
+    (v : irreducibleComponents (X.singularLocus K).blowup) :
+    LineBundleClass.intersectionNumber K (X.blowupComponent v).ι
+        (X.singularLocus K).blowupExceptionalClass =
+      Nat.card ↥((v : Set (X.singularLocus K).blowup) ∩
+        (X.singularLocus K).blowupToBase ⁻¹' ((X ↘ Spec (.of K)).smoothLocus : Set X)ᶜ) := by
+  rw [IdealSheafData.blowupExceptionalClass_def,
+    LineBundleClass.intersectionNumber_inv_of_isIntegral,
+    X.intersectionNumber_blowupComponent_comap_singularLocus (fun i : PEmpty.{1} ↦ i.elim) v,
+    neg_neg, X.natCard_inter_preimage_compl_smoothLocus_eq_valence]
 
 end AlgebraicGeometry.Scheme

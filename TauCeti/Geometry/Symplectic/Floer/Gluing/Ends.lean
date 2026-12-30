@@ -49,12 +49,11 @@ trajectories from `x₀` to `x₁` lie in the compact set `K₀` below and their
 trajectories is a compact one-manifold, whose boundary consists of the once-broken trajectories
 (`TauCeti.SymplecticForm.exists_chartedSpace_compactifiedModuliSpace_boundary_eq`).
 Evenness is deduced from this in
-`TauCeti.SymplecticForm.even_natCard_brokenModuliSpace_of_floerDegree_eq`, under stronger
+`TauCeti.SymplecticForm.even_natCard_brokenModuliSpace_of_floerDegree_eq`, under the following
 assumptions: `V` is a complex inner product space with `ω = Im ⟪·, ·⟫`, `J` is compatible with `ω`,
 the linearized operators on `W^{1,2}` of all nonstationary trajectories in `K` are onto, and the
 trajectories in `K` between any two different orbits in `K`, the degree of the second exceeding that
-of the first by at most two, lie in `K₀` and have linearized operators on `W^{1,q}` which are onto,
-with kernels whose dimension is the difference of the degrees.
+of the first by at most two, lie in `K₀`.
 
 As in the gluing theorem, the glued trajectories lie near the broken ones, but not necessarily in
 the same compact set. So the broken trajectories are assumed to lie in a compact set `K₀` of which

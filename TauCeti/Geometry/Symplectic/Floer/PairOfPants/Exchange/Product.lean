@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Exchange
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Product
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Product.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Rotation
 import TauCeti.Geometry.Symplectic.Floer.Action
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Reflection

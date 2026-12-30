@@ -55,8 +55,6 @@ components `𝟙 X`, and its image is closed exactly when that of `pullback.diag
 * `CategoryTheory.IsPullback.range_snd_hom_base_of_diagonal`: for a map `U ×_{Y'} V ⟶ X ×_Y X`
   over an adic map, pulling back the diagonal pulls back its image if `U ⟶ Y'` is adic,
   `V ⟶ Y'` is locally of weakly finite type and `U` is locally stably sheafy.
-* `TauCeti.AdicSpace.isEmbedding_mapDesc_of_mono`: if `U ×_Y V` exists and `g : Y ⟶ Z` is mono,
-  the comparison `U ×_Y V ⟶ U ×_Z V` is an embedding on points.
 * `TauCeti.AdicSpace.IsSeparated.isClosed_range_mapDesc`: for `U ⟶ Y` adic with `U` locally stably
   sheafy, `V ⟶ Y` locally of weakly finite type and `g` separated, the comparison has closed
   range if both products exist. For two copies of `f : X ⟶ Y` locally of weakly finite type,
@@ -293,12 +291,6 @@ variable {Z : AdicSpace.{u}} {f : X ⟶ Y} {g : Y ⟶ Z}
 
 variable {U V : AdicSpace.{u}}
 
-/-- If `U ×_Y V` exists and `g : Y ⟶ Z` is mono, the comparison `U ×_Y V ⟶ U ×_Z V` is a
-topological embedding on points. -/
-theorem isEmbedding_mapDesc_of_mono (a : U ⟶ Y) (b : V ⟶ Y) (g : Y ⟶ Z)
-    [Mono g] [HasPullback a b] : IsEmbedding (pullback.mapDesc a b g).hom.base :=
-  (isHomeomorph_hom_base_of_isIso (pullback.mapDesc a b g)).isEmbedding
-
 /-- Let `a : U ⟶ Y` be adic with `U` locally stably sheafy, `b : V ⟶ Y` locally of weakly
 finite type and `g : Y ⟶ Z` separated. If both products exist, the comparison
 `U ×_Y V ⟶ U ×_Z V` has closed range. Taking `b = 𝟙 Y` gives the graph case. -/
@@ -318,7 +310,9 @@ variable [HasPullback f f] [HasPullback (f ≫ g) (f ≫ g)]
 
 /-- Suppose `f` and `g` are separated and the self-products of `f` and `f ≫ g` exist. If the
 comparison is closed on points or the first diagonal is surjective on points, the composite
-is separated. -/
+is separated. If `g` is mono, `pullback.isIso_mapDesc_of_mono` makes the comparison an
+isomorphism. Use `.inl (isHomeomorph_hom_base_of_isIso (pullback.mapDesc f f g)).isClosedMap`
+for the closed map case. -/
 theorem IsSeparated.comp_of_isClosedMap_or_surjective (hf : IsSeparated f) (hg : IsSeparated g)
     (h : IsClosedMap (pullback.mapDesc f f g).hom.base ∨
       Function.Surjective (pullback.diagonal f).hom.base) : IsSeparated (f ≫ g) := by
