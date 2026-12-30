@@ -120,8 +120,9 @@ theorem ker_centerCharacter : M.centerCharacter.ker =
   simp [e]
 
 /-- The restriction of functions on the group to the intersection of the kernels of the roots, the
-diagonalizable subgroup of the torus with character group `X ⧸ ℤΦ`. If the torus contains the
-centre of the group, this subgroup is the centre: see `kerOfSurjective_centerCoordinateMap`. -/
+diagonalizable subgroup of the torus with character group `X ⧸ ℤΦ`. Over a field, this subgroup is
+the centre of a connected group whose centre lies in the torus: see
+`kerOfSurjective_centerCoordinateMap`. -/
 def centerCoordinateMap : H →ₐc[k] MonoidAlgebra k (Multiplicative (X ⧸ P.rootSpan ℤ)) :=
   (MonoidAlgebra.mapDomainBialgHom k M.centerCharacter).comp T.coordinateMap.hom
 

@@ -81,8 +81,8 @@ variable [CommRing k] [ConnectedSpace (PrimeSpectrum k)] {H : _root_.CommHopfAlg
 
 /-- The homomorphism from `Hom((π₁)_W, Aˣ)` to the points of the dual group over `A`, where `(π₁)_W`
 is the group of coinvariants of an action of `W` on `π₁ = Y ⧸ ℤΦ^∨` that comes from an action `μ` on
-the root datum. A homomorphism `χ` goes to the point of the
-dual torus that takes the value of `χ` at the class of `y` on each character `y : Y`. -/
+the root datum. A homomorphism `χ` goes to the point of the dual torus that takes the value of `χ`
+at the class of `y` on each character `y : Y`. -/
 def coinvariantsPoints (A : Type*) [CommRing A] [Algebra k A] :
     (Multiplicative (Representation.Coinvariants (P.fundamentalGroupRepresentation μ)) →* Aˣ) →*
       WithConv (H →ₐ[k] A) :=

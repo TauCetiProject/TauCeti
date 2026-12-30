@@ -36,10 +36,10 @@ the kernels of these weights. This file proves the following.
    then `D(X ⧸ Q)` is the centre.
 
 The first three facts make the order by the root lattice usable for the weights of a simple
-module: its weights are comparable only within one coset of `Q`. The fourth computes the
-scheme-theoretic centre of a split group from its root datum. There is no root datum, no
-reductivity and no smoothness hypothesis, `D(X)` need not be a torus, and `D(X ⧸ Q)` need not be
-reduced.
+module: its weights are comparable only within one coset of `Q`. The fourth, applied to a split
+maximal torus that contains the centre, computes the scheme-theoretic centre from the roots. The
+statements here use no root datum, no reductivity and no smoothness hypothesis, `D(X)` need not be
+a torus, and `D(X ⧸ Q)` need not be reduced.
 
 ## Proof
 
