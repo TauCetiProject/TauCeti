@@ -115,11 +115,9 @@ noncomputable abbrev ofFilteredDescent : DeRhamPhiNModule.{u} p :=
 
 /-- `ofFilteredDescent` does not depend on the uniformizer of `B_dR⁺`. -/
 theorem ofFilteredDescent_eq_of_irreducible {t' : BDeRhamPlus 𝓞_ℂ_[p] p} (ht' : Irreducible t') :
-    ofFilteredDescent N hN ε ht hF hex hsep = ofFilteredDescent N hN ε ht' hF hex hsep := by
-  unfold ofFilteredDescent PhiNLatticeModule.ofFiltration
-  congr 2
-  exact filtrationLattice_eq_of_associated
-    (IsDiscreteValuationRing.associated_of_irreducible _ ht' ht)
+    ofFilteredDescent N hN ε ht hF hex hsep = ofFilteredDescent N hN ε ht' hF hex hsep :=
+  PhiNLatticeModule.ofFiltration_eq_of_associated N hN _ ht.ne_zero hF hex hsep ht'.ne_zero
+    (IsDiscreteValuationRing.associated_of_irreducible _ ht ht')
 
 /-- The lattice of `ofFilteredDescent` is the image of the de Rham lattice
 `Fil⁰ (B_dR ⊗[K] D) = ∑ᵢ t'⁻ⁱ B_dR⁺ ⊗ F i`, for any uniformizer `t'` of `B_dR⁺`, not only for the
