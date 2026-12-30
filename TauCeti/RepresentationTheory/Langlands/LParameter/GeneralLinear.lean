@@ -1,0 +1,232 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InvariantWord.Condensed
+public import TauCeti.RepresentationTheory.Langlands.LParameter.Basic
+
+/-!
+# Semisimple L-parameters for the general linear group
+
+Let `R` be a topological ring, for instance `ℤ_ℓ`, and let `Γ` be a topological group with a
+continuous homomorphism `η` to a group `Q` that acts trivially on `GL_d`. An L-parameter with values
+in `GL_d(A)` is a homomorphism `Γ →* GL_d(A)` whose matrix coefficients are FG-continuous on compact
+subsets. If `Q` is discrete, gauge equivalence of L-parameters is conjugation of homomorphisms.
+
+Let `L` be an algebraically closed field of characteristic zero over `R`, without a topology, and
+let `Q` be discrete. We call an L-parameter with values in `GL_d(L)` semisimple if the
+representation of `Γ` on `L^d` is semisimple. Semisimple L-parameters up to gauge equivalence are in
+bijection with the condensed excursion families of `Γ` with values in `L`.
+
+Suppose also that `R` is noetherian and profinite, that `Γ` is weakly locally compact, and that `D`
+is a finitely generated discretization of `Γ` (`TauCeti.CrossedCocycle.IsDiscretization`). Then both
+sets are in bijection with the `L`-points of the coarse quotient of the scheme of homomorphisms
+`D → GL_d` by conjugation. The point of an L-parameter `φ` is the evaluation of invariant functions
+at the restriction of `φ` to `D`.
+
+## Main definitions
+
+* `TauCeti.LParameter.toGL`, `TauCeti.LParameter.equivGL`: L-parameters as homomorphisms to
+  `GL_d(A)`.
+* `TauCeti.LParameter.semisimpleClassEquiv`: the bijection between classes of semisimple
+  L-parameters and condensed excursion families.
+* `TauCeti.LParameter.semisimpleClassEquivCocycleInvariants`: the bijection with the points of the
+  coarse quotient for a discretization.
+
+## Main results
+
+* `TauCeti.LParameter.orbitRel_iff_monoidHomConjSetoid`: gauge equivalence is conjugation.
+* `TauCeti.LParameter.semisimpleClassEquiv_mk` and
+  `TauCeti.LParameter.semisimpleClassEquivCocycleInvariants_mk_apply`: the values of the bijections.
+
+## References
+
+* L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*,
+  arXiv:2102.13459, Section VIII.1 and Proposition VIII.3.8.
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory TauCeti.HopfAlgebra TauCeti.InvariantWordAlgebra WithConv
+open TauCeti.CommHopfAlgCat (pointsAction pointsAction_one)
+open TauCeti.GeneralLinear
+open scoped MatrixGroups
+
+universe u v w x a
+
+namespace TauCeti.LParameter
+
+variable {R : Type u} [CommRing R] [TopologicalSpace R] {Γ : Type w} [Group Γ] [TopologicalSpace Γ]
+  {Q : Type v} [Group Q] [TopologicalSpace Q] {η : Γ →ₜ* Q} {d : ℕ}
+
+section ToGL
+
+variable {A B : Type a} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
+
+/-- The homomorphism `Γ →* GL_d(A)` of an L-parameter for the trivial action on `GL_d`. -/
+def toGL (φ : LParameter (1 : Q →* Aut (coordinateHopfAlgebra R d)) η A) : Γ →* GL (Fin d) A :=
+  .mk' (fun γ ↦ pointsMulEquiv d (φ γ)) fun γ δ ↦ by
+    rw [φ.apply_mul, pointsAction_one, _root_.one_apply, MulAut.one_apply, _root_.map_mul]
+
+@[simp]
+theorem toGL_apply (φ : LParameter (1 : Q →* Aut (coordinateHopfAlgebra R d)) η A) (γ : Γ) :
+    φ.toGL γ = pointsMulEquiv d (φ γ) :=
+  (rfl)
+
+/-- The family of points of `GL_d` of the homomorphism `φ.toGL` is `φ`. -/
+theorem toPoints_toGL (φ : LParameter (1 : Q →* Aut (coordinateHopfAlgebra R d)) η A) :
+    ⇑(toPoints R φ.toGL) = φ :=
+  funext fun γ ↦ (toPoints_apply φ.toGL γ).trans ((pointsMulEquiv d).symm_apply_apply (φ γ))
+
+/-- **L-parameters for `GL_d` with trivial action are condensed homomorphisms to `GL_d(A)`.** -/
+def equivGL : LParameter (1 : Q →* Aut (coordinateHopfAlgebra R d)) η A ≃
+    {ρ : Γ →* GL (Fin d) A //
+      IsCondensedFamily (R := R) (H := coordinateHopfAlgebra R d) (A := A) (toPoints R ρ)} where
+  toFun φ := ⟨φ.toGL, φ.toPoints_toGL ▸ φ.isCondensedFamily⟩
+  invFun ρ :=
+    { toCrossedCocycle := .ofMonoidHom (toPoints R ρ.val) fun γ δ ↦ by
+        simp only [pointsAction_one, MonoidHom.comp_apply, _root_.one_apply, MulAut.one_apply]
+      isCondensedFamily' := (congrArg IsCondensedFamily <| funext fun γ ↦
+        CrossedCocycle.ofMonoidHom_apply (toPoints R ρ.val) _ γ).mpr ρ.property }
+  left_inv φ := ext fun γ ↦ (CrossedCocycle.ofMonoidHom_apply ..).trans
+    (congrFun φ.toPoints_toGL γ)
+  right_inv ρ := Subtype.ext <| MonoidHom.ext fun γ ↦ (toGL_apply _ γ).trans <|
+    (congrArg (pointsMulEquiv d) ((CrossedCocycle.ofMonoidHom_apply ..).trans
+      (toPoints_apply ρ.val γ))).trans ((pointsMulEquiv d).apply_symm_apply (ρ.val γ))
+
+@[simp]
+theorem coe_equivGL_apply (φ : LParameter (1 : Q →* Aut (coordinateHopfAlgebra R d)) η A) :
+    (equivGL φ).val = φ.toGL :=
+  (rfl)
+
+@[simp]
+theorem toGL_equivGL_symm (ρ : {ρ : Γ →* GL (Fin d) A //
+      IsCondensedFamily (R := R) (H := coordinateHopfAlgebra R d) (A := A) (toPoints R ρ)}) :
+    (equivGL (η := η) |>.symm ρ).toGL = ρ.val :=
+  congrArg Subtype.val (equivGL.apply_symm_apply ρ)
+
+/-- An L-parameter for `GL_d` with trivial action is determined by its homomorphism. -/
+theorem toGL_injective : Function.Injective
+    (toGL : LParameter (1 : Q →* Aut (coordinateHopfAlgebra R d)) η A → Γ →* GL (Fin d) A) :=
+  Subtype.val_injective.comp equivGL.injective
+
+/-- Change of coefficients applies the homomorphism `f` to the entries of the matrices. -/
+@[simp]
+theorem toGL_map (f : A →ₐ[R] B)
+    (φ : LParameter (1 : Q →* Aut (coordinateHopfAlgebra R d)) η A) :
+    (φ.map f).toGL = (Matrix.GeneralLinearGroup.map (f : A →+* B)).comp φ.toGL :=
+  MonoidHom.ext fun γ ↦ by
+    rw [toGL_apply, map_apply, MonoidHom.comp_apply, toGL_apply, pointsMulEquiv_mapValue]
+
+/-- Restriction of L-parameters is restriction of homomorphisms. -/
+@[simp]
+theorem toGL_comap {Δ : Type*} [Group Δ] [TopologicalSpace Δ] (f : Δ →ₜ* Γ)
+    (φ : LParameter (1 : Q →* Aut (coordinateHopfAlgebra R d)) η A) :
+    (φ.comap f).toGL = φ.toGL.comp (f : Δ →* Γ) :=
+  MonoidHom.ext fun δ ↦ by simp
+
+variable [IsTopologicalRing R] [DiscreteTopology Q]
+
+/-- The gauge action is conjugation of homomorphisms. -/
+theorem toGL_smul (g : WithConv (coordinateHopfAlgebra R d →ₐ[R] A))
+    (φ : LParameter (1 : Q →* Aut (coordinateHopfAlgebra R d)) η A) (γ : Γ) :
+    (g • φ).toGL γ = pointsMulEquiv d g * φ.toGL γ * (pointsMulEquiv d g)⁻¹ := by
+  rw [toGL_apply, smul_apply, pointsAction_one, _root_.one_apply, MulAut.one_apply,
+    _root_.map_mul, _root_.map_mul, map_inv, toGL_apply]
+
+/-- Two L-parameters for `GL_d` with trivial action are gauge equivalent if and only if their
+homomorphisms are conjugate. -/
+theorem orbitRel_iff_monoidHomConjSetoid
+    {φ ψ : LParameter (1 : Q →* Aut (coordinateHopfAlgebra R d)) η A} :
+    MulAction.orbitRel (WithConv (coordinateHopfAlgebra R d →ₐ[R] A)) _ φ ψ ↔
+      monoidHomConjSetoid Γ (GL (Fin d) A) φ.toGL ψ.toGL := by
+  rw [Setoid.comm', MulAction.orbitRel_apply, MulAction.mem_orbit_iff, monoidHomConjSetoid_iff,
+    (pointsMulEquiv (R := R) (A := A) d).surjective.exists]
+  simp_rw [← toGL_smul]
+  exact exists_congr fun g ↦ ⟨fun h γ ↦ by rw [h], fun h ↦ toGL_injective (MonoidHom.ext h)⟩
+
+end ToGL
+
+section Semisimple
+
+variable [IsTopologicalRing R] [DiscreteTopology Q] [IsTopologicalGroup Γ]
+  {L : Type u} [Field L] [IsAlgClosed L] [CharZero L] [Algebra R L]
+
+/-- **Semisimple L-parameters up to gauge equivalence are condensed excursion families.** Here `L`
+is an algebraically closed field of characteristic zero over the topological ring `R`, and the
+discrete group `Q` acts trivially on `GL_d`. -/
+def semisimpleClassEquiv :
+    Quotient ((MulAction.orbitRel (WithConv (coordinateHopfAlgebra R d →ₐ[R] L))
+        (LParameter (1 : Q →* Aut (coordinateHopfAlgebra R d)) η L)).comap
+      (Subtype.val : {φ : LParameter (1 : Q →* Aut (coordinateHopfAlgebra R d)) η L //
+        (Representation.ofGL φ.toGL).IsSemisimpleRepresentation} → _)) ≃
+      {Θ : ExcursionFamily (pointsFunctor (R := R) (H := coordinateHopfAlgebra R d))
+        (fun _ ↦ (1 : Q →* MulAut _)) (map_one_apply _) (η : Γ →* Q) L // Θ.IsCondensed} :=
+  (Quotient.congr (((equivGL (R := R) (A := L) (η := η)).subtypeEquiv
+    (p := fun φ : LParameter (1 : Q →* Aut (coordinateHopfAlgebra R d)) η L ↦
+      (Representation.ofGL φ.toGL).IsSemisimpleRepresentation)
+    (q := fun ρ ↦ (Representation.ofGL ρ.val).IsSemisimpleRepresentation) fun _ ↦ Iff.rfl).trans
+    ((Equiv.subtypeSubtypeEquivSubtypeInter
+      (fun ρ : Γ →* GL (Fin d) L ↦ IsCondensedFamily (R := R) (H := coordinateHopfAlgebra R d)
+        (A := L) (toPoints R ρ))
+      fun ρ ↦ (Representation.ofGL ρ).IsSemisimpleRepresentation).trans
+      (Equiv.subtypeEquivRight fun _ ↦ and_comm))) fun _ _ ↦
+        orbitRel_iff_monoidHomConjSetoid).trans
+    (condensedSemisimpleClassEquiv ((IsLocallyConstant.iff_continuous _).2 η.continuous))
+
+/-- The excursion family of the class of `φ` is the family of the evaluation at `φ`. -/
+@[simp]
+theorem semisimpleClassEquiv_mk
+    (φ : {φ : LParameter (1 : Q →* Aut (coordinateHopfAlgebra R d)) η L //
+      (Representation.ofGL φ.toGL).IsSemisimpleRepresentation}) :
+    (semisimpleClassEquiv (Quotient.mk _ φ)).val =
+      ExcursionFamily.homEquiv (evalInvariantWord R (η : Γ →* Q) φ.val.toGL) :=
+  condensedSemisimpleClassEquiv_mk _ _
+
+variable [CompactSpace R] [T2Space R] [IsNoetherianRing R] [WeaklyLocallyCompactSpace Γ]
+  {D : Type x} [Group D] [Group.FG D] {i : D →* Γ}
+
+/-- **Semisimple L-parameters up to gauge equivalence are points of the coarse quotient.** Let `R`
+be a noetherian profinite ring, let `L` be an algebraically closed field of characteristic zero over
+`R`, and let `D` be a finitely generated discretization of the weakly locally compact group `Γ`.
+Classes of semisimple L-parameters with values in `GL_d(L)` correspond to the homomorphisms to `L`
+from the ring of invariant functions on the homomorphisms from `D` to `GL_d`. -/
+def semisimpleClassEquivCocycleInvariants
+    (h : CrossedCocycle.IsDiscretization (H := coordinateHopfAlgebra R d) (k := R)
+      (fun _ ↦ (1 : Q →* MulAut _)) (η : Γ →* Q) i) :
+    Quotient ((MulAction.orbitRel (WithConv (coordinateHopfAlgebra R d →ₐ[R] L))
+        (LParameter (1 : Q →* Aut (coordinateHopfAlgebra R d)) η L)).comap
+      (Subtype.val : {φ : LParameter (1 : Q →* Aut (coordinateHopfAlgebra R d)) η L //
+        (Representation.ofGL φ.toGL).IsSemisimpleRepresentation} → _)) ≃
+      (cocycleInvariants (pointsFunctor (R := R) (H := coordinateHopfAlgebra R d))
+        (fun _ ↦ (1 : Q →* MulAut _)) (map_one_apply _) ((η : Γ →* Q).comp i) →ₐ[R] L) :=
+  semisimpleClassEquiv.trans <|
+    condensedEquivCocycleInvariants h ((IsLocallyConstant.iff_continuous _).2 η.continuous)
+
+/-- The point of the coarse quotient of the class of `φ` is the evaluation of invariant functions at
+the restriction `c` of `φ` to `D`. -/
+theorem semisimpleClassEquivCocycleInvariants_mk_apply
+    (h : CrossedCocycle.IsDiscretization (H := coordinateHopfAlgebra R d) (k := R)
+      (fun _ ↦ (1 : Q →* MulAut _)) (η : Γ →* Q) i)
+    (φ : {φ : LParameter (1 : Q →* Aut (coordinateHopfAlgebra R d)) η L //
+      (Representation.ofGL φ.toGL).IsSemisimpleRepresentation})
+    {c : CrossedCocycle ((1 : Q →* MulAut ((pointsFunctor (R := R)
+      (H := coordinateHopfAlgebra R d)).obj (.of R L))).comp ((η : Γ →* Q).comp i))}
+    (hc : ∀ x, c x = φ.val (i x))
+    (F : cocycleInvariants (pointsFunctor (R := R) (H := coordinateHopfAlgebra R d))
+      (fun _ ↦ (1 : Q →* MulAut _)) (map_one_apply _) ((η : Γ →* Q).comp i)) :
+    semisimpleClassEquivCocycleInvariants h (Quotient.mk _ φ) F = F.val (.of R L) c := by
+  refine (condensedEquivCocycleInvariants_apply_of_eq_ofCocycle h _
+    ((semisimpleClassEquiv_mk φ).trans (homEquiv_evalInvariantWord φ.val.toGL)) F).trans
+      (congrArg _ (CrossedCocycle.ext fun x ↦ ?_))
+  exact (CrossedCocycle.comapOfEq_apply ..).trans <| (CrossedCocycle.ofMonoidHom_apply ..).trans <|
+    (congrFun φ.val.toPoints_toGL (i x)).trans (hc x).symm
+
+end Semisimple
+
+end TauCeti.LParameter

@@ -8,9 +8,10 @@ module
 public import TauCeti.GroupTheory.CrossedCocycle.Inflation
 public import TauCeti.RepresentationTheory.Langlands.LParameter.Basic
 import TauCeti.GroupTheory.CrossedCocycle.Continuous
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
-# L-parameters that are trivial on an open normal subgroup
+# L-parameters that are trivial on a normal subgroup
 
 Let `Γ` be a topological group with a continuous homomorphism `η` to a topological group `Q` that
 acts on an affine group `G`, and let `N` be an open normal subgroup of `Γ` on which the action is
@@ -19,12 +20,18 @@ cocycles. Hence the L-parameters of `Γ` that are trivial on `N` are the crossed
 abstract group `Γ ⧸ N`, by inflation. This is compatible with change of coefficients and, if `Q` is
 discrete, with gauge.
 
+For a normal subgroup `N` that need not be open, the quotient `Γ ⧸ N` has the quotient topology. If
+`Γ` is weakly locally compact, the L-parameters of `Γ` that are trivial on `N` are the L-parameters
+of the topological group `Γ ⧸ N`.
+
 As in `TauCeti/GroupTheory/CrossedCocycle/Inflation.lean`, the action `ρ'` of `Γ ⧸ N` is given with
 a hypothesis that it induces the action of `Γ`.
 
 ## Main definitions
 
-* `TauCeti.LParameter.inflateEquiv`: the bijection.
+* `TauCeti.LParameter.inflateEquiv`: the bijection for an open normal subgroup.
+* `TauCeti.LParameter.quotientEquiv`: the bijection with the L-parameters of the topological group
+  `Γ ⧸ N`.
 
 ## References
 
@@ -88,5 +95,51 @@ theorem coe_inflateEquiv_smul [IsTopologicalRing R] [DiscreteTopology Q]
     (g : WithConv (H →ₐ[R] A)) (d : CrossedCocycle (pointsAction ρ' A)) :
     (inflateEquiv hN hρ (g • d)).val = g • (inflateEquiv hN hρ d).val :=
   toCrossedCocycle_injective <| by simp
+
+section Quotient
+
+variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ] [IsTopologicalGroup Γ]
+  [WeaklyLocallyCompactSpace Γ] {N : Subgroup Γ} [N.Normal] {η : Γ ⧸ N →ₜ* Q}
+
+/-- **L-parameters of a topological quotient.** For a normal subgroup `N` of `Γ`, not necessarily
+open, restriction along `Γ → Γ ⧸ N` is a bijection from the L-parameters of `Γ ⧸ N` onto the
+L-parameters of `Γ` that are trivial on `N`. -/
+noncomputable def quotientEquiv :
+    LParameter ρ η A ≃
+      {φ : LParameter ρ (η.comp (QuotientTopGroup.mk N)) A // ∀ γ ∈ N, φ γ = 1} where
+  toFun ψ := ⟨ψ.comap _, fun γ hγ ↦ by
+    rw [comap_apply, QuotientTopGroup.mk_apply, (QuotientGroup.eq_one_iff γ).2 hγ, apply_one]⟩
+  invFun φ := ⟨φ.val.toCrossedCocycle.descend (fun _ ↦ rfl) φ.property,
+    QuotientGroup.isOpenQuotientMap_mk.isCondensedFamily_iff.2 <|
+      (congrArg IsCondensedFamily <| funext fun γ ↦ (CrossedCocycle.descend_apply ..).trans
+        (φ.val.toCrossedCocycle_apply γ)).mpr φ.val.isCondensedFamily⟩
+  left_inv ψ := ext fun γ ↦ by
+    obtain ⟨γ, rfl⟩ := QuotientGroup.mk_surjective γ
+    exact (CrossedCocycle.descend_apply ..).trans <|
+      ((ψ.comap _).toCrossedCocycle_apply γ).trans (comap_apply ψ _ γ)
+  right_inv φ := Subtype.ext <| ext fun γ ↦ (comap_apply ..).trans <|
+    (CrossedCocycle.descend_apply ..).trans (φ.val.toCrossedCocycle_apply γ)
+
+@[simp]
+theorem coe_quotientEquiv (ψ : LParameter ρ η A) :
+    (quotientEquiv ψ).val = ψ.comap (QuotientTopGroup.mk N) :=
+  (rfl)
+
+@[simp]
+theorem quotientEquiv_symm_apply
+    (φ : {φ : LParameter ρ (η.comp (QuotientTopGroup.mk N)) A // ∀ γ ∈ N, φ γ = 1}) (γ : Γ) :
+    quotientEquiv.symm φ (γ : Γ ⧸ N) = φ.val γ :=
+  (CrossedCocycle.descend_apply ..).trans (φ.val.toCrossedCocycle_apply γ)
+
+/-- Two L-parameters of `Γ ⧸ N` are gauge equivalent if and only if their restrictions to `Γ`
+are. -/
+theorem orbitRel_coe_quotientEquiv_iff [IsTopologicalRing R] [DiscreteTopology Q]
+    {ψ ψ' : LParameter ρ η A} :
+    MulAction.orbitRel (WithConv (H →ₐ[R] A)) _ (quotientEquiv ψ).val (quotientEquiv ψ').val ↔
+      MulAction.orbitRel (WithConv (H →ₐ[R] A)) _ ψ ψ' := by
+  simp_rw [MulAction.orbitRel_apply, MulAction.mem_orbit_iff, coe_quotientEquiv, ← comap_smul,
+    ← coe_quotientEquiv, Subtype.val_injective.eq_iff, quotientEquiv.injective.eq_iff]
+
+end Quotient
 
 end TauCeti.LParameter

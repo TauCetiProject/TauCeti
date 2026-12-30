@@ -15,11 +15,22 @@ import TauCeti.Topology.LocallyConstant.Compact
 When the second factor is compact, locally constant functions on a product are equivalent to
 locally constant families of locally constant functions on the second factor.
 
+A locally constant function, applied to each entry of a finite tuple, is locally constant
+(`IsLocallyConstant.comp_left`).
+
 For two compact factors, finitely many locally constant functions on the product factor through one
 product of discrete quotients (`LocallyConstant.exists_discreteQuotient_prod`).
 -/
 
 public section
+
+/-- Let `f` be locally constant. For a finite type `ι`, the function `x ↦ f ∘ x` on the families
+`ι → X` is locally constant. -/
+theorem IsLocallyConstant.comp_left {ι X Y : Type*} [Finite ι] [TopologicalSpace X] {f : X → Y}
+    (hf : IsLocallyConstant f) : IsLocallyConstant fun x : ι → X ↦ f ∘ x :=
+  -- By definition, the value of this `unflip` at `x` is `f ∘ x`.
+  (LocallyConstant.unflip fun i ↦
+    ⟨fun x : ι → X ↦ f (x i), hf.comp_continuous (continuous_apply i)⟩).isLocallyConstant
 
 namespace LocallyConstant
 

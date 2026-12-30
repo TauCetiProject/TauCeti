@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.Langlands.LParameter.Weil.Discretizat
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CrossedCocycle
 import TauCeti.GroupTheory.CrossedCocycle.FinitePresentation
 import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.FinitePresentation
+import TauCeti.Topology.Algebra.Ring.Compact
 
 /-!
 # L-parameters of bounded wild ramification
@@ -56,6 +57,8 @@ closed subgroup of `GLₙ`, and the algebra of values is torsion-free.
   the bijection commutes with change of coefficients and, if `Q` is discrete, with gauge.
 * `TauCeti.LParameter.exists_finitePresentation_forall_existsUnique_map_eq`: there is a universal
   L-parameter that is trivial on `P`, over a finitely presented `R`-algebra.
+* `TauCeti.LParameter.exists_normal_isOpen_forall_apply_eq_one`: each L-parameter of `W_K` is
+  trivial on a subgroup of wild inertia that is normal in `W_K` and open in wild inertia.
 * `TauCeti.LParameter.isDiscretization_weilDiscretization_quotient`: the group `W_K⁰ / N` is a
   discretization of `W_K / N`.
 
@@ -143,6 +146,40 @@ theorem coe_finiteWildEquiv_smul [DiscreteTopology Q] (g : WithConv (H →ₐ[R]
   simp [finiteWildEquiv]
 
 end Equiv
+
+/-- **Each L-parameter of `W_K` has bounded wild ramification.** Let the action of `W_K` have open
+kernel, and let `U` be a neighbourhood of `1` in `W_K`. Then each L-parameter is trivial on a
+subgroup `N ⊆ U` of wild inertia that is normal in `W_K` and open in wild inertia. -/
+theorem exists_normal_isOpen_forall_apply_eq_one [Algebra.FiniteType R H] {A : Type*} [CommRing A]
+    [Algebra R A] (hp : IsUnit (ringChar 𝓀[K] : R))
+    (hη : IsOpen ((ρ.comp (η : WeilGroup K →* Q)).ker : Set (WeilGroup K)))
+    {U : Set (WeilGroup K)} (hU : U ∈ 𝓝 1) (ψ : LParameter ρ η A) :
+    ∃ N : Subgroup (WeilGroup K), N.Normal ∧
+      N ≤ (wildInertiaToWeil K : wildInertiaSubgroup K →* WeilGroup K).range ∧
+      IsOpen (N.comap (wildInertiaToWeil K : wildInertiaSubgroup K →* WeilGroup K) :
+        Set (wildInertiaSubgroup K)) ∧
+      (N : Set (WeilGroup K)) ⊆ U ∧ ∀ w ∈ N, ψ w = 1 := by
+  -- The restriction of `ψ` to `W_K⁰` is locally constant, so `ψ` is trivial near `1` on wild
+  -- inertia. This holds for each choice of `Δ`.
+  let Δ : Subgroup (tameQuotient K) := ⊤
+  have hη' : IsOpen ((ρ.comp (η.comp (continuousToWeil Δ) : WeilDiscretization Δ →* Q)).ker :
+      Set (WeilDiscretization Δ)) :=
+    hη.preimage (continuousToWeil Δ).continuous
+  obtain ⟨N, hN, hNo, -, hNU, hNψ⟩ := exists_normal_isOpen_forall_wildInertiaToWeil hU <|
+    isLocallyConstant_iff_eventually_ofWild
+      (c := (ψ.comap (continuousToWeil Δ)).toCrossedCocycle).1 <|
+        isLocallyConstant_weilDiscretization (IsNoetherianRing.isAdic_jacobson R) le_rfl hp hη'
+          (ψ.comap (continuousToWeil Δ))
+  refine ⟨N ⊓ (weilToTameQuotient K).ker, inferInstance,
+    inf_le_right.trans (range_wildInertiaToWeil K).ge, ?_, inf_le_left.trans hNU, ?_⟩
+  · convert hNo.preimage (wildInertiaToWeil K).continuous using 1
+    ext w
+    simp [← range_wildInertiaToWeil]
+  · rintro _ ⟨hwN, hw⟩
+    obtain ⟨w, rfl⟩ := (range_wildInertiaToWeil K).ge hw
+    have h : ψ (continuousToWeil Δ (ofWild Δ w)) = 1 := (comap_apply ψ _ _).symm.trans <|
+      (toCrossedCocycle_apply _ _).symm.trans (hNψ w hwN)
+    simpa using h
 
 section Discretization
 

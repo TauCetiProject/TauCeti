@@ -20,6 +20,8 @@ Let `R` be a topological ring, for instance `ℤ_ℓ`, let `A` be an `R`-algebra
 let `G` be a closed subgroup of `GLₙ` over `R`, given by a surjection `f` from the coordinate ring
 of `GLₙ` onto that of `G`. A family of points of `G` is condensed (`TauCeti.IsCondensedFamily`)
 exactly when the entries of its matrices and of their inverses are FG-continuous on compact subsets.
+For a homomorphism from a topological group, the condition on the inverses follows from the other
+one.
 
 Let now `R` be noetherian and profinite, and let `ι : D →* Γ` be a homomorphism with dense image
 into a locally compact group. We give conditions under which a homomorphism `g : D →* G(A)` extends
@@ -32,6 +34,8 @@ algebra that it generates.
 ## Main results
 
 * `TauCeti.GeneralLinear.isCondensedFamily_iff_forall_entriesAndInv`: the criterion by entries.
+* `TauCeti.GeneralLinear.isCondensedFamily_monoidHom_iff_forall_apply`: for a homomorphism from a
+  topological group, the entries of the matrices are sufficient.
 * `TauCeti.GeneralLinear.exists_monoidHom_isCondensedFamily_comp_eq`: the extension if the
   matrices lie in a finite algebra.
 * `TauCeti.GeneralLinear.exists_monoidHom_isCondensedFamily_comp_eq_of_tame`: the extension under
@@ -62,6 +66,19 @@ theorem isCondensedFamily_iff_forall_entriesAndInv (hf : Function.Surjective f) 
   rw [isCondensedFamily_iff_of_adjoin_eq_top (adjoin_range_entryFamily hf)]
   simp only [entriesAndInv_pointsMulEquiv_mapDomain, Set.forall_mem_range]
 
+/-- **Condensed homomorphisms into a closed subgroup of `GLₙ`** are those for which the entries of
+the matrices are FG-continuous on compact subsets. -/
+theorem isCondensedFamily_monoidHom_iff_forall_apply (hf : Function.Surjective f) {Γ : Type*}
+    [Group Γ] [TopologicalSpace Γ] [ContinuousInv Γ] {g : Γ →* WithConv (H →ₐ[R] A)} :
+    IsCondensedFamily g ↔ ∀ i j, FGContinuousOnCompacts R fun γ ↦
+      (pointsMulEquiv n (BialgHom.mapDomain f (g γ))).val i j := by
+  rw [isCondensedFamily_iff_forall_entriesAndInv hf]
+  refine ⟨fun h i j ↦ by simpa using h (.inl (i, j)), fun h ↦ ?_⟩
+  rintro (p | p)
+  · simpa using h p.1 p.2
+  · simpa only [Matrix.GeneralLinearGroup.entriesAndInv_inr, map_inv] using
+      (h p.1 p.2).comp continuous_inv
+
 variable [CompactSpace R] [TotallyDisconnectedSpace R] [IsNoetherianRing R]
   {D Γ : Type*} [Group D] [Group Γ] [TopologicalSpace Γ] [IsTopologicalGroup Γ]
   [WeaklyLocallyCompactSpace Γ] {ι : D →* Γ}
@@ -88,14 +105,9 @@ theorem exists_monoidHom_isCondensedFamily_comp_eq (hf : Function.Surjective f) 
   let x : Γ →* WithConv (coordinateHopfAlgebra R n →ₐ[R] A) :=
     (pointsMulEquiv n).symm.toMonoidHom.comp Ψ.toHomUnits
   have hx : IsCondensedFamily x := by
-    refine (isCondensedFamily_iff_forall_entriesAndInv (f := .id R _) Function.surjective_id).2 ?_
-    have hentry (p : Fin n × Fin n) : FGContinuous R fun t ↦ Ψ t p.1 p.2 :=
-      hΨ.map (Matrix.entryLinearMap R A p.1 p.2)
-    rintro (p | p)
-    · simpa [x] using (hentry p).fgContinuousOnCompacts
-    · have := ((hentry p).comp continuous_inv).fgContinuousOnCompacts
-      simp_rw [← MonoidHom.coe_toHomUnits Ψ, map_inv] at this
-      simpa [x] using this
+    refine (isCondensedFamily_monoidHom_iff_forall_apply (f := .id R _)
+      Function.surjective_id).2 fun i j ↦ ?_
+    simpa [x] using (hΨ.map (Matrix.entryLinearMap R A i j)).fgContinuousOnCompacts
   obtain ⟨Φ, hΦ, hΦι, -⟩ := hx.exists_monoidHom_mapDomain_eq hf hι (g := g) fun d ↦ by
     simp only [x, MonoidHom.comp_apply, hΨι', r, MulEquiv.coe_toMonoidHom,
       MulEquiv.symm_apply_apply]

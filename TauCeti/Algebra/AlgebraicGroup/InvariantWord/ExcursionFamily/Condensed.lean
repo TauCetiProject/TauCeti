@@ -13,6 +13,7 @@ import TauCeti.Algebra.AlgebraicGroup.InvariantWord.GenericTuple
 import TauCeti.GroupTheory.Finiteness
 import TauCeti.RingTheory.PiTensorProduct.FiniteType
 import TauCeti.Topology.DenseRange
+import TauCeti.Topology.LocallyConstant.Product
 
 /-!
 # Condensed excursion families
@@ -222,11 +223,7 @@ theorem InvariantWordAlgebra.ExcursionFamily.isCondensed_ofCocycle [IsTopologica
       y γ (e (f.val _ (genericTuple φ hφ (q ∘ γ)))) := by
     rw [ofCocycle_apply, ← hp γ, ← (mem_invariants.1 f.property).1]
     simp only [y, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.symm_apply_apply]
-  have hqn : IsLocallyConstant fun γ : Fin n → Γ ↦ q ∘ γ :=
-    -- By definition, the value of this `unflip` at `γ` is `q ∘ γ`.
-    (LocallyConstant.unflip fun i ↦
-      ⟨fun γ : Fin n → Γ ↦ q (γ i), hq.comp_continuous (continuous_apply i)⟩).isLocallyConstant
-  simpa only [hf] using hqn.fgContinuousOnCompacts_apply
+  simpa only [hf] using hq.comp_left.fgContinuousOnCompacts_apply
     (F := fun s γ ↦ y γ (e (f.val _ (genericTuple φ hφ s)))) fun s ↦
       isCondensedFamily_iff.1 hyc _
 
