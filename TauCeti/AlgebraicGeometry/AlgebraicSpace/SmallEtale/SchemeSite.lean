@@ -9,9 +9,7 @@ public import Mathlib.AlgebraicGeometry.Sites.Etale
 public import Mathlib.CategoryTheory.Sites.DenseSubsite.OneHypercoverDense
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.SmallEtale.Basic
 import Mathlib.CategoryTheory.Sites.Equivalence
-import TauCeti.AlgebraicGeometry.AlgebraicSpace.Points.Topology
 import TauCeti.AlgebraicGeometry.Sites.Etale.Covering
-import TauCeti.CategoryTheory.Sites.CoverPreserving
 
 /-!
 # Schemes étale over an algebraic space
@@ -121,14 +119,12 @@ theorem essImage_toSmallEtale_iff {V : SmallEtale F} :
 
 /-- An étale morphism `a : h_U ⟶ V` from a scheme to an algebraic space `V` étale over `F` makes
 `U` a scheme étale over `F`. -/
-@[expose, simps! left hom]
-def chart {V : SmallEtale F} {U : Scheme.{u}} (a : yoneda.obj U ⟶ V.left.obj)
+abbrev chart {V : SmallEtale F} {U : Scheme.{u}} (a : yoneda.obj U ⟶ V.left.obj)
     (ha : IsEtaleSpace a) : SmallEtaleScheme F :=
   mk (ObjectProperty.homMk a ≫ V.hom) (ha.comp V.prop)
 
 /-- An étale morphism `a : h_U ⟶ V` from a scheme to an algebraic space `V` étale over `F`, as a
 morphism of the small étale site. -/
-@[expose]
 def chartHom {V : SmallEtale F} {U : Scheme.{u}} (a : yoneda.obj U ⟶ V.left.obj)
     (ha : IsEtaleSpace a) : (toSmallEtale F).obj (chart a ha) ⟶ V :=
   MorphismProperty.Over.homMk (ObjectProperty.homMk a)
@@ -227,7 +223,11 @@ theorem coverPreserving_smallEtaleScheme_forget :
 /-- The functor from schemes étale over `F` to schemes is continuous for the étale topologies. -/
 instance isContinuous_smallEtaleScheme_forget :
     (forget F).IsContinuous (smallEtaleSchemeTopology F) Scheme.etaleTopology :=
-  (coverPreserving_smallEtaleScheme_forget F).isContinuous_of_preservesPullbacks
+  have : Functor.PreservesOneHypercovers.{u + 1} (forget F) (smallEtaleSchemeTopology F)
+      Scheme.etaleTopology :=
+    Functor.PreservesOneHypercovers.of_coverPreserving
+      (coverPreserving_smallEtaleScheme_forget F)
+  inferInstance
 
 section Sheaves
 

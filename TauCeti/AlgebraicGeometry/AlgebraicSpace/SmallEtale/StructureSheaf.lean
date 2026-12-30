@@ -231,11 +231,12 @@ noncomputable def structureSheafAtlasEquiv (ha : EtaleAtlas a)
   let p' : R' ⟶ chart a hae := MorphismProperty.CostructuredArrow.homMk p trivial
   let q' : R' ⟶ chart a hae := MorphismProperty.CostructuredArrow.homMk q trivial <|
     ObjectProperty.hom_ext _ ((Category.assoc _ _ _).trans (h.w_assoc V.hom.hom)).symm
-  structureSheafSectionsEquiv (a := chartHom a hae) (p := p') (q := q') ha.surjectiveOnPoints <|
-    SmallEtale.isPullback_iff.2 <| by
-      simp only [toSmallEtale_map_left, ofScheme_map_hom, chartHom_left_hom]
-      -- What remains is `h`: `p'.left` is `p`, `q'.left` is `q`, and the presheaves underlying
-      -- `R'` and `chart a hae` are `h_R` and `h_U`, by the definitions of `homMk` and `chart`.
+  structureSheafSectionsEquiv (a := chartHom a hae) (p := p') (q := q')
+    (by rw [chartHom_left_hom]; exact ha.surjectiveOnPoints) <| SmallEtale.isPullback_iff.2 <| by
+      rw [chartHom_left_hom, toSmallEtale_map_left, toSmallEtale_map_left, ofScheme_map_hom,
+        ofScheme_map_hom]
+      -- The four morphisms are now those of `h`. Their sources are still written with
+      -- `toSmallEtale F`, and are `h_R` and `h_U` by `toSmallEtale_obj_left`.
       exact h
 
 /-- The function on an étale atlas `U` of `V` corresponding to a section over `V` is its pullback

@@ -16,11 +16,6 @@ for the pushforward of a sieve to cover.
 
 In terms of families, a cover-preserving functor sends a family that generates a covering sieve to
 a family that generates a covering sieve (`CategoryTheory.CoverPreserving.ofArrows_map_mem`).
-
-A cover-preserving functor that preserves fibre products is continuous
-(`CategoryTheory.CoverPreserving.isContinuous_of_preservesPullbacks`). It need not preserve the
-terminal object, so this applies to forgetful functors from small sites, which are not flat
-in general.
 -/
 
 public section
@@ -66,22 +61,5 @@ theorem CoverPreserving.ofArrows_map_mem {K : GrothendieckTopology C} {J : Groth
     Sieve.ofArrows _ (fun i ↦ F.map (f i)) ∈ J (F.obj S) := by
   rw [← Sieve.functorPushforward_ofArrows]
   exact hF.cover_preserve hf
-
-open Limits in
-/-- A functor that preserves fibre products sends compatible families to compatible families, for
-every topology on the target. -/
-theorem CompatiblePreserving.of_preservesPullbacks (J : GrothendieckTopology D) (F : C ⥤ D)
-    [HasPullbacks C] [PreservesLimitsOfShape WalkingCospan F] : CompatiblePreserving J F where
-  compatible ℱ Z T x hx Y₁ Y₂ X f₁ f₂ g₁ g₂ hg₁ hg₂ h := by
-    have sq := (IsPullback.of_hasPullback g₁ g₂).map F
-    obtain ⟨l, rfl, rfl⟩ := sq.exists_lift f₁ f₂ h
-    simpa using congrArg (ℱ.obj.map l.op) (hx _ _ hg₁ hg₂ pullback.condition)
-
-open Limits in
-/-- A cover-preserving functor that preserves fibre products is continuous. -/
-theorem CoverPreserving.isContinuous_of_preservesPullbacks {K : GrothendieckTopology C}
-    {J : GrothendieckTopology D} {F : C ⥤ D} [HasPullbacks C]
-    [PreservesLimitsOfShape WalkingCospan F] (hF : CoverPreserving K J F) : F.IsContinuous K J :=
-  Functor.isContinuous_of_coverPreserving (.of_preservesPullbacks J F) hF
 
 end CategoryTheory

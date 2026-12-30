@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Polynomial.EvenComp
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.EtaleEquivRel.Examples
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.QuotientSheaf.Space
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.SmallEtale.StructureSheaf
+import TauCeti.Algebra.Category.Ring.IsoToRingEquiv
 import TauCeti.AlgebraicGeometry.Sites.EtaleSepClosed
 
 /-!
@@ -68,11 +69,6 @@ namespace TauCeti.AlgebraicGeometry.Spaces.SmallEtaleExample
 
 variable {k : Type u} [CommRing k]
 
-/-- The ring equivalence underlying an isomorphism of commutative rings is the isomorphism. -/
-private theorem commRingCatIsoToRingEquiv_apply {R S : CommRingCat.{u}} (e : R ≅ S) (x : R) :
-    e.commRingCatIsoToRingEquiv x = e.hom x :=
-  RingHom.congr_fun (Iso.commRingCatIsoToRingEquiv_toRingHom e) x
-
 /-- A function on the affine line has the same pullbacks along the two projections of the relation
 `Δ ⊔ Γ` exactly when the corresponding polynomial is even. -/
 theorem appTop_coprodDesc_gmToAffineLine_eq_iff (f : Γ(Spec (.of k[X]), ⊤)) :
@@ -121,7 +117,7 @@ noncomputable def foldedLineGlobalSectionsEquiv (h2 : IsUnit (2 : k)) :
   (Scheme.ΓSpecIso (.of k[X])).commRingCatIsoToRingEquiv.restrict _ _ fun f ↦
     (appTop_coprodDesc_gmToAffineLine_eq_iff f).trans <| by
       rw [← comp_eq_aeval, comp_neg_X_eq_self_iff_mem_adjoin_X_sq h2.mem_nonZeroDivisors,
-        commRingCatIsoToRingEquiv_apply]
+        Iso.commRingCatIsoToRingEquiv_apply]
 
 /-- The polynomial in `X²` corresponding to a global section of the structure sheaf of the folded
 line is the pullback of the section to `𝔸¹_k`. -/
@@ -134,7 +130,7 @@ theorem coe_foldedLineGlobalSectionsEquiv (h2 : IsUnit (2 : k)) :
           (SmallEtaleScheme.chartHom (V := .mk (𝟙 F) (.id F.property.exists_etaleAtlas))
             (quotientSpace.π _ _)
             (.of_etale (quotientSpace.etaleAtlas_π (.coprodDesc_gmToAffineLine h2)).etale)) t) :=
-  fun t ↦ (commRingCatIsoToRingEquiv_apply _ _).trans <|
+  fun t ↦ (Iso.commRingCatIsoToRingEquiv_apply _ _).trans <|
     congrArg (Scheme.ΓSpecIso (.of k[X])).hom (coe_structureSheafAtlasEquiv _ _ t)
 
 end TauCeti.AlgebraicGeometry.Spaces.SmallEtaleExample
