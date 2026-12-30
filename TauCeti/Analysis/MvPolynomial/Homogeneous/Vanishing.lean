@@ -114,7 +114,8 @@ theorem noHomogeneousVanishingOn_iff_forall_eq_zero_of_eval_univ_smul :
       hz (t • a) ⟨t, Set.mem_univ _, a, ha, rfl⟩
   rw [← coeff_aeval_C_mul_X, he, Polynomial.coeff_zero]
 
-/-- Transfer the vanishing condition through the span of powers of inner products. -/
+/-- If no nonzero homogeneous polynomial in the coordinates of `u` vanishes on `Ω`, the same
+holds in the coordinates of any other orthonormal basis `v` of `E`. -/
 theorem NoHomogeneousVanishingOn.basis_change (h : NoHomogeneousVanishingOn u Ω)
     (v : OrthonormalBasis κ ℝ E) : NoHomogeneousVanishingOn v Ω := by
   intro m q hq hz
