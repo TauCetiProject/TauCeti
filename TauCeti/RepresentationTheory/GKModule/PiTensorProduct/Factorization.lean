@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.GKModule.Irreducible.Basic
 public import TauCeti.RepresentationTheory.GKModule.PiTensorProduct.Factor
 import Mathlib.GroupTheory.NoncommPiCoprod
 import TauCeti.Algebra.Group.Pi.Lemmas
+import TauCeti.Algebra.Lie.Basic
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 import TauCeti.RepresentationTheory.Tensor.Pi.Factorization
 
@@ -101,10 +102,7 @@ private theorem commute_operators {i j : ι} (hij : i ≠ j) (a : operators hc h
     · exact (commute_compactMulSingle_of_ne hc hij g h).map M.ρ
     · exact hmix hij g Y
     · exact (hmix hij.symm h X).symm
-    · refine (commute_iff_eq _ _).2 (LinearMap.ext fun v ↦ ?_)
-      have h := lie_lie (p.lieSingle hl i X) (p.lieSingle hl j Y) v
-      rw [lie_lieSingle_lieSingle_of_ne hl hij, zero_lie] at h
-      simpa [mul_apply_eq_comp] using (sub_eq_zero.1 h.symm)
+    · exact LieModule.commute_toEnd_of_lie_eq_zero V (lie_lieSingle_lieSingle_of_ne hl hij X Y)
   refine Submonoid.closure_induction (motive := fun x _ ↦ Commute x (b : Module.End k V))
     (fun x hx ↦ ?_) (Commute.one_left _) (fun _ _ _ _ hx hy ↦ hx.mul_left hy) a.property
   exact Submonoid.closure_induction (motive := fun y _ ↦ Commute x y) (fun y hy ↦ hgen x hx y hy)
@@ -129,7 +127,8 @@ private theorem operatorRep_comp_piMap_compactOp :
     (operatorRep hc hl M).comp (MonoidHom.piMap (compactOp hc hl M)) =
       M.ρ.comp ((MulEquiv.ofBijective p.compact hc).symm : (∀ i, G i) →* K) := by
   refine MonoidHom.pi_ext fun i x ↦ ?_
-  have hx : (MulEquiv.ofBijective p.compact hc).symm (Pi.mulSingle i x) = p.compactMulSingle hc i x :=
+  have hx : (MulEquiv.ofBijective p.compact hc).symm (Pi.mulSingle i x) =
+      p.compactMulSingle hc i x :=
     hc.1 <| by rw [MulEquiv.ofBijective_apply_symm_apply, compact_compactMulSingle]
   rw [MonoidHom.comp_apply, MonoidHom.piMap_mulSingle, operatorRep_mulSingle, coe_compactOp,
     MonoidHom.comp_apply, MonoidHom.coe_ofClass, hx]
@@ -161,6 +160,7 @@ private theorem isIrreducible_operatorRep {M : GKModule Ad V} (hM : M.IsIrreduci
       apply_mem := fun g v hv ↦ by
         rw [ρ_eq_operatorRep hc hl M]
         exact S.apply_mem_toSubmodule _ hv }
+  -- `N` is by construction the subspace underlying `S`.
   have hN (v : V) : v ∈ N ↔ v ∈ S := Iff.rfl
   obtain h | h := hM.eq_bot_or_eq_top N
   · exact absurd (SetLike.ext fun v ↦ by simp [← hN, h]) hS
@@ -192,7 +192,8 @@ private def factorSubmodule (i : ι)
       rwa [operatorRep_comp_mulSingle, coe_compactOp, ← MonoidHom.comp_apply,
         ← factor_ρ p hc hl M] at h }
 
-/-- The identity map from `factorSubmodule` to the subspace it is built from. -/
+/-- The identity map from `factorSubmodule` to the subspace it is built from: by construction, both
+have the same elements. -/
 private def factorSubmoduleEquiv (i : ι)
     (S : Subrepresentation ((operatorRep hc hl M).comp (MonoidHom.mulSingle _ i))) :
     letI := p.factorLieRingModule hl V i
@@ -259,25 +260,23 @@ private theorem isIrreducible_factorSubmodule {i : ι}
       S.toRepresentation.invtSubmodule := by
     refine (S.toRepresentation.mem_invtSubmodule_iff_of_closure_eq_top
       Submonoid.closure_closure_coe_preimage).2 ?_
+    -- An operator which corresponds to an operation preserving `N` preserves the preimage of `N`.
+    have hstep {a} {x : S.toSubmodule} {y} (h : e y = S.toRepresentation a (e (e.symm x)))
+        (hy : y ∈ N) : x ∈ (N.toLieSubmodule.toSubmodule.comap e.symm.toLinearMap).comap
+          (S.toRepresentation a) := by
+      rw [e.apply_symm_apply] at h
+      rwa [Submodule.mem_comap, hmem, e.symm_apply_eq.2 h.symm]
     rintro a (⟨g, hg⟩ | ⟨X, hX⟩) x hx
     · obtain rfl : compactOp hc hl M i g = a := Subtype.ext ((coe_compactOp ..).trans hg)
-      have h := factorSubmoduleEquiv_ρ (S := S) g (e.symm x)
-      rw [e.apply_symm_apply] at h
-      rw [Submodule.mem_comap, hmem, e.symm_apply_eq.2 h.symm]
-      exact N.apply_mem g ((hmem x).1 hx)
+      exact hstep (factorSubmoduleEquiv_ρ g _) (N.apply_mem g ((hmem x).1 hx))
     · obtain rfl : lieOp hc hl M i X = a := Subtype.ext ((coe_lieOp ..).trans hX)
-      have h := factorSubmoduleEquiv_lie (S := S) X (e.symm x)
-      rw [e.apply_symm_apply] at h
-      rw [Submodule.mem_comap, hmem, e.symm_apply_eq.2 h.symm]
-      exact N.toLieSubmodule.lie_mem ((hmem x).1 hx)
+      exact hstep (factorSubmoduleEquiv_lie X _) (N.toLieSubmodule.lie_mem ((hmem x).1 hx))
   let T : Subrepresentation S.toRepresentation :=
     ⟨_, fun a _ hx ↦ (mem_invtSubmodule _).1 hinv a hx⟩
   have hT (x) : x ∈ T ↔ e.symm x ∈ N := hmem x
-  obtain h | h := hS.eq_bot_or_eq_top T
-  · refine absurd (SetLike.ext fun x ↦ ?_) hN
-    rw [← e.symm_apply_apply x, ← hT, h]
-    simp
-  · refine SetLike.ext fun x ↦ ?_
+  refine (hS.eq_bot_or_eq_top T).elim (fun h ↦ absurd (SetLike.ext fun x ↦ ?_) hN) fun h ↦
+    SetLike.ext fun x ↦ ?_
+  all_goals
     rw [← e.symm_apply_apply x, ← hT, h]
     simp
 
@@ -321,6 +320,7 @@ private def tensorHomOfVector (hc : Function.Bijective p.compact) (hl : Function
       piExternalTensor_apply_tprod]
     exact congrArg f (congrArg _ (funext fun i ↦ factorSubmoduleEquiv_ρ _ _))
 
+/-- The map underlying `tensorHomOfVector`, which is defined as this composite. -/
 private theorem coe_tensorHomOfVector (u : V) :
     letI (i : ι) := p.factorLieRingModule hl V i
     letI (i : ι) := p.factorLieModule hl V i

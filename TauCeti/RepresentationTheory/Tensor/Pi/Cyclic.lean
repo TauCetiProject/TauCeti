@@ -118,10 +118,9 @@ representation `τ` of a finite product of monoids, which sends `⨂ i, τ (g i)
 noncomputable def piCyclicFactorsMap :
     IntertwiningMap (piExternalTensor fun i ↦ (piCyclicFactor τ u i).toRepresentation) τ :=
   (piCyclicFactorsLinearMap u).intertwiningMap_of_isIntertwiningMap _ _ fun g x ↦ by
-    revert x
     refine LinearMap.congr_fun (f := piCyclicFactorsLinearMap u ∘ₗ piExternalTensor _ g)
       (g := τ g ∘ₗ piCyclicFactorsLinearMap u)
-      (PiTensorProduct.ext <| MultilinearMap.ext fun f ↦ ?_)
+      (PiTensorProduct.ext <| MultilinearMap.ext fun f ↦ ?_) x
     choose a ha haf using fun i ↦
       exists_mem_range_asAlgebraHom_apply_eq ((piCyclicFactor_def τ u i).le (f i).property)
     have hg (i : ι) : τ (Pi.mulSingle i (g i)) ∈

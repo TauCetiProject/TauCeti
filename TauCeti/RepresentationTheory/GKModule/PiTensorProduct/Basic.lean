@@ -18,8 +18,8 @@ summing over the factors. Tensor products of local morphisms preserve
 identities and composition.
 
 If a pair is identified with a product of pairs, each factor is included in it
-(`TauCeti.GKModule.ProductHom.compactMulSingle` and `TauCeti.GKModule.ProductHom.lieSingle`), and the
-inclusions of distinct factors commute.
+(`TauCeti.GKModule.ProductHom.compactMulSingle` and `TauCeti.GKModule.ProductHom.lieSingle`), and
+the inclusions of distinct factors commute.
 
 For applications to number fields, the finite index set consists of the
 infinite places. Diagonal maps also give tensor products for a single pair.

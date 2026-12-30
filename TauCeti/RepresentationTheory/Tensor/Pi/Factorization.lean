@@ -394,7 +394,8 @@ private theorem hasFiniteMultiplicities_piCyclicFactor_comp [Finite ι] [IsAlgCl
   refine hasFiniteMultiplicities_of_finiteDimensional_isotypicComponent fun X hX ↦ ?_
   let f : IntertwiningMap ((piCyclicFactor τ u i).toRepresentation.comp (φ i))
       ((τ.comp (MonoidHom.piMap φ)).comp (MonoidHom.mulSingle H i)) :=
-    (piCyclicFactor τ u i).toSubmodule.subtype.intertwiningMap_of_isIntertwiningMap _ _ fun h x ↦ by simp
+    (piCyclicFactor τ u i).toSubmodule.subtype.intertwiningMap_of_isIntertwiningMap _ _
+      fun h x ↦ by simp
   obtain ⟨Y, hY, hfY⟩ :=
     f.exists_isIrreducible_forall_apply_mem_isotypicComponent Subtype.val_injective hX
   -- The `X`-isotypic component is `Y`-isotypic under `H i`, `U j`-isotypic under the other `H j`.
