@@ -13,6 +13,7 @@ import TauCeti.Geometry.Lie.Interior
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
+import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.MFDeriv.Translation
 import TauCeti.Geometry.Manifold.VectorField.Related
 
@@ -74,6 +75,8 @@ vector field `-mulRightInvariantVectorField ξ`, which preserves the Lie bracket
   `f (x · g) = f x · φ g` for a homomorphism `φ` carries `ξ♯` to `(dφ ξ)♯`.
 * `TauCeti.mlieBracket_rightFundamentalVectorField`: Lie bracket homomorphism
   `[ξ♯, η♯] = ⁅ξ, η⁆♯`.
+* `HasMFDerivAt.op_smul_of_eq_one`: the orbit `t ↦ op (g t) • x` of a point under a curve `g`
+  through `1` with velocity `ξ` has the velocity `rightFundamentalVectorField I' ξ x`.
 * `MDifferentiableAt.hasMFDerivAt_op_mulInvariantExp_smul_zero`: the initial velocity of a
   right exponential orbit, assuming differentiability of the orbit map at the identity.
 * `GroupLieAlgebra.isMIntegralCurve_op_mulInvariantExp_smul`,
@@ -198,6 +201,19 @@ theorem rightFundamentalVectorField_eq_mulInvariantVectorField (ξ : GroupLieAlg
   funext g
   -- Right multiplication `op h • g` on `G` is definitionally `g * h`.
   rfl
+
+/-- **The orbit of a point under a curve through `1`.** If the curve `g` in `G` has at `t` the value
+`1` and the velocity `ξ`, and the orbit map of `x` is differentiable at `1`, then `r ↦ op (g r) • x`
+has at `t` the velocity `rightFundamentalVectorField I' ξ x`. For `M = G` this is the left translate
+`r ↦ x * g r`, with velocity `mulInvariantVectorField ξ x`
+(`TauCeti.rightFundamentalVectorField_eq_mulInvariantVectorField`). -/
+theorem _root_.HasMFDerivAt.op_smul_of_eq_one {g : 𝕜 → G} {t : 𝕜} {ξ : GroupLieAlgebra I G}
+    (hg : HasMFDerivAt 𝓘(𝕜, 𝕜) I g t ((1 : 𝕜 →L[𝕜] 𝕜).smulRight ξ)) (hgt : g t = 1) {x : M}
+    (horbit : MDifferentiableAt I I' (fun k : G ↦ op k • x) 1) :
+    HasMFDerivAt 𝓘(𝕜, 𝕜) I' (fun r ↦ op (g r) • x) t
+      ((1 : 𝕜 →L[𝕜] 𝕜).smulRight (rightFundamentalVectorField I' ξ x)) := by
+  rw [rightFundamentalVectorField_apply]
+  exact Manifold.hasMFDerivAt_comp_curve_of_eq hgt horbit hg
 
 /-- **Right-equivariant maps relate right fundamental vector fields.** If `f : M → N` satisfies
 `f (op g • x) = op g • f x` for every `g`, and `f` at `x` and the orbit map of `x` at `1` are

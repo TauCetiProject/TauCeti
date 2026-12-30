@@ -20,6 +20,8 @@ recover the unframed tangent adjoint operator and its jointly smooth evaluation 
 
 * `TauCeti.Lie.contMDiff_adjointContinuousLinearMap`: the adjoint operator depends smoothly on the
   group element.
+* `ContMDiffAt.contDiffAt_adjointContinuousLinearMap`: along a `C^n` map into the group, the adjoint
+  operator is a `C^n` function with values in the endomorphisms of the model space.
 * `TauCeti.Lie.contMDiff_tangentAd_apply`: the bundled tangent adjoint action is jointly smooth.
 * `TauCeti.Lie.contMDiff_tangentAd_apply_const`: the bundled tangent adjoint action on a fixed model
   vector is smooth in the group element.
@@ -115,6 +117,18 @@ theorem contMDiff_adjointContinuousLinearMap :
   dsimp only [Amodel, Bmodel, A, B, e]
   exact cancel_inCoordinates_at (I := I) (M := G) (x := 1)
     (ϕ := mfderiv I I (f x) 1)
+
+omit [CompleteSpace E] in
+/-- For a map `g` into the group which is `C^n` at `x`, the adjoint operator `Ad (g y)`, read as an
+endomorphism of the model space, is a `C^n` function of `y` at `x`. -/
+theorem _root_.ContMDiffAt.contDiffAt_adjointContinuousLinearMap {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {n : ℕ∞} {g : F → G} {x : F} (hg : ContMDiffAt 𝓘(ℝ, F) I n g x) :
+    -- `GroupLieAlgebra I G` is the model space `E` by definition, as in
+    -- `contMDiff_adjointContinuousLinearMap`.
+    ContDiffAt ℝ n
+      (fun y ↦ show E →L[ℝ] E from adjointContinuousLinearMap (I := I) (g y)) x :=
+  ((contMDiff_adjointContinuousLinearMap.of_le (WithTop.coe_le_coe.2 le_top)).contMDiffAt.comp x
+    hg).contDiffAt
 
 /-- The bundled tangent adjoint action is jointly smooth in the group element and model vector. -/
 theorem contMDiff_tangentAd_apply :
