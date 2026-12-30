@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.SecondMoment.LatticeGroup
 public import TauCeti.NumberTheory.SecondMoment.LevelForms
 public import TauCeti.NumberTheory.SecondMoment.Scales
 import Mathlib.Analysis.InnerProductSpace.PiL2
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
@@ -54,7 +55,9 @@ unfolded second-moment amplitude sums:
 * `TauCeti.SecondMoment.Filling.frameGram_ratToInf`, `det_submatrix_frameGram_ratToInf`: the frame
   Gram matrix and its principal minors under `ratToInf`.
 * `TauCeti.SecondMoment.Filling.mem_termsOver_iff`, `one_mem_termsOver_one`, `mul_mem_termsOver`,
-  `inv_mem_termsOver`, `eq_of_mem_termsOver`: block algebra for `termsOver`.
+  `inv_mem_termsOver`, `mul_mem_termsOver_cancel_left`, `mul_mem_termsOver_cancel_right`,
+  `eq_of_mem_termsOver`: block algebra for `termsOver`.
+* `TauCeti.SecondMoment.Filling.mem_termsOver_one_iff`: the identity block is cut out by `K(M)`.
 * `TauCeti.SecondMoment.Filling.mem_classUnipotent_iff`, `mem_classUnipotent₀_iff`,
   `mem_termsOver_one_of_mem_classUnipotent`, `mul_mem_termsOver_left_of_mem_classUnipotent`,
   `mul_mem_termsOver_right_of_mem_classUnipotent`: properties of `U_c(M)` and `U⁰_c(M)`.
@@ -99,8 +102,7 @@ def ratToInf (Φ : CMType E) :
       (S.conjTranspose_basisScaleGL_mul_splitGram_mul Φ v)).toMonoidHom.comp
       <| (MulEquiv.subgroupCongr (congrArg unitaryGroupOf <| by
           rw [map_splitGram, map_middleGram, map_natCast])).toMonoidHom.comp
-        (unitaryGroupOf.map (f := Φ.embedding v) fun x ↦ by
-          rw [star_eq_complexConj, complexEmbedding_complexConj, Complex.star_def])
+        (unitaryGroupOf.map (f := Φ.embedding v) (complexEmbedding_star (Φ.embedding v)))
 
 /-- The component of `ratToInf Φ γ` at an infinite place `v` is the conjugate by
 `S.basisScaleGL Φ v` of the image of `γ` under `Φ.embedding v`. -/
@@ -111,9 +113,7 @@ theorem coe_ratToInf_apply (Φ : CMType E)
       (S.basisScaleGL Φ v)⁻¹ *
         GeneralLinearGroup.map (Φ.embedding v) (γ : GL (BesselIndex ϱ κ) E) *
         S.basisScaleGL Φ v := by
-  rw [ratToInf, MonoidHom.pi_apply, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    unitaryGroupOf.coe_frameEquiv, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    MulEquiv.subgroupCongr_apply, unitaryGroupOf.coe_map]
+  simp [ratToInf]
 
 /-- Entrywise formula for `ratToInf`: the `(i, j)` entry at `v` is `Φ.embedding v (γ i j)`
 multiplied by `S.basisScale Φ v j / S.basisScale Φ v i`. -/
@@ -125,22 +125,8 @@ theorem ratToInf_apply_entry (Φ : CMType E)
       Φ.embedding v (((γ : GL (BesselIndex ϱ κ) E) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) E)
           i j) *
         (S.basisScale Φ v j / S.basisScale Φ v i) := by
-  have hinv : (((S.basisScaleGL Φ v)⁻¹ : GL (BesselIndex ϱ κ) ℂ) :
-        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) =
-      diagonal (fun a ↦ (S.basisScale Φ v a)⁻¹) := by
-    have hmul : diagonal (fun a ↦ (S.basisScale Φ v a)⁻¹) *
-        (S.basisScaleGL Φ v : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) = 1 := by
-      rw [S.coe_basisScaleGL Φ v, diagonal_mul_diagonal]
-      ext a b
-      by_cases hab : a = b
-      · subst hab; simp [S.basisScale_ne_zero Φ v]
-      · simp [hab]
-    have hright := congrArg
-      (· * (((S.basisScaleGL Φ v)⁻¹ : GL (BesselIndex ϱ κ) ℂ) :
-        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)) hmul
-    simpa [Matrix.mul_assoc, ← Units.val_mul] using hright.symm
-  rw [coe_ratToInf_apply, Units.val_mul, Units.val_mul, hinv, S.coe_basisScaleGL Φ v,
-    mul_diagonal, diagonal_mul, GeneralLinearGroup.map_apply]
+  simp only [coe_ratToInf_apply, Units.val_mul, coe_inv_of_coe_eq_diagonal (S.coe_basisScaleGL Φ v),
+    S.coe_basisScaleGL Φ v, mul_diagonal, diagonal_mul, GeneralLinearGroup.map_apply, Pi.inv_apply]
   ring
 
 /-- The rescaled infinite embedding `ratToInf` is injective. -/
@@ -165,29 +151,24 @@ theorem frameGram_ratToInf (Φ : CMType E)
           ((γ : GL (BesselIndex ϱ κ) E) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) E) a b) := by
   have hN : (Real.sqrt S.N : ℂ) ^ 2 = (S.N : ℂ) := by
     rw [← Complex.ofReal_pow, Real.sq_sqrt (by positivity)]; norm_cast
-  have hN0 : (S.N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr S.prime_N.ne_zero
+  have hsq : (Real.sqrt S.N : ℂ) ≠ 0 :=
+    Complex.ofReal_ne_zero.mpr (Real.sqrt_ne_zero'.mpr (Nat.cast_pos.mpr S.prime_N.pos))
   induction a using Fin.lastCases with
   | last =>
-    rw [frameGram_middleGram_apply_last, frameGram_middleGram_apply_last,
-      ratToInf_apply_entry, S.basisScale_z, S.basisScale_besselFrame, map_neg, map_mul, map_natCast]
-    simp only [Fin.val_last, Nat.sub_self, pow_zero, one_mul, Complex.ofReal_div,
-      Complex.ofReal_pow, Complex.ofReal_natCast, Complex.ofReal_one]
-    have hsq : (Real.sqrt S.N : ℂ) ≠ 0 := by
-      intro h0; exact hN0 (by rw [← hN, h0, zero_pow (by decide)])
-    field_simp [hsq, hN0]
+    simp only [frameGram_middleGram_apply_last, ratToInf_apply_entry, basisScale_z,
+      basisScale_besselFrame, map_neg, map_mul, map_natCast, Fin.val_last, Nat.sub_self, pow_zero,
+      one_mul, Complex.ofReal_div, Complex.ofReal_pow, Complex.ofReal_natCast, Complex.ofReal_one,
+      ← hN]
+    field_simp
   | cast j =>
-    rw [frameGram_apply_castSucc, frameGram_apply_castSucc, ratToInf_apply_entry,
-      S.basisScale_inr_inr, S.basisScale_inl, S.basisScale_besselFrame, div_inv_eq_mul]
-    simp only [Fin.val_castSucc, Complex.ofReal_div, Complex.ofReal_mul, Complex.ofReal_pow,
-      Complex.ofReal_natCast]
-    have hsq : (Real.sqrt S.N : ℂ) ≠ 0 := by
-      intro h0; exact hN0 (by rw [← hN, h0, zero_pow (by decide)])
-    field_simp [hsq, hN0]
-    rw [hN]
-    ring
+    simp only [frameGram_apply_castSucc, ratToInf_apply_entry, basisScale_inr_inr, basisScale_inl,
+      basisScale_besselFrame, div_inv_eq_mul, Fin.val_castSucc, Complex.ofReal_div,
+      Complex.ofReal_mul, Complex.ofReal_pow, Complex.ofReal_natCast, ← hN]
+    field_simp
 
-/-- Any principal minor on frame indices `e` of `ratToInf Φ γ v` is the product
-`∏ a, S.frameScaleSq v (e a)` times the `Φ.embedding v`-image of the rational principal minor. -/
+/-- The principal minor on frame indices `e` of the frame Gram matrix of `ratToInf Φ γ v` is the
+product `∏ a, S.frameScaleSq v (e a)` times the `Φ.embedding v`-image of the principal minor on `e`
+of the rational frame Gram matrix of `γ`. -/
 theorem det_submatrix_frameGram_ratToInf (Φ : CMType E)
     (γ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E)))) (v : InfinitePlace E)
     {n : Type*} [Fintype n] [DecidableEq n] (e : n → Fin (ϱ + 1)) :
@@ -198,20 +179,22 @@ theorem det_submatrix_frameGram_ratToInf (Φ : CMType E)
         Φ.embedding v ((frameGram (middleGram (κ := κ) (S.N : E))
           ((γ : GL (BesselIndex ϱ κ) E) :
             Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) E)).submatrix e e).det := by
-  have hprod (σ : Equiv.Perm n) :
-      ∏ i : n, ((S.kappa Φ v ^ (ϱ - (e (σ i) : ℕ)) *
-          S.kappa Φ v ^ (ϱ - (e i : ℕ)) / S.N : ℝ) : ℂ) =
-        ((∏ a : n, S.frameScaleSq v (e a) : ℝ) : ℂ) := by
-    rw [← Complex.ofReal_prod]
-    congr 1
-    simp_rw [S.frameScaleSq_eq_kappa Φ, two_mul, pow_add, Finset.prod_div_distrib,
-      Finset.prod_mul_distrib]
-    rw [Equiv.prod_comp σ fun a ↦ S.kappa Φ v ^ (ϱ - (e a : ℕ))]
-  simp only [Matrix.det_apply, Matrix.submatrix_apply, S.frameGram_ratToInf,
-    Finset.prod_mul_distrib, hprod, map_sum, Finset.mul_sum, Units.smul_def, zsmul_eq_mul,
-    map_mul, map_intCast, map_prod]
-  refine Finset.sum_congr rfl fun σ _ ↦ ?_
-  ring
+  have h : (frameGram (middleGram (κ := κ) (1 : ℂ))
+        ((S.ratToInf Φ γ v : GL (BesselIndex ϱ κ) ℂ) :
+          Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)).submatrix e e =
+      of fun i j ↦ (S.kappa Φ v : ℂ) ^ (ϱ - (e i : ℕ)) *
+        of (fun i j ↦ (S.kappa Φ v : ℂ) ^ (ϱ - (e j : ℕ)) / S.N *
+          ((frameGram (middleGram (κ := κ) (S.N : E))
+            ((γ : GL (BesselIndex ϱ κ) E) :
+              Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) E)).map
+                (Φ.embedding v)).submatrix e e i j) i j := by
+    ext i j
+    simp only [submatrix_apply, of_apply, map_apply, S.frameGram_ratToInf]
+    push_cast
+    ring
+  rw [h, det_mul_column, det_mul_row, ← RingHom.map_det_submatrix, ← mul_assoc,
+    ← Finset.prod_mul_distrib]
+  simp [S.frameScaleSq_eq_kappa Φ, two_mul, pow_add, mul_div_assoc]
 
 /-! ### Class representatives, rational terms over blocks, and level unipotent subgroups -/
 
@@ -253,6 +236,7 @@ theorem translateByClassReps_mul (k₀ : κ) (c c' c'' : S.Classes)
   simp [translateByClassReps_def, mul_assoc]
 
 /-- Inversion swaps the classes in `translateByClassReps`. -/
+@[simp]
 theorem translateByClassReps_inv (k₀ : κ) (c c' : S.Classes)
     (γ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E)))) :
     S.translateByClassReps k₀ c' c γ⁻¹ = (S.translateByClassReps k₀ c c' γ)⁻¹ := by
@@ -265,19 +249,31 @@ def termsOver (k₀ : κ) (c : S.Classes) (s : S.ResidueGL) (c' : S.Classes) :
   {γ | ∃ k : S.latticeStabilizer k₀,
     S.reduction k₀ k = s ∧ (k : S.latticeUnitaryGroup k₀) = S.translateByClassReps k₀ c c' γ}
 
+/-- Unfolding lemma for `termsOver`. -/
+theorem termsOver_def (k₀ : κ) (c : S.Classes) (s : S.ResidueGL) (c' : S.Classes) :
+    S.termsOver k₀ c s c' =
+      {γ | ∃ k : S.latticeStabilizer k₀,
+        S.reduction k₀ k = s ∧
+          (k : S.latticeUnitaryGroup k₀) = S.translateByClassReps k₀ c c' γ} :=
+  (rfl)
+
 /-- Membership in `termsOver k₀ c s c'`: `h_c⁻¹ γ h_{c'}` lies in `K` and reduces to `s`. -/
 theorem mem_termsOver_iff {k₀ : κ} {c c' : S.Classes} {s : S.ResidueGL}
     {γ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E)))} :
     γ ∈ S.termsOver k₀ c s c' ↔
       ∃ hk : S.translateByClassReps k₀ c c' γ ∈ S.latticeStabilizer k₀,
-        S.reduction k₀ ⟨S.translateByClassReps k₀ c c' γ, hk⟩ = s := by
-  constructor
-  · rintro ⟨k, hred, hk⟩
-    exact ⟨hk ▸ k.property, (congrArg (S.reduction k₀) (Subtype.ext hk.symm)).trans hred⟩
-  · rintro ⟨hk, hred⟩
-    exact ⟨⟨_, hk⟩, hred, rfl⟩
+        S.reduction k₀ ⟨S.translateByClassReps k₀ c c' γ, hk⟩ = s :=
+  Set.ext_iff.mp (Subtype.coe_image (s := {k : S.latticeStabilizer k₀ | S.reduction k₀ k = s}))
+    (S.translateByClassReps k₀ c c' γ)
+
+/-- The terms over an identity block `(c, 1, c')` are the `γ` with `h_c⁻¹ γ h_{c'} ∈ K(M)`. -/
+theorem mem_termsOver_one_iff {k₀ : κ} {c c' : S.Classes}
+    {γ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E)))} :
+    γ ∈ S.termsOver k₀ c 1 c' ↔ S.translateByClassReps k₀ c c' γ ∈ S.principalLevel k₀ :=
+  S.mem_termsOver_iff.trans S.mem_principalLevel_iff.symm
 
 /-- The identity `1` is a term over `(c, 1, c)`. -/
+@[simp]
 theorem one_mem_termsOver_one (k₀ : κ) (c : S.Classes) :
     (1 : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E)))) ∈
       S.termsOver k₀ c 1 c :=
@@ -299,9 +295,27 @@ theorem inv_mem_termsOver {k₀ : κ} {c c' : S.Classes} {s : S.ResidueGL}
     (hγ : γ ∈ S.termsOver k₀ c s c') :
     γ⁻¹ ∈ S.termsOver k₀ c' s⁻¹ c := by
   rcases hγ with ⟨k, rfl, hk⟩
-  exact ⟨k⁻¹, map_inv _ _, by simp [translateByClassReps_inv, hk]⟩
+  exact ⟨k⁻¹, map_inv _ _, by simp [hk]⟩
+
+/-- Left multiplication by a term over `(c, r, c')` carries the terms over `(c', s, c'')` exactly to
+the terms over `(c, r * s, c'')`. -/
+theorem mul_mem_termsOver_cancel_left {k₀ : κ} {c c' c'' : S.Classes} {r s : S.ResidueGL}
+    {u γ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E)))}
+    (hu : u ∈ S.termsOver k₀ c r c') :
+    u * γ ∈ S.termsOver k₀ c (r * s) c'' ↔ γ ∈ S.termsOver k₀ c' s c'' :=
+  ⟨fun h ↦ by simpa using S.mul_mem_termsOver (S.inv_mem_termsOver hu) h, S.mul_mem_termsOver hu⟩
+
+/-- Right multiplication by a term over `(c', r, c'')` carries the terms over `(c, s, c')` exactly
+to the terms over `(c, s * r, c'')`. -/
+theorem mul_mem_termsOver_cancel_right {k₀ : κ} {c c' c'' : S.Classes} {r s : S.ResidueGL}
+    {u γ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E)))}
+    (hu : u ∈ S.termsOver k₀ c' r c'') :
+    γ * u ∈ S.termsOver k₀ c (s * r) c'' ↔ γ ∈ S.termsOver k₀ c s c' :=
+  ⟨fun h ↦ by simpa using S.mul_mem_termsOver h (S.inv_mem_termsOver hu),
+    fun h ↦ S.mul_mem_termsOver h hu⟩
 
 /-- A rational element lies over at most one residue element `s` for a fixed pair of classes. -/
+@[grind →]
 theorem eq_of_mem_termsOver {k₀ : κ} {c c' : S.Classes} {s t : S.ResidueGL}
     {γ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E)))}
     (hs : γ ∈ S.termsOver k₀ c s c') (ht : γ ∈ S.termsOver k₀ c t c') : s = t := by
@@ -317,6 +331,14 @@ def classUnipotent (k₀ : κ) (c : S.Classes) :
     ((S.principalLevel k₀).comap (MulAut.conj (S.classRep k₀ c)⁻¹).toMonoidHom).comap
       (S.ratToFin k₀)
 
+/-- Unfolding lemma for `classUnipotent`. -/
+theorem classUnipotent_def (k₀ : κ) (c : S.Classes) :
+    S.classUnipotent k₀ c =
+      besselU ϱ (middleGram (κ := κ) (S.N : E)) ⊓
+        ((S.principalLevel k₀).comap (MulAut.conj (S.classRep k₀ c)⁻¹).toMonoidHom).comap
+          (S.ratToFin k₀) :=
+  (rfl)
+
 /-- Membership in `classUnipotent k₀ c`: `u ∈ besselU` and `h_c⁻¹ u h_c ∈ K(M)`. -/
 theorem mem_classUnipotent_iff {k₀ : κ} {c : S.Classes}
     {u : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E)))} :
@@ -330,6 +352,12 @@ theorem mem_classUnipotent_iff {k₀ : κ} {c : S.Classes}
 def classUnipotent₀ (k₀ : κ) (c : S.Classes) :
     Subgroup (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E)))) :=
   S.classUnipotent k₀ c ⊓ besselU0 ϱ (middleGram (κ := κ) (S.N : E))
+
+/-- Unfolding lemma for `classUnipotent₀`. -/
+theorem classUnipotent₀_def (k₀ : κ) (c : S.Classes) :
+    S.classUnipotent₀ k₀ c =
+      S.classUnipotent k₀ c ⊓ besselU0 ϱ (middleGram (κ := κ) (S.N : E)) :=
+  (rfl)
 
 /-- Membership in `classUnipotent₀ k₀ c`: `u ∈ U_c(M)` and `u ∈ besselU0`. -/
 theorem mem_classUnipotent₀_iff {k₀ : κ} {c : S.Classes}
@@ -347,33 +375,24 @@ theorem classUnipotent₀_le_classUnipotent (k₀ : κ) (c : S.Classes) :
 theorem mem_termsOver_one_of_mem_classUnipotent {k₀ : κ} {c : S.Classes}
     {u : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E)))}
     (hu : u ∈ S.classUnipotent k₀ c) :
-    u ∈ S.termsOver k₀ c 1 c := by
-  rw [mem_termsOver_iff]
-  exact S.mem_principalLevel_iff.1 ((S.mem_classUnipotent_iff.1 hu).2)
+    u ∈ S.termsOver k₀ c 1 c :=
+  S.mem_termsOver_one_iff.2 (S.mem_classUnipotent_iff.1 hu).2
 
 /-- Left multiplication by `U_c(M)` preserves `termsOver k₀ c s c'`. -/
 theorem mul_mem_termsOver_left_of_mem_classUnipotent {k₀ : κ} {c c' : S.Classes}
     {s : S.ResidueGL} {u γ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E)))}
     (hu : u ∈ S.classUnipotent k₀ c) :
-    u * γ ∈ S.termsOver k₀ c s c' ↔ γ ∈ S.termsOver k₀ c s c' :=
-  ⟨fun h ↦ by
-    have h' := S.mul_mem_termsOver (S.mem_termsOver_one_of_mem_classUnipotent (inv_mem hu)) h
-    rwa [inv_mul_cancel_left, one_mul] at h',
-   fun h ↦ by
-    have h' := S.mul_mem_termsOver (S.mem_termsOver_one_of_mem_classUnipotent hu) h
-    rwa [one_mul] at h'⟩
+    u * γ ∈ S.termsOver k₀ c s c' ↔ γ ∈ S.termsOver k₀ c s c' := by
+  simpa using
+    S.mul_mem_termsOver_cancel_left (s := s) (S.mem_termsOver_one_of_mem_classUnipotent hu)
 
 /-- Right multiplication by `U_{c'}(M)` preserves `termsOver k₀ c s c'`. -/
 theorem mul_mem_termsOver_right_of_mem_classUnipotent {k₀ : κ} {c c' : S.Classes}
     {s : S.ResidueGL} {u γ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E)))}
     (hu : u ∈ S.classUnipotent k₀ c') :
-    γ * u ∈ S.termsOver k₀ c s c' ↔ γ ∈ S.termsOver k₀ c s c' :=
-  ⟨fun h ↦ by
-    have h' := S.mul_mem_termsOver h (S.mem_termsOver_one_of_mem_classUnipotent (inv_mem hu))
-    rwa [mul_inv_cancel_right, mul_one] at h',
-   fun h ↦ by
-    have h' := S.mul_mem_termsOver h (S.mem_termsOver_one_of_mem_classUnipotent hu)
-    rwa [mul_one] at h'⟩
+    γ * u ∈ S.termsOver k₀ c s c' ↔ γ ∈ S.termsOver k₀ c s c' := by
+  simpa using
+    S.mul_mem_termsOver_cancel_right (s := s) (S.mem_termsOver_one_of_mem_classUnipotent hu)
 
 /-! ### The Bessel tensor kernels -/
 
@@ -415,22 +434,26 @@ theorem besselKernelCut_apply (Φ : CMType E)
       S.besselFnCut y i.1 * star (S.besselFnCut ((S.ratToInf Φ γ)⁻¹ * y) i.2) :=
   (rfl)
 
+/-- If every coordinate of `W` is continuous, then so is the tensor kernel `W(y) ⊗ W(g y)^*`. -/
+private theorem continuous_toLp_mul_star {G ι : Type*} [TopologicalSpace G] [Mul G]
+    [SeparatelyContinuousMul G] {W : G → ι → ℂ} (hW : ∀ i, Continuous fun y ↦ W y i) (g : G) :
+    Continuous fun y ↦ (WithLp.toLp 2 fun i : ι × ι ↦ W y i.1 * star (W (g * y) i.2) :
+      EuclideanSpace ℂ (ι × ι)) :=
+  (PiLp.continuous_toLp 2 _).comp <| continuous_pi fun i ↦
+    (hW i.1).mul (continuous_star.comp ((hW i.2).comp (continuous_const_mul g)))
+
 /-- The full Bessel tensor kernel is continuous in `y`. -/
 @[fun_prop]
 theorem continuous_besselKernel (Φ : CMType E)
     (γ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E)))) :
-    Continuous (S.besselKernel Φ γ) := by
-  refine (PiLp.continuous_toLp 2 _).comp (continuous_pi fun i ↦ ?_)
-  exact (S.continuous_besselFn i.1).mul
-    (continuous_star.comp ((S.continuous_besselFn i.2).comp (continuous_const_mul _)))
+    Continuous (S.besselKernel Φ γ) :=
+  continuous_toLp_mul_star S.continuous_besselFn _
 
 /-- The cut Bessel tensor kernel is continuous in `y`. -/
 @[fun_prop]
 theorem continuous_besselKernelCut (Φ : CMType E)
     (γ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E)))) :
-    Continuous (S.besselKernelCut Φ γ) := by
-  refine (PiLp.continuous_toLp 2 _).comp (continuous_pi fun i ↦ ?_)
-  exact (S.continuous_besselFnCut i.1).mul
-    (continuous_star.comp ((S.continuous_besselFnCut i.2).comp (continuous_const_mul _)))
+    Continuous (S.besselKernelCut Φ γ) :=
+  continuous_toLp_mul_star S.continuous_besselFnCut _
 
 end TauCeti.SecondMoment.Filling
