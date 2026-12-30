@@ -13,6 +13,8 @@ import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.MeasureTheory.Function.JacobianOneDim
 -- Proof-only: the upper layer-cake inequality for functions that need not be measurable.
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
+-- Proof-only: the levels `y ≤ 0` do not contribute if `f ≥ 0`.
+import TauCeti.MeasureTheory.Integral.Lebesgue.Sublevel.Basic
 
 /-!
 # The layer-cake formula for `exp (-c f)`
@@ -69,21 +71,6 @@ theorem setLIntegral_measure_lt_exp_neg_mul (μ : Measure α) (f : α → ℝ) {
   simp only [Real.exp_lt_exp, neg_lt_neg_iff, mul_lt_mul_iff_right₀ hc]
   rw [abs_mul, abs_neg, abs_of_pos hc, abs_of_pos (Real.exp_pos _), mul_comm (Real.exp _) c]
 
-/-- If `f ≥ 0` almost everywhere, the levels `y ≤ 0` do not contribute to an integral of the
-measures `μ {f < y}` of the sublevel sets against a weight `w`. -/
-theorem setLIntegral_Ioi_mul_measure_lt (μ : Measure α) {f : α → ℝ} (hf0 : 0 ≤ᵐ[μ] f)
-    (w : ℝ → ENNReal) :
-    ∫⁻ y in Ioi 0, w y * μ {x | f x < y} = ∫⁻ y, w y * μ {x | f x < y} := by
-  refine setLIntegral_eq_of_support_subset fun y hy ↦ ?_
-  by_contra hy0
-  have hnull : μ {x | f x < y} = 0 := by
-    refine measure_eq_zero_iff_ae_notMem.2 ?_
-    filter_upwards [hf0] with x hx
-    rw [Pi.zero_apply] at hx
-    rw [not_lt]
-    exact (notMem_Ioi.1 hy0).trans hx
-  simp [hnull] at hy
-
 /-- **The layer-cake formula for `exp (-c f)`.** For a real function `f` and `c > 0`,
 
 `∫⁻ x, exp (-c f x) ∂μ = ∫⁻ y, c exp (-c y) μ {f < y}`.
@@ -120,7 +107,8 @@ theorem lintegral_exp_neg_mul_eq_setLIntegral_measure_lt (μ : Measure α) {f : 
     (hf0 : 0 ≤ᵐ[μ] f) (hfm : AEMeasurable f μ) {c : ℝ} (hc : 0 < c) :
     ∫⁻ x, ENNReal.ofReal (Real.exp (-(c * f x))) ∂μ =
       ∫⁻ y in Ioi 0, ENNReal.ofReal (c * Real.exp (-(c * y))) * μ {x | f x < y} := by
-  rw [μ.lintegral_exp_neg_mul_eq_lintegral_measure_lt hfm hc, μ.setLIntegral_Ioi_mul_measure_lt hf0]
+  rw [μ.lintegral_exp_neg_mul_eq_lintegral_measure_lt hfm hc,
+    μ.setLIntegral_Ioi_mul_measure_lt (by simpa [Filter.EventuallyLE] using hf0)]
 
 /-- **The layer-cake inequality for `exp (-c f)`, nonnegative case.** For `c > 0` and `f ≥ 0`
 almost everywhere, not necessarily measurable,
@@ -132,7 +120,7 @@ theorem lintegral_exp_neg_mul_le_setLIntegral_measure_lt (μ : Measure α) {f : 
     (hf0 : 0 ≤ᵐ[μ] f) {c : ℝ} (hc : 0 < c) :
     ∫⁻ x, ENNReal.ofReal (Real.exp (-(c * f x))) ∂μ ≤
       ∫⁻ y in Ioi 0, ENNReal.ofReal (c * Real.exp (-(c * y))) * μ {x | f x < y} := by
-  rw [μ.setLIntegral_Ioi_mul_measure_lt hf0]
+  rw [μ.setLIntegral_Ioi_mul_measure_lt (by simpa [Filter.EventuallyLE] using hf0)]
   exact μ.lintegral_exp_neg_mul_le_lintegral_measure_lt f hc
 
 end MeasureTheory.Measure
