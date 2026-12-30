@@ -68,7 +68,7 @@ theorem exp_neg_mul_sub (c t R : ℝ) :
 open Real in
 /-- A lower bound on the phase controls the shifted exponential weight by its value at
 a reference parameter times a uniform exponential factor. -/
-theorem norm_exp_neg_mul_sub_smul_le {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+theorem norm_exp_neg_mul_sub_smul_le {F : Type*} [SeminormedAddCommGroup F] [NormedSpace ℝ F]
     {lam₀ lam c η t : ℝ} (hlam : lam₀ ≤ lam)
     (ht : c + η ≤ t) (v : F) :
     ‖exp (-(lam * (t - c))) • v‖ ≤
