@@ -30,11 +30,12 @@ For each kind of instance the file proves a semantic characterization in terms o
 (`SecondOrder.Model.satisfies_indInstance`, `satisfies_boundInstance`, `satisfies_caInstance`,
 `satisfies_deltaCAInstance`, `satisfies_sepInstance`, together with `satisfies_setInd` and one
 lemma per basic axiom), so that arguments inside models never unpack de Bruijn formulas by hand.
+It also derives the open-formula bounding elimination principle `bounding_of_models_sigma0kBound`.
 Finally it proves the elementary relations between the systems: every model of `RCA₀` satisfies
-`Σ⁰₀` comprehension, `Σ⁰₀` induction and `setInd`, coded sets are closed under intersection
-(`exists_inter_codedSet`) and bounded restriction (`exists_codedSet_subset_of_bounded`) under
-`Σ⁰₀` comprehension, and every model of `ACA₀` satisfies full arithmetical induction, `Σ⁰₁`
-separation and `RCA₀`.
+`Σ⁰₀` comprehension, `Σ⁰₀` induction and `setInd` (and in particular contains the universal coded
+set `codedUniv`), coded sets are closed under intersection (`exists_inter_codedSet`) and bounded
+restriction (`exists_codedSet_subset_of_bounded`) under `Σ⁰₀` comprehension, and every model of
+`ACA₀` satisfies full arithmetical induction, `Σ⁰₁` separation and `RCA₀`.
 
 ## References
 
@@ -488,6 +489,11 @@ theorem sigma0kInd_mono {k k' : ℕ} (hk : k ≤ k') : sigma0kInd k ⊆ sigma0kI
 theorem pi0kInd_mono {k k' : ℕ} (hk : k ≤ k') : pi0kInd k ⊆ pi0kInd k' :=
   fun _ ⟨n, s, φ, hφ, hσ⟩ => ⟨n, s, φ, hφ.of_le hk, hσ⟩
 
+/-- At level `0`, `Π⁰₀` and `Σ⁰₀` induction are literally the same theory. -/
+@[simp] theorem pi0kInd_zero_eq_sigma0kInd_zero : pi0kInd 0 = sigma0kInd 0 := by
+  ext τ
+  simp [mem_pi0kInd, mem_sigma0kInd, BoundedFormula.IsPi0, BoundedFormula.IsSigma0]
+
 /-- The `Σ⁰ₖ` bounding schemes increase with `k`. -/
 theorem sigma0kBound_mono {k k' : ℕ} (hk : k ≤ k') : sigma0kBound k ⊆ sigma0kBound k' :=
   fun _ ⟨n, s, φ, hφ, hσ⟩ => ⟨n, s, φ, hφ.of_le hk, hσ⟩
@@ -542,6 +548,26 @@ theorem exists_codedSet_subset_of_bounded (hCA : M ⊨ sigma0kCA 0) {r : N → N
   obtain ⟨Y, hY⟩ := exists_inter_codedSet hCA F Z
   exact ⟨Y, fun i => (hY i).trans (and_congr_right fun hi => by rw [hZ i]; simp [hb i hi])⟩
 
+/-- The full carrier `Set.univ` is coded in any model of `Σ⁰₀` comprehension. -/
+theorem univ_mem_sets (hCA : M ⊨ sigma0kCA 0) : (Set.univ : Set N) ∈ M.sets := by
+  let φ : BareFormula L2 1 0 := ⊤
+  have hφ : φ.IsSigma0 0 := .of_isSigma00 (by simp [φ])
+  obtain ⟨U, hU⟩ :=
+    (M.satisfies_caInstance φ).mp (models_sigma0kCA_iff.mp hCA 0 0 φ hφ) Fin.elim0 Fin.elim0
+  have heq : (U : Set N) = Set.univ := Set.ext fun x => by simpa [φ] using hU x
+  exact heq ▸ U.coe_mem_sets
+
+/-- The universal coded set `N` in a model of `Σ⁰₀` comprehension. -/
+def codedUniv (hCA : M ⊨ sigma0kCA 0) : CodedSet M :=
+  ⟨Set.univ, univ_mem_sets hCA⟩
+
+@[simp] theorem coe_codedUniv (hCA : M ⊨ sigma0kCA 0) : (codedUniv hCA : Set N) = Set.univ :=
+  (rfl)
+
+@[simp] theorem mem_codedUniv (hCA : M ⊨ sigma0kCA 0) (x : N) : x ∈ codedUniv hCA := by
+  rw [codedUniv, CodedSet.mem_mk]
+  exact Set.mem_univ x
+
 /-- Induction along a `Σ⁰ₖ` formula in a model of `Σ⁰ₖ` induction, for a predicate `P` on `N`
 that the formula defines with number parameters `ρ` and set parameters `σ`: if `P 0` holds and
 `P` is preserved by successor, then `P` holds everywhere. -/
@@ -552,6 +578,64 @@ theorem induction_of_models_sigma0kInd {k : ℕ} (hI : M ⊨ sigma0kInd k) {n s 
   have h := (M.satisfies_indInstance φ).mp (models_sigma0kInd_iff.mp hI n s φ hφ) ρ σ
   simp only [hP] at h
   exact h h0 hs
+
+/-- Induction along a `Π⁰ₖ` formula in a model of `Π⁰ₖ` induction, mirroring
+`induction_of_models_sigma0kInd`. -/
+theorem induction_of_models_pi0kInd {k : ℕ} (hI : M ⊨ pi0kInd k) {n s : ℕ}
+    (φ : BareFormula L2 (n + 1) s) (hφ : φ.IsPi0 k) (ρ : Fin n → N)
+    (σ : Fin s → CodedSet M) {P : N → Prop} (hP : ∀ x, φ.Realize M (Fin.snoc ρ x) σ ↔ P x)
+    (h0 : P L2.zero) (hs : ∀ x, P x → P (L2.add x L2.one)) : ∀ x, P x := by
+  have h := (M.satisfies_indInstance φ).mp (models_pi0kInd_iff.mp hI n s φ hφ) ρ σ
+  simp only [hP] at h
+  exact h h0 hs
+
+/-- Bounding principle for arbitrary open `Σ⁰ₖ` formulas, derived from `sigma0kBound k` by
+abstracting the finitely many occurring free number and set variables into leading parameters. -/
+theorem bounding_of_models_sigma0kBound {α β : Type*} {k n s : ℕ} (hBk : M ⊨ sigma0kBound k)
+    {ψ : BoundedFormula L2 α β (n + 2) s} (hψ : ψ.IsSigma0 k)
+    {v : α → N} {xs : Fin n → N} {V : β → CodedSet M} {Xs : Fin s → CodedSet M} (z : N)
+    (hz : ∀ x : N, L2.lt x z → ∃ y : N, ψ.Realize M v (Fin.snoc (Fin.snoc xs x) y) V Xs) :
+    ∃ w : N, ∀ x : N, L2.lt x z →
+      ∃ y : N, L2.lt y w ∧ ψ.Realize M v (Fin.snoc (Fin.snoc xs x) y) V Xs := by
+  classical
+  let eN := ψ.freeVarN.equivFin
+  let eS := ψ.freeVarS.equivFin
+  let dN : N := Classical.choice M.nonempty_carrier
+  let dS : CodedSet M := Classical.choice inferInstance
+  let f : α → Fin (ψ.freeVarN.card + 1) := fun a =>
+    if h : a ∈ ψ.freeVarN then (eN ⟨a, h⟩).castSucc else Fin.last _
+  let g : β → Fin (ψ.freeVarS.card + 1) := fun b =>
+    if h : b ∈ ψ.freeVarS then (eS ⟨b, h⟩).castSucc else Fin.last _
+  let v₀ : Fin (ψ.freeVarN.card + 1) → N := Fin.snoc (fun i => v (eN.symm i).val) dN
+  let V₀ : Fin (ψ.freeVarS.card + 1) → CodedSet M := Fin.snoc (fun i => V (eS.symm i).val) dS
+  have hcongr : ∀ ys : Fin (n + 2) → N,
+      (ψ.relabel f g).Realize M v₀ ys V₀ Xs ↔ ψ.Realize M v ys V Xs := by
+    intro ys
+    rw [BoundedFormula.realize_relabel]
+    refine BoundedFormula.realize_congr_freeVars (fun a ha => ?_) (fun b hb => ?_)
+    · have ha' : a ∈ ψ.freeVarN := Finset.mem_coe.mp ha
+      simp [Function.comp_apply, f, ha', v₀]
+    · have hb' : b ∈ ψ.freeVarS := Finset.mem_coe.mp hb
+      simp [Function.comp_apply, g, hb', V₀]
+  let ψ₀ : BareFormula L2 ((ψ.freeVarN.card + 1 + n) + 2) (ψ.freeVarS.card + 1 + s) :=
+    (ψ.relabel f g).bindFree
+  have hψ₀ : ψ₀.IsSigma0 k := (hψ.relabel f g).bindFree
+  have hreal : ∀ x y : N,
+      ψ₀.Realize M (Fin.snoc (Fin.snoc (Fin.append v₀ xs) x) y) (Fin.append V₀ Xs) ↔
+        ψ.Realize M v (Fin.snoc (Fin.snoc xs x) y) V Xs := fun x y => by
+    have hsnoc : Fin.snoc (Fin.snoc (Fin.append v₀ xs) x) y =
+        Fin.append v₀ (Fin.snoc (Fin.snoc xs x) y) := by
+      simp [Fin.append_snoc]
+    rw [hsnoc]
+    exact (BoundedFormula.realize_bindFree (ψ.relabel f g)).trans (hcongr _)
+  obtain ⟨w, hw⟩ :=
+    (M.satisfies_boundInstance ψ₀).mp (models_sigma0kBound_iff.mp hBk _ _ ψ₀ hψ₀)
+      (Fin.append v₀ xs) (Fin.append V₀ Xs) z fun x hx =>
+        let ⟨y, hy⟩ := hz x hx
+        ⟨y, (hreal x y).mpr hy⟩
+  exact ⟨w, fun x hx =>
+    let ⟨y, hy, hψy⟩ := hw x hx
+    ⟨y, hy, (hreal x y).mp hψy⟩⟩
 
 /-- Every model of `RCA₀` satisfies `Σ⁰₀` induction. -/
 theorem models_sigma0kInd_zero_of_models_RCA0 (hM : M ⊨ RCA0) : M ⊨ sigma0kInd 0 :=

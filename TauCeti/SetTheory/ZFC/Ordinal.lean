@@ -43,6 +43,8 @@ hierarchy `V_ α`.
 * `ZFSet.IsOrdinal.forall_mem_iff`, `ZFSet.IsOrdinal.exists_mem_iff`: quantification over the
   members of a von Neumann ordinal rewritten as quantification over ordinals below its rank.
 * `ZFSet.not_isOrdinal_pair`: no Kuratowski ordered pair is a von Neumann ordinal.
+* `ZFSet.IsOrdinal.toZFSet_mem_iff_lt_rank`: a von Neumann ordinal belongs to a von Neumann
+  ordinal exactly when its ordinal is strictly below the rank.
 -/
 
 public section
@@ -222,6 +224,13 @@ theorem not_isOrdinal_pair (a b : ZFSet.{u}) : ¬(pair a b).IsOrdinal := by
   rcases mem_pair.1 h0 with h1 | h1
   · exact singleton_ne_empty a h1.symm
   · exact notMem_empty a (h1 ▸ mem_pair.2 (.inl rfl))
+
+/-- A von Neumann ordinal `γ.toZFSet` belongs to a von Neumann ordinal `x` exactly when
+`γ < x.rank`. -/
+theorem IsOrdinal.toZFSet_mem_iff_lt_rank {x : ZFSet.{u}} (hx : x.IsOrdinal)
+    {γ : Ordinal.{u}} : γ.toZFSet ∈ x ↔ γ < x.rank := by
+  conv_lhs => rw [← hx.toZFSet_rank_eq]
+  exact Ordinal.toZFSet_mem_toZFSet_iff
 
 /-- The union of a set of von Neumann ordinals is a von Neumann ordinal. -/
 theorem isOrdinal_sUnion {x : ZFSet.{u}} (hx : ∀ y ∈ x, y.IsOrdinal) : (⋃₀ x).IsOrdinal :=
