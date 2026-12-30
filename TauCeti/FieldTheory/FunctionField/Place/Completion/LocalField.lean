@@ -40,6 +40,9 @@ also gives it for the adic completions of Dedekind domains in
   residue field is a nonarchimedean local field.
 * `TauCeti.Place.integer_completion_eq`: the ring of integers of the valuative relation on `F_P`
   is the valuation ring of the completed place.
+* `TauCeti.Place.isCompact_completionPlace_integers` and
+  `TauCeti.Place.isCompact_completionPlace_filtration`: the valuation ring of the completed place
+  and the steps of its order filtration are compact.
 * `TauCeti.Place.valuativeResidueFieldEquiv`: the residue field of the valuative relation on `F_P`
   is the residue field of `P`, with its value on residues (`valuativeResidueFieldEquiv_residue`);
   `natCard_valuativeResidueField` computes its cardinality.
@@ -137,6 +140,26 @@ instance instIsNonarchimedeanLocalFieldCompletion [Finite P.ResidueField] :
   have : LocallyCompactSpace P.Completion :=
     Valued.integer.locallyCompactSpace_of_finite_residueField
   exact ⟨⟩
+
+/-- The valuation ring of the completion at a place with finite residue field is compact. -/
+theorem isCompact_completionPlace_integers [Finite P.ResidueField] :
+    IsCompact (P.completionPlace.integers : Set P.Completion) := by
+  convert IsNonarchimedeanLocalField.isCompact_closedBall P.Completion 1 using 1
+  ext x
+  rw [SetLike.mem_coe, ← ValuationSubring.mem_toSubring, ← integer_completion_eq,
+    Valuation.mem_integer_iff, Set.mem_ofPred_eq]
+
+/-- At a place with finite residue field, each step of the order filtration of the completed field
+is compact. -/
+theorem isCompact_completionPlace_filtration [Finite P.ResidueField] (a : ℤ) :
+    IsCompact (P.completionPlace.filtration a : Set P.Completion) := by
+  obtain ⟨s, hs0, hs⟩ := P.completionPlace.exists_ne_zero_ord_eq (-a)
+  convert (Homeomorph.mulLeft₀ s hs0).isCompact_preimage.mpr
+    P.isCompact_completionPlace_integers using 1
+  ext x
+  rw [Set.mem_preimage, Homeomorph.coe_mulLeft₀, SetLike.mem_coe, SetLike.mem_coe,
+    ← mem_filtration_zero_iff, ← P.completionPlace.mul_mem_filtration_add_ord_iff hs0, hs,
+    add_neg_cancel]
 
 /-- **The residue cardinality of the completion.** If the residue field of `P` is finite-dimensional
 over the constants `k`, the residue field of `P.Completion` has `(Nat.card k) ^ deg P` elements; for

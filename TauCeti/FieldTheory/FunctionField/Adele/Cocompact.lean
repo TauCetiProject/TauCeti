@@ -1,0 +1,95 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.FieldTheory.FunctionField.Adele.DivisorLattice
+
+import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
+
+/-!
+# A function field is a cocompact lattice in its adele ring
+
+Let `F / k` be an algebraic function field with adele ring `𝔸_F`. The principal adeles, the
+diagonal copy of `F` in `𝔸_F`, form a discrete and closed subgroup, for any field `k`: the divisor
+lattice `A(D)` of a divisor `D < 0` is a neighbourhood of `0` that meets `F` in `L(D) = 0`. When
+`k` is finite the quotient `𝔸_F / F` is compact: some divisor lattice, which is a compact set,
+contains a representative of every class
+(`TauCeti.AdeleRing.exists_divisorLattice_sup_principalAdeles_eq_top`).
+
+This is the function-field counterpart of the corresponding facts for a number field in
+`TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete` and
+`TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient`. Here no place is
+distinguished, so no archimedean box enters, and discreteness and compactness both come from
+divisor lattices.
+
+## Main results
+
+* `TauCeti.AdeleRing.discreteTopology_principalAdeles` and
+  `TauCeti.AdeleRing.isClosed_principalAdeles`: `F` is discrete and closed in `𝔸_F`.
+* `TauCeti.AdeleRing.finite_setOf_diagonal_mem_of_isCompact`: a compact set of adeles contains
+  finitely many principal adeles.
+* `TauCeti.AdeleRing.compactSpace_quotient_principalAdeles`: `𝔸_F / F` is compact when `k` is
+  finite.
+
+## References
+
+* A. Weil, *Basic Number Theory*, Chapter IV, §2, Theorem 2.
+* J. W. S. Cassels and A. Fröhlich, eds., *Algebraic Number Theory*, Chapter II, §14.
+-/
+
+public section
+
+namespace TauCeti.AdeleRing
+
+open AlgebraicGeometry
+
+variable {k F : Type*} [Field k] [Field F] [Algebra k F] (hF : IsFunctionField k F)
+
+/-- **A function field is discrete in its adele ring.** -/
+instance discreteTopology_principalAdeles : DiscreteTopology (principalAdeles hF) := by
+  obtain ⟨P⟩ := Place.nonempty hF
+  set D : Divisor k F := (-1 : ℤ) • WeilDivisor.ofPoint P
+  have hbot : divisorLattice D ⊓ principalAdeles hF = ⊥ := by
+    rw [divisorLattice_inf_principalAdeles, riemannRochSpace_eq_bot_of_lt_zero hF
+      (WeilDivisor.zsmul_ofPoint_lt_zero P (by simp)), Submodule.map_bot]
+  rw [discreteTopology_iff_isOpen_singleton_zero]
+  convert (isOpen_divisorLattice D).preimage continuous_subtypeVal
+  ext a
+  have h : a.val ∈ divisorLattice D ⊓ principalAdeles hF ↔ a.val = 0 := by
+    rw [hbot, Submodule.mem_bot]
+  simpa [-mem_divisorLattice_iff] using h.symm
+
+/-- A function field is closed in its adele ring. -/
+theorem isClosed_principalAdeles : IsClosed (principalAdeles hF : Set (AdeleRing k F)) :=
+  have : DiscreteTopology (principalAdeles hF).toAddSubgroup := discreteTopology_principalAdeles hF
+  AddSubgroup.isClosed_of_discreteTopology (U := (principalAdeles hF).toAddSubgroup)
+
+/-- The quotient `𝔸_F / F` is Hausdorff, and indeed regular. -/
+instance t3Space_quotient_principalAdeles : T3Space (AdeleRing k F ⧸ principalAdeles hF) :=
+  have := isClosed_principalAdeles hF
+  inferInstance
+
+/-- A compact set of adeles contains finitely many principal adeles. -/
+theorem finite_setOf_diagonal_mem_of_isCompact {K : Set (AdeleRing k F)} (hK : IsCompact K) :
+    {f : F | diagonal hF f ∈ K}.Finite := by
+  have : DiscreteTopology (principalAdeles hF).toAddSubgroup := discreteTopology_principalAdeles hF
+  exact ((principalAdeles hF).toAddSubgroup.finite_preimage_coe_of_isCompact hK).preimage
+    (f := fun f ↦ ⟨diagonal hF f, diagonal_mem_principalAdeles hF f⟩)
+    fun f _ g _ h ↦ diagonal_injective hF (congrArg Subtype.val h)
+
+/-- **The quotient `𝔸_F / F` is compact** for a function field over a finite field. -/
+instance compactSpace_quotient_principalAdeles [Finite k] :
+    CompactSpace (AdeleRing k F ⧸ principalAdeles hF) := by
+  have (P : Place k F) : Finite P.ResidueField :=
+    have := P.finiteDimensional_residueField hF
+    Module.finite_of_finite k
+  obtain ⟨E, -, hE⟩ := exists_divisorLattice_sup_principalAdeles_eq_top hF 0
+  have himage : (principalAdeles hF).mkQ '' divisorLattice E = Set.univ := by
+    rw [← Submodule.map_coe, (Submodule.map_mkQ_eq_top _ _).mpr ((sup_comm _ _).trans hE),
+      Submodule.top_coe]
+  exact ⟨himage ▸ (isCompact_divisorLattice E).image (Submodule.continuous_mkQ _)⟩
+
+end TauCeti.AdeleRing
