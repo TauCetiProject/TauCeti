@@ -197,43 +197,19 @@ theorem unitaryRep_extremalWeightVector_of_diagonal [∀ τ, DecidableEq (Bounde
     (hd : ∀ τ, (u τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ) = diagonal (d τ)) :
     unitaryRep N μ e u (extremalWeightVector hμ p) =
       (∏ τ, ∏ a, d τ a ^ (e τ + ((μ τ).rowLen (p τ a) : ℤ))) • extremalWeightVector hμ p := by
-  -- each tensor factor is a torus weight vector
-  have key (τ : Φ) :
-      (schurRep (μ τ) (e τ) (Unitary.toUnits (u τ)) :
-          Matrix (BoundedSSYT (N τ) (μ τ)) (BoundedSSYT (N τ) (μ τ)) ℂ) *ᵥ
-        evalVector (μ τ) (hμ τ) ((p τ).permMatrix ℂ) =
-      (∏ a, d τ a ^ (e τ + ((μ τ).rowLen (p τ a) : ℤ))) •
-        evalVector (μ τ) (hμ τ) ((p τ).permMatrix ℂ) := by
-    have hd0 (a : Fin (N τ)) : d τ a ≠ 0 := norm_ne_zero_iff.1 <| by
-      rw [CStarRing.norm_of_mem_unitary (Pi.mem_unitary_iff.1
-        (diagonal_mem_unitary.1 (hd τ ▸ (u τ).property)) a)]
-      exact one_ne_zero
-    have hrep : (schurRep (μ τ) (e τ) (Unitary.toUnits (u τ)) :
-          Matrix (BoundedSSYT (N τ) (μ τ)) (BoundedSSYT (N τ) (μ τ)) ℂ) =
-        (∏ a, d τ a) ^ e τ • schurMatrix (μ τ) (diagonal (d τ)) := by
-      simp [coe_schurRep_apply, hd]
-    -- the weight without the determinant twist
-    have hweight : schurMatrix (μ τ) (diagonal (d τ)) *ᵥ
-          evalVector (μ τ) (hμ τ) ((p τ).permMatrix ℂ) =
-        (∏ a, d τ a ^ (μ τ).rowLen (p τ a)) •
-          evalVector (μ τ) (hμ τ) ((p τ).permMatrix ℂ) := by
-      have hperm : schurMatrix (μ τ) ((p τ).permMatrix ℂ) *ᵥ evalVector (μ τ) (hμ τ) 1 =
-          evalVector (μ τ) (hμ τ) ((p τ).permMatrix ℂ) := by
-        rw [schurMatrix_mulVec_evalVector, Matrix.mul_one]
-      rw [← hperm]
-      exact schurMatrix_diagonal_mulVec_schurMatrix_permMatrix_mulVec
-        (w := fun a ↦ (μ τ).rowLen a) (fun x ↦ by
-          simpa only [diagonal_apply_eq] using schurMatrix_mulVec_evalVector_one_of_blockTriangular
-            (μ τ) (hμ τ) (blockTriangular_diagonal x)) (p τ) (d τ)
-    have hscalar : (∏ a, d τ a) ^ e τ * ∏ a, d τ a ^ (μ τ).rowLen (p τ a) =
-        ∏ a, d τ a ^ (e τ + ((μ τ).rowLen (p τ a) : ℤ)) := by
-      simp [zpow_add₀ (hd0 _), prod_mul_distrib, prod_zpow]
-    rw [hrep, smul_mulVec, hweight, smul_smul, hscalar]
+  have hd0 (τ : Φ) (a : Fin (N τ)) : d τ a ≠ 0 := norm_ne_zero_iff.1 <| by
+    rw [CStarRing.norm_of_mem_unitary (Pi.mem_unitary_iff.1
+      (diagonal_mem_unitary.1 (hd τ ▸ (u τ).property)) a)]
+    exact one_ne_zero
+  have hrep : (prodSchurRep μ e (fun τ ↦ Unitary.toUnits (u τ))).val =
+      (∏ τ, (∏ a, d τ a) ^ e τ) • prodSchurMatrix μ (fun τ ↦ diagonal (d τ)) := by
+    simp [coe_prodSchurRep_apply, hd]
+  have hscalar : (∏ τ, (∏ a, d τ a) ^ e τ) * (∏ τ, ∏ a, d τ a ^ (μ τ).rowLen (p τ a)) =
+      ∏ τ, ∏ a, d τ a ^ (e τ + ((μ τ).rowLen (p τ a) : ℤ)) := by
+    simp [zpow_add₀ (hd0 _ _), prod_mul_distrib, prod_zpow]
   ext : 1
-  rw [coords_unitaryRep, coords_smul, coords_extremalWeightVector, coe_prodSchurRep_eq_kroneckerPi,
-    prodEvalVector_def, kroneckerPi_mulVec_prod]
-  funext j
-  simp only [key, Pi.smul_apply, smul_eq_mul, prod_mul_distrib]
+  rw [coords_unitaryRep, coords_smul, coords_extremalWeightVector, hrep, smul_mulVec,
+    prodSchurMatrix_diagonal_mulVec_prodEvalVector_permMatrix, smul_smul, hscalar]
 
 end ExtremalWeightVector
 
