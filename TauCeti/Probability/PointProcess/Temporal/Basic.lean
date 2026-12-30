@@ -83,6 +83,11 @@ theorem toMeasure_toMarkedPointMeasure (N : TemporalPointMeasure E) :
     (N.toMarkedPointMeasure : Measure (ℝ≥0 × E)) = N :=
   (rfl)
 
+/-- The measure underlying a temporal point measure is integer-valued. -/
+theorem isIntegerValued (N : TemporalPointMeasure E) :
+    (N : Measure (ℝ≥0 × E)).IsIntegerValued :=
+  N.toMarkedPointMeasure.isIntegerValued
+
 /-- The temporal coercion inherits σ-finiteness from the underlying marked point measure. -/
 instance (N : TemporalPointMeasure E) : SigmaFinite (N : Measure (ℝ≥0 × E)) := by
   rw [← N.toMeasure_toMarkedPointMeasure]
@@ -174,8 +179,8 @@ theorem isTimeSimple_iff {N : TemporalPointMeasure E} :
 simple. -/
 theorem isTimeSimple_iff_isSimple_ground {N : TemporalPointMeasure E} :
     N.IsTimeSimple ↔ N.toMarkedPointMeasure.ground.IsSimple := by
-  simp only [isTimeSimple_iff, PointMeasure.isSimple_def, MarkedPointMeasure.toMeasure_ground,
-    Measure.fst_apply (measurableSet_singleton _), ← prod_univ, toMeasure_toMarkedPointMeasure]
+  simp only [isTimeSimple_iff, PointMeasure.isSimple_def,
+    MarkedPointMeasure.ground_apply _ (measurableSet_singleton _), toMeasure_toMarkedPointMeasure]
 
 end TemporalPointMeasure
 
