@@ -23,9 +23,9 @@ Assume `0 ≤ e b` if `a < b` and `c e ^ θ ≤ g` for
 
 `∫_a^b g ≤ (e(a) ^ (1 - θ) - e(b) ^ (1 - θ)) / K`,
 
-and any continuous curve on `[a, b]` with right derivative of norm at most `g` on `(a, b)`
-moves by at most the same amount. Neither estimate requires endpoint derivatives or bounds
-on the endpoint values of `g`.
+and any continuous curve on `[a, b]` in a real seminormed space with right derivative of norm at
+most `g` on `(a, b)` moves by at most the same amount. Neither estimate requires endpoint
+derivatives or bounds on the endpoint values of `g`.
 
 This is the scalar core of Łojasiewicz's finite-length argument for gradient trajectories: there
 `e` is the excess of the function over a critical value and `g` the norm of its gradient. Nothing
@@ -187,10 +187,10 @@ theorem integral_le_rpow_sub_rpow_of_lojasiewicz :
     _ = (e a ^ (1 - θ) - e b ^ (1 - θ)) / (c * (1 - θ)) := by ring
 
 /-- **The scalar Łojasiewicz displacement bound.** Under the energy hypotheses of
-`integral_le_rpow_sub_rpow_of_lojasiewicz`, a continuous curve on `[a, b]` with right derivative
-of norm at most `g` on `(a, b)` moves by at most
+`integral_le_rpow_sub_rpow_of_lojasiewicz`, a continuous curve on `[a, b]` in a real seminormed
+space with right derivative of norm at most `g` on `(a, b)` moves by at most
 `(e(a) ^ (1 - θ) - e(b) ^ (1 - θ)) / (c (1 - θ))` during `[a, b]`. -/
-theorem norm_sub_le_rpow_sub_rpow_of_lojasiewicz {F : Type*} [NormedAddCommGroup F]
+theorem norm_sub_le_rpow_sub_rpow_of_lojasiewicz {F : Type*} [SeminormedAddCommGroup F]
     [NormedSpace ℝ F] {x x' : ℝ → F} (hxc : ContinuousOn x (Icc a b))
     (hx : ∀ t ∈ Ioo a b, HasDerivWithinAt x (x' t) (Ici t) t)
     (hx' : ∀ t ∈ Ioo a b, ‖x' t‖ ≤ g t) :
