@@ -210,7 +210,8 @@ theorem isAdmissible_of_forall_gt {a : ℕ → WithTop ℝ} {p : ℕ} (hp : ∀ 
   exact inf'_le _ hnp
 
 /-- A finite set of points always has an affine lower bound. -/
-theorem isAdmissible_of_finite_setOf_ne_top {a : ℕ → WithTop ℝ}
+theorem _root_.Set.Finite.isAdmissible_of_finite_setOf_ne_top
+    {a : ℕ → WithTop ℝ}
     (ha : {n | a n ≠ ⊤}.Finite) : IsAdmissible a := by
   obtain ⟨N, hN⟩ := ha.bddAbove
   apply isAdmissible_of_forall_gt (p := N)

@@ -40,10 +40,10 @@ theorem FiniteSlopeData.existsUnique_heights_eq_lowerConvexEnvelope_iff :
     obtain ⟨i, _, _, _, hi, _⟩ := (lowerConvexEnvelope_ne_top_iff ha).mp hn
     exact ⟨⟨i, hi⟩, hfin.subset (setOf_ne_top_subset_of_le (lowerConvexEnvelope_le ha))⟩
   · rintro ⟨hne, hfin⟩
-    have ha := isAdmissible_of_finite_setOf_ne_top hfin
+    have ha := hfin.isAdmissible_of_finite_setOf_ne_top
     exact ⟨isConvexSeq_lowerConvexEnvelope a,
       hne.mono (setOf_ne_top_subset_of_le (lowerConvexEnvelope_le ha)),
-      finite_setOf_lowerConvexEnvelope_ne_top hfin⟩
+      hfin.finite_setOf_lowerConvexEnvelope_ne_top⟩
 
 /-- A half-line presentation exists uniquely exactly for admissible inputs with
 infinitely many finite heights. -/
@@ -55,7 +55,7 @@ theorem InfiniteSlopeData.existsUnique_heights_eq_lowerConvexEnvelope_iff :
   · rintro ⟨_, hinf⟩
     obtain ⟨n, hn⟩ := hinf.nonempty
     exact ⟨isAdmissible_of_lowerConvexEnvelope_ne_top hn,
-      fun hfin => hinf (finite_setOf_lowerConvexEnvelope_ne_top hfin)⟩
+      fun hfin => hinf hfin.finite_setOf_lowerConvexEnvelope_ne_top⟩
   · rintro ⟨ha, hinf⟩
     exact ⟨isConvexSeq_lowerConvexEnvelope a,
       hinf.mono (setOf_ne_top_subset_of_le (lowerConvexEnvelope_le ha))⟩

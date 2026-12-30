@@ -103,8 +103,8 @@ theorem existsUnique_rat_heights_lowerConvexEnvelope {a : ℕ → WithTop ℝ}
     (hrat : ∀ n, a n ≠ ⊤ → ∃ q : ℚ, a n = ((q : ℝ) : WithTop ℝ)) :
     ∃! d : FiniteSlopeData ℚ,
       (fun n => WithTop.map ((↑) : ℚ → ℝ) (d.heights n)) = lowerConvexEnvelope a := by
-  have hh := isLowerConvexEnvelope_lowerConvexEnvelope (isAdmissible_of_finite_setOf_ne_top hfin)
-  have hfinite := finite_setOf_lowerConvexEnvelope_ne_top hfin
+  have hh := isLowerConvexEnvelope_lowerConvexEnvelope hfin.isAdmissible_of_finite_setOf_ne_top
+  have hfinite := hfin.finite_setOf_lowerConvexEnvelope_ne_top
   apply FiniteSlopeData.existsUnique_rat_heights_eq_iff.mpr
   refine ⟨hh.isConvexSeq, ?_, hfinite, fun n hn => hh.exists_rat_height_of_finiteDomain
     hrat hfinite hn⟩
