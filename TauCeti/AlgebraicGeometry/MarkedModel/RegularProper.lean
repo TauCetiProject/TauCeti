@@ -614,19 +614,6 @@ theorem functionFieldEquiv_symm_apply (g : M.X.functionField) :
     M.functionFieldEquiv.symm g = M.genericFibreInclusion.functionFieldMap g := by
   rw [RingEquiv.symm_apply_eq, functionFieldEquiv_functionFieldMap]
 
-/-- The generic point of the total space, seen on `Spec C.functionField` through the inverse of
-`functionFieldEquiv`, is the image of the generic point of `C`. -/
-@[reassoc (attr := simp)]
-theorem SpecMap_functionFieldEquiv_symm_fromSpecFunctionField :
-    Spec.map (CommRingCat.ofHom (M.functionFieldEquiv.symm : M.X.functionField →+* C.functionField))
-      ≫ Scheme.fromSpecFunctionField M.X =
-        Scheme.fromSpecFunctionField C ≫ M.genericFibreInclusion := by
-  have h : CommRingCat.ofHom (M.functionFieldEquiv.symm : M.X.functionField →+* C.functionField) =
-      M.genericFibreInclusion.functionFieldMap :=
-    CommRingCat.hom_ext (RingHom.ext M.functionFieldEquiv_symm_apply)
-  rw [Scheme.fromSpecFunctionField_def, Scheme.fromSpecFunctionField_def, h]
-  exact M.genericFibreInclusion.SpecMap_functionFieldMap_fromSpecStalk
-
 /-- The generic point of the total space is the image of the generic point of `C`, seen on
 `Spec M.X.functionField` through `functionFieldEquiv`. -/
 @[reassoc (attr := simp)]
@@ -634,9 +621,8 @@ theorem SpecMap_functionFieldEquiv_fromSpecFunctionField_genericFibreInclusion :
     Spec.map (CommRingCat.ofHom (M.functionFieldEquiv : C.functionField →+* M.X.functionField)) ≫
       Scheme.fromSpecFunctionField C ≫ M.genericFibreInclusion =
         Scheme.fromSpecFunctionField M.X := by
-  rw [← M.SpecMap_functionFieldEquiv_symm_fromSpecFunctionField, ← Spec.map_comp_assoc,
-    ← CommRingCat.ofHom_comp, RingEquiv.comp_symm, CommRingCat.ofHom_id, Spec.map_id]
-  exact Category.id_comp _
+  rw [functionFieldEquiv, Scheme.Hom.functionFieldEquiv_symm_toRingHom, CommRingCat.ofHom_hom,
+    ← Category.assoc, ← Scheme.Hom.fromBaseFunctionField_def, Scheme.Hom.fromBaseFunctionField_comp]
 
 /-- **Orders on the generic fibre.** The order at a point `x` of the marked generic fibre of a
 rational function on the model is its order on `C`. -/
