@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.CWComplex.Classical.Subcomplex
+import TauCeti.Topology.CWComplex.Classical.ClosedCell
 
 /-!
 # A CW complex relative to a subcomplex
@@ -43,6 +44,8 @@ subcomplexes.
   subcomplexes form a distributive lattice, whose meet and join are intersection and union.
 * `Topology.RelCWComplex.Subcomplex.coe_bot`, `Topology.RelCWComplex.Subcomplex.coe_top`: it is
   bounded, by the base and the whole complex.
+* `Topology.RelCWComplex.Subcomplex.exists_coe_eq_base_union`: in a Hausdorff space, a closed
+  subset of `C` that contains every open cell it meets is, together with the base, a subcomplex.
 * `Topology.RelCWComplex.Subcomplex.coe_iUnion`: in a Hausdorff space, the union of a
   nonempty family of subcomplexes is a subcomplex.
 * `Topology.RelCWComplex.Subcomplex.le_iff_I_subset`: one subcomplex lies in another exactly when
@@ -316,6 +319,20 @@ instance instOrderTop : OrderTop (Subcomplex C) where
   le_top E := E.subset_complex
 
 instance instBoundedOrder : BoundedOrder (Subcomplex C) where
+
+/-- A closed subset `K` of a CW complex that contains every open cell it meets is, together with the
+base, the underlying set of a subcomplex. -/
+theorem exists_coe_eq_base_union {K : Set X} (hK : IsClosed K) (hKC : K ⊆ C)
+    (h : ∀ ⦃m : ℕ⦄ (j : cell C m), (openCell m j ∩ K).Nonempty → openCell m j ⊆ K) :
+    ∃ E : Subcomplex C, (E : Set X) = D ∪ K := by
+  refine ⟨Subcomplex.mk' C (D ∪ K) (fun m ↦ {j | openCell m j ⊆ K}) (fun m j ↦ ?_) ?_, rfl⟩
+  · exact ((closedCell_subset_iff hK).2 j.property).trans subset_union_right
+  · refine subset_antisymm (union_subset_union_right D (iUnion₂_subset fun m j ↦ j.property))
+      (union_subset subset_union_left fun x hx ↦ ?_)
+    rcases (union_iUnion_openCell_eq_complex (C := C)).superset (hKC hx) with hxD | hxj
+    · exact .inl hxD
+    · obtain ⟨m, j, hxj⟩ := mem_iUnion₂.1 hxj
+      exact .inr (mem_iUnion₂.2 ⟨m, ⟨j, h j ⟨x, hxj, hx⟩⟩, hxj⟩)
 
 /-- In a Hausdorff space the union of a nonempty family of subcomplexes is a subcomplex. The
 empty union is empty, so it

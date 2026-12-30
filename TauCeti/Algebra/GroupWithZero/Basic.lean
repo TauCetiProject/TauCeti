@@ -40,6 +40,8 @@ when they hold as soon as the product is nonzero.
   `z ≠ 0` and `z ^ m = z`, then `z ^ (m - 1) = 1`.
 * `TauCeti.ne_zero_of_pow_eq`: in a monoid with zero, an element with a power equal to some
   `a ≠ 0, 1` is nonzero.
+* `TauCeti.pow_min_eq_pow_of_pow_eq_zero`: in a monoid with zero, if `m ^ e = 0`, then
+  `m ^ min n e = m ^ n`.
 * `TauCeti.pow_mul_inv_pow_sub_one`: in a group with zero, `a ^ n * a⁻¹ ^ (n - 1) = a` for
   `n ≠ 0`.
 * `TauCeti.eq_of_pow_eq_of_pow_succ_eq`: in a left-cancellative monoid with zero, two elements
@@ -134,6 +136,14 @@ theorem ne_zero_of_pow_eq {M : Type*} [MonoidWithZero M] {x a : M} {n : ℕ} (hx
     rintro rfl
     exact h1 (hx.symm.trans (pow_zero x))
   exact ne_zero_pow hn (hx.symm ▸ h0)
+
+/-- In a monoid with zero, if `m ^ e = 0`, truncating an exponent at `e` does not change the
+power of `m`: `m ^ min n e = m ^ n`. -/
+theorem pow_min_eq_pow_of_pow_eq_zero {M : Type*} [MonoidWithZero M] {m : M} {e : ℕ}
+    (hm : m ^ e = 0) (n : ℕ) : m ^ min n e = m ^ n := by
+  rcases le_total n e with h | h
+  · rw [min_eq_left h]
+  · rw [min_eq_right h, hm, pow_eq_zero_of_le h hm]
 
 /-- In a group with zero, `a ^ n * a⁻¹ ^ (n - 1) = a` for `n ≠ 0`. There is no hypothesis on `a`:
 both sides vanish when `a = 0`. -/

@@ -23,6 +23,8 @@ group this gives Macdonald's function for the dual representation.
 
 ## Main results
 
+* `Representation.sphericalFunction_mem_range_ratCast`: the spherical function of a representation
+  with rational character has rational values.
 * `Representation.sphericalFunction_eq_trace` identifies the average with a trace.
 * `Representation.averageMap_mul_apply_mul_averageMap` computes the compressed action.
 * `Representation.isIntegral_sphericalFunction_of_mem_normalizer`: the average of a character over
@@ -54,6 +56,13 @@ noncomputable def sphericalFunction (x : G) : k :=
 theorem sphericalFunction_apply (x : G) :
     ρ.sphericalFunction K x = (Fintype.card K : k)⁻¹ * ∑ a : K, ρ.character (x * a) :=
   (rfl)
+
+/-- The spherical function of a representation with rational character has rational values. -/
+theorem sphericalFunction_mem_range_ratCast [CharZero k]
+    (hρ : ∀ g, ρ.character g ∈ Set.range ((↑) : ℚ → k)) (x : G) :
+    ρ.sphericalFunction K x ∈ Set.range ((↑) : ℚ → k) := by
+  choose q hq using hρ
+  exact ⟨(Fintype.card K : ℚ)⁻¹ * ∑ a : K, q (x * a), by simp [sphericalFunction_apply, hq]⟩
 
 /-- The coset average of a character is constant on double cosets. -/
 theorem biInvariant_sphericalFunction : K.BiInvariant (ρ.sphericalFunction K) := by

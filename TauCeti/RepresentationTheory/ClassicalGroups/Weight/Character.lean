@@ -52,25 +52,11 @@ theorem character_diagGL_eq_sum_finrank_weightSpace
       ∑ l ∈ (finite_setOf_weightSpace_ne_bot hchar ρ).toFinset,
         (Module.finrank K (weightSpace ρ l) : K) * weightCharHom K l t := by
   classical
-  have hmaps (l : Fin n → ℤ) :
-      Set.MapsTo (ρ (Matrix.GeneralLinearGroup.diagonal t)) (weightSpace ρ l)
-          (weightSpace ρ l) := by
-    intro w hw
-    rw [apply_of_mem_weightSpace hw]
-    exact Submodule.smul_mem _ _ hw
-  have hrestrict (l : Fin n → ℤ) :
-      (ρ (Matrix.GeneralLinearGroup.diagonal t)).restrict (fun w hw => hmaps l hw) =
-        weightCharHom K l t • LinearMap.id := by
-    apply LinearMap.ext
-    intro w
-    apply Subtype.ext
-    rw [LinearMap.coe_restrict_apply]
-    simpa only [LinearMap.smul_apply, LinearMap.id_apply,
-      Submodule.coe_smul, weightCharHom_apply] using apply_of_mem_weightSpace w.property t
   rw [Representation.character, LinearMap.trace_eq_sum_trace_restrict'
     (isInternal_weightSpace_of_iSup_eq_top hchar hρ)
-      (finite_setOf_weightSpace_ne_bot hchar ρ) hmaps]
-  simp only [hrestrict, map_smul, LinearMap.trace_id, smul_eq_mul, mul_comm]
+      (finite_setOf_weightSpace_ne_bot hchar ρ) (ρ.mapsTo_diagonal_weightSpace · t)]
+  simp only [restrict_diagonal_weightSpace, weightCharHom_apply, map_smul, LinearMap.trace_one,
+    smul_eq_mul, mul_comm]
 
 /-- The torus character is the sum, over all weights, of the weight characters with their
 multiplicities, provided the integer weight spaces span the representation and weight characters

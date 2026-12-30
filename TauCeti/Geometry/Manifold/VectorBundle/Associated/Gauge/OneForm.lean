@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Gauge
+public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 
 /-!
@@ -87,5 +88,13 @@ theorem gaugeActionOneForm_apply_apply (u : gaugeGroup G P IB IG) (x : B)
     (a : TangentSpace IB x →L[ℝ] AssociatedBundle G P F x) (X : TangentSpace IB x) :
     gaugeActionOneForm F u x a X = gaugeAction ℝ F x u (a X) :=
   (rfl)
+
+/-- The gauge action on a smooth one-form `α`, evaluated at a tangent vector, is `ρ(u) (α X)`. -/
+theorem clmApply_gaugeActionOneForm_apply_apply (u : gaugeGroup G P IB IG)
+    (α : Cₛ^∞⟮IB; EB →L[ℝ] F, fun x : B ↦ TangentSpace IB x →L[ℝ] AssociatedBundle G P F x⟯)
+    (x : B) (X : TangentSpace IB x) :
+    (gaugeActionOneForm F u).clmApply α x X = gaugeAction ℝ F x u (α x X) :=
+  (DFunLike.congr_fun (ContMDiffSection.clmApply_apply (gaugeActionOneForm F u) α x) X).trans
+    (gaugeActionOneForm_apply_apply u x _ X)
 
 end TauCeti.AssociatedBundle
