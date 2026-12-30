@@ -6,19 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.FrechetMean.Basic
-public import TauCeti.Topology.MetricSpace.CATZero.Circumcenter
+
+import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
 # Chebyshev centers of sums of Dirac masses
 
-For a set `S`, place a unit mass at each of its points. The Chebyshev radius of this measure
-at `x` is the supremum of the distances from `x` to the points of `S`. This works even for
-uncountable sets, since closed balls are measurable and a bound holds almost everywhere
+For a family `f : ι → X`, place a unit mass at each `f i`. The Chebyshev radius of this measure
+at `x` is the supremum of the distances from `x` to the points `f i`. This works even for
+uncountable families, since closed balls are measurable and a bound holds almost everywhere
 exactly when it holds at each indexed point.
 
-Thus the Chebyshev centers are precisely the circumcenters of `S` when `S` is bounded.
-In a complete CAT(0) metric space, `TauCeti.existsUnique_circumcenter` gives a unique such
-center for every nonempty bounded set. No separability assumption on the space is needed.
+When `range f` is bounded, the Chebyshev centers are precisely its circumcenters. Taking
+`f` to be the inclusion of a set `S` gives the measure with one unit mass per point of `S`.
+No separability assumption on the space is needed.
 -/
 
 public section
@@ -71,28 +72,18 @@ theorem chebyshevRadius_sum_dirac_ne_top_iff {f : ι → X} {x : X} :
     exact ENNReal.toReal_mono h (le_iSup (fun j ↦ edist x (f j)) i)
   · exact fun hf ↦ (isBounded_singleton.subset range_const_subset).iSup_edist_ne_top hf
 
-/-- The Chebyshev centers of the measure placing a unit mass at each point of `S` are its
-circumcenters if `S` is bounded. An unbounded set gives no Chebyshev centers. -/
-theorem isChebyshevCenter_sum_dirac_iff {S : Set X} {c : X} :
-    IsChebyshevCenter (Measure.sum fun a : S ↦ Measure.dirac (a : X)) c ↔
-      IsBounded S ∧ IsMinOn (fun x : X ↦ ⨆ a : S, dist x a) univ c := by
-  rw [isChebyshevCenter_iff, chebyshevRadius_sum_dirac_ne_top_iff, Subtype.range_coe,
-    isMinOn_univ_iff]
-  refine and_congr_right fun hS ↦ forall_congr' fun y ↦ ?_
-  have hfin (x : X) : chebyshevRadius (Measure.sum fun a : S ↦ Measure.dirac (a : X)) x ≠ ⊤ :=
-    chebyshevRadius_sum_dirac_ne_top_iff.2 (by rwa [Subtype.range_coe])
+/-- The Chebyshev centers of a sum of Dirac masses are the circumcenters of the range
+of the family when it is bounded. An unbounded family gives no Chebyshev centers. -/
+theorem isChebyshevCenter_sum_dirac_iff {f : ι → X} {c : X} :
+    IsChebyshevCenter (Measure.sum fun i ↦ Measure.dirac (f i)) c ↔
+      IsBounded (range f) ∧ IsMinOn (fun x ↦ ⨆ i, dist x (f i)) univ c := by
+  rw [isChebyshevCenter_iff, chebyshevRadius_sum_dirac_ne_top_iff, isMinOn_univ_iff]
+  refine and_congr_right fun hf ↦ forall_congr' fun y ↦ ?_
+  have hfin (x : X) : chebyshevRadius (Measure.sum fun i ↦ Measure.dirac (f i)) x ≠ ⊤ :=
+    chebyshevRadius_sum_dirac_ne_top_iff.2 hf
   rw [← ENNReal.toReal_le_toReal (hfin c) (hfin y), toReal_chebyshevRadius_sum_dirac,
     toReal_chebyshevRadius_sum_dirac]
 
 end PseudoMetricSpace
-
-/-- In a complete CAT(0) metric space, the sum of the Dirac masses at the points of a
-nonempty bounded set has a unique Chebyshev center. -/
-theorem existsUnique_isChebyshevCenter_sum_dirac {X : Type*} [MetricSpace X]
-    [MeasurableSpace X] [OpensMeasurableSpace X] [IsCATZeroSpace X] [CompleteSpace X]
-    {S : Set X} (hne : S.Nonempty) (hS : IsBounded S) :
-    ∃! c, IsChebyshevCenter (Measure.sum fun a : S ↦ Measure.dirac (a : X)) c := by
-  simp only [isChebyshevCenter_sum_dirac_iff, hS, true_and]
-  exact existsUnique_circumcenter hne hS
 
 end TauCeti
