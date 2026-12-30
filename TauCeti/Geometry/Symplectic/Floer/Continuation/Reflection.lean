@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet
+import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Reflection
 
 /-!
@@ -82,7 +83,7 @@ theorem SymplecticForm.comp_neg_mem_floerCylinderSet {ω : SymplecticForm V} {B 
   refine mem_floerCylinderSet.2 ⟨hs.comp contDiff_neg, fun s t ↦ ?_, fun z ↦ hB (-z),
     fun z ↦ (ω.isComplexLinearMap_perturbedFDeriv_comp_neg_iff u z _ (fun _ _ ↦ rfl)
       fun _ _ ↦ rfl).2 (hF (-z)), ?_⟩
-  · simpa [neg_add_eq_sub] using (hper (-s) (-t - 1)).symm
+  · exact Periodic.comp_neg (f := fun t ↦ u (-s, t)) (hper (-s)) t
   · rwa [ω.setLIntegral_floerEnergyDensity_comp_neg_univ_prod_Icc u (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
       hper hKs hKt]
 

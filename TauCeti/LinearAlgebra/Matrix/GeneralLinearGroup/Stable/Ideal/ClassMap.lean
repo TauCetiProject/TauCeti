@@ -8,6 +8,8 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable.Ideal.StableRange
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Congruence.Transvection
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Extend
+public import TauCeti.RingTheory.TwoSidedIdeal.Operations
+import TauCeti.GroupTheory.Commutator.Subgroup
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Lift
 
@@ -41,6 +43,8 @@ this is surjective stability for relative `K₁`
 * `TauCeti.idealAlgebraicK1.coe_det_mkGL`: the relative determinant of the class of a matrix.
 * `TauCeti.idealAlgebraicK1.mkGL_eq_one_iff`, `TauCeti.specialIdealAlgebraicK1.mkSL_eq_one_iff`:
   a class is trivial exactly when the matrix is stably relative elementary.
+* `TauCeti.idealAlgebraicK1.mkGL_mem_specialIdealAlgebraicK1_iff`: the class of a matrix of
+  `GLₙ(A, I)` lies in `SK₁(A, I)` exactly when the matrix comes from `SLₙ(A, I)`.
 * `TauCeti.idealAlgebraicK1.hom_ext_mkGL`: a homomorphism on `K₁(A, I)` is determined by its
   values at the classes of matrices.
 * `TauCeti.specialIdealAlgebraicK1.mkSL_conjNormal`,
@@ -49,6 +53,8 @@ this is surjective stability for relative `K₁`
   invariant under conjugation by `SLₙ(A)` and under stabilization, and kills transvections.
 * `TauCeti.specialIdealAlgebraicK1.commutator_le_map_ker_mkSL`: the kernel of the class map on
   `SLₙ(A, I)` contains `⁅SLₙ(A), SLₙ(A, I)⁆`.
+* `TauCeti.specialIdealAlgebraicK1.map_mkSL`: the class map on `SLₙ(A, I)` is natural in the pair
+  `(A, I)`.
 * `TauCeti.idealAlgebraicK1.mkGL_surjective`, `TauCeti.specialIdealAlgebraicK1.mkSL_surjective`:
   the class maps are surjective in size at least the stable range.
 
@@ -346,9 +352,7 @@ theorem commutator_le_map_ker_mkSL :
     ⁅(⊤ : Subgroup (SpecialLinearGroup (Fin n) A)),
       (SpecialLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker⁆ ≤
         (mkSL n I).ker.map (Subgroup.subtype _) :=
-  Subgroup.commutator_le.2 fun x _ g hg ↦
-    ⟨MulAut.conjNormal x ⟨g, hg⟩ * ⟨g, hg⟩⁻¹, by simp [MonoidHom.mem_ker],
-      by simp [commutatorElement_def]⟩
+  (mkSL n I).commutator_le_map_ker_of_conjNormal fun x _ g ↦ mkSL_conjNormal x g
 
 /-- **Compatibility with stabilization**: a matrix of `SLₘ(A, I)` and its extension by the identity
 in `SLₙ(A, I)` have the same class. -/
@@ -383,19 +387,36 @@ theorem map_mkSL_of_coe_eq_map {J : Ideal B} (f : A →+* B)
   rw [SpecialLinearGroup.coe_kerMapToGL, SpecialLinearGroup.coe_kerMapToGL, hxy,
     SpecialLinearGroup.toGL_map]
 
+/-- **Naturality of the class map** `SLₙ(A, I) →* SK₁(A, I)` in the pair `(A, I)`. -/
+@[simp]
+theorem map_mkSL {J : Ideal B} (f : A →+* B) (h : I.toTwoSided ≤ J.toTwoSided.comap f)
+    (g : (SpecialLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker) :
+    map f h (mkSL n I g) =
+      mkSL n J (SpecialLinearGroup.kerMap f (Ideal.toTwoSided_le_comap_toTwoSided_iff.1 h) g) :=
+  map_mkSL_of_coe_eq_map f h (SpecialLinearGroup.coe_kerMap ..)
+
+/-- The class of a matrix of `GLₙ(A, I)` lies in `SK₁(A, I)` exactly when the matrix comes from
+`SLₙ(A, I)`. -/
+theorem _root_.TauCeti.idealAlgebraicK1.mkGL_mem_specialIdealAlgebraicK1_iff
+    {g : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker} :
+    idealAlgebraicK1.mkGL n I g ∈ specialIdealAlgebraicK1 I.toTwoSided ↔
+      ∃ u, SpecialLinearGroup.kerMapToGL _ u = g := by
+  refine ⟨fun hg ↦ ?_, fun ⟨u, hu⟩ ↦ hu ▸ (mkSL n I u).property⟩
+  have hdet : GeneralLinearGroup.det (g : GL (Fin n) A) = 1 := by
+    rw [← idealAlgebraicK1.coe_det_mkGL, mem_specialIdealAlgebraicK1_iff.1 hg, OneMemClass.coe_one]
+  obtain ⟨u, hu⟩ : (g : GL (Fin n) A) ∈ SpecialLinearGroup.toGL.range := by
+    rwa [SpecialLinearGroup.range_toGL_eq_ker_det]
+  exact ⟨⟨u, SpecialLinearGroup.toGL_mem_ker_map_iff.1 (hu ▸ g.property)⟩,
+    Subtype.ext ((SpecialLinearGroup.coe_kerMapToGL _ _).trans hu)⟩
+
 /-- **Surjective stability for `SK₁`**: if `A` has Bass stable range at most `s` and `s ≤ n`, the
 class map `SLₙ(A, I) →* SK₁(A, I)` is surjective. -/
 theorem mkSL_surjective {s : ℕ} (hA : HasStableRangeLE A s) (hs : s ≤ n) :
     Function.Surjective (mkSL n I) := by
   rintro ⟨x, hx⟩
   obtain ⟨g, rfl⟩ := idealAlgebraicK1.mkGL_surjective hA hs x
-  have hdet : GeneralLinearGroup.det (g : GL (Fin n) A) = 1 := by
-    rw [← idealAlgebraicK1.coe_det_mkGL, mem_specialIdealAlgebraicK1_iff.1 hx, OneMemClass.coe_one]
-  obtain ⟨u, hu⟩ : (g : GL (Fin n) A) ∈ SpecialLinearGroup.toGL.range := by
-    rwa [SpecialLinearGroup.range_toGL_eq_ker_det]
-  exact ⟨⟨u, SpecialLinearGroup.toGL_mem_ker_map_iff.1 (hu ▸ g.property)⟩,
-    Subtype.ext <| (coe_mkSL _).trans <| congrArg _ <| Subtype.ext <|
-      (SpecialLinearGroup.coe_kerMapToGL _ _).trans hu⟩
+  obtain ⟨u, rfl⟩ := idealAlgebraicK1.mkGL_mem_specialIdealAlgebraicK1_iff.1 hx
+  exact ⟨u, Subtype.ext (coe_mkSL u)⟩
 
 end specialIdealAlgebraicK1
 

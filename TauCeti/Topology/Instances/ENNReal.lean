@@ -24,6 +24,7 @@ finitely many `ℝ≥0∞`-valued families.
 
 * `TauCeti.tendsto_nhds_zero_of_le_enorm_mul`: a quantity dominated near `0` by `‖h‖ₑ` times a
   finite constant vanishes as `h → 0`.
+* `ENNReal.tendsto_pow_nhds_zero_iff`: `uᵢ ^ n → 0` if and only if `uᵢ → 0`, for `n ≠ 0`.
 * `ENNReal.tendsto_mul_add_pow_mul_of_tendsto_zero`: `C (b + cᵢ)^k cᵢ → 0` when `cᵢ → 0` and
   `C`, `b` are finite.
 * `TauCeti.tendsto_of_le_add_of_le_add`: a family within `wᵢ` of `b` from both sides converges
@@ -125,6 +126,15 @@ theorem tendsto_nhds_zero_of_le_enorm_mul {G : E → ℝ≥0∞} {C : ℝ≥0∞
     continuous_eNorm.tendsto' 0 0 (by simp)
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
     (by simpa using ENNReal.Tendsto.mul_const h0 (Or.inr hC)) (.of_forall fun _ => zero_le) hG
+
+/-- For `n ≠ 0`, the powers `uᵢ ^ n` of a family in `[0, ∞]` tend to `0` if and only if the family
+tends to `0`. -/
+theorem _root_.ENNReal.tendsto_pow_nhds_zero_iff {ι : Type*} {l : Filter ι} {u : ι → ℝ≥0∞} {n : ℕ}
+    (hn : n ≠ 0) :
+    Filter.Tendsto (fun i ↦ u i ^ n) l (𝓝 0) ↔ Filter.Tendsto u l (𝓝 0) := by
+  have h : Filter.Tendsto u l (𝓝 0) ↔ Filter.Tendsto (fun i ↦ u i ^ n) l (𝓝 (0 ^ n)) :=
+    (ENNReal.powOrderIso n hn).toHomeomorph.isEmbedding.tendsto_nhds_iff
+  rw [h, zero_pow hn]
 
 /-- In `ℝ≥0∞`, a family that is within `wᵢ` of a fixed value `b` from both sides converges to `b`
 when `wᵢ → 0`. -/

@@ -24,10 +24,10 @@ import TauCeti.Probability.Renewal.StableLimit
 # The local large deviation bound for a regularly varying tail
 
 Let `F` be a probability measure on `ℝ≥0` whose tail `G(x) = F((x, ∞))` is regularly varying with
-index `-α`, `0 < α < 1`, and let `a` be a quantile norming, that is `n G(a n) → 1`. The `n`-th
-convolution power `F^{∗n}` is the law of the `n`-th arrival time `S n` of the renewal process with
-gaps of law `F`, and `S n` is of the order of `a n`. The local large deviation bound says that for
-every `h ≥ 0` there is `C` with
+index `-α`, `0 < α < 1`, and let `a` be a quantile norming, that is `a n > 0` for every `n` and
+`n G(a n) → 1`. The `n`-th convolution power `F^{∗n}` is the law of the `n`-th arrival time `S n` of
+the renewal process with gaps of law `F`, and `S n` is of the order of `a n`. The local large
+deviation bound says that for every `h ≥ 0` there is `C` with
 
   `F^{∗n}([x, x + h]) ≤ C n G(x) / a n`      for every `n` and every `x > 0`.
 
@@ -50,7 +50,7 @@ truncated bound treats the sums in which no gap is large compared with `x`.
 * `MeasureTheory.Measure.exists_measureReal_convolutionPower_Icc_le`: the local large deviation
   bound.
 * `MeasureTheory.Measure.exists_mul_measureReal_convolutionPower_Icc_le`: the uniform window
-  bound `a k F^{∗k}([z, z + h]) ≤ C` for every `k` and every `z`, from the local limit theorem.
+  bound `a k F^{∗k}([z, z + h]) ≤ C (1 + h)` for all `k`, `z` and `h`, from the local limit theorem.
 * `ProbabilityTheory.iIndepFun.exists_measureReal_sum_mem_Icc_max_le`: the truncated local large
   deviation bound for independent identically distributed gaps, and
   `MeasureTheory.Measure.exists_measureReal_convolutionPower_restrict_Iic_Icc_le`, the same bound
@@ -103,12 +103,13 @@ namespace MeasureTheory.Measure
 
 /-- **The uniform window bound for the convolution powers.** Let `F` be a probability measure on
 `ℝ≥0` whose tail `G(x) = F((x, ∞))` is regularly varying with index `-α`, `0 < α < 1`, and let `a`
-be a quantile norming, `n G(a n) → 1`. Then for every `h ≥ 0` there is `C` with
-`a k F^{∗k}([z, z + h]) ≤ C` for every `k` and every `z`. -/
+be a quantile norming, `n G(a n) → 1`. Then there is `C` with
+`a k F^{∗k}([z, z + h]) ≤ C (1 + h)` for every `k`, every `z` and every `h ≥ 0`. -/
 theorem exists_mul_measureReal_convolutionPower_Icc_le (F : Measure ℝ≥0)
     [IsProbabilityMeasure F] {α : ℝ} (hα : α ∈ Ioo 0 1) (hF : IsRegularlyVarying (-α) (tailFn F))
-    {a : ℕ → ℝ} (han : Tendsto (fun n : ℕ ↦ n * tailFn F (a n)) atTop (𝓝 1)) (h : ℝ≥0) :
-    ∃ C, ∀ (k : ℕ) (z : ℝ≥0), a k * (F.convolutionPower k).real (Icc z (z + h)) ≤ C := by
+    {a : ℕ → ℝ} (han : Tendsto (fun n : ℕ ↦ n * tailFn F (a n)) atTop (𝓝 1)) :
+    ∃ C, ∀ (k : ℕ) (z h : ℝ≥0),
+      a k * (F.convolutionPower k).real (Icc z (z + h)) ≤ C * (1 + h) := by
   -- Realize `F` as the law of the coordinates of a product space.
   set P := Measure.infinitePi fun _ : ℕ ↦ F
   set T : ℕ → (ℕ → ℝ≥0) → ℝ≥0 := fun i ω ↦ ω i
@@ -127,7 +128,7 @@ theorem exists_mul_measureReal_convolutionPower_Icc_le (F : Measure ℝ≥0)
     (hindep.comp (fun _ ↦ ((↑) : ℝ≥0 → ℝ)) fun _ ↦ measurable_coe_nnreal_real)
     (fun i ↦ (hid i).comp measurable_coe_nnreal_real) hν
     (by simpa [arrival_def, T] using hconv)
-  refine ⟨C * (1 + h), fun k z ↦ ?_⟩
+  refine ⟨C, fun k z h ↦ ?_⟩
   have hlaw := (hasLaw_arrival hindep hid k).map_eq
   rw [hmap] at hlaw
   have hset : arrival T k ⁻¹' Icc z (z + h) =
@@ -151,7 +152,10 @@ private theorem exists_convolutionPower_restrict_Iic_half_Icc_le (F : Measure �
     ∃ C > 0, ∀ (n : ℕ) (x : ℝ≥0), 0 < x →
       ((F.restrict (Iic (γ * (x / 2)))).convolutionPower n).real (Icc x (x + h)) ≤
         C * (n * tailFn F x) ^ (γ⁻¹ : ℝ) / a n := by
-  obtain ⟨C₁, hC₁⟩ := exists_mul_measureReal_convolutionPower_Icc_le F hα hF han h
+  obtain ⟨C₁, hC₁⟩ : ∃ C₁, ∀ (k : ℕ) (z : ℝ≥0),
+      a k * (F.convolutionPower k).real (Icc z (z + h)) ≤ C₁ :=
+    let ⟨C, hC⟩ := exists_mul_measureReal_convolutionPower_Icc_le F hα hF han
+    ⟨C * (1 + h), fun k z ↦ hC k z h⟩
   have hC₁0 : 0 ≤ C₁ := (mul_nonneg (ha 0).le measureReal_nonneg).trans (hC₁ 0 0)
   obtain ⟨C₂, hC₂, hfn⟩ :=
     exists_measureReal_convolutionPower_restrict_Iic_Ici_le F hα.2 hF γ
@@ -164,7 +168,7 @@ private theorem exists_convolutionPower_restrict_Iic_half_Icc_le (F : Measure �
   have hn := ha n
   have hsplit := measureReal_convolutionPower_Icc_le_two_mul G (h := h) (x := x) (n := n)
     (w := C₁ / (c * a n)) (M := C₂ * (n * (K * tailFn F x)) ^ (γ⁻¹ : ℝ))
-    (fun j hj hj' z ↦ ?_) fun j _ _ ↦ ?_
+    (fun j hj hj' z ↦ ?_) fun j hj hj' ↦ ?_
   · refine hsplit.trans ?_
     rw [mul_left_comm (n : ℝ), Real.mul_rpow hK.le (by positivity)]
     calc _ = 2 * C₂ * K ^ (γ⁻¹ : ℝ) * C₁ / c * (n * tailFn F x) ^ (γ⁻¹ : ℝ) / a n := by field_simp
@@ -176,6 +180,7 @@ private theorem exists_convolutionPower_restrict_Iic_half_Icc_le (F : Measure �
     exact ((le_div_iff₀' (ha j)).2 (hC₁ j z)).trans
       (div_le_div_of_nonneg_left hC₁0 (mul_pos hc hn) (hca n j (by omega) (by omega)))
   · refine (hfn (x / 2) (half_pos hx) j).trans ?_
+    have hjn : j ≤ n := by omega
     have hT : tailFn F ((x / 2 : ℝ≥0) : ℝ) ≤ K * tailFn F x := by
       simpa [div_eq_inv_mul] using htail x
     have hT0 := tailFn_nonneg F ((x / 2 : ℝ≥0) : ℝ)
@@ -191,7 +196,10 @@ theorem exists_measureReal_convolutionPower_Icc_le (F : Measure ℝ≥0) [IsProb
     (h : ℝ≥0) :
     ∃ C, ∀ (n : ℕ) (x : ℝ≥0), 0 < x →
       (F.convolutionPower n).real (Icc x (x + h)) ≤ C * n * tailFn F x / a n := by
-  obtain ⟨C₁, hC₁⟩ := exists_mul_measureReal_convolutionPower_Icc_le F hα hF han h
+  obtain ⟨C₁, hC₁⟩ : ∃ C₁, ∀ (k : ℕ) (z : ℝ≥0),
+      a k * (F.convolutionPower k).real (Icc z (z + h)) ≤ C₁ :=
+    let ⟨C, hC⟩ := exists_mul_measureReal_convolutionPower_Icc_le F hα hF han
+    ⟨C * (1 + h), fun k z ↦ hC k z h⟩
   have hC₁0 : 0 ≤ C₁ := (mul_nonneg (ha 0).le measureReal_nonneg).trans (hC₁ 0 0)
   obtain ⟨C₂, -, hhalf⟩ := exists_convolutionPower_restrict_Iic_half_Icc_le F hα hF ha han h 1
   obtain ⟨K, hK, htail⟩ := exists_tailFn_mul_le_mul_tailFn F hF (c := 1 / 2) one_half_pos
@@ -337,11 +345,11 @@ theorem exists_measureReal_convolutionPower_restrict_Iic_Icc_le (F : Measure ℝ
         C * (n * tailFn F x) ^ ⌈γ⁻¹⌉₊ / a n := by
     rcases hk : ⌈γ⁻¹⌉₊ with _ | k
     · -- Here `γ = 0`, and the uniform window bound applies.
-      obtain ⟨C, hC⟩ := exists_mul_measureReal_convolutionPower_Icc_le F hα hF han h
-      refine ⟨C, fun n x _ ↦ ?_⟩
+      obtain ⟨C, hC⟩ := exists_mul_measureReal_convolutionPower_Icc_le F hα hF han
+      refine ⟨C * (1 + h), fun n x _ ↦ ?_⟩
       rw [pow_zero, mul_one, le_div_iff₀' (ha n)]
       exact (mul_le_mul_of_nonneg_left (ENNReal.toReal_mono (by finiteness)
-        (convolutionPower_mono restrict_le_self n _)) (ha n).le).trans (hC n x)
+        (convolutionPower_mono restrict_le_self n _)) (ha n).le).trans (hC n x h)
     · have hkγ : (k : ℝ≥0) < γ⁻¹ := Nat.lt_ceil.1 (by omega)
       obtain ⟨C, -, hC⟩ := exists_measureReal_convolutionPower_restrict_Iic_Icc_le_pow_succ F hα hF
         ha han h k γ (by
@@ -404,7 +412,10 @@ theorem ProbabilityTheory.iIndepFun.exists_measureReal_sum_mem_Icc_max_le {Ω : 
   have hF0 := hF.pos_of_antitone (antitone_tailFn F) 0
   obtain ⟨C₁, hC₁0, hC₁⟩ := F.exists_measureReal_convolutionPower_restrict_Iic_Icc_le hα hF ha han
     γ.toNNReal w.toNNReal
-  obtain ⟨C₂, hC₂⟩ := F.exists_mul_measureReal_convolutionPower_Icc_le hα hF han w.toNNReal
+  obtain ⟨C₂, hC₂⟩ : ∃ C₂, ∀ n : ℕ,
+      a n * (F.convolutionPower n).real (Icc 0 (0 + w.toNNReal)) ≤ C₂ :=
+    let ⟨C, hC⟩ := F.exists_mul_measureReal_convolutionPower_Icc_le hα hF han
+    ⟨C * (1 + w.toNNReal), fun n ↦ hC n 0 w.toNNReal⟩
   have hceil : ⌈γ.toNNReal⁻¹⌉₊ = ⌈γ⁻¹⌉₊ := eq_of_forall_ge_iff fun k ↦ by
     rw [← Real.toNNReal_inv, Nat.ceil_le, Nat.ceil_le, Real.toNNReal_le_iff_le_coe,
       NNReal.coe_natCast]
@@ -418,7 +429,7 @@ theorem ProbabilityTheory.iIndepFun.exists_measureReal_sum_mem_Icc_max_le {Ω : 
       (Real.le_coe_toNNReal _) w).trans ?_
     refine (ENNReal.toReal_mono (by finiteness)
       (Measure.convolutionPower_mono Measure.restrict_le_self n _)).trans ?_
-    refine ((le_div_iff₀' han0).2 (hC₂ n 0)).trans ?_
+    refine ((le_div_iff₀' han0).2 (hC₂ n)).trans ?_
     have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hn
     have hle : tailFn F 0 ≤ n * tailFn F x :=
       (antitone_tailFn F hx).trans (le_mul_of_one_le_left hTx hn1)
