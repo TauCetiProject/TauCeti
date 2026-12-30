@@ -12,7 +12,7 @@ import TauCeti.Basic.Rel.Separated
 /-!
 # Covers and maximal separated nets
 
-This file proves two forms of the existence of maximal separated nets, together with two basic
+This file proves two forms of the existence of maximal separated nets, together with basic
 properties of `Metric.IsCover`. The first net theorem,
 `exists_isSeparated_isCover`, says that every subset `s` of a pseudo-emetric space admits an
 `ε`-separated subset `N ⊆ s` which is also an `ε`-cover of `s`, in Mathlib's `IsSeparated` and
@@ -118,6 +118,6 @@ theorem _root_.HolderWith.isCover_image {X Y : Type*} [PseudoEMetricSpace X]
   obtain ⟨x₀, hx₀, hxx₀⟩ := hN hx
   refine ⟨f x₀, ⟨x₀, hx₀, rfl⟩, ?_⟩
   rw [ENNReal.coe_mul, ENNReal.coe_rpow_of_nonneg _ r.coe_nonneg]
-  exact (hf x x₀).trans (by gcongr; exact hxx₀)
+  exact hf.edist_le_of_le hxx₀
 
 end Metric
