@@ -75,7 +75,7 @@ theorem exists_mem_adjointWeightSpace_neg_lie_ne_zero
   let κ := killingForm k (Dual k (Bialgebra.CotangentSpace k H))
   -- The vector `t i` of `Lie G` acts on the weight space of `χ` by the `i`-th exponent of `χ`.
   choose t ht' using fun i : ULift.{u} (Fin r) ↦
-    T.exists_forall_lie_eq_apply_smul
+    Derivation.exists_forall_lie_eq_apply_smul (A := ULift.{u} (Fin r) →₀ ℤ) T.coordinateMap.hom
       ((Int.castAddHom k).comp (FunLike.evalAddMonoidHom (ULift.{u} (Fin r) →₀ ℤ) i))
   have ht (i) {χ : ULift.{u} (Fin r) →₀ ℤ} {z : Dual k (Bialgebra.CotangentSpace k H)}
       (hz : z ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd χ)) :

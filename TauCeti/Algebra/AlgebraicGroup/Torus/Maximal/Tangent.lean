@@ -14,7 +14,6 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Differential
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.Maximal
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.OffDiagonal
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.IdentityComponent
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
 import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
@@ -23,10 +22,7 @@ import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
 # Tangent vectors of a maximal torus
 
 The Lie algebra of a split maximal torus `T` of an affine group `G` is the image of the differential
-of the inclusion of `T`, and it is abelian. This holds over every commutative ring. If the cotangent
-space of `G` at the identity is projective, for instance if `G` is smooth, then every additive
-function on the character lattice of `T` is the action of some vector of `Lie G` on the weight
-spaces of `T`.
+of the inclusion of `T`, and it is abelian. This holds over every commutative ring.
 
 Over an algebraically closed field of characteristic zero, `T` accounts for all semisimple tangent
 vectors which commute with it: a tangent vector `d` of `G` that is fixed by the adjoint action of
@@ -42,8 +38,6 @@ by maximality.
 * `TauCeti.SplitMaximalTorus.lieSubalgebra_definingIdeal`: `Lie T` is the image of the differential
   of the inclusion of `T`.
 * `TauCeti.SplitMaximalTorus.lie_eq_zero_of_mem_lieSubalgebra_definingIdeal`: `Lie T` is abelian.
-* `TauCeti.SplitMaximalTorus.exists_forall_lie_eq_apply_smul`: for every additive function `c` on
-  the characters, some vector of `Lie G` acts on the weight space of each `χ` by `c χ`.
 * `TauCeti.SplitMaximalTorus.mem_lieSubalgebra_of_isSemisimple_differential`: semisimple tangent
   vectors fixed by a maximal torus are tangent to it.
 
@@ -146,29 +140,6 @@ theorem lie_eq_zero_of_mem_lieSubalgebra_definingIdeal {R : Type u} [CommRing R]
   obtain ⟨x, rfl⟩ := hx
   obtain ⟨y, rfl⟩ := hy
   rw [← LieHom.map_lie, trivial_lie_zero, map_zero]
-
-/-- **Every additive function on the character lattice of a split maximal torus is the action of a
-vector of `Lie G`**: if the cotangent space of `G` at the identity is projective, then for `c`
-additive there is a vector of `Lie G` that acts on the weight space of each character `χ` by the
-scalar `c χ`. -/
-theorem exists_forall_lie_eq_apply_smul {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R}
-    [Algebra.FiniteType R H] [Module.Projective R (Bialgebra.CotangentSpace R H)] {r : ℕ}
-    (T : SplitMaximalTorus R H r) (c : (ULift.{u} (Fin r) →₀ ℤ) →+ R) :
-    ∃ h : Dual R (Bialgebra.CotangentSpace R H), ∀ χ : ULift.{u} (Fin r) →₀ ℤ,
-      ∀ x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd χ),
-        ⁅h, x⁆ = c χ • x := by
-  let e := (SplitTorus.tangentLinearEquiv (R := R) (B := R)).symm
-    fun i : ULift.{u} (Fin r) ↦ c (Finsupp.single i 1)
-  refine ⟨Derivation.cotangentDualLieEquiv.symm (derivationComp (B := R) T.coordinateMap.hom e),
-    fun χ x hx ↦ ?_⟩
-  rw [Derivation.lie_cotangentDualLieEquiv_symm_derivationComp_of_mem_adjointWeightSpace e hx]
-  congr 1
-  refine (SplitTorus.algEquivSelf_tangentLinearEquiv_symm_single _
-    (Multiplicative.ofAdd χ)).trans ?_
-  conv_rhs => rw [← Finsupp.sum_single χ, map_finsuppSum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  dsimp only
-  rw [toAdd_ofAdd, ← Finsupp.smul_single_one i (χ i), map_zsmul]
 
 variable {k : Type u} [Field k] [IsAlgClosed k] [CharZero k] {H : CommHopfAlgCat.{u} k}
   [Algebra.FiniteType k H] {r : ℕ}

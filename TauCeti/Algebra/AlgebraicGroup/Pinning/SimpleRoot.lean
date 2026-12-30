@@ -223,7 +223,8 @@ private theorem linearIndependent_rootTriple_c
   refine T.weightForm.linearIndependent_of_apply_eq_mul T.posDef_weightForm
     (T.weightForm.flip fun s ↦ t (Multiplicative.toAdd s.val)) (v := fun α ↦ (d α).n) (fun α ↦ ?_)
     hpos (fun α β ↦ ?_) fun α β hαβ ↦ ?_
-  · obtain ⟨h', hh'⟩ := T.exists_forall_lie_eq_apply_smul ((Int.castAddHom k).comp t)
+  · obtain ⟨h', hh'⟩ := Derivation.exists_forall_lie_eq_apply_smul
+      (A := ULift.{u} (Fin r) →₀ ℤ) T.coordinateMap.hom ((Int.castAddHom k).comp t)
     rw [LinearMap.BilinForm.flip_apply, weightForm_apply,
       (d α).two_mul_sum_eq hh' (fun _ ↦ rfl) (N := t α.val) rfl]
     exact mul_pos (((ht _ (hroot α)).2).mp α.property.isPositiveRoot) (hpos α)
