@@ -123,21 +123,21 @@ theorem operEnergyMomentumHom_coord (j : ℤ) :
 
 /-- The values of the substitution of the energy–momentum series. -/
 @[simp]
-theorem eval_operEnergyMomentumHom (q : ν → S⸨X⸩) (hq : ∃ N, IsPoleBound q N)
-    (u : LaurentCoordinateAlgebra Unit K) :
-    eval q hq (operEnergyMomentumHom κ f p u) =
+theorem eval_operEnergyMomentumHom (q : ν → S⸨X⸩) (u : LaurentCoordinateAlgebra Unit K) :
+    eval q (exists_isPoleBound _) (operEnergyMomentumHom κ f p u) =
       eval (fun _ ↦ ∑ l, κ f (p l) • q l) (exists_isPoleBound _) u :=
-  eval_apply_eq_eval hq _ (continuous_operEnergyMomentumHom κ f p) (fun ⟨⟩ j ↦ by simp) u
+  eval_apply_eq_eval _ _ (continuous_operEnergyMomentumHom κ f p) (fun ⟨⟩ j ↦ by simp) u
 
 /-- The value of `u(∑ l, κ(f, p l) q l)` at the first-order deformation `q + ε q'` is the value of
 `u` at the first-order deformation `∑ l, κ(f, p l) (q l + ε q' l)`. -/
 @[simp]
-theorem evalFirstOrder_operEnergyMomentumHom (q q' : ν → S⸨X⸩) (hq : ∃ N, IsPoleBound q N)
-    (hq' : ∃ N, IsPoleBound q' N) (u : LaurentCoordinateAlgebra Unit K) :
-    LaurentCoordinateAlgebra.evalFirstOrder q q' hq hq' (operEnergyMomentumHom κ f p u) =
+theorem evalFirstOrder_operEnergyMomentumHom (q q' : ν → S⸨X⸩)
+    (u : LaurentCoordinateAlgebra Unit K) :
+    LaurentCoordinateAlgebra.evalFirstOrder q q' (exists_isPoleBound _) (exists_isPoleBound _)
+        (operEnergyMomentumHom κ f p u) =
       LaurentCoordinateAlgebra.evalFirstOrder (fun _ ↦ ∑ l, κ f (p l) • q l)
-        (fun _ ↦ ∑ l, κ f (p l) • q' l) (exists_isPoleBound _) (exists_isPoleBound _) u := by
-  exact evalFirstOrder_apply_eq_evalFirstOrder hq hq' _ _ (continuous_operEnergyMomentumHom κ f p)
+        (fun _ ↦ ∑ l, κ f (p l) • q' l) (exists_isPoleBound _) (exists_isPoleBound _) u :=
+  evalFirstOrder_apply_eq_evalFirstOrder _ _ _ _ (continuous_operEnergyMomentumHom κ f p)
     (fun ⟨⟩ j ↦ by ext <;> simp [fst_sum, snd_sum]) u
 
 end OperEnergyMomentum

@@ -147,12 +147,12 @@ theorem eval_restrictSlice (q : ν → S⸨X⸩) (hq : ∃ N, IsPoleBound q N)
 first-order deformation `q + ε u` is the value of `g` at the deformation of the connection
 `d + (f + ∑ j, q j ⊗ p j) dt` in the direction `∑ j, u j ⊗ p j`. -/
 @[simp]
-theorem evalFirstOrder_restrictSlice (q u : ν → K⸨X⸩) (hq : ∃ N, IsPoleBound q N)
-    (hu : ∃ N, IsPoleBound u N) (g : LaurentCoordinateAlgebra ι K) :
-    LaurentCoordinateAlgebra.evalFirstOrder q u hq hu (restrictSlice c κ f p g) =
+theorem evalFirstOrder_restrictSlice (q u : ν → K⸨X⸩) (g : LaurentCoordinateAlgebra ι K) :
+    LaurentCoordinateAlgebra.evalFirstOrder q u (exists_isPoleBound _) (exists_isPoleBound _)
+        (restrictSlice c κ f p g) =
       evalFirstOrder c κ (sliceConnection f p q) (∑ j, u j ⊗ₜ p j) g := by
   rw [evalFirstOrder_def]
-  refine evalFirstOrder_apply_eq_evalFirstOrder hq hu _ _ (continuous_restrictSlice c κ f p)
+  refine evalFirstOrder_apply_eq_evalFirstOrder _ _ _ _ (continuous_restrictSlice c κ f p)
     (fun i j ↦ ?_) g
   by_cases hj : j = 0 <;> ext <;>
     simp [sliceConnection_def, HahnSeries.coeff_one, hj, mul_comm, algebraMap_eq_inl',

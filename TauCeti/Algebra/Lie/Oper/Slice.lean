@@ -340,8 +340,8 @@ theorem operLieDeriv_eq_gradedLieDeriv_sub_add (a : B) {w : B ⊗[K] 𝔤}
   have h0 : Lie.Derivation.ofDerivation 𝔤 δ ((1 : B) ⊗ₜ[K] e) = 0 := by simp
   have h2 : δ ⅟(2 : B) = 0 := by rw [← map_inv_ofNat (algebraMap K B) 2, Derivation.map_algebraMap]
   have hfe : ⁅(1 : B) ⊗ₜ[K] f, (1 : B) ⊗ₜ[K] e⁆ = -(2 : B) • 1 ⊗ₜ ((2 : K)⁻¹ • h) := by
-    rw [ExtendScalars.bracket_tmul, ← lie_skew, t.lie_e_f, one_mul, TensorProduct.tmul_neg,
-      TensorProduct.tmul_inv_ofNat_smul, smul_smul, neg_mul, mul_invOf_self, neg_one_smul]
+    rw [ExtendScalars.bracket_tmul, t.symm.lie_e_f, TensorProduct.tmul_inv_ofNat_smul]
+    simp [TensorProduct.tmul_neg]
   have hs : -(⅟2 * δ (δ a)) * -2 = δ (δ a) := by
     linear_combination δ (δ a) * invOf_mul_self (2 : B)
   -- The two parts of the covariant derivative of `x = -(1/2) δ²(a) e`.
