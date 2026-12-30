@@ -11,6 +11,7 @@ public import TauCeti.Probability.BrownianMotion.Integral.Ito.L2
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Stopping
 import TauCeti.Probability.BrownianMotion.Integral.Progressive
 import TauCeti.Probability.Martingale.Local.Congruence
+import TauCeti.Probability.Martingale.Local.Plateau
 import TauCeti.Probability.Process.Patching
 import TauCeti.Probability.Process.StopIndicator
 import TauCeti.Probability.Process.Stopping
@@ -31,6 +32,8 @@ stopping and localization stability (`TauCeti.Probability.IsItoIntegral.stoppedP
   native local martingales on the raw filtration (whose real-valued compensator path continuity and
   monotonicity are in `TauCeti.LocallyBrownianIntegrable.ae_continuous_integral_sq_timeMeasure` and
   `TauCeti.LocallyBrownianIntegrable.ae_monotone_integral_sq_timeMeasure`);
+* `TauCeti.Probability.IsItoIntegral.ae_forall_apply_eq_of_ae_eq_zero`: almost surely, an Itô
+  integral is constant on every time interval on which its integrand vanishes almost everywhere;
 * `TauCeti.LocallyBrownianIntegrable.exists_isItoIntegral` and
   `TauCeti.Probability.IsFilteredPreBrownianReal.exists_isItoIntegral_of_isStronglyProgressive`:
   existence of a strongly progressive continuous local-martingale Itô integral for
@@ -147,6 +150,29 @@ theorem locally_martingale_sq_sub
     simp only [MeasureTheory.stoppedProcess_apply]
   rw [hstop_sub, ← hE_eq]
   simp only [energyStage, τ]
+
+/-- An Itô integral is almost surely constant on every time interval on which its integrand
+vanishes almost everywhere. -/
+theorem ae_forall_apply_eq_of_ae_eq_zero (hW : IsFilteredPreBrownianReal ℱ W P)
+    (hI : IsItoIntegral ℱ P W H I) :
+    ∀ᵐ ω ∂P, ∀ s t, s ≤ t → (∀ᵐ u ∂timeMeasure t, s < u → H u ω = 0) → I t ω = I s ω := by
+  have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
+  obtain ⟨V, hVp, hV, hVI⟩ := hI.exists_isStronglyPredictable_indist hW.adapted
+  have hloc := hI.locallyBrownianIntegrable
+  filter_upwards [(hV.locally_martingale hW hVp.isStronglyProgressive
+      ).ae_forall_apply_eq_iff_forall_mem_Icc hV.ae_continuous
+      (A := fun t ω ↦ ∫ u, H u ω ^ 2 ∂timeMeasure t)
+      (by simpa only [Real.norm_eq_abs, sq_abs] using
+        hV.locally_martingale_sq_sub hW hVp.isStronglyProgressive)
+      (hloc.ae_monotone_integral_sq_timeMeasure.and hloc.ae_continuous_integral_sq_timeMeasure),
+    hVI] with ω hω hVω s t hst h0
+  rw [← hVω, ← hVω]
+  refine (hω s t hst).1 ?_ t ⟨hst, le_rfl⟩
+  rw [← min_eq_left hst, ← integral_ite_le_timeMeasure]
+  refine integral_congr_ae (h0.mono fun u hu ↦ ?_)
+  by_cases hus : u ≤ s
+  · simp [hus]
+  · simp [hus, hu (not_le.1 hus)]
 
 end IsItoIntegral
 
