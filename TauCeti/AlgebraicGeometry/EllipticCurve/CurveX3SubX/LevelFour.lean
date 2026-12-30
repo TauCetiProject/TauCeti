@@ -13,7 +13,6 @@ import Mathlib.GroupTheory.GroupAction.Quotient
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.TraceZero
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.WorkedExamples
-import TauCeti.LinearAlgebra.Basis.Card
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 
 /-!
@@ -101,9 +100,9 @@ theorem four_smul_eq_zero_of_natCard_eq_nine (hK : Nat.card K = 9)
 
 /-- **The `4`-torsion of `y² = x³ - x` over a field with `9` elements is everything.** -/
 theorem torsionBy_four_eq_top_of_natCard_eq_nine (hK : Nat.card K = 9) :
-    AddSubgroup.torsionBy ((curve (ZMod 3))⁄K).toAffine.Point ((4 : ℕ) : ℤ) = ⊤ :=
-  eq_top_iff.2 fun P _ ↦
-    AddSubgroup.torsionBy.nsmul_iff.2 (four_smul_eq_zero_of_natCard_eq_nine hK P)
+    AddSubgroup.torsionBy ((curve (ZMod 3))⁄K).toAffine.Point ((4 : ℕ) : ℤ) = ⊤ := by
+  simpa only [Nat.card_zmod] using torsionBy_card_add_one_eq_top_of_frobeniusTrace_eq_zero _
+    WorkedExamples.frobeniusTrace_curveX3SubX (finrank_eq_two_of_natCard_eq_nine hK)
 
 /-- **`C₉(𝔽₉) ≃ (ℤ/4)²`**: the points of `y² = x³ - x` over a field with `9` elements form a
 group isomorphic to `ℤ/4 × ℤ/4`. -/
@@ -129,15 +128,9 @@ theorem torsionBaseChange_bijective_of_natCard_eq_nine (hK : Nat.card K = 9) {L 
 theorem natCard_basis_torsionBy_four_of_natCard_eq_nine (hK : Nat.card K = 9) :
     Nat.card (Module.Basis (Fin 2) (ZMod 4)
       (AddSubgroup.torsionBy ((curve (ZMod 3))⁄K).toAffine.Point ((4 : ℕ) : ℤ))) = 96 := by
-  set M := AddSubgroup.torsionBy ((curve (ZMod 3))⁄K).toAffine.Point ((4 : ℕ) : ℤ)
-  -- a basis of `M`, from `M ≃ (ℤ/4)²`
-  obtain ⟨e⟩ := nonempty_point_addEquiv_of_natCard_eq_nine hK
-  let e' : M ≃+ ZMod 4 × ZMod 4 :=
-    ((AddEquiv.addSubgroupCongr (torsionBy_four_eq_top_of_natCard_eq_nine hK)).trans
-      AddSubgroup.topEquiv).trans e
-  let b₀ : Module.Basis (Fin 2) (ZMod 4) M := (Module.Basis.finTwoProd (ZMod 4)).map
-    ({ e' with map_smul' := ZMod.map_smul e' } : M ≃ₗ[ZMod 4] ZMod 4 × ZMod 4).symm
-  rw [b₀.natCard_eq_natCard_GL, ← Matrix.card_SL_mul_card_units, Nat.card_eq_fintype_card,
+  rw [natCard_basis_torsionBy_of_frobeniusTrace_eq_zero _ WorkedExamples.frobeniusTrace_curveX3SubX
+      (finrank_eq_two_of_natCard_eq_nine hK) (by rw [Nat.card_zmod]),
+    ← Matrix.card_SL_mul_card_units, Nat.card_eq_fintype_card,
     Nat.card_eq_fintype_card, ZMod.card_units_eq_totient]
   have : Fintype.card (Matrix.SpecialLinearGroup (Fin 2) (ZMod 4)) = 48 := by decide
   rw [this]

@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.ZMod.Basic
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.MapAlong
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.Torsion.Structure
 public import TauCeti.AlgebraicGeometry.EllipticCurve.PointCount
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.Charpoly
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.QuadraticExtension
@@ -14,6 +15,7 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.IsSepClosed
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.KernelCard
 import TauCeti.FieldTheory.Finite.Card
 import TauCeti.GroupTheory.FiniteAbelian.InvariantFactors
+import TauCeti.LinearAlgebra.Basis.Card
 
 /-!
 # Elliptic curves of Frobenius trace zero over the quadratic extension
@@ -28,8 +30,9 @@ most `d²`, and image inside `W(E)[n / d]`, of order at most `(n / d)²`. The tw
 `#W(E) = n²`, so both bounds are equalities, and `W(E) ≃ (ℤ/n)²`. As `n` is invertible in `E`, the
 whole geometric `n`-torsion of `W` is therefore defined over `E`.
 
-For `q = 3` and `q = 2` these are the full level-four and level-three structures on supersingular
-curves over `𝔽₉` and `𝔽₄`.
+For `q = 3` this says that the `4`-torsion of a curve of trace zero over `𝔽₃`, such as
+`y² = x³ - x`, is rational over `𝔽₉`. For `q = 2` it says that the `3`-torsion of a curve of trace
+zero over `𝔽₂`, such as `y² + y = x³`, is rational over `𝔽₄`.
 
 ## Main results
 
@@ -39,6 +42,10 @@ All are for an elliptic curve `W` over `F` of Frobenius trace `0` and `E/F` of d
 * `WeierstrassCurve.card_add_one_nsmul_eq_zero_of_frobeniusTrace_eq_zero`: every point of `W(E)` is
   killed by `q + 1`.
 * `WeierstrassCurve.natCard_torsionBy_of_frobeniusTrace_eq_zero`: `#W(E)[d] = d²` for `d ∣ q + 1`.
+* `WeierstrassCurve.nonempty_basis_torsionBy_of_frobeniusTrace_eq_zero`: `W(E)[d]` has a basis of
+  two points over `ℤ/d` for `d ∣ q + 1`.
+* `WeierstrassCurve.natCard_basis_torsionBy_of_frobeniusTrace_eq_zero`: `W(E)[d]` has `|GL₂(ℤ/d)|`
+  ordered bases for `d ∣ q + 1`.
 * `WeierstrassCurve.nonempty_point_addEquiv_of_frobeniusTrace_eq_zero`: `W(E) ≃ (ℤ/(q + 1))²`.
 * `WeierstrassCurve.torsionBaseChange_bijective_of_frobeniusTrace_eq_zero`: for every field `L`
   over `E`, the `(q + 1)`-torsion of `W(E)` maps bijectively onto that of `W(L)`.
@@ -131,6 +138,27 @@ theorem natCard_torsionBy_of_frobeniusTrace_eq_zero (hW : W.frobeniusTrace = 0)
   refine (hle d hd0).antisymm (Nat.le_of_mul_le_mul_right ?_ (by positivity : 0 < e ^ 2))
   rw [← hcard]
   exact Nat.mul_le_mul_left _ ((AddSubgroup.card_le_of_le hrange).trans (hle e he0))
+
+/-- **At trace zero, `W(E)[d]` has a basis of two points over `ℤ/d` for `d ∣ q + 1`**, where `E` is
+the quadratic extension of the field `F` with `q` elements. The basis is noncanonical, so the
+result asserts its existence. -/
+theorem nonempty_basis_torsionBy_of_frobeniusTrace_eq_zero (hW : W.frobeniusTrace = 0)
+    (hE : Module.finrank F E = 2) {d : ℕ} (hd : d ∣ Nat.card F + 1) :
+    Nonempty (Module.Basis (Fin 2) (ZMod d)
+      (AddSubgroup.torsionBy (W⁄E).toAffine.Point (d : ℤ))) := by
+  obtain ⟨e⟩ := (TauCeti.AddCommGroup.nonempty_torsionBy_addEquiv_pi_zmod_iff
+    (G := (W⁄E).toAffine.Point) (r := 2) (ne_zero_of_dvd_ne_zero (Nat.card F).succ_ne_zero hd)).2
+      fun _ hc ↦ W.natCard_torsionBy_of_frobeniusTrace_eq_zero hW hE (hc.trans hd)
+  exact ⟨.ofEquivFun { e with map_smul' := ZMod.map_smul e }⟩
+
+/-- **At trace zero, `W(E)[d]` has `|GL₂(ℤ/d)|` ordered bases for `d ∣ q + 1`**, where `E` is the
+quadratic extension of the field `F` with `q` elements. -/
+theorem natCard_basis_torsionBy_of_frobeniusTrace_eq_zero (hW : W.frobeniusTrace = 0)
+    (hE : Module.finrank F E = 2) {d : ℕ} (hd : d ∣ Nat.card F + 1) :
+    Nat.card (Module.Basis (Fin 2) (ZMod d)
+      (AddSubgroup.torsionBy (W⁄E).toAffine.Point (d : ℤ))) = Nat.card (GL (Fin 2) (ZMod d)) := by
+  obtain ⟨b⟩ := W.nonempty_basis_torsionBy_of_frobeniusTrace_eq_zero hW hE hd
+  exact b.natCard_eq_natCard_GL
 
 /-- **At trace zero, `W(E) ≃ (ℤ/(q + 1))²`** for the quadratic extension `E` of the field `F`
 with `q` elements. -/
