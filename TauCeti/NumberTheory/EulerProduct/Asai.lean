@@ -43,10 +43,18 @@ theorem splitDenom_comm (a : ι → R) (b : κ → R) (X : R) :
   rw [splitDenom_def, splitDenom_def, Finset.prod_comm]
   simp only [mul_comm (a _) (b _)]
 
-/-- Twisting the two spectra by reciprocal scalars preserves the split factor. -/
-theorem splitDenom_twist (a : ι → R) (b : κ → R) (X : R) {u v : R} (h : u * v = 1) :
-    splitDenom (fun i => u * a i) (fun j => v * b j) X = splitDenom a b X := by
-  simp only [splitDenom, mul_mul_mul_comm u _ v, h, one_mul]
+/-- The split factor is independent of the enumerations at both places. -/
+theorem splitDenom_comp_equiv {ι' κ' : Type*} [Fintype ι'] [Fintype κ']
+    (e : ι ≃ ι') (f : κ ≃ κ') (a : ι' → R) (b : κ' → R) (X : R) :
+    splitDenom (a ∘ e) (b ∘ f) X = splitDenom a b X := by
+  unfold splitDenom
+  exact Fintype.prod_equiv e _ _ fun _ => Fintype.prod_equiv f _ _ fun _ => rfl
+
+/-- Independent twists at a split place rescale the variable by their product. -/
+theorem splitDenom_twist (a : ι → R) (b : κ → R) (X u v : R) :
+    splitDenom (fun i => u * a i) (fun j => v * b j) X = splitDenom a b (u * v * X) := by
+  unfold splitDenom
+  exact Finset.prod_congr rfl fun i _ => Finset.prod_congr rfl fun j _ => by ring
 
 variable [LinearOrder ι]
 
@@ -60,11 +68,41 @@ theorem inertDenom_def (a : ι → R) (X : R) :
     inertDenom a X = (∏ i, (1 - a i * X)) *
       ∏ p : {p : ι × ι // p.1 < p.2}, (1 - a p.val.1 * a p.val.2 * X ^ 2) := (rfl)
 
+private def mapPair [LinearOrder κ] (e : ι ≃ κ) (p : {p : ι × ι // p.1 < p.2}) :
+    {p : κ × κ // p.1 < p.2} :=
+  ⟨(min (e p.val.1) (e p.val.2), max (e p.val.1) (e p.val.2)),
+    min_lt_max.mpr (e.injective.ne p.property.ne)⟩
+
+omit [Fintype ι] [Fintype κ] in
+private theorem mapPair_symm [LinearOrder κ] (e : ι ≃ κ) :
+    Function.LeftInverse (mapPair e.symm) (mapPair e) := by
+  rintro ⟨⟨i, j⟩, hij⟩
+  change i < j at hij
+  apply Subtype.ext
+  rcases le_total (e i) (e j) with h | h <;> simp [mapPair, h, hij.le]
+
+/-- Reindexing preserves the inert factor even for unrelated orders on the indices. -/
+theorem inertDenom_comp_equiv [LinearOrder κ] (e : ι ≃ κ) (a : κ → R) (X : R) :
+    inertDenom (a ∘ e) X = inertDenom a X := by
+  unfold inertDenom
+  refine congrArg₂ (· * ·) (Fintype.prod_equiv e _ _ fun _ => rfl) ?_
+  refine Fintype.prod_equiv ⟨mapPair e, mapPair e.symm, mapPair_symm e, mapPair_symm e.symm⟩
+    _ _ ?_
+  rintro ⟨⟨i, j⟩, _⟩
+  rcases le_total (e i) (e j) with h | h <;> simp [mapPair, h, mul_comm]
+
+/-- An inert twist rescales the variable in both the linear and quadratic factors. -/
+theorem inertDenom_twist (a : ι → R) (X c : R) :
+    inertDenom (fun i => c * a i) X = inertDenom a (c * X) := by
+  unfold inertDenom
+  congr 1 <;> exact Finset.prod_congr rfl fun _ _ => by ring
+
 /-- At an inert place the unramified twist taking the uniformizer to -1
 interchanges the two Asai signs. -/
 @[simp] theorem inertDenom_neg (a : ι → R) (X : R) :
     inertDenom (-a) X = inertDenom a (-X) := by
-  simp [inertDenom]
+  change inertDenom (fun i => -a i) X = _
+  simpa using inertDenom_twist a X (-1)
 
 /-- Multiplying the two inert denominators gives the tensor product denominator
 over the quadratic extension. Repeated eigenvalues retain their multiplicities. -/
