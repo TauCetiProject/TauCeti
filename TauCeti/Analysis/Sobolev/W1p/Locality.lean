@@ -37,6 +37,8 @@ Countably many such neighbourhoods cover `U`
   on functions continuous up to the boundary commutes with smooth bounded multiplication.
 * `TauCeti.W1p.value_contDiffSMul_ae_of_value_ae_eq_inter`: the product with a cutoff supported in
   `U` depends only on the function on `Ω ∩ U`.
+* `TauCeti.W1p.ae_mem_closure_of_forall_value_ae_eq`: a boundary-value operator lives on
+  `closure Ω`.
 * `TauCeti.W1p.apply_ae_eq_of_value_ae_eq_inter`,
   `TauCeti.W1p.apply_ae_eq_of_continuousOn_inter`: locality of an operator commuting with smooth
   bounded multiplication.
@@ -59,6 +61,29 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDim
   [MeasurableSpace F] [BorelSpace F] {mu : Measure F} [mu.IsAddHaarMeasure] {Ω : Opens F}
   {p q : ℝ≥0∞} [Fact (1 ≤ p)] {σ : Measure F} {ψ : F → ℝ} {M : ℝ} {U : Set F}
 
+/-- **A boundary-value operator sees only `closure Ω`.** If `T` sends every `u` represented by a
+function `f` continuous on `closure Ω` to `f` almost everywhere for `σ`, then `σ` is carried by
+`closure Ω`. No continuity or linearity of `T` is used. -/
+theorem W1p.ae_mem_closure_of_forall_value_ae_eq {T : W1p mu Ω p → Lp ℝ q σ}
+    (hT : ∀ (u : W1p mu Ω p) (f : F → ℝ), ContinuousOn f (closure (Ω : Set F)) →
+      W1p.value u =ᵐ[mu.restrict (Ω : Set F)] f → T u =ᵐ[σ] f) :
+    ∀ᵐ x ∂σ, x ∈ closure (Ω : Set F) := by
+  classical
+  -- The indicator of the complement of `closure Ω` and `0` both represent `0`.
+  let f : F → ℝ := (closure (Ω : Set F))ᶜ.indicator 1
+  have hf : ContinuousOn f (closure (Ω : Set F)) :=
+    continuousOn_const.congr (g := f) (f := fun _ => (0 : ℝ)) fun x hx => by simp [f, hx]
+  have h0 : W1p.value (0 : W1p mu Ω p) =ᵐ[mu.restrict (Ω : Set F)] f := by
+    filter_upwards [W1p.value_zero_ae (mu := mu) (Omega := Ω) (p := p),
+      ae_restrict_mem Ω.isOpen.measurableSet] with x h hx
+    rw [h]
+    simp [f, subset_closure hx]
+  have h := (hT 0 f hf h0).symm.trans
+    (hT 0 0 continuousOn_const (W1p.value_zero_ae (mu := mu) (Omega := Ω) (p := p)))
+  filter_upwards [h] with x hx
+  by_contra hc
+  simp [f, hc] at hx
+
 /-- **A boundary-value operator commutes with smooth bounded multiplication.** Let `T` be a
 continuous, not necessarily linear, map from `W^{1,p}(Ω)` to `L^q(σ)` that sends every `u`
 represented by a function `f` continuous on `closure Ω` to `f`; this forces `σ` to be carried by
@@ -77,22 +102,7 @@ theorem W1p.apply_contDiffSMul_ae_of_denseRange [Fact (1 ≤ q)] {T : W1p mu Ω 
     (hψ : ContDiff ℝ ∞ ψ)
     (hψM : ∀ x ∈ Ω, |ψ x| ≤ M) (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M) (u : W1p mu Ω p) :
     T (W1p.contDiffSMul ψ hψ hψM hgM u) =ᵐ[σ] fun x => ψ x * T u x := by
-  -- `hT`, applied to the zero function, shows that `σ` lives on `closure Ω`.
-  have hσ : ∀ᵐ x ∂σ, x ∈ closure (Ω : Set F) := by
-    classical
-    let f : F → ℝ := (closure (Ω : Set F))ᶜ.indicator 1
-    have hf : ContinuousOn f (closure (Ω : Set F)) :=
-      continuousOn_const.congr (g := f) (f := fun _ => (0 : ℝ)) fun x hx => by simp [f, hx]
-    have h0 : W1p.value (0 : W1p mu Ω p) =ᵐ[mu.restrict (Ω : Set F)] f := by
-      filter_upwards [W1p.value_zero_ae (mu := mu) (Omega := Ω) (p := p),
-        ae_restrict_mem Ω.isOpen.measurableSet] with x h hx
-      rw [h]
-      simp [f, subset_closure hx]
-    have h := (hT 0 f hf h0).symm.trans
-      (hT 0 0 continuousOn_const (W1p.value_zero_ae (mu := mu) (Omega := Ω) (p := p)))
-    filter_upwards [h] with x hx
-    by_contra hc
-    simp [f, hc] at hx
+  have hσ : ∀ᵐ x ∂σ, x ∈ closure (Ω : Set F) := W1p.ae_mem_closure_of_forall_value_ae_eq hT
   -- On `closure Ω`, `ψ` is still bounded by `M`.
   have hB : MemLp ψ ∞ σ := memLp_top_of_bound hψ.continuous.aestronglyMeasurable M <|
     hσ.mono fun x hx => closure_minimal (fun y hy => (Real.norm_eq_abs _).trans_le (hψM y hy))

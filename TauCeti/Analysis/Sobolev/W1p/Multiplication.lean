@@ -160,11 +160,13 @@ theorem W1p.eLpNorm_le_eLpNorm_value_contDiffSMul (hpsi : ContDiff ℝ ∞ psi)
     (isClosed_eq hpsi.continuous continuous_const).measurableSet
   refine le_trans (le_of_eq (eLpNorm_congr_ae ?_))
     (eLpNorm_mono_measure _ (Measure.restrict_mono hs le_rfl))
+  have hsub : s ⊆ {x | psi x = 1} := fun x hx ↦ by
+    simpa only [Set.mem_ofPred_eq, Pi.one_apply] using hpsi1 hx
   filter_upwards [ae_restrict_of_ae_restrict_of_subset hs
       (W1p.value_contDiffSMul_ae hpsi hpsiM hgradM u), huf,
-    ae_restrict_of_ae_restrict_of_subset (show s ⊆ {x | psi x = 1} from hpsi1)
-      (ae_restrict_mem hm)] with x h1 h2 hx
-  rw [h1, ← h2, show psi x = 1 from hx, one_smul]
+    ae_restrict_of_ae_restrict_of_subset hsub (ae_restrict_mem hm)] with x h1 h2 hx
+  rw [Set.mem_ofPred_eq] at hx
+  rw [h1, ← h2, hx, one_smul]
 
 /-- **The Leibniz rule in `W^{1,p}(Ω)`**: the weak gradient of `ψ u` is `ψ ∇u + u ∇ψ`. -/
 theorem W1p.gradient_contDiffSMul_ae (hpsi : ContDiff ℝ ∞ psi)
@@ -259,7 +261,7 @@ theorem W1p.norm_contDiffSMul_le (hpsi : ContDiff ℝ ∞ psi)
     have hfinal := Real.sqrt_le_sqrt hsqle
     rw [Real.sqrt_sq (norm_nonneg _), Real.sqrt_sq hBnn] at hfinal
     exact hfinal
-  exact hle
+  simpa only [Submodule.norm_coe] using hle
 
 /-- **Multiplication by a smooth cutoff, as a continuous linear operator** on `W^{1,p}(Ω)`, of
 norm at most `2 M` when `0 ≤ M`. -/
