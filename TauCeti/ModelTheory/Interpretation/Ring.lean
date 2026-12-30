@@ -31,8 +31,9 @@ the `CommRing` instance.
 
 ## Main results
 
-* `TauCeti.ModelTheory.Interpretation.quotientRingEquiv_apply`: `I.quotientRingEquiv` agrees with
-  `I.equiv` on every quotient element.
+* `TauCeti.ModelTheory.Interpretation.quotientRingEquiv_apply` and
+  `quotientRingEquiv_symm_apply`: `I.quotientRingEquiv` and its inverse agree with `I.equiv`
+  and `I.equiv.symm`.
 * `TauCeti.ModelTheory.Interpretation.toStructure_quotientCompatibleRing`: the underlying
   `Language.ring`-structure of `I.quotientCompatibleRing` is `I.quotientStructure`.
 
@@ -76,6 +77,16 @@ theorem quotientRingEquiv_apply (q : Quotient I.setoid) :
   let : Ring (Quotient I.setoid) := I.quotientRing
   unfold quotientRingEquiv
   exact Equiv.ringEquiv_apply I.equiv q
+
+/-- The inverse ring isomorphism `I.quotientRingEquiv.symm` agrees with `I.equiv.symm` on every
+element of `B`. -/
+@[simp low]
+theorem quotientRingEquiv_symm_apply (b : B) :
+    letI := I.quotientRing
+    I.quotientRingEquiv.symm b = I.equiv.symm b := by
+  let : Ring (Quotient I.setoid) := I.quotientRing
+  unfold quotientRingEquiv
+  exact Equiv.ringEquiv_symm_apply I.equiv b
 
 /-- The quotient ring-language structure `I.quotientStructure` is compatible with the transported
 ring structure `I.quotientRing`. -/

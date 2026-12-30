@@ -202,6 +202,12 @@ noncomputable def equiv : Quotient I.setoid ≃ B :=
 @[simp]
 theorem equiv_mk (x : I.domain) : I.equiv (Quotient.mk I.setoid x) = I.toFun x := (rfl)
 
+/-- The inverse bijection `I.equiv.symm` sends `I.toFun x` to the class of `x`. -/
+@[simp]
+theorem equiv_symm_toFun (x : I.domain) :
+    I.equiv.symm (I.toFun x) = Quotient.mk I.setoid x :=
+  I.equiv.symm_apply_eq.mpr rfl
+
 /-- The `L_B`-structure on `Quotient I.setoid` transported from `B` along `I.equiv`. -/
 @[instance_reducible]
 noncomputable def quotientStructure : L_B.Structure (Quotient I.setoid) :=
@@ -230,6 +236,15 @@ theorem toEquiv_quotientEquiv :
 theorem quotientEquiv_apply (q : Quotient I.setoid) :
     I.quotientEquiv q = I.equiv q :=
   congrArg (fun e : Quotient I.setoid ≃ B => e q) I.toEquiv_quotientEquiv
+
+/-- The inverse isomorphism `I.quotientEquiv.symm` agrees with `I.equiv.symm` on every element of
+`B`. -/
+@[simp low]
+theorem quotientEquiv_symm_apply (b : B) :
+    letI : L_B.Structure (Quotient I.setoid) := I.quotientStructure
+    I.quotientEquiv.symm b = I.equiv.symm b := by
+  let : L_B.Structure (Quotient I.setoid) := I.quotientStructure
+  exact congrArg (fun e : Quotient I.setoid ≃ B => e.symm b) I.toEquiv_quotientEquiv
 
 section QuotientEquivQuotient
 
