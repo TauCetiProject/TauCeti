@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
+import TauCeti.LinearAlgebra.Eigenspace.AlgHom
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.Order.SupIndep
 
@@ -13,7 +14,9 @@ import TauCeti.Order.SupIndep
 # Parts of a subspace selected by eigenvalues
 
 `Module.End.eigenPart` intersects a subspace with the sum of the eigenspaces
-for a chosen set of eigenvalues. This construction works for every endomorphism.
+for a chosen set of eigenvalues. A commuting map that preserves the subspace
+also preserves each part. For an algebra endomorphism, products of vectors
+in two sums of eigenspaces lie in the sum for the products of the eigenvalues.
 
 When the eigenspaces span the space, each partition of the
 eigenvalues splits every invariant subspace. For a map diagonal in a basis,
@@ -54,6 +57,11 @@ theorem eigenPart_def (F : End K V) (D : Submodule K V) (p : K → Prop) :
 /-- Every part of a subspace lies in that subspace. -/
 theorem eigenPart_le (F : End K V) (D : Submodule K V) (p : K → Prop) :
     F.eigenPart D p ≤ D := inf_le_left
+
+/-- To bound a sum of eigenspaces from above, test each of its summands. -/
+theorem eigenPart_top_le_iff {p : K → Prop} {U : Submodule K V} :
+    F.eigenPart ⊤ p ≤ U ↔ ∀ r, p r → F.eigenspace r ≤ U := by
+  rw [eigenPart_def, top_inf_eq, iSup₂_le_iff]
 
 /-- Enlarging the set of allowed eigenvalues enlarges the part. -/
 theorem eigenPart_mono (F : End K V) (D : Submodule K V) {p q : K → Prop}
@@ -105,15 +113,23 @@ theorem eigenPart_single_mem_invtSubmodule (F : End K V) (D : Submodule K V) (r 
   rw [apply_eq_smul_of_mem_eigenPart hx]
   exact Submodule.smul_mem _ _ hx
 
+/-- A map that commutes with `F` and preserves `D` preserves each part of `D` for `F`. -/
+theorem _root_.Commute.eigenPart_mem_invtSubmodule {G : End K V} (h : Commute F G)
+    (hd : D ∈ G.invtSubmodule) (p : K → Prop) : F.eigenPart D p ∈ G.invtSubmodule := by
+  let W := ⨆ (r : K) (_ : p r), F.eigenspace r
+  have hw : W ≤ W.comap G := by
+    refine iSup₂_le fun r hr x hx ↦ ?_
+    rw [Submodule.mem_comap]
+    exact Submodule.mem_iSup_of_mem r
+      (Submodule.mem_iSup_of_mem hr (mapsTo_genEigenspace_of_comm h r 1 hx))
+  rw [mem_invtSubmodule_iff_forall_mem_of_mem] at hd ⊢
+  exact fun x hx ↦ ⟨hd x hx.1, hw hx.2⟩
+
 /-- Each part of an invariant subspace is invariant. -/
 theorem eigenPart_mem_invtSubmodule (hd : ∀ x ∈ D, F x ∈ D) (p : K → Prop) :
-    F.eigenPart D p ∈ F.invtSubmodule := by
-  let W := ⨆ (r : K) (_ : p r), F.eigenspace r
-  have hw : W ≤ W.comap F := by
-    refine iSup₂_le fun r hr x hx ↦ ?_
-    rw [Submodule.mem_comap, mem_eigenspace_iff.mp hx]
-    exact W.smul_mem r (Submodule.mem_iSup_of_mem r (Submodule.mem_iSup_of_mem hr hx))
-  exact fun x hx ↦ ⟨hd x hx.1, hw hx.2⟩
+    F.eigenPart D p ∈ F.invtSubmodule :=
+  (Commute.refl F).eigenPart_mem_invtSubmodule
+    (F.mem_invtSubmodule_iff_forall_mem_of_mem.mpr hd) p
 
 /-- Disjoint sets of weights give disjoint parts. -/
 theorem disjoint_eigenPart (F : End K V) (D : Submodule K V) {p q : K → Prop}
@@ -133,13 +149,10 @@ section Spanning
 To prove that it lies in `U`, it suffices to test its eigenvectors. -/
 theorem le_of_forall_mem_eigenspace (h : D ≤ ⨆ r : K, F.eigenspace r)
     (hd : ∀ x ∈ D, F x ∈ D) {U : Submodule K V}
-    (he : ∀ r : K, ∀ x ∈ D, x ∈ F.eigenspace r → x ∈ U) : D ≤ U := by
-  have hsplit := D.inf_iSup_iInf_eigenspace (f := fun _ : Unit ↦ F)
-    (fun _ _ hx ↦ hd _ hx) (fun r : K ↦ fun _ ↦ r)
-  simp only [iInf_const] at hsplit
-  refine (le_inf le_rfl h).trans ?_
-  rw [hsplit]
-  exact iSup_le fun r x hx ↦ he r x hx.1 hx.2
+    (he : ∀ r : K, ∀ x ∈ D, x ∈ F.eigenspace r → x ∈ U) : D ≤ U :=
+  Submodule.le_of_forall_mem_eigenspace_algebraMap (k := K) (μ := fun r ↦ r) hd
+    (by simpa only [Algebra.algebraMap_self_apply] using h)
+    (by simpa only [Algebra.algebraMap_self_apply] using he)
 
 variable (h : D ≤ ⨆ r : K, F.eigenspace r)
 
@@ -158,6 +171,26 @@ theorem eigenPart_sup_eigenPart_eq (hd : ∀ x ∈ D, F x ∈ D) {p q : K → Pr
 end Spanning
 
 end Module.End
+
+open Module.End in
+/-- If products of eigenvalues from `p` and `q` satisfy `m`, products of vectors
+from the corresponding sums of eigenspaces lie in the sum for `m`. -/
+theorem AlgHom.mul_mem_eigenPart {K E : Type*} [Field K] [Ring E] [Algebra K E]
+    (f : E →ₐ[K] E) {p q m : K → Prop} {x y : E} (h : ∀ r t, p r → q t → m (r * t))
+    (hx : x ∈ eigenPart f.toLinearMap ⊤ p)
+    (hy : y ∈ eigenPart f.toLinearMap ⊤ q) :
+    x * y ∈ eigenPart f.toLinearMap ⊤ m := by
+  let W := eigenPart f.toLinearMap ⊤ m
+  have hx' : eigenPart f.toLinearMap ⊤ p ≤ W.comap (LinearMap.mulRight K y) := by
+    refine eigenPart_top_le_iff.mpr fun r hr u hu ↦ ?_
+    rw [Submodule.mem_comap, LinearMap.mulRight_apply]
+    have hy' : eigenPart f.toLinearMap ⊤ q ≤ W.comap (LinearMap.mulLeft K u) := by
+      refine eigenPart_top_le_iff.mpr fun t ht v hv ↦ ?_
+      rw [Submodule.mem_comap, LinearMap.mulLeft_apply]
+      exact mem_eigenPart_of_mem_eigenspace Submodule.mem_top
+        (f.mul_mem_eigenspace hu hv) (h r t hr ht)
+    simpa only [Submodule.mem_comap, LinearMap.mulLeft_apply] using hy' hy
+  simpa only [Submodule.mem_comap, LinearMap.mulRight_apply] using hx' hx
 
 namespace Module.Basis
 

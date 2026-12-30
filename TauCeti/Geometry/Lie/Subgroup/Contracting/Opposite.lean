@@ -96,7 +96,7 @@ theorem mem_linearLieSubalgebra_negativeSubgroup_iff [ConnectedSpace P]
     LieSubalgebra.mem_inf, mem_linearLieSubalgebra_contractingSubgroup_iff]
   constructor
   · rintro ⟨ht, hx⟩
-    have hn := C.mem_nonpositiveWeightSpace_iff_tendsto.mpr ⟨0, ht⟩
+    have hn := C.mem_nonpositiveWeightSpace_iff_exists_tendsto.mpr ⟨0, ht⟩
     exact ⟨mem_nonpositiveConjInvariantCore_of_mem_linearLieSubalgebra_conjStabilizer
       hc hx hn, ht⟩
   · exact fun h ↦

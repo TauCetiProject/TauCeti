@@ -11,20 +11,20 @@ public import TauCeti.Geometry.Lie.Subgroup.Conjugation
 /-!
 # The invariant core of the nonpositive weights and a Lie algebra
 
-Let `s` be a unit of a finite-dimensional real normed algebra. When conjugation
-by `s` has a basis of eigenvectors with positive eigenvalues, the weights
-are their logarithms. The nonpositive weight space is the sum of the eigenspaces
-with eigenvalue in `(0, 1]`. This sum is defined even without a basis.
+Let `s` be a unit of a finite-dimensional real normed algebra. The nonpositive
+weight space is the sum of the eigenspaces of conjugation by `s` with eigenvalue
+in `(0, 1]`.
 
 Let `P` be a subgroup of units. Take the largest subspace of the sum
 of the nonpositive weight space and the Lie algebra of `P` that is invariant under
-conjugation by `P`. This core is closed under commutators. If conjugation by `s`
-has a positive eigenbasis and conjugation by `s⁻¹` contracts `P`, the positive
-part of the core is the Lie algebra of `P`.
+conjugation by `P`. This core is closed under commutators. If conjugation by
+`s⁻¹` contracts `P`, the vectors in the core that contract under conjugation
+by `s⁻¹` form the Lie algebra of `P`.
 
 The construction uses `Subgroup.conjInvariantCore`. For closed connected `P`,
-`Subgroup.conj_sub_mem_of_commutator_mem` detects the nonpositive vectors
-in the Lie algebra of the stabilizer of the core.
+every vector of the nonpositive weight space that lies in the Lie algebra of
+the stabilizer of the core belongs to the core
+(`Subgroup.mem_nonpositiveConjInvariantCore_of_mem_linearLieSubalgebra_conjStabilizer`).
 
 ## References
 
@@ -34,7 +34,6 @@ in the Lie algebra of the stabilizer of the core.
 
 public section
 
-open Module.End (PositiveEigenbasis)
 open ContinuousMulEquiv (contractingSubgroup)
 
 open Set Filter TauCeti
@@ -47,8 +46,7 @@ attribute [local instance] TauCeti.normedAlgebraRatOfReal
 attribute [local instance 100] LieRing.ofAssociativeRing
 
 variable {E : Type*} [NormedRing E] [NormedAlgebra ℝ E] [FiniteDimensional ℝ E]
-  {ι : Type*} {s : Eˣ} {P : Subgroup Eˣ}
-  (C : PositiveEigenbasis (Units.conjLinear ℝ s) ι)
+  {s : Eˣ} {P : Subgroup Eˣ}
 
 /-- The largest subspace of the sum of the nonpositive weight space for conjugation
 by `s` and the Lie algebra of `P` that is invariant under conjugation by `P`. -/
@@ -108,10 +106,8 @@ theorem mem_conjStabilizer_nonpositiveConjInvariantCore
   rw [Submodule.mem_conjStabilizer_iff_toConjAct, MulAction.mem_stabilizer_iff] at hh hl ⊢
   rw [Submodule.smul_sup', hh, hl]
 
-include C in
-/-- Suppose conjugation by `s` has a positive eigenbasis and conjugation by `s⁻¹`
-contracts `P`. The Lie algebra of `P` consists of the vectors in the core that
-conjugation by `s⁻¹` contracts. -/
+/-- Suppose conjugation by `s⁻¹` contracts `P`. The Lie algebra of `P` consists of
+the vectors in the core that conjugation by `s⁻¹` contracts. -/
 theorem mem_linearLieSubalgebra_iff_mem_nonpositiveConjInvariantCore_and_tendsto
     (hp : P ≤ contractingSubgroup (conj s⁻¹)) {x : E} :
     x ∈ P.linearLieSubalgebra ↔ x ∈ nonpositiveConjInvariantCore s P ∧
@@ -127,9 +123,12 @@ theorem mem_linearLieSubalgebra_iff_mem_nonpositiveConjInvariantCore_and_tendsto
       simpa only [add_sub_cancel_right] using
         (contractingSubgroup (conj s⁻¹)).linearLieSubalgebra.sub_mem ht
           (Subgroup.linearLieSubalgebra_mono hp hz)
+    have hi : Units.conjLinear ℝ s⁻¹ * Units.conjLinear ℝ s = 1 := by
+      rw [← map_mul, inv_mul_cancel, map_one]
+    rw [mem_linearLieSubalgebra_contractingSubgroup_iff,
+      ← Module.End.mem_contractingSubmodule] at hw
     have he := Submodule.disjoint_def.mp
-      (Units.conjLinear ℝ s).disjoint_nonpositiveWeightSpace_eigenPart y hy
-      (C.mem_linearLieSubalgebra_contractingSubgroup_inv_iff.mp hw)
+      (Module.End.disjoint_nonpositiveWeightSpace_contractingSubmodule_of_mul_eq_one hi) y hy hw
     rwa [he, zero_add]
 
 private theorem commutator_mem_core_of_mem_lie {x y : E} (hx : x ∈ P.linearLieSubalgebra)

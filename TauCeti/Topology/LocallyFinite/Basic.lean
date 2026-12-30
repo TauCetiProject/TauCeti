@@ -31,7 +31,9 @@ compact fibres, such as a proper map, again form a locally finite family
 (`LocallyFinite.image_of_isClosedMap`). The topological support of a locally finite sum of
 functions lies in the union of their topological supports (`LocallyFinite.tsupport_finsum_subset`).
 A locally finite union of nowhere dense sets is nowhere dense
-(`LocallyFinite.isNowhereDense_iUnion`).
+(`LocallyFinite.isNowhereDense_iUnion`). A point of one member of a locally finite family of closed,
+pairwise disjoint sets has an open neighbourhood disjoint from all the other members
+(`LocallyFinite.exists_isOpen_mem_forall_ne_disjoint`).
 
 An open cover of a paracompact normal space has a locally finite refinement by closed sets with
 the same index set (`TauCeti.precise_closed_refinement`), obtained by shrinking Mathlib's
@@ -76,6 +78,16 @@ theorem isNowhereDense_iUnion (hf : LocallyFinite f) (hn : ∀ i, IsNowhereDense
   rintro h
   obtain ⟨i, hi⟩ := Set.mem_iUnion.mp h
   exact hy (Set.mem_iUnion.mpr ⟨⟨i, hy' hi⟩, hi⟩)
+
+open scoped Function in
+/-- A point of one member of a locally finite family of closed, pairwise disjoint sets has an open
+neighbourhood disjoint from all the other members. -/
+theorem exists_isOpen_mem_forall_ne_disjoint (hf : LocallyFinite f) (hc : ∀ i, IsClosed (f i))
+    (hd : Pairwise (Disjoint on f)) {i : ι} {x : X} (hx : x ∈ f i) :
+    ∃ W, IsOpen W ∧ x ∈ W ∧ ∀ j ≠ i, Disjoint W (f j) := by
+  obtain ⟨W, hWf, hW, hxW⟩ := mem_nhds_iff.1 (hf.iInter_compl_mem_nhds hc x)
+  exact ⟨W, hW, hxW, fun j hj ↦ subset_compl_iff_disjoint_right.1 <|
+    hWf.trans (iInter₂_subset j ((hd hj.symm).notMem_of_mem_left hx))⟩
 
 /-- Let `f` be a locally finite family and, for each `i`, let `g i` be a locally finite family of
 subsets of `f i`. Then all the members `g i k`, indexed by `Σ i, κ i`, form a locally finite

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Nat.Cast.IsUnit
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Invariant
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Torsion
 
@@ -48,6 +49,7 @@ unity `ζ`, the root identifies the trivial coefficients `ℤ/n` with `μₙ`, a
 * `range_invMap_comp_h2MuToBr`: the Kummer classes have precisely the `n`-torsion invariants.
 * `toRatAddCircle_h2MuEquivZMod`, `toRatAddCircle_explicitH2MuEquivZMod`: the forward
   identifications respect the Brauer invariant.
+* `explicitH2MuEquivZMod_kummerCoeffPow`: the power map `μₙ → μₘ` is the reduction `ℤ/n → ℤ/m`.
 * `invMap_h2MuToBr_h2MuEquivZMod_symm`: the inverse has the prescribed Brauer invariant.
 * `h2MuEquivZMod_eq_iff`: the invariant characterizes each residue.
 * `h2MuEquivZMod_mixed`: the identification exists for every nonzero exponent in
@@ -171,6 +173,25 @@ theorem toRatAddCircle_explicitH2MuEquivZMod (hn : IsUnit (n : F))
     ZMod.toRatAddCircle n (explicitH2MuEquivZMod F hn x) =
       invMap F (h2MuToBr n F (galRepOfModuleH2Equiv (ZMod n) F (KummerCoeff F n) x)) := by
   rw [explicitH2MuEquivZMod_apply, toRatAddCircle_h2MuEquivZMod]
+
+/-- **The power map `μₙ → μₘ` is the reduction `ℤ/n → ℤ/m` on invariants**, for `m ∣ n`
+and `n` invertible in `F`. -/
+theorem explicitH2MuEquivZMod_kummerCoeffPow {m : ℕ} (hn : IsUnit (n : F))
+    (h : m ∣ n) (x : ContCohomology.H2 (AbsoluteGaloisGroup F) (KummerCoeff F n)) :
+    explicitH2MuEquivZMod F (isUnit_of_dvd_unit (Nat.cast_dvd_cast h) hn)
+      (ContCohomology.explicitCoeff2 _ _ (kummerCoeffPow F h)
+        continuous_of_discreteTopology x) =
+        ZMod.castHom h (ZMod m) (explicitH2MuEquivZMod F hn x) := by
+  have hm : IsUnit (m : F) := isUnit_of_dvd_unit (Nat.cast_dvd_cast h) hn
+  have hm0 : NeZero m := hm.neZero_natCast
+  have hn0 : NeZero n := hn.neZero_natCast
+  refine ZMod.toRatAddCircle_injective m ?_
+  rw [toRatAddCircle_explicitH2MuEquivZMod, h2MuToBr_galRepOfModuleH2Equiv_eq_explicitCoeff2,
+    explicitCoeff2_kummerCoeffInclHom_kummerCoeffPow, map_nsmul, map_nsmul,
+    ← h2MuToBr_galRepOfModuleH2Equiv_eq_explicitCoeff2, ← toRatAddCircle_explicitH2MuEquivZMod F hn]
+  obtain ⟨k, hk⟩ := ZMod.natCast_zmod_surjective (explicitH2MuEquivZMod F hn x)
+  rw [← hk, map_natCast (ZMod.castHom h (ZMod m)), ZMod.nsmul_toRatAddCircle, ← Nat.cast_mul,
+    ZMod.toRatAddCircle_natCast_div_mul m h]
 
 /-! ### Coefficients identified with roots of unity -/
 

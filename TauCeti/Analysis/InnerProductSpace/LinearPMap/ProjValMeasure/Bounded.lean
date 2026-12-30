@@ -17,7 +17,8 @@ in the operator domain. On that vector the operator acts by multiplying the symb
 coordinate. This gives bounded spectral cuts and the inverse across a vector spectral gap. In
 particular, for a bounded measurable set `B`, the range of `P_A(B)` lies in the operator domain,
 and the reduced restriction of `A` to that range agrees with an everywhere-defined bounded
-self-adjoint operator.
+self-adjoint operator. If `B` lies within distance `r` of `c`, then `‖c x - A x‖ ≤ r ‖x‖` on that
+range (`IsSelfAdjoint.norm_smul_sub_le_of_mem_range_spectralPVM_proj`).
 
 ## Provenance
 
@@ -174,6 +175,29 @@ theorem _root_.IsSelfAdjoint.range_spectralPVM_proj_le_domain (hA : IsSelfAdjoin
   rintro x ⟨y, rfl⟩
   have h := hA.mem_graph_spectralCut B hB 0 (max R 0) (le_max_right R 0) hcr y
   exact mem_domain_of_mem_graph h
+
+/-- **Upper bound on the spectral subspace of a window.** If the points of `B` have distance at most
+`r` from `c`, then `‖c x - A x‖ ≤ r ‖x‖` for every `x ∈ dom A` in the range of the spectral
+projection `P(B)`. The range lies in `dom A`
+(`IsSelfAdjoint.range_spectralPVM_proj_le_domain`). -/
+theorem _root_.IsSelfAdjoint.norm_smul_sub_le_of_mem_range_spectralPVM_proj
+    (hA : IsSelfAdjoint A) {B : Set ℝ} (hB : MeasurableSet B) {c r : ℝ}
+    (hcr : ∀ s ∈ B, |s - c| ≤ r) {x : A.domain}
+    (hx : (x : H) ∈ ((A.spectralPVM hA).proj B hB).range) :
+    ‖(c : ℂ) • (x : H) - A x‖ ≤ r * ‖(x : H)‖ := by
+  obtain ⟨y, hy⟩ := hx
+  have hPx : (A.spectralPVM hA).proj B hB x = x := by
+    rw [← hy]
+    exact ProjValMeasure.proj_apply_proj _ _ _ _
+  rcases B.eq_empty_or_nonempty with rfl | ⟨s, hs⟩
+  · have hx0 : (x : H) = 0 := by simpa using hPx.symm
+    obtain rfl : x = 0 := Subtype.ext hx0
+    simp
+  have hr : 0 ≤ r := (abs_nonneg _).trans (hcr s hs)
+  have hg := hA.mem_graph_spectralCut B hB c r hr hcr x
+  rw [hPx] at hg
+  rw [norm_sub_rev, ← (image_iff x.property).2 hg, add_sub_cancel_right]
+  exact ContinuousLinearMap.le_of_opNorm_le _ (hA.norm_spectralCut_le _ _ _ _ _ _) _
 
 /-- The reduced restriction of a self-adjoint operator to the spectral range of a bounded
 measurable set is realised as a bounded self-adjoint operator on that range. -/
