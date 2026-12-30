@@ -89,6 +89,7 @@ This file develops the three components of that finite-extension machinery:
   binary oracle strings.
 * `TauCeti.Oracle.Single.Code.exists_prefix_evaln_bitAnswers_joinBits_of_mem_eval_join`,
   `TauCeti.Oracle.Single.Code.guardedEvalnJoinBits_eq_some_iff`,
+  `TauCeti.Oracle.Single.Code.guardedEvalnJoinBits_eq_none_iff`,
   `TauCeti.Oracle.Single.Code.computableIn_guardedEvalnJoinBits`: finite-prefix capture of
   evaluations against a parity join `A ⊕ X`, and `X`-computability of prefix-guarded bounded
   evaluation against `X.joinBits τ`.
@@ -575,10 +576,20 @@ theorem guardedEvalnJoinBits_def (X : Set ℕ) (σ τ : List Bool) (k : ℕ) (c 
 
 /-- `guardedEvalnJoinBits` returns `some d` exactly when `σ <+: τ` and bounded evaluation against
 `bitAnswers (X.joinBits τ)` halts with record `d`. -/
+@[simp]
 theorem guardedEvalnJoinBits_eq_some_iff (X : Set ℕ) (σ τ : List Bool) (k : ℕ) (c : Code) (n : ℕ)
     (d : Halt) :
     guardedEvalnJoinBits X σ τ k c n = some d ↔
       σ <+: τ ∧ evaln (bitAnswers (X.joinBits τ)) k c n = some d := by
+  by_cases hp : σ <+: τ <;> simp [guardedEvalnJoinBits, hp]
+
+/-- `guardedEvalnJoinBits` returns `none` exactly when `σ` is not a prefix of `τ` or bounded
+evaluation against `bitAnswers (X.joinBits τ)` returns `none`. -/
+@[simp]
+theorem guardedEvalnJoinBits_eq_none_iff (X : Set ℕ) (σ τ : List Bool) (k : ℕ) (c : Code)
+    (n : ℕ) :
+    guardedEvalnJoinBits X σ τ k c n = none ↔
+      ¬ σ <+: τ ∨ evaln (bitAnswers (X.joinBits τ)) k c n = none := by
   by_cases hp : σ <+: τ <;> simp [guardedEvalnJoinBits, hp]
 
 /-- `guardedEvalnJoinBits X` is uniformly computable in `{X.oracle}`. -/

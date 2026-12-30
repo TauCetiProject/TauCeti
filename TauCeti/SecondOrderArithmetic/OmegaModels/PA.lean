@@ -74,6 +74,8 @@ degrees, `DNC₂` functions, or separating sets for disjoint `Σ⁰₁` pairs.
   degree over `∅`, an `A''`-computable finite-extension construction — using an `A'`-computable
   avoidance step followed by coding one bit of `A''` at each stage — produces a set `X` with
   `(X ⊕ A)'` PA over `A'` and `X ⊕ A` not PA over `∅`.
+* `TauCeti.ReverseMathematics.Problem.not_wkl_admitsPreservation_not_isPAOver`: `WKL` does not
+  preserve avoidance of PA degrees over `∅`.
 
 ## Implementation notes
 
@@ -686,3 +688,22 @@ theorem exists_isPAOver_jump_join_not_isPAOver {A : Set ℕ} (hA : ¬ IsPAOver A
     not_isPAOver_join_bitLimit_dncAvoidStage hA⟩
 
 end TauCeti.SecondOrderArithmetic
+
+namespace TauCeti.ReverseMathematics.Problem
+
+/-- Weak König's lemma does not preserve avoidance of PA degrees over `∅`. -/
+theorem not_wkl_admitsPreservation_not_isPAOver :
+    ¬ wkl.AdmitsPreservation {X : Set ℕ | ¬ SecondOrderArithmetic.IsPAOver X ∅} := by
+  intro hpres
+  obtain ⟨S, hTI, -, h0S, hSC, hwkl⟩ :=
+    SecondOrderArithmetic.exists_isTuringIdeal_mem_subset
+      (C := {X : Set ℕ | ¬ SecondOrderArithmetic.IsPAOver X ∅}) (A₀ := ∅)
+      (fun h => h.not_turingReducible (TuringReducible.refl _))
+      (fun _ _ hY hle hX => hY (hX.mono hle (TuringReducible.refl _)))
+      hpres
+  obtain ⟨P, hPS, hPA⟩ :=
+    (SecondOrderArithmetic.isScottSet_iff_forall_exists_isPAOver.1
+      (hTI.modelsProblem_wkl_iff.1 hwkl)).2 ∅ h0S
+  exact hSC hPS hPA
+
+end TauCeti.ReverseMathematics.Problem

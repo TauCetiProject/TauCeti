@@ -8,6 +8,7 @@ module
 public import TauCeti.Computability.Approximation.Jump
 public import TauCeti.SecondOrderArithmetic.OmegaModels.PA
 import Mathlib.Data.List.GetD
+import Mathlib.Order.Filter.Cofinite
 import TauCeti.Computability.Enumeration.Relative.Range
 import TauCeti.Computability.Hierarchy.Post
 import TauCeti.Computability.SingleOracle.BitString
@@ -98,17 +99,23 @@ private theorem infSlice_append_or (R : Set ℕ) {σ : List Bool} (hσ : InfSlic
   · exact hm₁ x ((le_max_right m₀ m₁).trans hx) (Set.extendsBits_concat.2 ⟨hslice, by simp [hmem]⟩)
   · exact hm₀ x ((le_max_left m₀ m₁).trans hx) (Set.extendsBits_concat.2 ⟨hslice, by simp [hmem]⟩)
 
+private theorem isSigma_zero_pair_mem_iff {α : Type*} [Primcodable α] {X R : Set ℕ}
+    {g : α → ℕ → Bool} (hRX : R.oracle ≤ᵀ X.oracle) (hg : ComputableIn₂ {X.oracle} g) :
+    IsSigma X 0 fun q : (α × ℕ) × ℕ => Nat.pair q.2 q.1.2 ∈ R ↔ g q.1.1 q.2 = true :=
+  ((isSigma_zero_mem_iff_turingReducible.2 hRX).preimage
+    (Primrec₂.natPair.computableIn.comp
+      (ComputableIn.snd.pair (ComputableIn.snd.comp ComputableIn.fst)))).iff
+    (isSigma_zero_iff.2 ⟨_,
+      hg.comp ((ComputableIn.fst.comp ComputableIn.fst).pair ComputableIn.snd),
+      fun _ => Iff.rfl⟩)
+
 private theorem isPi_one_jump_infSlice {A R : Set ℕ} (hRA : R.oracle ≤ᵀ A.oracle) :
     IsPi A.jump 1 (InfSlice R) := by
   have hmem : IsSigma A 0 fun q : (List Bool × ℕ) × ℕ =>
       Nat.pair q.2 q.1.2 ∈ R ↔ q.1.1.getD q.2 false = true :=
-    ((isSigma_zero_mem_iff_turingReducible.2 hRA).preimage
-      (Primrec₂.natPair.computableIn.comp
-        (ComputableIn.snd.pair (ComputableIn.snd.comp ComputableIn.fst)))).iff
-      (isSigma_zero_iff.2 ⟨_,
-        (Primrec.list_getD false).computableIn.comp
-          ((ComputableIn.fst.comp ComputableIn.fst).pair ComputableIn.snd),
-        fun _ => Iff.rfl⟩)
+    isSigma_zero_pair_mem_iff (g := fun (σ : List Bool) i => σ.getD i false) hRA
+      (show ComputableIn₂ {A.oracle} fun (σ : List Bool) i => σ.getD i false from
+        (Primrec.list_getD false).computableIn)
   have hslice : IsSigma A 0 fun p : List Bool × ℕ =>
       ({i | Nat.pair i p.2 ∈ R} : Set ℕ).ExtendsBits p.1 :=
     (hmem.forall_lt (Primrec.list_length.computableIn.comp ComputableIn.fst)).of_eq fun p => by
@@ -159,12 +166,7 @@ private theorem isSigma_zero_cohStepProp {X R : Set ℕ} {g : ℕ → ℕ → Bo
     IsSigma X 0 fun q : (ℕ × ℕ) × ℕ => CohStepProp R g q.1 q.2 := by
   have hmat0 : IsSigma X 0 fun a : (ℕ × ℕ) × ℕ =>
       Nat.pair a.2 a.1.2 ∈ R ↔ g a.1.1 a.2 = true :=
-    ((isSigma_zero_mem_iff_turingReducible.2 hRX).preimage
-      (Primrec₂.natPair.computableIn.comp
-        (ComputableIn.snd.pair (ComputableIn.snd.comp ComputableIn.fst)))).iff
-      (isSigma_zero_iff.2 ⟨_,
-        hg.comp ((ComputableIn.fst.comp ComputableIn.fst).pair ComputableIn.snd),
-        fun _ => Iff.rfl⟩)
+    isSigma_zero_pair_mem_iff hRX hg
   have hmat : IsSigma X 0 fun r : ((ℕ × ℕ) × ℕ) × ℕ =>
       Nat.pair r.2 r.1.2.unpair.2 ∈ R ↔ g r.1.2.unpair.1 r.2 = true :=
     hmat0.preimage
@@ -189,28 +191,24 @@ private theorem isCohesive_range_of_cohStep {R : Set ℕ} {f : ℕ → Bool} {g 
   refine Problem.mem_solutions_coh.2
     (Set.isCohesive_iff.2 ⟨Set.infinite_range_of_injective hmono.injective, fun i => ?_⟩)
   obtain ⟨T, hT⟩ := eventually_atTop.1 (converges_iff_eventually.1 hconv i)
-  let N := max (i + 1) T + 1
-  have hagree : ∀ k ≥ N, Nat.pair i (seq k) ∈ R ↔ f i = true := by
-    intro k hk
-    obtain ⟨s, rfl⟩ : ∃ s, k = s + 1 := ⟨k - 1, by omega⟩
-    obtain ⟨t, htge, hts⟩ := hstep s
-    have hsi : i < s := by omega
-    have hst : T ≤ t := by omega
-    simpa [hT t hst] using hts i hsi
-  have hfin : (seq '' Set.Iio N).Finite := (Set.finite_Iio N).image seq
+  have hagree : ∀ᶠ k in atTop, Nat.pair i (seq k) ∈ R ↔ f i = true :=
+    eventually_atTop.2 ⟨max (i + 1) T + 1, fun k hk => by
+      obtain ⟨s, rfl⟩ : ∃ s, k = s + 1 := ⟨k - 1, by omega⟩
+      obtain ⟨t, htge, hts⟩ := hstep s
+      simpa [hT t (by omega)] using hts i (by omega)⟩
   cases hfi : f i with
   | false =>
-    refine Or.inl (hfin.subset ?_)
-    rintro _ ⟨⟨k, rfl⟩, hk⟩
-    refine ⟨k, Set.mem_Iio.2 ?_, rfl⟩
-    by_contra hle
-    exact Bool.false_ne_true (hfi.symm.trans ((hagree k (not_lt.1 hle)).1 hk))
+    refine Or.inl (Set.finite_of_finite_preimage ?_ Set.inter_subset_left)
+    have hnot : ∀ᶠ k in cofinite, seq k ∉ Set.range seq ∩ {x | Nat.pair i x ∈ R} := by
+      rw [Nat.cofinite_eq_atTop]
+      exact hagree.mono fun k hk hmem => Bool.false_ne_true (hfi.symm.trans (hk.1 hmem.2))
+    exact (Filter.eventually_cofinite.1 hnot).subset fun _ h => not_not.2 h
   | true =>
-    refine Or.inr (hfin.subset ?_)
-    rintro _ ⟨⟨k, rfl⟩, hk⟩
-    refine ⟨k, Set.mem_Iio.2 ?_, rfl⟩
-    by_contra hle
-    exact hk ((hagree k (not_lt.1 hle)).2 hfi)
+    refine Or.inr (Set.finite_of_finite_preimage ?_ Set.sdiff_subset)
+    have hnot : ∀ᶠ k in cofinite, seq k ∉ Set.range seq \ {x | Nat.pair i x ∈ R} := by
+      rw [Nat.cofinite_eq_atTop]
+      exact hagree.mono fun k hk hmem => hmem.2 (hk.2 hfi)
+    exact (Filter.eventually_cofinite.1 hnot).subset fun _ h => not_not.2 h
 
 /-- **Forward direction of Jockusch–Stephan**: if `X'` has PA degree over `A'`, then `X` computes
 a cohesive set for every `COH` instance reducible to both `A` and `X`. -/

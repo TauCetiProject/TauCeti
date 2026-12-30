@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.Order.Filter.AtTopBot.Defs
 import Mathlib.Data.Nat.Nth
-import Mathlib.Order.Preorder.Finite
+import Mathlib.Order.Filter.Cofinite
 
 /-!
 # Cohesive sets
@@ -74,15 +74,14 @@ theorem IsCohesive.eventually_mem_or_eventually_notMem {G : Set ℕ} {R : ℕ �
     (h : IsCohesive G R) {p : ℕ → ℕ} (hp : Filter.Tendsto p Filter.atTop Filter.atTop)
     (hmem : ∀ᶠ n in Filter.atTop, p n ∈ G) (i : ℕ) :
     (∀ᶠ n in Filter.atTop, p n ∈ R i) ∨ (∀ᶠ n in Filter.atTop, p n ∉ R i) := by
+  have hp' := hp.mono_right Filter.atTop_le_cofinite
   rcases h.finite_inter_or_finite_diff i with h0 | h1
-  · obtain ⟨M, hM⟩ := h0.bddAbove
-    exact Or.inr <|
-      Filter.Eventually.mono (Filter.inter_mem (hp (Filter.eventually_gt_atTop M)) hmem)
-        fun n ⟨hn, hnG⟩ hR => absurd (hM ⟨hnG, hR⟩) (not_le_of_gt hn)
-  · obtain ⟨M, hM⟩ := h1.bddAbove
-    exact Or.inl <|
-      Filter.Eventually.mono (Filter.inter_mem (hp (Filter.eventually_gt_atTop M)) hmem)
-        fun n ⟨hn, hnG⟩ => by_contra fun hR => absurd (hM ⟨hnG, hR⟩) (not_le_of_gt hn)
+  · exact Or.inr <|
+      ((hp'.eventually h0.eventually_cofinite_notMem).and hmem).mono fun _ ⟨hn, hnG⟩ hR =>
+        hn ⟨hnG, hR⟩
+  · exact Or.inl <|
+      ((hp'.eventually h1.eventually_cofinite_notMem).and hmem).mono fun _ ⟨hn, hnG⟩ =>
+        by_contra fun hR => hn ⟨hnG, hR⟩
 
 /-- If `G` is cohesive for `R` and `p : ℕ → ℕ` tends to infinity while eventually lying in `G`,
 then there is a Boolean sequence `d : ℕ → Bool` such that `decide (p n ∈ R i)` eventually equals

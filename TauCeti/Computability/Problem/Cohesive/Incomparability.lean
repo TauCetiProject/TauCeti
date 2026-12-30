@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Computability.Problem.Cohesive.JockuschStephan
 public import TauCeti.Computability.Problem.Preservation
-import TauCeti.SecondOrderArithmetic.OmegaModels.KleeneTree
 
 /-!
 # Incomparability of weak König's lemma and cohesiveness
@@ -23,16 +22,17 @@ This file establishes full `ω`-model and computable incomparability between `Pr
   over `∅`, `exists_isPAOver_jump_join_not_isPAOver` (in
   `TauCeti.SecondOrderArithmetic.OmegaModels.PA`) produces a set `X` such that `(X ⊕ A)'` has PA
   degree over `A'` while `X ⊕ A` is still not of PA degree over `∅`. By the Jockusch–Stephan
-  characterization, `COH` therefore preserves `{X | ¬ IsPAOver X ∅}`, whereas `WKL` does not.
+  characterization, `COH` therefore preserves `{X | ¬ IsPAOver X ∅}`, whereas `WKL` does not
+  (`Problem.not_wkl_admitsPreservation_not_isPAOver` in
+  `TauCeti.SecondOrderArithmetic.OmegaModels.PA`).
   The general `ω`-model separation theorem yields `WKL ≰_ω COH`.
 
 ## Main results
 
 * `TauCeti.ReverseMathematics.coh_not_omegaModelReducible_wkl`,
   `TauCeti.ReverseMathematics.coh_not_computableReducible_wkl`: `COH ≰_ω WKL` and `COH ≰_c WKL`.
-* `TauCeti.ReverseMathematics.Problem.coh_admitsPreservation_not_isPAOver`,
-  `TauCeti.ReverseMathematics.Problem.not_wkl_admitsPreservation_not_isPAOver`: `COH` preserves
-  avoidance of PA degrees over `∅`, whereas `WKL` does not.
+* `TauCeti.ReverseMathematics.Problem.coh_admitsPreservation_not_isPAOver`: `COH` preserves
+  avoidance of PA degrees over `∅`.
 * `TauCeti.ReverseMathematics.wkl_not_omegaModelReducible_coh`,
   `TauCeti.ReverseMathematics.wkl_not_computableReducible_coh`: `WKL ≰_ω COH` and `WKL ≰_c COH`.
 
@@ -82,25 +82,6 @@ theorem coh_admitsPreservation_not_isPAOver :
   exact ⟨G, hG, fun hGPA =>
     hnot (hGPA.mono (Set.join_turingReducible hGred Set.turingReducible_join_right)
       (TuringReducible.refl _))⟩
-
-/-- Weak König's lemma does not preserve avoidance of PA degrees over `∅`. -/
-theorem not_wkl_admitsPreservation_not_isPAOver :
-    ¬ wkl.AdmitsPreservation {X : Set ℕ | ¬ IsPAOver X ∅} := by
-  intro hpres
-  obtain ⟨T, hinf, hred, hbr⟩ :=
-    exists_turingReducible_infinite_tree_bool_isBranch_iff_eval_ne ∅
-  have hT : IsInfiniteBinaryTree (T : Set (List Bool)) :=
-    isInfiniteTree_iff.2 ⟨isTree_def.2 T.prop, hinf⟩
-  have h0 : ¬ IsPAOver (∅ : Set ℕ) ∅ := fun h => h.not_turingReducible (TuringReducible.refl _)
-  obtain ⟨Y, hY, hnot⟩ := admitsPreservation_iff.1 hpres ∅ h0 (encodeTree (T : Set (List Bool)))
-    (encodeTree_mem_instances_wkl.2 hT) (by rwa [encodeTree_def])
-  obtain ⟨T', -, hT'eq, f, hf, rfl⟩ := mem_solutions_wkl.1 hY
-  obtain rfl := encodeTree_injective hT'eq
-  have hdnc : IsDNC2 ∅ f :=
-    isDNC2_iff.2 ((hbr f).1 ((isPath_iff_isBranch (isTree_def.2 T.prop)).1 hf))
-  have hfC : ComputableIn {((pathSet f).join ∅).oracle} f :=
-    (turingReducible_pathSet_iff_computableIn f _).1 Set.turingReducible_join_left
-  exact hnot ((isPAOver_iff_exists_computableIn_DNC2 _ _).2 ⟨f, hfC, hdnc⟩)
 
 end Problem
 
