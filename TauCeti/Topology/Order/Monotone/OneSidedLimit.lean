@@ -20,11 +20,16 @@ For a monotone function `f` into a conditionally complete linear order, an upper
 nonempty set `s` also bounds the left limit `Function.leftLim f` at the least upper bound of `s`.
 Dually, a lower bound on `s` bounds the right limit at the greatest lower bound of `s`.
 
+If a function monotone on `(x, ∞)` is bounded below there by `b` and does not tend to `b` at `x`
+from the right, then it is bounded below on `(x, ∞)` by some `c > b`, and dually on `(-∞, x)`.
+
 ## Main results
 
 * `Monotone.tendsto_nhdsLT_biSup`, `Monotone.tendsto_nhdsGT_biInf`
 * `Antitone.tendsto_nhdsLT_biInf`, `Antitone.tendsto_nhdsGT_biSup`
 * `Monotone.leftLim_le_of_isLUB`, `Monotone.le_rightLim_of_isGLB`
+* `MonotoneOn.exists_gt_forall_le_of_not_tendsto_nhdsGT`,
+  `MonotoneOn.exists_lt_forall_ge_of_not_tendsto_nhdsLT`
 -/
 
 public section
@@ -64,6 +69,24 @@ theorem Monotone.leftLim_le_of_isLUB {X Y : Type*} [LinearOrder X]
   have hsub : s ⊆ Iio a := fun x hx ↦ (ha.1 hx).lt_of_ne (ne_of_mem_of_not_mem hx has)
   exact le_of_tendsto ((hf.tendsto_leftLim a).mono_left (nhdsWithin_mono a hsub))
     (eventually_mem_nhdsWithin.mono hc)
+
+/-- If a function monotone on `(x, ∞)` is bounded below there by `b` but does not tend to `b` at `x`
+from the right, then it is bounded below on `(x, ∞)` by some `c > b`. -/
+@[to_dual exists_lt_forall_ge_of_not_tendsto_nhdsLT /-- If a function monotone on `(-∞, x)` is
+bounded above there by `b` but does not tend to `b` at `x` from the left, then it is bounded above
+on `(-∞, x)` by some `c < b`. -/]
+theorem MonotoneOn.exists_gt_forall_le_of_not_tendsto_nhdsGT {Y : Type*}
+    [ConditionallyCompleteLinearOrder Y] [TopologicalSpace Y] [OrderTopology Y] {f : α → Y}
+    {x : α} {b : Y} (hf : MonotoneOn f (Ioi x)) (hb : ∀ y, x < y → b ≤ f y)
+    (h : ¬Tendsto f (𝓝[>] x) (𝓝 b)) : ∃ c, b < c ∧ ∀ y, x < y → c ≤ f y := by
+  have hne : (Ioi x).Nonempty := by
+    by_contra! hempty
+    simp [hempty] at h
+  have hbdd : BddBelow (f '' Ioi x) := ⟨b, forall_mem_image.2 hb⟩
+  refine ⟨sInf (f '' Ioi x), (le_csInf (hne.image f) (forall_mem_image.2 hb)).lt_of_ne ?_,
+    fun y hy ↦ csInf_le hbdd (mem_image_of_mem f hy)⟩
+  rintro rfl
+  exact h (hf.tendsto_nhdsGT hbdd)
 
 /-- An antitone function tends to the infimum of its values to the left of `x` as its argument
 tends to `x` from the left. -/

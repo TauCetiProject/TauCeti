@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Inverse
 public import Mathlib.RingTheory.PowerSeries.PiTopology
 public import Mathlib.RingTheory.PowerSeries.Substitution
@@ -29,6 +30,8 @@ isogenies of elliptic curves:
   `𝒪`, and linear coefficient in `𝒪` whenever `coeff 1 y ∈ 𝒪`.
 * `PowerSeries.coeff_two_mem_of_mem_substSubring`: if moreover `coeff 1 y` is right-regular, an
   element of `𝒪⟦y⟧` with vanishing linear coefficient has quadratic coefficient in `𝒪`.
+* `PowerSeries.factorial_mul_coeff_mem_of_mapsTo_derivative`: if `𝒪⟦y⟧` is stable under
+  `PowerSeries.derivative`, then `n! * coeff n f ∈ 𝒪` for every `f ∈ 𝒪⟦y⟧`.
 * `PowerSeries.subst_map_subtype_injective`: for `y ≠ 0` over a ring without zero divisors,
   `g ↦ g (y)` is injective on `𝒪⟦X⟧`.
 * `PowerSeries.subst_mem_substSubring` and `PowerSeries.rescale_mem_substSubring`: if `h ∈ 𝒪⟦y⟧`
@@ -121,6 +124,15 @@ theorem constantCoeff_mem_of_mem_substSubring {hy₀ : constantCoeff y = 0} {f :
   obtain ⟨g, rfl⟩ := mem_substSubring_iff.1 hf
   rw [constantCoeff_map_subtype_subst hy₀]
   exact (constantCoeff g).property
+
+/-- In a substitution subring stable under differentiation, the degree-`n` coefficient of each
+member, multiplied by `n!`, belongs to the coefficient subring. -/
+theorem factorial_mul_coeff_mem_of_mapsTo_derivative {hy₀ : constantCoeff y = 0} {f : K⟦X⟧}
+    (hd : Set.MapsTo (derivative (R := K)) (substSubring 𝒪 y hy₀ : Set (K⟦X⟧))
+      (substSubring 𝒪 y hy₀ : Set (K⟦X⟧)))
+    (hf : f ∈ substSubring 𝒪 y hy₀) (n : ℕ) : (n.factorial : K) * coeff n f ∈ 𝒪 := by
+  rw [← constantCoeff_iterate_derivative]
+  exact constantCoeff_mem_of_mem_substSubring (hd.iterate n hf)
 
 /-- A constant series `C a` lies in `PowerSeries.substSubring 𝒪 y hy₀` iff `a ∈ 𝒪`. -/
 @[simp]
