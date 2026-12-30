@@ -5,15 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.DG.Functor.Decomposition
 public import TauCeti.CategoryTheory.DG.Module.RestrictedYoneda
-public import TauCeti.CategoryTheory.DG.Twisted.Envelope.Basic
+public import TauCeti.CategoryTheory.DG.Twisted.Envelope.Graded
 
 /-!
 # Yoneda on the pretriangulated DG envelope
 
 A one-sided twisted complex `T` defines a right module on the original DG category by
 `X ↦ Hom(ι X, T)`, where `ι` embeds the original category into its envelope. Its action on a
-morphism of twisted complexes is postcomposition, in Keller's order.
+morphism of twisted complexes is postcomposition, in Keller's order. The graded decomposition of
+the source reduces full faithfulness on Hom complexes to the restricted Yoneda comparison for
+embedded objects.
 
 ## References
 
@@ -93,10 +96,15 @@ theorem yonedaObjEmbeddingIso_naturality {X Y : C} {n : ℤ} (f : DGHom R n X Y)
   simpa only [yonedaObjEmbeddingIso, EnrichedFunctor.dgRestrictedRepresentableIso_hom,
     yoneda] using! (embedding R C).dgRestrictedRepresentableHom_naturality f
 
-/-- On a Hom complex from an embedded object into any one-sided twisted complex, envelope
-Yoneda is an isomorphism. -/
-instance isIso_yoneda_map_embedding (X : C) (T : DGPretriangulatedEnvelope R C) :
-    IsIso ((yoneda R C).map ((embedding R C).obj X) T) :=
-  (embedding R C).isIso_dgRestrictedYoneda_map_obj X T
+/-- Envelope Yoneda induces an isomorphism on every Hom complex of twisted objects. -/
+instance isIso_yoneda_map (T U : DGPretriangulatedEnvelope R C) :
+    IsIso ((yoneda R C).map T U) := by
+  obtain ⟨p, s, h⟩ := exists_sum_dgComp_eq_dgId R T
+  exact (yoneda R C).isIso_map_of_sum_dgComp_eq_dgId p s h fun i ↦
+    (embedding R C).isIso_dgRestrictedYoneda_map_obj _ U
+
+/-- The DG Yoneda functor on the pretriangulated envelope is quasi-fully faithful. -/
+theorem isQuasiFullyFaithful_yoneda : (yoneda R C).IsQuasiFullyFaithful :=
+  EnrichedFunctor.isQuasiFullyFaithful_of_isIso_map (isIso_yoneda_map R)
 
 end TauCeti.DGPretriangulatedEnvelope
