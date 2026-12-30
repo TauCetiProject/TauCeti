@@ -61,8 +61,8 @@ transverse to `f(S)` (`TauCeti.SmoothEmbedding.exists_isOpen_foliation`).
 * `TauCeti.exists_pos_isLocalDiffeomorphOn_of_intertwines`: tubes of pseudoholomorphic discs from
   real vector bundles with complex structures.
 * `TauCeti.SmoothEmbedding.exists_isNormalDiscTube`: the existence of a tube of normal discs.
-* `TauCeti.SmoothEmbedding.IsNormalDiscTube.mfderiv_zero_apply_commute`: along a pseudoholomorphic
-  `f` the differential of `Ψ` carries `j ⊕ J_N` to `J`.
+* `TauCeti.SmoothEmbedding.IsNormalDiscTube.mfderiv_zeroSection_apply_commute`: along a
+  pseudoholomorphic `f` the differential of `Ψ` carries `j ⊕ J_N` to `J`.
 * `TauCeti.SmoothEmbedding.IsNormalDiscTube.isOpen_image`,
   `TauCeti.SmoothEmbedding.IsNormalDiscTube.range_subset_image`: the tube is an open neighbourhood
   of the submanifold.
@@ -271,7 +271,7 @@ structure IsNormalDiscTube
     letI := f.normalSpaceVectorBundle hn hdim
     IsLocalDiffeomorphOn (I.prod 𝓘(ℝ, ℂ)) I' 1 Ψ (f.normalDiscBundle J hn hdim hJ R)
   /-- The differential along the zero section is the orthogonal splitting of `TX` along `f`. -/
-  mfderiv_zero : letI := f.normalSpaceFiberBundle hn hdim
+  mfderiv_zeroSection : letI := f.normalSpaceFiberBundle hn hdim
     letI := f.normalSpaceVectorBundle hn hdim
     letI := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
     ∀ x (u : TangentSpace I x) (v : (JN).Fiber x),
@@ -442,7 +442,7 @@ theorem exists_isNormalDiscTube [I.Boundaryless] [I'.Boundaryless] [CompactSpace
   obtain ⟨R, hR, Ψ, h0, hD, hinj, hloc, hhol⟩ := exists_normalTube (hn := hn) (hdim := hdim)
     (hJ := hJ) hJg
   have hnorm (v : TotalSpace ℂ (JN).Fiber) :=
-    norm_normalComplexStructure_fiber (hdim := hdim) (hJ := hJ) (hJg v.proj) v.snd
+    norm_eq_norm_normalRepresentative_fiberEquiv (hdim := hdim) (hJ := hJ) (hJg v.proj) v.snd
   simp only [hnorm] at hinj hloc
   -- After rewriting the norm, `hinj` and `hloc` are stated on the set `{v | ‖r(v)‖ < R}`, which is
   -- `normalDiscBundle R` by definition.
@@ -532,14 +532,14 @@ theorem mono
   apply_zero := h.apply_zero
   injOn := h.injOn.mono (normalDiscBundle_mono hR)
   isLocalDiffeomorphOn v := h.isLocalDiffeomorphOn ⟨v, normalDiscBundle_mono hR v.property⟩
-  mfderiv_zero := h.mfderiv_zero
+  mfderiv_zeroSection := h.mfderiv_zeroSection
   isPseudoholomorphicAt_smul x s hs z hz :=
     h.isPseudoholomorphicAt_smul x s hs z (ball_subset_ball hR hz)
 
 /-- **The tube is complex linear to first order along the submanifold.** If `f` is
 pseudoholomorphic at `x` for a structure `j` on `S` and `J` is orthogonal at `f x`, the
 differential of `Ψ` at `0_x` carries `j ⊕ J_N` on `T_x S × N_x` to `J`. -/
-theorem mfderiv_zero_apply_commute
+theorem mfderiv_zeroSection_apply_commute
     {Ψ : letI := f.normalSpaceFiberBundle hn hdim
       letI := f.normalSpaceVectorBundle hn hdim
       TotalSpace ℂ (JN).Fiber → X}
@@ -562,8 +562,8 @@ theorem mfderiv_zero_apply_commute
   rw [tangentProdNormalEquiv_apply, tangentProdNormalEquiv_apply] at hc
   -- The differentials take values in the tangent space at `Ψ 0_x`, which is `T_{f x} X` only up to
   -- `Ψ 0_x = f x`; the equalities are taken in the model space `V` of both.
-  refine (h.mfderiv_zero x _ _).trans (Eq.trans ?_
-    (hc.trans (congrArg (J (f x)) (h.mfderiv_zero x u v)).symm))
+  refine (h.mfderiv_zeroSection x _ _).trans (Eq.trans ?_
+    (hc.trans (congrArg (J (f x)) (h.mfderiv_zeroSection x u v)).symm))
   rw [(JN).fiberEquiv_I_smul, normalComplexStructure_apply]
 
 /-- The submanifold lies in the tube. -/
@@ -688,7 +688,7 @@ theorem mfderiv_smul_zero
   -- all the model space `V`, in which these equalities are taken.
   refine (hΨ.comp_totalSpaceMk.mfderiv_smul_apply_eq_fiberDeriv (zero_smul ℂ s) a).trans
     ((DFunLike.congr_fun (hΨ.fiberDeriv_eq_mfderiv_comp (b := x) (x := 0)) (a • s)).trans
-      ((congrArg _ hZ.symm).trans ((h.mfderiv_zero x 0 (a • s)).trans ?_)))
+      ((congrArg _ hZ.symm).trans ((h.mfderiv_zeroSection x 0 (a • s)).trans ?_)))
   rw [map_zero]
   exact zero_add _
 
@@ -814,11 +814,8 @@ theorem exists_isOpen_foliation [I.Boundaryless] [I'.Boundaryless] [CompactSpace
       (eq_zero_of_mfderiv_eq_normalRepresentative (hua.trans (h.mfderiv_smul_zero (s x) a)))
     exact (smul_eq_zero.1 ha).resolve_right (ne_zero_of_norm_normalRepresentative_eq_one (hs x))
   · rw [← image_image Ψ, ← normalDiscBundle_inter_preimage_proj_singleton (hJg x) (hs x)]
-    refine Subset.antisymm ?_ ?_
-    · rintro _ ⟨v, ⟨hv, hvx⟩, rfl⟩
-      exact ⟨⟨v, hv, rfl⟩, (hpΨ v hv).trans hvx⟩
-    · rintro _ ⟨⟨v, hv, rfl⟩, hvx⟩
-      exact ⟨v, ⟨hv, (hpΨ v hv).symm.trans hvx⟩, rfl⟩
+    rw [← (show EqOn (p ∘ Ψ) TotalSpace.proj (f.normalDiscBundle J hn hdim hJ R) from
+      hpΨ).inter_preimage_eq, preimage_comp, image_inter_preimage]
 
 end Foliation
 

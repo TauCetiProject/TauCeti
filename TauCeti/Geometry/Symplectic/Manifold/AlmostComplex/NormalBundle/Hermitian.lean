@@ -22,8 +22,8 @@ multiplication.
 
 ## Main results
 
-* `TauCeti.SmoothEmbedding.norm_normalComplexStructure_fiber`: the norm of the complex normal bundle
-  is the length of the orthogonal representative.
+* `TauCeti.SmoothEmbedding.norm_eq_norm_normalRepresentative_fiberEquiv`: the norm of the complex
+  normal bundle is the length of the orthogonal representative.
 * `TauCeti.SmoothEmbedding.norm_normalRepresentative_smul`: this length is homogeneous for complex
   scalars.
 * `TauCeti.SmoothEmbedding.exists_norm_normalRepresentative_fiberEquiv_eq_one`: a normal bundle of
@@ -58,7 +58,7 @@ local notation "JN" => (f.normalComplexStructure hn J hdim hJ)
 
 /-- For `J` orthogonal at `f x`, the norm of the complex normal bundle, for the normal metric, is
 the length of the orthogonal representative. -/
-theorem norm_normalComplexStructure_fiber
+theorem norm_eq_norm_normalRepresentative_fiberEquiv
     (hJg : ∀ u v : TangentSpace I' (f x), inner ℝ (J (f x) u) (J (f x) v) = inner ℝ u v) :
     letI := f.normalSpaceFiberBundle hn hdim
     letI := f.normalSpaceVectorBundle hn hdim
@@ -96,7 +96,8 @@ theorem norm_normalRepresentative_smul
   let : ∀ x, NormedAddCommGroup (N x) := fun _ ↦ inferInstance
   let : ∀ x, InnerProductSpace ℝ (N x) := fun _ ↦ inferInstance
   intro a s
-  rw [← norm_normalComplexStructure_fiber hJg s, ← norm_normalComplexStructure_fiber hJg (a • s)]
+  rw [← norm_eq_norm_normalRepresentative_fiberEquiv hJg s,
+    ← norm_eq_norm_normalRepresentative_fiberEquiv hJg (a • s)]
   exact norm_smul a s
 
 /-- A unit normal class is nonzero. -/

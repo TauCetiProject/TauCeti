@@ -258,7 +258,16 @@ def fiberIsometryOfIntertwines (b : B) : J.Fiber b →ₗᵢ[ℂ] K.Fiber (f b) 
     -- the underlying linear map of the structure applies as `fiberMapOfIntertwines` by definition
     exact J.inner_fiberMapOfIntertwines K L hL b v v
 
-/-- The complex linear map underlying `fiberIsometryOfIntertwines` is `fiberMapOfIntertwines`. -/
+/-- The continuous complex linear map underlying `fiberIsometryOfIntertwines` is
+`fiberMapOfIntertwines`. -/
+@[simp]
+theorem coe_fiberIsometryOfIntertwines (b : B) :
+    (J.fiberIsometryOfIntertwines K L hL b).toContinuousLinearMap =
+      J.fiberMapOfIntertwines K (fun b ↦ (L b).toContinuousLinearMap) hL b :=
+  (rfl)
+
+/-- The complex linear map underlying `fiberIsometryOfIntertwines` applies as
+`fiberMapOfIntertwines`. -/
 theorem fiberIsometryOfIntertwines_apply (b : B) (v : J.Fiber b) :
     J.fiberIsometryOfIntertwines K L hL b v =
       J.fiberMapOfIntertwines K (fun b ↦ (L b).toContinuousLinearMap) hL b v :=
