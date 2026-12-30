@@ -58,6 +58,32 @@ theorem cycleTypes_eq :
       Equiv.Perm.fullCycleType_permCongr]
   exact congrArg Set.range h
 
+/-- Restriction identifies the automorphisms of any splitting field with the polynomial
+Galois group. -/
+theorem restrict_bijective [p.IsSplittingField F E] :
+    Function.Bijective (Gal.restrict p E) := by
+  let : Normal F E := Normal.of_isSplittingField p
+  refine ⟨?_, Gal.restrict_surjective p E⟩
+  intro φ ψ h
+  have heq := AlgHom.ext_of_adjoin_eq_top (φ₁ := φ.toAlgHom) (φ₂ := ψ.toAlgHom)
+    (IsSplittingField.adjoin_rootSet (L := E) p) (by
+      intro x hx
+      exact (galActionHom_restrict p E φ ⟨x, hx⟩).symm.trans
+        (by rw [h, galActionHom_restrict]; rfl))
+  exact AlgEquiv.ext fun x ↦ DFunLike.congr_fun heq x
+
+open scoped Classical in
+/-- Counting automorphisms of a splitting field by full cycle type gives the same counts
+as the polynomial Galois action in any splitting extension. -/
+theorem natCard_setOf_fullCycleType_restrict_eq (L : Type w) [Field L] [Algebra F L]
+    [p.IsSplittingField F L] [Fact ((p.map (algebraMap F L)).Splits)] (lam : Multiset ℕ) :
+    Nat.card {σ : L ≃ₐ[F] L |
+        (Gal.galActionHom p L (Gal.restrict p L σ)).fullCycleType = lam} =
+      Nat.card {σ : p.Gal // (Gal.galActionHom p E σ).fullCycleType = lam} := by
+  refine Nat.card_congr ((Equiv.ofBijective _ (restrict_bijective p L)).subtypeEquiv fun σ ↦ ?_)
+  rw [Equiv.ofBijective_apply, Gal.galActionHom_eq_permCongr p L E,
+    Equiv.Perm.fullCycleType_permCongr, Set.mem_ofPred_eq]
+
 open scoped Classical in
 /-- A multiset is a Galois cycle type exactly when some Galois automorphism realizes it in
 the chosen splitting extension. -/

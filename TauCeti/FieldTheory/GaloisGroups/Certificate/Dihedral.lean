@@ -219,7 +219,9 @@ theorem factorDegrees_do_not_distinguish_D5_A5 :
       Equiv.Perm.sign_permCongr]
     exact Equiv.Perm.mem_alternatingGroup.mp (hA₀ ⟨g, rfl⟩)
   refine ⟨fun p _ hp => ?_, fun hle => ?_⟩
-  · obtain ⟨σ, hσ, htype⟩ := exists_mem_range_galActionHom_fullCycleType_eq_factorDegrees hf p hp
+  · obtain ⟨σ, hσ, htype⟩ :=
+      exists_mem_range_galActionHom_fullCycleType_eq_factorDegrees p
+        (hf.not_natCast_dvd_leadingCoeff p) hp
     exact ⟨σ, hA hσ, htype⟩
   · have : Nontrivial (((X ^ 5 - 5 * X - 12 : ℤ[X]).map (Int.castRingHom ℚ)).rootSet ℂ) :=
       Finite.one_lt_card_iff_nontrivial.mp (by rw [hroots]; norm_num)

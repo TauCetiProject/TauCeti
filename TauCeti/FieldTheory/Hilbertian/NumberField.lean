@@ -131,10 +131,7 @@ private theorem exists_monic_model {p : (RatFunc ℚ)[X]} (hirr : Irreducible p)
   refine ⟨_, hmonic.map (mapRingHom (algebraMap ℤ ℚ)), ?_, fun P hP ↦ ?_, fun t ht y hy ↦ ?_⟩
   · -- Separability over `ℚ(T)` survives the integral normalization.
     rw [(hmonic.map _).discr_ne_zero_iff_separable_map (RatFunc ℚ), hQ]
-    have h : (integralNormalization (C c * p) * C (C c * p).leadingCoeff).Separable := by
-      rw [integralNormalization_mul_C_leadingCoeff]
-      exact hirr'.separable.scaleRoots (leadingCoeff_ne_zero.mpr hirr'.ne_zero).isUnit
-    exact h.of_mul_left
+    exact hirr'.separable.integralNormalization (leadingCoeff_ne_zero.mpr hirr'.ne_zero).isUnit
   · -- A root `P` of `Q` in `ℚ[T]` would give a root of the normalization of `c p` in `ℚ(T)`.
     have h := congrArg (algebraMap ℚ[X] (RatFunc ℚ)) hP
     rw [map_zero, ← eval₂_hom, ← eval_map, hQ] at h

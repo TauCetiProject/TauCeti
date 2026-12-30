@@ -311,6 +311,22 @@ theorem pairwise_disjoint_frobeniusPrimeSet :
     Pairwise (Function.onFun Disjoint (frobeniusPrimeSet K L)) :=
   fun _ _ h ↦ disjoint_frobeniusPrimeSet h
 
+open scoped Classical in
+/-- For a conjugacy-closed set, the union of Frobenius fibres over its elements is the
+union over the conjugacy classes contained in it. -/
+theorem biUnion_frobeniusPrimeSet_mk_eq {X : Set (L ≃ₐ[K] L)}
+    (hX : ∀ σ ∈ X, ∀ τ, IsConj σ τ → τ ∈ X) :
+    (⋃ σ ∈ X, frobeniusPrimeSet K L (ConjClasses.mk σ)) =
+      ⋃ C ∈ Finset.univ.filter (fun C : ConjClasses (L ≃ₐ[K] L) ↦ C.carrier ⊆ X),
+        frobeniusPrimeSet K L C := by
+  -- The classes meeting `X` are those contained in it.
+  ext 𝔭
+  simp only [Set.mem_iUnion, Finset.mem_filter, Finset.mem_univ, true_and, exists_prop]
+  refine ⟨fun ⟨σ, hσ, h𝔭⟩ ↦ ⟨_, fun τ hτ ↦ hX σ hσ τ ?_, h𝔭⟩, fun ⟨C, hC, h𝔭⟩ ↦ ?_⟩
+  · exact (ConjClasses.mk_eq_mk_iff_isConj.mp (ConjClasses.mem_carrier_iff_mk_eq.mp hτ)).symm
+  · obtain ⟨σ, rfl⟩ := ConjClasses.mk_surjective C
+    exact ⟨σ, hC ConjClasses.mem_carrier_mk, h𝔭⟩
+
 variable (K L) in
 /-- **The fibres cover the unramified primes.** The union of the Artin fibres over all conjugacy
 classes of `Gal(L/K)` is exactly the complement of the finite set `ramifiedPrimes K L`.

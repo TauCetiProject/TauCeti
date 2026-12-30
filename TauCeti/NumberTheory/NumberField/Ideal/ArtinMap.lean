@@ -125,14 +125,7 @@ theorem artinElement_eq_of_isArithFrobAt (𝔭 : Ideal (𝓞 K)) [𝔭.IsMaximal
       Algebra.IsUnramifiedAt (𝓞 K) Q)
     (Q : Ideal (𝓞 L)) [Q.LiesOver 𝔭] {σ : L ≃ₐ[K] L}
     (hσ : IsArithFrobAt (𝓞 K) σ Q) : artinElement hab 𝔭 hur = σ := by
-  have hQ : Q ≠ ⊤ := (Ideal.ne_top_iff_of_liesOver Q 𝔭).mpr ‹𝔭.IsMaximal›.ne_top
-  obtain ⟨P, hPmax, hQP⟩ := Ideal.exists_le_maximal Q hQ
-  have : P.IsPrime := hPmax.isPrime
-  have hunder : P.under (𝓞 K) = 𝔭 :=
-    (‹𝔭.IsMaximal›.eq_of_le (Ideal.IsPrime.under (𝓞 K) P).ne_top
-      (by rw [Ideal.over_def Q 𝔭]; exact Ideal.comap_mono hQP)).symm
-  have : P.LiesOver 𝔭 := ⟨hunder.symm⟩
-  have hσP : IsArithFrobAt (𝓞 K) σ P := hσ.of_le hQP (hunder.trans (Ideal.over_def Q 𝔭))
+  obtain ⟨P, _, _, _, hσP⟩ := hσ.exists_isMaximal_of_liesOver 𝔭
   exact isArithFrobAt_eq_of_isUnramifiedAt (isArithFrobAt_artinElement hab 𝔭 hur P) hσP
 
 open scoped Classical in

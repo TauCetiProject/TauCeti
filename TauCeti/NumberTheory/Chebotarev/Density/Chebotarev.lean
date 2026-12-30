@@ -155,14 +155,8 @@ theorem hasDirichletDensity_biUnion_frobeniusPrimeSet_mk {X : Set (L ≃ₐ[K] L
     (fun C _ ↦ hasDirichletDensity_frobeniusPrimeSet K L C)
     ((pairwise_disjoint_frobeniusPrimeSet K L).set_pairwise _)
   rw [← Finset.sum_div, ← Nat.cast_sum, ConjClasses.sum_card_carrier_eq_card hX] at h
-  convert h using 1
-  -- The classes meeting `X` are those contained in it.
-  ext 𝔭
-  simp only [Set.mem_iUnion, Finset.mem_filter, Finset.mem_univ, true_and, exists_prop]
-  refine ⟨fun ⟨σ, hσ, h𝔭⟩ ↦ ⟨_, fun τ hτ ↦ hX σ hσ τ ?_, h𝔭⟩, fun ⟨C, hC, h𝔭⟩ ↦ ?_⟩
-  · exact (ConjClasses.mk_eq_mk_iff_isConj.mp (ConjClasses.mem_carrier_iff_mk_eq.mp hτ)).symm
-  · obtain ⟨σ, rfl⟩ := ConjClasses.mk_surjective C
-    exact ⟨σ, hC ConjClasses.mem_carrier_mk, h𝔭⟩
+  rw [biUnion_frobeniusPrimeSet_mk_eq hX]
+  exact h
 
 variable {K L} in
 /-- **Chebotarev density up to finitely many primes.** A set `S` of primes of `𝓞 K` that differs

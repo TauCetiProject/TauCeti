@@ -96,7 +96,8 @@ theorem HasFactorDegrees.exists_fullCycleType {f : ℤ[X]} {p : ℕ} {t : Multis
   obtain ⟨hp, hgood, hfac⟩ := h.exists_fact
   let _ := hp
   obtain ⟨σ, hσ, htype⟩ :=
-    exists_mem_range_galActionHom_fullCycleType_eq_factorDegrees hf p
+    exists_mem_range_galActionHom_fullCycleType_eq_factorDegrees p
+      (hf.not_natCast_dvd_leadingCoeff p)
       ((isGoodPrime_iff f p).mp hgood)
   exact ⟨σ, hσ, htype.trans hfac⟩
 

@@ -21,7 +21,8 @@ import TauCeti.RingTheory.Polynomial.Resultant.Trinomial
 /-!
 # Galois groups over `ℚ` from factorizations modulo primes
 
-Let `f` be a monic integral polynomial and `p` a prime not dividing `disc f`. Dedekind's theorem,
+Let `f` be an integral polynomial and `p` a prime dividing neither its leading coefficient nor
+its discriminant. Dedekind's theorem,
 `TauCeti.NumberField.exists_gal_fullCycleType_eq_factorizationType`, says that the degrees of the
 irreducible factors of `f mod p` are the cycle lengths, fixed points included, of some element of
 the Galois group of `f` over `ℚ` acting on the complex roots of `f`. This file reads that theorem
@@ -50,12 +51,12 @@ three reductions are prescribed modulo `2`, `3` and `5`.
 * `TauCeti.natCard_rootSet_complex_eq_natDegree`: an integral polynomial with nonzero
   discriminant has as many distinct complex roots as its degree.
 * `TauCeti.exists_mem_range_galActionHom_fullCycleType_eq_factorDegrees`: the factor degrees of
-  `f` modulo a prime not dividing `disc f` are the full cycle type of an element of the Galois
-  image.
+  `f` modulo a prime dividing neither the leading coefficient nor the discriminant are the full
+  cycle type of an element of the Galois image.
 * `TauCeti.factorDegrees_mem_cycleTypes`: those factor degrees belong to the intrinsic set of
   Galois cycle types, independently of a splitting extension or root numbering.
 * `TauCeti.lcm_factorDegrees_dvd_natCard_gal`: the least common multiple of the factor degrees
-  of `f` modulo a prime not dividing `disc f` divides the order of the Galois group.
+  at such a prime divides the order of the Galois group.
 * `TauCeti.exists_isCycle_mem_range_galActionHom_of_irreducible_map`: an irreducible reduction
   exhibits a cycle moving every root.
 * `TauCeti.not_irreducible_map_of_even_natDegree_of_range_le_alternatingGroup`: an even-degree
@@ -114,40 +115,40 @@ theorem natCard_rootSet_complex_eq_natDegree (hd : f.discr ≠ 0) :
   rw [Nat.card_eq_fintype_card, card_rootSet_eq_natDegree hsep Fact.out, hdeg]
 
 open scoped Classical in
-/-- **Factor degrees are a full cycle type of the Galois image.** Let `f` be a monic integral
-polynomial and `p` a prime not dividing `disc f`. Some permutation of the complex roots of `f`
+/-- **Factor degrees are a full cycle type of the Galois image.** Let `p` divide neither the
+leading coefficient nor the discriminant of `f`. Some permutation of the complex roots of `f`
 induced by the Galois group of `f` over `ℚ` has as its cycle lengths, one part for each fixed
 root, the degrees of the irreducible factors of `f` modulo `p`.
 
 The polynomial `f` need not be irreducible. -/
-theorem exists_mem_range_galActionHom_fullCycleType_eq_factorDegrees (hf : f.Monic) (p : ℕ)
-    [Fact p.Prime] (hp : ¬ (p : ℤ) ∣ f.discr) :
+theorem exists_mem_range_galActionHom_fullCycleType_eq_factorDegrees (p : ℕ) [Fact p.Prime]
+    (hlc : ¬ (p : ℤ) ∣ f.leadingCoeff) (hp : ¬ (p : ℤ) ∣ f.discr) :
     ∃ σ ∈ (Gal.galActionHom (f.map (Int.castRingHom ℚ)) ℂ).range,
       σ.fullCycleType = f.factorDegrees p := by
-  obtain ⟨σ, hσ⟩ := NumberField.exists_gal_fullCycleType_eq_factorizationType f hf p hp
+  obtain ⟨σ, hσ⟩ := NumberField.exists_gal_fullCycleType_eq_factorizationType f p hlc hp
   exact ⟨_, ⟨σ, rfl⟩, hσ⟩
 
-/-- At a good prime, the factor degrees belong to the intrinsic set of Galois cycle types of
-the polynomial over `ℚ`. This covers reducible monic polynomials as well. -/
-theorem factorDegrees_mem_cycleTypes (hf : f.Monic) (p : ℕ) [Fact p.Prime]
-    (hp : ¬ (p : ℤ) ∣ f.discr) :
+/-- At a good prime avoiding the leading coefficient, the factor degrees belong to the
+intrinsic set of Galois cycle types of the polynomial over `ℚ`, even for reducible polynomials. -/
+theorem factorDegrees_mem_cycleTypes (p : ℕ) [Fact p.Prime]
+    (hlc : ¬ (p : ℤ) ∣ f.leadingCoeff) (hp : ¬ (p : ℤ) ∣ f.discr) :
     f.factorDegrees p ∈ Gal.cycleTypes (f.map (Int.castRingHom ℚ)) := by
   rw [Gal.mem_cycleTypes_iff_exists_mem_range _ ℂ]
-  exact exists_mem_range_galActionHom_fullCycleType_eq_factorDegrees hf p hp
+  exact exists_mem_range_galActionHom_fullCycleType_eq_factorDegrees p hlc hp
 
 open scoped Classical in
-/-- **Factorization types bound the order of the Galois group from below.** Let `f` be a monic
-integral polynomial and `p` a prime not dividing `disc f`. The least common multiple of the
+/-- **Factorization types bound the order of the Galois group from below.** Let `p` divide
+neither the leading coefficient nor the discriminant of `f`. The least common multiple of the
 degrees of the irreducible factors of `f` modulo `p` divides the order of the Galois group of `f`
 over `ℚ`: it is the order of the element of the Galois image that the factorization exhibits.
 
 A factorization type bounds the Galois image only from below: it exhibits an element of the
 image, which every larger permutation group also contains, so it cannot confine the image to a
 proper subgroup. -/
-theorem lcm_factorDegrees_dvd_natCard_gal (hf : f.Monic) (p : ℕ) [Fact p.Prime]
-    (hp : ¬ (p : ℤ) ∣ f.discr) :
+theorem lcm_factorDegrees_dvd_natCard_gal (p : ℕ) [Fact p.Prime]
+    (hlc : ¬ (p : ℤ) ∣ f.leadingCoeff) (hp : ¬ (p : ℤ) ∣ f.discr) :
     (f.factorDegrees p).lcm ∣ Nat.card (f.map (Int.castRingHom ℚ)).Gal := by
-  exact Gal.lcm_dvd_natCard_of_mem_cycleTypes _ (factorDegrees_mem_cycleTypes hf p hp)
+  exact Gal.lcm_dvd_natCard_of_mem_cycleTypes _ (factorDegrees_mem_cycleTypes p hlc hp)
 
 open scoped Classical in
 /-- **An irreducible reduction exhibits a full cycle.** If a monic integral polynomial `f` of
@@ -163,7 +164,9 @@ theorem exists_isCycle_mem_range_galActionHom_of_irreducible_map (hf : f.Monic)
       σ.IsCycle ∧ σ.supportFinset = Finset.univ := by
   have hp : ¬ (p : ℤ) ∣ f.discr :=
     (hf.separable_map_zmod_iff_not_dvd_discr p).mp (PerfectField.separable_of_irreducible hirr)
-  obtain ⟨σ, hσG, hσ⟩ := exists_mem_range_galActionHom_fullCycleType_eq_factorDegrees hf p hp
+  obtain ⟨σ, hσG, hσ⟩ :=
+    exists_mem_range_galActionHom_fullCycleType_eq_factorDegrees p
+      (hf.not_natCast_dvd_leadingCoeff p) hp
   rw [(hf.factorDegrees_eq_singleton_iff_irreducible p).mpr hirr] at hσ
   have hcyc : σ.cycleType = {f.natDegree} := by
     rw [← filter_fullCycleType_eq_cycleType, hσ]
@@ -207,7 +210,9 @@ theorem exists_isSwap_mem_range_galActionHom (hf : f.Monic) (p : ℕ) [Fact p.Pr
     (hp : ¬ (p : ℤ) ∣ f.discr) (htwo : (f.factorDegrees p).count 2 = 1)
     (hodd : ∀ k ∈ f.factorDegrees p, k ≠ 2 → Odd k) :
     ∃ τ ∈ (Gal.galActionHom (f.map (Int.castRingHom ℚ)) ℂ).range, τ.IsSwap := by
-  obtain ⟨σ, hσG, hσ⟩ := exists_mem_range_galActionHom_fullCycleType_eq_factorDegrees hf p hp
+  obtain ⟨σ, hσG, hσ⟩ :=
+    exists_mem_range_galActionHom_fullCycleType_eq_factorDegrees p
+      (hf.not_natCast_dvd_leadingCoeff p) hp
   rw [← hσ] at htwo hodd
   obtain ⟨k, -, hk⟩ := σ.exists_odd_isSwap_pow
     (by rwa [← count_fullCycleType_of_ne_one σ (by decide)])
@@ -223,7 +228,9 @@ theorem exists_isThreeCycle_mem_range_galActionHom (hf : f.Monic)
     (p : ℕ) [Fact p.Prime] (hp : ¬ (p : ℤ) ∣ f.discr)
     (hthree : (f.factorDegrees p).filter (2 ≤ ·) = {3}) :
     ∃ σ ∈ (Gal.galActionHom (f.map (Int.castRingHom ℚ)) ℂ).range, σ.IsThreeCycle := by
-  obtain ⟨σ, hσG, hσ⟩ := exists_mem_range_galActionHom_fullCycleType_eq_factorDegrees hf p hp
+  obtain ⟨σ, hσG, hσ⟩ :=
+    exists_mem_range_galActionHom_fullCycleType_eq_factorDegrees p
+      (hf.not_natCast_dvd_leadingCoeff p) hp
   refine ⟨σ, hσG, ?_⟩
   rw [IsThreeCycle, ← filter_fullCycleType_eq_cycleType, hσ, hthree]
 
@@ -289,7 +296,9 @@ theorem surjective_galActionHom_of_factorDegrees (hf : f.Monic)
     rw [hqdeg]
     have hne : 1 ≠ f.natDegree - 1 := by omega
     simpa using hne
-  obtain ⟨σ, hσG, hσ⟩ := exists_mem_range_galActionHom_fullCycleType_eq_factorDegrees hf q hq
+  obtain ⟨σ, hσG, hσ⟩ :=
+    exists_mem_range_galActionHom_fullCycleType_eq_factorDegrees q
+      (hf.not_natCast_dvd_leadingCoeff q) hq
   have hcyc : σ.cycleType = {f.natDegree - 1} := by
     rw [← filter_fullCycleType_eq_cycleType, hσ, hqdeg]
     have hn : 2 ≤ f.natDegree - 1 := by omega

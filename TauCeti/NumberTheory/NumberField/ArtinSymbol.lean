@@ -76,18 +76,7 @@ theorem artinSymbol_eq_mk_of_isArithFrobAt {L : Type*} [Field L] [NumberField L]
     (Q : Ideal (𝓞 L)) [Q.LiesOver 𝔭]
     (σ : L ≃ₐ[K] L) (hσ : IsArithFrobAt (𝓞 K) σ Q) :
     artinSymbol 𝔭 hur = ConjClasses.mk σ := by
-  wlog hQp : Q.IsPrime generalizing Q
-  · -- A proper ideal over the maximal ideal `𝔭` lies in a maximal ideal over `𝔭`.
-    obtain ⟨Q', hQ'max, hle⟩ := Ideal.exists_le_maximal Q
-      ((Ideal.ne_top_iff_of_liesOver (P := Q) (p := 𝔭)).mpr (Ideal.IsMaximal.ne_top inferInstance))
-    have hunder : Q'.under (𝓞 K) = 𝔭 :=
-      (Ideal.IsMaximal.eq_of_le inferInstance (Ideal.comap_ne_top _ hQ'max.ne_top)
-        ((Ideal.LiesOver.over (p := 𝔭) (P := Q)).le.trans (Ideal.comap_mono hle))).symm
-    have hQ'lies : Q'.LiesOver 𝔭 := ⟨hunder.symm⟩
-    refine this Q' ?_ hQ'max.isPrime
-    have hQunder : Q.under (𝓞 K) = 𝔭 := (Ideal.LiesOver.over (p := 𝔭) (P := Q)).symm
-    exact IsArithFrobAt.of_le hσ hle (hQunder.trans hunder.symm).symm
-  have : Q.IsPrime := hQp
+  obtain ⟨Q, _, _, _, hσ⟩ := hσ.exists_isMaximal_of_liesOver 𝔭
   let P : 𝔭.primesOver (𝓞 L) := Classical.choice inferInstance
   let _ : P.val.IsPrime := P.property.1
   let _ : P.val.LiesOver 𝔭 := P.property.2

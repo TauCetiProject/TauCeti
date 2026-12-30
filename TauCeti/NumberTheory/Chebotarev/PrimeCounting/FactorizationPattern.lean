@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Chebotarev.PrimeCounting.FrobeniusPrimeCount
 public import TauCeti.NumberTheory.NumberField.Frobenius.CycleType
+import TauCeti.FieldTheory.GaloisGroups.CycleTypes.Basic
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 
@@ -39,6 +40,9 @@ of number fields is `NumberField.Chebotarev.hasNaturalDensity_setOf_map_inertiaD
 
 ## References
 
+* Compare the prior formalization of `tendsto_card_primes_factorDegrees` in B. Braams,
+  [lean-POLY](https://github.com/bjbraams/lean-POLY), `POLY/Galois/Reduction.lean` and
+  `POLY/Galois/FrobeniusDensity.lean`. Here integral normalization also covers non-monic inputs.
 * M. Pohst, H. Zassenhaus, *Algorithmic Algebraic Number Theory*, Cambridge University Press 1989,
   p. 130.
 * V. V. Prasolov, *Polynomials*, Springer 2004, p. 218.
@@ -54,25 +58,6 @@ open scoped NumberField
 namespace NumberField.Chebotarev
 
 variable {f : ℤ[X]}
-
-open scoped Classical in
-/-- The elements of `Gal(f/ℚ)` with a given full cycle type on the roots of `f` in a splitting
-extension `E` are as many as the automorphisms of the splitting field of `f` with that full cycle
-type. -/
-private theorem natCard_setOf_fullCycleType_restrict_eq (g : ℚ[X])
-    (E : Type*) [Field E] [Algebra ℚ E] [Fact ((g.map (algebraMap ℚ E)).Splits)]
-    [Fact ((g.map (algebraMap ℚ g.SplittingField)).Splits)] (lam : Multiset ℕ) :
-    Nat.card {σ : g.SplittingField ≃ₐ[ℚ] g.SplittingField |
-        (Gal.galActionHom g g.SplittingField
-          (Gal.restrict g g.SplittingField σ)).fullCycleType = lam} =
-      Nat.card {σ : g.Gal // (Gal.galActionHom g E σ).fullCycleType = lam} := by
-  have : IsGalois ℚ g.SplittingField := {}
-  have hbij : Function.Bijective (Gal.restrict g g.SplittingField) :=
-    (Gal.restrict_surjective g g.SplittingField).bijective_of_nat_card_le <| by
-      rw [IsGaloisGroup.card_eq_finrank g.Gal ℚ g.SplittingField, IsGalois.card_aut_eq_finrank]
-  refine Nat.card_congr ((Equiv.ofBijective _ hbij).subtypeEquiv fun σ ↦ ?_)
-  rw [Equiv.ofBijective_apply, Gal.galActionHom_eq_permCongr g g.SplittingField E,
-    Equiv.Perm.fullCycleType_permCongr, Set.mem_ofPred_eq]
 
 open scoped Classical in
 /-- **The Frobenius density theorem.** Let `f` be an integer polynomial that is separable over `ℚ`,
@@ -94,10 +79,10 @@ theorem hasNaturalDensity_setOf_factorDegrees_eq (hsep : (f.map (Int.castRingHom
   have : IsGalois ℚ g.SplittingField := IsGalois.of_separable_splitting_field hsep
   have : Fact ((g.map (algebraMap ℚ g.SplittingField)).Splits) := ⟨SplittingField.splits g⟩
   set φ := (Gal.galActionHom g g.SplittingField).comp (Gal.restrict g g.SplittingField)
-  have hdens := hasNaturalDensity_setOf_exists_mem_frobeniusPrimeSet ℚ g.SplittingField
+  have hdens := hasNaturalDensity_biUnion_frobeniusPrimeSet_mk ℚ g.SplittingField
     (X := {σ | (φ σ).fullCycleType = lam}) fun σ hσ τ h ↦
       (Equiv.Perm.fullCycleType_eq_of_isConj (φ.map_isConj h)).symm.trans hσ
-  have hcard := natCard_setOf_fullCycleType_restrict_eq g E lam
+  have hcard := Gal.natCard_setOf_fullCycleType_restrict_eq g E g.SplittingField lam
   rw [Gal.card_of_separable hsep, ← IsGalois.card_aut_eq_finrank, ← hcard]
   -- The bad primes are the ramified ones and the divisors of the leading coefficient and of the
   -- discriminant.
@@ -124,6 +109,7 @@ theorem hasNaturalDensity_setOf_factorDegrees_eq (hsep : (f.map (Int.castRingHom
     have := Rat.HeightOneSpectrum.liesOver_span_absNorm v Q
     exact TauCeti.NumberField.fullCycleType_galActionHom_restrict_eq_factorDegrees hplc
       hsepp.squarefree Q ((Ideal.isArithFrobAt_ringOfIntegers_rat_iff σ Q).mp hσ)
+  simp only [Set.mem_symmDiff, Set.mem_iUnion, exists_prop] at hv
   rcases hv with ⟨⟨_, _, h⟩, hnot⟩ | ⟨⟨σ, hσ, hv⟩, hnot⟩
   · obtain ⟨σ, hσ⟩ := ConjClasses.mk_surjective (artinSymbol v.asIdeal hur)
     have hv := hσ ▸ mem_frobeniusPrimeSet_artinSymbol hur

@@ -34,8 +34,6 @@ and its relationship with irreducibility. Worked examples for `X ^ 5 - X - 1` ar
   sum of the factor degrees.
 * `Polynomial.factorDegrees_eq_map_natDegree_of_map_eq_prod`: compute the factor degrees from any
   factorization of the reduction into irreducibles.
-* `Polynomial.Monic.not_natCast_dvd_leadingCoeff`: no prime divides the leading coefficient of a
-  monic polynomial, the side condition of several results below.
 * `Polynomial.factorDegrees_integralNormalization`: at a prime not dividing the leading
   coefficient, a polynomial and its integral normalization have the same factor degrees.
 * `Polynomial.sum_factorDegrees_eq_natDegree_map`, `Polynomial.Monic.sum_factorDegrees`: the
@@ -133,12 +131,6 @@ theorem factorDegrees_eq_map_natDegree_of_map_eq_prod {f : ℤ[X]} {p : ℕ}
     f.factorDegrees p = s.map Polynomial.natDegree := by
   rw [factorDegrees_def, hfs, normalizedFactors_prod_eq s hs, Multiset.map_map]
   exact Multiset.map_congr rfl fun q _ ↦ Polynomial.natDegree_normalize
-
-/-- No prime number divides the leading coefficient of a monic integral polynomial. -/
-theorem Monic.not_natCast_dvd_leadingCoeff {f : ℤ[X]} (hf : f.Monic) (p : ℕ) [Fact p.Prime] :
-    ¬ (p : ℤ) ∣ f.leadingCoeff := by
-  rw [hf.leadingCoeff]
-  exact_mod_cast (Fact.out : p.Prime).not_dvd_one
 
 /-- At a prime not dividing the leading coefficient, a polynomial and its integral normalization
 have the same factor degrees. -/

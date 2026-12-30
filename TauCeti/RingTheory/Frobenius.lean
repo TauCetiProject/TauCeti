@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Frobenius
 
 import TauCeti.GroupTheory.GroupAction.Period
+import TauCeti.RingTheory.Ideal.GoingUp
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Invariant.Basic
 
@@ -196,6 +197,14 @@ theorem of_le {P : Ideal S} (H : IsArithFrobAt R σ Q) (hQP : Q ≤ P)
     (h : P.under R = Q.under R) : IsArithFrobAt R σ P := fun x ↦ by
   rw [h]
   exact hQP (H x)
+
+/-- A Frobenius element at an ideal over a maximal ideal is also a Frobenius element
+at a maximal ideal containing it over the same base ideal. -/
+theorem exists_isMaximal_of_liesOver (H : IsArithFrobAt R σ Q) (p : Ideal R)
+    [p.IsMaximal] [Q.LiesOver p] :
+    ∃ P : Ideal S, P.IsMaximal ∧ Q ≤ P ∧ P.LiesOver p ∧ IsArithFrobAt R σ P := by
+  obtain ⟨P, hP, hQP, heq⟩ := Ideal.exists_isMaximal_le_and_under_eq (Q.over_def p).symm
+  exact ⟨P, hP, hQP, ⟨heq.symm⟩, H.of_le hQP (heq.trans (Q.over_def p))⟩
 
 /-- **The Frobenius elements at `Q` form one coset of the inertia subgroup.** Given one arithmetic
 Frobenius `σ` at `Q`, an element `τ` is an arithmetic Frobenius at `Q` exactly when

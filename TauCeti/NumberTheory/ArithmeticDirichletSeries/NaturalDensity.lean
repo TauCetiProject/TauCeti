@@ -85,6 +85,11 @@ For the natural and Dirichlet densities of rational primes and the implication f
 Dirichlet density, see J.-P. Serre, *A Course in Arithmetic*, Chapter VI, §4.5. For Dirichlet
 density of prime ideals in number fields, see J. Neukirch, *Algebraic Number Theory*,
 Chapter VII, §13.
+
+Compare B. Braams, [lean-POLY](https://github.com/bjbraams/lean-POLY),
+`POLY/Galois/FrobeniusDensity.lean`, for an earlier formalization of
+`tendsto_card_filter_div_of_hasNaturalDensity`. The proof here uses
+`TauCeti.image_absNorm_primesLE_rat`.
 -/
 
 public section

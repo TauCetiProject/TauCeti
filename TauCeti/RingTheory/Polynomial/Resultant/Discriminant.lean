@@ -831,6 +831,12 @@ theorem squarefree_of_discr_ne_zero [IsDomain R] {f : R[X]} (hf : f.Monic) (hd :
   rw [hf.leadingCoeff, leadingCoeff_mul, leadingCoeff_mul, leadingCoeff_C, mul_assoc] at hlc
   exact isUnit_C.mpr (IsUnit.of_mul_eq_one _ hlc.symm)
 
+/-- No prime number divides the leading coefficient of a monic integral polynomial. -/
+theorem not_natCast_dvd_leadingCoeff {f : ℤ[X]} (hf : f.Monic) (p : ℕ) [Fact p.Prime] :
+    ¬ (p : ℤ) ∣ f.leadingCoeff := by
+  rw [hf.leadingCoeff]
+  exact_mod_cast (Fact.out : p.Prime).not_dvd_one
+
 /-- A monic integral polynomial has separable reduction modulo a prime exactly when that prime
 does not divide its discriminant. -/
 -- Tagged `@[simp high]` rather than `@[simp]`: at the default priority the general
@@ -840,8 +846,7 @@ does not divide its discriminant. -/
 theorem separable_map_zmod_iff_not_dvd_discr {f : ℤ[X]} (hf : f.Monic)
     (p : ℕ) [Fact p.Prime] :
     (f.map (Int.castRingHom (ZMod p))).Separable ↔ ¬ (p : ℤ) ∣ f.discr :=
-  f.separable_map_zmod_iff_not_dvd_discr p <| by
-    rw [hf.leadingCoeff]; exact_mod_cast (Fact.out : p.Prime).not_dvd_one
+  f.separable_map_zmod_iff_not_dvd_discr p (hf.not_natCast_dvd_leadingCoeff p)
 
 end Monic
 
