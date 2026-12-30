@@ -15,11 +15,17 @@ positive parts of the entries. When it is finite, `g` is bounded above by it, an
 many entries of `g` exceed any given positive threshold. The entries may be negative, and the
 family need not be summable in `ℝ`.
 
+For a nonnegative sequence, a bound on this sum is the same as a bound on all the partial sums in
+`ℝ`, so either form can be used to say that the total is at most a given constant.
+
 ## Main results
 
 * `ENNReal.bddAbove_range_of_tsum_ofReal_ne_top`: the family is bounded above.
 * `ENNReal.finite_setOf_lt_of_tsum_ofReal_ne_top`: its strict superlevel sets at positive
   thresholds are finite.
+* `ENNReal.tsum_ofReal_le_ofReal_iff_sum_range_le`: for a nonnegative sequence, the sum is at most
+  `c` exactly when every partial sum is (`ENNReal.tsum_ofReal_le_one_iff_sum_range_le_one` is the
+  case `c = 1`).
 -/
 
 public section
@@ -43,5 +49,19 @@ theorem finite_setOf_lt_of_tsum_ofReal_ne_top (h : ∑' x, ENNReal.ofReal (g x) 
     (ht : 0 < t) : {x | t < g x}.Finite :=
   (finite_const_le_of_tsum_ne_top h (ofReal_pos.2 ht).ne').subset
     fun _ hx ↦ ofReal_le_ofReal (le_of_lt hx)
+
+/-- For a nonnegative real sequence and `0 ≤ c`, the sum computed in `ℝ≥0∞` is at most `c` exactly
+when every partial sum is at most `c`. -/
+theorem tsum_ofReal_le_ofReal_iff_sum_range_le {u : ℕ → ℝ} (hu : ∀ i, 0 ≤ u i) {c : ℝ}
+    (hc : 0 ≤ c) :
+    ∑' i, ENNReal.ofReal (u i) ≤ ENNReal.ofReal c ↔ ∀ n, ∑ i ∈ Finset.range n, u i ≤ c := by
+  simp_rw [ENNReal.tsum_eq_iSup_nat, iSup_le_iff, ← ofReal_sum_of_nonneg fun i _ ↦ hu i,
+    ofReal_le_ofReal_iff hc]
+
+/-- For a nonnegative real sequence, the sum computed in `ℝ≥0∞` is at most one exactly when every
+partial sum is at most one. -/
+theorem tsum_ofReal_le_one_iff_sum_range_le_one {u : ℕ → ℝ} (hu : ∀ i, 0 ≤ u i) :
+    ∑' i, ENNReal.ofReal (u i) ≤ 1 ↔ ∀ n, ∑ i ∈ Finset.range n, u i ≤ 1 := by
+  simpa only [ofReal_one] using tsum_ofReal_le_ofReal_iff_sum_range_le hu zero_le_one
 
 end ENNReal

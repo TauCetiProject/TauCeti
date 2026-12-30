@@ -8,13 +8,13 @@ module
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 public import Mathlib.Topology.Algebra.InfiniteSum.Real
+-- Public: `ENNReal.tsum_ofReal_le_one_iff_sum_range_le_one` rewrites the domain of `rankMass`.
+public import TauCeti.Topology.Algebra.InfiniteSum.ENNReal.OfReal
 public import TauCeti.Topology.Order.DecreasingRearrangement.Measurable
 -- Proof-only: measurability of countable sums.
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
 -- Proof-only: rearrangement preserves the sum of the positive parts.
 import TauCeti.Analysis.Normed.Lp.DecreasingRearrangement
--- Proof-only: a finite sum of positive parts bounds a family and its superlevel sets.
-import TauCeti.Topology.Algebra.InfiniteSum.ENNReal.OfReal
 
 /-!
 # Mass partitions and ranking
@@ -34,8 +34,10 @@ the product topology and its Borel σ-algebra. It is a closed subset of the comp
 `∑ᵢ ENNReal.ofReal (w i)`, the sum of the positive parts, is at most one: it is the decreasing
 rearrangement `TauCeti.decreasingRearrangement w`, listing the positive entries of `w` by size with
 multiplicities and padded by zeros, and the mass partition `0` of pure dust outside this domain.
-Negative entries are ignored. For example, the masses of the blocks of a partition, listed by any
-countable index, are ranked into a mass partition.
+Negative entries are ignored. For a nonnegative sequence, in any order, the domain is the condition
+that every partial sum is at most one (`ENNReal.tsum_ofReal_le_one_iff_sum_range_le_one`). For
+example, the masses of the blocks of a partition, listed by any countable index, are ranked into a
+mass partition.
 
 ## Main declarations
 
@@ -94,9 +96,8 @@ theorem le_one (hs : IsMassPartition s) (i : ℕ) : s i ≤ 1 :=
   (hs.summable.le_tsum i fun j _ ↦ hs.nonneg j).trans hs.tsum_le_one
 
 /-- The total mass of a mass partition, computed in `ℝ≥0∞`, is at most one. -/
-theorem tsum_ofReal_le_one (hs : IsMassPartition s) : ∑' i, ENNReal.ofReal (s i) ≤ 1 := by
-  rw [← ENNReal.ofReal_tsum_of_nonneg hs.nonneg hs.summable, ENNReal.ofReal_le_one]
-  exact hs.tsum_le_one
+theorem tsum_ofReal_le_one (hs : IsMassPartition s) : ∑' i, ENNReal.ofReal (s i) ≤ 1 :=
+  (ENNReal.tsum_ofReal_le_one_iff_sum_range_le_one hs.nonneg).2 hs.sum_range_le_one
 
 /-- A nonincreasing nonnegative sequence whose total mass, computed in `ℝ≥0∞`, is at most one is a
 mass partition. -/
@@ -104,9 +105,7 @@ theorem of_tsum_ofReal_le_one (ha : Antitone s) (h₀ : ∀ i, 0 ≤ s i)
     (h : ∑' i, ENNReal.ofReal (s i) ≤ 1) : IsMassPartition s where
   antitone := ha
   nonneg := h₀
-  sum_range_le_one n := by
-    rw [← ENNReal.ofReal_le_one, ENNReal.ofReal_sum_of_nonneg fun i _ ↦ h₀ i]
-    exact (sum_le_tsum _).trans h
+  sum_range_le_one := (ENNReal.tsum_ofReal_le_one_iff_sum_range_le_one h₀).1 h
 
 end IsMassPartition
 
