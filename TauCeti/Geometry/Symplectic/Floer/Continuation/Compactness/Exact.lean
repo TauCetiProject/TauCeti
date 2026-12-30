@@ -204,6 +204,10 @@ private theorem cylinderFlow_apply (c : ℝ) (x : cylinders ω r G J Q) (z : ℝ
     (cylinderFlow ω r G J Q c x).val.2 z = x.val.2 (z + (c, 0)) := by
   simp [cylinderFlow]
 
+private theorem snd_cylinderFlow (c : ℝ) (x : cylinders ω r G J Q) :
+    (cylinderFlow ω r G J Q c x).val.2 = translationFlow ((1, 0) : ℝ × ℝ) c x.val.2 := by
+  rw [cylinderFlow, Flow.coe_restrict_apply, Flow.prod_apply]
+
 omit [NormedSpace ℝ V] in
 /-- The topology of the space of shifted cylinders is that of convergence of the shifts and locally
 uniform convergence of the maps after `f`. -/
@@ -221,13 +225,10 @@ private theorem isInducing_postcomp_cylinders (hQ : IsCompact Q) (hf : Continuou
 /-- The loops of a cylinder converge along `l` when its translates do. -/
 private theorem tendsto_of_tendsto_cylinderFlow {l : Filter ℝ} {x y : cylinders ω r G J Q}
     (h : Tendsto (fun c ↦ cylinderFlow ω r G J Q c x) l (𝓝 y)) (t : ℝ) :
-    Tendsto x.val.2 (l ×ˢ 𝓝 t) (𝓝 (y.val.2 (0, t))) := by
-  have h₁ : Tendsto (fun z : ℝ × ℝ ↦ ((cylinderFlow ω r G J Q z.1 x).val.2, ((0 : ℝ), z.2)))
-      (l ×ˢ 𝓝 t) (𝓝 (y.val.2, (0, t))) :=
-    ((((continuous_snd.comp continuous_subtypeVal).tendsto y).comp h).comp tendsto_fst).prodMk_nhds
-      (tendsto_const_nhds.prodMk_nhds tendsto_snd)
-  exact ((continuous_eval.tendsto (y.val.2, ((0 : ℝ), t))).comp h₁).congr fun z ↦ by
-    simp [cylinderFlow_apply]
+    Tendsto x.val.2 (l ×ˢ 𝓝 t) (𝓝 (y.val.2 (0, t))) :=
+  ContinuousMap.tendsto_of_tendsto_translationFlow (by
+    simpa only [comp_def, snd_cylinderFlow] using
+      ((continuous_snd.comp continuous_subtypeVal).tendsto y).comp h) t
 
 /-- The rest points of the translation flow are the cylinders over `±∞` that do not depend on
 `s`. -/
@@ -236,11 +237,8 @@ private theorem forall_cylinderFlow_eq_iff {x : cylinders ω r G J Q} :
       (x.val.1 = ⊥ ∨ x.val.1 = ⊤) ∧ ∀ s t, x.val.2 (s, t) = x.val.2 (0, t) := by
   rw [← EReal.forall_translationFlow_apply_eq_iff,
     ← ContinuousMap.forall_translationFlow_apply_eq_iff, ← forall_and]
-  have hsnd (c : ℝ) : (cylinderFlow ω r G J Q c x).val.2 =
-      translationFlow ((1, 0) : ℝ × ℝ) c x.val.2 := by
-    ext z
-    simp [cylinderFlow_apply]
-  simp only [Subtype.ext_iff, Prod.ext_iff, cylinderFlow_fst, hsnd, EReal.translationFlow_apply]
+  simp only [Subtype.ext_iff, Prod.ext_iff, cylinderFlow_fst, snd_cylinderFlow,
+    EReal.translationFlow_apply]
 
 /-! ### Compactness for data that converge on bounded windows -/
 
@@ -282,13 +280,8 @@ private theorem ConvergesOn.congr {K : ℝ × ℝ → M → ℝ} {u : ℕ → �
     have hev : v' =ᶠ[𝓝 z] v := hv.eventuallyEq_of_mem (hW.mem_nhds hz)
     have h' := h.isComplexLinearMap z hz
     rw [isComplexLinearMap_perturbedMFDeriv_zero_left_iff] at h' ⊢
-    rw [hev.mfderiv_eq]
-    have hz' := hv hz
-    revert h'
-    generalize mfderiv 𝓘(ℝ, ℝ × ℝ) I v z = D
-    revert D
-    rw [← hz']
-    exact fun D hD ↦ hD
+    rw [hev.mfderiv_eq, hv hz]
+    exact h'
 
 omit [NormedSpace ℝ V] in
 /-- Limits on open sets that cover the plane glue. -/
@@ -441,8 +434,8 @@ omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
 private theorem TendstoC1.cylinderFlow {x : ℕ → cylinders ω r G J Q} {y : cylinders ω r G J Q}
     (h : TendstoC1 x y) {o : ℕ → ℝ} {o₀ : ℝ} (ho : Tendsto o atTop (𝓝 o₀)) :
     TendstoC1 (fun n ↦ cylinderFlow ω r G J Q (o n) (x n)) (cylinderFlow ω r G J Q o₀ y) := by
-  refine ⟨((IsNondegenerate.cylinderFlow ω r G J Q).cont'.tendsto (o₀, y)).comp
-    (ho.prodMk_nhds h.1), fun p hp ↦ ?_⟩
+  refine ⟨(((IsNondegenerate.cylinderFlow ω r G J Q).continuous continuous_fst
+    continuous_snd).tendsto (o₀, y)).comp (ho.prodMk_nhds h.1), fun p hp ↦ ?_⟩
   have hcoe (c : ℝ) (w : cylinders ω r G J Q) :
       fderiv ℝ (extChartAt I p ∘ (IsNondegenerate.cylinderFlow ω r G J Q c w).val.2) =
         fun z ↦ fderiv ℝ (extChartAt I p ∘ w.val.2) (z + (c, 0)) := by
@@ -565,6 +558,9 @@ private theorem IsHomotopyData.continuous_action (h : IsHomotopyData ω α r G J
 /-- The sigmoid function on `[-∞, ∞]`, with the values `0` and `1` at `∓∞`. -/
 private noncomputable def sigmoidExt : EReal → ℝ := EReal.rec 0 Real.sigmoid 1
 
+private theorem sigmoidExt_coe (x : ℝ) : sigmoidExt x = Real.sigmoid x :=
+  rfl
+
 private theorem continuous_sigmoidExt : Continuous sigmoidExt :=
   EReal.continuous_rec continuous_sigmoid Real.tendsto_sigmoid_atBot
     Real.tendsto_sigmoid_atTop
@@ -579,6 +575,7 @@ private theorem contDiff_sigmoidExt_add (σ : EReal) :
   induction σ with
   | bot => simpa using contDiff_const
   | coe c =>
+    simp only [← EReal.coe_add, sigmoidExt_coe]
     exact (contDiff_sigmoid.of_le (by simp)).comp (contDiff_fst.add contDiff_const)
   | top => simpa using contDiff_const
 
@@ -600,7 +597,7 @@ private theorem fderiv_tilted_nonneg {m : ℝ}
   | coe c =>
     have h := hm (z + (c, 0)) (by simpa using hz) p hp
     rw [← fderiv_comp_add_right] at h
-    exact h
+    simpa only [tilted, shiftPoint_coe, ← EReal.coe_add, sigmoidExt_coe, Prod.fst_add] using h
   | top =>
     simp only [tilted, shiftPoint_top, EReal.coe_add_top]
     exact (fderiv_cylindrical_apply_stdComplexLineReal
@@ -767,8 +764,9 @@ private theorem IsHomotopyData.cylinderFlow_eq_of_forall_eq (h : IsHomotopyData 
     have h₀ := hx 0
     have h₁ := hx 1
     simp only [cylinderFlow_fst, ← hs, ← EReal.coe_add] at hle h₀ h₁
-    have hlt : sigmoidExt ((s + 0 : ℝ) : EReal) < sigmoidExt ((s + 1 : ℝ) : EReal) :=
-      Real.sigmoid_strictMono (by simp)
+    have hlt : sigmoidExt ((s + 0 : ℝ) : EReal) < sigmoidExt ((s + 1 : ℝ) : EReal) := by
+      rw [sigmoidExt_coe, sigmoidExt_coe]
+      exact Real.sigmoid_strictMono (by simp)
     linarith
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
@@ -842,11 +840,10 @@ private theorem fst_of_mem_unstableSet_inter_stableSet {x y y' : cylinders ω r 
     simp only [EReal.bot_add, tendsto_const_nhds_iff] at h₀ h₁
     exact .inl ⟨rfl, h₀.symm, h₁.symm⟩
   | coe s =>
-    simp only [← EReal.coe_add] at h₀ h₁
-    exact .inr (.inl ⟨⟨s, rfl⟩, tendsto_nhds_unique h₀
-      (EReal.tendsto_coe_atBot.comp (tendsto_atBot_add_const_left _ s tendsto_id)),
-      tendsto_nhds_unique h₁
-        (EReal.tendsto_coe_atTop.comp (tendsto_atTop_add_const_left _ s tendsto_id))⟩)
+    have h₀' := EReal.tendsto_translationFlow_atBot s
+    have h₁' := EReal.tendsto_translationFlow_atTop s
+    simp only [EReal.translationFlow_apply] at h₀' h₁'
+    exact .inr (.inl ⟨⟨s, rfl⟩, tendsto_nhds_unique h₀ h₀', tendsto_nhds_unique h₁ h₁'⟩)
   | top =>
     simp only [EReal.top_add_coe, tendsto_const_nhds_iff] at h₀ h₁
     exact .inr (.inr ⟨rfl, h₀.symm, h₁.symm⟩)
@@ -912,10 +909,8 @@ private theorem exists_mem_unstableSet_inter_stableSet [CompactSpace (cylinders 
     ∃ p q : cylinders ω r G J Q,
       (p.val.1 = ⊥ ∧ ∀ z, p.val.2 z = x₀ z.2) ∧ (q.val.1 = ⊤ ∧ ∀ z, q.val.2 z = x₁ z.2) ∧
         x ∈ (cylinderFlow ω r G J Q).unstableSet p ∩ (cylinderFlow ω r G J Q).stableSet q := by
-  obtain ⟨p, hp, hup⟩ := Flow.exists_tendsto_atBot_of_finite hf (hanti x) hrest hfin
-  obtain ⟨q, hq, huq⟩ := Flow.exists_tendsto_atTop_of_finite hf (hanti x) hrest hfin
-  have hmem : x ∈ (cylinderFlow ω r G J Q).unstableSet p ∩ (cylinderFlow ω r G J Q).stableSet q :=
-    ⟨Flow.mem_unstableSet.2 hup, Flow.mem_stableSet.2 huq⟩
+  obtain ⟨p, q, hp, hq, hmem⟩ :=
+    Flow.exists_mem_unstableSet_inter_stableSet_of_finite hf (hanti x) hrest hfin
   have hfst : p.val.1 = ⊥ ∧ q.val.1 = ⊤ := by
     rcases fst_of_mem_unstableSet_inter_stableSet hmem with h | h | h
     · simp [hx] at h
@@ -923,11 +918,11 @@ private theorem exists_mem_unstableSet_inter_stableSet [CompactSpace (cylinders 
     · simp [hx] at h
   refine ⟨p, q, ⟨hfst.1, fun z ↦ ?_⟩, ⟨hfst.2, fun z ↦ ?_⟩, hmem⟩
   · exact ((forall_cylinderFlow_eq_iff.1 hp).2 z.1 z.2).trans (tendsto_nhds_unique
-      ((tendsto_of_tendsto_cylinderFlow hup z.2).comp (tendsto_id.prodMk tendsto_const_nhds))
-      (hx₀ z.2))
+      ((tendsto_of_tendsto_cylinderFlow (Flow.mem_unstableSet.1 hmem.1) z.2).comp
+        (tendsto_id.prodMk tendsto_const_nhds)) (hx₀ z.2))
   · exact ((forall_cylinderFlow_eq_iff.1 hq).2 z.1 z.2).trans (tendsto_nhds_unique
-      ((tendsto_of_tendsto_cylinderFlow huq z.2).comp (tendsto_id.prodMk tendsto_const_nhds))
-      (hx₁ z.2))
+      ((tendsto_of_tendsto_cylinderFlow (Flow.mem_stableSet.1 hmem.2) z.2).comp
+        (tendsto_id.prodMk tendsto_const_nhds)) (hx₁ z.2))
 
 /-- **Convergence of cylinders at shift `0` to a broken orbit of the translation flow**, with the
 level at a finite shift normalised to shift `0`. -/
@@ -985,9 +980,9 @@ private theorem IsHomotopyData.exists_subseq_brokenOrbit (h : IsHomotopyData ω 
   · simp [cylinderFlow_fst, hgle j hj]
   · rw [cylinderFlow_fst, hs, ← EReal.coe_add, add_neg_cancel, EReal.coe_zero]
   · simp [cylinderFlow_fst, hggt j hj]
-  · refine (((cylinderFlow ω r G J Q).cont'.tendsto (-s, g j)).comp
-      (hτ.neg.prodMk_nhds (hconv j))).congr fun n ↦ ?_
-    change cylinderFlow ω r G J Q (-τ j₀ n) (cylinderFlow ω r G J Q (τ j n) (v (φ n))) = _
+  · refine ((((cylinderFlow ω r G J Q).continuous continuous_fst continuous_snd).tendsto
+      (-s, g j)).comp (hτ.neg.prodMk_nhds (hconv j))).congr fun n ↦ ?_
+    simp only [comp_apply]
     rw [← Flow.map_add, neg_add_eq_sub]
   · simpa only [sub_sub_sub_cancel_right] using hdiv j
   · have h' := (hlt j).1.trans (hlt j).2
@@ -1058,9 +1053,10 @@ private theorem apply_clamp_of_ends {X : Type*} {D : ℝ × ℝ → X} {D₀ D�
     (hD₀ : ∀ s ≤ a, ∀ t, D (s, t) = D₀ t) (hD₁ : ∀ s ≥ b, ∀ t, D (s, t) = D₁ t)
     (ha : -r ≤ a) (hb : b ≤ r) (s t : ℝ) : D (EReal.clamp r s, t) = D (s, t) := by
   rw [EReal.clamp_coe]
-  exact congrFun (IccExtend_eq_self (neg_le_self r.coe_nonneg) (fun s ↦ D (s, t))
+  have h := congrFun (IccExtend_eq_self (neg_le_self r.coe_nonneg) (fun s ↦ D (s, t))
     (fun s hs ↦ (hD₀ s (hs.le.trans ha) t).trans (hD₀ _ ha t).symm)
     fun s hs ↦ (hD₁ s (hb.trans hs.le) t).trans (hD₁ _ hb t).symm) s
+  rwa [IccExtend_apply] at h
 
 omit [I.Boundaryless] [T2Space M] in
 /-- A homotopy between data `(H₀, J₀)` and `(H₁, J₁)` satisfies the standing hypotheses for some
@@ -1111,14 +1107,13 @@ private theorem IsHomotopyData.tendsto_translates (h : IsHomotopyData ω α r G 
         (fderiv ℝ (extChartAt I p ∘ y.val.2)) atTop (y.val.2 ⁻¹' (extChartAt I p).source) := by
   have hcoe (n : ℕ) : ⇑(cylinderFlow ω r G J Q (o n) (x n)).val.2 =
       fun z ↦ (x n).val.2 (z + (o n, 0)) := funext fun z ↦ cylinderFlow_apply (o n) (x n) z
-  refine ⟨?_, fun z ↦ ?_, fun p hp ↦ by simpa only [hcoe] using (h.tendstoC1 hy).2 p hp⟩
-  · have h' := ContinuousMap.tendsto_iff_tendstoLocallyUniformly.1
-      ((((ContinuousMap.continuous_postcomp ⟨e, he⟩).comp
-        (continuous_snd.comp continuous_subtypeVal)).tendsto _).comp hy)
-    simpa only [comp_def, ContinuousMap.coe_comp, ContinuousMap.coe_mk, hcoe] using h'
-  · have h' := (((continuous_eval_const z).comp
-      (continuous_snd.comp continuous_subtypeVal)).tendsto y).comp hy
-    simpa only [comp_def, hcoe] using h'
+  have hy' : Tendsto (fun n ↦ translationFlow ((1, 0) : ℝ × ℝ) (o n) (x n).val.2) atTop
+      (𝓝 y.val.2) := by
+    simpa only [comp_def, snd_cylinderFlow] using
+      ((continuous_snd.comp continuous_subtypeVal).tendsto y).comp hy
+  exact ⟨ContinuousMap.tendstoLocallyUniformly_comp_of_tendsto_translationFlow hy' he,
+    ContinuousMap.tendsto_apply_add_of_tendsto_translationFlow hy',
+    fun p hp ↦ by simpa only [hcoe] using (h.tendstoC1 hy).2 p hp⟩
 
 /-- **Continuation cylinders in a compact subset of an exact manifold converge to broken
 trajectories.** Let `ω = dα` be a nondegenerate exact two-form on `M` and let `Q ⊆ M` be compact.

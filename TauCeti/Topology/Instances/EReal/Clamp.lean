@@ -29,7 +29,7 @@ extended-real functions to statements on real functions.
 
 * `EReal.clamp_mem_Icc`, `EReal.clamp_top`, `EReal.clamp_bot`: the truncation lies in `[-r, r]`,
   and it is `r` at `⊤` and `-r` at `⊥`.
-* `EReal.clamp_of_le_neg`, `EReal.clamp_of_le`: it is `-r` on `[-∞, -r]` and `r` on `[r, ∞]`.
+* `EReal.clamp_of_le_neg`, `EReal.clamp_of_coe_le`: it is `-r` on `[-∞, -r]` and `r` on `[r, ∞]`.
 * `EReal.monotone_clamp`, `EReal.continuous_clamp`: truncation is monotone and continuous.
 * `EReal.tendsto_clamp`: the truncations of `x` converge to `x`.
 * `EReal.eventually_forall_clamp_coe_add_eq`: if `τ` tends to `±∞`, then the truncations of `s + τ`
@@ -89,7 +89,7 @@ theorem clamp_of_le_neg {r : ℝ≥0} {x : EReal} (h : x ≤ ((-r : ℝ) : EReal
   rw [clamp, projIcc_of_le_left _ h, EReal.toReal_coe]
 
 /-- The truncation is `r` on `[r, ∞]`. -/
-theorem clamp_of_le {r : ℝ≥0} {x : EReal} (h : ((r : ℝ) : EReal) ≤ x) : clamp r x = r := by
+theorem clamp_of_coe_le {r : ℝ≥0} {x : EReal} (h : ((r : ℝ) : EReal) ≤ x) : clamp r x = r := by
   rw [clamp, projIcc_of_right_le _ h, EReal.toReal_coe]
 
 theorem monotone_clamp (r : ℝ≥0) : Monotone (clamp r) := fun x y hxy ↦ by
@@ -124,7 +124,7 @@ theorem eventually_forall_clamp_coe_add_eq {ι : Type*} {l : Filter ι} {τ : ι
     rw [← EReal.coe_add, add_sub_cancel]
   · filter_upwards [hτ.eventually (Ioi_mem_nhds (EReal.coe_lt_top (r + A)))] with i hi s hs
     rw [clamp_top]
-    refine clamp_of_le (Eq.trans_le ?_ (add_le_add (EReal.coe_le_coe (abs_lt.1 hs).1.le) hi.le))
+    refine clamp_of_coe_le (Eq.trans_le ?_ (add_le_add (EReal.coe_le_coe (abs_lt.1 hs).1.le) hi.le))
     rw [← EReal.coe_add, neg_add_cancel_comm_assoc]
 
 /-- Truncation does not increase the length of the interval from `x` to `y`. -/

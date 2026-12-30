@@ -15,7 +15,7 @@ The real line acts on `EReal = [-∞, ∞]` by translation: time `t` moves `x` t
 flow of `ℝ` on a compact space (`EReal.translationFlow`), the two-point compactification of the
 translation flow of `ℝ`. Its rest points are `⊥` and `⊤`
 (`EReal.forall_translationFlow_apply_eq_iff`), and the orbit of every real number runs from `⊥` to
-`⊤`.
+`⊤` (`EReal.tendsto_translationFlow_atBot`, `EReal.tendsto_translationFlow_atTop`).
 
 ## Main definitions
 
@@ -24,11 +24,15 @@ translation flow of `ℝ`. Its rest points are `⊥` and `⊤`
 ## Main results
 
 * `EReal.forall_translationFlow_apply_eq_iff`: the rest points are `⊥` and `⊤`.
+* `EReal.tendsto_translationFlow_atBot`, `EReal.tendsto_translationFlow_atTop`: the orbit of a real
+  number tends to `⊥` in backward time and to `⊤` in forward time.
 -/
 
 public section
 
 noncomputable section
+
+open Filter Topology
 
 namespace EReal
 
@@ -51,6 +55,22 @@ def translationFlow : Flow ℝ EReal where
 @[simp]
 theorem translationFlow_apply (t : ℝ) (x : EReal) : translationFlow t x = x + t :=
   (rfl)
+
+/-- The translation flow moves a real number `x` to the real number `x + t`. -/
+theorem translationFlow_coe (t x : ℝ) : translationFlow t (x : EReal) = ((x + t : ℝ) : EReal) := by
+  rw [translationFlow_apply, EReal.coe_add]
+
+/-- The orbit of a real number under the translation flow tends to `⊥` in backward time. -/
+theorem tendsto_translationFlow_atBot (x : ℝ) :
+    Tendsto (fun t ↦ translationFlow t (x : EReal)) atBot (𝓝 ⊥) := by
+  simp only [translationFlow_coe]
+  exact EReal.tendsto_coe_atBot.comp (tendsto_atBot_add_const_left _ x tendsto_id)
+
+/-- The orbit of a real number under the translation flow tends to `⊤` in forward time. -/
+theorem tendsto_translationFlow_atTop (x : ℝ) :
+    Tendsto (fun t ↦ translationFlow t (x : EReal)) atTop (𝓝 ⊤) := by
+  simp only [translationFlow_coe]
+  exact EReal.tendsto_coe_atTop.comp (tendsto_atTop_add_const_left _ x tendsto_id)
 
 /-- The rest points of the translation flow on `EReal` are `⊥` and `⊤`. -/
 theorem forall_translationFlow_apply_eq_iff {x : EReal} :
