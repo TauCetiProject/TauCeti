@@ -38,8 +38,8 @@ infinity, used when the moment method and the resolvent method are compared for 
   moments about `c`, for a measure concentrated on `|x - c| ≤ R` and `R < |z - c|`.
 * `MeasureTheory.tendsto_resolventTransform_cobounded`: the resolvent transform of a finite measure
   concentrated on `[-r, r]` tends to `0` at infinity.
-* `MeasureTheory.tendsto_mul_integral_inv_sub_mul_cobounded`: for such a measure and an integrable
-  `f`, `z ∫ (z - x)⁻¹ f(x) dμ(x)` tends to `∫ f dμ` at infinity.
+* `MeasureTheory.tendsto_mul_integral_inv_sub_mul_cobounded`: for such a measure and any `f`,
+  `z ∫ (z - x)⁻¹ f(x) dμ(x)` tends to `∫ f dμ` at infinity.
 * `MeasureTheory.resolventTransform_add_sum_eq`: the exact expansion, with integral remainder.
 * `MeasureTheory.resolventTransform_withDensity_pow` identifies the scaled remainder with the
   transform of `xʳ dμ` when `xʳ` is nonnegative almost everywhere.
@@ -135,12 +135,28 @@ theorem tendsto_resolventTransform_cobounded [IsFiniteMeasure μ] {r : ℝ}
   rwa [Complex.norm_real, Real.norm_eq_abs]
 
 /-- **Leading term at infinity of a weighted Cauchy integral.** If a measure `μ` on `ℝ` is
-concentrated on `[-r, r]` and `f` is integrable, then `z ∫ (z - x)⁻¹ f(x) dμ(x) → ∫ f dμ` as
-`|z| → ∞` in `ℝ` or `ℂ`. -/
+concentrated on `[-r, r]`, then `z ∫ (z - x)⁻¹ f(x) dμ(x) → ∫ f dμ` as `|z| → ∞` in `ℝ` or `ℂ`. If
+`f` is not integrable, both integrals are `0` for large `z`. -/
 theorem tendsto_mul_integral_inv_sub_mul_cobounded {𝕜 : Type*} [RCLike 𝕜] {r : ℝ}
-    (hμ : ∀ᵐ x ∂μ, |x| ≤ r) {f : ℝ → 𝕜} (hf : Integrable f μ) :
+    (hμ : ∀ᵐ x ∂μ, |x| ≤ r) (f : ℝ → 𝕜) :
     Tendsto (fun z : 𝕜 ↦ z * ∫ x : ℝ, (z - (x : 𝕜))⁻¹ * f x ∂μ) (Bornology.cobounded 𝕜)
       (𝓝 (∫ x, f x ∂μ)) := by
+  by_cases hf : Integrable f μ
+  swap
+  · -- `f` is the integrand times the bounded function `z - x`, so neither is integrable
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [tendsto_norm_cobounded_atTop.eventually_gt_atTop r] with z hz
+    rw [integral_undef hf, integral_undef, mul_zero]
+    refine fun h ↦ hf ((h.bdd_mul (c := ‖z‖ + r) (f := fun x : ℝ ↦ z - (x : 𝕜))
+      (by fun_prop) ?_).congr ?_)
+    · filter_upwards [hμ] with x hx
+      refine (norm_sub_le _ _).trans ?_
+      rw [RCLike.norm_ofReal]
+      gcongr
+    · filter_upwards [hμ] with x hx
+      refine mul_inv_cancel_left₀ (sub_ne_zero.2 ?_) _
+      rintro rfl
+      exact hz.not_ge (by rwa [RCLike.norm_ofReal])
   simp_rw [← integral_const_mul]
   refine tendsto_integral_filter_of_dominated_convergence (fun x ↦ 2 * ‖f x‖)
     (.of_forall fun z ↦ ?_) ?_ (hf.norm.const_mul 2) (ae_of_all _ fun x ↦ ?_)

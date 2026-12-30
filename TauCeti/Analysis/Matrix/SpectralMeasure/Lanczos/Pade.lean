@@ -110,8 +110,7 @@ theorem star_dotProduct_inv_sub_smul_one_mulVec_add_convs (hA : A.IsHermitian) (
     ← MeasureTheory.integral_const_mul]
   congr 2
   ext x
-  rw [← RCLike.algebraMap_eq_ofReal, aeval_algebraMap_apply_eq_algebraMap_eval,
-    RCLike.algebraMap_eq_ofReal, RCLike.norm_ofReal, sq_abs, RCLike.real_smul_eq_coe_mul]
+  rw [aeval_ofReal, RCLike.norm_ofReal, sq_abs, RCLike.real_smul_eq_coe_mul]
   push_cast
   ring
 

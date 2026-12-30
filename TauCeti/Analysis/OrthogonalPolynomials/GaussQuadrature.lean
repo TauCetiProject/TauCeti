@@ -258,8 +258,7 @@ theorem integral_inv_sub_sub_sum_christoffelNumber_div_of_le_encard {𝕜 : Type
   -- `P = p_n / p_n(c)` has `P² = 1 + (X − c) s` with `deg s < 2n`, and `s(x_i) = −(x_i − c)⁻¹`.
   set P : 𝕜[X] := C (aeval c (monic μ n))⁻¹ * (monic μ n).map (algebraMap ℝ 𝕜) with hP
   have hPe (x : ℝ) : P.eval (x : 𝕜) = (((monic μ n).eval x : ℝ) : 𝕜) / aeval c (monic μ n) := by
-    rw [hP, eval_C_mul, inv_mul_eq_div, ← RCLike.algebraMap_eq_ofReal, eval_map_algebraMap,
-      aeval_algebraMap_apply_eq_algebraMap_eval, RCLike.algebraMap_eq_ofReal]
+    rw [hP, eval_C_mul, inv_mul_eq_div, eval_map_algebraMap, aeval_ofReal]
   have hPc : P.eval c = 1 := by
     rw [hP, eval_C_mul, eval_map_algebraMap, inv_mul_cancel₀ hc]
   have hPdeg : P.natDegree ≤ n :=

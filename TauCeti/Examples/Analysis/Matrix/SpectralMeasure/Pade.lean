@@ -71,8 +71,8 @@ theorem coeff_four_residual :
     PowerSeries.coeff 4 (PowerSeries.mk (fun j ↦ (1 + 2 ^ j + 4 ^ j : ℝ)) *
         ((1 - C (36 / 7) * X + C 5 * X ^ 2 : ℝ[X]) : PowerSeries ℝ) -
       ((C 3 * (1 - C (59 / 21) * X) : ℝ[X]) : PowerSeries ℝ)) = 18 / 7 := by
-  have h := coeff_moment_mul_reverse_monic_of_le_encard integrable_pow two_le_encard_support
-  rw [one_add_one_eq_two, reverse_monic_two, reverse_corecursive_two, measureReal_univ,
+  have h := coeff_moment_mul_reverse_monic_sub integrable_pow 2
+  rw [reverse_monic_two, reverse_corecursive_two, measureReal_univ,
     normSq_monic_two] at h
   simpa only [integral_pow, Nat.reduceMul] using h
 
