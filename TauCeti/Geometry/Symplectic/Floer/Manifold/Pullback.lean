@@ -51,7 +51,7 @@ versions of the identities in `TauCeti.Geometry.Symplectic.Floer.Pullback`.
   derivative, and the energy density, the area density and the curvature as two-forms on the
   domain. Consequently holomorphic changes of coordinates preserve the Floer equation
   (`SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_perturbationPullback`); for the exchange
-  `w ↦ 1 - w`, see `TauCeti.Geometry.Symplectic.Floer.Manifold.Exchange`.
+  `w ↦ 1 - w`, see `TauCeti.Geometry.Symplectic.Floer.Manifold.Reflection`.
 * `SmoothTwoForm.integral_floerEnergyDensity_image`,
   `SmoothTwoForm.integral_eval₂_mfderiv_stdComplexLine_image`,
   `SmoothTwoForm.integral_hamiltonianCurvature_image`,
