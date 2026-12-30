@@ -13,7 +13,9 @@ public import TauCeti.Combinatorics.TopologicalCombinatorics.Owners
 
 `leastNonzeroLabel x` is the least index `i` with `x i ≠ 0`, and the last index `Fin.last n` if
 `x = 0`. On the grid `simplexGrid n N` with `N > 0` this is a Sperner labelling, so Sperner
-labellings exist exactly for `N > 0` (`exists_isSpernerLabelling_iff`).
+labellings exist exactly for `N > 0` (`exists_isSpernerLabelling_iff`). For nonnegative coordinates
+the label is the least index of a positive coordinate, and it is at most `j < n` exactly when the
+partial sum `x₀ + ⋯ + xⱼ` is positive (`leastNonzeroLabel_le_castSucc_iff_prefixSum`).
 
 By Sperner's lemma every Sperner labelling has an odd number of fully labelled cells. For `N > 0`
 the labelling by the least nonzero coordinate has exactly one
@@ -56,6 +58,24 @@ theorem leastNonzeroLabel_eq_iff {x : Fin (n + 1) → ℤ} {i : Fin (n + 1)} :
 theorem leastNonzeroLabel_eq_last_iff {x : Fin (n + 1) → ℤ} :
     leastNonzeroLabel x = Fin.last n ↔ ∀ i ≠ Fin.last n, x i = 0 := by
   simp [leastNonzeroLabel_eq_iff, Fin.lt_last_iff_ne_last]
+
+/-- The label of `x` is at most `j < n` exactly when some coordinate of `x` up to `j` is nonzero. -/
+theorem leastNonzeroLabel_le_castSucc_iff {x : Fin (n + 1) → ℤ} {j : Fin n} :
+    leastNonzeroLabel x ≤ j.castSucc ↔ ∃ i ≤ j.castSucc, x i ≠ 0 := by
+  rw [leastNonzeroLabel, Fin.find_le_iff]
+  refine exists_congr fun i => and_congr_right fun hi => ?_
+  simp [(hi.trans_lt (Fin.castSucc_lt_last j)).ne]
+
+/-- For a vector whose coordinates up to `j < n` are nonnegative, the label is at most `j` exactly
+when the partial sum `x₀ + ⋯ + xⱼ` is positive. -/
+theorem leastNonzeroLabel_le_castSucc_iff_prefixSum {x : Fin (n + 1) → ℤ} {j : Fin n}
+    (hx : ∀ i ≤ j.castSucc, 0 ≤ x i) :
+    leastNonzeroLabel x ≤ j.castSucc ↔ 0 < prefixSum (j.val + 1) x := by
+  have h := prefixSum_val_add_one_eq_sum_Iic x j.castSucc
+  rw [Fin.val_castSucc] at h
+  rw [leastNonzeroLabel_le_castSucc_iff, h, sum_pos_iff_of_nonneg fun i hi => hx i (mem_Iic.1 hi)]
+  simp only [mem_Iic]
+  exact exists_congr fun i => and_congr_right fun hi => (hx i hi).lt_iff_ne'.symm
 
 /-- The label of the zero vector is the last index. -/
 @[simp] theorem leastNonzeroLabel_zero : leastNonzeroLabel (0 : Fin (n + 1) → ℤ) = Fin.last n := by
