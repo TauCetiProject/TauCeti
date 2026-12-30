@@ -161,8 +161,9 @@ theorem exists_enorm_le_mul_sum_eLpNorm_iteratedCovariantDerivative :
       ‖w‖ₑ ≤ C * ∑ j ∈ Finset.range (m + 1),
         eLpNorm (fun x ↦ ‖iteratedCovariantDerivative covT cov j σ x‖) p ν :=
   let ⟨C, hC⟩ := exists_enorm_le_mul_sum_eLpNorm_of_represents covT cov A μ p hν m
-  ⟨C, fun w _ hw hσ ↦ hC w _ fun _ _ ↦
-    represents_iteratedCovariantDerivativeSobolevL covT cov _ hw hσ⟩
+  ⟨C, fun w _ hw hσ ↦ hC w _ fun j hj ↦
+    represents_iteratedCovariantDerivativeSobolevL covT cov _ hw
+      (hσ.of_le (by exact_mod_cast (by omega : 0 + j ≤ m)))⟩
 
 /-- **The covariant derivatives of a `Cᵐ` section are bounded by its Sobolev norm.** There is `C`
 with `∑_{j ≤ m} ‖ |∇ʲσ| ‖_{Lᵖ(M, ν)} ≤ C ‖σ‖_{W^{m,p}}` for every `Cᵐ` section `σ` of `V`, regarded
@@ -173,7 +174,8 @@ theorem exists_sum_eLpNorm_iteratedCovariantDerivative_le_mul_enorm :
       ∑ j ∈ Finset.range (m + 1),
         eLpNorm (fun x ↦ ‖iteratedCovariantDerivative covT cov j σ x‖) p ν ≤ C * ‖w‖ₑ :=
   let ⟨C, hC⟩ := exists_sum_eLpNorm_le_mul_enorm_of_represents covT cov A μ p hν m
-  ⟨C, fun w _ hw hσ ↦ hC w _ fun _ _ ↦
-    represents_iteratedCovariantDerivativeSobolevL covT cov _ hw hσ⟩
+  ⟨C, fun w _ hw hσ ↦ hC w _ fun j hj ↦
+    represents_iteratedCovariantDerivativeSobolevL covT cov _ hw
+      (hσ.of_le (by exact_mod_cast (by omega : 0 + j ≤ m)))⟩
 
 end CovariantDerivative

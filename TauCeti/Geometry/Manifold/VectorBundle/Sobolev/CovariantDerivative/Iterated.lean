@@ -55,7 +55,7 @@ for all `j` at once, reduces to `k = 0`.
 
 * `CovariantDerivative.represents_totalCovariantDerivativeSobolevL`,
   `CovariantDerivative.represents_iteratedCovariantDerivativeSobolevL`: agreement with the classical
-  covariant derivatives on sections of class `C^{k+1}` and `Cᵐ`.
+  covariant derivatives on sections of class `C^{k+1}` and `C^{k+j}`.
 * `CovariantDerivative.lowerOrderL_iteratedCovariantDerivativeSobolevL`,
   `CovariantDerivative.orderInclusionL_iteratedCovariantDerivativeSobolevL`,
   `CovariantDerivative.iteratedCovariantDerivativeSobolevL_orderInclusionL`: independence of the
@@ -258,11 +258,13 @@ theorem iteratedCovariantDerivativeSobolevL_orderInclusionL {j k l m : ℕ} (h :
       SectionChartData.orderInclusionL_orderInclusionL]
   | succ j ih => simp only [iteratedCovariantDerivativeSobolevL_succ_apply, ih]
 
-/-- **Agreement with the classical iterated covariant derivatives.** If a `Cᵐ` section `σ`
-represents `w ∈ W^{m,p}(V)`, then `∇ʲσ` represents `∇ʲw` for every `j ≤ m`. -/
+/-- **Agreement with the classical iterated covariant derivatives.** If a section `σ` of class
+`C^{k+j}` represents `w ∈ W^{m,p}(V)`, where `k + j ≤ m`, then `∇ʲσ` represents `∇ʲw` in
+`W^{k,p}(Mult^j(TM, V))`. -/
 theorem represents_iteratedCovariantDerivativeSobolevL {j k m : ℕ} (h : k + j ≤ m)
     {w : SobolevSection A μ p m} {σ : ∀ x, V x} (hw : w.Represents σ)
-    (hσ : ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) m fun x ↦ TotalSpace.mk' F x (σ x)) :
+    (hσ : ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (k + j : ℕ)
+      fun x ↦ TotalSpace.mk' F x (σ x)) :
     (iteratedCovariantDerivativeSobolevL covT cov A μ p j h w).Represents
       (iteratedCovariantDerivative covT cov j σ) := by
   induction j generalizing k with
@@ -273,11 +275,11 @@ theorem represents_iteratedCovariantDerivativeSobolevL {j k m : ℕ} (h : k + j 
   | succ j ih =>
     have hn (l : ℕ) : (l : WithTop ℕ∞) ≤ (∞ : WithTop ℕ∞) := mod_cast le_top
     rw [iteratedCovariantDerivativeSobolevL_succ_apply, iteratedCovariantDerivative_succ]
-    refine represents_totalCovariantDerivativeSobolevL covT cov (ih (by omega)) ?_
+    rw [show k + (j + 1) = k + 1 + j by omega] at hσ
+    refine represents_totalCovariantDerivativeSobolevL covT cov (ih (by omega) hσ) ?_
     exact (memHolderSection_exponent_zero_iff_contMDiff (hn _)).1 <|
       memHolderSection_iteratedCovariantDerivative (A := A) covT cov zero_le_one <|
-        (memHolderSection_exponent_zero_iff_contMDiff (hn _)).2 <|
-          hσ.of_le (by exact_mod_cast (by omega : k + 1 + j ≤ m))
+        (memHolderSection_exponent_zero_iff_contMDiff (hn _)).2 hσ
 
 /-! ### The iterated connection norm -/
 
