@@ -11,10 +11,10 @@ public import TauCeti.Analysis.InnerProductSpace.BorelCalculus.Basic
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Map
 public import TauCeti.Analysis.VonNeumannAlgebra.NormalFunctional.CompletelyAdditive
 public import TauCeti.Analysis.VonNeumannAlgebra.Projection.Orthomodular
+public import TauCeti.Order.Orthomodular.Probability
 import Mathlib.Analysis.CStarAlgebra.Spectrum
 import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
-import TauCeti.Analysis.VonNeumannAlgebra.Projection.StrongConvergence
 
 /-!
 # Questions in the Hilbert-space quantum model
@@ -123,6 +123,47 @@ theorem ofUnitVector_apply (ξ : H) (hξ : ‖ξ‖ = 1)
     (x : (⊤ : VonNeumannAlgebra H).toStarSubalgebra) :
     ofUnitVector ξ hξ x = ⟪ξ, (x : H →L[ℂ] H) ξ⟫_ℂ := by
   exact VonNeumannAlgebra.innerLinearMap_apply ⊤ ξ ξ x
+
+/-- Bundle evaluation of a normal state `ω` on projections of `B(H)` as a countably additive
+probability on `(⊤ : VonNeumannAlgebra H).Projection`. -/
+noncomputable def toOrthomodularProbability (ω : NormalState H) :
+    OrthomodularProbability (⊤ : VonNeumannAlgebra H).Projection where
+  toFun p := ENNReal.ofReal (ω ⟨p, p.coe_mem⟩).re
+  map_bot' := by
+    have h0 : (⟨(⊥ : (⊤ : VonNeumannAlgebra H).Projection),
+        (⊥ : (⊤ : VonNeumannAlgebra H).Projection).coe_mem⟩ :
+        (⊤ : VonNeumannAlgebra H).toStarSubalgebra) = 0 :=
+      Subtype.ext VonNeumannAlgebra.Projection.coe_bot
+    rw [h0, ω.map_zero]
+    simp
+  map_top' := by
+    have h1 : (⟨(⊤ : (⊤ : VonNeumannAlgebra H).Projection),
+        (⊤ : (⊤ : VonNeumannAlgebra H).Projection).coe_mem⟩ :
+        (⊤ : VonNeumannAlgebra H).toStarSubalgebra) = 1 :=
+      Subtype.ext VonNeumannAlgebra.Projection.coe_top
+    rw [h1, ω.map_one]
+    simp
+  hasSum_of_pairwise_isOrtho' q hq s hs := by
+    have hortho : Pairwise fun i j ↦ ((q i : H →L[ℂ] H) * q j) = 0 := fun _ _ hij ↦
+      VonNeumannAlgebra.Projection.le_compl_iff_mul_eq_zero.1 (hq hij)
+    have hs_eq : s = ⨆ n, q n := hs.unique isLUB_iSup
+    subst hs_eq
+    have hre : HasSum (fun n ↦ (ω ⟨q n, (q n).coe_mem⟩).re)
+        (ω ⟨(⨆ n, q n : (⊤ : VonNeumannAlgebra H).Projection),
+          (⨆ n, q n).coe_mem⟩).re :=
+      Complex.hasSum_re (ω.isNormal.hasSum_iSup hortho)
+    have hnn (n : ℕ) : 0 ≤ (ω ⟨q n, (q n).coe_mem⟩).re :=
+      ω.map_re_nonneg (by
+        simpa only [VonNeumannAlgebra.Projection.coe_bot] using
+          VonNeumannAlgebra.Projection.coe_le_coe.2 (bot_le : ⊥ ≤ q n))
+    refine CompleteLattice.summable.hasSum_iff.2 ?_
+    rw [← hre.tsum_eq, ENNReal.ofReal_tsum_of_nonneg hnn hre.summable]
+
+@[simp]
+theorem toOrthomodularProbability_apply (ω : NormalState H)
+    (p : (⊤ : VonNeumannAlgebra H).Projection) :
+    ω.toOrthomodularProbability p = ENNReal.ofReal (ω ⟨p, p.coe_mem⟩).re :=
+  (rfl)
 
 end NormalState
 
@@ -249,88 +290,44 @@ private theorem projOfMeasurable_iUnion (Q : H →L[ℂ] H) (hQ : IsSelfAdjoint 
       ((projOfMeasurable Q hQ (E i) (hE i) : H →L[ℂ] H) *
         projOfMeasurable Q hQ (E j) (hE j)) = 0 := fun i j hij ↦
     (realSpectralPVM Q hQ).proj_mul_eq_zero_of_disjoint (hE i) (hE j) (hdisj hij)
-  let p : ℕ → (⊤ : VonNeumannAlgebra H).Projection :=
-    fun n ↦ (Finset.range n).sup fun k ↦ projOfMeasurable Q hQ (E k) (hE k)
-  have hp_mono : Monotone p := fun _ _ hmn ↦ Finset.sup_mono (Finset.range_mono hmn)
-  have hp_sup : (⨆ n, p n) = ⨆ n, projOfMeasurable Q hQ (E n) (hE n) :=
-    le_antisymm
-      (iSup_le fun _ ↦ Finset.sup_le fun k _ ↦
-        le_iSup (fun j ↦ projOfMeasurable Q hQ (E j) (hE j)) k)
-      (iSup_le fun k ↦ (Finset.le_sup (Finset.mem_range.2 (Nat.lt_succ_self k))).trans
-        (le_iSup p (k + 1)))
-  refine VonNeumannAlgebra.Projection.ext (ContinuousLinearMap.ext fun ξ ↦ ?_)
-  have h1 : Tendsto (fun n ↦ (p n : H →L[ℂ] H) ξ) atTop
-      (𝓝 (((⨆ n, projOfMeasurable Q hQ (E n) (hE n) : (⊤ : VonNeumannAlgebra H).Projection) :
-        H →L[ℂ] H) ξ)) := by
-    rw [← hp_sup]
-    exact VonNeumannAlgebra.Projection.tendsto_iSup_of_monotone hp_mono ξ
-  have h2 : Tendsto (fun n ↦ (p n : H →L[ℂ] H) ξ) atTop
-      (𝓝 (((realSpectralPVM Q hQ).proj (⋃ n, E n) (MeasurableSet.iUnion hE)) ξ)) := by
-    have hsum :=
-      ((realSpectralPVM Q hQ).hasSum_proj_of_pairwise_disjoint hE hdisj ξ).tendsto_sum_nat
-    have heq (n : ℕ) : (p n : H →L[ℂ] H) ξ =
-        ∑ k ∈ Finset.range n, (realSpectralPVM Q hQ).proj (E k) (hE k) ξ := by
-      have hc := VonNeumannAlgebra.Projection.coe_finset_sup_of_pairwise
-        (p := fun k ↦ projOfMeasurable Q hQ (E k) (hE k)) (t := Finset.range n)
-        (fun i _ j _ hij ↦ hortho hij)
-      simpa only [p, projOfMeasurable, FunLike.coe_sum, Finset.sum_apply] using
-        congrArg (fun T : H →L[ℂ] H ↦ T ξ) hc
-    simpa only [heq] using hsum
-  exact tendsto_nhds_unique h2 h1
+  refine VonNeumannAlgebra.Projection.ext (ContinuousLinearMap.ext fun ξ ↦
+    ext_inner_left ℂ fun η ↦ ?_)
+  have h1 := ((realSpectralPVM Q hQ).hasSum_proj_of_pairwise_disjoint hE hdisj ξ).mapL
+    (innerSL ℂ η)
+  have h2 := (VonNeumannAlgebra.isNormalFunctional_innerLinearMap ⊤ η ξ).hasSum_iSup hortho
+  simp only [innerSL_apply_apply] at h1
+  simp only [VonNeumannAlgebra.innerLinearMap_apply] at h2
+  exact h1.unique h2
 
-private theorem normalOutcomeLaw_tsum_eq (Q : H →L[ℂ] H) (hQ : IsSelfAdjoint Q)
-    (ω : NormalState H) (E : ℕ → Set ℝ) (hE : ∀ n, MeasurableSet (E n))
-    (hdisj : Pairwise (Function.onFun Disjoint E)) :
-    ENNReal.ofReal (ω ⟨(realSpectralPVM Q hQ).proj (⋃ n, E n) (MeasurableSet.iUnion hE),
-        VonNeumannAlgebra.mem_top⟩).re =
-      ∑' n, ENNReal.ofReal (ω ⟨(realSpectralPVM Q hQ).proj (E n) (hE n),
-        VonNeumannAlgebra.mem_top⟩).re := by
-  have hortho : Pairwise fun i j ↦
-      ((projOfMeasurable Q hQ (E i) (hE i) : H →L[ℂ] H) *
-        projOfMeasurable Q hQ (E j) (hE j)) = 0 := fun i j hij ↦
-    (realSpectralPVM Q hQ).proj_mul_eq_zero_of_disjoint (hE i) (hE j) (hdisj hij)
-  have hsum := ω.isNormal.hasSum_iSup hortho
-  rw [← projOfMeasurable_iUnion Q hQ E hE hdisj] at hsum
-  have hre : HasSum
-      (fun n ↦ (ω ⟨(realSpectralPVM Q hQ).proj (E n) (hE n), VonNeumannAlgebra.mem_top⟩).re)
-      (ω ⟨(realSpectralPVM Q hQ).proj (⋃ n, E n) (MeasurableSet.iUnion hE),
-        VonNeumannAlgebra.mem_top⟩).re :=
-    Complex.hasSum_re hsum
-  have hnn (n : ℕ) :
-      0 ≤ (ω ⟨(realSpectralPVM Q hQ).proj (E n) (hE n), VonNeumannAlgebra.mem_top⟩).re :=
-    ω.map_re_nonneg (ContinuousLinearMap.nonneg_iff_isPositive.2
-      ((realSpectralPVM Q hQ).isPositive_proj (E n) (hE n)))
-  rw [← hre.tsum_eq, ENNReal.ofReal_tsum_of_nonneg hnn hre.summable]
+private noncomputable def realSpectralBorelMeasure (Q : H →L[ℂ] H) (hQ : IsSelfAdjoint Q) :
+    OrthomodularBorelMeasure (⊤ : VonNeumannAlgebra H).Projection where
+  apply := projOfMeasurable Q hQ
+  apply_empty' := VonNeumannAlgebra.Projection.ext
+    ((realSpectralPVM Q hQ).proj_empty.trans VonNeumannAlgebra.Projection.coe_bot.symm)
+  apply_univ' := VonNeumannAlgebra.Projection.ext
+    ((realSpectralPVM Q hQ).proj_univ.trans VonNeumannAlgebra.Projection.coe_top.symm)
+  isOrtho_of_disjoint' hE hF hEF :=
+    VonNeumannAlgebra.Projection.le_compl_iff_mul_eq_zero.2
+      ((realSpectralPVM Q hQ).proj_mul_eq_zero_of_disjoint hE hF hEF)
+  isLUB_iUnion' E hE hdisj := by
+    rw [projOfMeasurable_iUnion Q hQ E hE hdisj]
+    exact isLUB_iSup
 
 /-- The spectral outcome law of a bounded self-adjoint operator `Q` in a normal state `ω`. -/
 noncomputable def normalOutcomeLaw (Q : H →L[ℂ] H) (hQ : IsSelfAdjoint Q)
     (ω : NormalState H) : Measure ℝ :=
-  Measure.ofMeasurable
-    (fun E hE ↦ ENNReal.ofReal
-      (ω ⟨(realSpectralPVM Q hQ).proj E hE, VonNeumannAlgebra.mem_top⟩).re)
-    (by
-      have h0 : (⟨(realSpectralPVM Q hQ).proj ∅ MeasurableSet.empty,
-          VonNeumannAlgebra.mem_top⟩ : (⊤ : VonNeumannAlgebra H).toStarSubalgebra) = 0 :=
-        Subtype.ext (realSpectralPVM Q hQ).proj_empty
-      rw [h0, ω.map_zero]
-      simp)
-    (normalOutcomeLaw_tsum_eq Q hQ ω)
+  ω.toOrthomodularProbability.toMeasure (realSpectralBorelMeasure Q hQ)
 
 theorem normalOutcomeLaw_apply (Q : H →L[ℂ] H) (hQ : IsSelfAdjoint Q) (ω : NormalState H)
     {E : Set ℝ} (hE : MeasurableSet E) :
     normalOutcomeLaw Q hQ ω E =
       ENNReal.ofReal (ω ⟨(realSpectralPVM Q hQ).proj E hE, VonNeumannAlgebra.mem_top⟩).re :=
-  Measure.ofMeasurable_apply E hE
+  ω.toOrthomodularProbability.toMeasure_apply (realSpectralBorelMeasure Q hQ) hE
 
 instance isProbabilityMeasure_normalOutcomeLaw (Q : H →L[ℂ] H) (hQ : IsSelfAdjoint Q)
     (ω : NormalState H) : IsProbabilityMeasure (normalOutcomeLaw Q hQ ω) :=
-  ⟨by
-    rw [normalOutcomeLaw_apply Q hQ ω MeasurableSet.univ]
-    have h1 : (⟨(realSpectralPVM Q hQ).proj Set.univ MeasurableSet.univ,
-        VonNeumannAlgebra.mem_top⟩ : (⊤ : VonNeumannAlgebra H).toStarSubalgebra) = 1 :=
-      Subtype.ext (realSpectralPVM Q hQ).proj_univ
-    rw [h1, ω.map_one]
-    simp⟩
+  inferInstanceAs (IsProbabilityMeasure
+    (ω.toOrthomodularProbability.toMeasure (realSpectralBorelMeasure Q hQ)))
 
 theorem normalOutcomeLaw_ofUnitVector (Q : H →L[ℂ] H) (hQ : IsSelfAdjoint Q)
     (ξ : H) (hξ : ‖ξ‖ = 1) :
@@ -370,14 +367,12 @@ private theorem mul_self_apply_eq_of_vectorOutcomeLaw_pair_zero_one
     rw [hQ.mem_spectrum_eq_re z.property]
     rcases hz with h0 | h0 <;> simp [h0]
   let f : BoundedBorelFunction (spectrum ℂ Q) := Q.spectrumId * Q.spectrumId - Q.spectrumId
-  have hnorm : ‖Q.borelCalculus f u‖ ^ 2 = 0 := by
-    rw [Q.norm_sq_borelCalculus_apply f u]
-    refine MeasureTheory.integral_eq_zero_of_ae ?_
+  have hf0 : Q.borelCalculus f u = 0 := by
+    rw [← Q.integral_spectralPVM, ProjValMeasure.integral_apply_eq_zero_iff, Q.spectralPVM_diag]
     filter_upwards [hae] with z hz
     simp [f, ContinuousLinearMap.spectrumId_apply, hz]
   have hsub : (Q * Q) u = Q u := sub_eq_zero.1 (by
-    simpa [f, map_sub, map_mul, Q.borelCalculus_spectrumId] using
-      norm_eq_zero.1 (sq_eq_zero_iff.1 hnorm))
+    simpa [f, map_sub, map_mul, Q.borelCalculus_spectrumId] using hf0)
   have hscale : ξ = (‖ξ‖ : ℝ) • u := by
     simp [u, smul_smul, mul_inv_cancel₀ (norm_ne_zero_iff.2 hξ)]
   calc (Q * Q) ξ
@@ -387,31 +382,38 @@ private theorem mul_self_apply_eq_of_vectorOutcomeLaw_pair_zero_one
     _ = Q ((‖ξ‖ : ℝ) • u) := (ContinuousLinearMap.map_smul_of_tower Q _ _).symm
     _ = Q ξ := by conv_rhs => rw [hscale]
 
+private theorem normalOutcomeLaw_pair_zero_one_of_isStarProjection
+    (Q : H →L[ℂ] H) (hQ : IsSelfAdjoint Q) (hproj : IsStarProjection Q)
+    (ω : NormalState H) : normalOutcomeLaw Q hQ ω {0, 1} = 1 := by
+  let := hQ.isStarNormal
+  have hm : MeasurableSet ({0, 1} : Set ℝ) :=
+    (measurableSet_singleton 0).union (measurableSet_singleton 1)
+  have hsub : spectrum ℂ Q ⊆ {0, 1} := hproj.isIdempotentElem.spectrum_subset ℂ
+  have hpre : (fun z : spectrum ℂ Q ↦ (z : ℂ).re) ⁻¹' {0, 1} = Set.univ := by
+    ext z
+    simp only [mem_preimage, mem_univ, iff_true, mem_insert_iff, mem_singleton_iff]
+    rcases hsub z.property with h0 | h1
+    · exact .inl (by simp [h0])
+    · exact .inr (by simp [Set.mem_singleton_iff.1 h1])
+  rw [normalOutcomeLaw_apply Q hQ ω hm]
+  have hproj1 : (realSpectralPVM Q hQ).proj {0, 1} hm = 1 := by
+    rw [realSpectralPVM, ProjValMeasure.map_proj]
+    exact (Q.spectralPVM.proj_congr hpre _ MeasurableSet.univ).trans Q.spectralPVM.proj_univ
+  have hone : (⟨(realSpectralPVM Q hQ).proj {0, 1} hm, VonNeumannAlgebra.mem_top⟩ :
+      (⊤ : VonNeumannAlgebra H).toStarSubalgebra) = 1 := Subtype.ext hproj1
+  rw [hone, ω.map_one]
+  simp
+
 /-- A bounded self-adjoint operator is an orthogonal projection if and only if its outcome law
 is supported on `{0, 1}` in every unit-vector state. -/
 theorem isStarProjection_iff_forall_vectorOutcomeLaw_pair_zero_one
     (Q : H →L[ℂ] H) (hQ : IsSelfAdjoint Q) :
     IsStarProjection Q ↔ ∀ ξ : H, ‖ξ‖ = 1 → vectorOutcomeLaw Q hQ ξ {0, 1} = 1 := by
-  let := hQ.isStarNormal
-  have hm : MeasurableSet ({0, 1} : Set ℝ) :=
-    (measurableSet_singleton 0).union (measurableSet_singleton 1)
   constructor
   · intro hproj ξ hξ
-    have hsub : spectrum ℂ Q ⊆ {0, 1} := hproj.isIdempotentElem.spectrum_subset ℂ
-    have hpre : (fun z : spectrum ℂ Q ↦ (z : ℂ).re) ⁻¹' {0, 1} = Set.univ := by
-      ext z
-      simp only [mem_preimage, mem_univ, iff_true, mem_insert_iff, mem_singleton_iff]
-      rcases hsub z.property with h0 | h1
-      · exact .inl (by simp [h0])
-      · exact .inr (by simp [Set.mem_singleton_iff.1 h1])
-    rw [vectorOutcomeLaw, realSpectralPVM, ProjValMeasure.map_diag,
-      Measure.map_apply (f := fun z : spectrum ℂ Q ↦ (z : ℂ).re)
-        (Complex.continuous_re.comp continuous_subtypeVal).measurable hm,
-      hpre, Q.spectralPVM.diag_univ ξ]
-    have h : ‖ξ‖ₑ = 1 := by
-      rw [eNorm_eq_nnNorm]
-      exact_mod_cast (NNReal.eq (by simpa using hξ : (‖ξ‖₊ : ℝ) = (1 : NNReal)))
-    simp [h]
+    rw [← normalOutcomeLaw_ofUnitVector Q hQ ξ hξ]
+    exact normalOutcomeLaw_pair_zero_one_of_isStarProjection Q hQ hproj
+      (NormalState.ofUnitVector ξ hξ)
   · intro h
     exact ⟨ContinuousLinearMap.ext (mul_self_apply_eq_of_vectorOutcomeLaw_pair_zero_one Q hQ h),
       hQ⟩
@@ -421,26 +423,8 @@ is supported on `{0, 1}` in every normal state. -/
 theorem isStarProjection_iff_forall_normalOutcomeLaw_pair_zero_one
     (Q : H →L[ℂ] H) (hQ : IsSelfAdjoint Q) :
     IsStarProjection Q ↔ ∀ ω : NormalState H, normalOutcomeLaw Q hQ ω {0, 1} = 1 := by
-  let := hQ.isStarNormal
-  have hm : MeasurableSet ({0, 1} : Set ℝ) :=
-    (measurableSet_singleton 0).union (measurableSet_singleton 1)
   constructor
-  · intro hproj ω
-    have hsub : spectrum ℂ Q ⊆ {0, 1} := hproj.isIdempotentElem.spectrum_subset ℂ
-    have hpre : (fun z : spectrum ℂ Q ↦ (z : ℂ).re) ⁻¹' {0, 1} = Set.univ := by
-      ext z
-      simp only [mem_preimage, mem_univ, iff_true, mem_insert_iff, mem_singleton_iff]
-      rcases hsub z.property with h0 | h1
-      · exact .inl (by simp [h0])
-      · exact .inr (by simp [Set.mem_singleton_iff.1 h1])
-    rw [normalOutcomeLaw_apply Q hQ ω hm]
-    have hproj1 : (realSpectralPVM Q hQ).proj {0, 1} hm = 1 := by
-      rw [realSpectralPVM, ProjValMeasure.map_proj]
-      exact (Q.spectralPVM.proj_congr hpre _ MeasurableSet.univ).trans Q.spectralPVM.proj_univ
-    have hone : (⟨(realSpectralPVM Q hQ).proj {0, 1} hm, VonNeumannAlgebra.mem_top⟩ :
-        (⊤ : VonNeumannAlgebra H).toStarSubalgebra) = 1 := Subtype.ext hproj1
-    rw [hone, ω.map_one]
-    simp
+  · exact normalOutcomeLaw_pair_zero_one_of_isStarProjection Q hQ
   · intro h
     refine (isStarProjection_iff_forall_vectorOutcomeLaw_pair_zero_one Q hQ).2 fun ξ hξ ↦ ?_
     rw [← normalOutcomeLaw_ofUnitVector Q hQ ξ hξ]
@@ -451,45 +435,16 @@ theorem isStarProjection_iff_forall_normalOutcomeLaw_pair_zero_one
 theorem realSpectralPVM_proj_singleton_one (Q : H →L[ℂ] H) (hQ : IsStarProjection Q) :
     (realSpectralPVM Q hQ.isSelfAdjoint).proj {1} (measurableSet_singleton 1) = Q := by
   let := hQ.isSelfAdjoint.isStarNormal
-  have hpre : (fun z : spectrum ℂ Q ↦ (z : ℂ).re) ⁻¹' {1} =
-      ((↑) : spectrum ℂ Q → ℂ) ⁻¹' {(1 : ℂ)} := by
+  rw [realSpectralPVM, ProjValMeasure.map_proj, ← Q.borelCalculus_indicator]
+  have hfun : BoundedBorelFunction.indicator ((fun z : spectrum ℂ Q ↦ (z : ℂ).re) ⁻¹' {1})
+      ((Complex.continuous_re.comp continuous_subtypeVal).measurable (measurableSet_singleton 1))
+      1 = Q.spectrumId := by
     ext z
-    simp only [mem_preimage, mem_singleton_iff]
-    exact ⟨fun hre ↦ by rw [hQ.isSelfAdjoint.mem_spectrum_eq_re z.property, hre]; simp,
-      fun hz ↦ by simp [hz]⟩
-  have hcong := Q.spectralPVM.proj_congr hpre
-    ((Complex.continuous_re.comp continuous_subtypeVal).measurable (measurableSet_singleton 1))
-    (by measurability)
-  have horth_eq := Q.spectralPVM.proj_mul_eq_zero_of_disjoint
-    (B := ((↑) : spectrum ℂ Q → ℂ) ⁻¹' {(1 : ℂ)})
-    (C := ((↑) : spectrum ℂ Q → ℂ) ⁻¹' {(0 : ℂ)})
-    (by measurability) (by measurability)
-    (disjoint_left.2 fun _ h1 h0 ↦ by
-      have : (1 : ℂ) = 0 := h1.symm.trans h0
-      norm_num at this)
-  apply ContinuousLinearMap.ext
-  intro v
-  have hQv : Q (Q v) = Q v := congrArg (fun T : H →L[ℂ] H ↦ T v) hQ.isIdempotentElem
-  have hQv_sub : Q (v - Q v) = 0 := by rw [map_sub, hQv, sub_self]
-  have h1 : (realSpectralPVM Q hQ.isSelfAdjoint).proj {1} (measurableSet_singleton 1) (Q v) =
-      Q v := by
-    rw [realSpectralPVM, ProjValMeasure.map_proj]
-    exact (congrArg (fun T : H →L[ℂ] H ↦ T (Q v)) hcong).trans
-      ((Q.spectralPVM_proj_preimage_singleton_apply_eq_self_iff (1 : ℂ) (Q v)).2
-        (by simpa using hQv))
-  have h0 :
-      (realSpectralPVM Q hQ.isSelfAdjoint).proj {1} (measurableSet_singleton 1) (v - Q v) = 0 := by
-    have hmem₀ := (Q.spectralPVM_proj_preimage_singleton_apply_eq_self_iff (0 : ℂ) (v - Q v)).2
-      (by simpa using hQv_sub)
-    rw [realSpectralPVM, ProjValMeasure.map_proj]
-    rw [congrArg (fun T : H →L[ℂ] H ↦ T (v - Q v)) hcong, ← hmem₀,
-      ← ContinuousLinearMap.comp_apply,
-      show (Q.spectralPVM.proj _ _).comp (Q.spectralPVM.proj _ _) =
-        Q.spectralPVM.proj _ _ * Q.spectralPVM.proj _ _ from rfl,
-      horth_eq]
-    rfl
-  have hv : v = Q v + (v - Q v) := (add_sub_cancel _ _).symm
-  rw [hv, map_add, h1, h0, add_zero, map_add, hQv, hQv_sub, add_zero]
+    rw [BoundedBorelFunction.indicator_apply, ContinuousLinearMap.spectrumId_apply]
+    rcases hQ.isIdempotentElem.spectrum_subset ℂ z.property with h0 | h1
+    · simp [h0]
+    · simp [Set.mem_singleton_iff.1 h1]
+  rw [hfun, Q.borelCalculus_spectrumId]
 
 /-- For an orthogonal projection `Q` and a normal state `ω`, the probability of outcome `{1}` is
 the expectation `(ω Q).re`. -/
@@ -512,28 +467,20 @@ theorem normalOutcomeLaw_starProjection_span_single_maximallyMixed
       NormalState.maximallyMixed {1} = (Fintype.card ι : ℝ≥0∞)⁻¹ := by
   let U : Submodule ℂ (EuclideanSpace ℂ ι) := Submodule.span ℂ {EuclideanSpace.single i (1 : ℂ)}
   let Q : EuclideanSpace ℂ ι →L[ℂ] EuclideanSpace ℂ ι := U.starProjection
-  have hQi : Q (EuclideanSpace.single i (1 : ℂ)) = EuclideanSpace.single i (1 : ℂ) :=
-    Submodule.starProjection_eq_self_iff.2 (Submodule.subset_span (by simp))
-  have hQj (j : ι) (hji : j ≠ i) : Q (EuclideanSpace.single j (1 : ℂ)) = 0 :=
-    (Submodule.starProjection_apply_eq_zero_iff U).2 <|
-      (Submodule.mem_orthogonal U _).2 fun _ hu ↦ by
-        obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hu
-        have horth : ⟪EuclideanSpace.single i (1 : ℂ), EuclideanSpace.single j (1 : ℂ)⟫_ℂ = 0 :=
-          EuclideanSpace.orthonormal_single.2 hji.symm
-        simp [inner_smul_left, horth]
+  have hQ_apply (j : ι) : Q (EuclideanSpace.single j (1 : ℂ)) =
+      ⟪EuclideanSpace.single i (1 : ℂ), EuclideanSpace.single j (1 : ℂ)⟫_ℂ •
+        EuclideanSpace.single i (1 : ℂ) :=
+    Submodule.starProjection_unit_singleton ℂ (EuclideanSpace.orthonormal_single.1 i) _
   rw [normalOutcomeLaw_singleton_one_of_isStarProjection Q isStarProjection_starProjection
     NormalState.maximallyMixed, NormalState.maximallyMixed_apply]
   have hsum :
       (∑ j : ι, ⟪EuclideanSpace.single j (1 : ℂ), Q (EuclideanSpace.single j (1 : ℂ))⟫_ℂ) = 1 := by
     rw [Finset.sum_eq_single i]
-    · rw [hQi, inner_self_eq_norm_sq_to_K]
-      simp
+    · simp [hQ_apply]
     · intro j _ hji
-      rw [hQj j hji, inner_zero_right]
+      simp [hQ_apply, EuclideanSpace.inner_single_left, hji.symm]
     · intro hi
       exact absurd (Finset.mem_univ i) hi
-  change ENNReal.ofReal ((Fintype.card ι : ℂ)⁻¹ *
-    ∑ j : ι, ⟪EuclideanSpace.single j (1 : ℂ), Q (EuclideanSpace.single j (1 : ℂ))⟫_ℂ).re = _
   rw [hsum, mul_one, ← Complex.ofReal_natCast, ← Complex.ofReal_inv, Complex.ofReal_re,
     ENNReal.ofReal_inv_of_pos (Nat.cast_pos.2 Fintype.card_pos), ENNReal.ofReal_natCast]
 
@@ -561,17 +508,6 @@ theorem exists_isStarProjection_normalOutcomeLaw_not_mem_zero_one :
   exact ⟨fun h ↦ by have := congrArg ENNReal.toReal h; norm_num at this,
     fun h ↦ by have := congrArg ENNReal.toReal h; norm_num at this⟩
 
-omit [CompleteSpace H] in
-private theorem eq_two_of_mem_spectrum_two_smul_one
-    (z : spectrum ℂ ((2 : ℂ) • (1 : H →L[ℂ] H))) : (z : ℂ) = 2 := by
-  by_contra hne
-  apply spectrum.mem_iff.1 z.property
-  have hsub : (algebraMap ℂ (H →L[ℂ] H)) (z : ℂ) - (2 : ℂ) • (1 : H →L[ℂ] H) =
-      algebraMap ℂ (H →L[ℂ] H) ((z : ℂ) - 2) := by
-    simp only [map_sub, Algebra.algebraMap_eq_smul_one]
-  rw [hsub]
-  exact (isUnit_iff_ne_zero.2 (sub_ne_zero.2 hne)).map (algebraMap ℂ (H →L[ℂ] H))
-
 /-- On any nontrivial complex Hilbert space `H`, the self-adjoint operator `Q = 2 • 1` is not a
 projection, yet its outcome law takes values only in `{0, 1}` on every Borel set in every normal
 state. -/
@@ -582,26 +518,23 @@ theorem normalOutcomeLaw_two_smul_one_mem_zero_one [Nontrivial H] :
         normalOutcomeLaw ((2 : ℂ) • (1 : H →L[ℂ] H)) hQ ω E ∈ ({0, 1} : Set ℝ≥0∞) := by
   have hQ : IsSelfAdjoint ((2 : ℂ) • (1 : H →L[ℂ] H)) := by
     rw [IsSelfAdjoint, star_smul, star_one]; norm_num
+  have hspec : spectrum ℂ ((2 : ℂ) • (1 : H →L[ℂ] H)) = {2} := by
+    rw [← Algebra.algebraMap_eq_smul_one]
+    exact spectrum.scalar_eq (A := H →L[ℂ] H) 2
   refine ⟨hQ, ?_, ?_⟩
   · intro hproj
-    obtain ⟨v, hv⟩ := exists_ne (0 : H)
-    have heq := congrArg (fun T : H →L[ℂ] H ↦ T v) hproj.isIdempotentElem
-    have h42 : (4 : ℂ) • v = (2 : ℂ) • v := by
-      have : ((2 : ℂ) • (1 : H →L[ℂ] H) * (2 : ℂ) • (1 : H →L[ℂ] H)) =
-          (4 : ℂ) • (1 : H →L[ℂ] H) := by
-        rw [smul_mul_smul_comm, mul_one]; norm_num
-      rw [this] at heq
-      simpa using heq
-    have h2 : (2 : ℂ) • v = 0 := by
-      simpa only [← sub_smul, show (4 : ℂ) - 2 = 2 by norm_num, sub_self] using
-        congrArg (· - (2 : ℂ) • v) h42
-    exact hv ((smul_eq_zero.1 h2).resolve_left (by norm_num))
+    have hmem : (2 : ℂ) ∈ spectrum ℂ ((2 : ℂ) • (1 : H →L[ℂ] H)) := by simp [hspec]
+    have h01 := hproj.isIdempotentElem.spectrum_subset ℂ hmem
+    norm_num at h01
   · intro ω E hE
     let := hQ.isStarNormal
     rw [normalOutcomeLaw_apply _ hQ ω hE]
     by_cases h2 : (2 : ℝ) ∈ E
     · have hpre : (fun z : spectrum ℂ ((2 : ℂ) • (1 : H →L[ℂ] H)) ↦ (z : ℂ).re) ⁻¹' E =
-          Set.univ := by ext z; simp [eq_two_of_mem_spectrum_two_smul_one z, h2]
+          Set.univ := by
+        ext z
+        have hz : (z : ℂ) = 2 := by simpa [hspec] using z.property
+        simp [hz, h2]
       have h1 : (⟨(realSpectralPVM _ hQ).proj E hE, VonNeumannAlgebra.mem_top⟩ :
           (⊤ : VonNeumannAlgebra H).toStarSubalgebra) = 1 :=
         Subtype.ext (by
@@ -610,7 +543,10 @@ theorem normalOutcomeLaw_two_smul_one_mem_zero_one [Nontrivial H] :
             MeasurableSet.univ).trans ((2 : ℂ) • (1 : H →L[ℂ] H)).spectralPVM.proj_univ)
       rw [h1, ω.map_one]; simp
     · have hpre : (fun z : spectrum ℂ ((2 : ℂ) • (1 : H →L[ℂ] H)) ↦ (z : ℂ).re) ⁻¹' E =
-          ∅ := by ext z; simp [eq_two_of_mem_spectrum_two_smul_one z, h2]
+          ∅ := by
+        ext z
+        have hz : (z : ℂ) = 2 := by simpa [hspec] using z.property
+        simp [hz, h2]
       have h0 : (⟨(realSpectralPVM _ hQ).proj E hE, VonNeumannAlgebra.mem_top⟩ :
           (⊤ : VonNeumannAlgebra H).toStarSubalgebra) = 0 :=
         Subtype.ext (by

@@ -358,33 +358,24 @@ private theorem measure_Iio_zero_eq_zero_of_map_sq_eq {μ : Measure ℝ}
     simp [not_lt.2 (sq_nonneg x)]
   rw [← hsq, Measure.map_apply (by fun_prop) measurableSet_Iio, hpre, measure_empty]
 
+private theorem ae_nonneg_of_map_sq_eq {μ : Measure ℝ}
+    (hsq : μ.map (fun x : ℝ ↦ x ^ 2) = μ) : ∀ᵐ x ∂μ, 0 ≤ x :=
+  (measure_eq_zero_iff_ae_notMem.1 (measure_Iio_zero_eq_zero_of_map_sq_eq hsq)).mono
+    fun _ hx ↦ not_lt.1 hx
+
 private theorem measure_Ioc_sq_eq_of_map_sq_eq {μ : Measure ℝ}
     (hsq : μ.map (fun x : ℝ ↦ x ^ 2) = μ) {r : ℝ} (hr : 0 < r) :
     μ (Ioc 0 (r ^ 2)) = μ (Ioc 0 r) := by
-  have hneg : μ (Iio 0) = 0 := measure_Iio_zero_eq_zero_of_map_sq_eq hsq
-  have hpre : (fun x : ℝ ↦ x ^ 2) ⁻¹' Ioc 0 (r ^ 2) = Ico (-r) 0 ∪ Ioc 0 r := by
-    ext x
-    constructor
-    · intro ⟨h0, hle⟩
-      have hlt : x ≠ 0 := fun hx ↦ by simp [hx] at h0
-      have habs : |x| ≤ r := by
-        rw [← Real.sqrt_sq hr.le, ← Real.sqrt_sq_eq_abs]
-        exact Real.sqrt_le_sqrt hle
-      rcases lt_or_gt_of_ne hlt with h | h
-      · exact .inl ⟨by linarith [abs_of_neg h], h⟩
-      · exact .inr ⟨h, by linarith [abs_of_pos h]⟩
-    · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩)
-      · exact ⟨sq_pos_of_neg h2, by nlinarith⟩
-      · exact ⟨sq_pos_of_pos h1, by nlinarith⟩
-  have hsub : μ (Ico (-r) 0) = 0 := measure_mono_null (fun _ hx ↦ hx.2) hneg
   calc μ (Ioc 0 (r ^ 2))
       = (μ.map fun x : ℝ ↦ x ^ 2) (Ioc 0 (r ^ 2)) := by rw [hsq]
     _ = μ ((fun x : ℝ ↦ x ^ 2) ⁻¹' Ioc 0 (r ^ 2)) :=
-          Measure.map_apply (by fun_prop) measurableSet_Ioc
-    _ = μ (Ico (-r) 0 ∪ Ioc 0 r) := by rw [hpre]
+        Measure.map_apply (by fun_prop) measurableSet_Ioc
     _ = μ (Ioc 0 r) := by
-          rw [measure_union (disjoint_left.2 fun _ (hx : _ ∈ Ico (-r) 0) (hy : _ ∈ Ioc 0 r) ↦
-            not_lt.2 hx.2.le hy.1) measurableSet_Ioc, hsub, zero_add]
+        refine measure_congr ?_
+        filter_upwards [ae_nonneg_of_map_sq_eq hsq] with x hx
+        simp only [mem_preimage, mem_Ioc, sq_pos_iff, sq_le_sq₀ hx hr.le]
+        exact ⟨fun ⟨h0, hle⟩ ↦ ⟨hx.lt_of_ne' h0, hle⟩,
+          fun ⟨h0, hle⟩ ↦ ⟨h0.ne', hle⟩⟩
 
 private theorem measure_Ioc_eq_zero_of_map_sq_eq {μ : Measure ℝ} [IsFiniteMeasure μ]
     (hsq : μ.map (fun x : ℝ ↦ x ^ 2) = μ) {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) :
@@ -411,50 +402,23 @@ private theorem measure_Ioc_eq_zero_of_map_sq_eq {μ : Measure ℝ} [IsFiniteMea
   exact tendsto_nhds_unique tendsto_const_nhds hlim
 
 private theorem measure_Ioo_zero_one_eq_zero_of_map_sq_eq {μ : Measure ℝ} [IsFiniteMeasure μ]
-    (hsq : μ.map (fun x : ℝ ↦ x ^ 2) = μ) : μ (Ioo 0 1) = 0 := by
-  have hunion : Ioo (0 : ℝ) 1 = ⋃ n : ℕ, Ioc 0 (((n : ℝ) + 1) / ((n : ℝ) + 2)) := by
-    ext x
-    simp only [mem_Ioo, mem_iUnion, mem_Ioc]
-    constructor
-    · rintro ⟨hx0, hx1⟩
-      obtain ⟨n, hn⟩ := exists_nat_gt (1 / (1 - x))
-      refine ⟨n, hx0, ?_⟩
-      have hmul : 1 < (n : ℝ) * (1 - x) := (div_lt_iff₀ (sub_pos.2 hx1)).1 hn
-      rw [le_div_iff₀ (by positivity)]
-      linarith
-    · rintro ⟨n, hx0, hxle⟩
-      exact ⟨hx0, hxle.trans_lt ((div_lt_one (by positivity)).2 (by linarith))⟩
-  rw [hunion]
-  exact measure_iUnion_null fun n ↦ measure_Ioc_eq_zero_of_map_sq_eq hsq (by positivity)
-    ((div_lt_one (by positivity)).2 (by linarith))
+    (hsq : μ.map (fun x : ℝ ↦ x ^ 2) = μ) : μ (Ioo 0 1) = 0 :=
+  measure_null_of_locally_null (Ioo 0 1) fun _ hx ↦ by
+    obtain ⟨r, hxr, hr1⟩ := exists_between hx.2
+    exact ⟨Ioc 0 r, mem_nhdsWithin_of_mem_nhds (Ioc_mem_nhds hx.1 hxr),
+      measure_Ioc_eq_zero_of_map_sq_eq hsq (hx.1.trans hxr) hr1⟩
 
 private theorem measure_Ioi_sq_eq_of_map_sq_eq {μ : Measure ℝ}
     (hsq : μ.map (fun x : ℝ ↦ x ^ 2) = μ) {r : ℝ} (hr : 0 < r) :
     μ (Ioi (r ^ 2)) = μ (Ioi r) := by
-  have hneg : μ (Iio 0) = 0 := measure_Iio_zero_eq_zero_of_map_sq_eq hsq
-  have hpre : (fun x : ℝ ↦ x ^ 2) ⁻¹' Ioi (r ^ 2) = Iio (-r) ∪ Ioi r := by
-    ext x
-    constructor
-    · intro hgt
-      have habs : r < |x| := by
-        rw [← Real.sqrt_sq hr.le, ← Real.sqrt_sq_eq_abs]
-        exact Real.sqrt_lt_sqrt (sq_nonneg r) hgt
-      rcases lt_or_ge x 0 with h | h
-      · exact .inl (show x < -r by linarith [abs_of_neg h])
-      · exact .inr (show r < x by linarith [abs_of_nonneg h])
-    · rintro (h | h)
-      · exact show r ^ 2 < x ^ 2 by nlinarith [mem_Iio.1 h]
-      · exact show r ^ 2 < x ^ 2 by nlinarith [mem_Ioi.1 h]
-  have hsub : μ (Iio (-r)) = 0 :=
-    measure_mono_null (fun x (hx : x < -r) ↦ show x < 0 by linarith) hneg
   calc μ (Ioi (r ^ 2))
       = (μ.map fun x : ℝ ↦ x ^ 2) (Ioi (r ^ 2)) := by rw [hsq]
     _ = μ ((fun x : ℝ ↦ x ^ 2) ⁻¹' Ioi (r ^ 2)) :=
-          Measure.map_apply (by fun_prop) measurableSet_Ioi
-    _ = μ (Iio (-r) ∪ Ioi r) := by rw [hpre]
+        Measure.map_apply (by fun_prop) measurableSet_Ioi
     _ = μ (Ioi r) := by
-          rw [measure_union (disjoint_left.2 fun _ (hx : _ < -r) (hy : r < _) ↦ by linarith)
-            measurableSet_Ioi, hsub, zero_add]
+        refine measure_congr ?_
+        filter_upwards [ae_nonneg_of_map_sq_eq hsq] with x hx
+        simp only [mem_preimage, mem_Ioi, sq_lt_sq₀ hr.le hx]
 
 private theorem measure_Ioi_eq_zero_of_map_sq_eq {μ : Measure ℝ} [IsFiniteMeasure μ]
     (hsq : μ.map (fun x : ℝ ↦ x ^ 2) = μ) {r : ℝ} (hr1 : 1 < r) :
@@ -478,24 +442,11 @@ private theorem measure_Ioi_eq_zero_of_map_sq_eq {μ : Measure ℝ} [IsFiniteMea
   exact tendsto_nhds_unique tendsto_const_nhds hlim
 
 private theorem measure_Ioi_one_eq_zero_of_map_sq_eq {μ : Measure ℝ} [IsFiniteMeasure μ]
-    (hsq : μ.map (fun x : ℝ ↦ x ^ 2) = μ) : μ (Ioi 1) = 0 := by
-  have hunion : Ioi (1 : ℝ) = ⋃ n : ℕ, Ioi (1 + ((n : ℝ) + 1)⁻¹) := by
-    ext x
-    simp only [mem_Ioi, mem_iUnion]
-    constructor
-    · intro hx
-      obtain ⟨n, hn⟩ := exists_nat_gt (1 / (x - 1))
-      refine ⟨n, ?_⟩
-      have hinv : ((n : ℝ) + 1)⁻¹ < x - 1 := by
-        rw [inv_lt_comm₀ (by positivity) (sub_pos.2 hx)]
-        exact ((one_div (x - 1)).symm ▸ hn).trans (by linarith)
-      linarith
-    · rintro ⟨n, hx⟩
-      linarith [inv_pos.2 (show 0 < (n : ℝ) + 1 by positivity)]
-  rw [hunion]
-  exact measure_iUnion_null fun n ↦
-    measure_Ioi_eq_zero_of_map_sq_eq hsq
-      (by linarith [inv_pos.2 (show 0 < (n : ℝ) + 1 by positivity)])
+    (hsq : μ.map (fun x : ℝ ↦ x ^ 2) = μ) : μ (Ioi 1) = 0 :=
+  measure_null_of_locally_null (Ioi 1) fun _ hx ↦ by
+    obtain ⟨r, hr1, hrx⟩ := exists_between hx
+    exact ⟨Ioi r, mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds hrx),
+      measure_Ioi_eq_zero_of_map_sq_eq hsq hr1⟩
 
 /-- A finite measure on `ℝ` is invariant under squaring if and only if the complement of `{0, 1}`
 is null. -/

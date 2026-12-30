@@ -282,9 +282,10 @@ theorem isQuestion_oneSub (sys : OperationalSystem S O) {Q : O} (hQ : sys.IsQues
 
 theorem isQuestion_indicator (sys : OperationalSystem S O) (E : Set ℝ) (hE : MeasurableSet E)
     (A : O) : sys.IsQuestion (sys.indicator E hE A) := fun α ↦ by
+  classical
   have hpre : (E.indicator fun _ ↦ (1 : ℝ)) ⁻¹' {0, 1} = Set.univ := by
-    ext x
-    by_cases hx : x ∈ E <;> simp [hx]
+    rw [Set.indicator_const_preimage_eq_union]
+    simp
   rw [sys.outcomeLaw_indicator,
     Measure.map_apply (measurable_const.indicator hE) measurableSet_pair_zero_one,
     hpre, measure_univ]
@@ -299,30 +300,10 @@ theorem outcomeLaw_question_add_zero_one (sys : OperationalSystem S O) {Q : O}
 theorem outcomeLaw_question_eq_add_dirac (sys : OperationalSystem S O) {Q : O}
     (hQ : sys.IsQuestion Q) (α : S) :
     sys.outcomeLaw Q α =
-      sys.outcomeLaw Q α {0} • Measure.dirac 0 + sys.outcomeLaw Q α {1} • Measure.dirac 1 := by
-  have hnull : sys.outcomeLaw Q α ({0, 1}ᶜ) = 0 :=
-    (prob_compl_eq_zero_iff measurableSet_pair_zero_one).2 (hQ α)
-  ext E hE
-  have hsplit : E = (E ∩ {0, 1}) ∪ (E ∩ {0, 1}ᶜ) := (inter_union_compl E {0, 1}).symm
-  have hEnull : sys.outcomeLaw Q α (E ∩ {0, 1}ᶜ) = 0 :=
-    measure_mono_null inter_subset_right hnull
-  have hpart : E ∩ {0, 1} = (E ∩ {0}) ∪ (E ∩ {1}) := by ext x; simp [and_or_left]
-  have hdisj : Disjoint (E ∩ {0}) (E ∩ {1}) :=
-    disjoint_left.2 fun _ h0 h1 ↦ by
-      have hx0 : _ = (0 : ℝ) := h0.2
-      have hx1 : _ = (1 : ℝ) := h1.2
-      norm_num [hx0] at hx1
-  calc sys.outcomeLaw Q α E
-      = sys.outcomeLaw Q α (E ∩ {0, 1}) + sys.outcomeLaw Q α (E ∩ {0, 1}ᶜ) := by
-          conv_lhs => rw [hsplit]
-          exact measure_union (disjoint_left.2 fun _ h1 h2 ↦ h2.2 h1.2)
-            (hE.inter measurableSet_pair_zero_one.compl)
-    _ = sys.outcomeLaw Q α (E ∩ {0}) + sys.outcomeLaw Q α (E ∩ {1}) := by
-          rw [hEnull, add_zero, hpart, measure_union hdisj (hE.inter (measurableSet_singleton 1))]
-    _ = (sys.outcomeLaw Q α {0} • (Measure.dirac (0 : ℝ)) +
-          sys.outcomeLaw Q α {1} • (Measure.dirac (1 : ℝ))) E := by
-          simp only [add_apply, smul_apply, smul_eq_mul, Measure.dirac_apply' _ hE]
-          by_cases h0 : (0 : ℝ) ∈ E <;> by_cases h1 : (1 : ℝ) ∈ E <;> simp [h0, h1]
+      sys.outcomeLaw Q α {0} • Measure.dirac 0 + sys.outcomeLaw Q α {1} • Measure.dirac 1 :=
+  (Measure.ae_eq_or_eq_iff_eq_dirac_add_dirac (zero_ne_one (α := ℝ))).mp <| by
+    filter_upwards [(mem_ae_iff_prob_eq_one measurableSet_pair_zero_one).2 (hQ α)] with x hx
+    exact hx
 
 theorem question_eq_of_forall_apply_one_eq (sys : OperationalSystem S O) {Q R : O}
     (hQ : sys.IsQuestion Q) (hR : sys.IsQuestion R)
@@ -351,7 +332,10 @@ theorem outcomeLaw_oneSub_singleton_one (sys : OperationalSystem S O) {Q : O}
 theorem outcomeLaw_indicator_singleton_one (sys : OperationalSystem S O) (E : Set ℝ)
     (hE : MeasurableSet E) (A : O) (α : S) :
     sys.outcomeLaw (sys.indicator E hE A) α {1} = sys.outcomeLaw A α E := by
-  have hpre : (E.indicator fun _ ↦ (1 : ℝ)) ⁻¹' {1} = E := by ext x; simp
+  classical
+  have hpre : (E.indicator fun _ ↦ (1 : ℝ)) ⁻¹' {1} = E := by
+    rw [Set.indicator_const_preimage_eq_union]
+    simp
   rw [sys.outcomeLaw_indicator, Measure.map_apply (measurable_const.indicator hE)
     (measurableSet_singleton 1), hpre]
 
@@ -382,31 +366,24 @@ private theorem question_exists_lub_pair (sys : OperationalSystem S O) {q r : sy
         (∀ α, sys.outcomeLaw q.val α {1} ≤ sys.outcomeLaw u.val α {1}) →
         (∀ α, sys.outcomeLaw r.val α {1} ≤ sys.outcomeLaw u.val α {1}) →
         ∀ α, sys.outcomeLaw s.val α {1} ≤ sys.outcomeLaw u.val α {1} := by
-  let seq : ℕ → O
-    | 0 => q.val
-    | 1 => r.val
-    | _ + 2 => sys.constObservable 0
-  have hqseq : ∀ n α, sys.outcomeLaw (seq n) α {0, 1} = 1 := by
-    rintro (_ | _ | _) α
-    · exact q.property α
-    · exact r.property α
-    · exact sys.isQuestion_constObservable_zero α
+  let seq : ℕ → O := pairSeq q.val r.val (sys.constObservable 0)
+  have hqseq : ∀ n α, sys.outcomeLaw (seq n) α {0, 1} = 1 :=
+    forall_pairSeq_iff.2 ⟨q.property, r.property, sys.isQuestion_constObservable_zero⟩
   have hortho' := (question_le_compl_iff sys q r).1 hortho
+  have h0_le (w : O) (α : S) :
+      sys.outcomeLaw w α {1} + sys.outcomeLaw (sys.constObservable 0) α {1} ≤ 1 := by
+    simpa [sys.outcomeLaw_constObservable] using
+      (prob_le_one (μ := sys.outcomeLaw w α) (s := {1}))
   have hpair : Pairwise (fun i j ↦
-      ∀ α, sys.outcomeLaw (seq i) α {1} + sys.outcomeLaw (seq j) α {1} ≤ 1) := by
-    intro i j hij
-    match i, j with
-    | 0, 1 => exact hortho'
-    | 1, 0 => intro α; rw [add_comm]; exact hortho' α
-    | 0, _ + 2 | 1, _ + 2 | _ + 2, _ =>
-      intro α; simpa [seq, sys.outcomeLaw_constObservable] using
-        (prob_le_one (μ := sys.outcomeLaw _ α) (s := {1}))
+      ∀ α, sys.outcomeLaw (seq i) α {1} + sys.outcomeLaw (seq j) α {1} ≤ 1) :=
+    pairwise_pairSeq
+      (r := fun a b ↦ ∀ α, sys.outcomeLaw a α {1} + sys.outcomeLaw b α {1} ≤ 1)
+      (fun h α ↦ by rw [add_comm]; exact h α) hortho' (h0_le q.val) (h0_le r.val) (h0_le _)
   obtain ⟨s, hsQ, hs_ge, hs_min⟩ := sys.exists_question_lub_of_pairwise_ortho seq hqseq hpair
   refine ⟨⟨s, hsQ⟩, hs_ge 0, hs_ge 1, fun u hqu hru ↦ hs_min u.val u.property ?_⟩
-  rintro (_ | _ | _) α
-  · exact hqu α
-  · exact hru α
-  · simp [seq, sys.outcomeLaw_constObservable]
+  exact (forall_pairSeq_iff (P := fun x ↦
+    ∀ α, sys.outcomeLaw x α {1} ≤ sys.outcomeLaw u.val α {1})).2
+    ⟨hqu, hru, fun α ↦ by simp [sys.outcomeLaw_constObservable]⟩
 
 private theorem question_exists_lub_range (sys : OperationalSystem S O) (q : ℕ → sys.Question)
     (hq : Pairwise fun i j ↦
@@ -598,26 +575,25 @@ theorem stateEvalProb_apply (sys : OperationalSystem S O) (α : S) (q : sys.Ques
 
 /-! ### Construction from a σ-orthomodular poset and a concrete witness -/
 
-private theorem apply_eq_of_inter_pair_zero_one_eq {L : Type*} [SigmaOrthomodularPoset L]
-    (J : Set (OrthomodularProbability L))
-    (hfull : ∀ a b : L, (∀ m ∈ J, m a ≤ m b) → a ≤ b)
-    (μ : OrthomodularBorelMeasure L)
-    (hμ : ∀ m ∈ J, m.toMeasure μ {0, 1} = 1)
-    (E F : Set ℝ) (hE : MeasurableSet E) (hF : MeasurableSet F)
-    (h : E ∩ {0, 1} = F ∩ {0, 1}) : μ.apply E hE = μ.apply F hF := by
-  have hmeq (m : OrthomodularProbability L) (hm : m ∈ J) :
-      m (μ.apply E hE) = m (μ.apply F hF) := by
-    have hnull : m.toMeasure μ ({0, 1}ᶜ) = 0 :=
-      (prob_compl_eq_zero_iff measurableSet_pair_zero_one).2 (hμ m hm)
-    have hstep (G : Set ℝ) (hG : MeasurableSet G) :
-        m.toMeasure μ G = m.toMeasure μ (G ∩ {0, 1}) := by
-      have hsplit : G = (G ∩ {0, 1}) ∪ (G ∩ {0, 1}ᶜ) := (inter_union_compl G {0, 1}).symm
-      conv_lhs => rw [hsplit]
-      rw [measure_union (disjoint_left.2 fun _ (h1 : _ ∈ G ∩ {0, 1}) (h2 : _ ∈ G ∩ {0, 1}ᶜ) ↦
-        h2.2 h1.2) (hG.inter measurableSet_pair_zero_one.compl),
-        measure_mono_null inter_subset_right hnull, add_zero]
-    rw [← m.toMeasure_apply μ hE, ← m.toMeasure_apply μ hF, hstep E hE, hstep F hF, h]
-  exact le_antisymm (hfull _ _ fun m hm ↦ (hmeq m hm).le) (hfull _ _ fun m hm ↦ (hmeq m hm).ge)
+private theorem map_indicator_eq_binary {L : Type*} [SigmaOrthomodularPoset L]
+    (A : OrthomodularBorelMeasure L) {E : Set ℝ} (hE : MeasurableSet E) :
+    A.map (E.indicator fun _ ↦ (1 : ℝ)) (measurable_const.indicator hE) =
+      OrthomodularBorelMeasure.binary (A.apply E hE) := by
+  classical
+  ext F hF
+  rw [OrthomodularBorelMeasure.map_apply]
+  have hpre : (E.indicator fun _ ↦ (1 : ℝ)) ⁻¹' F =
+      (if (1 : ℝ) ∈ F then E else ∅) ∪ if (0 : ℝ) ∈ F then Eᶜ else ∅ :=
+    Set.indicator_const_preimage_eq_union E F (1 : ℝ)
+  by_cases h1F : (1 : ℝ) ∈ F <;> by_cases h0F : (0 : ℝ) ∈ F
+  · rw [OrthomodularBorelMeasure.binary_apply_of_mem_of_mem _ hF h1F h0F]
+    exact (A.apply_congr _ MeasurableSet.univ (by simp [hpre, h1F, h0F])).trans A.apply_univ
+  · rw [OrthomodularBorelMeasure.binary_apply_of_mem_of_notMem _ hF h1F h0F]
+    exact A.apply_congr _ hE (by simp [hpre, h1F, h0F])
+  · rw [OrthomodularBorelMeasure.binary_apply_of_notMem_of_mem _ hF h1F h0F]
+    exact (A.apply_congr _ hE.compl (by simp [hpre, h1F, h0F])).trans (A.apply_compl hE)
+  · rw [OrthomodularBorelMeasure.binary_apply_of_notMem_of_notMem _ hF h1F h0F]
+    exact (A.apply_congr _ MeasurableSet.empty (by simp [hpre, h1F, h0F])).trans A.apply_empty
 
 private theorem eq_binary_of_pair_zero_one {L : Type*} [SigmaOrthomodularPoset L]
     (J : Set (OrthomodularProbability L))
@@ -625,77 +601,25 @@ private theorem eq_binary_of_pair_zero_one {L : Type*} [SigmaOrthomodularPoset L
     (μ : OrthomodularBorelMeasure L)
     (hμ : ∀ m ∈ J, m.toMeasure μ {0, 1} = 1) :
     μ = OrthomodularBorelMeasure.binary (μ.apply {1} (measurableSet_singleton 1)) := by
-  have h01 : μ.apply {0, 1} measurableSet_pair_zero_one = ⊤ :=
-    (apply_eq_of_inter_pair_zero_one_eq J hfull μ hμ {0, 1} Set.univ
-      measurableSet_pair_zero_one MeasurableSet.univ (by simp)).trans μ.apply_univ
-  have h0 : μ.apply {0} (measurableSet_singleton 0) =
-      (μ.apply {1} (measurableSet_singleton 1))ᶜ := by
-    have hset : ({0} : Set ℝ) ∩ {0, 1} = ({1}ᶜ : Set ℝ) ∩ {0, 1} := by
-      ext x; simp only [mem_inter_iff, mem_singleton_iff, mem_compl_iff, mem_insert_iff]
-      exact ⟨fun ⟨hx, _⟩ ↦ ⟨by rw [hx]; norm_num, .inl hx⟩,
-        fun ⟨hne, h⟩ ↦ ⟨h.resolve_right hne, h⟩⟩
-    exact (apply_eq_of_inter_pair_zero_one_eq J hfull μ hμ {0} ({1}ᶜ)
-      (measurableSet_singleton 0) (measurableSet_singleton 1).compl hset).trans
-      (μ.apply_compl (measurableSet_singleton 1))
+  have hm1 : MeasurableSet ({1} : Set ℝ) := measurableSet_singleton 1
+  let f : ℝ → ℝ := ({1} : Set ℝ).indicator fun _ ↦ (1 : ℝ)
+  have hf : Measurable f := measurable_const.indicator hm1
+  rw [← map_indicator_eq_binary μ hm1]
+  have hmeq (m : OrthomodularProbability L) (hm : m ∈ J) :
+      m.toMeasure μ = m.toMeasure (μ.map f hf) := by
+    rw [m.toMeasure_map μ f hf]
+    have hae : (fun x : ℝ ↦ x) =ᵐ[m.toMeasure μ] f := by
+      filter_upwards [(mem_ae_iff_prob_eq_one measurableSet_pair_zero_one).2 (hμ m hm)] with x hx
+      rcases hx with rfl | rfl <;> simp [f]
+    exact Measure.map_id.symm.trans (Measure.map_congr hae)
   ext E hE
-  by_cases h1E : (1 : ℝ) ∈ E <;> by_cases h0E : (0 : ℝ) ∈ E
-  · rw [OrthomodularBorelMeasure.binary_apply_of_mem_of_mem _ hE h1E h0E]
-    refine (apply_eq_of_inter_pair_zero_one_eq J hfull μ hμ E {0, 1}
-      hE measurableSet_pair_zero_one ?_).trans h01
-    ext x; simp only [mem_inter_iff, mem_insert_iff, mem_singleton_iff]
-    exact ⟨fun ⟨_, h⟩ ↦ ⟨h, h⟩, fun ⟨h, _⟩ ↦ ⟨by rcases h with rfl | rfl <;> assumption, h⟩⟩
-  · rw [OrthomodularBorelMeasure.binary_apply_of_mem_of_notMem _ hE h1E h0E]
-    refine apply_eq_of_inter_pair_zero_one_eq J hfull μ hμ E {1} hE (measurableSet_singleton 1) ?_
-    ext x; simp only [mem_inter_iff, mem_insert_iff, mem_singleton_iff]
-    exact ⟨fun ⟨hx, h⟩ ↦ ⟨h.resolve_left fun h0 ↦ h0E (h0 ▸ hx), h⟩,
-      fun ⟨hx, _⟩ ↦ ⟨hx ▸ h1E, .inr hx⟩⟩
-  · rw [OrthomodularBorelMeasure.binary_apply_of_notMem_of_mem _ hE h1E h0E]
-    refine (apply_eq_of_inter_pair_zero_one_eq J hfull μ hμ E {0}
-      hE (measurableSet_singleton 0) ?_).trans h0
-    ext x; simp only [mem_inter_iff, mem_insert_iff, mem_singleton_iff]
-    exact ⟨fun ⟨hx, h⟩ ↦ ⟨h.resolve_right fun h1 ↦ h1E (h1 ▸ hx), h⟩,
-      fun ⟨hx, _⟩ ↦ ⟨hx ▸ h0E, .inl hx⟩⟩
-  · rw [OrthomodularBorelMeasure.binary_apply_of_notMem_of_notMem _ hE h1E h0E]
-    refine (apply_eq_of_inter_pair_zero_one_eq J hfull μ hμ E ∅ hE MeasurableSet.empty ?_).trans
-      μ.apply_empty
-    ext x; simp only [mem_inter_iff, mem_insert_iff, mem_singleton_iff, empty_inter,
-      mem_empty_iff_false, iff_false, not_and]
-    rintro hx (rfl | rfl) <;> contradiction
-
-private theorem prob_apply_zero_add_one {L : Type*} [SigmaOrthomodularPoset L]
-    (m : OrthomodularProbability L) (q : OrthomodularBorelMeasure L)
-    (hq : m.toMeasure q {0, 1} = 1) :
-    m (q.apply {0} (measurableSet_singleton 0)) +
-      m (q.apply {1} (measurableSet_singleton 1)) = 1 := by
-  have hunion : ({0} : Set ℝ) ∪ {1} = {0, 1} := by ext x; simp [or_comm]
-  rw [← m.toMeasure_apply q (measurableSet_singleton 0),
-    ← m.toMeasure_apply q (measurableSet_singleton 1),
-    ← measure_union (by simp : Disjoint ({0} : Set ℝ) {1}) (measurableSet_singleton 1),
-    hunion, hq]
-
-private theorem map_indicator_eq_binary {L : Type*} [SigmaOrthomodularPoset L]
-    (A : OrthomodularBorelMeasure L) {E : Set ℝ} (hE : MeasurableSet E) :
-    A.map (E.indicator fun _ ↦ (1 : ℝ)) (measurable_const.indicator hE) =
-      OrthomodularBorelMeasure.binary (A.apply E hE) := by
-  ext F hF
-  rw [OrthomodularBorelMeasure.map_apply]
-  by_cases h1F : (1 : ℝ) ∈ F <;> by_cases h0F : (0 : ℝ) ∈ F
-  · have hpre : (E.indicator fun _ ↦ (1 : ℝ)) ⁻¹' F = Set.univ := by
-      ext x; by_cases hx : x ∈ E <;> simp [hx, h1F, h0F]
-    rw [OrthomodularBorelMeasure.binary_apply_of_mem_of_mem _ hF h1F h0F]
-    exact (A.apply_congr _ MeasurableSet.univ hpre).trans A.apply_univ
-  · have hpre : (E.indicator fun _ ↦ (1 : ℝ)) ⁻¹' F = E := by
-      ext x; by_cases hx : x ∈ E <;> simp [hx, h1F, h0F]
-    rw [OrthomodularBorelMeasure.binary_apply_of_mem_of_notMem _ hF h1F h0F]
-    exact A.apply_congr _ hE hpre
-  · have hpre : (E.indicator fun _ ↦ (1 : ℝ)) ⁻¹' F = Eᶜ := by
-      ext x; by_cases hx : x ∈ E <;> simp [hx, h1F, h0F]
-    rw [OrthomodularBorelMeasure.binary_apply_of_notMem_of_mem _ hF h1F h0F]
-    exact (A.apply_congr _ hE.compl hpre).trans (A.apply_compl hE)
-  · have hpre : (E.indicator fun _ ↦ (1 : ℝ)) ⁻¹' F = ∅ := by
-      ext x; by_cases hx : x ∈ E <;> simp [hx, h1F, h0F]
-    rw [OrthomodularBorelMeasure.binary_apply_of_notMem_of_notMem _ hF h1F h0F]
-    exact (A.apply_congr _ MeasurableSet.empty hpre).trans A.apply_empty
+  refine le_antisymm ?_ ?_
+  · refine hfull _ _ fun m hm ↦ ?_
+    simpa only [m.toMeasure_apply _ hE] using
+      (congrArg (fun ρ : Measure ℝ ↦ ρ E) (hmeq m hm)).le
+  · refine hfull _ _ fun m hm ↦ ?_
+    simpa only [m.toMeasure_apply _ hE] using
+      (congrArg (fun ρ : Measure ℝ ↦ ρ E) (hmeq m hm)).ge
 
 private theorem ofLogic_exists_question_lub {L : Type*} [SigmaOrthomodularPoset L]
     (J : Set (OrthomodularProbability L)) (hfull : ∀ a b : L, (∀ m ∈ J, m a ≤ m b) → a ≤ b)
@@ -739,12 +663,19 @@ private theorem ofLogic_question_compl_lub {L : Type*} [SigmaOrthomodularPoset L
   have hpre : (fun x : ℝ ↦ 1 - x) ⁻¹' {1} = {0} := by ext x; simp [sub_eq_self]
   have hle : q.apply {1} hm1 ≤ u.apply {1} hm1 := hfull _ _ fun m' hm' ↦ by
     simpa only [m'.toMeasure_apply _ hm1] using hqu ⟨m', hm'⟩
+  have hq0 : q.apply {0} (measurableSet_singleton 0) = (q.apply {1} hm1)ᶜ := by
+    have hq_bin := eq_binary_of_pair_zero_one J hfull q fun m' hm' ↦ hq ⟨m', hm'⟩
+    calc q.apply {0} (measurableSet_singleton 0)
+        = (OrthomodularBorelMeasure.binary (q.apply {1} hm1)).apply {0}
+            (measurableSet_singleton 0) :=
+          congrArg (fun ν : OrthomodularBorelMeasure L ↦
+            ν.apply {0} (measurableSet_singleton 0)) hq_bin
+      _ = (q.apply {1} hm1)ᶜ := OrthomodularBorelMeasure.binary_apply_singleton_zero _
   have hle' : (q.apply {1} hm1)ᶜ ≤ u.apply {1} hm1 := hfull _ _ fun m' hm' ↦ by
     have hstep := hq'u ⟨m', hm'⟩
     rw [hq' ⟨m', hm'⟩, Measure.map_apply (by fun_prop) hm1, hpre,
       m'.toMeasure_apply q (measurableSet_singleton 0), m'.toMeasure_apply u hm1] at hstep
-    have hsum := prob_apply_zero_add_one m' q (hq ⟨m', hm'⟩)
-    rwa [m'.map_compl, ← hsum, ENNReal.add_sub_cancel_right (m'.map_ne_top _)]
+    rwa [hq0] at hstep
   have htop : u.apply {1} hm1 = ⊤ :=
     le_antisymm le_top ((OrthocomplementedPoset.isLUB_pair_compl (q.apply {1} hm1)).2 fun x hx ↦ by
       rcases hx with rfl | rfl

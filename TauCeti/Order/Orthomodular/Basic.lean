@@ -10,6 +10,7 @@ public import Mathlib.Order.Bounds.Defs
 public import Mathlib.Order.CompleteBooleanAlgebra
 public import Mathlib.Order.Hom.Basic
 import Mathlib.Data.Set.Lattice.Image
+import Mathlib.Order.Bounds.OrderIso
 
 /-!
 # Orthocomplemented, orthomodular, and σ-orthomodular posets
@@ -101,48 +102,33 @@ theorem compl_bot_eq : (⊥ : L)ᶜ = ⊤ := by
   rw [← compl_top_eq, compl_compl_eq]
 
 theorem isLUB_compl_image_iff_isGLB {S : Set L} {s : L} :
-    IsLUB (Compl.compl '' S) sᶜ ↔ IsGLB S s := by
-  constructor
-  · intro h
-    refine ⟨fun a ha ↦ compl_le_compl_iff.1 (h.1 ⟨a, ha, rfl⟩), fun u hu ↦ ?_⟩
-    refine compl_le_compl_iff.1 (h.2 ?_)
-    rintro _ ⟨a, ha, rfl⟩
-    exact OrthocomplementedPoset.compl_anti (hu ha)
-  · intro h
-    refine ⟨?_, fun u hu ↦ ?_⟩
-    · rintro _ ⟨a, ha, rfl⟩
-      exact OrthocomplementedPoset.compl_anti (h.1 ha)
-    · refine compl_le_iff_compl_le.1 (h.2 fun a ha ↦ ?_)
-      exact compl_le_iff_compl_le.1 (hu ⟨a, ha, rfl⟩)
+    IsLUB (Compl.compl '' S) sᶜ ↔ IsGLB S s :=
+  Iff.trans
+    (by
+      have heq : OrderDual.ofDual ⁻¹' (Compl.compl '' S) = complOrderIso L '' S := by
+        ext x; simp only [Set.mem_preimage, Set.mem_image, complOrderIso_apply]
+        exact ⟨fun ⟨a, ha, h⟩ ↦ ⟨a, ha, by rw [h]; rfl⟩,
+          fun ⟨a, ha, h⟩ ↦ ⟨a, ha, by rw [← h]; rfl⟩⟩
+      rw [complOrderIso_apply, ← heq]
+      exact ⟨IsLUB.dual, fun h ↦ ⟨fun _ hx ↦ h.1 hx, fun _ hu ↦ h.2 hu⟩⟩)
+    ((complOrderIso L).isGLB_image' (s := S) (x := s))
 
 theorem isGLB_compl_image_iff_isLUB {S : Set L} {s : L} :
-    IsGLB (Compl.compl '' S) sᶜ ↔ IsLUB S s := by
-  constructor
-  · intro h
-    refine ⟨fun a ha ↦ compl_le_compl_iff.1 (h.1 ⟨a, ha, rfl⟩), fun u hu ↦ ?_⟩
-    refine compl_le_compl_iff.1 (h.2 ?_)
-    rintro _ ⟨a, ha, rfl⟩
-    exact OrthocomplementedPoset.compl_anti (hu ha)
-  · intro h
-    refine ⟨?_, fun u hu ↦ ?_⟩
-    · rintro _ ⟨a, ha, rfl⟩
-      exact OrthocomplementedPoset.compl_anti (h.1 ha)
-    · refine compl_le_compl_iff.1 (by
-        rw [compl_compl_eq]
-        exact h.2 fun a ha ↦ le_compl_iff_le_compl.1 (hu ⟨a, ha, rfl⟩))
+    IsGLB (Compl.compl '' S) sᶜ ↔ IsLUB S s :=
+  Iff.trans
+    (by
+      have heq : OrderDual.ofDual ⁻¹' (Compl.compl '' S) = complOrderIso L '' S := by
+        ext x; simp only [Set.mem_preimage, Set.mem_image, complOrderIso_apply]
+        exact ⟨fun ⟨a, ha, h⟩ ↦ ⟨a, ha, by rw [h]; rfl⟩,
+          fun ⟨a, ha, h⟩ ↦ ⟨a, ha, by rw [← h]; rfl⟩⟩
+      rw [complOrderIso_apply, ← heq]
+      exact ⟨IsGLB.dual, fun h ↦ ⟨fun _ hx ↦ h.1 hx, fun _ hu ↦ h.2 hu⟩⟩)
+    ((complOrderIso L).isLUB_image' (s := S) (x := s))
 
 theorem isGLB_pair_compl (a : L) : IsGLB {a, aᶜ} ⊥ := by
   have h := OrthocomplementedPoset.isLUB_pair_compl a
   have himg : Compl.compl '' ({a, aᶜ} : Set L) = {a, aᶜ} := by
-    ext x
-    simp only [Set.mem_image, Set.mem_insert_iff, Set.mem_singleton_iff]
-    constructor
-    · rintro ⟨y, rfl | rfl, rfl⟩
-      · exact .inr rfl
-      · exact .inl (compl_compl_eq _)
-    · rintro (rfl | rfl)
-      · exact ⟨_, .inr rfl, compl_compl_eq _⟩
-      · exact ⟨_, .inl rfl, rfl⟩
+    rw [Set.image_pair, compl_compl_eq, Set.pair_comm]
   exact isLUB_compl_image_iff_isGLB.1 (by simpa only [himg, compl_bot_eq] using h)
 
 /-- Two elements `a` and `b` of an orthocomplemented poset are **orthogonal** when `a ≤ bᶜ`. -/
@@ -215,6 +201,82 @@ theorem isOrtho_of_isLUB_isLUB {S T : Set L} {s t : L} (hs : IsLUB S s) (ht : Is
 
 end OrthocomplementedPoset
 
+section PairSeq
+
+/-- A two-element sequence `a, b` padded by `c` from index `2` onwards. -/
+@[expose] def pairSeq {α : Type*} (a b c : α) : ℕ → α
+  | 0 => a
+  | 1 => b
+  | _ + 2 => c
+
+@[simp]
+theorem pairSeq_zero {α : Type*} (a b c : α) : pairSeq a b c 0 = a :=
+  (rfl)
+
+@[simp]
+theorem pairSeq_one {α : Type*} (a b c : α) : pairSeq a b c 1 = b :=
+  (rfl)
+
+@[simp]
+theorem pairSeq_succ_succ {α : Type*} (a b c : α) (n : ℕ) : pairSeq a b c (n + 2) = c :=
+  (rfl)
+
+theorem range_pairSeq {α : Type*} (a b c : α) : Set.range (pairSeq a b c) = {a, b, c} := by
+  ext x
+  simp only [Set.mem_range, Set.mem_insert_iff, Set.mem_singleton_iff]
+  constructor
+  · rintro ⟨n, rfl⟩
+    match n with
+    | 0 => exact .inl rfl
+    | 1 => exact .inr (.inl rfl)
+    | _ + 2 => exact .inr (.inr rfl)
+  · rintro (rfl | rfl | rfl)
+    · exact ⟨0, rfl⟩
+    · exact ⟨1, rfl⟩
+    · exact ⟨2, rfl⟩
+
+theorem forall_pairSeq_iff {α : Type*} {P : α → Prop} {a b c : α} :
+    (∀ n, P (pairSeq a b c n)) ↔ P a ∧ P b ∧ P c := by
+  constructor
+  · intro h
+    exact ⟨h 0, h 1, h 2⟩
+  · rintro ⟨ha, hb, hc⟩ (_ | _ | _)
+    · exact ha
+    · exact hb
+    · exact hc
+
+theorem pairwise_pairSeq {α : Type*} {r : α → α → Prop} {a b c : α}
+    (hr : ∀ {x y}, r x y → r y x)
+    (hab : r a b) (hac : r a c) (hbc : r b c) (hcc : r c c) :
+    Pairwise (Function.onFun r (pairSeq a b c)) := by
+  intro i j hij
+  match i, j with
+  | 0, 0 | 1, 1 => exact absurd rfl hij
+  | 0, 1 => exact hab
+  | 1, 0 => exact hr hab
+  | 0, _ + 2 => exact hac
+  | _ + 2, 0 => exact hr hac
+  | 1, _ + 2 => exact hbc
+  | _ + 2, 1 => exact hr hbc
+  | _ + 2, _ + 2 => exact hcc
+
+theorem isLUB_range_pairSeq_bot_iff {α : Type*} [Preorder α] [OrderBot α] {a b u : α} :
+    IsLUB (Set.range (pairSeq a b ⊥)) u ↔ IsLUB {a, b} u := by
+  rw [range_pairSeq]
+  have hub : upperBounds ({a, b, ⊥} : Set α) = upperBounds ({a, b} : Set α) := by
+    ext x
+    simp only [upperBounds, Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
+    exact ⟨fun h y hy ↦ h (hy.elim .inl fun h' ↦ .inr (.inl h')),
+      fun h y hy ↦ hy.elim (fun h' ↦ h (.inl h')) fun h' ↦
+        h'.elim (fun h'' ↦ h (.inr h'')) fun h'' ↦ h'' ▸ bot_le⟩
+  simp only [IsLUB, IsLeast, hub]
+
+theorem pairwise_isOrtho_pairSeq_bot {L : Type*} [OrthocomplementedPoset L] {a b : L}
+    (hab : IsOrtho a b) : Pairwise (Function.onFun IsOrtho (pairSeq a b ⊥)) :=
+  pairwise_pairSeq (fun h ↦ h.symm) hab (isOrtho_bot a) (isOrtho_bot b) (bot_isOrtho ⊥)
+
+end PairSeq
+
 /-- An **orthomodular poset**: an orthocomplemented poset in which orthogonal pairs have least
 upper bounds and the orthomodular law holds in its difference-free form
 (`a ≤ b → IsGLB {b, aᶜ} ⊥ → a = b`). -/
@@ -237,15 +299,7 @@ theorem exists_isGLB_pair_compl_of_le (hab : a ≤ b) :
     exact hab
   obtain ⟨u, hu⟩ := OrthomodularPoset.exists_isLUB_pair_of_isOrtho hortho
   have himg : Compl.compl '' ({b, aᶜ} : Set L) = {a, bᶜ} := by
-    ext x
-    simp only [Set.mem_image, Set.mem_insert_iff, Set.mem_singleton_iff]
-    constructor
-    · rintro ⟨y, rfl | rfl, rfl⟩
-      · exact .inr rfl
-      · exact .inl (compl_compl_eq _)
-    · rintro (rfl | rfl)
-      · exact ⟨_, .inr rfl, compl_compl_eq _⟩
-      · exact ⟨b, .inl rfl, rfl⟩
+    rw [Set.image_pair, compl_compl_eq, Set.pair_comm]
   have hd : IsGLB {b, aᶜ} uᶜ :=
     isLUB_compl_image_iff_isGLB.1 (by simpa only [himg, compl_compl_eq] using hu)
   have hortho' : IsOrtho a uᶜ := (isOrtho_def.2 (hd.1 (by simp))).symm
