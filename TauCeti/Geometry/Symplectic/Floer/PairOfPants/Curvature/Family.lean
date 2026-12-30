@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature.Cylindrical
 import TauCeti.Analysis.Calculus.ContDiff.Prod
-import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 
 /-!
@@ -17,11 +16,12 @@ Let `K_p` be Hamiltonian perturbations on the pair of pants `S = ℂ ∖ {0, 1}`
 functions on a symplectic vector space `V`, which depend on a parameter `p` in an open set `O` of a
 normed space and are `C¹` jointly in `(p, z, x) ∈ O × S × V`. Suppose that every `K_p` is
 `H_q(t) dt` beyond one height on every end `q`, for Hamiltonians `H_q` that do not depend on `p`.
-Then the curvature of `K_p` vanishes far out on the ends, and it is continuous in `(p, z, x)`
-(`TauCeti.SymplecticForm.continuousOn_hamiltonianCurvature_family`), so its integral over `S` along
-a map into a compact set is bounded uniformly in the map and in `p`, for `p` in a compact subset of
-`O`. With the energy identity this bounds the energies of the solutions of the Floer equation with
-given ends, uniformly over the family.
+Then the integral over `S` of the curvature of `K_p` along a map into a compact set is bounded
+uniformly in the map and in `p`, for `p` in a compact subset of `O`. This is the bound
+`exists_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm_of_isCompact` of
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature.Cylindrical` for end Hamiltonians which do
+not depend on `p`, whose smoothness follows from that of `K_p`. With the energy identity this bounds
+the energies of the solutions of the Floer equation with given ends, uniformly over the family.
 
 ## Main results
 
@@ -39,7 +39,6 @@ In the namespace `TauCeti.SymplecticForm`:
 public section
 
 open Function MeasureTheory Set TauCeti.ThricePuncturedSphere
-open scoped Manifold
 
 namespace TauCeti.SymplecticForm
 
@@ -71,27 +70,20 @@ theorem exists_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm
       |∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
         (fun z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z)| ≤ A := by
-  have hT := isCompact_preimage_truncation (max T₀ 2)
-  have hTS := preimage_truncation_subset_thricePuncturedSphereReal (max T₀ 2)
-  -- The curvature is bounded over the compact core.
-  obtain ⟨M, hM⟩ := ((hC.prod hT).prod hQ).exists_bound_of_continuousOn
-    ((ω.continuousOn_hamiltonianCurvature_family (hO.prod isOpen_thricePuncturedSphereReal) hKs
-      hKt).mono (prod_mono (prod_mono hCO hTS) (subset_univ Q)))
-  refine ⟨M * volume.real (Complex.equivRealProdCLM.symm ⁻¹' truncation (max T₀ 2)),
-    fun p hp u hu ↦ ?_⟩
-  have hs : MapsTo (Prod.mk p) thricePuncturedSphereReal (O ×ˢ thricePuncturedSphereReal) :=
-    fun _ ↦ mk_mem_prod (hCO hp)
-  have hHs (q : Puncture) : ContDiff ℝ 1 (uncurry (H q)) :=
-    contDiff_uncurry_of_forall_eq_smul_endAngularForm (hKH p hp q) (hH q)
-      (hKs.comp_prodMap_prodMk_right hs) (hKt.comp_prodMap_prodMk_right hs)
-  -- Beyond the core the curvature vanishes.
-  rw [setIntegral_thricePuncturedSphereReal_eq_setIntegral_truncation (R := max T₀ 2)
-    fun z hz q hq ↦ by
-      simpa only [hamiltonianCurvature_constSmooth] using
-        ω.constSmooth.hamiltonianCurvature_eq_zero_of_eq_smul_endAngularForm (hKH p hp) hH
-          (fun q ↦ contMDiff_prod_modelWithCornersSelf_iff.2 (hHs q).contMDiff) hz
-          (fun h ↦ hq.not_ge ((mem_preimage_truncation_iff.1 h).2 q)) (u z), ← Real.norm_eq_abs]
-  exact norm_setIntegral_le_of_norm_le_const hT.measure_lt_top fun z hz ↦
-    hM ((p, z), u z) ⟨⟨hp, hz⟩, hu (hTS hz)⟩
+  obtain rfl | ⟨p₀, hp₀⟩ := C.eq_empty_or_nonempty
+  · simp
+  have hs : MapsTo (Prod.mk p₀) thricePuncturedSphereReal (O ×ˢ thricePuncturedSphereReal) :=
+    fun _ ↦ mk_mem_prod (hCO hp₀)
+  have hK (v : ℂ) : ContDiffOn ℝ 1
+      (fun q : (P × (ℝ × ℝ)) × V ↦ K q.1.1 (Complex.equivRealProdCLM.symm q.1.2) q.2 v)
+      ((O ×ˢ thricePuncturedSphereReal) ×ˢ univ) :=
+    ((hKs.const_smul v.re).add (hKt.const_smul v.im)).congr fun q _ ↦
+      (K q.1.1 (Complex.equivRealProdCLM.symm q.1.2) q.2).apply_eq_re_smul_one_add_im_smul_I v
+  obtain ⟨A, -, hA⟩ :=
+    ω.exists_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm_of_isCompact hO
+      (H := fun _ ↦ H) hK hC hCO hKH (fun _ _ ↦ hH) (fun _ _ q ↦
+        contDiff_uncurry_of_forall_eq_smul_endAngularForm (hKH p₀ hp₀ q) (hH q)
+          (hKs.comp_prodMap_prodMk_right hs) (hKt.comp_prodMap_prodMk_right hs)) hQ
+  exact ⟨A, hA⟩
 
 end TauCeti.SymplecticForm
