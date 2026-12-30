@@ -89,19 +89,10 @@ the cylinders of length `m` is at most `K θ ^ m` for a `θ < 1` is continuous. 
 theorem continuous_of_forall_dist_le_mul_pow [DiscreteTopology α] {E : Type*} [PseudoMetricSpace E]
     {f : sftOneSided A → E} {K θ : ℝ} (hθ₁ : θ < 1)
     (hf : ∀ (m : ℕ) (x y : sftOneSided A), (∀ k < m, x.val k = y.val k) →
-      dist (f x) (f y) ≤ K * θ ^ m) : Continuous f := by
-  refine continuous_iff_continuousAt.2 fun x ↦ Metric.tendsto_nhds.2 fun ε hε ↦ ?_
-  rcases lt_or_ge θ 0 with hθ₀ | hθ₀
-  · -- For `θ < 0` the distance to `f x` is a constant function, so it is `0`.
-    refine .of_forall fun y ↦ ?_
-    rwa [apply_eq_of_abs_sub_le_mul_pow_of_neg (f := fun z ↦ dist (f z) (f x)) (by simp)
-      (fun _ _ _ ↦ rfl) hθ₀ (fun m a b h ↦ (abs_dist_sub_le _ _ _).trans (hf m a b h)) y x,
-      dist_self]
-  have hlim : Tendsto (fun m : ℕ ↦ K * θ ^ m) atTop (𝓝 0) := by
-    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hθ₀ hθ₁).const_mul K
-  obtain ⟨m, hm⟩ := (hlim.eventually_lt_const hε).exists
-  filter_upwards [(hasBasis_nhds_sftCylinder x).mem_of_mem (i := m) trivial] with y hy
-  exact (hf m y x (mem_sftCylinder.1 hy)).trans_lt hm
+      dist (f x) (f y) ≤ K * θ ^ m) : Continuous f :=
+  continuous_of_rel_dist_le_mul_pow (E := fun m x y ↦ ∀ k < m, x.val k = y.val k) (fun m x ↦ by
+    filter_upwards [(hasBasis_nhds_sftCylinder x).mem_of_mem (i := m) trivial] with y hy
+      using mem_sftCylinder.1 hy) hθ₁ hf
 
 /-- A complex function whose norm is at most `M` and whose oscillation on the cylinders of length
 `m` is at most `M τ ^ m`, `τ < 1`, is `u + i v` for continuous real `u`, `v` with the same
