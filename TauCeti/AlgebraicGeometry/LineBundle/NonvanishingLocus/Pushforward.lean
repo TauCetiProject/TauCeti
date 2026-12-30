@@ -19,7 +19,7 @@ relates the nonvanishing locus of `σ` in `f_* M` to the restrictions of `σ` to
 ## Main results
 
 * `AlgebraicGeometry.Scheme.Modules.pullbackSections_pushforward_eq_zero_iff`: when the base
-  change morphism of a pullback square is an isomorphism at `M`, a section of `f_* M` pulls back
+  change morphism of a commutative square is an isomorphism at `M`, a section of `f_* M` pulls back
   to zero exactly when its pullback as a section of `M` is zero.
 * `AlgebraicGeometry.Scheme.Modules.mem_nonvanishingLocus_pushforward_iff`: if the formation of
   `f_* M` commutes with base change to the residue field at `s`, then `σ` generates `f_* M` at `s`
@@ -47,18 +47,18 @@ namespace AlgebraicGeometry.Scheme.Modules
 
 open TauCeti.AlgebraicGeometry
 
-/-- **Pullbacks of sections of a direct image under an isomorphic base change.** For a pullback
-square `g' : X' ⟶ X`, `f' : X' ⟶ S'` over `f : X ⟶ S`, `g : S' ⟶ S` whose base change morphism
-`g^* f_* M ⟶ f'_* g'^* M` is an isomorphism, a global section `σ` of `M`, viewed as a section of
-`f_* M`, pulls back to zero along `g` exactly when it pulls back to zero along `g'`. -/
+/-- **Pullbacks of sections of a direct image under an isomorphic base change.** For a
+commutative square `g' : X' ⟶ X`, `f' : X' ⟶ S'` over `f : X ⟶ S`, `g : S' ⟶ S` whose base change
+morphism `g^* f_* M ⟶ f'_* g'^* M` is an isomorphism, a global section `σ` of `M`, viewed as a
+section of `f_* M`, pulls back to zero along `g` exactly when it pulls back to zero along `g'`. -/
 theorem pullbackSections_pushforward_eq_zero_iff {X S X' S' : Scheme.{u}} {f : X ⟶ S}
-    {g : S' ⟶ S} {f' : X' ⟶ S'} {g' : X' ⟶ X} (H : IsPullback g' f' f g) (M : X.Modules)
-    [IsIso ((pushforwardBaseChange H.toCommSq).app M)] (σ : Γ(M, ⊤)) :
+    {g : S' ⟶ S} {f' : X' ⟶ S'} {g' : X' ⟶ X} (w : CommSq g' f' f g) (M : X.Modules)
+    [IsIso ((pushforwardBaseChange w).app M)] (σ : Γ(M, ⊤)) :
     g.pullbackSections ((pushforward f).obj M) ⊤ σ = 0 ↔ g'.pullbackSections M ⊤ σ = 0 := by
   have hinj : Function.Injective
-      (((pushforwardBaseChange H.toCommSq).app M).app (g ⁻¹ᵁ ⊤)) :=
+      (((pushforwardBaseChange w).app M).app (g ⁻¹ᵁ ⊤)) :=
     (ConcreteCategory.bijective_of_isIso _).1
-  rw [← hinj.eq_iff, pushforwardBaseChange_app_app_pullbackSections H.toCommSq M ⊤ σ, map_zero]
+  rw [← hinj.eq_iff, pushforwardBaseChange_app_app_pullbackSections w M ⊤ σ, map_zero]
   -- The remaining restriction is along an equality of opens, so it is injective; the two
   -- pullbacks of `σ` along `g'`, over `f⁻¹ ⊤` and over `⊤`, are the same section.
   exact map_eq_zero_iff _ (ConcreteCategory.bijective_of_isIso _).1
@@ -69,8 +69,7 @@ field at `s`. A global section `σ` of `M`, viewed as a section of `f_* M`, gene
 `s` if and only if its restriction to the fibre of `f` over `s` is nonzero. -/
 theorem mem_nonvanishingLocus_pushforward_iff {X S : Scheme.{u}} (f : X ⟶ S) (M : X.Modules)
     [SheafOfModules.isInvertible S ((pushforward f).obj M)] {s : S}
-    (H : IsPullback (f.fiberι s) (f.fiberToSpecResidueField s) f (S.fromSpecResidueField s))
-    [IsIso ((pushforwardBaseChange H.toCommSq).app M)] (σ : Γ(M, ⊤)) :
+    [IsIso ((pushforwardBaseChange ⟨f.fiber_fac s⟩).app M)] (σ : Γ(M, ⊤)) :
     s ∈ ((pushforward f).obj M).nonvanishingLocus (U := ⊤) σ ↔
       (f.fiberι s).pullbackSections M ⊤ σ ≠ 0 := by
   -- The sections of `f_* M` over `⊤` are by definition the sections of `M` over `f⁻¹ ⊤`, which is
@@ -79,7 +78,7 @@ theorem mem_nonvanishingLocus_pushforward_iff {X S : Scheme.{u}} (f : X ⟶ S) (
   change s ∈ ((pushforward f).obj M).nonvanishingLocus σN ↔ _
   rw [mem_nonvanishingLocus_iff_pullbackSectionsLE_ne_zero _ (TopologicalSpace.Opens.mem_top s),
     Scheme.Hom.pullbackSectionsLE_top]
-  exact not_congr (pullbackSections_pushforward_eq_zero_iff H M σ)
+  exact not_congr (pullbackSections_pushforward_eq_zero_iff ⟨f.fiber_fac s⟩ M σ)
 
 /-- **A section is a basis of the direct image exactly when it is nonzero on every fibre.** Let
 the direct image `f_* M` be invertible, and let its formation commute with base change to every
@@ -87,13 +86,11 @@ residue field of `S`. A global section `σ` of `M` is a basis of `f_* M` if and 
 restriction to every fibre of `f` is nonzero. -/
 theorem nonvanishingLocus_pushforward_eq_top_iff {X S : Scheme.{u}} (f : X ⟶ S) (M : X.Modules)
     [SheafOfModules.isInvertible S ((pushforward f).obj M)]
-    (H : ∀ s : S, IsPullback (f.fiberι s) (f.fiberToSpecResidueField s) f
-      (S.fromSpecResidueField s))
-    [∀ s : S, IsIso ((pushforwardBaseChange (H s).toCommSq).app M)] (σ : Γ(M, ⊤)) :
+    [∀ s : S, IsIso ((pushforwardBaseChange ⟨f.fiber_fac s⟩).app M)] (σ : Γ(M, ⊤)) :
     ((pushforward f).obj M).nonvanishingLocus (U := ⊤) σ = ⊤ ↔
       ∀ s : S, (f.fiberι s).pullbackSections M ⊤ σ ≠ 0 := by
-  refine ⟨fun h s ↦ (mem_nonvanishingLocus_pushforward_iff f M (H s) σ).1 (by simp [h]),
-    fun h ↦ eq_top_iff.2 fun s _ ↦ (mem_nonvanishingLocus_pushforward_iff f M (H s) σ).2 (h s)⟩
+  refine ⟨fun h s ↦ (mem_nonvanishingLocus_pushforward_iff f M σ).1 (by simp [h]),
+    fun h ↦ eq_top_iff.2 fun s _ ↦ (mem_nonvanishingLocus_pushforward_iff f M σ).2 (h s)⟩
 
 end AlgebraicGeometry.Scheme.Modules
 

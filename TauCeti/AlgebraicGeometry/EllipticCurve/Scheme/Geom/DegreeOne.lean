@@ -96,7 +96,7 @@ theorem mem_nonvanishingLocus_pushforward_iff (σ : Γ(M.obj, ⊤)) (s : S) :
       E.structureMap (S.fromSpecResidueField s) := .of_hasPullback _ _
   have := E.isIso_pushforwardBaseChange_app_of_forall_eulerDegree_fiber_pos M
     (fun s ↦ by rw [hM s]; exact one_pos) H
-  exact Scheme.Modules.mem_nonvanishingLocus_pushforward_iff _ _ H σ
+  exact Scheme.Modules.mem_nonvanishingLocus_pushforward_iff _ _ σ
 
 /-- **A section is a basis of the direct image exactly when it is nonzero on every fibre.** Let
 `M` have degree one on every fibre of the elliptic curve `π : E ⟶ S`. A global section `σ` of `M`
@@ -107,11 +107,8 @@ theorem nonvanishingLocus_pushforward_eq_top_iff (σ : Γ(M.obj, ⊤)) :
     ((Scheme.Modules.pushforward E.structureMap).obj M.obj).nonvanishingLocus (U := ⊤) σ = ⊤ ↔
       ∀ s : S, (E.structureMap.fiberι s).pullbackSections M.obj ⊤ σ ≠ 0 := by
   let := E.isInvertible_pushforward_of_forall_eulerDegree_fiber_eq_one hM
-  have H (s : S) : IsPullback (E.structureMap.fiberι s) (E.structureMap.fiberToSpecResidueField s)
-      E.structureMap (S.fromSpecResidueField s) := .of_hasPullback _ _
-  have (s : S) := E.isIso_pushforwardBaseChange_app_of_forall_eulerDegree_fiber_pos M
-    (fun s ↦ by rw [hM s]; exact one_pos) (H s)
-  exact Scheme.Modules.nonvanishingLocus_pushforward_eq_top_iff _ _ H σ
+  refine ⟨fun h s ↦ (E.mem_nonvanishingLocus_pushforward_iff hM σ s).1 (by simp [h]),
+    fun h ↦ eq_top_iff.2 fun s _ ↦ (E.mem_nonvanishingLocus_pushforward_iff hM σ s).2 (h s)⟩
 
 /-! ### Independence of the basis -/
 

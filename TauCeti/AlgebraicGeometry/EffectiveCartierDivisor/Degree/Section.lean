@@ -233,13 +233,10 @@ smooth proper family of integral curves, `L` a line bundle of degree one on ever
 is the base change of the section cut out by `s`. -/
 theorem zeroLocusSection_pullback_comp {S' X' : Scheme.{u}} {f' : X' ⟶ S'} [IsProper f']
     [SmoothOfRelativeDimension 1 f'] [∀ y : S', IsIntegral (f'.fiber y)] {g : X' ⟶ X}
-    {t : S' ⟶ S} (H : IsPullback g f' f t)
-    (hs' : ∀ y : S', (f'.fiberι y).pullbackSections ((InvertibleSheaf.pullback g).obj L).obj ⊤
-      (g.pullbackSections L.obj ⊤ s) ≠ 0)
-    (hL' : ∀ y : S', letI := f'.fiberOverSpecResidueField y
-      ((InvertibleSheaf.pullback (f'.fiberι y)).obj
-        ((InvertibleSheaf.pullback g).obj L)).eulerDegree (S'.residueField y) = 1) :
-    ((InvertibleSheaf.pullback g).obj L).zeroLocusSection f' hs' hL' ≫ g =
+    {t : S' ⟶ S} (H : IsPullback g f' f t) :
+    ((InvertibleSheaf.pullback g).obj L).zeroLocusSection f'
+        (fun y ↦ (L.pullbackSections_fiberι_ne_zero_iff_of_isPullback f H s y).mpr (hs (t y)))
+        (fun y ↦ (H.eulerDegree_fiber_pullback L y).trans (hL (t y))) ≫ g =
       t ≫ L.zeroLocusSection f hs hL := by
   let P := L.zeroLocusSection f hs hL
   have hP : P ≫ f = 𝟙 S := L.zeroLocusSection_comp f hs hL
@@ -247,8 +244,8 @@ theorem zeroLocusSection_pullback_comp {S' X' : Scheme.{u}} {f' : X' ⟶ S'} [Is
   have hP' : P' ≫ f' = 𝟙 S' := H.lift_snd _ _ _
   have hP'g : P' ≫ g = t ≫ P := H.lift_fst _ _ _
   let L' := (InvertibleSheaf.pullback g).obj L
-  suffices L'.zeroLocusSection f' hs' hL' = P' by rw [this, hP'g]
-  refine ((L'.eq_zeroLocusSection_iff f' hs' hL' hP').2 ?_).symm
+  suffices L'.zeroLocusSection f' _ _ = P' from (congrArg (· ≫ g) this).trans hP'g
+  refine ((L'.eq_zeroLocusSection_iff f' _ _ hP').2 ?_).symm
   rw [H.ker_eq_comap_of_comp_eq_id hP hP' hP'g, L.ker_zeroLocusSection f hs hL,
     L.zeroIdealSheaf_pullbackSections]
 
