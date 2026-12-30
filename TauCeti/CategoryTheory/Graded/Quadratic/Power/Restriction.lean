@@ -119,6 +119,8 @@ theorem proj_comp {m n : ℕ} {i j k : κ} (u : Power R V m (e j) (e k))
     | add x y hx hy => simp only [map_add, LinearMap.add_apply, hx, hy]
     | cons x a b =>
       rw [step_comp]
+      -- The degree n + 1 + (m + 1) reduces to (n + 1 + m) + 1. Applying the step
+      -- formula directly uses this reduction even when rewriting cannot match the index.
       by_cases hx : x ∈ Set.range e
       · obtain ⟨y, rfl⟩ := hx
         refine (proj_step e V R _ i k y a (comp b v)).trans ?_
@@ -141,6 +143,8 @@ theorem proj_comp_of_notMem {m n : ℕ} {i k : κ} {x : ι} (hx : x ∉ Set.rang
     | add y z hy hz => simp only [map_add, LinearMap.add_apply, hy, hz, add_zero]
     | cons y a b =>
       rw [step_comp]
+      -- The degree n + 1 + (m + 1) reduces to (n + 1 + m) + 1. Applying the step
+      -- formula directly uses this reduction even when rewriting cannot match the index.
       by_cases hy : y ∈ Set.range e
       · obtain ⟨z, rfl⟩ := hy
         refine (proj_step e V R _ i k z a (comp b v)).trans ?_

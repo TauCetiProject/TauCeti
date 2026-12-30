@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Graded.Quadratic.Power.Map
+import TauCeti.LinearAlgebra.LinearEquiv.Basic
 
 /-!
 # Homogeneous relations in composable tensor powers
@@ -13,8 +14,9 @@ public import TauCeti.CategoryTheory.Graded.Quadratic.Power.Map
 The index counts internal vertices, so index one is the space of squares. Starting
 there, extend the relations by one arrow on either side at each stage. The resulting
 family is the least one containing the given squares and closed under both operations.
-This describes the positive components of the two-sided ideal without a global unit
-or a finiteness assumption on the vertices.
+The lemmas `comp_mem_relations_left` and `comp_mem_relations_right` extend this closure
+to composition with arbitrary tensors. This describes the positive components of the
+two-sided ideal without a global unit or a finiteness assumption on the vertices.
 -/
 
 public section
@@ -82,6 +84,48 @@ theorem prepend_mem_relations (a : V i x) {b : Power R V n x j} (hb : b ∈ rela
   | succ n =>
     rw [relations]
     exact Submodule.subset_span (Or.inr ⟨x, a, b, hb, rfl⟩)
+
+variable {k : ι} {m : ℕ}
+
+/-- A relation followed by any tensor is a relation. -/
+theorem comp_mem_relations_left (u : Power R V m j k) {v : Power R V n i j}
+    (hv : v ∈ relations L n i j) : comp u v ∈ relations L (n + 1 + m) i k := by
+  induction u using word_induction_on with
+  | zero => simp
+  | add x y hx hy =>
+    rw [map_add, LinearMap.add_apply]
+    exact Submodule.add_mem _ hx hy
+  | pure w =>
+    induction w with
+    | single a =>
+      rw [Word.eval_single, arrow_comp]
+      exact step_mem_relations a hv
+    | cons a w ih =>
+      rw [Word.eval_cons, step_comp]
+      exact step_mem_relations a (ih hv)
+
+/-- Any tensor followed by a relation is a relation. -/
+theorem comp_mem_relations_right {u : Power R V m j k} (hu : u ∈ relations L m j k)
+    (v : Power R V n i j) : comp u v ∈ relations L (n + 1 + m) i k := by
+  have first {x y : ι} {p : ℕ} {z : Power R V p y k} (hz : z ∈ relations L p y k)
+      (a : V x y) : comp z (arrow R a) ∈ relations L (1 + p) x k := by
+    rw [← LinearEquiv.cast_mem_iff (fun d => relations L d x k) (Nat.one_add p), comp_arrow]
+    exact prepend_mem_relations a hz
+  induction v using word_induction_on with
+  | zero => simp
+  | add x y hx hy =>
+    rw [map_add]
+    exact Submodule.add_mem _ hx hy
+  | pure w =>
+    induction w generalizing m with
+    | single a =>
+      rw [Word.eval_single]
+      exact first hu a
+    | @cons n src _ _ a w ih =>
+      rw [Word.eval_cons, ← arrow_comp,
+        ← LinearEquiv.cast_mem_iff (fun d => relations L d src k) (Nat.add_assoc (n + 1) 1 m),
+        comp_assoc]
+      exact ih (first hu a)
 
 /-- To contain the ideal it suffices to contain the generating squares and to be
 closed under adjoining arrows at both ends. -/

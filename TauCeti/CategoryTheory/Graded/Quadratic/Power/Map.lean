@@ -60,6 +60,8 @@ theorem map_comp {m n : ℕ} {i j k : ι} (u : Power R V m j k) (v : Power R V n
     | add x y hx hy => simp only [map_add, LinearMap.add_apply, hx, hy]
     | cons x a b =>
       rw [step_comp]
+      -- The degree n + 1 + (m + 1) reduces to (n + 1 + m) + 1. Applying the step
+      -- formula directly uses this reduction even when rewriting cannot match the index.
       refine (map_step f F _ i k x a (comp b v)).trans ?_
       rw [ih, map_step, step_comp]
 
