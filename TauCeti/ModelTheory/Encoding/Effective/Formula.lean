@@ -9,9 +9,8 @@ public import Mathlib.Computability.RE
 public import Mathlib.ModelTheory.Encoding
 public import TauCeti.ModelTheory.Encoding.Effective.Basic
 public import TauCeti.ModelTheory.Encoding.Effective.Term
-import Mathlib.Data.Nat.Bitwise
+import Mathlib.Data.Set.List
 import TauCeti.Computability.Partrec.List
-import TauCeti.Logic.Encodable.Basic
 import TauCeti.Logic.Equiv.List
 
 /-!
@@ -25,8 +24,14 @@ destructors `mkBot`, `mkEq`, `mkRel`, `mkImp`, `mkAll`, `tag`, `args`) and `TauC
 `Primcodable` structures whose arity maps `Sigma.fst` are computable, this file constructs the
 computable Polish suffix parser and the remaining operations on formula codes
 (`TauCeti.BoundedFormulaCode`): destructors `left` and `right`, the exact validity test `isValid`,
-and the computability of the exact decoder on codes (`computable_map_boundedCode_boundedDecode`).
-These are summarized in `FirstOrder.Language.computable_boundedCode`.
+and the computability of the exact decoder on codes. The constructors and destructors (`mkBot`,
+`mkEq`, `mkRel`, `mkImp`, `mkAll`, `tag`, `left`, `right`, `args`) are summarized in
+`FirstOrder.Language.computable_boundedCode`. Computability of formula validity and exact decoding
+are given separately by `TauCeti.BoundedFormulaCode.computable_isValid`,
+`TauCeti.BoundedFormulaCode.computablePred_exists_boundedCode_uncurry`,
+`TauCeti.BoundedFormulaCode.computablePred_exists_boundedCode`,
+`TauCeti.BoundedFormulaCode.computable_map_boundedCode_boundedDecode_uncurry`, and
+`TauCeti.BoundedFormulaCode.computable_map_boundedCode_boundedDecode`.
 
 ## References
 
@@ -110,8 +115,9 @@ private def parseTable (ls : List ℕ) : List (Option (List (ℕ × List ℕ))) 
 private def parseList (ls : List ℕ) : Option (List (ℕ × List ℕ)) :=
   (parseTable L ls).head?.getD none
 
-/-- The left payload of a coded formula: relation-symbol code for atoms, antecedent code for
-implications, body code for universal quantifications. -/
+/-- The left payload of a coded formula: relation-symbol code for relation atoms, antecedent code
+for implications, body code for universal quantifications, and `0` otherwise (in particular on `⊥`
+and equalities). -/
 protected def left (c : ℕ) : ℕ :=
   let ls := ofNat (List ℕ) c
   let h := ls.head?.getD 0
@@ -150,7 +156,7 @@ section Correctness
 
 variable {L : Language.{u, v}} [Encodable (Σ l, L.Relations l)]
 
-private theorem parseTable_eq_foldl (ls : List ℕ) :
+private theorem fst_foldl_parseStep (ls : List ℕ) :
     (ls.reverse.foldl (fun p x => (x :: p.1, parseStep L x p.1 p.2 :: p.2))
       ([], [some (List.nil : List (ℕ × List ℕ))])).1 = ls := by
   rw [← List.foldl_hom Prod.fst (g₂ := fun xs x => x :: xs) fun _ _ => rfl,
@@ -162,11 +168,39 @@ private theorem parseTable_nil :
 private theorem parseTable_cons (x : ℕ) (ls : List ℕ) :
     parseTable L (x :: ls) = parseStep L x ls (parseTable L ls) :: parseTable L ls := by
   simp only [parseTable, List.reverse_cons, List.foldl_append, List.foldl_cons, List.foldl_nil]
-  rw [parseTable_eq_foldl]
+  rw [fst_foldl_parseStep]
+
+private theorem parseTable_head?_getD (ls : List ℕ) :
+    (parseTable L ls).head?.getD none = parseList L ls := (rfl)
 
 private theorem parseList_cons (x : ℕ) (ls : List ℕ) :
     parseList L (x :: ls) = parseStep L x ls (parseTable L ls) := by
   simp [parseList, parseTable_cons]
+
+private theorem parseStep_encode_inl {α : Type*} [Encodable α]
+    [Encodable (Σ l, L.Functions l)] {n : ℕ} (t : L.Term (α ⊕ Fin n)) (rest : List ℕ)
+    (acc : List (Option (List (ℕ × List ℕ)))) :
+    parseStep L (encode (Sum.inl ⟨n, t⟩ : L.FormulaAlphabet α)) rest acc =
+      parseEqualStep (encode (Sum.inl ⟨n, t⟩ : L.FormulaAlphabet α)) rest acc := by
+  rw [parseStep, ite_eq_left (by rw [FormulaCode.encode_inl_letter]; omega)]
+
+private theorem parseStep_encode_inr_inl {α : Type*} [Encodable α]
+    [Encodable (Σ l, L.Functions l)] (R : Σ l, L.Relations l) (rest : List ℕ)
+    (acc : List (Option (List (ℕ × List ℕ)))) :
+    parseStep L (encode (Sum.inr (Sum.inl R) : L.FormulaAlphabet α)) rest acc =
+      parseRelStep L (encode (Sum.inr (Sum.inl R) : L.FormulaAlphabet α)) rest acc := by
+  rw [parseStep,
+    ite_eq_right (by rw [FormulaCode.encode_inr_inl_letter]; omega),
+    ite_eq_left (by rw [FormulaCode.encode_inr_inl_letter]; omega)]
+
+private theorem parseStep_encode_inr_inr {α : Type*} [Encodable α]
+    [Encodable (Σ l, L.Functions l)] (j : ℕ) (rest : List ℕ)
+    (acc : List (Option (List (ℕ × List ℕ)))) :
+    parseStep L (encode (Sum.inr (Sum.inr j) : L.FormulaAlphabet α)) rest acc =
+      parseNumStep (encode (Sum.inr (Sum.inr j) : L.FormulaAlphabet α)) acc := by
+  rw [parseStep,
+    ite_eq_right (by rw [FormulaCode.encode_inr_inr_letter]; omega),
+    ite_eq_right (by rw [FormulaCode.encode_inr_inr_letter]; omega)]
 
 private theorem parseTable_getElem? (ls : List ℕ) {k : ℕ} (hk : k ≤ ls.length) :
     (parseTable L ls)[k]? = some (parseList L (ls.drop k)) := by
@@ -204,17 +238,15 @@ private theorem parseList_append_rel {α : Type*} [Encodable α]
       htc_all]
     simp [htc_len]
   have hrel_enc : (rel R ts).listEncode.map encode =
-      (4 * encode (⟨l, R⟩ : Σ l, L.Relations l) + 1) :: (4 * n + 3) :: tcodes := by
+      encode (Sum.inr (Sum.inl ⟨l, R⟩) : L.FormulaAlphabet α) :: (4 * n + 3) :: tcodes := by
     simp only [BoundedFormula.listEncode, List.cons_append, List.nil_append, List.map_cons,
-      FormulaCode.encode_inr_inl_letter, FormulaCode.encode_inr_inr_letter, tcodes]
-  have hmod : (4 * encode (⟨l, R⟩ : Σ l, L.Relations l) + 1) % 2 ≠ 0 ∧
-      (4 * encode (⟨l, R⟩ : Σ l, L.Relations l) + 1) % 4 = 1 ∧
-      (4 * encode (⟨l, R⟩ : Σ l, L.Relations l) + 1) / 4 = encode (⟨l, R⟩ : Σ l, L.Relations l) ∧
-      (4 * n + 3) / 4 = n := by omega
-  rw [hrel_enc, List.cons_append, List.cons_append, parseList_cons, parseStep,
-    ite_eq_right hmod.1, ite_eq_left hmod.2.1]
-  simp only [parseRelStep, parseRelArity, hmod.2.2.1, encodek, Option.map_some, hcond, ↓reduceIte,
-    hacc, htake, hmod.2.2.2]
+      FormulaCode.encode_inr_inr_letter, tcodes]
+  have hdiv : encode (Sum.inr (Sum.inl ⟨l, R⟩) : L.FormulaAlphabet α) / 4 =
+      encode (⟨l, R⟩ : Σ l, L.Relations l) ∧ (4 * n + 3) / 4 = n := by
+    rw [FormulaCode.encode_inr_inl_letter]; omega
+  rw [hrel_enc, List.cons_append, List.cons_append, parseList_cons, parseStep_encode_inr_inl]
+  simp only [parseRelStep, parseRelArity, hdiv.1, encodek, Option.map_some, hcond, ↓reduceIte,
+    hacc, htake, hdiv.2]
   cases parseList L ls <;> rfl
 
 /-- On valid formula spellings followed by any suffix `ls`, `parseList` pushes
@@ -227,44 +259,36 @@ private theorem parseList_append_boundedFormula {α : Type*} [Encodable α]
   induction φ generalizing ls with
   | @falsum n =>
     simp only [BoundedFormula.listEncode, List.map_cons, List.map_nil, List.singleton_append,
-      FormulaCode.encode_inr_inr_letter, parseList_cons, parseStep]
-    have hnum : (4 * (n + 2) + 3) % 2 ≠ 0 ∧ (4 * (n + 2) + 3) % 4 ≠ 1 ∧
-        (4 * (n + 2) + 3) / 4 = n + 2 := by omega
-    rw [ite_eq_right hnum.1, ite_eq_right hnum.2.1, parseNumStep, hnum.2.2]
-    rw [show (parseTable L ls).head?.getD none = parseList L ls from rfl]
+      parseList_cons]
+    rw [parseStep_encode_inr_inr, parseNumStep, FormulaCode.encode_inr_inr_letter,
+      parseTable_head?_getD, show (4 * (n + 2) + 3) / 4 = n + 2 by omega]
     cases parseList L ls <;> rfl
   | @equal n t₁ t₂ =>
     simp only [BoundedFormula.listEncode, List.map_cons, List.map_nil, List.cons_append,
-      List.nil_append, FormulaCode.encode_inl_letter, parseList_cons, parseStep]
-    have hacc : (parseTable L (2 * Nat.pair n (encode t₂) :: ls))[1]? = some (parseList L ls) :=
-      parseTable_getElem? (L := L) (2 * Nat.pair n (encode t₂) :: ls) (by simp)
+      List.nil_append, parseList_cons]
+    rw [parseStep_encode_inl]
+    have hacc : (parseTable L (encode (Sum.inl ⟨n, t₂⟩ : L.FormulaAlphabet α) :: ls))[1]? =
+        some (parseList L ls) :=
+      parseTable_getElem? (L := L) _ (by simp)
     have hmod : ∀ a b, (2 * Nat.pair a b) % 2 = 0 ∧ (2 * Nat.pair a b) / 2 = Nat.pair a b :=
       fun _ _ => by omega
-    rw [ite_eq_left (hmod _ _).1]
     simp only [parseEqualStep, hacc]
     cases parseList L ls with
     | none => rfl
     | some st =>
-      simp only [(hmod _ _).1, (hmod _ _).2, Nat.unpair_pair, and_self, ↓reduceIte,
-        Option.map_some]
+      simp only [FormulaCode.encode_inl_letter, (hmod _ _).1, (hmod _ _).2, Nat.unpair_pair,
+        and_self, ↓reduceIte, Option.map_some]
   | rel R ts => exact parseList_append_rel R ts ls
   | imp φ₁ φ₂ ih₁ ih₂ =>
     simp only [BoundedFormula.listEncode, List.cons_append, List.append_assoc, List.map_cons,
-      List.map_append, parseList_cons, parseStep, FormulaCode.encode_inr_inr_letter]
-    have hnum : (4 * 0 + 3) % 2 ≠ 0 ∧ (4 * 0 + 3) % 4 ≠ 1 ∧ (4 * 0 + 3) / 4 = 0 := by omega
-    rw [ite_eq_right hnum.1, ite_eq_right hnum.2.1, parseNumStep, hnum.2.2]
-    rw [show (parseTable L (φ₁.listEncode.map encode ++
-          (φ₂.listEncode.map encode ++ ls))).head?.getD none =
-        parseList L (φ₁.listEncode.map encode ++ (φ₂.listEncode.map encode ++ ls)) from rfl,
-      ih₁, ih₂]
+      List.map_append, parseList_cons]
+    rw [parseStep_encode_inr_inr, parseNumStep, FormulaCode.encode_inr_inr_letter,
+      parseTable_head?_getD, show (4 * 0 + 3) / 4 = 0 by omega, ih₁, ih₂]
     cases parseList L ls <;> simp
   | all φ ih =>
-    simp only [BoundedFormula.listEncode, List.cons_append, List.map_cons, parseList_cons,
-      parseStep, FormulaCode.encode_inr_inr_letter]
-    have hnum : (4 * 1 + 3) % 2 ≠ 0 ∧ (4 * 1 + 3) % 4 ≠ 1 ∧ (4 * 1 + 3) / 4 = 1 := by omega
-    rw [ite_eq_right hnum.1, ite_eq_right hnum.2.1, parseNumStep, hnum.2.2]
-    rw [show (parseTable L (φ.listEncode.map encode ++ ls)).head?.getD none =
-        parseList L (φ.listEncode.map encode ++ ls) from rfl, ih]
+    simp only [BoundedFormula.listEncode, List.cons_append, List.map_cons, parseList_cons]
+    rw [parseStep_encode_inr_inr, parseNumStep, FormulaCode.encode_inr_inr_letter,
+      parseTable_head?_getD, show (4 * 1 + 3) / 4 = 1 by omega, ih]
     cases parseList L ls <;> simp
 
 private theorem exists_terms_of_take_all {α : Type*} [Encodable α]
@@ -291,7 +315,7 @@ private theorem exists_terms_of_take_all {α : Type*} [Encodable α]
   choose ts hts using hall'
   exact ⟨ts, hts⟩
 
-private theorem parseRel_listDecode_eq {α : Type*} [Encodable α]
+private theorem eq_map_listDecode_of_parseRelStep_eq_some {α : Type*} [Encodable α]
     [Encodable (Σ l, L.Functions l)] {l : ℕ}
     (R : L.Relations l) (k : ℕ) (tail : List (L.FormulaAlphabet α))
     {st : List (ℕ × List ℕ)}
@@ -349,7 +373,7 @@ private theorem parseRel_listDecode_eq {α : Type*} [Encodable α]
     exact congrArg (fun t => encode (Sum.inl ⟨k, t⟩ : L.FormulaAlphabet α))
       (congrFun hts_eq i).symm
 
-private theorem parseNum_listDecode_eq {α : Type*} [Encodable α]
+private theorem eq_map_listDecode_of_parseNumStep_eq_some {α : Type*} [Encodable α]
     [Encodable (Σ l, L.Functions l)] (j : ℕ) (l : List (L.FormulaAlphabet α))
     {st : List (ℕ × List ℕ)}
     (ih : ∀ {st'}, parseList L (l.map encode) = some st' →
@@ -359,9 +383,8 @@ private theorem parseNum_listDecode_eq {α : Type*} [Encodable α]
     st = (BoundedFormula.listDecode (Sum.inr (Sum.inr j) :: l)).map fun φ =>
       (φ.1, φ.2.listEncode.map encode) := by
   have hdiv : (4 * j + 3) / 4 = j := by omega
-  have hhead : (parseTable L (l.map encode)).head?.getD none = parseList L (l.map encode) := rfl
   rw [FormulaCode.encode_inr_inr_letter] at h
-  simp only [parseNumStep, hdiv, hhead] at h
+  simp only [parseNumStep, hdiv, parseTable_head?_getD] at h
   cases hd : parseList L (l.map encode) with
   | none => rw [hd] at h; rcases j with _ | _ | j <;> simp at h
   | some st' =>
@@ -385,7 +408,7 @@ private theorem parseNum_listDecode_eq {α : Type*} [Encodable α]
     · simp only [Option.some.injEq] at h; subst h
       simp [BoundedFormula.listDecode, hih, BoundedFormula.listEncode]; omega
 
-private theorem parseEqual_listDecode_eq {α : Type*} [Encodable α]
+private theorem eq_map_listDecode_of_parseEqualStep_eq_some {α : Type*} [Encodable α]
     [Encodable (Σ l, L.Functions l)] (n₁ : ℕ) (t₁ : L.Term (α ⊕ Fin n₁))
     (y : L.FormulaAlphabet α) (l : List (L.FormulaAlphabet α)) {st : List (ℕ × List ℕ)}
     (ih : ∀ {st'}, parseList L (l.map encode) = some st' →
@@ -416,7 +439,7 @@ private theorem parseEqual_listDecode_eq {α : Type*} [Encodable α]
 
 /-- When `parseList` succeeds on a list of coded formula letters, its output agrees with
 `BoundedFormula.listDecode`. -/
-private theorem parseList_map_encode_eq_some {α : Type*} [Encodable α]
+private theorem eq_map_listDecode_of_parseList_eq_some {α : Type*} [Encodable α]
     [Encodable (Σ l, L.Functions l)] (l : List (L.FormulaAlphabet α)) {st : List (ℕ × List ℕ)}
     (h : parseList L (l.map encode) = some st) :
     st = (BoundedFormula.listDecode l).map fun φ => (φ.1, φ.2.listEncode.map encode) := by
@@ -428,45 +451,35 @@ private theorem parseList_map_encode_eq_some {α : Type*} [Encodable α]
       simp [BoundedFormula.listDecode, h.symm]
     rcases x with ⟨n₁, t₁⟩ | (⟨ar, R⟩ | j)
     · rcases l with _ | ⟨y, l⟩
-      · simp [parseList_cons, parseStep, parseEqualStep] at h
-      rw [List.map_cons, List.map_cons, parseList_cons, parseStep,
-        ite_eq_left (by rw [FormulaCode.encode_inl_letter]; omega)] at h
-      exact parseEqual_listDecode_eq n₁ t₁ y l
+      · rw [List.map_cons, List.map_nil, parseList_cons, parseStep_encode_inl] at h
+        simp [parseEqualStep] at h
+      rw [List.map_cons, List.map_cons, parseList_cons, parseStep_encode_inl] at h
+      exact eq_map_listDecode_of_parseEqualStep_eq_some n₁ t₁ y l
         (fun hd => ih l.length (by simp only [List.length_cons] at hn; omega) l hd rfl) h
-    · have hmod : (4 * encode (⟨ar, R⟩ : Σ l, L.Relations l) + 1) % 2 ≠ 0 ∧
-          (4 * encode (⟨ar, R⟩ : Σ l, L.Relations l) + 1) % 4 = 1 := by omega
-      rcases l with _ | ⟨y, l⟩
-      · rw [List.map_cons, List.map_nil, parseList_cons, parseStep,
-          FormulaCode.encode_inr_inl_letter, ite_eq_right hmod.1, ite_eq_left hmod.2] at h
+    · rcases l with _ | ⟨y, l⟩
+      · rw [List.map_cons, List.map_nil, parseList_cons, parseStep_encode_inr_inl] at h
         simp [parseRelStep, parseRelArity] at h
       have hdiv : (4 * encode (⟨ar, R⟩ : Σ l, L.Relations l) + 1) / 4 =
           encode (⟨ar, R⟩ : Σ l, L.Relations l) := by omega
       rcases y with t | (R' | k)
-      · rw [List.map_cons, List.map_cons, parseList_cons, parseStep,
-          FormulaCode.encode_inr_inl_letter, FormulaCode.encode_inl_letter,
-          ite_eq_right hmod.1, ite_eq_left hmod.2] at h
-        simp [parseRelStep, parseRelArity, hdiv, encodek, parseRelCond,
-          show (2 * Nat.pair t.1 (encode t.2)) % 4 ≠ 3 by omega] at h
-      · rw [List.map_cons, List.map_cons, parseList_cons, parseStep,
-          FormulaCode.encode_inr_inl_letter, FormulaCode.encode_inr_inl_letter,
-          ite_eq_right hmod.1, ite_eq_left hmod.2] at h
-        simp [parseRelStep, parseRelArity, hdiv, encodek, parseRelCond] at h
-      · rw [List.map_cons, List.map_cons, parseList_cons, parseStep,
-          FormulaCode.encode_inr_inl_letter (L := L) (α := α) (R := ⟨ar, R⟩),
-          ite_eq_right hmod.1, ite_eq_left hmod.2,
-          ← FormulaCode.encode_inr_inl_letter (L := L) (α := α) (R := ⟨ar, R⟩)] at h
-        exact parseRel_listDecode_eq R k l
+      · rw [List.map_cons, List.map_cons, parseList_cons, parseStep_encode_inr_inl] at h
+        simp only [parseRelStep, parseRelArity, FormulaCode.encode_inr_inl_letter,
+          hdiv, encodek, Option.map_some, parseRelCond] at h
+        simp [show (2 * encode t) % 4 ≠ 3 by omega] at h
+      · rw [List.map_cons, List.map_cons, parseList_cons, parseStep_encode_inr_inl] at h
+        simp only [parseRelStep, parseRelArity, FormulaCode.encode_inr_inl_letter,
+          hdiv, encodek, Option.map_some, parseRelCond] at h
+        simp at h
+      · rw [List.map_cons, List.map_cons, parseList_cons, parseStep_encode_inr_inl] at h
+        exact eq_map_listDecode_of_parseRelStep_eq_some R k l
           (fun hd => ih (l.drop ar).length (by
             simp only [List.length_cons] at hn; simp; omega) (l.drop ar) hd rfl) h
-    · have hmod : (4 * j + 3) % 2 ≠ 0 ∧ (4 * j + 3) % 4 ≠ 1 := by omega
-      rw [List.map_cons, parseList_cons, parseStep,
-        FormulaCode.encode_inr_inr_letter (L := L) (α := α) (j := j),
-        ite_eq_right hmod.1, ite_eq_right hmod.2,
-        ← FormulaCode.encode_inr_inr_letter (L := L) (α := α) (j := j)] at h
-      exact parseNum_listDecode_eq j l
+    · rw [List.map_cons, parseList_cons, parseStep_encode_inr_inr] at h
+      exact eq_map_listDecode_of_parseNumStep_eq_some j l
         (fun hd => ih l.length (by simp only [List.length_cons] at hn; omega) l hd rfl) h
 
 /-- `left` recovers the relation-symbol code of a relation atom. -/
+@[simp]
 theorem left_boundedCode_rel {α : Type*} [Encodable α] [Encodable (Σ l, L.Functions l)] {n l : ℕ}
     (R : L.Relations l) (ts : Fin l → L.Term (α ⊕ Fin n)) :
     BoundedFormulaCode.left L (rel R ts).boundedCode = encode (⟨l, R⟩ : Σ l, L.Relations l) := by
@@ -486,6 +499,7 @@ private theorem parseList_append_two_boundedFormula {α : Type*} [Encodable α]
   rw [parseList_append_boundedFormula φ₁, h2, Option.map_some]
 
 /-- `left` recovers the code of the antecedent of an implication. -/
+@[simp]
 theorem left_boundedCode_imp {α : Type*} [Encodable α] [Encodable (Σ l, L.Functions l)] {n : ℕ}
     (φ₁ φ₂ : L.BoundedFormula α n) :
     BoundedFormulaCode.left L (φ₁.imp φ₂).boundedCode = φ₁.boundedCode := by
@@ -497,6 +511,7 @@ theorem left_boundedCode_imp {α : Type*} [Encodable α] [Encodable (Σ l, L.Fun
   simp [encode_list_map_encode]
 
 /-- `right` recovers the code of the consequent of an implication. -/
+@[simp]
 theorem right_boundedCode_imp {α : Type*} [Encodable α] [Encodable (Σ l, L.Functions l)] {n : ℕ}
     (φ₁ φ₂ : L.BoundedFormula α n) :
     BoundedFormulaCode.right L (φ₁.imp φ₂).boundedCode = φ₂.boundedCode := by
@@ -507,6 +522,7 @@ theorem right_boundedCode_imp {α : Type*} [Encodable α] [Encodable (Σ l, L.Fu
   exact encode_list_map_encode φ₂.listEncode
 
 /-- `left` recovers the code of the body of a universally quantified formula. -/
+@[simp]
 theorem left_boundedCode_all {α : Type*} [Encodable α] [Encodable (Σ l, L.Functions l)] {n : ℕ}
     (ψ : L.BoundedFormula α (n + 1)) :
     BoundedFormulaCode.left L ψ.all.boundedCode = ψ.boundedCode := by
@@ -516,49 +532,35 @@ theorem left_boundedCode_all {α : Type*} [Encodable α] [Encodable (Σ l, L.Fun
 variable [Encodable (Σ l, L.Functions l)]
 
 private theorem isValidLetter_eq_true_iff (m x : ℕ) :
-    isValidLetter L m x = true ↔
-      (decode (α := L.FormulaAlphabet (Fin m)) x).map encode = some x := by
+    isValidLetter L m x = true ↔ x ∈ Set.range (encode : L.FormulaAlphabet (Fin m) → ℕ) := by
   unfold isValidLetter
-  cases x using Nat.bitCasesOn with
-  | bit b₁ y =>
-    cases b₁
-    · rw [decode_sum_val, decodeSum, Nat.bodd_bit, Nat.div2_bit, Nat.bit_false]
-      simp only [Nat.mul_mod_right, ↓reduceIte, Nat.mul_div_cancel_left _ (by omega : 0 < 2),
-        TermCode.isValid_eq_true_iff]
-      rw [show Option.map encode (Option.map (Sum.inl : (Σ k, L.Term (Fin m ⊕ Fin k)) →
-            L.FormulaAlphabet (Fin m)) (decode y)) =
-          (decode (α := L.Term (Fin m ⊕ Fin y.unpair.1)) y.unpair.2).map
-            (fun t => 2 * Nat.pair y.unpair.1 (encode t)) by
-          rw [Option.map_map, decode_sigma_val, decode_nat, Option.bind_some, Option.map_map]
-          rfl]
+  by_cases h2 : x % 2 = 0
+  · rw [ite_eq_left h2, TermCode.isValid_eq_true_iff]
+    constructor
+    · rintro ⟨t, ht⟩
+      exact ⟨Sum.inl ⟨(x / 2).unpair.1, t⟩, by
+        rw [FormulaCode.encode_inl_letter, ht, Nat.pair_unpair]; omega⟩
+    · rintro ⟨⟨k, t⟩ | (R | j), ha⟩
+      · rw [FormulaCode.encode_inl_letter] at ha
+        have hp : Nat.pair k (encode t) = x / 2 := by omega
+        have hk : k = (x / 2).unpair.1 := by rw [← hp, Nat.unpair_pair]
+        have ht : encode t = (x / 2).unpair.2 := by rw [← hp, Nat.unpair_pair]
+        subst hk; exact ⟨t, ht⟩
+      · rw [FormulaCode.encode_inr_inl_letter] at ha; omega
+      · rw [FormulaCode.encode_inr_inr_letter] at ha; omega
+  · by_cases h4 : x % 4 = 1
+    · rw [ite_eq_right h2, ite_eq_left h4, Option.isSome_iff_exists]
+      simp only [decode₂_eq_some, Set.mem_range]
       constructor
-      · rintro ⟨t, ht⟩
-        rw [Option.map_eq_some_iff]
-        exact ⟨t, by simpa [ht] using (encodek t), by simp [ht, Nat.pair_unpair]⟩
-      · intro h
-        cases hd : decode (α := L.Term (Fin m ⊕ Fin y.unpair.1)) y.unpair.2 with
-        | none => simp [hd] at h
-        | some t =>
-          simp only [hd, Option.map_some, Option.some.injEq] at h
-          have hp : Nat.pair y.unpair.1 (encode t) = y := by omega
-          exact ⟨t, congrArg Prod.snd (show (y.unpair.1, encode t) = y.unpair by
-            rw [← Nat.unpair_pair y.unpair.1 (encode t), hp])⟩
-    · rw [decode_sum_val, decodeSum, Nat.bodd_bit, Nat.div2_bit, Nat.bit_true]
-      simp only [Nat.mul_add_mod_self_left, Nat.mod_eq_of_lt (by omega : 1 < 2), one_ne_zero,
-        ↓reduceIte]
-      cases y using Nat.bitCasesOn with
-      | bit b₂ z =>
-        cases b₂
-        · rw [decode_sum_val, decodeSum, Nat.bodd_bit, Nat.div2_bit, Nat.bit_false]
-          simp only [show (2 * (2 * z) + 1) % 4 = 1 by omega, ↓reduceIte,
-            show (2 * (2 * z) + 1) / 4 = z by omega, Option.map_map, Function.comp_def,
-            Option.isSome_iff_exists, Option.map_eq_some_iff, decode₂_eq_some,
-            FormulaCode.encode_inr_inl_letter]
-          exact ⟨fun ⟨R, hR⟩ => ⟨R, hR ▸ encodek R, by omega⟩, fun ⟨R, _, hR⟩ => ⟨R, by omega⟩⟩
-        · rw [decode_sum_val, decodeSum, Nat.bodd_bit, Nat.div2_bit, Nat.bit_true]
-          simp only [show (2 * (2 * z + 1) + 1) % 4 = 3 by omega, show (3 : ℕ) ≠ 1 by decide,
-            ↓reduceIte, decode_nat, Option.map_some, Option.some.injEq, true_iff,
-            FormulaCode.encode_inr_inr_letter]; omega
+      · rintro ⟨R, hR⟩
+        exact ⟨Sum.inr (Sum.inl R), by rw [FormulaCode.encode_inr_inl_letter, hR]; omega⟩
+      · rintro ⟨⟨k, t⟩ | (R | j), ha⟩
+        · rw [FormulaCode.encode_inl_letter] at ha; omega
+        · rw [FormulaCode.encode_inr_inl_letter] at ha; exact ⟨R, by omega⟩
+        · rw [FormulaCode.encode_inr_inr_letter] at ha; omega
+    · rw [ite_eq_right h2, ite_eq_right h4]
+      exact ⟨fun _ => ⟨Sum.inr (Sum.inr (x / 4)), by
+        rw [FormulaCode.encode_inr_inr_letter]; omega⟩, fun _ => rfl⟩
 
 /-- `BoundedFormulaCode.isValid L m n c` holds exactly when `c` is `boundedCode φ` for some
 `φ : L.BoundedFormula (Fin m) n`. -/
@@ -569,17 +571,21 @@ theorem isValid_eq_true_iff (m n c : ℕ) :
     isValidLetter_eq_true_iff]
   constructor
   · rintro ⟨hlet, hparse⟩
-    obtain ⟨l, hl⟩ := (exists_map_encode_eq_iff (α := L.FormulaAlphabet (Fin m)) _).2 hlet
+    have hmem : ofNat (List ℕ) c ∈ Set.range (List.map (encode : L.FormulaAlphabet (Fin m) → ℕ)) :=
+      (Set.ext_iff.1 (Set.range_list_map (encode : L.FormulaAlphabet (Fin m) → ℕ)) _).2 hlet
+    obtain ⟨l, hl⟩ := hmem
     rw [← hl] at hparse
-    have hdec := parseList_map_encode_eq_some l hparse
+    have hdec := eq_map_listDecode_of_parseList_eq_some l hparse
     obtain ⟨⟨k, φ⟩, -, hφ⟩ := List.map_eq_singleton_iff.mp hdec.symm
     rcases Prod.mk.inj hφ with ⟨rfl, hlist⟩
     exact ⟨φ, by rw [BoundedFormula.boundedCode_def, ← encode_list_map_encode, hlist, hl,
       encode_ofNat]⟩
   · rintro ⟨φ, rfl⟩
     rw [BoundedFormula.boundedCode_def, ofNat_encode_list]
-    refine ⟨(exists_map_encode_eq_iff (α := L.FormulaAlphabet (Fin m)) _).1
-      ⟨φ.listEncode, rfl⟩, ?_⟩
+    have hmem : φ.listEncode.map encode ∈
+        Set.range (List.map (encode : L.FormulaAlphabet (Fin m) → ℕ)) := ⟨φ.listEncode, rfl⟩
+    rw [Set.range_list_map] at hmem
+    refine ⟨hmem, ?_⟩
     simpa [parseList, parseTable_nil] using parseList_append_boundedFormula φ []
 
 /-- Applying `boundedCode` to `L.boundedDecode (Fin m) n c` returns `some c` exactly on valid
@@ -935,12 +941,9 @@ theorem computablePred_exists_boundedCode
     (hfun : Computable (Sigma.fst : (Σ l, L.Functions l) → ℕ))
     (hrel : Computable (Sigma.fst : (Σ l, L.Relations l) → ℕ)) (m n : ℕ) :
     ComputablePred fun c => ∃ φ : L.BoundedFormula (Fin m) n, φ.boundedCode = c := by
-  have hcomp : Computable fun c => BoundedFormulaCode.isValid L m n c :=
-    ((computable_isValid hfun hrel).comp
-      (Computable.pair (Computable.const m)
-        (Computable.pair (Computable.const n) Computable.id))).of_eq fun _ => rfl
-  exact ComputablePred.computable_iff.2
-    ⟨_, hcomp, funext fun c => propext (isValid_eq_true_iff m n c).symm⟩
+  obtain ⟨inst, h⟩ := computablePred_exists_boundedCode_uncurry hfun hrel
+  exact ⟨fun c => inst (m, n, c),
+    h.comp (Computable.pair (Computable.const m) (Computable.pair (Computable.const n) .id))⟩
 
 /-- The exact decoder `L.boundedDecode`, composed with `boundedCode`, is computable uniformly in
 `(m, n, c)`. -/
@@ -1018,11 +1021,11 @@ theorem computable_boundedCode
       cases φ with
       | falsum =>
         exact ⟨BoundedFormulaCode.mkBot_eq_boundedCode _,
-          BoundedFormulaCode.tag_boundedCode_falsum _⟩
+          BoundedFormulaCode.tag_boundedCode_bot _⟩
       | equal t₁ t₂ =>
         exact ⟨BoundedFormulaCode.mkEq_eq_boundedCode t₁ t₂,
-          BoundedFormulaCode.tag_boundedCode_equal t₁ t₂,
-          BoundedFormulaCode.args_boundedCode_equal t₁ t₂⟩
+          BoundedFormulaCode.tag_boundedCode_bdEqual t₁ t₂,
+          BoundedFormulaCode.args_boundedCode_bdEqual t₁ t₂⟩
       | rel R ts =>
         exact ⟨BoundedFormulaCode.mkRel_eq_boundedCode R ts,
           BoundedFormulaCode.tag_boundedCode_rel R ts,
@@ -1082,7 +1085,6 @@ example :
   refine ⟨boundedDecode_boundedCode _, ?_, TermCode.tag_encode_func _ _,
     TermCode.head_encode_func _ _, ?_⟩
   · exact (TermCode.isValid_eq_true_iff _ _ _).2 ⟨_, rfl⟩
-  · simpa using TermCode.args_encode_func (L := unaryLang) UnaryFunc.s
-      ![Term.var (Sum.inl (0 : Fin 1))]
+  · simp
 
 end Checks

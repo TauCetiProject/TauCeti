@@ -8,7 +8,7 @@ module
 public import Mathlib.Computability.RE
 public import Mathlib.ModelTheory.Encoding
 public import TauCeti.ModelTheory.Encoding.Term
-import Mathlib.Data.Nat.Bitwise
+import Mathlib.Data.Set.List
 import TauCeti.Computability.Partrec.List
 import TauCeti.Logic.Encodable.Basic
 import TauCeti.Logic.Equiv.List
@@ -28,8 +28,11 @@ is computable, this file constructs explicit computable operations on term codes
 * `TauCeti.TermCode.isValid`: exact computable validity test recognizing the codes of terms in
   `L.Term (Fin m ⊕ Fin n)`, uniformly in `m`, `n`, and the code.
 
-These results are summarized in `FirstOrder.Language.computable_termCode`. Contexts `Fin m ⊕ Fin n`
-are coded uniformly by value via `Encodable.encode_fin`.
+The constructors and destructors (`mkVar`, `mkFunc`, `tag`, `head`, `args`) are summarized in
+`FirstOrder.Language.computable_termCode`. Computability of term validity is given separately by
+`TauCeti.TermCode.computable_isValid`, `TauCeti.TermCode.computablePred_exists_encode_term_uncurry`,
+and `TauCeti.TermCode.computablePred_exists_encode_term`. Contexts `Fin m ⊕ Fin n` are coded
+uniformly by value via `Encodable.encode_fin`.
 
 ## References
 
@@ -76,33 +79,29 @@ theorem head_def (c : ℕ) : TermCode.head c = ((ofNat (List ℕ) c).head?.getD 
 
 variable (L : Language.{u, v}) [Encodable (Σ l, L.Functions l)]
 
-/-- One right-to-left stack step parsing coded term symbols into coded term lists. -/
-private def parseStep (x : ℕ) (st : List (List ℕ)) : List (List ℕ) :=
-  if x % 2 = 0 then [x] :: st
-  else match decode (α := Σ l, L.Functions l) (x / 2) with
-    | some F => if F.1 ≤ st.length then (x :: (st.take F.1).flatten) :: st.drop F.1 else []
-    | none => []
-
-/-- Right-to-left stack parser on lists of coded term symbols. -/
-private def parseList (ls : List ℕ) : List (List ℕ) :=
-  ls.foldr (parseStep L) []
-
-/-- The codes of the argument terms of a coded function application. -/
+/-- The codes of the argument terms of a coded function application, or `[]` otherwise. -/
 protected def args (c : ℕ) : List ℕ :=
-  (parseList L (ofNat (List ℕ) c).tail).map encode
+  (((decode (α := List (ℕ ⊕ Σ l, L.Functions l)) c).getD []).tail.foldr
+    Term.decodeStep []).map encode
 
-/-- Tests whether `x` is the canonical code of a letter in
-`(Fin m ⊕ Fin n) ⊕ Σ l, L.Functions l`. -/
-private def isValidLetter (m n x : ℕ) : Bool :=
-  if x % 2 = 0 then
-    if (x / 2) % 2 = 0 then decide ((x / 2) / 2 < m) else decide ((x / 2) / 2 < n)
-  else
-    (decode₂ (Σ l, L.Functions l) (x / 2)).isSome
+theorem args_def (c : ℕ) :
+    TermCode.args L c =
+      (((decode (α := List (ℕ ⊕ Σ l, L.Functions l)) c).getD []).tail.foldr
+        Term.decodeStep []).map encode := (rfl)
+
+/-- Tests whether a letter in `ℕ ⊕ Σ l, L.Functions l` is the image of a letter in
+`(Fin m ⊕ Fin n) ⊕ Σ l, L.Functions l` under `Sum.map encode id`. -/
+private def isValidLetter (m n : ℕ) (x : ℕ ⊕ Σ l, L.Functions l) : Bool :=
+  match x with
+  | Sum.inl v => if v % 2 = 0 then decide (v / 2 < m) else decide (v / 2 < n)
+  | Sum.inr _ => true
 
 /-- Tests whether `c` is the code of a term in `L.Term (Fin m ⊕ Fin n)`. -/
 protected def isValid (m n c : ℕ) : Bool :=
-  let ls := ofNat (List ℕ) c
-  ls.all (isValidLetter L m n) && decide (parseList L ls = [ls])
+  match decode₂ (List (ℕ ⊕ Σ l, L.Functions l)) c with
+  | some l =>
+    l.all (isValidLetter L m n) && decide (encode (l.foldr Term.decodeStep []) = encode [l])
+  | none => false
 
 end Definitions
 
@@ -110,69 +109,24 @@ section Correctness
 
 variable {L : Language.{u, v}} [Encodable (Σ l, L.Functions l)]
 
-/-- On valid lists of term letters, `parseList` produces the coded spellings of
-`Term.listDecode`. -/
-private theorem parseList_map_encode {α : Type*} [Encodable α]
-    (l : List (α ⊕ Σ i, L.Functions i)) :
-    parseList L (l.map encode) =
-      (Term.listDecode l).map fun t => t.listEncode.map encode := by
-  have hstep : ∀ (x : α ⊕ Σ i, L.Functions i) (st : List (List (α ⊕ Σ i, L.Functions i))),
-      parseStep L (encode x) (st.map (List.map encode)) =
-        (Term.decodeStep x st).map (List.map encode) := by
-    intro x st
-    rcases x with a | F
-    · simp [parseStep, Term.decodeStep_def]
-    · have hmod : encode (Sum.inr F : α ⊕ Σ i, L.Functions i) % 2 ≠ 0 := by
-        rw [encode_inr]; omega
-      have hdiv : encode (Sum.inr F : α ⊕ Σ i, L.Functions i) / 2 = encode F := by
-        rw [encode_inr]; omega
-      simp only [parseStep, Term.decodeStep_def, Sum.elim_inr, hmod, ↓reduceIte, hdiv,
-        encodek, List.length_map]
-      by_cases hn : F.1 ≤ st.length
-      · simp [hn, List.map_take, List.map_drop, List.map_flatten]
-      · simp [hn]
-  let enc : (α ⊕ Σ i, L.Functions i) → ℕ := encode
-  rw [parseList, List.foldr_map, ← List.map_nil (f := List.map enc),
-    List.foldr_hom (List.map (List.map enc)) hstep, ← Term.map_listEncode_listDecode,
-    List.map_map]
-  rfl
-
-private theorem isValidLetter_eq_true_iff (m n x : ℕ) :
+omit [Encodable (Σ l, L.Functions l)] in
+private theorem isValidLetter_eq_true_iff (m n : ℕ) (x : ℕ ⊕ Σ l, L.Functions l) :
     isValidLetter L m n x = true ↔
-      (decode (α := (Fin m ⊕ Fin n) ⊕ Σ l, L.Functions l) x).map encode = some x := by
-  unfold isValidLetter
-  cases x using Nat.bitCasesOn with
-  | bit b₁ y =>
-    cases b₁
-    · rw [decode_sum_val, decodeSum, Nat.bodd_bit, Nat.div2_bit, Nat.bit_false]
-      simp only [Nat.mul_mod_right, ↓reduceIte, Nat.mul_div_cancel_left _ (by omega : 0 < 2)]
-      cases y using Nat.bitCasesOn with
-      | bit b₂ z =>
-        cases b₂
-        · rw [decode_sum_val, decodeSum, Nat.bodd_bit, Nat.div2_bit, Nat.bit_false]
-          simp only [Nat.mul_mod_right, ↓reduceIte, Nat.mul_div_cancel_left _ (by omega : 0 < 2),
-            decide_eq_true_eq, Option.map_map, Function.comp_def]
-          have hmap : (decode (α := Fin m) z).map (fun a =>
-              encode (Sum.inl (Sum.inl a) : (Fin m ⊕ Fin n) ⊕ Σ l, L.Functions l)) =
-              ((decode (α := Fin m) z).map Fin.val).map fun i => 2 * (2 * i) := by
-            rw [Option.map_map]; congr 1
-          rw [hmap, map_val_decode_fin, decode_nat]
-          by_cases hlt : z < m <;> simp [Option.filter, hlt]
-        · rw [decode_sum_val, decodeSum, Nat.bodd_bit, Nat.div2_bit, Nat.bit_true]
-          simp only [Nat.mul_add_mod_self_left, Nat.mod_eq_of_lt (by omega : 1 < 2),
-            one_ne_zero, ↓reduceIte, decide_eq_true_eq, Option.map_map, Function.comp_def,
-            show (2 * z + 1) / 2 = z by omega]
-          have hmap : (decode (α := Fin n) z).map (fun a =>
-              encode (Sum.inl (Sum.inr a) : (Fin m ⊕ Fin n) ⊕ Σ l, L.Functions l)) =
-              ((decode (α := Fin n) z).map Fin.val).map fun i => 2 * (2 * i + 1) := by
-            rw [Option.map_map]; congr 1
-          rw [hmap, map_val_decode_fin, decode_nat]
-          by_cases hlt : z < n <;> simp [Option.filter, hlt]
-    · rw [decode_sum_val, decodeSum, Nat.bodd_bit, Nat.div2_bit, Nat.bit_true]
-      simp only [Nat.mul_add_mod_self_left, Nat.mod_eq_of_lt (by omega : 1 < 2), one_ne_zero,
-        ↓reduceIte, show (2 * y + 1) / 2 = y by omega, Option.map_map, Function.comp_def,
-        Option.isSome_iff_exists, Option.map_eq_some_iff, decode₂_eq_some, encode_inr]
-      exact ⟨fun ⟨F, hF⟩ => ⟨F, hF ▸ encodek F, by omega⟩, fun ⟨F, _, hF⟩ => ⟨F, by omega⟩⟩
+      x ∈ Set.range (Sum.map (encode : Fin m ⊕ Fin n → ℕ) (id : (Σ l, L.Functions l) → _)) := by
+  cases x with
+  | inr F =>
+    simp only [isValidLetter, Set.mem_range, true_iff]
+    exact ⟨Sum.inr F, rfl⟩
+  | inl v =>
+    simp only [isValidLetter, Set.mem_range, Sum.exists, Sum.map_inl, Sum.map_inr,
+      Sum.inl.injEq, reduceCtorEq, exists_false, or_false, encode_inl, encode_inr, encode_fin]
+    by_cases h : v % 2 = 0
+    · rw [ite_eq_left h, decide_eq_true_eq]
+      exact ⟨fun hlt => Or.inl ⟨⟨v / 2, hlt⟩, by dsimp; omega⟩, by
+        rintro (⟨i, hi⟩ | ⟨j, hj⟩) <;> omega⟩
+    · rw [ite_eq_right h, decide_eq_true_eq]
+      exact ⟨fun hlt => Or.inr ⟨⟨v / 2, hlt⟩, by dsimp; omega⟩, by
+        rintro (⟨i, hi⟩ | ⟨j, hj⟩) <;> omega⟩
 
 /-- `mkVar` builds the code of a variable term. -/
 theorem mkVar_encode {α : Type*} [Encodable α] (a : α) :
@@ -192,16 +146,30 @@ theorem mkFunc_encode {α : Type*} [Encodable α] {l : ℕ} (f : L.Functions l)
     ofNat_encode_list, List.map_flatMap]
 
 /-- `tag` returns `0` on a coded variable term. -/
+@[simp]
 theorem tag_encode_var {α : Type*} [Encodable α] (a : α) :
     TermCode.tag (encode (Term.var a : L.Term α)) = 0 := by
   simp [tag_def, Term.encode_var]
 
 /-- `head` recovers the variable code of a coded variable term. -/
+@[simp]
 theorem head_encode_var {α : Type*} [Encodable α] (a : α) :
     TermCode.head (encode (Term.var a : L.Term α)) = encode a := by
   simp [head_def, Term.encode_var]
 
+/-- `args` returns `[]` on a coded variable term. -/
+@[simp]
+theorem args_encode_var {α : Type*} [Encodable α] (a : α) :
+    TermCode.args L (encode (Term.var a : L.Term α)) = [] := by
+  have henc : encode (Term.var a : L.Term α) =
+      encode ([Sum.inl (encode a)] : List (ℕ ⊕ Σ l, L.Functions l)) := by
+    rw [← Term.encode_relabel (g := (encode : α → ℕ)) (fun b => encode_nat (encode b)),
+      Term.relabel, Term.encode_var]
+  rw [args_def, henc, encodek]
+  simp
+
 /-- `tag` returns `1` on a coded function application. -/
+@[simp]
 theorem tag_encode_func {α : Type*} [Encodable α] {l : ℕ} (f : L.Functions l)
     (ts : Fin l → L.Term α) :
     TermCode.tag (encode (Term.func f ts)) = 1 := by
@@ -210,6 +178,7 @@ theorem tag_encode_func {α : Type*} [Encodable α] {l : ℕ} (f : L.Functions l
   omega
 
 /-- `head` recovers the function-symbol code of a coded function application. -/
+@[simp]
 theorem head_encode_func {α : Type*} [Encodable α] {l : ℕ} (f : L.Functions l)
     (ts : Fin l → L.Term α) :
     TermCode.head (encode (Term.func f ts)) = encode (⟨l, f⟩ : Σ l, L.Functions l) := by
@@ -218,39 +187,63 @@ theorem head_encode_func {α : Type*} [Encodable α] {l : ℕ} (f : L.Functions 
   omega
 
 /-- `args` recovers the codes of the argument terms of a coded function application. -/
+@[simp]
 theorem args_encode_func {α : Type*} [Encodable α] {l : ℕ} (f : L.Functions l)
     (ts : Fin l → L.Term α) :
     TermCode.args L (encode (Term.func f ts)) = List.ofFn fun i => encode (ts i) := by
-  have hdec : Term.listDecode ((List.finRange l).flatMap fun i => (ts i).listEncode) =
-      (List.finRange l).map ts := by
+  let ts' : Fin l → L.Term ℕ := fun i => (ts i).relabel encode
+  have henc : encode (Term.func f ts) = encode (Term.func f ts').listEncode := by
+    rw [← Term.encode_relabel (g := (encode : α → ℕ)) (fun b => encode_nat (encode b)),
+      Term.relabel, Term.encode_eq_encode_listEncode]
+  have hdec : Term.listDecode ((List.finRange l).flatMap fun i => (ts' i).listEncode) =
+      (List.finRange l).map ts' := by
     simpa [List.flatMap_map, Function.comp_def] using
-      Term.listDecode_encode_list ((List.finRange l).map ts)
-  rw [TermCode.args, Term.encode_eq_encode_listEncode, ofNat_encode_list, Term.listEncode,
-    List.map_cons, List.tail_cons, parseList_map_encode, hdec, List.map_map, List.map_map,
-    List.ofFn_eq_map]
-  congr 1
-  funext i
-  simp [Term.encode_eq_encode_listEncode]
+      Term.listDecode_encode_list ((List.finRange l).map ts')
+  rw [args_def, henc, encodek, Option.getD_some, Term.listEncode, List.tail_cons,
+    ← Term.map_listEncode_listDecode, hdec, List.map_map, List.map_map, List.ofFn_eq_map]
+  congr 1; funext i
+  simp only [Function.comp_apply, ← Term.encode_eq_encode_listEncode, ts',
+    Term.encode_relabel (g := (encode : α → ℕ)) (fun b => encode_nat (encode b))]
 
 /-- `TermCode.isValid L m n c` holds exactly when `c` codes a term in `L.Term (Fin m ⊕ Fin n)`. -/
 theorem isValid_eq_true_iff (m n c : ℕ) :
     TermCode.isValid L m n c = true ↔ ∃ t : L.Term (Fin m ⊕ Fin n), encode t = c := by
-  simp only [TermCode.isValid, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq,
-    isValidLetter_eq_true_iff]
   constructor
-  · rintro ⟨hlet, hparse⟩
-    obtain ⟨l, hl⟩ := (exists_map_encode_eq_iff
-      (α := (Fin m ⊕ Fin n) ⊕ Σ i, L.Functions i) _).2 hlet
-    rw [← hl, parseList_map_encode] at hparse
-    obtain ⟨t, -, ht⟩ := List.map_eq_singleton_iff.mp hparse
-    exact ⟨t, by rw [Term.encode_eq_encode_listEncode, ← encode_list_map_encode, ht, hl,
-      encode_ofNat]⟩
+  · intro h
+    cases hd : decode₂ (List (ℕ ⊕ Σ l, L.Functions l)) c with
+    | none => simp [TermCode.isValid, hd] at h
+    | some l =>
+      have hc : encode l = c := decode₂_eq_some.1 hd
+      simp only [TermCode.isValid, hd, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq,
+        isValidLetter_eq_true_iff] at h
+      have hmem : l ∈ Set.range (List.map (Sum.map (encode : Fin m ⊕ Fin n → ℕ)
+          (id : (Σ l, L.Functions l) → _))) := by
+        rw [Set.range_list_map]; exact h.1
+      obtain ⟨l₀, rfl⟩ := hmem
+      have hparse : (Term.listDecode (l₀.map (Sum.map (encode : Fin m ⊕ Fin n → ℕ) id))).map
+          Term.listEncode = [l₀.map (Sum.map encode id)] := by
+        rw [Term.map_listEncode_listDecode, encode_injective h.2]
+      rw [Term.listDecode_map_sumMap, List.map_map] at hparse
+      obtain ⟨t, -, ht⟩ := List.map_eq_singleton_iff.mp hparse
+      dsimp only [Function.comp_apply] at ht
+      exact ⟨t, by
+        rw [← Term.encode_relabel (g := (encode : Fin m ⊕ Fin n → ℕ))
+            (fun a => encode_nat (encode a)),
+          Term.encode_eq_encode_listEncode, ht, hc]⟩
   · rintro ⟨t, rfl⟩
-    rw [Term.encode_eq_encode_listEncode, ofNat_encode_list]
-    refine ⟨(exists_map_encode_eq_iff (α := (Fin m ⊕ Fin n) ⊕ Σ i, L.Functions i) _).1
-      ⟨t.listEncode, rfl⟩, ?_⟩
-    rw [parseList_map_encode, Term.listDecode_listEncode]
-    simp
+    let l := (t.relabel (encode : Fin m ⊕ Fin n → ℕ)).listEncode
+    have henc : encode l = encode t := by
+      rw [← Term.encode_eq_encode_listEncode,
+        Term.encode_relabel (g := (encode : Fin m ⊕ Fin n → ℕ)) (fun a => encode_nat (encode a))]
+    have hd : decode₂ (List (ℕ ⊕ Σ l, L.Functions l)) (encode t) = some l :=
+      decode₂_eq_some.2 henc
+    simp only [TermCode.isValid, hd, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq,
+      isValidLetter_eq_true_iff]
+    refine ⟨?_, by rw [← Term.map_listEncode_listDecode, Term.listDecode_listEncode]; simp [l]⟩
+    have hmem : l ∈ Set.range (List.map (Sum.map (encode : Fin m ⊕ Fin n → ℕ)
+        (id : (Σ l, L.Functions l) → _))) := ⟨t.listEncode, (Term.listEncode_relabel _ _).symm⟩
+    rw [Set.range_list_map] at hmem
+    exact hmem
 
 end Correctness
 
@@ -280,100 +273,99 @@ theorem primrec_head : Primrec TermCode.head :=
 
 variable {L : Language.{u, v}} [Primcodable (Σ l, L.Functions l)]
 
-private theorem computable₂_parseStep
+private theorem computable₂_decodeStep {α : Type*} [Primcodable α]
     (hfun : Computable (Sigma.fst : (Σ l, L.Functions l) → ℕ)) :
-    Computable₂ (parseStep L) := by
-  let S := (ℕ × List (List ℕ)) × (Σ l, L.Functions l)
-  have hx : Computable fun p : S => p.1.1 := Computable.fst.comp Computable.fst
-  have hst : Computable fun p : S => p.1.2 := Computable.snd.comp Computable.fst
-  have har : Computable fun p : S => p.2.1 := hfun.comp Computable.snd
-  have hsome : Computable fun p : S =>
-      if p.2.1 ≤ p.1.2.length then
-        (p.1.1 :: (p.1.2.take p.2.1).flatten) :: p.1.2.drop p.2.1
-      else [] :=
+    Computable₂ (Term.decodeStep :
+      (α ⊕ Σ i, L.Functions i) → _ → List (List (α ⊕ Σ i, L.Functions i))) := by
+  let P := (α ⊕ Σ i, L.Functions i) × List (List (α ⊕ Σ i, L.Functions i))
+  have har : Computable fun p : P × (Σ i, L.Functions i) => p.2.1 := hfun.comp Computable.snd
+  have hst : Computable fun p : P × (Σ i, L.Functions i) => p.1.2 :=
+    Computable.snd.comp Computable.fst
+  have hfunc : Computable₂ fun (p : P) (F : Σ i, L.Functions i) =>
+      if F.1 ≤ p.2.length then (Sum.inr F :: (p.2.take F.1).flatten) :: p.2.drop F.1 else [] :=
     (Computable.cond
       (Primrec.nat_le.decide.to_comp.comp har (Computable.list_length.comp hst))
       (Computable.list_cons.comp
-        (Computable.list_cons.comp hx
+        (Computable.list_cons.comp (Computable.sumInr.comp Computable.snd)
           (Primrec.list_flatten.to_comp.comp (Primrec.list_take.to_comp.comp har hst)))
         (Primrec.list_drop.to_comp.comp har hst))
       (Computable.const [])).of_eq fun p => by by_cases h : p.2.1 ≤ p.1.2.length <;> simp [h]
-  have hodd : Computable fun p : ℕ × List (List ℕ) =>
-      match decode (α := Σ l, L.Functions l) (p.1 / 2) with
-      | some F => if F.1 ≤ p.2.length then (p.1 :: (p.2.take F.1).flatten) :: p.2.drop F.1 else []
-      | none => [] :=
-    (Computable.option_casesOn
-      (Computable.decode.comp (Primrec.nat_div.to_comp.comp Computable.fst (Computable.const 2)))
-      (Computable.const []) hsome.to₂).of_eq fun p => by
-        cases decode (α := Σ l, L.Functions l) (p.1 / 2) <;> rfl
-  exact (Computable.cond
-    (Primrec.eq.decide.to_comp.comp
-      (Primrec.nat_mod.to_comp.comp Computable.fst (Computable.const 2)) (Computable.const 0))
+  exact (Computable.sumCasesOn Computable.fst
     (Computable.list_cons.comp
-      (Computable.list_cons.comp Computable.fst (Computable.const [])) Computable.snd)
-    hodd).of_eq fun p => by simp [parseStep]
+      (Computable.list_cons.comp (Computable.sumInl.comp Computable.snd) (Computable.const []))
+      (Computable.snd.comp Computable.fst)).to₂
+    hfunc).of_eq fun p => by rcases p with ⟨_ | _, _⟩ <;> simp [Term.decodeStep_def]
 
-private theorem computable_parseList
+private theorem computable_foldr_decodeStep {α : Type*} [Primcodable α]
     (hfun : Computable (Sigma.fst : (Σ l, L.Functions l) → ℕ)) :
-    Computable (parseList L) :=
+    Computable fun l : List (α ⊕ Σ i, L.Functions i) => l.foldr Term.decodeStep [] :=
   Computable.list_foldr Computable.id (Computable.const [])
-    ((computable₂_parseStep hfun).comp
+    ((computable₂_decodeStep hfun).comp
       (Computable.fst.comp Computable.snd) (Computable.snd.comp Computable.snd)).to₂
 
 /-- `TermCode.args` is computable when function-symbol arity is computable. -/
 theorem computable_args (hfun : Computable (Sigma.fst : (Σ l, L.Functions l) → ℕ)) :
     Computable (TermCode.args L) :=
   Computable.list_map
-    ((computable_parseList hfun).comp
-      (Primrec.list_tail.to_comp.comp (Primrec.ofNat (List ℕ)).to_comp))
+    ((computable_foldr_decodeStep hfun).comp
+      (Primrec.list_tail.to_comp.comp
+        (Primrec.option_getD.to_comp.comp Primrec.decode.to_comp (Computable.const []))))
     (Computable.encode.comp Computable.snd).to₂
 
 private theorem primrec_isValidLetter :
-    Primrec fun p : (ℕ × ℕ) × ℕ => isValidLetter L p.1.1 p.1.2 p.2 := by
-  have hx : Primrec fun p : (ℕ × ℕ) × ℕ => p.2 := Primrec.snd
-  have hx2 : Primrec fun p : (ℕ × ℕ) × ℕ => p.2 / 2 := Primrec.nat_div.comp hx (.const 2)
-  have heven : Primrec fun p : (ℕ × ℕ) × ℕ =>
-      if (p.2 / 2) % 2 = 0 then decide ((p.2 / 2) / 2 < p.1.1)
-      else decide ((p.2 / 2) / 2 < p.1.2) :=
-    Primrec.ite (Primrec.eq.comp (Primrec.nat_mod.comp hx2 (.const 2)) (.const 0))
-      (Primrec.nat_lt.decide.comp (Primrec.nat_div.comp hx2 (.const 2))
-        (Primrec.fst.comp Primrec.fst))
-      (Primrec.nat_lt.decide.comp (Primrec.nat_div.comp hx2 (.const 2))
-        (Primrec.snd.comp Primrec.fst))
-  have hodd : Primrec fun p : (ℕ × ℕ) × ℕ =>
-      (decode₂ (Σ l, L.Functions l) (p.2 / 2)).isSome :=
-    Primrec.option_isSome.comp (Primrec.decode₂.comp hx2)
-  exact Primrec.ite (Primrec.eq.comp (Primrec.nat_mod.comp hx (.const 2)) (.const 0)) heven hodd
+    Primrec fun p : (ℕ × ℕ) × (ℕ ⊕ Σ l, L.Functions l) => isValidLetter L p.1.1 p.1.2 p.2 := by
+  have hv : Primrec fun q : ((ℕ × ℕ) × (ℕ ⊕ Σ l, L.Functions l)) × ℕ => q.2 := Primrec.snd
+  have hinl : Primrec fun q : ((ℕ × ℕ) × (ℕ ⊕ Σ l, L.Functions l)) × ℕ =>
+      if q.2 % 2 = 0 then decide (q.2 / 2 < q.1.1.1) else decide (q.2 / 2 < q.1.1.2) :=
+    Primrec.ite (Primrec.eq.comp (Primrec.nat_mod.comp hv (.const 2)) (.const 0))
+      (Primrec.nat_lt.decide.comp (Primrec.nat_div.comp hv (.const 2))
+        (Primrec.fst.comp (Primrec.fst.comp Primrec.fst)))
+      (Primrec.nat_lt.decide.comp (Primrec.nat_div.comp hv (.const 2))
+        (Primrec.snd.comp (Primrec.fst.comp Primrec.fst)))
+  exact (Primrec.sumCasesOn Primrec.snd hinl.to₂ (.const true)).of_eq fun ⟨⟨_, _⟩, x⟩ => by
+    cases x <;> rfl
 
 /-- `TermCode.isValid` is computable uniformly in `m`, `n`, and `c`. -/
 theorem computable_isValid (hfun : Computable (Sigma.fst : (Σ l, L.Functions l) → ℕ)) :
     Computable fun p : ℕ × ℕ × ℕ => TermCode.isValid L p.1 p.2.1 p.2.2 := by
-  have hls : Computable fun p : ℕ × ℕ × ℕ => ofNat (List ℕ) p.2.2 :=
-    (Primrec.ofNat (List ℕ)).to_comp.comp (Computable.snd.comp Computable.snd)
-  have hlet : Computable₂ fun (p : ℕ × ℕ × ℕ) (x : ℕ) => isValidLetter L p.1 p.2.1 x :=
+  let P := ℕ × ℕ × ℕ
+  let L0 := List (ℕ ⊕ Σ l, L.Functions l)
+  have hlet : Computable₂ fun (q : P × L0) (x : ℕ ⊕ Σ l, L.Functions l) =>
+      isValidLetter L q.1.1 q.1.2.1 x :=
     (primrec_isValidLetter.to_comp.comp
       (Computable.pair
-        (Computable.pair (Computable.fst.comp Computable.fst)
-          (Computable.fst.comp (Computable.snd.comp Computable.fst)))
+        (Computable.pair (Computable.fst.comp (Computable.fst.comp Computable.fst))
+          (Computable.fst.comp (Computable.snd.comp (Computable.fst.comp Computable.fst))))
         Computable.snd)).to₂
-  have hall : Computable fun p : ℕ × ℕ × ℕ =>
-      (ofNat (List ℕ) p.2.2).all (isValidLetter L p.1 p.2.1) :=
-    Computable.list_all hls hlet
-  have hparse : Computable fun p : ℕ × ℕ × ℕ =>
-      decide (parseList L (ofNat (List ℕ) p.2.2) = [ofNat (List ℕ) p.2.2]) :=
-    Primrec.eq.decide.to_comp.comp ((computable_parseList hfun).comp hls)
-      (Computable.list_cons.comp hls (Computable.const []))
-  exact (Primrec.and.to_comp.comp hall hparse).of_eq fun _ => rfl
+  have hall : Computable fun q : P × L0 => q.2.all (isValidLetter L q.1.1 q.1.2.1) :=
+    Computable.list_all Computable.snd hlet
+  have hparse : Computable fun q : P × L0 =>
+      decide (encode (q.2.foldr Term.decodeStep []) = encode [q.2]) :=
+    Primrec.eq.decide.to_comp.comp
+      (Computable.encode.comp ((computable_foldr_decodeStep hfun).comp Computable.snd))
+      (Computable.encode.comp (Computable.list_cons.comp Computable.snd (Computable.const [])))
+  have hdec : Computable fun p : P => decode₂ L0 p.2.2 :=
+    Primrec.decode₂.to_comp.comp (Computable.snd.comp Computable.snd)
+  exact (Computable.option_casesOn hdec (Computable.const false)
+    (Primrec.and.to_comp.comp hall hparse).to₂).of_eq fun p => by
+    rw [TermCode.isValid]; cases decode₂ L0 p.2.2 <;> rfl
+
+/-- The validity predicate for term codes is computable uniformly in `(m, n, c)`. -/
+theorem computablePred_exists_encode_term_uncurry
+    (hfun : Computable (Sigma.fst : (Σ l, L.Functions l) → ℕ)) :
+    ComputablePred fun p : ℕ × ℕ × ℕ => ∃ t : L.Term (Fin p.1 ⊕ Fin p.2.1), encode t = p.2.2 :=
+  ComputablePred.computable_iff.2
+    ⟨fun p => TermCode.isValid L p.1 p.2.1 p.2.2,
+      computable_isValid hfun,
+      funext fun p => propext (isValid_eq_true_iff p.1 p.2.1 p.2.2).symm⟩
 
 /-- The set of codes of terms in `L.Term (Fin m ⊕ Fin n)` is computable. -/
 theorem computablePred_exists_encode_term
     (hfun : Computable (Sigma.fst : (Σ l, L.Functions l) → ℕ)) (m n : ℕ) :
-    ComputablePred fun c => ∃ t : L.Term (Fin m ⊕ Fin n), encode t = c :=
-  ComputablePred.computable_iff.2
-    ⟨fun c => TermCode.isValid L m n c,
-      (computable_isValid hfun).comp
-        (Computable.pair (Computable.const m) (Computable.pair (Computable.const n) Computable.id)),
-      funext fun c => propext (isValid_eq_true_iff m n c).symm⟩
+    ComputablePred fun c => ∃ t : L.Term (Fin m ⊕ Fin n), encode t = c := by
+  obtain ⟨inst, h⟩ := computablePred_exists_encode_term_uncurry hfun
+  exact ⟨fun c => inst (m, n, c),
+    h.comp (Computable.pair (Computable.const m) (Computable.pair (Computable.const n) .id))⟩
 
 end Computability
 
@@ -397,7 +389,8 @@ theorem computable_termCode
       Computable mkVar ∧ Computable₂ mkFunc ∧ Computable tag ∧ Computable head ∧ Computable args ∧
       ∀ {α : Type w} [Encodable α] (t : L.Term α),
         match t with
-        | .var x => mkVar (encode x) = encode t ∧ tag (encode t) = 0 ∧ head (encode t) = encode x
+        | .var x => mkVar (encode x) = encode t ∧ tag (encode t) = 0 ∧ head (encode t) = encode x ∧
+            args (encode t) = []
         | @Term.func _ _ l f ts =>
             mkFunc (encode (⟨l, f⟩ : Σ l, L.Functions l)) (List.ofFn fun i => encode (ts i)) =
                 encode t ∧
@@ -409,7 +402,8 @@ theorem computable_termCode
     TermCode.computable_args hfun, fun t => by
       cases t with
       | var x =>
-        exact ⟨TermCode.mkVar_encode x, TermCode.tag_encode_var x, TermCode.head_encode_var x⟩
+        exact ⟨TermCode.mkVar_encode x, TermCode.tag_encode_var x, TermCode.head_encode_var x,
+          TermCode.args_encode_var x⟩
       | func f ts =>
         exact ⟨TermCode.mkFunc_encode f ts, TermCode.tag_encode_func f ts,
           TermCode.head_encode_func f ts, TermCode.args_encode_func f ts⟩⟩

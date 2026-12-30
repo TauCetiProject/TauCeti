@@ -64,32 +64,6 @@ theorem map_listMap_decode {β : Type*} [Encodable β] {f : α → β} {p : β �
         rcases decode (α := List β) v.unpair.2 with _ | l' <;>
         simp +contextual [Option.filter, Seq.seq]
 
-/-- A list of natural numbers is the list of codes of a list of elements of `α` exactly when
-every entry decodes canonically in `α`. -/
-theorem exists_map_encode_eq_iff (ls : List ℕ) :
-    (∃ l : List α, l.map encode = ls) ↔ ∀ x ∈ ls, (decode (α := α) x).map encode = some x := by
-  induction ls with
-  | nil => simp
-  | cons x ls ih =>
-    constructor
-    · rintro ⟨l, hl⟩
-      rcases l with _ | ⟨a, l⟩
-      · simp at hl
-      simp only [List.map_cons, List.cons.injEq] at hl
-      rcases hl with ⟨rfl, rfl⟩
-      intro y hy
-      rcases List.mem_cons.1 hy with rfl | hy
-      · simp
-      · exact ih.1 ⟨l, rfl⟩ y hy
-    · intro h
-      have hx := h x (by simp)
-      cases hd : decode (α := α) x with
-      | none => simp [hd] at hx
-      | some a =>
-        simp only [hd, Option.map_some, Option.some.injEq] at hx
-        obtain ⟨l, hl⟩ := ih.2 fun y hy => h y (by simp [hy])
-        exact ⟨a :: l, by simp [hx, hl]⟩
-
 end Encodable
 
 namespace Denumerable
