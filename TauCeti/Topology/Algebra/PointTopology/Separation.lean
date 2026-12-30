@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.FiniteStability
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.HomConjugation
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Topology.Algebra.PointTopology.Basic
@@ -25,9 +26,12 @@ points:
 * if `R` is totally disconnected, so are the points;
 * if `R` is second countable and `A` is of finite type, so are the points;
 * if `R` is locally compact and T1 and `A` is of finite type, so are the points (this is
-  `TauCeti.PointTopology.locallyCompactSpace_of_finiteType`, made an instance here).
+  `TauCeti.PointTopology.locallyCompactSpace_of_finiteType`).
 
-All five are instances, both on `A →ₐ[k] R` and on the convolution type `WithConv (A →ₐ[k] R)`
+For the last two it is enough that the base change `R ⊗[k] A` is of finite type over `R`, because it
+has the same `R`-points as `A`.
+
+All of these are instances, both on `A →ₐ[k] R` and on the convolution type `WithConv (A →ₐ[k] R)`
 carrying the group of points of an affine group scheme. Over a nonarchimedean local field `E`, which
 is Hausdorff, totally disconnected, locally compact and second countable
 (`TauCeti/NumberTheory/LocalField/Topology.lean`), they make the group `G(E)` of points of an affine
@@ -45,8 +49,13 @@ since translations and inversion are continuous.
   `TauCeti.PointTopology.instTotallyDisconnectedSpaceWithConv`.
 * `TauCeti.PointTopology.instSecondCountableTopology`,
   `TauCeti.PointTopology.instSecondCountableTopologyWithConv`.
-* `TauCeti.PointTopology.instLocallyCompactSpaceWithConv`, with
-  `TauCeti.PointTopology.locallyCompactSpace_of_finiteType` made an instance.
+* `TauCeti.PointTopology.instSecondCountableTopologyOfFiniteTypeBaseChange`,
+  `TauCeti.PointTopology.instSecondCountableTopologyWithConvOfFiniteTypeBaseChange`: the same when
+  only `R ⊗[k] A` is of finite type over `R`.
+* `TauCeti.PointTopology.instLocallyCompactSpaceOfFiniteTypeBaseChange`,
+  `TauCeti.PointTopology.instLocallyCompactSpaceWithConvOfFiniteTypeBaseChange`: local compactness
+  when `R ⊗[k] A` is of finite type over `R`. They apply when `A` is of finite type over `k`, since
+  finite type is stable under base change.
 * `TauCeti.PointTopology.instR0SpaceWithConv`: the group of `k`-points is an R₀ space.
 * `TauCeti.PointTopology.isClosed_setOf_commute_mapValue`: the centralizer of a point in the group
   of `k`-points of an affine group scheme is closed.
@@ -62,6 +71,7 @@ since translations and inversion are continuous.
 public section
 
 open Topology
+open scoped TensorProduct
 
 namespace TauCeti.PointTopology
 
@@ -122,19 +132,37 @@ instance instSecondCountableTopologyWithConv [SecondCountableTopology R]
     [Algebra.FiniteType k A] : SecondCountableTopology (WithConv (A →ₐ[k] R)) :=
   isHomeomorph_ofConv.isEmbedding.secondCountableTopology
 
+/-- Points with values in a second countable ring `R` form a second countable space when the base
+change of the algebra to `R` is of finite type. -/
+instance instSecondCountableTopologyOfFiniteTypeBaseChange [SecondCountableTopology R]
+    [Algebra.FiniteType R (R ⊗[k] A)] : SecondCountableTopology (A →ₐ[k] R) :=
+  (baseChangeHomeomorph k R A R).symm.secondCountableTopology
+
+/-- The convolution type `WithConv (A →ₐ[k] R)` of points with values in a second countable ring `R`
+is a second countable space when the base change of the algebra to `R` is of finite type. -/
+instance instSecondCountableTopologyWithConvOfFiniteTypeBaseChange [SecondCountableTopology R]
+    [Algebra.FiniteType R (R ⊗[k] A)] : SecondCountableTopology (WithConv (A →ₐ[k] R)) :=
+  isHomeomorph_ofConv.isEmbedding.secondCountableTopology
+
 end CommSemiring
 
 section CommRing
 
 variable {k A R : Type*} [CommRing k] [CommRing A] [Algebra k A] [CommRing R] [Algebra k R]
   [TopologicalSpace R] [IsTopologicalSemiring R] [T1Space R] [LocallyCompactSpace R]
-  [Algebra.FiniteType k A]
 
-attribute [instance] locallyCompactSpace_of_finiteType
+/-- Points with values in a locally compact T1 ring `R` form a locally compact space when the base
+change of the algebra to `R` is of finite type, in particular when the algebra is. -/
+instance instLocallyCompactSpaceOfFiniteTypeBaseChange [Algebra.FiniteType R (R ⊗[k] A)] :
+    LocallyCompactSpace (A →ₐ[k] R) :=
+  have := locallyCompactSpace_of_finiteType (k := R) (A := R ⊗[k] A) (R := R)
+  (baseChangeHomeomorph k R A R).symm.isClosedEmbedding.locallyCompactSpace
 
-/-- The convolution type `WithConv (A →ₐ[k] R)` of points of a finite type algebra with values in a
-locally compact T1 ring is a locally compact space. -/
-instance instLocallyCompactSpaceWithConv : LocallyCompactSpace (WithConv (A →ₐ[k] R)) :=
+/-- The convolution type `WithConv (A →ₐ[k] R)` of points with values in a locally compact T1 ring
+`R` is a locally compact space when the base change of the algebra to `R` is of finite type, in
+particular when the algebra is. -/
+instance instLocallyCompactSpaceWithConvOfFiniteTypeBaseChange
+    [Algebra.FiniteType R (R ⊗[k] A)] : LocallyCompactSpace (WithConv (A →ₐ[k] R)) :=
   isHomeomorph_ofConv.isClosedEmbedding.locallyCompactSpace
 
 end CommRing

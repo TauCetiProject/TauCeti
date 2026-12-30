@@ -941,6 +941,12 @@ theorem _root_.SemidirectProduct.pow_right {N Q : Type*} [Group N] [Group Q] {φ
     (x : N ⋊[φ] Q) (n : ℕ) : (x ^ n).right = x.right ^ n :=
   map_pow SemidirectProduct.rightHom x n
 
+/-- The second coordinate of an integer power is the same power of the second coordinate. -/
+@[simp]
+theorem _root_.SemidirectProduct.zpow_right {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N}
+    (x : N ⋊[φ] Q) (n : ℤ) : (x ^ n).right = x.right ^ n :=
+  map_zpow SemidirectProduct.rightHom x n
+
 /-- For any `s : N ⋊[φ] Q` and `k : ℕ`, applying a homomorphism `ν : N →* A` into a commutative
 monoid to `(s ^ k).left` gives the product of `ν ((φ s.right ^ i) s.left)` for `0 ≤ i < k`. -/
 theorem map_left_pow {N Q A : Type*} [Group N] [Group Q] [CommMonoid A] {φ : Q →* MulAut N}
@@ -1100,7 +1106,6 @@ theorem comap_inl_conj_inl_smul (g : N) (P : Subgroup (N ⋊[φ] Q)) :
 open scoped Pointwise in
 /-- Conjugation by an element of the normal factor does not change the image of a subgroup in the
 acting group. -/
-@[simp]
 theorem map_rightHom_conj_inl_smul (g : N) (P : Subgroup (N ⋊[φ] Q)) :
     (MulAut.conj (inl g : N ⋊[φ] Q) • P).map rightHom = P.map rightHom := by
   have h := P.map_map_conj rightHom (inl g : N ⋊[φ] Q)
