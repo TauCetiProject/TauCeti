@@ -586,11 +586,15 @@ theorem Gamma_map_le_conjAct_scaleGL_of_dvd {M d N : ℕ} [NeZero d] (h : d * M 
   rintro _ ⟨γ, hγ, rfl⟩
   rw [mem_conjAct_inv_scaleGL_iff]
   obtain ⟨a, b, -, e⟩ := Gamma_mem.mp (Gamma_le_Gamma_of_dvd (dvd_of_mul_left_dvd h) hγ)
-  obtain ⟨c, hc⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp
-    (Gamma_mem.mp (Gamma_le_Gamma_of_dvd h hγ)).2.2.1
-  have hc' : γ 1 0 = d * (M * c) := by rw [hc, Nat.cast_mul, mul_assoc]
-  refine ⟨conjScale d γ (M * c) hc', Gamma_mem.mpr ?_, (mapGL_conjScale γ _ hc').symm⟩
-  simp [a, b, e]
+  let δ := gamma0Degeneracy h ⟨γ, Gamma_le_Gamma0 _ hγ⟩
+  refine ⟨δ, Gamma_mem.mpr ⟨?_, ?_, Gamma0_mem.mp δ.property, ?_⟩, ?_⟩
+  · rw [coe_gamma0Degeneracy, coe_conjScaleGamma0]
+    exact a
+  · rw [coe_gamma0Degeneracy, coe_conjScaleGamma0]
+    simp [b]
+  · rw [coe_gamma0Degeneracy, coe_conjScaleGamma0]
+    exact e
+  · rw [coe_gamma0Degeneracy, conjScaleGamma0_apply, ← mapGL_conjScale]
 
 end Transport
 
