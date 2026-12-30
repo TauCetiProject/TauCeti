@@ -73,8 +73,6 @@ topologies; the description used here needs no choice.
   (`TauCeti.ClassFieldTheory.instLocallyCompactSpaceWeilGroup`,
   `TauCeti.ClassFieldTheory.instTotallyDisconnectedSpaceWeilGroup`), and it is not compact
   (`TauCeti.ClassFieldTheory.not_compactSpace_weilGroup`).
-* `TauCeti.ClassFieldTheory.isOpen_and_finiteIndex_iff_exists_comap_weilToAbsolute_eq`: the open
-  subgroups of finite index of `W_K` are the preimages of the open subgroups of `G_K`.
 
 ## References
 
@@ -172,42 +170,25 @@ theorem exists_openSubgroup_forall_iff_inertia {p : WeilGroup K → Prop} :
     (isOpenEmbedding_inertiaToWeil K).isOpenMap
 
 variable {K} in
-/-- Every neighbourhood of `1` in the Weil group contains the elements of degree `0` of some open
-normal subgroup of the absolute Galois group. -/
-theorem exists_openNormalSubgroup_comap_inf_ker_weilDegree_subset {U : Set (WeilGroup K)}
-    (hU : U ∈ 𝓝 1) : ∃ V : OpenNormalSubgroup (Field.absoluteGaloisGroup K),
-      ((V.toSubgroup.comap (weilToAbsolute K) ⊓ (weilDegree K).ker : Subgroup (WeilGroup K)) :
-        Set (WeilGroup K)) ⊆ U := by
-  rw [(isEmbedding_weilToAbsolute_prod_weilDegree K).nhds_eq_comap, map_one, Prod.one_eq_mk,
-    nhds_prod_eq, nhds_discrete (Multiplicative ℤ), Filter.mem_comap] at hU
-  obtain ⟨S, hS, hSU⟩ := hU
-  rw [Filter.prod_pure, Filter.mem_map] at hS
-  obtain ⟨V, hV⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one
-    isOpen_interior (mem_interior_iff_mem_nhds.2 hS)
-  refine ⟨V, ?_⟩
-  rintro w ⟨hw, hw1⟩
-  have hwS := interior_subset (hV hw)
-  refine hSU ?_
-  rw [Set.mem_preimage, MonoidHom.prod_apply, MonoidHom.mem_ker.1 hw1]
-  exact hwS
-
-variable {K} in
 /-- **Small open normal subgroups.** Each neighbourhood of `1` in the Weil group contains an open
 normal subgroup of the Weil group that lies in inertia, the kernel of the degree. -/
 theorem exists_normal_isOpen_le_ker_weilDegree {U : Set (WeilGroup K)} (hU : U ∈ 𝓝 1) :
     ∃ N : Subgroup (WeilGroup K), N.Normal ∧ IsOpen (N : Set (WeilGroup K)) ∧
       N ≤ (weilDegree K).ker ∧ (N : Set (WeilGroup K)) ⊆ U := by
-  obtain ⟨V, hV⟩ := exists_openNormalSubgroup_comap_inf_ker_weilDegree_subset hU
-  exact ⟨V.toSubgroup.comap (weilToAbsolute K) ⊓ (weilDegree K).ker, inferInstance,
-    (V.isOpen'.preimage (continuous_weilToAbsolute K)).inter
-      ((continuous_weilDegree K).isOpen_preimage {1} (isOpen_discrete _)), inf_le_right, hV⟩
-
-/-- **The Weil group is nonarchimedean**: its open subgroups form a basis of neighbourhoods of
-`1`. -/
-instance instNonarchimedeanGroupWeilGroup : NonarchimedeanGroup (WeilGroup K) where
-  is_nonarchimedean _ hU :=
-    let ⟨N, _, hN, _, hNU⟩ := exists_normal_isOpen_le_ker_weilDegree hU
-    ⟨⟨N, hN⟩, hNU⟩
+  rw [(isEmbedding_weilToAbsolute_prod_weilDegree K).nhds_eq_comap, map_one, Prod.one_eq_mk,
+    nhds_prod_eq, nhds_discrete (Multiplicative ℤ), Filter.mem_comap] at hU
+  obtain ⟨V, hV, hVU⟩ := hU
+  rw [Filter.prod_pure, Filter.mem_map] at hV
+  obtain ⟨N, hN⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one
+    isOpen_interior (mem_interior_iff_mem_nhds.2 hV)
+  refine ⟨N.toSubgroup.comap (weilToAbsolute K) ⊓ (weilDegree K).ker, inferInstance,
+    (N.isOpen'.preimage (continuous_weilToAbsolute K)).inter
+      ((continuous_weilDegree K).isOpen_preimage {1} (isOpen_discrete _)), inf_le_right, ?_⟩
+  rintro w ⟨hw, hw1⟩
+  have hwV := interior_subset (hN hw)
+  refine hVU ?_
+  rw [Set.mem_preimage, MonoidHom.prod_apply, MonoidHom.mem_ker.1 hw1]
+  exact hwV
 
 /-- **The characterization of the Weil topology, second half: uniqueness.** The Weil topology
 is the only topology on `W_K` with continuous left translations, and so the only group topology, in
@@ -316,71 +297,5 @@ theorem not_compactSpace_weilGroup : ¬ CompactSpace (WeilGroup K) := fun _ ↦ 
   rw [(surjective_weilDegree K).range_eq] at hfin
   have : Finite (Multiplicative ℤ) := Set.finite_univ_iff.1 hfin
   exact not_finite (Multiplicative ℤ)
-
-/-! ### Open subgroups of finite index -/
-
-variable {K}
-
-/-- An open subgroup of finite index in the Weil group contains the preimage of an open subgroup of
-the absolute Galois group. -/
-theorem exists_isOpen_comap_weilToAbsolute_le {N : Subgroup (WeilGroup K)}
-    (hN : IsOpen (N : Set (WeilGroup K))) [N.FiniteIndex] :
-    ∃ V : Subgroup (Field.absoluteGaloisGroup K), IsOpen (V : Set (Field.absoluteGaloisGroup K)) ∧
-      V.comap (weilToAbsolute K) ≤ N := by
-  -- On inertia, `N` contains the preimage of an open subgroup `V₁` of the Galois group.
-  obtain ⟨V₁, hV₁⟩ :=
-    exists_openNormalSubgroup_comap_inf_ker_weilDegree_subset (hN.mem_nhds N.one_mem)
-  -- A power `φ ^ d` with `d ≠ 0` of a Frobenius lift `φ` lies in `N` and in `V₁`.
-  obtain ⟨φ, hφ⟩ := surjective_weilDegree K (.ofAdd 1)
-  obtain ⟨d, hd, -, hdNV⟩ := Subgroup.exists_pow_mem_of_index_ne_zero
-    (H := N ⊓ V₁.toSubgroup.comap (weilToAbsolute K)) Subgroup.FiniteIndex.index_ne_zero φ
-  obtain ⟨hdN, hdV⟩ := Subgroup.mem_inf.mp hdNV
-  have : NeZero d := ⟨hd.ne'⟩
-  let _ : TopologicalSpace (ZMod d) := ⊥
-  have : DiscreteTopology (ZMod d) := ⟨rfl⟩
-  -- Intersect `V₁` with the elements whose unramified coordinate is divisible by `d`.
-  let c : Field.absoluteGaloisGroup K →ₜ* Multiplicative (ZMod d) :=
-    (zHat.lift (.ofAdd 1)).comp (unramifiedZHatHom K)
-  have hc (w : WeilGroup K) :
-      c (weilToAbsolute K w) = .ofAdd ((weilDegree K w).toAdd : ZMod d) := by
-    have h := unramifiedCoordinate_weilDegree w
-    rw [unramifiedCoordinate_mk] at h
-    simp [c, h, ← ofAdd_zsmul]
-  refine ⟨V₁.toSubgroup ⊓ c.ker, V₁.isOpen'.inter ((isOpen_discrete {1}).preimage c.continuous), ?_⟩
-  rintro w ⟨hw, hwc⟩
-  have hwc : c (weilToAbsolute K w) = 1 := hwc
-  rw [hc, ofAdd_eq_one, ZMod.intCast_zmod_eq_zero_iff_dvd] at hwc
-  obtain ⟨k, hk⟩ := hwc
-  -- Then `w` and `(φ ^ d) ^ k` have the same degree, and both lie over `V₁`.
-  have h : ((φ ^ d) ^ k)⁻¹ * w ∈ N := by
-    refine hV₁ (Subgroup.mem_inf.2 ⟨mul_mem (inv_mem (zpow_mem hdV k)) hw, ?_⟩)
-    rw [MonoidHom.mem_ker]
-    exact Multiplicative.toAdd.injective (by simp [hφ, hk, mul_comm])
-  simpa using mul_mem (zpow_mem hdN k) h
-
-/-- **The open subgroups of finite index of the Weil group are the preimages of the open subgroups
-of the absolute Galois group.** An open subgroup of `W_K` need not have finite index: inertia is
-open and `W_K / I_K` is infinite. -/
-theorem isOpen_and_finiteIndex_iff_exists_comap_weilToAbsolute_eq {N : Subgroup (WeilGroup K)} :
-    IsOpen (N : Set (WeilGroup K)) ∧ N.FiniteIndex ↔
-      ∃ V : Subgroup (Field.absoluteGaloisGroup K),
-        IsOpen (V : Set (Field.absoluteGaloisGroup K)) ∧ V.comap (weilToAbsolute K) = N := by
-  constructor
-  · rintro ⟨hN, _⟩
-    obtain ⟨V, hV, hVN⟩ := exists_isOpen_comap_weilToAbsolute_le hN
-    have := V.quotient_finite_of_isOpen hV
-    have := V.finiteIndex_of_finite_quotient
-    have hV' := OpenSubgroup.isOpen_normalCore ⟨V, hV⟩
-    refine ⟨N.map (weilToAbsolute K) ⊔ V.normalCore, Subgroup.isOpen_mono le_sup_right hV',
-      le_antisymm (fun w hw ↦ ?_) ?_⟩
-    · obtain ⟨_, ⟨n, hn, rfl⟩, v, hv, h⟩ := Subgroup.mem_sup_of_normal_right.mp hw
-      have h' : n⁻¹ * w ∈ N := hVN <| Subgroup.normalCore_le V <| by
-        rwa [map_mul, map_inv, ← h, inv_mul_cancel_left]
-      simpa using mul_mem hn h'
-    · exact Subgroup.map_le_iff_le_comap.mp le_sup_left
-  · rintro ⟨V, hV, rfl⟩
-    have := V.quotient_finite_of_isOpen hV
-    have := V.finiteIndex_of_finite_quotient
-    exact ⟨hV.preimage (continuous_weilToAbsolute K), inferInstance⟩
 
 end TauCeti.ClassFieldTheory
