@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Concentration.Poincare.LogSobolev
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Distribution.TestFunction.Approximation
@@ -96,22 +95,16 @@ theorem poincareInequality_iff_forall_hasCompactSupport :
     rw [PoincareInequality_def]
     intro f hf hfL hdf
     -- The existing Sobolev approximation controls values and first derivatives in L².
-    have hmem := TauCeti.memLp_iteratedFDeriv_le_one (𝕜 := ℝ) hfL
-      ((memLp_norm_iff (hf.continuous_fderiv (by simp)).aestronglyMeasurable).1 hdf)
-    obtain ⟨g, hg, -, hgL, hlim, -⟩ :=
-      TauCeti.exists_contDiff_hasCompactSupport_approximation_norm_le (μ := μ)
-        ENNReal.ofNat_ne_top (m := ⊤) hf 1 le_top hmem
-    have hvalue : Tendsto (fun n ↦ eLpNorm (g n - f) 2 μ) atTop (𝓝 0) :=
-      (hlim 0 zero_le_one).congr fun n ↦ by
-        rw [← iteratedFDeriv_sub (i := 0) ((hg n).1.of_le bot_le) (hf.of_le bot_le),
-          TauCeti.eLpNorm_iteratedFDeriv_zero]
-    have hgL₂ (n : ℕ) : MemLp (g n) 2 μ :=
-      TauCeti.memLp_iteratedFDeriv_zero_iff.1 (hgL n 0 zero_le_one)
+    have hdf' := (memLp_norm_iff (hf.continuous_fderiv (by simp)).aestronglyMeasurable).1 hdf
+    obtain ⟨g, hg, hvalue, hgrad⟩ :=
+      TauCeti.exists_contDiff_hasCompactSupport_tendsto_eLpNorm_sub_fderiv_sub (μ := μ)
+        ENNReal.ofNat_ne_top (m := ⊤) hf le_top hfL hdf'
     -- L² continuity supplies both limits, without a sign restriction on C.
-    have hvar := tendsto_variance_of_tendsto_eLpNorm_sub hfL hgL₂ hvalue
-    have henergy := tendsto_integral_norm_sq_of_tendsto_eLpNorm_sub (hmem 1 le_rfl)
-      (fun n ↦ hgL n 1 le_rfl) (hlim 1 le_rfl)
-    simp only [norm_iteratedFDeriv_one] at henergy
+    have hvar := tendsto_variance_of_tendsto_eLpNorm_sub hfL
+      (fun n ↦ (hg n).1.continuous.memLp_of_hasCompactSupport (hg n).2) hvalue
+    have henergy := tendsto_integral_norm_sq_of_tendsto_eLpNorm_sub hdf'
+      (fun n ↦ ((hg n).1.continuous_fderiv (by simp)).memLp_of_hasCompactSupport
+        ((hg n).2.fderiv ℝ)) hgrad
     exact le_of_tendsto_of_tendsto' hvar (henergy.const_mul C)
       fun n ↦ h (g n) (hg n).1 (hg n).2
 
@@ -126,24 +119,19 @@ theorem integrable_sq_mul_log_sq_and_entropy_sq_le_of_forall_hasCompactSupport {
     (hdf : MemLp (fun x ↦ ‖fderiv ℝ f x‖) 2 μ) :
     Integrable (fun x ↦ f x ^ 2 * Real.log (f x ^ 2)) μ ∧
       entropy μ (fun x ↦ f x ^ 2) ≤ 2 * C * ∫ x, ‖fderiv ℝ f x‖ ^ 2 ∂μ := by
-  have hmem := TauCeti.memLp_iteratedFDeriv_le_one (𝕜 := ℝ) hfL
-    ((memLp_norm_iff (hf.continuous_fderiv
-      (zero_lt_one.trans_le (mod_cast hm)).ne').aestronglyMeasurable).1 hdf)
-  obtain ⟨g, hg, -, hgL, hlim, -⟩ :=
-    TauCeti.exists_contDiff_hasCompactSupport_approximation_norm_le
-      (μ := μ) ENNReal.ofNat_ne_top hf 1 (mod_cast hm) hmem
-  have hvalue : Tendsto (fun n ↦ eLpNorm (g n - f) 2 μ) atTop (𝓝 0) :=
-    (hlim 0 zero_le_one).congr fun n ↦ by
-      rw [← iteratedFDeriv_sub (i := 0) ((hg n).1.of_le bot_le) (hf.of_le bot_le),
-        TauCeti.eLpNorm_iteratedFDeriv_zero]
-  have henergy := tendsto_integral_norm_sq_of_tendsto_eLpNorm_sub (hmem 1 le_rfl)
-    (fun n ↦ hgL n 1 le_rfl) (hlim 1 le_rfl)
-  simp only [norm_iteratedFDeriv_one] at henergy
+  have hm0 : (m : WithTop ℕ∞) ≠ 0 := (zero_lt_one.trans_le (mod_cast hm)).ne'
+  have hdf' := (memLp_norm_iff (hf.continuous_fderiv hm0).aestronglyMeasurable).1 hdf
+  obtain ⟨g, hg, hvalue, hgrad⟩ :=
+    TauCeti.exists_contDiff_hasCompactSupport_tendsto_eLpNorm_sub_fderiv_sub (μ := μ)
+      ENNReal.ofNat_ne_top hf hm hfL hdf'
+  have henergy := tendsto_integral_norm_sq_of_tendsto_eLpNorm_sub hdf'
+    (fun n ↦ ((hg n).1.continuous_fderiv hm0).memLp_of_hasCompactSupport
+      ((hg n).2.fderiv ℝ)) hgrad
   have hlog (n : ℕ) : Integrable (fun x ↦ g n x ^ 2 * Real.log (g n x ^ 2)) μ :=
     ((hg n).1.continuous.memLp_of_hasCompactSupport (hg n).2).integrable_sq_mul_log_sq
   simpa only [Real.norm_eq_abs, sq_abs] using
     μ.integrable_norm_sq_mul_log_norm_sq_and_entropy_le_of_tendsto_eLpNorm
-      (.of_forall fun n ↦ TauCeti.memLp_iteratedFDeriv_zero_iff.1 (hgL n 0 zero_le_one))
+      (.of_forall fun n ↦ (hg n).1.continuous.memLp_of_hasCompactSupport (hg n).2)
       (.of_forall fun n ↦ by simpa only [Real.norm_eq_abs, sq_abs] using hlog n) hvalue
       (.of_forall fun n ↦ by
         simpa only [Real.norm_eq_abs, sq_abs] using h (g n) (hg n).1 (hg n).2)
