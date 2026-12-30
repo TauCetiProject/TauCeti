@@ -19,10 +19,10 @@ connected boundary. On the circle this fails, since the complement of a closed a
 points is an open arc, whose frontier has two points. For connected, locally connected spaces this
 property characterises unicoherence.
 
-The converse rests on a construction in locally connected spaces, which does not use unicoherence.
-Suppose that every component of the complement of a set `s` has its frontier in one of two disjoint
-closed subsets `h`, `k` of `s`. Then the components fall into two classes, and each class, together
-with `h` or with `k`, is closed.
+The converse rests on a theorem on locally connected spaces, which does not use unicoherence
+(`IsClosed.exists_not_isPreconnected_frontier_connectedComponentIn_compl`): if two closed sets `s`
+and `t` cover the space, `t` is preconnected and `s ∩ t` is not, then some component of `sᶜ` has a
+frontier that is not preconnected.
 
 As in the definition of unicoherence, most statements are about preconnected sets. The component
 `connectedComponentIn sᶜ x` is empty if `x ∈ s`.
@@ -34,10 +34,6 @@ As in the definition of unicoherence, most statements are about preconnected set
 * `IsPreconnected.frontier_connectedComponentIn_compl`,
   `IsConnected.frontier_connectedComponentIn_compl`: in a unicoherent space, the components of the
   complement of a (pre)connected set have (pre)connected frontiers.
-* `IsClosed.exists_isClosed_sides`: the two classes of components described above.
-* `IsClosed.exists_not_isPreconnected_frontier_connectedComponentIn_compl`: in a locally connected
-  space, if two closed sets `s` and `t` cover the space, `t` is preconnected and `s ∩ t` is not,
-  then some component of `sᶜ` has a frontier that is not preconnected.
 * `TauCeti.UnicoherentSpace.of_forall_isPreconnected_frontier`,
   `TauCeti.unicoherentSpace_iff_forall_isPreconnected_frontier`: a connected, locally connected
   space is unicoherent if and only if all components of complements of closed preconnected sets have
@@ -61,7 +57,7 @@ public section
 
 open Set TauCeti
 
-variable {X : Type*} [TopologicalSpace X] {s t h k : Set X}
+variable {X : Type*} [TopologicalSpace X] {s : Set X}
 
 /-! ### Frontiers in unicoherent spaces -/
 
@@ -92,78 +88,11 @@ theorem IsConnected.frontier_connectedComponentIn_compl (hs : IsConnected s) {x 
 
 end Unicoherent
 
-/-! ### The two sides of a closed set -/
+/-! ### The converse of the frontier theorem -/
 
 section LocallyConnected
 
 variable [LocallyConnectedSpace X]
-
-/-- In a locally connected space, let `h` and `k` be disjoint closed subsets of a set `s` such that
-the frontier of every connected component of `sᶜ` lies in `h` or in `k`. Then there are disjoint
-closed sets `a` and `b` which cover `sᶜ` and meet `s` exactly in `h` and in `k`. The hypotheses
-imply that `s` is closed. -/
-theorem IsClosed.exists_isClosed_sides (hh : IsClosed h) (hk : IsClosed k) (hhs : h ⊆ s)
-    (hks : k ⊆ s) (hhk : Disjoint h k)
-    (H : ∀ x ∉ s, frontier (connectedComponentIn sᶜ x) ⊆ h ∨
-      frontier (connectedComponentIn sᶜ x) ⊆ k) :
-    ∃ a b : Set X, IsClosed a ∧ IsClosed b ∧ Disjoint a b ∧ sᶜ ⊆ a ∪ b ∧ a ∩ s = h ∧
-      b ∩ s = k := by
-  -- `u p` is the union of the components of `sᶜ` whose frontier satisfies `p`.
-  let u (p : Set X → Prop) : Set X :=
-    ⋃ x : {x // x ∉ s ∧ p (frontier (connectedComponentIn sᶜ x))}, connectedComponentIn sᶜ x
-  have hus (p) : Disjoint (u p) s := disjoint_left.2 fun z hz ↦ by
-    obtain ⟨x, hzx⟩ := mem_iUnion.1 hz
-    exact connectedComponentIn_subset _ _ hzx
-  have hu (p) : Disjoint (u p) (u (¬ p ·)) := disjoint_left.2 fun z hzp hzq ↦ by
-    obtain ⟨⟨x, _, hx⟩, hzx⟩ := mem_iUnion.1 hzp
-    obtain ⟨⟨y, _, hy⟩, hzy⟩ := mem_iUnion.1 hzq
-    rw [connectedComponentIn_eq hzx] at hx
-    rw [connectedComponentIn_eq hzy] at hy
-    exact hy hx
-  have hside {l : Set X} (hls : l ⊆ s) (p) : (l ∪ u p) ∩ s = l := by
-    rw [union_inter_distrib_right, (hus p).inter_eq, union_empty, inter_eq_left.2 hls]
-  -- A component whose frontier is empty is put on the side of `h`.
-  refine ⟨h ∪ u (· ⊆ h), k ∪ u (¬ · ⊆ h),
-    hh.union_iUnion_of_frontier_subset fun x ↦ x.property.right,
-    hk.union_iUnion_of_frontier_subset fun x ↦ (H x x.property.left).resolve_left x.property.right,
-    ?_, fun x hx ↦ ?_, hside hhs (· ⊆ h), hside hks (¬ · ⊆ h)⟩
-  · exact disjoint_union_left.2 ⟨disjoint_union_right.2 ⟨hhk, (hus (¬ · ⊆ h)).symm.mono_left hhs⟩,
-      disjoint_union_right.2 ⟨(hus (· ⊆ h)).mono_right hks, hu (· ⊆ h)⟩⟩
-  · have hxx := mem_connectedComponentIn hx
-    by_cases hxh : frontier (connectedComponentIn sᶜ x) ⊆ h
-    · exact Or.inl (Or.inr (mem_iUnion.2 ⟨⟨x, hx, hxh⟩, hxx⟩))
-    · exact Or.inr (Or.inr (mem_iUnion.2 ⟨⟨x, hx, hxh⟩, hxx⟩))
-
-/-! ### The converse of the frontier theorem -/
-
-/-- In a locally connected space, let `s` and `t` be closed sets covering the space, with `t`
-preconnected. If `s ∩ t` is not preconnected, then some connected component of `sᶜ` has a frontier
-which is not preconnected. -/
-theorem IsClosed.exists_not_isPreconnected_frontier_connectedComponentIn_compl (hs : IsClosed s)
-    (htc : IsClosed t) (ht : IsPreconnected t) (hst : s ∪ t = univ)
-    (hn : ¬ IsPreconnected (s ∩ t)) :
-    ∃ x ∉ s, ¬ IsPreconnected (frontier (connectedComponentIn sᶜ x)) := by
-  by_contra! hcon
-  refine hn ((hs.inter htc).isPreconnected_iff_forall_disjoint.2 fun h k hh hk hhk hu ⟨p, hp⟩
-    ⟨q, hq⟩ ↦ ?_)
-  obtain ⟨hhs, hht⟩ := subset_inter_iff.1 (subset_union_left.trans hu.le)
-  obtain ⟨hks, hkt⟩ := subset_inter_iff.1 (subset_union_right.trans hu.le)
-  have hsct : sᶜ ⊆ t := compl_subset_iff_union.2 hst
-  -- The frontier of a component of `sᶜ` lies in `s ∩ t`, so it lies in `h` or in `k`.
-  obtain ⟨a, b, ha, hb, hab, hcov, hah, hbk⟩ := hh.exists_isClosed_sides hk hhs hks hhk fun x hx ↦
-    (isPreconnected_iff_subset_of_fully_disjoint_closed isClosed_frontier).1 (hcon x hx) h k hh hk
-      (hu.ge.trans' (subset_inter
-        ((frontier_connectedComponentIn_compl_subset_frontier x).trans hs.frontier_subset)
-        (frontier_subset_closure.trans
-          (closure_minimal ((connectedComponentIn_subset _ _).trans hsct) htc)))) hhk
-  have hha : h ⊆ a := hah.ge.trans inter_subset_left
-  have hkb : k ⊆ b := hbk.ge.trans inter_subset_left
-  -- So the preconnected set `t` is covered by the disjoint closed sets `a` and `b`, and meets both.
-  obtain ⟨z, -, hza, hzb⟩ := isPreconnected_closed_iff.1 ht a b ha hb
-    (fun z hz ↦ (em (z ∈ s)).elim (fun hzs ↦ union_subset_union hha hkb (hu.ge ⟨hzs, hz⟩))
-      fun hzs ↦ hcov hzs)
-    ⟨p, hht hp, hha hp⟩ ⟨q, hkt hq, hkb hq⟩
-  exact disjoint_left.1 hab hza hzb
 
 namespace TauCeti
 

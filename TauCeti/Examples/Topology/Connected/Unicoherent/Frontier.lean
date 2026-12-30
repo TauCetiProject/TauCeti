@@ -5,15 +5,14 @@ Authors: The Tau Ceti contributors, Paulo Duarte
 -/
 module
 
-import Mathlib.Analysis.Convex.Contractible
-import Mathlib.Analysis.LocallyConvex.WithSeminorms
-import Mathlib.Analysis.Normed.Module.Convex
-import Mathlib.Analysis.SpecialFunctions.Complex.Circle
+import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.Topology.Separation.Connected
 import TauCeti.Analysis.Normed.Module.Ball.Exterior
 import TauCeti.LinearAlgebra.Complex.Finrank
+import TauCeti.Topology.Circle.Arc
 import TauCeti.Topology.Connected.Unicoherent.Frontier
 import TauCeti.Topology.Connected.Unicoherent.SimplyConnected
+import TauCeti.Topology.Path.Arc
 
 /-!
 # Examples: frontiers of components of complements in the plane and on the circle
@@ -40,8 +39,7 @@ example {c z : ℂ} {r : ℝ} (hz : z ∉ closedBall c r) :
 -- Since the plane is unicoherent, this frontier is connected.
 example {c z : ℂ} {r : ℝ} (hr : 0 ≤ r) (hz : z ∉ closedBall c r) :
     IsConnected (frontier (connectedComponentIn (closedBall c r)ᶜ z)) :=
-  ((convex_closedBall c r).isConnected
-    (nonempty_closedBall.2 hr)).frontier_connectedComponentIn_compl hz
+  (isConnected_closedBall hr).frontier_connectedComponentIn_compl hz
 
 -- On the circle, the complement of a closed arc with distinct end points has only one component,
 -- whose frontier consists of the two end points and is not connected.
@@ -54,17 +52,12 @@ example {x y z : Circle} (h : x ≠ y) (hz : z ∉ range (Circle.path x y)) :
   have hc : connectedComponentIn (range (Circle.path x y))ᶜ z = (range (Circle.path x y))ᶜ := by
     refine IsPreconnected.connectedComponentIn ?_ hz
     rw [Circle.compl_range_path h]
-    exact isPreconnected_Ioo.image _ (Circle.path y x).continuous.continuousOn
-  -- Its closure is a closed arc, which contains two more points.
-  have hcl : closure (range (Circle.path x y))ᶜ = {y, x} ∪ (range (Circle.path x y))ᶜ := by
-    rw [Circle.compl_range_path h, ← image_closure_of_isCompact isClosed_closure.isCompact
-      (Circle.path y x).continuous.continuousOn, closure_Ioo zero_ne_one,
-      ← Ioo_union_both zero_le_one, image_union, image_pair, Path.source, Path.target, union_comm]
-  have hends : ({y, x} : Set Circle) ⊆ range (Circle.path x y) :=
-    pair_subset ⟨1, (Circle.path x y).target⟩ ⟨0, (Circle.path x y).source⟩
+    exact (Circle.isPathConnected_path_image_Ioo y x).isConnected.isPreconnected
+  -- Its closure is the opposite closed arc, which meets the first one in the two end points.
   have hfr : frontier (connectedComponentIn (range (Circle.path x y))ᶜ z) = {x, y} := by
-    rw [hc, (isCompact_range (Circle.path x y).continuous).isClosed.isOpen_compl.frontier_eq, hcl,
-      union_sdiff_right, sdiff_eq_left.2 (disjoint_compl_right_iff_subset.2 hends), pair_comm]
+    rw [hc, frontier_compl, frontier_eq_closure_inter_closure,
+      (isCompact_range (Circle.path x y).continuous).isClosed.closure_eq, Circle.compl_range_path h,
+      Path.closure_image_Ioo, Circle.range_path_inter_range_path h]
   refine ⟨isConnected_range (Circle.path x y).continuous, hc, hfr, fun hp ↦ ?_⟩
   rw [hfr] at hp
   exact hp.infinite_of_nontrivial (nontrivial_pair h) (toFinite _)
