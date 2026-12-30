@@ -450,14 +450,12 @@ end Coherence
 /-! ### Postcomposition
 
 Postcomposition by a module functor `K` is the counterpart of `precompose`: it is functorial in
-the module functor being postcomposed, and the identity and composition comparisons
-`postcomposeId` and `postcomposeComp` satisfy the unit, pentagon and naturality identities
-inherited from `idComp`, `compId` and `compAssoc`. -/
+the module functor being postcomposed, with identity and composition comparisons
+`postcomposeId` and `postcomposeComp` given by `compId` and `compAssoc`. -/
 
 section Postcomposition
 
 variable {Q : Type*} [Category* Q] [Preadditive Q] [Linear R Q] [MonoidalLeftAction C Q]
-  {S : Type*} [Category* S] [Preadditive S] [Linear R S] [MonoidalLeftAction C S]
 
 /-- Postcompose module functors and equivariant transformations by an actual module functor:
 the functor `ModuleFunctor R C M N ⥤ ModuleFunctor R C M P` sending `H` to `comp H K`, which
@@ -516,49 +514,6 @@ isomorphism. -/
 @[simp] theorem postcomposeComp_inv_app (K : ModuleFunctor R C N P)
     (L : ModuleFunctor R C P Q) (H : ModuleFunctor R C M N) :
     (postcomposeComp (M := M) K L).inv.app H = (compAssoc H K L).inv := (rfl)
-
-/-- The comparison of iterated postcomposition is natural in the first module functor. -/
-theorem postcomposeComp_naturality_left {K K' : ModuleFunctor R C N P}
-    (κ : K ⟶ K') (L : ModuleFunctor R C P Q) (H : ModuleFunctor R C M N) :
-    (postcompose (M := M) L).map ((postcomposeMap (M := M) κ).app H) ≫
-        (postcomposeComp (M := M) K' L).hom.app H =
-      (postcomposeComp (M := M) K L).hom.app H ≫
-        (postcomposeMap (M := M) (compWhiskerRight L κ)).app H :=
-  compAssoc_hom_naturality_middle H K L κ
-
-/-- The comparison of iterated postcomposition is natural in the second module functor. -/
-theorem postcomposeComp_naturality_right (K : ModuleFunctor R C N P)
-    {L L' : ModuleFunctor R C P Q} (υ : L ⟶ L') (H : ModuleFunctor R C M N) :
-    (postcomposeMap (M := M) υ).app ((postcompose (M := M) K).obj H) ≫
-        (postcomposeComp (M := M) K L').hom.app H =
-      (postcomposeComp (M := M) K L).hom.app H ≫
-        (postcomposeMap (M := M) (compWhiskerLeft K υ)).app H :=
-  compAssoc_hom_naturality_right H K L υ
-
-/-- The left unit identity for the postcomposition comparisons. -/
-theorem postcompose_left_unit (K : ModuleFunctor R C N P) (H : ModuleFunctor R C M N) :
-    (postcomposeComp (M := M) (id : ModuleFunctor R C N N) K).hom.app H ≫
-        (postcomposeMap (M := M) (idComp K).hom).app H =
-      (postcompose (M := M) K).map
-        ((postcomposeId (R := R) (C := C) (M := M) (N := N)).hom.app H) :=
-  compAssoc_triangle H K
-
-/-- The right unit identity for the postcomposition comparisons. -/
-theorem postcompose_right_unit (K : ModuleFunctor R C N P) (H : ModuleFunctor R C M N) :
-    (postcomposeComp (M := M) K (id : ModuleFunctor R C P P)).hom.app H ≫
-        (postcomposeMap (M := M) (compId K).hom).app H =
-      (postcomposeId (R := R) (C := C) (M := M) (N := P)).hom.app ((postcompose K).obj H) :=
-  compId_triangle H K
-
-/-- The pentagon identity for the postcomposition comparisons. -/
-theorem postcompose_associativity (K : ModuleFunctor R C N P) (L : ModuleFunctor R C P Q)
-    (J : ModuleFunctor R C Q S) (H : ModuleFunctor R C M N) :
-    (postcompose (M := M) J).map ((postcomposeComp (M := M) K L).hom.app H) ≫
-        (postcomposeComp (M := M) (comp K L) J).hom.app H ≫
-        (postcomposeMap (M := M) (compAssoc K L J).hom).app H =
-      (postcomposeComp (M := M) L J).hom.app ((postcompose K).obj H) ≫
-        (postcomposeComp (M := M) K (comp L J)).hom.app H :=
-  compAssoc_pentagon H K L J
 
 /-- Postcomposition is functorial: the identity transformation induces the identity. -/
 @[simp] theorem postcomposeMap_id (K : ModuleFunctor R C N P) :

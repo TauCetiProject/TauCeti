@@ -132,14 +132,6 @@ section Components
   rw [MonoidalLeftAction.actionHom_def]
   simp
 
-/-- The bifunctorial action of `τ` and `σ`, with `σ` applied before `τ`. -/
-theorem dualPrecompositionAction_actionHom_val_app_eq_app_comp_map {F G : Dᴹᵒᵖ} {H H' : HOM}
-    (τ : F ⟶ G) (σ : H ⟶ H') (m : M) :
-    (τ ⊙ₗₘ σ).val.app m =
-      σ.val.app (F.unmop.toFunctor.obj m) ≫ H'.toFunctor.map (τ.unmop.val.app m) := by
-  rw [dualPrecompositionAction_actionHom_val_app]
-  exact NatTrans.naturality σ.val (τ.unmop.val.app m)
-
 /-- The associativity isomorphism of the action is the associativity of composition. -/
 @[simp] theorem dualPrecompositionAction_actionAssocIso (F G : Dᴹᵒᵖ) (H : HOM) :
     αₗ F G H = compAssoc F.unmop G.unmop H := (rfl)
