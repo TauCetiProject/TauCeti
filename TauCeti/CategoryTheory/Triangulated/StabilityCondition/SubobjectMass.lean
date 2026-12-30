@@ -11,7 +11,7 @@ public import TauCeti.CategoryTheory.Triangulated.StabilityCondition.SupportProp
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.GrothendieckGroup.Triangulated.Heart
 import TauCeti.CategoryTheory.Triangulated.Slicing.GrothendieckGroup
-import TauCeti.CategoryTheory.Triangulated.Slicing.SubobjectPhases
+import TauCeti.CategoryTheory.Triangulated.Slicing.TorsionPair
 
 /-!
 # The mass of a subobject in the heart of a stability condition
@@ -153,18 +153,21 @@ theorem mass_le_re_Z_add_three_mul_mass {X Y : (σ.slicing.tStructure 0).heart.F
       (t.triangulatedK0_of_eq_add_of_shortExact (cokernelSequence_shortExact j))
   obtain ⟨A, _, i, _, _, hX, hA, _, _, hmX⟩ := σ.exists_shortExact_interval_Ioc X
   obtain ⟨A', B', i', p', _, hY, hA', hB', hmY, _⟩ := σ.exists_shortExact_interval_Ioc Y
+  -- The objects of the heart with phases in `(1/2, 1]` are the torsion class of a torsion pair.
+  have hT : Abelian.TorsionPair ((σ.slicing.interval (Ioc (1 / 2) 1)).inverseImage t.heart.ι)
+      ((σ.slicing.interval (Ioc 0 (1 / 2))).inverseImage t.heart.ι) := by
+    simpa only [zero_add] using σ.slicing.torsionPair_heart_tStructure 0 (1 / 2)
+  have := hT.isTorsionClass
   -- `A ⟶ Y` factors through `A'`, by a monomorphism `g`.
-  have h₀ : (i ≫ f) ≫ p' = 0 := ObjectProperty.hom_ext _ <| by
-    simpa using σ.slicing.hom_eq_zero_of_interval (I := Ioc (1 / 2) 1) (J := Ioc 0 (1 / 2))
-      (fun x hx y hy ↦ hy.2.trans_lt hx.1) hA hB' ((i ≫ f) ≫ p').hom
+  have h₀ : (i ≫ f) ≫ p' = 0 := hT.rightOrthogonal_eq.ge _ hB' _ hA
   have := hX.mono_f
   have := hY.mono_f
   let g : A ⟶ A' := hY.exact.lift (i ≫ f) h₀
   have hg : g ≫ i' = i ≫ f := hY.exact.lift_f _ _
   have : Mono g := mono_of_mono_fac hg
   -- The quotient `A' / A` has phases in `(1/2, 1]`, as a quotient of `A'`.
-  have hQ : σ.slicing.interval (Ioc (1 / 2) 1) (cokernel g).obj := by
-    simpa using σ.slicing.interval_Ioc_of_epi (cokernel.π g) (by simpa using hA')
+  have hQ : σ.slicing.interval (Ioc (1 / 2) 1) (cokernel g).obj :=
+    ((σ.slicing.interval (Ioc (1 / 2) 1)).inverseImage t.heart.ι).prop_of_epi (cokernel.π g) hA'
   have hgZ := congrArg Complex.re (hK g)
   have hfZ := congrArg Complex.im (hK f)
   have hfQ := σ.im_Z_nonneg_of_interval_Icc (σ.slicing.interval_mono Ioc_subset_Icc_self _
