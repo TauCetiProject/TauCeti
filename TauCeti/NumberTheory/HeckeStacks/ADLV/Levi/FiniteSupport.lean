@@ -10,9 +10,8 @@ public import TauCeti.GroupTheory.Perm.Parabolic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Basic
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
-public import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.NewtonSlopes
+public import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.Newton.Slopes
 public import TauCeti.RingTheory.WittVector.FractionRing
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Character
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Levi.Fundamental
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 import TauCeti.RingTheory.WittVector.Complete
@@ -130,13 +129,10 @@ theorem sum_neg_left_le_prefixSum_of_nonempty {α : Type*} [LinearOrder α] {ν 
   -- `b` is `σ`-conjugate to the block diagonal matrix `a * m`
   rw [← TwistedConjClasses.mk_inv_mul_mul (g * g') b, ← twistedConjugate_apply,
     ← twistedConjugate_twistedConjugate, h] at hb
-  have hm : iwahoriWeylLift u w ∈ leviSubgroup ν L := by
-    rw [iwahoriWeylLift_apply]
-    exact mul_mem (diagGL_mem_leviSubgroup ν _) (permutationGL_mem_leviSubgroup hν)
   have hzero {g : GL (Fin n) L} (hg : g ∈ leviSubgroup ν L) (i j) (hij : ¬ (ν i ≤ c ↔ ν j ≤ c)) :
       g.val i j = 0 := (mem_leviSubgroup ν).1 hg i j fun h ↦ hij (h ▸ .rfl)
   have hle := hb.ord_det_toBlock_le_prefixSum hv hvπ hs (P := (ν · ≤ c))
-    fun i j hj hi ↦ hzero (mul_mem ha.1 hm) i j (by tauto)
+    fun i j hj hi ↦ hzero (mul_mem ha.1 (iwahoriWeylLift_mem_leviSubgroup u hν)) i j (by tauto)
   -- the block of `a` is the image of an invertible matrix over `O`
   have hdet : v (a.val.toBlock (ν · ≤ c) (ν · ≤ c)).det = 1 := by
     obtain ⟨g, -, rfl⟩ := ha.2
@@ -299,14 +295,10 @@ theorem affineDeligneLusztigPoints_eq_empty_breve_of_mem_parabolic (hπ : Irredu
     affineDeligneLusztigPoints Φ
       ((iwahori (Fin n) 𝒪[Breve E]).map (GeneralLinearGroup.map (algebraMap 𝒪[Breve E] (Breve E))))
       b (iwahoriWeylLift u (.inr x * .inl (fun j ↦ .ofAdd (-μ j)) * .inr y)) = ∅ := by
-  obtain ⟨p, f, _, _, hf, hφ⟩ := exists_residue_integerFrobenius_eq_pow E
-  rw [← hu] at hb
-  rw [← Valuation.HasExtension.val_algebraMap (vA := valuation (Breve E)) π,
-    ← Algebra.algebraMap_ofSubsemiring_apply] at hu
-  exact affineDeligneLusztigPoints_eq_empty_of_mem_parabolic (O := 𝒪[Breve E])
-    (φ := (integerFrobenius E : 𝒪[Breve E] →+* 𝒪[Breve E]))
-    (by simp [Algebra.algebraMap_ofSubsemiring_apply]) hf hφ hπ.algebraMap_integer_breve (by simp)
-    hu hb hs hμ hy hJ hη hgap
+  refine of_integer_breve (E := E) fun hσ hf hφ h ↦ ?_
+  obtain ⟨ϖ, hϖ, hφϖ, hϖπ⟩ := h hπ
+  exact affineDeligneLusztigPoints_eq_empty_of_mem_parabolic hσ hf hφ hϖ hφϖ (hu.trans hϖπ.symm)
+    (hu ▸ hb) hs hμ hy hJ hη hgap
 
 end LocalField
 

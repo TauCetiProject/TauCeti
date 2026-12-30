@@ -83,8 +83,6 @@ theorem exists_sub_toBDeRhamPlus_mem_of_forall_smul_sub_mem [FiniteDimensional �
   let j : (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) :=
     AlgEquiv.restrictScalarsHom ℚ_[p]
   obtain ⟨ε, hε⟩ := PreTilt.exists_isPrimitiveRootSystem (A := O) (p := p)
-  let : Field (BDeRham O p) := (bDeRham_isField p ℂ_[p] O).toField
-  have : IsFractionRing (BDeRhamPlus O p) (BDeRham O p) := bDeRham_isFractionRing p ℂ_[p] O
   obtain ⟨a, ha, h⟩ := PadicComplex.exists_sub_algebraMap_mem_of_smul_sub_mem j
     (AlgEquiv.range_restrictScalarsHom_mem_nhds_one ℚ_[p] K (PadicAlgCl p))
     (fun g r ↦ BDeRham.smul_algebraMap_eq_algebraMap_smul p g r)
@@ -133,7 +131,6 @@ theorem not_forall_smul_bDeRham_sub_eq_padicUnitLog [FiniteDimensional ℚ_[p] K
   rintro _ ⟨σ, rfl⟩
   have hz : σ • z - z = algebraMap ℚ_[p] (BDeRhamPlus O p)
       (padicUnitLog p (cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv)) := by
-    have := bDeRham_isFractionRing p ℂ_[p] O
     refine IsFractionRing.injective (BDeRhamPlus O p) (BDeRham O p) ?_
     rw [map_sub, ← BDeRham.smul_algebraMap_eq_algebraMap_smul, h σ,
       IsScalarTower.algebraMap_apply ℚ_[p] (BDeRhamPlus O p) (BDeRham O p)]
@@ -153,8 +150,6 @@ theorem exists_eq_toBDeRhamPlus_mul_of_eventually_mul_smul_eq {a b : BDeRham O p
       ∃ α ∈ E, a = algebraMap (BDeRhamPlus O p) (BDeRham O p) (PadicAlgCl.toBDeRhamPlus p α) *
         b := by
   obtain ⟨ε, hε⟩ := PreTilt.exists_isPrimitiveRootSystem (A := O) (p := p)
-  let : Field (BDeRham O p) := (bDeRham_isField p ℂ_[p] O).toField
-  have : IsFractionRing (BDeRhamPlus O p) (BDeRham O p) := bDeRham_isFractionRing p ℂ_[p] O
   exact PadicComplex.exists_finiteDimensional_eq_algebraMap_mul_of_eventually_mul_smul_eq
     (fun g r ↦ BDeRham.smul_algebraMap_eq_algebraMap_smul p g r) (bDeRhamPlusResidue O p ℂ_[p])
     PadicComplexInt.bDeRhamPlusResidue_smul (PadicAlgCl.toBDeRhamPlus p)

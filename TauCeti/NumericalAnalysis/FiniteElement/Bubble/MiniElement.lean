@@ -119,9 +119,8 @@ theorem exists_mem_sup_bubbleSpace_setIntegral_eq (hp : p ≠ ∞) (σ : ℝ) :
   · have hμ := ((M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume).symm
     rw [← Affine.Simplex.coe_cellOpen] at hμ
     have hwi := W1p.value_restrictL_ae (M.cellOpen_le_domainOpens i) w
-    have hw : MemLp (W1p.value w) p (volume.restrict (M.cell i).closedInterior) := by
-      rw [← hμ]
-      exact (Lp.memLp (W1p.value (W1p.restrictL (M.cellOpen_le_domainOpens i) w))).ae_eq hwi
+    have hw : MemLp (W1p.value w) p (volume.restrict (M.cell i).closedInterior) :=
+      (Lp.memLp (W1p.value w)).mono_measure (M.restrict_closedInterior_le i)
     have hnorm : ‖W1p.value (W1p.restrictL (M.cellOpen_le_domainOpens i) w)‖ =
         lpNorm (W1p.value w) p (volume.restrict (M.cell i).closedInterior) := by
       rw [Lp.norm_def, eLpNorm_congr_ae hwi, hμ, toReal_eLpNorm]

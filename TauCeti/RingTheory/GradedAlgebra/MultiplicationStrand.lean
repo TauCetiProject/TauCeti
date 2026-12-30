@@ -17,6 +17,8 @@ the degree-one bimodule tensored over degree zero with each homogeneous componen
 The image of strand `p` in the algebra is the product `G.piece 1 * G.piece p`. The quadratic
 cover uses this description in length two. The strand in suffix degree zero identifies with
 the degree-one piece by the tensor unit.
+The left degree-zero linearity of multiplication allows a right module to be
+tensored onto the front of a strand.
 
 This module is adapted from an earlier unpublished formalization by The Tau Ceti contributors.
 -/
@@ -65,6 +67,27 @@ def firstLetterMul (p : ℤ) : G.firstLetterStrand p →ₗ[k] G.piece (p + 1) :
     ((G.firstLetterMul p (G.firstLetterTmul x y) : G.piece (p + 1)) : A) = x.val * y.val := by
   simp only [firstLetterMul, LinearMap.codRestrict_apply]
   exact BalancedTensorProduct.lift_tmul ..
+
+section Left
+
+attribute [local instance] degreeZeroModule pieceLeftTower pieceActionsComm
+attribute [local instance 100] BalancedTensorProduct.leftModule
+
+/-- Strand multiplication as a map of left modules over the degree-zero algebra. -/
+def firstLetterMulLeft (p : ℤ) : G.firstLetterStrand p →ₗ[G.piece 0] G.piece (p + 1) where
+  toFun := G.firstLetterMul p
+  map_add' := map_add _
+  map_smul' b z := by
+    apply Subtype.ext
+    simp only [firstLetterMul, LinearMap.codRestrict_apply, firstLetterMulAux, RingHom.id_apply]
+    exact BalancedTensorProduct.lift_smul_left (G.piece 0) _ _
+      (fun s a c ↦ mul_assoc s.val a.val c.val) b z
+
+/-- Forgetting degree-zero linearity recovers multiplication on the underlying strand. -/
+@[simp] theorem firstLetterMulLeft_apply (p : ℤ) (z : G.firstLetterStrand p) :
+    G.firstLetterMulLeft p z = G.firstLetterMul p z := (rfl)
+
+end Left
 
 /-- The image in the algebra of multiplication on a balanced strand is the product
 of its two homogeneous components. -/
