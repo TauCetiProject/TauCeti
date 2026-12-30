@@ -187,12 +187,14 @@ permuted index. -/
   apply (t.rationalBase ht).toCoweightBasis.ext
   intro i
   obtain ⟨i, rfl⟩ := (t.simpleSupportEquiv ht).surjective i
-  -- permute the root index first: `simp` rewrites the simple coroots to standard basis vectors
   simp only [RootPairing.Base.toCoweightBasis_apply, LinearEquiv.coe_toLinearMap,
     RootPairing.Equiv.coweightEquiv_symm_coroot]
+  -- the simple coroots on both sides are standard basis vectors
+  simp only [rationalDiagramAut_indexEquiv, coe_simpleSupportEquiv, diagramRootPerm_simpleIndex,
+    coroot_rationalRootSystem_simpleIndex]
   ext k
-  simpa [-coroot_rationalRootSystem] using
-    (congrFun (Pi.single_comp_equiv σ.symm i (1 : ℚ)) k).symm
+  simpa only [LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply, Function.comp_apply,
+    Equiv.symm_symm] using (congrFun (Pi.single_comp_equiv σ.symm i (1 : ℚ)) k).symm
 
 /-- The coweight map of the rational automorphism is precomposition with `σ`, the transpose of the
 weight map, so it permutes the simple coroots by `σ⁻¹`. -/

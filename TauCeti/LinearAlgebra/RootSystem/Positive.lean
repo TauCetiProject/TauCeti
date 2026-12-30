@@ -528,8 +528,8 @@ theorem _root_.RootPairing.Base.exists_supportEquiv_of_map_posRootCone_eq
     [AddCommGroup N₂] [Module R₂ N₂] {Q : RootPairing ι₂ R₂ M₂ N₂} (c : Q.Base) (f : M →+ M₂)
     (hf : InjOn f (posRootCone P b)) (h : (posRootCone P b).map f = posRootCone Q c) :
     ∃ e : b.support ≃ c.support, ∀ i : b.support, f (P.root i) = Q.root (e i) := by
-  rw [posRootCone_def, image_eq_range] at hf h
-  rw [posRootCone_def, image_eq_range, AddMonoidHom.map_mclosure, ← range_comp] at h
+  simp only [posRootCone_def, image_eq_range] at hf h
+  rw [AddMonoidHom.map_mclosure, ← range_comp] at h
   have hv : LinearIndependent ℕ (f ∘ fun i : b.support ↦ P.root i) :=
     (b.linearIndepOn_root.linearIndependent.restrict_scalars' ℕ).map_injOn f.toNatLinearMap
       (by simpa [← Submodule.span_nat_eq_addSubmonoidClosure] using hf)

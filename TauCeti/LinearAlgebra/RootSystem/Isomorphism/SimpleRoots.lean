@@ -109,6 +109,14 @@ noncomputable def equivOfSimple : P.Equiv Q :=
 theorem weightEquiv_equivOfSimple : (b.equivOfSimple c f e hroot hcoroot).weightEquiv = f := by
   rw [equivOfSimple, Equiv.weightEquiv_ofWeightEquiv]
 
+/-- The weight map of the isomorphism determined by matching simple roots and coroots is the given
+map. -/
+@[simp]
+theorem weightMap_equivOfSimple :
+    (b.equivOfSimple c f e hroot hcoroot).toHom.weightMap = f.toLinearMap := by
+  ext x
+  rw [← Equiv.weightEquiv_apply, weightEquiv_equivOfSimple, LinearEquiv.coe_toLinearMap]
+
 /-- The isomorphism determined by matching simple roots and coroots is the only one with the given
 map on weights. -/
 theorem eq_equivOfSimple_iff {g : P.Equiv Q} :
