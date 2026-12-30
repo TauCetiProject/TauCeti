@@ -18,8 +18,8 @@ An `ω`-model `M : SecondOrder.Model ℕ` (with the standard arithmetic
 file characterizes the `ω`-models of the subsystems `RCA₀` and `ACA₀` by closure properties of
 that collection:
 
-* `M ⊨ RCA₀` if and only if `M.sets` is a Turing ideal [S, VIII.1.4; DM, 5.5.3];
-* `M ⊨ ACA₀` if and only if `M.sets` is a jump ideal [S, VIII.1.11; DM, 5.6.3].
+* `M ⊨ RCA₀` if and only if `M.sets` is a Turing ideal [S, Remark I.7.5; DM, 5.5.3];
+* `M ⊨ ACA₀` if and only if `M.sets` is a jump ideal [S, Remark I.3.4; DM, 5.6.3].
 
 Since the computable sets `REC` form the least Turing ideal and the arithmetical sets `ARITH`
 form the least jump ideal, `(ℕ, REC)` is the least `ω`-model of `RCA₀` and `(ℕ, ARITH)` is the
@@ -69,7 +69,7 @@ reducibility, while `Σ⁰₁` comprehension yields closure under the jump.
 ## References
 
 * [S] S. G. Simpson, *Subsystems of Second Order Arithmetic*, 2nd ed., Perspectives in Logic,
-  Cambridge University Press, 2009, §§II.1, III.1, VIII.1.
+  Cambridge University Press, 2009, §§I.3, I.7, II.1, III.1, VIII.1.
 * [DM] D. D. Dzhafarov and C. Mummert, *Reverse Mathematics: Problems, Reductions, and Proofs*,
   Theory and Applications of Computability, Springer, 2022, §§5.5–5.6.
 -/
@@ -139,14 +139,14 @@ theorem models_delta01CA_iff_isTuringIdeal : M ⊨ delta01CA ↔ IsTuringIdeal M
 
 variable (M) in
 /-- An `ω`-model satisfies `RCA₀` if and only if its sets form a Turing ideal
-[S, VIII.1.4; DM, 5.5.3]. -/
+[S, Remark I.7.5; DM, 5.5.3]. -/
 theorem models_RCA0_iff_isTuringIdeal : M ⊨ RCA0 ↔ IsTuringIdeal M.sets :=
   ⟨fun hM => isTuringIdeal_sets_of_models_delta01CA (models_RCA0_iff.mp hM).2.2,
     fun hS => models_RCA0_iff.mpr
     ⟨models_basicAxioms_nat M, models_sigma0kInd_nat M 1, models_delta01CA_of_isTuringIdeal hS⟩⟩
 
 /-- The `ω`-model `(ℕ, S)` satisfies `RCA₀` if and only if `S` is a Turing ideal
-[S, VIII.1.4; DM, 5.5.3]. -/
+[S, Remark I.7.5; DM, 5.5.3]. -/
 theorem omegaModel_models_RCA0_iff (S : Set (Set ℕ)) (hS : S.Nonempty) :
     omegaModel S hS ⊨ RCA0 ↔ IsTuringIdeal S := by
   rw [models_RCA0_iff_isTuringIdeal, sets_omegaModel]
@@ -185,7 +185,7 @@ theorem models_arithCA_of_isJumpIdeal (hS : IsJumpIdeal M.sets) : M ⊨ arithCA 
 
 variable (M) in
 /-- An `ω`-model satisfies arithmetical comprehension if and only if its sets form a jump ideal
-[S, VIII.1.11; DM, 5.6.3]. -/
+[S, Remark I.3.4; DM, 5.6.3]. -/
 theorem models_arithCA_iff_isJumpIdeal : M ⊨ arithCA ↔ IsJumpIdeal M.sets :=
   ⟨fun hM => isJumpIdeal_sets_of_models_sigma0kCA_one (hM.mono (sigma0kCA_subset_arithCA 1)),
     models_arithCA_of_isJumpIdeal⟩
@@ -201,7 +201,7 @@ theorem models_arithCA_iff_models_sigma0kCA {k : ℕ} (hk : 1 ≤ k) :
 
 variable (M) in
 /-- An `ω`-model satisfies `ACA₀` if and only if its sets form a jump ideal
-[S, VIII.1.11; DM, 5.6.3]. -/
+[S, Remark I.3.4; DM, 5.6.3]. -/
 theorem models_ACA0_iff_isJumpIdeal : M ⊨ ACA0 ↔ IsJumpIdeal M.sets :=
   ⟨fun hM => isJumpIdeal_sets_of_models_sigma0kCA_one
       ((models_ACA0_iff.mp hM).2.2.mono (sigma0kCA_subset_arithCA 1)),
@@ -209,7 +209,7 @@ theorem models_ACA0_iff_isJumpIdeal : M ⊨ ACA0 ↔ IsJumpIdeal M.sets :=
     ⟨models_basicAxioms_nat M, models_setInd_nat M, models_arithCA_of_isJumpIdeal hS⟩⟩
 
 /-- The `ω`-model `(ℕ, S)` satisfies `ACA₀` if and only if `S` is a jump ideal
-[S, VIII.1.11; DM, 5.6.3]. -/
+[S, Remark I.3.4; DM, 5.6.3]. -/
 theorem omegaModel_models_ACA0_iff (S : Set (Set ℕ)) (hS : S.Nonempty) :
     omegaModel S hS ⊨ ACA0 ↔ IsJumpIdeal S := by
   rw [models_ACA0_iff_isJumpIdeal, sets_omegaModel]

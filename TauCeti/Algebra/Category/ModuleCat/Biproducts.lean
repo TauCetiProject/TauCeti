@@ -194,7 +194,7 @@ of its values on the summands. -/
 noncomputable def mapBiproductDirectSumEquiv :
     F.obj (⨁ f) ≃ₗ[R] DirectSum ι fun i ↦ F.obj (f i) := by
   letI : DecidableEq ι := Classical.typeDecidableEq ι
-  exact (TauCeti.ModuleCat.directSumEquivOfIsColimit
+  exact (TauCeti.ModuleCat.directSumEquivOfIsColimit (X := fun i ↦ F.obj (f i))
     (isBilimitOfPreserves F (biproduct.isBilimit f)).isColimit).symm
 
 /-- The inverse of `mapBiproductDirectSumEquiv` is the image of the biproduct inclusion
@@ -206,9 +206,11 @@ theorem mapBiproductDirectSumEquiv_symm_lof [dec : DecidableEq ι] (i : ι) (x :
   have he : dec = Classical.typeDecidableEq ι := Subsingleton.elim _ _
   subst dec
   let : DecidableEq ι := Classical.typeDecidableEq ι
-  unfold mapBiproductDirectSumEquiv
-  erw [LinearEquiv.symm_symm]
-  -- The mapped cofan is indexed by `F.obj ∘ f`, definitionally `fun i ↦ F.obj (f i)`.
+  -- Use the mapped cofan point explicitly before cancelling the two inverses.
+  let e := TauCeti.ModuleCat.directSumEquivOfIsColimit (X := fun i ↦ F.obj (f i))
+    (isBilimitOfPreserves F (biproduct.isBilimit f)).isColimit
+  change e.symm.symm (DirectSum.lof R ι (fun i ↦ F.obj (f i)) i x) = _
+  rw [LinearEquiv.symm_symm]
   refine (TauCeti.ModuleCat.directSumEquivOfIsColimit_lof
     (isBilimitOfPreserves F (biproduct.isBilimit f)).isColimit i x).trans ?_
   rw [Bicone.toCocone_inj, mapBicone_ι, biproduct.bicone_ι]
@@ -234,7 +236,9 @@ theorem component_mapBiproductDirectSumEquiv (v : F.obj (⨁ f)) (i : ι) :
     refine DirectSum.linearMap_ext _ fun j ↦ LinearMap.ext fun x ↦ ?_
     simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       mapBiproductDirectSumEquiv_symm_lof, F.map_π_map_ι_apply f i j x]
-    exact congrFun DFinsupp.single_eq_pi_single i
+    rcases eq_or_ne j i with rfl | hji
+    · rw [DirectSum.component.lof_self, Pi.single_eq_same]
+    · rw [DirectSum.component.of, dite_eq_right hji, Pi.single_eq_of_ne hji.symm]
   rw [h, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
 
 variable [DecidableEq ι]

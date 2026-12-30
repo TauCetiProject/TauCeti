@@ -7,10 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.LinearAlgebra.Projection
-import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
-import TauCeti.Algebra.Module.Equiv.Basic
-import TauCeti.LinearAlgebra.Exact
-import TauCeti.LinearAlgebra.LinearMap.Comp
+import TauCeti.Algebra.Module.LinearMap.End.Extension
 
 /-!
 # Product equivalences for submodules
@@ -133,25 +130,9 @@ theorem exists_isCompl_of_linearEquiv_prod_quotient (k : Type*) {A M : Type*} [F
     [Ring A] [Algebra k A] [AddCommGroup M] [Module k M] [Module A M] [IsScalarTower k A M]
     [FiniteDimensional k M] (U : Submodule A M) (e : M ≃ₗ[A] U × (M ⧸ U)) :
     ∃ C : Submodule A M, IsCompl U C := by
-  -- Counting dimensions, every endomorphism of `M ⧸ U` lifts to a map `M ⧸ U → M`.
-  let Q := M ⧸ U
-  have : Module.Finite k Q := .quotient k U
-  have : Module.Finite k U := .of_injective (U.subtype.restrictScalars k) U.subtype_injective
-  let i : (Q →ₗ[A] U) →ₗ[k] (Q →ₗ[A] M) := LinearMap.compRight k U.subtype
-  let p : (Q →ₗ[A] M) →ₗ[k] (Q →ₗ[A] Q) := LinearMap.compRight k U.mkQ
-  have hex : Function.Exact i p :=
-    (LinearMap.exact_subtype_mkQ U).compRight_of_injective (T := k) Q U.subtype_injective
-  have h1 : Module.finrank k ((Q →ₗ[A] U) × (Q →ₗ[A] Q)) = Module.finrank k (Q →ₗ[A] M) :=
-    ((LinearMap.prodEquiv k).trans (LinearEquiv.homCongrRight k (S := Q) e.symm)).finrank_eq
-  rw [Module.finrank_prod, i.finrank_eq_finrank_range_add_finrank_range_of_exact p hex] at h1
-  have htop : LinearMap.range p = ⊤ := Submodule.eq_top_of_finrank_eq
-    (le_antisymm (Submodule.finrank_le _) (by have := i.finrank_range_le; omega))
-  obtain ⟨s, hs⟩ := LinearMap.range_eq_top.mp htop LinearMap.id
-  have hs' : Function.LeftInverse U.mkQ s := fun q ↦ by
-    simpa only [p, LinearMap.compRight_apply, LinearMap.comp_apply, LinearMap.id_apply] using
-      LinearMap.congr_fun hs q
-  have hc := (LinearMap.isCompl_range_ker_of_leftInverse (f := s) (g := U.mkQ) hs').symm
-  rw [Submodule.ker_mkQ] at hc
-  exact ⟨LinearMap.range s, hc⟩
+  -- `M` has as many endomorphisms as the split extension, so the inclusion of `U` has a retraction.
+  obtain ⟨r, hr⟩ := LinearMap.exists_comp_eq_id_of_finrank_end_prod_le (k := k) U.subtype_injective
+    (LinearMap.exact_subtype_mkQ U) U.mkQ_surjective (e.conjAlgEquiv k).toLinearEquiv.finrank_eq.ge
+  exact ⟨LinearMap.ker r, LinearMap.isCompl_of_proj (LinearMap.congr_fun hr)⟩
 
 end Submodule

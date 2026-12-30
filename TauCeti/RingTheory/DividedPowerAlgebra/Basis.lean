@@ -175,6 +175,29 @@ private theorem dpMonomial_subtypeDomain {p : ι → Prop} (v : ι → M)
     dpMonomial R (fun i : Subtype p ↦ v i) (e.subtypeDomain p) = dpMonomial R v e :=
   prod_subtypeDomain_index (h := fun i k ↦ dp R k (v i)) he
 
+/-- If a family `v` spans `M`, then the divided powers `dp R n (v i)` generate `Γ_R(M)` as an
+`R`-algebra. -/
+theorem adjoin_range_dp_eq_top {v : ι → M} (hv : Submodule.span R (Set.range v) = ⊤) :
+    Algebra.adjoin R (Set.range fun p : ℕ × ι ↦ dp R p.1 (v p.2)) = ⊤ := by
+  have hdp (m : M) (n : ℕ) :
+      dp R n m ∈ Algebra.adjoin R (Set.range fun p : ℕ × ι ↦ dp R p.1 (v p.2)) := by
+    induction (hv ▸ Submodule.mem_top : m ∈ Submodule.span R (Set.range v))
+      using Submodule.span_induction generalizing n with
+    | mem m hm =>
+      obtain ⟨i, rfl⟩ := hm
+      exact Algebra.subset_adjoin ⟨(n, i), rfl⟩
+    | zero =>
+      rw [dp_null]
+      split_ifs
+      exacts [one_mem _, zero_mem _]
+    | add x y _ _ hx hy => rw [dp_add]; exact sum_mem fun k _ ↦ mul_mem (hx k.1) (hy k.2)
+    | smul r x _ hx => rw [dp_smul]; exact Subalgebra.smul_mem _ (hx n) _
+  refine eq_top_iff.mpr fun x _ ↦ ?_
+  induction x using DividedPowerAlgebra.induction_on with
+  | C r => exact Subalgebra.algebraMap_mem _ r
+  | add x y hx hy => exact add_mem (hx trivial) (hy trivial)
+  | dp x n m hx => exact mul_mem (hx trivial) (hdp m n)
+
 end CommSemiring
 
 section CommRing

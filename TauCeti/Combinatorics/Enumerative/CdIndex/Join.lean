@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Enumerative.CdIndex.AbIndex
+public import TauCeti.Combinatorics.Enumerative.CdIndex.Basic
 public import TauCeti.Order.PosetJoin.Basic
 import TauCeti.Algebra.BigOperators.Finset.Powerset
 import TauCeti.Order.PosetJoin.FlagVector
 
 /-!
-# The ab-index of a join of graded posets
+# The ab-index and the cd-index of a join of graded posets
 
 Let `P` be a graded poset with a greatest element, of rank `p`, and `Q` a bounded graded poset of
 rank `q ≥ 1`. Their join `P * Q` (`TauCeti.PosetJoin`) is `P \ {⊤}` followed by `Q \ {⊥}`, of rank
@@ -28,6 +29,7 @@ posets of rank `n ≥ 1` a span of dimension `Nat.fib n`.
 ## Main results
 
 * `TauCeti.PosetJoin.abIndex_eq_mul`: `Ψ_{P * Q} = Ψ_P Ψ_Q`.
+* `TauCeti.PosetJoin.cdIndex_eq_mul`: `Φ_{P * Q} = Φ_P Φ_Q` for Eulerian posets `P` and `Q`.
 
 ## References
 
@@ -75,6 +77,16 @@ theorem abIndex_eq_mul (R : Type*) [CommRing R] :
   have h₁ : ∀ i ∈ S₁, i < p := fun i hi => (mem_Ioo.1 (mem_powerset.1 hS₁ hi)).2
   have h₂ : 0 ∉ S₂ := fun h => by simpa using (mem_Ioo.1 (mem_powerset.1 hS₂ h)).1
   rw [flagH_union_image_add h₁ h₂, abWord_union_image_add _ _ hq h₁ h₂, smul_mul_smul_comm]
+
+/-- **The cd-index of a join** of two Eulerian posets, the second with more than one element, is the
+product of the cd-indices: `Φ_{P * Q} = Φ_P Φ_Q`. -/
+theorem cdIndex_eq_mul {P Q : Type*} [PartialOrder P] [PartialOrder Q] [LocallyFiniteOrder P]
+    [LocallyFiniteOrder Q] [DecidableEq P] [DecidableEq Q] [BoundedOrder P] [BoundedOrder Q]
+    [Nontrivial Q] [GradeMinOrder ℕ P] [GradeMinOrder ℕ Q] (hP : IsEulerian P)
+    (hQ : IsEulerian Q) (R : Type*) [CommRing R] :
+    cdIndex (PosetJoin P Q) R = cdIndex P R * cdIndex Q R :=
+  cdIndex_eq_of_cdSubst_eq <| by
+    rw [map_mul, hP.cdSubst_cdIndex, hQ.cdSubst_cdIndex, abIndex_eq_mul]
 
 end PosetJoin
 

@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Chow.Cubical.Basic
 import TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
+import TauCeti.Order.Fin.Induction
 
 /-!
 # Face-admissible cycles on algebraic simplices
@@ -46,7 +47,6 @@ noncomputable section
 
 open AlgebraicGeometry CategoryTheory Order
 open AlgebraicGeometry.AffineSpace
-open scoped Simplicial
 
 universe u
 
@@ -82,20 +82,13 @@ lemma exists_height_le [IsLocallyNoetherian X] {Z : Set 𝔸(ULift.{u} (Fin n); 
     (hZ : IsAdmissibleSimplexSupport X j n Z) (φ : Fin (m + 1) →o Fin (n + 1))
     {y : 𝔸(ULift.{u} (Fin m); X)} (hy : y ∈ simplexMap X φ ⁻¹' Z) :
     ∃ b : ℕ, height y ≤ b ∧ (b : ℤ) ≤ j + m := by
-  induction m with
-  | zero =>
-    exact hZ (OrderEmbedding.ofStrictMono φ (Subsingleton.strictMono (α := Fin 1) φ)) y hy
-  | succ m ih =>
-    by_cases hφ : Function.Injective φ
-    · exact hZ (OrderEmbedding.ofStrictMono φ (φ.monotone.strictMono_of_injective hφ)) y hy
-    -- Otherwise `φ` factors through a codegeneracy, whose fibres have dimension one.
-    obtain ⟨i, θ, hθ⟩ := SimplexCategory.eq_σ_comp_of_not_injective
-      (SimplexCategory.Hom.mk (a := ⦋m + 1⦌) (b := ⦋n⦌) φ) hφ
-    -- The map of vertices underlying the codegeneracy `σ i` is `i.predAbove`, by definition.
-    have hc : ⇑φ = θ.toOrderHom ∘ i.predAbove :=
-      congrArg (fun ψ : ⦋m + 1⦌ ⟶ ⦋n⦌ ↦ ⇑ψ.toOrderHom) hθ
-    rw [hc, ← simplexMap_comp, simplexMap_predAbove, Set.mem_preimage, Scheme.Hom.comp_apply] at hy
-    obtain ⟨b, hb, hbj⟩ := ih θ.toOrderHom hy
+  induction φ using Fin.orderHom_induction with
+  | orderEmbedding φ => exact hZ φ y hy
+  | comp_predAbove i θ ih =>
+    -- The fibres of the codegeneracy have dimension one.
+    rw [OrderHom.comp_coe, funext (Fin.predAboveOrderHom_coe i), ← simplexMap_comp,
+      simplexMap_predAbove, Set.mem_preimage, Scheme.Hom.comp_apply] at hy
+    obtain ⟨b, hb, hbj⟩ := ih hy
     refine ⟨b + 1, ?_, by push_cast; omega⟩
     exact (height_le_height_add_of_relativeDimensionLE (cubeForget X i) 1 y).trans (by
       push_cast; gcongr)
