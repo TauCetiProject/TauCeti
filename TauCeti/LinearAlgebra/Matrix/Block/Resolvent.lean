@@ -18,12 +18,15 @@ The inverse of a block diagonal matrix with invertible blocks is block diagonal 
 blocks. Consequently the resolvent of a matrix that is block diagonal after a change of basis is
 computed block by block.
 
-For a block upper triangular matrix with equal diagonal blocks `A` and upper right block
-`H`, the upper right block of its resolvent is `R H R`, where `R` is the resolvent of `A`.
+For a block upper triangular matrix with diagonal blocks `A`, `D` and upper right block `H`,
+the upper right block of the resolvent at `z` is `resolvent A z * H * resolvent D z` whenever
+`z` lies in both resolvent sets or in neither. This includes equal diagonal blocks at every `z`.
 
 ## Main results
 
-* `Matrix.resolvent_fromBlocks_zero₂₁_self`: the block formula, including spectral points.
+* `Matrix.resolvent_fromBlocks_zero₂₁_of_mem_resolventSet_iff`: the block formula for a
+  rectangular upper right block when the diagonal blocks agree on resolvent membership at `z`.
+* `Matrix.resolvent_fromBlocks_zero₂₁_self`: the formula for equal diagonal blocks at any `z`.
 * `Matrix.inv_blockDiagonal'`: the inverse of a block diagonal matrix with invertible blocks.
 * `TauCeti.inv_smul_one_sub_conj_reindex_blockDiagonal'`: the resolvent of a matrix in block
   diagonal form after a change of basis.
@@ -43,14 +46,26 @@ theorem Matrix.inv_blockDiagonal' [Fintype ι] {M : ∀ k, Matrix (m k) (m k) K}
   simpa only [coe_units_inv, TauCeti.coe_blockDiagonal'GL, IsUnit.unit_spec] using
     TauCeti.coe_blockDiagonal'GL_inv fun k ↦ (hM k).unit
 
+/-- If `z` belongs to both diagonal resolvent sets or to neither, the resolvent of the
+block upper triangular matrix has upper right block `resolvent A z * H * resolvent D z`.
+At a common spectral point all three resolvents vanish. -/
+theorem Matrix.resolvent_fromBlocks_zero₂₁_of_mem_resolventSet_iff {R m : Type*}
+    [CommSemiring R] [Algebra R K] [Fintype m] [DecidableEq m]
+    (A : Matrix m m K) (H : Matrix m n K) (D : Matrix n n K) (z : R)
+    (hz : z ∈ resolventSet R A ↔ z ∈ resolventSet R D) :
+    resolvent (fromBlocks A H 0 D) z =
+      fromBlocks (resolvent A z) (resolvent A z * H * resolvent D z) 0 (resolvent D z) := by
+  simp only [spectrum.mem_resolventSet_iff] at hz
+  simp only [resolvent, ← nonsing_inv_eq_ringInverse, algebraMap_sub_fromBlocks_zero₂₁]
+  rw [inv_fromBlocks_zero₂₁_of_isUnit_iff _ _ _ hz, Matrix.mul_neg, Matrix.neg_mul, neg_neg]
+
 /-- With equal diagonal blocks, the upper right block of the resolvent inserts `H` between
 two copies of the diagonal resolvent. On the spectrum both resolvents are zero. -/
 theorem Matrix.resolvent_fromBlocks_zero₂₁_self {R : Type*} [CommSemiring R] [Algebra R K]
     (A H : Matrix n n K) (z : R) :
     resolvent (fromBlocks A H 0 A) z =
-      fromBlocks (resolvent A z) (resolvent A z * H * resolvent A z) 0 (resolvent A z) := by
-  simp only [resolvent, ← nonsing_inv_eq_ringInverse, algebraMap_sub_fromBlocks_zero₂₁]
-  rw [inv_fromBlocks_zero₂₁_of_isUnit_iff _ _ _ Iff.rfl, Matrix.mul_neg, Matrix.neg_mul, neg_neg]
+      fromBlocks (resolvent A z) (resolvent A z * H * resolvent A z) 0 (resolvent A z) :=
+  A.resolvent_fromBlocks_zero₂₁_of_mem_resolventSet_iff H A z Iff.rfl
 
 namespace TauCeti
 

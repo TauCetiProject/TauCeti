@@ -50,8 +50,9 @@ theorem exists_hasFDerivAt_matrixFunction_integral (A : Matrix n n ℂ) {f : ℂ
   obtain ⟨Γ, hn, hΓ⟩ := Cycle.exists_cycle_eventually_surrounding_spectrum A hD hA
   obtain ⟨hi, hw⟩ := hΓ.self_of_nhds
   have hc := hf.continuousOn.mono ((Cycle.isIn_iff.mp hi).trans sdiff_subset)
-  obtain ⟨L, hd, he⟩ := Cycle.exists_hasFDerivAt_integral_smul_resolvent hc
-    (a := A) (hi.mono fun _ hz => spectrum.notMem_iff.mp hz.2)
+  obtain ⟨L, hd, he⟩ := Cycle.exists_hasFDerivAt_integral_smul_resolvent (f := f)
+    (fun _ h ↦ Cycle.intervalIntegrable_of_mem_support hc h) (a := A)
+    (hi.mono fun _ hz => spectrum.notMem_iff.mp hz.2)
   refine ⟨Γ, _, hi, hn, hw, (hd.const_smul ((2 * π * I)⁻¹)).congr_of_eventuallyEq ?_, ?_⟩
   · filter_upwards [hΓ] with B hb
     exact matrixFunction_eq_integral B hD hf Γ hb.1 hn hb.2

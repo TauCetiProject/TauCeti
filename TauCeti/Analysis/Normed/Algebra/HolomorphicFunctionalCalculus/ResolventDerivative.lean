@@ -19,12 +19,13 @@ import TauCeti.Topology.ContinuousMap.Algebra
 The spectrum of an element and those of all its small perturbations admit a common
 surrounding cycle in any open neighbourhood of the original spectrum. On a fixed cycle
 avoiding the spectrum, differentiating the weighted resolvent integral inserts the
-perturbation between two resolvents.
+perturbation between two resolvents. The scalar weight may have jumps provided its
+contour integrand is interval-integrable on each supporting curve.
 -/
 
 public section
 
-open Filter Set
+open Filter MeasureTheory Set
 open scoped Topology
 
 namespace TauCeti.Contour.Cycle
@@ -44,12 +45,15 @@ theorem exists_cycle_eventually_surrounding_spectrum {E : Type*} [NormedRing E]
   exact ⟨hΓ.mono fun _ hz => ⟨hsd hz, fun h => Set.disjoint_left.mp hd hz (hb h)⟩,
     fun z hz => hw z (hb hz)⟩
 
-/-- If a cycle avoids the spectrum of `a` and its weight `f` is continuous on the trace,
-the derivative of the weighted resolvent integral in direction `x` inserts `x` between
-two copies of the resolvent. In an incomplete algebra both cycle integrals are zero. -/
+/-- Suppose the cycle avoids the spectrum of `a` and `t ↦ γ' t • f (γ t)` is
+interval-integrable along each supporting curve. The derivative of the weighted
+resolvent integral in direction `x` inserts `x` between two copies of the resolvent.
+In an incomplete algebra both cycle integrals are zero. -/
 theorem exists_hasFDerivAt_integral_smul_resolvent {E : Type*} [NormedRing E]
     [NormedAlgebra ℂ E] {a : E} {Γ : Cycle} {f : ℂ → ℂ}
-    (hf : ContinuousOn f (Cycle.trace Γ)) (ha : Γ.IsIn (resolventSet ℂ a)) :
+    (hf : ∀ γ ∈ FreeAddCommGroup.support Γ,
+      IntervalIntegrable (fun t ↦ deriv γ t • f (γ t)) volume γ.a γ.b)
+    (ha : Γ.IsIn (resolventSet ℂ a)) :
     ∃ L : E →L[ℂ] E,
       HasFDerivAt (fun b => Cycle.integral (fun z => f z • resolvent b z) Γ) L a ∧
       ∀ x, L x = Cycle.integral (fun z => f z • (resolvent a z * x * resolvent a z)) Γ := by
@@ -61,7 +65,7 @@ theorem exists_hasFDerivAt_integral_smul_resolvent {E : Type*} [NormedRing E]
     · intro x
       rw [integral_of_not_completeSpace hE, _root_.zero_apply]
   let := isCompact_iff_compactSpace.mp (Cycle.isCompact_trace Γ)
-  obtain ⟨T, hT⟩ := exists_weightedIntegral (E := E) hf
+  obtain ⟨T, hT⟩ := exists_continuousLinearMap_eq_integral_smul (E := E) hf
   let P : C(Cycle.trace Γ, E) := ⟨fun z => algebraMap ℂ E z, by fun_prop⟩
   let K : E →L[ℂ] C(Cycle.trace Γ, E) := ContinuousLinearMap.const ℂ _
   let Q (b : E) := P - K b
