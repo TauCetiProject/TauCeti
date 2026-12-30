@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Lie.TensorProduct
 public import Mathlib.Algebra.Lie.Weights.Basic
 public import Mathlib.Algebra.Lie.Weights.Linear
 public import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Graded
 
 /-!
 # Weight spaces of a tensor product of Lie modules
@@ -210,23 +211,11 @@ theorem eigenspace_tensorProduct_eq_iSup_map₂_of_iSup_eq_top
     (hN : ⨆ b : ℤ, (toEnd K L N h).eigenspace (b : K) = ⊤) (j : ℤ) :
     (toEnd K L (M ⊗[K] N) h).eigenspace (j : K) =
       ⨆ a : ℤ, Submodule.map₂ (TensorProduct.mk K M N) ((toEnd K L M h).eigenspace (a : K))
-        ((toEnd K L N h).eigenspace ((j - a : ℤ) : K)) := by
-  -- The candidate sums lie in the eigenspaces, the eigenspaces are independent, and the
-  -- candidate sums together span the tensor product.
-  set S : ℤ → Submodule K (M ⊗[K] N) := fun j ↦ ⨆ a : ℤ, Submodule.map₂ (TensorProduct.mk K M N)
-    ((toEnd K L M h).eigenspace (a : K)) ((toEnd K L N h).eigenspace ((j - a : ℤ) : K))
-  have hle : S ≤ fun j : ℤ ↦ (toEnd K L (M ⊗[K] N) h).eigenspace (j : K) := fun j ↦
-    iSup_le fun a ↦ (map₂_mk_eigenspace_le _ _).trans_eq (by rw [← Int.cast_add, add_sub_cancel])
-  have htop : iSup S = ⊤ := by
-    refine top_unique ?_
-    rw [← map₂_mk_top_top_eq_top, ← hM, ← hN, Submodule.map₂_iSup_left]
-    refine iSup_le fun a ↦ ?_
-    rw [Submodule.map₂_iSup_right]
-    refine iSup_le fun b ↦ le_iSup_of_le (a + b) (le_iSup_of_le a ?_)
-    simp
-  have hind : iSupIndep fun j : ℤ ↦ (toEnd K L (M ⊗[K] N) h).eigenspace (j : K) :=
-    (toEnd K L (M ⊗[K] N) h).eigenspaces_iSupIndep.comp Int.cast_injective
-  exact (congrFun ((hind.le_iff_eq_of_iSup_eq_top htop).1 hle) j).symm
+        ((toEnd K L N h).eigenspace ((j - a : ℤ) : K)) :=
+  -- The eigenspaces at the integers are independent, and eigenvalues add on pure tensors.
+  Submodule.eq_iSup_map₂_mk_of_iSupIndep hM hN
+    ((toEnd K L (M ⊗[K] N) h).eigenspaces_iSupIndep.comp Int.cast_injective)
+    (fun a b ↦ (map₂_mk_eigenspace_le _ _).trans_eq (by rw [Function.comp_apply, Int.cast_add])) j
 
 end Eigenspace
 

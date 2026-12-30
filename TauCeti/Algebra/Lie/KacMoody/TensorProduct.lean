@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.KacMoody.Character
 import TauCeti.Algebra.Lie.Weights.TensorProduct
 import TauCeti.LinearAlgebra.Dimension.TensorProduct
 import TauCeti.LinearAlgebra.LinearIndependent.NatSpan
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Graded
 import TauCeti.RingTheory.Finiteness.Bilinear
 import TauCeti.RingTheory.HahnSeries.Multiplication
 
@@ -107,17 +108,8 @@ theorem iSup_weightSpace_tensorProduct_eq_top (hM : ⨆ μ, weightSpace R M μ =
 theorem weightSpace_tensorProduct_eq_iSup (hM : ⨆ μ, weightSpace R M μ = ⊤)
     (hN : ⨆ ν, weightSpace R N ν = ⊤) (χ : Dual K H) :
     weightSpace R (M ⊗[K] N) χ = ⨆ μ, Submodule.map₂ (TensorProduct.mk K M N)
-      (weightSpace R M μ) (weightSpace R N (χ - μ)) := by
-  -- The right-hand sides lie in the weight spaces of `M ⊗ N`, which are independent, and together
-  -- they span `M ⊗ N`, so they agree with the weight spaces term by term.
-  let S : Dual K H → Submodule K (M ⊗[K] N) := fun ξ ↦ ⨆ μ, Submodule.map₂
-    (TensorProduct.mk K M N) (weightSpace R M μ) (weightSpace R N (ξ - μ))
-  have hle : S ≤ weightSpace R (M ⊗[K] N) := fun ξ ↦
-    iSup_le fun μ ↦ (map₂_mk_weightSpace_le _ _).trans_eq (by rw [add_sub_cancel])
-  have htop : iSup S = ⊤ :=
-    top_unique <| (iSup_map₂_mk_weightSpace_eq_top hM hN).ge.trans <|
-      iSup₂_le fun μ ν ↦ le_iSup_of_le (μ + ν) (le_iSup_of_le μ (by rw [add_sub_cancel_left]))
-  exact (congrFun (((iSupIndep_weightSpace R _).le_iff_eq_of_iSup_eq_top htop).1 hle) χ).symm
+      (weightSpace R M μ) (weightSpace R N (χ - μ)) :=
+  Submodule.eq_iSup_map₂_mk_of_iSupIndep hM hN (iSupIndep_weightSpace R _) map₂_mk_weightSpace_le χ
 
 /-- **Weight multiplicities of a tensor product.** For weight modules `M` and `N` with
 finite-dimensional weight spaces, `dim (M ⊗ N)_χ = ∑_μ dim M_μ · dim N_{χ - μ}`. If infinitely
@@ -135,9 +127,8 @@ theorem finrank_weightSpace_tensorProduct (hM : ⨆ μ, weightSpace R M μ = ⊤
 
 /-! ### Closure of category `O` under tensor products -/
 
-/-- **The tensor product of two modules of `O` lies in `O`.** If the weights of `M` lie below the
-weights in `S` and those of `N` below the weights in `T`, then the weights of `M ⊗ N` lie below
-the sums `S + T`. -/
+/-- **The tensor product of two modules of Kac's category `O` lies in `O`**, in characteristic
+zero. -/
 theorem IsCategoryO.tensorProduct [CharZero K] (hM : IsCategoryO R M) (hN : IsCategoryO R N) :
     IsCategoryO R (M ⊗[K] N) := by
   obtain ⟨S, hS, hSw⟩ := hM.exists_finite_forall_rootLE
@@ -203,10 +194,10 @@ theorem formalCharacter_tensorProduct [CharZero K] [Finite I] (hM : IsCategoryO 
   rw [coeff_formalCharacter, finrank_weightSpace_tensorProduct hM.iSup_weightSpace_eq_top
     hN.iSup_weightSpace_eq_top, HahnSeries.coeff_mul_eq_finsum]
   -- The cast to `ℤ` is injective, so it commutes with sums of possibly infinite support.
-  rw [show ((∑ᶠ μ, finrank K (weightSpace R M μ) * finrank K (weightSpace R N (χ - μ)) : ℕ) : ℤ) =
-      ∑ᶠ μ, ((finrank K (weightSpace R M μ) * finrank K (weightSpace R N (χ - μ)) : ℕ) : ℤ) from
-    (Nat.castAddMonoidHom ℤ).map_finsum_of_injective Nat.cast_injective _,
-    ← finsum_comp_equiv (ConeExponent.addEquiv R.isPointed_posRootCone).toEquiv]
+  have hcast := (Nat.castAddMonoidHom ℤ).map_finsum_of_injective Nat.cast_injective
+    fun μ ↦ finrank K (weightSpace R M μ) * finrank K (weightSpace R N (χ - μ))
+  simp only [Nat.coe_castAddMonoidHom] at hcast
+  rw [hcast, ← finsum_comp_equiv (ConeExponent.addEquiv R.isPointed_posRootCone).toEquiv]
   refine finsum_congr fun μ ↦ ?_
   simp [← toConeExponent_sub]
 
