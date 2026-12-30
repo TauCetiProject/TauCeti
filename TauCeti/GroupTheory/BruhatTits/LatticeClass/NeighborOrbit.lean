@@ -15,18 +15,21 @@ Let `O` be a discrete valuation ring with fraction field `K`. For a full lattice
 `K`-vector space `V`, we classify the neighbors of its homothety class under the stabilizer
 of `L` in the group of `K`-linear automorphisms of `V`.
 
-## Main result
+## Main results
 
 * `TauCeti.LatticeClass.type_eq_iff_exists_smul_eq_of_neighbor`: two neighbors of the class
   of `L` lie in the same orbit under this stabilizer exactly when their types relative to `L`
   coincide.
+* `TauCeti.LatticeClass.exists_smul_eq_of_adj_of_finrank_eq_two`: in dimension two, linear
+  automorphisms act transitively on ordered edges of the graph of lattice classes.
 
 ## References
 
 * `TauCeti.LatticeClass.neighborEquiv` and `TauCeti.LatticeClass.type_mk` give the representatives
   of neighbors and their types.
-* `Submodule.exists_map_eq_of_latticeElementaryDivisors_eq` supplies the automorphism from
-  equal elementary divisors. Its proof uses `Submodule.exists_basis_latticeElementaryDivisors`.
+* `Submodule.latticeElementaryDivisors_eq_iff_exists_map_eq` supplies the automorphism
+  from equal elementary divisors. Its proof uses
+  `Submodule.exists_basis_latticeElementaryDivisors`.
 * `Module.Basis.span_range_map_coe` and `Module.Basis.span_range_coe` identify the spans
   of the mapped and target bases.
 * OpenAI Codex assisted with the formalization.
@@ -103,7 +106,7 @@ theorem type_eq_iff_exists_smul_eq_of_neighbor (L : fullLattices O K V)
     have hD : L.val.latticeElementaryDivisors K (M x).val =
         L.val.latticeElementaryDivisors K (M y).val := by
       rw [hdiv x, hdiv y, hmk x, hmk y, h]
-    obtain ⟨g, hg, hM⟩ := exists_map_eq_of_latticeElementaryDivisors_eq hD
+    obtain ⟨g, hg, hM⟩ := latticeElementaryDivisors_eq_iff_exists_map_eq.mp hD
     have hg' : g • L = L :=
       Subtype.ext ((fullLattices.val_linearEquiv_smul_eq_map g L).trans hg)
     have hM' : g • M x = M y :=
@@ -113,5 +116,28 @@ theorem type_eq_iff_exists_smul_eq_of_neighbor (L : fullLattices O K V)
   · rw [← hxy]
     symm
     rw [type_smul_eq_iff, ← type_smul_mk_self L g, smul_mk, hg, type_mk_self]
+
+/-- In dimension two, a linear automorphism sends any ordered pair of adjacent lattice
+classes to any other such pair. -/
+theorem exists_smul_eq_of_adj_of_finrank_eq_two (h : finrank K V = 2)
+    {x y x' y' : LatticeClass O K V} (hxy : (graph O K V).Adj x y)
+    (hxy' : (graph O K V).Adj x' y') :
+    ∃ g : V ≃ₗ[K] V, g • x = x' ∧ g • y = y' := by
+  induction x' using ind with | h L => ?_
+  obtain ⟨g, hg⟩ := MulAction.exists_smul_eq (V ≃ₗ[K] V) x (mk L)
+  have hy := (graph_adj_smul_iff g).mpr hxy
+  rw [hg] at hy
+  have ha := type_ne_of_adj L hy
+  have hb := type_ne_of_adj L hxy'
+  rw [type_mk_self] at ha hb
+  have uniq : ∀ a b : ZMod (finrank K V), 0 ≠ a → 0 ≠ b → a = b := by
+    rw [h]
+    decide
+  obtain ⟨f, hf, he⟩ := (type_eq_iff_exists_smul_eq_of_neighbor L
+    ⟨g • y, hy⟩ ⟨y', hxy'⟩).mp (uniq _ _ ha hb)
+  refine ⟨f * g, ?_, ?_⟩
+  · rw [mul_smul, hg, smul_mk, hf]
+  · rw [mul_smul]
+    exact he
 
 end TauCeti.LatticeClass

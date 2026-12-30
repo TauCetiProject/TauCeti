@@ -38,8 +38,9 @@ of two pairs of lattices are the pairwise sums of those of the factors
 the ramification index. If every elementary divisor is at most `-i`, then `L` is contained in the
 translate `t ^ i M` (`Submodule.le_zpow_smul_of_forall_le`).
 
-If two full lattices have the same elementary divisors relative to `L`, a linear automorphism
-fixing `L` carries one to the other (`Submodule.exists_map_eq_of_latticeElementaryDivisors_eq`).
+Two pairs of full lattices, possibly in different `K`-vector spaces, have the same elementary
+divisors exactly when a linear equivalence carries the first pair to the second
+(`Submodule.latticeElementaryDivisors_eq_iff_exists_map_eq`).
 
 The elementary divisors of `(L, M)` are nonnegative exactly when `M ≤ L`
 (`Submodule.forall_latticeElementaryDivisors_nonneg_iff`), they are at most `1` exactly when
@@ -225,26 +226,6 @@ theorem exists_basis_of_latticeElementaryDivisors_eq {ι : Type*} [Fintype ι] {
   obtain ⟨a₀, b, c, -, hD, hbc⟩ := L.exists_basis_latticeElementaryDivisors M ht (K := K)
   obtain ⟨e, he⟩ := Function.exists_equiv_of_map_univ_eq (h.symm.trans hD)
   exact ⟨b.reindex e.symm, c.reindex e.symm, fun i ↦ by simp [hbc, ← he]⟩
-
-variable {L M} in
-/-- If full lattices `M` and `N` have equal elementary divisors relative to a full lattice `L`,
-a linear automorphism fixing `L` sends `M` to `N`. -/
-theorem exists_map_eq_of_latticeElementaryDivisors_eq {N : Submodule R V} [N.IsFullLattice K]
-    (hD : L.latticeElementaryDivisors K M = L.latticeElementaryDivisors K N) :
-    ∃ g : V ≃ₗ[K] V, L.map (g.toLinearMap.restrictScalars R) = L ∧
-      M.map (g.toLinearMap.restrictScalars R) = N := by
-  obtain ⟨t, ht⟩ := IsDiscreteValuationRing.exists_irreducible R
-  obtain ⟨a, bₓ, cₓ, -, ha, hx⟩ := L.exists_basis_latticeElementaryDivisors M ht (K := K)
-  obtain ⟨bᵧ, cᵧ, hy⟩ := exists_basis_of_latticeElementaryDivisors_eq ht (hD.symm.trans ha)
-  have := IsLattice.free K L
-  let e := bₓ.equiv bᵧ (Equiv.refl _)
-  let g := LinearEquiv.extendOfIsFullLattice (K := K) e
-  refine ⟨g, LinearEquiv.extendOfIsFullLattice_map e, ?_⟩
-  rw [← cₓ.span_range_map_coe (g.toLinearMap.restrictScalars R), ← cᵧ.span_range_coe]
-  refine congrArg (fun w => span R (Set.range w)) (funext fun i => ?_)
-  rw [LinearMap.restrictScalars_apply, hx, hy, LinearEquiv.coe_toLinearMap]
-  rw [LinearEquiv.map_smul, LinearEquiv.extendOfIsFullLattice_apply e (bₓ i),
-    Basis.equiv_apply, Equiv.refl_apply]
 
 /-- The elementary divisors are the Cartan exponents of the transition matrix
 between any two full lattice bases. -/
@@ -518,6 +499,31 @@ theorem latticeElementaryDivisors_map (f : V ≃ₗ[K] W) :
     (c.map ((f.restrictScalars R).submoduleMap M))
   intro i
   exact (congrArg f (h i)).trans (f.map_smul _ _)
+
+variable {L M} in
+/-- Two pairs `(L, M)` and `(L', N)` of full lattices have equal elementary divisors exactly
+when a linear equivalence of the ambient spaces carries `L` to `L'` and `M` to `N`. -/
+theorem latticeElementaryDivisors_eq_iff_exists_map_eq {L' N : Submodule R W}
+    [L'.IsFullLattice K] [N.IsFullLattice K] :
+    L.latticeElementaryDivisors K M = L'.latticeElementaryDivisors K N ↔
+      ∃ g : V ≃ₗ[K] W, L.map (g.toLinearMap.restrictScalars R) = L' ∧
+        M.map (g.toLinearMap.restrictScalars R) = N := by
+  constructor
+  · intro hD
+    obtain ⟨t, ht⟩ := IsDiscreteValuationRing.exists_irreducible R
+    obtain ⟨a, bₓ, cₓ, -, ha, hx⟩ := L.exists_basis_latticeElementaryDivisors M ht (K := K)
+    obtain ⟨bᵧ, cᵧ, hy⟩ := exists_basis_of_latticeElementaryDivisors_eq ht (hD.symm.trans ha)
+    have := IsLattice.free K L
+    let e := bₓ.equiv bᵧ (Equiv.refl _)
+    let g := LinearEquiv.extendOfIsFullLattice (K := K) e
+    refine ⟨g, LinearEquiv.extendOfIsFullLattice_map e, ?_⟩
+    rw [← cₓ.span_range_map_coe (g.toLinearMap.restrictScalars R), ← cᵧ.span_range_coe]
+    refine congrArg (fun w => span R (Set.range w)) (funext fun i => ?_)
+    rw [LinearMap.restrictScalars_apply, hx, hy, LinearEquiv.coe_toLinearMap]
+    rw [LinearEquiv.map_smul, LinearEquiv.extendOfIsFullLattice_apply e (bₓ i),
+      Basis.equiv_apply, Equiv.refl_apply]
+  · rintro ⟨g, rfl, rfl⟩
+    exact (latticeElementaryDivisors_map L M g).symm
 
 end Submodule
 

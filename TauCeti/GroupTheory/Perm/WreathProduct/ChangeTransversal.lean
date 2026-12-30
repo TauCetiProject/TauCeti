@@ -79,6 +79,11 @@ theorem monomialChangeTransversal_mul (s t v : U.LeftTransversal) :
     group
   · simp [SemidirectProduct.mul_right]
 
+/-- Exchanging the two transversals inverts the comparing element. -/
+@[simp] theorem monomialChangeTransversal_inv (s t : U.LeftTransversal) :
+    (monomialChangeTransversal U s t)⁻¹ = monomialChangeTransversal U t s :=
+  inv_eq_of_mul_eq_one_right (by rw [monomialChangeTransversal_mul, monomialChangeTransversal_self])
+
 /-- The two monomial embeddings are intertwined by their base-group comparison element. -/
 theorem monomialChangeTransversal_mul_monomialHom (s t : U.LeftTransversal) (g : G) :
     monomialChangeTransversal U s t * monomialHom U t g =

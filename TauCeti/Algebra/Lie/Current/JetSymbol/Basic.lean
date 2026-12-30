@@ -11,7 +11,7 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Symbol
 public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.PoleOrder
 import Mathlib.RingTheory.AlgebraicIndependent.Basic
 import Mathlib.Topology.UniformSpace.CompleteSeparated
-import TauCeti.Algebra.Lie.UniversalEnveloping.Induced.Symbol
+import TauCeti.Algebra.Lie.Current.OrderQuotient.Symbol
 
 /-!
 # Topological generators of the completed center from their symbols
@@ -68,8 +68,6 @@ algebra is complete.
 
 ## Main results
 
-* `TauCeti.CurrentAlgebra.orderExtensionArcEquiv_symbol_mem_currentInvariants`: the symbols of
-  central elements are invariants on arcs.
 * `TauCeti.CurrentAlgebra.HasJetSymbols.centerHom_mem_centerOrderIdeal_iff`,
   `TauCeti.CurrentAlgebra.HasJetSymbols.isClosedEmbedding_centerHom`: the homomorphism matches the
   filtrations and is a closed embedding.
@@ -92,6 +90,7 @@ public section
 
 noncomputable section
 
+open scoped TensorProduct
 open LieAlgebra TauCeti.UniversalEnvelopingAlgebra MvPolynomial
 open LieAlgebra.ofTwoCocycle (centralElement envelopingι envelopingι_apply)
 
@@ -108,32 +107,19 @@ local notation "B" => orderExtensionLieSubalgebra Φ hΦ hΦs
 local notation "Û" => CompletedEnveloping Φ hΦ hΦs a
 local notation "Z" => Subalgebra.center K Û
 
-/-! ### Symbols of central elements -/
+/-! ### Series of central elements with prescribed symbols -/
 
-/-- **Symbols of central elements are invariants on arcs.** If an element `z` of the center of `Û`
-is represented in `U / I_N` by an element `w` of `U(ĝ)` of filtration degree `n`, then the symbol
-of `w` in degree `n`, read in the arc algebra of `S(L)`, is invariant under the formal currents
-`L⟦u⟧`. -/
-theorem orderExtensionArcEquiv_symbol_mem_currentInvariants {N n : ℕ} (z : Z)
-    (w : pbwFiltration K E n)
-    (hw : (z : Û) - toCompletedEnveloping Φ hΦ hΦs a (CentralQuotient.mk (centralElement c) a w) ∈
-      completedOrderLeftIdeal Φ hΦ hΦs a N) :
-    orderExtensionArcEquiv Φ hΦ hΦs N
-        (SymmetricAlgebra.map K (B N).toSubmodule.mkQ (pbwSymbol K E n w)) ∈
-      ArcAlgebra.currentInvariants (SymmetricAlgebra.lieModuleDerivation K L L) := by
-  rw [orderExtensionArcEquiv_mem_currentInvariants_iff]
-  intro m x
-  refine LieCharacter.map_mkQ_lieModuleDerivation_pbwSymbol_eq_zero (orderCharacter Φ hΦ hΦs a N)
-    (f := (toCompletedEnveloping Φ hΦ hΦs a).comp (CentralQuotient.mk (centralElement c) a))
-    (I := completedOrderLeftIdeal Φ hΦ hΦs a N) (a := z) ?_ ?_ ?_ w
-    (by rwa [AlgHom.comp_apply])
-  · intro u hu
-    rwa [AlgHom.comp_apply, toCompletedEnveloping_mk_mem_completedOrderLeftIdeal_iff] at hu
-  · intro y hy
-    have := mul_toCompletedEnveloping_envelopingι_mem_completedOrderLeftIdeal
-      (single_tmul_mem_orderSubmodule K L (Int.natCast_nonneg m) 1 x) hy
-    simpa [envelopingι_apply, CentralQuotient.ι_apply] using this
-  · exact (Subalgebra.mem_center_iff.1 z.property _).symm
+/-- The kernel of `Û → U / I_N` is stable under right multiplication by the images of the currents
+`x tᵐ`, `m ≥ 0`. -/
+private theorem mul_comp_mk_ι_mem_completedOrderLeftIdeal {N : ℕ} (m : ℕ) (x : L) (y : Û)
+    (hy : y ∈ completedOrderLeftIdeal Φ hΦ hΦs a N) :
+    y * (toCompletedEnveloping Φ hΦ hΦs a).comp (CentralQuotient.mk (centralElement c) a)
+        (UniversalEnvelopingAlgebra.ι K
+          (ofProd c (HahnSeries.single (m : ℤ) (1 : K) ⊗ₜ[K] x, 0))) ∈
+      completedOrderLeftIdeal Φ hΦ hΦs a N := by
+  have := mul_toCompletedEnveloping_envelopingι_mem_completedOrderLeftIdeal
+    (single_tmul_mem_orderSubmodule K L (Int.natCast_nonneg m) 1 x) hy
+  simpa [envelopingι_apply, CentralQuotient.ι_apply] using this
 
 variable {ι : Type*} {P : ι → SymmetricAlgebra K L} {d : ι → ℕ}
 
@@ -168,7 +154,13 @@ theorem jetCoord_mem_currentInvariants (h : HasJetSymbols P d s) (i : ι) (k : �
     jetCoord K ⊤ (P i) k ∈
       ArcAlgebra.currentInvariants (SymmetricAlgebra.lieModuleDerivation K L L) := by
   obtain ⟨w, hw, hsymb⟩ := h.exists_symbol i 0 k
-  exact hsymb ▸ orderExtensionArcEquiv_symbol_mem_currentInvariants _ w hw
+  exact hsymb ▸ orderExtensionArcEquiv_symbol_mem_currentInvariants
+    (f := (toCompletedEnveloping Φ hΦ hΦs a).comp (CentralQuotient.mk (centralElement c) a))
+    (fun _ hu ↦ by
+      rwa [AlgHom.comp_apply, toCompletedEnveloping_mk_mem_completedOrderLeftIdeal_iff] at hu)
+    mul_comp_mk_ι_mem_completedOrderLeftIdeal
+    (fun _ _ ↦ (commute_iff_eq _ _).2 (Subalgebra.mem_center_iff.1 (s i _).property _).symm) w
+    (by rwa [AlgHom.comp_apply])
 
 /-- If the jet coordinates of the symbols are algebraically independent, then the degrees are
 positive: a symbol of degree zero is a constant. -/
@@ -342,24 +334,13 @@ theorem exists_sub_centerHom_mem (h : HasJetSymbols P d s)
   choose w hw hsymb using fun p : ι × ℕ ↦ h.exists_symbol p.1 N p.2
   obtain ⟨b, hb⟩ := exists_sub_toCompletedEnveloping_mem (z : Û) N
   obtain ⟨u, rfl⟩ := CentralQuotient.mk_surjective (centralElement c) a b
-  -- the symbols of elements which are central modulo `I_N` are polynomials in those of the `s i j`
-  have hrange : Set.range (fun p : ι × ℕ ↦ jetCoord K ⊤ (P p.1) p.2) =
-      (orderExtensionArcEquiv Φ hΦ hΦs N).toAlgHom '' Set.range fun p ↦
-        SymmetricAlgebra.map K (B N).toSubmodule.mkQ (pbwSymbol K E (d p.1) (w p)) := by
-    rw [← Set.range_comp]
-    exact congrArg Set.range (funext fun p ↦ (hsymb p).symm)
-  rw [hrange, ← AlgHom.map_adjoin] at hL
-  obtain ⟨p, hp⟩ := LieCharacter.exists_sub_aeval_mem_of_forall_mem_adjoin
-    (orderCharacter Φ hΦ hΦs a N)
+  obtain ⟨p, hp⟩ := exists_sub_aeval_mem_of_currentInvariants_le
     (f := (toCompletedEnveloping Φ hΦ hΦs a).comp (CentralQuotient.mk (centralElement c) a))
     (I := completedOrderLeftIdeal Φ hΦ hΦs a N)
-    (fun _ hu ↦ by
-      rwa [AlgHom.comp_apply, toCompletedEnveloping_mk_mem_completedOrderLeftIdeal_iff])
+    (fun _ ↦ by rw [AlgHom.comp_apply, toCompletedEnveloping_mk_mem_completedOrderLeftIdeal_iff])
+    mul_comp_mk_ι_mem_completedOrderLeftIdeal
     (fun p : ι × ℕ ↦ s p.1 (p.2 - (d p.1 * N : ℕ))) (fun p ↦ d p.1) w hw
-    (fun n z v hv ↦ by
-      obtain ⟨y, hy, hyv⟩ := hL (orderExtensionArcEquiv_symbol_mem_currentInvariants z v hv)
-      exact (orderExtensionArcEquiv Φ hΦ hΦs N).injective hyv ▸ hy) z
-    (u := u) (by rwa [AlgHom.comp_apply])
+    (by simpa only [hsymb] using hL) z (u := u) (by rwa [AlgHom.comp_apply])
   refine ⟨aeval (fun p : ι × ℕ ↦ LaurentCoordinateAlgebra.coord p.1 (p.2 - (d p.1 * N : ℕ))) p, ?_⟩
   rw [mem_centerOrderIdeal_iff_coe_mem, ← AlgHom.comp_apply, comp_aeval]
   simpa only [centerHom_coord] using hp
