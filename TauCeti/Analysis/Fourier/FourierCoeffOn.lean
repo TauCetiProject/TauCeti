@@ -33,8 +33,8 @@ writes the coefficients with
 the exponential `ĝ(n) = (b - a)⁻¹ ∫_a^b e^{-2πinx/(b-a)} g(x) dx`
 (`TauCeti.fourierCoeffOn_eq_integral_exp`), writes those of `t ↦ exp (-μt) f t` on `[0, T]` as
 integrals (`TauCeti.fourierCoeffOn_cexp_mul_eq_integral`), bounds them by the mean of `‖g‖` on
-`[a, b]` (`TauCeti.norm_fourierCoeffOn_le_integral_norm`), hence by an almost everywhere bound on `(a, b]`
-(`TauCeti.norm_fourierCoeffOn_le_of_ae_le`) and by a pointwise one
+`[a, b]` (`TauCeti.norm_fourierCoeffOn_le_integral_norm`), hence by an almost everywhere bound on
+`(a, b]` (`TauCeti.norm_fourierCoeffOn_le_of_ae_le`) and by a pointwise one
 (`TauCeti.norm_fourierCoeffOn_le`), and computes the coefficients of the
 Fourier monomials themselves (`TauCeti.fourierCoeffOn_fourier`), the interval counterpart of
 Mathlib's `fourierCoeff_fourier`, in particular for a circle `c + w e^{2πimt/(b-a)}`
