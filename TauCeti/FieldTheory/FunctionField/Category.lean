@@ -144,13 +144,6 @@ lemma isoMk_hom {F G : FunctionFieldCat k} (e : F ≃ₐ[k] G) : (isoMk e).hom =
 lemma isoMk_inv {F G : FunctionFieldCat k} (e : F ≃ₐ[k] G) : (isoMk e).inv = ofHom e.symm :=
   (rfl)
 
-/-- Algebra isomorphisms are determined by their isomorphisms in `FunctionFieldCat k`. -/
-lemma isoMk_injective {F G : FunctionFieldCat k} :
-    Function.Injective (isoMk (F := F) (G := G)) := by
-  intro e e' h
-  apply AlgEquiv.coe_toAlgHom_injective
-  simpa only [isoMk_hom, hom_ofHom] using congrArg (fun e : F ≅ G ↦ e.hom.hom) h
-
 end FunctionFieldCat
 
 end TauCeti

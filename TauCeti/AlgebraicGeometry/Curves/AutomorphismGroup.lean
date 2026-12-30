@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.AntiEquivalence
+public import TauCeti.AlgebraicGeometry.Curves.HomOfAlgHom
 
 /-!
 # Automorphisms of a regular proper curve and of its function field
@@ -15,12 +15,11 @@ Let `X` be a regular proper curve over a field `k`. Its automorphisms, the isomo
 and this identifies the automorphism group of `X` with the opposite of the group of
 `k`-automorphisms of `k(X)`
 (`TauCeti.AlgebraicGeometry.RegularProperCurveCat.autMulEquiv`). Pulling back reverses the order
-of composition, hence the opposite group. Faithfulness of the action on rational functions and
-the realisation of every `k`-automorphism of `k(X)` by an automorphism of `X` come from the
-bijection on automorphism groups
-(`CategoryTheory.Functor.FullyFaithful.autMulEquivOfFullyFaithful`) induced by the
-function-field functor, an anti-equivalence of categories
-(`TauCeti.AlgebraicGeometry.RegularProperCurveCat.equivFunctionFieldCat`).
+of composition, hence the opposite group. Faithfulness of the action on rational functions is
+the fact that a morphism of regular proper curves is determined by its pullback
+(`TauCeti.AlgebraicGeometry.RegularProperCurveCat.functionFieldAlgHom_injective`), and every
+`k`-automorphism of `k(X)` is realised by the isomorphism of curves it induces
+(`AlgebraicGeometry.Scheme.isoOfFunctionFieldAlgEquiv`).
 
 ## Main definitions
 
@@ -108,41 +107,22 @@ theorem functionFieldAut_inv (e : Aut X) : functionFieldAut e⁻¹ = (functionFi
   ext a
   simp [AlgEquiv.aut_inv]
 
-/-- Pulling back rational functions, regarded as an isomorphism in `FunctionFieldCat k`, is the
-bijection on automorphism groups induced by the fully faithful function-field functor. -/
-private theorem bijective_isoMk_comp_functionFieldAut :
-    Function.Bijective (TauCeti.FunctionFieldCat.isoMk (F := ((functionFieldFunctor k).obj X).unop)
-      (G := ((functionFieldFunctor k).obj X).unop) ∘ (functionFieldAut : Aut X → _)) := by
-  have h : TauCeti.FunctionFieldCat.isoMk (F := ((functionFieldFunctor k).obj X).unop)
-        (G := ((functionFieldFunctor k).obj X).unop) ∘ (functionFieldAut : Aut X → _) =
-      ((Functor.FullyFaithful.ofFullyFaithful (functionFieldFunctor k)).autMulEquivOfFullyFaithful
-        X).toEquiv.trans (Aut.isoEquiv.trans (isoOpEquiv _ _)) := by
-    refine funext fun e ↦ Iso.ext <| TauCeti.FunctionFieldCat.hom_ext ?_
-    simp only [Functor.FullyFaithful.autMulEquivOfFullyFaithful, MulEquiv.toEquiv_eq_coe,
-      Equiv.trans_apply, EquivLike.coe_coe, MulEquiv.coe_mk, isoEquiv_apply,
-      Functor.FullyFaithful.isoEquiv_apply, Equiv.apply_symm_apply, isoOpEquiv_apply, Iso.unop_hom,
-      Functor.mapIso_hom, functionFieldFunctor_map_unop_hom]
-    -- The left side is stated over `((functionFieldFunctor k).obj X).unop`, whose carrier is
-    -- `k(X)` only after unfolding `functionFieldFunctor`, so `simp` cannot rewrite with
-    -- `isoMk_hom`; the projection lemmas are chained by hand instead.
-    exact
-      (congrArg TauCeti.FunctionFieldCat.Hom.hom (TauCeti.FunctionFieldCat.isoMk_hom _)).trans <|
-        (TauCeti.FunctionFieldCat.hom_ofHom _).trans (functionFieldAut_toAlgHom e)
-  rw [h]
-  exact Equiv.bijective _
-
 /-- **An automorphism of a regular proper curve is determined by its action on rational
 functions.** -/
 theorem functionFieldAut_injective :
-    Function.Injective (functionFieldAut : Aut X → _) :=
-  bijective_isoMk_comp_functionFieldAut.injective.of_comp
+    Function.Injective (functionFieldAut : Aut X → _) := fun e e' h ↦
+  Aut.ext <| Iso.ext <| functionFieldAlgHom_injective <| by
+    simpa only [functionFieldAut_toAlgHom] using congrArg AlgEquiv.toAlgHom h
 
 /-- **Every `k`-automorphism of the function field of a regular proper curve is the pullback of
 rational functions along an automorphism of the curve.** -/
 theorem functionFieldAut_surjective :
-    Function.Surjective (functionFieldAut : Aut X → _) :=
-  bijective_isoMk_comp_functionFieldAut.surjective.of_comp_left
-    TauCeti.FunctionFieldCat.isoMk_injective
+    Function.Surjective (functionFieldAut : Aut X → _) := fun σ ↦
+  ⟨.of (isoMk (Scheme.isoOfFunctionFieldAlgEquiv
+      (Scheme.IsCurveOver.valuationRing_stalk k X.toScheme)
+      (Scheme.IsCurveOver.valuationRing_stalk k X.toScheme) σ)), by
+    ext a
+    simp⟩
 
 end CategoryTheory.Aut
 
