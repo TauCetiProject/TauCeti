@@ -53,7 +53,7 @@ points of a fibre is the period class of the loop relating them (`TauCeti.Floer.
 The cap classes of a contractible loop are also a `Γ`-torsor
 (`TauCeti.Floer.SphericalCapClass.instAddTorsor`), where `Γ` acts by gluing spheres at the centre
 of a cap. A class `a ∈ π₂(X, x)`, read as a loop of based loops at the constant loop, has period
-class the class of `a` in `Γ`
+class minus the class of `a` in `Γ`
 (`SphericalPeriodGroup.ofContractibleLoopsHomotopyGroup_contractibleLoopHomotopyGroupHom`).
 
 **The fibre over a based loop is its set of cap classes.** A raw cap `D` of a loop `γ` at `x` is
@@ -61,12 +61,13 @@ the class of a path in `Ω X x` from `γ` to the constant loop. Run backwards an
 contractible free loops, it is a path from the constant loop at `x` to `γ`, so it gives a point of
 the cap cover over `γ` (`TauCeti.Floer.RawCap.toCapCover`). Gluing a sphere `a ∈ π₂(X, x)` at the
 centre of the disc prepends to this path the loop of free loops swept by the sphere, whose torus
-class is the Hurewicz class of `a` (`TauCeti.freeLoopTorusClassHom_eq_hurewiczIntHom`). So the
-point moves by the class of `a` in `Γ` (`TauCeti.Floer.RawCap.toCapCover_vadd`). In particular the
+class is minus the Hurewicz class of `a`
+(`TauCeti.freeLoopTorusClassHom_eq_neg_hurewiczIntHom`). So the point moves by minus the class of
+`a` in `Γ` (`TauCeti.Floer.RawCap.toCapCover_vadd`). In particular the
 point depends only on the cap class (`TauCeti.Floer.SphericalCapClass.toCapCover`), and, both being
 `Γ`-torsors, the cap classes of `γ` are in bijection with the fibre over `γ`
 (`TauCeti.Floer.SphericalCapClass.capCoverFiberEquiv`). The bijection carries recapping by `g` to
-the deck transformation of `g` (`TauCeti.Floer.SphericalCapClass.capCoverFiberEquiv_vadd`).
+the deck transformation of `-g` (`TauCeti.Floer.SphericalCapClass.capCoverFiberEquiv_vadd`).
 
 ## Main definitions
 
@@ -94,7 +95,7 @@ the deck transformation of `g` (`TauCeti.Floer.SphericalCapClass.capCoverFiberEq
 * `TauCeti.Floer.SphericalPeriodGroup.ofContractibleLoopsHomotopyGroup_surjective`: the period
   homomorphism is onto for a path-connected `X`.
 * `SphericalPeriodGroup.ofContractibleLoopsHomotopyGroup_contractibleLoopHomotopyGroupHom`: the
-  period class of a sphere, read as a loop of based loops, is its class in the period group.
+  period class of a sphere, read as a loop of based loops, is minus its class in the period group.
 * `TauCeti.Floer.isCoveringMap_capCoverProj`, `TauCeti.Floer.isRegular_capCoverProj`: the cap
   cover is a covering space, regular over a path-connected `X`.
 * `TauCeti.Floer.mem_range_mapOfEq_capCoverProj_iff`: a loop of contractible loops lifts to a loop
@@ -105,7 +106,7 @@ the deck transformation of `g` (`TauCeti.Floer.SphericalCapClass.capCoverFiberEq
   the loop relating them.
 * `TauCeti.Floer.RawCap.toCapCover_vadd`, `TauCeti.Floer.SphericalCapClass.toCapCover_vadd`,
   `TauCeti.Floer.SphericalCapClass.capCoverFiberEquiv_vadd`: recapping by `g` moves the point of
-  the cap cover by `g`.
+  the cap cover by `-g`.
 
 ## References
 
@@ -198,21 +199,22 @@ theorem ofContractibleLoopsHomotopyGroup_surjective [PathConnectedSpace X] (x : 
       area_ofHomotopyGroup, chern_ofHomotopyGroup, toMul_ofMul, MulEquiv.apply_symm_apply,
       ofMul_toMul, hg]
 
-/-- **The period class of a sphere read as a loop of contractible loops is its class in the
+/-- **The period class of a sphere read as a loop of contractible loops is minus its class in the
 period group.** A class `a ∈ π₂(X, x)` is a loop at the constant loop of based loops at `x`
 (`TauCeti.contractibleLoopHomotopyGroupHom`), hence of contractible free loops; its period class is
-the class of the sphere `a`, since the torus it sweeps out has the Hurewicz class of `a`
+minus the class of the sphere `a`, since the torus it sweeps out has minus the Hurewicz class of `a`
 (`TauCeti.freeLoopTorusClassHom_freeLoopHomotopyGroupHom`). -/
 @[simp]
 theorem ofContractibleLoopsHomotopyGroup_contractibleLoopHomotopyGroupHom (x : X)
     (a : HomotopyGroup (Fin 2) X x) :
     ofContractibleLoopsHomotopyGroup ω c x
         (Additive.ofMul (contractibleLoopHomotopyGroupHom x 0 a)) =
-      ofHomotopyGroup ω c x (Additive.ofMul a) := by
+      -ofHomotopyGroup ω c x (Additive.ofMul a) := by
   refine PeriodGroup.ext ?_ ?_ <;>
     simp only [area_ofContractibleLoopsHomotopyGroup, chern_ofContractibleLoopsHomotopyGroup,
       toMul_ofMul, contractibleLoopsHomotopyGroupMulEquiv_contractibleLoopHomotopyGroupHom,
-      freeLoopTorusClassHom_freeLoopHomotopyGroupHom, area_ofHomotopyGroup, chern_ofHomotopyGroup]
+      freeLoopTorusClassHom_freeLoopHomotopyGroupHom, map_neg, area_ofHomotopyGroup,
+      chern_ofHomotopyGroup]
 
 end TauCeti.Floer.SphericalPeriodGroup
 
@@ -584,16 +586,16 @@ theorem RawCap.capCoverProj_toCapCover (D : RawCap γ) :
   rw [RawCap.toCapCover]
   exact subgroupQuotientProj_mk _ _ _
 
-/-- The period class of the loop of contractible free loops traced by a double loop `β` is the
+/-- The period class of the loop of contractible free loops traced by a double loop `β` is minus the
 class of the sphere of `β`. -/
 private theorem ofContractibleLoopsHomotopyGroup_sphereLoopPath (β : Ω (Ω X x) (Path.refl x)) :
     SphericalPeriodGroup.ofContractibleLoopsHomotopyGroup ω c x
         (Additive.ofMul (HomotopyGroup.pi1MulEquivFundamentalGroup.symm
           (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk (sphereLoopPath β))))) =
-      SphericalPeriodGroup.ofHomotopyGroup ω c x
+      -SphericalPeriodGroup.ofHomotopyGroup ω c x
         (Additive.ofMul (HomotopyGroup.fundamentalGroupLoopSpaceMulEquiv
           (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk β)))) := by
-  have htorus := freeLoopTorusClassHom_eq_hurewiczIntHom β
+  have htorus := freeLoopTorusClassHom_eq_neg_hurewiczIntHom β
     (GenLoop.map ⟨Subtype.val, continuous_subtypeVal⟩ (coe_constContractibleLoop x)
       ((genLoopEquivOfUnique (Fin 1)).symm (sphereLoopPath β))) fun t ↦ by
         rw [GenLoop.map_apply, GenLoop.genLoopEquivOfUnique_symm_apply]
@@ -609,7 +611,7 @@ private theorem ofContractibleLoopsHomotopyGroup_sphereLoopPath (β : Ω (Ω X x
     simp only [SphericalPeriodGroup.area_ofContractibleLoopsHomotopyGroup,
       SphericalPeriodGroup.chern_ofContractibleLoopsHomotopyGroup,
       SphericalPeriodGroup.area_ofHomotopyGroup, SphericalPeriodGroup.chern_ofHomotopyGroup,
-      toMul_ofMul, hmap, htorus]
+      toMul_ofMul, hmap, htorus, map_neg]
 
 /-- Gluing a sphere, the class of a double loop `β`, to a disc `p` moves the point of the cap
 cover of `p` by the loop of contractible free loops traced by `β`, acting on the universal cover. -/
@@ -645,7 +647,7 @@ private theorem RawCap.toCapCover_vadd_of_mem_ker {a : Additive (π_ 2 X x)}
   rw [RawCap.toCapCover_vadd_mk, RawCap.toCapCover_mk]
   refine Quotient.sound ⟨⟨_, ?_⟩, rfl⟩
   rw [mem_capCoverSubgroup_iff, ofContractibleLoopsHomotopyGroup_sphereLoopPath,
-    AddMonoidHom.mem_ker.1 ha]
+    AddMonoidHom.mem_ker.1 ha, neg_zero]
 
 namespace SphericalCapClass
 
@@ -676,12 +678,12 @@ end SphericalCapClass
 variable [PathConnectedSpace X] [LocallyPathConnectedSpace (contractibleLoops X)]
   [SemilocallySimplyConnectedSpace (contractibleLoops X)]
 
-/-- **Gluing a sphere to a disc moves its point of the cap cover by its class.** For a sphere
+/-- **Gluing a sphere to a disc moves its point of the cap cover by minus its class.** For a sphere
 `a ∈ π₂(X, x)` and a raw cap `D`, the point of the cap cover of `a +ᵥ D` is that of `D` moved by
-the class of `a` in the spherical period group. -/
+minus the class of `a` in the spherical period group. -/
 theorem RawCap.toCapCover_vadd (a : Additive (π_ 2 X x)) (D : RawCap γ) :
     (a +ᵥ D).toCapCover ω c =
-      SphericalPeriodGroup.ofHomotopyGroup ω c x a +ᵥ D.toCapCover ω c := by
+      -SphericalPeriodGroup.ofHomotopyGroup ω c x a +ᵥ D.toCapCover ω c := by
   obtain ⟨a, rfl⟩ := Additive.ofMul.surjective a
   obtain ⟨β, rfl⟩ := HomotopyGroup.fundamentalGroupLoopSpaceMulEquiv_fromPath_mk_surjective a
   obtain ⟨p, rfl⟩ := Path.Homotopic.Quotient.mk_surjective D
@@ -691,9 +693,9 @@ theorem RawCap.toCapCover_vadd (a : Additive (π_ 2 X x)) (D : RawCap γ) :
 
 namespace SphericalCapClass
 
-/-- **Recapping moves the point of the cap cover by the period class.** -/
+/-- **Recapping by `g` moves the point of the cap cover by `-g`.** -/
 theorem toCapCover_vadd (g : SphericalPeriodGroup ω c) (q : SphericalCapClass ω c γ) :
-    toCapCover ω c (g +ᵥ q) = g +ᵥ toCapCover ω c q := by
+    toCapCover ω c (g +ᵥ q) = -g +ᵥ toCapCover ω c q := by
   obtain ⟨a, rfl⟩ := SphericalPeriodGroup.ofHomotopyGroup_surjective (ω := ω) (c := c) x g
   induction q using induction_on with
   | h D => rw [ofHomotopyGroup_vadd_mk, toCapCover_mk, toCapCover_mk, RawCap.toCapCover_vadd]
@@ -704,28 +706,29 @@ private def toCapCoverFiber [h : Nonempty (RawCap γ)] (q : SphericalCapClass ω
   ⟨toCapCover ω c q, capCoverProj_toCapCover q⟩
 
 private theorem toCapCoverFiber_vadd [Nonempty (RawCap γ)] (g : SphericalPeriodGroup ω c)
-    (q : SphericalCapClass ω c γ) : toCapCoverFiber (g +ᵥ q) = g +ᵥ toCapCoverFiber q :=
+    (q : SphericalCapClass ω c γ) : toCapCoverFiber (g +ᵥ q) = -g +ᵥ toCapCoverFiber q :=
   Subtype.ext ((toCapCover_vadd g q).trans
     (CapCover.coe_vadd_fiber (x := x) _ (toCapCoverFiber q)).symm)
 
 /-- Sending a cap class to its point of the fibre of the cap cover is a bijection: both are torsors
-under the spherical period group, and the map is equivariant. -/
+under the spherical period group, and the map is equivariant up to `g ↦ -g`. -/
 private theorem bijective_toCapCoverFiber [Nonempty (RawCap γ)] :
     Function.Bijective (toCapCoverFiber (ω := ω) (c := c) (γ := γ)) := by
   refine ⟨fun q q' h ↦ ?_, fun e ↦ ?_⟩
   · -- `q'` is `q` recapped by `q' -ᵥ q`, which therefore acts trivially on the fibre.
-    have h' : (q' -ᵥ q) +ᵥ toCapCoverFiber q =
+    have h' : -(q' -ᵥ q) +ᵥ toCapCoverFiber q =
         (0 : SphericalPeriodGroup ω c) +ᵥ toCapCoverFiber q := by
       rw [← toCapCoverFiber_vadd, vsub_vadd, zero_vadd, h]
-    exact (vsub_eq_zero_iff_eq.1 ((vadd_right_cancel_iff _).1 h')).symm
-  · -- Recapping a cap class by the difference reaches any point of the fibre.
+    exact (vsub_eq_zero_iff_eq.1 (neg_eq_zero.1 ((vadd_right_cancel_iff _).1 h'))).symm
+  · -- Recapping a cap class by minus the difference reaches any point of the fibre.
     obtain ⟨q₀⟩ : Nonempty (SphericalCapClass ω c γ) := inferInstance
-    exact ⟨(e -ᵥ toCapCoverFiber q₀) +ᵥ q₀, by rw [toCapCoverFiber_vadd, vsub_vadd]⟩
+    exact ⟨-(e -ᵥ toCapCoverFiber q₀) +ᵥ q₀, by rw [toCapCoverFiber_vadd, neg_neg, vsub_vadd]⟩
 
 variable (ω c) in
 /-- **The fibre of the cap cover over a contractible loop at `x` is its set of cap classes.** For a
 loop `γ` at `x` with a raw cap, sending a cap class to its point of the cap cover is a bijection
-onto the fibre of the cap cover over `γ`. It intertwines the actions of the spherical period group
+onto the fibre of the cap cover over `γ`. It intertwines the action of `g` in the spherical period
+group on cap classes with the action of `-g` on the fibre
 (`TauCeti.Floer.SphericalCapClass.capCoverFiberEquiv_vadd`). The raw cap makes `γ` a contractible
 free loop (`TauCeti.Floer.RawCap.toCircle_mem_contractibleLoops`). -/
 def capCoverFiberEquiv [h : Nonempty (RawCap γ)] :
@@ -739,11 +742,12 @@ theorem coe_capCoverFiberEquiv_apply [Nonempty (RawCap γ)] (q : SphericalCapCla
     (capCoverFiberEquiv ω c q : CapCover ω c x) = toCapCover ω c q := by
   rfl
 
-/-- **The fibre equivalence intertwines recapping with the deck action**: recapping a cap class by
-`g` moves its point of the cap cover by `g`. -/
+/-- **The fibre equivalence intertwines recapping with the inverse of the deck action**: recapping
+a cap class by `g` moves its point of the cap cover by `-g`. The sign comes from the convention for
+the torus class `TauCeti.freeLoopTorusClassHom`. -/
 theorem capCoverFiberEquiv_vadd [Nonempty (RawCap γ)] (g : SphericalPeriodGroup ω c)
     (q : SphericalCapClass ω c γ) :
-    capCoverFiberEquiv ω c (g +ᵥ q) = g +ᵥ capCoverFiberEquiv ω c q :=
+    capCoverFiberEquiv ω c (g +ᵥ q) = -g +ᵥ capCoverFiberEquiv ω c q :=
   toCapCoverFiber_vadd g q
 
 end SphericalCapClass

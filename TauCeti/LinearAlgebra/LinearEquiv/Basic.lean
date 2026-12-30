@@ -305,13 +305,26 @@ lemma coe_kerEquivOfComp_apply (e : M ≃ₗ[R] M') (e' : N ≃ₗ[R] N')
     (kerEquivOfComp e e' h x : M') = e x := by
   rfl
 
+@[simp]
+lemma coe_kerEquivOfComp_symm_apply (e : M ≃ₗ[R] M') (e' : N ≃ₗ[R] N')
+    (h : (e' : N →ₗ[R] N') ∘ₗ f = g ∘ₗ (e : M →ₗ[R] M')) (x : g.ker) :
+    ((kerEquivOfComp e e' h).symm x : M) = e.symm x := by
+  apply e.injective
+  calc
+    e ((kerEquivOfComp e e' h).symm x : M) =
+        ((kerEquivOfComp e e' h) ((kerEquivOfComp e e' h).symm x) : M') :=
+      (coe_kerEquivOfComp_apply e e' h _).symm
+    _ = (x : M') := congrArg (fun y : g.ker => (y : M'))
+      ((kerEquivOfComp e e' h).apply_symm_apply x)
+    _ = e (e.symm x) := (e.apply_symm_apply x).symm
+
 end ConjugateKernel
 
 section Conjugate
 
 variable {R M N M' N' : Type*} [Ring R]
-variable [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
-variable [AddCommGroup M'] [Module R M'] [AddCommGroup N'] [Module R N']
+variable [AddCommMonoid M] [Module R M] [AddCommGroup N] [Module R N]
+variable [AddCommMonoid M'] [Module R M'] [AddCommGroup N'] [Module R N']
 variable {f : M →ₗ[R] N} {g : M' →ₗ[R] N'}
 
 /-- Linear maps conjugate under linear equivalences, `e' ∘ f = g ∘ e`, have linearly equivalent
@@ -326,6 +339,13 @@ lemma cokerEquivOfComp_mk (e : M ≃ₗ[R] M') (e' : N ≃ₗ[R] N')
     (h : (e' : N →ₗ[R] N') ∘ₗ f = g ∘ₗ (e : M →ₗ[R] M')) (y : N) :
     cokerEquivOfComp e e' h (Submodule.Quotient.mk y) = Submodule.Quotient.mk (e' y) := by
   rfl
+
+@[simp]
+lemma cokerEquivOfComp_symm_mk (e : M ≃ₗ[R] M') (e' : N ≃ₗ[R] N')
+    (h : (e' : N →ₗ[R] N') ∘ₗ f = g ∘ₗ (e : M →ₗ[R] M')) (y : N') :
+    (cokerEquivOfComp e e' h).symm (Submodule.Quotient.mk y) =
+      Submodule.Quotient.mk (e'.symm y) := by
+  rw [LinearEquiv.symm_apply_eq, cokerEquivOfComp_mk, e'.apply_symm_apply]
 
 end Conjugate
 

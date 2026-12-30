@@ -80,21 +80,9 @@ theorem isCentralPoint_projectRight_of_injective {k H₁ H₂ Q : Type*} [CommRi
     (hφ : Function.Injective (projectLeft.comp φ)) :
     HopfAlgebra.IsCentralPoint
       (toConv ((projectRight.comp φ : Q →ₐc[k] H₂) : Q →ₐ[k] H₂)) := by
-  rw [HopfAlgebra.isCentralPoint_iff_commute_includeRight]
-  let ψ : H₂ ⊗[k] Q →ₐ[k] H₂ ⊗[k] H₁ :=
-    Algebra.TensorProduct.map (AlgHom.id k H₂) ((projectLeft.comp φ : Q →ₐc[k] H₁) : Q →ₐ[k] H₁)
-  have hψ : Function.Injective ψ := by
-    rw [← AlgHom.coe_toLinearMap, Algebra.TensorProduct.toLinearMap_map, AlgHom.toLinearMap_id,
-      TensorProduct.AlgebraTensorModule.map_eq, ← LinearMap.lTensor_def]
-    exact Module.Flat.lTensor_preserves_injective_linearMap _ hφ
-  refine Commute.of_map (AlgHom.mapValue_injective hψ) ?_
-  convert (commute_mapDomain_projectLeft_projectRight φ
-    (toConv (Algebra.TensorProduct.includeRight (R := k) (A := H₂) (B := H₁)))
-    (toConv (Algebra.TensorProduct.includeLeft (R := k) (S := k) (A := H₂) (B := H₁)))).symm using 1
-  · ext x
-    simp [ψ, BialgHom.mapDomain_apply, AlgHom.mapValue_apply]
-  · ext x
-    simp [ψ, BialgHom.mapDomain_apply, AlgHom.mapValue_apply]
+  refine HopfAlgebra.isCentralPoint_of_commute_mapDomain hφ ?_
+  rw [← BialgHom.mapDomain_toConv]
+  exact (commute_mapDomain_projectLeft_projectRight φ _ _).symm
 
 end AffineGroup.Product
 

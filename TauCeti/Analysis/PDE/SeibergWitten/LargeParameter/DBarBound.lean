@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Canonical.Manifold
-public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.SolutionBounds
+public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.Bounds
 import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
 import TauCeti.Analysis.Real.Sqrt
@@ -27,7 +27,7 @@ with `C'` independent of `r` and of the solution: the antiholomorphic part of th
 is of order `r^(-1/2)` relative to `‖∂_a α‖₂ + 1` in `L²`. It is of absolute order `r^(-1/2)` only
 for solutions whose `‖∂_a α‖₂` is bounded independently of `r`. This file proves it for the
 solutions of
-`TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.SolutionBounds`, in the following setting.
+`TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.Bounds`, in the following setting.
 
 * The reference connection `∇` is adapted to a smooth unit section `u` of the canonical line:
   `∇u` is orthogonal to `J u` (`CovariantDerivative.phaseForm`), so that `∇` is its own adapted

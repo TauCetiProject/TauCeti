@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Grassmannian.Points
-public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.AffineSubmodule
+public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Affine.Submodule
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.Pullback.Sections
 public import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 import Mathlib.AlgebraicGeometry.Cover.Directed

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Basic
+public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.EdgeProb
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.ComponentSize
 public import TauCeti.Probability.GaltonWatson.Extinction
 public import Mathlib.Probability.Distributions.Poisson.Basic
@@ -61,7 +62,8 @@ lower bound has no error term besides the change of the mean.
 
 public section
 
-open Filter MeasureTheory Measure ProbabilityTheory Real TauCeti.Probability unitInterval
+open Filter MeasureTheory Measure ProbabilityTheory Real TauCeti.Probability
+  TauCeti.RandomGraph unitInterval
 open scoped NNReal Topology
 
 namespace SimpleGraph
@@ -228,28 +230,21 @@ theorem exists_abs_binomialRandom_real_le_componentSize_sub_le {c : ℝ≥0} (hc
   · linarith
   · linarith [hC k hk hKk v]
 
-/-- **Large components of `G(n, c / n)`.** Let `c > 1`, let `ζ > 0` solve `1 - ζ = e^(-cζ)`, and let
-`K (c - 1 - log c) > 1`. In `G(n, c / n)`, with `c / n` clipped to `[0, 1]`, the component of a
-vertex has at least `k` vertices with probability `ζ + O(k / n)`, uniformly in the vertex and in
-`k ≥ K log n`. -/
+/-- **Large components of `G(n, c / n)`.** Let `ζ > 0` solve `1 - ζ = e^(-cζ)`, which forces
+`c > 1`, and let `K (c - 1 - log c) > 1`. In `G(n, c / n)`, with `c / n` clipped to `[0, 1]`, the
+component of a vertex has at least `k` vertices with probability `ζ + O(k / n)`, uniformly in the
+vertex and in `k ≥ K log n`. -/
 theorem exists_abs_binomialRandom_real_le_componentSize_sub_le_of_one_sub_eq_exp {c ζ K : ℝ}
-    (hc : 1 < c) (hζ0 : 0 < ζ) (hζ : 1 - ζ = exp (-(c * ζ))) (hK : 1 < K * (c - 1 - log c)) :
+    (hζ0 : 0 < ζ) (hζ : 1 - ζ = exp (-(c * ζ))) (hK : 1 < K * (c - 1 - log c)) :
     ∃ C : ℝ, ∀ᶠ n : ℕ in atTop, ∀ k : ℕ, K * log n ≤ k → ∀ v : Fin n,
-      |G(Fin n, Set.projIcc 0 1 zero_le_one (c / n)).real {G | k ≤ G.componentSize v} - ζ| ≤
+      |G(Fin n, edgeProb c n).real {G | k ≤ G.componentSize v} - ζ| ≤
         C * (k / n) := by
-  lift c to ℝ≥0 using by linarith
-  have hsurv := ((pos_and_one_sub_eq_exp_neg_mul_iff c).1 ⟨hζ0, hζ⟩).2
+  lift c to ℝ≥0 using (one_pos.trans (one_lt_of_one_sub_eq_exp_neg_mul hζ0 hζ)).le
+  obtain ⟨hc, hsurv⟩ := (pos_and_one_sub_eq_exp_neg_mul_iff c).1 ⟨hζ0, hζ⟩
   -- For `n ≥ c` nothing is clipped, and `n p_n = c`.
-  have hp : ∀ᶠ n : ℕ in atTop,
-      n * (Set.projIcc (0 : ℝ) 1 zero_le_one (c / n) : ℝ) = c := by
-    filter_upwards [eventually_ge_atTop ⌈c⌉₊, eventually_gt_atTop 0] with n hn hn0
-    have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn0
-    have hcn : (c : ℝ) ≤ n := by exact_mod_cast Nat.ceil_le.1 hn
-    rw [Set.projIcc_of_mem _ ⟨by positivity, (div_le_one hn').2 hcn⟩]
-    exact mul_div_cancel₀ _ hn'.ne'
+  have hp := eventually_natCast_mul_edgeProb_eq c.coe_nonneg
   obtain ⟨C, hC⟩ := exists_abs_binomialRandom_real_le_componentSize_sub_le
-    (zero_lt_one.trans (by exact_mod_cast hc)) hK
-    (tendsto_const_nhds.congr' (hp.mono fun _ h ↦ h.symm))
+    (one_pos.trans hc) hK (tendsto_natCast_mul_edgeProb c.coe_nonneg)
   refine ⟨C, ?_⟩
   filter_upwards [hC, hp] with n hC hp k hk v
   simpa [hp, hsurv] using hC k hk v

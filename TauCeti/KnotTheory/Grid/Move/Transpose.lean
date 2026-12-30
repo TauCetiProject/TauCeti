@@ -46,8 +46,7 @@ theorem MovesTo.transpose {n m : ℕ} {G : GridDiagram n} {G' : GridDiagram m}
     (h : MovesTo G G') : MovesTo G.transpose G'.transpose := by
   exact MovesTo.induction_on
     (motive := fun A B ↦ MovesTo A.2.transpose B.2.transpose) h
-    (fun h ↦ h.transpose.movesTo) (fun _ ↦ .refl _)
-    (fun _ ih ↦ ih.symm) (fun _ _ ih ih' ↦ ih.trans ih')
+    (fun h ↦ h.transpose.movesTo) (fun _ _ ih ih' ↦ ih.trans ih')
 
 /-- Two transposed diagrams are move-equivalent exactly when the original diagrams are. -/
 @[simp]

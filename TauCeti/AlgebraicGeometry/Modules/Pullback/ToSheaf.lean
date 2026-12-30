@@ -29,6 +29,8 @@ abelian sheaf of the module pullback, natural in `M`.
   is the unit of the abelian inverse image followed by the comparison;
 * `AlgebraicGeometry.Scheme.Hom.toSheafPullbackComparison_unit_apply`: on sections, the comparison
   after the unit of the abelian inverse image is `Scheme.Hom.pullbackSections`;
+* `AlgebraicGeometry.Scheme.Hom.toSheafPullbackComparison_counit`: the comparison followed by the
+  counit of the module pullback is the counit of the abelian inverse image;
 * `AlgebraicGeometry.Scheme.Hom.toSheafPullbackComparison_comp`: the comparison for `a ≫ b` is the
   comparison for `b` followed by that for `a` and `Scheme.Modules.pullbackComp`.
 -/
@@ -85,6 +87,17 @@ lemma toSheafPullbackComparison_unit_apply (M : X.Modules) (V : X.Opens)
       g.pullbackSections M V f :=
   (ConcreteCategory.congr_hom (congrArg (fun β ↦ β.hom.app (op V))
     (g.toSheafPullbackComparison_unit M)) f).symm.trans (g.pullbackSections_apply M V f).symm
+
+/-- The comparison `g⁻¹ g_* M ⟶ g^* g_* M` followed by the counit `g^* g_* M ⟶ M` of modules is the
+counit `g⁻¹ g_* M ⟶ M` of abelian sheaves. -/
+lemma toSheafPullbackComparison_counit (M : Y.Modules) :
+    (toSheafPullbackComparison g).app ((pushforward g).obj M) ≫
+        (toSheaf Y).map ((pullbackPushforwardAdjunction g).counit.app M) =
+      ((Opens.map g.base).sheafAdjunctionContinuous AddCommGrpCat.{u} _ _).counit.app
+        ((toSheaf Y).obj M) :=
+  (mateEquiv_counit_symm (G := toSheaf X) (H := toSheaf Y) (pullbackPushforwardAdjunction g)
+    ((Opens.map g.base).sheafAdjunctionContinuous AddCommGrpCat.{u} _ _) (𝟙 _) M).symm.trans
+      ((congrArg (· ≫ _) (CategoryTheory.Functor.map_id _ _)).trans (Category.id_comp _))
 
 section Comp
 

@@ -63,6 +63,8 @@ with the rest of the acceleration API in
   `TauCeti.Manifold.IsGeodesicCurveOnFrom.hasMFDerivWithinAt_zero` the derivative at `0` within
   the parameter set and `TauCeti.Manifold.IsGeodesicCurveOnFrom.hasMFDerivAt_zero` the
   unrestricted one.
+* `TauCeti.Manifold.IsGeodesicCurveOnFrom.pos_of_Icc`: a geodesic with initial data on `[0, T]`
+  has `0 < T`.
 * `TauCeti.Manifold.isGeodesicCurveOn_iff_chart`: **the geodesic equation in a chart**, the
   second-order ODE `u'' + Γ (u', u') = 0`.
 * `TauCeti.Manifold.hasDerivWithinAt_derivWithin_extChartAt_comp_curve`: the second
@@ -198,6 +200,16 @@ theorem IsGeodesicCurveOnFrom.hasMFDerivAt_zero (h : IsGeodesicCurveOnFrom I γ 
     (hs : s ∈ 𝓝 (0 : ℝ)) :
     HasMFDerivAt 𝓘(ℝ, ℝ) I γ 0 ((1 : ℝ →L[ℝ] ℝ).smulRight v) :=
   h.hasMFDerivWithinAt_zero.hasMFDerivAt hs
+
+/-- A geodesic with initial data on a closed interval `[0, T]` has `0 < T`: the interval contains
+`0`, and a single point has no unique derivatives. -/
+theorem IsGeodesicCurveOnFrom.pos_of_Icc {T : ℝ} (h : IsGeodesicCurveOnFrom I γ (Icc 0 T) p v) :
+    0 < T := by
+  by_contra hT
+  have hsub : Icc (0 : ℝ) T ⊆ {0} := fun r hr ↦ le_antisymm (hr.2.trans (not_lt.1 hT)) hr.1
+  obtain ⟨y, ⟨-, hy⟩, hne⟩ := accPt_iff_nhds.1
+    ((h.isGeodesicCurveOn.uniqueDiffOn 0 h.zero_mem).mono hsub).accPt univ Filter.univ_mem
+  exact hne hy
 
 /-- A geodesic on a parameter set containing `0` is a geodesic with the initial data it has
 there. -/

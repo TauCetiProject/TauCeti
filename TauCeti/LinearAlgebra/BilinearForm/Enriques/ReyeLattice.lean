@@ -48,9 +48,12 @@ every pairing is computed from the defining pairings of the `fᵢ`.
   sublattice, in Bourbaki's numbering.
 * `LinearMap.BilinForm.IsotropicTenSequence.reyeLatticeIsometry`: the isometry of `R` with
   `U ⊕ E₇(-1) ⊕ ⟨-2⟩`.
+* `LinearMap.BilinForm.IsotropicTenSequence.reyeExtraRoot`: the root `r` as a vector of `R`.
 
 ## Main results
 
+* `reyeBasis_repr_reyeExtraRoot`: the coordinates
+  `r = -(2β₀ + β₁ + 2β₂ + 3β₃ + 4β₄ + 3β₅ + 2β₆ + β₇) + β₉` of `r` in the basis `β`.
 * `apply_reyeHyperbolic_reyeHyperbolic`, `apply_reyeE₇Root_reyeE₇Root`: the Gram matrices of the
   two summands `U` and `E₇(-1)`.
 * `reyeLatticeIsometry_reyeBasis_reyeE₇`, `reyeLatticeIsometry_reyeBasis_seven`,
@@ -126,6 +129,36 @@ theorem reyeHyperbolic_mem_reyeLattice (j : Fin 2) : s.reyeHyperbolic j ∈ s.re
 theorem extraRoot_mem_reyeLattice : s.extraRoot ∈ s.reyeLattice := by
   rw [extraRoot_eq_sub]
   exact sub_mem (s.reyeRoot_mem_reyeLattice 9) (s.reyeHyperbolic_mem_reyeLattice 0)
+
+/-- The root `r = δ - 2 f₁₀`, as a vector of the Reye lattice. -/
+def reyeExtraRoot : s.reyeLattice :=
+  ⟨s.extraRoot, s.extraRoot_mem_reyeLattice⟩
+
+/-- The vector `reyeExtraRoot` of the Reye lattice is `r`. -/
+@[simp]
+theorem coe_reyeExtraRoot : (s.reyeExtraRoot : M) = s.extraRoot :=
+  (rfl)
+
+/-- The coefficients of `r` in the basis of roots `β`. -/
+private def extraRootCoeff : Fin 10 → ℤ :=
+  ![-2, -1, -2, -3, -4, -3, -2, -1, 0, 1]
+
+/-- `r = -(2β₀ + β₁ + 2β₂ + 3β₃ + 4β₄ + 3β₅ + 2β₆ + β₇) + β₉`. -/
+private theorem extraRoot_eq_sum :
+    s.extraRoot = ∑ i, extraRootCoeff i • s.reyeRoot i := by
+  rw [extraRoot_eq_sub, reyeHyperbolic_zero_eq_sum]
+  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, extraRootCoeff]
+  simp
+  module
+
+/-- **The coordinates of `r` in the basis of roots**:
+`r = -(2β₀ + β₁ + 2β₂ + 3β₃ + 4β₄ + 3β₅ + 2β₆ + β₇) + β₉`. -/
+theorem reyeBasis_repr_reyeExtraRoot (i : Fin 10) :
+    s.reyeBasis.repr s.reyeExtraRoot i = ![-2, -1, -2, -3, -4, -3, -2, -1, 0, 1] i := by
+  have h : s.reyeExtraRoot = ∑ i, extraRootCoeff i • s.reyeBasis i :=
+    Subtype.ext (by simp [s.extraRoot_eq_sum])
+  rw [h, s.reyeBasis.repr_sum_self]
+  rfl
 
 /-- The hyperbolic pair spans a hyperbolic plane: `u² = v² = 0` and `u · v = v · u = 1`. -/
 theorem apply_reyeHyperbolic_reyeHyperbolic (i j : Fin 2) :

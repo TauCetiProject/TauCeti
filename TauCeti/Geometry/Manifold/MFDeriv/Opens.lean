@@ -18,9 +18,11 @@ target maps the tangent image by the canonical tangent-space equivalence. These 
 pointwise conditions on tangent images be checked in open submanifolds. Since the differential of
 the inclusion of an open subset is the identity of the model space, restricting a map to an open
 source, or following a map into an open target by the inclusion, does not change its differential
-applied to a tangent vector. Differentiability itself is local, so a map and its restriction to
-an open source have vanishing differentials at the same points, with no differentiability
-assumption. The same holds for the differential `mvfderiv` of a vector-valued function
+applied to a tangent vector. As a linear map, the differential of the restriction is that of the map
+composed with that of the inclusion (`TauCeti.Manifold.mfderiv_comp_subtype_val`).
+Differentiability itself is local, so a map and its restriction to an open source have vanishing
+differentials at the same points, with no differentiability assumption. The same holds for the
+differential `mvfderiv` of a vector-valued function
 (`TauCeti.Manifold.mvfderiv_comp_subtype_val`). Conversely, extending a map on an open subset to
 the whole manifold, by arbitrary values off the subset, changes neither its smoothness nor its
 differential at the points of the subset (`TauCeti.contMDiffAt_extend_subtypeVal_iff`,
@@ -67,6 +69,15 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
   [TopologicalSpace H'] {J : ModelWithCorners 𝕜 E' H'}
   [TopologicalSpace N] [ChartedSpace H' N]
+
+/-- The differential of the restriction of a map to an open source is the differential of the map
+composed with that of the inclusion. No differentiability is assumed: where the map is not
+differentiable, neither is its restriction. -/
+theorem mfderiv_comp_subtype_val {U : Opens N} (f : N → M) (x : U) :
+    mfderiv J I (f ∘ (Subtype.val : U → N)) x =
+      (mfderiv J I f (x : N)).comp (mfderiv J J (Subtype.val : U → N) x) :=
+  ContinuousLinearMap.ext fun v ↦ (mfderiv_comp_subtype_val_apply v).trans
+    (congrArg (mfderiv J I f (x : N)) (mfderiv_subtype_val_apply x v).symm)
 
 /-- Restricting a map to an open source preserves its tangent image. No differentiability is
 assumed: where the map is not differentiable, neither is its restriction. -/

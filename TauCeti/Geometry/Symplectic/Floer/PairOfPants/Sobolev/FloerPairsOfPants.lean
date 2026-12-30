@@ -5,16 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Sobolev.Conformal.CauchyRiemann.LocalEstimate
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.PrescribedAction
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal
 import TauCeti.Analysis.ODE.PeriodicOrbitLimit
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.SemiFredholm
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
+import TauCeti.MeasureTheory.Function.LpSeminorm.AbsolutelyContinuous
 
 /-!
-# The linearized operator of a Floer pair of pants on `W^{1,2}`
+# The coefficients of the linearized operator of a Floer pair of pants
 
 On the pair of pants `S = ℂ ∖ {0, 1}`, in the real coordinates `ℝ × ℝ ≃ ℂ`, fix a smooth
 perturbation `K` which is `H_q(t) dt` far out on every end `q`, and smooth almost complex
@@ -30,10 +33,19 @@ linearized operator `D_v` are bounded on conformal jets for the cylindrical weig
 is `TauCeti.SymplecticForm.memLp_floerConformalJetCoeff_pairOfPants_of_tendstoUniformlyOn` for
 solutions of the Floer equation.
 
+The complex structures `J(z, v z)` along `v` are bounded, and so is their gradient in the
+cylindrical metric, since on the ends `J` depends only on `t` and `x` and the derivatives of `v` are
+bounded (`TauCeti.Floer.exists_forall_norm_le_and_norm_fderiv_le_of_forall_positiveEndChart_eq`).
+So the coefficients form a Cauchy–Riemann field on `S`
+(`TauCeti.ConformalSobolev.IsCauchyRiemannField`), the class of first-order operators whose Fredholm
+index on `W^{1,p}_0(S)` does not depend on `p`.
+
 ## Main results
 
 * `TauCeti.SymplecticForm.memLp_floerConformalJetCoeff_of_mem_floerPairsOfPants`: the coefficients
   of `D_v` are bounded.
+* `TauCeti.SymplecticForm.isCauchyRiemannField_floerConformalJetCoeff_of_mem_floerPairsOfPants`: the
+  coefficients of `D_v` form a Cauchy–Riemann field.
 
 ## References
 
@@ -129,5 +141,57 @@ theorem memLp_floerConformalJetCoeff_of_mem_floerPairsOfPants
       (isOpen_thricePuncturedSphereReal.mem_nhds hz))
     (fun _ z hz _ ↦ isComplexLinearMap_of_mem_floerPairsOfPants hv hz)
     (fun r ↦ (hend r).1) fun r ↦ (hend r).2
+
+/-- **The linearized operator of a Floer pair of pants is a Cauchy–Riemann operator.** Under the
+hypotheses of `memLp_floerConformalJetCoeff_of_mem_floerPairsOfPants`, the coefficients of the
+linearized operator `D_v` of a Floer pair of pants `v` in `B` on conformal jets form a
+Cauchy–Riemann field for the cylindrical metric and the complex structures `J(z, v z)`: these are
+bounded, with bounded gradient in the metric. -/
+theorem isCauchyRiemannField_floerConformalJetCoeff_of_mem_floerPairsOfPants
+    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : ∀ q, Periodic (H q) 1) (hB : IsCompact B)
+    {Je : Puncture → ℝ → V → AlmostComplexStructure V} (hJet : ∀ r t, ∀ x ∈ B, ω.Tames (Je r t x))
+    (hJeq : ∀ r, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart r ζ) = Je r ζ.2)
+    {L : Puncture → ℝ≥0}
+    (hL : ∀ r, LipschitzWith (L r)
+      (ω.timeDependentHamiltonianSuspension (positiveEndHamiltonian H r)))
+    (hnd : ∀ r, ∀ y : ℝ → V, Periodic y 1 →
+      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (positiveEndHamiltonian H r t) (y t)) t) →
+      (∀ t, y t ∈ B) → IsNondegenerateFixedPt 𝓘(ℝ, V)
+        (ω.timeDependentHamiltonianFlow (positiveEndHamiltonian H r) (hL r) 0 1) (y 0))
+    (hKs : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hKt : ContDiffOn ℝ (⊤ : ℕ∞)
+      (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hJ : ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+      (thricePuncturedSphereReal ×ˢ univ))
+    {E : ℝ} {a : Puncture → ℝ} {v : ℝ × ℝ → V} (hv : v ∈ ω.floerPairsOfPants K J H B E a) :
+    IsCauchyRiemannField thricePuncturedSphereReal cylindricalWeight
+      (fun z ↦ (J z (v z)).toLinearMap.toContinuousLinearMap)
+      (ω.floerConformalJetCoeff cylindricalWeight
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) v) := by
+  have hv₁ := contDiffOn_one_of_mem_floerPairsOfPants hv
+  let Jc : ℝ × ℝ → V → V →L[ℝ] V := fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap
+  have hJ₁ : ContDiffOn ℝ 1 (uncurry Jc) (thricePuncturedSphereReal ×ˢ univ) :=
+    hJ.of_le (mod_cast le_top)
+  have hbound := exists_forall_norm_le_and_norm_fderiv_le_of_forall_positiveEndChart_eq hJ₁
+    (T₀ := T₀) (Ge := fun r t y ↦ (Je r t y).toLinearMap.toContinuousLinearMap)
+    (fun r ζ hζ ↦ by simp only [Jc, hJeq r ζ hζ]) hB hv₁ (mapsTo_of_mem_floerPairsOfPants hv)
+    fun r ↦ (exists_tendstoUniformly_and_hamiltonianAction_eq_of_mem_floerPairsOfPants (hKH r)
+      (hH r) hB (hJet r) (hJeq r) (hL r) (hnd r) hKs hKt hJ hv).2
+  have hM := MemLp.mono_ac_top (E := V × V × V →L[ℝ] V)
+    (memLp_floerConformalJetCoeff_of_mem_floerPairsOfPants hKH hH hB hJet hJeq hL hnd hKs hKt hJ hv)
+    (areaMeasure_absolutelyContinuous (ρ := cylindricalWeight))
+  exact
+    { contDiffOn := hJ₁.comp (contDiffOn_id.prodMk hv₁) fun _ hz ↦ ⟨hz, mem_univ _⟩
+      mul_self := fun z _ ↦ (J z (v z)).toContinuousLinearMap_mul_self
+      exists_norm_le := hbound
+      memLp := hM
+      apply_eq := .of_forall fun z b d ↦ by simp [floerConformalJetCoeff_apply] }
 
 end TauCeti.SymplecticForm

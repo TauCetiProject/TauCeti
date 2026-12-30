@@ -21,16 +21,19 @@ along the first projection `ι × κ → ι` with `κ` finite (`LocallyFinite.co
 `LocallyFinite.subset`, this makes a family indexed by `ι × κ` whose `(i, k)`-th member lies in
 the `i`-th member of a locally finite family locally finite. Dually, the pointwise union of
 finitely many locally finite families is locally finite (`LocallyFinite.iUnion`), as is the family
-of all pairwise intersections of two locally finite families (`LocallyFinite.inter`). If each
-index is related to only finitely many others on either side, the unions of the members over the
-related pairs form a locally finite family (`LocallyFinite.setOf_mem_union_and`). A compact set
-has a neighbourhood meeting only finitely many members of a locally finite family
+of all pairwise intersections of two locally finite families (`LocallyFinite.inter`), and so is
+the family of all products of the members of two locally finite families (`LocallyFinite.prod`).
+If each index is related to only finitely many others on either side, the unions of the members
+over the related pairs form a locally finite family (`LocallyFinite.setOf_mem_union_and`). A compact
+set has a neighbourhood meeting only finitely many members of a locally finite family
 (`LocallyFinite.exists_mem_nhdsSet_finite`), so the images of the members under a closed map with
 compact fibres, such as a proper map, again form a locally finite family
 (`LocallyFinite.image_of_isClosedMap`). The topological support of a locally finite sum of
 functions lies in the union of their topological supports (`LocallyFinite.tsupport_finsum_subset`).
 A locally finite union of nowhere dense sets is nowhere dense
-(`LocallyFinite.isNowhereDense_iUnion`).
+(`LocallyFinite.isNowhereDense_iUnion`). A point of one member of a locally finite family of closed,
+pairwise disjoint sets has an open neighbourhood disjoint from all the other members
+(`LocallyFinite.exists_isOpen_mem_forall_ne_disjoint`).
 
 An open cover of a paracompact normal space has a locally finite refinement by closed sets with
 the same index set (`TauCeti.precise_closed_refinement`), obtained by shrinking Mathlib's
@@ -76,6 +79,16 @@ theorem isNowhereDense_iUnion (hf : LocallyFinite f) (hn : ∀ i, IsNowhereDense
   obtain ⟨i, hi⟩ := Set.mem_iUnion.mp h
   exact hy (Set.mem_iUnion.mpr ⟨⟨i, hy' hi⟩, hi⟩)
 
+open scoped Function in
+/-- A point of one member of a locally finite family of closed, pairwise disjoint sets has an open
+neighbourhood disjoint from all the other members. -/
+theorem exists_isOpen_mem_forall_ne_disjoint (hf : LocallyFinite f) (hc : ∀ i, IsClosed (f i))
+    (hd : Pairwise (Disjoint on f)) {i : ι} {x : X} (hx : x ∈ f i) :
+    ∃ W, IsOpen W ∧ x ∈ W ∧ ∀ j ≠ i, Disjoint W (f j) := by
+  obtain ⟨W, hWf, hW, hxW⟩ := mem_nhds_iff.1 (hf.iInter_compl_mem_nhds hc x)
+  exact ⟨W, hW, hxW, fun j hj ↦ subset_compl_iff_disjoint_right.1 <|
+    hWf.trans (iInter₂_subset j ((hd hj.symm).notMem_of_mem_left hx))⟩
+
 /-- Let `f` be a locally finite family and, for each `i`, let `g i` be a locally finite family of
 subsets of `f i`. Then all the members `g i k`, indexed by `Σ i, κ i`, form a locally finite
 family. Neither the base nor the fibres need be finite. -/
@@ -118,6 +131,14 @@ protected theorem inter {s : ι → Set X} {t : κ → Set X}
   refine ⟨U ∩ V, Filter.inter_mem hU hV, (hsU.prod htV).subset ?_⟩
   rintro ⟨i, j⟩ ⟨y, ⟨hys, hyt⟩, hyU, hyV⟩
   exact ⟨⟨y, hys, hyU⟩, ⟨y, hyt, hyV⟩⟩
+
+/-- The products `s i ×ˢ t j` of the members of two locally finite families form a locally finite
+family, indexed by all pairs `(i, j)`. -/
+protected theorem prod {Y : Type*} [TopologicalSpace Y] {s : ι → Set X} {t : κ → Set Y}
+    (hs : LocallyFinite s) (ht : LocallyFinite t) :
+    LocallyFinite fun p : ι × κ ↦ s p.1 ×ˢ t p.2 := by
+  simpa only [prod_eq] using
+    (hs.preimage_continuous continuous_fst).inter (ht.preimage_continuous continuous_snd)
 
 /-- If each index is related by `T` to only finitely many indices on either side, the unions
 `f i ∪ f j` over the related pairs `(i, j)` form a locally finite family. -/

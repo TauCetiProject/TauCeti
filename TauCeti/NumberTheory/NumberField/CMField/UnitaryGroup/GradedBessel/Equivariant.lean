@@ -50,6 +50,11 @@ with `φ` locally constant and `z ↦ t(ρ(z) w)` continuous for every `w`. Ever
 
 * `TauCeti.FramedHermitianSpace.besselUnipotentChar_eq_matrixProdTracePairing_shift`:
   `ψ_U(g) = ψ(tr(𝔢 g))` in the rational coordinates of `V`.
+* `TauCeti.FramedHermitianSpace.besselUnipotentChar_compAddChar`: `ψ_U` is natural in the values
+  of `ψ`.
+* `raisesDegree_rationalCoords_fst_sub_one_of_mem_besselUnipotentFiltration` and its `snd`
+  analogue, in the namespace `TauCeti.FramedHermitianSpace`: the rational coordinates of
+  `g ∈ U^{≥d}` differ from `1` by matrices raising the grade by `max d 1`.
 * `TauCeti.FramedHermitianSpace.besselUnipotentChar_mul`,
   `TauCeti.FramedHermitianSpace.besselUnipotentChar_eq_one_of_mem_rationalPoints`,
   `TauCeti.FramedHermitianSpace.besselUnipotentChar_besselLeviSection_mul_mul_inv`: the laws of
@@ -115,6 +120,35 @@ filtration at the infinite and at the finite places. -/
         V.finiteGradedCoords Y g ∈ gradedUnipotentFiltration X m _ d :=
   -- `besselUnipotentFiltration` is by definition the intersection of the two preimages.
   Iff.rfl
+
+/-- The rational coordinates of `g ∈ U^{≥d}` at the infinite places differ from the identity by a
+matrix raising the grade by at least `max d 1`. -/
+theorem raisesDegree_rationalCoords_fst_sub_one_of_mem_besselUnipotentFiltration {d : ℤ}
+    {g : adelicUnitaryGroup E s} (hg : g ∈ V.besselUnipotentFiltration Y d) :
+    RaisesDegree Y.grade (max d 1) ((V.rationalCoords g).1 - 1) := by
+  have h := (mem_gradedUnipotentFiltration_iff_raisesDegree.1
+    ((V.mem_besselUnipotentFiltration_iff Y).1 hg).1).submatrix Y.indexEquiv
+  have he : (V.rationalCoords g).1 - 1 = (((V.infiniteGradedCoords Y g :
+      GL (X ⊕ Fin m) (InfiniteAdeleRing E)) :
+        Matrix (X ⊕ Fin m) (X ⊕ Fin m) (InfiniteAdeleRing E)) - 1).submatrix
+        Y.indexEquiv Y.indexEquiv := by
+    ext i j
+    simp [rationalCoords_fst, Matrix.one_apply, coe_units_inv]
+  rwa [he, Matrix.Grading.grade_def]
+
+/-- The rational coordinates of `g ∈ U^{≥d}` at the finite places differ from the identity by a
+matrix raising the grade by at least `max d 1`. -/
+theorem raisesDegree_rationalCoords_snd_sub_one_of_mem_besselUnipotentFiltration {d : ℤ}
+    {g : adelicUnitaryGroup E s} (hg : g ∈ V.besselUnipotentFiltration Y d) :
+    RaisesDegree Y.grade (max d 1) ((V.rationalCoords g).2 - 1) := by
+  have h := (mem_gradedUnipotentFiltration_iff_raisesDegree.1
+    ((V.mem_besselUnipotentFiltration_iff Y).1 hg).2).submatrix Y.indexEquiv
+  have he : (V.rationalCoords g).2 - 1 = (((V.finiteGradedCoords Y g :
+      GL (X ⊕ Fin m) 𝔸ᶠ[E]) : Matrix (X ⊕ Fin m) (X ⊕ Fin m) 𝔸ᶠ[E]) - 1).submatrix
+        Y.indexEquiv Y.indexEquiv := by
+    ext i j
+    simp [rationalCoords_snd, Matrix.one_apply, coe_units_inv]
+  rwa [he, Matrix.Grading.grade_def]
 
 /-- `U^{≥d}` lies in the unipotent subgroup `U`. -/
 theorem besselUnipotentFiltration_le_besselUnipotent (d : ℤ) :
@@ -203,6 +237,14 @@ theorem besselUnipotentChar_eq_matrixProdTracePairing_shift (g : adelicUnitaryGr
   rw [besselUnipotentChar_apply, coe_infiniteGradedCoords, coe_finiteGradedCoords, hInf, hFin,
     matrixProdTracePairing_apply, rationalCoords_fst, rationalCoords_snd]
   simp only [Units.val_mul, coe_units_inv]
+
+/-- The unipotent character of `f ∘ ψ`, for a homomorphism `f`, is `f` of that of `ψ`. -/
+@[simp] theorem besselUnipotentChar_compAddChar {M' : Type*} [CommMonoid M'] (f : M →* M')
+    (g : adelicUnitaryGroup E s) :
+    V.besselUnipotentChar Y (f.compAddChar ψ) g = f (V.besselUnipotentChar Y ψ g) := by
+  rw [besselUnipotentChar_eq_matrixProdTracePairing_shift,
+    besselUnipotentChar_eq_matrixProdTracePairing_shift, MonoidHom.coe_compAddChar,
+    Function.comp_apply]
 
 /-- `ψ_U(1) = 1`. -/
 @[simp] theorem besselUnipotentChar_one : V.besselUnipotentChar Y ψ 1 = 1 := by

@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Nilpotent
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Transvection
 import Mathlib.Tactic.NoncommRing
+import TauCeti.GroupTheory.GroupAction.ConjAct
 
 /-!
 # The two-boundary subgroups of upper-unitriangular groups
@@ -65,6 +66,9 @@ problem for homomorphisms of Galois groups into `Uₙ₊₁(𝔽_p)/Z` studied b
   the two-boundary positions lie in `P_(r,s)`.
 * `TauCeti.UpperUnitriangularGroup.twoBoundarySubgroup_hom_ext`: for `r + s < n`, homomorphisms
   from `P_(r,s)` to a commutative monoid are determined by their values on these transvections.
+* `TauCeti.UpperUnitriangularGroup.twoBoundaryConjHom` and
+  `TauCeti.UpperUnitriangularGroup.twoBoundaryQuotientConjHom`: conjugation actions of
+  `Uₙ₊₁(R)/Z` on `P_(r,s)` and `P_(r,s)/Z`.
 
 ## References
 
@@ -726,6 +730,94 @@ theorem twoBoundarySubgroup_hom_ext {M : Type*} [CommMonoid M] (h : r + s < n)
   simpa using congrArg (· (twoBoundaryEquiv h Q)) hg
 
 end Abelian
+
+section Conjugation
+
+variable [Ring R]
+
+/-- Conjugation of `P_(r,s)` by `Uₙ₊₁(R)` descends to `Uₙ₊₁(R)/Z`, because central elements act
+trivially. -/
+noncomputable def twoBoundaryConjHom :
+    (upperUnitriangularGroup (Fin (n + 1)) R ⧸
+        Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R)) →*
+      MulAut (twoBoundarySubgroup (R := R) n r s) :=
+  QuotientGroup.lift (Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R))
+    (MulAut.conjNormal (H := twoBoundarySubgroup (R := R) n r s))
+    (by rw [MulAut.ker_conjNormal]; exact Subgroup.center_le_centralizer _)
+
+/-- On a quotient representative `u`, `twoBoundaryConjHom` acts by conjugation by `u`. -/
+@[simp]
+theorem twoBoundaryConjHom_mk (u : upperUnitriangularGroup (Fin (n + 1)) R) :
+    twoBoundaryConjHom (R := R) (n := n) (r := r) (s := s) (QuotientGroup.mk u) =
+      MulAut.conjNormal u :=
+  QuotientGroup.lift_mk _ _ _
+
+/-- For `r + s < n`, the image of `P_(r,s)` in `Uₙ₊₁(R)/Z` lies in the kernel of
+`twoBoundaryConjHom` (so the conjugation action factors through `Uₙ₊₁(R)/P_(r,s)`). -/
+theorem map_twoBoundarySubgroup_le_ker_twoBoundaryConjHom (hrs : r + s < n) :
+    (twoBoundarySubgroup (R := R) n r s).map
+        (QuotientGroup.mk' (Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R))) ≤
+      (twoBoundaryConjHom (R := R) (n := n) (r := r) (s := s)).ker := by
+  rw [twoBoundaryConjHom, QuotientGroup.ker_lift, MulAut.ker_conjNormal]
+  exact Subgroup.map_mono
+    (Subgroup.le_centralizer_iff_isMulCommutative.2 (isMulCommutative_twoBoundarySubgroup hrs))
+
+/-- Conjugation by any element of `Uₙ₊₁(R)/Z` preserves the corner subgroup inside `P_(r,s)`. -/
+@[simp]
+theorem twoBoundaryConjHom_map_corner
+    (q : upperUnitriangularGroup (Fin (n + 1)) R ⧸
+      Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R)) :
+    ((superdiagonalSubgroup (n := n + 1) n).subgroupOf
+        (twoBoundarySubgroup (R := R) n r s)).map
+      (twoBoundaryConjHom (R := R) (n := n) (r := r) (s := s) q) =
+      (superdiagonalSubgroup (n := n + 1) n).subgroupOf
+        (twoBoundarySubgroup (R := R) n r s) := by
+  obtain ⟨u, rfl⟩ := QuotientGroup.mk_surjective q
+  rw [twoBoundaryConjHom_mk]
+  exact Subgroup.map_conjNormal_subgroupOf u
+
+/-- Conjugation by `Uₙ₊₁(R)/Z` descends to automorphisms of `P_(r,s)/Z`. -/
+noncomputable def twoBoundaryQuotientConjHom :
+    (upperUnitriangularGroup (Fin (n + 1)) R ⧸
+        Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R)) →*
+      MulAut (twoBoundarySubgroup (R := R) n r s ⧸
+        (superdiagonalSubgroup (n := n + 1) n).subgroupOf (twoBoundarySubgroup n r s)) where
+  toFun q := QuotientGroup.congr _ _
+    (twoBoundaryConjHom (R := R) (n := n) (r := r) (s := s) q)
+    (twoBoundaryConjHom_map_corner (R := R) (n := n) (r := r) (s := s) q)
+  map_one' := MulEquiv.ext fun x ↦ by
+    obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective x
+    simp
+  map_mul' q₁ q₂ := MulEquiv.ext fun x ↦ by
+    obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective x
+    simp only [MulAut.mul_apply, QuotientGroup.congr_mk, map_mul]
+
+/-- On quotient representatives, `twoBoundaryQuotientConjHom` acts by conjugation. -/
+@[simp]
+theorem twoBoundaryQuotientConjHom_mk
+    (u : upperUnitriangularGroup (Fin (n + 1)) R)
+    (x : twoBoundarySubgroup (R := R) n r s) :
+    twoBoundaryQuotientConjHom (R := R) (n := n) (r := r) (s := s)
+        (QuotientGroup.mk u) (QuotientGroup.mk x) =
+      QuotientGroup.mk (MulAut.conjNormal u x) := by
+  rw [twoBoundaryQuotientConjHom, MonoidHom.coe_mk, OneHom.coe_mk, QuotientGroup.congr_mk,
+    twoBoundaryConjHom_mk]
+
+/-- For `r + s < n`, the image of `P_(r,s)` in `Uₙ₊₁(R)/Z` lies in the kernel of
+`twoBoundaryQuotientConjHom` (so the conjugation action factors through `Uₙ₊₁(R)/P_(r,s)`). -/
+theorem map_twoBoundarySubgroup_le_ker_twoBoundaryQuotientConjHom (hrs : r + s < n) :
+    (twoBoundarySubgroup (R := R) n r s).map
+        (QuotientGroup.mk' (Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R))) ≤
+      (twoBoundaryQuotientConjHom (R := R) (n := n) (r := r) (s := s)).ker := by
+  intro q hq
+  have hker := map_twoBoundarySubgroup_le_ker_twoBoundaryConjHom (R := R) hrs hq
+  rw [MonoidHom.mem_ker] at hker ⊢
+  ext x
+  obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective x
+  simp only [twoBoundaryQuotientConjHom, MonoidHom.coe_mk, OneHom.coe_mk,
+    QuotientGroup.congr_mk, hker, MulAut.one_apply]
+
+end Conjugation
 
 end UpperUnitriangularGroup
 

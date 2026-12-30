@@ -23,11 +23,15 @@ derivative `Rᵢ` of a parameter matrix `χ`. They apply to the half quantum alg
 
 * `TauCeti.HalfQuotient.ad`: the skew commutator `x ↦ θᵢ x - σ(x) θᵢ` with a generator, a skew
   derivation for the diagonal scaling `σ`.
+* `TauCeti.HalfQuotient.scale_ad`: every diagonal scaling commutes with the skew commutator up to a
+  scalar.
 * `TauCeti.HalfQuotient.removeRight_mul_ι_pow_succ`:
   `Rᵢ (x θᵢⁿ⁺¹) = (1 + χᵢᵢ + ⋯ + χᵢᵢⁿ) x θᵢⁿ` if `Rᵢ x = 0`.
 * `TauCeti.HalfQuotient.eq_zero_of_sum_mul_ι_pow_eq_zero`: the powers of `θᵢ` are left linearly
   independent over the kernel of `Rᵢ`, if no nonzero element of `T / 𝔍` is killed by one of these
   geometric sums.
+* `TauCeti.HalfQuotient.removeRight_ad`: the right skew derivatives of a skew commutator with `θᵢ`
+  for the scaling `θⱼ ↦ χᵢⱼ θⱼ`.
 * `TauCeti.HalfQuotient.removeRight_ad_eq_zero`: the skew commutator with `θᵢ` for the scaling
   `θⱼ ↦ χᵢⱼ θⱼ` preserves the kernel of `Rᵢ`.
 
@@ -69,6 +73,14 @@ theorem ad_apply (hσ : ∀ (c : I → R) x, x ∈ 𝔍 → diagScale c x ∈ �
     (x : FreeAlgebra R I ⧸ 𝔍) :
     ad 𝔍 hσ c i x = Ideal.Quotient.mk 𝔍 (ι R i) * x -
       scale 𝔍 hσ c x * Ideal.Quotient.mk 𝔍 (ι R i) := by rfl
+
+/-- The diagonal scaling `θⱼ ↦ cⱼ θⱼ` commutes with the skew commutator with `θᵢ` for the scaling
+`θⱼ ↦ dⱼ θⱼ` up to the factor `cᵢ`. -/
+theorem scale_ad (hσ : ∀ (c : I → R) x, x ∈ 𝔍 → diagScale c x ∈ 𝔍) (c d : I → R) (i : I)
+    (x : FreeAlgebra R I ⧸ 𝔍) :
+    scale 𝔍 hσ c (ad 𝔍 hσ d i x) = c i • ad 𝔍 hσ d i (scale 𝔍 hσ c x) := by
+  simp only [ad_apply, map_sub, map_mul, scale_ι, smul_mul_assoc, mul_smul_comm, smul_sub,
+    ← AlgHom.comp_apply, scale_comp_scale, mul_comm]
 
 variable [DecidableEq I] {χ : I → I → R} {i : I}
 variable (hR : ∀ x, x ∈ 𝔍 → freeRemoveRight χ i x ∈ 𝔍)
@@ -117,13 +129,26 @@ theorem eq_zero_of_sum_mul_ι_pow_eq_zero
       simpa using hsum
     · exact hpos n (by omega)
 
+/-- The right skew derivative `Rₖ` of the skew commutator with `θᵢ` for the scaling `σ` given by
+`θⱼ ↦ χᵢⱼ θⱼ`: `Rₖ (θᵢ x - σ(x) θᵢ) = θᵢ Rₖ x - χᵢₖ χₖᵢ σ(Rₖ x) θᵢ`. -/
+theorem removeRight_ad (hσ : ∀ (c : I → R) x, x ∈ 𝔍 → diagScale c x ∈ 𝔍) {k : I}
+    (hR : ∀ x, x ∈ 𝔍 → freeRemoveRight χ k x ∈ 𝔍) (x : FreeAlgebra R I ⧸ 𝔍) :
+    removeRight 𝔍 χ k hR (ad 𝔍 hσ (χ i) i x) =
+      Ideal.Quotient.mk 𝔍 (ι R i) * removeRight 𝔍 χ k hR x - (χ i k * χ k i) •
+        (scale 𝔍 hσ (χ i) (removeRight 𝔍 χ k hR x) * Ideal.Quotient.mk 𝔍 (ι R i)) := by
+  rw [ad_apply, map_sub, removeRight_mul 𝔍 hσ, removeRight_mul 𝔍 hσ, removeRight_scale,
+    removeRight_ι, scale_ι, mul_smul_comm, smul_mul_assoc, smul_smul, mul_comm (χ k i)]
+  split_ifs with h
+  · subst h
+    rw [one_mul, mul_one]
+    abel
+  · simp
+
 /-- The skew commutator with `θᵢ` for the scaling `θⱼ ↦ χᵢⱼ θⱼ` preserves the kernel of `Rᵢ`. -/
 theorem removeRight_ad_eq_zero (hσ : ∀ (c : I → R) x, x ∈ 𝔍 → diagScale c x ∈ 𝔍)
     {x : FreeAlgebra R I ⧸ 𝔍} (hx : removeRight 𝔍 χ i hR x = 0) :
     removeRight 𝔍 χ i hR (ad 𝔍 hσ (χ i) i x) = 0 := by
-  rw [ad_apply, map_sub, removeRight_mul 𝔍 hσ, removeRight_mul 𝔍 hσ, removeRight_scale, hx,
-    removeRight_ι]
-  simp
+  simp [removeRight_ad, hx]
 
 end HalfQuotient
 

@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.CategoryTheory.Limits.Lattice
 public import TauCeti.Topology.Sheaves.DisjointGluing
+import Mathlib.AlgebraicGeometry.Properties
 import TauCeti.CategoryTheory.Thin
 import TauCeti.Topology.Irreducible
 import TauCeti.Topology.Sheaves.Presheaf
@@ -28,9 +29,9 @@ This file records general-purpose facts about open subsets of schemes.
 * `AlgebraicGeometry.Scheme.Opens.isIso_ι_top`: the inclusion of the open subscheme `⊤` is an
   isomorphism.
 * `AlgebraicGeometry.Scheme.Opens.isClosed_iff_stableUnderSpecialization` and
-  `AlgebraicGeometry.Scheme.Opens.isClosed_of_preimage_eq_bot_or_top`: a quasi-compact open is
-  closed if and only if it is stable under specialization; in particular, if it contains or misses
-  each member of a cover by sets stable under specialization.
+  `AlgebraicGeometry.Scheme.Opens.isClosed_of_preimage_eq_bot_or_top`: an open with
+  quasi-compact inclusion is closed if and only if it is stable under specialization; in
+  particular, if it contains or misses each member of a cover by sets stable under specialization.
 * `AlgebraicGeometry.Scheme.quasiSeparatedSpace_of_iSup_eq_top` and
   `AlgebraicGeometry.Scheme.quasiSeparatedSpace_of_sup_eq_top`: a scheme covered by quasi-separated
   opens with pairwise quasi-compact intersections is quasi-separated.
@@ -85,10 +86,9 @@ This file records general-purpose facts about open subsets of schemes.
 * `AlgebraicGeometry.Scheme.existsUnique_gluing_affineOpens` and
   `AlgebraicGeometry.Scheme.eq_of_forall_affineOpens_map_eq`: gluing and uniqueness of global
   sections from their restrictions to affine opens.
-* `AlgebraicGeometry.Scheme.isUnit_res_iff_le_basicOpen`,
-  `AlgebraicGeometry.Scheme.Hom.preimage_basicOpen_eq_iff_isUnit_appLE` and
-  `AlgebraicGeometry.Scheme.Hom.basicOpen_appLE_eq_bot_iff`: characterizations of when a
-  restricted or pulled-back section is a unit or has empty basic open.
+* `AlgebraicGeometry.Scheme.isUnit_res_iff_le_basicOpen` and
+  `AlgebraicGeometry.Scheme.Hom.preimage_basicOpen_eq_iff_isUnit_appLE`: characterizations of when
+  a restricted or pulled-back section is a unit.
 * `AlgebraicGeometry.Scheme.restrictionAlgebra`,
   `AlgebraicGeometry.Scheme.algebraMap_restrictionAlgebra` and
   `AlgebraicGeometry.Scheme.algebraMap_section_basicOpen`: `Γ(X, V)` as a `Γ(X, U)`-algebra via
@@ -102,6 +102,13 @@ This file records general-purpose facts about open subsets of schemes.
   `AlgebraicGeometry.Scheme.Hom.isIso_app_of_isClosed` and
   `AlgebraicGeometry.Scheme.Hom.isIso_app_preimage_of_isLocallyConstant`: section isomorphisms
   descend to clopen pieces.
+* `AlgebraicGeometry.Scheme.Hom.appLE_appLE_of_comp_eq`: composing maps `appLE` of `b` and `a`
+  gives the map `appLE` of any `c` equal to `a ≫ b`;
+  `AlgebraicGeometry.Scheme.Hom.appLE_app_of_comp_eq` is the case of the full preimage under `b`,
+  and `AlgebraicGeometry.Scheme.Hom.appLE_appLE_eq_app` the case with value `(a ≫ b).app`.
+* `AlgebraicGeometry.Scheme.Hom.app_mem_ker_app_of_comp_eq` and
+  `AlgebraicGeometry.Scheme.Hom.map_mem_ker_app`: functions that pull back to zero are stable under
+  pullback and under restriction.
 * `AlgebraicGeometry.Scheme.Hom.sheafMap`, `CategoryTheory.CommSq.rightSheafMap`,
   `CategoryTheory.CommSq.isPullback_app_of_isBasis`, `CategoryTheory.CommSq.restrict`,
   `CategoryTheory.CommSq.isPullback_app_restrict_iff` and
@@ -112,6 +119,8 @@ This file records general-purpose facts about open subsets of schemes.
 * `TauCeti.AlgebraicGeometry.preimage_preimage_eq_of_comp_eq` and
   `TauCeti.AlgebraicGeometry.preimageSquareIso`: the two sides of a commutative square of schemes
   have the same preimages of opens of the base.
+* `TauCeti.AlgebraicGeometry.le_preimage_of_preimage_le_of_comp_eq`: whether an open lies in the
+  preimage of another one can be tested after pulling back along a surjective morphism.
 * `TauCeti.AlgebraicGeometry.irreducibleComponentAsOpen`: in a scheme whose irreducible components
   are open, the open subscheme on a component, with covering, disjointness, and irreducibility.
 -/
@@ -150,41 +159,26 @@ theorem Scheme.quasiSeparatedSpace_of_iSup_eq_top {ι : Type*} {U : ι → X.Ope
     (hU : ∀ i, IsQuasiSeparated (U i : Set X))
     (hInter : ∀ i j, i ≠ j → IsCompact ((U i : Set X) ∩ U j)) (hcov : ⨆ i, U i = ⊤) :
     QuasiSeparatedSpace X := by
-  refine ⟨fun A B hAo hAc hBo hBc ↦ ?_⟩
-  -- Cover any compact open `S` by finitely many affine opens, each inside some `U i`.
-  have hfin (S : Set X) (hSo : IsOpen S) (hSc : IsCompact S) :
-      ∃ (s : Finset S) (i : S → ι) (W : S → X.affineOpens),
-        (∀ x ∈ s, ((W x).val : Set X) ⊆ U (i x)) ∧ S = ⋃ x ∈ s, ((W x).val : Set X) := by
-    have hnbhd (x : S) : ∃ (i : ι) (W : X.affineOpens),
-        x.val ∈ W.val ∧ (W.val : Set X) ⊆ S ∧ (W.val : Set X) ⊆ U i := by
-      obtain ⟨i, hi⟩ := Opens.mem_iSup.mp (hcov.ge (Opens.mem_top x.val))
-      obtain ⟨_, ⟨W, hW, rfl⟩, hxW, hWSU⟩ := X.isBasis_affineOpens.exists_subset_of_mem_open
-        (u := S ∩ U i) ⟨x.property, hi⟩ (hSo.inter (U i).isOpen)
-      exact ⟨i, ⟨W, hW⟩, hxW, hWSU.trans Set.inter_subset_left, hWSU.trans Set.inter_subset_right⟩
-    choose i W hxW hWS hWU using hnbhd
-    obtain ⟨s, hs⟩ := hSc.elim_finite_subcover (fun x : S ↦ ((W x).val : Set X))
-      (fun x ↦ (W x).val.isOpen) fun x hx ↦ Set.mem_iUnion.mpr ⟨⟨x, hx⟩, hxW ⟨x, hx⟩⟩
-    exact ⟨s, i, W, fun x _ ↦ hWU x, Set.Subset.antisymm hs (Set.iUnion₂_subset fun x _ ↦ hWS x)⟩
-  obtain ⟨sA, iA, WA, hAU, hAeq⟩ := hfin A hAo hAc
-  obtain ⟨sB, iB, WB, hBU, hBeq⟩ := hfin B hBo hBc
-  rw [hAeq, hBeq, Set.iUnion₂_inter]
-  refine sA.isCompact_biUnion fun a ha ↦ ?_
-  rw [Set.inter_iUnion₂]
-  refine sB.isCompact_biUnion fun b hb ↦ ?_
-  by_cases hab : iA a = iB b
-  · exact hU (iA a) _ _ (hAU a ha) (WA a).val.isOpen (WA a).property.isCompact
-      (hab ▸ hBU b hb) (WB b).val.isOpen (WB b).property.isCompact
-  · have h1 : IsCompact (((WA a).val : Set X) ∩ ((U (iA a) : Set X) ∩ U (iB b))) :=
-      hU (iA a) _ _ (hAU a ha) (WA a).val.isOpen (WA a).property.isCompact
-        Set.inter_subset_left ((U (iA a)).isOpen.inter (U (iB b)).isOpen) (hInter _ _ hab)
-    have h2 : IsCompact ((((WA a).val : Set X) ∩ ((U (iA a) : Set X) ∩ U (iB b))) ∩ (WB b).val) :=
-      hU (iB b) _ _ (Set.inter_subset_right.trans Set.inter_subset_right)
-        ((WA a).val.isOpen.inter ((U (iA a)).isOpen.inter (U (iB b)).isOpen)) h1
-        (hBU b hb) (WB b).val.isOpen (WB b).property.isCompact
-    have heq : (((WA a).val : Set X) ∩ ((U (iA a) : Set X) ∩ U (iB b))) ∩ (WB b).val =
-        ((WA a).val : Set X) ∩ (WB b).val :=
-      Set.ext fun x ↦ ⟨fun h ↦ ⟨h.1.1, h.2⟩, fun h ↦ ⟨⟨h.1, hAU a ha h.1, hBU b hb h.2⟩, h.2⟩⟩
-    rwa [heq] at h2
+  refine QuasiSeparatedSpace.of_isOpenCover (.mk hcov) (fun i S hSc hSo ↦ ?_) hU
+  -- Cover the compact open `S` by finitely many compact opens `W x`, each inside some `U (j x)`.
+  have hnbhd (x : S) : ∃ (j : ι) (W : Set X),
+      (IsOpen W ∧ IsCompact W) ∧ x.val ∈ W ∧ W ⊆ S ∩ U j := by
+    obtain ⟨j, hj⟩ := Opens.mem_iSup.mp (hcov.ge (Opens.mem_top x.val))
+    exact ⟨j, PrespectralSpace.isTopologicalBasis.exists_subset_of_mem_open
+      (⟨x.property, hj⟩ : x.val ∈ S ∩ U j) (hSo.inter (U j).isOpen)⟩
+  choose j W hW hxW hWS using hnbhd
+  obtain ⟨s, hs⟩ := hSc.elim_finite_subcover W (fun x ↦ (hW x).1)
+    fun x hx ↦ Set.mem_iUnion.mpr ⟨⟨x, hx⟩, hxW ⟨x, hx⟩⟩
+  rw [hs.antisymm (Set.iUnion₂_subset fun x _ ↦ (hWS x).trans Set.inter_subset_left),
+    Set.inter_iUnion₂]
+  refine s.isCompact_biUnion fun x _ ↦ ?_
+  have hWU : W x ⊆ U (j x) := (hWS x).trans Set.inter_subset_right
+  by_cases hij : i = j x
+  · rw [Set.inter_eq_right.mpr (hij ▸ hWU)]
+    exact (hW x).2
+  · rw [← Set.inter_eq_right.mpr hWU, ← Set.inter_assoc]
+    exact hU (j x) _ _ Set.inter_subset_right ((U i).isOpen.inter (U (j x)).isOpen)
+      (hInter i (j x) hij) hWU (hW x).1 (hW x).2
 
 /-- A scheme covered by two quasi-separated opens with quasi-compact intersection is
 quasi-separated. -/
@@ -356,8 +350,8 @@ theorem Scheme.Hom.isAffine_iff_isAffineOpen_opensRange (j : X ⟶ Y) [IsOpenImm
 /-- The inverse image under an open immersion of an open `W` is everything if and only if `W`
 contains its range. -/
 theorem Scheme.Hom.preimage_eq_top_iff_opensRange_le (j : X ⟶ Y) [IsOpenImmersion j]
-    {W : Y.Opens} : j ⁻¹ᵁ W = ⊤ ↔ j.opensRange ≤ W :=
-  (j.preimage_eq_top_iff_range_subset W).trans (by rw [← Scheme.Hom.coe_opensRange]; rfl)
+    {W : Y.Opens} : j ⁻¹ᵁ W = ⊤ ↔ j.opensRange ≤ W := by
+  rw [j.preimage_eq_top_iff_range_subset, ← Scheme.Hom.coe_opensRange, SetLike.coe_subset_coe]
 
 /-- If `T ≤ V ⊔ W` for opens `V, W ≤ T`, the inclusions of `V` and `W` into `T` cover `T`. -/
 lemma Scheme.opensRange_homOfLE_sup_eq_top {T V W : X.Opens} (hV : V ≤ T) (hW : W ≤ T)
@@ -833,13 +827,6 @@ lemma Scheme.toSpecΓ_morphismRestrict_comp_basicOpenIsoSpecAway_hom
   rw [← Spec.map_comp, ← CommRingCat.ofHom_comp, hl]
   exact (Scheme.Opens.toSpecΓ_SpecMap_presheaf_map_top (X.basicOpen s)).symm
 
-/-- The pullback `f.appLE U V e s` has empty basic open if and only if `V` is disjoint from the
-preimage of `Y.basicOpen s`. -/
-theorem Scheme.Hom.basicOpen_appLE_eq_bot_iff (f : X ⟶ Y) {U : Y.Opens} {V : X.Opens}
-    (e : V ≤ f ⁻¹ᵁ U) (s : Γ(Y, U)) :
-    X.basicOpen (f.appLE U V e s) = ⊥ ↔ Disjoint V (f ⁻¹ᵁ Y.basicOpen s) := by
-  rw [Scheme.basicOpen_appLE, disjoint_iff]
-
 /-- If the germ at `y` of a section `t` is nilpotent, then `t` is nilpotent on a neighbourhood
 of `y`, so its basic open misses that neighbourhood and `y` is not in the closure of the basic
 open of `t`. -/
@@ -1067,6 +1054,75 @@ lemma appTop_morphismRestrict_homOfLE_apply {Z S : Scheme.{u}} (q : S ⟶ Z) {U 
 
 end Sections
 
+namespace Scheme.Hom
+
+/-! ### Functions pulled back along a composite -/
+
+variable {T Y Z : Scheme.{u}}
+
+/-- Pulling a function back along `b` and then along `a` is pulling it back along any `c` equal
+to `a ≫ b`. -/
+theorem appLE_appLE_of_comp_eq {a : T ⟶ Y} {b : Y ⟶ Z} {c : T ⟶ Z}
+    (h : a ≫ b = c) {U : Z.Opens} {V : Y.Opens} {W : T.Opens} (e₁ : V ≤ b ⁻¹ᵁ U)
+    (e₂ : W ≤ a ⁻¹ᵁ V) (e₃ : W ≤ c ⁻¹ᵁ U) (r : Γ(Z, U)) :
+    a.appLE V W e₂ (b.appLE U V e₁ r) = c.appLE U W e₃ r := by
+  subst h
+  rw [← CommRingCat.comp_apply, appLE_comp_appLE]
+
+/-- Pulling a function back along `b` to all of `Y` and then along `a` is pulling it back along any
+`c` equal to `a ≫ b`. -/
+theorem appTop_appLE_of_comp_eq {a : T ⟶ Y} {b : Y ⟶ Z} {c : T ⟶ Z}
+    (h : a ≫ b = c) {U : Z.Opens} (e₁ : ⊤ ≤ b ⁻¹ᵁ U) (e₂ : ⊤ ≤ c ⁻¹ᵁ U) (r : Γ(Z, U)) :
+    a.appTop (b.appLE U ⊤ e₁ r) = c.appLE U ⊤ e₂ r :=
+  -- `appTop` is `app ⊤`, and the preimage of `⊤` is `⊤` by definition
+  (ConcreteCategory.congr_hom (appLE_eq_app a (U := ⊤)).symm _).trans
+    (appLE_appLE_of_comp_eq h _ _ _ r)
+
+/-- Applying `g.appLE U V` and then `f.appLE V ((f ≫ g) ⁻¹ᵁ U)` to a section is applying
+`(f ≫ g).app U`. -/
+theorem appLE_appLE_eq_app (f : T ⟶ Y) (g : Y ⟶ Z) {U : Z.Opens} {V : Y.Opens}
+    (e₁ : V ≤ g ⁻¹ᵁ U) (e₂ : (f ≫ g) ⁻¹ᵁ U ≤ f ⁻¹ᵁ V) (x : Γ(Z, U)) :
+    f.appLE V ((f ≫ g) ⁻¹ᵁ U) e₂ (g.appLE U V e₁ x) = (f ≫ g).app U x :=
+  (appLE_appLE_of_comp_eq rfl e₁ e₂ le_rfl x).trans (by rw [appLE_eq_app])
+
+/-- If `a ≫ b = c`, an open that `c` maps into `U` is mapped into `b⁻¹ U` by `a`. -/
+theorem le_preimage_preimage_of_comp_eq {a : T ⟶ Y} {b : Y ⟶ Z} {c : T ⟶ Z}
+    (h : a ≫ b = c) {U : Z.Opens} {W : T.Opens} (e : W ≤ c ⁻¹ᵁ U) : W ≤ a ⁻¹ᵁ (b ⁻¹ᵁ U) := by
+  rwa [← comp_preimage, h]
+
+/-- Pulling a function back along `b` and then along `a` is pulling it back along any `c` equal to
+`a ≫ b`, over every open that `c` maps into the domain of the function. -/
+theorem appLE_app_of_comp_eq {a : T ⟶ Y} {b : Y ⟶ Z} {c : T ⟶ Z}
+    (h : a ≫ b = c) {U : Z.Opens} {W : T.Opens} (e : W ≤ c ⁻¹ᵁ U) (r : Γ(Z, U)) :
+    a.appLE (b ⁻¹ᵁ U) W (le_preimage_preimage_of_comp_eq h e) (b.app U r) = c.appLE U W e r := by
+  rw [app_eq_appLE]
+  exact appLE_appLE_of_comp_eq h le_rfl _ e r
+
+/-- If `a ≫ b = c`, the pullback along `b` of a function that `c` pulls back to zero is pulled back
+to zero by `a`. -/
+theorem app_mem_ker_app_of_comp_eq {a : T ⟶ Y} {b : Y ⟶ Z} {c : T ⟶ Z}
+    (h : a ≫ b = c) {U : Z.Opens} {r : Γ(Z, U)} (hr : r ∈ RingHom.ker (c.app U).hom) :
+    b.app U r ∈ RingHom.ker (a.app (b ⁻¹ᵁ U)).hom := by
+  subst h
+  exact (ConcreteCategory.congr_hom (comp_app a b U) r).symm.trans hr
+
+/-- The restriction to a smaller open of a function that `φ` pulls back to zero is pulled back to
+zero by `φ`. -/
+theorem map_mem_ker_app (φ : Y ⟶ Z) {U U' : Z.Opens} (k : U' ⟶ U) {r : Γ(Z, U)}
+    (hr : r ∈ RingHom.ker (φ.app U).hom) :
+    Z.presheaf.map k.op r ∈ RingHom.ker (φ.app U').hom := by
+  rw [RingHom.mem_ker] at hr ⊢
+  exact (ConcreteCategory.congr_hom (φ.naturality k.op) r).trans
+    ((congrArg (Y.presheaf.map _) hr).trans (map_zero (Y.presheaf.map _).hom))
+
+/-- For an open `V` equal to `φ⁻¹ U`, the maps `φ.appLE U V` and `φ.app U` have the same kernel. -/
+theorem ker_appLE_of_eq (φ : Y ⟶ Z) {U : Z.Opens} {V : Y.Opens} (hV : V = φ ⁻¹ᵁ U) :
+    RingHom.ker (φ.appLE U V hV.le).hom = RingHom.ker (φ.app U).hom := by
+  subst hV
+  rw [app_eq_appLE]
+
+end Scheme.Hom
+
 end AlgebraicGeometry
 
 /-! ### Commutative and cartesian squares of schemes -/
@@ -1260,6 +1316,16 @@ lemma preimageSquareIso_hom_app {X X' S S' : Scheme.{u}} {f : X ⟶ S} {f' : X' 
     (preimageSquareIso h).hom.app U =
       eqToHom (congrArg op (preimage_preimage_eq_of_comp_eq h U.unop).symm) :=
   (rfl)
+
+/-- If `i` is surjective and `i ≫ b = a`, an open whose preimage under `i` lies in `a ⁻¹ᵁ V` lies in
+`b ⁻¹ᵁ V`. -/
+theorem le_preimage_of_preimage_le_of_comp_eq {X T T' : Scheme.{u}} {i : T ⟶ T'} {a : T ⟶ X}
+    {b : T' ⟶ X} (hb : i ≫ b = a) [Surjective i] {V : X.Opens} {U : T'.Opens}
+    (h : i ⁻¹ᵁ U ≤ a ⁻¹ᵁ V) : U ≤ b ⁻¹ᵁ V := by
+  intro x hx
+  obtain ⟨t, rfl⟩ := i.surjective x
+  subst hb
+  exact h hx
 
 /-- An irreducible component as an open subscheme of a scheme whose irreducible components are
 open. -/
