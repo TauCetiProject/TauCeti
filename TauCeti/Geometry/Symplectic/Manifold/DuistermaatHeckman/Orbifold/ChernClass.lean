@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.GroupAction.BasicCohomology.Borel
+public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
 public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.BasicCohomology
 import TauCeti.Geometry.Manifold.GroupAction.LocallyFree.Connection
-import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
 import TauCeti.Topology.Maps.Proper.DualBasis
 
 /-!
@@ -43,6 +43,14 @@ of dimension at least three. The rational images of the Chern classes on the Bor
 pulled back from rational first Chern classes of the reduced orbifold `P₀ ⧸ G`. The formula in terms
 of those is `borelAreaHom_gaussManinTransport_basicClass_eq_sub_rationalFirstChernClass`, in the
 namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
+
+When moreover `N` is connected and `H²(N) = 0`, the Chern numbers above are the integrals of real
+first Chern classes `c₁(χᵢ)` in the basic cohomology of `P₀`
+(`TauCeti.basicCohomology.borelFirstChernClass`), and the variation is an identity there:
+
+`T [i₁^* σ] = [i₀^* σ] - 2π ∑ᵢ tᵢ c₁(χᵢ)`
+
+(`gaussManinTransport_basicClass_eq_sub_sum_borelFirstChernClass`, in the same namespace).
 
 The connection form does not appear in the statements. It exists because the action on a level of
 regular values is locally free
@@ -219,5 +227,56 @@ theorem eq_gaussManinTransport_basicClass_iff [Nonempty N]
   refine ⟨fun ha z ↦ ha ▸ hT z, fun ha ↦
     basicCohomology.borelAreaHom_injective I G I' P₀ J' N (AddMonoidHom.ext fun z ↦ ?_)⟩
   rw [ha z, hT z]
+
+/-- **The Duistermaat–Heckman variation as an identity of reduced classes.** In the setting of
+`TauCeti.SmoothTwoForm.IsMomentMap.borelAreaHom_gaussManinTransport_basicClass`, let `N` be
+connected with `H¹(N) = H²(N) = 0`. Then the characters `χᵢ` have real first Chern classes `c₁(χᵢ)`
+in the basic cohomology of the level `P₀`, although the action on it need not be free, and
+
+`T [i₁^* σ] = [i₀^* σ] - 2π ∑ᵢ tᵢ c₁(χᵢ)`
+
+in the basic cohomology of `P₀`. -/
+theorem gaussManinTransport_basicClass_eq_sub_sum_borelFirstChernClass [ConnectedSpace N]
+    [Subsingleton (deRhamCohomology J' N 1)] [Subsingleton (deRhamCohomology J' N 2)]
+    (hσ : σ.IsClosed)
+    (hσinv : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    {ι : Type*} (s : Finset ι) (χ : ι → G →ₜ* Circle) (t : ι → ℝ)
+    (hc : (LinearMap.toContinuousLinearMap (c₁ - c₀) : E →L[ℝ] ℝ) =
+      ∑ i ∈ s, t i • (χ i).groupLieAlgebraWeight I) :
+    haveI : T2Space G := I.t2Space_of_lieGroup ∞
+    haveI : Finite κ := Module.Finite.finite_basis b
+    haveI := hμp.sigmaCompactSpace
+    haveI := hi₀.isEmbedding.t2Space
+    haveI := ContMDiffSMul.continuousSMul (I := I) (I' := J') (G := G) (M := N) ∞
+    haveI := properSMul_of_compactSpace G N
+    h.gaussManinTransport hμG b hμp hreg hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ 2
+        (h.basicClass hσ hσinv hi₁.contMDiff hi₁G fun p ↦
+          mem_singleton_iff.1 (hi₁μ.subset (mem_range_self p))) =
+      h.basicClass hσ hσinv hi₀.contMDiff hi₀G
+          (fun p ↦ mem_singleton_iff.1 (hi₀μ.subset (mem_range_self p))) -
+        (2 * π) • ∑ i ∈ s, t i • basicCohomology.borelFirstChernClass I G I' P₀ J' N
+          (fun p ↦ h.isotropy_fundamental_eq_bot_of_differential_surjective
+            (hi₀.contMDiff.mdifferentiableAt (by simp)) (hi₀G · p) <| hreg _ <|
+              mem_singleton_iff.1 (hi₀μ.subset (mem_range_self p)) ▸
+                left_mem_segment ℝ c₀ c₁) (χ i) := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have : Finite κ := Module.Finite.finite_basis b
+  have := hμp.sigmaCompactSpace
+  have := hi₀.isEmbedding.t2Space
+  have : CompactSpace P₀ :=
+    b.compactSpace_of_isInducing_of_range_eq hμp hi₀.isEmbedding.isInducing hi₀μ
+  have := ContMDiffSMul.continuousSMul (I := I) (I' := J') (G := G) (M := N) ∞
+  have := properSMul_of_compactSpace G N
+  have hfree (p : P₀) : (InfinitesimalAction.fundamental I G I' P₀).isotropy p = ⊥ :=
+    h.isotropy_fundamental_eq_bot_of_differential_surjective
+      (hi₀.contMDiff.mdifferentiableAt (by simp)) (hi₀G · p) <| hreg _ <|
+        mem_singleton_iff.1 (hi₀μ.subset (mem_range_self p)) ▸ left_mem_segment ℝ c₀ c₁
+  obtain ⟨A, hAinv, hA⟩ :=
+    TauCeti.exists_mpullback_smul_eq_mapCoeff_and_apply_fundamentalVectorField_eq_neg hfree
+  rw [h.gaussManinTransport_basicClass_of_connection hμG b hμp hreg hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ hσ
+    hσinv (Lie.coadjointRepresentation_eq_self_of_eq_sum_groupLieAlgebraWeight hc) hAinv hA,
+    basicCohomology.curvaturePairing_eq_neg_two_pi_smul_sum_borelFirstChernClass J' N hfree hAinv
+      hA s χ t hc, neg_smul, sub_eq_add_neg]
 
 end TauCeti.SmoothTwoForm.IsMomentMap
