@@ -25,6 +25,8 @@ descriptions of the elements of a direct sum `⨁ i, M i` and of its submodule `
 * `iSupIndep.directSum_toModule_injective`: the map `⨁ i, M i → N` induced by injective linear
   maps `M i → N` with independent ranges is injective; conversely, the ranges are independent when
   it is injective (`DirectSum.iSupIndep_range_of_toModule_injective`).
+* `LinearMap.injective_of_iSupIndep_map`: a linear map is injective if it is injective on the
+  members of a spanning family of submodules with independent images.
 * `DirectSum.exists_coe_eq_iff`: a family is an element of the direct sum exactly when all but
   finitely many of its members vanish.
 * `Ideal.mem_smul_top_directSum_iff`: `I • ⨁ i, M i` consists of the elements whose components lie
@@ -108,6 +110,27 @@ theorem iSupIndep.directSum_toModule_injective {R ι N : Type*} {M : ι → Type
   rw [← DirectSum.coeLinearMap_comp_lmap_rangeRestrict, LinearMap.coe_comp]
   exact hcoe.comp <| (DirectSum.lmap_injective _).2 fun i ↦
     (LinearMap.injective_rangeRestrict_iff _).2 (hf i)
+
+/-- **Injectivity on independent pieces.** Let the submodules `W i` span `M`, and let `g : M → N` be
+a linear map that is injective on every `W i`. If the images `g (W i)` are independent, then `g` is
+injective. -/
+theorem LinearMap.injective_of_iSupIndep_map {R ι M N : Type*} [Ring R] [AddCommGroup M]
+    [Module R M] [AddCommGroup N] [Module R N] (g : M →ₗ[R] N) {W : ι → Submodule R M}
+    (hW : ⨆ i, W i = ⊤) (hind : iSupIndep fun i ↦ (W i).map g) (hinj : ∀ i, Set.InjOn g (W i)) :
+    Function.Injective g := by
+  classical
+  have hs : Function.Surjective (DirectSum.toModule R ι M fun i ↦ (W i).subtype) := by
+    rw [← LinearMap.range_eq_top, DirectSum.range_toModule]
+    simpa using hW
+  have h : Function.Injective (DirectSum.toModule R ι N fun i ↦ g ∘ₗ (W i).subtype) :=
+    iSupIndep.directSum_toModule_injective
+      (by simpa only [LinearMap.range_comp, Submodule.range_subtype] using hind)
+      fun i ↦ (hinj i).injective
+  have hc : DirectSum.toModule R ι N (fun i ↦ g ∘ₗ (W i).subtype) =
+      g ∘ₗ DirectSum.toModule R ι M fun i ↦ (W i).subtype :=
+    DirectSum.linearMap_ext R fun i ↦ LinearMap.ext fun x ↦ by simp
+  rw [hc, LinearMap.coe_comp] at h
+  exact h.of_comp_right hs
 
 /-- For an ideal `I`, the submodule `I • ⨁ i, M i` consists of the elements all of whose components
 lie in `I • M i`. The version for a finite product is `Ideal.mem_smul_top_pi_iff`. -/

@@ -736,6 +736,6 @@ theorem dualCotangentMap_mem_adjointWeightSpace_iff_of_etaleKernel [Algebra.Fini
     Derivation.dualCotangentMap f.hom x ∈ Derivation.adjointWeightSpace (π.comp f.hom) α ↔
       x ∈ Derivation.adjointWeightSpace π α :=
   f.hom.dualCotangentMap_mem_adjointWeightSpace_iff_of_injective
-    (dualCotangentMap_injective_of_etaleKernel hker) π α x
+    ((algebraEtale_quotient_kernelHopfIdeal_iff_dualCotangentMap_injective f).mp hker) π α x
 
 end TauCeti.CommHopfAlgCat
