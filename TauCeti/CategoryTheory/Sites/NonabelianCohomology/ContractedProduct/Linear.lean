@@ -316,13 +316,13 @@ lemma linearContractedProduct_hom_ext {a b : P.linearContractedProduct M ⟶ F}
     (h : ∀ (U : Cᵒᵖ) (p : P.sheaf.obj.obj U) (m : M.sheaf.obj.obj U),
       a.hom.app U (contractedProductLinearEquiv p m) =
         b.hom.app U (contractedProductLinearEquiv p m)) : a = b := by
-  ext U y
-  refine twist_ext P (F := (sheafCompose J (forget (ModuleCat.{w} Λ))).obj F) fun V f p ↦ ?_
-  obtain ⟨m, hm⟩ := (contractedProductLinearEquiv p).surjective
-    ((P.linearContractedProduct M).obj.map f y)
-  refine (NatTrans.naturality_apply a.hom f y).symm.trans
-    (Eq.trans ?_ (NatTrans.naturality_apply b.hom f y))
-  rw [← hm, h]
+  refine (sheafCompose J (forget (ModuleCat.{w} Λ))).map_injective
+    (contractedProduct_hom_ext (X := M.toMulActionSheaf) ?_)
+  ext U ⟨p, m⟩
+  have hc : (P.toContractedProduct M.toMulActionSheaf).hom.app U (p, m) =
+      contractedProductLinearEquiv p m :=
+    (toContractedProduct_hom_app P M.toMulActionSheaf (p, m)).trans (cls_apply p m).symm
+  exact (congrArg (a.hom.app U) hc).trans ((h U p m).trans (congrArg (b.hom.app U) hc).symm)
 
 variable (u : ∀ ⦃U : Cᵒᵖ⦄, P.sheaf.obj.obj U → M.sheaf.obj.obj U →ₗ[Λ] F.obj.obj U)
   (hmap : ∀ ⦃U V : Cᵒᵖ⦄ (f : U ⟶ V) (p : P.sheaf.obj.obj U) (m : M.sheaf.obj.obj U),
@@ -483,16 +483,12 @@ lemma linearContractedProductTrivialIso_hom_hom_app {U : Cᵒᵖ} (g : G.obj.obj
     (m : M.sheaf.obj.obj U) :
     (linearContractedProductTrivialIso M).hom.hom.app U
       (contractedProductLinearEquiv (P := trivial G) g m) = g⁻¹ • m := by
-  let e := linearContractedProductIsoOfSection (P := trivial G) M
-    ⟨fun U ↦ (1 : G.obj.obj U), fun f ↦ map_one (G.obj.map f).hom⟩
-  -- `[1, g⁻¹ • m] = [g • 1, m] = [g, m]`.
-  have h : e.hom.hom.app U (g⁻¹ • m) = contractedProductLinearEquiv (P := trivial G) g m := by
-    refine (linearContractedProductIsoOfSection_hom_hom_app M _ _).trans
-      ((contractedProductLinearEquiv_smul (P := trivial G) g (1 : G.obj.obj U) m).symm.trans ?_)
-    exact congrArg (fun q : (trivial G).sheaf.obj.obj U ↦ contractedProductLinearEquiv q m)
-      (mul_one g)
-  exact (congrArg (e.inv.hom.app U) h.symm).trans
-    (congrArg (fun k ↦ k.hom.app U (g⁻¹ • m)) e.hom_inv_id)
+  -- `[g, m] = [g • 1, m] = [1, g⁻¹ • m]`.
+  refine (LinearEquiv.symm_apply_eq
+    (contractedProductLinearEquiv (P := trivial G) (M := M) (1 : G.obj.obj U))).2 ?_
+  refine Eq.trans ?_ (contractedProductLinearEquiv_smul (P := trivial G) g (1 : G.obj.obj U) m)
+  exact congrArg (fun q : (trivial G).sheaf.obj.obj U ↦ contractedProductLinearEquiv q m)
+    (mul_one g).symm
 
 variable (P) in
 /-- **Twisting preserves local constancy.** If the sheaf of modules `M` is locally constant with
