@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.DescentDatum
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.DescentDatum.Points
 
 /-!
 # The action space of an effective descent datum as a kernel pair
@@ -125,22 +126,9 @@ pair.** The square with sides the action `D.act : S' ×_S X ⟶ X`, `(s, x) ↦ 
 theorem isPullback_act_actionSpaceToKernelPair (D : DescentDatum p X)
     (hK : IsPullback r₁ r₂ p p) :
     IsPullback D.act (actionSpaceToKernelPair X hK) X.hom r₁ := by
-  refine IsPullback.of_isLimit' ⟨by simp⟩ (PullbackCone.IsLimit.mk _
-    (fun s ↦ pullback.lift (s.snd ≫ r₁) (pullback.lift (s.snd ≫ r₂) s.fst ?_ ≫ D.act) ?_)
-    (fun s ↦ ?_) (fun s ↦ ?_) (fun s m h₁ h₂ ↦ ?_))
-  · rw [Category.assoc, ← hK.w, ← Category.assoc, ← s.condition, Category.assoc]
-  · simp only [Category.assoc, D.act_hom_assoc, pullback.lift_fst_assoc, hK.w]
-  · -- `s₁ · (s₂ · y) = s₁ · y = π y · y = y`.
-    rw [D.lift_lift_act_comp_act]
-    convert D.lift_comp_hom_act s.fst using 2
-    exact pullback.hom_ext (by simp [s.condition]) (by simp)
-  · exact hK.hom_ext (by simp) (by simp)
-  · -- `m = (s₁, x)` with `x = π x · (s₁ · x) = s₂ · y`.
-    apply pullback.hom_ext
-    · simpa using h₂ =≫ r₁
-    · rw [pullback.lift_snd, ← D.lift_act_comp_act, ← Category.assoc]
-      congr 1
-      exact pullback.hom_ext (by simpa using h₂ =≫ r₂) (by simpa using h₁)
+  -- The action by the first coordinate transports the fibre over `r₂` to the fibre over `r₁`.
+  have h := D.isPullback_smul (isPullback_snd_actionSpaceToKernelPair hK) hK.w
+  rwa [D.smul_congr (actionSpaceToKernelPair_fst hK) rfl, ← D.act_eq_smul] at h
 
 end KernelPair
 

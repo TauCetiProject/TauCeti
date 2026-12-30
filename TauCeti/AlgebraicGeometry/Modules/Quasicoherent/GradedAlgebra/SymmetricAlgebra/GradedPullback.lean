@@ -30,9 +30,7 @@ The comparison is natural in `F` (`pullbackGradedSymmetricAlgebraNatIso`), inclu
 that are not isomorphisms. This makes it compatible with the maps of section algebras induced by
 morphisms of invertible sheaves.
 It is also compatible with composition of pullbacks
-(`pullbackComp_hom_app_comp_pullbackGradedSymmetricAlgebraIso_hom`), as is the identification of
-homogeneous components of a pullback
-(`GradedQuasicoherentAlgebra.pullbackDegreeIso_inv_app_comp_degree_map_pullbackComp_inv_app`).
+(`pullbackComp_hom_app_comp_pullbackGradedSymmetricAlgebraIso_hom`).
 
 ## Main declarations
 
@@ -310,40 +308,6 @@ section Comp
 
 variable {Z : Scheme.{u}} (h : Z ⟶ X)
 
-/-- The identification of homogeneous components of a pullback is compatible with composition:
-identifying the degree-`n` component of `(h ≫ g)^* A` with `(h ≫ g)^* Aₙ` and then with
-`h^* g^* Aₙ` agrees with first passing to `h^* g^* A` and identifying its components degree by
-degree. -/
-theorem GradedQuasicoherentAlgebra.pullbackDegreeIso_inv_app_comp_degree_map_pullbackComp_inv_app
-    (n : ℕ) (A : GradedQuasicoherentAlgebra Y) :
-    (pullbackDegreeIso (h ≫ g) n).inv.app A ≫ (degree n).map ((pullbackComp h g).inv.app A) =
-      (QuasicoherentSheaf.pullbackComp h g).inv.app _ ≫
-        (QuasicoherentSheaf.pullback h).map ((pullbackDegreeIso g n).inv.app A) ≫
-          (pullbackDegreeIso h n).inv.app _ := by
-  apply ObjectProperty.hom_ext
-  simp only [ObjectProperty.FullSubcategory.comp_hom, pullbackDegreeIso_inv_app_hom,
-    degree_map_hom, pullbackComp_inv_app_hom_hom_hom, QuasicoherentSheaf.pullbackComp_inv_app_hom,
-    QuasicoherentSheaf.pullback_map_hom]
-  -- Both sides are `Scheme.Modules.pullbackComp h g` between transports along equalities of
-  -- objects, stated partly in `Z.Modules` and partly in the unfolded sheaf category; they are
-  -- compared with the objects generalised.
-  have key {M M' : Y.Modules} (hM : M = M') {W₁ W₂ W₃ W₄ W₅ V₁ V₂ : Z.Modules}
-      {U₁ U₂ : X.Modules} (a : W₁ = W₂) (b : W₂ = W₃)
-      (c : W₃ = (Scheme.Modules.pullback (h ≫ g)).obj M)
-      (d : (Scheme.Modules.pullback h).obj ((Scheme.Modules.pullback g).obj M) = W₄)
-      (e : W₄ = W₅) (f : W₁ = (Scheme.Modules.pullback (h ≫ g)).obj M')
-      (i : (Scheme.Modules.pullback h).obj ((Scheme.Modules.pullback g).obj M') = V₁)
-      (j : V₁ = (Scheme.Modules.pullback h).obj U₁) (k : U₁ = U₂)
-      (l : (Scheme.Modules.pullback h).obj U₂ = V₂) (m : V₂ = W₅) :
-      eqToHom a ≫ eqToHom b ≫
-          (eqToHom c ≫ (Scheme.Modules.pullbackComp h g).inv.app M ≫ eqToHom d) ≫ eqToHom e =
-        (eqToHom f ≫ (Scheme.Modules.pullbackComp h g).inv.app M' ≫ eqToHom i) ≫
-          (eqToHom j ≫ (Scheme.Modules.pullback h).map (eqToHom k) ≫ eqToHom l) ≫
-            eqToHom m := by
-    subst hM k a b e m j l
-    simp
-  exact key (degree_obj_obj A n).symm _ _ _ _ _ _ _ _ _ _ _
-
 /-- The comparison `Sym (g^* F) ⟶ g^* (Sym F)` is compatible with composition: for `h : Z ⟶ X`,
 the comparison along `h ≫ g`, followed by `(h ≫ g)^* ≅ h^* g^*`, is the comparison along `h` for
 `g^* F`, followed by the pullback along `h` of the comparison along `g`, up to
@@ -389,10 +353,9 @@ theorem pullbackComp_hom_app_comp_pullbackGradedSymmetricAlgebraIso_hom :
   rw [← pullbackGradedSymmetricAlgebraIso_inv, ← pullbackGradedSymmetricAlgebraIso_inv,
     ← pullbackGradedSymmetricAlgebraIso_inv]
   simp only [Category.assoc, Iso.hom_inv_id_assoc, Iso.hom_inv_id_app, ← Functor.map_comp_assoc]
-  erw [CategoryTheory.Functor.map_id, Category.id_comp]
-  simp only [Iso.hom_inv_id_assoc, ← Functor.map_comp, Iso.hom_inv_id,
-    CategoryTheory.Functor.map_id]
-  rfl
+  dsimp only [Functor.comp_obj]
+  simp only [CategoryTheory.Functor.map_id, Category.id_comp, Iso.hom_inv_id_assoc,
+    ← Functor.map_comp, Iso.hom_inv_id]
 
 end Comp
 

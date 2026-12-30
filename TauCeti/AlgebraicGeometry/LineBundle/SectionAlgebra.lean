@@ -452,7 +452,8 @@ theorem pullback_map_sectionAlgebraBaseChangeIso_hom_comp_sectionAlgebraBaseChan
   rw [sectionAlgebraBaseChangeIso_paste_horiz_hom H₁ H₂]
   simp only [Category.assoc, ← CategoryTheory.Functor.map_comp, Iso.hom_inv_id_app,
     Iso.hom_inv_id_app_assoc]
-  erw [CategoryTheory.Functor.map_id, Category.comp_id]
+  dsimp only [Functor.comp_obj]
+  simp only [CategoryTheory.Functor.map_id, Category.comp_id]
 
 /-- **Flat base change of section algebras is compatible with gluing data.** Let
 `g' ≫ f = f' ≫ g` be a cartesian square with `g` flat, and let `e : g'^* L ≅ M`, so that
