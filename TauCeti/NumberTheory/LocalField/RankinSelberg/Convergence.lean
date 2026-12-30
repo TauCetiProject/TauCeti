@@ -121,10 +121,10 @@ variable {ρ : Representation ℂ (GL (Fin (n + 1)) F) V} [IsAdmissible ρ]
   [MeasurableSpace (GL (Fin (m + 1)) F)] [BorelSpace (GL (Fin (m + 1)) F)]
 
 /-- **Absolute convergence of the local Rankin–Selberg integrals for `m < n`.** Let `ρ` and `ρ'` be
-finitely generated admissible representations of `GLₙ(F)` and `GLₘ(F)`, with Whittaker functionals
-for the unitary characters `ψ ≠ 1` and `ψ⁻¹`. There is a half-plane, independent of the vectors and
-of `j`, on which the integral `Ψ_j(s, W, W')` converges absolutely for all Whittaker functions `W`
-of `ρ` and `W'` of `ρ'`. -/
+finitely generated admissible representations of `GLₙ(F)` and `GLₘ(F)`, with fixed Whittaker
+functionals `ℓ` and `ℓ'` for the unitary characters `ψ ≠ 1` and `ψ⁻¹`. There is a half-plane,
+independent of the vectors `v`, `v'` and of `j`, on which the integral `Ψ_j(s, W, W')` converges
+absolutely for the Whittaker functions `W` of `v` and `W'` of `v'`. -/
 theorem exists_forall_integrable_unequalRankIntegrand (hψ : ψ ≠ 1)
     (ℓ : ρ.whittakerFunctionals (Circle.toUnits.compAddChar ψ))
     (ℓ' : ρ'.whittakerFunctionals (Circle.toUnits.compAddChar ψ⁻¹))
@@ -183,10 +183,10 @@ theorem exists_forall_integrable_unequalRankIntegrand (hψ : ψ ≠ 1)
     positivity
   · exact (hW x hx).2.2
 
-/-- **Holomorphy of the local Rankin–Selberg integrals for `m < n`** on a right half-plane that does
-not depend on the Whittaker functions or on `j`. As for
+/-- **Holomorphy of the local Rankin–Selberg integrals for `m < n`** on a right half-plane that, for
+fixed Whittaker functionals `ℓ` and `ℓ'`, does not depend on the vectors `v`, `v'` or on `j`. As for
 `exists_forall_integrable_unequalRankIntegrand`, the representations are finitely generated and
-admissible, with Whittaker functionals for the unitary characters `ψ ≠ 1` and `ψ⁻¹`. -/
+admissible, and the functionals are for the unitary characters `ψ ≠ 1` and `ψ⁻¹`. -/
 theorem exists_forall_differentiableOn_unequalRankIntegral (hψ : ψ ≠ 1)
     (ℓ : ρ.whittakerFunctionals (Circle.toUnits.compAddChar ψ))
     (ℓ' : ρ'.whittakerFunctionals (Circle.toUnits.compAddChar ψ⁻¹))
@@ -210,10 +210,11 @@ variable {ρ' : Representation ℂ (GL (Fin (n + 1)) F) V'} [IsAdmissible ρ']
   [MeasurableSpace (GL (Fin (n + 1)) F)] [BorelSpace (GL (Fin (n + 1)) F)]
 
 /-- **Absolute convergence of the local Rankin–Selberg integrals for `m = n`.** Let `ρ` and `ρ'` be
-finitely generated admissible representations of `GLₙ(F)`, with Whittaker functionals for the
-unitary characters `ψ ≠ 1` and `ψ⁻¹`. There is a half-plane, independent of the vectors and of `Φ`,
-on which `Ψ(s, W, W', Φ)` converges absolutely for all Whittaker functions `W` of `ρ` and `W'` of
-`ρ'` and every continuous `Φ` with compact support, in particular every Schwartz–Bruhat function. -/
+finitely generated admissible representations of `GLₙ(F)`, with fixed Whittaker functionals `ℓ` and
+`ℓ'` for the unitary characters `ψ ≠ 1` and `ψ⁻¹`. There is a half-plane, independent of the vectors
+`v`, `v'` and of `Φ`, on which `Ψ(s, W, W', Φ)` converges absolutely for the Whittaker functions `W`
+of `v` and `W'` of `v'` and every continuous `Φ` with compact support, in particular every
+Schwartz–Bruhat function. -/
 theorem exists_forall_integrable_equalRankIntegrand (hψ : ψ ≠ 1)
     (ℓ : ρ.whittakerFunctionals (Circle.toUnits.compAddChar ψ))
     (ℓ' : ρ'.whittakerFunctionals (Circle.toUnits.compAddChar ψ⁻¹))
@@ -264,10 +265,11 @@ theorem exists_forall_integrable_equalRankIntegrand (hψ : ψ ≠ 1)
   gcongr
   exact hC _
 
-/-- **Holomorphy of the local Rankin–Selberg integrals for `m = n`** on a right half-plane that does
-not depend on the Whittaker functions or on the continuous function `Φ` with compact support. As for
-`exists_forall_integrable_equalRankIntegrand`, the representations are finitely generated and
-admissible, with Whittaker functionals for the unitary characters `ψ ≠ 1` and `ψ⁻¹`. -/
+/-- **Holomorphy of the local Rankin–Selberg integrals for `m = n`** on a right half-plane that, for
+fixed Whittaker functionals `ℓ` and `ℓ'`, does not depend on the vectors `v`, `v'` or on the
+continuous function `Φ` with compact support. As for `exists_forall_integrable_equalRankIntegrand`,
+the representations are finitely generated and admissible, and the functionals are for the unitary
+characters `ψ ≠ 1` and `ψ⁻¹`. -/
 theorem exists_forall_differentiableOn_equalRankIntegral (hψ : ψ ≠ 1)
     (ℓ : ρ.whittakerFunctionals (Circle.toUnits.compAddChar ψ))
     (ℓ' : ρ'.whittakerFunctionals (Circle.toUnits.compAddChar ψ⁻¹))
