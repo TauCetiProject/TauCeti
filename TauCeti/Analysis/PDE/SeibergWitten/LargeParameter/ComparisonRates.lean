@@ -30,7 +30,7 @@ and the real curvature form `f`, by the two integrals
 (`CovariantDerivative.IsHermitianLine.abs_integralTopForm_cutoffCurrent_wedge_add_le` on a
 Hermitian line). With `h = r^(-1/2)`, Taubes's coarse estimates make these `O(h²)` and `O(h)`.
 This file derives the two rates from the coarse estimates for the solutions of
-`TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.SolutionBounds`, in the setting of
+`TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.Bounds`, in the setting of
 `TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.DBarBound`: the reference connection `∇` is
 adapted to a smooth unit section `u` of the canonical line with `D_∇ u = 0`, `P` is the
 projection onto `ℂ u`, `α = ⟪u, χ⟫ + i ⟪J u, χ⟫`, the solution's connection is `∇' = ∇ + θ ⊗ J`,
@@ -205,8 +205,8 @@ private theorem abs_one_sub_norm_mk_sq_le (x : M) (s : V x) :
       Complex.normSq_mk]
     ring
   have hsplit := (ContinuousLinearMap.isSymmetricProjection_of_apply (hPP x) (hPadj x)
-    ).norm_sq_eq_add_norm_sq s
-  simp only [ContinuousLinearMap.coe_coe, LinearMap.sub_apply, one_apply_eq_self] at hsplit
+    ).norm_sq_eq_add_norm_sub_apply_sq s
+  simp only [ContinuousLinearMap.coe_coe] at hsplit
   rw [hα, hsplit, show 1 - ‖P x s‖ ^ 2 = 1 - (‖P x s‖ ^ 2 + ‖s - P x s‖ ^ 2) + ‖s - P x s‖ ^ 2 by
     ring]
   exact (abs_add_le _ _).trans_eq (by rw [abs_of_nonneg (sq_nonneg ‖s - P x s‖)])

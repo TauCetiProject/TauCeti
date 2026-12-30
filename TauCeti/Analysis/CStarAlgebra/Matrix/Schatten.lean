@@ -415,7 +415,7 @@ theorem norm_trace_mul_le_norm_mul_matrixLpGauge_one (b x : CStarMatrix n n ℂ)
   set T := (CStarMatrix.toEuclideanCLM (b * x)).toLinearMap
   calc ‖LinearMap.trace ℂ (EuclideanSpace ℂ n) T‖
       ≤ T.kyFanSum (Module.finrank ℂ (EuclideanSpace ℂ n)) :=
-        T.norm_trace_comp_linearIsometryEquiv_le_kyFanSum (.refl ℂ _)
+        T.norm_trace_le_kyFanSum
     _ = matrixLpGauge 1 (b * x) := by
         rw [T.kyFanSum_eq_nuclear (Submodule.finrank_le _), matrixLpGauge_one_eq_nuclear]
     _ ≤ ‖b‖ * matrixLpGauge 1 x := matrixLpGauge_mul_le_left zero_lt_one b x

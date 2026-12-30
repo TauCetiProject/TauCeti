@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Morphisms.MaximallyPFinite
-public import TauCeti.AlgebraicGeometry.Sites.Alteration.Pullback
+public import TauCeti.AlgebraicGeometry.Sites.Alteration.BaseChange
 
 /-!
 # Maximally `P`-finite morphisms of alterations
@@ -26,6 +26,10 @@ component-generic points of `(X ×_Z Y)^md` because it is finite over the generi
 Base change of the generating proper surjective coverings is what the topology of
 `ℓ′`-alterations on alt/S is built from.
 
+For the same `P`, maximal `P`-finiteness also survives flat base change `X ↦ (X ×_S S')_red` from
+alt/S to alt/S'. Up to nilpotents, the base change of `f : Y ⟶ X` is the base change of `f` along
+`(X ×_S S')_red ⟶ X`, which preserves component-generic points, so the same degree argument applies.
+
 ## Main results
 
 * `AlgebraicGeometry.Scheme.Alt.isMaximallyPFinite_iff`: maximal `P`-finiteness of a morphism of
@@ -38,11 +42,15 @@ Base change of the generating proper surjective coverings is what the topology o
   square of alt/S.
 * `AlgebraicGeometry.Scheme.Alt.exists_isPNumber_residueDegree_pullbackSnd_of_smooth`: points of
   `P`-number residue degree lift along smooth base change in alt/S.
+* `AlgebraicGeometry.Scheme.Alt.exists_isPNumber_residueDegree_baseChange_map`: points of
+  `P`-number residue degree lift along flat base change from alt/S to alt/S'.
+* `AlgebraicGeometry.Scheme.Alt.isMaximallyPFinite_baseChange_map`: flat base change from alt/S to
+  alt/S' preserves maximal `P`-finiteness.
 
 ## References
 
-* F. Orgogozo, *Topologies adaptées à l'uniformisation locale*, Exposé II, Lemma 1.2.7, in
-  *Travaux de Gabber*, Astérisque **363–364** (2014).
+* F. Orgogozo, *Topologies adaptées à l'uniformisation locale*, Exposé II, Lemma 1.2.7 and
+  2.3.4, in *Travaux de Gabber*, Astérisque **363–364** (2014).
 -/
 
 public section
@@ -68,6 +76,53 @@ theorem isMaximallyPFinite_iff {X Y : S.Alt} (f : X ⟶ Y) :
     f.hom.left.IsMaximallyPFinite P ↔ ∀ y ∈ genericPoints Y.left, y ∈ range f.hom.left →
       ∃ x ∈ genericPoints X.left, f.hom.left x = y ∧ IsPNumber P (f.hom.left.residueDegree x) :=
   ⟨fun h ↦ h.exists_isPNumber_residueDegree, fun h ↦ ⟨fun _ hx ↦ residueDegree_pos f hx, h⟩⟩
+
+section BaseChange
+
+variable {S' : Scheme.{u}} (g : S' ⟶ S) [Flat g] {X Y : S.Alt} (f : Y ⟶ X)
+
+/-- **Degrees under flat base change of alterations.** Let `g : S' ⟶ S` be flat, and suppose that
+`P` contains no prime, or every prime but at most one. If a point `y` of `Y` has `P`-number degree
+`[κ(y) : κ(f y)]` and `f y` is the image of a point `x'` of `(X ×_S S')_red`, then some point `y'`
+of `(Y ×_S S')_red` over `y` and `x'` has `P`-number degree over `x'` for the base change of `f`. -/
+theorem exists_isPNumber_residueDegree_baseChange_map
+    (hP : {q | q.Prime} ∩ P = ∅ ∨ ({q | q.Prime} \ P).Subsingleton)
+    {x' : ((Alt.baseChange g).obj X).left} {y : Y.left}
+    (h : f.hom.left y = Alt.baseChangeFst g X x') (hy : IsPNumber P (f.hom.left.residueDegree y)) :
+    ∃ y', Alt.baseChangeFst g Y y' = y ∧ ((Alt.baseChange g).map f).hom.left y' = x' ∧
+      IsPNumber P (((Alt.baseChange g).map f).hom.left.residueDegree y') := by
+  -- A point of `Y ×_X (X ×_S S')_red` of `P`-number degree lifts along the thickening from
+  -- `(Y ×_S S')_red`, which does not change residue fields.
+  obtain ⟨t, ht₁, ht₂, hdt⟩ := Scheme.Hom.exists_isPNumber_residueDegree_pullback_snd h hP hy
+  obtain ⟨y', rfl⟩ := (baseChangeMapToPullback g f).surjective t
+  refine ⟨y', ?_, ?_, ?_⟩
+  · rwa [← Scheme.Hom.comp_apply, baseChangeMapToPullback_fst] at ht₁
+  · rwa [← Scheme.Hom.comp_apply, baseChangeMapToPullback_snd] at ht₂
+  · rwa [← baseChangeMapToPullback_snd, Scheme.Hom.residueDegree_comp,
+      Scheme.Hom.residueDegree_eq_one_of_surjectiveOnStalks (baseChangeMapToPullback g f), mul_one]
+
+/-- **Flat base change of alterations.** Let `g : S' ⟶ S` be flat, and suppose that `P` contains no
+prime, or every prime but at most one. If `f : Y ⟶ X` is a maximally `P`-finite morphism of
+alt/S, then so is its base change `(Y ×_S S')_red ⟶ (X ×_S S')_red`. -/
+theorem isMaximallyPFinite_baseChange_map
+    (hP : {q | q.Prime} ∩ P = ∅ ∨ ({q | q.Prime} \ P).Subsingleton)
+    (hf : f.hom.left.IsMaximallyPFinite P) :
+    ((Alt.baseChange g).map f).hom.left.IsMaximallyPFinite P := by
+  rw [isMaximallyPFinite_iff]
+  rintro _ hx' ⟨y₀, rfl⟩
+  -- The image of the component-generic point in `X` is component-generic, and in the image of `f`.
+  have hx := (Alt.baseChangeFst g X).isMaximallyDominating_iff.mp
+    (isMaximallyDominating_baseChangeFst g X) _ hx'
+  obtain ⟨y, -, hy, hdy⟩ := hf.exists_isPNumber_residueDegree _ hx
+    ⟨Alt.baseChangeFst g Y y₀, by
+      rw [← Scheme.Hom.comp_apply, ← baseChange_map_hom_left_baseChangeFst, Scheme.Hom.comp_apply]⟩
+  obtain ⟨y', -, hy', hdy'⟩ := exists_isPNumber_residueDegree_baseChange_map g f hP hy hdy
+  -- A point over a component-generic point of `(X ×_S S')_red` is component-generic, since
+  -- the base change of `f` is finite over generic points.
+  exact ⟨y', (hom_isFiniteOverGenericPoints ((Alt.baseChange g).map f)).mem_genericPoints
+    (by rwa [hy']), hy', hdy'⟩
+
+end BaseChange
 
 variable [IsLocallyNoetherian S] {X Y Z : S.Alt} (f : X ⟶ Z) (g : Y ⟶ Z)
 

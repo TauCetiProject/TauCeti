@@ -9,7 +9,7 @@ public import Mathlib.Topology.ContinuousMap.CompactlySupported
 public import Mathlib.Topology.PartitionOfUnity
 
 /-!
-# Approximation by partitions of unity adapted to a dense set
+# Finite partitions of unity with small supports and approximation
 
 A compactly supported continuous function `f` with values in a pseudometric space with a
 distinguished zero (for instance a normed space) admits, for every
@@ -19,12 +19,17 @@ are supported where `f` is `δ`-close to the corresponding point of `S`. When th
 normed space, `f` is consequently uniformly within `δ` of the corresponding combination of those
 points.
 
+A compact pseudometric space has finite partitions of unity whose members have arbitrarily small
+supports.
+
 ## Main results
 
 * `CompactlySupportedContinuousMap.exists_partitionOfUnity_dist_lt`: the adapted finite
   partition of unity.
 * `PartitionOfUnity.norm_sub_sum_smul_le`: the uniform estimate for a partition of unity whose
   members are supported where `f` is `δ`-close to the corresponding vector.
+* `PartitionOfUnity.exists_forall_dist_lt`: finite partitions of unity with small supports on a
+  compact pseudometric space.
 -/
 
 public section
@@ -64,6 +69,17 @@ theorem PartitionOfUnity.norm_sub_sum_smul_le {E : Type*} [NormedAddCommGroup E]
       rw [← Finset.sum_mul]
       exact mul_le_of_le_one_left hδ (by
         simpa only [finsum_eq_sum_of_fintype] using ρ.sum_le_one x)
+
+/-- For every `δ > 0`, a compact pseudometric space has a partition of unity indexed by a finite set
+of points, such that the function of the index `i` vanishes at distance at least `δ` from `i`. -/
+theorem PartitionOfUnity.exists_forall_dist_lt {X : Type*} [PseudoMetricSpace X] [CompactSpace X]
+    {δ : ℝ} (hδ : 0 < δ) :
+    ∃ (s : Finset X) (ρ : PartitionOfUnity s X), ∀ i x, ρ i x ≠ 0 → dist (i : X) x < δ := by
+  obtain ⟨s, -, hs⟩ := (isCompact_univ (X := X)).elim_nhds_subcover (ball · δ)
+    fun x _ ↦ ball_mem_nhds x hδ
+  obtain ⟨ρ, hρ⟩ := PartitionOfUnity.exists_isSubordinate isClosed_univ
+    (fun i : s ↦ ball (i : X) δ) (fun _ ↦ isOpen_ball) (by simpa only [iUnion_subtype] using hs)
+  exact ⟨s, ρ, fun i x hx ↦ (dist_comm _ _).trans_lt (hρ i (subset_closure hx))⟩
 
 namespace CompactlySupportedContinuousMap
 

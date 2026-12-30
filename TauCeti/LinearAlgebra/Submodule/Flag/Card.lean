@@ -80,11 +80,10 @@ theorem card_partialFlag_le_eq_prod_gaussianBinomial (U : Submodule K V)
         uniq := fun _ ↦ Subtype.ext (Subsingleton.elim _ _) }
     rw [Nat.card_unique, Fin.prod_univ_zero]
   | succ k ih =>
-    have : Finite (Set.Iic U) := .of_equiv _ U.mapIic.toEquiv
+    have : Finite (Set.Iic U) := finite_subtype_of_le U fun _ hY ↦ hY
     -- the largest subspace of the chain, of dimension `d k`
     let Top := {Y : Submodule K V // Y ≤ U ∧ finrank K Y = d (Fin.last k).castSucc}
-    have : Finite Top :=
-      .of_injective _ (Subtype.impEmbedding _ (· ∈ Set.Iic U) fun _ hY ↦ hY.1).injective
+    have : Finite Top := finite_subtype_of_le U fun _ hY ↦ hY.1
     have : Fintype Top := .ofFinite _
     have (Y : Top) : FiniteDimensional K Y.val := finiteDimensional_of_le Y.property.1
     have (Y : Top) : Finite {W : Fin k → Submodule K V //

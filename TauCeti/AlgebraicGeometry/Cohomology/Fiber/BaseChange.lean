@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Restrict
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Fibers.BaseChange
+import TauCeti.AlgebraicGeometry.Fibers.ResidueField
 
 /-!
 # Cohomology of fibres under arbitrary base change
@@ -228,22 +229,49 @@ end AlgebraicGeometry.Scheme.Modules
 
 namespace CategoryTheory.IsPullback
 
-/-- For a quasi-compact quasi-separated morphism and a quasi-coherent module, the dimension
-of cohomology after base change to a field equals the fibre dimension at the image point. -/
+/-- **Fibre cohomology at a field-valued point.** Let `t : Spec k ⟶ S` be a point of `S` with values
+in a field, with image `s`, such that the fibre `X_s` of `π : X ⟶ S` is quasi-compact and
+quasi-separated, and let `Y = X ×_S Spec k`. If the pullback `M_s` of `M` to `X_s` is
+quasi-coherent, then the cohomology in degree `n` of the pullback of `M` to `Y`, over `k`, and
+`Hⁿ(X_s, M_s)`, over `κ(s)`, have the same finrank. This is an equality of dimensions when they are
+finite-dimensional. -/
 theorem finrank_cohomology_pullback_eq_fiberCohomologyFinrank
-    {π : X ⟶ S} [QuasiCompact π] [QuasiSeparated π]
-    {k : Type u} [Field k] {Y : Scheme.{u}} [Y.Over (Spec (.of k))]
+    {π : X ⟶ S} {k : Type u} [Field k] {Y : Scheme.{u}} [Y.Over (Spec (.of k))]
     {g : Y ⟶ X} {t : Spec (.of k) ⟶ S}
-    (H : IsPullback g (Y ↘ Spec (.of k)) π t) (M : X.Modules) [M.IsQuasicoherent]
-    (n : ℕ) (x : Spec (.of k)) :
+    (H : IsPullback g (Y ↘ Spec (.of k)) π t) (M : X.Modules) (n : ℕ) (x : Spec (.of k))
+    [CompactSpace (π.fiber (t x))] [QuasiSeparatedSpace (π.fiber (t x))]
+    [((Scheme.Modules.pullback (π.fiberι (t x))).obj M).IsQuasicoherent] :
     Module.finrank k (Cohomology ((Scheme.Modules.pullback g).obj M) n) =
       fiberCohomologyFinrank M π n (t x) := by
-  have : QuasiCompact (Y ↘ Spec (.of k)) := MorphismProperty.of_isPullback H inferInstance
-  have : QuasiSeparated (Y ↘ Spec (.of k)) := MorphismProperty.of_isPullback H inferInstance
-  have : CompactSpace Y := QuasiCompact.compactSpace_of_compactSpace (Y ↘ Spec (.of k))
-  have : QuasiSeparatedSpace Y := quasiSeparatedSpace_of_quasiSeparated (Y ↘ Spec (.of k))
-  rw [← H.fiberCohomologyFinrank_baseChange M n x]
-  exact (fiberCohomologyFinrank_eq_finrank_cohomology _ x n).symm
+  obtain rfl : x = IsLocalRing.closedPoint k := Subsingleton.elim _ _
+  -- `Y` is the base change of the fibre along the extension of `κ(s)` given by `t`.
+  obtain ⟨l, rfl, hl⟩ := H.exists_isPullback_fiberToSpecResidueField
+  let := π.fiberOverSpecResidueField (t (IsLocalRing.closedPoint k))
+  let K : Type u := S.residueField (t (IsLocalRing.closedPoint k))
+  let : Algebra K k := (S.descResidueField (Scheme.stalkClosedPointTo t)).hom.toAlgebra
+  have e : CommRingCat.ofHom (algebraMap K k) =
+      S.descResidueField (Scheme.stalkClosedPointTo t) := by
+    rw [RingHom.algebraMap_toAlgebra]
+    exact CommRingCat.ofHom_hom _
+  rw [← e] at hl
+  rw [fiberCohomologyFinrank_def,
+    ← finrank_cohomology_congr k ((pullbackComp l (π.fiberι _)).app M) n]
+  exact finrank_cohomology_pullback_eq_of_isPullback hl _ n
+
+/-- **Fibre cohomology at a field-valued point.** Let `Y` be the base change of a quasi-compact
+quasi-separated morphism `π` along `t : Spec k ⟶ S`, for a field `k`. For a quasi-coherent sheaf `M`
+on `X`, the cohomology of `M` vanishes on the fibre of `π` over the image of `t` if and only if the
+cohomology of the pullback of `M` to `Y` vanishes. -/
+theorem subsingleton_cohomology_fiber_iff_of_field
+    {π : X ⟶ S} [QuasiCompact π] [QuasiSeparated π]
+    {k : Type u} [Field k] {Y : Scheme.{u}} {g : Y ⟶ X} {q : Y ⟶ Spec (.of k)}
+    {t : Spec (.of k) ⟶ S} (H : IsPullback g q π t) (M : X.Modules) [M.IsQuasicoherent]
+    (n : ℕ) (x : Spec (.of k)) :
+    Subsingleton (Cohomology ((Scheme.Modules.pullback (π.fiberι (t x))).obj M) n) ↔
+      Subsingleton (Cohomology ((Scheme.Modules.pullback g).obj M) n) := by
+  let : Y.Over (Spec (.of k)) := ⟨q⟩
+  exact (H.subsingleton_cohomology_fiber_baseChange_iff M n x).symm.trans
+    (Scheme.Modules.subsingleton_cohomology_fiber_iff_of_field (K := k) _ x n)
 
 end CategoryTheory.IsPullback
 
@@ -357,6 +385,14 @@ abbrev SubsingletonCohomologyAtChartClosedPoints (f : X ⟶ S) (M : X.Modules)
   ∀ (I : Ideal Γ(S, U)) [I.IsMaximal],
     Subsingleton (Cohomology ((Scheme.Modules.pullback
       (f.fiberι (hU.fromSpec ⟨I, inferInstance⟩))).obj M) n)
+
+/-- Vanishing of cohomology on the fibres over the closed points of an affine open passes to
+isomorphic coefficients. -/
+theorem SubsingletonCohomologyAtChartClosedPoints.of_iso {f : X ⟶ S} {M N : X.Modules}
+    {U : S.Opens} {hU : IsAffineOpen U} {n : ℕ}
+    (h : f.SubsingletonCohomologyAtChartClosedPoints M hU n) (e : M ≅ N) :
+    f.SubsingletonCohomologyAtChartClosedPoints N hU n :=
+  fun I _ ↦ (subsingleton_cohomology_congr ((Scheme.Modules.pullback _).mapIso e) n).mp (h I)
 
 /-- The affine vanishing test is equivalent to vanishing over all points closed in the open. -/
 theorem subsingletonCohomologyAtChartClosedPoints_iff (f : X ⟶ S) (M : X.Modules)

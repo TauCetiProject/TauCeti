@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Distribution.Restriction
 public import TauCeti.Analysis.Distribution.TestFunction.LinearEquiv
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Bochner.Affine
+import TauCeti.Topology.Algebra.Module.Equiv.SMul
 
 /-!
 # Distributions under linear changes of variables
@@ -43,8 +44,13 @@ transforms under them.
 * `Distribution.compCLMOfContinuousLinearEquiv_delta`: `e^* δ_y = |det e|⁻¹ δ_{e⁻¹ y}`.
 * `Distribution.compCLMOfContinuousLinearEquiv_trans`,
   `Distribution.compCLMOfContinuousLinearEquiv_symm_apply_apply`: functoriality.
-* `Distribution.mapCLM_compCLMOfContinuousLinearEquiv`: the pullback commutes with continuous
-  linear maps of the values.
+* `Distribution.mapCLM_compCLMOfContinuousLinearEquiv`,
+  `Distribution.compCLMOfContinuousLinearEquiv_smul`: the pullback commutes with continuous
+  linear maps of the values and with scalars acting on them.
+* `Distribution.compCLMOfContinuousLinearEquiv_lineDerivOp`: `e^* (∂_v T) = ∂_{e⁻¹ v} (e^* T)`.
+* `Distribution.compCLMOfContinuousLinearEquiv_smulLeft_apply`: the pullback along the dilation
+  `x ↦ r x`, `r ≠ 0`, pairs `φ` with `T` through `|r| ^ (-d) T (φ (r⁻¹ x))`, where `d` is the
+  dimension.
 * `Distribution.complexPairing_compCLMOfContinuousLinearEquiv`: the complex-linear extension of
   `e^* T` to complex test functions is computed by the same formula.
 * `Distribution.transportCLM e h`: for a continuous linear equivalence `e : E' ≃L[ℝ] E` between
@@ -67,7 +73,7 @@ public section
 noncomputable section
 
 open Set TopologicalSpace TestFunction MeasureTheory
-open scoped Distributions
+open scoped Distributions LineDeriv
 
 namespace Distribution
 
@@ -131,6 +137,47 @@ theorem mapCLM_compCLMOfContinuousLinearEquiv {F' : Type*} [AddCommGroup F'] [Mo
       compCLMOfContinuousLinearEquiv e hVO (mapCLM A T) := by
   ext φ
   simp
+
+/-- The pullback `e^* T` commutes with multiplication by scalars acting on the values. -/
+@[simp]
+theorem compCLMOfContinuousLinearEquiv_smul {𝕜 : Type*} [Monoid 𝕜] [DistribMulAction 𝕜 F]
+    [SMulCommClass ℝ 𝕜 F] [ContinuousConstSMul 𝕜 F] (e : E ≃L[ℝ] E) (hVO : MapsTo e V Ω) (c : 𝕜)
+    (T : 𝓓'^{n}(Ω, F)) :
+    compCLMOfContinuousLinearEquiv e hVO (c • T) = c • compCLMOfContinuousLinearEquiv e hVO T := by
+  ext φ
+  simp only [compCLMOfContinuousLinearEquiv_apply, smul_apply]
+  exact smul_comm _ c _
+
+/-- The pullback `e^*` turns the derivative in the direction `v` into the derivative in the
+direction `e⁻¹ v`. -/
+theorem compCLMOfContinuousLinearEquiv_lineDerivOp (e : E ≃L[ℝ] E) (hVO : MapsTo e V Ω)
+    (T : 𝓓'(Ω, F)) (v : E) :
+    compCLMOfContinuousLinearEquiv e hVO (∂_{v} T) =
+      ∂_{e.symm v} (compCLMOfContinuousLinearEquiv e hVO T) := by
+  ext φ
+  simp
+
+/-- The pullback of a distribution along the dilation `x ↦ r x`, `r ≠ 0`, pairs a test function `φ`
+with it through `|r| ^ (-d) T (φ (r⁻¹ x))`, where `d` is the dimension. For `r = -1` this is the
+reflection of a distribution. -/
+theorem compCLMOfContinuousLinearEquiv_smulLeft_apply {r : ℝ} (hr : r ≠ 0)
+    (hVO : MapsTo (ContinuousLinearEquiv.smulLeft (Units.mk0 r hr) : E ≃L[ℝ] E) V Ω)
+    {T : 𝓓'^{n}(Ω, F)} {φ : 𝓓^{n}(V, ℝ)} {ψ : 𝓓^{n}(Ω, ℝ)} (hψ : ∀ x, ψ x = φ (r⁻¹ • x)) :
+    compCLMOfContinuousLinearEquiv (.smulLeft (Units.mk0 r hr)) hVO T φ =
+      (|r| ^ Module.finrank ℝ E)⁻¹ • T ψ := by
+  have hdet : LinearMap.det ((ContinuousLinearEquiv.smulLeft (Units.mk0 r hr) : E ≃L[ℝ] E) :
+      E →ₗ[ℝ] E) = r ^ Module.finrank ℝ E := by
+    have h : ((ContinuousLinearEquiv.smulLeft (Units.mk0 r hr) : E ≃L[ℝ] E) : E →ₗ[ℝ] E) =
+        r • LinearMap.id := by
+      ext x
+      simp [Units.smul_def]
+    rw [h, LinearMap.det_smul, LinearMap.det_id, mul_one]
+  rw [compCLMOfContinuousLinearEquiv_apply, hdet, abs_pow]
+  congr 2
+  ext x
+  rw [hψ, ContinuousLinearEquiv.transportTestFunction_apply,
+    ContinuousLinearEquiv.symm_apply_of_eq_smul fun y ↦
+      (ContinuousLinearEquiv.smulLeft_apply_apply _ y).trans (Units.smul_mk0 hr y)]
 
 end General
 

@@ -8,8 +8,8 @@ module
 -- Public: `Mathlib.RingTheory.TensorProduct.Basic` carries the `L`-algebra structure
 -- `Algebra.TensorProduct.leftAlgebra` on `L ⊗[K] A`, which occurs in both types below.
 -- `Mathlib.LinearAlgebra.TensorProduct.Opposite` carries the algebra structures on `Aᵐᵒᵖ` and
--- `(L ⊗[K] A)ᵐᵒᵖ` in the type of `baseChangeOpAlgEquiv`, and the compiler needs
--- `Algebra.TensorProduct.opAlgEquiv`, used in its body, to be public.
+-- `(L ⊗[K] A)ᵐᵒᵖ` in the types of `baseChangeOpAlgEquiv` and `AlgEquiv.baseChangeOp`, and the
+-- compiler needs `Algebra.TensorProduct.opAlgEquiv`, used in the body of the former, to be public.
 public import Mathlib.Algebra.Ring.Action.End
 public import Mathlib.LinearAlgebra.TensorProduct.Opposite
 public import Mathlib.RingTheory.TensorProduct.Basic
@@ -44,9 +44,14 @@ with passing to the opposite algebra, and composes in stages:
   acts as the tensor of its submodule inclusion.
 * `TauCeti.Algebra.TensorProduct.baseChangeTensorAlgEquiv`:
   `L ⊗[K] (A ⊗[K] B) ≃ₐ[L] (L ⊗[K] A) ⊗[L] (L ⊗[K] B)`;
+* `Algebra.TensorProduct.baseChangeTensorAlgEquiv_symm_tmul_eq_mul`: its inverse multiplies
+  the images of the two factors in `L ⊗[K] (A ⊗[K] B)`;
 * `TauCeti.Algebra.mulBaseChange`: the map
   `(L ⊗[K] A) ⊗[K] (L ⊗[K] B) →ₐ[L] L ⊗[K] (A ⊗[K] B)` multiplying the scalar factors;
 * `TauCeti.Algebra.TensorProduct.baseChangeOpAlgEquiv`: `L ⊗[K] Aᵐᵒᵖ ≃ₐ[L] (L ⊗[K] A)ᵐᵒᵖ`;
+* `AlgEquiv.baseChangeOp`: the base change `R ⊗[F] A ≃ₐ[R] (R ⊗[F] A')ᵐᵒᵖ`, `r ⊗ a ↦ r ⊗ e a`,
+  of an anti-isomorphism `e : A ≃ₐ[F] A'ᵐᵒᵖ`; the base change of an involutive anti-automorphism
+  is involutive (`AlgEquiv.baseChangeOp_unop_baseChangeOp`, `AlgEquiv.baseChangeOp_symm_apply`);
 * `TauCeti.Algebra.TensorProduct.baseChangeTowerAlgEquiv`:
   `M ⊗[L] (L ⊗[K] A) ≃ₐ[M] M ⊗[K] A` for a tower `K → L → M`.
 * `TauCeti.Algebra.TensorProduct.baseChangeTowerRightAlgEquiv`: the same tower comparison as an
@@ -235,6 +240,17 @@ theorem baseChangeTensorAlgEquiv_symm_comp_includeRight :
   refine Algebra.TensorProduct.ext' fun l b ↦ ?_
   rw [AlgHom.comp_apply, Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.one_def]
   simp
+
+/-- The inverse base change distribution sends `x ⊗ y` to the product of the images of `x` and `y`
+under the base changes of the two inclusions. Here `x` and `y` need not be pure tensors. -/
+theorem _root_.Algebra.TensorProduct.baseChangeTensorAlgEquiv_symm_tmul_eq_mul
+    (x : L ⊗[K] A) (y : L ⊗[K] B) :
+    (baseChangeTensorAlgEquiv K L A B).symm (x ⊗ₜ[L] y) =
+      Algebra.TensorProduct.map (AlgHom.id L L) Algebra.TensorProduct.includeLeft x *
+        Algebra.TensorProduct.map (AlgHom.id L L) Algebra.TensorProduct.includeRight y := by
+  rw [← baseChangeTensorAlgEquiv_symm_comp_includeLeft,
+    ← baseChangeTensorAlgEquiv_symm_comp_includeRight]
+  simp [← map_mul]
 
 /-- The distribution of scalar extension over the tensor product sends the scalar extension of
 `a ↦ a ⊗ 1` to `z ↦ z ⊗ 1`. -/
@@ -660,6 +676,63 @@ end SemilinearAction
 end Algebra.TensorProduct
 
 end TauCeti
+
+/-! ### Base change of anti-automorphisms
+
+An anti-isomorphism `e : A ≃ₐ[F] A'ᵐᵒᵖ` extends to `r ⊗ a ↦ r ⊗ e a`; this is the base change of
+`e` followed by `TauCeti.Algebra.TensorProduct.baseChangeOpAlgEquiv`, which is the case
+`e = AlgEquiv.refl`. The API is stated in Mathlib's root `AlgEquiv` namespace. -/
+
+namespace AlgEquiv
+
+open MulOpposite
+open scoped TensorProduct
+
+section General
+
+variable {F A A' : Type*} [CommSemiring F] [Semiring A] [Algebra F A] [Semiring A'] [Algebra F A']
+  (e : A ≃ₐ[F] A'ᵐᵒᵖ) (R : Type*) [CommSemiring R] [Algebra F R]
+
+/-- The **base change of an anti-isomorphism** `e : A ≃ₐ[F] A'ᵐᵒᵖ` of `F`-algebras along a
+commutative `F`-algebra `R`: the anti-isomorphism `r ⊗ a ↦ r ⊗ e a` from `R ⊗[F] A` to
+`R ⊗[F] A'`. For `A' = A` this is the base change of an anti-automorphism of `A`. -/
+noncomputable def baseChangeOp : R ⊗[F] A ≃ₐ[R] (R ⊗[F] A')ᵐᵒᵖ :=
+  (Algebra.TensorProduct.congr AlgEquiv.refl e).trans
+    (TauCeti.Algebra.TensorProduct.baseChangeOpAlgEquiv F R A')
+
+/-- The base change of an anti-isomorphism on pure tensors: `(r ⊗ a)* = r ⊗ a*`. -/
+@[simp]
+theorem baseChangeOp_tmul (r : R) (a : A) :
+    e.baseChangeOp R (r ⊗ₜ a) = MulOpposite.op (r ⊗ₜ (e a).unop) := by
+  simp [baseChangeOp]
+
+/-- The inverse of the base change of an anti-isomorphism on pure tensors. -/
+@[simp]
+theorem baseChangeOp_symm_tmul (r : R) (a : A') :
+    (e.baseChangeOp R).symm (MulOpposite.op (r ⊗ₜ a)) = r ⊗ₜ e.symm (MulOpposite.op a) := by
+  rw [AlgEquiv.symm_apply_eq, baseChangeOp_tmul, apply_symm_apply, unop_op]
+
+end General
+
+variable {F A : Type*} [CommSemiring F] [Semiring A] [Algebra F A] {e : A ≃ₐ[F] Aᵐᵒᵖ}
+  (R : Type*) [CommSemiring R] [Algebra F R]
+
+/-- The base change of an involutive anti-automorphism is involutive: `t** = t`. -/
+theorem baseChangeOp_unop_baseChangeOp (he : ∀ a, e (e a).unop = MulOpposite.op a)
+    (t : R ⊗[F] A) :
+    e.baseChangeOp R (e.baseChangeOp R t).unop = MulOpposite.op t := by
+  induction t using TensorProduct.inductionOn with
+  | add t t' ht ht' => simp only [map_add, unop_add, ht, ht', op_add]
+  | tmul r a => simp [he]
+
+/-- The inverse of the base change of an involutive anti-automorphism, read in the opposite
+algebra, is the base change itself. -/
+theorem baseChangeOp_symm_apply (he : ∀ a, e (e a).unop = MulOpposite.op a)
+    (t : (R ⊗[F] A)ᵐᵒᵖ) :
+    (e.baseChangeOp R).symm t = (e.baseChangeOp R t.unop).unop := by
+  rw [AlgEquiv.symm_apply_eq, baseChangeOp_unop_baseChangeOp R he, op_unop]
+
+end AlgEquiv
 
 namespace AlgHom
 

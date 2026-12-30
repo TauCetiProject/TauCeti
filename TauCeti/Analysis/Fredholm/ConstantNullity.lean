@@ -155,8 +155,8 @@ theorem IsFredholm.exists_stabilization_isTopCompl_range_iff (hT₀ : IsFredholm
   obtain ⟨S, hSD, hS, hSfin, q, U, hU, hx₀, hU'⟩ := hT₀.exists_stabilization_index_eq hT hD
   refine ⟨S, hSD, hSfin, q, U, hU, hx₀, fun x hx ↦ ⟨(hU' x hx).1, (hU' x hx).2.1, ?_⟩⟩
   obtain ⟨hinv, -, hindex⟩ := hU' x hx
-  rw [LinearMap.index_eq_finrank_sub, LinearMap.index_eq_finrank_sub] at hindex
-  have hS₀ := ((T x₀).range.quotientEquivOfIsCompl S hS.isCompl.symm).finrank_eq
+  rw [LinearMap.index_eq_finrank_sub,
+    LinearMap.index_eq_finrank_sub_of_isCompl _ hS.isCompl.symm] at hindex
   constructor
   · intro hSx
     have := ((T x).range.quotientEquivOfIsCompl S hSx.isCompl.symm).finrank_eq

@@ -64,7 +64,7 @@ theorem bruhatCell_demazureMul_subset (u v : T.WeylGroup) :
       rw [T.bruhatCell_mul_eq_union_of_wordLength_lt (by simp) h]
       exact Set.subset_union_right
     · rw [T.coxeterSystem.simple_demazureMul_of_not_isLeftDescent h]
-      exact T.subset_bruhatCell_mul_of_mem_simple (by simp) w
+      exact T.subset_bruhatCell_mul _ w
 
 /-- **The Demazure product is the largest element in a product of two cells**: if an element of
 `(B u B)(B v B)` lies in the cell of `w`, then `w ≤ u ⋆ v` for the Bruhat order. -/

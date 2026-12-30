@@ -53,6 +53,8 @@ trivially, the L-group is the product `G(K) × W`, by `SemidirectProduct.continu
 * `TauCeti.Langlands.LGroup.map_injective`: functoriality preserves injectivity.
 * `TauCeti.Langlands.LGroup.ker_toFiniteForm`: the kernel of the comparison with a finite form is
   the kernel of `W → Q`.
+* `TauCeti.Langlands.LGroup.finite_image_toFiniteForm_iff`: a set of elements has finite image in
+  a finite form exactly when its set of `G(K)`-coordinates is finite.
 * `TauCeti.Langlands.LGroup.continuous_toFiniteForm`: the comparison with a finite form is
   continuous if the kernel of `W → Q` is open.
 
@@ -112,6 +114,12 @@ extension this is the restriction of the L-group to the extension. -/
 def map : LGroup σ K →* LGroup σ' K :=
   SemidirectProduct.map (BialgHom.mapDomain φ.hom) f fun w ↦
     MonoidHom.ext (mapDomain_pointsAction φ (h w))
+
+/-- The definition of `map`: it is the homomorphism of semidirect products given by the homomorphism
+on points and `f`. -/
+theorem map_def : map φ f h K = SemidirectProduct.map (BialgHom.mapDomain φ.hom) f
+    (fun w ↦ MonoidHom.ext (mapDomain_pointsAction φ (h w))) :=
+  (rfl)
 
 @[simp]
 theorem map_left (x : LGroup σ K) : (map φ f h K x).left = BialgHom.mapDomain φ.hom x.left :=
@@ -211,6 +219,23 @@ theorem ker_toFiniteForm [Nontrivial K] :
     (toFiniteForm (K := K) h).ker = η.ker.map inr := by
   rw [toFiniteForm, MonoidHom.ker_comp_of_injective _ _ (ConstantGroup.semidirectPoint_injective ρ),
     ker_map_id_left]
+
+/-- A set of elements of the L-group has finite image in a finite form exactly when the set of its
+`G(K)`-coordinates is finite. So finiteness of the image does not depend on the finite form. -/
+theorem finite_image_toFiniteForm_iff {S : Set (LGroup σ K)} :
+    (toFiniteForm h '' S).Finite ↔ (SemidirectProduct.left '' S).Finite := by
+  cases subsingleton_or_nontrivial K
+  · -- Over the zero ring every group of points is trivial.
+    exact iff_of_true (Set.toFinite _) (Set.toFinite _)
+  have himage : toFiniteForm h '' S =
+      (ConstantGroup.semidirectPoint ρ K ∘ SemidirectProduct.equivProd.symm) ''
+        ((fun x : LGroup σ K ↦ (x.left, η x.right)) '' S) := by
+    rw [Set.image_image]
+    exact Set.image_congr fun x _ ↦ (toFiniteForm_apply h x).trans <|
+      congrArg _ (SemidirectProduct.ext (by simp) (by simp))
+  rw [himage, Set.finite_image_iff ((ConstantGroup.semidirectPoint_injective ρ).comp
+      SemidirectProduct.equivProd.symm.injective).injOn, ← Set.finite_image_fst_and_snd_iff,
+    and_iff_left (Set.toFinite _), Set.image_image]
 
 /-- The comparison of the L-group with a finite form is continuous if the kernel of `W → Q` is
 open. -/

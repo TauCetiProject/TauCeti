@@ -12,7 +12,6 @@ import TauCeti.AlgebraicGeometry.Descent.FiniteLocallyFreeSheaf.Fpqc
 import TauCeti.AlgebraicGeometry.Morphisms.Thickening
 import TauCeti.AlgebraicGeometry.Sites.Zariski.Pair
 import TauCeti.AlgebraicGeometry.VectorBundle.Thickening.Affine
-import TauCeti.CategoryTheory.Sites.Descent.Pair
 
 /-!
 # Lifting vector bundles on a scheme covered by two affine opens
@@ -78,24 +77,16 @@ theorem exists_lift_of_pair [Mono f] [Mono g] [Mono f'] [Mono g']
   -- Lift the transition across the nilpotent overlap and glue the resulting bundles.
   obtain ⟨e, he⟩ := pullback_mapIso_surjective_of_isNilpotent_ker r hr
     (isFiniteLocallyFree_pullback a N.property) (isFiniteLocallyFree_pullback b M.property) v
-  have hN := N.obj.isQuasicoherent_of_isFiniteLocallyFree N.property
-  have hM := M.obj.isQuasicoherent_of_isFiniteLocallyFree M.property
   have hE := E.obj.isQuasicoherent_of_isFiniteLocallyFree E.property
-  obtain ⟨⟨(P : S.Modules), hP⟩, s, t, hs⟩ :=
-    Descent.exists_glue_of_pair h hf ⟨N.obj, hN⟩ ⟨M.obj, hM⟩ e
-  have : P.IsQuasicoherent := hP
-  dsimp only at s t hs
-  refine ⟨⟨P, (isFiniteLocallyFree_iff_forall_pullback_of_mem_fpqcTopology
-    (pairArrows f g) hf P).mpr fun
-      | .left => (isFiniteLocallyFree U).prop_of_iso s.symm N.property
-      | .right => (isFiniteLocallyFree V).prop_of_iso t.symm M.property⟩, ?_⟩
-  let s' := ((Scheme.Modules.pullbackCompIsoOfCommSq hU).app P).symm ≪≫
+  obtain ⟨F, s, t, hs⟩ := exists_glue_of_pair h hf N.property M.property e
+  refine ⟨F, ?_⟩
+  let s' := ((Scheme.Modules.pullbackCompIsoOfCommSq hU).app F.obj).symm ≪≫
     (Scheme.Modules.pullback p).mapIso s ≪≫ eN
-  let t' := ((Scheme.Modules.pullbackCompIsoOfCommSq hV).app P).symm ≪≫
+  let t' := ((Scheme.Modules.pullbackCompIsoOfCommSq hV).app F.obj).symm ≪≫
     (Scheme.Modules.pullback q).mapIso t ≪≫ eM
   refine (Descent.nonempty_iso_of_pair h' hf'
-    ⟨_, Scheme.Modules.isQuasicoherent_pullback i P⟩ ⟨E.obj, hE⟩ s' t' ?_).map
-      (ObjectProperty.ι (SheafOfModules.isQuasicoherent X.ringCatSheaf)).mapIso
+    ⟨_, Scheme.Modules.isQuasicoherent_pullback i F.obj⟩ ⟨E.obj, hE⟩ s' t' ?_).map
+      (QuasicoherentSheaf.toModules X).mapIso
   -- Pull back the gluing equation. The cube and naturality of its face comparisons
   -- move it to the overlap of the original two charts.
   have hR := congrArg ((Scheme.Modules.pullback r).map) hs
@@ -106,7 +97,7 @@ theorem exists_lift_of_pair [Mono f] [Mono g] [Mono f'] [Mono g']
   simp only [Functor.comp_map] at natA natB
   simp only [s', t', Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom, Functor.map_comp,
     Category.assoc, Iso.app_inv]
-  rw [pullbackCompIsoOfCommSq_cube_comm_assoc h.toCommSq h'.toCommSq hU hV hA hB P,
+  rw [pullbackCompIsoOfCommSq_cube_comm_assoc h.toCommSq h'.toCommSq hU hV hA hB F.obj,
     ← reassoc_of% natB, ← reassoc_of% hR, ← reassoc_of% natA]
   simp [v, Category.assoc]
 

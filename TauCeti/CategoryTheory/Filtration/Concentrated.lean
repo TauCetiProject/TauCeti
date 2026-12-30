@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Filtration.Decreasing
+import Mathlib.Data.Set.Finite.Lattice
 
 /-!
 # Decreasing filtrations with concentrated graded pieces
@@ -15,7 +16,9 @@ vanishes, the steps `F^{p+1}` and `F^p` coincide
 (`CategoryTheory.FilteredObject.step_add_one_eq_of_isZero_gr`). Hence, if `F` is exhaustive and
 every `gr^p` with `p < a` vanishes, `F^a` is the whole object, and if `F` is separated and every
 `gr^p` with `p ≥ b` vanishes, `F^b` is zero; in particular an exhaustive and separated filtration
-whose graded pieces vanish outside `[a, b)` is finite.
+whose graded pieces vanish outside `[a, b)` is finite. If the graded pieces vanish outside a finite
+set, such an interval exists
+(`CategoryTheory.FilteredObject.exists_step_eq_top_and_step_eq_bot`).
 
 At the ends of the filtration the graded pieces are steps and quotients: if `F^{p+1} = 0` then
 `gr^p ≅ F^p` (`CategoryTheory.FilteredObject.grIsoOfStepEqBot`), and if `F^p` is the whole object
@@ -79,6 +82,23 @@ lemma isFinite_of_forall_isZero_gr (hE : F.IsExhaustive) (hS : F.IsSeparated) {a
     (hS.step_eq_bot_of_forall_isZero_gr fun p hp ↦ h p (Or.inr hp))
 
 variable (F)
+
+/-- An exhaustive separated filtration whose graded pieces vanish outside a finite set `s` is the
+whole object at some step `a` and zero at some step `b`, with `s` contained in `[a, b)`. -/
+theorem exists_step_eq_top_and_step_eq_bot (s : Finset ℤ)
+    (hzero : ∀ p ∉ s, IsZero ((gr p).obj F)) (hE : F.IsExhaustive) (hS : F.IsSeparated) :
+    ∃ a b, a ≤ b ∧ (∀ q ∈ s, a ≤ q ∧ q < b) ∧ F.step (op a) = ⊤ ∧ F.step (op b) = ⊥ := by
+  obtain ⟨a₀, ha₀⟩ := s.bddBelow
+  obtain ⟨b, hb⟩ := s.bddAbove
+  have ha (q : ℤ) (hq : q ∈ s) : min a₀ (b + 1) ≤ q := (min_le_left _ _).trans (ha₀ hq)
+  refine ⟨min a₀ (b + 1), b + 1, min_le_right _ _,
+    fun q hq ↦ ⟨ha q hq, Int.lt_add_one_of_le (hb hq)⟩,
+    hE.step_eq_top_of_forall_isZero_gr fun p hp ↦ hzero p fun hps ↦ ?_,
+    hS.step_eq_bot_of_forall_isZero_gr fun p hp ↦ hzero p fun hps ↦ ?_⟩
+  · have := ha p hps
+    lia
+  · have := hb hps
+    lia
 
 /-- If the step `F^{p+1}` is zero, the graded piece `gr^p` is the step `F^p`. -/
 noncomputable def grIsoOfStepEqBot (p : ℤ) (h : F.step (op (p + 1)) = ⊥) :

@@ -10,12 +10,20 @@ public import TauCeti.MeasureTheory.Measure.Doubling
 import TauCeti.MeasureTheory.Covering.DyadicCubes.SmallBoundary
 
 /-!
-# Existence of dyadic systems on spaces of homogeneous type
+# Existence of dyadic systems on doubling pseudometric measure spaces
 
-Every space of homogeneous type, that is, every pseudometric space whose σ-algebra contains the
-open sets, with a locally finite doubling measure that is positive on nonempty open sets, admits a
-dyadic system of every scale `0 < δ ≤ 1 / 7`. This is the theorem of Christ on which dyadic
-martingales, dyadic maximal functions and Calderón–Zygmund decompositions on such spaces rest.
+Every pseudometric space whose σ-algebra contains the open sets, with a locally finite doubling
+measure that is positive on nonempty open sets, admits a dyadic system of every scale
+`0 < δ ≤ 1 / 7`. Dyadic martingales, dyadic maximal functions and Calderón–Zygmund decompositions on
+such spaces rest on this theorem.
+
+This is a pseudometric analogue of results in the literature. It combines a small-boundary estimate
+as in Christ's theorem with nested partitions as in the theorem of Hytönen and Kairema; the range of
+`δ` and the values of the constants are those proved here. Christ works on spaces of homogeneous
+type in the sense of Coifman and Weiss, where the distance is only a quasi-metric:
+`d(x, y) ≤ A₀ (d(x, z) + d(z, y))` for a constant `A₀ ≥ 1`. Hytönen and Kairema also allow a
+quasi-metric; they assume a geometric doubling condition, without a measure, and their theorem has
+no small-boundary estimate. Quasi-metrics that are not pseudometrics are not covered here.
 
 The cubes are those of a net tree. Their small-boundary estimate follows from the geometric decay
 of the boundary layers, by comparing `t` with the powers of `δ ^ 2`.
@@ -43,12 +51,15 @@ namespace TauCeti
 
 open DyadicSystem.Construction DyadicSystem.Construction.NetTree
 
-/-- **Existence of a dyadic system on a space of homogeneous type** (Christ 1990, Theorem 11;
-Hytönen–Kairema 2012, Theorem 2.2). Every pseudometric space whose σ-algebra contains the open
-sets, with a locally finite doubling measure `μ` with constant `D` that is positive on nonempty open
-sets, admits for every `0 < δ ≤ 1 / 7` a `TauCeti.DyadicSystem` of scale `δ` with `c₀ = 1 / 3`,
-`C₀ = 2`, and with the small-boundary parameters `κ = log η / (2 log δ)` and `Cbd = 6 ^ κ * η⁻¹`,
-where `η = 1 - (max D 2)⁻⁴`. -/
+/-- **Existence of a dyadic system on a doubling pseudometric measure space.** Every pseudometric
+space whose σ-algebra contains the open sets, with a locally finite doubling measure `μ` with
+constant `D` that is positive on nonempty open sets, admits for every `0 < δ ≤ 1 / 7` a
+`TauCeti.DyadicSystem` of scale `δ` with `c₀ = 1 / 3`, `C₀ = 2`, and with the small-boundary
+parameters `κ = log η / (2 log δ)` and `Cbd = 6 ^ κ * η⁻¹`, where `η = 1 - (max D 2)⁻⁴`.
+
+This is a pseudometric analogue that combines a small-boundary estimate as in Christ 1990,
+Theorem 11, with nested partitions as in Hytönen–Kairema 2012, Theorem 2.2. The range of `δ` and the
+constants are those proved here. Both sources allow quasi-metrics, which are not covered here. -/
 theorem exists_dyadicSystem {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X]
     [OpensMeasurableSpace X]
     {μ : Measure X} {D : ℝ≥0} [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure]

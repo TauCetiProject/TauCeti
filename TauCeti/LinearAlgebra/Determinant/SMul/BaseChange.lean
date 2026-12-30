@@ -7,9 +7,12 @@ module
 
 public import Mathlib.LinearAlgebra.Charpoly.BaseChange
 public import Mathlib.LinearAlgebra.TensorProduct.Prod
+public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.RingTheory.TensorProduct.Free
 public import TauCeti.LinearAlgebra.Determinant.SMul
+import Mathlib.RingTheory.Finiteness.Descent
 import TauCeti.LinearAlgebra.Basis.Semilinear
+import TauCeti.RingTheory.TensorProduct.Finite
 
 /-!
 # The determinant of a commuting scalar action after base change
@@ -42,6 +45,10 @@ reflex norm of a CM type this is Milne's `N_{k,Φ} : (k ⊗_ℚ R)ˣ → (E ⊗_
 * `TauCeti.map_smulDetBaseChange_of_map_smulMatrixEntry`: an `F`-algebra homomorphism `E → E'`
   carrying the matrices of the action on `V` to those on `V'` carries the determinant on `V` to
   that on `V'`.
+* `TauCeti.smulDetBaseChange_eq_one_of_not_finite`: it is the junk value `1` if `V` is not finitely
+  generated over `E` and `R` is faithfully flat over `F`.
+* `TauCeti.algebraMap_smulDet`, `TauCeti.map_smulDetBaseChange`: the determinants `smulDet` and
+  `smulDetBaseChange` are compatible with base change of `V` along `E → E'`, for `V` free over `E`.
 * `TauCeti.smulDetBaseChange_prod`: on a product `V × W` of free modules of finite rank it is the
   product of the determinants on `V` and on `W`.
 * `TauCeti.smulDetBaseChange_eq_map_symm_of_map_smul`: twisting the action of `E` by an
@@ -106,6 +113,15 @@ noncomputable def smulDetBaseChange : k ⊗[F] R →* E ⊗[F] R :=
 theorem smulDetBaseChange_apply (a : k ⊗[F] R) :
     smulDetBaseChange F E k V R a = LinearMap.det (baseChangeSMulAlgHom F E k V R a) :=
   (rfl)
+
+variable {E V} in
+/-- **The junk value of the determinant after base change.** If `V` is not finitely generated over
+`E` and `R` is faithfully flat over `F`, then `(E ⊗_F R) ⊗_E V` is not finitely generated over
+`E ⊗_F R`, and the determinant is `1`. -/
+theorem smulDetBaseChange_eq_one_of_not_finite [Module.FaithfullyFlat F R]
+    (h : ¬Module.Finite E V) (a : k ⊗[F] R) : smulDetBaseChange F E k V R a = 1 :=
+  LinearMap.det_eq_one_of_not_module_finite
+    (fun _ ↦ h (.of_finite_tensorProduct_of_faithfullyFlat (E ⊗[F] R))) _
 
 /-- The `(i, j)` entry of the matrix of `a | V` in a basis `b` of `V` over `E`, as an `F`-linear
 map `k → E`. -/
@@ -231,6 +247,48 @@ theorem map_smulDetBaseChange_of_map_smulMatrixEntry {E' V' : Type*} [CommRing E
     ext i j
     simp [← hb, Matrix.mul_apply, Matrix.scalar_apply, Matrix.diagonal_apply,
       Algebra.TensorProduct.algebraMap_apply]
+
+attribute [local instance] baseChangeModule smulCommClass_baseChangeModule_symm in
+/-- **Compatibility of `TauCeti.smulDet` with base change of `E`.** Let `E'` be a commutative
+`E`-algebra and `V` free over `E`. The determinant over `E'` of the action of `a ∈ k`
+on `E' ⊗_E V` is the image of its determinant over `E` on `V`. -/
+theorem algebraMap_smulDet {E' : Type*} [CommRing E'] [Algebra E E'] [Module.Free E V] (a : k) :
+    haveI : SMulCommClass k E V := .symm E k V
+    algebraMap E E' (smulDet E k V a) = smulDet E' k (E' ⊗[E] V) a := by
+  have : SMulCommClass k E V := .symm E k V
+  nontriviality E'
+  rw [smulDet_apply, smulDet_apply]
+  by_cases h : Module.Finite E V
+  · rw [← LinearMap.det_baseChange, toLinearMap_baseChangeModule]
+  · rw [LinearMap.det_eq_one_of_not_module_finite h,
+      LinearMap.det_eq_one_of_not_module_finite (mt Module.Finite.of_baseChange h), map_one]
+
+attribute [local instance 100] baseChangeModule smulCommClass_baseChangeModule_symm
+  isScalarTower_baseChangeModule in
+/-- **Compatibility with base change of `E`.** Let `E'` be a commutative `E`-algebra and `V` free
+over `E`. The determinant of the action of `a ∈ k ⊗_F R` on the base change to `R` of
+`E' ⊗_E V` is the image under `E ⊗_F R → E' ⊗_F R` of its determinant on that of `V`. -/
+theorem map_smulDetBaseChange {E' : Type*} [CommRing E'] [Algebra F E'] [Algebra E E']
+    [IsScalarTower F E E'] [Module.Free E V] (a : k ⊗[F] R) :
+    haveI : SMulCommClass k E V := .symm E k V
+    Algebra.TensorProduct.map (IsScalarTower.toAlgHom F E E') (AlgHom.id F R)
+        (smulDetBaseChange F E k V R a) =
+      smulDetBaseChange F E' k (E' ⊗[E] V) R a := by
+  classical
+  have : SMulCommClass k E V := .symm E k V
+  nontriviality E' ⊗[F] R
+  have := (Algebra.TensorProduct.map (IsScalarTower.toAlgHom F E E')
+    (AlgHom.id F R)).toRingHom.domain_nontrivial
+  have := (algebraMap E' (E' ⊗[F] R)).domain_nontrivial
+  by_cases h : Module.Finite E V
+  · let b := Module.Free.chooseBasis E V
+    refine map_smulDetBaseChange_of_map_smulMatrixEntry _ b (Algebra.TensorProduct.basis E' b)
+      (fun x i j ↦ ?_) a
+    simp [LinearMap.toMatrix_apply]
+  · rw [smulDetBaseChange_apply, smulDetBaseChange_apply,
+      LinearMap.det_eq_one_of_not_module_finite (mt Module.Finite.of_baseChange h),
+      LinearMap.det_eq_one_of_not_module_finite (mt Module.Finite.of_baseChange
+        (mt Module.Finite.of_baseChange h)), map_one]
 
 /-- **The determinant after base change on a product.** For `V` and `W` free of finite rank over
 `E`, the determinant of `a ∈ k ⊗_F R` on `(E ⊗_F R) ⊗_E (V × W)` is the product of its

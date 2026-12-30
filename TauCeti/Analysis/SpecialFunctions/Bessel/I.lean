@@ -100,10 +100,10 @@ theorem besselI_def (ν x : ℝ) :
 theorem besselI_eq_rpow_mul (ν x : ℝ) :
     besselI ν x =
       (x / 2) ^ ν * (Complex.regularizedHGFun 0 {((ν + 1 : ℝ) : ℂ)} ((x / 2) ^ 2 : ℝ)).re := by
-  have hF := Complex.regularizedHGFun_zero_singleton_ofReal_im (ν + 1) ((x / 2) ^ 2)
-  rw [besselI_def, rpow_def]
-  push_cast at hF ⊢
-  rw [Complex.mul_re, hF, mul_zero, sub_zero]
+  rw [besselI_def]
+  have h := re_cpow_mul_regularizedHGFun_zero_singleton ν (ν + 1) (x / 2) ((x / 2) ^ 2)
+  push_cast at h ⊢
+  exact h
 
 /-- For `x > 0`, the regularized hypergeometric value `₀F₁(; a; x² / 4)` is
 `(x / 2) ^ (1 - a) * I_{a-1}(x)`. -/
@@ -219,17 +219,10 @@ theorem measurable_besselI : Measurable fun p : ℝ × ℝ => besselI p.1 p.2 :=
 /-- The derivative `I_ν'(x) = I_{ν+1}(x) + (ν / x) I_ν(x)` for `x ≠ 0`. -/
 theorem hasDerivAt_besselI (ν : ℝ) {x : ℝ} (hx : x ≠ 0) :
     HasDerivAt (besselI ν) (besselI (ν + 1) x + ν / x * besselI ν x) x := by
-  have hx2 : x / 2 ≠ 0 := div_ne_zero hx two_ne_zero
-  have hpow := ((hasDerivAt_id' x).div_const 2).rpow_const (p := ν) (Or.inl hx2)
-  have hF := (Complex.hasDerivAt_regularizedHGFun_zero_singleton_ofReal_re (ν + 1)
-    ((x / 2) ^ 2)).comp x (((hasDerivAt_id' x).div_const 2).pow 2)
-  refine ((hpow.mul hF).congr_of_eventuallyEq (Eventually.of_forall fun y => ?_)).congr_deriv ?_
-  · simp only [Pi.mul_apply, Function.comp_apply, Pi.pow_apply, besselI_eq_rpow_mul]
-  rw [besselI_eq_rpow_mul, besselI_eq_rpow_mul, rpow_sub_one hx2, rpow_add_one hx2]
-  simp only [Function.comp_apply, Pi.pow_apply]
-  push_cast
-  field_simp
-  ring
+  rw [add_comm]
+  simpa only [one_mul] using
+    hasDerivAt_of_eq_rpow_mul_regularizedHGFun_zero_singleton besselI 1
+      (by simpa only [one_mul] using besselI_eq_rpow_mul) ν hx
 
 /-- The derivative of the normalized Bessel function `(x / 2) ^ (-ν) I_ν(x)` at a
 nonzero argument is `(x / 2) ^ (-ν) I_{ν+1}(x)`. -/

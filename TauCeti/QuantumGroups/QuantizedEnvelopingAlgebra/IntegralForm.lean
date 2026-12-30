@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Subalgebra.MulOpposite
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ToralBinomial
 public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Binomial
 
 import TauCeti.Algebra.Algebra.Subalgebra.CodRestrictBase
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+import TauCeti.Algebra.Polynomial.Laurent.AlgebraMap
 
 /-!
 # Lusztig's integral form of the quantized enveloping algebra
@@ -45,11 +47,15 @@ generators is a module over `U_A` (`integralFormSubmodule`).
   `A → K` is injective.
 * `TauCeti.QuantizedEnvelopingAlgebra.integralFormChevalleyInvolution D K`: the Chevalley involution
   of `U_A`.
+* `TauCeti.QuantizedEnvelopingAlgebra.integralFormReverse D K`: the anti-involution `reverse` of
+  `U_A`, as an isomorphism from `U_A` to the opposite algebra.
 * `TauCeti.QuantizedEnvelopingAlgebra.integralFormSubmodule`: a generator-stable `A`-lattice as a
   `U_A`-submodule.
 
 ## Main results
 
+* `algebraMap_laurentQuantumBinomialAt_of_algebraMap_T_eq_one`: `[n choose r]` in `vᵢ` maps to
+  `n choose r` in a ring in which `v^dᵢ = 1`.
 * `isUnit_laurentQuantumBinomialAt_iff`: `[n choose r]` in `vᵢ` is a unit of `A` exactly when
   `r = 0` or `r = n`.
 * `quantumDividedPower_e_mem_integralForm`, `quantumDividedPower_f_mem_integralForm`,
@@ -66,6 +72,7 @@ generators is a module over `U_A` (`integralFormSubmodule`).
   anti-involution `reverse`; `reverse_mem_integralFormPositive_iff`,
   `reverse_mem_integralFormNegative_iff`: so are `U_A^+` and `U_A^-` under `reverse`.
 * `rescale_mem_integralForm`: `U_A` is stable under rescaling the `Eᵢ` and `Fᵢ` by units of `A`.
+* `antipodeLinearEquiv_symm_mem_integralForm`: `U_A` is stable under the inverse of the antipode.
 * `map_chevalleyInvolution_integralFormPositive`: the Chevalley involution maps `U_A^+` onto
   `U_A^-`; and `map_chevalleyInvolution_integralFormNegative`: it maps `U_A^-` onto `U_A^+`.
 * `integralFormPositiveEquivNegative`: the isomorphism `U_A^+ ≃ U_A^-` given by the Chevalley
@@ -143,8 +150,16 @@ theorem algebraMap_laurentQuantumBinomialAt (K : Type*) [Field K] [Algebra ℤ[T
     (n r : ℕ) :
     algebraMap ℤ[T;T⁻¹] K (laurentQuantumBinomialAt D i n r) =
       quantumBinomial (laurentParameter K ^ D.symmetrizer i) n r := by
-  rw [laurentQuantumBinomialAt_def, RingHom.map_laurentEval, laurentEval_laurentQuantumBinomial]
+  rw [laurentQuantumBinomialAt_def, RingHom.map_laurentEval_laurentQuantumBinomial]
   simp
+
+/-- If `v^dᵢ = 1` in a ring `R` over `ℤ[v, v⁻¹]`, for example if `v = 1`, then `[n choose r]` in
+`vᵢ` is `n choose r` in `R`. -/
+theorem algebraMap_laurentQuantumBinomialAt_of_algebraMap_T_eq_one {R : Type*} [Ring R]
+    [Algebra ℤ[T;T⁻¹] R] {i : ι} (hR : algebraMap ℤ[T;T⁻¹] R (T (D.symmetrizer i)) = 1) (n r : ℕ) :
+    algebraMap ℤ[T;T⁻¹] R (laurentQuantumBinomialAt D i n r) = n.choose r := by
+  rw [laurentQuantumBinomialAt_def, algebraMap_laurentEval_of_eq_one (by rwa [IsUnit.unit_spec]),
+    laurentEval_one_laurentQuantumBinomial]
 
 end LaurentQuantumBinomialAt
 
@@ -540,6 +555,14 @@ theorem chevalleyInvolution_mem_integralForm
   · rw [map_add]; exact add_mem hx hy
   · rw [map_mul]; exact mul_mem hx hy
 
+/-- The inverse of the antipode maps `U_A` into itself. -/
+theorem antipodeLinearEquiv_symm_mem_integralForm
+    {x : QuantizedEnvelopingAlgebra D (laurentParameter K)} (hx : x ∈ integralForm D K) :
+    (antipodeLinearEquiv D (laurentParameter K)).symm x ∈ integralForm D K := by
+  rw [antipodeLinearEquiv_symm_apply]
+  exact chevalleyInvolution_mem_integralForm
+    (antipodeLinearEquiv_mem_integralForm (chevalleyInvolution_mem_integralForm hx))
+
 variable (D K) in
 /-- The Chevalley involution of `U_A`, the restriction of the Chevalley involution of `U_v`. -/
 noncomputable def integralFormChevalleyInvolution :
@@ -591,6 +614,41 @@ theorem reverse_mem_integralForm
     exact Subalgebra.algebraMap_mem _ a
   · rw [map_add]; exact add_mem hx hy
   · rw [reverse_mul]; exact mul_mem hy hx
+
+/-- The image of `U_A` under `reverse`, as a subalgebra of the opposite algebra, is the opposite of
+`U_A`. -/
+private theorem map_reverseOpEquiv_integralForm : (integralForm D K).map
+    ((reverseOpEquiv D (laurentParameter K)).restrictScalars ℤ[T;T⁻¹]).toAlgHom =
+      (integralForm D K).op := by
+  ext x
+  constructor
+  · rintro ⟨y, hy, rfl⟩
+    exact Subalgebra.mem_op.2 (by simpa [reverse_apply] using reverse_mem_integralForm hy)
+  · exact fun hx => ⟨reverse D (laurentParameter K) x.unop, reverse_mem_integralForm hx, by
+      simp [reverse_apply]⟩
+
+variable (D K) in
+/-- The anti-involution `reverse` of `U_A`, the restriction of the one of `U_v`, as an isomorphism
+from `U_A` to the opposite algebra. -/
+noncomputable def integralFormReverse :
+    integralForm D K ≃ₐ[ℤ[T;T⁻¹]] (integralForm D K)ᵐᵒᵖ :=
+  ((((reverseOpEquiv D (laurentParameter K)).restrictScalars ℤ[T;T⁻¹]).subalgebraMap
+    (integralForm D K)).trans (Subalgebra.equivOfEq _ _ map_reverseOpEquiv_integralForm)).trans
+      (integralForm D K).mopAlgEquivOp.symm
+
+/-- The anti-involution of `U_A` is `reverse` on underlying elements. -/
+@[simp]
+theorem coe_unop_integralFormReverse (x : integralForm D K) :
+    ((integralFormReverse D K x).unop : QuantizedEnvelopingAlgebra D (laurentParameter K)) =
+      reverse D (laurentParameter K) x := by
+  rw [reverse_apply]
+  rfl
+
+/-- Applying the anti-involution `reverse` of `U_A` twice gives the identity. -/
+@[simp]
+theorem integralFormReverse_unop_integralFormReverse (x : integralForm D K) :
+    integralFormReverse D K (integralFormReverse D K x).unop = MulOpposite.op x :=
+  MulOpposite.unop_injective (Subtype.ext (by simp))
 
 /-- The anti-involution `reverse` maps `U_A^+` into itself. -/
 theorem reverse_mem_integralFormPositive

@@ -19,14 +19,19 @@ and concatenation of partial trajectories. This supplies the common iteration us
 crystal strings and path root operators. A function lowered by one along each step measures the
 lengths of the trajectories exactly when it is nonnegative and vanishes exactly where the map is
 undefined (`Option.isSome_iterate_iff_forall`). Partial maps that are inverse to each other have
-iterates that are inverse to each other (`Option.iterate_eq_some_iff_iterate_eq_some`), and the
-iterates of a map that is defined everywhere are defined everywhere (`Option.isSome_iterate`). A map
-that commutes with two partial maps commutes with their iterates (`Option.iterate_apply_eq_map`).
+iterates that are inverse to each other (`Option.iterate_eq_some_iff_iterate_eq_some`). If one only
+goes back along the steps of the other, then so do its iterates
+(`Option.iterate_eq_some_of_iterate_eq_some`). The iterates of a map that is defined everywhere are
+defined everywhere (`Option.isSome_iterate`). A map that commutes with two partial maps commutes
+with their iterates (`Option.iterate_apply_eq_map`).
 
 A property that holds at the start and passes along each step holds at the end of a trajectory
 (`Option.iterate_induction`). So a function that grows by `d` along each step grows by `n • d` along
-`n` steps (`Option.eq_add_nsmul_of_iterate_eq_some`), and a function that no step lowers is not
-lowered along a trajectory (`Option.le_of_iterate_eq_some`).
+`n` steps (`Option.eq_add_nsmul_of_iterate_eq_some`), a function that drops by `d` along each step
+drops by `n • d` along `n` steps (`Option.add_nsmul_eq_of_iterate_eq_some`), a function with values
+in the natural numbers that each step lowers drops by at least `n` along `n` steps
+(`Option.add_le_of_iterate_eq_some`), and a function that no step lowers is not lowered along a
+trajectory (`Option.le_of_iterate_eq_some`).
 
 A trajectory stops if its length is bounded above
 (`Option.exists_iterate_eq_none_of_isSome_imp_le`), and all trajectories stop if the map lowers a
@@ -95,15 +100,20 @@ theorem iterate_induction {f : α → Option α} {x : α} {p : ℕ → α → Pr
     obtain ⟨z, hz, hzy⟩ := h
     exact hs n z y hzy (ih hz)
 
+/-- If `g'` goes back along the steps of `g`, then the iterates of `g'` go back along those of
+`g`. -/
+theorem iterate_eq_some_of_iterate_eq_some {g g' : α → Option α}
+    (h : ∀ x y, g x = some y → g' y = some x) {n : ℕ} {x y : α} (hxy : iterate g n x = some y) :
+    iterate g' n y = some x :=
+  iterate_induction (p := fun n y => iterate g' n y = some x) (iterate_zero g' x)
+    (fun n y z hyz hy => by rw [iterate_succ, h y z hyz, Option.bind_some, hy]) hxy
+
 /-- If the partial maps `g` and `g'` are inverse to each other, then so are their iterates. -/
 theorem iterate_eq_some_iff_iterate_eq_some {g g' : α → Option α}
     (h : ∀ x y, g x = some y ↔ g' y = some x) {n : ℕ} {x y : α} :
-    iterate g n x = some y ↔ iterate g' n y = some x := by
-  induction n generalizing x with
-  | zero => simp [eq_comm]
-  | succ n ih =>
-    rw [iterate_succ, iterate_succ', Option.bind_eq_some_iff, Option.bind_eq_some_iff]
-    exact exists_congr fun z => by rw [ih, h, and_comm]
+    iterate g n x = some y ↔ iterate g' n y = some x :=
+  ⟨iterate_eq_some_of_iterate_eq_some fun x y => (h x y).1,
+    iterate_eq_some_of_iterate_eq_some fun x y => (h y x).2⟩
 
 /-- If a function `s` grows by `d` along each step of a partial map `g`, then it grows by `n • d`
 along `n` steps. -/
@@ -112,6 +122,22 @@ theorem eq_add_nsmul_of_iterate_eq_some {A : Type*} [AddMonoid A] {g : α → Op
     (h : iterate g n x = some y) : s y = s x + n • d :=
   iterate_induction (p := fun n y => s y = s x + n • d) (by rw [zero_nsmul, add_zero])
     (fun n y z hyz hy => by rw [hs y z hyz, hy, succ_nsmul, add_assoc]) h
+
+/-- If a function `s` drops by `d` along each step of a partial map `g`, then it drops by `n • d`
+along `n` steps. -/
+theorem add_nsmul_eq_of_iterate_eq_some {A : Type*} [AddMonoid A] {g : α → Option α} {s : α → A}
+    {d : A} (hs : ∀ x y, g x = some y → s y + d = s x) {n : ℕ} {x y : α}
+    (h : iterate g n x = some y) : s y + n • d = s x :=
+  iterate_induction (p := fun n y => s y + n • d = s x) (by rw [zero_nsmul, add_zero])
+    (fun n y z hyz hy => by rw [succ_nsmul', ← add_assoc, hs y z hyz, hy]) h
+
+/-- If each step of a partial map `g` lowers a function `s` with values in the natural numbers, then
+`s` drops by at least `n` along `n` steps. -/
+theorem add_le_of_iterate_eq_some {g : α → Option α} {s : α → ℕ}
+    (hs : ∀ x y, g x = some y → s y < s x) {n : ℕ} {x y : α} (h : iterate g n x = some y) :
+    s y + n ≤ s x :=
+  iterate_induction (p := fun n y => s y + n ≤ s x) le_rfl
+    (fun n y z hyz hy => by have := hs y z hyz; omega) h
 
 /-- If no step of a partial map `g` lowers a function `s`, then its iterates do not lower `s`. -/
 theorem le_of_iterate_eq_some {β : Type*} [Preorder β] {g : α → Option α} {s : α → β}

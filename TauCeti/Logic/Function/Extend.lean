@@ -51,6 +51,9 @@ vanish on functions having a value outside the range of the postcomposed map.
   restriction to `s ⊆ t` agree at every point of `s` and every point outside `t`.
 * `Function.extend_comp_eq_of_forall_notMem_range`: a function agreeing with the fallback off
   the range of a map is the extension of its restriction.
+* `Function.FactorsThrough.extend_restrictPreimage`: restricting an extension of `g` along `f` to a
+  set is extending the restriction of `g` to the preimage of the set, if `g` is constant on the
+  fibers of `f` over the points of the set.
 * `Function.FactorsThrough.apply_extend_eq_apply`: gluing. Functions given on blocks of
   coordinates that agree where the blocks meet glue to one function, at which every functional
   of one block takes its value at that block's function.
@@ -209,6 +212,27 @@ theorem extend_comp_eq_of_forall_notMem_range {α γ : Sort*} {β : Type*} {f : 
   · obtain ⟨a, rfl⟩ := hb
     exact FactorsThrough.extend_apply (fun _ _ h => congrArg v h) e a
   · rw [extend_apply' _ _ _ hb, hv b hb]
+
+/-- If `g` is constant on the fibers of `f` over the points of a set `t`, for instance if `f` is
+injective on `f ⁻¹' t`, then the restriction to `t` of the extension of `g` along `f` is the
+extension of the restriction of `g` to `f ⁻¹' t`, along the map from `f ⁻¹' t` to `t` induced by
+`f`. -/
+theorem FactorsThrough.extend_restrictPreimage {α β : Type*} {γ : Sort*} {f : α → β} {g : α → γ}
+    {t : Set β} (hg : FactorsThrough (fun x : f ⁻¹' t ↦ g x) (t.restrictPreimage f)) (e : β → γ) :
+    extend (t.restrictPreimage f) (fun x ↦ g x) (fun y ↦ e y) = fun y : t ↦ extend f g e y := by
+  rw [← extend_comp_eq_of_forall_notMem_range (f := t.restrictPreimage f)
+    (v := fun y : t ↦ extend f g e y) (e := fun y ↦ e y)]
+  · classical
+    congr 1
+    funext x
+    have h : ∃ a, f a = f x := ⟨x, rfl⟩
+    have hmem : h.choose ∈ f ⁻¹' t := by
+      rw [Set.mem_preimage, h.choose_spec]
+      exact x.property
+    rw [comp_apply, Set.restrictPreimage_coe, extend_def, dite_eq_left h]
+    exact hg (a := x) (b := ⟨h.choose, hmem⟩) (Subtype.ext h.choose_spec.symm)
+  · rw [Set.range_restrictPreimage]
+    exact fun y hy ↦ extend_apply' _ _ _ hy
 
 /-- Gluing along `e : κ → α` the functions `V i` given on the blocks `e '' (p ⁻¹' {i})`, which
 agree wherever two blocks meet (`fun k => V (p k) (e k)` factors through `e`; for instance, the

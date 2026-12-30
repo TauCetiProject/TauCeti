@@ -28,7 +28,7 @@ evaluates it at the two extremes of growth.
   (`TauCeti.Examples.RandomWalk.avezEntropy_eq_zero_of_integrable_abs`), even when the walk drifts
   and has positive speed. The step law
   `TauCeti.Examples.RandomWalk.invMulLogSqStep` shows that the moment condition matters.
-* On the free group of rank `k ≥ 2`, `v = log (2k - 1)` and the simple random walk has speed
+* On the free group of rank `k`, `v = log (2k - 1)` and the simple random walk has speed
   `(k - 1) / k`, so `h ≤ ((k - 1) / k) log (2k - 1)`
   (`TauCeti.Examples.RandomWalk.avezEntropy_freeWalkStep_le`).
 
@@ -66,9 +66,8 @@ private theorem lift_intGenerators_injective : Function.Injective intGenerators.
 @[simp]
 theorem wordLength_intGenerators (g : Multiplicative ℤ) :
     intGenerators.wordLength g = g.toAdd.natAbs := by
-  have h := intGenerators.wordLength_lift_of_lift_injective lift_intGenerators_injective
-    (FreeGroup.of () ^ g.toAdd)
-  simpa [FreeGroup.norm_of_zpow, ← ofAdd_zsmul] using h
+  simpa [← ofAdd_zsmul] using
+    intGenerators.wordLength_val_zpow_of_lift_injective lift_intGenerators_injective () g.toAdd
 
 /-- **Growth of the integers.** For the generator `1` of `ℤ`, the ball of radius `n` has `2n + 1`
 elements. -/
@@ -88,9 +87,9 @@ theorem avezEntropy_eq_zero_of_integrable_abs (μ : Measure (Multiplicative ℤ)
   simp [wordLength_intGenerators, Nat.cast_natAbs]
 
 /-- **The fundamental inequality for the simple random walk on a free group.** On the free group of
-rank `k = |α| ≥ 2` the speed is `(k - 1) / k` and the growth exponent is `log (2k - 1)`, so
-`h ≤ ((k - 1) / k) log (2k - 1)`. -/
-theorem avezEntropy_freeWalkStep_le {α : Type*} [Fintype α] [Nontrivial α]
+rank `k = |α|` the speed is `(k - 1) / k` and the growth exponent is `log (2k - 1)`, so
+`h ≤ ((k - 1) / k) log (2k - 1)`. The bound is `0` for `k ≤ 1`. -/
+theorem avezEntropy_freeWalkStep_le {α : Type*} [Fintype α]
     [MeasurableSpace (FreeGroup α)] [MeasurableSingletonClass (FreeGroup α)] :
     (freeWalkStep α).avezEntropy ≤
       ENNReal.ofReal ((Fintype.card α - 1) / Fintype.card α *
@@ -101,8 +100,8 @@ theorem avezEntropy_freeWalkStep_le {α : Type*} [Fintype α] [Nontrivial α]
   let P := Group.Generators.ofFreeGroupHom (MonoidHom.id (FreeGroup α)) Function.surjective_id
   have hP : P.lift = MonoidHom.id (FreeGroup α) := Group.Generators.ofFreeGroupHom_lift _ _
   have hinj : Function.Injective P.lift := hP ▸ Function.injective_id
-  have hlen (g : FreeGroup α) : P.wordLength g = g.norm := by
-    simpa [hP] using P.wordLength_lift_of_lift_injective hinj g
+  have hlen (g : FreeGroup α) : P.wordLength g = g.norm :=
+    g.wordLength_ofFreeGroupHom_id
   have h := P.avezEntropy_le_walkSpeed_mul_growthExponent (freeWalkStep α)
     (integrable_freeWalkStep _)
   simpa only [hlen, walkSpeed_freeWalkStep, P.growthExponent_of_lift_injective hinj] using h

@@ -7,21 +7,41 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.Analysis.Fourier.LargeSieve.CosecantForm
 import TauCeti.Analysis.Fourier.MeanSquare
+import TauCeti.Analysis.SpecialFunctions.Log.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
-# The exact mean-square expansion of a Dirichlet polynomial
+# The mean square of a Dirichlet polynomial
 
-The integrated square of `∑ aₙ n^(-it)` has a diagonal proportional to the integration
-length. Its off-diagonal is the difference of two Hilbert forms at the logarithmic frequencies,
-with the coefficients rotated at opposite endpoints. This is the identity in the mean-square
-argument of Montgomery and Vaughan, *Hilbert's inequality* (1974), Corollary 2.
+The integrated square of `∑ aₙ n^(-it)` over `[-T, T]` has a diagonal proportional to the
+integration length. Its off-diagonal is the difference of two Hilbert forms at the logarithmic
+frequencies, with the coefficients rotated at opposite endpoints. Since `log n` is at distance
+at least `1 / (n + 1)` from the logarithm of every other positive integer, the weighted Hilbert
+inequality bounds the off-diagonal by `3π ∑ (n + 1) |aₙ|²`, uniformly in `T`; in particular by
+`6π ∑ n |aₙ|²`. This is the mean value theorem of Montgomery and Vaughan, *Hilbert's inequality*
+(1974), Corollary 3.
+
+## Main results
+
+* `TauCeti.LSeries.ofReal_intervalIntegral_norm_sum_mul_natCast_cpow_sq`: the exact expansion of
+  the mean square into its diagonal and two Hilbert forms.
+* `TauCeti.LSeries.abs_intervalIntegral_norm_sum_mul_natCast_cpow_sq_sub_le`: the mean value
+  theorem with error at most `3π ∑ (n + 1) |aₙ|²`.
+* `TauCeti.LSeries.abs_intervalIntegral_norm_sum_mul_natCast_cpow_sq_sub_le_six_pi`: the same
+  with error at most `6π ∑ n |aₙ|²`.
+
+## References
+
+* H. L. Montgomery and R. C. Vaughan, *Hilbert's inequality*, J. London Math. Soc. (2) **8**
+  (1974), 73–82, Corollary 3 and §4.
 -/
 
 public section
 
 open Complex Finset
-open scoped ComplexConjugate
+open scoped ComplexConjugate Real
 
 namespace TauCeti.LSeries
 
@@ -44,11 +64,9 @@ theorem ofReal_intervalIntegral_norm_sum_mul_natCast_cpow_sq (s : Finset ℕ) (h
     exact_mod_cast Real.log_injOn_pos (hn m hm) (hn n hns) (neg_injective h)
   have hp (n : ℕ) (hs : n ∈ s) (t : ℝ) :
       exp (↑(ν n) * t * I) = (n : ℂ) ^ (-(t : ℂ) * I) := by
-    have hne : (n : ℂ) ≠ 0 := by exact_mod_cast (hn n hs).ne'
-    rw [cpow_def_of_ne_zero hne, ← ofReal_natCast, ← ofReal_log (hn n hs).le]
+    rw [← ofReal_neg, natCast_cpow_ofReal_mul (fun h ↦ h₀ (h ▸ hs))]
     push_cast [ν]
-    congr 1
-    ring
+    ring_nf
   have hP (t : ℝ) : (∑ n ∈ s, a n * exp (↑(ν n) * t * I)) =
       ∑ n ∈ s, a n * (n : ℂ) ^ (-(t : ℂ) * I) :=
     sum_congr rfl fun n hn' ↦ by rw [hp n hn']
@@ -62,5 +80,49 @@ theorem ofReal_intervalIntegral_norm_sum_mul_natCast_cpow_sq (s : Finset ℕ) (h
   dsimp only at h
   rw [hH T, hH (-T)] at h
   simpa only [hP, ofReal_neg, sub_neg_eq_add, ← two_mul] using h
+
+/-- **The mean value theorem for Dirichlet polynomials** of Montgomery and Vaughan. For any
+finite set `s` of positive indices and any real `T`, the integrated square of `∑ aₙ n^(-it)` over
+`[-T, T]` differs from `2T ∑ |aₙ|²` by at most `3π ∑ (n + 1) |aₙ|²`, a bound independent of `T`.
+
+This is Corollary 3 of H. L. Montgomery and R. C. Vaughan, *Hilbert's inequality*, J. London
+Math. Soc. (2) **8** (1974), 73–82, for finite sums and with an explicit constant. -/
+theorem abs_intervalIntegral_norm_sum_mul_natCast_cpow_sq_sub_le (s : Finset ℕ) (h₀ : 0 ∉ s)
+    (a : ℕ → ℂ) (T : ℝ) :
+    |(∫ t in -T..T, ‖∑ n ∈ s, a n * (n : ℂ) ^ (-(t : ℂ) * I)‖ ^ 2) -
+        2 * T * ∑ n ∈ s, ‖a n‖ ^ 2| ≤
+      3 * π * ∑ n ∈ s, ((n : ℝ) + 1) * ‖a n‖ ^ 2 := by
+  have hpos (n : ℕ) (hn : n ∈ s) : 0 < n := Nat.pos_of_ne_zero fun h ↦ h₀ (h ▸ hn)
+  have h := TauCeti.abs_intervalIntegral_norm_sum_mul_exp_sq_sub_le s a
+    (ν := fun n ↦ -Real.log n) (δ := fun n ↦ ((n : ℝ) + 1)⁻¹) (fun n _ ↦ by positivity)
+    (fun n hn m hm hnm ↦ by
+      simpa only [neg_sub_neg] using
+        Real.inv_natCast_add_one_le_abs_log_sub_log (hpos m hm) (hpos n hn) hnm.symm)
+    (-T) T
+  have hP (t : ℝ) : (∑ n ∈ s, a n * exp (↑(-Real.log n) * t * I)) =
+      ∑ n ∈ s, a n * (n : ℂ) ^ (-(t : ℂ) * I) :=
+    sum_congr rfl fun n hn ↦ by
+      rw [← ofReal_neg, natCast_cpow_ofReal_mul (hpos n hn).ne']
+      push_cast
+      ring_nf
+  simpa only [hP, sub_neg_eq_add, ← two_mul, div_inv_eq_mul, mul_comm (‖a _‖ ^ 2)] using h
+
+/-- **The mean value theorem for Dirichlet polynomials** in the form
+`|∫_{-T}^{T} |∑ aₙ n^(-it)|² dt - 2T ∑ |aₙ|²| ≤ 6π ∑ n |aₙ|²`, for any finite set `s` of positive
+indices and any real `T`. It follows from
+`TauCeti.LSeries.abs_intervalIntegral_norm_sum_mul_natCast_cpow_sq_sub_le` since `n + 1 ≤ 2n`. -/
+theorem abs_intervalIntegral_norm_sum_mul_natCast_cpow_sq_sub_le_six_pi (s : Finset ℕ)
+    (h₀ : 0 ∉ s) (a : ℕ → ℂ) (T : ℝ) :
+    |(∫ t in -T..T, ‖∑ n ∈ s, a n * (n : ℂ) ^ (-(t : ℂ) * I)‖ ^ 2) -
+        2 * T * ∑ n ∈ s, ‖a n‖ ^ 2| ≤
+      6 * π * ∑ n ∈ s, (n : ℝ) * ‖a n‖ ^ 2 := by
+  have hle : ∑ n ∈ s, ((n : ℝ) + 1) * ‖a n‖ ^ 2 ≤ 2 * ∑ n ∈ s, (n : ℝ) * ‖a n‖ ^ 2 := by
+    rw [mul_sum]
+    refine sum_le_sum fun n hn ↦ ?_
+    have h₁ : (1 : ℝ) ≤ n := by
+      exact_mod_cast Nat.one_le_iff_ne_zero.mpr fun h ↦ h₀ (h ▸ hn)
+    nlinarith [sq_nonneg ‖a n‖]
+  refine (abs_intervalIntegral_norm_sum_mul_natCast_cpow_sq_sub_le s h₀ a T).trans ?_
+  nlinarith [Real.pi_pos]
 
 end TauCeti.LSeries

@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.LivesOver
 public import TauCeti.AlgebraicTopology.Singular.Excision
 public import TauCeti.AlgebraicTopology.Singular.Triple
-public import TauCeti.Algebra.Homology.Monoidal.Homology.Kunneth.Projective
+import TauCeti.Algebra.Homology.Monoidal.Homology.Kunneth.Sequence.Left
 import TauCeti.AlgebraicTopology.Cohomology.Local.Basic
 import TauCeti.Topology.Homeomorph.Prod
 
@@ -112,7 +112,7 @@ def singularHomologyCrossRelEquiv (q : ℕ) :
       (ModuleCat.of ℤ (ULift.{0} ℤ)) (ModuleCat.of ℤ (ULift.{0} ℤ)) (d + q)) :=
     (TopCat.isIso_singularHomologyKunnethRel_iff (TopCat.of M) (TopCat.of Y) ({x}ᶜ)
       (ModuleCat.of ℤ (ULift.{0} ℤ)) (ModuleCat.of ℤ (ULift.{0} ℤ)) (d + q)).2
-      (HomologicalComplex.isIso_homologyKunneth_of_projective _ _ _)
+      (ChainComplex.isIso_homologyKunneth_of_flat_homology_left _ _ _)
   (TensorProduct.lid ℤ _).symm ≪≫ₗ
     TensorProduct.congr (o.localOrientationEquiv hd x) (LinearEquiv.refl ℤ _) ≪≫ₗ
     (asIso (GradedObject.Monoidal.ιTensorObj _ _ d q (d + q) rfl ≫

@@ -11,8 +11,11 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Coefficient
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Product
 import TauCeti.AlgebraicGeometry.AbelianVariety.Dimension.Zero
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Matrix
+import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Tower
 import TauCeti.AlgebraicGeometry.AbelianVariety.Image
-import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Dimension
+import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
+import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Criteria
+import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 import TauCeti.RingTheory.Nilpotent.Reduced
 import TauCeti.Topology.KrullDimension.Irreducible
 
@@ -45,6 +48,12 @@ factor is a closed immersion that is not an isomorphism.
 
 ## Main results
 
+* `AbelianVariety.IsSimple.of_baseChange` shows that simplicity descends along field extensions.
+* `AbelianVariety.IsSimple.baseChange_of_isAlgClosed` transfers simplicity over an algebraically
+  closed extension to every algebraic extension of the ground field.
+* `AbelianVariety.IsSimple.of_isIsogeny` shows that the source of an isogeny onto a simple
+  abelian variety is simple.
+* `AbelianVariety.IsIsogeny.isSimple_iff` gives invariance of simplicity under isogeny.
 * `AbelianVariety.IsSimple.surjective_of_ne_one`: a nonzero homomorphism into a simple abelian
   variety is surjective.
 * `AbelianVariety.IsSimple.dim_le_of_ne_one`: a simple abelian variety has dimension at most that
@@ -66,6 +75,8 @@ factor is a closed immersion that is not an isomorphism.
 
 ## References
 
+* For the reverse isogeny in `IsIsogeny.isSimple_iff` we use `IsIsogeny.exists_comp_eq_mulBy_deg`,
+  the integral quasi-inverse of Milne, *Abelian Varieties* (2008), I, Remark 8.6.
 * J. S. Milne, [*Abelian Varieties*, Chapter I, §10](https://www.jmilne.org/math/CourseNotes/AV.pdf).
   The statement that a nonzero endomorphism of a simple abelian variety is an isogeny is the first
   step of the proof that its endomorphism algebra is a division algebra.
@@ -129,6 +140,29 @@ theorem IsSimple.of_iso (hA : IsSimple A) (e : A ≅ B) : IsSimple B := by
 /-- Isomorphic abelian varieties are simple simultaneously. -/
 theorem isSimple_iff_of_iso (e : A ≅ B) : IsSimple A ↔ IsSimple B :=
   ⟨fun h ↦ h.of_iso e, fun h ↦ h.of_iso e.symm⟩
+
+variable {L : Type u} [Field L] [Algebra K L] in
+/-- Simplicity descends along every extension of the ground field. -/
+theorem IsSimple.of_baseChange (h : (A.baseChange L).IsSimple) : A.IsSimple := by
+  have hA := A.dim_baseChange L
+  refine ⟨fun hz ↦ h.dim_ne_zero (hA.trans hz), fun {B} i hi ↦ ?_⟩
+  have hB := B.dim_baseChange L
+  rcases h.dim_eq_zero_or_isIso (Hom.baseChange i L) inferInstance with hz | hiso
+  · exact .inl (hB.symm.trans hz)
+  · right
+    by_contra hn
+    have he := dim_eq_of_iso (asIso (Hom.baseChange i L))
+    exact (dim_lt_of_isClosedImmersion_of_not_isIso i hn).ne (hB.symm.trans (he.trans hA))
+
+/-- Simplicity over an algebraically closed extension implies simplicity over every
+algebraic extension of the ground field. -/
+theorem IsSimple.baseChange_of_isAlgClosed {M : Type u} [Field M] [Algebra K M] [IsAlgClosed M]
+    (h : (A.baseChange M).IsSimple) (L : Type u) [Field L] [Algebra K L]
+    [Algebra.IsAlgebraic K L] : (A.baseChange L).IsSimple := by
+  let i : L →ₐ[K] M := IsAlgClosed.lift
+  let _ := i.toAlgebra
+  have : IsScalarTower K L M := IsScalarTower.of_algHom i
+  exact (h.of_iso (A.baseChangeTowerIso L M).symm).of_baseChange
 
 /-- Every abelian variety of dimension one is simple. -/
 theorem isSimple_of_dim_eq_one (hA : A.dim = 1) : IsSimple A := by
@@ -279,6 +313,38 @@ noncomputable abbrev IsSimple.divisionRingEnd0 (hA : IsSimple A) : DivisionRing 
       rw [← Algebra.smul_def, ← smul_one_smul ℚ q a, NNRat.smul_def, mul_one]
     qsmul := (· • ·)
     qsmul_def q a := Algebra.smul_def q a }
+
+/-! ### Invariance under isogeny -/
+
+/-- The source of an isogeny onto a simple abelian variety is simple. -/
+theorem IsSimple.of_isIsogeny (h : B.IsSimple) {f : A ⟶ B} (hf : IsIsogeny f) :
+    A.IsSimple := by
+  refine ⟨hf.dim_eq ▸ h.dim_ne_zero, fun {C} i hi ↦ ?_⟩
+  by_cases hz : C.dim = 0
+  · exact .inl hz
+  right
+  -- A positive-dimensional subvariety cannot map to zero under a finite homomorphism.
+  have hne : i ≫ f ≠ 1 := by
+    intro he
+    have := hf.isFinite
+    have hfin : IsFinite (Hom.toSchemeHom (i ≫ f)) := by
+      rw [Hom.toSchemeHom_comp]
+      infer_instance
+    rw [he, Hom.toSchemeHom_one] at hfin
+    exact hz ((isFinite_toOver_hom_iff C).mp (IsFinite.of_comp _ B.zeroSection))
+  by_contra hn
+  exact (dim_lt_of_isClosedImmersion_of_not_isIso i hn).not_ge
+    (hf.dim_eq.le.trans (h.dim_le_of_ne_one hne))
+
+/-- Isogenous abelian varieties are simple simultaneously. -/
+theorem IsIsogeny.isSimple_iff {f : A ⟶ B} (hf : IsIsogeny f) :
+    A.IsSimple ↔ B.IsSimple := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.of_isIsogeny hf⟩
+  obtain ⟨g, hfg, -⟩ := hf.exists_comp_eq_mulBy_deg
+  have hcomp : IsIsogeny (f ≫ g) := by
+    rw [hfg]
+    exact isIsogeny_mulBy A (Int.natCast_ne_zero.mpr (deg_pos hf).ne')
+  exact h.of_isIsogeny ((isIsogeny_comp_iff f g hf.dim_eq.ge).mp hcomp).2
 
 /-! ### Powers are not simple -/
 

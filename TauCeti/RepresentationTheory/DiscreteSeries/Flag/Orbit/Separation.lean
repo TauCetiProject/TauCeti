@@ -45,7 +45,7 @@ private theorem mem_openFlagOrbit_of_forall_eq_zero {ε : n → ℤˣ} (o : n �
   have hmem : Unitary.toUnits u ∈ Fock.unitaryGroup ε := Fock.maxCompact_le_unitaryGroup ε
     (Fock.mem_maxCompact_iff_mem_unitaryGroup_and_mem_blockDiagonalSubalgebra.2
       ⟨u.property, Fock.mem_blockDiagonalSubalgebra_iff_apply_eq_zero.2 hu⟩)
-  simpa using coe_mul_mem_openFlagOrbit hmem (one_mem (blockTriangularGroup ℂ o))
+  simpa using coe_mem_openFlagOrbit (o := o) hmem
 
 /-- **Unitary matrices outside the open orbit.** There is `r > 0`, depending on the signs `ε` and
 the order `o`, such that every unitary matrix `u` outside the open orbit `U(ε) B` has an entry

@@ -26,14 +26,13 @@ the quotient representations there (`Representation.Equiv.quotientToInvariants`,
 restriction `Representation.Equiv.res`). Finally the orbit sums of `Y` identify the
 `I`-invariants of `k[Y]` with `k[Y/I]`.
 
-Over a field of characteristic zero, equivalent permutation representations have the same
-fixed-point counts. So if `k[X]` and `k[Y]` are equivalent, every element of `D ⧸ I` fixes as
-many `I`-orbits of `X` as of `Y`. For a finite group `D`, equivalence of the permutation
-representations is equality of the fixed-point counts of every element of `D`, so the
-statement becomes purely combinatorial: if every element of `D` fixes as many points of `X` as
-of `Y`, then every element of `D ⧸ I` fixes as many `I`-orbits of `X` as of `Y`. More strongly,
-comparing reversed characteristic polynomials via `Representation.Equiv.fullCycleType_toPerm_eq`
-shows that every element of `D ⧸ I` acts with the same full cycle type on `X/I` and on `Y/I`.
+Over any nontrivial commutative ring, equivalent permutation representations have equal
+fixed-point counts as natural numbers. So if `k[X]` and `k[Y]` are equivalent, every element of
+`D ⧸ I` fixes as many `I`-orbits of `X` as of `Y`. Applying the converse over `ℚ` gives a purely
+combinatorial statement: if each element of `D` fixes as many points of `X` as of `Y`, then each
+element of `D ⧸ I` fixes as many `I`-orbits of `X` as of `Y`. Over `ℚ`, comparing reversed
+characteristic polynomials via `Representation.Equiv.fullCycleType_toPerm_eq` also gives the same
+full cycle type on `X/I` and on `Y/I` for every element of `D ⧸ I`.
 
 The motivating instance is the arithmetic of Gassmann triples. There `D` and `I` are the
 decomposition and inertia groups of a prime in a Galois group `G`, and `X` and `Y` are the coset
@@ -53,9 +52,9 @@ The fixed-point counts on `X` and `Y` determine the full cycle type of Frobenius
 * `Representation.Equiv.coeff_ofMulActionOrbitRelQuotient`: the coefficient of the induced
   equivalence at the orbit of `y` is the coefficient at `y` of the image of the corresponding
   orbit-constant vector.
-* `TauCeti.natCard_fixedBy_orbitRelQuotient_eq_of_nonempty_equiv_ofMulAction`: in characteristic
-  zero, equivalent permutation representations of `D` have orbit spaces with equal fixed-point
-  counts under `D ⧸ I`.
+* `TauCeti.natCard_fixedBy_orbitRelQuotient_eq_of_nonempty_equiv_ofMulAction`: over a nontrivial
+  commutative ring, equivalent permutation representations of `D` have orbit spaces with equal
+  fixed-point counts under `D ⧸ I`.
 * `TauCeti.natCard_fixedBy_orbitRelQuotient_eq`: equal fixed-point counts
   on `X` and `Y` give equal fixed-point counts on the `I`-orbit spaces.
 * `TauCeti.fullCycleType_toPerm_orbitRelQuotient_eq_of_nonempty_equiv_ofMulAction`: in
@@ -119,19 +118,25 @@ end Representation.Equiv
 
 namespace TauCeti
 
+/-- **Fixed orbits of equivalent permutation representations.** Over a nontrivial commutative
+ring `k`, if the permutation representations `k[X]` and `k[Y]` of `D` are equivalent and `X` is
+finite, then for every normal subgroup `I` each element of `D ⧸ I` fixes as many `I`-orbits of
+`X` as of `Y`. -/
+theorem natCard_fixedBy_orbitRelQuotient_eq_of_nonempty_equiv_ofMulAction
+    {D X Y : Type*} [Group D] [MulAction D X] [MulAction D Y] [Finite X]
+    (k : Type*) [CommRing k] [Nontrivial k]
+    (h : Nonempty ((ofMulAction k D X).Equiv (ofMulAction k D Y)))
+    (I : Subgroup D) [I.Normal] (d : D ⧸ I) :
+    Nat.card (fixedBy (orbitRel.Quotient I X) d) =
+      Nat.card (fixedBy (orbitRel.Quotient I Y) d) := by
+  obtain ⟨e⟩ := h
+  have : Finite Y :=
+    Module.Finite.finite_basis ((MonoidAlgebra.basis Y k).map e.toLinearEquiv.symm)
+  exact natCard_fixedBy_eq_of_nonempty_equiv_ofMulAction k ⟨e.ofMulActionOrbitRelQuotient I⟩ d
+
 universe u
 
 variable {D : Type*} {X Y : Type u} [Group D] [MulAction D X] [MulAction D Y] [Finite X] [Finite Y]
-
-/-- **Fixed orbits of equivalent permutation representations.** Over a field `k` of
-characteristic zero, if the permutation representations `k[X]` and `k[Y]` of `D` are equivalent,
-then for every normal subgroup `I` each element of `D ⧸ I` fixes as many `I`-orbits of `X` as of
-`Y`. -/
-theorem natCard_fixedBy_orbitRelQuotient_eq_of_nonempty_equiv_ofMulAction (k : Type*) [Field k]
-    [CharZero k] (h : Nonempty ((ofMulAction k D X).Equiv (ofMulAction k D Y)))
-    (I : Subgroup D) [I.Normal] (d : D ⧸ I) :
-    Nat.card (fixedBy (orbitRel.Quotient I X) d) = Nat.card (fixedBy (orbitRel.Quotient I Y) d) :=
-  natCard_fixedBy_eq_of_nonempty_equiv_ofMulAction k (h.map (·.ofMulActionOrbitRelQuotient I)) d
 
 /-- **Equal fixed-point counts pass to orbit spaces.** For a group `D` acting on finite types `X`
 and `Y` such that every element of `D` fixes as many points of `X` as of `Y`, and for a

@@ -33,9 +33,12 @@ Facts about the invariants of an elliptic curve, complementing
   so adjoining it does not enlarge their algebra;
 * `WeierstrassCurve.Δ_eq_of_a₃_eq_zero_of_a₄_eq_zero`: an equation with `a₃ = a₄ = 0` has
   `Δ = -a₆ (b₂³ + 432 a₆)`, the form in which a node at the origin is studied;
+* `WeierstrassCurve.c₄_pow_three_eq_j_mul_Δ`: the relation `c₄³ = jΔ` for an elliptic curve;
 * `WeierstrassCurve.j_eq_1728_iff`: `j = 1728 ↔ c₆ = 0`, the analogue for `j = 1728` of Mathlib's
   `WeierstrassCurve.j_eq_zero_iff` (`j = 0 ↔ c₄ = 0`), together with its unreduced companion
   `WeierstrassCurve.j_eq_1728_iff'` mirroring `WeierstrassCurve.j_eq_zero_iff'`;
+* `WeierstrassCurve.baseChange_j`: the `j`-invariant of a base change is the image of the
+  `j`-invariant;
 * `WeierstrassCurve.baseChange_c₄_ne_zero` and `WeierstrassCurve.baseChange_c₆_ne_zero`: the two
   corollaries of those criteria that say `j ≠ 0` and `j ≠ 1728` survive base change along an
   injection, in the `c₄`/`c₆` form the automorphism criterion consumes.
@@ -65,9 +68,11 @@ Adapted from the FLT project (`ImperialCollegeLondon/FLT`,
 (FLT PR #1088), Apache 2.0, by Kevin Buzzard and Claude). Every result here except the cusp curve,
 `WeierstrassCurve.isElliptic_map_iff`, `WeierstrassCurve.isElliptic_iff_forall_map_evalRingHom`,
 `WeierstrassCurve.exists_forall_map_evalRingHom_eq`,
+`WeierstrassCurve.baseChange_j`,
 `WeierstrassCurve.baseChange_baseChange`, `WeierstrassCurve.Δ_eq_invOf_mul`,
 `WeierstrassCurve.adjoin_c₄_c₆_Δ_eq`, `WeierstrassCurve.Δ_eq_of_a₃_eq_zero_of_a₄_eq_zero`,
-`WeierstrassCurve.map_map_symm` and `WeierstrassCurve.map_symm_map` is adapted from that file.
+`WeierstrassCurve.c₄_pow_three_eq_j_mul_Δ`, `WeierstrassCurve.map_map_symm` and
+`WeierstrassCurve.map_symm_map` is adapted from that file.
 All adapted results are generalised from FLT's field-level statements to a commutative ring: the
 two `j`-criteria, and the base-change pair `baseChange_c₄_ne_zero` / `baseChange_c₆_ne_zero`, which
 FLT states only for a field extension.
@@ -182,6 +187,10 @@ section
 
 variable [E.IsElliptic]
 
+/-- The relation `c₄³ = jΔ` defining the `j`-invariant of an elliptic Weierstrass curve. -/
+theorem c₄_pow_three_eq_j_mul_Δ : E.c₄ ^ 3 = E.j * E.Δ := by
+  rw [j, ← coe_Δ', mul_right_comm, Units.inv_mul, one_mul]
+
 /-- `j(E) = 1728` if and only if `c₆(E)² = 0`, by the relation `1728·Δ = c₄³ - c₆²`. This is the
 analogue for `j = 1728` of `WeierstrassCurve.j_eq_zero_iff'` (`j = 0 ↔ c₄³ = 0`). -/
 theorem j_eq_1728_iff' : E.j = 1728 ↔ E.c₆ ^ 2 = 0 := by
@@ -204,6 +213,13 @@ variable {A : Type*} [CommRing A] [Algebra R A]
 `WeierstrassCurve.baseChange`. -/
 instance isElliptic_baseChange [E.IsElliptic] : (E.baseChange A).IsElliptic :=
   inferInstanceAs (E.map _).IsElliptic
+
+/-- The `j`-invariant of a base change is the image of the `j`-invariant. This is Mathlib's
+`WeierstrassCurve.map_j` in the `baseChange` spelling. -/
+@[simp]
+theorem baseChange_j [E.IsElliptic] : (E.baseChange A).j = algebraMap R A E.j :=
+  -- `baseChange` is by definition `map` along `algebraMap R A`
+  E.map_j (algebraMap R A)
 
 variable {E} in
 /-- Ellipticity is reflected by local homomorphisms of coefficient rings, for instance by

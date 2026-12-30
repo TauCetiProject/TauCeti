@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pushforward.Exactness
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pushforward.Exact
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExtensionByZero
 import TauCeti.CategoryTheory.Adjunction.Additive
 import TauCeti.Algebra.Homology.DerivedCategory.Adjunction

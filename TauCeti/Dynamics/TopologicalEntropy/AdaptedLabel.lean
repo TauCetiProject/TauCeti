@@ -8,6 +8,7 @@ module
 public import Mathlib.Dynamics.TopologicalEntropy.NetEntropy
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 import Mathlib.Dynamics.TopologicalEntropy.CoverEntropy
+import TauCeti.Dynamics.TopologicalEntropy.DynamicalDistance
 import TauCeti.Dynamics.TopologicalEntropy.NetCover
 import TauCeti.MeasureTheory.Function.MeasurableSelection
 
@@ -19,7 +20,14 @@ finitely many points `x i` and a measurable label `ℓ` with values in their ind
 fiber `ℓ ⁻¹' {i}` contains the Bowen ball `B_n(x i, r)` and lies in the Bowen ball `B_n(x i, 2 r)`
 (`TauCeti.exists_measurable_label_ball_dynEntourage`). The points form a maximal
 `(n, r)`-separated set: their Bowen balls of radius `r` are pairwise disjoint, and maximality makes
-the Bowen balls of radius `2 r` cover the space.
+the Bowen balls of radius `2 r` cover the space. Two points with the same label stay `4 r`-close for
+`n` steps (`TauCeti.dist_iterate_lt_of_label_eq`).
+
+Suppose that orbit segments staying `δ`-close are very close away from their ends, as they are for
+an expansive homeomorphism with constant `δ`. Then unions of fibers of a label whose fibers stay
+`δ`-close approximate sets in the middle of the orbit segment: for `K` compact and `U ⊇ K` open some
+union of fibers lies between `T^[m] ⁻¹' K` and `T^[m] ⁻¹' U`
+(`TauCeti.exists_forall_exists_finset_preimage_subset`).
 
 Such a partition is the adapted partition of Climenhaga and Thompson. Its atoms are squeezed
 between two Bowen balls, so masses of atoms are controlled by the Gibbs property while the atoms
@@ -90,5 +98,37 @@ theorem exists_measurable_label_ball_dynEntourage [CompactSpace X] [MeasurableSp
       have h₂ : dist w (T^[k] z) < r := (hmemU _ _).1 hw₂
       linarith [dist_triangle (T^[k] y) w (T^[k] z)]
   exact ⟨s.card, x, ℓ, hℓ, hsub, hmem⟩
+
+/-- Two points with the same label, for a label whose fibers lie in the Bowen balls
+`B_n(x i, 2 r)`, stay `4 r`-close during the times `0, …, n - 1`. -/
+theorem dist_iterate_lt_of_label_eq {ι : Type*} {r : ℝ} {n : ℕ} {x : ι → X} {ℓ : X → ι}
+    (hmem : ∀ y, y ∈ (dynEntourage T {p | dist p.1 p.2 < 2 * r} n).ball (x (ℓ y)))
+    {y z : X} (hyz : ℓ y = ℓ z) {k : ℕ} (hk : k < n) : dist (T^[k] y) (T^[k] z) < 4 * r := by
+  simp only [ball_dynEntourage_eq_setOf_forall_dist_lt, mem_ofPred_eq] at hmem
+  have hy := hmem y k hk
+  have hz := hmem z k hk
+  rw [hyz] at hy
+  linarith [dist_triangle_left (T^[k] y) (T^[k] z) (T^[k] (x (ℓ z)))]
+
+/-- **Unions of fibers between a compact and an open set.** Suppose that orbit segments that stay
+`δ`-close are very close away from their ends. Let `K` be a compact set inside an open set `U`. For
+all large `m` and all `n > 2 m`, every label with finitely many values whose fibers stay `δ`-close
+for `n` steps has a union of fibers between `T^[m] ⁻¹' K` and `T^[m] ⁻¹' U`. -/
+theorem exists_forall_exists_finset_preimage_subset {δ : ℝ}
+    (hwin : ∀ η > 0, ∃ m : ℕ, ∀ (N : ℕ) (x y : X), (∀ i < N, dist (T^[i] x) (T^[i] y) ≤ δ) →
+      ∀ i, m ≤ i → i + m < N → dist (T^[i] x) (T^[i] y) < η)
+    {K U : Set X} (hK : IsCompact K) (hU : IsOpen U) (hKU : K ⊆ U) :
+    ∃ m₀ : ℕ, ∀ m ≥ m₀, ∀ n > 2 * m, ∀ {ι : Type*} [Finite ι] (ℓ : X → ι),
+      (∀ y z, ℓ y = ℓ z → ∀ i < n, dist (T^[i] y) (T^[i] z) ≤ δ) →
+        ∃ J : Finset ι, T^[m] ⁻¹' K ⊆ ℓ ⁻¹' J ∧ ℓ ⁻¹' J ⊆ T^[m] ⁻¹' U := by
+  obtain ⟨ρ, hρ, hρU⟩ := hK.exists_thickening_subset_open hU hKU
+  obtain ⟨m₀, hm₀⟩ := hwin ρ hρ
+  refine ⟨m₀, fun m hm n hn ι _ ℓ hℓ ↦ ?_⟩
+  -- Take the fibers that meet `T^[m] ⁻¹' K`.
+  refine ⟨(toFinite (ℓ '' (T^[m] ⁻¹' K))).toFinset, ?_⟩
+  rw [Finite.coe_toFinset]
+  refine ⟨subset_preimage_image _ _, fun y hy ↦ ?_⟩
+  obtain ⟨z, hz, hzy⟩ := hy
+  exact hρU (Metric.mem_thickening_iff.2 ⟨_, hz, hm₀ n y z (hℓ y z hzy.symm) m hm (by omega)⟩)
 
 end TauCeti

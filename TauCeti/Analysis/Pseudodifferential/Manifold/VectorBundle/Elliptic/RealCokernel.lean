@@ -33,7 +33,9 @@ solution exactly when `f` is `L²`-orthogonal to `ker D'`
 finite-dimensional (`TauCeti.IsSectionElliptic.finiteDimensional_ker_of_isFormalAdjoint`). So the
 cokernel `Γ(W) ⧸ D Γ(V)` of `D` is represented by the smooth solutions of `D' v = 0`, and has
 their dimension
-(`TauCeti.IsSectionElliptic.finrank_ker_eq_finrank_quotient_range_of_isFormalAdjoint`).
+(`TauCeti.IsSectionElliptic.finrank_ker_eq_finrank_quotient_range_of_isFormalAdjoint`), so the
+index of `D` is `dim ker D - dim ker D'`
+(`TauCeti.IsSectionElliptic.index_eq_finrank_sub_of_isFormalAdjoint`).
 The kernel of `D` is finite-dimensional as well (`TauCeti.IsSectionElliptic.finiteDimensional_ker`),
 and so is its cokernel `Γ(W) ⧸ D Γ(V)` for any real elliptic `D`, with no measure, metric or formal
 adjoint (`TauCeti.IsSectionElliptic.finiteDimensional_coker`).
@@ -103,6 +105,8 @@ instances of the linear algebra of `TauCeti.LinearAlgebra.LinearMap.HodgeDecompo
   finite-dimensional.
 * `TauCeti.IsSectionElliptic.finrank_ker_eq_finrank_quotient_range_of_isFormalAdjoint`: `ker D'`
   has the dimension of the cokernel of `D`.
+* `TauCeti.IsSectionElliptic.index_eq_finrank_sub_of_isFormalAdjoint`: the index of `D` on
+  smooth sections is `dim ker D - dim ker D'`.
 * `TauCeti.IsSectionElliptic.finiteDimensional_ker`: `ker D` is finite-dimensional.
 * `TauCeti.IsSectionElliptic.finiteDimensional_coker`: `Γ(W) ⧸ D Γ(V)` is finite-dimensional.
 * `TauCeti.IsSectionElliptic.isCompl_range_ker_of_disjoint`: `Γ(W) = D Γ(V) ⊕ ker D'` when only
@@ -329,6 +333,18 @@ theorem finrank_ker_eq_finrank_quotient_range_of_isFormalAdjoint
       Module.finrank ℝ (Cₛ^∞⟮I₀; G, W⟯ ⧸ LinearMap.range D) :=
   (Submodule.quotientEquivOfIsCompl _ _
     (isCompl_range_ker_of_isFormalAdjoint hμ hD hDe hDD')).finrank_eq.symm
+
+/-- **The index of a real elliptic operator is `dim ker D - dim ker D'`.** Under the hypotheses of
+`TauCeti.IsSectionElliptic.isCompl_range_ker_of_isFormalAdjoint`, the index of `D` on smooth
+sections (`LinearMap.index`) is the dimension of its kernel minus that of the kernel of its formal
+adjoint `D'`. -/
+theorem index_eq_finrank_sub_of_isFormalAdjoint
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hD : D ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; G, W⟯ k)
+    (hDe : IsSectionElliptic ⟨D, hD⟩) (hDD' : D.IsFormalAdjoint D' μ) :
+    D.index = (Module.finrank ℝ (LinearMap.ker D) : ℤ) - Module.finrank ℝ (LinearMap.ker D') :=
+  LinearMap.index_eq_finrank_sub_of_isCompl D
+    (isCompl_range_ker_of_isFormalAdjoint hμ hD hDe hDD')
 
 end IsSectionElliptic
 
