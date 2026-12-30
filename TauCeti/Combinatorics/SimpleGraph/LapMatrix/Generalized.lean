@@ -33,7 +33,9 @@ sign. Then the form of `M` at the entrywise product `a ψ` is at most `θ` times
 `-∑_{x,y} M_xy (a_x - a_y)² ψ_x ψ_y` (`Matrix.IsSymm.sum_sum_mul_sub_sq_mul_mul`, the identity of
 Duval and Reiner), and every term of that sum is nonnegative: it vanishes on the diagonal, at
 nonadjacent pairs and at adjacent pairs where `ψ` has the same strict sign, and otherwise `M_xy < 0`
-and `ψ_x ψ_y ≤ 0`. This is the inequality behind the nodal domain theorems.
+and `ψ_x ψ_y ≤ 0`. This is the inequality behind the nodal domain theorems. In the case of equality
+every term vanishes, so `a` takes equal values at any two adjacent vertices where `ψ` does not
+vanish (`SimpleGraph.IsGeneralizedLaplacian.eq_of_adj_of_dotProduct_mulVec_mul_eq`).
 
 ## Main definitions
 
@@ -43,6 +45,7 @@ and `ψ_x ψ_y ≤ 0`. This is the inequality behind the nodal domain theorems.
 
 * `SimpleGraph.IsGeneralizedLaplacian.adj_iff_apply_neg`: distinct vertices are adjacent exactly
   when the entry of a generalized Laplacian at them is negative.
+* `SimpleGraph.IsGeneralizedLaplacian.apply_nonpos_of_ne`: the off-diagonal entries are nonpositive.
 * `SimpleGraph.IsGeneralizedLaplacian.apply_eq_zero_of_not_reachable`: a generalized Laplacian is
   block diagonal over the connected components.
 * `SimpleGraph.isGeneralizedLaplacian_neg_weightMatrix`,
@@ -54,7 +57,8 @@ and `ψ_x ψ_y ≤ 0`. This is the inequality behind the nodal domain theorems.
 * `SimpleGraph.IsGeneralizedLaplacian.submatrix`: restriction along an induced embedding.
 * `SimpleGraph.isGeneralizedLaplacian_bot_iff`: the edgeless graph.
 * `SimpleGraph.IsGeneralizedLaplacian.mul_dotProduct_mulVec_mul_le`: the form at `a ψ` for an
-  eigenvector `ψ`.
+  eigenvector `ψ`, and `SimpleGraph.IsGeneralizedLaplacian.eq_of_adj_of_dotProduct_mulVec_mul_eq`:
+  its equality case.
 
 ## References
 
@@ -98,6 +102,13 @@ negative; so a generalized Laplacian determines its graph. -/
 theorem adj_iff_apply_neg (hM : G.IsGeneralizedLaplacian M) {x y : V} (hxy : x ≠ y) :
     G.Adj x y ↔ M x y < 0 :=
   ⟨fun h ↦ hM.neg_of_adj h, fun h ↦ by_contra fun h' ↦ h.ne (hM.eq_zero_of_not_adj hxy h')⟩
+
+/-- The off-diagonal entries of a generalized Laplacian are nonpositive. -/
+theorem apply_nonpos_of_ne (hM : G.IsGeneralizedLaplacian M) {x y : V} (hxy : x ≠ y) :
+    M x y ≤ 0 := by
+  by_cases h : G.Adj x y
+  · exact (hM.neg_of_adj h).le
+  · exact (hM.eq_zero_of_not_adj hxy h).le
 
 /-- A generalized Laplacian is block diagonal over the connected components of `G`: its entries
 vanish at vertices in different components. -/
@@ -175,6 +186,33 @@ theorem isGeneralizedLaplacian_laplacian_weightMatrix [Fintype V] [DecidableEq V
 
 variable {G}
 
+/-- Let `M ψ = θ ψ` for a generalized Laplacian `M`, and let `a` take equal values at adjacent
+vertices where `ψ` has the same strict sign. Then `M_xy (a_x - a_y)² ψ_x ψ_y` is at most twice the
+difference between `θ` times the squared norm of `a ψ` and the form of `M` at `a ψ`. -/
+private theorem IsGeneralizedLaplacian.mul_sub_sq_mul_mul_le [Fintype V]
+    (hM : G.IsGeneralizedLaplacian M) {ψ a : V → ℝ} {θ : ℝ} (hψ : M *ᵥ ψ = θ • ψ)
+    (ha : ∀ ⦃x y⦄, G.Adj x y → 0 < ψ x * ψ y → a x = a y) (x y : V) :
+    M x y * (a x - a y) ^ 2 * (ψ x * ψ y) ≤
+      2 * (θ * ((a * ψ) ⬝ᵥ (a * ψ)) - (a * ψ) ⬝ᵥ (M *ᵥ (a * ψ))) := by
+  have hθ : (a * a * ψ) ⬝ᵥ (M *ᵥ ψ) = θ * ((a * ψ) ⬝ᵥ (a * ψ)) := by
+    rw [hψ, dotProduct_smul, smul_eq_mul]
+    congr 1
+    exact sum_congr rfl fun v _ ↦ by simp only [Pi.mul_apply]; ring
+  -- The right side is the sum of these terms over all pairs, and every term is nonnegative.
+  have hnonneg (x y : V) : 0 ≤ M x y * (a x - a y) ^ 2 * (ψ x * ψ y) := by
+    by_cases hxy : x = y
+    · simp [hxy]
+    rcases lt_or_ge 0 (ψ x * ψ y) with hp | hp
+    · by_cases hadj : G.Adj x y
+      · simp [ha hadj hp]
+      · simp [hM.eq_zero_of_not_adj hxy hadj]
+    · exact mul_nonneg_of_nonpos_of_nonpos
+        (mul_nonpos_of_nonpos_of_nonneg (hM.apply_nonpos_of_ne hxy) (sq_nonneg _)) hp
+  rw [← hθ, ← hM.isSymm.sum_sum_mul_sub_sq_mul_mul]
+  exact (single_le_sum (fun y _ ↦ hnonneg x y) (mem_univ y)).trans
+    (single_le_sum (f := fun x ↦ ∑ y, M x y * (a x - a y) ^ 2 * (ψ x * ψ y))
+      (fun x _ ↦ sum_nonneg fun y _ ↦ hnonneg x y) (mem_univ x))
+
 /-- **The form of a generalized Laplacian at a product with an eigenvector.** Let `M ψ = θ ψ` for a
 generalized Laplacian `M`, and let `a` take equal values at adjacent vertices where `ψ` has the
 same strict sign. Then the form of `M` at `a ψ` is at most `θ` times the squared norm of `a ψ`. -/
@@ -182,24 +220,29 @@ theorem IsGeneralizedLaplacian.mul_dotProduct_mulVec_mul_le [Fintype V]
     (hM : G.IsGeneralizedLaplacian M) {ψ a : V → ℝ} {θ : ℝ} (hψ : M *ᵥ ψ = θ • ψ)
     (ha : ∀ ⦃x y⦄, G.Adj x y → 0 < ψ x * ψ y → a x = a y) :
     (a * ψ) ⬝ᵥ (M *ᵥ (a * ψ)) ≤ θ * ((a * ψ) ⬝ᵥ (a * ψ)) := by
-  have h := hM.isSymm.sum_sum_mul_sub_sq_mul_mul a ψ
-  have hθ : (a * a * ψ) ⬝ᵥ (M *ᵥ ψ) = θ * ((a * ψ) ⬝ᵥ (a * ψ)) := by
-    rw [hψ, dotProduct_smul, smul_eq_mul]
-    congr 1
-    exact sum_congr rfl fun v _ ↦ by simp only [Pi.mul_apply]; ring
-  -- Every term `M_xy (a_x - a_y)² ψ_x ψ_y` of the sum is nonnegative.
-  have hnonneg : 0 ≤ ∑ x, ∑ y, M x y * (a x - a y) ^ 2 * (ψ x * ψ y) := by
-    refine sum_nonneg fun x _ ↦ sum_nonneg fun y _ ↦ ?_
-    by_cases hxy : x = y
-    · simp [hxy]
-    by_cases hadj : G.Adj x y
-    · by_cases hp : 0 < ψ x * ψ y
-      · simp [ha hadj hp]
-      · rw [mul_comm (M x y), mul_assoc]
-        exact mul_nonneg (sq_nonneg _)
-          (mul_nonneg_of_nonpos_of_nonpos (hM.neg_of_adj hadj).le (not_lt.mp hp))
-    · simp [hM.eq_zero_of_not_adj hxy hadj]
-  rw [h, hθ] at hnonneg
-  linarith
+  cases isEmpty_or_nonempty V with
+  | inl _ => simp
+  | inr h =>
+    obtain ⟨x⟩ := h
+    have := hM.mul_sub_sq_mul_mul_le hψ ha x x
+    rw [sub_self, zero_pow two_ne_zero, mul_zero, zero_mul] at this
+    linarith
+
+/-- **The equality case of the form at a product with an eigenvector.** Let `M ψ = θ ψ` for a
+generalized Laplacian `M`, and let `a` take equal values at adjacent vertices where `ψ` has the
+same strict sign. If the form of `M` at `a ψ` equals `θ` times the squared norm of `a ψ`, then `a`
+takes equal values at any two adjacent vertices where `ψ` does not vanish. -/
+theorem IsGeneralizedLaplacian.eq_of_adj_of_dotProduct_mulVec_mul_eq [Fintype V]
+    (hM : G.IsGeneralizedLaplacian M) {ψ a : V → ℝ} {θ : ℝ} (hψ : M *ᵥ ψ = θ • ψ)
+    (ha : ∀ ⦃x y⦄, G.Adj x y → 0 < ψ x * ψ y → a x = a y)
+    (heq : (a * ψ) ⬝ᵥ (M *ᵥ (a * ψ)) = θ * ((a * ψ) ⬝ᵥ (a * ψ))) {x y : V} (hxy : G.Adj x y)
+    (hx : ψ x ≠ 0) (hy : ψ y ≠ 0) : a x = a y := by
+  rcases (mul_ne_zero hx hy).lt_or_gt with hneg | hpos
+  · by_contra hne
+    have h := hM.mul_sub_sq_mul_mul_le hψ ha x y
+    rw [heq, sub_self, mul_zero] at h
+    exact h.not_gt (mul_pos_of_neg_of_neg
+      (mul_neg_of_neg_of_pos (hM.neg_of_adj hxy) (sq_pos_of_ne_zero (sub_ne_zero.mpr hne))) hneg)
+  · exact ha hxy hpos
 
 end SimpleGraph
