@@ -17,7 +17,7 @@ Conjugating their tensor by the transition tensorators gives an arrow at stage `
 between the images of the source and target tensors.
 
 To define a tensor on morphisms this way, the resulting morphism in the 2-colimit must
-depend only on the two original morphisms. `homMk_tensorHom_eq_of_eq` proves this
+depend only on the two original morphisms. `homMk_δ_comp_tensorHom_comp_μ_eq_of_eq` proves this
 independence of stage and representatives. This file defines no monoidal structure
 on the 2-colimit.
 -/
@@ -42,7 +42,7 @@ variable {J : Type u} [Category.{v} J] {F : LocallyDiscrete J ⥤ᵖ Cat.{v', u'
 
 /-- Refining both representatives along one transition preserves their tensor in the colimit. -/
 @[simp]
-theorem homMk_tensorHom_pushHom (c : k ⟶ l) (ac : i ⟶ l) (bc : j ⟶ l)
+theorem homMk_δ_comp_tensorHom_pushHom_comp_μ (c : k ⟶ l) (ac : i ⟶ l) (bc : j ⟶ l)
     (ha : a ≫ c = ac) (hb : b ≫ c = bc) :
     homMk (X := ⟨i, X ⊗ X'⟩) (Y := ⟨j, Y ⊗ Y'⟩) ac bc
       (δ (F.map ac.toLoc).toFunctor X X' ≫
@@ -50,10 +50,10 @@ theorem homMk_tensorHom_pushHom (c : k ⟶ l) (ac : i ⟶ l) (bc : j ⟶ l)
           μ (F.map bc.toLoc).toFunctor Y Y') =
     homMk a b (δ (F.map a.toLoc).toFunctor X X' ≫ (φ ⊗ₘ ψ) ≫
       μ (F.map b.toLoc).toFunctor Y Y') := by
-  rw [← pushHom_tensorHom, homMk_pushHom]
+  rw [← pushHom_δ_comp_tensorHom_comp_μ, homMk_pushHom]
 
 /-- Two cospans representing the same pair of arrows give equal tensors in the colimit. -/
-theorem homMk_tensorHom_eq_of_eq {a' : i ⟶ l} {b' : j ⟶ l}
+theorem homMk_δ_comp_tensorHom_comp_μ_eq_of_eq {a' : i ⟶ l} {b' : j ⟶ l}
     {φ' : (F.map a'.toLoc).toFunctor.obj X ⟶ (F.map b'.toLoc).toFunctor.obj Y}
     {ψ' : (F.map a'.toLoc).toFunctor.obj X' ⟶ (F.map b'.toLoc).toFunctor.obj Y'}
     (hφ : homMk (X := ⟨i, X⟩) (Y := ⟨j, Y⟩) a b φ = homMk a' b' φ')
@@ -64,8 +64,8 @@ theorem homMk_tensorHom_eq_of_eq {a' : i ⟶ l} {b' : j ⟶ l}
       μ (F.map b'.toLoc).toFunctor Y Y') := by
   -- As in the proof of sum_exists in FilteredTwoColimit.Linear, refine the first equality.
   obtain ⟨m, c, d, ac, bc, ha, hb, ha', hb', e⟩ := homMk_eq_homMk_iff.mp hφ
-  rw [← homMk_tensorHom_pushHom c ac bc ha hb,
-    ← homMk_tensorHom_pushHom d ac bc ha' hb', e]
+  rw [← homMk_δ_comp_tensorHom_pushHom_comp_μ c ac bc ha hb,
+    ← homMk_δ_comp_tensorHom_pushHom_comp_μ d ac bc ha' hb', e]
   rw [← homMk_pushHom (X := ⟨i, X'⟩) (Y := ⟨j, Y'⟩) (a := a) (b := b) ψ c ac bc ha hb,
     ← homMk_pushHom (X := ⟨i, X'⟩) (Y := ⟨j, Y'⟩) (a := a') (b := b') ψ' d ac bc ha' hb'] at hψ
   simp only [homMk_eq_ιCompIso_comp, cancel_epi, cancel_mono] at hψ ⊢

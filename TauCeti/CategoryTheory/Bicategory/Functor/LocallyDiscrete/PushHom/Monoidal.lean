@@ -35,7 +35,7 @@ variable {J : Type u} [Category.{v} J] {F : LocallyDiscrete J ⥤ᵖ Cat.{v', u'
 
 /-- Transport commutes with the tensor of arrows conjugated by the transition tensorators. -/
 @[simp]
-lemma pushHom_tensorHom
+lemma pushHom_δ_comp_tensorHom_comp_μ
     (φ : (F.map a.toLoc).toFunctor.obj X ⟶ (F.map b.toLoc).toFunctor.obj Y)
     (ψ : (F.map a.toLoc).toFunctor.obj X' ⟶ (F.map b.toLoc).toFunctor.obj Y')
     (c : k ⟶ l) (ac : i ⟶ l) (bc : j ⟶ l) (ha : a ≫ c = ac) (hb : b ≫ c = bc) :
