@@ -100,6 +100,11 @@ available in the `AdicCompletionExtension` scope.
 * `IsDedekindDomain.HeightOneSpectrum.decompositionHom_surjective` and
   `IsDedekindDomain.HeightOneSpectrum.decompositionEquiv`: for `L/K` Galois the decomposition
   group of `w` is the Galois group of `L_w/K_v`.
+* `IsDedekindDomain.HeightOneSpectrum.algebraMap_mem_range_adicCompletion_iff` and
+  `IsDedekindDomain.HeightOneSpectrum.isSquare_algebraMap_adicCompletion_iff`: for `L/K` Galois, an
+  element of `L` lies in `K_v` exactly when the decomposition group of `w` fixes it, and an element
+  of `K` with a square root in `L` is a square in `K_v` exactly when the decomposition group fixes
+  that root.
 * `IsDedekindDomain.HeightOneSpectrum.isGalois_adicCompletion`: for `L/K` Galois the local
   extension `L_w/K_v` is Galois, and
   `IsDedekindDomain.HeightOneSpectrum.isAbelianGalois_adicCompletion`: for `L/K` abelian it is
@@ -541,6 +546,36 @@ theorem isGalois_adicCompletion : IsGalois (v.adicCompletion K) (w.adicCompletio
 
 scoped[AdicCompletionExtension] attribute [instance]
   IsDedekindDomain.HeightOneSpectrum.isGalois_adicCompletion
+
+/-- **Elements of `L` in `K_v`.** For `L/K` Galois, the image in `L_w` of `x ∈ L` comes from `K_v`
+exactly when the decomposition group of `w` fixes `x`. -/
+theorem algebraMap_mem_range_adicCompletion_iff {x : L} :
+    algebraMap L (w.adicCompletion L) x ∈
+        (algebraMap (v.adicCompletion K) (w.adicCompletion L)).range ↔
+      ∀ τ ∈ MulAction.stabilizer (L ≃ₐ[K] L) w.asIdeal, τ x = x := by
+  refine ⟨fun hx τ hτ ↦ apply_eq_self_of_algebraMap_mem_range (v := v) (w := w) ⟨τ, hτ⟩ hx,
+    fun h ↦ (IsGalois.mem_range_algebraMap_iff_fixed _).mpr fun f ↦ ?_⟩
+  obtain ⟨τ, rfl⟩ := decompositionHom_surjective v w f
+  rw [decompositionHom_algebraMap, h τ τ.property]
+
+/-- **Local squares and the decomposition group.** For `L/K` Galois and `r ∈ L` with
+`r ^ 2 = a ∈ K`, the element `a` is a square in `K_v` exactly when the decomposition group of `w`
+fixes `r`. -/
+theorem isSquare_algebraMap_adicCompletion_iff {a : K} {r : L} (hr : r ^ 2 = algebraMap K L a) :
+    IsSquare (algebraMap K (v.adicCompletion K) a) ↔
+      ∀ τ ∈ MulAction.stabilizer (L ≃ₐ[K] L) w.asIdeal, τ r = r := by
+  have hr' : algebraMap L (w.adicCompletion L) r ^ 2 =
+      algebraMap (v.adicCompletion K) (w.adicCompletion L)
+        (algebraMap K (v.adicCompletion K) a) := by
+    rw [← map_pow, hr, ← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply]
+  rw [← algebraMap_mem_range_adicCompletion_iff v w]
+  refine ⟨fun ⟨c, hc⟩ ↦ ?_, fun ⟨c, hc⟩ ↦ ⟨c, ?_⟩⟩
+  · rw [hc, ← sq, map_pow] at hr'
+    rcases sq_eq_sq_iff_eq_or_eq_neg.mp hr' with h | h
+    · exact ⟨c, h.symm⟩
+    · exact ⟨-c, by rw [map_neg, h]⟩
+  · apply (algebraMap (v.adicCompletion K) (w.adicCompletion L)).injective
+    rw [← hr', ← hc, ← map_pow, sq]
 
 variable {w}
 

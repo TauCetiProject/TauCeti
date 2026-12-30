@@ -12,7 +12,6 @@ public import TauCeti.NumberTheory.Redei.ConicField.Basic
 import TauCeti.Algebra.Squarefree
 import TauCeti.FieldTheory.Galois.SquareRoot.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
-import TauCeti.FieldTheory.IntermediateField.Adjoin.Embeddings
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.NumberTheory.Multiquadratic.Quadratic.Ramification
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
@@ -391,20 +390,13 @@ theorem ramificationIdxIn_twist_eq_one_iff (h : IsConicFieldOf a b x y z F) (hp2
     (Ideal.span {(p : ℤ)}).ramificationIdxIn (𝓞 F') = 1 ↔
       ((Ideal.span {(p : ℤ)}).ramificationIdxIn (𝓞 F) = 1 ↔ Even (padicValRat p t)) := by
   obtain ⟨-, hpt, sa, -, -, hsa, -⟩ := isConicFieldOf_iff.mp h
-  obtain ⟨-, -, sa', -, -, hsa', -⟩ := isConicFieldOf_iff.mp h'
   -- The field `L = ℚ(√a)` embeds in both conic fields; fix one prime `v` of `L` above `p`.
   let L := adjoin ℚ {sa}
   let s : L := AdjoinSimple.gen ℚ sa
   have hs : s ^ 2 = algebraMap ℚ L a := (algebraMap L F).injective (by
     rw [map_pow, AdjoinSimple.algebraMap_gen, hsa, ← IsScalarTower.algebraMap_apply])
   have hL : adjoin ℚ {s} = ⊤ := adjoin_adjoinSimple_gen_eq_top sa
-  obtain ⟨φ⟩ : Nonempty (L →ₐ[ℚ] F') := by
-    refine nonempty_algHom_of_minpoly_dvd hL (f := X ^ 2 - C a) (X_pow_sub_C_ne_zero two_pos a)
-      (minpoly.dvd _ _ (by simp [hs])) ?_
-    have hfac : (X ^ 2 - C a).map (algebraMap ℚ F') = (X - C sa') * (X + C sa') := by
-      simp only [Polynomial.map_sub, Polynomial.map_pow, map_X, map_C, ← hsa', C_pow]
-      ring
-    exact hfac ▸ (Splits.X_sub_C sa').mul (Splits.X_add_C sa')
+  obtain ⟨φ⟩ := h'.nonempty_algHom hs hL
   let _ : Algebra L F' := φ.toRingHom.toAlgebra
   obtain ⟨P, hP, hP0, hPp⟩ := exists_prime_ne_zero_liesOver (K := L) p hp.out
   let v : HeightOneSpectrum (𝓞 L) := ⟨P, hP, hP0⟩

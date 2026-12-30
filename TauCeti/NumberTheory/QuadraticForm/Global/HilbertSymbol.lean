@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.QuadraticForm.Global.Localization
 import TauCeti.NumberTheory.HilbertSymbol.Henselian
 import TauCeti.NumberTheory.LocalField.QuadraticForm.Bimultiplicativity
 import TauCeti.NumberTheory.LocalField.QuadraticForm.OddResidue.Padic
+import TauCeti.NumberTheory.LocalField.QuadraticForm.OddResidue.Symbol
 import TauCeti.NumberTheory.LocalField.QuadraticForm.OddValuation
 import TauCeti.NumberTheory.LocalField.QuadraticForm.PadicTwo
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
@@ -41,6 +42,9 @@ invariant of a global form.
   above `2`, the symbol of two elements of valuation `1` is `1`.
 * `TauCeti.hilbertSymbol_unitAtFinitePlace_eq_one`: the localized symbol is `1` at a finite
   place at which `2`, `a` and `b` are units.
+* `TauCeti.hilbertSymbol_unitAtFinitePlace_eq_one_iff_of_even`: at a finite place at which `2` is a
+  unit and `a` has even valuation, the localized symbol `(a, b)_v` is `1` exactly when `a` is a
+  local square or `b` has even valuation.
 * `TauCeti.hasFiniteMulSupport_hilbertSymbol_of_eventually_valued_eq_one`: the symbol of a family
   of elements of the completions that are almost all local units, with a localized global
   element, is `1` at all but finitely many finite places.
@@ -62,7 +66,7 @@ invariant of a global form.
 
 public section
 
-open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum NumberField
+open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum NumberField ValuativeRel
 
 namespace TauCeti
 
@@ -108,6 +112,25 @@ theorem hilbertSymbol_unitAtFinitePlace_eq_one {a b : Kˣ} {v : HeightOneSpectru
     hilbertSymbol (v.unitAtFinitePlace a) (v.unitAtFinitePlace b) = 1 :=
   hilbertSymbol_eq_one_of_valued_eq_one h2 (by rwa [valued_unitAtFinitePlace])
     (by rwa [valued_unitAtFinitePlace])
+
+/-- **The Hilbert symbol of a global unit of even valuation.** At a finite place `v` not above `2`
+at which `a ∈ Kˣ` has even valuation, `(a, b)_v = 1` exactly when `a` is a square in `K_v` or `b`
+has even valuation at `v`. -/
+theorem hilbertSymbol_unitAtFinitePlace_eq_one_iff_of_even {v : HeightOneSpectrum (𝓞 K)}
+    (h2 : v.valuation K 2 = 1) {a : Kˣ} (ha : Even (WithZero.log (v.valuation K (a : K))))
+    (b : Kˣ) :
+    hilbertSymbol (v.unitAtFinitePlace a) (v.unitAtFinitePlace b) = 1 ↔
+      IsSquare (v.unitAtFinitePlace a) ∨ Even (WithZero.log (v.valuation K (b : K))) := by
+  let : Finite (𝓞 K ⧸ v.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
+  have hval (c : Kˣ) : Even (normalizedValuation (v.adicCompletion K)
+      (v.unitAtFinitePlace c)).toAdd ↔ Even (WithZero.log (v.valuation K (c : K))) := by
+    rw [show v.unitAtFinitePlace c = Units.map (algebraMap K (v.adicCompletion K) : K →* _) c
+      from Units.ext (by simp), v.toAdd_normalizedValuation_unitsMap_algebraMap,
+      Valuation.ord_def, even_neg]
+  have h2' : IsUnit (2 : 𝒪[v.adicCompletion K]) :=
+    (isUnit_integer_adicCompletion_iff_valuation_eq_one (𝓞 K) v (x := 2)
+      (by simp only [map_ofNat])).mpr h2
+  rw [hilbertSymbol_eq_one_iff_of_even h2' ((hval a).mpr ha), hval]
 
 /-- **Finite support of the local symbols of almost-everywhere local units.** If `c_v ∈ K_vˣ` has
 valuation `1` at all but finitely many finite places `v`, then for `b ∈ Kˣ` the Hilbert symbol of

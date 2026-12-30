@@ -20,7 +20,8 @@ Over a nonarchimedean local field of odd residue characteristic, the Hilbert sym
 integral unit and a uniformizer is the quadratic character of the unit's residue. The
 unramified quadratic class detects the nonsquare residue class, while squares have positive
 symbol. This calculation is one of the three values determining the local symbol on square
-classes.
+classes. More generally, for `a` of even valuation, the symbol of `a` and `b` is `1` exactly when
+`a` is a square or `b` has even valuation (`TauCeti.hilbertSymbol_eq_one_iff_of_even`).
 
 ## References
 
@@ -225,5 +226,20 @@ theorem oddResidueSign_neg_one (h2 : IsUnit (2 : 𝒪[K])) :
   rw [quadraticChar_neg_one hchar, ZMod.χ₄_eq_neg_one_pow hodd]
   congr 1
   omega
+
+/-- **The Hilbert symbol of an element of even valuation.** In odd residue characteristic, if
+`v_K(a)` is even, then `(a, b) = 1` exactly when `a` is a square or `v_K(b)` is even. -/
+theorem hilbertSymbol_eq_one_iff_of_even (h2 : IsUnit (2 : 𝒪[K])) {a : Kˣ}
+    (ha : Even (normalizedValuation K a).toAdd) (b : Kˣ) :
+    hilbertSymbol a b = 1 ↔ IsSquare a ∨ Even (normalizedValuation K b).toAdd := by
+  have : Invertible (2 : K) := invertibleOfNonzero (two_ne_zero_of_isUnit_two h2)
+  by_cases hsq : IsSquare a
+  · simp [hsq, hilbertSymbol_eq_one_of_isSquare_left hsq b]
+  obtain ⟨Δ, hΔsq, hΔval, -, hΔ⟩ := exists_unramified_class (two_ne_zero_of_isUnit_two h2)
+  -- `a` lies in the square class of the unramified class `Δ`.
+  have haΔ : IsSquare (a * Δ) :=
+    (isSquare_or_isSquare_mul_of_isUnit_two h2 (by simp [hΔval]) hΔsq ha).resolve_left hsq
+  rw [hilbertSymbol_congr_sq a Δ b b haΔ ⟨b, rfl⟩, hilbertSymbol_eq_one_iff, hΔ]
+  simp [hsq]
 
 end TauCeti
