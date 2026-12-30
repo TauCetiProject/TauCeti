@@ -35,7 +35,7 @@ some `k ∈ K_θ`. This file proves the converse, so the image of `N_{K_θ}(𝔞
 * `LieEquiv.IsCartanInvolution.apply_eq_self_of_mem_adjointFixedSubgroup`: an element of `K_θ`
   fixing an element `H₀ ∈ 𝔞 ⊆ 𝔭` whose centralizer centralizes `𝔞` fixes `𝔞` pointwise.
 * `LieEquiv.IsCartanInvolution.apply_eq_self_of_mem_adjointFixedSubgroup_of_forall_ne_zero`: the
-  same for `𝔞` maximal abelian and `H₀` on which no restricted root vanishes.
+  same for `𝔞` abelian and `H₀` on which no restricted root vanishes.
 * `LieEquiv.IsCartanInvolution.mem_closure_of_mem_adjointFixedSubgroup`: the restriction to `𝔞` of
   an element of `K_θ` preserving `𝔞` lies in `W(Σ)`.
 * `LieEquiv.IsCartanInvolution.exists_mem_adjointFixedSubgroup_apply_eq_iff_mem_closure`: a linear
@@ -269,19 +269,18 @@ theorem apply_eq_self_of_mem_adjointFixedSubgroup (hθ : θ.IsCartanInvolution)
   obtain ⟨y, rfl⟩ := k.surjective x
   simpa [← LieEquiv.map_lie] using b.commute_toMatrix_ad_iff.1 h y
 
-/-- **An element of `K_θ` fixing a regular element of `𝔞` fixes `𝔞`**, for a maximal abelian `𝔞`
-and an `H₀ ∈ 𝔞` on which no restricted root vanishes. -/
+/-- **An element of `K_θ` fixing a regular element of `𝔞` fixes `𝔞`**, for an abelian subspace `𝔞`
+of `𝔭` and an `H₀ ∈ 𝔞` on which no restricted root vanishes. -/
 theorem apply_eq_self_of_mem_adjointFixedSubgroup_of_forall_ne_zero (hθ : θ.IsCartanInvolution)
-    {𝔞 : Submodule ℝ L} (h𝔞 : θ.IsMaximalAbelianInP 𝔞) {H₀ : 𝔞}
+    {𝔞 : Submodule ℝ L} (h𝔞 : 𝔞 ≤ θ.cartanP) (hab : ∀ x ∈ 𝔞, ∀ y ∈ 𝔞, ⁅x, y⁆ = 0) {H₀ : 𝔞}
     (hH₀ : ∀ μ ∈ 𝔞.restrictedRoots, μ H₀ ≠ 0) {k : L ≃ₗ⁅ℝ⁆ L}
     (hk : k ∈ θ.adjointFixedSubgroup) (hkH₀ : k H₀ = H₀) (H : 𝔞) : k H = H := by
-  refine hθ.apply_eq_self_of_mem_adjointFixedSubgroup h𝔞.le_cartanP H₀.property
+  refine hθ.apply_eq_self_of_mem_adjointFixedSubgroup h𝔞 H₀.property
     (fun Y hY H' hH' ↦ ?_) hk hkH₀ H.property
   -- `Y` commutes with the regular `H₀`, so it lies in the centralizer `𝔤_0` of `𝔞`.
   have hY0 : Y ∈ 𝔞.restrictedRootSpace 0 := by
-    rw [← hθ.isReductiveCartanInvolution.ker_ad_eq_restrictedRootSpace_zero h𝔞.le_cartanP
-      (fun _ hx _ hy ↦ h𝔞.lie_eq_zero hx hy) hH₀, LinearMap.mem_ker, ad_apply, ← lie_skew, hY,
-      neg_zero]
+    rw [← hθ.isReductiveCartanInvolution.ker_ad_eq_restrictedRootSpace_zero h𝔞 hab hH₀,
+      LinearMap.mem_ker, ad_apply, ← lie_skew, hY, neg_zero]
   rw [← lie_skew, Submodule.mem_restrictedRootSpace_zero.1 hY0 ⟨H', hH'⟩, neg_zero]
 
 variable {𝔞 : Submodule ℝ L} {hθ : θ.IsCartanInvolution} {h𝔞 : θ.IsMaximalAbelianInP 𝔞}
@@ -339,8 +338,9 @@ theorem mem_closure_of_mem_adjointFixedSubgroup {k : L ≃ₗ⁅ℝ⁆ L}
   -- So `k₁ k` fixes `𝔞`, and `w = c⁻¹`.
   have h1 : c * w = 1 := LinearEquiv.ext fun H' ↦ Subtype.ext <| by
     rw [← hkk]
-    exact hθ.apply_eq_self_of_mem_adjointFixedSubgroup_of_forall_ne_zero h𝔞 hHreg
-      (mul_mem hk₁ hk) (by rw [hkk]; exact congr_arg _ hH) H'
+    exact hθ.apply_eq_self_of_mem_adjointFixedSubgroup_of_forall_ne_zero h𝔞.le_cartanP
+      (fun _ hx _ hy ↦ h𝔞.lie_eq_zero hx hy) hHreg (mul_mem hk₁ hk)
+      (by rw [hkk]; exact congr_arg _ hH) H'
   rw [eq_inv_of_mul_eq_one_right h1]
   exact inv_mem hc
 
