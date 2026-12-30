@@ -9,13 +9,17 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.RingTheory.WittVector.Ramified.AdicLift
 
 import Mathlib.FieldTheory.Finite.Basic
+import TauCeti.LinearAlgebra.Submodule.Quotient
 import TauCeti.RingTheory.AdicCompletion.AlgHom
 import TauCeti.RingTheory.AdicCompletion.Basic
+import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.Pow
 import TauCeti.RingTheory.AdicCompletion.RingHom
 import TauCeti.RingTheory.Etale.Lifting
+import TauCeti.RingTheory.Ideal.Extended
 import TauCeti.RingTheory.Ideal.Quotient.KerEquiv
 import TauCeti.RingTheory.Ideal.Quotient.Nilpotent
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Finite
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.WittVector.Ramified.Complete
@@ -60,6 +64,10 @@ any surjection `R → B` for whose kernel `R` is complete
 ## Main results
 
 * `TauCeti.RamifiedWittVector.isStrictLift_ghostComponent_zero`: `W_π(A)` is a strict lift of `A`.
+* `TauCeti.RamifiedWittVector.isStrictLift_ghostComponent_zero_of_finite`: in particular, this holds
+  for every finite field `A` over `O`.
+* `TauCeti.IsStrictLift.moduleFinite`: over a precomplete `O`, a strict lift of a finite `O`-algebra
+  is finite.
 * `TauCeti.IsStrictLift.isUnit_apply_iff`: units are detected by the reduction.
 * `TauCeti.IsStrictLift.eq_wittEquiv`: uniqueness of the isomorphism with the Witt vectors.
 * `TauCeti.IsStrictLift.pow_dvd_wittEquiv_sub_sum`: the isomorphism in Teichmüller expansions.
@@ -84,7 +92,7 @@ public section
 
 namespace TauCeti
 
-open IsLocalRing RamifiedWittVector
+open _root_.IsLocalRing RamifiedWittVector
 
 /-- An `O`-algebra map `ρ : S → A` exhibits `S` as a *strict lift* of the perfect algebra `A` along
 `π`: the ring `S` is `π`-adically complete, `π` is a nonzerodivisor of `S`, the map `ρ` is
@@ -125,6 +133,24 @@ theorem isStrictLift_ghostComponent_zero [PerfectRing A (Nat.card (ResidueField 
     ext x
     simpa [Ideal.mem_span_singleton] using (algebraMap_pow_dvd_iff hπ (x := x) (n := 1)).symm
   perfectRing := ‹_›
+
+variable (K : Type*) [Field K] [Finite K] [Algebra O K]
+
+/-- The ramified Witt vectors `W_π(K)` of a finite field `K` over `O` are a strict lift of `K`: the
+element `π` vanishes in `K` and `K` is perfect automatically. -/
+theorem isStrictLift_ghostComponent_zero_of_finite :
+    IsStrictLift π (ghostComponent 0 : W K →ₐ[O] K) := by
+  have := IsLocalRing.isLocalHom_algebraMap_of_isIntegral O K
+  have hK : maximalIdeal O ≤ RingHom.ker (algebraMap O K) := fun x hx ↦ by_contra fun h ↦
+    (mem_maximalIdeal x).1 hx (isUnit_of_map_unit (algebraMap O K) x (Ne.isUnit h))
+  let := (residueFieldLift (algebraMap O K) hK).toAlgebra
+  have : PerfectRing K (Nat.card (ResidueField O)) := by
+    have := Fintype.ofFinite (ResidueField O)
+    rw [Nat.card_eq_fintype_card]
+    exact ⟨Finite.injective_iff_bijective.1
+      (FiniteField.frobeniusAlgHom (ResidueField O) K).injective⟩
+  exact isStrictLift_ghostComponent_zero
+    (hK ((Fact.out : maximalIdeal O = _).ge (Ideal.mem_span_singleton_self π)))
 
 end RamifiedWittVector
 
@@ -197,6 +223,17 @@ theorem residueEquiv_mk (hρ : IsStrictLift π ρ) (s : S) :
 theorem residueEquiv_symm_apply (hρ : IsStrictLift π ρ) (s : S) :
     hρ.residueEquiv.symm (ρ s) = Ideal.Quotient.mk _ s :=
   TauCeti.Ideal.quotientAlgEquivOfKerEq_symm_apply ..
+
+/-- Over a precomplete `O`, a strict lift of a finite `O`-algebra is finite. -/
+theorem moduleFinite [IsPrecomplete (Ideal.span {π}) O] [Module.Finite O A]
+    (hρ : IsStrictLift π ρ) : Module.Finite O S := by
+  have : IsHausdorff (Ideal.span {π}) S :=
+    ((IsAdicComplete.span_algebraMap_iff π).1 hρ.isAdicComplete).toIsHausdorff
+  have : Module.Finite O (S ⧸ (Ideal.span {π} • ⊤ : Submodule O S)) :=
+    .equiv ((Submodule.quotEquivOfEqRestrictScalars _ (Ideal.span {algebraMap O S π}) (by
+      rw [Ideal.smul_top_eq_restrictScalars_map, Ideal.map_span, Set.image_singleton])).trans
+        hρ.residueEquiv.toLinearEquiv).symm
+  exact .of_finite_quotient_smul_top (Ideal.span {π}) S
 
 section Lift
 

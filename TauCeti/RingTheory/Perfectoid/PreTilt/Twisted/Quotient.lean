@@ -26,10 +26,10 @@ Both twisted pretilts carry the ring structure of the perfection of their residu
 change of ideal `Perfection.quotientRingEquiv` for `I ≤ I ⊔ J`, read through these
 identifications.
 
-The change of ideal itself is recorded for any ideals `I ≤ J` for which `R` is complete, as an
-isomorphism from the twisted pretilt of `R` for `I` to the one for `J`
-(`TauCeti.TwistedPreTilt.changeIdeal`). The two may use different polynomials and different
-exponents `f`.
+The change of ideal itself is recorded for any ideals `I ≤ J` for which `R` is complete and such
+that `R ⧸ I` and `R ⧸ J` have characteristic `p`, as an isomorphism from the twisted pretilt of `R`
+for `I` to the one for `J` (`TauCeti.TwistedPreTilt.changeIdeal`). The two may use different
+polynomials and different exponents `f`.
 
 Completeness for `I ⊔ J` cannot be dropped. For `R = ℤ_[2]⟨T⟩` (the `2`-adic completion of
 `ℤ_[2][T]`), `I = (2)`, `X ^ 2` as `Q` and `J = (T ^ 2 - T)`, both `R` and `R ⧸ J ≅ ℤ_[2] × ℤ_[2]`
@@ -112,6 +112,12 @@ theorem mk_coeff_zero_changeIdeal (h : I ≤ J) (x : TwistedPreTilt I p f Q) :
   have hx := congrArg (Ideal.Quotient.factor h) (coeff_equivPerfection x 0)
   rw [← coeff_equivPerfection, equivPerfection_changeIdeal, Perfection.coeff_quotientRingEquiv]
   simpa using hx
+
+/-- The change of ideal from `I` to itself, for the same polynomial, is the identity. -/
+@[simp]
+theorem changeIdeal_self (x : TwistedPreTilt I p f Q) :
+    changeIdeal (P := Q) (f' := f) le_rfl x = x :=
+  equivPerfection.injective <| Perfection.ext fun n ↦ by simp
 
 /-- The change of ideal is transitive. -/
 @[simp]

@@ -11,7 +11,11 @@ import TauCeti.Algebra.Divisibility.Hom
 import TauCeti.Algebra.Ring.Frobenius.Lift
 import TauCeti.RingTheory.AdicCompletion.Multiplicity
 import TauCeti.RingTheory.AdicCompletion.RingHom
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Finite
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
+import TauCeti.RingTheory.LocalRing.RingHom.Basic
+import TauCeti.RingTheory.WittVector.Ramified.Complete
 
 /-!
 # Functoriality of strict lifts under change of coefficients
@@ -53,6 +57,8 @@ The lift is compatible with the structures of strict lifts:
   `O → O' → O''` of coefficient rings.
 * `TauCeti.IsStrictLift.map_injective`: the lift of an injective map is injective when `π` is a
   nonzerodivisor of `S'`.
+* `TauCeti.RamifiedWittVector.ringHom_ext_coeff_zero`: a ring map `W_π(B) → W_π'(A)` over `O → O'`,
+  for `B` perfect, is determined by its zeroth coordinate.
 
 ## References
 
@@ -234,3 +240,38 @@ theorem pow_dvd_map_iff (hρ : IsStrictLift π ρ) (hρ' : IsStrictLift π' ρ')
   exact hρ.algebraMap_pow_dvd_map_iff hρ' hψ hreg
 
 end TauCeti.IsStrictLift
+
+namespace TauCeti.RamifiedWittVector
+
+/-- **Uniqueness.** Let `B` be a perfect algebra over the residue field of `O` and `A` any algebra
+over the residue field of `O'`. Two ring maps `W_π(B) → W_π'(A)` that extend `O → O'` and have the
+same zeroth Witt coordinate are equal. -/
+theorem ringHom_ext_coeff_zero {O O' : Type*} [CommRing O] [IsLocalRing O] [Finite (ResidueField O)]
+    {π : O} [Fact (maximalIdeal O = Ideal.span {π})] [Fact (π ∈ nonZeroDivisors O)] [CommRing O']
+    [IsLocalRing O'] [Finite (ResidueField O')] {π' : O'} [Fact (maximalIdeal O' = Ideal.span {π'})]
+    [Fact (π' ∈ nonZeroDivisors O')] [Algebra O O'] {B A : Type*} [CommRing B] [Algebra O B]
+    [PerfectRing B (Nat.card (ResidueField O))] [CommRing A] [Algebra O' A]
+    (hB : algebraMap O B π = 0) (hA : algebraMap O' A π' = 0)
+    {g h : RamifiedWittVector π B →+* RamifiedWittVector π' A}
+    (hg : ∀ a, g (algebraMap O _ a) = algebraMap O' _ (algebraMap O O' a))
+    (hh : ∀ a, h (algebraMap O _ a) = algebraMap O' _ (algebraMap O O' a))
+    (H : ∀ x, (g x).coeff 0 = (h x).coeff 0) : g = h := by
+  let : Algebra O A := .compHom A (algebraMap O O')
+  let : Algebra O (RamifiedWittVector π' A) := .compHom _ (algebraMap O O')
+  have : IsScalarTower O O' A := .of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower O O' (RamifiedWittVector π' A) := .of_algebraMap_eq fun _ ↦ rfl
+  have hπ : algebraMap O A π = 0 := by
+    have := (algebraMap O O').isLocalHom_of_finite_residueField
+    have h := IsLocalRing.span_algebraMap_le_span_algebraMap (A := A)
+      (IsLocalRing.mem_maximalIdeal_of_eq_span (Fact.out : maximalIdeal O = Ideal.span {π}))
+      (Fact.out : maximalIdeal O' = Ideal.span {π'}) (Ideal.mem_span_singleton_self _)
+    rwa [hA, Ideal.span_singleton_zero, Ideal.mem_bot] at h
+  let τ : RamifiedWittVector π' A →ₐ[O] A := (ghostComponent 0 : _ →ₐ[O'] A).restrictScalars O
+  have : IsHausdorff (RingHom.ker (τ : RamifiedWittVector π' A →+* A)) (RamifiedWittVector π' A) :=
+    ker_ghostComponent_zero (π := π') (A := A) ▸ (isAdicComplete_verschiebungIdeal hA).toIsHausdorff
+  exact congr(($((isStrictLift_ghostComponent_zero hB).algHom_ext_of_comp_eq (τ := τ)
+    (g := { g with commutes' := hg }) (h := { h with commutes' := hh }) hπ
+      (AlgHom.ext fun x ↦ by simpa [τ] using H x)) :
+        RamifiedWittVector π B →+* RamifiedWittVector π' A))
+
+end TauCeti.RamifiedWittVector

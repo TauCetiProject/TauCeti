@@ -9,11 +9,14 @@ public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.RingTheory.DiscreteValuationRing.Flat
 public import TauCeti.RingTheory.LocalRing.Etale
+import Mathlib.RingTheory.AdicCompletion.Noetherian
 import Mathlib.RingTheory.Etale.Field
 import Mathlib.RingTheory.Smooth.Flat
 import Mathlib.RingTheory.Unramified.LocalStructure
+import TauCeti.RingTheory.AdicCompletion.Multiplicity
 import TauCeti.RingTheory.AdicCompletion.Regular.Basis
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import TauCeti.RingTheory.RegularLocalRing.Basic
 import TauCeti.RingTheory.RegularLocalRing.Flat
 import TauCeti.RingTheory.Spectrum.Prime.Finite
@@ -170,24 +173,13 @@ theorem formallyEtale_localizationAway_of_charZero (R : Type*) {S : Type*} [Comm
     obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible R
     have : IsHausdorff (Ideal.span {ϖ}) R := hϖ.maximalIdeal_eq ▸ inferInstance
     have : Module.Free R S :=
-      Module.free_of_maximalIdeal_eq_span_singleton hϖ.maximalIdeal_eq hs hs₀
+      Module.free_of_maximalIdeal_eq_span_singleton hϖ.maximalIdeal_eq
+        (IsLocalRing.mem_maximalIdeal_of_eq_span hs) hs₀
     let : Algebra (FractionRing R) (FractionRing S) := FractionRing.liftAlgebra R _
     exact formallyEtale_localizationAway_of_isSeparable (FractionRing R) (FractionRing S) hs
-  · -- A nonzero element killed by `s` is a unit times a power of `s`, so `s` is nilpotent.
-    obtain ⟨a, ha, ha₀⟩ : ∃ a, a * s = 0 ∧ a ≠ 0 := by
-      simpa [mem_nonZeroDivisors_iff_right] using hs₀
-    have hfin : FiniteMultiplicity s a := by
-      by_contra h
-      rw [FiniteMultiplicity.not_iff_forall] at h
-      have h : a ∈ ⨅ n, maximalIdeal S ^ n := by
-        simpa [hs, Ideal.span_singleton_pow, Ideal.mem_span_singleton] using h
-      rw [Ideal.iInf_pow_eq_bot_of_isLocalRing _ (maximalIdeal.isMaximal S).ne_top] at h
-      exact ha₀ h
-    obtain ⟨c, hc, hsc⟩ := hfin.exists_eq_pow_mul_and_not_dvd
-    have hcu : IsUnit c := by_contra fun h ↦ hsc (Ideal.mem_span_singleton.1 (hs ▸ h))
-    have hnil : s ^ (multiplicity s a + 1) = 0 := by
-      rw [← hcu.mul_left_eq_zero, pow_succ, mul_right_comm, ← hc, ha]
-    have := IsLocalization.subsingleton (S := Localization.Away s) (M := .powers s) ⟨_, hnil⟩
+  · have : IsHausdorff (Ideal.span {s}) S := hs ▸ inferInstance
+    have := IsLocalization.subsingleton (S := Localization.Away s) (M := .powers s)
+      (IsLocalRing.isNilpotent_of_notMem_nonZeroDivisors hs hs₀)
     infer_instance
 
 end TauCeti.IsDiscreteValuationRing

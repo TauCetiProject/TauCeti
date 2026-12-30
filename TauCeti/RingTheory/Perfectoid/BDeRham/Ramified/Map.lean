@@ -115,6 +115,12 @@ noncomputable def bDeRhamPlusMap (g : R →ₐ[O] S) :
     BDeRhamPlus π R p f Q →ₐ[O] BDeRhamPlus π S p f Q' :=
   AdicCompletion.mapₐ (mapAway π p f Q Q' g) (untiltIdeal_le_comap_mapAway π p f Q Q' g)
 
+/-- The defining formula of `bDeRhamPlusMap`. -/
+theorem bDeRhamPlusMap_def (g : R →ₐ[O] S) :
+    bDeRhamPlusMap π p f Q Q' g =
+      AdicCompletion.mapₐ (mapAway π p f Q Q' g) (untiltIdeal_le_comap_mapAway π p f Q Q' g) :=
+  (rfl)
+
 /-- Modulo the `n`-th powers of the ideals of the untilts, `bDeRhamPlusMap` is the map induced by
 `mapAway`. -/
 @[simp]
