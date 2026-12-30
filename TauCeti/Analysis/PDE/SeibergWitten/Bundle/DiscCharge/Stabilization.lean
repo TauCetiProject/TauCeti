@@ -338,7 +338,8 @@ theorem exists_int_eventually_integral_mul_cutoffCurrent_apply_mfderiv_eq
   obtain ⟨d, X, C, hC, hX, hXC, hstab⟩ :=
     exists_forall_exists_int_eventually_eq_mul_of_orderedFlowOf hσ hψ hψc
   set G : (Fin d → ℝ) × ℂ → M := fun p ↦ orderedFlowOf X p.1 (σ p.2)
-  have hG : ContMDiff 𝓘(ℝ, (Fin d → ℝ) × ℂ) I ∞ G := contMDiff_orderedFlowOf_comp hσ hC hX hXC
+  have hG : ContMDiff 𝓘(ℝ, (Fin d → ℝ) × ℂ) I ∞ G :=
+    contMDiff_orderedFlowOf_comp le_top hσ hC hX hXC
   have hslice (t : Fin d → ℝ) : ContMDiff 𝓘(ℝ, ℂ) I ∞ (fun z ↦ G (t, z)) :=
     hG.comp (contDiff_const.prodMk contDiff_id).contMDiff
   have hG0 (z : ℂ) : G (0, z) = σ z := congrFun (orderedFlowOf_zero X) (σ z)

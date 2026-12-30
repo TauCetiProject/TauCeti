@@ -55,12 +55,7 @@ def charTwist : GKModule Ad V where
   ρ := Representation.charTwist χ M.ρ
   map_lie g x v := by
     rw [charTwist_apply_apply, charTwist_apply_apply, M.map_lie, lie_smul]
-  isGFinite v := by
-    have := (isGFinite_iff _ _).1 (M.isGFinite v)
-    exact IsGFinite.of_forall_apply_mem (W := Submodule.span k (Set.range fun g : K ↦ M.ρ g v))
-      fun g ↦ by
-        rw [charTwist_apply_apply]
-        exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨g, rfl⟩)
+  isGFinite v := (Representation.isGFinite_charTwist_iff χ M.ρ v).2 (M.isGFinite v)
 
 /-- The action of `K` on the twist is the twisted action. -/
 @[simp]

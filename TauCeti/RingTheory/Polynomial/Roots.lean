@@ -97,6 +97,8 @@ constant coefficient of `X ^ m - s`.
   linear factors over a finite family are the values of the family.
 * `Polynomial.roots_eq_map_of_eq_C_mul_prod_X_sub_C`: the same for a nonzero polynomial presented
   as its leading coefficient times such a product.
+* `Polynomial.Splits.eq_C_leadingCoeff_mul_prod_X_sub_C`: a separable split polynomial over a domain
+  is its leading coefficient times the product of the `X - x` over its set of roots.
 * `Polynomial.prod_one_sub_C_inv_mul_X_eq_C_mul_prod_X_sub_C`: over a field, a finite product of
   normalised factors `1 - αᵢ⁻¹ X` with nonzero `αᵢ` factors as `C (∏ (-αᵢ)⁻¹) * ∏ (X - C αᵢ)`.
 * `Polynomial.Monic.rel_roots_iff_exists_prod_X_sub_C`: for split monic polynomials, the root
@@ -399,6 +401,17 @@ theorem roots_eq_map_of_eq_C_mul_prod_X_sub_C {ι : Type*} {s : Finset ι}
     p.roots = s.val.map x := by
   rw [hpx]
   exact roots_C_mul_prod_X_sub_C s x (leadingCoeff_ne_zero.2 hp)
+
+/-- A separable split polynomial over a domain whose set of roots is the finite set `s` is its
+leading coefficient times `∏ x ∈ s, (X - x)`. -/
+theorem Splits.eq_C_leadingCoeff_mul_prod_X_sub_C {p : F[X]} (hp : p.Splits) (hsep : p.Separable)
+    {s : Finset F} (h : ∀ x, x ∈ s ↔ p.eval x = 0) :
+    p = C p.leadingCoeff * ∏ x ∈ s, (X - C x) := by
+  have hroots : p.roots = s.val :=
+    (Multiset.Nodup.ext (nodup_roots hsep) s.nodup).2 fun x ↦ by
+      rw [mem_roots hsep.ne_zero, IsRoot.def, Finset.mem_val, h]
+  conv_lhs => rw [hp.eq_prod_roots, hroots]
+  rw [Finset.prod_eq_multiset_prod]
 
 /-- **Matching roots as a multiset relation.** For split monic polynomials `f` and `g`, the root
 multisets are related by `Multiset.Rel r` exactly when `f` and `g` are the products of the linear

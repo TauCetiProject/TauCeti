@@ -117,7 +117,7 @@ include hD hB hsep hF
 
 include hT ht
 
-omit [FiniteDimensional ℝ E'] in
+omit [FiniteDimensional ℝ E'] [I'.Boundaryless] in
 /-- **The free directions of the moment image are rational.** For `μ m = B p` there are finitely
 many `ζ ∈ t` with `exp(2π ζ) = 1` such that `q ∈ t` satisfies `B(q, ζ) = 0` for all of them exactly
 when every root vanishing at `p` vanishes at `q` and `B q` vanishes on the isotropy algebra of

@@ -17,9 +17,10 @@ The CW structure `TauCeti.sphereCWComplex` lives on the unit sphere `Sⁿ` as a 
 `sphere (0 : EuclideanSpace ℝ ι) 1`, on which its manifold structure lives. This file gives the
 whole of that space the CW structure `TauCeti.cwComplexUniv` of the CW complex `Sⁿ`
 (`TauCeti.sphereSpaceCWComplex`). It keeps the two cells: for `1 ≤ k ≤ n`, `skeletonLT k`, the
-`(k - 1)`-skeleton, is the pole (`TauCeti.skeletonLT_sphereSpaceCWComplex`), and the `n`-skeleton
-is everything (`TauCeti.skeletonLT_sphereSpaceCWComplex_eq_univ`); in every dimension the pole lies
-in the `0`-skeleton (`TauCeti.spherePolePoint_mem_skeletonLT_one`).
+`(k - 1)`-skeleton, is the pole (`TauCeti.skeletonLT_sphereSpaceCWComplex`), so every cell off the
+pole has dimension at least `n` (`TauCeti.le_of_spherePolePoint_notMem_openCell`), and the
+`n`-skeleton is everything (`TauCeti.skeletonLT_sphereSpaceCWComplex_eq_univ`); in every dimension
+the pole lies in the `0`-skeleton (`TauCeti.spherePolePoint_mem_skeletonLT_one`).
 
 ## Main definitions
 
@@ -85,6 +86,22 @@ theorem skeletonLT_sphereSpaceCWComplex {k : ℕ∞} (hk : 1 ≤ k) (hkn : k ≤
   refine Subtype.val_injective.image_injective ?_
   rw [image_cwComplexUniv_skeletonLT, skeletonLT_sphereCWComplex h hk hkn, image_singleton,
     coe_spherePolePoint]
+
+/-- In the CW structure on the sphere as a space, every cell whose open cell misses the pole has
+dimension at least `n`. -/
+theorem le_of_spherePolePoint_notMem_openCell {m : ℕ} :
+    letI := sphereSpaceCWComplex h
+    ∀ {e : cell (univ : Set (sphere (0 : EuclideanSpace ℝ ι) 1)) m},
+      spherePolePoint h ∉ openCell m e → n ≤ m := by
+  let _ := sphereSpaceCWComplex h
+  intro e he
+  -- An open cell of dimension `m < n` lies in the `m`-skeleton, which is the pole.
+  by_contra! hm
+  have hsub := openCell_subset_skeletonLT (C := (univ : Set (sphere (0 : EuclideanSpace ℝ ι) 1)))
+    m e
+  rw [skeletonLT_sphereSpaceCWComplex h (by simp) (by exact_mod_cast hm)] at hsub
+  obtain ⟨x, hx⟩ := openCell_nonempty m e
+  exact he (mem_singleton_iff.1 (hsub hx) ▸ hx)
 
 /-- The `n`-skeleton of the CW structure on the sphere as a space, `skeletonLT (n + 1)`, is
 everything: there are no cells of dimension greater than `n`. -/

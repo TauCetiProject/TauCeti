@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.SimplicialComplex.OrderComplex
+public import TauCeti.AlgebraicTopology.SimplicialComplex.OrderComplex.Basic
 public import TauCeti.Topology.Triangulable.Basic
 public import TauCeti.Topology.CWComplex.Regular.Basic
 import Mathlib.Data.List.Sort

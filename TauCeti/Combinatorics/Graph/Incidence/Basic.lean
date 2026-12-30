@@ -18,7 +18,8 @@ while `Graph.nonloopIncidenceCount` discards it.  Parallel edges are always coun
 Both definitions use `Set.ncard`, so they return zero when the set being counted is infinite.
 
 For finite sets of actual vertices, `Graph.neighborsIn G S T` is the set of vertices in `T`
-joined by an edge to a vertex in `S`, ignoring edge multiplicity.
+joined by an edge to a vertex in `S`, ignoring edge multiplicity.  For arbitrary vertex sets,
+`Graph.edgesBetween G A B` is the set of edges with one end in `A` and the other in `B`.
 
 For finite actual edge sets, `Graph.internalEdges` and `Graph.incidentEdges` provide the finite
 sets of edges internal to, or incident with, a finite set of actual vertices.  These are the
@@ -75,6 +76,36 @@ theorem neighborsIn_empty_right : G.neighborsIn S ∅ = ∅ := by
   ext; simp
 
 end neighborsIn
+
+/-! ## Edges between two sets of vertices -/
+
+section edgesBetween
+
+variable {α : Type u} {β : Type v} {G : Graph α β}
+
+/-- The edges of a multigraph with one end in `A` and the other in `B`. -/
+def edgesBetween (G : Graph α β) (A B : Set α) : Set β := {e | ∃ x ∈ A, ∃ y ∈ B, G.IsLink e x y}
+
+@[simp]
+theorem mem_edgesBetween {A B : Set α} {e : β} :
+    e ∈ G.edgesBetween A B ↔ ∃ x ∈ A, ∃ y ∈ B, G.IsLink e x y := Iff.rfl
+
+theorem edgesBetween_comm (G : Graph α β) (A B : Set α) :
+    G.edgesBetween A B = G.edgesBetween B A := by
+  ext e
+  constructor <;> exact fun ⟨x, hx, y, hy, hxy⟩ ↦ ⟨y, hy, x, hx, hxy.symm⟩
+
+/-- An edge with ends `x` and `y` joins `A` and `B` when one of its ends lies in `A` and the other
+in `B`. -/
+theorem IsLink.mem_edgesBetween_iff {A B : Set α} {e : β} {x y : α} (h : G.IsLink e x y) :
+    e ∈ G.edgesBetween A B ↔ (x ∈ A ∧ y ∈ B) ∨ (y ∈ A ∧ x ∈ B) := by
+  grind [mem_edgesBetween, isLink_comm, h.eq_and_eq_or_eq_and_eq]
+
+theorem edgesBetween_subset_edgeSet (G : Graph α β) (A B : Set α) :
+    G.edgesBetween A B ⊆ E(G) :=
+  fun _ ⟨_, _, _, _, h⟩ ↦ h.edge_mem
+
+end edgesBetween
 
 variable {α : Type u} {β : Type v} (G : Graph α β)
 

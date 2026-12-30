@@ -49,6 +49,8 @@ agree.
   its length is even, and leaves it unchanged when its length is odd.
 * `CoxeterMatrix.isLiftable_iff`: a family satisfies the Coxeter relations exactly when it
   consists of involutions satisfying the braid relations.
+* `CoxeterMatrix.injective_of_forall_eq`: a map of index types along which the Coxeter matrices
+  agree is injective.
 * `CoxeterSystem.castMatrix_simple` and `CoxeterSystem.wordProd_castMatrix`: `castMatrix` preserves
   simple reflections and word products.
 * `CoxeterSystem.subsingleton_of_isEmpty`: a Coxeter system of rank zero has a trivial group.
@@ -290,6 +292,15 @@ theorem isLiftable_iff [Monoid G] {f : B → G} :
     have h := isLiftable_of_braidWord M (f := u) (fun i ↦ Units.ext (hsq i))
       (fun i i' ↦ Units.ext (by rw [hu, hu, hbraid])) i i'
     simpa [u] using congrArg Units.val h
+
+variable {M} in
+/-- **A map of index types along which the Coxeter matrices agree is injective**, since the entry
+`1` of a Coxeter matrix occurs only on its diagonal. -/
+theorem injective_of_forall_eq {B' : Type*} {N : CoxeterMatrix B'} {f : B → B'}
+    (hf : ∀ i j, M i j = N (f i) (f j)) : Function.Injective f := by
+  intro i j h
+  by_contra hne
+  exact M.off_diagonal i j hne (by rw [hf, h, N.diagonal])
 
 end CoxeterMatrix
 

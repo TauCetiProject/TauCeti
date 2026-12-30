@@ -22,16 +22,16 @@ of a manifold, and `z ∈ D`. The collar suspension `Hₖ₊₁(X, X ∖ {c (z, 
 (`TauCeti.IsCollar.localHomologySuccIso`) computes the local images of the connecting morphism of
 `(X, D)`. There is also a map in the other direction, defined by a cross product: a local class `a`
 of `D` at `z` goes to `[−∂r] × a`, where `[−∂r]` is the class in `H₁(ℝ, ℝ ∖ {0})` of a path crossing
-`0` from right to left (`TauCeti.realLocalOrientation`), read in the chart
+`0` from right to left (`-(TauCeti.realLocalOrientation 0)`), read in the chart
 `(s, y) ↦ c (y, Real.sigmoid s)` of the collar. In this chart the depth increases with `s`, so the
 path runs towards `D`, and the cross product puts the class of a path running outwards first. This
 file proves that the two maps are inverse to each other, with sign `+1` in every degree
 (`TauCeti.IsCollar.localHomologySuccIso_hom_crossLeft`).
 
 Here "outward first" is a statement about classes of paths in `H₁(ℝ, ℝ ∖ {0})`. The class `[−∂r]` is
-`TauCeti.realLocalOrientation 0`, the local orientation which Tau Ceti assigns to the orientation of
-`ℝ` in which `1` is positive. So for orientations given by coordinates the boundary signs are the
-opposite of the usual ones: see
+`-(TauCeti.realLocalOrientation 0)`, minus the local orientation which Tau Ceti assigns to the
+orientation of `ℝ` in which `1` is positive. So for orientations given by coordinates the boundary
+signs are the usual ones: see
 `TauCeti.AlgebraicTopology.Singular.LocalHomology.Boundary.Coordinate`.
 
 ## Proof
@@ -196,7 +196,7 @@ private lemma map_outerMap_sideChain {k : ℕ} (d : NormalizedCubicalChain B ℤ
   rw [e₁, e₂, e₃]
 
 /-- **The suspension in the model inverts the outward-first cross product.** For a local class `a`
-of `B` at `b`, the cross product `[−∂r] × a` with the class `TauCeti.realLocalOrientation 0` of a
+of `B` at `b`, the cross product `[−∂r] × a` with the class `-(TauCeti.realLocalOrientation 0)` of a
 path crossing `0` from right to left, read in the cylinder chart `(s, y) ↦ (y, Real.sigmoid s)`, is
 a local class of `B × [0, 1)` at `(b, 1 / 2)`. The suspension
 `TauCeti.CollarModel.localHomologySuccIso` sends it to `a`, with sign `+1` in every degree. -/
@@ -207,10 +207,10 @@ theorem localHomologySuccIso_hom_cylinderChart_crossLeft [T1Space B] (k : ℕ)
           (preimage_cylinderChart_half b).subset (k + 1)
           (eqToHom (congrArg (localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
               {((0 : ℝ), b)}) (Nat.add_comm 1 k))
-            (localHomologyCrossLeft (0 : ℝ) (realLocalOrientation 0).val k b a))) = a := by
+            (localHomologyCrossLeft (0 : ℝ) (-(realLocalOrientation 0)).val k b a))) = a := by
   -- Represent the class by the cross product of the outward path with a representative `d` of `a`.
   obtain ⟨d, hd⟩ := exists_isLocalCubicalRepresentative _ a
-  have hγ := isLocalCubicalRepresentative_ofCube_realLocalOrientation outwardPath (x := 0)
+  have hγ := isLocalCubicalRepresentative_ofCube_neg_realLocalOrientation outwardPath (x := 0)
     (by simp [outwardPath_zero]) (by simp [outwardPath_one])
   have he := ((hγ.localHomologyCrossLeft hd).cast (Nat.add_comm 1 k)).map (cylinderChart B)
     (preimage_cylinderChart_half b).subset
@@ -275,7 +275,7 @@ theorem IsCollar.localHomologySuccIso_hom_crossLeft (k : ℕ)
           (k + 1)
           (eqToHom (congrArg (localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
               {((0 : ℝ), z)}) (Nat.add_comm 1 k))
-            (localHomologyCrossLeft (0 : ℝ) (realLocalOrientation 0).val k z a))) = a := by
+            (localHomologyCrossLeft (0 : ℝ) (-(realLocalOrientation 0)).val k z a))) = a := by
   rw [← localHomologyMap_comp _ _ _ (CollarModel.preimage_cylinderChart_half z).subset
     (hc.preimage_apply_half z).subset, ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply,
     hc.localHomologyMap_comp_localHomologySuccIso_hom]

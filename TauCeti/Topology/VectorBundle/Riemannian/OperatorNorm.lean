@@ -33,6 +33,9 @@ continuously on `L`.
 * `TauCeti.IsContinuousFiberNorm.eventually_norm_le_and_norm_inCoordinates_comp_le`: the comparison
   of the operator norms over `x` and `x₀`, in both directions.
 * `TauCeti.IsContinuousFiberNorm.continuousFiberNorm_hom`: the operator norms vary continuously.
+* `TauCeti.IsContinuousFiberNorm.exists_eventually_norm_continuousLinearMapAt_hom_le`: near each
+  point of the base, the operator norm bounds the model norm of the coordinates in the
+  trivialization at that point.
 * the instances of `TauCeti.ContinuousFiberNorm (F₁ →L[ℝ] F₂) fun x ↦ E₁ x →L[ℝ] E₂ x` for
   continuous Riemannian bundles and for finite-dimensional model fibres.
 
@@ -133,6 +136,41 @@ theorem IsContinuousFiberNorm.continuousFiberNorm_hom
   exact tendsto_of_forall_eventually_le_pow_mul 2 hG fun r hr ↦
     (hπ.eventually (h₁.eventually_norm_le_and_norm_inCoordinates_comp_le h₂ x₀ hr)).mono
       fun z hz ↦ hz z.snd
+
+/-- **The trivializations of a homomorphism bundle are locally bounded.** If the norms of the fibres
+of `E₁` and `E₂` are continuous fibre norms, there is a constant `C` such that for all `x` near `x₀`
+the coordinates of every `L : E₁ x →L[ℝ] E₂ x` in the trivialization at `x₀` have norm at most
+`C * ‖L‖`. -/
+theorem IsContinuousFiberNorm.exists_eventually_norm_continuousLinearMapAt_hom_le
+    (h₁ : IsContinuousFiberNorm F₁ E₁ fun b ↦ normSeminorm ℝ (E₁ b))
+    (h₂ : IsContinuousFiberNorm F₂ E₂ fun b ↦ normSeminorm ℝ (E₂ b)) (x₀ : B) :
+    ∃ C, ∀ᶠ x in 𝓝 x₀, ∀ L : E₁ x →L[ℝ] E₂ x,
+      ‖(trivializationAt (F₁ →L[ℝ] F₂) (fun x ↦ E₁ x →L[ℝ] E₂ x) x₀).continuousLinearMapAt ℝ x L‖ ≤
+        C * ‖L‖ := by
+  set e₁ := trivializationAt F₁ E₁ x₀
+  set e₂ := trivializationAt F₂ E₂ x₀
+  have hx₁₀ : x₀ ∈ e₁.baseSet := mem_baseSet_trivializationAt F₁ E₁ x₀
+  have hx₂₀ : x₀ ∈ e₂.baseSet := mem_baseSet_trivializationAt F₂ E₂ x₀
+  obtain ⟨_, -, C₁, h₁⟩ := h₁.eventually_bounds e₁ hx₁₀
+  obtain ⟨c₂, hc₂, _, h₂⟩ := h₂.eventually_bounds e₂ hx₂₀
+  refine ⟨c₂⁻¹ * |C₁|, ?_⟩
+  filter_upwards [e₁.open_baseSet.mem_nhds hx₁₀, e₂.open_baseSet.mem_nhds hx₂₀, h₁, h₂]
+    with x hx₁ hx₂ hb₁ hb₂ L
+  simp only [coe_normSeminorm] at hb₁ hb₂
+  rw [Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _
+    (by simpa [e₁, e₂] using ⟨hx₁, hx₂⟩)]
+  simp only [hom_trivializationAt, Trivialization.continuousLinearMap_apply]
+  refine opNorm_le_bound _ (by positivity) fun v ↦ ?_
+  have hv := (hb₂ (e₂.continuousLinearMapAt ℝ x (L (e₁.symmL ℝ x v)))).1
+  rw [e₂.symmL_continuousLinearMapAt hx₂, ← le_inv_mul_iff₀ hc₂] at hv
+  calc
+    _ ≤ c₂⁻¹ * ‖L (e₁.symmL ℝ x v)‖ := hv
+    _ ≤ c₂⁻¹ * (‖L‖ * (|C₁| * ‖v‖)) := by
+      gcongr
+      refine (L.le_opNorm _).trans ?_
+      gcongr
+      exact (hb₁ v).2.trans (by gcongr; exact le_abs_self C₁)
+    _ = c₂⁻¹ * |C₁| * ‖L‖ * ‖v‖ := by ring
 
 /-- For finite-dimensional model fibres and continuous fibre norms on `E₁` and `E₂`, the operator
 norms of the fibres `E₁ x →L[ℝ] E₂ x` vary continuously. -/

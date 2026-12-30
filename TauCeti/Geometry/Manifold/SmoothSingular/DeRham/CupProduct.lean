@@ -500,7 +500,7 @@ theorem integralTopForm_wedge_eq_singularCupPairing [I.Boundaryless] [ConnectedS
         ((o.toHomologicalOrientation hE).intFundamentalClass hE) u v : ℤ) := by
   rw [← SmoothForm.coe_wedge]
   exact (closedFormHomologyPeriod_intFundamentalClass_eq_integralTopForm hE o
-    ⟨_, SmoothForm.wedge_mem_closedForms φ.property θ.property⟩).symm.trans
+    ⟨_, SmoothForm.wedge_mem_closedForms (k := 2) (l := 2) φ.property θ.property⟩).symm.trans
     (closedFormHomologyPeriod_wedge_eq_singularCupPairing φ θ u v hφ hθ _)
 
 end Transfer

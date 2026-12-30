@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.ShortComplex.Exact
+import TauCeti.Algebra.Homology.ShortComplex.Basic
+import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Kernel
 
 /-!
 # Exactness under composition, and morphisms of exact short complexes
@@ -39,6 +42,8 @@ the third object of the target vanishes (`CategoryTheory.ShortComplex.Exact.exis
   an epimorphism `g`, and so is `X ⟶ Y ⟶ Z'` with second map `g ≫ h`, then `h` is a monomorphism.
 * `CategoryTheory.ShortComplex.Exact.epi_lift_of_isLimit`: the lift of the first map of an exact
   short complex to a kernel of its second map is an epimorphism.
+* `CategoryTheory.ShortComplex.Exact.isLimitKernelForkOfIsPullback`: for an exact `0 ⟶ X₁ ⟶ X₂ ⟶ X₃`
+  and `c : G ⟶ X₂`, the pullback of `c` and `X₁ ⟶ X₂` is the kernel of `c ≫ g`.
 * `CategoryTheory.ShortComplex.Exact.existsUnique_hom`: if `S.X₁ ⟶ S.X₂ ⟶ S.X₃ ⟶ 0` and
   `0 ⟶ S'.X₁ ⟶ S'.X₂ ⟶ S'.X₃` are exact, then a morphism `f : S.X₂ ⟶ S'.X₂` with
   `S.f ≫ f ≫ S'.g = 0` extends uniquely to a morphism `S ⟶ S'`.
@@ -97,12 +102,18 @@ to a morphism `S ⟶ S'`. -/
 theorem Exact.existsUnique_hom [Balanced C] {S' : ShortComplex C} (hS : S.Exact) [Epi S.g]
     (hS' : S'.Exact) [Mono S'.f] (f : S.X₂ ⟶ S'.X₂) (hf : S.f ≫ f ≫ S'.g = 0) :
     ∃! φ : S ⟶ S', φ.τ₂ = f := by
-  refine ⟨homMk (hS'.lift (S.f ≫ f) (by simpa using hf)) f (hS.desc (f ≫ S'.g) hf) (by simp)
-    (by simp), rfl, fun φ hφ ↦ ?_⟩
-  ext
-  · simp [← cancel_mono S'.f, φ.comm₁₂, hφ]
-  · simpa using hφ
-  · simp [← cancel_epi S.g, ← φ.comm₂₃, hφ]
+  exact ⟨homMk (hS'.lift (S.f ≫ f) (by simpa using hf)) f (hS.desc (f ≫ S'.g) hf) (by simp)
+    (by simp), rfl, fun _ hφ ↦ hom_ext_of_τ₂ hφ⟩
+
+/-- Let `0 ⟶ X₁ ⟶ X₂ ⟶ X₃` be exact and `c : G ⟶ X₂`. The pullback of `c` and `X₁ ⟶ X₂` is the
+kernel of the composite `G ⟶ X₂ ⟶ X₃`. -/
+noncomputable def Exact.isLimitKernelForkOfIsPullback [Balanced C] (hS : S.Exact) [Mono S.f]
+    {G P : C}
+    {a : P ⟶ G} {b : P ⟶ S.X₁} {c : G ⟶ S.X₂} (h : IsPullback a b c S.f) :
+    IsLimit (KernelFork.ofι a (show a ≫ c ≫ S.g = 0 by simp [reassoc_of% h.w])) := by
+  have := hS.hasZeroObject
+  exact (h.paste_vert (IsPullback.of_isLimit_kernelFork hS.fIsKernel)).isLimitKernelForkOfIsZero
+    (isZero_zero C)
 
 variable [HasZeroObject C]
 

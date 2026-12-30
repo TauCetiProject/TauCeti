@@ -20,6 +20,7 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Analysis.Asymptotics.Lemmas
+import TauCeti.Analysis.Calculus.Deriv.Basic
 import TauCeti.Analysis.Calculus.Deriv.LogGrowth
 import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.MeasureTheory.Integral.Asymptotics
@@ -265,6 +266,16 @@ theorem isBigO_comp_neg_of_fold_atBot (hγ : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[a
   ⟨by simpa [Function.comp_def] using hγ.comp_tendsto tendsto_neg_atTop_atBot,
     by simpa [Function.comp_def, Odd.neg_pow (by decide : Odd 3)] using
       hγ'.comp_tendsto tendsto_neg_atTop_atBot⟩
+
+/-- **The fold estimates of the reversed velocity.** If `s⁻² = O(‖γ s‖)` and `γ' = O(|s|⁻³)` as
+`s → -∞`, for the derivative `γ'` of `γ`, then the reversed velocity `s ↦ γ (-s)` satisfies the fold
+estimates as `s → ∞`. -/
+theorem isBigO_deriv_comp_neg_of_fold_atBot [NormedSpace ℝ E]
+    (hγ : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atBot] fun s ↦ ‖γ s‖)
+    (hγ' : deriv γ =O[atBot] fun s : ℝ ↦ (s ^ 3)⁻¹) :
+    ((fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖γ (-s)‖) ∧
+      deriv (fun s ↦ γ (-s)) =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹ :=
+  ⟨(isBigO_comp_neg_of_fold_atBot hγ hγ').1, isBigO_deriv_comp_neg_atTop_iff.2 hγ'⟩
 
 /-- **The relative rate of change is bounded under fold decay at `-∞`.** If `s⁻² = O(‖γ s‖)` and
 `γ' = O(|s|⁻³)` as `s → -∞`, then `‖γ'‖ / ‖γ‖` is bounded at `-∞`. -/

@@ -38,6 +38,8 @@ the matrix of the equivalence `v ↦ f ∘ v` of index functions.
 * `Matrix.kroneckerPower_mul`, `Matrix.kroneckerPower_one`, `Matrix.transpose_kroneckerPower`,
   `Matrix.reindex_kroneckerPower`: the Kronecker power is multiplicative, sends `1` to `1`, and
   commutes with transposition and reindexing.
+* `Matrix.kroneckerPower_mul_kroneckerPower_eq_one`: the Kronecker power of a one-sided inverse
+  is a one-sided inverse of the Kronecker power.
 * `Matrix.transpose_kroneckerPower_mul_self`: the Kronecker power of a matrix with `Aᵀ * A = 1`
   satisfies the same identity.
 * `Matrix.conjTranspose_kroneckerPower`, `Matrix.conjTranspose_kroneckerPower_mul_self`: the
@@ -105,11 +107,18 @@ theorem kroneckerPower_mul [CommSemiring R] [Fintype m] [Fintype κ] [DecidableE
     (A * B).kroneckerPower κ = A.kroneckerPower κ * B.kroneckerPower κ := by
   simp only [kroneckerPower_eq_kroneckerPi, kroneckerPi_mul]
 
+/-- The Kronecker power of a left inverse `B` of `A` is a left inverse of the Kronecker power
+of `A`. -/
+theorem kroneckerPower_mul_kroneckerPower_eq_one [CommSemiring R] [Fintype m] [DecidableEq n]
+    [Fintype κ] [DecidableEq κ] {A : Matrix m n R} {B : Matrix n m R} (h : B * A = 1) :
+    B.kroneckerPower κ * A.kroneckerPower κ = 1 := by
+  rw [← kroneckerPower_mul, h, kroneckerPower_one]
+
 /-- The Kronecker power of a matrix `A` with `Aᵀ * A = 1` satisfies the same identity. -/
 theorem transpose_kroneckerPower_mul_self [CommSemiring R] [Fintype n] [DecidableEq n]
     [Fintype κ] [DecidableEq κ] {A : Matrix n n R} (hA : Aᵀ * A = 1) :
     (A.kroneckerPower κ)ᵀ * A.kroneckerPower κ = 1 := by
-  rw [transpose_kroneckerPower, ← kroneckerPower_mul, hA, kroneckerPower_one]
+  rw [transpose_kroneckerPower, kroneckerPower_mul_kroneckerPower_eq_one hA]
 
 /-- The Kronecker power commutes with conjugate transposition. -/
 @[simp]
@@ -122,7 +131,7 @@ satisfies the same identity. -/
 theorem conjTranspose_kroneckerPower_mul_self [CommSemiring R] [StarMul R] [Fintype m]
     [DecidableEq n] [Fintype κ] [DecidableEq κ] {A : Matrix m n R} (hA : Aᴴ * A = 1) :
     (A.kroneckerPower κ)ᴴ * A.kroneckerPower κ = 1 := by
-  rw [conjTranspose_kroneckerPower, ← kroneckerPower_mul, hA, kroneckerPower_one]
+  rw [conjTranspose_kroneckerPower, kroneckerPower_mul_kroneckerPower_eq_one hA]
 
 /-- **The Kronecker power is the matrix of the tensor power.** The matrix of `A` acting in every
 factor of the `κ`-indexed tensor power of `m → R`, in the monomial basis built from the standard

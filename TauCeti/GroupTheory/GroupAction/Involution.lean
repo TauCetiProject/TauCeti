@@ -19,6 +19,7 @@ the unit `1` goes to `1` and `-1` goes to `m`. For an involution `ε` of a type 
 
 * `TauCeti.intUnitsHomOfMulSelfEqOne`: the homomorphism `ℤˣ →* M` that sends `-1` to an element
   `m` with `m * m = 1`.
+* `TauCeti.zpowMulAut`: the action of `ℤˣ` on a commutative group, with `u` acting by `z ↦ z ^ u`.
 * `Function.Involutive.toPermHom`: the action of `ℤˣ` through an involution, as a monoid
   homomorphism `ℤˣ →* Equiv.Perm X`.
 
@@ -62,6 +63,29 @@ theorem commute_intUnitsHomOfMulSelfEqOne {m n : M} (hm : m * m = 1) (h : Commut
   rcases Int.units_eq_one_or u with rfl | rfl <;> simp [h]
 
 end Monoid
+
+section CommGroup
+
+variable (G : Type*) [CommGroup G]
+
+/-- The action of `ℤˣ = {1, -1}` on a commutative group `G` in which `u` acts by `z ↦ z ^ u`, so
+that `-1` acts by inversion. Composed with a sign character `Γ →* ℤˣ` it gives the action of `Γ`
+in which the elements of sign `-1` act by inversion. -/
+def zpowMulAut : ℤˣ →* MulAut G :=
+  intUnitsHomOfMulSelfEqOne (MulEquiv.inv G) (MulEquiv.ext fun _ ↦ by simp)
+
+/-- The unit `-1` acts by inversion. -/
+@[simp]
+theorem zpowMulAut_neg_one : zpowMulAut G (-1) = MulEquiv.inv G :=
+  intUnitsHomOfMulSelfEqOne_neg_one _ _
+
+variable {G}
+
+@[simp]
+theorem zpowMulAut_apply (u : ℤˣ) (z : G) : zpowMulAut G u z = z ^ (u : ℤ) := by
+  rcases Int.units_eq_one_or u with rfl | rfl <;> simp
+
+end CommGroup
 
 variable {X : Type*} {ε : X → X}
 

@@ -141,7 +141,7 @@ theorem apply_eq_of_isPreconnected [SigmaCompactSpace M]
 subgroup.** For `β` in the Lie algebra, the component `μ^β` takes the same value at any two points
 of a preconnected subset of the fixed set of the closure `T_β` of `{exp (t β) | t ∈ ℝ}`, such as a
 connected component of that fixed set, when `G` is compact and `M` is σ-compact. -/
-theorem apply_apply_eq_of_isPreconnected [FiniteDimensional ℝ E] [IsTopologicalGroup G]
+theorem apply_apply_eq_of_isPreconnected [IsTopologicalGroup G]
     [SigmaCompactSpace M] (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ)
     (β : GroupLieAlgebra I G) {C : Set M} (hC : IsPreconnected C)
     (hCβ : C ⊆ MulAction.fixedPoints (Lie.closedOneParameterSubgroup β) M) {x y : M} (hx : x ∈ C)

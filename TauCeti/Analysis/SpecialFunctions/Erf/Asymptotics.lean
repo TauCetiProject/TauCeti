@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import TauCeti.Analysis.SpecialFunctions.Dawson.Basic
 public import TauCeti.Analysis.SpecialFunctions.Erf.Basic
 import TauCeti.Analysis.Calculus.Deriv.Growth
+import TauCeti.Analysis.Complex.Asymptotics
 import TauCeti.Analysis.RCLike.AtInfinity
 import TauCeti.Analysis.SpecialFunctions.Erf.Inequalities
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
@@ -114,8 +115,8 @@ theorem isEquivalent_dawson_atTop :
       (.of_forall fun t => ?_)
     have he : Real.exp (-t ^ 2) * Real.exp (t ^ 2) = 1 := by rw [← Real.exp_add]; simp
     rw [Pi.mul_apply, ← mul_div_assoc, he]
-  have h' := isLittleO_ofReal_left.2 (isLittleO_ofReal_right.2 h.isLittleO)
-  refine (h'.congr_left fun t => ?_).congr_right fun t => ?_
+  refine ((isEquivalent_ofReal.2 h).congr_left (.of_forall fun t => ?_)).congr_right
+    (.of_forall fun t => ?_)
   · simp [dawson_ofReal]
   · push_cast
     rfl

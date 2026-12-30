@@ -631,6 +631,15 @@ theorem coe_hodgeLaplacian (o : Manifold.Orientation I M (Fin m)) (hkl : k + l =
     (hodgeLaplacian o hkl α : SmoothForm I M ℝ k) = SmoothForm.hodgeLaplacian o hkl α :=
   (rfl)
 
+/-- On a compact manifold, the Hodge Laplacian of a smooth form, viewed as a compactly supported
+form, is its Hodge Laplacian as a smooth form. -/
+@[simp]
+theorem hodgeLaplacian_ofCompactSpace [CompactSpace M] (o : Manifold.Orientation I M (Fin m))
+    (hkl : k + l = m) (α : SmoothForm I M ℝ k) :
+    hodgeLaplacian o hkl (ofCompactSpace I M k α) =
+      ofCompactSpace I M k (SmoothForm.hodgeLaplacian o hkl α) :=
+  Subtype.ext (by simp)
+
 end compactlySupportedForms
 
 end TauCeti

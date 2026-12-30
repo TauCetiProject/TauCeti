@@ -53,7 +53,11 @@ see `MeasureTheory.Measure.tendsto_bgwLaw_vertexCount` and
 For the total number of vertices `|F_r|` of `r` independent BGW trees, the estimate is uniform in
 `r`, and allows an arbitrary centering `b n` of `Sₙ`: for every `ε > 0`,
 `|(a n / d) · n · P(|F_r| = n) - r g((n - r - b n) / a n)| ≤ ε r` for large `n` and all
-`r ≡ n (mod d)`.
+`r ≡ n (mod d)`. For the centering `b n = n`,
+`TauCeti.Probability.GaltonWatson.LocalLimit.ManyAncestors` has the complementary estimate with
+error `ε a n` in place of `ε r`, which is sharper when `r` is large compared with `a n` and weaker
+when `r` is small compared with `a n`, for instance for fixed `r`. It also treats the case `r → ∞`,
+uniformly in `n`.
 
 ## Proof
 
@@ -114,7 +118,7 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasur
 
 /-- If the normalized sums of offspring numbers of law `ν` have a limit law which is not a point
 mass, then `ν` is not `δ₀`, so its span is not `0`. -/
-private theorem offspringSpan_ne_zero_of_tendstoInDistribution
+theorem _root_.ProbabilityTheory.offspringSpan_ne_zero_of_tendstoInDistribution
     (hlaw : ∀ i, HasLaw (ξ i) ν P) (hμ : ¬ IsDegenerate μ)
     (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, (ξ i ω : ℝ) - b n) / a n)
       atTop id (fun _ ↦ P) μ) : ν.offspringSpan ≠ 0 := by
