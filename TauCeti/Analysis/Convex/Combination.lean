@@ -141,12 +141,15 @@ variable {𝕜 E ι : Type*} [DivisionSemiring 𝕜] [LinearOrder 𝕜] [IsOrder
 
 /-- A convex set contains every convex combination whose points of nonzero weight lie in the set.
 Mathlib's `Convex.sum_mem` asks for all the points to lie in the set and requires a field and an
-additive group. -/
+additive group. For weights given as a point of the standard simplex, this is
+`Convex.sum_weights_smul_mem`. -/
 theorem sum_mem_of_ne_zero (hs : Convex 𝕜 s) {t : Finset ι} {w : ι → 𝕜} {z : ι → E}
     (hw₀ : ∀ i ∈ t, 0 ≤ w i) (hw₁ : ∑ i ∈ t, w i = 1) (hz : ∀ i ∈ t, w i ≠ 0 → z i ∈ s) :
     ∑ i ∈ t, w i • z i ∈ s := by
   classical
   have := PosMulMono.toPosMulReflectLT (α := 𝕜)
+  -- Split off one point and renormalise the other weights. Mathlib does this in
+  -- `Convexity.IsConvexSet.of_convexCombPair_mem`, but over a strictly ordered semiring.
   induction t using Finset.induction generalizing w with
   | empty => exact absurd hw₁ (by simp)
   | insert i t hi ih =>
