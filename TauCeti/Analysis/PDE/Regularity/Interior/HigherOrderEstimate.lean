@@ -8,9 +8,11 @@ module
 public import TauCeti.Analysis.PDE.Regularity.Interior.Estimate
 public import TauCeti.Analysis.PDE.Regularity.Interior.SobolevCoefficients
 import TauCeti.Algebra.Order.GroupWithZero.Pow
+import TauCeti.Analysis.Matrix.EuclideanLin.Measurable
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Analysis.PDE.Ellipticity.Integral
 import TauCeti.Analysis.PDE.Ellipticity.Regularity
+import TauCeti.Analysis.PDE.Ellipticity.SobolevCoefficients
 import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Assembly
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Restriction
@@ -560,8 +562,7 @@ private theorem exists_forcing_restrictL_principal_eq_and_seminorm_le [Decidable
             lam := by
   have hWΩ' : (W : Set E) ⊆ Omega := SetLike.coe_subset_coe.mpr hWΩ
   have ham' : AEStronglyMeasurable a (mu.restrict Omega) :=
-    (aemeasurable_pi_iff.2 fun i => aemeasurable_pi_iff.2 fun j =>
-      (ham i j).aemeasurable).aestronglyMeasurable
+    Matrix.aestronglyMeasurable_iff_forall_apply.2 ham
   -- Restricting a datum to `W` does not increase its seminorms.
   have hres : ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] (X : Wkp mu Omega p k) (j : ℕ) (hj : j ≤ k)
       (s : ℕ) (R : ℝ), δ ^ (j + s) * Wkp.seminorm k j hj X ≤ R →

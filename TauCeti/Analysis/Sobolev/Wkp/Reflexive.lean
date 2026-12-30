@@ -26,8 +26,9 @@ lower-order norms.
 Reflexivity also makes the norm of `W^{k,p}(Ω)` lower semicontinuous along sequences whose values
 converge in `Lᵖ(Ω)`: the limit of the values of a bounded family of elements of `W^{k,p}(Ω)` is
 again the value of an element, with the limiting norm bound
-(`TauCeti.Wkp.exists_value_eq_and_norm_le_of_tendsto`). A priori estimates for approximate problems
-pass to the limit in this way.
+(`TauCeti.Wkp.exists_value_eq_and_norm_le_of_tendsto`, a case of
+`ContinuousLinearMap.exists_apply_eq_and_norm_le_of_tendsto`). A priori estimates for approximate
+problems pass to the limit in this way.
 
 ## The argument
 
@@ -57,7 +58,7 @@ namespace TauCeti
 
 namespace Wkp
 
-open Filter MeasureTheory Metric TopologicalSpace
+open Filter MeasureTheory TopologicalSpace
 open scoped Topology
 
 variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
@@ -75,24 +76,16 @@ theorem surjective_inclusionInDoubleDual (hp : 1 < p) (hp_top : p ≠ ⊤) :
         (Lp.surjective_inclusionInDoubleDual_of_finiteDimensional hp hp_top))
 
 /-- **Weak lower semicontinuity of the norm of `W^{k,p}(Ω)`.** Let `1 < p < ∞`, let the values of
-`w i ∈ W^{k,p}(Ω)` converge to `f` in `Lᵖ(Ω)`, and let `‖w i‖ ≤ r i` eventually, with `r i → M`.
+`w i ∈ W^{k,p}(Ω)` converge to `f` in `Lᵖ(Ω)`, and let `‖w i‖ ≤ r i` frequently, with `r i → M`.
 Then `f` is the value of some `v ∈ W^{k,p}(Ω)` with `‖v‖ ≤ M`. -/
 theorem exists_value_eq_and_norm_le_of_tendsto (hp : 1 < p) (hp_top : p ≠ ⊤) {k : ℕ} {I : Type*}
-    {l : Filter I} [l.NeBot] {w : I → Wkp mu Omega p k} {f : Lp ℝ p (mu.restrict Omega)}
-    {r : I → ℝ} {M : ℝ} (hw : ∀ᶠ i in l, ‖w i‖ ≤ r i) (hr : Tendsto r l (𝓝 M))
+    {l : Filter I} {w : I → Wkp mu Omega p k} {f : Lp ℝ p (mu.restrict Omega)}
+    {r : I → ℝ} {M : ℝ} (hw : ∃ᶠ i in l, ‖w i‖ ≤ r i) (hr : Tendsto r l (𝓝 M))
     (hf : Tendsto (fun i ↦ value k (w i)) l (𝓝 f)) :
     ∃ v : Wkp mu Omega p k, value k v = f ∧ ‖v‖ ≤ M := by
-  have h : ∀ ε > 0, ∃ v : Wkp mu Omega p k, value k v = f ∧ ‖v‖ ≤ M + ε := fun ε hε ↦ by
-    have hcl := (valueL (mu := mu) (Omega := Omega) (p := p) k).isClosed_image_closedBall
-      (surjective_inclusionInDoubleDual hp hp_top k) 0 (M + ε)
-    obtain ⟨v, hv, hvf⟩ := hcl.mem_of_tendsto hf (by
-      filter_upwards [hw, hr.eventually (gt_mem_nhds (lt_add_of_pos_right M hε))] with i hi hiM
-      exact ⟨w i, mem_closedBall_zero_iff.2 (hi.trans hiM.le), valueL_apply k (w i)⟩)
-    exact ⟨v, by rw [← hvf, valueL_apply], mem_closedBall_zero_iff.1 hv⟩
-  obtain ⟨v, hv, -⟩ := h 1 one_pos
-  refine ⟨v, hv, le_of_forall_pos_le_add fun ε hε ↦ ?_⟩
-  obtain ⟨v', hv', hle⟩ := h ε hε
-  rwa [ext k (hv.trans hv'.symm)]
+  simpa only [valueL_apply] using (valueL (mu := mu) (Omega := Omega) (p := p) k)
+    |>.exists_apply_eq_and_norm_le_of_tendsto (surjective_inclusionInDoubleDual hp hp_top k) hw hr
+      (by simpa only [valueL_apply] using hf)
 
 end Wkp
 

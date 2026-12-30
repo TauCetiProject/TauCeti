@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Analysis.PDE.DirichletProblem
 import TauCeti.Analysis.PDE.EnergyForm.Garding
-import TauCeti.Analysis.PDE.EnergyForm.Poincare
-import TauCeti.Analysis.Sobolev.FiniteMeasure
 import TauCeti.Topology.Algebra.Module.ClosedSubmodule
 import TauCeti.Topology.Instances.Matrix
 
@@ -43,6 +41,9 @@ forms of `(a' i, b, c)` uniformly coercive, then the solutions with the same for
 boundary values converge in `H¹(Ω)`. Testing with `w = u' i - u` gives
 `C ‖w‖² ≤ ∫ ⟨(a - a' i) ∇u, ∇w⟩`, Young's inequality turns this into
 `C² ‖w‖² ≤ ∫ ‖a - a' i‖² ‖∇u‖²`, and the right-hand side tends to `0` by dominated convergence.
+When `Ω` has finite measure, the fields `a' i` are uniformly elliptic with common constants, `b = 0`
+and `c ≥ 0`, the energy forms are uniformly coercive by the Poincaré inequality on `H¹₀(Ω)`, and the
+approximating problems are solvable.
 
 ## Main declarations
 
@@ -61,8 +62,9 @@ boundary values converge in `H¹(Ω)`. Testing with `w = u' i - u` gives
 * `TauCeti.PDE.tendsto_of_forall_energyFormH1_eq_of_tendsto_ae`: convergence of the solutions for
   principal coefficients converging almost everywhere, with uniformly coercive energy forms.
 * `TauCeti.PDE.exists_tendsto_forall_energyFormH1_eq_of_tendsto_ae`: on an open set of finite
-  measure, a weak solution in `H¹₀(Ω)` is the limit in `H¹(Ω)` of weak solutions for uniformly
-  elliptic principal coefficients converging to its own almost everywhere.
+  measure, a weak solution in `H¹₀(Ω)` of an equation without drift and with mass `c ≥ 0` is the
+  limit in `H¹(Ω)` of weak solutions for uniformly elliptic principal coefficients converging to its
+  own almost everywhere.
 
 ## References
 
@@ -468,53 +470,52 @@ theorem tendsto_of_forall_energyFormH1_eq_of_tendsto_ae {α : Type*} {l : Filter
     (hcoeff' i) hC (hlower i) (hint i) hu (hu' i) (hsub i))
 
 /-- **Approximation of a weak solution by solutions for approximating principal coefficients.** On
-an open set `Ω` of finite measure, in dimension at least one, let `u ∈ H¹₀(Ω)` satisfy
-`-∂ᵢ(aⁱʲ ∂ⱼu) = ℓ` weakly, with `ℓ ∈ H⁻¹(Ω)`, and let the measurable fields `a' i` be uniformly
-elliptic on `Ω` with constants `λ`, `Λ` that do not depend on `i` and converge to the uniformly
-elliptic field `a` almost everywhere along a countably generated filter. Then the solutions
-`u' i ∈ H¹₀(Ω)` of `-∂ₘ((a' i)ᵐʲ ∂ⱼ(u' i)) = ℓ` exist and converge to `u` in `H¹(Ω)`: the energy
-forms are uniformly coercive by the Poincaré inequality on `H¹₀(Ω)`, so
-`TauCeti.PDE.tendsto_of_forall_energyFormH1_eq_of_tendsto_ae` applies. -/
+an open set `Ω` of finite measure, in dimension at least one, let `c ≥ 0` be measurable and bounded
+on `Ω`, let `u ∈ H¹₀(Ω)` satisfy `-∂ᵢ(aⁱʲ ∂ⱼu) + c u = ℓ` weakly, with `ℓ ∈ H⁻¹(Ω)`, and let the
+measurable fields `a' i` be uniformly elliptic on `Ω` with constants `λ`, `Λ` that do not depend on
+`i` and converge to the uniformly elliptic field `a` almost everywhere along a countably generated
+filter. Then the solutions `u' i ∈ H¹₀(Ω)` of `-∂ₘ((a' i)ᵐʲ ∂ⱼ(u' i)) + c (u' i) = ℓ` exist and
+converge to `u` in `H¹(Ω)`. The version for general lower-order coefficients, which assumes that
+the energy forms are uniformly coercive, is
+`TauCeti.PDE.tendsto_of_forall_energyFormH1_eq_of_tendsto_ae`. -/
 theorem exists_tendsto_forall_energyFormH1_eq_of_tendsto_ae [DecidableEq ι] [Nonempty ι]
     {α : Type*} {l : Filter α} [l.IsCountablyGenerated]
     {a' : α → EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam : ℝ} (hOmega : mu Omega ≠ ⊤)
     (ha : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (ham : AEStronglyMeasurable a (mu.restrict Omega))
     (ha' : ∀ i, UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) (a' i) lam Lam)
     (ham' : ∀ i, AEStronglyMeasurable (a' i) (mu.restrict Omega))
     (hlim : ∀ᵐ x ∂mu.restrict Omega, Tendsto (fun i => a' i x) l (𝓝 (a x)))
+    (hc : AEStronglyMeasurable c (mu.restrict Omega))
+    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
+    (hc_nonneg : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), 0 ≤ c x)
     {ℓ : StrongDual ℝ (W1p0 mu Omega 2)} {u : W1p mu Omega 2}
     (hu0 : u ∈ w1p0Submodule mu Omega 2)
-    (hu : ∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 u v = ℓ v) :
+    (hu : ∀ v : W1p0 mu Omega 2, energyFormH1 a 0 c u v = ℓ v) :
     ∃ u' : α → W1p mu Omega 2, (∀ i, u' i ∈ w1p0Submodule mu Omega 2) ∧
-      (∀ i, ∀ v : W1p0 mu Omega 2, energyFormH1 (a' i) 0 0 (u' i) v = ℓ v) ∧
+      (∀ i, ∀ v : W1p0 mu Omega 2, energyFormH1 (a' i) 0 c (u' i) v = ℓ v) ∧
         Tendsto u' l (𝓝 u) := by
-  have h0 : AEStronglyMeasurable (0 : EuclideanSpace ℝ ι → ℝ) (mu.restrict Omega) :=
-    aestronglyMeasurable_zero
-  have hcoeff : ∀ {a₀ : EuclideanSpace ℝ ι → Matrix ι ι ℝ},
-      UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a₀ lam Lam →
-      AEStronglyMeasurable a₀ (mu.restrict Omega) →
-        MemLp (fun x => energyIntegrand (a₀ x) ((0 : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) x)
-          ((0 : EuclideanSpace ℝ ι → ℝ) x)) ⊤ (mu.restrict Omega) := fun h hm =>
-    h.memLp_energyIntegrand_zero_drift hm h0 (gamma := 0) (fun _ _ => by simp)
   choose u' hu' _ using fun i =>
-    (ha' i).existsUnique_forall_energyFormH1_eq_of_measure_ne_top (gamma := 0) (ham' i) h0
-      (fun _ _ => by simp) (fun _ _ => le_rfl) hOmega ℓ
+    (ha' i).existsUnique_forall_energyFormH1_eq_of_measure_ne_top (ham' i) hc hc_bound hc_nonneg
+      hOmega ℓ
+  refine ⟨fun i => u' i, fun i => (u' i).property, hu', ?_⟩
+  rcases l.eq_or_neBot with rfl | _
+  · exact tendsto_bot
+  have ham := aestronglyMeasurable_of_tendsto_ae l ham' hlim
   -- The Poincaré inequality on `H¹₀(Ω)` makes the approximating energy forms uniformly coercive.
   obtain ⟨P, hP⟩ := W1p.exists_forall_enorm_le_mul_enorm_gradient_of_measure_ne_top (mu := mu)
     (p := 2) ENNReal.ofNat_ne_top hOmega
   have hlower : ∀ i, ∀ w : W1p0 mu Omega 2, lam / ((P : ℝ) ^ 2 + 1) * ‖w‖ ^ 2 ≤
-      energyFormH1 (a' i) 0 0 (w : W1p mu Omega 2) (w : W1p mu Omega 2) := fun i w => by
-    refine (ha' i).div_mul_norm_sq_le_energyFormH1_self_of_zero_drift (ham' i) h0
-      (fun _ _ => rfl) (gamma := 0) (fun _ _ => by simp) (fun _ _ => le_rfl)
-      ((W1p.norm_value_le _).trans ?_)
+      energyFormH1 (a' i) 0 c (w : W1p mu Omega 2) (w : W1p mu Omega 2) := fun i w => by
+    refine (ha' i).div_mul_norm_sq_le_energyFormH1_self_of_zero_drift (ham' i) hc
+      (fun _ _ => rfl) hc_bound hc_nonneg ((W1p.norm_value_le _).trans ?_)
     have h := hP _ w.property
     rw [eNorm_eq_nnNorm, eNorm_eq_nnNorm, ← ENNReal.coe_mul, ENNReal.coe_le_coe] at h
     exact_mod_cast h
-  refine ⟨fun i => u' i, fun i => (u' i).property, hu',
-    tendsto_of_forall_energyFormH1_eq_of_tendsto_ae (Lam := Lam + Lam) (hcoeff ha ham)
-      (fun i => hcoeff (ha' i) (ham' i)) (by have := ha.pos; positivity) hlower ham' (fun i => ?_)
-      hlim hu hu' fun i => sub_mem (u' i).property hu0⟩
+  refine tendsto_of_forall_energyFormH1_eq_of_tendsto_ae (Lam := Lam + Lam)
+    (ha.memLp_energyIntegrand_zero_drift ham hc hc_bound)
+    (fun i => (ha' i).memLp_energyIntegrand_zero_drift (ham' i) hc hc_bound)
+    (by have := ha.pos; positivity) hlower ham' (fun i => ?_) hlim hu hu'
+    fun i => sub_mem (u' i).property hu0
   filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet] with x hx η ξ
   rw [Matrix.sub_mulVec, dotProduct_sub]
   calc _ ≤ _ := abs_sub _ _

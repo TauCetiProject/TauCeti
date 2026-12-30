@@ -11,19 +11,15 @@ public import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables
 import Mathlib.Analysis.Calculus.AddTorsor.AffineMap
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Analysis.PDE.DirichletProblem
-import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Analysis.PDE.EnergyForm.ChangeOfVariables
 import TauCeti.Analysis.PDE.EnergyForm.LowerOrder
 import TauCeti.Analysis.PDE.Regularity.FlatBoundary.Estimate
-import TauCeti.Analysis.PDE.Regularity.HigherOrder
 import TauCeti.Analysis.PDE.Regularity.Interior.Basic
 import TauCeti.Analysis.PDE.Regularity.Interior.Estimate
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Flattening
 import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Bounds
-import TauCeti.Analysis.Sobolev.Wkp.ClosedGraph
 import TauCeti.Analysis.Sobolev.Wkp.Gluing
 import TauCeti.MeasureTheory.Function.Lp.Restriction
-import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Topology.Instances.Matrix
 
@@ -56,16 +52,13 @@ Each derivative of the data buys one more derivative of the solution when the bo
 it. Let `m ≥ 0`. If the boundary portion is the graph of a `C^{m+2}` function, the entries of `a`
 are of class `C^{m+1}` up to it and `u` solves `-∂ᵢ(aⁱʲ ∂ⱼu) = F` with `F ∈ W^{m,2}(Ω)`, then `u`
 is `H^{m+2}` up to that portion
-(`TauCeti.PDE.UniformlyEllipticOn.exists_value_eq_value_restrictL_of_contDiff_graph`). On a
-bounded open set with `C^{m+2}` boundary, with `a` of class `C^{m+1}` and `b`, `c` of class `Cᵐ`
-up to the boundary, the weak solution `u ∈ H¹₀(Ω)` of the Dirichlet problem for
-`-∂ᵢ(aⁱʲ ∂ⱼu) + ⟨b, ∇u⟩ + c u = F` with `F ∈ W^{m,2}(Ω)` lies in `H^{m+2}(Ω)`
-(`TauCeti.PDE.UniformlyEllipticOn.exists_value_eq_value_of_contDiff_graph`), with the global
-estimate `‖u‖_{H^{m+2}(Ω)} ≤ C (‖u‖_{L²(Ω)} + ‖F‖_{W^{m,2}(Ω)})`
-(`TauCeti.PDE.UniformlyEllipticOn.exists_norm_le_norm_value_of_value_eq_value_of_contDiff_graph`).
-This is Evans, §6.3.2, Theorem 5, whose hypotheses are a `C^{m+2}` boundary and coefficients of
-class `C^{m+1}` up to it; here `b` and `c` need only be `Cᵐ`. The case `m = 0` is the `H²` theorem
-above.
+(`TauCeti.PDE.UniformlyEllipticOn.exists_value_eq_value_restrictL_of_contDiff_graph`). This is the
+boundary step of Evans, §6.3.2, Theorem 5. The global theorem, `H^{m+2}` regularity of the solution
+of the Dirichlet problem on a bounded open set with `C^{m+2}` boundary together with its estimate,
+is proved in `TauCeti.Analysis.PDE.Regularity.CurvedBoundary.SobolevCoefficients`, with a constant
+depending on the coefficients only through their ellipticity constants and bounds on their
+derivatives, for coefficients of Sobolev class and hence for classical ones
+(`TauCeti.PDE.exists_value_eq_value_and_norm_le_norm_value_of_contDiff_graph`).
 
 ## The argument
 
@@ -122,22 +115,10 @@ derivatives enter the rest of the argument, which is why a `C^{1,1}` boundary su
   transformed right-hand side is
   `F ∘ Φ ∈ W^{m,2}` (`TauCeti.PDE.energyFormH1_w1pCompL_restrictL_eq_setIntegral`), and the flat
   `H^{m+2}` theorem applies to `u ∘ Φ`; precomposing with `Ψ` in `W^{m+2,2}` carries this back.
-  Interior points are covered by interior `H^{m+2}` regularity
-  (`TauCeti.PDE.UniformlyEllipticOn.exists_value_eq_value_restrictL_of_contDiffOn`), and the local
-  pieces glue. Lower-order terms are moved to the right-hand side by induction on `m`: once
-  `u ∈ H^{m+2}(Ω)`, the forcing `F - ⟨b, ∇u⟩ - c u` of the principal equation lies in
-  `W^{m+1,2}(Ω)` when `F` does
-  (`TauCeti.PDE.exists_wkp_forcing_energyFormH1_principal_eq_of_contDiffOn`), so
-  `u ∈ H^{m+3}(Ω)`. The global `H^{m+2}` estimate follows from regularity by the closed graph
-  theorem (`TauCeti.Wkp.exists_norm_le_of_forall_exists_value_ae_eq`), which bounds
-  `‖u‖_{H^{m+2}}` by `‖u‖_{H¹} + ‖F‖_{W^{m,2}}`, and Gårding's inequality removes the gradient of
-  `u`. Its constant depends on the coefficients themselves, not only on bounds for them. Near a
-boundary point, the estimate for the principal equation `-∂ᵢ(aⁱʲ ∂ⱼu) = F` with a constant depending
-only on `λ`, `Λ` and bounds on the derivatives of `a` is in
-`TauCeti.Analysis.PDE.Regularity.CurvedBoundary.HigherOrderEstimate`, built on the two chart steps
-below. The global estimate with such a constant, for the equation with lower-order terms and
-coefficients of Sobolev class, is in
-`TauCeti.Analysis.PDE.Regularity.CurvedBoundary.SobolevCoefficients`.
+  Near a boundary point, the estimate for the principal equation `-∂ᵢ(aⁱʲ ∂ⱼu) = F` with a
+  constant depending only on `λ`, `Λ` and bounds on the derivatives of `a` is in
+  `TauCeti.Analysis.PDE.Regularity.CurvedBoundary.HigherOrderEstimate`, built on the two chart
+  steps below.
 
 ## Main declarations
 
@@ -159,11 +140,6 @@ coefficients of Sobolev class, is in
   boundary), uniformly in the coefficients.
 * `TauCeti.PDE.UniformlyEllipticOn.exists_value_eq_value_restrictL_of_contDiff_graph`: local
   `H^{m+2}` regularity near a `C^{m+2}` boundary portion on which the solution vanishes.
-* `TauCeti.PDE.UniformlyEllipticOn.exists_value_eq_value_of_contDiff_graph`: `H^{m+2}` regularity
-  of the Dirichlet problem on a bounded open set with `C^{m+2}` boundary (Evans, §6.3.2,
-  Theorem 5).
-* `TauCeti.PDE.UniformlyEllipticOn.exists_norm_le_norm_value_of_value_eq_value_of_contDiff_graph`:
-  the global `H^{m+2}` estimate in terms of `‖u‖_{L²}` and `‖F‖_{W^{m,2}}`.
 
 ## References
 
@@ -1059,221 +1035,6 @@ theorem UniformlyEllipticOn.exists_value_eq_value_restrictL_of_contDiff_graph (m
     χ.symm_apply_apply χ.apply_symm_apply χ.continuous χ.symm.continuous hν himage hx₀U' hx₀H
     (by rwa [hΦx₀]) ha hdiff hu hu0
   rwa [hΦx₀] at h
-
-/-- `H^{m+2}` regularity up to a `C^{m+2}` boundary for the principal equation `-∂ᵢ(aⁱʲ ∂ⱼu) = F`,
-the case `b = c = 0` of `UniformlyEllipticOn.exists_value_eq_value_of_contDiff_graph`: interior and
-boundary points of the compact closure have neighbourhoods on which `u` is `H^{m+2}`, and these
-local pieces glue. -/
-private theorem UniformlyEllipticOn.exists_value_eq_value_of_contDiff_graph_principal
-    (hΩ : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
-    (m : ℕ) (hbdry : ∀ x ∈ frontier (Omega : Set (EuclideanSpace ℝ ι)),
-      ∃ (e : EuclideanSpace ℝ ι ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (γ : E → ℝ) (h₀ r₀ : ℝ),
-        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ γ 0 = 0 ∧ ContDiff ℝ (m + 2) γ ∧
-          ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Omega ↔ γ z.snd < z.fst))
-    (ha : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (hW : closure (Omega : Set (EuclideanSpace ℝ ι)) ⊆ W)
-    (hdiff : ∀ i j, ContDiffOn ℝ (m + 1) (fun x => a x i j) W) {F : Wkp mu Omega 2 m}
-    {u : W1p mu Omega 2} (hu0 : u ∈ w1p0Submodule mu Omega 2)
-    (hu : ∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 u (v : W1p mu Omega 2) =
-      ∫ x in Omega, Wkp.value m F x * W1p.value (v : W1p mu Omega 2) x ∂mu) :
-    ∃ w : Wkp mu Omega 2 (m + 2), Wkp.value (m + 2) w = W1p.value u := by
-  have hΩW : (Omega : Set (EuclideanSpace ℝ ι)) ⊆ W := subset_closure.trans hW
-  -- Every point of `closure Ω` has a neighbourhood `V` with `u ∈ H^{m+2}(Ω ∩ V)`.
-  have hloc (x : EuclideanSpace ℝ ι) (hx : x ∈ closure (Omega : Set (EuclideanSpace ℝ ι))) :
-      ∃ V : Opens (EuclideanSpace ℝ ι), x ∈ V ∧ ∃ w : Wkp mu (Omega ⊓ V) 2 (m + 2),
-        Wkp.value (m + 2) w = W1p.value (W1p.restrictL inf_le_left u) := by
-    by_cases hxΩ : x ∈ (Omega : Set (EuclideanSpace ℝ ι))
-    · -- Interior points, by interior `H^{m+2}` regularity on a small ball.
-      obtain ⟨ρ, hρ, hρΩ⟩ := nhds_basis_closedBall.mem_iff.1 (Omega.isOpen.mem_nhds hxΩ)
-      have hcl : closure ((Omega ⊓ ⟨ball x ρ, isOpen_ball⟩ : Opens (EuclideanSpace ℝ ι)) :
-          Set (EuclideanSpace ℝ ι)) ⊆ closedBall x ρ :=
-        (closure_mono inter_subset_right).trans closure_ball_subset_closedBall
-      exact ⟨⟨ball x ρ, isOpen_ball⟩, mem_ball_self hρ,
-        ha.exists_value_eq_value_restrictL_of_contDiffOn m
-          (fun i j => (hdiff i j).mono hΩW) (b := 0) (c := 0)
-          contDiffOn_const contDiffOn_const hu
-          ((isCompact_closedBall x ρ).of_isClosed_subset isClosed_closure hcl) (hcl.trans hρΩ)⟩
-    · -- Boundary points, by flattening the boundary.
-      obtain ⟨e, γ, h₀, r₀, hex, hh₀, hr₀, hγ0, hγ, hgraph⟩ :=
-        hbdry x ⟨hx, by rwa [Omega.isOpen.interior_eq]⟩
-      have hx₀ : e.symm 0 = x := by rw [← hex, e.symm_apply_apply]
-      obtain ⟨V, hV, hw⟩ :=
-        (ha.mono_set inter_subset_left).exists_value_eq_value_restrictL_of_contDiff_graph m
-        hh₀ hr₀ hγ0 hγ hgraph (hx₀ ▸ hW hx) hdiff hu
-        fun ψ hψ hψc _ => W1p.exists_w1p0_value_ae_eq_mul_of_mem_w1p0Submodule hψ hψc hu0
-      exact ⟨V, hx₀ ▸ hV, hw⟩
-  -- Finitely many such neighbourhoods cover the compact set `closure Ω`; glue.
-  obtain ⟨v, hv⟩ := Wkp.exists_value_ae_eq_of_isCompact hΩ.isCompact_closure subset_closure
-    (m + 2) (u := W1p.value u) fun x hx => by
-      obtain ⟨V, hxV, w, hw⟩ := hloc x hx
-      exact ⟨V, hxV, w, hw ▸ W1p.value_restrictL_ae inf_le_left u⟩
-  exact ⟨v, Lp.ext hv⟩
-
-variable {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : EuclideanSpace ℝ ι → ℝ}
-
-/-- **`H^{m+2}` regularity up to a `C^{m+2}` boundary** (Evans, §6.3.2, Theorem 5). Let `m ≥ 0`
-and let `Ω` be a bounded open set with `C^{m+2}` boundary: at every boundary point `x`, in rigid
-coordinates `e` with `e x = 0`, inside a normal cylinder, `Ω` is the region above the graph of a
-`C^{m+2}` function `γ` with `γ 0 = 0`. Let `a` be uniformly elliptic on `Ω`, with entries of class
-`C^{m+1}` on an open set `W` containing `closure Ω`, let the drift `b` and the mass `c` be `Cᵐ` on
-`W`, let `F ∈ W^{m,2}(Ω)`, and let `u ∈ H¹₀(Ω)` be a weak solution of the Dirichlet problem
-
-`-∂ᵢ(aⁱʲ ∂ⱼu) + ⟨b, ∇u⟩ + c u = F` in `Ω`, `u = 0` on `∂Ω`.
-
-Then `u ∈ H^{m+2}(Ω)`: it is the value of an element of `W^{m+2,2}(Ω)`. No sign condition on `c`
-and no smallness of `b` is assumed. -/
-theorem UniformlyEllipticOn.exists_value_eq_value_of_contDiff_graph
-    (hΩ : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
-    (m : ℕ) (hbdry : ∀ x ∈ frontier (Omega : Set (EuclideanSpace ℝ ι)),
-      ∃ (e : EuclideanSpace ℝ ι ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (γ : E → ℝ) (h₀ r₀ : ℝ),
-        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ γ 0 = 0 ∧ ContDiff ℝ (m + 2) γ ∧
-          ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Omega ↔ γ z.snd < z.fst))
-    (ha : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (hW : closure (Omega : Set (EuclideanSpace ℝ ι)) ⊆ W)
-    (hdiff : ∀ i j, ContDiffOn ℝ (m + 1) (fun x => a x i j) W) (hb : ContDiffOn ℝ m b W)
-    (hc : ContDiffOn ℝ m c W) {F : Wkp mu Omega 2 m} {u : W1p mu Omega 2}
-    (hu0 : u ∈ w1p0Submodule mu Omega 2)
-    (hu : ∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) =
-      ∫ x in Omega, Wkp.value m F x * W1p.value (v : W1p mu Omega 2) x ∂mu) :
-    ∃ w : Wkp mu Omega 2 (m + 2), Wkp.value (m + 2) w = W1p.value u := by
-  have hΩc := hΩ.isCompact_closure
-  induction m with
-  | zero =>
-    -- On the compact set `closure Ω` the principal coefficient is Lipschitz, and `b`, `c` are
-    -- bounded, so global `H²` regularity applies.
-    have hmΩ := Omega.isOpen.measurableSet
-    obtain ⟨K, hK⟩ := ((locallyLipschitzOn_matrixBilinearForm_of_contDiffOn W.isOpen
-      fun i j => (hdiff i j).of_le (by simp)).mono hW).exists_lipschitzOnWith_of_compact hΩc
-    obtain ⟨w, hw⟩ := ha.exists_lowerOrder_eq_of_locallyLipschitz_fderiv_graph hΩ
-      (fun x hx => by
-        obtain ⟨e, γ, h₀, r₀, hex, hh₀, hr₀, hγ0, hγ, hgraph⟩ := hbdry x hx
-        have hγ2 : ContDiff ℝ 2 γ := hγ.of_le (by simp)
-        exact ⟨e, γ, h₀, r₀, hex, hh₀, hr₀, hγ0, hγ2.differentiable two_ne_zero,
-          (hγ2.fderiv_right (m := 1) le_rfl).locallyLipschitz, hgraph⟩)
-      (hK.mono subset_closure)
-      ((hb.continuousOn.mono hW).memLp_top_restrict_of_subset_isCompact hΩc hmΩ subset_closure)
-      ((hc.continuousOn.mono hW).memLp_top_restrict_of_subset_isCompact hΩc hmΩ subset_closure)
-      hu0 hu
-    exact ⟨w, by rw [← Wkp.value_lowerOrder_one, hw]⟩
-  | succ m ih =>
-    -- By induction `u ∈ H^{m+2}(Ω)`, so the lower-order terms move to a `W^{m+1,2}` forcing of
-    -- the principal equation.
-    obtain ⟨w, hw⟩ := ih
-      (fun x hx => by
-        obtain ⟨e, γ, h₀, r₀, hex, hh₀, hr₀, hγ0, hγ, hgraph⟩ := hbdry x hx
-        exact ⟨e, γ, h₀, r₀, hex, hh₀, hr₀, hγ0, hγ.of_le (by norm_cast; omega), hgraph⟩)
-      (fun i j => (hdiff i j).of_le (by norm_cast; omega)) (hb.of_le (by exact_mod_cast m.le_succ))
-      (hc.of_le (by exact_mod_cast m.le_succ)) (F := Wkp.lowerOrder m F)
-      fun v => by rw [hu v, Wkp.value_succ]
-    obtain ⟨G, hG⟩ := exists_wkp_forcing_energyFormH1_principal_eq_of_contDiffOn W.isOpen
-      (memLp_energyIntegrand_of_continuousOn hΩc
-        (continuousOn_pi.2 fun i => continuousOn_pi.2 fun j => (hdiff i j).continuousOn.mono hW)
-        continuousOn_const continuousOn_const) hΩc hW (m + 1) hb hc ⟨w, hw⟩ hu
-    exact ha.exists_value_eq_value_of_contDiff_graph_principal hΩ (m + 1) hbdry hW hdiff hu0 hG
-
-/-- The global `H^{m+2}` estimate in terms of `‖u‖_{H¹(Ω)}`: the pairs
-`(u, F) ∈ H¹(Ω) × W^{m,2}(Ω)` of a weak solution `u ∈ H¹₀(Ω)` and its forcing form a closed
-subspace, the preimage of the graph of the Dirichlet problem, and `H^{m+2}` regularity factors the
-value of `u` through `W^{m+2,2}(Ω)`, boundedly by the closed graph theorem. -/
-private theorem UniformlyEllipticOn.exists_norm_le_of_value_eq_value_of_contDiff_graph
-    (hΩ : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
-    (m : ℕ) (hbdry : ∀ x ∈ frontier (Omega : Set (EuclideanSpace ℝ ι)),
-      ∃ (e : EuclideanSpace ℝ ι ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (γ : E → ℝ) (h₀ r₀ : ℝ),
-        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ γ 0 = 0 ∧ ContDiff ℝ (m + 2) γ ∧
-          ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Omega ↔ γ z.snd < z.fst))
-    (ha : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (hW : closure (Omega : Set (EuclideanSpace ℝ ι)) ⊆ W)
-    (hdiff : ∀ i j, ContDiffOn ℝ (m + 1) (fun x => a x i j) W) (hb : ContDiffOn ℝ m b W)
-    (hc : ContDiffOn ℝ m c W) :
-    ∃ C, 0 ≤ C ∧ ∀ (F : Wkp mu Omega 2 m) (u : W1p mu Omega 2), u ∈ w1p0Submodule mu Omega 2 →
-      (∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) =
-        ∫ x in Omega, Wkp.value m F x * W1p.value (v : W1p mu Omega 2) x ∂mu) →
-      ∀ w : Wkp mu Omega 2 (m + 2), Wkp.value (m + 2) w = W1p.value u →
-        ‖w‖ ≤ C * (‖u‖ + ‖F‖) := by
-  have hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega) :=
-    memLp_energyIntegrand_of_continuousOn hΩ.isCompact_closure
-      (continuousOn_pi.2 fun i => continuousOn_pi.2 fun j => (hdiff i j).continuousOn.mono hW)
-      (hb.continuousOn.mono hW) (hc.continuousOn.mono hW)
-  -- The closed subspace of pairs `(u, F)` such that `u` and the value of `F` lie in the graph of
-  -- the Dirichlet problem.
-  let P : W1p mu Omega 2 × Wkp mu Omega 2 m →L[ℝ] W1p mu Omega 2 × Lp ℝ 2 (mu.restrict Omega) :=
-    (ContinuousLinearMap.id ℝ _).prodMap (Wkp.valueL m)
-  let S := (dirichletGraph hcoeff).comap P.toLinearMap
-  have : CompleteSpace S :=
-    ((isClosed_dirichletGraph hcoeff).preimage P.continuous).completeSpace_coe
-  have hmem (p : W1p mu Omega 2 × Wkp mu Omega 2 m) : p ∈ S ↔
-      p.1 ∈ w1p0Submodule mu Omega 2 ∧ ∀ v : W1p0 mu Omega 2,
-        energyFormH1 a b c p.1 (v : W1p mu Omega 2) =
-          ∫ x in Omega, Wkp.value m p.2 x * W1p.value (v : W1p mu Omega 2) x ∂mu := by
-    simp [S, P, -dirichletForcing_apply, dirichletForcing_apply_eq_setIntegral, Wkp.valueL_apply]
-  -- `H^{m+2}` regularity factors the value of the solution through `W^{m+2,2}(Ω)`.
-  let f : S →L[ℝ] Lp ℝ 2 (mu.restrict Omega) :=
-    W1p.value.comp ((ContinuousLinearMap.fst ℝ _ _).comp S.subtypeL)
-  have hf (p : S) : f p = W1p.value (p : W1p mu Omega 2 × Wkp mu Omega 2 m).1 := by
-    simp only [f, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_fst',
-      Submodule.subtypeL_apply]
-  obtain ⟨C, hC⟩ := Wkp.exists_norm_le_of_forall_exists_value_ae_eq (k := m + 2) f fun p => by
-    obtain ⟨hp0, hp⟩ := (hmem p).1 p.property
-    obtain ⟨w, hw⟩ := ha.exists_value_eq_value_of_contDiff_graph hΩ m hbdry hW hdiff hb hc hp0 hp
-    exact ⟨w, by rw [hw, hf]⟩
-  refine ⟨max C 0, le_max_right _ _, fun F u hu0 hu w hw => ?_⟩
-  obtain ⟨v, hv, hvC⟩ := hC ⟨(u, F), (hmem _).2 ⟨hu0, hu⟩⟩
-  obtain rfl : w = v := Wkp.ext (m + 2) (hw.trans ((Lp.ext hv).trans (hf _)).symm)
-  refine hvC.trans (mul_le_mul (le_max_left _ _) ?_ (norm_nonneg _) (le_max_right _ _))
-  rw [← Submodule.norm_coe, Prod.norm_def]
-  exact max_le_add_of_nonneg (norm_nonneg _) (norm_nonneg _)
-
-/-- **The global `H^{m+2}` estimate up to a `C^{m+2}` boundary** (Evans, §6.3.2, Theorem 5). Under
-the hypotheses of `UniformlyEllipticOn.exists_value_eq_value_of_contDiff_graph`, there is a
-constant `C` such that for every weak solution `u ∈ H¹₀(Ω)` of the Dirichlet problem
-
-`-∂ᵢ(aⁱʲ ∂ⱼu) + ⟨b, ∇u⟩ + c u = F` in `Ω`, `u = 0` on `∂Ω`, with `F ∈ W^{m,2}(Ω)`,
-
-the element `w ∈ W^{m+2,2}(Ω)` with the value of `u` satisfies
-
-`‖w‖_{W^{m+2,2}(Ω)} ≤ C (‖u‖_{L²(Ω)} + ‖F‖_{W^{m,2}(Ω)})`.
-
-The constant depends on `Ω`, on the coefficients and on `m`, but not on `u` or `F`. No sign
-condition on `c` and no smallness of `b` is assumed, so `u` need not be unique, and the `L²` norm
-of `u` cannot be dropped from the right-hand side. -/
-theorem UniformlyEllipticOn.exists_norm_le_norm_value_of_value_eq_value_of_contDiff_graph
-    (hΩ : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
-    (m : ℕ) (hbdry : ∀ x ∈ frontier (Omega : Set (EuclideanSpace ℝ ι)),
-      ∃ (e : EuclideanSpace ℝ ι ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (γ : E → ℝ) (h₀ r₀ : ℝ),
-        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ γ 0 = 0 ∧ ContDiff ℝ (m + 2) γ ∧
-          ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Omega ↔ γ z.snd < z.fst))
-    (ha : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (hW : closure (Omega : Set (EuclideanSpace ℝ ι)) ⊆ W)
-    (hdiff : ∀ i j, ContDiffOn ℝ (m + 1) (fun x => a x i j) W) (hb : ContDiffOn ℝ m b W)
-    (hc : ContDiffOn ℝ m c W) :
-    ∃ C, 0 ≤ C ∧ ∀ (F : Wkp mu Omega 2 m) (u : W1p mu Omega 2), u ∈ w1p0Submodule mu Omega 2 →
-      (∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) =
-        ∫ x in Omega, Wkp.value m F x * W1p.value (v : W1p mu Omega 2) x ∂mu) →
-      ∀ w : Wkp mu Omega 2 (m + 2), Wkp.value (m + 2) w = W1p.value u →
-        ‖w‖ ≤ C * (‖W1p.value u‖ + ‖F‖) := by
-  obtain ⟨C, hC0, hC⟩ :=
-    ha.exists_norm_le_of_value_eq_value_of_contDiff_graph (mu := mu) hΩ m hbdry hW hdiff hb hc
-  -- Gårding's inequality and the equation tested against `u` itself bound `‖u‖_{H¹}`.
-  have hΩc := hΩ.isCompact_closure
-  have hmΩ := Omega.isOpen.measurableSet
-  have hb' := (hb.continuousOn.mono hW).memLp_top_restrict_of_subset_isCompact (μ := mu) hΩc hmΩ
-    subset_closure
-  have hc' := (hc.continuousOn.mono hW).memLp_top_restrict_of_subset_isCompact (μ := mu) hΩc hmΩ
-    subset_closure
-  set beta := lpNorm b ⊤ (mu.restrict Omega)
-  set gamma := lpNorm c ⊤ (mu.restrict Omega)
-  have hlam : 0 < lam := ha.pos
-  set κ := lam / 2 + |gamma| + beta ^ 2 / (2 * lam)
-  refine ⟨C * (1 + 2 / lam + 2 * κ / lam), by positivity, fun F u hu0 hu w hw => ?_⟩
-  have hu_le : ‖u‖ ≤ 2 / lam * (‖Wkp.value m F‖ + κ * ‖W1p.value u‖) :=
-    ha.norm_le_of_isWeakSolutionDirichlet_of_norm_le (u := ⟨u, hu0⟩)
-      ((continuousOn_pi.2 fun i => continuousOn_pi.2 fun j =>
-        (hdiff i j).continuousOn.mono (subset_closure.trans hW)).aestronglyMeasurable hmΩ)
-      hb'.aestronglyMeasurable hc'.aestronglyMeasurable (ae_le_lpNorm_exponent_top hb')
-      (ae_le_lpNorm_exponent_top hc') ((isWeakSolutionDirichlet_iff _ _).2 hu)
-  exact le_mul_add_of_le_mul_add_of_le_div_mul hC0 hlam (by positivity) (norm_nonneg F)
-    (norm_nonneg _) (hC F u hu0 hu w hw)
-    (hu_le.trans (by gcongr; exact Wkp.norm_value_le m F))
 
 end HigherOrder
 

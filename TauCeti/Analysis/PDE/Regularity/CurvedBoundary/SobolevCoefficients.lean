@@ -7,12 +7,11 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.CurvedBoundary.HigherOrderEstimate
 public import TauCeti.Analysis.Sobolev.Wkp.Seminorm
-import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Analysis.PDE.DirichletProblem
 import TauCeti.Analysis.PDE.DirichletProblem.ContinuousDependence
 import TauCeti.Analysis.PDE.Ellipticity.Mollification.Boundary
-import TauCeti.Analysis.PDE.EnergyForm.Garding
+import TauCeti.Analysis.PDE.Ellipticity.SobolevCoefficients
 import TauCeti.Analysis.PDE.EnergyForm.Sobolev
 import TauCeti.Analysis.PDE.Regularity.Interior.HigherOrderEstimate
 import TauCeti.Analysis.PDE.Regularity.Interior.SobolevCoefficients
@@ -84,15 +83,6 @@ namespace TauCeti.PDE
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {mu : Measure (EuclideanSpace ℝ ι)}
   [mu.IsAddHaarMeasure] {Omega : Opens (EuclideanSpace ℝ ι)}
 
-omit [DecidableEq ι] in
-/-- A coefficient field whose entries are values of elements of `W^{k,∞}(Ω)` is measurable. -/
-private theorem aestronglyMeasurable_of_wkp_top {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {k : ℕ}
-    (Aij : ι → ι → Wkp mu Omega ∞ k)
-    (hAij : ∀ i j, (Wkp.value k (Aij i j) : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict Omega]
-      fun x => a x i j) : AEStronglyMeasurable a (mu.restrict Omega) :=
-  (aemeasurable_pi_iff.2 fun i => aemeasurable_pi_iff.2 fun j =>
-    ((Lp.aestronglyMeasurable _).congr (hAij i j)).aemeasurable).aestronglyMeasurable
-
 /-- **The local estimate at a boundary point, for Sobolev coefficients.** Let the bounded open set
 `Ω` be, in rigid coordinates `e` centred at `x₀ = e⁻¹ 0` and inside a normal cylinder, the region
 above the graph of a `C^{m+2}` function `γ` with `γ 0 = 0`. There are an open neighbourhood `V` of
@@ -135,8 +125,8 @@ private theorem exists_value_eq_value_restrictL_and_norm_le_of_mem_frontier {E :
   obtain ⟨a', ha', ham', hdiff, hbd, hlim⟩ := happrox Aij ha hAij
   -- The solutions for the smoothed coefficients converge to `u` in `H¹(Ω)`.
   obtain ⟨u', hu'0, hu', hconv⟩ := exists_tendsto_forall_energyFormH1_eq_of_tendsto_ae
-    hΩ.measure_lt_top.ne ha (aestronglyMeasurable_of_wkp_top Aij hAij) ha' ham' hlim
-    (ℓ := dirichletForcing (Wkp.value m F)) hu0
+    hΩ.measure_lt_top.ne ha ha' ham' hlim (c := 0) (gamma := 0) aestronglyMeasurable_zero
+    (fun _ _ => by simp) (fun _ _ => le_rfl) (ℓ := dirichletForcing (Wkp.value m F)) hu0
     fun v => by rw [hu v, dirichletForcing_apply_eq_setIntegral]
   -- They satisfy the classical estimate, with one constant.
   choose w hw hwle using fun k => hest ((ha' k).mono_set inter_subset_left)
@@ -149,7 +139,7 @@ private theorem exists_value_eq_value_restrictL_and_norm_le_of_mem_frontier {E :
     (F := F) (fun v => by rw [hu' k v, dirichletForcing_apply_eq_setIntegral])
     fun ψ hψ hψc _ => W1p.exists_w1p0_value_ae_eq_mul_of_mem_w1p0Submodule hψ hψc (hu'0 k)
   refine Wkp.exists_value_eq_and_norm_le_of_tendsto (l := atTop) (by norm_num) ENNReal.ofNat_ne_top
-    (.of_forall hwle) ((hconv.norm.const_add _).const_mul C) ?_
+    (Frequently.of_forall hwle) ((hconv.norm.const_add _).const_mul C) ?_
   simp only [hw]
   exact ((W1p.value.continuous.comp (W1p.restrictL inf_le_left).continuous).tendsto u).comp hconv
 
@@ -251,8 +241,7 @@ private theorem exists_value_eq_value_and_norm_le_norm_value_add_norm {E : Type*
   -- `‖G‖ ≤ (m + 1) ‖F‖ + K ‖w‖`: the norm is at most the sum of the seminorms, each bounded by the
   -- Leibniz estimate.
   obtain ⟨G, hG, hGs⟩ := exists_wkp_forcing_energyFormH1_principal_eq_and_seminorm_le_of_wkp_top
-    (ha.memLp_energyIntegrand_zero_drift (c := 0) (gamma := 0)
-      (aestronglyMeasurable_of_wkp_top Aij hAij) aestronglyMeasurable_zero fun _ _ => by simp)
+    (ha.memLp_energyIntegrand_zero_zero (aestronglyMeasurable_of_wkp_top Aij hAij))
     m Bi hBi C₀ hC₀ w hw hu (β := fun _ => B') (γ := fun _ => B') (η := fun _ => ‖w‖)
     (fun i l hl => (hB i l hl).trans (le_max_left _ _))
     (fun l hl => (hCB l hl).trans (le_max_left _ _)) fun l hl => Wkp.seminorm_le_norm hl w
@@ -431,11 +420,10 @@ is the value of some `w ∈ W^{m+2,2}(Ω)` with
 
 `‖w‖_{W^{m+2,2}(Ω)} ≤ C (‖u‖_{L²(Ω)} + ‖F‖_{W^{m,2}(Ω)})`.
 
-The coefficients need not extend continuously to `closure Ω`. For a single coefficient field that is
-of class `C^{m+1}` near `closure Ω` the estimate is
-`TauCeti.PDE.UniformlyEllipticOn.exists_norm_le_norm_value_of_value_eq_value_of_contDiff_graph`,
-whose constant depends on the coefficients themselves. The case `m = 0` with a `C^{1,1}`
-boundary and Lipschitz `a` is
+The derivatives of order `m + 1` of `a` and of order `m` of `b` and `c` need not extend continuously
+to `closure Ω`, and no extension of the coefficients to a neighbourhood of `closure Ω` is assumed.
+For coefficients of these classes on an open set containing the compact set `closure Ω`, the bounds
+`A` and `B` exist by continuity. The case `m = 0` with a `C^{1,1}` boundary and Lipschitz `a` is
 `TauCeti.PDE.exists_lowerOrder_eq_and_norm_le_norm_value_of_locallyLipschitz_fderiv_graph`. -/
 theorem exists_value_eq_value_and_norm_le_norm_value_of_contDiff_graph {E : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E]
@@ -465,15 +453,9 @@ theorem exists_value_eq_value_and_norm_le_norm_value_of_contDiff_graph {E : Type
   choose Aij hAij hAs using fun i j => Wkp.exists_value_ae_eq_and_seminorm_le_of_contDiffOn
     (mu := mu) (Omega := Omega) (m + 1) (hdiff i j) (R := fun _ => max A 0)
     (fun _ _ => le_max_right _ _) fun l hl x hx => (hA i j l hl x hx).trans (le_max_left _ _)
-  -- A coordinate projection has norm at most one, so it does not increase derivatives.
-  choose Bi hBi hBs using fun i : ι => Wkp.exists_value_ae_eq_and_seminorm_le_of_contDiffOn
-    (mu := mu) (Omega := Omega) m (f := fun y => b y i)
-    ((EuclideanSpace.proj i : EuclideanSpace ℝ ι →L[ℝ] ℝ).contDiff.comp_contDiffOn hb)
-    (R := fun _ => max B 0) (fun _ _ => le_max_right _ _) fun l hl x hx =>
-      (((EuclideanSpace.proj i : EuclideanSpace ℝ ι →L[ℝ] ℝ).norm_iteratedFDeriv_comp_left
-        (hb.contDiffAt (Omega.isOpen.mem_nhds hx)) (by exact_mod_cast hl)).trans
-          (mul_le_of_le_one_left (norm_nonneg _) (PiLp.norm_proj_le_one i))).trans
-        ((hbB l hl x hx).trans (le_max_left _ _))
+  obtain ⟨Bi, hBi, hBs⟩ := exists_forall_value_ae_eq_and_seminorm_le_of_contDiffOn (mu := mu) m hb
+    (R := fun _ => max B 0) (fun _ _ => le_max_right _ _)
+    fun l hl x hx => (hbB l hl x hx).trans (le_max_left _ _)
   obtain ⟨C₀, hC₀, hCs⟩ := Wkp.exists_value_ae_eq_and_seminorm_le_of_contDiffOn (mu := mu)
     (Omega := Omega) m hc (R := fun _ => max B 0) (fun _ _ => le_max_right _ _)
     fun l hl x hx => (hcB l hl x hx).trans (le_max_left _ _)

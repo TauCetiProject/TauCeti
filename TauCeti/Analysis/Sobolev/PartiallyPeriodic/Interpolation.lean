@@ -192,8 +192,8 @@ theorem exists_inclusion_eq_and_norm_le_of_tendsto (h : l ≤ k) {y : ι → sob
     {x : sobolevSpace Λ l} (hy : ∃ᶠ m in f, ‖y m‖ ≤ M)
     (hx : Tendsto (fun m ↦ inclusion h (y m)) f (𝓝 x)) :
     ∃ z : sobolevSpace Λ k, inclusion h z = x ∧ ‖z‖ ≤ M :=
-  exists_inclusion_eq_and_norm_le_of_tendsto_toWeakSpace h hy
-    (((toWeakSpaceCLM ℝ (sobolevSpace Λ l)).continuous.tendsto x).comp hx)
+  (inclusion h).exists_apply_eq_and_norm_le_of_tendsto
+    surjective_inclusionInDoubleDual_of_uniformConvexSpace hy tendsto_const_nhds hx
 
 /-- **Convergence in the intermediate orders**: if functions bounded in `Hᵏ_Λ` converge in `L²_Λ` to
 an element of `Hᵏ_Λ`, then they converge in `Hʲ_Λ` for every `j < k`. By

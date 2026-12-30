@@ -37,7 +37,9 @@ sequential cluster point converges weakly to it
 sequentially weakly closed subset is weakly compact
 (`TauCeti.isCompact_toWeakSpace_of_isBounded_of_isSeqClosed`).
 Consequently a bounded operator from a reflexive seminormed space into a normed space maps closed
-balls to norm-closed sets (`ContinuousLinearMap.isClosed_image_closedBall`).
+balls to norm-closed sets (`ContinuousLinearMap.isClosed_image_closedBall`), and a limit of values
+at vectors of norm at most `r i → M` is the value at a vector of norm at most `M`
+(`ContinuousLinearMap.exists_apply_eq_and_norm_le_of_tendsto`).
 
 ## References
 
@@ -120,6 +122,42 @@ theorem _root_.ContinuousLinearMap.isClosed_image_closedBall
   rw [← preimage_image_eq (T '' closedBall x r) (toWeakSpace 𝕜 G).injective]
   exact hK.isClosed.preimage
     ((toWeakSpaceCLM 𝕜 G).continuous.congr (toWeakSpaceCLM_apply 𝕜 G))
+
+/-- **Lower semicontinuity of the norm along a bounded operator on a reflexive space.** Let `E` be a
+reflexive real or complex seminormed space and let `T : E →L[𝕜] G` be bounded, with `G` normed. If
+`T (w i) → y`, and frequently `‖w i‖ ≤ r i`, with `r i → M`, then `y = T v` for some `v` with
+`‖v‖ ≤ M`. -/
+theorem _root_.ContinuousLinearMap.exists_apply_eq_and_norm_le_of_tendsto
+    (hE : Surjective (inclusionInDoubleDual 𝕜 E)) {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace 𝕜 G] (T : E →L[𝕜] G) {ι : Type*} {l : Filter ι} {w : ι → E} {y : G} {r : ι → ℝ}
+    {M : ℝ} (hw : ∃ᶠ i in l, ‖w i‖ ≤ r i) (hr : Tendsto r l (𝓝 M))
+    (hy : Tendsto (fun i ↦ T (w i)) l (𝓝 y)) : ∃ v, T v = y ∧ ‖v‖ ≤ M := by
+  have hM : 0 ≤ M := isClosed_Ici.mem_of_frequently_of_tendsto
+    (hw.mono fun i hi ↦ (norm_nonneg (w i)).trans hi) hr
+  rcases hM.eq_or_lt with rfl | hM
+  · -- If `M = 0`, then `‖T (w i)‖ ≤ ‖T‖ r i → 0` along the filter, so `y = 0`.
+    have h : 0 ≤ ‖T‖ * 0 - ‖y‖ := isClosed_Ici.mem_of_frequently_of_tendsto
+      (hw.mono fun i hi ↦ sub_nonneg.2 (T.le_opNorm_of_le hi)) ((hr.const_mul ‖T‖).sub hy.norm)
+    refine ⟨0, ?_, norm_zero.le⟩
+    rw [map_zero, eq_comm, ← norm_le_zero_iff]
+    simpa using h
+  -- Otherwise rescale `w i` into the closed ball of radius `M`, whose image is closed.
+  have hreal : Tendsto (fun i ↦ M / max (r i) M) l (𝓝 1) := by
+    have h := (tendsto_const_nhds (x := M)).div (hr.max (tendsto_const_nhds (x := M)))
+      (by simpa using hM.ne')
+    rwa [max_self, div_self hM.ne'] at h
+  have hc : Tendsto (fun i ↦ ((M / max (r i) M : ℝ) : 𝕜)) l (𝓝 1) := by
+    simpa only [RCLike.ofReal_one, comp_def] using
+      ((RCLike.continuous_ofReal (K := 𝕜)).tendsto 1).comp hreal
+  have hmem : ∃ᶠ i in l, ((M / max (r i) M : ℝ) : 𝕜) • T (w i) ∈ T '' closedBall 0 M := by
+    refine hw.mono fun i hi ↦ ⟨((M / max (r i) M : ℝ) : 𝕜) • w i, ?_, map_smul _ _ _⟩
+    have hmax : 0 < max (r i) M := hM.trans_le (le_max_right _ _)
+    rw [mem_closedBall_zero_iff, norm_smul, RCLike.norm_ofReal, abs_of_nonneg (by positivity),
+      div_mul_eq_mul_div, div_le_iff₀ hmax]
+    exact mul_le_mul_of_nonneg_left (hi.trans (le_max_left _ _)) hM.le
+  obtain ⟨v, hv, hvy⟩ := (T.isClosed_image_closedBall hE 0 M).mem_of_frequently_of_tendsto hmem
+    (by simpa only [one_smul] using hc.smul hy)
+  exact ⟨v, hvy, mem_closedBall_zero_iff.1 hv⟩
 
 section Normed
 

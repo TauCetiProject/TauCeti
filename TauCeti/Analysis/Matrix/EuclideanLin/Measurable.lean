@@ -8,9 +8,13 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Pi
 
 /-!
-# Measurability of the map of a matrix field on Euclidean space
+# Measurability of matrix fields
+
+A field of finite matrices is a.e. strongly measurable exactly when each of its entries is
+(`Matrix.aestronglyMeasurable_iff_forall_apply`).
 
 `Matrix.toEuclideanCLM` is a homeomorphism between square matrices and the continuous linear
 maps of Euclidean space (`Matrix.continuous_toEuclideanCLM`,
@@ -23,6 +27,13 @@ public section
 namespace Matrix
 
 open MeasureTheory
+
+/-- A field of finite matrices is a.e. strongly measurable exactly when each of its entries is. -/
+theorem aestronglyMeasurable_iff_forall_apply {m n R X : Type*} [Finite m] [Finite n]
+    [TopologicalSpace R] [MeasurableSpace X] {μ : Measure X} {a : X → Matrix m n R} :
+    AEStronglyMeasurable a μ ↔ ∀ i j, AEStronglyMeasurable (fun x => a x i j) μ :=
+  ⟨fun h i j => (continuous_id.matrix_elem i j).comp_aestronglyMeasurable h,
+    fun h => .of_eval fun i => .of_eval (h i)⟩
 
 /-- A field of matrices is a.e. strongly measurable exactly when the field of the operators they
 define on Euclidean space is. -/

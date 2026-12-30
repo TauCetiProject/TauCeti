@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 import TauCeti.Analysis.Distribution.TestFunction.Pi
+import TauCeti.Analysis.Matrix.EuclideanLin.Measurable
 import TauCeti.MeasureTheory.Integral.Bochner.Finset
 
 /-!
@@ -452,8 +453,8 @@ private theorem memLp_block_energyIntegrand
     MemLp (fun x ↦ energyIntegrand ((A x).submatrix (Prod.mk i) (Prod.mk j))
       (WithLp.toLp 2 fun β ↦ b x i (j, β)) (c x i j)) ⊤ (mu.restrict Omega) :=
   memLp_energyIntegrand_of_forall_memLp_top
-    (aemeasurable_pi_iff.2 fun α ↦ aemeasurable_pi_iff.2 fun β ↦
-      (hA (i, α) (j, β)).aestronglyMeasurable.aemeasurable).aestronglyMeasurable
+    (Matrix.aestronglyMeasurable_iff_forall_apply.2 fun α β ↦
+      (hA (i, α) (j, β)).aestronglyMeasurable)
     (fun α β ↦ hA (i, α) (j, β)) (MemLp.of_eval_piLp fun β ↦ hb i (j, β)) (hc i j)
 
 /-- Entrywise essentially bounded coefficients give an integrable energy density. -/
