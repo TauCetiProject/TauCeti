@@ -13,14 +13,17 @@ import TauCeti.Analysis.Normed.Operator.Dense.Range
 /-!
 # Unconditional reconstruction from signed dyadic intervals
 
-On a complex UMD space both systems of sharp dyadic intervals reconstruct every
-Bochner `Lᵖ` input for `1 < p < ∞`, with convergence over arbitrary finite sets.
+Given a Hilbert transform bound `C` and a complex cube bound `B` at `1 < p < ∞`,
+both systems of sharp dyadic intervals reconstruct every Bochner `Lᵖ` input,
+with convergence over arbitrary finite sets. On complex UMD spaces,
+`cubeBound_and_fourierMultiplierBound_hilbert_of_beta_ne_top` supplies both bounds.
+
 The homogeneous system has separate positive and negative bands at every scale.
 The inhomogeneous system uses the fibres of `dyadicBlockIndex`, so its zero block
 collects both signs at all negative scales into the interval `(-1, 1)`.
 
 The two finite Steinhaus estimates in `TauCeti.Analysis.Fourier.LittlewoodPaley.Line`
-bound every homogeneous partial projection by `(18 h β)²`. A compact set of frequencies
+bound every homogeneous partial projection by `(18 C B)²`. A compact set of frequencies
 away from zero meets only finitely many bands. This gives density of finite sums of
 ranges, and hence unconditionality. Grouping the low bands then gives the second system.
 
@@ -36,46 +39,6 @@ open MeasureTheory Set Function
 open scoped ENNReal NNReal FourierTransform
 
 namespace TauCeti
-
-/-- Each signed band is an interval, including on the negative half-line. -/
-theorem ordConnected_dyadicLineBand (b : Bool × ℤ) : (dyadicLineBand b).OrdConnected := by
-  have he : dyadicLineBand b = (fun x : ℝ ↦ if b.1 then x else -x) ⁻¹'
-      Ioo ((2 : ℝ) ^ b.2) (2 ^ (b.2 + 1)) := by ext; simp
-  rw [he]
-  by_cases hs : b.1 = true <;> simp only [hs, ↓reduceIte]
-  · exact ordConnected_Ioo.preimage_mono monotone_id
-  · exact ordConnected_Ioo.preimage_anti (f := fun x : ℝ ↦ -x) (fun _ _ h ↦ neg_le_neg h)
-
-/-- The absolute frequency of a point in a signed band lies strictly between
-the two dyadic radii of that scale. -/
-theorem abs_mem_Ioo_of_mem_dyadicLineBand {ξ : ℝ} {b : Bool × ℤ} (h : ξ ∈ dyadicLineBand b) :
-    |ξ| ∈ Ioo ((2 : ℝ) ^ b.2) (2 ^ (b.2 + 1)) := by
-  rw [mem_dyadicLineBand] at h
-  have hpos : 0 < (2 : ℝ) ^ b.2 := by positivity
-  split at h
-  · rwa [abs_of_pos (hpos.trans h.1)]
-  · rwa [abs_of_neg (neg_pos.mp (hpos.trans h.1))]
-
-/-- Finitely many signed bands cover almost all of a compact set avoiding zero.
-Only dyadic endpoints can be missed. -/
-theorem _root_.IsCompact.exists_finset_dyadicLineBand {K : Set ℝ} (hc : IsCompact K) (h0 : 0 ∉ K) :
-    ∃ s : Finset (Bool × ℤ), ∀ᵐ ξ, ξ ∈ K → ∃ b ∈ s, ξ ∈ dyadicLineBand b := by
-  rcases K.eq_empty_or_nonempty with rfl | hK
-  · exact ⟨∅, by simp⟩
-  obtain ⟨x, hx, hmin⟩ := hc.exists_isMinOn hK continuous_abs.continuousOn
-  obtain ⟨y, hy, hmax⟩ := hc.exists_isMaxOn hK continuous_abs.continuousOn
-  have hpos : ∀ z ∈ K, 0 < |z| := fun z hz ↦ abs_pos.mpr (ne_of_mem_of_not_mem hz h0)
-  obtain ⟨l, hl⟩ := exists_mem_Ico_zpow (hpos x hx) (one_lt_two : (1 : ℝ) < 2)
-  obtain ⟨u, hu⟩ := exists_mem_Ico_zpow (hpos y hy) (one_lt_two : (1 : ℝ) < 2)
-  refine ⟨Finset.univ ×ˢ Finset.Icc l u, ?_⟩
-  filter_upwards [ae_existsUnique_mem_dyadicLineBand] with ξ hξ
-  intro hk
-  obtain ⟨b, hb, -⟩ := hξ
-  have ha := abs_mem_Ioo_of_mem_dyadicLineBand hb
-  have hmono := zpow_right_strictMono₀ (one_lt_two : (1 : ℝ) < 2)
-  have hlo := hmono.lt_iff_lt.mp ((hl.1.trans (hmin hk)).trans_lt ha.2)
-  have hhi := hmono.lt_iff_lt.mp ((ha.1.trans_le (hmax hk)).trans hu.2)
-  exact ⟨b, Finset.mem_product.mpr ⟨Finset.mem_univ _, Finset.mem_Icc.mpr (by omega)⟩, hb⟩
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
   {p : ℝ} {B C : ℝ≥0}
@@ -163,21 +126,6 @@ theorem dyadicBlockIndex_of_mem_dyadicLineBand {ξ : ℝ} {b : Bool × ℤ}
     cases s <;> simp only [hk, Bool.false_eq_true, ↓reduceIte,
       dyadicBlockIndex_eq_natCast_add_one_iff, dyadicBlockIndex_eq_neg_natCast_add_one_iff] at h ⊢
     all_goals exact Ioo_subset_Ico_self h
-
-/-- Every fibre of the signed block index is an interval. -/
-theorem ordConnected_fiber_dyadicBlockIndex (j : ℤ) :
-    {ξ : ℝ | dyadicBlockIndex ξ = j}.OrdConnected := by
-  match j with
-  | 0 =>
-    simp only [dyadicBlockIndex_eq_zero_iff, abs_lt]
-    exact ordConnected_Ioo
-  | .ofNat (n + 1) =>
-    simp only [Int.ofNat_eq_natCast, Nat.cast_add, Nat.cast_one,
-      dyadicBlockIndex_eq_natCast_add_one_iff]
-    exact ordConnected_Ico
-  | .negSucc n =>
-    simp only [Int.negSucc_eq, dyadicBlockIndex_eq_neg_natCast_add_one_iff]
-    exact ordConnected_Ico.preimage_anti (f := fun x : ℝ ↦ -x) (fun _ _ h ↦ neg_le_neg h)
 
 /-- **Inhomogeneous signed dyadic decomposition.** The low interval and both signs
 at nonnegative scales form an unconditional decomposition on the whole Bochner space.

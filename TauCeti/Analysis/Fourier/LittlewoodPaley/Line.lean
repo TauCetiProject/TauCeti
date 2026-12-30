@@ -98,6 +98,46 @@ theorem ae_existsUnique_mem_dyadicLineBand : ∀ᵐ ξ : ℝ, ∃! b, ξ ∈ dya
   exact ⟨_, hm, fun _ hb ↦ pairwise_disjoint_dyadicLineBand.eq fun hd ↦
     disjoint_left.mp hd hb hm⟩
 
+/-- Each signed band is an interval, including on the negative half-line. -/
+theorem ordConnected_dyadicLineBand (b : Bool × ℤ) : (dyadicLineBand b).OrdConnected := by
+  have he : dyadicLineBand b = (fun x : ℝ ↦ if b.1 then x else -x) ⁻¹'
+      Ioo ((2 : ℝ) ^ b.2) (2 ^ (b.2 + 1)) := by ext; simp
+  rw [he]
+  by_cases hs : b.1 = true <;> simp only [hs, ↓reduceIte]
+  · exact ordConnected_Ioo.preimage_mono monotone_id
+  · exact ordConnected_Ioo.preimage_anti (f := fun x : ℝ ↦ -x) (fun _ _ h ↦ neg_le_neg h)
+
+/-- The absolute frequency of a point in a signed band lies strictly between
+the two dyadic radii of that scale. -/
+theorem abs_mem_Ioo_of_mem_dyadicLineBand {ξ : ℝ} {b : Bool × ℤ} (h : ξ ∈ dyadicLineBand b) :
+    |ξ| ∈ Ioo ((2 : ℝ) ^ b.2) (2 ^ (b.2 + 1)) := by
+  rw [mem_dyadicLineBand] at h
+  have hpos : 0 < (2 : ℝ) ^ b.2 := by positivity
+  split at h
+  · rwa [abs_of_pos (hpos.trans h.1)]
+  · rwa [abs_of_neg (neg_pos.mp (hpos.trans h.1))]
+
+/-- Finitely many signed bands cover almost all of a compact set avoiding zero.
+Only dyadic endpoints can be missed. -/
+theorem _root_.IsCompact.exists_finset_dyadicLineBand {K : Set ℝ} (hc : IsCompact K) (h0 : 0 ∉ K) :
+    ∃ s : Finset (Bool × ℤ), ∀ᵐ ξ, ξ ∈ K → ∃ b ∈ s, ξ ∈ dyadicLineBand b := by
+  rcases K.eq_empty_or_nonempty with rfl | hK
+  · exact ⟨∅, by simp⟩
+  obtain ⟨x, hx, hmin⟩ := hc.exists_isMinOn hK continuous_abs.continuousOn
+  obtain ⟨y, hy, hmax⟩ := hc.exists_isMaxOn hK continuous_abs.continuousOn
+  have hpos : ∀ z ∈ K, 0 < |z| := fun z hz ↦ abs_pos.mpr (ne_of_mem_of_not_mem hz h0)
+  obtain ⟨l, hl⟩ := exists_mem_Ico_zpow (hpos x hx) (one_lt_two : (1 : ℝ) < 2)
+  obtain ⟨u, hu⟩ := exists_mem_Ico_zpow (hpos y hy) (one_lt_two : (1 : ℝ) < 2)
+  refine ⟨Finset.univ ×ˢ Finset.Icc l u, ?_⟩
+  filter_upwards [ae_existsUnique_mem_dyadicLineBand] with ξ hξ
+  intro hk
+  obtain ⟨b, hb, -⟩ := hξ
+  have ha := abs_mem_Ioo_of_mem_dyadicLineBand hb
+  have hmono := zpow_right_strictMono₀ (one_lt_two : (1 : ℝ) < 2)
+  have hlo := hmono.lt_iff_lt.mp ((hl.1.trans (hmin hk)).trans_lt ha.2)
+  have hhi := hmono.lt_iff_lt.mp ((ha.1.trans_le (hmax hk)).trans hu.2)
+  exact ⟨b, Finset.mem_product.mpr ⟨Finset.mem_univ _, Finset.mem_Icc.mpr (by omega)⟩, hb⟩
+
 variable {ι X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
   {p : ℝ≥0∞} {B C : ℝ≥0} {g : ℝ → X}
 

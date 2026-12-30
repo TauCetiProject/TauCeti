@@ -162,13 +162,18 @@ theorem _root_.ContinuousLinearMap.apply_apply_eq_of_fourier_indicator
   refine (denseRange_toLp (V := V) (X := X) ht).induction_on x
     (isClosed_eq (P.continuous.comp Q.continuous) Q.continuous) fun a ↦ ?_
   rw [toLp_def]
-  have hq := hQ a (integrable a) (memLp a)
-  have hmem := (Lp.memLp _).ae_eq hq
-  have he : Q ((memLp a).toLp _) = hmem.toLp _ := Lp.ext (hq.trans hmem.coeFn_toLp.symm)
-  rw [he]
-  apply Lp.ext
-  refine (hP _ ((integrable a).indicator₀ hT) hmem).trans ?_
-  refine Filter.EventuallyEq.trans (.of_forall (Real.fourierInv_congr_ae ?_)) hmem.coeFn_toLp.symm
+  have happ (U : Set V) (f : V → X) :
+      (fun ξ ↦ (U.indicator (fun _ ↦ ContinuousLinearMap.id ℂ X) ξ) (f ξ)) = U.indicator f := by
+    funext ξ
+    by_cases hξ : ξ ∈ U <;> simp [hξ]
+  have hcomp := P.comp_apply_of_fourier Q
+    (m := T.indicator fun _ ↦ ContinuousLinearMap.id ℂ X)
+    (n := S.indicator fun _ ↦ ContinuousLinearMap.id ℂ X)
+    (by simpa only [happ] using hQ) (by simpa only [happ] using hP)
+    a (integrable a) (memLp a) (by simpa only [happ] using (integrable a).indicator₀ hT)
+  simp only [happ] at hcomp
+  refine Lp.ext (hcomp.trans (.trans (.of_forall (Real.fourierInv_congr_ae ?_))
+    (hQ a (integrable a) (memLp a)).symm))
   filter_upwards [hsub] with ξ hξ
   by_cases ht : ξ ∈ T
   · simp [ht, hξ ht]
