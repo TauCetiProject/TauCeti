@@ -15,7 +15,8 @@ import TauCeti.AlgebraicTopology.UniversalCover.Circle.NotSimplyConnected
 
 A map `f` is a plus construction relative to a subgroup `P` of the fundamental group of its source
 (`ContinuousMap.IsPlusConstruction`) if it is acyclic and the kernel of the map it induces on
-fundamental groups is `P`. This file checks the definition on the real line and the circle.
+fundamental groups is `P`. This file checks the definition on the real line and the circle, and the
+universal property on the identity map of a space.
 
 * **The real line to a point** is a plus construction relative to the whole fundamental group,
   since the real line is an acyclic space.
@@ -25,7 +26,8 @@ fundamental groups is `P`. This file checks the definition on the real line and 
 * **Acyclic maps out of the circle are weak homotopy equivalences**, since its fundamental group is
   commutative.
 * **The identity of `X` factors through a plus construction of `X` relative to `P`**, up to
-  homotopy, exactly when `P` is trivial. This is the universal property for the identity.
+  homotopy, exactly when `P` is trivial, between spaces of CW type with `X` path-connected. This is
+  the universal property for the identity.
 
 ## References
 
@@ -61,13 +63,14 @@ theorem isWeakHomotopyEquivalence_of_isAcyclicMap_circle {Y : Type} [Topological
   hf.isWeakHomotopyEquivalence_of_isSolvable 1
 
 /-- **A plus construction which kills something has no homotopy retraction**: between spaces of CW
-type, the identity factors through a plus construction relative to `P` exactly when `P` is
-trivial. -/
+type with path-connected source `X`, the identity of `X` factors up to homotopy through a plus
+construction relative to `P` exactly when `P` is trivial. -/
 theorem exists_comp_homotopic_id_iff {X Y : Type u} [TopologicalSpace X] [TopologicalSpace Y]
     [CWType X] [CWType Y] [PathConnectedSpace X] {f : C(X, Y)} {x : X}
     {P : Subgroup (FundamentalGroup X x)} (h : f.IsPlusConstruction x P) :
     (∃ k : C(Y, X), (k.comp f).Homotopic (.id X)) ↔ P = ⊥ := by
   rw [h.exists_comp_homotopic_iff, FundamentalGroup.map_id, ← le_bot_iff]
+  -- The base point `(.id X) x` is `x` by definition only, so `rw` cannot use `ker_id`.
   exact Iff.of_eq (congrArg _ MonoidHom.ker_id)
 
 end TauCeti.Examples.PlusConstruction

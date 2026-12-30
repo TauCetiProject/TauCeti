@@ -172,8 +172,8 @@ theorem isOpen_upperHeights : IsOpen upperHeights := isOpen_Ioi.preimage continu
 
 /-- The two sets of heights cover `[0, 1]`. -/
 theorem lowerHeights_union_upperHeights : lowerHeights ∪ upperHeights = univ :=
-  eq_univ_of_forall fun t ↦ (lt_or_ge (t : ℝ) (2 / 3)).imp id fun h ↦
-    (by norm_num : (1 / 3 : ℝ) < 2 / 3).trans_le h
+  eq_univ_of_forall fun t ↦ (lt_or_ge (t : ℝ) (2 / 3)).imp mem_lowerHeights.2 fun h ↦
+    mem_upperHeights.2 ((by norm_num : (1 / 3 : ℝ) < 2 / 3).trans_le h)
 
 /-- The midpoint of `[0, 1]` lies both below `2/3` and above `1/3`. -/
 theorem half_mem_lowerHeights_inter_upperHeights : half ∈ lowerHeights ∩ upperHeights := by
@@ -206,7 +206,7 @@ theorem isWeakHomotopyEquivalence_segmentInl_codRestrict
     (projIcc_of_le_left zero_le_one (by norm_num))
     (projIcc_of_right_le zero_le_one (by norm_num))
     (isClosedEmbedding_segmentInl f g).isEmbedding ordConnected_lowerHeights (range_segmentInl f g)
-    (fun t ht ↦ projIcc_of_le_left zero_le_one (by linarith [mem_Iio.1 ht])) hU h
+    (fun t ht ↦ projIcc_of_le_left zero_le_one (by linarith [mem_lowerHeights.1 ht])) hU h
 
 /-- The inclusion of the second vertex space into the part of the double mapping cylinder above
 height `1/3` is a weak homotopy equivalence. -/
@@ -219,7 +219,7 @@ theorem isWeakHomotopyEquivalence_segmentInr_codRestrict
     (projIcc_of_le_left zero_le_one (by norm_num))
     (projIcc_of_right_le zero_le_one (by norm_num))
     (isClosedEmbedding_segmentInr f g).isEmbedding ordConnected_upperHeights (range_segmentInr f g)
-    (fun t ht ↦ projIcc_of_right_le zero_le_one (by linarith [mem_Ioi.1 ht])) hU h
+    (fun t ht ↦ projIcc_of_right_le zero_le_one (by linarith [mem_upperHeights.1 ht])) hU h
 
 variable (f g) in
 /-- The slice of the double mapping cylinder at height `1/2`. -/
@@ -245,9 +245,9 @@ theorem isWeakHomotopyEquivalence_segmentMid_codRestrict
     (ordConnected_lowerHeights.inter ordConnected_upperHeights)
     (range_segment_cylinder_false f g h₀.ne' h₁.ne) (fun t ht ↦ ?_) hU h
   have e₁ : min (3 * (t : ℝ) / 2) (1 / 2) = 1 / 2 :=
-    min_eq_right (by linarith [mem_Ioi.1 ht.2])
+    min_eq_right (by linarith [mem_upperHeights.1 ht.2])
   have e₂ : max (1 / 2 : ℝ) ((3 * t - 1) / 2) = 1 / 2 :=
-    max_eq_left (by linarith [mem_Iio.1 ht.1])
+    max_eq_left (by linarith [mem_lowerHeights.1 ht.1])
   simp only [ContinuousMap.coe_mk, e₁, e₂]
   exact projIcc_of_mem zero_le_one half.property
 

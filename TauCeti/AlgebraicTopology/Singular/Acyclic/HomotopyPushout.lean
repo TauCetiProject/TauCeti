@@ -39,8 +39,8 @@ homotopy equivalence.
 
 ## Main results
 
-* `ContinuousMap.isAcyclicMap_subtypeVal_of_isAcyclicMap_inclusion`: if `U` and
-  `V` are an open cover of `W` and `U ∩ V → V` is acyclic, then so is `U → W`.
+* `ContinuousMap.isAcyclicMap_subtypeVal_of_isAcyclicMap_inclusion`: if `U` and `V` are an open
+  cover of `W` and `U ∩ V → V` is acyclic, then so is `U → W`.
 * `ContinuousMap.IsAcyclicMap.segmentInl`: acyclic maps are stable under homotopy pushout.
 * `ContinuousMap.IsAcyclicMap.isWeakHomotopyEquivalence_segmentInl_iff`: when the inclusion into the
   homotopy pushout is a weak homotopy equivalence.
@@ -64,8 +64,8 @@ section OpenCover
 
 variable {W : Type u} [TopologicalSpace W] {U V : Set W}
 
-/-- **Acyclic maps are stable under cobase change along an open cover.** If `U` and `V` are an open cover
-of `W` and the inclusion `U ∩ V → V` is acyclic, then so is the inclusion `U → W`. -/
+/-- **Acyclic maps are stable under cobase change along an open cover.** If `U` and `V` are an
+open cover of `W` and the inclusion `U ∩ V → V` is acyclic, then so is the inclusion `U → W`. -/
 theorem isAcyclicMap_subtypeVal_of_isAcyclicMap_inclusion (hU : IsOpen U) (hV : IsOpen V)
     (hUV : U ∪ V = univ)
     (h : (ContinuousMap.inclusion (inter_subset_right : U ∩ V ⊆ V)).IsAcyclicMap) :

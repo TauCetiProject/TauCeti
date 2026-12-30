@@ -377,7 +377,10 @@ theorem map_homotopic_map (h : f.IsPlusConstruction x P) {φ' : C(X, X')}
 
 /-- **The identity induces the identity up to homotopy.** -/
 theorem map_id_homotopic (h : f.IsPlusConstruction x P) :
-    (h.map (φ := .id X) h (by rw [FundamentalGroup.map_id]; exact le_rfl)).Homotopic (.id Y) :=
+    (h.map (φ := .id X) h (by
+      rw [FundamentalGroup.map_id]
+      -- The base point `(.id X) x` is `x` by definition only, so `rw` cannot use `comap_id`.
+      exact (Subgroup.comap_id P).ge)).Homotopic (.id Y) :=
   (h.homotopic_map (φ := .id X) h _ (by rw [id_comp, comp_id])).symm
 
 /-- **Composites induce composites up to homotopy.** -/
