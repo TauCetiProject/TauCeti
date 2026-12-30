@@ -77,7 +77,11 @@ and semistable when none has negative degree; `TauCeti.DualGraph.IsStable` and
 `TauCeti.DualGraph.reindex` reindexes the markings along a map `e : κ → ι`, keeping the curve and
 taking the `e i`-th marking as the new `i`-th marking. Along an equivalence it reorders the
 markings and preserves log-canonical degrees, stability and semistability; along
-`some : ι → Option ι` it forgets the marking `none`.
+`some : ι → Option ι` it forgets the marking `none`. Along an injection that misses `d` markings it
+does not increase the log-canonical degrees and lowers them by at most `d`; so a graph which is
+stable, respectively semistable, after reindexing along an injection is itself stable, respectively
+semistable (`TauCeti.DualGraph.IsStable.of_reindex` and
+`TauCeti.DualGraph.IsSemistable.of_reindex`): adding markings preserves both conditions.
 
 ## Implementation notes
 
@@ -757,6 +761,65 @@ theorem isSemistable_reindex_equiv_iff [Fintype ι] [Fintype κ] (e : κ ≃ ι)
   simp only [isSemistable_iff, logCanonicalDegree_reindex_equiv]
 
 end Reindex
+
+/-! ### Reindexing the markings along an injection -/
+
+section Injective
+
+variable {κ : Type*} [Fintype ι] [Fintype κ] (G) {e : κ → ι}
+
+/-- Reindexing the markings along an injection does not increase the number of markings on a
+vertex. -/
+theorem numMarkings_reindex_le (he : Function.Injective e) (x : G.Vertex) :
+    (G.reindex e).numMarkings x ≤ G.numMarkings x := by
+  rw [numMarkings_def, numMarkings_def]
+  exact card_le_card_of_injOn e (fun i hi ↦ by simpa using hi) he.injOn
+
+/-- Reindexing the markings along an injection does not increase the log-canonical degrees. -/
+theorem logCanonicalDegree_reindex_le (he : Function.Injective e) (x : G.Vertex) :
+    (G.reindex e).logCanonicalDegree x ≤ G.logCanonicalDegree x := by
+  have := G.numMarkings_reindex_le he x
+  rw [logCanonicalDegree_def, logCanonicalDegree_def, genus_reindex, valence_reindex]
+  omega
+
+/-- Reindexing the markings along an injection that misses `d` of them lowers the number of
+markings on a vertex by at most `d`. -/
+theorem numMarkings_le_numMarkings_reindex_add (he : Function.Injective e) (x : G.Vertex) :
+    G.numMarkings x ≤ (G.reindex e).numMarkings x + (Fintype.card ι - Fintype.card κ) := by
+  classical
+  rw [numMarkings_def, numMarkings_def, ← union_compl (univ.image e), filter_union, filter_image]
+  refine (card_union_le _ _).trans (add_le_add ?_ ?_)
+  · exact (card_image_of_injective _ he).le
+  · refine (card_filter_le _ _).trans_eq ?_
+    rw [card_compl, card_image_of_injective _ he, card_univ]
+
+/-- Reindexing the markings along an injection that misses `d` of them lowers the log-canonical
+degrees by at most `d`. -/
+theorem logCanonicalDegree_le_logCanonicalDegree_reindex_add (he : Function.Injective e)
+    (x : G.Vertex) :
+    G.logCanonicalDegree x ≤
+      (G.reindex e).logCanonicalDegree x + (Fintype.card ι - Fintype.card κ : ℕ) := by
+  have := G.numMarkings_le_numMarkings_reindex_add he x
+  rw [logCanonicalDegree_def, logCanonicalDegree_def, genus_reindex, valence_reindex]
+  omega
+
+variable {G}
+
+/-- **Adding markings preserves stability.** If a graph is stable after reindexing its markings
+along an injection, it is stable. -/
+theorem IsStable.of_reindex (hG : (G.reindex e).IsStable) (he : Function.Injective e) :
+    G.IsStable :=
+  (isStable_iff _).mpr fun x ↦
+    ((isStable_iff _).mp hG x).trans_le (G.logCanonicalDegree_reindex_le he x)
+
+/-- **Adding markings preserves semistability.** If a graph is semistable after reindexing its
+markings along an injection, it is semistable. -/
+theorem IsSemistable.of_reindex (hG : (G.reindex e).IsSemistable) (he : Function.Injective e) :
+    G.IsSemistable :=
+  (isSemistable_iff _).mpr fun x ↦
+    ((isSemistable_iff _).mp hG x).trans (G.logCanonicalDegree_reindex_le he x)
+
+end Injective
 
 end DualGraph
 

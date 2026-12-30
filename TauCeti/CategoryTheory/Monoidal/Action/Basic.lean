@@ -90,6 +90,11 @@ lemma actionLeftEquivalence_inverse {G : Type*} [Group G]
     (actionLeftEquivalence D g).inverse = actionLeft D (Discrete.mk g⁻¹) := by
   rfl
 
+/-- For a left action of a group `G`, every action functor is an equivalence. -/
+instance isEquivalence_actionLeft_of_group {G : Type*} [Group G]
+    [MonoidalLeftAction (Discrete G) D] (c : Discrete G) : (actionLeft D c).IsEquivalence :=
+  (actionLeftEquivalence D c.as).isEquivalence_functor
+
 variable {D}
 
 /-- When the acting monoidal category is discrete, the action of a morphism on an object is an

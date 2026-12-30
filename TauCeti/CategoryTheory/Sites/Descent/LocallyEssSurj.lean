@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Evaluation
 public import TauCeti.CategoryTheory.Sites.Descent.LocallyFullyFaithful
 
 /-!
@@ -439,25 +438,23 @@ private lemma glueApp_comp_naturalityObjIso_hom {U V : C} (q : V ⟶ U) (A : P.o
 
 /-- The modification `Φ ⟶ Φ'` extending `Γ : η ≫ Φ ⟶ η ≫ Φ'`, glued from its values at the
 objects in the essential image of `η`. -/
-private def glue : Φ ⟶ Φ' :=
-  homOfNatTrans
-    (fun a ↦
-      { app A := glueApp Γ J (U := a.as.unop) A
-        naturality _ _ x := glueApp_naturality Γ J x })
-    fun _ _ f A ↦ glueApp_comp_naturalityObjIso_hom Γ J f.as.unop A
-
-private lemma glue_as_app_toNatTrans_app {U : C} (A : P.obj (.mk (op U))) :
-    ((glue Γ J).as.app (.mk (op U))).toNatTrans.app A = glueApp Γ J A :=
-  NatTrans.congr_app (homOfNatTrans_as_app _ _ _) A
+private def glue : Φ ⟶ Φ' where
+  as :=
+    { app a := ⟨{ app A := glueApp Γ J (U := a.as.unop) A
+                  naturality _ _ x := glueApp_naturality Γ J x }⟩
+      naturality f := Cat.whiskerLeft_comp_eq_comp_whiskerRight _ _ _ _ fun A ↦ by
+        have h := glueApp_comp_naturalityObjIso_hom Γ J f.as.unop A
+        rw [naturalityObjIso_hom, naturalityObjIso_hom] at h
+        -- `h` is the claim, up to unfolding the components of `glue`.
+        exact h }
 
 /-- The glued modification extends `Γ`. -/
 private lemma whiskerLeft_glue : η ◁ glue Γ J = Γ := by
   ext ⟨⟨U⟩⟩ : 2
   refine NatTrans.ext (funext fun M ↦ ?_)
-  -- The component of `η ◁ glue Γ J` at `M` is that of `glue Γ J` at `η M`, by definition.
-  refine (glue_as_app_toNatTrans_app Γ J ((η.app _).toFunctor.obj M)).trans <|
-    (glueApp_eq_localApp Γ J (A := (η.app _).toFunctor.obj M)
-      (Functor.obj_mem_essImage _ M)).trans ?_
+  -- The component of `η ◁ glue Γ J` at `M` is `glueApp Γ J` at `η M`, by definition of `glue`.
+  refine (glueApp_eq_localApp Γ J (A := (η.app _).toFunctor.obj M)
+    (Functor.obj_mem_essImage _ M)).trans ?_
   rw [localApp_eq Γ J _ (Iso.refl _)]
   simp only [Iso.refl_inv, Iso.refl_hom, Functor.map_id, Category.id_comp, Category.comp_id]
   -- `appObj Γ M` is the component of `Γ` at `M` by definition.

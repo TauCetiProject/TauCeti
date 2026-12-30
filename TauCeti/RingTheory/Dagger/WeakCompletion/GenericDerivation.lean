@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.AdicCompletion.CompletedGenericField.Derivation
 public import TauCeti.RingTheory.Dagger.WeakCompletion.GenericFrobenius
+import TauCeti.RingTheory.Derivation.Comp
 
 /-!
 # Weak-completion derivations on the completed generic field
@@ -62,16 +63,17 @@ local notation "W" => Dagger.weakCompletion ϖ A
 /-- The restriction of an `O`-derivation of the weak completion to the affine algebra, with
 values in the completed generic ring through the canonical map. -/
 noncomputable def affineDerivation (D : Derivation O W W) : Derivation O A C :=
-  Derivation.mk' ((toCompletedGenericIntegers ϖ).toLinearMap ∘ₗ D.toLinearMap ∘ₗ
-      (Dagger.weakCompletion.of ϖ A).toLinearMap) fun a b ↦ by
-    simp [Algebra.smul_def]
+  (Dagger.weakCompletion.of ϖ A).derivationComp (M := W) (N := C)
+    (toCompletedGenericIntegers ϖ).toLinearMap (fun a b ↦ by
+      rw [smul_eq_mul, AlgHom.toLinearMap_apply, map_mul, toCompletedGenericIntegers_of,
+        Algebra.smul_def, AlgHom.toLinearMap_apply]) D
 
 /-- The affine restriction of `D` evaluates `D` on the weak completion. -/
 @[simp]
 theorem affineDerivation_apply (D : Derivation O W W) (a : A) :
     affineDerivation ϖ D a =
-      toCompletedGenericIntegers ϖ (D (Dagger.weakCompletion.of ϖ A a)) :=
-  (rfl)
+      toCompletedGenericIntegers ϖ (D (Dagger.weakCompletion.of ϖ A a)) := by
+  rw [affineDerivation, AlgHom.derivationComp_apply, AlgHom.toLinearMap_apply]
 
 /-- The extension to the completed generic ring of the affine restriction of a derivation `D` of
 the weak completion agrees with `D` on the whole weak completion. -/

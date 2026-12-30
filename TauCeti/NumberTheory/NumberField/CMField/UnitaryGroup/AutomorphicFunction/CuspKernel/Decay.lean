@@ -36,9 +36,10 @@ subgroup `K` of `G_f`, and along which `e` is integrable.
 
 The proof runs through a cusp: an adelic matrix `a` whose infinite components have totally
 isotropic columns, not all zero, with its adelic unipotent radical
-`N = adelicUnipotentRadical s a`. The mean along `N` of a bounded continuous function fixed by
-`R(e)` vanishes (`IsIdempotentKernel.integral_adelicUnipotentRadical_eq_zero`), so the function is
-bounded by its oscillation along `N`. If `N` is covered by a discrete
+`N = adelicUnipotentRadical s a`. For a discrete subgroup `Λ` of `N` of finite covolume, the mean
+over `Λ \ N` of a bounded continuous left `Λ`-invariant function fixed by `R(e)` vanishes
+(`IsIdempotentKernel.integral_adelicUnipotentRadical_eq_zero`), so the function is bounded by its
+oscillation along `N`. If `N` is covered by a discrete
 subgroup `Λ` up to the box `levelBox s δ J`, the oscillation of `F` on that box is small: at most
 half of any bound of `F`, which halving improves to `(δ / δ₀) ^ j` times it. The covering of
 `Unipotent/CuspCovering.lean` gives, at every point of large height, such a cusp with `δ ^ n`
@@ -338,11 +339,8 @@ theorem exists_norm_mul_height_pow_le_of_isCuspKernel (V : FramedHermitianSpace 
     (funext fun x ↦ by rw [adelicUnitaryGroup.infiniteConv_comp_mul_left,
       (mem_formsOfType_iff F).1 hFe he.integrable])
     (fun k hk x ↦ by rw [← mul_assoc]; exact hFK k (hJK hk) _)
-    fun ν _ x ↦ by
-      have h := F.rationalPoint_mul (V.rationalEmbedding_mem_rationalPoints ν) (g * x)
-      rw [show W.rationalEmbedding ν = g⁻¹ * V.rationalEmbedding ν * g from
-        V.rationalEmbedding_op_smul g ν]
-      simpa only [mul_assoc, mul_inv_cancel_left] using h
+    fun ν _ x ↦ rationalPoint_mul_op_smul (fun _ hγ y ↦ F.rationalPoint_mul hγ y) g _
+      (W.rationalEmbedding_mem_rationalPoints ν) x
   rw [mul_one] at hdecay
   -- `δ ^ n = κ λ(W)` and `ht_V(g) = λ(W)⁻¹`.
   have hh : V.height g = W.firstMinimum⁻¹ := height_def V g

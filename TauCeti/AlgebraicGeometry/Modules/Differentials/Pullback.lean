@@ -33,7 +33,10 @@ Two special cases play central roles:
    any morphism `f : X ⟶ Y` over `Spec R`. Over compatible affine opens `V ⊆ Y` and `U ⊆ f⁻¹ V`,
    its map on sections is `KaehlerDifferential.mapBaseChange` on
    `Γ(X, U) ⊗[Γ(Y, V)] Ω[Γ(Y, V)⁄R] → Ω[Γ(X, U)⁄R]`. Along an open immersion, `cotangentMap`
-   recovers the restriction isomorphism `relativeDifferentialsRestrictIso`.
+   recovers the restriction isomorphism `relativeDifferentialsRestrictIso`. If the
+   cotangent maps of `f` and `f ≫ g` are isomorphisms, for example if `f` and `f ≫ g` are open
+   immersions, the pullback along `f` of the cotangent map of `g` is an isomorphism
+   (`isIso_pullback_map_cotangentMap_of_isIso_cotangentMap_comp`).
 
 2. **Arbitrary base change of relative differentials** (`relativeDifferentialsBaseChangeIso`), when
    `X' = X ×_{Spec R} Spec S` is a cartesian base change along any ring map `R → S` (with no
@@ -357,6 +360,16 @@ instance isIso_cotangentMap_of_isOpenImmersion (f : X ⟶ Y) [f.IsOver (Spec (.o
     [IsOpenImmersion f] : IsIso (cotangentMap R f) := by
   rw [cotangentMap_of_isOpenImmersion]
   infer_instance
+
+/-- For morphisms `f : X ⟶ Y` and `g : Y ⟶ Z` over `Spec R` such that `cotangentMap R f` and
+`cotangentMap R (f ≫ g)` are isomorphisms, the pullback along `f` of `cotangentMap R g` is an
+isomorphism. -/
+theorem isIso_pullback_map_cotangentMap_of_isIso_cotangentMap_comp (f : X ⟶ Y) (g : Y ⟶ Z)
+    [f.IsOver (Spec (.of R))] [g.IsOver (Spec (.of R))] [IsIso (cotangentMap R f)]
+    [h : IsIso (cotangentMap R (f ≫ g))] :
+    IsIso ((Scheme.Modules.pullback f).map (cotangentMap R g)) := by
+  rw [cotangentMap_comp, isIso_comp_left_iff, isIso_comp_right_iff] at h
+  exact h
 
 end CotangentMap
 

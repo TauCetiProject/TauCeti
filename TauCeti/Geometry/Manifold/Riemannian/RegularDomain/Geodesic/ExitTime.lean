@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.ExitTime
+public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.ExitTime.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Geodesic.Basic
 
 /-!

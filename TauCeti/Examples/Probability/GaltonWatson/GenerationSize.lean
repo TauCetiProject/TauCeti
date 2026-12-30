@@ -52,6 +52,14 @@ instance : IsProbabilityMeasure offspringLaw := by
   constructor
   simp [offspringLaw_def, ENNReal.inv_four_add_inv_four, ENNReal.inv_two_add_inv_two]
 
+/-- The mean of `¼ δ₀ + ¼ δ₁ + ½ δ₂` is `5 / 4`. -/
+theorem offspringMean_offspringLaw : offspringLaw.offspringMean = 5 / 4 := by
+  simp only [offspringLaw_def, offspringMean_add, offspringMean_smul, offspringMean_dirac,
+    smul_eq_mul, Nat.cast_zero, Nat.cast_one, Nat.cast_ofNat, mul_zero, zero_add, mul_one]
+  rw [ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top, ENNReal.eq_div_iff (by simp)
+    (by simp), mul_add, ENNReal.mul_inv_cancel (by simp) (by simp)]
+  norm_num
+
 /-- The generating function of `¼ δ₀ + ¼ δ₁ + ½ δ₂` is `¼ + ¼ s + ½ s²`. -/
 theorem pgf_offspringLaw (s : ℝ) : pgf id offspringLaw s = 1 / 4 + s / 4 + s ^ 2 / 2 := by
   have h (k : ℕ) : Integrable (fun n : ℕ ↦ s ^ n) (dirac k) := integrable_dirac (by simp)
@@ -65,16 +73,16 @@ theorem pgf_offspringLaw (s : ℝ) : pgf id offspringLaw s = 1 / 4 + s / 4 + s ^
     smul_eq_mul]
   ring
 
-/-- The BGW tree of `¼ δ₀ + ¼ δ₁ + ½ δ₂` is finite with probability `½`. -/
-example : (bgwLaw offspringLaw).real {T : LocallyFiniteTree | T.IsFinite} = 1 / 2 := by
-  rw [bgwLaw_isFinite]
-  refine isLeast_extinctionProb.unique ⟨⟨by norm_num, by norm_num, ?_⟩, fun s ⟨_, _, hs⟩ ↦ ?_⟩
+/-- The extinction probability of `¼ δ₀ + ¼ δ₁ + ½ δ₂` is `½`. -/
+theorem extinctionProb_offspringLaw : offspringLaw.extinctionProb = 1 / 2 := by
+  refine (eq_extinctionProb_of_pgf_eq_self ?_ (by norm_num) (by norm_num) ?_).symm
+  · simp [offspringLaw_def]
   · rw [pgf_offspringLaw]
     norm_num
-  · -- The equation is `(2 s - 1) (s - 1) = 0`.
-    rw [pgf_offspringLaw] at hs
-    by_contra! hlt
-    nlinarith
+
+/-- The BGW tree of `¼ δ₀ + ¼ δ₁ + ½ δ₂` is finite with probability `½`. -/
+example : (bgwLaw offspringLaw).real {T : LocallyFiniteTree | T.IsFinite} = 1 / 2 := by
+  rw [bgwLaw_isFinite, extinctionProb_offspringLaw]
 
 /-- The first generation of the BGW tree of `¼ δ₀ + ¼ δ₁ + ½ δ₂` has two vertices with
 probability `½`. -/

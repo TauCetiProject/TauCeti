@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.DualTensorIhom
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Braided
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.LinearAlgebra.Coevaluation
 
@@ -120,6 +121,23 @@ theorem evaluation_dual_tmul [Module.Finite R M] [Module.Projective R M]
   -- evaluation sends that to `(ofHom f).hom m = f m`. `simp` stops at the whiskering, whose apply
   -- lemma does not fire through the `ModuleCat.of` carrier of the dual.
   rfl
+
+/-- The right mate for the algebraic dual pairings of finite projective modules is
+the dual linear map, given by precomposition. -/
+@[simp] theorem rightMate_exactPairingDual {M N : ModuleCat.{u} R}
+    [Module.Finite R M] [Module.Projective R M] [Module.Finite R N] [Module.Projective R N]
+    (f : M ⟶ N) :
+    ExactPairing.rightMate (exactPairingDual M) (exactPairingDual N) f =
+      ModuleCat.ofHom f.hom.dualMap := by
+  apply ExactPairing.rightHom_ext (X := M)
+  rw [ExactPairing.rightMate_comp_evaluation]
+  apply ModuleCat.hom_ext
+  apply TensorProduct.ext'
+  intro φ m
+  rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
+    MonoidalCategory.whiskerLeft_apply, MonoidalCategory.whiskerRight_apply,
+    evaluation_dual_tmul, evaluation_dual_tmul]
+  exact (LinearMap.dualMap_apply f.hom φ m).symm
 
 /-- The coevaluation of any exact pairing `(M, Y)` is a finite dual basis of `M`: writing it as
 `1 ↦ ∑ mᵢ ⊗ yᵢ`, every `x : M` is `∑ ε(yᵢ ⊗ x) • mᵢ`. Equivalently, after each `yᵢ` is sent to

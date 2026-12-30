@@ -53,7 +53,7 @@ the base `B`.
 
 * Instances of `CategoryTheory.NatTrans.IsMonoidal` for the inverse of
   `ModuleCat.restrictScalarsComp'` and for the forward maps of `ModuleCat.extendScalarsComp`,
-  `ModuleCat.extendScalarsComp'`, `ModuleCat.extendScalarsId'` and
+  `ModuleCat.extendScalarsComp'`, `ModuleCat.extendScalarsId`, `ModuleCat.extendScalarsId'` and
   `CategoryTheory.Functor.scalarExtensionCompIso`. The forward map of
   `CategoryTheory.Functor.scalarExtensionIsoOfIso F ι R` is monoidal if `ι.hom` is.
 * `ModuleCat.δ_extendScalarsComp'_hom_app`, `ModuleCat.δ_extendScalarsId'_hom_app`: the
@@ -127,11 +127,9 @@ theorem δ_extendScalarsComp'_hom_app (M N : ModuleCat.{u} R₁) :
           δ (extendScalars f₂₃) ((extendScalars f₁₂).obj M) ((extendScalars f₁₂).obj N) := by
   rw [NatTrans.IsMonoidal.δ_comp_tensorHom_app, Functor.OplaxMonoidal.comp_δ]
 
-/-- The unitor `extendScalarsId'` is a monoidal natural isomorphism. -/
-instance {R : Type u} [CommRing R] {f : R →+* R} (hf : f = RingHom.id R) :
-    NatTrans.IsMonoidal (extendScalarsId'.{u} hf).hom := by
-  subst hf
-  simp only [extendScalarsId'_rfl]
+/-- The unitor `extendScalarsId`, for extension of scalars along the identity, is a monoidal natural
+isomorphism. -/
+instance {R : Type u} [CommRing R] : NatTrans.IsMonoidal (extendScalarsId.{u} R).hom := by
   refine NatTrans.IsMonoidal.of_oplax _ ?_ fun M N ↦ ?_
   · ext r
     -- `erw`: the element `1 ⊗ₜ r` is typed in extension of scalars along `RingHom.id R`, while
@@ -149,6 +147,13 @@ instance {R : Type u} [CommRing R] {f : R →+* R} (hf : f = RingHom.id R) :
         extendScalarsId_hom_app_one_tmul, extendScalarsId_hom_app_one_tmul]
     | add t t' ht ht' =>
       erw [TensorProduct.tmul_add, map_add, map_add, ht, ht']
+
+/-- The unitor `extendScalarsId'` is a monoidal natural isomorphism. -/
+instance {R : Type u} [CommRing R] {f : R →+* R} (hf : f = RingHom.id R) :
+    NatTrans.IsMonoidal (extendScalarsId'.{u} hf).hom := by
+  subst hf
+  rw [extendScalarsId'_rfl]
+  infer_instance
 
 /-- The unitor `extendScalarsId'` commutes with the comonoidal structure maps `δ` of extension of
 scalars. -/

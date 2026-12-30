@@ -120,6 +120,14 @@ attribute [instance] discreteTopology isZLattice
 
 variable {J : SmoothAlmostComplexStructure I' X} {hW : finrank ℝ W = 4}
 
+/-- The tangent planes of a framed pseudoholomorphic torus are `J`-invariant. -/
+theorem mapsTo_tangentRange (T : NormallyFramedTorus J hW) (x : ℂ ⧸ T.lattice) :
+    MapsTo (J (T.toSmoothEmbedding x))
+      (T.toSmoothEmbedding.isImmersion.tangentRange x (by simp))
+      (T.toSmoothEmbedding.isImmersion.tangentRange x (by simp)) :=
+  SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt (by simp)
+    (T.isPseudoholomorphic.isPseudoholomorphicAt x)
+
 variable [I'.Boundaryless] [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
   (T : NormallyFramedTorus J hW)
 
@@ -131,9 +139,7 @@ def normalOperator :
   letI := T.toSmoothEmbedding.normalSpaceVectorBundle (n := ∞) (P := ℂ) _ _
   lineFrameOperator T.frame T.frame_ne_zero
     (T.toSmoothEmbedding.normalCauchyRiemannOperator ℂ (by simp)
-      (ofComplexManifold ℂ (ℂ ⧸ T.lattice)) J (by simp [hW]) fun x ↦
-        SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt (by simp)
-          (T.isPseudoholomorphic.isPseudoholomorphicAt x))
+      (ofComplexManifold ℂ (ℂ ⧸ T.lattice)) J (by simp [hW]) T.mapsTo_tangentRange)
 
 omit [I'.Boundaryless] in
 /-- The normal operator of a framed torus is the normal Cauchy–Riemann operator of its
@@ -144,9 +150,7 @@ theorem normalOperator_def :
       letI := T.toSmoothEmbedding.normalSpaceVectorBundle (n := ∞) (P := ℂ) (by simp) (by simp [hW])
       lineFrameOperator T.frame T.frame_ne_zero
         (T.toSmoothEmbedding.normalCauchyRiemannOperator ℂ (by simp)
-          (ofComplexManifold ℂ (ℂ ⧸ T.lattice)) J (by simp [hW]) fun x ↦
-            SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt (by simp)
-              (T.isPseudoholomorphic.isPseudoholomorphicAt x)) :=
+          (ofComplexManifold ℂ (ℂ ⧸ T.lattice)) J (by simp [hW]) T.mapsTo_tangentRange) :=
   (rfl)
 
 /-- The normal operator of a framed torus is a real Cauchy–Riemann operator on the trivial line. -/
@@ -259,10 +263,8 @@ theorem exists_torusCoeff_eq_of_range_eq (T T' : NormallyFramedTorus J hW)
   obtain ⟨φ, hcomp, hφh⟩ := T.exists_diffeomorph_comp_eq T' h
   obtain ⟨a, ha, hΛ, b, hb⟩ := exists_eq_add_torusDilation_of_injective hφh φ.injective
   -- The frame of `T`, pulled back along `φ`.
-  let hJ := fun x ↦ SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt (n := ∞) (by simp)
-    (T.isPseudoholomorphic.isPseudoholomorphicAt x)
-  let hJ' := fun x ↦ SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt (n := ∞) (by simp)
-    (T'.isPseudoholomorphic.isPseudoholomorphicAt x)
+  let hJ := T.mapsTo_tangentRange
+  let hJ' := T'.mapsTo_tangentRange
   obtain ⟨e', he's, hrel⟩ := SmoothEmbedding.exists_contMDiff_normalMap_fiberEquiv_eq (P := ℂ)
     (by simp) φ hcomp (by simp [hW]) hJ hJ' T.contMDiff_frame
   have he' (y) : e' y ≠ 0 := fun h₀ ↦ T.frame_ne_zero (φ y) <| by
@@ -348,6 +350,22 @@ theorem label_eq_of_range_eq {T' : NormallyFramedTorus J hW}
   · rw [label_fst, label_fst, ← hε, AddMonoidHom.zero_comp]
   · rw [label_snd, label_snd, val_twistLabel, val_twistLabel, hs,
       twistIndex_comp_addMonoidHomCongrLeft]
+
+variable {T} in
+/-- The label `(σ, i)` depends only on the lattice and on the coefficients of the normal operator,
+even for tori that are pseudoholomorphic for different structures. -/
+theorem label_eq_of_torusCoeff_eq {J' : SmoothAlmostComplexStructure I' X}
+    {T' : NormallyFramedTorus J' hW} (hΛ : T'.lattice = T.lattice)
+    (hν : ∀ z : ℂ, torusLinearCoeff T'.normalOperator z = torusLinearCoeff T.normalOperator z)
+    (hμ : ∀ z : ℂ, torusConjCoeff T'.normalOperator z = torusConjCoeff T.normalOperator z) :
+    T'.label = T.label := by
+  obtain ⟨Λ, f, hf, e, he, hes⟩ := T
+  obtain ⟨Λ', f', hf', e', he', hes'⟩ := T'
+  obtain rfl : Λ' = Λ := hΛ
+  have h : twistSign ⟨Λ', f', hf', e', he', hes'⟩ = twistSign ⟨Λ', f, hf, e, he, hes⟩ :=
+    torusTwistSign_congr _ _ _ _ _ (funext fun x ↦ QuotientAddGroup.induction_on x hν)
+      (funext fun x ↦ QuotientAddGroup.induction_on x hμ) _ _
+  rw [label, label, h]
 
 /-- **Degenerate twists.** The sign of a framed torus twisted by `χ` is `0` exactly when its normal
 equation `∂bar v + ν v + μ conj v = 0` has a nonzero `C¹` solution on `ℂ` twisted by `χ`. -/

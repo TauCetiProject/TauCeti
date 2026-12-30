@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Evaluation
+public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
 
 /-!
 # Postcomposition with a fully faithful strong transformation
@@ -43,10 +43,9 @@ private lemma map_preimageApp_app {a : B} (x : E.obj a) :
   NatTrans.congr_app (((hβ a).whiskeringRight (E.obj a)).map_preimage _) x
 
 private lemma preimageApp_comp_naturality {a b : B} (f : a ⟶ b) (x : E.obj a) :
-    (preimageApp hβ Γ b).app ((E.map f).toFunctor.obj x) ≫ (φ'.naturalityObjIso f x).hom =
-      (φ.naturalityObjIso f x).hom ≫
+    (preimageApp hβ Γ b).app ((E.map f).toFunctor.obj x) ≫ (φ'.naturality f).hom.toNatTrans.app x =
+      (φ.naturality f).hom.toNatTrans.app x ≫
         (F.map f).toFunctor.map ((preimageApp hβ Γ a).app x) := by
-  rw [naturalityObjIso_hom, naturalityObjIso_hom]
   -- after composition with the naturality isomorphism of `β` at `φ' x`, this is the compatibility
   -- of `Γ` with the naturality isomorphisms of `φ ≫ β` and `φ' ≫ β`
   refine (hβ b).map_injective
@@ -71,14 +70,16 @@ components of `β : F ⟶ G` are fully faithful, then every modification `φ ≫
 whiskering with `β` of a unique modification `φ ⟶ φ'`. -/
 def fullyFaithfulPostcomp (hβ : ∀ a, (β.app a).toFunctor.FullyFaithful) :
     (postcomp E β).FullyFaithful where
-  preimage Γ := homOfNatTrans (preimageApp hβ Γ) fun _ _ f x ↦ preimageApp_comp_naturality hβ Γ f x
+  preimage {φ φ'} Γ :=
+    { as :=
+      { app a := NatTrans.toCatHom₂ (preimageApp hβ Γ a)
+        naturality f := Cat.whiskerLeft_comp_eq_comp_whiskerRight _ _ _ _
+          (preimageApp_comp_naturality hβ Γ f) } }
   map_preimage {φ φ'} Γ := by
     ext a x
-    rw [postcomp_map, whiskerRight_as_app, Cat.whiskerRight_app, homOfNatTrans_as_app]
     exact map_preimageApp_app hβ (φ := φ) (φ' := φ') Γ x
   preimage_map {φ φ'} Γ := by
     ext a x
-    rw [homOfNatTrans_as_app]
     exact NatTrans.congr_app (((hβ a).whiskeringRight (E.obj a)).preimage_map _) x
 
 end CategoryTheory.Pseudofunctor.StrongTrans

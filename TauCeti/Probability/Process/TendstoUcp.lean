@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Probability.Process.Adapted
 public import Mathlib.Probability.Process.Indistinguishable
+public import Mathlib.Probability.Process.Stopping
 public import Mathlib.Topology.MetricSpace.UniformConvergence
 public import Mathlib.Topology.Order.Cadlag
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
@@ -16,6 +17,7 @@ import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.UniformCauchy
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Probability.Process.Indistinguishable
+import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Topology.Order.Cadlag.UniformLimit
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence.Order
 
@@ -54,6 +56,7 @@ order whose intervals `Ici T` are closed.
 * `TauCeti.TendstoUcp.uniformContinuous_comp`, `TauCeti.TendstoUcp.prodMk`: convergence in ucp is
   preserved by uniformly continuous maps and by pairing, hence by sums, differences and continuous
   linear maps.
+* `TauCeti.TendstoUcp.stoppedProcess`: convergence in ucp is preserved by stopping at a random time.
 * `TauCeti.TendstoUcp.exists_subseq_ae_tendstoUniformlyOn`: if the time index is directed and its
   `atTop` filter is countably generated, a sequence converging in ucp has a subsequence which
   converges almost surely, uniformly on every interval `Iic T`.
@@ -267,6 +270,20 @@ theorem tendstoUcp_iff_forall_tendstoInMeasure [LocallyFiniteOrderBot ι] :
   simpa using hω
 
 end Seminormed
+
+/-! ### Stopping -/
+
+/-- Convergence uniformly on compacts in probability is preserved by stopping at a random time. The
+random time need not be a stopping time, nor be measurable. -/
+theorem TendstoUcp.stoppedProcess {ι : Type*} [LinearOrder ι] [Nonempty ι]
+    [SeminormedAddCommGroup G] {Y : ℕ → ι → Ω → G} {Z : ι → Ω → G} (h : TendstoUcp P Y Z)
+    (τ : Ω → WithTop ι) :
+    TendstoUcp P (fun n ↦ stoppedProcess (Y n) τ) (stoppedProcess Z τ) := by
+  refine fun T ε hε ↦ tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (h T ε hε)
+    (fun _ ↦ zero_le) fun n ↦ measure_mono fun ω (hω : ε ≤ _) ↦ hω.trans ?_
+  have h_sup := biSup_eNorm_stoppedProcess (Y n - Z) τ T ω
+  simp only [stoppedProcess_sub, Pi.sub_apply] at h_sup
+  exact h_sup.trans_le (biSup_mono fun s hs ↦ hs.trans (WithTop.untopA_le (min_le_left _ _)))
 
 /-! ### Continuous linear maps -/
 

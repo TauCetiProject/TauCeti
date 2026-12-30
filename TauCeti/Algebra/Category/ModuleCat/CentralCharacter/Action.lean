@@ -36,7 +36,7 @@ public section
 
 universe v u
 
-open CategoryTheory MonoidalCategory MonoidalLeftAction
+open CategoryTheory Bicategory MonoidalCategory MonoidalLeftAction
 
 namespace MonoidHom
 
@@ -81,6 +81,18 @@ native action on all modules, so its unit and associator have identity underlyin
 noncomputable def discreteCentralCharacterMonoidalLeftAction :
     MonoidalLeftAction (Discrete H)
       (TauCeti.discreteCentralCharacterModules.{v} χ).FullSubcategory :=
+  letI := restrictScalarsMonoidalLeftAction.{v}
+    ((MulSemiringAction.toRingEquiv (A ≃ₐ[R] A) A).comp a)
+  letI := a.isStableUnderLeftAction_discreteCentralCharacterModules χ ha hχ
+  inferInstance
+
+/-- The coherent twisting action on a strict discrete character fiber preserves the finitely
+generated modules, so it restricts to the full subcategory of finitely generated modules in the
+fiber. -/
+instance isStableUnderLeftAction_isFG_discreteCentralCharacterModules :
+    letI := a.discreteCentralCharacterMonoidalLeftAction.{v} χ ha hχ
+    ((ModuleCat.isFG.{v} A).inverseImage
+      (TauCeti.discreteCentralCharacterModules.{v} χ).ι).IsStableUnderLeftAction (Discrete H) :=
   letI := restrictScalarsMonoidalLeftAction.{v}
     ((MulSemiringAction.toRingEquiv (A ≃ₐ[R] A) A).comp a)
   letI := a.isStableUnderLeftAction_discreteCentralCharacterModules χ ha hχ
@@ -132,15 +144,20 @@ lemma discreteCentralCharacterMonoidalLeftAction_assoc (g h : H)
         (by ext; simp [← AlgEquiv.aut_inv, mul_inv_rev]) M.obj :=
   (rfl)
 
+/-- The twisting action on the strict character fiber of `χ`, as a pseudofunctor on the one-object
+category of `H`: the classifying pseudofunctor of `discreteCentralCharacterMonoidalLeftAction`. -/
+noncomputable abbrev discreteCentralCharacterPseudofunctor : LocallyDiscrete (SingleObj H) ⥤ᵖ Cat :=
+  letI := a.discreteCentralCharacterMonoidalLeftAction.{v} χ ha hχ
+  pseudofunctor H (TauCeti.discreteCentralCharacterModules.{v} χ).FullSubcategory
+
 /-- The unit comparison of the pseudofunctor classifying the action on the fiber is precisely the
 lift of the native unit cell. -/
-lemma pseudofunctor_discreteCentralCharacterMonoidalLeftAction_mapId_app
+lemma discreteCentralCharacterPseudofunctor_mapId_app
     (x : LocallyDiscrete (SingleObj H))
     (M : (TauCeti.discreteCentralCharacterModules.{v} χ).FullSubcategory) :
-    letI := a.discreteCentralCharacterMonoidalLeftAction χ ha hχ
     (TauCeti.discreteCentralCharacterModules χ).ι.mapIso
-        ((Cat.Hom.toNatIso ((pseudofunctor H
-          (TauCeti.discreteCentralCharacterModules.{v} χ).FullSubcategory).mapId x)).app M) =
+        ((Cat.Hom.toNatIso
+          ((a.discreteCentralCharacterPseudofunctor.{v} χ ha hχ).mapId x)).app M) =
       ModuleCat.restrictScalarsId'App (a 1).symm.toRingHom
         (by ext; simp [← AlgEquiv.aut_inv]) M.obj :=
   letI := a.discreteCentralCharacterMonoidalLeftAction χ ha hχ
@@ -151,13 +168,12 @@ lemma pseudofunctor_discreteCentralCharacterMonoidalLeftAction_mapId_app
 /-- The composition comparison at `g ≫ h`, which is the product `h * g`, of the pseudofunctor
 classifying the action on the fiber is precisely the lift of native scalar-restriction
 composition. -/
-lemma pseudofunctor_discreteCentralCharacterMonoidalLeftAction_mapComp_app
+lemma discreteCentralCharacterPseudofunctor_mapComp_app
     {x y z : LocallyDiscrete (SingleObj H)} (g : x ⟶ y) (h : y ⟶ z)
     (M : (TauCeti.discreteCentralCharacterModules.{v} χ).FullSubcategory) :
-    letI := a.discreteCentralCharacterMonoidalLeftAction χ ha hχ
     (TauCeti.discreteCentralCharacterModules χ).ι.mapIso
-        ((Cat.Hom.toNatIso ((pseudofunctor H
-          (TauCeti.discreteCentralCharacterModules.{v} χ).FullSubcategory).mapComp g h)).app M) =
+        ((Cat.Hom.toNatIso
+          ((a.discreteCentralCharacterPseudofunctor.{v} χ ha hχ).mapComp g h)).app M) =
       ModuleCat.restrictScalarsComp'App (a h.as).symm.toRingHom (a g.as).symm.toRingHom
         (a (h.as * g.as)).symm.toRingHom
         (by ext; simp [← AlgEquiv.aut_inv, mul_inv_rev]) M.obj :=

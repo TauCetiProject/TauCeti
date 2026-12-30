@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Set.Card
 public import Mathlib.RingTheory.PowerSeries.Basic
 public import TauCeti.Combinatorics.Tree.Plane.Labelling.Basic
 import Mathlib.Tactic.Ring
+import TauCeti.Combinatorics.Enumerative.Catalan.Basic
 import TauCeti.Combinatorics.Tree.Plane.Labelling.FirstChild
 
 /-!
@@ -35,9 +37,11 @@ every labelled tree satisfies the condition, so that all `3 ^ n * catalan n` of 
 
 * `TauCeti.positiveLabelCount i n`: the number of labelled trees with `n` edges whose labels are
   positive when `i` is added to all of them.
+* `TauCeti.LabelledTree.positive n i`: the set of these labelled trees.
 
 ## Main statements
 
+* `TauCeti.LabelledTree.positive_nonempty_iff`: there is such a labelled tree iff `0 < i`.
 * `TauCeti.positiveLabelCount_succ_succ`: the recursion on the number of edges. The initial values
   are `TauCeti.positiveLabelCount_zero_left` and `TauCeti.positiveLabelCount_succ_zero`.
 * `TauCeti.mk_positiveLabelCount_zero`, `TauCeti.mk_positiveLabelCount_succ`: the equations for the
@@ -70,6 +74,39 @@ noncomputable def positiveLabelCount (i n : ℕ) : ℕ :=
 theorem positiveLabelCount_def (i n : ℕ) : positiveLabelCount i n =
     Nat.card {x : LabelledTree n // ∀ u ∈ x.val.1.vertices, 0 < (i : ℤ) + x.val.2 u} :=
   (rfl)
+
+namespace LabelledTree
+
+variable {n i : ℕ}
+
+/-- The labelled trees with `n` edges all of whose labels become positive when `i` is added to
+them. -/
+def positive (n i : ℕ) : Set (LabelledTree n) :=
+  {x | ∀ v ∈ x.val.1.vertices, 0 < (i : ℤ) + x.val.2 v}
+
+@[simp] theorem mem_positive_iff {x : LabelledTree n} :
+    x ∈ positive n i ↔ ∀ v ∈ x.val.1.vertices, 0 < (i : ℤ) + x.val.2 v :=
+  Iff.rfl
+
+/-- The number of labelled trees with positive labels is `positiveLabelCount i n`. -/
+@[simp] theorem ncard_positive (n i : ℕ) : (positive n i).ncard = positiveLabelCount i n := by
+  rw [positiveLabelCount_def, ← Nat.card_coe_set_eq]
+  exact Nat.card_congr (Equiv.subtypeEquivRight fun _ ↦ mem_positive_iff)
+
+/-- There is a labelled tree with positive labels exactly when the label of the root is positive:
+then all labels may be equal. -/
+@[simp] theorem positive_nonempty_iff : (positive n i).Nonempty ↔ 0 < i := by
+  refine ⟨fun ⟨x, hx⟩ ↦ by simpa [x.property.2.apply_nil] using hx [] (by simp), fun hi ↦ ?_⟩
+  have h : 0 < Nat.card (LabelledTree n) := by
+    rw [natCard_labelledTree]
+    exact Nat.mul_pos (by positivity) (Nat.catalan_pos n)
+  obtain ⟨⟨x⟩, -⟩ := Nat.card_pos_iff.1 h
+  -- The anonymous constructor unfolds the `@[expose]` definition `LabelledTree` to its subtype, as
+  -- recorded by `labelledTree_def`.
+  exact ⟨⟨(x.val.1, 0), x.property.1, (PlaneTree.isLabelling_def _ _).2 (by simp)⟩,
+    fun v _ ↦ by simpa using hi⟩
+
+end LabelledTree
 
 /-- No labelled tree has only positive labels, since its root has label `0`. -/
 @[simp] theorem positiveLabelCount_zero_left (n : ℕ) : positiveLabelCount 0 n = 0 := by

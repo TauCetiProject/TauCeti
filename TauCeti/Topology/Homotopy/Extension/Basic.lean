@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Homotopy.Basic
+public import Mathlib.Topology.Homotopy.Contractible
+import Mathlib.Logic.Small.Set
+import Mathlib.Topology.Instances.Shrink
 import TauCeti.Topology.Homotopy.Trans
 
 /-!
@@ -38,6 +40,8 @@ with that property to one that extends homotopies with values in a space in any 
   `TauCeti.HasHomotopyExtensionProperty.exists_homotopy_of_restrict`: for a closed subset,
   extension of homotopies with values in a space in an arbitrary universe, in terms of raw maps
   and of Mathlib's bundled homotopies.
+* `TauCeti.HasHomotopyExtensionProperty.exists_extension_of_nullhomotopic`: a null-homotopic map out
+  of a subset with the homotopy extension property extends to the ambient space.
 * `IsClopen.hasHomotopyExtensionProperty`: a clopen subset has the homotopy extension property.
 * `TauCeti.HasHomotopyExtensionProperty.isClosed`: in a Hausdorff space the property forces the
   subset to be closed, so the inclusion is a closed cofibration.
@@ -237,6 +241,29 @@ theorem HasHomotopyExtensionProperty.exists_homotopy_of_restrict (hA : IsClosed 
     h.exists_extension_of_isClosed hA f H.toContinuousMap fun a => H.apply_zero a
   exact ⟨⟨fun x => G (1, x), by fun_prop⟩,
     { toContinuousMap := G, map_zero_left := hG₀, map_one_left := fun _ => rfl }, hG₁⟩
+
+/-- **Null-homotopic maps extend.** If `A ⊆ X` has the homotopy extension property, then every
+null-homotopic map `A → Y` is the restriction of a map `X → Y`. The target `Y` may live in any
+universe. -/
+theorem HasHomotopyExtensionProperty.exists_extension_of_nullhomotopic
+    (h : HasHomotopyExtensionProperty A) {Y : Type v} [TopologicalSpace Y] {f : C(A, Y)}
+    (hf : f.Nullhomotopic) :
+    ∃ F : C(X, Y), F.restrict A = f := by
+  obtain ⟨y, ⟨H⟩⟩ := hf
+  -- The values of the homotopy form a small subspace of `Y`, which has a copy in the universe of
+  -- `X`.
+  let K := H.symm
+  let s := Set.range K
+  let e : s ≃ₜ Shrink.{u} s := Shrink.homeomorph s
+  rcases isEmpty_or_nonempty A with hA | ⟨⟨a₀⟩⟩
+  · exact ⟨.const X y, ContinuousMap.ext fun a ↦ hA.elim a⟩
+  obtain ⟨G, -, hG⟩ := hasHomotopyExtensionProperty_iff.1 h
+    (.const X (e ⟨K (0, a₀), Set.mem_range_self _⟩))
+    ⟨fun p ↦ e ⟨K p, Set.mem_range_self p⟩, by fun_prop⟩
+    fun a ↦ congrArg e (Subtype.ext ((K.apply_zero a).trans (K.apply_zero a₀).symm))
+  refine ⟨⟨fun x ↦ (e.symm (G (1, x))).val, by fun_prop⟩, ContinuousMap.ext fun a ↦ ?_⟩
+  exact (congrArg (fun z ↦ (e.symm z).val) (hG 1 a)).trans
+    ((congrArg Subtype.val (e.symm_apply_apply _)).trans (K.apply_one a))
 
 /-- In a Hausdorff space, a subset with the homotopy extension property is closed, so the
 inclusion of such a subset is a closed cofibration. -/

@@ -161,7 +161,7 @@ private theorem isComplexLinearMap_and_setLIntegral_le_comp_positiveEndChart_nec
     rw [setLIntegral_congr hae,
       setLIntegral_floerEnergyDensity_comp_positiveEndChart_eq_of_subset q hKH hH hHd hu hm
         (t₀ := 0) (prod_mono (fun s hs ↦ (max_le ha (by linarith)).trans_lt hs.1)
-          (by rw [zero_add]))]
+          (by rw [zero_add]; exact Ioo_subset_Ico_self))]
     have hinj : InjOn (positiveEndChart q) (Ioo a (L - a) ×ˢ Ioo (0 : ℝ) 1) :=
       (injOn_positiveEndChart q 0).mono (prod_mono (subset_univ _)
         (by rw [zero_add]; exact Ioo_subset_Ico_self))

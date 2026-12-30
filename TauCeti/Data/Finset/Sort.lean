@@ -87,6 +87,12 @@ elements above `a` are those at least `b` (`Finset.filter_lt_eq_filter_le`).
 
 Sorting the interval `[a, b)` of natural numbers lists `a, a + 1, …, b - 1`, `Nat.sort_Ico`.
 
+For a type `α` whose lexicographic synonym `Lex α` is linearly ordered, such as functions
+`Fin N → ℕ` or finitely supported functions `σ →₀ ℕ` over a linearly ordered `σ`, a finset
+`s : Finset α` is enumerated by `Fin s.card` in increasing lexicographic order:
+`Finset.lexEquivOfFin s`. It is the only enumeration of `s` increasing for the lexicographic order
+(`Finset.strictMono_lexEquivOfFin`, `Finset.lexEquivOfFin_unique`).
+
 For finite sets `s ⊆ u` in a linear order, `Finset.orderEmbOfFinSubset` sends the position of an
 element in the increasing enumeration of `s` to its position in the increasing enumeration of
 `u` (`Finset.orderEmbOfFin_orderEmbOfFinSubset`). A position of `u` is selected exactly when its
@@ -802,6 +808,35 @@ theorem coe_zipWith_sub_sort_tail_append_singleton_eq_map (s : Finset β) (c : �
   rw [key, ← Multiset.map_coe, hl, sort_eq]
 
 end SortedDifferences
+
+section Lex
+
+variable {α : Type*} [LinearOrder (Lex α)]
+
+/-- The increasing enumeration of a finset `s` in the lexicographic order of `Lex α`
+(`Finset.strictMono_lexEquivOfFin`). -/
+noncomputable def lexEquivOfFin (s : Finset α) : Fin s.card ≃ s :=
+  ((s.map toLex.toEmbedding).orderIsoOfFin (card_map _)).toEquiv.trans
+    (Equiv.subtypeEquiv ofLex fun x ↦ by simp)
+
+/-- The lexicographic enumeration of a finset is increasing for the lexicographic order. -/
+theorem strictMono_lexEquivOfFin (s : Finset α) :
+    StrictMono fun i ↦ toLex (s.lexEquivOfFin i : α) :=
+  -- The enumeration is `orderIsoOfFin` followed by `ofLex`, and `toLex ∘ ofLex` is the identity
+  -- by definition, so the order isomorphism's monotonicity is the claim.
+  ((s.map toLex.toEmbedding).orderIsoOfFin (card_map _)).strictMono
+
+/-- Any enumeration of a finset `s` by `Fin s.card` that is increasing for the lexicographic order
+is `Finset.lexEquivOfFin s`. -/
+theorem lexEquivOfFin_unique {s : Finset α} {f : Fin s.card → α} (hfs : ∀ i, f i ∈ s)
+    (hf : StrictMono fun i ↦ toLex (f i)) : f = fun i ↦ (s.lexEquivOfFin i : α) := by
+  have hs : (s.map toLex.toEmbedding).card = s.card := card_map _
+  have h₁ := orderEmbOfFin_unique hs (fun i ↦ mem_map_of_mem _ (hfs i)) hf
+  have h₂ := orderEmbOfFin_unique hs (fun i ↦ mem_map_of_mem _ (s.lexEquivOfFin i).property)
+    s.strictMono_lexEquivOfFin
+  exact funext fun i ↦ toLex.injective (congrFun (h₁.trans h₂.symm) i)
+
+end Lex
 
 end Finset
 

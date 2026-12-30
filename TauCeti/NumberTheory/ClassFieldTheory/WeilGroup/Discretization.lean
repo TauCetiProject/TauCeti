@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.SpecificGroups.TameGroup
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Topology
 public import TauCeti.NumberTheory.LocalField.Tame.Quotient
+import TauCeti.Algebra.Group.Semiconj
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.OpenSubgroup
 import TauCeti.GroupTheory.Index.Map
 
@@ -38,6 +39,8 @@ product.
   to the tame group, then so is the quotient of `W_K⁰ / P` by the kernel of this projection.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.equivComap`: the elements of `W_K⁰` are the elements
   of `W_K` whose tame class is in `Δ`.
+* `TauCeti.ClassFieldTheory.WeilDiscretization.continuousToWeil`: the inclusion into `W_K` as a
+  continuous homomorphism.
 
 ## Main results
 
@@ -45,6 +48,10 @@ product.
   `isProP_comap_wildInertiaSubgroup`: wild inertia is a compact pro-`p` subgroup of `W_K`.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.range_ofWild`: wild inertia is the kernel of the
   projection to `Δ`.
+* `TauCeti.ClassFieldTheory.WeilDiscretization.toTame_pow_mul_mul_inv`: the tame relation for
+  powers of an arithmetic Frobenius lift.
+* `TauCeti.ClassFieldTheory.WeilDiscretization.isCompact_range_ofWild` and `isProP_range_ofWild`:
+  the image of wild inertia in `W_K⁰` is a compact pro-`p` subgroup.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.isOpenEmbedding_ofWild` and `topology_unique`: the
   topology is the only group topology in which wild inertia is an open topological subgroup.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.isOpen_iff`: a subset is open if and only if it is
@@ -190,6 +197,20 @@ instance instIsTopologicalGroupWeilDiscretization : IsTopologicalGroup (WeilDisc
 theorem continuous_toWeil : Continuous (toWeil Δ) :=
   continuous_iff_le_induced.2 inf_le_left
 
+/-- The inclusion `W_K⁰ → W_K` as a continuous homomorphism. -/
+def continuousToWeil : WeilDiscretization Δ →ₜ* WeilGroup K where
+  __ := toWeil Δ
+  continuous_toFun := continuous_toWeil Δ
+
+@[simp]
+theorem continuousToWeil_apply (w : WeilDiscretization Δ) : continuousToWeil Δ w = toWeil Δ w :=
+  (rfl)
+
+@[simp]
+theorem toMonoidHom_continuousToWeil :
+    (continuousToWeil Δ : WeilDiscretization Δ →* WeilGroup K) = toWeil Δ :=
+  (rfl)
+
 /-- Wild inertia is open in `W_K⁰`. -/
 theorem isOpen_ker_toTame : IsOpen ((toTame Δ).ker : Set (WeilDiscretization Δ)) := by
   let _ : TopologicalSpace Δ := ⊥
@@ -229,6 +250,28 @@ theorem range_ofWild : (ofWild Δ).range = (toTame Δ).ker := by
 theorem toTame_ofWild (σ : wildInertiaSubgroup K) : toTame Δ (ofWild Δ σ) = 1 :=
   (range_ofWild Δ).le ⟨σ, rfl⟩
 
+variable {Δ} in
+/-- Two elements of `W_K⁰` have the same class in `Δ` if and only if they differ by an element of
+wild inertia. -/
+theorem toTame_eq_iff_exists_eq_mul_ofWild {x y : WeilDiscretization Δ} :
+    toTame Δ x = toTame Δ y ↔ ∃ w, x = y * ofWild Δ w := by
+  refine ⟨fun h ↦ ?_, fun ⟨w, hw⟩ ↦ by simp [hw]⟩
+  obtain ⟨w, hw⟩ : y⁻¹ * x ∈ (ofWild Δ).range := by
+    rw [range_ofWild]
+    exact (toTame Δ).eq_iff.1 h
+  exact ⟨w, by rw [hw, mul_inv_cancel_left]⟩
+
+variable {Δ} in
+/-- The tame relation for powers of an arithmetic Frobenius lift, as an equality of tame classes. -/
+theorem toTame_pow_mul_mul_inv {a x : WeilDiscretization Δ}
+    (ha : IsArithFrobeniusLift K (weilToAbsolute K (toWeil Δ a)))
+    (hx : weilToAbsolute K (toWeil Δ x) ∈ inertiaSubgroup K) (s : ℕ) :
+    toTame Δ (a ^ s * x * (a ^ s)⁻¹) = toTame Δ (x ^ Nat.card 𝓀[K] ^ s) := by
+  have h : toTame Δ a * toTame Δ x * (toTame Δ a)⁻¹ = toTame Δ x ^ Nat.card 𝓀[K] :=
+    Subtype.ext <| by
+      simpa [weilToTameQuotient_apply] using ha.toTameQuotient_mul_toTameQuotient_mul_inv hx
+  simpa using pow_mul_mul_inv_pow_of_mul_mul_inv_eq_pow h s
+
 /-- **The topology of `W_K⁰`, first half.** Wild inertia, with its profinite topology, is an open
 topological subgroup of `W_K⁰`. -/
 theorem isOpenEmbedding_ofWild : IsOpenEmbedding (ofWild Δ) := by
@@ -258,17 +301,28 @@ theorem isOpen_iff {U : Set (WeilDiscretization Δ)} :
     IsOpen U ↔ ∀ w, IsOpen ((fun σ ↦ w * ofWild Δ σ) ⁻¹' U) :=
   (isOpenEmbedding_ofWild Δ).isOpen_iff_forall_isOpen_preimage_mul
 
+/-- The image of wild inertia in `W_K⁰` is compact. -/
+theorem isCompact_range_ofWild : IsCompact ((ofWild Δ).range : Set (WeilDiscretization Δ)) := by
+  have : CompactSpace (wildInertiaSubgroup K) :=
+    isCompact_iff_compactSpace.1 (isClosed_wildInertiaSubgroup K).isCompact
+  rw [MonoidHom.coe_range]
+  exact isCompact_range (isOpenEmbedding_ofWild Δ).continuous
+
+/-- The image of wild inertia in `W_K⁰` is pro-`p` for the residue characteristic `p`. -/
+theorem isProP_range_ofWild (p : ℕ) [CharP 𝓀[K] p] : IsProP p (ofWild Δ).range :=
+  (isProP_wildInertiaSubgroup K p).of_surjective (MonoidHom.rangeRestrict _)
+    ((isOpenEmbedding_ofWild Δ).continuous.subtype_mk _) (MonoidHom.rangeRestrict_surjective _)
+
 /-- The topology of `W_K⁰` is Hausdorff. -/
 instance : T2Space (WeilDiscretization Δ) :=
   .of_injective_continuous (toWeil_injective Δ) (continuous_toWeil Δ)
 
 /-- The topology of `W_K⁰` is locally compact, since wild inertia is compact and open. -/
 instance : LocallyCompactSpace (WeilDiscretization Δ) := by
-  have : CompactSpace (wildInertiaSubgroup K) :=
-    isCompact_iff_compactSpace.1 (isClosed_wildInertiaSubgroup K).isCompact
-  have hopen := isOpenEmbedding_ofWild Δ
-  exact (isCompact_range hopen.continuous).locallyCompactSpace_of_mem_nhds_of_group
-    (x := 1) (hopen.isOpen_range.mem_nhds ⟨1, map_one _⟩)
+  have hopen := (isOpenEmbedding_ofWild Δ).isOpen_range
+  rw [← MonoidHom.coe_range] at hopen
+  exact (isCompact_range_ofWild Δ).locallyCompactSpace_of_mem_nhds_of_group (x := 1)
+    (hopen.mem_nhds (one_mem _))
 
 variable {Δ}
 
@@ -398,6 +452,17 @@ theorem denseRange_toWeil {φ : WeilGroup K} (hφ : IsArithFrobeniusLift K (weil
   refine ⟨⟨φ, hH φ hφΔ, rfl⟩, fun σ hσ ↦ ?_⟩
   obtain ⟨σ', hσ', rfl⟩ := hI hσ
   exact ⟨inertiaToWeil K σ', hσ', weilToAbsolute_inertiaToWeil σ'⟩
+
+/-- `W_K⁰` is dense in the Weil group if `Δ` is generated by the classes of an arithmetic Frobenius
+lift and of a topological generator of tame inertia. -/
+theorem denseRange_toWeil_of_eq_closure {φ : WeilGroup K}
+    (hφ : IsArithFrobeniusLift K (weilToAbsolute K φ)) {τ : inertiaSubgroup K}
+    (hτ : (Subgroup.zpowers (inertiaTameCharacter K τ)).topologicalClosure = ⊤)
+    (hΔ : Δ = Subgroup.closure {toTameQuotient K τ, toTameQuotient K (weilToAbsolute K φ)}) :
+    DenseRange (toWeil Δ) :=
+  denseRange_toWeil hφ
+    (hΔ.ge (Subgroup.subset_closure (by simp [weilToTameQuotient_apply]))) hτ
+    (hΔ.ge (Subgroup.subset_closure (by simp)))
 
 end WeilDiscretization
 

@@ -46,7 +46,7 @@ The **slice theorem** `TauCeti.exists_isLinearSlice_of_eventually` constructs a 
 any `σ : V → M` through `σ 0 = x` which near `0` is smooth and `K`-equivariant, and whose
 differential at `0` is injective with range a complement of the orbit tangent space `𝔤 · x`. The
 stabilizer needs to be an embedded Lie subgroup whose Lie algebra contains the isotropy algebra
-`𝔤_x`. For a finite-dimensional `G` acting on a boundaryless manifold these conditions on `K`
+`𝔤_x`. For a finite-dimensional `G` acting properly on a manifold these conditions on `K`
 always hold (`TauCeti.exists_isLinearSlice_of_finiteDimensional`): the stabilizer is closed, hence
 an embedded Lie subgroup by the closed-subgroup theorem
 (`TauCeti.Lie.isEmbeddedLieSubgroup_stabilizer`), with Lie algebra `𝔤_x`
@@ -413,7 +413,7 @@ theorem exists_isLinearSlice_of_eventually [ProperSMul G M] (d : Lie.EmbeddedLie
       exact (hΦ (hOW hp)).symm
 
 /-- **The slice theorem for proper actions of finite-dimensional Lie groups.** Let a
-finite-dimensional Lie group `G` act properly on a boundaryless Banach manifold `M`, let `K` be the
+finite-dimensional Lie group `G` act properly on a Banach manifold `M`, let `K` be the
 stabilizer of `σ 0`, and let `V` be a Banach space on which `K` acts continuously and linearly. Let
 `σ : V → M` be smooth and `K`-equivariant near `0`, with differential at `0` injective with range a
 complement of the orbit tangent space `𝔤 · σ 0`. Then `σ` restricts to a linear slice at `σ 0` on
@@ -424,7 +424,7 @@ stabilizer is closed, hence an embedded Lie subgroup by the closed-subgroup theo
 (`TauCeti.Lie.isEmbeddedLieSubgroup_stabilizer`), with Lie algebra the isotropy algebra
 (`TauCeti.Lie.range_groupLieAlgebraMap_subtype_stabilizer`). -/
 theorem exists_isLinearSlice_of_finiteDimensional [FiniteDimensional ℝ E] [ProperSMul G M]
-    [BoundarylessManifold IM M] {σ : V → M} (hσ : ∀ᶠ v in 𝓝 0, ContMDiffAt 𝓘(ℝ, V) IM ∞ σ v)
+    {σ : V → M} (hσ : ∀ᶠ v in 𝓝 0, ContMDiffAt 𝓘(ℝ, V) IM ∞ σ v)
     (hσK : ∀ᶠ v in 𝓝 0, ∀ k : K, σ (k • v) = (k : G) • σ v)
     (hK : (K : Set G) = stabilizer G (σ 0)) (hinj : Injective (mfderiv 𝓘(ℝ, V) IM σ 0))
     (hcompl : IsCompl ((InfinitesimalAction.fundamental I G IM M).orbitTangent (σ 0))

@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.AlmostComplexType
 public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
 public import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Riesz
+import TauCeti.Analysis.InnerProductSpace.Covector
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.ChartGram
 import TauCeti.Geometry.Manifold.Riemannian.DegreeOne
 
@@ -53,6 +54,10 @@ smooth differential forms:
   `SmoothAlmostComplexStructure.alternatingFormEquiv_symm_neg_realAlternatingDerivation_two`:
   fibrewise bivector formulas for `J.kahlerTwoForm` and
   `-J.toEndomorphism.realAlternatingDerivation`.
+* `TauCeti.SmoothAlmostComplexStructure.norm_sq_of_inner_eq_kahlerTwoForm` and
+  `TauCeti.SmoothAlmostComplexStructure.norm_sq_eq_two_of_inner_eq_kahlerTwoForm`: the two-vector
+  representing `J.kahlerTwoForm` in an isometric frame has squared norm `dim M / 2`, so norm `√2`
+  on a four-manifold.
 * `TauCeti.SmoothAlmostComplexStructure.kahlerTwoForm_ne_zero`: the Kähler two-form is nonzero on
   a nonempty manifold modelled on a nonzero space.
 * `TauCeti.SmoothAlmostComplexStructure.inner_almostComplexStructureAt_almostComplexStructureAt`:
@@ -63,6 +68,11 @@ smooth differential forms:
   `TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation.inner_apply_apply`: fibrewise
   unitary frames and orthogonality for metric- and orientation-compatible smooth almost complex
   structures on four-manifolds.
+* `TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation.hodgeStar_kahlerTwoForm`:
+  `⋆ω = ω`.
+* `TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation.`
+  `hodgeStar_eq_self_of_inner_eq_kahlerTwoForm`: the two-vector representing `ω` in an oriented
+  isometric frame is self-dual.
 
 ## References
 
@@ -260,6 +270,39 @@ theorem alternatingFormEquiv_symm_kahlerTwoForm (J : SmoothAlmostComplexStructur
     VectorBundle.finiteDimensional ℝ E (TangentSpace I) x
   exact LinearEquiv.symm_apply_apply _ _
 
+/-- **The squared norm of the Kähler form in an isometric frame.** On a Riemannian manifold with a
+fibrewise orthogonal almost complex structure `J`, a two-vector `Ω` representing the Kähler form at
+`x` in an isometry `τ : T_x M ≃ U`, `⟪Ω, τ u ∧ τ w⟫ = ω(u, w)`, satisfies `‖Ω‖² = dim U / 2`. -/
+theorem norm_sq_of_inner_eq_kahlerTwoForm {J : SmoothAlmostComplexStructure I M}
+    (hJ : ∀ (x : M) (u w : TangentSpace I x), ⟪J x u, J x w⟫ = ⟪u, w⟫)
+    {U : Type*} [NormedAddCommGroup U] [InnerProductSpace ℝ U] [FiniteDimensional ℝ U] {x : M}
+    {τ : TangentSpace I x ≃ₗᵢ[ℝ] U} {Ω : ⋀[ℝ]^2 U}
+    (hΩ : ∀ u w, ⟪Ω, exteriorPower.ιMulti ℝ 2 ![τ u, τ w]⟫ = (J.kahlerTwoForm hJ).val x ![u, w]) :
+    ‖Ω‖ ^ 2 = finrank ℝ U / 2 := by
+  have : FiniteDimensional ℝ (TangentSpace I x) :=
+    VectorBundle.finiteDimensional ℝ E (TangentSpace I) x
+  rw [← real_inner_self_eq_norm_sq,
+    τ.inner_eq_alternatingFormInner_of_inner_ιMulti_eq (forall_inner_ιMulti_two_comp_iff.2 hΩ)
+      (forall_inner_ιMulti_two_comp_iff.2 hΩ),
+    alternatingFormInner_apply, J.alternatingFormEquiv_symm_kahlerTwoForm,
+    real_inner_self_eq_norm_sq,
+    AlmostComplexStructure.norm_kahlerForm_sq
+      (inner_almostComplexStructureAt_almostComplexStructureAt hJ x),
+    τ.toLinearEquiv.finrank_eq]
+
+/-- **The Kähler form in an isometric frame has norm `√2`.** On a Riemannian four-manifold with a
+fibrewise orthogonal almost complex structure `J`, a two-vector `Ω` representing the Kähler form at
+`x` in an isometry `τ : T_x M ≃ U`, `⟪Ω, τ u ∧ τ w⟫ = ω(u, w)`, satisfies `‖Ω‖² = 2`. -/
+theorem norm_sq_eq_two_of_inner_eq_kahlerTwoForm {J : SmoothAlmostComplexStructure I M}
+    (hJ : ∀ (x : M) (u w : TangentSpace I x), ⟪J x u, J x w⟫ = ⟪u, w⟫)
+    {U : Type*} [NormedAddCommGroup U] [InnerProductSpace ℝ U] [FiniteDimensional ℝ U]
+    [Fact (finrank ℝ U = 4)] {x : M}
+    {τ : TangentSpace I x ≃ₗᵢ[ℝ] U} {Ω : ⋀[ℝ]^2 U}
+    (hΩ : ∀ u w, ⟪Ω, exteriorPower.ιMulti ℝ 2 ![τ u, τ w]⟫ = (J.kahlerTwoForm hJ).val x ![u, w]) :
+    ‖Ω‖ ^ 2 = 2 := by
+  rw [norm_sq_of_inner_eq_kahlerTwoForm hJ hΩ, Fact.out (p := finrank ℝ U = 4)]
+  norm_num
+
 @[simp]
 theorem kahlerTwoForm_apply_two (J : SmoothAlmostComplexStructure I M)
     (hJ : ∀ (x : M) (u w : TangentSpace I x), ⟪J x u, J x w⟫ = ⟪u, w⟫) (x : M)
@@ -386,6 +429,43 @@ theorem IsCompatibleOrientation.inner_apply_apply {J : SmoothAlmostComplexStruct
   obtain ⟨e, _, h₀, h₂⟩ := hJo.exists_frame x
   simpa only [almostComplexStructureAt_apply] using
     AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂ u w
+
+section SelfDual
+
+variable [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+
+/-- **The Kähler form is self-dual**: on an oriented Riemannian four-manifold with a compatible
+almost complex structure `J`, the Kähler form satisfies `⋆ω = ω`. -/
+theorem IsCompatibleOrientation.hodgeStar_kahlerTwoForm {J : SmoothAlmostComplexStructure I M}
+    {o : Manifold.Orientation I M (Fin (2 + 2))} (hJo : J.IsCompatibleOrientation o) :
+    SmoothForm.hodgeStar o (show 2 + 2 = 2 + 2 from rfl) (J.kahlerTwoForm hJo.inner_apply_apply) =
+      J.kahlerTwoForm hJo.inner_apply_apply := by
+  refine Subtype.ext (funext fun x ↦ ?_)
+  let _ := o.fact_finrank_tangentSpace x
+  obtain ⟨e, he, h₀, h₂⟩ := hJo.exists_frame x
+  rw [SmoothForm.coe_hodgeStar, RoughForm.hodgeStar_apply, kahlerTwoForm_apply,
+    Orientation.formHodgeStar_alternatingFormEquiv,
+    AlmostComplexStructure.hodgeStar_kahlerForm h₀ h₂ _ he]
+
+/-- **The Kähler form in an oriented isometric frame is self-dual.** On an oriented Riemannian
+four-manifold with a compatible almost complex structure `J`, let `τ : T_x M ≃ U` be an isometry
+carrying the orientation of `T_x M` to `oU`. A two-vector `Ω` of `U` representing the Kähler form at
+`x`, `⟪Ω, τ u ∧ τ w⟫ = ω(u, w)`, satisfies `⋆Ω = Ω`. -/
+theorem IsCompatibleOrientation.hodgeStar_eq_self_of_inner_eq_kahlerTwoForm
+    {J : SmoothAlmostComplexStructure I M} {o : Manifold.Orientation I M (Fin (2 + 2))}
+    (hJo : J.IsCompatibleOrientation o)
+    {U : Type*} [NormedAddCommGroup U] [InnerProductSpace ℝ U] [FiniteDimensional ℝ U]
+    [Fact (finrank ℝ U = 4)] (oU : Orientation ℝ U (Fin 4)) {x : M}
+    {τ : TangentSpace I x ≃ₗᵢ[ℝ] U}
+    (hτo : Orientation.map (Fin (2 + 2)) τ.toLinearEquiv (o.orientationAt x) = oU) {Ω : ⋀[ℝ]^2 U}
+    (hΩ : ∀ u w, ⟪Ω, exteriorPower.ιMulti ℝ 2 ![τ u, τ w]⟫ =
+      (J.kahlerTwoForm hJo.inner_apply_apply).val x ![u, w]) :
+    oU.hodgeStar (Fact.out : finrank ℝ U = 4).symm Ω = Ω := by
+  have hΩ' := forall_inner_ιMulti_two_comp_iff.2 hΩ
+  refine RoughForm.hodgeStar_eq_of_inner_eq oU _ o hτo hΩ' ?_
+  rwa [← SmoothForm.coe_hodgeStar, hJo.hodgeStar_kahlerTwoForm]
+
+end SelfDual
 
 end FourManifolds
 

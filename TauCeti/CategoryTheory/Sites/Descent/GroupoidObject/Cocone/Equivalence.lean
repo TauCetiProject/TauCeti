@@ -149,13 +149,12 @@ def homNatTrans (m : ofStrongTrans ψ ⟶ ofStrongTrans ψ') (a : LocallyDiscret
       (congrArg (_ ≫ ·) (arrowApp_whiskerArrowIso_hom ψ' φ))
 
 /-- The components of `homNatTrans` are compatible with restriction. -/
-lemma homNatTrans_app_comp_naturalityObjIso_hom (m : ofStrongTrans ψ ⟶ ofStrongTrans ψ')
+lemma homNatTrans_app_comp_naturality_hom_app (m : ofStrongTrans ψ ⟶ ofStrongTrans ψ')
     {a b : LocallyDiscrete Cᵒᵖ} (f : a ⟶ b) (x : (toPseudofunctor.{w'} G).obj a) :
     (homNatTrans m b).app (((toPseudofunctor.{w'} G).map f).toFunctor.obj x) ≫
-        (ψ'.naturalityObjIso f x).hom =
-      (ψ.naturalityObjIso f x).hom ≫
+        (ψ'.naturality f).hom.toNatTrans.app x =
+      (ψ.naturality f).hom.toNatTrans.app x ≫
         (H.map f).toFunctor.map ((homNatTrans m a).app x) := by
-  rw [StrongTrans.naturalityObjIso_hom, StrongTrans.naturalityObjIso_hom]
   have aux {D : Type _} [Category D] {x₁ x₂ x₃ x₄ x₅ x₆ : D} {A : x₁ ⟶ x₂} (_ : IsIso A)
       {n₂ : x₂ ⟶ x₃} {n₁ : x₁ ⟶ x₄} {A' : x₄ ⟶ x₃} {N' : x₃ ⟶ x₅} {N : x₂ ⟶ x₆} {M : x₆ ⟶ x₅}
       (h : A ≫ n₂ = n₁ ≫ A') (h' : n₁ ≫ A' ≫ N' = (A ≫ N) ≫ M) : n₂ ≫ N' = N ≫ M := by
@@ -173,9 +172,11 @@ lemma homNatTrans_app_comp_naturalityObjIso_hom (m : ofStrongTrans ψ ⟶ ofStro
     ((congrArg (_ ≫ ·) (e ψ')).symm.trans (hm.trans (congrArg (· ≫ _) (e ψ))))
 
 /-- The modification attached to a morphism of cocones. -/
-def strongTransHom (m : ofStrongTrans ψ ⟶ ofStrongTrans ψ') : ψ ⟶ ψ' :=
-  StrongTrans.homOfNatTrans (homNatTrans m) fun _ _ f x ↦
-    homNatTrans_app_comp_naturalityObjIso_hom m f x
+def strongTransHom (m : ofStrongTrans ψ ⟶ ofStrongTrans ψ') : ψ ⟶ ψ' where
+  as :=
+    { app a := (homNatTrans m a).toCatHom₂
+      naturality f := Cat.whiskerLeft_comp_eq_comp_whiskerRight _ _ _ _
+        (homNatTrans_app_comp_naturality_hom_app m f) }
 
 variable (G H) in
 /-- Modifications between strong transformations from the pseudofunctor of `G` are the morphisms
@@ -183,12 +184,8 @@ between their cocones. -/
 def fullyFaithfulOfStrongTransFunctor :
     (ofStrongTransFunctor.{w'} G H).FullyFaithful where
   preimage m := strongTransHom m
-  map_preimage m := hom_ext <| by
-    ext a x
-    exact NatTrans.congr_app (StrongTrans.homOfNatTrans_as_app _ _ a) _
-  preimage_map m := by
-    ext a x
-    exact NatTrans.congr_app (StrongTrans.homOfNatTrans_as_app _ _ a) x
+  map_preimage m := hom_ext (by ext a x; rfl)
+  preimage_map m := by ext a x; rfl
 
 end ofStrongTrans
 
@@ -222,48 +219,23 @@ def ofObjectsCompToStrongTransIso : ofObjects G ≫ c.toStrongTrans ≅ c.hom :=
   -- The components are identities. Naturality in the fibres is `map_ofObjectsFunctor_map`, and
   -- compatibility with restriction is `ofObjects_comp_toStrongTrans_naturality_hom_app`, after
   -- the identities are absorbed.
-  StrongTrans.isoOfNatIso (fun _ ↦ NatIso.ofComponents (fun _ ↦ Iso.refl _)
-    fun φ ↦ (Category.comp_id _).trans
-      ((c.map_ofObjectsFunctor_map φ).trans (Category.id_comp _).symm))
-    fun _ _ f x ↦ by
-      rw [StrongTrans.naturalityObjIso_hom, StrongTrans.naturalityObjIso_hom]
-      -- `erw`: the objects of the identities agree with those of the other morphisms only up to
-      -- unfolding.
-      erw [Category.id_comp, CategoryTheory.Functor.map_id, Category.comp_id]
-      exact (c.ofObjects_comp_toStrongTrans_naturality_hom_app f x).symm
-
-/-- The components of `ofObjectsCompToStrongTransIso` are identities. -/
-@[simp]
-lemma ofObjectsCompToStrongTransIso_hom_as_app_toNatTrans_app
-    (x : (ofPresheaf.{w'} G.X).obj a) :
-    (c.ofObjectsCompToStrongTransIso.hom.as.app a).toNatTrans.app x =
-      𝟙 ((c.hom.app a).toFunctor.obj x) :=
-  NatTrans.congr_app (StrongTrans.isoOfNatIso_hom_as_app _ _ a) x
-
-/-- The components of the inverse of `ofObjectsCompToStrongTransIso` are identities. -/
-@[simp]
-lemma ofObjectsCompToStrongTransIso_inv_as_app_toNatTrans_app
-    (x : (ofPresheaf.{w'} G.X).obj a) :
-    (c.ofObjectsCompToStrongTransIso.inv.as.app a).toNatTrans.app x =
-      𝟙 ((c.hom.app a).toFunctor.obj x) :=
-  NatTrans.congr_app (StrongTrans.isoOfNatIso_inv_as_app _ _ a) x
+  StrongTrans.isoMk (fun _ ↦ Cat.Hom.isoMk (NatIso.ofComponents (fun _ ↦ Iso.refl _)
+    (fun {_ _} φ ↦ (Category.comp_id _).trans
+      ((c.map_ofObjectsFunctor_map φ).trans (Category.id_comp _).symm))))
+    (fun f ↦ Cat.whiskerLeft_comp_eq_comp_whiskerRight _ _ _ _ fun x ↦
+      (Category.id_comp _).trans (Eq.symm ((congrArg (_ ≫ ·) ((H.map f).toFunctor.map_id _)).trans
+        ((Category.comp_id _).trans (c.ofObjects_comp_toStrongTrans_naturality_hom_app f x)))))
 
 /-- The cocone of the strong transformation of a cocone `c` is isomorphic to `c`. -/
 def ofStrongTransToStrongTransIso : ofStrongTrans c.toStrongTrans ≅ c :=
-  isoMk c.ofObjectsCompToStrongTransIso fun r ↦ by
-    -- The value of `c.map` at the arrow `r` is the cell of `c` at `r`. The objects of
-    -- `G.Fiber a` are those of `G.toPseudofunctor.obj a` only up to unfolding, so `rw` fails.
-    have hr : c.map (arrowObjIso r).hom = cellApp c.iso.hom r :=
-      (c.map_def _).trans <|
-        (arrowApp_congr _ (arrowObjIso_hom_arr r) _ _).trans (arrowApp_rfl _ r)
-    -- The cell of `ofStrongTrans c.toStrongTrans` at `r` is the image of this arrow under
-    -- `c.toStrongTrans`, which is given by `c.map`.
-    have h : cellApp (Cocone.whiskerArrowIso c.toStrongTrans).hom r = cellApp c.iso.hom r :=
-      (cellApp_whiskerArrowIso_hom _ r).trans ((c.toStrongTrans_app_toFunctor_map _).trans hr)
-    simp only [ofObjectsCompToStrongTransIso_hom_as_app_toNatTrans_app]
-    -- The objects of the two identities are values of `c.hom`, which are those of
-    -- `c.toStrongTrans` only by definition, so `rw` does not find the composites.
-    exact (Category.comp_id _).trans (h.trans (Category.id_comp _).symm)
+  -- The cell of `ofStrongTrans c.toStrongTrans` at `r` is the image of the arrow `r` under
+  -- `c.toStrongTrans` (`cellApp_whiskerArrowIso_hom`), that is `c.map` of it
+  -- (`toStrongTrans_app_toFunctor_map`), which is the cell of `c` at `r` (`map_def`,
+  -- `arrowObjIso_hom_arr`, `arrowApp_rfl`).
+  isoMk c.ofObjectsCompToStrongTransIso (fun r ↦ (Category.comp_id _).trans
+    ((cellApp_whiskerArrowIso_hom _ r).trans ((c.toStrongTrans_app_toFunctor_map _).trans
+      ((c.map_def _).trans ((arrowApp_congr _ (arrowObjIso_hom_arr r) _ _).trans
+        ((arrowApp_rfl _ r).trans (Category.id_comp _).symm))))))
 
 end
 

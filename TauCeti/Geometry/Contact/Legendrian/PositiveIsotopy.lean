@@ -9,11 +9,13 @@ public import TauCeti.Geometry.Contact.Flow
 public import TauCeti.Geometry.Contact.Isotropic
 public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Flow
 public import TauCeti.Geometry.Manifold.SmoothIsotopy.Diffeotopy
+public import TauCeti.Geometry.Manifold.SmoothIsotopy.Track
 public import TauCeti.Geometry.Manifold.SmoothIsotopy.Trans
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Manifold.Instances.Icc
 import TauCeti.Geometry.Manifold.Instances.Icc.Curve.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
+import TauCeti.Geometry.Manifold.MFDeriv.OfCompLeft
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
 
 /-!
@@ -27,6 +29,12 @@ preserves all four, so they depend only on the contact structure and its coorien
 time exchanges positive with negative and nonnegative with nonpositive isotopies. A monotone change
 of time and concatenation preserve nonnegative and nonpositive isotopies, and a constant isotopy at
 a Legendrian embedding is both.
+
+The contact form on the velocity of any curve which follows a Legendrian isotopy, at the point `x`
+of the time slice, is the contact velocity at `x`
+(`TauCeti.SmoothIsotopy.apply_mfderiv_eq_contactVelocity`), when the source is compact and the
+target Hausdorff. So the contact velocity depends only on the moving Legendrian submanifold, not on
+its parametrization (`TauCeti.SmoothIsotopy.contactVelocity_eq_of_eventually_mem_range`).
 
 An ambient diffeotopy whose time slices preserve the contact structure moves Legendrian embeddings
 through Legendrian embeddings. In particular, on a manifold with a boundaryless model, a complete
@@ -77,6 +85,73 @@ theorem contactVelocity_of_eq_smul {β : SmoothForm I M ℝ 1} {a : M → ℝ}
     (hβ : ∀ y, β.val y = a y • α.val y) (t : unitInterval) (x : N) :
     F.contactVelocity β t x = a (F (t, x)) * F.contactVelocity α t x := by
   rw [contactVelocity, contactVelocity, hβ, _root_.smul_apply, smul_eq_mul]
+
+/-- The contact velocity can be read off a trajectory `s ↦ F (s, y s)` whose source point moves, at
+a time `t` when the one-form vanishes on the tangent space of the time slice: the motion of the
+source point contributes a vector tangent to the slice. -/
+theorem apply_mfderiv_comp_eq_contactVelocity (hn : n ≠ 0) {y : unitInterval → N}
+    {t : unitInterval} (hy : MDifferentiableAt (𝓡∂ 1) J y t)
+    (hα : ∀ v, α.val (F (t, y t)) ![mfderiv J I (fun x ↦ F (t, x)) (y t) v] = 0) :
+    α.val (F (t, y t)) ![mfderiv (𝓡∂ 1) I (fun s ↦ F (s, y s)) t 1] =
+      F.contactVelocity α t (y t) := by
+  have hF : MDifferentiableAt ((𝓡∂ 1).prod J) I F (t, y t) := F.contMDiff.mdifferentiableAt hn
+  have hc : HasMFDerivAt (𝓡∂ 1) ((𝓡∂ 1).prod J) (fun s ↦ (s, y s)) t
+      ((ContinuousLinearMap.id ℝ _).prod (mfderiv (𝓡∂ 1) J y t)) :=
+    (hasMFDerivAt_id t).prodMk hy.hasMFDerivAt
+  have h1 : mfderiv (𝓡∂ 1) I (fun s ↦ F (s, y s)) t 1 =
+      mfderiv (𝓡∂ 1) I (fun s ↦ F (s, y t)) t 1 +
+        mfderiv J I (fun x ↦ F (t, x)) (y t) (mfderiv (𝓡∂ 1) J y t 1) := by
+    refine (congrArg (· 1) (hF.hasMFDerivAt.comp t hc).mfderiv).trans ?_
+    exact mfderiv_prod_eq_add_apply hF
+  rw [h1, contactVelocity_def]
+  refine (ContinuousAlternatingMap.vecCons_add _ _ _ _).trans ?_
+  rw [hα, add_zero]
+
+/-- **The contact velocity depends only on the moving submanifold.** Let `γ` be a curve with
+`γ s ∈ F_s(N)` for `s` near `t`, and suppose that the one-form vanishes on the tangent space of
+`F_t(N)` at `γ t = F (t, x)`, as a contact form does for a Legendrian isotopy. Then the one-form
+takes the value `F.contactVelocity α t x` on the velocity of `γ`. The track of the isotopy has to be
+an embedding, for instance because `N` is compact and `M` is Hausdorff
+(`TauCeti.SmoothIsotopy.isClosedEmbedding_track`). -/
+theorem apply_mfderiv_eq_contactVelocity (hn : n ≠ 0) (hF : Topology.IsEmbedding F.track)
+    {γ : unitInterval → M} {t : unitInterval} {x : N}
+    (hγ : MDifferentiableAt (𝓡∂ 1) I γ t) (hx : F (t, x) = γ t)
+    (hγF : ∀ᶠ s in 𝓝 t, γ s ∈ Set.range fun y ↦ F (s, y))
+    (hα : ∀ v, α.val (F (t, x)) ![mfderiv J I (fun y ↦ F (t, y)) x v] = 0) :
+    α.val (γ t) ![mfderiv (𝓡∂ 1) I γ t 1] = F.contactVelocity α t x := by
+  have : Nonempty N := ⟨x⟩
+  let y : unitInterval → N := fun s ↦ Function.invFun (fun y ↦ F (s, y)) (γ s)
+  have hy : γ =ᶠ[𝓝 t] fun s ↦ F (s, y s) := hγF.mono fun s hs ↦ (Function.invFun_eq hs).symm
+  obtain rfl : y t = x :=
+    (F.isSmoothEmbedding t).isEmbedding.injective (hy.self_of_nhds.symm.trans hx.symm)
+  have he : F.track ∘ (fun s ↦ (s, y s)) =ᶠ[𝓝 t] fun s ↦ (s, γ s) :=
+    hy.mono fun s hs ↦ by simp [hs]
+  have hc : MDifferentiableAt (𝓡∂ 1) ((𝓡∂ 1).prod I) (F.track ∘ fun s ↦ (s, y s)) t :=
+    (mdifferentiableAt_id.prodMk hγ).congr_of_eventuallyEq he
+  obtain ⟨L, hL⟩ := F.hasLeftInverse_mfderiv_track hn (t, y t)
+  have hT : HasMFDerivWithinAt ((𝓡∂ 1).prod J) ((𝓡∂ 1).prod I) F.track
+      ((fun s ↦ (s, y s)) '' Set.univ) (t, y t) _ :=
+    (F.track.contMDiff.mdifferentiableAt hn).hasMFDerivAt.hasMFDerivWithinAt
+  -- The lift `s ↦ (s, y s)` of the graph of `γ` through the track is differentiable at `t`.
+  have hd := hasMFDerivWithinAt_univ.1 (hT.of_comp_of_leftInverse
+    (hF.isInducing.continuousAt_iff.2 hc.continuousAt).continuousWithinAt
+    hc.hasMFDerivAt.hasMFDerivWithinAt hL)
+  rw [hy.mfderiv_eq, hy.self_of_nhds]
+  exact F.apply_mfderiv_comp_eq_contactVelocity α hn hd.mdifferentiableAt.snd hα
+
+/-- **Independence of the parametrization.** Let `G` be an isotopy, possibly with another source,
+with `G (s, x') ∈ F_s(N)` for `s` near `t`. If the one-form vanishes on the tangent space of
+`F_t(N)` at `F (t, x) = G (t, x')`, then the contact velocities of `F` at `x` and of `G` at `x'`
+agree at time `t`. -/
+theorem contactVelocity_eq_of_eventually_mem_range {E₁ H₁ N₁ : Type*} [NormedAddCommGroup E₁]
+    [NormedSpace ℝ E₁] [TopologicalSpace H₁] {J₁ : ModelWithCorners ℝ E₁ H₁} [TopologicalSpace N₁]
+    [ChartedSpace H₁ N₁] {f₁ g₁ : C^n⟮J₁, N₁; I, M⟯} (G : SmoothIsotopy f₁ g₁) (hn : n ≠ 0)
+    (hF : Topology.IsEmbedding F.track) {t : unitInterval} {x : N} {x' : N₁}
+    (hx : F (t, x) = G (t, x')) (hG : ∀ᶠ s in 𝓝 t, G (s, x') ∈ Set.range fun y ↦ F (s, y))
+    (hα : ∀ v, α.val (F (t, x)) ![mfderiv J I (fun y ↦ F (t, y)) x v] = 0) :
+    G.contactVelocity α t x' = F.contactVelocity α t x :=
+  F.apply_mfderiv_eq_contactVelocity α hn hF
+    ((G.contMDiff.comp (contMDiff_id.prodMk contMDiff_const)).mdifferentiableAt hn) hx hG hα
 
 /-- A constant isotopy has contact velocity zero. -/
 @[simp]

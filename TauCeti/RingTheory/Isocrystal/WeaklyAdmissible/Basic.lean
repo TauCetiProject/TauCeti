@@ -12,10 +12,12 @@ public import Mathlib.LinearAlgebra.Matrix.Basis
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.Valuation.Basic
+public import TauCeti.Algebra.BigOperators.Finset.PartialSum
 public import TauCeti.Algebra.Module.Filtration.HodgeNumber
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 import Mathlib.LinearAlgebra.Dimension.Free
 import TauCeti.LinearAlgebra.Matrix.Valuation.TwistedDet
+import TauCeti.RingTheory.Isocrystal.DecentBasis.Subquotient
 import TauCeti.RingTheory.Valuation.Discrete.Order
 
 /-!
@@ -45,6 +47,10 @@ number `t_H(W)` is that of the filtration induced on `K ⊗ W`.
 * `LinearMap.mul_newtonNumber_eq_sum`: the Newton number from a basis on which an iterate is
   diagonal.
 * `LinearMap.HasNewtonSlopes.newtonNumber_eq_sum`: the Newton number is the sum of the slopes.
+* `LinearMap.HasNewtonSlopes.sum_sub_prefixSum_le_newtonNumber_restrict`: the Newton number of a
+  stable subspace of dimension `r` is at least the sum of the `r` smallest slopes.
+* `LinearMap.HasNewtonSlopes.newtonNumber_restrict_le_prefixSum`: it is at most the sum of the `r`
+  largest slopes.
 * `LinearMap.IsWeaklyAdmissible.comap_linearEquiv`: weak admissibility is preserved by isomorphisms
   of semilinear maps.
 
@@ -117,6 +123,39 @@ theorem HasNewtonSlopes.newtonNumber_eq_sum {π : L} (hvπ : v π = WithZero.exp
   refine mul_left_cancel₀ hr' ?_
   rw [Finset.mul_sum, ← Finset.sum_congr rfl fun i _ ↦ ha i]
   exact_mod_cast hsum
+
+/-- Let `σ` preserve the valuation `v` and let `Φ` have Newton slopes `ν₀ ≥ ⋯ ≥ νₙ₋₁` with respect
+to an element `π` of additive valuation `1`. Then the Newton number of a `Φ`-stable subspace of
+dimension `r` is at least the sum of the `r` smallest slopes. -/
+theorem HasNewtonSlopes.sum_sub_prefixSum_le_newtonNumber_restrict {π : L}
+    (hvπ : v π = WithZero.exp (-1)) {n : ℕ} {ν : Fin n → ℚ} {Φ : N →ₛₗ[σ] N}
+    (h : Φ.HasNewtonSlopes π ν) (hν : Antitone ν) {W : Submodule L N}
+    (hW : ∀ x ∈ W, Φ x ∈ W) :
+    ∑ i, ν i - TauCeti.prefixSum (n - finrank L W) ν ≤ (Φ.restrict hW).newtonNumber v := by
+  classical
+  obtain ⟨s, hs⟩ := h.exists_set_restrict hW
+  obtain ⟨b, -⟩ := hasNewtonSlopes_iff.1 hs
+  have hcard : s.toFinsetᶜ.card = n - finrank L W := by
+    rw [Finset.card_compl, Fintype.card_fin, Set.toFinset_card, finrank_eq_card_basis b]
+  rw [hs.newtonNumber_eq_sum hv hvπ, sub_le_iff_le_add, ← hcard,
+    ← Finset.sum_add_sum_compl s.toFinset ν,
+    ← Finset.sum_subtype s.toFinset (fun _ ↦ Set.mem_toFinset) ν]
+  exact add_le_add_right (hν.sum_le_prefixSum _) _
+
+/-- Let `σ` preserve the valuation `v` and let `Φ` have Newton slopes `ν₀ ≥ ⋯ ≥ νₙ₋₁` with respect
+to an element `π` of additive valuation `1`. Then the Newton number of a `Φ`-stable subspace of
+dimension `r` is at most the sum of the `r` largest slopes. -/
+theorem HasNewtonSlopes.newtonNumber_restrict_le_prefixSum {π : L}
+    (hvπ : v π = WithZero.exp (-1)) {n : ℕ} {ν : Fin n → ℚ} {Φ : N →ₛₗ[σ] N}
+    (h : Φ.HasNewtonSlopes π ν) (hν : Antitone ν) {W : Submodule L N}
+    (hW : ∀ x ∈ W, Φ x ∈ W) :
+    (Φ.restrict hW).newtonNumber v ≤ TauCeti.prefixSum (finrank L W) ν := by
+  classical
+  obtain ⟨s, hs⟩ := h.exists_set_restrict hW
+  obtain ⟨b, -⟩ := hasNewtonSlopes_iff.1 hs
+  rw [hs.newtonNumber_eq_sum hv hvπ, finrank_eq_card_basis b, ← Set.toFinset_card,
+    ← Finset.sum_subtype s.toFinset (fun _ ↦ Set.mem_toFinset) ν]
+  exact hν.sum_le_prefixSum _
 
 end NewtonNumber
 

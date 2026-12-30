@@ -8,14 +8,16 @@ module
 public import Mathlib.Combinatorics.Matroid.Rank.ENat
 
 /-!
-# Natural-number truncations of the rank function
+# The rank function and its natural-number truncation
 
 This file bounds the natural number `(M.eRk X).toNat`, which serves as the rank of `X` in
 rank-generating invariants of finite matroids such as the Tutte polynomial, and characterises the
-independent and the spanning sets through it.
+independent and the spanning sets through it. It also records that a matroid of nonzero rank has a
+nonempty ground set, and describes the loopless matroids of rank zero.
 
 ## Main declarations
 
+* `Matroid.ground_nonempty_of_eRank_ne_zero`: a matroid of nonzero rank has a nonempty ground set.
 * `Matroid.toNat_eRk_le_card`: the rank of a finite set is at most its cardinality.
 * `Matroid.toNat_eRk_mono`: in a matroid of finite rank, the rank read as a natural number is
   monotone.
@@ -29,6 +31,8 @@ independent and the spanning sets through it.
   cardinality.
 * `Matroid.spanning_iff_toNat_eRk_eq_toNat_eRank`: in a matroid of finite rank, a subset of the
   ground set is spanning exactly when its rank is the rank of the matroid.
+* `Matroid.eRank_eq_zero_iff_eq_emptyOn`: a loopless matroid has rank zero exactly when its ground
+  set is empty.
 -/
 
 public section
@@ -36,6 +40,10 @@ public section
 namespace Matroid
 
 variable {α : Type*} (M : Matroid α)
+
+/-- A matroid of nonzero rank has a nonempty ground set. -/
+lemma ground_nonempty_of_eRank_ne_zero (h : M.eRank ≠ 0) : M.E.Nonempty :=
+  Set.ne_empty_iff_nonempty.1 fun hE ↦ h (by simp [ground_eq_empty_iff.1 hE])
 
 /-- The rank of a finite set is at most its cardinality. -/
 lemma toNat_eRk_le_card (A : Finset α) : (M.eRk A).toNat ≤ A.card := by
@@ -90,5 +98,11 @@ lemma spanning_iff_toNat_eRk_eq_toNat_eRank [M.RankFinite] {X : Set α}
   rw [spanning_iff_eRk_le hX, (M.eRk_le_eRank X).ge_iff_eq]
   refine ⟨congrArg ENat.toNat, fun h ↦ ?_⟩
   rw [← ENat.natCast_toNat (M.isRkFinite_set X).eRk_lt_top.ne, h, ENat.natCast_toNat hr]
+
+variable {M} in
+/-- A loopless matroid has rank zero exactly when it is the matroid on the empty ground set. -/
+lemma eRank_eq_zero_iff_eq_emptyOn [M.Loopless] : M.eRank = 0 ↔ M = emptyOn α := by
+  rw [eRank_eq_zero_iff, eq_loopyOn_iff_loops, loops_eq_empty, and_iff_left rfl, eq_comm,
+    ground_eq_empty_iff]
 
 end Matroid

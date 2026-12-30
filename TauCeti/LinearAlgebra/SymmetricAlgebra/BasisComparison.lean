@@ -69,9 +69,8 @@ the Finsupp specialization also retains an arbitrary unchanged index type.
   symmetric algebra induced by a basis of the generating module.
 * `Module.Basis.coe_symmetricAlgebraHomogeneous_apply`: the monomial basis vector indexed by a
   multiset of basis indices is the product of the corresponding generators.
-* `TauCeti.SymmetricAlgebra.instModuleFreeHomogeneousSubmodule`,
-  `TauCeti.SymmetricAlgebra.instModuleFiniteHomogeneousSubmodule`: the homogeneous components of
-  the symmetric algebra of a finite free module are finite free.
+* `TauCeti.SymmetricAlgebra.instModuleFreeHomogeneousSubmodule`: the homogeneous components of the
+  symmetric algebra of a free module are free.
 * `TauCeti.SymmetricAlgebra.finrank_homogeneousSubmodule`: the rank of its degree-`n` component
   is `(Module.finrank R M).multichoose n`.
 -/
@@ -426,12 +425,6 @@ end Semilinear
 monomial basis `Module.Basis.symmetricAlgebraHomogeneous`. -/
 instance instModuleFreeHomogeneousSubmodule [Module.Free R M] (n : ℕ) :
     Module.Free R (homogeneousSubmodule R M n) :=
-  .of_basis ((Module.Free.chooseBasis R M).symmetricAlgebraHomogeneous n)
-
-/-- Each homogeneous component of the symmetric algebra of a finite free module is finite: its
-monomial basis is indexed by the degree-`n` multisets of a finite basis. -/
-instance instModuleFiniteHomogeneousSubmodule [Module.Free R M] [Module.Finite R M] (n : ℕ) :
-    Module.Finite R (homogeneousSubmodule R M n) :=
   .of_basis ((Module.Free.chooseBasis R M).symmetricAlgebraHomogeneous n)
 
 variable [StrongRankCondition R] [Module.Free R M] [Module.Finite R M]

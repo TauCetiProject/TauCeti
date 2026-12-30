@@ -36,12 +36,15 @@ to be integrable on `S`. Applied to `|f|`, it bounds the integral of `|f|` over 
 (`TauCeti.integral_abs_indicator_le_sqrt_mul`), and for a norm-valued function on a subset
 `s ⊆ Q` with `μ s < ∞` and `‖F‖²` integrable on `Q`,
 `∫ x in s, ‖F x‖ ∂μ ≤ √(μ.real s) * √(∫ x in Q, ‖F x‖ ^ 2 ∂μ)`
-(`TauCeti.setIntegral_norm_le_sqrt_mul_sqrt`). For a measure of total mass at most `1`, such as
+(`TauCeti.setIntegral_norm_le_sqrt_mul_sqrt`), hence also the integral of a function dominated by
+`c ‖F‖` (`TauCeti.abs_setIntegral_le_mul_sqrt`). For a measure of total mass at most `1`, such as
 a probability measure or its restriction to an event, the set-integral form becomes the
 first-moment bound `|∫ g dμ| ≤ √(∫ g² dμ)` for `g`
 with `g²` integrable (`MeasureTheory.Integrable.abs_integral_le_sqrt_integral_sq`). Its
 consequence for absolute moments is `∫ ‖f‖ᵏ dμ ≤ √(∫ ‖f‖²ᵏ dμ)` for `f` with `‖f‖²ᵏ` integrable
 (`MeasureTheory.Integrable.integral_norm_pow_le_sqrt_integral_norm_pow_two_mul`).
+For any measure, `MeasureTheory.Integrable.sq_integral_norm_pow_succ_le` gives log-convexity of
+consecutive absolute moments.
 -/
 
 public section
@@ -176,6 +179,33 @@ theorem setIntegral_norm_le_sqrt_mul_sqrt {Ω E : Type*} [MeasurableSpace Ω] [N
   rw [← Real.sqrt_mul measureReal_nonneg]
   exact Real.le_sqrt_of_sq_le (hcs.trans (mul_le_mul_of_nonneg_left hmono measureReal_nonneg))
 
+/-- Cauchy–Schwarz on a set of finite measure, for a function dominated by a square-integrable one:
+if `|φ| ≤ c ‖g‖` almost everywhere on `s`, then `|∫ x in s, φ x ∂μ|` is at most
+`c * (√(μ.real s) * √(∫ x in s, ‖g x‖ ^ 2 ∂μ))`. -/
+theorem abs_setIntegral_le_mul_sqrt {α G : Type*} [MeasurableSpace α]
+    [NormedAddCommGroup G] {μ : Measure α} {s : Set α} (hs : μ s ≠ ⊤) {g : α → G}
+    (hg : MemLp g 2 (μ.restrict s)) {φ : α → ℝ} {c : ℝ}
+    (h : ∀ᵐ x ∂μ.restrict s, |φ x| ≤ c * ‖g x‖) :
+    |∫ x in s, φ x ∂μ| ≤ c * (√(μ.real s) * √(∫ x in s, ‖g x‖ ^ 2 ∂μ)) := by
+  have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hs
+  have hint : Integrable g (μ.restrict s) := hg.integrable one_le_two
+  rcases lt_or_ge c 0 with hc | hc
+  · -- For `c < 0` both functions vanish almost everywhere.
+    have hg0 : ∀ᵐ x ∂μ.restrict s, ‖g x‖ = 0 := h.mono fun x hx ↦
+      le_antisymm (nonpos_of_mul_nonneg_right ((abs_nonneg _).trans hx) hc) (norm_nonneg _)
+    have hφ : ∫ x in s, φ x ∂μ = 0 := integral_eq_zero_of_ae <| by
+      filter_upwards [h, hg0] with x hx hx0
+      simpa [hx0] using hx
+    have hg2 : ∫ x in s, ‖g x‖ ^ 2 ∂μ = 0 := integral_eq_zero_of_ae <| by
+      filter_upwards [hg0] with x hx0
+      simp [hx0]
+    simp [hφ, hg2]
+  calc |∫ x in s, φ x ∂μ| ≤ ∫ x in s, c * ‖g x‖ ∂μ :=
+        (Real.norm_eq_abs _).symm.trans_le (norm_integral_le_of_norm_le (hint.norm.const_mul c) h)
+    _ = c * ∫ x in s, ‖g x‖ ∂μ := integral_const_mul _ _
+    _ ≤ _ := mul_le_mul_of_nonneg_left (setIntegral_norm_le_sqrt_mul_sqrt hs subset_rfl
+        ((memLp_two_iff_integrable_sq_norm hg.aestronglyMeasurable).1 hg)) hc
+
 end TauCeti
 
 namespace MeasureTheory.Integrable
@@ -200,5 +230,23 @@ theorem integral_norm_pow_le_sqrt_integral_norm_pow_two_mul {Ω E : Type*} [Meas
     ∫ x, ‖f x‖ ^ k ∂μ ≤ √(∫ x, ‖f x‖ ^ (2 * k) ∂μ) := by
   simp only [pow_mul'] at hf ⊢
   exact le_of_abs_le (hf.abs_integral_le_sqrt_integral_sq hμ)
+
+/-- **Log-convexity of absolute moments.** If the moments of `‖f‖` of orders `n` and `n + 2` are
+finite, then `(∫ ‖f‖ ^ (n + 1)) ^ 2 ≤ (∫ ‖f‖ ^ n) * ∫ ‖f‖ ^ (n + 2)`. -/
+theorem sq_integral_norm_pow_succ_le {α E : Type*} [MeasurableSpace α] [SeminormedAddGroup E]
+    {μ : Measure α} {f : α → E} {n : ℕ} (hn : Integrable (fun x ↦ ‖f x‖ ^ n) μ)
+    (hn2 : Integrable (fun x ↦ ‖f x‖ ^ (n + 2)) μ) :
+    (∫ x, ‖f x‖ ^ (n + 1) ∂μ) ^ 2 ≤ (∫ x, ‖f x‖ ^ n ∂μ) * ∫ x, ‖f x‖ ^ (n + 2) ∂μ := by
+  have hsq (k : ℕ) (x : α) : √(‖f x‖ ^ k) ^ 2 = ‖f x‖ ^ k := Real.sq_sqrt (by positivity)
+  have hmem {k : ℕ} (hk : Integrable (fun x ↦ ‖f x‖ ^ k) μ) :
+      MemLp (fun x ↦ √(‖f x‖ ^ k)) 2 μ :=
+    (memLp_two_iff_integrable_sq
+      (Real.continuous_sqrt.comp_aestronglyMeasurable hk.aestronglyMeasurable)).2 (by simpa [hsq])
+  have hmul (x : α) : √(‖f x‖ ^ n) * √(‖f x‖ ^ (n + 2)) = ‖f x‖ ^ (n + 1) := by
+    have hexp : n + (n + 2) = (n + 1) * 2 := by ring
+    rw [← Real.sqrt_mul (by positivity), ← pow_add, hexp,
+      pow_mul, Real.sqrt_sq (by positivity)]
+  simpa only [hmul, hsq] using TauCeti.sq_integral_mul_le_integral_sq_mul_integral_sq
+    (hmem hn) (hmem hn2)
 
 end MeasureTheory.Integrable

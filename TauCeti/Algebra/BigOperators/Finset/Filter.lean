@@ -47,6 +47,9 @@ level `m ≥ 1`.
   sum counts a baseline at every index and a correction at the indices satisfying the predicate.
 * `Finset.prod_subtype_le_eq_mul_lt`, `Finset.sum_subtype_le_eq_add_lt`: for an injective ranking,
   the product or sum over `{j // o j ≤ o k}` splits off the `k`-th factor from `{j // o j < o k}`.
+* `Finset.prod_filter_le_div_prod_filter_lt`, `Finset.sum_filter_le_sub_sum_filter_lt`: on a linear
+  order, the quotient of the products over the indices `≤ n` and `< k`, or the difference of the
+  sums, is the product or sum over the indices in `[k, n]`.
 * `Finset.prod_apply_min_min_eq_prod_filter_lt`, `Finset.sum_apply_min_min_eq_sum_filter_lt`: a
   product or sum over intervals `(s i, t i]` truncated at `T`, whose factors at degenerate intervals
   are trivial, only involves the intervals with `s i < min (t i) T`.
@@ -212,6 +215,16 @@ theorem prod_subtype_le_eq_mul_lt {ι α M : Type*} [Fintype ι] [LinearOrder α
   rw [← prod_subtype (univ.filter fun j ↦ o j ≤ o k) (fun _ ↦ mem_filter_univ _) f,
       ← prod_subtype (univ.filter fun j ↦ o j < o k) (fun _ ↦ mem_filter_univ _) f,
       filter_le_eq_insert_filter_lt ho k, prod_insert (by simp)]
+
+/-- For `k ≤ n` in a linear order, the product over the indices `j ≤ n` of a finite set divided by
+the product over its indices `j < k` is the product over its indices in `[k, n]`. -/
+@[to_additive /-- For `k ≤ n` in a linear order, the sum over the indices `j ≤ n` of a finite set
+minus the sum over its indices `j < k` is the sum over its indices in `[k, n]`. -/]
+theorem prod_filter_le_div_prod_filter_lt {ι G : Type*} [LinearOrder ι] [CommGroup G]
+    (s : Finset ι) (f : ι → G) {k n : ι} (hkn : k ≤ n) :
+    (∏ j ∈ s with j ≤ n, f j) / ∏ j ∈ s with j < k, f j = ∏ j ∈ s with k ≤ j ∧ j ≤ n, f j := by
+  rw [← prod_sdiff_eq_div (monotone_filter_right s fun j _ hj ↦ (hj.trans_le hkn).le),
+    ← filter_and_not, filter_congr fun j _ ↦ by rw [not_lt, and_comm]]
 
 /-- Let `f i a b` be trivial for `a = b`. In a product of the `f i` over intervals `(s i, t i]`
 truncated at `T`, only the intervals with `s i < min (t i) T` contribute, and their left endpoint

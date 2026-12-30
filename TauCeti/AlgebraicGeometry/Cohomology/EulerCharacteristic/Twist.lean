@@ -15,6 +15,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
 public import TauCeti.RingTheory.MvPolynomial.Evaluation.IntegerLattice
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Tensor
+import TauCeti.Algebra.MvPolynomial.Equiv
 import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.QuasiSeparated
@@ -66,6 +67,8 @@ replaces the rational sections of `L`, and the reduction to integral schemes, by
   ground field preserves the Euler characteristics of the twists of a quasi-coherent module.
 * `AlgebraicGeometry.Scheme.Modules.exists_mvPolynomial_eval_eq_twistedEulerChar`: Snapper's
   theorem.
+* `AlgebraicGeometry.Scheme.Modules.exists_polynomial_eval_eq_twistedEulerChar`: Snapper's theorem
+  for the twists by the powers of a single class.
 * `AlgebraicGeometry.Scheme.Hom.twistedEulerChar_pushforward`: the twists of the direct image
   along a closed immersion `i` are the twists by the classes pulled back along `i`;
   `AlgebraicGeometry.Scheme.Hom.twistedEulerChar_pushforward_of_isAffineHom` is the same for the
@@ -378,6 +381,26 @@ theorem exists_mvPolynomial_eval_eq_twistedEulerChar {ι : Type*} [Fintype ι] (
     ⟨_, M.isClosed_setOf_nontrivial_stalk fun U ↦ M.finite_sections_of_isAffineOpen U U.property⟩ M
       le_rfl (n + 1) (hn.trans_lt (by exact_mod_cast n.lt_succ_self))
   exact ⟨p, hp, fun v ↦ (latticeEval_apply p v).symm.trans (congrFun hpv v)⟩
+
+/-- **Snapper's theorem in one variable.** Let `X` be a proper scheme over a field `k`, `M` a
+coherent `𝒪_X`-module whose support has dimension at most `n`, and `a` the class of a line bundle on
+`X`. Then `χ(X, M ⊗ aᵛ)` is the value at `v` of a polynomial with rational coefficients of degree at
+most `n`, for every `v ∈ ℤ`. -/
+@[stacks 0BEM]
+theorem exists_polynomial_eval_eq_twistedEulerChar (M : X.Modules) [M.IsFinitePresentation]
+    (a : LineBundleClass X) {n : ℕ}
+    (hn : topologicalKrullDim {x : X | Nontrivial (M.presheaf.stalk x)} ≤ n) :
+    ∃ p : Polynomial ℚ, p.natDegree ≤ n ∧
+      ∀ v : ℤ, p.eval (v : ℚ) = twistedEulerChar k M (a ^ v) := by
+  obtain ⟨p, hp, hpv⟩ := exists_mvPolynomial_eval_eq_twistedEulerChar k M (fun _ : Unit ↦ a) hn
+  refine ⟨MvPolynomial.uniqueAlgEquiv ℚ Unit p, ?_, fun v ↦ ?_⟩
+  · simpa only [mul_one, MvPolynomial.aeval_def, Polynomial.algebraMap_eq,
+      MvPolynomial.uniqueAlgEquiv_apply] using MvPolynomial.aeval_natDegree_le p hp
+        (fun _ ↦ Polynomial.X) fun _ ↦ Polynomial.natDegree_X_le
+  · have h := hpv fun _ ↦ v
+    rw [Fintype.prod_unique] at h
+    rw [← h]
+    exact MvPolynomial.eval_uniqueAlgEquiv (fun _ : Unit ↦ (v : ℚ)) p
 
 end
 

@@ -292,21 +292,23 @@ def isoOfCells (h : ofPresheaf.{w'} P ⟶ H)
     simp
   -- Naturality in the fibres is `key`, after `map_eq_objAppMap` identifies the images of the
   -- morphisms of the discrete fibres. Compatibility with restriction is `hcell`, after
-  -- `objAppIso_ofPresheafMap_comp_hom` computes the naturality isomorphisms of the composites,
-  -- which are `objAppIso` by definition.
+  -- `objAppIso_hom` identifies the naturality isomorphisms with `objAppIso` and
+  -- `objAppIso_ofPresheafMap_comp_hom` computes those of the composites.
   -- The goals are only type-correct up to unfolding `ofPresheaf.objEquiv`, so the steps are
   -- composed as terms rather than with `rw`.
-  StrongTrans.isoOfNatIso (fun a ↦ NatIso.ofComponents
+  StrongTrans.isoMk (fun a ↦ Cat.Hom.isoMk (NatIso.ofComponents
       (fun r ↦ cell (ofPresheaf.objEquiv a.as r)) (fun {_ _} φ ↦
         (congrArg (· ≫ _) (map_eq_objAppMap h _)).trans <|
           (key (ofPresheaf.eq_of_hom (X := a.as) φ)).trans
-            (congrArg (_ ≫ ·) (map_eq_objAppMap h _)).symm))
-    fun _ _ f r ↦
+            (congrArg (_ ≫ ·) (map_eq_objAppMap h _)).symm)))
+    (fun f ↦ Cat.whiskerLeft_comp_eq_comp_whiskerRight _ _ _ _ fun r ↦
+      (congrArg (_ ≫ ·) (objAppIso_hom _ f (ofPresheaf.objEquiv _ r))).symm.trans <|
       (congrArg (_ ≫ ·)
         (objAppIso_ofPresheafMap_comp_hom h t f (ofPresheaf.objEquiv _ r))).trans <|
         (hcell f (ofPresheaf.objEquiv _ r)).trans <| (Category.assoc _ _ _).symm.trans <|
           (congrArg (· ≫ _)
-            (objAppIso_ofPresheafMap_comp_hom h s f (ofPresheaf.objEquiv _ r))).symm
+            (objAppIso_ofPresheafMap_comp_hom h s f (ofPresheaf.objEquiv _ r))).symm.trans <|
+          congrArg (· ≫ _) (objAppIso_hom _ f (ofPresheaf.objEquiv _ r)))
 
 /-- The components of `isoOfCells` are the given isomorphisms. -/
 @[simp]
@@ -314,7 +316,7 @@ lemma cellApp_isoOfCells_hom (h : ofPresheaf.{w'} P ⟶ H)
     (cell : ∀ ⦃a : LocallyDiscrete Cᵒᵖ⦄ (r : Q.obj a.as),
       objApp h (s.app a.as r) ≅ objApp h (t.app a.as r))
     (hcell) (r : Q.obj a.as) : cellApp (isoOfCells h cell hcell).hom r = (cell r).hom :=
-  NatTrans.congr_app (StrongTrans.isoOfNatIso_hom_as_app _ _ a) ((ofPresheaf.objEquiv a.as).symm r)
+  (rfl)
 
 end Arrow
 

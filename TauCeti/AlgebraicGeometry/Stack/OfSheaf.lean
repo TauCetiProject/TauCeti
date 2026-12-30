@@ -221,17 +221,17 @@ lemma ofScheme.objEquiv_map_toFunctor_obj (X : Scheme.{u}) {T T' : Scheme.{u}} (
       f ≫ ofScheme.objEquiv X T M :=
   ofSheaf.objEquiv_map_toFunctor_obj _ f M
 
-/-- The morphism of stacks induced by a morphism of schemes `g : X ⟶ Y` sends the object `T ⟶ X` to
-its composite with `g`. -/
+/-- The morphism of stacks induced by a morphism of schemes `f : X ⟶ Y` sends an object `T ⟶ X` to
+its composition with `f`. -/
 @[simp]
-lemma ofScheme.objEquiv_ofSheafMap_yoneda_map_app_toFunctor_obj {X Y : Scheme.{u}} (g : X ⟶ Y)
+lemma ofScheme.objEquiv_ofSheafMap_yoneda_map_app_toFunctor_obj {X Y : Scheme.{u}} (f : X ⟶ Y)
     (T : Scheme.{u}) (M : (ofScheme X).toSchPseudofunctor.obj (.mk (op T))) :
-    ofScheme.objEquiv Y T (((ofSheafMap (Scheme.fppfTopology.yoneda.map g) :
-        (ofScheme X).Hom (ofScheme Y)).app (.mk (op T))).toFunctor.obj M) =
-      ofScheme.objEquiv X T M ≫ g :=
-  -- The morphism of sheaves `Scheme.fppfTopology.yoneda.map g` is composition with `g` on sections
-  -- by definition of Mathlib's `GrothendieckTopology.yoneda`.
-  ofSheaf.objEquiv_ofSheafMap_app_toFunctor_obj _ T M
+    ofScheme.objEquiv Y T
+      (((ofSheafMap (Scheme.fppfTopology.yoneda.map f)).app (.mk (op T))).toFunctor.obj M) =
+        ofScheme.objEquiv X T M ≫ f :=
+  -- `ofScheme.objEquiv` is `ofSheaf.objEquiv` for the sheaf represented by the scheme, and the map
+  -- of represented sheaves given by `f` is by definition composition with `f` on sections.
+  ofSheaf.objEquiv_ofSheafMap_app_toFunctor_obj (Scheme.fppfTopology.yoneda.map f) T M
 
 /-- The morphism of stacks induced by a morphism of schemes `g : X ⟶ Y` sends the identity of `X` to
 `g`, the restriction along `g` of the identity of `Y`. -/
@@ -318,9 +318,7 @@ instance isEquivalence_prod'_ofSheafMap_yoneda_map_app (T T' : Scheme.{u})
         (prod.snd : T ⨯ T' ⟶ T'))).app S).toFunctor).IsEquivalence := by
   obtain ⟨⟨U⟩⟩ := S
   -- An object of a fibre of the stack of a scheme is the morphism it corresponds to, and the
-  -- projections compose it with the projections of the product. The components of `φ` below are
-  -- typed with fibres of `prod'`, which are those of `hfst` and `hsnd` only by definition, so the
-  -- equalities are composed as terms rather than with `rw`.
+  -- projections compose it with the projections of the product.
   have hfst := ofScheme.objEquiv_ofSheafMap_yoneda_map_app_toFunctor_obj
     (prod.fst : T ⨯ T' ⟶ T) U
   have hsnd := ofScheme.objEquiv_ofSheafMap_yoneda_map_app_toFunctor_obj
@@ -328,15 +326,15 @@ instance isEquivalence_prod'_ofSheafMap_yoneda_map_app (T T' : Scheme.{u})
   exact
     { faithful := ⟨fun {_ _} _ _ _ ↦ Subsingleton.elim _ _⟩
       full := ⟨fun {M N} φ ↦ by
-        have h : M = N := (ofScheme.objEquiv (T ⨯ T') U).injective <| prod.hom_ext
+        have h : M = N := (ofScheme.objEquiv _ U).injective <| prod.hom_ext
           ((hfst M).symm.trans ((congrArg _ (IsDiscrete.eq_of_hom φ.1)).trans (hfst N)))
           ((hsnd M).symm.trans ((congrArg _ (IsDiscrete.eq_of_hom φ.2)).trans (hsnd N)))
         exact ⟨eqToHom h, Prod.ext (Subsingleton.elim _ _) (Subsingleton.elim _ _)⟩⟩
       essSurj := ⟨fun ⟨x, y⟩ ↦ by
         let M := (ofScheme.objEquiv (T ⨯ T') U).symm
-          (prod.lift (ofScheme.objEquiv T U x) (ofScheme.objEquiv T' U y))
-        refine ⟨M, ⟨Iso.prod (eqToIso ((ofScheme.objEquiv T U).injective ?_))
-          (eqToIso ((ofScheme.objEquiv T' U).injective ?_))⟩⟩
+          (prod.lift (ofScheme.objEquiv _ U x) (ofScheme.objEquiv _ U y))
+        refine ⟨M, ⟨Iso.prod (eqToIso ((ofScheme.objEquiv _ U).injective ?_))
+          (eqToIso ((ofScheme.objEquiv _ U).injective ?_))⟩⟩
         · exact (hfst M).trans (by simp [M])
         · exact (hsnd M).trans (by simp [M])⟩ }
 

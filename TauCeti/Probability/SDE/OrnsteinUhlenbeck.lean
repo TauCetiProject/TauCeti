@@ -37,8 +37,8 @@ of `TauCeti.ScalarLinear` apply. Itô's formula is not used.
 
 * `TauCeti.Probability.IsItoIntegral.isStrongSolution_ornsteinUhlenbeck`: the explicit process is a
   strong solution.
-* `TauCeti.Probability.IsFilteredPreBrownianReal.exists_isStrongSolution_ornsteinUhlenbeck`: for a
-  driving process with almost surely continuous paths there is such a solution.
+* `TauCeti.Probability.IsFilteredPreBrownianReal.exists_isStrongSolution_ornsteinUhlenbeck`: there
+  is such a solution, with no condition on the paths of the driving process.
 * `TauCeti.Probability.IsStrongSolution.ornsteinUhlenbeck_eq`: almost surely, every strong solution
   is given by the formula at all times.
 * `TauCeti.Probability.IsStrongSolution.memLp_ornsteinUhlenbeck`: if `ξ` is in `Lᵖ` for a finite
@@ -166,18 +166,18 @@ theorem IsItoIntegral.isStrongSolution_ornsteinUhlenbeck (hW : IsFilteredPreBrow
     exact (eq_add_integral_iff (x := fun t ↦ exp (-θ * t) * (ξ ω + σ * J t ω)) (hc ω)
       (by fun_prop) hj).2 fun _ ↦ rfl
 
-/-- For a filtered Brownian motion with almost surely continuous paths, the Ornstein–Uhlenbeck
-equation has the strong solution `e^{-θ t} (ξ + σ J t)`, where `J` is an Itô integral of `e^{θ t}`.
-No moment of the `ℱ 0`-measurable initial value `ξ` is assumed. -/
+/-- For a filtered pre-Brownian motion, the Ornstein–Uhlenbeck equation has the strong solution
+`e^{-θ t} (ξ + σ J t)`, where `J` is an Itô integral of `e^{θ t}`. No moment of the `ℱ 0`-measurable
+initial value `ξ` is assumed. -/
 theorem IsFilteredPreBrownianReal.exists_isStrongSolution_ornsteinUhlenbeck
-    (hW : IsFilteredPreBrownianReal ℱ W P) (hc : ∀ᵐ ω ∂P, Continuous (W · ω)) (θ σ : ℝ)
+    (hW : IsFilteredPreBrownianReal ℱ W P) (θ σ : ℝ)
     (hξ : StronglyMeasurable[ℱ 0] ξ) :
     ∃ J, IsItoIntegral ℱ P W (fun t _ ↦ exp (θ * t)) J ∧
       IsStrongSolution ℱ P W (fun _ x ↦ -θ * x) (fun _ _ ↦ σ) ξ
         fun t ω ↦ exp (-θ * t) * (ξ ω + σ * J t ω) := by
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
   obtain ⟨J, hJ, hJp, -⟩ :=
-    (brownianIntegrable_exp θ).locallyBrownianIntegrable.exists_isItoIntegral hW hc
+    (brownianIntegrable_exp θ).locallyBrownianIntegrable.exists_isItoIntegral hW
   exact ⟨J, hJ, hJ.isStrongSolution_ornsteinUhlenbeck hW hJp hξ⟩
 
 /-- **Variation of constants.** Every strong solution of the Ornstein–Uhlenbeck equation

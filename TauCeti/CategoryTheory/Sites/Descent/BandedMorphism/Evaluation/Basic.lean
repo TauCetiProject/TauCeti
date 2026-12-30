@@ -181,10 +181,9 @@ private lemma extendComponent_fiber_naturality {U : C} {y z : F.obj (.mk (op U))
 include hcover in
 private lemma extendComponent_modification {U V : C} (f : V ⟶ U) (y : F.obj (.mk (op U))) :
     extendComponent hS p hcover ((F.map f.op.toLoc).toFunctor.obj y) ≫
-        (Y.obj.naturalityObjIso f.op.toLoc y).hom =
-      (X.obj.naturalityObjIso f.op.toLoc y).hom ≫
+        (Y.obj.naturality f.op.toLoc).hom.toNatTrans.app y =
+      (X.obj.naturality f.op.toLoc).hom.toNatTrans.app y ≫
         (G.map f.op.toLoc).toFunctor.map (extendComponent hS p hcover y) := by
-  rw [StrongTrans.naturalityObjIso_hom, StrongTrans.naturalityObjIso_hom]
   refine IsPrestack.hom_ext (J.top_mem V) fun W g _ ↦ ?_
   have h := extendComponent_naturality hS p hcover (f := g) (g := g ≫ f)
     (y := (F.map f.op.toLoc).toFunctor.obj y) (z := y)
@@ -197,16 +196,16 @@ private lemma extendComponent_modification {U V : C} (f : V ⟶ U) (y : F.obj (.
     _)).1 (by simpa only [Category.assoc] using h)
 
 private def extendModification : X ⟶ Y :=
-  ObjectProperty.homMk <| StrongTrans.homOfNatTrans
-    (fun a ↦
-      { app y := extendComponent hS p hcover (U := a.as.unop) y
-        naturality _ _ a := extendComponent_fiber_naturality hS p hcover a })
-    fun _ _ f y ↦ extendComponent_modification hS p hcover f.as.unop y
+  ObjectProperty.homMk ⟨{
+    app a := ⟨{app y := extendComponent hS p hcover (U := a.as.unop) y
+               naturality _ _ a := extendComponent_fiber_naturality hS p hcover a}⟩
+    naturality f := Cat.whiskerLeft_comp_eq_comp_whiskerRight _ _ _ _ fun y ↦
+      extendComponent_modification hS p hcover f.as.unop y }⟩
 
 private lemma extendModification_app {U : C} (y : F.obj (.mk (op U))) :
     ((extendModification hS p hcover).hom.as.app (.mk (op U))).toNatTrans.app y =
       extendComponent hS p hcover y :=
-  NatTrans.congr_app (StrongTrans.homOfNatTrans_as_app _ _ _) y
+  rfl
 
 omit [∀ U : C, IsGroupoid (F.obj (.mk (op U)))] in
 private lemma extendComponent_self : extendComponent hS p hcover x = p := by
@@ -253,8 +252,7 @@ lemma componentFunctorFullyFaithfulOfIsomCover_preimage_app {U T : C} (y : F.obj
           (.mk (op U))).toNatTrans.app y) =
       X.obj.mapPullHom e.inv ≫ (G.map (hS.from T).op.toLoc).toFunctor.map p ≫
         Y.obj.mapPullHom e.hom :=
-  (congrArg (G.map g.op.toLoc).toFunctor.map (extendModification_app hS p hcover y)).trans
-    (map_extendComponent hS p hcover y g e)
+  map_extendComponent hS p hcover y g e
 
 end LocallyConnected
 

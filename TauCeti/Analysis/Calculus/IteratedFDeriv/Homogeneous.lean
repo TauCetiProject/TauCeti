@@ -33,7 +33,8 @@ from the origin and homogeneous of degree `0` is an `Lᵖ` multiplier for `1 < p
 estimates for homogeneous symbols of any degree underlie the symbol classes of pseudodifferential
 operators. In one variable and integer degree `d`, with homogeneity required only away from the
 origin, the derivatives satisfy `‖D^k m ξ‖ ≤ A ‖ξ‖ ^ (d - k)`
-(`TauCeti.exists_norm_iteratedFDeriv_le_mul_zpow_of_smul_eq`).
+(`TauCeti.exists_norm_iteratedFDeriv_le_mul_zpow_of_smul_eq`), and likewise for any real degree
+(`TauCeti.exists_norm_iteratedFDeriv_le_mul_rpow_of_smul_eq`).
 
 In degree `d ≤ 0` the derivatives are bounded away from the origin. Hence a globally `C^N` map that
 agrees with such a homogeneous map outside a ball has bounded derivatives of every order up to `N`
@@ -55,8 +56,9 @@ agrees with such a homogeneous map outside a ball has bounded derivatives of eve
   the directions are rescaled by `‖ξ‖⁻¹`.
 * `TauCeti.exists_norm_iteratedFDeriv_append_le_of_smul_snd_eq`: the estimate
   `‖∂_x^j ∂_ξ^l f (x, ξ)‖ ≤ C ‖ξ‖ ^ (m - l)` for `x` in a compact set and `ξ ≠ 0`.
-* `TauCeti.exists_norm_iteratedFDeriv_le_mul_zpow_of_smul_eq`: the estimate
-  `‖D^k m ξ‖ ≤ A ‖ξ‖ ^ (d - k)` for maps homogeneous of integer degree `d` away from the origin.
+* `TauCeti.exists_norm_iteratedFDeriv_le_mul_rpow_of_smul_eq`: the estimate
+  `‖D^k m ξ‖ ≤ A ‖ξ‖ ^ (d - k)` for maps homogeneous of real degree `d` away from the origin, and
+  `TauCeti.exists_norm_iteratedFDeriv_le_mul_zpow_of_smul_eq` its version for integer degree.
 * `TauCeti.exists_norm_iteratedFDeriv_le_div_pow_of_smul_eq`: Mihlin's condition for maps
   homogeneous of degree `0`.
 * `TauCeti.exists_norm_iteratedFDeriv_le_of_eq_of_smul_eq`: bounded derivatives for maps that are
@@ -275,62 +277,52 @@ theorem exists_norm_iteratedFDeriv_append_le_of_smul_snd_eq [ProperSpace F] {K :
   ring
 
 /-- **Derivative bounds for homogeneous maps.** Let `m` be a map on a proper (for instance
-finite-dimensional) real normed space that is `C^N` away from the origin and homogeneous of degree
-`d` there, that is `m (t • ξ) = t ^ d • m ξ` for every `t > 0` and `ξ ≠ 0`. Then there is a
-constant `A` with `‖D^k m ξ‖ ≤ A * ‖ξ‖ ^ (d - k)` for every `k ≤ N` and every `ξ ≠ 0`. -/
+finite-dimensional) real normed space that is `C^N` away from the origin and homogeneous of real
+degree `d` there, that is `m (t • ξ) = t ^ d • m ξ` for every `t > 0` and `ξ ≠ 0`. Then there is a
+constant `A` with `‖D^k m ξ‖ ≤ A * ‖ξ‖ ^ (d - k)` for every `k ≤ N` and every `ξ ≠ 0`: the
+derivatives are bounded on the unit sphere, and homogeneity scales them from there. -/
+theorem exists_norm_iteratedFDeriv_le_mul_rpow_of_smul_eq {W G : Type*} [NormedAddCommGroup W]
+    [NormedSpace ℝ W] [ProperSpace W] [NormedAddCommGroup G] [NormedSpace ℝ G] {m : W → G}
+    {N : ℕ} {d : ℝ} (hm : ContDiffOn ℝ N m {0}ᶜ)
+    (hhom : ∀ t : ℝ, 0 < t → ∀ ξ ≠ 0, m (t • ξ) = t ^ d • m ξ) :
+    ∃ A : ℝ≥0, ∀ k ≤ N, ∀ ξ ≠ 0, ‖iteratedFDeriv ℝ k m ξ‖ ≤ A * ‖ξ‖ ^ (d - k) := by
+  classical
+  -- `update m 0 0` agrees with `m` away from `0` and is positively homogeneous everywhere.
+  have hhom' (t : ℝ) (ht : 0 < t) (ξ : W) :
+      Function.update m 0 0 (t • ξ) = t ^ d • Function.update m 0 0 ξ := by
+    rcases eq_or_ne ξ 0 with rfl | hξ
+    · simp
+    · rw [Function.update_of_ne (smul_ne_zero ht.ne' hξ), Function.update_of_ne hξ,
+        hhom t ht ξ hξ]
+  have hm' : ContDiffOn ℝ N (Function.update m 0 0) {0}ᶜ :=
+    hm.congr fun ξ hξ ↦ Function.update_of_ne hξ _ _
+  obtain ⟨A, hA0, hA⟩ := hm'.exists_nonneg_bound_iteratedFDeriv_of_isOpen isOpen_compl_singleton
+    (isCompact_sphere (0 : W) 1) fun ξ hξ ↦ ne_of_mem_sphere hξ one_ne_zero
+  refine ⟨⟨A, hA0⟩, fun k hk ξ hξ ↦ ?_⟩
+  have hρ : 0 < ‖ξ‖ := norm_pos_iff.2 hξ
+  have hu : ‖ξ‖⁻¹ • ξ ∈ sphere (0 : W) 1 := by
+    rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hρ.ne']
+  have hmm' : Function.update m 0 0 =ᶠ[𝓝 ξ] m := by
+    filter_upwards [isOpen_compl_singleton.mem_nhds hξ] with x hx
+    exact Function.update_of_ne hx _ _
+  have hscale := norm_iteratedFDeriv_smul_of_homogeneous hhom' hρ (x := ‖ξ‖⁻¹ • ξ) (j := k)
+  rw [smul_inv_smul₀ hρ.ne', (hmm'.iteratedFDeriv ℝ k).eq_of_nhds] at hscale
+  rw [hscale, mul_comm]
+  exact mul_le_mul_of_nonneg_right (hA k hk _ hu) (by positivity)
+
+/-- **Derivative bounds for homogeneous maps of integer degree.** Let `m` be a map on a proper (for
+instance finite-dimensional) real normed space that is `C^N` away from the origin and homogeneous
+of degree `d` there, that is `m (t • ξ) = t ^ d • m ξ` for every `t > 0` and `ξ ≠ 0`. Then there is
+a constant `A` with `‖D^k m ξ‖ ≤ A * ‖ξ‖ ^ (d - k)` for every `k ≤ N` and every `ξ ≠ 0`. -/
 theorem exists_norm_iteratedFDeriv_le_mul_zpow_of_smul_eq {W G : Type*} [NormedAddCommGroup W]
     [NormedSpace ℝ W] [ProperSpace W] [NormedAddCommGroup G] [NormedSpace ℝ G] {m : W → G}
     {N : ℕ} {d : ℤ} (hm : ContDiffOn ℝ N m {0}ᶜ)
     (hhom : ∀ t : ℝ, 0 < t → ∀ ξ ≠ 0, m (t • ξ) = t ^ d • m ξ) :
     ∃ A : ℝ≥0, ∀ k ≤ N, ∀ ξ ≠ 0, ‖iteratedFDeriv ℝ k m ξ‖ ≤ A * ‖ξ‖ ^ (d - k) := by
-  -- Each iterated derivative is bounded on the unit sphere, which is compact.
-  have hbd : ∀ k ≤ N, ∃ C : ℝ, ∀ ξ ∈ sphere (0 : W) 1, ‖iteratedFDeriv ℝ k m ξ‖ ≤ C := by
-    intro k hk
-    have hc : ContinuousOn (iteratedFDeriv ℝ k m) {0}ᶜ :=
-      (hm.continuousOn_iteratedFDerivWithin (mod_cast hk)
-        isOpen_compl_singleton.uniqueDiffOn).congr
-        (iteratedFDerivWithin_of_isOpen k isOpen_compl_singleton).symm
-    exact (isCompact_sphere 0 1).exists_bound_of_continuousOn
-      (hc.mono fun ξ hξ ↦ ne_zero_of_mem_unit_sphere ⟨ξ, hξ⟩)
-  choose! C hC using hbd
-  refine ⟨∑ k ∈ Finset.range (N + 1), (C k).toNNReal, fun k hk ξ hξ ↦ ?_⟩
-  have hn : 0 < ‖ξ‖ := norm_pos_iff.2 hξ
-  -- By homogeneity `m ∘ g = ‖ξ‖ ^ (-d) • m` near `ξ` for `g = ‖ξ‖⁻¹ • ·`, and `g ξ` lies on the
-  -- unit sphere.
-  set g : W ≃L[ℝ] W := ContinuousLinearEquiv.smulLeft (Units.mk0 ‖ξ‖⁻¹ (inv_ne_zero hn.ne'))
-  have hg : ∀ x, g x = ‖ξ‖⁻¹ • x := fun x ↦ by
-    rw [ContinuousLinearEquiv.smulLeft_apply_apply, Units.smul_def, Units.val_mk0]
-  have hmg : m ∘ g =ᶠ[𝓝 ξ] fun x ↦ ‖ξ‖⁻¹ ^ d • m x := by
-    filter_upwards [isOpen_compl_singleton.mem_nhds hξ] with x hx
-    simp [hg, hhom _ (inv_pos.2 hn) x hx]
-  have hgξ : g ξ ∈ sphere (0 : W) 1 := by simp [hg, norm_smul, hn.ne']
-  have hgn : ‖(g : W →L[ℝ] W)‖ ≤ ‖ξ‖⁻¹ :=
-    ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun x ↦ by simp [hg, norm_smul]
-  have hCk : C k ≤ ∑ k ∈ Finset.range (N + 1), ((C k).toNNReal : ℝ) :=
-    (Real.le_coe_toNNReal _).trans (Finset.single_le_sum (f := fun k ↦ ((C k).toNNReal : ℝ))
-      (fun _ _ ↦ NNReal.coe_nonneg _) (Finset.mem_range.2 (Nat.lt_succ_of_le hk)))
-  have hmξ : ContDiffAt ℝ k m ξ :=
-    (hm.contDiffAt (isOpen_compl_singleton.mem_nhds hξ)).of_le (mod_cast hk)
-  have hD : ‖ξ‖ ^ (-d) * ‖iteratedFDeriv ℝ k m ξ‖ = ‖iteratedFDeriv ℝ k (m ∘ g) ξ‖ := by
-    rw [hmg.iteratedFDeriv ℝ k |>.eq_of_nhds, iteratedFDeriv_const_smul_apply' hmξ, norm_smul,
-      inv_zpow', Real.norm_of_nonneg (by positivity)]
-  calc ‖iteratedFDeriv ℝ k m ξ‖ = ‖ξ‖ ^ d * (‖ξ‖ ^ (-d) * ‖iteratedFDeriv ℝ k m ξ‖) := by
-        rw [← mul_assoc, ← zpow_add₀ hn.ne', add_neg_cancel, zpow_zero, one_mul]
-    _ ≤ ‖ξ‖ ^ d * (‖ξ‖⁻¹ ^ k * C k) := by
-        rw [hD]
-        gcongr
-        calc ‖iteratedFDeriv ℝ k (m ∘ g) ξ‖
-            ≤ ‖(g : W →L[ℝ] W)‖ ^ k * ‖iteratedFDeriv ℝ k m (g ξ)‖ :=
-              g.norm_iteratedFDeriv_comp_right_le m ξ k
-          _ ≤ ‖ξ‖⁻¹ ^ k * C k := by
-              gcongr
-              exact hC k hk _ hgξ
-    _ = C k * ‖ξ‖ ^ (d - k) := by
-        rw [zpow_sub₀ hn.ne', zpow_natCast, inv_pow, div_eq_mul_inv]
-        ring
-    _ ≤ _ := by
-        rw [NNReal.coe_sum]
-        gcongr
+  obtain ⟨A, hA⟩ := exists_norm_iteratedFDeriv_le_mul_rpow_of_smul_eq (d := d) hm
+    fun t ht ξ hξ ↦ by rw [Real.rpow_intCast, hhom t ht ξ hξ]
+  refine ⟨A, fun k hk ξ hξ ↦ (hA k hk ξ hξ).trans_eq ?_⟩
+  rw [← Real.rpow_intCast, Int.cast_sub, Int.cast_natCast]
 
 /-- **Homogeneous maps of degree zero satisfy Mihlin's condition.** Let `m` be a map on a proper
 (for instance finite-dimensional) real normed space that is `C^N` away from the origin and

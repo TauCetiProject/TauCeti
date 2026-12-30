@@ -53,6 +53,7 @@ divided-difference operators `(1 - s) / ℓ` preserve polynomials.
   characterizations.
 * `AffineMap.range_toMvPolynomial`: the polynomials of affine functionals are exactly the
   polynomials of total degree at most one.
+* `MvPolynomial.totalDegree_le_one_iff_fin_two`: in two variables these are the `p x + q y + r`.
 * `AffineMap.exists_mvPolynomial_eval_eq`: every affine map out of a finite-dimensional
   coordinate space `σ → R` is given coordinatewise by evaluation of polynomials.
 * `AffineMap.compMvPolynomial_comp`: contravariant functoriality.
@@ -282,6 +283,18 @@ theorem AffineMap.exists_mvPolynomial_eval_eq {σ τ R : Type*} [CommRing R] [Fi
     fun x ↦ funext fun i ↦ by simp⟩
 
 namespace MvPolynomial
+
+/-- The polynomials of total degree at most one in `R[x, y]` are the `p x + q y + r`. -/
+theorem totalDegree_le_one_iff_fin_two {R : Type*} [CommRing R] {f : MvPolynomial (Fin 2) R} :
+    f.totalDegree ≤ 1 ↔ ∃ p q r : R, f = C p * X 0 + C q * X 1 + C r := by
+  constructor
+  · intro hf
+    obtain ⟨ℓ, rfl⟩ := AffineMap.exists_toMvPolynomial_eq_of_totalDegree_le_one hf
+    exact ⟨_, _, _, by rw [AffineMap.toMvPolynomial_eq_sum, Fin.sum_univ_two]⟩
+  · rintro ⟨p, q, r, rfl⟩
+    exact (totalDegree_add _ _).trans <| max_le ((totalDegree_add _ _).trans <| max_le
+      (isHomogeneous_C_mul_X _ _).totalDegree_le (isHomogeneous_C_mul_X _ _).totalDegree_le)
+      (by simp)
 
 variable {R σ : Type*} [CommRing R] [Fintype σ] [DecidableEq σ]
 

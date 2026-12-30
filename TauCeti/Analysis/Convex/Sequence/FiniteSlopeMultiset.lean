@@ -164,4 +164,16 @@ theorem count_slopeMultiset_of_isFiniteFace (d : FiniteSlopeData ℝ) {σ : ℝ}
 
 end FiniteSlopeData
 
+/-- Extending a truncation by one edge inserts the next unit slope. -/
+theorem InfiniteSlopeData.slopeMultiset_truncate_succ {Γ : Type*} [Preorder Γ]
+    (d : InfiniteSlopeData Γ) (n : ℕ) :
+    (d.truncate (n + 1)).slopeMultiset = (d.truncate n).slopeMultiset + {d.slope n} := by
+  have h (k : ℕ) : (d.truncate k).slopeMultiset =
+      (List.ofFn fun i : Fin k => d.slope i : Multiset Γ) := by
+    rw [FiniteSlopeData.slopeMultiset_def, List.ofFn_congr (d.truncate_length k)]
+    simp
+  rw [h, h, List.ofFn_succ', List.concat_eq_append, ← Multiset.coe_add,
+    Multiset.coe_singleton]
+  simp
+
 end TauCeti
