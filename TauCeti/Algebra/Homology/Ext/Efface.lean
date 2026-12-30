@@ -18,9 +18,11 @@ the class in the derived category.
 
 A property `P` of objects, for instance being a vector bundle on a scheme, *effaces* `Ext` with
 coefficients in `T` (`CategoryTheory.ObjectProperty.EffacesExt`) if the epimorphism can be taken
-from an object of `P` for classes in `Ext(X, Y)` with `X` in `P` and `Y` in `T`. This holds when the
-objects of `T` embed into objects which are acyclic for `P`
-(`CategoryTheory.ObjectProperty.effacesExt_of_exists_mono`).
+from an object of `P` for classes in `Ext(X, Y)` with `X` in `P` and `Y` in `T`. This holds
+(`CategoryTheory.ObjectProperty.effacesExt_of_exists_mono`) when every object of `T` embeds into an
+object of `T` which is acyclic for `P`, with cokernel in `T`, and every morphism from an object of
+`P` lifts along epimorphisms between objects of `T` after composition with an epimorphism from an
+object of `P`.
 
 ## References
 

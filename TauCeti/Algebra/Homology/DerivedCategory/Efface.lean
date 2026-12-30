@@ -65,13 +65,14 @@ private theorem exists_epi_singleFunctor_map_comp_eq_zero_of_single (h : P.Effac
   let e₁ := (singleFunctors C).shiftIso m 0 m (add_zero m)
   let e₂ := (singleFunctors C).shiftIso m (-(n + 1 : ℕ)) b (by lia)
   let e₃ := (singleFunctors C).shiftIso (n + 1 : ℕ) (-(n + 1 : ℕ)) 0 (by lia)
-  obtain ⟨y, hy⟩ := Ext.homEquiv.surjective
-    (e₁.inv.app X ≫ x⟦m⟧' ≫ e₂.hom.app Y ≫ e₃.inv.app Y)
+  obtain ⟨y, hy⟩ : ∃ y : Ext.{w} X Y (n + 1),
+      y.hom = e₁.inv.app X ≫ x⟦m⟧' ≫ e₂.hom.app Y ≫ e₃.inv.app Y :=
+    Ext.homEquiv.surjective _
   obtain ⟨Z, f, hZ, hf, hfy⟩ := effacesExt_iff.1 h hX hY n y
   refine ⟨Z, f, hZ, hf, (shiftFunctor (DerivedCategory C) m).map_injective ?_⟩
   have h₀ : (singleFunctor C 0).map f ≫ e₁.inv.app X ≫ x⟦m⟧' ≫ e₂.hom.app Y ≫ e₃.inv.app Y = 0 := by
     have := congrArg Ext.hom hfy
-    rwa [Ext.comp_hom, Ext.mk₀_hom, ShiftedHom.mk₀_comp, Ext.zero_hom, Ext.hom, hy] at this
+    rwa [Ext.comp_hom, Ext.mk₀_hom, ShiftedHom.mk₀_comp, Ext.zero_hom, hy] at this
   have h₁ := e₁.inv.naturality_assoc f (x⟦m⟧' ≫ e₂.hom.app Y ≫ e₃.inv.app Y)
   rw [h₀, Functor.comp_map] at h₁
   rw [← cancel_mono (e₂.hom.app Y ≫ e₃.inv.app Y), ← cancel_epi (e₁.inv.app Z), Functor.map_comp,

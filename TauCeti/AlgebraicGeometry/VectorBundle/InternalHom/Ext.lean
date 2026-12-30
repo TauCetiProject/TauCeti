@@ -31,10 +31,10 @@ The isomorphism sends the class of an extension `0 ⟶ G ⟶ F ⟶ E ⟶ 0` to t
 `δ(𝟙 E)` to a splitting, for the connecting map `δ` of
 `0 ⟶ 𝓗om(E, G) ⟶ 𝓗om(E, F) ⟶ 𝓗om(E, E) ⟶ 0`.
 
-In every degree, `Extⁿ(E, G)` vanishes if and only if `Hⁿ(X, 𝓗om(E, G))` does. Hence the higher
-extension groups of `E` by a quasi-coherent sheaf vanish on an affine scheme, and by the projection
-formula so do those of `E` by the direct image of a quasi-coherent sheaf along an affine morphism
-from an affine scheme.
+In every degree, dimension shifting shows that `Extⁿ(E, G)` and `Hⁿ(X, 𝓗om(E, G))` are isomorphic.
+Hence the higher extension groups of `E` by a quasi-coherent sheaf vanish on an affine scheme, and
+by the projection formula so do those of `E` by the direct image of a quasi-coherent sheaf along an
+affine morphism from an affine scheme.
 
 ## Main results
 
@@ -47,8 +47,9 @@ from an affine scheme.
   natural in `G` and in `E`.
 * `AlgebraicGeometry.Scheme.Modules.extOneLinearEquivCohomologyIhom`: the same equivalence is
   `R`-linear for a scheme over `R`.
-* `AlgebraicGeometry.Scheme.Modules.subsingleton_ext_iff_subsingleton_cohomology_ihom`:
-  `Extⁿ(E, G)` vanishes if and only if `Hⁿ(X, 𝓗om(E, G))` does.
+* `AlgebraicGeometry.Scheme.Modules.nonempty_extAddEquivCohomologyIhom`: `Extⁿ(E, G)` and
+  `Hⁿ(X, 𝓗om(E, G))` are isomorphic for every `n`. In particular one vanishes if and only if the
+  other does (`AlgebraicGeometry.Scheme.Modules.subsingleton_ext_iff_subsingleton_cohomology_ihom`).
 * `AlgebraicGeometry.Scheme.Modules.subsingleton_ext_succ_of_isAffine` and
   `AlgebraicGeometry.Scheme.Modules.subsingleton_ext_pushforward_succ_of_isAffine`: the vanishing of
   higher extension groups on an affine scheme, and into direct images from an affine scheme.
@@ -231,25 +232,32 @@ theorem extOneAddEquivCohomologyIhom_extClass {G F : X.Modules} {f : G ⟶ F} {g
   simpa using extOneAddEquivCohomologyIhom_mk₀_comp_extClass E hS (𝟙 E)
 
 /-- **Ext out of a vector bundle and cohomology of the internal Hom.** For a finite locally free
-sheaf `E` and any sheaf of modules `G` on a scheme `X`, the group `Extⁿ(E, G)` vanishes if and only
-if `Hⁿ(X, 𝓗om(E, G))` does. -/
-theorem subsingleton_ext_iff_subsingleton_cohomology_ihom (G : X.Modules) (n : ℕ) :
-    Subsingleton (Ext.{w} E G n) ↔ Subsingleton (Cohomology ((ihom E).obj G) n) := by
+sheaf `E` and any sheaf of modules `G` on a scheme `X`, the groups `Extⁿ(E, G)` and
+`Hⁿ(X, 𝓗om(E, G))` are isomorphic for every `n`. For `n = 1` see `extOneAddEquivCohomologyIhom`,
+which specifies an isomorphism. -/
+theorem nonempty_extAddEquivCohomologyIhom (G : X.Modules) (n : ℕ) :
+    Nonempty (Ext.{w} E G n ≃+ Cohomology ((ihom E).obj G) n) := by
   induction n generalizing G with
-  | zero =>
-    exact (Ext.addEquiv₀.trans (homAddEquivCohomologyZeroIhom E G)).toEquiv.subsingleton_congr
+  | zero => exact ⟨Ext.addEquiv₀.trans (homAddEquivCohomologyZeroIhom E G)⟩
   | succ n ih =>
     obtain _ | n := n
-    · exact (extOneAddEquivCohomologyIhom E G).toEquiv.subsingleton_congr
+    · exact ⟨extOneAddEquivCohomologyIhom E G⟩
     -- Shift dimensions along an injective embedding of `G`, whose image under `𝓗om(E, -)` is
     -- again injective.
     have hS := TauCeti.injectiveCokernelSequence_shortExact G
     have hE := shortExact_map_ihom E hS
     have := isFlasque_map_ihom_X₂ E (TauCeti.injectiveCokernelSequence G)
-    exact (Equiv.ofBijective _
-        (hS.extClass_postcomp_bijective_of_injective E rfl)).subsingleton_congr.symm.trans
-      ((ih _).trans (Equiv.ofBijective _ ⟨cohomologyδ_injective_of_isFlasque hE n,
-        cohomologyδ_surjective_of_isFlasque hE (n + 1) (n + 2) rfl⟩).subsingleton_congr)
+    obtain ⟨e⟩ := ih (TauCeti.injectiveCokernelSequence G).X₃
+    exact ⟨(AddEquiv.ofBijective _ (hS.extClass_postcomp_bijective_of_injective E rfl)).symm.trans
+      (e.trans (AddEquiv.ofBijective _ ⟨cohomologyδ_injective_of_isFlasque hE n,
+        cohomologyδ_surjective_of_isFlasque hE (n + 1) (n + 2) rfl⟩))⟩
+
+/-- For a finite locally free sheaf `E` and any sheaf of modules `G` on a scheme `X`, the group
+`Extⁿ(E, G)` vanishes if and only if `Hⁿ(X, 𝓗om(E, G))` does. -/
+theorem subsingleton_ext_iff_subsingleton_cohomology_ihom (G : X.Modules) (n : ℕ) :
+    Subsingleton (Ext.{w} E G n) ↔ Subsingleton (Cohomology ((ihom E).obj G) n) :=
+  let ⟨e⟩ := nonempty_extAddEquivCohomologyIhom E G n
+  e.toEquiv.subsingleton_congr
 
 /-- On an affine scheme, the groups `Extⁿ⁺¹(E, G)` out of a finite locally free sheaf `E` vanish for
 quasi-coherent `G`. -/

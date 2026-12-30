@@ -553,23 +553,10 @@ lemma mono_biproduct_lift_restrictAdjunction_unit {X : Scheme.{u}} {ι : Type*}
     (U : ι → X.Opens) (hU : ⨆ i, U i = ⊤) (M : X.Modules)
     [HasBiproduct fun i ↦ (restrictFunctor (U i).ι ⋙ pushforward (U i).ι).obj M] :
     Mono (biproduct.lift fun i ↦ (restrictAdjunction (U i).ι).unit.app M) := by
-  refine ⟨fun {T} a b hab ↦ ?_⟩
-  -- A section of `M` is determined by its restrictions to the members of the cover.
-  ext W t
-  refine TopCat.Sheaf.eq_of_locally_eq' (⟨M.presheaf, M.isSheaf⟩ : TopCat.Sheaf AddCommGrpCat X)
-    (fun i ↦ (U i).ι ''ᵁ ((U i).ι ⁻¹ᵁ W)) W (fun i ↦ homOfLE ((U i).ι.image_preimage_le W))
-    ?_ _ _ fun i ↦ ?_
-  · intro x hx
-    obtain ⟨i, hi⟩ :=
-      TopologicalSpace.Opens.mem_iSup.mp (hU.symm ▸ TopologicalSpace.Opens.mem_top x)
-    refine TopologicalSpace.Opens.mem_iSup.mpr ⟨i, ?_⟩
-    rw [Scheme.Hom.image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι]
-    exact ⟨hi, hx⟩
-  · have := congrArg (fun φ : T ⟶ _ ↦ (φ ≫ biproduct.π
-      (fun i ↦ (restrictFunctor (U i).ι ⋙ pushforward (U i).ι).obj M) i).app W t) hab
-    simp only [Category.assoc, biproduct.lift_π, Scheme.Modules.Hom.comp_app,
-      restrictAdjunction_unit_app_app] at this
-    exact this
+  refine Preadditive.mono_of_cancel_zero _ fun a ha ↦ hom_ext_of_iSup_eq_top U hU fun i ↦ ?_
+  rw [Functor.map_zero]
+  exact (comp_restrictAdjunction_unit_app_eq_zero_iff (U i).ι a).1
+    (by simpa using congr($ha ≫ biproduct.π _ i))
 
 /-- Every module vanishes on the empty open. -/
 theorem isZero_restrict_bot {X : Scheme.{u}} (M : X.Modules) :
