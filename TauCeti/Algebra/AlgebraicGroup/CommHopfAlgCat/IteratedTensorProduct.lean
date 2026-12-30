@@ -359,7 +359,7 @@ noncomputable def iteratedTensorProductPointsMulEquiv (A : CommAlgCat.{v} R)
 
 /-- Evaluating the tuple at one factor is restriction along the corresponding coordinate
 inclusion. -/
-@[simp] theorem iteratedTensorProductPointsMulEquiv_apply (A : CommAlgCat.{v} R)
+theorem iteratedTensorProductPointsMulEquiv_apply (A : CommAlgCat.{v} R)
     (H : ι → CommHopfAlgCat.{max u w} R)
     (p : HopfAlgebra.points (R := R) (H := iteratedTensorProduct R H) A) (i : ι) :
     iteratedTensorProductPointsMulEquiv R A H p i =
@@ -373,6 +373,7 @@ inclusion. -/
 
 /-- The coordinate `i` of a point of a finite product of affine groups is its image under the
 projection to the factor `i`. -/
+@[simp]
 theorem iteratedTensorProductPointsMulEquiv_apply_eq_mapDomain (A : CommAlgCat.{v} R)
     (H : ι → CommHopfAlgCat.{max u w} R)
     (p : HopfAlgebra.points (R := R) (H := iteratedTensorProduct R H) A) (i : ι) :

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Group.End
 public import TauCeti.GroupTheory.SemidirectProduct
+import TauCeti.Algebra.Group.Subgroup.Ker
 
 /-!
 # Semidirect products with a product of groups
@@ -64,25 +65,23 @@ theorem rightHom_comp_piProj (i : ι) : rightHom.comp (piProj φ i) = rightHom :
 
 /-- **The fibre product** over `G` of the semidirect products `N i ⋊ G`: the families of elements
 with a common image in `G`, together with this image. -/
-def piFiberProduct : Subgroup ((∀ i, N i ⋊[φ i] G) × G) where
-  carrier := {x | ∀ i, (x.1 i).right = x.2}
-  one_mem' _ := rfl
-  mul_mem' hx hy i := congrArg₂ (· * ·) (hx i) (hy i)
-  inv_mem' hx i := congrArg (·⁻¹) (hx i)
+def piFiberProduct : Subgroup ((∀ i, N i ⋊[φ i] G) × G) :=
+  ⨅ i, ((rightHom.comp (Pi.evalMonoidHom (fun i ↦ N i ⋊[φ i] G) i)).comp (.fst _ G)).eqLocus
+    (.snd _ G)
 
 @[simp]
 theorem mem_piFiberProduct {x : (∀ i, N i ⋊[φ i] G) × G} :
-    x ∈ piFiberProduct φ ↔ ∀ i, (x.1 i).right = x.2 :=
-  .rfl
+    x ∈ piFiberProduct φ ↔ ∀ i, (x.1 i).right = x.2 := by
+  simp [piFiberProduct, Subgroup.mem_iInf]
 
 /-- **The semidirect product with a product of groups is a fibre product**: an element of
 `(∀ i, N i) ⋊ G` is a family of elements of the groups `N i ⋊ G` with a common image in `G`. -/
 def piEquiv : (∀ i, N i) ⋊[MonoidHom.piMulAut φ] G ≃* piFiberProduct φ where
-  toFun x := ⟨(fun i ↦ piProj φ i x, x.right), fun i ↦ piProj_right φ i x⟩
+  toFun x := ⟨(fun i ↦ piProj φ i x, x.right), (mem_piFiberProduct φ).2 fun i ↦ piProj_right φ i x⟩
   invFun y := ⟨fun i ↦ (y.val.1 i).left, y.val.2⟩
   left_inv x := by ext <;> simp
   right_inv y := Subtype.ext <| Prod.ext (funext fun i ↦ SemidirectProduct.ext (piProj_left ..)
-    ((piProj_right ..).trans (y.property i).symm)) rfl
+    ((piProj_right ..).trans ((mem_piFiberProduct φ).1 y.property i).symm)) rfl
   map_mul' x y := Subtype.ext <| Prod.ext (funext fun i ↦ map_mul (piProj φ i) x y) rfl
 
 @[simp]
@@ -120,7 +119,7 @@ with the same projection `p` to `G` give a homomorphism to `(∀ i, N i) ⋊ G`.
 def piLift (p : Γ →* G) (f : ∀ i, Γ →* N i ⋊[φ i] G) (hf : ∀ i, rightHom.comp (f i) = p) :
     Γ →* (∀ i, N i) ⋊[MonoidHom.piMulAut φ] G :=
   (piEquiv φ).symm.toMonoidHom.comp <| ((MonoidHom.pi f).prod p).codRestrict (piFiberProduct φ)
-    fun γ i ↦ DFunLike.congr_fun (hf i) γ
+    fun γ ↦ (mem_piFiberProduct φ).2 fun i ↦ DFunLike.congr_fun (hf i) γ
 
 section
 

@@ -94,11 +94,10 @@ theorem piAction_iteratedTensorProductMap {H' : ι → CommHopfAlgCat.{max u w} 
 
 /-- An element acts trivially on the product exactly when it acts trivially on every factor. -/
 theorem piAction_apply_eq_one_iff {w : W} : piAction σ w = 1 ↔ ∀ i, σ i w = 1 := by
-  refine ⟨fun h i ↦ Aut.ext <| Iso.ext ?_, fun h ↦ Aut.ext <| Iso.ext ?_⟩
-  · have hi := includeFactor_piAction σ w i
-    rw [h] at hi
-    simpa using congr($hi.symm ≫ projectFactor R H i)
-  · simp [piAction_asIso_hom, h]
+  refine ⟨fun h i ↦ ?_, fun h ↦ Aut.ext <| Iso.ext <| by simp [piAction_asIso_hom, h]⟩
+  have : IsSplitEpi (projectFactor R H i) :=
+    .mk' ⟨includeFactor R H i, includeFactor_projectFactor_self R H i⟩
+  exact TauCeti.CommHopfAlgCat.map_eq_one_of_epi _ (piAction_projectFactor σ w i) h
 
 section Group
 
