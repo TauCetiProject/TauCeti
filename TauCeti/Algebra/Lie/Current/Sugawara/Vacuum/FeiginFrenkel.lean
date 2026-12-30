@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Lie.Current.Sugawara.Vacuum.Center
 public import TauCeti.Algebra.Lie.Current.Sugawara.Vacuum.SpecialLinear
 public import TauCeti.Algebra.Lie.Current.Vacuum.Grading
 public import TauCeti.Algebra.Lie.Current.Vacuum.Symbol
-public import TauCeti.Algebra.Lie.SpecialLinear.GenericMatrix
 public import TauCeti.RingTheory.PowerSeries.EulerTransform
 import TauCeti.Algebra.Lie.Current.Sugawara.Symbol
 import TauCeti.Algebra.Lie.Current.Vacuum.GradedVertexAlgebra
@@ -163,26 +162,6 @@ section SpecialLinear
 open LieAlgebra.SpecialLinear Matrix
 
 attribute [local instance 100] LieRing.ofAssociativeRing
-
-section Symbol
-
-variable {K n : Type*} [Field K] [Fintype n] [DecidableEq n] [Invertible (Fintype.card n : K)]
-
-/-- **The symbols of the higher Segal--Sugawara states of `sl n`**: the state `Sₖ` has as symbol in
-degree `k` the trace of the `k`-th power of the generic trace-zero matrix, evaluated at the origin
-of the arcs of the dual of `sl n`, at every level. -/
-theorem hasVacuumSymbol_traceSugawaraVacuum_slProjection (Φ : LinearMap.BilinForm K (sl n K))
-    (hΦ : Φ.lieInvariant (sl n K)) (hΦs : Φ.IsSymm) (a : K) (k : ℕ) :
-    HasVacuumSymbol Φ hΦ hΦs a k (traceSugawaraVacuum Φ hΦ hΦs a (slProjection K n) k)
-      (jetCoord K ⊤ (genericSlMatrix K n ^ k).trace 0) := by
-  convert hasVacuumSymbol_traceSugawaraVacuum (slProjection K n) k using 2
-  -- The two matrices are transposes of each other.
-  rw [← trace_transpose, transpose_pow]
-  congr 2
-  ext i j : 1
-  rw [transpose_apply, genericSlMatrix_apply, of_apply]
-
-end Symbol
 
 variable {K : Type*} [Field K] [CharZero K] {m : ℕ} [Invertible (Fintype.card (Fin (m + 1)) : K)]
   {Φ : LinearMap.BilinForm K (sl (Fin (m + 1)) K)} {hΦ : Φ.lieInvariant (sl (Fin (m + 1)) K)}
