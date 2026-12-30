@@ -271,7 +271,7 @@ private theorem exists_relativeRealWeilMap
     · refine (congrArg (IsConj τ) ?_).mpr (isConj_one_iff.2 hτ')
       exact (relativeGlobalWeilExtension K L).rightHom_inl _
   · obtain ⟨c, hc⟩ := _root_.NumberField.ComplexEmbedding.exists_comp_symm_eq_of_comp_eq
-      (k := K) τ (conjugate τ) (RingHom.ext fun x ↦ (DFunLike.congr_fun hτ x).symm)
+      (k := K) τ (conjugate τ) (RingHom.ext fun x ↦ by simpa using (RingHom.congr_fun hτ x).symm)
     replace hc : IsConj τ c.symm := hc.symm
     obtain ⟨x, hx, hsq⟩ := exists_rightHom_eq_and_sq_eq hc fun h ↦
       hτ' (isConj_one_iff.1 (h ▸ hc))
@@ -427,7 +427,7 @@ theorem exists_relativeRealWeilMap_eq_conj {τ' : L →+* ℂ}
   obtain ⟨y, rfl⟩ := S.rightHom_surjective g
   by_cases hτ' : ComplexEmbedding.IsReal τ
   · have hτ'' : ComplexEmbedding.IsReal (τ.comp ((S.rightHom y).symm : L →+* L)) :=
-      RingHom.ext fun x ↦ DFunLike.congr_fun hτ' _
+      hτ'.comp _
     refine ⟨y, rfl, fun x ↦ ?_⟩
     rw [relativeRealWeilMap_of_isReal _ hτ'', relativeRealWeilMap_of_isReal _ hτ',
       ← (inducesAction_relativeGlobalWeilExtension K L).inl_smul, smul_realIdeleClassMap, smul_mk]
@@ -473,8 +473,8 @@ theorem transfer_relativeRealWeilMap (x : WeilGroupReal) :
       S.inl (realIdeleClassMap (mk τ) (-1)) := relativeRealWeilMap_j_pow hτ
     have hout : Function.Bijective fun g : Gal(L/K) ⧸ Subgroup.zpowers (S.rightHom
         (relativeRealWeilMap hτ j)) ↦ (g.out : Gal(L/K) ⧸ Subgroup.zpowers (S.rightHom
-        (relativeRealWeilMap hτ j))) :=
-      Subgroup.mk_mulEquiv_out_bijective (MulEquiv.refl _) fun _ ↦ Iff.rfl
+        (relativeRealWeilMap hτ j))) := by
+      simpa only [QuotientGroup.out_eq', Function.id_def] using Function.bijective_id
     have htr := InducesAction.transfer_eq_prod_smul_of_pow_eq (M := IdeleClassGroup (𝓞 L) L)
       (S := S) (e := relativeRealWeilMap hτ j) (a := realIdeleClassMap (mk τ) (-1))
       (inducesAction_relativeGlobalWeilExtension K L)
@@ -511,16 +511,18 @@ private theorem relativeGlobalWeilTransition_relativeRealWeilMap_j_of_isReal {τ
   have : IsGalois L M := IsGalois.tower_top_of_isGalois K L M
   let q : Gal(M/K) →* Gal(L/K) := AlgEquiv.restrictNormalHom L
   let e : q.ker ≃* Gal(M/L) := q.kerEquivOfRestrictNormalHom (L := L) (M := M)
-    (MulEquiv.refl Gal(M/K)) (MonoidHom.id _) Function.injective_id fun _ ↦ rfl
-  have he (g : q.ker) : (e g).restrictScalars K = g :=
-    MonoidHom.restrictScalars_kerEquivOfRestrictNormalHom _ _ _ _ _ g
+    (MulEquiv.refl Gal(M/K)) (MonoidHom.id _) Function.injective_id fun _ ↦ by
+      rw [MonoidHom.id_apply, MulEquiv.refl_apply]
+  have he (g : q.ker) : (e g).restrictScalars K = g := by
+    rw [MonoidHom.restrictScalars_kerEquivOfRestrictNormalHom, MulEquiv.refl_apply]
   have hc := isConj_rightHom_relativeRealWeilMap_j hτ
   -- The complex conjugation of `τ` fixes `L`, so the image of `j` lies over `Gal(M/L)`, and the
   -- transition map is given there by the transfer.
   have hker : S.rightHom (relativeRealWeilMap hτ j) ∈ q.ker := by
     refine MonoidHom.mem_ker.2 (AlgEquiv.ext fun y ↦ (algebraMap L M).injective (τ.injective ?_))
-    exact (congrArg τ (AlgEquiv.restrictNormal_commutes _ L y)).trans
-      ((hc.eq _).trans (DFunLike.congr_fun hτL y))
+    rw [AlgEquiv.restrictNormalHom_apply_eq_restrictNormal, AlgEquiv.restrictNormal_commutes, hc.eq,
+      AlgEquiv.one_apply]
+    simpa using RingHom.congr_fun hτL y
   let x : q.ker.comap S.rightHom := ⟨relativeRealWeilMap hτ j, hker⟩
   refine ((isTransferHom_relativeGlobalWeilTransition K L M).apply_eq_inl_iff
     (ideleClassExtension_injective L M) x _).2 ?_
@@ -535,8 +537,8 @@ private theorem relativeGlobalWeilTransition_relativeRealWeilMap_j_of_isReal {τ
       exact relativeRealWeilMap_j_pow hτ
   have := Fintype.ofFinite (q.ker ⧸ Subgroup.zpowers c)
   have hout : Function.Bijective fun g : q.ker ⧸ Subgroup.zpowers c ↦
-      (g.out : q.ker ⧸ Subgroup.zpowers c) :=
-    Subgroup.mk_mulEquiv_out_bijective (MulEquiv.refl _) fun _ ↦ Iff.rfl
+      (g.out : q.ker ⧸ Subgroup.zpowers c) := by
+    simpa only [QuotientGroup.out_eq', Function.id_def] using Function.bijective_id
   rw [InducesAction.transfer_eq_prod_smul_of_pow_eq (M := IdeleClassGroup (𝓞 M) M)
       (GroupExtension.InducesAction.restrict (M := IdeleClassGroup (𝓞 M) M) hS q.ker) hx _ hout,
     ← comap_mk, ideleClassExtension_realIdeleClassMap_eq_prod_smul (mk τ)

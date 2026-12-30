@@ -154,7 +154,7 @@ theorem complexIdeleClassMap_inj {τ τ' : K →+* ℂ} :
     let two : ℂˣ := Units.mk0 2 two_ne_zero
     have h1 : complexNorm (mk τ) τ two = 1 :=
       IdeleClassGroup.eq_one_of_ofCompletion_eq_ofCompletion (RingOfIntegers.not_isField K) hne
-        (DFunLike.congr_fun h two)
+        (by rw [← complexIdeleClassMap_apply rfl, ← complexIdeleClassMap_apply rfl, h])
     have h2 : extensionEmbeddingOf (mk τ) τ (complexNorm (mk τ) τ two : (mk τ).Completion) = 1 := by
       rw [h1, Units.val_one, map_one]
     rcases (mk τ).isReal_or_isComplex with hv | hv
