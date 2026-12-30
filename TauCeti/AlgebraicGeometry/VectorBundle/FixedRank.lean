@@ -40,7 +40,10 @@ morphisms; it only changes which equivalent rank-one condition is bundled with t
   groupoids of fixed-rank sheaves are those of the underlying sheaves
   (`FixedRank.comp_pullback_core_map_eq_iff`);
 * `FiniteLocallyFreeSheaf.pullbackFixedRank`: the pullback of a finite locally free sheaf along a
-  morphism into the locus where it has rank `r`, as a sheaf of fixed rank `r`;
+  morphism into the locus where it has rank `r`, as a sheaf of fixed rank `r`, with the pullbacks
+  `FiniteLocallyFreeSheaf.pullbackFixedRankMap` and `FiniteLocallyFreeSheaf.pullbackFixedRankIso`
+  of morphisms and isomorphisms between sheaves of rank `r` there, which respect identities and
+  composition;
 * `FiniteLocallyFreeSheaf.FixedRank.twist`: the twist `E ⊗ L` of a fixed-rank sheaf by an
   invertible sheaf, with its isomorphisms `FixedRank.twistCongr`, `FixedRank.twistTrivialIso` and
   `FixedRank.twistTensorProductIso`;
@@ -579,6 +582,82 @@ along `f`. -/
 theorem pullbackFixedRank_obj {Y : Scheme.{u}} (f : X ⟶ Y) (E : FiniteLocallyFreeSheaf Y)
     {r : ℕ} (hE : ∀ x, E.rank (f x) = r) : (pullbackFixedRank f E hE).obj = (pullback f).obj E :=
   ObjectProperty.FullSubcategory.ext (pullback_obj_obj f E).symm
+
+/-- The pullback of a morphism `φ : E ⟶ F` of finite locally free sheaves along `f : X ⟶ Y`, when
+both `E` and `F` have rank `r` at every point of the image of `f`, as a morphism of the fixed-rank
+pullbacks `pullbackFixedRank`. Its underlying morphism is the module pullback of `φ`
+(`pullbackFixedRankMap_hom_hom`). -/
+def pullbackFixedRankMap {Y : Scheme.{u}} (f : X ⟶ Y) {E F : FiniteLocallyFreeSheaf Y}
+    (φ : E ⟶ F) {r : ℕ} (hE : ∀ x, E.rank (f x) = r) (hF : ∀ x, F.rank (f x) = r) :
+    pullbackFixedRank f E hE ⟶ pullbackFixedRank f F hF :=
+  ObjectProperty.homMk (ObjectProperty.homMk ((Scheme.Modules.pullback f).map φ.hom))
+
+/-- The underlying morphism of `pullbackFixedRankMap f φ hE hF` is the module pullback of `φ`. -/
+@[simp]
+theorem pullbackFixedRankMap_hom_hom {Y : Scheme.{u}} (f : X ⟶ Y) {E F : FiniteLocallyFreeSheaf Y}
+    (φ : E ⟶ F) {r : ℕ} (hE : ∀ x, E.rank (f x) = r) (hF : ∀ x, F.rank (f x) = r) :
+    (pullbackFixedRankMap f φ hE hF).hom.hom = (Scheme.Modules.pullback f).map φ.hom :=
+  (rfl)
+
+/-- The fixed-rank pullback of an identity morphism is the identity. -/
+@[simp]
+theorem pullbackFixedRankMap_id {Y : Scheme.{u}} (f : X ⟶ Y) (E : FiniteLocallyFreeSheaf Y) {r : ℕ}
+    (hE : ∀ x, E.rank (f x) = r) : pullbackFixedRankMap f (𝟙 E) hE hE = 𝟙 _ := by
+  ext1
+  ext1
+  rw [pullbackFixedRankMap_hom_hom]
+  exact (Scheme.Modules.pullback f).map_id E.obj
+
+/-- The fixed-rank pullback of a composite is the composite of the fixed-rank pullbacks. -/
+@[reassoc]
+theorem pullbackFixedRankMap_comp {Y : Scheme.{u}} (f : X ⟶ Y) {E F G : FiniteLocallyFreeSheaf Y}
+    (φ : E ⟶ F) (ψ : F ⟶ G) {r : ℕ} (hE : ∀ x, E.rank (f x) = r) (hF : ∀ x, F.rank (f x) = r)
+    (hG : ∀ x, G.rank (f x) = r) :
+    pullbackFixedRankMap f (φ ≫ ψ) hE hG =
+      pullbackFixedRankMap f φ hE hF ≫ pullbackFixedRankMap f ψ hF hG := by
+  ext1
+  ext1
+  simp only [ObjectProperty.FullSubcategory.comp_hom, pullbackFixedRankMap_hom_hom]
+  exact (Scheme.Modules.pullback f).map_comp φ.hom ψ.hom
+
+/-- The pullback of an isomorphism `e : E ≅ F` of finite locally free sheaves along `f : X ⟶ Y`,
+when both `E` and `F` have rank `r` at every point of the image of `f`, as an isomorphism of the
+fixed-rank pullbacks `pullbackFixedRank`. -/
+def pullbackFixedRankIso {Y : Scheme.{u}} (f : X ⟶ Y) {E F : FiniteLocallyFreeSheaf Y}
+    (e : E ≅ F) {r : ℕ} (hE : ∀ x, E.rank (f x) = r) (hF : ∀ x, F.rank (f x) = r) :
+    pullbackFixedRank f E hE ≅ pullbackFixedRank f F hF :=
+  ObjectProperty.isoMk _ (ObjectProperty.isoMk _
+    ((Scheme.Modules.pullback f).mapIso ((Scheme.Modules.isFiniteLocallyFree Y).ι.mapIso e)))
+
+/-- The forward morphism of `pullbackFixedRankIso f e hE hF` is the pullback of `e.hom`. -/
+@[simp]
+theorem pullbackFixedRankIso_hom {Y : Scheme.{u}} (f : X ⟶ Y) {E F : FiniteLocallyFreeSheaf Y}
+    (e : E ≅ F) {r : ℕ} (hE : ∀ x, E.rank (f x) = r) (hF : ∀ x, F.rank (f x) = r) :
+    (pullbackFixedRankIso f e hE hF).hom = pullbackFixedRankMap f e.hom hE hF :=
+  (rfl)
+
+/-- The inverse of `pullbackFixedRankIso f e hE hF` is the pullback of `e.inv`. -/
+@[simp]
+theorem pullbackFixedRankIso_inv {Y : Scheme.{u}} (f : X ⟶ Y) {E F : FiniteLocallyFreeSheaf Y}
+    (e : E ≅ F) {r : ℕ} (hE : ∀ x, E.rank (f x) = r) (hF : ∀ x, F.rank (f x) = r) :
+    (pullbackFixedRankIso f e hE hF).inv = pullbackFixedRankMap f e.inv hF hE :=
+  (rfl)
+
+/-- The fixed-rank pullback of an identity isomorphism is the identity. -/
+@[simp]
+theorem pullbackFixedRankIso_refl {Y : Scheme.{u}} (f : X ⟶ Y) (E : FiniteLocallyFreeSheaf Y)
+    {r : ℕ} (hE : ∀ x, E.rank (f x) = r) :
+    pullbackFixedRankIso f (Iso.refl E) hE hE = Iso.refl _ :=
+  Iso.ext <| by simp
+
+/-- The fixed-rank pullback of a composite isomorphism is the composite of the fixed-rank
+pullbacks. -/
+theorem pullbackFixedRankIso_trans {Y : Scheme.{u}} (f : X ⟶ Y) {E F G : FiniteLocallyFreeSheaf Y}
+    (e : E ≅ F) (e' : F ≅ G) {r : ℕ} (hE : ∀ x, E.rank (f x) = r) (hF : ∀ x, F.rank (f x) = r)
+    (hG : ∀ x, G.rank (f x) = r) :
+    pullbackFixedRankIso f (e ≪≫ e') hE hG =
+      pullbackFixedRankIso f e hE hF ≪≫ pullbackFixedRankIso f e' hF hG :=
+  Iso.ext <| by simp [← pullbackFixedRankMap_comp]
 
 end FiniteLocallyFreeSheaf
 
