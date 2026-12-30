@@ -44,6 +44,7 @@ specializations of the negative-binomial ones.
   exact moment-generating domain and moment-generating function.
 * `integrable_pow_geometricMeasure_iff` and `pgf_geometricMeasure` give the exact
   probability-generating domain and probability-generating function on the native carrier.
+  `lintegral_pow_geometricMeasure` is the generating function in `ℝ≥0∞`, at every point.
 * `charFun_map_cast_geometricMeasure` computes its characteristic function.
 * `geometricMeasure_real_Iic`, `geometricMeasure_real_Iio` and `geometricMeasure_memoryless` give
   the cumulative masses up to and strictly below a count, and the division-free memoryless
@@ -202,6 +203,16 @@ theorem geometricMeasure_singleton_eq_ofReal_mul_pow (hp : p ≠ 0) (k : ℕ) :
   have hq : 0 ≤ 1 - (p : ℝ) := sub_nonneg.2 p.property.2
   rw [geometricMeasure_singleton hp, ENNReal.ofReal_mul (pow_nonneg hq k), ENNReal.ofReal_pow hq,
     mul_comm]
+
+/-- The generating function of a geometric failure count in `ℝ≥0∞`, at every `r`. It is infinite
+exactly when `r * (1 - p) ≥ 1`, where the difference below is truncated to `0`. -/
+theorem lintegral_pow_geometricMeasure (hp : p ≠ 0) (r : ℝ≥0∞) :
+    ∫⁻ n, r ^ n ∂geometricMeasure p =
+      ENNReal.ofReal p * (1 - r * ENNReal.ofReal (1 - (p : ℝ)))⁻¹ := by
+  rw [lintegral_countable']
+  simp_rw [geometricMeasure_singleton_eq_ofReal_mul_pow hp, mul_left_comm _ (ENNReal.ofReal p),
+    ← mul_pow]
+  rw [ENNReal.tsum_mul_left, ENNReal.tsum_geometric]
 
 /-- At a parameter other than `0` and `1`, no number has full mass under the geometric law. At the
 parameters `0` and `1` the law is the Dirac mass at `0`. -/
