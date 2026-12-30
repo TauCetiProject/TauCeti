@@ -299,25 +299,20 @@ theorem exists_decompositionGroup_eq_map_conj_range_absoluteGaloisGroup_map
       (Field.absoluteGaloisGroup.map (algebraMap K (v.adicCompletion K)) :
         Field.absoluteGaloisGroup (v.adicCompletion K) →* _).range.map
           (MulAut.conj a).toMonoidHom := by
-  have : Fact (ringChar (𝓞 K ⧸ v.asIdeal)).Prime := ⟨CharP.prime_ringChar _⟩
-  obtain ⟨e, he, hv⟩ := ValuationSubring.exists_padicEmbedding_of_liesOver v Q
-  rw [← hv]
-  obtain ⟨a, ha⟩ := exists_absoluteGaloisGroup_map_eq_conj (algebraMap K _)
-    (toAlgebraicClosureAdicCompletion K e).toRingHom
-    (fun c ↦ ((toAlgebraicClosureAdicCompletion K e).commutes c).trans
-      (IsScalarTower.algebraMap_apply K _ _ c))
-    (fun σ ↦ (absoluteGaloisGroupEquivDecompositionSubgroup K e σ).val)
-    (toAlgebraicClosureAdicCompletion_absoluteGaloisGroupEquivDecompositionSubgroup_apply K e)
-  -- `a` compares the embedding of `K^alg` that Mathlib chooses with the one that induces `Q`.
-  have hcancel (x : Field.absoluteGaloisGroup K) : MulAut.conj a (a⁻¹ * x * a) = x := by
+  obtain ⟨τ, hD, -⟩ := v.exists_range_decompositionMap_eq Q
+  obtain ⟨φ, a, hφ, ha⟩ := exists_conj_absoluteGaloisGroupMap τ
+  -- `φ` is the decomposition map along `τ`, and `a` compares it with Mathlib's map.
+  have hmap (σ : Field.absoluteGaloisGroup (v.adicCompletion K)) :
+      MulAut.conj a (Field.absoluteGaloisGroup.map (algebraMap K (v.adicCompletion K)) σ) =
+        v.decompositionMap τ (absoluteGaloisGroupRestrictEquiv _ σ) := by
+    rw [ha, ← (absoluteGaloisGroupRestrictEquiv K).injective ((hφ σ).trans
+      (v.absoluteGaloisGroupRestrictEquiv_decompositionMap τ _).symm)]
     simp [mul_assoc]
-  have hconj σ := (congrArg (MulAut.conj a) (ha σ)).trans (hcancel _)
-  refine ⟨a, SetLike.ext fun g ↦ ?_⟩
-  rw [decompositionGroup_eq_decompositionSubgroup, ← he]
-  refine ⟨fun hg ↦ ?_, ?_⟩
-  · obtain ⟨σ, hσ⟩ := (absoluteGaloisGroupEquivDecompositionSubgroup K e).surjective ⟨g, hg⟩
-    exact Subgroup.mem_map.2 ⟨_, ⟨σ, rfl⟩, (hconj σ).trans (congrArg Subtype.val hσ)⟩
+  refine ⟨a, hD.symm.trans (SetLike.ext fun g ↦ ⟨?_, ?_⟩)⟩
+  · rintro ⟨σ, rfl⟩
+    obtain ⟨σ, rfl⟩ := (absoluteGaloisGroupRestrictEquiv _).surjective σ
+    exact Subgroup.mem_map.2 ⟨_, ⟨σ, rfl⟩, hmap σ⟩
   · rintro ⟨_, ⟨σ, rfl⟩, rfl⟩
-    exact (hconj σ).symm ▸ (absoluteGaloisGroupEquivDecompositionSubgroup K e σ).property
+    exact ⟨_, (hmap σ).symm⟩
 
 end IsDedekindDomain.HeightOneSpectrum

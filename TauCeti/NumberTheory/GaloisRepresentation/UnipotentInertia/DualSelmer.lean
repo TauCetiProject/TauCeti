@@ -18,7 +18,8 @@ import TauCeti.RepresentationTheory.Homological.ContCohomology.Conjugation.Basic
 Let `F` be a number field containing a primitive `p`-th root of unity `ζ`, let `k` be a commutative
 `ℤ/p`-algebra, let `ρbar : G_F →* GL₂(k)` be a homomorphism, and let `M` be a finite discrete
 `G_F`-module identified with `ad⁰ ρbar` by `ψ`. As `μ_p ⊂ F`, the trace form gives an equivariant
-map from `M` to its Tate dual `M(1) = Hom(M, μ_p)` (`TauCeti.adZeroKummerDual`).
+map from `M` to its Tate dual `M(1) = Hom(M, μ_p)` (`TauCeti.adZeroKummerDual`). This map and the
+localization of classes through it are available for `ρbar` with values in `GLₙ(k)`.
 
 Let `v` be a finite place of `F` and `j : Fˢ →ₐ[F] F_vˢ` an embedding, giving a decomposition map
 `G_{F_v} → G_F` (`IsDedekindDomain.HeightOneSpectrum.decompositionMap`), along which homomorphisms
@@ -77,9 +78,12 @@ variable {F : Type} [Field F] [NumberField F]
 
 namespace IsDedekindDomain.HeightOneSpectrum
 
-variable {k : Type*} [CommRing k] {ρbar : Field.absoluteGaloisGroup F →* GL (Fin 2) k} {M : Type}
+section Localization
+
+variable {k n : Type*} [CommRing k] [Fintype n] [DecidableEq n]
+  {ρbar : Field.absoluteGaloisGroup F →* GL n k} {M : Type}
   [AddCommGroup M] [Module k M] [DistribMulAction (Field.absoluteGaloisGroup F) M]
-  {ψ : M ≃ₗ[k] LinearMap.ker (traceLinearMap (Fin 2) k k)}
+  {ψ : M ≃ₗ[k] LinearMap.ker (traceLinearMap n k k)}
   (v : HeightOneSpectrum (𝓞 F))
   (j : SeparableClosure F →ₐ[F] SeparableClosure (v.adicCompletion F))
 
@@ -154,6 +158,21 @@ theorem kummerDualLocalization_smul (a : k) (x : H1 (Field.absoluteGaloisGroup F
   rw [kummerDualLocalization_apply, kummerDualLocalization_apply]
   exact explicitMap1_smul_eq_explicitCoeff1 _ _ _ _ _ (fun m ↦ adZeroKummerDual_smul _ _ a m) x
 
+end Localization
+
+section Condition
+
+variable {k : Type*} [CommRing k] {ρbar : Field.absoluteGaloisGroup F →* GL (Fin 2) k} {M : Type}
+  [AddCommGroup M] [Module k M] [DistribMulAction (Field.absoluteGaloisGroup F) M]
+  {ψ : M ≃ₗ[k] LinearMap.ker (traceLinearMap (Fin 2) k k)}
+  [TopologicalSpace M] [ContinuousSMul (Field.absoluteGaloisGroup F) M]
+  [SMulCommClass (Field.absoluteGaloisGroup F) k M] [DiscreteTopology M] [Finite M]
+  [ContinuousConstSMul k M] {p : ℕ} [NeZero p] [Algebra (ZMod p) k]
+  (v : HeightOneSpectrum (𝓞 F))
+  (j : SeparableClosure F →ₐ[F] SeparableClosure (v.adicCompletion F))
+  (hψ : ∀ (g : Field.absoluteGaloisGroup F) (m : M), ψ (g • m) = adZeroRepresentation ρbar g (ψ m))
+  {ζ : F} (hζ : IsPrimitiveRoot ζ p)
+
 /-- **The dual unipotent-inertia condition on global classes.** The classes of `H¹(G_F, M)`, for
 `M ≅ ad⁰ ρbar` and `μ_p ⊂ F`, whose localization in `H¹(F_v, Hom(M, μ_p))` along `j`
 (`kummerDualLocalization`) lies in the annihilator `L_v^⊥` of the unipotent-inertia tangent space
@@ -220,6 +239,8 @@ theorem globalUnipotentInertiaDualH1_eq_of_embedding
   -- The trace form is invariant under `ad⁰ ρbar`.
   simp [-adZeroTraceDual_apply, InternalHom.toAddMonoidHom_precomp, hψ,
     adZeroTraceDual_adZeroRepresentation]
+
+end Condition
 
 end IsDedekindDomain.HeightOneSpectrum
 
