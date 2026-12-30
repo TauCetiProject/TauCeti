@@ -37,6 +37,10 @@ the roots at a vector.
 
 ## Main results
 
+* `TauCeti.BruhatTits.Valuation.reflectionSet_neg`,
+  `TauCeti.BruhatTits.Valuation.conjAct_smul_reflectionSet` and
+  `TauCeti.BruhatTits.Valuation.reflectionSet_shift`: the sets `M (a, k)` for the root `-a`, under
+  conjugation by `N`, and for the valuation `φ + v`.
 * `TauCeti.BruhatTits.Valuation.smul_eq_shift_of_mem_reflectionSet`: `m • φ = φ - k a^∨` for
   `m ∈ M (a, k)`.
 * `TauCeti.BruhatTits.Valuation.equipollent_iff_forall_exists_add`: two valuations are equipollent
@@ -103,6 +107,25 @@ theorem inv_mem_reflectionSet (hm : m ∈ φ.reflectionSet i k) : m⁻¹ ∈ φ.
 theorem inv_mem_reflectionSet_iff : m⁻¹ ∈ φ.reflectionSet i k ↔ m ∈ φ.reflectionSet i k :=
   ⟨fun h ↦ inv_inv m ▸ inv_mem_reflectionSet h, inv_mem_reflectionSet⟩
 
+variable (φ) in
+/-- The roots `a` and `-a` have the same reflection elements: `M (-a, k) = M (a, -k)`. -/
+@[simp]
+theorem reflectionSet_neg (i : ι) (k : ℝ) :
+    φ.reflectionSet (P.reflectionPerm i i) k = φ.reflectionSet i (-k) := by
+  have hle (i : ι) (k : ℝ) : φ.reflectionSet i k ⊆ φ.reflectionSet (P.reflectionPerm i i) (-k) := by
+    rintro _ ⟨hm, u, u', u'', rfl, hu⟩
+    have hmem {g : G} (hg : g ∈ D.U i) :
+        g ∈ D.U (P.reflectionPerm (P.reflectionPerm i i) (P.reflectionPerm i i)) := by
+      rwa [P.reflectionPerm_reflectionPerm_self]
+    -- With `m = u' u u''`, also `m = (m u'' m⁻¹) u' u`.
+    refine ⟨by rwa [D.reflectionCoset_reflectionPerm_self], u',
+      ⟨_, hmem (D.mul_mul_inv_mem_U_of_mem_reflectionCoset hm u''.property)⟩,
+      ⟨u, hmem u.property⟩, by group, ?_⟩
+    rw [φ.apply_reflectionPerm_left_eq_neg_of_mul_mul_mem_reflectionCoset i u u' u'' hm, hu,
+      WithTop.LinearOrderedAddCommGroup.coe_neg]
+  refine subset_antisymm ?_ (by simpa using hle i (-k))
+  simpa only [P.reflectionPerm_reflectionPerm_self] using hle (P.reflectionPerm i i) k
+
 /-- If `2 a` is a root, then `M (2 a, 2 k) ⊆ M (a, k)`. -/
 theorem reflectionSet_two_mul_subset {j : ι} (h : P.root j = (2 : R) • P.root i) (k : ℝ) :
     φ.reflectionSet j (2 * k) ⊆ φ.reflectionSet i k := by
@@ -120,10 +143,46 @@ theorem reflectionSet_two_mul_subset {j : ι} (h : P.root j = (2 : R) • P.root
     norm_cast at hu ⊢
     linarith
 
+/-- Conjugation by `n ∈ N` carries the set `M (a, k)` of `φ` onto the set `M (ν(n) a, k)` of
+`n • φ`. -/
+@[simp]
+theorem conjAct_smul_reflectionSet [Finite ι] [P.IsCrystallographic] (n : D.weylNormalizer)
+    (φ : Valuation D) (i : ι) (k : ℝ) :
+    ConjAct.toConjAct (n : G) • φ.reflectionSet i k =
+      (n • φ).reflectionSet (P.weylGroupToPerm (D.weylGroupHom n) i) k := by
+  have hle (n : D.weylNormalizer) (φ : Valuation D) (i : ι) :
+      ConjAct.toConjAct (n : G) • φ.reflectionSet i k ⊆
+        (n • φ).reflectionSet (P.weylGroupToPerm (D.weylGroupHom n) i) k := by
+    rintro _ ⟨_, ⟨hm, u, u', u'', rfl, hu⟩, rfl⟩
+    have hneg (v : D.U (P.reflectionPerm i i)) : (n : G) * v * (n : G)⁻¹ ∈
+        D.U (P.reflectionPerm (P.weylGroupToPerm (D.weylGroupHom n) i)
+          (P.weylGroupToPerm (D.weylGroupHom n) i)) := by
+      rw [← P.weylGroupToPerm_reflectionPerm_self]
+      exact D.mul_mul_inv_mem_U_weylGroupHom n v.property
+    refine ⟨D.conj_smul_reflectionCoset_weylGroupHom n i ▸ smul_mem_smul_set hm,
+      D.conjEquiv n i u, ⟨_, hneg u'⟩, ⟨_, hneg u''⟩, ?_, by rw [smul_apply_conjEquiv, hu]⟩
+    simp only [ConjAct.toConjAct_smul, D.coe_conjEquiv_apply]
+    group
+  refine (hle n φ i).antisymm (subset_smul_set_iff.mpr ?_)
+  simpa using hle n⁻¹ (n • φ) (P.weylGroupToPerm (D.weylGroupHom n) i)
+
 end Field
 
 variable [Module ℝ M] [Module ℝ N] {P : RootPairing ι ℝ M N} {D : RootDatum P G} {φ : Valuation D}
   {i j : ι} {k : ℝ} {m : G}
+
+/-- Shifting the valuation by `v` subtracts `a(v)` from the value in the set `M (a, k)`. -/
+@[simp]
+theorem reflectionSet_shift (v : N) (k : ℝ) :
+    (φ.shift v).reflectionSet i k = φ.reflectionSet i (k - P.root' i v) := by
+  ext m
+  have h (u : D.U i) : φ.shift v i u = k ↔ φ i u = (k - P.root' i v : ℝ) := by
+    rw [shift_apply]
+    generalize φ.toFun i u = x
+    cases x with
+    | top => exact iff_of_false (by rw [top_add]; exact WithTop.top_ne_coe) WithTop.top_ne_coe
+    | coe x => norm_cast; exact eq_sub_iff_add_eq.symm
+  simp only [mem_reflectionSet_iff, h]
 
 /-! ### The action of a reflection element -/
 
@@ -305,14 +364,6 @@ private theorem conjAct_smul_filtration_of_isIndivisible (hi : P.IsIndivisible i
       exact hpos l
     · exact conjAct_smul_filtration_of_root_eq_two_smul hm.1 h hpos l
 
-omit [Finite ι] [P.IsCrystallographic] in
-variable (P) in
-/-- The value of the root `s_a b` at `-r a^∨` is `r ⟨b, a^∨⟩`. -/
-private theorem root'_reflectionPerm_neg_smul_coroot (i j : ι) (r : ℝ) :
-    P.root' (P.reflectionPerm i j) (-(r • P.coroot i)) = r * P.pairing j i := by
-  simp only [map_neg, map_smul, P.root'_coroot_eq_pairing, P.pairing_reflectionPerm_left,
-    smul_eq_mul, mul_neg, neg_neg]
-
 /-- **Reflections act by shifts**, [Bruhat–Tits I], 6.2.7: an element `m ∈ M (a, k)`
 carries the valuation `φ` to `φ - k a^∨`. -/
 theorem smul_eq_shift_of_mem_reflectionSet {m : D.weylNormalizer}
@@ -332,7 +383,8 @@ theorem smul_eq_shift_of_mem_reflectionSet {m : D.weylNormalizer}
   obtain ⟨j, rfl⟩ := (P.weylGroupToPerm (D.weylGroupHom m)).surjective j
   rw [← conjAct_smul_filtration, conjAct_smul_filtration_of_isIndivisible he hme,
     D.weylGroupHom_eq_ofIdx_of_mem_reflectionCoset m hme.1, P.weylGroupToPerm_ofIdx_apply,
-    filtration_shift, root'_reflectionPerm_neg_smul_coroot]
+    filtration_shift]
+  simp
 
 /-! ### Equipollence -/
 
@@ -354,7 +406,8 @@ private theorem apply_reflectionPerm_eq_sub {ψ : Valuation D} {c : ι → ℝ}
     rw [D.weylGroupHom_eq_ofIdx_of_mem_reflectionCoset n hm.1, P.weylGroupToPerm_ofIdx_apply]
   have hroot (r : ℝ) : P.root' (P.weylGroupToPerm (D.weylGroupHom n) j) (-(r • P.coroot i)) =
       r * P.pairing j i := by
-    rw [hj, root'_reflectionPerm_neg_smul_coroot]
+    rw [hj]
+    simp
   have h₁ := smul_apply_conjEquiv n φ j g
   have h₂ := smul_apply_conjEquiv n ψ j g
   rw [smul_eq_shift_of_mem_reflectionSet (m := n) hm, shift_apply, hroot, hg] at h₁

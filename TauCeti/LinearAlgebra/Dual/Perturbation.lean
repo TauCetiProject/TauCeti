@@ -18,7 +18,7 @@ import TauCeti.LinearAlgebra.Dual.Lemmas
 
 Over a linearly ordered field, a covector can be moved off the hyperplanes orthogonal to finitely
 many nonzero vectors without changing its sign at the vectors where it does not vanish
-(`TauCeti.exists_dual_forall_ne_zero_and_forall_pos`).
+(`Module.Dual.exists_forall_ne_zero_and_forall_pos`).
 
 Fix a chamber in a finite family of finite bases over a linearly ordered field.
 Using `TauCeti.exists_forall_pos_and_forall_notMem`, we can start a line in the
@@ -32,17 +32,15 @@ public section
 
 open Finset Module Module.Basis
 
-namespace TauCeti
-
 /-- A covector `f` can be changed to one which vanishes at no member of a finite family of nonzero
 vectors, without changing its sign at the members where it does not vanish. -/
-theorem exists_dual_forall_ne_zero_and_forall_pos {ι K M : Type*} [Finite ι] [Field K]
+theorem Module.Dual.exists_forall_ne_zero_and_forall_pos {ι K M : Type*} [Finite ι] [Field K]
     [LinearOrder K] [IsStrictOrderedRing K] [AddCommGroup M] [Module K M] (f : Dual K M) {v : ι → M}
     (hv : ∀ i, v i ≠ 0) :
     ∃ g : Dual K M, (∀ i, g (v i) ≠ 0) ∧ (∀ i, 0 < f (v i) → 0 < g (v i)) ∧
       ∀ i, f (v i) < 0 → g (v i) < 0 := by
   obtain ⟨h, hh⟩ := exists_dual_forall_apply_ne_zero (K := K) v hv
-  obtain ⟨t, -, ht⟩ := exists_pos_forall_pos_add_mul
+  obtain ⟨t, -, ht⟩ := TauCeti.exists_pos_forall_pos_add_mul
     (Sum.elim (fun i ↦ f (v i)) fun i ↦ -f (v i)) (Sum.elim (fun i ↦ h (v i)) fun i ↦ -h (v i))
   have hpos (i : ι) (hi : 0 < f (v i) ∨ f (v i) = 0 ∧ 0 < h (v i)) : 0 < (f + t • h) (v i) := by
     simpa using ht (.inl i) hi
@@ -58,6 +56,8 @@ theorem exists_dual_forall_ne_zero_and_forall_pos {ι K M : Type*} [Finite ι] [
     · exact (hneg i (.inr ⟨hi, hi'⟩)).ne
     · exact (hpos i (.inr ⟨hi, hi'⟩)).ne'
   · exact (hpos i (.inl hi)).ne'
+
+namespace TauCeti
 
 variable {P K M : Type*} {ι : P → Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
   [AddCommGroup M] [Module K M] (b : ∀ p, Basis (ι p) K M) [Finite P] [∀ p, Finite (ι p)]

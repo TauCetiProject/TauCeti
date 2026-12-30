@@ -31,7 +31,8 @@ the coroot space says that each `z ∈ T` shifts `φ` by the image of `z`.
 
 * `TauCeti.BruhatTits.Valuation.smul_apply_conjEquiv`: the characterization of `n • φ` above.
 * `TauCeti.BruhatTits.Valuation.conjAct_smul_filtration`: conjugation by `n` carries the
-  filtration of `φ` to the filtration of `n • φ`.
+  filtration of `φ` to the filtration of `n • φ`; `conjAct_smul_filtrationGT` is the same for the
+  strict filtration.
 * `TauCeti.BruhatTits.Valuation.smul_shift`: the action on the shifts of a valuation.
 * `TauCeti.BruhatTits.Valuation.isCompatible_iff_smul_eq_shift`: `φ` is compatible with
   a map `μ` from `T` to the coroot space if and only if `z • φ = φ + μ z` for every `z ∈ T`.
@@ -171,6 +172,7 @@ noncomputable instance : MulAction D.weylNormalizer (Valuation D) where
 
 /-- Conjugation by `n ∈ N` carries the filtration subgroup `U (a, k)` of `φ` onto the filtration
 subgroup `U (ν(n) a, k)` of `n • φ`. -/
+@[simp]
 theorem conjAct_smul_filtration (n : D.weylNormalizer) (φ : Valuation D) (i : ι) (k : ℝ) :
     ConjAct.toConjAct (n : G) • φ.filtration i k =
       (n • φ).filtration (P.weylGroupToPerm (D.weylGroupHom n) i) k := by
@@ -187,6 +189,16 @@ theorem conjAct_smul_filtration (n : D.weylNormalizer) (φ : Valuation D) (i : �
     obtain rfl : (D.conjEquiv n i u : G) = g := congrArg Subtype.val hu
     rw [coe_mem_filtration_iff, smul_apply_conjEquiv] at hg
     exact ⟨u, (φ.coe_mem_filtration_iff u).mpr hg, (D.coe_conjEquiv_apply n i u).symm⟩
+
+/-- Conjugation by `n ∈ N` carries the strict filtration subgroup `U (a, k+)` of `φ` onto the strict
+filtration subgroup `U (ν(n) a, k+)` of `n • φ`. -/
+@[simp]
+theorem conjAct_smul_filtrationGT (n : D.weylNormalizer) (φ : Valuation D) (i : ι) (k : ℝ) :
+    ConjAct.toConjAct (n : G) • φ.filtrationGT i k =
+      (n • φ).filtrationGT (P.weylGroupToPerm (D.weylGroupHom n) i) k := by
+  ext g
+  simp only [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, mem_filtrationGT_iff_exists,
+    ← conjAct_smul_filtration]
 
 /-- The value set of `n • φ` at `ν(n) a` is that of `φ` at `a`. -/
 -- Not `@[simp]`: `simp` rewrites the index `ν(n) a` in the left-hand side.
@@ -209,6 +221,7 @@ variable [Module ℝ M] [Module ℝ N] {P : RootPairing ι ℝ M N} {D : RootDat
 
 /-- The action on shifts: `n • (φ + v) = n • φ + ν(n) v`, where the Weyl group acts on the coroot
 space by the contragredient of its action on the weight space. -/
+@[simp]
 theorem smul_shift (n : D.weylNormalizer) (φ : Valuation D) (v : N) :
     n • φ.shift v =
       (n • φ).shift ((D.weylGroupHom n : P.Aut).coweightEquiv.symm v) :=
