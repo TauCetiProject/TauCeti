@@ -22,9 +22,11 @@ For an odd path this gives the complete edge or obstruction of CRST 2.1.
 We follow Trotignon, *Perfect graphs: a survey*, Lemma 7.1 (pp. 20–23).
 In the induction, a complete internal vertex splits the path into
 two shorter paths, neither of which can have an exception. Otherwise, outside
-the stable-set case, delete the ends of a longest antipath one at a time.
-An even antipath would force an odd antihole. We can therefore delete both ends
-together and count complete edges by inclusion–exclusion.
+the stable-set case, only an odd path with no complete edge and neither exception
+remains. Induction supplies a complete edge after deleting either end of a longest
+antipath. These two edges force the antipath to be odd: an even antipath would
+yield an odd antihole. We can then delete both ends together and count complete
+edges by inclusion–exclusion.
 -/
 
 public section
@@ -330,7 +332,7 @@ decreasing_by
   · exact Nat.add_lt_add_left (length_takeUntil_lt_length hm hwv) _
   · exact Nat.add_lt_add_left (length_dropUntil_lt_length hm hwu) _
 
-/-- **Roussel–Rubio parity lemma** (Trotignon, Lemma 7.1). For an induced path
+/-- **Roussel–Rubio parity lemma** (Trotignon, Lemma 7.1). In a Berge graph, for an induced path
 with both ends complete to an anticonnected set, the number of complete
 edges has the parity of the path length, unless the path is odd and admits a
 leap in the set or it has length three with an odd antipath through the set
@@ -352,7 +354,7 @@ theorem rousselRubio_parity (hG : G.IsBerge) (hc : (Gᶜ.induce X).Preconnected)
     (fun w hw ↦ hu w (hZX hw)) (fun w hw ↦ hv w (hZX hw)) (fun h ↦ hn (h.mono hZX))
 
 /-- **Roussel–Rubio lemma** (Chudnovsky, Robertson, Seymour and Thomas,
-*The strong perfect graph theorem*, 2.1). An odd induced path with both ends
+*The strong perfect graph theorem*, 2.1). In a Berge graph, an odd induced path with both ends
 complete to an anticonnected set has a complete edge, a leap for a
 path of length at least five, or the odd antipath exception at length three. -/
 theorem rousselRubio (hG : G.IsBerge) (hc : (Gᶜ.induce X).Preconnected)

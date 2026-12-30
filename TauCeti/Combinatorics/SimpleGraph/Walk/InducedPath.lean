@@ -364,7 +364,7 @@ theorem IsInducedPath.isHole_concat_concat_concat {p : G.Walk u v} (hp : p.IsInd
 /-- Two nonadjacent vertices, each adjacent to every vertex of a nontrivial induced
 antipath except its corresponding end, close it into a hole in the complement.
 The resulting hole has length `q.length + 3`. -/
-theorem IsInducedPath.exists_isHole_compl_of_adj_iff {a b y : V} {q : Gᶜ.Walk a b}
+theorem IsInducedPath.exists_isHole_compl_of_adj_iff_ne {a b y : V} {q : Gᶜ.Walk a b}
     (hq : q.IsInducedPath) (hn : ¬q.Nil) (hxy : ¬G.Adj x y)
     (hx : ∀ w ∈ q.support, G.Adj x w ↔ w ≠ a)
     (hy : ∀ w ∈ q.support, G.Adj y w ↔ w ≠ b) :

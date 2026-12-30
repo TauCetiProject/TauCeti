@@ -158,7 +158,7 @@ theorem IsBerge.exists_mem_interior_adj (hG : G.IsBerge) {u v x : V} {p : G.Walk
   rw [Walk.length_concat, Walk.length_concat] at this
   exact Nat.not_even_iff_odd.2 hodd (by simpa [Nat.even_add_one] using this)
 
-/-- If two nonadjacent vertices see only opposite ends of an odd induced
+/-- In a Berge graph, if two nonadjacent vertices see only opposite ends of an odd induced
 path, every common neighbour lies outside the path and sees a vertex of it. -/
 theorem IsBerge.exists_mem_support_adj_of_odd_interval (hG : G.IsBerge)
     {s t a b : V} {q : G.Walk s t} (hq : q.IsInducedPath)
@@ -212,7 +212,7 @@ theorem IsBerge.adj_of_even_antipath (hG : G.IsBerge) {a b x y : V}
     (hx : ∀ w ∈ q.support, G.Adj x w ↔ w ≠ a)
     (hy : ∀ w ∈ q.support, G.Adj y w ↔ w ≠ b) : G.Adj x y := by
   by_contra hxy
-  obtain ⟨_, _, _, hc⟩ := hq.exists_isHole_compl_of_adj_iff
+  obtain ⟨_, _, _, hc⟩ := hq.exists_isHole_compl_of_adj_iff_ne
     (Walk.not_nil_iff_lt_length.mpr (by omega)) hxy hx hy
   exact Nat.not_odd_iff_even.mpr he (by
     simpa [Nat.even_add_one, Nat.odd_add_one] using hG.compl.even_length_of_isHole hc)
@@ -253,7 +253,7 @@ theorem IsBerge.odd_length_antipath_of_three_le_length (hG : G.IsBerge) {u v : V
     · simp [hus, hst]
     · simp [hut]
     · simp [hu w hw, (Walk.mem_interior.mp hw).2.2]
-  obtain ⟨_, _, _, hc⟩ := hr.exists_isHole_compl_of_adj_iff
+  obtain ⟨_, _, _, hc⟩ := hr.exists_isHole_compl_of_adj_iff_ne
     (hr.isPath.nil_iff_eq.not.mpr hst) (fun h ↦ huv h.symm) hx hy
   simpa [Nat.even_add_one, Nat.odd_add_one] using hG.compl.even_length_of_isHole hc
 
