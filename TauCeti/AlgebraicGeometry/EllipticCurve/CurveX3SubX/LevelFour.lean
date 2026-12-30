@@ -11,8 +11,9 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.CurveX3SubX.CharThree
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.AutGroup
 import Mathlib.GroupTheory.GroupAction.Quotient
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
-import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.TraceZero
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.Trace.Zero
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.WorkedExamples
+import TauCeti.FieldTheory.Finite.Card
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 
 /-!
@@ -20,7 +21,7 @@ import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 
 Let `C₉` be the supersingular curve `y² = x³ - x` over a field `K` with nine elements. Over `𝔽₃` its
 trace of Frobenius is `a₃ = 0`, so the general results on curves of trace zero over the quadratic
-extension (`TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.TraceZero`) apply with
+extension (`TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.Trace.Zero`) apply with
 `q + 1 = 4`: `C₉(K)` has `16` points, all killed by `4`, and `C₉(K) ≃ (ℤ/4)²`. In particular the
 whole geometric `4`-torsion of `C₉` is already defined over `K`: for every field `L` over `K`, the
 `4`-torsion of `C₉(L)` is the image of `C₉(K)`.
@@ -44,7 +45,7 @@ used here.
 ## Main results
 
 * `TauCeti.CurveX3SubX.natCard_point_baseChange_of_natCard_eq_nine`: `#C₉(K) = 16`.
-* `TauCeti.CurveX3SubX.four_smul_eq_zero_of_natCard_eq_nine`: every point of `C₉(K)` is killed
+* `TauCeti.CurveX3SubX.four_nsmul_eq_zero_of_natCard_eq_nine`: every point of `C₉(K)` is killed
   by `4`.
 * `TauCeti.CurveX3SubX.nonempty_point_addEquiv_of_natCard_eq_nine`: `C₉(K) ≃ (ℤ/4)²`.
 * `TauCeti.CurveX3SubX.torsionBaseChange_bijective_of_natCard_eq_nine`: for every field `L` over
@@ -73,43 +74,43 @@ namespace TauCeti.CurveX3SubX
 
 variable {K : Type*} [Field K] [Algebra (ZMod 3) K]
 
-/-- A field with `9` elements has degree `2` over `𝔽₃`. -/
-private theorem finrank_eq_two_of_natCard_eq_nine (hK : Nat.card K = 9) :
-    Module.finrank (ZMod 3) K = 2 := by
-  have : Finite K := Nat.finite_of_card_ne_zero (by rw [hK]; norm_num)
-  have h := Module.natCard_eq_pow_finrank (K := ZMod 3) (V := K)
-  rw [hK, Nat.card_zmod] at h
-  exact Nat.pow_right_injective (by norm_num : 2 ≤ 3) (h.symm.trans (by norm_num : 9 = 3 ^ 2))
-
 /-- **`y² = x³ - x` has `16` points over a field with `9` elements**: its trace of Frobenius over
 `𝔽₃` is `0`, so it has `(3 + 1)²` points over the quadratic extension. -/
 theorem natCard_point_baseChange_of_natCard_eq_nine (hK : Nat.card K = 9) :
     Nat.card ((curve (ZMod 3))⁄K).toAffine.Point = 16 := by
+  have hE : Module.finrank (ZMod 3) K = 2 :=
+    FiniteField.finrank_eq_of_natCard_eq_pow (by simp [hK])
   rw [natCard_point_baseChange_of_frobeniusTrace_eq_zero _
-    WorkedExamples.frobeniusTrace_curveX3SubX (finrank_eq_two_of_natCard_eq_nine hK), Nat.card_zmod]
+    WorkedExamples.frobeniusTrace_curveX3SubX hE, Nat.card_zmod]
   norm_num
 
 variable [DecidableEq K]
 
 /-- **Every point of `y² = x³ - x` over a field with `9` elements is killed by `4`**: the
 `3`-power Frobenius `π` satisfies `π² = -3`, and `π²` fixes the points over `𝔽₉`. -/
-theorem four_smul_eq_zero_of_natCard_eq_nine (hK : Nat.card K = 9)
+theorem four_nsmul_eq_zero_of_natCard_eq_nine (hK : Nat.card K = 9)
     (P : ((curve (ZMod 3))⁄K).toAffine.Point) : 4 • P = 0 := by
-  simpa only [Nat.card_zmod] using card_add_one_nsmul_eq_zero_of_frobeniusTrace_eq_zero _
-    WorkedExamples.frobeniusTrace_curveX3SubX (finrank_eq_two_of_natCard_eq_nine hK) P
+  have hE : Module.finrank (ZMod 3) K = 2 :=
+    FiniteField.finrank_eq_of_natCard_eq_pow (by simp [hK])
+  simpa only [Nat.card_zmod] using natCard_add_one_nsmul_eq_zero_of_frobeniusTrace_eq_zero _
+    WorkedExamples.frobeniusTrace_curveX3SubX hE P
 
 /-- **The `4`-torsion of `y² = x³ - x` over a field with `9` elements is everything.** -/
 theorem torsionBy_four_eq_top_of_natCard_eq_nine (hK : Nat.card K = 9) :
     AddSubgroup.torsionBy ((curve (ZMod 3))⁄K).toAffine.Point ((4 : ℕ) : ℤ) = ⊤ := by
-  simpa only [Nat.card_zmod] using torsionBy_card_add_one_eq_top_of_frobeniusTrace_eq_zero _
-    WorkedExamples.frobeniusTrace_curveX3SubX (finrank_eq_two_of_natCard_eq_nine hK)
+  have hE : Module.finrank (ZMod 3) K = 2 :=
+    FiniteField.finrank_eq_of_natCard_eq_pow (by simp [hK])
+  simpa only [Nat.card_zmod] using torsionBy_natCard_add_one_eq_top_of_frobeniusTrace_eq_zero _
+    WorkedExamples.frobeniusTrace_curveX3SubX hE
 
 /-- **`C₉(𝔽₉) ≃ (ℤ/4)²`**: the points of `y² = x³ - x` over a field with `9` elements form a
 group isomorphic to `ℤ/4 × ℤ/4`. -/
 theorem nonempty_point_addEquiv_of_natCard_eq_nine (hK : Nat.card K = 9) :
     Nonempty (((curve (ZMod 3))⁄K).toAffine.Point ≃+ ZMod 4 × ZMod 4) := by
+  have hE : Module.finrank (ZMod 3) K = 2 :=
+    FiniteField.finrank_eq_of_natCard_eq_pow (by simp [hK])
   have h := nonempty_point_addEquiv_of_frobeniusTrace_eq_zero _
-    WorkedExamples.frobeniusTrace_curveX3SubX (finrank_eq_two_of_natCard_eq_nine hK)
+    WorkedExamples.frobeniusTrace_curveX3SubX hE
   rwa [Nat.card_zmod] at h
 
 /-- **The geometric `4`-torsion of `y² = x³ - x` is defined over `𝔽₉`**: for a field `K` with `9`
@@ -118,8 +119,10 @@ those over `L`. -/
 theorem torsionBaseChange_bijective_of_natCard_eq_nine (hK : Nat.card K = 9) {L : Type*}
     [Field L] [DecidableEq L] [Algebra (ZMod 3) L] (ψ : K →ₐ[ZMod 3] L) :
     Function.Bijective ((curve (ZMod 3)).torsionBaseChange ψ ((4 : ℕ) : ℤ)) := by
+  have hE : Module.finrank (ZMod 3) K = 2 :=
+    FiniteField.finrank_eq_of_natCard_eq_pow (by simp [hK])
   have h := torsionBaseChange_bijective_of_frobeniusTrace_eq_zero _
-    WorkedExamples.frobeniusTrace_curveX3SubX (finrank_eq_two_of_natCard_eq_nine hK) ψ
+    WorkedExamples.frobeniusTrace_curveX3SubX hE ψ
   rwa [Nat.card_zmod] at h
 
 /-- **`C₉[4]` has `96` ordered bases**: over a field with `9` elements the `4`-torsion of
@@ -128,8 +131,10 @@ theorem torsionBaseChange_bijective_of_natCard_eq_nine (hK : Nat.card K = 9) {L 
 theorem natCard_basis_torsionBy_four_of_natCard_eq_nine (hK : Nat.card K = 9) :
     Nat.card (Module.Basis (Fin 2) (ZMod 4)
       (AddSubgroup.torsionBy ((curve (ZMod 3))⁄K).toAffine.Point ((4 : ℕ) : ℤ))) = 96 := by
+  have hE : Module.finrank (ZMod 3) K = 2 :=
+    FiniteField.finrank_eq_of_natCard_eq_pow (by simp [hK])
   rw [natCard_basis_torsionBy_of_frobeniusTrace_eq_zero _ WorkedExamples.frobeniusTrace_curveX3SubX
-      (finrank_eq_two_of_natCard_eq_nine hK) (by rw [Nat.card_zmod]),
+      hE (by rw [Nat.card_zmod]),
     ← Matrix.card_SL_mul_card_units, Nat.card_eq_fintype_card,
     Nat.card_eq_fintype_card, ZMod.card_units_eq_totient]
   have : Fintype.card (Matrix.SpecialLinearGroup (Fin 2) (ZMod 4)) = 48 := by decide
@@ -152,8 +157,10 @@ private theorem exists_nonsingular_ne_zero_of_natCard_eq_nine (hK : Nat.card K =
       congr
       rw [h x y hP, Affine.negY]
       simp [baseChange_curve]
+  have hE : Module.finrank (ZMod 3) K = 2 :=
+    FiniteField.finrank_eq_of_natCard_eq_pow (by simp [hK])
   have h2 := (curve (ZMod 3)).natCard_torsionBy_of_frobeniusTrace_eq_zero (d := 2)
-    WorkedExamples.frobeniusTrace_curveX3SubX (finrank_eq_two_of_natCard_eq_nine hK)
+    WorkedExamples.frobeniusTrace_curveX3SubX hE
     (by rw [Nat.card_zmod]; norm_num)
   rw [htop, AddSubgroup.card_top, natCard_point_baseChange_of_natCard_eq_nine hK] at h2
   exact absurd h2 (by norm_num)

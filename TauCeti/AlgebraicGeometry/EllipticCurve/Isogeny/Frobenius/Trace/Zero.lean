@@ -39,8 +39,8 @@ zero over `𝔽₂`, such as `y² + y = x³`, is rational over `𝔽₄`.
 All are for an elliptic curve `W` over `F` of Frobenius trace `0` and `E/F` of degree `2`.
 
 * `WeierstrassCurve.natCard_point_baseChange_of_frobeniusTrace_eq_zero`: `#W(E) = (q + 1)²`.
-* `WeierstrassCurve.card_add_one_nsmul_eq_zero_of_frobeniusTrace_eq_zero`: every point of `W(E)` is
-  killed by `q + 1`.
+* `WeierstrassCurve.natCard_add_one_nsmul_eq_zero_of_frobeniusTrace_eq_zero`: every point of
+  `W(E)` is killed by `q + 1`.
 * `WeierstrassCurve.natCard_torsionBy_of_frobeniusTrace_eq_zero`: `#W(E)[d] = d²` for `d ∣ q + 1`.
 * `WeierstrassCurve.nonempty_basis_torsionBy_of_frobeniusTrace_eq_zero`: `W(E)[d]` has a basis of
   two points over `ℤ/d` for `d ∣ q + 1`.
@@ -81,7 +81,7 @@ variable [DecidableEq E]
 
 /-- **At trace zero, `q + 1` kills the points over the quadratic extension**: the `q`-power
 Frobenius `π` satisfies `π² = -q`, and `π²` fixes the points over the quadratic extension. -/
-theorem card_add_one_nsmul_eq_zero_of_frobeniusTrace_eq_zero (hW : W.frobeniusTrace = 0)
+theorem natCard_add_one_nsmul_eq_zero_of_frobeniusTrace_eq_zero (hW : W.frobeniusTrace = 0)
     (hE : Module.finrank F E = 2) (P : (W⁄E).toAffine.Point) : (Nat.card F + 1) • P = 0 := by
   have : Module.Finite F E := Module.finite_of_finrank_eq_succ hE
   have : Finite E := Module.finite_of_finite F
@@ -104,11 +104,11 @@ theorem card_add_one_nsmul_eq_zero_of_frobeniusTrace_eq_zero (hW : W.frobeniusTr
   exact add_neg_cancel _
 
 /-- At trace zero, the `(q + 1)`-torsion over the quadratic extension is everything. -/
-theorem torsionBy_card_add_one_eq_top_of_frobeniusTrace_eq_zero (hW : W.frobeniusTrace = 0)
+theorem torsionBy_natCard_add_one_eq_top_of_frobeniusTrace_eq_zero (hW : W.frobeniusTrace = 0)
     (hE : Module.finrank F E = 2) :
     AddSubgroup.torsionBy (W⁄E).toAffine.Point ((Nat.card F + 1 : ℕ) : ℤ) = ⊤ :=
   eq_top_iff.2 fun P _ ↦ AddSubgroup.torsionBy.nsmul_iff.2
-    (W.card_add_one_nsmul_eq_zero_of_frobeniusTrace_eq_zero hW hE P)
+    (W.natCard_add_one_nsmul_eq_zero_of_frobeniusTrace_eq_zero hW hE P)
 
 /-- **At trace zero, `W(E)[d]` has `d²` points for `d ∣ q + 1`**, where `E` is the quadratic
 extension of the field `F` with `q` elements. -/
@@ -131,7 +131,7 @@ theorem natCard_torsionBy_of_frobeniusTrace_eq_zero (hW : W.frobeniusTrace = 0)
   have hrange : φ.range ≤ AddSubgroup.torsionBy G (e : ℤ) := by
     rintro _ ⟨P, rfl⟩
     rw [AddSubgroup.torsionBy.nsmul_iff, nsmulAddMonoidHom_apply, ← mul_nsmul, ← he]
-    exact W.card_add_one_nsmul_eq_zero_of_frobeniusTrace_eq_zero hW hE P
+    exact W.natCard_add_one_nsmul_eq_zero_of_frobeniusTrace_eq_zero hW hE P
   have hcard := AddSubgroup.card_ker_mul_card_range φ
   rw [hker, hG, mul_pow] at hcard
   refine (hle d hd0).antisymm (Nat.le_of_mul_le_mul_right ?_ (by positivity : 0 < e ^ 2))
@@ -168,7 +168,7 @@ theorem nonempty_point_addEquiv_of_frobeniusTrace_eq_zero (hW : W.frobeniusTrace
     (G := (W⁄E).toAffine.Point) (r := 2) (Nat.card F).succ_ne_zero).2 fun _ hd ↦
       W.natCard_torsionBy_of_frobeniusTrace_eq_zero hW hE hd
   exact ⟨((AddEquiv.addSubgroupCongr
-    (W.torsionBy_card_add_one_eq_top_of_frobeniusTrace_eq_zero hW hE)).trans
+    (W.torsionBy_natCard_add_one_eq_top_of_frobeniusTrace_eq_zero hW hE)).trans
       AddSubgroup.topEquiv).symm.trans
         (e.trans (LinearEquiv.finTwoArrow ℕ (ZMod (Nat.card F + 1))).toAddEquiv)⟩
 
