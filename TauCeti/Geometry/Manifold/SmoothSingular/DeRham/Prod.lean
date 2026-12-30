@@ -34,6 +34,8 @@ sphere of large dimension.
   de Rham cohomology, then `H_k(N; ℝ) = 0`.
 * `TauCeti.deRhamCohomology.map_snd_bijective`: pullback along `N × M → M` is bijective up to
   degree `n` when `N` is connected and acyclic in the degrees `1, …, n`.
+* `TauCeti.exists_sub_mpullback_snd_mem_exactForms`: for such `N`, every closed form of degree `n`
+  on `N × M` differs by an exact form from the pullback of a closed form on `M`.
 
 ## References
 
@@ -111,6 +113,22 @@ theorem deRhamCohomology.map_snd_surjective [PreconnectedSpace N] [Nonempty N] {
   refine ⟨a, (bijective_deRhamHom (J.prod I') (N × M) n).injective ?_⟩
   rw [deRhamHom_map]
   exact hb
+
+/-- **Closed forms on a product with an acyclic factor.** If `N` is connected and its de Rham
+cohomology vanishes in the degrees `1, …, n`, then every closed form of degree `n` on `N × M` is the
+sum of the pullback of a closed form on `M` and an exact form. -/
+theorem exists_sub_mpullback_snd_mem_exactForms [PreconnectedSpace N] [Nonempty N] {n : ℕ}
+    (h : ∀ i, 0 < i → i ≤ n → Subsingleton (deRhamCohomology J N i))
+    {β : SmoothForm (J.prod I') (N × M) ℝ n} (hβ : β ∈ closedForms (J.prod I') (N × M) n) :
+    ∃ α : closedForms I' M n,
+      β - SmoothForm.mpullback Prod.snd contMDiff_snd α.val ∈
+        exactForms (J.prod I') (N × M) n := by
+  obtain ⟨c, hc⟩ := deRhamCohomology.map_snd_surjective (I' := I') (M := M) h
+    (deRhamCohomology.mk (J.prod I') n ⟨β, hβ⟩)
+  obtain ⟨α, rfl⟩ := deRhamCohomology.mk_surjective I' n c
+  rw [deRhamCohomology.map_mk, eq_comm, deRhamCohomology.mk_eq_mk_iff,
+    closedForms.coe_mpullback] at hc
+  exact ⟨α, hc⟩
 
 /-- **De Rham cohomology of a product with an acyclic factor.** If `N` is connected and its de Rham
 cohomology vanishes in the degrees `1, …, n`, then pullback along the projection `N × M → M` is

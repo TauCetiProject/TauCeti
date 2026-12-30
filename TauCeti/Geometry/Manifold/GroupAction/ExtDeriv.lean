@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Lie.FundamentalVectorField
 public import TauCeti.Geometry.Manifold.DifferentialForm.VectorField
-public import TauCeti.Geometry.Manifold.GroupAction.InvariantForm
 
 /-!
 # The exterior derivative of a one-form on fundamental vector fields
@@ -31,23 +30,16 @@ When `α` is only invariant under a subgroup, as for the pairing `⟨c, A⟩` of
 connection form `A`, invariant under the coadjoint stabilizer of `c`, the identity computes `dα`
 along the orbits: with `a = -c` it is minus the Kirillov–Kostant–Souriau form `c ⁅ξ, η⁆`.
 
-For an invariant one-form the functions `α(ξ_M)` need not be constant, and Cartan's formula reads
-`dα(ξ_M, v) = -d(α(ξ_M))(v)`
-(`TauCeti.mextDerivₗ_apply_fundamentalVectorField_eq_neg_mvfderiv`).
-
 ## Main results
 
 * `TauCeti.mextDerivₗ_apply_fundamentalVectorField_fundamentalVectorField`:
   `dα(ξ_M, η_M) = a ⁅ξ, η⁆` when `α(ζ_M) = a(ζ)` for every `ζ`.
-* `TauCeti.mextDerivₗ_apply_fundamentalVectorField_eq_neg_mvfderiv`:
-  `dα(ξ_M, v) = -d(α(ξ_M))(v)` when `α` is invariant.
 
 ## References
 
 * John M. Lee, *Introduction to Smooth Manifolds*, second edition, Graduate Texts in
   Mathematics 218, Springer, 2013, Proposition 14.29 (the invariant formula for the exterior
-  derivative of a one-form), Theorem 14.35 (Cartan's formula) and Theorem 20.18 (brackets of
-  fundamental vector fields).
+  derivative of a one-form) and Theorem 20.18 (brackets of fundamental vector fields).
 -/
 
 public section
@@ -85,27 +77,5 @@ theorem mextDerivₗ_apply_fundamentalVectorField_fundamentalVectorField {α : S
   simp only [mextDerivₗ_apply, SmoothForm.mextDeriv_apply_one (hX ξ) (hX η), hα, mvfderiv_const,
     mlieBracket_fundamentalVectorField, ← fundamentalVectorField_neg, map_neg]
   simp
-
-omit [CompleteSpace E'] in
-/-- **Cartan's formula for an invariant one-form.** If a one-form `α` is invariant under the action
-of a Lie group, then `dα(ξ_M, v) = -d(α(ξ_M))(v)` for every fundamental vector field `ξ_M`. -/
-theorem mextDerivₗ_apply_fundamentalVectorField_eq_neg_mvfderiv [T2Space G]
-    [BoundarylessManifold I G] [FiniteDimensional ℝ E'] [I'.Boundaryless] [T2Space M]
-    {α : SmoothForm I' M ℝ 1}
-    (hα : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
-      (ContMDiffSMul.contMDiff_const_smul (I := I) (I' := I') g) α = α)
-    (ξ : GroupLieAlgebra I G) (x : M) (v : TangentSpace I' x) :
-    (mextDerivₗ I' 1 α).val x ![fundamentalVectorField I' ξ x, v] =
-      -mvfderiv I' (fun y ↦ α.val y ![fundamentalVectorField I' ξ y]) x v := by
-  have : LieGroup I (minSmoothness ℝ 3) G := LieGroup.of_le (n := ∞) (by simp)
-  have hX : MDifferentiableAt I' I'.tangent
-      (fun y ↦ (⟨y, fundamentalVectorField I' ξ y⟩ : TangentBundle I' M)) x :=
-    ((contMDiff_fundamentalVectorField (m := 1) (n := ∞) (by simp) ξ).mdifferentiable
-      one_ne_zero) x
-  -- Cartan's formula: `0 = L_{ξ_M} α = ι_{ξ_M} dα + d(α(ξ_M))`.
-  have h := mlieDerivForm_apply_eq_mextDeriv_add (fun _ ↦ rfl) (α.mdifferentiableAt x) hX v
-  rw [mlieDerivForm_fundamentalVectorField_eq_zero hα ξ] at h
-  rw [mextDerivₗ_apply]
-  exact eq_neg_of_add_eq_zero_left h.symm
 
 end TauCeti

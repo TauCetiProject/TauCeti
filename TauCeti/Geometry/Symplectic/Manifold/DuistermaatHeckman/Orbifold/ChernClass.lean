@@ -111,6 +111,17 @@ variable (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G J M) μ)
   (hi₁G : ∀ (g : G) p, i₁ (g • p) = g • i₁ p) (hi₀μ : range i₀ = μ ⁻¹' {c₀})
   (hi₁μ : range i₁ = μ ⁻¹' {c₁})
 
+omit [I.Boundaryless] [CompactSpace G] [T2Space M] [BoundarylessManifold J M] [I'.Boundaryless] in
+include hreg hi₀ hi₀G hi₀μ in
+/-- **The action on an end level is locally free.** If `dμ_x` is surjective wherever `μ x` lies on
+the segment from `c₀` to `c₁`, then the action on a level `P₀` presenting `μ⁻¹(c₀)` has trivial
+isotropy algebras. -/
+theorem isotropy_fundamental_eq_bot_of_forall_mem_segment (p : P₀) :
+    (InfinitesimalAction.fundamental I G I' P₀).isotropy p = ⊥ :=
+  h.isotropy_fundamental_eq_bot_of_differential_surjective
+    (hi₀.contMDiff.mdifferentiableAt (by simp)) (hi₀G · p) <| hreg _ <|
+      mem_singleton_iff.1 (hi₀μ.subset (mem_range_self p)) ▸ left_mem_segment ℝ c₀ c₁
+
 /-- **The Duistermaat–Heckman variation of orbifold reduced classes through first Chern classes.**
 Let a compact Lie group `G` act smoothly on `M`, preserving a closed two-form `σ`, with a
 `G`-invariant moment map `μ`, proper when read in a basis `b` of `𝔤`. Let `dμ_x` be surjective
@@ -168,12 +179,8 @@ theorem borelAreaHom_gaussManinTransport_basicClass (hσ : σ.IsClosed)
     b.compactSpace_of_isInducing_of_range_eq hμp hi₀.isEmbedding.isInducing hi₀μ
   -- The action on the level over the regular value `c₀` is locally free, so it has a connection.
   obtain ⟨A, hAinv, hA⟩ :=
-    TauCeti.exists_mpullback_smul_eq_mapCoeff_and_apply_fundamentalVectorField_eq_neg (I := I)
-      (G := G) (I' := I') (M := P₀) fun p ↦
-        h.isotropy_fundamental_eq_bot_of_differential_surjective
-          (hi₀.contMDiff.mdifferentiableAt (by simp)) (hi₀G · p) <| hreg _ <| by
-            rw [mem_singleton_iff.1 (hi₀μ.subset (mem_range_self p))]
-            exact left_mem_segment ℝ c₀ c₁
+    TauCeti.exists_mpullback_smul_eq_mapCoeff_and_apply_fundamentalVectorField_eq_neg
+      (h.isotropy_fundamental_eq_bot_of_forall_mem_segment hreg hi₀ hi₀G hi₀μ)
   rw [h.gaussManinTransport_basicClass_of_connection hμG b hμp hreg hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ hσ
     hσinv hcG hAinv hA, map_add, add_apply,
     basicCohomology.borelAreaHom_curvaturePairing J' N hAinv hA s χ t hc z, sub_eq_add_neg]
@@ -256,10 +263,7 @@ theorem gaussManinTransport_basicClass_eq_sub_sum_borelFirstChernClass [Connecte
       h.basicClass hσ hσinv hi₀.contMDiff hi₀G
           (fun p ↦ mem_singleton_iff.1 (hi₀μ.subset (mem_range_self p))) -
         (2 * π) • ∑ i ∈ s, t i • basicCohomology.borelFirstChernClass I G I' P₀ J' N
-          (fun p ↦ h.isotropy_fundamental_eq_bot_of_differential_surjective
-            (hi₀.contMDiff.mdifferentiableAt (by simp)) (hi₀G · p) <| hreg _ <|
-              mem_singleton_iff.1 (hi₀μ.subset (mem_range_self p)) ▸
-                left_mem_segment ℝ c₀ c₁) (χ i) := by
+          (h.isotropy_fundamental_eq_bot_of_forall_mem_segment hreg hi₀ hi₀G hi₀μ) (χ i) := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
   have : Finite κ := Module.Finite.finite_basis b
   have := hμp.sigmaCompactSpace
@@ -268,10 +272,7 @@ theorem gaussManinTransport_basicClass_eq_sub_sum_borelFirstChernClass [Connecte
     b.compactSpace_of_isInducing_of_range_eq hμp hi₀.isEmbedding.isInducing hi₀μ
   have := ContMDiffSMul.continuousSMul (I := I) (I' := J') (G := G) (M := N) ∞
   have := properSMul_of_compactSpace G N
-  have hfree (p : P₀) : (InfinitesimalAction.fundamental I G I' P₀).isotropy p = ⊥ :=
-    h.isotropy_fundamental_eq_bot_of_differential_surjective
-      (hi₀.contMDiff.mdifferentiableAt (by simp)) (hi₀G · p) <| hreg _ <|
-        mem_singleton_iff.1 (hi₀μ.subset (mem_range_self p)) ▸ left_mem_segment ℝ c₀ c₁
+  have hfree := h.isotropy_fundamental_eq_bot_of_forall_mem_segment hreg hi₀ hi₀G hi₀μ
   obtain ⟨A, hAinv, hA⟩ :=
     TauCeti.exists_mpullback_smul_eq_mapCoeff_and_apply_fundamentalVectorField_eq_neg hfree
   rw [h.gaussManinTransport_basicClass_of_connection hμG b hμp hreg hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ hσ

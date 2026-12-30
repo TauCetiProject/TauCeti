@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.MapCoeff
 
 /-!
@@ -69,12 +68,14 @@ variable {E' H' M' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [Topolo
   {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M'] [ChartedSpace H' M'] [IsManifold I' 1 M']
 
 /-- Pullback along `f` turns the family `L` into `L ∘ f`. -/
+@[simp]
 theorem mpullback_mapCoeffFamily (L : C^∞⟮I, M; 𝓘(ℝ, V →L[ℝ] W), V →L[ℝ] W⟯)
-    (A : SmoothForm I M V k) (f : C^∞⟮I', M'; I, M⟯) :
-    mpullback f f.contMDiff (mapCoeffFamily L A) =
-      mapCoeffFamily (L.comp f) (mpullback f f.contMDiff A) :=
+    (f : M' → M) (hf : ContMDiff I' I ∞ f) (A : SmoothForm I M V k) :
+    mpullback f hf (mapCoeffFamily L A) =
+      mapCoeffFamily (L.comp ⟨f, hf⟩) (mpullback f hf A) :=
   SmoothBundleForm.ext fun x v ↦ by
     rw [coe_mpullback, TauCeti.mpullback_apply, mapCoeffFamily_apply, mapCoeffFamily_apply,
-      coe_mpullback, TauCeti.mpullback_apply, ContMDiffMap.comp_apply]
+      coe_mpullback, TauCeti.mpullback_apply]
+    exact DFunLike.congr_fun (ContMDiffMap.comp_apply L ⟨f, hf⟩ x).symm _
 
 end TauCeti.SmoothForm

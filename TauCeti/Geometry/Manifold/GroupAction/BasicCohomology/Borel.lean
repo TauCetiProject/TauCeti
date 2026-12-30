@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Quotient.RationalC
 public import TauCeti.Geometry.Manifold.GroupAction.BasicCohomology.Prod
 public import TauCeti.Geometry.Manifold.GroupAction.BasicCohomology.Quotient
 public import TauCeti.Geometry.Manifold.SmoothSingular.DeRham.Area
+import TauCeti.Algebra.Group.ULift
 import TauCeti.Geometry.Lie.Tangent.Bracket
 import TauCeti.Geometry.Manifold.DeRham.Sphere
 import TauCeti.Geometry.Sphere.Connected
@@ -336,6 +337,14 @@ theorem borelAreaEquiv_apply
     borelAreaEquiv I G I' M J N h c = borelAreaHom I G I' M J N c :=
   (rfl)
 
+/-- The basic class that `borelAreaEquiv` assigns to a homomorphism `f` has the integrals `f`. -/
+@[simp]
+theorem borelAreaHom_borelAreaEquiv_symm
+    (h : ∀ x, (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥)
+    (f : secondHomology (MulAction.orbitRel.Quotient G (N × M)) →+ ℝ) :
+    borelAreaHom I G I' M J N ((borelAreaEquiv I G I' M J N h).symm f) = f :=
+  (borelAreaEquiv I G I' M J N h).apply_symm_apply f
+
 end LocallyFree
 
 omit [CompactSpace G] in
@@ -375,16 +384,19 @@ theorem borelAreaHom_curvaturePairing [I.Boundaryless]
 
 section ChernClass
 
-variable [I.Boundaryless] [CompactSpace (MulAction.orbitRel.Quotient G (N × M))]
-  [ConnectedSpace N]
+variable [ConnectedSpace N]
   [Subsingleton (deRhamCohomology J N 1)] [Subsingleton (deRhamCohomology J N 2)]
+
+section SigmaCompact
+
+variable [SigmaCompactSpace (MulAction.orbitRel.Quotient G (N × M))]
 
 variable (I G I' M) in
 /-- **The real first Chern class of a character in basic cohomology.** Let a compact Lie group `G`
 act smoothly on `M` with trivial isotropy algebras, and smoothly and freely on a connected manifold
-`N` with `H¹(N) = H²(N) = 0` and `(N × M) ⧸ G` compact. For a continuous character `χ : G → U(1)`
-this is the basic class of degree two on `M` whose integral over every `z ∈ H₂((N × M) ⧸ G; ℤ)` is
-the Chern number `⟨c₁((N × M) ×_χ ℂ), z⟩`. -/
+`N` with `H¹(N) = H²(N) = 0` and `(N × M) ⧸ G` `σ`-compact. For a continuous character
+`χ : G → U(1)` this is the basic class of degree two on `M` whose integral over every
+`z ∈ H₂((N × M) ⧸ G; ℤ)` is the Chern number `⟨c₁((N × M) ×_χ ℂ), z⟩`. -/
 def borelFirstChernClass (h : ∀ x, (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥)
     (χ : G →ₜ* Circle) : basicCohomology I G I' M 2 :=
   haveI := ContMDiffSMul.continuousSMul (I := I) (I' := I') (G := G) (M := M) ∞
@@ -396,9 +408,9 @@ def borelFirstChernClass (h : ∀ x, (InfinitesimalAction.fundamental I G I' M).
       ((TopCat.of (MulAction.orbitRel.Quotient G (N × M))).singularKronecker ℤ 2
         (PrincipalBundle.characterFirstChernClass (orbitRelFiber G (N × M)) χ)).hom.toAddMonoidHom
 
-omit [I.Boundaryless] in
 /-- The integrals of the real first Chern class of a character are the Chern numbers of the line
 bundle it defines over the Borel model. -/
+@[simp]
 theorem borelAreaHom_borelFirstChernClass
     (h : ∀ x, (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥) (χ : G →ₜ* Circle)
     (z : secondHomology (MulAction.orbitRel.Quotient G (N × M))) :
@@ -409,10 +421,9 @@ theorem borelAreaHom_borelFirstChernClass
     borelAreaHom I G I' M J N (borelFirstChernClass I G I' M J N h χ) z =
       (((TopCat.of (MulAction.orbitRel.Quotient G (N × M))).singularKronecker ℤ 2
         (PrincipalBundle.characterFirstChernClass (orbitRelFiber G (N × M)) χ)).hom z).down := by
-  rw [borelFirstChernClass, ← borelAreaEquiv_apply J N h, LinearEquiv.apply_symm_apply]
-  rfl
+  rw [borelFirstChernClass, borelAreaHom_borelAreaEquiv_symm]
+  simp
 
-omit [I.Boundaryless] in
 /-- **The real first Chern class of a character is the image of the rational orbifold class.** The
 integral of `borelFirstChernClass` over `z ∈ H₂((N × M) ⧸ G; ℤ)` is the value of the rational first
 Chern class `c₁^ℚ(M, χ) ∈ H²(M ⧸ G; ℚ)` of the orbifold line bundle `M ×_χ ℂ` on the image of `z`
@@ -434,11 +445,14 @@ theorem borelAreaHom_borelFirstChernClass_eq_rationalFirstChernClass [NormalSpac
   rw [ProperSMul.integralKronecker_rationalFirstChernClass I (J.prod I') (MulActionHom.snd G N M)
     continuous_snd, Rat.cast_intCast, borelAreaHom_borelFirstChernClass]
 
-/-- **Chern–Weil theory for characters in basic cohomology.** Let `A` be a connection form of the
-action on `M` and let `ν = ∑ᵢ tᵢ L_{χᵢ}` be a real combination of the real weights of finitely many
-continuous characters `χᵢ : G → U(1)`. Then the class of `⟨ν, dA⟩` in basic cohomology is
-`-2π ∑ᵢ tᵢ c₁(χᵢ)`. -/
-theorem curvaturePairing_eq_neg_two_pi_smul_sum_borelFirstChernClass
+end SigmaCompact
+
+/-- **Chern–Weil theory for characters in basic cohomology.** Let `(N × M) ⧸ G` be compact, let `A`
+be a connection form of the action on `M` and let `ν = ∑ᵢ tᵢ L_{χᵢ}` be a real combination of the
+real weights of finitely many continuous characters `χᵢ : G → U(1)`. Then the class of `⟨ν, dA⟩` in
+basic cohomology is `-2π ∑ᵢ tᵢ c₁(χᵢ)`. -/
+theorem curvaturePairing_eq_neg_two_pi_smul_sum_borelFirstChernClass [I.Boundaryless]
+    [CompactSpace (MulAction.orbitRel.Quotient G (N × M))]
     (h : ∀ x, (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥)
     {ν : Module.Dual ℝ (GroupLieAlgebra I G)} {A : SmoothForm I' M E 1}
     (hAinv : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)

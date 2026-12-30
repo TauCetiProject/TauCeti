@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.GroupAction.BasicCohomology
 import TauCeti.Geometry.Lie.FundamentalVectorField.Average
 import TauCeti.Geometry.Manifold.DifferentialForm.Average
 import TauCeti.Geometry.Manifold.GroupAction.BasicCohomology.Horizontal
-import TauCeti.Geometry.Manifold.GroupAction.ExtDeriv
 import TauCeti.Geometry.Manifold.GroupAction.LocallyFree.Connection
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
@@ -209,10 +208,10 @@ theorem basicCohomology.map_snd_two_injective [I'.Boundaryless] [Nonempty N]
 omit [FiniteDimensional ℝ E] [CompactSpace G] [CompleteSpace F] in
 /-- **Basic forms on `M` are detected on `N × M`.** If `N` is nonempty, a form on `M` is basic
 exactly when its pullback to `N × M` is basic for the diagonal action. -/
-theorem mpullback_snd_mem_basicForms_iff [CompleteSpace E] [CompleteSpace F] [Nonempty N] {k : ℕ}
-    {α : SmoothForm I' M ℝ k} :
+theorem mpullback_snd_mem_basicForms_iff [CompleteSpace E] [CompleteSpace F] [Nonempty N]
+    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {k : ℕ} {α : SmoothForm I' M V k} :
     SmoothForm.mpullback (Prod.snd : N × M → M) contMDiff_snd α ∈
-        basicForms I G (J.prod I') (N × M) ℝ k ↔ α ∈ basicForms I G I' M ℝ k := by
+        basicForms I G (J.prod I') (N × M) V k ↔ α ∈ basicForms I G I' M V k := by
   refine ⟨fun h ↦ ?_, fun h ↦ mpullback_mem_basicForms contMDiff_id contMDiff_snd (fun _ _ ↦ rfl) h⟩
   obtain ⟨y⟩ := ‹Nonempty N›
   -- Pull the characterization on `G × (N × M)` back along `(g, x) ↦ (g, (y, x))`.
@@ -222,7 +221,9 @@ theorem mpullback_snd_mem_basicForms_iff [CompleteSpace E] [CompleteSpace F] [No
   have h' := congrArg (SmoothForm.mpullback _ hs) h
   rw [SmoothForm.mpullback_mpullback, SmoothForm.mpullback_mpullback,
     SmoothForm.mpullback_mpullback, SmoothForm.mpullback_mpullback] at h'
-  exact h'
+  -- The composites are `(g, x) ↦ x` and, since `G` acts diagonally on `N × M`, `(g, x) ↦ g • x`.
+  exact h'.trans (SmoothForm.mpullback_congr _ _
+    (funext fun q : G × M ↦ Prod.smul_snd q.1 (y, q.2)) α)
 
 section Surjective
 
@@ -306,7 +307,7 @@ private theorem exists_mpullback_snd_eq_sub_mextDerivₗ [ConnectedSpace N]
   have hpull : SmoothForm.mapCoeffFamily (SmoothForm.fundamentalContraction I G η)
       (SmoothForm.mpullback Prod.snd hsnd A) =
         SmoothForm.mpullback Prod.snd hsnd (SmoothForm.mapCoeffFamily L A) := by
-    refine Eq.trans ?_ (SmoothForm.mpullback_mapCoeffFamily L A ⟨Prod.snd, hsnd⟩).symm
+    refine Eq.trans ?_ (SmoothForm.mpullback_mapCoeffFamily L Prod.snd hsnd A).symm
     congr 1
     exact congrArg SmoothForm.mapCoeffFamily (ContMDiffMap.ext fun p ↦
       fundamentalContraction_eq_of_mextDerivₗ_eq_sub hβ hη hdη p.1 y₀ p.2)
@@ -339,23 +340,6 @@ variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensiona
   [SigmaCompactSpace M] [MulAction G M] [ContMDiffSMul I I' ∞ G M]
   [Subsingleton (deRhamCohomology J N 1)] [Subsingleton (deRhamCohomology J N 2)]
 
-omit [J.Boundaryless] [I'.Boundaryless] in
-/-- A closed two-form on `N × M` is cohomologous to the pullback of a closed form on `M`, when `N`
-is connected with `H¹(N) = H²(N) = 0`. -/
-private theorem exists_mextDerivₗ_eq_sub_mpullback_snd {β : SmoothForm (J.prod I') (N × M) ℝ 2}
-    (hdβ : mextDerivₗ (J.prod I') 2 β = 0) :
-    ∃ α : SmoothForm I' M ℝ 2, mextDerivₗ I' 2 α = 0 ∧ ∃ η : SmoothForm (J.prod I') (N × M) ℝ 1,
-      mextDerivₗ (J.prod I') 1 η = β - SmoothForm.mpullback Prod.snd contMDiff_snd α := by
-  obtain ⟨c, hc⟩ := deRhamCohomology.map_snd_surjective (J := J) (N := N) (I' := I') (M := M)
-    (n := 2) (fun i h₀ h₂ ↦ by interval_cases i <;> infer_instance)
-    (deRhamCohomology.mk (J.prod I') 2
-      ⟨β, (mem_closedForms_iff_mextDerivₗ_eq_zero (J.prod I') _).2 hdβ⟩)
-  obtain ⟨α, rfl⟩ := deRhamCohomology.mk_surjective I' 2 c
-  rw [deRhamCohomology.map_mk, eq_comm, deRhamCohomology.mk_eq_mk_iff, exactForms_succ] at hc
-  obtain ⟨η, hη⟩ := hc
-  exact ⟨α.val, (mem_closedForms_iff_mextDerivₗ_eq_zero I' _).1 α.property, η,
-    hη.trans (by rw [closedForms.coe_mpullback])⟩
-
 /-- **Basic classes of degree two on `N × M` come from `M`.** Let a compact Lie group `G` act
 smoothly on `N` and `M`, with trivial isotropy algebras on `M`, and let `N` be connected with
 `H¹(N) = H²(N) = 0`. Then every basic class of degree two on `N × M` is pulled back from `M`. -/
@@ -369,7 +353,12 @@ theorem basicCohomology.map_snd_two_surjective
   have : BorelSpace G := ⟨rfl⟩
   intro c
   obtain ⟨β, hβ, hdβ, rfl⟩ := exists_mk_eq c
-  obtain ⟨α₀, hdα₀, η₀, hη₀⟩ := exists_mextDerivₗ_eq_sub_mpullback_snd hdβ
+  obtain ⟨⟨α₀, hα₀⟩, hβα₀⟩ := exists_sub_mpullback_snd_mem_exactForms (J := J) (N := N) (I' := I')
+    (M := M) (fun i h₀ h₂ ↦ by interval_cases i <;> infer_instance)
+    ((mem_closedForms_iff_mextDerivₗ_eq_zero (J.prod I') β).2 hdβ)
+  have hdα₀ := (mem_closedForms_iff_mextDerivₗ_eq_zero I' α₀).1 hα₀
+  rw [exactForms_succ] at hβα₀
+  obtain ⟨η₀, hη₀⟩ := hβα₀
   -- Averaging makes the primitive `η₀` and the form `α₀` invariant, and keeps `β`.
   have hη : mextDerivₗ (J.prod I') 1 (SmoothForm.measureAverage I (haarProb G) η₀) =
       β - SmoothForm.mpullback Prod.snd contMDiff_snd
