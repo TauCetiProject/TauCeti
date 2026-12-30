@@ -35,7 +35,8 @@ namespace TauCeti
 the Hilbert multiplier norm on the Gaussian complexification at the same exponent. -/
 theorem fourierMultiplierNorm_hilbert_gaussianComplexification_eq_iInf
     {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
-    {p : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (p ≠ ∞)] (hp : 1 < p) (hX : UMD.beta ℝ X p ≠ ∞) :
+    {p : ℝ≥0∞} [Fact (p ≠ ∞)] (hp : 1 < p) (hX : UMD.beta ℝ X p ≠ ∞) :
+    letI : Fact (1 ≤ p) := ⟨hp.le⟩
     fourierMultiplierNorm p (fun ξ ↦ rieszSymbol (1 : ℝ) ξ •
         ContinuousLinearMap.id ℂ (GaussianComplexification p X)) =
       ⨅ (C : ℝ≥0) (_ : ∀ f : ℝ → X, MemLp f p volume →
@@ -46,6 +47,7 @@ theorem fourierMultiplierNorm_hilbert_gaussianComplexification_eq_iInf
           ∀ᵐ x, Tendsto (fun u : ℝ × ℝ ↦
             ∫ t in {t : ℝ | u.1 < |t| ∧ |t| < u.2}, (Real.pi * t)⁻¹ • f (x - t))
             (𝓝[>] 0 ×ˢ atTop) (𝓝 (g x))), (C : ℝ≥0∞) := by
+  have : Fact (1 ≤ p) := ⟨hp.le⟩
   have ht : p ≠ ∞ := Fact.out
   have hr := (UMD.cubeBound_beta_toNNReal hX).randomBound hp.le ht
   obtain ⟨H, -, -, hH, hlim⟩ :=
@@ -62,23 +64,10 @@ theorem fourierMultiplierNorm_hilbert_gaussianComplexification_eq_iInf
     rw [Lp.eNorm_def, Lp.eNorm_def,
       eLpNorm_congr_ae (ae_eq_of_tendsto_eLpNorm_sub hp0 le_rfl (hlim f) hfg)]
     exact hg
-  · refine iInf₂_le_of_le ‖H‖₊ ?_ le_rfl
-    intro f hf
-    have hu : Tendsto (fun u : ℝ × ℝ ↦ eLpNorm ((fun x ↦
-        ∫ t in {t : ℝ | u.1 < |t| ∧ |t| < u.2}, (Real.pi * t)⁻¹ • f (x - t)) -
-        (H (hf.toLp f) : ℝ → X)) p volume) (𝓝[>] 0 ×ˢ atTop) (𝓝 0) := by
-      refine (hlim (hf.toLp f)).congr fun u ↦ ?_
-      apply eLpNorm_congr_ae
-      refine .of_forall fun x ↦ ?_
-      simp only [Pi.sub_apply]
-      exact congrArg (· - H (hf.toLp f) x) (integral_congr_ae
-        (Filter.EventuallyEq.rfl.smul (ae_restrict_of_ae
-          ((volume.measurePreserving_sub_left x).quasiMeasurePreserving.ae hf.coeFn_toLp))))
-    refine ⟨_, Lp.memLp (H (hf.toLp f)), ?_, hu,
-      ae_tendsto_integral_hilbertKernel_of_tendstoInMeasure hp ht (hr false) (hr true) hf
-        (tendstoInMeasure_of_tendsto_eLpNorm hp0 hu)⟩
-    have hn := H.le_opENorm (hf.toLp f)
-    rw [Lp.eNorm_def, Lp.eNorm_toLp] at hn
-    exact hn
+  · -- Use the representative transfer from
+    -- exists_memLp_tendsto_eLpNorm_ae_tendsto_integral_hilbertKernel before weakening the bound.
+    refine iInf₂_le_of_le ‖H‖₊ (fun _ hf ↦ ?_) le_rfl
+    exact exists_memLp_tendsto_eLpNorm_ae_tendsto_integral_hilbertKernel_of_tendsto_eLpNorm
+      hp ht (hr false) (hr true) hf H hlim
 
 end TauCeti
