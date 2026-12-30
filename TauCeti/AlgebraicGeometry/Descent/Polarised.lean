@@ -12,13 +12,10 @@ public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.BaseChange
 public import TauCeti.AlgebraicGeometry.LineBundle.SectionAlgebra
 public import TauCeti.AlgebraicGeometry.Sites.Fpqc
 
-import TauCeti.AlgebraicGeometry.Descent.QuasiCompact
-import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
-
 /-!
 # Polarised descent, with the polarisation
 
-Along a surjective, flat and quasi-compact `p : S' ⟶ S`, a descent datum `D` on a scheme
+Along an fpqc cover `p : S' ⟶ S`, a descent datum `D` on a scheme
 `X ⟶ S'` carrying a relatively ample invertible sheaf `L` with a compatible descent datum `φ` is
 effective (in `TauCeti.DescentDatum`, this is
 `exists_baseChange_hom_isIso_of_invertibleSheaf_of_isRelativelyAmple`), with descended scheme
@@ -102,9 +99,7 @@ descends to `u^* L' ≅ L₁'` (`TauCeti.DescentDatum.ModuleDatum.descendMapPull
 * `exists_baseChange_hom_isIso_and_isRelativelyAmple_invertibleSheaf_of_isRelativelyAmple`, in
   `TauCeti.DescentDatum`: **polarised descent, with the polarisation**. The scheme descends, and
   its relatively ample invertible sheaf descends to a relatively ample invertible sheaf on the
-  descended scheme. Along an fpqc cover that need not be quasi-compact, the scheme and the
-  invertible sheaf still descend
-  (`exists_baseChange_hom_isIso_and_invertibleSheaf_of_isRelativelyAmple`).
+  descended scheme.
 * `isRelativelyAmple_pullback_and_nonempty_iso_descentData_pullbackAlong`, in
   `TauCeti.DescentDatum`: **base change of the descended polarisation**. Base change along any
   `T ⟶ S` of the descended scheme and polarisation is the descent of the base-changed data.
@@ -207,19 +202,17 @@ theorem ModuleDatum.pullback_mk_eq_mk_of_iso_descentData {D : DescentDatum p X} 
   rw [LineBundleClass.pullback_mk, LineBundleClass.mk_eq_mk_iff]
   exact ⟨(ObjectProperty.ι _).mapIso (φ.pullbackIsoOfIsoDescentData hq e)⟩
 
-/-- **Polarised descent along an fpqc cover, with the invertible sheaf.** Along an fpqc cover
-`p : S' ⟶ S`, let `D` be a descent datum on `X ⟶ S'` and `L` a relatively ample invertible sheaf on
-`X` with a compatible descent datum `φ`. Then `D` is effective, with descended scheme `Y ⟶ S`,
-quasi-compact and quasi-separated, and `g : Y ×_S S' ≅ X`, and `L` descends along the quotient map
-`X ≅ Y ×_S S' ⟶ Y` to an invertible sheaf `L'` on `Y`: the canonical descent datum of `L'` along
-the quotient map is isomorphic to the one given by `φ`. When `p` is quasi-compact, `L'` is moreover
-relatively ample over `S`
-(`exists_baseChange_hom_isIso_and_isRelativelyAmple_invertibleSheaf_of_isRelativelyAmple`). -/
-theorem exists_baseChange_hom_isIso_and_invertibleSheaf_of_isRelativelyAmple [IsFpqcCover p]
-    (D : DescentDatum p X) (L : InvertibleSheaf X.left) (φ : D.ModuleDatum L.obj)
-    (hL : (LineBundleClass.mk L).IsRelativelyAmple X.hom) :
+/-- **Polarised descent, with the polarisation.** Along an fpqc cover `p : S' ⟶ S`, let `D` be a
+descent datum on `X ⟶ S'` and `L` a relatively ample invertible sheaf on `X` with a compatible
+descent datum `φ`. Then `D` is effective, with descended scheme `Y ⟶ S` and `g : Y ×_S S' ≅ X`, and
+`L` descends along the quotient map `X ≅ Y ×_S S' ⟶ Y` to an invertible sheaf `L'` on `Y`,
+relatively ample over `S`: the canonical descent datum of `L'` along the quotient map is
+isomorphic to the one given by `φ`. -/
+theorem exists_baseChange_hom_isIso_and_isRelativelyAmple_invertibleSheaf_of_isRelativelyAmple
+    [IsFpqcCover p] (D : DescentDatum p X) (L : InvertibleSheaf X.left)
+    (φ : D.ModuleDatum L.obj) (hL : (LineBundleClass.mk L).IsRelativelyAmple X.hom) :
     ∃ (Y : Over S) (g : Hom (baseChange p Y) D) (_ : IsIso g.hom) (L' : InvertibleSheaf Y.left),
-      QuasiCompact Y.hom ∧ QuasiSeparated Y.hom ∧
+      (LineBundleClass.mk L').IsRelativelyAmple Y.hom ∧
         Nonempty ((qcohPseudofunctor.toDescentData
           (fun _ : Unit ↦ CategoryTheory.inv g.hom.left ≫ pullback.fst Y.hom p)).obj
             ((InvertibleSheaf.toQuasicoherent Y.left).obj L') ≅
@@ -235,28 +228,6 @@ theorem exists_baseChange_hom_isIso_and_invertibleSheaf_of_isRelativelyAmple [Is
       rw [Sieve.ofArrows, Presieve.ofArrows_pUnit.{0}]
       exact ((isFpqcCover_iff_flat_and_generate_singleton_mem_fpqcTopology _).mp ‹_›).2)
     (φ.descentData g.isPullback_act_snd) fun i ↦ (φ.descentData_obj_obj _ i).symm ▸ L.property
-  have := hL.quasiCompact
-  have := hL.quasiSeparated
-  exact ⟨Y, g, hg, L', g.mem_of_descendsAlong (P := @QuasiCompact) ‹_›,
-    g.mem_of_descendsAlong (P := @QuasiSeparated) ‹_›, ⟨e⟩⟩
-
-/-- **Polarised descent, with the polarisation.** Along a surjective, flat and quasi-compact
-`p : S' ⟶ S`, let `D` be a descent datum on `X ⟶ S'` and `L` a relatively ample invertible sheaf on
-`X` with a compatible descent datum `φ`. Then `D` is effective, with descended scheme `Y ⟶ S` and
-`g : Y ×_S S' ≅ X`, and `L` descends along the quotient map `X ≅ Y ×_S S' ⟶ Y` to an invertible
-sheaf `L'` on `Y`, relatively ample over `S`: the canonical descent datum of `L'` along the quotient
-map is isomorphic to the one given by `φ`. -/
-theorem exists_baseChange_hom_isIso_and_isRelativelyAmple_invertibleSheaf_of_isRelativelyAmple
-    [Surjective p] [Flat p] [QuasiCompact p] (D : DescentDatum p X) (L : InvertibleSheaf X.left)
-    (φ : D.ModuleDatum L.obj) (hL : (LineBundleClass.mk L).IsRelativelyAmple X.hom) :
-    ∃ (Y : Over S) (g : Hom (baseChange p Y) D) (_ : IsIso g.hom) (L' : InvertibleSheaf Y.left),
-      (LineBundleClass.mk L').IsRelativelyAmple Y.hom ∧
-        Nonempty ((qcohPseudofunctor.toDescentData
-          (fun _ : Unit ↦ CategoryTheory.inv g.hom.left ≫ pullback.fst Y.hom p)).obj
-            ((InvertibleSheaf.toQuasicoherent Y.left).obj L') ≅
-          φ.descentData g.isPullback_act_snd) := by
-  obtain ⟨Y, g, hg, L', -, -, ⟨e⟩⟩ :=
-    exists_baseChange_hom_isIso_and_invertibleSheaf_of_isRelativelyAmple D L φ hL
   refine ⟨Y, g, hg, L', ?_, ⟨e⟩⟩
   rw [← LineBundleClass.isRelativelyAmple_pullback_iff_of_isPullback g.isPullback_hom,
     φ.pullback_mk_eq_mk_of_iso_descentData _ e]
@@ -499,8 +470,10 @@ theorem ModuleDatum.sectionAlgebraGluing_cocycle [IsFpqcCover p] {D : DescentDat
       (GradedQuasicoherentAlgebra.pullbackCompIsoOfCommSq h₁).hom.app
           ((InvertibleSheaf.sectionAlgebra X.hom).obj L) ≫
         (GradedQuasicoherentAlgebra.pullback d₀).map φ.sectionAlgebraGluing.hom := by
-  obtain ⟨Y, g, _, L', _, _, ⟨e⟩⟩ :=
-    exists_baseChange_hom_isIso_and_invertibleSheaf_of_isRelativelyAmple D L φ hL
+  obtain ⟨Y, g, _, L', hL', ⟨e⟩⟩ :=
+    exists_baseChange_hom_isIso_and_isRelativelyAmple_invertibleSheaf_of_isRelativelyAmple D L φ hL
+  have := hL'.quasiCompact
+  have := hL'.quasiSeparated
   exact GradedQuasicoherentAlgebra.cocycle_of_pullback_map_comp_eq
     (IsPullback.of_hasPullback p p).toCommSq h₁ h₂ h₃ (φ.pullbackSectionAlgebraIso g e)
     (φ.pullbackSectionAlgebraIso_comm g e)
@@ -517,8 +490,10 @@ theorem ModuleDatum.pullback_map_sectionAlgebraGluing_hom [IsFpqcCover p]
     (GradedQuasicoherentAlgebra.pullback d).map φ.sectionAlgebraGluing.hom =
       (GradedQuasicoherentAlgebra.pullbackCompIsoOfCommSq h).hom.app
         ((InvertibleSheaf.sectionAlgebra X.hom).obj L) := by
-  obtain ⟨Y, g, _, L', _, _, ⟨e⟩⟩ :=
-    exists_baseChange_hom_isIso_and_invertibleSheaf_of_isRelativelyAmple D L φ hL
+  obtain ⟨Y, g, _, L', hL', ⟨e⟩⟩ :=
+    exists_baseChange_hom_isIso_and_isRelativelyAmple_invertibleSheaf_of_isRelativelyAmple D L φ hL
+  have := hL'.quasiCompact
+  have := hL'.quasiSeparated
   exact GradedQuasicoherentAlgebra.pullback_map_eq_of_pullback_map_comp_eq
     (IsPullback.of_hasPullback p p).toCommSq (φ.pullbackSectionAlgebraIso g e)
     (φ.pullbackSectionAlgebraIso_comm g e) h
