@@ -139,18 +139,13 @@ member of `T` whenever `ComputesInApps Q m A T` holds (by density of PA degrees)
 theorem ComputesInApps.exists_turingReducible_of_isPAOver {Q : Problem} {m : ℕ} {A D : Set ℕ}
     {T : Set (Set ℕ)} (hQ : Q.AdmitsPASolutions) (h : ComputesInApps Q m A T)
     (hDA : IsPAOver D A) : ∃ Y ∈ T, TuringReducible Y.oracle D.oracle := by
-  induction m generalizing A D with
-  | zero =>
-    obtain ⟨Y, hY, hYA⟩ := computesInApps_zero.1 h
-    exact ⟨Y, hY, hYA.trans hDA.turingReducible⟩
-  | succ m ih =>
-    obtain ⟨X', hX', hX'A, hcont⟩ := computesInApps_succ.1 h
-    obtain ⟨B, hBA, hDB⟩ := hDA.exists_between
-    obtain ⟨Y', hY', hY'B⟩ := Problem.admitsPASolutions_iff.1 hQ A B hBA X' hX' hX'A
-    have hswap : TuringReducible (A.join Y').oracle B.oracle :=
-      Set.join_turingReducible (Set.turingReducible_join_right.trans hY'B)
-        (Set.turingReducible_join_left.trans hY'B)
-    exact ih (hcont Y' hY') (hDB.mono .rfl hswap)
+  obtain ⟨Y, hY, hDY⟩ := h.exists_mem (C := {B | IsPAOver D B}) hDA
+    (fun _ _ hDB hXY => hDB.mono .rfl hXY)
+    fun B X hDB hX hXB => by
+      obtain ⟨E, hEB, hDE⟩ := hDB.exists_between
+      obtain ⟨Y', hY', hY'E⟩ := Problem.admitsPASolutions_iff.1 hQ B E hEB X hX hXB
+      exact ⟨Y', hY', hDE.mono .rfl hY'E⟩
+  exact ⟨Y, hY, hDY.turingReducible⟩
 
 /-- Finite adaptive computable reducibility preserves admitting solutions in PA degrees downward
 (by density of PA degrees). -/

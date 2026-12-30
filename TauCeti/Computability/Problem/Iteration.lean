@@ -47,6 +47,9 @@ implication to `ω`-model reducibility `P ≤_ω Q`.
   `Q` by an `n`-call adaptive reduction to `R`.
 * `TauCeti.ReverseMathematics.ComputableReducibleIter.trans`: composing an `m`-call reduction with
   an `n`-call reduction yields an `m * n`-call reduction.
+* `TauCeti.ReverseMathematics.ComputesInApps.exists_mem`,
+  `TauCeti.ReverseMathematics.ComputesInApps.exists_mem_of_modelsProblem`: preservation of
+  adaptive computations in downward-closed classes and Turing ideals modelling `Q`.
 * `TauCeti.ReverseMathematics.ComputesInApps.of_le`,
   `TauCeti.ReverseMathematics.ComputesInApps.of_le_of_exists_instance`,
   `TauCeti.ReverseMathematics.ComputableReducibleIter.of_le`,
@@ -169,20 +172,34 @@ theorem ComputesInApps.of_le_of_exists_instance {Q : Problem} {m n : ℕ} {A X�
   · exact h
   · exact (h.succ_of_exists_instance hX₀ hX₀A).of_le (Nat.zero_lt_succ _) hlt
 
+/-- If `C` is downward closed under Turing reducibility, contains `A`, and for every `B ∈ C` and
+every `B`-computable `Q`-instance `X` admits a solution `Y ∈ Q.solutions X` with `Y ⊕ B ∈ C`, then
+`C` contains a member of `T` whenever `ComputesInApps Q m A T`. -/
+theorem ComputesInApps.exists_mem {Q : Problem} {m : ℕ} {A : Set ℕ}
+    {T C : Set (Set ℕ)} (h : ComputesInApps Q m A T) (hA : A ∈ C)
+    (hdown : ∀ ⦃X Y : Set ℕ⦄, Y ∈ C → TuringReducible X.oracle Y.oracle → X ∈ C)
+    (hstep : ∀ ⦃B X : Set ℕ⦄, B ∈ C → X ∈ Q.instances → TuringReducible X.oracle B.oracle →
+      ∃ Y ∈ Q.solutions X, Y.join B ∈ C) :
+    ∃ Y ∈ T, Y ∈ C := by
+  induction m generalizing A with
+  | zero =>
+    obtain ⟨Y, hY, hYA⟩ := h
+    exact ⟨Y, hY, hdown hA hYA⟩
+  | succ m ih =>
+    obtain ⟨X', hX', hX'A, hcont⟩ := h
+    obtain ⟨Y', hY', hY'A⟩ := hstep hA hX' hX'A
+    have hswap : TuringReducible (A.join Y').oracle (Y'.join A).oracle :=
+      Set.join_turingReducible Set.turingReducible_join_right Set.turingReducible_join_left
+    exact ih (hcont Y' hY') (hdown hY'A hswap)
+
 /-- A Turing ideal modelling `Q` and containing `A` contains a member of `T` whenever
 `ComputesInApps Q m A T`. -/
 theorem ComputesInApps.exists_mem_of_modelsProblem {Q : Problem} {m : ℕ} {A : Set ℕ}
     {T S : Set (Set ℕ)} (h : ComputesInApps Q m A T) (hS : IsTuringIdeal S)
-    (hQ : ModelsProblem S Q) (hAS : A ∈ S) : ∃ Y ∈ T, Y ∈ S := by
-  induction m generalizing A with
-  | zero =>
-    obtain ⟨Y, hY, hYA⟩ := h
-    exact ⟨Y, hY, hS.mem_of_turingReducible hAS hYA⟩
-  | succ m ih =>
-    obtain ⟨X', hX', hX'A, hcont⟩ := h
-    obtain ⟨Y', hY', hY'S⟩ :=
-      modelsProblem_iff.1 hQ X' hX' (hS.mem_of_turingReducible hAS hX'A)
-    exact ih (hcont Y' hY') (hS.join_mem hAS hY'S)
+    (hQ : ModelsProblem S Q) (hAS : A ∈ S) : ∃ Y ∈ T, Y ∈ S :=
+  h.exists_mem hAS (fun _ _ hY hXY => hS.mem_of_turingReducible hY hXY) fun _ X hB hX hXB =>
+    let ⟨Y, hY, hYS⟩ := modelsProblem_iff.1 hQ X hX (hS.mem_of_turingReducible hB hXB)
+    ⟨Y, hY, hS.join_mem hYS hB⟩
 
 /-! ### `m`-application adaptive computable reducibility -/
 

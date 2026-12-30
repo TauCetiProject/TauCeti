@@ -59,8 +59,8 @@ the Turing jump `X'`, so `leftmostPath T` is computable in `X'`.
   (respectively `encodeNatPath f`) is Turing reducible to `P` iff `f` is computable in `P`.
 * `TauCeti.SecondOrderArithmetic.turingReducible_encodeTree_iff`: the encoding of a tree is
   computable in `X` iff membership in the tree is decidable relative to `X`.
-* `TauCeti.SecondOrderArithmetic.evenBits_initialSegment_two_mul`: even-index projection of an
-  even-length initial segment.
+* `TauCeti.SecondOrderArithmetic.evenBits_initialSegment`: even-index projection of an initial
+  segment.
 * `TauCeti.SecondOrderArithmetic.extendsBits_pathSet_initialSegment`,
   `TauCeti.SecondOrderArithmetic.isPath_setOf_extendsBits_iff`,
   `TauCeti.SecondOrderArithmetic.isInfiniteBinaryTree_setOf_extendsBits`,
@@ -623,12 +623,12 @@ theorem IsInfiniteTree.exists_isPath_turingReducible_jump {X : Set ℕ} {T : Set
     ∃ f : ℕ → Bool, IsPath f T ∧ TuringReducible (pathSet f).oracle X.jump.oracle :=
   ⟨leftmostPath T, hT.isPath_leftmostPath, turingReducible_pathSet_leftmostPath_jump hTc⟩
 
-/-- Taking the even-indexed entries of `initialSegment h (2 * m)` yields the length-`m` initial
+/-- Taking the even-indexed entries of `initialSegment h n` yields the length-`n / 2` initial
 segment of `fun i => h (2 * i)`. -/
 @[simp]
-theorem evenBits_initialSegment_two_mul (h : ℕ → Bool) (m : ℕ) :
-    evenBits (Descriptive.Tree.initialSegment h (2 * m)) =
-      Descriptive.Tree.initialSegment (fun i => h (2 * i)) m := by
+theorem evenBits_initialSegment (h : ℕ → Bool) (n : ℕ) :
+    (Descriptive.Tree.initialSegment h n).evenBits =
+      Descriptive.Tree.initialSegment (fun i => h (2 * i)) (n / 2) := by
   apply List.ext_getElem
   · simp
   · intro i _ _

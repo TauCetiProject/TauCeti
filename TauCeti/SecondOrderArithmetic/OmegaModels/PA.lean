@@ -400,7 +400,7 @@ private def dncPairTree (A : Set ℕ) : Set (List Bool) :=
       (Code.evaln (Code.setAnswers A) w.length (Code.ofNatCode e) e).map Code.Halt.output ≠
         some (w.getD (2 * e) false).toNat) ∧
     (∀ e < w.length, 2 * e + 1 < w.length →
-      (Code.evaln (Code.prefixJoinAnswers A (evenBits w)) (evenBits w).length
+      (Code.evaln (Code.prefixJoinAnswers A w.evenBits) w.evenBits.length
         (Code.ofNatCode e) e).map Code.Halt.output ≠
         some (w.getD (2 * e + 1) false).toNat)}
 
@@ -412,8 +412,8 @@ private theorem isTree_dncPairTree (A : Set ℕ) : IsTree (dncPairTree A) := by
     rw [hmono, Option.map_some, hout]
     simp [List.getD_eq_getElem?_getD, List.getElem?_append_left h2e]
   · obtain ⟨d, hd, hout⟩ := Option.map_eq_some_iff.1 hsome
-    have hpre : evenBits w <+: evenBits (w ++ [b]) :=
-      evenBits_prefix_of_prefix (List.prefix_append w [b])
+    have hpre : w.evenBits <+: (w ++ [b]).evenBits :=
+      List.evenBits_prefix_of_prefix (List.prefix_append w [b])
     have hmono := Code.evaln_mono hpre.length_le (Code.evaln_prefixJoinAnswers_of_prefix hpre hd)
     refine h₂ e (by simp; omega) (by simp; omega) ?_
     rw [hmono, Option.map_some, hout]
@@ -435,11 +435,11 @@ private theorem isPath_interleave_dncPairTree {A : Set ℕ} {f g : ℕ → Bool}
     have hval : (Descriptive.Tree.initialSegment h m).getD (2 * e + 1) false = g e := by
       rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h2e, Option.getD_some,
         Descriptive.Tree.getElem_initialSegment, hodd]
-    have hExt : (pathSet f).ExtendsBits (evenBits (Descriptive.Tree.initialSegment h m)) := by
-      refine Set.extendsBits_iff_getElem.2 fun i hi => ?_
-      rw [getElem_evenBits hi, Descriptive.Tree.getElem_initialSegment, heven, mem_pathSet_iff]
+    have hExt : (pathSet f).ExtendsBits (Descriptive.Tree.initialSegment h m).evenBits := by
+      rw [evenBits_initialSegment, show (fun i => h (2 * i)) = f from funext heven]
+      exact extendsBits_pathSet_initialSegment f (m / 2)
     refine isDNC2_iff_forall_evaln_ne.1 hg
-      (evenBits (Descriptive.Tree.initialSegment h m)).length e ?_
+      (Descriptive.Tree.initialSegment h m).evenBits.length e ?_
     rw [Code.evaln_setAnswers_join_of_evaln_prefixJoinAnswers hExt hd, Option.map_some, hout, hval]
 
 private theorem isInfiniteBinaryTree_dncPairTree (A : Set ℕ) :
@@ -482,8 +482,8 @@ private theorem turingReducible_encodeTree_dncPairTree (A : Set ℕ) :
       ((Code.computableIn_setAnswers A).comp ComputableIn.snd) (Primrec.const ()) hlen
       (Primrec.nat_mul.comp (Primrec.const 2) Primrec.snd))).forall_lt
     Primrec.list_length.computableIn
-  have heven : Primrec fun q : List Bool × ℕ => evenBits q.1 :=
-    primrec_evenBits.comp Primrec.fst
+  have heven : Primrec fun q : List Bool × ℕ => q.1.evenBits :=
+    List.primrec_evenBits.comp Primrec.fst
   have hidx1 : Primrec fun q : List Bool × ℕ => 2 * q.2 + 1 :=
     Primrec.nat_add.comp (Primrec.nat_mul.comp (Primrec.const 2) Primrec.snd) (Primrec.const 1)
   have hc2 := (IsSigma.imp (hlt 1)
@@ -520,8 +520,8 @@ private theorem isDNC2_of_isPath_dncPairTree {A : Set ℕ} {h : ℕ → Bool}
       (by rw [Descriptive.Tree.length_initialSegment]
           exact (Code.evaln_use_le hmono).trans (by omega))
     refine (isPath_iff.1 hh (2 * r)).2 e (by simp [r]; omega) (by simp [r]; omega) ?_
-    rw [evenBits_initialSegment_two_mul, Descriptive.Tree.length_initialSegment, heq,
-      Option.map_some, hout]
+    rw [evenBits_initialSegment, Nat.mul_div_cancel_left r Nat.zero_lt_two,
+      Descriptive.Tree.length_initialSegment, heq, Option.map_some, hout]
     simp [Descriptive.Tree.initialSegment_def, List.getD_eq_getElem?_getD,
       show 2 * e + 1 < 2 * r by omega]
 
