@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Ring.Basic
 public import TauCeti.RingTheory.FormalGroup.TopNilpotentPoint.Hom
+import TauCeti.Analysis.Normed.Ring.UnitBall
 import TauCeti.RingTheory.FormalGroup.Basic
 import TauCeti.RingTheory.MvPowerSeries.Evaluation.IdealBounds
 import TauCeti.RingTheory.PowerSeries.Evaluation
@@ -162,6 +164,15 @@ theorem val_toTopNilpotentPointHom_mem (f : FormalGroupHom F G)
     x.hasEval f.zero_constantCoeff
   rw [val_toTopNilpotentPointHom, ← PowerSeries.coe_aeval x.hasEval, hc]
   exact I.mul_mem_right c hx
+
+/-- For a ring homomorphism `φ` into the closed unit ball of a seminormed ring, homomorphisms of
+formal groups do not increase the norm of the image of the coordinate. -/
+theorem norm_map_val_toTopNilpotentPointHom_le {B E : Type*} [SeminormedRing B]
+    [FunLike E A B] [RingHomClass E A B] {φ : E} (hφ : ∀ a, ‖φ a‖ ≤ 1)
+    (f : FormalGroupHom F G) (x : F.TopNilpotentPoint A) :
+    ‖φ (f.toTopNilpotentPointHom A x).val‖ ≤ ‖φ x.val‖ :=
+  norm_map_le_norm_map_of_mem_span_singleton (φ := (φ : A →+* B)) hφ
+    (f.val_toTopNilpotentPointHom_mem _ (Ideal.mem_span_singleton_self x.val))
 
 /-- Let `K` be an ideal containing the linear coefficient of a formal-group homomorphism and
 containing `J`. If the coordinate of a point lies in `J + U`, then the coordinate of its image lies

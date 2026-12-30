@@ -74,7 +74,8 @@ theorem bijective_act_uniformizer
     (hA : Function.Bijective fun x : A ↦ x ^ Nat.card (ResidueField O)) :
     Function.Bijective (((hg.formalModule hπ).act π).toTopNilpotentPointHom A) :=
   ((hg.formalModule hπ).act π).bijective_toTopNilpotentPointHom_of_map_eq_X_pow
-    hg.exponent_ne_zero (hg.map_formalModule_act_uniformizer hπ hπA) hA
+    hg.exponent_ne_zero (hg.map_formalModule_act_uniformizer hπ hπA) hA.injective.injOn
+    fun x _ ↦ hA.surjective x
 
 variable {S T : Type*} [CommRing S] [Algebra O S] [UniformSpace S] [IsUniformAddGroup S]
   [CompleteSpace S] [T2Space S] [IsTopologicalRing S] [IsLinearTopology S S]

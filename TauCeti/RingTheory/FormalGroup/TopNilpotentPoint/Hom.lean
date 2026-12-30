@@ -118,17 +118,19 @@ theorem val_toTopNilpotentPointHom_of_map_eq_X_pow (f : FormalGroupHom F G) {q :
     ← PowerSeries.eval₂_map continuous_id continuous_of_discreteTopology x.hasEval, h,
     ← Polynomial.coe_X, ← Polynomial.coe_pow, PowerSeries.eval₂_coe, Polynomial.eval₂_X_pow]
 
-/-- If the series of `f` becomes `X ^ q` over `A`, with `q` positive, and every element of `A` has
-exactly one `q`-th root, then `f` acts bijectively on the points over `A`. -/
+/-- If the series of `f` becomes `X ^ q` over `A`, with `q` positive, and every topologically
+nilpotent element of `A` has exactly one topologically nilpotent `q`-th root, then `f` acts
+bijectively on the points over `A`. -/
 theorem bijective_toTopNilpotentPointHom_of_map_eq_X_pow (f : FormalGroupHom F G)
     {q : ℕ} (hq : q ≠ 0)
     (h : f.toPowerSeries.map (algebraMap R A) = PowerSeries.X ^ q)
-    (hA : Function.Bijective fun t : A ↦ t ^ q) :
+    (hinj : Set.InjOn (fun t : A ↦ t ^ q) {t | IsTopologicallyNilpotent t})
+    (hsurj : ∀ x : A, IsTopologicallyNilpotent x → ∃ t, t ^ q = x) :
     Function.Bijective (f.toTopNilpotentPointHom A) := by
-  refine ⟨fun x y hxy ↦ FormalGroup.TopNilpotentPoint.ext (hA.injective ?_), fun x ↦ ?_⟩
+  refine ⟨fun x y hxy ↦ FormalGroup.TopNilpotentPoint.ext (hinj x.hasEval y.hasEval ?_), fun x ↦ ?_⟩
   · simpa only [FormalGroupHom.val_toTopNilpotentPointHom_of_map_eq_X_pow _ h] using
       congrArg FormalGroup.TopNilpotentPoint.val hxy
-  · obtain ⟨t, ht : t ^ q = x.val⟩ := hA.surjective x.val
+  · obtain ⟨t, ht : t ^ q = x.val⟩ := hsurj x.val x.hasEval
     refine ⟨⟨t, (isTopologicallyNilpotent_pow_iff hq).1 (ht ▸ x.hasEval)⟩,
       FormalGroup.TopNilpotentPoint.ext ?_⟩
     rw [FormalGroupHom.val_toTopNilpotentPointHom_of_map_eq_X_pow _ h]

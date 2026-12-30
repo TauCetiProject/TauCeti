@@ -51,6 +51,7 @@ the valuation ring of a nonarchimedean field.
   less than one near zero is less than one at topologically nilpotent elements.
 * `IsPowMul.isTopologicallyNilpotent_iff_apply_lt_one`: if the topology near zero is that of a
   power-multiplicative seminorm `f`, the topologically nilpotent elements are those with `f < 1`.
+* `Subring.isLinearTopology_unitClosedBall`: the norm topology of the closed unit ball is linear.
 * `TauCeti.isTopologicallyNilpotent_iff_norm_lt_one_of_isPowMul`: for a power-multiplicative
   norm, topological nilpotence is equivalent to norm less than one.
 * `TauCeti.norm_map_lt_one_of_continuousAt_zero`: a zero-preserving monoid homomorphism continuous
@@ -246,6 +247,13 @@ theorem isLinearTopology_of_norm_le_one {R M : Type*} [SeminormedRing R]
   exact IsLinearTopology.mk_of_hasBasis _ (s := I) (p := fun _ ↦ True)
     (Metric.nhds_basis_ball.to_hasBasis (fun ε hε ↦ ⟨⟨ε, hε⟩, trivial, le_rfl⟩)
       fun ε _ ↦ ⟨ε, ε.property, le_rfl⟩)
+
+/-- The norm topology of the closed unit ball is linear. -/
+instance _root_.Subring.isLinearTopology_unitClosedBall {R : Type*} [SeminormedRing R]
+    [IsUltrametricDist R] [NormOneClass R] :
+    IsLinearTopology (Subring.unitClosedBall R) (Subring.unitClosedBall R) :=
+  isLinearTopology_of_norm_le_one fun x ↦
+    (Subring.mem_unitClosedBall (x := (x : R))).1 x.property
 
 section Neumann
 

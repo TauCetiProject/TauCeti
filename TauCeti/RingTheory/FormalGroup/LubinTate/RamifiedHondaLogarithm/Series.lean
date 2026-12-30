@@ -23,7 +23,7 @@ a regular element `π`. Among the Lubin–Tate series for `π` there is one, `g`
 
 satisfies `ℓ(g(X)) = π ℓ(X)`, so that `ℓ` is the logarithm of the Lubin–Tate formal group law of
 `g`. The equation is stated here without denominators
-(`TauCeti.HasTypicalLog`): for every `N`, the partial sums up to `N` of `πᴺ ℓ(g(X))` and
+(`TauCeti.HasRamifiedHondaLog`): for every `N`, the partial sums up to `N` of `πᴺ ℓ(g(X))` and
 `πᴺ⁺¹ ℓ(X)` agree modulo `X ^ q ^ (N + 1)`.
 
 The series is `g = X ^ q + π h`, where `h` is the solution, by successive approximation, of
@@ -33,14 +33,15 @@ have coefficients in `O` because `g ≡ X ^ q` modulo `π` implies
 
 ## Main definitions
 
-* `TauCeti.HasTypicalLog π q g`: the series `ℓ = ∑ X ^ qⁿ / πⁿ` satisfies `ℓ(g) = π ℓ`.
+* `TauCeti.HasRamifiedHondaLog π q g`: the series `ℓ = ∑ X ^ qⁿ / πⁿ` satisfies `ℓ(g) = π ℓ`.
 
 ## Main results
 
-* `TauCeti.exists_isLubinTateSeries_hasTypicalLog`: there is a Lubin–Tate series for `π`
+* `TauCeti.exists_isLubinTateSeries_hasRamifiedHondaLog`: there is a Lubin–Tate series for `π`
   with this property.
-* `TauCeti.HasTypicalLog.unique`: there is only one series with this property.
-* `TauCeti.HasTypicalLog.isLubinTateSeries`: every series with this property is a Lubin–Tate series.
+* `TauCeti.HasRamifiedHondaLog.unique`: there is only one series with this property.
+* `TauCeti.HasRamifiedHondaLog.isLubinTateSeries`: every series with this property is a Lubin–Tate
+  series.
 
 ## References
 
@@ -57,62 +58,60 @@ namespace TauCeti
 
 variable {O : Type*} [CommRing O]
 
-/-- The series `g` satisfies `ℓ(g(X)) = π ℓ(X)` for `ℓ = ∑ X ^ qⁿ / πⁿ`. To avoid denominators this
-is expressed through partial sums: `∑ₖ πᴺ⁻ᵏ g ^ qᵏ` and `πᴺ⁺¹ X + ∑ₖ πᴺ⁻ᵏ X ^ qᵏ⁺¹`, over `k ≤ N`,
+/-- The series `g` satisfies `ℓ(g(X)) = π ℓ(X)` for `ℓ = ∑ X ^ qⁿ / πⁿ`. For `π = p` and
+`q = pʰ`, this `ℓ` is Honda's logarithm `TauCeti.hondaLog`. To avoid denominators the equation is
+expressed through partial sums: `∑ₖ πᴺ⁻ᵏ g ^ qᵏ` and `πᴺ⁺¹ X + ∑ₖ πᴺ⁻ᵏ X ^ qᵏ⁺¹`, over `k ≤ N`,
 agree modulo `X ^ qᴺ⁺¹`. -/
-def HasTypicalLog (π : O) (q : ℕ) (g : O⟦X⟧) : Prop :=
+def HasRamifiedHondaLog (π : O) (q : ℕ) (g : O⟦X⟧) : Prop :=
   ∀ N : ℕ, X ^ q ^ (N + 1) ∣ ∑ k ∈ Finset.range (N + 1), C π ^ (N - k) * g ^ q ^ k -
     (C π ^ (N + 1) * X + ∑ k ∈ Finset.range (N + 1), C π ^ (N - k) * X ^ q ^ (k + 1))
 
-/-- The defining congruences of `TauCeti.HasTypicalLog`. -/
-theorem hasTypicalLog_iff {π : O} {q : ℕ} {g : O⟦X⟧} :
-    HasTypicalLog π q g ↔ ∀ N : ℕ, X ^ q ^ (N + 1) ∣
+/-- The defining congruences of `TauCeti.HasRamifiedHondaLog`. -/
+theorem hasRamifiedHondaLog_iff {π : O} {q : ℕ} {g : O⟦X⟧} :
+    HasRamifiedHondaLog π q g ↔ ∀ N : ℕ, X ^ q ^ (N + 1) ∣
       ∑ k ∈ Finset.range (N + 1), C π ^ (N - k) * g ^ q ^ k -
         (C π ^ (N + 1) * X + ∑ k ∈ Finset.range (N + 1), C π ^ (N - k) * X ^ q ^ (k + 1)) :=
   Iff.rfl
 
-private theorem X_pow_dvd_iff_le_order {n : ℕ} {a : O⟦X⟧} :
-    X ^ n ∣ a ↔ (n : ℕ∞) ≤ MvPowerSeries.order a := by
-  rw [X_pow_dvd_iff, ← nat_le_order_iff, order_eq_order]
-
-namespace HasTypicalLog
+namespace HasRamifiedHondaLog
 
 variable {π : O} {m : ℕ} {g g' : O⟦X⟧}
 
 /-- A series `g` with `ℓ(g(X)) = π ℓ(X)` is `π X` modulo `X ^ m`. -/
-theorem X_pow_dvd_sub_C_mul_X (hg : HasTypicalLog π m g) : X ^ m ∣ g - C π * X := by
-  have h := hasTypicalLog_iff.1 hg 0
+theorem X_pow_dvd_sub_C_mul_X (hg : HasRamifiedHondaLog π m g) : X ^ m ∣ g - C π * X := by
+  have h := hasRamifiedHondaLog_iff.1 hg 0
   simp only [zero_add, pow_one, Finset.range_one, Finset.sum_singleton, Nat.sub_zero, pow_zero,
     one_mul, ← sub_sub] at h
   exact (dvd_sub_left dvd_rfl).1 h
 
 /-- A series `g` with `ℓ(g(X)) = π ℓ(X)` has no constant term. -/
-theorem constantCoeff_eq_zero (hg : HasTypicalLog π m g) (hm : m ≠ 0) : constantCoeff g = 0 :=
+theorem constantCoeff_eq_zero (hg : HasRamifiedHondaLog π m g) (hm : m ≠ 0) : constantCoeff g = 0 :=
   X_dvd_iff.1 <| (dvd_sub_left (dvd_mul_left X (C π))).1 <|
     (dvd_pow_self X hm).trans hg.X_pow_dvd_sub_C_mul_X
 
 /-- **Uniqueness.** For regular `π` there is at most one series `g` with `ℓ(g(X)) = π ℓ(X)`. -/
-theorem unique (hreg : π ∈ nonZeroDivisors O) (hm : 1 < m) (hg : HasTypicalLog π m g)
-    (hg' : HasTypicalLog π m g') : g = g' := by
+theorem unique (hreg : π ∈ nonZeroDivisors O) (hm : 1 < m) (hg : HasRamifiedHondaLog π m g)
+    (hg' : HasRamifiedHondaLog π m g') : g = g' := by
   have hdvd (n : ℕ) : X ^ n ∣ g - g' := by
     induction n with
     | zero => simp
     | succ n ih =>
       -- Compare the two congruences for `N = n`; the terms with `k ≥ 1` agree modulo `X ^ (n + 1)`.
       have h := (pow_dvd_pow X (Nat.lt_pow_self hm).le).trans
-        (dvd_sub (hasTypicalLog_iff.1 hg n) (hasTypicalLog_iff.1 hg' n))
+        (dvd_sub (hasRamifiedHondaLog_iff.1 hg n) (hasRamifiedHondaLog_iff.1 hg' n))
       rw [sub_sub_sub_cancel_right, ← Finset.sum_sub_distrib, Finset.sum_range_succ'] at h
       simp only [← mul_sub, Nat.sub_zero, pow_zero, pow_one, ← map_pow] at h
       refine (X_pow_dvd_C_mul_iff (pow_mem hreg n)).1 ((dvd_add_right ?_).1 h)
-      refine Finset.dvd_sum fun k _ ↦ Dvd.dvd.mul_left (X_pow_dvd_iff_le_order.2 ?_) _
-      exact (add_le_add_left (X_pow_dvd_iff_le_order.1 ih) 1).trans
+      refine Finset.dvd_sum fun k _ ↦ Dvd.dvd.mul_left ?_ _
+      rw [X_pow_dvd_iff_le_order, order_eq_order] at ih ⊢
+      exact (add_le_add_left ih 1).trans
         (MvPowerSeries.order_sub_add_one_le_order_pow_sub_pow
           (hg.constantCoeff_eq_zero (by omega)) (hg'.constantCoeff_eq_zero (by omega))
           (hm.trans_le (Nat.le_self_pow k.succ_ne_zero m)))
   refine sub_eq_zero.1 (PowerSeries.ext fun n ↦ ?_)
   simpa using X_pow_dvd_iff.1 (hdvd (n + 1)) n n.lt_succ_self
 
-end HasTypicalLog
+end HasRamifiedHondaLog
 
 variable [IsLocalRing O] {π : O}
 
@@ -177,31 +176,35 @@ private theorem exists_X_add_seriesSum_eq [Finite (ResidueField O)] (hreg : π �
   obtain ⟨a, ha, -⟩ := MvPowerSeries.existsUnique_fixedPoint_of_order_sub T
     fun {a b n} hab i ↦ by
       rw [Subsingleton.elim i ()]
-      have h' : X ^ n ∣ a.val () - b.val () := X_pow_dvd_iff_le_order.2 (hab ())
+      have h' : X ^ n ∣ a.val () - b.val () := by
+        rw [X_pow_dvd_iff_le_order, order_eq_order]
+        exact hab ()
       have hstep (k : ℕ) : X ^ (n + 1) ∣ d (a.val ()) k - d (b.val ()) k := by
         rw [← X_pow_dvd_C_mul_iff (pow_mem hreg (k + 2)), map_pow, mul_sub, ← hd, ← hd,
           sub_sub_sub_cancel_left]
-        refine X_pow_dvd_iff_le_order.2 ((add_le_add_left (X_pow_dvd_iff_le_order.1 ?_) 1).trans
+        have hsub : X ^ n ∣ X ^ q + C π * b.val () - (X ^ q + C π * a.val ()) := by
+          rw [add_sub_add_left_eq_sub, ← mul_sub]
+          exact (dvd_sub_comm.1 h').mul_left _
+        rw [X_pow_dvd_iff_le_order, order_eq_order] at hsub ⊢
+        exact (add_le_add_left hsub 1).trans
           (MvPowerSeries.order_sub_add_one_le_order_pow_sub_pow
             (X_dvd_iff.1 (X_dvd_X_pow_add_C_mul (b.prop ())))
             (X_dvd_iff.1 (X_dvd_X_pow_add_C_mul (a.prop ())))
-            (Finite.one_lt_card.trans_le (Nat.le_self_pow k.succ_ne_zero q))))
-        rw [add_sub_add_left_eq_sub, ← mul_sub]
-        exact (dvd_sub_comm.1 h').mul_left _
+            (Finite.one_lt_card.trans_le (Nat.le_self_pow k.succ_ne_zero q)))
       have : X ^ (n + 1) ∣ X + seriesSum (d (a.val ())) - (X + seriesSum (d (b.val ()))) := by
         refine X_pow_dvd_iff.2 fun m hm ↦ ?_
         simp only [add_sub_add_left_eq_sub, map_sub, coeff_adicSum_apply, map_sum,
           LinearMap.toSpanSingleton_apply, one_smul, ← Finset.sum_sub_distrib]
         exact Finset.sum_eq_zero fun k _ ↦ by simpa using X_pow_dvd_iff.1 (hstep k) m hm
-      exact X_pow_dvd_iff_le_order.1 this
+      rwa [X_pow_dvd_iff_le_order, order_eq_order] at this
   exact ⟨a.val (), a.prop (), congrFun (congrArg Subtype.val ha) ()⟩
 
 /-- **The Lubin–Tate series with logarithm `∑ X ^ qⁿ / πⁿ`.** If the maximal ideal of the local ring
 `O` is generated by a regular element `π` and the residue field has `q` elements, then there is a
 Lubin–Tate series `g` for `π` such that `ℓ(g(X)) = π ℓ(X)` for `ℓ = ∑ X ^ qⁿ / πⁿ`. -/
-theorem exists_isLubinTateSeries_hasTypicalLog [Finite (ResidueField O)]
+theorem exists_isLubinTateSeries_hasRamifiedHondaLog [Finite (ResidueField O)]
     (hπ : maximalIdeal O = Ideal.span {π}) (hreg : π ∈ nonZeroDivisors O) :
-    ∃ g : O⟦X⟧, IsLubinTateSeries π q g ∧ HasTypicalLog π q g := by
+    ∃ g : O⟦X⟧, IsLubinTateSeries π q g ∧ HasRamifiedHondaLog π q g := by
   have hq : 1 < q := Finite.one_lt_card
   choose d hd using exists_X_pow_sub_pow_eq hπ
   obtain ⟨h, hh, hfix⟩ := exists_X_add_seriesSum_eq hreg hd
@@ -227,10 +230,10 @@ theorem exists_isLubinTateSeries_hasTypicalLog [Finite (ResidueField O)]
     ring
 
 /-- If `ℓ(g(X)) = π ℓ(X)` for `ℓ = ∑ X ^ qⁿ / πⁿ`, then `g` is a Lubin–Tate series for `π`. -/
-theorem HasTypicalLog.isLubinTateSeries [Finite (ResidueField O)]
+theorem HasRamifiedHondaLog.isLubinTateSeries [Finite (ResidueField O)]
     (hπ : maximalIdeal O = Ideal.span {π}) (hreg : π ∈ nonZeroDivisors O) {g : O⟦X⟧}
-    (hg : HasTypicalLog π q g) : IsLubinTateSeries π q g := by
-  obtain ⟨g', hg', hlog⟩ := exists_isLubinTateSeries_hasTypicalLog hπ hreg
+    (hg : HasRamifiedHondaLog π q g) : IsLubinTateSeries π q g := by
+  obtain ⟨g', hg', hlog⟩ := exists_isLubinTateSeries_hasRamifiedHondaLog hπ hreg
   rwa [hg.unique hreg Finite.one_lt_card hlog]
 
 end TauCeti
