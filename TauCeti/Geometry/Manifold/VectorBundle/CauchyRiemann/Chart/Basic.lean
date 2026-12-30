@@ -45,6 +45,8 @@ bounded operator between Sobolev spaces of sections, whose chart data are
 
 * `TauCeti.FiniteBundleAtlas.coord_tangentHom_eq_complexAntilinearPartL_fderiv_add_chartZeroOrder`:
   the chart formula.
+* `TauCeti.FiniteBundleAtlas.contDiffOn_coord_tangentHom`: for an operator of class `C^n` and
+  `k ≤ n`, the reading of `D s` is `C^k` for a `C^(k+1)` section `s`.
 * `TauCeti.FiniteBundleAtlas.chartZeroOrder_apply_eq_coord_tangentHom`: on the image of chart `i`,
   `Zᵢ v` is the reading of `D` on the section reading as the constant `v` in the trivialization of
   chart `i`, so it does not depend on the basis used to define it.
@@ -208,6 +210,28 @@ theorem coord_tangentHom_eq_complexAntilinearPartL_fderiv_add_chartZeroOrder
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [(A.triv i).localFrameCoeff_eq_coeff hx, Basis.coord_apply, coord_def]
 
+/-- **Regularity of the reading of `D s`.** Let `D` be a real Cauchy–Riemann operator of class `C^n`
+and `k ≤ n`. For a `C^(k+1)` section `s`, the reading of `D s` in chart `i` is `C^k` on the image of
+the chart: it is `∂bar u + Zᵢ u` for the `C^(k+1)` reading `u` of `s`. -/
+theorem contDiffOn_coord_tangentHom [FiniteDimensional ℝ E] [T2Space M]
+    [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] {n : ℕ∞ω} [ENat.LEInfty n]
+    (hD : IsRealCauchyRiemannOperator F (ofComplexManifold E M) D)
+    (hDs : ContMDiffCovariantDerivativeOn F n D univ) {k : ℕ∞ω} (hk : k ≤ n) (i : Fin A.n)
+    {s : Π x, V x}
+    (hs : ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (k + 1) fun x ↦ TotalSpace.mk' F x (s x)) :
+    ContDiffOn ℝ k (A.tangentHom.coord i (D s)) (A.image i) := by
+  have hk' : k + 1 ≤ ∞ := by
+    simpa using add_le_add_left (hk.trans ENat.LEInfty.out) 1
+  have : IsManifold 𝓘(ℝ, E) (k + 1) M := .of_le hk'
+  have : ContMDiffVectorBundle (k + 1) F V 𝓘(ℝ, E) := .of_le hk'
+  have hu := A.contDiffOn_coord_image hs i
+  refine ContDiffOn.congr ((complexAntilinearPartL.contDiff.comp_contDiffOn
+    (hu.fderiv_of_isOpen (A.image i).isOpen le_rfl)).add
+      (((A.contDiffOn_chartZeroOrder_image hD hDs i).of_le hk).clm_apply (hu.of_le le_self_add)))
+    fun z hz ↦ ?_
+  exact A.coord_tangentHom_eq_complexAntilinearPartL_fderiv_add_chartZeroOrder hD hz
+    ((hs _).mdifferentiableAt (by simp))
+
 /-- On the image of chart `i`, the zeroth-order term of chart `i` applied to `v` is the reading of
 the operator on the section reading as the constant `v` in the trivialization of chart `i`. In
 particular it does not depend on the basis of `F` used to define it. -/
@@ -309,7 +333,7 @@ theorem exists_norm_complexAntilinearPartL_fderiv_coord_le [FiniteDimensional �
   have h := A.coord_tangentHom_eq_complexAntilinearPartL_fderiv_add_chartZeroOrder hD hy
     ((hs _).mdifferentiableAt one_ne_zero)
   -- The reading of the one-form `D s = 0` is zero.
-  rw [hs0, A.tangentHom.coord_zero i (by rwa [image_tangentHom])] at h
+  rw [hs0, A.tangentHom.coord_eq_zero (s := 0) (i := i) (by rwa [image_tangentHom]) rfl] at h
   rw [eq_neg_of_add_eq_zero_left h.symm, norm_neg]
   exact (hC y (subset_closure hy) _).trans (by gcongr; exact le_max_left _ _)
 

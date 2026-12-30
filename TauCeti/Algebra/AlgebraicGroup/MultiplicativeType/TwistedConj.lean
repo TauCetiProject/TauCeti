@@ -142,6 +142,21 @@ theorem mapValue_pointOfCocharacter (σ : L ≃ₐ[k] L) (u : Lˣ) (l : Cocharac
   rw [splitPointsMulEquiv_mapValue_algEquiv, splitPointsMulEquiv_pointOfCocharacter,
     splitPointsMulEquiv_pointOfCocharacter, MonoidHom.conjComp_ofIntDual, cocharacterAut_def]
 
+/-- The twisted norm of a cocharacter evaluated at a fixed unit is the orbit sum evaluated
+at that unit. The formula holds for arbitrary lengths, including zero. -/
+theorem twistedNorm_pointOfCocharacter {u : Lˣ}
+    (hu : Units.map (σ : L →* L) u = u) (n : ℕ) (l : CocharacterGroup k L H) :
+    (AlgHom.mapValue (σ : L →ₐ[k] L)).twistedNorm n (pointOfCocharacter hsplit u (.ofAdd l)) =
+      pointOfCocharacter hsplit u
+        (.ofAdd (∑ i ∈ Finset.range n, (cocharacterAut H σ)^[i] l)) := by
+  have h : Semiconj (fun m ↦ pointOfCocharacter hsplit u (.ofAdd m)) (cocharacterAut H σ)
+      (AlgHom.mapValue (σ : L →ₐ[k] L)) := fun m ↦ by
+    rw [mapValue_pointOfCocharacter, hu]
+  rw [← MonoidHom.map_twistedNorm (pointOfCocharacter hsplit u)
+    (τ := (cocharacterAut H σ).toMultiplicative.toMonoidHom) (τ' := AlgHom.mapValue (σ : L →ₐ[k] L))
+    h, MonoidHom.twistedNorm_eq_prod_iterate, ofAdd_sum]
+  rfl
+
 section Map
 
 variable {H' : Type*} [CommRing H'] [HopfAlgebra k H'] [Module.IsTorsionFree L (L ⊗[k] H')]
@@ -218,6 +233,59 @@ theorem twistedConjClassesEquivCoinvariants_mk (b : WithConv (H →ₐ[k] L)) :
   rw [twistedConjClassesEquivCoinvariants, Equiv.ofBijective_apply,
     MonoidHom.TwistedConjClasses.toCoinvariants_mk]
 
+/-- The class of a twisted norm maps to the length times the class of the cocharacter. -/
+theorem twistedConjClassesEquivCoinvariants_mk_twistedNorm (n : ℕ) (b : WithConv (H →ₐ[k] L)) :
+    twistedConjClassesEquivCoinvariants hsplit ho hsurj hlang
+        (.mk _ ((AlgHom.mapValue (σ : L →ₐ[k] L)).twistedNorm n b)) =
+      n • twistedConjClassesEquivCoinvariants hsplit ho hsurj hlang (.mk _ b) :=
+  MonoidHom.TwistedConjClasses.toCoinvariants_mk_twistedNorm
+    (toAdd_cocharacterOfPoint_mapValue hsplit ho) n b
+
+section IsCocomm
+
+variable [Coalgebra.IsCocomm k H]
+
+/-- The bijection takes products of twisted conjugacy classes to sums of coinvariants. -/
+@[simp]
+theorem twistedConjClassesEquivCoinvariants_mul (x y : (σ : L →ₐ[k] L).TwistedConjClasses H) :
+    twistedConjClassesEquivCoinvariants hsplit ho hsurj hlang (x * y) =
+      twistedConjClassesEquivCoinvariants hsplit ho hsurj hlang x +
+        twistedConjClassesEquivCoinvariants hsplit ho hsurj hlang y :=
+  MonoidHom.TwistedConjClasses.toCoinvariants_mul
+    (toAdd_cocharacterOfPoint_mapValue hsplit ho) x y
+
+/-- The trivial class maps to zero in the coinvariants. -/
+@[simp]
+theorem twistedConjClassesEquivCoinvariants_one :
+    twistedConjClassesEquivCoinvariants hsplit ho hsurj hlang 1 = 0 :=
+  MonoidHom.TwistedConjClasses.toCoinvariants_one
+    (toAdd_cocharacterOfPoint_mapValue hsplit ho)
+
+/-- The classification of twisted conjugacy classes by coinvariants as a group isomorphism. -/
+noncomputable def twistedConjClassesMulEquivCoinvariants :
+    (σ : L →ₐ[k] L).TwistedConjClasses H ≃*
+      Multiplicative (cocharacterAut H σ).zpowersRepresentation.Coinvariants where
+  toEquiv := (twistedConjClassesEquivCoinvariants hsplit ho hsurj hlang).trans Multiplicative.ofAdd
+  map_mul' x y := congrArg Multiplicative.ofAdd
+    (twistedConjClassesEquivCoinvariants_mul hsplit ho hsurj hlang x y)
+
+/-- The group isomorphism has the same values as the classification bijection. -/
+@[simp]
+theorem twistedConjClassesMulEquivCoinvariants_apply (x : (σ : L →ₐ[k] L).TwistedConjClasses H) :
+    twistedConjClassesMulEquivCoinvariants hsplit ho hsurj hlang x =
+      .ofAdd (twistedConjClassesEquivCoinvariants hsplit ho hsurj hlang x) :=
+  (rfl)
+
+/-- The inverse group isomorphism uses the inverse classification bijection. -/
+@[simp]
+theorem twistedConjClassesMulEquivCoinvariants_symm_apply
+    (x : Multiplicative (cocharacterAut H σ).zpowersRepresentation.Coinvariants) :
+    (twistedConjClassesMulEquivCoinvariants hsplit ho hsurj hlang).symm x =
+      (twistedConjClassesEquivCoinvariants hsplit ho hsurj hlang).symm x.toAdd :=
+  (rfl)
+
+end IsCocomm
+
 /-- The class of points that corresponds to the class of a cocharacter `λ` is the class of `λ(u)`,
 for every `u` with `o u = 1`. -/
 theorem twistedConjClassesEquivCoinvariants_symm_mk {u : Lˣ} (hu : o u = .ofAdd 1)
@@ -281,6 +349,27 @@ theorem newtonCocharacter_mk (b : WithConv (H →ₐ[k] L)) :
     newtonCocharacter hsplit ho (.mk _ b) =
       cocharacterAverage σ (cocharacterOfPoint hsplit o b).toAdd := by
   rw [newtonCocharacter, MonoidHom.TwistedConjClasses.lift_mk]
+
+/-- A twisted conjugacy class has zero Newton cocharacter precisely when its image in
+the integral coinvariants is torsion. -/
+theorem newtonCocharacter_eq_zero_iff_isOfFinAddOrder_toCoinvariants
+    (x : (σ : L →ₐ[k] L).TwistedConjClasses H) :
+    newtonCocharacter hsplit ho x = 0 ↔
+      IsOfFinAddOrder (MonoidHom.TwistedConjClasses.toCoinvariants (cocharacterOfPoint hsplit o)
+        (toAdd_cocharacterOfPoint_mapValue hsplit ho) x) := by
+  obtain ⟨b, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ x
+  rw [newtonCocharacter_mk, MonoidHom.TwistedConjClasses.toCoinvariants_mk,
+    cocharacterAverage_eq_zero_iff_isOfFinAddOrder]
+
+/-- The classification bijection identifies the zero Newton fibre with the torsion
+subgroup of the integral coinvariants. -/
+theorem newtonCocharacter_eq_zero_iff_isOfFinAddOrder
+    [IsMulTorsionFree (CharacterGroup k L H)] (hsurj : Surjective o)
+    (hlang : ∀ n ≠ 0, (o.ker : Set Lˣ) ⊆ Set.range (commutatorMap (Units.map (σ : L →* L))^[n]))
+    (x : (σ : L →ₐ[k] L).TwistedConjClasses H) :
+    newtonCocharacter hsplit ho x = 0 ↔
+      IsOfFinAddOrder (twistedConjClassesEquivCoinvariants hsplit ho hsurj hlang x) :=
+  newtonCocharacter_eq_zero_iff_isOfFinAddOrder_toCoinvariants hsplit ho x
 
 /-- The Newton cocharacter of the class of points that corresponds to the class of a cocharacter `λ`
 under `twistedConjClassesEquivCoinvariants` is the average of `λ` over the powers of `σ`. -/

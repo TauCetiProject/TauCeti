@@ -29,8 +29,8 @@ applies to locally centered Lᵖ differences, even when they are not globally in
 Shifting time gives the same phase bound on every finite integer-time window.
 
 For the bound with an initial value, we realize the differences using
-`LpDifferences.exists_martingaleOnCover`. Adding a time-constant martingale and
-applying `CubeBound.eLpNorm_scalarTransform_predictable_le_of_martingaleOnCover`
+`LpDifferences.exists_martingaleOnCover_with_initial_value`. Applying
+`CubeBound.eLpNorm_scalarTransform_predictable_le_of_martingaleOnCover`
 allows a random initial value without any global integrability requirement.
 
 ## References
@@ -198,12 +198,7 @@ theorem CubeBound.eLpNorm_smul_add_sum_smul_le_of_lpDifferences
     eLpNorm (fun ω ↦ a • x ω + ∑ i, c i • d i ω) p μ ≤
       C * eLpNorm (fun ω ↦ x ω + ∑ i, d i ω) p μ := by
   let := hd.sigmaFiniteFiltration
-  obtain ⟨f, hf, hf0, -, -, hdf, hplain⟩ := hd.exists_martingaleOnCover hp
-  obtain ⟨g, hg, hxg⟩ := hx
-  have hgm (j : ℕ) := hg.mono (F.mono (Nat.zero_le j))
-  have hg' : MartingaleOnCover (fun _ ↦ g) F μ :=
-    martingaleOnCover_const_fun hgm (fun j ↦
-      (hgm j).aestronglyMeasurable.sigmaIntegrable (F.le j))
+  obtain ⟨f, hf, hf0, hdf, hplain⟩ := hd.exists_martingaleOnCover_with_initial_value hp hx
   let b : ℕ → 𝕜
     | 0 => a
     | j + 1 => if hj : j < n then c ⟨j, hj⟩ else 0
@@ -215,19 +210,19 @@ theorem CubeBound.eLpNorm_smul_add_sum_smul_le_of_lpDifferences
       split
       · exact hc _
       · simp
-  have ht := hC.eLpNorm_scalarTransform_predictable_le_of_martingaleOnCover (hg'.add hf)
+  have ht := hC.eLpNorm_scalarTransform_predictable_le_of_martingaleOnCover hf
     hp hptop (fun j _ ↦ b j) (fun _ _ ↦ aestronglyMeasurable_const) (fun j _ ↦ by
       rw [eLpNorm_exponent_top aestronglyMeasurable_const]
       exact (eLpNormEssSup_le_of_ae_bound (.of_forall fun _ ↦ hb j)).trans_eq
         ENNReal.ofReal_one) (n := n)
-  have heq : scalarTransform (fun j _ ↦ b j) ((fun _ ↦ g) + f) n =ᵐ[μ]
+  have heq : scalarTransform (fun j _ ↦ b j) f n =ᵐ[μ]
       fun ω ↦ a • x ω + ∑ i, c i • d i ω := by
-    filter_upwards [ae_all_iff.2 hdf, hxg] with ω hω hxω
+    filter_upwards [ae_all_iff.2 hdf, hf0] with ω hω hxω
     rw [scalarTransform_apply, ← Fin.sum_univ_eq_sum_range]
-    simp only [Pi.add_apply, hf0, Pi.zero_apply, add_zero, add_sub_add_left_eq_sub, hxω]
-    exact congrArg (a • g ω + ·) (sum_congr rfl fun i _ ↦ by
+    rw [hxω]
+    exact congrArg (a • x ω + ·) (sum_congr rfl fun i _ ↦ by
       simpa only [b, dite_eq_left i.isLt, Pi.sub_apply] using congrArg (c i • ·) (hω i))
-  rwa [eLpNorm_congr_ae heq, Pi.add_apply, eLpNorm_congr_ae (hxg.symm.add hplain)] at ht
+  rwa [eLpNorm_congr_ae heq, eLpNorm_congr_ae hplain] at ht
 
 /-- Deterministic coefficients in the closed scalar unit disk have the same cube bound
 on every finite Lᵖ difference sequence, over either real or complex scalars. In particular

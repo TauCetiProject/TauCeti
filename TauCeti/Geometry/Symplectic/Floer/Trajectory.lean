@@ -36,7 +36,9 @@ to these orbits along some sequences `s_n → ±∞`, and no convergence of the 
 `s → ±∞` is claimed here.
 Conversely, if the derivative of `u` is bounded and its loops do converge uniformly to orbits `x₀`
 and `x₁` as `s → ±∞`, then the energy of `u` is `A_H(x₁) - A_H(x₀)`
-(`TauCeti.SymplecticForm.lintegral_floerEnergyDensity_eq_of_tendstoUniformly`).
+(`TauCeti.SymplecticForm.lintegral_floerEnergyDensity_eq_of_tendstoUniformly`), and `u` is
+stationary unless `A_H(x₀) < A_H(x₁)`
+(`TauCeti.SymplecticForm.hamiltonianAction_lt_of_tendstoUniformly`).
 
 Consequently the energy of a trajectory in `K` only takes values in the set of action differences
 of the orbits in `K`. A trajectory of zero energy is stationary,
@@ -173,6 +175,28 @@ theorem lintegral_floerEnergyDensity_eq_of_tendstoUniformly (hH : ContDiff ℝ 1
     isOpen_univ hu.contDiffOn (subset_univ _) hper
     (fun z _ ↦ by simpa using (ω.isComplexLinearMap_perturbedFDeriv_iff _ _ _ _ z).1 (hfloer z))
     (hend hx₀ hu₀) (hend hx₁ hu₁)
+
+/-- **The action increases along a nonstationary trajectory.** Under the hypotheses of
+`TauCeti.SymplecticForm.lintegral_floerEnergyDensity_eq_of_tendstoUniformly`, if the loops `u(s, ·)`
+have period one and `u` is not stationary, that is, `u(s, t) ≠ u(0, t)` for some `s` and `t`, then
+the action of the orbit `x₀` at `-∞` is less than that of the orbit `x₁` at `∞`. -/
+theorem hamiltonianAction_lt_of_tendstoUniformly (hH : ContDiff ℝ 1 (uncurry H))
+    (hu : ContDiff ℝ 2 u) (hper : ∀ s, Periodic (fun t ↦ u (s, t)) 1) {B : ℝ}
+    (hB : ∀ z, ‖fderiv ℝ u z‖ ≤ B) (hJ : ∀ z, ω.Tames (J z))
+    (hfloer : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
+      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z : ℝ × ℝ →ₗ[ℝ] V))
+    {x₀ x₁ : ℝ → V} (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
+    (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t)
+    (hu₀ : TendstoUniformly (fun s t ↦ u (s, t)) x₀ atBot)
+    (hu₁ : TendstoUniformly (fun s t ↦ u (s, t)) x₁ atTop) (hns : ∃ s t, u (s, t) ≠ u (0, t)) :
+    ω.hamiltonianAction H x₀ < ω.hamiltonianAction H x₁ := by
+  by_contra! hle
+  -- Otherwise the energy vanishes, which a nonstationary trajectory does not allow.
+  exact ω.lintegral_floerEnergyDensity_ne_zero hH isOpen_univ (hu.of_le one_le_two).contDiffOn
+    (subset_univ _) (fun z _ ↦ hJ z) (fun z _ ↦ hfloer z) hper hns
+    ((lintegral_floerEnergyDensity_eq_of_tendstoUniformly hH hu
+      (fun s ↦ by simpa using hper s 0) hB hJ hfloer hx₀ hx₁ hu₀ hu₁).trans
+        (ENNReal.ofReal_eq_zero.2 (sub_nonpos.2 hle)))
 
 /-- **The energy gap of Floer trajectories.** Let `H` be a `C¹` Hamiltonian, `1`-periodic in time,
 and `K` a compact set such that the `1`-periodic orbits of its Hamiltonian vector field with values

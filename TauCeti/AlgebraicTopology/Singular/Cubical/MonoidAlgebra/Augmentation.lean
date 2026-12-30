@@ -39,7 +39,9 @@ augmented module (`TauCeti.cubicalChainModuleCone`):
 
 The homotopy `K` is only `R`-linear: a contraction of `Y` need not commute with the action of `G`.
 It still shows that for a contractible space `Y` a cycle of augmentation zero is a boundary
-(`TauCeti.exists_cubicalChainModuleDifferential_eq_of_augmentation_eq_zero`). Together with the
+(`TauCeti.exists_cubicalChainModuleDifferential_eq_of_augmentation_eq_zero`), of a homogeneous
+chain if the cycle is homogeneous
+(`TauCeti.exists_mem_cubicalChainGrading_cubicalChainDifferential_eq`). Together with the
 vanishing on boundaries and the surjectivity of `ε`, this says that the augmentation induces an
 isomorphism from the cohomology of `⨁ n, C^□_n(Y; R)` onto `R` in degree zero: it is a
 quasi-isomorphism.
@@ -79,6 +81,8 @@ so it also applies to the chains of a space with a left action alone.
 * `TauCeti.cubicalChainModuleDifferential_cone_cubicalChainModulePoint`: `d (K [y]) = [y] - [v]`.
 * `TauCeti.exists_cubicalChainModuleDifferential_eq_of_augmentation_eq_zero`: for a contractible
   space, a cycle of augmentation zero is a boundary.
+* `TauCeti.exists_mem_cubicalChainGrading_cubicalChainDifferential_eq`: a homogeneous one bounds a
+  homogeneous chain, on the direct sum of the chains of all dimensions.
 * `TauCeti.bijective_cohomologyMap_cubicalChainAugmentation`: for a contractible topological
   monoid `G`, the augmentation of the DG algebra `C^□_*(G; R)` is a quasi-isomorphism.
 
@@ -426,6 +430,30 @@ theorem exists_cubicalChainModuleDifferential_eq_of_augmentation_eq_zero [Contra
   refine ⟨cubicalChainModuleCone R H.symm m, ?_⟩
   have key := cubicalChainModuleDifferential_cone_add_cone_differential H.symm m
   rwa [hd, map_zero, add_zero, hε, zero_smul, sub_zero] at key
+
+/-- **Homogeneous cycles of augmentation zero of a contractible space are boundaries**: a cycle of
+cohomological degree `i`, of augmentation zero if `i = 0`, is the boundary of a chain of degree
+`i - 1`. -/
+theorem exists_mem_cubicalChainGrading_cubicalChainDifferential_eq [ContractibleSpace Y] {i : ℤ}
+    {z : normalizedCubicalChainAlgebra Y R}
+    (hz : z ∈ cubicalChainGrading Y R i) (hd : cubicalChainDifferential Y R z = 0)
+    (hε : i = 0 → augment Y R (z 0) = 0) :
+    ∃ w ∈ cubicalChainGrading Y R (i - 1), cubicalChainDifferential Y R w = z := by
+  set e := cubicalChainModuleEquiv Y Unit R
+  have hz' : e.symm z ∈ cubicalChainModuleGrading Y Unit R i :=
+    mem_cubicalChainModuleGrading.2 (by rwa [e.apply_symm_apply])
+  obtain ⟨n, hn⟩ := exists_cubicalChainModuleDifferential_eq_of_augmentation_eq_zero
+    (G := Unit) (m := e.symm z)
+    (by rw [← cubicalChainModuleEquiv_symm_differential, hd, map_zero])
+    (by
+      by_cases hi : i = 0
+      · rw [cubicalChainModuleAugmentation_symm_cubicalChainModuleEquiv_eq_augment, hε hi]
+      · exact cubicalChainModuleAugmentation_eq_zero_of_mem hi hz')
+  -- The component of degree `i - 1` of a chain bounded by the homogeneous cycle also bounds it.
+  refine ⟨e (DirectSum.decompose (cubicalChainModuleGrading Y Unit R) n (i - 1)),
+    mem_cubicalChainModuleGrading.1 (SetLike.coe_mem _), ?_⟩
+  rw [← cubicalChainModuleEquiv_differential, ← decompose_cubicalChainModuleDifferential, hn,
+    DirectSum.decompose_of_mem_same _ hz', e.apply_symm_apply]
 
 end Cone
 

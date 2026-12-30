@@ -198,7 +198,7 @@ classifying `α`, followed by the quotient projection. -/
 @[simp]
 theorem ofCartesianFamilyEquiv_freeQuotientπ_app {X : EllObj B} (α : P.obj (op X)) :
     (ofCartesianFamilyEquiv _ X ((freeQuotientπ hD hρ).app (op X) α)).val =
-      (D.classify (𝟙 X) α).base ≫
+      D.classifyingPoint (𝟙 X) α ≫
         InvariantQuotient.projection (D.schemeAction ρ X)
           (hD.hasInvariantAffineCover_of_isAffineHom ρ X) := by
   rw [← mapRep_freeQuotientπ_left hD hρ]

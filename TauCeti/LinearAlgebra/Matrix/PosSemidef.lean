@@ -13,6 +13,7 @@ import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import Mathlib.Tactic.Linarith
 import TauCeti.LinearAlgebra.BilinearForm.PosSemidef
 import TauCeti.LinearAlgebra.Matrix.NegSemidef
+import TauCeti.LinearAlgebra.Matrix.Symmetric
 
 /-!
 # Positive-semidefinite matrix algebra
@@ -103,6 +104,8 @@ in this way is how the McKay graph with its affine node removed is shown to be o
   orders the two quadratic forms.
 * `Matrix.PosSemidef.dotProduct_mulVec_pos_iff`: the form `star x ⬝ᵥ A *ᵥ x` is positive exactly
   where `A *ᵥ x ≠ 0`.
+* `Matrix.PosSemidef.neg_two_mul_dotProduct_mulVec_le`: Young's inequality
+  `-2 s t xᵀ A y ≤ s² xᵀ A x + t² yᵀ A y`.
 * `Matrix.PosSemidef.mulVec_eq_zero_of_posSemidef_sub`: null vectors of `B` are null vectors of
   `A` when `A` and `B - A` are positive semidefinite.
 * `Matrix.PosSemidef.sum_sum_le_card_mul_trace`: `∑ i, ∑ j, A i j ≤ card n * trace A`.
@@ -115,6 +118,8 @@ in this way is how the McKay graph with its affine node removed is shown to be o
 * `Matrix.posSemidef_fromBlocks_zero₁₂_zero₂₁_iff`: positivity of a block diagonal matrix.
 * `Matrix.PosSemidef.blockDiagonalPart`, `Matrix.PosDef.blockDiagonalPart`: positivity of the
   block diagonal part for a labelling of the indices.
+* `Matrix.PosSemidef.posDef_blockDiagonalPart`: the block diagonal part of a positive-semidefinite
+  matrix that kills no nonzero vector supported in a block is positive definite.
 * `Matrix.fromBlocks_le_fromBlocks_iff`: the Loewner order between block matrices with equal
   off-diagonal blocks.
 * `Matrix.PosSemidef.conjTranspose_sub_mul_mul_sub_le`: the parallelogram bound
@@ -501,6 +506,17 @@ theorem dotProduct_mulVec_pos_iff [Fintype ι] {A : Matrix ι ι R} (hA : A.PosS
     0 < star x ⬝ᵥ A *ᵥ x ↔ A *ᵥ x ≠ 0 := by
   rw [(hA.dotProduct_mulVec_nonneg x).lt_iff_ne', ne_eq, hA.dotProduct_mulVec_zero_iff]
 
+/-- **Young's inequality** for the bilinear form of a positive semidefinite matrix over an ordered
+commutative ring with trivial star. -/
+theorem neg_two_mul_dotProduct_mulVec_le {n R : Type*} [Fintype n] [CommRing R] [PartialOrder R]
+    [IsOrderedRing R] [StarRing R] [TrivialStar R] {A : Matrix n n R} (hA : A.PosSemidef)
+    (x y : n → R) (s t : R) :
+    -(2 * s * t * (x ⬝ᵥ A *ᵥ y)) ≤ s ^ 2 * (x ⬝ᵥ A *ᵥ x) + t ^ 2 * (y ⬝ᵥ A *ᵥ y) := by
+  have h := hA.dotProduct_mulVec_nonneg (s • x + t • y)
+  rw [star_trivial, hA.isHermitian.isSymm.add_dotProduct_mulVec_add] at h
+  simp only [mulVec_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul] at h
+  linear_combination h
+
 /-- If `A` and `B - A` are positive semidefinite, that is `0 ≤ A ≤ B` in the Loewner order, then
 every null vector of `B` is a null vector of `A`. -/
 theorem mulVec_eq_zero_of_posSemidef_sub [Fintype ι] {A B : Matrix ι ι R} (hA : A.PosSemidef)
@@ -820,5 +836,22 @@ theorem PosDef.blockDiagonalPart [Finite n] [IsOrderedCancelAddMonoid R] {A : Ma
   refine Finset.sum_pos' (fun a _ ↦ hA.posSemidef.dotProduct_mulVec_nonneg _)
     ⟨b i, Finset.mem_image_of_mem b (Finset.mem_univ i), hA.dotProduct_mulVec_pos ?_⟩
   exact Function.ne_iff.2 ⟨i, by simpa using hi⟩
+
+/-- The block diagonal part of a positive semidefinite matrix `A` for a labelling `b` of the indices
+is positive definite if `A` kills no nonzero vector supported in a block. -/
+theorem PosSemidef.posDef_blockDiagonalPart {R : Type*} [CommRing R] [PartialOrder R] [StarRing R]
+    [StarOrderedRing R] [IsProperStar R] [Fintype n] {A : Matrix n n R} (hA : A.PosSemidef)
+    {b : n → α}
+    (h : ∀ a : α, ∀ x : n → R, x ≠ 0 → (∀ i, b i ≠ a → x i = 0) → A *ᵥ x ≠ 0) :
+    (A.blockDiagonalPart b).PosDef := by
+  have hA' := hA.blockDiagonalPart b
+  refine .of_dotProduct_mulVec_pos hA'.isHermitian fun x hx ↦
+    (hA'.dotProduct_mulVec_nonneg x).lt_of_ne' fun h0 ↦ ?_
+  obtain ⟨i, hi⟩ := Function.ne_iff.1 hx
+  rw [star_dotProduct_blockDiagonalPart_mulVec,
+    Finset.sum_eq_zero_iff_of_nonneg fun a _ ↦ hA.dotProduct_mulVec_nonneg _] at h0
+  -- The restriction of `x` to the block of an index `i` with `x i ≠ 0` is a null vector of `A`.
+  exact h (b i) _ (Function.ne_iff.2 ⟨i, by simpa using hi⟩) (fun j hj ↦ ite_eq_right hj)
+    (hA.dotProduct_mulVec_zero_iff.1 (h0 _ (Finset.mem_image_of_mem b (Finset.mem_univ i))))
 
 end Matrix
