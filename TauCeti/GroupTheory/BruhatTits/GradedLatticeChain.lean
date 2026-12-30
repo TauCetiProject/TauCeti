@@ -8,12 +8,18 @@ module
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 public import TauCeti.GroupTheory.BruhatTits.LatticeClass
+import TauCeti.Order.Chain
 
 /-!
 # Graded periodic lattice chains
 
-We describe the linear automorphisms preserving a graded chain by their action on a family
-of lattices that meets every homothety class of the chain.
+Over a complete discretely valued field, a point of the enlarged building of `GL(V)` for a
+nonzero finite-dimensional space `V` corresponds to a splittable additive norm. Its closed
+balls form a periodic lattice chain. The real grade of each ball is the least value of the
+norm on it. This correspondence is background and is not proved here.
+
+We compute the stabilizer of the graded chain, hence of the corresponding point under
+this equivariant correspondence, using one lattice from each homothety class of the chain.
 
 ## Main definitions and results
 
@@ -88,8 +94,7 @@ theorem smul_mem_iff (t : Kˣ) {L : fullLattices O K V} : t • L ∈ C.chain �
 @[simp]
 theorem grade_le_grade_iff {L M : fullLattices O K V} (hL : L ∈ C.chain) (hM : M ∈ C.chain) :
     C.grade L ≤ C.grade M ↔ M ≤ L :=
-  ⟨fun h => C.isChain.le_of_not_gt hL hM fun hlt => (C.strictAntiOn hL hM hlt).not_ge h,
-    C.strictAntiOn.antitoneOn hM hL⟩
+  (C.isChain.le_iff_le_of_strictMonoOn C.strictAntiOn.dual_right hM hL).symm
 
 /-- On the chain, grades detect strict inclusion in reverse order. -/
 @[simp]
@@ -98,9 +103,9 @@ theorem grade_lt_grade_iff {L M : fullLattices O K V} (hL : L ∈ C.chain) (hM :
   simp only [lt_iff_le_not_ge, C.grade_le_grade_iff hL hM, C.grade_le_grade_iff hM hL]
 
 /-- A grade determines at most one member of the chain. -/
-theorem grade_injOn : Set.InjOn C.grade C.chain :=
-  fun _ hL _ hM he => le_antisymm ((C.grade_le_grade_iff hM hL).mp he.ge)
-    ((C.grade_le_grade_iff hL hM).mp he.le)
+theorem grade_injOn : Set.InjOn C.grade C.chain := by
+  have hinj := C.isChain.injOn_of_strictMonoOn C.strictAntiOn.dual_right
+  exact hinj
 
 /-- A linear automorphism transports the chain and pulls the grade back by its inverse. -/
 instance : SMul (V ≃ₗ[K] V) (GradedLatticeChain O K V) where
@@ -111,10 +116,7 @@ instance : SMul (V ≃ₗ[K] V) (GradedLatticeChain O K V) where
       rw [← Set.image_smul]
       refine IsChain.image_of_map_rel (· ≤ ·) (· ≤ ·) _ ?_ D.isChain
       intro L M h
-      rw [← Subtype.coe_le_coe, fullLattices.val_linearEquiv_smul,
-        fullLattices.val_linearEquiv_smul, Submodule.pointwise_smul_le_pointwise_smul_iff,
-        Subtype.coe_le_coe]
-      exact h
+      exact (fullLattices.linearEquiv_smul_le_smul_iff g).2 h
     smul_mem := by
       intro t L h
       rw [Set.mem_smul_set_iff_inv_smul_mem, smul_comm]
@@ -124,10 +126,7 @@ instance : SMul (V ≃ₗ[K] V) (GradedLatticeChain O K V) where
       intro L hL M hM h
       apply D.strictAntiOn (Set.mem_smul_set_iff_inv_smul_mem.mp hL)
         (Set.mem_smul_set_iff_inv_smul_mem.mp hM)
-      rw [← Subtype.coe_lt_coe, fullLattices.val_linearEquiv_smul,
-        fullLattices.val_linearEquiv_smul, Submodule.pointwise_smul_lt_pointwise_smul_iff,
-        Subtype.coe_lt_coe]
-      exact h
+      exact (fullLattices.linearEquiv_smul_lt_smul_iff g⁻¹).2 h
     grade_smul := by
       intro t L h
       rw [smul_comm, D.grade_smul t (Set.mem_smul_set_iff_inv_smul_mem.mp h)]
