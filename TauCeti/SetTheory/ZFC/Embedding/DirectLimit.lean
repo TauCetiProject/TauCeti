@@ -61,7 +61,8 @@ ordinal `α` of `M i` its image `j_{i∞} α` is the least ordinal strictly abov
   `FirstOrder.Language.DirectLimit.exists_collapseOf_toZFSet`,
   `FirstOrder.Language.DirectLimit.lt_rank_collapseOf_toZFSet_iff`,
   `FirstOrder.Language.DirectLimit.isLeast_rank_collapseOf_toZFSet`,
-  `FirstOrder.Language.DirectLimit.coe_collapseOf_toZFSet_eq_of_isLeast_rank`: ordinals in `M_∞`.
+  `FirstOrder.Language.DirectLimit.coe_collapseOf_toZFSet_eq_of_isLeast_rank`,
+  `FirstOrder.Language.DirectLimit.coe_collapseOf_toZFSet_eq_self`: ordinals in `M_∞`.
 
 ## References
 
@@ -351,6 +352,16 @@ theorem isOrdinal_collapseOf_iff (hM : ∀ i, (M i).IsTransitive)
   (hM i).isOrdinal_apply_iff (isTransitive_collapseClass hwf)
     (fun y ↦ (collapseOf hM hf hwf i).map_formula set.isOrdinalFormula ![y]) x
 
+omit [IsDirectedOrder ι] [Nonempty ι] [Small.{u} ι]
+  [DirectedSystem (fun i ↦ M i) fun i k h ↦ f i k h] in
+private theorem isOrdinal_f_iff (hM : ∀ i, (M i).IsTransitive)
+    (hf : ∀ i k hik ⦃n : ℕ⦄ (φ : Language.set.Formula (Fin n)) (x : Fin n → M i),
+      φ.Realize (f i k hik ∘ x) ↔ φ.Realize x)
+    {i k : ι} (hik : i ≤ k) (x : M i) :
+    (f i k hik x : ZFSet.{u}).IsOrdinal ↔ (x : ZFSet.{u}).IsOrdinal :=
+  (hM i).isOrdinal_apply_iff (hM k) (g := f i k hik)
+    (fun y ↦ hf i k hik set.isOrdinalFormula ![y]) x
+
 /-- Every ordinal of the collapsed direct limit is the image of an ordinal of some stage. -/
 theorem exists_collapseOf_toZFSet (hM : ∀ i, (M i).IsTransitive)
     (hf : ∀ i k hik ⦃n : ℕ⦄ (φ : Language.set.Formula (Fin n)) (x : Fin n → M i),
@@ -359,14 +370,11 @@ theorem exists_collapseOf_toZFSet (hM : ∀ i, (M i).IsTransitive)
     {β : Ordinal.{u}} (hβ : β.toZFSet ∈ collapseClass M f hwf) :
     ∃ (i : ι) (α : Ordinal.{u}) (hα : α.toZFSet ∈ M i),
       (collapseOf hM hf hwf i ⟨α.toZFSet, hα⟩ : ZFSet.{u}) = β.toZFSet := by
-  obtain ⟨i, x, hx⟩ := exists_collapseOf hM hf hwf ⟨β.toZFSet, hβ⟩
-  have hxord : (x : ZFSet.{u}).IsOrdinal :=
-    (isOrdinal_collapseOf_iff hM hf hwf i x).1 (hx.symm ▸ ZFSet.isOrdinal_toZFSet β)
-  refine ⟨i, (x : ZFSet.{u}).rank, hxord.toZFSet_rank_eq.symm ▸ x.prop, ?_⟩
-  have hsub : (⟨(x : ZFSet.{u}).rank.toZFSet, hxord.toZFSet_rank_eq.symm ▸ x.prop⟩ : M i) = x :=
-    Subtype.ext hxord.toZFSet_rank_eq
-  rw [hsub]
-  exact congrArg Subtype.val hx
+  obtain ⟨i, ⟨x, hxM⟩, hx⟩ := exists_collapseOf hM hf hwf ⟨β.toZFSet, hβ⟩
+  have hxord : x.IsOrdinal :=
+    (isOrdinal_collapseOf_iff hM hf hwf i ⟨x, hxM⟩).1 (hx.symm ▸ ZFSet.isOrdinal_toZFSet β)
+  obtain ⟨α, rfl⟩ := ZFSet.isOrdinal_iff_mem_range_toZFSet.1 hxord
+  exact ⟨i, α, hxM, congrArg Subtype.val hx⟩
 
 /-- The ordinals strictly below the collapsed image of `α ∈ M i` are exactly the collapsed images
 of ordinals `γ` strictly below the image of `α` in some later stage `M k`. -/
@@ -381,9 +389,8 @@ theorem lt_rank_collapseOf_toZFSet_iff (hM : ∀ i, (M i).IsTransitive)
         δ = (collapseOf hM hf hwf k ⟨γ.toZFSet, hγ_mem⟩ : ZFSet.{u}).rank := by
   have hαord : (collapseOf hM hf hwf i ⟨α.toZFSet, hα⟩ : ZFSet.{u}).IsOrdinal :=
     (isOrdinal_collapseOf_iff hM hf hwf i ⟨α.toZFSet, hα⟩).2 (ZFSet.isOrdinal_toZFSet α)
-  have hord_k (k : ι) (hik : i ≤ k) : (f i k hik ⟨α.toZFSet, hα⟩ : ZFSet.{u}).IsOrdinal := by
-    rw [← isOrdinal_collapseOf_iff hM hf hwf k, collapseOf_f]
-    exact hαord
+  have hord_k (k : ι) (hik : i ≤ k) : (f i k hik ⟨α.toZFSet, hα⟩ : ZFSet.{u}).IsOrdinal :=
+    (isOrdinal_f_iff hM hf hik _).2 (ZFSet.isOrdinal_toZFSet α)
   constructor
   · intro hδ
     have hδmem : δ.toZFSet ∈ (collapseOf hM hf hwf i ⟨α.toZFSet, hα⟩ : ZFSet.{u}) :=
@@ -396,13 +403,11 @@ theorem lt_rank_collapseOf_toZFSet_iff (hM : ∀ i, (M i).IsTransitive)
     have hmem_k : (f l k hlk y : ZFSet.{u}) ∈ (f i k hik ⟨α.toZFSet, hα⟩ : ZFSet.{u}) := by
       rw [← collapseOf_mem_iff hM hf hwf k, collapseOf_f, collapseOf_f, congrArg Subtype.val hy]
       exact hδmem
-    have hyord : (f l k hlk y : ZFSet.{u}).IsOrdinal := (hord_k k hik).mem hmem_k
-    have hγ := ZFSet.rank_lt_of_mem hmem_k
-    have hγ_mem : (f l k hlk y : ZFSet.{u}).rank.toZFSet ∈ M k :=
-      (hM k).toZFSet_mem_of_lt_rank (f i k hik ⟨α.toZFSet, hα⟩).prop (hord_k k hik) hγ
-    refine ⟨k, hik, (f l k hlk y : ZFSet.{u}).rank, hγ, hγ_mem, ?_⟩
-    have hsub : (⟨(f l k hlk y : ZFSet.{u}).rank.toZFSet, hγ_mem⟩ : M k) = f l k hlk y :=
-      Subtype.ext hyord.toZFSet_rank_eq
+    rw [← (hord_k k hik).toZFSet_rank_eq] at hmem_k
+    obtain ⟨γ, hγ, heq⟩ := Ordinal.mem_toZFSet_iff.1 hmem_k
+    have hγ_mem : γ.toZFSet ∈ M k := heq ▸ (f l k hlk y).prop
+    refine ⟨k, hik, γ, hγ, hγ_mem, ?_⟩
+    have hsub : (⟨γ.toZFSet, hγ_mem⟩ : M k) = f l k hlk y := Subtype.ext heq
     rw [hsub, collapseOf_f, congrArg Subtype.val hy, Ordinal.rank_toZFSet]
   · rintro ⟨k, hik, γ, hγ, hγ_mem, rfl⟩
     have hmem : (collapseOf hM hf hwf k ⟨γ.toZFSet, hγ_mem⟩ : ZFSet.{u}) ∈
@@ -457,9 +462,8 @@ theorem coe_collapseOf_toZFSet_eq_of_isLeast_rank (hM : ∀ i, (M i).IsTransitiv
     ext μ
     refine ⟨fun hμ k hik ↦ ?_, fun hμ k hik γ hγ hγ_mem ↦ ?_⟩
     · by_contra! hlt
-      have hord_k : (f i k hik ⟨α.toZFSet, hα⟩ : ZFSet.{u}).IsOrdinal := by
-        rw [← isOrdinal_collapseOf_iff hM hf hwf k, collapseOf_f]
-        exact hord
+      have hord_k : (f i k hik ⟨α.toZFSet, hα⟩ : ZFSet.{u}).IsOrdinal :=
+        (isOrdinal_f_iff hM hf hik _).2 (ZFSet.isOrdinal_toZFSet α)
       have hμ_mem : μ.toZFSet ∈ M k :=
         (hM k).toZFSet_mem_of_lt_rank (f i k hik ⟨α.toZFSet, hα⟩).prop hord_k hlt
       have h := hμ k hik μ hlt hμ_mem
@@ -469,6 +473,33 @@ theorem coe_collapseOf_toZFSet_eq_of_isLeast_rank (hM : ∀ i, (M i).IsTransitiv
       exact hγ.trans_le (hμ k hik)
   rw [hset] at hleast
   rw [← hord.toZFSet_rank_eq, hleast.unique hβ]
+
+/-- If every transition map out of stage `M i` fixes every ordinal `γ ≤ α`, then the collapsed
+stage embedding at `M i` fixes `α`. In particular, if all transitions out of `M i` fix an initial
+segment of ordinals, then so does `DirectLimit.collapseOf` at stage `i`. -/
+theorem coe_collapseOf_toZFSet_eq_self (hM : ∀ i, (M i).IsTransitive)
+    (hf : ∀ i k hik ⦃n : ℕ⦄ (φ : Language.set.Formula (Fin n)) (x : Fin n → M i),
+      φ.Realize (f i k hik ∘ x) ↔ φ.Realize x)
+    (hwf : WellFounded fun x y : DirectLimit (fun i ↦ M i) f ↦ RelMap Language.mem ![x, y])
+    {i : ι} {α : Ordinal.{u}} (hα : α.toZFSet ∈ M i)
+    (hfix : ∀ (k : ι) (hik : i ≤ k) (γ : Ordinal.{u}), γ ≤ α → ∀ (hγ : γ.toZFSet ∈ M i),
+      (f i k hik ⟨γ.toZFSet, hγ⟩ : ZFSet.{u}) = γ.toZFSet) :
+    (collapseOf hM hf hwf i ⟨α.toZFSet, hα⟩ : ZFSet.{u}) = α.toZFSet := by
+  induction α using WellFoundedLT.induction with
+  | ind α ih =>
+    refine coe_collapseOf_toZFSet_eq_of_isLeast_rank hM hf hwf hα ?_
+      ⟨fun k hik ↦ ?_, fun μ hμ ↦ ?_⟩
+    · intro k hik γ hγ hγ_mem
+      have hγα : γ < α := by
+        rwa [hfix k hik α le_rfl hα, Ordinal.rank_toZFSet] at hγ
+      have hγ_i : γ.toZFSet ∈ M i :=
+        (hM i).mem_trans (Ordinal.toZFSet_mem_toZFSet_iff.2 hγα) hα
+      have hsub : (⟨γ.toZFSet, hγ_mem⟩ : M k) = f i k hik ⟨γ.toZFSet, hγ_i⟩ :=
+        Subtype.ext (hfix k hik γ hγα.le hγ_i).symm
+      rw [hsub, collapseOf_f]
+      exact ih γ hγα hγ_i fun l hil δ hδ hδ_i ↦ hfix l hil δ (hδ.trans hγα.le) hδ_i
+    · rw [hfix k hik α le_rfl hα, Ordinal.rank_toZFSet]
+    · simpa only [hfix i le_rfl α le_rfl hα, Ordinal.rank_toZFSet] using hμ i le_rfl
 
 end Collapse
 

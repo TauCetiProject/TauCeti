@@ -130,35 +130,6 @@ private theorem natLERec_apply_of_lt_critical {m n : ℕ} (h : m ≤ n) {α : Or
       (fun k hk ↦ Subtype.ext (hκ_fix k α (hlt k hk) (hmem k hk))) h
 
 include hκ_step hκ_ne hκ_fix in
-private theorem collapseOf_toZFSet_eq_of_lt
-    (hwf : WellFounded fun x y :
-      Language.DirectLimit (fun n ↦ M n) (DirectedSystem.natLERec fun n ↦ (e n).toEmbedding) ↦
-      Structure.RelMap Language.mem ![x, y]) :
-    ∀ γ : Ordinal.{u}, ∀ k : ℕ, (hγ : γ < κ k) →
-      (Language.DirectLimit.collapseOf hM
-        (fun _ _ h _ φ x ↦ DirectedSystem.realize_natLERec e h φ x) hwf k
-        ⟨γ.toZFSet, (hM k).mem_trans (Ordinal.toZFSet_mem_toZFSet_iff.2 hγ) (hκ_mem k)⟩ :
-        ZFSet.{u}) = γ.toZFSet := by
-  have hmono := (strictMono_critical hM e κ hκ_mem hκ_step hκ_ne hκ_fix).monotone
-  intro γ
-  induction γ using WellFoundedLT.induction with
-  | ind γ ih =>
-    intro k hγ
-    have hγ_mem : γ.toZFSet ∈ M k :=
-      (hM k).mem_trans (Ordinal.toZFSet_mem_toZFSet_iff.2 hγ) (hκ_mem k)
-    refine Language.DirectLimit.coe_collapseOf_toZFSet_eq_of_isLeast_rank hM
-      (fun _ _ h _ φ x ↦ DirectedSystem.realize_natLERec e h φ x) hwf hγ_mem ?_
-      ⟨fun m hkm ↦ ?_, fun μ hμ ↦ ?_⟩
-    · intro m hkm δ hδ _
-      have hfix := natLERec_apply_of_lt_critical hM e κ hκ_mem hκ_step hκ_ne hκ_fix hkm hγ hγ_mem
-      have hδγ : δ < γ := by rwa [hfix, Ordinal.rank_toZFSet] at hδ
-      exact ih δ hδγ m (hδγ.trans (hγ.trans_le (hmono hkm)))
-    · rw [natLERec_apply_of_lt_critical hM e κ hκ_mem hκ_step hκ_ne hκ_fix hkm hγ hγ_mem,
-        Ordinal.rank_toZFSet]
-    · simpa only [DirectedSystem.natLERec_self, Embedding.refl_apply, Ordinal.rank_toZFSet] using
-        hμ k le_rfl
-
-include hκ_step hκ_ne hκ_fix in
 /-- For a well-founded direct limit of an `ℕ`-chain of elementary embeddings whose consecutive
 critical points satisfy `e n (κ n) = κ (n + 1)`, the collapsed image of every `κ n` is
 `⨆ m, κ m`. -/
@@ -174,10 +145,14 @@ theorem collapseOf_critical_eq_iSup
   refine Language.DirectLimit.coe_collapseOf_toZFSet_eq_of_isLeast_rank hM
     (fun _ _ h _ φ x ↦ DirectedSystem.realize_natLERec e h φ x) hwf (hκ_mem n) ?_
     ⟨fun m hnm ↦ ?_, fun μ hμ ↦ ?_⟩
-  · intro m hnm δ hδ _
+  · intro m hnm δ hδ hδ_mem
     have hδ_lt : δ < κ m := by
       rwa [natLERec_apply_critical e κ hκ_mem hκ_step hnm, Ordinal.rank_toZFSet] at hδ
-    exact collapseOf_toZFSet_eq_of_lt hM e κ hκ_mem hκ_step hκ_ne hκ_fix hwf δ m hδ_lt
+    exact Language.DirectLimit.coe_collapseOf_toZFSet_eq_self hM
+      (fun _ _ h _ φ x ↦ DirectedSystem.realize_natLERec e h φ x) hwf hδ_mem
+      fun k hmk γ hγδ hγ_mem ↦
+        natLERec_apply_of_lt_critical hM e κ hκ_mem hκ_step hκ_ne hκ_fix hmk
+          (hγδ.trans_lt hδ_lt) hγ_mem
   · rw [natLERec_apply_critical e κ hκ_mem hκ_step hnm, Ordinal.rank_toZFSet]
     exact le_ciSup Ordinal.bddAbove_of_small m
   · refine ciSup_le fun m ↦ (hmono (le_max_right n m)).trans ?_

@@ -166,6 +166,33 @@ theorem liftEquivOfSurjective_of {P : Type*} [L.Structure P]
     liftEquivOfSurjective g hg hsurj (of L ι G f i x) = g i x :=
   lift_of g hg x
 
+/-- Applying `DirectLimit.lift` after the inverse of `DirectLimit.liftEquivOfSurjective` is the
+identity. -/
+@[simp]
+theorem lift_liftEquivOfSurjective_symm {P : Type*} [L.Structure P]
+    (g : ∀ i, G i ↪[L] P) (hg : ∀ i j hij x, g j (f i j hij x) = g i x)
+    (hsurj : ∀ z : P, ∃ i x, g i x = z) (z : P) :
+    lift L ι G f g hg ((liftEquivOfSurjective g hg hsurj).symm z) = z :=
+  (liftEquivOfSurjective g hg hsurj).apply_symm_apply z
+
+/-- Applying the inverse of `DirectLimit.liftEquivOfSurjective` after `DirectLimit.lift` is the
+identity. -/
+@[simp]
+theorem liftEquivOfSurjective_symm_lift {P : Type*} [L.Structure P]
+    (g : ∀ i, G i ↪[L] P) (hg : ∀ i j hij x, g j (f i j hij x) = g i x)
+    (hsurj : ∀ z : P, ∃ i x, g i x = z) (z : DirectLimit G f) :
+    (liftEquivOfSurjective g hg hsurj).symm (lift L ι G f g hg z) = z :=
+  (liftEquivOfSurjective g hg hsurj).symm_apply_apply z
+
+/-- The inverse of `DirectLimit.liftEquivOfSurjective` sends each stage image `g i x` back to
+`DirectLimit.of L ι G f i x`. -/
+@[simp]
+theorem liftEquivOfSurjective_symm_apply {P : Type*} [L.Structure P]
+    (g : ∀ i, G i ↪[L] P) (hg : ∀ i j hij x, g j (f i j hij x) = g i x)
+    (hsurj : ∀ z : P, ∃ i x, g i x = z) {i : ι} (x : G i) :
+    (liftEquivOfSurjective g hg hsurj).symm (g i x) = of L ι G f i x := by
+  rw [← lift_of g hg x, liftEquivOfSurjective_symm_lift]
+
 /-- Two elementary embeddings out of a direct limit agree when they agree on every stage. -/
 theorem elementaryEmbedding_ext {P : Type*} [L.Structure P]
     {F₁ F₂ : DirectLimit G f ↪ₑ[L] P}
