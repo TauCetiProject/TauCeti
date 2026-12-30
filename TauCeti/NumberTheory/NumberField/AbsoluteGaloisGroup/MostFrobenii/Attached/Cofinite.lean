@@ -22,8 +22,9 @@ Such a representation is attached along most Frobenii. Over a number field and a
 topological coefficient field, suppose that two finite-dimensional continuous representations
 carry their module topologies and one is attached at almost all places. The other is attached
 along most Frobenii exactly if the representations are continuously isomorphic.
-`Iso.isUnramifiedAt_and_frob_charpoly_eq_iff` transfers the local conditions at each place, so
-the same finite exceptional set works for either representation.
+At each place, `Iso.isUnramifiedAt_iff` preserves and reflects unramifiedness, and
+`Iso.charpoly_apply_eq` identifies the characteristic polynomials at every geometric
+Frobenius element. Thus the same finite exceptional set works for either representation.
 
 ## Main definitions
 
@@ -35,9 +36,6 @@ the same finite exceptional set works for either representation.
 
 * `TauCeti.ContinuousRep.IsAttachedAtAlmostAllPlaces.isAttached`: exact attachment of a
   finite-dimensional continuous representation implies attachment along most Frobenii.
-* `TauCeti.ContinuousRep.Iso.isUnramifiedAt_and_frob_charpoly_eq_iff`: unramifiedness and
-  agreement with the polynomial system at a fixed place are invariant under continuous
-  equivariant isomorphisms of finite-dimensional representations.
 * `TauCeti.ContinuousRep.Iso.isAttachedAtAlmostAllPlaces_iff`: attachment at almost all places
   is invariant under continuous equivariant isomorphisms of finite-dimensional representations.
 * `TauCeti.ContinuousRep.IsAttachedAtAlmostAllPlaces.isAttached_iff_nonempty_iso`: if one
@@ -122,23 +120,13 @@ theorem isAttachedAtAlmostAllPlaces_congr
     ρ.IsAttachedAtAlmostAllPlaces P ↔ ρ.IsAttachedAtAlmostAllPlaces P' :=
   ⟨(·.congr hP), (·.congr (hP.mono fun _ hw hp ↦ (hw hp).symm))⟩
 
-/-- A continuous equivariant isomorphism preserves and reflects unramifiedness and the prescribed
-Frobenius characteristic polynomials at a fixed place. In particular, the same exceptional
-places work for either representation. -/
-theorem Iso.isUnramifiedAt_and_frob_charpoly_eq_iff (e : Iso ρ σ) (w : HeightOneSpectrum (𝓞 F)) :
-    (ρ.IsUnramifiedAt w ∧ ∀ y : FrobeniusDatum F, y.place = w → (ρ y.frob).charpoly = P w) ↔
-    (σ.IsUnramifiedAt w ∧ ∀ y : FrobeniusDatum F, y.place = w → (σ y.frob).charpoly = P w) := by
-  simp only [e.isUnramifiedAt_iff, e.charpoly_apply_eq]
-
 /-- Attachment at almost all places is invariant under a continuous equivariant isomorphism of
 finite-dimensional representations. -/
 theorem Iso.isAttachedAtAlmostAllPlaces_iff (e : Iso ρ σ) :
     ρ.IsAttachedAtAlmostAllPlaces P ↔ σ.IsAttachedAtAlmostAllPlaces P := by
-  rw [ContinuousRep.isAttachedAtAlmostAllPlaces_iff (ρ := ρ),
-    ContinuousRep.isAttachedAtAlmostAllPlaces_iff (ρ := σ)]
-  exact and_congr e.toRepresentationEquiv.isSemisimpleRepresentation_iff
-    (Filter.eventually_congr (Eventually.of_forall fun w ↦
-      imp_congr_right fun _ ↦ e.isUnramifiedAt_and_frob_charpoly_eq_iff w))
+  simp only [ContinuousRep.isAttachedAtAlmostAllPlaces_iff,
+    e.toRepresentationEquiv.isSemisimpleRepresentation_iff, e.isUnramifiedAt_iff,
+    e.charpoly_apply_eq]
 
 namespace IsAttachedAtAlmostAllPlaces
 
