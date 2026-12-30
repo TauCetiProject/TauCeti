@@ -102,7 +102,7 @@ theorem isUniformlyLocallyFinite_of_finite [Finite X] : IsUniformlyLocallyFinite
 /-- In a space with constant distance `d` between distinct points, closed balls admit a
 uniform finite cardinality bound precisely below `d`, unless the space itself is finite.
 This includes negative radii and the degenerate pseudometric with `d = 0`. -/
-theorem exists_uniform_encard_closedBall_le_iff_of_pairwise_dist_eq {d : ℝ}
+theorem _root_.Pairwise.exists_uniform_encard_closedBall_le_iff_of_dist_eq {d : ℝ}
     (hd : Pairwise fun x y : X => dist x y = d) (r : ℝ) :
     (∃ n : ℕ, ∀ x : X, (closedBall x r).encard ≤ n) ↔ r < d ∨ Finite X := by
   constructor
