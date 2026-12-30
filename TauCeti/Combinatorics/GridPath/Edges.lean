@@ -24,10 +24,10 @@ edge is recorded as the pair of its two nodes, the one with the smaller indices 
 `(a - a₀) + (b₀ - b)` edges, one fewer than its nodes (`TauCeti.GridPath.card_edges`,
 `TauCeti.GridPath.card_nodes_eq_card_edges_add_one`).
 
-A path through two grids (`TauCeti.TwoGridPath`) has the edges of its two halves, each tagged by
-its grid (`TauCeti.TwoGridPath.edges`); there are `2 * m` of them, whatever the diagonal node
-(`TauCeti.TwoGridPath.card_edges`). Replacing a corner of a half, as a turn does, exchanges two
-edges for two others (`TauCeti.GridPath.edges_down_right_append`,
+A path through two grids (`TauCeti.TwoGridPath`) has the edges of its two halves, each recorded as
+the pair of its nodes tagged by their grid (`TauCeti.TwoGridPath.edges`); there are `2 * m` of them,
+whatever the diagonal node (`TauCeti.TwoGridPath.card_edges`). Replacing a corner of a half, as a
+turn does, exchanges two edges for two others (`TauCeti.GridPath.edges_down_right_append`,
 `TauCeti.GridPath.edges_right_down_append`). So a turn of a path through two grids
 (`TauCeti.TwoGridPath.Turn`) changes two of its edges: off the diagonal, the two sides of the square
 at the corner in one half (`TauCeti.TwoGridPath.edges_of_half_eq_down_right_append`,
@@ -43,16 +43,14 @@ number of such tuples of matrices.
 * `TauCeti.GridPath.edges`, `TauCeti.GridPath.edges_append`, `TauCeti.GridPath.card_edges`.
 * `TauCeti.GridPath.edges_column`, `TauCeti.GridPath.edges_row`: the edges of the first column and
   of a row.
+* `TauCeti.TwoGridPath.pairNodeEdges`, `TauCeti.TwoGridPath.card_pairNodeEdges`: the edges of a pair
+  of paths, one in each grid, as pairs of grid nodes.
 * `TauCeti.TwoGridPath.edges`, `TauCeti.TwoGridPath.mem_edges`, `TauCeti.TwoGridPath.card_edges`,
   `TauCeti.TwoGridPath.edges_first`, `TauCeti.TwoGridPath.edges_last`.
 * `TauCeti.TwoGridPath.edges_update`, `TauCeti.TwoGridPath.edges_of_half_eq_down_right_append`,
   `TauCeti.TwoGridPath.edges_update_right_down_append`, `TauCeti.TwoGridPath.edges_mk_down`,
   `TauCeti.TwoGridPath.edges_mk_right`: the edges before and after a turn.
-* `TauCeti.TwoGridPath.IsVerticalEdge`, `TauCeti.TwoGridPath.pairNodeEdges`,
-  `TauCeti.TwoGridPath.nodeEdges`: verticality and node-pair edge sets for two-grid paths, counted
-  by `TauCeti.TwoGridPath.card_pairNodeEdges` and `TauCeti.TwoGridPath.card_nodeEdges`, with the
-  node-pair edges before and after a diagonal turn in `TauCeti.TwoGridPath.nodeEdges_mk_down` and
-  `TauCeti.TwoGridPath.nodeEdges_mk_right`.
+* `TauCeti.TwoGridPath.IsVerticalEdge`: verticality of an edge of the two grids.
 
 ## References
 
@@ -65,8 +63,8 @@ number of such tuples of matrices.
   `src/New/Determinant/AuxiliaryForms/Turns.lean` (`New.Data.edges_eq_oldEdges_innerCorner`,
   `New.Data.edges_update_eq_newEdges_innerCorner`), and of diagonal turns from
   `src/New/Determinant/AuxiliaryForms/DiagonalTurns.lean` (`New.Data.edges_downPath`,
-  `New.Data.edges_rightPath`). Here an edge is a pair of nodes of `ℕ × ℕ`,
-  and only the edges of a path through two grids carry the grid as a tag.
+  `New.Data.edges_rightPath`). Here an edge of a single path is a pair of
+  nodes of `ℕ × ℕ`, and only the nodes of a path through two grids carry the grid as a tag.
 -/
 
 public section
@@ -219,111 +217,139 @@ end GridPath
 
 namespace TwoGridPath
 
-variable {m : ℕ}
+variable {a₀ b₀ a b m : ℕ}
 
-/-- The edges of a path through the two grids: the edges of each half `Γ.half z`, tagged by the
-grid `z` of that half. -/
-def edges (Γ : TwoGridPath m) : Finset (Bool × (ℕ × ℕ) × (ℕ × ℕ)) :=
-  {false} ×ˢ (Γ.half false).edges ∪ {true} ×ˢ (Γ.half true).edges
+/-- The edges of a pair `q` of monotone paths, one in each grid, recorded as pairs of grid nodes
+`((z, u), (z, v))`. -/
+def pairNodeEdges (q : Bool → GridPath a₀ b₀ a b) :
+    Finset ((Bool × ℕ × ℕ) × (Bool × ℕ × ℕ)) :=
+  (q false).edges.image (Prod.map (Prod.mk false) (Prod.mk false)) ∪
+    (q true).edges.image (Prod.map (Prod.mk true) (Prod.mk true))
 
-/-- An edge tagged by the grid `z` is an edge of the path through the two grids exactly when it is
-an edge of its half in that grid. -/
+/-- Membership in `pairNodeEdges`. -/
 @[simp]
-theorem mem_edges {Γ : TwoGridPath m} {z : Bool} {e : (ℕ × ℕ) × (ℕ × ℕ)} :
-    (z, e) ∈ Γ.edges ↔ e ∈ (Γ.half z).edges := by
-  cases z <;> simp [edges]
+theorem mem_pairNodeEdges {q : Bool → GridPath a₀ b₀ a b} {z z' : Bool} {u v : ℕ × ℕ} :
+    ((z, u), (z', v)) ∈ pairNodeEdges q ↔ z = z' ∧ (u, v) ∈ (q z).edges := by
+  cases z <;> cases z' <;> simp [pairNodeEdges]
+
+/-- The node-pair edges of a pair of paths are counted grid by grid. -/
+theorem card_pairNodeEdges (q : Bool → GridPath a₀ b₀ a b) :
+    #(pairNodeEdges q) = #(q false).edges + #(q true).edges := by
+  have hinj (z : Bool) : Function.Injective
+      (Prod.map (Prod.mk z) (Prod.mk z) : (ℕ × ℕ) × (ℕ × ℕ) → _) :=
+    (Prod.mk_right_injective z).prodMap (Prod.mk_right_injective z)
+  rw [pairNodeEdges, card_union_of_disjoint, card_image_of_injective _ (hinj false),
+    card_image_of_injective _ (hinj true)]
+  simp [disjoint_left]
+
+/-- The edges of a path through the two grids: the edges of its two halves, each recorded as the
+pair `((z, u), (z, v))` of its nodes in the grid `z` of its half. -/
+def edges (Γ : TwoGridPath m) : Finset ((Bool × ℕ × ℕ) × (Bool × ℕ × ℕ)) :=
+  pairNodeEdges Γ.half
+
+/-- The edges of a path through the two grids are those of its pair of halves. -/
+theorem edges_def (Γ : TwoGridPath m) : Γ.edges = pairNodeEdges Γ.half :=
+  (rfl)
+
+/-- A pair of nodes is an edge of the path through the two grids exactly when both nodes lie in the
+same grid and form an edge of the half in that grid. -/
+@[simp]
+theorem mem_edges {Γ : TwoGridPath m} {z z' : Bool} {u v : ℕ × ℕ} :
+    ((z, u), (z', v)) ∈ Γ.edges ↔ z = z' ∧ (u, v) ∈ (Γ.half z).edges :=
+  mem_pairNodeEdges
 
 /-- Each half of a path through the two grids has `m` edges, whatever its diagonal node, so the
 path has `2 * m` edges. -/
 theorem card_edges (Γ : TwoGridPath m) : #Γ.edges = 2 * m := by
-  have h_half (z : Bool) : #(Γ.half z).edges = m := by
-    have h_card := (Γ.half z).card_edges
-    omega
-  rw [edges, card_union_of_disjoint (disjoint_product.2 (.inl (by simp))), card_product,
-    card_product, h_half, h_half]
-  simp only [card_singleton]
+  have h₀ := (Γ.half false).card_edges
+  have h₁ := (Γ.half true).card_edges
+  rw [edges_def, card_pairNodeEdges]
   omega
 
-/-- The first path, through `(0, 0)`, has in each grid the edges `((0, k), (0, k + 1))` of the
-first column, `k < m`. -/
+/-- The first path, through `(0, 0)`, has in each grid `z` the edges `((z, 0, k), (z, 0, k + 1))`
+of the first column, `k < m`. -/
 @[simp]
 theorem edges_first :
-    (first m).edges = univ ×ˢ (range m).image fun k ↦ ((0, k), (0, k + 1)) := by
-  ext ⟨z, e⟩
-  simp
-
-/-- The last path, through `(m, m)`, has in each grid the edges `((k, m), (k + 1, m))` of the row
-`m`, `k < m`. -/
-@[simp]
-theorem edges_last :
-    (last m).edges = univ ×ˢ (range m).image fun k ↦ ((k, m), (k + 1, m)) := by
-  ext ⟨z, e⟩
-  simp
-
-/-- The edges of a path through the two grids are those of its half in the grid `z` and those of
-its half in the other grid `!z`, each tagged by its grid. -/
-theorem edges_eq_union (Γ : TwoGridPath m) (z : Bool) :
-    Γ.edges = {z} ×ˢ (Γ.half z).edges ∪ {!z} ×ˢ (Γ.half !z).edges := by
-  ext ⟨z', e⟩
+    (first m).edges = (univ ×ˢ range m).image fun e ↦ ((e.1, 0, e.2), (e.1, 0, e.2 + 1)) := by
+  ext ⟨⟨z, u⟩, ⟨z', v⟩⟩
   cases z <;> cases z' <;> simp
 
-/-- Replacing the half in the grid `z` by `p` replaces the edges tagged by `z` by those of `p`. -/
+/-- The last path, through `(m, m)`, has in each grid `z` the edges `((z, k, m), (z, k + 1, m))` of
+the row `m`, `k < m`. -/
+@[simp]
+theorem edges_last :
+    (last m).edges = (univ ×ˢ range m).image fun e ↦ ((e.1, e.2, m), (e.1, e.2 + 1, m)) := by
+  ext ⟨⟨z, u⟩, ⟨z', v⟩⟩
+  cases z <;> cases z' <;> simp
+
+/-- The edges of a path through the two grids are those of its half in the grid `z` and those of
+its half in the other grid `!z`, with each node tagged by its grid. -/
+theorem edges_eq_union (Γ : TwoGridPath m) (z : Bool) :
+    Γ.edges = (Γ.half z).edges.image (Prod.map (Prod.mk z) (Prod.mk z)) ∪
+      (Γ.half !z).edges.image (Prod.map (Prod.mk !z) (Prod.mk !z)) := by
+  cases z
+  · rfl
+  · exact union_comm _ _
+
+/-- Replacing the half in the grid `z` by `p` replaces the edges in the grid `z` by those of `p`. -/
 @[simp]
 theorem edges_update (Γ : TwoGridPath m) (z : Bool)
     (p : GridPath 0 m Γ.diagonalIndex Γ.diagonalIndex) :
     (⟨Γ.diagonalIndex, Function.update Γ.half z p⟩ : TwoGridPath m).edges =
-      {z} ×ˢ p.edges ∪ {!z} ×ˢ (Γ.half !z).edges := by
+      p.edges.image (Prod.map (Prod.mk z) (Prod.mk z)) ∪
+        (Γ.half !z).edges.image (Prod.map (Prod.mk !z) (Prod.mk !z)) := by
   rw [edges_eq_union _ z]
   simp
 
 /-- Let the half in the grid `z` of `Γ` follow `q` to `(a, b + 1)`, step down to `(a, b)`, step
-right to `(a + 1, b)` and follow `r`. The edges of `Γ` are the two sides `((a, b), (a + 1, b))` and
-`((a, b), (a, b + 1))` of the square at `(a, b)` in the grid `z`, the edges of `q` and `r` in that
-grid, and the edges of the other half. -/
+right to `(a + 1, b)` and follow `r`. The edges of `Γ` are the two sides
+`((z, a, b), (z, a + 1, b))` and `((z, a, b), (z, a, b + 1))` of the square at `(a, b)` in the grid
+`z`, the edges of `q` and `r` in that grid, and the edges of the other half. -/
 theorem edges_of_half_eq_down_right_append {Γ : TwoGridPath m} {z : Bool} {a b : ℕ}
     {q : GridPath 0 m a (b + 1)} {r : GridPath (a + 1) b Γ.diagonalIndex Γ.diagonalIndex}
     (hΓ : Γ.half z = q.down.right.append r) :
-    Γ.edges = insert (z, (a, b), (a + 1, b)) (insert (z, (a, b), (a, b + 1))
-      ({z} ×ˢ (q.edges ∪ r.edges) ∪ {!z} ×ˢ (Γ.half !z).edges)) := by
+    Γ.edges = insert ((z, a, b), (z, a + 1, b)) (insert ((z, a, b), (z, a, b + 1))
+      ((q.edges ∪ r.edges).image (Prod.map (Prod.mk z) (Prod.mk z)) ∪
+        (Γ.half !z).edges.image (Prod.map (Prod.mk !z) (Prod.mk !z)))) := by
   rw [edges_eq_union Γ z, hΓ, GridPath.edges_down_right_append]
-  ext ⟨z', e⟩
-  simp only [mem_union, mem_product, mem_singleton, mem_insert, Prod.mk.injEq]
-  tauto
+  simp only [image_insert, insert_union, Prod.map_apply]
 
 /-- Let the half in the grid `z` of `Γ` be replaced by the path that follows `q` to `(a, b + 1)`,
 steps right to `(a + 1, b + 1)`, steps down to `(a + 1, b)` and follows `r`. The edges of the new
-path are the two sides `((a + 1, b), (a + 1, b + 1))` and `((a, b + 1), (a + 1, b + 1))` of the
-square at `(a, b)` in the grid `z`, the edges of `q` and `r` in that grid, and the edges of the
-other half of `Γ`. -/
+path are the two sides `((z, a + 1, b), (z, a + 1, b + 1))` and
+`((z, a, b + 1), (z, a + 1, b + 1))` of the square at `(a, b)` in the grid `z`, the edges of `q` and
+`r` in that grid, and the edges of the other half of `Γ`. -/
 theorem edges_update_right_down_append (Γ : TwoGridPath m) (z : Bool) {a b : ℕ}
     (q : GridPath 0 m a (b + 1)) (r : GridPath (a + 1) b Γ.diagonalIndex Γ.diagonalIndex) :
     (⟨Γ.diagonalIndex, Function.update Γ.half z (q.right.down.append r)⟩ :
         TwoGridPath m).edges =
-      insert (z, (a + 1, b), (a + 1, b + 1)) (insert (z, (a, b + 1), (a + 1, b + 1))
-        ({z} ×ˢ (q.edges ∪ r.edges) ∪ {!z} ×ˢ (Γ.half !z).edges)) := by
+      insert ((z, a + 1, b), (z, a + 1, b + 1)) (insert ((z, a, b + 1), (z, a + 1, b + 1))
+        ((q.edges ∪ r.edges).image (Prod.map (Prod.mk z) (Prod.mk z)) ∪
+          (Γ.half !z).edges.image (Prod.map (Prod.mk !z) (Prod.mk !z)))) := by
   rw [edges_update, GridPath.edges_right_down_append]
-  ext ⟨z', e⟩
-  simp only [mem_union, mem_product, mem_singleton, mem_insert, Prod.mk.injEq]
-  tauto
+  simp only [image_insert, insert_union, Prod.map_apply]
 
 /-- If both halves reach `(j, j + 1)` along `q z` and end with a step down to `(j, j)`, the edges
-are the last edges `((j, j), (j, j + 1))` in both grids and the edges of the `q z`. -/
+are the two last edges `((z, j, j), (z, j, j + 1))` and the edges `pairNodeEdges q` of the
+`q z`. -/
 @[simp]
 theorem edges_mk_down {j : ℕ} (q : Bool → GridPath 0 m j (j + 1)) :
     (⟨j, fun z ↦ (q z).down⟩ : TwoGridPath m).edges =
-      univ ×ˢ {((j, j), (j, j + 1))} ∪ univ.biUnion fun z ↦ {z} ×ˢ (q z).edges := by
-  ext ⟨z, e⟩
-  cases z <;> simp
+      insert ((true, j, j), (true, j, j + 1))
+        (insert ((false, j, j), (false, j, j + 1)) (pairNodeEdges q)) := by
+  ext ⟨⟨z, u⟩, ⟨z', v⟩⟩
+  cases z <;> cases z' <;> simp
 
 /-- If both halves reach `(j, j + 1)` along `q z` and end with a step right to `(j + 1, j + 1)`,
-the edges are the last edges `((j, j + 1), (j + 1, j + 1))` in both grids and the edges of the
-`q z`. -/
+the edges are the two last edges `((z, j, j + 1), (z, j + 1, j + 1))` and the edges
+`pairNodeEdges q` of the `q z`. -/
 @[simp]
 theorem edges_mk_right {j : ℕ} (q : Bool → GridPath 0 m j (j + 1)) :
     (⟨j + 1, fun z ↦ (q z).right⟩ : TwoGridPath m).edges =
-      univ ×ˢ {((j, j + 1), (j + 1, j + 1))} ∪ univ.biUnion fun z ↦ {z} ×ˢ (q z).edges := by
-  ext ⟨z, e⟩
-  cases z <;> simp
+      insert ((true, j, j + 1), (true, j + 1, j + 1))
+        (insert ((false, j, j + 1), (false, j + 1, j + 1)) (pairNodeEdges q)) := by
+  ext ⟨⟨z, u⟩, ⟨z', v⟩⟩
+  cases z <;> cases z' <;> simp
 
 /-- An edge `(p, q)` of the two grids (with each node carrying its grid tag `Bool` and coordinates
 `ℕ × ℕ`) is *vertical* when its first coordinate changes in the transposed enlarged grid
@@ -336,72 +362,6 @@ def IsVerticalEdge (e : (Bool × ℕ × ℕ) × (Bool × ℕ × ℕ)) : Prop :=
 theorem isVerticalEdge_iff (e : (Bool × ℕ × ℕ) × (Bool × ℕ × ℕ)) :
     IsVerticalEdge e ↔ (e.1.1 ↔ e.1.2.1 ≠ e.2.2.1) :=
   Iff.rfl
-
-/-- The edges of a pair `q` of monotone paths, one in each grid, recorded as pairs of grid nodes
-`((z, u), (z, v))`. -/
-def pairNodeEdges {a₀ b₀ a b : ℕ} (q : Bool → GridPath a₀ b₀ a b) :
-    Finset ((Bool × ℕ × ℕ) × (Bool × ℕ × ℕ)) :=
-  ((q false).edges.image fun e ↦ ((false, e.1), (false, e.2))) ∪
-    ((q true).edges.image fun e ↦ ((true, e.1), (true, e.2)))
-
-/-- Membership in `pairNodeEdges`. -/
-@[simp]
-theorem mem_pairNodeEdges {a₀ b₀ a b : ℕ} {q : Bool → GridPath a₀ b₀ a b}
-    {z z' : Bool} {u v : ℕ × ℕ} :
-    ((z, u), (z', v)) ∈ pairNodeEdges q ↔ z = z' ∧ (u, v) ∈ (q z).edges := by
-  cases z <;> cases z' <;> simp [pairNodeEdges]
-
-/-- The node-pair edges of a pair of paths are counted grid by grid. -/
-theorem card_pairNodeEdges {a₀ b₀ a b : ℕ} (q : Bool → GridPath a₀ b₀ a b) :
-    #(pairNodeEdges q) = #(q false).edges + #(q true).edges := by
-  have hinj (z : Bool) : Function.Injective
-      fun e : (ℕ × ℕ) × (ℕ × ℕ) ↦ ((z, e.1), (z, e.2)) := fun e e' h ↦ by
-    simpa [Prod.ext_iff] using h
-  rw [pairNodeEdges, card_union_of_disjoint, card_image_of_injective _ (hinj false),
-    card_image_of_injective _ (hinj true)]
-  simp [disjoint_left]
-
-/-- The edge set of a path through the two grids, with each edge recorded as a pair of grid nodes
-`((z, u), (z, v))`: the edges `pairNodeEdges` of its two halves. -/
-def nodeEdges (Γ : TwoGridPath m) : Finset ((Bool × ℕ × ℕ) × (Bool × ℕ × ℕ)) :=
-  pairNodeEdges Γ.half
-
-/-- Unfolding lemma for `nodeEdges`. -/
-theorem nodeEdges_def (Γ : TwoGridPath m) : Γ.nodeEdges = pairNodeEdges Γ.half :=
-  (rfl)
-
-/-- Membership in `nodeEdges`. -/
-@[simp]
-theorem mem_nodeEdges {Γ : TwoGridPath m} {z z' : Bool} {u v : ℕ × ℕ} :
-    ((z, u), (z', v)) ∈ Γ.nodeEdges ↔ z = z' ∧ (u, v) ∈ (Γ.half z).edges :=
-  mem_pairNodeEdges
-
-/-- A path through the two grids has `2 * m` node-pair edges, as many as `TwoGridPath.edges`. -/
-theorem card_nodeEdges (Γ : TwoGridPath m) : #Γ.nodeEdges = 2 * m := by
-  have h₀ := (Γ.half false).card_edges
-  have h₁ := (Γ.half true).card_edges
-  rw [nodeEdges_def, card_pairNodeEdges]
-  omega
-
-/-- If both halves reach `(j, j + 1)` along `q z` and end with a step down to `(j, j)`, the
-node-pair edges are the two last edges `((z, j, j), (z, j, j + 1))` and the edges
-`TwoGridPath.pairNodeEdges q` of the `q z`. -/
-theorem nodeEdges_mk_down {j : ℕ} (q : Bool → GridPath 0 m j (j + 1)) :
-    (⟨j, fun z ↦ (q z).down⟩ : TwoGridPath m).nodeEdges =
-      insert ((true, j, j), (true, j, j + 1))
-        (insert ((false, j, j), (false, j, j + 1)) (pairNodeEdges q)) := by
-  ext ⟨⟨z, u⟩, ⟨z', v⟩⟩
-  cases z <;> cases z' <;> simp [nodeEdges_def, GridPath.edges_down]
-
-/-- If both halves reach `(j, j + 1)` along `q z` and end with a step right to `(j + 1, j + 1)`,
-the node-pair edges are the two last edges `((z, j, j + 1), (z, j + 1, j + 1))` and the edges
-`TwoGridPath.pairNodeEdges q` of the `q z`. -/
-theorem nodeEdges_mk_right {j : ℕ} (q : Bool → GridPath 0 m j (j + 1)) :
-    (⟨j + 1, fun z ↦ (q z).right⟩ : TwoGridPath m).nodeEdges =
-      insert ((true, j, j + 1), (true, j + 1, j + 1))
-        (insert ((false, j, j + 1), (false, j + 1, j + 1)) (pairNodeEdges q)) := by
-  ext ⟨⟨z, u⟩, ⟨z', v⟩⟩
-  cases z <;> cases z' <;> simp [nodeEdges_def, GridPath.edges_right]
 
 end TwoGridPath
 
