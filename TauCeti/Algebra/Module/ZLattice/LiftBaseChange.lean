@@ -52,6 +52,8 @@ classes of pseudoholomorphic curves of bounded area is derived
 
 * `LinearIndependent.finite_setOf_sum_intCast_smul_mem`: only finitely many integer
   combinations of linearly independent vectors lie in a bounded set.
+* `LinearIndependent.finite_inter_span_int`: the `ℤ`-span of a finite linearly independent family
+  in a real normed space meets every bounded set in a finite set.
 * `LinearMap.finite_preimage_of_injective_liftBaseChange`: the preimage of a bounded set is
   finite.
 * `LinearMap.finite_setOf_norm_one_tmul_le`: only finitely many elements of `H` have bounded norm
@@ -102,6 +104,18 @@ theorem finite_setOf_sum_intCast_smul_mem {v : ι → E} (hv : LinearIndependent
     exact sum_mem fun i _ => by
       rw [Int.cast_smul_eq_zsmul]
       exact zsmul_mem (subset_span (Set.mem_range_self i)) _
+
+omit [Fintype ι] in
+/-- **Discreteness of the integer span of an independent family**: the `ℤ`-span of a finite linearly
+independent family in a real normed space, of any dimension, meets every bounded set in a finite
+set. -/
+theorem finite_inter_span_int [Finite ι] {b : ι → E} (hb : LinearIndependent ℝ b) {s : Set E}
+    (hs : Bornology.IsBounded s) : (s ∩ Submodule.span ℤ (Set.range b)).Finite := by
+  let : Fintype ι := Fintype.ofFinite ι
+  rw [← Fintype.range_linearCombination, LinearMap.coe_range, ← Set.image_preimage_eq_inter_range]
+  apply Set.Finite.image
+  simpa only [Set.preimage, Fintype.linearCombination_apply, Int.cast_smul_eq_zsmul] using
+    hb.finite_setOf_sum_intCast_smul_mem hs
 
 end LinearIndependent
 

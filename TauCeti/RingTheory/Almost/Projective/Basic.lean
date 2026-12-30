@@ -69,7 +69,12 @@ variable {V : Type u} [CommRing V] (S : BasicSetup V)
 /-- A `V`-module `N` is *almost finite projective* for the basic setup `(V, m)` if for every
 `ε ∈ m` there are linear maps `u : N → Vⁿ` and `v : Vⁿ → N` with `v ∘ u = ε • id`; the integer `n`
 may depend on `ε`. This is the honest-module form of Gabber–Ramero's `ε`-factorisation criterion
-for almost projective, almost finitely generated almost modules (Lemma 2.4.15). -/
+for almost projective, almost finitely generated almost modules (Lemma 2.4.15).
+
+This is a characterization used as the definition: Gabber and Ramero ask that the almost module of
+`N` be almost projective and almost finitely generated. The library proves that the condition here
+implies both (`IsAlmostFiniteProjective.almostFG` and
+`IsAlmostFiniteProjective.isInternallyProjective_toAlmost`), and does not prove the converse. -/
 def IsAlmostFiniteProjective (N : Type*) [AddCommGroup N] [Module V N] : Prop :=
   ∀ ε ∈ S.ideal, ∃ (n : ℕ) (u : N →ₗ[V] Fin n → V) (v : (Fin n → V) →ₗ[V] N),
     v ∘ₗ u = ε • LinearMap.id

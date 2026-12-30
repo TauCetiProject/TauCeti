@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Pullback
 public import Mathlib.Geometry.Manifold.MFDeriv.Basic
 public import TauCeti.Geometry.Manifold.Instances.AddCircle
+import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Analysis.Complex.RealChart
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
@@ -43,9 +44,10 @@ The sign-normalized charts and their Hamiltonians are developed in
 ## Main results
 
 * `TauCeti.Floer.continuousAt_endSign_mul_re_endCoord`,
-  `TauCeti.Floer.isOpen_endSign_mul_re_endCoord_lt`: in real coordinates the signed longitudinal
-  coordinate of an end is continuous away from its center, and the part of `S` where it is less
-  than a bound is open.
+  `TauCeti.Floer.isOpen_inter_preimage_fst_positiveEndCoord`: in real coordinates the signed
+  longitudinal coordinate of an end is continuous away from its center, and the part of `S` where it
+  lies in an open set is open; in particular the parts where it is less or greater than a bound
+  (`TauCeti.Floer.isOpen_fst_positiveEndCoord_lt`, `TauCeti.Floer.isOpen_lt_fst_positiveEndCoord`).
 * `TauCeti.Floer.isOpen_setOf_forall_fst_positiveEndCoord_lt`: the part of `S` below a height `R`
   of every end is open.
 * `TauCeti.Floer.lt_fst_positiveEndCoord_inf_iff`: away from `0`, the output end lies beyond `r`
@@ -71,6 +73,8 @@ The sign-normalized charts and their Hamiltonians are developed in
 * `TauCeti.Floer.contDiffOn_uncurry_pairOfPantsPerturbation` and
   `TauCeti.Floer.contMDiffAt_uncurry_pairOfPantsPerturbation`: in real coordinates the
   perturbation has the regularity of the end Hamiltonians on vector-space and manifold targets.
+* `TauCeti.Floer.contMDiffAt_of_forall_contMDiffAt_apply`: a perturbation whose components are `Cⁿ`
+  in real coordinates is `Cⁿ` as a map into the covectors of `ℂ`.
 * `TauCeti.Floer.endChart_mem_thricePuncturedSphereReal`, `TauCeti.Floer.re_endCoord_endChart`,
   and `TauCeti.Floer.fst_positiveEndCoord_endChart_nonpos_of_ne`: the closed end maps into `S`,
   preserves its longitudinal coordinate, and has nonpositive height in each other end.
@@ -198,16 +202,6 @@ theorem continuousAt_endSign_mul_re_endCoord (q : Puncture) {z : ℝ × ℝ}
   continuousAt_const.mul ((q.contDiffAt_re_endCoord hz (n := 0)).continuousAt.comp
     Complex.equivRealProdCLM.symm.continuous.continuousAt)
 
-/-- The part of `S` on which the signed longitudinal coordinate `±s` of the end `q` is less than
-`a` is open in real coordinates. -/
-theorem isOpen_endSign_mul_re_endCoord_lt (q : Puncture) (a : ℝ) :
-    IsOpen (thricePuncturedSphereReal ∩
-      (fun z : ℝ × ℝ ↦ q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).re) ⁻¹'
-        Iio a) :=
-  ContinuousOn.isOpen_inter_preimage (fun _ hz ↦ (continuousAt_endSign_mul_re_endCoord q
-    (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) q)).continuousWithinAt)
-    isOpen_thricePuncturedSphereReal isOpen_Iio
-
 /-! ### Coordinates of the positive end chart -/
 
 /-- The coordinates of a point in the positive end chart of `q`: `(±s, ±t)` for the end coordinate
@@ -225,19 +219,6 @@ theorem positiveEndCoord_apply (q : Puncture) (z : ℝ × ℝ) :
 theorem fst_positiveEndCoord (q : Puncture) (z : ℝ × ℝ) :
     (positiveEndCoord q z).1 = q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).re := by
   simp [positiveEndCoord_apply]
-
-/-- The part of `S` below the height `R` of every end is open in real coordinates. -/
-theorem isOpen_setOf_forall_fst_positiveEndCoord_lt (R : ℝ) :
-    IsOpen {z | z ∈ thricePuncturedSphereReal ∧ ∀ q, (positiveEndCoord q z).1 < R} := by
-  have h : {z | z ∈ thricePuncturedSphereReal ∧ ∀ q, (positiveEndCoord q z).1 < R} =
-      ⋂ q : Puncture, thricePuncturedSphereReal ∩ (fun z : ℝ × ℝ ↦
-        q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).re) ⁻¹' Iio R := by
-    ext z
-    simp only [mem_ofPred_eq, mem_iInter, mem_inter_iff, mem_preimage, mem_Iio,
-      fst_positiveEndCoord]
-    exact ⟨fun h q ↦ ⟨h.1, h.2 q⟩, fun h ↦ ⟨(h .inf).1, fun q ↦ (h q).2⟩⟩
-  rw [h]
-  exact isOpen_iInter_of_finite fun q ↦ isOpen_endSign_mul_re_endCoord_lt q R
 
 /-- A perturbation which is `H_r(t) dt` beyond the height `T₀` on the end `r` agrees, at the points
 of that end of height at least `T₀` and `2`, with the pair-of-pants perturbation built from the
@@ -368,6 +349,35 @@ theorem contMDiffAt_coe_snd_positiveEndCoord (q : Puncture) {n : WithTop ℕ∞}
     ((Complex.equivRealProdCLM.symm.contDiff.contMDiff.prodMk contMDiff_const).contMDiffAt)
   refine h.congr_of_eventuallyEq (.of_forall fun w ↦ ?_)
   simp [f, snd_positiveEndCoord]
+
+/-- The part of `S` whose heights on the end `q` lie in an open set is open in real coordinates. -/
+theorem isOpen_inter_preimage_fst_positiveEndCoord (q : Puncture) {O : Set ℝ} (hO : IsOpen O) :
+    IsOpen (thricePuncturedSphereReal ∩ (fun z ↦ (positiveEndCoord q z).1) ⁻¹' O) :=
+  ContinuousOn.isOpen_inter_preimage (fun _ hz ↦
+    (contDiffAt_fst_positiveEndCoord_of_mem q (n := 0) hz).continuousAt.continuousWithinAt)
+    isOpen_thricePuncturedSphereReal hO
+
+/-- The part of `S` below the height `a` of the end `q` is open in real coordinates. -/
+theorem isOpen_fst_positiveEndCoord_lt (q : Puncture) (a : ℝ) :
+    IsOpen (thricePuncturedSphereReal ∩ (fun z ↦ (positiveEndCoord q z).1) ⁻¹' Iio a) :=
+  isOpen_inter_preimage_fst_positiveEndCoord q isOpen_Iio
+
+/-- The part of `S` below the height `R` of every end is open in real coordinates. -/
+theorem isOpen_setOf_forall_fst_positiveEndCoord_lt (R : ℝ) :
+    IsOpen {z | z ∈ thricePuncturedSphereReal ∧ ∀ q, (positiveEndCoord q z).1 < R} := by
+  have h : {z | z ∈ thricePuncturedSphereReal ∧ ∀ q, (positiveEndCoord q z).1 < R} =
+      ⋂ q : Puncture, thricePuncturedSphereReal ∩
+        (fun z ↦ (positiveEndCoord q z).1) ⁻¹' Iio R := by
+    ext z
+    simp only [mem_ofPred_eq, mem_iInter, mem_inter_iff, mem_preimage, mem_Iio]
+    exact ⟨fun h q ↦ ⟨h.1, h.2 q⟩, fun h ↦ ⟨(h .inf).1, fun q ↦ (h q).2⟩⟩
+  rw [h]
+  exact isOpen_iInter_of_finite fun q ↦ isOpen_fst_positiveEndCoord_lt q R
+
+/-- The part of `S` beyond the height `a` of the end `q` is open in real coordinates. -/
+theorem isOpen_lt_fst_positiveEndCoord (q : Puncture) (a : ℝ) :
+    IsOpen (thricePuncturedSphereReal ∩ (fun z ↦ (positiveEndCoord q z).1) ⁻¹' Ioi a) :=
+  isOpen_inter_preimage_fst_positiveEndCoord q isOpen_Ioi
 
 /-- If a function vanishes on `S` beyond the height `R₀` of an end `q`, it vanishes near every
 point of `S` strictly beyond the height `R₀` of `q`. -/
@@ -540,6 +550,25 @@ theorem contMDiffOn_thricePuncturedSphereReal_prod_univ_of_forall_contMDiffAt
       contMDiffAt_snd
   exact (((hK ⟨_, mem_thricePuncturedSphereReal_iff.1 hz⟩ x).comp (z, x) hφ).clm_apply
     contMDiffAt_const).contMDiffWithinAt
+
+/-- **A perturbation is smooth when its components are.** If at a point the components
+`(z, x) ↦ K(z, x)(v)` of a perturbation one-form `K` on `ℂ`, in real coordinates, are `Cⁿ` jointly
+in the domain and target points, then so is `K` as a map into the covectors of `ℂ`. -/
+theorem contMDiffAt_of_forall_contMDiffAt_apply {n : WithTop ℕ∞} {K : ℂ → M → ℂ →L[ℝ] ℝ}
+    {z : ℝ × ℝ} {x : M}
+    (hK : ∀ v : ℂ, ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n
+      (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x v) (z, x)) :
+    ContMDiffAt (𝓘(ℝ, ℂ).prod I) 𝓘(ℝ, ℂ →L[ℝ] ℝ) n (fun p : ℂ × M ↦ K p.1 p.2)
+      (Complex.equivRealProdCLM.symm z, x) := by
+  have he : ContMDiffAt (𝓘(ℝ, ℂ).prod I) (𝓘(ℝ, ℝ × ℝ).prod I) n
+      (fun p : ℂ × M ↦ (Complex.equivRealProdCLM p.1, p.2))
+      (Complex.equivRealProdCLM.symm z, x) :=
+    ((Complex.equivRealProdCLM.contDiff.contMDiff.comp contMDiff_fst).prodMk
+      contMDiff_snd).contMDiffAt
+  refine contMDiffAt_clm_apply.2 fun v ↦ ?_
+  have h := ContMDiffAt.comp (Complex.equivRealProdCLM.symm z, x)
+    (by simpa only [ContinuousLinearEquiv.apply_symm_apply] using hK v) he
+  simpa only [comp_def, uncurry_apply_pair, ContinuousLinearEquiv.symm_apply_apply] using h
 
 /-- In the real coordinates of `S`, the components of the pair-of-pants perturbation are `Cⁿ`
 jointly in the domain point and the target point of a manifold, for `Cⁿ` Hamiltonians. -/

@@ -12,6 +12,7 @@ public import Mathlib.Order.OrderDual
 public import TauCeti.Data.Fin.Tuple.Standardize
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Data.Fintype.BigOperators
+import TauCeti.Order.Fin.Adjacent
 
 /-!
 # Descent sets of words, the major index and the comajor index
@@ -47,11 +48,19 @@ word backwards, with the order of the letters reversed, exchanges the two
 * `TauCeti.descentSet_comp_cast`, `TauCeti.descentSubset_comp_cast`: reindexing along an equality of
   lengths preserves the descent set.
 * `TauCeti.descentSet_eq_iff`: which finite set is the descent set of a word.
+* `TauCeti.descentSet_eq_filter_iff`: when the descent set is the set of the positions in
+  `{0, …, n - 2}` with a given property. With positions counted from `1` this is
+  `TauCeti.descentSubset_eq_filter_iff`.
 * `TauCeti.descentSet_subset_range`, `TauCeti.descentSubset_subset_Icc`: the descent set of a word
   of length `n` lies in `{0, …, n - 2}`, and in `{1, …, n - 1}` with positions counted from `1`.
   So it has at most `n - 1` elements (`TauCeti.card_descentSet_le`).
 * `StrictMono.descentSet_comp`: relabelling the letters along a strictly monotone map preserves the
   descent set.
+* `TauCeti.descentSet_eq_empty_iff`, `TauCeti.descentSubset_eq_empty_iff`: a word has no descents
+  exactly when it is weakly increasing.
+* `TauCeti.mem_descentSet_comp_castAdd`, `TauCeti.mem_descentSet_comp_natAdd`: the descents of the
+  first `k` and of the last `l` letters of a word of length `k + l`; with positions counted from
+  `1`, `TauCeti.mem_descentSubset_comp_castAdd` and `TauCeti.mem_descentSubset_comp_natAdd`.
 * `TauCeti.lt_of_mem_descentSet`: a descent `i` satisfies `i + 1 < n`.
 * `TauCeti.descentSet_standardize`: standardization preserves the descent set.
 * `TauCeti.maj_le_choose_two`, `TauCeti.maj_descentSet_le_choose_two`: the major index of a
@@ -63,6 +72,8 @@ word backwards, with the order of the letters reversed, exchanges the two
 * `TauCeti.maj_add_maj_sdiff`, `Finset.comaj_add_comaj_sdiff`: the major indices, and the comajor
   indices, of complementary subsets of `{0, …, n - 2}` add up to `n (n - 1) / 2`. The statement for
   the comajor indices allows further positions, since they contribute `0`.
+* `TauCeti.comaj_image_sub`: the mirror image `{n - 2 - i : i ∈ D}` of `D ⊆ {0, …, n - 2}` has the
+  comajor index `maj(D)`.
 * `TauCeti.mem_descentSet_toDual_comp_rev`, `TauCeti.descentSet_toDual_comp_rev`: reading a word
   backwards, with the order of the letters reversed, sends the descent `j` to the descent
   `n - 2 - j`.
@@ -166,6 +177,23 @@ theorem descentSet_eq_iff {k : ℕ} {u : Fin (k + 1) → L} {D : Finset ℕ} :
     · exact iff_of_false (fun h' => hi (Nat.lt_of_succ_lt_succ (lt_of_mem_descentSet h')))
         fun h' => hi (Finset.mem_range.mp (hD h'))
 
+/-- The descents of `u` are the elements of `{0, …, n - 2}` satisfying `p` exactly when, for
+`i + 1 < n`, the position `i` is a descent of `u` if and only if `p i` holds. -/
+theorem descentSet_eq_filter_iff {n : ℕ} {u : Fin n → L} {p : ℕ → Prop} [DecidablePred p] :
+    descentSet u = {i ∈ Finset.range (n - 1) | p i} ↔
+      ∀ i, i + 1 < n → (i ∈ descentSet u ↔ p i) := by
+  simpa only [Finset.filter_mem_eq_of_subset (descentSet_subset_range u), Finset.mem_range,
+    Nat.lt_sub_iff_add_lt] using
+    Finset.filter_inj' (s := Finset.range (n - 1)) (p := (· ∈ descentSet u)) (q := p)
+
+/-- A word has no descents exactly when it is weakly increasing. -/
+@[simp]
+theorem descentSet_eq_empty_iff {L : Type*} [LinearOrder L] {n : ℕ} {u : Fin n → L} :
+    descentSet u = ∅ ↔ Monotone u := by
+  rw [Fin.monotone_iff_le_mk_add_one, Finset.eq_empty_iff_forall_notMem]
+  simp only [mem_descentSet, not_exists, not_lt]
+  exact ⟨fun h i hi => h i hi, fun h i hi => h ⟨i, by omega⟩ hi⟩
+
 /-- Relabelling the letters along a strictly monotone map `f` preserves the descent set of a
 word. -/
 theorem _root_.StrictMono.descentSet_comp {L L' : Type*} [LinearOrder L] [Preorder L']
@@ -173,6 +201,19 @@ theorem _root_.StrictMono.descentSet_comp {L L' : Type*} [LinearOrder L] [Preord
     descentSet (f ∘ u) = descentSet u := by
   ext i
   simp only [mem_descentSet, Function.comp_apply, hf.lt_iff_lt]
+
+/-- The descents of the first `k` letters of a word of length `k + l` are the descents `i` of the
+word with `i + 1 < k`. -/
+theorem mem_descentSet_comp_castAdd {k l : ℕ} {u : Fin (k + l) → L} {i : ℕ} :
+    i ∈ descentSet (u ∘ Fin.castAdd l) ↔ i + 1 < k ∧ i ∈ descentSet u := by
+  simp only [mem_descentSet, Function.comp_apply, Fin.castAdd_mk]
+  exact ⟨fun ⟨h, hu⟩ => ⟨h, by omega, hu⟩, fun ⟨h, _, hu⟩ => ⟨h, hu⟩⟩
+
+/-- The descents of the last `l` letters of a word `u` of length `k + l` are the `i` for which
+`k + i` is a descent of `u`. -/
+theorem mem_descentSet_comp_natAdd {k l : ℕ} {u : Fin (k + l) → L} {i : ℕ} :
+    i ∈ descentSet (u ∘ Fin.natAdd k) ↔ k + i ∈ descentSet u := by
+  simp [mem_descentSet, add_assoc]
 
 /-- **Standardization preserves descents**: a word and its standardization have the same descent
 set. -/
@@ -192,6 +233,14 @@ theorem descentSubset_def {n : ℕ} (u : Fin n → L) :
     descentSubset u = (descentSet u).image (· + 1) := by
   rfl
 
+/-- Two words, possibly of different lengths and over different alphabets, have the same
+`descentSubset` exactly when they have the same `descentSet`. -/
+@[simp]
+theorem descentSubset_eq_iff_descentSet_eq {L' : Type*} [LT L'] [DecidableLT L'] {m n : ℕ}
+    {u : Fin m → L} {v : Fin n → L'} :
+    descentSubset u = descentSubset v ↔ descentSet u = descentSet v := by
+  rw [descentSubset_def, descentSubset_def, Finset.image_inj (add_left_injective 1)]
+
 /-- The elements of `descentSubset u` are the `i + 1` for the descents `i` of `u`. -/
 theorem mem_descentSubset {n : ℕ} {u : Fin n → L} {s : ℕ} :
     s ∈ descentSubset u ↔ ∃ i ∈ descentSet u, i + 1 = s := by
@@ -208,12 +257,48 @@ theorem add_one_mem_descentSubset {n : ℕ} {u : Fin n → L} {i : ℕ} :
 theorem zero_notMem_descentSubset {n : ℕ} (u : Fin n → L) : 0 ∉ descentSubset u := by
   simp [mem_descentSubset]
 
+/-- The descent positions, counted from `1`, of the first `k` letters of a word of length `k + l`
+are the descent positions `s` of the word with `s < k`. -/
+theorem mem_descentSubset_comp_castAdd {k l : ℕ} {u : Fin (k + l) → L} {s : ℕ} :
+    s ∈ descentSubset (u ∘ Fin.castAdd l) ↔ s < k ∧ s ∈ descentSubset u := by
+  cases s <;> simp [-mem_descentSet, mem_descentSet_comp_castAdd]
+
+/-- The descent positions, counted from `1`, of the last `l` letters of a word `u` of length `k + l`
+are the `s ≠ 0` for which `k + s` is a descent position of `u`. -/
+theorem mem_descentSubset_comp_natAdd {k l : ℕ} {u : Fin (k + l) → L} {s : ℕ} :
+    s ∈ descentSubset (u ∘ Fin.natAdd k) ↔ s ≠ 0 ∧ k + s ∈ descentSubset u := by
+  cases s <;> simp [-mem_descentSet, mem_descentSet_comp_natAdd, ← add_assoc]
+
+/-- A word has no descent positions, counted from `1`, exactly when it is weakly increasing. -/
+@[simp]
+theorem descentSubset_eq_empty_iff {L : Type*} [LinearOrder L] {n : ℕ} {u : Fin n → L} :
+    descentSubset u = ∅ ↔ Monotone u := by
+  rw [descentSubset_def, Finset.image_eq_empty, descentSet_eq_empty_iff]
+
 /-- For a word `u` of length `n`, `descentSubset u` is a subset of `{1, …, n - 1}`. -/
 theorem descentSubset_subset_Icc {n : ℕ} (u : Fin n → L) :
     descentSubset u ⊆ Finset.Icc 1 (n - 1) := fun s hs => by
   obtain ⟨i, hi, rfl⟩ := mem_descentSubset.mp hs
   have := lt_of_mem_descentSet hi
   exact Finset.mem_Icc.mpr (by omega)
+
+/-- The descent positions of `u`, counted from `1`, are the elements of `{1, …, n - 1}` satisfying
+`p` exactly when, for `i + 1 < n`, the position `i` is a descent of `u` if and only if `p (i + 1)`
+holds. -/
+theorem descentSubset_eq_filter_iff {n : ℕ} {u : Fin n → L} {p : ℕ → Prop} [DecidablePred p] :
+    descentSubset u = {s ∈ Finset.Icc 1 (n - 1) | p s} ↔
+      ∀ i, i + 1 < n → (i ∈ descentSet u ↔ p (i + 1)) := by
+  refine ⟨fun h i hi => ?_, fun h => Finset.ext fun s => ?_⟩
+  · rw [← add_one_mem_descentSubset, h, Finset.mem_filter, Finset.mem_Icc]
+    exact and_iff_right (by omega)
+  · rw [Finset.mem_filter, Finset.mem_Icc]
+    cases s with
+    | zero => simp
+    | succ i =>
+      rw [add_one_mem_descentSubset]
+      refine ⟨fun hi => ?_, fun hi => (h i (by omega)).2 hi.2⟩
+      have := lt_of_mem_descentSet hi
+      exact ⟨by omega, (h i this).1 hi⟩
 
 /-- `descentSubset u` has as many elements as `u` has descents. -/
 @[simp]
@@ -387,18 +472,25 @@ theorem descentSubset_toDual_comp_rev {n : ℕ} (u : Fin n → L) :
   simp only [Function.comp_apply]
   omega
 
+/-- **Mirroring a set of positions exchanges its major and comajor indices**: for a set `D` of
+positions in `{0, …, n - 2}`, the comajor index of `{n - 2 - i : i ∈ D}` in a word of length `n` is
+the major index of `D`. -/
+theorem comaj_image_sub {D : Finset ℕ} {n : ℕ} (hD : D ⊆ Finset.range (n - 1)) :
+    comaj (D.image (n - 2 - ·)) n = maj D := by
+  rw [comaj_def, maj_def, Finset.sum_image fun i hi j hj hij => ?_]
+  · refine Finset.sum_congr rfl fun j hj => ?_
+    have := Finset.mem_range.mp (hD hj)
+    omega
+  · have := Finset.mem_range.mp (hD hi)
+    have := Finset.mem_range.mp (hD hj)
+    omega
+
 /-- **Reading a word backwards exchanges the major and comajor indices**: the comajor index of the
 word `u (n - 1), …, u 0`, compared in the reversed order of the letters, is the major index of
 `u`. -/
 theorem comaj_descentSet_toDual_comp_rev {n : ℕ} (u : Fin n → L) :
     comaj (descentSet (OrderDual.toDual ∘ u ∘ Fin.rev)) n = maj (descentSet u) := by
-  rw [comaj_def, maj_def, descentSet_toDual_comp_rev, Finset.sum_image fun i hi j hj hij => ?_]
-  · refine Finset.sum_congr rfl fun j hj => ?_
-    have := lt_of_mem_descentSet hj
-    omega
-  · have := lt_of_mem_descentSet hi
-    have := lt_of_mem_descentSet hj
-    omega
+  rw [descentSet_toDual_comp_rev, comaj_image_sub (descentSet_subset_range u)]
 
 /-- **Reversing the order of the letters of an injective word exchanges its descents and its
 ascents**: the descent set of `u`, compared in the reversed order of the letters, is the

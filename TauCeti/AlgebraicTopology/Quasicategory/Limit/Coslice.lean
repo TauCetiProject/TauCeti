@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.Limit.Edge
-import TauCeti.AlgebraicTopology.Quasicategory.Final.Colimit
 
 /-!
 # The tautological limit cone over a coslice

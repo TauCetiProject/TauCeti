@@ -38,6 +38,8 @@ This file also records basic functoriality and injectivity lemmas for forgetting
   `NonUnitalStarAlgHom.id`.
 * `StarAlgHom.toNonUnitalStarAlgHom_comp`: forgetting unitality preserves composition.
 * `StarAlgHom.toNonUnitalStarAlgHom_injective`: forgetting unitality is injective.
+* `StarAlgHom.ofClass_toNonUnitalStarAlgHom`, `StarAlgEquiv.ofClass_toNonUnitalStarAlgHom`:
+  forgetting unitality or invertibility first does not change the underlying star ring homomorphism.
 * `StarAlgEquiv.arrowCongr'_injective_iff`, `StarAlgEquiv.arrowCongr_injective_iff`: conjugating
   by `⋆`-algebra equivalences preserves injectivity.
 * `StarAlgEquiv.exists_unitary_conj_arrowCongr'_iff`,
@@ -119,11 +121,27 @@ theorem toNonUnitalStarAlgHom_injective :
     Function.Injective (toNonUnitalStarAlgHom (R := R) (A := A) (B := B)) :=
   fun _ _ h ↦ ext fun x ↦ DFunLike.congr_fun h x
 
+/-- The star ring homomorphism underlying a `StarAlgHom` is the one underlying the
+`NonUnitalStarAlgHom` obtained by forgetting unitality. -/
+@[simp]
+theorem ofClass_toNonUnitalStarAlgHom (f : A →⋆ₐ[R] B) :
+    NonUnitalStarRingHom.ofClass f.toNonUnitalStarAlgHom = NonUnitalStarRingHom.ofClass f :=
+  NonUnitalStarRingHom.ext fun _ ↦ rfl
+
 end ToNonUnitalStarAlgHom
 
 end StarAlgHom
 
 namespace StarAlgEquiv
+
+/-- The star ring homomorphism underlying a `StarAlgEquiv` is the one underlying the
+`NonUnitalStarAlgHom` obtained by forgetting the inverse. -/
+@[simp]
+theorem ofClass_toNonUnitalStarAlgHom {R A B : Type*} [Monoid R]
+    [NonUnitalNonAssocSemiring A] [DistribMulAction R A] [Star A]
+    [NonUnitalNonAssocSemiring B] [DistribMulAction R B] [Star B] (e : A ≃⋆ₐ[R] B) :
+    NonUnitalStarRingHom.ofClass e.toNonUnitalStarAlgHom = NonUnitalStarRingHom.ofClass e :=
+  NonUnitalStarRingHom.ext fun _ ↦ rfl
 
 section NonUnitalArrowCongr
 

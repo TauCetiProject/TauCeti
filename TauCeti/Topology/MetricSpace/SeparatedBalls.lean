@@ -35,6 +35,10 @@ preserving both containment and pairwise disjointness.
   at least some `δ > 0`.
 * `TauCeti.eq_of_dist_lt_of_dist_lt`: two such centres within the radius of a common point
   coincide.
+* `TauCeti.eq_of_mem_of_dist_lt_of_dist_lt` and
+  `TauCeti.eq_of_mem_of_dist_lt_of_dist_lt_of_dist_lt`: if points of a set whose images under a map
+  are closer than `ρ` agree, then so do two points of the set whose images are linked by two or
+  three steps of total length at most `ρ`.
 * `TauCeti.eq_of_mem_closedBall_of_lt_dist`: a centre within the radius of another coincides
   with it.
 * `TauCeti.exists_pos_ball_subset_and_ball_sdiff_singleton_subset_sdiff`: small punctured balls
@@ -117,6 +121,24 @@ theorem eq_of_dist_lt_of_dist_lt {Y : Type*} [PseudoMetricSpace Y] {w w' y : Y} 
     (hsep : w ≠ w' → 2 * r < dist w w') (h : dist y w < r) (h' : dist y w' < r) : w = w' := by
   by_contra hne
   linarith [hsep hne, dist_triangle_left w w' y]
+
+/-- If points of a set `S` whose images under `f` are closer than `ρ` agree, then two points of `S`
+whose images are within `a` and `b` of a common point `p` agree, for `a + b ≤ ρ`. -/
+theorem eq_of_mem_of_dist_lt_of_dist_lt {α Y : Type*} [PseudoMetricSpace Y] {S : Set α} {f : α → Y}
+    {ρ a b : ℝ} (hsep : ∀ x ∈ S, ∀ y ∈ S, dist (f x) (f y) < ρ → x = y) {x y : α} (hx : x ∈ S)
+    (hy : y ∈ S) {p : Y} (hxp : dist (f x) p < a) (hpy : dist p (f y) < b) (hab : a + b ≤ ρ) :
+    x = y :=
+  hsep x hx y hy (((dist_triangle _ p _).trans_lt (add_lt_add hxp hpy)).trans_le hab)
+
+/-- If points of a set `S` whose images under `f` are closer than `ρ` agree, then two points `x`
+and `y` of `S` agree if their images are linked by a chain `f x, q, p, f y` of steps shorter than
+`a`, `b` and `c`, for `a + b + c ≤ ρ`. -/
+theorem eq_of_mem_of_dist_lt_of_dist_lt_of_dist_lt {α Y : Type*} [PseudoMetricSpace Y] {S : Set α}
+    {f : α → Y} {ρ a b c : ℝ} (hsep : ∀ x ∈ S, ∀ y ∈ S, dist (f x) (f y) < ρ → x = y) {x y : α}
+    (hx : x ∈ S) (hy : y ∈ S) {p q : Y} (hxq : dist (f x) q < a) (hqp : dist q p < b)
+    (hpy : dist p (f y) < c) (habc : a + b + c ≤ ρ) : x = y :=
+  hsep x hx y hy (((dist_triangle4 _ q p _).trans_lt
+    (add_lt_add (add_lt_add hxq hqp) hpy)).trans_le habc)
 
 /-- A point within `r` of `z` is `z` itself if it is either equal to `z` or more than `2 * r` away
 from it. -/

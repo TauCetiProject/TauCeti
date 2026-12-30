@@ -46,6 +46,8 @@ bounded continuous function is approximated from below and above by bounded Lips
   iterated limit.
 * `MeasureTheory.TendstoInDistribution.of_tendstoInProbability_dist`: Slutsky's lemma on varying
   spaces.
+* `MeasureTheory.TendstoInDistribution.of_dist_le`: the case in which `dist (Y i) (X i) ≤ c i`
+  almost surely, for real numbers `c i → 0`.
 * `MeasureTheory.tendsto_integral_of_tendstoInProbability_dist`: Slutsky's lemma for integrals of
   bounded continuous functions, under measures which need not be probability measures.
 * `MeasureTheory.TendstoInDistribution.prodMk_of_tendstoInProbability_dist`: under the hypotheses of
@@ -60,6 +62,8 @@ bounded continuous function is approximated from below and above by bounded Lips
   implies boundedness in probability.
 * `MeasureTheory.TendstoInDistribution.sub_div_of_tendsto_sub_div`: if `(Y i - b i) / a i → Z` in
   distribution and `(b i - b' i) / a i → c`, then `(Y i - b' i) / a i → Z + c` in distribution.
+* `MeasureTheory.TendstoInDistribution.smul_of_tendsto`: if `X i → Z` in distribution and the
+  scalars `c i` converge to `a`, then `c i • X i → a • Z` in distribution.
 
 ## References
 
@@ -169,6 +173,20 @@ theorem TendstoInDistribution.of_tendstoInProbability_dist {X Y : ∀ i, Ω i �
   rcases l.eq_or_neBot with rfl | _
   · simp
   · simp [h.limsup_eq]
+
+/-- **Slutsky's lemma with deterministic bounds.** If `X i → Z` in distribution and, eventually
+along `l`, almost surely `dist (Y i) (X i) ≤ c i` for real numbers `c i → 0`, with every `Y i`
+almost everywhere measurable, then `Y i → Z` in distribution. -/
+theorem TendstoInDistribution.of_dist_le {X Y : ∀ i, Ω i → E} {Z : Ω' → E} {c : ι → ℝ}
+    (hY : ∀ i, AEMeasurable (Y i) (μ i)) (hXZ : TendstoInDistribution X l Z μ μ')
+    (hXY : ∀ᶠ i in l, ∀ᵐ ω ∂μ i, dist (Y i ω) (X i ω) ≤ c i) (hc : Tendsto c l (𝓝 0)) :
+    TendstoInDistribution Y l Z μ μ' := by
+  refine hXZ.of_tendstoInProbability_dist hY <| tendstoInProbability_iff_dist.2 fun ε hε ↦
+    tendsto_const_nhds.congr' ?_
+  filter_upwards [hXY, hc.eventually_lt_const hε] with i hi hci
+  refine (measure_eq_zero_iff_ae_notMem.2 (hi.mono fun ω hω hmem ↦ ?_)).symm
+  simp only [Set.mem_ofPred_eq, Real.dist_eq, sub_zero, abs_dist] at hmem
+  exact (hmem.trans hω).not_gt hci
 
 /-- **Slutsky's lemma for test functions, under measures of any mass.** Let `P` be a finite nonzero
 measure. Suppose that `∫ F(X i) ∂ρ i → ∫ F(Z) ∂P` for every bounded continuous `F`, and that
@@ -318,7 +336,26 @@ theorem TendstoInDistribution.sub_div_of_tendsto_sub_div {𝕜 : Type*} [NormedD
   · simp only [heq]
     exact (continuous_add_const _).measurable.comp_aemeasurable (h.forall_aemeasurable i)
   · simp only [heq, Function.comp_apply, dist_add_left]
-    exact ((tendstoInDistribution_const_iff (μ' := μ')).2 (tendsto_iff_dist_tendsto_zero.1
-      hc)).tendstoInProbability_of_ae_eq_const (.of_forall fun _ ↦ rfl)
+    exact (tendsto_iff_dist_tendsto_zero.1 hc).tendstoInProbability_const
+
+/-- **Change of scale.** If `X i` converges in distribution to `Z` and the deterministic scalars
+`c i` converge to `a`, then `c i • X i` converges in distribution to `a • Z`, along any filter. The
+scalar action has to be bounded, as that of `ℝ≥0` on itself, and multiplication by each fixed scalar
+has to be measurable. -/
+theorem TendstoInDistribution.smul_of_tendsto {𝕜 E : Type*} [PseudoMetricSpace 𝕜] [Zero 𝕜]
+    [PseudoMetricSpace E] [Zero E] [SMul 𝕜 E] [IsBoundedSMul 𝕜 E] [MeasurableSpace E]
+    [OpensMeasurableSpace E] [MeasurableConstSMul 𝕜 E] {X : ∀ i, Ω i → E} {Z : Ω' → E}
+    {c : ι → 𝕜} {a : 𝕜} (h : TendstoInDistribution X l Z μ μ') (hc : Tendsto c l (𝓝 a)) :
+    TendstoInDistribution (fun i ω ↦ c i • X i ω) l (fun ω ↦ a • Z ω) μ μ' := by
+  refine (h.continuous_comp_of_measurable (continuous_const_smul a)
+    (measurable_const_smul a)).of_tendstoInProbability_dist
+      (fun i ↦ (h.forall_aemeasurable i).const_smul (c i)) ?_
+  -- The distance of `c i • X i` to `a • X i` is at most `dist (X i) 0 * dist (c i) a`.
+  have hX := (h.continuous_comp (continuous_id.dist (continuous_const (y := (0 : E)))))
+    |>.isBoundedInProbabilityAlong
+  refine (hX.smul_tendstoInProbability_zero
+    (tendsto_iff_dist_tendsto_zero.1 hc).tendstoInProbability_const).of_dist_le
+      (.of_forall fun i ↦ .of_forall fun ω ↦ ?_)
+  simpa [mul_comm] using dist_pair_smul (c i) a (X i ω)
 
 end MeasureTheory

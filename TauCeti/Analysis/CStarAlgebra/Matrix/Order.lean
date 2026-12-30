@@ -51,6 +51,8 @@ A complex C⋆-matrix has finite real spectrum (`CStarMatrix.finite_real_spectru
 
 * `CStarMatrix.sum_star_mul_mul_eq_dotProduct_mulVec`: rewriting a quadratic form as a
   dot product with `mulVec`.
+* `CStarMatrix.sum_star_mul_diagonal_mul` and `CStarMatrix.sum_star_mul_mul_single_sub_single`:
+  the quadratic form of a diagonal matrix, and the quadratic form at `u eₖ - v eₗ`.
 * `CStarMatrix.isSelfAdjoint_of_forall_isSelfAdjoint_sum`: a matrix all of whose quadratic forms
   are self-adjoint is self-adjoint. This is purely algebraic, and holds over any complex
   star-algebra whose star is proper.
@@ -60,6 +62,8 @@ A complex C⋆-matrix has finite real spectrum (`CStarMatrix.finite_real_spectru
   `CStarMatrix.star_left_conjugate_unitization_nonneg` (compressing a positive matrix over `A⁺¹`
   by `e ∈ A` gives a positive matrix over `A`).
 * `CStarMatrix.diag_nonneg_of_nonneg`: the diagonal entries of a positive matrix are positive.
+* `CStarMatrix.ofMatrix_diagonal_nonneg_iff`: a diagonal matrix `diag(d₁, …, dₙ)` is positive
+  exactly when every `dᵢ` is positive. No unit is needed in `A`.
 * `CStarMatrix.submatrix_nonneg` and `CStarMatrix.extend_nonneg`: reindexing a positive matrix
   along any map of indices, or extending it by zero along an injective one, gives a positive
   matrix.
@@ -98,6 +102,24 @@ theorem sum_star_mul_mul_eq_dotProduct_mulVec {n A : Type*} [Fintype n] [NonUnit
     ∑ i, ∑ j, star (x i) * M i j * x j = star x ⬝ᵥ (ofMatrix.symm M *ᵥ x) := by
   rw [dot_mulVec_eq_sum_sum, Finset.sum_comm]
   simp [ofMatrix_symm_apply]
+
+/-- The quadratic form of a diagonal matrix only sees the diagonal entries. -/
+theorem sum_star_mul_diagonal_mul {n A : Type*} [Fintype n] [DecidableEq n]
+    [NonUnitalNonAssocSemiring A] [Star A] (d x : n → A) :
+    ∑ i, ∑ j, star (x i) * ofMatrix (diagonal d) i j * x j = ∑ i, star (x i) * d i * x i := by
+  refine Finset.sum_congr rfl fun i _ => ?_
+  simp [ofMatrix_apply, diagonal_apply, mul_ite, ite_mul]
+
+/-- The quadratic form of `M` at `u eₖ - v eₗ`. -/
+theorem sum_star_mul_mul_single_sub_single {n A : Type*} [Fintype n] [DecidableEq n]
+    [NonUnitalNonAssocRing A] [StarAddMonoid A] (M : CStarMatrix n n A) (k l : n) (u v : A) :
+    ∑ i, ∑ j, star ((Pi.single k u - Pi.single l v : n → A) i) * M i j *
+        (Pi.single k u - Pi.single l v : n → A) j =
+      star u * M k k * u - star u * M k l * v - star v * M l k * u + star v * M l l * v := by
+  simp only [Pi.sub_apply, star_sub, sub_mul, mul_sub, Finset.sum_sub_distrib, Pi.single_apply,
+    star_ite, star_zero, ite_mul, mul_ite, zero_mul, mul_zero, Finset.sum_ite_eq',
+    Finset.mem_univ, ite_true]
+  abel
 
 /-- A matrix over a complex star-algebra with proper star all of whose quadratic forms are
 self-adjoint is self-adjoint. -/
@@ -175,6 +197,15 @@ theorem diag_nonneg_of_nonneg {M : CStarMatrix n n A} (hM : 0 ≤ M) (i : n) : 0
   rw [CStarMatrix.mul_apply]
   exact Finset.sum_nonneg fun k _ => by
     simp [CStarMatrix.star_apply]
+
+/-- A diagonal matrix over a C⋆-algebra is positive exactly when its diagonal entries are. -/
+@[simp]
+theorem ofMatrix_diagonal_nonneg_iff [DecidableEq n] {d : n → A} :
+    0 ≤ ofMatrix (diagonal d) ↔ ∀ i, 0 ≤ d i := by
+  refine ⟨fun h i => by simpa [ofMatrix_apply] using diag_nonneg_of_nonneg h i, fun hd => ?_⟩
+  refine nonneg_iff_forall_sum_nonneg.mpr fun x => ?_
+  rw [sum_star_mul_diagonal_mul]
+  exact Finset.sum_nonneg fun i _ => star_left_conjugate_nonneg (hd i) _
 
 /-- Reindexing a positive matrix along any map of indices gives a positive matrix. -/
 theorem submatrix_nonneg {m : Type*} [Fintype m] (f : m → n) {M : CStarMatrix n n A}

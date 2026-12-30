@@ -42,7 +42,8 @@ the time quadrature of a one-dimensional motion between two simple turning point
 
 ## Main declarations
 
-* `TauCeti.integral_one_div_sqrt_mul_sub_mul_sub`
+* `TauCeti.integral_one_div_sqrt_mul_sub_mul_sub`, and
+  `TauCeti.lintegral_Ioo_one_div_sqrt_mul_sub_mul_sub` for the Lebesgue integral
 * `TauCeti.integral_div_sqrt_mul_sub_mul_sub`
 * `TauCeti.integral_one_div_mul_sqrt_mul_sub_mul_sub`
 * `TauCeti.integral_sqrt_mul_sub_mul_sub_div`
@@ -279,6 +280,15 @@ theorem integral_one_div_sqrt_mul_sub_mul_sub (hab : a < b) :
     (fun x hx => hasDerivAt_arcsin_two_mul_sub_sub_div_sub hx) (fun x _ => by positivity),
     arcsin_two_mul_sub_sub_div_sub_left hab, arcsin_two_mul_sub_sub_div_sub_right hab]
   ring
+
+/-- `∫⁻ x in (a, b), 1 / √((x - a) (b - x)) = π` for `a < b`. -/
+theorem lintegral_Ioo_one_div_sqrt_mul_sub_mul_sub (hab : a < b) :
+    ∫⁻ x in Ioo a b, ENNReal.ofReal (1 / √((x - a) * (b - x))) = ENNReal.ofReal π := by
+  rw [← ofReal_integral_eq_lintegral_ofReal
+    ((intervalIntegrable_iff_integrableOn_Ioo_of_le hab.le).1
+      intervalIntegrable_one_div_sqrt_mul_sub_mul_sub) (.of_forall fun _ ↦ by positivity),
+    ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hab.le,
+    integral_one_div_sqrt_mul_sub_mul_sub hab]
 
 /-- `∫ x in a..b, x / √((x - a) (b - x)) = π (a + b) / 2` for `a < b`. -/
 theorem integral_div_sqrt_mul_sub_mul_sub (hab : a < b) :

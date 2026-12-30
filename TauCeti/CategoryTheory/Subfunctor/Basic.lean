@@ -22,7 +22,8 @@ bijective, and which reflects membership in a subfunctor, is bijective on that s
 
 A subfunctor `U` of `F` restricts along a functor `φ : C' ⥤ C` to the subfunctor
 `CategoryTheory.Subfunctor.whiskerLeft φ U` of `φ ⋙ F`, with values `U(φ c')`. Restriction
-commutes with infima and suprema (`CategoryTheory.Subfunctor.whiskerLeft_inf`,
+preserves inclusions (`CategoryTheory.Subfunctor.whiskerLeft_mono`), and it commutes with infima and
+suprema (`CategoryTheory.Subfunctor.whiskerLeft_inf`,
 `CategoryTheory.Subfunctor.whiskerLeft_sup`, `CategoryTheory.Subfunctor.whiskerLeft_iSup`), with
 ranges (`CategoryTheory.Subfunctor.whiskerLeft_range`) and with preimages
 (`CategoryTheory.Subfunctor.whiskerLeft_preimage`).
@@ -104,6 +105,12 @@ lemma whiskerLeft_sup {C' : Type*} [Category* C'] (φ : C' ⥤ C) (U V : Subfunc
     (U ⊔ V).whiskerLeft φ = U.whiskerLeft φ ⊔ V.whiskerLeft φ := by
   ext A : 2
   simp only [whiskerLeft_obj, max_obj]
+
+/-- Restriction along a functor `φ` preserves inclusions of subfunctors. -/
+lemma whiskerLeft_mono {C' : Type*} [Category* C'] (φ : C' ⥤ C) {U V : Subfunctor F}
+    (h : U ≤ V) : U.whiskerLeft φ ≤ V.whiskerLeft φ :=
+  fun X _ hx ↦ (mem_whiskerLeft_obj_iff _ _ _).2
+    (h (φ.obj X) ((mem_whiskerLeft_obj_iff _ _ _).1 hx))
 
 /-- Restricting the range of `u` is the range of the restriction of `u`. -/
 lemma whiskerLeft_range {C' : Type*} [Category* C'] (φ : C' ⥤ C) {F' : C ⥤ Type _} (u : F' ⟶ F) :

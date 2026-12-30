@@ -29,6 +29,12 @@ unique equivariant map to the terminal sheaf.
   (`TauCeti.Stack.classifying.trivialOverEndEquiv_conj_toTorsorObjTrivialIso_map`).
 * `TauCeti.Stack.classifying.torsorEquivalence J G`: the equivalence of `BG` with `G`-torsors.
 
+* `TauCeti.Stack.classifying.nonempty_trivial_iso_iff` detects triviality over any object
+  by a section of the corresponding torsor over the identity.
+* `TauCeti.Stack.classifying.exists_not_iso_trivial_of_mk_ne_one` realizes a torsor of
+  nontrivial class by an object over a terminal object whose image is isomorphic to the
+  restricted torsor and which is not isomorphic to the point.
+
 ## References
 
 * [Stacks Project, Lemma 95.15.4](https://stacks.math.columbia.edu/tag/0CQJ)
@@ -140,5 +146,39 @@ def torsorEquivalence : Bicategory.Equivalence (classifying J G) (torsorPseudofu
 @[simp]
 lemma torsorEquivalence_hom : (torsorEquivalence J G).hom = toTorsor J G :=
   (rfl)
+
+/-- An object over `U` is isomorphic to the point exactly when its torsor has a section
+over the identity of `U` in the slice. -/
+theorem nonempty_trivial_iso_iff {U : C} (A : (classifying J G).obj (.mk (op U))) :
+    Nonempty (trivial J G U ≅ A) ↔
+      Nonempty ((((toTorsor J G).app (.mk (op U))).toFunctor.obj A).sheaf.obj.obj
+        (op (Over.mk (𝟙 U)))) := by
+  let F := ((toTorsor J G).app (.mk (op U))).toFunctor
+  constructor
+  · rintro ⟨e⟩
+    exact ⟨(F.obj A).trivialHomEquivOfIsTerminal Over.mkIdTerminal
+      ((toTorsorObjTrivialIso J G U).symm ≪≫ F.mapIso e).hom⟩
+  · rintro ⟨s⟩
+    obtain ⟨i⟩ := (F.obj A).nonempty_trivial_iso_of_isTerminal_of_section Over.mkIdTerminal s
+    exact ⟨F.preimageIso (toTorsorObjTrivialIso J G U ≪≫ i)⟩
+
+/-- A nontrivial torsor gives an object in the global fibre of the classifying stack
+outside the isomorphism class of the point. The comparison identifies it with the
+restriction of the given torsor to the slice over the terminal object. -/
+theorem exists_not_iso_trivial_of_mk_ne_one {T : C} (hT : IsTerminal T)
+    (P : Torsor G) (hP : NonabelianH1.mk P ≠ 1) :
+    ∃ A : (classifying J G).obj (.mk (op T)),
+      Nonempty (((toTorsor J G).app (.mk (op T))).toFunctor.obj A ≅
+        P.restrict (J.over T) (Over.forget T)) ∧
+      ¬ Nonempty (trivial J G T ≅ A) := by
+  let F := ((toTorsor J G).app (.mk (op T))).toFunctor
+  let Q := P.restrict (J.over T) (Over.forget T)
+  refine ⟨F.objPreimage Q, ⟨F.objObjPreimageIso Q⟩, ?_⟩
+  rw [nonempty_trivial_iso_iff]
+  rintro ⟨t⟩
+  -- Evaluation on the identity in the slice is evaluation of P on T.
+  have s := (F.objObjPreimageIso Q).hom.hom.hom.app (op (Over.mk (𝟙 T))) t
+  exact hP ((NonabelianH1.mk_eq_one_iff P).mpr
+    (P.sheaf.obj.nonempty_sections_of_isInitial (initialOpOfTerminal hT) s))
 
 end TauCeti.Stack.classifying

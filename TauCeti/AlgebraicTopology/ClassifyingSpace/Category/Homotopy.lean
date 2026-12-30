@@ -12,6 +12,7 @@ public import Mathlib.Topology.Homotopy.Contractible
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.NatTrans
 public import TauCeti.AlgebraicTopology.SimplicialSet.PrismRealization
+import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 
 /-!
 # Homotopies of classifying spaces induced by natural transformations
@@ -33,6 +34,8 @@ classifying spaces (`CategoryTheory.Functor.classifyingSpaceMap_homotopic_of_zig
 * an adjunction `L ⊣ R` makes `BL` and `BR` mutually inverse homotopy equivalences, through its
   unit and counit (`CategoryTheory.Adjunction.classifyingSpaceHomotopyEquiv`), and so does an
   equivalence of categories (`CategoryTheory.Equivalence.classifyingSpaceHomotopyEquiv`);
+* if `F ⋙ G` is joined by a zigzag to `H`, and `BG` and `BH` are homotopy equivalences, then so is
+  `BF` (`CategoryTheory.Functor.classifyingSpaceHomotopyEquivOfZigzag`);
 * a category in which the identity functor is joined by a zigzag to a constant functor has a
   contractible classifying space
   (`TauCeti.CategoryTheory.contractibleSpace_classifyingSpace_of_zigzag`), as the classifying space
@@ -40,7 +43,9 @@ classifying spaces (`CategoryTheory.Functor.classifyingSpaceMap_homotopic_of_zig
   particular this holds for a category with a terminal or an initial object
   (`CategoryTheory.Limits.IsTerminal.contractibleSpace_classifyingSpace`,
   `CategoryTheory.Limits.IsInitial.contractibleSpace_classifyingSpace`). The empty category has
-  neither, and its classifying space is empty.
+  neither, and its classifying space is empty. It also holds for a preorder contracted in two steps,
+  `A ≤ L A ≥ z`, by a monotone map `L`
+  (`TauCeti.CategoryTheory.contractibleSpace_classifyingSpace_of_isThin_of_conicalContraction`).
 
 ## References
 
@@ -136,6 +141,30 @@ theorem classifyingSpaceMap_homotopic_of_zigzag {F G : C ⥤ D} (h : Zigzag F G)
   | tail _ hzag ih =>
     obtain ⟨⟨η⟩⟩ | ⟨⟨η⟩⟩ := hzag
     exacts [ih.trans ⟨η.classifyingSpaceHomotopy⟩, ih.trans ⟨η.classifyingSpaceHomotopy.symm⟩]
+
+/-- **Two out of three.** Let `F : C ⥤ D`, `G : D ⥤ E` and `H : C ⥤ E` be functors such that `F ⋙ G`
+is joined to `H` by a zigzag of natural transformations. If `BG` and `BH` are homotopy equivalences,
+then so is `BF`. -/
+noncomputable def classifyingSpaceHomotopyEquivOfZigzag {E : Type u} [Category.{v} E] (F : C ⥤ D)
+    {G : D ⥤ E} {H : C ⥤ E} {h : ContinuousMap.HomotopyEquiv (classifyingSpace C)
+      (classifyingSpace E)} (hh : h.toFun = H.classifyingSpaceMap.hom)
+    {g : ContinuousMap.HomotopyEquiv (classifyingSpace D) (classifyingSpace E)}
+    (hg : g.toFun = G.classifyingSpaceMap.hom) (z : Zigzag (F ⋙ G) H) :
+    ContinuousMap.HomotopyEquiv (classifyingSpace C) (classifyingSpace D) :=
+  (h.trans g.symm).ofHomotopic F.classifyingSpaceMap.hom <| g.comp_homotopic_comp_iff.1 <| by
+    have hz := classifyingSpaceMap_homotopic_of_zigzag z
+    rw [classifyingSpaceMap_comp, TopCat.hom_comp, ← hg, ← hh] at hz
+    exact hz.trans (g.right_inv.comp (.refl h.toFun)).symm
+
+/-- The homotopy equivalence `classifyingSpaceHomotopyEquivOfZigzag` is `BF`. -/
+@[simp]
+theorem classifyingSpaceHomotopyEquivOfZigzag_toFun {E : Type u} [Category.{v} E] (F : C ⥤ D)
+    {G : D ⥤ E} {H : C ⥤ E} {h : ContinuousMap.HomotopyEquiv (classifyingSpace C)
+      (classifyingSpace E)} (hh : h.toFun = H.classifyingSpaceMap.hom)
+    {g : ContinuousMap.HomotopyEquiv (classifyingSpace D) (classifyingSpace E)}
+    (hg : g.toFun = G.classifyingSpaceMap.hom) (z : Zigzag (F ⋙ G) H) :
+    (F.classifyingSpaceHomotopyEquivOfZigzag hh hg z).toFun = F.classifyingSpaceMap.hom :=
+  ContinuousMap.HomotopyEquiv.ofHomotopic_toFun _ _ _
 
 /-- The classifying space of the constant functor at `d` is the constant map at the vertex
 `[d]`. -/
@@ -250,6 +279,24 @@ theorem contractibleSpace_classifyingSpace_of_zigzag {c : C}
   rw [Functor.classifyingSpaceMap_id, Functor.classifyingSpaceMap_const, TopCat.hom_id] at hc
   have : Nonempty C := ⟨c⟩
   exact (contractible_iff_id_nullhomotopic _).2 ⟨vertex c, hc⟩
+
+/-- **Conical contraction.** Let `C` be a category with at most one arrow between any two objects,
+that is, a preorder. If there are an object `z` and a map `L` on objects, monotone for the
+existence of arrows, with arrows `A ⟶ L A` and `z ⟶ L A` for every `A`, then the classifying space
+of `C` is contractible. -/
+theorem contractibleSpace_classifyingSpace_of_isThin_of_conicalContraction [Quiver.IsThin C]
+    (L : C → C) (z : C) (hL : ∀ A, Nonempty (A ⟶ L A)) (hz : ∀ A, Nonempty (z ⟶ L A))
+    (hmap : ∀ {A A' : C}, (A ⟶ A') → Nonempty (L A ⟶ L A')) :
+    ContractibleSpace (classifyingSpace C) :=
+  let T : C ⥤ C :=
+    { obj := L
+      map f := (hmap f).some
+      map_id _ := Subsingleton.elim _ _
+      map_comp _ _ := Subsingleton.elim _ _ }
+  let η : 𝟭 C ⟶ T := { app A := (hL A).some, naturality _ _ _ := Subsingleton.elim _ _ }
+  let ζ : (Functor.const C).obj z ⟶ T :=
+    { app A := (hz A).some, naturality _ _ _ := Subsingleton.elim _ _ }
+  contractibleSpace_classifyingSpace_of_zigzag ((Zigzag.of_hom η).trans (Zigzag.of_inv ζ))
 
 end TauCeti.CategoryTheory
 

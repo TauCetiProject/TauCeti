@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.RootSystem.Base
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination
+import TauCeti.LinearAlgebra.RootSystem.Positive
 
 /-!
 # The span of the roots and the simple roots of a base
@@ -24,6 +26,9 @@ Mathlib's `RootPairing.Base.induction_reflect` on `P`.
 
 * `RootPairing.Base.mem_rootSpan_iff_exists_sum_smul_root`: the elements of the span of the roots
   are the linear combinations of the simple roots.
+* `RootPairing.Base.rootSpan_addMonoidHom_ext`: an additive map out of the root lattice is
+  determined by its values on the simple roots.
+* `RootPairing.Base.isCrystallographic`: a root pairing which has a base is crystallographic.
 * `RootPairing.Base.root_mem_span_int_of_reflectionPerm_eq`: the roots of `Q` lie in the `ℤ`-span
   of `{Q.root i : i ∈ b.support}`.
 -/
@@ -41,6 +46,33 @@ theorem Base.mem_rootSpan_iff_exists_sum_smul_root {ι R S M N : Type*} [CommRin
   rw [rootSpan, ← Submodule.span_span_of_tower ℤ, ← b.span_int_root_support,
     Submodule.span_span_of_tower, Submodule.mem_span_image_finset_iff_exists_fun']
   simp only [eq_comm]
+
+/-- An additive map out of the root lattice is determined by its values on the simple roots. -/
+theorem Base.rootSpan_addMonoidHom_ext {ι R M N G : Type*} [CommRing R] [AddCommGroup M]
+    [Module R M] [AddCommGroup N] [Module R N] {P : RootPairing ι R M N} (b : P.Base)
+    [AddMonoid G] {f g : P.rootSpan ℤ →+ G}
+    (h : ∀ i ∈ b.support, f (P.rootSpanMem ℤ i) = g (P.rootSpanMem ℤ i)) : f = g :=
+  AddMonoidHom.eq_of_eqOn_dense (by
+    rw [← Submodule.span_int_eq_addSubgroupClosure, b.spanIntRootSupport,
+      Submodule.top_toAddSubgroup]) (Set.forall_mem_image.2 h)
+
+/-- **A root pairing which has a base is crystallographic**: its pairings `⟨αⱼ, αᵢ^∨⟩` are integers,
+over every commutative ring of scalars. So `[P.IsCrystallographic]` need not be assumed when a base
+is given. -/
+theorem Base.isCrystallographic {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N] {P : RootPairing ι R M N} (b : P.Base) :
+    P.IsCrystallographic := by
+  -- `⟨αⱼ, αᵢ^∨⟩ αᵢ = αⱼ - sᵢ αⱼ` is an integer combination of the simple roots, which are linearly
+  -- independent, so its coefficient is an integer if `αᵢ` is simple.
+  have hsimple : ∀ i ∈ b.support, ∀ j, ∃ z : ℤ, P.pairing j i = z := fun i hi j ↦ by
+    have hmem := sub_mem (b.root_mem_span_int j) (b.root_mem_span_int (P.reflectionPerm i j))
+    rw [root_reflectionPerm, reflection_apply_root, sub_sub_cancel, Set.image_eq_range] at hmem
+    exact LinearIndependent.exists_algebraMap_eq_of_smul_mem_span b.linearIndepOn_root
+      (i := ⟨i, hi⟩) hmem
+  refine ⟨fun j i ↦ ?_⟩
+  obtain ⟨z, hz⟩ := P.exists_intCast_eq_coroot'_of_forall_mem_support b (x := P.root j)
+    (fun k hk ↦ by simpa only [root_coroot'_eq_pairing] using hsimple k hk j) i
+  exact ⟨z, by rw [algebraMap_int_eq, Int.coe_castRingHom, ← hz, root_coroot'_eq_pairing]⟩
 
 /-- **The roots of a crystallographic pairing with the reflection permutations of `P` lie in the
 `ℤ`-span of its simple roots for a base of `P`.** This extends Mathlib's

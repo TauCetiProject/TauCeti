@@ -63,6 +63,15 @@ variable (R : Type*) [CommRing R] {C : Type u} [Category.{v} C]
 
 section Lift
 
+/-- The linear extension agrees with the original functor on embedded morphisms. -/
+theorem lift_map_embedding_map {D : Type u} [Category.{v} D] [Preadditive D] [Linear R D]
+    (F : C ⥤ D) {X Y : C} (f : X ⟶ Y) :
+    (lift R F).map ((embedding R C).map f) = F.map f := by
+  rw [embedding_map]
+  -- The hom between embedded objects reduces to a Finsupp type only after unfolding
+  -- the Free category instance, so rw cannot match the endpoints of lift_map_single.
+  exact (lift_map_single R F f 1).trans (one_smul R _)
+
 universe v' u'
 
 /-- To prove a property of the morphisms of `Free R C`, it suffices to prove it for zero and

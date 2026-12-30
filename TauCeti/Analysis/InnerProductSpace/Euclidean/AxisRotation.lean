@@ -55,6 +55,8 @@ The `Spinᶜ(3)` lift of these rotations is `TauCeti.axisSpinCLift`, in
   product `x ⬝ (a × b)`.
 * `TauCeti.axisRotation_apply_eq_axisRotate`: a rotation about the first axis is `axisRotate` by
   its angle.
+* `TauCeti.axisRotationAngle_surjective`: every unit complex number is the angle of a rotation about
+  the first axis.
 -/
 
 public section
@@ -426,5 +428,36 @@ theorem axisRotation_apply_eq_axisRotate (g : axisRotationGroup) (v : ℝ³) :
   · simp
   · simp [axisRotation_apply_one]
   · simp [axisRotation_apply_two]
+
+/-- **Every unit complex number is the angle of a rotation about the first axis**, namely of
+`axisRotate z`. -/
+theorem axisRotationAngle_surjective : Function.Surjective axisRotationAngle := by
+  intro z
+  have hz : ‖(z : ℂ)‖ = 1 := z.norm_coe
+  let e : ℝ³ ≃ₗᵢ[ℝ] ℝ³ :=
+    { toFun := axisRotateCLM z
+      invFun := axisRotateCLM (z : ℂ)⁻¹
+      map_add' := map_add _
+      map_smul' := map_smul _
+      left_inv x := by simp [← axisRotate_mul]
+      right_inv x := by simp [← axisRotate_mul]
+      norm_map' x := norm_axisRotate hz x }
+  let g : unitary (ℝ³ →L[ℝ] ℝ³) := Unitary.linearIsometryEquiv.symm e
+  have hg : (g : ℝ³ →L[ℝ] ℝ³) = axisRotateCLM z := by
+    rw [Unitary.coe_symm_linearIsometryEquiv_apply]
+    -- The isometry `e` has underlying map `axisRotateCLM z` by construction.
+    exact ContinuousLinearMap.ext fun _ ↦ rfl
+  have hdet : (axisRotateCLM z).det = 1 := by
+    rw [ContinuousLinearMap.det, ← LinearMap.det_toMatrix (EuclideanSpace.basisFun _ ℝ).toBasis,
+      Matrix.det_fin_three]
+    have := Complex.re_sq_add_im_sq_of_mem_sphere (mem_sphere_zero_iff_norm.2 hz)
+    simp [LinearMap.toMatrix_apply]
+    linarith
+  refine ⟨⟨g, mem_axisRotationGroup_iff.2 ⟨?_, hg ▸ hdet⟩⟩, Circle.ext (Complex.ext ?_ ?_)⟩
+  · rw [hg]
+    ext i
+    fin_cases i <;> simp
+  · simp [re_axisRotationAngle, hg]
+  · simp [im_axisRotationAngle, hg]
 
 end TauCeti

@@ -146,6 +146,13 @@ theorem isPullback_snd_left_fst_left (G H : Over S) :
     IsPullback (snd G H).left (fst G H).left H.hom G.hom := by
   simpa only [Over.fst_left, Over.snd_left] using (IsPullback.of_hasPullback G.hom H.hom).flip
 
+/-- For a morphism `b : B ⟶ G` over `S`, the composite of `b × X` with the projection `G × X ⟶ X` is
+the base change of `B ⟶ S` along `X ⟶ S`. -/
+theorem isPullback_whiskerRight_snd_left {G B : Over S} (b : B ⟶ G) (X : Over S) :
+    IsPullback ((b ▷ X).left ≫ (snd G X).left) (fst B X).left X.hom B.hom := by
+  rw [← Over.comp_left, whiskerRight_snd]
+  exact isPullback_snd_left_fst_left B X
+
 /-- The projections of a product in the slice are jointly monic: the product is a subobject of the
 product of the underlying objects, if that exists. -/
 instance jointlyMono₂_fst_left_snd_left (G H : Over S) :

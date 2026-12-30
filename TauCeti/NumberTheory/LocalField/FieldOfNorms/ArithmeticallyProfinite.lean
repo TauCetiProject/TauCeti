@@ -10,7 +10,7 @@ import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.OpenSubgroup
 import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.Normal.Embeddings
-import TauCeti.GroupTheory.Index.Supremum
+import TauCeti.GroupTheory.Index.Sup.Basic
 import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!

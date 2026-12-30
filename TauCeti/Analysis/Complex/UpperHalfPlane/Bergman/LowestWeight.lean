@@ -86,7 +86,7 @@ theorem lintegral_enorm_add_I_pow_inv_sq_upperHalfPlaneWeightedMeasure {α : ℝ
     rw [enorm_add_I_pow_inv_sq, ← ENNReal.ofReal_mul' (by positivity), hF,
       measurableEquivRealProd_apply]
   -- move to `ℝ × ℝ` and integrate over `x` first
-  rw [upperHalfPlaneWeightedMeasure_def, lintegral_weightedAreaMeasure (by fun_prop) (by fun_prop),
+  rw [upperHalfPlaneWeightedMeasure_def, lintegral_weightedAreaMeasure (by fun_prop),
     coe_upperHalfPlaneOpens, ← reProdIm_univ_Ioi_zero]
   simp_rw [hint]
   refine (volume_preserving_equiv_real_prod.setLIntegral_comp_preimage_emb

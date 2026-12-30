@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.ProductMeasure
 public import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
@@ -39,6 +40,10 @@ sample of an infinite product measure.
 
 ## Main results
 
+* `ProbabilityTheory.IdentDistrib.congr` — replacing two identically distributed variables by
+  almost everywhere equal ones keeps them identically distributed.
+* `ProbabilityTheory.IdentDistrib.isFiniteMeasure_snd` — two spaces that carry identically
+  distributed variables have finite measure together.
 * `ProbabilityTheory.IdentDistrib.finsetSum` — families with the same joint law have identically
   distributed finite subsums when the selected coordinates are a.e. strongly measurable.
 * `TauCeti.Probability.ae_forall_eq_of_identDistrib` — a countable family of random variables,
@@ -52,6 +57,8 @@ sample of an infinite product measure.
   surely.
 * `ProbabilityTheory.IdentDistrib.integral_indicator_setOf_norm_le_eq` — identically distributed
   variables have equal integrals after cutting off the values of norm greater than `R`.
+* `ProbabilityTheory.IdentDistrib.average_eq` — identically distributed functions have the same
+  average, for measures of any total mass.
 * `ProbabilityTheory.IdentDistrib.integrableOn_preimage_iff` and
   `ProbabilityTheory.IdentDistrib.setIntegral_preimage_eq` — if `(f, Y)` and `(g, Y')` have the
   same joint law, then `f` and `g` have the same integrability and integrals over the events
@@ -85,6 +92,23 @@ sample of an infinite product measure.
 public section
 
 open MeasureTheory ProbabilityTheory
+
+/-- Replacing either of two identically distributed variables by an almost everywhere equal one
+keeps them identically distributed. -/
+theorem ProbabilityTheory.IdentDistrib.congr {α β γ : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] [MeasurableSpace γ] {μ : Measure α} {ν : Measure β} {f f' : α → γ}
+    {g g' : β → γ} (h : IdentDistrib f g μ ν) (hf : f =ᵐ[μ] f') (hg : g =ᵐ[ν] g') :
+    IdentDistrib f' g' μ ν :=
+  ((IdentDistrib.of_ae_eq h.aemeasurable_fst hf).symm.trans h).trans
+    (.of_ae_eq h.aemeasurable_snd hg)
+
+/-- If two variables are identically distributed and the measure of the first space is finite, then
+so is that of the second. -/
+theorem ProbabilityTheory.IdentDistrib.isFiniteMeasure_snd {α β γ : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] [MeasurableSpace γ] {μ : Measure α} [IsFiniteMeasure μ] {ν : Measure β}
+    {f : α → γ} {g : β → γ} (h : IdentDistrib f g μ ν) : IsFiniteMeasure ν := by
+  have : IsFiniteMeasure (ν.map g) := h.map_eq ▸ Measure.isFiniteMeasure_map μ f
+  exact Measure.isFiniteMeasure_of_map h.aemeasurable_snd
 
 namespace TauCeti.Probability
 
@@ -405,6 +429,14 @@ theorem setIntegral_preimage_eq [NormedAddCommGroup γ] [NormedSpace ℝ γ] [Bo
   rw [← integral_indicator₀ (h.aemeasurable_fst.snd.nullMeasurable hB),
     ← integral_indicator₀ (h.aemeasurable_snd.snd.nullMeasurable hB)]
   exact (h.indicator_preimage hB).integral_eq
+
+/-- Identically distributed functions have the same average, for measures of any total mass. -/
+theorem average_eq {X Y F : Type*} [MeasurableSpace X] [MeasurableSpace Y] {μ : Measure X}
+    {ν : Measure Y} [NormedAddCommGroup F] [NormedSpace ℝ F] [MeasurableSpace F] [BorelSpace F]
+    {f : X → F} {g : Y → F} (h : IdentDistrib f g μ ν) : ⨍ x, f x ∂μ = ⨍ y, g y ∂ν := by
+  have huniv : μ Set.univ = ν Set.univ := by simpa using h.measure_mem_eq MeasurableSet.univ
+  rw [MeasureTheory.average_eq, MeasureTheory.average_eq, h.integral_eq, measureReal_def,
+    measureReal_def, huniv]
 
 end ProbabilityTheory.IdentDistrib
 

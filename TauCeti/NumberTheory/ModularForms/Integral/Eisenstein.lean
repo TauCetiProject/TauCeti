@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.Integral.Trace
+public import TauCeti.NumberTheory.ModularForms.Integral.Trace.Basic
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.Dimension
 
 import TauCeti.Analysis.Fourier.ZMod
