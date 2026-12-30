@@ -372,7 +372,7 @@ theorem isLocallyFiniteMeasure [ContinuousConstVAdd W W] [VAddInvariantMeasure W
 /-- A translation invariant measure carrying a vacuum is positive on nonempty open sets.
 The vacuum normalization gives a point in the support, which can be translated into any
 such set. -/
-theorem isOpenPosMeasure [ContinuousConstVAdd W W] [HereditarilyLindelofSpace W]
+theorem isOpenPosMeasure [ContinuousConstVAdd W W] [LindelofSpace W]
     (he : β.IsVacuum μ e) [VAddInvariantMeasure W W μ] : μ.IsOpenPosMeasure :=
   μ.isOpenPosMeasure_of_isAddPretransitive W (by
     rintro rfl

@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Analysis.HeisenbergModel.StoneVonNeumann
 public import Mathlib.Analysis.InnerProductSpace.l2Space
+public import Mathlib.MeasureTheory.Measure.Support
 import TauCeti.Analysis.HeisenbergModel.Unitary
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
 import TauCeti.MeasureTheory.Function.AEEqOfIntegral.Fourier
+import TauCeti.MeasureTheory.Measure.Support
 
 /-!
 # Hilbert multiplicities for Heisenberg representations
@@ -55,9 +57,9 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Measurabl
   (hβ : ∀ t : E, ∃ x : W, ∀ y, β y x ^ 2 = Complex.exp (⟪p y, t⟫_ℝ * Complex.I))
 
 include hβ in
-/-- If the commutator characters include all plane waves, the integrated vacuum
-operator detects every nonzero vector on some translate. -/
-theorem eq_zero_of_forall_integrated_vacuum_apply_eq_zero [μ.IsOpenPosMeasure] {v : H}
+/-- If zero lies in the support of the measure and the commutator characters include all
+plane waves, the integrated vacuum operator detects every nonzero vector on some translate. -/
+theorem eq_zero_of_forall_integrated_vacuum_apply_eq_zero (h0 : (0 : W) ∈ μ.support) {v : H}
     (hv : ∀ x, ϱ.integrated μ e vacuum (ϱ x v) = 0) : v = 0 := by
   let f := fun y ↦ e y * ⟪v, ϱ y v⟫_ℂ
   have hc : Continuous fun y ↦ ⟪v, ϱ y v⟫_ℂ :=
@@ -74,9 +76,10 @@ theorem eq_zero_of_forall_integrated_vacuum_apply_eq_zero [μ.IsOpenPosMeasure] 
     rw [p.measurableEmbedding.integral_map]
     simp only [p.symm_apply_apply, ← hx, f, ← ϱ.inner_apply_integrated_vacuum_apply,
       hv, inner_zero_right]
-  have hzero : f = 0 := Measure.eq_of_ae_eq (μ := μ) (by
-    simpa [Filter.EventuallyEq] using (p.measurableEmbedding.ae_map_iff.mp hz)) hf continuous_const
-  simpa [f, he.apply_zero] using congrFun hzero 0
+  have hzero : f =ᵐ[μ] 0 := by
+    simpa [Filter.EventuallyEq] using (p.measurableEmbedding.ae_map_iff.mp hz)
+  have hf0 : f 0 = 0 := Measure.eqOn_support_of_ae_eq hf continuous_const hzero h0
+  simpa [f, he.apply_zero] using hf0
 
 variable [μ.IsAddLeftInvariant]
 
@@ -101,7 +104,8 @@ theorem exists_isHilbertSum_vacuumIsometry {I : Type*}
   rw [top_le_iff, Submodule.topologicalClosure_eq_top_iff]
   refine eq_bot_iff.mpr fun v hv ↦ (Submodule.mem_bot ℂ).mpr ?_
   have := he.isOpenPosMeasure
-  refine ϱ.eq_zero_of_forall_integrated_vacuum_apply_eq_zero p hβ (μ := μ) (e := e) fun x ↦ ?_
+  refine ϱ.eq_zero_of_forall_integrated_vacuum_apply_eq_zero p hβ (μ := μ) (e := e)
+    (by simp [Measure.support_eq_univ]) fun x ↦ ?_
   have horth (i : I) : ⟪ϱ (-x) (b i : H), v⟫_ℂ = 0 := by
     apply Submodule.inner_right_of_mem_orthogonal _ hv
     refine Submodule.mem_iSup_of_mem i ⟨U.symm (hilbertHeisenbergRep β μ e (-x)
@@ -155,7 +159,8 @@ theorem exists_inner_apply_eq [Nontrivial H] (μ : Measure W)
   have := he.isOpenPosMeasure
   obtain ⟨v, hv⟩ := exists_ne (0 : H)
   obtain ⟨x, hx⟩ := not_forall.mp (mt
-    (ϱ.eq_zero_of_forall_integrated_vacuum_apply_eq_zero p hβ (μ := μ) (e := e)) hv)
+    (ϱ.eq_zero_of_forall_integrated_vacuum_apply_eq_zero p hβ (μ := μ) (e := e)
+      (by simp [Measure.support_eq_univ])) hv)
   let a := ϱ.integrated μ e vacuum (ϱ x v)
   refine ⟨(‖a‖ : ℂ)⁻¹ • a, (ϱ.inner_apply_eq_iff (μ := μ)).2 ⟨?_, ?_⟩⟩
   · exact norm_smul_inv_norm (𝕜 := ℂ) hx
