@@ -120,8 +120,9 @@ theorem _root_.IsPreconnected.exists_mem_isPreconnected_compl_singleton [Preconn
   have := hun.to_subtype
   obtain ⟨m, hm⟩ := exists_maximal_of_nonempty_chains_bounded (r := fun y z : u ↦ (z : X) ∈ a y)
     (fun C hC hCn ↦ by
-      obtain ⟨x, hx⟩ := hK.exists_forall_mem_of_isChain (fun y _ ↦ (hau y).trans huK)
-        (fun y _ ↦ han y) (fun y _ z _ ↦ haa y z) hC hCn
+      obtain ⟨x, -, hx⟩ := hK.exists_forall_mem_of_isChain
+        (fun y _ ↦ (han y).mono (subset_inter ((hau' y).trans huK) Subset.rfl))
+        (hC.mono_rel haa) hCn
       obtain ⟨y, hy⟩ := hCn
       exact ⟨⟨x, hau' y (hx y hy)⟩, hx⟩)
     fun {y z _} hyz hzw ↦ haa y z hyz (subset_closure hzw)

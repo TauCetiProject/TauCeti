@@ -79,10 +79,9 @@ eventually in `K` to a point `x` is still read through `f` when `x` is the only 
 the value `f x` (`IsCompact.tendsto_nhds_of_unique_preimage`).
 
 A nonempty compact set totally ordered by specialization contains a point specializing all of its
-points (`IsCompact.exists_forall_specializes`). A nonempty family of nonempty sets `a i` with
-closures in a compact set has a common point if the sets are nested through points `f i`, that is,
-`f j ∈ a i` implies `closure (a j) ⊆ a i`, and any two distinct indices are comparable for the
-relation `f j ∈ a i` (`IsCompact.exists_forall_mem_of_isChain`).
+points (`IsCompact.exists_forall_specializes`). A nonempty family of sets that all meet a compact
+set `K` has a common point in `K` if, of any two members with distinct indices, one contains the
+closure of the other (`IsCompact.exists_forall_mem_of_isChain`).
 
 If two functions agree off a compact set, compactness of a closed sublevel passes from one to the
 other (`IsCompact.setOf_le_of_eqOn_compl`).
@@ -698,36 +697,35 @@ theorem isCompact_iff_exists_forall_specializes {K : Set X} (hne : K.Nonempty)
   ⟨fun h ↦ h.exists_forall_specializes hne hc,
     fun ⟨_, hy, h⟩ ↦ IsCompact.of_forall_specializes hy h⟩
 
-/-- Let `f i` be points and `a i` nonempty sets with closures in a compact set `K`, for `i` in a
-nonempty set `C` of indices, such that `f j ∈ a i` implies `closure (a j) ⊆ a i`. If any two
-distinct members of `C` are comparable under the relation `f j ∈ a i`, then the sets `a i` with
-`i ∈ C` have a common point. The sets `a i` need not be closed. -/
+/-- Let the sets `a i`, for `i` in a nonempty set `C` of indices, all meet a compact set `K`. If for
+any two distinct members of `C` the closure of one of the two sets is contained in the other set,
+then the sets `a i` with `i ∈ C` have a common point in `K`. The sets `a i` need not be closed. -/
 theorem _root_.IsCompact.exists_forall_mem_of_isChain {ι : Type*} {K : Set X} (hK : IsCompact K)
-    {f : ι → X} {a : ι → Set X} {C : Set ι} (haK : ∀ i ∈ C, closure (a i) ⊆ K)
-    (han : ∀ i ∈ C, (a i).Nonempty) (haa : ∀ i ∈ C, ∀ j ∈ C, f j ∈ a i → closure (a j) ⊆ a i)
-    (hC : IsChain (fun i j ↦ f j ∈ a i) C) (hCn : C.Nonempty) : ∃ x, ∀ i ∈ C, x ∈ a i := by
-  by_cases hlast : ∃ j ∈ C, ∀ i ∈ C, i ≠ j → f j ∈ a i
+    {a : ι → Set X} {C : Set ι} (haK : ∀ i ∈ C, (K ∩ a i).Nonempty)
+    (hC : IsChain (fun i j ↦ closure (a j) ⊆ a i) C) (hCn : C.Nonempty) :
+    ∃ x ∈ K, ∀ i ∈ C, x ∈ a i := by
+  by_cases hlast : ∃ j ∈ C, ∀ i ∈ C, i ≠ j → closure (a j) ⊆ a i
   · -- If there is a last index `j`, every point of `a j` lies in all the sets.
     obtain ⟨j, hj, hlast⟩ := hlast
-    obtain ⟨x, hx⟩ := han j hj
-    refine ⟨x, fun i hi ↦ ?_⟩
+    obtain ⟨x, hxK, hx⟩ := haK j hj
+    refine ⟨x, hxK, fun i hi ↦ ?_⟩
     obtain rfl | hij := eq_or_ne i j
     · exact hx
-    · exact haa i hi j hj (hlast i hi hij) (subset_closure hx)
-  · -- Otherwise, by compactness, the closures have a common point, and it lies in all the sets.
+    · exact hlast i hi hij (subset_closure hx)
+  · -- Otherwise, by compactness, the closures have a common point in `K`, and it lies in all the
+    -- sets.
     push Not at hlast
     have := hCn.to_subtype
     have hdir : Directed (· ⊇ ·) fun i : C ↦ closure (a i) :=
       IsChain.directed (α := Set X) (r := (· ⊇ ·)) (f := fun i ↦ closure (a i))
-        fun i hi j hj hij ↦ (hC hi hj hij).imp
-          (fun h ↦ (haa i hi j hj h).trans subset_closure)
-          fun h ↦ (haa j hj i hi h).trans subset_closure
-    obtain ⟨x, hx⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed _ hdir
-      (fun i ↦ (han i i.property).closure)
-      (fun i ↦ hK.of_isClosed_subset isClosed_closure (haK i i.property)) fun _ ↦ isClosed_closure
-    refine ⟨x, fun j hj ↦ ?_⟩
+        (hC.mono_rel fun _ _ h ↦ h.trans subset_closure)
+    have hmeet : ¬ Disjoint K (⋂ i : C, closure (a i)) := fun hdisj ↦ by
+      obtain ⟨i, hi⟩ := hK.elim_directed_family_closed _ (fun _ ↦ isClosed_closure) hdisj hdir
+      exact not_disjoint_iff_nonempty_inter.2 (haK i i.property) (hi.mono_right subset_closure)
+    obtain ⟨x, hxK, hx⟩ := not_disjoint_iff.1 hmeet
+    refine ⟨x, hxK, fun j hj ↦ ?_⟩
     obtain ⟨i, hi, hij, hji⟩ := hlast j hj
-    exact haa j hj i hi ((hC hi hj hij).resolve_left hji) (mem_iInter.1 hx ⟨i, hi⟩)
+    exact (hC hi hj hij).resolve_left hji (mem_iInter.1 hx ⟨i, hi⟩)
 
 /-- **Tube lemma along a filter.** If for every point `y` of a compact set `K` the property `P i x`
 holds for `i` near the filter `l` and `x` near `y`, then for `i` near `l` it holds at all points of
