@@ -333,6 +333,29 @@ theorem exists_apply_eq (hP : G.IsGeneralizedPolygon m) (c : G.Coloring Bool) (b
   · exact ⟨y, hyb⟩
   · exact ⟨u, by cases b <;> cases hcu : c u <;> cases hcy : c y <;> simp_all⟩
 
+/-- Both order parameters of a generalized polygon are positive. -/
+theorem one_le_order [G.LocallyFinite] {c : G.Coloring Bool} {s t : ℕ}
+    (hP : G.IsGeneralizedPolygon m) (hc : G.HasOrder c s t) : 1 ≤ s ∧ 1 ≤ t := by
+  classical
+  have hdeg (b : Bool) : ∃ u, c u = b ∧ 2 ≤ G.degree u := by
+    obtain ⟨v, hv⟩ := hP.exists_apply_eq c (!b)
+    obtain ⟨x, hx⟩ := hP.exists_dist_eq v
+    rw [dist_comm] at hx
+    have := hP.two_le
+    obtain ⟨u, huv, hu⟩ := exists_adj_dist_add_one_eq (G := G) (x := x) (v := v) (by omega)
+    obtain ⟨w, hwu, hw⟩ := exists_adj_dist_add_one_eq (G := G) (x := x) (v := u) (by omega)
+    have hne : v ≠ w := by rintro rfl; omega
+    refine ⟨u, ?_, ?_⟩
+    · have h := c.valid huv
+      cases b <;> simpa [hv] using h
+    · rw [← card_neighborFinset_eq_degree, ← Finset.card_pair hne]
+      exact Finset.card_le_card (by simp [Finset.insert_subset_iff, huv, hwu.symm])
+  obtain ⟨u, hu, hs⟩ := hdeg true
+  obtain ⟨v, hv, ht⟩ := hdeg false
+  rw [hc.degree_of_true hu] at hs
+  rw [hc.degree_of_false hv] at ht
+  omega
+
 /-- The point graph and the line graph of a generalized `m`-gon have diameter `⌊m/2⌋`. -/
 theorem diam_pointGraph (hP : G.IsGeneralizedPolygon m) (c : G.Coloring Bool) (b : Bool) :
     (G.pointGraph c b).diam = m / 2 := by

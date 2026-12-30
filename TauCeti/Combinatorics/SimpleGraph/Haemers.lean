@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.Combinatorics.SimpleGraph.ShannonCapacity
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Power
