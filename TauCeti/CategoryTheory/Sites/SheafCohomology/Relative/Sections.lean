@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.Grp.ArrowKernel
 public import TauCeti.Algebra.Homology.Ext.Relative
 public import TauCeti.CategoryTheory.Sites.GlobalSections
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.FreeSheafSections
@@ -60,12 +61,6 @@ section SectionsVanishingAlong
 
 noncomputable section
 
-/-- In a commutative square of abelian groups, an element killed by one side has an image killed by
-the opposite side. -/
-private lemma apply_eq_zero_of_comm {A B A' B' : AddCommGrpCat.{w}} {r : A ⟶ B} {r' : A' ⟶ B'}
-    {t : A ⟶ A'} {t' : B ⟶ B'} (h : t ≫ r' = r ≫ t') {s : A} (hs : r s = 0) : r' (t s) = 0 := by
-  rw [← ConcreteCategory.comp_apply, h, ConcreteCategory.comp_apply, hs, map_zero]
-
 variable (J)
 
 /-- The functor `Γ(V, U; -)` sending an abelian sheaf `F` to the group of its sections over `V`
@@ -73,11 +68,9 @@ whose restriction along `i : U ⟶ V` vanishes. -/
 @[expose]
 def sectionsVanishingAlong {U V : C} (i : U ⟶ V) :
     Sheaf J AddCommGrpCat.{w} ⥤ AddCommGrpCat.{w} where
-  obj F := .of (F.obj.map i.op).hom.ker
-  map {F G} f := AddCommGrpCat.ofHom <|
-    ((f.hom.app (op V)).hom.comp (AddSubgroup.subtype _)).codRestrict _ fun s ↦ by
-      exact AddMonoidHom.mem_ker.2 (apply_eq_zero_of_comm (f.hom.naturality i.op).symm
-        (AddMonoidHom.mem_ker.1 s.property))
+  obj F := AddCommGrpCat.kerFunctor.obj (Arrow.mk (F.obj.map i.op))
+  map f := AddCommGrpCat.kerFunctor.map
+    (Arrow.homMk (f.hom.app (op V)) (f.hom.app (op U)) (f.hom.naturality i.op).symm)
 
 lemma sectionsVanishingAlong_obj {U V : C} (i : U ⟶ V) (F : Sheaf J AddCommGrpCat.{w}) :
     (sectionsVanishingAlong J i).obj F = .of (F.obj.map i.op).hom.ker :=
@@ -142,11 +135,9 @@ restriction of sections along `b : V' ⟶ V`. -/
 def sectionsVanishingAlongMap {U' V' U V : C} (i' : U' ⟶ V') (i : U ⟶ V) (a : U' ⟶ U)
     (b : V' ⟶ V) (w : i' ≫ b = a ≫ i) :
     sectionsVanishingAlong.{w} J i ⟶ sectionsVanishingAlong J i' where
-  app F := AddCommGrpCat.ofHom <|
-    ((F.obj.map b.op).hom.comp (AddSubgroup.subtype _)).codRestrict _ fun s ↦ by
-      exact AddMonoidHom.mem_ker.2 (apply_eq_zero_of_comm (t' := F.obj.map a.op)
-        (by rw [← Functor.map_comp, ← Functor.map_comp, ← op_comp, ← op_comp, w])
-        (AddMonoidHom.mem_ker.1 s.property))
+  app F := AddCommGrpCat.kerFunctor.map (Arrow.homMk (F.obj.map b.op) (F.obj.map a.op) (by
+    dsimp only [Arrow.mk_hom]
+    rw [← Functor.map_comp, ← Functor.map_comp, ← op_comp, ← op_comp, w]))
   naturality F G f := by
     ext s
     -- on underlying sections over `V'` this is the naturality of `f` along `b`
@@ -286,15 +277,16 @@ lemma sectionsVanishingAlongCorepresentableBy_homEquiv_apply {F : Sheaf J AddCom
     (e.sectionsVanishingAlongCorepresentableBy i).homEquiv g = e.relativeHomEquiv i F g :=
   (rfl)
 
-/-- Under the universal property of `Γ(V, U; -)`, the inclusion `Γ(V, U; -) ⟶ Γ(V, -)` is
-precomposition with the projection `Φ V ⟶ coker (Φ i)`. -/
-lemma sectionsVanishingAlongι_app_homEquiv {F : Sheaf J AddCommGrpCat.{w}}
+/-- Under the universal properties of `Γ(V, -)` and `Γ(V, U; -)`, precomposition with the projection
+`Φ V ⟶ coker (Φ i)` is the inclusion `Γ(V, U; -) ⟶ Γ(V, -)`. -/
+lemma sheafSectionsCorepresentableBy_homEquiv_cokernel_π_comp {F : Sheaf J AddCommGrpCat.{w}}
     (g : relativeCokernel Φ i ⟶ F) :
-    (sectionsVanishingAlongι J i).app F
-        ((e.sectionsVanishingAlongCorepresentableBy i).homEquiv g) =
-      e.equiv V F (cokernel.π _ ≫ g) := by
-  rw [sectionsVanishingAlongCorepresentableBy_homEquiv_apply]
-  exact e.coe_relativeHomEquiv_apply i F g
+    (e.sheafSectionsCorepresentableBy V).homEquiv (cokernel.π (Φ.map i) ≫ g) =
+      (sectionsVanishingAlongι J i).app F
+        ((e.sectionsVanishingAlongCorepresentableBy i).homEquiv g) := by
+  rw [sheafSectionsCorepresentableBy_homEquiv_apply,
+    sectionsVanishingAlongCorepresentableBy_homEquiv_apply]
+  exact (e.coe_relativeHomEquiv_apply i F g).symm
 
 omit [HasSheafify J AddCommGrpCat.{w}] in
 include e in

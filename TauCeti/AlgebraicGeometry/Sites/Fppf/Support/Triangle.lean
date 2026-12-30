@@ -203,13 +203,8 @@ theorem rightDerivedAddEquiv_toFppfCohomology {n : ℕ} (x : fppfCohomologyWithS
     fppfCohomology.rightDerivedAddEquiv T F n (toFppfCohomology F T Z n x) =
       (NatTrans.rightDerived (sectionsVanishingAlongι (fppfTopology.over S)
         (overOpensι T Z.compl)) n).app F (rightDerivedAddEquiv T Z F n x) := by
-  rw [toFppfCohomology_apply, fppfCohomology.rightDerivedAddEquiv_def, rightDerivedAddEquiv,
-    FreeSheafSections.relativeExtAddEquivRightDerived_def]
-  exact (fppfSectionsWithSupport T Z).extAddEquivRightDerived_mk₀_comp _ _ _
-    (sectionsVanishingAlongι _ _) (fun g ↦ by
-      rw [uliftFreeYonedaSheafCorepresentableBy_homEquiv,
-        FreeSheafSections.sectionsVanishingAlongι_app_homEquiv,
-        uliftFreeYonedaSheafSections_equiv]) x
+  rw [toFppfCohomology_apply, ← RelativeExt.toExt_apply, fppfCohomology.rightDerivedAddEquiv_def]
+  exact FreeSheafSections.extAddEquivRightDerived_toExt _ _ F x
 
 end fppfCohomologyWithSupport
 
@@ -289,14 +284,9 @@ theorem derivedFppfSectionsHomologyAddEquiv_mor₁ (n : ℕ)
             ((DerivedCategory.Plus.singleFunctor _ 0).obj F)).mor₁ x) =
       fppfCohomologyWithSupport.toFppfCohomology F T Z n
         (derivedFppfSectionsWithSupportHomologyAddEquiv T Z F n x) := by
-  rw [fppfCohomologyWithSupport.toFppfCohomology_apply, derivedFppfSectionsHomologyAddEquiv_def,
-    derivedFppfSectionsWithSupportHomologyAddEquiv,
-    FreeSheafSections.homologyAddEquivRelativeExt_def]
-  exact (fppfSectionsWithSupport T Z).rightDerivedFunctorPlusHomologyAddEquivExt_naturality_functor
-    _ _ _ (sectionsVanishingAlongι _ _) (fun g ↦ by
-      rw [uliftFreeYonedaSheafCorepresentableBy_homEquiv,
-        FreeSheafSections.sectionsVanishingAlongι_app_homEquiv,
-        uliftFreeYonedaSheafSections_equiv]) F n x
+  rw [fppfCohomologyWithSupport.toFppfCohomology_apply, ← RelativeExt.toExt_apply,
+    derivedFppfSectionsHomologyAddEquiv_def]
+  exact FreeSheafSections.homologyAddEquivExt_sectionsVanishingAlongι _ _ F n x
 
 variable {F T Z} in
 /-- On cohomology, the second map `RΓ(T, F) ⟶ RΓ(T ∖ Z, F)` of the triangle of supports is the

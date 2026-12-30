@@ -36,7 +36,11 @@ The cohomology of `RΓ(V, U; F)` for a sheaf `F` is the relative cohomology `Ext
   is the classical right derived functor of `Γ(V, U; -)`, given in degree zero by
   `TauCeti.CategoryTheory.FreeSheafSections.relativeExtAddEquivRightDerived_zero`;
 * `TauCeti.CategoryTheory.FreeSheafSections.homologyAddEquivRelativeExt`: the cohomology of
-  `RΓ(V, U; F)` is relative cohomology.
+  `RΓ(V, U; F)` is relative cohomology;
+* `TauCeti.CategoryTheory.FreeSheafSections.extAddEquivRightDerived_toExt` and
+  `TauCeti.CategoryTheory.FreeSheafSections.homologyAddEquivExt_sectionsVanishingAlongι`: under
+  these identifications the map `TauCeti.RelativeExt.toExt` from relative cohomology to the
+  cohomology of `V` is derived from the inclusion `Γ(V, U; -) ⟶ Γ(V, -)`.
 -/
 
 public section
@@ -106,6 +110,19 @@ theorem relativeExtAddEquivRightDerived_map {U' V' : C} (i' : U' ⟶ V') (a : U'
   exact (sectionsVanishingAlong J i).extAddEquivRightDerived_mk₀_comp _ _ _ _
     (e.sectionsVanishingAlongCorepresentableBy_homEquiv_map_comp i' i a b w) x
 
+/-- The identifications of the relative cohomology of `i : U ⟶ V` and of the cohomology of `V` with
+derived functors carry `TauCeti.RelativeExt.toExt` to the map derived from the inclusion
+`Γ(V, U; -) ⟶ Γ(V, -)`. -/
+theorem extAddEquivRightDerived_toExt (F : Sheaf J AddCommGrpCat.{w}) {n : ℕ}
+    (x : RelativeExt.{w'} Φ i F n) :
+    ((sheafSections J AddCommGrpCat.{w}).obj (op V)).extAddEquivRightDerived
+        (e.sheafSectionsCorepresentableBy V) F n (RelativeExt.toExt Φ F i n x) =
+      (NatTrans.rightDerived (sectionsVanishingAlongι J i) n).app F
+        (e.relativeExtAddEquivRightDerived i F n x) := by
+  rw [RelativeExt.toExt_apply]
+  exact (sectionsVanishingAlong J i).extAddEquivRightDerived_mk₀_comp _ _ _ _
+    (e.sheafSectionsCorepresentableBy_homEquiv_cokernel_π_comp i) x
+
 variable [HasDerivedCategory.{w₁} (Sheaf J AddCommGrpCat.{w})]
   [HasDerivedCategory.{w₂} AddCommGrpCat.{w}]
 
@@ -167,6 +184,23 @@ theorem homologyAddEquivRelativeExt_map {U' V' : C} (i' : U' ⟶ V') (a : U' ⟶
   rw [RelativeExt.map_apply]
   exact (sectionsVanishingAlong J i).rightDerivedFunctorPlusHomologyAddEquivExt_naturality_functor
     _ _ _ _ (e.sectionsVanishingAlongCorepresentableBy_homEquiv_map_comp i' i a b w) F n x
+
+/-- The identifications of the cohomology of `RΓ(V, U; F)` with relative cohomology and of that of
+`RΓ(V, F)` with the cohomology of `V` carry the map derived from the inclusion
+`Γ(V, U; -) ⟶ Γ(V, -)` to `TauCeti.RelativeExt.toExt`. -/
+theorem homologyAddEquivExt_sectionsVanishingAlongι (F : Sheaf J AddCommGrpCat.{w}) (n : ℕ)
+    (x : (DerivedCategory.Plus.homologyFunctor AddCommGrpCat.{w} n).obj
+      ((sectionsVanishingAlong J i).rightDerivedFunctorPlus.obj
+        ((DerivedCategory.Plus.singleFunctor _ 0).obj F))) :
+    ((sheafSections J AddCommGrpCat.{w}).obj (op V)).rightDerivedFunctorPlusHomologyAddEquivExt
+        (e.sheafSectionsCorepresentableBy V) F n
+        ((DerivedCategory.Plus.homologyFunctor AddCommGrpCat.{w} n).map
+          ((NatTrans.rightDerivedFunctorPlus (sectionsVanishingAlongι J i)).app
+            ((DerivedCategory.Plus.singleFunctor _ 0).obj F)) x) =
+      RelativeExt.toExt Φ F i n (e.homologyAddEquivRelativeExt i F n x) := by
+  rw [RelativeExt.toExt_apply]
+  exact (sectionsVanishingAlong J i).rightDerivedFunctorPlusHomologyAddEquivExt_naturality_functor
+    _ _ _ _ (e.sheafSectionsCorepresentableBy_homEquiv_cokernel_π_comp i) F n x
 
 end FreeSheafSections
 

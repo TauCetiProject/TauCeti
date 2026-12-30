@@ -59,13 +59,15 @@ def rightDerivedAddEquiv (n : ℕ) :
       (((sheafSections (fppfTopology.over S) AddCommGrpCat.{u + 1}).obj
         (op T)).rightDerived n).obj F :=
   Functor.extAddEquivRightDerived _
-    (uliftFreeYonedaSheafCorepresentableBy.{u + 1} (fppfTopology.over S) T) F n
+    ((uliftFreeYonedaSheafSections.{u + 1}
+      (fppfTopology.over S)).sheafSectionsCorepresentableBy T) F n
 
 /-- `rightDerivedAddEquiv` is the comparison of `Ext` with the right derived functors of a
 corepresentable functor, for the universal property of the free abelian sheaf on `T`. -/
 lemma rightDerivedAddEquiv_def (n : ℕ) :
     rightDerivedAddEquiv T F n = Functor.extAddEquivRightDerived _
-      (uliftFreeYonedaSheafCorepresentableBy.{u + 1} (fppfTopology.over S) T) F n :=
+      ((uliftFreeYonedaSheafSections.{u + 1}
+        (fppfTopology.over S)).sheafSectionsCorepresentableBy T) F n :=
   (rfl)
 
 /-- In degree zero, `rightDerivedAddEquiv` is the identification `H⁰(T, F) = F(T)` followed by the
@@ -77,7 +79,8 @@ theorem rightDerivedAddEquiv_zero (x : fppfCohomology F T 0) :
   obtain ⟨s, rfl⟩ := (zeroEquiv F T).symm.surjective x
   rw [AddEquiv.apply_symm_apply, zeroEquiv_symm_apply]
   refine (Functor.extAddEquivRightDerived_mk₀ _ _ _).trans ?_
-  rw [uliftFreeYonedaSheafCorepresentableBy_homEquiv, AddEquiv.apply_symm_apply]
+  rw [FreeSheafSections.sheafSectionsCorepresentableBy_homEquiv_apply,
+    uliftFreeYonedaSheafSections_equiv, AddEquiv.apply_symm_apply]
 
 variable {F} in
 /-- The identification of `Hⁿ(T, -)` with a derived functor is natural in the sheaf. -/
@@ -100,7 +103,7 @@ theorem rightDerivedAddEquiv_restrict {T' : Over S} (f : T' ⟶ T) {n : ℕ}
         (rightDerivedAddEquiv T F n x) := by
   rw [restrict_apply]
   exact Functor.extAddEquivRightDerived_mk₀_comp _ _ _ _ _
-    (uliftFreeYonedaSheafCorepresentableBy_homEquiv_map_comp _ f) x
+    (FreeSheafSections.sheafSectionsCorepresentableBy_homEquiv_map_comp _ f) x
 
 end fppfCohomology
 
@@ -114,7 +117,8 @@ def derivedFppfSectionsHomologyAddEquiv (n : ℕ) :
         ((derivedFppfSections T).obj ((DerivedCategory.Plus.singleFunctor _ 0).obj F)) ≃+
       fppfCohomology F T n :=
   Functor.rightDerivedFunctorPlusHomologyAddEquivExt _
-    (uliftFreeYonedaSheafCorepresentableBy.{u + 1} (fppfTopology.over S) T) F n
+    ((uliftFreeYonedaSheafSections.{u + 1}
+      (fppfTopology.over S)).sheafSectionsCorepresentableBy T) F n
 
 /-- `derivedFppfSectionsHomologyAddEquiv` is the comparison of the cohomology of the derived functor
 of a corepresentable functor with `Ext`, for the universal property of the free abelian sheaf on
@@ -122,7 +126,8 @@ of a corepresentable functor with `Ext`, for the universal property of the free 
 lemma derivedFppfSectionsHomologyAddEquiv_def (n : ℕ) :
     derivedFppfSectionsHomologyAddEquiv.{w₁, w₂} T F n =
       Functor.rightDerivedFunctorPlusHomologyAddEquivExt _
-        (uliftFreeYonedaSheafCorepresentableBy.{u + 1} (fppfTopology.over S) T) F n :=
+        ((uliftFreeYonedaSheafSections.{u + 1}
+          (fppfTopology.over S)).sheafSectionsCorepresentableBy T) F n :=
   (rfl)
 
 /-- `derivedFppfSectionsHomologyAddEquiv` is the identification of the cohomology of `RΓ(T, F)` with
@@ -164,7 +169,7 @@ theorem derivedFppfSectionsHomologyAddEquiv_restrict {T' : Over S} (f : T' ⟶ T
       fppfCohomology.restrict F f n (derivedFppfSectionsHomologyAddEquiv T F n x) := by
   rw [fppfCohomology.restrict_apply]
   exact Functor.rightDerivedFunctorPlusHomologyAddEquivExt_naturality_functor _ _ _ _ _
-    (uliftFreeYonedaSheafCorepresentableBy_homEquiv_map_comp _ f) F n x
+    (FreeSheafSections.sheafSectionsCorepresentableBy_homEquiv_map_comp _ f) F n x
 
 end
 

@@ -180,20 +180,6 @@ lemma freeYonedaSheafSectionsEquiv_symm_naturality_right {U : C}
   rw [AddEquiv.eq_symm_apply, freeYonedaSheafSectionsEquiv_naturality_right,
     AddEquiv.apply_symm_apply]
 
-/-- The free abelian sheaf on `U` corepresents the functor of sections over `U`. -/
-def freeYonedaSheafCorepresentableBy (U : C) :
-    ((sheafSections J AddCommGrpCat.{v}).obj (op U) ⋙ forget AddCommGrpCat).CorepresentableBy
-      ((freeYonedaSheafFunctor J).obj U) where
-  homEquiv := (freeYonedaSheafSectionsEquiv J U _).toEquiv
-  homEquiv_comp g f := freeYonedaSheafSectionsEquiv_naturality_right J f g
-
-/-- The bijection of `freeYonedaSheafCorepresentableBy` is `freeYonedaSheafSectionsEquiv`. -/
-lemma freeYonedaSheafCorepresentableBy_homEquiv (U : C)
-    {F : _root_.CategoryTheory.Sheaf J AddCommGrpCat.{v}}
-    (f : (freeYonedaSheafFunctor J).obj U ⟶ F) :
-    (freeYonedaSheafCorepresentableBy J U).homEquiv f = freeYonedaSheafSectionsEquiv J U F f :=
-  (rfl)
-
 /-- The equivalence `freeYonedaSheafSectionsEquiv` is natural in the object of the site:
 precomposing with the map induced by `i : U ⟶ V` is restricting sections along `i`. -/
 lemma freeYonedaSheafSectionsEquiv_naturality_left {U V : C} (i : U ⟶ V)
@@ -215,6 +201,20 @@ def freeYonedaSheafSections : FreeSheafSections (freeYonedaSheafFunctor J) where
 lemma freeYonedaSheafSections_equiv (U : C) (F : _root_.CategoryTheory.Sheaf J AddCommGrpCat.{v}) :
     (freeYonedaSheafSections J).equiv U F = freeYonedaSheafSectionsEquiv J U F :=
   (rfl)
+
+/-- The free abelian sheaf on `U` corepresents the functor of sections over `U`. -/
+def freeYonedaSheafCorepresentableBy (U : C) :
+    ((sheafSections J AddCommGrpCat.{v}).obj (op U) ⋙ forget AddCommGrpCat).CorepresentableBy
+      ((freeYonedaSheafFunctor J).obj U) :=
+  (freeYonedaSheafSections J).sheafSectionsCorepresentableBy U
+
+/-- The bijection of `freeYonedaSheafCorepresentableBy` is `freeYonedaSheafSectionsEquiv`. -/
+lemma freeYonedaSheafCorepresentableBy_homEquiv (U : C)
+    {F : _root_.CategoryTheory.Sheaf J AddCommGrpCat.{v}}
+    (f : (freeYonedaSheafFunctor J).obj U ⟶ F) :
+    (freeYonedaSheafCorepresentableBy J U).homEquiv f = freeYonedaSheafSectionsEquiv J U F f := by
+  rw [freeYonedaSheafCorepresentableBy,
+    FreeSheafSections.sheafSectionsCorepresentableBy_homEquiv_apply, freeYonedaSheafSections_equiv]
 
 /-- A morphism sending a section on `U` to the restriction of a section on `V` induces the
 same map out of the free sheaf on `U` as precomposition along `i`. -/
