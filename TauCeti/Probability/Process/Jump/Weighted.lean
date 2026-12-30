@@ -51,13 +51,19 @@ not isolated on the left, and the value at the predecessor of `s` when there is 
 
 ## Main statements
 
+In the names, `tsum_Ioi` is for a sum over all times `s > ⊥`, and `tsum` alone is for a sum over the
+times of `(⊥, t]`.
+
+* `TauCeti.outerLIntegral_tsum_Ioi_mul_edist_rpow_le`,
+  `TauCeti.lintegral_tsum_Ioi_mul_edist_rpow_le`: the inequality over all times, for the outer
+  expectation and for the expectation.
 * `TauCeti.outerLIntegral_tsum_mul_edist_rpow_le`, `TauCeti.lintegral_tsum_mul_edist_rpow_le`: the
-  inequality for the outer expectation and for the expectation.
-* `TauCeti.outerLIntegral_tsum_Ioc_mul_edist_rpow_le`: the inequality for the times of `(⊥, t]`.
-* `TauCeti.ae_tsum_mul_edist_rpow_lt_top`, `TauCeti.ae_forall_tsum_Ioc_mul_edist_rpow_lt_top`:
+  inequality over `(⊥, t]`, for the outer expectation and for the expectation.
+* `TauCeti.ae_tsum_Ioi_mul_edist_rpow_lt_top`, `TauCeti.ae_forall_tsum_mul_edist_rpow_lt_top`:
   almost sure finiteness of the sums over all times, and over `(⊥, t]` for all `t`.
-* `TauCeti.outerLIntegral_tsum_mul_eNorm_sub_sq_le`: the case `p = 2`, for processes with values in
-  normed spaces.
+* `TauCeti.outerLIntegral_tsum_Ioi_mul_eNorm_sub_sq_le`,
+  `TauCeti.outerLIntegral_tsum_mul_eNorm_sub_sq_le`: the case `p = 2`, for processes with values in
+  normed spaces, over all times and over `(⊥, t]`.
 * `TauCeti.lintegral_tsum_Ioi_eNorm_sq_mul_eNorm_sub_sq_le`,
   `TauCeti.lintegral_tsum_eNorm_sq_mul_eNorm_sub_sq_le`: the weighted Bessel inequality, over all
   times and over `(⊥, t]`.
@@ -110,7 +116,7 @@ variable [PseudoEMetricSpace E] {X X' : ι → Ω → E} {p : ℝ}
 include hX hX_rc hX' hν
 
 /-- The bound for the indicator of a predictable rectangle `(u, v] × A`. -/
-private theorem outerLIntegral_tsum_indicator_Ioc_prod_le {u v : ι} (huv : u ≤ v) {A : Set Ω}
+private theorem outerLIntegral_tsum_Ioi_indicator_Ioc_prod_le {u v : ι} (huv : u ≤ v) {A : Set Ω}
     (hA : MeasurableSet[𝓕 u] A) :
     outerLIntegral P (fun ω ↦ ∑' s : Ioi (⊥ : ι),
       (Ioc u v ×ˢ A).indicator 1 (s.val, ω) * edist (X s ω) (X' s ω) ^ p) ≤ ν (Ioc u v ×ˢ A) := by
@@ -154,7 +160,7 @@ and let the paths of `X` be almost surely right-continuous with left values `X' 
 `(u, v] × A`, and be finite on `(⊥, t] × Ω` for every `t`. For every predictable `f ≥ 0`, the outer
 expectation of the sum of `f(s) d(X s, X' s) ^ p` over the times `s > ⊥`, which need not be
 measurable, is at most `∫ f dν`. -/
-theorem outerLIntegral_tsum_mul_edist_rpow_le {f : ι × Ω → ℝ≥0∞}
+theorem outerLIntegral_tsum_Ioi_mul_edist_rpow_le {f : ι × Ω → ℝ≥0∞}
     (hf : Measurable[𝓕.predictable] f) :
     outerLIntegral P (fun ω ↦ ∑' s : Ioi (⊥ : ι), f (s.val, ω) * edist (X s ω) (X' s ω) ^ p) ≤
       ∫⁻ q, f q ∂ν := by
@@ -191,7 +197,7 @@ theorem outerLIntegral_tsum_mul_edist_rpow_le {f : ι × Ω → ℝ≥0∞}
     rcases lt_or_ge v u with hvu | huv
     · simp [Ioc_eq_empty hvu.not_gt]
     rw [inter_eq_left.2 (prod_mono (hsub u v) (subset_univ A))]
-    exact outerLIntegral_tsum_indicator_Ioc_prod_le hX hX_rc hX' hν huv hA
+    exact outerLIntegral_tsum_Ioi_indicator_Ioc_prod_le hX hX_rc hX' hν huv hA
   refine (𝓕.isSetSemiring_elementarySets.outerLIntegral_tsum_mul_le_lintegral (P := P)
     (T := Ioi ⊥) (a := fun s ω ↦ edist (X s ω) (X' s ω) ^ p) (mα := 𝓕.predictable)
     𝓕.predictable_eq_generateFrom_elementarySets hspan hrect hf).trans ?_
@@ -199,19 +205,19 @@ theorem outerLIntegral_tsum_mul_edist_rpow_le {f : ι × Ω → ℝ≥0∞}
   exact setLIntegral_le_lintegral _ _
 
 /-- **Jump sums with predictable weights**, for the expectation. Let `X` and `ν` be as in
-`TauCeti.outerLIntegral_tsum_mul_edist_rpow_le`, the version for the outer expectation; in
+`TauCeti.outerLIntegral_tsum_Ioi_mul_edist_rpow_le`, the version for the outer expectation; in
 particular `ν` is finite on `(⊥, t] × Ω` for every `t`. Then the expected sum of
 `f(s) d(X s, X' s) ^ p` over the times `s > ⊥` is at most `∫ f dν`. -/
-theorem lintegral_tsum_mul_edist_rpow_le {f : ι × Ω → ℝ≥0∞} (hf : Measurable[𝓕.predictable] f) :
+theorem lintegral_tsum_Ioi_mul_edist_rpow_le {f : ι × Ω → ℝ≥0∞} (hf : Measurable[𝓕.predictable] f) :
     ∫⁻ ω, ∑' s : Ioi (⊥ : ι), f (s.val, ω) * edist (X s ω) (X' s ω) ^ p ∂P ≤ ∫⁻ q, f q ∂ν :=
   (lintegral_le_outerLIntegral _ _).trans
-    (outerLIntegral_tsum_mul_edist_rpow_le hX hX_rc hX' hν hν_fin hf)
+    (outerLIntegral_tsum_Ioi_mul_edist_rpow_le hX hX_rc hX' hν hν_fin hf)
 
 /-- **Jump sums with predictable weights**, over `(⊥, t]`. Let `X` and `ν` be as in
-`TauCeti.outerLIntegral_tsum_mul_edist_rpow_le`; in particular `ν` is finite on `(⊥, r] × Ω` for
+`TauCeti.outerLIntegral_tsum_Ioi_mul_edist_rpow_le`; in particular `ν` is finite on `(⊥, r] × Ω` for
 every `r`. Then the outer expectation of the sum of `f(s) d(X s, X' s) ^ p` over the times `s` of
 `(⊥, t]` is at most the integral of `f` for `ν` on `(⊥, t] × Ω`. -/
-theorem outerLIntegral_tsum_Ioc_mul_edist_rpow_le {f : ι × Ω → ℝ≥0∞}
+theorem outerLIntegral_tsum_mul_edist_rpow_le {f : ι × Ω → ℝ≥0∞}
     (hf : Measurable[𝓕.predictable] f) (t : ι) :
     outerLIntegral P (fun ω ↦ ∑' s : Ioc ⊥ t, f (s.val, ω) * edist (X s ω) (X' s ω) ^ p) ≤
       ∫⁻ q in Ioc ⊥ t ×ˢ univ, f q ∂ν := by
@@ -220,28 +226,39 @@ theorem outerLIntegral_tsum_Ioc_mul_edist_rpow_le {f : ι × Ω → ℝ≥0∞}
   rw [← lintegral_indicator (𝓕.predictable_le_prod _ hm)]
   simpa only [tsum_Ioi_indicator_Ioc_prod_mul ⊥ t univ f fun s ω ↦ edist (X s ω) (X' s ω) ^ p,
     indicator_univ] using
-    outerLIntegral_tsum_mul_edist_rpow_le hX hX_rc hX' hν hν_fin (hf.indicator hm)
+    outerLIntegral_tsum_Ioi_mul_edist_rpow_le hX hX_rc hX' hν hν_fin (hf.indicator hm)
 
-/-- Let `X` and `ν` be as in `TauCeti.outerLIntegral_tsum_mul_edist_rpow_le`; in particular `ν` is
-finite on `(⊥, t] × Ω` for every `t`. If the predictable function `f ≥ 0` is integrable for `ν`,
+/-- **Jump sums with predictable weights**, over `(⊥, t]`, for the expectation. Let `X` and `ν` be
+as in `TauCeti.outerLIntegral_tsum_Ioi_mul_edist_rpow_le`; in particular `ν` is finite on
+`(⊥, r] × Ω` for every `r`. Then the expected sum of `f(s) d(X s, X' s) ^ p` over the times `s` of
+`(⊥, t]` is at most the integral of `f` for `ν` on `(⊥, t] × Ω`. -/
+theorem lintegral_tsum_mul_edist_rpow_le {f : ι × Ω → ℝ≥0∞} (hf : Measurable[𝓕.predictable] f)
+    (t : ι) :
+    ∫⁻ ω, ∑' s : Ioc ⊥ t, f (s.val, ω) * edist (X s ω) (X' s ω) ^ p ∂P ≤
+      ∫⁻ q in Ioc ⊥ t ×ˢ univ, f q ∂ν :=
+  (lintegral_le_outerLIntegral _ _).trans
+    (outerLIntegral_tsum_mul_edist_rpow_le hX hX_rc hX' hν hν_fin hf t)
+
+/-- Let `X` and `ν` be as in `TauCeti.outerLIntegral_tsum_Ioi_mul_edist_rpow_le`; in particular `ν`
+is finite on `(⊥, t] × Ω` for every `t`. If the predictable function `f ≥ 0` is integrable for `ν`,
 then the sum of `f(s) d(X s, X' s) ^ p` over all times `s > ⊥` is almost surely finite. -/
-theorem ae_tsum_mul_edist_rpow_lt_top {f : ι × Ω → ℝ≥0∞} (hf : Measurable[𝓕.predictable] f)
+theorem ae_tsum_Ioi_mul_edist_rpow_lt_top {f : ι × Ω → ℝ≥0∞} (hf : Measurable[𝓕.predictable] f)
     (hf_fin : ∫⁻ q, f q ∂ν ≠ ∞) :
     ∀ᵐ ω ∂P, ∑' s : Ioi (⊥ : ι), f (s.val, ω) * edist (X s ω) (X' s ω) ^ p < ∞ :=
-  ae_lt_top_of_outerLIntegral_ne_top
-    ((outerLIntegral_tsum_mul_edist_rpow_le hX hX_rc hX' hν hν_fin hf).trans_lt hf_fin.lt_top).ne
+  ae_lt_top_of_outerLIntegral_ne_top <| ne_top_of_le_ne_top hf_fin <|
+    outerLIntegral_tsum_Ioi_mul_edist_rpow_le hX hX_rc hX' hν hν_fin hf
 
-/-- Let `X` and `ν` be as in `TauCeti.outerLIntegral_tsum_mul_edist_rpow_le`; in particular `ν` is
-finite on `(⊥, t] × Ω` for every `t`. If the predictable function `f ≥ 0` is integrable for `ν` on
-`(⊥, t] × Ω` for every `t`, then almost surely the sum of `f(s) d(X s, X' s) ^ p` over `(⊥, t]` is
-finite for every `t`. -/
-theorem ae_forall_tsum_Ioc_mul_edist_rpow_lt_top {f : ι × Ω → ℝ≥0∞}
+/-- Let `X` and `ν` be as in `TauCeti.outerLIntegral_tsum_Ioi_mul_edist_rpow_le`; in particular `ν`
+is finite on `(⊥, t] × Ω` for every `t`. If the predictable function `f ≥ 0` is integrable for `ν`
+on `(⊥, t] × Ω` for every `t`, then almost surely the sum of `f(s) d(X s, X' s) ^ p` over `(⊥, t]`
+is finite for every `t`. -/
+theorem ae_forall_tsum_mul_edist_rpow_lt_top {f : ι × Ω → ℝ≥0∞}
     (hf : Measurable[𝓕.predictable] f)
     (hf_fin : ∀ t, ∫⁻ q in Ioc ⊥ t ×ˢ univ, f q ∂ν ≠ ∞) :
     ∀ᵐ ω ∂P, ∀ t : ι, ∑' s : Ioc ⊥ t, f (s.val, ω) * edist (X s ω) (X' s ω) ^ p < ∞ := by
   obtain ⟨u, -, hu⟩ := exists_seq_monotone_tendsto_atTop_atTop ι
   filter_upwards [ae_all_iff.2 fun n ↦ ae_lt_top_of_outerLIntegral_ne_top
-    ((outerLIntegral_tsum_Ioc_mul_edist_rpow_le hX hX_rc hX' hν hν_fin hf (u n)).trans_lt
+    ((outerLIntegral_tsum_mul_edist_rpow_le hX hX_rc hX' hν hν_fin hf (u n)).trans_lt
       (hf_fin (u n)).lt_top).ne] with ω hω t
   obtain ⟨n, hn⟩ := (hu.eventually_ge_atTop t).exists
   exact (tsum_mono_subtype (fun s ↦ f (s, ω) * edist (X s ω) (X' s ω) ^ p)
@@ -268,47 +285,60 @@ with left values `X' s ω` at the times `s > ⊥`. Let `ν` be finite on bounded
 dominate the masses `E[1_A ‖X v - X u‖²]` on the predictable rectangles `(u, v] × A`. For every
 predictable `f ≥ 0`, the outer integral of the sum `∑ s, f (s, ω) ‖X s ω - X' s ω‖²`, which need not
 be measurable, is at most `∫ f dν`. -/
-theorem outerLIntegral_tsum_mul_eNorm_sub_sq_le {f : ι × Ω → ℝ≥0∞}
+theorem outerLIntegral_tsum_Ioi_mul_eNorm_sub_sq_le {f : ι × Ω → ℝ≥0∞}
     (hf : Measurable[𝓕.predictable] f) :
     outerLIntegral P (fun ω ↦ ∑' s : Ioi (⊥ : ι), f (s, ω) * ‖X s ω - X' s ω‖ₑ ^ 2) ≤
       ∫⁻ q, f q ∂ν := by
   simp_rw [← eDist_eq_eNorm_sub, ← ENNReal.rpow_two (edist _ _)] at hν ⊢
-  exact outerLIntegral_tsum_mul_edist_rpow_le hX hX_rc hX' hν hν_fin hf
+  exact outerLIntegral_tsum_Ioi_mul_edist_rpow_le hX hX_rc hX' hν hν_fin hf
+
+/-- **The weighted Bessel inequality**, for nonnegative predictable functions, over `(⊥, t]`. Let
+`X` and `ν` be as in `TauCeti.outerLIntegral_tsum_Ioi_mul_eNorm_sub_sq_le`; in particular `ν` is
+finite on bounded time intervals. For every predictable `f ≥ 0`, the outer integral of the sum of
+`f (s, ω) ‖X s ω - X' s ω‖²` over the times `s` of `(⊥, t]` is at most the integral of `f` for `ν`
+on `(⊥, t] × Ω`. -/
+theorem outerLIntegral_tsum_mul_eNorm_sub_sq_le {f : ι × Ω → ℝ≥0∞}
+    (hf : Measurable[𝓕.predictable] f) (t : ι) :
+    outerLIntegral P (fun ω ↦ ∑' s : Ioc ⊥ t, f (s, ω) * ‖X s ω - X' s ω‖ₑ ^ 2) ≤
+      ∫⁻ q in Ioc ⊥ t ×ˢ univ, f q ∂ν := by
+  simp_rw [← eDist_eq_eNorm_sub, ← ENNReal.rpow_two (edist _ _)] at hν ⊢
+  exact outerLIntegral_tsum_mul_edist_rpow_le hX hX_rc hX' hν hν_fin hf t
 
 /-- **The weighted Bessel inequality for the jumps of a process**, over all times. Let `X` and `ν`
-be as in `TauCeti.outerLIntegral_tsum_mul_eNorm_sub_sq_le`; in particular `ν` is finite on bounded
-time intervals. For every predictable `V`, `E[∑ s, ‖V s‖² ‖X s - X' s‖²] ≤ ∫ ‖V‖² dν`. -/
+be as in `TauCeti.outerLIntegral_tsum_Ioi_mul_eNorm_sub_sq_le`; in particular `ν` is finite on
+bounded time intervals. For every predictable `V`,
+`E[∑ s, ‖V s‖² ‖X s - X' s‖²] ≤ ∫ ‖V‖² dν`. -/
 theorem lintegral_tsum_Ioi_eNorm_sq_mul_eNorm_sub_sq_le (hV : IsStronglyPredictable 𝓕 V) :
     ∫⁻ ω, ∑' s : Ioi (⊥ : ι), ‖V s ω‖ₑ ^ 2 * ‖X s ω - X' s ω‖ₑ ^ 2 ∂P ≤
       ∫⁻ q, ‖V q.1 q.2‖ₑ ^ 2 ∂ν :=
   (lintegral_le_outerLIntegral P _).trans
-    (outerLIntegral_tsum_mul_eNorm_sub_sq_le hX hν hν_fin hX_rc hX'
+    (outerLIntegral_tsum_Ioi_mul_eNorm_sub_sq_le hX hν hν_fin hX_rc hX'
       (hV.stronglyMeasurable_uncurry.eNorm.pow_const 2))
 
 /-- **The weighted squared jumps of a process are summable**, over all times. Let `X` and `ν` be as
-in `TauCeti.outerLIntegral_tsum_mul_eNorm_sub_sq_le`; in particular `ν` is finite on bounded time
-intervals. If a predictable process `V` has `∫ ‖V‖² dν < ∞`, then almost surely the sum over all
-times of the squared jumps of `X`, weighted by `‖V‖²`, is finite. -/
+in `TauCeti.outerLIntegral_tsum_Ioi_mul_eNorm_sub_sq_le`; in particular `ν` is finite on bounded
+time intervals. If a predictable process `V` has `∫ ‖V‖² dν < ∞`, then almost surely the sum over
+all times of the squared jumps of `X`, weighted by `‖V‖²`, is finite. -/
 theorem ae_tsum_Ioi_eNorm_sq_mul_eNorm_sub_sq_lt_top (hV : IsStronglyPredictable 𝓕 V)
     (hV_fin : ∫⁻ q, ‖V q.1 q.2‖ₑ ^ 2 ∂ν ≠ ∞) :
     ∀ᵐ ω ∂P, ∑' s : Ioi (⊥ : ι), ‖V s ω‖ₑ ^ 2 * ‖X s ω - X' s ω‖ₑ ^ 2 < ∞ :=
   ae_lt_top_of_outerLIntegral_ne_top (ne_top_of_le_ne_top hV_fin
-    (outerLIntegral_tsum_mul_eNorm_sub_sq_le hX hν hν_fin hX_rc hX'
+    (outerLIntegral_tsum_Ioi_mul_eNorm_sub_sq_le hX hν hν_fin hX_rc hX'
       (hV.stronglyMeasurable_uncurry.eNorm.pow_const 2)))
 
 /-- **The weighted Bessel inequality for the jumps of a process**, over `(⊥, t]`. Let `X` and `ν` be
-as in `TauCeti.outerLIntegral_tsum_mul_eNorm_sub_sq_le`; in particular `ν` is finite on bounded time
-intervals. For every predictable `V`,
+as in `TauCeti.outerLIntegral_tsum_Ioi_mul_eNorm_sub_sq_le`; in particular `ν` is finite on bounded
+time intervals. For every predictable `V`,
 `E[∑ s ∈ (⊥, t], ‖V s‖² ‖X s - X' s‖²] ≤ ∫_{(⊥, t] × Ω} ‖V‖² dν`. -/
 theorem lintegral_tsum_eNorm_sq_mul_eNorm_sub_sq_le (hV : IsStronglyPredictable 𝓕 V) (t : ι) :
     ∫⁻ ω, ∑' s : Ioc ⊥ t, ‖V s ω‖ₑ ^ 2 * ‖X s ω - X' s ω‖ₑ ^ 2 ∂P ≤
       ∫⁻ q in Ioc ⊥ t ×ˢ univ, ‖V q.1 q.2‖ₑ ^ 2 ∂ν := by
   simp_rw [← eDist_eq_eNorm_sub, ← ENNReal.rpow_two (edist _ _)] at hν ⊢
-  exact (lintegral_le_outerLIntegral P _).trans (outerLIntegral_tsum_Ioc_mul_edist_rpow_le hX hX_rc
-    hX' hν hν_fin (hV.stronglyMeasurable_uncurry.eNorm.pow_const 2) t)
+  exact lintegral_tsum_mul_edist_rpow_le hX hX_rc hX' hν hν_fin
+    (hV.stronglyMeasurable_uncurry.eNorm.pow_const 2) t
 
 /-- **The weighted squared jumps of a process are summable.** Let `X` and `ν` be as in
-`TauCeti.outerLIntegral_tsum_mul_eNorm_sub_sq_le`; in particular `ν` is finite on bounded time
+`TauCeti.outerLIntegral_tsum_Ioi_mul_eNorm_sub_sq_le`; in particular `ν` is finite on bounded time
 intervals. If the integral for `ν` of `‖V‖²` over `(⊥, t] × Ω` is finite for every `t`, with `V`
 predictable, then almost surely, for every `t`, the sum over `(⊥, t]` of the squared jumps of `X`,
 weighted by `‖V‖²`, is finite. -/
@@ -316,7 +346,7 @@ theorem ae_forall_tsum_eNorm_sq_mul_eNorm_sub_sq_lt_top (hV : IsStronglyPredicta
     (hV_fin : ∀ t, ∫⁻ q in Ioc ⊥ t ×ˢ univ, ‖V q.1 q.2‖ₑ ^ 2 ∂ν ≠ ∞) :
     ∀ᵐ ω ∂P, ∀ t : ι, ∑' s : Ioc ⊥ t, ‖V s ω‖ₑ ^ 2 * ‖X s ω - X' s ω‖ₑ ^ 2 < ∞ := by
   simp_rw [← eDist_eq_eNorm_sub, ← ENNReal.rpow_two (edist _ _)] at hν ⊢
-  exact ae_forall_tsum_Ioc_mul_edist_rpow_lt_top hX hX_rc hX' hν hν_fin
+  exact ae_forall_tsum_mul_edist_rpow_lt_top hX hX_rc hX' hν hν_fin
     (hV.stronglyMeasurable_uncurry.eNorm.pow_const 2) hV_fin
 
 end Norm

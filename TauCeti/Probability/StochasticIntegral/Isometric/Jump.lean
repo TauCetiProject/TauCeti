@@ -88,7 +88,7 @@ private theorem ae_forall_tendsto_eNorm_sub_mul_zero (hM : IsSquareIntegrable M 
     simp only [ENNReal.rpow_one, ENNReal.rpow_two, div_one] at h
     exact fun h' ↦ hW (top_le_iff.1 (by simpa [h'] using h))
   filter_upwards [ae_lt_top_of_outerLIntegral_ne_top (ne_top_of_le_ne_top hf_fin
-    (outerLIntegral_tsum_mul_eNorm_sub_sq_le (fun t ↦ (hM.memLp_two t).aestronglyMeasurable) hν
+    (outerLIntegral_tsum_Ioi_mul_eNorm_sub_sq_le (fun t ↦ (hM.memLp_two t).aestronglyMeasurable) hν
       (fun t ↦ measure_ne_top ν _)
       (.of_forall fun ω ↦ (hM.isCadlag ω).isRightContinuous.isRightContinuousOn) hM' hf))]
     with ω h' s hs
