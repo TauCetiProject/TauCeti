@@ -16,7 +16,6 @@ public import TauCeti.RepresentationTheory.OfGL
 import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Spanning
-import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.LinearAlgebra.Pi.Sum
 import TauCeti.RepresentationTheory.Intertwining.Cancellation
 import TauCeti.RepresentationTheory.Semisimple.CharacterTwist
@@ -64,8 +63,9 @@ is given as `ψ(g) tr R(g) + ∑_{e < t} χ(g)^e` for a representation `R` with 
 * `MonoidHom.HasLiftTrace.trace_eq`: a representation with lift trace `(ψ, R, t)` has the trace
   `ψ · tr R + ∑_{e < t} χ^e`.
 * `MonoidHom.hasLiftTrace_iff_nonempty_equiv_charTwist_prod`: for a group over a commutative
-  semiring, a lift trace is equivalent to a linear equivalence with the product of the twisted
-  summand and the diagonal character string.
+  semiring, `u` has lift trace `(ψ, R, t)` relative to `χ` exactly when its action on column
+  vectors is equivalent as a group representation to the product of the twist of `R` by `ψ`
+  and the diagonal representation of the first `t` powers of `χ`.
 * `MonoidHom.HasLiftTrace.nonempty_equiv_summands`: for a group over a commutative ring, two
   matrix representations occurring in lift traces of the same representation with the same
   characters and a common diagonal string of finite module length are equivalent.
@@ -178,19 +178,10 @@ theorem hasLiftTrace_iff_nonempty_equiv_charTwist_prod [CommSemiring K]
       simpa only [Units.val_mul, coe_toHomUnits, liftBlockRep_apply] using (hP g).symm
     exact ⟨(P.ofGLIntertwiner hP').symm.trans separate⟩
   · rintro ⟨h⟩
-    let e := separate.trans h.symm
-    let P := TauCeti.matrixLinearEquiv.symm e.toLinearEquiv
-    have hP : TauCeti.matrixLinearEquiv P = e.toLinearEquiv := by
-      simp only [P, MulEquiv.apply_symm_apply]
-    -- The abbreviated linear equivalence acts by multiplying column vectors by `P`.
-    have hlin : e.toIntertwiningMap.toLinearMap = P.val.mulVecLin := by
-      rw [← Representation.Equiv.toLinearEquiv_toLinearMap, ← hP]
-      exact LinearMap.ext fun v ↦ TauCeti.matrixGeneralLinearEquiv_apply P v
+    obtain ⟨P, hP⟩ := (h.trans separate.symm).exists_conj_ofGL
     refine ⟨P, fun g ↦ ?_⟩
-    have he := (e.toIntertwiningMap.isIntertwining' g).symm
-    rw [hlin] at he
-    simpa only [ofGL_apply, coe_toHomUnits, Matrix.toLin'_apply',
-      Matrix.mulVecLin_comp_mulVecLin_eq_iff, liftBlockRep_apply] using he
+    simpa only [Units.val_mul, coe_toHomUnits, liftBlockRep_apply] using
+      congrArg Units.val (eq_mul_inv_iff_mul_eq.mp (hP g))
 
 /-- Over a commutative ring, let a group representation have lift traces `(ψ, R, t)` and
 `(ψ, S, t)` relative to the same `χ`. If the common diagonal summand on `Kᵗ` has finite
