@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity.ModuliSpace
-import TauCeti.Data.Set.Finite.Range
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Associativity.Finite
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity
@@ -24,9 +23,12 @@ be the sphere with three moving input ends of the member `(L, τ)` of the associ
 Floer data `K_τ` and `J_τ` on `S_τ`, smooth jointly in `τ`, in the point of `S_τ` and in the point
 of `M`. For `τ` in a compact set `P` let these data be, far out on the ends, `H_i(t) dt` and
 `Jin i t` on the input end `i` and `Hout(t) dt` and `Jout t` on the output end, and let `J_τ` be
-tamed by `σ`. The homotopy between the two products `(x₁ x₂) x₃` and `x₁ (x₂ x₃)` counts pairs
-`(τ, u)` of a parameter `τ ∈ P` and a Floer solution `u` on `S_τ`, class by class, for the classes
-of `TauCeti.SmoothTwoForm.IsFloerPuncturedSphere.associativityClass`.
+tamed by `σ`. The candidate homotopy between the two operations counted on the plumbed spheres of
+neck length `L`, the members at `τ ≤ -1` and `τ ≥ 2` of the glued data of the associativity family,
+counts pairs `(τ, u)` of a parameter `τ ∈ P` and a Floer solution `u` on `S_τ`, class by class, for
+the classes of `TauCeti.SmoothTwoForm.IsFloerPuncturedSphere.associativityClass`. Comparing these
+operations with the composed products `(x₁ x₂) x₃` and `x₁ (x₂ x₃)` needs the limit of long necks
+`L → ∞` and is not treated here.
 
 This file proves the two properties of the set of these classes which make such a count a series in
 the completed coefficient ring of Floer homology, uniformly in `τ ∈ P`:
@@ -46,8 +48,6 @@ In the namespace `TauCeti.SmoothTwoForm`:
 
 * `exists_abs_setIntegral_hamiltonianCurvature_associativity_le`: the uniform bound on the
   integrated curvatures.
-* `IsFloerPuncturedSphere.hamiltonianAction_le_sum_add_area_associativityClass_add`: the action of
-  the output orbit is bounded by those of the inputs and the area of the class.
 * `finite_setOf_associativityClass_eq_and_setIntegral_floerEnergyDensity_le`: solutions of bounded
   energy represent finitely many classes.
 * `finite_setOf_associativityClass_eq_and_area_lt`: finitely many classes below every area level.
@@ -93,7 +93,7 @@ theorem exists_abs_setIntegral_hamiltonianCurvature_associativity_le (hω : σ.I
     (hL : 0 ≤ L) (hP : IsCompact P) {K : ℝ → ℂ → M → ℂ →L[ℝ] ℝ}
     (hK : ∀ τ, ∀ z ∈ movingEndsDomain (associativityCenter (Real.exp (-(2 * Real.pi * L)) / 4) τ),
       ∀ (x : M) (v : ℂ),
-      ContMDiffAt ((𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) (⊤ : ℕ∞)
+      ContMDiffAt ((𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) 1
         (fun r : (ℝ × (ℝ × ℝ)) × M ↦ K r.1.1 (equivRealProdCLM.symm r.1.2) r.2 v) ((τ, z), x))
     (hKin : ∀ τ ∈ P, ∀ i z x v, T₀ ≤ z.re →
       K τ (associativityCenter (Real.exp (-(2 * Real.pi * L)) / 4) τ i +
@@ -103,9 +103,9 @@ theorem exists_abs_setIntegral_hamiltonianCurvature_associativity_le (hω : σ.I
     (hKout : ∀ τ ∈ P, ∀ z x v, z.re ≤ -T₀ →
       K τ (inf.cylindricalEndLift z) x (deriv inf.cylindricalEndLift z * v) = v.im * Hout z.im x)
     (hH : ∀ i, Periodic (H i) 1)
-    (hHs : ∀ i, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry (H i)))
+    (hHs : ∀ i, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H i)))
     (hHout : Periodic Hout 1)
-    (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry Hout)) :
+    (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry Hout)) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ τ ∈ P, ∀ u : ℝ × ℝ → M,
       |∫ z in movingEndsDomain (associativityCenter (Real.exp (-(2 * Real.pi * L)) / 4) τ),
         σ.hamiltonianCurvature (fun z x ↦ K τ (equivRealProdCLM.symm z) x 1)
@@ -114,66 +114,8 @@ theorem exists_abs_setIntegral_hamiltonianCurvature_associativity_le (hω : σ.I
   hω.exists_abs_setIntegral_hamiltonianCurvature_le_of_cylindricalEndLift_of_isCompact isOpen_univ
     hP (subset_univ P) (contDiff_associativityCenter (n := 0) _).continuous.continuousOn
     (contDiff_associativityScale (n := 0) _).continuous.continuousOn
-    (fun τ _ z hz x v ↦ (hK τ z hz x v).of_le (by simp)) (fun τ _ ↦ (h τ).1) (fun τ _ ↦ (h τ).2.1)
-    (fun τ _ ↦ (h τ).2.2) hKin hKout hH (fun i ↦ (hHs i).of_le (by simp)) hHout
-    (hHouts.of_le (by simp))
-
-variable {hσ₁ : IsSmoothForm I 1 σ.val} {hdσ : mextDeriv σ.val = 0}
-  {a : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
-    (TopCat.of M) →+ ℝ}
-  {ch : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
-    (TopCat.of M) →+ ℤ}
-  {K : ℂ → M → ℂ →L[ℝ] ℝ} {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-  {Jin : Fin 3 → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-  {Jout : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {τ C : ℝ}
-  {x : ∀ i, contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H i t)) 1}
-  {y : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (Hout t)) 1}
-  {u : ℝ × ℝ → M}
-
-/-- **The action estimate for a solution of the associativity family.** Let `u` be a Floer solution
-on the sphere of the member `(L, τ)`, `L > 4`, in a closed symplectic manifold, with contractible
-asymptotic orbits `x i` and `y`, for smooth data which are cylindrical on the ends, with `J` tamed.
-If the integrated curvature of `K` along `u` is at least `-C`, then for all cap classes `κ i` and
-`κ'` of the orbits the action of `(y, κ')` is at most the sum of the actions of the `(x i, κ i)`,
-plus the area of the class of `u`, plus `C`. -/
-theorem IsFloerPuncturedSphere.hamiltonianAction_le_sum_add_area_associativityClass_add
-    (hu : IsFloerPuncturedSphere σ (associativityCenter (Real.exp (-(2 * Real.pi * L)) / 4) τ)
-      (associativityScale (Real.exp (-(2 * Real.pi * L)) / 4) τ) K J (fun i ↦ (x i).val) y.val u)
-    (hL : 4 < L) (hσ : σ.IsSymplectic)
-    (ha : ∀ p b, a (hurewiczIntHom M p 1 b) = sphereIntegralHom p hσ₁ hdσ b)
-    (hK : ∀ z ∈ movingEndsDomain (associativityCenter (Real.exp (-(2 * Real.pi * L)) / 4) τ),
-      ∀ (x : M) (v : ℂ), ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (⊤ : ℕ∞)
-        (uncurry fun z x ↦ K (equivRealProdCLM.symm z) x v) (z, x))
-    (hKin : ∀ i z x v, T₀ ≤ z.re → K (associativityCenter (Real.exp (-(2 * Real.pi * L)) / 4) τ i +
-        associativityScale (Real.exp (-(2 * Real.pi * L)) / 4) τ i * zero.cylindricalEndLift z) x
-      (associativityScale (Real.exp (-(2 * Real.pi * L)) / 4) τ i *
-        (deriv zero.cylindricalEndLift z * v)) = v.im * H i z.im x)
-    (hKout : ∀ z x v, z.re ≤ -T₀ →
-      K (inf.cylindricalEndLift z) x (deriv inf.cylindricalEndLift z * v) = v.im * Hout z.im x)
-    (hH : ∀ i, Periodic (H i) 1)
-    (hHs : ∀ i, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry (H i)))
-    (hHout : Periodic Hout 1)
-    (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry Hout))
-    (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α J)
-      (movingEndsDomain (associativityCenter (Real.exp (-(2 * Real.pi * L)) / 4) τ) ×ˢ
-        (extChartAt I α).target))
-    (hJt : ∀ z ∈ movingEndsDomain (associativityCenter (Real.exp (-(2 * Real.pi * L)) / 4) τ),
-      ∀ x, (hσ.isNondegenerate.symplecticFormAt x).Tames (J z x))
-    (hJin : ∀ i s t x, T₀ ≤ s →
-      J (realChart (fun z ↦ associativityCenter (Real.exp (-(2 * Real.pi * L)) / 4) τ i +
-        associativityScale (Real.exp (-(2 * Real.pi * L)) / 4) τ i * zero.cylindricalEndLift z)
-          (s, t)) x = Jin i t x)
-    (hJout : ∀ s t x, T₀ ≤ s → J (endChart inf (-s, t)) x = Jout t x)
-    (hC : -C ≤ ∫ z in movingEndsDomain (associativityCenter (Real.exp (-(2 * Real.pi * L)) / 4) τ),
-      σ.hamiltonianCurvature (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) z (u z))
-    (κ : ∀ i, OrbitCapClass a ch (x i)) (κ' : OrbitCapClass a ch y) :
-    CappedOrbit.hamiltonianAction hσ ha hHouts ⟨y, κ'⟩ ≤
-      (∑ i, CappedOrbit.hamiltonianAction hσ ha (hHs i) ⟨x i, κ i⟩) +
-        PeriodGroup.area _ _ (hu.associativityClass hL κ κ') + C := by
-  have h := hu.setIntegral_floerEnergyDensity_eq_sum_action_sub_action hL hσ ha hK hKin hKout hH hHs
-    hHout hHouts hJ hJt hJin hJout κ κ'
-  linarith [hu.setIntegral_floerEnergyDensity_nonneg hσ.isNondegenerate hJt]
+    (fun τ _ z hz x v ↦ hK τ z hz x v) (fun τ _ ↦ (h τ).1) (fun τ _ ↦ (h τ).2.1)
+    (fun τ _ ↦ (h τ).2.2) hKin hKout hH hHs hHout hHouts
 
 end Action
 
@@ -388,7 +330,8 @@ theorem finite_setOf_associativityClass_eq_and_area_lt (hσ : σ.IsSymplectic)
         (fun i ↦ (x i).val) y.val u),
       hu.associativityClass hL κ κ' = A) ∧ PeriodGroup.area _ _ A < Λ}.Finite := by
   obtain ⟨C, -, hC⟩ := exists_abs_setIntegral_hamiltonianCurvature_associativity_le
-    hσ.isNondegenerate (by linarith) hP hK hKin hKout hH hHs hHout hHouts
+    hσ.isNondegenerate (by linarith) hP (fun τ z hz x v ↦ (hK τ z hz x v).of_le (by simp)) hKin
+    hKout hH (fun i ↦ (hHs i).of_le (by simp)) hHout (hHouts.of_le (by simp))
   -- By the energy identity a bound for the area is a bound for the energy.
   refine (finite_setOf_associativityClass_eq_and_setIntegral_floerEnergyDensity_le
     hσ.isNondegenerate hL hP hK hKin hKout hH hHs hHout hHouts hJ hJt hJin hJout hnd hndout κ κ'

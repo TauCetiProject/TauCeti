@@ -20,8 +20,11 @@ expected dimension one more than the index of `u`
 (`TauCeti.SmoothTwoForm.IsFloerPuncturedSphere.associativityIndex`), so a pair is rigid if this
 index is `-1`. This file sorts the rigid pairs with `τ` in a set `P` by the class `A` of `u` in the
 period group (`TauCeti.SmoothTwoForm.IsFloerPuncturedSphere.associativityClass`), and counts them
-class by class. These counts are the coefficients of the homotopy between the two products
-`(x₁ x₂) x₃` and `x₁ (x₂ x₃)` in Floer homology.
+class by class. For `P = [-1, 2]` and regular data which for `τ ≤ -1` and `τ ≥ 2` are the plumbed
+data of `(x₁ x₂) x₃` and `x₁ (x₂ x₃)`, these counts are the candidate coefficients of a homotopy
+between the two operations counted on the plumbed spheres of neck length `L`. Neither the chain
+homotopy equation nor the comparison of these operations with the composed products, which needs
+the limit of long necks `L → ∞`, is proved here.
 
 * If the class `A` contains a rigid pair, then
   `μ(y, κ') = 2 c₁(A) + ∑ i, μ(x i, κ i) - 2n + 1` for the gradings `μ`.
@@ -33,9 +36,10 @@ class by class. These counts are the coefficients of the homotopy between the tw
 
 The count is `Set.ncard`, which is `0` for an infinite set, so it is the number of rigid pairs only
 when there are finitely many. That there are finitely many for regular data is not proved here.
-The data of the associativity family are constant for `τ ≤ -1` and for `τ ≥ 2`, so the parameters
-to count over are those in a compact interval, not all of `ℝ`: over a half-line of constant data a
-single solution would count infinitely often.
+The data `K_τ` and `J_τ` here are arbitrary. The glued data of the associativity family, such as
+`TauCeti.Floer.associativityPerturbation`, are constant for `τ ≤ -1` and for `τ ≥ 2`, so for them
+the parameters to count over are those in a compact interval, not all of `ℝ`: over a half-line of
+constant data a single solution would count infinitely often.
 
 ## Main definitions
 

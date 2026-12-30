@@ -8,8 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Orbit
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Associativity
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.ModuliSpace
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Affine
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Associativity.CapClass
 
 /-!
@@ -53,6 +51,8 @@ In the namespace `TauCeti.SmoothTwoForm.IsFloerPuncturedSphere`:
   recapping laws.
 * `associativityIndex_eq_associativityIndex`: the index does not depend on the cap classes.
 * `setIntegral_floerEnergyDensity_eq_sum_action_sub_action`: the energy identity.
+* `hamiltonianAction_le_sum_add_area_associativityClass_add`: the action of the output orbit is
+  bounded by those of the inputs, the area of the class and a bound for the integrated curvature.
 
 ## References
 
@@ -141,44 +141,10 @@ theorem associativityClass_congr {K' : ℂ → M → ℂ →L[ℝ] ℝ}
     (h : EqOn u u' (movingEndsDomain (associativityCenter (Real.exp (-(2 * Real.pi * L)) / 4) τ)))
     (κ : ∀ i, OrbitCapClass a ch (x i)) (κ' : OrbitCapClass a ch y) :
     hu.associativityClass hL κ κ' = hu'.associativityClass hL κ κ' := by
-  -- A family of maps with a jump from `u` to `u'` is constant on the sphere, so it is continuous
-  -- there, and the glued cap class is constant along it.
-  obtain ⟨U, hU, rfl, rfl⟩ : ∃ U : unitInterval → ℝ × ℝ → M, (∀ μ, EqOn u (U μ) (movingEndsDomain
-      (associativityCenter (Real.exp (-(2 * Real.pi * L)) / 4) τ))) ∧ U 0 = u ∧ U 1 = u' := by
-    classical
-    refine ⟨fun μ ↦ if μ = 0 then u else u', fun μ ↦ ?_, ite_eq_left rfl, ite_eq_right one_ne_zero⟩
-    by_cases hμ : μ = 0
-    · simpa [hμ] using eqOn_refl u _
-    · simpa [hμ] using h
-  have hs := (associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le
-    (L := L) (by linarith) τ).1
-  have hin (i : Fin 3) (μ t : unitInterval) : Tendsto (fun z : unitInterval × ℝ × ℝ ↦
-      U z.1 (realChart (fun w ↦ associativityCenter (Real.exp (-(2 * Real.pi * L)) / 4) τ i +
-        associativityScale (Real.exp (-(2 * Real.pi * L)) / 4) τ i * zero.cylindricalEndLift w)
-          z.2)) (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ))) (𝓝 (orbitLoop (x i) t)) := by
-    obtain ⟨b, hb⟩ := exists_forall_realChart_add_mul_positiveEndChart_mem_sdiff .zero (hs i)
-      (c' := associativityCenter (Real.exp (-(2 * Real.pi * L)) / 4) τ i)
-      (associativityCenter (Real.exp (-(2 * Real.pi * L)) / 4) τ) ∅
-    refine ((hu.tendsto_input_orbitLoop i t).comp tendsto_snd).congr' ?_
-    filter_upwards [tendsto_snd.eventually (tendsto_fst.eventually (eventually_gt_atTop b))]
-      with z hz
-    have := (hb z.2 hz).1
-    rw [realChart_add_mul_positiveEndChart_zero] at this
-    exact hU z.1 this
-  have hout (μ t : unitInterval) : Tendsto (fun z : unitInterval × ℝ × ℝ ↦
-      U z.1 (endChart inf z.2)) (𝓝 μ ×ˢ (atBot ×ˢ 𝓝 (t : ℝ))) (𝓝 (orbitLoop y t)) := by
-    refine ((hu.tendsto_output_orbitLoop t).comp tendsto_snd).congr' ?_
-    filter_upwards [tendsto_snd.eventually (tendsto_fst.eventually (eventually_le_atBot 0))]
-      with z hz
-    have := equivRealProdCLM_symm_positiveEndChart_inf_ne_associativityCenter (L := L)
-      (by linarith) τ (ζ := (-z.2.1, -z.2.2)) (neg_nonneg.2 hz)
-    rw [positiveEndChart_inf, neg_neg, neg_neg] at this
-    exact hU z.1 this
-  rw [associativityClass_def, associativityClass_def]
-  congr 1
-  exact SphericalCapClass.associativityGlue_eq_of_continuous hL (u := U) (τ := fun _ ↦ τ)
-    continuous_const ((hu.contMDiffOn_one.continuousOn.comp continuousOn_snd fun z hz ↦ hz).congr
-      fun z hz ↦ (hU z.1 hz).symm) (hin 0) (hin 1) (hin 2) hout _ _ _ _ _ _ _ _ _ _ _ _ _
+  rw [associativityClass_def, associativityClass_def,
+    SphericalCapClass.associativityGlue_congr hL _ _ _ _ _ hu'.contMDiffOn_one.continuousOn
+      (hu'.tendsto_input_orbitLoop 0) (hu'.tendsto_input_orbitLoop 1)
+      (hu'.tendsto_input_orbitLoop 2) hu'.tendsto_output_orbitLoop h]
 
 variable [PathConnectedSpace M]
 
@@ -350,6 +316,51 @@ theorem setIntegral_floerEnergyDensity_eq_sum_action_sub_action
     hHout (hHouts.of_le (by simp)) hL (hu.contMDiffOn hω hK hJ) hu.integrableOn
     (hu.tendsto_input_orbitLoop 0) (hu.tendsto_input_orbitLoop 1) (hu.tendsto_input_orbitLoop 2)
     hu.tendsto_output_orbitLoop (hin 0) (hin 1) (hin 2) hout ha _ _ _ _ _ _ _ _
+
+/-- **The action estimate for a solution of the associativity family.** Let `u` be a Floer solution
+on the sphere of the member `(L, τ)`, `L > 4`, in a closed symplectic manifold, with contractible
+asymptotic orbits `x i` and `y`, for smooth data which are cylindrical on the ends, with `J` tamed.
+If the integrated curvature of `K` along `u` is at least `-C`, then for all cap classes `κ i` and
+`κ'` of the orbits the action of `(y, κ')` is at most the sum of the actions of the `(x i, κ i)`,
+plus the area of the class of `u`, plus `C`. -/
+theorem hamiltonianAction_le_sum_add_area_associativityClass_add
+    (hu : IsFloerPuncturedSphere σ (associativityCenter (Real.exp (-(2 * Real.pi * L)) / 4) τ)
+      (associativityScale (Real.exp (-(2 * Real.pi * L)) / 4) τ) K J (fun i ↦ (x i).val) y.val u)
+    (hL : 4 < L) (hσ : σ.IsSymplectic) {hσ₁ : IsSmoothForm I 1 σ.val} {hdσ : mextDeriv σ.val = 0}
+    (ha : ∀ p b, a (hurewiczIntHom M p 1 b) = sphereIntegralHom p hσ₁ hdσ b)
+    (hK : ∀ z ∈ movingEndsDomain (associativityCenter (Real.exp (-(2 * Real.pi * L)) / 4) τ),
+      ∀ (x : M) (v : ℂ), ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (⊤ : ℕ∞)
+        (uncurry fun z x ↦ K (equivRealProdCLM.symm z) x v) (z, x))
+    (hKin : ∀ i z x v, T₀ ≤ z.re → K (associativityCenter (Real.exp (-(2 * Real.pi * L)) / 4) τ i +
+        associativityScale (Real.exp (-(2 * Real.pi * L)) / 4) τ i * zero.cylindricalEndLift z) x
+      (associativityScale (Real.exp (-(2 * Real.pi * L)) / 4) τ i *
+        (deriv zero.cylindricalEndLift z * v)) = v.im * H i z.im x)
+    (hKout : ∀ z x v, z.re ≤ -T₀ →
+      K (inf.cylindricalEndLift z) x (deriv inf.cylindricalEndLift z * v) = v.im * Hout z.im x)
+    (hH : ∀ i, Periodic (H i) 1)
+    (hHs : ∀ i, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry (H i)))
+    (hHout : Periodic Hout 1)
+    (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry Hout))
+    (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α J)
+      (movingEndsDomain (associativityCenter (Real.exp (-(2 * Real.pi * L)) / 4) τ) ×ˢ
+        (extChartAt I α).target))
+    (hJt : ∀ z ∈ movingEndsDomain (associativityCenter (Real.exp (-(2 * Real.pi * L)) / 4) τ),
+      ∀ x, (hσ.isNondegenerate.symplecticFormAt x).Tames (J z x))
+    (hJin : ∀ i s t x, T₁ ≤ s →
+      J (realChart (fun z ↦ associativityCenter (Real.exp (-(2 * Real.pi * L)) / 4) τ i +
+        associativityScale (Real.exp (-(2 * Real.pi * L)) / 4) τ i * zero.cylindricalEndLift z)
+          (s, t)) x = Jin i t x)
+    (hJout : ∀ s t x, T₁ ≤ s → J (endChart inf (-s, t)) x = Jout t x) {C : ℝ}
+    (hC : -C ≤ ∫ z in movingEndsDomain (associativityCenter (Real.exp (-(2 * Real.pi * L)) / 4) τ),
+      σ.hamiltonianCurvature (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) z (u z))
+    (κ : ∀ i, OrbitCapClass a ch (x i)) (κ' : OrbitCapClass a ch y) :
+    CappedOrbit.hamiltonianAction hσ ha hHouts ⟨y, κ'⟩ ≤
+      (∑ i, CappedOrbit.hamiltonianAction hσ ha (hHs i) ⟨x i, κ i⟩) +
+        PeriodGroup.area _ _ (hu.associativityClass hL κ κ') + C := by
+  have h := hu.setIntegral_floerEnergyDensity_eq_sum_action_sub_action hL hσ ha hK hKin hKout hH hHs
+    hHout hHouts hJ hJt hJin hJout κ κ'
+  linarith [hu.setIntegral_floerEnergyDensity_nonneg hσ.isNondegenerate hJt]
 
 end Energy
 

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds
-import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 import TauCeti.Geometry.Symplectic.Floer.Curvature.CompactSupport
 import TauCeti.Topology.Instances.Real.Periodic
 
@@ -30,8 +29,16 @@ Beyond the height `max T₀ 2` the perturbation `K_p` is the datum
 bounded by the Hamiltonians. The truncations of the spheres at this height, for `p ∈ A`, form a
 compact set, over which the curvature is bounded because it is continuous in all variables.
 
+The continuity of the curvature of a family over an open set of parameters and points is
+`TauCeti.SmoothTwoForm.IsNondegenerate.continuousOn_hamiltonianCurvature_family`, and the openness
+of the pairs of a parameter and a point off the moving centers is
+`TauCeti.Floer.isOpen_setOf_mem_movingEndsDomain`.
+
 The corresponding bounds for the fixed domain `ℂ ∖ {0, 1}` are in
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature.Cylindrical`, for one perturbation, and in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature.Cylindrical`, for one perturbation and for
+a compact family of perturbations on a manifold, in the namespace
+`TauCeti.SmoothTwoForm.IsNondegenerate` as
+`exists_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm_of_isCompact`, and in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature.Family`, for a family of perturbations with
 values in the functions on a symplectic vector space.
 
@@ -39,8 +46,6 @@ values in the functions on a symplectic vector space.
 
 In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 
-* `continuousOn_hamiltonianCurvature_family`: the curvature of a family of perturbations which is
-  `C¹` over an open set of pairs of a parameter and a point of the domain is continuous there.
 * `exists_abs_setIntegral_hamiltonianCurvature_le_of_cylindricalEndLift_of_isCompact`: the uniform
   bound on the integrated curvature.
 
@@ -65,63 +70,8 @@ variable {E G M P : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M}
   [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
 
-/-- For a nondegenerate two-form on a finite-dimensional manifold and an open set `W` of pairs
-`(p, z)` of a parameter and a point of the domain, the curvature of a family of Hamiltonian
-one-forms which is `C¹` jointly at the points of `W × M` is continuous on `W × M`. -/
-theorem continuousOn_hamiltonianCurvature_family (hω : ω.IsNondegenerate)
-    {Ks Kt : P → ℝ × ℝ → M → ℝ} {W : Set (P × (ℝ × ℝ))} (hW : IsOpen W)
-    (hKs : ∀ q ∈ W, ∀ x, ContMDiffAt ((𝓘(ℝ, P).prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) 1
-      (fun r : (P × (ℝ × ℝ)) × M ↦ Ks r.1.1 r.1.2 r.2) (q, x))
-    (hKt : ∀ q ∈ W, ∀ x, ContMDiffAt ((𝓘(ℝ, P).prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) 1
-      (fun r : (P × (ℝ × ℝ)) × M ↦ Kt r.1.1 r.1.2 r.2) (q, x)) :
-    ContinuousOn (fun r : (P × (ℝ × ℝ)) × M ↦
-      ω.hamiltonianCurvature (Ks r.1.1) (Kt r.1.1) r.1.2 r.2) (W ×ˢ univ) := by
-  rintro ⟨q₀, x₀⟩ ⟨hq₀, -⟩
-  -- Multiply the family by a bump function which is `1` near `q₀` and supported in `W`. The
-  -- product is `C¹` everywhere, so its curvature is continuous, and near `q₀` this is `R_K`.
-  obtain ⟨r, hr, hrW⟩ := Metric.isOpen_iff.1 hW q₀ hq₀
-  let χ : ContDiffBump q₀ := ⟨r / 4, r / 2, by positivity, by linarith⟩
-  have hχW : tsupport χ ⊆ W := by
-    rw [χ.tsupport_eq]
-    exact (Metric.closedBall_subset_ball (show r / 2 < r by linarith)).trans hrW
-  have hcut (K : P → ℝ × ℝ → M → ℝ)
-      (hK : ∀ q ∈ W, ∀ x, ContMDiffAt ((𝓘(ℝ, P).prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) 1
-        (fun r : (P × (ℝ × ℝ)) × M ↦ K r.1.1 r.1.2 r.2) (q, x)) :
-      ContMDiff ((𝓘(ℝ, P).prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) 1
-        (fun r : (P × (ℝ × ℝ)) × M ↦ χ (r.1.1, r.1.2) * K r.1.1 r.1.2 r.2) :=
-    ContMDiffOn.contMDiff_smul_fst_of_tsupport_subset (ψ := χ)
-      (fun r hr ↦ (hK r.1 hr.1 r.2).contMDiffWithinAt) hW
-      (χ.contDiff.contMDiff.comp (contMDiff_fst.prodMk_space contMDiff_snd)).contMDiffOn hχW
-  have hc := (hω.contMDiff_hamiltonianCurvature_family (J := 𝓘(ℝ, P)) (n := 0) (by simp)
-    (Ks := fun p z x ↦ χ (p, z) * Ks p z x) (Kt := fun p z x ↦ χ (p, z) * Kt p z x)
-    (by simpa only [zero_add] using hcut Ks hKs)
-    (by simpa only [zero_add] using hcut Kt hKt)).continuous
-  refine (hc.continuousAt.congr ?_).continuousWithinAt
-  filter_upwards [continuousAt_fst.preimage_mem_nhds
-    (Metric.isOpen_ball.mem_nhds (Metric.mem_ball_self χ.rIn_pos))] with q hq
-  have hone : ∀ᶠ w in 𝓝 q.1.2, χ (q.1.1, w) = 1 :=
-    (Continuous.prodMk_right q.1.1).continuousAt.eventually
-      (Filter.eventually_of_mem (Metric.isOpen_ball.mem_nhds hq) fun w hw ↦
-        χ.one_of_mem_closedBall (Metric.ball_subset_closedBall hw))
-  exact congrFun (ω.hamiltonianCurvature_congr_of_eventuallyEq
-    (hone.mono fun w hw ↦ by simp [hw]) (hone.mono fun w hw ↦ by simp [hw])) q.2
-
 variable {ι : Type*} [Finite ι] {O A : Set P} {c a : P → ι → ℂ} {K : P → ℂ → M → ℂ →L[ℝ] ℝ}
   {H : ι → ℝ → M → ℝ} {Hout : ℝ → M → ℝ} {T₀ : ℝ}
-
-omit [NormedSpace ℝ P] [FiniteDimensional ℝ P] in
-/-- The pairs of a parameter `p ∈ O` and a point off the centers `c p i` form an open set, for
-centers which are continuous on the open set `O`. -/
-private theorem isOpen_setOf_mem_movingEndsDomain (hO : IsOpen O) (hc : ContinuousOn c O) :
-    IsOpen {q : P × (ℝ × ℝ) | q.1 ∈ O ∧ q.2 ∈ movingEndsDomain (c q.1)} := by
-  refine isOpen_iff_mem_nhds.2 fun q ⟨hq, hz⟩ ↦ ?_
-  have hc' : ContinuousAt (fun q : P × (ℝ × ℝ) ↦ c q.1) q :=
-    (hc.continuousAt (hO.mem_nhds hq)).comp continuousAt_fst
-  filter_upwards [continuousAt_fst.preimage_mem_nhds (hO.mem_nhds hq),
-    Filter.eventually_all.2 fun i ↦ ((Complex.equivRealProdCLM.symm.continuous.comp
-      continuous_snd).continuousAt.sub ((continuous_apply i).continuousAt.comp hc')).eventually_ne
-        (sub_ne_zero.2 (hz i))] with q' h h'
-  exact ⟨h, fun i ↦ sub_ne_zero.1 (h' i)⟩
 
 omit [FiniteDimensional ℝ E] in
 /-- Off the truncation at the height `max T₀ 2`, a perturbation which is `H_i(t) dt` and
