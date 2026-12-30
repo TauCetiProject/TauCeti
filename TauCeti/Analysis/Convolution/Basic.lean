@@ -141,6 +141,9 @@ into `(ρ_ε ⋆ f) x = ∫ ρ z • f (x + ε • z) dz`.
   `MeasureTheory.tendsto_max_convolution_lsmul_of_upperSemicontinuousAt`: the minimum (maximum) of
   the mollification and the function converges to the value at a point of lower (upper)
   semicontinuity.
+* `MeasureTheory.convolution_indicator` and `MeasureTheory.convolutionExistsAt_indicator_iff`
+  express convolution of two zero extensions and its existence at `x` by integration and
+  integrability on the measurable set of `y ∈ s` with `x - y ∈ t`.
 * `MeasureTheory.convolution_indicator_eq_of_forall_sub_mem`: replacing `g` by its indicator on a
   set containing `x - support f` does not change `(f ⋆ g) x`.
 * `HasCompactSupport.exists_convolution_eventuallyEq_indicator_cthickening`: if `g` is locally
