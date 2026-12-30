@@ -88,10 +88,12 @@ An `eLpNorm` bound by a finite constant `C` gives both `f ∈ Lᵖ(μ)` and
 `lpNorm f p μ ≤ C.toReal` (`MeasureTheory.memLp_and_lpNorm_le_of_eLpNorm_le`).
 
 An almost everywhere bound `‖g x‖ ≤ β` bounds the real `L^∞` norm,
-`(eLpNorm g ⊤ μ).toReal ≤ max β 0` (`MeasureTheory.toReal_eLpNorm_top_le_max_of_ae_bound`). So a
-function within `S` of an essentially bounded `g` is essentially bounded, with `L^∞` norm at most
-`S + ‖g‖_∞` (`MeasureTheory.memLp_top_and_toReal_eLpNorm_top_le_of_ae_norm_sub_le`). On a finite
-measure space, for `f ∈ L^q`, `1 ≤ q`, a scalar coefficient `‖c‖ ≤ Γ` and an essentially bounded
+`(eLpNorm g ⊤ μ).toReal ≤ max β 0` (`MeasureTheory.toReal_eLpNorm_top_le_max_of_ae_bound`). For
+`0 ≤ β` it gives `g ∈ L^∞(μ)` with real norm at most `β`
+(`MeasureTheory.memLp_top_and_toReal_eLpNorm_top_le_of_ae_bound`). So a function within `S` of
+an essentially bounded `g` is essentially bounded, with `L^∞` norm at most `S + ‖g‖_∞`
+(`MeasureTheory.memLp_top_and_toReal_eLpNorm_top_le_of_ae_norm_sub_le`). On a finite measure
+space, for `f ∈ L^q`, `1 ≤ q`, a scalar coefficient `‖c‖ ≤ Γ` and an essentially bounded
 `u`, `‖f - c • u‖_q ≤ ‖f‖_q + Γ μ(X)^{1/q} ‖u‖_∞`
 (`MeasureTheory.memLp_sub_smul_and_toReal_eLpNorm_le`).
 -/
@@ -192,6 +194,14 @@ theorem toReal_eLpNorm_top_le_max_of_ae_bound {g : α → F} (hg : AEStronglyMea
   exact ENNReal.toReal_le_of_le_ofReal (le_max_right _ _)
     ((eLpNormEssSup_le_of_ae_bound hgβ).trans (ENNReal.ofReal_le_ofReal (le_max_left _ _)))
 
+/-- An almost everywhere strongly measurable function with `‖g x‖ ≤ β` almost everywhere, `0 ≤ β`,
+lies in `L^∞(μ)`, with real norm at most `β`. -/
+theorem memLp_top_and_toReal_eLpNorm_top_le_of_ae_bound {g : α → F}
+    (hg : AEStronglyMeasurable g μ) {β : ℝ} (hβ : 0 ≤ β) (hgβ : ∀ᵐ x ∂μ, ‖g x‖ ≤ β) :
+    MemLp g ⊤ μ ∧ (eLpNorm g ⊤ μ).toReal ≤ β :=
+  ⟨memLp_top_of_bound hg β hgβ,
+    (toReal_eLpNorm_top_le_max_of_ae_bound hg hgβ).trans_eq (max_eq_left hβ)⟩
+
 /-- A function within `S` of an essentially bounded function is essentially bounded: if
 `g ∈ L^∞(μ)` and `‖u x - g x‖ ≤ S` almost everywhere, with `0 ≤ S`, then `u ∈ L^∞(μ)` and
 `‖u‖_∞ ≤ S + ‖g‖_∞`. -/
@@ -203,8 +213,7 @@ theorem memLp_top_and_toReal_eLpNorm_top_le_of_ae_norm_sub_le {u g : α → F} {
     filter_upwards [h, ae_le_lpNorm_exponent_top hg] with x hx hgx
     rw [← toReal_eLpNorm] at hgx
     linarith [norm_sub_norm_le (u x) (g x)]
-  exact ⟨memLp_top_of_bound hu _ hub,
-    (toReal_eLpNorm_top_le_max_of_ae_bound hu hub).trans_eq (max_eq_left (by positivity))⟩
+  exact memLp_top_and_toReal_eLpNorm_top_le_of_ae_bound hu (by positivity) hub
 
 /-- **Multiplication by a bounded coefficient.** On a finite measure space, if `f ∈ L^q`, `1 ≤ q`,
 the scalar coefficient `c` is measurable with `‖c‖ ≤ Γ` almost everywhere and `u` is essentially
