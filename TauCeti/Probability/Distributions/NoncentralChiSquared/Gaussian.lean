@@ -21,8 +21,9 @@ equal to the squared norm of its mean. The empty coordinate type gives the point
 In one dimension, the square of a unit-variance Gaussian with mean `m` has degree one and
 noncentrality `m ^ 2`. This gives the exponential moments `𝔼 exp (t * Y ^ 2)` of the square of a
 real Gaussian variable `Y` of arbitrary mean and variance, and in particular the value
-`(1 - 2 * t * v) ^ (-1 / 2)` for a centred variable of variance `v`, also for the squared norm of
-a fixed vector multiplied by such a variable.
+`(1 - 2 * t * v) ^ (-1 / 2)` for a centred variable of variance `v`. For such a variable and a fixed
+vector `x`, the squared norm of `Y • x` is `‖x‖ ^ 2 * Y ^ 2`, so `v` is replaced by `‖x‖ ^ 2 * v`:
+`𝔼 exp (t * ‖Y • x‖ ^ 2) = (1 - 2 * t * ‖x‖ ^ 2 * v) ^ (-1 / 2)`.
 
 The identification uses the Gaussian-square moment-generating function and
 `TauCeti.Measure.ext_of_mgf`. The product-law equality also yields the construction for an
