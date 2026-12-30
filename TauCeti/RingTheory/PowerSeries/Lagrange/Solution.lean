@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Inverse
 public import Mathlib.RingTheory.PowerSeries.Substitution
+import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Lagrange.Burmann
 import TauCeti.RingTheory.PowerSeries.Substitution
 
@@ -31,6 +32,8 @@ Lagrange inversion formula and its second form for it.
   uniqueness.
 * `PowerSeries.coeff_lagrangeSolution`: the coefficient of `Xⁿ` is that of the `(n + 1)`-st iterate
   of `f ↦ X φ(f)` from `0`.
+* `PowerSeries.coeff_lagrangeSolution_eq_coeff_X_mul_subst_trunc`: the recursion for the
+  coefficients, in terms of truncations of the solution.
 * `PowerSeries.HasSubst.lagrangeSolution`: the solution can be substituted into any power series.
 * `PowerSeries.map_lagrangeSolution`: compatibility with ring homomorphisms.
 * `PowerSeries.lagrangeSolution_eq_substInvOfIsUnit`: if `φ ψ = 1`, the solution is the
@@ -39,6 +42,8 @@ Lagrange inversion formula and its second form for it.
   `n [Xⁿ] H(f) = [Xⁿ⁻¹] H' φⁿ` for `n ≥ 1`.
 * `PowerSeries.natCast_mul_coeff_lagrangeSolution_pow`: its case `H = Xᵏ`,
   `n [Xⁿ] fᵏ = k [Xⁿ⁻ᵏ] φⁿ` for `k ≤ n`.
+* `PowerSeries.coeff_lagrangeSolution_nonneg`: the solution has nonnegative coefficients if `φ`
+  has.
 * `PowerSeries.coeff_subst_lagrangeSolution_mul_invOfUnit`: **the second form**
   `[Xⁿ] H(f) / (1 - X φ'(f)) = [Xⁿ] H φⁿ`.
 
@@ -151,6 +156,22 @@ theorem eq_lagrangeSolution {φ f : R⟦X⟧} (h : f = X * φ.subst f) : f = lag
     rw [Function.iterate_succ_apply', h]
     exact X_pow_succ_dvd_X_mul_subst_sub φ hf ih
 
+/-- **The recursion for the coefficients**: through degree `N`, the solution of `f = X φ(f)` agrees
+with `X φ(q)`, where `q` is the solution truncated below degree `N`. -/
+theorem coeff_lagrangeSolution_eq_coeff_X_mul_subst_trunc (φ : R⟦X⟧) {n N : ℕ} (hn : n ≤ N) :
+    coeff n (lagrangeSolution φ) =
+      coeff n (X * φ.subst (trunc N (lagrangeSolution φ) : R⟦X⟧)) := by
+  cases n with
+  | zero => simp
+  | succ n =>
+    have h : X ^ N ∣ lagrangeSolution φ - (trunc N (lagrangeSolution φ) : R⟦X⟧) :=
+      X_pow_dvd_iff.2 fun m hm ↦ by
+        rw [map_sub, Polynomial.coeff_coe, coeff_trunc, ite_eq_left hm, sub_self]
+    have h1 := X_pow_dvd_iff.1
+      (X_pow_dvd_subst_sub_subst (constantCoeff_lagrangeSolution φ) h φ) n (by omega)
+    rw [lagrangeSolution_eq, coeff_succ_X_mul, ← lagrangeSolution_eq, coeff_succ_X_mul]
+    exact sub_eq_zero.1 (by rwa [map_sub] at h1)
+
 /-- For every power series `φ` there is a unique power series `f` such that `f = X φ(f)`. -/
 theorem existsUnique_eq_X_mul_subst (φ : R⟦X⟧) : ∃! f : R⟦X⟧, f = X * φ.subst f :=
   ⟨lagrangeSolution φ, lagrangeSolution_eq φ, fun _ h ↦ eq_lagrangeSolution h⟩
@@ -205,6 +226,19 @@ theorem natCast_mul_coeff_lagrangeSolution_pow (φ : R⟦X⟧) {k n : ℕ} (hkn 
   have hindex : n - 1 - (k - 1) = n - k := by omega
   rw [subst_pow hS, subst_X hS] at h
   simp [h, mul_assoc, coeff_X_pow_mul', Nat.sub_le_sub_right hkn, hindex]
+
+/-- If the coefficients of `φ` below degree `n` are nonnegative, so is the coefficient of degree `n`
+in the solution of `f = X φ(f)`. -/
+theorem coeff_lagrangeSolution_nonneg {R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] {φ : R⟦X⟧} (n : ℕ) (hφ : ∀ i < n, 0 ≤ coeff i φ) :
+    0 ≤ coeff n (lagrangeSolution φ) := by
+  rcases n.eq_zero_or_pos with rfl | hn
+  · simp
+  -- by Lagrange inversion `n [Xⁿ] f = [Xⁿ⁻¹] φⁿ`
+  have h := natCast_mul_coeff_lagrangeSolution_pow φ (k := 1) hn
+  rw [pow_one, Nat.cast_one, one_mul] at h
+  exact nonneg_of_mul_nonneg_right (h ▸ coeff_pow_nonneg n _ fun i hi ↦ hφ i (by omega))
+    (Nat.cast_pos.2 hn)
 
 /-- **The second form** (Gessel, (2.1.4)), over a commutative ring:
 `[Xⁿ] H(f) / (1 - X φ'(f)) = [Xⁿ] H φⁿ` for every `n`. The series `1 - X φ'(f)` has constant

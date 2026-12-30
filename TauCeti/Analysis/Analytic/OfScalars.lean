@@ -90,8 +90,12 @@ origin converges absolutely at every point of that disc
 (`TauCeti.summable_norm_mul_pow_of_summable`), and its sum has the scalar series as power series on
 that disc (`TauCeti.hasFPowerSeriesOnBall_of_hasSum_mul_pow`). Over any nontrivially normed field,
 a scalar series summable on a punctured neighbourhood of `0` has its scalar series as power series
-at `0` (`TauCeti.hasFPowerSeriesAt_tsum_mul_pow`); over any normed field, a scalar series summable
-on a punctured disc is continuous at zero (`TauCeti.continuousAt_tsum_mul_pow_zero`).
+at `0` (`TauCeti.hasFPowerSeriesAt_tsum_mul_pow`), converges absolutely near `0`
+(`TauCeti.eventually_summable_norm_mul_pow`), and the sum of the norms of its terms at `z` tends to
+`‖c₀‖` as `z → 0` (`TauCeti.tendsto_tsum_norm_mul_pow_zero`); over any normed field, a scalar series
+summable on a punctured disc is continuous at zero (`TauCeti.continuousAt_tsum_mul_pow_zero`).
+A real series with nonnegative coefficients and a nonzero constant term is positive at every `x ≥ 0`
+where it converges (`TauCeti.tsum_mul_pow_pos`).
 Shifting also yields
 analyticity on the shifted open ball of convergence unconditionally, even when that ball is empty
 (`TauCeti.analyticOnNhd_ofScalarsSum_sub`).
@@ -550,6 +554,37 @@ theorem _root_.TauCeti.hasFPowerSeriesAt_tsum_mul_pow {𝕜 : Type*} [Nontrivial
         fun n hn ↦ by simp [hn]).summable.hasSum
 
 open scoped Topology in
+/-- Over any nontrivially normed field, a scalar power series that is summable on a punctured
+neighbourhood of `0` is absolutely summable near `0`. -/
+theorem _root_.TauCeti.eventually_summable_norm_mul_pow {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {c : ℕ → 𝕜} (hc : ∀ᶠ z in 𝓝[≠] (0 : 𝕜), Summable fun n ↦ c n * z ^ n) :
+    ∀ᶠ z in 𝓝 (0 : 𝕜), Summable fun n ↦ ‖c n * z ^ n‖ :=
+  Filter.mem_of_superset
+    (Metric.eball_mem_nhds 0 (TauCeti.hasFPowerSeriesAt_tsum_mul_pow hc).radius_pos) fun _ hz ↦
+      summable_norm_mul_pow_of_lt_radius c (mem_eball_zero_iff.1 hz)
+
+open scoped Topology in
+/-- Over any nontrivially normed field, if a scalar power series is summable on a punctured
+neighbourhood of `0`, then the sum of the norms of its terms at `z` tends to `‖c 0‖` as `z → 0`. -/
+theorem _root_.TauCeti.tendsto_tsum_norm_mul_pow_zero {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {c : ℕ → 𝕜} (hc : ∀ᶠ z in 𝓝[≠] (0 : 𝕜), Summable fun n ↦ c n * z ^ n) :
+    Filter.Tendsto (fun z : 𝕜 ↦ ∑' n, ‖c n * z ^ n‖) (𝓝 0) (𝓝 ‖c 0‖) := by
+  obtain ⟨z, hz, hz0⟩ := (((TauCeti.eventually_summable_norm_mul_pow hc).filter_mono
+    nhdsWithin_le_nhds).and (self_mem_nhdsWithin (s := {(0 : 𝕜)}ᶜ))).exists
+  -- the real series `∑ ‖c n‖ x ^ n` converges for `|x| < ‖z‖`
+  have hreal : ∀ᶠ x : ℝ in 𝓝[≠] 0, Summable fun n ↦ ‖c n‖ * x ^ n := by
+    filter_upwards [nhdsWithin_le_nhds (Metric.ball_mem_nhds (0 : ℝ) (norm_pos_iff.2 hz0))]
+      with x hx
+    refine .of_norm_bounded hz fun n ↦ ?_
+    simp only [norm_mul, norm_pow, norm_norm]
+    gcongr
+    exact (mem_ball_zero_iff.1 hx).le
+  have h := (TauCeti.hasFPowerSeriesAt_tsum_mul_pow hreal).continuousAt.tendsto.comp
+    (tendsto_norm_zero (E := 𝕜))
+  rw [tsum_eq_single 0 fun n hn ↦ by simp [hn], pow_zero, mul_one] at h
+  simpa only [Function.comp_def, norm_mul, norm_pow] using h
+
+open scoped Topology in
 /-- **Coefficient uniqueness from a common punctured sum.** Over any nontrivially normed field,
 two scalar power series that both sum to the same function on a punctured neighbourhood of `0`
 have the same coefficients. -/
@@ -648,6 +683,13 @@ the absolute value of the corresponding real monomial. -/
 theorem norm_ofScalars_ofReal_mul_pow (a : ℕ → ℝ) {y : ℝ} (hy : 0 ≤ y) (n : ℕ) :
     ‖ofScalars ℂ (fun n ↦ (a n : ℂ)) n‖ * (y.toNNReal : ℝ) ^ n = |a n * y ^ n| := by
   rw [norm_ofScalars_ofReal, Real.coe_toNNReal _ hy, abs_mul, abs_pow, abs_of_nonneg hy]
+
+/-- A real power series with nonnegative coefficients and a nonzero constant term is positive at
+every `x ≥ 0` where it converges. -/
+theorem tsum_mul_pow_pos {a : ℕ → ℝ} (ha : ∀ n, 0 ≤ a n) (ha0 : a 0 ≠ 0) {x : ℝ} (hx : 0 ≤ x)
+    (hs : Summable fun n ↦ a n * x ^ n) : 0 < ∑' n, a n * x ^ n :=
+  hs.tsum_pos (fun n ↦ mul_nonneg (ha n) (pow_nonneg hx n)) 0
+    (by simpa using (ha 0).lt_of_ne' ha0)
 
 /-- If `∑ aₙ yⁿ` converges absolutely for a real `y`, then the radius of convergence of
 `∑ aₙ zⁿ` is at least `y`. -/
