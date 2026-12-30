@@ -255,10 +255,8 @@ private theorem conj_comp_mem_span {U : Submodule R (X →ₗ[R] Y)} {U' : Submo
       rw [LinearMap.baseChange_add, LinearMap.add_comp, LinearMap.comp_add]
       exact add_mem hx hy
     | smul c x _ hx =>
-      have : (c • x).baseChange L = algebraMap S L c • x.baseChange L := by
-        ext w
-        simp [TensorProduct.smul_tmul']
-      rw [this, LinearMap.smul_comp, LinearMap.comp_smul]
+      rw [LinearMap.baseChange_smul, ← algebraMap_smul L c, LinearMap.smul_comp,
+        LinearMap.comp_smul]
       exact Submodule.smul_mem _ _ hx
   | zero => simp
   | add x y _ _ hx hy =>
@@ -357,8 +355,11 @@ theorem exists_faithfullyFlat_nonempty_equiv_baseChange {R : Type u} [CommRing R
   refine ⟨S, inferInstance, inferInstance, hff, ?_⟩
   let _ (s : t) : Algebra S (Localization.Away s.val) := (Pi.evalRingHom _ s).toAlgebra
   have (s : t) : IsScalarTower R S (Localization.Away s.val) := .of_algebraMap_eq fun _ ↦ rfl
+  have hS : RingHom.pi (fun s : t ↦ algebraMap S (Localization.Away s.val)) = .id S := by
+    ext x s
+    rw [RingHom.pi_apply, RingHom.algebraMap_toAlgebra, Pi.evalRingHom_apply, RingHom.id_apply]
   refine nonempty_equiv_of_forall_nonempty_equiv_baseChange (R := S)
-    (A := fun s : t ↦ Localization.Away s.val) Function.bijective_id fun s ↦ ?_
+    (A := fun s : t ↦ Localization.Away s.val) (hS ▸ Function.bijective_id) fun s ↦ ?_
   obtain ⟨e⟩ := ht s.val s.property
   exact ⟨(baseChangeTowerEquiv ρ).trans (e.trans (baseChangeTowerEquiv σ).symm)⟩
 

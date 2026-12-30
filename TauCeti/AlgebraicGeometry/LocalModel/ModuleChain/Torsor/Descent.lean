@@ -205,6 +205,7 @@ theorem exists_nonempty_torsor_iso (T : Sheaf.Torsor (autPointsSheaf D hJ)) :
     convert hf
     exact RingHom.ext fun r ↦ (f.hom.commutes r).symm
   obtain ⟨Q, ⟨e⟩, hQ⟩ := PeriodicSystem.exists_forall_nonempty_iso_isoTorsor hJ T' S s
+  have (Λ : D.Lattice) := Module.finitePresentation_of_finite O Λ.toSubmodule
   let M : ModuleChain.{u, u} D R :=
     ⟨Q, .of_baseChange S (((D.isLocallyStandard_standard R).baseChange S).of_iso e)⟩
   obtain ⟨i⟩ := hQ (M.isLocallyIso_standard hϖ hZ)

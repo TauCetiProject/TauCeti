@@ -32,6 +32,8 @@ identities compare a coaction `S ⊗ M → S ⊗ (S ⊗ M)` with a descent datum
   unit.
 * `TensorProduct.assoc_rTensor_includeRight`: the associator sends the image of `x ∈ B ⊗ M` along
   `b ↦ 1 ⊗ b` to `1 ⊗ x`.
+* `TensorProduct.lTensor_assoc_assoc_rTensor_map_id_includeRight`: the associators send the image of
+  `x ∈ (A ⊗ C) ⊗ M` along `a ⊗ c ↦ a ⊗ (1 ⊗ c)` to `x` with a unit inserted after its first factor.
 * `TensorProduct.liftBaseChange_id_assoc`: the associator followed by the action map
   `s ⊗ x ↦ s • x` is the multiplication of the first two factors.
 -/
@@ -92,6 +94,22 @@ theorem assoc_rTensor_includeRight (x : B ⊗[R] M) :
   induction x with
   | tmul b m => simp
   | add x y hx hy => rw [map_add, map_add, hx, hy, tmul_add]
+
+/-- The associators `(A ⊗ (B ⊗ C)) ⊗ M ≃ A ⊗ ((B ⊗ C) ⊗ M) ≃ A ⊗ (B ⊗ (C ⊗ M))` send the image of
+`x ∈ (A ⊗ C) ⊗ M` along `a ⊗ c ↦ a ⊗ (1 ⊗ c)` to the image of `x` along
+`a ⊗ (c ⊗ m) ↦ a ⊗ (1 ⊗ (c ⊗ m))`. -/
+theorem lTensor_assoc_assoc_rTensor_map_id_includeRight {C : Type*} [Semiring C] [Algebra R C]
+    (x : (A ⊗[R] C) ⊗[R] M) :
+    (TensorProduct.assoc R B C M).toLinearMap.lTensor A (TensorProduct.assoc R A (B ⊗[R] C) M
+      ((Algebra.TensorProduct.map (.id R A) (includeRight : C →ₐ[R] B ⊗[R] C)).toLinearMap.rTensor
+        M x)) =
+      (TensorProduct.mk R B (C ⊗[R] M) 1).lTensor A (TensorProduct.assoc R A C M x) := by
+  induction x with
+  | tmul x m =>
+    induction x with
+    | tmul a c => simp
+    | add x y hx hy => rw [add_tmul]; simp only [map_add, hx, hy]
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- The associator followed by the action map `s ⊗ x ↦ s • x` is the multiplication of the first two
 factors. -/

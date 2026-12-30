@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Category.CommAlgCat.Away.Basic
 import Mathlib.Data.Set.Finite.Lemmas
 import Mathlib.RingTheory.Localization.Away.Lemmas
 import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.Localization.Pi
 
 /-!
 # The algebraic Zariski topology on affine test objects
@@ -351,14 +352,13 @@ theorem mem_zariskiTopology_of_bijective_pi {ι : Type*} [_root_.Finite ι] {A :
   algebraize [(π i).hom.toRingHom]
   have : IsScalarTower R A (B i) := .of_algebraMap_eq fun r ↦ ((π i).hom.commutes r).symm
   have : IsLocalization.Away (e i) (B i) := by
-    have h (x : A) : RingHom.pi (fun i ↦ (π i).hom.toRingHom) (e i * x) =
-        Pi.single i (algebraMap A (B i) x) := by
-      rw [map_mul, he, ← Pi.single_mul_left, one_mul, RingHom.pi_apply,
-        RingHom.algebraMap_toAlgebra]
-    refine IsLocalization.away_of_isIdempotentElem_of_mul ?_ (fun x y ↦ ?_)
-      ((Function.surjective_eval i).comp hπ.surjective)
-    · exact hπ.injective (by rw [map_mul, he, ← Pi.single_mul, one_mul])
-    · rw [← hπ.injective.eq_iff, h, h, (Pi.single_injective i).eq_iff]
+    let : Algebra (∀ j, B j) (B i) := (Pi.evalRingHom (fun j ↦ B j) i).toAlgebra
+    have := Pi.isLocalization_away_single (B := fun j ↦ B j) i
+    refine IsLocalization.of_ringEquiv_left (.ofBijective _ hπ)
+      (M₁ := .powers (Pi.single i 1 : ∀ j, B j)) ?_ fun x ↦ ?_
+    · rw [Submonoid.map_powers, RingEquiv.ofBijective_apply, he]
+    · rw [RingHom.algebraMap_toAlgebra, RingHom.algebraMap_toAlgebra, RingEquiv.ofBijective_apply,
+        Pi.evalRingHom_apply, RingHom.pi_apply]
   let g := IsLocalization.algEquiv (.powers (e i)) (B i) (Localization.Away (e i))
   have hg : principalLocalizationMap A (e i) =
       π i ≫ ofHom (g.restrictScalars R : B i →ₐ[R] Localization.Away (e i)) :=

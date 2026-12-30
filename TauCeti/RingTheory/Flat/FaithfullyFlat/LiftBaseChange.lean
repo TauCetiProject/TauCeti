@@ -110,9 +110,12 @@ theorem surjective_of_mem_span_image_baseChangeHom {S : Type*} [CommRing S] [Alg
     Function.Surjective u := by
   refine (Module.FaithfullyFlat.lTensor_surjective_iff_surjective R S u).1 fun y ↦ ?_
   obtain ⟨x, rfl⟩ := hφ' y
-  suffices h : φ ∈ Submodule.compatibleMaps ⊤ (range (u.baseChange S)) from h trivial
+  suffices h : φ ∈ Submodule.compatibleMaps ⊤ (range (u.baseChange S)) from
+    (Submodule.mem_compatibleMaps _ _).1 h Submodule.mem_top
   refine Submodule.span_le.2 ?_ hφ
-  rintro _ ⟨v, hv, rfl⟩ x -
+  rintro _ ⟨v, hv, rfl⟩
+  refine (Submodule.mem_compatibleMaps _ _).2 fun x hx ↦ ?_
+  clear hx
   rw [Submodule.mem_comap, baseChangeHom_apply]
   induction x with
   | add x y hx hy =>

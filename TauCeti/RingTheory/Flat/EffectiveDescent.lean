@@ -161,25 +161,14 @@ open Algebra.TensorProduct (includeLeft includeRight lmul')
 /-- The identification of `(S ⊗ S ⊗ S) ⊗ M` with `S ⊗ (S ⊗ (S ⊗ M))`. -/
 private noncomputable def tripleAssoc :
     (S ⊗[R] (S ⊗[R] S)) ⊗[R] M →ₗ[S] S ⊗[R] (S ⊗[R] (S ⊗[R] M)) :=
-  AlgebraTensorModule.map .id (TensorProduct.assoc R S S M).toLinearMap ∘ₗ
+  AlgebraTensorModule.lTensor S S (TensorProduct.assoc R S S M).toLinearMap ∘ₗ
     (AlgebraTensorModule.assoc R R S S (S ⊗[R] S) M).toLinearMap
 
-private theorem tripleAssoc_rTensor_includeRight (x : (S ⊗[R] S) ⊗[R] M) :
-    tripleAssoc (includeRight.toLinearMap.rTensor M x) =
-      1 ⊗ₜ[R] TensorProduct.assoc R S S M x := by
-  induction x with
-  | tmul s m => simp [tripleAssoc]
-  | add x y hx hy => rw [map_add, map_add, map_add, hx, hy, tmul_add]
-
-private theorem tripleAssoc_rTensor_map_includeRight (x : (S ⊗[R] S) ⊗[R] M) :
-    tripleAssoc ((Algebra.TensorProduct.map (.id R S) includeRight).toLinearMap.rTensor M x) =
-      (TensorProduct.mk R S (S ⊗[R] M) 1).lTensor S (TensorProduct.assoc R S S M x) := by
-  induction x with
-  | tmul x m =>
-    induction x with
-    | tmul s t => simp [tripleAssoc]
-    | add x y hx hy => rw [add_tmul]; simp only [map_add, hx, hy]
-  | add x y hx hy => simp only [map_add, hx, hy]
+private theorem tripleAssoc_apply (x : (S ⊗[R] (S ⊗[R] S)) ⊗[R] M) :
+    tripleAssoc x = (TensorProduct.assoc R S S M).toLinearMap.lTensor S
+      (TensorProduct.assoc R S (S ⊗[R] S) M x) := by
+  rw [tripleAssoc, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    AlgebraTensorModule.assoc_apply, AlgebraTensorModule.coe_lTensor]
 
 /-- **Effectivity of flat descent for modules, from a cocycle.** Let `S` be a flat `R`-algebra, `M`
 an `R`-module and `φ` an endomorphism of `(S ⊗ S) ⊗ M`. Let `φ₁₂`, `φ₂₃` and `φ₁₃` be endomorphisms
@@ -237,7 +226,7 @@ theorem Module.Flat.isBaseChange_subtype_eqLocus_of_cocycle [Module.Flat R S]
               s • includeRight.toLinearMap.rTensor M ((t ⊗ₜ[R] (1 : S)) ⊗ₜ[R] m) := by
           simp [smul_tmul']
         have h₂ (y) : φ₂₃ (s • y) = s • φ₂₃ y := (φ₂₃.restrictScalars S).map_smul s y
-        rw [h₁, h₂, h₂₃, map_smul, tripleAssoc_rTensor_includeRight]
+        rw [h₁, h₂, h₂₃, map_smul, tripleAssoc_apply, assoc_rTensor_includeRight]
         simp [hθ, smul_tmul']
       | add x y hx hy => rw [add_tmul]; simp only [map_add, hx, hy]
     | add x y hx hy => simp only [map_add, hx, hy]
@@ -246,8 +235,8 @@ theorem Module.Flat.isBaseChange_subtype_eqLocus_of_cocycle [Module.Flat R S]
   · rw [hθ, liftBaseChange_id_assoc, counit, ← LinearMap.rTensor_comp_apply,
       ← AlgHom.comp_toLinearMap, Algebra.TensorProduct.lmul'_comp_includeLeft,
       AlgHom.toLinearMap_id, LinearMap.rTensor_id_apply]
-  · rw [hθ, hθ₂₃, ← tripleAssoc_rTensor_map_includeRight, ← h₁₂, cocycle, ← h₁₃,
-      hinc _ (Algebra.TensorProduct.map (.id R S) includeRight) (by ext; simp)]
+  · rw [hθ, hθ₂₃, ← lTensor_assoc_assoc_rTensor_map_id_includeRight, ← tripleAssoc_apply, ← h₁₂,
+      cocycle, ← h₁₃, hinc _ (Algebra.TensorProduct.map (.id R S) includeRight) (by ext; simp)]
 
 end Cocycle
 

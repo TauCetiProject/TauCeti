@@ -20,9 +20,9 @@ effective: the vectors `x` of `S ⊗ P_Λ` with `g (x ⊗ 1) = 1 ⊗ x` form a p
 `R`, with `S ⊗ Q ≃ S ⊗ P`.
 
 The conditions which define a chain of modules of type `𝓛` descend as well: if `S` is faithfully
-flat over `R` and `S ⊗ P` is a chain, then so is `P`, for `O` noetherian. This uses that being
-locally isomorphic descends for representations of a monoid by finitely many operators up to linear
-combinations. Here the operators come from `O_B`, which is finite over `O`.
+flat over `R` and `S ⊗ P` is a chain, then so is `P`, if the lattices are finitely presented over
+`O`, for instance if `O` is noetherian. This uses that being locally isomorphic descends for
+representations of a monoid by finitely many operators up to linear combinations. Here the operators come from `O_B`, which is finite over `O`.
 
 ## Main definitions
 
@@ -354,24 +354,27 @@ private def quotientₛₗ (P : PeriodicSystem.{u, w} D R) {Λ' Λ : D.Lattice} 
       Submodule.Quotient.mk_smul]
 
 /-- **The local conditions on a chain of modules descend along faithfully flat algebras**: if
-`S ⊗ P` is locally standard for a faithfully flat `R`-algebra `S`, then so is `P`. -/
-theorem IsLocallyStandard.of_baseChange [IsNoetherianRing O] (S : Type v) [CommRing S]
-    [Algebra O S] [Algebra R S] [IsScalarTower O R S] [Module.FaithfullyFlat R S]
-    (hP : (P.baseChange S).IsLocallyStandard) : P.IsLocallyStandard := by
+`S ⊗ P` is locally standard for a faithfully flat `R`-algebra `S`, then so is `P`. The lattices are
+assumed to be finitely presented over `O`. -/
+theorem IsLocallyStandard.of_baseChange [∀ Λ : D.Lattice, Module.FinitePresentation O Λ.toSubmodule]
+    (S : Type v) [CommRing S] [Algebra O S] [Algebra R S] [IsScalarTower O R S]
+    [Module.FaithfullyFlat R S] (hP : (P.baseChange S).IsLocallyStandard) : P.IsLocallyStandard := by
   -- The representations of `P.baseChange S` are the base changes of those of `P`
   -- (`baseChange_rep`), and `repₛₗ` and `quotientₛₗ` are `rep` and `quotient` as functions. Both
   -- hold by definition.
   have := D.isMaximalOrder.isOrder.finite
   obtain ⟨T, hT⟩ := Module.Finite.fg_top (R := O) (M := D.order)
   refine ⟨fun Λ ↦ ?_, fun {Λ' Λ} h ↦ ?_⟩
-  · have := Module.finitePresentation_of_finite O (D.latticeSystem.obj Λ)
-    exact .of_baseChange S T.finite_toSet
+  · exact .of_baseChange S T.finite_toSet
       (fun a ↦ (repₛₗ P Λ).prodMk_mem_span_image_of_mem_span (repₛₗ (D.standard R) Λ)
         (hT ▸ Submodule.mem_top (x := a)))
       ((hP.isLocallyIsomorphic_rep Λ).trans
         (.of_equiv (Representation.baseChangeTowerEquiv _).symm))
-  · have := Module.finitePresentation_of_finite O
-      (D.latticeSystem.obj Λ ⧸ (D.latticeSystem.transition h.le).range.toSubmodule)
+  · have : Module.FinitePresentation O
+        (D.latticeSystem.obj Λ ⧸ (D.latticeSystem.transition h.le).range.toSubmodule) :=
+      Module.finitePresentation_of_surjective (Submodule.mkQ _) (Submodule.mkQ_surjective _) <| by
+        rw [Submodule.ker_mkQ]
+        exact Submodule.fg_range _
     have : Module.FinitePresentation R
         ((D.standard R).obj Λ ⧸ ((D.standard R).transition h.le).range.toSubmodule) :=
       .of_equiv (D.latticeSystem.quotientBaseChangeEquiv R h.le).toLinearEquiv.symm

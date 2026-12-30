@@ -110,8 +110,14 @@ theorem exists_faithfullyFlat_nonempty (hZ : zariskiTopology R ≤ J) (hJ : J �
     ∃ (B : CommAlgCat.{u} R) (f : A ⟶ B), f.hom.toRingHom.FaithfullyFlat ∧
       Nonempty (F.obj.obj (op (op B))) := by
   obtain ⟨n, B, f, hf, hS⟩ := mem_fpqcTopology_iff.1 (hJ _ (hF (op A)))
-  refine ⟨.of R (∀ i, B i), CommAlgCat.ofHom (AlgHom.pi fun i ↦ (f i).hom), hf, ?_⟩
+  -- `A → ∏ Bᵢ` is the same function as a map of algebras and as a map of rings.
+  have hf' : (AlgHom.pi fun i ↦ (f i).hom).toRingHom = RingHom.pi fun i ↦ (f i).hom.toRingHom :=
+    RingHom.ext fun _ ↦ rfl
+  refine ⟨.of R (∀ i, B i), CommAlgCat.ofHom (AlgHom.pi fun i ↦ (f i).hom), ?_, ?_⟩
+  · rwa [CommAlgCat.hom_ofHom, hf']
   have := preservesFiniteProducts_of_isSheaf hZ ((isSheaf_iff_isSheaf_of_type J _).1 F.property)
+  -- On underlying sets the evaluations `∏ Bᵢ → Bᵢ` together are the identity of `∏ Bᵢ`, by
+  -- definition of the category of algebras and of `Pi.evalAlgHom`.
   have hb := (opOp _ ⋙ F.obj).bijective_pi_map_of_bijective (F := forget (CommAlgCat.{u} R))
     (X := .of R (∀ i, B i)) (f := fun i ↦ CommAlgCat.ofHom (Pi.evalAlgHom R (fun i ↦ B i) i))
     Function.bijective_id

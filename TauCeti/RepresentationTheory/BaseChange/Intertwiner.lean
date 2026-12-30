@@ -247,7 +247,7 @@ variable [Module.Flat K L] [Module.FinitePresentation K V] {ρ : Representation 
 private theorem intertwiningMapBaseChangeHom_bijective_of_flat {T : Set G} (hT : T.Finite)
     (h : ∀ f : V →ₗ[K] W, (∀ t ∈ T, f ∘ₗ ρ t = σ t ∘ₗ f) → ρ.IsIntertwiningMap σ f) :
     Function.Bijective (intertwiningMapBaseChangeHom (L := L) ρ σ) := by
-  have : Finite T := hT
+  have : Finite T := hT.to_subtype
   let i := IntertwiningMap.toLinearMapl ρ σ
   have hb := Module.FinitePresentation.isBaseChange_map K V W L
   let c := hb.equiv
