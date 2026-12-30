@@ -190,10 +190,8 @@ theorem firstOrderPair_eps_semiDirectSumDualNumberMap :
 theorem semiDirectSumDualNumberMap_injective :
     Function.Injective (semiDirectSumDualNumberMap R H B) := fun z w h ↦ by
   simp only [semiDirectSumDualNumberMap_apply, SemiDirectSum.mk.injEq] at h
-  refine SemiDirectSum.ext ?_ (Derivation.ext fun b ↦ ?_)
-  · rw [← dualNumberTangentEquiv_mk_zero, ← dualNumberTangentEquiv_mk_zero] at h
-    exact congrArg Prod.fst (dualNumberTangentEquiv.injective h.1)
-  · simpa using congrArg fst (DFunLike.congr_fun h.2 (inl b))
+  exact SemiDirectSum.ext (mapValue_injective inl_injective h.1)
+    (Derivation.ext fun b ↦ by simpa using congrArg fst (DFunLike.congr_fun h.2 (inl b)))
 
 /-- A pair over `B` belongs to the isomonodromy algebroid of `D + A` exactly when its constant
 extension to `B[ε]` belongs to that of the constant extension of the connection. -/

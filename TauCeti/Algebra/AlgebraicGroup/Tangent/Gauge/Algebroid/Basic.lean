@@ -106,13 +106,11 @@ theorem mem_isomonodromyAlgebroid_iff
     {z : Derivation R H (Bialgebra.CounitAlgebra R H B) ⋊⁅tangentLieHom R H B⁆ Derivation R B B} :
     z ∈ isomonodromyAlgebroid D A ↔
       ⁅z.right, D⁆ = 0 ∧ z.right.tangentDeriv A = D.adConnection A z.left := by
-  rw [mem_isomonodromyAlgebroid_iff_lie_eq_zero, SemiDirectSum.lie_eq_mk,
-    SemiDirectSum.zero_eq_mk, SemiDirectSum.mk.injEq, and_comm, adConnection_apply,
-    ← lie_skew, ← sub_eq_zero (b := _ + _)]
-  simp only [tangentLieHom_apply, tangentLieDerivation_apply]
-  refine and_congr_right fun _ ↦ Eq.congr_left ?_
-  rw [← lie_skew A]
-  abel
+  have h : ⁅z.left, A⁆ + z.right.tangentDeriv A - D.tangentDeriv z.left =
+      z.right.tangentDeriv A - D.adConnection A z.left := by
+    rw [adConnection_apply, ← lie_skew z.left A]
+    abel
+  simp [mem_isomonodromyAlgebroid_iff_lie_eq_zero, h, sub_eq_zero, and_comm]
 
 /-- **The kernel of the projection `(X, ∂) ↦ ∂`** to the derivations of `B`: `(X, 0)` belongs to the
 algebroid exactly when `X` is a horizontal section of the adjoint connection, an infinitesimal

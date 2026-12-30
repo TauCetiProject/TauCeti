@@ -17,9 +17,9 @@ Let `G = Spec H` be an affine group over `R`, let `D` be an `R`-derivation of a 
 `R`-algebra `B` and let `D + A` be a connection on the trivial `G`-torsor over `B`. The group
 `G(B) ⋊ Aut_R(B)` contains the pairs `(g, σ)` in which `σ` commutes with `D`, and these act on
 connections by `(g, σ) • A = gauge g (σ A)`. The stabilizer of `A`,
-`Derivation.isomonodromyGroup D A`, is the global counterpart of the isomonodromy algebroid of
-`TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Algebroid.Basic`: over the dual numbers,
-`(1 + ε X, 1 + ε ∂)` stabilizes `A` exactly when `(X, ∂)` belongs to the algebroid
+`Derivation.isomonodromyGroup D A`, is the group of symmetries of `D + A`. Over the dual numbers,
+`(1 + ε X, 1 + ε ∂)` stabilizes `A` exactly when `(X, ∂)` belongs to the isomonodromy algebroid of
+`TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Algebroid.Basic`
 (`Derivation.mk_dualNumberPoint_toDualNumberAut_mem_isomonodromyGroup_iff`).
 
 More generally, for `s ∈ B` of square zero the pair `z = (X, ∂)` gives the first-order element
@@ -218,11 +218,7 @@ theorem firstOrderPair_add (hz : s * z.right s = 0) (hw : s * w.right s = 0) :
     firstOrderPair s hs (z + w) (by simp [mul_add, hz, hw]) =
       firstOrderPair s hs z hz * firstOrderPair s hs w hw := by
   refine SemidirectProduct.ext ?_ (firstOrderAut_add s hs z.right w.right hz hw)
-  have h : firstOrderAut s hs z.right hz s = s := by simp [hz]
-  simp only [SemidirectProduct.mul_left, firstOrderPair_left, firstOrderPair_right,
-    AlgEquiv.mapValueMulAut_apply_apply, mapValue_firstOrderPoint, AlgEquiv.coe_toAlgHom, h,
-    mapValue_firstOrderAut, SemiDirectSum.add_eq_mk, firstOrderPoint_add, firstOrderPoint_smul, hs,
-    firstOrderPoint_zero_left, mul_one]
+  simp [mapValue_firstOrderAut_firstOrderPoint_of_mul_eq_zero s hs hs z.right hz hz hs]
 
 /-- The first-order pair of `-z` is the inverse of that of `z`. -/
 theorem firstOrderPair_neg (hz : s * z.right s = 0) :
@@ -238,15 +234,14 @@ theorem firstOrderPair_mem_isomonodromyGroup_iff {D : Derivation R B B} (hD : D 
     firstOrderPair s hs z hz ∈ isomonodromyGroup D A ↔
       (∀ b, s * ⁅z.right, D⁆ b = 0) ∧
         s • z.right.tangentDeriv A = s • D.adConnection A z.left := by
-  have hsA : s • D.adConnection (A + s • z.right.tangentDeriv A) z.left =
-      s • D.adConnection A z.left := by
-    rw [adConnection_apply, adConnection_apply, add_lie, smul_lie, ← add_assoc,
-      smul_add _ _ (s • _), smul_smul, hs, zero_smul, add_zero]
-  rw [mem_isomonodromyGroup_iff, firstOrderPair_right, firstOrderPair_left,
-    ← firstOrderAut_comm_iff s hs hD z.right hz, mapValue_firstOrderAut,
-    pointGauge_firstOrderPoint s hs D (by rw [hD, mul_zero]), hsA, hD, zero_smul, add_zero,
-    add_sub_assoc, add_eq_left, sub_eq_zero]
-  exact and_congr_left fun _ ↦ forall_congr' fun _ ↦ eq_comm
+  have hgauge : D.pointGauge (firstOrderPoint s hs z.left)
+      (mapValue (firstOrderAut s hs z.right hz : B →ₐ[R] B) A) =
+        A + (s • z.right.tangentDeriv A - s • D.adConnection A z.left) := by
+    rw [mapValue_firstOrderAut, pointGauge_firstOrderPoint s hs D (by simp [hD])]
+    simp [adConnection_apply, smul_smul, hs, hD, add_sub_assoc]
+  rw [mem_isomonodromyGroup_iff, ← firstOrderAut_comm_iff s hs hD z.right hz]
+  refine and_congr (forall_congr' fun _ ↦ eq_comm) ?_
+  simp [hgauge, sub_eq_zero]
 
 /-- The first-order pairs of an element of the isomonodromy algebroid are symmetries. -/
 theorem firstOrderPair_mem_isomonodromyGroup {D : Derivation R B B} (hD : D s = 0)
@@ -264,10 +259,13 @@ theorem mk_dualNumberPoint_toDualNumberAut_mem_isomonodromyGroup_iff {D : Deriva
         WithConv (H →ₐ[R] B[ε]) ⋊[AlgEquiv.mapValueMulAut R H B[ε]] (B[ε] ≃ₐ[R] B[ε])) ∈
       isomonodromyGroup D.mapCoeffsToDualNumber (mapValue (inlAlgHom R B B) A) ↔
         z ∈ isomonodromyAlgebroid D A := by
-  rw [mem_isomonodromyGroup_iff, mem_isomonodromyAlgebroid_iff,
-    mapValue_toDualNumberAut_mapValue_inlAlgHom,
-    pointGauge_dualNumberPoint_dualNumberTangentEquiv, ← dualNumberTangentEquiv_mk_zero,
-    dualNumberTangentEquiv.injective.eq_iff, Prod.mk.injEq, sub_eq_zero, and_iff_right rfl]
+  have hgauge : D.mapCoeffsToDualNumber.pointGauge z.left.dualNumberPoint
+      (mapValue (z.right.toDualNumberAut : B[ε] →ₐ[R] B[ε]) (mapValue (inlAlgHom R B B) A)) =
+        mapValue (inlAlgHom R B B) A ↔ z.right.tangentDeriv A = D.adConnection A z.left := by
+    rw [mapValue_toDualNumberAut_mapValue_inlAlgHom,
+      pointGauge_dualNumberPoint_dualNumberTangentEquiv, ← dualNumberTangentEquiv_mk_zero]
+    simp [sub_eq_zero]
+  rw [mem_isomonodromyGroup_iff, mem_isomonodromyAlgebroid_iff, hgauge]
   refine and_congr_left fun _ ↦ ⟨fun h ↦ ?_, fun h b ↦ ?_⟩
   · ext b
     simpa [commutator_apply, eq_comm (a := D _)] using
