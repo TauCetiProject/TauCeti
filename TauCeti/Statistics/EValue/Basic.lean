@@ -35,10 +35,10 @@ they can be pulled back along measurable maps and, for the randomized ones, alon
   mean is an e-variable.
 * `TauCeti.isEVar_one_iff`: `1` is an e-variable for `S` if and only if the measures of `S` have
   mass at most `1`.
-* `TauCeti.isEVar_div_const_iff`: `φ / α` is an e-variable if and only if `φ` has integral at most
-  `α` under the null. So randomized tests of level `α` are e-variables, up to the factor `α`.
 * `TauCeti.isEVar_iff_le_one_of_dirac_mem`: if these measures include the Dirac masses, the
   e-variables are the measurable functions `X ≤ 1`.
+* `TauCeti.isEVar_div_const_iff`: `φ / α` is an e-variable if and only if `φ` has integral at most
+  `α` under the null. So randomized tests of level `α` are e-variables, up to the factor `α`.
 * `TauCeti.convex_isEVar`, `TauCeti.isEVar_liminf`: convexity and closure under lower limits.
 * `TauCeti.isEVar_image_map_iff`, `TauCeti.isRandEVar_image_comp_iff`: e-variables for the images
   of the null by a measurable map, or by a Markov kernel, in terms of e-variables for the null.
