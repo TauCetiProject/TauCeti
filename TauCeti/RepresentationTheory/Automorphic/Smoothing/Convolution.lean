@@ -10,8 +10,8 @@ public import TauCeti.Geometry.Lie.TestFunction.Adelic.Convolution
 public import TauCeti.RepresentationTheory.Automorphic.Smoothing.Basic
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Group.Prod
-import TauCeti.Geometry.Lie.SchwartzFunction.Adelic.Integrable
 import TauCeti.RepresentationTheory.Automorphic.SchwartzFunction
+import TauCeti.RepresentationTheory.Automorphic.Smoothing.Integrable
 
 /-!
 # Smoothing by a convolution

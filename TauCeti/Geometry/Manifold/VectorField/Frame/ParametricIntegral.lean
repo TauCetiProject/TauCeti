@@ -8,7 +8,6 @@ module
 public import Mathlib.Geometry.Manifold.VectorBundle.LocalFrame
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Geometry.Manifold.VectorField.Frame.Deriv
-import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Geometry.Manifold.ExtChartAt.Image
@@ -60,28 +59,20 @@ theorem aestronglyMeasurable_frameDeriv {x : M}
     (hf : ∀ᵐ z ∂μ, MDifferentiableAt I 𝓘(ℝ, F) (f z) x)
     (hm : ∀ᶠ y in 𝓝 x, AEStronglyMeasurable (fun z ↦ f z y) μ) (j : ι) :
     AEStronglyMeasurable (fun z ↦ frameDeriv I V j (f z) x) μ := by
-  let ψ := extChartAt I x
-  -- The pullback of `V j` is typed in `TangentSpace 𝓘(ℝ, E) (ψ x)`, which is `E` by definition. The
-  -- ascription to `E` is needed to apply the lemmas on derivatives of functions on `E`.
-  let v : E := VectorField.mpullback 𝓘(ℝ, E) I ψ.symm (V j) (ψ x)
-  have hx : ψ.symm (ψ x) = x := extChartAt_to_inv x
-  have hline : Tendsto (fun s : ℝ ↦ ψ.symm (ψ x + s • v)) (𝓝[≠] 0) (𝓝 x) := by
-    have h : ContinuousAt (fun s : ℝ ↦ ψ.symm (ψ x + s • v)) 0 :=
-      ContinuousAt.comp (g := ψ.symm)
-        (by rw [zero_smul, add_zero]; exact continuousAt_extChartAt_symm x) (by fun_prop)
-    simpa [ContinuousAt, hx] using h.tendsto.mono_left nhdsWithin_le_nhds
-  have hd : ∀ᵐ z ∂μ, HasLineDerivAt ℝ (f z ∘ ψ.symm) (frameDeriv I V j (f z) x) (ψ x) v := by
-    filter_upwards [hf] with z hz
-    rw [← hx] at hz
-    have h := fderiv_comp_extChartAt_symm_mpullback_eq_frameDeriv V j (mem_extChartAt_target x) hz
-    rw [extChartAt_to_inv] at h
-    rw [← h]
-    exact (hz.comp _ (((contMDiffOn_extChartAt_symm (n := ∞) x).contMDiffAt
-      (extChartAt_target_mem_nhds x)).mdifferentiableAt
-        (by simp))).differentiableAt.hasFDerivAt.hasLineDerivAt v
-  exact (aestronglyMeasurable_deriv_of_ae_differentiableAt
-    (f := fun (s : ℝ) z ↦ f z (ψ.symm (ψ x + s • v))) (hline.eventually hm).frequently
-    (hd.mono fun z hz ↦ hz.differentiableAt)).congr (hd.mono fun z hz ↦ hz.deriv)
+  have hx := extChartAt_to_inv (I := I) x
+  have hf' : ∀ᵐ z ∂μ, MDifferentiableAt I 𝓘(ℝ, F) (f z)
+      ((extChartAt I x).symm (extChartAt I x x)) := by rwa [hx]
+  have h := aestronglyMeasurable_fderiv_apply_of_ae_differentiableAt (𝕜 := ℝ)
+    (f := fun z ↦ f z ∘ (extChartAt I x).symm) (x := extChartAt I x x)
+    ((by simpa only [ContinuousAt, hx] using continuousAt_extChartAt_symm (I := I) x :
+      Tendsto (extChartAt I x).symm (𝓝 (extChartAt I x x)) (𝓝 x)).eventually hm)
+    (hf'.mono fun z hz ↦ (hz.comp _ (((contMDiffOn_extChartAt_symm (n := ∞) x).contMDiffAt
+      (extChartAt_target_mem_nhds x)).mdifferentiableAt (by simp))).differentiableAt)
+    -- The pullback is typed in `TangentSpace 𝓘(ℝ, E) _`, which is `E` by definition.
+    (VectorField.mpullback 𝓘(ℝ, E) I (extChartAt I x).symm (V j) (extChartAt I x x))
+  refine h.congr (hf'.mono fun z hz ↦ ?_)
+  simpa only [hx] using
+    fderiv_comp_extChartAt_symm_mpullback_eq_frameDeriv V j (mem_extChartAt_target x) hz
 
 /-- In the chart at `x₀ ∈ U`, the integral of a family with dominated first frame derivatives is
 differentiable at the centre of the chart, and its derivative is the integral of the derivatives. -/
@@ -95,9 +86,7 @@ private theorem hasFDerivAt_integral_comp_extChartAt_symm (hV : IsLocalFrameOn I
         (∫ z, fderiv ℝ (f z ∘ (extChartAt I x₀).symm) (extChartAt I x₀ x₀) ∂μ)
         (extChartAt I x₀ x₀) := by
   have := Fintype.ofFinite ι
-  have hm (j : ι) : AEStronglyMeasurable (fun z ↦ frameDeriv I V j (f z) x₀) μ :=
-    aestronglyMeasurable_frameDeriv (hf.mono fun z hz ↦ hz.mdifferentiableAt (hU.mem_nhds hx₀U))
-      (Filter.mem_of_superset (hU.mem_nhds hx₀U) fun y hy ↦ (hi y hy).aestronglyMeasurable) j
+  have : FiniteDimensional ℝ E := .of_basis (hV.toBasisAt hx₀U)
   obtain ⟨A, hA, hfA⟩ := hV.exists_fderiv_comp_extChartAt_symm_eq_sum (F := F) x₀
   choose b hbi u hu hbu using hb
   let ψ := extChartAt I x₀
@@ -108,6 +97,11 @@ private theorem hasFDerivAt_integral_comp_extChartAt_symm (hV : IsLocalFrameOn I
   have hd {z : Z} (hz : MDifferentiableOn I 𝓘(ℝ, F) (f z) U) {y : E}
       (hy : y ∈ ψ.target ∩ ψ.symm ⁻¹' U) : MDifferentiableAt I 𝓘(ℝ, F) (f z) (ψ.symm y) :=
     hz.mdifferentiableAt (hU.mem_nhds hy.2)
+  have hd' {z : Z} (hz : MDifferentiableOn I 𝓘(ℝ, F) (f z) U) {y : E}
+      (hy : y ∈ ψ.target ∩ ψ.symm ⁻¹' U) : DifferentiableAt ℝ (f z ∘ ψ.symm) y :=
+    ((hd hz hy).comp y (((contMDiffOn_extChartAt_symm (n := ∞) x₀).contMDiffAt
+      ((isOpen_extChartAt_target x₀).mem_nhds hy.1)).mdifferentiableAt
+        (by simp))).differentiableAt
   -- Near the centre the coefficients `A j` are bounded and the frame derivatives are dominated.
   let s := {y | y ∈ ψ.target ∩ ψ.symm ⁻¹' U ∧
     ∀ j, ψ.symm y ∈ u j ∧ ‖A j y‖ < ‖A j (ψ x₀)‖ + 1}
@@ -115,13 +109,11 @@ private theorem hasFDerivAt_integral_comp_extChartAt_symm (hV : IsLocalFrameOn I
     Filter.Eventually.and
       ((continuousAt_extChartAt_symm x₀).preimage_mem_nhds (hx₀.symm ▸ hu j)) <|
       ((hA j).continuousOn.continuousAt hT).norm.eventually_lt_const (lt_add_one _)
-  have hm' : AEStronglyMeasurable (fun z ↦ fderiv ℝ (f z ∘ ψ.symm) (ψ x₀)) μ := by
-    refine (Finset.aestronglyMeasurable_fun_sum Finset.univ fun j _ ↦
-      (StrongDual.smulRightL ℝ E F (A j (ψ x₀))).continuous.comp_aestronglyMeasurable
-        (hm j)).congr ?_
-    filter_upwards [hf] with z hz
-    rw [hfA _ _ (mem_of_mem_nhds hT) (hd hz (mem_of_mem_nhds hT)), hx₀]
-    simp only [StrongDual.smulRightL, ContinuousLinearMap.smulRightL_apply_apply]
+  have hiT : ∀ᶠ y in 𝓝 (ψ x₀), AEStronglyMeasurable (fun z ↦ f z (ψ.symm y)) μ :=
+    Filter.mem_of_superset hT fun y hy ↦ (hi _ hy.2).aestronglyMeasurable
+  have hm' : AEStronglyMeasurable (fun z ↦ fderiv ℝ (f z ∘ ψ.symm) (ψ x₀)) μ :=
+    aestronglyMeasurable_fderiv_of_ae_differentiableAt hiT
+      (hf.mono fun z hz ↦ hd' hz (mem_of_mem_nhds hT))
   have hbound : ∀ᵐ z ∂μ, ∀ y ∈ s,
       ‖fderiv ℝ (f z ∘ ψ.symm) y‖ ≤ ∑ j, (‖A j (ψ x₀)‖ + 1) * b j z := by
     filter_upwards [hf, ae_all_iff.2 hbu] with z hz hbz y hy
@@ -132,13 +124,9 @@ private theorem hasFDerivAt_integral_comp_extChartAt_symm (hV : IsLocalFrameOn I
   have hbi' : Integrable (fun z ↦ ∑ j, (‖A j (ψ x₀)‖ + 1) * b j z) μ :=
     integrable_finsetSum _ fun j _ ↦ (hbi j).const_mul _
   refine ⟨hbi'.mono' hm' (hbound.mono fun z hz ↦ hz _ (mem_of_mem_nhds hs)),
-    hasFDerivAt_integral_of_dominated_of_fderiv_le hs
-      (Filter.mem_of_superset hT fun y hy ↦ (hi _ hy.2).aestronglyMeasurable)
+    hasFDerivAt_integral_of_dominated_of_fderiv_le hs hiT
       (hi _ (mem_of_mem_nhds hT).2) hm' hbound hbi' ?_⟩
-  filter_upwards [hf] with z hz y hy
-  exact ((hd hz hy.1).comp y (((contMDiffOn_extChartAt_symm (n := ∞) x₀).contMDiffAt
-    ((isOpen_extChartAt_target x₀).mem_nhds hy.1.1)).mdifferentiableAt
-      (by simp))).differentiableAt.hasFDerivAt
+  filter_upwards [hf] with z hz y hy using (hd' hz hy.1).hasFDerivAt
 
 section FirstDerivative
 

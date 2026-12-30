@@ -11,8 +11,8 @@ public import TauCeti.MeasureTheory.Group.Height
 public import TauCeti.RepresentationTheory.Automorphic.DerivedAction
 import Mathlib.MeasureTheory.Group.Integral
 import TauCeti.Geometry.Lie.InvariantVectorField.ParametricIntegral
-import TauCeti.Geometry.Lie.SchwartzFunction.Adelic.Integrable
 import TauCeti.RepresentationTheory.Automorphic.SchwartzFunction
+import TauCeti.RepresentationTheory.Automorphic.Smoothing.Integrable
 
 /-!
 # Smoothing a function of moderate growth by an adelic Schwartz function
