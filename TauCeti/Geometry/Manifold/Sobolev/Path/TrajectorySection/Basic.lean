@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Sobolev.Path.Manifold
 public import TauCeti.Geometry.Manifold.Sobolev.Path.VectorField
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 
 /-!
 # The trajectory section on the space of Sobolev paths
@@ -25,7 +26,9 @@ critical points `x` and `y`. The **trajectory section** of `X` is
 
 on the Banach manifold `P^{1,p}(x, y)` of Sobolev paths (`TauCeti.SobolevPathSpace`). If `X` is
 `C¹`, its zeros are the trajectories of `X` from `x` to `y` which belong to `P^{1,p}(x, y)`.
-Intrinsically its value at `β` is an `Lᵖ` vector field along `β`; this file works with the
+Intrinsically its value at `β` is an `Lᵖ` vector field along `β`, and it is a section of a Banach
+bundle (`TauCeti.SobolevPathSpace.trajectorySection`, in the file
+`TauCeti.Geometry.Manifold.Sobolev.Path.TrajectorySection.Bundle`); this file works with the
 coordinate expression of the section in each tube. In the chart of a tube `Θ` around a path from
 `x` to `y` the path `β` is given by a Sobolev path `ξ ∈ W^{1,p}(ℝ, E)`, with `β s = (Θ (s, ξ s)).2`,
 and the section is
@@ -62,7 +65,9 @@ function the index is the difference of the Morse indices of `x` and `y`.
   the Sobolev paths in the domain of the chart.
 * `TauCeti.IsPathTube.contMDiffOn_trajectorySection`: its regularity.
 * `TauCeti.IsPathTube.trajectorySection_ae_eq_fderiv_apply`: its transformation law.
-* `TauCeti.IsPathTube.hasStrictFDerivAt_trajectorySection_comp_symm`: its derivative.
+* `TauCeti.IsPathTube.hasStrictFDerivAt_trajectorySection_comp_symm`,
+  `TauCeti.IsPathTube.mvfderiv_trajectorySection_apply`: its derivative, in the chart of the tube
+  and on the manifold of Sobolev paths.
 * `TauCeti.IsPathTube.isFredholm_fderiv_trajectorySection_comp_symm`,
   `TauCeti.IsPathTube.index_fderiv_trajectorySection_comp_symm`: its derivative is Fredholm, with
   the stated index.
@@ -206,18 +211,14 @@ theorem trajectorySection_ae_eq_fderiv_apply (h' : IsPathTube J x y Θ')
         (toZeroAtInfty hp (h.sobolevChart hp β) s) (h.trajectorySection hp X β s) := by
   obtain ⟨a, b, hs, ha, hb⟩ := h.exists_isStationaryAtEnds_pathTubeTransition h'
   have h₁ := h.trajectorySection_apply_ae hbot htop hx hy hX hβ
+  have hsrc := PartialEquiv.mem_symm_trans_source _ hβ hβ'
+  have hmem := h.mk_toZeroAtInfty_sobolevChart_mem_trans_symm_source h' hβ hβ'
   obtain ⟨ξ, hξdef⟩ : ∃ ξ, h.sobolevChart hp β = ξ := ⟨_, rfl⟩
-  rw [hξdef] at h₁ ⊢
-  have hsrc : ξ ∈ ((h.sobolevChart hp).symm.trans (h'.sobolevChart hp)).source := by
-    refine ⟨hξdef ▸ (h.sobolevChart hp).map_source hβ, ?_⟩
-    have := (h.sobolevChart hp).left_inv hβ
-    rw [hξdef] at this
-    rwa [mem_preimage, PartialEquiv.symm_symm, this]
+  rw [hξdef] at h₁ hsrc ⊢
+  simp only [hξdef] at hmem
   have hξ' : h'.sobolevChart hp β = lineSuperposition hp (pathTubeTransition Θ Θ') ξ := by
     rw [← h.eqOn_sobolevChart_symm_trans h' hsrc, PartialEquiv.trans_apply, ← hξdef,
       (h.sobolevChart hp).left_inv hβ]
-  have hmem : ∀ s, (s, toZeroAtInfty hp ξ s) ∈ (Θ.trans Θ'.symm).source := by
-    rwa [h.sobolevChart_symm_trans_source h'] at hsrc
   have hτ := (h.contDiffOn_pathTubeTransition h').of_le (m := 1) (by simp)
   filter_upwards [h₁, h'.trajectorySection_apply_ae hbot htop hx hy hX hβ',
     weakFDeriv_lineSuperposition_ae hp hs (Θ.trans Θ'.symm).open_source hτ ha hb hmem]
@@ -250,6 +251,34 @@ theorem hasStrictFDerivAt_trajectorySection_comp_symm
   have hd := hasStrictFDerivAt_lineTrajectorySection hp hs Θ.open_source
     (h.contDiffOn_pathTubeField hX) ha hb (h.mem_sobolevChart_target.1 hξ₀) hAL
   exact hd.congr_of_eventuallyEq (h.comp_symm_eventuallyEq hξ₀).symm
+
+/-- **The derivative of the trajectory section on the manifold of Sobolev paths.** Let `β` be a
+Sobolev path with graph in the image of the tube. The derivative at `β` of the trajectory section of
+a `C¹` field, read in the tube, sends a tangent vector `v` of the path space to `η' + A η`, where
+`η ∈ W^{1,p}(ℝ, E)` consists of the coordinates of `v` in the tube, and `A s = -∂ᵥY (s, ξ s)`, for
+the field `Y` in the tube and the path `ξ` which gives `β` in it. -/
+theorem mvfderiv_trajectorySection_apply
+    (hX : ContMDiff (𝓘(ℝ, ℝ).prod J) J.tangent 1
+      fun z : ℝ × N ↦ (⟨z.2, X z.1 z.2⟩ : TangentBundle J N))
+    {β : SobolevPathSpace J hp x y} (hβ : β ∈ (h.sobolevChart hp).source)
+    {AL : Lp (E →L[ℝ] E) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))}
+    (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] fun s ↦
+      -fderiv ℝ (fun v ↦ pathTubeField J Θ X (s, v)) (Θ.symm (s, β s)).2)
+    (v : TangentSpace 𝓘(ℝ, SobolevPath p E) β) :
+    mvfderiv 𝓘(ℝ, SobolevPath p E) (h.trajectorySection hp X) β v =
+      trajectoryOperator AL (mvfderiv 𝓘(ℝ, SobolevPath p E) (h.sobolevChart hp) β v) := by
+  have hd := (h.hasStrictFDerivAt_trajectorySection_comp_symm hbot htop hx hy hX
+    ((h.sobolevChart hp).map_source hβ) (AL := AL) (by
+      simpa only [h.toZeroAtInfty_sobolevChart_apply hβ] using hAL)).hasFDerivAt
+  obtain ⟨e, he, heq⟩ := h.exists_mem_atlas_toPartialEquiv_eq (hp := hp)
+  have hβe : β ∈ e.source := by rwa [heq]
+  have : IsManifold 𝓘(ℝ, SobolevPath p E) 1 (SobolevPathSpace J hp x y) :=
+    .of_le (n := ((⊤ : ℕ∞) : WithTop ℕ∞)) (by simp)
+  rw [mvfderiv_apply_eq_fderiv_comp_symm (IsManifold.subset_maximalAtlas he) hβe]
+  rw [← heq] at hd ⊢
+  rw [OpenPartialHomeomorph.coe_toPartialEquiv, OpenPartialHomeomorph.coe_toPartialEquiv_symm] at hd
+  rw [OpenPartialHomeomorph.coe_toPartialEquiv, hd.fderiv,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
 
 end
 
