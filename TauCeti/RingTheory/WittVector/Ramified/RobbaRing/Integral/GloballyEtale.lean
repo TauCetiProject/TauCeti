@@ -39,8 +39,8 @@ The twist by `π`, which is a unit in `ℛ` but not in `ℛ^int` for `A ≠ 0`, 
 * `TauCeti.RamifiedWittVector.isGloballyEtale`: the globally étale Frobenius modules over `ℛ`.
 * `TauCeti.RamifiedWittVector.integralRobbaBaseChange`: base change of Frobenius modules over
   `ℛ^int` along a contractive map of coefficient algebras.
-* `TauCeti.RamifiedWittVector.integralRobbaBaseChangeCompExtendIso`: base change commutes with scalar
-  extension along `ℛ^int → ℛ`.
+* `TauCeti.RamifiedWittVector.integralRobbaBaseChangeCompExtendIso`: base change commutes with
+  scalar extension along `ℛ^int → ℛ`.
 
 ## Main results
 
