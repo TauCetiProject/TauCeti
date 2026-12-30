@@ -16,6 +16,7 @@ import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Analysis.SpecialFunctions.MacdonaldIntegral
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Topology.Algebra.Order.Field
 
 /-!
 # The K-Bessel kernel on the positive axis
@@ -848,6 +849,25 @@ theorem re_positiveAxisBesselK_zero_isEquivalent_neg_log :
   refine (hlog.comp_tendsto tendsto_inv_nhdsGT_zero).congr (fun c ↦ ?_) fun c ↦ ?_
   · simp only [Function.comp_apply, inv_inv, Real.log_inv, Pi.sub_apply]
   · rw [Function.comp_apply, Real.log_inv]
+
+/-- The logarithmic singularity of `K_0` at `0`, with a rescaled argument. -/
+theorem re_positiveAxisBesselK_zero_div_add_log_isLittleO {θ : ℝ} (hθ : 0 < θ) :
+    (fun t : ℝ ↦ (positiveAxisBesselK 0 (t / θ)).re + Real.log t) =o[𝓝[>] 0]
+      Real.log := by
+  have hlog : (fun _ : ℝ ↦ Real.log θ) =o[𝓝[>] 0] Real.log :=
+    isLittleO_const_left.2 (.inr (tendsto_abs_atBot_atTop.comp Real.tendsto_log_nhdsGT_zero))
+  have hdiv : (fun t : ℝ ↦ Real.log (t / θ)) =ᶠ[𝓝[>] 0] fun t ↦ Real.log t - Real.log θ := by
+    filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
+    exact Real.log_div ht.ne' hθ.ne'
+  have hx : Tendsto (fun t : ℝ ↦ t / θ) (𝓝[>] 0) (𝓝[>] 0) :=
+    (TauCeti.tendsto_const_mul_nhdsGT_zero (inv_pos.2 hθ)).congr fun t ↦ inv_mul_eq_div θ t
+  have h := ((isLittleO_neg_right.1
+    re_positiveAxisBesselK_zero_isEquivalent_neg_log.isLittleO).comp_tendsto
+      hx).trans_isBigO (hdiv.trans_isBigO ((isBigO_refl _ _).sub hlog.isBigO))
+  refine (h.add hlog).congr' ?_ EventuallyEq.rfl
+  filter_upwards [hdiv] with t ht
+  simp only [Function.comp_apply, Pi.sub_apply, ht]
+  ring
 
 /-- **The Mellin transform of `K_ν`** (DLMF 10.43.19). For `|Re ν| < Re s`, the Mellin transform
 `∫₀^∞ K_ν(y) y^{s − 1} dy` converges absolutely and equals

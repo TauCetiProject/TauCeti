@@ -91,13 +91,6 @@ private lemma maternCorrelation_sub_isLittleO_of_nonpos {ν θ : ℝ} (hν : ν 
     Complex.ofReal_neg, Complex.positiveAxisBesselK_neg]
   ring
 
-/-- The derivative of the power `t^{2 (ν + 1)}`, with one factor `t` split off. -/
-private lemma hasDerivAt_rpow_two_mul_add_one (ν : ℝ) {t : ℝ} (ht : t ≠ 0) :
-    HasDerivAt (fun t : ℝ ↦ t ^ (2 * (ν + 1))) (2 * (ν + 1) * (t * t ^ (2 * ν))) t := by
-  refine (Real.hasDerivAt_rpow_const (.inl ht)).congr_deriv ?_
-  have he : 2 * (ν + 1) - 1 = 2 * ν + 1 := by ring
-  rw [he, Real.rpow_add_one ht, mul_comm t]
-
 /-- The recurrence in the order of the coefficient of the irregular term. For `ν = 0`, `ν = -1` or
 `θ = 0` both sides are `0`. -/
 private lemma irregularCoeff_add_one (ν θ : ℝ) :
@@ -151,6 +144,10 @@ theorem exists_maternCorrelation_sub_isLittleO_rpow {ν θ : ℝ} (hν : ∀ n :
       (by push_cast at hνm; linarith)
     have hμ : μ ≠ 0 := by simpa using hν 0
     have h2 : 0 < 2 * (μ + 1) := by positivity
+    have hpow {t : ℝ} (ht : t ≠ 0) : HasDerivAt (fun x : ℝ ↦ x ^ (2 * (μ + 1)))
+        (2 * (μ + 1) * (t * t ^ (2 * μ))) t := by
+      rw [show 2 * (μ + 1) = 2 * μ + 2 by ring]
+      exact Real.hasDerivAt_rpow_add_two _ ht
     obtain ⟨p, hp, hpd, hp0⟩ := exists_hasDerivAt_eval_sq
       (continuousAt_maternCorrelation_zero h0 hθ).continuousWithinAt.tendsto hq (-(2 * μ * θ ^ 2)⁻¹)
     refine ⟨p, hp, isLittleO_nhdsGT_of_hasDerivAt
@@ -160,34 +157,15 @@ theorem exists_maternCorrelation_sub_isLittleO_rpow {ν θ : ℝ} (hν : ∀ n :
       ((((isBigO_refl _ _).mul_isLittleO hh).const_mul_left _).const_mul_right h2.ne')⟩
     · filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
       refine (((hasDerivAt_maternCorrelation_add_one_of_ne_zero hμ θ ht.ne').sub (hpd t)).sub
-        ((hasDerivAt_rpow_two_mul_add_one μ ht.ne').const_mul _)).congr_deriv ?_
+        ((hpow ht.ne').const_mul _)).congr_deriv ?_
       linear_combination -(t * t ^ (2 * μ)) * irregularCoeff_add_one μ θ
     · filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
-      exact hasDerivAt_rpow_two_mul_add_one μ ht.ne'
+      exact hpow ht.ne'
     · filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
       positivity
     · simpa [Real.zero_rpow h2.ne'] using hp0.sub
         ((((Real.continuous_rpow_const h2.le).tendsto 0).mono_left nhdsWithin_le_nhds).const_mul
           (c (μ + 1)))
-
-/-- The logarithmic singularity of `K_0` at `0`, with a rescaled argument. -/
-private lemma re_positiveAxisBesselK_zero_div_add_log_isLittleO {θ : ℝ} (hθ : 0 < θ) :
-    (fun t : ℝ ↦ (Complex.positiveAxisBesselK 0 (t / θ)).re + Real.log t) =o[𝓝[>] 0]
-      Real.log := by
-  have hlog : (fun _ : ℝ ↦ Real.log θ) =o[𝓝[>] 0] Real.log :=
-    isLittleO_const_left.2 (.inr (tendsto_abs_atBot_atTop.comp Real.tendsto_log_nhdsGT_zero))
-  have hdiv : (fun t : ℝ ↦ Real.log (t / θ)) =ᶠ[𝓝[>] 0] fun t ↦ Real.log t - Real.log θ := by
-    filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
-    exact Real.log_div ht.ne' hθ.ne'
-  have hx : Tendsto (fun t : ℝ ↦ t / θ) (𝓝[>] 0) (𝓝[>] 0) :=
-    (tendsto_const_mul_nhdsGT_zero (inv_pos.2 hθ)).congr fun t ↦ inv_mul_eq_div θ t
-  have h := ((isLittleO_neg_right.1
-    Complex.re_positiveAxisBesselK_zero_isEquivalent_neg_log.isLittleO).comp_tendsto
-      hx).trans_isBigO (hdiv.trans_isBigO ((isBigO_refl _ _).sub hlog.isBigO))
-  refine (h.add hlog).congr' ?_ EventuallyEq.rfl
-  filter_upwards [hdiv] with t ht
-  simp only [Function.comp_apply, Pi.sub_apply, ht]
-  ring
 
 /-- The induction step for the logarithmic term: if the factor
 `k(t) = 2^{-n} / Γ(n + 1) x^n K_n(x)`, `x = |t| / θ`, of the derivative
@@ -257,7 +235,7 @@ theorem exists_maternCorrelation_sub_isLittleO_pow_mul_log (n : ℕ) {θ : ℝ} 
   | zero =>
     obtain ⟨p, hp, h⟩ := exists_maternCorrelation_sub_isLittleO_of_deriv 0 θ (c := -1)
       (Submodule.zero_mem (degreeLT ℝ 0)) <| by
-        refine (re_positiveAxisBesselK_zero_div_add_log_isLittleO hθ).congr' ?_ ?_
+        refine (Complex.re_positiveAxisBesselK_zero_div_add_log_isLittleO hθ).congr' ?_ ?_
         · filter_upwards [hpos] with t ht
           simp [abs_of_pos ht]
         · simp
