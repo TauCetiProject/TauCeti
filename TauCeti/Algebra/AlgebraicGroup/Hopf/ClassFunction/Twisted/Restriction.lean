@@ -25,9 +25,9 @@ The restriction has a further symmetry. Suppose that a point `n` of `G` with val
 `c`. Then the restriction `q` satisfies `q(w(t) c) = q(t)` over `B`. If `w` is injective, then its
 coefficients satisfy `q_{w x} = c(x) q_x` in `B`. If `σ(n) = n`, then one can take `c = 1`. Suppose
 that `Spec R` is connected and that `D(X)` is a closed subgroup. Then the automorphisms `w` that
-come from rational points `n` with `σ(n) = n` form a subgroup `fixedWeylGroup σ π hπ` of the Weyl group. It commutes with `f`, so it
-acts on `X ^ f`, and restriction is an algebra map from the twisted class functions to the
-invariants `R[X ^ f] ^ W_σ`.
+come from rational points `n` with `σ(n) = n` form a subgroup `fixedWeylGroup σ π hπ` of the Weyl
+group. It commutes with `f`, so it acts on `X ^ f`, and restriction is an algebra map from the
+twisted class functions to the invariants `R[X ^ f] ^ W_σ`.
 
 Let `G` be a connected reductive group over an algebraically closed field with a pinning, and let
 `σ` be an automorphism of `G` that preserves this pinning. For the maximal torus of the pinning this
@@ -42,8 +42,8 @@ is injective.
 
 ## Main results
 
-* `BialgHom.ConjugatesBy.algebraMap_coeff_apply_of_mem_twistedClassFunctions`: the relation between the
-  coefficients at `x` and `w x`.
+* `BialgHom.ConjugatesBy.algebraMap_coeff_apply_of_mem_twistedClassFunctions`: the relation between
+  the coefficients at `x` and `w x`.
 * `BialgHom.twistedClassFunctionsRestrict_injective`: the criterion for injectivity.
 
 ## References
@@ -125,9 +125,9 @@ theorem twistedClassFunctionsRestrictFixed_injective
 
 variable {π}
 
-/-- Suppose that a point `n` with values in `B` acts on `D(X)` through `w`, and that `n σ(n)⁻¹` is the
-point of `D(X)` with character `c`. Then the restriction `q` of a twisted class function satisfies
-`q(w(t) c) = q(t)`, as a function over `B`. -/
+/-- Suppose that a point `n` with values in `B` acts on `D(X)` through `w`, and that `n σ(n)⁻¹` is
+the point of `D(X)` with character `c`. Then the restriction `q` of a twisted class function
+satisfies `q(w(t) c) = q(t)`, as a function over `B`. -/
 theorem ConjugatesBy.mapDomain_charTwist_of_mem_twistedClassFunctions {B : Type*} [CommSemiring B]
     [Algebra R B] {n : WithConv (H →ₐ[R] B)} {w : X →* X} (h : π.ConjugatesBy n w) {c : X →* Bˣ}
     (hn : n * (σ.mapDomain n)⁻¹ = π.mapDomain (toConv (point c))) {p : H}

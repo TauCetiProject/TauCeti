@@ -114,7 +114,8 @@ theorem character_eq_trace_coefficientMatrix {ι : Type x} [Fintype ι] (b : Bas
 the action of `g` on the scalar extension. It is enough that `H ⊗ M` is free over `H`, which holds
 if `M` is free over `k`. -/
 @[simp]
-theorem apply_character [Module.Free H (H ⊗[k] M)] {A : Type*} [CommSemiring A] [Algebra k A] (g : H →ₐ[k] A) :
+theorem apply_character [Module.Free H (H ⊗[k] M)] {A : Type*} [CommSemiring A]
+    [Algebra k A] (g : H →ₐ[k] A) :
     g (character k H M) = LinearMap.trace A (A ⊗[k] M) (endOfPoint M g) := by
   rw [← twistedCharacter_one, g.apply_twistedCharacter, LinearMap.baseChange_one,
     Module.End.one_eq_id, LinearMap.comp_id]
