@@ -20,8 +20,8 @@ This is the sheaf condition for the structure sheaf of the site of bounded prism
 completed tensor products. The same holds for the Hodge–Tate structure sheaf, with values `S i/J i`.
 
 The members are orientable so that the completed overlaps are bounded prisms
-(`TauCeti.Prism.Hom.exists_bounded_pushout`), on which matching can be tested. The descent results in
-`TauCeti.RingTheory.Prismatic.Cech.Descent`, with matching on the overlaps, do not need this.
+(`TauCeti.Prism.Hom.exists_bounded_pushout`), on which matching can be tested. The descent results
+in `TauCeti.RingTheory.Prismatic.Cech.Descent`, with matching on the overlaps, do not need this.
 
 ## Main results
 

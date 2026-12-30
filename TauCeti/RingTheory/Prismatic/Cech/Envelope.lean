@@ -15,14 +15,15 @@ import TauCeti.RingTheory.Prismatic.Cech.Pushout
 /-!
 # The prismatic envelope of a tensor product and its completion
 
-For maps of prisms `(A, I) → (B, J)` and `(A, I) → (C, K)`, the pushout in all prisms is the prismatic
-envelope of the `δ`-ring `B ⊗[A] C`, while the pushout in bounded prisms is its `(p, I)`-adic
-completion (`TauCeti.Prism.Hom.exists_bounded_pushout`). This file constructs the comparison map from
-the first to the second.
+For maps of prisms `(A, I) → (B, J)` and `(A, I) → (C, K)`, the pushout in all prisms is the
+prismatic envelope of the `δ`-ring `B ⊗[A] C`, while the pushout in bounded prisms is its
+`(p, I)`-adic completion (`TauCeti.Prism.Hom.exists_bounded_pushout`). This file constructs the
+comparison map from the first to the second.
 
 ## Main results
 
-* `TauCeti.Prism.Hom.exists_isEnvelope_tensorProduct_hom_completedTensorProduct`: the comparison map.
+* `TauCeti.Prism.Hom.exists_isEnvelope_tensorProduct_hom_completedTensorProduct`: the comparison
+  map.
 
 ## References
 

@@ -14,16 +14,16 @@ public import TauCeti.RingTheory.DeltaRing.TensorProduct.Basic
 
 Let `A → B` and `A → C` be `δ`-maps and let `J` be an ideal of `A` whose extension to `B ⊗[A] C`
 contains `p`. The completed tensor product `J.completedTensorProduct B C` carries the `δ`-structure
-of the completion (`TauCeti.DeltaRing.adicCompletion`) of the pushout `B ⊗[A] C` of `δ`-rings. A pair
-of `δ`-maps out of `B` and `C` that agree on `A` and carry `J` into the ideal of a complete `δ`-ring
-extends to a `δ`-map out of the completed tensor product. When `J` is finitely generated the
-extension is unique, so the completed tensor product is the pushout among complete `δ`-rings.
+of the completion (`TauCeti.DeltaRing.adicCompletion`) of the pushout `B ⊗[A] C` of `δ`-rings. A
+pair of `δ`-maps out of `B` and `C` that agree on `A` and carry `J` into the ideal of a complete
+`δ`-ring extends to a `δ`-map out of the completed tensor product. When `J` is finitely generated
+the extension is unique, so the completed tensor product is the pushout among complete `δ`-rings.
 
 ## Main results
 
 * `TauCeti.DeltaRing.exists_isDeltaMap_completedTensorProduct`: existence, for an arbitrary `J`.
-* `TauCeti.DeltaRing.existsUnique_isDeltaMap_completedTensorProduct`: existence and uniqueness, for a
-  finitely generated `J`.
+* `TauCeti.DeltaRing.existsUnique_isDeltaMap_completedTensorProduct`: existence and uniqueness, for
+  a finitely generated `J`.
 
 ## References
 

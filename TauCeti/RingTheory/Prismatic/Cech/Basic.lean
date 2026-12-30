@@ -11,10 +11,10 @@ public import TauCeti.RingTheory.Prismatic.Hom
 /-!
 # The two restriction maps to the completed overlap of maps of prisms
 
-For maps of prisms `f : (A, I) → (B, J)` and `g : (A, I) → (C, K)`, the overlap of `f` and `g` is the
-completed tensor product `D` of `B` and `C` over `A` along `(p, I)`
-(`Ideal.completedTensorProduct`). The maps `f.cechLeft g : B → D` and `f.cechRight g : C → D` are the
-`A`-algebra maps `b ↦ b ⊗ 1` and `c ↦ 1 ⊗ c`. Two sections `b : B` and `c : C` *match* when they
+For maps of prisms `f : (A, I) → (B, J)` and `g : (A, I) → (C, K)`, the overlap of `f` and `g` is
+the completed tensor product `D` of `B` and `C` over `A` along `(p, I)`
+(`Ideal.completedTensorProduct`). The maps `f.cechLeft g : B → D` and `f.cechRight g : C → D` are
+the `A`-algebra maps `b ↦ b ⊗ 1` and `c ↦ 1 ⊗ c`. Two sections `b : B` and `c : C` *match* when they
 have the same image in `D`. No boundedness is required to define these maps, and `D` is only a ring
 here; `TauCeti.RingTheory.Prismatic.Cech.Pushout` makes it a prism.
 

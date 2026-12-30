@@ -17,7 +17,8 @@ they are base changes of the reductions of `C` modulo the powers of `(p, I)`.
 
 ## Main results
 
-* `TauCeti.Prism.Hom.IsFlat.flat_quotient_tensorProduct`: flatness of `B ⊗[A] C` modulo `(p, J) ^ n`.
+* `TauCeti.Prism.Hom.IsFlat.flat_quotient_tensorProduct`: flatness of `B ⊗[A] C` modulo
+  `(p, J) ^ n`.
 
 ## References
 

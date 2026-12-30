@@ -55,11 +55,11 @@ variable {A C : Type u} {B : Type*} [CommRing A] [CommRing B] [CommRing C] [Delt
 
 namespace Hom
 
-/-- **Bounded pushout along a flat map.** Let `f : (A, I) → (B, J)` be a map to an orientable bounded
-prism, not assumed flat, and `g : (A, I) → (C, K)` a flat map of prisms. The `(p, I)`-adic completion
-`D` of `B ⊗[A] C` carries a `δ`-structure for which `B ⊗[A] C → D` is a `δ`-map, and `(D, I D)` is
-an orientable bounded prism. With the maps `f.cechLeft g` and `f.cechRight g` it is the pushout of
-`f` and `g` among bounded prisms. -/
+/-- **Bounded pushout along a flat map.** Let `f : (A, I) → (B, J)` be a map to an orientable
+bounded prism, not assumed flat, and `g : (A, I) → (C, K)` a flat map of prisms. The `(p, I)`-adic
+completion `D` of `B ⊗[A] C` carries a `δ`-structure for which `B ⊗[A] C → D` is a `δ`-map, and
+`(D, I D)` is an orientable bounded prism. With the maps `f.cechLeft g` and `f.cechRight g` it is
+the pushout of `f` and `g` among bounded prisms. -/
 theorem exists_bounded_pushout (f : Hom P Q) (g : Hom P R)
     (hb : Q.IsBounded) (ho : Q.IsOrientable) (hg : g.IsFlat) :
     letI := f.toRingHom.toAlgebra

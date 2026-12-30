@@ -16,9 +16,9 @@ import TauCeti.RingTheory.Prismatic.Flat.Bounded
 # Degree-zero Čech descent on bounded prisms
 
 Let `(A, I)` be a bounded prism and `f i : (A, I) → (S i, J i)` a finite jointly faithfully flat
-family of maps of prisms. A family of sections `b i : S i` comes from a section over `A` exactly when
-`b i` and `b j` have the same image in the completed overlap of `f i` and `f j` for all `i` and `j`,
-and that section is then unique. The same holds for the Hodge–Tate structure rings `A/I` and
+family of maps of prisms. A family of sections `b i : S i` comes from a section over `A` exactly
+when `b i` and `b j` have the same image in the completed overlap of `f i` and `f j` for all `i` and
+`j`, and that section is then unique. The same holds for the Hodge–Tate structure rings `A/I` and
 `S i/J i`, with the quotients of the completed overlaps by the extension of `I`.
 
 These are the equalizer statements in degree zero for the structure sheaves of the site of bounded
@@ -53,8 +53,8 @@ variable {ι : Type*} [Finite ι] {S : ι → Type u} [∀ i, CommRing (S i)] [�
   {U : ∀ i, Prism p (S i)} {f : ∀ i, Hom P (U i)}
 
 /-- **Descent of sections along a finite family.** For a finite jointly faithfully flat family over
-a bounded prism, sections over the members match on all pairwise completed overlaps exactly when they
-come from a unique section over the base. -/
+a bounded prism, sections over the members match on all pairwise completed overlaps exactly when
+they come from a unique section over the base. -/
 theorem JointlyFaithfullyFlat.cech_eq_iff (hf : JointlyFaithfullyFlat f) (hP : P.IsBounded)
     (b : ∀ i, S i) :
     (∀ i j, (f i).cechLeft (f j) (b i) = (f i).cechRight (f j) (b j)) ↔
