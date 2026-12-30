@@ -32,6 +32,8 @@ and unitarity follow the symmetries of Edmonds (4.2.2)–(4.2.6) and the values 
 
 * `TauCeti.SU2.wignerSmallD_add_add_eq_sum`: Edmonds's sum in ascending powers of `sin (β / 2)`.
 
+* `TauCeti.SU2.wignerSmallD_eq_entrySum`: `d^j_{m'm}(β)` is the value of the entry polynomial
+  `entrySum` at the matrix with entries `cos (β/2)` and `± sin (β/2)`.
 * `TauCeti.SU2.matrixElement_eulerMiddle`: `D^j_{m'm}(eulerMiddle β) = d^j_{m'm}(β)`.
 * `TauCeti.SU2.matrixElement_euler`: `D^j_{m'm}(euler α β γ) = e^{im'α} d^j_{m'm}(β) e^{imγ}`.
 * `TauCeti.SU2.wignerSmallD_add`: the group law `d(β + β') = d(β) d(β')` of the middle factors.
@@ -145,53 +147,39 @@ private theorem wignerSmallD_coeff_eq_zero {d i k s : ℕ}
   rcases not_and_or.mp h with h | h <;>
     simp [Nat.choose_eq_zero_of_lt (Nat.lt_of_not_ge h)]
 
-/-- The coefficients of `entrySum` in the binomial form of `wignerSmallD`:
-`√(i!(d-i)!k!(d-k)!)/(s!(s+i+k-d)!(d-k-s)!(d-i-s)!) = √(i!(d-i)!/(k!(d-k)!)) C(k, d-i-s) C(d-k, s)`
-whenever every factorial argument is a genuine difference. -/
-private theorem entrySum_coeff_eq {d i k s : ℕ}
-    (h : d ≤ s + i + k ∧ s + i ≤ d ∧ s + k ≤ d) :
-    (√(i ! * (d - i)! * k ! * (d - k)!) / (s ! * (s + i + k - d)! * (d - k - s)! * (d - i - s)!) :
-        ℝ) =
-      √((i ! * (d - i)! : ℕ) / (k ! * (d - k)! : ℕ) : ℝ) *
-        (k.choose (d - i - s) * (d - k).choose s : ℕ) := by
-  rw [entrySum_coeff_eq_choose d h, Real.sqrt_div (by positivity),
-    ← Nat.choose_symm (by omega : s + i + k - d ≤ k),
-    ← Nat.choose_symm (Nat.sub_le (d - k) s)]
-  have hp : k - (s + i + k - d) = d - i - s := by omega
-  have hr : d - k - (d - k - s) = s := by omega
-  simp only [Nat.cast_mul, hp, hr]
+/-- **The `d`-functions as values of the entry polynomial**: `d^j_{m'm}(β)` is `entrySum d i k` of
+the matrix with rows `(cos (β/2), sin (β/2))` and `(-sin (β/2), cos (β/2))`. The right side is
+defined for every complex `β`. -/
+theorem wignerSmallD_eq_entrySum (d i k : ℕ) (β : ℝ) :
+    (wignerSmallD d i k β : ℂ) =
+      entrySum d i k !![cos (β / 2), sin (β / 2); -sin (β / 2), cos (β / 2)] := by
+  by_cases h : i ≤ d ∧ k ≤ d
+  · rw [entrySum_eq_sum_choose d h.1 h.2, wignerSmallD_def, ite_eq_left h, ofReal_mul, ofReal_sum]
+    congr 1
+    · rw [Nat.cast_mul, Nat.cast_mul, Real.sqrt_div (by positivity)]
+    · refine sum_congr rfl fun s hs ↦ ?_
+      have hsi : s ≤ d - i := Nat.lt_succ_iff.1 (mem_range.1 hs)
+      by_cases hs' : d - i - s ≤ k ∧ s ≤ d - k
+      · have hcos : 2 * s + i + k - d = s + i + k - d + s := by omega
+        have hsin : 2 * d - i - k - 2 * s = d - k - s + (d - i - s) := by omega
+        simp only [hcos, hsin, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
+          Matrix.cons_val_one, Matrix.cons_val_fin_one, neg_pow (sin _), pow_add]
+        push_cast
+        ring
+      · simp [wignerSmallD_coeff_eq_zero hs']
+  · rw [wignerSmallD_def, ite_eq_right h, ofReal_zero]
+    rcases not_and_or.1 h with h | h
+    · rw [entrySum_eq_zero_of_lt_left d (Nat.lt_of_not_ge h)]
+    · rw [entrySum_eq_zero_of_lt_right d (Nat.lt_of_not_ge h)]
 
 /-- **The middle Euler factor**: `D^j_{m'm}(eulerMiddle β) = d^j_{m'm}(β)`. -/
 @[simp]
 theorem matrixElement_eulerMiddle (d : ℕ) (i k : Fin (d + 1)) (β : ℝ) :
     matrixElement d i k (eulerMiddle β) = wignerSmallD d i k β := by
-  have hi : (i : ℕ) ≤ d := Nat.le_of_lt_succ i.isLt
-  have hk : (k : ℕ) ≤ d := Nat.le_of_lt_succ k.isLt
-  rw [matrixElement_eq_entrySum, entrySum_def, wignerSmallD_def, ite_eq_left ⟨hi, hk⟩,
-    ofReal_mul, ofReal_sum, mul_sum]
-  set c := Real.cos (β / 2)
-  set t := Real.sin (β / 2)
-  have h00 : (eulerMiddle β : Matrix (Fin 2) (Fin 2) ℂ) 0 0 = c := by simp [c]
-  have h01 : (eulerMiddle β : Matrix (Fin 2) (Fin 2) ℂ) 0 1 = t := by simp [t]
-  have h10 : (eulerMiddle β : Matrix (Fin 2) (Fin 2) ℂ) 1 0 = -t := by simp [t]
-  have h11 : (eulerMiddle β : Matrix (Fin 2) (Fin 2) ℂ) 1 1 = c := by simp [c]
-  rw [h00, h01, h10, h11]
-  -- the terms of `entrySum` with `s > d - i` vanish
-  rw [← sum_subset (range_mono (by omega : d - i + 1 ≤ d + 1)) (fun s _ hsmall ↦ by
-    simp only [mem_range, not_lt] at hsmall
-    rw [ite_eq_right (by omega)])]
-  refine sum_congr rfl fun s hsd ↦ ?_
-  have hsi : s ≤ d - i := Nat.le_of_lt_succ (mem_range.mp hsd)
-  by_cases h : d ≤ s + i + k ∧ s + i ≤ d ∧ s + k ≤ d
-  · rw [ite_eq_left h, entrySum_coeff_eq h]
-    have hcos : s + i + k - d + s = 2 * s + i + k - d := by omega
-    have hsin : d - k - s + (d - i - s) = 2 * d - i - k - 2 * s := by omega
-    rw [← hcos, ← hsin]
-    push_cast
-    rw [pow_add, pow_add, neg_pow]
-    ring
-  · rw [ite_eq_right h]
-    simp [wignerSmallD_coeff_eq_zero (by omega : ¬ (d - i - s ≤ k ∧ s ≤ d - k))]
+  rw [matrixElement_eq_entrySum, wignerSmallD_eq_entrySum]
+  congr 1
+  ext a b
+  fin_cases a <;> fin_cases b <;> simp
 
 /-- **Matrix elements in Euler angles** (Edmonds (4.1.12)):
 `D^j_{m'm}(euler α β γ) = e^{im'α} d^j_{m'm}(β) e^{imγ}` for all real angles. -/
