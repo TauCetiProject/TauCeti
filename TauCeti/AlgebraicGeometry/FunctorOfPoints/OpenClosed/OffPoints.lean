@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Subfunctor.OfSection
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.ConstantPoint
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Covering
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Subfunctor
 public import TauCeti.Algebra.Category.CommAlgCat.CutsOutLocus
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Separated
@@ -44,6 +45,8 @@ open (`TauCeti.FunctorOfPoints.IsClosedSubfunctor.isOpenSubfunctor_of_mem_iff`).
   `offPoints s` is open.
 * `TauCeti.FunctorOfPoints.mem_offPoints_iff_of_isField`: for `F` separated, a point with values in
   a field lies in `offPoints s` if and only if it does not come from `s`.
+* `TauCeti.FunctorOfPoints.isZariskiLocallyTop_offPoints_sup_offPoints`: over a field and for `F`
+  separated, the complements of two disjoint finite sets of rational points cover `F`.
 * `TauCeti.FunctorOfPoints.offPoints_union`, `TauCeti.FunctorOfPoints.offPoints_empty`: `offPoints`
   turns unions into intersections.
 
@@ -193,5 +196,24 @@ lemma mem_offPoints_self_iff (hk : IsField k) {s : Set (F.obj (op (op (of k k)))
     {z : F.obj (op (op (of k k)))} : z ∈ (offPoints s).obj (op (op (of k k))) ↔ z ∉ s := by
   rw [mem_offPoints_iff_of_isField hF hk]
   simp [comesFromPoints_iff]
+
+/-- Over a field `k` and for a separated `F`, the complements of two disjoint finite sets of
+rational points cover `F` Zariski-locally. -/
+theorem isZariskiLocallyTop_offPoints_sup_offPoints (hk : IsField k)
+    {s t : Set (F.obj (op (op (of k k))))} (hs : s.Finite) (ht : t.Finite) (hst : Disjoint s t) :
+    ((offPoints s).whiskerLeft (opOp _) ⊔ (offPoints t).whiskerLeft (opOp _)).IsZariskiLocallyTop
+      (forget₂ (CommAlgCat.{u} k) CommRingCat.{u}) := by
+  rw [← Subfunctor.whiskerLeft_sup, sup_eq_iSup]
+  refine isZariskiLocallyTop_iSup_of_isField
+    (Bool.rec (isOpenSubfunctor_offPoints hF ht) (isOpenSubfunctor_offPoints hF hs))
+    fun K hK x ↦ ?_
+  by_cases hx : x ∈ (offPoints s).obj (op (op K))
+  · exact ⟨true, hx⟩
+  rw [mem_offPoints_iff_of_isField hF hK, not_not] at hx
+  obtain ⟨z, hz, rfl⟩ := hx
+  refine ⟨false, ?_⟩
+  rw [constPt_def]
+  exact (offPoints t).map (ofHom (Algebra.ofId k K)).op.op
+    ((mem_offPoints_self_iff hF hk).2 (Set.disjoint_left.1 hst hz))
 
 end TauCeti.FunctorOfPoints

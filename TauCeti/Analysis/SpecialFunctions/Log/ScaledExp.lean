@@ -26,6 +26,8 @@ A logarithm in the exponent is itself a scale: `exp (-(log x + c))` is `exp (-c)
 * `Real.exp_neg_log_add`: for `0 < x`, `exp (-(log x + c)) = exp (-c) / x`.
 * `Real.mul_exp_le_iff_log_add_le_log`: for `0 < a`,
   `a * exp s ≤ R ↔ 0 < R ∧ log a + s ≤ log R`.
+* `Real.lt_log_div_of_le_mul_of_lt_mul_exp`: for `0 < μ`, `0 ≤ C` and `0 < δ`, if `μ ≤ C * t` and
+  `t < c * exp (-(δ * T))`, then `T < log (c * C / μ) / δ`.
 * `Real.exp_neg_mul_le_exp_div`: for `1 ≤ x` and `0 ≤ J`, a logarithmic cutoff
   `K * log x ≤ t + 1` with `1 ≤ K * J` gives `exp (-(t * J)) ≤ exp L / x` for every `L ≥ J`.
 -/
@@ -51,6 +53,20 @@ theorem mul_exp_le_iff_log_add_le_log {a s R : ℝ} (ha : 0 < a) :
     exact ⟨hR, (le_log_iff_exp_le hR).mpr (heq.trans_le h)⟩
   · rintro ⟨hR, h⟩
     exact heq.symm.trans_le ((le_log_iff_exp_le hR).mp h)
+
+/-- Let `0 < μ`, `0 ≤ C` and `0 < δ`. If `μ ≤ C * t` and `t < c * exp (-(δ * T))`, then
+`T < log (c * C / μ) / δ`: a lower bound for an exponentially small quantity bounds the exponent. -/
+theorem lt_log_div_of_le_mul_of_lt_mul_exp {μ C t c δ T : ℝ} (hμ : 0 < μ) (hC : 0 ≤ C)
+    (hδ : 0 < δ) (h : μ ≤ C * t) (ht : t < c * exp (-(δ * T))) :
+    T < log (c * C / μ) / δ := by
+  have hC₀ : 0 < C := hC.lt_of_ne fun h₀ ↦ by simp [← h₀, hμ.not_ge] at h
+  have key : exp (δ * T) < c * C / μ := by
+    rw [lt_div_iff₀ hμ]
+    calc exp (δ * T) * μ ≤ exp (δ * T) * (C * t) := by gcongr
+      _ < exp (δ * T) * (C * (c * exp (-(δ * T)))) := by gcongr
+      _ = c * C := by rw [exp_neg]; field_simp
+  rw [lt_div_iff₀ hδ, mul_comm]
+  exact (lt_log_iff_exp_lt ((exp_pos _).trans key)).mpr key
 
 /-- Above the cutoff `⌈2 * log D / a⌉₊`, the scaled exponential is bounded by a power of
 any base at least `exp (-(a / 2))`. -/

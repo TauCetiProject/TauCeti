@@ -187,6 +187,15 @@ theorem inner_pos {x y : H} (hx : ∀ α, 0 ≤ P.basis.repr x α) (hy : ∀ α,
   letI := Classical.decEq Ω
   P.basis.toDual_pos hx hy hxα hyα
 
+/-- The elements with `⟪x, x⟫ = 1` are the basis elements and their negatives. The negatives are
+written `(-1 : ℤ) • P.basis α` because `H` is only assumed to be a semiring. -/
+theorem inner_self_eq_one_iff {x : H} :
+    P.inner x x = 1 ↔ ∃ α, x = P.basis α ∨ x = (-1 : ℤ) • P.basis α := by
+  let := Classical.decEq Ω
+  let : AddCommGroup H := Module.addCommMonoidToAddCommGroup ℤ
+  simp only [inner, neg_one_smul]
+  exact P.basis.toDual_self_eq_one_iff x
+
 /-- An element with nonnegative coordinates and `⟪x, x⟫ = 1` is a basis element. -/
 theorem exists_eq_basis_of_inner_self_eq_one {x : H} (hx : ∀ α, 0 ≤ P.basis.repr x α)
     (h : P.inner x x = 1) : ∃ α, x = P.basis α :=

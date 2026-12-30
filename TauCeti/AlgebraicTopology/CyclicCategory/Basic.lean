@@ -13,10 +13,8 @@ public import Mathlib.Data.ZMod.Defs
 public import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.Data.ZMod.Basic
 import TauCeti.Algebra.AddConstMap
-import TauCeti.Data.Int.DivMod
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
@@ -140,9 +138,9 @@ lemma comp_apply (f : a ⟶ b) (g : b ⟶ c) (x : ℤ) :
 
 /-- A morphism `[m] ⟶ [n]` is determined by its values at `0, …, m`. -/
 lemma hom_ext_of_le {f g : a ⟶ b} (h : ∀ r : ℕ, r ≤ a.len → f r = g r) : f = g := by
-  ext x
-  obtain ⟨r, hr, q, rfl⟩ := Int.exists_lt_eq_add_mul a.len.succ_pos x
-  rw [mul_comm, Nat.cast_succ, map_add_mul_len, map_add_mul_len, h r (Nat.le_of_lt_succ hr)]
+  refine AddConstMapClass.eq_of_eqOn_Ico (a := (a.len : ℤ) + 1) (by omega) 0 fun x ⟨h₀, h₁⟩ ↦ ?_
+  lift x to ℕ using h₀
+  exact h x (by omega)
 
 /-- The map `ℤ →+c[m + 1, n + 1] ℤ` underlying `ofFin m n g`: it sends `r + q (m + 1)` to
 `g r + q (n + 1)` for `0 ≤ r ≤ m`. -/
@@ -155,40 +153,14 @@ private lemma ofFinFun_of_lt (m n : ℕ) (g : Fin (m + 1) → ℤ) {r : ℤ} (h0
   rw [ofFinFun, AddConstMap.coe_replaceConsts]
   exact AddConstMap.extendFin_of_lt _ g h0 (by exact_mod_cast h1)
 
-/-- For `0 ≤ r ≤ m`, the element `r` of `Fin (m + 1)` has value `r`. -/
-private lemma val_ofNat_toNat {m : ℕ} {r : ℤ} (h0 : 0 ≤ r) (h1 : r < (m : ℤ) + 1) :
-    ((Fin.ofNat (m + 1) r.toNat : ℕ) : ℤ) = r := by
-  rw [Fin.val_ofNat, Nat.mod_eq_of_lt (by omega)]
-  omega
-
 /-- The morphism `[m] ⟶ [n]` determined by a monotone map `g : Fin (m + 1) → ℤ` with
 `g m ≤ g 0 + (n + 1)`: it sends `r + q (m + 1)` to `g r + q (n + 1)` for `0 ≤ r ≤ m`. -/
 def ofFin (m n : ℕ) (g : Fin (m + 1) → ℤ) (hg : Monotone g)
     (hlast : g (Fin.last m) ≤ g 0 + ((n : ℤ) + 1)) : mk m ⟶ mk n where
   toAddConstMap := ofFinFun m n g
   monotone := by
-    -- An `AddConstMap` is monotone once it is monotone on one period `[0, m + 1]`, where
-    -- `ofFinFun m n g` takes the values `g 0, …, g m` and then `g 0 + (n + 1)`.
-    refine (AddConstMapClass.monotone_iff_Icc (by positivity) 0).2
-      fun x ⟨hx0, hx1⟩ y ⟨hy0, hy1⟩ hxy ↦ ?_
-    simp only [zero_add] at hx1 hy1
-    have hval0 : ofFinFun m n g 0 = g 0 := by
-      rw [ofFinFun_of_lt _ _ _ le_rfl (by positivity)]
-      congr
-    rcases hy1.lt_or_eq with hy | rfl
-    · rw [ofFinFun_of_lt _ _ _ hx0 (by omega), ofFinFun_of_lt _ _ _ hy0 hy]
-      apply hg
-      have := val_ofNat_toNat hx0 (by omega : x < (m : ℤ) + 1)
-      have := val_ofNat_toNat hy0 hy
-      rw [Fin.le_def]
-      omega
-    · have hlast' := AddConstMapClass.map_add_const (ofFinFun m n g) 0
-      rw [zero_add, hval0] at hlast'
-      rw [hlast']
-      rcases hx1.lt_or_eq with hx | rfl
-      · rw [ofFinFun_of_lt _ _ _ hx0 hx]
-        exact (hg (Fin.le_last _)).trans hlast
-      · rw [hlast']
+    rw [ofFinFun, AddConstMap.coe_replaceConsts]
+    exact AddConstMap.monotone_extendFin hg fun i ↦ (hg i.le_last).trans hlast
 
 private lemma ofFin_apply_eq (m n : ℕ) (g : Fin (m + 1) → ℤ) (hg : Monotone g)
     (hlast : g (Fin.last m) ≤ g 0 + ((n : ℤ) + 1)) (x : ℤ) :
@@ -616,6 +588,14 @@ functorially in the functor (identities and compositions are preserved on the no
 abbrev whiskering (D : Type*) [Category D] :
     (C ⥤ D) ⥤ ConnesCyclicObject C ⥤ ConnesCyclicObject D :=
   Functor.whiskeringRight _ _ _
+
+variable (C) in
+/-- Restriction along `Δ ⥤ Λ` is restriction along `Λ_∞ ⥤ Λ` followed by restriction along
+`Δ ⥤ Λ_∞`. -/
+lemma toSimplicial_eq : toSimplicial C =
+    (Functor.whiskeringLeft _ _ C).obj ParacyclicCategory.toCyclic.op ⋙
+      (Functor.whiskeringLeft _ _ C).obj ParacyclicCategory.fromSimplex.op :=
+  rfl
 
 /-- Restriction to simplicial objects commutes with postcomposition. -/
 lemma toSimplicial_comp_whiskering {D : Type*} [Category D] (F : C ⥤ D) :

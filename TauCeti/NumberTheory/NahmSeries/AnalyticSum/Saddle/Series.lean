@@ -32,22 +32,26 @@ with `w i = ζ ^ k i x i ^ (1 / m)`. Here `ψ_{w,ζ}(v / t, t ^ 2)` stands for i
 
 The definition is motivated by Laplace's method for the Nahm sum at `q = ζ exp (-t ^ 2 / m)` as
 `t → 0⁺`. Heuristically, the indices in the residue class of `k` modulo `m` contribute a Gaussian in
-the rescaled index `v` times this series. That relation to the Nahm sum is not proved here.
+the rescaled index `v` times this series. The terms of the Nahm sum are expressed exactly through
+the function `TauCeti.nahmSaddleRemainder` in `TauCeti.nahmSummand_mul_pow_eq`
+(`TauCeti.NumberTheory.NahmSeries.AnalyticSum.Saddle.Summand`). If `ζ` is a primitive `m`-th root of
+unity, this series is the asymptotic expansion of that function
+(`TauCeti.NumberTheory.NahmSeries.AnalyticSum.Saddle.Remainder`). The resulting expansion of the sum
+of the terms in a residue class is `TauCeti.isBigO_exp_neg_mul_tsum_nahmSummand_sub`
+(`TauCeti.NumberTheory.NahmSeries.AnalyticSum.RadialExpansion`).
 
 The series is defined as a formal power series in `t` whose coefficients are polynomials in `v`. The
 polynomial `P_{k,p}` has total degree at most `3 p` and the parity of `p`, and `P_{k,0} = 1`. By
 parity the formal Gaussian functional vanishes on `P_{k,p}` for odd `p`, so that only integral
 powers of `ε = t ^ 2` remain after integration against a Gaussian.
 
-The file `TauCeti.NumberTheory.NahmSeries.AnalyticSum.Saddle.Remainder` proves that the series is
-the asymptotic expansion of the function `TauCeti.nahmSaddleRemainder`, which is defined by the
-formula above. It does not prove an expansion of the terms of the Nahm sum.
-
 ## Main definitions
 
 * `TauCeti.nahmSaddleRoot A m ζ k`: the vector `w`.
 * `TauCeti.nahmSaddleExponent D m ζ k`: the formal exponent.
 * `TauCeti.nahmSaddleSeries D m ζ k`: the formal series `∑ p, P_{k,p} t ^ p`.
+* `TauCeti.nahmSaddleGaussianSeries D m ζ k`: the series `I_k(ε) = ∑ p, ⟨P_{k,2p}⟩ ε ^ p` of the
+  Gaussian means of the coefficients of the even powers of `t`.
 
 ## Main results
 
@@ -56,8 +60,10 @@ formula above. It does not prove an expansion of the terms of the Nahm sum.
 * `TauCeti.aeval_neg_X_coeff_nahmSaddleSeries`: `P_{k,p}(-v) = (-1) ^ p P_{k,p}(v)`.
 * `TauCeti.formalGaussian_coeff_nahmSaddleSeries_of_odd`: the formal Gaussian functional vanishes on
   `P_{k,p}` for odd `p`.
-* `TauCeti.nahmSaddleExponent_mod`, `TauCeti.nahmSaddleSeries_mod`: the exponent and the series
-  depend only on `k` modulo `m`.
+* `TauCeti.constantCoeff_nahmSaddleGaussianSeries`: `I_k` has constant term `1`.
+* `TauCeti.nahmSaddleExponent_mod`, `TauCeti.nahmSaddleSeries_mod`,
+  `TauCeti.nahmSaddleGaussianSeries_mod`: the exponent and the two series depend only on `k` modulo
+  `m`.
 
 ## References
 
@@ -256,5 +262,38 @@ variable {m ζ} in
 theorem nahmSaddleSeries_mod (hζ : ζ ^ m = 1) :
     nahmSaddleSeries D m ζ (fun i ↦ k i % m) = nahmSaddleSeries D m ζ k := by
   rw [nahmSaddleSeries_def, nahmSaddleSeries_def, nahmSaddleExponent_mod D k hζ]
+
+/-! ### Gaussian means of the coefficients -/
+
+variable [DecidableEq ι]
+
+/-- The power series `I_k(ε) = ∑ p, ⟨P_{k,2p}⟩ ε ^ p`, where `∑ p, P_{k,p}(v) t ^ p` is the saddle
+series `TauCeti.nahmSaddleSeries` and `⟨P⟩` is the mean of `P(v)` for the Gaussian weight
+`exp (-vᵀHv / (2m))`, with `H` the Hessian at the positive solution. The mean is taken as a value of
+the formal Gaussian functional, whose covariance matrix is `(H / m)⁻¹`. -/
+noncomputable def nahmSaddleGaussianSeries : ℂ⟦X⟧ :=
+  .mk fun p ↦ (((m : ℝ)⁻¹ • nahmHessian D.A (nahmSolution D.A))⁻¹.map Complex.ofReal).formalGaussian
+    (PowerSeries.coeff (2 * p) (nahmSaddleSeries D m ζ k))
+
+theorem coeff_nahmSaddleGaussianSeries (p : ℕ) :
+    PowerSeries.coeff p (nahmSaddleGaussianSeries D m ζ k) =
+      (((m : ℝ)⁻¹ • nahmHessian D.A (nahmSolution D.A))⁻¹.map Complex.ofReal).formalGaussian
+        (PowerSeries.coeff (2 * p) (nahmSaddleSeries D m ζ k)) :=
+  PowerSeries.coeff_mk ..
+
+/-- The series `I_k` has constant term `1`. -/
+@[simp]
+theorem constantCoeff_nahmSaddleGaussianSeries :
+    PowerSeries.constantCoeff (nahmSaddleGaussianSeries D m ζ k) = 1 := by
+  rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, coeff_nahmSaddleGaussianSeries, mul_zero,
+    PowerSeries.coeff_zero_eq_constantCoeff_apply, constantCoeff_nahmSaddleSeries,
+    Matrix.formalGaussian_one]
+
+variable {m ζ} in
+/-- The series `I_k` depends only on `k` modulo `m`. -/
+theorem nahmSaddleGaussianSeries_mod (hζ : ζ ^ m = 1) :
+    nahmSaddleGaussianSeries D m ζ (fun i ↦ k i % m) = nahmSaddleGaussianSeries D m ζ k := by
+  ext p
+  simp only [coeff_nahmSaddleGaussianSeries, nahmSaddleSeries_mod D k hζ]
 
 end TauCeti

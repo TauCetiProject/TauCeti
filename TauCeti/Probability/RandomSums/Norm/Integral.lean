@@ -40,9 +40,11 @@ has integral zero by convention, and deleting an entry does not increase the ran
 
 * `MeasureTheory.Measure.lawNorm_setIntegral_le_lintegral_lawNorm`: for a σ-finite law invariant
   under negation, `‖∑ᵢ zᵢ • ∫_{sᵢ} fᵢ dμ‖_{Lᵖ} ≤ ∫ ‖∑ᵢ zᵢ • fᵢ(t)‖_{Lᵖ} dμ(t)`.
-* `MeasureTheory.Measure.lawNorm_integral_smul_le_mul_lintegral_lawNorm`: for a field-symmetric
-  probability law and weights with `‖φᵢ‖ ≤ M`,
-  `‖∑ᵢ zᵢ • ∫ φᵢ • fᵢ dμ‖_{Lᵖ} ≤ M ∫ ‖∑ᵢ zᵢ • fᵢ(t)‖_{Lᵖ} dμ(t)`, by the contraction principle.
+* `MeasureTheory.Measure.lawNorm_integral_smul_le_lintegral_mul_lawNorm`: for a field-symmetric
+  probability law and weights with a common majorant `‖φᵢ(t)‖ ≤ M(t)`,
+  `‖∑ᵢ zᵢ • ∫ φᵢ • fᵢ dμ‖_{Lᵖ} ≤ ∫ M(t) ‖∑ᵢ zᵢ • fᵢ(t)‖_{Lᵖ} dμ(t)`, by the contraction principle.
+* `MeasureTheory.Measure.lawNorm_integral_smul_le_mul_lintegral_lawNorm`: the case of a constant
+  majorant `M`.
 -/
 
 public section
@@ -117,6 +119,26 @@ theorem lawNorm_setIntegral_le_lintegral_lawNorm [ν.IsNegInvariant] (hp : 1 ≤
   exact lawNorm_indicator_le hp {i | t ∈ r i} fun i ↦ f i t
 
 omit [SigmaFinite ν] in
+/-- **Random sums of integrals against dominated weights.** For finitely many functions `fᵢ` on an
+arbitrary measure space, weights `φᵢ` with a common majorant `‖φᵢ(t)‖ ≤ M(t) < ∞` almost
+everywhere, a field-symmetric probability law of the coefficients and `1 ≤ p ≤ ∞`, the random norm
+of the tuple of integrals `∫ φᵢ • fᵢ dμ` is at most the integral of `M(t)` times the random norm of
+the tuple of values `fᵢ(t)`. None of the functions need be measurable, and the products need not be
+integrable. -/
+theorem lawNorm_integral_smul_le_lintegral_mul_lawNorm [IsProbabilityMeasure ν]
+    (hν : TauCeti.SymmetricLaw 𝕜 id ν) (hp : 1 ≤ p) (f : ι → Ω → E) {φ : ι → Ω → 𝕜} {M : Ω → ℝ≥0}
+    (hφ : ∀ i, ∀ᵐ t ∂μ, ‖φ i t‖ ≤ M t) :
+    ν.lawNorm p (fun i ↦ ∫ t, φ i t • f i t ∂μ) ≤ ∫⁻ t, M t * ν.lawNorm p (fun i ↦ f i t) ∂μ := by
+  have := hν.isNegInvariant
+  have h := lawNorm_setIntegral_le_lintegral_lawNorm (ν := ν) (μ := μ) hp
+    (fun i t ↦ φ i t • f i t) fun _ ↦ nullMeasurableSet_univ
+  simp only [setIntegral_univ] at h
+  -- The contraction principle removes the weights at almost every point.
+  refine h.trans (lintegral_mono_ae ?_)
+  filter_upwards [ae_all_iff.2 hφ] with t ht
+    using lawNorm_smul_le_of_forall_norm_le hν hp ht fun i ↦ f i t
+
+omit [SigmaFinite ν] in
 /-- **Random sums of integrals against bounded weights.** For finitely many functions `fᵢ` on an
 arbitrary measure space, weights `φᵢ` with `‖φᵢ‖ ≤ M` almost everywhere, a field-symmetric
 probability law of the coefficients and `1 ≤ p ≤ ∞`, the random norm of the tuple of integrals
@@ -127,15 +149,7 @@ theorem lawNorm_integral_smul_le_mul_lintegral_lawNorm [IsProbabilityMeasure ν]
     (hν : TauCeti.SymmetricLaw 𝕜 id ν) (hp : 1 ≤ p) (f : ι → Ω → E) {φ : ι → Ω → 𝕜} {M : ℝ≥0}
     (hφ : ∀ i, ∀ᵐ t ∂μ, ‖φ i t‖ ≤ M) :
     ν.lawNorm p (fun i ↦ ∫ t, φ i t • f i t ∂μ) ≤ M * ∫⁻ t, ν.lawNorm p (fun i ↦ f i t) ∂μ := by
-  have := hν.isNegInvariant
-  have h := lawNorm_setIntegral_le_lintegral_lawNorm (ν := ν) (μ := μ) hp
-    (fun i t ↦ φ i t • f i t) fun _ ↦ nullMeasurableSet_univ
-  simp only [setIntegral_univ] at h
-  refine h.trans ?_
   rw [← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
-  -- The contraction principle removes the weights at almost every point.
-  refine lintegral_mono_ae ?_
-  filter_upwards [ae_all_iff.2 hφ] with t ht
-    using lawNorm_smul_le_of_forall_norm_le hν hp ht fun i ↦ f i t
+  exact lawNorm_integral_smul_le_lintegral_mul_lawNorm hν hp f hφ
 
 end MeasureTheory.Measure

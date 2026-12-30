@@ -184,24 +184,9 @@ theorem halfRemoveKer_eq_adjoin_halfReverse_qCommString
     halfRemoveKer χ hχ i = Algebra.adjoin K {x : H | ∃ j, i ≠ j ∧
       ∃ r < D.serreLength i j, halfReverse χ hχ
         (qCommString (q ^ D.symmetrizer i) (D.cartan i j) (θ i) (θ j) r) = x} := by
-  have hmem (j) (hj : i ≠ j) (r) (hr : r < D.serreLength i j) :
-      x_[i, j, r] ∈ halfRemoveRightKer χ hχ i :=
-    qCommString_mem_halfRemoveRightKer hj (quantumFactorial_ne_zero_of_le hr.le (hfac j hj))
-  refine le_antisymm (fun x hx => ?_) (Algebra.adjoin_le ?_)
-  · rw [← halfReverse_mem_halfRemoveRightKer_iff,
-      halfRemoveRightKer_eq_adjoin_qCommString hfac] at hx
-    rw [← halfReverse_halfReverse χ hχ x]
-    generalize halfReverse χ hχ x = z at hx ⊢
-    induction hx using Algebra.adjoin_induction with
-    | mem y hy =>
-      obtain ⟨j, hj, r, hr, rfl⟩ := hy
-      exact Algebra.subset_adjoin ⟨j, hj, r, hr, rfl⟩
-    | algebraMap c =>
-      rw [Algebra.algebraMap_eq_smul_one, map_smul, halfReverse_one]
-      exact Subalgebra.smul_mem _ (one_mem _) c
-    | add y z _ _ hy hz => rw [map_add]; exact add_mem hy hz
-    | mul y z _ _ hy hz => rw [halfReverse_mul]; exact mul_mem hz hy
-  · rintro _ ⟨j, hj, r, hr, rfl⟩
-    exact halfReverse_mem_halfRemoveKer_iff.2 (hmem j hj r hr)
+  ext x
+  rw [← halfReverse_mem_halfRemoveRightKer_iff, halfRemoveRightKer_eq_adjoin_qCommString hfac,
+    ← halfReverse_mem_adjoin_image_iff, halfReverse_halfReverse]
+  simp only [LinearEquiv.image_eq_preimage_symm, Set.preimage_ofPred_eq, LinearEquiv.eq_symm_apply]
 
 end TauCeti

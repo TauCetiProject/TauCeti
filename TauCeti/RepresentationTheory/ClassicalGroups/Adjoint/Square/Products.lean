@@ -8,7 +8,7 @@ module
 public import TauCeti.RepresentationTheory.ClassicalGroups.Adjoint.Basic
 public import TauCeti.Algebra.Lie.SpecialLinear.SymmetricProduct
 public import Mathlib.RepresentationTheory.Intertwining
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjAct
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Conj.Act
 
 /-!
 # The alternating and symmetric product intertwiners for the adjoint square of SLₙ

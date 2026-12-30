@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.Matroid.CharacteristicPolynomial.Basic
 public import TauCeti.Combinatorics.Matroid.Flat.Interval
 import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.Combinatorics.Matroid.CharacteristicPolynomial.Flats
+import TauCeti.Combinatorics.Matroid.Rank.ENat
 
 /-!
 # Uniqueness of matroid Kazhdan–Lusztig polynomials
@@ -71,8 +72,7 @@ theorem isKL_iff : IsKL P ↔
   · intro h
     refine ⟨?_, fun hM ↦ (h _ hM).2.1, fun hM ↦ (h _ hM).2.2⟩
     intro M hM hr
-    rw [eRank_eq_zero_iff, eq_loopyOn_iff_loops, loops_eq_empty] at hr
-    obtain rfl := ground_eq_empty_iff.mp hr.1.symm
+    obtain rfl := eRank_eq_zero_iff_eq_emptyOn.1 hr
     exact (h _ hM).1 (eRank_emptyOn _)
 
 /-- On a finite loopless matroid the difference between the reflection and the family

@@ -48,10 +48,10 @@ that of `V[1/p]`, which is not an `ℓ`-th power, for a prime `ℓ`
 (`ValuationSubring.valuation_away_eq_one`).
 Adjoining an `ℓ`-th root of either keeps the p-rank
 (`TauCeti.IsPValuation.of_comap_eq_of_pow_eq`), so there are p-adic closures `M₁` containing an
-`ℓ`-th root of `y` and `M₂` containing one of `π y`. A `K`-algebra map `M₁ → M₂` would put an
-`ℓ`-th root of `π` into `M₂`, whose value would lie strictly between `|π|` and `1`. But `|π|`
-stays the largest value below `1` in an extension of the same p-rank
-(`TauCeti.IsPValuation.valuation_le_valuation_algebraMap_of_comap_eq`).
+`ℓ`-th root of `y` and `M₂` containing one of `π y`. An `ℓ`-th root of `y` in `M₂` would put an
+`ℓ`-th root of `π` into `M₂`, which is impossible in an extension of the same p-rank
+(`TauCeti.IsPValuation.pow_ne_algebraMap_of_forall_valuation_le`). So `M₂` contains no `ℓ`-th root
+of `y`, and there is no `K`-algebra map `M₁ → M₂`.
 
 ## Main results
 
@@ -69,6 +69,8 @@ stays the largest value below `1` in an extension of the same p-rank
 * `TauCeti.IsPValuation.exists_isPadicallyClosed_mem_of_pow_eq`: for a prime `ℓ` and `x ∈ K`
   whose image in the coarse value group is not an `ℓ`-th power, some p-adic closure of `(K, V)`
   inside `Ω` contains any given `ℓ`-th root of `x`.
+* `TauCeti.IsPValuation.exists_isPadicallyClosed_forall_pow_ne`: for the same `ℓ` and `x`, some
+  p-adic closure of `(K, V)` inside `Ω` contains no `ℓ`-th root of `x`.
 * `TauCeti.IsPValuation.exists_isPadicallyClosed_isEmpty_algHom`: if the value group of `V` is not
   a `ℤ`-group, there are two p-adic closures of `(K, V)` with no `K`-algebra map between them.
 * `TauCeti.IsPValuation.isPresburgerGroup_iff_forall_exists_algEquiv_comap_eq`: **uniqueness of
@@ -384,8 +386,7 @@ theorem IsPValuation.exists_isPadicallyClosed_mem_of_pow_eq (hV : IsPValuation p
   have hint : IsIntegral K β := ⟨X ^ ℓ - C x, monic_X_pow_sub_C x hℓ.ne_zero, by simp [hβ]⟩
   have : FiniteDimensional K K⟮β⟯ := adjoin.finiteDimensional hint
   have hF : finrank K K⟮β⟯ ≤ ℓ :=
-    (TauCeti.IntermediateField.finrank_adjoin_simple_le_natDegree (X_pow_sub_C_ne_zero hℓ.pos x)
-      (by simp [hβ])).trans_eq (natDegree_X_pow_sub_C x)
+    TauCeti.IntermediateField.finrank_adjoin_simple_le_of_pow_eq hℓ.ne_zero hβ
   -- Prolong `V` to `K⟮β⟯ = K(β)`; the prolongation keeps the p-rank.
   obtain ⟨WF, hWF⟩ := V.exists_comap_eq (algebraMap K K⟮β⟯)
   have hβF : algebraMap K K⟮β⟯ x = ⟨β, mem_adjoin_simple_self K β⟩ ^ ℓ := Subtype.ext (by simp [hβ])
@@ -403,6 +404,32 @@ theorem IsPValuation.exists_isPadicallyClosed_mem_of_pow_eq (hV : IsPValuation p
       = (W.comap (algebraMap K⟮β⟯ M)).comap (algebraMap K K⟮β⟯) := rfl
     _ = V := by rw [hWM, hWF]
 
+/-- Let `ℓ` be a prime and `x ∈ K` an element whose image in the coarse value group of `V` is not an
+`ℓ`-th power. Then some p-adic closure of `(K, V)` inside `Ω` contains no `ℓ`-th root of `x`: one
+containing an `ℓ`-th root of `π x`, where `π ∈ K` has the largest value below `1`. -/
+theorem IsPValuation.exists_isPadicallyClosed_forall_pow_ne (hV : IsPValuation p d V) {ℓ : ℕ}
+    (hℓ : ℓ.Prime) {x : K} (hx : ∀ c : K, (V.away p).valuation c ^ ℓ ≠ (V.away p).valuation x)
+    (Ω : Type v) [Field Ω] [Algebra K Ω] [IsAlgClosed Ω] :
+    ∃ (M : IntermediateField K Ω) (W : ValuationSubring M), Algebra.IsAlgebraic K M ∧
+      W.comap (algebraMap K M) = V ∧ IsPadicallyClosed p d W ∧
+      ∀ z : M, z ^ ℓ ≠ algebraMap K M x := by
+  have := hV.charZero
+  have hx0 : x ≠ 0 := fun h ↦ hx 0 (by simp [h, hℓ.ne_zero])
+  -- The image of `π x` is not an `ℓ`-th power either, since `π` is a unit of `V[1/p]`.
+  obtain ⟨π, -, hπ1, hπmax⟩ := hV.exists_valuation_lt_one_forall_le
+  have hπaway : (V.away p).valuation π = 1 :=
+    V.valuation_away_eq_one (by exact_mod_cast hV.prime.ne_zero) hπ1.le
+      (by simpa using hπmax p hV.valuation_natCast_lt_one)
+  obtain ⟨β, hβ⟩ := IsAlgClosed.exists_pow_nat_eq (algebraMap K Ω (π * x)) hℓ.pos
+  obtain ⟨M, W, hM, hWV, hW, hβM⟩ := hV.exists_isPadicallyClosed_mem_of_pow_eq hℓ (x := π * x)
+    (fun c ↦ by rw [map_mul, hπaway, one_mul]; exact hx c) hβ
+  refine ⟨M, W, hM, hWV, hW, fun z hz ↦ ?_⟩
+  -- The quotient of the `ℓ`-th root `β` of `π x` by an `ℓ`-th root `z` of `x` is one of `π`.
+  have hβ' : (⟨β, hβM⟩ : M) ^ ℓ = algebraMap K M (π * x) := Subtype.ext (by simp [hβ])
+  refine hV.pow_ne_algebraMap_of_forall_valuation_le hW.isPValuation hWV hπ1 hπmax hℓ.one_lt
+    (⟨β, hβM⟩ / z) ?_
+  rw [div_pow, hz, hβ', map_mul, mul_div_cancel_right₀ _ (by simpa using hx0)]
+
 /-- **Non-isomorphic p-adic closures** (Prestel–Roquette, Theorem 3.2). Let `V` be a p-valuation of
 p-rank `d` whose value group is not a `ℤ`-group, and `Ω` an algebraically closed field containing
 `K`. Then `(K, V)` has two p-adic closures `M₁` and `M₂` inside `Ω` with no `K`-algebra map
@@ -414,45 +441,15 @@ theorem IsPValuation.exists_isPadicallyClosed_isEmpty_algHom (hV : IsPValuation 
       Algebra.IsAlgebraic K M₁ ∧ W₁.comap (algebraMap K M₁) = V ∧ IsPadicallyClosed p d W₁ ∧
       Algebra.IsAlgebraic K M₂ ∧ W₂.comap (algebraMap K M₂) = V ∧ IsPadicallyClosed p d W₂ ∧
       IsEmpty (M₁ →ₐ[K] M₂) := by
-  -- Some `y ∈ K` has image in the coarse value group that is not an `ℓ`-th power, for a prime
-  -- `ℓ`, and so has `π y`, since `π` is a unit of `V[1/p]`.
+  -- Some `y ∈ K` has image in the coarse value group that is not an `ℓ`-th power, for a prime `ℓ`.
   obtain ⟨ℓ, hℓ, y, hy⟩ := hV.exists_prime_forall_valuation_away_pow_ne hΓ
-  have hy0 : y ≠ 0 := fun h ↦ hy 0 (by simp [h, hℓ.ne_zero])
-  obtain ⟨π, hπ0, hπ1, hπmax⟩ := hV.exists_valuation_lt_one_forall_le
-  have hπaway : (V.away p).valuation π = 1 := by
-    have := hV.charZero
-    exact V.valuation_away_eq_one (by exact_mod_cast hV.prime.ne_zero) hπ1.le
-      (by simpa using hπmax p hV.valuation_natCast_lt_one)
-  have hπy (c : K) : (V.away p).valuation c ^ ℓ ≠ (V.away p).valuation (π * y) := by
-    rw [map_mul, hπaway, one_mul]
-    exact hy c
-  -- `M₁` contains an `ℓ`-th root `β₁` of `y`, and `M₂` one `β₂` of `π y`.
-  obtain ⟨β₁, hβ₁⟩ := IsAlgClosed.exists_pow_nat_eq (algebraMap K Ω y) hℓ.pos
-  obtain ⟨β₂, hβ₂⟩ := IsAlgClosed.exists_pow_nat_eq (algebraMap K Ω (π * y)) hℓ.pos
-  obtain ⟨M₁, W₁, h₁alg, h₁V, h₁, hβ₁M⟩ := hV.exists_isPadicallyClosed_mem_of_pow_eq hℓ hy hβ₁
-  obtain ⟨M₂, W₂, h₂alg, h₂V, h₂, hβ₂M⟩ := hV.exists_isPadicallyClosed_mem_of_pow_eq hℓ hπy hβ₂
-  refine ⟨M₁, M₂, W₁, W₂, h₁alg, h₁V, h₁, h₂alg, h₂V, h₂, ⟨fun φ ↦ ?_⟩⟩
-  -- Then `z = β₂ / φ β₁ ∈ M₂` is an `ℓ`-th root of `π`.
-  have hφβ₁ : φ ⟨β₁, hβ₁M⟩ ^ ℓ = algebraMap K M₂ y := by
-    rw [← map_pow, show (⟨β₁, hβ₁M⟩ : M₁) ^ ℓ = algebraMap K M₁ y from Subtype.ext (by simp [hβ₁]),
-      φ.commutes]
-  have hβ₂' : (⟨β₂, hβ₂M⟩ : M₂) ^ ℓ = algebraMap K M₂ (π * y) := Subtype.ext (by simp [hβ₂])
-  set z := (⟨β₂, hβ₂M⟩ : M₂) / φ ⟨β₁, hβ₁M⟩
-  have hz : z ^ ℓ = algebraMap K M₂ π := by
-    rw [div_pow, hβ₂', hφβ₁, map_mul, mul_div_assoc, div_self (by simpa using hy0), mul_one]
-  -- Its value lies strictly between `|π|` and `1`, which is impossible.
-  have hle := ValuationSubring.valuation_algebraMap_le_iff h₂V
-  have hπW : W₂.valuation (algebraMap K M₂ π) < 1 := by
-    simpa only [not_le, map_one, Valuation.map_one] using (hle 1 π).not.mpr hπ1.not_ge
-  have hzℓ : W₂.valuation z ^ ℓ = W₂.valuation (algebraMap K M₂ π) := by rw [← map_pow, hz]
-  have hz0 : 0 < W₂.valuation z :=
-    (Valuation.pos_iff _).mpr fun h ↦ hπ0 <| (algebraMap K M₂).injective <| by
-      rw [map_zero, ← hz, h, zero_pow hℓ.ne_zero]
-  have hz1 : W₂.valuation z < 1 :=
-    (pow_lt_one_iff_of_nonneg zero_le hℓ.ne_zero).mp (hzℓ ▸ hπW)
-  have hmax := hV.valuation_le_valuation_algebraMap_of_comap_eq h₂.isPValuation h₂V hπmax hz1
-  rw [← hzℓ] at hmax
-  exact (pow_lt_self_of_lt_one₀ hz0 hz1 hℓ.one_lt).not_ge hmax
+  -- `M₁` contains an `ℓ`-th root `β` of `y`, and `M₂` contains none.
+  obtain ⟨β, hβ⟩ := IsAlgClosed.exists_pow_nat_eq (algebraMap K Ω y) hℓ.pos
+  obtain ⟨M₁, W₁, h₁alg, h₁V, h₁, hβM⟩ := hV.exists_isPadicallyClosed_mem_of_pow_eq hℓ hy hβ
+  obtain ⟨M₂, W₂, h₂alg, h₂V, h₂, hM₂⟩ := hV.exists_isPadicallyClosed_forall_pow_ne hℓ hy Ω
+  refine ⟨M₁, M₂, W₁, W₂, h₁alg, h₁V, h₁, h₂alg, h₂V, h₂, ⟨fun φ ↦ hM₂ (φ ⟨β, hβM⟩) ?_⟩⟩
+  rw [← map_pow, show (⟨β, hβM⟩ : M₁) ^ ℓ = algebraMap K M₁ y from Subtype.ext (by simp [hβ]),
+    φ.commutes]
 
 /-- **Uniqueness of p-adic closures characterizes `ℤ`-groups** (Prestel–Roquette, Theorem 3.2). Let
 `V` be a p-valuation of p-rank `d`, and `Ω` an algebraically closed field containing `K`. Then the

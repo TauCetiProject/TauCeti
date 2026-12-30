@@ -33,6 +33,8 @@ conjugate; Plancherel in the form above is Parseval for `conj f`, whose `L²` no
 * `TauCeti.SU2.integral_matrixElement_mul_conj`: Schur orthogonality of the matrix elements.
 * `TauCeti.SU2.integral_normSq_apply_zero_zero_pow`: the Haar moments `∫ |g₀₀|^{2n} = (n + 1)⁻¹`.
 * `TauCeti.SU2.hasSum_plancherel`: the Plancherel formula on `SU(2)` in matrix elements.
+* `TauCeti.SU2.ae_eq_zero_of_forall_integral_mul_conj_matrixElement_eq_zero`: an `L²` function
+  orthogonal to every matrix element vanishes almost everywhere.
 
 ## References
 
@@ -60,10 +62,9 @@ integrable for every measure that is finite on compact sets, such as the normali
 theorem integrable_matrixElement_mul_conj (d d' : ℕ) (i k : Fin (d + 1))
     (i' k' : Fin (d' + 1)) (μ : Measure SU2) [IsFiniteMeasureOnCompacts μ] :
     Integrable (fun g ↦ matrixElement d i k g * conj (matrixElement d' i' k' g)) μ := by
-  have hc : Continuous fun g ↦ matrixElement d i k g * conj (matrixElement d' i' k' g) := by
-    simp only [matrixElement_eq_conj_matrixCoeff, Complex.conj_conj]
-    exact (Complex.continuous_conj.comp (ContinuousMap.continuous _)).mul
-      (ContinuousMap.continuous _)
+  have hc : Continuous fun g ↦ matrixElement d i k g * conj (matrixElement d' i' k' g) :=
+    (continuous_matrixElement d i k).mul
+      (Complex.continuous_conj.comp (continuous_matrixElement d' i' k'))
   exact hc.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
 
 /-- **Schur orthogonality of the matrix elements of `SU(2)`.** For the normalized Haar measure,
@@ -154,6 +155,20 @@ theorem hasSum_plancherel (f : SU2 → ℂ) (hf : MemLp f 2 (haarProb SU2)) :
     funext ⟨d, i, k⟩
     rfl
   · simp
+
+/-- **Completeness of the matrix elements.** A function in `L²(SU(2))` whose integrals against
+every conjugate matrix element `conj D^j_{m'm}` vanish is zero almost everywhere. -/
+theorem ae_eq_zero_of_forall_integral_mul_conj_matrixElement_eq_zero {f : SU2 → ℂ}
+    (hf : MemLp f 2 (haarProb SU2))
+    (h : ∀ (d : ℕ) (i k : Fin (d + 1)),
+      ∫ g, f g * conj (matrixElement d i k g) ∂haarProb SU2 = 0) :
+    f =ᵐ[haarProb SU2] 0 := by
+  have h0 : ∫ g, ‖f g‖ ^ 2 ∂haarProb SU2 = 0 :=
+    (hasSum_plancherel f hf).unique (by simp [h])
+  rw [integral_eq_zero_iff_of_nonneg (fun g ↦ by positivity)
+    (hf.integrable_norm_pow two_ne_zero)] at h0
+  filter_upwards [h0] with g hg
+  simpa using hg
 
 end SU2
 
