@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.LinearAlgebra.SymmetricPower.Basis
 public import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.Polynomial
 import TauCeti.Algebra.MvPolynomial.Monomial
+import TauCeti.LinearAlgebra.SymmetricPower.Coordinates
 import TauCeti.Topology.Algebra.MvPolynomial.LinearSubst
 
 /-!
@@ -109,9 +110,11 @@ theorem toMatrix_symPowerRep_map {R : Type*} [CommRing R] {S : Type*} [CommRing 
         (symPowerRep S n d (GeneralLinearGroup.map f g)) =
       (LinearMap.toMatrix ((Pi.basisFun R (Fin n)).symmetricPower d)
         ((Pi.basisFun R (Fin n)).symmetricPower d) (symPowerRep R n d g)).map f := by
-  ext s t
-  rw [map_apply, toMatrix_symPowerRep_apply, toMatrix_symPowerRep_apply, ← coeff_map,
-    map_polynomialAction, map_monomial, f.map_one, GeneralLinearGroup.val_map_apply]
+  rw [Representation.symmetricPower_apply, Representation.symmetricPower_apply]
+  symm
+  apply f.map_linearMap_toMatrix_symmetricPower_map
+  simp only [stdRep_apply, LinearMap.toMatrix_eq_toMatrix', Matrix.toMatrix'_mulVecLin,
+    GeneralLinearGroup.val_map_apply]
 
 /-- **The matrix of a symmetric power is continuous.** Over a topological semiring, the matrix of
 `g ∈ GL_n(R)` acting on `Symᵈ(Rⁿ)`, in the basis of pure symmetric tensors of standard basis
