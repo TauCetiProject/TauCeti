@@ -138,7 +138,7 @@ theorem grading_op_apply (x : E) : P.grading (P.op x) = -P.op (P.grading x) := b
   rw [CStarModuleGrading.mem_odd_operatorGrading_iff.1 P.op_mem_odd, neg_neg]
 
 /-- The graded commutator of a cycle, with the grading automorphism on the other factor. -/
-theorem op_mul_rep_grading_sub_mem (a : A) :
+theorem op_mul_rep_sub_mem' (a : A) :
     P.op * P.rep (α a) - P.rep a * P.op ∈ compactOperator B E E := by
   simpa using P.op_mul_rep_sub_mem (α a)
 
@@ -157,7 +157,7 @@ theorem rep_mul_op_mul_self_sub_one_mem (a : A) :
     P.rep a * (P.op * P.op - 1) ∈ compactOperator B E E := by
   have h := sub_mem (sub_mem (P.op_mul_self_sub_one_mul_rep_mem a)
     (comp_mem_compactOperator_left P.op (P.op_mul_rep_sub_mem a)))
-      (comp_mem_compactOperator_right (P.op_mul_rep_grading_sub_mem a) P.op)
+      (comp_mem_compactOperator_right (P.op_mul_rep_sub_mem' a) P.op)
   convert h using 1
   simp only [← mul_def]
   noncomm_ring
