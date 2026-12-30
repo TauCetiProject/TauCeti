@@ -147,7 +147,7 @@ theorem detLineSign_sobolevCanonicalDetLineOrientation_of_forall_bijective
     (hD₁e.sobolevCanonicalDetLineOrientation A B hJ hJ' hD₁J hD hsub hk h).detLineSign = 1 := by
   refine IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_of_forall_bijective
     (E := A.sobolevSpace s) (F := B.sobolevSpace t) _ _ _ fun r hr ↦ ?_
-  obtain ⟨hDr, hDre⟩ := hD₁e.exists_isSectionElliptic_add_smul_sub hD hsub hk r
+  obtain ⟨hDr, hDre⟩ := hD₁e.exists_isSectionElliptic_add_smul_sub hsub hk r
   rw [← A.sobolevDifferentialOperatorCLM_add_smul_sub B r hD₁ hD hDr h.le h.le h.le]
   exact (hDre.bijective_sobolevDifferentialOperatorCLM_iff A B h).2 (hb r hr)
 
@@ -161,7 +161,7 @@ theorem detLineSign_sobolevCanonicalDetLineOrientation_of_forall_injective
     (hD₁e.sobolevCanonicalDetLineOrientation A B hJ hJ' hD₁J hD hsub hk h).detLineSign = 1 := by
   refine hD₁e.detLineSign_sobolevCanonicalDetLineOrientation_of_forall_bijective A B hJ hJ' hD₁J hD
     hsub hk h fun r hr ↦ ?_
-  obtain ⟨hDr, hDre⟩ := hD₁e.exists_isSectionElliptic_add_smul_sub hD hsub hk r
+  obtain ⟨hDr, hDre⟩ := hD₁e.exists_isSectionElliptic_add_smul_sub hsub hk r
   have := (hDre.isFredholm_sobolevDifferentialOperatorCLM A B h).finite_coker
   refine (hDre.bijective_sobolevDifferentialOperatorCLM_iff A B h).1 <|
     ContinuousLinearMap.bijective_of_injective_of_index_eq_zero _

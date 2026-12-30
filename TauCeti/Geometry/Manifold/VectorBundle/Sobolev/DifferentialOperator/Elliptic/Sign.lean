@@ -30,7 +30,7 @@ together with `J` and `J'`, the *canonical sign* of `D`
   conjugate `D` to `D'` extend to isomorphisms of Sobolev spaces for any partitions. Canonical
   orientations correspond along them, since the isomorphisms carry some complex-linear reference
   operator for `D` to the given one for `D'`. For the identity isomorphisms this is independence of
-  the partitions.
+  the partitions and of `D₁`.
 * *Independence of the order.* For `t ≤ t'` the inclusions `H^(t' + m) ⊆ H^(t + m)` and
   `H^t' ⊆ H^t` identify the kernels and cokernels of every operator `D₁ + r (D - D₁)` by elliptic
   regularity, and so identify the canonical orientations.
@@ -240,7 +240,7 @@ private theorem exists_isSectionElliptic_conj
     rw [← sub_sub_cancel D D₂]
     exact sub_mem hD (differentialOperators_mono hk'.le hsub₂)
   refine ⟨D₂, hD₂m, ?_, (isComplexLinearMap_iff_apply _ _ _).2 fun u ↦ e'.injective ?_, hsub₂, he₂⟩
-  · obtain ⟨_, h₂⟩ := hD₁e.exists_isSectionElliptic_add_smul_sub hD₂m hsub₁ (max_lt hk hk') 1
+  · obtain ⟨_, h₂⟩ := hD₁e.exists_isSectionElliptic_add_smul_sub hsub₁ (max_lt hk hk') 1
     convert h₂ using 2
     rw [one_smul, add_sub_cancel]
   · rw [← he₂, heJ, (isComplexLinearMap_iff_apply _ _ _).1 hD₁'K, he₂, heJ']
@@ -285,7 +285,7 @@ private theorem detLineSign_sobolevCanonicalDetLineOrientation_eq_of_le {s' t' :
         r • (A.sobolevDifferentialOperatorCLM B hD h.le -
           A.sobolevDifferentialOperatorCLM B hD₁ h.le)) u = B.inclusion htt' y) :
       ∃ u', A.inclusion hss' u' = u := by
-    obtain ⟨hDr, hDre⟩ := hD₁e.exists_isSectionElliptic_add_smul_sub hD hsub hk r
+    obtain ⟨hDr, hDre⟩ := hD₁e.exists_isSectionElliptic_add_smul_sub hsub hk r
     rw [← A.sobolevDifferentialOperatorCLM_add_smul_sub B r hD₁ hD hDr h.le h.le h.le] at hu
     obtain ⟨u', hu', -⟩ := hDre.exists_inclusion_eq_and_sobolevDifferentialOperatorCLM_eq A B h.le
       htt' h' hss' hu
@@ -334,7 +334,7 @@ theorem detLineSign_sobolevCanonicalDetLineOrientation :
 on smooth sections. -/
 theorem canonicalSign_eq_zero_iff :
     hD₁e.canonicalSign hJ hJ' hD₁J hD hsub hk = 0 ↔ ¬ Function.Bijective D := by
-  obtain ⟨hD₁₀, hDe⟩ := hD₁e.exists_isSectionElliptic_add_smul_sub hD hsub hk 1
+  obtain ⟨hD₁₀, hDe⟩ := hD₁e.exists_isSectionElliptic_add_smul_sub hsub hk 1
   have hDe' : IsSectionElliptic ⟨D, hD⟩ := by
     convert hDe using 2
     rw [one_smul, add_sub_cancel]
@@ -376,16 +376,9 @@ theorem canonicalSign_congr {D₂ : Cₛ^∞⟮I₀; F, V⟯ →ₗ[ℝ] Cₛ^�
     (hD₂e : IsSectionElliptic ⟨D₂, hD₂⟩) (hD₂J : IsComplexLinearMap J J' D₂) {k' : ℕ}
     (hsub' : D - D₂ ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; G, W⟯ k')
     (hk' : k' < m) :
-    hD₁e.canonicalSign hJ hJ' hD₁J hD hsub hk = hD₂e.canonicalSign hJ hJ' hD₂J hD hsub' hk' := by
-  obtain ⟨_, ⟨A⟩⟩ := exists_squareChartPartition (I := I₀) (F := F →L[ℝ] ℝ)
-    (V := fun x ↦ V x →L[ℝ] DensityBundle I₀ M x)
-  obtain ⟨_, ⟨B⟩⟩ := exists_squareChartPartition (I := I₀) (F := G →L[ℝ] ℝ)
-    (V := fun x ↦ W x →L[ℝ] DensityBundle I₀ M x)
-  rw [← hD₁e.detLineSign_sobolevCanonicalDetLineOrientation A B hJ hJ' hD₁J hD hsub hk
-      (zero_add (m : ℝ)),
-    ← hD₂e.detLineSign_sobolevCanonicalDetLineOrientation A B hJ hJ' hD₂J hD hsub' hk'
-      (zero_add (m : ℝ)),
-    hD₁e.sobolevCanonicalDetLineOrientation_congr A B hJ hJ' hD₁J hD hsub hk _ hD₂e hD₂J hsub' hk']
+    hD₁e.canonicalSign hJ hJ' hD₁J hD hsub hk = hD₂e.canonicalSign hJ hJ' hD₂J hD hsub' hk' :=
+  hD₂e.canonicalSign_eq_of_conj hJ hJ' hD₂J hD hsub' hk' hD₁e hJ hJ' hD₁J hD hsub hk
+    (.refl _ _) (.refl _ _) (fun _ ↦ rfl) (fun _ ↦ rfl) fun _ ↦ rfl
 
 end IsSectionElliptic
 
