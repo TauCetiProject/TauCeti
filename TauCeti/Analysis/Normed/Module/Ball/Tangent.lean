@@ -16,7 +16,7 @@ import Mathlib.Topology.MetricSpace.HausdorffDistance
 Let `Z` be an open set in a proper strictly convex space, for instance a Euclidean space. Not every
 boundary point of `Z` lies on the sphere of a ball inside `Z`, but such points are dense in the
 boundary: near every boundary point there is a point `p ∉ Z` and a closed ball which has `p` on its
-sphere and lies in `Z` except for `p` (`IsOpen.exists_closedBall_diff_singleton_subset`). To find
+sphere and lies in `Z` except for `p` (`IsOpen.exists_closedBall_sdiff_singleton_subset`). To find
 it, take the largest open ball inside `Z` about a point of `Z` near the given boundary point, and
 halve its radius while keeping a point `p` where it touches the complement. This is how continuation
 across level sets of a distance function gives unique continuation on connected open sets.
@@ -30,7 +30,7 @@ open scoped Topology
 /-- **An internally tangent ball.** Let `q` be a boundary point of an open set `Z` in a proper
 strictly convex space. Every neighbourhood of `q` contains a point `p ∉ Z` with a closed ball,
 centred at some `m ≠ p` and with `p` on its sphere, which lies in `Z` except for `p`. -/
-theorem IsOpen.exists_closedBall_diff_singleton_subset {E : Type*} [NormedAddCommGroup E]
+theorem IsOpen.exists_closedBall_sdiff_singleton_subset {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [StrictConvexSpace ℝ E] [ProperSpace E] {Z U : Set E} (hZ : IsOpen Z) {q : E}
     (hq : q ∈ closure Z) (hqZ : q ∉ Z) (hU : U ∈ 𝓝 q) :
     ∃ p ∈ U, p ∉ Z ∧ ∃ m ≠ p, closedBall m (dist p m) \ {p} ⊆ Z := by

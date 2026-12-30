@@ -11,7 +11,7 @@ import Mathlib.Analysis.InnerProductSpace.EuclideanDist
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Normed.Module.Ball.Tangent
 import TauCeti.Analysis.PDE.DiracType.Carleman
-import TauCeti.MeasureTheory.Function.L2Space.ExpWeightVanishing
+import TauCeti.MeasureTheory.Function.L2Space.ExpWeight.Vanishing
 
 /-!
 # Weak unique continuation for operators of Dirac type
@@ -29,12 +29,12 @@ continuous
 ## The proof
 
 The local statement is continuation across a level set
-(`TauCeti.IsCliffordFrameOn.eventuallyEq_zero_of_level`): if `h` is `C²` near `p` with `dh ≠ 0` at
-`p` and `u` vanishes near every other point `x` close to `p` with `h x ≤ h p`, then `u` vanishes
-near `p`. Cut `u` off near `p` and apply the Carleman estimate with weight `exp (R (h - a)²)`, for a
-level `a` slightly above `h p`. The error made by the cutoff lives on a compact set where `h > h p`.
-There the weight is no larger than near `p`, so the factor `R` in the estimate gives the claim as
-`R → ∞`.
+(`TauCeti.IsCliffordFrameOn.eventuallyEq_zero_of_forall_le_eventuallyEq_zero`): if `h` is `C²` near
+`p` with `dh ≠ 0` at `p` and `u` vanishes near every other point `x` close to `p` with `h x ≤ h p`,
+then `u` vanishes near `p`. Cut `u` off near `p` and apply the Carleman estimate with weight
+`exp (R (h - a)²)`, for a level `a` slightly above `h p`. The error made by the cutoff lives on a
+compact set where `h > h p`. There the weight is no larger than near `p`, so the factor `R` in the
+estimate gives the claim as `R → ∞`.
 
 For the global statement, use linear coordinates to measure distances in a Euclidean norm, and
 suppose that the open set where `u` vanishes locally has a boundary point in `U`. Then some ball
@@ -44,7 +44,8 @@ applies with `h` the squared distance to its centre.
 
 ## Main results
 
-* `TauCeti.IsCliffordFrameOn.eventuallyEq_zero_of_level`: continuation across a level set.
+* `TauCeti.IsCliffordFrameOn.eventuallyEq_zero_of_forall_le_eventuallyEq_zero`: continuation across
+  a level set.
 * `TauCeti.IsCliffordFrameOn.eqOn_zero_of_isPreconnected_of_eventuallyEq_zero`: weak unique
   continuation for the differential inequality.
 * `TauCeti.IsCliffordFrameOn.eqOn_zero_of_frameDiffOperator_add_eq_zero_of_eventuallyEq_zero`: weak
@@ -159,7 +160,8 @@ private theorem eventuallyEq_zero_of_bump_estimate [MeasurableSpace E] [BorelSpa
   · nlinarith [abs_lt.1 (show |h x - h p| < δ from hx.2)]
 
 /-- Continuation across a level set, with all hypotheses on a fixed ball. -/
-private theorem IsCliffordFrameOn.eventuallyEq_zero_of_level_ball {p : E} {r : ℝ} (hr : 0 < r)
+private theorem IsCliffordFrameOn.eventuallyEq_zero_of_forall_le_eventuallyEq_zero_ball {p : E}
+    {r : ℝ} (hr : 0 < r)
     (H : IsCliffordFrameOn c e (ball p r)) (hc : ∀ i, ContDiffOn ℝ 1 (c i) (ball p r))
     (he : ∀ i, ContDiffOn ℝ 1 (e i) (ball p r)) {h : E → ℝ} (hh : ContDiff ℝ 2 h)
     (hdh : ∀ x ∈ ball p r, fderiv ℝ h x ≠ 0) {u : E → F} (hu : ContDiffOn ℝ 1 u (ball p r))
@@ -200,10 +202,11 @@ private theorem IsCliffordFrameOn.eventuallyEq_zero_of_level_ball {p : E} {r : �
 Clifford relations near `p`, let `u` be `C¹` near `p` with `‖P u‖ ≤ L ‖u‖`, and let `h` be `C²` near
 `p` with nonzero derivative at `p`. If `u` vanishes near every `x ≠ p` close to `p` with
 `h x ≤ h p`, then `u` vanishes near `p`. -/
-theorem IsCliffordFrameOn.eventuallyEq_zero_of_level (H : IsCliffordFrameOn c e U) {p : E}
-    (hU : U ∈ 𝓝 p) (hc : ∀ i, ContDiffAt ℝ 1 (c i) p) (he : ∀ i, ContDiffAt ℝ 1 (e i) p) {h : E → ℝ}
-    (hh : ContDiffAt ℝ 2 h p) (hdh : fderiv ℝ h p ≠ 0) {u : E → F} (hu : ContDiffAt ℝ 1 u p)
-    {L : ℝ} (hL : ∀ᶠ x in 𝓝 p, ‖frameDiffOperator c e u x‖ ≤ L * ‖u x‖)
+theorem IsCliffordFrameOn.eventuallyEq_zero_of_forall_le_eventuallyEq_zero
+    (H : IsCliffordFrameOn c e U) {p : E} (hU : U ∈ 𝓝 p) (hc : ∀ i, ContDiffAt ℝ 1 (c i) p)
+    (he : ∀ i, ContDiffAt ℝ 1 (e i) p) {h : E → ℝ} (hh : ContDiffAt ℝ 2 h p)
+    (hdh : fderiv ℝ h p ≠ 0) {u : E → F} (hu : ContDiffAt ℝ 1 u p) {L : ℝ}
+    (hL : ∀ᶠ x in 𝓝 p, ‖frameDiffOperator c e u x‖ ≤ L * ‖u x‖)
     (hlevel : ∀ᶠ x in 𝓝 p, x ≠ p → h x ≤ h p → u =ᶠ[𝓝 x] 0) : u =ᶠ[𝓝 p] 0 := by
   obtain ⟨h', hh', -, hhh'⟩ := hh.exists_contDiff_eventuallyEq_of_finiteDimensional 2
   have hd : ∀ᶠ x in 𝓝 p, fderiv ℝ h' x ≠ 0 :=
@@ -213,7 +216,7 @@ theorem IsCliffordFrameOn.eventuallyEq_zero_of_level (H : IsCliffordFrameOn c e 
     (eventually_all.2 fun i ↦ (he i).eventually (by simp)).and <| hd.and <|
     (hu.eventually (by simp)).and <| hL.and <| hlevel.and hhh'
   choose! hxU hcx hex hdx hux hLx hlevx hhx using hball
-  refine (H.mono hxU).eventuallyEq_zero_of_level_ball hr
+  refine (H.mono hxU).eventuallyEq_zero_of_forall_le_eventuallyEq_zero_ball hr
     (fun i x hx ↦ (hcx x hx i).contDiffWithinAt) (fun i x hx ↦ (hex x hx i).contDiffWithinAt) hh'
     hdx (fun x hx ↦ (hux x hx).contDiffWithinAt) hLx fun x hx hxp hle ↦ hlevx x hx hxp ?_
   rwa [hhx x hx, hhh'.eq_of_nhds] at hle
@@ -243,13 +246,13 @@ theorem IsCliffordFrameOn.eqOn_zero_of_isPreconnected_of_eventuallyEq_zero
   -- In Euclidean coordinates, a ball in `Z` which is tangent to the complement at `φ.symm p ∈ U`.
   let φ := toEuclidean (E := E)
   obtain ⟨p, hpU, hpZ, m, hmp, hball⟩ := (hZ.preimage
-    φ.symm.continuous).exists_closedBall_diff_singleton_subset (q := φ q) (U := φ.symm ⁻¹' U)
+    φ.symm.continuous).exists_closedBall_sdiff_singleton_subset (q := φ q) (U := φ.symm ⁻¹' U)
     (by simpa [← φ.symm.preimage_closure] using hqc) (by simpa using hqZ)
     ((hU.preimage φ.symm.continuous).mem_nhds (by simpa using hqU))
   obtain ⟨L, hLp⟩ := hL _ hpU
   have hUp := hU.mem_nhds hpU
-  refine hpZ (H.eventuallyEq_zero_of_level hUp (fun i ↦ (hc i).contDiffAt hUp)
-    (fun i ↦ (he i).contDiffAt hUp) (h := fun x ↦ ‖φ x - m‖ ^ 2)
+  refine hpZ (H.eventuallyEq_zero_of_forall_le_eventuallyEq_zero hUp
+    (fun i ↦ (hc i).contDiffAt hUp) (fun i ↦ (he i).contDiffAt hUp) (h := fun x ↦ ‖φ x - m‖ ^ 2)
     ((φ.contDiff.sub contDiff_const).norm_sq ℝ).contDiffAt (fun h0 ↦ ?_) (hu.contDiffAt hUp) hLp
     (.of_forall fun x hxp hx ↦ ?_))
   · -- The derivative of `‖φ x - m‖ ^ 2` in the radial direction is not zero.

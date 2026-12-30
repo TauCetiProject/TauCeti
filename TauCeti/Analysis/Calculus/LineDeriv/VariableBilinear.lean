@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Analysis.Calculus.BumpFunction.DerivativeApproximation
+import TauCeti.Analysis.Calculus.ContDiff.FDeriv.Apply
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.MeasureTheory.Integral.Bochner.Convergence.Bilinear
 import TauCeti.Topology.Algebra.Support
@@ -68,11 +69,6 @@ private theorem integrable_clm_apply_apply_fderiv_of_hasCompactSupport
     continuous_const)).integrable_of_hasCompactSupport
     (.intro hkc.isCompact fun x hx ↦ by simp [fderiv_of_notMem_tsupport ℝ hx])
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-private theorem continuous_fderiv_apply_const {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
-    {f : E → G} (hf : ContDiff ℝ 1 f) (r : E) : Continuous fun x ↦ fderiv ℝ f x r :=
-  (hf.continuous_fderiv one_ne_zero).clm_apply continuous_const
-
 /-- The identity `integral_bilinear_fderiv_sub_swap` for maps of class `C²`. -/
 private theorem integral_bilinear_fderiv_sub_swap_of_contDiff_two {B : E → F →L[ℝ] F →L[ℝ] W}
     (hB : ContDiff ℝ 1 B) {v : E → F} (hv : ContDiff ℝ 2 v) (hvc : HasCompactSupport v)
@@ -80,8 +76,7 @@ private theorem integral_bilinear_fderiv_sub_swap_of_contDiff_two {B : E → F �
     ∫ x, (B x (fderiv ℝ v x p) (fderiv ℝ v x q) - B x (fderiv ℝ v x q) (fderiv ℝ v x p)) ∂μ =
       ∫ x, (fderiv ℝ B x q (v x) (fderiv ℝ v x p) - fderiv ℝ B x p (v x) (fderiv ℝ v x q)) ∂μ := by
   have hv1 : ContDiff ℝ 1 v := hv.of_le (by norm_num)
-  have hdv (r : E) : ContDiff ℝ 1 fun x ↦ fderiv ℝ v x r :=
-    (hv.fderiv_right (m := 1) (by norm_num)).clm_apply contDiff_const
+  have hdv (r : E) : ContDiff ℝ 1 fun x ↦ fderiv ℝ v x r := hv.fderiv_apply_const (by norm_num) r
   have hf (r : E) : ContDiff ℝ 1 fun x ↦ B x (v x) (fderiv ℝ v x r) :=
     (hB.clm_apply hv1).clm_apply (hdv r)
   have hfc (r : E) : HasCompactSupport fun x ↦ B x (v x) (fderiv ℝ v x r) :=
@@ -107,8 +102,8 @@ private theorem integral_bilinear_fderiv_sub_swap_of_contDiff_two {B : E → F �
     simp only [hderiv, hsymm x]
     abel
   · exact (hint' hB.continuous (hdv p).continuous q).sub (hint' hB.continuous (hdv q).continuous p)
-  · exact (hint' (continuous_fderiv_apply_const hB q) hv.continuous p).sub
-      (hint' (continuous_fderiv_apply_const hB p) hv.continuous q)
+  · exact (hint' (hB.continuous_fderiv_apply_const one_ne_zero q) hv.continuous p).sub
+      (hint' (hB.continuous_fderiv_apply_const one_ne_zero p) hv.continuous q)
 
 variable [CompleteSpace F]
 
@@ -128,8 +123,9 @@ private theorem integral_bilinear_fderiv_sub_swap_of_contDiff {B : E → F →L[
     fun h ↦ hx ((hg n).2 h)
   have hz (r : E) (n : ℕ) (x) (hx : x ∉ K) : fderiv ℝ (g n) x r = 0 := by
     simp [fderiv_of_notMem_tsupport ℝ fun h ↦ hx ((hg n).2 h)]
-  have hc {k : E → F} (hk : ContDiff ℝ 1 k) := continuous_fderiv_apply_const hk
-  have hB' := continuous_fderiv_apply_const hB
+  have hc {k : E → F} (hk : ContDiff ℝ 1 k) :=
+    hk.continuous_fderiv_apply_const one_ne_zero
+  have hB' := hB.continuous_fderiv_apply_const one_ne_zero
   have hint {k : E → F} (hk : ContDiff ℝ 1 k) (hkc : HasCompactSupport k)
       {C : E → F →L[ℝ] F →L[ℝ] W} (hC : Continuous C) {f : E → F} (hf : Continuous f) :=
     integrable_clm_apply_apply_fderiv_of_hasCompactSupport (μ := μ) hC hf hk hkc
@@ -185,7 +181,7 @@ private theorem exists_norm_integral_bilinear_fderiv_const_le {B : E → F →L[
     ∃ C, ∀ v : E → F, ContDiff ℝ 1 v → tsupport v ⊆ K →
       ‖∫ x, B x (fderiv ℝ v x p) (fderiv ℝ v x q) ∂μ‖ ≤ C * ∫ x, ‖v x‖ * ‖fderiv ℝ v x‖ ∂μ := by
   choose C hC using fun r : E ↦ hK.exists_bound_of_continuousOn (f := fun x ↦ fderiv ℝ B x r)
-    (continuous_fderiv_apply_const hB r).continuousOn
+    (hB.continuous_fderiv_apply_const one_ne_zero r).continuousOn
   refine ⟨(C q * ‖p‖ + C p * ‖q‖) / 2, fun v hv hvK ↦ ?_⟩
   have hvc : HasCompactSupport v := hK.of_isClosed_subset (isClosed_tsupport v) hvK
   have hz (x) (hx : x ∉ K) : fderiv ℝ v x = 0 := fderiv_of_notMem_tsupport ℝ fun h ↦ hx (hvK h)
@@ -251,7 +247,7 @@ private theorem exists_norm_integral_bilinear_fderiv_le_of_skew_of_contDiff
     rw [Finset.sum_comm]
     simp only [mul_comm]
   have hint (k l) := integrable_clm_apply_apply_fderiv_of_hasCompactSupport (μ := μ)
-    (hBkl k l).continuous (continuous_fderiv_apply_const hv (b k)) hv
+    (hBkl k l).continuous (hv.continuous_fderiv_apply_const one_ne_zero (b k)) hv
     (hK.of_isClosed_subset (isClosed_tsupport v) hvK) (b l)
   have hJ : 0 ≤ ∫ x, ‖v x‖ * ‖fderiv ℝ v x‖ ∂μ := integral_nonneg fun x ↦ by positivity
   simp_rw [hexp]
