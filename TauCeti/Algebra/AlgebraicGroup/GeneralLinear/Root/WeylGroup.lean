@@ -47,6 +47,8 @@ as for `diagonalNormalizerPerm`, and transposition matrices correspond to root r
   from the diagonal normalizer quotient to the Weyl group of `diagonalRootDatum`.
 * `TauCeti.GeneralLinear.diagonalNormalizerQuotientMulEquivWeylGroup_smul_apply`: its action on
   the character lattice.
+* `TauCeti.GeneralLinear.diagonalWeylGroupMulEquivCoordinateWeylGroup_symm_swap`: a transposition of
+  coordinates corresponds to the reflection in the root of its two indices.
 * `TauCeti.GeneralLinear.diagonalNormalizerQuotientMulEquivWeylGroup_permutationGL_swap`: a
   transposition matrix maps to the corresponding root reflection.
 * `TauCeti.GeneralLinear.diagonalTorusWeylGroupMulEquivWeylGroup`: over a domain, the equivalence
@@ -315,7 +317,7 @@ theorem diagonalNormalizerQuotientMulEquivWeylGroup_indexEquiv_apply
 
 /-- The root-datum automorphism attached to a transposition of coordinates is the reflection in
 the corresponding diagonal root. -/
-private theorem diagonalWeylGroupMulEquivCoordinateWeylGroup_symm_swap
+theorem diagonalWeylGroupMulEquivCoordinateWeylGroup_symm_swap
     (i j : Fin n) (hij : i ≠ j) :
     (diagonalWeylGroupMulEquivCoordinateWeylGroup.{u} n).symm
         (SplitTorus.coordinatePermMulEquivWeylGroup

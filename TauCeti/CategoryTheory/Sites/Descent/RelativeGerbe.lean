@@ -11,6 +11,7 @@ public import TauCeti.CategoryTheory.Bicategory.Functor.Pi
 public import TauCeti.CategoryTheory.Bicategory.Functor.SingleObj
 public import TauCeti.CategoryTheory.Sites.Descent.Gerbe.LocalCovers
 public import TauCeti.CategoryTheory.Sites.Descent.IsGerbe
+public import TauCeti.CategoryTheory.Sites.Descent.LocalImage
 public import TauCeti.CategoryTheory.Sites.Descent.LocallyEssSurj
 public import TauCeti.CategoryTheory.Sites.Descent.TwoFiberProduct
 public import TauCeti.CategoryTheory.Sites.Descent.Yoneda
@@ -317,12 +318,7 @@ open TauCeti.Stack
 transformation is a relative gerbe. -/
 theorem isRelativeGerbe_twoFiberProduct_snd [α.IsRelativeGerbe J] :
     (twoFiberProduct.snd α β).IsRelativeGerbe J where
-  exists_covering_lift {U} y := by
-    obtain ⟨R, hR, h⟩ := IsLocallyEssSurj.exists_covering_lift (η := α) (J := J)
-      ((β.app (.mk (op U))).toFunctor.obj y)
-    refine ⟨R, hR, fun V f hf ↦ ?_⟩
-    obtain ⟨x, ⟨e⟩⟩ := h f hf
-    exact ⟨⟨x, _, e ≪≫ (β.naturalityObjIso f.op.toLoc y).symm⟩, ⟨Iso.refl _⟩⟩
+  toIsLocallyEssSurj := twoFiberProduct.isLocallyEssSurj_snd α β
   exists_covering_liftIso {U} P Q b := by
     -- Objects in this fibre are pairs with an isomorphism over the common target.
     change twoFiberProduct.Fiber α β (op U) at P Q

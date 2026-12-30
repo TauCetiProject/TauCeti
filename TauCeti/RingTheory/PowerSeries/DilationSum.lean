@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Rat
 public import Mathlib.NumberTheory.Divisors
 public import Mathlib.RingTheory.PowerSeries.Expand
 public import Mathlib.RingTheory.PowerSeries.PiTopology
+import TauCeti.NumberTheory.Divisors
 
 /-!
 # Dilation sums of power series
@@ -22,12 +23,17 @@ coefficientwise: `∑_{k ≥ 1} w(k) f(0)` need not.
 Dilation sums are the exponents in the symbolic method for unlabelled classes. *Pólya's exponent*
 `∑_{k ≥ 1} f(xᵏ)/k` (`PowerSeries.polyaExponent`) is the case `w(k) = 1/k`: the ordinary generating
 function of the multisets of a class `A` with finite sizes and no object of size `0` is
-`exp (∑_{k ≥ 1} A(xᵏ)/k)` (`TauCeti.CombinatorialClass.ogf_mset`).
+`exp (∑_{k ≥ 1} A(xᵏ)/k)` (`TauCeti.CombinatorialClass.ogf_mset`). The *signed exponent*
+`∑_{k ≥ 1} (-1)^{k-1} f(xᵏ)/k` (`PowerSeries.signedPolyaExponent`) plays the same role for the
+finite sets of objects (`TauCeti.CombinatorialClass.ogf_pset`). The two exponents differ by the
+dilation `x ↦ x²` of Pólya's exponent.
 
 ## Main definitions
 
 * `PowerSeries.dilationSum w f`: the dilation sum `∑_{k ≥ 1} w(k) f(xᵏ)`, constant term dropped.
 * `PowerSeries.polyaExponent f`: Pólya's exponent `∑_{k ≥ 1} f(xᵏ)/k` over a `ℚ`-algebra.
+* `PowerSeries.signedPolyaExponent f`: the signed exponent `∑_{k ≥ 1} (-1)^{k-1} f(xᵏ)/k` over a
+  `ℚ`-algebra.
 
 ## Main results
 
@@ -35,12 +41,18 @@ function of the multisets of a class `A` with finite sizes and no object of size
 * `PowerSeries.coeff_polyaExponent_eq_inv_smul_sum_divisors`: the coefficient of `xⁿ` in Pólya's
   exponent is `(1/n) ∑_{d ∣ n} d [xᵈ] f`.
 * `PowerSeries.dilationSum_add`, `PowerSeries.dilationSum_smul`, `PowerSeries.polyaExponent_add`,
-  `PowerSeries.polyaExponent_smul`: dilation sums are linear in the series.
+  `PowerSeries.polyaExponent_smul`, `PowerSeries.signedPolyaExponent_add`,
+  `PowerSeries.signedPolyaExponent_smul`: dilation sums are linear in the series.
+* `PowerSeries.expand_dilationSum`: the substitution `x ↦ xᵖ` in a dilation sum moves the weight of
+  `k` to `p k`.
+* `PowerSeries.signedPolyaExponent_add_expand_two_polyaExponent`: Pólya's exponent of `f` is the
+  signed exponent of `f` plus Pólya's exponent of `f` at `x²`.
 * `PowerSeries.hasSum_dilationSum`: over a commutative ring, the dilation sum is the
   coefficientwise sum of the series `w(k) (f - f(0))(xᵏ)` over `k : ℕ+`, with `f(xᵏ)` written as
   Mathlib's `PowerSeries.expand`.
-* `PowerSeries.map_dilationSum`, `PowerSeries.map_polyaExponent`: dilation sums commute with ring
-  homomorphisms of the coefficients.
+* `PowerSeries.map_dilationSum`, `PowerSeries.map_polyaExponent`,
+  `PowerSeries.map_signedPolyaExponent`: dilation sums commute with ring homomorphisms of the
+  coefficients.
 
 ## References
 
@@ -127,12 +139,36 @@ theorem map_dilationSum (φ : R →+* S) (w : ℕ → R) (f : R⟦X⟧) :
 
 end Semiring
 
+/-- Over an algebra `R` over a commutative semiring `K`, a dilation sum with weights in `K`, which
+are central in `R`, commutes with scalar multiplication of the series by elements of `R`. -/
+theorem dilationSum_algebraMap_smul {K R : Type*} [CommSemiring K] [Semiring R] [Algebra K R]
+    (w : ℕ → K) (c : R) (f : R⟦X⟧) :
+    dilationSum (fun k ↦ algebraMap K R (w k)) (c • f) =
+      c • dilationSum (fun k ↦ algebraMap K R (w k)) f := by
+  ext n
+  simp [mul_sum, Algebra.left_comm]
+
 /-- Over a commutative semiring, a dilation sum commutes with scalar multiplication of the
 series. -/
 theorem dilationSum_smul {R : Type*} [CommSemiring R] (w : ℕ → R) (c : R) (f : R⟦X⟧) :
     dilationSum w (c • f) = c • dilationSum w f := by
+  simpa using dilationSum_algebraMap_smul w c f
+
+/-- **Dilating a dilation sum.** Over a commutative ring, substituting `xᵖ` for `x` in a dilation
+sum gives the dilation sum whose weight at a multiple `k` of `p` is `w (k / p)`, and whose other
+weights are `0`. -/
+theorem expand_dilationSum {R : Type*} [CommRing R] (p : ℕ) (hp : p ≠ 0) (w : ℕ → R)
+    (f : R⟦X⟧) :
+    expand p hp (dilationSum w f) =
+      dilationSum (fun k ↦ if p ∣ k then w (k / p) else 0) f := by
   ext n
-  simp [mul_sum, mul_left_comm]
+  simp only [coeff_expand, coeff_dilationSum, ite_mul, zero_mul, ← sum_filter]
+  split_ifs with h
+  · rw [Nat.sum_divisors_filter_dvd h]
+    exact sum_congr rfl fun k _ ↦ by
+      rw [Nat.mul_div_cancel_left k (Nat.pos_of_ne_zero hp), Nat.div_div_eq_div_mul]
+  · exact (sum_eq_zero fun k hk ↦
+      absurd ((mem_filter.1 hk).2.trans (Nat.dvd_of_mem_divisors (mem_filter.1 hk).1)) h).symm
 
 /-- **Dilation sums as sums of dilations.** Over a commutative ring, the dilation sum with weights
 `w` is the coefficientwise sum of the series `w(k) (f - f(0))(xᵏ)` over `k : ℕ+`. -/
@@ -240,17 +276,106 @@ theorem polyaExponent_add (f g : R⟦X⟧) :
 central. -/
 theorem polyaExponent_smul (c : R) (f : R⟦X⟧) :
     polyaExponent (c • f) = c • polyaExponent f := by
-  ext n
-  simp [mul_sum, Algebra.left_comm]
+  rw [polyaExponent_def, polyaExponent_def, dilationSum_algebraMap_smul]
 
 /-- A ring homomorphism of `ℚ`-algebras commutes with Pólya's exponent. -/
 @[simp]
 theorem map_polyaExponent (φ : R →+* S) (f : R⟦X⟧) :
     map φ (polyaExponent f) = polyaExponent (map φ f) := by
-  rw [polyaExponent_def, polyaExponent_def, map_dilationSum]
+  simp only [polyaExponent_def, map_dilationSum, RingHom.map_rat_algebraMap]
+
+/-! ### The signed exponent -/
+
+/-- The **signed exponent** `∑_{k ≥ 1} (-1)^{k-1} f(xᵏ)/k` of a power series over a `ℚ`-algebra,
+with the constant coefficient of `f` discarded: the dilation sum with weights `(-1)^{k-1}/k`,
+written `(-1)^{k+1}/k` to avoid the subtraction. -/
+noncomputable def signedPolyaExponent (f : R⟦X⟧) : R⟦X⟧ :=
+  dilationSum (fun k ↦ algebraMap ℚ R ((-1) ^ (k + 1) / k)) f
+
+/-- The signed exponent is the dilation sum with weights `(-1)^{k-1}/k`. -/
+theorem signedPolyaExponent_def (f : R⟦X⟧) :
+    signedPolyaExponent f = dilationSum (fun k ↦ algebraMap ℚ R ((-1) ^ (k + 1) / k)) f := by
+  rw [signedPolyaExponent]
+
+/-- The coefficient of `xⁿ` in the signed exponent is `∑_{k ∣ n} (-1)^{k-1} [x^{n/k}] f / k`. -/
+@[simp]
+theorem coeff_signedPolyaExponent (f : R⟦X⟧) (n : ℕ) :
+    coeff n (signedPolyaExponent f) =
+      ∑ k ∈ n.divisors, algebraMap ℚ R ((-1) ^ (k + 1) / k) * coeff (n / k) f := by
+  rw [signedPolyaExponent_def, coeff_dilationSum]
+
+/-- The signed exponent has constant coefficient `0`. -/
+@[simp]
+theorem constantCoeff_signedPolyaExponent (f : R⟦X⟧) :
+    constantCoeff (signedPolyaExponent f) = 0 := by
+  rw [signedPolyaExponent_def, constantCoeff_dilationSum]
+
+/-- The signed exponent does not depend on the constant coefficient of the series. -/
+@[simp]
+theorem signedPolyaExponent_add_C (f : R⟦X⟧) (c : R) :
+    signedPolyaExponent (f + C c) = signedPolyaExponent f := by
+  rw [signedPolyaExponent_def, signedPolyaExponent_def, dilationSum_add_C]
+
+/-- Adding `1` to the series does not change its signed exponent. -/
+@[simp]
+theorem signedPolyaExponent_add_one (f : R⟦X⟧) :
+    signedPolyaExponent (f + 1) = signedPolyaExponent f := by
+  rw [signedPolyaExponent_def, signedPolyaExponent_def, dilationSum_add_one]
+
+/-- The signed exponent of `0` is `0`. -/
+@[simp]
+theorem signedPolyaExponent_zero : signedPolyaExponent (0 : R⟦X⟧) = 0 := by
+  rw [signedPolyaExponent_def, dilationSum_zero]
+
+/-- The signed exponent of a constant series is `0`. -/
+@[simp]
+theorem signedPolyaExponent_C (c : R) : signedPolyaExponent (C c) = 0 := by
+  rw [signedPolyaExponent_def, dilationSum_C]
+
+/-- The signed exponent of `1` is `0`. -/
+@[simp]
+theorem signedPolyaExponent_one : signedPolyaExponent (1 : R⟦X⟧) = 0 := by
+  rw [signedPolyaExponent_def, dilationSum_one]
+
+/-- The signed exponent is additive in the series. -/
+theorem signedPolyaExponent_add (f g : R⟦X⟧) :
+    signedPolyaExponent (f + g) = signedPolyaExponent f + signedPolyaExponent g := by
+  simp only [signedPolyaExponent_def, dilationSum_add]
+
+/-- The signed exponent commutes with scalar multiplication of the series, the weights being
+central. -/
+theorem signedPolyaExponent_smul (c : R) (f : R⟦X⟧) :
+    signedPolyaExponent (c • f) = c • signedPolyaExponent f := by
+  rw [signedPolyaExponent_def, signedPolyaExponent_def, dilationSum_algebraMap_smul]
+
+/-- A ring homomorphism of `ℚ`-algebras commutes with the signed exponent. -/
+@[simp]
+theorem map_signedPolyaExponent (φ : R →+* S) (f : R⟦X⟧) :
+    map φ (signedPolyaExponent f) = signedPolyaExponent (map φ f) := by
+  simp only [signedPolyaExponent_def, map_dilationSum, RingHom.map_rat_algebraMap]
+
+/-- **The signed exponent and Pólya's exponent.** Over a commutative `ℚ`-algebra, Pólya's exponent
+of `f` is the signed exponent of `f` plus Pólya's exponent of `f` with `x²` substituted for `x`:
+the terms `f(xᵏ)/k` with `k` even have the wrong sign in the signed exponent, and twice their sum is
+`∑_{j ≥ 1} f(x^{2j})/j`. -/
+theorem signedPolyaExponent_add_expand_two_polyaExponent {R : Type*} [CommRing R] [Algebra ℚ R]
+    (f : R⟦X⟧) :
+    signedPolyaExponent f + expand 2 two_ne_zero (polyaExponent f) = polyaExponent f := by
+  ext n
+  rw [signedPolyaExponent_def, polyaExponent_def, expand_dilationSum, map_add]
+  simp only [coeff_dilationSum, ← sum_add_distrib, ← add_mul]
+  refine sum_congr rfl fun k hk ↦ ?_
   congr 1
-  funext k
-  exact congrArg (· (k : ℚ)⁻¹) (RingHom.ext_rat (φ.comp (algebraMap ℚ R)) (algebraMap ℚ S))
+  have hk0 : (k : ℚ) ≠ 0 := by exact_mod_cast (Nat.pos_of_mem_divisors hk).ne'
+  rcases Nat.even_or_odd' k with ⟨j, rfl | rfl⟩
+  · rw [ite_eq_left (dvd_mul_right 2 j), Nat.mul_div_cancel_left j two_pos, ← map_add]
+    congr 1
+    rw [pow_succ, pow_mul]
+    push_cast at hk0 ⊢
+    field_simp
+    norm_num
+  · rw [ite_eq_right (by omega), add_zero, show 2 * j + 1 + 1 = 2 * (j + 1) by ring, pow_mul]
+    simp
 
 end Rat
 

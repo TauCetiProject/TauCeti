@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.ArithmeticForm
+public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.ArithmeticForm.Basic
 public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Basic
 import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
 import TauCeti.NumberTheory.Modular.ConjugateTranslation

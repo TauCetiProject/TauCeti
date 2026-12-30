@@ -21,7 +21,7 @@ frequencies, with the coefficients rotated at opposite endpoints. Since `log n` 
 at least `1 / (n + 1)` from the logarithm of every other positive integer, the weighted Hilbert
 inequality bounds the off-diagonal by `3π ∑ (n + 1) |aₙ|²`, uniformly in `T`; in particular by
 `6π ∑ n |aₙ|²`. This is the mean value theorem of Montgomery and Vaughan, *Hilbert's inequality*
-(1974), Corollary 2.
+(1974), Corollary 3.
 
 ## Main results
 
@@ -35,7 +35,7 @@ inequality bounds the off-diagonal by `3π ∑ (n + 1) |aₙ|²`, uniformly in `
 ## References
 
 * H. L. Montgomery and R. C. Vaughan, *Hilbert's inequality*, J. London Math. Soc. (2) **8**
-  (1974), 73–82, Corollary 2 and §4.
+  (1974), 73–82, Corollary 3 and §4.
 -/
 
 public section
@@ -85,8 +85,8 @@ theorem ofReal_intervalIntegral_norm_sum_mul_natCast_cpow_sq (s : Finset ℕ) (h
 finite set `s` of positive indices and any real `T`, the integrated square of `∑ aₙ n^(-it)` over
 `[-T, T]` differs from `2T ∑ |aₙ|²` by at most `3π ∑ (n + 1) |aₙ|²`, a bound independent of `T`.
 
-This is Corollary 2 of H. L. Montgomery and R. C. Vaughan, *Hilbert's inequality*, J. London
-Math. Soc. (2) **8** (1974), 73–82, with the spacing `|log m - log n| ≥ 1 / (n + 1)`. -/
+This is Corollary 3 of H. L. Montgomery and R. C. Vaughan, *Hilbert's inequality*, J. London
+Math. Soc. (2) **8** (1974), 73–82, for finite sums and with an explicit constant. -/
 theorem abs_intervalIntegral_norm_sum_mul_natCast_cpow_sq_sub_le (s : Finset ℕ) (h₀ : 0 ∉ s)
     (a : ℕ → ℂ) (T : ℝ) :
     |(∫ t in -T..T, ‖∑ n ∈ s, a n * (n : ℂ) ^ (-(t : ℂ) * I)‖ ^ 2) -

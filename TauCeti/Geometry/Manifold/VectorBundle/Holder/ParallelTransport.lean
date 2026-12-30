@@ -12,7 +12,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.FiberNorm
 import TauCeti.Analysis.Holder.OpenSet.Zero
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.Geometry.Manifold.Riemannian.ShortCurve
-import TauCeti.Topology.MetricSpace.Holder
+import TauCeti.Topology.MetricSpace.Holder.BoundedIncrement
 import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 
 /-!
@@ -358,26 +358,16 @@ theorem exists_forall_holderOnWith_coord_of_hasParallelIncrementLE {α : ℝ≥0
         HolderOnWith (C * (κ + B)) α (A.coord i u) (A.image i) := by
   obtain ⟨C, hC⟩ := A.exists_forall_norm_coord_sub_le_of_hasParallelIncrementLE cov
   obtain ⟨δ₁, hδ₁, h⟩ := hC δ hδ
-  -- At small scales the parallel increments control the chart increments, and at large scales the
-  -- bound `B` suffices.
-  lift δ₁ to ℝ≥0 using hδ₁.le
-  set r := min δ₁ 1
-  have hr : 0 < r := lt_min (mod_cast hδ₁) one_pos
-  refine ⟨C + 2 * r ^ (-(α : ℝ)), fun u κ B hu i hB ↦ (HolderOnWith.of_dist_lt_of_dist_le
-    (K := C * (κ + B)) (D := 2 * B) hr (fun y hy z hz hyz ↦ ?_) fun y hy z hz ↦ ?_).mono_const ?_⟩
-  · have hpow := Real.self_le_rpow_of_le_one dist_nonneg
-      (hyz.le.trans (NNReal.coe_le_coe.2 (min_le_right _ _))) (NNReal.coe_le_one.2 hα)
-    rw [dist_eq_norm]
-    refine (h α hα u κ κ.coe_nonneg hu i y hy z hz
-      (hyz.le.trans (NNReal.coe_le_coe.2 (min_le_left _ _)))).trans ?_
-    push_cast
-    rw [mul_assoc, add_mul, mul_comm (B : ℝ)]
-    have := hB y hy
-    gcongr
+  refine ⟨C + 2 * (min δ₁ 1).toNNReal ^ (-(α : ℝ)), fun u κ B hu i hB ↦
+    (HolderOnWith.of_dist_le_add_mul_of_dist_le (K := C * κ) (L := C * B) (D := 2 * B) hα hδ₁
+      (fun y hy z hz hyz ↦ ?_) fun y hy z hz ↦ ?_).mono_const ?_⟩
   · rw [dist_eq_norm]
-    push_cast
-    exact (norm_sub_le _ _).trans (by linarith [hB y hy, hB z hz])
-  · rw [add_mul, mul_right_comm]
+    calc _ ≤ C * (κ * dist y z ^ (α : ℝ) + dist y z * ‖A.coord i u y‖) :=
+          h α hα u κ κ.coe_nonneg hu i y hy z hz hyz
+      _ ≤ C * (κ * dist y z ^ (α : ℝ) + dist y z * B) := by gcongr; exact hB y hy
+      _ = _ := by push_cast; ring
+  · exact (dist_le_norm_add_norm _ _).trans (by push_cast; linarith [hB y hy, hB z hz])
+  · rw [← mul_add, add_mul, mul_right_comm]
     exact add_le_add le_rfl (mul_le_mul_of_nonneg_left le_add_self zero_le)
 
 /-- The readings of a section with `α`-Hölder parallel increments are `α`-Hölder on the chart

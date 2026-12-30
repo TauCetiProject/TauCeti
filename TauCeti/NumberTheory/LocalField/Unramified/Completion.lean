@@ -174,6 +174,12 @@ instance breveValuativeExtension : ValuativeExtension E (Breve E) :=
 instance breveIsNontrivial : IsNontrivial (Breve E) :=
   .of_valuativeExtension E
 
+/-- The algebraic closure of `Breve E` is a tower over `E`. Instance search does not see that the
+scalar action of `E` on the completion `Breve E` is the one Mathlib's general instance expects. -/
+instance breveAlgebraicClosureIsScalarTower :
+    IsScalarTower E (Breve E) (AlgebraicClosure (Breve E)) :=
+  AlgebraicClosure.instIsScalarTower (R := E) (S := Breve E) (Breve E)
+
 /-- The embedding of the unramified extension `E_n = unramifiedExtension E (AlgebraicClosure E) n`
 into `Breve E`, through `E^{ur}`. For `n ≠ 0` the field `E_n` has degree `n` over `E`, and `E_0` is
 `E` itself. -/

@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Galois.GaloisClosure
 public import TauCeti.FieldTheory.Galois.Restriction
 import Mathlib.FieldTheory.PurelyInseparable.Basic
 import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.FieldTheory.Normal.Closure
 
 /-!
 # The normal closure of a finite intermediate field
@@ -19,7 +20,8 @@ finite and Galois over `k`. This file records it as an element of
 one containing `L` (`FiniteGaloisIntermediateField.normalClosure_le_iff`). In particular every
 finite intermediate field of a Galois extension lies in a finite Galois one, which is how
 statements about the finite Galois subextensions of an infinite Galois extension reach its other
-finite subextensions.
+finite subextensions. When `K/k` is not assumed normal, the same holds inside each Galois
+subextension.
 
 ## Main definitions
 
@@ -34,6 +36,8 @@ finite subextensions.
 * `FiniteGaloisIntermediateField.exists_pow_ringExpChar_pow_mem`: in a normal extension, every
   element has a power `x ^ q ^ n`, `q` the exponential characteristic, in a finite Galois
   intermediate field.
+* `IntermediateField.exists_finiteGaloisIntermediateField_le_mem`: in any extension, every element
+  of a Galois subextension `L` lies in a finite Galois subextension contained in `L`.
 * `IntermediateField.fixingSubgroup_normalClosure`: in a normal extension, the subgroup fixing
   the normal closure of `L` is the normal core of the subgroup fixing `L`.
 * `IntermediateField.normalClosure_fixedField`: in a finite Galois extension, the normal closure
@@ -103,6 +107,23 @@ end FiniteGaloisIntermediateField
 namespace IntermediateField
 
 variable {k K : Type*} [Field k] [Field K] [Algebra k K]
+
+/-- **A Galois subextension is the union of its finite Galois subextensions.** Every element of a
+Galois subextension `L` of an extension `K/k`, finite or not, lies in a finite Galois subextension
+contained in `L`. The extension `K/k` need not be normal. -/
+theorem exists_finiteGaloisIntermediateField_le_mem (L : IntermediateField k K) [IsGalois k L]
+    {x : K} (hx : x ∈ L) :
+    ∃ M : FiniteGaloisIntermediateField k K,
+      M.toIntermediateField ≤ L ∧ x ∈ M.toIntermediateField := by
+  have hsep : IsSeparable k x := le_separableClosure k K L hx
+  have hsplits : ((minpoly k x).map (algebraMap k K)).Splits :=
+    minpoly_eq (⟨x, hx⟩ : L) ▸ (Normal.splits inferInstance (⟨x, hx⟩ : L)).of_algHom L.val
+  have : FiniteDimensional k k⟮x⟯ := adjoin.finiteDimensional hsep.isIntegral
+  have : IsGalois k (normalClosure k k⟮x⟯ K) :=
+    TauCeti.isGalois_normalClosure_adjoin_simple hsep hsplits
+  exact ⟨.mk (normalClosure k k⟮x⟯ K),
+    TauCeti.normalClosure_le_iff_le_of_normal.mpr (adjoin_simple_le_iff.mpr hx),
+    le_normalClosure _ (mem_adjoin_simple_self k x)⟩
 
 /-- **The subgroup fixing a normal closure is a normal core.** In a normal extension `K/k`, the
 subgroup fixing the normal closure of an intermediate field `L` is the largest normal subgroup

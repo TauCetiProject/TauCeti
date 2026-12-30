@@ -8,7 +8,10 @@ module
 public import Mathlib.Analysis.Normed.Module.Basic
 
 /-!
-# The sup norm of an integer vector
+# The norm of an integer and the sup norm of an integer vector
+
+The norm of an integer is its absolute value, here as the cast of a natural number
+(`Int.norm_eq_natAbs`).
 
 In a seminormed ring `α` with `‖n • a‖ = ‖n‖ * ‖a‖` for `n : ℤ`, the norm of an integer cast is
 `‖(n : α)‖ = |n| * ‖1‖` (`norm_intCast_eq_abs_mul_norm_one`). Coordinatewise, the sup norm of the
@@ -19,6 +22,10 @@ nonzero (`TauCeti.one_le_pi_norm_iff_ne_zero`).
 -/
 
 public section
+
+/-- The norm of an integer is the cast of its absolute value as a natural number. -/
+theorem Int.norm_eq_natAbs (n : ℤ) : ‖n‖ = n.natAbs := by
+  rw [Int.norm_eq_abs, ← Int.cast_abs, Nat.cast_natAbs]
 
 namespace TauCeti
 

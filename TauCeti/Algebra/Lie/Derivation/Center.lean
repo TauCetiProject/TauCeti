@@ -72,6 +72,11 @@ theorem restrictCenter_innerDerivation (b : A) :
     Ring.lie_def, _root_.zero_apply, ZeroMemClass.coe_zero]
   exact sub_eq_zero.mpr (Subalgebra.mem_center_iff.mp z.property b)
 
+/-- The restriction to the center does not change when an inner derivation is added. -/
+theorem restrictCenter_add_innerDerivation (D : derivationLieAlgebra R A) (b : A) :
+    restrictCenter R A (D + innerDerivation R b) = restrictCenter R A D := by
+  rw [map_add, restrictCenter_innerDerivation, add_zero]
+
 /-- Central multiplication of the values of a derivation is again a derivation. -/
 instance instSMulCenter : SMul (Subalgebra.center R A) (derivationLieAlgebra R A) where
   smul z D := ⟨(z : A) • (D : Module.End R A), mem_derivationLieAlgebra.mpr fun a b => by

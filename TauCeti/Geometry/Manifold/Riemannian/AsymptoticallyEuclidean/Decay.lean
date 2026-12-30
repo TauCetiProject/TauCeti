@@ -9,8 +9,6 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.Analysis.Calculus.ContDiff.SymbolClass.Infinity
 public import TauCeti.Analysis.Calculus.ContDiff.SymbolClass.Matrix
 public import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.Basic
-import Mathlib.Analysis.SpecialFunctions.Sqrt
-import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
@@ -37,10 +35,9 @@ are again `O₂(‖x‖ ^ (-t))`. These are the estimates by which the inverse m
 volume of an end are compared with the Euclidean ones, for instance when the ADM flux is related
 to the scalar curvature.
 
-The proofs apply the composition rule `TauCeti.IsSymbolAtInfinity.comp_sub` to inversion and to
-`A ↦ √(det A)`, which are smooth at the identity matrix; the matrices are normed by the `L^∞`
-operator norm, which only enters the proofs, through the reduction of matrix-valued symbols to
-their entries (`TauCeti.isSymbolAlong_matrix_iff`).
+Both are the specializations to the pulled-back metric coefficients of the corresponding facts
+for any matrix-valued coefficients `g` whose entries `g_ij - δ_ij` are symbols of negative order
+(`TauCeti.isSymbolAtInfinity_inv_sub_one`, `TauCeti.isSymbolAtInfinity_sqrt_det_sub_one`).
 
 ## References
 
@@ -125,10 +122,6 @@ end IsAsymptoticallyEuclideanEnd
 
 /-! ### Inverse metric and volume density -/
 
-section Matrix
-
-open scoped Matrix.Norms.Operator
-
 namespace IsAsymptoticallyEuclideanEnd
 
 variable {t R : ℝ} {φ : EuclideanSpace ℝ (Fin n) → M}
@@ -138,31 +131,19 @@ the inverse of the pulled-back metric coefficients are symbols of order `-t` and
 at infinity: the inverse metric is `O₂(‖x‖ ^ (-t))`-close to the Euclidean one. -/
 theorem isSymbolAtInfinity_inv_pullbackMetricCoeff_sub_one
     (h : IsAsymptoticallyEuclideanEnd I t R φ) (ht : 0 < t) (i j : Fin n) :
-    IsSymbolAtInfinity 2 (-t) fun x ↦ ((pullbackMetricCoeff I φ x)⁻¹ - 1) i j := by
-  have hg : IsSymbolAtInfinity 2 (-t) fun x ↦ pullbackMetricCoeff I φ x - 1 :=
-    isSymbolAlong_matrix_iff.2 h.isSymbolAtInfinity_pullbackMetricCoeff_sub_one
-  simpa only [Matrix.nonsing_inv_eq_ringInverse] using
-    isSymbolAlong_matrix_iff.1 (hg.ringInverse_sub_one (neg_neg_of_pos ht)) i j
+    IsSymbolAtInfinity 2 (-t) fun x ↦ ((pullbackMetricCoeff I φ x)⁻¹ - 1) i j :=
+  isSymbolAtInfinity_inv_sub_one h.isSymbolAtInfinity_pullbackMetricCoeff_sub_one
+    (neg_neg_of_pos ht) i j
 
 /-- **The volume density of an end.** For an end of order `t > 0`, the Riemannian volume density
 `√(det g)` of the pulled-back metric coefficients, minus `1`, is a symbol of order `-t` and
 regularity `2` at infinity: the volume density is `O₂(‖x‖ ^ (-t))`-close to the Euclidean one. -/
 theorem isSymbolAtInfinity_sqrt_det_pullbackMetricCoeff_sub_one
     (h : IsAsymptoticallyEuclideanEnd I t R φ) (ht : 0 < t) :
-    IsSymbolAtInfinity 2 (-t) fun x ↦ √(pullbackMetricCoeff I φ x).det - 1 := by
-  have hg : IsSymbolAtInfinity 2 (-t) fun x ↦ pullbackMetricCoeff I φ x - 1 :=
-    isSymbolAlong_matrix_iff.2 h.isSymbolAtInfinity_pullbackMetricCoeff_sub_one
-  -- `A ↦ √(det A)` is smooth at the identity matrix, where the determinant is `1`.
-  have hG : ContDiffAt ℝ (max 2 1 : ℕ) (fun B : Matrix (Fin n) (Fin n) ℝ ↦ √B.det) 1 :=
-    (Real.contDiffAt_sqrt (by simp)).comp _ (ContDiffAt.matrix_det fun i j ↦
-      ((Matrix.entryLinearMap ℝ ℝ i j).toContinuousLinearMap.contDiff.contDiffAt
-        ).congr_of_eventuallyEq (.of_forall fun B ↦
-          ((congrFun (LinearMap.coe_toContinuousLinearMap' _) B).trans
-            (Matrix.entryLinearMap_apply ..)).symm))
-  simpa using hg.comp_sub (neg_neg_of_pos ht) hG
+    IsSymbolAtInfinity 2 (-t) fun x ↦ √(pullbackMetricCoeff I φ x).det - 1 :=
+  isSymbolAtInfinity_sqrt_det_sub_one h.isSymbolAtInfinity_pullbackMetricCoeff_sub_one
+    (neg_neg_of_pos ht)
 
 end IsAsymptoticallyEuclideanEnd
-
-end Matrix
 
 end TauCeti

@@ -11,7 +11,7 @@ import Mathlib.Topology.Separation.Regular
 import TauCeti.Analysis.Sobolev.WeakDeriv.Iterated.Local
 import TauCeti.MeasureTheory.Function.Gluing
 import Mathlib.Topology.MetricSpace.Thickening
-import TauCeti.MeasureTheory.Function.LpSeminorm.Ball
+import TauCeti.MeasureTheory.Function.LpSeminorm.Ball.Basic
 
 /-!
 # Locality of weak derivatives

@@ -5,15 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Order.Interval.Set.ProjIcc
 public import Mathlib.Order.SuccPred.Limit
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Topology.Order.Cadlag
+public import Mathlib.Topology.Order.Compact
 public import Mathlib.Topology.Order.LiminfLimsup
+import Mathlib.Analysis.Normed.Group.Bounded
+import Mathlib.Order.SuccPred.LinearLocallyFinite
 import Mathlib.Topology.Instances.Nat
 import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Topology.Order.AtTopBotIxx
 import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
+import TauCeti.Topology.Order.Interval.Compact
 import TauCeti.Topology.Order.LeftRightLim
 import TauCeti.Topology.Order.ProjIcc
 
@@ -44,9 +49,11 @@ limit is one less than its current value (`Monotone.leftLim_add_one_eq_of_not_co
 Conversely, a function into a discrete space is right-continuous exactly when it is constant on a
 right neighbourhood of each point (`TauCeti.isRightContinuous_iff_eventually_eq`,
 `IsRightContinuous.eventually_eq`), as for counting paths. Right continuity only needs to be checked
-at the points which are not maximal (`TauCeti.isRightContinuous_of_forall_lt`). A function whose
-squared increments are bounded by the products of the increments of two right-continuous real
-functions is right-continuous (`IsRightContinuous.of_sq_dist_le`).
+at the points which are not maximal (`TauCeti.isRightContinuous_of_forall_lt`). On a locally finite
+linear order with its order topology, such as `ℕ`, every function is càdlàg
+(`TauCeti.isCadlag_of_locallyFiniteOrder`). A function whose squared increments are bounded by the
+products of the increments of two right-continuous real functions is right-continuous
+(`IsRightContinuous.of_sq_dist_le`).
 
 Stopping a right-continuous path at a deterministic horizon preserves right continuity
 (`IsRightContinuous.comp_min_const`).
@@ -59,6 +66,10 @@ composing with a map of closed range that induces the topology of its domain, fo
 embedding (`Topology.IsInducing.isCadlag_comp_iff`). For functions into a product, it can be tested
 on each coordinate (`TauCeti.isCadlag_pi_iff`), and a pair of càdlàg functions is càdlàg
 (`IsCadlag.prodMk`).
+
+A càdlàg path into a seminormed group is bounded in norm on compact sets
+(`IsCadlag.exists_norm_le_of_isCompact`). In particular its norm is bounded on every `[⊥, t]`, on a
+domain with a bottom element and compact intervals (`IsCadlag.bddAbove_norm_image_Iic`).
 
 A càdlàg function into a preregular (R₁) space is continuous at `t` exactly when its left limit
 there is inseparable from its value (`IsCadlag.inseparable_leftLim_iff`). A uniform bound on the
@@ -87,6 +98,13 @@ extended by zero, is left-continuous
 at every time `s` (`IsCadlag.exists_forall_tendsto_coe_Iio_atTop`). It is `Function.leftLim` when
 `s` has no predecessor (`IsCadlag.tendsto_coe_Iio_atTop_leftLim`), and the value of the path at the
 predecessor of `s` otherwise.
+
+## Provenance
+
+`TauCeti.isCadlag_of_locallyFiniteOrder` is adapted from brownian-motion
+(https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
+`BrownianMotion/FiniteVariation/Process.lean` by Rémy Degenne.
 -/
 
 public section
@@ -231,6 +249,15 @@ theorem isRightContinuous_iff_eventually_eq {X Y : Type*} [TopologicalSpace X] [
     [TopologicalSpace Y] [DiscreteTopology Y] {f : X → Y} :
     IsRightContinuous f ↔ ∀ a, ∀ᶠ x in 𝓝[>] a, f x = f a := by
   simp only [IsRightContinuous, ContinuousWithinAt, nhds_discrete, tendsto_pure]
+
+/-- On a locally finite linear order with its order topology, such as `ℕ`, every function is
+càdlàg. -/
+theorem isCadlag_of_locallyFiniteOrder {ι E : Type*} [LinearOrder ι] [LocallyFiniteOrder ι]
+    [TopologicalSpace ι] [OrderTopology ι] [TopologicalSpace E] (f : ι → E) : IsCadlag f := by
+  let := LinearLocallyFiniteOrder.succOrder ι
+  let := LinearLocallyFiniteOrder.predOrder ι
+  have : DiscreteTopology ι := .of_predOrder_succOrder
+  exact continuous_of_discreteTopology.isCadlag
 
 /-- A function is right-continuous if it is right-continuous at every point `t` which has a point
 `T` after it. -/
@@ -389,6 +416,13 @@ theorem tendsto_coe_Iio_atTop_leftLim {X Y : Type*} [LinearOrder X] [Topological
     Tendsto (fun v : Iio s ↦ f v) atTop (𝓝 (f.leftLim s)) :=
   (tendsto_comp_coe_Iio_atTop hs).2 (hf.tendsto_nhdsLT_leftLim s)
 
+/-- A càdlàg function into a seminormed group is bounded in norm on every compact set. -/
+theorem exists_norm_le_of_isCompact {X E : Type*} [LinearOrder X] [TopologicalSpace X]
+    [SeminormedAddGroup E] {f : X → E} (hf : IsCadlag f) {s : Set X} (hs : IsCompact s) :
+    ∃ C, ∀ x ∈ s, ‖f x‖ ≤ C := by
+  simpa only [forall_mem_image] using
+    (isBounded_image_of_isCadlag_of_isCompact hf hs).exists_norm_le
+
 /-- A càdlàg path has a left value `f' s` at every time `s`: its limit along `atTop` on `Iio s`,
 which is the value at the predecessor of `s` when there is one. Mathlib's `Function.leftLim` is
 `f s` when `s` is isolated on the left, and the left value otherwise. -/
@@ -443,6 +477,13 @@ protected theorem IccExtend {X Y : Type*} [LinearOrder X] [TopologicalSpace X]
     [OrderClosedTopology X] [TopologicalSpace Y] {a b : X} (h : a ≤ b) {f : Icc a b → Y}
     (hf : IsCadlag f) : IsCadlag (IccExtend h f) :=
   hf.comp_monotone (monotone_projIcc h) TauCeti.continuous_projIcc'
+
+/-- The norm of a càdlàg function is bounded on every `[⊥, t]`, if these intervals are compact. -/
+theorem bddAbove_norm_image_Iic {X E : Type*} [LinearOrder X] [OrderBot X] [TopologicalSpace X]
+    [CompactIccSpace X] [SeminormedAddCommGroup E] {f : X → E} (hf : IsCadlag f) (t : X) :
+    BddAbove ((fun s ↦ ‖f s‖) '' Iic t) :=
+  let ⟨C, hC⟩ := hf.exists_norm_le_of_isCompact TauCeti.isCompact_Iic
+  ⟨C, forall_mem_image.2 hC⟩
 
 /-- Precomposing a càdlàg function with a continuous strictly increasing map gives a càdlàg
 function. The proof is adapted from `BGW.Skorokhod.isCadlag_comp_timeChange` of

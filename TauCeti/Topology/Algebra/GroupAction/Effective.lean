@@ -20,6 +20,9 @@ quotient topology. This needs no continuity assumption: the two orbit relations 
 If the original group acts by continuous maps, so does the quotient group; for a topological
 group acting continuously, or properly, the quotient group acts continuously, or properly, too
 (`TauCeti.instContinuousSMulQuotientKerToPermHom`, `TauCeti.instProperSMulQuotientKerToPermHom`).
+If `G → N` is a homomorphism whose kernel acts trivially, and `X → Y` is a continuous equivariant
+map to a space on which `N` acts properly discontinuously, then the faithful quotient acts properly
+discontinuously (`TauCeti.properlyDiscontinuousSMul_quotientKerToPermHom`).
 If every orbit map `g ↦ g • x` is continuous and points are closed, the kernel of the action is a
 closed subgroup
 (`TauCeti.isClosed_ker_toPermHom`), so that for a topological group the faithful quotient is the
@@ -74,6 +77,23 @@ instance instProperSMulQuotientKerToPermHom [TopologicalSpace G] [SeparatelyCont
     have hP := ProperSMul.isProperMap_smul_pair (G := G) (X := X)
     exact isProperMap_of_comp_of_surj hq.continuous (hq.continuous_comp_iff.1 hP.continuous) hP
       hq.surjective
+
+variable {G X} in
+/-- **Proper discontinuity of the faithful quotient, by comparison.** Let `f : X → Y` be continuous
+and equivariant for a homomorphism `φ : G → N`, let `N` act properly discontinuously on `Y`, and
+suppose that `ker φ` acts trivially on `X`. Then the faithful quotient of `G` acts properly
+discontinuously on `X`, although the kernel of the action of `G` may be infinite. -/
+theorem properlyDiscontinuousSMul_quotientKerToPermHom {N Y : Type*} [Group N] [TopologicalSpace Y]
+    [SMul N Y] [ProperlyDiscontinuousSMul N Y] (φ : G →* N) (f : X →ₑ[φ] Y) (hf : Continuous f)
+    (hφ : φ.ker ≤ (toPermHom G X).ker) :
+    ProperlyDiscontinuousSMul (G ⧸ (toPermHom G X).ker) X := by
+  -- Choose representatives: `q ↦ φ q.out` is injective, and `f` is equivariant along it.
+  have hinj : Function.Injective fun q : G ⧸ (toPermHom G X).ker ↦ φ q.out := fun p q h ↦ by
+    rw [← p.out_eq', ← q.out_eq']
+    exact QuotientGroup.eq.2 (hφ (φ.eq_iff.1 h.symm))
+  refine MulActionHom.properlyDiscontinuousSMul hinj ⟨f, fun q x ↦ ?_⟩ hf
+  rw [← map_smulₛₗ f]
+  conv_lhs => rw [← QuotientGroup.out_eq' q, quotientKerToPermHom_mk_smul]
 
 section TopologicalGroup
 

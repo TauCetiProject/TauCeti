@@ -78,8 +78,9 @@ private theorem integral_cutoff_sub_smul (hn : 1 ≤ n)
     (hw : ∀ᶠ x in 𝓝 0, w x = 1) {r : ℝ} (hr : 0 < r) {w' : 𝓓^{n}((⊤ : Opens E), ℝ)}
     (hw' : ∀ x, w' x = w (r • x)) :
     ∫ x, (w x - w' x) • f x ∂μ = Real.log r • ∫ u : sphere (0 : E) 1, f u ∂μ.toSphere := by
-  have hint := integrable_sub_mul_apply_smul (a := 0) hn (by simpa using hfi.locallyIntegrableOn _)
-    (eventually_comp_smul_eq_one hw hw') w
+  have hint := integrable_sub_mul_apply_smul (r := fun _ ↦ 0) hn
+    (by simpa using hfi.locallyIntegrableOn _)
+    (.of_testFunction (eventually_comp_smul_eq_one hw hw')) w
   simp only [hw.self_of_nhds, mul_one, hw'] at hint ⊢
   exact integral_sub_comp_smul_smul_eq_log_smul w.continuous w.hasCompactSupport hw hf hr hint
 
@@ -92,33 +93,34 @@ theorem compCLMOfContinuousLinearEquiv_smulLeft_renormalizedExtension (hn : 1 �
     (hf : ∀ r : ℝ, 0 < r → ∀ x ≠ 0, f (r • x) = r ^ (-finrank ℝ E : ℝ) • f x)
     (hw : ∀ᶠ x in 𝓝 0, w x = 1) {r : ℝ} (hr : 0 < r) :
     compCLMOfContinuousLinearEquiv (.smulLeft (Units.mk0 r hr.ne')) (by simp)
-        (renormalizedExtension f μ 0 0 w) =
-      r ^ (-finrank ℝ E : ℝ) • (renormalizedExtension f μ 0 0 w +
+        (renormalizedExtension ⊤ f μ (fun _ ↦ 0) 0 w n) =
+      r ^ (-finrank ℝ E : ℝ) • (renormalizedExtension ⊤ f μ (fun _ ↦ 0) 0 w n +
         Real.log r • mapCLM (ContinuousLinearMap.toSpanSingleton ℝ
           (∫ u : sphere (0 : E) 1, f u ∂μ.toSphere)) (delta 0)) := by
   have hfi' : LocallyIntegrableOn (fun x ↦ ‖x - 0‖ • f x) (⊤ : Opens E) μ := by
     simpa using hfi.locallyIntegrableOn _
   set w' := dilateTestFunction (inv_ne_zero hr.ne') (V := ⊤) (Ω := ⊤) (by simp) w
   have hw' (x : E) : w' x = w (r • x) := by rw [dilateTestFunction_apply, inv_inv]
-  have hw'1 := eventually_comp_smul_eq_one hw hw'
+  have hwc := IsRenormalizationCutoff.of_testFunction hw
+  have hw'c := IsRenormalizationCutoff.of_testFunction (eventually_comp_smul_eq_one hw hw')
   have hfr : ∀ᵐ x ∂μ, f (r • x) = r ^ (-finrank ℝ E : ℝ) • f x := by
     rcases subsingleton_or_nontrivial E with hE | hE
     · exact ae_of_all _ fun x ↦ by simp [Subsingleton.elim (r • x) x, finrank_zero_of_subsingleton]
     · exact (μ.ae_ne 0).mono (hf r hr)
   -- Dilating the extension replaces the cutoff `w` by `w' = w (r x)`.
   have hdil : compCLMOfContinuousLinearEquiv (.smulLeft (Units.mk0 r hr.ne')) (by simp)
-      (renormalizedExtension f μ 0 0 w) =
-        r ^ (-finrank ℝ E : ℝ) • renormalizedExtension f μ 0 0 w' := by
+      (renormalizedExtension ⊤ f μ (fun _ ↦ 0) 0 w n) =
+        r ^ (-finrank ℝ E : ℝ) • renormalizedExtension ⊤ f μ (fun _ ↦ 0) 0 w' n := by
     ext φ
     have hψ := dilateTestFunction_apply hr.ne' (V := ⊤) (Ω := ⊤) (by simp) φ
     rw [compCLMOfContinuousLinearEquiv_smulLeft_apply hr.ne' (by simp) hψ, abs_of_pos hr,
-      smul_apply, renormalizedExtension_zero_apply hn hfi' hw,
-      renormalizedExtension_zero_apply hn hfi' hw'1,
+      smul_apply, renormalizedExtension_zero_apply hn hfi' hwc,
+      renormalizedExtension_zero_apply hn hfi' hw'c,
       ← Measure.integral_comp_smul_of_nonneg μ _ r (hR := hr.le), ← integral_smul]
     refine integral_congr_ae (hfr.mono fun x hx ↦ ?_)
     dsimp only
     rw [hx, hψ, hψ, hw', smul_zero, inv_smul_smul₀ hr.ne', smul_comm]
-  have hsub := renormalizedExtension_zero_sub_renormalizedExtension_zero hn hfi' hw'1 hw
+  have hsub := renormalizedExtension_zero_sub_renormalizedExtension_zero hn hfi' hw'c hwc
   rw [integral_cutoff_sub_smul hn hfi hf hw hr hw'] at hsub
   rw [hdil, eq_add_of_sub_eq' hsub]
   congr 2
@@ -182,8 +184,9 @@ theorem exists_isHomogeneous_restrictCLM_eq_ofFun_iff (hn : 1 ≤ n)
   obtain ⟨w, hw, -⟩ := TestFunction.exists_eventually_eq_one_tsupport_subset (n := n) (𝕜 := ℝ)
     (Ω := (⊤ : Opens E)) (isCompact_singleton (x := (0 : E))) univ_mem (by simp)
   rw [nhdsSet_singleton] at hw
-  refine ⟨renormalizedExtension f μ 0 0 w, restrictCLM_renormalizedExtension (by simpa using hn)
-    hfi' hw le_top h0, isHomogeneous_iff.2 fun r hr ↦ ?_⟩
+  refine ⟨renormalizedExtension ⊤ f μ (fun _ ↦ 0) 0 w n,
+    restrictCLM_renormalizedExtension (by simpa using hn) hfi' (.of_testFunction hw)
+      (fun _ _ _ ↦ rfl) le_top fun x hx h ↦ h0 (h ▸ hx), isHomogeneous_iff.2 fun r hr ↦ ?_⟩
   rw [compCLMOfContinuousLinearEquiv_smulLeft_renormalizedExtension hn hfi hf hw hr, h]
   congr 1
   ext φ

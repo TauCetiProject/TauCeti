@@ -28,6 +28,8 @@ classes of elliptic curves with level structure over that field.
   a morphism of moduli problems. It is compatible with identities and composition, so an isomorphism
   of moduli problems induces an isomorphism (`CoarseModuliData.mapIso`). In particular two coarse
   moduli schemes for the same problem are isomorphic, compatibly with the classifying morphisms.
+* `TauCeti.AlgebraicGeometry.CoarseModuliData.ofIso`: transport of coarse moduli data along an
+  isomorphism of schemes.
 * `TauCeti.AlgebraicGeometry.CoarseModuliData.mapAut`: the action of the automorphisms of a moduli
   problem on its coarse moduli scheme. This is an action over `B`
   (`CoarseModuliData.mapAutOver`).
@@ -151,6 +153,17 @@ theorem map_id : C.map C (𝟙 P) = 𝟙 C.M := C.hom_ext fun X α ↦ by simp
 theorem map_comp_map (φ : P ⟶ P') (ψ : P' ⟶ P'') : C.map C' φ ≫ C'.map C'' ψ = C.map C'' (φ ≫ ψ) :=
   C.hom_ext fun X α ↦ by simp
 
+/-- **Coarse moduli schemes only see isomorphism classes.** Let `φ` and `ψ` be morphisms `𝒫 ⟶ 𝒫'`
+such that `φ(α)` and `ψ(α)` differ by an automorphism of the elliptic curve over the identity of its
+base, for every `𝒫`-structure `α`. Then `φ` and `ψ` induce the same morphism of coarse moduli
+schemes. -/
+theorem map_eq_map_of_forall_exists {φ ψ : P ⟶ P'}
+    (h : ∀ (X : EllObj B) (α : P.obj (op X)), ∃ σ : X ⟶ X, σ.base = 𝟙 X.base ∧
+      P'.map σ.op (φ.app _ α) = ψ.app _ α) : C.map C' φ = C.map C' ψ :=
+  C.hom_ext fun X α ↦ by
+    obtain ⟨σ, hσ, e⟩ := h X α
+    rw [classify_map, classify_map, ← e, classify_natural, hσ, Category.id_comp]
+
 /-- An isomorphism of moduli problems induces an isomorphism of coarse moduli schemes. For the
 identity of `𝒫`, this is the uniqueness of the coarse moduli scheme of `𝒫`. -/
 noncomputable def mapIso (e : P ≅ P') : C.M ≅ C'.M where
@@ -164,6 +177,32 @@ theorem mapIso_hom (e : P ≅ P') : (C.mapIso C' e).hom = C.map C' e.hom := (rfl
 /-- The inverse of `mapIso e` is induced by `e.inv`. -/
 @[simp]
 theorem mapIso_inv (e : P ≅ P') : (C.mapIso C' e).inv = C'.map C e.inv := (rfl)
+
+/-- **Transport of coarse moduli data** along an isomorphism `e : C.M ≅ M`: a scheme isomorphic to a
+coarse moduli scheme is one, with the classifying morphisms followed by `e`. -/
+@[expose, simps]
+noncomputable def ofIso {M : Scheme.{u}} (e : C.M ≅ M) : CoarseModuliData P where
+  M := M
+  structureMap := e.inv ≫ C.structureMap
+  classify X α := C.classify X α ≫ e.hom
+  classify_over X α := by simp
+  classify_natural f α := by simp
+  universal Z g hg := by
+    refine ⟨e.inv ≫ C.desc g hg, fun X α ↦ by simp, fun φ hφ ↦ ?_⟩
+    rw [Iso.eq_inv_comp]
+    exact C.hom_ext fun X α ↦ by simpa using hφ X α
+  surjective_algClosed k _ _ t := by
+    obtain ⟨s, E, α, h⟩ := C.surjective_algClosed k (t ≫ e.inv)
+    exact ⟨s, E, α, by simp [h]⟩
+  injective_algClosed k _ _ s E E' α α' h :=
+    C.injective_algClosed k s E E' α α' ((cancel_mono e.hom).mp h)
+
+/-- The morphism to a transported coarse moduli scheme induced by a morphism of moduli problems. -/
+@[simp]
+theorem map_ofIso {M : Scheme.{u}} (e : C'.M ≅ M) (φ : P ⟶ P') :
+    C.map (C'.ofIso e) φ = C.map C' φ ≫ e.hom :=
+  C.hom_ext fun X α ↦
+    (C.classify_map _ φ X α).trans (C.classify_map_assoc C' φ X α e.hom).symm
 
 /-- Automorphisms of a moduli problem act on its coarse moduli scheme by functoriality. An action
 `ρ : H →* Aut 𝒫` of a group on `𝒫` thus induces the action `C.mapAut.comp ρ` on `C.M`. -/
