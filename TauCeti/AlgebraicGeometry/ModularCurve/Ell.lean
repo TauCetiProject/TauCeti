@@ -52,6 +52,8 @@ compatible with the group laws (`EllObj.Hom.addition_total` and `EllObj.Hom.neg_
 * `TauCeti.AlgebraicGeometry.EllObj B`: the objects of `Ell/B`.
 * `TauCeti.AlgebraicGeometry.EllObj.Hom X Y`: the arrows of `Ell/B`, cartesian pointed morphisms
   of elliptic curves over morphisms of `B`-schemes, with the category structure `EllObj.category`.
+* `TauCeti.AlgebraicGeometry.EllObj.homOfPointedIso`: the arrow over the identity induced by
+  a pointed isomorphism of curves over the same base.
 * `TauCeti.AlgebraicGeometry.EllObj.forget B`: the functor `Ell/B ⥤ Over B` to the base.
 * `TauCeti.AlgebraicGeometry.EllObj.baseChange` and
   `TauCeti.AlgebraicGeometry.EllObj.baseChangeHom`: the base change of an object along a morphism
@@ -60,6 +62,10 @@ compatible with the group laws (`EllObj.Hom.addition_total` and `EllObj.Hom.neg_
   of `Ell/B` as a functor from schemes over `S` to `Ell/B`.
 * `TauCeti.AlgebraicGeometry.EllObj.baseChangeFunctorIso f`: for an arrow `f : X ⟶ Y`, the natural
   isomorphism between base change of `X` and base change of `Y` along the composite with `f.base`.
+* `TauCeti.AlgebraicGeometry.EllObj.negIso`: the automorphism of `(E/S)` over the identity of `S`
+  given by the negation of `E`.
+* `TauCeti.AlgebraicGeometry.EllObj.isoOfPointedIso`: the isomorphism of `Ell/B` over the identity
+  of `S` given by a pointed isomorphism of elliptic curves over `S`.
 * `TauCeti.AlgebraicGeometry.EllObj.isoBaseChange g`: for an arrow `g : X ⟶ Y`, the isomorphism of
   `X` with the base change of `Y` along `g.base`.
 * `TauCeti.AlgebraicGeometry.EllObj.baseChangePointsEquiv X T`: the `T`-points of the base change
@@ -77,6 +83,8 @@ compatible with the group laws (`EllObj.Hom.addition_total` and `EllObj.Hom.neg_
 * `TauCeti.AlgebraicGeometry.EllObj.isFibered_forget`: `Ell/B` is a fibered category over `Sch/B`.
 * `TauCeti.AlgebraicGeometry.EllObj.isIso_iff_isIso_base`: an arrow of `Ell/B` is an isomorphism
   if and only if its morphism of bases is.
+* `TauCeti.AlgebraicGeometry.EllObj.exists_isPullback_base`: two arrows of `Ell/B` with the same
+  target complete to a commutative square whose square of bases is cartesian.
 * `TauCeti.AlgebraicGeometry.EllObj.exists_isPullback_total`: two arrows of `Ell/B` with the same
   target complete to a commutative square whose square of total spaces is cartesian.
 
@@ -211,6 +219,33 @@ theorem comp_base (f : X ⟶ Y) (g : Y ⟶ Z) : (f ≫ g).base = f.base ≫ g.ba
 @[simp]
 theorem comp_total (f : X ⟶ Y) (g : Y ⟶ Z) : (f ≫ g).total = f.total ≫ g.total :=
   (rfl)
+
+/-- A pointed isomorphism of elliptic curves over the same `B`-scheme gives an arrow
+of `Ell/B` over the identity of that scheme. -/
+def homOfPointedIso {S : Scheme.{u}} (s : S ⟶ B) {E F : EllipticCurveGeom S}
+    (e : E.carrier ≅ F.carrier) (he : e.hom ≫ F.structureMap = E.structureMap)
+    (h0 : E.zero ≫ e.hom = F.zero) : (⟨S, s, E⟩ : EllObj B) ⟶ ⟨S, s, F⟩ where
+  base := 𝟙 S
+  base_structureMap := Category.id_comp s
+  total := e.hom
+  isPullback := .of_horiz_isIso ⟨by simpa using he⟩
+  zero_total := by simpa using h0
+
+section
+
+variable {S : Scheme.{u}} (s : S ⟶ B) {E F : EllipticCurveGeom S}
+  (e : E.carrier ≅ F.carrier) (he : e.hom ≫ F.structureMap = E.structureMap)
+  (h0 : E.zero ≫ e.hom = F.zero)
+
+@[simp]
+theorem homOfPointedIso_base : (homOfPointedIso s e he h0).base = 𝟙 S :=
+  (rfl)
+
+@[simp]
+theorem homOfPointedIso_total : (homOfPointedIso s e he h0).total = e.hom :=
+  (rfl)
+
+end
 
 /-- The base of an object of `Ell/B` is a scheme over `B`, through its structure morphism. -/
 instance overBase (X : EllObj B) : X.base.Over B := ⟨X.structureMap⟩
@@ -386,6 +421,12 @@ theorem isIso_iff_isIso_base (f : X ⟶ Y) : IsIso f ↔ IsIso f.base := by
     have : IsIso ((forget B).map f) := isIso_of_reflects_iso _ (Over.forget B)
     exact Functor.IsStronglyCartesian.isIso_of_base_isIso (forget B) ((forget B).map f) f
 
+instance isIso_homOfPointedIso {S : Scheme.{u}} (s : S ⟶ B) {E F : EllipticCurveGeom S}
+    (e : E.carrier ≅ F.carrier) (he : e.hom ≫ F.structureMap = E.structureMap)
+    (h0 : E.zero ≫ e.hom = F.zero) : IsIso (homOfPointedIso s e he h0) := by
+  rw [isIso_iff_isIso_base, homOfPointedIso_base]
+  infer_instance
+
 /-- The morphism of bases of an isomorphism of `Ell/B` is an isomorphism. -/
 instance isIso_base {X Y : EllObj B} (f : X ⟶ Y) [IsIso f] : IsIso f.base :=
   (isIso_iff_isIso_base _ f).1 inferInstance
@@ -396,6 +437,66 @@ of bases. -/
 theorem inv_base {X Y : EllObj B} (f : X ⟶ Y) [IsIso f] : (inv f).base = inv f.base := by
   refine IsIso.eq_inv_of_hom_inv_id ?_
   rw [← comp_base, IsIso.hom_inv_id, id_base]
+
+section PointedIso
+
+variable {S : Scheme.{u}} (s : S ⟶ B) {E F : EllipticCurveGeom S} (e : E.carrier ≅ F.carrier)
+  (he : e.hom ≫ F.structureMap = E.structureMap) (h0 : E.zero ≫ e.hom = F.zero)
+
+/-- **Pointed isomorphisms are isomorphisms of `Ell/B`.** An isomorphism of schemes over `S` between
+two elliptic curves over a `B`-scheme `S` which preserves the zero sections gives an isomorphism of
+the two objects of `Ell/B`, lying over the identity of `S`. -/
+def isoOfPointedIso : (⟨S, s, E⟩ : EllObj B) ≅ ⟨S, s, F⟩ where
+  hom := homOfPointedIso s e he h0
+  inv := homOfPointedIso s e.symm (by simp [← he]) (by simp [← h0])
+  hom_inv_id := hom_ext e.hom_inv_id
+  inv_hom_id := hom_ext e.inv_hom_id
+
+@[simp]
+theorem isoOfPointedIso_hom_base : (isoOfPointedIso s e he h0).hom.base = 𝟙 S :=
+  (rfl)
+
+@[simp]
+theorem isoOfPointedIso_hom_total : (isoOfPointedIso s e he h0).hom.total = e.hom :=
+  (rfl)
+
+@[simp]
+theorem isoOfPointedIso_inv_base : (isoOfPointedIso s e he h0).inv.base = 𝟙 S :=
+  (rfl)
+
+@[simp]
+theorem isoOfPointedIso_inv_total : (isoOfPointedIso s e he h0).inv.total = e.inv :=
+  (rfl)
+
+end PointedIso
+
+/-- The **negation automorphism** of an object `(E/S)` of `Ell/B`: the automorphism of `(E/S)` over
+the identity of `S` given by the negation morphism of `E`. -/
+noncomputable def negIso (X : EllObj B) : X ≅ X :=
+  isoOfPointedIso X.structureMap (asIso X.curve.neg) (by simp) (by simp)
+
+@[simp]
+theorem negIso_hom_base (X : EllObj B) : X.negIso.hom.base = 𝟙 X.base :=
+  (rfl)
+
+@[simp]
+theorem negIso_hom_total (X : EllObj B) : X.negIso.hom.total = X.curve.neg :=
+  (rfl)
+
+/-- The negation automorphism composed with itself is the identity. -/
+@[reassoc (attr := simp)]
+theorem negIso_hom_comp_negIso_hom (X : EllObj B) : X.negIso.hom ≫ X.negIso.hom = 𝟙 X :=
+  hom_ext X.curve.neg_neg
+
+/-- The negation automorphism is its own inverse. -/
+@[simp]
+theorem negIso_inv (X : EllObj B) : X.negIso.inv = X.negIso.hom :=
+  hom_ext X.curve.inv_neg
+
+/-- The negation automorphism is an involution. -/
+@[simp]
+theorem negIso_symm (X : EllObj B) : X.negIso.symm = X.negIso :=
+  Iso.ext X.negIso_inv
 
 /-! ### Base change along an arrow of `Ell/B` -/
 
@@ -528,16 +629,23 @@ theorem isoBaseChange_inv_comp {X Y : EllObj B} (g : X ⟶ Y) :
     (isoBaseChange g).inv ≫ g = Y.baseChangeFunctorHom (Over.mk g.base) := by
   rw [Iso.inv_comp_eq, isoBaseChange_hom_comp]
 
+/-- **Squares in `Ell/B` with cartesian bases.** Two arrows `f : X ⟶ Z` and `g : Y ⟶ Z` of `Ell/B`
+complete to a commutative square of `Ell/B` whose square of bases is cartesian. -/
+theorem exists_isPullback_base {X Y Z : EllObj B} (f : X ⟶ Z) (g : Y ⟶ Z) :
+    ∃ (W : EllObj B) (p : W ⟶ X) (q : W ⟶ Y),
+      p ≫ f = q ≫ g ∧ IsPullback p.base q.base f.base g.base := by
+  obtain ⟨W, e, p, q, hp, hq, hpq⟩ := exists_comp_eq_comp f g (pullback.fst f.base g.base)
+    (pullback.snd f.base g.base) pullback.condition
+  exact ⟨W, p, q, hpq, .of_iso_pullback ⟨by rw [← comp_base, hpq, comp_base]⟩ e.symm
+    (by simp [← hp]) (by simp [← hq])⟩
+
 /-- **Squares in `Ell/B` with cartesian total spaces.** Two arrows `f : X ⟶ Z` and `g : Y ⟶ Z` of
 `Ell/B` complete to a commutative square of `Ell/B` whose square of total spaces is cartesian. -/
 theorem exists_isPullback_total {X Y Z : EllObj B} (f : X ⟶ Z) (g : Y ⟶ Z) :
     ∃ (W : EllObj B) (p : W ⟶ X) (q : W ⟶ Y),
       p ≫ f = q ≫ g ∧ IsPullback p.total q.total f.total g.total := by
-  obtain ⟨W, e, p, q, hp, hq, hpq⟩ := exists_comp_eq_comp f g (pullback.fst f.base g.base)
-    (pullback.snd f.base g.base) pullback.condition
-  have hb : IsPullback p.base q.base f.base g.base :=
-    .of_iso_pullback ⟨by rw [← comp_base, hpq, comp_base]⟩ e.symm (by simp [← hp]) (by simp [← hq])
-  refine ⟨_, p, q, hpq, .of_bot (h₁₁ := p.total) ?_ (congrArg Hom.total hpq) g.isPullback⟩
+  obtain ⟨W, p, q, hpq, hb⟩ := exists_isPullback_base f g
+  refine ⟨W, p, q, hpq, .of_bot (h₁₁ := p.total) ?_ (congrArg Hom.total hpq) g.isPullback⟩
   rw [f.total_structureMap, q.total_structureMap]
   exact p.isPullback.paste_vert hb
 

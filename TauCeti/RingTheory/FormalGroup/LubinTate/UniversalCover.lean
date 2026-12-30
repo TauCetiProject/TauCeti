@@ -65,6 +65,17 @@ namespace IsLubinTateSeries
 variable {O : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] {π : O}
   {g : PowerSeries O}
   (hg : IsLubinTateSeries π (Nat.card (ResidueField O)) g) (hπ : Irreducible π)
+
+/-- The uniformizer acts bijectively on points over a perfect algebra killed by the uniformizer. -/
+theorem bijective_act_uniformizer
+    {A : Type*} [CommRing A] [Algebra O A] [UniformSpace A] [IsUniformAddGroup A]
+    [CompleteSpace A] [T2Space A] [IsTopologicalRing A] [IsLinearTopology A A]
+    (hπA : algebraMap O A π = 0)
+    (hA : Function.Bijective fun x : A ↦ x ^ Nat.card (ResidueField O)) :
+    Function.Bijective (((hg.formalModule hπ).act π).toTopNilpotentPointHom A) :=
+  ((hg.formalModule hπ).act π).bijective_toTopNilpotentPointHom_of_map_eq_X_pow
+    hg.exponent_ne_zero (hg.map_formalModule_act_uniformizer hπ hπA) hA
+
 variable {S T : Type*} [CommRing S] [Algebra O S] [UniformSpace S] [IsUniformAddGroup S]
   [CompleteSpace S] [T2Space S] [IsTopologicalRing S] [IsLinearTopology S S]
   [CommRing T] [Algebra O T] [UniformSpace T] [IsUniformAddGroup T]

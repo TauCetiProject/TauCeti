@@ -113,6 +113,11 @@ theorem smul_jonesWenzlHom_injective (n : ℕ) :
   rw [← map_smul, ← map_smul] at hA
   simpa using congrArg aug ((toTLAlg_bijective R δ n).1 hA)
 
+/-- Over a nontrivial ring every Jones–Wenzl projection is nonzero, since its augmentation is `1`.
+No quantum integer needs to be a unit. -/
+theorem jonesWenzlHom_ne_zero [Nontrivial R] (n : ℕ) : jonesWenzlHom δ n ≠ 0 := fun h ↦
+  one_ne_zero (smul_jonesWenzlHom_injective (δ := δ) n (by simp only [h, smul_zero]))
+
 /-! ### The projection and the generators -/
 
 /-- `f_n` is killed by every generator placed after it, when `[1], …, [n]` are units. -/

@@ -270,8 +270,10 @@ isomorphism `TauCeti.wedgeCirclesSingularHomologyIsoGroupHomology` is the compar
 point, with its fundamental group identified with `FreeGroup S` by
 `TauCeti.WedgeSum.circleFundamentalGroupMulEquiv`, although
 `TauCeti.wedgeCirclesHomotopyEquivClassifyingSpace` need not send the wedge point to the base point
-of the classifying space. -/
+of the classifying space. This holds for any CW structure on the wedge. -/
+@[simp ←]
 theorem wedgeCirclesSingularHomologyIsoGroupHomology_eq_singularHomologyIsoGroupHomology
+    [Topology.CWComplex (Set.univ : Set (WedgeSum fun _ : S ↦ (1 : Circle)))]
     (k : Type u) [CommRing k] (n : ℕ) :
     wedgeCirclesSingularHomologyIsoGroupHomology S k n =
       (isEilenbergMacLaneSpaceOne_circle S).isAspherical.singularHomologyIsoGroupHomology

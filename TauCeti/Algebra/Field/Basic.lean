@@ -46,6 +46,8 @@ the nonvanishing equivalence `1 - c * (x / (c * d)) ≠ 0 ↔ x ≠ d`
 (`TauCeti.one_sub_mul_div_mul_ne_zero_iff`). Away from `1`, `1 - x⁻¹` is nonzero
 (`TauCeti.one_sub_inv_ne_zero`). Away from `0` and `1`, the elements `1 - 1 / x` and
 `x / (x - 1)` of a division ring are mutually inverse (`TauCeti.one_sub_one_div_mul_div_sub_one`).
+For `x + 1 ≠ 0`, the odds `(x + 1)⁻¹ / (1 - (x + 1)⁻¹)` of a probability `1 / (x + 1)` are
+`x⁻¹` (`TauCeti.inv_add_one_div_one_sub_inv_add_one`).
 The identity clearing the denominator in `a * x + b / x` holds over any semifield for nonzero `x`.
 For `z ≠ 0` and `j ≤ n`, `z ^ n * (-z) ^ (-j) = (-1) ^ j * z ^ (n - j)`
 (`TauCeti.pow_mul_neg_zpow_neg`). An infinite division ring contains an element `l` with
@@ -220,6 +222,14 @@ theorem one_sub_one_div_mul_div_sub_one {x : K} (h0 : x ≠ 0) (h1 : x ≠ 1) :
     (1 - 1 / x) * (x / (x - 1)) = 1 := by
   rw [← mul_div_assoc, sub_mul, one_mul, one_div, inv_mul_cancel₀ h0,
     div_self (sub_ne_zero.2 h1)]
+
+/-- **The odds of a probability `1 / (x + 1)`.** For `x + 1 ≠ 0`, the ratio of `(x + 1)⁻¹` to
+`1 - (x + 1)⁻¹` is `x⁻¹`; at `x = 0` both sides are `0`. -/
+theorem inv_add_one_div_one_sub_inv_add_one {x : K} (hx : x + 1 ≠ 0) :
+    (x + 1)⁻¹ / (1 - (x + 1)⁻¹) = x⁻¹ := by
+  have h : 1 - (x + 1)⁻¹ = x * (x + 1)⁻¹ := by
+    rw [sub_eq_iff_eq_add, ← add_one_mul, mul_inv_cancel₀ hx]
+  rw [h, div_eq_mul_inv, mul_inv_rev, inv_inv, inv_mul_cancel_left₀ hx]
 
 /-- For `z ≠ 0` and `j ≤ n`, `z ^ n * (-z) ^ (-j) = (-1) ^ j * z ^ (n - j)`. -/
 theorem pow_mul_neg_zpow_neg {n j : ℕ} (hj : j ≤ n) {z : K} (hz : z ≠ 0) :

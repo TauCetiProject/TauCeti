@@ -159,13 +159,7 @@ private theorem abs_rnd_add_le (h : F.IsRoundToNearest rnd) {k : ℕ} {e d : ℝ
     simp only [value_def]
     push_cast
     ring
-  refine ⟨hed.trans ((le_abs_self _).trans (F.abs_le_maxFinite hmem)), ?_⟩
-  rw [abs_le] at hed ⊢
-  have h₁ := h.monotone hed.1
-  have h₂ := h.monotone hed.2
-  rw [h.eq_of_mem (F.neg_mem_numbers_iff.2 hmem)] at h₁
-  rw [h.eq_of_mem hmem] at h₂
-  exact ⟨h₁, h₂⟩
+  exact ⟨hed.trans ((le_abs_self _).trans (F.abs_le_maxFinite hmem)), h.abs_round_le hmem hed⟩
 
 /-! ### The error bound -/
 

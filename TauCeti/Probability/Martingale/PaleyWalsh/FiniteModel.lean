@@ -63,9 +63,7 @@ private theorem BinaryModel.exists_prefix_values (hg : BinaryModel μ univ N g) 
       funext fun i ↦ (bitPrefix_apply b j ω i).symm
     rw [hprefix] at hω
     simpa [A] using hω
-  have hint : Integrable (g N) μ :=
-    (Integrable.comp_measurable (g := A N) Integrable.of_finite
-      (measurable_bitPrefix (n := N) fun i ↦ hb i)).congr (hav N le_rfl).symm
+  have hint : Integrable (g N) μ := hg.integrable le_rfl
   refine ⟨b, A, hb, hmass, hav, fun k e ↦ ?_⟩
   simp only [A, ← smul_add, ← setIntegral_bitPrefix_preimage_singleton_eq_add hb k e hint,
     pow_succ, smul_smul]
@@ -135,8 +133,10 @@ theorem BinaryModel.exists_eLpNorm_transform_eq_eLpNorm_paleyWalshProcess
   have hlaw : IdentDistrib (bitPrefix b n) (bitPrefix r n) μ ν :=
     ⟨(measurable_bitPrefix (n := n) fun i ↦ hb i).aemeasurable,
       (measurable_bitPrefix (n := n) fun i ↦ hr i).aemeasurable,
-      (map_bitPrefix_eq_uniformOn_of_measure_preimage_singleton hb (hmass n hn)).trans
-        (map_bitPrefix_eq_uniformOn_of_measure_preimage_singleton hr (hfair n hn)).symm⟩
+      (map_bitPrefix_eq_uniformOn_of_measure_preimage_singleton
+        (fun i ↦ (hb i).aemeasurable) (hmass n hn)).trans
+      (map_bitPrefix_eq_uniformOn_of_measure_preimage_singleton
+        (fun i ↦ (hr i).aemeasurable) (hfair n hn)).symm⟩
   rw [eLpNorm_congr_ae heq]
   exact eLpNorm_paleyWalshProcess_eq_of_identDistrib_bitPrefix _ _ n p (by simpa using hlaw)
 

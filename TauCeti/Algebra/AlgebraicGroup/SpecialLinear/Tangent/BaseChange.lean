@@ -5,11 +5,10 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Tangent.Basic
+public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Tangent.Cotangent
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BaseChange
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Smooth
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Smooth
+public import TauCeti.Algebra.Lie.SpecialLinear.BaseChange
 
 /-!
 # Base change of the special-linear tangent Lie algebra
@@ -21,7 +20,9 @@ of `SLₙ` over an `R`-algebra `K`. Both are the trace-zero matrices over `K`.
 canonical coordinate Hopf-algebra base-change isomorphism. Thus it can transport
 root vectors using their matrix normalization without replacing geometric base change
 by an unrelated abstract isomorphism. `cotangentDualBaseChangeEquiv` gives the
-corresponding scalar-extension comparison of the cotangent dual. No flatness or
+corresponding scalar-extension comparison of the cotangent dual, and
+`baseChangeEquiv_baseChange_cotangentDualLieEquivSl` computes the matrix of an element of the scalar
+extension of the cotangent dual. No flatness or
 characteristic assumption is needed.
 
 ## References
@@ -98,6 +99,25 @@ theorem cotangentLinearEquiv_cotangentDualBaseChangeEquiv
           (R := R) (A := coordinateHopfAlgebra R n) (B := K) x) := by
   simp only [cotangentDualBaseChangeEquiv, LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply,
     LieEquiv.coe_toLinearEquiv]
+
+/-- **Matrices of scalar extensions.** On `K ⊗[R] 𝔤`, for the Lie algebra `𝔤` of `SLₙ` over `R`, the
+trace-zero matrix of the corresponding tangent vector with values in `K` is computed by the
+identification of `𝔤` with `sl n R` and by `LieAlgebra.SpecialLinear.baseChangeEquiv`. -/
+theorem baseChangeEquiv_baseChange_cotangentDualLieEquivSl
+    (u : K ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R (coordinateHopfAlgebra R n))) :
+    LieAlgebra.SpecialLinear.baseChangeEquiv R K (Fin n)
+        ((cotangentDualLieEquivSl n).baseChange K u) =
+      tangentMatrix n (Derivation.tangentScalarExtensionEquiv
+        (R := R) (A := coordinateHopfAlgebra R n) (B := K) u) := by
+  induction u using TensorProduct.inductionOn with
+  | add u v hu hv => simp only [map_add, hu, hv]
+  | tmul b x =>
+    refine Subtype.ext ?_
+    rw [LieEquiv.baseChange_tmul, LieAlgebra.SpecialLinear.coe_baseChangeEquiv_tmul,
+      cotangentDualLieEquivSl_apply, Derivation.tangentScalarExtensionEquiv_tmul, map_smul,
+      Submodule.coe_smul, tangentMatrix_mapValue_coe]
+    -- `Algebra.ofId R K` is by definition `algebraMap R K` as a function.
+    rfl
 
 variable (R : Type u) (K : Type max u v) [CommRing R] [CommRing K] [Algebra R K]
   (n : ℕ)

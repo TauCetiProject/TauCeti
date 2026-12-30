@@ -31,7 +31,7 @@ Before passing to relative homology, the range of the connecting morphism
 `Hₙ₊₁(Xⁿ⁺¹, Xⁿ) ⟶ Hₙ(Xⁿ)` is spanned by these attaching spheres (`TauCeti.range_skeletonPairδ`).
 The bases use the disk and sphere generators of `cellularChainGroupIso`. The sphere generator
 in `reducedSingularHomologyTopCatSphereIso` is fixed by the ordered standard orthonormal basis,
-starting with the reduced degree-zero class `[-e₀] - [e₀]`. The disk generator maps to it under
+starting with the reduced degree-zero class `[e₀] - [-e₀]`. The disk generator maps to it under
 the connecting morphism, as expressed by
 `singularHomologyDiskBoundaryPairIso_inv_comp_singularHomologyδ`.
 

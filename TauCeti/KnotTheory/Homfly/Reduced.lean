@@ -21,9 +21,10 @@ dimension, so the unlink on `n + 1` components has value `((a - a⁻¹) / z) ^ n
 The quotient is constructed in the Laurent polynomial ring, without inverting the quantum
 dimension or requiring its specializations to be nonzero. It is characterized by multiplication
 by that dimension; its positive-rank `sl_N` specializations recover the existing reduced
-Jimbo traces, and over any commutative ring where `q - q⁻¹` is a unit `u` its specialization at
-`a = q ^ N`, `z = u` agrees with `TauCeti.MarkovBraid.jimboReducedLaurent` without any
-nonvanishing assumption on `[N]_q`
+Jimbo traces. For a homomorphism from the coefficient field `K` to a commutative ring in which
+`q - q⁻¹` is a unit `u`, and for `N` positive, its specialization at `a = q ^ N`, `z = u` agrees
+with that of `TauCeti.MarkovBraid.jimboReducedLaurent` at `q`, without any nonvanishing assumption
+on `[N]_q`
 (`TauCeti.MarkovBraid.eval₂_reducedHomfly_eq_eval₂_jimboReducedLaurent`).
 
 The divisibility comes from the same Hecke spanning argument as the unreduced interpolation,
@@ -132,11 +133,12 @@ open KnotTheory
 
 variable (K : Type*) [Field K]
 
-/-- **Regularity of the `sl_N` HOMFLY specialization at quantum roots of unity.** Whenever
-`q - q⁻¹` is a unit `u : Rˣ` (in particular at quantum roots of unity where `[N]_q = 0`),
-evaluating `β.reducedHomfly K` at `a = q ^ N` and `z = u` agrees with evaluating the universal
-Laurent polynomial `β.jimboReducedLaurent N` at `q`, with no nonvanishing assumption on
-`[N]_q`. -/
+/-- **Regularity of the `sl_N` HOMFLY specialization at quantum roots of unity.** Let
+`φ : K →+* R` be a homomorphism from the field `K` to a commutative ring, let `q : Rˣ` be such that
+`q - q⁻¹` is a unit `u : Rˣ`, and let `N` be positive. Evaluating `β.reducedHomfly K` along `φ` at
+`a = q ^ N` and `z = u` agrees with evaluating the universal Laurent polynomial
+`β.jimboReducedLaurent N` at `q`. There is no nonvanishing assumption on `[N]_q`, so quantum roots
+of unity where `[N]_q = 0` and `q - q⁻¹` is a unit are included. -/
 theorem eval₂_reducedHomfly_eq_eval₂_jimboReducedLaurent {R : Type*} [CommRing R]
     (β : MarkovBraid) (φ : K →+* R) (q u : Rˣ) (hu : (u : R) = (q : R) - ↑q⁻¹) (N : ℕ)
     [NeZero N] :

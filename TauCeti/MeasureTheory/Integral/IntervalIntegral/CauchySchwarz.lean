@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
+import TauCeti.MeasureTheory.Integral.MeanInequalities
 
 /-!
 # The Cauchy–Schwarz inequality for interval integrals
@@ -27,6 +28,11 @@ integrals and with square roots taken.
 Its consequence `TauCeti.integral_norm_sq_le_of_forall_norm_le_mul` passes from a pointwise bound
 `‖w t‖ ≤ B ∫₀ᵈ ‖f‖` on `[0, d]` to the `L²` bound `∫₀ᵈ ‖w‖² ≤ d² B² ∫₀ᵈ ‖f‖²`, as used for the
 `L²` estimates of linear differential equations.
+
+More generally, Hölder's inequality on an interval bounds `∫ₐᵇ ‖u‖` by
+`(b - a) ^ (1 - 1 / α) (∫ₐᵇ ‖u‖ ^ α) ^ (1 / α)` for `1 ≤ α` and `‖u‖ ^ α` integrable
+(`TauCeti.intervalIntegral_norm_le_rpow_mul`), as in the one-dimensional interpolation inequalities
+of Gagliardo and Nirenberg.
 
 `MeasureTheory.Lp.norm_intervalIntegral_le_sqrt_mul_norm` bounds the integral of an `L²`
 function on a subinterval by its full `L²` norm times the square root of the subinterval length.
@@ -66,6 +72,22 @@ theorem integral_le_sqrt_mul_sqrt_integral_sq {g : ℝ → ℝ} {a b : ℝ} (hab
     ← intervalIntegral.integral_of_le hab] at h
   rw [← Real.sqrt_mul (sub_nonneg.2 hab)]
   exact Real.le_sqrt_of_sq_le h
+
+/-- **Hölder's inequality on an interval.** For `a ≤ b`, `1 ≤ α` and `‖u‖ ^ α` integrable on
+`[a, b]`, `∫ₐᵇ ‖u‖ ≤ (b - a) ^ (1 - 1 / α) (∫ₐᵇ ‖u‖ ^ α) ^ (1 / α)`. For `α = 2` this is
+`TauCeti.integral_le_sqrt_mul_sqrt_integral_sq` for `‖u‖`. -/
+theorem intervalIntegral_norm_le_rpow_mul {F : Type*} [SeminormedAddGroup F] {u : ℝ → F}
+    {a b : ℝ} (hab : a ≤ b) {α : ℝ} (hα : 1 ≤ α)
+    (hu : IntervalIntegrable (fun t ↦ ‖u t‖ ^ α) volume a b) :
+    ∫ t in a..b, ‖u t‖ ≤ (b - a) ^ (1 - α⁻¹) * (∫ t in a..b, ‖u t‖ ^ α) ^ α⁻¹ := by
+  have hα0 : α ≠ 0 := by linarith
+  -- Hölder's inequality against `1`, with the exponents `1 - α⁻¹` and `α⁻¹`.
+  have h := integral_rpow_mul_rpow_le (ν := volume.restrict (Ioc a b)) (f := fun _ ↦ 1)
+    (g := fun t ↦ ‖u t‖ ^ α) (ae_of_all _ fun _ ↦ zero_le_one) (ae_of_all _ fun _ ↦ by positivity)
+    (integrable_const _) hu.1 (sub_nonneg.2 (inv_le_one_of_one_le₀ hα))
+    (inv_nonneg.2 (by linarith)) (sub_add_cancel 1 α⁻¹)
+  simpa [intervalIntegral.integral_of_le hab, Real.rpow_rpow_inv (norm_nonneg _) hα0,
+    Real.volume_real_Ioc_of_le hab] using h
 
 end TauCeti
 

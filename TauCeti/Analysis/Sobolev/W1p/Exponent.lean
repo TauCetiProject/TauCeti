@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.W1p.Multiplication
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.InnerProductSpace.Dual
 
 /-!
 # Changing the exponent of a Sobolev function
@@ -56,9 +57,8 @@ theorem W1p.exists_value_gradient_ae_eq_of_hasWeakFDerivOn_innerSL {u : E → �
   obtain ⟨v, hv1, hv2⟩ := W1p.exists_value_gradient_ae_eq_of_hasWeakFDerivOn hu
     ((innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ).comp_memLp' hg) h
   refine ⟨v, hv1, hv2.mono fun x hx => ?_⟩
-  rw [hx, LinearIsometryEquiv.symm_apply_eq]
-  ext y
-  simp [InnerProductSpace.toDual_apply_apply]
+  rw [hx, LinearIsometryEquiv.symm_apply_eq, InnerProductSpace.toDual_eq_innerSL,
+    Function.comp_apply]
 
 /-- **Changing the exponent of a Sobolev function.** An element `u` of `W^{1,q}(Ω)` whose value
 and weak gradient lie in `Lᵖ(Ω)` is represented by an element of `W^{1,p}(Ω)` with the same value

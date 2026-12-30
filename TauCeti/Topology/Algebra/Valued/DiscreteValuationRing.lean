@@ -174,21 +174,19 @@ end FiniteDimensional
 
 section LocallyCompact
 
-open scoped WithZero
-
-variable {K : Type*} [Field K] [Valued K ℤᵐ⁰]
+variable {K Γ₀ : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ₀] [Valued K Γ₀]
 
 /-- **Local compactness of a complete discretely valued field.** A complete field whose valuation
 `Valued.v` is discrete of rank one, with finite residue field `𝓀[K]`, is locally compact. -/
 theorem locallyCompactSpace_of_finite_residueField [CompleteSpace K]
-    [(Valued.v : Valuation K ℤᵐ⁰).IsRankOneDiscrete] [Finite 𝓀[K]] : LocallyCompactSpace K := by
+    [(Valued.v : Valuation K Γ₀).IsRankOneDiscrete] [Finite 𝓀[K]] : LocallyCompactSpace K := by
   -- `𝒪[K]` is the valuation subring of `Valued.v`, a discrete valuation ring.
   have : IsDiscreteValuationRing 𝒪[K] :=
-    inferInstanceAs (IsDiscreteValuationRing (Valued.v : Valuation K ℤᵐ⁰).valuationSubring)
+    inferInstanceAs (IsDiscreteValuationRing (Valued.v : Valuation K Γ₀).valuationSubring)
   -- A rank-one normalization supplies a norm whose uniform structure is that of `Valued.v`.
-  let _ : (Valued.v : Valuation K ℤᵐ⁰).RankOne :=
+  let _ : (Valued.v : Valuation K Γ₀).RankOne :=
     Valuation.IsRankOneDiscrete.rankOne _ (by norm_num : (1 : ℝ≥0) < 2)
-  let _ : NormedField K := Valued.toNormedField K ℤᵐ⁰
+  let _ : NormedField K := Valued.toNormedField K Γ₀
   have : ProperSpace K :=
     properSpace_iff_completeSpace_and_isDiscreteValuationRing_integer_and_finite_residueField.mpr
       ⟨inferInstance, inferInstance, inferInstance⟩

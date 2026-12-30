@@ -11,7 +11,9 @@ public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.Trace.Defs
 public import TauCeti.LinearAlgebra.Matrix.Hankel
 public import TauCeti.RingTheory.Polynomial.Resultant.Bezout.Basic
+public import TauCeti.RingTheory.Trace.MultiplicationTable
 import Mathlib.Algebra.CharP.Algebra
+import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.Algebra.Polynomial.DivX
 import TauCeti.LinearAlgebra.Matrix.Determinant.Antitriangular
 import TauCeti.LinearAlgebra.Matrix.Rank
@@ -47,6 +49,8 @@ change of basis by which Hermite's matrix is congruent to a Bézout matrix.
 
 * `Polynomial.hermiteMatrix_eq_toMatrix_traceForm_compl₂_lmul`: for `f ≠ 0`, `Her(f, g)` is the
   Gram matrix of the trace form of `K[X]/(f)` twisted by `g` in the basis of powers of the root.
+* `Polynomial.hermiteMatrix_eq_weightedHermiteMatrix`: for `f ≠ 0`, `Her(f, g)` is the weighted
+  Hermite matrix of the class of `g` in the basis of powers of the root.
 * `Polynomial.algebraMap_hermiteMatrix_apply`: the entries of `Her(f, g)` are the power sums
   `∑ g(α) αʲ⁺ᵏ` over the roots of `f`, with multiplicity, in a domain in which `f` splits.
 * `Polynomial.det_hornerMatrix`: the determinant of the Horner matrix is
@@ -209,6 +213,17 @@ theorem hermiteMatrix_eq_toMatrix_traceForm_compl₂_lmul {f : K[X]} (hf : f ≠
   congr 2
   ring
 
+/-- **Hermite's matrix as a weighted Hermite matrix.** For `f ≠ 0`, Hermite's matrix `Her(f, g)`
+is the weighted Hermite matrix of the class of `g` in the power basis `1, x, …, xⁿ⁻¹` of
+`AdjoinRoot f`. -/
+theorem hermiteMatrix_eq_weightedHermiteMatrix {f : K[X]} (hf : f ≠ 0) (g : K[X]) :
+    hermiteMatrix f g =
+      TauCeti.weightedHermiteMatrix (AdjoinRoot.powerBasis hf).basis (AdjoinRoot.mk f g) := by
+  -- The power basis is indexed by `Fin (powerBasis hf).dim`, which is `Fin f.natDegree` by
+  -- definition, so the Gram matrix identity is applied by unification rather than by rewriting.
+  rw [TauCeti.weightedHermiteMatrix_eq_toMatrix]
+  exact hermiteMatrix_eq_toMatrix_traceForm_compl₂_lmul hf g
+
 /-- **Entries of Hermite's matrix as power sums.** In a domain `L` over `K` in which `f` splits,
 for instance an algebraically closed extension of `K`, the image of the `(j, k)` entry of
 `Her(f, g)` is `∑ g(α) αʲ⁺ᵏ`, the sum over the roots `α` of `f` in `L` counted with multiplicity
@@ -291,12 +306,8 @@ theorem rank_hermiteMatrix {f : K[X]} (hK : ringChar K = 0 ∨ f.natDegree < rin
   have hle : μ ≤ f.natDegree := by
     rw [hμdef, ← count_roots]
     exact (Multiset.count_le_card _ _).trans ((card_roots' _).trans natDegree_map_le)
-  have hμ : (μ : L) ≠ 0 := by
-    rw [ne_eq, CharP.cast_eq_zero_iff L (ringChar L), ← Algebra.ringChar_eq K L]
-    rcases hK with hK | hK
-    · rw [hK, zero_dvd_iff]
-      exact hpos.ne'
-    · exact fun h ↦ (Nat.le_of_dvd hpos h).not_gt (hle.trans_lt hK)
+  have hμ : (μ : L) ≠ 0 :=
+    TauCeti.natCast_ne_zero_of_le_of_ringChar (by rwa [← Algebra.ringChar_eq K L]) hpos.ne' hle
   rw [ne_eq, mul_eq_zero, not_or, and_iff_right hμ]
 
 /-- **Sylvester–Hermite, rank.** If `char K = 0` or `deg f < char K`, the rank of `Her(f, 1)` is

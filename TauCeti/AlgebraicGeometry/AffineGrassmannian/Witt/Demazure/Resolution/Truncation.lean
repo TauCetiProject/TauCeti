@@ -8,7 +8,11 @@ module
 public import TauCeti.Algebra.Module.ProjectiveLattice.Demazure.Truncation
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Demazure.Resolution.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Fibration
+public import TauCeti.RingTheory.Grassmannian.Perfect
+public import TauCeti.RingTheory.Grassmannian.RestrictScalars
 public import TauCeti.RingTheory.Grassmannian.WittVector
+import TauCeti.Algebra.Category.CommAlgCat.Perfect.Colimits
+import TauCeti.RingTheory.WittVector.Quotient
 
 /-!
 # Truncating the Demazure resolution
@@ -37,6 +41,9 @@ Grassmannians.
 * `TauCeti.AffineGrassmannian.wittDemazureResolutionFiber μ m y`: the Grassmannian functor of the
   lattice of `y`.
 * `TauCeti.AffineGrassmannian.wittDemazureResolutionFiberMap hμ y`: its map to `D_μ`.
+* `TauCeti.AffineGrassmannian.wittDemazureResolutionFiberIso`: the Grassmannian functor of the
+  lattice `Λ` of `y` as that of an `S`-module `M ≅ Λ ⧸ p Λ`.
+* `TauCeti.AffineGrassmannian.wittDemazureResolutionReductionFiberMap`: its map to `D_μ`.
 
 ## Main results
 
@@ -44,6 +51,11 @@ Grassmannians.
   point of the Grassmannian.
 * `TauCeti.AffineGrassmannian.isFiber_wittDemazureResolutionFiberMap`: the Grassmannian functor of
   the lattice of `y` is the fibre of the truncation over `y`.
+* `TauCeti.AffineGrassmannian.isFiber_wittDemazureResolutionReductionFiberMap`: so is the
+  Grassmannian functor of `M ≅ Λ ⧸ p Λ`, with chains described by
+  `TauCeti.AffineGrassmannian.mem_step_wittDemazureResolutionReductionFiberMap_iff`.
+* `TauCeti.AffineGrassmannian.map_wittDemazureResolutionReductionFiberMap_app`: the identification
+  of the fibres with Grassmannians is compatible with base change along `S → S'`.
 
 ## References
 
@@ -241,6 +253,219 @@ theorem isFiber_wittDemazureResolutionFiberMap :
       exact (fiberEquiv hμ y T g).property
     · obtain ⟨g, hg⟩ := (fiberEquiv hμ y T).surjective ⟨x, hx⟩
       exact ⟨g, (wittDemazureResolutionFiberMap_app_apply hμ y T g).trans (congrArg Subtype.val hg)⟩
+
+/-! ### The fibre in terms of the reduction of the lattice
+
+The fibre over `y` depends only on the `S`-module `Λ ⧸ p Λ`. If a surjection `ψ : Λ → M` onto an
+`S`-module, semilinear over `W(S) → S`, has kernel `p Λ`, then `M` can be used instead. -/
+
+section Reduction
+
+variable {M : Type u} [AddCommGroup M] [Module S.obj M]
+  {ψ : y.lattice.toSubmodule →ₛₗ[(WittVector.constantCoeff : WittVector p S.obj →+* S.obj)] M}
+  (hψ : Function.Surjective ψ)
+  (hker : LinearMap.ker ψ ≤ Ideal.span {(p : WittVector p S.obj)} • ⊤)
+
+/-- The Grassmannian functor of the lattice `Λ` of `y` is the Grassmannian functor of the `S`-module
+`M ≅ Λ ⧸ p Λ`. -/
+noncomputable def wittDemazureResolutionFiberIso :
+    wittDemazureResolutionFiber μ m y ≅ Grassmannian.perfectFunctor p M #{j | m < μ j} :=
+  Functor.isoWhiskerLeft _ (Grassmannian.restrictScalarsFunctorIso
+    (WittVector.constantCoeff_surjective p) hψ (hker.trans_eq (congrArg (· • ⊤)
+      (WittVector.ker_constantCoeff_of_natCast_eq_zero S.property.natCast_eq_zero).symm)) _)
+
+/-- A point `g` of the Grassmannian of `T ⊗ M` corresponds to the preimage of its kernel under
+`T ⊗ Λ → T ⊗ M`. -/
+theorem mem_wittDemazureResolutionFiberIso_inv_iff {T : PerfectFpAlgCat.{u} p S.obj}
+    {g : (Grassmannian.perfectFunctor p M #{j | m < μ j}).obj T}
+    {z : (CommAlgCat.restrictScalars (WittVector.constantCoeff : 𝕎 S.obj →+* S.obj)).obj T.obj
+      ⊗[𝕎 S.obj] y.lattice.toSubmodule} :
+    z ∈ ((wittDemazureResolutionFiberIso y hψ hker).inv.app T g).toSubmodule ↔
+      ψ.restrictScalarsTensorMap T.obj z ∈ g.toSubmodule := by
+  rw [wittDemazureResolutionFiberIso, Functor.isoWhiskerLeft_inv, Functor.whiskerLeft_app]
+  exact Grassmannian.mem_restrictScalarsFunctorIso_inv_iff _ hψ _
+
+/-- **The fibre of the truncation in terms of `M ≅ Λ ⧸ p Λ`, mapped to `D_μ`.** Over a perfect
+`S`-algebra `T`, a quotient of `T ⊗ M` which is finite projective of rank `#{j | m < μ j}` goes to
+the base change to `T` of the chain of `y`, extended by the kernel of the composite of
+`W(T) ⊗ Λ → T ⊗ M` with the map to this quotient
+(`TauCeti.AffineGrassmannian.mem_step_wittDemazureResolutionReductionFiberMap_iff`). -/
+noncomputable def wittDemazureResolutionReductionFiberMap :
+    Grassmannian.perfectFunctor p M #{j | m < μ j} ⟶
+      perfectRestrictScalars (algebraMap k S.obj) ⋙
+        perfectAlgebraWittDemazureResolution p n μ k :=
+  (wittDemazureResolutionFiberIso y hψ hker).inv ≫ wittDemazureResolutionFiberMap hμ y
+
+/-- After the index `m`, the chain attached to a point `g` of the Grassmannian of `T ⊗ M` consists
+of the image in `W(T)[1/p]ⁿ` of the preimage of the kernel of `g` under `W(T) ⊗ Λ → T ⊗ M`. -/
+theorem mem_step_wittDemazureResolutionReductionFiberMap_iff {T : PerfectFpAlgCat.{u} p S.obj}
+    {g : (Grassmannian.perfectFunctor p M #{j | m < μ j}).obj T} {i : ℕ} (hi : m < i)
+    {v : Fin n → Localization.Away (p : 𝕎 T.obj)} :
+    v ∈ DemazureSublattice.step (I := Ideal.span {(p : 𝕎 T.obj)}) (μ := μ)
+        (Λ₀ := standard (𝕎 T.obj) (Localization.Away (p : 𝕎 T.obj)) (Fin n))
+        ((wittDemazureResolutionReductionFiberMap hμ y hψ hker).app T g) i ↔
+      ∃ z : (wittVector p S.obj).obj T.obj ⊗[𝕎 S.obj] y.lattice.toSubmodule,
+        ψ.restrictScalarsTensorMap T.obj
+          (((wittVectorConstantCoeff p S.obj).app T.obj).hom.toLinearMap.rTensor _ z) ∈
+            g.toSubmodule ∧
+          (y.lattice.awayNatCastBaseChangeEquiv (B' := 𝕎 T.obj)
+            (WittVector.map (algebraMap S.obj T.obj)) z : Fin n → _) = v := by
+  rw [wittDemazureResolutionReductionFiberMap, NatTrans.comp_app, ConcreteCategory.comp_apply]
+  exact (mem_step_wittDemazureResolutionFiberMap_iff hμ y hi).trans <| exists_congr fun z ↦
+    and_congr_left fun _ ↦ mem_wittDemazureResolutionFiberIso_inv_iff y hψ hker
+
+/-- **The fibres of the truncation through the reduction of the lattice.** The Grassmannian functor
+of `M ≅ Λ ⧸ p Λ` is the fibre of the truncation over `y`. -/
+theorem isFiber_wittDemazureResolutionReductionFiberMap :
+    FunctorOfPoints.Perfect.IsFiber (perfectAlgebraWittDemazureResolutionTruncation p n μ m k) y
+      (wittDemazureResolutionReductionFiberMap hμ y hψ hker) :=
+  (isFiber_wittDemazureResolutionFiberMap hμ y).iso_comp
+    (wittDemazureResolutionFiberIso y hψ hker).symm
+
+/-! ### Compatibility with base change -/
+
+/-- The map `W(T) ⊗ Λ → T ⊗ M` sends `w ⊗ v` to `w₀ ⊗ ψ v`, with `w₀` the constant coefficient. -/
+private theorem restrictScalarsTensorMap_rTensor_tmul (T : PerfectFpAlgCat.{u} p S.obj)
+    (w : (wittVector p S.obj).obj T.obj) (v : y.lattice.toSubmodule) :
+    ψ.restrictScalarsTensorMap T.obj
+        (((wittVectorConstantCoeff p S.obj).app T.obj).hom.toLinearMap.rTensor _
+          (w ⊗ₜ[𝕎 S.obj] v)) =
+      (WittVector.constantCoeff (R := T.obj) w) ⊗ₜ[S.obj] ψ v := by
+  rw [LinearMap.rTensor_tmul, LinearMap.baseChangeₛₗ_tmul]
+  -- By definition `(wittVector p S.obj).obj T.obj` is the ring `W(T)`.
+  exact congrArg (· ⊗ₜ[S.obj] ψ v) (wittVectorConstantCoeff_app_hom_apply p T.obj w)
+
+variable {S' : PerfectFpAlgCat.{u} p k} {χ : S ⟶ S'} {ρ : S.obj →+* S'.obj}
+  (hρ : (χ.hom.hom : S.obj →+* S'.obj) = ρ) {y}
+  {y' : DemazureSublattice (Ideal.span {(p : WittVector p S'.obj)}) (fun j ↦ min (μ j) m)
+    (standard (WittVector p S'.obj) (Localization.Away (p : WittVector p S'.obj)) (Fin n))}
+  {M' : Type u} [AddCommGroup M'] [Module S'.obj M']
+  {ψ' : y'.lattice.toSubmodule →ₛₗ[(WittVector.constantCoeff : WittVector p S'.obj →+* S'.obj)] M'}
+  (hψ' : Function.Surjective ψ')
+  (hker' : LinearMap.ker ψ' ≤ Ideal.span {(p : WittVector p S'.obj)} • ⊤)
+
+/-- Under `W(T) ⊗ Λ ≃ W(T) ⊗ Λ'`, the maps `W(T) ⊗ Λ → T ⊗ M → T ⊗ M'` and
+`W(T) ⊗ Λ' → T ⊗ M'` correspond to each other. -/
+private theorem restrictScalarsTensorMap_awayNatCastBaseChangeTrans
+    (hΛ : y.lattice.awayNatCastBaseChange (WittVector.map ρ) = y'.lattice) (l : M →ₛₗ[ρ] M')
+    (hl : ∀ v, l (ψ v) = ψ' (awayNatCastBaseChangeMap _ hΛ v)) (T : PerfectFpAlgCat.{u} p S'.obj)
+    (z : (wittVector p S.obj).obj ((perfectRestrictScalars ρ).obj T).obj
+      ⊗[𝕎 S.obj] y.lattice.toSubmodule) :
+    ψ'.restrictScalarsTensorMap T.obj
+        (((wittVectorConstantCoeff p S'.obj).app T.obj).hom.toLinearMap.rTensor _
+          (awayNatCastBaseChangeTrans (B'' := 𝕎 T.obj) _ (WittVector.map (algebraMap S'.obj T.obj))
+            (WittVector.map_comp (p := p) ρ (algebraMap S'.obj T.obj)) hΛ z)) =
+      l.restrictScalarsTensorMap T.obj
+        (ψ.restrictScalarsTensorMap ((perfectRestrictScalars ρ).obj T).obj
+          (((wittVectorConstantCoeff p S.obj).app
+            ((perfectRestrictScalars ρ).obj T).obj).hom.toLinearMap.rTensor _ z)) := by
+  let T₀ := (perfectRestrictScalars ρ).obj T
+  let L := awayNatCastBaseChangeTrans _ (WittVector.map (algebraMap S'.obj T.obj))
+    (WittVector.map_comp (p := p) ρ (algebraMap S'.obj T.obj)) hΛ
+  let F := (ψ'.restrictScalarsTensorMap T.obj).toAddMonoidHom.comp
+    (((wittVectorConstantCoeff p S'.obj).app T.obj).hom.toLinearMap.rTensor _).toAddMonoidHom
+  let F₀ := (l.restrictScalarsTensorMap T.obj).toAddMonoidHom.comp <|
+    (ψ.restrictScalarsTensorMap T₀.obj).toAddMonoidHom.comp
+      (((wittVectorConstantCoeff p S.obj).app T₀.obj).hom.toLinearMap.rTensor _).toAddMonoidHom
+  -- By definition the two sides are `F (L z)` and `F₀ z`.
+  change F (L z) = F₀ z
+  induction z using TensorProduct.inductionOn with
+  | add z z' hz hz' =>
+    exact (congrArg F (map_add L z z')).trans <| (map_add F _ _).trans <|
+      congr($hz + $hz').trans (map_add F₀ z z').symm
+  | tmul w v =>
+    -- Both sides are `w₀ ⊗ l (ψ v)`, with `w₀` the constant coefficient of `w`.
+    refine (congrArg F (awayNatCastBaseChangeTrans_tmul (B'' := 𝕎 T.obj) _ _ _ hΛ w v)).trans ?_
+    have h₁ := restrictScalarsTensorMap_rTensor_tmul y' (ψ := ψ') T w
+      (awayNatCastBaseChangeMap _ hΛ v)
+    have h₀ := restrictScalarsTensorMap_rTensor_tmul y (ψ := ψ) T₀ w v
+    refine h₁.trans (Eq.trans ?_ (congrArg (l.restrictScalarsTensorMap T.obj) h₀).symm)
+    rw [← hl]
+    -- By definition `restrictScalarsTensorMap` is a case of `LinearMap.baseChangeₛₗ`.
+    exact (LinearMap.baseChangeₛₗ_tmul (A := T₀.obj) (B := T.obj) (τ := .id T.obj) l _ _ _).symm
+
+/-- The identity of `T`, as a map between the two `k`-algebra structures through `S` and through
+`S'`, acts as the identity on the points of `D_μ`. -/
+private theorem perfectAlgebraWittDemazureResolution_map_eq_self (T : PerfectFpAlgCat.{u} p S'.obj)
+    (φ : (perfectRestrictScalars (algebraMap k S.obj)).obj ((perfectRestrictScalars ρ).obj T) ⟶
+      (perfectRestrictScalars (algebraMap k S'.obj)).obj T)
+    (hφ : ∀ t : T.obj, φ.hom.hom t = t)
+    (x : DemazureSublattice (Ideal.span {(p : 𝕎 T.obj)}) μ
+      (standard (𝕎 T.obj) (Localization.Away (p : 𝕎 T.obj)) (Fin n))) :
+    (perfectAlgebraWittDemazureResolution p n μ k).map φ x = x := by
+  -- By definition restriction of scalars does not change the underlying ring `T`.
+  have hφ' : (φ.hom.hom.toRingHom : T.obj →+* T.obj) = RingHom.id _ := RingHom.ext hφ
+  refine (perfectAlgebraWittDemazureResolution_map_apply φ x).trans <| Eq.trans ?_
+    x.awayNatCastBaseChange_id
+  exact congr(DemazureSublattice.awayNatCastBaseChange
+    $((congrArg (WittVector.map (p := p)) hφ').trans (WittVector.map_id T.obj)) _ x)
+
+/-- **The fibres of the truncation are compatible with base change.** Let `χ : S ⟶ S'`, with
+underlying ring map `ρ`, send `y` to `y'`, let `M` and `M'` be the reductions of their lattices `Λ`
+and `Λ'`, and let `l : M → M'` be the semilinear map induced by `Λ → Λ'`. For a perfect `S'`-algebra
+`T`, if the kernel of a quotient `g₀` of `T ⊗ M` is the preimage of the kernel of a quotient `g` of
+`T ⊗ M'`, then `g₀` and `g` define the same point of `D_μ`. The identity `φ` of `T` is written out
+because the `k`-algebra structures of `T` through `S` and through `S'` agree only propositionally.
+-/
+theorem map_wittDemazureResolutionReductionFiberMap_app
+    (h : (perfectAlgebraWittDemazureResolution p n _ k).map χ y = y') (l : M →ₛₗ[ρ] M')
+    (hl : ∀ v, l (ψ v) =
+      ψ' (awayNatCastBaseChangeMap _ (awayNatCastBaseChange_lattice_eq_of_map_eq hρ h) v))
+    (T : PerfectFpAlgCat.{u} p S'.obj)
+    (φ : (perfectRestrictScalars (algebraMap k S.obj)).obj ((perfectRestrictScalars ρ).obj T) ⟶
+      (perfectRestrictScalars (algebraMap k S'.obj)).obj T)
+    (hφ : ∀ t : T.obj, φ.hom.hom t = t)
+    {g : (Grassmannian.perfectFunctor p M' #{j | m < μ j}).obj T}
+    {g₀ : (Grassmannian.perfectFunctor p M #{j | m < μ j}).obj ((perfectRestrictScalars ρ).obj T)}
+    (hg : ∀ z, z ∈ g₀.toSubmodule ↔ l.restrictScalarsTensorMap T.obj z ∈ g.toSubmodule) :
+    (perfectAlgebraWittDemazureResolution p n μ k).map φ
+        ((wittDemazureResolutionReductionFiberMap hμ y hψ hker).app _ g₀) =
+      (wittDemazureResolutionReductionFiberMap hμ y' hψ' hker').app T g := by
+  subst hρ
+  let D := DemazureSublattice (Ideal.span {(p : 𝕎 T.obj)}) μ
+    (standard (𝕎 T.obj) (Localization.Away (p : 𝕎 T.obj)) (Fin n))
+  let T₀ := (perfectRestrictScalars (χ.hom.hom : S.obj →+* S'.obj)).obj T
+  let x₀ : D := (wittDemazureResolutionReductionFiberMap hμ y hψ hker).app T₀ g₀
+  let x : D := (wittDemazureResolutionReductionFiberMap hμ y' hψ' hker').app T g
+  have hx₀ := perfectAlgebraWittDemazureResolution_map_eq_self T φ hφ x₀
+  -- The two points have the same truncation.
+  have htr : x₀.truncate m WittVector.p_mem_nonZeroDivisors_of_isReduced =
+      x.truncate m WittVector.p_mem_nonZeroDivisors_of_isReduced := by
+    have h₁ := (isFiber_wittDemazureResolutionReductionFiberMap hμ y hψ hker).app_map_app
+      (T := T₀) g₀ φ
+    have h₂ := (isFiber_wittDemazureResolutionReductionFiberMap hμ y' hψ' hker').app_app (T := T) g
+    have hs : perfectStructureMap T₀ ≫ φ = χ ≫ perfectStructureMap T := by
+      refine ObjectProperty.hom_ext _ (CommAlgCat.hom_ext (AlgHom.ext fun s ↦ ?_))
+      exact (hφ _).trans <| (perfectStructureMap_hom_hom_apply T₀ s).trans
+        (perfectStructureMap_hom_hom_apply T (χ.hom.hom s)).symm
+    have h₃ := h₁.trans <|
+      (congr((perfectAlgebraWittDemazureResolution p n _ k).map $hs y)).trans <|
+      (Functor.map_comp_apply _ _ _ _).trans <| (congrArg _ h).trans h₂.symm
+    have ht (x : D) := perfectAlgebraWittDemazureResolutionTruncation_app_apply (μ := μ) (m := m)
+      (S := (perfectRestrictScalars (algebraMap k S'.obj)).obj T) x
+    exact (ht x₀).symm.trans <| (congrArg _ hx₀.symm).trans <| h₃.trans (ht x)
+  refine hx₀.trans (DemazureSublattice.ext fun i ↦ ?_)
+  rcases le_or_gt i m with hi | hi
+  · have := congrArg (DemazureSublattice.step · i) htr
+    simpa only [DemazureSublattice.step_truncate, min_eq_left hi] using this
+  -- The steps after `m` correspond under `W(T) ⊗ Λ ≃ W(T) ⊗ Λ'`.
+  have hl' := awayNatCastBaseChange_lattice_eq_of_map_eq rfl h
+  let L := awayNatCastBaseChangeTrans _ (WittVector.map (algebraMap S'.obj T.obj))
+    (WittVector.map_comp (p := p) (χ.hom.hom : S.obj →+* S'.obj) (algebraMap S'.obj T.obj)) hl'
+  ext v
+  refine (mem_step_wittDemazureResolutionReductionFiberMap_iff hμ y hψ hker (T := T₀) hi).trans
+    (Iff.trans ?_
+      (mem_step_wittDemazureResolutionReductionFiberMap_iff hμ y' hψ' hker' (T := T) hi).symm)
+  -- By definition `(wittVector p S.obj).obj T₀.obj` and `(wittVector p S'.obj).obj T.obj` are both
+  -- the ring `W(T)`. The rings `W(S)` and `W(S')` act on it through `WittVector.map`. For `W(S)`
+  -- this is the composite `W(S) → W(S') → W(T)` in `L`, since `S` acts on `T₀` through `S'`.
+  refine L.toEquiv.exists_congr fun z ↦ and_congr ((hg _).trans (iff_of_eq
+    (congrArg (· ∈ g.toSubmodule)
+      (restrictScalarsTensorMap_awayNatCastBaseChangeTrans hl' l hl T z).symm)))
+    (iff_of_eq (congrArg (· = v) ?_))
+  exact (awayNatCastBaseChangeEquiv_awayNatCastBaseChangeTrans _ _ _ hl' z).symm
+
+end Reduction
 
 end Fiber
 

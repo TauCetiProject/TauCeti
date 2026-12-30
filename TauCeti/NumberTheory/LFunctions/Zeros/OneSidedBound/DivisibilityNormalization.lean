@@ -233,15 +233,14 @@ theorem sum_log_normalizationPrimes_le :
     D.theta_add_log_levelPrime_le
 
 /-- If the sum of `loss p * log p` over the normalization primes (including the level prime)
-is at most `f * (x * b) * (log b)^3`, the log factor is bounded by the negative small-prime
-log-weighted gain plus that budget and the rounding cost `b`. Here `f` is the place count. -/
+is at most `errorUnit = f * (x * b) * (log b)^3`, the log factor is bounded by the negative
+small-prime log-weighted gain plus that budget and the rounding cost `b`. Here `f` is the place
+count. -/
 theorem log_inverseGainFactor_le (loss : Nat.Primes → ℝ)
-    (hloss : ∑ p ∈ D.normalizationPrimes, loss p * log (p.val : ℝ) ≤
-      (Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ : ℝ) * ((x : ℝ) * D.b) * log (D.b : ℝ) ^ 3) :
+    (hloss : ∑ p ∈ D.normalizationPrimes, loss p * log (p.val : ℝ) ≤ D.errorUnit) :
     log (D.inverseGainFactor loss : ℝ) ≤
       -(∑ p ∈ smallNonsplitPrimes P.d D.x₁, D.primeGain p * log (p.val : ℝ)) +
-        (Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ : ℝ) * ((x : ℝ) * D.b) *
-          log (D.b : ℝ) ^ 3 + D.b := by
+        D.errorUnit + D.b := by
   have hsubset : smallNonsplitPrimes P.d D.x₁ ⊆ D.normalizationPrimes := by
     rw [D.normalizationPrimes_def]
     exact subset_insert _ _
@@ -251,16 +250,15 @@ theorem log_inverseGainFactor_le (loss : Nat.Primes → ℝ)
     hloss D.sum_log_normalizationPrimes_le
 
 /-- The inverse gain factor cancels the log-weighted prime gain up to the total loss
-budget `f * a * (log b)^3` and the rounding cost `b`. Here `f` is the number of cyclotomic
-place labels and `a = x * b`. -/
+budget `errorUnit = f * a * (log b)^3` and the rounding cost `b`. Here `f` is the number of
+cyclotomic place labels and `a = x * b`. -/
 theorem log_inverseGainFactor_le_of_le_allowedLoss (loss : Nat.Primes → ℝ)
     (hloss : ∀ p ∈ insert (⟨D.N, D.prime_N⟩ : Nat.Primes) (smallNonsplitPrimes P.d D.x₁),
       loss p ≤ allowedLoss P.d D.x₁ (2 ^ D.e) D.N (Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ)
         (x * D.b) D.b p.val) :
     log (D.inverseGainFactor loss : ℝ) ≤
       -(∑ p ∈ smallNonsplitPrimes P.d D.x₁, D.primeGain p * log (p : ℕ)) +
-        (Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ : ℝ) * ((x : ℝ) * D.b) *
-          log (D.b : ℝ) ^ 3 + D.b := by
+        D.errorUnit + D.b := by
   have hg := OneSidedBound.log_inverseGainFactor_le_of_le_allowedLoss P.d ⟨D.N, D.prime_N⟩
     D.primeGain loss D.sixty_four_le_log_b D.log_x₁_pow_le D.chainLength_sq_mem.2
     (by simpa using D.log_N_le) hloss
@@ -274,7 +272,7 @@ theorem log_inverseGainFactor_le_of_le_allowedLoss (loss : Nat.Primes → ℝ)
   erw [hsum] at hg
   rw [Nat.cast_mul] at hg
   exact hg.trans (by
-    rw [add_assoc]
+    rw [errorUnit_def, errorScale_def, add_assoc]
     exact add_le_add_right D.theta_add_log_levelPrime_le _)
 
 end TauCeti.OneSidedBound.AdmissibleData

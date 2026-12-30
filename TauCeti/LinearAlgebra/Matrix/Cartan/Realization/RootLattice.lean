@@ -97,6 +97,13 @@ theorem rootLattice_def : R.rootLattice = Submodule.span ℤ (Set.range R.root) 
 theorem root_mem_rootLattice (i : I) : R.root i ∈ R.rootLattice :=
   Submodule.subset_span (Set.mem_range_self i)
 
+/-- A sum of simple roots lies in the root lattice. -/
+theorem sum_map_root_mem_rootLattice (l : List I) :
+    (l.map R.root).sum ∈ R.rootLattice :=
+  list_sum_mem fun x hx => by
+    obtain ⟨i, _, rfl⟩ := List.mem_map.1 hx
+    exact R.root_mem_rootLattice i
+
 /-- The elements of the root lattice are the integral combinations of the simple roots. -/
 theorem mem_rootLattice_iff [Fintype I] {φ : Dual K H} :
     φ ∈ R.rootLattice ↔ ∃ c : I → ℤ, ∑ i, c i • R.root i = φ :=
@@ -123,6 +130,11 @@ theorem exists_linearCombination_intCast_eq {φ : Dual K H} (hφ : φ ∈ R.root
     ∃ f : I →₀ ℤ,
       Finsupp.linearCombination K R.root (f.mapRange (Int.cast : ℤ → K) Int.cast_zero) = φ :=
   Finsupp.exists_linearCombination_mapRange_algebraMap_eq hφ
+
+/-- An element of the root lattice proportional to a simple root is an integral multiple of it. -/
+theorem exists_intCast_eq_of_smul_root_mem_rootLattice (i : I) {c : K}
+    (h : c • R.root i ∈ R.rootLattice) : ∃ k : ℤ, c = k := by
+  exact R.root_linearIndependent.exists_algebraMap_eq_of_smul_mem_span h
 
 /-- An element of the positive root cone is a nonnegative integral combination of the simple roots,
 written with coefficients in `K`. -/

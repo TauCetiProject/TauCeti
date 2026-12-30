@@ -6,13 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Tree.Plane.Interpolated.Limit
+public import TauCeti.Probability.BrownianMotion.Bridge.Standard
 public import TauCeti.Probability.GaltonWatson.ConditionedTree
+public import TauCeti.Topology.ContinuousMap.Vervaat
 import Mathlib.MeasureTheory.Measure.LevyProkhorovMetric
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
+import TauCeti.Probability.Distributions.Geometric.Basic
+import TauCeti.Probability.GaltonWatson.GeometricOffspring
 import TauCeti.Probability.GaltonWatson.HeightProcess
 import TauCeti.Probability.GaltonWatson.LargeTree
 import TauCeti.Probability.GaltonWatson.MaximalDiscrepancy
+import TauCeti.Probability.GaltonWatson.VervaatLimit
+import TauCeti.Topology.UnitInterval.Half
 
 /-!
 # Łukasiewicz paths, height functions and contour functions of large conditioned trees
@@ -31,8 +37,9 @@ a random path `Z`, then, jointly,
 `(W / (σ √n), H / √n, C / √n) → (Z, (2 / σ) Z, (2 / σ) Z)`,
 
 where `H` and `C` are the height function and the contour function, run on `[0, 1]`. When `ν` has
-span `1`, the limit `Z` is the normalized Brownian excursion; this is not proved here, and the
-convergence of the Łukasiewicz path is a hypothesis.
+span `1`, the Łukasiewicz path converges to the Vervaat transform of a Brownian bridge, so the joint
+limit holds with this transform as `Z`. This applies to the uniform plane tree with `n` vertices,
+which is the tree `T n` for geometric offspring of parameter `1 / 2`, of variance `2`.
 
 The first statement comes from the forest of independent trees with offspring law `ν`. There the
 height process is close to `2 / σ²` times the walk above its running minimum. Up to a constant, the
@@ -41,10 +48,11 @@ for a tree conditioned to have at least `n` vertices, which is controlled by the
 behaviour of the contour function near the time `1` follows from the invariance of the law of `T n`
 under mirror images.
 
-No assumption is made on the span of `ν`: the statements hold along any sizes `n i → ∞`. The
-conditioned law is the zero measure for the sizes that have probability `0`, so the limit theorem
-is stated for integrals of bounded continuous functions, and also for random variables when all the
-conditioned laws are probability measures.
+Except for the limits with the Vervaat transform of a Brownian bridge, no assumption is made on the
+span of `ν`: the statements hold along any sizes `n i → ∞`. The conditioned law is the zero measure
+for the sizes that have probability `0`, so the limit theorems are stated for integrals of bounded
+continuous functions, and the first of them also for random variables when all the conditioned laws
+are probability measures.
 
 ## Main results
 
@@ -57,6 +65,13 @@ In the namespace `MeasureTheory.Measure`:
 * `tendstoInDistribution_lukasiewiczPath_heightFunction_contourFunction_sizeConditionedLaw` and
   `tendsto_integral_lukasiewiczPath_heightFunction_contourFunction_sizeConditionedLaw`: the joint
   limit, from that of the Łukasiewicz path.
+* `tendsto_integral_lukasiewiczPath_heightFunction_contourFunction_sizeConditionedLaw_vervaat`: for
+  an offspring law of span `1`, the joint limit with the Vervaat transform of a Brownian bridge.
+
+In the namespace `TauCeti`:
+
+* `IsBrownianBridge.tendsto_integral_lukasiewiczPath_heightFunction_contourFunction_uniformOn`: this
+  joint limit for uniform plane trees.
 
 ## References
 
@@ -70,9 +85,9 @@ In the namespace `MeasureTheory.Measure`:
 * I. Kortchemski, *random-trees-lean* v1.0.1, github.com/igor-kortchemski/random-trees-lean,
   module `BGW.StableTrees.FiniteVarianceContour`, theorem
   `tendsto_exactHeightContour_finiteVariance`: an earlier formalization of the joint limit of the
-  height and contour functions, for critical offspring laws of finite variance. There the limit is
-  identified with the Vervaat transform of the Brownian bridge. Here the limit of the Łukasiewicz
-  path is a hypothesis, and the limit of the two functions is joint with it.
+  height and contour functions, for critical offspring laws of finite variance. There too the limit
+  is identified with the Vervaat transform of the Brownian bridge. Here the limit of the two
+  functions is joint with that of the Łukasiewicz path.
 -/
 
 public section
@@ -229,4 +244,56 @@ theorem tendsto_integral_lukasiewiczPath_heightFunction_contourFunction_sizeCond
     exact (tendstoInDistribution_iff_forall_integral_rclike_tendsto ℝ hjoint.forall_aemeasurable
       hjoint.aemeasurable_limit).1 hjoint F
 
+/-- **The Łukasiewicz path, the height function and the contour function of large critical trees
+converge jointly.** Let `ν` be an offspring law of mean `1`, finite variance `σ² > 0` and span `1`,
+and let `V b` be the Vervaat transform of a Brownian bridge `b`. As `n → ∞`, the interpolated
+Łukasiewicz path divided by `σ √n`, the height function divided by `√n` and the contour function
+divided by `√n` of the tree conditioned to have `n` vertices converge jointly in distribution to
+`(V b, (2 / σ) V b, (2 / σ) V b)`. A variance `Var[·; ν]` that is infinite is `0` by convention, so
+`hvar` contains the finiteness. The conditioned law is the zero measure when the tree has `n`
+vertices with probability `0`. By the statement for `F = 1`, this happens for finitely many `n`
+only. -/
+theorem tendsto_integral_lukasiewiczPath_heightFunction_contourFunction_sizeConditionedLaw_vervaat
+    (hcrit : ν.offspringMean = 1) (hvar : 0 < Var[fun k : ℕ ↦ (k : ℝ); ν])
+    (hspan : ν.offspringSpan = 1) {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    {b : Ω → C(I, ℝ)} (hb : IsBrownianBridge b P)
+    (F : C(I, ℝ) × C(I, ℝ) × C(I, ℝ) →ᵇ ℝ) :
+    Tendsto (fun n : ℕ ↦ ∫ t, F (interpolate n fun k ↦
+          (t.degrees.lukasiewiczPath k : ℝ) / (√Var[fun k : ℕ ↦ (k : ℝ); ν] * √n),
+        (√n)⁻¹ • t.heightFunction, (√n)⁻¹ • t.contourFunction) ∂ν.sizeConditionedLaw n) atTop
+      (𝓝 (∫ ω, F ((b ω).vervaat, (2 / √Var[fun k : ℕ ↦ (k : ℝ); ν]) • (b ω).vervaat,
+        (2 / √Var[fun k : ℕ ↦ (k : ℝ); ν]) • (b ω).vervaat) ∂P)) :=
+  tendsto_integral_lukasiewiczPath_heightFunction_contourFunction_sizeConditionedLaw hcrit hvar
+    tendsto_id (tendsto_integral_interpolate_lukasiewiczPath_sizeConditionedLaw_of_isBrownianBridge
+      hcrit hvar hspan hb) F
+
 end MeasureTheory.Measure
+
+open MeasureTheory Measure
+
+namespace TauCeti
+
+/-- **The Łukasiewicz path, the height function and the contour function of large uniform plane
+trees converge jointly.** Let `V b` be the Vervaat transform of a Brownian bridge `b`. As `n → ∞`,
+the interpolated Łukasiewicz path divided by `√(2 n)`, the height function divided by `√n` and the
+contour function divided by `√n` of the uniform plane tree with `n` vertices converge jointly in
+distribution to `(V b, √2 V b, √2 V b)`. For `n = 0` there is no such tree and the uniform law is
+the zero measure. -/
+theorem IsBrownianBridge.tendsto_integral_lukasiewiczPath_heightFunction_contourFunction_uniformOn
+    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {b : Ω → C(I, ℝ)} (hb : IsBrownianBridge b P)
+    (F : C(I, ℝ) × C(I, ℝ) × C(I, ℝ) →ᵇ ℝ) :
+    Tendsto (fun n : ℕ ↦ ∫ t, F (interpolate n fun k ↦
+          (t.degrees.lukasiewiczPath k : ℝ) / √(2 * n),
+        (√n)⁻¹ • t.heightFunction, (√n)⁻¹ • t.contourFunction)
+          ∂uniformOn {t : PlaneTree Unit | t.size = n}) atTop
+      (𝓝 (∫ ω, F ((b ω).vervaat, √2 • (b ω).vervaat, √2 • (b ω).vervaat) ∂P)) := by
+  -- The uniform plane tree is a conditioned tree with geometric offspring of parameter `1 / 2`.
+  have hvar : Var[fun k : ℕ ↦ (k : ℝ); geometricMeasure half] = 2 := by
+    rw [Probability.variance_natCast_geometricMeasure]
+    norm_num
+  simpa [hvar, Probability.sizeConditionedLaw_geometric_eq_uniformOn] using
+    tendsto_integral_lukasiewiczPath_heightFunction_contourFunction_sizeConditionedLaw_vervaat
+      (ν := geometricMeasure half) (by norm_num) (by simp [hvar])
+      (offspringSpan_geometricMeasure half_ne_zero half_ne_one) hb F
+
+end TauCeti

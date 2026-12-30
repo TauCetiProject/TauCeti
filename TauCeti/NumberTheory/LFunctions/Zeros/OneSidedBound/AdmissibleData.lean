@@ -39,6 +39,8 @@ in that tower's CM field, while the auxiliary norm witness lives in the quadrati
 `AdmissibleData.pow_eleven_le_towerDeg` and `AdmissibleData.q₁_le_pow_twelve` bound the tower
 degree below by `x ^ 11` and the cyclotomic level above by `x ^ 12`, and
 `AdmissibleData.q₂_le` bounds the progression modulus by `x ^ (33 q₀ d)`.
+`AdmissibleData.errorScale` is `f * a`, with `f` the number of cyclotomic place labels and
+`a = x * b`, and `AdmissibleData.errorUnit = errorScale * (log b) ^ 3` is the unit of loss.
 
 The data and the choice by logarithmic prime windows follow `New.Data` and
 `New.eventually_exists_data` in `grh/src/New/Reduction/Data/{AdmissibleData,Existence}.lean`
@@ -49,6 +51,8 @@ of [grh-lean](https://github.com/lsernau/grh-lean/tree/72fead1)
 sqrt-of-2; it feeds the root-discriminant bound `x^10 ≤ rd_E ≤ x^12`.
 `AdmissibleData.q₁_le_pow_twelve` and `AdmissibleData.q₂_le` follow `New.Data.q₁_le` and
 `New.Data.q₂_le` in [`grh/src/New/Reduction/Data/Sizes.lean`][sizes] of the same formalization.
+`AdmissibleData.errorUnit` is `New.Data.errorUnit` in
+`grh/src/New/Reduction/Data/AdmissibleData.lean` of the same formalization.
 
 [sizes]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Reduction/Data/Sizes.lean
 -/
@@ -242,6 +246,71 @@ theorem max_le_log_b (D : AdmissibleData P vacuumBound x) :
 theorem sixty_four_le_log_b (D : AdmissibleData P vacuumBound x) : 64 ≤ log (D.b : ℝ) :=
   (le_max_left _ _).trans D.max_le_log_b
 
+/-- The double logarithm of the large cutoff is at least `64 * 10 ^ 12`. -/
+theorem sixty_four_mul_ten_pow_twelve_le_log_log_b (D : AdmissibleData P vacuumBound x) :
+    64 * (10 : ℝ) ^ 12 ≤ log (log (D.b : ℝ)) := by
+  have h64 : (64 : ℝ) ≤ P.constantBound vacuumBound :=
+    (le_max_left _ _).trans (P.max_le_constantBound vacuumBound)
+  linarith [D.constant_le]
+
+/-- The logarithm of the large cutoff is at least `exp 200`. -/
+theorem exp_two_hundred_le_log_b (D : AdmissibleData P vacuumBound x) :
+    exp 200 ≤ log (D.b : ℝ) := by
+  have h200 : (200 : ℝ) ≤ log (log (D.b : ℝ)) := by
+    linarith [D.sixty_four_mul_ten_pow_twelve_le_log_log_b]
+  have hlog : (0 : ℝ) < log (D.b : ℝ) := by linarith [D.sixty_four_le_log_b]
+  exact (exp_le_exp.mpr h200).trans_eq (exp_log hlog)
+
+/-- The error scale `f * a` of the data, where `f` is the number of cyclotomic place
+labels and `a = x * b`. The unit of loss per dimension is `errorUnit = errorScale * (log b) ^ 3`. -/
+def errorScale (D : AdmissibleData P vacuumBound x) : ℝ :=
+  (Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ : ℝ) * ((x : ℝ) * D.b)
+
+/-- The definition of the error scale. -/
+theorem errorScale_def (D : AdmissibleData P vacuumBound x) :
+    D.errorScale = (Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ : ℝ) * ((x : ℝ) * D.b) :=
+  (rfl)
+
+/-- The place count `f` of the error scale is the totient of the cyclotomic level:
+`errorScale = φ(q₁ (22e)) * (x * b)`. -/
+theorem errorScale_eq_totient_mul (D : AdmissibleData P vacuumBound x) :
+    D.errorScale = ((P.q₁ (22 * D.e)).totient : ℝ) * ((x : ℝ) * D.b) := by
+  rw [errorScale_def, ZMod.card_units_eq_totient]
+
+/-- The error scale `f * a` is positive: the place count, the short cutoff `x` and the weight
+`b` are all positive. -/
+theorem errorScale_pos (D : AdmissibleData P vacuumBound x) : 0 < D.errorScale := by
+  rw [errorScale_def]
+  have hc : (0 : ℝ) < Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ := by exact_mod_cast Fintype.card_pos
+  exact mul_pos hc (mul_pos (Nat.cast_pos.mpr D.x_pos) (Nat.cast_pos.mpr D.b_pos))
+
+/-- The unit of loss `u_E = f * a * (log b) ^ 3` of the data, with `f` the number of
+cyclotomic place labels and `a = x * b`. It is the error scale times `(log b) ^ 3`, and
+bounds the loss paid per source dimension in the covolume comparison. -/
+def errorUnit (D : AdmissibleData P vacuumBound x) : ℝ :=
+  D.errorScale * log D.b ^ 3
+
+/-- The error unit is the error scale times `(log b) ^ 3`. -/
+theorem errorUnit_def (D : AdmissibleData P vacuumBound x) :
+    D.errorUnit = D.errorScale * log D.b ^ 3 :=
+  (rfl)
+
+/-- The error unit as `f * a * (log b) ^ 3`, with `f` the totient of the cyclotomic level
+and `a = x * b`. -/
+theorem errorUnit_eq_totient_mul (D : AdmissibleData P vacuumBound x) :
+    D.errorUnit = ((P.q₁ (22 * D.e)).totient : ℝ) * ((x : ℝ) * D.b) * log D.b ^ 3 := by
+  rw [errorUnit_def, errorScale_eq_totient_mul]
+
+/-- The error unit is positive: the error scale is positive and `log b ≥ 64 > 0`. -/
+theorem errorUnit_pos (D : AdmissibleData P vacuumBound x) : 0 < D.errorUnit := by
+  rw [errorUnit_def]
+  have hlog : (0 : ℝ) < log D.b := lt_of_lt_of_le (by norm_num) D.sixty_four_le_log_b
+  exact mul_pos D.errorScale_pos (pow_pos hlog 3)
+
+/-- The error unit is nonnegative. -/
+theorem errorUnit_nonneg (D : AdmissibleData P vacuumBound x) : 0 ≤ D.errorUnit :=
+  D.errorUnit_pos.le
+
 /-- The logarithm of the large scale is at most the short cutoff. -/
 theorem log_b_le_cutoff (D : AdmissibleData P vacuumBound x) : log (D.b : ℝ) ≤ x :=
   (le_self_pow₀ (by linarith [D.sixty_four_le_log_b]) (by decide : 100 ≠ 0)).trans D.log_b_pow_le
@@ -301,6 +370,10 @@ theorem three_pow_eight_le_cutoff (D : AdmissibleData P vacuumBound x) : 3 ^ 8 �
     _ ≤ log (D.b : ℝ) ^ 100 := pow_le_pow_right₀ (by linarith) (by decide)
     _ ≤ x := D.log_b_pow_le
   exact_mod_cast h
+
+/-- At admissible scales the short cutoff is at least `2`. -/
+theorem two_le_cutoff (D : AdmissibleData P vacuumBound x) : 2 ≤ x :=
+  (by decide : 2 ≤ 3 ^ 8).trans D.three_pow_eight_le_cutoff
 
 /-- The ninth power of the large cutoff is at least two. -/
 theorem two_le_b_pow_nine (D : AdmissibleData P vacuumBound x) : 2 ≤ D.b ^ 9 := by
@@ -395,9 +468,8 @@ theorem pow_eleven_le_towerDeg (D : AdmissibleData P vacuumBound x) :
 /-- The tower degree of admissible data is at most `x ^ 11 * (log b) ^ (1 / 5)`. -/
 theorem towerDeg_le_pow_mul_log_rpow (D : AdmissibleData P vacuumBound x) :
     (towerDeg (22 * D.e) : ℝ) ≤ (x : ℝ) ^ 11 * log (D.b : ℝ) ^ (1 / 5 : ℝ) := by
-  have hC : 64 ≤ P.constantBound vacuumBound :=
-    (le_max_left _ _).trans (P.max_le_constantBound vacuumBound)
-  have hlog : 10 ^ (7 : ℕ) ≤ log (log (D.b : ℝ)) := by linarith only [hC, D.constant_le]
+  have hlog : 10 ^ (7 : ℕ) ≤ log (log (D.b : ℝ)) := by
+    linarith only [D.sixty_four_mul_ten_pow_twelve_le_log_log_b]
   have hhi : (2 : ℝ) ^ (22 * D.e) ≤ (4 * (x : ℝ)) ^ 11 := by
     rw [mul_pow, show (4 : ℝ) ^ 11 = 2 ^ 22 by norm_num]
     exact_mod_cast (dyadicTower_bounds D.length_mem.1 D.length_mem.2).2

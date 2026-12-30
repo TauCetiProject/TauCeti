@@ -8,13 +8,16 @@ module
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 
 /-!
-# Linearity of Lebesgue integrals of `ENNReal.ofReal` finite sums
+# Linearity of Lebesgue integrals of finite sums and of weighted sums
 
 For almost everywhere measurable, almost everywhere nonnegative real functions `f i`, the map
 `ENNReal.ofReal` commutes almost everywhere with finite sums and nonnegative scalar multiples, so
 the Lebesgue integral `∫⁻ x, ENNReal.ofReal (∑ i ∈ s, c i * f i x) ∂μ` expands linearly. When the
 summands have the form `(g i x).toReal` for almost everywhere finite `ℝ≥0∞`-valued functions
 `g i`, this recovers `∑ i ∈ s, ENNReal.ofReal (c i) * ∫⁻ x, g i x ∂μ`.
+
+The weighted integral `∫⁻ x, w x * f x ∂μ` of `ℝ≥0∞`-valued functions is also additive in the
+almost everywhere measurable function `f`, for an arbitrary weight `w`.
 
 ## Main statements
 
@@ -28,6 +31,9 @@ summands have the form `(g i x).toReal` for almost everywhere finite `ℝ≥0∞
   `f i : α → ℝ≥0∞`.
 * `TauCeti.lintegral_mul_add_mul_finsetSum`: linear expansion of
   `∫⁻ x, c₁ * (f x + c₂ * ∑ i ∈ s, g i x) ∂μ` for arbitrary `c₁, c₂ : ℝ≥0∞`.
+* `TauCeti.lintegral_mul_add`: `∫⁻ x, w x * (f x + g x) ∂μ` is the sum of `∫⁻ x, w x * f x ∂μ` and
+  `∫⁻ x, w x * g x ∂μ` for almost everywhere measurable `f` and `g` and an arbitrary weight `w`,
+  which need not be measurable.
 -/
 
 public section
@@ -88,5 +94,57 @@ theorem lintegral_mul_add_mul_finsetSum {c₁ c₂ : ℝ≥0∞}
   have hadd : AEMeasurable (fun x ↦ f x + c₂ * ∑ i ∈ s, g i x) μ := hf.add (hsum.const_mul c₂)
   rw [lintegral_const_mul'' c₁ hadd, lintegral_add_left' hf,
     lintegral_const_mul'' c₂ hsum, lintegral_finsetSum' s hg]
+
+/-- **Additivity of a weighted Lebesgue integral, without measurability of the weight.** For almost
+everywhere measurable `f` and `g`, the integral of `w * (f + g)` is the sum of the integrals of
+`w * f` and `w * g`, for an arbitrary function `w`. Mathlib's `MeasureTheory.lintegral_add_left'`
+gives this only if one of the products `w * f` and `w * g` is almost everywhere measurable. -/
+theorem lintegral_mul_add {f g : α → ℝ≥0∞} (w : α → ℝ≥0∞) (hf : AEMeasurable f μ)
+    (hg : AEMeasurable g μ) :
+    ∫⁻ x, w x * (f x + g x) ∂μ = ∫⁻ x, w x * f x ∂μ + ∫⁻ x, w x * g x ∂μ := by
+  refine le_antisymm ?_ ((le_lintegral_add _ _).trans_eq (by simp only [mul_add]))
+  -- split a measurable minorant `φ` of `w * (f + g)` in the proportions `θ` and `1 - θ` in which
+  -- `f` and `g` contribute to `f + g`
+  obtain ⟨φ, hφ, hφ_le, hφ_eq⟩ := exists_measurable_le_lintegral_eq μ fun x ↦ w x * (f x + g x)
+  let θ : α → ℝ≥0∞ := fun x ↦ if f x = ∞ then 1 else f x / (f x + g x)
+  have hθ : AEMeasurable θ μ := by
+    have h : Measurable fun p : ℝ≥0∞ × ℝ≥0∞ ↦ if p.1 = ∞ then 1 else p.1 / (p.1 + p.2) :=
+      Measurable.ite (measurable_fst (measurableSet_singleton ∞)) measurable_const
+        (measurable_fst.div (measurable_fst.add measurable_snd))
+    exact h.comp_aemeasurable (hf.prodMk hg)
+  have hθ_le (x : α) : θ x ≤ 1 := by
+    simp only [θ]
+    split_ifs
+    · exact le_rfl
+    · exact ENNReal.div_le_of_le_mul (by simp)
+  have hθ_f (x : α) : (f x + g x) * θ x ≤ f x := by
+    simp only [θ]
+    split_ifs with h
+    · simp [h]
+    · exact ENNReal.mul_div_le
+  have hθ_g (x : α) : (f x + g x) * (1 - θ x) ≤ g x := by
+    by_cases hfx : f x = ∞
+    · simp [θ, hfx]
+    by_cases hgx : g x = ∞
+    · simp [hgx]
+    by_cases h0 : f x + g x = 0
+    · simp [h0]
+    have h_eq : (f x + g x) * θ x = f x := by
+      simp only [θ, hfx, ite_false]
+      exact ENNReal.mul_div_cancel h0 (by finiteness)
+    rw [ENNReal.mul_sub fun _ _ ↦ by finiteness, h_eq, mul_one,
+      ENNReal.add_sub_cancel_left hfx]
+  calc ∫⁻ x, w x * (f x + g x) ∂μ
+      = ∫⁻ x, φ x * θ x + φ x * (1 - θ x) ∂μ := by
+        rw [hφ_eq]
+        exact lintegral_congr fun x ↦ by rw [← mul_add, add_tsub_cancel_of_le (hθ_le x), mul_one]
+    _ = ∫⁻ x, φ x * θ x ∂μ + ∫⁻ x, φ x * (1 - θ x) ∂μ :=
+        lintegral_add_left' (hφ.aemeasurable.mul hθ) _
+    _ ≤ ∫⁻ x, w x * f x ∂μ + ∫⁻ x, w x * g x ∂μ := by
+        refine add_le_add (lintegral_mono fun x ↦ ?_) (lintegral_mono fun x ↦ ?_)
+        · calc φ x * θ x ≤ w x * (f x + g x) * θ x := by gcongr; exact hφ_le x
+            _ ≤ w x * f x := by rw [mul_assoc]; gcongr; exact hθ_f x
+        · calc φ x * (1 - θ x) ≤ w x * (f x + g x) * (1 - θ x) := by gcongr; exact hφ_le x
+            _ ≤ w x * g x := by rw [mul_assoc]; gcongr; exact hθ_g x
 
 end TauCeti

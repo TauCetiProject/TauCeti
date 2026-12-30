@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.Cokernel
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.Fredholm
-import TauCeti.Algebra.Ring.Periodic
+import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 
 /-!
@@ -152,12 +152,10 @@ theorem eventually_surjective_floerConformalSobolevOperator_preglueEnd (ω : Sym
       (preglueEnd x u v R)) := by
   -- The end structures `J_e(t)` have period one, as the end lift has, and are values of `J`,
   -- hence compatible with `ω`.
-  have hJeper : Periodic Je 1 :=
-    periodic_of_forall_comp_eq (realChart_cylindricalEndLift_add_one positive (r + 1))
-      fun t ↦ hJeq _ (by simp)
-  have hJec (t : ℝ) (y : V) : ω.Compatible (Je t y) := by
-    have h := hJc (realChart positive.cylindricalEndLift (r + 1, t)) y
-    rwa [hJeq (r + 1, t) (by simp)] at h
+  have hJeq' (ζ : ℝ × ℝ) (hζ : r + 1 ≤ ζ.1) := hJeq ζ (by linarith)
+  have hJeper : Periodic Je 1 := periodic_endStructure_of_eq hJeq'
+  have hJec (t : ℝ) (y : V) : ω.Compatible (Je t y) :=
+    SymplecticForm.compatible_endStructure_of_eq (hJc · y) hJeq' t
   -- Beyond the radius `exp (2π r)`, `J` is `J_e` at the angular coordinate.
   have hJr (z : ℝ × ℝ) (hz : Real.exp (2 * π * r) < ‖Complex.equivRealProdCLM.symm z‖) :
       J z = Je (positive.endCoord (Complex.equivRealProdCLM.symm z)).im :=

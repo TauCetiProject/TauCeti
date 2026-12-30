@@ -28,6 +28,8 @@ integers with sum `Nat.card α` (`Setoid.exists_sizes_eq_iff`), and every partit
 * `Setoid.card_sizes`: `Multiset.bell m` setoids on `α` have block sizes `m`, if `0 ∉ m` and
   `m.sum = Nat.card α`.
 * `Setoid.exists_sizes_eq_iff`: the range of `Setoid.sizes`.
+* `Setoid.exists_fin_sizes_eq_iff`: the multisets of positive integers are the size multisets of the
+  partitions of the types `Fin n`.
 * `Setoid.sizesPartition_surjective`: every partition of `Nat.card α` is a `sizesPartition`.
 -/
 
@@ -56,6 +58,12 @@ theorem exists_sizes_eq_iff [Finite α] {m : Multiset ℕ} :
   refine ⟨fun ⟨p, hp⟩ => hp ▸ ⟨p.zero_notMem_sizes, p.sum_sizes⟩, fun ⟨hm, hs⟩ => ?_⟩
   obtain ⟨⟨p, hp⟩⟩ := (Nat.card_pos_iff.1 ((card_sizes hm hs).symm ▸ m.bell_pos)).1
   exact ⟨p, hp⟩
+
+/-- A multiset is the size multiset of a partition of some `Fin n` exactly when its entries are
+positive. -/
+theorem exists_fin_sizes_eq_iff {m : Multiset ℕ} :
+    (∃ (n : ℕ) (p : Setoid (Fin n)), p.sizes = m) ↔ 0 ∉ m := by
+  simp [exists_sizes_eq_iff]
 
 /-- Every partition of `Nat.card α` is the multiset of block sizes of a partition of `α`. -/
 theorem sizesPartition_surjective [Finite α] :

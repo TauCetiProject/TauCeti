@@ -78,9 +78,9 @@ take their familiar Hermitian form, because inversion conjugates character value
   irreducible characters, free of the enumeration and of division, with
   `TauCeti.characterPairing_self_of_mem_irreducibleCharacters` its normalized diagonal case.
 * `TauCeti.one_mem_irreducibleCharacters`: the trivial character is irreducible;
-  `TauCeti.exists_irreducibleCharacter_eq_one`: it is a row of the table, and every other row is
-  nonconstant
-  (`TauCeti.exists_irreducibleCharacter_ne_characterDegree`).
+  `TauCeti.exists_irreducibleCharacter_eq_one`: it is a row of the table, of degree one
+  (`TauCeti.characterDegree_eq_one_of_irreducibleCharacter_eq_one`), and every other row is
+  nonconstant (`TauCeti.exists_irreducibleCharacter_ne_characterDegree`).
 * `TauCeti.card_conjClass_mul_sum_characterTable_mul_characterTable_inv` and
   `TauCeti.sum_characterTable_mul_conj`: **second (column) orthogonality**, over `k` and in its
   Hermitian form over `ℂ`; at the identity column it gives
@@ -360,6 +360,20 @@ theorem irreducibleCharacter_one (i : Fin (Nat.card (ConjClasses G))) :
     irreducibleCharacter k i 1 = (characterDegree k i : k) := by
   rw [← character_irreducibleRepresentation k i, _root_.Representation.char_one]
   simp
+
+variable {k} in
+/-- **The trivial character has degree one**: a row of the character table that is the constant
+function `1` has degree `1`, its representation being equivalent to the trivial one, which is
+irreducible with the same character. -/
+theorem characterDegree_eq_one_of_irreducibleCharacter_eq_one
+    {i : Fin (Nat.card (ConjClasses G))} (h : irreducibleCharacter k i = fun _ : G => (1 : k)) :
+    characterDegree k i = 1 := by
+  obtain ⟨e⟩ := Representation.nonempty_equiv_of_character_eq_of_isIrreducible
+    (irreducibleRepresentation k i) (Representation.trivial k G k) <| by
+      rw [character_irreducibleRepresentation, h]
+      ext g
+      simp
+  simpa using e.toLinearEquiv.finrank_eq.symm
 
 /-- **The values of the irreducible characters lie in every subring of `k` containing the
 `|G|`-th roots of unity**, each value being a sum of such roots. -/

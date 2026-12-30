@@ -163,6 +163,13 @@ theorem isOpenQuotientMap_π (P : StandardEtalePresentation Aplus ϖ Cplus) :
   AddMonoidHom.isOpenQuotientMap_of_isQuotientMap (φ := (P.π : tateSeries P.N A →+ C))
     P.isQuotientMap_π
 
+/-- The image `π(A⁺⟨X⟩)` of the series with coefficients in `A⁺` is an open subring of `C`. -/
+theorem isOpen_map_π_tateSeriesPlus (P : StandardEtalePresentation Aplus ϖ Cplus) :
+    IsOpen ((tateSeriesPlus P.N A Aplus.plus).map (P.π : tateSeries P.N A →+* C) : Set C) := by
+  rw [Subring.coe_map]
+  exact P.isOpenQuotientMap_π.isOpenMap _
+    (isOpen_weightedSubring _ Aplus.isRingOfIntegralElements.isOpen)
+
 /-- A standard étale presentation forces the structure map `algebraMap A C` to be continuous. -/
 theorem continuous_algebraMap (P : StandardEtalePresentation Aplus ϖ Cplus) :
     Continuous (algebraMap A C) := by
