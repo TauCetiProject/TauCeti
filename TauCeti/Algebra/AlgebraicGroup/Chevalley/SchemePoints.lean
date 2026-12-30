@@ -141,7 +141,6 @@ def integralSection :
   (D.schemePointsMulEquiv ℤ).symm.trans (specSectionsMulEquiv ℤ D.groupScheme.X).symm
 
 /-- The integral point of a section is the matrix of its restriction to `Spec ℤ`. -/
-@[simp↓]
 theorem integralSection_symm_apply (x : 𝟙_ (Over (Spec (CommRingCat.of ℤ))) ⟶ D.groupScheme.X) :
     D.integralSection.symm x = D.schemePointsMulEquiv ℤ (toUnit _ ≫ x) := by
   rw [integralSection, MulEquiv.symm_trans_apply, MulEquiv.symm_symm, MulEquiv.symm_symm,

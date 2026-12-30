@@ -209,7 +209,7 @@ theorem map_weylElement {A : Type v} {B : Type v'} [CommRing A] [CommRing B]
 
 /-- Scalar extension along `f` sends Steinberg's Weyl element `n_γ(s)` to `n_γ(f s)`, as an equality
 of points of the Chevalley datum. -/
-@[simp]
+@[simp↓]
 theorem pointsPresentation_map_weylElement {A : Type v} {B : Type v'} [CommRing A] [CommRing B]
     (f : A →+* B) (γ : Fin t.numRoots) (s : Aˣ) :
     (D.pointsPresentation A).map (D.pointsPresentation B) f (D.weylElement γ A s) =

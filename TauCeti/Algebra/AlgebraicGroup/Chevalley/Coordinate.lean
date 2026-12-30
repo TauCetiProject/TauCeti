@@ -149,7 +149,7 @@ def evalRingHom {A : Type*} [CommRing A] (g : D.points A) : D.coordinateHopfAlge
   (((D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)).symm g).ofConv.toRingHom
 
 /-- Every point is the specialization of the universal point along evaluation at the point. -/
-@[simp]
+@[simp↓]
 theorem map_evalRingHom_universalPoint {A : Type*} [CommRing A] (g : D.points A) :
     (D.pointsPresentation _).map (D.pointsPresentation A) (D.evalRingHom g) D.universalPoint =
       g := by
@@ -169,22 +169,15 @@ theorem coordinateHopfAlgebra_ringHom_ext {A : Type*} [CommRing A]
     toConv_injective (((D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)).injective h)
   rw [← f.toIntAlgHom'_toRingHom, h', RingHom.toIntAlgHom'_toRingHom]
 
-/-- Evaluation at the specialization of the universal point along `f` is `f`. -/
-@[simp]
-theorem evalRingHom_map_universalPoint {A : Type*} [CommRing A]
-    (f : D.coordinateHopfAlgebra →+* A) :
-    D.evalRingHom ((D.pointsPresentation _).map (D.pointsPresentation A) f D.universalPoint) = f :=
-  D.coordinateHopfAlgebra_ringHom_ext (D.map_evalRingHom_universalPoint _)
-
 /-- Evaluation at the universal point is the identity. -/
-@[simp]
+@[simp↓]
 theorem evalRingHom_universalPoint : D.evalRingHom D.universalPoint = RingHom.id _ := by
   apply D.coordinateHopfAlgebra_ringHom_ext
   rw [map_evalRingHom_universalPoint, GeneralLinear.IntegralPointsPresentation.map_id,
     MonoidHom.id_apply]
 
 /-- Evaluating the universal matrix at a point gives the matrix of the point. -/
-@[simp]
+@[simp↓]
 theorem map_evalRingHom_coordinateMatrix {A : Type*} [CommRing A] (g : D.points A) :
     D.coordinateMatrix.map (D.evalRingHom g) =
       ((g : Matrix.GeneralLinearGroup (Fin D.dim) A) : Matrix (Fin D.dim) (Fin D.dim) A) := by
@@ -201,7 +194,7 @@ theorem evalRingHom_eq_mulEquiv_symm {A : Type*} [CommRing A] [Algebra ℤ A] (g
   rw [map_evalRingHom_universalPoint, map_universalPoint, toConv_ofConv, MulEquiv.apply_symm_apply]
 
 /-- Evaluation at a specialized point is evaluation at the point followed by the specialization. -/
-@[simp]
+@[simp↓]
 theorem evalRingHom_map {A B : Type*} [CommRing A] [CommRing B] (f : A →+* B) (g : D.points A) :
     D.evalRingHom ((D.pointsPresentation A).map (D.pointsPresentation B) f g) =
       f.comp (D.evalRingHom g) := by
