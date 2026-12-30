@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.ODE.PeriodicOrbitLimit
 public import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator
+import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator.Estimate
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
@@ -288,6 +289,76 @@ theorem tendstoUniformlyOn_sliceDefect_of_floerOperator_eq_zero (ω : Symplectic
     _ ≤ (|C| + 1) * ‖fderiv ℝ u (s, t) stdComplexLineReal‖ := by gcongr
     _ < (|C| + 1) * (ε / (|C| + 1)) := by gcongr
     _ = ε := by field_simp
+
+/-- **The structures along a cylindrical end are bounded in `C¹`.** Let `v` be a map which beyond a
+height `R` is differentiable and solves the Floer equation of `(J_t, 0, H_t)`, for a `C¹` family of
+structures and a jointly `C¹` Hamiltonian, with loops converging uniformly on `[0, 1]` and slice
+defects tending uniformly to zero. If `w(s, t) = J_t(v(s, t))` beyond the height `R`, then far out,
+over the band `t ∈ [0, 1]`, `w` is bounded with bounded derivative. -/
+theorem exists_eventually_norm_le_and_norm_fderiv_le_of_floerOperator_eq_zero
+    (ω : SymplecticForm V) {H : ℝ → V → ℝ} (hH : ContDiff ℝ 1 (Function.uncurry H))
+    {J : ℝ → V → AlmostComplexStructure V}
+    (hJ : ContDiff ℝ 1 fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+    {v : ℝ × ℝ → V} {x : ℝ → V} {R : ℝ}
+    (hv : ∀ ζ : ℝ × ℝ, R < ζ.1 → DifferentiableAt ℝ v ζ ∧
+      ω.floerOperator (fun p y ↦ (J p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        (fun p ↦ H p.2) v ζ = 0)
+    (hvx : TendstoUniformlyOn (fun s t ↦ v (s, t)) x atTop (Icc 0 1))
+    (hδ : TendstoUniformlyOn (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (H t)) v
+      (s, t)) 0 atTop (Icc 0 1))
+    {w : ℝ × ℝ → V →L[ℝ] V}
+    (hw : ∀ ζ : ℝ × ℝ, R < ζ.1 → w ζ = (J ζ.2 (v ζ)).toLinearMap.toContinuousLinearMap) :
+    ∃ B, ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖w (s, t)‖ ≤ B ∧ ‖fderiv ℝ w (s, t)‖ ≤ B := by
+  set j : ℝ × V → V →L[ℝ] V := fun p ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap
+  have hX := (ω.contDiff_hamiltonianVectorField_uncurry (n := 0) (by simpa using hH)).continuous
+  -- The limit loop is continuous, as a uniform limit of the loops of `v`.
+  have hx : ContinuousOn x (Icc 0 1) := hvx.continuousOn ((eventually_gt_atTop R).frequently.mono
+    fun s hs t _ ↦ ((hv (s, t) hs).1.continuousAt.comp
+      (continuous_const.prodMk continuous_id).continuousAt).continuousWithinAt)
+  -- Far out, everything that enters the chain rule is bounded.
+  obtain ⟨B₀, hB₀⟩ := isCompact_Icc.exists_eventually_forall_norm_le_of_tendstoUniformlyOn hx
+    hJ.continuous hvx
+  obtain ⟨B₁, hB₁⟩ := isCompact_Icc.exists_eventually_forall_norm_le_of_tendstoUniformlyOn hx
+    (hJ.continuous_fderiv one_ne_zero) hvx
+  obtain ⟨BX, hBX⟩ := isCompact_Icc.exists_eventually_forall_norm_le_of_tendstoUniformlyOn hx
+    hX hvx
+  obtain ⟨Bδ, hBδ⟩ := isCompact_Icc.exists_eventually_forall_norm_le_of_tendstoUniformlyOn
+    continuousOn_const (g := Prod.snd) continuous_snd hδ
+  refine ⟨max B₀ (B₁ * max 1 (B₀ * Bδ + (Bδ + BX))), ?_⟩
+  filter_upwards [hB₀, hB₁, hBX, hBδ, eventually_gt_atTop R] with s h₀ h₁ hX' hδ' hs t ht
+  obtain ⟨hvd, hfl⟩ := hv (s, t) hs
+  have hj : ‖j (t, v (s, t))‖ ≤ B₀ := h₀ t ht
+  have hδt := hδ' t ht
+  simp only [sliceDefect_def] at hδt
+  rw [hw (s, t) hs]
+  refine ⟨hj.trans (le_max_left _ _), le_trans ?_ (le_max_right _ _)⟩
+  -- `∂t v` is the slice defect plus the Hamiltonian vector field, and `∂s v` is `-J` applied to
+  -- the slice defect.
+  have hdt : ‖fderiv ℝ v (s, t) (0, 1)‖ ≤ Bδ + BX := by
+    rw [← sub_add_cancel (fderiv ℝ v (s, t) (0, 1)) (ω.hamiltonianVectorField (H t) (v (s, t)))]
+    exact norm_add_le_of_le hδt (hX' t ht)
+  have hds : ‖fderiv ℝ v (s, t) (1, 0)‖ ≤ B₀ * Bδ := by
+    rw [floerOperator_def, stdComplexLineReal_eq, stdComplexLineImag_eq,
+      hamiltonianVectorField_const, Pi.zero_apply, sub_zero] at hfl
+    rw [eq_neg_of_add_eq_zero_left hfl, norm_neg]
+    exact ((j (t, v (s, t))).le_opNorm _).trans
+      (mul_le_mul hj hδt (norm_nonneg _) ((norm_nonneg _).trans hj))
+  have hD : ‖fderiv ℝ v (s, t)‖ ≤ B₀ * Bδ + (Bδ + BX) :=
+    (ContinuousLinearMap.opNorm_le_norm_apply_one_zero_add_norm_apply_zero_one _).trans
+      (add_le_add hds hdt)
+  have hcomp : HasFDerivAt (j ∘ fun ζ : ℝ × ℝ ↦ (ζ.2, v ζ))
+      ((fderiv ℝ j (t, v (s, t))).comp ((ContinuousLinearMap.snd ℝ ℝ ℝ).prod (fderiv ℝ v (s, t))))
+      (s, t) :=
+    ((hJ.differentiable one_ne_zero) (t, v (s, t))).hasFDerivAt.comp (s, t)
+      (hasFDerivAt_snd.prodMk hvd.hasFDerivAt)
+  have hwj : w =ᶠ[𝓝 (s, t)] j ∘ fun ζ : ℝ × ℝ ↦ (ζ.2, v ζ) := by
+    filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds hs] with ζ hζ
+    exact hw ζ hζ
+  rw [hwj.fderiv_eq, hcomp.fderiv]
+  refine (ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_mul (h₁ t ht) ?_ (norm_nonneg _)
+    ((norm_nonneg _).trans (h₁ t ht)))
+  exact (ContinuousLinearMap.opNorm_prod _ _).trans_le
+    (max_le_max (ContinuousLinearMap.norm_snd_le ..) hD)
 
 /-- If a loop `x` is an orbit of two time-dependent Hamiltonians `H` and `H'` with jointly `C¹`
 Hamiltonians, the loops of `u` converge uniformly to `x` and the slice defect

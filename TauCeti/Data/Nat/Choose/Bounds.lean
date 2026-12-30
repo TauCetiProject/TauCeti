@@ -61,6 +61,9 @@ the recurrence coefficient `D`.
 * `Nat.mul_succ_div_two_add_one_le_two_pow`: `n (n + 1) / 2 + 1 ≤ 2 ^ n`.
 * `Nat.sum_Icc_choose_mul_pow_le`: `∑_{j = k}^{d} choose j k · A ^ (j - k) ≤
   (d + 1) 2 ^ d max(1, A) ^ d` for `0 ≤ A` in a linearly ordered semiring.
+* `Nat.sum_range_choose_mul_pow_le`: `∑_{k < N} C(N + k - 1, k) yᵏ ≤ (4y)^{N-1}` for `y ≥ 1/2` in
+  a linearly ordered semifield, with strict inequality for `y > 1/2` and `N ≥ 2`
+  (`Nat.sum_range_choose_mul_pow_lt`).
 * `Nat.multichoose_le_pow`: `n.multichoose k ≤ n ^ k`.
 * `Nat.multichoose_le_add_one_pow`: `n.multichoose k ≤ (k + 1) ^ (n - 1)`.
 * `Nat.sum_range_descFactorial_mul_pow_le`: `∑_{k < N} m.descFactorial k · A ^ (m - k) ≤
@@ -166,6 +169,34 @@ theorem Nat.sum_Icc_choose_mul_pow_le {α : Type*} [Semiring α] [LinearOrder α
       rw [sum_const, nsmul_eq_mul, Nat.card_Icc, mul_assoc]
       refine mul_le_mul_of_nonneg_right ?_ (by positivity)
       exact_mod_cast Nat.sub_le (d + 1) k
+
+/-- The polynomial `∑_{k < N} C(N + k - 1, k) yᵏ` is at most `(4y)^{N-1}` for `y ≥ 1/2`. There is
+equality at `y = 1/2` for `N ≥ 1`. -/
+theorem Nat.sum_range_choose_mul_pow_le {K : Type*} [Semifield K] [LinearOrder K]
+    [IsStrictOrderedRing K] (N : ℕ) {y : K} (hy : 1 / 2 ≤ y) :
+    ∑ k ∈ range N, ((N + k - 1).choose k : K) * y ^ k ≤ (4 * y) ^ (N - 1) := by
+  obtain _ | n := N
+  · simp
+  have : 0 ≤ y := one_half_pos.le.trans hy
+  simp only [Nat.add_right_comm n 1, Nat.add_sub_cancel]
+  rw [← Nat.sum_range_add_choose_mul_pow_mul_two_mul_pow]
+  exact sum_le_sum fun k _ ↦ le_mul_of_one_le_right (by positivity)
+    (one_le_pow₀ ((div_le_iff₀' two_pos).1 hy))
+
+/-- The polynomial `∑_{k < N} C(N + k - 1, k) yᵏ`, `N ≥ 2`, is less than `(4y)^{N-1}` for
+`y > 1/2`. -/
+theorem Nat.sum_range_choose_mul_pow_lt {K : Type*} [Semifield K] [LinearOrder K]
+    [IsStrictOrderedRing K] {N : ℕ} (hN : 2 ≤ N) {y : K} (hy : 1 / 2 < y) :
+    ∑ k ∈ range N, ((N + k - 1).choose k : K) * y ^ k < (4 * y) ^ (N - 1) := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hN
+  have : 0 < y := one_half_pos.trans hy
+  have hy2 : 1 < 2 * y := (div_lt_iff₀' two_pos).1 hy
+  rw [show n + 2 = n + 1 + 1 from rfl]
+  simp only [Nat.add_right_comm (n + 1) 1, Nat.add_sub_cancel]
+  rw [← Nat.sum_range_add_choose_mul_pow_mul_two_mul_pow]
+  exact sum_lt_sum
+    (fun k _ ↦ le_mul_of_one_le_right (by positivity) (one_le_pow₀ hy2.le))
+    ⟨0, by simp, by simpa using one_lt_pow₀ hy2 n.succ_ne_zero⟩
 
 /-- There are at most `n ^ k` multisets of size `k` drawn from `n` elements:
 `n.multichoose k ≤ n ^ k`. -/

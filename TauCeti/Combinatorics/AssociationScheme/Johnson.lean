@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.AssociationScheme.Basic
+public import TauCeti.Combinatorics.AssociationScheme.Cometric
 public import TauCeti.Combinatorics.AssociationScheme.Design
 public import Mathlib.Data.Set.PowersetCard
 public import TauCeti.Combinatorics.SetFamily.InclusionMatrix
@@ -14,6 +15,7 @@ import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.LinearAlgebra.Matrix.DotProduct
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 import TauCeti.Combinatorics.SetFamily.ConstantWeight
+import TauCeti.Data.Fin.Basic
 import TauCeti.Data.Finset.Card
 import TauCeti.Data.Finset.Equiv
 import TauCeti.Data.Set.PowersetCard
@@ -68,6 +70,8 @@ multiplicities. This needs only `k ≤ n`, not that the relations form a scheme.
 * `TauCeti.isDesign_johnson_iff`: for `2k ≤ |α|`, `t ≤ k` and primitive idempotents in standard
   order (the column space of `E_0 + ⋯ + E_j` is `U_j`), a family of `k`-subsets is a Delsarte
   `t`-design exactly when every `t`-subset lies in the same number of members of the family.
+* `TauCeti.isCometric_johnson`: for `2k ≤ |α|`, the Johnson scheme is cometric for the standard
+  order of its primitive idempotents.
 * `TauCeti.adjMat_johnsonRel_mulVec_one`: the scalar on the constants `U_0` is `eberlein n k i 0`.
 * `TauCeti.charpoly_adjMat_johnsonRel`: for `k ≤ n`, the characteristic polynomial of `A_i` has the
   roots `eberlein n k i j` for `0 ≤ j ≤ min k (n - k)`, with multiplicity `1` for `j = 0` and
@@ -75,11 +79,11 @@ multiplicities. This needs only `k ≤ n`, not that the relations form a scheme.
 
 ## References
 
-* C. Godsil, *Association Schemes*, lecture notes, 2010, Example 1.1.1.
+* C. Godsil, *Association Schemes*, lecture notes, 2010, Example 1.1.1 and §2.4.
 * P. Delsarte, *An algebraic approach to the association schemes of coding theory*, Philips Res.
   Rep. Suppl. 10 (1973), §4.2.
 * W. J. Martin and H. Tanaka, *Commutative association schemes*, European J. Combin. 30 (2009),
-  1497–1525, §5, Example 5.1.
+  1497–1525, §4 and §5, Example 5.1.
 -/
 
 public section
@@ -792,6 +796,23 @@ theorem isDesign_johnson_iff {α : Type*} [Fintype α] [DecidableEq α] {k t : �
         ⟨T₀, Set.powersetCard.mem_iff.mpr hT₀⟩⟩
   · rintro ⟨c, hc⟩ T U
     rw [hc T.val (Set.powersetCard.card_eq T), hc U.val (Set.powersetCard.card_eq U)]
+
+/-- **The Johnson scheme is cometric.** For `2k ≤ |α|`, the Johnson scheme is cometric for the
+standard order of its primitive idempotents, in which the column space of `E_0 + ⋯ + E_j` is `U_j`,
+the span of the vectors `T.containsVec k` with `#T = j`. -/
+theorem isCometric_johnson [Fintype α] (hn : 2 * k ≤ Fintype.card α)
+    {E : Fin (k + 1) → Matrix (Set.powersetCard α k) (Set.powersetCard α k) ℝ}
+    (hE : IsPrimitiveIdempotents (johnsonRel (α := α) (k := k)) E)
+    (hspan : ∀ j : Fin (k + 1),
+      LinearMap.range (Matrix.toLin' (∑ l ∈ Finset.Iic j, E l)) =
+        Submodule.span ℝ (Set.range fun T : Set.powersetCard α (j : ℕ) =>
+          T.val.containsVec k)) :
+    IsCometric (johnsonRel (α := α) (k := k)) E := by
+  refine isCometric_of_range_mul_range_eq (isAssocScheme_johnsonRel hn) hE fun j l hl ↦ ?_
+  have hone : ((1 : Fin (k + 1)) : ℕ) = 1 := Fin.val_one_of_two_le (by omega)
+  simp only [toLin'_apply'] at hspan
+  rw [hspan, hspan, hspan, hone, span_range_containsVec_mul (by omega), hl, Nat.add_comm]
+
 /-- The all-ones vector is an eigenvector of `A_i`, with the Eberlein value for `j = 0`, the valency
 `C(k, i) C(n - k, i)`, as eigenvalue. -/
 theorem adjMat_johnsonRel_mulVec_one [Fintype α] (i : Fin (k + 1)) :

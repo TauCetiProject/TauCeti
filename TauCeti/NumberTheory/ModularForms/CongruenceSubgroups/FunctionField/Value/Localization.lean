@@ -37,7 +37,9 @@ a field automorphism, so `F^γ = G^γ / H^γ`, and `H^γ(τ) = σ(H(τ)) ≠ 0`.
 taken inside `F_N` together with the values of `G` and `H` at `τ`
 (`TauCeti.exists_div_eq_of_apply_eq`). This is how the Galois
 conjugation laws for the values of holomorphic modular functions at a point extend to all modular
-functions finite there.
+functions finite there. Poles are handled through inverses: if `F ↦ F^γ` sends the functions
+vanishing at `τ` to functions vanishing at `τ`, it sends those with a pole at `τ` to functions with
+a pole at `τ` (`TauCeti.unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_infty`).
 
 ## References
 
@@ -176,5 +178,36 @@ theorem unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_of_forall_ne_infty
   obtain ⟨G, H, hG, hH, rfl, g, h, hg, hh, hh0, rfl⟩ := exists_div_eq_of_apply_eq F hz
   rw [map_div₀, map_div₀]
   exact div_apply_of_eq_coe (hγ G hG g hg) (hγ H hH h hh) ((map_ne_zero σ).mpr hh0)
+
+/-- **A value law preserving zeros preserves poles.** If `γ ∈ GL(2, ℤ/Nℤ)` sends every function of
+`F_N` vanishing at `τ` to one vanishing at `τ`, then `F^γ` has a pole at `τ` whenever `F` has: apply
+the hypothesis to `F⁻¹`, which vanishes at `τ`, and use `(F⁻¹)^γ = (F^γ)⁻¹`. -/
+theorem unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_infty {τ : ℍ}
+    {γ : GL (Fin 2) (ZMod N)}
+    (hγ : ∀ F : modularFunctionField N,
+      (F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
+          (ofQuotient (Quotient.mk _ τ)) = ((0 : ℂ) : OnePoint ℂ) →
+        (unop (modularFunctionFieldGLAction N γ) F :
+            MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
+            (ofQuotient (Quotient.mk _ τ)) = ((0 : ℂ) : OnePoint ℂ))
+    {F : modularFunctionField N}
+    (hF : (F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
+      (ofQuotient (Quotient.mk _ τ)) = ∞) :
+    (unop (modularFunctionFieldGLAction N γ) F :
+        MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
+        (ofQuotient (Quotient.mk _ τ)) = ∞ := by
+  have hF0 : F ≠ 0 := by
+    rintro rfl
+    rw [ZeroMemClass.coe_zero, coe_zero] at hF
+    exact OnePoint.coe_ne_infty _ hF
+  have hG : unop (modularFunctionFieldGLAction N γ) F ≠ 0 := (map_ne_zero _).mpr hF0
+  have hG0 : ((unop (modularFunctionFieldGLAction N γ) F :
+      MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient))⁻¹ ≠ 0 :=
+    inv_ne_zero fun h ↦ hG (Subtype.ext h)
+  have h := hγ F⁻¹ (by rw [Subfield.coe_inv]; exact inv_apply_of_eq_infty hF)
+  rw [map_inv₀, Subfield.coe_inv] at h
+  rw [← inv_inv (unop (modularFunctionFieldGLAction N γ) F :
+    MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)]
+  exact (inv_apply_eq_infty_iff hG0).mpr h
 
 end TauCeti

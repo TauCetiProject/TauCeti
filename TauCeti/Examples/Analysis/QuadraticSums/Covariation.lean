@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.QuadraticSums.Covariation
+import Mathlib.Analysis.Normed.Field.Basic
 import TauCeti.Topology.EMetricSpace.BoundedVariation
 import TauCeti.Topology.Order.Cadlag
 import TauCeti.Topology.Order.LeftRightLim

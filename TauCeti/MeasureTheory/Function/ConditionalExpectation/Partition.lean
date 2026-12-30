@@ -10,7 +10,9 @@ public import Mathlib.MeasureTheory.Function.ConditionalLExpectation
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Measure.Count
 public import TauCeti.Algebra.BigOperators.Finset.Fiber.Average
+import Mathlib.MeasureTheory.Function.FactorsThrough
 import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
+import TauCeti.MeasureTheory.Integral.Bochner.Fintype
 import TauCeti.MeasureTheory.Integral.Bochner.PointwiseOperator
 import TauCeti.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.MeasureTheory.MeasurableSpace.Discrete
@@ -56,6 +58,9 @@ scalar matrix.
 * `TauCeti.condLExp_comap_ae_eq_setLAverage`: for a countable partition into fibres of finite
   measure, the nonnegative conditional expectation of any `[0, ∞]`-valued function agrees almost
   everywhere with its average over the fibre of each point.
+* `TauCeti.integral_norm_condExp_comap_sub`: conditionally on a random variable `Y` with finitely
+  many values, the mean distance from `μ[f | Y]` to a constant `c` is
+  `∑ y, ‖∫ ω in Y ⁻¹' {y}, f ω ∂μ - μ.real (Y ⁻¹' {y}) • c‖`.
 * `TauCeti.condExp_ae_eq_sum_indicator_setAverage`: for a finite measure and cells generating
   `a` up to null sets, `μ[f | a]` is almost everywhere the sum over the cells of the indicator of
   the average of `f` over each cell.
@@ -152,6 +157,36 @@ theorem condLExp_comap_ae_eq_setLAverage (hm : MeasurableSpace.comap cell ⊤ �
     measure_mul_setLAverage _ (hfin i)]
 
 end CountablePartition
+
+section FinitePartition
+
+variable {Ω β E : Type*} {m₀ : MeasurableSpace Ω} {μ : Measure Ω} [IsFiniteMeasure μ]
+  [Fintype β] [MeasurableSpace β] [MeasurableSingletonClass β]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+
+/-- **The mean distance of a conditional expectation from a constant.** Let `Y` be a random
+variable with finitely many values. Given `Y`, the conditional expectation of an integrable `f` is
+constant on each event `Y = y`, so its mean distance from a constant `c` is a sum over the values
+of `Y`. With `f` the indicator of an event of probability `c`, this measures how far the event is
+from being independent of `Y`. -/
+theorem integral_norm_condExp_comap_sub {Y : Ω → β} (hY : Measurable Y) {f : Ω → E}
+    (hf : Integrable f μ) (c : E) :
+    ∫ ω, ‖μ[f | MeasurableSpace.comap Y inferInstance] ω - c‖ ∂μ =
+      ∑ y, ‖∫ ω in Y ⁻¹' {y}, f ω ∂μ - μ.real (Y ⁻¹' {y}) • c‖ := by
+  have hfib (y : β) : MeasurableSet (Y ⁻¹' {y}) := hY (measurableSet_singleton y)
+  -- The conditional expectation is a function `g` of `Y`.
+  obtain ⟨g, -, hg⟩ := (stronglyMeasurable_condExp (μ := μ) (f := f)
+    (m := MeasurableSpace.comap Y inferInstance)).exists_eq_measurable_comp
+  have hval (y : β) : ∫ ω in Y ⁻¹' {y}, f ω ∂μ = μ.real (Y ⁻¹' {y}) • g y := by
+    rw [← setIntegral_condExp hY.comap_le hf ⟨{y}, measurableSet_singleton y, rfl⟩, hg,
+      setIntegral_congr_fun (f := g ∘ Y) (g := fun _ ↦ g y) (hfib y) fun ω hω ↦ congrArg g hω,
+      setIntegral_const]
+  rw [hg]
+  refine (integral_comp_eq_sum_measureReal_preimage_singleton hY.aemeasurable
+    fun y ↦ ‖g y - c‖).trans (Finset.sum_congr rfl fun y _ ↦ ?_)
+  rw [hval, ← smul_sub, norm_smul, Real.norm_of_nonneg measureReal_nonneg, smul_eq_mul]
+
+end FinitePartition
 
 section AePartition
 

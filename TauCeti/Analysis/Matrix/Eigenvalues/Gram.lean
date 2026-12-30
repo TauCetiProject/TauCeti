@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.Matrix.Spectrum
 public import TauCeti.Analysis.InnerProductSpace.SingularValues
+public import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+public import TauCeti.Analysis.Matrix.Hermitian.Gram
 public import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
 import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import TauCeti.Analysis.Matrix.Eigenvalues.Order
@@ -125,6 +127,21 @@ theorem eigenvalues₀_mul_conjTranspose_self_eq_dite (A : Matrix m n 𝕜)
   split_ifs with hi
   · rw [eigenvalues₀_conjTranspose_mul_self_eq_sq_singularValues]
   · rw [LinearMap.singularValues_of_finrank_le _ (by simpa using hi), sq, zero_mul]
+
+/-- **Row and column Gram eigenvalues**, for the ordered eigenvalues of self-adjoint matrices. The
+`k`-th decreasing eigenvalue of `A Aᴴ` for an `m × n` matrix `A` is the `k`-th decreasing eigenvalue
+of `Aᴴ A` for `k < n`, and zero otherwise. -/
+theorem orderedEigenvalues_rowGram_eq_dite {m n : ℕ} (A : Matrix (Fin m) (Fin n) 𝕜) (k : Fin m) :
+    selfAdjoint.orderedEigenvalues (rowGram A) k =
+      if hk : (k : ℕ) < n then selfAdjoint.orderedEigenvalues (hermitianGram A) ⟨k, hk⟩ else 0 := by
+  have hG := (selfAdjoint.isHermitian_coe (rowGram A)).eigenvalues₀_congr (coe_rowGram A)
+    (isHermitian_mul_conjTranspose_self A)
+  have hH := (selfAdjoint.isHermitian_coe (hermitianGram A)).eigenvalues₀_congr
+    (coe_hermitianGram A) (isHermitian_conjTranspose_mul_self A)
+  rw [selfAdjoint.orderedEigenvalues, Function.comp_apply, hG,
+    eigenvalues₀_mul_conjTranspose_self_eq_dite]
+  simp only [Fin.val_cast, Fintype.card_fin, selfAdjoint.orderedEigenvalues, Function.comp_apply,
+    hH, Fin.cast_mk]
 
 omit [DecidableEq m] in
 /-- A lower bound for the scaled squared length of `Xv`, relative to that of `v`,

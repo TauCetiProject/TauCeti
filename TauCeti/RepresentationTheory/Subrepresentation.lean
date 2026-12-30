@@ -107,6 +107,7 @@ coset `g H` (`Subrepresentation.map_eq_map_of_mk_eq`).
 
 * `Subrepresentation.res`
 * `Subrepresentation.toRepresentation_res`
+* `Representation.IntertwiningMap.ker_res`
 * `Subrepresentation.map_eq_map_of_mk_eq`
 * `MonoidHom.resSubrepresentationOrderIso`
 * `MonoidHom.isIrreducible_comp_surjective_iff`
@@ -751,6 +752,21 @@ theorem equivProdKer_symm_apply (f : IntertwiningMap υ σ) (g : IntertwiningMap
 end IntertwiningMap
 
 end Retract
+
+section Res
+
+variable {k : Type*} [Semiring k] {H K : Type*} [Monoid H] [Monoid K]
+  {V W : Type*} [AddCommMonoid V] [Module k V] [AddCommMonoid W] [Module k W]
+  {ρ : Representation k K V} {σ : Representation k K W}
+
+/-- The kernel of the restriction of an intertwining map `f` along a monoid homomorphism `φ` is
+the restriction along `φ` of the kernel of `f`. -/
+@[simp]
+theorem IntertwiningMap.ker_res (f : IntertwiningMap ρ σ) (φ : H →* K) :
+    (f.res φ).ker = f.ker.res φ :=
+  SetLike.ext fun _ ↦ by rw [mem_ker, Subrepresentation.mem_res, mem_ker, coe_res]
+
+end Res
 
 section Invariant
 
