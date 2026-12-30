@@ -41,7 +41,8 @@ the coefficient pairings along which cup products into tensor powers are taken.
 * `TauCeti.DiagonalTensorPower.map`: the additive map `M^{⊗h} → N^{⊗h}` applying an additive map
   `M → N` in every factor.
 * `TauCeti.DiagonalTensorPower.mapDistribMulActionHom`: the equivariant map `M^{⊗h} → N^{⊗h}`
-  applying an equivariant map `M → N` in every factor.
+  applying an equivariant map `M → N` in every factor, with `mapDistribMulActionHom_id` and
+  `mapDistribMulActionHom_comp`.
 * `TauCeti.DiagonalTensorPower.oneEquiv`: the equivariant identification `M ≃ M^{⊗1}`.
 * `TauCeti.DiagonalTensorPower.mulPairing`: concatenation `M^{⊗i} × M^{⊗j} → M^{⊗(i + j)}`.
 * `TauCeti.DiagonalTensorPower.snocPairing`: appending a factor, `M^{⊗h} × M → M^{⊗(h + 1)}`.
@@ -386,6 +387,28 @@ noncomputable def mapDistribMulActionHom (f : M →+[G] N) :
 theorem mapDistribMulActionHom_apply (f : M →+[G] N) (t : DiagonalTensorPower G M h) :
     mapDistribMulActionHom h f t = map G G h f t :=
   (rfl)
+
+/-- The underlying additive map of `mapDistribMulActionHom h f` is `map G G h f`. -/
+@[simp]
+theorem toAddMonoidHom_mapDistribMulActionHom (f : M →+[G] N) :
+    (mapDistribMulActionHom h f).toAddMonoidHom = map G G h f :=
+  (rfl)
+
+/-- The equivariant tensor power of the identity is the identity. -/
+@[simp]
+theorem mapDistribMulActionHom_id :
+    mapDistribMulActionHom h (DistribMulActionHom.id G : M →+[G] M) = DistribMulActionHom.id G :=
+  DistribMulActionHom.ext fun t ↦ DFunLike.congr_fun (DiagonalTensorPower.map_id (G := G)) t
+
+/-- The equivariant tensor power of a composite is the composite of the equivariant tensor
+powers. -/
+theorem mapDistribMulActionHom_comp {P : Type*} [AddCommGroup P] [DistribMulAction G P]
+    (g : N →+[G] P) (f : M →+[G] N) :
+    mapDistribMulActionHom h (g.comp f) =
+      (mapDistribMulActionHom h g).comp (mapDistribMulActionHom h f) :=
+  DistribMulActionHom.ext fun t ↦
+    DFunLike.congr_fun (DiagonalTensorPower.map_comp (G := G) (H := G) (J := G) (h := h)
+      g.toAddMonoidHom f.toAddMonoidHom) t
 
 end Equivariant
 

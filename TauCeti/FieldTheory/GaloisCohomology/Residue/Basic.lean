@@ -476,18 +476,7 @@ private theorem residueH2_explicitCoeff2_kummerCoeffPow_eq_zero
     { toAddMonoidHom := mapDistribMulActionHom 2 (kummerCoeffPow K hmn)
       map_smul' := fun d ↦ map_smul (mapDistribMulActionHom 2 (kummerCoeffPow K hmn))
         (d : AbsoluteGaloisGroup K) }
-  -- restriction to the decomposition group commutes with the change of level
-  have hres : explicitRes2 _ _ (w.place.decompositionSubgroup K) (explicitCoeff2 _ _
-      (mapDistribMulActionHom 2 (kummerCoeffPow K hmn)) continuous_of_discreteTopology x) =
-      explicitCoeff2 _ _ f continuous_of_discreteTopology
-        (explicitRes2 _ _ (w.place.decompositionSubgroup K) x) := by
-    rw [explicitRes2_eq_explicitMap2, explicitRes2_eq_explicitMap2, explicitCoeff2_eq_explicitMap2,
-      explicitCoeff2_eq_explicitMap2, ← AddMonoidHom.comp_apply, ← AddMonoidHom.comp_apply]
-    refine (DFunLike.congr_fun (explicitMap2_comp ..).symm x).trans
-      (Eq.trans ?_ (DFunLike.congr_fun (explicitMap2_comp ..) x))
-    exact DFunLike.congr_fun (explicitMap2_congr_of_eq _ _ _ _ _ _ _ _
-      (ContinuousMonoidHom.ext fun _ ↦ rfl) (AddMonoidHom.ext fun _ ↦ rfl)) x
-  rw [hres, ← ht]
+  rw [explicitRes2_explicitCoeff2 _ _ _ f fun _ ↦ rfl, ← ht]
   exact explicitCoeff2_explicitInfl2_mem_range _ _ _ f _ t
 
 /-- **The residue commutes with change of level**: for `m ∣ n`, the residue at level `m` of the
@@ -542,21 +531,7 @@ theorem residueH2_kummerTensorPow
             (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) 2) x))) =
       explicitCoeff1 _ _ (kummerCoeffPow (ResidueField O) hmn) continuous_of_discreteTopology
         (w.residueH2 hn x) := by
-  -- `kummerTensorPow` is the map on cohomology of the equivariant map `μₙ^{⊗2} → μₘ^{⊗2}`
-  have hmap : kummerTensorPow K hmn 2 2 = (continuousCohomologyFunctor _ _ 2).map
-      (ofDiscreteModuleMap
-        (mapDistribMulActionHom 2 (kummerCoeffPow K hmn)).toAddMonoidHom.toIntLinearMap
-        fun g t ↦ map_smul (mapDistribMulActionHom 2 (kummerCoeffPow K hmn)) g t) := by
-    rw [kummerTensorPow_eq_continuousCohomologyFunctor_map]
-    congr 1
-    ext t
-    -- the coefficient object `ofDiscreteModule` has the tensor power as its carrier
-    have h := (mapDistribMulActionHom_apply (kummerCoeffPow K hmn)
-      (t : DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) 2)).symm
-    exact (ofDiscreteModuleMap_hom_apply (M := DiagonalTensorPower (AbsoluteGaloisGroup K)
-      (KummerCoeff K n) 2) _ _ t).trans (h.trans (ofDiscreteModuleMap_hom_apply
-        (mapDistribMulActionHom 2 (kummerCoeffPow K hmn)).toAddMonoidHom.toIntLinearMap _ t).symm)
-  rw [hmap, explicitH2AddEquivContinuousCohomology_coeffMap, AddEquiv.symm_apply_apply]
+  rw [kummerTensorPow_explicitH2AddEquivContinuousCohomology, AddEquiv.symm_apply_apply]
   exact w.residueH2_explicitCoeff2_kummerCoeffPow hn hmn x
 
 end Level
