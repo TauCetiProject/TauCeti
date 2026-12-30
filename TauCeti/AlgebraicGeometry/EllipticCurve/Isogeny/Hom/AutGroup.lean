@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Basis.SMul
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Torsion
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.VariableChange
+import Mathlib.GroupTheory.GroupAction.Quotient
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Degree
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Cokernel
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Kernel
@@ -28,7 +29,8 @@ This action is rigid. If `α ≠ 1`, then `α - 1` is an isogeny, and its degree
 `2 - t` for the trace `t` of `α`, and `|t| ≤ 2` as `α` has degree one. So `α` fixes at most four
 points. For `N ≥ 3`, a basis of two points makes `W[N]` a group of order `N² > 4`, so `Aut(W)` acts
 freely on such bases, and faithfully on `W[N]` when there is one. The bound is sharp: `-1` fixes the
-`2`-torsion.
+`2`-torsion. Counting orbits, the number of ordered bases of `W[N]` is then the number of
+`Aut(W)`-orbits of bases times `#Aut(W)`.
 
 ## Main definitions
 
@@ -43,6 +45,9 @@ freely on such bases, and faithfully on `W[N]` when there is one. The bound is s
   freely on the ordered bases of `W[N]` with two elements.
 * `TauCeti.Isogeny.Hom.autGroupToTorsionLinearEquiv_injective`: for `N ≥ 3`, `Aut(W)` acts
   faithfully on `W[N]` if `W[N]` has a basis of two points.
+* `TauCeti.Isogeny.Hom.natCard_orbitRel_quotient_mul_natCard_autGroup`: for `N ≥ 3`, the ordered
+  bases of `W[N]` with two elements form free `Aut(W)`-orbits, so their number is the number of
+  orbits times `#Aut(W)`.
 
 ## References
 
@@ -134,5 +139,25 @@ theorem autGroupToTorsionLinearEquiv_injective (hN : 3 ≤ N)
     Function.Injective (autGroupToTorsionLinearEquiv W N) :=
   (injective_iff_map_eq_one _).2 fun α hα ↦
     (autGroupToTorsionLinearEquiv_smul_eq_self_iff hN b).1 (by rw [hα, one_smul])
+
+/-- **Counting level-`N` structures by `Aut(W)`-orbits**: for `N ≥ 3`, `Aut(W)` acts freely on the
+ordered bases of `W[N]` with two elements, so their number is the number of `Aut(W)`-orbits of
+bases times `#Aut(W)`. Both sides are `0` when `W[N]` has no such basis. -/
+theorem natCard_orbitRel_quotient_mul_natCard_autGroup (hN : 3 ≤ N) :
+    Nat.card (MulAction.orbitRel.Quotient (autGroupToTorsionLinearEquiv W N).range
+        (Module.Basis (Fin 2) (ZMod N) (AddSubgroup.torsionBy W.Point (N : ℤ)))) *
+      Nat.card W.autGroup =
+    Nat.card (Module.Basis (Fin 2) (ZMod N) (AddSubgroup.torsionBy W.Point (N : ℤ))) := by
+  rcases isEmpty_or_nonempty
+    (Module.Basis (Fin 2) (ZMod N) (AddSubgroup.torsionBy W.Point (N : ℤ))) with h | h
+  · simp
+  obtain ⟨b⟩ := h
+  -- a linear automorphism fixing a basis is the identity
+  have hfree : ∀ b' : Module.Basis (Fin 2) (ZMod N) (AddSubgroup.torsionBy W.Point (N : ℤ)),
+      MulAction.stabilizer (autGroupToTorsionLinearEquiv W N).range b' = ⊥ := fun b' ↦
+    eq_bot_iff.2 fun g hg ↦ Subtype.ext <| b'.ext' fun i ↦ by
+      simpa [Subgroup.smul_def, Module.Basis.smul_eq_map] using congrArg (· i) hg
+  rw [Nat.card_congr (MulAction.selfEquivOrbitsQuotientProd hfree), Nat.card_prod,
+    Nat.card_congr (MonoidHom.ofInjective (autGroupToTorsionLinearEquiv_injective hN b)).toEquiv]
 
 end TauCeti.Isogeny.Hom

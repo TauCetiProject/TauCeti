@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.Basis.SMul
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.MapAlong
 public import TauCeti.AlgebraicGeometry.EllipticCurve.CurveX3SubX.CharThree
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.AutGroup
-import Mathlib.GroupTheory.GroupAction.Quotient
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.Trace.Zero
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.WorkedExamples
@@ -30,7 +29,8 @@ So the ordered bases of `C₉[4]`, the level-four structures on `C₉`, are the 
 bases of `C₉(K)`. The twelve automorphisms of `C₉` act freely on them, as the automorphisms of any
 elliptic curve do on its level-`N` structures for `N ≥ 3`
 (`TauCeti.Isogeny.Hom.autGroupToTorsionLinearEquiv_smul_eq_self_iff`). Hence the bases form
-`96 / 12 = 8` free orbits under `Aut(C₉)`.
+`96 / 12 = 8` free orbits under `Aut(C₉)`
+(`TauCeti.Isogeny.Hom.natCard_orbitRel_quotient_mul_natCard_autGroup`).
 
 In the moduli scheme of elliptic curves with full level-four structure in characteristic `3`,
 these eight orbits are the supersingular geometric points (Goerss–Henn–Mahowald–Rezk, §1). Each has
@@ -146,37 +146,17 @@ theorem natCard_orbitRel_quotient_basis_of_natCard_eq_nine (hK : Nat.card K = 9)
       (Hom.autGroupToTorsionLinearEquiv ((curve (ZMod 3))⁄K).toAffine 4).range
       (Module.Basis (Fin 2) (ZMod 4)
         (AddSubgroup.torsionBy ((curve (ZMod 3))⁄K).toAffine.Point ((4 : ℕ) : ℤ)))) = 8 := by
-  set ρ := Hom.autGroupToTorsionLinearEquiv ((curve (ZMod 3))⁄K).toAffine 4
-  have hfree : ∀ b : Module.Basis (Fin 2) (ZMod 4)
-      (AddSubgroup.torsionBy ((curve (ZMod 3))⁄K).toAffine.Point ((4 : ℕ) : ℤ)),
-      MulAction.stabilizer ρ.range b = ⊥ := by
-    intro b
-    refine eq_bot_iff.2 fun g hg ↦ ?_
-    obtain ⟨α, hα⟩ := g.property
-    have h : ρ α • b = b := by
-      rw [hα]
-      exact hg
-    rw [(Hom.autGroupToTorsionLinearEquiv_smul_eq_self_iff (by norm_num) b).1 h, map_one] at hα
-    exact Subtype.ext hα.symm
-  have hE : Module.finrank (ZMod 3) K = 2 :=
-    FiniteField.finrank_eq_of_natCard_eq_pow (by simp [hK])
-  obtain ⟨b⟩ := nonempty_basis_torsionBy_of_frobeniusTrace_eq_zero _
-    WorkedExamples.frobeniusTrace_curveX3SubX hE (d := 4) (by rw [Nat.card_zmod])
-  have hinj : Function.Injective ρ :=
-    Hom.autGroupToTorsionLinearEquiv_injective (by norm_num) b
-  have hcard := Nat.card_congr (MulAction.selfEquivOrbitsQuotientProd hfree)
+  have hcard := Hom.natCard_orbitRel_quotient_mul_natCard_autGroup
+    (W := ((curve (ZMod 3))⁄K).toAffine) (N := 4) (by norm_num)
   have : CharP K 3 := charP_of_injective_algebraMap' (ZMod 3) 3
   have : Finite K := Nat.finite_of_card_ne_zero (by rw [hK]; norm_num)
   have : Fintype K := Fintype.ofFinite K
-  have haut : Nat.card ρ.range = 12 := by
-    rw [Nat.card_congr (MonoidHom.ofInjective hinj).toEquiv.symm, baseChange_curve]
+  have haut : Nat.card ((curve (ZMod 3))⁄K).toAffine.autGroup = 12 := by
+    rw [baseChange_curve]
     refine card_autGroup_curve_of_char_three (FiniteField.isSquare_neg_one_iff_natCard.2 ?_)
     rw [hK]
     decide
-  rw [Nat.card_prod, haut, natCard_basis_torsionBy_four_of_natCard_eq_nine hK] at hcard
-  -- `MulAction.orbitRel.Quotient G X` is by definition the quotient `Quotient (orbitRel G X)`
-  -- appearing in `MulAction.selfEquivOrbitsQuotientProd`
-  change 96 = Nat.card (MulAction.orbitRel.Quotient _ _) * 12 at hcard
+  rw [haut, natCard_basis_torsionBy_four_of_natCard_eq_nine hK] at hcard
   omega
 
 end TauCeti.CurveX3SubX
