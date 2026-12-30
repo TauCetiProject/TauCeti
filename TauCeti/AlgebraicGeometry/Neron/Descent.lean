@@ -11,19 +11,20 @@ public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import Mathlib.RingTheory.KrullDimension.LocalRing
 public import Mathlib.RingTheory.Localization.FractionRing
-public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
+public import TauCeti.AlgebraicGeometry.Morphisms.FpqcCover
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
+import TauCeti.RingTheory.Flat.NonZeroDivisors
 import Mathlib.AlgebraicGeometry.Morphisms.IsIso
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import TauCeti.RingTheory.Localization.DimensionOne
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 import TauCeti.AlgebraicGeometry.Descent.Extension
-import TauCeti.AlgebraicGeometry.Descent.Morphism
 
 /-!
 # Descent of the Néron mapping property
 
-For a separated target the Néron mapping property descends along a faithfully flat
-quasi-compact base change. The generic inclusion need only be quasi-compact and
+For a separated target the Néron mapping property descends along an fpqc cover.
+The generic inclusion need only be quasi-compact and
 schematically dominant. Flatness of each test scheme preserves schematic density,
 so the local extension descends by `Scheme.Hom.existsUnique_extension_of_flat_surjective`.
 
@@ -48,7 +49,7 @@ namespace TauCeti.AlgebraicGeometry.Neron
 universe u
 
 variable {η S η' S' : Scheme.{u}} {j : η ⟶ S} {g : S' ⟶ S} {j' : η' ⟶ S'} {g' : η' ⟶ η}
-  [QuasiCompact j] [IsSchemeTheoreticallyDominant j] [Flat g] [Surjective g] [QuasiCompact g]
+  [QuasiCompact j] [IsSchemeTheoreticallyDominant j] [IsFpqcCover g]
 
 /-- Descent for any base-change stable class of flat tests, including étale tests.
 No smoothness of the cover or of the separated target is required. -/
@@ -59,8 +60,6 @@ theorem MappingProperty.of_fpqc {P : MorphismProperty Scheme.{u}} [P.IsStableUnd
   intro Y f hf v hv
   have : Flat f := hP _ hf
   let p := pullback.fst f g
-  have : EffectiveEpi p :=
-    Scheme.effectiveEpi_of_isPullback_of_flat (IsPullback.of_hasPullback f g)
   let Z := Over.mk (pullback.snd f g)
   have bij := (sq.bijective_over_pullback_map_iff X Z).mp (h.bijective Z (P.pullback_snd f g hf))
   -- Rewrite the covered test object before forming its generic fibre.
@@ -74,13 +73,6 @@ theorem MappingProperty.of_fpqc {P : MorphismProperty Scheme.{u}} [P.IsStableUnd
     rw [Category.assoc, hv, ← Category.assoc, ← cover.w, Category.assoc]
   obtain ⟨w, ⟨hw, he⟩, -⟩ := ext (q ≫ v) over
   exact Scheme.Hom.existsUnique_extension_of_flat_surjective _ cover w hw he
-
-/-- The Néron mapping property of a separated scheme descends along an fpqc cover
-of the base, with the generic scheme changed by the same cartesian square. -/
-theorem NeronMappingProperty.of_fpqc (sq : IsPullback j' g' g j) {X : Over S}
-    [IsSeparated X.hom] (h : NeronMappingProperty j' ((Over.pullback g).obj X)) :
-    NeronMappingProperty j X :=
-  MappingProperty.of_fpqc (P := @Smooth) (fun _ _ _ _ ↦ inferInstance) sq h
 
 variable {P : MorphismProperty Scheme.{u}} [P.IsStableUnderBaseChange]
 
@@ -100,11 +92,11 @@ theorem MappingProperty.smoothLocus_of_fpqc (hP : P ≤ @Flat) (sq : IsPullback 
 
 open scoped nonZeroDivisors
 
-/-- Descent from a faithfully flat local domain of dimension at most one, for example the completion
+/-- Descent from a faithfully flat local ring of dimension at most one, for example the completion
 of a discrete valuation ring. The mapping property upstairs is tested over the actual
-fraction field of the new base. No choice of a map between fraction fields is required. -/
+total ring of fractions of the new base. No map between the rings of fractions is required. -/
 theorem MappingProperty.smoothLocus_of_faithfullyFlat (hP : P ≤ @Flat)
-    {R B : Type u} [CommRing R] [CommRing B] [IsDomain B] [IsLocalRing B]
+    {R B : Type u} [CommRing R] [CommRing B] [IsLocalRing B]
     [Algebra R B] [Module.FaithfullyFlat R B] (hdim : ringKrullDim B ≤ 1)
     (K L : Type u) [CommRing K] [CommRing L] [Algebra R K] [Algebra B L]
     [IsFractionRing R K] [IsFractionRing B L]
@@ -114,22 +106,22 @@ theorem MappingProperty.smoothLocus_of_faithfullyFlat (hP : P ≤ @Flat)
     [LocallyOfFinitePresentation f']
     (h : MappingProperty P (Spec.algebraMap B L) (Over.mk (f'.smoothLocus.ι ≫ f'))) :
     MappingProperty P (Spec.algebraMap R K) (Over.mk (f.smoothLocus.ι ≫ f)) := by
-  have inj := FaithfulSMul.algebraMap_injective R B
-  have : IsDomain R := Function.Injective.isDomain (algebraMap R B) inj
-  by_cases hR : IsField R
+  by_cases hR : R⁰ ≤ IsUnit.submonoid R
   · have : IsIso (Spec.algebraMap R K) := isIso_SpecMap_iff.mpr
-      ⟨IsFractionRing.injective R K, IsFractionRing.surjective_iff_isField.mpr hR⟩
+      (IsLocalization.atUnits R R⁰ (S := K) hR).bijective
     exact MappingProperty.of_isIso _
   have : IsSchemeTheoreticallyDominant (Spec.algebraMap R K) :=
     (isSchemeTheoreticallyDominant_SpecMap_iff _).mpr (IsFractionRing.injective R K)
-  obtain ⟨r, hr, hu⟩ := Ring.exists_not_isUnit_of_not_isField hR
+  obtain ⟨r, hr, hu⟩ := Set.not_subset.mp hR
+  have hmap : R⁰ ≤ B⁰.comap (algebraMap R B) :=
+    fun _ hr ↦ Module.Flat.algebraMap_mem_nonZeroDivisors hr
   have loc : IsLocalization (R⁰.map (algebraMap R B)) L := by
     refine (Submonoid.isLocalization_iff_isFractionRing_of_ringKrullDim_le_one _ hdim
-      (map_le_nonZeroDivisors_of_injective _ inj le_rfl) ?_ L).mpr inferInstance
-    exact ⟨_, ⟨r, mem_nonZeroDivisors_of_ne_zero hr, rfl⟩,
+      (Submonoid.map_le_iff_le_comap.mpr hmap) ?_ L).mpr inferInstance
+    exact ⟨_, ⟨r, hr, rfl⟩,
       fun hunit ↦ hu ((isUnit_map_iff (algebraMap R B) r).mp hunit)⟩
   have push := CommRingCat.isPushout_of_isLocalization (algebraMap R B)
-    (IsFractionRing.map inj : K →+* L) (IsLocalization.map_comp ..) R⁰
+    (IsLocalization.map L (algebraMap R B) hmap : K →+* L) (IsLocalization.map_comp ..) R⁰
   exact MappingProperty.smoothLocus_of_fpqc hP
     (isPullback_SpecMap_of_isPushout _ _ _ _ push) model h
 
