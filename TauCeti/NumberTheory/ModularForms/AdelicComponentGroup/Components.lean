@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel
+import TauCeti.GroupTheory.DoubleCoset.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GLPos.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Determinant
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.DoubleCosetGL
@@ -104,18 +105,18 @@ theorem mk_eq_mk_iff_det (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ 
 `𝔸_f^×/ℚ_{>0} det U`. -/
 def componentsEquiv (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ)))) :
     Components U ≃ (FiniteAdeleRing ℤ ℚ)ˣ ⧸ (ideleRatPos ⊔ U.map GeneralLinearGroup.det) :=
-  (doubleCosetEquivDet SpecialLinearGroup.range_toGL_le_GLPos hU).trans
-    (QuotientGroup.quotientMulEquivOfEq (by rw [map_det_glPos_map_unitEmbedding])).toEquiv
+  (DoubleCoset.quotientCongr _ _ (MulEquiv.refl _) (by simp [glPosRat]) (by simp)).trans <|
+    (doubleCosetEquivDet SpecialLinearGroup.range_toGL_le_GLPos hU).trans
+      (QuotientGroup.quotientMulEquivOfEq (by rw [map_det_glPos_map_unitEmbedding])).toEquiv
 
 /-- The bijection `componentsEquiv` sends the double coset of `g` to the class of `det g`. -/
 @[simp]
 theorem componentsEquiv_mk (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
     (g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :
-    componentsEquiv hU (DoubleCoset.mk glPosRat U g) = (GeneralLinearGroup.det g : _ ⧸ _) :=
-  -- `glPosRat` is by definition the image of `GL₂(ℚ)^+` that occurs in `doubleCosetEquivDet`.
-  (congrArg (QuotientGroup.quotientMulEquivOfEq (by rw [map_det_glPos_map_unitEmbedding]))
-    (doubleCosetEquivDet_mk SpecialLinearGroup.range_toGL_le_GLPos hU g)).trans
-      (QuotientGroup.quotientMulEquivOfEq_mk _ _)
+    componentsEquiv hU (DoubleCoset.mk glPosRat U g) = (GeneralLinearGroup.det g : _ ⧸ _) := by
+  rw [componentsEquiv, Equiv.trans_apply, DoubleCoset.quotientCongr_apply_mk, Equiv.trans_apply,
+    MulEquiv.refl_apply, doubleCosetEquivDet_mk]
+  simp only [MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, QuotientGroup.quotientMulEquivOfEq_mk]
 
 /-- The finite ideles of `ℚ` are `ℚ_{>0} det U` when `det U` contains the everywhere-integral
 units. -/
