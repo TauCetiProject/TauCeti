@@ -115,7 +115,7 @@ theorem exists_mem_connectedSpace_pullback (Y : FiniteEtaleScheme W) [ConnectedS
   have : IsIntegral Y.obj.left := TauCeti.AlgebraicGeometry.Smooth.isIntegral_of_connectedSpace
     (Y.obj.hom ≫ j ≫ 𝔸(σ; Spec (.of K)) ↘ Spec (.of K))
   -- Restrict `Y` to a principal open `Spec A`, for `A = K[T_σ][1/g]`, meeting the image of `Y`.
-  obtain ⟨g, i, -, hi, hij, z, hz⟩ := IsOpenImmersion.exists_specMap_away_comp_eq
+  obtain ⟨g, i, -, hi, hij, z, hz⟩ := IsOpenImmersion.exists_comp_eq_specMap_away
     (j ≫ (AffineSpace.SpecIso σ (.of K)).hom) (Y.obj.hom y)
   let A := Localization.Away g
   obtain ⟨B, ⟨e⟩⟩ := (essSurj_spec (.of A)).mem_essImage ((pullback i).obj Y)

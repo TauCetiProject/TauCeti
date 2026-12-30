@@ -26,7 +26,7 @@ hypothesis, but for `S` nonzero, there are such `r` and `s` with `φ s ≠ 0`
 (`RingHom.exists_map_ne_zero_mul_eq_of_isOpenImmersion`).
 
 Each point of a scheme `X` with an open immersion `X ⟶ Spec R` has a neighbourhood that is a
-principal open of `Spec R` (`AlgebraicGeometry.IsOpenImmersion.exists_specMap_away_comp_eq`). For
+principal open of `Spec R` (`AlgebraicGeometry.IsOpenImmersion.exists_comp_eq_specMap_away`). For
 `X = Spec S` this says that there is `f` in `R`, not vanishing at the point, such that `R → R_f`
 factors through `φ`
 (`RingHom.exists_comp_eq_algebraMap_away_of_isOpenImmersion`).
@@ -64,7 +64,7 @@ theorem AlgebraicGeometry.mono_SpecMap_iff_epi {R S : CommRingCat.{u}} (f : R �
 /-- **An open subscheme of `Spec R` is covered by principal opens of `Spec R`.** For an open
 immersion `j : X ⟶ Spec R` and a point `x` of `X` there are `f` in `R`, not vanishing at `j x`, and
 an open immersion `Spec R_f ⟶ X` over `Spec R` whose image contains `x`. -/
-theorem AlgebraicGeometry.IsOpenImmersion.exists_specMap_away_comp_eq {R : Type u} [CommRing R]
+theorem AlgebraicGeometry.IsOpenImmersion.exists_comp_eq_specMap_away {R : Type u} [CommRing R]
     {X : Scheme.{u}} (j : X ⟶ Spec (.of R)) [IsOpenImmersion j] (x : X) :
     ∃ (f : R) (i : Spec (.of (Localization.Away f)) ⟶ X), f ∉ (j x).asIdeal ∧
       IsOpenImmersion i ∧
@@ -109,7 +109,7 @@ theorem isEpi_of_isOpenImmersion :
 theorem exists_comp_eq_algebraMap_away_of_isOpenImmersion (q : Ideal S) [hq : q.IsPrime] :
     ∃ f ∉ q.comap φ, ∃ ψ : S →+* Localization.Away f, ψ.comp φ = algebraMap R _ := by
   obtain ⟨f, i, hqf, -, hi, -⟩ :=
-    IsOpenImmersion.exists_specMap_away_comp_eq (Spec.map (CommRingCat.ofHom φ)) ⟨q, hq⟩
+    IsOpenImmersion.exists_comp_eq_specMap_away (Spec.map (CommRingCat.ofHom φ)) ⟨q, hq⟩
   -- On points `Spec.map` is `PrimeSpectrum.comap` by definition (`Spec.map_apply`).
   refine ⟨f, hqf, (Spec.preimage i).hom, ?_⟩
   have h : CommRingCat.ofHom φ ≫ Spec.preimage i =
