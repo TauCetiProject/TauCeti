@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Algebra.Category.EquivariantModuleCat.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
+public import Mathlib.Algebra.Category.ModuleCat.Algebra
 public import Mathlib.CategoryTheory.Linear.Basic
+public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.CategoryTheory.Simple
 public import Mathlib.RingTheory.SimpleModule.Basic
 import Mathlib.Algebra.Category.ModuleCat.Simple
@@ -131,6 +133,23 @@ instance : Linear k (EquivariantModuleCat.{v} A Γ) where
 end Linear
 
 instance : (forget.{v} A Γ).Additive where
+
+section
+
+open scoped ModuleCat.Algebra
+
+variable {k : Type*} [Field k] [Algebra k A] [SMulCommClass Γ k A]
+
+/-- Forgetting the equivariance condition preserves the base field action on maps. -/
+instance : (forget.{v} A Γ).Linear k where
+  map_smul {X Y} g c := by
+    apply ModuleCat.hom_ext
+    apply LinearMap.ext
+    intro x
+    -- The base action on a bundled module is restriction along the algebra map.
+    exact smul_hom_apply c g x
+
+end
 
 instance : (toModuleSkewMonoidAlgebra.{v} A Γ).Additive where
 

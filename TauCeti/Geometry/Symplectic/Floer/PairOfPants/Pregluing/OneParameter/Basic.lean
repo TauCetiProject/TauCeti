@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Constraint
+import TauCeti.Analysis.Normed.Group.Pointwise
+import TauCeti.Analysis.Normed.Operator.BallBound
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Continuity
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Gluing
@@ -13,7 +15,6 @@ import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton.Range
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Regularity
 import TauCeti.Geometry.Symplectic.Floer.Translation.Sobolev
 import TauCeti.Topology.ContinuousMap.Bounded.LocallyUniformConvergence
-import TauCeti.Topology.ContinuousMap.Bounded.Normed
 
 /-!
 # The one-parameter family of pairs of pants glued from a broken pair of pants
@@ -330,16 +331,15 @@ theorem exists_pos_eventually_preglueEnd_add_continuousValue_mem {K : Set V} (hK
     ∃ r > 0, ∀ᶠ R in atTop, ∀ ξ : W1p V thricePuncturedSphereReal cylindricalWeight p, ‖ξ‖ ≤ r →
       ∀ z ∈ thricePuncturedSphereReal, preglueEnd q x u v R z +
         continuousValue p hasBoundedGeometry_cylindricalWeight ξ z ∈ U := by
-  obtain ⟨δ, hδ, h⟩ :=
-    BoundedContinuousFunction.exists_pos_eventually_forall_add_mem (α := ℝ × ℝ) hK hU
-  obtain ⟨r, hr, hmem⟩ := Metric.nhds_basis_closedBall.eventually_iff.1
-    (((continuousValue (V := V) p hasBoundedGeometry_cylindricalWeight).continuous.tendsto' 0 0
-      (map_zero _)).eventually h)
-  refine ⟨r, hr, ?_⟩
+  obtain ⟨δ, hδ, hδU⟩ := hK.exists_pos_forall_add_mem_of_mem_nhdsSet hU
+  set T := continuousValue (V := V) p hasBoundedGeometry_cylindricalWeight
+  refine ⟨δ / (‖T‖ + 1), by positivity, ?_⟩
   -- Off the neck `w_R` has values in `K`, and on the neck it is near `x`.
-  filter_upwards [Metric.tendstoUniformlyOn_iff.1 (tendstoUniformlyOn_preglue_of_abs_le hux hvx 1)
-    δ hδ, eventually_gt_atTop 1] with R hneck hR ξ hξ z hz
-  refine hmem (mem_closedBall_zero_iff.2 hξ) _ ?_ z
+  filter_upwards [Metric.tendstoUniformlyOn_iff.1
+    (tendstoUniformlyOn_preglue_setOf_abs_fst_le hux hvx 1) δ hδ, eventually_gt_atTop 1]
+    with R hneck hR ξ hξ z hz
+  refine hδU _ (Metric.mem_thickening_iff.2 ?_) _
+    (((T ξ).norm_coe_le_norm z).trans (T.norm_apply_le_of_norm_le_div hξ))
   rcases le_total (positiveEndCoord q z).1 (R - 1) with h | h
   · exact ⟨_, huK hz, by rw [preglueEnd_of_le h]; simpa using hδ⟩
   obtain ⟨⟨s, t⟩, rfl⟩ : ∃ ζ, positiveEndChart q ζ = z :=
@@ -350,7 +350,7 @@ theorem exists_pos_eventually_preglueEnd_add_continuousValue_mem {K : Set V} (hK
     rw [preglueEnd_positiveEndChart_of_add_one_le hx hv (by linarith) h']
     simpa using hδ
   refine ⟨x t, hK.isClosed.mem_of_tendsto (hvx.tendsto_at t) (.of_forall fun _ ↦ hvK _), ?_⟩
-  rw [preglueEnd_positiveEndChart hx hv (by linarith), ← dist_eq_norm']
+  rw [preglueEnd_positiveEndChart hx hv (by linarith), dist_comm]
   exact hneck (s - R, t) (abs_le.2 ⟨by linarith, by linarith⟩)
 
 end TauCeti.Floer

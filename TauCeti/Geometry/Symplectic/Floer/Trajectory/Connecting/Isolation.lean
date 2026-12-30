@@ -51,10 +51,6 @@ and a kernel of any finite dimension, not only the line spanned by `∂_s u`, th
 uniformly close to `u` are close to `u` in `W^{1,q}`
 (`TauCeti.SymplecticForm.IsConnectingTrajectory.exists_pos_forall_exists_ae_eq_jet_and_norm_le`).
 
-The file also records that the coefficients of `D_u` along a connecting trajectory are bounded at
-every point (`TauCeti.SymplecticForm.IsConnectingTrajectory.exists_forall_norm_floerJetCoeff_le`),
-which the gluing theorems ask of the trajectories they glue.
-
 ## References
 
 * A. Floer, *The unregularized gradient flow of the symplectic action*, Comm. Pure Appl. Math.
@@ -160,19 +156,6 @@ private theorem floerData_bounds (h : ω.IsConnectingTrajectory H J K x₀ x₁ 
     fun z ↦ ⟨(0, Int.fract z.2), ⟨rfl, Int.fract_nonneg _, (Int.fract_lt_one _).le⟩,
       by simp only [hJper.apply_fract], rfl, hHper.apply_fract z.2⟩,
     D, fun z ↦ (ContinuousLinearMap.unit_le_opNorm _ (0, 1) (by simp)).trans (hD z)⟩
-
-/-- **The coefficients of the linearized operator along a connecting trajectory are bounded**, for a
-trajectory in a compact set `K` on which `ω` tames `J`. The bound holds at every point, not only
-almost everywhere. -/
-theorem exists_forall_norm_floerJetCoeff_le (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
-    (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
-    (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
-    (hJper : Periodic J 1) (hK : IsCompact K) (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x)) :
-    ∃ C, ∀ z, ‖ω.floerJetCoeff (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun w ↦ H w.2) u z‖ ≤ C := by
-  obtain ⟨hJ', hH', hJQ, D, hD⟩ := h.floerData_bounds hH hHper hJ hJper hK hJt
-  exact exists_forall_norm_floerJetCoeff_le_of_isCompact (hJ'.of_le one_le_two) contDiff_const
-    (hH'.of_le (by norm_num)) (isCompact_singleton.prod isCompact_Icc) hJQ hK h.mem hD
 
 /-- **The linearized operator is quadratically small on differences of trajectories.** Let
 `1 ≤ p ≤ ∞`. If `v` is a connecting trajectory with the same ends as `u` and `‖v - u‖ ≤ ε` is small,

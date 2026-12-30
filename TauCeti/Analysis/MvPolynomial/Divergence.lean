@@ -9,7 +9,6 @@ public import TauCeti.Analysis.MvPolynomial.PolynomialSpace
 public import TauCeti.RingTheory.MvPolynomial.PolynomialVectorFields
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.LinearAlgebra.Trace
-import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import TauCeti.Analysis.Distribution.TestFunction.Divergence
 
 /-!
@@ -48,8 +47,8 @@ theorem trace_fderiv_toLp_polynomialEvalₗ (v : ι → MvPolynomial ι ℝ) (x 
       polynomialEvalₗ ι (polyDivergence v) x := by
   classical
   rw [trace_fderiv_eq_sum_fderiv_apply_single
-    ((contDiff_piLp' 2 fun l ↦ (v l).contDiff_polynomialEvalₗ (n := 1)).differentiable
-      one_ne_zero x), polyDivergence_apply, map_sum, Finset.sum_apply]
+    ((contDiff_toLp_polynomialEvalₗ (m := 1) v).differentiable one_ne_zero x),
+    polyDivergence_apply, map_sum, Finset.sum_apply]
   exact Finset.sum_congr rfl fun l _ ↦ MvPolynomial.fderiv_polynomialEvalₗ_single _ _ _
 
 /-- The flux `B ∇q` of a real polynomial `q` under a constant matrix `B` is the evaluation of the

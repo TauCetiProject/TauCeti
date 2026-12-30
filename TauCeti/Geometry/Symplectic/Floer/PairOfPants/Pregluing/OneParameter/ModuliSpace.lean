@@ -15,6 +15,7 @@ import TauCeti.Analysis.Normed.Module.ContinuousInverse
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.SobolevConvergence
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Continuity
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.OneParameter.End
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.OneParameter.Surjectivity
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Decay
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Perturbation
@@ -309,27 +310,6 @@ private theorem periodic_and_hasDerivAt_and_mem_of_tendstoUniformly {E : ℝ} {a
     (periodic_positiveEndHamiltonian (hH r)) (hJe r).continuous hB (hJet r) (hJp r),
     h.end_mem hB.isClosed⟩
 
-/-- Uniform bounds for the derivative of `u` in the metric of the cylindrical weight, for that of
-`v`, and for the coefficient of the linearized operator of `v`. -/
-private theorem exists_forall_norm_le_of_broken {E : ℝ}
-    {a : Puncture → ℝ} (hu : u ∈ ω.floerPairsOfPants K J H B E a)
-    (hv : ω.IsConnectingTrajectory (positiveEndHamiltonian H q) (Je q) B (y q) xp v) :
-    ∃ C, (∀ z ∈ thricePuncturedSphereReal, ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ u z‖ ≤ C) ∧
-      (∀ z, ‖fderiv ℝ v z‖ ≤ C) ∧ ∃ C', ∀ ζ, ‖ω.floerJetCoeff
-        (fun p y ↦ (Je q p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-          (fun p ↦ positiveEndHamiltonian H q p.2) v ζ‖ ≤ C' := by
-  obtain ⟨-, hHe, hJe, hJp, hJet⟩ :=
-    contDiff_and_periodic_and_tames_end hKH hH hJt hJeq hKs hKt hJ
-  have hHp := periodic_positiveEndHamiltonian (hH q)
-  obtain ⟨Cu, hCu⟩ :=
-    exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le_of_mem_floerPairsOfPants hKH hH hB
-      hJet hJeq hL hnd hKs hKt hJ hu
-  obtain ⟨Cv, hCv⟩ := hv.exists_forall_norm_fderiv_le ((hHe q).of_le (by norm_num)) hHp
-    (hJe q) hB (hJet q)
-  exact ⟨max Cu Cv, fun z hz ↦ (hCu z hz).trans (le_max_left _ _),
-    fun z ↦ (hCv z).trans (le_max_right _ _), hv.exists_forall_norm_floerJetCoeff_le (hHe q) hHp
-      (hJe q) (hJp q) hB (hJet q)⟩
-
 /-- The glued maps of a broken pair of pants with values in a compact set `B₀` of which `B` is a
 neighbourhood are Floer pairs of pants in `B`, with the ends `y_r` for `r ≠ q` and `x₊` for
 `r = q`. -/
@@ -470,8 +450,10 @@ private theorem exists_tendsto_zero_and_floerOperator_eq_zero_of_broken :
   have : FiniteDimensional ℝ (ω.floerSobolevOperator p _ _ _ v).ker := .of_finrank_eq_succ hkv
   obtain ⟨Qu, hQu⟩ := ContinuousLinearMap.HasRightInverse.of_surjective_of_finiteDimensional_ker hsu
   obtain ⟨Qv, hQv⟩ := ContinuousLinearMap.HasRightInverse.of_surjective_of_finiteDimensional_ker hsv
-  obtain ⟨C₁, hC₁u, hC₁v, C₂, hC₂⟩ := exists_forall_norm_le_of_broken hKH hH hB hJt hJeq hL
-    hnd hKs hKt hJ hu hv
+  obtain ⟨C₁, hC₁u, hC₁v, hC₂⟩ := exists_forall_norm_fderiv_le_and_norm_floerJetCoeff_le_of_exp hHs
+    (hH q) ((hJe q).of_le one_le_two) (hJp q) (hy q).2.1 hxp (fun r _ ↦ (hy r).2.1)
+    (contDiffOn_one_of_mem_floerPairsOfPants hu) (hv.contDiff_nat 1) hv.periodic hκ
+    (huC.mono fun s hs t _ ↦ hs q t) (fun r _ ↦ huC.mono fun s hs t _ ↦ hs r t) hvC hvC'
   have hj := hv.memLp_jet_fderiv_apply_one_zero hp hpt (hHe q)
     (periodic_positiveEndHamiltonian (hH q)) (hJe q) (hJp q) hB (hJK q) (hL q) (hy q).2.1
     (hnd q _ hv.left_periodic (hy q).2.1 (hv.left_mem hB.isClosed)) hxp (hnd q _ hv.right_periodic
@@ -581,8 +563,9 @@ theorem exists_continuous_floerPairOfPantsSpace_of_broken {B₀ : Set V} (hB₀ 
     (((contDiff_and_periodic_and_tames_end hKH hH hJt hJeq hKs hKt hJ).2.1 q).of_le (by norm_num))
     (hy q).2.1
   have hgc : ContinuousOn (uncurry g) (Ioi R₀ ×ˢ thricePuncturedSphereReal) :=
-    continuousOn_uncurry_preglueEnd_add_continuousValue hyq (hy q).1
-      (contDiffOn_one_of_mem_floerPairsOfPants hu₀) (hv.contDiff_nat 1) hv.periodic
+    continuousOn_uncurry_preglueEnd_add_continuousValue hyq.continuous (hy q).1
+      (contDiffOn_one_of_mem_floerPairsOfPants hu₀).continuousOn (hv.contDiff_nat 1).continuous
+      hv.periodic
       (le_max_right _ _) (hξc.mono (Ioi_subset_Ioi ((le_max_left _ _).trans (le_max_left _ _))))
   have hgc' : Continuous fun a : Ioi R₀ × thricePuncturedSphereReal ↦ g a.1 a.2 :=
     hgc.comp_continuous ((continuous_subtypeVal.comp continuous_fst).prodMk
