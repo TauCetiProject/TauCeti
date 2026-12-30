@@ -12,6 +12,7 @@ import Mathlib.Analysis.Normed.Ring.InfiniteSum
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Pow.Sector
 import TauCeti.RingTheory.Binomial
 
@@ -392,6 +393,35 @@ theorem hasSum_ringChoose_mul_pow (a : ℂ) {z : ℂ} (hz : ‖z‖ < 1) :
     (by rwa [Metric.mem_eball, edist_zero_right, ← ofReal_norm, ENNReal.ofReal_lt_one])
   simpa only [zero_add, _root_.binomialSeries_apply, List.ofFn_const, List.prod_replicate,
     smul_eq_mul] using h
+
+open scoped Nat in
+/-- The binomial expansion of `(1 - t)^β` weighted by `t^(α - 1)` as `t → 0⁺`. -/
+theorem isBigO_cpow_mul_one_sub_cpow_sub_sum (α β : ℂ) (N : ℕ) :
+    (fun t : ℝ => (t : ℂ) ^ (α - 1) * (1 - (t : ℂ)) ^ β -
+        ∑ s ∈ Finset.range N, (ascPochhammer ℂ s).eval (-β) / s ! * (t : ℂ) ^ (α + s - 1))
+      =O[𝓝[>] 0] fun t => t ^ ((α + N).re - 1) := by
+  have h0 : Tendsto (fun t : ℝ => -(t : ℂ)) (𝓝[>] 0) (𝓝 0) := by
+    have h : Tendsto (fun t : ℝ => -(t : ℂ)) (𝓝 0) (𝓝 (-((0 : ℝ) : ℂ))) :=
+      (continuous_ofReal.neg).tendsto 0
+    simpa using h.mono_left nhdsWithin_le_nhds
+  have hpow : (fun t : ℝ => (t : ℂ) ^ (α - 1)) =O[𝓝[>] 0] fun t => t ^ (α.re - 1) := by
+    simpa using (TauCeti.isTheta_ofReal_cpow_rpow (l := 𝓝[>] 0) self_mem_nhdsWithin
+      (α - 1)).isBigO
+  refine (hpow.mul
+    ((TauCeti.isBigO_one_add_cpow_sub_sum β N).comp_tendsto h0).norm_right).congr' ?_ ?_
+  · filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
+    have ht0 : (t : ℂ) ≠ 0 := ofReal_ne_zero.2 ht.ne'
+    simp only [Function.comp_apply, ← sub_eq_add_neg, mul_sub, Finset.mul_sum]
+    refine congrArg _ (Finset.sum_congr rfl fun s _ => ?_)
+    have hs : (s ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 s.factorial_ne_zero
+    rw [show α + s - 1 = α - 1 + s by ring, cpow_add _ _ ht0, cpow_natCast, neg_pow,
+      ← TauCeti.Ring.factorial_mul_choose_mul_neg_one_pow]
+    field_simp
+  · filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
+    simp only [Function.comp_apply, norm_pow, norm_neg, norm_real, Real.norm_of_nonneg ht.le,
+      add_re, natCast_re]
+    rw [← Real.rpow_natCast, ← Real.rpow_add ht]
+    ring_nf
 
 /-- **The binomial remainder on a sector.** For `δ > 0`, the remainder of the binomial series of
 `(1 + u)^c` after `N` terms is at most a constant times `|u|^N (1 + |u|)^{max 0 (Re c)}`, for all
