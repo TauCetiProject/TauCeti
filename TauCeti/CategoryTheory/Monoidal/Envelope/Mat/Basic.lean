@@ -40,8 +40,9 @@ sums and images of idempotents.
 * `CategoryTheory.Mat_.embeddingMonoidal`: the strong monoidal structure on `Mat_.embedding C`,
   with unit `Mat_.embeddingUnitIso` and tensorator `Mat_.embeddingTensorIso`, all of whose entries
   are identities.
-* `CategoryTheory.Functor.map_tensor_map_hom_ext`: for an additive functor `F` on `Mat_ C`,
-  morphisms from `F.obj M ⊗ F.obj N` are determined on the terms of `M` and `N`.
+* `CategoryTheory.Functor.map_tensor_map_hom_ext`: for an additive functor `F` from `Mat_ C` to a
+  monoidal preadditive category, morphisms from `F.obj M ⊗ F.obj N` are determined on the terms of
+  `M` and `N`.
 -/
 
 -- The data are exposed so that the projection lemmas below are `rfl` lemmas, usable by `dsimp`

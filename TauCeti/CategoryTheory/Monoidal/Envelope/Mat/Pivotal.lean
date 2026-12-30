@@ -13,10 +13,11 @@ import TauCeti.CategoryTheory.Monoidal.Pivotal.Functor.Extension
 /-!
 # The pivotal structure of the matrix category
 
-The matrix category `Mat_ C` of a pivotal preadditive category `C` is pivotal. The pivotal
-isomorphism of a finite family is the diagonal matrix of the pivotal isomorphisms of its terms. The
-embedding of `C` is pivotal, and the trace of a matrix is the sum of the traces of its diagonal
-entries. So `Mat_ C` is spherical if `C` is.
+Let `C` be a pivotal category that is monoidal preadditive, that is, its tensor product is additive
+in both variables. Then the matrix category `Mat_ C` is pivotal. The pivotal isomorphism of a finite
+family is the diagonal matrix of the pivotal isomorphisms of its terms. The embedding of `C` is
+pivotal, and the trace of a matrix is the sum of the traces of its diagonal entries. So `Mat_ C` is
+spherical if `C` is.
 
 Together with the pivotal structure of the idempotent completion, this gives the pivotal structure
 of the additive and idempotent envelope `Karoubi (Mat_ C)`.
@@ -84,8 +85,9 @@ private theorem doubleDualIso_embedding_obj (X : C) :
     (N := ((((embedding C).obj X)ᘁ : Mat_ C)ᘁ : Mat_ C)) (Equiv.refl _)
     (fun _ ↦ pivotalIsoApp X) PUnit.unit).trans (Category.comp_id _).symm
 
-/-- **The matrix category of a pivotal preadditive category is pivotal.** The pivotal isomorphism of
-a family is the diagonal matrix of those of its terms, see `Mat_.pivotalIsoApp_eq`. -/
+/-- **The matrix category of a pivotal monoidal preadditive category is pivotal.** The pivotal
+isomorphism of a family is the diagonal matrix of those of its terms, see
+`Mat_.pivotalIsoApp_eq`. -/
 @[no_expose]
 noncomputable instance instPivotalCategory : PivotalCategory (Mat_ C) where
   pivotalIso := doubleDualNatIso
@@ -113,7 +115,7 @@ theorem pivotalIsoApp_inv_apply_self (M : Mat_ C) (i : M.ι) :
   rw [pivotalIsoApp_eq]
   exact isoOfEquiv_inv_apply_self (N := ((Mᘁ : Mat_ C)ᘁ : Mat_ C)) (Equiv.refl M.ι) _ i
 
-/-- The embedding of a pivotal preadditive category in its matrix category is pivotal. -/
+/-- The embedding of a pivotal monoidal preadditive category in its matrix category is pivotal. -/
 instance isPivotal_embedding : (embedding C).IsPivotal :=
   Functor.isPivotal_iff_map_pivotalIsoApp_hom_comp_mapDoubleRightDualIso_hom.2 fun X ↦
     (doubleDualIso_embedding_obj X).symm.trans
@@ -153,7 +155,7 @@ theorem rightDim_apply (M : Mat_ C) (u v : (𝟙_ (Mat_ C)).ι) :
 
 variable [SphericalCategory C]
 
-/-- **The matrix category of a spherical preadditive category is spherical.** -/
+/-- **The matrix category of a spherical monoidal preadditive category is spherical.** -/
 instance instSphericalCategory : SphericalCategory (Mat_ C) where
   leftTrace_eq_rightTrace f := by
     ext u v

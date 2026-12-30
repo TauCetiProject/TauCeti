@@ -44,45 +44,38 @@ section Pivotal
 
 variable [RigidCategory C] [PivotalCategory C]
 
-/-- The pivotal isomorphism of a formal direct factor `(X, p)`: the morphism `p ≫ φ_X`, with inverse
-`φ_X⁻¹ ≫ p`. -/
-private noncomputable def doubleDualIso (P : Karoubi C) :
-    P ≅ ((Pᘁ : Karoubi C)ᘁ : Karoubi C) where
-  hom := ⟨P.p ≫ (pivotalIsoApp P.X).hom, by
-    dsimp only [rightDual_X, rightDual_p]
-    rw [Category.assoc, ← pivotalIsoApp_hom_naturality, P.idem_assoc, P.idem_assoc]⟩
-  inv := ⟨(pivotalIsoApp P.X).inv ≫ P.p, by
-    dsimp only [rightDual_X, rightDual_p]
-    rw [Category.assoc, P.idem, pivotalIsoApp_inv_naturality_assoc, P.idem]⟩
-  hom_inv_id := by
-    ext
-    simp
-  inv_hom_id := by
-    ext
-    simp [TauCeti.rightAdjointMate_rightAdjointMate]
-
-private theorem doubleDualIso_hom_f (P : Karoubi C) :
-    (doubleDualIso P).hom.f = P.p ≫ (pivotalIsoApp P.X).hom := rfl
-
-private theorem doubleDualIso_naturality {P Q : Karoubi C} (f : P ⟶ Q) :
-    f ≫ (doubleDualIso Q).hom = (doubleDualIso P).hom ≫ fᘁᘁ := by
-  ext
-  rw [comp_f, comp_f, rightAdjointMate_f, rightAdjointMate_f, doubleDualIso_hom_f,
-    doubleDualIso_hom_f]
-  dsimp only [rightDual_X]
-  rw [comp_p_assoc, Category.assoc, ← pivotalIsoApp_hom_naturality, p_comp_assoc]
-
-/-- The pivotal isomorphisms of the formal direct factors, as a natural isomorphism. -/
+/-- The pivotal isomorphisms of the formal direct factors. The component at `P` is that of the
+extension of the pivotal isomorphism of `C` to `Karoubi C`. The extension of the double right dual
+functor of `C` has the same objects as the double right dual functor of `Karoubi C`, and it agrees
+with it on morphisms by `Karoubi.rightAdjointMate_f`. -/
 private noncomputable def doubleDualNatIso :
     𝟭 (Karoubi C) ≅ doubleRightDualFunctor (Karoubi C) :=
-  NatIso.ofComponents doubleDualIso fun f ↦ doubleDualIso_naturality f
+  NatIso.ofComponents
+    (fun P ↦ ((functorExtension₂ C C).mapIso PivotalCategory.pivotalIso).app P) fun {P Q} f ↦ by
+      ext
+      refine (congrArg Hom.f (((functorExtension₂ C C).map
+        (PivotalCategory.pivotalIso (C := C)).hom).naturality f)).trans ?_
+      refine congrArg (fun g : ((P.Xᘁ : C)ᘁ : C) ⟶ ((Q.Xᘁ : C)ᘁ : C) ↦
+        (((functorExtension₂ C C).map (PivotalCategory.pivotalIso (C := C)).hom).app P).f ≫ g) ?_
+      exact ((rightAdjointMate_f (fᘁ : (Qᘁ : Karoubi C) ⟶ (Pᘁ : Karoubi C))).trans
+        (congrArg (fun g : (Q.Xᘁ : C) ⟶ (P.Xᘁ : C) ↦ (gᘁ : ((P.Xᘁ : C)ᘁ : C) ⟶ ((Q.Xᘁ : C)ᘁ : C)))
+          (rightAdjointMate_f f))).symm
+
+private theorem doubleDualNatIso_hom_app_f (P : Karoubi C) :
+    (doubleDualNatIso.hom.app P).f = P.p ≫ (pivotalIsoApp P.X).hom :=
+  congrArg (fun g : P.X ⟶ ((P.Xᘁ : C)ᘁ : C) ↦ P.p ≫ g) (pivotalIso_hom_app P.X)
+
+private theorem doubleDualNatIso_inv_app_f (P : Karoubi C) :
+    (doubleDualNatIso.inv.app P).f = (pivotalIsoApp P.X).inv ≫ P.p :=
+  (congrArg (fun g : ((P.Xᘁ : C)ᘁ : C) ⟶ P.X ↦ P.pᘁᘁ ≫ g) (pivotalIso_inv_app P.X)).trans
+    (pivotalIsoApp_inv_naturality P.p)
 
 /-- At an object of `C` the pivotal isomorphism is the image of the one in `C`. -/
-private theorem doubleDualIso_toKaroubi_obj (X : C) :
-    (doubleDualIso ((toKaroubi C).obj X)).hom =
+private theorem doubleDualNatIso_hom_app_toKaroubi_obj (X : C) :
+    doubleDualNatIso.hom.app ((toKaroubi C).obj X) =
       (toKaroubi C).map (pivotalIsoApp X).hom ≫ ((toKaroubi C).mapDoubleRightDualIso X).hom := by
   ext
-  rw [comp_f, mapDoubleRightDualIso_toKaroubi_hom_f, doubleDualIso_hom_f]
+  rw [comp_f, mapDoubleRightDualIso_toKaroubi_hom_f, doubleDualNatIso_hom_app_f]
   dsimp only [toKaroubi_obj_X, toKaroubi_obj_p, toKaroubi_map_f]
   rw [Category.id_comp, Category.comp_id]
 
@@ -92,19 +85,19 @@ private theorem doubleDualIso_toKaroubi_obj (X : C) :
 noncomputable instance instPivotalCategory : PivotalCategory (Karoubi C) where
   pivotalIso := doubleDualNatIso
   pivotalIso_isMonoidal := (NatTrans.isMonoidal_whiskerLeft_toKaroubi_iff _).1 <|
-    (toKaroubi C).isMonoidal_whiskerLeft_of_app_obj _ doubleDualIso_toKaroubi_obj
+    (toKaroubi C).isMonoidal_whiskerLeft_of_app_obj _ doubleDualNatIso_hom_app_toKaroubi_obj
 
 /-- The pivotal isomorphism of `(X, p)` is `p ≫ φ_X`. -/
 @[simp]
 theorem pivotalIsoApp_hom_f (P : Karoubi C) :
     (pivotalIsoApp P).hom.f = P.p ≫ (pivotalIsoApp P.X).hom :=
-  (congrArg Hom.f (pivotalIso_hom_app P)).symm
+  (congrArg Hom.f (pivotalIso_hom_app P)).symm.trans (doubleDualNatIso_hom_app_f P)
 
 /-- The inverse of the pivotal isomorphism of `(X, p)` is `φ_X⁻¹ ≫ p`. -/
 @[simp]
 theorem pivotalIsoApp_inv_f (P : Karoubi C) :
     (pivotalIsoApp P).inv.f = (pivotalIsoApp P.X).inv ≫ P.p :=
-  (congrArg Hom.f (pivotalIso_inv_app P)).symm
+  (congrArg Hom.f (pivotalIso_inv_app P)).symm.trans (doubleDualNatIso_inv_app_f P)
 
 /-- The embedding of a pivotal category in its idempotent completion is pivotal. -/
 instance isPivotal_toKaroubi : (toKaroubi C).IsPivotal :=

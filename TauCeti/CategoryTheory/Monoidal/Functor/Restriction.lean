@@ -31,13 +31,18 @@ objects, and the embedding into the idempotent completion. No additivity is need
 
 * `CategoryTheory.NatTrans.isMonoidal_whiskerLeft_iff_of_map_tensorHom_map_hom_ext`: monoidality can
   be checked after restriction along `P`, if the morphisms from the objects `P.obj X` detect
-  equality of morphisms from the tensor products `F.obj Y ⊗ F.obj Z`. This also applies when the
-  objects of `D` are finite direct sums of objects `P.obj X`.
+  equality of morphisms from the tensor products `F.obj Y ⊗ F.obj Z`, and if `G` sends the unit
+  comparison and the tensorators of `P` to monomorphisms. When the objects of `D` are finite direct
+  sums of objects `P.obj X`, the condition on `F` holds if `F` is additive and the tensor product of
+  its target is additive in each variable.
 * `CategoryTheory.NatTrans.isMonoidal_whiskerLeft_iff_of_retractClosure_eq_top`: the case where
-  every object of `D` is a retract of an object `P.obj X`.
+  every object of `D` is a retract of an object `P.obj X`. Here `G` only has to send the tensorators
+  of `P` to monomorphisms.
 * `CategoryTheory.NatTrans.isMonoidal_of_retractClosure_eq_top_of_app_comp_eq`: a transformation
   between functors extended along such functors is monoidal when it is induced by a monoidal
-  transformation of the original functors, as for the comparisons of derived functors.
+  transformation of the original functors, as for the comparisons of derived functors. The second
+  extension has to consist of monomorphisms, and its functor has to send the tensorators to
+  monomorphisms.
 * `CategoryTheory.NatTrans.exists_isMonoidal_map_app_eq`: if functors `F` and `F'` are restrictions
   of `L` and `L'` along functors `Q₁` of the sources and `Q₂` of the targets, and `Q₂` is fully
   faithful with epimorphic tensorators, then a monoidal transformation `L ⟶ L'` restricts to a
