@@ -214,27 +214,29 @@ theorem findIdx?_robinsonSchenstedKnuth_snd [DecidableEq α] {ws : List (α × �
         ← length_map (f := Prod.snd), ← length_robinsonSchensted_snd, getElem?_concat_length,
         robinsonSchenstedKnuth_fst]
 
-section PartialOrder
+section Preorder
 
-variable [PartialOrder α]
+variable [Preorder α]
 
-/-- The entries of the recording tableau of the earlier pairs of a two-line array are at most the
-last top letter. -/
-private theorem le_of_mem_flatten_snd {ws : List (α × β)} {w : α × β}
+/-- The entries of the recording tableau of the earlier pairs of a two-line array are less than or
+equal to the last top letter. For a preorder this says more than `x ≤ w.1`. -/
+private theorem lt_or_eq_of_mem_flatten_snd {ws : List (α × β)} {w : α × β}
     (h : ((ws ++ [w]).map toLex).SortedLE) {x : α}
-    (hx : x ∈ (robinsonSchenstedKnuth ws).2.flatten) : x ≤ w.1 := by
+    (hx : x ∈ (robinsonSchenstedKnuth ws).2.flatten) : x < w.1 ∨ x = w.1 := by
   obtain ⟨v, hv, rfl⟩ := mem_map.mp ((flatten_robinsonSchenstedKnuth_snd_perm ws).subset hx)
   rw [map_append, sortedLE_iff_pairwise, pairwise_append] at h
-  exact Prod.Lex.monotone_fst _ _ (h.2.2 _ (mem_map_of_mem hv) _ (mem_map_of_mem mem_cons_self))
+  exact (Prod.Lex.toLex_le_toLex.mp
+    (h.2.2 _ (mem_map_of_mem hv) _ (mem_map_of_mem mem_cons_self))).imp_right And.left
 
-/-- The entries of the recording tableau of a two-line array are at most the last top letter. -/
-private theorem le_of_mem_flatten_snd_append {ws : List (α × β)} {w : α × β}
+/-- The entries of the recording tableau of a two-line array are less than or equal to the last top
+letter. -/
+private theorem lt_or_eq_of_mem_flatten_snd_append {ws : List (α × β)} {w : α × β}
     (h : ((ws ++ [w]).map toLex).SortedLE) {x : α}
-    (hx : x ∈ (robinsonSchenstedKnuth (ws ++ [w])).2.flatten) : x ≤ w.1 := by
+    (hx : x ∈ (robinsonSchenstedKnuth (ws ++ [w])).2.flatten) : x < w.1 ∨ x = w.1 := by
   rw [robinsonSchenstedKnuth_append_singleton] at hx
   rcases mem_append.mp ((flatten_appendToRow_perm _ _ _).subset hx) with hx | hx
-  · exact le_of_mem_flatten_snd h hx
-  · exact (mem_singleton.mp hx).le
+  · exact lt_or_eq_of_mem_flatten_snd h hx
+  · exact .inr (mem_singleton.mp hx)
 
 /-- **The cells recorded with the last top letter form a horizontal strip**: in the recording
 tableau of the earlier pairs of a two-line array ending in `(a, b)`, every cell containing `a` lies
@@ -263,8 +265,9 @@ private theorem lt_of_getElem?_getD_snd_eq_some (ws : List (α × β)) (a : α) 
       · exact hle
     -- An old cell containing `a` forces `w.1 = a`, and then lies left of the cell added for `w`.
     have hold (ha' : ((robinsonSchenstedKnuth ws).2.getD i [])[j]? = some a) := by
-      have hw : w.1 = a := le_antisymm (Prod.Lex.monotone_fst _ _ hwab)
-        (le_of_mem_flatten_snd hws (mem_flatten_of_mem_getD (mem_of_getElem? ha')))
+      have hw : w.1 = a := ((lt_or_eq_of_mem_flatten_snd hws
+        (mem_flatten_of_mem_getD (mem_of_getElem? ha'))).resolve_left
+          (Prod.Lex.monotone_fst _ _ hwab).not_gt).symm
       exact (ih w.1 w.2 hws (hw ▸ ha')).trans (hcol hw)
     rw [robinsonSchenstedKnuth_append_singleton] at ha ⊢
     rw [getD_appendToRow _ (rowInsertIndex_le_length_snd ws w.2)] at ha
@@ -298,12 +301,13 @@ theorem isTableauRows_robinsonSchenstedKnuth_snd {ws : List (α × β)}
     have hP := isTableauRows_robinsonSchenstedKnuth_fst ws
     rw [robinsonSchenstedKnuth_append_singleton]
     refine (ih hws).appendToRow
-      (fun x hx => le_of_mem_flatten_snd h (mem_flatten_of_mem_getD hx)) fun i hi => ?_
+      (fun x hx => le_of_lt_or_eq (lt_or_eq_of_mem_flatten_snd h (mem_flatten_of_mem_getD hx)))
+      fun i hi => ?_
     have hlen := length_getD_succ_lt_of_rowInsertIndex_eq_succ hP hi
     rw [← hi, length_getD_robinsonSchenstedKnuth_fst, length_getD_robinsonSchenstedKnuth_fst]
       at hlen
-    refine ⟨hlen, lt_of_le_of_ne
-      (le_of_mem_flatten_snd h (mem_flatten_of_mem_getD (getElem_mem _))) fun heq => ?_⟩
+    refine ⟨hlen, (lt_or_eq_of_mem_flatten_snd h
+      (mem_flatten_of_mem_getD (getElem_mem _))).resolve_right fun heq => ?_⟩
     -- The entry above the new cell is not the new top letter, by the horizontal strip property.
     have := lt_of_getElem?_getD_snd_eq_some ws w.1 w.2 h
       (List.getElem?_eq_some_iff.mpr ⟨hlen, heq⟩)
@@ -357,8 +361,9 @@ private theorem eq_and_robinsonSchenstedKnuth_eq_of_append_singleton {ws vs : Li
   have hmem {x : α} {rows : List (List α)} {i : ℕ}
       (hrow : (rows.getD i []).getLast? = some x) : x ∈ rows.flatten :=
     mem_flatten_of_mem_getD (mem_of_getLast? hrow)
-  have haa' : a = a' := le_antisymm (le_of_mem_flatten_snd_append hvs (h ▸ hmem hlastw))
-    (le_of_mem_flatten_snd_append hws (h ▸ hmem hlastv))
+  have haa' : a = a' :=
+    (lt_or_eq_of_mem_flatten_snd_append hvs (h ▸ hmem hlastw)).resolve_left fun hlt =>
+      (lt_or_eq_of_mem_flatten_snd_append hws (h ▸ hmem hlastv)).elim hlt.asymm hlt.ne'
   subst haa'
   -- The rows of the two last new cells agree: each is the highest row ending in `a`.
   have hk : rowInsertIndex b (robinsonSchenstedKnuth ws).1 =
@@ -411,10 +416,12 @@ theorem robinsonSchenstedKnuth_injOn :
     rw [ih (sortedLE_map_toLex_of_append_singleton hws)
       (sortedLE_map_toLex_of_append_singleton hvs) hrsk]
 
+end Preorder
+
 /-- **Recovering the order of a two-line array**: appending `(a, b)` to a two-line array gives a
 two-line array if `a` is at least every top letter so far, and no row of the recording tableau
 above the row of the cell added by inserting `b` ends in `a`. -/
-private theorem sortedLE_map_toLex_append_singleton_of_forall {ws : List (α × β)}
+private theorem sortedLE_map_toLex_append_singleton_of_forall [PartialOrder α] {ws : List (α × β)}
     (hws : (ws.map toLex).SortedLE) {a : α} {b : β}
     (hmax : ∀ x ∈ (robinsonSchenstedKnuth ws).2.flatten, x ≤ a)
     (hrow : ∀ i < rowInsertIndex b (robinsonSchenstedKnuth ws).1,
@@ -437,8 +444,6 @@ private theorem sortedLE_map_toLex_append_singleton_of_forall {ws : List (α × 
       rowInsert b' (robinsonSchenstedKnuth vs).1 := by simp
   rw [← hP]
   exact not_lt.mp fun hlt => hrow _ hlt hlast
-
-end PartialOrder
 
 variable [LinearOrder α]
 

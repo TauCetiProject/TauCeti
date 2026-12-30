@@ -18,9 +18,9 @@ lower bound exactly when their first components do and their second components d
 For the lexicographic order on `α ×ₗ β`, `TauCeti.monotone_toLex_mk_iff` says that a map
 `x ↦ (f x, u x)` is monotone exactly when `f` is monotone and `u` is weakly increasing on every
 level set of `f`. `Monotone.toLex_mk_comp` applies this to `x ↦ (f x, g (w x))` for monotone
-`f` and `g` and a map `w` that is weakly increasing on every level set of `f`. For monotone `f`,
-`Monotone.toLex_mk_lt_toLex_mk_iff` compares the pairs `(a, f b)` and `(a', f b')` by `(a, b)` and
-`(a', b')`, if `b' < b` whenever `f b = f b'`.
+`f` and `g` and a map `w` that is weakly increasing on every level set of `f`. For a monotone map
+`f` on a total preorder, `Monotone.toLex_mk_lt_toLex_mk_iff` compares the pairs `(a, f b)` and
+`(a', f b')` by `(a, b)` and `(a', b')`, if `b' < b` whenever `f b = f b'`.
 
 `OrderIso.finSuccProdLex k β` splits `Fin (k + 1) ×ₗ β` into the pairs with first component `0`,
 a copy of `β`, followed by the other pairs, a copy of `Fin k ×ₗ β`.
@@ -52,14 +52,16 @@ theorem Monotone.toLex_mk_comp {ι α β γ : Type*} [PartialOrder ι] [PartialO
   TauCeti.monotone_toLex_mk_iff.2 ⟨hf, fun _ _ hab heq ↦
     hg (hab.eq_or_lt.elim (fun h ↦ (congrArg w h).le) fun hlt ↦ hw hlt heq)⟩
 
-/-- Let `f` be monotone. If `b' < b` in case `f b = f b'`, then `(a, f b)` is lexicographically less
-than `(a', f b')` exactly when `(a, b)` is at most `(a', b')`. -/
-theorem Monotone.toLex_mk_lt_toLex_mk_iff {α β γ : Type*} [LT α] [LinearOrder β] [PartialOrder γ]
-    {f : β → γ} (hf : Monotone f) {a a' : α} {b b' : β} (h : f b = f b' → b' < b) :
+/-- Let `f` be a monotone map on a total preorder. If `b' < b` in case `f b = f b'`, then `(a, f b)`
+is lexicographically less than `(a', f b')` exactly when `(a, b)` is at most `(a', b')`. -/
+theorem Monotone.toLex_mk_lt_toLex_mk_iff {α β γ : Type*} [LT α] [Preorder β]
+    [@Std.Total β (· ≤ ·)] [PartialOrder γ] {f : β → γ} (hf : Monotone f) {a a' : α} {b b' : β}
+    (h : f b = f b' → b' < b) :
     toLex (a, f b) < toLex (a', f b') ↔ toLex (a, b) ≤ toLex (a', b') := by
   rw [Prod.Lex.toLex_lt_toLex, Prod.Lex.toLex_le_toLex]
   exact or_congr_right <| and_congr_right fun _ =>
-    ⟨fun hlt => (hf.reflect_lt hlt).le, fun hle => (hf hle).lt_of_ne fun he => (h he).not_ge hle⟩
+    ⟨fun hlt => (Std.Total.total b b').resolve_right fun hge => hlt.not_ge (hf hge),
+      fun hle => (hf hle).lt_of_ne fun he => (h he).not_ge hle⟩
 
 namespace OrderIso
 

@@ -267,19 +267,19 @@ theorem dualRSK_map {γ δ : Type*} [LinearOrder δ] (g : α → γ) {f : β →
 
 /-- **The recording tableau of dual RSK is a tableau**, for a list of pairs that is strictly
 increasing in the lexicographic order. Such lists are the two-line arrays of `0`-`1` matrices. -/
-theorem SortedLT.isTableauRows_dualRSK_snd [PartialOrder α] {ws : List (α × β)}
+theorem SortedLT.isTableauRows_dualRSK_snd [Preorder α] {ws : List (α × β)}
     (h : (ws.map toLex).SortedLT) : (dualRSK ws).2.IsTableauRows := by
   obtain ⟨vs, rfl, hfib, hvs⟩ := exists_dualRSK_eq_map_robinsonSchenstedKnuth ws
   rw [hvs]
   exact isTableauRows_robinsonSchenstedKnuth_snd <|
-    (sortedLT_map_toLex_map_iff Prod.Lex.monotone_fst_ofLex hfib).mp h
+    (Prod.Lex.monotone_fst_ofLex.sortedLT_map_toLex_map_iff hfib).mp h
 
 /-! ### Inverting the last step -/
 
 /-- **The row of the last new cell** can be read off the recording tableau: for the two-line array
 of a `0`-`1` matrix ending in `(a, b)`, it is the highest row of the recording tableau that ends in
 the last top letter `a`. -/
-theorem SortedLT.getLast?_getD_dualRSK_snd [PartialOrder α] {ws : List (α × β)} {a : α} {b : β}
+theorem SortedLT.getLast?_getD_dualRSK_snd [Preorder α] {ws : List (α × β)} {a : α} {b : β}
     (h : ((ws ++ [(a, b)]).map toLex).SortedLT) :
     ((dualRSK (ws ++ [(a, b)])).2.getD (dualRowInsertIndex b (dualRSK ws).1) []).getLast? =
         some a ∧
@@ -290,7 +290,7 @@ theorem SortedLT.getLast?_getD_dualRSK_snd [PartialOrder α] {ws : List (α × �
   obtain ⟨⟨a, c⟩, rfl, hc⟩ := map_eq_singleton_iff.mp hvs'
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj hc
   have hfst : Monotone (Prod.fst ∘ ofLex : β ×ₗ ℕᵒᵈ → β) := Prod.Lex.monotone_fst_ofLex
-  rw [← hus, sortedLT_map_toLex_map_iff hfst hfib] at h
+  rw [← hus, hfst.sortedLT_map_toLex_map_iff hfib] at h
   rw [map_append, map_singleton] at hfib
   rw [heq, dualRSK_map_eq_map_robinsonSchenstedKnuth id hfst (pairwise_append.mp hfib).1,
     (dualRowInsert_map_robinsonSchenstedKnuth_fst hfst hfib).2]
@@ -298,6 +298,7 @@ theorem SortedLT.getLast?_getD_dualRSK_snd [PartialOrder α] {ws : List (α × �
 
 /-- **Reverse dual row insertion undoes the last step of dual RSK**: from the row of the last new
 cell it recovers the insertion tableau of the earlier pairs and the last bottom letter. -/
+@[simp↓]
 theorem reverseDualRowInsert_dualRSK_append_singleton_fst (ws : List (α × β)) (w : α × β) :
     reverseDualRowInsert (dualRowInsertIndex w.2 (dualRSK ws).1) (dualRSK (ws ++ [w])).1 =
       ((dualRSK ws).1, some w.2) := by
@@ -307,6 +308,7 @@ theorem reverseDualRowInsert_dualRSK_append_singleton_fst (ws : List (α × β))
 
 /-- Removing the last entry of the row of the last new cell from the recording tableau of dual RSK
 gives the recording tableau of the earlier pairs. -/
+@[simp↓]
 theorem dropLastOfRow_dualRSK_append_singleton_snd (ws : List (α × β)) (w : α × β) :
     dropLastOfRow (dualRowInsertIndex w.2 (dualRSK ws).1) (dualRSK (ws ++ [w])).2 =
       (dualRSK ws).2 := by
@@ -325,7 +327,8 @@ private theorem map_numberRows (L : List (List β)) :
     (numberRows L).map (map (Prod.fst ∘ ofLex)) = L :=
   ext_getElem (by simp [numberRows]) fun i _ _ => by simp [numberRows, Function.comp_def]
 
-private theorem IsDualTableauRows.numberRows {L : List (List β)} (h : L.IsDualTableauRows) :
+private theorem IsDualTableauRows.numberRows {β : Type*} [PartialOrder β]
+    {L : List (List β)} (h : L.IsDualTableauRows) :
     (numberRows L).IsTableauRows where
   nil_notMem := by
     simpa [List.numberRows, mem_iff_getElem] using h.nil_notMem
@@ -342,8 +345,8 @@ private theorem IsDualTableauRows.numberRows {L : List (List β)} (h : L.IsDualT
       (hrow.getElem_rel j (by simpa [List.numberRows] using hu)
         (by simpa [List.numberRows] using hl)).lt_or_eq.imp_right fun he => ⟨he, i.lt_succ_self⟩
 
-private theorem pairwise_rowsKnuthReadingWord_numberRows {L : List (List β)}
-    (h : ∀ row ∈ L, row.SortedLT) :
+private theorem pairwise_rowsKnuthReadingWord_numberRows {β : Type*} [Preorder β]
+    {L : List (List β)} (h : ∀ row ∈ L, row.SortedLT) :
     (numberRows L).rowsKnuthReadingWord.Pairwise fun a b =>
       (Prod.fst ∘ ofLex) a = (Prod.fst ∘ ofLex) b → b < a := by
   refine pairwise_rowsKnuthReadingWord.mpr ⟨fun row hrow => ?_, pairwise_iff_getElem.mpr ?_⟩
@@ -358,8 +361,8 @@ private theorem pairwise_rowsKnuthReadingWord_numberRows {L : List (List β)}
 /-- If the letters of each fibre of a monotone map `f` strictly decrease along the reading word of
 `T`, then numbering the entries of the relabelled rows `T.map (map f)` by their rows is itself a
 monotone relabelling of `T`. -/
-private theorem exists_monotone_map_eq_numberRows {γ : Type*} [LinearOrder γ] {f : γ → β}
-    (hf : Monotone f) {T : List (List γ)}
+private theorem exists_monotone_map_eq_numberRows {β γ : Type*} [PartialOrder β] [Preorder γ]
+    {f : γ → β} (hf : Monotone f) {T : List (List γ)}
     (hT : T.rowsKnuthReadingWord.Pairwise fun a b => f a = f b → b < a) :
     ∃ g : γ → β ×ₗ ℕ, Monotone g ∧ (Prod.fst ∘ ofLex) ∘ g = f ∧
       T.map (map g) = numberRows (T.map (map f)) := by
@@ -375,8 +378,8 @@ private theorem exists_monotone_map_eq_numberRows {γ : Type*} [LinearOrder γ] 
   refine map_congr_left fun x hx => congrArg (fun n => toLex (f x, n)) ((findIdx_eq hi).mpr
     ⟨by simpa using ⟨x, hx, rfl, le_rfl⟩, fun j hj => ?_⟩)
   -- The entries of the fibre in higher rows are smaller.
-  simpa using fun y hy he => pairwise_iff_getElem.mp (pairwise_rowsKnuthReadingWord.mp hT).2 j i
-    (hj.trans hi) hi hj x hx y hy he.symm
+  simpa using fun y hy (he : f y = f x) => (pairwise_iff_getElem.mp
+    (pairwise_rowsKnuthReadingWord.mp hT).2 j i (hj.trans hi) hi hj x hx y hy he.symm).not_ge
 
 /-- **Every list of pairs has the tableaux of RSK, up to numbering**: a list of pairs `ws` is
 obtained by forgetting the second components `i` of the bottom letters `(v, i)` of a list whose
@@ -422,7 +425,7 @@ private theorem dualRSK_map_of_robinsonSchenstedKnuth_fst_eq_numberRows
 
 /-- **Dual RSK is injective** on the two-line arrays of `0`-`1` matrices, that is, on the lists of
 pairs that strictly increase in the lexicographic order. -/
-theorem dualRSK_injOn [PartialOrder α] :
+theorem dualRSK_injOn [Preorder α] :
     Set.InjOn (dualRSK (α := α) (β := β)) {ws | (ws.map toLex).SortedLT} := by
   intro ws hws ws' hws' h
   -- The two arrays come from arrays with the same tableaux under RSK.
@@ -433,7 +436,7 @@ theorem dualRSK_injOn [PartialOrder α] :
       (h : (robinsonSchenstedKnuth us).1 =
         numberRows (dualRSK (us.map (Prod.map id (Prod.fst ∘ ofLex)))).1) :
       (us.map toLex).SortedLE :=
-    (sortedLT_map_toLex_map_iff Prod.Lex.monotone_fst_ofLex
+    (Prod.Lex.monotone_fst_ofLex.sortedLT_map_toLex_map_iff
       (dualRSK_map_of_robinsonSchenstedKnuth_fst_eq_numberRows
         (isDualTableauRows_dualRSK_fst _).sortedLT h).1).mp hus
   rw [robinsonSchenstedKnuth_injOn (hsorted hws congr(($hvs).1)) (hsorted hws' congr(($hvs').1))
@@ -455,8 +458,8 @@ theorem bijOn_dualRSK [LinearOrder α] :
         ← getD_map (f := map (Prod.fst ∘ ofLex)), map_numberRows, map_nil]⟩
   obtain ⟨hfib, hdual⟩ := dualRSK_map_of_robinsonSchenstedKnuth_fst_eq_numberRows hP.sortedLT
     congr(($h).1)
-  exact ⟨_, (sortedLT_map_toLex_map_iff Prod.Lex.monotone_fst_ofLex hfib).mpr hvs,
-    by rw [hdual, h]⟩
+  have hfst : Monotone (Prod.fst ∘ ofLex : β ×ₗ ℕ → β) := Prod.Lex.monotone_fst_ofLex
+  exact ⟨_, (hfst.sortedLT_map_toLex_map_iff hfib).mpr hvs, by rw [hdual, h]⟩
 
 /-- **Dual RSK**: the bijection from the two-line arrays of `0`-`1` matrices onto the pairs of a
 dual tableau and a tableau of the same shape. -/
