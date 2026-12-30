@@ -9,8 +9,8 @@ public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Homology.QuasiIso
 public import Mathlib.AlgebraicTopology.DoldKan.Degeneracies
 public import Mathlib.AlgebraicTopology.DoldKan.HomotopyEquivalence
+import TauCeti.AlgebraicTopology.DoldKan.Degeneracies
 import TauCeti.AlgebraicTopology.DoldKan.ModuleCat
-import TauCeti.AlgebraicTopology.DoldKan.Normalized
 
 /-!
 # Normalized chains of a simplicial module as a quotient

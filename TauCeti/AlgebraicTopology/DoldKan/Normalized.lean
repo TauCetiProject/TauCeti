@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicTopology.DoldKan.Equivalence
 public import TauCeti.AlgebraicTopology.DoldKan.Retract
+import TauCeti.AlgebraicTopology.DoldKan.Degeneracies
 
 /-!
 # Chain maps out of the normalized Moore complex
@@ -22,10 +23,6 @@ alternating face map complexes have the simplices as a basis.
 
 ## Main definitions and results
 
-* `AlgebraicTopology.DoldKan.DegeneraciesVanish.app_comp`: vanishing on degeneracies is preserved by
-  precomposition with a morphism of simplicial objects.
-* `AlgebraicTopology.DoldKan.degeneraciesVanish_iff_PInfty_f_comp`: a morphism vanishes on
-  degeneracies exactly when `PInfty` fixes it.
 * `AlgebraicTopology.DoldKan.normalizedMooreComplexRetract`: `N[X]` as a retract of `K[X]`.
 * `AlgebraicTopology.DoldKan.normalizedMooreComplexHomEquiv`: chain maps `N[X] ⟶ L` are the chain
   maps `K[X] ⟶ L` vanishing on degeneracies.
@@ -40,28 +37,6 @@ public section
 open CategoryTheory
 
 namespace AlgebraicTopology.DoldKan
-
-/-- Precomposition with a component of a morphism of simplicial objects preserves the vanishing on
-degeneracies. -/
-lemma DegeneraciesVanish.app_comp {C : Type*} [Category* C] [Preadditive C]
-    {X Y : SimplicialObject C} {n : ℕ} {T : C} {f : Y.obj (.op (.mk n)) ⟶ T}
-    (hf : DegeneraciesVanish (X := Y) f) (g : X ⟶ Y) :
-    DegeneraciesVanish (X := X) (g.app (.op (.mk n)) ≫ f) := by
-  cases n with
-  | zero => simp
-  | succ n =>
-    exact (degeneraciesVanish_succ_iff _).2 fun i ↦ by
-      rw [SimplicialObject.σ_naturality_assoc, hf.σ_comp, Limits.comp_zero]
-
-/-- A morphism vanishes on degeneracies exactly when it is fixed by precomposition with the
-idempotent `PInfty`. -/
-lemma degeneraciesVanish_iff_PInfty_f_comp {C : Type*} [Category* C] [Preadditive C]
-    {X : SimplicialObject C} {n : ℕ} {T : C} (f : X.obj (.op (.mk n)) ⟶ T) :
-    DegeneraciesVanish (X := X) f ↔ PInfty.f n ≫ f = f := by
-  have h := PInfty_f_add_QInfty_f (X := X) n =≫ f
-  rw [Preadditive.add_comp, Category.id_comp] at h
-  rw [degeneraciesVanish_iff_QInfty_f_comp]
-  exact ⟨fun hf ↦ by rwa [hf, add_zero] at h, fun hf ↦ add_eq_left.1 (h.trans hf.symm)⟩
 
 variable {A : Type*} [Category* A] [Abelian A]
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.CyclicObject.MixedCone
 public import TauCeti.AlgebraicTopology.DoldKan.Normalized
 import TauCeti.Algebra.Homology.Embedding.HomotopyEquiv
+import TauCeti.AlgebraicTopology.DoldKan.Degeneracies
 
 /-!
 # The normalized mixed complex of a cyclic object
