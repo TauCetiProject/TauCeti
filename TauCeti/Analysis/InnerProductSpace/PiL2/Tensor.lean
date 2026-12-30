@@ -6,105 +6,74 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-import TauCeti.Analysis.InnerProductSpace.Conjugation
 
 /-!
-# Coordinatewise linear isometries on product Euclidean spaces
+# Linear isometries acting on one coordinate of a product Euclidean space
 
-Given finite index types `I` and `J` and a scalar field `𝕜` satisfying `RCLike 𝕜`, a linear
-isometry equivalence `A` of `EuclideanSpace 𝕜 I` acts on `EuclideanSpace 𝕜 (I × J)` on the first
-coordinate (`LinearIsometryEquiv.tensorLeft`), and a linear isometry equivalence `B` of
-`EuclideanSpace 𝕜 J` induces a `𝕜`-linear isometry equivalence acting via conjugation on the
-second coordinate (`LinearIsometryEquiv.tensorRightConj`).
-
-Both constructions are assembled by currying `EuclideanSpace 𝕜 (I × J)` along the appropriate
-factor using `LinearIsometryEquiv.piLpCongrLeft`, `LinearIsometryEquiv.piLpCurry`, and
-`LinearIsometryEquiv.piLpCongrRight`.
+Identify `EuclideanSpace 𝕜 (I × J)` with the tensor product of `EuclideanSpace 𝕜 I` and
+`EuclideanSpace 𝕜 J`. A linear isometry equivalence `A` from `EuclideanSpace 𝕜 I` to
+`EuclideanSpace 𝕜 I'` then induces one from `EuclideanSpace 𝕜 (I × J)` to
+`EuclideanSpace 𝕜 (I' × J)` that acts by `A` on the first coordinate. This is the coordinate form of
+`LinearIsometryEquiv.rTensor`, and it is named after it.
 
 ## Main definitions
 
-* `LinearIsometryEquiv.tensorLeft`: the linear isometry equivalence on `EuclideanSpace 𝕜 (I × J)`
-  acting by `A` on the first coordinate.
-* `LinearIsometryEquiv.tensorRightConj`: the linear isometry equivalence on
-  `EuclideanSpace 𝕜 (I × J)` acting by `LinearIsometryEquiv.conjEquiv B` on the second coordinate.
+* `LinearIsometryEquiv.piLpRTensor`: the linear isometry equivalence acting by `A` on the first
+  coordinate.
 
 ## Main results
 
-* `LinearIsometryEquiv.tensorLeft_apply`, `LinearIsometryEquiv.tensorRightConj_apply`: coordinate
-  formulas.
-* `LinearIsometryEquiv.tensorLeft_tensorRightConj_rankOne`: action on a rank-one tensor
-  `(i, j) ↦ v i * star (w j)`.
+* `LinearIsometryEquiv.piLpRTensor_apply`: the coordinate formula.
+* `LinearIsometryEquiv.piLpRTensor_toLp_mul`: the action on a rank-one tensor
+  `(i, j) ↦ v i * c j`.
 -/
 
 public section
 
-open scoped InnerProductSpace
-
 namespace LinearIsometryEquiv
 
-variable {𝕜 : Type*} [RCLike 𝕜] {I J : Type*} [Fintype I] [Fintype J]
+variable {𝕜 : Type*} [RCLike 𝕜] {I I' : Type*} [Fintype I] [Fintype I']
 
-/-- Linear isometry equivalence on `EuclideanSpace 𝕜 (I × J)` acting by `A` on the first
-coordinate. -/
-noncomputable def tensorLeft (A : EuclideanSpace 𝕜 I ≃ₗᵢ[𝕜] EuclideanSpace 𝕜 I) :
-    EuclideanSpace 𝕜 (I × J) ≃ₗᵢ[𝕜] EuclideanSpace 𝕜 (I × J) :=
-  let e : I × J ≃ Σ _ : J, I := (Equiv.prodComm I J).trans (Equiv.sigmaEquivProd J I).symm
-  let c : EuclideanSpace 𝕜 (I × J) ≃ₗᵢ[𝕜] PiLp 2 (fun _ : J ↦ EuclideanSpace 𝕜 I) :=
-    (LinearIsometryEquiv.piLpCongrLeft 2 𝕜 𝕜 e).trans
-      (LinearIsometryEquiv.piLpCurry 𝕜 2 fun _ : J ↦ fun _ : I ↦ 𝕜)
-  c.trans ((LinearIsometryEquiv.piLpCongrRight 2 fun _ : J ↦ A).trans c.symm)
+variable (𝕜 I) in
+/-- A vector indexed by `I × J` as the family, indexed by `J`, of its slices. -/
+private noncomputable def curryRight (J : Type*) [Fintype J] :
+    EuclideanSpace 𝕜 (I × J) ≃ₗᵢ[𝕜] PiLp 2 (fun _ : J ↦ EuclideanSpace 𝕜 I) :=
+  (LinearIsometryEquiv.piLpCongrLeft 2 𝕜 𝕜
+    ((Equiv.prodComm I J).trans (Equiv.sigmaEquivProd J I).symm)).trans
+    (LinearIsometryEquiv.piLpCurry 𝕜 2 fun _ : J ↦ fun _ : I ↦ 𝕜)
 
-/-- Coordinate formula for `LinearIsometryEquiv.tensorLeft`. -/
+private theorem curryRight_apply {J : Type*} [Fintype J] (u : EuclideanSpace 𝕜 (I × J)) (j : J)
+    (i : I) : curryRight 𝕜 I J u j i = u (i, j) := by
+  simp [curryRight, LinearIsometryEquiv.piLpCongrLeft_apply, Sigma.curry, Equiv.piCongrLeft']
+
+/-- The linear isometry equivalence from `EuclideanSpace 𝕜 (I × J)` to `EuclideanSpace 𝕜 (I' × J)`
+acting by `A` on the first coordinate, the coordinate form of `LinearIsometryEquiv.rTensor`. -/
+noncomputable def piLpRTensor (A : EuclideanSpace 𝕜 I ≃ₗᵢ[𝕜] EuclideanSpace 𝕜 I') (J : Type*)
+    [Fintype J] : EuclideanSpace 𝕜 (I × J) ≃ₗᵢ[𝕜] EuclideanSpace 𝕜 (I' × J) :=
+  ((curryRight 𝕜 I J).trans (LinearIsometryEquiv.piLpCongrRight 2 fun _ : J ↦ A)).trans
+    (curryRight 𝕜 I' J).symm
+
+/-- The coordinate formula for `LinearIsometryEquiv.piLpRTensor`. -/
 @[simp]
-theorem tensorLeft_apply (A : EuclideanSpace 𝕜 I ≃ₗᵢ[𝕜] EuclideanSpace 𝕜 I)
-    (u : EuclideanSpace 𝕜 (I × J)) (x : I × J) :
-    A.tensorLeft u x = A (WithLp.toLp 2 fun i ↦ u (i, x.2)) x.1 := by
-  simp [tensorLeft, LinearIsometryEquiv.piLpCongrLeft_apply,
-    LinearIsometryEquiv.piLpCongrLeft_symm, LinearIsometryEquiv.piLpCurry_apply,
-    LinearIsometryEquiv.piLpCurry_symm_apply, LinearIsometryEquiv.piLpCongrRight_apply,
-    Sigma.uncurry, Equiv.piCongrLeft']
-  rfl
-
-/-- Linear isometry equivalence on `EuclideanSpace 𝕜 (I × J)` acting by `conjEquiv B` on the
-second coordinate. -/
-noncomputable def tensorRightConj (B : EuclideanSpace 𝕜 J ≃ₗᵢ[𝕜] EuclideanSpace 𝕜 J) :
-    EuclideanSpace 𝕜 (I × J) ≃ₗᵢ[𝕜] EuclideanSpace 𝕜 (I × J) :=
-  let e : I × J ≃ Σ _ : I, J := (Equiv.sigmaEquivProd I J).symm
-  let c : EuclideanSpace 𝕜 (I × J) ≃ₗᵢ[𝕜] PiLp 2 (fun _ : I ↦ EuclideanSpace 𝕜 J) :=
-    (LinearIsometryEquiv.piLpCongrLeft 2 𝕜 𝕜 e).trans
-      (LinearIsometryEquiv.piLpCurry 𝕜 2 fun _ : I ↦ fun _ : J ↦ 𝕜)
-  c.trans ((LinearIsometryEquiv.piLpCongrRight 2 fun _ : I ↦ B.conjEquiv).trans c.symm)
-
-/-- Coordinate formula for `LinearIsometryEquiv.tensorRightConj`. -/
-@[simp]
-theorem tensorRightConj_apply (B : EuclideanSpace 𝕜 J ≃ₗᵢ[𝕜] EuclideanSpace 𝕜 J)
-    (u : EuclideanSpace 𝕜 (I × J)) (x : I × J) :
-    B.tensorRightConj u x = star (B (WithLp.toLp 2 fun j ↦ star (u (x.1, j))) x.2) := by
-  simp [tensorRightConj, LinearIsometryEquiv.piLpCongrLeft_apply,
-    LinearIsometryEquiv.piLpCongrLeft_symm, LinearIsometryEquiv.piLpCurry_apply,
-    LinearIsometryEquiv.piLpCurry_symm_apply, LinearIsometryEquiv.piLpCongrRight_apply,
-    Sigma.uncurry, Sigma.curry, Equiv.piCongrLeft']
-
-/-- Action of `tensorRightConj B` followed by `tensorLeft A` on a rank-one tensor
-`(i, j) ↦ v i * star (w j)`. -/
-theorem tensorLeft_tensorRightConj_rankOne
-    (A : EuclideanSpace 𝕜 I ≃ₗᵢ[𝕜] EuclideanSpace 𝕜 I)
-    (B : EuclideanSpace 𝕜 J ≃ₗᵢ[𝕜] EuclideanSpace 𝕜 J)
-    (v : EuclideanSpace 𝕜 I) (w : EuclideanSpace 𝕜 J) (x : I × J) :
-    A.tensorLeft (B.tensorRightConj (WithLp.toLp 2 fun p : I × J ↦ v p.1 * star (w p.2))) x =
-      A v x.1 * star (B w x.2) := by
-  have h1 : (WithLp.toLp 2 fun i ↦
-      B.tensorRightConj (WithLp.toLp 2 fun p : I × J ↦ v p.1 * star (w p.2)) (i, x.2)) =
-      star (B w x.2) • v := by
+theorem piLpRTensor_apply (A : EuclideanSpace 𝕜 I ≃ₗᵢ[𝕜] EuclideanSpace 𝕜 I') {J : Type*}
+    [Fintype J] (u : EuclideanSpace 𝕜 (I × J)) (x : I' × J) :
+    A.piLpRTensor J u x = A (WithLp.toLp 2 fun i ↦ u (i, x.2)) x.1 := by
+  have h : curryRight 𝕜 I J u x.2 = WithLp.toLp 2 fun i ↦ u (i, x.2) := by
     ext i
-    have h2 : (WithLp.toLp 2 fun j ↦ star (v i * star (w j))) = star (v i) • w := by
-      ext j
-      simp [mul_comm]
-    rw [WithLp.ofLp_toLp, tensorRightConj_apply]
-    dsimp only
-    rw [h2]
+    exact curryRight_apply u x.2 i
+  rw [← h, ← Prod.mk.eta (p := x), ← curryRight_apply (A.piLpRTensor J u)]
+  simp [piLpRTensor]
+
+/-- `A.piLpRTensor J` sends the rank-one tensor `v ⊗ c` to `A v ⊗ c`. -/
+theorem piLpRTensor_toLp_mul (A : EuclideanSpace 𝕜 I ≃ₗᵢ[𝕜] EuclideanSpace 𝕜 I') {J : Type*}
+    [Fintype J] (v : EuclideanSpace 𝕜 I) (c : J → 𝕜) :
+    A.piLpRTensor J (WithLp.toLp 2 fun x ↦ v x.1 * c x.2) =
+      WithLp.toLp 2 fun x ↦ A v x.1 * c x.2 := by
+  ext x
+  have h : (WithLp.toLp 2 fun i ↦ v i * c x.2) = c x.2 • v := by
+    ext i
     simp [mul_comm]
-  rw [tensorLeft_apply, h1]
-  simp [mul_comm]
+  rw [piLpRTensor_apply]
+  simp [h, mul_comm (c x.2)]
 
 end LinearIsometryEquiv

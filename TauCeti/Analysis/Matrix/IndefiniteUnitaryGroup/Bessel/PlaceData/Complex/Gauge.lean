@@ -157,12 +157,7 @@ noncomputable def complexGauge (k₀ : κ) [MeasurableSpace (unitaryGroup κ ℂ
     exact_mod_cast this
   have h_free : Fintype.card {i // i ≠ k₀} = Fintype.card κ - 1 := by simp
   { toGramSize := complexSize L hL
-    isCompact_ofSize j := by
-      have h_set : {c : ℂ | ‖c‖ ≤ (L : ℝ) ^ j} = Metric.closedBall 0 ((L : ℝ) ^ j) := by
-        ext c
-        simp
-      rw [ofSize_complexSize, h_set]
-      exact isCompact_closedBall _ _
+    isCompact_ofSize := isCompact_ofSize_complexSize
     loss := L ^ 2
     two_le_loss := by
       calc (2 : ℝ≥0) ≤ 10 ^ 2 := by norm_num

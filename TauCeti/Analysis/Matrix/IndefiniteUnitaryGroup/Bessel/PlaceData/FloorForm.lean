@@ -66,6 +66,10 @@ The docstrings of this file use the following notation, for a floor `j`.
 
 ## Main results
 
+* `TauCeti.PlaceData.partialCorrelationProduct_succ_top_eq`: above the top floor, when `μ_H` is a
+  probability measure and `⟪W ·, W ·⟫` is invariant under `H`, the partial correlations are the
+  correlations themselves, and for `σ ∈ H_ϱ` the product with `w = w_p σ` and twist `w_q⁻¹ w_p` is
+  `⟪W y, W (y x)⟫ ⟪W (σ⁻¹ w_q⁻¹ y x), W (σ⁻¹ w_p⁻¹ y)⟫`.
 * `TauCeti.PlaceData.eNorm_floorForm_le`: `‖I_j(p, q; ω)‖ₑ ≤ κ_j ∫ F_j(x; ω) dM(x)`.
 * `TauCeti.PlaceData.formIntegrandL1Norm_le_formMajorant`: for measurable `W` and `|ω| ≤ 1`,
   `F_j(x; ω)` is bounded by the majorant.
@@ -94,7 +98,10 @@ Copyright 2026 Anthropic, PBC, descended from https://github.com/lsernau/grh-lea
 `New.Floors.Gauge.isPairingKernel_frameCorrelation`,
 `New.Floors.Gauge.isPairingKernel_frameCorrelation_one`,
 `New.Floors.PlaceData.partialCorrelationProduct_eq`,
-`New.Floors.PlaceData.floorForm_zero_eq_integral`).
+`New.Floors.PlaceData.floorForm_zero_eq_integral`) and file
+`src/New/Spanning/Frames/RealBandLimits.lean`
+(`New.Floors.IsCutBessel.partialCorrelationProduct_top_eq`, stated there for a cut Bessel function
+at the real place).
 -/
 
 public section
@@ -131,6 +138,78 @@ theorem partialCorrelationProduct_def (j : ℕ)
       F.partialCorrelation j (frameCorrelation W 1) g (g * x) *
         conj (F.partialCorrelation j (frameCorrelation W d) (w⁻¹ * g) (w⁻¹ * g * x)) :=
   (rfl)
+
+/-- `dirac 1 ∗ₘ μ = μ` as soon as `{1}` is measurable, with no measurability assumption on the
+multiplication. -/
+private theorem dirac_one_mconv_of_measurableSet_singleton {M : Type*} [Monoid M]
+    [MeasurableSpace M] (h1 : MeasurableSet ({1} : Set M)) (μ : Measure M) [SFinite μ] :
+    dirac 1 ∗ₘ μ = μ := by
+  have h : (fun x : M × M ↦ x.1 * x.2) =ᵐ[(dirac 1).prod μ] Prod.snd := by
+    have : ∀ᵐ x ∂(dirac (1 : M)).prod μ, x.1 = 1 := by
+      rw [dirac_prod]
+      exact (ae_map_iff measurable_prodMk_left.aemeasurable (measurable_fst h1)).2
+        (.of_forall fun _ ↦ rfl)
+    filter_upwards [this] with x hx
+    rw [hx, one_mul]
+  unfold mconv
+  rw [map_congr h, dirac_prod, map_map measurable_snd measurable_prodMk_left]
+  exact map_id
+
+omit [TopologicalSpace A] [IsTopologicalRing A] [LocallyCompactSpace A] in
+/-- The identity matrix is a measurable point of the group when points of the ring are. -/
+private theorem measurableSet_singleton_one [MeasurableSingletonClass A] :
+    MeasurableSet ({1} : Set (unitaryGroupOf (splitGram ϱ T))) := by
+  have h : ({1} : Set (unitaryGroupOf (splitGram ϱ T))) =
+      (fun g : unitaryGroupOf (splitGram ϱ T) ↦ ((g : GL (BesselIndex ϱ κ) A) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) A)) ⁻¹' {1} := by
+    ext g
+    simp
+  have : MeasurableSingletonClass (Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) A) :=
+    inferInstanceAs (MeasurableSingletonClass (BesselIndex ϱ κ → BesselIndex ϱ κ → A))
+  rw [h]
+  exact ((comap_measurable Units.val).comp measurable_subtypeVal) (measurableSet_singleton 1)
+
+/-- **The partial correlation product above the top floor.** Suppose that `F.measureH` is a
+probability measure and that `⟪W u, W v⟫` is invariant under `H = besselH ϱ T`; for instance, `W`
+may transform by a unitary representation of `H`. Then for `σ ∈ H_ϱ` the partial correlation product
+from floor `ϱ + 1` on, for the twist `w_q⁻¹ w_p` and `w = w_p σ`, is
+`⟪W y, W (y x)⟫ * ⟪W (σ⁻¹ w_q⁻¹ (y x)), W (σ⁻¹ w_p⁻¹ y)⟫`. -/
+theorem partialCorrelationProduct_succ_top_eq [MeasurableSingletonClass A]
+    [IsProbabilityMeasure F.measureH] {W : unitaryGroupOf (splitGram ϱ T) → EuclideanSpace ℂ I}
+    (hW : ∀ h ∈ besselH ϱ T, ∀ u v, ⟪W (h * u), W (h * v)⟫_ℂ = ⟪W u, W v⟫_ℂ)
+    (p q : ℕ → Aˣ) {σ : unitaryGroupOf (splitGram ϱ T)} (hσ : σ ∈ floorFixingSubgroup ϱ T ϱ)
+    (x y : unitaryGroupOf (splitGram ϱ T)) :
+    let wp := splitWeylElement ϱ (fun a : Fin ϱ ↦ p a) T
+    let wq := splitWeylElement ϱ (fun a : Fin ϱ ↦ q a) T
+    F.partialCorrelationProduct (ϱ + 1) W x (wq⁻¹ * wp) (wp * σ) y =
+      ⟪W y, W (y * x)⟫_ℂ * ⟪W (σ⁻¹ * wq⁻¹ * (y * x)), W (σ⁻¹ * wp⁻¹ * y)⟫_ℂ := by
+  intro wp wq
+  have hq_meas : F.quotientMeasureFrom (ϱ + 1) = F.measureH := by
+    rw [quotientMeasureFrom_def, show ϱ + 2 - (ϱ + 1) = 1 by omega, descConv_succ, descConv_zero,
+      F.floorMeasure_succ_top, dirac_one_mconv_of_measurableSet_singleton
+        measurableSet_singleton_one]
+  -- A twist `d` that commutes with `H` does not see the average over `H`.
+  have h_avg (d : unitaryGroupOf (splitGram ϱ T)) (hd : ∀ h ∈ besselH ϱ T, d * h = h * d)
+      (u v : unitaryGroupOf (splitGram ϱ T)) :
+      F.partialCorrelation (ϱ + 1) (frameCorrelation W d) u v = ⟪W u, W (d * v)⟫_ℂ := by
+    rw [partialCorrelation_def, hq_meas]
+    refine integral_eq_const ?_
+    filter_upwards [F.ae_measureH_mem_besselH] with h hh
+    rw [frameCorrelation_def, ← mul_assoc, hd h hh, mul_assoc, hW h hh]
+  have h_comm (r : ℕ → Aˣ) {s : unitaryGroupOf (splitGram ϱ T)}
+      (hs : s ∈ floorFixingSubgroup ϱ T ϱ) :
+      Commute (splitWeylElement ϱ (fun a : Fin ϱ ↦ r a) T) s :=
+    commute_splitWeylElement (fun a : Fin ϱ ↦ r a) hs
+  have hd (h) (hh : h ∈ besselH ϱ T) : wq⁻¹ * wp * h = h * (wq⁻¹ * wp) :=
+    have hh := floorFixingSubgroup_antitone ϱ.le_succ hh
+    ((h_comm q hh).inv_left.mul_left (h_comm p hh)).eq
+  have h_arg : wq⁻¹ * wp * ((wp * σ)⁻¹ * y * x) = σ⁻¹ * wq⁻¹ * (y * x) := by
+    have hp : wp * σ = σ * wp := (h_comm p hσ).eq
+    have hq : σ⁻¹ * wq⁻¹ = wq⁻¹ * σ⁻¹ := (h_comm q hσ).inv_inv.eq.symm
+    rw [hp, hq]
+    group
+  rw [partialCorrelationProduct_def, h_avg 1 (fun _ _ ↦ by simp), h_avg _ hd, one_mul,
+    inner_conj_symm, h_arg, _root_.mul_inv_rev]
 
 /-- The **form integrand** of floor `j` at the position `x` and the point `g`, with weight `ω`, for
 the sequences of units `p`, `q`:

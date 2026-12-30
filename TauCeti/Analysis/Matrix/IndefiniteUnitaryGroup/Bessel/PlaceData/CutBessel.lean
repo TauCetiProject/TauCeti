@@ -247,7 +247,7 @@ theorem Gauge.mem_matsOfSize_of_ne_zero (Γ : F.Gauge)
       Γ.matsOfSize (60 * (ϱ + 1) ^ 2) := by
   obtain ⟨u, hu, hu_box⟩ := hW.exists_mul_mem_box hy
   obtain ⟨u', hu', hu'_box⟩ := hW.exists_mul_mem_box hy'
-  exact hp.mem_matsOfSize_of_mul_mem_matsOfSize Γ.toGramSize hT F.isUnit hx hu hu'
+  exact hp.mem_matsOfSize_of_mul_mem_matsOfSize Γ.toGramSize F.isUnit hx hu hu'
     (Γ.mem_matsOfSize_of_mem_box hu_box) (Γ.mem_matsOfSize_of_mem_box hu'_box)
 
 section Integration
@@ -309,8 +309,10 @@ theorem Gauge.inner_besselOrbitalIntegral (Γ : F.Gauge)
       Γ.matsOfSize (60 * (ϱ + 1) ^ 2)}
   have h_compact : IsCompact K := h_emb.isCompact_preimage (Γ.isCompact_matsOfSize _)
   have h_integrable {r : ℕ → Aˣ} (hr : Γ.IsHead ϱ r) :=
-    integrable_besselOrbitalIntegrand (μ := μ) hW.stronglyMeasurable hW.exists_norm_le
-      h_compact.measure_lt_top.ne (γ := splitWeylElement ϱ (fun b : Fin ϱ ↦ r b) T * x)
+    integrable_besselOrbitalIntegrand (μ := μ) hW.stronglyMeasurable.aestronglyMeasurable
+      hW.exists_norm_le h_compact.measure_lt_top.ne
+      (γ := splitWeylElement ϱ (fun b : Fin ϱ ↦ r b) T * x)
+      (hW.stronglyMeasurable.comp_measurable (measurable_const_mul _)).aestronglyMeasurable
       fun y hy hy' ↦ Γ.mem_matsOfSize_of_ne_zero hW hr hx hy hy'
   rw [besselOrbitalIntegral_eq_integral (h_integrable hp),
     besselOrbitalIntegral_eq_integral (h_integrable hq),

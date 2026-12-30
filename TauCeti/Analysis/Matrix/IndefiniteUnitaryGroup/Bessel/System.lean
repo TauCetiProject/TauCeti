@@ -103,28 +103,29 @@ theorem besselOrbitalIntegral_apply (μ : Measure G) (W : G → EuclideanSpace �
   (rfl)
 
 /-- The tensor integrand `y ↦ (W y x.1 * conj (W (γ⁻¹ * y) x.2))_x` of
-`besselOrbitalIntegral μ W γ` is integrable when `W` is strongly measurable and bounded, and
-the points where both `W y` and `W (γ⁻¹ * y)` are nonzero lie in a set `K` of finite measure. -/
-theorem integrable_besselOrbitalIntegrand [MeasurableMul G] [Fintype I]
+`besselOrbitalIntegral μ W γ` is integrable when `W` is bounded, `W` and its translate
+`y ↦ W (γ⁻¹ * y)` are almost everywhere strongly measurable, and the points where both `W y` and
+`W (γ⁻¹ * y)` are nonzero lie in a set `K` of finite measure. -/
+theorem integrable_besselOrbitalIntegrand [Fintype I]
     {μ : Measure G} {W : G → EuclideanSpace ℂ I}
-    (hW_meas : StronglyMeasurable W) (hW_bdd : ∃ C, ∀ y, ‖W y‖ ≤ C) {K : Set G}
-    (hK : μ K ≠ ⊤) {γ : G} (hsupp : ∀ y, W y ≠ 0 → W (γ⁻¹ * y) ≠ 0 → y ∈ K) :
+    (hW_meas : AEStronglyMeasurable W μ) (hW_bdd : ∃ C, ∀ y, ‖W y‖ ≤ C) {K : Set G}
+    (hK : μ K ≠ ⊤) {γ : G} (hWγ_meas : AEStronglyMeasurable (fun y ↦ W (γ⁻¹ * y)) μ)
+    (hsupp : ∀ y, W y ≠ 0 → W (γ⁻¹ * y) ≠ 0 → y ∈ K) :
     Integrable (fun y : G ↦ WithLp.toLp (p := 2) fun x : I × I ↦
       W y x.1 * conj (W (γ⁻¹ * y) x.2)) μ := by
   obtain ⟨C, hC⟩ := hW_bdd
   refine Integrable.of_eval_piLp fun x ↦ ?_
-  have hmeas : StronglyMeasurable fun y : G ↦ W y x.1 * conj (W (γ⁻¹ * y) x.2) :=
-    ((PiLp.continuous_apply 2 _ x.1).comp_stronglyMeasurable hW_meas).mul
-      (Complex.continuous_conj.comp_stronglyMeasurable
-        ((PiLp.continuous_apply 2 _ x.2).comp_stronglyMeasurable
-          (hW_meas.comp_measurable (measurable_const_mul _))))
+  have hmeas : AEStronglyMeasurable (fun y : G ↦ W y x.1 * conj (W (γ⁻¹ * y) x.2)) μ :=
+    ((PiLp.continuous_apply 2 _ x.1).comp_aestronglyMeasurable hW_meas).mul
+      (Complex.continuous_conj.comp_aestronglyMeasurable
+        ((PiLp.continuous_apply 2 _ x.2).comp_aestronglyMeasurable hWγ_meas))
   have hsupp' : Function.support (fun y : G ↦ W y x.1 * conj (W (γ⁻¹ * y) x.2)) ⊆ K :=
     fun y hy ↦ by
       obtain ⟨h1, h2⟩ := mul_ne_zero_iff.1 hy
       exact hsupp y (fun h0 ↦ h1 (by rw [h0, PiLp.zero_apply]))
         (fun h0 ↦ h2 (by rw [h0, PiLp.zero_apply, map_zero]))
   refine (integrableOn_iff_integrable_of_support_subset hsupp').1
-    (Measure.integrableOn_of_bounded hK hmeas.aestronglyMeasurable (M := C * C)
+    (Measure.integrableOn_of_bounded hK hmeas (M := C * C)
       (.of_forall fun y ↦ ?_))
   rw [norm_mul, RCLike.norm_conj]
   exact mul_le_mul ((PiLp.norm_apply_le _ _).trans (hC _))

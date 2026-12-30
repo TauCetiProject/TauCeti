@@ -31,6 +31,7 @@ its operator-norm bound at size `1`, and the compactness of the bounded-size sub
   characterizations for numbers, vectors, and matrices.
 * `TauCeti.mem_matsOfSize_complexSize_one_of_norm_le`: a matrix of `ℓ²` operator norm at most `ρ`
   has size `1` for any scale `L ≥ ρ`.
+* `TauCeti.isCompact_ofSize_complexSize`: the numbers of size `j` form a compact set.
 * `TauCeti.isCompact_setOf_mem_matsOfSize_complexSize`: elements of `unitaryGroupOf J` whose
   matrices have size `j` form a compact set.
 -/
@@ -93,6 +94,14 @@ theorem mem_matsOfSize_complexSize_one_of_norm_le {L ρ : ℝ}
   rw [mem_matsOfSize_complexSize, pow_one]
   exact fun a b ↦ (norm_apply_le_l2_opNorm M a b).trans (hM.trans hρ)
 
+/-- The numbers of size `j` for `complexSize L hL` form a compact set. -/
+theorem isCompact_ofSize_complexSize {L : ℝ} {hL : (Fintype.card (BesselIndex ϱ κ) : ℝ) + 1 ≤ L}
+    (j : ℕ) : IsCompact ((complexSize L hL).ofSize j) := by
+  have h : (complexSize L hL).ofSize j = Metric.closedBall 0 (L ^ j) := by
+    ext c
+    simp
+  exact h ▸ isCompact_closedBall _ _
+
 /-- Elements of `unitaryGroupOf J` whose matrices have size `j` for `complexSize L hL` form a
 compact set. -/
 theorem isCompact_setOf_mem_matsOfSize_complexSize {L : ℝ}
@@ -105,11 +114,8 @@ theorem isCompact_setOf_mem_matsOfSize_complexSize {L : ℝ}
   refine h_emb.isCompact_preimage ?_
   have h_eq : ((complexSize L hL).matsOfSize j :
       Set (Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)) =
-      (Metric.closedBall (0 : ℂ) (L ^ j)).matrix := by
-    ext M
-    rw [mem_matsOfSize_complexSize, Set.mem_matrix]
-    simp
-  rw [h_eq]
-  exact (isCompact_closedBall (0 : ℂ) _).matrix
+      ((complexSize L hL).ofSize j).matrix :=
+    Set.ext fun _ ↦ (complexSize L hL).mem_matsOfSize.trans Set.mem_matrix.symm
+  exact h_eq ▸ (isCompact_ofSize_complexSize j).matrix
 
 end TauCeti

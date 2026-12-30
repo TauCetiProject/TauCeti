@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.System
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.TopFloor.Cartan
-import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 import TauCeti.Analysis.InnerProductSpace.PiL2.Tensor
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.ComplexSize
+import TauCeti.Analysis.Matrix.RowMajor.Frobenius
 import TauCeti.LinearAlgebra.Matrix.GramSize.Head.Basic
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
 
@@ -31,11 +31,12 @@ This file proves the two cell-integral properties of the top floor needed to ass
 * `TauCeti.continuous_besselNormalizedCellIntegral`: when `μ` is finite on compact sets and `W` is
   continuous and vanishes off the translates by `besselU` of a bounded ball, `Ξ(p)` is continuous
   in `p : ℕ → ℂˣ`.
-* `TauCeti.inner_besselNormalizedCellIntegral_eq_of_last_entry`: when `μ` is left-invariant and
-  finite on compact sets, and `W` is strongly measurable, bounded, transforms by a unitary
-  representation of `U(κ)` under `splitInclusion ϱ 1`, and vanishes off the translates by `besselU`
-  of a bounded ball, the Gram form `⟪Ξ(p), Ξ(q)⟫` agrees with the inner product of the normalized
-  orbital integrals at any `σ ∈ H_ϱ` with `h(z, σ z) = p ϱ = q ϱ`.
+* `TauCeti.inner_besselNormalizedCellIntegral_eq_of_frameGram_last_last`: when `μ` is
+  left-invariant and finite on compact sets, and `W` is almost everywhere strongly measurable,
+  bounded, transforms by a unitary representation of `U(κ)` under `splitInclusion ϱ 1`, and vanishes
+  off the translates by `besselU` of a bounded ball, the Gram form `⟪Ξ(p), Ξ(q)⟫` agrees with
+  the inner product of the normalized orbital integrals at any `σ ∈ H_ϱ` with
+  `h(z, σ z) = p ϱ = q ϱ`.
 
 ## Main definitions
 
@@ -44,8 +45,8 @@ This file proves the two cell-integral properties of the top floor needed to ass
 ## Main results
 
 * `TauCeti.continuous_besselNormalizedCellIntegral`: continuity of `Ξ`.
-* `TauCeti.inner_besselNormalizedCellIntegral_eq_of_last_entry`: independence of `⟪Ξ(p), Ξ(q)⟫`
-  from the top-floor representative `σ ∈ H_ϱ` with `h(z, σ z) = p ϱ = q ϱ`.
+* `TauCeti.inner_besselNormalizedCellIntegral_eq_of_frameGram_last_last`: independence of
+  `⟪Ξ(p), Ξ(q)⟫` from the top-floor representative `σ ∈ H_ϱ` with `h(z, σ z) = p ϱ = q ϱ`.
 
 ## Attribution
 
@@ -125,7 +126,7 @@ private theorem mem_matsOfSize_of_ne_zero_of_isHead {L ρ : ℝ}
   obtain ⟨u, hu, hu_norm⟩ := hcut y hy
   obtain ⟨u', hu', hu'_norm⟩ := hcut _ hy'
   exact hc.mem_matsOfSize_of_mul_mem_matsOfSize (complexSize L hL)
-    (isHermitian_middleGram (star_one ℂ)) (isUnit_middleGram isUnit_one) hσ hu hu'
+    (isUnit_middleGram isUnit_one) hσ hu hu'
     (mem_matsOfSize_complexSize_one_of_norm_le hρ hu_norm)
     (mem_matsOfSize_complexSize_one_of_norm_le hρ hu'_norm)
 
@@ -228,78 +229,95 @@ theorem continuous_besselNormalizedCellIntegral [MeasurableSpace (unitaryGroupOf
 
 /-! ### Independence of the top-floor representative -/
 
-/-- For a left-invariant measure `μ` finite on compact sets and a strongly measurable, bounded,
-`U(κ)`-equivariant `W` vanishing off `besselU`-translates of a bounded ball, multiplying the
-top-floor element `τ ∈ H_ϱ` on the left by `ι(k)` and on the right by `ι(k')` applies
-`(π k).tensorLeft ∘ (π k'⁻¹).tensorRightConj` to the orbital integral
-`besselOrbitalIntegral μ W (w_p * τ)`. -/
-private theorem besselOrbitalIntegral_mul_splitInclusion [MeasurableSpace (unitaryGroupOf J)]
-    [MeasurableMul (unitaryGroupOf J)]
-    {μ : Measure (unitaryGroupOf J)} [μ.IsMulLeftInvariant] [IsFiniteMeasureOnCompacts μ]
+section Independence
+
+variable [MeasurableSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))))]
+  {μ : Measure (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))))}
+  [MeasurableMul (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))))]
+  [μ.IsMulLeftInvariant] [IsFiniteMeasureOnCompacts μ]
+  {W : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))) → EuclideanSpace ℂ I}
+
+/-- If `W` is almost everywhere strongly measurable, bounded, and vanishes off `besselU`-translates
+of a bounded ball, then for `σ ∈ H_ϱ` the tensor integrand of the orbital integral at `w_p * σ` is
+integrable. -/
+private theorem integrable_besselOrbitalIntegrand_splitWeylElement_mul
+    (hW_meas : AEStronglyMeasurable W μ) (hW_bdd : ∃ C, ∀ y, ‖W y‖ ≤ C)
+    {ρ : ℝ} (hcut : ∀ y, W y ≠ 0 → ∃ u ∈ besselU ϱ (middleGram 1),
+      ‖(((u * y : unitaryGroupOf J) : GL (BesselIndex ϱ κ) ℂ) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)‖ ≤ ρ)
+    {σ : unitaryGroupOf J} (hσ : σ ∈ floorFixingSubgroup ϱ (middleGram 1) ϱ) (p : ℕ → ℂˣ) :
+    Integrable (fun y ↦ WithLp.toLp (p := 2) fun x : I × I ↦ W y x.1 *
+      conj (W ((splitWeylElement ϱ (fun a : Fin ϱ ↦ p a) (middleGram 1) * σ)⁻¹ * y) x.2)) μ := by
+  obtain ⟨L, hρ, hL, hp⟩ := exists_scale_lt_isHead (ϱ := ϱ) (κ := κ) ρ p
+  have hp_head : (complexSize (ϱ := ϱ) (κ := κ) L hL).IsHead ϱ p :=
+    GramSize.isHead_iff.2 fun l hl ↦ by simpa [ofSize_complexSize, pow_one] using (hp l hl).le
+  have hK := isCompact_setOf_mem_matsOfSize_complexSize (hL := hL) (60 * (ϱ + 1) ^ 2)
+  exact integrable_besselOrbitalIntegrand hW_meas hW_bdd hK.measure_lt_top.ne
+    (hW_meas.comp_measurePreserving (measurePreserving_mul_left μ _))
+    fun y hy hy' ↦ mem_matsOfSize_of_ne_zero_of_isHead hρ hcut hp_head hσ hy hy'
+
+/-- Let `W` be almost everywhere strongly measurable, bounded, `U(κ)`-equivariant, and vanish off
+`besselU`-translates of a bounded ball. Multiplying the element `τ ∈ H_ϱ` on the left by `ι(k)` and
+on the right by `ι(k')` changes the orbital integrals of `W` at the points `w_p * τ` by one linear
+isometry `U`, the same for all `p` and `τ`: on rank-one tensors, `U` sends `v ⊗ conj w` to
+`π k v ⊗ conj (π k'⁻¹ w)`. -/
+private theorem exists_besselOrbitalIntegral_mul_splitInclusion
     {π : unitaryGroup κ ℂ →* (EuclideanSpace ℂ I ≃ₗᵢ[ℂ] EuclideanSpace ℂ I)}
-    {W : unitaryGroupOf J → EuclideanSpace ℂ I}
-    (hW_meas : StronglyMeasurable W) (hW_bdd : ∃ C, ∀ y, ‖W y‖ ≤ C)
+    (hW_meas : AEStronglyMeasurable W μ) (hW_bdd : ∃ C, ∀ y, ‖W y‖ ≤ C)
     (hW_unitary : ∀ h y, W (splitInclusion ϱ 1 h * y) = π h (W y))
     {ρ : ℝ} (hcut : ∀ y, W y ≠ 0 → ∃ u ∈ besselU ϱ (middleGram 1),
       ‖(((u * y : unitaryGroupOf J) : GL (BesselIndex ϱ κ) ℂ) :
         Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)‖ ≤ ρ)
-    (k k' : unitaryGroup κ ℂ) {τ : unitaryGroupOf J}
-    (hτ : τ ∈ floorFixingSubgroup ϱ (middleGram 1) ϱ) (p : ℕ → ℂˣ) :
-    besselOrbitalIntegral μ W
-        (splitWeylElement ϱ (fun a : Fin ϱ ↦ p a) (middleGram 1) *
-          (splitInclusion ϱ 1 k * τ * splitInclusion ϱ 1 k')) =
-      (π k).tensorLeft ((π k'⁻¹).tensorRightConj
-        (besselOrbitalIntegral μ W
-          (splitWeylElement ϱ (fun a : Fin ϱ ↦ p a) (middleGram 1) * τ))) := by
-  set wp := splitWeylElement ϱ (fun a : Fin ϱ ↦ p a) (middleGram (κ := κ) (1 : ℂ))
-  let f (y : unitaryGroupOf J) : EuclideanSpace ℂ (I × I) :=
-    WithLp.toLp 2 fun x ↦ W y x.1 * conj (W ((wp * τ)⁻¹ * y) x.2)
-  obtain ⟨L, hρ, hL, hp⟩ := exists_scale_lt_isHead (ϱ := ϱ) (κ := κ) ρ p
-  let S := complexSize (ϱ := ϱ) (κ := κ) L hL
-  have hp_head : S.IsHead ϱ p := GramSize.isHead_iff.2 fun l hl ↦ by
-    simpa [S, ofSize_complexSize, pow_one] using (hp l hl).le
-  have hK : IsCompact {y : unitaryGroupOf J |
-      ((y : GL (BesselIndex ϱ κ) ℂ) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) ∈
-        S.matsOfSize (60 * (ϱ + 1) ^ 2)} :=
-    isCompact_setOf_mem_matsOfSize_complexSize (60 * (ϱ + 1) ^ 2)
-  have hf_int : Integrable f μ :=
-    integrable_besselOrbitalIntegrand hW_meas hW_bdd hK.measure_lt_top.ne
-      fun y hy hy' ↦ mem_matsOfSize_of_ne_zero_of_isHead hρ hcut hp_head hτ hy hy'
-  have hJ_eq : besselOrbitalIntegral μ W (wp * τ) = ∫ y, f y ∂μ :=
-    besselOrbitalIntegral_eq_integral hf_int
-  have hk_comm : wp * splitInclusion ϱ 1 k = splitInclusion ϱ 1 k * wp :=
-    (commute_splitWeylElement (fun a : Fin ϱ ↦ p a)
-      (floorFixingSubgroup_antitone ϱ.le_succ (splitInclusion_mem_floorFixingSubgroup 1 k))).eq
-  have h_trans (y : unitaryGroupOf J) :
-      (wp * (splitInclusion ϱ 1 k * τ * splitInclusion ϱ 1 k'))⁻¹ * (splitInclusion ϱ 1 k * y) =
-        splitInclusion ϱ 1 k'⁻¹ * ((wp * τ)⁻¹ * y) := by
-    rw [map_inv, ← mul_assoc wp, ← mul_assoc wp, hk_comm]
+    (k k' : unitaryGroup κ ℂ) :
+    ∃ U : EuclideanSpace ℂ (I × I) ≃ₗᵢ[ℂ] EuclideanSpace ℂ (I × I),
+      ∀ τ ∈ floorFixingSubgroup ϱ (middleGram (κ := κ) (1 : ℂ)) ϱ, ∀ p : ℕ → ℂˣ,
+        besselOrbitalIntegral μ W (splitWeylElement ϱ (fun a : Fin ϱ ↦ p a) (middleGram 1) *
+            (splitInclusion ϱ 1 k * τ * splitInclusion ϱ 1 k')) =
+          U (besselOrbitalIntegral μ W
+            (splitWeylElement ϱ (fun a : Fin ϱ ↦ p a) (middleGram 1) * τ)) := by
+  -- `U` acts by `π k` on the first coordinate and by the conjugate of `π k'⁻¹` on the second.
+  let C : EuclideanSpace ℂ (I × I) ≃ₗᵢ⋆[ℂ] EuclideanSpace ℂ (I × I) :=
+    EuclideanSpace.conjTransposeₗᵢ
+  let U : EuclideanSpace ℂ (I × I) ≃ₗᵢ[ℂ] EuclideanSpace ℂ (I × I) :=
+    ((C.trans ((π k'⁻¹).piLpRTensor I)).trans C).trans ((π k).piLpRTensor I)
+  have hC (v w : EuclideanSpace ℂ I) : C (WithLp.toLp 2 fun x ↦ v x.1 * conj (w x.2)) =
+      WithLp.toLp 2 fun x ↦ w x.1 * conj (v x.2) := by
+    ext ⟨i, j⟩
+    simp [C, mul_comm]
+  have hU (v w : EuclideanSpace ℂ I) : U (WithLp.toLp 2 fun x ↦ v x.1 * conj (w x.2)) =
+      WithLp.toLp 2 fun x ↦ π k v x.1 * conj (π k'⁻¹ w x.2) := by
+    simp only [U, LinearIsometryEquiv.trans_apply, hC]
+    rw [(π k'⁻¹).piLpRTensor_toLp_mul w fun j ↦ conj (v j), hC,
+      (π k).piLpRTensor_toLp_mul v fun j ↦ conj (π k'⁻¹ w j)]
+  refine ⟨U, fun τ hτ p ↦ ?_⟩
+  have hι (h : unitaryGroup κ ℂ) :
+      splitInclusion ϱ 1 h ∈ floorFixingSubgroup ϱ (middleGram (κ := κ) (1 : ℂ)) ϱ :=
+    floorFixingSubgroup_antitone ϱ.le_succ (splitInclusion_mem_floorFixingSubgroup 1 h)
+  have hint := integrable_besselOrbitalIntegrand_splitWeylElement_mul hW_meas hW_bdd hcut
+    (mul_mem (mul_mem (hι k) hτ) (hι k')) p
+  have h_trans {w : unitaryGroupOf J} (hw : Commute w (splitInclusion ϱ 1 k))
+      (y : unitaryGroupOf J) :
+      (w * (splitInclusion ϱ 1 k * τ * splitInclusion ϱ 1 k'))⁻¹ * (splitInclusion ϱ 1 k * y) =
+        splitInclusion ϱ 1 k'⁻¹ * ((w * τ)⁻¹ * y) := by
+    rw [map_inv, ← mul_assoc w, ← mul_assoc w, hw.eq]
     group
-  let T : EuclideanSpace ℂ (I × I) →L[ℂ] EuclideanSpace ℂ (I × I) :=
-    ((π k'⁻¹).tensorRightConj.trans (π k).tensorLeft).toContinuousLinearEquiv.toContinuousLinearMap
-  have hT_int : (π k).tensorLeft ((π k'⁻¹).tensorRightConj (∫ y, f y ∂μ)) = ∫ y, T (f y) ∂μ :=
-    (T.integral_comp_comm hf_int).symm
-  rw [hJ_eq, hT_int]
-  ext x
-  rw [besselOrbitalIntegral_apply, ← integral_mul_left_eq_self _ (splitInclusion ϱ 1 k),
-    eval_integral_piLp fun x' ↦ (T.integrable_comp hf_int).eval_piLp x']
+  have hU_int (f : unitaryGroupOf J → EuclideanSpace ℂ (I × I)) :
+      U (∫ y, f y ∂μ) = ∫ y, U (f y) ∂μ :=
+    (U.toContinuousLinearEquiv.integral_comp_comm f).symm
+  rw [besselOrbitalIntegral_eq_integral hint, besselOrbitalIntegral_eq_integral
+    (integrable_besselOrbitalIntegrand_splitWeylElement_mul hW_meas hW_bdd hcut hτ p), hU_int,
+    ← integral_mul_left_eq_self _ (splitInclusion ϱ 1 k)]
   refine integral_congr_ae (.of_forall fun y ↦ ?_)
-  dsimp only [T]
-  rw [h_trans y, hW_unitary k y, hW_unitary k'⁻¹ _]
-  exact ((π k).tensorLeft_tensorRightConj_rankOne (π k'⁻¹)
-    (W y) (W ((wp * τ)⁻¹ * y)) x).symm
+  simp only [hU, h_trans (commute_splitWeylElement (fun a : Fin ϱ ↦ p a) (hι k)), hW_unitary]
 
 /-- **Independence of the top-floor representative.** Let `μ` be a left-invariant measure that is
 finite on compact sets, let `σ ∈ H_ϱ` have `h(z, σ z) = p ϱ`, and let `q ϱ = p ϱ`. Under
-`U(κ)`-equivariance, boundedness, strong measurability, and compact support modulo `besselU`, the
-Gram form of the normalized cell integral `besselNormalizedCellIntegral` at `(p, q)` equals the
-inner product of the normalized orbital integrals at `σ`. -/
-theorem inner_besselNormalizedCellIntegral_eq_of_last_entry [MeasurableSpace (unitaryGroupOf J)]
-    [MeasurableMul (unitaryGroupOf J)]
-    (k₀ : κ) {μ : Measure (unitaryGroupOf J)} [μ.IsMulLeftInvariant] [IsFiniteMeasureOnCompacts μ]
+`U(κ)`-equivariance, boundedness, almost everywhere strong measurability, and compact support modulo
+`besselU`, the Gram form of the normalized cell integral `besselNormalizedCellIntegral` at `(p, q)`
+equals the inner product of the normalized orbital integrals at `σ`. -/
+theorem inner_besselNormalizedCellIntegral_eq_of_frameGram_last_last (k₀ : κ)
     {π : unitaryGroup κ ℂ →* (EuclideanSpace ℂ I ≃ₗᵢ[ℂ] EuclideanSpace ℂ I)}
-    {W : unitaryGroupOf J → EuclideanSpace ℂ I}
-    (hW_meas : StronglyMeasurable W) (hW_bdd : ∃ C, ∀ y, ‖W y‖ ≤ C)
+    (hW_meas : AEStronglyMeasurable W μ) (hW_bdd : ∃ C, ∀ y, ‖W y‖ ≤ C)
     (hW_unitary : ∀ h y, W (splitInclusion ϱ 1 h * y) = π h (W y))
     {ρ : ℝ} (hcut : ∀ y, W y ≠ 0 → ∃ u ∈ besselU ϱ (middleGram 1),
       ‖(((u * y : unitaryGroupOf J) : GL (BesselIndex ϱ κ) ℂ) :
@@ -313,13 +331,12 @@ theorem inner_besselNormalizedCellIntegral_eq_of_last_entry [MeasurableSpace (un
       ⟪besselNormalizedOrbitalIntegral ϱ 1 μ W σ p,
         besselNormalizedOrbitalIntegral ϱ 1 μ W σ q⟫_ℂ := by
   obtain ⟨k, k', rfl⟩ := exists_eq_splitInclusion_mul_floorChart_mul k₀ hσ hp
+  obtain ⟨U, hU⟩ := exists_besselOrbitalIntegral_mul_splitInclusion hW_meas hW_bdd hW_unitary hcut
+    k k'
+  have hτ := floorChart_mem_floorFixingSubgroup (ϱ := ϱ) k₀ ϱ (p ϱ : ℂ)
   simp only [besselNormalizedCellIntegral_def, besselNormalizedOrbitalIntegral_def, hq,
-    ← Complex.coe_smul, inner_smul_left, inner_smul_right]
-  rw [besselOrbitalIntegral_mul_splitInclusion hW_meas hW_bdd hW_unitary hcut k k'
-      (floorChart_mem_floorFixingSubgroup k₀ ϱ (p ϱ)) p,
-    besselOrbitalIntegral_mul_splitInclusion hW_meas hW_bdd hW_unitary hcut k k'
-      (floorChart_mem_floorFixingSubgroup k₀ ϱ (p ϱ)) q,
-    (π k).tensorLeft.inner_map_map,
-    (π k'⁻¹).tensorRightConj.inner_map_map]
+    ← Complex.coe_smul, inner_smul_left, inner_smul_right, hU _ hτ, U.inner_map_map]
+
+end Independence
 
 end TauCeti

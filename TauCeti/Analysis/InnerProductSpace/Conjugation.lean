@@ -24,8 +24,6 @@ of conjugating the matrix of `A` entrywise.
   orthonormal basis.
 * `OrthonormalBasis.conjCLM`: conjugation of continuous linear operators, `A ↦ J ∘ A ∘ J`, itself
   a conjugate-linear isometric involution of the operators.
-* `LinearIsometryEquiv.conjEquiv`: the `𝕜`-linear isometry equivalence `v ↦ conj (B (conj v))`
-  associated to a linear isometry equivalence `B` of `EuclideanSpace 𝕜 J`.
 
 ## Main statements
 
@@ -40,7 +38,6 @@ of conjugating the matrix of `A` entrywise.
   `OrthonormalBasis.conjCLM_conjCLM`: conjugation of operators is a multiplicative involution
   fixing the identity, so with its conjugate-linearity it is a conjugate-linear ring involution of
   the operators.
-* `LinearIsometryEquiv.conjEquiv_apply`: coordinate formula for `LinearIsometryEquiv.conjEquiv`.
 -/
 
 public section
@@ -182,26 +179,3 @@ theorem basisFun_conjugation_apply {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι]
   rw [← basisFun_inner, OrthonormalBasis.inner_conjugation, basisFun_inner, starRingEnd_apply]
 
 end EuclideanSpace
-
-namespace LinearIsometryEquiv
-
-variable {𝕜 : Type*} [RCLike 𝕜] {J : Type*} [Fintype J]
-
-/-- The `𝕜`-linear isometry equivalence `v ↦ conj (B (conj v))` associated to a linear isometry
-equivalence `B` of `EuclideanSpace 𝕜 J`. -/
-noncomputable def conjEquiv (B : EuclideanSpace 𝕜 J ≃ₗᵢ[𝕜] EuclideanSpace 𝕜 J) :
-    EuclideanSpace 𝕜 J ≃ₗᵢ[𝕜] EuclideanSpace 𝕜 J :=
-  let C := (EuclideanSpace.basisFun J 𝕜).conjugation
-  (C.trans B).trans C
-
-/-- Coordinate formula for `LinearIsometryEquiv.conjEquiv`. -/
-@[simp]
-theorem conjEquiv_apply (B : EuclideanSpace 𝕜 J ≃ₗᵢ[𝕜] EuclideanSpace 𝕜 J)
-    (v : EuclideanSpace 𝕜 J) (j : J) :
-    B.conjEquiv v j = star (B (WithLp.toLp 2 fun j' ↦ star (v j')) j) := by
-  have h : (EuclideanSpace.basisFun J 𝕜).conjugation v = WithLp.toLp 2 fun j' ↦ star (v j') := by
-    ext j'
-    exact EuclideanSpace.basisFun_conjugation_apply v j'
-  simp [conjEquiv, h]
-
-end LinearIsometryEquiv

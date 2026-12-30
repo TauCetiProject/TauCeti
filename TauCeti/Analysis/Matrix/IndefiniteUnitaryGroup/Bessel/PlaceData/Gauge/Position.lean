@@ -54,11 +54,10 @@ local notation "⟪" x "⟫" =>
   (((x : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) A) :
     Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) A)
 
-/-- **One translate bounds `g` and `w_p⁻¹ g`.** Let `j ≤ ϱ`, let `p` be a head of length `j`, and
-let `g` and `w_p⁻¹ g` be near the box at `j`. Then some `σ` that fixes the basis vectors of floor
-below `j` moves `g` to an element of size `60 (ϱ + 1)²` and `w_p⁻¹ g` to one of size
-`99 (ϱ + 1)²`. -/
-theorem exists_mem_matsOfSize_of_isFloorNear (hj : j ≤ ϱ) (hp : Γ.IsHead j p)
+/-- **One translate bounds `g` and `w_p⁻¹ g`.** Let `p` be a head of length `j`, and let `g` and
+`w_p⁻¹ g` be near the box at `j`. Then some `σ` that fixes the basis vectors of floor below `j`
+moves `g` to an element of size `60 (ϱ + 1)²` and `w_p⁻¹ g` to one of size `99 (ϱ + 1)²`. -/
+theorem exists_mem_matsOfSize_of_isFloorNear (hp : Γ.IsHead j p)
     (hg : IsFloorNear F.box j g)
     (hpg : IsFloorNear F.box j ((splitWeylElement j (fun a : Fin ϱ ↦ p a) T)⁻¹ * g)) :
     ∃ σ ∈ floorFixingSubgroup ϱ T j, ⟪σ * g⟫ ∈ Γ.matsOfSize (60 * (ϱ + 1) ^ 2) ∧
@@ -75,7 +74,7 @@ theorem exists_mem_matsOfSize_of_isFloorNear (hj : j ≤ ϱ) (hp : Γ.IsHead j p
   rw [h_comm, ← mul_assoc] at h_box'
   refine ⟨σ, hσ, ?_⟩
   rw [h_comm]
-  refine GramSize.IsHead.mem_matsOfSize_of_splitWeylElement Γ.toGramSize hT F.isUnit hj hp
+  refine GramSize.IsHead.mem_matsOfSize_of_splitWeylElement Γ.toGramSize F.isUnit hp
     hη (Γ.mem_matsOfSize_of_mem_box h_box')
     (conj_mem_unipotentBelow_of_mem_floorFixingSubgroup hσ hν) (Γ.mem_matsOfSize_of_mem_box ?_)
   simpa [mul_assoc] using h_box

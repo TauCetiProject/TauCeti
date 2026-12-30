@@ -36,13 +36,14 @@ with parameters `p`, for `j ≤ ϱ`. Suppose that `s g` and `η w_p⁻¹ g` have
   (`TauCeti.GramSize.IsHead.mem_ofSize_of_splitWeylElement`).
 * A Weyl matrix whose parameters and their inverses have size `i` has size `i`
   (`TauCeti.GramSize.splitWeylMatrix_mem_matsOfSize`).
-* If `T` is moreover Hermitian, an element `s` of `𝒩_{<j}` whose columns `s e*_a`, `a < j`, have
-  size `d` has an inverse of size `(4(d + 1) + 12) j + 5`
-  (`TauCeti.GramSize.inv_mem_matsOfSize_of_mem_unipotentBelow`): the lengths at `1` and at `s⁻¹`
-  along the flag `TauCeti.GramSize.splitFrameVec` of the vectors `e_b` agree on `Y^(j)`
+* An element `s` of `𝒩_{<j}` whose columns `s e*_a`, `a < j`, have size `d` has an inverse of size
+  `(d + 1) j + d + 2` (`TauCeti.GramSize.inv_mem_matsOfSize_of_mem_unipotentBelow`): the rows `e_a`
+  of `s⁻¹` are read off `J s⁻¹ = star s J`, and its columns `e*_a` come from Cramer's rule.
+* For `s ∈ 𝒩_{<j}` the lengths at `1` and at `s⁻¹` along the flag `TauCeti.GramSize.splitFrameVec`
+  of the vectors `e_b` agree on `Y^(j)`
   (`TauCeti.GramSize.lengthsDifferLe_splitFrameVec_one_inv_of_mem_unipotentBelow`), and the `e*_a`
   are short duals (`TauCeti.GramSize.hasShortDual_splitFrameVec_one_inv`).
-* Hence, for `T` Hermitian and invertible, over a head of length `j`, `g` has size `60n²` and
+* Hence, over a head of length `j`, `g` has size `60n²` and
   `w_p⁻¹ g` has size `99n²` when `s ∈ 𝒩_{<j}`
   (`TauCeti.GramSize.IsHead.mem_matsOfSize_of_splitWeylElement`), using that the inverse of an
   isometry of size `i` of the invertible form `J` has size `i + 4`
@@ -61,8 +62,9 @@ These statements follow `New.Floors.Size.head_prod_mul_dual_mem_ofSize`,
 `New.Floors.Size.hasMatrixSize_of_isHead` in `src/New/Spanning/Frames/TwoGauges.lean` of the
 Lean project https://github.com/leanprover-community/riemann-hypothesis (Apache 2.0) at commit
 `bc0e48a9c6`, which descends from https://github.com/lsernau/grh-lean. Here the set of bounded
-isometries is replaced by size hypotheses on the two representatives, and the comparison of
-lengths is `TauCeti.GramSize.LengthsDifferLe` along `TauCeti.GramSize.splitFrameVec`.
+isometries is replaced by size hypotheses on the two representatives, and the inverse of an element
+of `𝒩_{<j}` is bounded by Cramer's rule instead of a comparison of lengths, so that `T` need not be
+Hermitian.
 -/
 
 public section
@@ -368,57 +370,150 @@ theorem hasShortDual_splitFrameVec_one_inv {s : unitaryGroupOf (splitGram ϱ T)}
     exact S.sub_mem_vecsOfSize (S.single_one_mem_vecsOfSize d _)
       (S.mem_vecsOfSize.mpr fun i ↦ by simpa using hcol i)
 
-/-- **The inverse of an element of `𝒩_{<j}` with bounded dual columns.** Let `T` be Hermitian
-and invertible, `j ≤ ϱ`, and let `s ∈ 𝒩_{<j}` have columns `s e*_a`, `a < j`, of size `d`. Then
-`s⁻¹` has size `(4 (d + 1) + 12) j + 5`. -/
-theorem inv_mem_matsOfSize_of_mem_unipotentBelow (hT : T.IsHermitian) (hT' : IsUnit T)
-    {j : ℕ} (hj : j ≤ ϱ) {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ unipotentBelow ϱ T j)
-    {d : ℕ} (hcol : ∀ a : Fin ϱ, (a : ℕ) < j → ∀ i, ⟪s⟫ i (.inr (.inr a)) ∈ S.ofSize d) :
-    ⟪s⁻¹⟫ ∈ S.matsOfSize ((4 * (d + 1) + 12) * j + 5) := by
-  set e := splitFrameVec A ϱ κ
-  set x : GL (BesselIndex ϱ κ) A :=
-    ((s⁻¹ : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) A)
-  have hx : x ∈ unitaryGroupOf (splitGram ϱ T) := (s⁻¹).property
-  have hρ : IsSelfAdjoint ((1 : Aˣ) : A) := by simp [IsSelfAdjoint]
-  -- The `e_a`, `a < j`, are short at both points, and the `e*_a` are short duals.
-  have h (a : ℕ) (ha : a < j) : S.InducedLengthLe e a 1 (d + 1) (e a) ∧
-      S.InducedLengthLe e a (1 * x) (d + 1) (e a) ∧ S.HasShortDual e a 1 1 (1 * x) (d + 1) := by
-    have haϱ : a < ϱ := by omega
-    have he_size : e a ∈ S.vecsOfSize (d + 1) := by
-      simp [e, splitFrameVec_of_lt haϱ]
-    refine ⟨(lengthLeAt_iff.mpr (by simpa using he_size)).inducedLengthLe,
-      inducedLengthLe_iff.mpr ⟨x *ᵥ e a, ?_, lengthLeAt_iff.mpr (by simpa [x, mulVec_mulVec])⟩,
-      S.hasShortDual_splitFrameVec_one_inv haϱ (hcol ⟨a, haϱ⟩ ha)⟩
-    rw [← neg_sub]
-    exact neg_mem (mulVec_splitFrameVec_sub_mem_span_of_mem_partialUnitriangularSubgroup
-      (unipotentBelow_le_partialUnitriangularSubgroup j (a + 1) (inv_mem hs)) (Nat.lt_succ_self a))
-  have h_diff := ((S.lengthsDifferLe_splitFrameVec_one_inv_of_mem_unipotentBelow
-    hs).zero_of_hasShortDual (isHermitian_hyperbolicGram hT) (Subgroup.one_mem _)
-    (Subgroup.mul_mem _ (Subgroup.one_mem _) hx) hρ (by simp)
-    (fun b _ c _ ↦ star_splitFrameVec_dotProduct_splitGram_mulVec_splitFrameVec b c)
-    h).smul_sub_one_mem_matsOfSize (isUnit_splitGram ϱ hT') hx hρ
-  rw [inv_one, Units.val_one, one_smul, zero_add] at h_diff
-  simpa [x] using S.add_mem_matsOfSize (S.one_mem_matsOfSize _) h_diff
+/-- **Cramer's rule in sizes.** If a square matrix `N` of determinant `1` and the row `x N` have
+size `d`, then `x` has size `(d + 1) m`, where `m` is the order of `N`. -/
+private theorem mem_vecsOfSize_of_vecMul_mem_vecsOfSize {P : Type*} [Fintype P] [DecidableEq P]
+    (hP : Fintype.card P ≤ Fintype.card (BesselIndex ϱ κ) + 1) {N : Matrix P P A} (hN : N.det = 1)
+    {d : ℕ} (hNd : N ∈ S.matsOfSize d) {x : P → A} (hx : x ᵥ* N ∈ S.vecsOfSize d) :
+    x ∈ S.vecsOfSize ((d + 1) * Fintype.card P) := by
+  refine S.mem_vecsOfSize.2 fun b ↦ ?_
+  have h : x b = (N.updateRow b (x ᵥ* N)).det := by
+    rw [← cramer_transpose_apply, cramer_eq_adjugate_mulVec, ← mulVec_transpose, mulVec_mulVec,
+      adjugate_mul, det_transpose, hN, one_smul, one_mulVec]
+  rw [h, mul_comm]
+  refine S.det_mem hP (S.mem_matsOfSize.2 fun a c ↦ ?_)
+  rw [updateRow_apply]
+  split_ifs
+  · exact S.mem_vecsOfSize.1 hx c
+  · exact S.mem_matsOfSize.1 hNd a c
+
+/-- Outside the rows `e_a` and the columns `e*_b`, for `a, b < j`, an element of `𝒩_{<j}` agrees
+with the identity. -/
+private theorem apply_eq_one_apply_of_mem_unipotentBelow {j : ℕ}
+    {v : unitaryGroupOf (splitGram ϱ T)} (hv : v ∈ unipotentBelow ϱ T j) {i l : BesselIndex ϱ κ}
+    (hi : ∀ a, i = .inl a → j ≤ (a : ℕ)) (hl : ∀ b, l = .inr (.inr b) → j ≤ (b : ℕ)) :
+    ⟪v⟫ i l = (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) A) i l := by
+  refine mem_unipotentBelow.1 hv i l ?_
+  rcases i with a | (i | ⟨⟩) | a <;> rcases l with b | (l | ⟨⟩) | b <;>
+    simp at hi hl ⊢ <;> split_ifs <;> omega
+
+/-- The block of an element of `𝒩_{<j}` on the rows and columns `e*_c`, `c < j`, is unitriangular,
+so it has determinant `1`. -/
+private theorem det_submatrix_eStar_eq_one_of_mem_unipotentBelow {j : ℕ}
+    {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ unipotentBelow ϱ T j) :
+    (⟪s⟫.submatrix (fun c : {c : Fin ϱ // (c : ℕ) < j} ↦ .inr (.inr c))
+      fun c : {c : Fin ϱ // (c : ℕ) < j} ↦ .inr (.inr c)).det = 1 := by
+  have hle {c c' : {c : Fin ϱ // (c : ℕ) < j}} (h : c ≤ c') :
+      ⟪s⟫ (.inr (.inr c)) (.inr (.inr c')) =
+        (1 : Matrix {c : Fin ϱ // (c : ℕ) < j} {c : Fin ϱ // (c : ℕ) < j} A) c c' := by
+    have h' : ((c : Fin ϱ) : ℕ) ≤ (c' : Fin ϱ) := h
+    rw [mem_unipotentBelow.1 hs]
+    · simp [Matrix.one_apply, Subtype.ext_iff]
+    · simp only [besselFloor_eStar, c.property, c'.property, ite_true, splitLevel_eStar]
+      omega
+  rw [det_of_isLowerTriangular]
+  · simp [hle]
+  · intro c c' h
+    have h' : c < c' := h
+    rw [submatrix_apply, hle h'.le, Matrix.one_apply_ne h'.ne]
+
+/-- If the columns `s e*_a`, `a < j`, of an element `s ∈ 𝒩_{<j}` have size `d`, then outside the
+rows `e_a`, `a < j`, the columns `s⁻¹ e*_a` have size `(d + 1) j`: the identity `s⁻¹ s = 1` is a
+linear system for them with a unitriangular matrix. -/
+private theorem inv_apply_eStar_mem_ofSize_of_mem_unipotentBelow {j : ℕ}
+    {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ unipotentBelow ϱ T j) {d : ℕ}
+    (hcol : ∀ a : Fin ϱ, (a : ℕ) < j → ∀ i, ⟪s⟫ i (.inr (.inr a)) ∈ S.ofSize d)
+    {i : BesselIndex ϱ κ} (hi : ∀ a, i = .inl a → j ≤ (a : ℕ)) {b : Fin ϱ} (hb : (b : ℕ) < j) :
+    ⟪s⁻¹⟫ i (.inr (.inr b)) ∈ S.ofSize ((d + 1) * j) := by
+  let P := {c : Fin ϱ // (c : ℕ) < j}
+  let e (c : P) : BesselIndex ϱ κ := .inr (.inr c)
+  have he : Function.Injective e := fun c c' h ↦ Subtype.ext (by simpa [e] using h)
+  have hcard : Fintype.card P ≤ j := by
+    simpa using Fintype.card_le_of_injective (fun c : P ↦ (⟨c, c.property⟩ : Fin j))
+      fun c c' h ↦ Subtype.ext (Fin.ext (by simpa using h))
+  have hr : (fun c ↦ ⟪s⁻¹⟫ i (e c)) ᵥ* ⟪s⟫.submatrix e e ∈ S.vecsOfSize d := by
+    refine S.mem_vecsOfSize.2 fun c ↦ ?_
+    have hinv : ⟪s⁻¹⟫ * ⟪s⟫ = 1 := by simp
+    have hone {l : BesselIndex ϱ κ} (hl : l ∉ Set.range e) :=
+      apply_eq_one_apply_of_mem_unipotentBelow (inv_mem hs) hi
+        fun c h ↦ not_lt.1 fun hc ↦ hl ⟨⟨c, hc⟩, h.symm⟩
+    -- Rows supported on the indices `e*_c`, `c < j`, may be extended by zero.
+    have hsum (M : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) A) (hM : ∀ l ∉ Set.range e, M i l = 0)
+        (hMe : ∀ c, M i (e c) = ⟪s⁻¹⟫ i (e c)) :
+        ((fun c ↦ ⟪s⁻¹⟫ i (e c)) ᵥ* ⟪s⟫.submatrix e e) c = (M * ⟪s⟫) i (e c) :=
+      Fintype.sum_of_injective e he _ _ (fun l hl ↦ by simp [hM l hl]) fun c' ↦ by simp [hMe]
+    by_cases hir : i ∈ Set.range e
+    · rw [hsum ⟪s⁻¹⟫ (fun l hl ↦ by rw [hone hl, Matrix.one_apply_ne (ne_of_mem_of_not_mem hir hl)])
+        fun _ ↦ rfl, hinv]
+      exact S.mem_matsOfSize.1 (S.one_mem_matsOfSize d) i (e c)
+    · have hne (c : P) : i ≠ e c := fun h ↦ hir ⟨c, h.symm⟩
+      rw [hsum (⟪s⁻¹⟫ - 1) (fun l hl ↦ by rw [Matrix.sub_apply, hone hl, sub_self])
+        fun c ↦ by rw [Matrix.sub_apply, Matrix.one_apply_ne (hne c), sub_zero],
+        Matrix.sub_mul, hinv, Matrix.one_mul, Matrix.sub_apply, Matrix.one_apply_ne (hne c),
+        zero_sub, S.neg_mem_iff]
+      exact hcol c c.property i
+  have hP : Fintype.card P ≤ Fintype.card (BesselIndex ϱ κ) + 1 :=
+    (Fintype.card_le_of_injective e he).trans (Nat.le_succ _)
+  exact S.mem_of_le (S.mem_vecsOfSize.1 (S.mem_vecsOfSize_of_vecMul_mem_vecsOfSize hP
+    (det_submatrix_eStar_eq_one_of_mem_unipotentBelow hs)
+    (S.mem_matsOfSize.2 fun c c' ↦ hcol c' c'.property (e c)) hr) ⟨b, hb⟩) (by gcongr)
+
+/-- **The inverse of an element of `𝒩_{<j}` with bounded dual columns.** If the columns `s e*_a`,
+`a < j`, of an element `s ∈ 𝒩_{<j}` have size `d`, then `s⁻¹` has size `(d + 1) j + d + 2`. -/
+theorem inv_mem_matsOfSize_of_mem_unipotentBelow {j : ℕ} {s : unitaryGroupOf (splitGram ϱ T)}
+    (hs : s ∈ unipotentBelow ϱ T j) {d : ℕ}
+    (hcol : ∀ a : Fin ϱ, (a : ℕ) < j → ∀ i, ⟪s⟫ i (.inr (.inr a)) ∈ S.ofSize d) :
+    ⟪s⁻¹⟫ ∈ S.matsOfSize ((d + 1) * j + d + 2) := by
+  refine S.mem_matsOfSize.2 fun i k ↦ ?_
+  by_cases hi : ∃ a : Fin ϱ, (a : ℕ) < j ∧ i = .inl a
+  · -- `J * s⁻¹ = star s * J`, so the row `e_a` of `s⁻¹` pairs the column `s e*_a` with `J`.
+    obtain ⟨a, ha, rfl⟩ := hi
+    have hJ : splitGram ϱ T * ⟪s⁻¹⟫ = star ⟪s⟫ * splitGram ϱ T := by
+      simpa using mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf s.property
+    rw [← splitGram_mul_apply_eStar (T := T) ⟪s⁻¹⟫, hJ]
+    exact S.mem_of_le (S.dotProduct_mem (S.mem_vecsOfSize.2 fun l ↦ S.star_mem_iff.2 (hcol a ha l))
+      (S.mem_vecsOfSize.2 fun l ↦ S.gram_mem l k)) (by nlinarith)
+  replace hi (a : Fin ϱ) (h : i = .inl a) : j ≤ (a : ℕ) := not_lt.1 fun ha ↦ hi ⟨a, ha, h⟩
+  by_cases hk : ∃ b : Fin ϱ, (b : ℕ) < j ∧ k = .inr (.inr b)
+  · obtain ⟨b, hb, rfl⟩ := hk
+    exact S.mem_of_le (S.inv_apply_eStar_mem_ofSize_of_mem_unipotentBelow hs hcol hi hb) (by omega)
+  · rw [apply_eq_one_apply_of_mem_unipotentBelow (inv_mem hs) hi
+      fun b h ↦ not_lt.1 fun hb ↦ hk ⟨b, hb, h⟩]
+    exact S.mem_matsOfSize.1 (S.one_mem_matsOfSize _) i k
 
 /-! ### Heads keep the point bounded -/
 
-/-- **Heads keep the point bounded.** Let `T` be Hermitian and invertible, `j ≤ ϱ`, and `p` a head
-of length `j`. If `η w_p⁻¹ g` has size `1` for some `η ∈ Q_j` and `s g` has size `1` for some
-`s ∈ 𝒩_{<j}`, then `g` has size `60 (ϱ + 1)²` and `w_p⁻¹ g` has size `99 (ϱ + 1)²`. -/
-theorem IsHead.mem_matsOfSize_of_splitWeylElement (hT : T.IsHermitian) (hT' : IsUnit T) {j : ℕ}
-    (hj : j ≤ ϱ) {p : ℕ → Aˣ} (hp : S.IsHead j p) {g η s : unitaryGroupOf (splitGram ϱ T)}
+/-- **Heads keep the point bounded.** Let `T` be invertible and `p` a head of length `j`.
+If `η w_p⁻¹ g` has size `1` for some `η ∈ Q_j` and `s g` has size `1` for some `s ∈ 𝒩_{<j}`,
+then `g` has size `60 (ϱ + 1)²` and `w_p⁻¹ g` has size `99 (ϱ + 1)²`. -/
+theorem IsHead.mem_matsOfSize_of_splitWeylElement (hT : IsUnit T) {j : ℕ}
+    {p : ℕ → Aˣ} (hp : S.IsHead j p) {g η s : unitaryGroupOf (splitGram ϱ T)}
     (hη : η ∈ partialUnitriangularSubgroup ϱ T j)
     (hηg : ⟪η * (splitWeylElement j (fun a : Fin ϱ ↦ p a) T)⁻¹ * g⟫ ∈ S.matsOfSize 1)
     (hs : s ∈ unipotentBelow ϱ T j) (hsg : ⟪s * g⟫ ∈ S.matsOfSize 1) :
     ⟪g⟫ ∈ S.matsOfSize (60 * (ϱ + 1) ^ 2) ∧
       ⟪(splitWeylElement j (fun a : Fin ϱ ↦ p a) T)⁻¹ * g⟫ ∈ S.matsOfSize (99 * (ϱ + 1) ^ 2) := by
+  wlog hj : j ≤ ϱ generalizing j
+  · -- The three groups and the Weyl element do not change from `j = ϱ` on.
+    have hj' : ϱ ≤ j := (not_le.1 hj).le
+    have hlt (a : Fin ϱ) : (a : ℕ) < j := a.is_lt.trans_le hj'
+    have hw : splitWeylElement j (fun a : Fin ϱ ↦ p a) T =
+        splitWeylElement ϱ (fun a : Fin ϱ ↦ p a) T := by
+      refine Subtype.ext (Units.ext (Matrix.ext fun i k ↦ ?_))
+      rcases i with a | i | a <;> rcases k with b | k | b <;> simp [diagonal_apply, hlt]
+    rw [hw] at hηg ⊢
+    refine this (isHead_iff.2 fun l hl ↦ isHead_iff.1 hp l (hl.trans hj'))
+      (partialUnitriangularSubgroup_antitone hj' hη) hηg
+      (mem_unipotentBelow.2 fun i k hik ↦ mem_unipotentBelow.1 hs i k ?_) le_rfl
+    rcases i with a | (i | ⟨⟩) | a <;> rcases k with b | (k | ⟨⟩) | b <;>
+      simp [hlt] at hik ⊢ <;> grind
   have h_entries (a : Fin ϱ) (ha : (a : ℕ) < j) :=
-    hp.mem_ofSize_of_splitWeylElement S hT' hj hη hηg
+    hp.mem_ofSize_of_splitWeylElement S hT hj hη hηg
       (unipotentBelow_le_partialUnitriangularSubgroup j j hs) hsg ha
   -- `g = s⁻¹ (s g)`, where the dual columns of `s` bound `s⁻¹`.
   have hg : ⟪g⟫ ∈ S.matsOfSize (60 * (ϱ + 1) ^ 2) := by
     have h : ⟪s⁻¹ * (s * g)⟫ ∈ S.matsOfSize _ :=
-      S.mul_mem_matsOfSize (S.inv_mem_matsOfSize_of_mem_unipotentBelow hT hT' hj hs
+      S.mul_mem_matsOfSize (S.inv_mem_matsOfSize_of_mem_unipotentBelow hs
         fun a ha i ↦ (h_entries a ha).2.2 i) hsg
     rw [inv_mul_cancel_left] at h
     exact S.mem_matsOfSize_of_le h (by nlinarith)
@@ -431,10 +526,10 @@ theorem IsHead.mem_matsOfSize_of_splitWeylElement (hT : T.IsHermitian) (hT' : Is
     S.mul_mem_matsOfSize hw hg
   exact ⟨hg, S.mem_matsOfSize_of_le h (by nlinarith)⟩
 
-/-- Let `T` be Hermitian and invertible, `p` a head of length `ϱ`, `x ∈ H_ϱ`, and
+/-- Let `T` be invertible, `p` a head of length `ϱ`, `x ∈ H_ϱ`, and
 `u, u' ∈ besselU ϱ T`. If `u * y` and `u' * ((w_p * x)⁻¹ * y)` have size `1`, then `y` has size
 `60 (ϱ + 1)²`. -/
-theorem IsHead.mem_matsOfSize_of_mul_mem_matsOfSize (hT : T.IsHermitian) (hT' : IsUnit T)
+theorem IsHead.mem_matsOfSize_of_mul_mem_matsOfSize (hT : IsUnit T)
     {p : ℕ → Aˣ} (hp : S.IsHead ϱ p) {x : unitaryGroupOf (splitGram ϱ T)}
     (hx : x ∈ floorFixingSubgroup ϱ T ϱ) {y u u' : unitaryGroupOf (splitGram ϱ T)}
     (hu : u ∈ besselU ϱ T) (hu' : u' ∈ besselU ϱ T)
@@ -444,7 +539,7 @@ theorem IsHead.mem_matsOfSize_of_mul_mem_matsOfSize (hT : T.IsHermitian) (hT' : 
   have hη : u' * x⁻¹ ∈ partialUnitriangularSubgroup ϱ T ϱ :=
     Subgroup.mul_mem _ (besselU_le_partialUnitriangularSubgroup ϱ hu')
       (floorFixingSubgroup_le_partialUnitriangularSubgroup ϱ (inv_mem hx))
-  refine (hp.mem_matsOfSize_of_splitWeylElement S hT hT' le_rfl hη ?_
+  refine (hp.mem_matsOfSize_of_splitWeylElement S hT hη ?_
     ((unipotentBelow_eq_besselU le_rfl).ge hu) huy).1
   rwa [_root_.mul_inv_rev, ← mul_assoc, ← mul_assoc] at hu'y
 
