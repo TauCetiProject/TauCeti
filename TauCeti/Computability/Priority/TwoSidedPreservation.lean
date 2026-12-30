@@ -10,6 +10,7 @@ public import Mathlib.Order.Filter.AtTopBot.Basic
 public import TauCeti.Computability.Enumeration.Stage
 import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.Order.Interval.Finset.Nat
+import TauCeti.Computability.RE
 
 /-!
 # Two-sided preservation of agreeing computations
@@ -169,10 +170,9 @@ theorem computable_of_unbounded [Primcodable α] (h : Preserves A val use T l U)
   obtain ⟨_, hTc⟩ := hTc
   have hfind : Computable fun x => Nat.find (hl x) :=
     Computable.find
-      (Computable.computablePred <|
-        (Primrec.and.to_comp.comp (hTc.comp Computable.snd)
-          (Primrec.nat_lt.decide.to_comp.comp Computable.fst
-            (hlc.comp Computable.snd))).of_eq fun p => by simp)
+      ((hTc.comp Computable.snd).computablePred.and
+        (Primrec.nat_lt.decide.to_comp.comp Computable.fst
+          (hlc.comp Computable.snd)).computablePred)
       hl
   exact Computable.option_some_iff.mp
     ((hv.comp hfind Computable.id).of_eq (h.val_find_eq hl hB i))
