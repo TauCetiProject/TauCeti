@@ -338,13 +338,12 @@ theorem isInnerCorrection_baseChange_completedLevelDividedDerivation_sugawaraOpe
     derivationLieAlgebra.IsInnerCorrection (baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs a)
       (derivationLieAlgebra.baseChange S (D₀ ξ : derivationLieAlgebra K Û))
       (baseChangeLoopOperCorrection S h ξ) := by
-  let : Algebra ℚ S := Algebra.compHom S (algebraMap ℚ K)
   simpa only [MonoidHom.comp_id, MonoidHom.id_apply] using
     isInnerCorrection_baseChange_completedLevelDividedDerivation_sugawaraOperLift h (.id _)
       (fun g y ↦ by
         rw [MonoidHom.id_apply, ← baseChangeLoopCompletedEnvelopingRingAut_apply,
-          baseChangeLoopCompletedEnvelopingRingAut_specialLinear_tmul_of_mem_center hΦ hΦs a g 1
-            (sugawaraOperHom hΦ hΦs h y).property]) ξ
+          baseChangeLoopCompletedEnvelopingRingAut_specialLinear_tmul_of_mem_center_of_charZero
+            hΦ hΦs a g 1 (sugawaraOperHom hΦ hΦs h y).property]) ξ
 
 universe v
 
