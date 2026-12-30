@@ -115,6 +115,7 @@ theorem divisorEquations_def [SigmaCompactSpace X] [Finite κ] :
   (rfl)
 
 /-- The canonical section of `𝒪(Σ mᵢ C i)` vanishes exactly on the curves `C i` with `m i ≠ 0`. -/
+@[simp]
 theorem divisorEquations_canonicalSection_eq_zero_iff [SigmaCompactSpace X] [Finite κ] {x : X} :
     (divisorEquations C hE hC m).canonicalSection x = 0 ↔ ∃ i, m i ≠ 0 ∧ x ∈ range (C i).toFun := by
   rw [divisorEquations_def]
@@ -150,10 +151,11 @@ theorem divisorEquations_baseSet_some [SigmaCompactSpace X] [Finite κ] (i : κ)
   exact tubeLocalEquations_baseSet_some ..
 
 /-- Off the curves, the equation of `∑ i, m i • C i` is `1`. -/
+@[simp]
 theorem divisorEquations_eqn_none [SigmaCompactSpace X] [Finite κ] {x : X}
-    (hx : x ∈ (divisorEquations C hE hC m).baseSet none) :
-    (divisorEquations C hE hC m).eqn none x = 1 := by
-  rw [divisorEquations_def] at hx ⊢
+    (hx : ∀ i y, (C i).toFun y ≠ x) : (divisorEquations C hE hC m).eqn none x = 1 := by
+  rw [divisorEquations_def]
+  simp only [← coe_toContinuousMap] at hx
   exact tubeLocalEquations_eqn_none _ _ _ _ _ _ hx
 
 /-- **The equations of `∑ i, m i • C i` near `C i`.** On its domain, the equation indexed by

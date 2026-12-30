@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.IsManifold.Basic
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Continuous
+public import TauCeti.Topology.VectorBundle.Associated.Circle
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass
 import TauCeti.Geometry.Manifold.SmoothGoodCover.CircleBundle.FirstChernClass
 import TauCeti.Geometry.Manifold.SmoothGoodCover.CircleBundle.Smoothing
@@ -25,13 +27,15 @@ only topological; no smooth structure on them is assumed.
 
 A complex line bundle is the line `P ×_{U(1)} ℂ` of a principal circle bundle `P`
 (`TauCeti.exists_principalBundle_circle_associatedBundle_equiv`), which may be taken smooth
-(`TauCeti.exists_contMDiffFiberBundle_equiv`), and smooth principal circle bundles are classified by
-the first Chern classes of their lines
+(`TauCeti.exists_contMDiffFiberBundle_associatedBundle_equiv`), and smooth principal circle bundles
+are classified by the first Chern classes of their lines
 (`TauCeti.circleBundleTransitionClass_eq_iff_lineFirstChernClass_eq`,
 `TauCeti.circleBundleTransitionClass_eq_iff_nonempty_equiv`).
 
 ## Main results
 
+* `TauCeti.exists_contMDiffFiberBundle_associatedBundle_equiv`: a complex line bundle over a
+  second countable manifold is the line of a smooth principal circle bundle.
 * `TauCeti.firstChernClass_eq_iff_exists_continuousLinearEquiv`: complex line bundles over a compact
   manifold are isomorphic exactly when their first Chern classes agree.
 * `TauCeti.firstChernClass_eq_zero_iff_exists_forall_ne_zero`: a complex line bundle over a compact
@@ -63,19 +67,22 @@ variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [FiniteDimens
 
 include IM
 
-omit [FiniteDimensional ℂ F] in
+omit [CompactSpace M] [FiniteDimensional ℂ F] in
 variable (F L) in
-/-- Every complex line bundle over a compact manifold is the line of a smooth principal circle
-bundle. -/
-private theorem exists_contMDiffFiberBundle_associatedBundle_equiv (hF : finrank ℂ F = 1) :
+/-- **Every complex line bundle over a manifold is the line of a smooth principal circle bundle.**
+For a complex line bundle `L` over a Hausdorff, second countable, finite-dimensional manifold
+without boundary there are a smooth principal circle bundle `P` and complex linear isomorphisms
+`P ×_{U(1)} ℂ ≃ L`, continuous on total spaces. The inverses are then continuous as well
+(`TauCeti.continuous_bundle_symm`). -/
+theorem exists_contMDiffFiberBundle_associatedBundle_equiv [SecondCountableTopology M]
+    (hF : finrank ℂ F = 1) :
     ∃ (P : M → Type) (_ : TopologicalSpace (TotalSpace Circle P)) (_ : ∀ x, TopologicalSpace (P x))
       (_ : FiberBundle Circle P) (_ : ∀ x, MulAction Circleᵐᵒᵖ (P x)) (_ : PrincipalBundle Circle P)
       (_ : ContMDiffFiberBundle ∞ Circle P IM (𝓡 1))
       (Φ : ∀ x, AssociatedBundle Circle P ℂ x ≃L[ℂ] L x),
       Continuous fun v : TotalSpace ℂ (AssociatedBundle Circle P ℂ) ↦
         TotalSpace.mk' F v.proj (Φ v.proj v.snd) := by
-  have := IM.secondCountableTopology
-  have := ChartedSpace.secondCountable_of_sigmaCompact HM M
+  have := Manifold.locallyCompact_of_finiteDimensional IM (M := M)
   obtain ⟨P, _, _, _, _, _, Φ, hΦ⟩ := exists_principalBundle_circle_associatedBundle_equiv F L hF
   obtain ⟨Q, _, _, _, _, _, _, ⟨ψ⟩⟩ := exists_contMDiffFiberBundle_equiv IM P
   exact ⟨Q, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,

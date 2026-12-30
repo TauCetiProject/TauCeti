@@ -306,10 +306,10 @@ theorem tubeLocalEquations_baseSet_some (i : ι) (x : S i) :
   congrFun (tubeLocalEquations_baseSet hΦ hΦf hf hl hd m) (some ⟨i, x⟩)
 
 /-- Off the cores, the local equation of `Σ mᵢ Cᵢ` indexed by `none` is `1`. -/
-theorem tubeLocalEquations_eqn_none {b : B}
-    (hb : b ∈ (tubeLocalEquations hΦ hΦf hf hl hd m).baseSet none) :
+@[simp]
+theorem tubeLocalEquations_eqn_none {b : B} (hb : ∀ i x, f i x ≠ b) :
     (tubeLocalEquations hΦ hΦf hf hl hd m).eqn none b = 1 :=
-  tubeLocalEquations_eqn hΦ hΦf hf hl hd m hb
+  tubeLocalEquations_eqn hΦ hΦf hf hl hd m (by simpa using hb)
 
 /-- On its base set, the local equation of `Σ mᵢ Cᵢ` indexed by `some ⟨i, x⟩` is the power `m i` of
 the fibre coordinate of the tube `Φ i` at `x`. -/
@@ -346,6 +346,7 @@ theorem tubeLocalEquations_indexAt_of_notMem {b : B} (hb : ∀ i, b ∉ range (f
 
 /-- **The zeros of the canonical section.** The canonical section of `𝒪(Σ mᵢ Cᵢ)` vanishes exactly
 on the cores `Cᵢ` with `mᵢ ≠ 0`. -/
+@[simp]
 theorem tubeLocalEquations_canonicalSection_eq_zero_iff {b : B} :
     (tubeLocalEquations hΦ hΦf hf hl hd m).canonicalSection b = 0 ↔
       ∃ i, m i ≠ 0 ∧ b ∈ range (f i) := by
@@ -363,7 +364,7 @@ theorem tubeLocalEquations_canonicalSection_eq_zero_iff {b : B} :
     exact ⟨⟨x, hΦf j x⟩, hj⟩
   · have hb' : b ∈ (tubeLocalEquations hΦ hΦf hf hl hd m).baseSet none := by simpa using hb
     rw [ContinuousLocalEquations.canonicalSection_eq_zero_iff _ hb',
-      tubeLocalEquations_eqn_none hΦ hΦf hf hl hd m hb']
+      tubeLocalEquations_eqn_none hΦ hΦf hf hl hd m fun i x hx ↦ hb ⟨i, x, hx⟩]
     exact iff_of_false one_ne_zero fun ⟨i, _, hi⟩ ↦ hb ⟨i, hi⟩
 
 end Equations
