@@ -20,6 +20,9 @@ import Mathlib.Logic.Equiv.Fin.Basic
 of those sets. The vertex set determines the base point and the order of the steps.
 The facets on the last-coordinate hyperplane of a positive-scale subdivision are the cells
 of the lower-dimensional subdivision with a zero appended.
+For positive scale, the only cell with base point `(0, …, 0, N)` is the corner cell whose steps
+are taken in reverse order (`single_last_mem_kuhnCells_iff`); `kuhnVertex_revPerm` gives its
+vertices.
 -/
 
 -- Cell and boundary-facet formalization adapted from TauCetiProject/TauCeti#58337.
@@ -336,5 +339,33 @@ theorem exists_kuhnCellVertices_image_snoc_iff {n N : ℕ} {s : Finset (Fin (n +
     obtain ⟨rfl, hfirst, hw⟩ :=
       (forall_kuhnVertex_apply_last_eq_zero_except_iff ((mem_kuhnCells.1 hc).1 _ _)).1 hface
     simpa only [kuhnVertex_zero] using exists_kuhnCells_image_snoc_eq_erase_base hc hfirst hw
+
+/-! ### The corner cell at `(0, …, 0, N)` -/
+
+section Corner
+
+variable {n N : ℕ}
+
+/-- For `N > 0`, the only cell with base point `(0, …, 0, N)` is the one whose steps are taken in
+decreasing order, from the last step `e_(n-1) - e_n` down to `e_0 - e_1`. -/
+theorem single_last_mem_kuhnCells_iff (hN : 0 < N) {σ : Equiv.Perm (Fin n)} :
+    (Pi.single (Fin.last n) (N : ℤ), σ) ∈ kuhnCells n N ↔ σ = Fin.revPerm := by
+  have hpre (j : Fin n) : prefixSum (j.val + 1) (Pi.single (Fin.last n) (N : ℤ)) = 0 := by
+    rw [prefixSum_single, Fin.val_last, ite_eq_right_iff]
+    omega
+  simp only [mem_kuhnCells_iff_prefixSum, hpre, Finset.sum_pi_single', mem_univ, ite_true, le_refl,
+    Int.natCast_pos, hN, and_self, true_and, monotone_const, implies_true, true_implies]
+  constructor
+  · intro h
+    -- `σ⁻¹ ∘ rev` is strictly monotone, hence the identity
+    have hmono : StrictMono (σ.symm ∘ Fin.rev) := fun i j hij ↦ h (Fin.rev_lt_rev.2 hij)
+    refine Equiv.ext fun k ↦ ?_
+    have := congrFun hmono.eq_id (Fin.rev (σ k))
+    simp only [Function.comp_apply, Fin.rev_rev, id_eq, Equiv.symm_apply_apply] at this
+    exact (Fin.rev_rev (σ k)).symm.trans (congrArg Fin.rev this).symm
+  · rintro rfl i j hij
+    simpa [Fin.revPerm_symm] using hij
+
+end Corner
 
 end TauCeti.TopologicalCombinatorics

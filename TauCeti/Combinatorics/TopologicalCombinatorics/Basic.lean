@@ -40,7 +40,9 @@ so far that raise and that lower it. Hence a coordinate does not decrease betwee
 when no step in between lowers it (`kuhnVertex_apply_le_of_forall_ne_succ`), and dually
 (`kuhnVertex_apply_le_of_forall_ne_castSucc`). By `eq_kuhnVertex`, the staircase vertices are the
 only sequence starting at the base vector and taking the steps `kuhnStep (σ j)` in turn, and by
-`exists_kuhnVertex_apply_ne_zero` no coordinate vanishes at every vertex of a staircase.
+`exists_kuhnVertex_apply_ne_zero` no coordinate vanishes at every vertex of a staircase. With the
+steps in decreasing order they telescope, and `kuhnVertex_revPerm` gives the vertices in closed
+form.
 
 For `N > 0`, `simplexGrid` is the vertex set of the Kuhn triangulation of the scaled
 simplex. The staircase chains that stay in `simplexGrid` span its maximal simplices.
@@ -346,6 +348,20 @@ theorem prefixSum_kuhnVertex {n : ℕ} (v : Fin (n + 1) → ℤ) (σ : Equiv.Per
       prefixSum (i.val + 1) v + if (σ.symm i).castSucc < t then 1 else 0 := by
   simpa only [← prefixSum_val_add_one_eq_sum_Iic, Fin.val_castSucc] using
     sum_Iic_kuhnVertex_castSucc v σ t i
+
+/-- With the steps taken in decreasing order, from `e_(n-1) - e_n` down to `e_0 - e_1`, the steps
+telescope: the vertex `t` is `v + e_(n-t) - e_n`, the base vector with one unit moved from the last
+coordinate to the coordinate `n - t`. -/
+theorem kuhnVertex_revPerm {n : ℕ} (v : Fin (n + 1) → ℤ) (t : Fin (n + 1)) :
+    kuhnVertex v Fin.revPerm t = v + Pi.single t.rev 1 - Pi.single (Fin.last n) 1 := by
+  refine eq_of_sum_eq_of_forall_prefixSum_eq ?_ fun j ↦ ?_
+  · simp only [sum_kuhnVertex, Pi.sub_apply, Pi.add_apply, sum_sub_distrib, sum_add_distrib,
+      sum_pi_single', mem_univ, ite_true, add_sub_cancel_right]
+  · rw [prefixSum_kuhnVertex, prefixSum_sub, prefixSum_add, prefixSum_single, prefixSum_single,
+      Fin.val_last, ite_eq_right_iff.2 (by omega : n < j.val + 1 → (1 : ℤ) = 0), sub_zero,
+      Fin.revPerm_symm, Fin.revPerm_apply]
+    simp only [Fin.lt_def, Fin.val_castSucc, Fin.val_rev]
+    split_ifs <;> omega
 
 private theorem sum_Iic_kuhnVertex_sub_mem_Icc {n : ℕ}
     (v : Fin (n + 1) → ℤ) (σ : Equiv.Perm (Fin n)) {s t : Fin (n + 1)} (hst : s ≤ t)
