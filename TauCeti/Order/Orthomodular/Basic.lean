@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Order.BooleanAlgebra.Basic
-public import Mathlib.Order.Bounds.Defs
 public import Mathlib.Order.CompleteBooleanAlgebra
-public import Mathlib.Order.Hom.Basic
-import Mathlib.Data.Set.Lattice.Image
+public import TauCeti.Data.Nat.PairSeq
+import Mathlib.Data.Set.Piecewise
+import Mathlib.Order.Bounds.Lattice
 import Mathlib.Order.Bounds.OrderIso
 
 /-!
@@ -63,6 +62,7 @@ theorem compl_involutive : Function.Involutive (Compl.compl : L → L) :=
 theorem compl_injective : Function.Injective (Compl.compl : L → L) :=
   compl_involutive.injective
 
+@[simp]
 theorem compl_le_compl_iff : aᶜ ≤ bᶜ ↔ b ≤ a :=
   ⟨fun h ↦ by simpa only [compl_compl_eq] using OrthocomplementedPoset.compl_anti h,
     OrthocomplementedPoset.compl_anti⟩
@@ -101,15 +101,16 @@ theorem compl_top_eq : (⊤ : L)ᶜ = ⊥ :=
 theorem compl_bot_eq : (⊥ : L)ᶜ = ⊤ := by
   rw [← compl_top_eq, compl_compl_eq]
 
+private theorem preimage_ofDual_compl_image (S : Set L) :
+    OrderDual.ofDual ⁻¹' (Compl.compl '' S) = complOrderIso L '' S :=
+  (Equiv.image_eq_preimage_symm OrderDual.toDual (Compl.compl '' S)).symm.trans
+    (by rw [← Set.image_comp]; rfl)
+
 theorem isLUB_compl_image_iff_isGLB {S : Set L} {s : L} :
     IsLUB (Compl.compl '' S) sᶜ ↔ IsGLB S s :=
   Iff.trans
     (by
-      have heq : OrderDual.ofDual ⁻¹' (Compl.compl '' S) = complOrderIso L '' S := by
-        ext x; simp only [Set.mem_preimage, Set.mem_image, complOrderIso_apply]
-        exact ⟨fun ⟨a, ha, h⟩ ↦ ⟨a, ha, by rw [h]; rfl⟩,
-          fun ⟨a, ha, h⟩ ↦ ⟨a, ha, by rw [← h]; rfl⟩⟩
-      rw [complOrderIso_apply, ← heq]
+      rw [← preimage_ofDual_compl_image S]
       exact ⟨IsLUB.dual, fun h ↦ ⟨fun _ hx ↦ h.1 hx, fun _ hu ↦ h.2 hu⟩⟩)
     ((complOrderIso L).isGLB_image' (s := S) (x := s))
 
@@ -117,11 +118,7 @@ theorem isGLB_compl_image_iff_isLUB {S : Set L} {s : L} :
     IsGLB (Compl.compl '' S) sᶜ ↔ IsLUB S s :=
   Iff.trans
     (by
-      have heq : OrderDual.ofDual ⁻¹' (Compl.compl '' S) = complOrderIso L '' S := by
-        ext x; simp only [Set.mem_preimage, Set.mem_image, complOrderIso_apply]
-        exact ⟨fun ⟨a, ha, h⟩ ↦ ⟨a, ha, by rw [h]; rfl⟩,
-          fun ⟨a, ha, h⟩ ↦ ⟨a, ha, by rw [← h]; rfl⟩⟩
-      rw [complOrderIso_apply, ← heq]
+      rw [← preimage_ofDual_compl_image S]
       exact ⟨IsGLB.dual, fun h ↦ ⟨fun _ hx ↦ h.1 hx, fun _ hu ↦ h.2 hu⟩⟩)
     ((complOrderIso L).isLUB_image' (s := S) (x := s))
 
@@ -132,7 +129,7 @@ theorem isGLB_pair_compl (a : L) : IsGLB {a, aᶜ} ⊥ := by
   exact isLUB_compl_image_iff_isGLB.1 (by simpa only [himg, compl_bot_eq] using h)
 
 /-- Two elements `a` and `b` of an orthocomplemented poset are **orthogonal** when `a ≤ bᶜ`. -/
-@[expose] def IsOrtho (a b : L) : Prop :=
+def IsOrtho (a b : L) : Prop :=
   a ≤ bᶜ
 
 theorem isOrtho_def : IsOrtho a b ↔ a ≤ bᶜ :=
@@ -187,95 +184,23 @@ theorem IsOrtho.mono {a' b' : L} (h : IsOrtho a b) (ha : a' ≤ a) (hb : b' ≤ 
     IsOrtho a' b' :=
   ha.trans (h.trans (OrthocomplementedPoset.compl_anti hb))
 
-theorem isOrtho_of_isLUB_left {S : Set L} {s b : L} (hs : IsLUB S s)
+theorem _root_.IsLUB.isOrtho_left {S : Set L} {s b : L} (hs : IsLUB S s)
     (h : ∀ a ∈ S, IsOrtho a b) : IsOrtho s b :=
   hs.2 h
 
-theorem isOrtho_of_isLUB_right {T : Set L} {a t : L} (ht : IsLUB T t)
+theorem _root_.IsLUB.isOrtho_right {T : Set L} {a t : L} (ht : IsLUB T t)
     (h : ∀ b ∈ T, IsOrtho a b) : IsOrtho a t :=
-  (isOrtho_of_isLUB_left ht fun b hb ↦ (h b hb).symm).symm
+  (ht.isOrtho_left fun b hb ↦ (h b hb).symm).symm
 
-theorem isOrtho_of_isLUB_isLUB {S T : Set L} {s t : L} (hs : IsLUB S s) (ht : IsLUB T t)
+theorem _root_.IsLUB.isOrtho_of_isLUB {S T : Set L} {s t : L} (hs : IsLUB S s) (ht : IsLUB T t)
     (h : ∀ a ∈ S, ∀ b ∈ T, IsOrtho a b) : IsOrtho s t :=
-  isOrtho_of_isLUB_left hs fun a ha ↦ isOrtho_of_isLUB_right ht fun b hb ↦ h a ha b hb
+  hs.isOrtho_left fun a ha ↦ ht.isOrtho_right fun b hb ↦ h a ha b hb
 
-end OrthocomplementedPoset
-
-section PairSeq
-
-/-- A two-element sequence `a, b` padded by `c` from index `2` onwards. -/
-@[expose] def pairSeq {α : Type*} (a b c : α) : ℕ → α
-  | 0 => a
-  | 1 => b
-  | _ + 2 => c
-
-@[simp]
-theorem pairSeq_zero {α : Type*} (a b c : α) : pairSeq a b c 0 = a :=
-  (rfl)
-
-@[simp]
-theorem pairSeq_one {α : Type*} (a b c : α) : pairSeq a b c 1 = b :=
-  (rfl)
-
-@[simp]
-theorem pairSeq_succ_succ {α : Type*} (a b c : α) (n : ℕ) : pairSeq a b c (n + 2) = c :=
-  (rfl)
-
-theorem range_pairSeq {α : Type*} (a b c : α) : Set.range (pairSeq a b c) = {a, b, c} := by
-  ext x
-  simp only [Set.mem_range, Set.mem_insert_iff, Set.mem_singleton_iff]
-  constructor
-  · rintro ⟨n, rfl⟩
-    match n with
-    | 0 => exact .inl rfl
-    | 1 => exact .inr (.inl rfl)
-    | _ + 2 => exact .inr (.inr rfl)
-  · rintro (rfl | rfl | rfl)
-    · exact ⟨0, rfl⟩
-    · exact ⟨1, rfl⟩
-    · exact ⟨2, rfl⟩
-
-theorem forall_pairSeq_iff {α : Type*} {P : α → Prop} {a b c : α} :
-    (∀ n, P (pairSeq a b c n)) ↔ P a ∧ P b ∧ P c := by
-  constructor
-  · intro h
-    exact ⟨h 0, h 1, h 2⟩
-  · rintro ⟨ha, hb, hc⟩ (_ | _ | _)
-    · exact ha
-    · exact hb
-    · exact hc
-
-theorem pairwise_pairSeq {α : Type*} {r : α → α → Prop} {a b c : α}
-    (hr : ∀ {x y}, r x y → r y x)
-    (hab : r a b) (hac : r a c) (hbc : r b c) (hcc : r c c) :
-    Pairwise (Function.onFun r (pairSeq a b c)) := by
-  intro i j hij
-  match i, j with
-  | 0, 0 | 1, 1 => exact absurd rfl hij
-  | 0, 1 => exact hab
-  | 1, 0 => exact hr hab
-  | 0, _ + 2 => exact hac
-  | _ + 2, 0 => exact hr hac
-  | 1, _ + 2 => exact hbc
-  | _ + 2, 1 => exact hr hbc
-  | _ + 2, _ + 2 => exact hcc
-
-theorem isLUB_range_pairSeq_bot_iff {α : Type*} [Preorder α] [OrderBot α] {a b u : α} :
-    IsLUB (Set.range (pairSeq a b ⊥)) u ↔ IsLUB {a, b} u := by
-  rw [range_pairSeq]
-  have hub : upperBounds ({a, b, ⊥} : Set α) = upperBounds ({a, b} : Set α) := by
-    ext x
-    simp only [upperBounds, Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
-    exact ⟨fun h y hy ↦ h (hy.elim .inl fun h' ↦ .inr (.inl h')),
-      fun h y hy ↦ hy.elim (fun h' ↦ h (.inl h')) fun h' ↦
-        h'.elim (fun h'' ↦ h (.inr h'')) fun h'' ↦ h'' ▸ bot_le⟩
-  simp only [IsLUB, IsLeast, hub]
-
-theorem pairwise_isOrtho_pairSeq_bot {L : Type*} [OrthocomplementedPoset L] {a b : L}
-    (hab : IsOrtho a b) : Pairwise (Function.onFun IsOrtho (pairSeq a b ⊥)) :=
+theorem pairwise_isOrtho_pairSeq_bot (hab : IsOrtho a b) :
+    Pairwise (Function.onFun IsOrtho (pairSeq a b ⊥)) :=
   pairwise_pairSeq (fun h ↦ h.symm) hab (isOrtho_bot a) (isOrtho_bot b) (bot_isOrtho ⊥)
 
-end PairSeq
+end OrthocomplementedPoset
 
 /-- An **orthomodular poset**: an orthocomplemented poset in which orthogonal pairs have least
 upper bounds and the orthomodular law holds in its difference-free form
@@ -392,9 +317,8 @@ theorem le_orthoSup (q : ℕ → L) (hq : Pairwise (Function.onFun IsOrtho q)) (
 
 theorem orthoSup_le_iff {q : ℕ → L} (hq : Pairwise (Function.onFun IsOrtho q)) {u : L} :
     orthoSup q hq ≤ u ↔ ∀ n, q n ≤ u := by
-  constructor
-  · exact fun h n ↦ (le_orthoSup q hq n).trans h
-  · exact fun h ↦ (isLUB_orthoSup q hq).2 (by rintro _ ⟨n, rfl⟩; exact h n)
+  rw [isLUB_le_iff (isLUB_orthoSup q hq), mem_upperBounds]
+  exact Set.forall_mem_range
 
 /-- The least upper bound of two orthogonal elements in an orthomodular poset. -/
 noncomputable def orthoJoin {L : Type*} [OrthomodularPoset L] {a b : L} (h : IsOrtho a b) : L :=
@@ -427,22 +351,18 @@ theorem orthoJoin_compl_right {L : Type*} [OrthomodularPoset L] (a : L) :
     orthoJoin (isOrtho_compl_right a) = ⊤ :=
   orthoJoin_eq_of_isLUB _ (OrthocomplementedPoset.isLUB_pair_compl a)
 
-/-- Restrict a sequence in a σ-orthomodular poset to an index set `I`, filling other entries
-with `⊥`. -/
-noncomputable def restrictOrthoSeq (r : ℕ → L) (I : Set ℕ) : ℕ → L :=
+private noncomputable def restrictOrthoSeq {L : Type*} [Bot L] (r : ℕ → L) (I : Set ℕ) :
+    ℕ → L :=
   letI := Classical.propDecidable
-  fun k ↦ if k ∈ I then r k else ⊥
+  I.piecewise r (fun _ ↦ ⊥)
 
-theorem pairwise_isOrtho_restrictOrthoSeq {r : ℕ → L} (hr : Pairwise (Function.onFun IsOrtho r))
-    (I : Set ℕ) : Pairwise (Function.onFun IsOrtho (restrictOrthoSeq r I)) := by
+private theorem pairwise_isOrtho_restrictOrthoSeq {L : Type*} [OrthocomplementedPoset L]
+    {r : ℕ → L} (hr : Pairwise (Function.onFun IsOrtho r)) (I : Set ℕ) :
+    Pairwise (Function.onFun IsOrtho (restrictOrthoSeq r I)) := by
   classical
-  intro i j hij
-  dsimp [restrictOrthoSeq, Function.onFun]
-  split_ifs
-  · exact hr hij
-  · exact isOrtho_bot _
-  · exact bot_isOrtho _
-  · exact bot_isOrtho _
+  have hle : restrictOrthoSeq r I ≤ r :=
+    Set.piecewise_le (fun _ _ ↦ le_rfl) (fun _ _ ↦ bot_le)
+  exact fun i j hij ↦ (hr hij).mono (hle i) (hle j)
 
 /-- The subjoin of a pairwise orthogonal sequence `r` over a subset `I : Set ℕ`. -/
 noncomputable def subjoin (r : ℕ → L) (hr : Pairwise (Function.onFun IsOrtho r))
@@ -456,23 +376,18 @@ theorem subjoin_le_iff (r : ℕ → L) (hr : Pairwise (Function.onFun IsOrtho r)
   rw [subjoin, orthoSup_le_iff]
   constructor
   · intro h k hk
-    simpa [restrictOrthoSeq, hk] using h k
-  · intro h k
-    dsimp [restrictOrthoSeq]
-    split_ifs with hk
-    · exact h k hk
-    · exact bot_le
+    simpa only [restrictOrthoSeq, Set.piecewise_eq_of_mem I r (fun _ ↦ ⊥) hk] using h k
+  · intro h
+    exact Set.piecewise_le h (fun _ _ ↦ bot_le)
 
 theorem le_subjoin_of_mem (r : ℕ → L) (hr : Pairwise (Function.onFun IsOrtho r))
     {I : Set ℕ} {k : ℕ} (hk : k ∈ I) : r k ≤ subjoin r hr I :=
   (subjoin_le_iff r hr I).1 le_rfl k hk
 
 theorem isLUB_subjoin (r : ℕ → L) (hr : Pairwise (Function.onFun IsOrtho r)) (I : Set ℕ) :
-    IsLUB (r '' I ∪ {⊥}) (subjoin r hr I) := by
-  refine ⟨?_, fun u hu ↦ (subjoin_le_iff r hr I).2 fun k hk ↦ hu (.inl ⟨k, hk, rfl⟩)⟩
-  rintro x (⟨k, hk, rfl⟩ | rfl)
-  · exact le_subjoin_of_mem r hr hk
-  · exact bot_le
+    IsLUB (r '' I) (subjoin r hr I) :=
+  ⟨by rintro _ ⟨k, hk, rfl⟩; exact le_subjoin_of_mem r hr hk,
+    fun _ hu ↦ (subjoin_le_iff r hr I).2 fun k hk ↦ hu ⟨k, hk, rfl⟩⟩
 
 @[simp]
 theorem subjoin_empty (r : ℕ → L) (hr : Pairwise (Function.onFun IsOrtho r)) :
@@ -488,28 +403,19 @@ theorem subjoin_singleton (r : ℕ → L) (hr : Pairwise (Function.onFun IsOrtho
 
 theorem isLUB_subjoin_univ (r : ℕ → L) (hr : Pairwise (Function.onFun IsOrtho r)) :
     IsLUB (Set.range r) (subjoin r hr Set.univ) := by
-  refine ⟨by rintro _ ⟨k, rfl⟩; exact le_subjoin_of_mem r hr (Set.mem_univ k),
-    fun u hu ↦ (subjoin_le_iff r hr Set.univ).2 fun k _ ↦ hu ⟨k, rfl⟩⟩
+  simpa only [Set.image_univ] using isLUB_subjoin r hr Set.univ
 
 theorem isOrtho_subjoin_of_disjoint (r : ℕ → L) (hr : Pairwise (Function.onFun IsOrtho r))
     {I J : Set ℕ} (hIJ : Disjoint I J) :
     IsOrtho (subjoin r hr I) (subjoin r hr J) :=
-  isOrtho_of_isLUB_isLUB (isLUB_subjoin r hr I) (isLUB_subjoin r hr J) fun a ha b hb ↦ by
-    rcases ha with ⟨i, hi, rfl⟩ | rfl
-    · rcases hb with ⟨j, hj, rfl⟩ | rfl
-      · exact hr fun h ↦ Set.disjoint_left.1 hIJ hi (h ▸ hj)
-      · exact isOrtho_bot _
-    · exact bot_isOrtho _
+  (isLUB_subjoin r hr I).isOrtho_of_isLUB (isLUB_subjoin r hr J) fun _ ⟨_, hi, hia⟩ _ ⟨_, hj, hjb⟩ ↦
+    hia ▸ hjb ▸ hr fun h ↦ Set.disjoint_left.1 hIJ hi (h ▸ hj)
 
-theorem isLUB_subjoin_iUnion (r : ℕ → L) (hr : Pairwise (Function.onFun IsOrtho r))
-    (E : ℕ → Set ℕ) :
-    IsLUB (Set.range fun n ↦ subjoin r hr (E n)) (subjoin r hr (⋃ n, E n)) := by
-  refine ⟨?_, fun u hu ↦ (subjoin_le_iff r hr _).2 fun k hk ↦ ?_⟩
-  · rintro _ ⟨n, rfl⟩
-    exact (subjoin_le_iff r hr (E n)).2 fun k hk ↦
-      le_subjoin_of_mem r hr (Set.mem_iUnion.2 ⟨n, hk⟩)
-  · obtain ⟨n, hn⟩ := Set.mem_iUnion.1 hk
-    exact (le_subjoin_of_mem r hr hn).trans (hu ⟨n, rfl⟩)
+theorem isLUB_subjoin_iUnion {ι : Type*} (r : ℕ → L) (hr : Pairwise (Function.onFun IsOrtho r))
+    (E : ι → Set ℕ) :
+    IsLUB (Set.range fun i ↦ subjoin r hr (E i)) (subjoin r hr (⋃ i, E i)) := by
+  rw [isLUB_iUnion_iff_of_isLUB (fun i ↦ isLUB_subjoin r hr (E i)), ← Set.image_iUnion]
+  exact isLUB_subjoin r hr (⋃ i, E i)
 
 end SigmaOrthomodularPoset
 

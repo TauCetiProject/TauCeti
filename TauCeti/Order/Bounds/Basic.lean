@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Order.Bounds.Basic
 public import Mathlib.Order.Directed
+public import TauCeti.Data.Nat.PairSeq
 
 /-!
 # Tail bounds of monotone and antitone families
@@ -22,6 +23,8 @@ the least upper bound of any tail (`TauCeti.isLUB_monotone_tail_iff`).
   coincides with that over any tail `r ≥ s` (`r₀ ≤ s`).
 * `TauCeti.isLUB_monotone_tail_iff`: the least upper bound of a monotone family over `r ≥ r₀`
   coincides with that over any tail `r ≥ s` (`r₀ ≤ s`).
+* `TauCeti.isLUB_range_pairSeq_bot_iff`: a sequence `pairSeq a b ⊥` has the same least upper
+  bounds as `{a, b}`.
 -/
 
 public section
@@ -58,5 +61,13 @@ theorem isLUB_monotone_tail_iff {ι α : Type*} [Preorder ι] [IsDirectedOrder �
       IsLUB (Set.range fun r : {r : ι // s ≤ r} ↦ f r.val (hs.trans r.property)) a :=
   isGLB_antitone_tail_iff (α := αᵒᵈ) hs (fun r hr ↦ OrderDual.toDual (f r hr))
     (fun hr hrr' ↦ (hf hr hrr').dual) (OrderDual.toDual a)
+
+/-- Padding a pair `{a, b}` by `⊥` via `pairSeq a b ⊥` preserves least upper bounds. -/
+theorem isLUB_range_pairSeq_bot_iff {α : Type*} [Preorder α] [OrderBot α] {a b u : α} :
+    IsLUB (Set.range (pairSeq a b ⊥)) u ↔ IsLUB {a, b} u := by
+  rw [range_pairSeq]
+  refine isLUB_congr ?_
+  ext x
+  simp [upperBounds_insert, upperBounds_singleton]
 
 end TauCeti

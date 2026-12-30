@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.Real
+import Mathlib.Dynamics.Ergodic.Conservative
 import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
@@ -351,123 +352,35 @@ theorem sqrtSymmetrization_map_sq (μ : Measure ℝ) (hμ : μ.map (fun x ↦ -x
     (map_sq_sqrtSymmetrization _ ?_)
   exact (ae_map_iff (by fun_prop) measurableSet_Ici).2 (.of_forall fun x ↦ sq_nonneg x)
 
-private theorem measure_Iio_zero_eq_zero_of_map_sq_eq {μ : Measure ℝ}
-    (hsq : μ.map (fun x : ℝ ↦ x ^ 2) = μ) : μ (Iio 0) = 0 := by
-  have hpre : (fun x : ℝ ↦ x ^ 2) ⁻¹' Iio 0 = ∅ := by
-    ext x
-    simp [not_lt.2 (sq_nonneg x)]
-  rw [← hsq, Measure.map_apply (by fun_prop) measurableSet_Iio, hpre, measure_empty]
-
-private theorem ae_nonneg_of_map_sq_eq {μ : Measure ℝ}
-    (hsq : μ.map (fun x : ℝ ↦ x ^ 2) = μ) : ∀ᵐ x ∂μ, 0 ≤ x :=
-  (measure_eq_zero_iff_ae_notMem.1 (measure_Iio_zero_eq_zero_of_map_sq_eq hsq)).mono
-    fun _ hx ↦ not_lt.1 hx
-
-private theorem measure_Ioc_sq_eq_of_map_sq_eq {μ : Measure ℝ}
-    (hsq : μ.map (fun x : ℝ ↦ x ^ 2) = μ) {r : ℝ} (hr : 0 < r) :
-    μ (Ioc 0 (r ^ 2)) = μ (Ioc 0 r) := by
-  calc μ (Ioc 0 (r ^ 2))
-      = (μ.map fun x : ℝ ↦ x ^ 2) (Ioc 0 (r ^ 2)) := by rw [hsq]
-    _ = μ ((fun x : ℝ ↦ x ^ 2) ⁻¹' Ioc 0 (r ^ 2)) :=
-        Measure.map_apply (by fun_prop) measurableSet_Ioc
-    _ = μ (Ioc 0 r) := by
-        refine measure_congr ?_
-        filter_upwards [ae_nonneg_of_map_sq_eq hsq] with x hx
-        simp only [mem_preimage, mem_Ioc, sq_pos_iff, sq_le_sq₀ hx hr.le]
-        exact ⟨fun ⟨h0, hle⟩ ↦ ⟨hx.lt_of_ne' h0, hle⟩,
-          fun ⟨h0, hle⟩ ↦ ⟨h0.ne', hle⟩⟩
-
-private theorem measure_Ioc_eq_zero_of_map_sq_eq {μ : Measure ℝ} [IsFiniteMeasure μ]
-    (hsq : μ.map (fun x : ℝ ↦ x ^ 2) = μ) {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) :
-    μ (Ioc 0 r) = 0 := by
-  have hiter : ∀ n : ℕ, μ (Ioc 0 (r ^ (2 ^ n))) = μ (Ioc 0 r) := by
-    intro n
-    induction n with
-    | zero => simp
-    | succ n ih => rw [pow_succ, pow_mul, measure_Ioc_sq_eq_of_map_sq_eq hsq (pow_pos hr0 _), ih]
-  have hanti : Antitone fun n : ℕ ↦ Ioc (0 : ℝ) (r ^ (2 ^ n)) := fun m n hmn ↦
-    Ioc_subset_Ioc_right (pow_le_pow_of_le_one hr0.le hr1.le (Nat.pow_le_pow_right two_pos hmn))
-  have hinter : ⋂ n : ℕ, Ioc (0 : ℝ) (r ^ (2 ^ n)) = ∅ := by
-    ext x
-    simp only [mem_iInter, mem_Ioc, mem_empty_iff_false, iff_false, not_forall, not_and, not_le]
-    by_cases hpos : 0 < x
-    · have htend : Filter.Tendsto (fun n : ℕ ↦ r ^ n) Filter.atTop (nhds 0) :=
-        tendsto_pow_atTop_nhds_zero_of_lt_one hr0.le hr1
-      obtain ⟨n, hn⟩ := (htend.eventually (gt_mem_nhds hpos)).exists
-      exact ⟨n, fun _ ↦ (pow_le_pow_of_le_one hr0.le hr1.le Nat.lt_two_pow_self.le).trans_lt hn⟩
-    · exact ⟨0, fun h ↦ absurd h hpos⟩
-  have hlim := MeasureTheory.tendsto_measure_iInter_atTop
-    (fun n ↦ measurableSet_Ioc.nullMeasurableSet) hanti ⟨0, measure_ne_top μ _⟩
-  simp only [Function.comp_def, hiter, hinter, measure_empty] at hlim
-  exact tendsto_nhds_unique tendsto_const_nhds hlim
-
-private theorem measure_Ioo_zero_one_eq_zero_of_map_sq_eq {μ : Measure ℝ} [IsFiniteMeasure μ]
-    (hsq : μ.map (fun x : ℝ ↦ x ^ 2) = μ) : μ (Ioo 0 1) = 0 :=
-  measure_null_of_locally_null (Ioo 0 1) fun _ hx ↦ by
-    obtain ⟨r, hxr, hr1⟩ := exists_between hx.2
-    exact ⟨Ioc 0 r, mem_nhdsWithin_of_mem_nhds (Ioc_mem_nhds hx.1 hxr),
-      measure_Ioc_eq_zero_of_map_sq_eq hsq (hx.1.trans hxr) hr1⟩
-
-private theorem measure_Ioi_sq_eq_of_map_sq_eq {μ : Measure ℝ}
-    (hsq : μ.map (fun x : ℝ ↦ x ^ 2) = μ) {r : ℝ} (hr : 0 < r) :
-    μ (Ioi (r ^ 2)) = μ (Ioi r) := by
-  calc μ (Ioi (r ^ 2))
-      = (μ.map fun x : ℝ ↦ x ^ 2) (Ioi (r ^ 2)) := by rw [hsq]
-    _ = μ ((fun x : ℝ ↦ x ^ 2) ⁻¹' Ioi (r ^ 2)) :=
-        Measure.map_apply (by fun_prop) measurableSet_Ioi
-    _ = μ (Ioi r) := by
-        refine measure_congr ?_
-        filter_upwards [ae_nonneg_of_map_sq_eq hsq] with x hx
-        simp only [mem_preimage, mem_Ioi, sq_lt_sq₀ hr.le hx]
-
-private theorem measure_Ioi_eq_zero_of_map_sq_eq {μ : Measure ℝ} [IsFiniteMeasure μ]
-    (hsq : μ.map (fun x : ℝ ↦ x ^ 2) = μ) {r : ℝ} (hr1 : 1 < r) :
-    μ (Ioi r) = 0 := by
-  have hr0 : 0 < r := zero_lt_one.trans hr1
-  have hiter : ∀ n : ℕ, μ (Ioi (r ^ (2 ^ n))) = μ (Ioi r) := by
-    intro n
-    induction n with
-    | zero => simp
-    | succ n ih => rw [pow_succ, pow_mul, measure_Ioi_sq_eq_of_map_sq_eq hsq (pow_pos hr0 _), ih]
-  have hanti : Antitone fun n : ℕ ↦ Ioi (r ^ (2 ^ n)) := fun m n hmn ↦
-    Ioi_subset_Ioi (pow_le_pow_right₀ hr1.le (Nat.pow_le_pow_right two_pos hmn))
-  have hinter : ⋂ n : ℕ, Ioi (r ^ (2 ^ n)) = ∅ := by
-    ext x
-    simp only [mem_iInter, mem_Ioi, mem_empty_iff_false, iff_false, not_forall, not_lt]
-    obtain ⟨n, hn⟩ := ((tendsto_pow_atTop_atTop_of_one_lt hr1).eventually_ge_atTop x).exists
-    exact ⟨n, hn.trans (pow_le_pow_right₀ hr1.le Nat.lt_two_pow_self.le)⟩
-  have hlim := MeasureTheory.tendsto_measure_iInter_atTop
-    (fun n ↦ measurableSet_Ioi.nullMeasurableSet) hanti ⟨0, measure_ne_top μ _⟩
-  simp only [Function.comp_def, hiter, hinter, measure_empty] at hlim
-  exact tendsto_nhds_unique tendsto_const_nhds hlim
-
-private theorem measure_Ioi_one_eq_zero_of_map_sq_eq {μ : Measure ℝ} [IsFiniteMeasure μ]
-    (hsq : μ.map (fun x : ℝ ↦ x ^ 2) = μ) : μ (Ioi 1) = 0 :=
-  measure_null_of_locally_null (Ioi 1) fun _ hx ↦ by
-    obtain ⟨r, hr1, hrx⟩ := exists_between hx
-    exact ⟨Ioi r, mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds hrx),
-      measure_Ioi_eq_zero_of_map_sq_eq hsq hr1⟩
-
 /-- A finite measure on `ℝ` is invariant under squaring if and only if the complement of `{0, 1}`
 is null. -/
 theorem map_sq_eq_self_iff_compl_pair_zero_one {μ : Measure ℝ} [IsFiniteMeasure μ] :
     μ.map (fun x : ℝ ↦ x ^ 2) = μ ↔ μ ({0, 1}ᶜ) = 0 := by
   constructor
   · intro hsq
-    have hsub : ({0, 1}ᶜ : Set ℝ) ⊆ Iio 0 ∪ Ioo 0 1 ∪ Ioi 1 := by
-      intro x hx
-      simp only [mem_compl_iff, mem_insert_iff, mem_singleton_iff, not_or] at hx
-      rcases lt_trichotomy x 0 with h0 | rfl | h0
-      · exact .inl (.inl h0)
-      · exact absurd rfl hx.1
-      · rcases lt_trichotomy x 1 with h1 | rfl | h1
-        · exact .inl (.inr ⟨h0, h1⟩)
-        · exact absurd rfl hx.2
-        · exact .inr h1
-    refine measure_mono_null hsub (measure_union_null (measure_union_null ?_ ?_) ?_)
-    · exact measure_Iio_zero_eq_zero_of_map_sq_eq hsq
-    · exact measure_Ioo_zero_one_eq_zero_of_map_sq_eq hsq
-    · exact measure_Ioi_one_eq_zero_of_map_sq_eq hsq
+    have hmp : MeasurePreserving (fun x : ℝ ↦ x ^ 2) μ μ := ⟨by fun_prop, hsq⟩
+    have hnn : ∀ᵐ x ∂μ, 0 ≤ x := by
+      rw [← hsq]
+      exact (ae_map_iff (by fun_prop) measurableSet_Ici).2 (.of_forall fun x ↦ sq_nonneg x)
+    refine measure_eq_zero_iff_ae_notMem.2 ?_
+    filter_upwards [hnn, hmp.conservative.ae_frequently_mem_of_mem_nhds] with x hx hrec
+    simp only [mem_compl_iff, mem_insert_iff, mem_singleton_iff, not_not]
+    rcases hx.eq_or_lt with rfl | hpos
+    · exact .inl rfl
+    · rcases lt_trichotomy x 1 with hlt | rfl | hgt
+      · exfalso
+        obtain ⟨n, hn1, hxn⟩ :=
+          Filter.frequently_atTop.1 (hrec (Ioi (x ^ 2)) (Ioi_mem_nhds (by nlinarith))) 1
+        rw [mem_Ioi, congrFun (pow_iterate 2 n) x] at hxn
+        have h2 : 2 ≤ 2 ^ n := by simpa using Nat.pow_le_pow_right two_pos hn1
+        exact hxn.not_ge (pow_le_pow_of_le_one hpos.le hlt.le h2)
+      · exact .inr rfl
+      · exfalso
+        obtain ⟨n, hn1, hxn⟩ :=
+          Filter.frequently_atTop.1 (hrec (Iio (x ^ 2)) (Iio_mem_nhds (by nlinarith))) 1
+        rw [mem_Iio, congrFun (pow_iterate 2 n) x] at hxn
+        have h2 : 2 ≤ 2 ^ n := by simpa using Nat.pow_le_pow_right two_pos hn1
+        exact hxn.not_ge (pow_le_pow_right₀ hgt.le h2)
   · intro hnull
     have hae : (fun x : ℝ ↦ x ^ 2) =ᵐ[μ] id := by
       filter_upwards [measure_eq_zero_iff_ae_notMem.1 hnull] with x hx
