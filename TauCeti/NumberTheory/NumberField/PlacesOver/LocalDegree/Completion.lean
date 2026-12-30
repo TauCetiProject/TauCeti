@@ -12,10 +12,14 @@ import TauCeti.RingTheory.DedekindDomain.AdicValuation.LocalDegree
 /-!
 # Local degree and the degree of a completion
 
-`AbsoluteValue.Place.localDegree_eq_ofNat_finrank_padic` identifies the local degree of a
-number field at a finite place above `p` with the dimension of its completion over ℚₚ.
-The comparison uses `IsDedekindDomain.HeightOneSpectrum.finrank_padic_eq_finrank_adicCompletion`
-and `IsDedekindDomain.HeightOneSpectrum.finrank_adicCompletion`.
+For a finite place `v` of a number field `K` above `p`,
+`AbsoluteValue.Place.localDegree_eq_ofNat_finrank_padic` identifies the supernatural local
+degree at `v` with the local field degree `[K_v : ℚ_p]`.
+
+This degree is unchanged if we take the completion of `ℚ` at `(p)` as the base field
+(`IsDedekindDomain.HeightOneSpectrum.finrank_padic_eq_finrank_adicCompletion`) and equals the
+product of the ramification index and the residue degree
+(`IsDedekindDomain.HeightOneSpectrum.finrank_adicCompletion`).
 -/
 
 public section

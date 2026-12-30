@@ -192,9 +192,7 @@ theorem isNonarchimedean_iff (w : Place L) :
     rw [hp, isNonarchimedean_iff_forall_natCast_le_one]
     exact fun n ↦ by exact_mod_cast Rat.AbsoluteValue.padic_le_one p n
 
-/-- A finite place lies over a unique rational prime. This uses the same Ostrowski
-uniqueness theorem (`Rat.AbsoluteValue.equiv_padic_of_bounded`) as
-`Rat.AbsoluteValue.IsStandard.eq_of_isEquiv`. -/
+/-- A finite place lies over a unique rational prime. -/
 theorem existsUnique_under_eq_padic (w : Place L) (hw : IsNonarchimedean w.val) :
     ∃! p : Nat.Primes, w.val.under ℚ = Rat.AbsoluteValue.padic p := by
   obtain ⟨p, hp, h⟩ := w.isNonarchimedean_iff.mp hw

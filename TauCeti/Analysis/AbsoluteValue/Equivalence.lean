@@ -153,8 +153,9 @@ theorem _root_.Rat.AbsoluteValue.IsStandard.isNontrivial {a : AbsoluteValue ℚ 
     rw [Rat.AbsoluteValue.padic_eq_padicNorm]
     exact_mod_cast padicNorm.padicNorm_p_lt_one_of_prime.ne
 
-/-- Equivalent p-adic absolute values on `ℚ` have the same prime, by Ostrowski's
-uniqueness theorem `Rat.AbsoluteValue.equiv_padic_of_bounded`. -/
+-- This is the Ostrowski uniqueness argument from `Rat.AbsoluteValue.IsStandard.eq_of_isEquiv`,
+-- based on Mathlib's `Rat.AbsoluteValue.equiv_padic_of_bounded`.
+/-- Equivalent p-adic absolute values on `ℚ` have the same prime. -/
 theorem _root_.Rat.AbsoluteValue.eq_of_padic_isEquiv_padic {p q : ℕ} [Fact p.Prime]
     [Fact q.Prime] (h : (Rat.AbsoluteValue.padic p).IsEquiv (Rat.AbsoluteValue.padic q)) :
     p = q :=
