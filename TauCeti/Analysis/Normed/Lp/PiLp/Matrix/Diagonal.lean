@@ -13,7 +13,7 @@ public import TauCeti.Analysis.Normed.Lp.PiLp.Matrix.CLM
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Analysis.Normed.Lp.PiLp.ExponentComparison
 import TauCeti.Analysis.Normed.Lp.PiLp.Holder
-import TauCeti.Analysis.Normed.Lp.PiLp.PowerWeight
+import TauCeti.Analysis.SpecialFunctions.Pow.Real.WeightedProduct
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.LinearAlgebra.Dimension.LinearMap
 
@@ -29,9 +29,8 @@ the two exponents.
   (`TauCeti.norm_matrixCLM_diagonal_le`). Over `ℝ` or `ℂ` this is an equality
   (`TauCeti.norm_matrixCLM_diagonal`): for `r < ∞` it is attained at `x = (|σᵢ|^(r/q))ᵢ`. The
   estimate behind this, for the vectors `(|σᵢ|^(r/q) eᵢ)ᵢ` with `|eᵢ| ≤ 1`, is
-  `TauCeti.rpow_sum_le_of_norm_matrixCLM_diagonal_le`. It rests on the norms of these vectors and
-  of their images (`PiLp.norm_toLp_weight_mul_le` and `PiLp.norm_toLp_mul_weight_mul` in
-  `TauCeti/Analysis/Normed/Lp/PiLp/PowerWeight.lean`).
+  `TauCeti.rpow_sum_le_of_norm_matrixCLM_diagonal_le`. The images of
+  these vectors have the norms given by `TauCeti.norm_matrixCLM_diagonal_weight_mul`.
 * If `q ≤ p`, then `‖D_σ‖ = max |σᵢ|` (`TauCeti.norm_matrixCLM_diagonal_of_le`).
 -/
 
@@ -101,6 +100,27 @@ section RCLike
 
 variable {𝕜 ι : Type*} [Fintype ι] {p q : ℝ≥0∞} [RCLike 𝕜] [DecidableEq ι]
 
+/-- The norm of the image under `D_σ : ℓ^q → ℓ^p` of the vector `(|σᵢ|^(r/q) eᵢ)ᵢ`, for
+`1/p = 1/r + 1/q`. -/
+theorem norm_matrixCLM_diagonal_weight_mul {r : ℝ≥0∞} (hR : 0 < r.toReal)
+    (hinv : p.toReal⁻¹ = r.toReal⁻¹ + q.toReal⁻¹) (σ e : ι → 𝕜) :
+    ‖matrixCLM q p (Matrix.diagonal σ)
+        (toLp q fun i ↦ ((‖σ i‖ ^ (r.toReal * q.toReal⁻¹) : ℝ) : 𝕜) * e i)‖ =
+      (∑ i, ‖σ i‖ ^ r.toReal * ‖e i‖ ^ p.toReal) ^ p.toReal⁻¹ := by
+  have hP : 0 < p.toReal := by
+    rw [← inv_pos, hinv]
+    exact add_pos_of_pos_of_nonneg (inv_pos.2 hR) (by positivity)
+  have hD : matrixCLM q p (Matrix.diagonal σ)
+      (toLp q fun i ↦ ((‖σ i‖ ^ (r.toReal * q.toReal⁻¹) : ℝ) : 𝕜) * e i) =
+      toLp p fun i ↦ σ i * (((‖σ i‖ ^ (r.toReal * q.toReal⁻¹) : ℝ) : 𝕜) * e i) :=
+    matrixCLM_diagonal_apply _ _
+  rw [hD, PiLp.norm_eq_sum hP, one_div]
+  congr 1
+  refine sum_congr rfl fun i _ ↦ ?_
+  rw [norm_mul, norm_mul, RCLike.norm_ofReal, abs_of_nonneg (by positivity)]
+  exact Real.mul_rpow_mul_rpow_of_inv_eq_add (P := p.toReal) hR hinv
+    (by positivity) (norm_nonneg _) (norm_nonneg _)
+
 /-- The test vector for lower bounds on the norm of a diagonal operator from `ℓ^q` to `ℓ^p`, for
 `1/p = 1/r + 1/q` with `p > 0` and `r < ∞`. If `|eᵢ| ≤ 1` for all `i` and `D_σ` stretches the vector
 `(|σᵢ|^(r/q) eᵢ)ᵢ` by a factor of at most `c`, then `(∑ᵢ |σᵢ|^r |eᵢ|^p)^(1/r) ≤ c`. -/
@@ -114,12 +134,23 @@ theorem rpow_sum_le_of_norm_matrixCLM_diagonal_le {r : ℝ≥0∞} [r.HolderTrip
   have hP : 0 < p.toReal := ENNReal.toReal_pos hp (ne_top_of_le_ne_top hr hpr)
   have hR : 0 < r.toReal := hP.trans_le (ENNReal.toReal_mono hr hpr)
   have hinv := ENNReal.toReal_inv_add_inv_eq_inv hp (ENNReal.HolderTriple.inv_add_inv_eq_inv r q p)
-  have hx := PiLp.norm_toLp_weight_mul_le (r := r) hP (ENNReal.HolderTriple.le q r p) σ he
-  have hD : matrixCLM q p (Matrix.diagonal σ)
-      (toLp q fun i ↦ ((‖σ i‖ ^ (r.toReal * q.toReal⁻¹) : ℝ) : 𝕜) * e i) =
-      toLp p fun i ↦ σ i * (((‖σ i‖ ^ (r.toReal * q.toReal⁻¹) : ℝ) : 𝕜) * e i) :=
-    matrixCLM_diagonal_apply _ _
-  rw [hD, PiLp.norm_toLp_mul_weight_mul hR hinv.symm] at h
+  -- As `|eᵢ| ≤ 1` and `p ≤ q`, the `ℓ^q` norm of the test vector is at most `S ^ (1 / q)`.
+  have hx : ‖toLp q fun i ↦ ((‖σ i‖ ^ (r.toReal * q.toReal⁻¹) : ℝ) : 𝕜) * e i‖ ≤
+      (∑ i, ‖σ i‖ ^ r.toReal * ‖e i‖ ^ p.toReal) ^ q.toReal⁻¹ := by
+    rcases eq_or_ne q ∞ with hq | hq
+    · subst hq
+      simpa [PiLp.norm_eq_ciSup] using Real.iSup_le he zero_le_one
+    have hpq := ENNReal.toReal_mono hq (ENNReal.HolderTriple.le q r p)
+    have hQ : 0 < q.toReal := hP.trans_le hpq
+    rw [PiLp.norm_eq_sum hQ, one_div]
+    refine Real.rpow_le_rpow (sum_nonneg fun i _ ↦ by positivity) (sum_le_sum fun i _ ↦ ?_)
+      (by positivity)
+    rw [norm_mul, RCLike.norm_ofReal, abs_of_nonneg (by positivity),
+      Real.mul_rpow (by positivity) (norm_nonneg _), ← Real.rpow_mul (norm_nonneg _),
+      inv_mul_cancel_right₀ hQ.ne']
+    gcongr ?_ * ?_
+    exact Real.rpow_le_rpow_of_exponent_ge' (norm_nonneg _) (he i) hP.le hpq
+  rw [norm_matrixCLM_diagonal_weight_mul hR hinv.symm] at h
   set S : ℝ := ∑ i, ‖σ i‖ ^ r.toReal * ‖e i‖ ^ p.toReal
   have hS : 0 ≤ S := sum_nonneg fun i _ ↦ by positivity
   rw [one_div]

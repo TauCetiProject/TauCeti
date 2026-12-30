@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Lp.PiLp
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import TauCeti.Algebra.BigOperators.Finset.AntitoneTailSum
+import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 
 /-!
@@ -67,6 +67,15 @@ theorem norm_toLp_indicator_le_of_antitone {E : Type*} [SeminormedAddGroup E] (r
     ‖toLp r ({k : Fin m | n ≤ k}.indicator f)‖ ≤ ‖toLp r ((s : Set (Fin m))ᶜ.indicator f)‖ := by
   classical
   have hcompl : ({k | k ∈ (s : Set (Fin m))ᶜ} : Finset (Fin m)) = sᶜ := by ext; simp
+  -- At most `n` terms of a nonnegative antitone tuple have at most the sum of the first `n`.
+  have hsum {g : Fin m → ℝ} (hg : Antitone g) (hg0 : ∀ k, 0 ≤ g k) :
+      ∑ k with n ≤ k.val, g k ≤ ∑ k ∈ sᶜ, g k := by
+    have h₁ : ∑ k ∈ s, g k ≤ ∑ k with k.val < n, g k := (hg.sum_le_prefixSum s).trans
+      ((TauCeti.monotone_prefixSum (Pi.le_def.2 hg0) hs).trans_eq (TauCeti.prefixSum_def n g))
+    have h₂ : (∑ k with k.val < n, g k) + (∑ k with n ≤ k.val, g k) = ∑ k, g k := by
+      simpa only [not_lt] using
+        sum_filter_add_sum_filter_not univ (fun k : Fin m ↦ k.val < n) g
+    linarith [sum_add_sum_compl s g]
   rcases r.trichotomy with rfl | rfl | hR
   · -- For `r = 0` the norm counts the entries of nonzero length.
     have hcard (t : Set (Fin m)) [DecidablePred (· ∈ t)] : ‖toLp 0 (t.indicator f)‖ =
@@ -76,8 +85,7 @@ theorem norm_toLp_indicator_le_of_antitone {E : Type*} [SeminormedAddGroup E] (r
       refine sum_congr rfl fun k _ ↦ ?_
       by_cases hk : k ∈ t <;> by_cases h : ‖f k‖ = 0 <;> simp [hk, h]
     rw [hcard, hcard, hcompl]
-    refine Antitone.sum_filter_le_sum_compl (fun i j hij ↦ ?_)
-      (Pi.le_def.2 fun k ↦ by simp only [Pi.zero_apply]; positivity) hs
+    refine hsum (fun i j hij ↦ ?_) (fun k ↦ by positivity)
     have h0 : ‖f i‖ = 0 → ‖f j‖ = 0 := fun h ↦ le_antisymm ((hf hij).trans_eq h) (norm_nonneg _)
     by_cases h : ‖f i‖ = 0
     · simp [h, h0 h]
@@ -100,8 +108,7 @@ theorem norm_toLp_indicator_le_of_antitone {E : Type*} [SeminormedAddGroup E] (r
     · simpa [hk] using hnonneg
   · rw [norm_toLp_indicator_eq_sum hR, norm_toLp_indicator_eq_sum hR, hcompl]
     exact Real.rpow_le_rpow (sum_nonneg fun i _ ↦ by positivity)
-      (Antitone.sum_filter_le_sum_compl
-        (fun i j hij ↦ Real.rpow_le_rpow (norm_nonneg _) (hf hij) hR.le)
-        (Pi.le_def.2 fun k ↦ Real.rpow_nonneg (norm_nonneg _) _) hs) (by positivity)
+      (hsum (fun i j hij ↦ Real.rpow_le_rpow (norm_nonneg _) (hf hij) hR.le)
+        (fun k ↦ Real.rpow_nonneg (norm_nonneg _) _)) (by positivity)
 
 end PiLp
