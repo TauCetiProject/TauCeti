@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.CdIndex.MinMaxTree.Equivalence
 public import TauCeti.Combinatorics.Enumerative.CdIndex.SymmetricGroup
+import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.Combinatorics.Enumerative.Descent.Andre
 
 /-!
@@ -79,8 +80,11 @@ and `ab + ba` for `d` gives the ab-index. -/
 @[simp]
 theorem cdSubst_permCdIndex : cdSubst R (permCdIndex R n) = permAbIndex R n := by
   simp only [permCdIndex_def, map_sum, Equiv.Perm.cdSubst_prod_map_ι_cdWord_minMaxTree,
-    Equiv.Perm.sum_filter_sum_filter_minMaxEquiv_of_existsUnique
-      Equiv.Perm.existsUnique_minMaxEquiv_and_isAlternating, permAbIndex_def]
+    permAbIndex_def]
+  rw [sum_sum_filter_of_existsUnique]
+  refine fun τ _ ↦ (existsUnique_congr fun σ ↦ ?_).2 τ.existsUnique_minMaxEquiv_and_isAlternating
+  rw [mem_filter_univ, and_comm, and_congr_left_iff]
+  exact fun _ ↦ ⟨.symm, .symm⟩
 
 /-- The cd-index of the symmetric group `S_n` is homogeneous of weight `n - 1`, where `c` has weight
 `1` and `d` has weight `2`. -/
@@ -102,7 +106,7 @@ theorem basisFreeMonoid_repr_permCdIndex (w : FreeMonoid (Fin 2)) :
 a sum of `E_n` words in `c` and `d`. -/
 theorem sum_basisFreeMonoid_repr_permCdIndex :
     ((basisFreeMonoid R (Fin 2)).repr (permCdIndex R n)).sum (fun _ r ↦ r) = zigzag n := by
-  simp only [permCdIndex_def, map_sum, basisFreeMonoid_repr_prod_map_ι]
+  simp only [permCdIndex_def, map_sum, List.basisFreeMonoid_repr_prod_map_ι]
   rw [← Finsupp.sum_finsetSum_index (by simp) (by simp)]
   simp
 

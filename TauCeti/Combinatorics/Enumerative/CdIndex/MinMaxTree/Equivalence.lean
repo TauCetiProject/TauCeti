@@ -38,8 +38,6 @@ permutation, and the number of classes is the zigzag number `E_n`.
 * `Equiv.Perm.existsUnique_minMaxEquiv_and_isAlternating`,
   `Equiv.Perm.existsUnique_minMaxEquiv_and_isReverseAlternating`: each class contains exactly one
   alternating and exactly one reverse alternating permutation.
-* `Equiv.Perm.sum_filter_sum_filter_minMaxEquiv_of_existsUnique`: a sum over all permutations is a
-  sum over the classes of a system of representatives, such as the alternating permutations.
 * `Equiv.Perm.natCard_quotient_minMaxSetoid`: there are `E_n` classes.
 
 ## References
@@ -54,9 +52,7 @@ permutation, and the number of classes is the zigzag number `E_n`.
   AxiomMath/EnumerativeCombinatorics by Colin Defant (Apache-2.0), commit
   21382f1a5df31de0b713e59fd2bd0f8318cd6bfa. There a permutation with a given descent set is
   constructed position by position and its uniqueness follows by counting; here the uniqueness is
-  proved first and the existence follows by counting. The sum over the classes of a system of
-  representatives is a step in the proof of `cdSubst_sum_cdWord` in `BetaDescent.lean`, in the
-  same directory.
+  proved first and the existence follows by counting.
 -/
 
 public section
@@ -155,18 +151,6 @@ theorem existsUnique_minMaxEquiv_and_isReverseAlternating (σ : Perm (Fin n)) :
     ∃! τ : Perm (Fin n), σ.MinMaxEquiv τ ∧ IsReverseAlternating τ := by
   simpa only [isReverseAlternating_iff_descentSubset_eq] using
     σ.existsUnique_minMaxEquiv_and_descentSubset_eq_of_eq_or_eq (.inr rfl)
-
-/-- If every M-equivalence class contains exactly one permutation with the property `p`, then a sum
-over all permutations of `Fin n` is a sum over the classes of the permutations with this property.
-This applies to the alternating and to the reverse alternating permutations. -/
-theorem sum_filter_sum_filter_minMaxEquiv_of_existsUnique {M : Type*} [AddCommMonoid M]
-    {p : Perm (Fin n) → Prop} [DecidablePred p]
-    (hp : ∀ σ : Perm (Fin n), ∃! τ, σ.MinMaxEquiv τ ∧ p τ) (f : Perm (Fin n) → M) :
-    ∑ σ with p σ, ∑ τ with σ.MinMaxEquiv τ, f τ = ∑ τ, f τ := by
-  rw [sum_comm' (t' := univ) (s' := fun τ ↦ {σ | τ.MinMaxEquiv σ ∧ p σ})
-    fun σ τ ↦ by simpa [and_comm] using fun _ ↦ ⟨.symm, .symm⟩]
-  refine sum_congr rfl fun τ _ ↦ ?_
-  rw [sum_const, (Fintype.existsUnique_iff_card_one _).1 (hp τ), one_nsmul]
 
 /-- **M-equivalence classes are counted by the zigzag numbers**: there are `E_n` classes of
 permutations of `Fin n`. -/

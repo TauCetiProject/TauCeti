@@ -63,7 +63,7 @@ variable {R X : Type*} [CommSemiring R]
 
 /-- An ordered product of generators has coefficient one on its own word and zero on the others. -/
 @[simp]
-theorem basisFreeMonoid_repr_prod_map_ι (w : List X) :
+theorem _root_.List.basisFreeMonoid_repr_prod_map_ι (w : List X) :
     (basisFreeMonoid R X).repr (w.map (ι R)).prod = Finsupp.single (.ofList w) 1 := by
   rw [← (basisFreeMonoid R X).repr_self, TauCeti.basisFreeMonoid_apply, FreeMonoid.toList_ofList]
 
