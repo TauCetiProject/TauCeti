@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.Langlands.LGroup.Coefficients
 import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.LocallyConstant
 import TauCeti.Algebra.AlgebraicGroup.Representation.FiniteOrder
 import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Naturality
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.Semisimple
 import TauCeti.Algebra.Group.Hom.Powers
 import TauCeti.GroupTheory.OrderOfElement.Cauchy
 import TauCeti.GroupTheory.SemidirectProduct
@@ -56,6 +57,8 @@ the image of every `w` in `σ(W)`, by `isSemisimple_inr` and `isSemisimple_inr_i
   `G` with order nonzero in `K`, then `(g, w)` is semisimple exactly when `g` is.
 * `TauCeti.Langlands.LGroup.isSemisimple_inr_iff`: the element `(1, w)` is semisimple exactly when
   the order of the automorphism by which `w` acts is nonzero in `K`.
+* `TauCeti.Langlands.LGroup.IsSemisimple.left_eq_one_of_isUnipotentPoint`: if `w` acts trivially and
+  `g` is unipotent, then `(g, w)` is semisimple only if `g = 1`.
 * `MonoidHom.forall_isSemisimple_lGroup_iff_of_finite_image_ker`: in characteristic zero, for a
   homomorphism to the L-group that takes finitely many `G(K)`-coordinates on the elements of degree
   zero, semisimplicity of all values can be tested at one element of nonzero degree.
@@ -215,6 +218,17 @@ theorem isSemisimple_of_forall_isSemisimplePoint [NeZero (Nat.card σ.range : K)
   · exact (h _).mapDomain _
   · rw [pow_right, map_pow]
     exact Subtype.ext (pow_orderOf_eq_one _)
+
+/-- If `w` acts trivially on `G` and `g` is a unipotent point, then `(g, w)` is semisimple only if
+`g = 1`. Unlike in `isSemisimple_iff_of_map_right_eq_one`, the field `K` need not be perfect. -/
+theorem IsSemisimple.left_eq_one_of_isUnipotentPoint {x : LGroup σ K} (hx : IsSemisimple x)
+    (hσ : σ x.right = 1) (hu : IsUnipotentPoint x.left) : x.left = 1 := by
+  have h := toFiniteForm_of_map_right_eq_one (K := K) σ.subtype_comp_rangeRestrict (x := x)
+    (Subtype.ext <| by rwa [MonoidHom.coe_rangeRestrict, Subgroup.coe_one])
+  rw [isSemisimple_def, h] at hx
+  refine BialgHom.mapDomain_injective_of_surjective _
+    (ConstantGroup.action σ.range.subtype).coordinateInl_surjective ?_
+  rw [hx.eq_one_of_isUnipotent (hu.mapDomain _), map_one]
 
 /-- In characteristic zero, the elements of a subgroup of the L-group with finitely many
 `G(K)`-coordinates are semisimple, because their images in the finite form have finite order. -/

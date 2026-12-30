@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Spectrum.Prime.Point
 import Mathlib.RingTheory.Spectrum.Prime.Homeomorph
 import TauCeti.RingTheory.Ideal.Quotient.Radical
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.LocalRing.ResidueField.Ideal
 
 /-!
@@ -82,6 +83,24 @@ theorem comp {g : S →+* T} (hg : g.IsSubintegral) (hf : f.IsSubintegral) :
       (q.asIdeal.comap g) q.asIdeal f g (by rw [Ideal.comap_comap]) rfl]
     exact (hg.residueFieldMap_bijective q).comp (hf.residueFieldMap_bijective
       (PrimeSpectrum.comap g q))
+
+/-- If `g.comp f` is subintegral and `g` induces a surjection on prime spectra,
+then `f` is subintegral. -/
+theorem of_comp {g : S →+* T} (hg : Function.Surjective (PrimeSpectrum.comap g))
+    (hgf : (g.comp f).IsSubintegral) : f.IsSubintegral where
+  isIntegral x := (hgf.isIntegral (g x)).of_map_of_ker_le_nilradical
+    ((PrimeSpectrum.denseRange_comap_iff_ker_le_nilRadical g).mp hg.denseRange)
+  comap_bijective := by
+    have h := hgf.comap_bijective
+    rw [PrimeSpectrum.comap_comp] at h
+    exact ⟨h.injective.of_comp_right hg, h.surjective.of_comp⟩
+  residueFieldMap_bijective q := by
+    obtain ⟨r, rfl⟩ := hg q
+    have hr := hgf.residueFieldMap_bijective r
+    rw [← Ideal.ResidueField.map_comp_map _ (r.asIdeal.comap g) r.asIdeal f g
+      (by rw [Ideal.comap_comap]) rfl] at hr
+    exact Function.Bijective.of_comp_left hr
+      (Ideal.ResidueField.map (r.asIdeal.comap g) r.asIdeal g rfl).injective
 
 /-- A field-valued point extends across a subintegral map. -/
 theorem comp_left_surjective (hf : f.IsSubintegral) :
