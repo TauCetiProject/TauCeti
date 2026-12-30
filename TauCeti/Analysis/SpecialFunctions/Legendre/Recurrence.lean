@@ -75,8 +75,8 @@ private theorem regularizedGaussHypergeometric_legendre_degree (ν c w : ℂ) :
   have E2 := regularizedGaussHypergeometric_contiguous_15_5_12 (-ν) ν c w
   have E3 := regularizedGaussHypergeometric_contiguous_15_5_11 (-ν) (ν + 1) c w
   have E4 := regularizedGaussHypergeometric_contiguous_15_5_13 (-ν) (ν + 1) c w
-  have B1 := regularizedGaussHypergeometric_balanced (ν + 1) c w
-  have B2 := regularizedGaussHypergeometric_balanced ν c w
+  have B1 := regularizedGaussHypergeometric_contiguous_neg_self (ν + 1) c w
+  have B2 := regularizedGaussHypergeometric_contiguous_neg_self ν c w
   ring_nf at E1 E2 E3 E4 B1 B2 ⊢
   linear_combination -E1 - E2 + 2 * E3 + 2 * E4 - (c - 1) * (B1 - B2)
 
@@ -89,7 +89,7 @@ private theorem regularizedGaussHypergeometric_legendre_derivative (ν c w : ℂ
   have E12 := regularizedGaussHypergeometric_contiguous_15_5_12 (-ν) (ν + 1) c w
   have E2 := regularizedGaussHypergeometric_contiguous_15_5_12 (-ν) ν c w
   have E4 := regularizedGaussHypergeometric_contiguous_15_5_13 (-ν) (ν + 1) c w
-  have B2 := regularizedGaussHypergeometric_balanced ν c w
+  have B2 := regularizedGaussHypergeometric_contiguous_neg_self ν c w
   ring_nf at S E12 E2 E4 B2 ⊢
   linear_combination -2 * (1 - w) * ((ν + 1) * S - E12) + E2 - 2 * E4 - (c - 1) * B2
 
@@ -98,7 +98,7 @@ private theorem regularizedGaussHypergeometric_legendre_order (ν c w : ℂ) :
     (2 - 2 * w) * 𝐅 (ν + 1) (-ν) (c - 1) w - (ν + c) * 𝐅 (ν + 2) (-ν - 1) c w +
       (ν + 2 - c) * (1 - 2 * w) * 𝐅 (ν + 1) (-ν) c w = 0 := by
   have he := regularizedGaussHypergeometric_contiguous_15_5_17 (-ν) (ν + 1) c w
-  have hb := regularizedGaussHypergeometric_balanced (ν + 1) c w
+  have hb := regularizedGaussHypergeometric_contiguous_neg_self (ν + 1) c w
   rw [regularizedGaussHypergeometric_comm (ν + 1) (-ν) (c - 1),
     regularizedGaussHypergeometric_comm (ν + 2) (-ν - 1),
     regularizedGaussHypergeometric_comm (ν + 1) (-ν) c]

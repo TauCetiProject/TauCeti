@@ -81,8 +81,9 @@ theorem regularizedGaussHypergeometric_contiguous_15_5_12 (a b c z : ℂ) :
       regularizedGaussHGFun_contiguous_15_5_12 a b c hw
 
 /-- Adapted from B. Braams, `lean-DLMF`, `DLMF/Legendre/HypergeometricRecurrences.lean`.
-The balanced relation `2 𝐅(-a, a; c; w) = 𝐅(1 - a, a; c; w) + 𝐅(-a, a + 1; c; w)`. -/
-theorem regularizedGaussHypergeometric_balanced (a c w : ℂ) :
+The contiguous relation at opposite upper parameters
+`2 𝐅(-a, a; c; w) = 𝐅(1 - a, a; c; w) + 𝐅(-a, a + 1; c; w)`. -/
+theorem regularizedGaussHypergeometric_contiguous_neg_self (a c w : ℂ) :
     2 * 𝐅 (-a) a c w - 𝐅 (1 - a) a c w - 𝐅 (-a) (a + 1) c w = 0 := by
   have h₁ := regularizedGaussHypergeometric_shift_b (-a) a c w
   have h₂ := regularizedGaussHypergeometric_shift_b a (-a) c w

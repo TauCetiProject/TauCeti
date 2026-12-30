@@ -31,7 +31,7 @@ For `u ≠ 0` and real `r > 0`, the sector `-(r * π) < arg u ≤ r * π` puts `
 `c ^ k = z₀` and `k ≠ 0`, the local root `z ↦ c * (z / z₀) ^ (k⁻¹ : ℂ)` is differentiable
 at `z₀` with value `c` because `z / z₀` stays in the slit plane nearby.
 
-See `TauCeti.Analysis.SpecialFunctions.Pow.Complex.ProductTaylor` for the Taylor coefficients.
+For Taylor coefficients of finite products of principal powers at zero, see `ProductTaylor`.
 
 For real `r ≤ 0` and `x ∈ slitPlane ∪ {0}`, `(t + x) ^ r` is `O(t ^ r)` for `t > 0`.
 For `z ∈ slitPlane`, complex `s` and `t ≥ 0`, the norm `‖((t : ℂ) + w) ^ s‖` is bounded above
