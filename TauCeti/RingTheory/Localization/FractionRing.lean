@@ -192,14 +192,14 @@ noncomputable def quotientEquivOfRingEquiv :
 @[simp]
 theorem quotientEquivOfRingEquiv_mk (x : K) :
     quotientEquivOfRingEquiv K L f (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk (ringEquivOfRingEquiv f x) :=
-  (rfl)
+      Submodule.Quotient.mk (ringEquivOfRingEquiv f x) := by
+  simp [quotientEquivOfRingEquiv, semilinearEquivOfRingEquiv_apply]
 
 @[simp]
 theorem quotientEquivOfRingEquiv_symm_mk (x : L) :
     (quotientEquivOfRingEquiv K L f).symm (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk ((ringEquivOfRingEquiv (K := K) f).symm x) :=
-  (rfl)
+      Submodule.Quotient.mk ((ringEquivOfRingEquiv (K := K) f).symm x) := by
+  simp [quotientEquivOfRingEquiv, semilinearEquivOfRingEquiv_symm_apply]
 
 end QuotientEquivOfRingEquiv
 

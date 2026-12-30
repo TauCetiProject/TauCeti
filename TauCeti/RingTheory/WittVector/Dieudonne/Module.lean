@@ -155,13 +155,13 @@ def isoToLinearEquiv (e : M ≅ N) : M ≃ₗ[𝕎 k] N :=
   .ofLinearMap e.hom.hom e.inv.hom (by rw [← comp_hom]; simp) (by rw [← comp_hom]; simp)
 
 @[simp]
-theorem isoToLinearEquiv_apply (e : M ≅ N) (x : M) : isoToLinearEquiv e x = e.hom.hom x :=
-  (rfl)
+theorem isoToLinearEquiv_apply (e : M ≅ N) (x : M) : isoToLinearEquiv e x = e.hom.hom x := by
+  simp [isoToLinearEquiv]
 
 @[simp]
 theorem isoToLinearEquiv_symm_apply (e : M ≅ N) (y : N) :
-    (isoToLinearEquiv e).symm y = e.inv.hom y :=
-  (rfl)
+    (isoToLinearEquiv e).symm y = e.inv.hom y := by
+  simp [isoToLinearEquiv]
 
 variable (p k) in
 /-- The Dieudonné modules of finite length over `𝕎 k`. -/

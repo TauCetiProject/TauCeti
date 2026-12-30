@@ -131,14 +131,18 @@ theorem dual_ext {ℓ ℓ' : M.dual φ} (h : ∀ x, dualEquiv φ M ℓ x = dualE
 /-- The Frobenius of the dual is `F ℓ = φ ∘ ℓ ∘ V`. -/
 @[simp]
 theorem dualEquiv_F_apply (ℓ : M.dual φ) (x : M) :
-    dualEquiv φ M ((M.dual φ).F ℓ) x = φ (dualEquiv φ M ℓ (M.V x)) :=
-  (rfl)
+    dualEquiv φ M ((M.dual φ).F ℓ) x = φ (dualEquiv φ M ℓ (M.V x)) := by
+  revert ℓ
+  unfold dualEquiv dual
+  simp
 
 /-- The Verschiebung of the dual is `V ℓ = φ⁻¹ ∘ ℓ ∘ F`. -/
 @[simp]
 theorem dualEquiv_V_apply (ℓ : M.dual φ) (x : M) :
-    dualEquiv φ M ((M.dual φ).V ℓ) x = φ.symm (dualEquiv φ M ℓ (M.F x)) :=
-  (rfl)
+    dualEquiv φ M ((M.dual φ).V ℓ) x = φ.symm (dualEquiv φ M ℓ (M.F x)) := by
+  revert ℓ
+  unfold dualEquiv dual
+  simp
 
 /-- The powers of the Frobenius of the dual are `Fⁿ ℓ = φⁿ ∘ ℓ ∘ Vⁿ`. -/
 @[simp]
@@ -176,8 +180,8 @@ def dualMap (f : M ⟶ N) : N.dual φ ⟶ M.dual φ where
 
 @[simp]
 theorem dualEquiv_dualMap_hom_apply (f : M ⟶ N) (ℓ : N.dual φ) (x : M) :
-    dualEquiv φ M ((dualMap φ f).hom ℓ) x = dualEquiv φ N ℓ (f.hom x) :=
-  (rfl)
+    dualEquiv φ M ((dualMap φ f).hom ℓ) x = dualEquiv φ N ℓ (f.hom x) := by
+  simp [dualMap]
 
 @[simp]
 theorem dualMap_id (M : DieudonneModule.{v} p k) : dualMap φ (𝟙 M) = 𝟙 (M.dual φ) := by
@@ -215,8 +219,8 @@ def dualEval : M ⟶ (M.dual φ).dual φ where
 
 @[simp]
 theorem dualEquiv_dualEval_hom_apply (x : M) (ℓ : M.dual φ) :
-    dualEquiv φ (M.dual φ) ((dualEval φ M).hom x) ℓ = dualEquiv φ M ℓ x :=
-  (rfl)
+    dualEquiv φ (M.dual φ) ((dualEval φ M).hom x) ℓ = dualEquiv φ M ℓ x := by
+  simp [dualEval]
 
 /-- Evaluation into the double dual of a Dieudonné module is bijective exactly when it is for the
 underlying module. -/
@@ -249,12 +253,15 @@ variable {φ M}
 /-- **Biduality**: when evaluation is bijective, a Dieudonné module is isomorphic to its double
 dual. -/
 def dualEvalIso (h : Function.Bijective (dualEval φ M).hom) : M ≅ (M.dual φ).dual φ :=
-  isoMk (.ofBijective _ h) (dualEval φ M).map_F (dualEval φ M).map_V
+  isoMk (LinearEquiv.ofBijective (dualEval φ M).hom h)
+    (fun x ↦ by rw [LinearEquiv.ofBijective_apply, LinearEquiv.ofBijective_apply, Hom.map_F])
+    (fun x ↦ by rw [LinearEquiv.ofBijective_apply, LinearEquiv.ofBijective_apply, Hom.map_V])
 
 @[simp]
 theorem dualEvalIso_hom (h : Function.Bijective (dualEval φ M).hom) :
-    (dualEvalIso h).hom = dualEval φ M :=
-  (rfl)
+    (dualEvalIso h).hom = dualEval φ M := by
+  ext
+  simp [dualEvalIso]
 
 @[reassoc (attr := simp)]
 theorem dualEval_comp_dualEvalIso_inv (h : Function.Bijective (dualEval φ M).hom) :
@@ -381,6 +388,22 @@ theorem bijective_dual_V (h : Function.Bijective M.F) : Function.Bijective (M.du
   ext ℓ x
   simp
 
+/-- Bijectivity of `F` on the dual of `M`, in terms of linear maps `M → E`. -/
+private theorem bijective_comp_comp_V (h : Function.Bijective (M.dual φ).F) :
+    Function.Bijective fun ℓ : M →ₗ[𝕎 k] E ↦
+      ((φ.toLinearMap ∘ₛₗ ℓ) ∘ₛₗ M.V : M →ₗ[𝕎 k] E) := by
+  convert (dualEquiv φ M).bijective.comp (h.comp (dualEquiv φ M).symm.bijective) using 1
+  ext ℓ x
+  simp
+
+/-- Bijectivity of `V` on the dual of `M`, in terms of linear maps `M → E`. -/
+private theorem bijective_comp_comp_F (h : Function.Bijective (M.dual φ).V) :
+    Function.Bijective fun ℓ : M →ₗ[𝕎 k] E ↦
+      ((φ.symm.toLinearMap ∘ₛₗ ℓ) ∘ₛₗ M.F : M →ₗ[𝕎 k] E) := by
+  convert (dualEquiv φ M).bijective.comp (h.comp (dualEquiv φ M).symm.bijective) using 1
+  ext ℓ x
+  simp
+
 section Cogenerator
 
 variable [Module.Injective (WittVector p k) E] [Small.{w} (WittVector p k)]
@@ -390,25 +413,13 @@ include hE
 
 /-- If `E` is an injective cogenerator, `F` is bijective on the dual of `M` exactly when `V` is
 bijective on `M`. -/
-theorem bijective_dual_F_iff : Function.Bijective (M.dual φ).F ↔ Function.Bijective M.V := by
-  refine ⟨fun h ↦ ?_, bijective_dual_F⟩
-  have h' : Function.Bijective fun ℓ : M →ₗ[𝕎 k] E ↦
-      ((φ.toLinearMap ∘ₛₗ ℓ) ∘ₛₗ M.V : M →ₗ[𝕎 k] E) := by
-    convert (dualEquiv φ M).bijective.comp (h.comp (dualEquiv φ M).symm.bijective) using 1
-    ext ℓ x
-    simp
-  exact bijective_of_bijective_comp_comp hE h'
+theorem bijective_dual_F_iff : Function.Bijective (M.dual φ).F ↔ Function.Bijective M.V :=
+  ⟨fun h ↦ bijective_of_bijective_comp_comp hE (bijective_comp_comp_V h), bijective_dual_F⟩
 
 /-- If `E` is an injective cogenerator, `V` is bijective on the dual of `M` exactly when `F` is
 bijective on `M`. -/
-theorem bijective_dual_V_iff : Function.Bijective (M.dual φ).V ↔ Function.Bijective M.F := by
-  refine ⟨fun h ↦ ?_, bijective_dual_V⟩
-  have h' : Function.Bijective fun ℓ : M →ₗ[𝕎 k] E ↦
-      ((φ.symm.toLinearMap ∘ₛₗ ℓ) ∘ₛₗ M.F : M →ₗ[𝕎 k] E) := by
-    convert (dualEquiv φ M).bijective.comp (h.comp (dualEquiv φ M).symm.bijective) using 1
-    ext ℓ x
-    simp
-  exact bijective_of_bijective_comp_comp hE h'
+theorem bijective_dual_V_iff : Function.Bijective (M.dual φ).V ↔ Function.Bijective M.F :=
+  ⟨fun h ↦ bijective_of_bijective_comp_comp hE (bijective_comp_comp_F h), bijective_dual_V⟩
 
 end Cogenerator
 
@@ -416,33 +427,17 @@ end Cogenerator
 bijective on the dual of `M` exactly when `V` is bijective on `M`. -/
 theorem bijective_dual_F_iff_of_bijective_applyₗ
     (h : Function.Bijective (LinearMap.applyₗ : M →ₗ[𝕎 k] (M →ₗ[𝕎 k] E) →ₗ[𝕎 k] E)) :
-    Function.Bijective (M.dual φ).F ↔ Function.Bijective M.V := by
-  refine ⟨fun hF ↦ ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ ?_, fun y ↦ ?_⟩, bijective_dual_F⟩
-  · refine h.1 (LinearMap.ext fun ψ ↦ ?_)
-    obtain ⟨ℓ, hℓ⟩ := hF.2 ((dualEquiv φ M).symm ψ)
-    simpa [hx] using congr(dualEquiv φ M $hℓ x).symm
-  · -- `x` is the preimage of the linear form `F ℓ ↦ φ (ℓ y)` on `Hom(M, E)`
-    obtain ⟨x, hx⟩ := h.2 ((φ.toLinearMap ∘ₛₗ (LinearMap.applyₗ y ∘ₗ
-      (dualEquiv φ M).toLinearMap)) ∘ₛₗ ((LinearEquiv.ofBijective _ hF).symm.toLinearMap ∘ₛₗ
-        (dualEquiv φ M).symm.toLinearMap))
-    refine ⟨x, h.1 (LinearMap.ext fun ψ ↦ φ.injective ?_)⟩
-    simpa using congr($hx (dualEquiv φ M ((M.dual φ).F ((dualEquiv φ M).symm ψ))))
+    Function.Bijective (M.dual φ).F ↔ Function.Bijective M.V :=
+  ⟨fun hF ↦ bijective_of_bijective_comp_comp_of_bijective_applyₗ h h.1 (bijective_comp_comp_V hF),
+    bijective_dual_F⟩
 
 /-- If evaluation into the double `E`-dual of the underlying module of `M` is bijective, `V` is
 bijective on the dual of `M` exactly when `F` is bijective on `M`. -/
 theorem bijective_dual_V_iff_of_bijective_applyₗ
     (h : Function.Bijective (LinearMap.applyₗ : M →ₗ[𝕎 k] (M →ₗ[𝕎 k] E) →ₗ[𝕎 k] E)) :
-    Function.Bijective (M.dual φ).V ↔ Function.Bijective M.F := by
-  refine ⟨fun hV ↦ ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ ?_, fun y ↦ ?_⟩, bijective_dual_V⟩
-  · refine h.1 (LinearMap.ext fun ψ ↦ ?_)
-    obtain ⟨ℓ, hℓ⟩ := hV.2 ((dualEquiv φ M).symm ψ)
-    simpa [hx] using congr(dualEquiv φ M $hℓ x).symm
-  · -- `x` is the preimage of the linear form `V ℓ ↦ φ⁻¹ (ℓ y)` on `Hom(M, E)`
-    obtain ⟨x, hx⟩ := h.2 ((φ.symm.toLinearMap ∘ₛₗ (LinearMap.applyₗ y ∘ₗ
-      (dualEquiv φ M).toLinearMap)) ∘ₛₗ ((LinearEquiv.ofBijective _ hV).symm.toLinearMap ∘ₛₗ
-        (dualEquiv φ M).symm.toLinearMap))
-    refine ⟨x, h.1 (LinearMap.ext fun ψ ↦ φ.symm.injective ?_)⟩
-    simpa using congr($hx (dualEquiv φ M ((M.dual φ).V ((dualEquiv φ M).symm ψ))))
+    Function.Bijective (M.dual φ).V ↔ Function.Bijective M.F :=
+  ⟨fun hV ↦ bijective_of_bijective_comp_comp_of_bijective_applyₗ h h.1 (bijective_comp_comp_F hV),
+    bijective_dual_V⟩
 
 /-- `Fⁿ = 0` on the dual of `M` exactly when `Vⁿ = 0` on `M`, if the linear maps `M → E` separate
 the points of `M`. -/
@@ -483,6 +478,7 @@ abbrev linearDual : DieudonneModule.{max v u} p k :=
 
 /-- For a Dieudonné module which is reflexive over `𝕎 k`, `F` is bijective on the linear dual
 exactly when `V` is bijective on the module. -/
+@[simp]
 theorem bijective_linearDual_F_iff [Module.IsReflexive (𝕎 k) M] :
     Function.Bijective M.linearDual.F ↔ Function.Bijective M.V :=
   bijective_dual_F_iff_of_bijective_applyₗ <| by
@@ -491,6 +487,7 @@ theorem bijective_linearDual_F_iff [Module.IsReflexive (𝕎 k) M] :
 
 /-- For a Dieudonné module which is reflexive over `𝕎 k`, `V` is bijective on the linear dual
 exactly when `F` is bijective on the module. -/
+@[simp]
 theorem bijective_linearDual_V_iff [Module.IsReflexive (𝕎 k) M] :
     Function.Bijective M.linearDual.V ↔ Function.Bijective M.F :=
   bijective_dual_V_iff_of_bijective_applyₗ <| by
@@ -540,10 +537,12 @@ end Dual
 
 section TorsionDual
 
+variable (K : Type w) [CommRing K]
+
 section Def
 
-variable [CommRing k] [CharP k p] [PerfectRing k p] (K : Type w) [CommRing K]
-  [Algebra (WittVector p k) K] [IsFractionRing (WittVector p k) K]
+variable [CommRing k] [CharP k p] [PerfectRing k p] [Algebra (WittVector p k) K]
+  [IsFractionRing (WittVector p k) K]
 
 /-- The **torsion dual** `M* = Hom(M, K / 𝕎 k)` of a Dieudonné module, for the total ring of
 fractions `K` of `𝕎 k` (its fraction field when `k` is a field), with `(F ℓ) x = σ (ℓ (V x))` and
@@ -553,13 +552,14 @@ abbrev torsionDual (M : DieudonneModule.{v} p k) : DieudonneModule.{max v w} p k
 
 end Def
 
-variable [Field k] [CharP k p] [PerfectRing k p] (K : Type w) [Field K]
-  [Algebra (WittVector p k) K] [IsFractionRing (WittVector p k) K]
+variable [Field k] [CharP k p] [PerfectRing k p] [Algebra (WittVector p k) K]
+  [IsFractionRing (WittVector p k) K]
 
 /-- **The torsion dual preserves lengths**, over a perfect field. -/
 @[simp]
 theorem length_torsionDual (M : DieudonneModule.{v} p k) :
     Module.length (𝕎 k) (M.torsionDual K) = Module.length (𝕎 k) M :=
+  letI := IsFractionRing.toField (𝕎 k) (K := K)
   (dualEquiv _ M).length_eq.trans
     (length_linearMap_fractionRing_quotient (IsDiscreteValuationRing.not_isField _) M)
 
@@ -576,6 +576,7 @@ theorem bijective_dualEval_of_isFiniteLength {M : DieudonneModule.{max v w} p k}
     (hM : IsFiniteLength (𝕎 k) M) :
     Function.Bijective
       (dualEval (IsFractionRing.quotientEquivOfRingEquiv K K (frobeniusEquiv p k)) M).hom :=
+  letI := IsFractionRing.toField (𝕎 k) (K := K)
   (bijective_dualEval_hom_iff _ M).2
     (bijective_applyₗ_fractionRing_quotient (IsDiscreteValuationRing.not_isField _) hM)
 
@@ -588,6 +589,7 @@ bijective on `M*` exactly when `V` is bijective on `M`. -/
 @[simp]
 theorem bijective_torsionDual_F_iff :
     Function.Bijective (M.torsionDual K).F ↔ Function.Bijective M.V :=
+  letI := IsFractionRing.toField (𝕎 k) (K := K)
   have := small_of_injective (IsFractionRing.injective (𝕎 k) K)
   bijective_dual_F_iff
     (nontrivial_linearMap_fractionRing_quotient (IsDiscreteValuationRing.not_isField _))
@@ -597,6 +599,7 @@ bijective on `M*` exactly when `F` is bijective on `M`. -/
 @[simp]
 theorem bijective_torsionDual_V_iff :
     Function.Bijective (M.torsionDual K).V ↔ Function.Bijective M.F :=
+  letI := IsFractionRing.toField (𝕎 k) (K := K)
   have := small_of_injective (IsFractionRing.injective (𝕎 k) K)
   bijective_dual_V_iff
     (nontrivial_linearMap_fractionRing_quotient (IsDiscreteValuationRing.not_isField _))
@@ -607,6 +610,7 @@ theorem bijective_torsionDual_V_iff :
 theorem F_pow_smul_torsionDual_eq_zero_iff {n : ℕ} :
     (∀ ℓ : M.torsionDual K, DieudonneRing.F p k ^ n • ℓ = 0) ↔
       ∀ x : M, DieudonneRing.V p k ^ n • x = 0 :=
+  letI := IsFractionRing.toField (𝕎 k) (K := K)
   F_pow_smul_dual_eq_zero_iff
     (injective_applyₗ_fractionRing_quotient (IsDiscreteValuationRing.not_isField _))
 
@@ -616,6 +620,7 @@ theorem F_pow_smul_torsionDual_eq_zero_iff {n : ℕ} :
 theorem V_pow_smul_torsionDual_eq_zero_iff {n : ℕ} :
     (∀ ℓ : M.torsionDual K, DieudonneRing.V p k ^ n • ℓ = 0) ↔
       ∀ x : M, DieudonneRing.F p k ^ n • x = 0 :=
+  letI := IsFractionRing.toField (𝕎 k) (K := K)
   V_pow_smul_dual_eq_zero_iff
     (injective_applyₗ_fractionRing_quotient (IsDiscreteValuationRing.not_isField _))
 
