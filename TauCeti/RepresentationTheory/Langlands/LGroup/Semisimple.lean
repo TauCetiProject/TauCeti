@@ -50,6 +50,8 @@ the image of every `w` in `σ(W)`, by `isSemisimple_inr` and `isSemisimple_inr_i
 ## Main results
 
 * `TauCeti.Langlands.LGroup.isSemisimple_iff_twistedNorm`: the criterion by twisted norms.
+* `TauCeti.Langlands.LGroup.isSemisimple_map_iff_twistedNorm`: the criterion for the image
+  under a homomorphism of L-groups.
 * `TauCeti.Langlands.LGroup.isSemisimplePoint_toFiniteForm_iff`: semisimplicity can be tested in any
   finite form in which the image of `w` has order nonzero in `K`.
 * `TauCeti.Langlands.LGroup.isSemisimple_conj_iff`: invariance under conjugation.
@@ -335,10 +337,12 @@ variable {H' : _root_.CommHopfAlgCat.{u} k} {W' : Type*} [Group W'] {σ' : W' �
   [Finite σ'.range] {φ : H' ⟶ H} {f : W →* W'}
   (h : ∀ w, (σ' (f w)).asIso.hom ≫ φ = φ ≫ (σ w).asIso.hom)
 
-/- The criterion for the image of `x` under a homomorphism of L-groups: the homomorphism takes the
-twisted norm of `x.left` to that of its image. -/
 omit [Finite σ.range] in
-private theorem isSemisimple_map_iff_twistedNorm {n : ℕ} (hn : (n : K) ≠ 0) {x : LGroup σ K}
+/-- **The criterion by twisted norms for the image of `x` under a homomorphism of L-groups.** If
+`n ≠ 0` in `K` and `f w ^ n` acts trivially on `G'`, where `w` is the component of `x` in `W`, then
+the image of `x` is semisimple exactly when the image in `G'` of the twisted norm of length `n` of
+`x.left` is. -/
+theorem isSemisimple_map_iff_twistedNorm {n : ℕ} (hn : (n : K) ≠ 0) {x : LGroup σ K}
     (hx : σ' (f x.right) ^ n = 1) :
     IsSemisimple (map φ f h K x) ↔ IsSemisimplePoint (BialgHom.mapDomain φ.hom
       ((pointsAction σ K x.right).toMonoidHom.twistedNorm n x.left)) := by
