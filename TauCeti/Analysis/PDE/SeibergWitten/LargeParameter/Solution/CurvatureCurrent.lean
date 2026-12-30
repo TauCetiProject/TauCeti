@@ -258,6 +258,31 @@ private theorem integral_sqrt_mul_add_le [CompactSpace M] [MeasurableSpace M] [B
     _ = (C + S) * (√r / r) := by ring
     _ = _ := by rw [Real.sqrt_div_self, div_eq_mul_inv]
 
+omit [FiniteDimensional ℂ W] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ F V] [IsContMDiffRiemannianBundle I ∞ F' L] in
+/-- The pointwise gradient bound for the spinor, `|∇ᴾ(P χ)|² + r |∇ᴾβ|² ≤ C r w + C` with
+`w = max (1 - |P χ|²) 0`, gives `|∇ᵃα|² ≤ C (r w + 1)`. -/
+private theorem norm_covariantDerivative_sq_le_of_add_mul_le {κ : Π x : M, V x ≃ₗᵢ[ℝ] W}
+    (hν : IsCanonicalLineInclusion o ρ cov covL J P JL κ ν)
+    (hP : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun y ↦ V y →L[ℝ] V y) x (P x)))
+    {r C : ℝ} (hr : 0 ≤ r)
+    {θ : SmoothForm I M ℝ 1} {χ : Π y : M, V y} (hχ : CMDiff ∞ (T% χ)) {α : Π y : M, L y}
+    (hα : CMDiff ∞ (T% α)) (hαχ : ∀ y, ν y (α y) = P y (χ y)) {x : M}
+    (hG : ((cov.addOneForm (smulRightOneForm θ J)).projected P).innerCovariantDerivative
+        (fun y ↦ P y (χ y)) (fun y ↦ P y (χ y)) x +
+      r * ((cov.addOneForm (smulRightOneForm θ J)).projected P).innerCovariantDerivative
+        (fun y ↦ χ y - P y (χ y)) (fun y ↦ χ y - P y (χ y)) x ≤
+          C * r * max (1 - ‖P x (χ x)‖ ^ 2) 0 + C) :
+    ‖covL.addOneForm (smulRightOneForm θ JL) α x‖ ^ 2 ≤
+      C * (r * max (1 - ‖P x (χ x)‖ ^ 2) 0 + 1) := by
+  have h₁ := hν.norm_covariantDerivative_sq_le θ hαχ (x := x)
+    (hP.mdifferentiableAt (by simp)) (hχ.mdifferentiableAt (by simp))
+    (hα.mdifferentiableAt (by simp))
+  have h₂ := mul_nonneg hr (innerCovariantDerivative_self_nonneg
+    ((cov.addOneForm (smulRightOneForm θ J)).projected P) (fun y ↦ χ y - P y (χ y)) x)
+  exact h₁.trans ((le_add_of_nonneg_right h₂).trans (hG.trans_eq (by ring)))
+
 variable [CompactSpace M] [I.Boundaryless] [IsRiemannianManifold I M] [MeasurableSpace M]
   [BorelSpace M] [ContMDiffCovariantDerivative cov ∞]
   -- The reference connection, and the frames in which the Clifford module is read.
@@ -394,28 +419,26 @@ theorem exists_forall_canonicalComponent_bounds_of_isLargeParameterSolution {Λ 
     h.abs_mextDerivₗ_codifferential_le x
   have hβ (x : M) : r * ‖χ x - P x (χ x)‖ ^ 2 ≤ K := by simpa using hcb.mul_norm_sq_le x
   refine ⟨fun x ↦ ?_, fun x ↦ ?_, fun x ↦ ?_, ?_⟩
+  -- `|α|² ≤ 1 + C / r`, from the coarse estimates.
   · have h₁ := hcb.norm_sq_add_norm_sq_le x
     simp only [norm_norm] at h₁
     rw [hαn]
     calc ‖P x (χ x)‖ ^ 2 ≤ 1 + K / r := by linarith [sq_nonneg ‖χ x - P x (χ x)‖]
       _ ≤ _ := by gcongr; nlinarith [mul_nonneg hK.le hA, mul_nonneg (sq_nonneg p) hK.le]
-  · have h₁ := hν.norm_covariantDerivative_sq_le θ hαχ (x := x)
-      (hP.mdifferentiableAt (by simp)) (h.contMDiff.mdifferentiableAt (by simp))
-      (hα.mdifferentiableAt (by simp))
-    have h₂ := mul_nonneg hr0.le (innerCovariantDerivative_self_nonneg
-      ((cov.addOneForm (smulRightOneForm θ J)).projected P) (fun y ↦ χ y - P y (χ y)) x)
-    rw [hαn]
-    calc _ ≤ C * (r * max (1 - ‖P x (χ x)‖ ^ 2) 0 + 1) :=
-          h₁.trans ((le_add_of_nonneg_right h₂).trans ((hG x).trans_eq (by ring)))
-      _ ≤ _ := by
-        gcongr
-        nlinarith [mul_nonneg hK.le hA, mul_nonneg (sq_nonneg p) hK.le]
+  -- The bound on `∇ᵃα`, from the gradient bound for the spinor.
+  · rw [hαn]
+    refine (norm_covariantDerivative_sq_le_of_add_mul_le o hν hP hr0.le h.contMDiff hα hαχ
+      (hG x)).trans ?_
+    gcongr
+    nlinarith [mul_nonneg hK.le hA, mul_nonneg (sq_nonneg p) hK.le]
+  -- The bound on `∂bar α`, from the Dirac equation.
   · have h₁ := norm_covariantDBar_sq_le o hQ hρ h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ hPadj hPP hjo
       hω hΩω hPκ hL hν h.contMDiff hα hαχ (hp θ x) (h.diracOperator_eq_zero x)
     have h₂ := innerCovariantDerivative_self_nonneg
       ((cov.addOneForm (smulRightOneForm θ J)).projected P) (fun y ↦ P y (χ y)) x
     rw [hαn]
     exact h₁.trans (mul_add_mul_le_of_add_mul_le hr0 hK.le hA (le_max_right _ _) h₂ (hG x) (hβ x))
+  -- The bound on `r ∫ w`, from the defect energy.
   · simp only [hαn]
     have h₁ := hcb.mul_integral_max_le_of_defectMeasure_le hK.le hdef
     simp only [norm_norm] at h₁
@@ -720,7 +743,7 @@ forcing bounded by `Λ`, at parameters `r n → ∞` along a nontrivial filter. 
 `ζ ↦ ∫ (i F_a / 2π) ∧ ζ` of the connections `∇^L + θ n ⊗ J_L` on the Hermitian line `L` have a weak
 cluster point `T` which is closed and positive for `j`. Its pairing with `ω` is the topological
 number `a = -(2π)⁻¹ ∫ f ∧ ω` for the curvature form `f` of the fixed connection `∇^L`, and its mass
-is at most `C a`, with `C` depending only on `(M, ω, j)`. -/
+is at most `C a`, with `C` independent of `Λ`, of the parameters `r n` and of the solutions. -/
 theorem exists_forall_mapClusterPt_formCurrent_lineCurvatureForm_isPositive
     [ContMDiffCovariantDerivative covL ∞] :
     ∃ C : ℝ≥0, ∀ {Λ : ℝ}, 0 ≤ Λ → ∀ {ι : Type*} {l : Filter ι} [l.NeBot] {r : ι → ℝ},

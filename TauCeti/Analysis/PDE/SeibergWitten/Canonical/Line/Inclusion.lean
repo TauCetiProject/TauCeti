@@ -221,6 +221,36 @@ private theorem addOneForm_apply_eq_unitSectionConnection_add (θ : SmoothForm I
     phaseForm_addOneForm_smulRightOneForm, hJLe]
   module
 
+include hL hν in
+/-- The coordinates `f + i g` of `α` in a local unit section `e` of the line are differentiable, and
+so is `χ - φ` for `φ = f ν e + g J (ν e)`. Near `x`, `φ = P χ`, so `χ - φ` and `χ - P χ` have the
+same covariant derivative at `x`. -/
+private theorem mdifferentiableAt_coordinates_and_apply_sub_eq (θ : SmoothForm I M ℝ 1)
+    {χ φ : Π y : M, V y} {α e : Π y : M, L y} {x : M} (hχ : MDiffAt (T% χ) x)
+    (hα : MDiffAt (T% α) x) (he : MDiffAt (T% e) x) (he₁ : ∀ᶠ y in 𝓝 x, ‖e y‖ = 1)
+    (hJ : MDiffAt (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (J y)) x)
+    (hαχ : ∀ y, ν y (α y) = P y (χ y))
+    (hφ : φ = (fun y ↦ ⟪e y, α y⟫_ℝ) • (fun y ↦ ν y (e y)) +
+      (fun y ↦ ⟪JL y (e y), α y⟫_ℝ) • fun y ↦ J y (ν y (e y))) :
+    MDiffAt (T% fun y ↦ ν y (e y)) x ∧ MDiffAt (fun y ↦ ⟪e y, α y⟫_ℝ) x ∧
+      MDiffAt (fun y ↦ ⟪JL y (e y), α y⟫_ℝ) x ∧ MDiffAt (T% fun y ↦ χ y - φ y) x ∧
+      cov.addOneForm (smulRightOneForm θ J) (fun y ↦ χ y - φ y) x =
+        cov.addOneForm (smulRightOneForm θ J) (fun y ↦ χ y - P y (χ y)) x := by
+  have : IsContMDiffRiemannianBundle I 1 F' L := .of_le (n := ∞) (by simp)
+  have hu : MDiffAt (T% fun y ↦ ν y (e y)) x :=
+    ((hν.contMDiff x).mdifferentiableAt (by simp)).clm_bundle_apply he
+  have hf : MDiffAt (fun y ↦ ⟪e y, α y⟫_ℝ) x := MDifferentiableAt.inner_bundle he hα
+  have hg : MDiffAt (fun y ↦ ⟪JL y (e y), α y⟫_ℝ) x := MDifferentiableAt.inner_bundle
+    (((hL.contMDiff x).mdifferentiableAt (by simp)).clm_bundle_apply he) hα
+  have hβ : MDiffAt (T% fun y ↦ χ y - φ y) x := by
+    rw [hφ]
+    exact mdifferentiableAt_sub_section hχ (mdifferentiableAt_add_section (hf.smul_section hu)
+      (hg.smul_section (hJ.clm_bundle_apply hu)))
+  refine ⟨hu, hf, hg, hβ, (cov.addOneForm (smulRightOneForm θ J)).isCovariantDerivativeOnUniv
+    |>.congr_of_eventuallyEq_of_mem hβ (he₁.mono fun y hy ↦ ?_)⟩
+  simp only [← hαχ, apply_eq_inner_smul_add_inner_smul hL hν hy (α y), hφ]
+  rfl
+
 end Line
 
 /-! ### The section of the line defined by a spinor -/
@@ -383,20 +413,9 @@ private theorem norm_frameCoordCLM_comp_covariantDBar_le (θ : SmoothForm I M �
   have : IsManifold I 2 M := .of_le (n := ∞) (by simp)
   have hLθ := hL.addOneForm_smulRightOneForm θ
   have hJd := (hJs x).mdifferentiableAt (by simp)
-  have hu : MDiffAt (T% fun y ↦ ν y (e y)) x :=
-    ((hν.contMDiff x).mdifferentiableAt (by simp)).clm_bundle_apply he
-  -- The coordinates `f + i g` of `α` in the frame `e`.
-  have hf : MDiffAt (fun y ↦ ⟪e y, α y⟫_ℝ) x := MDifferentiableAt.inner_bundle he hα
-  have hg : MDiffAt (fun y ↦ ⟪JL y (e y), α y⟫_ℝ) x := MDifferentiableAt.inner_bundle
-    (((hL.contMDiff x).mdifferentiableAt (by simp)).clm_bundle_apply he) hα
-  set φ : Π y : M, V y := (fun y ↦ ⟪e y, α y⟫_ℝ) • (fun y ↦ ν y (e y)) +
-    (fun y ↦ ⟪JL y (e y), α y⟫_ℝ) • fun y ↦ J y (ν y (e y))
-  have hβ : MDiffAt (T% fun y ↦ χ y - φ y) x := mdifferentiableAt_sub_section hχ
-    (mdifferentiableAt_add_section (hf.smul_section hu) (hg.smul_section (hJd.clm_bundle_apply hu)))
-  have hgerm := (cov.addOneForm (smulRightOneForm θ J)).isCovariantDerivativeOnUniv
-    |>.congr_of_eventuallyEq_of_mem (σ' := fun y ↦ χ y - P y (χ y)) hβ (he₁.mono fun y hy ↦ by
-      simp only [← hαχ, apply_eq_inner_smul_add_inner_smul hL hν hy (α y)]
-      rfl)
+  -- The coordinates of `α` in the frame `e`, and the germ of `β`.
+  obtain ⟨hu, hf, hg, hβ, hgerm⟩ := mdifferentiableAt_coordinates_and_apply_sub_eq (cov := cov) hL
+    hν θ hχ hα he he₁ hJd hαχ rfl
   -- The model at `x`.
   obtain ⟨e₀, he₀, h₀, h₂₃⟩ := hjo.exists_frame x
   set J₀ := (j.almostComplexStructureAt x).transport (τ x).toLinearEquiv
@@ -418,13 +437,14 @@ private theorem norm_frameCoordCLM_comp_covariantDBar_le (θ : SmoothForm I M �
     (τ x) (κ x) (hκc x) (hκJ x) (fun w ↦ by simp [J₀]) (hν.mem_positiveHalfSpinors x _)
     (addOneForm_apply_eq_unitSectionConnection_add hPadj hL hν θ he he₁.self_of_nhds) hf hg hβ
     (by
-      rw [show φ + (fun y ↦ χ y - φ y) = χ from funext fun y ↦ add_sub_cancel _ _]
+      rw [show (_ + fun y ↦ χ y - _) = χ from funext fun y ↦ add_sub_cancel _ _]
       exact hD)
     (hLθ.frameCoordCLM_covariantDerivative_apply he he₁ hα)
     (L := frameCoordCLM (JL x) (e x) ∘L covL.addOneForm (smulRightOneForm θ JL) α x)
     (D := frameCoordCLM (JL x) (e x) ∘L
       (covL.addOneForm (smulRightOneForm θ JL)).covariantDBar JL j α x)
-    (hLθ.frameCoordCLM_covariantDBar_apply α x (e x)) e'
+    (frameCoordCLM_covariantDBar_apply _ JL j α (hLθ.inner_apply_left x) (hLθ.apply_apply x) (e x))
+    e'
   rwa [hgerm] at key
 
 /-- **The Dirac equation bounds `∂bar α` by the derivative of the other component.** On an almost
