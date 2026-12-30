@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Calculus.ContDiff.UniformFamily
 public import TauCeti.Analysis.Sobolev.Conformal.W1p
 public import TauCeti.Analysis.Sobolev.QuasilinearSection
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal
@@ -13,6 +14,7 @@ import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Sobolev.QuasilinearSection.Uniform
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation.CompactSupport
 import TauCeti.Topology.UniformSpace.Equicontinuity.Prod
 
@@ -73,7 +75,10 @@ Sard–Smale theorems are applied for Floer solutions on surfaces with cylindric
   `TauCeti.quasilinearLinearization` of its coefficients
   (`TauCeti.SymplecticForm.hasStrictFDerivAt_floerConformalSection`), hence `C¹`; with bounded,
   uniformly continuous second derivatives it is `C²`
-  (`TauCeti.SymplecticForm.contDiff_two_floerConformalSection`).
+  (`TauCeti.SymplecticForm.contDiff_two_floerConformalSection`). For coefficients that are uniformly
+  `C^(n+1)` in the value over `U` it is `C^(n+1)`
+  (`TauCeti.SymplecticForm.contDiff_floerConformalSection_of_isUniformlyContDiffOn`); there the
+  bounds are needed over `U` only.
 * **Variations.** For a jointly `C²` variation `δK` with compact support over `U`, the change
   `-ρ^(-1/2) X_{δK}` of the zeroth-order term is continuous on `U × V`
   (`TauCeti.SymplecticForm.continuousOn_floerConformalZerothOrder_add`), and its target
@@ -761,6 +766,23 @@ theorem contDiff_two_floerConformalSection
     hJ'c hG'c hJ''c hG''c hw
     (aestronglyMeasurable_inv_sqrt_smul_fderiv hρ w (0, 1)) hwB hJC hJ hJ'K hJ' hJ''K hJ''u hG
     hG'K hG' hG''K hG''u
+
+/-- **The conformal Floer section is `C^(n+1)`.** Let `e` give continuous representatives of the
+values of the elements of `X`, let the measurable set `U` carry almost all of `μ`, let `ρ` be almost
+everywhere measurable, and let the measurable map `w` and `ρ^(-1/2) ∂t w` be bounded on `U`. Let `J`
+and the zeroth-order term `ρ^(-1/2) G` in the orthonormal frame be uniformly `C^(n+1)` in the value
+over `U`, with `J` bounded on `U × V`. Then the conformal Floer section is `C^(n+1)`, the regularity
+the Sard–Smale theorem asks of it for Fredholm problems of index at most `n`. Nothing is asked of
+the data outside `U`. -/
+theorem contDiff_floerConformalSection_of_isUniformlyContDiffOn
+    (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z) (hUm : MeasurableSet U)
+    (hU : ∀ᵐ z ∂μ, z ∈ U) (hρ : AEMeasurable ρ μ) (hw : AEStronglyMeasurable w μ) {R B C : ℝ}
+    (hwR : ∀ z ∈ U, ‖w z‖ ≤ R) (hwB : ∀ z ∈ U, ‖(√(ρ z))⁻¹ • fderiv ℝ w z (0, 1)‖ ≤ B)
+    (hJC : ∀ z ∈ U, ∀ y, ‖J z y‖ ≤ C) {n : ℕ} (hJ : IsUniformlyContDiffOn (n + 1) U Set.univ J)
+    (hG : IsUniformlyContDiffOn (n + 1) U Set.univ (ω.floerConformalZerothOrder ρ J Ks Kt)) :
+    ContDiff ℝ (n + 1) (ω.floerConformalSection ρ e J Ks Kt w) :=
+  contDiff_quasilinearSection_of_isUniformlyContDiffOn he hUm hU hw
+    (aestronglyMeasurable_inv_sqrt_smul_fderiv hρ w (0, 1)) hwR hwB hJC hJ hG
 
 /-- **The conformal Floer section of a variation is `C²`.** Let the data `(J, K_s, K_t)` satisfy
 the hypotheses of `TauCeti.SymplecticForm.contDiff_two_floerConformalSection`, for a conformal

@@ -120,6 +120,20 @@ theorem measurable_cylindricalWeight : Measurable cylindricalWeight := by
   rw [funext cylindricalWeight_apply]
   fun_prop
 
+/-- The cylindrical weight is smooth on the pair of pants. -/
+theorem contDiffOn_cylindricalWeight {n : WithTop ℕ∞} :
+    ContDiffOn ℝ n cylindricalWeight thricePuncturedSphereReal := by
+  have hn : ContDiff ℝ n Complex.normSq := by
+    simp only [funext Complex.normSq_apply]
+    exact (Complex.reCLM.contDiff.mul Complex.reCLM.contDiff).add
+      (Complex.imCLM.contDiff.mul Complex.imCLM.contDiff)
+  have he := Complex.equivRealProdCLM.symm.contDiff (n := n)
+  refine (((hn.comp he).contDiffOn.inv fun z hz ↦ ?_).add
+    ((hn.comp (he.sub contDiff_const)).contDiffOn.inv fun z hz ↦ ?_)).congr
+      fun z _ ↦ cylindricalWeight_apply z
+  · exact Complex.normSq_eq_zero.not.2 (mem_thricePuncturedSphereReal_iff.1 hz).1
+  · exact Complex.normSq_eq_zero.not.2 (sub_ne_zero.2 (mem_thricePuncturedSphereReal_iff.1 hz).2)
+
 /-- The cylindrical weight is a conformal weight on the pair of pants: it is continuous and
 positive on `S`. -/
 theorem isWeight_cylindricalWeight :

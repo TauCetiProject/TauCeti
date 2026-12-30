@@ -306,6 +306,21 @@ theorem quasilinearSection_congr_ae {w' b' : ℝ × ℝ → V} (hw : w =ᵐ[μ] 
     exact MemLp.toLp_congr hm _ h
   · simp only [quasilinearSection, hm, mt (memLp_congr_ae h).2 hm, ↓reduceDIte]
 
+/-- **The quasilinear section only sees the coefficients almost everywhere in the domain.** If
+`A z = A₁ z` and `G z = G₁ z` for almost every `z`, the quasilinear sections of `(A, G)` and
+`(A₁, G₁)` agree. -/
+theorem quasilinearSection_congr_coeff_ae {A₁ : ℝ × ℝ → V → V →L[ℝ] V} {G₁ : ℝ × ℝ → V → V}
+    (hA : A =ᵐ[μ] A₁) (hG : G =ᵐ[μ] G₁) :
+    quasilinearSection e A G w b = quasilinearSection e A₁ G₁ w b := by
+  funext x
+  have h : sectionFun e A G w b x =ᵐ[μ] sectionFun e A₁ G₁ w b x := by
+    filter_upwards [hA, hG] with z hz hz'
+    simp only [sectionFun, hz, hz']
+  by_cases hm : MemLp (sectionFun e A G w b x) p μ
+  · simp only [quasilinearSection, hm, (memLp_congr_ae h).1 hm, ↓reduceDIte]
+    exact MemLp.toLp_congr hm _ h
+  · simp only [quasilinearSection, hm, mt (memLp_congr_ae h).2 hm, ↓reduceDIte]
+
 /-- **The section on jets of sections.** If an element `x` of `X` is almost everywhere the jet of
 a section `ξ`, the quasilinear section at `x` is computed from the classical derivatives of `ξ`:
 almost everywhere it is `∂s ξ + A(w + ξ) (b + ∂t ξ) - A(w) b + G(w + ξ) - G(w)`. -/

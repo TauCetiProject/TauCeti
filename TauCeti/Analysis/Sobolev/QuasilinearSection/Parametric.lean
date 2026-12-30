@@ -173,8 +173,8 @@ private theorem contDiffAt_linearization (hU : ∀ᵐ z ∂μ, z ∈ U) {δ : �
       ∞) := ContinuousLinearMap.contDiff _
   refine contDiffAt_quasilinearLinearization (b := 0) (ΨB := 0)
     (ΨA' := fun x ↦ Lp.operatorMultiplication ∞ (ΨA' x) ∘L toLpTop μ ℝ ∘L e) hU hA₁c hA₁'c hG₁'c
-    aestronglyMeasurable_zero hAC hA'K hG'K ?_ ?_ ?_ ?_ hΨA contDiffAt_const hΨG'
-    ((hM.contDiffAt.comp 0 hΨA').clm_comp contDiffAt_const)
+    aestronglyMeasurable_zero aestronglyMeasurable_zero (B := 0) (by simp) hAC hA'K hG'K
+    ?_ ?_ ?_ ?_ hΨA contDiffAt_const hΨG' ((hM.contDiffAt.comp 0 hΨA').clm_comp contDiffAt_const)
   · filter_upwards [hv, hΨAe] with x hx h
     filter_upwards [hU, h] with z hz h
     simp [h, (hA₁ z hz _ (hx z)).1]
