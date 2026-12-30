@@ -125,7 +125,7 @@ to the Schwartz functions on `G`: such a function has an open two-sided level. -
 theorem mem_adelicSchwartzSubmodule_iff_isLocallyConstant_and_hasCompactSupport
     [IsTopologicalGroup Gf] {φ : Gf → LieSchwartzFunction I H} :
     φ ∈ adelicSchwartzSubmodule I H Gf ↔ IsLocallyConstant φ ∧ HasCompactSupport φ :=
-  exists_mem_biInvariantSupportedIn_iff
+  mem_adelicSchwartzSubmodule.trans exists_mem_biInvariantSupportedIn_iff
 
 variable (I H Gf) in
 /-- The space of **adelic Schwartz functions** on `G × Gf`, for a real Lie group `G` with a height
@@ -213,7 +213,7 @@ instance instIsSMulApplyComplex : IsSMulApply ℂ (AdelicSchwartzFunction I H Gf
 /-- An adelic Schwartz function vanishes outside a compact set of finite variables. -/
 theorem exists_compacts_forall_eq_zero (Φ : AdelicSchwartzFunction I H Gf) :
     ∃ C : Compacts Gf, ∀ g, ∀ h ∉ C, Φ (g, h) = 0 := by
-  obtain ⟨C, _, hΦ⟩ := slices_mem Φ
+  obtain ⟨C, _, hΦ⟩ := mem_adelicSchwartzSubmodule.1 (slices_mem Φ)
   rw [mem_biInvariantSupportedIn] at hΦ
   exact ⟨C, fun g h hh ↦ by rw [← slices_apply_apply, hΦ.1 h hh, zero_apply]⟩
 
@@ -221,7 +221,7 @@ theorem exists_compacts_forall_eq_zero (Φ : AdelicSchwartzFunction I H Gf) :
 the finite variable by an open subgroup. -/
 theorem exists_openSubgroup_forall_eq (Φ : AdelicSchwartzFunction I H Gf) :
     ∃ J : OpenSubgroup Gf, ∀ u ∈ J, ∀ g h, Φ (g, u * h) = Φ (g, h) ∧ Φ (g, h * u) = Φ (g, h) := by
-  obtain ⟨_, J, hΦ⟩ := slices_mem Φ
+  obtain ⟨_, J, hΦ⟩ := mem_adelicSchwartzSubmodule.1 (slices_mem Φ)
   rw [mem_biInvariantSupportedIn] at hΦ
   exact ⟨J, fun u hu g h ↦ by simp only [← slices_apply_apply, hΦ.2 u hu h, and_self]⟩
 

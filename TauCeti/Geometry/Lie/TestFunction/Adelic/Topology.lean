@@ -100,7 +100,8 @@ instance instContinuousSMul : ContinuousSMul ℂ (AdelicTestFunction I G Gf) :=
 theorem continuous_tmul_const (f : compactlySupported ℂ Gf ℂ) :
     Continuous fun a : LieTestFunction I G ↦ (a ⊗ₜ[ℂ] f : AdelicTestFunction I G Gf) :=
   (LieTestFunction.continuous_iff_continuous_comp ((TensorProduct.mk ℂ _ _).flip f)).2 fun C ↦
-    FinalLocallyConvexTopology.continuous (tmulFamily I G Gf) (C, f)
+    (FinalLocallyConvexTopology.continuous (tmulFamily I G Gf) (C, f)).congr fun a ↦
+      (tmulFamily_apply (C, f) a).trans (by simp)
 
 section Criterion
 
@@ -117,7 +118,7 @@ theorem continuous_iff_continuous_tmul (T : AdelicTestFunction I G Gf →ₗ[�
       Continuous fun a : LieTestFunction I G ↦ T (a ⊗ₜ[ℂ] f) :=
   ⟨fun hT f ↦ hT.comp (continuous_tmul_const f), fun h ↦
     (FinalLocallyConvexTopology.continuous_iff_continuous_comp (tmulFamily I G Gf) T).2 fun i ↦
-      (h i.2).comp (LieTestFunction.FixedSupport.continuous_inclusion i.1)⟩
+      ((h i.2).comp (LieTestFunction.FixedSupport.continuous_inclusion i.1)).congr fun a ↦ by simp⟩
 
 end Criterion
 

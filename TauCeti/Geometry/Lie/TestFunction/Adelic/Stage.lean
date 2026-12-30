@@ -130,6 +130,7 @@ theorem mem_range_ofStage_iff {F : AdelicTestFunction I G Gf} :
         toFunction I G Gf F (g, u * h) = toFunction I G Gf F (g, h) ∧
           toFunction I G Gf F (g, h * u) = toFunction I G Gf F (g, h) := by
   have := I.t2Space_of_lieGroup ∞ (G := G)
+  rw [LinearMap.mem_range]
   constructor
   · rintro ⟨φ, rfl⟩
     have hφ := mem_biInvariantSupportedIn.1 φ.property
@@ -179,7 +180,8 @@ theorem exists_ofStage_eq (F : AdelicTestFunction I G Gf) :
   obtain ⟨J, hJ⟩ := exists_openSubgroup_forall_toFunction_eq F
   have hc := (hasCompactSupport_toFunction F).isCompact
   exact ⟨⟨_, hc.image continuous_fst⟩, ⟨_, hc.image continuous_snd⟩, J,
-    mem_range_ofStage_iff.2 ⟨fun p hp ↦ ⟨mem_image_of_mem _ hp, mem_image_of_mem _ hp⟩, hJ⟩⟩
+    LinearMap.mem_range.1 <| mem_range_ofStage_iff.2
+      ⟨fun p hp ↦ ⟨mem_image_of_mem _ hp, mem_image_of_mem _ hp⟩, hJ⟩⟩
 
 /-- **Independence of the choice of supports and levels.** The topology of the adelic test
 functions is the locally convex final topology of the inclusions of any cofinal family of stages. -/
@@ -188,8 +190,11 @@ theorem topology_eq_of_cofinal {ι : Type*} (C : ι → Compacts G)
     (h : ∀ C₀ Ω₀ J₀, ∃ i, C₀ ≤ C i ∧ Ω₀ ≤ Ω i ∧ J i ≤ J₀) :
     finalLocallyConvexTopology (fun i ↦ stageFamily I G Gf (C i, Ω i, J i)) =
       (instTopologicalSpace : TopologicalSpace (AdelicTestFunction I G Gf)) := by
+  have hcont (i : ι) : Continuous (stageFamily I G Gf (C i, Ω i, J i)) := by
+    rw [coe_stageFamily]
+    exact continuous_ofStage _ _ _
   let t := finalLocallyConvexTopology (fun i ↦ stageFamily I G Gf (C i, Ω i, J i))
-  refine le_antisymm ((FinalLocallyConvexTopology.le_iff _ _).2 fun i ↦ continuous_ofStage _ _ _)
+  refine le_antisymm ((FinalLocallyConvexTopology.le_iff _ _).2 hcont)
     ((FinalLocallyConvexTopology.le_iff (tmulFamily I G Gf) t).2 fun ⟨C₀, f⟩ ↦ ?_)
   -- For `f` of support `Ω₀` and level `J₀`, the map `a ↦ a ⊗ f` factors through a stage.
   obtain ⟨Ω₀, J₀, hf⟩ := (exists_mem_biInvariantSupportedIn_iff (R := ℂ)).2

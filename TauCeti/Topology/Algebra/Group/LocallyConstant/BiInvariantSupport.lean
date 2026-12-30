@@ -91,7 +91,9 @@ theorem mem_biInvariantSupportedIn :
 of pointwise convergence, so this inclusion is a topological embedding. -/
 theorem biInvariantSupportedIn_mono (hC : C ⊆ C') (hJ : J' ≤ J) :
     biInvariantSupportedIn R V C J ≤ biInvariantSupportedIn R V C' J' :=
-  fun _ hφ ↦ ⟨fun h hh ↦ hφ.1 h (notMem_subset hC hh), fun u hu ↦ hφ.2 u (hJ hu)⟩
+  fun φ hφ ↦ by
+    rw [mem_biInvariantSupportedIn] at hφ ⊢
+    exact ⟨fun h hh ↦ hφ.1 h (notMem_subset hC hh), fun u hu ↦ hφ.2 u (hJ hu)⟩
 
 namespace biInvariantSupportedIn
 
@@ -112,8 +114,8 @@ theorem comp_mul_right_mem (hφ : φ ∈ biInvariantSupportedIn R V C J) (y : G)
       biInvariantSupportedIn R V ((· * y⁻¹) '' C) (J ⊓ MulAut.conj y • J) := by
   rw [mem_biInvariantSupportedIn] at hφ ⊢
   refine ⟨fun h hh ↦ hφ.1 _ fun hmem ↦ hh ⟨_, hmem, by simp⟩, fun u hu h ↦ ⟨?_, ?_⟩⟩
-  · rw [mul_assoc, (hφ.2 u hu.1 _).1]
-  · have hu' : y⁻¹ * u * y ∈ J := (mem_conj_smul y J u).1 hu.2
+  · rw [mul_assoc, (hφ.2 u (Subgroup.mem_inf.1 hu).1 _).1]
+  · have hu' : y⁻¹ * u * y ∈ J := (mem_conj_smul y J u).1 (Subgroup.mem_inf.1 hu).2
     simpa [mul_assoc] using (hφ.2 _ hu' (h * y)).2
 
 /-- Left translation by `y` maps the functions of support `C` and level `J` to functions of support
@@ -123,16 +125,16 @@ theorem comp_mul_left_mem (hφ : φ ∈ biInvariantSupportedIn R V C J) (y : G) 
       biInvariantSupportedIn R V ((y * ·) '' C) (J ⊓ MulAut.conj y • J) := by
   rw [mem_biInvariantSupportedIn] at hφ ⊢
   refine ⟨fun h hh ↦ hφ.1 _ fun hmem ↦ hh ⟨_, hmem, by simp⟩, fun u hu h ↦ ⟨?_, ?_⟩⟩
-  · have hu' : y⁻¹ * u * y ∈ J := (mem_conj_smul y J u).1 hu.2
+  · have hu' : y⁻¹ * u * y ∈ J := (mem_conj_smul y J u).1 (Subgroup.mem_inf.1 hu).2
     simpa [mul_assoc] using (hφ.2 _ hu' (y⁻¹ * h)).1
-  · rw [← mul_assoc, (hφ.2 u hu.1 _).2]
+  · rw [← mul_assoc, (hφ.2 u (Subgroup.mem_inf.1 hu).1 _).2]
 
 /-- Inversion maps the functions of support `C` and level `J` to functions of support `C⁻¹` and
 level `J`. -/
 theorem comp_inv_mem (hφ : φ ∈ biInvariantSupportedIn R V C J) :
     (fun h ↦ φ h⁻¹) ∈ biInvariantSupportedIn R V C⁻¹ J := by
   rw [mem_biInvariantSupportedIn] at hφ ⊢
-  exact ⟨fun h hh ↦ hφ.1 _ hh, fun u hu h ↦ by
+  exact ⟨fun h hh ↦ hφ.1 _ (mt Set.mem_inv.2 hh), fun u hu h ↦ by
     simp only [mul_inv_rev, (hφ.2 _ (inv_mem hu) h⁻¹).1, (hφ.2 _ (inv_mem hu) h⁻¹).2, and_self]⟩
 
 end biInvariantSupportedIn
@@ -151,13 +153,13 @@ variable [SeparatelyContinuousMul G]
 theorem isLocallyConstant_of_mem_biInvariantSupportedIn (hJ : IsOpen (J : Set G))
     (hφ : φ ∈ biInvariantSupportedIn R V C J) : IsLocallyConstant φ :=
   isLocallyConstant_of_le_rightTranslationStabilizer hJ fun u hu ↦
-    mem_rightTranslationStabilizer.2 fun h ↦ (hφ.2 u hu h).2
+    mem_rightTranslationStabilizer.2 fun h ↦ ((mem_biInvariantSupportedIn.1 hφ).2 u hu h).2
 
 /-- A function with an open level that vanishes outside a compact set has compact support. -/
 theorem hasCompactSupport_of_mem_biInvariantSupportedIn (hC : IsCompact C)
     (hJ : IsOpen (J : Set G)) (hφ : φ ∈ biInvariantSupportedIn R V C J) : HasCompactSupport φ :=
   (isLocallyConstant_of_mem_biInvariantSupportedIn hJ hφ).hasCompactSupport_of_support_subset hC
-    fun h hh ↦ by_contra fun hC ↦ hh (hφ.1 h hC)
+    fun h hh ↦ by_contra fun hC ↦ hh ((mem_biInvariantSupportedIn.1 hφ).1 h hC)
 
 /-- For `C` compact and `J` open, a function supported in `C` and of level `J` as a locally constant
 function with compact support. -/
@@ -188,7 +190,8 @@ theorem exists_mem_biInvariantSupportedIn_iff [IsTopologicalGroup G] :
       hasCompactSupport_of_mem_biInvariantSupportedIn C.isCompact J.isOpen hφ⟩
   · rintro ⟨hlc, hc⟩
     obtain ⟨J, hJ⟩ := LocallyConstant.exists_openSubgroup_forall_mul_eq (f := ⟨φ, hlc⟩) hc
-    exact ⟨⟨tsupport φ, hc⟩, J, fun h hh ↦ image_eq_zero_of_notMem_tsupport hh, hJ⟩
+    exact ⟨⟨tsupport φ, hc⟩, J, mem_biInvariantSupportedIn.2
+      ⟨fun h hh ↦ image_eq_zero_of_notMem_tsupport hh, hJ⟩⟩
 
 namespace biInvariantSupportedIn
 
@@ -206,8 +209,9 @@ theorem exists_finset_forall_apply_eq (hC : IsCompact C) (hJ : IsOpen (J : Set G
   refine ⟨t, fun h ↦ ?_⟩
   by_cases hh : h ∈ C
   · obtain ⟨s, hs, hsh⟩ := mem_iUnion₂.1 (ht hh)
-    exact .inr ⟨s, hs, fun φ hφ ↦ by simpa using (hφ.2 _ hsh s).2⟩
-  · exact .inl fun φ hφ ↦ hφ.1 h hh
+    exact .inr ⟨s, hs, fun φ hφ ↦ by
+      simpa using ((mem_biInvariantSupportedIn.1 hφ).2 _ hsh s).2⟩
+  · exact .inl fun φ hφ ↦ (mem_biInvariantSupportedIn.1 hφ).1 h hh
 
 variable (R V) in
 /-- **Expansion in indicators of cosets.** For `C` compact and `J` open, every function `φ`
@@ -229,6 +233,7 @@ theorem exists_finset_forall_apply_eq_sum (hC : IsCompact C) (hJ : IsOpen (J : S
           fun h hh ↦ by simp [coe_charFn, hh]⟩
     else 0
   refine ⟨(hC.finite_image_mk W).toFinset.image Quotient.out, e, fun φ hφ h ↦ ?_⟩
+  rw [mem_biInvariantSupportedIn] at hφ
   have he (s : G) : (e s : LocallyConstant G R) h • φ s = if s⁻¹ * h ∈ J then φ h else 0 := by
     split_ifs with hsh
     · have hφs : φ h = φ s := by simpa using (hφ.2 _ hsh s).2
