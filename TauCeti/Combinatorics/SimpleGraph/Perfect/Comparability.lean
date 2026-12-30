@@ -8,9 +8,9 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.Perfect.Basic
 
 import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
-import Mathlib.Order.KrullDimension
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Order.Dilworth.Basic
+import TauCeti.Order.KrullDimension
 
 /-!
 # Comparability graphs are perfect
@@ -162,15 +162,13 @@ private theorem IsComparabilityGraph.colorable_cliqueNum [Finite V] (hG : G.IsCo
     refine (Order.height_le (n := ((fromRel r).cliqueNum - 1 : ℕ)) fun p _ ↦ ?_).trans_lt ?_
     · exact_mod_cast (by have := hlen p; omega : p.length ≤ (fromRel r).cliqueNum - 1)
     · exact_mod_cast (by omega : (fromRel r).cliqueNum - 1 < (fromRel r).cliqueNum)
-  have hne (x : V) : Order.height x ≠ ⊤ := ((hlt x).trans (ENat.natCast_lt_top _)).ne
   -- comparable vertices have different heights; under `partialOrderOfSO r` the relation `<` is
   -- `r` by definition, which the type ascription below uses
-  have hmono {u v : V} (h : r u v) : (Order.height u).toNat < (Order.height v).toNat := by
-    have := Order.height_strictMono (h : u < v) (hne u).lt_top
-    rwa [← ENat.natCast_toNat (hne u), ← ENat.natCast_toNat (hne v), Nat.cast_lt] at this
+  have hmono {u v : V} (h : r u v) : (Order.height u).toNat < (Order.height v).toNat :=
+    Order.toNat_height_strictMono (h : u < v)
   refine ⟨Coloring.mk (fun x ↦ ⟨(Order.height x).toNat, ?_⟩) fun {u v} huv he ↦ ?_⟩
   · have := hlt x
-    rwa [← ENat.natCast_toNat (hne x), Nat.cast_lt] at this
+    rwa [← Order.natCast_toNat_height x, Nat.cast_lt] at this
   · obtain ⟨-, h | h⟩ := (fromRel_adj ..).1 huv
     exacts [(hmono h).ne (congrArg Fin.val he), (hmono h).ne' (congrArg Fin.val he)]
 

@@ -9,7 +9,7 @@ public import TauCeti.MeasureTheory.Integral.Entropy.Basic
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
-import TauCeti.MeasureTheory.Function.LpSeminorm.MomentTransfer
+import TauCeti.MeasureTheory.Function.LpSeminorm.Moment.Transfer
 import TauCeti.MeasureTheory.Function.LpSeminorm.SquaredNorm
 
 /-!

@@ -102,27 +102,16 @@ theorem ColumnsVanishBelow.exists_reflection_mul {𝕜 : Type*} [RCLike 𝕜]
     ∃ w : Fin m → 𝕜, (∀ i, i.val < k + d → w i = 0) ∧
       (((reflection (isHermitian_one (α := 𝕜)) w : GL (Fin m) 𝕜) :
         Matrix (Fin m) (Fin m) 𝕜) * B).ColumnsVanishBelow (k + 1) d := by
-  by_cases h : k < n ∧ k + d < m
-  swap
-  · -- Outside the rectangle the zero direction gives the identity.
-    refine ⟨0, fun _ _ ↦ rfl, ?_⟩
-    suffices B.ColumnsVanishBelow (k + 1) d by simpa using this
-    exact fun i j hj hij ↦ hc i j (by omega) hij
-  obtain ⟨w, γ, hw, hcol, -⟩ := exists_reflection_mulVec_eq_add_single (B.col ⟨k, h.1⟩)
-    (s := Finset.univ.filter fun i : Fin m ↦ k + d ≤ i.val) (i₀ := ⟨k + d, h.2⟩) (by simp)
-  have hs (i : Fin m) (hi : i.val < k + d) : w i = 0 := hw i (by simpa using hi)
-  refine ⟨w, hs, fun i j hj hij ↦ ?_⟩
-  rw [← col_apply (_ * B) j i, col_mul_eq_mulVec_col]
+  obtain ⟨w, hw, -, hcol⟩ := B.exists_reflection_mul_apply_eq_zero (k + d) k
+  refine ⟨w, hw, fun i j hj hij ↦ ?_⟩
   rcases Nat.lt_succ_iff_lt_or_eq.1 hj with hj | hj
   · -- Earlier columns have disjoint support from the new direction.
-    rw [reflection_one_mulVec_eq_self fun l ↦ ?_, col_apply]
+    rw [← col_apply (_ * B) j i, col_mul_eq_mulVec_col,
+      reflection_one_mulVec_eq_self fun l ↦ ?_, col_apply]
     · exact hc i j hj hij
     · by_cases hl : l.val < k + d
-      · exact Or.inl (hs l hl)
+      · exact Or.inl (hw l hl)
       · exact Or.inr (hc l j hj (by omega))
-  · have hi : k + d < i.val := by omega
-    have hne : i ≠ ⟨k + d, h.2⟩ := fun heq ↦ hi.ne (congrArg Fin.val heq).symm
-    rw [show j = ⟨k, h.1⟩ from Fin.ext hj, hcol]
-    simp [hi.le, hne]
+  · exact hcol i j hj (by omega)
 
 end Matrix

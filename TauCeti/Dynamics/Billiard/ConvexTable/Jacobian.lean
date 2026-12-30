@@ -9,6 +9,7 @@ public import TauCeti.Dynamics.Billiard.ConvexTable.BilliardMap
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
 import TauCeti.Dynamics.Billiard.ConvexTable.Smooth
 import TauCeti.Dynamics.Billiard.Measure
+import TauCeti.Dynamics.Billiard.Smooth
 import TauCeti.Topology.Algebra.Module.Determinant
 
 /-!
