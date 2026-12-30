@@ -5,13 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.Integer
+public import Mathlib.LinearAlgebra.Matrix.Integer
 public import TauCeti.NumberTheory.GeometryOfNumbers.RealSiegel.Domain
 import Mathlib.Analysis.CStarAlgebra.Matrix
 import TauCeti.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Algebra.Order.Ring.MulGrowth
+import TauCeti.Data.Rat.BoundedDen
+import TauCeti.Data.Rat.Cast.Order
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.Integer
 
 /-!
 # Overlaps of Siegel domains in `GLₙ(ℝ)`

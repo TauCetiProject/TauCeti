@@ -10,7 +10,6 @@ public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Matrix.Integer
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
 public import Mathlib.LinearAlgebra.Matrix.ToLin
-public import TauCeti.Data.Rat.BoundedDen
 import Mathlib.Algebra.BigOperators.Field
 
 /-!
@@ -21,8 +20,7 @@ positive integer (`Matrix.num_div_den`). This file records the cleared form `A.n
 cast into any division ring of characteristic zero: a single scalar makes a rational matrix
 integral. It also transfers an identity `M = c • A` between an integer matrix and a rational one
 to the casts into any division ring of characteristic zero, and to symmetry. The denominator of a
-product divides the product of the denominators, and a bounded set contains the entries of only
-finitely many rational matrices of bounded denominator.
+product divides the product of the denominators.
 
 An integer matrix with rows `A k` also acts linearly on real vectors, by the map
 `TauCeti.realLatticeMap A : ℝ^ι → ℝ^κ`, the real extension of the homomorphism `ℤ^ι → ℤ^κ` of `A`.
@@ -39,8 +37,6 @@ An integer matrix with rows `A k` also acts linearly on real vectors, by the map
 * `Matrix.intCast_det_num`: `det A.num = A.den ^ n * det A` for a rational matrix `A` of size `n`,
   so `det A.num` vanishes exactly when `det A` does (`Matrix.det_num_eq_zero_iff`).
 * `Matrix.den_mul_dvd`: `(A * B).den` divides `A.den * B.den`.
-* `Bornology.IsBounded.finite_setOf_matrix_den_le`: only finitely many rational matrices have
-  denominator at most `N` and all entries in a given bounded set.
 * `Matrix.map_intCast_eq_smul_map_of_map_intCast_eq_smul`: `M = c • A` over `ℚ` gives
   `M = c • A` in a division ring of characteristic zero.
 * `Matrix.isSymm_of_map_intCast_eq_smul`: an integer matrix that is a scalar multiple of a
@@ -98,14 +94,6 @@ denominators. -/
 theorem den_mul_le {l : Type*} [Fintype l] (A : Matrix l m ℚ) (B : Matrix m n ℚ) :
     (A * B).den ≤ A.den * B.den :=
   Nat.le_of_dvd (Nat.pos_of_ne_zero (mul_ne_zero A.den_ne_zero B.den_ne_zero)) (den_mul_dvd A B)
-
-/-- A bounded set in a normed division algebra over `ℝ` contains the entries of only finitely many
-rational matrices of denominator at most `N`. -/
-theorem _root_.Bornology.IsBounded.finite_setOf_matrix_den_le {K : Type*} [NormedDivisionRing K]
-    [NormedAlgebra ℝ K] {s : Set K} (hs : Bornology.IsBounded s) (N : ℕ) :
-    {A : Matrix m n ℚ | A.den ≤ N ∧ ∀ i j, (A i j : K) ∈ s}.Finite :=
-  (Set.Finite.pi fun _ : m ↦ Set.Finite.pi fun _ : n ↦ hs.finite_setOf_rat_den_le N).subset
-    fun A hA i _ j _ ↦ ⟨(den_apply_le A i j).trans hA.1, hA.2 i j⟩
 
 /-- **Clearing the denominators of a rational matrix.** The integer matrix `A.num` is
 `A.den • A`, cast into any division ring of characteristic zero. -/
