@@ -137,7 +137,8 @@ theorem isConj (h : ρ.HasSatakeParameter R t) (h' : ρ.HasSatakeParameter R t')
     Complex.ofReal_sqrt_ne_zero (Nat.cast_pos.2 Nat.card_pos)
   exact (GeneralLinearGroup.isConj_iff_charpoly_eq_of_isSemisimple t (by rwa [toLin'_apply'])
     (by rwa [toLin'_apply'])).2 <|
-      ((Units.mk0 _ (pow_ne_zero (n - 1) hq)).charpoly_smul_inj _ _).1 ((hP ϖ π hϖ hπ).symm.trans (hP' ϖ π hϖ hπ))
+      ((Units.mk0 _ (pow_ne_zero (n - 1) hq)).charpoly_smul_inj _ _).1
+        ((hP ϖ π hϖ hπ).symm.trans (hP' ϖ π hϖ hπ))
 
 /-- Isomorphic representations have the same Satake parameters. -/
 theorem of_equiv (h : ρ.HasSatakeParameter R t) (e : ρ.Equiv σ) : σ.HasSatakeParameter R t :=
@@ -153,16 +154,13 @@ theorem apply_scalar (h : ρ.HasSatakeParameter R t) (hϖ : Irreducible ϖ)
   obtain ⟨-, θ, hθ, hP⟩ := h
   have hT := ((hasSphericalCharacter_iff_doubleCosetOperator _ _ _).1 hθ).2
     (minusculeDiag π n n) v hv
-  rw [doubleCosetOperator_apply_of_mem_normalizer
-    (Subgroup.center_le_normalizer _ (minusculeDiag_self_mem_center π n)) hv,
-    minusculeDiag_of_le π le_rfl] at hT
+  rw [doubleCosetOperator_minusculeDiag_apply_of_le ρ π le_rfl hv] at hT
   have hq : (√(Nat.card (ResidueField R)) : ℂ) ≠ 0 :=
     Complex.ofReal_sqrt_ne_zero (Nat.cast_pos.2 Nat.card_pos)
   have hP := (hP ϖ π hϖ hπ).symm
   rw [← Complex.ofReal_natCast, ← Complex.sq_ofReal_sqrt (Nat.cast_nonneg _)] at hP
   have hdet := det_eq_of_charpoly_pow_smul_eq_glnHeckePolynomial hq.isUnit hP
-  rw [Fin.val_last, minusculeDiag_of_le π le_rfl] at hdet
-  rw [hT, GeneralLinearGroup.val_det_apply, hdet]
+  rw [hT, GeneralLinearGroup.val_det_apply, hdet, Fin.val_last]
 
 /-- **The Satake parameter and scalar matrices.** If scalar matrices act on `ρ` through a character
 `ω` of `Kˣ` and `ρ` has the Satake parameter `t`, then `ω` is trivial on `Rˣ`, and
@@ -228,10 +226,8 @@ theorem exists_hasSatakeParameter_iff :
     rw [← hθv, doubleCosetOperator_apply_of_mem_normalizer _ hv] <;> simp
   have hn : θ (indicatorDoubleCoset _ ℂ (minusculeDiag π n (Fin.last n))) ≠ 0 := fun h ↦ by
     have := hθv n
-    rw [doubleCosetOperator_apply_of_mem_normalizer
-      (Subgroup.center_le_normalizer _ (minusculeDiag_self_mem_center π n)) hv] at this
     rw [Fin.val_last] at h
-    rw [h, zero_smul] at this
+    rw [doubleCosetOperator_minusculeDiag_apply_of_le ρ π le_rfl hv, h, zero_smul] at this
     exact hv0 ((ρ.apply_bijective _).injective (this.trans (map_zero _).symm))
   obtain ⟨z, hz, hzT, -⟩ := exists_forall_ne_zero_and_eq_pow_mul_esymm_of_last_ne_zero
     (Complex.ofReal_sqrt_ne_zero (Nat.cast_pos.2 (Nat.card_pos (α := ResidueField R)))).isUnit
@@ -268,7 +264,8 @@ theorem hasSatakeParameter_fin_zero_iff {ρ : Representation ℂ (GL (Fin 0) K) 
     obtain ⟨x, y, hxy⟩ := hθ.nontrivial
     exact ⟨x, y, Subtype.coe_injective.ne hxy⟩
   obtain ⟨θ, hθ⟩ := exists_hasSphericalCharacter_ofLinearCharacter_iff.2
-    (fun _ _ ↦ one_apply _ : integralGL R K (Fin 0) ≤ (1 : GL (Fin 0) K →* ℂˣ).ker)
+    (fun _ _ ↦ MonoidHom.mem_ker.2 (one_apply _) :
+      integralGL R K (Fin 0) ≤ (1 : GL (Fin 0) K →* ℂˣ).ker)
   -- The character of the trivial line sends every double coset to `1`.
   have hθ1 (g : GL (Fin 0) K) : θ (indicatorDoubleCoset (integralGL R K (Fin 0)) ℂ g) = 1 := by
     obtain ⟨h1, h2⟩ := mem_weightSpace_and_doubleCosetOperator_fin_zero (R := R)

@@ -184,16 +184,11 @@ theorem determinantZPow_cocycle (k : ℤ) : (determinantZPow E W n k).cocycle = 
 theorem det_generalLinearHom_determinantZPow (k : ℤ) (x : GL (Fin n) E × W) :
     GeneralLinearGroup.det ((determinantZPow E W n k).generalLinearHom x) =
       GeneralLinearGroup.det x.1 ^ k := by
-  have h : (GeneralLinear.determinantGroupLike E n).characterValue E
-      ((pointsMulEquiv n).symm x.1) = GeneralLinearGroup.det x.1 := by
-    ext
-    rw [GroupLike.val_characterValue, GeneralLinear.point_apply_determinantGroupLike,
-      ← GeneralLinear.pointsMulEquiv_apply, MulEquiv.apply_symm_apply,
-      GeneralLinearGroup.val_det_apply]
   rw [generalLinearHom_apply, determinantZPow_hom, determinantZPow_cocycle,
     CommHopfAlgCat.hom_ofHom, map_mul,
     GeneralLinear.det_pointsMulEquiv_mapDomain_coordinateBialgHomOfGroupLike,
-    GroupLike.characterValue_zpow, h]
+    GroupLike.characterValue_zpow, GeneralLinear.characterValue_determinantGroupLike,
+    MulEquiv.apply_symm_apply]
   simp
 
 end TauCeti.Langlands.LHom

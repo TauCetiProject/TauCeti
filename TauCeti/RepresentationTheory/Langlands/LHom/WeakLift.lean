@@ -219,7 +219,8 @@ theorem isWeakLift_ofContinuousMonoidHom_fin_zero_iff [Nontrivial V] {r : W →�
     (ofContinuousMonoidHom 0 r).IsWeakLift Φ π P ↔
       ∀ᶠ v in cofinite, ∀ w ∈ Φ v, P.HasSatakeParameterAt v (r w) := by
   rw [isWeakLift_ofContinuousMonoidHom_iff, and_iff_right]
-  exact .of_forall fun v ↦ ⟨1, Representation.hasSatakeParameter_fin_zero_iff.2 ‹_›⟩
+  exact .of_forall fun v ↦ ⟨1, (Representation.hasSatakeParameterAt_iff.trans
+    Representation.hasSatakeParameter_fin_zero_iff).2 ‹_›⟩
 
 /-! ### Powers of the determinant -/
 
@@ -238,9 +239,7 @@ theorem isWeakLift_determinantZPow_iff {ω : (FiniteAdeleRing O F)ˣ →* ℂˣ}
   obtain ⟨ϖ, π', hϖ, hπ'⟩ :=
     IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit (v.adicCompletionIntegers F)
       (v.adicCompletion F)
-  obtain ⟨hu, hdet⟩ := ht.apply_unitsMap_eq_one_and_det_eq
-    (ω := ω.comp (FiniteAdeleRing.unitsOfAdicCompletion F v))
-    (fun z x ↦ by simp [FiniteAdeleRing.ofAdicCompletionGL_scalar, hω]) hϖ hπ'
+  obtain ⟨hu, hdet⟩ := ht.apply_unitsMap_eq_one_and_det_eq hω hϖ hπ'
   refine (Representation.hasSatakeParameterAt_ofLinearCharacter_det_iff hϖ hπ').2
     ⟨fun u ↦ ?_, by simp [hdet]⟩
   simpa using congrArg (· ^ k) (hu u)
