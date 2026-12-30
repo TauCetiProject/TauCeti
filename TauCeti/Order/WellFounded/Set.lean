@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Nat.Cast.Order.Basic
 public import Mathlib.Order.WellFoundedSet
 
 /-!
@@ -34,6 +35,8 @@ sequence of its elements is eventually constant.
   a set is partially well-ordered exactly when finitely many `Ici a` cover it.
 * `Set.IsWF.antitone_chain_condition`: a nonincreasing sequence in a well-founded set is
   eventually constant.
+* `Set.isPWO_range_natCast`: the natural numbers form a partially well-ordered set in an ordered
+  additive monoid with one.
 -/
 
 public section
@@ -99,5 +102,11 @@ theorem IsWF.antitone_chain_condition (hs : s.IsWF) {f : ℕ → α} (hf : ∀ j
   exact ⟨j₀, fun j hj ↦ congrArg Subtype.val (hj₀ j hj).symm⟩
 
 end PartialOrder
+
+/-- The natural numbers form a partially well-ordered set in an ordered additive monoid with one. -/
+theorem isPWO_range_natCast (α : Type*) [AddMonoidWithOne α] [PartialOrder α] [AddLeftMono α]
+    [ZeroLEOneClass α] : (range ((↑) : ℕ → α)).IsPWO := by
+  simpa using
+    (isPWO_of_wellQuasiOrderedLE (univ : Set ℕ)).image_of_monotone (Nat.mono_cast (α := α))
 
 end Set

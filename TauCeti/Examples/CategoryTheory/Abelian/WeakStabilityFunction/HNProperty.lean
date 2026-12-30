@@ -10,6 +10,7 @@ import TauCeti.Algebra.Category.FGModuleCat.Basic
 import TauCeti.Algebra.Category.FGModuleCat.Noetherian
 import TauCeti.Algebra.Category.FGModuleCat.Zero
 import TauCeti.CategoryTheory.Abelian.WeakStabilityFunction.Noetherian
+import TauCeti.Order.WellFounded.Set
 
 /-!
 # Checks: Harder–Narasimhan filtrations for weak stability functions
@@ -44,13 +45,10 @@ variable (k : Type u) [Field k]
 
 /-- **`Z = i·rank` has the Harder–Narasimhan property**: finitely generated `k[x]`-modules are
 Noetherian objects, and the imaginary parts of the central charges are natural numbers. -/
-theorem hasHNProperty_rank : (rank k).HasHNProperty := by
-  have hN : (Set.range ((↑) : ℕ → ℝ)).IsWF := by
-    rw [← Set.image_univ]
-    exact ((Set.IsPWO.of_linearOrder Set.univ).image_of_monotone Nat.mono_cast).isWF
-  refine (rank k).hasHNProperty_of_isNoetherianObject_of_isWF fun E ↦ hN.mono
-    (Set.range_subset_iff.2 fun A ↦ ⟨Module.finrank k[X] (A : FGModuleCat.{u} k[X]), ?_⟩)
-  simp [rank_centralCharge_of]
+theorem hasHNProperty_rank : (rank k).HasHNProperty :=
+  (rank k).hasHNProperty_of_isNoetherianObject_of_isWF fun E ↦
+    (Set.isPWO_range_natCast ℝ).isWF.mono (Set.range_subset_iff.2 fun A ↦
+      ⟨Module.finrank k[X] (A : FGModuleCat.{u} k[X]), by simp [rank_centralCharge_of]⟩)
 
 section Torsion
 

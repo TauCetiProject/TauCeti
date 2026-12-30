@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Abelian.StabilityFunction.HNProperty
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.CategoryTheory.Abelian.WeakStabilityFunction.Noetherian
+import TauCeti.Order.WellFounded.Set
 
 /-!
 # The stability function of a rank and a degree
@@ -110,13 +111,11 @@ Noetherian, then every object has a Harder–Narasimhan filtration for the stabi
 theorem hasHNProperty_ofRankDegree [∀ X : C, IsNoetherianObject X] :
     (ofRankDegree r d hr hd).HasHNProperty := by
   rw [← hasHNProperty_toWeakStabilityFunction_iff]
-  refine WeakStabilityFunction.hasHNProperty_of_isNoetherianObject_of_isWF _ fun E ↦ ?_
-  -- The imaginary parts are ranks, so they lie in the image of `ℕ` in `ℝ`, which is well-founded.
-  refine ((Set.isPWO_of_wellQuasiOrderedLE Set.univ).image_of_monotone Nat.mono_cast).isWF.mono
-    (Set.range_subset_iff.2 fun A ↦ ⟨(r (AbelianK0.of (A : C))).toNat, Set.mem_univ _, ?_⟩)
-  rw [toWeakStabilityFunction_centralCharge, ofRankDegree_centralCharge_apply]
-  dsimp only
-  exact_mod_cast Int.toNat_of_nonneg (hr _)
+  -- The imaginary parts are ranks, so they are natural numbers.
+  refine WeakStabilityFunction.hasHNProperty_of_isNoetherianObject_of_isWF _ fun E ↦
+    (Set.isPWO_range_natCast ℝ).isWF.mono (Set.range_subset_iff.2 fun A ↦ ?_)
+  obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le (hr (A : C))
+  exact ⟨n, by simp [hn]⟩
 
 end StabilityFunction
 
