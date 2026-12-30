@@ -12,8 +12,8 @@ public import TauCeti.RingTheory.Length.Determinant
 import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.Algebra.Module.DiscreteValuationRing.ElementaryDivisors
 import TauCeti.RingTheory.FittingIdeal.ExteriorPower
+import TauCeti.RingTheory.FittingIdeal.PruferDomain
 import TauCeti.RingTheory.FittingIdeal.Span
-import TauCeti.RingTheory.FittingIdeal.ValuationRing
 
 /-!
 # Fitting ideals and module lengths

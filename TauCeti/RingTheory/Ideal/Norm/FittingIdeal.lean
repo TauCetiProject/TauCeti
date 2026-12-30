@@ -12,7 +12,7 @@ import Mathlib.RingTheory.Ideal.MonicSpan
 import TauCeti.GroupTheory.Index.Exact
 import TauCeti.RingTheory.FittingIdeal.Projective.Determinant
 import TauCeti.RingTheory.FittingIdeal.Prod
-import TauCeti.RingTheory.FittingIdeal.ValuationRing
+import TauCeti.RingTheory.FittingIdeal.PruferDomain
 import TauCeti.RingTheory.Norm.IntegralRestrict
 import TauCeti.RingTheory.PruferDomain.Dedekind
 import TauCeti.RingTheory.RamificationInertia.Inertia
