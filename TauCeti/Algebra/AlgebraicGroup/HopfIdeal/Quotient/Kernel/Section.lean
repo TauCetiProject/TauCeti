@@ -46,6 +46,8 @@ image of `N(A)`.
   map of the second trivialization `(q, n) ↦ s(q)⁻¹ n` is bijective.
 * `TauCeti.CommHopfAlgCat.sectionProductAlgHom`: the coordinate map of `(n, g) ↦ n · s(g)`.
 * `TauCeti.CommHopfAlgCat.toConv_productMap_comp_sectionProductAlgHom`: its effect on points.
+* `TauCeti.CommHopfAlgCat.sectionProductAlgHom_surjective`: a criterion for `(n, g) ↦ n · s(g)` to be
+  a closed immersion.
 * `TauCeti.CommHopfAlgCat.IsShortExact.sectionProductPointsEquiv`: the bijection
   `N(A) × Q(A) ≃ G(A)`, `(n, g) ↦ n · s(g)`, for every commutative algebra `A`; the coordinates of
   a point `e` of `G` are `e · s(π(e))⁻¹` and `π(e)`
@@ -122,6 +124,44 @@ theorem toConv_comp_sectionProductAlgHom (i : G ⟶ N) (s : G →ₐ[R] Q) (f : 
         toConv ((f.comp Algebra.TensorProduct.includeRight).comp s) := by
   rw [← toConv_productMap_comp_sectionProductAlgHom,
     AlgHom.productMap_comp_includeLeft_includeRight]
+
+/-- The specializations of `sectionProductAlgHom i s` are the products `n · s(g)` of a point `n` of
+`N` and the image of a point `g` of `Q`. -/
+theorem exists_comp_sectionProductAlgHom_eq_iff (i : G ⟶ N) (s : G →ₐ[R] Q)
+    (x : WithConv (G →ₐ[R] A)) :
+    (∃ f : N ⊗[R] Q →ₐ[R] A, f.comp (sectionProductAlgHom i s) = x.ofConv) ↔
+      ∃ (n : WithConv (N →ₐ[R] A)) (g : WithConv (Q →ₐ[R] A)),
+        BialgHom.mapDomain i.hom n * toConv (g.ofConv.comp s) = x :=
+  ⟨fun ⟨f, hf⟩ ↦ ⟨_, toConv (f.comp Algebra.TensorProduct.includeRight),
+      (toConv_comp_sectionProductAlgHom i s f).symm.trans (congrArg toConv hf)⟩,
+    fun ⟨n, g, h⟩ ↦ ⟨Algebra.TensorProduct.productMap n.ofConv g.ofConv, WithConv.toConv_injective
+      ((toConv_productMap_comp_sectionProductAlgHom i s n.ofConv g.ofConv).trans h)⟩⟩
+
+/-- **A criterion for `(n, g) ↦ n · s(g)` to be a closed immersion.** For a closed subgroup `N` the
+pullback of functions is surjective as soon as the functions on `Q` lie in its image: over the image
+the points `n · s(g)` and `s(g)` are both defined, hence so is `n`. -/
+theorem sectionProductAlgHom_surjective (i : G ⟶ N) (hi : Function.Surjective i.hom)
+    (s : G →ₐ[R] Q) (h : ∀ y : Q, 1 ⊗ₜ[R] y ∈ (sectionProductAlgHom i s).range) :
+    Function.Surjective (sectionProductAlgHom i s) := by
+  -- The points with values in the range form a subgroup.
+  have hmem (a : G →ₐ[R] N ⊗[R] Q) :
+      toConv a ∈ (AlgHom.mapValue (H := G) (sectionProductAlgHom i s).range.val).range ↔
+        ∀ x, a x ∈ (sectionProductAlgHom i s).range := by
+    simpa only [MonoidHom.mem_mrange, MonoidHom.mem_range, Subalgebra.range_val] using
+      AlgHom.mem_mrange_mapValue_iff (φ := (sectionProductAlgHom i s).range.val) (f := toConv a)
+        Subtype.val_injective
+  have hs := (hmem (Algebra.TensorProduct.includeRight.comp s)).mpr fun x ↦ h (s x)
+  have hp := (hmem _).mpr (sectionProductAlgHom i s).mem_range_self
+  have hid := toConv_comp_sectionProductAlgHom i s (AlgHom.id R (N ⊗[R] Q))
+  rw [AlgHom.id_comp, AlgHom.id_comp, AlgHom.id_comp, BialgHom.mapDomain_apply, ofConv_toConv]
+    at hid
+  rw [hid] at hp
+  have hl := (hmem _).mp ((Subgroup.mul_mem_cancel_right _ hs).mp hp)
+  rw [← AlgHom.range_eq_top, ← top_le_iff, ← Algebra.TensorProduct.adjoin_tmul_eq_top,
+    Algebra.adjoin_le_iff]
+  rintro _ ⟨n, y, rfl⟩
+  obtain ⟨x, rfl⟩ := hi n
+  simpa using mul_mem (hl x) (h y)
 
 end Product
 
