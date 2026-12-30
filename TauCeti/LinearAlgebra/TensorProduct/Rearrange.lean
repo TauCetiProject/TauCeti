@@ -28,6 +28,9 @@ extensions of scalars of an `R`-module `M` to `C` through `A` and through `B` ag
 * `TensorProduct.AlgebraTensorModule.baseChangeBaseChangeComm_tmul`: it sends `c ⊗ (a ⊗ m)` to
   `(a • c) ⊗ (1 ⊗ m)`, and `TensorProduct.AlgebraTensorModule.baseChangeBaseChangeComm_symm`: its
   inverse is the same isomorphism with `A` and `B` exchanged.
+
+If `C` is commutative, isomorphisms between extensions of scalars extend to `C` in the same way.
+
 * `LinearEquiv.baseChangeBaseChangeComm`: an isomorphism `B ⊗ M ≃ B ⊗ N`, extended to `C`, as an
   isomorphism `C ⊗[A] (A ⊗[R] M) ≃ C ⊗[A] (A ⊗[R] N)`.
 * `LinearEquiv.baseChangeBaseChangeComm_comp_mem_span`: if composition with an isomorphism over `B`

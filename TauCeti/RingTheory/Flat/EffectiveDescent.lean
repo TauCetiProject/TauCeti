@@ -140,7 +140,7 @@ theorem Module.Flat.isBaseChange_subtype_eqLocus [Module.Flat R S] [Module S M]
       simp [hn, smul_tmul']
     | add x y hx hy => simp only [map_add, hx, hy]
   have hinj : Function.Injective θ := Function.LeftInverse.injective counit
-  refine ⟨fun x y hxy ↦ ?_, fun m ↦ ?_⟩
+  refine IsBaseChange.iff_liftBaseChange_bijective.2 ⟨fun x y hxy ↦ ?_, fun m ↦ ?_⟩
   · refine Module.Flat.lTensor_preserves_injective_linearMap N.subtype N.injective_subtype ?_
     rw [← key, ← key]
     exact congrArg θ hxy
