@@ -429,16 +429,6 @@ private lemma exists_nhds_injOn (hn : n ≠ 0) (ha : a ≠ 0) (hg : AnalyticAt �
     calc C * ‖z‖ ≤ C * (1 / (4 * C)) := by gcongr; exact hzρ.le.trans (min_le_right _ _)
       _ = 1 / 4 := by field_simp
 
-/-- Every orbit in a set `P` along which `Re` of a coordinate grows by `3 / 4` at each step
-eventually reaches the half-plane `R' < Re`. -/
-private lemma exists_lt_re_iterate {P : Set ℂ} {W : ℂ → ℂ} (hgP : MapsTo g P P)
-    (hre : ∀ z ∈ P, (W z).re + 3 / 4 ≤ (W (g z)).re) (R' : ℝ) {z : ℂ} (hz : z ∈ P) :
-    ∃ k, R' < (W (g^[k] z)).re := by
-  obtain ⟨k, hk⟩ := exists_nat_gt ((R' - (W z).re) * (4 / 3))
-  have h := hgP.add_nsmul_le_apply_iterate (u := fun z => (W z).re) hre hz k
-  rw [nsmul_eq_mul] at h
-  exact ⟨k, by linarith⟩
-
 /-- On an attracting petal `flowerPetal n c R` inside a neighbourhood as in
 `TauCeti.exists_nhds_injOn`, the Fatou coordinate of the germ on a half-plane in the coordinate
 `TauCeti.petalCoord` gives a Fatou coordinate, which agrees with it over a half-plane. -/
@@ -475,7 +465,8 @@ private lemma exists_fatou_coordinate_of_isAttractingPetal (hc : n * a * c ^ n =
   have hgP₀ : MapsTo g P₀ P₀ := fun z hz =>
     ⟨hgP hz.1, mem_preimage.2 (mem_Ioi.2 (by linarith [hre z hz.1, mem_Ioi.1 hz.2]))⟩
   have hent (z : ℂ) (hz : z ∈ P) : ∃ k, g^[k] z ∈ P₀ := by
-    obtain ⟨k, hk⟩ := exists_lt_re_iterate hgP hre R' hz
+    obtain ⟨k, hk⟩ :=
+      hgP.exists_lt_apply_iterate (u := fun z => (W z).re) (by norm_num) hre hz R'
     exact ⟨k, hgP.iterate k hz, hk⟩
   have hαd : DifferentiableOn ℂ (fun z => A (W z)) P₀ := fun z hz =>
     (((hAd _ hz.2).differentiableAt ((isOpen_lt continuous_const continuous_re).mem_nhds
