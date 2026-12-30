@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Complex.CauchyIntegral
 public import TauCeti.Analysis.OrthogonalPolynomials.Basic
 public import TauCeti.RingTheory.PowerSeries.Pade.Basic
 import TauCeti.Algebra.Field.Basic
-import all TauCeti.Analysis.CompletelyMonotone.Stieltjes.Holomorphic
+import TauCeti.Analysis.CompletelyMonotone.Stieltjes.Holomorphic
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.OrthogonalPolynomials.Hankel
 import TauCeti.RingTheory.PowerSeries.MomentSeries
@@ -53,8 +53,8 @@ related by `w = 1 / z` (`stieltjesFun_eq_inv_mul_integral`). Neither is related 
 * `TauCeti.OrthogonalPolynomials.analyticOnNhd_stieltjesFun`: both, for an orthogonality measure.
 * `MeasureTheory.Measure.det_padeHankel_stieltjesSeries`: the Hankel determinants of the
   series in terms of the moments.
-* `TauCeti.OrthogonalPolynomials.hankelDet_shifted_moment_pos_iff`: when the Hankel determinants of
-  the shifted moments are positive.
+* `TauCeti.OrthogonalPolynomials.exists_isBakerPade_of_stieltjes_of_ae_mem_finset`: existence
+  for finite measures carried by a finite set with at most `min L M` nonzero points.
 * `TauCeti.OrthogonalPolynomials.exists_isBakerPade_of_stieltjes`: existence of the Baker
   approximants.
 
@@ -142,7 +142,7 @@ theorem analyticOnNhd_slitPlane_stieltjesFun (hpos : ∀ᵐ u ∂μ, 0 ≤ u) :
   refine ((hinv.mul (hd.differentiableAt.comp z hinv)).congr_of_eventuallyEq
     ?_).differentiableWithinAt
   filter_upwards [isOpen_ne.mem_nhds hz0] with w hw
-  simp [Function.comp_def, stieltjesFun_eq_inv_mul_integral μ hw, stieltjesExtension, hmap]
+  simp [Function.comp_def, stieltjesFun_eq_inv_mul_integral μ hw, stieltjesExtension_def, hmap]
 
 /-- Off the cut, a function integrable against a measure on `[0, ∞)` stays integrable when divided
 by `1 + z u`. -/
@@ -208,24 +208,7 @@ determinant of the moments `∫ u^(L + 1 - M + k) dμ(u)`. -/
 theorem det_padeHankel_stieltjesSeries (μ : Measure ℝ) {L M : ℕ} (hLM : M ≤ L + 1) :
     (PowerSeries.padeHankel (stieltjesSeries μ) L M).det =
       (-1) ^ ((L + 1 - M) * M) * hankelDet (fun k ↦ ∫ u, u ^ (L + 1 - M + k) ∂μ) M := by
-  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hLM
-  have hd' : L + 1 - M = d := by omega
-  -- The signs `(-1)^(d + i + j)` factor into a scalar, a row and a column scaling.
-  have h : PowerSeries.padeHankel (stieltjesSeries μ) L M = ((-1 : ℝ) ^ d) •
-      (Matrix.diagonal (fun i : Fin M ↦ (-1 : ℝ) ^ (i : ℕ)) *
-        hankelMatrix (fun k ↦ ∫ u, u ^ (d + k) ∂μ) M *
-          Matrix.diagonal fun i : Fin M ↦ (-1 : ℝ) ^ (i : ℕ)) := by
-    ext i j
-    have hk : (L : ℤ) - M + i + j + 1 = ((d + (i + j) : ℕ) : ℤ) := by push_cast; omega
-    rw [PowerSeries.padeHankel_apply, hk, PowerSeries.coeffZ_natCast]
-    simp [smul_eq_mul]
-    ring
-  have hsq : (∏ i : Fin M, (-1 : ℝ) ^ (i : ℕ)) * ∏ i : Fin M, (-1 : ℝ) ^ (i : ℕ) = 1 := by
-    rw [← Finset.prod_mul_distrib]
-    exact Finset.prod_eq_one fun i _ ↦ by rw [← mul_pow]; norm_num
-  simp only [h, Matrix.det_smul, Matrix.det_mul, Matrix.det_diagonal, det_hankelMatrix,
-    Fintype.card_fin, ← pow_mul, hd']
-  rw [mul_right_comm, hsq, one_mul]
+  exact PowerSeries.det_padeHankel_mk_neg_one_pow_mul (fun j ↦ ∫ u, u ^ j ∂μ) hLM
 
 end MeasureTheory.Measure
 
@@ -236,8 +219,7 @@ open MeasureTheory.Measure
 variable {μ : Measure ℝ}
 
 /-- A finite real measure carried by a finite set `T` admits a formal Baker pair of type
-`[L/M]` if at most `min L M` points of `T` are nonzero. The common denominator annihilates
-all coefficients above degree `L` in the product with the Stieltjes series. -/
+`[L/M]` if at most `min L M` points of `T` are nonzero. The kernel at zero is constant. -/
 theorem exists_isBakerPade_of_stieltjes_of_ae_mem_finset [IsFiniteMeasure μ] {T : Finset ℝ}
     (hT : ∀ᵐ u ∂μ, u ∈ T) {L M : ℕ} (hL : (T.erase 0).card ≤ L) (hM : (T.erase 0).card ≤ M) :
     ∃ A B : ℝ[X], PowerSeries.IsBakerPade (stieltjesSeries μ) L M A B := by

@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.Hankel
 public import TauCeti.RingTheory.PowerSeries.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.RingTheory.Polynomial.Basic
+import TauCeti.LinearAlgebra.Matrix.Determinant.OffsetSign
 
 /-!
 # Padé pairs and the Padé approximant of a formal power series
@@ -87,6 +88,29 @@ end Semiring
 section CommRing
 
 variable {R : Type*} [CommRing R] {f : PowerSeries R} {m n : ℕ} {p q P Q A B : R[X]}
+
+/-- Alternating the signs of the coefficients scales the Padé Hankel determinant by
+`(-1)^((L + 1 - M) M)` when the matrix uses only nonnegative indices. -/
+theorem det_padeHankel_mk_neg_one_pow_mul (a : ℕ → R) {L M : ℕ} (hLM : M ≤ L + 1) :
+    (padeHankel (mk fun j ↦ (-1) ^ j * a j) L M).det =
+      (-1) ^ ((L + 1 - M) * M) * TauCeti.hankelDet (fun k ↦ a (L + 1 - M + k)) M := by
+  let d := L + 1 - M
+  let H := TauCeti.hankelMatrix (fun k ↦ a (d + k)) M
+  have h : padeHankel (mk fun j ↦ (-1) ^ j * a j) L M =
+      Matrix.of fun i j : Fin M ↦ (-1 : R) ^ (((d + i : ℕ) : ℤ) + j).toNat * H i j := by
+    ext i j
+    have hk : (L : ℤ) - M + i + j + 1 = ((d + i + j : ℕ) : ℤ) := by
+      unfold d
+      omega
+    rw [padeHankel_apply, hk, coeffZ_natCast, coeff_mk, Matrix.of_apply, ← Nat.cast_add,
+      Int.toNat_natCast]
+    simp [H, add_assoc]
+  rw [h, H.det_pow_toNat_mul (fun i ↦ (d + i : ℕ)) (fun j ↦ j) (by intros; omega)]
+  simp only [← Nat.cast_sum, ← Nat.cast_add, Int.toNat_natCast,
+    Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+    smul_eq_mul]
+  rw [mul_comm M, add_assoc, pow_add, pow_add, ← mul_pow]
+  simp [H, d]
 
 /-- `(p, q)` is a Padé pair of type `(m, n)` for the power series `f`: `deg p ≤ m`,
 `deg q ≤ n`, `q ≠ 0` and `p − f q = O(X^{m+n+1})`. -/
