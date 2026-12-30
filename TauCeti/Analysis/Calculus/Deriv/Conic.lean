@@ -21,11 +21,12 @@ public section
 open Filter Topology TauCeti
 
 /-- If all sufficiently short forward displacements belong to a closed conic set, then
-the derivative belongs to it too. No symmetry of the set is needed. -/
-theorem HasDerivAt.mem_of_isConic {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {f : ℝ → E} {v : E} {t : ℝ} {C : Set E} (hf : HasDerivAt f v t)
+the right derivative belongs to it too. No symmetry of the set is needed. -/
+theorem HasDerivWithinAt.mem_of_isConic {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : ℝ → E} {v : E} {t : ℝ} {C : Set E} (hf : HasDerivWithinAt f v (Set.Ioi t) t)
     (hC : IsClosed C) (hcone : IsConic ℝ C)
-    (h : ∀ᶠ r in 𝓝[>] 0, f (t + r) - f t ∈ C) : v ∈ C := by
-  refine hC.mem_of_tendsto hf.tendsto_slope_zero_right ?_
-  filter_upwards [h, self_mem_nhdsWithin] with r hr hrpos
-  exact hcone.smul_mem (inv_pos.mpr hrpos) hr
+    (h : ∀ᶠ u in 𝓝[>] t, f u - f t ∈ C) : v ∈ C := by
+  refine hC.mem_of_tendsto ((hasDerivWithinAt_iff_tendsto_slope' (lt_irrefl t)).mp hf) ?_
+  filter_upwards [h, self_mem_nhdsWithin] with u hu htu
+  rw [slope_def_module]
+  exact hcone.smul_mem (inv_pos.mpr (sub_pos.mpr htu)) hu

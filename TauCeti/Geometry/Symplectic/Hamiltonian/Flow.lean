@@ -234,7 +234,7 @@ theorem IsSymplectomorphism.map_hamiltonianFlow {W : Type*} [NormedAddCommGroup 
   have h (y : V) : ω₂.hamiltonianVectorField G (e y) = e (ω₁.hamiltonianVectorField (G ∘ e) y) := by
     rw [he.hamiltonianVectorField_comp, e.apply_symm_apply]
   simpa [hamiltonianFlow_eq, flowOfLipschitz_apply] using
-    ODE.map_globalSolution (e.toContinuousLinearEquiv : V →L[ℝ] W) hX₁ hX₂ h x t
+    ODE.map_globalSolution (e.toContinuousLinearEquiv : V →L[ℝ] W) hX₁ hX₂ x t (fun _ _ ↦ h _)
 
 /-- **Linear symplectomorphisms conjugate linearized Hamiltonian flows.** If
 `e : (V, ω₁) → (W, ω₂)` is a linear symplectomorphism, the linearized flow of `G` for `ω₂` at
