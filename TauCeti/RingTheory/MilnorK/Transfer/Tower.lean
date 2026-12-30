@@ -175,7 +175,7 @@ theorem towerTransfer_nil_degreeMap_algebraMap (h : adjoin F {b | b ∈ ([] : Li
   have he : ((algEquivOfNil h).symm : E →+* F).comp (algebraMap F E) = RingHom.id F := by
     ext
     simp
-  rw [towerTransfer, towerTransferAux, degreeMap_degreeMap, he, degreeMap_id, LinearMap.id_apply]
+  rw [towerTransfer, towerTransferAux, degreeMap_degreeMap_of_comp_eq_id he]
 
 /-- **The recursion for the tower transfer**: `N_{a :: l} = N_{a/F} ∘ N_l`, where on the right `l`
 generates `E` over `F⟮a⟯` (`IntermediateField.adjoin_list_cons_eq_top_iff`). -/
@@ -218,8 +218,8 @@ theorem degreeMap_algebraMap_towerTransfer_of_surjective (h : adjoin F {b | b �
   let e := RingEquiv.ofBijective (algebraMap F E) hb
   have he : (algebraMap F E).comp (e.symm : E →+* F) = RingHom.id E :=
     RingHom.ext fun y ↦ e.apply_symm_apply y
-  have hx : degreeMap (algebraMap F E) n (degreeMap (e.symm : E →+* F) n x) = x := by
-    rw [degreeMap_degreeMap, he, degreeMap_id, LinearMap.id_apply]
+  have hx : degreeMap (algebraMap F E) n (degreeMap (e.symm : E →+* F) n x) = x :=
+    degreeMap_degreeMap_of_comp_eq_id he x
   rw [← hx, towerTransfer_degreeMap_algebraMap,
     Algebra.finrank_eq_one_iff_bijective_algebraMap.2 hb, one_smul]
 
