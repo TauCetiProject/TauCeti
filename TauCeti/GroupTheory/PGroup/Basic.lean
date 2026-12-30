@@ -313,8 +313,9 @@ theorem _root_.IsPGroup.coprime_relIndex_of_not_sq_dvd [hp : Fact p.Prime] {H K 
   rw [← H.relIndex_mul_card K, inf_of_le_left hHK, pow_two]
   exact mul_dvd_mul hpi hpH
 
-/-- **Unipotent units form a `p`-group.** If `p` is nilpotent in a ring `A`, for instance if `p = 0`
-in `A`, a subgroup of `Aˣ` all of whose elements `u` have `u - 1` nilpotent is a `p`-group. -/
+/-- **A subgroup of unipotent units is a `p`-group.** If `p` is nilpotent in a ring `A`, for
+instance if `p = 0` in `A`, a subgroup of `Aˣ` all of whose elements `u` have `u - 1` nilpotent is a
+`p`-group. -/
 theorem _root_.IsPGroup.of_isNilpotent_sub_one {A : Type*} [Ring A] (hp : IsNilpotent (p : A))
     {U : Subgroup Aˣ} (hU : ∀ u ∈ U, IsNilpotent ((u : A) - 1)) : IsPGroup p U := by
   obtain ⟨a, ha⟩ := hp
