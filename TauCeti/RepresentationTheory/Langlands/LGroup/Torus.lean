@@ -28,8 +28,9 @@ file describes two cases.
   the elements of sign `-1` act by inversion. The sign character is trivial exactly when the torus
   is split (`TauCeti.TorusCommHopfAlgCat.dualSign_eq_one_iff`).
 
-If `T` is split, then the action is trivial (`TauCeti.TorusCommHopfAlgCat.dualAction_eq_one_iff`)
-and the L-group is a direct product.
+Over a nontrivial ring `R` the action is trivial exactly when `T` is split
+(`TauCeti.TorusCommHopfAlgCat.dualAction_eq_one_iff`). For a trivial action
+`SemidirectProduct.continuousMulEquivProd` identifies the L-group with a direct product.
 
 ## Main definitions
 

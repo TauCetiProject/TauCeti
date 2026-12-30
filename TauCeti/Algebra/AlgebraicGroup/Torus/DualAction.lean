@@ -19,7 +19,8 @@ import TauCeti.RepresentationTheory.GaloisLattice.FiniteQuotient
 Let `T` be a torus over a field `k`, not necessarily split. Its dual group over a commutative ring
 `R` is the split torus `D(X_*(T))` with character group the cocharacter lattice of `T`, that is with
 coordinate ring `R[X_*(T)]`. The absolute Galois group of `k` acts on it through its action on
-`X_*(T)`. This file defines this action. It is trivial exactly when `T` is split.
+`X_*(T)`. This file defines this action. Over a nontrivial ring `R` it is trivial exactly when `T` is
+split.
 
 ## Main definitions
 
@@ -29,8 +30,8 @@ coordinate ring `R[X_*(T)]`. The absolute Galois group of `k` acts on it through
 
 ## Main results
 
-* `TauCeti.TorusCommHopfAlgCat.dualAction_eq_one_iff`: the action is trivial if and only if the
-  torus is split.
+* `TauCeti.TorusCommHopfAlgCat.dualAction_eq_one_iff`: over a nontrivial ring, the action is trivial
+  if and only if the torus is split.
 * `TauCeti.TorusCommHopfAlgCat.isOpen_ker_dualAction`: the action has open kernel.
 * `TauCeti.TorusCommHopfAlgCat.dualSign_eq_one_iff`: the sign character of a torus of rank at most
   one is trivial if and only if the torus is split.
@@ -74,8 +75,8 @@ theorem mem_ker_dualAction_iff [Nontrivial R] {σ : Field.absoluteGaloisGroup k}
     Multiplicative.forall]
   simp
 
-/-- **The Galois action on the dual group of a torus is trivial exactly when the torus is
-split.** -/
+/-- **Over a nontrivial ring, the Galois action on the dual group of a torus is trivial exactly when
+the torus is split.** -/
 theorem dualAction_eq_one_iff [Nontrivial R] :
     T.dualAction R = 1 ↔ splitTorusCommHopfAlgProperty k T.obj := by
   rw [splitTorusCommHopfAlgProperty_iff_forall_smul_cocharacter_eq, ← MonoidHom.ker_eq_top_iff,
