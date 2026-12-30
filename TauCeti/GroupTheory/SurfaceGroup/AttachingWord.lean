@@ -57,11 +57,13 @@ theorem op_nativeBoundaryWord (a b : Fin g → G) :
 
 /-- A group homomorphism carries the native boundary word to the native boundary word of the
 images. -/
-theorem map_nativeBoundaryWord {H : Type*} [Group H] (f : G →* H) (a b : Fin g → G) :
+theorem map_nativeBoundaryWord {H : Type*} [Group H] {F : Type*} [FunLike F G H]
+    [MonoidHomClass F G H] (f : F) (a b : Fin g → G) :
     f (nativeBoundaryWord a b) = nativeBoundaryWord (fun i ↦ f (a i)) fun i ↦ f (b i) := by
   apply op_injective
-  simpa only [MonoidHom.op_apply_apply, Function.comp_apply, unop_op, ← op_nativeBoundaryWord] using
-    map_commutatorProduct (MonoidHom.op f) (fun i ↦ (op (a i), op (b i)))
+  simpa only [MonoidHom.op_apply_apply, Function.comp_apply, unop_op, MonoidHom.coe_ofClass,
+    ← op_nativeBoundaryWord] using
+    map_commutatorProduct (MonoidHom.op (f : G →* H)) (fun i ↦ (op (a i), op (b i)))
 
 /-- The native boundary word is the inverse of the closed orientable surface word. -/
 theorem nativeBoundaryWord_eq_inv (a b : Fin g → G) :
