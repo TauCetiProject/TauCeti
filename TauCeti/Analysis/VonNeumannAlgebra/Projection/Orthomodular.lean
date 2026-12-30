@@ -57,6 +57,6 @@ noncomputable instance instSigmaOrthomodularPoset :
 
 /-- **Orthomodular law** for projections in a concrete von Neumann algebra. -/
 theorem orthomodular {p q : M.Projection} (hpq : p ≤ q) : p ⊔ (q ⊓ pᶜ) = q :=
-  isLUB_pair.unique (TauCeti.isLUB_of_le_of_isGLB_compl hpq isGLB_pair)
+  isLUB_pair.unique (hpq.isLUB_of_le_of_isGLB_compl isGLB_pair)
 
 end VonNeumannAlgebra.Projection

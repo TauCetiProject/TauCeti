@@ -200,6 +200,18 @@ theorem pairwise_isOrtho_pairSeq_bot (hab : IsOrtho a b) :
     Pairwise (Function.onFun IsOrtho (pairSeq a b ⊥)) :=
   pairwise_pairSeq (fun h ↦ h.symm) hab (isOrtho_bot a) (isOrtho_bot b) (bot_isOrtho ⊥)
 
+/-- Prepending the complement of an upper bound `s` to a pairwise orthogonal sequence `q`
+produces a pairwise orthogonal sequence. -/
+theorem pairwise_isOrtho_cons_compl (q : ℕ → L) (hq : Pairwise (Function.onFun IsOrtho q))
+    {s : L} (hs : ∀ n, q n ≤ s) :
+    Pairwise (Function.onFun IsOrtho fun k ↦ match k with | 0 => sᶜ | n + 1 => q n) := by
+  intro i j hij
+  match i, j with
+  | 0, 0 => exact absurd rfl hij
+  | 0, n + 1 => exact (isOrtho_def.2 ((hs n).trans (by rw [compl_compl_eq]))).symm
+  | n + 1, 0 => exact isOrtho_def.2 ((hs n).trans (by rw [compl_compl_eq]))
+  | n + 1, m + 1 => exact hq (by omega)
+
 end OrthocomplementedPoset
 
 /-- An **orthomodular poset**: an orthocomplemented poset in which orthogonal pairs have least
@@ -217,7 +229,7 @@ variable {L : Type*} [OrthomodularPoset L] {a b c d : L}
 
 /-- In an orthomodular poset, whenever `a ≤ b`, the pair `{b, aᶜ}` has a greatest lower bound `d`
 such that `b` is the least upper bound of `{a, d}` (the relative orthocomplement of `a` in `b`). -/
-theorem exists_isGLB_pair_compl_of_le (hab : a ≤ b) :
+theorem _root_.LE.le.exists_isGLB_pair_compl_of_le (hab : a ≤ b) :
     ∃ d : L, IsGLB {b, aᶜ} d ∧ IsLUB {a, d} b := by
   have hortho : IsOrtho a bᶜ := by
     rw [isOrtho_def, compl_compl_eq]
@@ -254,8 +266,9 @@ theorem exists_isGLB_pair_compl_of_le (hab : a ≤ b) :
 
 /-- If `a ≤ b` and `d` is the greatest lower bound of `{b, aᶜ}`, then `b` is the least upper bound
 of `{a, d}`. -/
-theorem isLUB_of_le_of_isGLB_compl (hab : a ≤ b) (hd : IsGLB {b, aᶜ} d) : IsLUB {a, d} b := by
-  obtain ⟨d', hd', hub⟩ := exists_isGLB_pair_compl_of_le hab
+theorem _root_.LE.le.isLUB_of_le_of_isGLB_compl (hab : a ≤ b) (hd : IsGLB {b, aᶜ} d) :
+    IsLUB {a, d} b := by
+  obtain ⟨d', hd', hub⟩ := hab.exists_isGLB_pair_compl_of_le
   have heq : d = d' := hd.unique hd'
   rwa [heq]
 
@@ -263,28 +276,11 @@ theorem isLUB_of_le_of_isGLB_compl (hab : a ≤ b) (hd : IsGLB {b, aᶜ} d) : Is
 bound `b`, then `c` is the greatest lower bound of `{b, aᶜ}`. -/
 theorem isGLB_compl_of_isOrtho_of_isLUB (hortho : IsOrtho a c) (h : IsLUB {a, c} b) :
     IsGLB {b, aᶜ} c := by
-  have hab : a ≤ b := h.1 (by simp)
-  obtain ⟨d, hd, hub⟩ := exists_isGLB_pair_compl_of_le hab
-  have hcd : c ≤ d := hd.2 fun x hx ↦ by
-    rcases hx with rfl | rfl
-    · exact h.1 (by simp)
-    · exact hortho.symm
-  have hglb_bot : IsGLB {d, cᶜ} ⊥ := by
-    refine ⟨fun _ _ ↦ bot_le, fun w hw ↦ ?_⟩
-    have hwd : w ≤ d := hw (by simp)
-    have hwc : w ≤ cᶜ := hw (by simp)
-    have hwa : w ≤ aᶜ := hwd.trans (hd.1 (by simp))
-    have hwb : w ≤ bᶜ := by
-      refine le_compl_iff_le_compl.1 (h.2 fun x hx ↦ ?_)
-      rcases hx with rfl | rfl
-      · exact le_compl_iff_le_compl.1 hwa
-      · exact le_compl_iff_le_compl.1 hwc
-    exact (isGLB_pair_compl b).2 fun x hx ↦ by
-      rcases hx with rfl | rfl
-      · exact hwd.trans (hd.1 (by simp))
-      · exact hwb
-  have heq : c = d := OrthomodularPoset.eq_of_le_of_isGLB_compl_bot hcd hglb_bot
-  rwa [heq]
+  have hglb : IsGLB {cᶜ, aᶜ} bᶜ := by
+    simpa only [Set.image_pair, Set.pair_comm] using isGLB_compl_image_iff_isLUB.2 h
+  have hlub : IsLUB {a, bᶜ} cᶜ := hortho.le_compl.isLUB_of_le_of_isGLB_compl hglb
+  simpa only [Set.image_pair, compl_compl_eq, Set.pair_comm] using
+    isGLB_compl_image_iff_isLUB.2 hlub
 
 end OrthomodularPoset
 
@@ -307,16 +303,16 @@ theorem isLUB_orthoSup (q : ℕ → L) (hq : Pairwise (Function.onFun IsOrtho q)
     IsLUB (Set.range q) (orthoSup q hq) :=
   Classical.choose_spec (SigmaOrthomodularPoset.exists_isLUB_range_of_pairwise_isOrtho q hq)
 
-theorem orthoSup_eq_of_isLUB {q : ℕ → L} (hq : Pairwise (Function.onFun IsOrtho q)) {s : L}
-    (hs : IsLUB (Set.range q) s) : orthoSup q hq = s :=
+theorem _root_.Pairwise.orthoSup_eq_of_isLUB {q : ℕ → L} (hq : Pairwise (Function.onFun IsOrtho q))
+    {s : L} (hs : IsLUB (Set.range q) s) : orthoSup q hq = s :=
   (isLUB_orthoSup q hq).unique hs
 
 theorem le_orthoSup (q : ℕ → L) (hq : Pairwise (Function.onFun IsOrtho q)) (n : ℕ) :
     q n ≤ orthoSup q hq :=
   (isLUB_orthoSup q hq).1 ⟨n, rfl⟩
 
-theorem orthoSup_le_iff {q : ℕ → L} (hq : Pairwise (Function.onFun IsOrtho q)) {u : L} :
-    orthoSup q hq ≤ u ↔ ∀ n, q n ≤ u := by
+theorem _root_.Pairwise.orthoSup_le_iff {q : ℕ → L} (hq : Pairwise (Function.onFun IsOrtho q))
+    {u : L} : orthoSup q hq ≤ u ↔ ∀ n, q n ≤ u := by
   rw [isLUB_le_iff (isLUB_orthoSup q hq), mem_upperBounds]
   exact Set.forall_mem_range
 
@@ -351,6 +347,11 @@ theorem orthoJoin_compl_right {L : Type*} [OrthomodularPoset L] (a : L) :
     orthoJoin (isOrtho_compl_right a) = ⊤ :=
   orthoJoin_eq_of_isLUB _ (OrthocomplementedPoset.isLUB_pair_compl a)
 
+@[simp]
+theorem orthoJoin_compl_left {L : Type*} [OrthomodularPoset L] (a : L) :
+    orthoJoin (isOrtho_compl_left a) = ⊤ := by
+  rw [orthoJoin_comm, orthoJoin_compl_right]
+
 private noncomputable def restrictOrthoSeq {L : Type*} [Bot L] (r : ℕ → L) (I : Set ℕ) :
     ℕ → L :=
   letI := Classical.propDecidable
@@ -373,7 +374,7 @@ theorem subjoin_le_iff (r : ℕ → L) (hr : Pairwise (Function.onFun IsOrtho r)
     (I : Set ℕ) {u : L} :
     subjoin r hr I ≤ u ↔ ∀ k ∈ I, r k ≤ u := by
   classical
-  rw [subjoin, orthoSup_le_iff]
+  rw [subjoin, Pairwise.orthoSup_le_iff]
   constructor
   · intro h k hk
     simpa only [restrictOrthoSeq, Set.piecewise_eq_of_mem I r (fun _ ↦ ⊥) hk] using h k

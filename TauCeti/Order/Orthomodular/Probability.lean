@@ -23,11 +23,11 @@ On a σ-orthomodular poset `L`, this module defines:
 * `TauCeti.OrthomodularBorelMeasure L`: normalized `L`-valued Borel measures on `ℝ`, together
   with complementation, monotonicity, measurable pushforward (`map`), binary observables
   (`binary`), discrete `ℕ`-supported measures built from pairwise orthogonal sequences
-  (`ofPairwiseOrtho`), the indicator pushforward identity (`map_indicator_eq_binary`), separation
-  and binary-characterization theorems for full families of probabilities
-  (`eq_of_forall_toMeasure_eq`, `eq_binary_of_pair_zero_one`), and the induced real Borel
-  probability measure when paired with an `OrthomodularProbability`
-  (`OrthomodularProbability.toMeasure`).
+  (`ofPairwiseOrtho`), the indicator pushforward identity (`map_indicator_eq_binary`),
+  orthogonality, separation, and binary-characterization theorems for full and separating families
+  of probabilities (`isOrtho_apply_of_sum_le`, `eq_of_forall_toMeasure_eq`,
+  `eq_binary_of_pair_zero_one`), and the induced real Borel probability measure when paired with
+  an `OrthomodularProbability` (`OrthomodularProbability.toMeasure`).
 
 ## References
 
@@ -108,7 +108,7 @@ theorem map_add_compl (m : OrthomodularProbability L) (a : L) : m a + m aᶜ = 1
     (OrthocomplementedPoset.isLUB_pair_compl a)).symm
 
 theorem map_mono (m : OrthomodularProbability L) {a b : L} (hab : a ≤ b) : m a ≤ m b := by
-  obtain ⟨d, hd, hub⟩ := exists_isGLB_pair_compl_of_le hab
+  obtain ⟨d, hd, hub⟩ := hab.exists_isGLB_pair_compl_of_le
   have hortho : IsOrtho a d := (isOrtho_def.2 (hd.1 (Set.mem_insert_of_mem b rfl))).symm
   rw [m.map_eq_add_of_isOrtho hortho hub]
   exact le_self_add
@@ -318,39 +318,26 @@ theorem map_comp (μ : OrthomodularBorelMeasure L) {f g : ℝ → ℝ}
 orthogonal sequence whose least upper bound is `⊤`. -/
 noncomputable def ofPairwiseOrtho (r : ℕ → L) (hr : Pairwise (Function.onFun IsOrtho r))
     (htop : IsLUB (Set.range r) ⊤) : OrthomodularBorelMeasure L where
-  apply E _ := subjoin r hr {k : ℕ | (k : ℝ) ∈ E}
+  apply E _ := subjoin r hr ((Nat.cast : ℕ → ℝ) ⁻¹' E)
   apply_empty' := subjoin_empty r hr
   apply_univ' := (isLUB_subjoin_univ r hr).unique htop
   isOrtho_of_disjoint' _ _ hEF :=
-    isOrtho_subjoin_of_disjoint r hr (disjoint_left.2 fun _ h1 h2 ↦ Set.disjoint_left.1 hEF h1 h2)
+    isOrtho_subjoin_of_disjoint r hr (hEF.preimage Nat.cast)
   isLUB_iUnion' E _ _ := by
-    have heq : {k : ℕ | (k : ℝ) ∈ ⋃ n, E n} = ⋃ n, {k : ℕ | (k : ℝ) ∈ E n} := by
-      ext k; simp
-    simpa only [heq] using isLUB_subjoin_iUnion r hr fun n ↦ {k : ℕ | (k : ℝ) ∈ E n}
+    rw [Set.preimage_iUnion]
+    exact isLUB_subjoin_iUnion r hr fun n ↦ (Nat.cast : ℕ → ℝ) ⁻¹' E n
 
 theorem ofPairwiseOrtho_apply (r : ℕ → L) (hr : Pairwise (Function.onFun IsOrtho r))
     (htop : IsLUB (Set.range r) ⊤) (E : Set ℝ) (hE : MeasurableSet E) :
-    (ofPairwiseOrtho r hr htop).apply E hE = subjoin r hr {k : ℕ | (k : ℝ) ∈ E} :=
+    (ofPairwiseOrtho r hr htop).apply E hE = subjoin r hr ((Nat.cast : ℕ → ℝ) ⁻¹' E) :=
   (rfl)
 
 @[simp]
 theorem ofPairwiseOrtho_apply_natCast (r : ℕ → L) (hr : Pairwise (Function.onFun IsOrtho r))
     (htop : IsLUB (Set.range r) ⊤) (k : ℕ) :
     (ofPairwiseOrtho r hr htop).apply {(k : ℝ)} (measurableSet_singleton _) = r k := by
-  have heq : {j : ℕ | (j : ℝ) ∈ ({(k : ℝ)} : Set ℝ)} = {k} := by
-    ext j
-    simp [Nat.cast_inj]
-  rw [ofPairwiseOrtho_apply, heq, subjoin_singleton]
-
-private theorem pairwise_isOrtho_cons_compl (q : ℕ → L) (hq : Pairwise (Function.onFun IsOrtho q))
-    {s : L} (hs : IsLUB (Set.range q) s) :
-    Pairwise (Function.onFun IsOrtho fun k ↦ match k with | 0 => sᶜ | n + 1 => q n) := by
-  intro i j hij
-  match i, j with
-  | 0, 0 => exact absurd rfl hij
-  | 0, n + 1 => exact (isOrtho_def.2 (hs.1 ⟨n, rfl⟩ |>.trans (by rw [compl_compl_eq]))).symm
-  | n + 1, 0 => exact isOrtho_def.2 (hs.1 ⟨n, rfl⟩ |>.trans (by rw [compl_compl_eq]))
-  | n + 1, m + 1 => exact hq (by omega)
+  rw [ofPairwiseOrtho_apply, ← Set.image_singleton (f := (Nat.cast : ℕ → ℝ)),
+    Set.preimage_image_eq {k} Nat.cast_injective, subjoin_singleton]
 
 theorem exists_ofPairwiseOrtho_apply_range_succ_eq (q : ℕ → L)
     (hq : Pairwise (Function.onFun IsOrtho q)) {s : L} (hs : IsLUB (Set.range q) s) :
@@ -360,7 +347,8 @@ theorem exists_ofPairwiseOrtho_apply_range_succ_eq (q : ℕ → L)
         (Set.range fun n : ℕ ↦ ((n + 1 : ℕ) : ℝ))
         (Set.countable_range _).measurableSet = s := by
   intro r
-  have hr : Pairwise (Function.onFun IsOrtho r) := pairwise_isOrtho_cons_compl q hq hs
+  have hr : Pairwise (Function.onFun IsOrtho r) :=
+    pairwise_isOrtho_cons_compl q hq fun n ↦ hs.1 ⟨n, rfl⟩
   have htop : IsLUB (Set.range r) ⊤ := by
     refine ⟨fun _ _ ↦ le_top, fun u hu ↦ ?_⟩
     have hsu : s ≤ u := hs.2 fun _ ⟨n, hn⟩ ↦ hn ▸ hu ⟨n + 1, rfl⟩
@@ -369,14 +357,14 @@ theorem exists_ofPairwiseOrtho_apply_range_succ_eq (q : ℕ → L)
       · exact hsu
       · exact hu ⟨0, rfl⟩
   refine ⟨hr, htop, ?_⟩
-  have hset : {k : ℕ | (k : ℝ) ∈ Set.range fun n : ℕ ↦ ((n + 1 : ℕ) : ℝ)} =
-      {k : ℕ | ∃ n : ℕ, k = n + 1} := by
-    ext k
-    simp only [mem_ofPred_eq, mem_range]
-    exact ⟨fun ⟨n, hn⟩ ↦ ⟨n, by exact_mod_cast hn.symm⟩, fun ⟨n, hn⟩ ↦ ⟨n, by simp [hn]⟩⟩
+  have hset : (Nat.cast : ℕ → ℝ) ⁻¹' (Set.range fun n : ℕ ↦ ((n + 1 : ℕ) : ℝ)) =
+      Set.range Nat.succ := by
+    change (Nat.cast : ℕ → ℝ) ⁻¹' Set.range ((Nat.cast : ℕ → ℝ) ∘ Nat.succ) = _
+    rw [Set.range_comp, Set.preimage_image_eq _ Nat.cast_injective]
   rw [ofPairwiseOrtho_apply, hset]
-  exact le_antisymm ((subjoin_le_iff r hr _).2 fun _ ⟨n, hn⟩ ↦ hn ▸ hs.1 ⟨n, rfl⟩)
-    (hs.2 fun _ ⟨n, hn⟩ ↦ hn ▸ le_subjoin_of_mem r hr (I := {k : ℕ | ∃ m : ℕ, k = m + 1}) ⟨n, rfl⟩)
+  exact (isLUB_subjoin r hr (Set.range Nat.succ)).unique (by
+    rw [← Set.range_comp]
+    exact hs)
 
 /-- The binary `L`-valued Borel measure supported on `{0, 1}` corresponding to `a : L`. -/
 noncomputable def binary (a : L) : OrthomodularBorelMeasure L :=
@@ -399,21 +387,13 @@ theorem binary_apply_le_iff (a : L) {E : Set ℝ} (hE : MeasurableSet E) {u : L}
 
 @[simp]
 theorem binary_apply_singleton_one (a : L) :
-    (binary a).apply {1} (measurableSet_singleton 1) = a := by
-  simpa [binary] using
-    ofPairwiseOrtho_apply_natCast (pairSeq aᶜ a ⊥)
-      (pairwise_isOrtho_pairSeq_bot (isOrtho_compl_left a))
-      (isLUB_range_pairSeq_bot_iff.2
-        (by simpa only [Set.pair_comm] using OrthocomplementedPoset.isLUB_pair_compl a)) 1
+    (binary a).apply {1} (measurableSet_singleton 1) = a :=
+  eq_of_forall_ge_iff fun u ↦ by simp [binary_apply_le_iff]
 
 @[simp]
 theorem binary_apply_singleton_zero (a : L) :
-    (binary a).apply {0} (measurableSet_singleton 0) = aᶜ := by
-  simpa [binary] using
-    ofPairwiseOrtho_apply_natCast (pairSeq aᶜ a ⊥)
-      (pairwise_isOrtho_pairSeq_bot (isOrtho_compl_left a))
-      (isLUB_range_pairSeq_bot_iff.2
-        (by simpa only [Set.pair_comm] using OrthocomplementedPoset.isLUB_pair_compl a)) 0
+    (binary a).apply {0} (measurableSet_singleton 0) = aᶜ :=
+  eq_of_forall_ge_iff fun u ↦ by simp [binary_apply_le_iff]
 
 theorem binary_apply_of_mem_of_mem (a : L) {E : Set ℝ} (hE : MeasurableSet E)
     (h1 : (1 : ℝ) ∈ E) (h0 : (0 : ℝ) ∈ E) : (binary a).apply E hE = ⊤ := by
@@ -467,12 +447,6 @@ theorem map_indicator_eq_binary (μ : OrthomodularBorelMeasure L) {E : Set ℝ}
     exact (μ.apply_congr _ hE.compl (by simp [hpre, h1F, h0F])).trans (μ.apply_compl hE)
   · rw [binary_apply_of_notMem_of_notMem _ hF h1F h0F]
     exact (μ.apply_congr _ MeasurableSet.empty (by simp [hpre, h1F, h0F])).trans μ.apply_empty
-
-theorem map_indicator_apply_singleton_one (μ : OrthomodularBorelMeasure L) {E : Set ℝ}
-    (hE : MeasurableSet E) :
-    (μ.map (E.indicator fun _ ↦ (1 : ℝ)) (measurable_const.indicator hE)).apply {1}
-      (measurableSet_singleton 1) = μ.apply E hE := by
-  rw [map_indicator_eq_binary, binary_apply_singleton_one]
 
 end OrthomodularBorelMeasure
 
@@ -531,23 +505,35 @@ namespace OrthomodularBorelMeasure
 
 variable {L : Type*} [SigmaOrthomodularPoset L]
 
-/-- Two `L`-valued Borel measures are equal if they induce the same real Borel probability
-measure under every member of a full family of probabilities on `L`. -/
-theorem eq_of_forall_toMeasure_eq {J : Set (OrthomodularProbability L)}
+/-- If a full family of probabilities assigns sum at most `1` to `μ` on `E` and `ν` on `F`,
+then `μ.apply E hE` and `ν.apply F hF` are orthogonal. -/
+theorem isOrtho_apply_of_sum_le {J : Set (OrthomodularProbability L)}
     (hfull : ∀ a b : L, (∀ m ∈ J, m a ≤ m b) → a ≤ b)
+    {μ ν : OrthomodularBorelMeasure L} {E F : Set ℝ}
+    (hE : MeasurableSet E) (hF : MeasurableSet F)
+    (hsum : ∀ m ∈ J, m.toMeasure μ E + m.toMeasure ν F ≤ 1) :
+    IsOrtho (μ.apply E hE) (ν.apply F hF) := by
+  rw [isOrtho_def]
+  refine hfull _ _ fun m hm ↦ ?_
+  have h := hsum m hm
+  rw [m.toMeasure_apply _ hE, m.toMeasure_apply _ hF] at h
+  rw [m.map_compl]
+  exact (ENNReal.le_sub_iff_add_le_right (m.map_ne_top _) (m.map_le_one _)).2 h
+
+/-- Two `L`-valued Borel measures are equal if they induce the same real Borel probability
+measure under every member of a separating family of probabilities on `L`. -/
+theorem eq_of_forall_toMeasure_eq {J : Set (OrthomodularProbability L)}
+    (hsep : ∀ a b : L, (∀ m ∈ J, m a = m b) → a = b)
     {μ ν : OrthomodularBorelMeasure L}
     (h : ∀ m ∈ J, m.toMeasure μ = m.toMeasure ν) : μ = ν := by
   ext E hE
-  exact le_antisymm
-    (hfull _ _ fun m hm ↦ by
-      simpa only [m.toMeasure_apply _ hE] using (congrArg (fun ρ : Measure ℝ ↦ ρ E) (h m hm)).le)
-    (hfull _ _ fun m hm ↦ by
-      simpa only [m.toMeasure_apply _ hE] using (congrArg (fun ρ : Measure ℝ ↦ ρ E) (h m hm)).ge)
+  exact hsep _ _ fun m hm ↦ by
+    simpa only [m.toMeasure_apply _ hE] using congrArg (fun ρ : Measure ℝ ↦ ρ E) (h m hm)
 
-/-- An `L`-valued Borel measure whose induced real laws under a full family of probabilities are
-all supported on `{0, 1}` equals the binary measure of its value at `{1}`. -/
+/-- An `L`-valued Borel measure whose induced real laws under a separating family of probabilities
+are all supported on `{0, 1}` equals the binary measure of its value at `{1}`. -/
 theorem eq_binary_of_pair_zero_one {J : Set (OrthomodularProbability L)}
-    (hfull : ∀ a b : L, (∀ m ∈ J, m a ≤ m b) → a ≤ b)
+    (hsep : ∀ a b : L, (∀ m ∈ J, m a = m b) → a = b)
     (μ : OrthomodularBorelMeasure L)
     (hμ : ∀ m ∈ J, m.toMeasure μ {0, 1} = 1) :
     μ = binary (μ.apply {1} (measurableSet_singleton 1)) := by
@@ -557,7 +543,7 @@ theorem eq_binary_of_pair_zero_one {J : Set (OrthomodularProbability L)}
   let f : ℝ → ℝ := ({1} : Set ℝ).indicator fun _ ↦ (1 : ℝ)
   have hf : Measurable f := measurable_const.indicator hm1
   rw [← map_indicator_eq_binary μ hm1]
-  refine eq_of_forall_toMeasure_eq hfull fun m hm ↦ ?_
+  refine eq_of_forall_toMeasure_eq hsep fun m hm ↦ ?_
   rw [m.toMeasure_map μ f hf]
   have hae : (fun x : ℝ ↦ x) =ᵐ[m.toMeasure μ] f := by
     filter_upwards [(mem_ae_iff_prob_eq_one hm01).2 (hμ m hm)] with x hx
