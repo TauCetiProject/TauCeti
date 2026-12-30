@@ -172,14 +172,14 @@ theorem ψ_pow_ρ_φ_pow_apply_of_not_dvd {n : ℕ} {c : ℤ_[p]} (hc : ¬(p : �
 /-! ### Restriction to residue balls -/
 
 /-- Unipotent elements compose by adding their entries. -/
-private theorem ρ_ρ_apply (b c : ℤ_[p]) (z : M) :
+theorem ρ_ρ_apply (b c : ℤ_[p]) (z : M) :
     D.ρ ⟨.ofAdd b, 1⟩ (D.ρ ⟨.ofAdd c, 1⟩ z) = D.ρ ⟨.ofAdd (b + c), 1⟩ z := by
   rw [← mul_apply_eq_comp, ← map_mul]
   congr 2
   ext <;> simp
 
 /-- The unipotent element `u(0)` is the identity. -/
-private theorem ρ_zero_apply (z : M) : D.ρ ⟨.ofAdd 0, 1⟩ z = z := by
+theorem ρ_zero_apply (z : M) : D.ρ ⟨.ofAdd 0, 1⟩ z = z := by
   rw [show (⟨.ofAdd 0, 1⟩ : AffineGroup ℤ_[p]) = 1 by ext <;> simp, map_one,
     one_apply_eq_self]
 
@@ -401,6 +401,14 @@ theorem boxtimesRep_map_toBoxtimesQp (h : AffineGroup ℤ_[p]) (z : M) :
   rw [coe_toBoxtimesQp_apply, coe_toBoxtimesQp_apply, ← φ_pow_ρ_apply]
   -- `⟨.ofAdd h.left.toAdd, h.right⟩` is `h` by structure eta.
   rfl
+
+/-- `ι` intertwines `diag(p, 1)` on `M ⊠ ℚ_p` with `φ` on `M`. -/
+@[simp]
+theorem boxtimesRep_padicPhi_toBoxtimesQp (z : M) :
+    D.boxtimesRep (padicPhi p) (D.toBoxtimesQp z) = D.toBoxtimesQp (D.φ z) := by
+  refine Subtype.ext (funext fun n ↦ ?_)
+  rw [MirabolicPsiModule.boxtimesRep_padicPhi_apply_coe, coe_toBoxtimesQp_apply,
+    coe_toBoxtimesQp_apply, pow_succ, mul_apply_eq_comp]
 
 /-- The submodule `M ⊠ ℤ_p` of `M ⊠ ℚ_p`: the image of `ι`. -/
 def boxtimesZp : Submodule R D.boxtimesQp :=
