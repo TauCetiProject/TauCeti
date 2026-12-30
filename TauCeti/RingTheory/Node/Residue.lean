@@ -53,50 +53,7 @@ local notation "b" => (coordX γ δ s t + algebraMap A R s + algebraMap A R γ *
 local notation "c" => (coordX γ δ s t - algebraMap A R s)
 local notation "d" => (coordY γ δ s t - algebraMap A R t)
 
-/-! ### Multiplication maps and the action on the second generator -/
-
-/-- Multiplication on the section ideal, regarded as an element of its dual. -/
-def sectionDualMul : R →ₗ[R] D :=
-  LinearMap.toSpanSingleton R D (J).subtype
-
-theorem sectionDualMul_eq (r : R) : sectionDualMul γ δ s t r = r • (J).subtype :=
-  LinearMap.toSpanSingleton_apply _ _ _ _
-
-@[simp]
-theorem sectionDualMul_apply (r : R) (j : J) :
-    sectionDualMul γ δ s t r j = r * (j : R) := by
-  simp [sectionDualMul_eq]
-
-@[simp]
-theorem sectionDualMul_one : sectionDualMul γ δ s t 1 = (J).subtype := by
-  simp [sectionDualMul_eq]
-
-/-- Multiplication on the ideal detects elements of the node ring. -/
-theorem sectionDualMul_injective : Function.Injective (sectionDualMul γ δ s t) := by
-  intro r z h
-  apply (isRegular_coordY_sub γ δ s t).right
-  simpa only [sectionDualMul_apply] using
-    LinearMap.congr_fun h ⟨d, coordY_sub_mem_sectionIdeal γ δ s t⟩
-
-/-- The augmentation projection with values in the coordinate ideal `J = (u-s,v-t)`. -/
-def sectionIdealProjection : R →ₗ[A] J :=
-  ((LinearEquiv.ofEq _ _ (ker_sectionEval γ δ s t)).toLinearMap.restrictScalars A) ∘ₗ
-    (ev).augmentationProjection
-
-@[simp]
-theorem coe_sectionIdealProjection (z : R) :
-    (sectionIdealProjection γ δ s t z : R) = z - algebraMap A R (ev z) := by
-  simp [sectionIdealProjection]
-
-@[simp]
-theorem sectionIdealProjection_coe (j : J) : sectionIdealProjection γ δ s t j = j := by
-  ext
-  simp [(mem_sectionIdeal_iff γ δ s t).mp j.property]
-
-@[simp]
-theorem sectionIdealProjection_algebraMap (α : A) :
-    sectionIdealProjection γ δ s t (algebraMap A R α) = 0 := by
-  simp [sectionIdealProjection]
+/-! ### The action on the second generator -/
 
 /-- The multiplication term in the decomposition of `z • ε`, obtained by applying `ε`
 to the part of `z` vanishing on the section. -/
@@ -302,17 +259,12 @@ theorem sectionDualResidue_surjective : Function.Surjective (ρ) :=
 /-- The forms of residue zero are exactly the multiplication maps. -/
 theorem exact_sectionDualMul_sectionDualResidue :
     Function.Exact ((sectionDualMul γ δ s t).restrictScalars A) (ρ) := by
-  intro h
-  constructor
-  · intro hh
-    refine ⟨(E h).1, ?_⟩
-    rw [LinearMap.restrictScalars_apply]
-    apply (E).injective
-    rw [sectionDualEquiv_sectionDualMul]
-    rw [sectionDualResidue_apply] at hh
-    exact Prod.ext rfl hh.symm
-  · rintro ⟨r, rfl⟩
-    exact sectionDualResidue_sectionDualMul γ δ s t r
+  have hm : (sectionDualMul γ δ s t).restrictScalars A =
+      (E).symm.toLinearMap ∘ₗ LinearMap.inl A R A := by
+    refine LinearMap.ext fun r ↦ ?_
+    simp [LinearEquiv.eq_symm_apply]
+  rw [hm, sectionDualResidue, LinearEquiv.conj_symm_exact_iff_exact]
+  exact Function.Exact.inl_snd
 
 /-- Over a nonzero base there is no section of the residue respecting the node-ring
 action. The element `v-t` kills the residue and acts injectively on the dual. -/
@@ -330,13 +282,18 @@ local notation "Q" => D ⧸ LinearMap.range (sectionDualMul γ δ s t)
 
 /-- The residue line of the polynomial section, trivialized by the dual generator. -/
 def sectionDualResidueEquiv : Q ≃ₗ[A] A :=
-  (exact_sectionDualMul_sectionDualResidue γ δ s t).linearEquivOfSurjective
-    (sectionDualResidue_surjective γ δ s t)
+  (Submodule.Quotient.restrictScalarsEquiv A (LinearMap.range (sectionDualMul γ δ s t))).symm.trans
+    ((Submodule.quotEquivOfEq _ _
+      (LinearMap.range_restrictScalars (sectionDualMul γ δ s t)).symm).trans
+      ((exact_sectionDualMul_sectionDualResidue γ δ s t).linearEquivOfSurjective
+        (sectionDualResidue_surjective γ δ s t)))
 
 @[simp]
 theorem sectionDualResidueEquiv_mk (h : D) :
     sectionDualResidueEquiv γ δ s t (Submodule.Quotient.mk h) = ρ h := by
-  rw [← LinearEquiv.eq_symm_apply]
+  rw [sectionDualResidueEquiv, LinearEquiv.trans_apply,
+    Submodule.Quotient.restrictScalarsEquiv_symm_mk, LinearEquiv.trans_apply,
+    Submodule.quotEquivOfEq_mk, ← LinearEquiv.eq_symm_apply]
   exact ((exact_sectionDualMul_sectionDualResidue γ δ s t).linearEquivOfSurjective_symm_apply
     (sectionDualResidue_surjective γ δ s t) h).symm
 
