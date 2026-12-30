@@ -800,7 +800,7 @@ be cocycles of units for `f : A →+* B` and `g : B →+* C`. For the cocycle `w
 the composite `g ∘ f`, the comparison `ModuleCat.restrictScalarsComp'` between restriction of
 scalars along `g ∘ f` and restriction along `g` followed by restriction along `f` is compatible with
 the equivariant structures. -/
-lemma isLeftLinear_restrictScalarsComp'_hom {C : Type u} [Ring C] {a : H →* RingAut A}
+lemma isLeftLinear_restrictScalarsComp'_hom {C : Type*} [Ring C] {a : H →* RingAut A}
     {b : H →* RingAut B} {c : H →* RingAut C} {f : A →+* B} {g : B →+* C} {gf : A →+* C}
     (hgf : gf = g.comp f) {u : H → Bˣ} {v : H → Cˣ} {w : H → Cˣ}
     (hu : ∀ h x, ↑(u h) * b h (f x) = f (a h x) * ↑(u h))

@@ -9,13 +9,21 @@ public import TauCeti.Algebra.Lie.Current.AdjointLift.BaseChange.SpecialLinear
 public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.Relative.ArtinianLift
 
 /-!
-# Relative lifts of the affine character fibers for `SLₙ`
+# The affine character fibers over a varying base for `SLₙ`
 
 The types `TauCeti.CurrentAlgebra.ArtinianLift` and `TauCeti.CurrentAlgebra.JetLift` of linear
 equivariant lifts over Artinian coefficients are defined under the hypothesis that the loops with
 coefficients in every local Artinian algebra fix the center of the completed enveloping algebra.
 This file shows that `SLₙ` over a field of characteristic zero satisfies it, by
-`baseChangeLoopCompletedEnvelopingRingAut_specialLinear_tmul_of_mem_center`.
+`baseChangeLoopCompletedEnvelopingRingAut_specialLinear_tmul_of_mem_center`. It also gives the
+twisting action of the loops of `SLₙ` with coefficients in a finite-dimensional algebra `S` on the
+fiber of each `S`-valued character of the center.
+
+## Main definitions
+
+* `TauCeti.CurrentAlgebra.relativeDiscreteCentralCharacterMonoidalLeftActionSpecialLinear`: the
+  twisting action of the loops of `SLₙ` with coefficients in `S` on the fiber of an `S`-valued
+  character of the center.
 
 ## Main results
 
@@ -41,7 +49,7 @@ attribute [local instance 1100] HahnSeries.instAlgebra
 
 namespace TauCeti.CurrentAlgebra
 
-universe u v₁ u₁
+universe v u v₁ u₁
 
 /-- **The loops of `SLₙ` with Artinian coefficients fix the center.** Over a field of characteristic
 zero, the loops of `SLₙ` with coefficients in `R` fix `r ⊗ z` for `z` in the center, for every
@@ -79,5 +87,26 @@ example {K : Type u} [Field K] [CharZero K] {n : ℕ} {Φ : LinearMap.BilinForm 
     (fun R g z ↦
       baseChangeLoopCompletedEnvelopingRingAut_forget_specialLinear_tmul_of_mem_center
         hΦ hΦs a R g 1 z.property) hχ
+
+open CategoryTheory MonoidalCategory in
+/-- **The twisting action of the loops of `SLₙ`** with coefficients in `S` on the category `C(χ)` of
+modules over `S ⊗[K] Û` which are discrete over the completed enveloping algebra `Û` and have the
+strict central character `χ : Z → S`, for the center `Z` of `Û`. It exists at every level, since
+these loops fix `Z`. -/
+abbrev relativeDiscreteCentralCharacterMonoidalLeftActionSpecialLinear {K : Type*} [Field K]
+    [CharZero K] {n : ℕ} {S : Type*} [CommRing S] [Algebra K S] [Module.Finite K S]
+    {Φ : LinearMap.BilinForm K
+      (Module.Dual K (Bialgebra.CotangentSpace K (SpecialLinear.coordinateHopfAlgebra K n)))}
+    {hΦ : Φ.lieInvariant
+      (Module.Dual K (Bialgebra.CotangentSpace K (SpecialLinear.coordinateHopfAlgebra K n)))}
+    {hΦs : Φ.IsSymm} {a : K}
+    (χ : Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a) →ₐ[K] S) :
+    MonoidalLeftAction (Discrete (Derivation.adjointFormStabilizer S⸨X⸩ Φ))
+      (relativeDiscreteCentralCharacterModules.{v} χ).FullSubcategory :=
+  (baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs
+    a).relativeDiscreteCentralCharacterMonoidalLeftAction.{v} χ
+      isCoefficientwiseContinuous_baseChangeLoopCompletedEnvelopingRingAut_symm
+      baseChangeLoopCompletedEnvelopingRingAut_algebraMap
+      (baseChangeLoopCompletedEnvelopingRingAut_specialLinear_one_tmul_center hΦ hΦs a)
 
 end TauCeti.CurrentAlgebra

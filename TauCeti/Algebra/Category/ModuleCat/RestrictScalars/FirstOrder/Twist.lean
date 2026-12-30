@@ -185,7 +185,7 @@ theorem isLeftLinear_restrictScalarsComp'_firstOrderAlgEquiv_hom (hb' : IsInnerC
     have hD : (firstOrderAlgEquiv e he D).toRingHom (oneAddSmulUnit he (-b' h) : B) =
         oneAddSmulUnit he (-b' h) := by
       rw [RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv, val_oneAddSmulUnit, map_add, map_one,
-        firstOrderAlgEquiv_smul]
+        firstOrderAlgEquiv_apply_smul]
     rw [hD, ← Units.val_mul, oneAddSmulUnit_mul_oneAddSmulUnit, hadd, neg_add, add_comm]
   -- The equivariant structures are by definition those of `leftLinearRestrictScalarsOfUnits`.
   exact RingHom.isLeftLinear_restrictScalarsComp'_hom hF

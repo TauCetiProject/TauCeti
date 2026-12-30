@@ -25,8 +25,9 @@ not commute with `H`. Let `b` be an inner correction of `D`
 `a h ∘ D ∘ (a h)⁻¹ = D + ad (b h)` and `b (g * h) = b g + a g (b h)`. This file shows that `T(D)` is
 then an `H`-equivariant equivalence: its lineators `T_h (T(D) M) ≅ T(D) (T_h M)`, for the twists
 `T_h`, are multiplication by `1 - e (a h)⁻¹ (b h)`, and those of its inverse are multiplication by
-`1 + e (a h)⁻¹ (b h)`. The unit and the counit of the equivalence are equivariant by Mathlib's
-general theory. The comparisons of `T(0)` with the identity, of `T(D + E)` with `T(D)` followed by
+`1 + e (a h)⁻¹ (b h)`. The unit and the counit of the equivalence are equivariant by
+`CategoryTheory.Equivalence.isLeftLinear_unit` and `CategoryTheory.Equivalence.isLeftLinear_counit`.
+The comparisons of `T(0)` with the identity, of `T(D + E)` with `T(D)` followed by
 `T(E)`, and of `T(D)` with `T(D + ad c)` are equivariant too, for the corrections `0`, `b + b'` and
 `b h + (a h c - c)`.
 
@@ -202,7 +203,7 @@ theorem inverseLeftLinear_firstOrderTransport_μₗ_hom_twistElem (c : Discrete 
   have hδ := leftLinearFirstOrderTransport_δₗ_hom_twistElem.{w} ha hS hz he hD hb h c
     ((firstOrderTransport.{w} e he hD h).inverse.obj M) x
   exact hδ.trans (congrArg (a.twistElem c) (smul_firstOrderTransport_inverse he hD h
-    (by rw [map_add, map_one, firstOrderAlgEquiv_symm_smul]) M x))
+    (by rw [map_add, map_one, firstOrderAlgEquiv_symm_apply_smul]) M x))
 
 /-- The oplax lineators of the inverse equivalence, with the equivariant structure
 `CategoryTheory.Equivalence.inverseLeftLinear`, are multiplication by `1 - e (a g)⁻¹ (b g)`. -/
@@ -222,7 +223,7 @@ theorem inverseLeftLinear_firstOrderTransport_δₗ_hom_twistElem (c : Discrete 
   have hμ := leftLinearFirstOrderTransport_μₗ_hom_twistElem.{w} ha hS hz he hD hb h c
     ((firstOrderTransport.{w} e he hD h).inverse.obj M) x
   exact hμ.trans (congrArg (a.twistElem c) (smul_firstOrderTransport_inverse he hD h
-    (by rw [map_sub, map_one, firstOrderAlgEquiv_symm_smul]) M x))
+    (by rw [map_sub, map_one, firstOrderAlgEquiv_symm_apply_smul]) M x))
 
 /-- **Changing the derivation by an inner derivation.** If `E = D + ad c`, multiplication by
 `1 + e ⊗ c` is an equivariant isomorphism from the transport along `D`, with the correction `b`, to
@@ -249,10 +250,9 @@ theorem isLeftLinear_firstOrderTransportInnerIso_hom (c : Λ) (hc : E = D + inne
     (baseChange_eq_add_innerDerivation S hc) hbb'
   refine ⟨fun d M ↦ ?_⟩
   ext1
-  rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
-    leftLinearFirstOrderTransport_μₗ_hom, leftLinearFirstOrderTransport_μₗ_hom,
+  simp only [ObjectProperty.FullSubcategory.comp_hom, leftLinearFirstOrderTransport_μₗ_hom,
     ObjectProperty.fullSubcategoryMonoidalLeftActionStruct_actionHomRight, ObjectProperty.homMk_hom,
-    firstOrderTransportInnerIso_hom_app_hom, firstOrderTransportInnerIso_hom_app_hom]
+    firstOrderTransportInnerIso_hom_app_hom]
   -- The twists and the transports of `M` in the fibers are by definition those of `M.obj`.
   exact NatTrans.IsLeftLinear.μₗ_comp_app (firstOrderRestrictionInnerIso he (1 ⊗ₜ[k] c)
     (baseChange_eq_add_innerDerivation S hc)).hom d M.obj
@@ -272,17 +272,17 @@ theorem isLeftLinear_firstOrderTransportZero_hom {b₀ : H → S ⊗[k] Λ}
   let := a.restrictScalarsMonoidalLeftAction.{w}
   let := leftLinearRestrictScalarsFirstOrder.{w} he hS hb₀
   have hid : (firstOrderAlgEquiv e he (baseChange S (0 : derivationLieAlgebra k Λ))).toRingHom =
-      RingHom.id _ := by
-    rw [baseChange_zero, firstOrderAlgEquiv_zero]
-    rfl
+      RingHom.id _ :=
+    RingHom.ext fun x ↦ by simp
   have := isLeftLinear_restrictScalarsId'_firstOrderAlgEquiv_hom.{w} he hS hb₀ h₀ hid
   refine ⟨fun d M ↦ ?_⟩
   ext1
   have key := NatTrans.IsLeftLinear.μₗ_comp_app (ModuleCat.restrictScalarsId' _ hid).hom d M.obj
-  rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
-    ObjectProperty.fullSubcategoryMonoidalLeftActionStruct_actionHomRight, ObjectProperty.homMk_hom,
-    firstOrderTransportZero_hom_app_hom e he hid, firstOrderTransportZero_hom_app_hom e he hid]
-  rw [Functor.LaxLeftLinear.id_μₗ] at key ⊢
+  simp only [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.id_hom,
+    Functor.LaxLeftLinear.id_μₗ, ObjectProperty.homMk_hom,
+    ObjectProperty.fullSubcategoryMonoidalLeftActionStruct_actionHomRight,
+    firstOrderTransportZero_hom_app_hom e he hid]
+  rw [Functor.LaxLeftLinear.id_μₗ] at key
   -- The lineator is rewritten by a term, since the objects in the goal are those of `M.obj` only up
   -- to unfolding.
   exact (congrArg (· ≫ _) (leftLinearFirstOrderTransport_μₗ_hom ha hS hz he continuous_const hb₀ _
@@ -317,21 +317,17 @@ theorem isLeftLinear_firstOrderTransportAdd_hom
   let := leftLinearRestrictScalarsFirstOrder.{w} he hS hb''
   have hcomp : (firstOrderAlgEquiv e he (baseChange S (D + E))).toRingHom =
       (firstOrderAlgEquiv e he (baseChange S D)).toRingHom.comp
-        (firstOrderAlgEquiv e he (baseChange S E)).toRingHom := by
-    rw [baseChange_add, firstOrderAlgEquiv_add]
-    rfl
+        (firstOrderAlgEquiv e he (baseChange S E)).toRingHom :=
+    RingHom.ext fun x ↦ by simp [firstOrderAlgEquiv_add, AlgEquiv.mul_apply]
   have := isLeftLinear_restrictScalarsComp'_firstOrderAlgEquiv_hom.{w} he hS hb hb' hb'' hadd hcomp
   refine ⟨fun d M ↦ ?_⟩
   have key := NatTrans.IsLeftLinear.μₗ_comp_app (ModuleCat.restrictScalarsComp' _ _ _ hcomp).hom
     d M.obj
   rw [Functor.LaxLeftLinear.comp_μₗ] at key
   ext1
-  rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
-    leftLinearFirstOrderTransport_μₗ_hom, Functor.LaxLeftLinear.comp_μₗ,
-    ObjectProperty.FullSubcategory.comp_hom, leftLinearFirstOrderTransport_μₗ_hom,
-    firstOrderTransport_functor_map_hom, leftLinearFirstOrderTransport_μₗ_hom,
+  simp only [ObjectProperty.FullSubcategory.comp_hom, Functor.LaxLeftLinear.comp_μₗ,
+    leftLinearFirstOrderTransport_μₗ_hom, firstOrderTransport_functor_map_hom,
     ObjectProperty.fullSubcategoryMonoidalLeftActionStruct_actionHomRight, ObjectProperty.homMk_hom,
-    firstOrderTransportAdd_hom_app_hom e he hD hE hDE h h' _ hcomp,
     firstOrderTransportAdd_hom_app_hom e he hD hE hDE h h' _ hcomp]
   -- The twists and the transports of `M` in the fibers are by definition those of `M.obj`.
   exact key

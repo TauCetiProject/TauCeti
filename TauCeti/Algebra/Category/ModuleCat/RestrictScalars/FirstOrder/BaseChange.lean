@@ -67,13 +67,6 @@ variable {e f : R} (he : e * e = 0) (hf : f * f = 0) {e' f' : S}
       ((P' : Module.End R (R ⊗[k] Λ)) x) =
     (Q' : Module.End S (S ⊗[k] Λ)) (Algebra.TensorProduct.map g.hom (AlgHom.id k Λ) x))
 
-include hge in
-/-- The map `g ⊗ id` carries multiplication by `e` to multiplication by `e' = g e`. -/
-private lemma tensorProductMap_smul (x : R ⊗[k] Λ) :
-    Algebra.TensorProduct.map g.hom (AlgHom.id k Λ) (e • x) =
-      e' • Algebra.TensorProduct.map g.hom (AlgHom.id k Λ) x := by
-  simp [Algebra.smul_def, Algebra.TensorProduct.algebraMap_apply, hge]
-
 /-- Base change commutes with restriction of scalars along first-order automorphisms `1 + e P` over
 `R` and `1 + g(e) Q` over `S`, for derivations `P` and `Q` which are intertwined by `g ⊗ id`. -/
 noncomputable def moduleCatBaseChangeCompFirstOrder :
@@ -84,7 +77,7 @@ noncomputable def moduleCatBaseChangeCompFirstOrder :
         moduleCatBaseChange Λ g :=
   moduleCatBaseChangeCompRestrictScalars (firstOrderAlgEquiv e he P).commutes
     (firstOrderAlgEquiv e' _ Q).commutes (map_firstOrderAlgEquiv_apply he _
-      (tensorProductMap_smul g hge) hP)
+      (fun x ↦ by rw [Algebra.TensorProduct.map_apply_smul, hge]) hP)
 
 /-- The comparison sends `s ⊗ m` to `s ⊗ m`. -/
 theorem moduleCatBaseChangeCompFirstOrder_hom_app_hom_tmul (M : ModuleCat.{u} (R ⊗[k] Λ))
@@ -151,7 +144,7 @@ theorem firstOrderRestrictionInnerIso_trans_moduleCatBaseChangeCompFirstOrder {b
       ModuleCat.hom_comp]
     have hu : (1 + e' • b' : S ⊗[k] Λ) =
         Algebra.TensorProduct.map g.hom (AlgHom.id k Λ) (1 + e • b) := by
-      rw [map_add, map_one, tensorProductMap_smul g hge, hb']
+      rw [map_add, map_one, Algebra.TensorProduct.map_apply_smul, hge, hb']
     -- Both composites send `s ⊗ m` to `s ⊗ (1 + e • b) • m`.
     have h₁ := (firstOrderRestrictionInnerIso_hom_app_apply
       (by rw [← hge, ← map_mul, he, map_zero]) b' hQ
@@ -302,7 +295,7 @@ private lemma map_one_sub_smul_symm (h : H) {y : R ⊗[k] Λ} {y' : S ⊗[k] Λ}
   have hs : Algebra.TensorProduct.map g.hom (AlgHom.id k Λ) ((aR h).symm y) =
       (aS h).symm y' := by
     rw [RingEquiv.eq_symm_apply, ← hg, RingEquiv.apply_symm_apply, hy]
-  rw [map_sub, map_one, tensorProductMap_smul g hge, hs]
+  rw [map_sub, map_one, Algebra.TensorProduct.map_apply_smul, hge, hs]
 
 /-- A morphism out of the twist of a base change, after a restriction of scalars along an
 endomorphism `σ` of `S ⊗[k] Λ`, is determined by its values on the twisted tensors `s ⊗ m`. -/

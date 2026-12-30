@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Relative.FirstOrder.BaseChange
 public import TauCeti.Algebra.Lie.Current.AdjointLift.BaseChange.Sugawara
+public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.Relative.SpecialLinear
 
 /-!
 # Loop equivariance of the first-order transport of critical-level modules
@@ -32,8 +33,6 @@ differentials on `PGLₙ`-opers. The characters `χ` are arbitrary, and need not
 
 ## Main definitions
 
-* `TauCeti.CurrentAlgebra.relativeCentralCharacterActionSpecialLinear`: the twisting action of the
-  loops of `SLₙ` with coefficients in `S` on `C(χ)`.
 * `TauCeti.CurrentAlgebra.firstOrderTransportOperSpecialLinear`: the equivalence `T(ξ)`.
 * `TauCeti.CurrentAlgebra.leftLinearFirstOrderTransportOperSpecialLinear`: its equivariant
   structure.
@@ -87,18 +86,6 @@ variable {K : Type*} [Field K] [CharZero K] {n : ℕ} {S : Type*} [CommRing S] [
 
 local notation "Û" => CompletedEnveloping Φ hΦ hΦs a
 
-/-- **The twisting action of the loops of `SLₙ`** with coefficients in `S` on the category `C(χ)` of
-modules over `S ⊗[K] Û` with the strict central character `χ : Z → S`. It exists at every level,
-since these loops fix the center. -/
-abbrev relativeCentralCharacterActionSpecialLinear (χ : Subalgebra.center K Û →ₐ[K] S) :
-    MonoidalLeftAction (Discrete (Derivation.adjointFormStabilizer S⸨X⸩ Φ))
-      (relativeDiscreteCentralCharacterModules.{v} χ).FullSubcategory :=
-  (baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs
-    a).relativeDiscreteCentralCharacterMonoidalLeftAction.{v} χ
-      isCoefficientwiseContinuous_baseChangeLoopCompletedEnvelopingRingAut_symm
-      baseChangeLoopCompletedEnvelopingRingAut_algebraMap
-      (baseChangeLoopCompletedEnvelopingRingAut_specialLinear_one_tmul_center hΦ hΦs a)
-
 variable (h : (2 * a) • Φ = killingForm K _)
 
 local notation "D₀" => completedLevelDividedDerivation (continuous_sugawaraOperHom hΦ hΦs h)
@@ -124,8 +111,8 @@ abbrev firstOrderTransportOperSpecialLinear :
 `b (g, ξ)`. -/
 @[instance_reducible]
 def leftLinearFirstOrderTransportOperSpecialLinear :
-    letI := relativeCentralCharacterActionSpecialLinear.{v} χ
-    letI := relativeCentralCharacterActionSpecialLinear.{v} χ'
+    letI := relativeDiscreteCentralCharacterMonoidalLeftActionSpecialLinear.{v} χ
+    letI := relativeDiscreteCentralCharacterMonoidalLeftActionSpecialLinear.{v} χ'
     (firstOrderTransportOperSpecialLinear.{v} h he ξ hχ).functor.LeftLinear
       (Discrete (Derivation.adjointFormStabilizer S⸨X⸩ Φ)) :=
   leftLinearFirstOrderTransport _ _ _ he _
@@ -138,8 +125,8 @@ theorem leftLinearFirstOrderTransportOperSpecialLinear_μₗ_hom_twistElem
     (c : Discrete (Derivation.adjointFormStabilizer S⸨X⸩ Φ))
     (M : (relativeDiscreteCentralCharacterModules.{v} χ).FullSubcategory) (x : M.obj) :
     letI ρ := baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs a
-    letI := relativeCentralCharacterActionSpecialLinear.{v} χ
-    letI := relativeCentralCharacterActionSpecialLinear.{v} χ'
+    letI := relativeDiscreteCentralCharacterMonoidalLeftActionSpecialLinear.{v} χ
+    letI := relativeDiscreteCentralCharacterMonoidalLeftActionSpecialLinear.{v} χ'
     letI := leftLinearFirstOrderTransportOperSpecialLinear.{v} h he ξ hχ
     (μₗ (firstOrderTransportOperSpecialLinear.{v} h he ξ hχ).functor c M).hom.hom
         (ρ.twistElem c
@@ -154,8 +141,8 @@ theorem leftLinearFirstOrderTransportOperSpecialLinear_δₗ_hom_twistElem
     (c : Discrete (Derivation.adjointFormStabilizer S⸨X⸩ Φ))
     (M : (relativeDiscreteCentralCharacterModules.{v} χ).FullSubcategory) (x : M.obj) :
     letI ρ := baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs a
-    letI := relativeCentralCharacterActionSpecialLinear.{v} χ
-    letI := relativeCentralCharacterActionSpecialLinear.{v} χ'
+    letI := relativeDiscreteCentralCharacterMonoidalLeftActionSpecialLinear.{v} χ
+    letI := relativeDiscreteCentralCharacterMonoidalLeftActionSpecialLinear.{v} χ'
     letI := leftLinearFirstOrderTransportOperSpecialLinear.{v} h he ξ hχ
     (δₗ (firstOrderTransportOperSpecialLinear.{v} h he ξ hχ).functor c M).hom.hom
         (ρ.twistElem c x) =
@@ -196,8 +183,8 @@ theorem isLeftLinear_firstOrderTransportBaseChangeIso_operSpecialLinear_hom {R S
       baseChangeLoopCompletedEnvelopingRingAut_algebraMap _
     haveI hcS c := isCoefficientwiseContinuous_symm_of_semiconj (hg c) (hR c)
     haveI hzS c (z : Subalgebra.center K Û) := apply_one_tmul_of_semiconj (aS := ρ) hg (hz c z)
-    letI := relativeCentralCharacterActionSpecialLinear.{u} χ
-    letI := relativeCentralCharacterActionSpecialLinear.{u} χ'
+    letI := relativeDiscreteCentralCharacterMonoidalLeftActionSpecialLinear.{u} χ
+    letI := relativeDiscreteCentralCharacterMonoidalLeftActionSpecialLinear.{u} χ'
     letI := ρ.relativeDiscreteCentralCharacterMonoidalLeftAction.{u} ψ hcS hS hzS
     letI := ρ.relativeDiscreteCentralCharacterMonoidalLeftAction.{u} ψ' hcS hS hzS
     letI := relativeDiscreteCentralCharacterBaseChangeLeftLinear hR hR' hz hS hg hψ

@@ -43,6 +43,11 @@ categories of modules over `R ⊗[k] Λ` for varying `R`.
   over `S ⊗[k] Λ` identified with `S ⊗[R] N` by `e`, the `T ⊗[k] Λ`-linear isomorphism
   `T ⊗[S] M ≃ T ⊗[R] N`, `t ⊗ e (s ⊗ n) ↦ (s • t) ⊗ n`, with inverse `t ⊗ n ↦ t ⊗ e (1 ⊗ n)`.
 
+## Main results
+
+* `Algebra.TensorProduct.map_apply_smul`: on algebras, a change of coefficients `f ⊗ g` is
+  semilinear over `f`. In particular `R ⊗[k] Λ → S ⊗[k] Λ` is semilinear over `R → S`.
+
 ## Implementation notes
 
 The action `module` is an `abbrev`, so its body is exposed: it unfolds to `Module.compHom` along
@@ -62,6 +67,17 @@ computations with them, including the comparison isomorphisms of
 public section
 
 open scoped TensorProduct
+
+/-- The tensor product `f ⊗ g` of two algebra maps carries multiplication by an element `a` of the
+first factor to multiplication by `f a`. -/
+theorem Algebra.TensorProduct.map_apply_smul {R S A B C D : Type*} [CommSemiring R] [CommSemiring S]
+    [Algebra R S] [Semiring A] [Algebra R A] [Algebra S A] [IsScalarTower R S A] [Semiring B]
+    [Algebra R B] [Semiring C] [Algebra R C] [Algebra S C] [IsScalarTower R S C] [Semiring D]
+    [Algebra R D] (f : A →ₐ[S] C) (g : B →ₐ[R] D) (a : A) (z : A ⊗[R] B) :
+    map f g (a • z) = f a • map f g z := by
+  induction z using TensorProduct.inductionOn with
+  | tmul x b => simp [TensorProduct.smul_tmul']
+  | add x y hx hy => simp only [smul_add, map_add, hx, hy]
 
 namespace TauCeti.CoefficientBaseChange
 
