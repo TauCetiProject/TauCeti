@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Basic
+import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv
@@ -26,6 +28,8 @@ uses.
 
 * `AnalyticAt.exists_isLittleO_sub_add_mul_pow`: an analytic germ tangent to the identity, but
   different from it, is `z + a z ^ (n + 1) + ⋯` with `n ≥ 1` and `a ≠ 0`.
+* `AnalyticAt.isBigO_sub_add_mul_pow_of_isLittleO`: for an analytic germ the remainder of the
+  expansion is `O(z ^ (n + 2))`.
 * `TauCeti.map_zero_of_isLittleO_sub_add_mul_pow`: `g` fixes `0`.
 * `TauCeti.tendsto_sub_div_pow_of_isLittleO_sub_add_mul_pow`: the coefficient `a` is the limit of
   `(g z - z) / z ^ (n + 1)`.
@@ -35,6 +39,8 @@ uses.
   `z → 0`.
 * `TauCeti.tendsto_inv_sub_inv_of_isLittleO_sub_add_mul_pow`: in the coordinate
   `w = -1 / (n a z ^ n)` the germ is `w ↦ w + 1 + o(1)`, if `n` and `a` are nonzero in the field.
+* `TauCeti.isBigO_inv_sub_inv_sub_one_of_isBigO_sub_add_mul_pow`: if the remainder is
+  `O(z ^ (n + 2))`, the error term `o(1)` is `O(z)`.
 * `TauCeti.map_nhds_zero_of_isLittleO_sub_add_mul_pow`: over a complete field, if `n ≠ 0` and `g` is
   strictly differentiable at `0`, then `g` maps the neighbourhoods of `0` onto the neighbourhoods
   of `0`.
@@ -76,6 +82,27 @@ theorem AnalyticAt.exists_isLittleO_sub_add_mul_pow {g : 𝕜 → 𝕜} (hg : An
     (by simp)
   filter_upwards [hFu] with z hz
   linear_combination -hz
+
+/-- For an analytic germ, an expansion `g z = z + a z ^ (n + 1) + o(z ^ (n + 1))` has a remainder
+`O(z ^ (n + 2))`. -/
+theorem AnalyticAt.isBigO_sub_add_mul_pow_of_isLittleO {g : 𝕜 → 𝕜} {n : ℕ} {a : 𝕜}
+    (hg : AnalyticAt 𝕜 g 0)
+    (hga : (fun z => g z - (z + a * z ^ (n + 1))) =o[𝓝 0] fun z => z ^ (n + 1)) :
+    (fun z => g z - (z + a * z ^ (n + 1))) =O[𝓝 0] fun z => z ^ (n + 2) := by
+  set F := fun z => g z - (z + a * z ^ (n + 1))
+  have hF : AnalyticAt 𝕜 F 0 := hg.sub (by fun_prop)
+  have h1 : ((n + 1 : ℕ) : ℕ∞) ≤ analyticOrderAt F 0 :=
+    hF.natCast_le_analyticOrderAt_iff_isBigO.2 (by simpa using hga.isBigO)
+  -- The order is not `n + 1`: otherwise `F` would be comparable to `z ^ (n + 1)`.
+  have h2 : analyticOrderAt F 0 ≠ ((n + 1 : ℕ) : ℕ∞) := fun h => by
+    have hΘ := hF.analyticOrderAt_eq_natCast_iff_isTheta.1 h
+    refine isLittleO_irrefl' ?_ (hΘ.symm.isBigO.trans_isLittleO (by simpa using hga))
+    exact ((eventually_nhdsWithin_of_forall (s := {0}ᶜ) fun z (hz : z ≠ 0) =>
+      norm_ne_zero_iff.2 (by simpa using pow_ne_zero (n + 1) hz)).frequently).filter_mono
+        nhdsWithin_le_nhds
+  have h3 : ((n + 2 : ℕ) : ℕ∞) ≤ analyticOrderAt F 0 := by
+    exact_mod_cast Order.add_one_le_of_lt (lt_of_le_of_ne h1 (Ne.symm h2))
+  simpa using hF.natCast_le_analyticOrderAt_iff_isBigO.1 h3
 
 namespace TauCeti
 
@@ -137,6 +164,82 @@ theorem tendsto_inv_sub_inv_of_isLittleO_sub_add_mul_pow (hn : (n : 𝕜) ≠ 0)
   rw [hcoeff, div_mul_eq_mul_div, hsum]
   set q := g z / z
   rw [hgz, mul_pow]
+  field_simp
+  ring
+
+/-- The coordinate `w = -1 / (n a z ^ n)` of the image of a point `z` under the map `z ↦ q z`, for a
+number `q`. -/
+private lemma inv_sub_inv_eq {z q : 𝕜} (hz : z ≠ 0) (hq : q ≠ 0) (hna : (n : 𝕜) * a ≠ 0) :
+    (-(n * a * (q * z) ^ n))⁻¹ - (-(n * a * z ^ n))⁻¹ =
+      (q * z - z) / z ^ (n + 1) * ((∑ i ∈ Finset.range n, q ^ i) / (n * a * q ^ n)) := by
+  have hn : (n : 𝕜) ≠ 0 := left_ne_zero_of_mul hna
+  have ha : a ≠ 0 := right_ne_zero_of_mul hna
+  calc _ = (q ^ n - 1) / (n * a * q ^ n * z ^ n) := by
+        rw [mul_pow]
+        field_simp
+        ring
+    _ = _ := by
+        rw [← mul_geom_sum]
+        field_simp
+        ring
+
+/-- For a germ `g z = z + a z ^ (n + 1) + O(z ^ (n + 2))` with `n ≠ 0`, the quotients
+`(g z - z) / z ^ (n + 1)` and `g z / z` tend to `a` and to `1` at the rate `O(z)`. -/
+private lemma isBigO_div_pow_sub_and_div_sub_one (hn : n ≠ 0)
+    (hg : (fun z => g z - (z + a * z ^ (n + 1))) =O[𝓝 0] fun z => z ^ (n + 2)) :
+    (fun z => (g z - z) / z ^ (n + 1) - a) =O[𝓝[≠] 0] (fun z => z) ∧
+      (fun z => g z / z - 1) =O[𝓝[≠] 0] fun z => z := by
+  have hO := hg.mono (nhdsWithin_le_nhds (s := {0}ᶜ))
+  have hv : (fun z => (g z - z) / z ^ (n + 1) - a) =O[𝓝[≠] 0] fun z => z := by
+    refine (hO.mul (isBigO_refl (fun z => (z ^ (n + 1))⁻¹) _)).congr' ?_ ?_
+    · filter_upwards [self_mem_nhdsWithin] with z (hz : z ≠ 0)
+      field_simp
+      ring
+    · filter_upwards [self_mem_nhdsWithin] with z (hz : z ≠ 0)
+      field_simp
+      ring
+  have hvb : (fun z => (g z - z) / z ^ (n + 1)) =O[𝓝[≠] 0] fun _ => (1 : 𝕜) := by
+    have h : Tendsto (fun z => (g z - z) / z ^ (n + 1) - a) (𝓝[≠] 0) (𝓝 0) :=
+      hv.trans_tendsto (tendsto_id.mono_left nhdsWithin_le_nhds)
+    simpa using (h.add_const a).isBigO_one 𝕜
+  have hzn : (fun z : 𝕜 => z ^ n) =O[𝓝[≠] 0] fun z => z := by
+    refine IsBigO.of_bound 1 ?_
+    filter_upwards [nhdsWithin_le_nhds (Metric.closedBall_mem_nhds (0 : 𝕜) one_pos)] with z hz
+    rw [norm_pow, one_mul]
+    exact pow_le_of_le_one (norm_nonneg z) (by simpa using hz) hn
+  refine ⟨hv, (hzn.mul hvb).congr' ?_ (by simp)⟩
+  filter_upwards [self_mem_nhdsWithin] with z (hz : z ≠ 0)
+  field_simp
+  ring
+
+/-- In the coordinate `w = -1 / (n a z ^ n)`, a germ `g z = z + a z ^ (n + 1) + O(z ^ (n + 2))` is
+the translation by `1` up to an error `O(z)`. Here `n` and `a` are nonzero in the field. -/
+theorem isBigO_inv_sub_inv_sub_one_of_isBigO_sub_add_mul_pow (hn : (n : 𝕜) ≠ 0) (ha : a ≠ 0)
+    (hg : (fun z => g z - (z + a * z ^ (n + 1))) =O[𝓝 0] fun z => z ^ (n + 2)) :
+    (fun z => (-(n * a * g z ^ n))⁻¹ - (-(n * a * z ^ n))⁻¹ - 1) =O[𝓝[≠] 0] fun z => z := by
+  have hn' : n ≠ 0 := by rintro rfl; simp at hn
+  have hna : (n : 𝕜) * a ≠ 0 := mul_ne_zero hn ha
+  obtain ⟨hv, hq1⟩ := isBigO_div_pow_sub_and_div_sub_one hn' hg
+  -- With `v = (g z - z) / z ^ (n + 1)` and `q = g z / z`, the error is `v ψ(q) - 1`.
+  set ψ : 𝕜 → 𝕜 := fun q => (∑ i ∈ Finset.range n, q ^ i) / (n * a * q ^ n)
+  have hq : Tendsto (fun z => g z / z) (𝓝[≠] 0) (𝓝 1) :=
+    tendsto_div_self_of_isLittleO_sub_add_mul_pow hn'
+      (hg.trans_isLittleO (isLittleO_pow_pow (by lia)))
+  have hψ : DifferentiableAt 𝕜 ψ 1 :=
+    (DifferentiableAt.fun_sum fun i _ => by fun_prop).div (by fun_prop) (by simp [hna])
+  have hψ1 : ψ 1 = a⁻¹ := by
+    simp only [ψ, one_pow, Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one]
+    field_simp
+  have hψq : (fun z => ψ (g z / z) - ψ 1) =O[𝓝[≠] 0] fun z => z :=
+    (hψ.hasDerivAt.isBigO_sub.comp_tendsto hq).trans hq1
+  have hvψ : (fun z => ((g z - z) / z ^ (n + 1) - a) * ψ (g z / z)) =O[𝓝[≠] 0] fun z => z := by
+    simpa using hv.mul ((hψ.continuousAt.tendsto.comp hq).isBigO_one 𝕜)
+  refine (hvψ.add (hψq.const_mul_left a)).congr' ?_ .rfl
+  filter_upwards [self_mem_nhdsWithin, hq.eventually_ne one_ne_zero] with z (hz : z ≠ 0) hqz
+  have key := inv_sub_inv_eq (n := n) (a := a) hz hqz hna
+  rw [div_mul_cancel₀ _ hz] at key
+  rw [key, hψ1]
+  simp only [ψ]
   field_simp
   ring
 
