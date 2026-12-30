@@ -59,7 +59,7 @@ theorem traceDistribution_toCompactlySupported (K : OpenSubgroup G) (hK : IsComp
   -- The test function of a Hecke function is invariant under left translation by `K`.
   have hf : toCompactlySupported K hK f ∈
       invariants ((compactlySupportedRep A G G A).comp (K : Subgroup G).subtype) :=
-    fun x ↦ mem_stabilizer.1 (le_stabilizer_toCompactlySupported K hK f x.property)
+    mem_invariants_comp_subtype_iff.2 (le_stabilizer_toCompactlySupported K hK f)
   rw [traceDistribution_eq_projectiveTrace ρ hG K hf, ← smul_eq_mul, ← map_smul]
   congr 1
   ext v

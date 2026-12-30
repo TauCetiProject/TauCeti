@@ -57,8 +57,6 @@ automorphic forms.
   uniform growth.
 * `TauCeti.adelicSmoothFunctions.integratedAction_indicatorDoubleCoset_apply`: the operator of a
   double coset as a sum over cosets.
-* `TauCeti.adelicSmoothFunctions.integratedAction_indicatorDoubleCoset_one_apply`: on the constant
-  function `1` it is `ν(J)` times the number of cosets.
 
 ## References
 
@@ -187,22 +185,6 @@ theorem integratedAction_indicatorDoubleCoset_apply {g : D}
     fun _ hu ↦ finiteRightTranslate_eq_self_of_mem_level hf hu]
   simp
 
-/-- The Hecke operator of the double coset `J g J` acts on the constant function `1` by `ν(J)` times
-the number `[J : J ∩ g J g⁻¹]` of cosets `t J` in `J g J`. -/
-theorem integratedAction_indicatorDoubleCoset_one_apply {g : D}
-    [(ConjAct.toConjAct g • J.toSubgroup).IsFiniteRelIndex J.toSubgroup] (p : G × D) :
-    (integratedAction ν (finiteRightTranslate I G D)
-      (Subgroup.HeckeFunctionAlgebra.toCompactlySupported J hJ
-        (.indicatorDoubleCoset J.toSubgroup ℂ g)) 1).val p =
-      ν (J.toCompactOpens hJ) *
-        (ConjAct.toConjAct g • J.toSubgroup).relIndex J.toSubgroup := by
-  have ht := Subgroup.isCosetSystem_out_mul J.toSubgroup J.toSubgroup g
-  have := ht.finite_of_isFiniteRelIndex
-  have := Fintype.ofFinite (DoubleCoset.DecompQuotient J.toSubgroup J.toSubgroup g)
-  rw [integratedAction_indicatorDoubleCoset_apply ν hJ ht (one_mem _), ← ht.natCard_eq_relIndex,
-    Nat.card_eq_fintype_card]
-  simp
-
 end TopologicalGroup
 
 end Manifold
@@ -273,7 +255,8 @@ variable (I Γ) in
 under `Γ`: the Hecke algebra of `D` acts by `R(a) f (x, t) = ∫ a(s) f (x, t s) dν(s)`, and
 convolution acts by composition. -/
 def finiteHeckeAction (K : GroupHeight (G × D)) :
-    HeckeAlgebra ν →ₙₐ[ℂ] Module.End ℂ (uniformModerateGrowthFiniteSubrepresentation I Γ K).toSubmodule :=
+    HeckeAlgebra ν →ₙₐ[ℂ]
+      Module.End ℂ (uniformModerateGrowthFiniteSubrepresentation I Γ K).toSubmodule :=
   integratedActionHom ν (uniformModerateGrowthFiniteSubrepresentation I Γ K).toRepresentation
 
 @[simp]

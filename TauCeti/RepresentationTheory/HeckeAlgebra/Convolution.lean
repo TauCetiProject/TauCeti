@@ -44,7 +44,8 @@ structure compatibly: convolution against `μ` of two test functions is `μ(U)` 
 test function of their Hecke product, and the integrated action is `μ(U)` times the Hecke
 operator, with the plain convolution and integrated action at volume one. In particular the
 indicator of a double coset acts by `μ(U)` times a sum over its cosets
-(`Subgroup.HeckeFunctionAlgebra.integratedAction_indicatorDoubleCoset`). The adjoint form
+(`Subgroup.HeckeFunctionAlgebra.integratedAction_indicatorDoubleCoset`), and its integral is `μ(U)`
+times their number (`Subgroup.HeckeFunctionAlgebra.integral_indicatorDoubleCoset`). The adjoint form
 of the integrated action, for an invariant sesquilinear pairing and an automorphism
 sending every `g⁻¹` into the double coset of `g`, is
 `Subgroup.IsHeckeFunction.integratedAction_adjoint_of_doubleCoset`.
@@ -370,12 +371,28 @@ theorem integratedAction_indicatorDoubleCoset (μ : TauCeti.HaarMeasureWithValue
     {ι : Type*} [Fintype ι] {t : ι → G}
     (ht : (U : Subgroup G).IsCosetSystem (U : Subgroup G) g t)
     {v : V} (hv : ∀ u ∈ U, ρ u v = v) :
-    μ.integratedAction ρ (toCompactlySupported U hU (.indicatorDoubleCoset (U : Subgroup G) A g)) v =
+    μ.integratedAction ρ
+        (toCompactlySupported U hU (.indicatorDoubleCoset (U : Subgroup G) A g)) v =
       μ (U.toCompactOpens hU) • ∑ i, ρ (t i) v := by
   rw [integratedAction_toCompactlySupported U hU μ ρ _ hv, ρ.heckeOp_indicatorDoubleCoset,
     ρ.doubleCosetOperator_apply_eq_finsum_of_isCosetSystem ht
       (Representation.mem_weightSpace_comp_subgroup_subtype_one_iff.2 hv),
     finsum_eq_sum_of_fintype]
+
+omit [T2Space G] in
+/-- **The volume of a double coset.** The integral of the indicator of `U g U` is `μ(U)` times the
+number `[U : U ∩ g U g⁻¹]` of cosets `x U` in `U g U`. -/
+theorem integral_indicatorDoubleCoset (μ : TauCeti.HaarMeasureWithValues A G) (g : G)
+    [(ConjAct.toConjAct g • (U : Subgroup G)).IsFiniteRelIndex (U : Subgroup G)] :
+    μ.integral (toCompactlySupported U hU (.indicatorDoubleCoset (U : Subgroup G) A g)) =
+      μ (U.toCompactOpens hU) *
+        (ConjAct.toConjAct g • (U : Subgroup G)).relIndex (U : Subgroup G) := by
+  have ht := Subgroup.isCosetSystem_out_mul (U : Subgroup G) (U : Subgroup G) g
+  have := ht.finite_of_isFiniteRelIndex
+  have := Fintype.ofFinite (DoubleCoset.DecompQuotient (U : Subgroup G) (U : Subgroup G) g)
+  have h := integratedAction_indicatorDoubleCoset U hU μ (.trivial A G A) ht
+    (v := 1) fun _ _ ↦ by simp
+  simpa [← ht.natCard_eq_relIndex] using h
 
 end Subgroup.HeckeFunctionAlgebra
 
