@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Perfectoid.Integral.Basic
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Valuation
 import TauCeti.RingTheory.Perfectoid.Integral.Tilt
+import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.WittVector.Teichmuller.Valuation
 
 /-!
@@ -182,12 +183,9 @@ theorem exists_valuation_untilt_eq_of_pow_le (a : A) (m : ℕ) :
   have hp1 : v p < 1 := Valuation.map_natCast_lt_one hv
   have hdiff := (ha' Γ₀ v hv hle).trans (mul_le_mul_right (max_le_max le_rfl hm) _)
   -- If the values differ, their maximum is positive and equals the value of the difference.
-  rcases lt_trichotomy (v a'.untilt) (v a) with h | h | h
-  · rw [v.map_sub_eq_of_lt_left h, max_eq_right h.le] at hdiff
-    exact (hdiff.not_gt (mul_lt_of_lt_one_left (zero_le.trans_lt h) hp1)).elim
-  · exact h
-  · rw [v.map_sub_eq_of_lt_right h, max_eq_left h.le] at hdiff
-    exact (hdiff.not_gt (mul_lt_of_lt_one_left (zero_le.trans_lt h) hp1)).elim
+  by_contra h
+  rw [v.map_sub_swap, v.map_sub_of_distinct_val h] at hdiff
+  exact hdiff.not_gt (mul_lt_of_lt_one_left (zero_le.trans_lt (min_lt_max.mpr h)) hp1)
 
 /-- **The integral approximation lemma** (Česnavičius–Scholze, Lemma 2.3.1). Let `A` be integral
 perfectoid with the `ϖ`-adic topology, where `ϖ ^ p ∣ p`, and let `a ∈ A` and `m ≥ 0`. There is
