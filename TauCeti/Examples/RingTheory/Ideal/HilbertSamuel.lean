@@ -14,7 +14,7 @@ import TauCeti.RingTheory.Ideal.HilbertSamuel.Pow
 import TauCeti.RingTheory.Ideal.HilbertSamuel.RegularSequence
 import TauCeti.RingTheory.KrullDimension.PowerSeries
 import TauCeti.RingTheory.Length
-import TauCeti.RingTheory.Regular.Monomial
+import TauCeti.RingTheory.Regular.Pair
 import TauCeti.RingTheory.Regular.RegularSequence
 import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay
 import TauCeti.RingTheory.RegularLocalRing.MvPowerSeries
@@ -69,18 +69,9 @@ private theorem isWeaklyRegular_X :
 private theorem isWeaklyRegular_X_sq :
     IsWeaklyRegular (MvPowerSeries (Fin 2) k)
       [(X 0 ^ 2 : MvPowerSeries (Fin 2) k), X 1 ^ 2] := by
-  -- raise the first element to its square, swap, and do it again
-  have hx (i : Fin 2) {n : ℕ} (hn : 0 < n) :
-      (X i ^ n : MvPowerSeries (Fin 2) k) ∈ maximalIdeal (MvPowerSeries (Fin 2) k) :=
-    pow_mem_of_mem _ (X_mem_maximalIdeal i) n hn
-  have h := isWeaklyRegular_of_perm_of_subset_maximalIdeal
-    ((isWeaklyRegular_X k).pow_cons two_ne_zero) (.swap _ _ _) (by
-      simpa only [List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
-        using ⟨hx 0 two_pos, X_mem_maximalIdeal 1⟩)
-  exact isWeaklyRegular_of_perm_of_subset_maximalIdeal
-    (h.pow_cons two_ne_zero) (.swap _ _ _) (by
-      simpa only [List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
-        using ⟨hx 1 two_pos, hx 0 two_pos⟩)
+  have h := isWeaklyRegular_X k
+  rw [isWeaklyRegular_cons_iff, isWeaklyRegular_singleton_iff]
+  exact ⟨((isWeaklyRegular_cons_iff _ _ _).mp h).1.pow 2, h.isSMulRegular_quotSMulTop_pow 2 2⟩
 
 private theorem supportDim_eq_two :
     Module.supportDim (MvPowerSeries (Fin 2) k) (MvPowerSeries (Fin 2) k) = (2 : ℕ) := by
@@ -88,17 +79,12 @@ private theorem supportDim_eq_two :
     MvPowerSeries.ringKrullDim_of_isNoetherianRing_of_finite, ringKrullDim_eq_zero_of_field]
   simp
 
-private theorem length_quotient_maximalIdeal :
-    Module.length (MvPowerSeries (Fin 2) k)
-      (MvPowerSeries (Fin 2) k ⧸ maximalIdeal (MvPowerSeries (Fin 2) k)) = 1 :=
-  Module.length_eq_one_iff.mpr (isSimpleModule_iff_isCoatom.mpr (maximalIdeal.isMaximal _).out)
-
 private theorem isFiniteLength_quotient_maximalIdeal_pow (s : ℕ) :
     IsFiniteLength (MvPowerSeries (Fin 2) k) (MvPowerSeries (Fin 2) k ⧸
       (maximalIdeal (MvPowerSeries (Fin 2) k) ^ s •
         (⊤ : Submodule (MvPowerSeries (Fin 2) k) (MvPowerSeries (Fin 2) k)))) := by
   rw [smul_eq_mul, mul_top]
-  exact Ideal.isFiniteLength_quotient_pow_of_fg _ (IsNoetherian.noetherian _) s
+  exact TauCeti.isFiniteLength_quotient_maximalIdeal_pow s
 
 /-- The multiplicity of `𝔪²` in `k⟦x, y⟧` in dimension `2` is `4`. -/
 theorem hilbertSamuelMultiplicity_maximalIdeal_sq_two :
@@ -111,7 +97,7 @@ theorem hilbertSamuelMultiplicity_maximalIdeal_sq_two :
     (isWeaklyRegular_X k).hilbertSamuelMultiplicity_eq_toNat_length_quotient (ofList_X k)
   rw [hilbertSamuelMultiplicity_pow (IsNoetherian.noetherian _) hM two_ne_zero
     (natDegree_hilbertSamuelPoly_le_of_supportDim_le hM (supportDim_eq_two k).le), h,
-    length_quotient_maximalIdeal]
+    Ideal.length_quotient_eq_one]
   simp
 
 /-- The multiplicity of `(x², y²)` in `k⟦x, y⟧` in dimension `2` is `4`, that of its integral
@@ -158,7 +144,7 @@ theorem length_quotient_maximalIdeal_sq_pow_succ (n : ℕ) :
       (MvPowerSeries (Fin 2) k ⧸ (maximalIdeal (MvPowerSeries (Fin 2) k) ^ 2) ^ (n + 1)) =
       ((n + 1) * (2 * n + 3) : ℕ) := by
   have h := (isWeaklyRegular_X k).length_quotient_pow_succ (ofList_X k) (2 * n + 1)
-  rw [length_quotient_maximalIdeal, mul_one] at h
+  rw [Ideal.length_quotient_eq_one (maximalIdeal (MvPowerSeries (Fin 2) k)), mul_one] at h
   rw [← pow_mul, show 2 * (n + 1) = 2 * n + 1 + 1 by ring, h]
   -- `(2 n + 3) (2 n + 2) = 2 C(2 n + 3, 2)`
   have hc := Nat.add_one_mul_choose_eq (2 * n + 2) 1
