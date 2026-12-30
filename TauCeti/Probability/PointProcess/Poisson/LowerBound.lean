@@ -100,7 +100,7 @@ theorem IsPoissonRandomMeasure.lintegral_eq_top_of_eventually_mul_measure_le
   have := h.isProbabilityMeasure
   obtain ⟨a, ha⟩ := eventually_atTop.1 hle
   set b := max a 0
-  have hb := setLIntegral_Ioi_one_sub_expNeg_measure_eq_top hf.aemeasurable hfΛ b
+  have hb := hf.aemeasurable.setLIntegral_Ioi_one_sub_expNeg_measure_eq_top hfΛ b
   rw [lintegral_eq_lintegral_measure_ofReal_le P hY]
   refine top_unique ?_
   calc ∞ = c * ∫⁻ t in Ioi b, (1 - (ENNReal.expNeg (Λ {x | ENNReal.ofReal t ≤ f x}) : ℝ≥0∞)) := by

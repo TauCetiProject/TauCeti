@@ -34,8 +34,9 @@ measure is bounded by `1`, with no measurability assumption on `f`.
 * `Filter.Tendsto.ae_lt_top_of_frequently_expNeg_le_lintegral`: a function `f` on a probability
   space is almost surely finite if `E e^{-c f} ≥ e^{-κ c}` for arbitrarily small `c > 0`, with
   `κ c → 0` as `c → 0`.
-* `TauCeti.setLIntegral_Ioi_one_sub_expNeg_measure_eq_top`: if `∫⁻ x in {t ≤ f}, f x ∂μ = ∞` for
-  every `t`, then `1 - e^{-μ {t ≤ f}}` has an infinite integral over every half-line `t > a`.
+* `AEMeasurable.setLIntegral_Ioi_one_sub_expNeg_measure_eq_top`: if
+  `∫⁻ x in {t ≤ f}, f x ∂μ = ∞` for every `t`, then `1 - e^{-μ {t ≤ f}}` has an infinite integral
+  over every half-line `t > a`.
 -/
 
 public section
@@ -152,8 +153,8 @@ theorem _root_.Filter.Tendsto.ae_lt_top_of_frequently_expNeg_le_lintegral [IsPro
 infinite for every `t`, then `t ↦ 1 - e^{-μ {t ≤ f}}` has an infinite integral over every half-line
 `t > a`: passing from the tail `μ {t ≤ f}` of the layer-cake formula to `1 - e^{-μ {t ≤ f}}` does
 not make the integral finite. -/
-theorem setLIntegral_Ioi_one_sub_expNeg_measure_eq_top {f : α → ℝ≥0∞} (hf : AEMeasurable f μ)
-    (hfμ : ∀ t : ℝ≥0, ∫⁻ x in {x | t ≤ f x}, f x ∂μ = ∞) (a : ℝ) :
+theorem _root_.AEMeasurable.setLIntegral_Ioi_one_sub_expNeg_measure_eq_top {f : α → ℝ≥0∞}
+    (hf : AEMeasurable f μ) (hfμ : ∀ t : ℝ≥0, ∫⁻ x in {x | t ≤ f x}, f x ∂μ = ∞) (a : ℝ) :
     ∫⁻ t in Set.Ioi a, (1 - (ENNReal.expNeg (μ {x | ENNReal.ofReal t ≤ f x}) : ℝ≥0∞)) = ∞ := by
   have hanti : Antitone fun t : ℝ ↦ μ {x | ENNReal.ofReal t ≤ f x} := fun s t hst ↦
     measure_mono fun x hx ↦ (ENNReal.ofReal_le_ofReal hst).trans hx
