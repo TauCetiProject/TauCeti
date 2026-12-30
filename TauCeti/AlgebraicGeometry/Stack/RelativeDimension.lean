@@ -15,7 +15,7 @@ import TauCeti.AlgebraicGeometry.Stack.DeligneMumford
 import TauCeti.AlgebraicGeometry.Stack.PointSet.FiberProduct
 import TauCeti.AlgebraicGeometry.Stack.Representable.Equivalence
 import TauCeti.AlgebraicGeometry.Stack.Representable.Property.Comp
-import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.LeftIso
+import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.LeftEquiv
 import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.Pasting
 
 /-!
@@ -239,8 +239,8 @@ private theorem IsRelDimAt.eq_of_snd_eq
   obtain ⟨ε, ⟨eε⟩⟩ := twoFiberProduct.exists_nonempty_comp_mapLeft_iso.{u + 1, u} s₁ s₂ a₁ a₂
     (c₁ ≪≫ α_ _ _ _ ≪≫ whiskerLeftIso σ (twoFiberProduct.iso.{u + 1, u} _ _) ≪≫
       (α_ _ _ _).symm ≪≫ c₂.symm)
-  have hs := hs₁.map (twoFiberProduct.mapLeft.{u + 1, u} ε f)
-    (twoFiberProduct.mapLeftCompFst.{u + 1, u} ε f)
+  have hs := hs₁.map (twoFiberProduct.mapLeft.{u + 1, u} f (𝟙 _) (ε ≪≫ (λ_ z₂).symm))
+    (twoFiberProduct.mapLeftCompFst.{u + 1, u} f (𝟙 _) _ ≪≫ ρ_ _)
   rw [pointSetMap_pointSetOfHom, pointSetOfHom_eq_of_iso eε] at hs
   exact hs.unique hs₂
 

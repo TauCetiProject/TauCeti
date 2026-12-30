@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Stack.RelativeDimension
 public import TauCeti.Data.ENat.EInt
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.FiberDimension
+import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 import TauCeti.AlgebraicGeometry.Scheme.LocalDimension
 import TauCeti.AlgebraicGeometry.Stack.Representable.Equivalence
 import TauCeti.AlgebraicGeometry.Stack.Representable.Property.Comp
@@ -44,8 +45,10 @@ pseudofunctors on schemes, and an atlas is assumed only where it is needed.
 * `TauCeti.AlgebraicGeometry.SchPseudofunctor.dimAt_ofScheme`,
   `TauCeti.AlgebraicGeometry.SchPseudofunctor.dim_ofScheme`: agreement with schemes, with
   `dimAt_of_smoothOfRelativeDimension` the case of a smooth scheme over a field.
-* `TauCeti.AlgebraicGeometry.SchPseudofunctor.dim_eq_neg_of_smoothAtlas`: a stack with a smooth
-  atlas `Spec K ⟶ X` of relative dimension `g` has dimension `-g`.
+* `TauCeti.AlgebraicGeometry.SchPseudofunctor.dim_eq_add_of_relDimAt_eq`: the dimension of the
+  source of a smooth morphism of constant relative dimension `g` which is surjective on points, with
+  `topologicalKrullDim_eq_dim_add_of_smoothAtlas` the case of a smooth atlas and
+  `dim_eq_neg_of_smoothAtlas` that of an atlas `Spec K ⟶ X`, where the dimension is `-g`.
 * `TauCeti.AlgebraicGeometry.SchPseudofunctor.dim_eq_of_isEtaleSpace_of_surjective`,
   `TauCeti.AlgebraicGeometry.SchPseudofunctor.dim_eq_of_isEquivalence`,
   `TauCeti.AlgebraicGeometry.SchPseudofunctor.dim_le_of_isEtaleSpace`: étale morphisms surjective on
@@ -305,16 +308,37 @@ theorem dim_ofPresheaf_yoneda_obj (U : Scheme.{u}) [IsLocallyNoetherian U] :
     dim (Pseudofunctor.ofPresheaf.{u + 1} (yoneda.obj U)) = toEInt (topologicalKrullDim U) := by
   rw [← ofScheme_toSchPseudofunctor, dim_ofScheme]
 
+/-- **Dimension along a smooth morphism of constant relative dimension.** Let `Y` have a smooth
+atlas by a locally Noetherian scheme, and let `f : X ⟶ Y` be smooth, representable by algebraic
+spaces, surjective on points and of relative dimension `g` at every point. Then
+`dim X = dim Y + g`. -/
+theorem dim_eq_add_of_relDimAt_eq [IsLocallyNoetherian V]
+    {b : (ofScheme V).toSchPseudofunctor ⟶ Y} (hb : SmoothAtlas b) {f : X ⟶ Y}
+    (hf : RepresentableProperty Spaces.SmoothSpace f) (hs : Function.Surjective (pointSetMap f))
+    {g : ℕ} (hg : ∀ p, relDimAt f p = g) : dim X = dim Y + ((g : ℤ) : EInt) := by
+  rw [dim_def, dim_def, WithBotTop.iSup_add_intCast, ← hs.iSup_comp]
+  simp_rw [dimAt_eq_add_relDimAt hb hf, hg, coe_add_intCast_natCast, toEInt_natCast]
+
+/-- If a locally Noetherian scheme `U` is a smooth atlas of `X` of relative dimension `g` at every
+point, then `dim U = dim X + g`. This applies to the atlas `U ⟶ [U/G]` for a smooth group `G` of
+dimension `g`. -/
+theorem topologicalKrullDim_eq_dim_add_of_smoothAtlas [IsLocallyNoetherian U]
+    {a : (ofScheme U).toSchPseudofunctor ⟶ X} (ha : SmoothAtlas a) {g : ℕ}
+    (hg : ∀ p, relDimAt a p = g) :
+    toEInt (topologicalKrullDim U) = dim X + ((g : ℤ) : EInt) := by
+  rw [← dim_ofScheme]
+  exact dim_eq_add_of_relDimAt_eq ha ha.smoothSpace
+    (pointSetOfHom_surjective_iff.1 ha.pointSetOfHom_surjective) hg
+
 /-- A stack with a smooth atlas `Spec K ⟶ X` of relative dimension `g`, for a field `K`, has
 dimension `-g`. This applies to the classifying stack of a smooth group of dimension `g` over
 `K`. -/
 theorem dim_eq_neg_of_smoothAtlas {K : Type u} [Field K]
     {a : (ofScheme (Spec (.of K))).toSchPseudofunctor ⟶ X} (ha : SmoothAtlas a) {g : ℕ}
     (hg : ∀ p, relDimAt a p = g) : dim X = ((-g : ℤ) : EInt) := by
-  rw [dim_eq_iSup_of_surjective ha.pointSetOfHom_surjective]
-  simp_rw [dimAt_eq_sub (n := 0) ha.smoothSpace
-    (topologicalKrullDimAt_spec_field K _), hg, Nat.cast_zero, zero_sub]
-  exact ciSup_const
+  have h := topologicalKrullDim_eq_dim_add_of_smoothAtlas ha hg
+  rw [topologicalKrullDim_Spec, ringKrullDim_eq_zero_of_field, toEInt_zero] at h
+  rw [← WithBotTop.add_intCast_neg_cancel_right (dim X) g, ← h, zero_add]
 
 /-- An étale morphism which is surjective on points, for instance an étale atlas of a
 Deligne-Mumford stack, preserves the dimension. -/

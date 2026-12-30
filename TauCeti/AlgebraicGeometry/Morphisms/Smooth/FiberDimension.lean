@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Morphisms.Etale
+public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import TauCeti.AlgebraicGeometry.Fibers.Dimension.Local
 public import TauCeti.AlgebraicGeometry.Morphisms.PureRelativeDimension
+import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 import TauCeti.AlgebraicGeometry.Fibers.Composition
-import TauCeti.AlgebraicGeometry.Morphisms.Flat.Dimension
 import TauCeti.AlgebraicGeometry.Morphisms.Generalizing.Dimension
-import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.PureRelativeDimension
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
@@ -26,9 +25,12 @@ dimension at `x` of the fibre through `x`. It is the relative dimension of `f` n
 locally constant on `X`.
 
 If `Y` is locally Noetherian, then `dim_x X = dim_{f x} Y + dim_x X_{f x}`. Hence `dim_x (f ≫ g) =
-dim_x f + dim_{f x} g` for local fibre dimensions, when `g` is locally of finite type. Étale
-morphisms preserve local dimension. That precomposing with one preserves local fibre dimension is
-the case of an étale morphism in `Scheme.Hom.fiberDimAt_comp_of_flat_of_locallyQuasiFinite`.
+dim_x f + dim_{f x} g` for local fibre dimensions, when `g` is locally of finite type.
+
+Étale morphisms preserve local dimension, and precomposing with one preserves local fibre dimension.
+These are the cases of an étale morphism in
+`Scheme.Hom.topologicalKrullDimAt_eq_of_flat_of_locallyQuasiFinite` and
+`Scheme.Hom.fiberDimAt_comp_of_flat_of_locallyQuasiFinite`.
 
 ## Main results
 
@@ -110,11 +112,6 @@ theorem topologicalKrullDimAt_eq_add_fiberDimAt [IsLocallyNoetherian Y] (f : X �
         (by rw [resLE_comp_ι]; infer_instance)⟩
   have : Surjective (f.resLE W U' hUW) := f.surjective_resLE_of_subset_image hUW subset_rfl
   exact (f.resLE W U' hUW).topologicalKrullDim_eq_add_of_smoothOfRelativeDimension n
-
-/-- Étale morphisms preserve local dimension. -/
-theorem topologicalKrullDimAt_eq_of_etale (f : X ⟶ Y) [Etale f] (x : X) :
-    topologicalKrullDimAt X x = topologicalKrullDimAt Y (f x) :=
-  f.topologicalKrullDimAt_eq_of_flat_of_locallyQuasiFinite x
 
 /-- **Local fibre dimension of a composite.** For `f` smooth and `g` locally of finite type, the
 local fibre dimension of `f ≫ g` at `x` is that of `f` at `x` plus that of `g` at `f x`. -/

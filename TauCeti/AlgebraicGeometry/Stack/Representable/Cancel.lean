@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Stack.Representable.Diagonal
 public import TauCeti.AlgebraicGeometry.Stack.Representable.Property.Comp
 public import TauCeti.AlgebraicGeometry.Stack.TwoFiberProduct
+import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.Pasting
 
 /-!
 # Cancellation for morphisms representable by algebraic spaces
@@ -76,13 +77,10 @@ theorem IsRepresentableBySpaces.of_postcomp {f : X ⟶ Y} {g : Y ⟶ Z}
   have hYT : IsRepresentableBySpace (twoFiberProduct.{u + 1, u} g (y ≫ g)) :=
     (isRepresentableBySpace_iff_of_isEquivalence
       (twoFiberProduct.swap.{u + 1, u} g (y ≫ g))).2 ((isRepresentableBySpaces_iff g).1 hg (y ≫ g))
-  have hXT : IsRepresentableBySpace (twoFiberProduct.{u + 1, u} p f) := by
-    rw [isRepresentableBySpace_iff_of_isEquivalence (twoFiberProduct.swap.{u + 1, u} p f),
-      isRepresentableBySpace_iff_of_isEquivalence
-        (twoFiberProduct.pullbackRightPullbackFst.{u + 1, u} g (y ≫ g) f),
-      isRepresentableBySpace_iff_of_isEquivalence
-        (twoFiberProduct.swap.{u + 1, u} (f ≫ g) (y ≫ g))]
-    exact (isRepresentableBySpaces_iff _).1 hfg (y ≫ g)
+  have hXT : IsRepresentableBySpace (twoFiberProduct.{u + 1, u} p f) :=
+    (isRepresentableBySpace_iff_of_isEquivalence
+      (twoFiberProduct.pullbackLeftPullbackFstSwap.{u + 1, u} g (y ≫ g) f)).2
+        ((isRepresentableBySpaces_iff _).1 hfg (y ≫ g))
   -- `y` factors as `T ⟶ Y_T ⟶ Y`, so `T ×_Y X` is the base change of `X ×_Y Y_T ⟶ Y_T`.
   let s : (StackInGroupoids.ofScheme T).toSchPseudofunctor ⟶
       twoFiberProduct.{u + 1, u} g (y ≫ g) :=

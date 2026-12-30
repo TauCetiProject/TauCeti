@@ -24,9 +24,36 @@ take values in `EInt = WithBot (WithTop ℤ)`. This file embeds the first type i
 * `ENat.WithBot.coe_add_intCast_natCast`: adding a natural number commutes with the coercion of
   `ℤ ∪ {∞}` to the extended integers.
 * `ENat.WithBot.toEInt_iSup`: it preserves suprema.
+* `WithBotTop.add_intCast_neg_cancel_right`: adding an integer can be undone.
+* `WithBotTop.iSup_add_intCast`: adding an integer preserves suprema of extended integers.
 -/
 
 public section
+
+namespace WithBotTop
+
+/-- Adding an integer to an extended integer and subtracting it again. -/
+theorem add_intCast_neg_cancel_right (e : EInt) (n : ℤ) :
+    e + (n : EInt) + ((-n : ℤ) : EInt) = e := by
+  have h : (n : EInt) + ((-n : ℤ) : EInt) = 0 := congrArg WithBotTop.coe (add_neg_cancel n)
+  rw [add_assoc, h, add_zero]
+
+/-- Adding an integer preserves suprema of extended integers. -/
+theorem iSup_add_intCast {ι : Sort*} (e : ι → EInt) (n : ℤ) :
+    (⨆ i, e i) + (n : EInt) = ⨆ i, (e i + (n : EInt)) := by
+  -- Adding `n` is left adjoint to adding `-n`.
+  have h : GaloisConnection (fun a : EInt ↦ a + (n : EInt)) (fun a ↦ a + ((-n : ℤ) : EInt)) := by
+    intro a b
+    refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+    · rw [← add_intCast_neg_cancel_right a n]
+      exact add_le_add_left h _
+    · have hb := add_intCast_neg_cancel_right b (-n)
+      rw [neg_neg] at hb
+      rw [← hb]
+      exact add_le_add_left h _
+  exact h.l_iSup
+
+end WithBotTop
 
 namespace ENat.WithBot
 
