@@ -33,6 +33,8 @@ canonical representation: a number is its integral significand times its quantum
 quantum of a nonzero `x` with `|x| < minNormal` is the subnormal spacing. On a binade
 `[β ^ e, β ^ (e + 1))` with `emin ≤ e`, the quantum is `β ^ (e - p + 1)`. Negating a number
 negates its integral significand, and the least positive number has integral significand `1`.
+If `emin ≤ e`, a significand `M` with `β ^ (p - 1) ≤ |M| < β ^ p` is the integral significand of
+`M * β ^ (e - p + 1)` (`integralSignificand_value`).
 The IEEE 754 formats `binary32` and `binary64` are instances.
 
 ## References
@@ -142,10 +144,23 @@ theorem one_lt_significand_bound : (1 : ℤ) < (F.radix : ℤ) ^ F.precision := 
   · have := F.two_le_precision
     omega
 
+/-- The significand bound `β ^ p` is the radix times `β ^ (p - 1)`. -/
+theorem radix_pow_precision_sub_one_mul :
+    (F.radix : ℤ) ^ (F.precision - 1) * F.radix = (F.radix : ℤ) ^ F.precision :=
+  pow_sub_one_mul (by have := F.two_le_precision; omega) _
+
 @[simp] theorem value_zero (e : ℤ) : F.value 0 e = 0 := by simp [value]
 
 @[simp] theorem value_neg (M e : ℤ) : F.value (-M) e = -F.value M e := by
   simp [value]
+
+/-- At a fixed exponent, the values of significands add. -/
+theorem value_add (M N e : ℤ) : F.value (M + N) e = F.value M e + F.value N e := by
+  simp only [value, Int.cast_add, add_mul]
+
+/-- At a fixed exponent, the values of significands subtract. -/
+theorem value_sub (M N e : ℤ) : F.value (M - N) e = F.value M e - F.value N e := by
+  simp only [value, Int.cast_sub, sub_mul]
 
 /-- Taking the magnitude of a representation takes the magnitude of its significand. -/
 @[simp] theorem abs_value (M e : ℤ) : |F.value M e| = F.value |M| e := by
@@ -192,6 +207,10 @@ theorem value_mul_radix_pow (M e : ℤ) (n : ℕ) :
   simp only [value_def, hadd, zpow_add₀ F.radix_pos.ne', zpow_natCast]
   push_cast
   ring
+
+/-- Multiplying an integral significand by the radix increases the exponent by one. -/
+theorem value_mul_radix (M e : ℤ) : F.value (M * F.radix) e = F.value M (e + 1) := by
+  simpa only [pow_one, Nat.cast_one] using F.value_mul_radix_pow M e 1
 
 /-- Negating a significand preserves validity. -/
 @[simp] theorem valid_neg_iff {M e : ℤ} : F.Valid (-M) e ↔ F.Valid M e := by
@@ -268,11 +287,17 @@ theorem isLeast_pos_numbers : IsLeast {x ∈ F.numbers | 0 < x} F.spacing := by
   obtain ⟨m, rfl⟩ := F.exists_int_mul_spacing hx
   exact le_intCast_mul_of_mul_pos hxpos
 
-/-- The largest allowed significand is valid at the greatest exponent. -/
-theorem valid_maxFinite : F.Valid ((F.radix : ℤ) ^ F.precision - 1) F.emax := by
-  refine ⟨?_, F.emin_lt_emax.le, le_rfl⟩
+variable {F} in
+/-- The largest allowed significand is valid at every exponent of the format. -/
+theorem valid_radix_pow_precision_sub_one {e : ℤ} (he : F.emin ≤ e) (he' : e ≤ F.emax) :
+    F.Valid ((F.radix : ℤ) ^ F.precision - 1) e := by
+  refine ⟨?_, he, he'⟩
   rw [abs_of_nonneg (by have := F.one_lt_significand_bound; omega)]
   omega
+
+/-- The largest allowed significand is valid at the greatest exponent. -/
+theorem valid_maxFinite : F.Valid ((F.radix : ℤ) ^ F.precision - 1) F.emax :=
+  valid_radix_pow_precision_sub_one F.emin_lt_emax.le le_rfl
 
 /-- The largest finite value belongs to the format. -/
 @[simp] theorem maxFinite_mem_numbers : F.maxFinite ∈ F.numbers :=
@@ -697,6 +722,20 @@ theorem quantum_eq_of_mem_Ico {e : ℤ} (he : F.emin ≤ e) {x : ℝ}
     le_antisymm (exponent_le_of_abs_lt_radix_zpow he (abs_pos.1 h0) hx.2)
       (((Int.zpow_le_iff_le_log F.one_lt_radix_nat h0).1 hx.1).trans (F.log_le_exponent x))
   rw [quantum_def, hexp]
+
+variable {F} in
+/-- At an exponent `e ≥ emin`, a normalized significand `M`, that is, one with
+`β ^ (p - 1) ≤ |M| < β ^ p`, is the integral significand of its value. -/
+theorem integralSignificand_value {M e : ℤ} (he : F.emin ≤ e)
+    (hM : (F.radix : ℤ) ^ (F.precision - 1) ≤ |M|) (hM' : |M| < (F.radix : ℤ) ^ F.precision) :
+    F.integralSignificand (F.value M e) = M := by
+  have hlo : (F.radix : ℝ) ^ e = F.value ((F.radix : ℤ) ^ (F.precision - 1)) e := by
+    rw [← sub_add_cancel e 1, ← value_radix_pow_precision, ← radix_pow_precision_sub_one_mul,
+      value_mul_radix]
+  rw [integralSignificand_def, quantum_eq_of_mem_Ico he (by
+    rw [abs_value, hlo, ← value_radix_pow_precision]
+    exact ⟨F.value_le_value.2 hM, F.value_lt_value.2 hM'⟩), value_def,
+    mul_div_cancel_right₀ _ (zpow_pos F.radix_pos _).ne', Int.floor_intCast]
 
 /-- If `emin < p` and `0 ≤ emax`, the number `1` belongs to the format, with the exponent
 `max emin 0`: it is subnormal when `0 < emin`. -/

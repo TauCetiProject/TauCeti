@@ -53,6 +53,8 @@ onto a nearest point of the finite set `F.numbers`, with an arbitrary tie rule; 
 * `IsRounding.down_eq_up_iff`: `RD x = RU x` exactly when `x` is a number of the format.
 * `IsRoundToNearest.round_mem_zmultiples_value_one`: rounding to nearest preserves the multiples
   of the unit in the last place at each exponent `e ≤ emax`.
+* `IsRoundToNearest.exists_round_value_eq`, `IsRoundToNearest.round_value_eq`: rounding to nearest
+  of an integer `m ≥ β ^ p`, in units of the last place at `e`, to a multiple of the radix.
 * `IsRounding.exists_adjacent`: the two neighbours of a real that is not a number, with the
   rounded value among them.
 
@@ -860,6 +862,46 @@ theorem IsRoundToNearest.round_mem_zmultiples_value_one {rnd : ℝ → ℝ} (h :
     (hge.trans_lt (F.abs_lt_radix_zpow_exponent_add_one x))
   have hmin := h.min_exponent_emax_le x
   omega
+
+/-- Let `emin ≤ e + 1 ≤ emax`. Rounding to nearest maps an integer `m ≥ β ^ p`, in units of the last
+place at `e`, to a multiple `j β` of the radix that is as close to `m` as every multiple `k β` with
+`|k| < β ^ p`. -/
+theorem IsRoundToNearest.exists_round_value_eq {rnd : ℝ → ℝ} (h : F.IsRoundToNearest rnd) {e : ℤ}
+    (he : F.emin ≤ e + 1) (he' : e < F.emax) {m : ℤ} (hm : (F.radix : ℤ) ^ F.precision ≤ m) :
+    ∃ j : ℤ, rnd (F.value m e) = F.value (j * F.radix) e ∧
+      ∀ k : ℤ, |k| < (F.radix : ℤ) ^ F.precision → |j * F.radix - m| ≤ |k * F.radix - m| := by
+  have hpow : (F.radix : ℝ) ^ (e + 1) ∈ F.numbers :=
+    F.radix_zpow_mem_numbers_of_spacing_exponent_le (by have := F.two_le_precision; omega) he'
+  have hle : (F.radix : ℝ) ^ (e + 1) ≤ rnd (F.value m e) := by
+    rw [← h.eq_of_mem hpow, ← value_radix_pow_precision]
+    exact h.monotone (F.value_le_value.2 hm)
+  have hexp : e + 1 ≤ F.exponent (rnd (F.value m e)) := by
+    have := hle.trans_lt ((le_abs_self _).trans_lt (F.abs_lt_radix_zpow_exponent_add_one _))
+    have := (zpow_lt_zpow_iff_right₀ F.one_lt_radix).1 this
+    omega
+  obtain ⟨j, hj⟩ := mem_zmultiples_value_one_iff.1
+    (mem_zmultiples_value_one_of_le_exponent (h.mem_numbers (F.value m e)) fun _ ↦ hexp)
+  refine ⟨j, by rw [value_mul_radix, hj], fun k hk ↦ ?_⟩
+  have hnear := h.abs_sub_le (F.value m e) (F.value_mem_numbers (M := k) (e := e + 1)
+    (F.valid_iff.2 ⟨hk, he, by omega⟩))
+  rwa [← hj, ← value_mul_radix, ← value_mul_radix, ← value_sub, ← value_sub,
+    abs_value, abs_value, F.value_le_value] at hnear
+
+/-- Let `emin ≤ e + 1 ≤ emax`. Rounding to nearest maps an integer `m ≥ β ^ p`, in units of the last
+place at `e`, to the multiple `k β` of the radix with `|k β - m| < β / 2`, if `|k| < β ^ p`. -/
+theorem IsRoundToNearest.round_value_eq {rnd : ℝ → ℝ} (h : F.IsRoundToNearest rnd) {e : ℤ}
+    (he : F.emin ≤ e + 1) (he' : e < F.emax) {m k : ℤ} (hm : (F.radix : ℤ) ^ F.precision ≤ m)
+    (hk : |k| < (F.radix : ℤ) ^ F.precision) (hkm : 2 * |k * F.radix - m| < F.radix) :
+    rnd (F.value m e) = F.value (k * F.radix) e := by
+  obtain ⟨j, hj, hnear⟩ := h.exists_round_value_eq he he' hm
+  have hjk : |(j - k) * (F.radix : ℤ)| < 1 * F.radix := by
+    have := _root_.abs_sub_le (j * (F.radix : ℤ)) m (k * F.radix)
+    rw [abs_sub_comm m] at this
+    rw [sub_mul, one_mul]
+    linarith [hnear k hk]
+  rw [abs_mul, Nat.abs_cast, mul_lt_mul_iff_left₀ (by exact_mod_cast F.radix_pos),
+    Int.abs_lt_one_iff, sub_eq_zero] at hjk
+  rw [hj, hjk]
 
 end FloatingPointFormat
 
