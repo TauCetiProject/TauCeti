@@ -28,7 +28,8 @@ is the pushout property (`CategoryTheory.CommSq.isColimitEquivIsColimitCokernelC
 identifies them (`CategoryTheory.CommSq.shortComplexIsoShortComplex'`).
 
 A map of commutative squares induces a map of the first short complexes
-(`CategoryTheory.CommSq.shortComplexMap`).
+(`CategoryTheory.CommSq.shortComplexMap`). Exactness of the second one only depends on the final
+corner up to isomorphism (`CategoryTheory.CommSq.exact_shortComplex'_of_comp_iso`).
 
 Mayer–Vietoris sequences have the shape of `CategoryTheory.CommSq.shortComplex`. When this short
 complex is exact, the square is
@@ -82,6 +83,16 @@ noncomputable def CommSq.shortComplexMap {X₁ X₂ X₃ X₄ Y₁ Y₂ Y₃ Y�
   τ₃ := φ₄
   comm₁₂ := by apply biprod.hom_ext <;> simp [ht, hl]
   comm₂₃ := by apply biprod.hom_ext' <;> simp [hr, hb]
+
+/-- Exactness of `X₁ ⟶ X₂ ⊞ X₃ ⟶ X₄` only depends on `X₄` up to isomorphism. -/
+theorem CommSq.exact_shortComplex'_of_comp_iso {X₁ X₂ X₃ X₄ Y₄ : C} [HasBinaryBiproduct X₂ X₃]
+    {f₁ : X₁ ⟶ X₂} {f₂ : X₁ ⟶ X₃} {g₁ : X₂ ⟶ X₄} {g₂ : X₃ ⟶ X₄} {h₁ : X₂ ⟶ Y₄} {h₂ : X₃ ⟶ Y₄}
+    (e : X₄ ≅ Y₄) {sq : CommSq f₁ f₂ g₁ g₂} (hsq : sq.shortComplex'.Exact)
+    (sq' : CommSq f₁ f₂ h₁ h₂) (h₁e : g₁ ≫ e.hom = h₁) (h₂e : g₂ ≫ e.hom = h₂) :
+    sq'.shortComplex'.Exact := by
+  subst h₁e h₂e
+  exact ShortComplex.exact_of_iso (ShortComplex.isoMk (S₁ := sq.shortComplex')
+    (S₂ := sq'.shortComplex') (Iso.refl _) (Iso.refl _) e) hsq
 
 /-- **A pushout square from an exact Mayer–Vietoris sequence.** In a balanced preadditive
 category, a commutative square is a pushout if the sequence `P ⟶ B ⊞ D ⟶ Z` with maps
