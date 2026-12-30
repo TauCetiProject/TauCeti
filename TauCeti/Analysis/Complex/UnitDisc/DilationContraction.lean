@@ -12,10 +12,12 @@ import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Normed.Module.Seminorm.Norm
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import TauCeti.Analysis.Complex.AbsMax
+import TauCeti.Analysis.Complex.MeanValue
 import TauCeti.Analysis.Complex.UnitDisc.EntropyContraction
 import TauCeti.Analysis.Fourier.AddCircle.PositiveApproximation
 import TauCeti.Analysis.Polynomial.Fourier
 import TauCeti.MeasureTheory.Integral.Circle.Haar
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Integral.Entropy.Duality
 
 /-!
@@ -34,11 +36,14 @@ sums with independent uniform phases.
 
 The proof uses the dual form of the estimate instead of a logarithmic Sobolev inequality. For
 `f = exp Q` with a polynomial `Q` and `p = 1`, the Gibbs variational principle bounds the mean of
-`re Q * h`, for a positive function `h`, by the entropy of `h` and the mean of `|exp Q|`. Dilations
-are self-adjoint on harmonic functions, so the mean of `re Q (c z) * h z` equals that of
-`re Q z * h (conj c * z)`, and the entropy of the dilation of `h` is at most `‖c‖ ^ 2` times that
-of `h` (`DiffContOnCl.circleAverage_mul_log_re_comp_mul_le`). The choice `h = |exp Q (c z)| ^ q`
-gives the estimate. In general `‖f‖ ^ p` is dominated on the circle, up to a small error, by some
+`re Q * h` for a positive function `h` in terms of its entropy and the mean of `|exp Q|`.
+On harmonic functions the adjoint of dilation by `c` is dilation by `conj c`, so the mean of
+`re Q (c z) * h z` equals that of `re Q z * h (conj c * z)`. The entropy of this dilation of `h`
+is at most `‖c‖ ^ 2` times that of `h` (`DiffContOnCl.circleAverage_mul_log_re_comp_mul_le`).
+By approximation the resulting bound extends to all positive continuous densities on the circle.
+Taking `h = |exp Q (c z)| ^ q` gives the estimate.
+
+In general `‖f‖ ^ p` is dominated on the circle, up to a small error, by some
 `|exp Q|`. The function `exp (-Q / p) • f` is holomorphic, so the maximum principle extends the
 domination to the disc.
 
@@ -84,14 +89,12 @@ private theorem circleAverage_mul_le_entropy_add {W g : ℂ → ℝ} (hW : Conti
     hW.comp_continuous (by fun_prop) hmem
   have hgc : Continuous fun t : AddCircle (2 * π) ↦ g (AddCircle.toCircle t) :=
     hg.comp_continuous (by fun_prop) hmem
-  have hint {F : AddCircle (2 * π) → ℝ} (hF : Continuous F) :
-      Integrable F AddCircle.haarAddCircle :=
-    hF.integrable_of_hasCompactSupport (.of_compactSpace F)
   simp only [circleAverage_eq_integral_haarAddCircle]
   rw [← Measure.entropy_def]
   exact Measure.integral_mul_le_entropy_add_mul_log_integral_exp _
-    (.of_forall fun t ↦ hg0 _ (hmem t)) (hint hgc) (hint (continuous_mul_log.comp hgc))
-    (hint hWc.rexp) (hint (hWc.mul hgc))
+    (.of_forall fun t ↦ hg0 _ (hmem t)) hgc.integrable_of_compactSpace
+    (continuous_mul_log.comp hgc).integrable_of_compactSpace hWc.rexp.integrable_of_compactSpace
+    (hWc.mul hgc).integrable_of_compactSpace
 
 /-- The dual form of the exponential estimate, for a positive density `re G`. -/
 private theorem mul_circleAverage_re_eval_mul_re_eval_le (Q : ℂ[X]) {G : ℂ[X]}
@@ -106,18 +109,18 @@ private theorem mul_circleAverage_re_eval_mul_re_eval_le (Q : ℂ[X]) {G : ℂ[X
   have hc1' : ‖conj c‖ ≤ 1 := by rwa [Complex.norm_conj]
   have hG' (z : ℂ) (hz : z ∈ sphere (0 : ℂ) 1) := hG z (sphere_subset_closedBall hz)
   -- The means of `re G` and of its dilation are both `re (G 0)`.
-  have hmean : circleAverage (fun z ↦ (G.eval z).re) 0 1 = (G.eval 0).re := by
-    simpa [circleAverage_const] using (G.circleAverage_re_eval_mul_mul_re_eval 1 0).symm
-  have hmean' : circleAverage (fun z ↦ (G.eval (conj c * z)).re) 0 1 = (G.eval 0).re := by
-    rw [← hmean]
-    simpa using (Polynomial.circleAverage_re_eval_mul_mul_re_eval 1 G c).symm
+  have hg : DiffContOnCl ℂ G.eval (ball 0 |(1 : ℝ)|) := G.differentiable.diffContOnCl
+  have hmean := hg.circleAverage_re_comp_mul (c := 1) (by simp)
+  simp only [one_mul] at hmean
+  have hmean' := hg.circleAverage_re_comp_mul hc1'
   have hgibbs := circleAverage_mul_le_entropy_add (W := fun z ↦ (Q.eval z).re)
     (g := fun z ↦ (G.eval (conj c * z)).re) (Continuous.continuousOn (by fun_prop))
     (Continuous.continuousOn (by fun_prop)) fun z hz ↦
       (hG _ (balanced_closedBall_zero.smul_mem hc1' (sphere_subset_closedBall hz))).le
   have hent := circleAverage_mul_le_entropy_add (W := fun _ ↦ 0) (g := fun z ↦ (G.eval z).re)
     continuousOn_const (Continuous.continuousOn (by fun_prop)) fun z hz ↦ (hG' z hz).le
-  have hcontr := G.differentiable.diffContOnCl.circleAverage_mul_log_re_comp_mul_le hG hc1'
+  have hcontr := G.differentiable.diffContOnCl.circleAverage_mul_log_re_comp_mul_le
+    (fun z hz ↦ (hG z hz).le) hc1'
   simp only [zero_mul, exp_zero, circleAverage_const, log_one, mul_zero, add_zero, hmean] at hent
   rw [hmean'] at hgibbs
   rw [Complex.norm_conj] at hcontr
@@ -134,28 +137,6 @@ private theorem mul_circleAverage_re_eval_mul_re_eval_le (Q : ℂ[X]) {G : ℂ[X
         gcongr
         exact mul_le_of_le_one_left hent hc
 
-/-- A strictly positive continuous function on the circle is a uniform limit of real parts of
-polynomials with positive real part on the closed unit disc. -/
-private theorem exists_polynomial_re_pos_abs_sub_lt {h : C(AddCircle (2 * π), ℝ)}
-    (hh : ∀ t, 0 < h t) {ε : ℝ} (hε : 0 < ε) :
-    ∃ G : ℂ[X], (∀ z ∈ closedBall (0 : ℂ) 1, 0 < (G.eval z).re) ∧
-      ∀ t, |(G.eval (AddCircle.toCircle t : ℂ)).re - h t| < ε := by
-  obtain ⟨t₀, -, ht₀⟩ := isCompact_univ.exists_isMinOn Set.univ_nonempty h.continuous.continuousOn
-  have hδ : 0 < h t₀ / 2 := half_pos (hh t₀)
-  obtain ⟨G, hG⟩ := h.exists_abs_re_polynomial_eval_sub_lt (lt_min hε hδ)
-  refine ⟨G, fun z hz ↦ hδ.trans_le ?_, fun t ↦ (hG t).trans_le (min_le_left _ _)⟩
-  -- The lower bound `h t₀ / 2` on the circle extends to the disc by the maximum principle.
-  have hmax := Complex.norm_le_re_of_forall_mem_frontier_norm_le_re (isBounded_ball (x := (0 : ℂ)))
-    (diffContOnCl_const (c := ((h t₀ / 2 : ℝ) : ℂ))) G.differentiable.diffContOnCl
-    (fun w hw ↦ ?_) (by rwa [closure_ball _ one_ne_zero])
-  · rwa [Complex.norm_real, norm_of_nonneg hδ.le] at hmax
-  · rw [frontier_ball _ one_ne_zero] at hw
-    rw [Complex.norm_real, norm_of_nonneg hδ.le]
-    have hw1 := abs_lt.1 ((hG (Complex.arg w)).trans_le (min_le_right _ _))
-    have hmin : h t₀ ≤ h (Complex.arg w) := ht₀ (Set.mem_univ _)
-    rw [AddCircle.toCircle_arg_of_mem_sphere hw] at hw1
-    linarith
-
 /-- The case of the exponential of a polynomial `Q` and `p = 1`, written with
 `|exp Q| = exp (re Q)`. -/
 private theorem circleAverage_exp_mul_re_eval_mul_le (Q : ℂ[X]) {s : ℝ} (hs : 0 ≤ s) {c : ℂ}
@@ -165,11 +146,8 @@ private theorem circleAverage_exp_mul_re_eval_mul_le (Q : ℂ[X]) {s : ℝ} (hs 
   set μ : Measure (AddCircle (2 * π)) := AddCircle.haarAddCircle
   have hhaar (F : ℂ → ℝ) : circleAverage F 0 1 = ∫ t, F (AddCircle.toCircle t) ∂μ :=
     circleAverage_eq_integral_haarAddCircle F
-  have hint (F : C(AddCircle (2 * π), ℝ)) : Integrable F μ :=
-    F.continuous.integrable_of_hasCompactSupport (.of_compactSpace F)
-  have hI : Continuous fun F : C(AddCircle (2 * π), ℝ) ↦ ∫ t, F t ∂μ := by
-    refine (continuous_integral.comp (ContinuousMap.toLp (E := ℝ) 1 μ ℝ).continuous).congr
-      fun F ↦ integral_congr_ae (ContinuousMap.coeFn_toLp μ F)
+  have hI : Continuous fun F : C(AddCircle (2 * π), ℝ) ↦ ∫ t, F t ∂μ :=
+    continuous_integral_continuousMap
   let V : C(AddCircle (2 * π), ℝ) := ⟨fun t ↦ (Q.eval (c * AddCircle.toCircle t)).re, by fun_prop⟩
   let φ : C(ℝ, ℝ) := ⟨fun x ↦ x * log x, continuous_mul_log⟩
   set L := log (circleAverage (fun z ↦ exp (Q.eval z).re) 0 1) with hL
@@ -181,12 +159,13 @@ private theorem circleAverage_exp_mul_re_eval_mul_le (Q : ℂ[X]) {s : ℝ} (hs 
       ((hI.comp (continuous_const.mul continuous_id)).const_mul s)
       (((hI.comp φ.continuous_postcomp).sub (φ.continuous.comp hI)).add
         ((hI.mul_const L).const_mul s))).closure_subset (Metric.mem_closure_iff.2 fun ε hε ↦ ?_)
-    obtain ⟨G, hG, hGh⟩ := exists_polynomial_re_pos_abs_sub_lt hh hε
+    obtain ⟨G, hG, hGh⟩ := h.exists_re_polynomial_eval_pos_abs_sub_lt (fun t ↦ (hh t).le) hε
     refine ⟨⟨fun t ↦ (G.eval (AddCircle.toCircle t : ℂ)).re, by fun_prop⟩, ?_, ?_⟩
     · have h := mul_circleAverage_re_eval_mul_re_eval_le Q hG hs hc1 hc
       rw [← hL] at h
       simp only [hhaar] at h
-      exact h
+      simpa only [Set.mem_ofPred_eq, V, φ, ContinuousMap.comp_apply, ContinuousMap.coe_mk,
+        mul_apply] using h
     · rw [dist_comm, ContinuousMap.dist_lt_iff hε]
       exact fun t ↦ by simpa [Real.dist_eq] using hGh t
   -- At the density `h = exp (s * V)` the entropy cancels the left side.
@@ -198,10 +177,10 @@ private theorem circleAverage_exp_mul_re_eval_mul_le (Q : ℂ[X]) {s : ℝ} (hs 
     simp only [φ, h, ContinuousMap.comp_apply, ContinuousMap.coe_mk, mul_apply, log_exp]
     ring
   rw [hcancel] at hkey
-  have hM : 0 < ∫ t, h t ∂μ := integral_exp_pos (hint h)
+  have hM : 0 < ∫ t, h t ∂μ := integral_exp_pos (h.integrable μ)
   have hZ : 0 < circleAverage (fun z ↦ exp (Q.eval z).re) 0 1 := by
     rw [hhaar]
-    exact integral_exp_pos (hint ⟨fun t ↦ exp (Q.eval (AddCircle.toCircle t : ℂ)).re, by fun_prop⟩)
+    exact integral_exp_pos (Continuous.integrable_of_compactSpace (by fun_prop))
   have hlog : log (∫ t, h t ∂μ) ≤ s * L := by
     refine le_of_mul_le_mul_left ?_ hM
     simp only [φ, ContinuousMap.coe_mk] at hkey

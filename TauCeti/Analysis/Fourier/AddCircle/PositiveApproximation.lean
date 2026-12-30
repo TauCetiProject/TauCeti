@@ -7,15 +7,18 @@ module
 
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Analysis.Fourier.AddCircle
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
+import TauCeti.Analysis.Complex.AbsMax
 import TauCeti.Analysis.Fourier.AddCircle.VectorValued
 import TauCeti.MeasureTheory.Integral.Circle.Haar
+import TauCeti.Topology.Circle.AddCircle
 
 /-!
 # Approximation by positive trigonometric polynomials
 
 A trigonometric polynomial on `AddCircle T` is written `x ↦ ∑ n ∈ s, a n * fourier n x` with
 complex coefficients `a`; its real part is a real trigonometric polynomial. This file records
-four approximation statements for such real parts.
+five approximation statements for such real parts.
 
 * `ContinuousMap.exists_abs_re_sum_fourier_sub_lt`: every real continuous function is a uniform
   limit of real parts of trigonometric polynomials. This is the real form of
@@ -23,6 +26,8 @@ four approximation statements for such real parts.
 * `ContinuousMap.exists_abs_re_polynomial_eval_sub_lt`: the same with real parts of polynomials
   `Q z` in the circle variable `z = toCircle x`. Such a real part is the boundary value of a
   harmonic function on the disc, and of the logarithm of the modulus of `exp Q`.
+* `ContinuousMap.exists_re_polynomial_eval_pos_abs_sub_lt` approximates nonnegative data by
+  real parts of polynomials that have positive real part throughout the closed unit disc.
 * `ContinuousOn.exists_le_exp_re_polynomial_eval_le`: nonnegative continuous data on the unit
   circle can be approximated uniformly from above by moduli of exponentials of polynomials.
 * `MeasureTheory.MemLp.exists_pos_re_sum_fourier_eLpNorm_sub_lt`: for `p < ∞`, every almost
@@ -77,6 +82,31 @@ theorem exists_abs_re_polynomial_eval_sub_lt (g : C(AddCircle T, ℝ)) {ε : ℝ
   · obtain ⟨m, rfl⟩ : ∃ m : ℕ, n = -m := ⟨n.natAbs, by omega⟩
     rw [ite_eq_right (by omega), AddCircle.fourier_neg, ← Complex.conj_re (a _ * _)]
     simp [AddCircle.fourier_apply, AddCircle.toCircle_nsmul]
+
+open Metric Real in
+/-- A nonnegative continuous function on the circle is a uniform limit of real parts of
+polynomials with positive real part on the closed unit disc. -/
+theorem exists_re_polynomial_eval_pos_abs_sub_lt (h : C(AddCircle T, ℝ))
+    (hh : ∀ t, 0 ≤ h t) {ε : ℝ} (hε : 0 < ε) :
+    ∃ G : ℂ[X], (∀ z ∈ closedBall (0 : ℂ) 1, 0 < (G.eval z).re) ∧
+      ∀ t, |(G.eval (AddCircle.toCircle t : ℂ)).re - h t| < ε := by
+  obtain ⟨G, hG⟩ := (h + ContinuousMap.const _ (ε / 2)).exists_abs_re_polynomial_eval_sub_lt
+    (ε := ε / 4) (by positivity)
+  have hbound (t : AddCircle T) := abs_lt.mp (hG t)
+  simp only [add_apply, ContinuousMap.const_apply] at hbound
+  refine ⟨G, fun z hz ↦ lt_of_lt_of_le (by positivity : 0 < ε / 4) ?_,
+    fun t ↦ abs_lt.mpr (by constructor <;> linarith [hbound t])⟩
+  -- The lower bound on the boundary extends to the disc by the maximum principle.
+  have hmax := Complex.norm_le_re_of_forall_mem_frontier_norm_le_re (isBounded_ball (x := (0 : ℂ)))
+    (diffContOnCl_const (c := ((ε / 4 : ℝ) : ℂ))) G.differentiable.diffContOnCl
+    (fun w hw ↦ ?_) (by rwa [closure_ball _ one_ne_zero])
+  · rwa [Complex.norm_real, norm_of_nonneg (by positivity : 0 ≤ ε / 4)] at hmax
+  · rw [frontier_ball _ one_ne_zero] at hw
+    rw [Complex.norm_real, norm_of_nonneg (by positivity : 0 ≤ ε / 4)]
+    obtain ⟨t, ht⟩ := AddCircle.surjective_toCircle (Fact.out : 0 < T).ne' ⟨w, hw⟩
+    have hwt := hbound t
+    rw [ht] at hwt
+    linarith [hh t]
 
 end ContinuousMap
 

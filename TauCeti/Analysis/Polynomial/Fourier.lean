@@ -20,10 +20,10 @@ coefficients over the support of a complex polynomial. This file gives the same 
 sum over `range N`, for every `N` above which all coefficients vanish, and uses it to study the
 dilations `P (c z)` of polynomials on the unit circle.
 
-Comparing coefficients, the quadratic mean of a dilation by `‖c‖ ≤ 1` is at most the convex
-combination, with weight `‖c‖ ^ 2`, of the value at `0` and the quadratic mean. By Cauchy–Schwarz,
-the quadratic mean of a product `P (a z) R (b z)` of dilated polynomials is at most the product of
-the quadratic means of `P` and `R` whenever `‖a‖ ^ 2 + ‖b‖ ^ 2 ≤ 1`. Dilations by `c` and by
+Comparing coefficients, the mean square of a dilation by `‖c‖ ≤ 1` is at most the convex
+combination, with weight `‖c‖ ^ 2`, of `‖P 0‖ ^ 2` and the mean square of `P`. By Cauchy–Schwarz,
+the mean square of a product `P (a z) R (b z)` of dilated polynomials is at most the product of
+the mean squares of `P` and `R` whenever `‖a‖ ^ 2 + ‖b‖ ^ 2 ≤ 1`. Dilations by `c` and by
 `conj c` are adjoint in `L²` of the circle, both on polynomials and on their real parts.
 
 ## Main statements

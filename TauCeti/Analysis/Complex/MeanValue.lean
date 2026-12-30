@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.MeanValue
 import Mathlib.Analysis.Calculus.FDeriv.Pow
+import TauCeti.Analysis.Calculus.DiffContOnCl
 
 /-!
 # Cauchy's formula for iterated derivatives as a circle average
@@ -18,6 +19,9 @@ point `z` of the disc `ball c ρ` as the circle average of `f` against the kerne
 (`DiffContOnCl.iteratedDeriv_eq_factorial_smul_circleAverage`). It is Mathlib's
 `DiffContOnCl.circleIntegral_one_div_sub_pow_smul` rewritten with `dw = i (w - c) dθ` on
 `sphere c ρ`.
+
+A dilation by `‖c‖ ≤ 1` preserves the mean of the real part of a holomorphic function on a
+disc centred at zero (`DiffContOnCl.circleAverage_re_comp_mul`).
 
 For `k ≥ 1`, the same kernel is orthogonal to conjugates of holomorphic functions: the circle
 average of `(w - c) / (w - z) ^ (k + 1)` against `conj (g w)` vanishes for every `g : ℂ → ℂ`
@@ -33,6 +37,17 @@ open Complex Metric Real ComplexConjugate
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
   {f : ℂ → E} {c z : ℂ} {ρ : ℝ}
+
+/-- For a function holomorphic on a disc centred at zero and continuous on its closure,
+the mean of its real part after dilation by `‖c‖ ≤ 1` equals its real part at zero. -/
+theorem DiffContOnCl.circleAverage_re_comp_mul {g : ℂ → ℂ}
+    (hg : DiffContOnCl ℂ g (ball 0 |ρ|)) (hc : ‖c‖ ≤ 1) :
+    Real.circleAverage (fun z ↦ (g (c * z)).re) 0 ρ = (g 0).re := by
+  have hgc := hg.comp_const_mul hc
+  have h := Complex.reCLM.circleAverage_comp_comm
+    (hgc.continuousOn_ball.mono sphere_subset_closedBall).circleIntegrable'
+  rw [hgc.circleAverage] at h
+  simpa [Function.comp_def] using h
 
 /-- **Cauchy's integral formula for iterated derivatives as a circle average.** If `f` is
 holomorphic on `ball c ρ` and continuous on its closure, then for `z ∈ ball c ρ`, `f^{(k)}(z)` is

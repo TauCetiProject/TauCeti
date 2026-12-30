@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.Analysis.Convex.Integral
+import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 
@@ -186,17 +187,27 @@ theorem _root_.MeasureTheory.AEStronglyMeasurable.integrable_of_integrable_mul_l
   linarith only [hbound,
     mul_le_mul_of_nonneg_left (le_abs_self (Real.log (f x))) (abs_nonneg (f x))]
 
+/-- On a finite measure space, the entropy integrand of a square-integrable real function
+is integrable. -/
+theorem _root_.MeasureTheory.MemLp.integrable_mul_log {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [IsFiniteMeasure μ] {f : Ω → ℝ} (hf : MemLp f 2 μ) :
+    Integrable (fun x ↦ f x * Real.log (f x)) μ := by
+  refine ((integrable_const (1 : ℝ)).add hf.integrable_sq).mono'
+    (Real.continuous_mul_log.comp_aestronglyMeasurable hf.aestronglyMeasurable) ?_
+  exact .of_forall fun x ↦ by
+    simpa only [Real.norm_eq_abs, Pi.add_apply] using Real.abs_mul_log_le_one_add_sq (f x)
+
 /-- A fourth moment suffices for integrability of the entropy integrand of a square on a
 finite measure space. -/
 theorem _root_.MeasureTheory.MemLp.integrable_sq_mul_log_sq {Ω : Type*} [MeasurableSpace Ω]
     {μ : Measure Ω} [IsFiniteMeasure μ] {f : Ω → ℝ} (hf : MemLp f 4 μ) :
     Integrable (fun x ↦ f x ^ 2 * Real.log (f x ^ 2)) μ := by
-  refine ((integrable_const (1 : ℝ)).add (hf.integrable_norm_pow' (p := 4))).mono'
-    (Real.continuous_mul_log.comp_aestronglyMeasurable (hf.aestronglyMeasurable.pow 2))
-    (.of_forall fun x ↦ ?_)
-  rw [Pi.add_apply, Real.norm_eq_abs, Real.norm_eq_abs, (by decide : Even 4).pow_abs,
-    show (4 : ℕ) = 2 * 2 by norm_num, pow_mul]
-  exact Real.abs_mul_log_le_one_add_sq _
+  have hsq : MemLp (fun x ↦ f x ^ 2) 2 μ := by
+    refine (memLp_two_iff_integrable_sq (f := fun x ↦ f x ^ 2)
+      (hf.aestronglyMeasurable.pow 2)).2 ?_
+    simpa only [Real.norm_eq_abs, (by decide : Even 4).pow_abs, ← pow_mul] using
+      hf.integrable_norm_pow' (p := 4)
+  exact hsq.integrable_mul_log
 
 /-- Functional entropy is nonnegative under a probability measure for an a.e. nonnegative
 function, when the function and its `x log x` transform are integrable. -/

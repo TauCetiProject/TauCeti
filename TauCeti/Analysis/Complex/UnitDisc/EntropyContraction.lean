@@ -9,17 +9,18 @@ public import Mathlib.Analysis.Calculus.DiffContOnCl
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.MeasureTheory.Integral.CircleAverage
-import Mathlib.Analysis.Complex.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import TauCeti.Analysis.Complex.HolomorphicFunctions.DiscAlgebra
+import TauCeti.Analysis.Complex.MeanValue
 import TauCeti.Analysis.Polynomial.Fourier
 import TauCeti.MeasureTheory.Integral.Circle.Haar
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Integral.Entropy.Resolvent
 
 /-!
 # Entropy contraction under dilations of the unit disc
 
-Let `h` be a positive harmonic function on the unit disc, the real part of a function `g` that is
+Let `h` be a nonnegative harmonic function on the unit disc, the real part of a function `g` that is
 holomorphic on the open disc and continuous on its closure. For `‖c‖ ≤ 1` the dilation
 `z ↦ h (c z)` has the same mean `h 0` over the unit circle as `h`, and its entropy is smaller by
 the factor `‖c‖ ^ 2`:
@@ -31,8 +32,9 @@ dilation on the functions of mean zero in `L²`, so the entropy contracts at the
 variance.
 
 The proof transfers the `L²` estimate
-(`DiffContOnCl.circleAverage_norm_sq_comp_mul_le`) to the entropy in two steps. The function
-`ω = (g - g 0) / (g + conj (g 0))` maps the disc to itself and vanishes at `0`, and
+(`DiffContOnCl.circleAverage_norm_sq_comp_mul_le`) to the entropy in two steps. For strictly
+positive `h`, the function `ω = (g - g 0) / (g + conj (g 0))` maps the disc to itself
+and vanishes at `0`, and
 
 `h 0 / h = ‖1 - ω‖ ^ 2 / (1 - ‖ω‖ ^ 2) = ∑ k, ‖ω ^ k * (1 - ω)‖ ^ 2`.
 
@@ -261,42 +263,41 @@ theorem _root_.DiffContOnCl.circleAverage_inv_re_comp_mul_le {g : ℂ → ℂ}
   refine hfin.trans_eq ?_
   field_simp
 
-/-- The distribution, under normalized arc length on the unit circle, of a positive continuous
+/-- The distribution, under normalized arc length on the unit circle, of a nonnegative continuous
 function `u`. -/
 private theorem exists_measure_integral_eq_circleAverage {u : ℂ → ℝ}
-    (hu : ContinuousOn u (sphere 0 1)) (hpos : ∀ z ∈ sphere (0 : ℂ) 1, 0 < u z) :
+    (hu : ContinuousOn u (sphere 0 1)) (hpos : ∀ z ∈ sphere (0 : ℂ) 1, 0 ≤ u z) :
     ∃ μ : Measure ℝ, IsProbabilityMeasure μ ∧ (∀ᵐ x ∂μ, 0 ≤ x) ∧
-      ∀ φ : ℝ → ℝ, ContinuousOn φ (Ioi 0) →
+      ∀ φ : ℝ → ℝ, ContinuousOn φ (Ici 0) →
         Integrable φ μ ∧ ∫ x, φ x ∂μ = circleAverage (fun z ↦ φ (u z)) 0 1 := by
   have hmem (t : UnitAddCircle) : (AddCircle.toCircle t : ℂ) ∈ sphere (0 : ℂ) 1 := by simp
   have hv : Continuous fun t : UnitAddCircle ↦ u (AddCircle.toCircle t) :=
     hu.comp_continuous (by fun_prop) hmem
   have hμ : ∀ᵐ x ∂AddCircle.haarAddCircle.map fun t : UnitAddCircle ↦ u (AddCircle.toCircle t),
-      x ∈ Ioi (0 : ℝ) :=
-    (ae_map_iff hv.aemeasurable measurableSet_Ioi).2 (.of_forall fun t ↦ hpos _ (hmem t))
+      x ∈ Ici (0 : ℝ) :=
+    (ae_map_iff hv.aemeasurable measurableSet_Ici).2 (.of_forall fun t ↦ hpos _ (hmem t))
   refine ⟨_, (Measure.isProbabilityMeasure_map_iff hv.aemeasurable).2 inferInstance,
-    hμ.mono fun _ hx ↦ le_of_lt hx, fun φ hφ ↦ ?_⟩
+    hμ, fun φ hφ ↦ ?_⟩
   have hφm := hφ.aestronglyMeasurable (μ := AddCircle.haarAddCircle.map fun t : UnitAddCircle ↦
-    u (AddCircle.toCircle t)) measurableSet_Ioi
+    u (AddCircle.toCircle t)) measurableSet_Ici
   rw [Measure.restrict_eq_self_of_ae_mem hμ] at hφm
   refine ⟨(integrable_map_measure hφm hv.aemeasurable).2
-    ((hφ.comp_continuous hv fun t ↦ hpos _ (hmem t)).integrable_of_hasCompactSupport
-      (.of_compactSpace _)), ?_⟩
+    (hφ.comp_continuous hv fun t ↦ hpos _ (hmem t)).integrable_of_compactSpace, ?_⟩
   rw [integral_map hv.aemeasurable hφm]
   simpa using AddCircle.integral_haarAddCircle_comp_toCircle (T := 1) (fun z ↦ φ (u z)) 0 1
 
-/-- The mixture, with weights `1 - w` and `w`, of the point mass at `a > 0` and the distribution of
-a positive continuous function `u` under normalized arc length on the unit circle. -/
+/-- The mixture, with weights `1 - w` and `w`, of the point mass at `a ≥ 0` and the distribution of
+a nonnegative continuous function `u` under normalized arc length on the unit circle. -/
 private theorem exists_measure_integral_eq_add_circleAverage {u : ℂ → ℝ}
-    (hu : ContinuousOn u (sphere 0 1)) (hpos : ∀ z ∈ sphere (0 : ℂ) 1, 0 < u z) {a w : ℝ}
-    (ha : 0 < a) (hw0 : 0 ≤ w) (hw1 : w ≤ 1) :
+    (hu : ContinuousOn u (sphere 0 1)) (hpos : ∀ z ∈ sphere (0 : ℂ) 1, 0 ≤ u z) {a w : ℝ}
+    (ha : 0 ≤ a) (hw0 : 0 ≤ w) (hw1 : w ≤ 1) :
     ∃ ν : Measure ℝ, IsProbabilityMeasure ν ∧ (∀ᵐ x ∂ν, 0 ≤ x) ∧
-      ∀ φ : ℝ → ℝ, ContinuousOn φ (Ioi 0) → Integrable φ ν ∧
+      ∀ φ : ℝ → ℝ, ContinuousOn φ (Ici 0) → Integrable φ ν ∧
         ∫ x, φ x ∂ν = (1 - w) * φ a + w * circleAverage (fun z ↦ φ (u z)) 0 1 := by
   obtain ⟨ν, _, hν0, hν⟩ := exists_measure_integral_eq_circleAverage hu hpos
   have hw1' : 0 ≤ 1 - w := sub_nonneg.2 hw1
   refine ⟨ENNReal.ofReal (1 - w) • Measure.dirac a + ENNReal.ofReal w • ν, ⟨?_⟩,
-    ae_add_measure_iff.2 ⟨Measure.ae_smul_measure (by simpa using ha.le) _,
+    ae_add_measure_iff.2 ⟨Measure.ae_smul_measure (by simpa using ha) _,
       Measure.ae_smul_measure hν0 _⟩, fun φ hφ ↦ ?_⟩
   · simp [← ENNReal.ofReal_add hw1' hw0]
   have h₁ : Integrable φ (ENNReal.ofReal (1 - w) • Measure.dirac a) :=
@@ -306,27 +307,14 @@ private theorem exists_measure_integral_eq_add_circleAverage {u : ℂ → ℝ}
   rw [integral_add_measure h₁ h₂, integral_smul_measure, integral_smul_measure, integral_dirac,
     (hν φ hφ).2, ENNReal.toReal_ofReal hw1', ENNReal.toReal_ofReal hw0, smul_eq_mul, smul_eq_mul]
 
-/-- The mean of the real part of a dilated holomorphic function is its value at the centre. -/
-private theorem circleAverage_re_comp_mul {g : ℂ → ℂ} (hg : DiffContOnCl ℂ g (ball 0 1)) {c : ℂ}
-    (hc : ‖c‖ ≤ 1) : circleAverage (fun z ↦ (g (c * z)).re) 0 1 = (g 0).re := by
-  have hgc : DiffContOnCl ℂ (fun z ↦ g (c * z)) (ball 0 1) :=
-    hg.comp (Differentiable.diffContOnCl (by fun_prop)) fun z hz ↦ by
-      rw [mem_ball_zero_iff] at hz ⊢
-      rw [norm_mul]
-      exact (mul_le_of_le_one_left (norm_nonneg z) hc).trans_lt hz
-  have h := Complex.reCLM.circleAverage_comp_comm
-    (circleIntegrable_comp_mul hg.continuousOn_ball hc)
-  rw [DiffContOnCl.circleAverage (by simpa using hgc)] at h
-  simpa [Function.comp_def] using h
-
 /-- **Entropy contraction under a dilation.** Let `g` be holomorphic on the open unit disc and
-continuous on its closure, with positive real part on the closed disc. For `‖c‖ ≤ 1` the mean of
+continuous on its closure, with nonnegative real part on the closed disc. For `‖c‖ ≤ 1` the mean of
 `re g (c z) * log (re g (c z))` over the unit circle is at most the convex combination, with weight
 `‖c‖ ^ 2`, of `re g 0 * log (re g 0)` and the mean of `re g z * log (re g z)`. Since `re g` and its
-dilation have the same mean `re g 0`, the dilation multiplies the entropy of `re g` by at most
-`‖c‖ ^ 2`. -/
+dilation have the same mean `re g 0` by `DiffContOnCl.circleAverage_re_comp_mul`, the dilation
+multiplies the entropy of `re g` by at most `‖c‖ ^ 2`. -/
 theorem _root_.DiffContOnCl.circleAverage_mul_log_re_comp_mul_le {g : ℂ → ℂ}
-    (hg : DiffContOnCl ℂ g (ball 0 1)) (hpos : ∀ z ∈ closedBall (0 : ℂ) 1, 0 < (g z).re) {c : ℂ}
+    (hg : DiffContOnCl ℂ g (ball 0 1)) (hpos : ∀ z ∈ closedBall (0 : ℂ) 1, 0 ≤ (g z).re) {c : ℂ}
     (hc : ‖c‖ ≤ 1) :
     circleAverage (fun z ↦ (g (c * z)).re * log (g (c * z)).re) 0 1 ≤
       (1 - ‖c‖ ^ 2) * ((g 0).re * log (g 0).re) +
@@ -341,23 +329,22 @@ theorem _root_.DiffContOnCl.circleAverage_mul_log_re_comp_mul_le {g : ℂ → �
   obtain ⟨ν, _, hν0, hν⟩ := exists_measure_integral_eq_add_circleAverage
     (hgc.mono sphere_subset_closedBall) (fun z hz ↦ hpos z (sphere_subset_closedBall hz))
     (hpos 0 (mem_closedBall_self zero_le_one)) (sq_nonneg ‖c‖) (pow_le_one₀ (norm_nonneg c) hc)
-  have hsq : ContinuousOn (fun x : ℝ ↦ x ^ 2) (Ioi 0) := by fun_prop
-  have hlog : ContinuousOn (fun x : ℝ ↦ x * log x) (Ioi 0) := continuous_mul_log.continuousOn
+  have hlog : ContinuousOn (fun x : ℝ ↦ x * log x) (Ici 0) := continuous_mul_log.continuousOn
   have key := integral_mul_log_le_integral_mul_log_of_forall_integral_inv_add_le hμ0 hν0
-    ((memLp_two_iff_integrable_sq (by fun_prop)).2 (hμ _ hsq).1)
-    ((memLp_two_iff_integrable_sq (by fun_prop)).2 (hν _ hsq).1) (by simp) ?_ fun t ht ↦ ?_
+    (hμ _ hlog).1 (hν _ hlog).1 (by simp) ?_ fun t ht ↦ ?_
   · rwa [(hμ _ hlog).2, (hν _ hlog).2] at key
-  · have hone := circleAverage_re_comp_mul hg (c := 1) (by simp)
+  · have hg' : DiffContOnCl ℂ g (ball 0 |(1 : ℝ)|) := by simpa using hg
+    have hone := hg'.circleAverage_re_comp_mul (c := 1) (by simp)
     simp only [one_mul] at hone
     rw [(hμ (fun x ↦ x) continuousOn_id).2, (hν (fun x ↦ x) continuousOn_id).2,
-      circleAverage_re_comp_mul hg hc, hone]
+      hg'.circleAverage_re_comp_mul hc, hone]
     ring
-  · have hinv : ContinuousOn (fun x : ℝ ↦ (x + t)⁻¹) (Ioi 0) :=
-      ContinuousOn.inv₀ (by fun_prop) fun x hx ↦ (add_pos (mem_Ioi.1 hx) ht).ne'
+  · have hinv : ContinuousOn (fun x : ℝ ↦ (x + t)⁻¹) (Ici 0) :=
+      ContinuousOn.inv₀ (by fun_prop) fun x hx ↦ (add_pos_of_nonneg_of_pos (mem_Ici.1 hx) ht).ne'
     have hgt : DiffContOnCl ℂ (fun z ↦ g z + (t : ℂ)) (ball 0 1) := hg.add_const _
     have hpt (z : ℂ) (hz : z ∈ closedBall (0 : ℂ) 1) : 0 < (g z + (t : ℂ)).re := by
       rw [Complex.add_re, Complex.ofReal_re]
-      exact add_pos (hpos z hz) ht
+      exact add_pos_of_nonneg_of_pos (hpos z hz) ht
     have h := hgt.circleAverage_inv_re_comp_mul_le hpt hc
     simp only [Complex.add_re, Complex.ofReal_re] at h
     rw [(hμ _ hinv).2, (hν _ hinv).2]
