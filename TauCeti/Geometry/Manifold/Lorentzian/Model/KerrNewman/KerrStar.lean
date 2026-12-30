@@ -101,8 +101,8 @@ theorem kerrStarMetric_apply (v w : EuclideanSpace ℝ (Fin 4)) :
     PiLp.proj_apply, smul_eq_mul]
   ring
 
-/-- The components of the Kerr-star metric depend only on `r` and `θ`: the metric is stationary and
-axisymmetric. -/
+/-- The components of the Kerr-star metric depend only on `r` and `θ`: they do not change under
+translations of the coordinates `v` and `φ_*`. -/
 theorem kerrStarMetric_congr {y : EuclideanSpace ℝ (Fin 4)} (h1 : x 1 = y 1) (h2 : x 2 = y 2) :
     kerrStarMetric M a e Λ x = kerrStarMetric M a e Λ y := by
   ext v w
@@ -197,8 +197,9 @@ theorem isTimelike_kerrStarTimeVector (hΞ : knadsXi a Λ ≠ 0)
   have hρ' := (knadsRhoSq_nonneg a (x 1) (x 2)).lt_of_ne' hρ
   exact mul_pos (by positivity) (by nlinarith [sq_nonneg (knadsDeltaR M a e Λ (x 1) + 1)])
 
-/-- On the orthogonal complement of `kerrStarTimeVector` the Kerr-star metric is the sum of squares
-`((Δ_r + 2(1 + Δ_r²)) α_*² + Δ_θ sin² θ β_*²)/(Ξ²ρ²) + (ρ²/Δ_θ) dθ²`. -/
+/-- On the orthogonal complement of `kerrStarTimeVector` the Kerr-star metric is the weighted sum of
+squares `((Δ_r + 2(1 + Δ_r²)) α_*² + Δ_θ sin² θ β_*²)/(Ξ²ρ²) + (ρ²/Δ_θ) dθ²`. The weights are
+nonnegative where `Δ_θ > 0`. -/
 private theorem kerrStarMetric_self_of_orthogonal (hΞ : knadsXi a Λ ≠ 0)
     (hρ : knadsRhoSq a (x 1) (x 2) ≠ 0) {w : EuclideanSpace ℝ (Fin 4)}
     (hw : kerrStarMetric M a e Λ x (kerrStarTimeVector M a e Λ x) w = 0) :
@@ -261,16 +262,16 @@ theorem det_toMatrix_kerrStarMetric (hθ : knadsDeltaTheta a Λ (x 2) ≠ 0) :
     rw [ContinuousLinearMap.toBilinForm_apply, kerrStarMetric_apply, zero_mul, add_zero]]
   field
 
-/-- The Kerr-star metric is invertible as a map to the dual space where `Ξ`, `ρ²`, `Δ_θ` and `sin θ`
-do not vanish. -/
-theorem isInvertible_kerrStarMetric (hΞ : knadsXi a Λ ≠ 0) (hρ : knadsRhoSq a (x 1) (x 2) ≠ 0)
-    (hΔθ : knadsDeltaTheta a Λ (x 2) ≠ 0) (hθ : sin (x 2) ≠ 0) :
-    (kerrStarMetric M a e Λ x).IsInvertible := by
-  refine ContinuousLinearMap.isInvertible_iff_nondegenerate_toBilinForm.mpr <|
-    LinearMap.BilinForm.Nondegenerate.of_det_ne_zero _
-      (EuclideanSpace.basisFun (Fin 4) ℝ).toBasis ?_
-  rw [det_toMatrix_kerrStarMetric hΔθ]
-  exact neg_ne_zero.mpr (by positivity)
+/-- Where `Δ_θ ≠ 0`, the Kerr-star metric is invertible as a map to the dual space exactly when `Ξ`,
+`ρ²` and `sin θ` do not vanish. -/
+theorem isInvertible_kerrStarMetric_iff (hΔθ : knadsDeltaTheta a Λ (x 2) ≠ 0) :
+    (kerrStarMetric M a e Λ x).IsInvertible ↔
+      knadsXi a Λ ≠ 0 ∧ knadsRhoSq a (x 1) (x 2) ≠ 0 ∧ sin (x 2) ≠ 0 := by
+  rw [ContinuousLinearMap.isInvertible_iff_nondegenerate_toBilinForm,
+    LinearMap.BilinForm.nondegenerate_iff_det_ne_zero (EuclideanSpace.basisFun (Fin 4) ℝ).toBasis,
+    det_toMatrix_kerrStarMetric hΔθ]
+  simp
+  tauto
 
 /-! ### The gradient of `r` -/
 
@@ -284,15 +285,10 @@ theorem kerrStarMetric_inverse_dr (hΞ : knadsXi a Λ ≠ 0) (hΔθ : knadsDelta
       (knadsRhoSq a (x 1) (x 2))⁻¹ • (knadsXi a Λ • knadsCarterVector a x +
         knadsDeltaR M a e Λ (x 1) • EuclideanSpace.single 1 1) := by
   by_cases hρ : knadsRhoSq a (x 1) (x 2) = 0
-  · -- Where `ρ² = 0` the vector `∂_θ` is in the kernel, and both sides are `0`.
-    have h2 : kerrStarMetric M a e Λ x (EuclideanSpace.single 2 1) = 0 := by
-      ext w
-      simp [kerrStarMetric_apply, hρ]
-    have hinv : ¬ (kerrStarMetric M a e Λ x).IsInvertible := fun h ↦ by
-      have h0 := congrArg (· 2) (h.injective (h2.trans (map_zero _).symm))
-      simp at h0
+  · have hinv : ¬ (kerrStarMetric M a e Λ x).IsInvertible := fun h ↦
+      ((isInvertible_kerrStarMetric_iff hΔθ).mp h).2.1 hρ
     simp [ContinuousLinearMap.inverse_of_not_isInvertible hinv, hρ]
-  rw [(isInvertible_kerrStarMetric hΞ hρ hΔθ hθ).inverse_apply_eq]
+  rw [((isInvertible_kerrStarMetric_iff hΔθ).mpr ⟨hΞ, hρ, hθ⟩).inverse_apply_eq]
   ext w
   simp only [map_smul, map_add, smul_apply, add_apply, smul_eq_mul,
     kerrStarMetric_knadsCarterVector_apply hρ, kerrStarMetric_single_one_apply,

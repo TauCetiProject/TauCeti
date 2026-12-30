@@ -92,8 +92,8 @@ theorem knadsMetric_apply (v w : EuclideanSpace ℝ (Fin 4)) :
     PiLp.proj_apply, smul_eq_mul]
   ring
 
-/-- The components of the Boyer–Lindquist metric depend only on `r` and `θ`: the metric is
-stationary and axisymmetric. -/
+/-- The components of the Boyer–Lindquist metric depend only on `r` and `θ`: they do not change under
+translations of the coordinates `t` and `φ`. -/
 theorem knadsMetric_congr {y : EuclideanSpace ℝ (Fin 4)} (h1 : x 1 = y 1) (h2 : x 2 = y 2) :
     knadsMetric M a e Λ x = knadsMetric M a e Λ y := by
   ext v w
@@ -338,5 +338,15 @@ theorem knadsLorentzianMetric_apply {U : Opens (EuclideanSpace ℝ (Fin 4))} {k 
     (x : U) (v w : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin 4)) x) :
     knadsLorentzianMetric U M a e Λ hΞ hU k x v w = knadsMetric M a e Λ x v w :=
   LorentzianMetric.ofContDiffOn_apply ..
+
+/-- At each point the Lorentzian metric `knadsLorentzianMetric` is the bilinear form `knadsMetric`.
+The two sides have the same type because the tangent space at a point of `U` is the model space `ℝ⁴`
+by definition. -/
+theorem knadsLorentzianMetric_eq_knadsMetric {U : Opens (EuclideanSpace ℝ (Fin 4))} {k : ℕ∞ω}
+    (hΞ : 0 < knadsXi a Λ)
+    (hU : ∀ x ∈ U, knadsRhoSq a (x 1) (x 2) ≠ 0 ∧ knadsDeltaR M a e Λ (x 1) ≠ 0 ∧ sin (x 2) ≠ 0)
+    (x : U) : knadsLorentzianMetric U M a e Λ hΞ hU k x = knadsMetric M a e Λ x := by
+  ext v w
+  exact knadsLorentzianMetric_apply hΞ hU x v w
 
 end TauCeti.Manifold
