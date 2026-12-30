@@ -61,8 +61,7 @@ theorem CellChainSystem.cubicalChainModuleDifferential_evaluatedChain (C : CellC
     cubicalChainSumMap_cellChainSum (G := Unit) (q := fun _ _ ↦ .const _ ())
       (a := ContinuousMap.snd) (he x), map_sum]
   refine Finset.sum_congr rfl fun y _ ↦ ?_
-  rw [cubicalChainSumPairing_apply, ← ContinuousMap.id_comp ContinuousMap.snd,
-    cubicalChainPairing_comp_snd, cubicalChainModuleLinearMap_id, LinearMap.id_apply,
+  rw [cubicalChainSumPairing_apply, cubicalChainPairing_snd,
     cubicalChainModuleAugmentation_symm_cubicalChainModuleEquiv_eq_augment, map_smul, map_smul,
     LinearEquiv.apply_symm_apply, cubicalChainModuleEquiv_evaluatedChain, cubicalChainSumMap_apply,
     ← LinearMap.comp_apply, NormalizedCubicalChain.augment_map]

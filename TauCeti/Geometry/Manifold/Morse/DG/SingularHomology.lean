@@ -73,8 +73,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `cubicalChainModuleDifferential_unstableChain`: the boundary of the chain of an unstable manifold.
 * `quasiIso_unstableCochainMap_of_isRepresenting`: the unstable manifold map is a quasi-isomorphism
   when `Γ` represents fundamental classes of the Latour cells.
-* `IsMorseSmale.exists_quasiIso_unstableCochainMap`: over every commutative ring, some chain
-  systems make it one.
+* `IsMorseSmale.exists_representsFundamentalClasses_and_quasiIso_unstableCochainMap`: over every
+  commutative ring, some chain systems make it one.
 * `IsMorseSmale.quasiIso_signedMorseToCubicalChains`, `IsMorseSmale.quasiIso_morseToCubicalChains`:
   the versions for the Morse complexes, under the same hypothesis on `Γ`.
 * `IsMorseSmale.exists_quasiIso_morseComplex_singularChains`,
@@ -469,8 +469,9 @@ include h hf hc hdense in
 levels `c` avoiding the critical values and dense between them, some twisting chain system
 representing the fundamental classes of the trajectory spaces and some chains of the Latour cells
 over it make the unstable manifold map a quasi-isomorphism. -/
-theorem exists_quasiIso_unstableCochainMap [Countable ι] {Y : Type*} [TopologicalSpace Y]
-    {θ : C(M, Y)} {y₀ : Y} (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀)
+theorem exists_representsFundamentalClasses_and_quasiIso_unstableCochainMap [Countable ι]
+    {Y : Type*} [TopologicalSpace Y] {θ : C(M, Y)} {y₀ : Y}
+    (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀)
     (R : Type) [CommRing R] :
     ∃ (S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
         (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) R)

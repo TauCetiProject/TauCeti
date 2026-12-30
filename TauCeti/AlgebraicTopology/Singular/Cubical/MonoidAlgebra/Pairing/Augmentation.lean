@@ -156,6 +156,17 @@ theorem cubicalChainPairing_comp_snd (q : C(Y, Z)) (σ : cubicalChainModule X H 
     cubicalChainModulePoint_def, cubicalChainPairing_lof_point_left] at h
   exact h.symm
 
+/-- **The pairing along the second projection** only sees the augmentation of the first chain:
+`(pr₂)_*(σ × c) = ε(σ) c`. This is `TauCeti.cubicalChainPairing_comp_snd` for the identity, stated
+separately because `simp` rewrites `(ContinuousMap.id _).comp ContinuousMap.snd` to
+`ContinuousMap.snd`. -/
+@[simp]
+theorem cubicalChainPairing_snd (σ : cubicalChainModule X H R) (c : cubicalChainModule Y K R) :
+    cubicalChainPairing H K R ContinuousMap.snd σ c =
+      cubicalChainModuleAugmentation X H R σ • c := by
+  rw [← ContinuousMap.id_comp ContinuousMap.snd, cubicalChainPairing_comp_snd,
+    cubicalChainModuleLinearMap_id, LinearMap.id_apply]
+
 /-- The pairing of a coefficient vector `u` with a family of chains `c`, along a map forgetting the
 space of coefficients, is the combination of the push-forwards of the chains with the augmentations
 of the coefficients. -/
