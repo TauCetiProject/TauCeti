@@ -11,10 +11,10 @@ public import TauCeti.Statistics.Completeness.Basic
 public import TauCeti.Statistics.Sufficiency.Basic
 
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Constructions.Pi.Diagonal
 import TauCeti.Statistics.ExponentialFamily.Completeness
 import TauCeti.Statistics.ExponentialFamily.Gaussian
 import TauCeti.Statistics.ExponentialFamily.Sufficiency
-import TauCeti.Statistics.GaussianSample.Basic
 
 /-!
 # Sufficiency and completeness for a two-parameter Gaussian sample
@@ -27,9 +27,8 @@ two-parameter Gaussian family (both with positive variance and with all nonnegat
 Positive-variance laws belong to the two-parameter Gaussian natural exponential family of
 `TauCeti.Statistics.ExponentialFamily.Gaussian`, which gives sufficiency and completeness on the
 open half-plane `{p | p.snd < 0}`. For samples of size at least two, positive-variance
-laws assign probability zero to the boundary `(∑ i, x i) ^ 2 = n * ∑ i, x i ^ 2` where the
-residual sum of squares vanishes
-(`TauCeti.measure_pi_gaussianReal_sq_sum_eq_card_mul_sum_sq_eq_zero`), so overriding the
+laws assign probability zero to the boundary `(∑ i, x i) ^ 2 = n * ∑ i, x i ^ 2` where all
+coordinates coincide (`TauCeti.measure_pi_sq_sum_eq_card_mul_sum_sq_eq_zero`), so overriding the
 exponential-family disintegration kernel on that boundary by the deterministic constant sample
 extends sufficiency to zero-variance laws as well.
 
@@ -47,6 +46,10 @@ extends sufficiency to zero-variance laws as well.
 * L. D. Brown, *Fundamentals of Statistical Exponential Families*, IMS Lecture Notes 9, 1986,
   Chapter 1.
 * M. J. Schervish, *Theory of Statistics*, Springer, 1995, Theorems 2.21 and 2.74.
+
+The completeness proofs adapt the exponential-family and degenerate-case reduction of
+`NNReal.isCompleteStatistic_finiteMean_gaussianSample` in
+`TauCeti.Statistics.GaussianSample.Estimation`.
 -/
 
 public section
@@ -60,67 +63,51 @@ namespace TauCeti
 
 variable {ι : Type*} [Fintype ι]
 
-/-- Sufficiency of `(∑ i, x i, ∑ i, x i ^ 2)` for i.i.d. Gaussian laws when `ι` has at least two
-elements, obtained by overriding the positive-variance exponential-family disintegration kernel on
-the boundary `{t ^ 2 = n * s}` with the point mass at the constant sample. -/
-private theorem isSufficientStatistic_sum_prodMk_sum_sq_pi_gaussianReal_nontrivial [Nontrivial ι]
-    {Θ : Type*} (m : Θ → ℝ) (v : Θ → ℝ≥0) :
-    IsSufficientStatistic (fun θ ↦ Measure.pi fun _ : ι ↦ gaussianReal (m θ) (v θ))
-      (fun x : ι → ℝ ↦ WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2)) := by
-  let T : (ι → ℝ) → WithLp 2 (ℝ × ℝ) := fun x ↦ WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2)
-  have hT : Measurable T := by fun_prop
-  have hsuf_pos : IsSufficientStatistic
-      (fun θ : ℝ × {w : ℝ≥0 // 0 < w} ↦ Measure.pi fun _ : ι ↦ gaussianReal θ.1 θ.2) T :=
-    (volume : Measure (ι → ℝ)).isSufficientStatistic_exponentialFamilyMeasure hT
-      (fun θ ↦ WithLp.toLp 2 (θ.1 / θ.2, -(2 * (θ.2 : ℝ))⁻¹))
-      fun θ ↦
-        pi_gaussianReal_eq_exponentialFamilyMeasure_volume_sum_prodMk_sum_sq θ.1 θ.2.property
-  obtain ⟨_, K₀, hK₀, hdis₀⟩ := isSufficientStatistic_def.mp hsuf_pos
-  let B : Set (WithLp 2 (ℝ × ℝ)) :=
-    {q | q.fst ^ 2 = (Fintype.card ι : ℝ) * q.snd}
-  have hB : MeasurableSet B := measurableSet_eq_fun (by fun_prop) (by fun_prop)
-  let d : WithLp 2 (ℝ × ℝ) → ι → ℝ := fun q _ ↦ q.fst / Fintype.card ι
-  have hd : Measurable d := by fun_prop
-  let K : Kernel (WithLp 2 (ℝ × ℝ)) (ι → ℝ) := Kernel.piecewise hB (Kernel.deterministic d hd) K₀
-  refine isSufficientStatistic_def.mpr ⟨hT, K, inferInstance, fun θ ↦ ?_⟩
-  by_cases hv : v θ = 0
-  · have hpi : (Measure.pi fun _ : ι ↦ gaussianReal (m θ) (v θ)) =
-        Measure.dirac (fun _ : ι ↦ m θ) := by
-      simp [hv, gaussianReal_zero_var, Measure.pi_dirac]
-    rw [hpi, Measure.map_dirac' (hT.prodMk measurable_id'), Measure.map_dirac' hT,
-      Measure.dirac_compProd]
-    have hmem : T (fun _ : ι ↦ m θ) ∈ B := by simp [B, T, mul_pow]; ring
-    have hd_eq : d (T (fun _ : ι ↦ m θ)) = fun _ ↦ m θ := by
-      ext _
-      simp [d, T, mul_div_cancel_left₀ _ (Nat.cast_ne_zero (R := ℝ).mpr Fintype.card_ne_zero)]
-    rw [Kernel.piecewise_apply, ite_eq_left hmem, Kernel.deterministic_apply, hd_eq,
-      Measure.map_dirac' (measurable_const.prodMk measurable_id')]
-  · have hvpos : 0 < v θ := pos_iff_ne_zero.mpr hv
-    have hnull : ((Measure.pi fun _ : ι ↦ gaussianReal (m θ) (v θ)).map T) B = 0 := by
-      rw [Measure.map_apply hT hB]
-      exact measure_pi_gaussianReal_sq_sum_eq_card_mul_sum_sq_eq_zero
-        Fintype.one_lt_card (m θ) hvpos
-    have hae : K =ᵐ[(Measure.pi fun _ : ι ↦ gaussianReal (m θ) (v θ)).map T] K₀ := by
-      filter_upwards [compl_mem_ae_iff.mpr hnull] with q hq
-      rw [Kernel.piecewise_apply, ite_eq_right hq]
-    rw [Measure.compProd_congr hae]
-    exact hdis₀ (m θ, ⟨v θ, hvpos⟩)
-
 /-- The canonical statistic `(∑ i, x i, ∑ i, x i ^ 2)` is sufficient for every family of i.i.d.
 Gaussian laws on `ι → ℝ`, including laws of variance zero. -/
 theorem isSufficientStatistic_sum_prodMk_sum_sq_pi_gaussianReal {Θ : Type*} (m : Θ → ℝ)
     (v : Θ → ℝ≥0) :
     IsSufficientStatistic (fun θ ↦ Measure.pi fun _ : ι ↦ gaussianReal (m θ) (v θ))
       (fun x : ι → ℝ ↦ WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2)) := by
+  let T : (ι → ℝ) → WithLp 2 (ℝ × ℝ) := fun x ↦ WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2)
+  have hT : Measurable T := by fun_prop
   rcases subsingleton_or_nontrivial ι with _ | _
-  · have hT : Measurable fun x : ι → ℝ ↦ WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2) := by fun_prop
-    refine (isSufficientStatistic_id _).comp_of_ae_leftInverse hT
-      (d := fun q _ ↦ q.fst) (by fun_prop)
-      fun _ ↦ ae_of_all _ fun x ↦ by
-        ext i
-        simp only [Function.comp_apply, WithLp.toLp_fst]
-        exact Fintype.sum_subsingleton _ i
-  · exact isSufficientStatistic_sum_prodMk_sum_sq_pi_gaussianReal_nontrivial m v
+  · refine (isSufficientStatistic_id _).comp_of_ae_leftInverse hT
+      (d := fun q _ ↦ q.fst) (by fun_prop) fun _ ↦ ae_of_all _ fun x ↦ ?_
+    ext i
+    simpa [T] using Fintype.sum_subsingleton x i
+  have hsuf_pos : IsSufficientStatistic
+      (fun θ : ℝ × {w : ℝ≥0 // 0 < w} ↦ Measure.pi fun _ : ι ↦ gaussianReal θ.1 θ.2) T :=
+    (volume : Measure (ι → ℝ)).isSufficientStatistic_exponentialFamilyMeasure hT _ fun θ ↦
+      pi_gaussianReal_eq_exponentialFamilyMeasure_volume_sum_prodMk_sum_sq θ.1 θ.2.property
+  obtain ⟨_, K₀, hK₀, hdis₀⟩ := isSufficientStatistic_def.mp hsuf_pos
+  let B : Set (WithLp 2 (ℝ × ℝ)) := {q | q.fst ^ 2 = (Fintype.card ι : ℝ) * q.snd}
+  have hB : MeasurableSet B := measurableSet_eq_fun (by fun_prop) (by fun_prop)
+  let d : WithLp 2 (ℝ × ℝ) → ι → ℝ := fun q _ ↦ q.fst / Fintype.card ι
+  have hd : Measurable d := by fun_prop
+  let K : Kernel (WithLp 2 (ℝ × ℝ)) (ι → ℝ) := Kernel.piecewise hB (Kernel.deterministic d hd) K₀
+  refine isSufficientStatistic_def.mpr ⟨hT, K, inferInstance, fun θ ↦ ?_⟩
+  by_cases hv : v θ = 0
+  · have hpi : (Measure.pi fun _ : ι ↦ gaussianReal (m θ) (v θ)) = Measure.dirac (fun _ ↦ m θ) := by
+      simp [hv, gaussianReal_zero_var, Measure.pi_dirac]
+    have hmem : T (fun _ : ι ↦ m θ) ∈ B := by simp [B, T, mul_pow]; ring
+    have hd_eq : d (T (fun _ : ι ↦ m θ)) = fun _ ↦ m θ := by
+      ext _
+      simp [d, T, mul_div_cancel_left₀ _ (Nat.cast_ne_zero (R := ℝ).mpr Fintype.card_ne_zero)]
+    rw [hpi, Measure.map_dirac' (hT.prodMk measurable_id'), Measure.map_dirac' hT,
+      Measure.dirac_compProd, Kernel.piecewise_apply, ite_eq_left hmem, Kernel.deterministic_apply,
+      hd_eq, Measure.map_dirac' (measurable_const.prodMk measurable_id')]
+  · have hvpos : 0 < v θ := pos_iff_ne_zero.mpr hv
+    have _ : NullSingletonClass (gaussianReal (m θ) (v θ)) :=
+      nullSingletonClass_gaussianReal hvpos.ne'
+    have hnull : ((Measure.pi fun _ : ι ↦ gaussianReal (m θ) (v θ)).map T) B = 0 := by
+      rw [Measure.map_apply hT hB]
+      exact measure_pi_sq_sum_eq_card_mul_sum_sq_eq_zero _ Fintype.one_lt_card
+    have hae : K =ᵐ[(Measure.pi fun _ : ι ↦ gaussianReal (m θ) (v θ)).map T] K₀ := by
+      filter_upwards [compl_mem_ae_iff.mpr hnull] with q hq
+      rw [Kernel.piecewise_apply, ite_eq_right hq]
+    rw [Measure.compProd_congr hae]
+    exact hdis₀ (m θ, ⟨v θ, hvpos⟩)
 
 /-- The canonical statistic `(∑ i, x i, ∑ i, x i ^ 2)` is complete for the two-parameter
 Gaussian sample family with positive variance. -/
