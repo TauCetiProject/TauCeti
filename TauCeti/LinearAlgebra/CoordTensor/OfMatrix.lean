@@ -204,6 +204,7 @@ theorem ofMatrix_eq_diagonal [AddCommMonoid K] {D : Matrix (Fin m) (Fin n) K} (h
 /-- **A diagonal matrix is a diagonal tensor.** At the two sites `a ≠ b`, the square diagonal
 matrix with diagonal `c` is the diagonal tensor with diagonal `c` and one index of dimension `q` at
 each site. -/
+@[simp]
 theorem ofMatrix_diagonal [AddCommMonoid K] {q : ℕ} (c : Fin q → K) :
     ofMatrix hab (Matrix.diagonal c) = diagonal (fun _ => q) c := by
   have hdim : (ofMatrix hab (Matrix.diagonal c)).dim = fun _ => q :=

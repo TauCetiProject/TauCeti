@@ -19,6 +19,7 @@ import TauCeti.Analysis.InnerProductSpace.NormDet.Frobenius
 import TauCeti.Analysis.Matrix.DeterminantBound.L2OpNorm
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.NumberTheory.Height.Arakelov.Extension
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Mult
@@ -230,8 +231,8 @@ theorem sum_archNorm_map_intCast_mulVec_sq (w : InfinitePlace K) {Ξ : Type*} [F
           rw [archNorm_eq_norm, hmap]
           exact (EuclideanSpace.star_dotProduct_self_eq_norm_sq (WithLp.toLp 2 (A e *ᵥ v))).symm
       _ = ∑ e, star v ⬝ᵥ (((A e)ᴴ * A e) *ᵥ v) :=
-          sum_congr rfl fun e _ => by
-            rw [Matrix.star_mulVec, ← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec]
+          sum_congr rfl fun e _ =>
+            (Matrix.star_dotProduct_conjTranspose_mul_mulVec (A e) (A e) v v).symm
       _ = star v ⬝ᵥ ((N : Matrix κ κ ℂ) *ᵥ v) := by
           rw [← dotProduct_sum, ← Matrix.sum_mulVec, hA]
       _ = ((N * w.archNorm f ^ 2 : ℝ) : ℂ) := by

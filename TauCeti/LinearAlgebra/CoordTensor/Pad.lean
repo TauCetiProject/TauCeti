@@ -235,13 +235,13 @@ theorem pad_mk_comp_npowRecPadEquiv_symm [One F] [Mul F] (k : ℕ)
     (f : (∀ s, Fin ((npowRec k (pad h T)).dim s)) → F) :
     pad h ⟨(npowRec k T).dim, f ∘ (npowRecPadEquiv h T k).symm⟩ =
       ⟨(npowRec k (pad h T)).dim, f⟩ := by
-  -- By the definition of `pad`, the format of a padded tensor depends only on that of the tensor.
-  have hdim : (pad h ⟨(npowRec k T).dim, f ∘ (npowRecPadEquiv h T k).symm⟩).dim =
-      (pad h (npowRec k T)).dim := rfl
-  refine CoordTensor.ext (hdim.trans (by rw [pad_npowRec])) fun x => ?_
-  rw [coeff_pad]
-  refine congrArg f ((Equiv.symm_apply_eq _).2 (funext fun s => ?_))
-  rw [padEquiv_apply, npowRecPadEquiv_apply, Fin.cast_cast]
+  -- Read `f` in the format of `pad h (npowRec k T)`.
+  have hdim := congrArg CoordTensor.dim (pad_npowRec h T k)
+  have hf : f ∘ (npowRecPadEquiv h T k).symm =
+      (fun x => f fun s => Fin.cast (congrFun hdim s) (x s)) ∘ (padEquiv h (npowRec k T)).symm :=
+    funext fun y => congrArg f (funext fun s => npowRecPadEquiv_symm_apply h T k y s)
+  rw [hf, pad_mk_comp_padEquiv_symm]
+  exact CoordTensor.ext hdim fun _ => rfl
 
 /-- Padding to the same set does nothing. -/
 @[simp]
