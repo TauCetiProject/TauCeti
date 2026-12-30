@@ -16,9 +16,8 @@ Let `k` be a ring, not necessarily commutative, in any universe. The class of th
 the cube pair `(Iᵐ⁺¹, ∂Iᵐ⁺¹)` freely: `a ↦ a • [Iᵐ⁺¹]` is an isomorphism
 `k ≃ₗ[k] Hₘ₊₁(Iᵐ⁺¹, ∂Iᵐ⁺¹; k)` (`TauCeti.cubicalHomologyCubeBoundaryPairEquiv`). This is what makes
 the identity cube a fundamental chain of the cube relative to its boundary, for every choice of
-coefficients. Indeed, read in relative singular homology `≅ k`, the class `[Iᵐ⁺¹]` is the sign
-`(-1) ^ (m (m + 1) / 2)`
-(`TauCeti.singularHomologyCubeBoundaryPairIso_hom_cubeBoundaryPairCycle`), a unit of `k`.
+coefficients. Indeed, read in relative singular homology `≅ k`, the class `[Iᵐ⁺¹]` is `1`
+(`TauCeti.singularHomologyCubeBoundaryPairIso_hom_cubeBoundaryPairCycle`).
 
 Since the cube is contractible, the connecting morphism `Hₙ₊₂(Iⁿ⁺², ∂Iⁿ⁺²) ⟶ Hₙ₊₁(∂Iⁿ⁺²)` is an
 isomorphism, and it sends `[Iⁿ⁺²]` to the class of `TauCeti.cubeBoundaryCycle`. So the class of this
@@ -28,7 +27,7 @@ boundary of the fundamental chain of the cube is a fundamental cycle of its boun
 
 ## Main declarations
 
-* `TauCeti.bijective_smul_homologyπ_cubeBoundaryPairCycle`,
+* `TauCeti.bijective_toSpanSingleton_homologyπ_cubeBoundaryPairCycle`,
   `TauCeti.cubicalHomologyCubeBoundaryPairEquiv`: the isomorphism
   `k ≃ₗ[k] Hₘ₊₁(Iᵐ⁺¹, ∂Iᵐ⁺¹; k)`, `a ↦ a • [Iᵐ⁺¹]`, of relative cubical homology.
 * `TauCeti.bijective_smul_homologyπ_cubeBoundaryCycle`,
@@ -56,38 +55,31 @@ namespace TauCeti
 variable (k : Type u) [Ring k]
 
 /-- **The fundamental cycle generates the relative cubical homology of the cube pair**, over every
-ring `k` and in every dimension `m + 1 ≥ 1`: `a ↦ a • [Iᵐ⁺¹]` is bijective onto
-`Hₘ₊₁(Iᵐ⁺¹, ∂Iᵐ⁺¹; k)`, where `[Iᵐ⁺¹]` is the class of the fundamental cycle
-`TauCeti.cubeBoundaryPairCycle`. -/
-theorem bijective_smul_homologyπ_cubeBoundaryPairCycle (m : ℕ) :
-    Function.Bijective fun a : k ↦ a • ((cubeBoundaryPair.{u} (m + 1)).cubicalChainComplex
-      k).homologyπ (m + 1) (cubeBoundaryPairCycle k m) := by
+ring `k` and in every dimension `m + 1 ≥ 1`: `a ↦ a • [Iᵐ⁺¹]` (as the linear map
+`LinearMap.toSpanSingleton`) is bijective onto `Hₘ₊₁(Iᵐ⁺¹, ∂Iᵐ⁺¹; k)`, where `[Iᵐ⁺¹]` is the class
+of the fundamental cycle `TauCeti.cubeBoundaryPairCycle`. -/
+theorem bijective_toSpanSingleton_homologyπ_cubeBoundaryPairCycle (m : ℕ) :
+    Function.Bijective (LinearMap.toSpanSingleton k _
+      (((cubeBoundaryPair.{u} (m + 1)).cubicalChainComplex k).homologyπ (m + 1)
+        (cubeBoundaryPairCycle k m))) := by
   let e : ((cubeBoundaryPair.{u} (m + 1)).cubicalChainComplex k).homology (m + 1) ≃ₗ[k] k :=
     ((TopPair.singularCubicalHomologyIso k _ (m + 1)).symm ≪≫
       singularHomologyCubeBoundaryPairIso (ModuleCat.of k k) (m + 1)).toLinearEquiv
-  -- In relative singular homology `≅ k` the class is a sign.
-  refine e.bijective_smul_of_isUnit_apply ?_
   have he : e (((cubeBoundaryPair.{u} (m + 1)).cubicalChainComplex k).homologyπ (m + 1)
-      (cubeBoundaryPairCycle k m)) = (-1 : k) ^ (m * (m + 1) / 2) := by
+      (cubeBoundaryPairCycle k m)) = 1 := by
     unfold e
     rw [Iso.toLinearEquiv_apply, Iso.trans_hom, Iso.symm_hom, ModuleCat.comp_apply]
     exact singularHomologyCubeBoundaryPairIso_hom_cubeBoundaryPairCycle k m
-  rw [he]
-  exact isUnit_one.neg.pow _
+  -- In relative singular homology `≅ k` the class is `1`.
+  convert e.bijective_smul_of_isUnit_apply (he ▸ isUnit_one) using 1
+  exact funext fun a ↦ LinearMap.toSpanSingleton_apply ..
 
 /-- **The relative cubical homology of the cube pair is free on the fundamental cycle**: the
 isomorphism `k ≃ₗ[k] Hₘ₊₁(Iᵐ⁺¹, ∂Iᵐ⁺¹; k)` of relative normalized cubical homology sending `a` to
 `a • [Iᵐ⁺¹]` (`TauCeti.cubicalHomologyCubeBoundaryPairEquiv_apply`), for every ring `k`. -/
 def cubicalHomologyCubeBoundaryPairEquiv (m : ℕ) :
     k ≃ₗ[k] ((cubeBoundaryPair.{u} (m + 1)).cubicalChainComplex k).homology (m + 1) :=
-  LinearEquiv.ofBijective (LinearMap.toSpanSingleton k
-    (((cubeBoundaryPair.{u} (m + 1)).cubicalChainComplex k).homology (m + 1))
-    (((cubeBoundaryPair.{u} (m + 1)).cubicalChainComplex k).homologyπ (m + 1)
-      (cubeBoundaryPairCycle k m)))
-    (by
-      convert bijective_smul_homologyπ_cubeBoundaryPairCycle k m using 1
-      funext a
-      exact LinearMap.toSpanSingleton_apply ..)
+  LinearEquiv.ofBijective _ (bijective_toSpanSingleton_homologyπ_cubeBoundaryPairCycle k m)
 
 @[simp]
 theorem cubicalHomologyCubeBoundaryPairEquiv_apply (m : ℕ) (a : k) :
@@ -115,7 +107,7 @@ theorem bijective_smul_homologyπ_cubeBoundaryCycle (n : ℕ) :
     rw [map_smul, cubicalHomologyδ_homologyπ_cubeBoundaryPairCycle]
   rw [funext key]
   exact (ConcreteCategory.bijective_of_isIso δ).comp
-    (bijective_smul_homologyπ_cubeBoundaryPairCycle k (n + 1))
+    (bijective_toSpanSingleton_homologyπ_cubeBoundaryPairCycle k (n + 1))
 
 /-- **The homology of the boundary of the cube is free on its fundamental cycle**: the isomorphism
 `k ≃ₗ[k] Hₙ₊₁(∂Iⁿ⁺²; k)` of normalized cubical homology sending `a` to `a • [∂Iⁿ⁺²]`

@@ -12,13 +12,14 @@ public import TauCeti.AlgebraicTopology.Singular.Sphere
 
 An orthonormal basis `b` of a real inner product space `E` of dimension `n + 1` identifies the
 reduced homology `H~ₙ(S; R)` of the unit sphere `S` of `E` with the coefficient object `R`
-(`TauCeti.reducedSingularHomologySphereIso`): in dimension one through the class `[-b₀] - [b₀]` of
+(`TauCeti.reducedSingularHomologySphereIso`): in dimension one through the class `[b₀] - [-b₀]` of
 the zero-sphere, and in higher dimensions by suspending through the Mayer–Vietoris connecting
-morphism of the cover of `S` by the complements of the last basis vector and its antipode. These
-identifications are natural in the coefficients: for a morphism `φ : R ⟶ R'`, the map
-`H~ₙ(S; R) ⟶ H~ₙ(S; R')` it induces (`TauCeti.reducedSingularHomologyCoefficientMap`) corresponds
-to `φ` itself (`TauCeti.reducedSingularHomologySphereIso_hom_coefficient_naturality`): the
-isomorphisms `H~ₙ(S; R) ≅ R` and `H~ₙ(S; R') ≅ R'` selected by `b` turn the coefficient map of `φ`
+morphism of the cover of `S` by the complements of the last basis vector and its antipode, with the
+sign `(-1) ^ n` on the suspension step out of degree `n + 1`. These identifications are natural
+in the coefficients: for a morphism `φ : R ⟶ R'`, the map `H~ₙ(S; R) ⟶ H~ₙ(S; R')` it induces
+(`TauCeti.reducedSingularHomologyCoefficientMap`) corresponds to `φ` itself
+(`TauCeti.reducedSingularHomologySphereIso_hom_coefficient_naturality`): the isomorphisms
+`H~ₙ(S; R) ≅ R` and `H~ₙ(S; R') ≅ R'` selected by `b` turn the coefficient map of `φ`
 into `φ`. So for module coefficients the class corresponding to `r : R` goes to the class
 corresponding to `φ r`; for instance `TauCeti.uliftIntIso`, which sends `1` to `1`, carries the
 generator selected by `b` with coefficients `ULift ℤ` to the one selected by `b` with
@@ -120,7 +121,8 @@ theorem reducedSingularHomologySphereIso_hom_coefficient_naturality {n : ℕ}
     exact reducedSingularHomologySphereZeroIso_hom_coefficient_naturality φ _ _
   | succ n ih =>
     rw [reducedSingularHomologySphereIso_succ, reducedSingularHomologySphereIso_succ,
-      Iso.trans_hom, Iso.trans_hom,
+      Preadditive.smul_iso_hom, Preadditive.smul_iso_hom, Linear.comp_units_smul,
+      Linear.units_smul_comp, Iso.trans_hom, Iso.trans_hom,
       reducedSingularHomologySphereSuccIso_hom_coefficient_naturality_assoc, ih, Category.assoc]
 
 end TauCeti

@@ -97,19 +97,6 @@ namespace TopologicalSpace.Clopens
 
 variable {X Y α : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 
-private theorem exists_label (U : Clopens X) {a b : α} (hab : a ≠ b)
-    [∀ x : X, Decidable (x ∈ U)] :
-    ∃ f : LocallyConstant X α, f.fiberClopens a = U ∧ ∀ x, f x = if x ∈ U then a else b := by
-  let f := (ofIsClopen U.isClopen).map fun i ↦ if i = 0 then a else b
-  have value (x : X) : f x = if x ∈ U then a else b := by
-    have h0 : ofIsClopen U.isClopen x = 0 ↔ x ∈ U :=
-      Set.ext_iff.mp (ofIsClopen_fiber_zero U.isClopen) x
-    simp only [f, LocallyConstant.map_apply, Function.comp_apply, h0]
-  refine ⟨f, Clopens.ext (Set.ext fun x ↦ ?_), value⟩
-  change x ∈ f.fiberClopens a ↔ x ∈ U
-  rw [mem_fiberClopens, value]
-  by_cases hx : x ∈ U <;> simp [hx, hab.symm]
-
 /-- Injective pullback on locally constant functions with nontrivial target separates clopens. -/
 theorem comap_injective_of_locallyConstant_comap_injective [Nontrivial α] (φ : C(Y, X))
     (h : Function.Injective (LocallyConstant.comap (Z := α) φ)) :
@@ -117,8 +104,8 @@ theorem comap_injective_of_locallyConstant_comap_injective [Nontrivial α] (φ :
   classical
   intro U V huv
   obtain ⟨a, b, hab⟩ := exists_pair_ne α
-  obtain ⟨f, hf, hfx⟩ := exists_label U hab
-  obtain ⟨g, hg, hgx⟩ := exists_label V hab
+  obtain ⟨f, hf, hfx⟩ := exists_fiberClopens_eq U hab
+  obtain ⟨g, hg, hgx⟩ := exists_fiberClopens_eq V hab
   have eq : f = g := h (LocallyConstant.ext fun y ↦ by
     rw [LocallyConstant.coe_comap_apply, LocallyConstant.coe_comap_apply, hfx, hgx]
     have hy : φ y ∈ U ↔ φ y ∈ V := by
@@ -133,7 +120,7 @@ theorem comap_surjective_of_locallyConstant_comap_surjective [Nontrivial α] (φ
   classical
   intro U
   obtain ⟨a, b, hab⟩ := exists_pair_ne α
-  obtain ⟨f, hf, _⟩ := exists_label U hab
+  obtain ⟨f, hf, _⟩ := exists_fiberClopens_eq U hab
   obtain ⟨g, hg⟩ := h f
   refine ⟨g.fiberClopens a, ?_⟩
   rw [preimage_fiberClopens, hg, hf]

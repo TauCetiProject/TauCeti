@@ -21,23 +21,18 @@ problem exhibits `𝒫'` as the quotient `𝒫/H` when
   categorical quotient of the scheme `𝒫_U` by `H`.
 
 These are the conditions recorded by `ModuliProblem.KatzMazurQuotientData`. The universal property
-of `𝒫/H` among moduli problems is not part of the definition.
+of `𝒫/H` among relatively representable moduli problems is not part of the definition; it is proved
+in `TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.UniversalProperty`.
 
 ## Main definitions
 
 * `TauCeti.AlgebraicGeometry.ModuliProblem.KatzMazurQuotientData P P' H`: data exhibiting `𝒫'` as
   the quotient of `𝒫` by an action of `H`.
-* `TauCeti.AlgebraicGeometry.ModuliProblem.descOfIsCategoricalQuotient`: the factorisation of an
-  invariant morphism through a morphism which is the categorical quotient on every representing
-  scheme.
-* `TauCeti.AlgebraicGeometry.ModuliProblem.isoOfIsCategoricalQuotient`: two such quotients of `𝒫` by
-  the same action are isomorphic.
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.ModuliProblem.existsUnique_comp_eq_of_isCategoricalQuotient_mapRep`: a
-  morphism which is the categorical quotient by `H` on every representing scheme has the universal
-  property of the quotient among relatively representable moduli problems.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.asIso_hom_comp_eq_of_isCategoricalQuotient_mapRep`: a
+  morphism which is the categorical quotient by `H` on every representing scheme is `H`-invariant.
 
 ## References
 
@@ -84,10 +79,7 @@ structure KatzMazurQuotientData where
 
 attribute [reassoc (attr := simp)] KatzMazurQuotientData.act_asIso_hom_comp_q
 
-section UniversalProperty
-
-variable {P'' : ModuliProblem B} {ρ : H →* Aut P} {D : P.RelRepData} {D' : P'.RelRepData}
-  {q : P ⟶ P'}
+variable {ρ : H →* Aut P} {D : P.RelRepData} {D' : P'.RelRepData} {q : P ⟶ P'}
   (hq : ∀ X : EllObj B, CategoryTheory.IsCategoricalQuotient (D.schemeAction ρ X)
     (D.mapRep D' q X).left)
 
@@ -101,91 +93,6 @@ theorem asIso_hom_comp_eq_of_isCategoricalQuotient_mapRep (h : H) : (ρ h).asIso
   refine Over.OverMorphism.ext ?_
   rw [Over.comp_left, ← RelRepData.schemeAction_asIso_hom]
   exact (hq X).asIso_hom_comp h
-
-/-- Morphisms from a quotient computed on representing schemes to a relatively representable moduli
-problem are equal when their composites with the quotient morphism are. -/
-theorem hom_ext_of_isCategoricalQuotient_mapRep (D'' : P''.RelRepData) {a b : P' ⟶ P''}
-    (hab : q ≫ a = q ≫ b) : a = b := by
-  refine RelRepData.hom_ext_mapRep (D := D') (D' := D'') fun X ↦ Over.OverMorphism.ext ?_
-  refine (hq X).hom_ext ?_
-  rw [← Over.comp_left, ← Over.comp_left, RelRepData.mapRep_comp_mapRep,
-    RelRepData.mapRep_comp_mapRep, hab]
-
-/-- The factorisation, over an object `X` of `Ell/B`, of the morphism of representing schemes
-induced by an invariant morphism. -/
-private noncomputable def repDesc (D'' : P''.RelRepData) (φ : P ⟶ P'')
-    (hφ : ∀ h : H, (ρ h).asIso.hom ≫ φ = φ) (X : EllObj B) : D'.rep X ⟶ D''.rep X :=
-  Over.homMk ((hq X).desc _ fun h ↦ RelRepData.schemeAction_asIso_hom_comp_mapRep_left (hφ h) X)
-    ((hq X).hom_ext (by rw [(hq X).comp_desc_assoc, Over.w, Over.w]))
-
-private theorem mapRep_comp_repDesc (D'' : P''.RelRepData) (φ : P ⟶ P'')
-    (hφ : ∀ h : H, (ρ h).asIso.hom ≫ φ = φ) (X : EllObj B) :
-    D.mapRep D' q X ≫ repDesc hq D'' φ hφ X = D.mapRep D'' φ X :=
-  Over.OverMorphism.ext ((hq X).comp_desc _ _)
-
-/-- The **factorisation of an invariant morphism** `φ : 𝒫 ⟶ 𝒫''` to a relatively representable
-moduli problem through a morphism `q : 𝒫 ⟶ 𝒫'` which is a categorical quotient by `H` on every
-representing scheme (`comp_descOfIsCategoricalQuotient`). -/
-noncomputable def descOfIsCategoricalQuotient (D'' : P''.RelRepData) (φ : P ⟶ P'')
-    (hφ : ∀ h : H, (ρ h).asIso.hom ≫ φ = φ) : P' ⟶ P'' :=
-  RelRepData.homOfRep D' D'' (repDesc hq D'' φ hφ) fun X Y f ↦ by
-    refine (hq X).hom_ext ?_
-    rw [← RelRepData.repBaseChange_mapRep_left_assoc, ← Over.comp_left, mapRep_comp_repDesc,
-      RelRepData.repBaseChange_mapRep_left, ← Category.assoc, ← Over.comp_left,
-      mapRep_comp_repDesc]
-
-/-- The factorisation of an invariant morphism composes with the quotient to that morphism. -/
-@[reassoc (attr := simp)]
-theorem comp_descOfIsCategoricalQuotient (D'' : P''.RelRepData) (φ : P ⟶ P'')
-    (hφ : ∀ h : H, (ρ h).asIso.hom ≫ φ = φ) :
-    q ≫ descOfIsCategoricalQuotient hq D'' φ hφ = φ := by
-  refine RelRepData.hom_ext_mapRep (D := D) (D' := D'') fun X ↦ ?_
-  rw [← RelRepData.mapRep_comp_mapRep (D' := D'), descOfIsCategoricalQuotient,
-    RelRepData.mapRep_homOfRep, mapRep_comp_repDesc]
-
-/-- **The universal property of a quotient computed on representing schemes**: if `q : 𝒫 ⟶ 𝒫'` is a
-categorical quotient by `H` on every representing scheme, every `H`-invariant morphism from `𝒫` to a
-relatively representable moduli problem factors uniquely through `q`. -/
-theorem existsUnique_comp_eq_of_isCategoricalQuotient_mapRep (D'' : P''.RelRepData) (φ : P ⟶ P'')
-    (hφ : ∀ h : H, (ρ h).asIso.hom ≫ φ = φ) : ∃! ψ : P' ⟶ P'', q ≫ ψ = φ :=
-  ⟨descOfIsCategoricalQuotient hq D'' φ hφ, comp_descOfIsCategoricalQuotient hq D'' φ hφ,
-    fun _ hψ ↦ hom_ext_of_isCategoricalQuotient_mapRep hq D''
-      (hψ.trans (comp_descOfIsCategoricalQuotient hq D'' φ hφ).symm)⟩
-
-end UniversalProperty
-
-section Uniqueness
-
-variable {P'' : ModuliProblem B} {ρ : H →* Aut P} {D : P.RelRepData} {D' : P'.RelRepData}
-  {D'' : P''.RelRepData} {q : P ⟶ P'} {q' : P ⟶ P''}
-  (hq : ∀ X : EllObj B, CategoryTheory.IsCategoricalQuotient (D.schemeAction ρ X)
-    (D.mapRep D' q X).left)
-  (hq' : ∀ X : EllObj B, CategoryTheory.IsCategoricalQuotient (D.schemeAction ρ X)
-    (D.mapRep D'' q' X).left)
-
-/-- **Uniqueness of quotients computed on representing schemes**: two morphisms from `𝒫` which are
-categorical quotients by the same action on every representing scheme have isomorphic targets, by
-the unique isomorphism compatible with them (`comp_isoOfIsCategoricalQuotient_hom`). -/
-noncomputable def isoOfIsCategoricalQuotient : P' ≅ P'' where
-  hom := descOfIsCategoricalQuotient hq D'' q'
-    (asIso_hom_comp_eq_of_isCategoricalQuotient_mapRep hq')
-  inv := descOfIsCategoricalQuotient hq' D' q
-    (asIso_hom_comp_eq_of_isCategoricalQuotient_mapRep hq)
-  hom_inv_id := hom_ext_of_isCategoricalQuotient_mapRep hq D' (by simp)
-  inv_hom_id := hom_ext_of_isCategoricalQuotient_mapRep hq' D'' (by simp)
-
-/-- The first quotient morphism followed by the comparison isomorphism is the second. -/
-@[reassoc (attr := simp)]
-theorem comp_isoOfIsCategoricalQuotient_hom : q ≫ (isoOfIsCategoricalQuotient hq hq').hom = q' :=
-  comp_descOfIsCategoricalQuotient hq D'' q' _
-
-/-- The second quotient morphism followed by the inverse of the comparison isomorphism is the
-first. -/
-@[reassoc (attr := simp)]
-theorem comp_isoOfIsCategoricalQuotient_inv : q' ≫ (isoOfIsCategoricalQuotient hq hq').inv = q :=
-  comp_descOfIsCategoricalQuotient hq' D' q _
-
-end Uniqueness
 
 end Monoid
 

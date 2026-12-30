@@ -59,10 +59,13 @@ finite type.
   finite order, inverses, powers and conjugates.
 * `TauCeti.HopfAlgebra.isMixedPoint_pow_iff`: `g ^ n` is mixed relative to `q ^ n` exactly when `g`
   is mixed relative to `q`.
+* `TauCeti.HopfAlgebra.IsMixedPoint.of_pow_left`: a point that is mixed relative to `q ^ n`, for
+  `n ≠ 0` and `0 ≤ q`, is mixed relative to `q`.
 * `TauCeti.HopfAlgebra.isMixedPoint_iff_isMixed_endOfPoint_of_isFaithful`: the condition can be
   tested in one faithful representation.
-* `TauCeti.IsGradedPure.isMixedPoint_of_isFaithful`: a rational point that is pure on the graded
-  pieces of a finite filtration of a faithful representation is mixed.
+* `TauCeti.IsGradedPure.isMixedPoint_of_isFaithful`,
+  `TauCeti.IsGradedPure.isMixedPoint_of_isFaithful_of_monotone`: a rational point that is pure on
+  the graded pieces of a finite filtration of a faithful representation is mixed.
 * `TauCeti.HopfAlgebra.IsMixedPoint.exists_isWeilNumber_of_mem_eigenvalueSubgroup`: the eigenvalue
   group of a mixed rational point consists of Weil `q`-numbers.
 * `TauCeti.HopfAlgebra.IsMixedPoint.mapDomain`,
@@ -295,6 +298,12 @@ theorem IsMixedPoint.isMixed_endOfPoint (hg : IsMixedPoint q g) (M : Type*) [Add
   exact (Comodule.isMixed_endOfPoint_iff_of_bijective (Comodule.toShrink k H M)
     (Comodule.toShrink_bijective k H M) g.ofConv).mp (hg _)
 
+/-- A mixed rational point acts on every finite-dimensional comodule by a mixed endomorphism. -/
+theorem IsMixedPoint.isMixed_basePointsRepresentation [Algebra ℚ k] {g : WithConv (H →ₐ[k] k)}
+    (hg : IsMixedPoint q g) (M : Type*) [AddCommGroup M] [Module k M] [Comodule k H M]
+    [Module.Finite k M] : IsMixed q (Comodule.basePointsRepresentation (R := k) (H := H) M g) :=
+  (Comodule.isMixed_basePointsRepresentation_iff g).mpr (hg.isMixed_endOfPoint M)
+
 /-- Every element of the eigenvalue group `Λ_g` of a mixed rational point `g` is a Weil `q`-number
 of some integer weight. -/
 theorem IsMixedPoint.exists_isWeilNumber_of_mem_eigenvalueSubgroup [Algebra ℚ k]
@@ -302,9 +311,8 @@ theorem IsMixedPoint.exists_isWeilNumber_of_mem_eigenvalueSubgroup [Algebra ℚ 
     ∃ n : ℤ, IsWeilNumber q n (z : k) := by
   let _ : Ring H := Algebra.semiringToRing k
   obtain ⟨M, hM⟩ := exists_hasEigenvalue_of_mem_eigenvalueSubgroup hz
-  exact ((Comodule.isMixed_basePointsRepresentation_iff g).mpr
-    (hg.isMixed_endOfPoint M)).exists_isWeilNumber_of_mem_aroots
-      ((Module.End.hasEigenvalue_iff_mem_aroots_charpoly _).mp hM)
+  exact (hg.isMixed_basePointsRepresentation M).exists_isWeilNumber_of_mem_aroots
+    ((Module.End.hasEigenvalue_iff_mem_aroots_charpoly _).mp hM)
 
 /-- The base `q` of a mixed point is greater than `1`: the trivial representation has the
 eigenvalue `1`, which is a Weil `q`-number only for `q > 1`. -/
@@ -353,6 +361,12 @@ of the residue field. -/
 theorem isMixedPoint_pow_iff {n : ℕ} (hn : n ≠ 0) (hq : 0 ≤ q) :
     IsMixedPoint (q ^ n) (g ^ n) ↔ IsMixedPoint q g := by
   simp only [isMixedPoint_def, Comodule.endOfPoint_pow, isMixed_pow_iff hn hq]
+
+/-- A point that is mixed relative to a power `q ^ n`, with `n ≠ 0` and `0 ≤ q`, is mixed relative
+to `q`. -/
+theorem IsMixedPoint.of_pow_left {n : ℕ} (hn : n ≠ 0) (hq : 0 ≤ q) (h : IsMixedPoint (q ^ n) g) :
+    IsMixedPoint q g := fun M _ _ _ _ ↦
+  (h M).of_pow_left hn hq
 
 /-- Conjugation preserves and reflects mixed points. -/
 @[simp]
@@ -502,5 +516,28 @@ theorem IsGradedPure.isMixedPoint_of_isFaithful {k H V : Type u} [Field k] [Alge
     (ha : F a = ⊥) (hb : F b = ⊤) : HopfAlgebra.IsMixedPoint q γ :=
   (HopfAlgebra.isMixedPoint_iff_isMixed_endOfPoint_of_isFaithful hV hq).mpr <|
     (Comodule.isMixed_basePointsRepresentation_iff γ).mp (h.isMixed hab ha hb)
+
+/-- A rational point that is pure on the graded pieces of a finite increasing filtration of a
+faithful representation is mixed. -/
+theorem IsGradedPure.isMixedPoint_of_isFaithful_of_monotone {k H V : Type u} [Field k] [Algebra ℚ k]
+    [CommRing H] [_root_.HopfAlgebra k H] [AddCommGroup V] [Module k V] [Comodule k H V]
+    [FiniteDimensional k V] {q : ℝ} {w : ℤ} {F : ℤ → Submodule k V} {γ : WithConv (H →ₐ[k] k)}
+    (h : IsGradedPure q w F (Comodule.basePointsRepresentation (R := k) (H := H) V γ))
+    (hV : Comodule.IsFaithful (k := k) (H := H) (V := V)) (hq : 1 < q) (hF : Monotone F) {a b : ℤ}
+    (ha : F a = ⊥) (hb : F b = ⊤) : HopfAlgebra.IsMixedPoint q γ :=
+  h.isMixedPoint_of_isFaithful hV hq (le_max_left a b) ha
+    (top_unique (hb ▸ hF (le_max_right a b)))
+
+/-- A rational point that is pure on the graded pieces of a finite increasing filtration of a
+nonzero faithful representation is mixed. In this case `q > 1` holds automatically. -/
+theorem IsGradedPure.isMixedPoint_of_isFaithful_of_nontrivial {k H V : Type u} [Field k]
+    [Algebra ℚ k] [CommRing H] [_root_.HopfAlgebra k H] [AddCommGroup V] [Module k V]
+    [Comodule k H V] [FiniteDimensional k V] [Nontrivial V] {q : ℝ} {w : ℤ} {F : ℤ → Submodule k V}
+    {γ : WithConv (H →ₐ[k] k)}
+    (h : IsGradedPure q w F (Comodule.basePointsRepresentation (R := k) (H := H) V γ))
+    (hV : Comodule.IsFaithful (k := k) (H := H) (V := V)) (hF : Monotone F) {a b : ℤ}
+    (ha : F a = ⊥) (hb : F b = ⊤) : HopfAlgebra.IsMixedPoint q γ :=
+  h.isMixedPoint_of_isFaithful_of_monotone hV
+    (h.isMixed (le_max_left a b) ha (top_unique (hb ▸ hF (le_max_right a b)))).one_lt hF ha hb
 
 end TauCeti

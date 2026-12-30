@@ -143,6 +143,11 @@ theorem exists_waldschmidtWeight_ne_zero (i : Option ι) : ∃ k, waldschmidtWei
   | none => exact ⟨1, by simp⟩
   | some i => exact ⟨0, by simp⟩
 
+/-- The torus coordinate `Y` is the only variable of the second entry of the bidegree. -/
+theorem waldschmidtWeight_one_ne_zero_iff (i : Option ι) :
+    waldschmidtWeight ι 1 i ≠ 0 ↔ i = none := by
+  cases i <;> simp
+
 /-- The first entry of the multidegree of a monomial is its total degree in the `zᵢ`. -/
 @[simp] theorem weight_waldschmidtWeight_zero (v : Option ι →₀ ℕ) :
     Finsupp.weight (waldschmidtWeight ι 0) v = v.some.degree := by
@@ -288,7 +293,7 @@ private theorem eq_zero_of_mem_restrictSupport_of_mem_span {N : ℕ} {a : K} {D 
   have hlt : degreeOf none p < N :=
     (degreeOf_lt_iff (Nat.pos_of_ne_zero hN)).2 fun m hm ↦ (hp hm).2.2 hN
   have hdvd := map_dvd (optionEquivLeft K ι) (Ideal.mem_span_singleton.1 hJ)
-  rw [map_sub, map_pow, optionEquivLeft_X_none, optionEquivLeft_C] at hdvd
+  rw [optionEquivLeft_X_none_pow_sub_C] at hdvd
   simpa using Polynomial.eq_zero_of_dvd_of_natDegree_lt hdvd
     (by rwa [Polynomial.natDegree_X_pow_sub_C, natDegree_optionEquivLeft])
 
@@ -692,12 +697,8 @@ theorem factorial_mul_coeff_multiWeightHilbertPolynomial_waldschmidtWeight_bot (
         (waldschmidtWeight (Fin (n + 1))) (⊥ : Ideal (MvPolynomial (Option (Fin (n + 1))) K))
         T).coeff (n + 2) = (n + 2) * T 0 ^ (n + 1) * T 1 := by
   have hbot : (⊥ : Ideal (MvPolynomial (Option (Fin (n + 1))) K)) =
-      (⊤ : Submodule K (Fin (n + 1) → K)).waldschmidtCosetIdeal 0 0 1 := by
-    rw [eq_comm, eq_bot_iff, Submodule.waldschmidtCosetIdeal_le_iff]
-    refine ⟨fun L hL ↦ ?_, by simp⟩
-    rw [Submodule.dualAnnihilator_top, Submodule.mem_bot] at hL
-    subst hL
-    simp [AffineMap.toMvPolynomial_eq_sum]
+      (⊤ : Submodule K (Fin (n + 1) → K)).waldschmidtCosetIdeal 0 0 1 :=
+    (Submodule.waldschmidtCosetIdeal_top_zero 0 1).symm
   have hpoly : MvPolynomial.multiWeightHilbertPolynomial
       (waldschmidtWeight (Fin (n + 1))) (⊥ : Ideal (MvPolynomial (Option (Fin (n + 1))) K)) T =
       (Polynomial.preHilbertPoly ℚ (n + 1) 0).comp (Polynomial.C (T 0 : ℚ) * Polynomial.X) *

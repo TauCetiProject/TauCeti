@@ -6,9 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.BooleanCube.Walsh
+public import Mathlib.Analysis.Normed.Lp.PiLp
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
+public import Mathlib.Probability.UniformOn
 import Mathlib.Analysis.MeanInequalities
 import Mathlib.Analysis.MeanInequalitiesPow
+import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
 # `L^p` norms on the Boolean cube
@@ -33,6 +38,10 @@ hypercontractive inequality on the cube is stated.
   `𝔼 x, f x * g x ≤ cubeNorm p f * cubeNorm q g` for conjugate exponents `p` and `q`.
 * `TauCeti.cubeNorm_rpow_le_rpow_mul_rpow`: Lyapunov's inequality, the log-convexity of
   `r ↦ cubeNorm r f ^ r`.
+* `TauCeti.norm_toLp_eq_rpow_mul_cubeNorm`: the unnormalized `ℓᵖ` norm of a vector-valued function
+  on the cube is a power of the number of points times the cube norm of its pointwise norm.
+* `TauCeti.eLpNorm_uniformOn_univ_eq_ofReal_cubeNorm`: the measure-theoretic `Lᵖ` seminorm for the
+  uniform probability measure is the cube norm of the pointwise norm.
 
 ## References
 
@@ -165,5 +174,42 @@ theorem cubeNorm_rpow_le_rpow_mul_rpow {p q θ : ℝ} (hp : 0 ≤ p) (hq : 0 ≤
     rw [← mul_sum, inv_mul_eq_div, ← Fintype.expect_eq_sum_div_card, cubeNorm_rpow]
   rwa [hmean, hmean, hmean, ← rpow_mul (cubeNorm_nonneg _ _), ← rpow_mul (cubeNorm_nonneg _ _),
     mul_comm p θ, mul_comm q (1 - θ)] at h
+
+/-- The `ℓᵖ` norm of a vector-valued function on the cube, for the counting measure, is
+`(2 ^ n) ^ p⁻¹` times the normalized `L^p` norm of its pointwise norm, where `2 ^ n` is the number
+of points. -/
+theorem norm_toLp_eq_rpow_mul_cubeNorm {E : Type*} [SeminormedAddCommGroup E] {p : ℝ}
+    (hp : 0 < p) (f : (ι → ZMod 2) → E) :
+    ‖WithLp.toLp (.ofReal p) f‖ =
+      (Fintype.card (ι → ZMod 2) : ℝ) ^ p⁻¹ * cubeNorm p (fun x ↦ ‖f x‖) := by
+  have hN : (0 : ℝ) < Fintype.card (ι → ZMod 2) := Nat.cast_pos.2 Fintype.card_pos
+  rw [PiLp.norm_eq_sum (by rwa [ENNReal.toReal_ofReal hp.le]), ENNReal.toReal_ofReal hp.le,
+    cubeNorm_def, Fintype.expect_eq_sum_div_card, one_div,
+    ← mul_rpow hN.le (div_nonneg (sum_nonneg fun _ _ ↦ rpow_nonneg (abs_nonneg _) _) hN.le),
+    mul_div_cancel₀ _ hN.ne']
+  simp only [abs_norm]
+
+/-- On the cube, a norm inequality for the `ℓʳ` norms is the same inequality for the normalized
+`Lʳ` norms. -/
+theorem norm_toLp_le_mul_norm_toLp_iff {E : Type*} [SeminormedAddCommGroup E] {r : ℝ} (hr : 0 < r)
+    {C : ℝ} {f g : (ι → ZMod 2) → E} :
+    ‖WithLp.toLp (.ofReal r) f‖ ≤ C * ‖WithLp.toLp (.ofReal r) g‖ ↔
+      cubeNorm r (fun x ↦ ‖f x‖) ≤ C * cubeNorm r (fun x ↦ ‖g x‖) := by
+  have hN : (0 : ℝ) < Fintype.card (ι → ZMod 2) := Nat.cast_pos.2 Fintype.card_pos
+  rw [norm_toLp_eq_rpow_mul_cubeNorm hr, norm_toLp_eq_rpow_mul_cubeNorm hr, mul_left_comm,
+    mul_le_mul_iff_right₀ (Real.rpow_pos_of_pos hN _)]
+
+open MeasureTheory ProbabilityTheory in
+/-- The measure-theoretic `Lᵖ` seminorm of a vector-valued function on the cube, for the uniform
+probability measure, is the cube norm of its pointwise norm. -/
+theorem eLpNorm_uniformOn_univ_eq_ofReal_cubeNorm {E : Type*} [SeminormedAddGroup E]
+    [MeasurableSpace (ι → ZMod 2)] [MeasurableSingletonClass (ι → ZMod 2)] {p : ℝ} (hp : 0 < p)
+    (f : (ι → ZMod 2) → E) :
+    eLpNorm f (.ofReal p) (uniformOn Set.univ) = ENNReal.ofReal (cubeNorm p fun x ↦ ‖f x‖) := by
+  rw [← eLpNorm_norm_of_seminormedAddGroup _ .of_discrete,
+    MemLp.eLpNorm_eq_integral_rpow_norm (by positivity) (by finiteness)
+      MemLp.of_discrete, ENNReal.toReal_ofReal hp.le]
+  simp only [Probability.integral_uniformOn_univ_eq_expect, cubeNorm_def, Real.norm_eq_abs,
+    abs_norm]
 
 end TauCeti

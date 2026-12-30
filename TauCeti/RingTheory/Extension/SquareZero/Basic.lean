@@ -112,6 +112,11 @@ theorem ι_eq_zero_iff (m : M) : E.ι m = 0 ↔ m = 0 :=
 theorem ι_algebraMap_smul (a : A) (m : M) : E.ι (algebraMap A B a • m) = a • E.ι m := by
   rw [Algebra.smul_def, mul_ι, AlgHom.commutes]
 
+/-- `B` as an algebra over the ring of a square-zero extension of `B`, through the projection. This
+is not a global instance. -/
+abbrev algebraRing : Algebra E.Ring B :=
+  E.π.toRingHom.toAlgebra
+
 /-- The kernel of the projection of a square-zero extension is an ideal of square zero. -/
 theorem sq_ker_π : RingHom.ker (E.π : E.Ring →+* B) ^ 2 = ⊥ := by
   rw [pow_two, eq_bot_iff, Ideal.mul_le]

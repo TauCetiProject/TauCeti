@@ -8,7 +8,9 @@ module
 public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.Analysis.Analytic.TaylorSeries
 public import TauCeti.Analysis.Meromorphic.OrderFiltration
+public import TauCeti.Analysis.Meromorphic.Polynomial
 public import TauCeti.Analysis.Meromorphic.PrincipalPart
+import Mathlib.Analysis.Analytic.Polynomial
 import Mathlib.RingTheory.HahnSeries.Valuation
 import TauCeti.Analysis.Calculus.FormalMultilinearSeries
 import TauCeti.RingTheory.LaurentSeries.Basic
@@ -51,6 +53,7 @@ nonnegative coefficients are the Taylor coefficients of the regular part.
   Laurent expansion.
 * `TauCeti.meromorphicGerms.laurentSeries_not_surjective`: not every formal Laurent series is the
   expansion of a meromorphic germ.
+* `TauCeti.meromorphicGerms.laurentSeries_ofPolynomial_zero`: the expansion at `0` of a polynomial.
 * `TauCeti.meromorphicGerms.laurentSeries_evalInvSub`: the expansion of a polynomial in
   `(z - a)⁻¹`.
 * `TauCeti.meromorphicGerms.coeff_laurentSeries_neg`: the negative coefficients are those of the
@@ -212,6 +215,15 @@ theorem laurentSeries_eq {φ : meromorphicGerms 𝕜 a} {N : ℕ} {h : 𝕜 → 
 theorem laurentSeries_mk_of_analyticAt {f : 𝕜 → 𝕜} (hf : AnalyticAt 𝕜 f a) :
     laurentSeries a (mk f hf.meromorphicAt) = ofPowerSeries ℤ 𝕜 (taylorSeries f a) := by
   rw [laurentSeries_eq hf (N := 0) (by simp), Nat.cast_zero, neg_zero, single_zero_one, one_mul]
+
+/-- The Laurent expansion at `0` of the germ of a polynomial is the polynomial itself, with its
+coefficients mapped to `𝕜`. -/
+@[simp]
+theorem laurentSeries_ofPolynomial_zero {k : Type*} [CommSemiring k] [Algebra k 𝕜] (P : k[X]) :
+    laurentSeries (0 : 𝕜) (ofPolynomial k 0 P) =
+      ofPowerSeries ℤ 𝕜 ((P : PowerSeries k).map (algebraMap k 𝕜)) := by
+  rw [ofPolynomial_eq_mk, laurentSeries_mk_of_analyticAt (analyticAt_id.aeval_polynomial P)]
+  exact congrArg _ (taylorSeries_aeval_zero P)
 
 /-- Taking a Laurent coefficient commutes with multiplication by a constant scalar. -/
 @[simp]

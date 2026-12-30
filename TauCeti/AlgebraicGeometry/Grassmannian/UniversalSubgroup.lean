@@ -99,8 +99,7 @@ subscheme `L` of Hopf ideals of the Grassmannian scheme `G(k, H)`, as a group sc
 underlying scheme is the fibre product of `Spec H ⟶ Spec R` and `L ⟶ Spec R`. -/
 @[expose] noncomputable def schemeHopfIdealLocusGrp :
     Grp (Over (schemeHopfIdealLocus R H k).subscheme) :=
-  (Over.pullback ((schemeHopfIdealLocus R H k).subschemeι ≫ toSpec R H k)).mapGrp.obj
-    ((hopfSpec (CommRingCat.of R)).obj (op (CommHopfAlgCat.of R H)))
+  TauCeti.GroupScheme.hopfSpecOver H ((schemeHopfIdealLocus R H k).subschemeι ≫ toSpec R H k)
 
 section Inclusion
 

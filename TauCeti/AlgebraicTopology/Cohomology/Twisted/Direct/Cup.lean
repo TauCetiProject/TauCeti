@@ -64,7 +64,8 @@ its multiplicative structure pairs.
 * `TauCeti.LocalCoefficientSystem.cochainsCupPairing`: the degreewise pairing of cochains.
 * `TauCeti.LocalCoefficientSystem.cupCochain`: the cup product of cochains, with its value
   `TauCeti.LocalCoefficientSystem.cochainComplexEval_cupCochain` on a simplex and its Leibniz rule
-  `TauCeti.LocalCoefficientSystem.d_cupCochain`.
+  `TauCeti.LocalCoefficientSystem.d_cupCochain`. It is the cup product of the pairing of
+  cosimplicial cochains (`TauCeti.LocalCoefficientSystem.eqToHom_cochainComplex_eq_f_cupCochain`).
 * `TauCeti.LocalCoefficientSystem.cup`: the cup product on cohomology, computed on classes of
   cocycles by `TauCeti.LocalCoefficientSystem.cup_homologyπ`.
 * `TauCeti.LocalCoefficientSystem.cup_coefficient_naturality`,
@@ -208,6 +209,17 @@ def cupCochain (p q n : ℕ) (h : p + q = n) :
   (((cochainsCupPairing μ).cupBilin p q n h).compl₁₂ ((eqToHom (cochainComplex_eq L)).f p).hom
     ((eqToHom (cochainComplex_eq K)).f q).hom).compr₂
       ((eqToHom (cochainComplex_eq P).symm).f n).hom
+
+/-- The identification `TauCeti.LocalCoefficientSystem.cochainComplex_eq` of the cochains with the
+alternating coface map complex of the cosimplicial cochains carries the cup product of cochains to
+the cup product of the pairing `TauCeti.LocalCoefficientSystem.cochainsCupPairing`. -/
+lemma eqToHom_cochainComplex_eq_f_cupCochain (p q n : ℕ) (h : p + q = n)
+    (a : (cochainComplex L).X p) (b : (cochainComplex K).X q) :
+    ((eqToHom (cochainComplex_eq P)).f n).hom (cupCochain μ p q n h a b) =
+      (cochainsCupPairing μ).cupBilin p q n h (((eqToHom (cochainComplex_eq L)).f p).hom a)
+        (((eqToHom (cochainComplex_eq K)).f q).hom b) := by
+  simp only [cupCochain, LinearMap.compr₂_apply, LinearMap.compl₁₂_apply]
+  exact eqToHom_cochainComplex_eq_f_symm_apply P n _
 
 /-- **The cup product on a simplex**: the value of `a ⌣ b` on a singular `n`-simplex `σ` pairs the
 value of `a` on the front `p`-face of `σ` with the value of `b` on its back `q`-face, both

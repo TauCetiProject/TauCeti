@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.CompletelyMonotone.FiniteDifference.Basic
 public import TauCeti.Analysis.PositiveDefinite.AddGroup
-import Mathlib.Analysis.InnerProductSpace.GramMatrix
 import TauCeti.Analysis.Bochner.Gaussian.Basic
 import TauCeti.Analysis.Bochner.Gaussian.Measure
 import TauCeti.Analysis.CompletelyMonotone.Bernstein.HausdorffBernsteinWidder
@@ -16,10 +15,10 @@ import TauCeti.Analysis.CompletelyMonotone.Bernstein.Power
 import TauCeti.Analysis.CompletelyMonotone.Laplace.Kernel
 import TauCeti.Analysis.InnerProductSpace.RegularSimplex
 import TauCeti.Analysis.PositiveDefinite.Integral
-import TauCeti.Analysis.PositiveDefinite.Kernel.Kolmogorov
 import TauCeti.Analysis.PositiveDefinite.RealValued
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 import TauCeti.MeasureTheory.Integral.PosSemidef
+import TauCeti.NumericalAnalysis.KernelInterpolation.ConditionallyPositiveDefinite
 
 /-!
 # Schoenberg's theorem on completely monotone functions of the squared norm
@@ -175,26 +174,14 @@ theorem neg_div_le_of_posSemidef_sq_norm {d : ℕ} (hd : 1 ≤ d) {ψ : ℝ → 
   linarith
 
 /-- If `ψ (‖x - y‖²)` is positive semidefinite on `ℝ^{d+1}` and `h ≥ 0`, then the kernel
-`ψ (‖x - y‖²) - ψ (‖x - y‖² + h)` is positive semidefinite on `ℝ^d`: up to the factor `2` it is the
-kernel on `ℝ^{d+1}` at two parallel copies of `ℝ^d` at distance `√h`, with opposite signs. -/
+`ψ (‖x - y‖²) - ψ (‖x - y‖² + h)` is positive semidefinite on `ℝ^d`. This is the case `m = 0`
+of `IsCondPosSemidef.neg_fwdDiff_sq_norm`. -/
 theorem _root_.Matrix.PosSemidef.neg_fwdDiff_sq_norm {d : ℕ} {ψ : ℝ → ℝ}
     (hψ : Matrix.PosSemidef fun x y : EuclideanSpace ℝ (Fin (d + 1)) ↦ ψ (‖x - y‖ ^ 2)) {h : ℝ}
     (hh : 0 ≤ h) :
     Matrix.PosSemidef fun x y : EuclideanSpace ℝ (Fin d) ↦ -fwdDiff h ψ (‖x - y‖ ^ 2) := by
-  let e (a : ℝ) (x : EuclideanSpace ℝ (Fin d)) : EuclideanSpace ℝ (Fin (d + 1)) :=
-    WithLp.toLp 2 (Fin.cons a x)
-  have he (a b : ℝ) (x y : EuclideanSpace ℝ (Fin d)) :
-      ‖e a x - e b y‖ ^ 2 = ‖x - y‖ ^ 2 + (a - b) ^ 2 := by
-    simp [e, EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_succ, add_comm]
-  let v (x : EuclideanSpace ℝ (Fin d)) :=
-    hψ.kolmogorovFeature (e 0 x) - hψ.kolmogorovFeature (e √h x)
-  refine (congrArg Matrix.PosSemidef ?_).mp
-    ((Matrix.posSemidef_gram ℝ v).smul (by norm_num : (0 : ℝ) ≤ 1 / 2))
-  ext x y
-  simp only [Matrix.smul_apply, Matrix.gram_apply, v, inner_sub_left, inner_sub_right,
-    hψ.inner_kolmogorovFeature, he, fwdDiff, sub_self, zero_sub, sub_zero, neg_sq,
-    Real.sq_sqrt hh, smul_eq_mul]
-  ring_nf
+  have h1 := ((isCondPosSemidef_zero_iff fun x y ↦ by rw [norm_sub_rev]).2 hψ).mono zero_le_one
+  exact (isCondPosSemidef_zero_iff fun x y ↦ by rw [norm_sub_rev]).1 (h1.neg_fwdDiff_sq_norm hh)
 
 /-- **Schoenberg's theorem, necessity.** If `ψ (‖x - y‖²)` is positive semidefinite on `ℝ^d` for
 every `d`, then `ψ` is completely monotone on `[0, ∞)` in the finite-difference sense. No

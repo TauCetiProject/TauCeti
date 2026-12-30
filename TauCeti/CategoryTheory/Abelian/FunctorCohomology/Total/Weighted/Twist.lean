@@ -120,8 +120,12 @@ theorem totalExtComparison_twist_eq_of_weightedExtComparison_eq
     (T_D : D ⥤ D) (γ_G : T_D ⋙ G ⟶ G) (τ_M : M ⟶ T_D ⋙ M)
     (T' : C' ⥤ C') (γ_S : T' ⋙ S ⟶ S) (τ_N' : N' ⟶ T' ⋙ N')
     (e : ψ ⋙ T_D ⟶ T' ⋙ ψ)
-    (hγ : whiskerRight e G ≫ T'.whiskerLeft γ ≫ γ_S = ψ.whiskerLeft γ_G ≫ γ)
-    (hδ : δ ≫ ψ.whiskerLeft τ_M ≫ whiskerRight e M = τ_N' ≫ T'.whiskerLeft δ)
+    -- `hγ` and `hδ` are stated on components, so that using them does not compare the functors
+    -- `ψ ⋙ T_D ⋙ M` and `(ψ ⋙ T_D) ⋙ M`, which is slow
+    (hγ : ∀ c, G.map (e.app c) ≫ γ.app (T'.obj c) ≫ γ_S.app c =
+      γ_G.app (ψ.obj c) ≫ γ.app c)
+    (hδ : ∀ c, δ.app c ≫ τ_M.app (ψ.obj c) ≫ M.map (e.app c) =
+      τ_N'.app c ≫ δ.app (T'.obj c))
     (σ : φ ⟶ T' ⋙ φ) (tw_F' : F' ⟶ T' ⋙ F') {s_F' m_F' : F' ⟶ F'} {t_S m_S : S ⟶ S}
     (hβ : whiskerRight σ F ≫ T'.whiskerLeft β = β ≫ (s_F' ≫ tw_F'))
     (hα : τ_N' ≫ T'.whiskerLeft α = α ≫ whiskerRight σ N)
@@ -138,7 +142,8 @@ theorem totalExtComparison_twist_eq_of_weightedExtComparison_eq
     totalExtComparison ψ γ δ (totalExtComparison T_D γ_G τ_M ξ) =
       TotalExt.comp (TotalExt.comp (totalExtComparison ψ γ δ ξ) (TotalExt.mk₀ t_S))
         ((TotalExt.mk₀ m_S) ^ h) := by
-  rw [totalExtComparison_comm_of_natTrans ψ γ δ T_D γ_G τ_M T' γ_S τ_N' e hγ hδ ξ, ← hξ,
+  rw [totalExtComparison_comm_of_natTrans ψ γ δ T_D γ_G τ_M T' γ_S τ_N' e
+      (NatTrans.ext (funext hγ)) (NatTrans.ext (funext hδ)) ξ, ← hξ,
     totalExtComparison_weightedExtComparison_twist φ β κ π α T' γ_S τ_N' σ tw_F' hβ hα hκ_tw
       hsκ hmκ hsπ hmπ x]
 
@@ -152,8 +157,10 @@ theorem totalExtComparison_twist_eq_comp_pow_of_weightedExtComparison_eq
     (T_D : D ⥤ D) (γ_G : T_D ⋙ G ⟶ G) (τ_M : M ⟶ T_D ⋙ M)
     (T' : C' ⥤ C') (γ_S : T' ⋙ S ⟶ S) (τ_N' : N' ⟶ T' ⋙ N')
     (e : ψ ⋙ T_D ⟶ T' ⋙ ψ)
-    (hγ : whiskerRight e G ≫ T'.whiskerLeft γ ≫ γ_S = ψ.whiskerLeft γ_G ≫ γ)
-    (hδ : δ ≫ ψ.whiskerLeft τ_M ≫ whiskerRight e M = τ_N' ≫ T'.whiskerLeft δ)
+    (hγ : ∀ c, G.map (e.app c) ≫ γ.app (T'.obj c) ≫ γ_S.app c =
+      γ_G.app (ψ.obj c) ≫ γ.app c)
+    (hδ : ∀ c, δ.app c ≫ τ_M.app (ψ.obj c) ≫ M.map (e.app c) =
+      τ_N'.app c ≫ δ.app (T'.obj c))
     (σ : φ ⟶ T' ⋙ φ) (tw_F' : F' ⟶ T' ⋙ F') {s_F' m_F' : F' ⟶ F'} {m_G : G ⟶ G} {m_S : S ⟶ S}
     (hβ : whiskerRight σ F ≫ T'.whiskerLeft β = β ≫ (s_F' ≫ tw_F'))
     (hα : τ_N' ≫ T'.whiskerLeft α = α ≫ whiskerRight σ N)

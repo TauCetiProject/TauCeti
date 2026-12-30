@@ -37,6 +37,8 @@ arbitrary `I`-power torsion module is the increasing union of its submodules kil
 
 ## Main results
 
+* `TauCeti.DerivedDeRham.IsCompletelyFlatModule.isZero_Tor_of_isTorsionBySet`: the higher
+  `Tor_n^A(N, M)` vanish for `M` completely flat and `N` killed by `I`.
 * `TauCeti.DerivedDeRham.isCompletelyFlatModule_iff_forall_isTorsionBySet`: the criterion by modules
   killed by `I`.
 * `TauCeti.DerivedDeRham.isCompletelyFlatModule_iff_forall_primaryComponent_eq_top`: the criterion
@@ -106,6 +108,15 @@ private lemma isZero_Tor_succ_of_isTorsionBySet_pow (h : IsCompletelyFlatModule 
   have := hN.isScalarTower (S := A)
   exact isZero_Tor_succ_of_module_quotient h n N
 
+/-- If `M` is `I`-completely flat and `N` is killed by `I`, then `Tor_n^A(N, M) = 0` for every
+`n > 0`. Here `N` is the first argument of `Tor`; for `Tor_n^A(M, N)`, see
+`TauCeti.DerivedDeRham.isCompletelyFlatModule_iff_forall_isTorsionBySet`. -/
+theorem IsCompletelyFlatModule.isZero_Tor_of_isTorsionBySet
+    (h : IsCompletelyFlatModule A I M) {N : ModuleCat.{u} A} (hN : Module.IsTorsionBySet A N I)
+    {n : ℕ} (hn : 0 < n) : IsZero (((Tor (ModuleCat.{u} A) n).obj N).obj M) := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
+  exact isZero_Tor_succ_of_isTorsionBySet_pow h n 1 N (by rwa [pow_one])
+
 /-- The higher `Tor` of a completely flat module with an `I`-power torsion module vanish. -/
 theorem IsCompletelyFlatModule.isZero_Tor_of_primaryComponent_eq_top
     (h : IsCompletelyFlatModule A I M) {N : ModuleCat.{u} A} (hN : I.primaryComponent N = ⊤)
@@ -130,14 +141,12 @@ when `Tor_n^A(M, N) = 0` for every `n > 0` and every `A`-module `N` killed by `I
 theorem isCompletelyFlatModule_iff_forall_isTorsionBySet :
     IsCompletelyFlatModule A I M ↔ ∀ N : ModuleCat.{u} A, Module.IsTorsionBySet A N I →
       ∀ n : ℕ, 0 < n → IsZero (((Tor (ModuleCat.{u} A) n).obj M).obj N) := by
-  refine ⟨fun h N hN n hn ↦ ?_, fun h ↦ isCompletelyFlatModule_iff.2
+  exact ⟨fun h N hN n hn ↦ (h.isZero_Tor_of_isTorsionBySet hN hn).of_iso
+      (((torSwapIso A n).app M).app N), fun h ↦ isCompletelyFlatModule_iff.2
     ⟨h _ (I.isTorsionBySet_of_isScalarTower (A ⧸ I)),
       ModuleCat.flat_baseChange_of_forall_isZero_Tor_one M fun J ↦
         (h _ (I.isTorsionBySet_of_isScalarTower ((A ⧸ I) ⧸ J)) 1 one_pos).of_iso
           (((torSwapIso A 1).app _).app M)⟩⟩
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
-  exact (isZero_Tor_succ_of_isTorsionBySet_pow h n 1 N (by rwa [pow_one])).of_iso
-    (((torSwapIso A (n + 1)).app M).app N)
 
 /-- **Complete flatness by `I`-power torsion modules.** An `A`-module `M` is `I`-completely flat
 exactly when `Tor_n^A(M, N) = 0` for every `n > 0` and every `I`-power torsion `A`-module `N`, that
