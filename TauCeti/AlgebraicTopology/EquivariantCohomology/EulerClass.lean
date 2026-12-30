@@ -12,6 +12,7 @@ public import TauCeti.Topology.VectorBundle.Orientation.Complex.EulerClass
 import TauCeti.Algebra.Module.NatInt
 import TauCeti.AlgebraicTopology.Cellular.ComplexProjective.Cohomology.HopfLine
 import TauCeti.AlgebraicTopology.Cohomology.LerayHirsch.Regular
+import TauCeti.Analysis.Normed.Module.FiniteDimension.ContinuousSMul
 import TauCeti.RepresentationTheory.Compact.Commutative
 import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Torus.EulerClass
 import TauCeti.Topology.VectorBundle.Orientation.Complex.FiberwiseEquiv
@@ -31,30 +32,31 @@ This file proves that the Euler class of `E` is not a zero divisor when `V` has 
 vector: if the integral cohomology of the path-connected space `Y` is torsion-free in degrees at
 most `m`, and `E` has rank `r + 1`, then cup product with the Euler class of `E` is injective on
 `Hᵐ(Y × CPᴺ; ℤ)` as long as `2 (r + 1) + m ≤ 2 N`
-(`injective_singularCup_complexEulerClass_of_eq_zero_of_forall_smul_eq`, in the namespace
+(`injective_singularCup_complexEulerClass_of_eq_zero_of_forall_apply_eq`, in the namespace
 `TauCeti.ComplexProjectiveSpace`). For fixed `m` this covers all large `N`. When `E` is the `N`-th
 finite Borel construction of the negative normal bundle of a critical manifold `Y` of an invariant
 Morse–Bott function, this is the input from which Atiyah and Bott deduce that the equivariant
 Morse–Bott sequence of the function splits into short exact sequences.
 
-In the statement the circle is a compact commutative group `G`, and the Hopf bundle is a principal
-`G`-bundle `P → CPᴺ` for which distinct characters of `G` have distinct first Chern classes. The
-Hopf bundle has this property for `1 ≤ N` (`characterFirstChernClass_hopf_injective`). This does not
-extend the result to other groups: the characters of `G` then embed in `H²(CPᴺ; ℤ)`, which is
-cyclic, so a compact commutative Hausdorff group `G` with a nontrivial character is a circle. The
-group is a variable because Mathlib's `Circle` already acts on every complex vector space, by scalar
-multiplication, and the action of the representation `V` is a different one. For the Hopf bundle
-itself, `injective_singularCup_complexEulerClass_of_eq_zero_of_forall_apply_eq` takes the
-representation as a homomorphism `ρ` out of `Circle` and the bundle on the slice as an equivariant
-family of isomorphisms over the sphere `S²ᴺ⁺¹`, so that no second action of `Circle` on `V` is
-needed. When a weight basis of `V` is given, `P` may be a principal bundle for any topological group
+In this statement the representation is a homomorphism `ρ` out of `Circle`, and the bundle on the
+slice is an equivariant family of isomorphisms over the sphere `S²ᴺ⁺¹`: Mathlib's `Circle` already
+acts on every complex vector space, by scalar multiplication, and the action through `ρ` is a
+different one.
+
+The result is deduced from one for a principal bundle `P` over `CPᴺ` for any compact commutative
+group `G`, for instance a torus, and a representation `V` of `G`. The hypothesis is then that every
+character of `G` occurring in `V` has a line over `CPᴺ` with nonzero first Chern class
+(`injective_singularCup_complexEulerClass_of_characterFirstChernClass_ne_zero`). For the Hopf bundle
+and `1 ≤ N` this says that `V` has no nonzero fixed vector, since a character of the circle is
+determined by its first Chern class (`characterFirstChernClass_hopf_injective`). When a weight basis
+of `V` is given, `P` may be a principal bundle for any topological group
 (`injective_singularCup_complexEulerClass_of_isSMulRegular`).
 
 **The proof.** The representation `V` has a basis of weight vectors, so the Euler class of the
 bundle associated with it is the product of the first Chern classes of the characters
 (`uliftIntegralCohomologyEquiv_complexEulerClass_associatedBundle`). Each of these is a multiple
-`aⱼ c` of the first Chern class `c` of the Hopf line, and `aⱼ ≠ 0` since the character is not
-trivial. Hence the Euler class of `E` restricts on the slice to `(∏ⱼ aⱼ) cʳ⁺¹`, and the criterion
+`aⱼ c` of the first Chern class `c` of the Hopf line, and `aⱼ ≠ 0` by hypothesis. Hence the Euler
+class of `E` restricts on the slice to `(∏ⱼ aⱼ) cʳ⁺¹`, and the criterion
 `TopCat.injective_singularCup_tensorObj_complexProjectiveSpace` applies.
 
 ## Main results
@@ -63,11 +65,12 @@ All in the namespace `TauCeti.ComplexProjectiveSpace`.
 
 * `injective_singularCup_complexEulerClass_of_isSMulRegular`: the Euler class of `E` is not a zero
   divisor if the product of the weights acts injectively on the cohomology of `Y`.
-* `injective_singularCup_complexEulerClass_of_eq_zero_of_forall_smul_eq`: the Euler class of `E` is
-  not a zero divisor if the representation has no nonzero fixed vector and the cohomology of `Y` is
-  torsion-free.
-* `injective_singularCup_complexEulerClass_of_eq_zero_of_forall_apply_eq`: the same for the Hopf
-  bundle, with the representation given as a homomorphism from `Circle`.
+* `injective_singularCup_complexEulerClass_of_characterFirstChernClass_ne_zero`: the Euler class of
+  `E` is not a zero divisor if the characters occurring in the representation have nonzero first
+  Chern classes and the cohomology of `Y` is torsion-free.
+* `injective_singularCup_complexEulerClass_of_eq_zero_of_forall_apply_eq`: for the Hopf bundle and a
+  representation of `Circle`, the Euler class of `E` is not a zero divisor if the representation has
+  no nonzero fixed vector and the cohomology of `Y` is torsion-free.
 
 ## References
 
@@ -159,31 +162,28 @@ theorem injective_singularCup_complexEulerClass_of_isSMulRegular (hF : finrank �
 
 end Weights
 
-section FixedVectors
+section NonzeroWeights
 
 variable {G : Type} [CommGroup G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
   {P : ComplexProjectiveSpace N → Type} [TopologicalSpace (TotalSpace G P)]
   [∀ x, TopologicalSpace (P x)] [FiberBundle G P] [∀ x, MulAction Gᵐᵒᵖ (P x)] [PrincipalBundle G P]
   [DistribMulAction G V] [SMulCommClass G ℂ V] [ContinuousSMul G V]
 
-/-- **The Euler class of a bundle without fixed vectors is not a zero divisor.** Let `P` be a
-principal bundle over `CPᴺ` for the circle `G`, such that distinct characters of `G` have lines with
-distinct first Chern classes: for instance the Hopf bundle, for `1 ≤ N`
-(`TauCeti.ComplexProjectiveSpace.characterFirstChernClass_hopf_injective`). Let `V` be a complex
-representation of `G` without nonzero fixed vectors, and let `E` be a complex vector bundle of rank
-`r + 1` over `Y × CPᴺ`, for `Y` path connected, whose restriction to a slice `{y} × CPᴺ` is
-isomorphic to `P ×_G V`. If `H^q(Y; ℤ)` is torsion-free for every `q ≤ m`, then `z ↦ e(E) ⌣ z` is
-injective on `Hᵐ(Y × CPᴺ; ℤ)` as long as `2 r + 2 + m ≤ 2 N`.
+/-- **An Euler class with nonzero weights is not a zero divisor.** Let `P` be a principal bundle
+over `CPᴺ` for a compact commutative group `G`, and let `V` be a complex representation of `G` such
+that every character `χ` of `G` with a nonzero weight vector in `V` has a line `P ×_χ ℂ` with
+nonzero first Chern class. Let `E` be a complex vector bundle of rank `r + 1` over `Y × CPᴺ`, for
+`Y` path connected, whose restriction to a slice `{y} × CPᴺ` is isomorphic to `P ×_G V`. If
+`H^q(Y; ℤ)` is torsion-free for every `q ≤ m`, then `z ↦ e(E) ⌣ z` is injective on `Hᵐ(Y × CPᴺ; ℤ)`
+as long as `2 r + 2 + m ≤ 2 N`.
 
-The group `G` is a compact commutative group rather than Mathlib's `Circle`, since `Circle` already
-acts on `V` by scalar multiplication. For the Hopf bundle, use
-`injective_singularCup_complexEulerClass_of_eq_zero_of_forall_apply_eq`, which takes the
-representation as a homomorphism. The hypothesis `hP` on the first Chern classes holds for no
-compact commutative Hausdorff group other than the circle and the trivial group. -/
-theorem injective_singularCup_complexEulerClass_of_eq_zero_of_forall_smul_eq
+For the Hopf bundle, use `injective_singularCup_complexEulerClass_of_eq_zero_of_forall_apply_eq`,
+which takes a representation of `Circle` without nonzero fixed vectors as a homomorphism, since
+`Circle` already acts on `V` by scalar multiplication. -/
+theorem injective_singularCup_complexEulerClass_of_characterFirstChernClass_ne_zero
     (hF : finrank ℂ F = r + 1)
-    (hP : Function.Injective (PrincipalBundle.characterFirstChernClass P : (G →ₜ* Circle) → _))
-    (hfix : ∀ v : V, (∀ g : G, g • v = v) → v = 0)
+    (hP : ∀ (χ : G →ₜ* Circle) (v : V), v ≠ 0 → (∀ g : G, g • v = (χ g : ℂ) • v) →
+      PrincipalBundle.characterFirstChernClass P χ ≠ 0)
     (y : Y) (φ : ∀ x, AssociatedBundle G P V x ≃L[ℂ] E (y, x))
     (hφ : Continuous fun v : TotalSpace V (AssociatedBundle G P V) ↦
       TotalSpace.mk' F (y, v.proj) (φ v.proj v.snd))
@@ -214,15 +214,11 @@ theorem injective_singularCup_complexEulerClass_of_eq_zero_of_forall_smul_eq
   · rw [Basis.reindex_apply]
     exact hχ g _
   · have := hY q hq
-    have h0 : ∏ j, a (finCongr hV.symm j) ≠ 0 := Finset.prod_ne_zero_iff.2 fun j _ h0 ↦ by
-      -- A weight zero would give the character `1`, hence a nonzero fixed vector.
-      have h1 : χ (finCongr hV.symm j) = 1 := hP
-        (((ha _).trans (by rw [h0, zero_smul])).trans
-          (PrincipalBundle.characterFirstChernClass_one P).symm)
-      exact b.ne_zero _ (hfix _ fun g ↦ (hχ g _).trans (by rw [h1]; simp))
+    have h0 : ∏ j, a (finCongr hV.symm j) ≠ 0 := Finset.prod_ne_zero_iff.2 fun j _ h0 ↦
+      hP _ _ (b.ne_zero _) (fun g ↦ hχ g _) ((ha _).trans (by rw [h0, zero_smul]))
     exact (isSMulRegular_int_iff_zsmul _ _).1 (IsRegular.of_ne_zero h0).isSMulRegular
 
-end FixedVectors
+end NonzeroWeights
 
 section Hopf
 
@@ -270,9 +266,14 @@ theorem injective_singularCup_complexEulerClass_of_eq_zero_of_forall_apply_eq
   let _ : SMul Circle V := act.toSMul
   have hact (z : Circle) (v : V) : z • v = ρ z v := MulAction.compHom_smul_def _ z v
   have hcomm : SMulCommClass Circle ℂ V := ⟨fun z c v ↦ by rw [hact, hact, map_smul]⟩
-  have hsmul : ContinuousSMul Circle V := by
-    have hcl : Continuous fun z ↦ (ρ z).toContinuousLinearMap := continuous_clm_apply.2 hρ
-    exact ⟨((hcl.comp continuous_fst).clm_apply continuous_snd).congr fun p ↦ (hact p.1 p.2).symm⟩
+  have hsmul : ContinuousSMul Circle V :=
+    continuousSMul_of_continuous_smul_apply ℂ fun v ↦ (hρ v).congr fun z ↦ (hact z v).symm
+  -- A character with first Chern class zero is trivial, so its weight vectors are fixed.
+  have hP (χ : Circle →ₜ* Circle) (v : V) (hv : v ≠ 0) (hχ : ∀ z : Circle, z • v = (χ z : ℂ) • v) :
+      PrincipalBundle.characterFirstChernClass (MapFiber (mk N)) χ ≠ 0 := fun h0 ↦ by
+    have h1 : χ = 1 := characterFirstChernClass_hopf_injective (by omega)
+      (h0.trans (PrincipalBundle.characterFirstChernClass_one _).symm)
+    exact hv (hfix v fun z ↦ (hact z v).symm.trans ((hχ z).trans (by rw [h1]; simp)))
   -- The family `Φ`, indexed by the points of the fibres of the Hopf bundle.
   let Ψ (b : ComplexProjectiveSpace N) (p : MapFiber (mk N) b) : V ≃L[ℂ] E (y, b) :=
     p.property ▸ Φ p.val
@@ -284,9 +285,7 @@ theorem injective_singularCup_complexEulerClass_of_eq_zero_of_forall_apply_eq
       Ψ b (op z • p) v = Ψ b p (z • v) :=
     TotalSpace.mk_injective (y, b) <| (hΨ b _ v).trans <| Eq.trans
       (by rw [MapFiber.coe_smul, hopfRightAction_op_smul, hact]; exact hΦ z p.val v) (hΨ b p _).symm
-  exact injective_singularCup_complexEulerClass_of_eq_zero_of_forall_smul_eq hF
-    (characterFirstChernClass_hopf_injective (by omega))
-    (fun v hv ↦ hfix v fun z ↦ (hact z v).symm.trans (hv z)) y
+  exact injective_singularCup_complexEulerClass_of_characterFirstChernClass_ne_zero hF hP y
     (fun b ↦ AssociatedBundle.descendContinuousLinearEquiv ℂ Circle (MapFiber (mk N)) (Ψ b))
     (AssociatedBundle.continuous_descendContinuousLinearEquiv (f := fun b ↦ (y, b)) hΨeq
       ((hcont.comp (((MapFiber.totalSpaceHomeomorph Circle (mk N)).continuous.comp
