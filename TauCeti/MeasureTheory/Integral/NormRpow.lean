@@ -15,7 +15,6 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Group.Measure
-import TauCeti.MeasureTheory.Integral.Lebesgue.Semicontinuity
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -120,8 +119,6 @@ at most `|x - Re e| ^ s`.
 * `TauCeti.setLAverage_ball_enorm_sub_rpow_lt_top`,
   `TauCeti.setLAverage_ball_enorm_sub_rpow_eq_top`: the average over a ball about the pole is
   finite for `s > -d` and infinite for `s ≤ -d`.
-* `MeasureTheory.Measure.lintegral_enorm_rpow_mul_ofReal_norm_rpow_eq_top`: in dimension `d ≥ 1`,
-  `∫ ‖u‖ ^ p ‖x‖ ^ s = ∞` for `s ≤ -d` when `u` is continuous at the origin and `u 0 ≠ 0`.
 * `TauCeti.integral_norm_sub_rpow_one_sub_finrank_le`: the translated-ball bound, for `s = 1 - d`.
 * `TauCeti.memLp_div_pow_compl_closedBall_iff` and
   `TauCeti.memLp_div_sub_pow_compl_closedBall_iff`: `a / (z - c) ^ m` is in `Lᵖ` off a disc
@@ -969,22 +966,6 @@ theorem setLIntegral_enorm_sub_rpow_eq_top_of_mem_interior [Nontrivial E] {s : �
       (ae_of_all _ fun _ => Real.rpow_nonneg (norm_nonneg _) _)).1 hball_ne
   exact (((integrableOn_norm_sub_rpow_ball_iff_integrableOn_norm_rpow_ball x).trans
     (integrableOn_norm_rpow_ball_iff hr)).1 hint).not_ge hs
-
-/-- **Divergence against a nonintegrable norm power.** On a space of dimension `d ≥ 1`, if `u` is
-continuous at the origin with `u 0 ≠ 0` and `a ≤ -d`, then `∫ ‖u‖ ^ p ‖x‖ ^ a = ∞`. -/
-theorem _root_.MeasureTheory.Measure.lintegral_enorm_rpow_mul_ofReal_norm_rpow_eq_top
-    [Nontrivial E] {F : Type*} [NormedAddGroup F] (μ : Measure E) [μ.IsAddHaarMeasure] (p : ℝ)
-    {a : ℝ} (ha : a ≤ -(Module.finrank ℝ E : ℝ)) {u : E → F} (hu : ContinuousAt u 0)
-    (h0 : u 0 ≠ 0) : ∫⁻ x, ‖u x‖ₑ ^ p * ENNReal.ofReal (‖x‖ ^ a) ∂μ = ∞ := by
-  simp_rw [mul_comm (‖u _‖ₑ ^ p)]
-  refine LowerSemicontinuousAt.lintegral_mul_eq_top (b := (0 : E))
-    (ENNReal.continuous_rpow_const.continuousAt.comp hu.eNorm).lowerSemicontinuousAt
-    (ENNReal.rpow_pos (eNorm_pos.2 h0) eNorm_ne_top).ne' fun S hS ↦ ?_
-  rw [← setLIntegral_enorm_sub_rpow_eq_top_of_mem_interior (mu := μ) ha
-    (mem_interior_iff_mem_nhds.2 hS)]
-  refine lintegral_congr_ae (ae_restrict_of_ae ?_)
-  filter_upwards [μ.ae_ne 0] with x hx
-  rw [zero_sub, eNorm_neg, ← ofReal_norm, ENNReal.ofReal_rpow_of_pos (norm_pos_iff.2 hx)]
 
 /-- If `-dim E < s`, the average of `y ↦ ‖x - y‖ₑ ^ s` over a ball about `x` is finite. -/
 theorem setLAverage_ball_enorm_sub_rpow_lt_top {s : ℝ} (hs : -(Module.finrank ℝ E : ℝ) < s)

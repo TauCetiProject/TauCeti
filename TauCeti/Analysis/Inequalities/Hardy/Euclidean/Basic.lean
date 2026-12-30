@@ -14,7 +14,7 @@ import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Integral.Hardy
 import TauCeti.MeasureTheory.Integral.Lebesgue.Rpow.RayBound
 import TauCeti.MeasureTheory.Integral.Lebesgue.Rpow.WeightedEqZero
-import TauCeti.MeasureTheory.Integral.NormRpow
+import TauCeti.MeasureTheory.Integral.NormRpow.Divergence
 
 /-!
 # Hardy's inequality with power weights in a finite-dimensional space
@@ -45,7 +45,7 @@ integral diverges whenever the function is continuous and nonzero at the origin.
 * `TauCeti.lintegral_inv_enorm_sq_mul_sq_eq_top`: `∫ |x|⁻² ζ² = ∞` in dimension at most two
   when `ζ` is continuous at the origin and `ζ(0) ≠ 0`. More generally, for `n ≥ 1` the left side
   `∫ ‖u‖^p ‖x‖^(s - p)` is infinite when `p ≥ n + s`, `u` is continuous at the origin and
-  `u 0 ≠ 0`, by `MeasureTheory.Measure.lintegral_enorm_rpow_mul_ofReal_norm_rpow_eq_top`.
+  `u 0 ≠ 0`, by `MeasureTheory.Measure.lintegral_enorm_rpow_mul_ofReal_norm_sub_rpow_eq_top`.
 
 ## Method
 
@@ -295,14 +295,14 @@ theorem lintegral_inv_enorm_sq_mul_sq_eq_top (μ : Measure E) [μ.IsAddHaarMeasu
     ∫⁻ x, ‖x‖ₑ⁻¹ ^ 2 * ENNReal.ofReal (ζ x ^ 2) ∂μ = ∞ := by
   by_cases hE : Nontrivial E
   · have ha : (-2 : ℝ) ≤ -(finrank ℝ E : ℝ) := neg_le_neg (by exact_mod_cast hn)
-    refine top_unique ((μ.lintegral_enorm_rpow_mul_ofReal_norm_rpow_eq_top 2 ha hζ h0).ge.trans
+    refine top_unique ((μ.lintegral_enorm_rpow_mul_ofReal_norm_sub_rpow_eq_top 2 ha hζ h0).ge.trans
       (lintegral_mono fun x ↦ ?_))
     have hx : ENNReal.ofReal (‖x‖ ^ (-2 : ℝ)) ≤ ‖x‖ₑ⁻¹ ^ 2 := by
       simpa [ENNReal.rpow_neg, ENNReal.inv_pow] using
         ENNReal.ofReal_rpow_le (p := -2) (norm_nonneg x)
     have hζx : ‖ζ x‖ₑ ^ (2 : ℝ) = ENNReal.ofReal (ζ x ^ 2) := by
       simp [← ofReal_norm, ← ENNReal.ofReal_pow]
-    rw [hζx, mul_comm]
+    rw [hζx, sub_zero, mul_comm]
     gcongr
   · have : Subsingleton E := not_nontrivial_iff_subsingleton.mp hE
     have hpos : 0 < ENNReal.ofReal (ζ 0 ^ 2) := ENNReal.ofReal_pos.mpr (sq_pos_of_ne_zero h0)

@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
-import TauCeti.Analysis.Calculus.SegmentIncrement
+import TauCeti.Analysis.Calculus.SegmentIncrement.Monotone
 import TauCeti.Analysis.Inequalities.Hardy.Reverse
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.Topology.Algebra.Module.FiniteDimension.ZeroAtInfty

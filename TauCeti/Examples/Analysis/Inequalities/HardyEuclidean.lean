@@ -8,12 +8,12 @@ module
 public import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.Deriv.PositivePart
-import TauCeti.Analysis.Inequalities.Hardy.Euclidean.Basic
 import TauCeti.Analysis.Inequalities.Hardy.Euclidean.Equality
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Integral.HaarToSphere.FinThree
 import TauCeti.MeasureTheory.Integral.Lebesgue.Rpow.RayBound
 import TauCeti.MeasureTheory.Integral.NormRpow
+import TauCeti.MeasureTheory.Integral.NormRpow.Divergence
 
 /-!
 # Hardy's inequality with power weights: its hypotheses, and an explicit function
@@ -84,9 +84,9 @@ example [Nontrivial E] {p s : ℝ} (hp : 0 < p) (hps : finrank ℝ E + s < p) :
   let u : ContDiffBump (0 : E) := ⟨1, 2, one_pos, one_lt_two⟩
   have hu : ContDiff ℝ ∞ u := u.contDiff
   refine ⟨u, hu, u.hasCompactSupport, ?_, ?_⟩
-  · refine μ.lintegral_enorm_rpow_mul_ofReal_norm_rpow_eq_top p
-      (by linarith : s - p ≤ -(finrank ℝ E : ℝ)) hu.continuous.continuousAt ?_
-    simp [u.eventuallyEq_one.eq_of_nhds]
+  · simpa only [sub_zero] using μ.lintegral_enorm_rpow_mul_ofReal_norm_sub_rpow_eq_top p
+      (by linarith : s - p ≤ -(finrank ℝ E : ℝ)) (hu.continuous.continuousAt (x := 0))
+      (by simp [u.eventuallyEq_one.eq_of_nhds])
   · have hu' : Continuous (fderiv ℝ u) := hu.continuous_fderiv (by simp)
     have h0 : (0 : E) ∉ tsupport (fderiv ℝ u) := by
       rw [notMem_tsupport_iff_eventuallyEq]
@@ -153,6 +153,10 @@ def cap (x : E) : ℝ := max (1 - ‖x‖ ^ 2) 0 ^ 3
 
 theorem cap_def (x : E) : cap x = max (1 - ‖x‖ ^ 2) 0 ^ 3 := (rfl)
 
+private theorem cap_eq_comp :
+    (cap : E → ℝ) = (fun y : ℝ ↦ max y 0 ^ 3) ∘ fun x ↦ 1 - ‖x‖ ^ 2 :=
+  funext cap_def
+
 @[simp]
 theorem cap_zero : cap (0 : E) = 1 := by simp [cap_def]
 
@@ -170,17 +174,17 @@ theorem hasCompactSupport_cap [ProperSpace E] : HasCompactSupport (cap : E → �
 
 variable [InnerProductSpace ℝ E]
 
-theorem contDiff_cap : ContDiff ℝ 2 (cap : E → ℝ) :=
-  (contDiff_max_zero_pow (m := 2) (n := 3) (by norm_num)).comp
+theorem contDiff_cap : ContDiff ℝ 2 (cap : E → ℝ) := by
+  rw [cap_eq_comp]
+  exact (contDiff_max_zero_pow (m := 2) (n := 3) (by norm_num)).comp
     (contDiff_const.sub (contDiff_id.norm_sq ℝ))
 
 theorem norm_fderiv_cap (x : E) :
     ‖fderiv ℝ cap x‖ = 6 * ‖x‖ * max (1 - ‖x‖ ^ 2) 0 ^ 2 := by
   have h := (hasDerivAt_max_zero_pow (n := 3) (by norm_num) (1 - ‖x‖ ^ 2)).comp_hasFDerivAt x
     ((hasStrictFDerivAt_norm_sq x).hasFDerivAt.const_sub 1)
-  have h' : HasFDerivAt cap _ x := h
-  rw [h'.fderiv, norm_smul, norm_neg, two_nsmul, ← two_smul ℝ, norm_smul, innerSL_apply_norm,
-    Real.norm_of_nonneg (by positivity)]
+  rw [cap_eq_comp, h.fderiv, norm_smul, norm_neg, two_nsmul, ← two_smul ℝ, norm_smul,
+    innerSL_apply_norm, Real.norm_of_nonneg (by positivity)]
   norm_num
   ring
 
@@ -222,7 +226,7 @@ theorem lintegral_cap_sq_div_norm_sq :
     norm_num
   have h := lintegral_fun_norm_fin_three_of_forall_lt_eq_zero
     (g := fun r ↦ ‖max (1 - r ^ 2) 0 ^ 3‖ₑ ^ (2 : ℝ) * ENNReal.ofReal (r ^ ((0 : ℝ) - 2)))
-    (q := fun r ↦ (1 - r ^ 2) ^ 6) (by fun_prop) zero_le_one (fun r hr ↦ ?_)
+    (q := fun r ↦ (1 - r ^ 2) ^ 6) zero_le_one (fun r hr ↦ ?_)
     (Continuous.intervalIntegrable (by fun_prop) _ _) (fun r _ ↦ by positivity) (fun r hr ↦ ?_)
   · simp only [cap_def]
     rw [h, hI]
@@ -249,7 +253,7 @@ theorem lintegral_norm_fderiv_cap_sq :
     norm_num
   have h := lintegral_fun_norm_fin_three_of_forall_lt_eq_zero
     (g := fun r ↦ ENNReal.ofReal (6 * r * max (1 - r ^ 2) 0 ^ 2) ^ 2)
-    (q := fun r ↦ 36 * r ^ 4 * (1 - r ^ 2) ^ 4) (by fun_prop) zero_le_one (fun r hr ↦ ?_)
+    (q := fun r ↦ 36 * r ^ 4 * (1 - r ^ 2) ^ 4) zero_le_one (fun r hr ↦ ?_)
     (Continuous.intervalIntegrable (by fun_prop) _ _) (fun r _ ↦ by positivity) (fun r hr ↦ ?_)
   · simp only [Real.rpow_zero, ENNReal.ofReal_one, mul_one, ENNReal.rpow_two, ← ofReal_norm,
       norm_fderiv_cap]
@@ -288,7 +292,7 @@ theorem lintegral_cap_div_norm :
     norm_num
   have h := lintegral_fun_norm_fin_three_of_forall_lt_eq_zero
     (g := fun r ↦ ‖max (1 - r ^ 2) 0 ^ 3‖ₑ * ENNReal.ofReal (r ^ ((0 : ℝ) - 1)))
-    (q := fun r ↦ r * (1 - r ^ 2) ^ 3) (by fun_prop) zero_le_one (fun r hr ↦ ?_)
+    (q := fun r ↦ r * (1 - r ^ 2) ^ 3) zero_le_one (fun r hr ↦ ?_)
     (Continuous.intervalIntegrable (by fun_prop) _ _) (fun r hr ↦ ?_) (fun r hr ↦ ?_)
   · simp only [cap_def]
     rw [h, hI]
