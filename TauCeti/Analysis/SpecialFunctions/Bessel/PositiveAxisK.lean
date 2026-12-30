@@ -15,6 +15,7 @@ import TauCeti.Analysis.Calculus.Deriv.Growth
 import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Analysis.SpecialFunctions.MacdonaldIntegral
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # The K-Bessel kernel on the positive axis
@@ -708,11 +709,8 @@ theorem hasDerivAt_cpow_mul_positiveAxisBesselK (ν : ℂ) {c : ℝ} (hc : c ≠
   refine (hpow.mul (hasDerivAt_positiveAxisBesselK_arg ν hc.ne')).congr_deriv ?_
   -- `2 ν K_ν(c) = c (K_{ν+1}(c) − K_{ν−1}(c))` removes the term `ν c^{ν−1} K_ν(c)`
   have h := positiveAxisBesselK_add_one_sub_sub_one ν c
-  have hpow_sub : (c : ℂ) * (c : ℂ) ^ (ν - 1) = (c : ℂ) ^ ν := by
-    rw [cpow_sub _ _ (ofReal_ne_zero.mpr hc.ne'), cpow_one,
-      mul_div_cancel₀ _ (ofReal_ne_zero.mpr hc.ne')]
   linear_combination -(c : ℂ) ^ (ν - 1) / 2 * h + (positiveAxisBesselK (ν + 1) c -
-    positiveAxisBesselK (ν - 1) c) / 2 * hpow_sub
+    positiveAxisBesselK (ν - 1) c) / 2 * mul_cpow_sub_one (ofReal_ne_zero.mpr hc.ne') ν
 
 /-- Away from zero, the derivative of `x^σ Re K_σ(x)` at a real order `σ` is `−x^σ Re K_{σ−1}(x)`
 (DLMF 10.29.4 on the positive axis). -/

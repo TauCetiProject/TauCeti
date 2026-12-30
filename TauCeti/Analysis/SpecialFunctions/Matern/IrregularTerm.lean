@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Matern
-import Mathlib.Analysis.Calculus.Deriv.Polynomial
-import Mathlib.Topology.Algebra.Polynomial
+import Mathlib.Algebra.Polynomial.Eval.SMul
 import TauCeti.Analysis.Calculus.Deriv.Endpoint
+import TauCeti.Analysis.Calculus.Deriv.Polynomial
+import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.RingTheory.Polynomial.DegreeLT
+import TauCeti.Topology.Algebra.Order.Field
 
 /-!
 # The principal irregular term of the Matérn correlation
@@ -19,15 +22,15 @@ a multiple of a function which is not an even power of `t`, the principal irregu
 error of smaller order. The irregular term is
 
 * `Γ(-ν) / Γ(ν) (t / (2 θ))^{2 ν}` when `ν > 0` is not an integer, with a polynomial of degree at
-  most `⌊ν⌋` in `t²`; the same holds for `ν ≤ 0`, where this is the leading term;
+  most `⌊ν⌋` in `t²`; for negative noninteger orders this is the leading term, while
+  at nonpositive integers both the coefficient and the correlation off zero vanish;
 * `2 (-1)^n / (n! (n + 1)!) (t / (2 θ))^{2 (n + 1)} log t` when `ν = n + 1` is a positive integer,
   with a polynomial of degree at most `n` in `t²`.
 
-Both follow from the derivative `φ_{ν+1,θ}'(t) = -t / (2 ν θ²) φ_{ν,θ}(t)`, which by l'Hôpital's
-rule carries an expansion of `φ_{ν,θ}` at `0` over to one of `φ_{ν+1,θ}`. The induction starts from
-the behaviour of the modified Bessel function `K_ν` at `0`: at noninteger order from
-`(x / 2)^{-ν} K_ν(x) → Γ(-ν) / 2` for `ν < 0`, and at positive integer order from
-`K_0(x) ~ -log x`.
+For `ν ≠ 0`, the derivative `φ_{ν+1,θ}'(t) = -t / (2 ν θ²) φ_{ν,θ}(t)` and l'Hôpital's rule
+carry an expansion at order `ν` to one at order `ν + 1`. For noninteger orders the induction starts
+from `(x / 2)^{-ν} K_ν(x) → Γ(-ν) / 2` for `ν < 0`. At `ν = 0` we instead use
+`φ_{1,θ}'(t) = -(t / θ²) K_0(|t| / θ)` and `K_0(x) ~ -log x` to obtain the order-one expansion.
 
 ## Main results
 
@@ -57,28 +60,8 @@ open scoped Nat Topology
 
 namespace TauCeti
 
-/-- Integration of a polynomial in `t²`: if `f` has a limit as `t ↓ 0` and `q` has degree less than
-`m`, there is a polynomial `p` of degree less than `m + 1` such that `p(t²)` has derivative
-`a t q(t²)` and `f(t) - p(t²) → 0` as `t ↓ 0`. -/
-private lemma exists_hasDerivAt_eval_sq {f : ℝ → ℝ} {L : ℝ} (hf : Tendsto f (𝓝[>] 0) (𝓝 L))
-    {m : ℕ} {q : ℝ[X]} (hq : q ∈ degreeLT ℝ m) (a : ℝ) :
-    ∃ p ∈ degreeLT ℝ (m + 1),
-      (∀ t : ℝ, HasDerivAt (fun t ↦ p.eval (t ^ 2)) (a * t * q.eval (t ^ 2)) t) ∧
-        Tendsto (fun t ↦ f t - p.eval (t ^ 2)) (𝓝[>] 0) (𝓝 0) := by
-  obtain ⟨p, hp, hp', hpL⟩ := exists_mem_degreeLT_derivative_eq
-    ((degreeLT ℝ m).smul_mem (a / 2) hq) L
-  have hd (t : ℝ) : HasDerivAt (fun t ↦ p.eval (t ^ 2)) (a * t * q.eval (t ^ 2)) t := by
-    refine ((p.hasDerivAt (t ^ 2)).comp t (hasDerivAt_pow 2 t)).congr_deriv ?_
-    rw [hp', eval_smul, smul_eq_mul]
-    push_cast
-    ring
-  refine ⟨p, hp, hd, ?_⟩
-  have h0 := (hd 0).continuousAt.tendsto.mono_left (nhdsWithin_le_nhds (s := Set.Ioi 0))
-  rw [zero_pow two_ne_zero, hpL] at h0
-  simpa only [sub_self] using hf.sub h0
-
-/-- For `ν ≤ 0` the irregular term is the leading term of the Matérn correlation at `0`; for `ν = 0`
-both are `0` off `t = 0`. -/
+/-- For negative noninteger orders the irregular term leads at zero. At nonpositive integer
+orders both the irregular term and the correlation vanish off zero. -/
 private lemma maternCorrelation_sub_isLittleO_of_nonpos {ν θ : ℝ} (hν : ν ≤ 0) (hθ : 0 < θ) :
     (fun t ↦ maternCorrelation ν θ t -
       Real.Gamma (-ν) / Real.Gamma ν * (2 * θ) ^ (-(2 * ν)) * t ^ (2 * ν)) =o[𝓝[>] 0]
@@ -89,8 +72,8 @@ private lemma maternCorrelation_sub_isLittleO_of_nonpos {ν θ : ℝ} (hν : ν 
     filter_upwards [hpos] with t ht
     simp only [maternCorrelation_eq_two_div_Gamma_mul 0 θ ht.ne', Real.Gamma_zero, div_zero,
       zero_mul, sub_zero]
-  have hx : Tendsto (fun t : ℝ ↦ t / θ) (𝓝[>] 0) (𝓝[>] 0) := tendsto_iff_eventually.2 fun _ h ↦ by
-    simpa only [div_eq_inv_mul] using eventually_nhdsGT_zero_mul_left (inv_pos.2 hθ) h
+  have hx : Tendsto (fun t : ℝ ↦ t / θ) (𝓝[>] 0) (𝓝[>] 0) :=
+    (tendsto_const_mul_nhdsGT_zero (inv_pos.2 hθ)).congr fun t ↦ inv_mul_eq_div θ t
   have h := (((Complex.tendsto_rpow_mul_re_positiveAxisBesselK_nhdsGT_zero
     (neg_pos.2 hν)).comp hx).const_mul (2 / Real.Gamma ν * (2 * θ) ^ (-(2 * ν)))).sub_const
       (Real.Gamma (-ν) / Real.Gamma ν * (2 * θ) ^ (-(2 * ν)))
@@ -196,8 +179,8 @@ private lemma re_positiveAxisBesselK_zero_div_add_log_isLittleO {θ : ℝ} (hθ 
   have hdiv : (fun t : ℝ ↦ Real.log (t / θ)) =ᶠ[𝓝[>] 0] fun t ↦ Real.log t - Real.log θ := by
     filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
     exact Real.log_div ht.ne' hθ.ne'
-  have hx : Tendsto (fun t : ℝ ↦ t / θ) (𝓝[>] 0) (𝓝[>] 0) := tendsto_iff_eventually.2 fun _ h ↦ by
-    simpa only [div_eq_inv_mul] using eventually_nhdsGT_zero_mul_left (inv_pos.2 hθ) h
+  have hx : Tendsto (fun t : ℝ ↦ t / θ) (𝓝[>] 0) (𝓝[>] 0) :=
+    (tendsto_const_mul_nhdsGT_zero (inv_pos.2 hθ)).congr fun t ↦ inv_mul_eq_div θ t
   have h := ((isLittleO_neg_right.1
     Complex.re_positiveAxisBesselK_zero_isEquivalent_neg_log.isLittleO).comp_tendsto
       hx).trans_isBigO (hdiv.trans_isBigO ((isBigO_refl _ _).sub hlog.isBigO))
@@ -205,27 +188,6 @@ private lemma re_positiveAxisBesselK_zero_div_add_log_isLittleO {θ : ℝ} (hθ 
   filter_upwards [hdiv] with t ht
   simp only [Function.comp_apply, Pi.sub_apply, ht]
   ring
-
-/-- Near `0`, the logarithm is at most `-1` and dominates `2 (n + 1) log t + 1`. -/
-private lemma eventually_log_le (n : ℕ) : ∀ᶠ t : ℝ in 𝓝[>] 0,
-    Real.log t ≤ -1 ∧ 2 * (n + 1) * Real.log t + 1 ≤ Real.log t := by
-  filter_upwards [Real.tendsto_log_nhdsGT_zero.eventually_le_atBot (-1)] with t ht
-  refine ⟨ht, ?_⟩
-  have h : (n : ℝ) * Real.log t ≤ 0 :=
-    mul_nonpos_of_nonneg_of_nonpos n.cast_nonneg (by linarith)
-  linarith
-
-/-- Near `0`, `t^{2 n + 1} log t` is dominated by minus the derivative of `t^{2 (n + 1)} log t`. -/
-private lemma isBigO_deriv_pow_mul_log (n : ℕ) :
-    (fun t : ℝ ↦ t ^ (2 * n + 1) * Real.log t) =O[𝓝[>] 0]
-      fun t ↦ -((2 * (n + 1) * Real.log t + 1) * t ^ (2 * n + 1)) := by
-  refine .of_bound 1 ?_
-  filter_upwards [eventually_log_le n] with t ht
-  rw [norm_neg, one_mul, norm_mul, norm_mul, mul_comm,
-    Real.norm_of_nonpos (by linarith : Real.log t ≤ 0),
-    Real.norm_of_nonpos (by linarith : 2 * (n + 1) * Real.log t + 1 ≤ 0)]
-  gcongr
-  exact ht.2
 
 /-- The induction step for the logarithmic term: if the factor
 `k(t) = 2^{-n} / Γ(n + 1) x^n K_n(x)`, `x = |t| / θ`, of the derivative
@@ -249,12 +211,14 @@ private lemma exists_maternCorrelation_sub_isLittleO_of_deriv (n : ℕ) (θ : �
   have hG : ∀ᶠ t : ℝ in 𝓝[>] 0, HasDerivAt (fun t : ℝ ↦ t ^ (2 * (n + 1)) * Real.log t)
       ((2 * (n + 1) * Real.log t + 1) * t ^ (2 * n + 1)) t := by
     filter_upwards [hpos] with t ht
-    refine ((hasDerivAt_pow (2 * (n + 1)) t).mul (Real.hasDerivAt_log ht.ne')).congr_deriv ?_
-    have hsub : 2 * (n + 1) - 1 = 2 * n + 1 := by omega
-    rw [hsub, mul_add_one 2 n, pow_add, pow_add]
-    push_cast
-    field_simp
-  have hG' := isBigO_deriv_pow_mul_log n
+    have h := Real.hasDerivAt_rpow_mul_log (↑(2 * (n + 1) : ℕ)) ht.ne'
+    rw [show (↑(2 * (n + 1) : ℕ) : ℝ) - 1 = ↑(2 * n + 1 : ℕ) by push_cast; ring] at h
+    simp only [Real.rpow_natCast] at h
+    push_cast at h
+    exact h
+  have hG' := Real.isBigO_deriv_pow_mul_log (2 * n)
+  have hle := Real.eventually_mul_log_add_one_le_log_nhdsGT_zero (2 * n)
+  rw [Nat.cast_mul, Nat.cast_ofNat, ← mul_add_one] at hG' hle
   have hlog : (fun _ : ℝ ↦ (1 : ℝ)) =o[𝓝[>] 0] Real.log :=
     isLittleO_const_left.2 (.inr (tendsto_abs_atBot_atTop.comp Real.tendsto_log_nhdsGT_zero))
   have hone := ((isBigO_refl (fun t : ℝ ↦ t ^ (2 * n + 1)) _).mul_isLittleO hlog).trans_isBigO hG'
@@ -269,7 +233,7 @@ private lemma exists_maternCorrelation_sub_isLittleO_of_deriv (n : ℕ) (θ : �
   · have hc : c / (2 * (n + 1) * θ ^ 2) * (2 * (n + 1)) = (θ ^ 2)⁻¹ * c := by
       field_simp
     linear_combination (t ^ (2 * n + 1) * Real.log t) * hc
-  · filter_upwards [hpos, eventually_log_le n] with t ht hl
+  · filter_upwards [hpos, hle] with t ht hl
     exact neg_nonneg.2 (mul_nonpos_of_nonpos_of_nonneg (by linarith) (by positivity))
   · have hG₀ : Tendsto (fun t : ℝ ↦ t ^ (2 * (n + 1)) * Real.log t) (𝓝[>] 0) (𝓝 0) := by
       simpa only [Real.rpow_natCast, mul_comm] using

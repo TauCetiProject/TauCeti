@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Polynomial
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Analysis.RCLike.Basic
+public import Mathlib.RingTheory.Polynomial.DegreeLT
 public import Mathlib.RingTheory.Polynomial.Wronskian
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 -- Proof-only: the quotient rule.
@@ -20,6 +21,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Polynomial
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Algebra.Polynomial.Taylor
+import TauCeti.RingTheory.Polynomial.DegreeLT
 
 /-!
 # Iterated derivatives of polynomial functions and Taylor polynomials of rational functions
@@ -67,6 +69,27 @@ open scoped Topology
 
 namespace Polynomial
 
+open Filter in
+/-- Integration of a polynomial in `t²`: if `f` has a limit as `t ↓ 0` and `q` has degree less than
+`m`, there is a polynomial `p` of degree less than `m + 1` such that `p(t²)` has derivative
+`a t q(t²)` and `f(t) - p(t²) → 0` as `t ↓ 0`. -/
+theorem exists_hasDerivAt_eval_sq {f : ℝ → ℝ} {L : ℝ} (hf : Tendsto f (𝓝[>] 0) (𝓝 L))
+    {m : ℕ} {q : ℝ[X]} (hq : q ∈ degreeLT ℝ m) (a : ℝ) :
+    ∃ p ∈ degreeLT ℝ (m + 1),
+      (∀ t : ℝ, HasDerivAt (fun t ↦ p.eval (t ^ 2)) (a * t * q.eval (t ^ 2)) t) ∧
+        Tendsto (fun t ↦ f t - p.eval (t ^ 2)) (𝓝[>] 0) (𝓝 0) := by
+  obtain ⟨p, hp, hp', hpL⟩ := exists_mem_degreeLT_derivative_eq
+    ((degreeLT ℝ m).smul_mem (a / 2) hq) L
+  have hd (t : ℝ) : HasDerivAt (fun t ↦ p.eval (t ^ 2)) (a * t * q.eval (t ^ 2)) t := by
+    refine ((p.hasDerivAt (t ^ 2)).comp t (hasDerivAt_pow 2 t)).congr_deriv ?_
+    rw [hp', eval_smul, smul_eq_mul]
+    push_cast
+    ring
+  refine ⟨p, hp, hd, ?_⟩
+  have h0 := (hd 0).continuousAt.tendsto.mono_left (nhdsWithin_le_nhds (s := Set.Ioi 0))
+  rw [zero_pow two_ne_zero, hpL] at h0
+  simpa only [sub_self] using hf.sub h0
+
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 
 /-- The `n`-th derivative of a polynomial function is the function of the `n`-th formal
@@ -78,7 +101,7 @@ protected theorem iteratedDeriv (p : 𝕜[X]) (n : ℕ) :
   | zero => simp
   | succ n ih =>
     rw [iteratedDeriv_succ', Function.iterate_succ_apply, ← ih]
-    exact congrArg _ (funext fun x ↦ p.deriv)
+    exact congrArg _ (_root_.funext fun x ↦ p.deriv)
 
 /-- On a set with unique derivatives, the `n`-th derivative within the set of a polynomial
 function is the function of the `n`-th formal derivative. -/

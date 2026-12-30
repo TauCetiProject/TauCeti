@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import TauCeti.Analysis.SpecialFunctions.Bessel.PositiveAxisK
 import Mathlib.Analysis.Calculus.Deriv.Abs
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Topology.Algebra.Order.Field
 
 /-!
 # The Matérn correlation function
@@ -133,11 +134,9 @@ theorem maternCorrelation_eq_two_div_Gamma_mul (ν θ : ℝ) {t : ℝ} (ht : t �
 /-- For `ν, θ > 0` the Matérn correlation is continuous at `t = 0`. -/
 theorem continuousAt_maternCorrelation_zero {ν θ : ℝ} (hν : 0 < ν) (hθ : 0 < θ) :
     ContinuousAt (maternCorrelation ν θ) 0 := by
-  have hx : Tendsto (fun t : ℝ ↦ |t| / θ) (𝓝[≠] 0) (𝓝[>] 0) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-    · have h : Continuous fun t : ℝ ↦ |t| / θ := by fun_prop
-      simpa using (h.tendsto 0).mono_left nhdsWithin_le_nhds
-    · filter_upwards [self_mem_nhdsWithin] with t ht using div_pos (abs_pos.2 ht) hθ
+  have hx : Tendsto (fun t : ℝ ↦ |t| / θ) (𝓝[≠] 0) (𝓝[>] 0) :=
+    ((tendsto_const_mul_nhdsGT_zero (inv_pos.2 hθ)).congr
+      (fun t ↦ inv_mul_eq_div θ t)).comp tendsto_abs_nhdsNE_zero
   have h := ((Complex.tendsto_rpow_mul_re_positiveAxisBesselK_nhdsGT_zero hν).comp hx).const_mul
     (2 / Real.Gamma ν)
   rw [div_mul_div_cancel₀ (Real.Gamma_pos_of_pos hν).ne', div_self two_ne_zero] at h

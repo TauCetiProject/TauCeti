@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Calculus.Deriv.ChordGraph
 import TauCeti.Analysis.Calculus.Deriv.MeanValue
 
 /-!
@@ -75,16 +75,13 @@ theorem isLittleO_nhdsGT_of_hasDerivAt {g g' : ℝ → ℝ}
     filter_upwards [Ioo_mem_nhdsGT hx.1] with s hs
     -- the mean value inequality on `[s, x]`
     have hd (y : ℝ) (hy : y ∈ Icc s x) := hb ⟨hs.1.trans_le hy.1, hy.2.trans_lt hx.2⟩
-    have hmv := image_norm_le_of_norm_deriv_right_le_deriv_boundary' (f := fun y ↦ f y - f s)
-      (f' := f') (B := fun y ↦ ε * (g y - g s)) (B' := fun y ↦ ε * g' y)
-      (fun y hy ↦ ((hd y hy).1.1.continuousAt.sub continuousAt_const).continuousWithinAt)
-      (fun y hy ↦ ((hd y (Ico_subset_Icc_self hy)).1.1.sub_const (f s)).hasDerivWithinAt)
-      (by simp) (fun y hy ↦ (((hd y hy).1.2.continuousAt.sub
-        continuousAt_const).const_mul _).continuousWithinAt)
-      (fun y hy ↦ (((hd y (Ico_subset_Icc_self hy)).1.2.sub_const (g s)).const_mul
-        ε).hasDerivWithinAt) (fun y hy ↦ by
-          obtain ⟨h0, h⟩ := (hd y (Ico_subset_Icc_self hy)).2
-          rwa [Real.norm_of_nonneg h0] at h) ⟨hs.2.le, le_rfl⟩
+    have hmv := norm_sub_le_mul_sub_of_norm_deriv_le_mul_deriv
+      (x := g) (x' := g') (w := f) (w' := f') (ε := ε)
+      (fun y hy ↦ (hd y hy).1.2.hasDerivWithinAt)
+      (fun y hy ↦ (hd y hy).1.1.hasDerivWithinAt)
+      (fun y hy ↦ by
+        obtain ⟨h0, h⟩ := (hd y (Ico_subset_Icc_self hy)).2
+        rwa [Real.norm_of_nonneg h0] at h) (left_mem_Icc.2 hs.2.le) (right_mem_Icc.2 hs.2.le)
     exact hmv.trans (mul_le_mul_of_nonneg_left
       (sub_le_self _ (hneg s ⟨hs.1, hs.2.trans hx.2⟩)) hε.le)
 
