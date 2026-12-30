@@ -197,16 +197,8 @@ theorem measureReal_iSup_eigenvalues_gaussianEnsemble_one_le {m : ℕ} [NeZero m
     (hG : HasLaw G (Measure.pi fun _ ↦ gaussianReal 0 1) P) (t : ℝ) :
     P.real {ω | ⨆ i, (isHermitian_gaussianEnsemble 1 (2 * m) (G ω)).eigenvalues i ≤ t} =
       fredholmPfaffian (goeKernel m) (volume.restrict (Ioi t)) := by
-  have : Nonempty (Fin (2 * m)) := ⟨⟨0, by have := NeZero.pos m; omega⟩⟩
-  have hS : Measurable fun x : Fin (2 * m) → ℝ ↦ ⨆ i, x i := .iSup measurable_pi_apply
-  have h := (hasLaw_iSup_eigenvalues_gaussianEnsemble (.inl rfl) hG).measureReal_eq
-    (p := fun x ↦ x ≤ t) measurableSet_Iic
-  have ht : MeasurableSet {x : ℝ | x ≤ t} := measurableSet_Iic
-  rw [betaGasMeasure_quadratic_eq_hermite, Nat.cast_one, map_measureReal_apply hS ht] at h
-  rw [h, ← measureReal_hermiteBetaEnsemble_one_particleCount_eq_zero m measurableSet_Ioi]
-  congr 1
-  ext x
-  simp only [mem_preimage, mem_ofPred_eq, particleCount_eq_zero_iff, mem_Ioi, not_lt]
-  exact ciSup_le_iff (Finite.bddAbove_range _)
+  rw [hG.measureReal_iSup_eigenvalues_gaussianEnsemble_le (.inl rfl), Nat.cast_one,
+    ← measureReal_hermiteBetaEnsemble_one_particleCount_eq_zero m measurableSet_Ioi]
+  simp only [particleCount_eq_zero_iff, mem_Ioi, not_lt]
 
 end ProbabilityTheory.HasLaw
