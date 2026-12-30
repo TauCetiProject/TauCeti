@@ -186,6 +186,13 @@ theorem semiconj_characterMap {H' : Type*} [CommSemiring H'] [HopfAlgebra k H'] 
   rw [MulDistribMulAction.toMulEquiv_apply, MulDistribMulAction.toMulEquiv_apply,
     characterMap_smul]
 
+/-- If `σ` acts trivially on the characters, it acts trivially on the cocharacters. -/
+theorem cocharacterAut_eq_refl_of_smul_eq {σ : L ≃ₐ[k] L}
+    (htriv : ∀ χ : CharacterGroup k L H, σ • χ = χ) : cocharacterAut H σ = .refl _ :=
+  AddEquiv.ext fun l ↦ by
+    simpa [IsPeriodicPt, IsFixedPt] using isPeriodicPt_cocharacterAut (σ := σ) (n := 1)
+      (by simpa [IsPeriodicPt, IsFixedPt] using htriv) l
+
 /-- If `σ` acts on the characters by inversion, it acts on the cocharacters by `-1`. -/
 theorem cocharacterAut_eq_neg_of_smul_eq_inv {σ : L ≃ₐ[k] L}
     (hinv : ∀ χ : CharacterGroup k L H, σ • χ = χ⁻¹) : cocharacterAut H σ = AddEquiv.neg _ := by
@@ -193,6 +200,13 @@ theorem cocharacterAut_eq_neg_of_smul_eq_inv {σ : L ≃ₐ[k] L}
   have h : σ⁻¹ • x.toMul = x.toMul⁻¹ := by rw [inv_smul_eq_iff, hinv, inv_inv]
   rw [← ofMul_toMul x, cocharacterAut_apply_ofMul, h, ofMul_inv, map_neg,
     AddEquiv.neg_apply, LinearMap.neg_apply]
+
+/-- If `σ` acts on the cocharacters by `-1`, it fixes only the trivial cocharacter. -/
+theorem eq_zero_of_cocharacterAut_eq_neg {σ : L ≃ₐ[k] L}
+    (hneg : cocharacterAut H σ = AddEquiv.neg _) {l : CocharacterGroup k L H}
+    (hl : cocharacterAut H σ l = l) : l = 0 := by
+  rw [hneg, AddEquiv.neg_apply] at hl
+  exact LinearMap.ext fun x ↦ neg_eq_self.mp (DFunLike.congr_fun hl x)
 
 /-- The map on cocharacters induced by a morphism of coordinate rings commutes with `σ`. -/
 @[simp]
