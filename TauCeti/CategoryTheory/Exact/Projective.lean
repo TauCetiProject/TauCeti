@@ -83,11 +83,13 @@ by the projectives themselves.
   object and is closed under binary biproducts.
 * `TauCeti.ExactStructure.exists_prop_conflation_comp_of_le_isProjective`: deflations onto objects
   of a class of projectives containing a zero object satisfy the refinement hypothesis of
-  `TauCeti/CategoryTheory/Exact/Resolution/Extension.lean`, whose bounds on the lengths of
-  resolutions therefore apply to them.
+  `TauCeti/CategoryTheory/Exact/Resolution/Extension.lean`. If the class is also closed under binary
+  products, then it is extension closed, and the bounds on the lengths of resolutions proved there
+  apply.
 * `TauCeti.ExactStructure.isExtensionClosed_of_le_isProjective` and
-  `TauCeti.ExactStructure.fullSubcategory_eq_split`: a property consisting of projectives is
-  itself extension closed, and the exact structure it inherits is the split one.
+  `TauCeti.ExactStructure.fullSubcategory_eq_split`: a property consisting of projectives and
+  closed under binary products is itself extension closed, and if it contains a zero object, the
+  exact structure it inherits is the split one.
 
 ## Implementation notes
 

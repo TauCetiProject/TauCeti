@@ -46,8 +46,8 @@ exact subcategories in `TauCeti/CategoryTheory/Exact/Resolving/Dimension.lean`.
 ## Main definitions
 
 * `TauCeti.ExactStructure.IsResolving`: the resolving hypotheses for an object property.
-* `TauCeti.ExactStructure.IsPreresolving`: the same hypotheses without finite resolutions of all
-  ambient objects.
+* `TauCeti.ExactStructure.IsPreresolving`: the same hypotheses, with finite resolutions of all
+  ambient objects replaced by a refinement of every deflation onto a `P`-object by a `P`-object.
 * `TauCeti.ExactStructure.resolvingSubcategory`: the induced exact structure on the full
   subcategory.
 

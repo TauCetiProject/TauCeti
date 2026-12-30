@@ -34,7 +34,8 @@ increasing unions, holds in general. This is how Quillen proves his resolution t
 * `TauCeti.ExactStructure.IsPreresolving.isResolving_admitsFiniteResolutionOfLengthLE`: each term
   is resolving in the next one.
 * `IsPreresolving.exists_finiteResolution_admitsFiniteResolutionOfLengthLE_length_le_one`:
-  the resolutions of the objects of the next term have length at most one.
+  every object of the next term has a resolution of length at most one by objects of the previous
+  term.
 * `TauCeti.ExactStructure.IsPreresolving.isResolving_inverseImage_ι` and
   `TauCeti.ExactStructure.IsPreresolving.isResolving_essImage_ιOfLE`: a preresolving property is
   resolving in the full subcategory of the objects with finite resolutions.

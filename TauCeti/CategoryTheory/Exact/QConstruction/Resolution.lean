@@ -415,6 +415,7 @@ private theorem weakEquivalence_nerveMap_map_stage {m n : ℕ} (h : m ≤ n) :
     WeakEquivalence (nerveMap (map (isConflationExact_stage E P h))) := by
   induction n, h using Nat.le_induction with
   | base =>
+    -- The inclusion of a full subcategory in itself is the identity functor by definition.
     simp only [map_id, nerveMap_id]
     infer_instance
   | succ n h ih =>
