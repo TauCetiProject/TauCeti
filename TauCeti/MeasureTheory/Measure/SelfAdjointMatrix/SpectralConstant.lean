@@ -11,9 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
-import TauCeti.LinearAlgebra.Vandermonde
-import TauCeti.MeasureTheory.Integral.Selberg.Exponential
-import TauCeti.Probability.Distributions.OrderStatistic.Joint
+import TauCeti.MeasureTheory.Integral.Selberg.MehtaChamber
 import TauCeti.Topology.Order.FiniteFamily
 
 /-!
@@ -165,16 +163,11 @@ private theorem factorial_mul_setLIntegral_strictAnti (d m : ℕ) :
           ENNReal.ofReal (Real.exp (-(1 / 2 * ∑ i, x i ^ 2))) =
       ENNReal.ofReal ((2 * Real.pi) ^ (m / 2 : ℝ) *
         ∏ j : Fin m, Real.Gamma (1 + (j + 1) * (d / 2)) / Real.Gamma (1 + d / 2)) := by
-  have h := lintegral_mehta one_pos (by positivity : (0 : ℝ) ≤ d / 2) m
+  have h := factorial_mul_setLIntegral_mehta_strictAnti one_pos (by positivity : (0 : ℝ) ≤ d / 2) m
   rw [Real.one_rpow, one_mul, ← Fin.prod_univ_eq_prod_range fun j ↦
     Real.Gamma (1 + (j + 1) * (d / 2)) / Real.Gamma (1 + d / 2)] at h
-  rw [← h, volume_pi]
-  simp only [mul_div_cancel₀ (d : ℝ) two_ne_zero, Real.rpow_natCast, ← ENNReal.ofReal_mul,
-    pow_nonneg, abs_nonneg, mul_comm (Real.exp _)]
-  refine (Probability.lintegral_pi_eq_factorial_mul_setLIntegral_setOf_strictAnti measurableSet_lt'
-    fun σ x ↦ ?_).symm
-  rw [abs_det_vandermonde_comp_perm]
-  simp only [Function.comp_apply, Equiv.sum_comp σ fun i ↦ x i ^ 2]
+  simpa only [mul_div_cancel₀ (d : ℝ) two_ne_zero, Real.rpow_natCast, ← ENNReal.ofReal_mul,
+    pow_nonneg, abs_nonneg, mul_comm (Real.exp _)] using h
 
 /-- **Integration in spectral coordinates with its constant.** For a nonnegative function `f`,
 measurable almost everywhere, on the self-adjoint `m × m` matrices over `𝕜`, with
