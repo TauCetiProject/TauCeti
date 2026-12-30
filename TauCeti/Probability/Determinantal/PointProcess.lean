@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Measure.PointMeasure.Basic
 public import TauCeti.Probability.Determinantal.Kernel.Integral
 public import TauCeti.Probability.RandomMeasure.Intensity
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.Probability.Determinantal.Kernel.Matrix
 
 /-!
@@ -66,6 +67,8 @@ the rank-one kernel `φ(x) conj (φ(y))`: the projection process of rank one.
   count moments by those of the Poisson process with the same intensity.
 * `TauCeti.IsDeterminantal.lintegral_descFactorial_count`: the factorial moments of the count of
   one bounded window are the integrals of the kernel determinants over its powers.
+* `TauCeti.IsDeterminantal.ae_count_eq_zero_of_ae_re_apply_self_eq_zero`: almost surely there is no
+  point in a bounded window on which the diagonal of the kernel vanishes almost everywhere.
 * `TauCeti.IsDeterminantal.lintegral_descFactorial_count_le_pow`: domination of the factorial
   moments of a single count by those of a Poisson count with the same mean.
 * `TauCeti.IsDeterminantal.lintegral_count_mul_count`: `𝔼 N(B) N(B')` for disjoint bounded
@@ -257,6 +260,24 @@ theorem lintegral_descFactorial_count (h : IsDeterminantal P N K μ) {W : Set S}
   have := h.lintegral_factorialCountMoment (fun _ : Fin 1 ↦ W) (fun _ : Fin n ↦ 0)
     (fun _ ↦ hW) (fun _ ↦ hWc) Subsingleton.pairwise
   simpa only [PointMeasure.factorialCountMoment_const, Fintype.card_fin] using this
+
+/-- Almost surely, there is no point in a bounded window on which the diagonal of the kernel
+vanishes almost everywhere. The measure `μ` need not be σ-finite. -/
+theorem ae_count_eq_zero_of_ae_re_apply_self_eq_zero (h : IsDeterminantal P N K μ)
+    {W : Set S} (hW : MeasurableSet W) (hWc : IsCompact (closure W))
+    (h0 : ∀ᵐ x ∂μ, x ∈ W → RCLike.re (K x x) = 0) : ∀ᵐ ω ∂P, (N ω).count W = 0 := by
+  have hint := h.lintegral_descFactorial_count hW hWc 1
+  have hm : Measurable fun ω ↦ (((N ω).count W).toNat.descFactorial 1 : ℝ≥0∞) :=
+    (PointMeasure.measurable_comp_toNat_count hW
+      fun n ↦ (n.descFactorial 1 : ℝ≥0∞)).comp h.measurable
+  have hdet : ∀ᵐ x ∂Measure.pi fun _ : Fin 1 ↦ μ, x ∈ univ.pi (fun _ : Fin 1 ↦ W) →
+      ENNReal.ofReal (RCLike.re ((Matrix.of K).submatrix x x).det) = 0 := by
+    filter_upwards [Measure.ae_pi_of_ae (μ := fun _ : Fin 1 ↦ μ) fun _ ↦ h0] with x hx hxW
+    simp [Matrix.det_unique, hx 0 (hxW 0 (mem_univ _))]
+  rw [setLIntegral_congr_fun_ae (.univ_pi fun _ ↦ hW) hdet, lintegral_zero,
+    lintegral_eq_zero_iff hm] at hint
+  filter_upwards [hint] with ω hω
+  simpa [((N ω).count_lt_top hWc).ne] using hω
 
 /-- **Domination of the factorial moments of one count** by those of a Poisson count: for an
 almost everywhere positive semidefinite kernel, `𝔼 N(W)^{(n)} ≤ (∫_W K x x dμ)ⁿ`. -/

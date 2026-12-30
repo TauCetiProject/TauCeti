@@ -42,6 +42,10 @@ The squared L² norm of a row is `∑ₖ λₖ² ‖φₖ(x)‖²`
 (`TauCeti.SpectralForm.setIntegral_norm_apply_sq`). Integrating over the window gives the
 Hilbert–Schmidt identity `TauCeti.SpectralForm.setIntegral_setIntegral_norm_sq`.
 
+A spectral form on a window restricts, with the same eigenvalues, to every part of the window
+outside which the diagonal vanishes almost everywhere
+(`TauCeti.SpectralForm.exists_eigenvalue_eq_of_subset`).
+
 The rank-one kernels `φ(x) conj (φ(y))` of measurable `φ`, square-integrable on bounded windows,
 are spectral kernels (`TauCeti.isSpectralKernel_mul_conj`).
 
@@ -321,6 +325,46 @@ theorem isAEPSDKernel_restrict (F : SpectralForm K μ W) (hW : MeasurableSet W) 
   filter_upwards [Measure.ae_pi_of_ae (μ := fun _ : Fin n ↦ μ.restrict W)
     fun _ ↦ F.ae_mem_carrier hW] with x hx
   exact F.posSemidef_submatrix x hx
+
+/-- **Restriction of a spectral form**: a spectral form on `W` gives one with the same eigenvalues
+on every part `W'` of `W` such that the diagonal of the kernel vanishes almost everywhere on
+`W \ W'`. The sets need not be measurable. -/
+theorem exists_eigenvalue_eq_of_subset {W' : Set S} (hW' : W' ⊆ W)
+    (h0 : ∀ᵐ x ∂μ, x ∈ W \ W' → RCLike.re (K x x) = 0) :
+    ∃ F' : SpectralForm K μ W', F'.eigenvalue = F.eigenvalue := by
+  have hφ (k : ℕ) (hk : F.eigenvalue k ≠ 0) : ∀ᵐ x ∂μ, x ∈ W \ W' → F.eigenfunction k x = 0 := by
+    filter_upwards [h0, F.ae_mem_carrier_of_mem] with x hx hxF hxW
+    have hsum := F.hasSum_re_apply_self (hxF hxW.1)
+    rw [hx hxW, hasSum_zero_iff_of_nonneg
+      fun k ↦ mul_nonneg (F.eigenvalue_nonneg k) (sq_nonneg _)] at hsum
+    simpa [hk] using congrFun hsum k
+  exact ⟨{
+    eigenvalue := F.eigenvalue
+    eigenfunction := F.eigenfunction
+    eigenvalue_nonneg := F.eigenvalue_nonneg
+    summable_eigenvalue := F.summable_eigenvalue
+    measurable_eigenfunction := F.measurable_eigenfunction
+    memLp_eigenfunction := fun k ↦
+      (F.memLp_eigenfunction k).mono_measure (Measure.restrict_mono_set _ hW')
+    orthonormal := fun i j hi hj ↦ by
+      -- the integrand vanishes outside `A`, and `W'` and `W` agree in `A` up to a null set
+      let A := {x | F.eigenfunction i x ≠ 0}
+      have hA : MeasurableSet A := (F.measurable_eigenfunction i (measurableSet_singleton 0)).compl
+      have hset : (A ∩ W' : Set S) =ᵐ[μ] (A ∩ W : Set S) := by
+        refine Filter.eventuallyEqSet_iff.2 ((hφ i hi).mono fun x hx ↦
+          and_congr_right fun (hxA : F.eigenfunction i x ≠ 0) ↦ ?_)
+        exact ⟨fun h ↦ hW' h, fun h ↦ by_contra fun h' ↦ hxA (hx ⟨h, h'⟩)⟩
+      have hint (U : Set S) : ∫ x in U, conj (F.eigenfunction i x) * F.eigenfunction j x ∂μ =
+          ∫ x in A ∩ U, conj (F.eigenfunction i x) * F.eigenfunction j x ∂μ := by
+        rw [← Measure.restrict_restrict hA]
+        exact (setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by
+          simp [not_not.1 hx]).symm
+      rw [← F.orthonormal i j hi hj, hint W', hint W, Measure.restrict_congr_set hset]
+    carrier := F.carrier ∩ W'
+    carrier_subset := Set.inter_subset_right
+    measure_diff_carrier := measure_mono_null (t := W \ F.carrier)
+      (fun x hx ↦ ⟨hW' hx.1, fun h ↦ hx.2 ⟨h, hx.1⟩⟩) F.measure_diff_carrier
+    hasSum := fun x hx y hy ↦ F.hasSum x hx.1 y hy.1 }, rfl⟩
 
 end SpectralForm
 
