@@ -37,8 +37,8 @@ conjugacy classes of `GL₂(𝔽_q)` are read off from.
 
 * `TauCeti.FiniteField.pow_card_eq_self_iff_mem_range_algebraMap`: the criterion above, with
   `TauCeti.FiniteField.pow_natCard_eq_self_iff_mem_range_algebraMap` its `Nat.card` spelling.
-* `TauCeti.FiniteField.exists_ringEquiv_comp_eq`: two homomorphisms `K →+* L` differ by an
-  automorphism of `K`.
+* `RingHom.exists_comp_ringEquiv_eq_of_finite`: two homomorphisms `K →+* L` to a ring with connected
+  prime spectrum, such as a domain, differ by an automorphism of `K`.
 * `TauCeti.FiniteField.add_div_mem_range_algebraMap_of_pow_natCard_add_one_eq`: if
   `u ^ (q + 1) = a` with `a` in the base field, then `u + a / u` lies in the base field.
 * `TauCeti.FiniteField.pow_mem_range_algebraMap_of_orderOf_dvd`: `a ^ m` comes from the base field
@@ -177,19 +177,26 @@ theorem pow_card_eq_self_iff_mem_range_algebraMap {K L : Type*} [Field K] [Finty
 a commutative ring with connected prime spectrum, for example a domain. All homomorphisms from `K`
 to it have the same image, the fixed points of the `#K`-power map. This fails for the target
 `K × K`, where the image can be the graph of any automorphism. -/
-theorem exists_ringEquiv_comp_eq {K L : Type*} [Field K] [Finite K] [CommRing L]
+theorem _root_.RingHom.exists_comp_ringEquiv_eq_of_finite {K L : Type*} [Field K] [Finite K] [CommRing L]
     [PreconnectedSpace (PrimeSpectrum L)] (f g : K →+* L) :
     ∃ σ : K ≃+* K, f.comp (σ : K →+* K) = g := by
   cases subsingleton_or_nontrivial L
   · exact ⟨.refl K, RingHom.ext fun _ ↦ Subsingleton.elim _ _⟩
   let := Fintype.ofFinite K
-  let := f.toAlgebra
-  have h (x : K) : g x ∈ f.range := (pow_card_eq_self_iff_mem_range_algebraMap (K := K) (g x)).1
-    (by rw [← map_pow, _root_.FiniteField.pow_card])
-  let e : K ≃+* f.range := .ofLeftInverse (Function.leftInverse_invFun f.injective)
-  let σ : K →+* K := (e.symm : f.range →+* K).comp (g.codRestrict _ h)
+  have h (x : K) : ∃ y, f y = g x := by
+    let := f.toAlgebra
+    simpa only [Set.mem_range, RingHom.algebraMap_toAlgebra] using
+      (pow_card_eq_self_iff_mem_range_algebraMap (K := K) (g x)).1
+        (by rw [← map_pow, _root_.FiniteField.pow_card])
+  choose s hs using h
+  let σ : K →+* K :=
+    { toFun := s
+      map_one' := f.injective (by simp [hs])
+      map_mul' := fun x y ↦ f.injective (by simp [hs])
+      map_zero' := f.injective (by simp [hs])
+      map_add' := fun x y ↦ f.injective (by simp [hs]) }
   exact ⟨.ofBijective σ (Finite.injective_iff_bijective.1 σ.injective),
-    RingHom.ext fun x ↦ congrArg Subtype.val (e.apply_symm_apply ⟨g x, h x⟩)⟩
+    RingHom.ext fun x ↦ by simp [σ, hs]⟩
 
 /-- If `u ^ (q + 1) = a` in a field extension `L` of a field `K` with `q` elements, then
 `u + a / u` comes from `K`: the `q`-power map sends `u` to `a / u` and so fixes `u + a / u`. For

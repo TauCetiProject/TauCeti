@@ -48,8 +48,8 @@ private theorem natCard_residueField_completion :
   have : Module.Finite k P.ResidueField := .of_finite
   rw [P.natCard_valuativeResidueField, Nat.card_eq_fintype_card]
 
-/-- **The local Weil map at a place `P` multiplies degrees by the degree of `P`.** The inverse
-accounts for the normalizations: `weilDegree` is normalized by arithmetic Frobenius elements, and
+/-- **The local Weil map at a place `P` multiplies degrees by `- deg P`.** The sign accounts for
+the normalizations: `weilDegree` is normalized by arithmetic Frobenius elements, and
 `weilGroup.degree` by geometric ones. -/
 theorem degree_localWeilMap_completion [Infinite (algebraicClosure k E)]
     (j : E →ₐ[F] AlgebraicClosure P.Completion) (w : WeilGroup P.Completion) :

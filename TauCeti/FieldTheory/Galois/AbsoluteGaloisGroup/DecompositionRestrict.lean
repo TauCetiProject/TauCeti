@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.AbsoluteGaloisGroup
-public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Embedding
+public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Restriction
 public import TauCeti.FieldTheory.KrullTopology
 import TauCeti.FieldTheory.Galois.Abelian.Maximal
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.OpenSubgroup

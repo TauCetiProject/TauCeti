@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.LocalField.Basic
-public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Embedding
+public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Restriction
 import TauCeti.Analysis.Normed.Field.Dense
 import TauCeti.NumberTheory.LocalField.NormedField
 

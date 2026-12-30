@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Embedding
+public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Restriction
 public import TauCeti.FieldTheory.WeilGroup
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Basic
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
@@ -154,8 +154,8 @@ section Degree
 
 variable [Infinite (algebraicClosure k E)]
 
-/-- **The local Weil map multiplies degrees by `d`**, if the residue field of `L` has `(#k) ^ d`
-elements. The inverse accounts for the normalizations: `weilDegree` is normalized by arithmetic
+/-- **The local Weil map multiplies degrees by `-d`**, if the residue field of `L` has `(#k) ^ d`
+elements. The sign accounts for the normalizations: `weilDegree` is normalized by arithmetic
 Frobenius elements, and `weilGroup.degree` by geometric ones. -/
 theorem degree_localWeilMap (hd : Nat.card 𝓀[L] = Fintype.card k ^ d)
     (j : E →ₐ[F] AlgebraicClosure L) (w : WeilGroup L) :
@@ -213,7 +213,7 @@ theorem exists_restrictAbsoluteGaloisGroup_mul_eq
   -- image of `G_L` in it is closed and contains a positive power of Frobenius, so it is open.
   -- `weilGroup` depends only on the structure of `k`-algebra on `E`, so that on `F` may be changed
   -- by an automorphism of `k` to be compatible with it.
-  obtain ⟨σ, hσ⟩ := FiniteField.exists_ringEquiv_comp_eq
+  obtain ⟨σ, hσ⟩ := RingHom.exists_comp_ringEquiv_eq_of_finite
     ((algebraMap F E).comp (algebraMap k F)) (algebraMap k E)
   let : Algebra k F := ((algebraMap k F).comp (σ : k →+* k)).toAlgebra
   have : IsScalarTower k F E := .of_algebraMap_eq' hσ.symm
