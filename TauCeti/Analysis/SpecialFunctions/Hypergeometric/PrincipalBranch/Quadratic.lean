@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Basic
-import Mathlib.Analysis.Analytic.Uniqueness
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Quadratic.Transformation
+import TauCeti.Data.Nat.Cast.Field
 
 /-!
 # Quadratic transformations of the principal branch
@@ -54,31 +54,7 @@ For the other two transformations, `1 − 4z(1 − z) = (1 − 2z)²` with `Re(1
 
 public section
 
-open Filter
-open scoped Topology
-
 namespace Complex
-
-private theorem gaussHypergeometric_transform_of_eventuallyEq
-    {a b c a' b' c' z : ℂ} {U : Set ℂ} {p φ : ℂ → ℂ}
-    (hc : ∀ k : ℕ, c ≠ -k) (hc' : ∀ k : ℕ, c' ≠ -k)
-    (hU : IsPreconnected U) (h₀ : 0 ∈ U) (hz : z ∈ U)
-    (hcut : ∀ w ∈ U, 1 - w ∈ slitPlane) (hmap : ∀ w ∈ U, 1 - φ w ∈ slitPlane)
-    (hp : AnalyticOnNhd ℂ p U) (hφ : AnalyticOnNhd ℂ φ U) (hφ₀ : φ 0 = 0)
-    (heq : ₂F₁ a b c =ᶠ[𝓝 0] fun w => p w * ₂F₁ a' b' c' (φ w)) :
-    gaussHypergeometric a b c z = p z * gaussHypergeometric a' b' c' (φ z) := by
-  have hlim : Tendsto φ (𝓝 0) (𝓝 0) := by
-    simpa only [hφ₀] using (hφ 0 h₀).continuousAt.tendsto
-  refine AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq (𝕜 := ℂ)
-    (f := gaussHypergeometric a b c)
-    (g := fun w => p w * gaussHypergeometric a' b' c' (φ w))
-    (fun w hw => analyticOnNhd_gaussHypergeometric _ _ _ w (hcut w hw))
-    (fun w hw => (hp w hw).mul ((analyticOnNhd_gaussHypergeometric _ _ _ _ (hmap w hw)).comp
-      (hφ w hw))) hU h₀ ?_ hz
-  refine (gaussHypergeometric_eventuallyEq_ordinaryHypergeometric_of_norm_lt_one
-    a b hc (z := 0) (by simp)).trans (heq.trans ?_)
-  exact ((gaussHypergeometric_eventuallyEq_ordinaryHypergeometric_of_norm_lt_one
-    a' b' hc' (z := 0) (by simp)).comp_tendsto hlim).symm.mul_left (f₃ := p)
 
 /-- **A quadratic transformation of the principal branch** (DLMF 15.8.13): on the cut plane
 `1 − z ∈ slitPlane` and for `2b ∉ {0, −1, −2, …}`,
@@ -88,9 +64,11 @@ theorem gaussHypergeometric_quadratic_15_8_13 (a : ℂ) {b z : ℂ} (hb : ∀ k 
     gaussHypergeometric a b (2 * b) z =
       (1 - z / 2) ^ (-a) *
         gaussHypergeometric (a / 2) (a / 2 + 1 / 2) (b + 1 / 2) ((z / (2 - z)) ^ 2) := by
+  have hb₀ : ∀ k : ℕ, (k : ℂ) ≠ -(2 * b) := fun k hk => hb k (by rw [hk, neg_neg])
   -- The third parameter `b + 1/2` of the right side is not a nonpositive integer either.
   have hb' : ∀ k : ℕ, b + 1 / 2 ≠ -k := fun k hk =>
-    hb (2 * k + 1) (by push_cast; linear_combination 2 * hk)
+    TauCeti.natCast_ne_neg_add_add_half (a := b) (b := 0) (by simpa using hb₀) k
+      (by rw [add_zero, hk, neg_neg])
   have hhalf : ∀ w : ℂ, 1 - w ∈ slitPlane → 1 - w / 2 ∈ slitPlane := by
     intro w hw
     simpa [div_eq_inv_mul] using
@@ -104,8 +82,7 @@ theorem gaussHypergeometric_quadratic_15_8_13 (a : ℂ) {b z : ℂ} (hb : ∀ k 
   · intro w hw
     have h₂ : 2 - w ≠ 0 := fun h => slitPlane_ne_zero (hhalf w hw) (by linear_combination h / 2)
     fun_prop (disch := exact h₂)
-  · exact TauCeti.ordinaryHypergeometric_quadratic_15_8_13_eventuallyEq
-      (fun k hk => hb k (by rw [hk, neg_neg]))
+  · exact TauCeti.ordinaryHypergeometric_quadratic_15_8_13_eventuallyEq hb₀
 
 /-- **A quadratic transformation of the principal branch** (DLMF 15.8.18): on the half-plane
 `Re z < 1/2`, `F(a, b; a + b + 1/2; 4z(1 − z)) = F(2a, 2b; a + b + 1/2; z)`. This holds for all
