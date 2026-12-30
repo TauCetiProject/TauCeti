@@ -127,7 +127,7 @@ private theorem exists_contDiffAt_zeroOneCauchyRiemannExpChart (huU : ∀ x, u x
     (E := SobolevSection A volume p 1) (E' := SobolevSection A volume q 1)
     (F := zeroOneSobolevSections B volume p 0) (F' := zeroOneSobolevSections B volume q 0)
     (n := ∞) (by simp) hg hd hg' h0 hcomm (SectionChartData.ofExponentLEL_injective hpq)
-    (zeroOneOfExponentLEL_injective hpq) (denseRange_zeroOneOfExponentLEL B volume 0 hpq)
+    (zeroOneOfExponentLEL_injective hpq)
     (by
       rw [map_zero]
       exact isFredholm_fderiv_zeroOneCauchyRiemannExpChart_zero cov hp hU hr hJ huU
