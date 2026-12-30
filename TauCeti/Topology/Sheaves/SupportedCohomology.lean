@@ -553,7 +553,7 @@ theorem subsingleton_supportedH_of_finite_filtration
 /-- If the endpoint and successive open layers of a finite closed filtration have vanishing
 supported cohomology in degrees `n` and `1 + n`, removing the next support at any stage induces
 an isomorphism on cohomology in degree `n`. -/
-noncomputable def supportedHRestrictEquiv_of_finite_filtration
+noncomputable def supportedHRestrictEquivOfFiniteFiltration
     (S : ℕ → Closeds X) (N : ℕ) (hS : ∀ k < N, S (k + 1) ≤ S k) (W : Opens X) (n : ℕ)
     (hN : Subsingleton (F.supportedH (S N) W n) ∧ Subsingleton (F.supportedH (S N) W (1 + n)))
     (hlayer : ∀ k < N, Subsingleton (F.supportedH (S k) (W ⊓ (S (k + 1)).compl) n) ∧
@@ -569,13 +569,13 @@ noncomputable def supportedHRestrictEquiv_of_finite_filtration
   exact F.supportedHRestrictEquiv (hS k hk) W n
 
 @[simp]
-lemma supportedHRestrictEquiv_of_finite_filtration_apply
+lemma supportedHRestrictEquivOfFiniteFiltration_apply
     (S : ℕ → Closeds X) (N : ℕ) (hS : ∀ k < N, S (k + 1) ≤ S k) (W : Opens X) (n : ℕ)
     (hN : Subsingleton (F.supportedH (S N) W n) ∧ Subsingleton (F.supportedH (S N) W (1 + n)))
     (hlayer : ∀ k < N, Subsingleton (F.supportedH (S k) (W ⊓ (S (k + 1)).compl) n) ∧
       Subsingleton (F.supportedH (S k) (W ⊓ (S (k + 1)).compl) (1 + n)))
     (k : ℕ) (hk : k < N) (x : F.supportedH (S k) W n) :
-    F.supportedHRestrictEquiv_of_finite_filtration S N hS W n hN hlayer k hk x =
+    F.supportedHRestrictEquivOfFiniteFiltration S N hS W n hN hlayer k hk x =
       F.supportedHRestrict (S k) inf_le_left n x :=
   (rfl)
 
@@ -588,7 +588,7 @@ theorem existsUnique_supportedH_restrict_of_finite_filtration
       Subsingleton (F.supportedH (S k) (W ⊓ (S (k + 1)).compl) (1 + n)))
     (k : ℕ) (hk : k < N) (x : F.supportedH (S k) (W ⊓ (S (k + 1)).compl) n) :
     ∃! y : F.supportedH (S k) W n, F.supportedHRestrict (S k) inf_le_left n y = x := by
-  let e := F.supportedHRestrictEquiv_of_finite_filtration S N hS W n hN hlayer k hk
+  let e := F.supportedHRestrictEquivOfFiniteFiltration S N hS W n hN hlayer k hk
   have he (y : F.supportedH (S k) W n) : e y = F.supportedHRestrict (S k) inf_le_left n y := rfl
   refine ⟨e.symm x, ?_, fun y hy ↦ e.injective ?_⟩
   · change e (e.symm x) = x
