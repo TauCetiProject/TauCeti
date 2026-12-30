@@ -43,8 +43,8 @@ vanishes identically in characteristic two, while over a domain of characteristi
 trace pairing stays nondegenerate whenever `c₂ c₃ ≠ 0`. An algebra equivalence of quaternion
 algebras carries one reduced trace pairing to the other once `2` is regular
 (`QuaternionAlgebra.congr_reducedTraceForm`, also in `AlgEquiv.lean`). On a central simple
-quaternion algebra over a field of characteristic other than two, `reducedTrace` is the reduced
-trace of the central simple algebra (`TauCeti.Algebra.reducedTrace_quaternionAlgebra`, in
+quaternion algebra over a field, `reducedTrace` is the reduced trace of the central simple algebra
+(`TauCeti.Algebra.reducedTrace_quaternionAlgebra`, in
 `TauCeti/Algebra/CentralSimple/ReducedTrace.lean`).
 
 ## Main definitions
