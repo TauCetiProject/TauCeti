@@ -11,7 +11,7 @@ public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Algebra.Module.Submodule.Map
 
 /-!
-# Isomorphisms in full subcategories of modules
+# Isomorphisms and central elements in full subcategories of modules
 
 An isomorphism in a full subcategory of `ModuleCat K` transports one `R`-submodule to another
 exactly when its forward and inverse maps preserve membership. This criterion is used to compare
@@ -25,6 +25,15 @@ same number of elements (`ModuleCat.natCard_aut_fullSubcategory`).
 
 Composites and zero morphisms in such a subcategory are evaluated on elements by
 `ModuleCat.fullSubcategory_comp_hom_hom_apply` and `ModuleCat.fullSubcategory_zero_hom_hom_apply`.
+
+If the subcategory contains a copy of the regular module, a natural endomorphism of its identity
+functor is multiplication by a central element of the ring
+(`ModuleCat.fullSubcategory_natTrans_id_app_hom_hom_apply`,
+`ModuleCat.fullSubcategory_natTrans_id_app_mem_center`). This element does not depend on the copy of
+the regular module (`ModuleCat.symm_fullSubcategory_natTrans_id_app_hom_hom_apply_one`), and it is a
+unit if the endomorphism is an automorphism
+(`ModuleCat.fullSubcategory_natIso_id_inv_app_mul_hom_app`,
+`ModuleCat.fullSubcategory_natIso_id_hom_app_mul_inv_app`).
 -/
 
 public section
@@ -121,5 +130,64 @@ theorem fullSubcategory_map_submodule_eq_iff (e : P ≅ Q) {R : Type*} [Semiring
     LinearEquiv.restrictScalars_symm_apply, LinearEquiv.restrictScalars_apply,
     Iso.toLinearEquiv_symm, Iso.toLinearEquiv_apply, Iso.symm_hom, Functor.mapIso_hom,
     Functor.mapIso_inv, ObjectProperty.ι_map] using h
+
+/-! ### Natural endomorphisms of the identity functor -/
+
+section NatTransId
+
+variable {A : C.FullSubcategory} (e : K ≃ₗ[K] A.obj)
+  (τ : 𝟭 C.FullSubcategory ⟶ 𝟭 C.FullSubcategory)
+
+/-- A natural endomorphism `τ` of the identity functor of a full subcategory of modules that
+contains a copy `A` of the regular module is multiplication by one element of the ring on every
+object: the value of `τ` at `1` on `A`. -/
+theorem fullSubcategory_natTrans_id_app_hom_hom_apply (M : C.FullSubcategory) (m : M.obj) :
+    (τ.app M).hom.hom m = e.symm ((τ.app A).hom.hom (e 1)) • m := by
+  -- Naturality of `τ` along the map `A ⟶ M` that sends `e 1` to `m`, evaluated at `e 1`.
+  let f : A ⟶ M := ObjectProperty.homMk (ModuleCat.ofHom (e.symm.toLinearMap.smulRight m))
+  have h := congrArg (fun φ => φ.hom.hom (e 1)) (τ.naturality f)
+  simpa [f] using h
+
+/-- The element of the ring by which a natural endomorphism of the identity functor of a full
+subcategory of modules acts does not depend on the copy of the regular module on which it is
+computed. -/
+theorem symm_fullSubcategory_natTrans_id_app_hom_hom_apply_one {A' : C.FullSubcategory}
+    (e' : K ≃ₗ[K] A'.obj) :
+    e'.symm ((τ.app A').hom.hom (e' 1)) = e.symm ((τ.app A).hom.hom (e 1)) := by
+  rw [fullSubcategory_natTrans_id_app_hom_hom_apply e τ A' (e' 1), map_smul, e'.symm_apply_apply,
+    smul_eq_mul, mul_one]
+
+/-- The element of the ring by which a natural endomorphism of the identity functor of a full
+subcategory of modules acts is central, if the subcategory contains a copy `A` of the regular
+module. -/
+theorem fullSubcategory_natTrans_id_app_mem_center :
+    e.symm ((τ.app A).hom.hom (e 1)) ∈ Set.center K := by
+  refine Semigroup.mem_center_iff.2 fun a => ?_
+  -- Both sides are the value of `τ` at `a • e 1`, in the coordinate `e`.
+  have h := congrArg e.symm (fullSubcategory_natTrans_id_app_hom_hom_apply e τ A (a • e 1))
+  simpa only [map_smul, e.symm_apply_apply, smul_eq_mul, mul_one] using h
+
+/-- The elements of the ring by which a natural automorphism of the identity functor of a full
+subcategory of modules and its inverse act are inverse to each other, if the subcategory contains a
+copy `A` of the regular module. -/
+theorem fullSubcategory_natIso_id_inv_app_mul_hom_app
+    (σ : 𝟭 C.FullSubcategory ≅ 𝟭 C.FullSubcategory) :
+    e.symm ((σ.inv.app A).hom.hom (e 1)) * e.symm ((σ.hom.app A).hom.hom (e 1)) = 1 := by
+  refine e.injective ?_
+  have h := fullSubcategory_comp_hom_hom_apply (σ.hom.app A) (σ.inv.app A) (e 1)
+  rw [Iso.hom_inv_id_app] at h
+  rw [← smul_eq_mul, map_smul, e.apply_symm_apply,
+    ← fullSubcategory_natTrans_id_app_hom_hom_apply e σ.inv A, ← h]
+  simp
+
+/-- The elements of the ring by which a natural automorphism of the identity functor of a full
+subcategory of modules and its inverse act are inverse to each other, in the other order. -/
+theorem fullSubcategory_natIso_id_hom_app_mul_inv_app
+    (σ : 𝟭 C.FullSubcategory ≅ 𝟭 C.FullSubcategory) :
+    e.symm ((σ.hom.app A).hom.hom (e 1)) * e.symm ((σ.inv.app A).hom.hom (e 1)) = 1 := by
+  simpa only [Iso.symm_inv, Iso.symm_hom] using
+    fullSubcategory_natIso_id_inv_app_mul_hom_app e σ.symm
+
+end NatTransId
 
 end ModuleCat
