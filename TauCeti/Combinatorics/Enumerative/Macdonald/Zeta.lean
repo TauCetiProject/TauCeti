@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.DyckWord.Zeta
 public import TauCeti.Combinatorics.Enumerative.Macdonald.ParkingPolynomial
+import TauCeti.Logic.Equiv.Pi
 
 /-!
 # Diagonal reading and the zeta map for parking functions
@@ -128,10 +129,7 @@ theorem attackCharacteristic_zeta {R : Type*} [CommSemiring R] (m : ℕ)
   rw [attackCharacteristic_def, attackCharacteristic_def]
   symm
   refine Fintype.sum_equiv ((standardize a).arrowCongr (Equiv.refl (Fin m))) _ _ fun w => ?_
-  have hw : (standardize a).arrowCongr (Equiv.refl (Fin m)) w = w ∘ (standardize a).symm := by
-    funext i
-    rw [Equiv.arrowCongr_apply, Equiv.coe_refl, Function.id_comp]
-  rw [hw, attackInv_areaCells_zeta]
+  rw [Equiv.arrowCongr_refl_right_apply, attackInv_areaCells_zeta]
   congr 1
   · congr 2
     refine prod_equiv ((standardize a).prodCongr (standardize a)) ?_ (fun _ _ => rfl)

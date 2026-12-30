@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.DyckWord.YoungDiagram
 public import TauCeti.Data.Fin.Tuple.Standardize
-import TauCeti.Combinatorics.Young.Corner
-import Mathlib.Order.Preorder.Finite
 
 /-!
 # The zeta map on Dyck area sequences
@@ -105,26 +103,6 @@ theorem lt_coarea_zeta_iff (i j : Fin n) :
       a i + 1 < a j ∨ a i + 1 = a j ∧ i < j := by
   rw [coarea_zeta_rank, lt_startCol_iff, mem_before]
 
-/-- Label the vertical segments of the bounce path consecutively from zero. The segment
-containing row `j` is one later than that containing the row just below the diagonal
-at column `a.coarea j`, with the first column labelled zero. -/
-def bounceLabel (j : Fin n) : ℕ :=
-  if h : 0 < a.coarea j then
-    bounceLabel ⟨a.coarea j - 1, by have := a.apply_add_coarea j; omega⟩ + 1
-  else 0
-termination_by j.val
-decreasing_by have := a.apply_add_coarea j; omega
-
-@[simp]
-theorem bounceLabel_eq_zero {j : Fin n} (h : a.coarea j = 0) : a.bounceLabel j = 0 := by
-  rw [bounceLabel, dite_eq_right (by omega)]
-
-theorem bounceLabel_eq_succ {i j : Fin n} (h : a.coarea j = i.val + 1) :
-    a.bounceLabel j = a.bounceLabel i + 1 := by
-  rw [bounceLabel, dite_eq_left (by omega)]
-  congr 2
-  exact Fin.ext (by simp [h])
-
 /-- The bounce labels of the zeta path are the original row areas in diagonal order. -/
 @[simp]
 theorem bounceLabel_zeta_standardize (j : Fin n) :
@@ -150,11 +128,6 @@ theorem bounceLabel_zeta_standardize (j : Fin n) :
   omega
 termination_by a j
 decreasing_by have := (a.mem_before i j).mp hi; omega
-
-/-- The bounce statistic, summed over all rows. -/
-def bounce : ℕ := ∑ j, a.bounceLabel j
-
-theorem bounce_def : a.bounce = ∑ j, a.bounceLabel j := (rfl)
 
 /-- Zeta transports area to bounce. -/
 @[simp]
@@ -206,6 +179,10 @@ theorem zeta_injective : Function.Injective (zeta (n := n)) := by
   ext i
   simpa only [hm.eq_id, id_eq] using (he i).symm
 
+@[simp]
+theorem zeta_inj {a b : DyckArea n} : a.zeta = b.zeta ↔ a = b :=
+  zeta_injective.eq_iff
+
 /-- Zeta permutes the Dyck paths of each semilength, including zero. -/
 def zetaEquiv (n : ℕ) : Equiv.Perm (DyckArea n) :=
   Equiv.ofBijective zeta (Finite.injective_iff_bijective.mp zeta_injective)
@@ -220,70 +197,6 @@ theorem zetaEquiv_symm_zeta : (zetaEquiv n).symm a.zeta = a :=
 @[simp]
 theorem zeta_zetaEquiv_symm : ((zetaEquiv n).symm a).zeta = a :=
   (zetaEquiv n).apply_symm_apply a
-
-/-- Cells strictly above the diagonal and to the right of the path, indexed by
-(column, row). These are the attacks in the transformed word model. -/
-def areaCells : Finset (Fin n × Fin n) :=
-  {c | a.coarea c.2 ≤ c.1.val ∧ c.1 < c.2}
-
-@[simp]
-theorem mem_areaCells {c : Fin n × Fin n} :
-    c ∈ a.areaCells ↔ a.coarea c.2 ≤ c.1.val ∧ c.1 < c.2 := by
-  simp [areaCells]
-
-/-- The number of cells in a row is its area. -/
-theorem card_filter_mem_areaCells (j : Fin n) :
-    #{i | (i, j) ∈ a.areaCells} = a j := by
-  have h := a.apply_add_coarea j
-  let l : Fin n := ⟨a.coarea j, by omega⟩
-  have he : ({i : Fin n | a.coarea j ≤ i.val ∧ i < j} : Finset (Fin n)) = Ico l j := by
-    simpa only [Fin.le_def, l] using Finset.filter_le_lt_eq_Ico l j
-  simp only [mem_areaCells, he, Fin.card_Ico, l]
-  omega
-
-@[simp]
-theorem card_areaCells : #a.areaCells = a.area := by
-  rw [areaCells, Finset.card_filter, Fintype.sum_prod_type_right, area_def]
-  refine sum_congr rfl fun j _ => ?_
-  simpa only [mem_areaCells, Finset.card_filter] using a.card_filter_mem_areaCells j
-
-/-- Outer corners of the cell set: the last column before the path in a row where
-that column has just been crossed by an East step. -/
-def corners : Finset (Fin n × Fin n) :=
-  {c | (c.2.rev.val, c.1.val) ∈ a.toYoungDiagram.corners}
-
-@[simp]
-theorem mem_corners {c : Fin n × Fin n} :
-    c ∈ a.corners ↔ c.1.val < a.coarea c.2 ∧
-      (∀ i : Fin n, i.val < a.coarea c.2 → i ≤ c.1) ∧ ∀ j < c.2, a.coarea j ≤ c.1.val := by
-  simp only [corners, mem_filter, mem_univ, true_and, YoungDiagram.mem_corners,
-    YoungDiagram.isCorner_def, YoungDiagram.mem_iff_lt_rowLen, rowLen_toYoungDiagram,
-    Fin.rev_rev, not_lt]
-  refine and_congr_right fun _ => and_congr ?_ ?_
-  · constructor
-    · intro h i hi
-      omega
-    · intro h
-      by_contra! hlt
-      have := a.apply_add_coarea c.2
-      have := h ⟨c.1.val + 1, by omega⟩ hlt
-      exact (Nat.not_succ_le_self _ this)
-  · constructor
-    · intro h j hj
-      rw [← Fin.rev_rev j, ← rowLen_toYoungDiagram]
-      exact (a.toYoungDiagram.rowLen_anti _ _ (Fin.rev_lt_rev.mpr hj)).trans h
-    · intro h
-      by_cases hl : c.2.rev.val + 1 < n
-      · let j : Fin n := ⟨c.2.rev.val + 1, hl⟩
-        rw [show c.2.rev.val + 1 = j.val from rfl, rowLen_toYoungDiagram]
-        apply h
-        rw [← Fin.rev_lt_rev, Fin.rev_rev]
-        exact Nat.lt_succ_self _
-      · rw [rowLen_toYoungDiagram_eq_zero_of_le _ (by omega)]
-        exact Nat.zero_le _
-
-theorem disjoint_corners_areaCells : Disjoint a.corners a.areaCells := by
-  exact disjoint_left.mpr fun _ hc he => (a.mem_corners.mp hc).1.not_ge (a.mem_areaCells.mp he).1
 
 private theorem corner_of_rise {i j : Fin n} (h : j.val = i.val + 1) (he : a j = a i + 1) :
     (standardize a i, standardize a j) ∈ a.zeta.corners := by

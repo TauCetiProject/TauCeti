@@ -36,6 +36,8 @@ words of semilength `n`, North steps being `U` and East steps `D`.
 * `TauCeti.DyckArea.area`: the area `∑ j, a j` of the path.
 * `TauCeti.DyckArea.coarea`: the column `j - a j` of the `j`-th North step.
 * `TauCeti.DyckArea.touchComposition`: the composition of `n` cut at the rows of area `0`.
+* `TauCeti.DyckArea.bounceLabel`, `TauCeti.DyckArea.bounce`: the bounce labels and their sum.
+* `TauCeti.DyckArea.areaCells`: the cells counted by area.
 
 ## Main results
 
@@ -642,6 +644,66 @@ theorem mem_touchComposition_boundaries_ofDyckWord (p : DyckWord) (hp : p.semile
       rw [take_length, ← hp]
     · rw [DyckWord.semilength]
     · exact p.semilength_eq_count_D.symm
+
+section
+
+open Finset
+
+variable (a : DyckArea n)
+
+/-- Label the vertical segments of the bounce path consecutively from zero. The segment
+containing row `j` is one later than that containing the row just below the diagonal
+at column `a.coarea j`, with the first column labelled zero. -/
+def bounceLabel (j : Fin n) : ℕ :=
+  if h : 0 < a.coarea j then
+    bounceLabel ⟨a.coarea j - 1, by have := a.apply_add_coarea j; omega⟩ + 1
+  else 0
+termination_by j.val
+decreasing_by have := a.apply_add_coarea j; omega
+
+@[simp]
+theorem bounceLabel_eq_zero {j : Fin n} (h : a.coarea j = 0) : a.bounceLabel j = 0 := by
+  rw [bounceLabel, dite_eq_right (by omega)]
+
+theorem bounceLabel_eq_succ {i j : Fin n} (h : a.coarea j = i.val + 1) :
+    a.bounceLabel j = a.bounceLabel i + 1 := by
+  rw [bounceLabel, dite_eq_left (by omega)]
+  congr 2
+  exact Fin.ext (by simp [h])
+
+/-- The bounce statistic, summed over all rows. -/
+def bounce : ℕ := ∑ j, a.bounceLabel j
+
+theorem bounce_def : a.bounce = ∑ j, a.bounceLabel j := (rfl)
+
+/-- Cells strictly above the diagonal and to the right of the path, indexed by
+(column, row). -/
+def areaCells : Finset (Fin n × Fin n) :=
+  {c | a.coarea c.2 ≤ c.1.val ∧ c.1 < c.2}
+
+@[simp]
+theorem mem_areaCells {c : Fin n × Fin n} :
+    c ∈ a.areaCells ↔ a.coarea c.2 ≤ c.1.val ∧ c.1 < c.2 := by
+  simp [areaCells]
+
+/-- The number of cells in a row is its area. -/
+@[simp↓]
+theorem card_filter_mem_areaCells (j : Fin n) :
+    #{i | (i, j) ∈ a.areaCells} = a j := by
+  have h := a.apply_add_coarea j
+  let l : Fin n := ⟨a.coarea j, by omega⟩
+  have he : ({i : Fin n | a.coarea j ≤ i.val ∧ i < j} : Finset (Fin n)) = Ico l j := by
+    simpa only [Fin.le_def, l] using Finset.filter_le_lt_eq_Ico l j
+  simp only [mem_areaCells, he, Fin.card_Ico, l]
+  omega
+
+@[simp]
+theorem card_areaCells : #a.areaCells = a.area := by
+  rw [areaCells, Finset.card_filter, Fintype.sum_prod_type_right, area_def]
+  refine sum_congr rfl fun j _ => ?_
+  simpa only [mem_areaCells, Finset.card_filter] using a.card_filter_mem_areaCells j
+
+end
 
 end DyckArea
 
