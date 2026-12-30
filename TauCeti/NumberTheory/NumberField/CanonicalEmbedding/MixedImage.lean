@@ -398,11 +398,12 @@ theorem isZLattice_mixedImage_iff {Λ : Submodule (𝓞 K) (ι → K)} [Discrete
 /-- The mixed image of an `𝓞 K`-submodule of `ι → K` has rank at most `[K : ℚ] * #ι`. -/
 theorem finrank_mixedImage_le (Λ : Submodule (𝓞 K) (ι → K)) :
     finrank ℤ Λ.mixedImage ≤ finrank ℚ K * Fintype.card ι := by
-  have hrank : Module.rank ℤ (ι → K) = Module.rank ℚ (ι → K) :=
-    (IsFractionRing.rank_right_eq ℤ ℚ (ι → K)).symm
-  rw [← Λ.mixedImageEquiv.finrank_eq, mul_comm, ← smul_eq_mul, ← Finset.card_univ,
-    ← Finset.sum_const, ← Module.finrank_pi_fintype ℚ, finrank, finrank, ← hrank]
-  exact Cardinal.toNat_le_toNat (Submodule.rank_le _) (hrank ▸ Module.rank_lt_aleph0 ℚ _)
+  refine Λ.mixedImageEquiv.finrank_eq.symm.trans_le (Module.finrank_le_of_rank_le ?_)
+  calc Module.rank ℤ (Λ.restrictScalars ℤ) ≤ Module.rank ℤ (ι → K) := Submodule.rank_le _
+    _ = Module.rank ℚ (ι → K) := (IsFractionRing.rank_right_eq ℤ ℚ (ι → K)).symm
+    _ = finrank ℚ (ι → K) := (Module.finrank_eq_rank ℚ (ι → K)).symm
+    _ = (finrank ℚ K * Fintype.card ι : ℕ) := by
+      rw [Module.finrank_pi_fintype, Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_comm]
 
 open scoped Classical in
 /-- **Power sums over a finitely generated `𝓞 K`-module of vectors converge.** For a finitely

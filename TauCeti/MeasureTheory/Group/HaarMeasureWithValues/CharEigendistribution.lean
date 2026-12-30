@@ -54,8 +54,6 @@ by `ω` under scaling are the multiples of `ω(x) d^×x`.
   spans all of them, when `G` has a compact open subgroup of pro-order invertible in `k`.
 * `TauCeti.finrank_charEigenspace_dual_compactlySupportedRep`: the `χ`-eigendistributions have
   rank one over a nontrivial commutative ring `k`, under the same hypothesis.
-* `TauCeti.integral_char_smul_comp_mul_left`: `∫ χ(x) f(g x) dν(x) = χ(g)⁻¹ ∫ χ(x) f(x) dν(x)` for
-  a left-invariant measure `ν` on any group.
 * `TauCeti.charIntegral_mem_charEigenspace`: for a left-invariant `ν`, `f ↦ ∫ f ω dν` is an
   `ω⁻¹`-eigendistribution for the contragredient, that is `T(g • f) = ω(g) T(f)`.
 * `TauCeti.charIntegral_ne_zero`: it is nonzero for a Haar measure `ν`.
@@ -209,17 +207,6 @@ end Field
 
 /-! ### Integration against `ω dν` -/
 
-/-- **Translating an integral against a character.** For a left-invariant measure `ν` on a group
-and a character `χ`, `∫ χ(x) f(g x) dν(x) = χ(g)⁻¹ ∫ χ(x) f(x) dν(x)`. No integrability is
-needed. -/
-theorem integral_char_smul_comp_mul_left {H 𝕜 E : Type*} [Group H] [MeasurableSpace H]
-    [MeasurableMul H] [NormedDivisionRing 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E] [Module 𝕜 E]
-    [NormSMulClass 𝕜 E] [SMulCommClass ℝ 𝕜 E] {ν : Measure H} [ν.IsMulLeftInvariant]
-    (χ : H →* 𝕜ˣ) (f : H → E) (g : H) :
-    ∫ x, (χ x : 𝕜) • f (g * x) ∂ν = (χ g : 𝕜)⁻¹ • ∫ x, (χ x : 𝕜) • f x ∂ν := by
-  rw [← integral_mul_left_eq_self (fun x ↦ (χ x : 𝕜) • f x) g, ← integral_smul]
-  simp only [map_mul, Units.val_mul, mul_smul, inv_smul_smul₀ (Units.ne_zero _)]
-
 section Integral
 
 variable [MeasurableSpace G] [BorelSpace G]
@@ -271,8 +258,13 @@ theorem charIntegral_mem_charEigenspace [ContinuousMul G] [ν.IsMulLeftInvariant
     charIntegral ν ω ∈
       (compactlySupportedRep ℂ G G ℂ).dual.charEigenspace (ω : G →* ℂˣ)⁻¹ := by
   refine (mem_charEigenspace_dual_iff _ _).2 fun g f ↦ ?_
-  simpa [mul_comm] using
-    integral_char_smul_comp_mul_left (ν := ν) (ω : G →* ℂˣ) (f : LocallyConstant G ℂ) g⁻¹
+  rw [_root_.inv_apply, inv_inv, charIntegral_apply, charIntegral_apply,
+    ← integral_mul_left_eq_self _ g, ← integral_const_mul]
+  congr 1
+  ext x
+  simp only [compactlySupportedRep_apply_coe, smul_eq_mul, inv_mul_cancel_left, map_mul,
+    Units.val_mul, MonoidHom.coe_ofClass]
+  ring
 
 end FiniteMeasureOnCompacts
 

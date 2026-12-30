@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Theta.Pi
-import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.CharEigendistribution
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Determinant
 
 /-!
@@ -190,13 +189,17 @@ theorem mirabolicEisenstein_scalar_mul [MeasurableMul (IdeleClassGroup (𝓞 K) 
     ext j
     simp [Units.smul_def, mul_comm]
   have hint : ∫ c, (χ c : ℂ) * θ (z * c) ∂ν = (χ z : ℂ)⁻¹ * ∫ c, (χ c : ℂ) * θ c ∂ν := by
-    simpa only [smul_eq_mul, MonoidHom.coe_ofClass] using
-      integral_char_smul_comp_mul_left (ν := ν) (χ : IdeleClassGroup (𝓞 K) K →* ℂˣ) θ z
+    rw [← integral_mul_left_eq_self (fun c ↦ (χ c : ℂ) * θ c) z, ← integral_const_mul]
+    simp [mul_assoc]
   have hdet : (((ideleNorm (GeneralLinearGroup.det (GeneralLinearGroup.scalar ι z)) : ℝ≥0) : ℝ) :
       ℂ) ^ s = (HeckeCharacter.normPow K (Fintype.card ι * s) z : ℂ) := by
-    rw [← ideleClassNorm_mk, ← HeckeCharacter.normPow_apply, GeneralLinearGroup.det_scalar,
-      QuotientGroup.mk_pow, map_pow, Units.val_pow_eq_pow_val, HeckeCharacter.normPow_apply,
-      HeckeCharacter.normPow_apply, Complex.cpow_nat_mul]
+    -- `|z ^ n| ^ s = |z| ^ (n s)`, since `normPow K s` is multiplicative
+    calc _ = (HeckeCharacter.normPow K s ((z : IdeleClassGroup (𝓞 K) K) ^ Fintype.card ι) : ℂ) := by
+          rw [HeckeCharacter.normPow_apply, ← QuotientGroup.mk_pow, ideleClassNorm_mk,
+            GeneralLinearGroup.det_scalar]
+      _ = _ := by
+          simp only [map_pow, Units.val_pow_eq_pow_val, HeckeCharacter.normPow_apply,
+            Complex.cpow_nat_mul]
   have hχz : (χ z : ℂ) = (η z : ℂ) * (HeckeCharacter.normPow K (Fintype.card ι * s) z : ℂ) := by
     rw [hχ, mul_apply, Units.val_mul]
   have h0 := (HeckeCharacter.normPow K (Fintype.card ι * s) z).ne_zero

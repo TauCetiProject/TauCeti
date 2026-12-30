@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Theta.Unfol
 public import TauCeti.RepresentationTheory.Automorphic.MirabolicEisenstein.Basic
 import TauCeti.Algebra.Group.Units.Countable
 import TauCeti.Data.Matrix.Countable
-import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.CharEigendistribution
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Determinant
 
 /-!
@@ -186,11 +185,10 @@ theorem mirabolicSection_mul_of_row_eq {p : GL ι 𝔸[K]} {t : IdeleGroup (𝓞
       (χ (t : IdeleClassGroup (𝓞 K) K) : ℂ)⁻¹ *
         ∫ a : IdeleGroup (𝓞 K) K, (χ (a : IdeleClassGroup (𝓞 K) K) : ℂ) *
           Φ ((a : 𝔸[K]) • (g : Matrix ι ι 𝔸[K]).row i) ∂μ := by
-    simpa only [smul_eq_mul, MonoidHom.comp_apply, QuotientGroup.mk'_apply, MonoidHom.coe_ofClass,
-      Units.val_mul, mul_smul, smul_comm (t : 𝔸[K])] using
-      integral_char_smul_comp_mul_left (ν := μ)
-        ((χ : IdeleClassGroup (𝓞 K) K →* ℂˣ).comp (QuotientGroup.mk' _))
-        (fun a ↦ Φ ((a : 𝔸[K]) • (g : Matrix ι ι 𝔸[K]).row i)) t
+    rw [← integral_mul_left_eq_self (fun a : IdeleGroup (𝓞 K) K ↦
+      (χ (a : IdeleClassGroup (𝓞 K) K) : ℂ) * Φ ((a : 𝔸[K]) • (g : Matrix ι ι 𝔸[K]).row i)) t,
+      ← integral_const_mul]
+    simp [mul_assoc, mul_smul, smul_comm (t : 𝔸[K])]
   rw [hint]
   ring
 
@@ -341,7 +339,9 @@ theorem hasSum_mirabolicSection [BorelSpace (IdeleGroup (𝓞 K) K)]
 
 /-! ### The case `n = 1` -/
 
-/-- For `n = 1` the mirabolic Eisenstein series is its section: `P(K) \ GL₁(K)` is a point. -/
+/-- For `n = 1`, `Φ ∈ S(𝔸^ι)` and `|η (a)| = |a| ^ σ` with `σ + Re s > 1`, the mirabolic Eisenstein
+series for the measure on the idele class group induced by `μ` is the section for `μ`:
+`P(K) \ GL₁(K)` is a point. -/
 theorem mirabolicEisenstein_eq_mirabolicSection [Unique ι] [BorelSpace (IdeleGroup (𝓞 K) K)]
     {μ : Measure (IdeleGroup (𝓞 K) K)} [μ.IsHaarMeasure] {D : Set (IdeleGroup (𝓞 K) K)}
     (hD : IsFundamentalDomain (IdeleGroup.principalSubgroup (𝓞 K) K) D μ) {η : HeckeCharacter K}

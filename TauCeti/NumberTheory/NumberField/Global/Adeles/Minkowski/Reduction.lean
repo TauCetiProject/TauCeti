@@ -52,7 +52,6 @@ power `2_∞ ^ N` makes `a 2_∞ ^ N b` a nonzero element `ξ ∈ K` for some `b
   adelic matrices and the idele norm of the determinant.
 * `TauCeti.GlobalNumberFields.exists_ideleNorm_le_of_isCompact`: the idele norm is bounded above on
   ideles lying in a compact set of adeles.
-* `Matrix.GeneralLinearGroup.ideleNorm_det_map`: `|det Y|_𝔸 = 1` for `Y ∈ GL_ι(K)`.
 * `Matrix.GeneralLinearGroup.coe_ideleNorm_det_diagGL_twoInf_zpow`:
   `|det D(x)|_𝔸 = (2 ^ d) ^ ∑ i, x i`.
 * `Matrix.GeneralLinearGroup.coe_inv_diagGL_twoInf_zpow`: `D(x)⁻¹` is the diagonal matrix with
