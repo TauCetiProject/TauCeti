@@ -150,25 +150,20 @@ def chartNormalFiberPair (hS₁ : ∀ x ∈ W, x ∈ S → (e₀ x).2 = 0) (a : 
   rw [e₀.right_inv (hV v.val v.property).1] at hz
   exact hv hz
 
-/-- Inclusion of a punctured normal neighborhood into the full normal pair. -/
-def normalNeighborhoodPairMap (V : Set B) :
-    TopPair.ofSubset (X := TopCat.of V) {v | v.val ≠ 0} ⟶
-      TopPair.ofSubset (X := TopCat.of B) ({0}ᶜ : Set B) :=
-  TopPair.ofSubsetMap (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩) (fun _ hv ↦ hv)
-
 /-- Projecting a slice through its own chart gives the inclusion of the normal neighborhood. -/
 theorem chartNormalFiberPair_comp_projection (a : A) (V : Set B)
     (hV : ∀ v ∈ V, (a, v) ∈ e₀.target ∧ e₀.symm (a, v) ∈ W) :
     chartNormalFiberPair e₀ S W (fun x hx ↦ (hS x hx).1) a V hV ≫
       chartNormalProjectionPair e₀ S W hW (fun x hx ↦ (hS x hx).2) =
-      normalNeighborhoodPairMap V := by
+      TopPair.excisionMap (X := TopCat.of B) V {0}ᶜ := by
   apply TopPair.hom_ext_of_fst
   rw [TopPair.Hom.fst_comp]
-  dsimp only [chartNormalFiberPair, chartNormalProjectionPair, normalNeighborhoodPairMap]
-  erw [TopPair.ofSubsetMap_fst, TopPair.ofSubsetMap_fst, TopPair.ofSubsetMap_fst]
+  dsimp only [chartNormalFiberPair, chartNormalProjectionPair]
+  erw [TopPair.ofSubsetMap_fst, TopPair.ofSubsetMap_fst]
   apply TopCat.ext
   intro v
   erw [TopCat.comp_app]
+  rw [TopPair.excisionMap_fst_apply]
   exact congrArg Prod.snd (e₀.right_inv (hV v.val v.property).1)
 
 /-- In another chart the same slice projects by the transverse coordinate transition. -/
@@ -201,13 +196,8 @@ theorem chartNormalProjectionPair_restrict (hS₀ : ∀ x ∈ W, (e₀ x).2 = 0 
         (fun _ hx ↦ hx) ≫ chartNormalProjectionPair e₀ S W hW hS₀ =
       chartNormalProjectionPair e₀ S W' (hWW'.trans hW)
         (fun x hx hz ↦ hS₀ x (hWW' hx) hz) := by
-  apply TopPair.hom_ext_of_fst
-  rw [TopPair.Hom.fst_comp]
   unfold chartNormalProjectionPair
-  erw [TopPair.ofSubsetMap_fst, TopPair.ofSubsetMap_fst, TopPair.ofSubsetMap_fst]
-  apply TopCat.ext
-  intro v
-  erw [TopCat.comp_app]
+  exact TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ _ rfl
 
 end Overlap
 
