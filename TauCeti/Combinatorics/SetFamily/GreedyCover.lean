@@ -181,11 +181,9 @@ theorem IsGreedy.length_le_card_of_subset (hl : IsGreedy c S l) (U : Finset α)
       obtain ⟨hl, hi, -⟩ := isGreedy_append_singleton_iff.1 hl
       obtain ⟨e, he, hnot⟩ := gain_pos_iff.mp hi
       have hsub : l.toFinset.biUnion S ⊆ (l ++ [i]).toFinset.biUnion S := by
-        intro a ha
-        obtain ⟨j, hj, haj⟩ := Finset.mem_biUnion.mp ha
-        have hj' : j ∈ (l ++ [i]).toFinset :=
-          List.mem_toFinset.mpr (List.mem_append.mpr (Or.inl (List.mem_toFinset.mp hj)))
-        exact Finset.mem_biUnion.mpr ⟨j, hj', haj⟩
+        exact Finset.biUnion_subset_biUnion_of_subset_left S (by
+          rw [List.toFinset_append]
+          exact Finset.subset_union_left)
       have hnew : e ∈ (l ++ [i]).toFinset.biUnion S :=
         Finset.mem_biUnion.mpr ⟨i, by simp, he⟩
       have hold : e ∉ l.toFinset.biUnion S := by
@@ -193,24 +191,18 @@ theorem IsGreedy.length_le_card_of_subset (hl : IsGreedy c S l) (U : Finset α)
         obtain ⟨j, hj, hej⟩ := Finset.mem_biUnion.mp hm
         exact hnot j (List.mem_toFinset.mp hj) hej
       have hstrict : l.toFinset.biUnion S ⊂ (l ++ [i]).toFinset.biUnion S := by
-        refine Finset.ssubset_iff_subset_ne.mpr ⟨hsub, ?_⟩
-        intro heq
-        rw [heq] at hold
-        exact hold hnew
+        exact (Finset.ssubset_iff_of_subset hsub).2 ⟨e, hnew, hold⟩
       have hlt := Finset.card_lt_card hstrict
       have hle := ih hl
       simp only [List.length_append, List.length_singleton]
       omega
-  refine hcount.trans (Finset.card_le_card ?_)
-  intro e he
-  obtain ⟨j, hj, hej⟩ := Finset.mem_biUnion.mp he
-  exact hU j (List.mem_toFinset.mp hj) hej
+  exact hcount.trans (Finset.card_le_card
+    (Finset.biUnion_subset.2 (fun j hj ↦ hU j (List.mem_toFinset.mp hj))))
 
 /-- A greedy list selects at most as many sets as there are distinct elements in the family. -/
 theorem IsGreedy.length_le_card_biUnion [Fintype ι] (hl : IsGreedy c S l) :
     l.length ≤ (Finset.univ.biUnion S).card :=
-  hl.length_le_card_of_subset _ (fun j _ _ he ↦
-    Finset.mem_biUnion.mpr ⟨j, Finset.mem_univ _, he⟩)
+  hl.length_le_card_of_subset _ (fun j _ ↦ Finset.subset_biUnion_of_mem S (Finset.mem_univ j))
 
 /-- If finitely many indices have positive gain after a greedy list `l`, at least one does,
 and every zero-gain index has nonnegative cost, then `l` admits a further greedy step. -/
