@@ -79,10 +79,11 @@ theorem ContinuousLinearMap.opNorm_le_opNorm_of_monotone_of_le_of_nonneg
 /-- A monotone linear map `T` into a normed lattice satisfies `‖T x‖ ≤ ‖T u‖ * ‖x‖` for every
 element `u` dominating every `x` in the sense `x ≤ ‖x‖ • u`. No continuity is assumed. -/
 theorem TauCeti.norm_apply_le_of_monotone_of_forall_le_norm_smul
-    {E F G : Type*} [SeminormedAddCommGroup E] [Module ℝ E] [Preorder E]
+    {E F G : Type*} [SeminormedAddCommGroup E] [Module ℝ E] [LE E]
     [NormedAddCommGroup F] [Lattice F] [HasSolidNorm F] [NormedSpace ℝ F]
     [FunLike G E F] [LinearMapClass G ℝ E F] {u : E}
-    (T : G) (hT : Monotone T) (hu : ∀ x : E, x ≤ ‖x‖ • u) (x : E) : ‖T x‖ ≤ ‖T u‖ * ‖x‖ := by
+    (T : G) (hT : ∀ ⦃a b : E⦄, a ≤ b → T a ≤ T b) (hu : ∀ x : E, x ≤ ‖x‖ • u) (x : E) :
+    ‖T x‖ ≤ ‖T u‖ * ‖x‖ := by
   have habs : |T x| ≤ T (‖x‖ • u) :=
     abs_le'.2 ⟨hT (hu x), by simpa only [map_neg, norm_neg] using hT (hu (-x))⟩
   calc ‖T x‖ ≤ ‖T (‖x‖ • u)‖ := norm_le_norm_of_abs_le_abs (habs.trans (le_abs_self _))

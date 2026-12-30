@@ -33,7 +33,8 @@ namespace ContinuousMap
 variable {X : Type*} [TopologicalSpace X] [CompactSpace X]
 
 /-- The supremum norm on the continuous functions from a compact space to a normed lattice is solid
-for the pointwise order. -/
+for the pointwise order. This follows Mathlib's `BoundedContinuousFunction.instHasSolidNorm`, the
+corresponding instance for bounded continuous functions. -/
 instance instHasSolidNorm {E : Type*} [NormedAddCommGroup E] [Lattice E] [TopologicalLattice E]
     [HasSolidNorm E] : HasSolidNorm C(X, E) where
   solid _ g h := (norm_le _ (norm_nonneg g)).2 fun x ↦

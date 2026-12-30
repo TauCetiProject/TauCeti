@@ -9,9 +9,9 @@ public import Mathlib.Algebra.Order.Module.PositiveLinearMap
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Positive
 public import TauCeti.Analysis.Normed.Order.ContinuousMap.Basic
+public import TauCeti.Analysis.Normed.Order.Lattice.Basic
 import Mathlib.Topology.ContinuousMap.Lattice
 import TauCeti.Algebra.Order.Group.Lattice
-import TauCeti.Analysis.Normed.Order.Lattice.Basic
 
 /-!
 # Positive linear maps of spaces of continuous functions
@@ -36,7 +36,11 @@ When `X` is compact, positivity also controls the size of `T`, with no continuit
   `C(X, ℝ)`, `X` compact, into a normed lattice.
 * `PositiveLinearMap.instContinuousLinearMapClassContinuousMap`: positive linear maps from
   `C(X, ℝ)` into a normed lattice are continuous.
-* `PositiveLinearMap.opNorm_eq_norm_apply_one`: their operator norm is `‖T 1‖`.
+
+By the continuity instance, a positive linear map `T` from `C(X, ℝ)` into a normed lattice gives the
+continuous linear map `(PositiveContinuousLinearMap.ofClass T).toContinuousLinearMap`. Its operator
+norm is `‖T 1‖` by
+`ContinuousLinearMap.opNorm_eq_norm_apply_one_of_monotone _ (OrderHomClass.mono T)`.
 
 ## References
 
@@ -71,18 +75,14 @@ theorem norm_apply_le (T : C(X, ℝ) →ₚ[ℝ] F) (f : C(X, ℝ)) : ‖T f‖ 
     ContinuousMap.le_norm_smul_one f
 
 /-- Positive linear maps from the continuous functions on a compact space into a normed lattice are
-continuous. -/
+continuous. This is the counterpart for `C(X, ℝ)` of Mathlib's instance for positive linear maps
+between C⋆-algebras (`Mathlib/Analysis/CStarAlgebra/PositiveLinearMap.lean`), whose design it
+follows. -/
 instance instContinuousLinearMapClassContinuousMap {G : Type*} [FunLike G C(X, ℝ) F]
     [LinearMapClass G ℝ C(X, ℝ) F] [OrderHomClass G C(X, ℝ) F] :
     ContinuousLinearMapClass G ℝ C(X, ℝ) F where
   map_continuous T :=
     AddMonoidHomClass.continuous_of_bound T _ (norm_apply_le (.ofClass T))
-
-/-- The operator norm of a positive linear map `T` from the continuous functions on a compact space
-into a normed lattice is `‖T 1‖`. -/
-theorem opNorm_eq_norm_apply_one (T : C(X, ℝ) →ₚ[ℝ] F) :
-    ‖(PositiveContinuousLinearMap.ofClass T).toContinuousLinearMap‖ = ‖T 1‖ :=
-  ContinuousLinearMap.opNorm_eq_norm_apply_one_of_monotone _ (OrderHomClass.mono T)
 
 end Bounded
 
