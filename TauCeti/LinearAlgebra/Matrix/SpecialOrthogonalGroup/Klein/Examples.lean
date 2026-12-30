@@ -5,7 +5,7 @@ Authors: Fedor K. Popov, Jin-Cheng Guu
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.Klein
+public import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.Klein.Basic
 
 import Mathlib.GroupTheory.SpecificGroups.Alternating.Centralizer
 import Mathlib.GroupTheory.SpecificGroups.Alternating.Simple

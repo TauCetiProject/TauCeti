@@ -18,8 +18,8 @@ import Mathlib.Tactic
 
 This file identifies the groups in the pole-signature list for a finite subgroup of
 `SO(3, ℝ)`: cyclic, dihedral, `A₄`, `S₄`, and `A₅`.  It consumes the native pole, orbit and
-stabilizer results of `Pole.lean`; it does not repeat their fixed-axis theorem, Burnside count, or
-signature arithmetic.
+stabilizer results of `TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.Pole`; it does not
+repeat their fixed-axis theorem, Burnside count, or signature arithmetic.
 
 The proofs are modified from Fedor K. Popov's Apache-2.0 Lean_VOA source, commit
 `72b113f91d3cf4a9e9ea24ea5ab9a711db2a36a1`, file
@@ -328,7 +328,7 @@ theorem eq_one_of_fix_or_neg [Finite K] (S : Set (poles K)) (hS : 3 ≤ Nat.card
 
 /-- The antipode belongs to a pole's orbit when its stabilizer order occurs in exactly one of the
 three listed pole orbits. -/
-theorem neg_mem_orbit_of_unique_stabilizer [Finite K]
+theorem neg_mem_orbit_of_unique_stabilizer
     (e : Fin 3 ≃ orbitRel.Quotient K (poles K)) (i : Fin 3)
     (huniq : ∀ j, cardStabilizerOnOrbit (e j) = cardStabilizerOnOrbit (e i) → j = i) :
     -((e i).out) ∈ orbit K (e i).out := by
