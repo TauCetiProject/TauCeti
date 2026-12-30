@@ -10,9 +10,14 @@ public import Mathlib.MeasureTheory.Group.Measure
 public import TauCeti.MeasureTheory.Integral.EReal.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
+import TauCeti.Data.EReal.Operations
 
 /-!
-# The extended-real integral of the logarithmic kernel
+# Extended-real integrals of logarithms
+
+The extended logarithm `ENNReal.log` of a function `X` with values in `[0, ∞]` has an extended-real
+integral `MeasureTheory.erealIntegral`. Since `log x⁻¹ ≤ x⁻¹`, this integral is not `-∞` when `X⁻¹`
+has finite integral.
 
 On a nontrivial finite-dimensional real normed space with an additive Haar measure, the kernel
 `z ↦ log ‖z - a‖`, written `z ↦ ENNReal.log ‖z - a‖ₑ` so that it takes the value `-∞` at its pole
@@ -22,6 +27,8 @@ equal to the Bochner integral of `log ‖z - a‖`: the value `-∞` is taken on
 
 ## Main declarations
 
+* `MeasureTheory.erealIntegral_log_ne_bot`: the integral of `log X` is not `⊥` if `X⁻¹` has finite
+  integral.
 * `TauCeti.erealIntegral_restrict_log_enorm_sub`: the integral of the kernel over a compact set is
   the Bochner integral of `log ‖z - a‖`.
 -/
@@ -29,6 +36,22 @@ equal to the Bochner integral of `log ‖z - a‖`: the value `-∞` is taken on
 public section
 
 open MeasureTheory Set
+open scoped ENNReal
+
+/-- The integral of the logarithm of a function `X` with values in `[0, ∞]` is not `-∞` if `X⁻¹` has
+finite integral: the negative part of `log X` is at most `X⁻¹`. No measurability is needed. -/
+theorem MeasureTheory.erealIntegral_log_ne_bot {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {X : α → ℝ≥0∞} (hX : ∫⁻ x, (X x)⁻¹ ∂μ ≠ ∞) :
+    erealIntegral μ (fun x ↦ ENNReal.log (X x)) ≠ ⊥ := by
+  refine erealIntegral_eq_bot_iff.not.2 (ne_top_of_le_ne_top hX (lintegral_mono fun x ↦ ?_))
+  rw [← ENNReal.log_inv, EReal.toENNReal_le_iff]
+  generalize (X x)⁻¹ = y
+  rcases eq_or_ne y 0 with rfl | h0
+  · simp
+  rcases eq_or_ne y ∞ with rfl | htop
+  · simp
+  rw [ENNReal.log_pos_real h0 htop, ← EReal.coe_ennreal_toReal htop, EReal.coe_le_coe_iff]
+  exact Real.log_le_self ENNReal.toReal_nonneg
 
 namespace TauCeti
 
