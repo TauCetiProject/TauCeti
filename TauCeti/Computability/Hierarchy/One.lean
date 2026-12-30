@@ -8,6 +8,7 @@ module
 public import TauCeti.Computability.Hierarchy.Basic
 public import TauCeti.Computability.Jump.Basic
 public import TauCeti.Computability.SingleOracle.Trace
+import TauCeti.Computability.RE
 import TauCeti.Computability.SingleOracle.Combinators
 import TauCeti.Computability.SingleOracle.Domain
 import TauCeti.Computability.SingleOracle.Relative
@@ -265,6 +266,16 @@ theorem isSigma_one_empty_iff_rePred : IsSigma ∅ 1 p ↔ REPred p := by
     refine ⟨fun x => (Part.assert (p x) fun _ => Part.some ()).map fun _ => 0,
       (hp.map (Computable.const 0).to₂).recursiveIn, fun x => ?_⟩
     simp [Part.assert]
+
+/-- The evaluation graph `v ∈ (Denumerable.ofNat Nat.Partrec.Code e).eval n` of universal
+partial-recursive evaluation is `Σ⁰₁`. -/
+theorem isSigma_one_mem_eval :
+    IsSigma ∅ 1
+      fun p : (ℕ × ℕ) × ℕ => p.2 ∈ (Denumerable.ofNat Nat.Partrec.Code p.1.1).eval p.1.2 := by
+  have heval : Partrec fun p : ℕ × ℕ => (Denumerable.ofNat Nat.Partrec.Code p.1).eval p.2 :=
+    Nat.Partrec.Code.eval_part.comp
+      ((Primrec.ofNat Nat.Partrec.Code).to_comp.comp Computable.fst) Computable.snd
+  exact isSigma_one_empty_iff_rePred.2 heval.rePred_mem_graph
 
 /-- The diagonal halting set relative to `Z` is Σ⁰₁ relative to `Z`. -/
 theorem isSigma_one_jump : IsSigma Z 1 (· ∈ Z.jump) :=

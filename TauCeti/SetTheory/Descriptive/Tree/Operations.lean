@@ -14,8 +14,8 @@ This file develops basic functorial and algebraic operations on descriptive tree
 `Descriptive.tree A`:
 
 * **Pullback along an alphabet map** (`Descriptive.Tree.comap f T`): sequences over `B` whose
-  image under `f : B → A` lies in `T`. It preserves well-foundedness and does not increase
-  `Descriptive.Tree.rank`.
+  image under `f : B → A` lies in `T`. It preserves well-foundedness, does not increase
+  `Descriptive.Tree.rank` on well-founded trees, and preserves rank along surjective alphabet maps.
 * **Transport along an alphabet equivalence** (`Descriptive.Tree.mapEquiv e`): the order
   isomorphism `tree A ≃o tree B` induced by `e : A ≃ B`, preserving bodies, well-foundedness,
   and ranks. In particular, `mapEquiv Nat.pairEquiv` identifies trees on `ℕ × ℕ` with trees on
@@ -25,12 +25,8 @@ This file develops basic functorial and algebraic operations on descriptive tree
   least one factor is.
 * **Sum of a family of trees** (`Descriptive.Tree.sum T`): the tree obtained by attaching each
   `T a` as the immediate subtree below the singleton `[a]`, together with the root `[]`. It is
-  well-founded exactly when every `T a` is, and its rank is the successor of the supremum of the
-  factor ranks.
-
-We also record the basic lemmas for the full tree `⊤` (companion to those for `⊥` in
-`TauCeti.SetTheory.Descriptive.Tree` and `TauCeti.SetTheory.Descriptive.WellFoundedTree`) and two
-helper lemmas for `Descriptive.Tree.initialSegment` under composition and shifting.
+  well-founded exactly when every `T a` is, and when every `T a` is well-founded its rank is the
+  successor of the supremum of the factor ranks.
 -/
 
 public section
@@ -40,41 +36,6 @@ universe u v w
 open Function Set
 
 namespace Descriptive.Tree
-
-/-! ### Initial segments and the full tree -/
-
-section Top
-
-variable {A : Type u} {B : Type v}
-
-/-- Applying a map to a sequence maps its initial segments pointwise. -/
-@[simp]
-theorem initialSegment_comp (f : B → A) (x : ℕ → B) (n : ℕ) :
-    initialSegment (f ∘ x) n = (initialSegment x n).map f := by
-  simp [initialSegment_def, List.map_ofFn, Function.comp_def]
-
-/-- A nonempty initial segment splits into its first entry and the initial segment of the tail. -/
-theorem initialSegment_shift (x : ℕ → A) (n : ℕ) :
-    initialSegment x (n + 1) = x 0 :: initialSegment (fun k => x (k + 1)) n := by
-  simp [initialSegment_def, List.ofFn_succ]
-
-/-- Every infinite sequence is a branch of the full tree. -/
-@[simp]
-theorem body_top : body (⊤ : tree A) = Set.univ := by
-  ext x
-  simp
-
-/-- The full tree on `A` is well-founded if and only if `A` is empty. -/
-theorem isWellFounded_top_iff : IsWellFounded (⊤ : tree A) ↔ IsEmpty A := by
-  rw [isWellFounded_iff_body_eq_empty, body_top, Set.univ_eq_empty_iff]
-  exact ⟨fun h => ⟨fun a => h.false (fun _ => a)⟩, fun h => ⟨fun x => h.false (x 0)⟩⟩
-
-/-- Over a nonempty alphabet, the full tree is not well-founded. -/
-theorem not_isWellFounded_top [Nonempty A] : ¬ IsWellFounded (⊤ : tree A) := by
-  rw [isWellFounded_top_iff]
-  exact not_isEmpty_of_nonempty A
-
-end Top
 
 /-! ### Pullback along an alphabet map -/
 
@@ -148,10 +109,8 @@ theorem isWellFounded_comap_iff {f : B → A} (hf : Surjective f) {T : tree A} :
   refine ⟨fun h => ?_, fun h => h.comap f⟩
   rw [isWellFounded_iff_body_eq_empty] at h ⊢
   refine eq_empty_of_forall_notMem fun y hy => ?_
-  obtain ⟨g, hg⟩ := hf.hasRightInverse
-  have hfg : f ∘ g = id := funext hg
-  have hx : g ∘ y ∈ body (comap f T) := mem_body_comap.2 (by
-    simpa [Function.comp_assoc, hfg] using hy)
+  obtain ⟨x, rfl⟩ := hf.comp_left y
+  have hx : x ∈ body (comap f T) := mem_body_comap.2 hy
   rw [h] at hx
   exact hx
 
@@ -167,6 +126,17 @@ theorem IsWellFounded.rank_comap_le {A B : Type u} {T : tree A} (hT : IsWellFoun
         exact hpref.eq_of_length (by simpa using congrArg List.length heq) }
   exact hT.rank_le_of_relHom φ
 
+/-- Along a surjective alphabet map, pulling back preserves tree rank. -/
+theorem rank_comap_of_surjective {A B : Type u} {f : B → A} (hf : Surjective f) (T : tree A) :
+    rank (comap f T) = rank T := by
+  by_cases hT : IsWellFounded T
+  · refine le_antisymm (hT.rank_comap_le f) ?_
+    obtain ⟨g, hg⟩ := hf.hasRightInverse
+    have hback := (hT.comap f).rank_comap_le g
+    rwa [← comap_comp, hg.comp_eq_id, comap_id] at hback
+  · have hT' : ¬ IsWellFounded (comap f T) := mt (isWellFounded_comap_iff hf).1 hT
+    rw [rank_of_not_isWellFounded hT', rank_of_not_isWellFounded hT]
+
 end Comap
 
 /-! ### Transport along an alphabet equivalence -/
@@ -177,18 +147,18 @@ variable {A : Type u} {B : Type v} {C : Type w}
 
 /-- The order isomorphism between trees on `A` and trees on `B` induced by an equivalence
 `e : A ≃ B`. -/
-def mapEquiv (e : A ≃ B) : tree A ≃o tree B where
-  toFun := comap e.symm
-  invFun := comap e
-  left_inv T := by ext l; simp [List.map_map]
-  right_inv T := by ext l; simp [List.map_map]
-  map_rel_iff' := by
-    intro S T
-    refine ⟨fun h l hl => ?_, fun h => comap_mono h⟩
-    have hmem : l.map e ∈ comap e.symm S := by
-      simpa [mem_comap, List.map_map] using hl
-    have hmem' : l.map e ∈ comap e.symm T := h hmem
-    simpa [mem_comap, List.map_map] using hmem'
+def mapEquiv (e : A ≃ B) : tree A ≃o tree B :=
+  Equiv.toOrderIso
+    { toFun := comap e.symm
+      invFun := comap e
+      left_inv := fun T => by rw [← comap_comp, e.symm_comp_self, comap_id]
+      right_inv := fun T => by rw [← comap_comp, e.self_comp_symm, comap_id] }
+    (fun _ _ h => comap_mono h)
+    (fun _ _ h => comap_mono h)
+
+/-- `mapEquiv e` acts on trees as pullback along `e.symm`. -/
+theorem mapEquiv_apply (e : A ≃ B) (T : tree A) : mapEquiv e T = comap e.symm T :=
+  (rfl)
 
 /-- Membership in `mapEquiv e T`. -/
 @[simp]
@@ -238,15 +208,8 @@ theorem isWellFounded_mapEquiv_iff (e : A ≃ B) (T : tree A) :
 /-- Transport along an alphabet equivalence preserves tree rank. -/
 @[simp]
 theorem rank_mapEquiv {A B : Type u} (e : A ≃ B) (T : tree A) :
-    rank (mapEquiv e T) = rank T := by
-  by_cases hT : IsWellFounded T
-  · refine le_antisymm (hT.rank_comap_le e.symm) ?_
-    have hT' : IsWellFounded (mapEquiv e T) := (isWellFounded_mapEquiv_iff e T).2 hT
-    have hback := hT'.rank_comap_le e
-    have hinv : comap e (mapEquiv e T) = T := (mapEquiv e).symm_apply_apply T
-    rwa [hinv] at hback
-  · have hT' : ¬ IsWellFounded (mapEquiv e T) := mt (isWellFounded_mapEquiv_iff e T).1 hT
-    rw [rank_of_not_isWellFounded hT', rank_of_not_isWellFounded hT]
+    rank (mapEquiv e T) = rank T :=
+  rank_comap_of_surjective e.symm.surjective T
 
 end MapEquiv
 
@@ -260,6 +223,11 @@ variable {A : Type u} {B : Type v}
 zipped into a list over `A × B`. -/
 def prod (S : tree A) (T : tree B) : tree (A × B) :=
   comap Prod.fst S ⊓ comap Prod.snd T
+
+/-- The synchronous product is the infimum of the two coordinate pullbacks. -/
+theorem prod_eq_inf (S : tree A) (T : tree B) :
+    prod S T = comap Prod.fst S ⊓ comap Prod.snd T :=
+  (rfl)
 
 /-- Membership in the synchronous product `prod S T`. -/
 @[simp]
@@ -376,11 +344,6 @@ theorem mem_sum_iff {T : A → tree A} {l : List A} :
   | nil => simp
   | cons a s => simp
 
-/-- The residual subtree of `sum T` at `[a]` is `T a`. -/
-theorem subAt_sum_singleton (T : A → tree A) (a : A) : subAt (sum T) [a] = T a := by
-  ext s
-  simp
-
 /-- The residual subtree of `sum T` at `a :: s` is `subAt (T a) s`. -/
 @[simp]
 theorem subAt_sum_cons (T : A → tree A) (a : A) (s : List A) :
@@ -416,7 +379,7 @@ theorem mem_body_sum {T : A → tree A} {x : ℕ → A} :
 theorem isWellFounded_sum_iff {T : A → tree A} :
     IsWellFounded (sum T) ↔ ∀ a, IsWellFounded (T a) := by
   rw [isWellFounded_iff_forall_isWellFounded_subAt]
-  simp only [subAt_sum_singleton]
+  simp only [subAt_sum_cons, subAt_nil]
   refine ⟨fun h a => ?_, fun h a _ => h a⟩
   by_cases ha : [] ∈ T a
   · exact h a ha
@@ -429,7 +392,7 @@ theorem rank_sum {T : A → tree A} (hT : ∀ a, IsWellFounded (T a)) :
     rank (sum T) = Order.succ (⨆ a, rank (T a)) := by
   have hsum : IsWellFounded (sum T) := isWellFounded_sum_iff.2 hT
   rw [hsum.rank_eq_succ_iSup (nil_mem_sum T)]
-  simp only [subAt_sum_singleton]
+  simp only [subAt_sum_cons, subAt_nil]
 
 end Sum
 
