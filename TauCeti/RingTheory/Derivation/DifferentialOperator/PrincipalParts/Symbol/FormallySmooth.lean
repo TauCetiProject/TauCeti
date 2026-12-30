@@ -215,6 +215,19 @@ theorem ofSymmetricPower_injective [Algebra.FormallySmooth R A] (m : ℕ) :
     Function.Injective (ofSymmetricPower R A M m) :=
   (exists_leftInverse_ofSymmetricPower R A M m).elim fun _ h ↦ h.injective
 
+/-- For `A` formally smooth over `R`, `ofSymmetricPower` is injective on elements. -/
+theorem ofSymmetricPower_inj [Algebra.FormallySmooth R A] {m : ℕ}
+    {t₁ t₂ : M ⊗[A] Sym[A]^m Ω[A⁄R]} :
+    ofSymmetricPower R A M m t₁ = ofSymmetricPower R A M m t₂ ↔ t₁ = t₂ :=
+  (ofSymmetricPower_injective m).eq_iff
+
+/-- For `A` formally smooth over `R`, an element lies in the kernel of `ofSymmetricPower`
+if and only if it is zero. -/
+theorem ofSymmetricPower_eq_zero_iff [Algebra.FormallySmooth R A] {m : ℕ}
+    {t : M ⊗[A] Sym[A]^m Ω[A⁄R]} :
+    ofSymmetricPower R A M m t = 0 ↔ t = 0 :=
+  map_eq_zero_iff _ (ofSymmetricPower_injective m)
+
 variable (R A M) in
 /-- **The kernel of the order-transition map.** For `A` formally smooth over `R`, the kernel of
 `P^(m+1)(M) → P^m(M)` is `M ⊗[A] Sym^(m+1) Ω[A⁄R]`. -/
@@ -235,6 +248,15 @@ theorem ofSymmetricPower_kerTransitionEquiv_symm [Algebra.FormallySmooth R A] {m
     (z : LinearMap.ker (transition R (A := A) (M := M) m.le_succ)) :
     ofSymmetricPower R A M (m + 1) ((kerTransitionEquiv R A M m).symm z) = z := by
   simp [kerTransitionEquiv]
+
+@[simp]
+theorem kerTransitionEquiv_symm_ofSymmetricPower [Algebra.FormallySmooth R A] {m : ℕ}
+    (t : M ⊗[A] Sym[A]^(m + 1)(Ω[A⁄R])) :
+    (kerTransitionEquiv R A M m).symm
+      ⟨ofSymmetricPower R A M (m + 1) t, by simp⟩ = t := by
+  apply (kerTransitionEquiv R A M m).injective
+  ext
+  simp
 
 /-- Principal parts of a projective module over a formally smooth algebra are projective. -/
 instance instProjective [Algebra.FormallySmooth R A] [Module.Projective A M] (m : ℕ) :
