@@ -14,6 +14,7 @@ public import Mathlib.Algebra.Group.Finsupp
 public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 
 import Mathlib.Data.Finsupp.SMulWithZero
+import TauCeti.Algebra.Group.Units.PowEq
 import TauCeti.Algebra.Ring.SubOnePow
 
 /-!
@@ -324,7 +325,7 @@ theorem _root_.IsPGroup.of_isNilpotent_sub_one {A : Type*} [Ring A] (hp : IsNilp
   rintro ⟨u, hu⟩
   obtain ⟨n, hn⟩ := exists_one_add_pow_eq_one_of_natCast_eq_zero
     (by rw [Nat.cast_pow, ha] : ((p ^ a : ℕ) : A) = 0) (hU u hu)
-  refine ⟨n, Subtype.ext (Units.ext ?_)⟩
+  refine ⟨n, Subtype.ext (Units.val_pow_eq_one.1 ?_)⟩
   simpa using hn
 
 /-- If `p` is nilpotent in `A` and the kernel of a ring homomorphism `f : A →+* B` consists of

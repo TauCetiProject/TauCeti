@@ -308,6 +308,7 @@ theorem squareGL_pow (x : CHTGroup n R) (k : ℕ) : squareGL (x ^ k) = squareGL 
   rw [squareGL, pow_right_comm, sq_eq_inl, ← map_pow, left_inl, Prod.pow_fst]
 
 /-- The order of `h_γ` divides that of `γ`: the power of `h_γ` by the order of `γ` is `1`. -/
+@[simp]
 theorem squareGL_pow_orderOf (x : CHTGroup n R) : squareGL x ^ orderOf x = 1 := by
   rw [← squareGL_pow, pow_orderOf_eq_one, squareGL_one]
 

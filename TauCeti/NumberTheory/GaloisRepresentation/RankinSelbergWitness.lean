@@ -16,6 +16,7 @@ import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.RingTheory.Ideal.Quotient.PowTransition
 import Mathlib.RingTheory.KrullDimension.Basic
 import TauCeti.Algebra.CharP.OrderOf
+import TauCeti.Algebra.Group.Units.PowEq
 import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.GroupTheory.PGroup.Basic
 import TauCeti.LinearAlgebra.Eigenspace.RootProjection
@@ -67,15 +68,19 @@ polarizations, which change `γ₀` and `γ₁` by conjugation
 (`TauCeti.IsRankinSelbergWitness.map`). Over a local ring, the fixed spaces of `h_{γ₀}`, `h_{γ₁}`
 and `h_{γ₀} ⊗ h_{γ₁}` are free of rank one.
 
-The main result is that a witness modulo the maximal ideal lifts. Let `k` be a field of
-characteristic `ℓ` all of whose units have finite order, such as a finite field, and let `A → k` be
-a homomorphism whose kernel consists of nilpotent elements. If the image of `(γ₀, γ₁, ξ)` over `k`
-is a witness, then some power of `(γ₀, γ₁, ξ)` is a witness over `A` with the same image over `k`
-(`TauCeti.IsRankinSelbergWitness.exists_pow_of_map`). Indeed the kernel of reduction is an
-`ℓ`-group, so a suitable power removes the part of `ℓ`-power order; and a root `1` of the
-characteristic polynomial of a matrix of order prime to `ℓ` does not move. Applied to the values of
-`(r₀, r₁, χ)` for representations over a local ring `𝒪`, this produces a witness in the image modulo
-every power of the maximal ideal (`TauCeti.IsRankinSelbergWitness.exists_pow_quotient_pow`).
+The main result is that a witness modulo the maximal ideal lifts. Let `ℓ` be nilpotent in `A`, and
+let `A → B` be a homomorphism that reflects units and whose kernel consists of nilpotent elements,
+such as the reduction of an Artinian local ring to its residue field. If the image of `(γ₀, γ₁, ξ)`
+over `B` is a witness and the image of `ξ` has order prime to `ℓ`, then some power of `(γ₀, γ₁, ξ)`
+is a witness over `A` with the same image over `B`
+(`TauCeti.IsRankinSelbergWitness.exists_pow_of_map_of_coprime_orderOf`). Indeed the kernel of
+reduction is an `ℓ`-group, so a suitable power removes the part of `ℓ`-power order; and a root `1`
+of the characteristic polynomial of a matrix of order prime to `ℓ` does not move. When `B` is a
+field of characteristic `ℓ` all of whose units have finite order, such as a finite field, the
+conditions on units and on the order of `ξ` are automatic
+(`TauCeti.IsRankinSelbergWitness.exists_pow_of_map`). Applied to the values of `(r₀, r₁, χ)` for
+representations over a local ring `𝒪`, this produces a witness in the image modulo every power of
+the maximal ideal (`TauCeti.IsRankinSelbergWitness.exists_pow_quotient_pow`).
 
 ## Main definitions
 
@@ -93,6 +98,8 @@ every power of the maximal ideal (`TauCeti.IsRankinSelbergWitness.exists_pow_quo
 * `TauCeti.IsRankinSelbergWitness.of_map`: over a ring with `ℓ` in its Jacobson radical, a triple
   with `γ₀` and `γ₁` of order prime to `ℓ` is a witness if its image along a unit-reflecting
   homomorphism is one.
+* `TauCeti.IsRankinSelbergWitness.exists_pow_of_map_of_coprime_orderOf`: lifting along a
+  unit-reflecting homomorphism with nilpotent kernel, when the image of `ξ` has order prime to `ℓ`.
 * `TauCeti.IsRankinSelbergWitness.exists_pow_of_map`: lifting along a homomorphism with nilpotent
   kernel to a field of characteristic `ℓ` with torsion unit group.
 * `TauCeti.IsRankinSelbergWitness.exists_pow_quotient_pow`: lifting to `𝒪 / 𝔪 ^ m`.
@@ -172,8 +179,8 @@ theorem isRankinSelbergWitness_iff_of_field {k : Type*} [Field k] {γ₀ : CHTGr
       ¬ HasEigenvalue (squareGL γ₀ : Matrix n₀ n₀ k).mulVecLin (-1) ∧
       ¬ HasEigenvalue (squareGL γ₁ : Matrix n₁ n₁ k).mulVecLin (-(ξ : k)) := by
   have hξ : ξ ^ 2 ≠ 1 ↔ IsUnit ((ξ : k) ^ 2 - 1) := by
-    simp only [isUnit_iff_ne_zero, sub_ne_zero, ne_eq, Units.ext_iff, Units.val_pow_eq_pow_val,
-      Units.val_one]
+    rw [isUnit_iff_ne_zero, sub_ne_zero]
+    exact Units.val_pow_eq_one.not.symm
   simp only [rootMultiplicity_eq_one_iff, hasEigenvalue_iff_isRoot_charpoly, charpoly_mulVecLin,
     hξ, IsRoot.def, ← Ne.eq_def, ← isUnit_iff_ne_zero]
   constructor
@@ -299,10 +306,10 @@ theorem of_map (f : A →+* B) [IsLocalHom f] (hℓ : (ℓ : A) ∈ Ring.jacobso
     IsRankinSelbergWitness ℓ γ₀ γ₁ ξ := by
   have hunit {m : ℕ} (hm : m.Coprime ℓ) : IsUnit (m : A) :=
     TauCeti.Ring.isUnit_natCast_of_coprime_of_mem_jacobson hℓ hm.symm
-  have p₀ : (squareGL γ₀ : Matrix n₀ n₀ A) ^ orderOf γ₀ = 1 := by
-    rw [← Units.val_pow_eq_pow_val, squareGL_pow_orderOf, Units.val_one]
-  have p₁ : (squareGL γ₁ : Matrix n₁ n₁ A) ^ orderOf γ₁ = 1 := by
-    rw [← Units.val_pow_eq_pow_val, squareGL_pow_orderOf, Units.val_one]
+  have p₀ : (squareGL γ₀ : Matrix n₀ n₀ A) ^ orderOf γ₀ = 1 :=
+    Units.val_pow_eq_one.2 (squareGL_pow_orderOf γ₀)
+  have p₁ : (squareGL γ₁ : Matrix n₁ n₁ A) ^ orderOf γ₁ = 1 :=
+    Units.val_pow_eq_one.2 (squareGL_pow_orderOf γ₁)
   have p₂ : ((squareGL γ₀ : Matrix n₀ n₀ A) ⊗ₖ (squareGL γ₁ : Matrix n₁ n₁ A)) ^
       (orderOf γ₀ * orderOf γ₁) = 1 := by
     have h₀ : (squareGL γ₀ : Matrix n₀ n₀ A) ^ (orderOf γ₀ * orderOf γ₁) = 1 := by
@@ -335,12 +342,35 @@ theorem of_map (f : A →+* B) [IsLocalHom f] (hℓ : (ℓ : A) ∈ Ring.jacobso
   · rw [← eval_map_apply, ← c₁, map_neg]
     simpa only [Units.coe_map, MonoidHom.coe_ofClass] using h.isUnit_eval_neg_unit
 
-/-- **Lifting a witness.** Let `k` be a field of characteristic `ℓ` all of whose units have finite
-order, such as a finite field or an algebraic extension of one, and let `f : A →+* k` be a
-homomorphism whose kernel consists of nilpotent elements, for instance the reduction of an Artinian
-local ring to its residue field. If the image of `(γ₀, γ₁, ξ)` over `k` is a Rankin–Selberg
-witness, then some power of `(γ₀, γ₁, ξ)` is a Rankin–Selberg witness over `A` and has the same
-image over `k`. -/
+/-- **Lifting a witness.** Let `ℓ` be nilpotent in `A`, and let `f : A →+* B` be a homomorphism that
+reflects units and whose kernel consists of nilpotent elements, for instance the reduction of an
+Artinian local ring to its residue field of characteristic `ℓ`. If the image of `(γ₀, γ₁, ξ)` over
+`B` is a Rankin–Selberg witness and the image of `ξ` has order prime to `ℓ`, then some power of
+`(γ₀, γ₁, ξ)` is a Rankin–Selberg witness over `A` and has the same image over `B`. -/
+theorem exists_pow_of_map_of_coprime_orderOf (f : A →+* B) [IsLocalHom f]
+    (hf : RingHom.ker f ≤ nilradical A) (hℓ : IsNilpotent (ℓ : A))
+    (h : IsRankinSelbergWitness ℓ (CHTGroup.map f γ₀) (CHTGroup.map f γ₁)
+      (Units.map (f : A →* B) ξ))
+    (hξ : (orderOf (Units.map (f : A →* B) ξ)).Coprime ℓ) :
+    ∃ N : ℕ, IsRankinSelbergWitness ℓ (γ₀ ^ N) (γ₁ ^ N) (ξ ^ N) ∧
+      CHTGroup.map f (γ₀ ^ N) = CHTGroup.map f γ₀ ∧
+      CHTGroup.map f (γ₁ ^ N) = CHTGroup.map f γ₁ ∧
+      Units.map (f : A →* B) (ξ ^ N) = Units.map (f : A →* B) ξ := by
+  have hnil (x : A) (hx : f x = 0) : IsNilpotent x :=
+    mem_nilradical.1 (hf (RingHom.mem_ker.2 hx))
+  obtain ⟨N, ⟨e₀, e₁, eξ⟩, o₀, o₁, -⟩ := IsPGroup.exists_pow_map_eq_and_coprime_orderOf
+    (isPGroup_ker_map f hf hℓ) (isPGroup_ker_map f hf hℓ) (f.isPGroup_ker_unitsMap hnil hℓ)
+    h.coprime_orderOf_left h.coprime_orderOf_right hξ
+  refine ⟨N, ?_, e₀, e₁, eξ⟩
+  rw [← e₀, ← e₁, ← eξ] at h
+  exact of_map f (nilradical_le_jacobson A (mem_nilradical.2 hℓ)) h o₀ o₁
+
+/-- **Lifting a witness from a field with torsion unit group.** Let `k` be a field of
+characteristic `ℓ` all of whose units have finite order, such as a finite field or an algebraic
+extension of one, and let `f : A →+* k` be a homomorphism whose kernel consists of nilpotent
+elements, for instance the reduction of an Artinian local ring to its residue field. If the image of
+`(γ₀, γ₁, ξ)` over `k` is a Rankin–Selberg witness, then some power of `(γ₀, γ₁, ξ)` is a
+Rankin–Selberg witness over `A` and has the same image over `k`. -/
 theorem exists_pow_of_map {k : Type*} [Field k] [CharP k ℓ] (ht : IsMulTorsion kˣ) (f : A →+* k)
     (hf : RingHom.ker f ≤ nilradical A)
     (h : IsRankinSelbergWitness ℓ (CHTGroup.map f γ₀) (CHTGroup.map f γ₁)
@@ -349,39 +379,36 @@ theorem exists_pow_of_map {k : Type*} [Field k] [CharP k ℓ] (ht : IsMulTorsion
       CHTGroup.map f (γ₀ ^ N) = CHTGroup.map f γ₀ ∧
       CHTGroup.map f (γ₁ ^ N) = CHTGroup.map f γ₁ ∧
       Units.map (f : A →* k) (ξ ^ N) = Units.map (f : A →* k) ξ := by
-  have hnil (x : A) (hx : f x = 0) : IsNilpotent x :=
-    mem_nilradical.1 (hf (RingHom.mem_ker.2 hx))
-  have := f.isLocalHom_of_isMulTorsion_units_of_isNilpotent_ker ht hnil
-  have hℓ : IsNilpotent (ℓ : A) := hnil _ (by rw [map_natCast, CharP.cast_eq_zero])
-  have hξ : (orderOf (Units.map (f : A →* k) ξ)).Coprime ℓ := by
-    rw [← orderOf_units]
-    exact (Units.isOfFinOrder_val.2 (ht _)).coprime_orderOf_of_charP
-      (CharP.prime_of_isMulTorsion_units ht)
-  obtain ⟨N, ⟨e₀, e₁, eξ⟩, o₀, o₁, -⟩ := IsPGroup.exists_pow_map_eq_and_coprime_orderOf
-    (isPGroup_ker_map f hf hℓ) (isPGroup_ker_map f hf hℓ) (f.isPGroup_ker_unitsMap hnil hℓ)
-    h.coprime_orderOf_left h.coprime_orderOf_right hξ
-  refine ⟨N, ?_, e₀, e₁, eξ⟩
-  rw [← e₀, ← e₁, ← eξ] at h
-  exact of_map f (nilradical_le_jacobson A (mem_nilradical.2 hℓ)) h o₀ o₁
+  have := f.isLocalHom_of_isMulTorsion_units_of_ker_le_jacobson ht
+    (hf.trans (nilradical_le_jacobson A))
+  refine h.exists_pow_of_map_of_coprime_orderOf f hf
+    (mem_nilradical.1 (hf (by rw [RingHom.mem_ker, map_natCast, CharP.cast_eq_zero]))) ?_
+  rw [← orderOf_units]
+  exact (Units.isOfFinOrder_val.2 (ht _)).coprime_orderOf_of_charP
+    (CharP.prime_of_isMulTorsion_units ht)
 
 end Lifting
 
 /-- **Lifting a residual image element modulo powers of the maximal ideal.** Let `r₀`, `r₁` and `χ`
 be homomorphisms from a monoid `Γ`, such as the absolute Galois group of an extension of `F⁺`, to
 `𝒢_{n₀}(𝒪)`, `𝒢_{n₁}(𝒪)` and `𝒪ˣ`, where `𝒪` is a local ring whose residue field has
-characteristic `ℓ` and only units of finite order, such as a finite field
-(`isMulTorsion_of_finite`) or an algebraic extension of one. If the values at `σ` form a
-Rankin–Selberg witness over the residue field, then for every `m ≠ 0` the values at some power of
-`σ` form a Rankin–Selberg witness over `𝒪 / 𝔪 ^ m`, with the same images over the residue field. In
-particular, if the residual image of `(r₀, r₁, χ)` contains a witness, so does its image modulo
-`𝔪 ^ m`. The ring `𝒪 / 𝔪 ^ m` is local (`Ideal.isLocalRing_quotient_pow`), so the three fixed spaces
-of the lifted witness are free of rank one over it. -/
+characteristic `ℓ`. If the values at `σ` form a Rankin–Selberg witness over the residue field and
+the residual value of `χ` at `σ` has order prime to `ℓ`, then for every `m ≠ 0` the values at some
+power of `σ` form a Rankin–Selberg witness over `𝒪 / 𝔪 ^ m`, with the same images over the residue
+field. The condition on `χ` holds whenever `ℓ` is prime and the residual value has finite order
+(`IsOfFinOrder.coprime_orderOf_of_charP`), so always when the residue field is finite, and for the
+cyclotomic character over any residue field. In these cases, if the residual image of
+`(r₀, r₁, χ)` contains a witness, so does its image modulo `𝔪 ^ m`. The ring `𝒪 / 𝔪 ^ m` is local
+(`Ideal.isLocalRing_quotient_pow`), so the three fixed spaces of the lifted witness are free of rank
+one over it. -/
 theorem exists_pow_quotient_pow {Γ 𝒪 : Type*} [Monoid Γ] [CommRing 𝒪] [IsLocalRing 𝒪]
-    [CharP (IsLocalRing.ResidueField 𝒪) ℓ] (ht : IsMulTorsion (IsLocalRing.ResidueField 𝒪)ˣ)
+    [CharP (IsLocalRing.ResidueField 𝒪) ℓ]
     (r₀ : Γ →* CHTGroup n₀ 𝒪) (r₁ : Γ →* CHTGroup n₁ 𝒪) (χ : Γ →* 𝒪ˣ) {σ : Γ}
     (h : IsRankinSelbergWitness ℓ (CHTGroup.map (IsLocalRing.residue 𝒪) (r₀ σ))
       (CHTGroup.map (IsLocalRing.residue 𝒪) (r₁ σ))
       (Units.map (IsLocalRing.residue 𝒪 : 𝒪 →* IsLocalRing.ResidueField 𝒪) (χ σ)))
+    (hχ : (orderOf (Units.map
+      (IsLocalRing.residue 𝒪 : 𝒪 →* IsLocalRing.ResidueField 𝒪) (χ σ))).Coprime ℓ)
     {m : ℕ} (hm : m ≠ 0) :
     ∃ N : ℕ,
       IsRankinSelbergWitness ℓ
@@ -414,7 +441,13 @@ theorem exists_pow_quotient_pow {Γ 𝒪 : Type*} [Monoid Γ] [CommRing 𝒪] [I
     ext
     simp [← hfq]
   rw [hG₀, hG₁, hU] at h
-  obtain ⟨N, hN, e₀, e₁, eχ⟩ := h.exists_pow_of_map ht f hf
+  rw [hU] at hχ
+  have : IsLocalHom f := (RingHom.isLocalHom_iff_ker_le_jacobson
+    (Ideal.Quotient.factor_surjective (Ideal.pow_le_self hm))).2
+      (hf.trans (nilradical_le_jacobson _))
+  have hℓ : IsNilpotent (ℓ : 𝒪 ⧸ IsLocalRing.maximalIdeal 𝒪 ^ m) :=
+    mem_nilradical.1 (hf (by rw [RingHom.mem_ker, map_natCast, CharP.cast_eq_zero]))
+  obtain ⟨N, hN, e₀, e₁, eχ⟩ := h.exists_pow_of_map_of_coprime_orderOf f hf hℓ hχ
   exact ⟨N, by simpa only [map_pow] using hN, by simpa only [hG₀, map_pow] using e₀,
     by simpa only [hG₁, map_pow] using e₁, by simpa only [hU, map_pow] using eχ⟩
 

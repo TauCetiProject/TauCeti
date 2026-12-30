@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Field.ZMod
 public import TauCeti.NumberTheory.GaloisRepresentation.RankinSelbergWitness
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.Tactic.NormNum.Prime
+import TauCeti.Algebra.Group.Units.PowEq
 
 /-!
 # Examples of Rankin–Selberg witnesses
@@ -96,7 +97,7 @@ private theorem coprime_orderOf {n : Type*} [Fintype n] [DecidableEq n]
     {γ : CHTGroup n (ZMod 11)} (h : (squareGL γ : Matrix n n (ZMod 11)) ^ 10 = 1) :
     (orderOf γ).Coprime 11 := by
   have hγ : γ ^ 20 = 1 := by
-    have h1 : squareGL γ ^ 10 = 1 := Units.ext (by simpa using h)
+    have h1 : squareGL γ ^ 10 = 1 := Units.val_pow_eq_one.1 h
     have h2 : (multiplier γ ^ 2) ^ 10 = 1 := ZMod.units_pow_card_sub_one_eq_one 11 _
     calc γ ^ 20 = (γ ^ 2) ^ 10 := by rw [← pow_mul]
       _ = inl ((squareGL γ, multiplier γ ^ 2) ^ 10) := by rw [sq_eq_inl, map_pow]

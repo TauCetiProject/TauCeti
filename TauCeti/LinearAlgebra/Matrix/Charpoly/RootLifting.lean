@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.RingTheory.Jacobson.Ideal
 import Mathlib.Algebra.Polynomial.Div
+import Mathlib.FieldTheory.Separable
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.Derivative
 import TauCeti.RingTheory.Jacobson.Basic
@@ -86,10 +87,9 @@ theorem isRoot_charpoly_of_isRoot_charpoly_map {f : R →+* S}
     (hζ : ζ ^ m = 1) (h : (M.map f).charpoly.IsRoot (f ζ)) : M.charpoly.IsRoot ζ := by
   refine isRoot_charpoly_of_eval_mem_jacobson (p := X ^ m - 1) (by simp [hM]) (by simp [hζ]) ?_
     (hf ?_)
-  · rcases eq_or_ne m 0 with rfl | hm0
-    · have := subsingleton_of_zero_eq_one (isUnit_zero_iff.1 (by simpa using hm))
-      exact isUnit_of_subsingleton _
-    · simpa [derivative_X_pow] using And.intro hm ((IsUnit.of_pow_eq_one hζ hm0).pow (m - 1))
+  · have hs : (X ^ m - 1 : R[X]).Separable := by
+      simpa using separable_X_pow_sub_C_unit (1 : Rˣ) hm
+    simpa [hζ, isCoprime_zero_left] using ((separable_def _).1 hs).map (evalRingHom ζ)
   · rwa [RingHom.mem_ker, ← eval_map_apply, ← charpoly_map]
 
 /-- **Simple roots of characteristic polynomials of matrices of finite order do not move.** Let
