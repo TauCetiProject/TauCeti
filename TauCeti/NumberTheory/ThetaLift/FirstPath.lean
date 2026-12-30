@@ -26,8 +26,9 @@ support on the required edges.
 When the basis-change group is finite, each coefficient for an indicator seed is a sum of at most
 as many roots of unity as there are cosets. The same bound holds for a finite-index seed level
 whose weighted action fixes the indicator (`isSumOfRootsOfUnity_relNorm_indicator_of_fixed`).
-More generally, it suffices that the character weights of the contributing representatives have
-finite order (`isSumOfRootsOfUnity_relNorm_indicator_of_isOfFinOrder`).
+More generally, it suffices that the character weights of all group elements whose translates
+land in the indicator set have finite order
+(`isSumOfRootsOfUnity_relNorm_indicator_of_isOfFinOrder`).
 In the period pairing each coset contributes the same value, rather than a new period.
 
 This is the finite symmetrization used by `New.Data.firstPathDatum` and
@@ -149,12 +150,12 @@ theorem exists_mul_eq_one_of_relNorm_ne_zero {f : EdgeTuple R r p q → C}
   apply (S e).exists_mul_eq_one_units_mul_units_iff (g x.out (q e))⁻¹ (g x.out (p e)) |>.mp
   simpa only [changeEdgeBases_apply] using hf _ (right_ne_zero_of_mul hx)
 
-/-- If each contributing translate has a finite-order weight, a coefficient of the symmetrized
-indicator is a sum of at most `[G : J]` roots of unity. -/
+/-- If every group element sending `S` into `A` has a finite-order weight, the coefficient at `S`
+of the symmetrized indicator is a sum of at most `[G : J]` roots of unity. -/
 theorem isSumOfRootsOfUnity_relNorm_indicator_of_isOfFinOrder (A : Set (EdgeTuple R r p q))
     (S : EdgeTuple R r p q)
-    (hχ : ∀ x : G ⧸ J, changeEdgeBases p q (g x.out) S ∈ A →
-      IsOfFinOrder (edgeDetCharacter p q g χ x.out)) :
+    (hχ : ∀ k : G, changeEdgeBases p q (g k) S ∈ A →
+      IsOfFinOrder (edgeDetCharacter p q g χ k)) :
     IsSumOfRootsOfUnity (Fintype.card (G ⧸ J))
       ((edgeDatumRepresentation p q g χ).relNorm J (A.indicator 1) S) := by
   classical
@@ -166,7 +167,7 @@ theorem isSumOfRootsOfUnity_relNorm_indicator_of_isOfFinOrder (A : Set (EdgeTupl
     by_cases h : changeEdgeBases p q (g x.out) S ∈ A <;> simp [h, Set.indicator]
   rw [hsum]
   refine (IsSumOfRootsOfUnity.sum fun x hx ↦ .of_isOfFinOrder ?_).mono ?_
-  · exact hχ x (Finset.mem_filter.mp hx).2
+  · exact hχ x.out (Finset.mem_filter.mp hx).2
   · simpa using Finset.card_le_univ _
 
 /-- For a finite basis-change group, a coefficient of the symmetrized indicator is a sum of at
@@ -175,8 +176,8 @@ theorem isSumOfRootsOfUnity_relNorm_indicator [Finite G] (A : Set (EdgeTuple R r
     (S : EdgeTuple R r p q) :
     IsSumOfRootsOfUnity (Fintype.card (G ⧸ J))
       ((edgeDatumRepresentation p q g χ).relNorm J (A.indicator 1) S) :=
-  isSumOfRootsOfUnity_relNorm_indicator_of_isOfFinOrder A S fun x _ ↦
-    (edgeDetCharacter p q g χ).isOfFinOrder (isOfFinOrder_of_finite x.out)
+  isSumOfRootsOfUnity_relNorm_indicator_of_isOfFinOrder A S fun k _ ↦
+    (edgeDetCharacter p q g χ).isOfFinOrder (isOfFinOrder_of_finite k)
 
 /-- If the weighted action of the finite-index seed level fixes the indicator, every coefficient
 of its symmetrization is a sum of at most `[G : J]` roots of unity. -/
@@ -185,8 +186,7 @@ theorem isSumOfRootsOfUnity_relNorm_indicator_of_fixed (A : Set (EdgeTuple R r p
     (S : EdgeTuple R r p q) :
     IsSumOfRootsOfUnity (Fintype.card (G ⧸ J))
       ((edgeDatumRepresentation p q g χ).relNorm J (A.indicator 1) S) := by
-  refine isSumOfRootsOfUnity_relNorm_indicator_of_isOfFinOrder A S fun x hT ↦ ?_
-  let k := x.out
+  refine isSumOfRootsOfUnity_relNorm_indicator_of_isOfFinOrder A S fun k hT ↦ ?_
   obtain ⟨n, hn, _, hkn⟩ := J.exists_pow_mem_of_index_ne_zero J.index_ne_zero_of_finite k
   refine isOfFinOrder_iff_pow_eq_one.mpr ⟨n, hn, ?_⟩
   let T := changeEdgeBases p q (g k) S

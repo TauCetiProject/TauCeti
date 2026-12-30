@@ -40,6 +40,9 @@ to full tuples, is a path datum when the seed has left-invertible vertical matri
 * `TauCeti.ThetaLift.edgeCharProd_insert`: adding an edge multiplies by its character.
 * `TauCeti.ThetaLift.IsPathDatum.mono`: a path datum with bound `N` has every larger bound.
 * `TauCeti.ThetaLift.isPathDatum_one_empty`: the constant `1` is a path datum on no edges.
+* `TauCeti.ThetaLift.pathDatumRepresentation_def`: the edge representation on the chosen edges.
+* `TauCeti.ThetaLift.edgeDetCharacter_subtype_apply`: the edge determinant character on the
+  chosen edges equals their product of edge characters.
 * `TauCeti.ThetaLift.pathDatumRepresentation_apply`: the action evaluated on a tuple on `w`.
 * `TauCeti.ThetaLift.isPathDatum_relNorm_indicator`: the path datum from a finite-index seed
   level and its fixed indicator, supported on left-invertible vertical matrices.
@@ -154,9 +157,17 @@ noncomputable def pathDatumRepresentation (G : Subgroup (∀ v, GL (Fin (r v)) R
   edgeDatumRepresentation _ _ G.subtype
     (fun e ↦ (χ e.val).toMonoidHom.comp (Units.coeHom R))
 
-/-- Restricting the edge determinant character to admissible families gives `edgeCharProd`
-evaluated at the underlying family. -/
-private theorem edgeDetCharacter_subtype_apply (g : G) :
+/-- The path datum representation is the edge datum representation on `w`, with the admissible
+families acting by the corresponding edge characters. -/
+theorem pathDatumRepresentation_def (G : Subgroup (∀ v, GL (Fin (r v)) R))
+    (χ : V × V → MulChar R C) (w : Finset (V × V)) :
+    pathDatumRepresentation G χ w =
+      edgeDatumRepresentation (fun e : w ↦ e.val.1) (fun e : w ↦ e.val.2) G.subtype
+        (fun e ↦ (χ e.val).toMonoidHom.comp (Units.coeHom R)) := (rfl)
+
+/-- The determinant character restricted to the edges in `w` is `edgeCharProd` evaluated at
+the underlying admissible family. -/
+theorem edgeDetCharacter_subtype_apply (g : G) :
     edgeDetCharacter (fun e : w ↦ e.val.1) (fun e : w ↦ e.val.2) G.subtype
       (fun e ↦ (χ e.val).toMonoidHom.comp (Units.coeHom R)) g = edgeCharProd χ g.val w := by
   simp only [edgeCharProd, edgeDetCharacter_apply, Subgroup.subtype_apply, MonoidHom.id_apply]
@@ -169,8 +180,8 @@ the product of the edge characters. -/
     pathDatumRepresentation G χ w g f S =
       edgeCharProd χ g.val w *
         f (changeEdgeBases (fun e : w ↦ e.val.1) (fun e : w ↦ e.val.2) g.val S) := by
-  simp only [pathDatumRepresentation, edgeDatumRepresentation_apply, edgeDetCharacter_subtype_apply,
-    Subgroup.subtype_apply]
+  simp only [pathDatumRepresentation_def, edgeDatumRepresentation_apply,
+    edgeDetCharacter_subtype_apply, Subgroup.subtype_apply]
 
 /-- Let a finite-index seed level fix an indicator under the weighted action on `w`. If the seed
 has left-invertible vertical matrices, its relative norm, pulled back to full tuples, is a path
@@ -192,12 +203,12 @@ theorem isPathDatum_relNorm_indicator (J : Subgroup G) [Fintype (G ⧸ J)]
     rw [pathDatumRepresentation_apply, changeEdgeBases_restrict Prod.fst Prod.snd] at h
     simpa only [k] using h
   · intro S hS e he hv
-    rw [pathDatumRepresentation] at hS
+    rw [pathDatumRepresentation_def] at hS
     have h := exists_mul_eq_one_of_relNorm_ne_zero (e := ⟨e, he⟩)
       (fun T hT ↦ hsupport T (Set.mem_of_indicator_ne_zero hT) ⟨e, he⟩ hv) hS
     simpa only [Finset.restrict_def] using h
   · intro S
-    rw [pathDatumRepresentation] at hfix ⊢
+    rw [pathDatumRepresentation_def] at hfix ⊢
     exact isSumOfRootsOfUnity_relNorm_indicator_of_fixed A hfix (w.restrict S)
 
 end TauCeti.ThetaLift
