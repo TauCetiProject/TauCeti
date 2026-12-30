@@ -9,9 +9,9 @@ public import TauCeti.Analysis.InnerProductSpace.SpecialOrthogonal
 public import TauCeti.Analysis.Matrix.EuclideanLin
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 public import TauCeti.Topology.Algebra.OrthogonalGroup
+import TauCeti.Analysis.InnerProductSpace.DoubleCoset
 import TauCeti.Analysis.InnerProductSpace.IsometricSMul
 import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
-import TauCeti.GroupTheory.DoubleCoset.Orbits
 import TauCeti.Topology.MetricSpace.IsometricSMul
 
 /-!
@@ -268,22 +268,9 @@ theorem exists_mul_mul_eq_iff_inner (hι : 3 ≤ Fintype.card ι) (η : Euclidea
     (g h : Matrix.specialOrthogonalGroup ι ℝ) :
     (∃ k₁ ∈ MulAction.stabilizer (Matrix.specialOrthogonalGroup ι ℝ) η,
       ∃ k₂ ∈ MulAction.stabilizer (Matrix.specialOrthogonalGroup ι ℝ) η, h = k₁ * g * k₂) ↔
-      ⟪η, g • η⟫_ℝ = ⟪η, h • η⟫_ℝ := by
-  -- `h ∈ K_η g K_η` exactly when `h η` and `g η` lie in one `K_η`-orbit
-  have hdc := orbitRel_smul_iff_mem_doubleCoset_stabilizer
-    (MulAction.stabilizer (Matrix.specialOrthogonalGroup ι ℝ) η) η h g
-  simp only [MulAction.orbitRel_apply, MulAction.mem_orbit_iff, DoubleCoset.mem_doubleCoset,
-    SetLike.mem_coe] at hdc
-  rw [← hdc]
-  constructor
-  · rintro ⟨⟨k, hk⟩, hkg⟩
-    rw [Subgroup.mk_smul] at hkg
-    rw [← hkg, ← inner_smul_smul_of_isIsometricSMul (𝕜 := ℝ) k η,
-      MulAction.mem_stabilizer_iff.mp hk]
-  · intro hinner
-    obtain ⟨k, hk, hkg⟩ := exists_mem_stabilizer_smul_eq hι hinner
-      (by rw [IsIsometricSMul.norm_smul, IsIsometricSMul.norm_smul])
-    exact ⟨⟨k, hk⟩, by rwa [Subgroup.mk_smul]⟩
+      ⟪η, g • η⟫_ℝ = ⟪η, h • η⟫_ℝ :=
+  exists_mul_mul_eq_iff_inner_of_forall_exists_smul_eq
+    (fun _ _ ↦ exists_mem_stabilizer_smul_eq hι) g h
 
 /-- **Gel'fand's criterion for `(SO(ι), K_η)`.** In dimension at least three, every `g⁻¹` lies in
 the double coset `K_η g K_η` of the stabilizer `K_η` of `η`, since
