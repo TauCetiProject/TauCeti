@@ -18,6 +18,8 @@ import Mathlib.Tactic.FinCases
 * `AffineIndependent.eq_of_linearCombination_eq`: for an affinely independent family,
   `Finsupp.linearCombination` is injective on finitely supported weight families with the same
   total weight.
+* `AffineIndependent.injOn_linearCombination`: the same for `Fintype.linearCombination`, on the
+  weights of a given sum.
 * `TauCeti.affineIndependent_iff_linearIndependent_vsub_vsub`: three points of an affine space
   are affinely independent iff the two vectors from the middle point to the outer points are
   linearly independent.
@@ -57,6 +59,15 @@ theorem AffineIndependent.eq_of_linearCombination_eq {p : ι → V} (hp : Affine
   by_cases hi : i ∈ (w₁ - w₂).support
   · exact hp.eq_zero_of_sum_eq_zero h0 h1 i hi
   · exact Finsupp.notMem_support_iff.1 hi
+
+/-- For a finite affinely independent family `p`, `Fintype.linearCombination k p` is injective on
+the weights of a given sum `a`. -/
+theorem AffineIndependent.injOn_linearCombination [Fintype ι] {p : ι → V}
+    (hp : AffineIndependent k p) (a : k) :
+    Set.InjOn (Fintype.linearCombination k p) {w | ∑ i, w i = a} := by
+  intro x hx y hy hxy
+  exact funext fun i ↦ hp.eq_of_sum_eq_sum (s := Finset.univ) (hx.trans hy.symm) hxy i
+    (Finset.mem_univ i)
 
 end LinearCombination
 
