@@ -64,7 +64,9 @@ Whenever `δ` satisfies the Kähler lift condition `∀ r : R, D R S (δ (algebr
   difference of two lifts, `L_P - L_Q = d ∘ ι_ε + ι_ε ∘ d` for `k`-derivations `P` and `Q` whose
   difference is an `R`-derivation `ε`;
   `Derivation.deRhamLieDeriv_sub_deRhamLieDeriv_mem_range_extDeriv`: hence
-  `L_P x - L_Q x` is exact for every closed form `x`.
+  `L_P x - L_Q x` is exact for every closed form `x`, and
+  `Derivation.deRhamLieDeriv_eq_extDeriv_contractLeft_of_sub_eq`: if moreover `L_Q x = 0`, then
+  `L_P x = d (ι_ε x)`.
 * `Derivation.deRhamLieDeriv_congr`, `Derivation.deRhamLieDeriv_zero`,
   `Derivation.deRhamLieDeriv_add`, `Derivation.deRhamLieDeriv_neg`,
   `Derivation.deRhamLieDeriv_sub`, `Derivation.deRhamLieDeriv_sum`,
@@ -466,6 +468,18 @@ theorem deRhamLieDeriv_sub_deRhamLieDeriv_mem_range_extDeriv {P Q : Derivation k
   rw [deRhamLieDeriv_sub_deRhamLieDeriv_eq_extDeriv_contractLeft_add_of_sub_eq hP hε, hx,
     map_zero, add_zero]
   exact LinearMap.mem_range_self _ _
+
+/-- If two derivations `P` and `Q` of `S` differ by the `R`-derivation `ε`, then
+`L_P x = d (ι_ε x)` for every closed form `x` with `L_Q x = 0`. -/
+theorem deRhamLieDeriv_eq_extDeriv_contractLeft_of_sub_eq {P Q : Derivation k S S}
+    {ε : Derivation R S S} (hP : ∀ r : R, KaehlerDifferential.D R S (P (algebraMap R S r)) = 0)
+    (hε : ∀ s, P s - Q s = ε s) {x : ExteriorAlgebra S Ω[S⁄R]} (hx : extDeriv R S x = 0)
+    (hQx : Q.deRhamLieDeriv (D_algebraMap_eq_zero_of_sub_eq hP hε) x = 0) :
+    P.deRhamLieDeriv hP x =
+      extDeriv R S (contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R]))
+        ε.liftKaehlerDifferential x) := by
+  have h := deRhamLieDeriv_sub_deRhamLieDeriv_eq_extDeriv_contractLeft_add_of_sub_eq hP hε x
+  rwa [hQx, hx, map_zero, sub_zero, add_zero] at h
 
 /-- **Lie bracket preservation (`L_{⁅δ₁, δ₂⁆} = [L_{δ₁}, L_{δ₂}]`)**: the Lie derivative of a
 commutator of `k`-derivations of `S` is the commutator of their Lie derivatives on
