@@ -6,24 +6,29 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Model.Autoequivalence
+import TauCeti.Algebra.Group.Subgroup.Ker
 
 /-!
 # Relabelings realized by monoidal autoequivalences
 
 Let `P` be F-symbols for the fusion rules `N` over a commutative ring `R`. An automorphism `σ` of
 `N` need not come from an `R`-linear monoidal autoequivalence of the model of `P`: this depends on
-`P` and not only on `N`. For nontrivial `R`, there is such an autoequivalence, sending `simple a` to
-an object isomorphic to `simple (σ a)`, if and only if the relabeling `P.reindex σ` is gauge
-equivalent to `P`. These automorphisms form a subgroup of the automorphisms of `N`, which is the
-image of the stabilizer of `P` in the group of relabelings and gauges. Sending an autoequivalence to
-its permutation of the simple objects is a group homomorphism, whose range is this subgroup.
+`P` and not only on `N`. There is such an autoequivalence, sending `simple a` to an object
+isomorphic to `simple (σ a)`, if and only if the relabeling `P.reindex σ` is gauge equivalent to
+`P`. These automorphisms form a subgroup of the automorphisms of `N`, which is the image of the
+stabilizer of `P` in the group of relabelings and gauges. For nontrivial `R`, sending an
+autoequivalence to its permutation of the simple objects is a group homomorphism, whose range is
+this subgroup. Over the zero ring all objects are isomorphic, so there an autoequivalence does not
+determine a permutation.
+
+The subgroup is `TauCeti.FSymbols.realizedRelabelings`, which is defined together with the group of
+relabelings and gauges.
 
 ## Main definitions
 
-* `TauCeti.FSymbols.realizedRelabelings`: the subgroup of the automorphisms `σ` of the fusion rules
-  for which `P.reindex σ` is gauge equivalent to `P`.
 * `TauCeti.FSymbols.Model.relabelingHom`: the homomorphism from the linear monoidal
-  autoequivalences up to monoidal natural isomorphism to the automorphisms of the fusion rules.
+  autoequivalences up to monoidal natural isomorphism to the automorphisms of the fusion rules, over
+  a nontrivial ring.
 
 ## Main results
 
@@ -32,8 +37,6 @@ its permutation of the simple objects is a group homomorphism, whose range is th
 * `TauCeti.FSymbols.Model.relabelingHom_mk_eq_iff`: the homomorphism sends the class of `F` to `σ`
   if and only if `F (simple a) ≅ simple (σ a)` for all `a`.
 * `TauCeti.FSymbols.Model.range_relabelingHom`: its range is the subgroup of realized relabelings.
-* `TauCeti.FSymbols.ofMulEquiv_mem_realizedRelabelings`: for the trivial F-symbols of a finite
-  monoid, the automorphisms of the monoid are realized.
 
 ## References
 
@@ -52,44 +55,8 @@ universe u v
 
 namespace TauCeti.FSymbols
 
-variable {ι : Type u} [Fintype ι] [DecidableEq ι] {R : Type v} {N : FusionRules ι}
-
-section CommSemiring
-
-variable [CommSemiring R]
-
-/-- The **realized relabelings** of F-symbols `P`: the automorphisms `σ` of the fusion rules for
-which `P.reindex σ` is gauge equivalent to `P`. They are the image of the stabilizer of `P` in the
-group of relabelings and gauges. -/
-def realizedRelabelings (P : FSymbols R N) : Subgroup (N.Equiv N) :=
-  (MulAction.stabilizer (N.RelabelingGaugeGroup R) P).map SemidirectProduct.rightHom
-
-/-- An automorphism `σ` of the fusion rules is realized if and only if a gauge carries `P.reindex σ`
-to `P`. -/
-theorem mem_realizedRelabelings_iff {P : FSymbols R N} {σ : N.Equiv N} :
-    σ ∈ P.realizedRelabelings ↔ ∃ g : N.gaugeGroup R, g • P.reindex σ = P := by
-  constructor
-  · rintro ⟨x, hx, rfl⟩
-    exact ⟨x.left, hx⟩
-  · rintro ⟨g, hg⟩
-    exact ⟨⟨g, σ⟩, hg, rfl⟩
-
-/-- An automorphism `σ` of the fusion rules is realized if and only if `P.reindex σ` is in the gauge
-orbit of `P`. -/
-theorem mem_realizedRelabelings_iff_mem_orbit {P : FSymbols R N} {σ : N.Equiv N} :
-    σ ∈ P.realizedRelabelings ↔ P.reindex σ ∈ MulAction.orbit (N.gaugeGroup R) P := by
-  rw [mem_realizedRelabelings_iff, MulAction.mem_orbit_symm, MulAction.mem_orbit_iff]
-
-/-- For the trivial F-symbols of a finite monoid, the relabeling along every automorphism of the
-monoid is realized. -/
-theorem ofMulEquiv_mem_realizedRelabelings {M : Type u} [Monoid M] [Fintype M] [DecidableEq M]
-    (e : MulAut M) :
-    FusionRules.Equiv.ofMulEquiv e ∈ (ofMul R M).realizedRelabelings :=
-  mem_realizedRelabelings_iff.2 ⟨1, by rw [one_smul, reindex_ofMul]⟩
-
-end CommSemiring
-
-variable [CommRing R]
+variable {ι : Type u} [Fintype ι] [DecidableEq ι] {R : Type v} [CommRing R]
+  {N : FusionRules ι}
 
 namespace Model
 
@@ -111,70 +78,76 @@ theorem Realizes.forall_nonempty_iso_iff [Nontrivial R] {x : N.RelabelingGaugeGr
   · rintro rfl a
     exact ⟨e a⟩
 
-variable (P) in
-/-- The **permutation of the simple objects** by a linear monoidal autoequivalence of the model, as
-a homomorphism to the automorphisms of the fusion rules. -/
+variable (P)
+
+/-- Over a nontrivial ring, the **permutation of the simple objects** by a linear monoidal
+autoequivalence of the model, as a homomorphism to the automorphisms of the fusion rules. -/
 def relabelingHom [Nontrivial R] :
     MonoidalAutoequivalenceClass.linearSubgroup (Model P.toPreFSymbols) R →* N.Equiv N :=
   (autoequivalenceHom P).liftOfSurjective (autoequivalenceHom_surjective P)
-    ⟨SemidirectProduct.rightHom.comp (MulAction.stabilizer (N.RelabelingGaugeGroup R) P).subtype,
+    ⟨SemidirectProduct.rightHom.domRestrict (MulAction.stabilizer (N.RelabelingGaugeGroup R) P),
       fun x hx ↦ by
         obtain ⟨η, hη⟩ := (mem_ker_autoequivalenceHom_iff P x).1 hx
-        rw [MonoidHom.mem_ker, MonoidHom.comp_apply, Subgroup.subtype_apply, ← hη,
-          SemidirectProduct.rightHom_inl]⟩
+        rw [MonoidHom.mem_ker, MonoidHom.domRestrict_apply, ← hη, SemidirectProduct.rightHom_inl]⟩
 
 /-- The autoequivalence given by a relabeling and a gauge induces this relabeling. -/
 @[simp]
 theorem relabelingHom_autoequivalenceHom [Nontrivial R]
     (x : MulAction.stabilizer (N.RelabelingGaugeGroup R) P) :
     relabelingHom P (autoequivalenceHom P x) = x.val.right :=
-  (autoequivalenceHom P).liftOfRightInverse_comp_apply _ _ _ x
+  ((autoequivalenceHom P).liftOfRightInverse_comp_apply _ _ _ x).trans <| by
+    rw [MonoidHom.domRestrict_apply, SemidirectProduct.rightHom_eq_right]
 
 /-- The homomorphism `relabelingHom` sends the class of `F` to `σ` if and only if
 `F (simple a) ≅ simple (σ a)` for all `a`. -/
 theorem relabelingHom_mk_eq_iff [Nontrivial R]
     (F : Model P.toPreFSymbols ⥤ Model P.toPreFSymbols)
-    [F.Monoidal] [F.IsEquivalence] [F.Additive] [F.Linear R] {σ : N.Equiv N} :
-    relabelingHom P ⟨.mk F, (MonoidalAutoequivalenceClass.mk_mem_linearSubgroup_iff F).2
-        ⟨inferInstance, inferInstance⟩⟩ = σ ↔
+    [F.Monoidal] [F.IsEquivalence] [F.Linear R] {σ : N.Equiv N} :
+    relabelingHom P ⟨.mk F, (MonoidalAutoequivalenceClass.mk_mem_linearSubgroup_iff_linear F).2
+        inferInstance⟩ = σ ↔
       ∀ a, Nonempty (F.obj (simple P.toPreFSymbols a) ≅ simple P.toPreFSymbols (σ a)) := by
+  have : F.Additive := Functor.additive_of_preserves_binary_products F
   obtain ⟨x, hx⟩ := F.exists_relabelingGaugeGroup_realizes
   let y : MulAction.stabilizer (N.RelabelingGaugeGroup R) P :=
     ⟨x, MulAction.mem_stabilizer_iff.2 hx.smul_eq⟩
-  rw [hx.forall_nonempty_iso_iff, ← relabelingHom_autoequivalenceHom y]
+  rw [hx.forall_nonempty_iso_iff, ← relabelingHom_autoequivalenceHom P y]
   exact iff_of_eq (congrArg (fun z ↦ relabelingHom P z = σ)
     (Subtype.ext ((mk_eq_autoequivalenceHom_iff P y F).2 hx)))
 
 /-- The range of `relabelingHom` is the subgroup of the realized relabelings. -/
 theorem range_relabelingHom [Nontrivial R] :
     (relabelingHom P).range = P.realizedRelabelings := by
-  ext σ
-  constructor
-  · rintro ⟨y, rfl⟩
-    obtain ⟨x, rfl⟩ := autoequivalenceHom_surjective P y
-    exact ⟨x.val, x.property, (relabelingHom_autoequivalenceHom x).symm⟩
-  · rintro ⟨x, hx, rfl⟩
-    exact ⟨autoequivalenceHom P ⟨x, hx⟩, relabelingHom_autoequivalenceHom _⟩
+  rw [← MonoidHom.range_comp_of_surjective _ _ (autoequivalenceHom_surjective P),
+    realizedRelabelings_def, ← MonoidHom.domRestrict_range]
+  exact congrArg MonoidHom.range (MonoidHom.ext fun x ↦ by
+    rw [MonoidHom.comp_apply, relabelingHom_autoequivalenceHom, MonoidHom.domRestrict_apply,
+      SemidirectProduct.rightHom_eq_right])
 
 end Model
 
-/-- **Realization of relabelings.** Over a nontrivial ring, an automorphism `σ` of the fusion rules
-is induced by a linear monoidal autoequivalence `F` of the model of `P`, in the sense that
-`F (simple a) ≅ simple (σ a)` for all `a`, if and only if `P.reindex σ` and `P` are gauge
-equivalent. -/
-theorem mem_realizedRelabelings_iff_exists_functor [Nontrivial R] {P : FSymbols R N}
-    {σ : N.Equiv N} : σ ∈ P.realizedRelabelings ↔
+/-- **Realization of relabelings.** An automorphism `σ` of the fusion rules is induced by a linear
+monoidal autoequivalence `F` of the model of `P`, in the sense that `F (simple a) ≅ simple (σ a)`
+for all `a`, if and only if `P.reindex σ` and `P` are gauge equivalent. Such an `F` is additive,
+since it preserves finite products. Over the zero ring both conditions hold for every `σ`. -/
+theorem mem_realizedRelabelings_iff_exists_functor {P : FSymbols R N} {σ : N.Equiv N} :
+    σ ∈ P.realizedRelabelings ↔
       ∃ (F : Model P.toPreFSymbols ⥤ Model P.toPreFSymbols) (_ : F.Monoidal) (_ : F.IsEquivalence)
-        (_ : F.Additive) (_ : F.Linear R),
-          ∀ a, Nonempty (F.obj (Model.simple P.toPreFSymbols a) ≅
-            Model.simple P.toPreFSymbols (σ a)) := by
+        (_ : F.Linear R), ∀ a, Nonempty (F.obj (Model.simple P.toPreFSymbols a) ≅
+          Model.simple P.toPreFSymbols (σ a)) := by
   constructor
-  · rintro ⟨x, hx, rfl⟩
-    obtain ⟨F, _, _, _, _, hF⟩ := Model.exists_realizes (MulAction.mem_stabilizer_iff.1 hx)
-    exact ⟨F, inferInstance, inferInstance, inferInstance, inferInstance,
-      hF.forall_nonempty_iso_iff.2 rfl⟩
-  · rintro ⟨F, _, _, _, _, hF⟩
-    obtain ⟨x, hx⟩ := F.exists_relabelingGaugeGroup_realizes
-    exact ⟨x, MulAction.mem_stabilizer_iff.2 hx.smul_eq, hx.forall_nonempty_iso_iff.1 hF⟩
+  · intro hσ
+    obtain ⟨x, hx, rfl⟩ := mem_realizedRelabelings_iff_exists_smul_eq.1 hσ
+    obtain ⟨F, _, _, _, _, hF⟩ := Model.exists_realizes hx
+    obtain ⟨e, -⟩ := Model.realizes_iff.1 hF
+    exact ⟨F, inferInstance, inferInstance, inferInstance, fun a ↦ ⟨e a⟩⟩
+  · rintro ⟨F, _, _, _, hF⟩
+    cases subsingleton_or_nontrivial R
+    · refine mem_realizedRelabelings_iff.2 ⟨1, ?_⟩
+      ext a b c d x y
+      exact Subsingleton.elim _ _
+    · have : F.Additive := Functor.additive_of_preserves_binary_products F
+      obtain ⟨x, hx⟩ := F.exists_relabelingGaugeGroup_realizes
+      rw [← hx.forall_nonempty_iso_iff.1 hF]
+      exact right_mem_realizedRelabelings hx.smul_eq
 
 end TauCeti.FSymbols

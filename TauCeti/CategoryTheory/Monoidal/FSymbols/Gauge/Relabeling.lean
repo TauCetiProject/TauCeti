@@ -28,12 +28,18 @@ action of the semidirect product, in which `(g, σ)` sends `P` to `g • P.reind
 * `TauCeti.FusionRules.RelabelingGaugeGroup`: the semidirect product of the normalized gauges and
   the automorphisms of the fusion rules.
 * `TauCeti.FusionRules.RelabelingGaugeGroup.instMulActionFSymbols`: its action on F-symbols.
+* `TauCeti.FSymbols.realizedRelabelings`: the subgroup of the automorphisms `σ` of the fusion rules
+  for which `P.reindex σ` is gauge equivalent to `P`.
 
 ## Main results
 
 * `TauCeti.FSymbols.reindex_smul`: relabeling F-symbols is equivariant for the gauge actions.
 * `TauCeti.FusionRules.RelabelingGaugeGroup.smul_eq`: the pair of a gauge `g` and a relabeling `σ`
   sends `P` to `g • P.reindex σ`.
+* `TauCeti.FSymbols.mem_realizedRelabelings_iff_mem_orbit`: `σ` is in this subgroup if and only if
+  `P.reindex σ` is in the gauge orbit of `P`.
+* `TauCeti.FSymbols.ofMulEquiv_mem_realizedRelabelings`: for the trivial F-symbols of a finite
+  monoid, the automorphisms of the monoid are in this subgroup.
 
 ## References
 
@@ -227,5 +233,61 @@ theorem inr_smul (σ : N.Equiv N) (P : FSymbols R N) :
 end RelabelingGaugeGroup
 
 end FusionRules
+
+namespace FSymbols
+
+variable [Fintype ι] [DecidableEq ι] {R : Type v} [CommSemiring R]
+
+/-- The **realized relabelings** of F-symbols `P`: the automorphisms `σ` of the fusion rules for
+which `P.reindex σ` is gauge equivalent to `P`. They are the image of the stabilizer of `P` in the
+group of relabelings and gauges. -/
+def realizedRelabelings (P : FSymbols R N) : Subgroup (N.Equiv N) :=
+  (MulAction.stabilizer (N.RelabelingGaugeGroup R) P).map SemidirectProduct.rightHom
+
+/-- The realized relabelings of `P` are the image of the stabilizer of `P` in the group of
+relabelings and gauges. -/
+theorem realizedRelabelings_def (P : FSymbols R N) : P.realizedRelabelings =
+    (MulAction.stabilizer (N.RelabelingGaugeGroup R) P).map SemidirectProduct.rightHom := (rfl)
+
+/-- An automorphism of the fusion rules is realized if and only if it is the relabeling of a pair
+that fixes `P`. -/
+theorem mem_realizedRelabelings_iff_exists_smul_eq {P : FSymbols R N} {σ : N.Equiv N} :
+    σ ∈ P.realizedRelabelings ↔ ∃ x : N.RelabelingGaugeGroup R, x • P = P ∧ x.right = σ := by
+  simp only [realizedRelabelings_def, Subgroup.mem_map, MulAction.mem_stabilizer_iff,
+    SemidirectProduct.rightHom_eq_right]
+
+/-- The relabeling of a pair that fixes `P` is realized. -/
+theorem right_mem_realizedRelabelings {P : FSymbols R N} {x : N.RelabelingGaugeGroup R}
+    (hx : x • P = P) : x.right ∈ P.realizedRelabelings :=
+  mem_realizedRelabelings_iff_exists_smul_eq.2 ⟨x, hx, rfl⟩
+
+/-- An automorphism `σ` of the fusion rules is realized if and only if a gauge carries `P.reindex σ`
+to `P`. -/
+theorem mem_realizedRelabelings_iff {P : FSymbols R N} {σ : N.Equiv N} :
+    σ ∈ P.realizedRelabelings ↔ ∃ g : N.gaugeGroup R, g • P.reindex σ = P := by
+  simp only [mem_realizedRelabelings_iff_exists_smul_eq,
+    FusionRules.RelabelingGaugeGroup.smul_eq]
+  constructor
+  · rintro ⟨x, hx, rfl⟩
+    exact ⟨x.left, hx⟩
+  · rintro ⟨g, hg⟩
+    exact ⟨⟨g, σ⟩, hg, rfl⟩
+
+/-- An automorphism `σ` of the fusion rules is realized if and only if `P.reindex σ` is in the gauge
+orbit of `P`. -/
+theorem mem_realizedRelabelings_iff_mem_orbit {P : FSymbols R N} {σ : N.Equiv N} :
+    σ ∈ P.realizedRelabelings ↔ P.reindex σ ∈ MulAction.orbit (N.gaugeGroup R) P := by
+  rw [mem_realizedRelabelings_iff, MulAction.mem_orbit_symm, MulAction.mem_orbit_iff]
+
+variable (R) in
+/-- For the trivial F-symbols of a finite monoid, the relabeling along every automorphism of the
+monoid is realized. -/
+@[simp]
+theorem ofMulEquiv_mem_realizedRelabelings {M : Type u} [Monoid M] [Fintype M] [DecidableEq M]
+    (e : MulAut M) :
+    FusionRules.Equiv.ofMulEquiv e ∈ (ofMul R M).realizedRelabelings :=
+  mem_realizedRelabelings_iff.2 ⟨1, by rw [one_smul, reindex_ofMul]⟩
+
+end FSymbols
 
 end TauCeti
