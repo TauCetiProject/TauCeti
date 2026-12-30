@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import TauCeti.AlgebraicGeometry.Shtuka.Global.Level
 public import TauCeti.RingTheory.Etale.PartialFrobenius.FixedFrame
+import TauCeti.Algebra.Category.Ring.IsoToRingEquiv
 import TauCeti.AlgebraicGeometry.Frobenius.Partial.GlobalSections
 import TauCeti.AlgebraicGeometry.Shtuka.Global.FrobeniusMatrix
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Semilocal
@@ -127,9 +128,9 @@ theorem exists_isUnit_frobeniusMul_eq_self [Module.Finite k B] (hA : IsUnit A) (
   let : Algebra k Γ(Spec (.of B), ⊤) := ((ΓSpecIso (.of k)).inv ≫ f.appTop).hom.toAlgebra
   let e : B ≃ₐ[k] Γ(Spec (.of B), ⊤) :=
     AlgEquiv.ofCommutes (ΓSpecIso (.of B)).symm.commRingCatIsoToRingEquiv fun c ↦ by
-      rw [RingHom.algebraMap_toAlgebra, ← ΓSpecIso_inv_naturality]
-      exact congr($(Iso.commRingCatIsoToRingEquiv_toRingHom (ΓSpecIso (.of B)).symm)
-        (algebraMap k B c))
+      rw [RingHom.algebraMap_toAlgebra, ← ΓSpecIso_inv_naturality,
+        Iso.commRingCatIsoToRingEquiv_apply, Iso.symm_hom, CommRingCat.hom_comp, RingHom.comp_apply,
+        CommRingCat.hom_ofHom]
   let σ := Fintype.equivFin ι
   let A₁ := A.submatrix σ.symm σ.symm
   have hσ : A₁.submatrix σ σ = A := by simp [A₁]
@@ -239,9 +240,9 @@ theorem exists_mem_finite_etale_iso_trivial [IsFinite f] (hU : ∀ j, legsCompl 
   obtain ⟨W, hsW, ⟨eW⟩⟩ := FixedRank.exists_mem_nonempty_pullback_iso_free (pullback.fst S.hom f)
     (E.chain.bundle (Fin.last m)) s
   obtain ⟨U, hUa, hsU, hUW⟩ := exists_isAffineOpen_mem_and_subset hsW
-  obtain ⟨γ, hγ⟩ := Spec.map_surjective (hUa.fromSpec ≫ S.hom)
-  let : Algebra k Γ(S.left, U) := γ.hom.toAlgebra
-  let ψ₁ : Over.mk (Spec.algebraMap k Γ(S.left, U)) ⟶ S := Over.homMk hUa.fromSpec hγ.symm
+  let : Algebra k Γ(S.left, U) := S.sectionsAlgebra U
+  let ψ₁ : Over.mk (Spec.algebraMap k Γ(S.left, U)) ⟶ S :=
+    Over.homMk hUa.fromSpec (S.hom.fromSpec_toSpec hUa)
   have hψ₁ : ψ₁.left = hUa.fromSpec := Over.homMk_left _ _
   have hr : Set.range (baseChangeMap f ψ₁) ⊆ Set.range (pullback.fst S.hom f ⁻¹ᵁ W).ι := by
     rintro _ ⟨z, rfl⟩
