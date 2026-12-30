@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.ContinuousMap.Glue.ClosedEmbeddings
+public import Mathlib.Topology.Homeomorph.Defs
+import Mathlib.Topology.Constructions
+import Mathlib.Tactic.TypeStar
+import TauCeti.Topology.ContinuousMap.Glue.ClosedEmbeddings
 
 /-!
 # Extending a homeomorphism along a closed embedding
@@ -19,6 +22,8 @@ of its complement.
 * `Homeomorph.extendOfIsClosedEmbedding` extends a homeomorphism by the identity.
 * `Homeomorph.extendOfIsClosedEmbedding_apply` computes the extension along the embedding.
 * `Homeomorph.extendOfIsClosedEmbedding_apply_of_notMem_range` computes it outside the range.
+* `Homeomorph.symm_extendOfIsClosedEmbedding` identifies the inverse with the extension of
+  the inverse homeomorphism.
 
 ## References
 
@@ -52,7 +57,7 @@ def extendOfIsClosedEmbedding (e : D ≃ₜ D) (hj : IsClosedEmbedding j)
   refine ofIsClosedEmbeddings hj hi hcover (hj.comp e.isClosedEmbedding) hi ?_ ?_
   · rwa [e.surjective.range_comp]
   · intro x y
-    change j x = (y : X) ↔ j (e x) = (y : X)
+    simp only [Function.comp_apply, i]
     have hfixed (z : D) (hz : j z = (y : X)) : e z = z := by
       apply hfix
       rw [frontier_eq_closure_inter_closure, hj.isClosed_range.closure_eq]
@@ -77,8 +82,20 @@ theorem extendOfIsClosedEmbedding_apply (x : D) :
 @[simp]
 theorem extendOfIsClosedEmbedding_apply_of_notMem_range {x : X} (hx : x ∉ range j) :
     e.extendOfIsClosedEmbedding hj hfix x = x := by
-  let y : closure (range j)ᶜ := ⟨x, subset_closure hx⟩
-  change e.extendOfIsClosedEmbedding hj hfix (y : X) = (y : X)
+  obtain ⟨y, rfl⟩ : x ∈ range (Subtype.val : closure (range j)ᶜ → X) := by
+    simpa only [Subtype.range_val] using subset_closure hx
   simp only [extendOfIsClosedEmbedding, ofIsClosedEmbeddings_apply_right]
+
+/-- Extending the inverse gives the inverse of the extension. -/
+@[simp]
+theorem symm_extendOfIsClosedEmbedding :
+    (e.extendOfIsClosedEmbedding hj hfix).symm =
+      e.symm.extendOfIsClosedEmbedding hj (fun x hx => by rw [e.symm_apply_eq, hfix x hx]) := by
+  ext x
+  rw [Homeomorph.symm_apply_eq]
+  by_cases hx : x ∈ range j
+  · obtain ⟨y, rfl⟩ := hx
+    simp only [extendOfIsClosedEmbedding_apply, e.apply_symm_apply]
+  · simp only [extendOfIsClosedEmbedding_apply_of_notMem_range _ _ _ hx]
 
 end Homeomorph
