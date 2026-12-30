@@ -116,6 +116,22 @@ lemma _root_.CategoryTheory.CommSq.higherDirectImageBaseChangeTranspose_horiz_co
   exact (f''.higherDirectImage_map_app_presheafToSheaf
     ((pullbackComp k' g').hom.app M) q (k ⁻¹ᵁ g ⁻¹ᵁ U) _).symm
 
+-- Adapted from Richard Eager's unpublished Lean formalization of Grassmannians.
+/-- On sections, the transposed comparison for a composite square is the succession of the
+transposed comparisons for its two squares followed by the map on higher direct images induced
+by the coefficient isomorphism `(pullbackComp k' g').hom.app M`. -/
+lemma _root_.CategoryTheory.CommSq.higherDirectImageBaseChangeTranspose_horiz_comp_app_app_apply
+    (w₁ : CommSq g' f' f g) (w₂ : CommSq k' f'' f' k) (q : ℕ) (M : X.Modules) (V : Y.Opens)
+    (x : Γ((f.higherDirectImage q).obj M, V)) :
+    ((higherDirectImageBaseChangeTranspose (w₂.horiz_comp w₁).w q).app M).app V x =
+      ((f''.higherDirectImage q).map ((pullbackComp k' g').hom.app M)).app (k ⁻¹ᵁ g ⁻¹ᵁ V)
+        (((higherDirectImageBaseChangeTranspose w₂.w q).app ((pullback g').obj M)).app (g ⁻¹ᵁ V)
+          (((higherDirectImageBaseChangeTranspose w₁.w q).app M).app V x)) := by
+  rw [w₁.higherDirectImageBaseChangeTranspose_horiz_comp w₂ q M, Functor.map_comp]
+  simp only [Scheme.Modules.Hom.comp_app_apply, pushforwardComp_hom_app_app,
+    pushforward_map_app]
+  exact ConcreteCategory.id_apply _
+
 /-- The higher direct image base change map for the composite of two squares
 is the composite of their base change maps, through the composition
 isomorphisms for pullback. -/

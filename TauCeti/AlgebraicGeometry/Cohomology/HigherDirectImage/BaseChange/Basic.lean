@@ -292,6 +292,20 @@ def higherDirectImageBaseChangeTranspose :
       ((congrArg (· ≫ _) h₁).trans (Category.assoc _ _ _))).trans
       ((congrArg (_ ≫ ·) (h₂.symm.trans h₃)).trans (Category.assoc _ _ _).symm)
 
+-- Adapted from Richard Eager's unpublished Lean formalization of Grassmannians.
+/-- On sections, the transposed base change map is natural in the coefficient module. -/
+lemma _root_.CategoryTheory.CommSq.higherDirectImageBaseChangeTranspose_app_app_map
+    (w : CommSq g' f' f g) (q : ℕ) {N K : X.Modules} (k : N ⟶ K)
+    {V : Y.Opens} (x : Γ((f.higherDirectImage q).obj N, V)) :
+    ((higherDirectImageBaseChangeTranspose w.w q).app K).app V
+        (((f.higherDirectImage q).map k).app V x) =
+      ((f'.higherDirectImage q).map ((pullback g').map k)).app (g ⁻¹ᵁ V)
+        (((higherDirectImageBaseChangeTranspose w.w q).app N).app V x) := by
+  rw [Scheme.Modules.Hom.app_app_eq_of_comp_eq
+      ((higherDirectImageBaseChangeTranspose w.w q).naturality k) x,
+    Functor.comp_map, Functor.comp_map]
+  exact ConcreteCategory.congr_hom (pushforward_map_app g _ V) _
+
 /-- The transposed base change map restricts, on the presheaf `V ↦ H^q(f⁻¹ V, M)`, to the base
 change map of presheaves: it is the sheafification of pullback on cohomology. -/
 lemma higherDirectImagePresheafToSheaf_comp_higherDirectImageBaseChangeTranspose (M : X.Modules) :

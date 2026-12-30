@@ -23,7 +23,8 @@ This computes the scalar action on the module presheaf whose sheafification is
 action of a global function `r` on `Y` is the action of its pullback `f^* r` on cohomology
 through coefficient multiplication
 (`Scheme.Hom.higherDirectImagePresheafToPresheafIso_hom_app_smul`). This is how localization
-criteria for cohomology apply to higher direct images.
+criteria for cohomology apply to higher direct images. On the sheaf itself, the scalar
+action is given by `Scheme.Hom.higherDirectImage_map_globalSectionsSmul`.
 
 ## References
 
@@ -80,6 +81,24 @@ lemma higherDirectImagePresheaf_map_globalSectionsSmul_app (M : X.Modules) (n : 
     ((P.cocomplex.X n).globalSectionsSmul (f.appTop r))).app U z = _
   rw [pushforward_map_globalSectionsSmul, globalSectionsSmul_app]
   exact ((pushforward f).obj (P.cocomplex.X n)).smul_apply _ _
+
+-- Adapted from Richard Eager's unpublished Lean formalization of Grassmannians.
+/-- For a global function `r` on `Y`, applying `R^q f_*` to multiplication by `f.appTop r` on `M`
+gives multiplication by `r` on `R^q f_* M`. -/
+@[simp]
+lemma higherDirectImage_map_globalSectionsSmul (M : X.Modules) (q : ℕ) (r : Γ(Y, ⊤)) :
+    (f.higherDirectImage q).map (M.globalSectionsSmul (f.appTop r)) =
+      ((f.higherDirectImage q).obj M).globalSectionsSmul r := by
+  apply f.higherDirectImagePresheafToSheaf_hom_ext
+  ext U x
+  let τ := ((f.higherDirectImagePresheafToSheaf q).app M).app U
+  -- On the image of sheafification both composites evaluate the sheaf map at τ x.
+  change ((f.higherDirectImage q).map (M.globalSectionsSmul (f.appTop r))).app U.unop (τ x) =
+    (((f.higherDirectImage q).obj M).globalSectionsSmul r).app U.unop (τ x)
+  refine (f.higherDirectImage_map_app_presheafToSheaf _ q U.unop x).trans ?_
+  refine (congrArg τ (f.higherDirectImagePresheaf_map_globalSectionsSmul_app M q r
+    U.unop x)).trans ((τ.hom.map_smul _ x).trans ?_)
+  exact (globalSectionsSmul_app_apply ((f.higherDirectImage q).obj M) r U.unop (τ x)).symm
 
 /-- Under the identification of the sections over `U` of the derived module presheaf with
 `Hⁿ(f⁻¹ U, M)`, multiplication by the restriction of a global function `r` on `Y` is

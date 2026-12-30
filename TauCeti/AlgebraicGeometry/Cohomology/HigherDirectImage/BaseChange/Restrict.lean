@@ -111,3 +111,23 @@ instance _root_.AlgebraicGeometry.Scheme.Hom.isIso_higherDirectImageBaseChange_a
   exact ConcreteCategory.bijective_of_isIso (α.app (op (j ⁻¹ᵁ V)))
 
 end TauCeti.AlgebraicGeometry
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+open TauCeti.AlgebraicGeometry Scheme.Modules
+
+-- Adapted from Richard Eager's unpublished Lean formalization of Grassmannians.
+/-- For base change to an open subscheme `U`, the transpose is bijective on sections over
+any open contained in `U`. -/
+lemma bijective_higherDirectImageBaseChangeTranspose_app_app_morphismRestrict
+    {X Y : Scheme.{u}} (f : X ⟶ Y) (U : Y.Opens) (q : ℕ) (K : X.Modules)
+    {V : Y.Opens} (h : V ≤ U) :
+    Function.Bijective (((higherDirectImageBaseChangeTranspose
+      (isPullback_morphismRestrict f U).flip.w q).app K).app V) := by
+  let bc := (higherDirectImageBaseChange (isPullback_morphismRestrict f U).flip.w q).app K
+  rw [← homEquiv_higherDirectImageBaseChange_app]
+  exact (ConcreteCategory.isIso_iff_bijective _).mp
+    (isIso_pullbackPushforwardAdjunction_homEquiv_app U.ι _ _ bc V
+      (by simpa only [Scheme.Opens.opensRange_ι] using h))
+
+end AlgebraicGeometry.Scheme.Hom
