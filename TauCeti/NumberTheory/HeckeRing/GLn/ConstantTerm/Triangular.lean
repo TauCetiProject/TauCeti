@@ -83,10 +83,10 @@ theorem exists_monotone_of_constantTerm_ne_zero (hϖ : Irreducible ϖ) (hπ : al
       f (GeneralLinearGroup.diagonal fun i ↦ π ^ b i) ≠ 0 := by
   rw [constantTerm_apply] at h
   obtain ⟨u, hu⟩ := exists_ne_zero_of_finsum_ne_zero h
-  rw [GeneralLinearGroup.apply_eq_apply_diagonal_cartanExponents hϖ hπ
+  rw [GeneralLinearGroup.apply_eq_apply_diagGL_zpow_cartanExponents hϖ hπ
     f.isHeckeFunction.biInvariant] at hu
   exact ⟨_, GeneralLinearGroup.monotone_cartanExponents _,
-    GeneralLinearGroup.majorizes_cartanExponents_diagonal_zpow_mul hϖ hπ a u.out.property, hu⟩
+    GeneralLinearGroup.majorizes_cartanExponents_diagGL_zpow_mul hϖ hπ a u.out.property, hu⟩
 
 /-- **Unitriangularity.** If two spherical functions agree at `ϖ ^ b` for every monotone `b ≠ a`
 majorizing the exponent `a`, then their constant terms at `a` differ by exactly as much as
@@ -114,14 +114,14 @@ theorem constantTerm_add_apply_eq (hϖ : Irreducible ϖ) (hπ : algebraMap R K �
         f' (GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) * (u.out : GL (Fin n) K)) := by
     have hmono := GeneralLinearGroup.monotone_cartanExponents (R := R)
       (GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) * (u.out : GL (Fin n) K))
-    rw [GeneralLinearGroup.apply_eq_apply_diagonal_cartanExponents hϖ hπ
+    rw [GeneralLinearGroup.apply_eq_apply_diagGL_zpow_cartanExponents hϖ hπ
         f.isHeckeFunction.biInvariant,
-      GeneralLinearGroup.apply_eq_apply_diagonal_cartanExponents hϖ hπ
+      GeneralLinearGroup.apply_eq_apply_diagGL_zpow_cartanExponents hϖ hπ
         f'.isHeckeFunction.biInvariant]
     refine h _ hmono
-      (GeneralLinearGroup.majorizes_cartanExponents_diagonal_zpow_mul hϖ hπ a u.out.property)
+      (GeneralLinearGroup.majorizes_cartanExponents_diagGL_zpow_mul hϖ hπ a u.out.property)
       fun he ↦ hu (QuotientGroup.out_mem_iff.1 (Subgroup.mem_subgroupOf.2 ?_))
-    exact (GeneralLinearGroup.cartanExponents_diagonal_zpow_mul_eq_iff hϖ hπ (he ▸ hmono)
+    exact (GeneralLinearGroup.cartanExponents_diagGL_zpow_mul_eq_iff hϖ hπ (he ▸ hmono)
       u.out.property).1 he
   rw [constantTerm_apply, constantTerm_apply, ← hone f, ← hone f', hval, hval,
     finsum_congr fun u ↦ finsum_congr (hne u)]
@@ -143,7 +143,7 @@ not be invertible in the coefficients. -/
 theorem eq_of_constantTerm_eq [IsCancelAdd A] (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
     {f f' : (integralGL R K (Fin n)).HeckeFunctionAlgebra A}
     (h : ∀ a, Monotone a → constantTerm π f a = constantTerm π f' a) : f = f' := by
-  refine DFunLike.coe_injective (GeneralLinearGroup.eq_of_apply_diagonal_eq hϖ hπ
+  refine DFunLike.coe_injective (GeneralLinearGroup.eq_of_apply_diagGL_zpow_eq hϖ hπ
     f.isHeckeFunction.biInvariant f'.isHeckeFunction.biInvariant ?_)
   by_contra! hne
   obtain ⟨a₀, ha₀⟩ := hne
@@ -151,7 +151,7 @@ theorem eq_of_constantTerm_eq [IsCancelAdd A] (hϖ : Irreducible ϖ) (hπ : alge
   let S := {a : Fin n → ℤ | Monotone a ∧ f (GeneralLinearGroup.diagonal fun i ↦ π ^ a i) ≠
     f' (GeneralLinearGroup.diagonal fun i ↦ π ^ a i)}
   have hfin (F : (integralGL R K (Fin n)).HeckeFunctionAlgebra A) :=
-    finite_setOf_apply_diagonal_ne_zero hϖ.not_isUnit hπ
+    finite_setOf_apply_diagGL_ne_zero hϖ.not_isUnit hπ
       (fun g _ hk ↦ F.isHeckeFunction.mul_right g hk) F.isHeckeFunction.finite_support
   have hS : S.Finite :=
     ((hfin f).union (hfin f')).subset fun a ⟨_, hfa⟩ ↦
@@ -170,7 +170,7 @@ section Indicator
 variable {b : Fin n → ℤ} [(ConjAct.toConjAct (GeneralLinearGroup.diagonal fun i ↦ π ^ b i) •
   integralGL R K (Fin n)).IsFiniteRelIndex (integralGL R K (Fin n))]
 
-private theorem eq_comp_sort_of_indicatorDoubleCoset_apply_diagonal_ne_zero (hϖ : Irreducible ϖ)
+private theorem eq_comp_sort_of_indicatorDoubleCoset_apply_diagGL_ne_zero (hϖ : Irreducible ϖ)
     (hπ : algebraMap R K ϖ = π) {c : Fin n → ℤ} (hc : Monotone c)
     (h : indicatorDoubleCoset (integralGL R K (Fin n)) A
       (GeneralLinearGroup.diagonal fun i ↦ π ^ b i)
@@ -187,7 +187,7 @@ theorem constantTerm_indicatorDoubleCoset_self (hϖ : Irreducible ϖ) (hπ : alg
       (GeneralLinearGroup.diagonal fun i ↦ π ^ b i)) b = 1 := by
   have hsort : b ∘ Tuple.sort b = b := Tuple.unique_monotone (τ := 1) (Tuple.monotone_sort b) hb
   rw [constantTerm_eq_apply hϖ hπ fun c hc _ hcb ↦ by_contra fun h ↦
-    hcb ((eq_comp_sort_of_indicatorDoubleCoset_apply_diagonal_ne_zero hϖ hπ hc h).trans hsort),
+    hcb ((eq_comp_sort_of_indicatorDoubleCoset_apply_diagGL_ne_zero hϖ hπ hc h).trans hsort),
     coe_indicatorDoubleCoset, Set.indicator_of_mem (DoubleCoset.mem_doubleCoset_self _ _ _),
     Pi.one_apply]
 
@@ -198,7 +198,7 @@ theorem majorizes_of_constantTerm_indicatorDoubleCoset_ne_zero (hϖ : Irreducibl
     (h : constantTerm π (indicatorDoubleCoset (integralGL R K (Fin n)) A
       (GeneralLinearGroup.diagonal fun i ↦ π ^ b i)) a ≠ 0) : Majorizes a b := by
   obtain ⟨c, hc, hac, hne⟩ := exists_monotone_of_constantTerm_ne_zero hϖ hπ h
-  rwa [eq_comp_sort_of_indicatorDoubleCoset_apply_diagonal_ne_zero hϖ hπ hc hne,
+  rwa [eq_comp_sort_of_indicatorDoubleCoset_apply_diagGL_ne_zero hϖ hπ hc hne,
     majorizes_comp_perm_right_iff] at hac
 
 end Indicator

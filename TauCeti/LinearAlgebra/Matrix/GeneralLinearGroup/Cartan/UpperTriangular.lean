@@ -35,9 +35,9 @@ suitable minors.
 * `Matrix.GeneralLinearGroup.valuation_apply_le_of_isUpperTriangular`: if these orders are the
   Cartan exponents, in increasing order, then every entry has order at least that of the diagonal
   entry of its row.
-* `Matrix.GeneralLinearGroup.majorizes_cartanExponents_diagonal_zpow_mul`: for `u` upper
+* `Matrix.GeneralLinearGroup.majorizes_cartanExponents_diagGL_zpow_mul`: for `u` upper
   unitriangular, the Cartan exponents of `ϖ ^ a * u` majorize `a`.
-* `Matrix.GeneralLinearGroup.cartanExponents_diagonal_zpow_mul_eq_iff`: for `u` upper unitriangular
+* `Matrix.GeneralLinearGroup.cartanExponents_diagGL_zpow_mul_eq_iff`: for `u` upper unitriangular
   and increasing `a`, the Cartan exponents of `ϖ ^ a * u` are `a` exactly when `u` is integral.
 
 The last two are the facts behind the triangularity of the Satake transform.
@@ -125,16 +125,17 @@ variable {ϖ : R} {π : Kˣ} {u : GL (Fin n) K}
 
 /-- For `u` upper unitriangular, the exponents `a` are majorized by the Cartan exponents of
 `ϖ ^ a * u`: if `ϖ ^ a N(K)` meets `GL_n(R) ϖ ^ b GL_n(R)`, then `a` is majorized by `b`. -/
-theorem majorizes_cartanExponents_diagonal_zpow_mul (hϖ : Irreducible ϖ)
+theorem majorizes_cartanExponents_diagGL_zpow_mul (hϖ : Irreducible ϖ)
     (hπ : algebraMap R K ϖ = π) (a : Fin n → ℤ) (hu : u ∈ upperUnitriangularGroup (Fin n) K) :
     Majorizes a ((GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) * u).cartanExponents R) :=
   majorizes_cartanExponents_of_isUpperTriangular
-    (UpperTriangularGroup.mem_iff.1 (diagGL_mul_mem_upperTriangularGroup _ hu)) fun i ↦
-      valuation_diagonal_zpow_mul_apply_self hϖ hπ a (UpperUnitriangularGroup.apply_diag ⟨u, hu⟩ i)
+    (UpperTriangularGroup.mem_iff.1 (mul_mem (diagGL_mem_upperTriangularGroup _)
+      (UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup hu))) fun i ↦
+      valuation_diagGL_zpow_mul_apply_self hϖ hπ a (UpperUnitriangularGroup.apply_diag ⟨u, hu⟩ i)
 
 /-- For increasing exponents `a` and `u` upper unitriangular, the Cartan exponents of `ϖ ^ a * u`
 are `a` exactly when `u` is integral: `ϖ ^ a N(K) ∩ GL_n(R) ϖ ^ a GL_n(R) = ϖ ^ a N(R)`. -/
-theorem cartanExponents_diagonal_zpow_mul_eq_iff (hϖ : Irreducible ϖ)
+theorem cartanExponents_diagGL_zpow_mul_eq_iff (hϖ : Irreducible ϖ)
     (hπ : algebraMap R K ϖ = π) {a : Fin n → ℤ} (ha : Monotone a)
     (hu : u ∈ upperUnitriangularGroup (Fin n) K) :
     (GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) * u).cartanExponents R = a ↔
@@ -143,10 +144,11 @@ theorem cartanExponents_diagonal_zpow_mul_eq_iff (hϖ : Irreducible ϖ)
   · have hint (i j : Fin n) :
         (IsDiscreteValuationRing.maximalIdeal R).valuation K (u i j) ≤ 1 := by
       have := valuation_apply_le_of_isUpperTriangular
-        (UpperTriangularGroup.mem_iff.1 (diagGL_mul_mem_upperTriangularGroup _ hu))
-        (fun i ↦ by rw [h, valuation_diagonal_zpow_mul_apply_self hϖ hπ a
+        (UpperTriangularGroup.mem_iff.1 (mul_mem (diagGL_mem_upperTriangularGroup _)
+          (UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup hu)))
+        (fun i ↦ by rw [h, valuation_diagGL_zpow_mul_apply_self hϖ hπ a
           (UpperUnitriangularGroup.apply_diag ⟨u, hu⟩ i)]) i j
-      rw [h, valuation_diagonal_zpow_mul_apply hϖ hπ] at this
+      rw [h, valuation_diagGL_zpow_mul_apply hϖ hπ] at this
       exact le_of_mul_le_mul_left (this.trans_eq (mul_one _).symm)
         (pos_iff_ne_zero.2 WithZero.exp_ne_zero)
     exact (IsDiscreteValuationRing.integers_valuation_maximalIdeal K).mem_range_map_algebraMap_iff.2

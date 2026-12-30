@@ -63,8 +63,9 @@ finite group `GL_ι(R ⧸ (b c))`, so it has finite index in `GL_ι(R)`, and it 
 * `HeckeRing.GLn.inv_mul_map_mul_mem_integralGL_of_eq_one_add_smul`: the conjugation step of the
   congruence argument: if `b g` and `c g⁻¹` are integral, the conjugate of `γ = 1 + b c C` is the
   integral matrix `g⁻¹ γ g = 1 + (c g⁻¹) C (b g)`, so it lies in `GL_ι(R)`.
-* `HeckeRing.GLn.eq_of_diagonal_zpow_mul_inv_mul_mem_integralGL`: for `ϖ` not a unit of `R` and `u`
-  upper unitriangular, the coset `ϖ ^ a * u * GL_ι(R)` determines the exponents `a`.
+* `HeckeRing.GLn.eq_of_diagGL_zpow_mul_inv_mul_mem_integralGL`: if `R` embeds in `K`, then for a
+  non-unit `ϖ` of `R` which becomes a unit in `K` and `u` upper unitriangular, the coset
+  `ϖ ^ a * u * GL_ι(R)` determines the exponents `a`.
 * `HeckeRing.GLn.commensurator_integralGL_eq_top`: the commensurator of `GL_ι(R)` in `GL_ι(K)` is
   the whole group.
 * the `IsHeckeTriple` instance for `(⊤, GL_ι(R))`.
@@ -177,16 +178,16 @@ theorem exists_det_eq_algebraMap_of_mem_integralGL {g : GL ι K} (hg : g ∈ int
     RingHom.mapMatrix_apply]
 
 open TauCeti in
-/-- **The diagonal exponents of a coset are unique.** Let `ϖ` be a non-unit of `R` which becomes a
-unit in `K`, and let `u` and `u'` be upper unitriangular. If `ϖ ^ a * u` and `ϖ ^ b * u'` lie in the
-same left coset of `GL_m(R)`, then `a = b`: an invertible integral upper triangular matrix has units
-of `R` on the diagonal. -/
-theorem eq_of_diagonal_zpow_mul_inv_mul_mem_integralGL [FaithfulSMul R K] {m : Type*} [Fintype m]
+/-- **The diagonal exponents of a coset are unique.** Suppose that `R` embeds in `K`, let `ϖ` be a
+non-unit of `R` which becomes a unit in `K`, and let `u` and `u'` be upper unitriangular. If
+`ϖ ^ a * u` and `ϖ ^ b * u'` lie in the same left coset of `GL_m(R)`, then `a = b`. -/
+theorem eq_of_diagGL_zpow_mul_inv_mul_mem_integralGL [FaithfulSMul R K] {m : Type*} [Fintype m]
     [LinearOrder m] {ϖ : R} {π : Kˣ} (hϖ : ¬IsUnit ϖ) (hπ : algebraMap R K ϖ = π) {a b : m → ℤ}
     {u u' : GL m K} (hu : u ∈ upperUnitriangularGroup m K) (hu' : u' ∈ upperUnitriangularGroup m K)
     (h : (GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) * u)⁻¹ *
       (GeneralLinearGroup.diagonal (fun i ↦ π ^ b i) * u') ∈ integralGL R K m) :
     a = b := by
+  -- An invertible integral upper triangular matrix has units of `R` on the diagonal.
   have hinj := FaithfulSMul.algebraMap_injective R K
   let x (c : m → ℤ) {w : GL m K} (hw : w ∈ upperUnitriangularGroup m K) :
       upperTriangularGroup m K :=

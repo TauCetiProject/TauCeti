@@ -43,8 +43,6 @@ defined in `TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel`.
 * `TauCeti.UpperTriangularGroup.det_coe_eq_prod_diag`: the determinant is the product of the
   diagonal units.
 * `TauCeti.diagGL_mem_upperTriangularGroup`: invertible diagonal matrices are upper triangular.
-* `TauCeti.diagGL_mul_mem_upperTriangularGroup`: the product of an invertible diagonal matrix and an
-  upper-unitriangular matrix is upper triangular.
 * `TauCeti.UpperTriangularGroup.diagonalHom`: the section of `diag` by diagonal matrices.
 * `TauCeti.UpperTriangularGroup.exists_det_eq_one_map_inv_mul_mul_map_mem`:
   a triangularizing basis can be rescaled to have determinant one.
@@ -307,13 +305,6 @@ theorem diag_surjective : Function.Surjective (diag (m := m) (R := R)) :=
 theorem upperUnitriangularGroup_le_upperTriangularGroup :
     upperUnitriangularGroup m R ≤ upperTriangularGroup m R :=
   fun _ hg ↦ mem_iff.mpr (UpperUnitriangularGroup.mem_iff.mp hg).isUpperTriangular
-
-/-- The product of an invertible diagonal matrix and an upper-unitriangular matrix is upper
-triangular. -/
-theorem _root_.TauCeti.diagGL_mul_mem_upperTriangularGroup (t : m → Rˣ) {u : GL m R}
-    (hu : u ∈ upperUnitriangularGroup m R) :
-    GeneralLinearGroup.diagonal t * u ∈ upperTriangularGroup m R :=
-  mul_mem (diagGL_mem_upperTriangularGroup t) (upperUnitriangularGroup_le_upperTriangularGroup hu)
 
 /-- The diagonal projection equals one exactly on elements whose underlying matrix is
 upper-unitriangular. -/
