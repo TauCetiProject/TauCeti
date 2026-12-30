@@ -47,6 +47,9 @@ connections, are constructed in `TauCeti.Geometry.Manifold.FiberBundle.Principal
 * `TauCeti.PrincipalBundle.stabilizer_eq_gaugeStabilizer`: the stabilizer of a form for this action
   is its stabilizer under pullback.
 * `TauCeti.PrincipalBundle.IsConnectionForm.gaugeCurvature_smul_apply`: `F_{u • A} = Ad(u) F_A`.
+* `gaugeCurvature_smul_eq_of_forall_adjointContinuousLinearMap_eq`, in the namespace
+  `TauCeti.PrincipalBundle.IsConnectionForm`: a curvature form with values fixed by the adjoint
+  action is gauge invariant.
 * `TauCeti.PrincipalBundle.IsConnectionForm.gaugeCurvature_smul_eq_zero_iff`: flatness is gauge
   invariant.
 * `TauCeti.PrincipalBundle.mpullback_mem_flatConnectionForms`: the pullback of a flat connection
@@ -166,13 +169,24 @@ theorem gaugeCurvature_smul_apply (hβ : ∀ a b : GroupLieAlgebra IG G, β a b 
   rw [gaugeGroup_smul_def, hA.gaugeCurvature_mpullback_gaugeMap_apply hβ
     (contMDiff_of_mem_gaugeGroup u⁻¹.property), Subgroup.coe_inv, Pi.inv_apply, inv_inv]
 
+/-- **Curvature fixed by the adjoint action is gauge invariant**: if the values of `F_A` are fixed
+by `Ad(g)` for every `g ∈ G`, then `F_{u • A} = F_A` for every gauge transformation `u`. -/
+theorem gaugeCurvature_smul_eq_of_forall_adjointContinuousLinearMap_eq
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
+    (hF : ∀ (g : G) x v, Lie.adjointContinuousLinearMap (I := IG) g
+      ((gaugeCurvature β A).val x v) = (gaugeCurvature β A).val x v) (u : gaugeGroup G P IB IG) :
+    gaugeCurvature β (u • A) = gaugeCurvature β A := by
+  refine SmoothBundleForm.ext_eval₂ fun x v w ↦ ?_
+  rw [SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_apply,
+    hA.gaugeCurvature_smul_apply hβ u]
+  exact hF _ _ _
+
 /-- A gauge transform of a flat connection form is flat. -/
 theorem gaugeCurvature_smul_eq_zero (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
     (hA : IsConnectionForm A) (hF : gaugeCurvature β A = 0) (u : gaugeGroup G P IB IG) :
     gaugeCurvature β (u • A) = 0 := by
-  refine SmoothBundleForm.ext_eval₂ fun x v w ↦ ?_
-  rw [SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_apply,
-    hA.gaugeCurvature_smul_apply hβ u, hF]
+  rw [hA.gaugeCurvature_smul_eq_of_forall_adjointContinuousLinearMap_eq hβ (fun g x v ↦ ?_) u, hF]
+  rw [hF]
   exact map_zero _
 
 /-- **Flatness is gauge invariant**: `F_{u • A} = 0` exactly when `F_A = 0`. -/

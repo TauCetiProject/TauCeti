@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.FlatModuli
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.TransformationGroup
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.WeaklyFlat
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
-import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.Gauge.Invariance.Curvature
+import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.CurvatureLevel
 
 /-!
 # The moduli space of weakly flat connections of Sobolev class
@@ -118,38 +118,19 @@ private theorem sobolevCurvature_ofContMDiffSection_eq_zero_iff
   rwa [LinearEquiv.map_zero, zero_toContMDiffSection, LinearMap.map_zero,
     ZeroMemClass.coe_zero] at h
 
-/-- Smooth gauge transformations preserve weak flatness, since they preserve flatness of smooth
-connections, which are dense in the weakly flat ones. -/
-private theorem sobolevCurvature_sobolevGaugeTransform_eq_zero
-    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (ht : t + 1 ≤ s) (u : gaugeGroup G P I₀ IG)
-    {a : B.sobolevSpace s} (ha : sobolevCurvature hβ hΘ B C hs ht a = 0) :
-    sobolevCurvature hβ hΘ B C hs ht (sobolevGaugeTransform hΘ B s u a) = 0 := by
-  have hcl := closure_ofContMDiffSection_gaugeCurvature_eq hβ hΘ B C hs ht (ζ := 0)
-    fun x v z ↦ by rw [ZeroMemClass.coe_zero, val_zero_apply, map_zero, zero_apply]
-  rw [LinearEquiv.map_zero, zero_toContMDiffSection, LinearMap.map_zero,
-    ZeroMemClass.coe_zero] at hcl
-  refine hcl.subset (map_mem_closure (continuous_sobolevGaugeTransform hΘ B s u) (hcl.superset ha)
-    ?_)
-  rintro _ ⟨η, hη, rfl⟩
-  refine ⟨gaugeTransform hΘ u η, ?_, (sobolevGaugeTransform_ofContMDiffSection hΘ B s u η).symm⟩
-  rw [mem_ofPred_eq, add_coe_gaugeTransform]
-  exact (hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η.property)).gaugeCurvature_smul_eq_zero
-    hβ hη u
-
 /-- **The weakly flat connections of class `H^s`**, `dim M < 2 s`: the one-forms `a` of class `H^s`
 with values in `ad P` for which the curvature of `Θ + a` vanishes in a Sobolev space of order
 `t ≤ s - 1`. They are preserved by the action of `sobolevGaugeTransformationGroup`. -/
 def weaklyFlatConnections (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (ht : t + 1 ≤ s) :
     SubMulAction (sobolevGaugeTransformationGroup hΘ A B hs) (B.sobolevSpace s) where
   carrier := {a | sobolevCurvature hβ hΘ B C hs ht a = 0}
-  smul_mem' g := by
-    refine sobolevGaugeTransformationGroup_induction hΘ A B hs (p := fun g ↦ ∀ {a},
-      sobolevCurvature hβ hΘ B C hs ht a = 0 → sobolevCurvature hβ hΘ B C hs ht (g a) = 0)
-      (fun ξ a ha ↦ ?_) (fun u a ha ↦ ?_) (fun _ _ hg hh _ ha ↦ hg (hh ha)) g.property
-    · rw [CovariantDerivative.sobolevGaugeExpHomeomorph_apply]
-      exact (sobolevCurvature_sobolevGaugeExp_eq_zero_iff hβ hΘ A B C hs ht ξ a).2 ha
-    · rw [sobolevGaugeHomeomorph_apply]
-      exact sobolevCurvature_sobolevGaugeTransform_eq_zero hβ hΘ B C hs ht u ha
+  smul_mem' g a ha := by
+    -- This is the level of the curvature form `0`.
+    have h := (sobolevCurvatureLevel hβ hΘ A B C hs ht (ζ := 0) fun g x v ↦ by
+      rw [ZeroMemClass.coe_zero, val_zero_apply]; exact map_zero _).smul_mem g (x := a)
+    rw [mem_sobolevCurvatureLevel_iff, mem_sobolevCurvatureLevel_iff, LinearEquiv.map_zero,
+      zero_toContMDiffSection, LinearMap.map_zero] at h
+    exact h ha
 
 variable (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (ht : t + 1 ≤ s)
 
@@ -160,7 +141,9 @@ theorem mem_weaklyFlatConnections_iff {a : B.sobolevSpace s} :
   Iff.rfl
 
 /-- The action of `sobolevGaugeTransformationGroup` on the weakly flat connections, stated
-separately because its search is slow for Sobolev spaces. -/
+separately because its search is slow for Sobolev spaces. It is reducible, so that it agrees with
+`SubMulAction.mulAction` in instance search. -/
+@[reducible]
 instance instMulActionWeaklyFlatConnections :
     MulAction (sobolevGaugeTransformationGroup hΘ A B hs)
       (weaklyFlatConnections hβ hΘ A B C hs ht) :=
@@ -168,6 +151,7 @@ instance instMulActionWeaklyFlatConnections :
 
 /-- The scalar multiplication underlying `instMulActionWeaklyFlatConnections`, as a shortcut for
 instance search. -/
+@[reducible]
 instance instSMulWeaklyFlatConnections :
     SMul (sobolevGaugeTransformationGroup hΘ A B hs) (weaklyFlatConnections hβ hΘ A B C hs ht) :=
   (instMulActionWeaklyFlatConnections hβ hΘ A B C hs ht).toSMul

@@ -35,6 +35,9 @@ connections with the one defined with smooth connections.
   equivalent to a smooth one.
 * `exists_sobolevGaugeExp_eq_ofContMDiffSection_of_sobolevCurvature_eq_zero`, in the namespace
   `TauCeti.AssociatedBundle`: a weakly flat connection is gauge equivalent to a smooth flat one.
+* `TauCeti.AssociatedBundle.exists_ofContMDiffSection_eq_and_smoothFormalAdjoint_eq_zero`: a
+  connection of class `H^s` with smooth curvature, in Coulomb gauge relative to a smooth connection,
+  is smooth.
 * `TauCeti.AssociatedBundle.closure_ofContMDiffSection_gaugeCurvature_eq`: the connections of class
   `H^s` with given central curvature are the closure of the smooth ones.
 * `TauCeti.AssociatedBundle.exists_sobolevFormalAdjointCLM_sobolevGaugeExp_sub_eq_zero`: every
@@ -216,7 +219,7 @@ theorem exists_sobolevFormalAdjointCLM_sobolevGaugeExp_sub_eq_zero
 omit [IsIsometricSMul G (AdjointModule IG G)] in
 /-- A connection `Θ + a` of class `H^s` with smooth curvature `ζ` and in Coulomb gauge relative to
 the smooth connection `Θ` is smooth. -/
-private theorem exists_ofContMDiffSection_eq_and_smoothFormalAdjoint_eq_zero [IG.Boundaryless]
+theorem exists_ofContMDiffSection_eq_and_smoothFormalAdjoint_eq_zero [IG.Boundaryless]
     (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (ht : t + 1 ≤ s)
     {ζ : adTensorialForms G P 𝓘(ℝ, CoordinateSpace n) IG 2} {a : B.sobolevSpace s}
     (hcurv : sobolevCurvature hβ hΘ B C hs ht a = C.ofContMDiffSection t
