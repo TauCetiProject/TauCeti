@@ -10,7 +10,6 @@ public import TauCeti.CategoryTheory.Action.Basic
 public import TauCeti.Topology.Algebra.Group.Subgroup
 public import TauCeti.GroupTheory.Coset.Basic
 public import TauCeti.GroupTheory.GroupAction.Quotient.Hom
-import Mathlib.GroupTheory.Coset.Basic
 import TauCeti.GroupTheory.GroupAction.Hom
 
 /-!
