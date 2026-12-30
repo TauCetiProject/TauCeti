@@ -712,8 +712,8 @@ lemma hochschildComplexIso_hom_naturality {X Y : CyclicObject C} (f : X ⟶ Y) :
   -- The term of degree `n` of the Hochschild complex is `X.toSimplicial _⦋n⦌` by definition.
   exact (Category.comp_id _).trans (Category.id_comp _).symm
 
-/-- The extra degeneracy followed by the signed cyclic operator is, up to sign, the rotation followed
-by the zeroth degeneracy: `T s = (-1)ⁿ⁺¹ s₀ t`. -/
+/-- The extra degeneracy followed by the signed cyclic operator is, up to sign, the rotation
+followed by the zeroth degeneracy: `T s = (-1)ⁿ⁺¹ s₀ t`. -/
 @[reassoc]
 lemma extraDegeneracy_comp_cyclicOperator_asHom :
     X.extraDegeneracy n ≫ (X.toPrecyclic.cyclicOperator (n + 1)).asHom =

@@ -63,18 +63,20 @@ private noncomputable def totalB (n m : ℤ) :
   HomologicalComplex₂.totalDesc M.complex fun p q _ ↦
     (M.B p (p + 1)).f q ≫ HomologicalComplex₂.ιTotalOrZero M.complex _ (p + 1) q m
 
-@[reassoc]
-private lemma ιTotal_totalB (p q n p' m : ℤ) (h : p + q = n) (hp : p + 1 = p') (hm : p' + q = m) :
-    HomologicalComplex₂.ιTotal M.complex (ComplexShape.down ℤ) p q n h ≫ M.totalB n m =
-      (M.B p p').f q ≫
-        HomologicalComplex₂.ιTotal M.complex (ComplexShape.down ℤ) p' q m hm := by
-  subst hp
-  rw [totalB, ι_totalDesc, ιTotalOrZero_eq _ _ _ _ _ hm]
-
 private lemma totalB_eq_zero (n m : ℤ) (h : n + 1 ≠ m) : M.totalB n m = 0 := by
   refine total.hom_ext _ fun p q hpq ↦ ?_
   have hpq' : p + q = n := by simpa using hpq
   rw [totalB, ι_totalDesc, ιTotalOrZero_eq_zero _ _ _ _ _ (by simp; omega), comp_zero, comp_zero]
+
+@[reassoc]
+private lemma ιTotal_totalB (p q n p' m : ℤ) (h : p + q = n) (hm : p' + q = m) :
+    HomologicalComplex₂.ιTotal M.complex (ComplexShape.down ℤ) p q n h ≫ M.totalB n m =
+      (M.B p p').f q ≫
+        HomologicalComplex₂.ιTotal M.complex (ComplexShape.down ℤ) p' q m hm := by
+  by_cases hp : p + 1 = p'
+  · subst hp
+    rw [totalB, ι_totalDesc, ιTotalOrZero_eq _ _ _ _ _ hm]
+  · rw [M.totalB_eq_zero n m (by omega), M.shape_B p p' hp, zero_f, zero_comp, comp_zero]
 
 /-- **The total mixed complex** of a mixed complex `M` of chain complexes: the direct-sum total
 complex of the underlying bicomplex, with the operator `B` of `M` on every summand. -/
@@ -95,8 +97,8 @@ noncomputable def total : MixedComplex C where
     · by_cases hl : m + 1 = l
       · refine total.hom_ext _ fun p q hpq ↦ ?_
         have hpq' : p + q = n := by simpa using hpq
-        rw [M.ιTotal_totalB_assoc p q n (p + 1) m hpq rfl (by omega),
-          M.ιTotal_totalB (p + 1) q m (p + 1 + 1) l _ rfl (by omega), ← comp_f_assoc, M.B_B]
+        rw [M.ιTotal_totalB_assoc p q n (p + 1) m hpq (by omega),
+          M.ιTotal_totalB (p + 1) q m (p + 1 + 1) l _ (by omega), ← comp_f_assoc, M.B_B]
         simp
       · rw [M.totalB_eq_zero m l hl, comp_zero]
     · rw [M.totalB_eq_zero n m hm, zero_comp]
@@ -119,9 +121,9 @@ noncomputable def total : MixedComplex C where
       ιTotal_total_d_down_assoc M.complex p q n (p - 1) (q - 1) (n - 1) hpq (by omega)
         (by omega) (by omega),
       ιTotal_total_d_down M.complex (p + 1) q (n + 1) p (q - 1) n (by omega) rfl (by omega) rfl,
-      M.ιTotal_totalB_assoc p q n (p + 1) (n + 1) hpq rfl (by omega),
-      M.ιTotal_totalB (p - 1) q (n - 1) p n (by omega) (by omega) hpq',
-      M.ιTotal_totalB p (q - 1) (n - 1) (p + 1) n (by omega) rfl (by omega), h₂]
+      M.ιTotal_totalB_assoc p q n (p + 1) (n + 1) hpq (by omega),
+      M.ιTotal_totalB (p - 1) q (n - 1) p n (by omega) hpq',
+      M.ιTotal_totalB p (q - 1) (n - 1) (p + 1) n (by omega) (by omega), h₂]
     grind
 
 /-- The complex underlying the total mixed complex is the total complex of the bicomplex. -/
@@ -144,11 +146,11 @@ lemma ιTotal_total_d (p q n p' q' n' : ℤ) (h : p + q = n) (hp : p' + 1 = p) (
 
 /-- The operator `B` of the total mixed complex is that of `M` on every summand. -/
 @[reassoc]
-lemma ιTotal_total_B (p q n p' m : ℤ) (h : p + q = n) (hp : p + 1 = p') (hm : p' + q = m) :
+lemma ιTotal_total_B (p q n p' m : ℤ) (h : p + q = n) (hm : p' + q = m) :
     HomologicalComplex₂.ιTotal M.complex (ComplexShape.down ℤ) p q n h ≫ M.total.B n m =
       (M.B p p').f q ≫ HomologicalComplex₂.ιTotal M.complex (ComplexShape.down ℤ) p' q m hm :=
   -- `totalB` is by definition the operator `B` of `total`.
-  M.ιTotal_totalB p q n p' m h hp hm
+  M.ιTotal_totalB p q n p' m h hm
 
 end Total
 
@@ -167,8 +169,8 @@ noncomputable def totalMap (f : M ⟶ N) : M.total ⟶ N.total where
     by_cases hm : n + 1 = m
     · refine total.hom_ext _ fun p q hpq ↦ ?_
       have hpq' : p + q = n := by simpa using hpq
-      rw [ιTotal_total_B_assoc M p q n (p + 1) m hpq rfl (by omega), ιTotal_map, ιTotal_map_assoc,
-        ιTotal_total_B N p q n (p + 1) m hpq rfl (by omega), ← comp_f_assoc, ← comp_f_assoc,
+      rw [ιTotal_total_B_assoc M p q n (p + 1) m hpq (by omega), ιTotal_map, ιTotal_map_assoc,
+        ιTotal_total_B N p q n (p + 1) m hpq (by omega), ← comp_f_assoc, ← comp_f_assoc,
         f.comm_B]
     · rw [shape_B _ _ _ hm, shape_B _ _ _ hm, comp_zero, zero_comp]
 
@@ -217,18 +219,16 @@ zero, has `M` as its total mixed complex. -/
 noncomputable def totalSingleIso :
     ((single C (ComplexShape.down ℤ) 0).mapMixedComplex.obj M).total ≅ M :=
   (isoMk M.complex.singleRowTotalIso.symm fun n m ↦ by
-    by_cases hm : n + 1 = m
-    · let M' := (single C (ComplexShape.down ℤ) 0).mapMixedComplex.obj M
-      -- The bicomplex underlying `M'` is `M.complex.singleRow` (`mapMixedComplex_obj_complex`).
-      have h : M.complex.singleRow.ιTotal (ComplexShape.down ℤ) n 0 n (add_zero n) ≫
-          M'.total.B n m =
-          ((single C (ComplexShape.down ℤ) 0).map (M.B n m)).f 0 ≫
-            M.complex.singleRow.ιTotal (ComplexShape.down ℤ) m 0 m (add_zero m) :=
-        M'.ιTotal_total_B n 0 n m m (add_zero n) hm (add_zero m)
-      rw [Iso.symm_hom, singleRowTotalIso_inv_f, singleRowTotalIso_inv_f, Category.assoc, h,
-        single_map_f_self]
-      simp
-    · rw [shape_B _ _ _ hm, shape_B _ _ _ hm, comp_zero, zero_comp]).symm
+    let M' := (single C (ComplexShape.down ℤ) 0).mapMixedComplex.obj M
+    -- The bicomplex underlying `M'` is `M.complex.singleRow` (`mapMixedComplex_obj_complex`).
+    have h : M.complex.singleRow.ιTotal (ComplexShape.down ℤ) n 0 n (add_zero n) ≫
+        M'.total.B n m =
+        ((single C (ComplexShape.down ℤ) 0).map (M.B n m)).f 0 ≫
+          M.complex.singleRow.ιTotal (ComplexShape.down ℤ) m 0 m (add_zero m) :=
+      M'.ιTotal_total_B n 0 n m m (add_zero n) (add_zero m)
+    rw [Iso.symm_hom, singleRowTotalIso_inv_f, singleRowTotalIso_inv_f, Category.assoc, h,
+      single_map_f_self]
+    simp).symm
 
 /-- The chain map underlying `totalSingleIso` is the isomorphism from the total complex of a complex
 in row zero to that complex. -/

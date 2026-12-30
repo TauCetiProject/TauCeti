@@ -130,7 +130,7 @@ private lemma inv_f_comp_ιTotal_total_B {r : ℕ} (α : M.complex.X r ≅ V)
       b.f q ≫ β.inv.f q ≫
         HomologicalComplex₂.ιTotal M.complex (ComplexShape.down ℤ) (r + 1 : ℕ) q m
           (by simp; omega) := by
-  rw [Category.assoc, M.ιTotal_total_B r q n (r + 1 : ℕ) m h (by simp) (by push_cast; omega),
+  rw [Category.assoc, M.ιTotal_total_B r q n (r + 1 : ℕ) m h (by push_cast; omega),
     inv_f_comp_f_comp_ιTotal α β hb]
 
 end Summands

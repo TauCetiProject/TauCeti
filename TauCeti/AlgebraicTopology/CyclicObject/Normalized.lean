@@ -85,8 +85,8 @@ private lemma cyclicOperator_pow_comp_eq_zero {f : X.toSimplicial _⦋n + 1⦌ �
         | succ n => rw [← reassoc_of% (X.t_comp_σ_succ i), hσ', comp_zero]
     · rw [X.extraDegeneracy_comp_t_assoc, hσ', comp_zero]
 
-/-- Before a morphism which vanishes on the degeneracies, `(1 - T) s` agrees with the extra degeneracy
-`s`. -/
+/-- Before a morphism which vanishes on the degeneracies, `(1 - T) s` agrees with the extra
+degeneracy `s`. -/
 private lemma extraDegeneracy_comp_one_sub_cyclicOperator_comp
     {f : X.toSimplicial _⦋n + 1⦌ ⟶ T} (hf : DegeneraciesVanish (X := X.toSimplicial) f) :
     X.extraDegeneracy n ≫ (1 - X.toPrecyclic.cyclicOperator (n + 1)).asHom ≫ f =
