@@ -26,7 +26,10 @@ only in `L¹`. Scalars converging almost everywhere with eventually bounded dist
 limit `χ₀` give `∫⁻ edist (χ n • u) (χ₀ • u) → 0` for a fixed `u` with `∫⁻ edist u 0 < ∞`,
 for any bounded scalar action on a pseudometric space, with no measurability assumed.
 Functions tending to `0` almost everywhere and dominated by a square integrable function have
-squared norms with integrals tending to `0`.
+squared norms with integrals tending to `0`. For example, if `‖h‖²` has finite integral and the
+levels `u i` converge to a level `u₀` that `t` almost never takes, then `h` cut off outside
+`{t ≤ u i}` converges in mean square to `h` cut off outside `{t ≤ u₀}`. Neither statement needs
+measurability.
 Postcomposition with a Lipschitz map preserves `L¹` convergence as well.
 
 ## Main statements
@@ -57,6 +60,8 @@ Postcomposition with a Lipschitz map preserves `L¹` convergence as well.
   some limit, without requiring a globally named limit function.
 * `TauCeti.tendsto_lintegral_eNorm_sq_of_dominated_convergence`: `∫⁻ ‖u k‖² → 0` if `u k → 0`
   almost everywhere and the norms `‖u k‖` are dominated by `φ` with `∫⁻ ‖φ‖² < ∞`.
+* `TauCeti.tendsto_lintegral_eNorm_sq_ite_le_sub`: mean square continuity in the level `u` of the
+  cutoff of `h` outside `{t ≤ u}`.
 -/
 
 public section
@@ -303,19 +308,47 @@ theorem tendsto_lintegral_filter_limsup_of_dominated_convergence {ι : Type*} {l
     exact h_lim.mono fun _ ⟨_, hc⟩ ↦ hc.limsup_eq ▸ hc
 
 /-- **Dominated convergence for squared norms.** Let `∫⁻ ‖φ‖² < ∞`. Suppose that, eventually in
-`k`, the function `‖u k‖²` is almost everywhere measurable and `‖u k‖ ≤ φ` almost everywhere, and
-that `u k → 0` almost everywhere. Then `∫⁻ ‖u k‖² → 0`. The function `φ` need not be measurable. -/
+`k`, `‖u k‖ ≤ φ` almost everywhere, and that `u k → 0` almost everywhere. Then `∫⁻ ‖u k‖² → 0`.
+Neither `φ` nor the functions `u k` need be measurable. -/
 theorem tendsto_lintegral_eNorm_sq_of_dominated_convergence {H κ : Type*}
     [SeminormedAddCommGroup H] {l : Filter κ} [l.IsCountablyGenerated] {u : κ → α → H} {φ : α → ℝ}
-    (hφ : ∫⁻ x, ‖φ x‖ₑ ^ 2 ∂μ ≠ ∞) (hu : ∀ᶠ k in l, AEMeasurable (fun x ↦ ‖u k x‖ₑ ^ 2) μ)
-    (h_le : ∀ᶠ k in l, ∀ᵐ x ∂μ, ‖u k x‖ ≤ φ x) (h_lim : ∀ᵐ x ∂μ, Tendsto (u · x) l (𝓝 0)) :
+    (hφ : ∫⁻ x, ‖φ x‖ₑ ^ 2 ∂μ ≠ ∞) (h_le : ∀ᶠ k in l, ∀ᵐ x ∂μ, ‖u k x‖ ≤ φ x)
+    (h_lim : ∀ᵐ x ∂μ, Tendsto (u · x) l (𝓝 0)) :
     Tendsto (fun k ↦ ∫⁻ x, ‖u k x‖ₑ ^ 2 ∂μ) l (𝓝 0) := by
-  have h_dct := tendsto_lintegral_filter_of_dominated_convergence' (μ := μ)
-    (F := fun k x ↦ ‖u k x‖ₑ ^ 2) (f := fun _ ↦ 0) (l := l) (fun x ↦ ‖φ x‖ₑ ^ 2) hu
-    (h_le.mono fun k hk ↦ hk.mono fun x hx ↦ ?_) hφ (h_lim.mono fun x hx ↦ ?_)
-  · simpa using h_dct
-  · gcongr
+  -- measurable functions below the squared norms, with the same integrals
+  choose F hF hFu hFi using fun k ↦ exists_measurable_le_lintegral_eq (μ := μ) fun x ↦ ‖u k x‖ₑ ^ 2
+  have h_dct := tendsto_lintegral_filter_of_dominated_convergence (μ := μ)
+    (F := F) (f := fun _ ↦ 0) (l := l) (fun x ↦ ‖φ x‖ₑ ^ 2) (.of_forall hF)
+    (h_le.mono fun k hk ↦ hk.mono fun x hx ↦ (hFu k x).trans ?_) hφ (h_lim.mono fun x hx ↦ ?_)
+  · simpa [hFi] using h_dct
+  · dsimp only
+    gcongr
     exact eNorm_le_iff_norm_le.2 (hx.trans (Real.le_norm_self _))
-  · simpa [Function.comp_def] using ((ENNReal.continuous_pow 2).tendsto _).comp hx.eNorm
+  · refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ?_ (fun _ ↦ zero_le)
+      fun k ↦ hFu k x
+    simpa [Function.comp_def] using ((ENNReal.continuous_pow 2).tendsto _).comp hx.eNorm
+
+/-- **Mean square continuity of cutoffs in the level.** Let `∫⁻ ‖h‖² < ∞` and let the levels `u i`
+converge to `u₀`. If `t` almost never takes the value `u₀`, then the difference of `h` cut off
+outside `{t ≤ u i}` and of `h` cut off outside `{t ≤ u₀}` tends to zero in mean square. Neither `h`
+nor `t` need be measurable. -/
+theorem tendsto_lintegral_eNorm_sq_ite_le_sub {H κ γ : Type*} [SeminormedAddCommGroup H]
+    [LinearOrder γ] [TopologicalSpace γ] [OrderClosedTopology γ] {l : Filter κ} {t : α → γ}
+    {h : α → H} {u : κ → γ} {u₀ : γ} [(𝓝 u₀).IsCountablyGenerated]
+    (hh : ∫⁻ x, ‖h x‖ₑ ^ 2 ∂μ ≠ ∞) (ht : ∀ᵐ x ∂μ, t x ≠ u₀) (hu : Tendsto u l (𝓝 u₀)) :
+    Tendsto (fun i ↦ ∫⁻ x, ‖(if t x ≤ u i then h x else 0) - if t x ≤ u₀ then h x else 0‖ₑ ^ 2 ∂μ)
+      l (𝓝 0) := by
+  refine Tendsto.comp (g := fun v ↦ ∫⁻ x, ‖(if t x ≤ v then h x else 0) -
+    if t x ≤ u₀ then h x else 0‖ₑ ^ 2 ∂μ) ?_ hu
+  refine tendsto_lintegral_eNorm_sq_of_dominated_convergence (φ := fun x ↦ ‖h x‖)
+    (by simpa using hh) (.of_forall fun v ↦ .of_forall fun x ↦ ?_)
+    (ht.mono fun x hx ↦ tendsto_const_nhds.congr' ?_)
+  · split_ifs <;> simp
+  -- for a level `v` close to `u₀`, both cutoffs keep `h x` or both remove it
+  · rcases hx.lt_or_gt with hx | hx
+    · filter_upwards [Ioi_mem_nhds hx] with v hv
+      simp [(Set.mem_Ioi.1 hv).le, hx.le]
+    · filter_upwards [Iio_mem_nhds hx] with v hv
+      simp [(Set.mem_Iio.1 hv).not_ge, hx.not_ge]
 
 end TauCeti

@@ -78,7 +78,7 @@ theorem ae_accumulatedEnergy_lt_top (hH : LocallyBrownianIntegrable ℱ P H) :
   simpa only [nnvolume.accumulatedEnergy_eq_setLIntegral_Ioc] using hfinite
 
 /-- Positive integer closed energy levels yield a native localizing sequence on the raw
-filtration. The stopping times are increasing everywhere and tend to infinity almost surely. -/
+filtration. -/
 theorem isLocalizingSequence_energyLocalizer (hH : LocallyBrownianIntegrable ℱ P H) :
     IsLocalizingSequence ℱ (fun n : ℕ ↦ nnvolume.energyLocalizer H ((n : ℝ≥0) + 1)) P :=
   hH.isStronglyPredictable.isLocalizingSequence_energyLocalizer nnvolume

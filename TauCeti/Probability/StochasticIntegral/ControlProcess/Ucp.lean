@@ -286,9 +286,7 @@ theorem tendsto_measure_le_iSup_eNorm_integral {κ : Type*} {l : Filter κ} [l.I
       ((U k).isRightContinuous_integral hω).continuous_comp continuous_eNorm)
     (fun k ↦ hA.lintegral_iSup_le (U k)) ?_ hε
   filter_upwards [hΦ, h_le, h_lim] with ω hω hω_le hω_lim
-  exact tendsto_lintegral_eNorm_sq_of_dominated_convergence hω
-    (.of_forall fun k ↦ (U k).isStronglyPredictable.measurable_enorm_sq_path.aemeasurable)
-    hω_le hω_lim
+  exact tendsto_lintegral_eNorm_sq_of_dominated_convergence hω hω_le hω_lim
 
 /-- **Dominated convergence for elementary integrals, uniformly on compacts in probability.** On a
 finite measure space, let `X` have almost everywhere strongly measurable values and almost surely

@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Measure.WithDensityFinite
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Lebesgue.Norm
 import TauCeti.MeasureTheory.Measure.Prod
@@ -447,12 +448,8 @@ theorem continuous_fieldEnergy {ω : Ω} (hfin : ∀ T, ν.fieldEnergy g T ω �
     rw [← fieldEnergy_add_setLIntegral_prod g (zero_le (a := T)), fieldEnergy_zero_horizon,
       zero_add, hfg, ← Measure.restrict_prod_eq_prod_univ, lintegral_prod _ hf.aemeasurable]
   simp only [h] at hfin ⊢
-  refine continuous_iff_continuousAt.2 fun T ↦ continuousAt_iff_continuous_left'_right'.2 ⟨?_,
-    tendsto_setLIntegral_Ioc_nhdsGT _ _ 0 ⟨T + 1, lt_add_one T, hfin _⟩⟩
-  have hI (S : ℝ≥0) : Iic S =ᵐ[nnvolume] Ioc 0 S := by
-    simpa only [← bot_eq_zero, Icc_bot] using (Ioc_ae_eq_Icc (μ := nnvolume) (a := 0) (b := S)).symm
-  simpa only [setLIntegral_congr (hI _)] using
-    nnvolume.isLeftContinuous_setLIntegral_Iic (fun s ↦ ∫⁻ y, f (s, y) ∂ν) T
+  simpa [lt_top_iff_ne_top, hfin] using
+    nnvolume.continuous_setLIntegral_indicator_cumulative_lt_top (fun s ↦ ∫⁻ y, f (s, y) ∂ν) 0
 
 /-! ### The norms of the sections -/
 
@@ -478,6 +475,24 @@ theorem fieldSectionNorm_zero (ν : Measure E) :
     ν.fieldSectionNorm (0 : ℝ≥0 → E → Ω → ℝ) = 0 := by
   ext s ω
   simp [fieldSectionNorm_def]
+
+omit [SFinite ν] in
+/-- Sections that agree almost everywhere have the same norm. -/
+theorem fieldSectionNorm_congr {s : ℝ≥0} {ω : Ω} (hgh : ∀ᵐ y ∂ν, g s y ω = h s y ω) :
+    ν.fieldSectionNorm g s ω = ν.fieldSectionNorm h s ω :=
+  lpNorm_congr_ae hgh
+
+/-- The sections of a field and of its negative have the same norms. -/
+@[simp]
+theorem fieldSectionNorm_neg (ν : Measure E) (g : ℝ≥0 → E → Ω → ℝ) :
+    ν.fieldSectionNorm (-g) = ν.fieldSectionNorm g := by
+  ext s ω
+  simp [fieldSectionNorm_def]
+
+/-- A constant factor `c` multiplies the norms of the sections by `|c|`. -/
+theorem fieldSectionNorm_const_smul (ν : Measure E) (g : ℝ≥0 → E → Ω → ℝ) (c : ℝ) (s : ℝ≥0)
+    (ω : Ω) : ν.fieldSectionNorm (c • g) s ω = ‖c‖ * ν.fieldSectionNorm g s ω :=
+  lpNorm_const_smul c (fun y ↦ g s y ω) ν
 
 omit [SFinite ν] in
 /-- The norm of a section that is not square integrable is zero. -/

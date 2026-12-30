@@ -10,7 +10,7 @@ public import TauCeti.Probability.Process.EnergyLocalizer
 public import TauCeti.Probability.Process.Predictable.Field
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.Topology.Metrizable.Urysohn
-import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import TauCeti.Probability.Process.LocalProperty
 import TauCeti.Probability.Process.StochasticInterval
 
@@ -127,37 +127,9 @@ theorem tendsto_fieldEnergy_ite_le_sub {ι : Type*} {l : Filter ι} {τ : ι →
     Tendsto (fun i ↦ ν.fieldEnergy
       ((fun (s : ℝ≥0) y ω ↦ if (s : WithTop ℝ≥0) ≤ τ i ω then g s y ω else 0) -
         fun (s : ℝ≥0) y ω ↦ if (s : WithTop ℝ≥0) ≤ σ ω then g s y ω else 0) T ω) l (𝓝 0) := by
-  -- the stopped fields agree on `G (τ i ω)`; elsewhere one of them is `g` and the other one is `0`
-  let G (u : WithTop ℝ≥0) : Set (ℝ≥0 × E) :=
-    {z | (z.1 : WithTop ℝ≥0) ≤ u ↔ (z.1 : WithTop ℝ≥0) ≤ σ ω}
-  have hle (u : WithTop ℝ≥0) : MeasurableSet {z : ℝ≥0 × E | (z.1 : WithTop ℝ≥0) ≤ u} :=
-    measurableSet_le (WithTop.measurable_coe.comp measurable_fst) measurable_const
-  have hG (u : WithTop ℝ≥0) : MeasurableSet (G u) := (hle u).iff (hle (σ ω))
-  -- the energy as a finite measure in time and space
-  let μ := ((Probability.timeMeasure T).prod ν).withDensity fun z ↦ ‖g z.1 z.2 ω‖ₑ ^ 2
-  have hμ : IsFiniteMeasure μ := isFiniteMeasure_withDensity (fieldEnergy_def ν g T ω ▸ hfin)
-  have h (i : ι) : ν.fieldEnergy
-      ((fun (s : ℝ≥0) y ω ↦ if (s : WithTop ℝ≥0) ≤ τ i ω then g s y ω else 0) -
-        fun (s : ℝ≥0) y ω ↦ if (s : WithTop ℝ≥0) ≤ σ ω then g s y ω else 0) T ω =
-      μ (G (τ i ω))ᶜ := by
-    rw [withDensity_apply _ (hG _).compl, ← lintegral_indicator (hG _).compl, fieldEnergy_def]
-    refine lintegral_congr fun z ↦ ?_
-    simp only [Pi.sub_apply, indicator_apply, G, mem_compl_iff, mem_ofPred_eq]
-    split_ifs <;> simp_all
-  simp only [h]
-  refine Tendsto.comp (g := fun u ↦ μ (G u)ᶜ) (tendsto_measure_compl_of_ae_eventually_mem
-    (.of_forall fun u ↦ (hG u).nullMeasurableSet) ?_) hlim
-  -- a time other than `σ ω` is eventually in `G u`
-  have hne : ∀ᵐ s : ℝ≥0 ∂Probability.timeMeasure T, (s : WithTop ℝ≥0) ≠ σ ω := by
-    have hsub : {s : ℝ≥0 | (s : WithTop ℝ≥0) = σ ω}.Subsingleton := fun s hs t ht ↦
-      WithTop.coe_injective (hs.trans ht.symm)
-    rw [Probability.timeMeasure_eq_nnvolume_restrict]
-    exact measure_eq_zero_iff_ae_notMem.1 (hsub.measure_zero (nnvolume.restrict (Ioc 0 T)))
-  filter_upwards [(withDensity_absolutelyContinuous _ _).ae_le
-    (Measure.quasiMeasurePreserving_fst.ae hne)] with z hz
-  rcases hz.lt_or_gt with h | h
-  · filter_upwards [lt_mem_nhds h] with u hu using iff_of_true hu.le h.le
-  · filter_upwards [gt_mem_nhds h] with u hu using iff_of_false hu.not_ge h.not_ge
+  simp only [fieldEnergy_def, Pi.sub_apply] at hfin ⊢
+  exact tendsto_lintegral_eNorm_sq_ite_le_sub hfin
+    (Measure.quasiMeasurePreserving_fst.ae (Probability.ae_coe_ne_timeMeasure T (σ ω))) hlim
 
 /-! ### Stopping when the energy reaches a level -/
 

@@ -152,8 +152,7 @@ theorem isStoppingTime_energyLocalizer (hH : IsStronglyPredictable ℱ H) (C : �
       μ).stronglyAdapted t).measurable
 
 /-- If the accumulated energy of a predictable process is almost surely finite at every horizon, its
-closed-level hits of the levels `n + 1` form a localizing sequence on the original filtration. The
-stopping times are increasing everywhere and tend to infinity almost surely. -/
+closed-level hits of the levels `n + 1` form a localizing sequence on the original filtration. -/
 theorem isLocalizingSequence_energyLocalizer {P : Measure Ω} (hH : IsStronglyPredictable ℱ H)
     (hfin : ∀ᵐ ω ∂P, ∀ t, μ.accumulatedEnergy H t ω < ∞) :
     IsLocalizingSequence ℱ (fun n : ℕ ↦ μ.energyLocalizer H ((n : ℝ≥0) + 1)) P where
