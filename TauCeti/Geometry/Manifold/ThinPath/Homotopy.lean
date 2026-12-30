@@ -21,7 +21,7 @@ differential has rank at most one everywhere. The homotopies used here rest near
 the square (`TauCeti.IsThinHomotopy`), so Mathlib's operations on homotopies of paths, which run
 through their arguments at double speed, preserve them. Requiring this does not change the relation:
 any smooth homotopy with fixed ends and rank at most one will do
-(`TauCeti.SittingPath.thinHomotopic_iff_exists_isThin`).
+(`TauCeti.SittingPath.thinHomotopic_iff_exists_isThinMap`).
 
 If two paths run along the same smooth curve `δ`, as `δ ∘ φ` and `δ ∘ ψ`, then the straight-line
 homotopy from `φ` to `ψ` gives a homotopy which factors through `δ` and is therefore thin
@@ -74,13 +74,13 @@ section Glue
 
 variable {F G : N × unitInterval → M}
 
-private theorem IsThin.isThinAt_projIcc_snd (hF : IsThin (J.prod (𝓡∂ 1)) I F) {a : ℝ → ℝ}
+private theorem IsThinMap.isThinMapAt_projIcc_snd (hF : IsThinMap (J.prod (𝓡∂ 1)) I F) {a : ℝ → ℝ}
     (ha : ContDiff ℝ ∞ a) {p : N × unitInterval}
     (hp : ∀ᶠ r : N × unitInterval in 𝓝 p, a r.2 ∈ Icc (0 : ℝ) 1) :
-    IsThinAt (J.prod (𝓡∂ 1)) I (fun r ↦ F (r.1, projIcc 0 1 zero_le_one (a r.2))) p := by
+    IsThinMapAt (J.prod (𝓡∂ 1)) I (fun r ↦ F (r.1, projIcc 0 1 zero_le_one (a r.2))) p := by
   have h : ContMDiffAt (J.prod (𝓡∂ 1)) 𝓘(ℝ) ∞ (fun r : N × unitInterval ↦ a r.2) p :=
     (ha.contMDiff.comp (contMDiff_subtypeVal_Icc.comp contMDiff_snd)).contMDiffAt
-  exact (hF.isThinAt _).comp_contMDiffAt
+  exact (hF.isThinMapAt _).comp_contMDiffAt
     (f := fun r : N × unitInterval ↦ (r.1, projIcc 0 1 zero_le_one (a r.2)))
     (contMDiffAt_fst.prodMk (((contMDiffOn_projIcc _ hp.self_of_nhds).comp p
       h.contMDiffWithinAt fun _ hr ↦ hr).contMDiffAt hp))
@@ -88,25 +88,25 @@ private theorem IsThin.isThinAt_projIcc_snd (hF : IsThin (J.prod (𝓡∂ 1)) I 
 /-- **Concatenation of thin families of paths.** Let `F` and `G` be thin maps on `N × [0, 1]`, where
 `F` rests near the end of the interval, `G` rests near its start, and `F` ends where `G` starts.
 Running through each of them at double speed gives a thin map. -/
-theorem IsThin.ite_projIcc_snd (hF : IsThin (J.prod (𝓡∂ 1)) I F)
-    (hG : IsThin (J.prod (𝓡∂ 1)) I G)
+theorem IsThinMap.ite_projIcc_snd (hF : IsThinMap (J.prod (𝓡∂ 1)) I F)
+    (hG : IsThinMap (J.prod (𝓡∂ 1)) I G)
     (hF₁ : ∀ᶠ t in 𝓝 1, ∀ q, F (q, t) = F (q, 1)) (hG₀ : ∀ᶠ t in 𝓝 0, ∀ q, G (q, t) = G (q, 0))
     (hFG : ∀ q, F (q, 1) = G (q, 0)) :
-    IsThin (J.prod (𝓡∂ 1)) I fun p : N × unitInterval ↦
+    IsThinMap (J.prod (𝓡∂ 1)) I fun p : N × unitInterval ↦
       if (p.2 : ℝ) ≤ 1 / 2 then F (p.1, projIcc 0 1 zero_le_one (2 * p.2))
       else G (p.1, projIcc 0 1 zero_le_one (2 * p.2 - 1)) := by
   have hcoe : Continuous fun p : N × unitInterval ↦ (p.2 : ℝ) :=
     continuous_subtypeVal.comp continuous_snd
-  refine isThin_iff_forall_isThinAt.2 fun p ↦ ?_
+  refine isThinMap_iff_forall_isThinMapAt.2 fun p ↦ ?_
   rcases lt_trichotomy (p.2 : ℝ) (1 / 2) with hp | hp | hp
   · have hlt := hcoe.continuousAt.eventually_lt_const hp
-    refine (hF.isThinAt_projIcc_snd (a := fun t ↦ 2 * t) (by fun_prop) (hlt.mono fun r hr ↦
+    refine (hF.isThinMapAt_projIcc_snd (a := fun t ↦ 2 * t) (by fun_prop) (hlt.mono fun r hr ↦
       ⟨by linarith [r.2.property.1], by linarith⟩)).congr_of_eventuallyEq ?_
     filter_upwards [hlt] with r hr using ite_eq_left hr.le
   · -- Near the junction both maps rest at their common value there.
     obtain ⟨ε, hε, hε'⟩ := unitInterval.exists_forall_gt_projIcc hF₁
     obtain ⟨δ, hδ, hδ'⟩ := unitInterval.exists_forall_lt_projIcc hG₀
-    refine ((hF.isThinAt _).comp_contMDiffAt (f := fun r : N × unitInterval ↦ (r.1, 1))
+    refine ((hF.isThinMapAt _).comp_contMDiffAt (f := fun r : N × unitInterval ↦ (r.1, 1))
       (contMDiffAt_fst.prodMk contMDiffAt_const)).congr_of_eventuallyEq ?_
     filter_upwards [hcoe.continuousAt.eventually_const_lt
         (show 1 / 2 - ε / 2 < (p.2 : ℝ) by linarith),
@@ -115,7 +115,7 @@ theorem IsThin.ite_projIcc_snd (hF : IsThin (J.prod (𝓡∂ 1)) I F)
     rw [hε' _ (by linarith), hδ' _ (by linarith), ← hFG, ite_self]
     rfl
   · have hlt := hcoe.continuousAt.eventually_const_lt hp
-    refine (hG.isThinAt_projIcc_snd (a := fun t ↦ 2 * t - 1) (by fun_prop) (hlt.mono fun r hr ↦
+    refine (hG.isThinMapAt_projIcc_snd (a := fun t ↦ 2 * t - 1) (by fun_prop) (hlt.mono fun r hr ↦
       ⟨by linarith, by linarith [r.2.property.2]⟩)).congr_of_eventuallyEq ?_
     filter_upwards [hlt] with r hr using ite_eq_right hr.not_ge
 
@@ -130,7 +130,7 @@ where the time of the paths is `0` or `1` it is constant, and near the two sides
 the homotopy is `0` or `1` it is the first or the second path. -/
 structure IsThinHomotopy {p q : Path x y} (F : p.Homotopy q) : Prop where
   /-- A thin homotopy is smooth, with differential of rank at most one. -/
-  isThin : IsThin ((𝓡∂ 1).prod (𝓡∂ 1)) I F
+  isThinMap : IsThinMap ((𝓡∂ 1).prod (𝓡∂ 1)) I F
   /-- The paths of a thin homotopy have a common sitting instant at their source. -/
   eventually_eq_source : ∀ᶠ t in 𝓝 0, ∀ s, F (s, t) = x
   /-- The paths of a thin homotopy have a common sitting instant at their target. -/
@@ -146,7 +146,7 @@ variable {p q r : Path x y} {p' q' : Path y z} {F : p.Homotopy q}
 
 /-- The reversed homotopy of a thin homotopy is thin. -/
 protected theorem symm (hF : IsThinHomotopy I F) : IsThinHomotopy I F.symm where
-  isThin := hF.isThin.comp_contMDiff
+  isThinMap := hF.isThinMap.comp_contMDiff
     (f := fun s : unitInterval × unitInterval ↦ (unitInterval.symm s.1, s.2))
     ((unitInterval.contMDiff_symm.comp contMDiff_fst).prodMk contMDiff_snd)
   eventually_eq_source := hF.eventually_eq_source.mono fun _ h _ ↦ h _
@@ -160,7 +160,7 @@ protected theorem symm (hF : IsThinHomotopy I F) : IsThinHomotopy I F.symm where
 
 /-- Reversing all paths of a thin homotopy gives a thin homotopy. -/
 protected theorem symm₂ (hF : IsThinHomotopy I F) : IsThinHomotopy I F.symm₂ where
-  isThin := hF.isThin.comp_contMDiff
+  isThinMap := hF.isThinMap.comp_contMDiff
     (f := fun s : unitInterval × unitInterval ↦ (s.1, unitInterval.symm s.2))
     (contMDiff_fst.prodMk (unitInterval.contMDiff_symm.comp contMDiff_snd))
   eventually_eq_source :=
@@ -192,7 +192,7 @@ private theorem eventually_not_le_half : ∀ᶠ t : unitInterval in 𝓝 1, ¬(t
 /-- Concatenating the paths of two thin homotopies gives a thin homotopy. -/
 protected theorem hcomp (hF : IsThinHomotopy I F) {G : p'.Homotopy q'} (hG : IsThinHomotopy I G) :
     IsThinHomotopy I (F.hcomp G) where
-  isThin := hF.isThin.ite_projIcc_snd hG.isThin
+  isThinMap := hF.isThinMap.ite_projIcc_snd hG.isThinMap
     (hF.eventually_eq_target.mono fun _ h s ↦ (h s).trans (F.target s).symm)
     (hG.eventually_eq_source.mono fun _ h s ↦ (h s).trans (G.source s).symm)
     fun s ↦ (F.target s).trans (G.source s).symm
@@ -213,9 +213,9 @@ protected theorem hcomp (hF : IsThinHomotopy I F) {G : p'.Homotopy q'} (hG : IsT
 /-- Running through one thin homotopy and then through another gives a thin homotopy. -/
 protected theorem trans (hF : IsThinHomotopy I F) {G : q.Homotopy r} (hG : IsThinHomotopy I G) :
     IsThinHomotopy I (F.trans G) where
-  isThin := ((hF.isThin.comp_contMDiff
+  isThinMap := ((hF.isThinMap.comp_contMDiff
       (f := Prod.swap) (contMDiff_snd.prodMk contMDiff_fst)).ite_projIcc_snd
-    (hG.isThin.comp_contMDiff (f := Prod.swap) (contMDiff_snd.prodMk contMDiff_fst))
+    (hG.isThinMap.comp_contMDiff (f := Prod.swap) (contMDiff_snd.prodMk contMDiff_fst))
     (hF.eventually_eq_right.mono fun _ h t ↦ (h t).trans (F.apply_one t).symm)
     (hG.eventually_eq_left.mono fun _ h t ↦ (h t).trans (G.apply_zero t).symm)
     fun t ↦ (F.apply_one t).trans (G.apply_zero t).symm).comp_contMDiff
@@ -239,8 +239,8 @@ end IsThinHomotopy
 namespace SittingPath
 
 /-- Two smooth paths with sitting instants are **thinly homotopic** if they are joined by a thin
-homotopy with fixed ends. By `TauCeti.SittingPath.thinHomotopic_iff_exists_isThin` it is enough that
-the homotopy is smooth with differential of rank at most one. -/
+homotopy with fixed ends. By `TauCeti.SittingPath.thinHomotopic_iff_exists_isThinMap` it is enough
+that the homotopy is smooth with differential of rank at most one. -/
 def ThinHomotopic (γ₀ γ₁ : SittingPath I x y) : Prop :=
   ∃ F : γ₀.toPath.Homotopy γ₁.toPath, IsThinHomotopy I F
 
@@ -300,7 +300,7 @@ theorem of_comp {δ : ℝ → M} (hδ : ContMDiff 𝓘(ℝ) I ∞ δ) {φ ψ : u
         · exact (hx.self_of_nhds _ (hmem s 0)).trans γ₀.toPath.source.symm
         · exact (hy.self_of_nhds _ (hmem s 1)).trans γ₀.toPath.target.symm }
   refine ⟨F, ?_, hx.mono fun t ht s ↦ ht _ (hmem s t), hy.mono fun t ht s ↦ ht _ (hmem s t), ?_, ?_⟩
-  · exact (hδ.isThin_of_finrank_le_one (Module.finrank_self ℝ).le).comp_contMDiff hθ
+  · exact (hδ.isThinMap_of_finrank_le_one (Module.finrank_self ℝ).le).comp_contMDiff hθ
   · filter_upwards [continuous_subtypeVal.continuousAt.eventually_lt_const
       (show ((0 : unitInterval) : ℝ) < 1 / 4 by norm_num)] with s hs using hθ₀ hs.le
   · filter_upwards [continuous_subtypeVal.continuousAt.eventually_const_lt
@@ -491,9 +491,9 @@ end ThinHomotopic
 /-- **Thin homotopies need not rest near the boundary.** Two paths with sitting instants are thinly
 homotopic as soon as they are joined by a smooth homotopy with fixed ends whose differential has
 rank at most one. -/
-theorem thinHomotopic_iff_exists_isThin : ThinHomotopic γ₀ γ₁ ↔
-    ∃ F : γ₀.toPath.Homotopy γ₁.toPath, IsThin ((𝓡∂ 1).prod (𝓡∂ 1)) I F := by
-  refine ⟨fun ⟨F, hF⟩ ↦ ⟨F, hF.isThin⟩, fun ⟨F, hF⟩ ↦ ?_⟩
+theorem thinHomotopic_iff_exists_isThinMap : ThinHomotopic γ₀ γ₁ ↔
+    ∃ F : γ₀.toPath.Homotopy γ₁.toPath, IsThinMap ((𝓡∂ 1).prod (𝓡∂ 1)) I F := by
+  refine ⟨fun ⟨F, hF⟩ ↦ ⟨F, hF.isThinMap⟩, fun ⟨F, hF⟩ ↦ ?_⟩
   -- Running through both parameters of `F` along the smooth step makes `F` rest near the boundary.
   -- It then joins the reparametrizations of `γ₀` and `γ₁` by the smooth step.
   refine (ThinHomotopic.ofPath γ₀).symm.trans (.trans ?_ (.ofPath γ₁))

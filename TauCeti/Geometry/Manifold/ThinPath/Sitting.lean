@@ -143,9 +143,9 @@ theorem contMDiff_trans (γ : SittingPath I x y) (γ' : SittingPath I y z) :
   obtain ⟨ε, hε, h₀⟩ := γ'.exists_extend_eq_source
   obtain ⟨δ, hδ, h₁⟩ := γ.exists_extend_eq_target
   have hsmooth {w w' : M} (η : SittingPath I w w') {a : ℝ → ℝ} (ha : ContDiff ℝ ∞ a) :
-      IsThin (𝓡∂ 1) I fun t : unitInterval ↦ η.toPath.extend (a t) :=
+      IsThinMap (𝓡∂ 1) I fun t : unitInterval ↦ η.toPath.extend (a t) :=
     ((η.contMDiff_extend.comp ha.contMDiff).comp
-      contMDiff_subtypeVal_Icc).isThin_of_finrank_le_one (by simp)
+      contMDiff_subtypeVal_Icc).isThinMap_of_finrank_le_one (by simp)
   refine ((hsmooth γ (a := fun t ↦ 2 * t) (by fun_prop)).ite_le
     (hsmooth γ' (a := fun t ↦ 2 * t - 1) (by fun_prop)) continuous_subtypeVal
     (c := 1 / 2) fun t ht ↦ ?_).contMDiff

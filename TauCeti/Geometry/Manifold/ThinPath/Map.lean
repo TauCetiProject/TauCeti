@@ -11,26 +11,26 @@ public import TauCeti.Geometry.Manifold.RegularValue.Rank
 # Thin maps between manifolds
 
 A smooth map between manifolds is *thin* if its differential has rank at most one at every point
-(`TauCeti.IsThin I J f`). A thin map of a surface sweeps out no area: this is the condition on a
+(`TauCeti.IsThinMap I J f`). A thin map of a surface sweeps out no area: this is the condition on a
 homotopy of paths under which the parallel transport of an arbitrary connection, flat or not, does
 not change.
 
 Every smooth map from a manifold of dimension at most one is thin
-(`ContMDiff.isThin_of_finrank_le_one`), and precomposing a thin map with a smooth map gives a
-thin map (`TauCeti.IsThin.comp_contMDiff`). So every smooth map which factors smoothly through an
+(`ContMDiff.isThinMap_of_finrank_le_one`), and precomposing a thin map with a smooth map gives a
+thin map (`TauCeti.IsThinMap.comp_contMDiff`). So every smooth map which factors smoothly through an
 interval is thin. Two thin maps which agree near their interface glue to a thin map
-(`TauCeti.IsThin.ite_le`).
+(`TauCeti.IsThinMap.ite_le`).
 
 The rank is the cardinal `LinearMap.rank`, so a thin map has a differential with finite-dimensional
 image. Where the image is known to be finite-dimensional, as for a source or target of finite
 dimension, it may be replaced by the natural number `TauCeti.mfderivRank`
-(`TauCeti.isThinAt_iff_mfderivRank_le_one`); in general it may not, since `TauCeti.mfderivRank` is
-zero for a differential of infinite rank.
+(`TauCeti.isThinMapAt_iff_mfderivRank_le_one`); in general it may not, since `TauCeti.mfderivRank`
+is zero for a differential of infinite rank.
 
 ## Main definitions
 
-* `TauCeti.IsThinAt I J f x`: `f` is smooth at `x`, with differential of rank at most one there.
-* `TauCeti.IsThin I J f`: `f` is thin at every point.
+* `TauCeti.IsThinMapAt I J f x`: `f` is smooth at `x`, with differential of rank at most one there.
+* `TauCeti.IsThinMap I J f`: `f` is thin at every point.
 
 ## References
 
@@ -60,7 +60,7 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 variable (I J) in
 /-- A map between manifolds is **thin at `x`** if it is smooth at `x` and its differential there has
 rank at most one. -/
-structure IsThinAt (f : M → N) (x : M) : Prop where
+structure IsThinMapAt (f : M → N) (x : M) : Prop where
   /-- A map which is thin at `x` is smooth at `x`. -/
   contMDiffAt : ContMDiffAt I J ∞ f x
   /-- A map which is thin at `x` has rank at most one there. -/
@@ -69,73 +69,73 @@ structure IsThinAt (f : M → N) (x : M) : Prop where
 variable (I J) in
 /-- A map between manifolds is **thin** if it is smooth and its differential has rank at most one
 at every point. -/
-def IsThin (f : M → N) : Prop :=
-  ∀ x, IsThinAt I J f x
+def IsThinMap (f : M → N) : Prop :=
+  ∀ x, IsThinMapAt I J f x
 
 /-- A map is thin exactly when it is thin at every point. -/
-theorem isThin_iff_forall_isThinAt : IsThin I J f ↔ ∀ x, IsThinAt I J f x :=
+theorem isThinMap_iff_forall_isThinMapAt : IsThinMap I J f ↔ ∀ x, IsThinMapAt I J f x :=
   Iff.rfl
 
 /-- A map is thin exactly when it is smooth and has rank at most one everywhere. -/
-theorem isThin_iff :
-    IsThin I J f ↔ ContMDiff I J ∞ f ∧ ∀ x, (mfderiv I J f x).toLinearMap.rank ≤ 1 :=
+theorem isThinMap_iff :
+    IsThinMap I J f ↔ ContMDiff I J ∞ f ∧ ∀ x, (mfderiv I J f x).toLinearMap.rank ≤ 1 :=
   ⟨fun h ↦ ⟨fun x ↦ (h x).contMDiffAt, fun x ↦ (h x).rank_mfderiv_le_one⟩,
     fun h x ↦ ⟨h.1 x, h.2 x⟩⟩
 
 /-- Where the image of the differential is finite-dimensional, as it is when the source or the
 target is, a smooth map is thin exactly when the natural number `TauCeti.mfderivRank` is at most
 one. -/
-theorem isThinAt_iff_mfderivRank_le_one
+theorem isThinMapAt_iff_mfderivRank_le_one
     [FiniteDimensional 𝕜 (LinearMap.range (mfderiv I J f x).toLinearMap)] :
-    IsThinAt I J f x ↔ ContMDiffAt I J ∞ f x ∧ mfderivRank I J f x ≤ 1 := by
+    IsThinMapAt I J f x ↔ ContMDiffAt I J ∞ f x ∧ mfderivRank I J f x ≤ 1 := by
   have h : (mfderiv I J f x).toLinearMap.rank ≤ 1 ↔ mfderivRank I J f x ≤ 1 := by
     rw [mfderivRank_def, LinearMap.rank, ← finrank_eq_rank]
     exact_mod_cast Iff.rfl
   exact ⟨fun hf ↦ ⟨hf.contMDiffAt, h.1 hf.rank_mfderiv_le_one⟩, fun hf ↦ ⟨hf.1, h.2 hf.2⟩⟩
 
-theorem IsThin.isThinAt (hf : IsThin I J f) (x : M) : IsThinAt I J f x :=
+theorem IsThinMap.isThinMapAt (hf : IsThinMap I J f) (x : M) : IsThinMapAt I J f x :=
   hf x
 
 /-- A thin map is smooth. -/
-theorem IsThin.contMDiff (hf : IsThin I J f) : ContMDiff I J ∞ f :=
-  (isThin_iff.1 hf).1
+theorem IsThinMap.contMDiff (hf : IsThinMap I J f) : ContMDiff I J ∞ f :=
+  (isThinMap_iff.1 hf).1
 
 /-- Thinness at a point only depends on the map near that point. -/
-theorem IsThinAt.congr_of_eventuallyEq (hf : IsThinAt I J f x) (h : g =ᶠ[𝓝 x] f) :
-    IsThinAt I J g x := by
+theorem IsThinMapAt.congr_of_eventuallyEq (hf : IsThinMapAt I J f x) (h : g =ᶠ[𝓝 x] f) :
+    IsThinMapAt I J g x := by
   refine ⟨hf.contMDiffAt.congr_of_eventuallyEq h, ?_⟩
   rw [h.mfderiv_eq, ContinuousLinearMap.toLinearMap_comp]
   exact (LinearMap.rank_comp_le_right _ _).trans hf.rank_mfderiv_le_one
 
 /-- A smooth map from a manifold of dimension at most one is thin. -/
-theorem _root_.ContMDiffAt.isThinAt_of_finrank_le_one [FiniteDimensional 𝕜 E]
-    (hf : ContMDiffAt I J ∞ f x) (hE : finrank 𝕜 E ≤ 1) : IsThinAt I J f x :=
-  isThinAt_iff_mfderivRank_le_one.2 ⟨hf, mfderivRank_le_finrank_source.trans hE⟩
+theorem _root_.ContMDiffAt.isThinMapAt_of_finrank_le_one [FiniteDimensional 𝕜 E]
+    (hf : ContMDiffAt I J ∞ f x) (hE : finrank 𝕜 E ≤ 1) : IsThinMapAt I J f x :=
+  isThinMapAt_iff_mfderivRank_le_one.2 ⟨hf, mfderivRank_le_finrank_source.trans hE⟩
 
 /-- A smooth map from a manifold of dimension at most one is thin. -/
-theorem _root_.ContMDiff.isThin_of_finrank_le_one [FiniteDimensional 𝕜 E]
-    (hf : ContMDiff I J ∞ f) (hE : finrank 𝕜 E ≤ 1) : IsThin I J f := fun x ↦
-  (hf x).isThinAt_of_finrank_le_one hE
+theorem _root_.ContMDiff.isThinMap_of_finrank_le_one [FiniteDimensional 𝕜 E]
+    (hf : ContMDiff I J ∞ f) (hE : finrank 𝕜 E ≤ 1) : IsThinMap I J f := fun x ↦
+  (hf x).isThinMapAt_of_finrank_le_one hE
 
 /-- Precomposing a thin map with a smooth map gives a thin map. -/
-theorem IsThinAt.comp_contMDiffAt {g : N → P} (hg : IsThinAt J K g (f x))
-    (hf : ContMDiffAt I J ∞ f x) : IsThinAt I K (g ∘ f) x := by
+theorem IsThinMapAt.comp_contMDiffAt {g : N → P} (hg : IsThinMapAt J K g (f x))
+    (hf : ContMDiffAt I J ∞ f x) : IsThinMapAt I K (g ∘ f) x := by
   refine ⟨hg.contMDiffAt.comp x hf, ?_⟩
   rw [mfderiv_comp x (hg.contMDiffAt.mdifferentiableAt (by simp)) (hf.mdifferentiableAt (by simp)),
     ContinuousLinearMap.toLinearMap_comp]
   exact (LinearMap.rank_comp_le_left _ _).trans hg.rank_mfderiv_le_one
 
 /-- Precomposing a thin map with a smooth map gives a thin map. -/
-theorem IsThin.comp_contMDiff {g : N → P} (hg : IsThin J K g)
-    (hf : ContMDiff I J ∞ f) : IsThin I K (g ∘ f) := fun x ↦
+theorem IsThinMap.comp_contMDiff {g : N → P} (hg : IsThinMap J K g)
+    (hf : ContMDiff I J ∞ f) : IsThinMap I K (g ∘ f) := fun x ↦
   (hg (f x)).comp_contMDiffAt (hf x)
 
 /-- **Gluing thin maps.** Let `u` be a continuous real function. If two thin maps agree near every
 point where `u = c`, the map which is the first one where `u ≤ c` and the second one elsewhere is
 thin. -/
-theorem IsThin.ite_le (hf : IsThin I J f) (hg : IsThin I J g) {u : M → ℝ} (hu : Continuous u)
-    {c : ℝ} (h : ∀ x, u x = c → f =ᶠ[𝓝 x] g) :
-    IsThin I J fun x ↦ if u x ≤ c then f x else g x := by
+theorem IsThinMap.ite_le (hf : IsThinMap I J f) (hg : IsThinMap I J g) {u : M → ℝ}
+    (hu : Continuous u) {c : ℝ} (h : ∀ x, u x = c → f =ᶠ[𝓝 x] g) :
+    IsThinMap I J fun x ↦ if u x ≤ c then f x else g x := by
   intro x
   rcases lt_trichotomy (u x) c with hx | hx | hx
   · refine (hf x).congr_of_eventuallyEq ?_
