@@ -53,6 +53,8 @@ a larger constant.
   prefactor is absorbed by any loss in the rate.
 * `TauCeti.isBigO_exp_neg_mul_norm_of_le`: `exp (-c' ‖x‖) = O(exp (-c ‖x‖))` for `c ≤ c'`, so a
   decay estimate at a rate `c'` gives one at every slower rate `c`.
+* `Asymptotics.IsBigO.cocompact_exp_neg_mul_norm_of_atBot_of_atTop`: a function on `ℝ` which is
+  `O(exp (δ₁ s))` at `-∞` and `O(exp (-δ₂ s))` at `+∞` is `O(exp (-(min δ₁ δ₂) ‖s‖))` at infinity.
 * `TauCeti.exists_forall_le_mul_exp_of_eventually_le`: an exponential bound outside a compact set
   extends to the whole space for a continuous function, with a larger constant.
 * `TauCeti.abs_exp_mul_sub_le_exp`: a bound `|f x| ≤ M` bounds `|exp (t * (f x - I))|` by
@@ -212,6 +214,21 @@ theorem isBigO_exp_neg_mul_norm_of_le {E : Type*} [SeminormedAddGroup E] {c c' :
   isBigO_of_le _ fun x ↦ by
     simp only [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), Real.exp_le_exp, neg_le_neg_iff]
     exact mul_le_mul_of_nonneg_right hcc' (norm_nonneg _)
+
+open Asymptotics Filter in
+/-- **Exponential decay at both ends of the line, with a common rate.** A function on `ℝ` which is
+`O(exp (δ₁ s))` at `-∞` and `O(exp (-δ₂ s))` at `+∞` is `O(exp (-(min δ₁ δ₂) ‖s‖))` at infinity. -/
+theorem _root_.Asymptotics.IsBigO.cocompact_exp_neg_mul_norm_of_atBot_of_atTop {F : Type*} [Norm F]
+    {f : ℝ → F} {δ₁ δ₂ : ℝ} (h₁ : f =O[atBot] fun s ↦ Real.exp (δ₁ * s))
+    (h₂ : f =O[atTop] fun s ↦ Real.exp (-(δ₂ * s))) :
+    f =O[cocompact ℝ] fun s ↦ Real.exp (-(min δ₁ δ₂ * ‖s‖)) := by
+  rw [cocompact_eq_atBot_atTop, isBigO_sup]
+  refine ⟨(h₁.trans_eventuallyEq ?_).trans (isBigO_exp_neg_mul_norm_of_le (min_le_left _ _) _),
+    (h₂.trans_eventuallyEq ?_).trans (isBigO_exp_neg_mul_norm_of_le (min_le_right _ _) _)⟩
+  · filter_upwards [eventually_le_atBot 0] with s hs
+    rw [Real.norm_of_nonpos hs, mul_neg, neg_neg]
+  · filter_upwards [eventually_ge_atTop 0] with s hs
+    rw [Real.norm_of_nonneg hs]
 
 open Filter in
 /-- A continuous function bounded by `K exp (-c ‖x‖)` outside a compact set is bounded by

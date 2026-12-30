@@ -17,7 +17,7 @@ import Mathlib.Order.Lattice.Nat
 import TauCeti.Data.Fin.Basic
 
 /-!
-# Intervals inside the cells of a finite subdivision
+# Intervals inside the cells of a subdivision
 
 A family `s : Fin (N + 1) → α` of points in a linear order cuts out the cells
 `[s i.castSucc, s i.succ]`, `i : Fin N`. If a nondegenerate interval `[c, d]` starts at or after
@@ -37,6 +37,8 @@ a sum of indicators, takes the value of that cell. For a monotone sequence, the 
   lies below any point above the left endpoint of a later cell.
 * `Monotone.pairwise_disjoint_on_Ioc_castSucc_succ`: the half-open cells of a monotone family are
   pairwise disjoint.
+* `IsGLB.exists_mem_Ioc_succ`: a point above the infimum and at most the first term of a
+  sequence lies in a successive half-open cell.
 * `TauCeti.exists_lt_mem_Ioc_of_mem_Ioc`: a point between the first and last entries of a
   finite sequence lies in a successive half-open cell.
 * `MonotoneOn.notMem_Ioc_of_mem_Ioc_of_ne`, `MonotoneOn.injOn_prodMk_succ`: distinct cells of a
@@ -65,6 +67,28 @@ a sum of indicators, takes the value of that cell. For a monotone sequence, the 
 public section
 
 open Set
+
+/-- A nonincreasing sequence is strictly below `t` exactly at indices greater than `n`
+if and only if `t` lies in the half-open cell `(x (n + 1), x n]`. -/
+theorem Antitone.preimage_Iio_eq_Ioi_iff {α : Type*} [LinearOrder α] {x : ℕ → α}
+    (hx : Antitone x) {t : α} {n : ℕ} :
+    x ⁻¹' Iio t = Ioi n ↔ t ∈ Ioc (x (n + 1)) (x n) := by
+  simp only [Set.ext_iff, mem_preimage, mem_Iio, mem_Ioi]
+  constructor
+  · intro h
+    exact ⟨(h _).mpr (Nat.lt_succ_self n), le_of_not_gt fun ht ↦ lt_irrefl n ((h n).mp ht)⟩
+  · intro ht i
+    exact ⟨fun hi ↦ lt_of_not_ge fun h ↦ hi.not_ge (ht.2.trans (hx h)),
+      fun hi ↦ (hx hi).trans_lt ht.1⟩
+
+/-- A point above the infimum and at most the initial value lies in a consecutive band. -/
+theorem IsGLB.exists_mem_Ioc_succ {α : Type*} [LinearOrder α] {x : ℕ → α} {a : α}
+    (hx : IsGLB (range x) a) {t : α} (ht : t ∈ Ioc a (x 0)) :
+    ∃ n, t ∈ Ioc (x (n + 1)) (x n) := by
+  obtain ⟨_, ⟨k, rfl⟩, _, hk⟩ := hx.exists_between ht.1
+  obtain ⟨n, hn, hn'⟩ := Nat.exists_not_and_succ_of_not_zero_of_exists
+    (p := fun n ↦ x n < t) ht.2.not_gt ⟨k, hk⟩
+  exact ⟨n, hn', not_lt.mp hn⟩
 
 namespace TauCeti
 
