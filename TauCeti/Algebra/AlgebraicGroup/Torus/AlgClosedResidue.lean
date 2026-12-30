@@ -42,7 +42,7 @@ to `Gal(M/K)` is the coboundary of some `b ∈ T(M)`, and `b` lies in `T(L)`.
 
 * `TauCeti.MultiplicativeType.exists_eq_inv_mul_mapValue_of_splitsOver_of_norm_surjective`,
   `TauCeti.MultiplicativeType.exists_eq_inv_mul_mapValue_of_splitsOver_of_isAlgClosed_residueField`:
-  the theorem for a finite extension that splits the torus.
+  the theorem for a finite extension, not necessarily Galois, that splits the torus.
 * `TauCeti.torusCommHopfAlgProperty.exists_eq_inv_mul_mapValue_of_norm_surjective`: the theorem for
   every torus and every finite Galois extension, if the norms are surjective.
 * `TauCeti.torusCommHopfAlgProperty.exists_eq_inv_mul_mapValue_of_isAlgClosed_residueField`: **the
@@ -72,12 +72,13 @@ variable {K : Type*} {L H : Type u} [Field K] [Field L] [Algebra K L] [FiniteDim
   [CommRing H] [HopfAlgebra K H]
 
 /-- **Cocycles in the points of a split torus, for surjective norms.** Let `L/K` be a finite
-extension such that the norm from `L` to every intermediate field is surjective, and let `Spec H` be
-an affine group over `K` that splits over `L` and whose group of characters over `L` is finitely
-generated and torsion-free. Then every `1`-cocycle of `Gal(L/K)` in the `L`-points of `Spec H` is a
-coboundary. -/
+extension such that the norm from `L` to every intermediate field over which `L` is Galois is
+surjective, and let `Spec H` be an affine group over `K` that splits over `L` and whose group of
+characters over `L` is finitely generated and torsion-free. Then every `1`-cocycle of `Gal(L/K)` in
+the `L`-points of `Spec H` is a coboundary. -/
 theorem MultiplicativeType.exists_eq_inv_mul_mapValue_of_splitsOver_of_norm_surjective
-    (hN : ∀ F : IntermediateField K L, Function.Surjective (Algebra.norm F : L → F))
+    (hN : ∀ F : IntermediateField K L, [IsGalois F L] →
+      Function.Surjective (Algebra.norm F : L → F))
     (hsplit : SplitsOver K L H) [Group.FG (CharacterGroup K L H)]
     [IsMulTorsionFree (CharacterGroup K L H)] (c : Gal(L/K) → WithConv (H →ₐ[K] L))
     (hc : ∀ γ δ, c (γ * δ) = c γ * AlgHom.mapValue (γ : L →ₐ[K] L) (c δ)) :
@@ -94,21 +95,21 @@ theorem MultiplicativeType.exists_eq_inv_mul_mapValue_of_splitsOver_of_norm_surj
   rw [map_mul, map_inv, mul_apply, inv_apply, he, e.apply_symm_apply, hb]
 
 /-- **Cocycles in the points of a split torus.** Let `K` be the fraction field of a henselian
-discrete valuation ring `R` with algebraically closed residue field, `L/K` a finite separable
-extension, and `Spec H` an affine group over `K` that splits over `L` and whose group of characters
-over `L` is finitely generated and torsion-free. Then every `1`-cocycle of `Gal(L/K)` in the
-`L`-points of `Spec H` is a coboundary. -/
+discrete valuation ring `R` with algebraically closed residue field, `L/K` a finite extension,
+and `Spec H` an affine group over `K` that splits over `L` and whose group of characters over `L` is
+finitely generated and torsion-free. Then every `1`-cocycle of `Gal(L/K)` in the `L`-points of
+`Spec H` is a coboundary. -/
 theorem MultiplicativeType.exists_eq_inv_mul_mapValue_of_splitsOver_of_isAlgClosed_residueField
     (R : Type*) [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
     [HenselianLocalRing R] [IsAlgClosed (ResidueField R)] [Algebra R K]
-    [IsFractionRing R K] [Algebra.IsSeparable K L] (hsplit : SplitsOver K L H)
+    [IsFractionRing R K] (hsplit : SplitsOver K L H)
     [Group.FG (CharacterGroup K L H)] [IsMulTorsionFree (CharacterGroup K L H)]
     (c : Gal(L/K) → WithConv (H →ₐ[K] L))
     (hc : ∀ γ δ, c (γ * δ) = c γ * AlgHom.mapValue (γ : L →ₐ[K] L) (c δ)) :
     ∃ b : WithConv (H →ₐ[K] L), ∀ γ : Gal(L/K),
       c γ = b⁻¹ * AlgHom.mapValue (γ : L →ₐ[K] L) b :=
   exists_eq_inv_mul_mapValue_of_splitsOver_of_norm_surjective
-    (fun F ↦ norm_surjective_of_isAlgClosed_residueField_of_tower R K F L) hsplit c hc
+    (fun F _ ↦ norm_surjective_of_isAlgClosed_residueField_of_tower R K F L) hsplit c hc
 
 end SplitsOver
 
@@ -158,7 +159,7 @@ theorem torusCommHopfAlgProperty.exists_eq_inv_mul_mapValue_of_norm_surjective
       (FiniteTypeCommHopfAlgCat.baseChange (K := M) T)
   refine GaloisPoints.exists_eq_inv_mul_mapValue_of_tower (M := M) c
     (MultiplicativeType.exists_eq_inv_mul_mapValue_of_splitsOver_of_norm_surjective
-      (hN M) hsplit _ fun γ δ ↦ ?_)
+      (fun F _ ↦ hN M F) hsplit _ fun γ δ ↦ ?_)
   rw [map_mul, hc, map_mul, GaloisPoints.mapValue_toAlgHom_mapValue_restrictNormalHom]
 
 /-- **The Galois cohomology of a torus vanishes in degree one**, over the fraction field `K` of a

@@ -10,6 +10,7 @@ public import TauCeti.FieldTheory.KrullTopology
 import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.Algebra.Algebra.Subalgebra.CodRestrictBase
 import TauCeti.FieldTheory.Galois.Basic
+import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.Galois.Restriction
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.RingTheory.FiniteType
@@ -384,11 +385,9 @@ theorem mem_range_mapValue_iff {M : Type*} [Field M] [Algebra k M] (τ : L →�
   obtain ⟨y, hy⟩ : (equiv k A M).symm x ∈ MonoidHom.mrange (AlgHom.mapValue (H := A) τ) := by
     refine (AlgHom.mem_mrange_mapValue_iff τ.injective).2 fun a ↦ ?_
     rw [← AlgHom.fieldRange_toSubalgebra, IntermediateField.mem_toSubalgebra]
-    obtain ⟨y, hy⟩ := IsGaloisGroup.isInvariant.isInvariant (A := τ.fieldRange)
-      (G := Gal(M/τ.fieldRange)) (((equiv k A M).symm x).ofConv a) fun g ↦ by
-        rw [AlgEquiv.smul_def, ← AlgEquiv.restrictScalars_apply k, ← equiv_symm_smul_apply,
-          h _ (τ.fieldRange.restrictScalars_mem_fixingSubgroup g)]
-    exact hy ▸ y.property
+    rw [← IntermediateField.fixedField_fixingSubgroup τ.fieldRange,
+      IntermediateField.mem_fixedField_iff]
+    exact fun g hg ↦ by rw [← equiv_symm_smul_apply, h g hg]
   exact ⟨equiv k A L y, by rw [mapValue_equiv, hy, MulEquiv.apply_symm_apply]⟩
 
 /-- **Extension of scalars is equivariant along restriction of automorphisms.** Let `L/K` be a
