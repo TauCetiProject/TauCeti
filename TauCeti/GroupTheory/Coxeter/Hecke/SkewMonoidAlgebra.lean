@@ -26,7 +26,6 @@ To use the skew algebra over the coefficient semiring, install the two local ins
 ## Main results
 
 * `CoxeterMatrix.HeckeAlgebra.single_one_mul_single_Tw` gives the mixed product.
-* `CoxeterMatrix.HeckeAlgebra.single_one_mul_single_one_Tw` gives the product with `T_w`.
 
 ## References
 
@@ -53,12 +52,5 @@ theorem single_one_mul_single_Tw (τ σ : Ω) (w : W) :
       single (τ * σ) (Tw c cs (cs.diagramAut (ρ τ) (h τ) w)) := by
   let := diagramMulSemiringAction c ρ h
   simp
-
-/-- The length-zero product with the copy of `T_w` at monoid index one. -/
-theorem single_one_mul_single_one_Tw (τ : Ω) (w : W) :
-    letI := diagramMulSemiringAction c ρ h
-    single τ (1 : M.HeckeAlgebra c) * single (1 : Ω) (Tw c cs w) =
-      single τ (Tw c cs (cs.diagramAut (ρ τ) (h τ) w)) := by
-  simpa only [mul_one] using single_one_mul_single_Tw c ρ h cs τ 1 w
 
 end CoxeterMatrix.HeckeAlgebra
