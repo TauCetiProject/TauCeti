@@ -27,6 +27,7 @@ identities and composition.
 * `TauCeti.Comod`: comodules over a comonoid object, with their category structure.
 * `TauCeti.Comod.forget`: the forgetful functor. It is faithful and reflects isomorphisms.
 * `TauCeti.Comod.isoMk`: an isomorphism of comodules from one of the underlying objects.
+* `TauCeti.Comod.transport`: transport of a comodule structure along an isomorphism.
 * `TauCeti.Comod.regular`: a comonoid as a comodule over itself.
 * `TauCeti.Comod.corestrict`, `TauCeti.Comod.corestrictId`, `TauCeti.Comod.corestrictComp`:
   corestriction along morphisms of comonoids.
@@ -105,6 +106,28 @@ def isoMk {M N : Comod D H} (e : M.X ≅ N.X)
         rw [Iso.inv_comp_eq, reassoc_of% h, ← MonoidalLeftAction.actionHomRight_comp,
           e.hom_inv_id, MonoidalLeftAction.actionHomRight_id, Category.comp_id] }
 
+/-- Transport of the structure of a comodule `M` along an isomorphism with its underlying object. -/
+@[expose, simps]
+def transport (M : Comod D H) {X : D} (e : X ≅ M.X) : Comod D H where
+  X := X
+  coact := e.hom ≫ M.coact ≫ H ⊴ₗ e.inv
+  coact_counit := by
+    rw [Category.assoc, Category.assoc, MonoidalLeftAction.action_exchange, coact_counit_assoc,
+      MonoidalLeftAction.actionUnitIso_inv_naturality, e.hom_inv_id_assoc]
+  coact_comul := by
+    simp only [Category.assoc, MonoidalLeftAction.action_exchange, coact_comul_assoc,
+      MonoidalLeftAction.tensor_actionHomRight, Iso.inv_hom_id_assoc,
+      MonoidalLeftAction.actionHomRight_comp, MonoidalLeftAction.actionHomRight_inv_hom_assoc]
+
+/-- A comodule is isomorphic to its transport along an isomorphism of underlying objects. -/
+@[expose, simps!]
+def transportIso (M : Comod D H) {X : D} (e : X ≅ M.X) : M.transport e ≅ M :=
+  isoMk (M := M.transport e) (N := M) e <| by
+    -- Write out the transported coaction.
+    change e.hom ≫ M.coact = (e.hom ≫ M.coact ≫ H ⊴ₗ e.inv) ≫ H ⊴ₗ e.hom
+    rw [Category.assoc, Category.assoc, ← MonoidalLeftAction.actionHomRight_comp,
+      e.inv_hom_id, MonoidalLeftAction.actionHomRight_id, Category.comp_id]
+
 instance : (forget D H).ReflectsIsomorphisms where
   reflects {M N} f hf :=
     have : IsIso f.hom := by rwa [forget_map] at hf
@@ -140,6 +163,9 @@ def corestrict (f : H ⟶ K) [IsComonHom f] : Comod D H ⥤ Comod D K where
     { hom := g.hom
       hom_coact := by
         rw [Category.assoc, Hom.hom_coact_assoc, MonoidalLeftAction.action_exchange] }
+
+instance (f : H ⟶ K) [IsComonHom f] : (corestrict (D := D) f).Faithful where
+  map_injective h := hom_ext (congrArg (forget D K).map h)
 
 variable (D H) in
 /-- Corestriction along the identity is the identity functor. -/
