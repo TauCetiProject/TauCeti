@@ -42,6 +42,8 @@ instance, to be used as a local instance.
   map into the closed sets is a random closed set exactly when the events of hitting open sets are
   measurable; the sufficiency needs second countability only
   (`TauCeti.measurable_fell_of_inter_nonempty`).
+* `TauCeti.measurableSet_fell_setOf_mem`: in such a space, the relation `x ∈ F` is jointly
+  measurable in the closed set `F` and the point `x`.
 * `TauCeti.measurable_fell_biSup`: in such a space, the supremum of a lower semicontinuous
   function over a closed set, such as a support function or the supremum of the norms, is a
   measurable function of the set.
@@ -218,6 +220,29 @@ theorem measurable_fell_iff_inter_nonempty [LocallyCompactSpace X] [SecondCounta
       ∀ U, IsOpen U → MeasurableSet {ω | ((Z ω : Set X) ∩ U).Nonempty} :=
   ⟨fun hZ _ hU ↦ hZ (measurableSet_fell_setOf_inter_nonempty hU),
     measurable_fell_of_inter_nonempty⟩
+
+/-- **Joint measurability of membership.** In a locally compact, second-countable space, the pairs
+`(F, x)` with `x ∈ F` form a measurable set for the product of the Fell σ-algebra with a σ-algebra
+containing the open sets: `x ∉ F` exactly when `x` lies in the interior of one of countably many
+compact sets, which misses `F`. -/
+theorem measurableSet_fell_setOf_mem [LocallyCompactSpace X] [SecondCountableTopology X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] :
+    letI := fellMeasurableSpace X
+    MeasurableSet {p : Closeds X × X | p.2 ∈ p.1} := by
+  let := fellMeasurableSpace X
+  obtain ⟨𝒦, h𝒦c, h𝒦, hbetween⟩ := exists_countable_compact_between X
+  have : {p : Closeds X × X | p.2 ∈ p.1} =
+      (⋃ K ∈ 𝒦, {F : Closeds X | Disjoint (F : Set X) K} ×ˢ interior K)ᶜ := by
+    ext ⟨F, x⟩
+    simp only [mem_ofPred_eq, mem_compl_iff, mem_iUnion, mem_prod, exists_prop, not_exists, not_and]
+    refine ⟨fun hx K _ hK hxK ↦ disjoint_left.1 hK hx (interior_subset hxK), fun h ↦ ?_⟩
+    by_contra hx
+    obtain ⟨K, hK, hxK, hKF⟩ := hbetween {x} (F : Set X)ᶜ isCompact_singleton
+      F.isClosed.isOpen_compl (singleton_subset_iff.2 hx)
+    exact h K hK (disjoint_compl_right.mono_right hKF) (hxK rfl)
+  rw [this]
+  exact (MeasurableSet.biUnion h𝒦c fun K hK ↦
+    (measurableSet_fell_setOf_disjoint (h𝒦 K hK)).prod isOpen_interior.measurableSet).compl
 
 /-- **Suprema over closed sets.** In a locally compact, second-countable space, the supremum of a
 lower semicontinuous function `g` over a closed set is a measurable function of the set for the
