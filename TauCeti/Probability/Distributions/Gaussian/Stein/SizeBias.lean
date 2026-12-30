@@ -92,7 +92,7 @@ private theorem integral_sq_eq_integral_mul_integral_of_sizeBias {X Xs : Ω → 
     ∫ ω, X ω ^ 2 ∂P = P[X] * ∫ ω, Xs ω ∂P := by
   have hc (n : ℕ) : Continuous fun x : ℝ => max (-(n : ℝ)) (min (n : ℝ) x) := by fun_prop
   have ht (x : ℝ) : Tendsto (fun n : ℕ => max (-(n : ℝ)) (min (n : ℝ) x)) atTop (𝓝 x) :=
-    (tendsto_max_neg_min_atTop x).comp tendsto_natCast_atTop_atTop
+    (tendsto_sup_neg_inf_atTop x).comp tendsto_natCast_atTop_atTop
   have hsbn (n : ℕ) : ∫ ω, X ω * max (-(n : ℝ)) (min (n : ℝ) (X ω)) ∂P =
       P[X] * ∫ ω, max (-(n : ℝ)) (min (n : ℝ) (Xs ω)) ∂P :=
     hsb (.ofNormedAddCommGroup _ (hc n) n fun x =>

@@ -45,7 +45,8 @@ the right of `a`.
 * `TauCeti.exists_pos_forall_abs_lt_of_tendsto_nhdsGT_zero` — a bound `|f i| ≤ ω (d i)` by a
   function `ω` tending to `0` at `0⁺` makes `|f i|` uniformly small where `d i ≥ 0` is small,
   provided `f i = 0` wherever `d i = 0`.
-* `TauCeti.tendsto_max_neg_min_atTop` — `max (-M) (min M x) → x` as `M → ∞`.
+* `TauCeti.tendsto_sup_neg_inf_atTop` — `(-M) ⊔ (M ⊓ x) → x` as `M → ∞`, in a lattice-ordered
+  group.
 * `MapClusterPt.comp_neg_nhdsGT` — a cluster point of `u` as `t → a⁺` is a cluster point of
   `t ↦ u (-t)` as `t → (-a)⁻`.
 * `Dense.exists_finset_forall_exists_mem_Ioo_add` — for `δ > 0`, a finite set of points of a
@@ -100,11 +101,11 @@ theorem exists_pos_forall_abs_lt_of_tendsto_nhdsGT_zero {𝕜 ι : Type*} [AddCo
   · exact (hf i).trans_lt (hsub ⟨hpos, hi⟩)
 
 /-- Clipping to the symmetric interval `[-M, M]` tends to the identity as the height `M` grows:
-`max (-M) (min M x) = x` as soon as `|x| ≤ M`. No compatibility between the order and the
+`(-M) ⊔ (M ⊓ x) = x` as soon as `|x| ≤ M`. No compatibility between the order and the
 topology is needed. -/
-theorem tendsto_max_neg_min_atTop {β : Type*} [AddCommGroup β] [LinearOrder β]
-    [IsOrderedAddMonoid β] [TopologicalSpace β] (x : β) :
-    Tendsto (fun M ↦ max (-M) (min M x)) atTop (𝓝 x) :=
+theorem tendsto_sup_neg_inf_atTop {β : Type*} [AddGroup β] [Lattice β] [AddLeftMono β]
+    [AddRightMono β] [TopologicalSpace β] (x : β) :
+    Tendsto (fun M ↦ (-M) ⊔ (M ⊓ x)) atTop (𝓝 x) :=
   tendsto_const_nhds.congr' <| (eventually_ge_atTop |x|).mono fun _ hM ↦
     (sup_neg_inf_eq_self_of_abs_le hM).symm
 
