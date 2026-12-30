@@ -100,7 +100,7 @@ theorem isEllipticSymbol_douglisNirenbergSymbol_symbolOfRealDerivatives_iff :
 open Polynomial
 
 /-- On any real line the normal roots, with multiplicity, are the complex roots of the
-ordinary-derivative determinant restricted to that line. No ellipticity is required. -/
+ordinary-derivative principal determinant restricted to that line. No ellipticity is required. -/
 theorem roots_det_mapMatrix_symbolOfRealDerivatives (ξ ζ : σ → ℝ) :
     ((MvPolynomial.aeval (fun i ↦ C (ξ i : ℂ) + C (ζ i : ℂ) * X)).mapMatrix
       (L.symbolOfRealDerivatives.douglisNirenbergSymbol s t)).det.roots =
