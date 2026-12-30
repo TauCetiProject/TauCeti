@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
 public import TauCeti.Algebra.Coalgebra.Comodule.Transport
+import TauCeti.Algebra.AlgebraicGroup.Representation.Coordinate.Points
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 
 /-!
 # Comodule structures and coordinate representation maps
@@ -18,6 +20,9 @@ identities hold over arbitrary commutative base rings, including in rank zero.
 
 This uses `TauCeti.Comodule.coordinateBialgHom`, `TauCeti.GeneralLinear.standardComodule`
 and transport of comodules along linear equivalences.
+
+A base-valued point `g` acts on the comodule recovered from `f` by the matrix of the point
+`g ∘ f` of `GLₙ` (`Module.Basis.basePointsRepresentation_comoduleOfCoordinateBialgHom`).
 
 ## References
 
@@ -133,5 +138,22 @@ transports it through the chosen basis. -/
 theorem comoduleEquivCoordinateBialgHom_symm_apply (b : Basis (Fin n) R M)
     (f : GeneralLinear.coordinateHopfAlgebra R n →ₐc[R] H) :
     b.comoduleEquivCoordinateBialgHom.symm f = b.comoduleOfCoordinateBialgHom f := (rfl)
+
+/-- **A base-valued point acts on the recovered comodule by its matrix.** A point `g` of `H` acts
+on the comodule of a coordinate map `f` by the endomorphism whose matrix in the basis `b` is the
+invertible matrix of the point `g ∘ f` of `GLₙ`. -/
+@[simp]
+theorem basePointsRepresentation_comoduleOfCoordinateBialgHom (b : Basis (Fin n) R M)
+    (f : GeneralLinear.coordinateHopfAlgebra R n →ₐc[R] H) (g : WithConv (H →ₐ[R] R)) :
+    letI := b.comoduleOfCoordinateBialgHom f
+    Comodule.basePointsRepresentation (H := H) M g =
+      Matrix.toLin b b (GeneralLinear.pointToGeneralLinear n (BialgHom.mapDomain f g) :
+        Matrix (Fin n) (Fin n) R) := by
+  let := b.comoduleOfCoordinateBialgHom f
+  -- `f` is the coordinate map of its comodule, which sends `g` to the matrix of its action
+  have hg := Comodule.mapDomain_coordinateBialgHom (H := H) b g
+  rw [coordinateBialgHom_comoduleOfCoordinateBialgHom] at hg
+  rw [hg, GeneralLinear.pointToGeneralLinear_generalLinearToPoint,
+    LinearMap.coe_unitsMap_toMatrixAlgEquiv, MonoidHom.coe_toHomUnits, Matrix.toLin_toMatrix]
 
 end Module.Basis

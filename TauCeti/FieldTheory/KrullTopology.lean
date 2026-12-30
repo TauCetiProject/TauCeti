@@ -50,6 +50,8 @@ the discrete topology imposed by `TauCeti.ForcedDiscrete`, is a discrete `Gal(L/
   multiplication by the automorphisms fixing a finite set of integral elements is locally constant.
 * `Units.stabilizer_isOpen_of_isIntegral`: the stabilizer of a unit of `L` whose underlying
   element is integral over `K` is open in `Gal(L/K)`.
+* `TauCeti.continuousSMul_units_of_isIntegral`: the Galois action on the discrete units of an
+  algebraic extension is continuous.
 * `AlgHom.stabilizer_isOpen_of_finiteType`: the stabilizer of a point `A →ₐ[K] L` with integral
   values of a `K`-algebra of finite type, under the postcomposition action of `Gal(L/K)`, is open.
 * `AlgHom.stabilizer_isOpen`: the stabilizer of a point `A →ₐ[K] L` of a finite-dimensional
@@ -471,6 +473,12 @@ theorem AlgEquiv.autCongrContinuousMulEquiv_symm {L' : Type*} [Field L'] [Algebr
   (rfl)
 
 namespace TauCeti
+
+/-- The Galois group of an algebraic extension acts continuously on its discrete units. -/
+theorem continuousSMul_units_of_isIntegral [Algebra.IsIntegral K L] [TopologicalSpace Lˣ]
+    [DiscreteTopology Lˣ] : ContinuousSMul Gal(L/K) Lˣ :=
+  continuousSMul_iff_stabilizer_isOpen.mpr fun x ↦
+    x.stabilizer_isOpen_of_isIntegral (Algebra.IsIntegral.isIntegral _)
 
 /-- **`L` is a discrete `Gal(L/K)`-module for an algebraic extension `L/K`**: every element of `L`
 is integral over `K`, so its stabilizer is open for the Krull topology. -/

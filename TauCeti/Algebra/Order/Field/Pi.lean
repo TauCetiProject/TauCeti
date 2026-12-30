@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Basic.Finite.Defs
 import Mathlib.Algebra.Order.Field.Pi
+import Mathlib.Data.Fintype.Order
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 
@@ -19,12 +20,24 @@ hold for every small enough positive `ε` (`TauCeti.exists_pos_forall_mul_lt`). 
 perturbation step of genericity arguments: a strict inequality that holds at `ε = 0` survives a
 small perturbation. It follows from Mathlib's `Pi.exists_forall_pos_add_lt`.
 
-`TauCeti.exists_pos_forall_pos_add_mul` also allows initial zeros with positive slope.
+`TauCeti.exists_pos_forall_pos_add_mul` also allows initial zeros with positive slope. Over any
+linear order with a zero and no greatest element, `TauCeti.exists_pos_forall_of_forall_exists_pos`
+combines finitely many conditions, each of which holds for all small positive `ε`.
 -/
 
 public section
 
 namespace TauCeti
+
+/-- If each of finitely many conditions holds for all small positive `ε`, then all of them hold
+together for all small positive `ε`. -/
+theorem exists_pos_forall_of_forall_exists_pos {α ι : Type*} [LinearOrder α] [Zero α]
+    [NoMaxOrder α] [Finite ι] {p : ι → α → Prop}
+    (h : ∀ i, ∃ δ : α, 0 < δ ∧ ∀ ε, 0 < ε → ε < δ → p i ε) :
+    ∃ δ : α, 0 < δ ∧ ∀ ε, 0 < ε → ε < δ → ∀ i, p i ε := by
+  choose d hd h using h
+  obtain ⟨⟨δ, hδ⟩, hle⟩ := Finite.exists_ge fun i => (⟨d i, hd i⟩ : Set.Ioi (0 : α))
+  exact ⟨δ, hδ, fun ε hε hεδ i => h i ε hε (hεδ.trans_le (hle i))⟩
 
 variable {𝕜 ι : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [Finite ι]
 

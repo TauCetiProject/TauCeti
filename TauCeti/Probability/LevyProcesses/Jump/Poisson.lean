@@ -10,6 +10,7 @@ public import TauCeti.Probability.LevyProcesses.Jump.Measure
 public import TauCeti.Probability.LevyProcesses.SmallTime
 public import TauCeti.Probability.PointProcess.Poisson.Basic
 import TauCeti.MeasureTheory.Integral.Cadlag
+import TauCeti.Probability.IdentDistrib.Basic
 import TauCeti.Probability.Independence.Process.HasIndepIncrements
 import TauCeti.Probability.Independence.Process.Windows
 import TauCeti.Probability.LevyProcesses.CadlagLaw
@@ -37,7 +38,9 @@ finite if `X` almost surely has finitely many jumps up to some time `t > 0`
 
 So `ν` charges exactly the sets of jump sizes which the jumps hit: if the paths of a Lévy process
 are almost surely càdlàg and `B` is a measurable set with `0 ∉ B`, then almost surely no jump lies
-in `B` if and only if `ν B = 0` (`TauCeti.IsLevyProcess.ae_forall_sub_leftLim_notMem_iff`).
+in `B` if and only if `ν B = 0` (`TauCeti.IsLevyProcess.ae_forall_sub_leftLim_notMem_iff`). More
+precisely, the probability that no jump up to time `t` lies in `B` is `exp (-t ν B)`
+(`TauCeti.IsLevyProcess.measure_forall_sub_leftLim_notMem_eq_expNeg`).
 
 The proof of the Poisson property compares `N` with a Poisson random measure `M` of intensity
 `ds ⊗ ν`.
@@ -220,12 +223,10 @@ private lemma IsLevyProcess.identDistrib_levyJumpMeasure_real (hX : IsLevyProces
       (fun ω i ↦ (M ω).real (Ioc a b ×ˢ B i)) P Q :=
     (IdentDistrib.mk ((hv a b).comp hN).aemeasurable ((hv a b).comp hM.measurable).aemeasurable
       (hX.map_levyJumpMeasure_Ioc_prod hc hT hM hB hB0 hab)).comp hr
-  refine ((IdentDistrib.of_ae_eq ?_ (ae_of_all _ fun ω ↦ ?_)).trans hid).trans
-    (IdentDistrib.of_ae_eq hid.aemeasurable_snd ?_)
-  · exact ((hr.comp ((hv 0 b).comp hN)).sub (hr.comp ((hv 0 a).comp hN))).aemeasurable
+  refine hid.congr (ae_of_all _ fun ω ↦ ?_) ?_
   · funext i
-    exact measureReal_Ioc_prod_sub_measureReal_Ioc_prod (hB i) hab
-      (levyJumpMeasure_Ioc_prod_lt_top X ω (hB i) (hB0 i) 0 b)
+    exact (measureReal_Ioc_prod_sub_measureReal_Ioc_prod (hB i) hab
+      (levyJumpMeasure_Ioc_prod_lt_top X ω (hB i) (hB0 i) 0 b)).symm
   · filter_upwards [ae_all_iff.2 fun i ↦ hM.ae_lt_top (measurableSet_Ioc.prod (hB i))
       (A := Ioc 0 b ×ˢ B i) (by
         rw [Measure.nnvolume_prod_Ioc]
@@ -277,6 +278,24 @@ theorem IsLevyProcess.levyMeasure_univ_lt_top_of_ae_levyJumpMeasure_lt_top (hX :
     (by simp [Measure.prod_prod, top_le_iff.1 hinf, ht.ne'])
   obtain ⟨ω, hω, hXω, htopω⟩ := (h.and (hXN.and htop)).exists
   exact hω.ne (hXω ▸ htopω)
+
+/-- **The probability of no jump in a set.** Let `X` be a Lévy process and `T` the Lévy–Khintchine
+triplet of the law of `X 1`, with Lévy measure `ν`. For a measurable set `B` with `0 ∉ B`, no jump
+`X s - X (s-)`, `s ≤ t`, lies in `B` with probability `exp (-t ν B)`. If `ν B = ∞`, this is `0` for
+`t > 0` and `1` for `t = 0`. -/
+theorem IsLevyProcess.measure_forall_sub_leftLim_notMem_eq_expNeg (hX : IsLevyProcess X P)
+    (hT : HasLevyTriplet (P.map (X 1)) T) {B : Set ℝ} (hB : MeasurableSet B) (h0 : 0 ∉ B)
+    (t : ℝ≥0) :
+    P {ω | ∀ s ≤ t, X s ω - leftLim (X · ω) s ∉ B} = ENNReal.expNeg (t * T.levyMeasure B) := by
+  obtain ⟨N, hN, hXN⟩ := hX.exists_isPoissonRandomMeasure_ae_eq_levyJumpMeasure hT
+  have hS : MeasurableSet (Iic t ×ˢ B) := measurableSet_Iic.prod hB
+  calc P {ω | ∀ s ≤ t, X s ω - leftLim (X · ω) s ∉ B}
+      = P {ω | N ω (Iic t ×ˢ B) = 0} := by
+        refine measure_congr (eventuallyEqSet_iff.2 ?_)
+        filter_upwards [hX.ae_isCadlag, hXN] with ω hc hω
+        simp [← hω, hc.levyJumpMeasure_apply_eq_zero_iff hS (by simp [h0])]
+    _ = ENNReal.expNeg (t * T.levyMeasure B) := by
+        rw [hN.measure_apply_eq_zero_eq_expNeg hS, Measure.prod_prod, nnvolume_Iic]
 
 /-- **The Lévy measure charges exactly the sets which the jumps hit.** Let `X` be a Lévy process and
 `T` the Lévy–Khintchine triplet of the law of `X 1`, with Lévy measure `ν`. For a measurable set `B`

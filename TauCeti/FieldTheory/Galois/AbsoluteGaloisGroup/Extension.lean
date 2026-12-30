@@ -37,6 +37,7 @@ cohomological operations along `L/K` are indexed by.
 ## Main definitions
 
 * `TauCeti.separableClosureRingEquiv K L σ`: a chosen ring isomorphism `Lˢ ≃+* Kˢ` extending `σ`.
+* `TauCeti.algebraicClosureRingEquiv K L σ` extends this identification to algebraic closures.
 * `TauCeti.absoluteGaloisGroupEquivFixingSubgroup K L σ`: the isomorphism of topological groups
   `G_L ≃ₜ* σ.fieldRange.fixingSubgroup` obtained by transport along that identification.
 * `IntermediateField.absoluteGaloisGroupEquivFixingSubgroup`: for a separable
@@ -126,6 +127,71 @@ theorem separableClosureRingEquiv_symm_algebraMap_base (c : K) :
     (separableClosureRingEquiv K L σ).symm (algebraMap K (SeparableClosure K) c) =
       algebraMap K (SeparableClosure L) c := by
   rw [← separableClosureRingEquiv_algebraMap_base K L σ c, RingEquiv.symm_apply_apply]
+
+/-! ### Extension to algebraic closures -/
+
+section AlgebraicClosure
+
+-- Over its separable closure a field's algebraic closure is still algebraically closed
+-- and the extension is algebraic.
+local instance (F : Type*) [Field F] :
+    IsAlgClosure (SeparableClosure F) (AlgebraicClosure F) :=
+  ⟨inferInstance, inferInstance⟩
+
+/-- The identification of algebraic closures extending the chosen identification
+of separable closures for σ. -/
+def algebraicClosureRingEquiv : AlgebraicClosure L ≃+* AlgebraicClosure K :=
+  IsAlgClosure.equivOfEquiv _ _ (separableClosureRingEquiv K L σ)
+
+/-- Restriction to the separable closure recovers the original identification. -/
+@[simp]
+theorem algebraicClosureRingEquiv_coe (x : SeparableClosure L) :
+    algebraicClosureRingEquiv K L σ x = separableClosureRingEquiv K L σ x := by
+  rw [algebraicClosureRingEquiv, ← IntermediateField.algebraMap_apply _ x,
+    IsAlgClosure.equivOfEquiv_algebraMap, IntermediateField.algebraMap_apply]
+
+/-- The inverse identification also restricts to the separable closure. -/
+@[simp]
+theorem algebraicClosureRingEquiv_symm_coe (x : SeparableClosure K) :
+    (algebraicClosureRingEquiv K L σ).symm x = (separableClosureRingEquiv K L σ).symm x := by
+  rw [algebraicClosureRingEquiv, ← IntermediateField.algebraMap_apply _ x,
+    IsAlgClosure.equivOfEquiv_symm_algebraMap, IntermediateField.algebraMap_apply]
+
+/-- The identification extends the given embedding of L. -/
+@[simp]
+theorem algebraicClosureRingEquiv_algebraMap (x : L) :
+    algebraicClosureRingEquiv K L σ (algebraMap L (AlgebraicClosure L) x) = σ x := by
+  rw [IsScalarTower.algebraMap_apply L (SeparableClosure L) (AlgebraicClosure L),
+    IntermediateField.algebraMap_apply, algebraicClosureRingEquiv_coe,
+    separableClosureRingEquiv_algebraMap]
+
+/-- The identification of algebraic closures fixes the image of K. -/
+@[simp]
+theorem algebraicClosureRingEquiv_algebraMap_base (c : K) :
+    algebraicClosureRingEquiv K L σ (algebraMap K (AlgebraicClosure L) c) =
+      algebraMap K (AlgebraicClosure K) c := by
+  rw [IsScalarTower.algebraMap_apply K L (AlgebraicClosure L),
+    algebraicClosureRingEquiv_algebraMap, σ.commutes, IntermediateField.coe_algebraMap_apply]
+
+/-- The inverse identification fixes the image of K. -/
+@[simp]
+theorem algebraicClosureRingEquiv_symm_algebraMap_base (c : K) :
+    (algebraicClosureRingEquiv K L σ).symm (algebraMap K (AlgebraicClosure K) c) =
+      algebraMap K (AlgebraicClosure L) c := by
+  rw [← algebraicClosureRingEquiv_algebraMap_base K L σ c, RingEquiv.symm_apply_apply]
+
+/-- The extension is unique because the remaining field extension is purely inseparable. -/
+theorem algebraicClosureRingEquiv_unique (e : AlgebraicClosure L ≃+* AlgebraicClosure K)
+    (he : ∀ x : SeparableClosure L, e x = separableClosureRingEquiv K L σ x) :
+    e = algebraicClosureRingEquiv K L σ := by
+  have h : e.toRingHom = (algebraicClosureRingEquiv K L σ).toRingHom := by
+    refine IsPurelyInseparable.injective_comp_algebraMap (SeparableClosure L)
+      (AlgebraicClosure L) (AlgebraicClosure K) (RingHom.ext fun y ↦ ?_)
+    simpa only [RingHom.comp_apply, RingEquiv.coe_toRingHom, IntermediateField.algebraMap_apply,
+      algebraicClosureRingEquiv_coe] using he y
+  exact RingEquiv.ext fun x ↦ DFunLike.congr_fun h x
+
+end AlgebraicClosure
 
 /-! ### The isomorphism with the fixing subgroup of the image of `L` -/
 

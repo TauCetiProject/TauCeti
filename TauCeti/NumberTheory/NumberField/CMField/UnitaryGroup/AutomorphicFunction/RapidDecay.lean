@@ -37,12 +37,14 @@ automorphic functions (`mem_rapidDecayAutomorphicFunctionsOfLevel_bot_iff`).
   complex conjugation.
 * `TauCeti.FramedHermitianSpace.mul_mem_rapidDecayAutomorphicFunctionsOfLevel`: stability under
   products with automorphic functions of moderate growth and level `K`.
+* `TauCeti.FramedHermitianSpace.IsAutomorphicFunction.hasRapidDecay_of_isCompact_rationalPoints_mul_eq_univ`:
+  every automorphic function decays rapidly when `Γ_V` is cocompact in `G(s)`.
 
 ## Attribution
 
-Adapted from `New.Space.rapidFunctions` and `New.Space.star_mem_rapidFunctions` in
-`src/Lib/Adelic/AutomorphicForms/Basic.lean` and `New.Rows.rapidOfLevel`,
-`New.Rows.mem_rapidOfLevel_iff` and `New.Rows.star_mem_rapidOfLevel` in
+Adapted from `New.Space.rapidFunctions`, `New.Space.star_mem_rapidFunctions`, and
+`New.Space.isRapid_of_isCocompact` in `src/Lib/Adelic/AutomorphicForms/Basic.lean` and
+`New.Rows.rapidOfLevel`, `New.Rows.mem_rapidOfLevel_iff` and `New.Rows.star_mem_rapidOfLevel` in
 `src/Lib/Weil/DualPair/HolomorphicData.lean` of
 [leanprover-community/riemann-hypothesis](https://github.com/leanprover-community/riemann-hypothesis)
 at `bc0e48a9c6` (Apache 2.0), which descends from https://github.com/lsernau/grh-lean
@@ -56,6 +58,7 @@ public section
 noncomputable section
 
 open NumberField
+open scoped Pointwise
 
 namespace TauCeti.FramedHermitianSpace
 
@@ -76,6 +79,8 @@ def rapidDecayAutomorphicFunctionsOfLevel (K : Subgroup (finiteAdelicUnitaryGrou
   smul_mem' := fun c _ ⟨hF, hF', hFK⟩ ↦
     ⟨hF.map (continuous_const_smul c), hF'.const_smul c, fun k hk g ↦ by
       simp only [Pi.smul_apply, hFK k hk g]⟩
+
+section
 
 variable {V} {K : Subgroup (finiteAdelicUnitaryGroup E ι)} {F F' : adelicUnitaryGroup E s → ℂ}
 
@@ -120,5 +125,31 @@ theorem mul_mem_rapidDecayAutomorphicFunctionsOfLevel
   obtain ⟨hF, hF', hFK⟩ := hF
   exact ⟨hF.map₂ h_aut continuous_mul, hF'.mul h_mod, fun k hk g ↦ by
     simp only [Pi.mul_apply, hFK k hk g, hK k hk g]⟩
+
+end
+
+/-- **Automorphic functions decay rapidly when `Γ_V` is cocompact**: if `Γ_V * C = G(s)` for a
+compact set `C`, every continuous left `Γ_V`-invariant function `F` on `G(s)` has rapid decay. -/
+theorem IsAutomorphicFunction.hasRapidDecay_of_isCompact_rationalPoints_mul_eq_univ
+    {V : FramedHermitianSpace E s} {X : Type*} [SeminormedAddCommGroup X]
+    {F : adelicUnitaryGroup E s → X} (hF : V.IsAutomorphicFunction F)
+    {C : Set (adelicUnitaryGroup E s)} (hC : IsCompact C)
+    (hΓC : (V.rationalPoints : Set (adelicUnitaryGroup E s)) * C = Set.univ) :
+    V.HasRapidDecay F := by
+  refine V.hasRapidDecay_iff.2 fun B ↦ ?_
+  -- `F` and the height are left invariant under `Γ_V` and bounded on `C`.
+  obtain ⟨H, hH⟩ := V.exists_height_le_of_isCompact hC
+  obtain ⟨M, hM⟩ := hC.exists_bound_of_continuousOn hF.continuous.continuousOn
+  refine ⟨M * H ^ B, fun g ↦ ?_⟩
+  obtain ⟨_, hγ, c, hc, rfl⟩ := hΓC.ge (Set.mem_univ g)
+  beta_reduce
+  rw [hF.rationalPoint_mul hγ]
+  -- The height is invariant under the image of a rational matrix, so write `γ` as one.
+  rw [SetLike.mem_coe, rationalPoints_def] at hγ
+  obtain ⟨γ, rfl⟩ := hγ
+  rw [height_rationalEmbedding_mul]
+  have hc₀ := (V.height_pos c).le
+  exact mul_le_mul (hM c hc) (pow_le_pow_left₀ hc₀ (hH c hc) B) (pow_nonneg hc₀ B)
+    ((norm_nonneg _).trans (hM c hc))
 
 end TauCeti.FramedHermitianSpace

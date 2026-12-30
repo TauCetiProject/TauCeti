@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PicardGroup
+public import Mathlib.RingTheory.Ideal.Prod
 public import Mathlib.RingTheory.Idempotents
 public import TauCeti.LinearAlgebra.TensorProduct.Prod
 
@@ -28,6 +29,7 @@ locally determined over a finite clopen partition of `Spec R`.
 
 * `Module.Invertible.prod_of_bijective`: the product of an invertible `A`-module and an
   invertible `B`-module is an invertible `R`-module.
+* `Ideal.invertible_prod`: the ideal `I × J` of `A × B` is an invertible module if `I` and `J` are.
 * `CommRing.Pic.prodEquivOfBijective`: the isomorphism `Pic R ≃* Pic A × Pic B` given by
   extension of scalars, with `CommRing.Pic.prodEquivOfBijective_symm_mk` computing its inverse.
 * `CommRing.Pic.prodEquiv`: the isomorphism `Pic (A × B) ≃* Pic A × Pic B`, with inverse
@@ -86,6 +88,26 @@ theorem Module.Invertible.prod_of_bijective [Module.Invertible A P] [Module.Inve
     (Module.Invertible.linearEquiv B Q))
 
 end Bijective
+
+/-- The ideal `I × J` of `A × B` is an invertible module if `I` and `J` are. -/
+instance Ideal.invertible_prod {A B : Type*} [CommSemiring A] [CommSemiring B] (I : Ideal A)
+    (J : Ideal B) [Module.Invertible A I] [Module.Invertible B J] :
+    Module.Invertible (A × B) (I.prod J) := by
+  let _ : Algebra (A × B) A := (RingHom.fst A B).toAlgebra
+  let _ : Algebra (A × B) B := (RingHom.snd A B).toAlgebra
+  -- For these algebra structures `R → A × B` is the identity of `A × B`.
+  have := Module.Invertible.prod_of_bijective (R := A × B) (A := A) (B := B)
+    Function.bijective_id I J
+  let e : (I × J) ≃ₗ[A × B] I.prod J :=
+    { toFun x := ⟨(x.1, x.2), x.1.property, x.2.property⟩
+      invFun x := (⟨x.val.1, x.property.1⟩, ⟨x.val.2, x.property.2⟩)
+      map_add' _ _ := rfl
+      -- `r : A × B` acts on `I` by `r.1` and on `J` by `r.2`, by definition of `RingHom.toAlgebra`,
+      -- so `r • (x, y)` unfolds to `(r.1 * x, r.2 * y)`, the product in `A × B`.
+      map_smul' _ _ := rfl
+      left_inv _ := rfl
+      right_inv _ := rfl }
+  exact .congr e
 
 namespace CommRing.Pic
 

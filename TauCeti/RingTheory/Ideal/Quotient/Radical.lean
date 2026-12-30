@@ -33,23 +33,42 @@ The descent step is Mathlib's `Module.finite_of_surjective_of_ker_le_nilradical`
 
 public section
 
+/-- Every map into a reduced semiring factors uniquely through a surjection with nil kernel. -/
+theorem RingHom.comp_left_bijective_of_surjective_of_ker_le_nilradical
+    {R S T : Type*} [CommRing R] [Semiring S] [Semiring T] [IsReduced T] {f : R →+* S}
+    (hs : Function.Surjective f) (hker : RingHom.ker f ≤ nilradical R) :
+    Function.Bijective (fun l : S →+* T ↦ l.comp f) := by
+  refine ⟨fun _ _ h ↦ (RingHom.cancel_right hs).mp h, fun g ↦ ?_⟩
+  -- Adapted from RingHom.IsArcCover.of_surjective_of_ker_le_nilradical.
+  let l := Ideal.Quotient.lift (RingHom.ker f) g fun _ ha ↦
+    ((mem_nilradical.mp (hker ha)).map g).eq_zero
+  refine ⟨l.comp (f.quotientKerEquivOfSurjective hs).symm.toRingHom, ?_⟩
+  simp only [RingHom.comp_assoc, RingHom.quotientKerEquivOfSurjective_symm_comp hs, l,
+    Ideal.Quotient.lift_comp_mk]
+
 namespace Ideal
 
 variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+
+/-- The kernel of the projection from a quotient to its reduction is its nilradical. -/
+theorem Quotient.factor_ker_radical (I : Ideal A) :
+    RingHom.ker (Quotient.factor I.le_radical) = nilradical (A ⧸ I) := by
+  rw [Quotient.factor_ker, map_radical_of_surjective Quotient.mk_surjective mk_ker.le,
+    map_quotient_self, nilradical, Submodule.zero_eq_bot]
 
 /-- **The universal reduced quotient of `A ⧸ I`.** Every ring homomorphism from `A ⧸ I` to a
 reduced ring factors uniquely through `A ⧸ √I`: precomposition with the projection
 `A ⧸ I → A ⧸ √I` is a bijection. -/
 theorem Quotient.bijective_comp_factor_radical (I : Ideal A) (T : Type*) [Semiring T]
     [IsReduced T] :
-    Function.Bijective fun g : A ⧸ I.radical →+* T ↦ g.comp (Quotient.factor I.le_radical) := by
-  refine ⟨fun g₁ g₂ h ↦ (RingHom.cancel_right (Quotient.factor_surjective I.le_radical)).mp h,
-    fun f ↦ ⟨Quotient.lift _ (f.comp (Quotient.mk I)) fun a ⟨n, hn⟩ ↦ ?_, ?_⟩⟩
-  · -- `f [a]` is nilpotent, since `a ^ n ∈ I`
-    refine IsNilpotent.eq_zero ⟨n, ?_⟩
-    rw [RingHom.comp_apply, ← map_pow, ← map_pow, Quotient.eq_zero_iff_mem.mpr hn, map_zero]
-  · refine Quotient.ringHom_ext (RingHom.ext fun a ↦ ?_)
-    simp
+    Function.Bijective fun g : A ⧸ I.radical →+* T ↦ g.comp (Quotient.factor I.le_radical) :=
+  RingHom.comp_left_bijective_of_surjective_of_ker_le_nilradical
+    (Quotient.factor_surjective I.le_radical) (Quotient.factor_ker_radical I).le
+
+/-- Maps to a reduced semiring factor uniquely through the reduction. -/
+theorem Quotient.comp_left_bijective_mk_nilradical {T : Type*} [Semiring T] [IsReduced T] :
+    Function.Bijective (fun l : A ⧸ nilradical A →+* T ↦ l.comp (Quotient.mk (nilradical A))) :=
+  RingHom.comp_left_bijective_of_surjective_of_ker_le_nilradical Quotient.mk_surjective mk_ker.le
 
 /-- Finiteness of the quotient by the radical descends to the original quotient when the
 nilradical of the original quotient is finitely generated. That hypothesis holds in particular
@@ -57,12 +76,9 @@ when `I.radical` is finitely generated, since its image in `A ⧸ I` is the nilr
 `A ⧸ I` is noetherian. -/
 theorem moduleFinite_quotient_of_radical (I : Ideal A) (hI : (nilradical (A ⧸ I)).FG)
     [Module.Finite R (A ⧸ I.radical)] : Module.Finite R (A ⧸ I) := by
-  have hrad : I.radical.map (Quotient.mk I) = nilradical (A ⧸ I) := by
-    rw [map_radical_of_surjective Quotient.mk_surjective mk_ker.le, map_quotient_self, nilradical,
-      Submodule.zero_eq_bot]
   have hker : RingHom.ker (Quotient.factorₐ R I.le_radical : A ⧸ I →+* A ⧸ I.radical) =
       nilradical (A ⧸ I) := by
-    rw [Quotient.coe_factorₐ, Quotient.factor_ker, hrad]
+    rw [Quotient.coe_factorₐ, Quotient.factor_ker_radical]
   exact Module.finite_of_surjective_of_ker_le_nilradical _
     (Quotient.factor_surjective I.le_radical) hker.le (hker ▸ hI)
 

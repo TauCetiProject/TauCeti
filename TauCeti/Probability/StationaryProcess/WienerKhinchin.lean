@@ -28,7 +28,8 @@ frequencies `ξ`, and the **Wiener–Khinchin theorem** says that it converges t
   (`TauCeti.IsInnerStationary.tendsto_integral_mul_periodogram` for test functions,
   `TauCeti.IsInnerStationary.tendsto_withDensity_periodogram` in the space of finite measures).
   Atoms of `μ` are allowed, so pointwise convergence cannot be expected here: at an atom the
-  periodogram grows like `T`.
+  periodogram grows like `T`. Completeness of `E` is needed
+  (`TauCeti.IsInnerStationary.not_forall_tendsto_integral_mul_periodogram`).
 * If `C` is integrable, `μ` has the density `𝓕 C`, which is real, nonnegative and integrable
   (`TauCeti.IsInnerStationary.spectralMeasure_eq_withDensity_fourier`), and the periodogram
   converges to `𝓕 C ξ` at every frequency `ξ` (`TauCeti.IsInnerStationary.tendsto_periodogram`).
@@ -201,6 +202,22 @@ theorem tendsto_periodogram (hX : IsInnerStationary ℂ X) (hc : ContinuousAt X 
   filter_upwards [eventually_gt_atTop 0] with T hT using (hX.periodogram_eq_fourier hc hT ξ).symm
 
 end Periodogram
+
+/-- Completeness cannot be dropped from
+`TauCeti.IsInnerStationary.tendsto_integral_mul_periodogram`: in an incomplete space the periodogram
+of a stationary family, continuous at `0` and not zero, does not converge weakly to the spectral
+measure, because the integrals defining it are `0` by convention. -/
+theorem not_forall_tendsto_integral_mul_periodogram {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℂ E] {X : ℝ → E} (hX : IsInnerStationary ℂ X) (hc : ContinuousAt X 0)
+    (hE : ¬CompleteSpace E) (h0 : X 0 ≠ 0) :
+    ¬∀ g : ℝ →ᵇ ℝ, Tendsto (fun T ↦ ∫ ξ, g ξ * periodogram X T ξ) atTop
+      (𝓝 (∫ ξ, g ξ ∂spectralMeasure X)) := by
+  intro h
+  have h1 := h 1
+  simp only [periodogram_eq_zero_of_not_completeSpace hE, mul_zero, integral_zero,
+    tendsto_const_nhds_iff, FunLike.coe_one, Pi.one_apply, integral_const,
+    smul_eq_mul, mul_one, hX.spectralMeasure_real_univ hc] at h1
+  exact h0 (by simpa using h1.symm)
 
 end IsInnerStationary
 

@@ -51,7 +51,8 @@ occur in a tensor power of `V`, so the McKay graph is strongly connected and the
 * `FDRep.mcKayMatrix_ρ_eq_finrank_hom`: in `FDRep`, `Mᵢⱼ = dim Hom(Zⱼ, V ⊗ Zᵢ)`.
 * `Representation.mcKayMatrix_mulVec_characterDegree`: `M δ = (dim V) δ`, and
   `Representation.mcKayMatrix_map_natCast_mulVec_characterDegree` for the entries cast to a
-  semiring.
+  semiring; in characteristic zero also `δ M = (dim V) δ`
+  (`Representation.characterDegree_vecMul_mcKayMatrix`).
 * `Representation.natCast_mcKayMatrix_apply`: `Mᵢⱼ = |G|⁻¹ ∑_g χ_V(g) χᵢ(g) χⱼ(g⁻¹)` in `k`.
 * `Representation.mcKayMatrix_eq_of_character_eq`, `Representation.transpose_mcKayMatrix`,
   `Representation.isSymm_mcKayMatrix`: in characteristic zero `M` depends only on the character,
@@ -68,7 +69,9 @@ occur in a tensor power of `V`, so the McKay graph is strongly connected and the
   representation is strongly connected; `FDRep.reflTransGen_ne_and_mcKayMatrix_map_pos` drops
   its loops, with the entries cast to a linearly ordered ring.
 * `FDRep.finrank_smul_one_sub_mcKayMatrix_mulVec_eq_zero_iff`: for a faithful complex
-  representation, the kernel of `(dim V) • 1 - M` is the line spanned by `δ`.
+  representation, the kernel of `(dim V) • 1 - M` is the line spanned by `δ`, and
+  `FDRep.finrank_smul_one_sub_mcKayMatrix_mulVec_eq_zero_iff_mem_zmultiples` its integral form: the
+  integer vectors in the kernel are the integer multiples of `δ`.
 
 ## References
 
@@ -173,6 +176,14 @@ theorem isSymm_mcKayMatrix (h : ∀ g, ρ.character g⁻¹ = ρ.character g) :
     ρ.mcKayMatrix.IsSymm := by
   rw [IsSymm, transpose_mcKayMatrix]
   exact mcKayMatrix_eq_of_character_eq (funext fun g ↦ by rw [char_dual, h])
+
+/-- **The degree vector is a left eigenvector of the McKay matrix**: in characteristic zero,
+`δ M = (dim ρ) δ`, that is `∑ᵢ δᵢ Mᵢⱼ = (dim ρ) δⱼ`. The transpose of `M` is the McKay matrix of
+the dual of `ρ`, which has the same dimension. -/
+theorem characterDegree_vecMul_mcKayMatrix :
+    characterDegree k ᵥ* ρ.mcKayMatrix = finrank k V • characterDegree (G := G) k := by
+  rw [← mulVec_transpose, transpose_mcKayMatrix, mcKayMatrix_mulVec_characterDegree,
+    Subspace.dual_finrank_eq]
 
 /-- **Tensoring with `ρ` multiplies multiplicity vectors by the McKay matrix**: in characteristic
 zero, the multiplicity of `Zⱼ` in `ρ ⊗ σ` is `∑ₗ m_σ(l) Mₗⱼ`. -/
@@ -362,5 +373,41 @@ theorem finrank_smul_one_sub_mcKayMatrix_mulVec_eq_zero_iff {K : Type*} [Field K
     · rw [← neg_sub, neg_mulVec, hx, neg_zero]
   · rintro ⟨c, rfl⟩
     rw [mulVec_smul, hδ, smul_zero]
+
+/-- **The integral kernel of the McKay form**: for a faithful complex representation `V` of
+dimension `d`, an integer vector lies in the kernel of `d • 1 - M` exactly when it is an integer
+multiple of the degree vector `δ`. The coefficient is an integer because `δ` has entry `1` at the
+trivial representation. -/
+theorem finrank_smul_one_sub_mcKayMatrix_mulVec_eq_zero_iff_mem_zmultiples (V : FDRep ℂ G)
+    (hV : Function.Injective V.ρ) (x : Fin (Nat.card (ConjClasses G)) → ℤ) :
+    ((finrank ℂ V : ℤ) • (1 : Matrix _ _ ℤ) - (mcKayMatrix V.ρ).map (Nat.cast : ℕ → ℤ)) *ᵥ x = 0 ↔
+      x ∈ AddSubgroup.zmultiples fun i ↦ (characterDegree ℂ i : ℤ) := by
+  constructor
+  · intro hx
+    -- Over `ℚ` the vector is a rational multiple `q • δ` of the degree vector.
+    obtain ⟨q, hq⟩ := (finrank_smul_one_sub_mcKayMatrix_mulVec_eq_zero_iff (K := ℚ) V hV
+      fun i ↦ (x i : ℚ)).mp <| by
+      have hM : ((finrank ℂ V : ℤ) • (1 : Matrix _ _ ℤ) -
+          (mcKayMatrix V.ρ).map (Nat.cast : ℕ → ℤ)).map (Int.castRingHom ℚ) =
+          (finrank ℂ V : ℚ) • (1 : Matrix _ _ ℚ) - (mcKayMatrix V.ρ).map (Nat.cast : ℕ → ℚ) := by
+        ext i j
+        by_cases hij : i = j <;> simp [hij, Matrix.natCast_apply]
+      ext i
+      have h := (Int.castRingHom ℚ).map_mulVec ((finrank ℂ V : ℤ) • (1 : Matrix _ _ ℤ) -
+        (mcKayMatrix V.ρ).map (Nat.cast : ℕ → ℤ)) x i
+      rw [hx, hM] at h
+      simpa [Function.comp_def] using h.symm
+    -- At the trivial representation, of degree one, this reads `q = x i₀`.
+    obtain ⟨i₀, hi₀⟩ := exists_irreducibleCharacter_eq_one ℂ G
+    have hδ₀ := characterDegree_eq_one_of_irreducibleCharacter_eq_one hi₀
+    refine ⟨x i₀, funext fun i ↦ ?_⟩
+    have hi := congrFun hq i
+    have h₀ := congrFun hq i₀
+    simp only [Pi.smul_apply, smul_eq_mul, hδ₀, Nat.cast_one, mul_one] at hi h₀
+    have h : (x i₀ * characterDegree ℂ i : ℚ) = x i := by rw [hi, h₀]
+    simpa using (by exact_mod_cast h : x i₀ * (characterDegree ℂ i : ℤ) = x i)
+  · rintro ⟨n, rfl⟩
+    rw [mulVec_smul, sub_mulVec, smul_mulVec, one_mulVec,
+      mcKayMatrix_map_natCast_mulVec_characterDegree, sub_self, smul_zero]
 
 end FDRep

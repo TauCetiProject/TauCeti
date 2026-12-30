@@ -22,9 +22,11 @@ the sum of the generalized eigenspaces of `T` for its spectral values in `U`; it
 
 On a complex Banach space, if the frontier of `U` misses the spectrum of `T` and the Riesz
 idempotent of the part of the spectrum in `U` has finite rank, then its range is the cluster space
-(`ContinuousLinearMap.range_rieszIdempotent_spectrumClopensOf_eq_clusterSpace`). In this case the
-gap between the cluster spaces of `T` and of a nearby operator `S` is at most a constant times the
-norm of `T - S` on the cluster space of `T`
+(`ContinuousLinearMap.range_rieszIdempotent_spectrumClopensOf_eq_clusterSpace`). In the same way a
+finite-dimensional kernel is the cluster space of the complement of `U`
+(`ContinuousLinearMap.ker_rieszIdempotent_spectrumClopensOf_eq_clusterSpace_compl`). If the Riesz
+idempotent has finite rank, the gap between the cluster spaces of `T` and of a nearby operator `S`
+is at most a constant times the norm of `T - S` on the cluster space of `T`
 (`ContinuousLinearMap.exists_eventually_gap_clusterSpace_le`).
 
 ## References
@@ -52,6 +54,18 @@ theorem range_rieszIdempotent_spectrumClopensOf_eq_clusterSpace
     (rieszIdempotent T (spectrumClopensOf T U)).range = T.clusterSpace U := by
   rw [range_rieszIdempotent_eq_iSup_maxGenEigenspace, image_coe_spectrumClopensOf h,
     clusterSpace_def]
+
+/-- If the frontier of `U` misses the spectrum of `T` and the Riesz idempotent of the part of the
+spectrum in `U` has finite-dimensional kernel, then its kernel is the cluster space of the
+complement of `U`. -/
+theorem ker_rieszIdempotent_spectrumClopensOf_eq_clusterSpace_compl
+    (h : Disjoint (frontier U) (spectrum ℂ T))
+    [FiniteDimensional ℂ (rieszIdempotent T (spectrumClopensOf T U)).ker] :
+    (rieszIdempotent T (spectrumClopensOf T U)).ker = T.clusterSpace Uᶜ := by
+  have hk := ker_rieszIdempotent T (spectrumClopensOf T U)
+  rw [← spectrumClopensOf_compl h] at hk
+  have : FiniteDimensional ℂ (rieszIdempotent T (spectrumClopensOf T Uᶜ)).range := hk ▸ ‹_›
+  rw [hk, range_rieszIdempotent_spectrumClopensOf_eq_clusterSpace ((frontier_compl U).symm ▸ h)]
 
 /-- **The gap between cluster spaces.** Let the frontier of `U` miss the spectrum of a bounded
 operator `T` on a complex Banach space, and let the Riesz idempotent of the part of the spectrum in

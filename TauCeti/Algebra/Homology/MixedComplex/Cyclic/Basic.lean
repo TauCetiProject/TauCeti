@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.HomologicalComplexLimits
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
 public import TauCeti.Algebra.Homology.MixedComplex.Basic
 
@@ -53,6 +54,8 @@ complex `HomologicalComplex₂.total` is not used; the coproduct is formed direc
 * `TauCeti.MixedComplex.toCyclic_naturality`: the inclusion of the `u ^ 0`-column is natural.
 * `TauCeti.MixedComplex.isZero_cyclic_X`, `TauCeti.MixedComplex.isZero_cyclic_X_of_neg`: `CC(M)_n`
   vanishes when its columns do, in particular in negative degrees if `M` does.
+* `TauCeti.MixedComplex.preservesColimitsOfShape_comp_cyclicFunctor`: `CC` commutes with the
+  colimits of mixed complexes which are computed on the underlying `b`-complexes.
 
 ## References
 
@@ -249,6 +252,19 @@ lemma cyclicMap_comp (f : M ⟶ N) (g : N ⟶ P) :
   simp only [cyclicMap, comp_hom, HomologicalComplex.comp_f]
   exact (Limits.Sigma.map_comp_map _ _).symm
 
+@[simp]
+lemma cyclicMap_zero : cyclicMap (0 : M ⟶ N) = 0 := by
+  ext n : 1
+  refine M.cyclic_hom_ext fun i ↦ ?_
+  simp
+
+/-- `CC` takes sums of morphisms of mixed complexes to sums. -/
+@[simp]
+lemma cyclicMap_add (f g : M ⟶ N) : cyclicMap (f + g) = cyclicMap f + cyclicMap g := by
+  ext n : 1
+  refine M.cyclic_hom_ext fun i ↦ ?_
+  simp [Preadditive.add_comp, Preadditive.comp_add]
+
 /-- The inclusion of the `u ^ 0`-column is natural: `f ≫ I_N = I_M ≫ CC(f)`. -/
 @[reassoc]
 lemma toCyclic_naturality (f : M ⟶ N) : f.hom ≫ N.toCyclic = M.toCyclic ≫ cyclicMap f := by
@@ -319,6 +335,10 @@ noncomputable def cyclicFunctor : MixedComplex C ⥤ ChainComplex C ℤ where
   obj M := M.cyclic
   map f := cyclicMap f
 
+/-- `CC` is an additive functor. -/
+instance : (cyclicFunctor C).Additive where
+  map_add := cyclicMap_add _ _
+
 variable (C) in
 /-- The inclusion of the `u ^ 0`-column as a natural transformation from the forgetful functor to
 `CC`. -/
@@ -326,6 +346,38 @@ variable (C) in
 noncomputable def toCyclicNatTrans : forget C ⟶ cyclicFunctor C where
   app M := M.toCyclic
   naturality _ _ f := toCyclic_naturality f
+
+/-! ### Colimits -/
+
+/-- The cyclic complex commutes with the colimits which are computed on underlying `b`-complexes. -/
+lemma preservesColimitsOfShape_comp_cyclicFunctor {D J : Type*} [Category* D] [Category* J]
+    [HasColimitsOfShape J C] (G : D ⥤ MixedComplex C) [PreservesColimitsOfShape J (G ⋙ forget C)] :
+    PreservesColimitsOfShape J (G ⋙ cyclicFunctor C) :=
+  HomologicalComplex.preservesColimitsOfShape_of_eval _ fun n ↦ ⟨fun {K} ↦ ⟨fun {c} hc ↦ by
+    let hG (i : ℕ) : IsColimit
+        (((G ⋙ forget C) ⋙ HomologicalComplex.eval C _ (n - 2 * i)).mapCocone c) :=
+      isColimitOfPreserves _ hc
+    -- The components of a cocone on `CC(G)_n` on the columns form cocones on the columns of `G`.
+    let t (s : Cocone (K ⋙ (G ⋙ cyclicFunctor C) ⋙ HomologicalComplex.eval C _ n)) (i : ℕ) :
+        Cocone (K ⋙ (G ⋙ forget C) ⋙ HomologicalComplex.eval C _ (n - 2 * i)) :=
+      { pt := s.pt
+        ι :=
+          { app j := (G.obj (K.obj j)).cyclicι n i ≫ s.ι.app j
+            naturality j j' φ :=
+              (cyclicι_cyclicMap_f_assoc _ n i _).symm.trans <|
+                ((G.obj (K.obj j)).cyclicι n i ≫= s.w φ).trans (Category.comp_id _).symm } }
+    -- The maps of the functors composed here are the components of `cyclicMap` by definition, so
+    -- the lemmas on `cyclicι` apply to them directly.
+    exact ⟨
+      { desc s := (G.obj c.pt).cyclicDesc n fun i ↦ (hG i).desc (t s i)
+        fac s j := (G.obj (K.obj j)).cyclic_hom_ext fun i ↦
+          (cyclicι_cyclicMap_f_assoc _ n i _).trans <|
+            ((G.map (c.ι.app j)).hom.f _ ≫= (G.obj c.pt).cyclicι_cyclicDesc n _ i).trans
+              ((hG i).fac (t s i) j)
+        uniq s m hm := (G.obj c.pt).cyclic_hom_ext fun i ↦
+          .trans ((hG i).uniq (t s i) _ fun j ↦ (cyclicι_cyclicMap_f_assoc _ n i _).symm.trans
+            ((G.obj (K.obj j)).cyclicι n i ≫= hm j))
+              ((G.obj c.pt).cyclicι_cyclicDesc n (fun i ↦ (hG i).desc (t s i)) i).symm }⟩⟩⟩
 
 end MixedComplex
 

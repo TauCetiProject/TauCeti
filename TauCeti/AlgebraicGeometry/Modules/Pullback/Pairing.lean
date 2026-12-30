@@ -8,15 +8,25 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.Pushforward.BaseChange
 
 /-!
-# Pairings from evaluation of sections
+# Pullback of pairings and pairings from evaluation of sections
 
 Let `f : X ⟶ Y` be a morphism of schemes. Given `t : E ⟶ f_* Q` and `μ : Q ⊗ A ⟶ L`, we form
 a pairing `f^* E ⊗ A ⟶ L` by applying the adjunct of `t` to the first factor and then multiplying
 by `μ`. When `t = 𝟙 (f_* Q)`, the counit `f^* f_* Q ⟶ Q` evaluates the first factor before
 multiplication by `μ`.
 
+For a pairing on `Y` we also pull back both factors and the target.
+The pullback construction and its composition law are adapted from Richard Eager's
+unpublished Lean formalization of Grassmannians.
+
 ## Main declarations
 
+* `AlgebraicGeometry.Scheme.Hom.pullbackPairing`: pullback of a pairing on `Y`.
+* `AlgebraicGeometry.Scheme.Hom.pullbackPairing_comp_map`,
+  `AlgebraicGeometry.Scheme.Hom.whiskerLeft_map_comp_pullbackPairing` and
+  `AlgebraicGeometry.Scheme.Hom.map_whiskerRight_comp_pullbackPairing`: naturality of the
+  pulled-back pairing in the target, the second factor and the first factor.
+* `AlgebraicGeometry.Scheme.Hom.pullbackPairing_comp_hom`: compatibility with composition.
 * `AlgebraicGeometry.Scheme.Hom.evaluationPairing`: the pairing `f^* E ⊗ A ⟶ L` of `t` and `μ`.
 * `AlgebraicGeometry.Scheme.Hom.evaluationPairing_comp`: precomposition of `t` with a morphism of
   `E`.
@@ -37,6 +47,57 @@ universe u
 namespace AlgebraicGeometry.Scheme.Hom
 
 open Scheme.Modules
+
+section
+
+variable {X Y Z : Scheme.{u}} (g : Y ⟶ X) {M M' N N' K K' : X.Modules}
+
+/-- The pullback of a pairing `M ⊗ N ⟶ K` along a morphism of schemes. -/
+def pullbackPairing (φ : M ⊗ N ⟶ K) :
+    (pullback g).obj M ⊗ (pullback g).obj N ⟶ (pullback g).obj K :=
+  Functor.LaxMonoidal.μ (pullback g) M N ≫ (pullback g).map φ
+
+/-- The pulled-back pairing uses the tensor comparison of pullback. -/
+lemma pullbackPairing_def (φ : M ⊗ N ⟶ K) :
+    g.pullbackPairing φ = Functor.LaxMonoidal.μ (pullback g) M N ≫ (pullback g).map φ :=
+  (rfl)
+
+/-- `pullbackPairing` is natural in the target of the pairing. -/
+@[reassoc]
+lemma pullbackPairing_comp_map (φ : M ⊗ N ⟶ K) (k : K ⟶ K') :
+    g.pullbackPairing φ ≫ (pullback g).map k = g.pullbackPairing (φ ≫ k) := by
+  rw [pullbackPairing_def, pullbackPairing_def, Functor.map_comp, Category.assoc]
+
+/-- `pullbackPairing` is natural in the second factor of the pairing. -/
+@[reassoc]
+lemma whiskerLeft_map_comp_pullbackPairing (φ : M ⊗ N ⟶ K) (n : N' ⟶ N) :
+    (pullback g).obj M ◁ (pullback g).map n ≫ g.pullbackPairing φ =
+      g.pullbackPairing (M ◁ n ≫ φ) := by
+  rw [pullbackPairing_def, pullbackPairing_def, Functor.map_comp,
+    Functor.LaxMonoidal.μ_natural_right_assoc]
+
+/-- `pullbackPairing` is natural in the first factor of the pairing. -/
+@[reassoc]
+lemma map_whiskerRight_comp_pullbackPairing (φ : M ⊗ N ⟶ K) (m : M' ⟶ M) :
+    (pullback g).map m ▷ (pullback g).obj N ≫ g.pullbackPairing φ =
+      g.pullbackPairing (m ▷ N ≫ φ) := by
+  rw [pullbackPairing_def, pullbackPairing_def, Functor.map_comp,
+    Functor.LaxMonoidal.μ_natural_left_assoc]
+
+/-- Pulling back a pairing twice agrees with pullback along the composite. -/
+@[reassoc]
+lemma pullbackPairing_comp_hom (k : Z ⟶ Y) (φ : M ⊗ N ⟶ K) :
+    k.pullbackPairing (g.pullbackPairing φ) ≫ (pullbackComp k g).hom.app K =
+      ((pullbackComp k g).hom.app M ⊗ₘ (pullbackComp k g).hom.app N) ≫
+        (k ≫ g).pullbackPairing φ := by
+  have h := NatTrans.IsMonoidal.tensor (τ := (pullbackComp k g).hom) M N
+  have hn := (pullbackComp k g).hom.naturality φ
+  dsimp only [Functor.comp_map] at hn
+  simp only [pullbackPairing_def]
+  rw [← reassoc_of% h, Functor.LaxMonoidal.comp_μ, Functor.map_comp, ← hn]
+  simp only [Category.assoc]
+
+end
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y) {E : Y.Modules} {Q A L : X.Modules}
 

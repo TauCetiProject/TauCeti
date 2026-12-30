@@ -52,6 +52,8 @@ structure `𝔰_z(x)` of Ozsváth and Szabó
   fields can be computed with any balls which contain these trajectories.
 * `TauCeti.IsAdaptedPseudoGradient.IsHeegaardGenerator.spinCIsoClass_eq_iff`: two generators have
   the same `Spinᶜ` structure exactly when their vector fields are homologous.
+* `TauCeti.IsAdaptedPseudoGradient.IsHeegaardGenerator.spinCIsoClass_eq_of_isPreconnected`: the
+  `Spinᶜ` structure does not change when the basepoint moves off the attaching circles.
 
 ## References
 
@@ -187,6 +189,23 @@ theorem index_eq_three (hz : hX.IsHeegaardBasepoint c z) (hc : IsHeegaardLevel �
   have h₃ : manifoldMorseIndex 𝓘(ℝ, E) f q ≤ 3 := hd ▸ manifoldMorseIndex_le_finrank
   omega
 
+/-- The trajectory of a basepoint runs to every critical point of index zero; there is only one. -/
+theorem mem_stableSet (hz : hX.IsHeegaardBasepoint c z) (hc : IsHeegaardLevel 𝓘(ℝ, E) f c) {p : M}
+    (hp : p ∈ criticalPoints 𝓘(ℝ, E) f) (hi : manifoldMorseIndex 𝓘(ℝ, E) f p = 0) :
+    z ∈ hX.flow.stableSet p := by
+  obtain ⟨p', -, hzp'⟩ := hX.exists_mem_stableSet z
+  exact hc.existsUnique_index_eq_zero.unique ⟨hp, hi⟩
+    ⟨hX.mem_criticalPoints_of_mem_stableSet hzp', hz.index_eq_zero hc hzp'⟩ ▸ hzp'
+
+/-- The trajectory of a basepoint runs from every critical point of index three; there is only
+one. -/
+theorem mem_unstableSet (hz : hX.IsHeegaardBasepoint c z) (hc : IsHeegaardLevel 𝓘(ℝ, E) f c)
+    (hd : finrank ℝ E = 3) {q : M} (hq : q ∈ criticalPoints 𝓘(ℝ, E) f)
+    (hi : manifoldMorseIndex 𝓘(ℝ, E) f q = 3) : z ∈ hX.flow.unstableSet q := by
+  obtain ⟨q', -, hzq'⟩ := hX.exists_mem_unstableSet z
+  exact hc.existsUnique_index_eq_three.unique ⟨hq, hi⟩
+    ⟨hX.mem_criticalPoints_of_mem_unstableSet hzq', hz.index_eq_three hc hd hzq'⟩ ▸ hzq'
+
 end IsHeegaardBasepoint
 
 namespace IsHeegaardGenerator
@@ -219,10 +238,7 @@ theorem isCriticalPairing (hx : hX.IsHeegaardGenerator c x) (hz : hX.IsHeegaardB
     obtain hi | hi | hi | hi : manifoldMorseIndex 𝓘(ℝ, E) f p = 0 ∨
         manifoldMorseIndex 𝓘(ℝ, E) f p = 1 ∨ manifoldMorseIndex 𝓘(ℝ, E) f p = 2 ∨
         manifoldMorseIndex 𝓘(ℝ, E) f p = 3 := by omega
-    · obtain ⟨p', -, hzp'⟩ := hX.exists_mem_stableSet z
-      have := hc.existsUnique_index_eq_zero.unique ⟨hp, hi⟩
-        ⟨hX.mem_criticalPoints_of_mem_stableSet hzp', hz.index_eq_zero hc hzp'⟩
-      exact hzx hi (by decide) (.inr (this ▸ hzp'))
+    · exact hzx hi (by decide) (.inr (hz.mem_stableSet hc hp hi))
     · obtain ⟨y, ⟨hy, hyp⟩, huniq⟩ := hx.existsUnique_mem_stableSet p hp hi
       refine ⟨⟨y, mem_insert_of_mem _ hy⟩, .inr hyp, ?_⟩
       rintro ⟨y', rfl | hy'⟩ (h | h)
@@ -237,10 +253,7 @@ theorem isCriticalPairing (hx : hX.IsHeegaardGenerator c x) (hz : hX.IsHeegaardB
       · exact absurd (hi.symm.trans (hz.index_eq_zero hc h)) (by decide)
       · exact Subtype.ext (huniq y' ⟨hy', h⟩)
       · exact absurd (hi.symm.trans (hx.index_eq_one hy' h)) (by decide)
-    · obtain ⟨p', -, hzp'⟩ := hX.exists_mem_unstableSet z
-      have := hc.existsUnique_index_eq_three.unique ⟨hp, hi⟩
-        ⟨hX.mem_criticalPoints_of_mem_unstableSet hzp', hz.index_eq_three hc hd hzp'⟩
-      exact hzx hi (by decide) (.inl (this ▸ hzp'))
+    · exact hzx hi (by decide) (.inl (hz.mem_unstableSet hc hd hp hi))
 
 end IsHeegaardGenerator
 
@@ -296,6 +309,59 @@ theorem vectorFieldClass_eq (hx : hX.IsHeegaardGenerator c x) (hz : hX.IsHeegaar
   · exact hBz
   · exact hBx y hy
 
+/-- **The class of vector fields of a generator does not change when the basepoint moves off the
+attaching circles.** If `z` and `z'` lie in a preconnected set of basepoints, such as a path in the
+level surface which does not meet the attaching circles, then `x` has the same class of vector
+fields for both. -/
+theorem vectorFieldClass_eq_of_isPreconnected (hx : hX.IsHeegaardGenerator c x)
+    (hz : hX.IsHeegaardBasepoint c z) (hz' : hX.IsHeegaardBasepoint c z')
+    (hc : IsHeegaardLevel 𝓘(ℝ, E) f c) (hf : IsMorse 𝓘(ℝ, E) f) (hd : finrank ℝ E = 3)
+    {A : Set M} (hA : IsPreconnected A) (hAc : ∀ w ∈ A, hX.IsHeegaardBasepoint c w)
+    (hzA : z ∈ A) (hzA' : z' ∈ A) :
+    hx.vectorFieldClass hz hc hf hd = hx.vectorFieldClass hz' hc hf hd := by
+  classical
+  obtain ⟨p, ⟨hp, hpi⟩, -⟩ := hc.existsUnique_index_eq_three
+  obtain ⟨q, ⟨hq, hqi⟩, -⟩ := hc.existsUnique_index_eq_zero
+  have h := hx.isCriticalPairing hz hc hd
+  -- Replace `z` by `z'` in the pairing, moving the trajectory of `z` through `A`.
+  let w₀ : ↥(insert z x) := ⟨z, mem_insert z x⟩
+  let S : ↥(insert z x) → Set M := Function.update (fun w ↦ {(w : M)}) w₀ A
+  let y : ↥(insert z x) → M := Function.update (↑) w₀ z'
+  have hends (w : ↥(insert z x)) :
+      ∃ p q, S w ⊆ hX.flow.unstableSet p ∩ hX.flow.stableSet q := by
+    rcases eq_or_ne w w₀ with rfl | hw
+    · refine ⟨p, q, fun v hv ↦ ?_⟩
+      have hv := hAc v (by simpa [S] using hv)
+      exact ⟨hv.mem_unstableSet hc hd hp hpi, hv.mem_stableSet hc hq hqi⟩
+    · obtain ⟨p, -, hp⟩ := hX.exists_mem_unstableSet (w : M)
+      obtain ⟨q, -, hq⟩ := hX.exists_mem_stableSet (w : M)
+      have hSw : S w = {(w : M)} := Function.update_of_ne hw _ _
+      exact ⟨p, q, hSw ▸ singleton_subset_iff.2 ⟨hp, hq⟩⟩
+  have hS (w : ↥(insert z x)) : IsPreconnected (S w) := by
+    rcases eq_or_ne w w₀ with rfl | hw
+    · simpa [S] using hA
+    · simpa [S, hw] using isPreconnected_singleton
+  have hwS (w : ↥(insert z x)) : (w : M) ∈ S w := by
+    rcases eq_or_ne w w₀ with rfl | hw
+    · simpa [S] using hzA
+    · simp [S, hw]
+  have hyS (w : ↥(insert z x)) : y w ∈ S w := by
+    rcases eq_or_ne w w₀ with rfl | hw
+    · simpa [S, y] using hzA'
+    · simp [S, y, hw]
+  have h' : hX.IsCriticalPairing y := h.of_forall_exists_mem fun w ↦
+    let ⟨p, q, hpq⟩ := hends w
+    ⟨p, q, hpq (hwS w), hpq (hyS w)⟩
+  refine (h.vectorFieldClass_eq_of_isPreconnected h' hf hd hS hends hwS hyS).trans
+    ((hx.isCriticalPairing hz' hc hd).vectorFieldClass_congr h' hf hd
+      (iUnion_subset fun w ↦ ?_)).symm
+  have hyw : y w ∈ insert z' x := by
+    rcases eq_or_ne w w₀ with rfl | hw
+    · simp [y]
+    · simpa [y, hw] using mem_insert_of_mem z'
+        (w.property.resolve_left fun h ↦ hw (Subtype.ext h))
+  exact subset_iUnion_of_subset ⟨y w, hyw⟩ subset_rfl
+
 /-- **The `Spinᶜ` structure `𝔰_z(x)` of a Heegaard generator** (Ozsváth–Szabó): the isomorphism
 class of the `Spinᶜ` structure on an oriented closed Riemannian three-manifold given by the class of
 vector fields of the generator `x` and the basepoint `z`. -/
@@ -335,6 +401,18 @@ theorem spinCIsoClass_eq_iff (hx : hX.IsHeegaardGenerator c x) (hz : hX.IsHeegaa
   rw [spinCIsoClass_def, spinCIsoClass_def]
   exact (VectorFieldClass.toSpinCIsoClass_injective
     (E := fun y : M ↦ TangentSpace 𝓘(ℝ, E) y) 𝓘(ℝ, E) s o hd hd).eq_iff
+
+/-- **`𝔰_z(x)` only depends on the component of the basepoint.** If `z` and `z'` lie in a
+preconnected set of basepoints, such as a path in the level surface which does not meet the
+attaching circles, then `𝔰_z(x) = 𝔰_z'(x)`. -/
+theorem spinCIsoClass_eq_of_isPreconnected (hx : hX.IsHeegaardGenerator c x)
+    (hz : hX.IsHeegaardBasepoint c z) (hz' : hX.IsHeegaardBasepoint c z')
+    (hc : IsHeegaardLevel 𝓘(ℝ, E) f c) (hf : IsMorse 𝓘(ℝ, E) f) (hd : finrank ℝ E = 3)
+    {A : Set M} (hA : IsPreconnected A) (hAc : ∀ w ∈ A, hX.IsHeegaardBasepoint c w)
+    (hzA : z ∈ A) (hzA' : z' ∈ A) :
+    hx.spinCIsoClass s o hz hc hf hd = hx.spinCIsoClass s o hz' hc hf hd :=
+  (hx.spinCIsoClass_eq_iff s o hz hx hz' hc hf hd).2
+    (hx.vectorFieldClass_eq_of_isPreconnected hz hz' hc hf hd hA hAc hzA hzA')
 
 end IsHeegaardGenerator
 

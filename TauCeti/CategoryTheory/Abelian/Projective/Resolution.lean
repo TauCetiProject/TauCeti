@@ -20,7 +20,9 @@ abstractly from the projectivity of the terms. Often one has an explicit chain m
 `f : P.complex ⟶ Q.complex` instead, compatible with the augmentations. Such an `f` is itself a
 lift of the identity of `X`, so it is homotopic to Mathlib's comparison
 (`CategoryTheory.ProjectiveResolution.homotopyOfComm`) and is a homotopy equivalence
-(`CategoryTheory.ProjectiveResolution.homotopyEquivOfComm`).
+(`CategoryTheory.ProjectiveResolution.homotopyEquivOfComm`). The lift of a morphism of objects to
+projective resolutions is a morphism of resolutions
+(`CategoryTheory.ProjectiveResolution.liftHom`).
 
 `ChainComplex.toProjectiveResolution` packages an augmented projective chain complex `K`
 which is exact in positive degrees, with an epimorphic augmentation `ε : K.X 0 ⟶ X` exact at
@@ -199,6 +201,19 @@ theorem homotopyEquivOfComm_hom : (homotopyEquivOfComm P Q f hf).hom = f :=
 /-- The homotopy inverse is the lift of the identity from `Q` to `P`. -/
 @[simp]
 theorem homotopyEquivOfComm_inv : (homotopyEquivOfComm P Q f hf).inv = lift (𝟙 X) Q P :=
+  (rfl)
+
+/-- The lift of a morphism `f : X ⟶ Y` to projective resolutions, as a morphism of resolutions
+over `f`. -/
+def liftHom {Y : C} (f : X ⟶ Y) (P : ProjectiveResolution X) (Q : ProjectiveResolution Y) :
+    Hom P Q f where
+  hom := lift f P Q
+  hom_f_zero_comp_π_f_zero := by simp
+
+/-- The chain map underlying the lift of `f` as a morphism of resolutions is `lift f P Q`. -/
+@[simp]
+theorem liftHom_hom {Y : C} (f : X ⟶ Y) (P : ProjectiveResolution X) (Q : ProjectiveResolution Y) :
+    (liftHom f P Q).hom = lift f P Q :=
   (rfl)
 
 section Truncate

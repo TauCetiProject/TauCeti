@@ -18,7 +18,7 @@ import TauCeti.Algebra.Group.Subgroup.Pi
 import TauCeti.GroupTheory.DoubleCoset.Finite
 import TauCeti.GroupTheory.Index.Basic
 import TauCeti.GroupTheory.Index.Pi
-import TauCeti.GroupTheory.Index.Supremum
+import TauCeti.GroupTheory.Index.Sup.Basic
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.GaloisDescent
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Topology

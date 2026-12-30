@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RamifiedSourceForms
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.IntegralSourceForms
 public import TauCeti.NumberTheory.Height.FamilyOverPairs.Basic
+public import TauCeti.Algebra.Module.Lattice.ValuationRing
+public import TauCeti.Analysis.Normed.Ring.IntegralScalars
 
 /-!
 # The integral ramified source forms of an admissible datum
@@ -23,10 +25,18 @@ condition is `ℂ`-linear, so these forms form a `ℤ`-submodule of the source f
 as the source of the normalised Poincaré translates in the short-form argument; the integrality of
 their images and the spanning statement are separate results, not proved here.
 
+For a single embedding `j : ℂ → F` into an ultrametric normed field over `ℚ_[p]`, the ramified
+source forms that are integral at `j` form a full lattice in the ramified source forms over the
+valuation ring `𝒪 = {z | ‖j z‖ ≤ 1}`. This **ramified source lattice** is free and finitely
+generated, with rank equal to the complex dimension of the ramified source forms. Any `𝒪`-basis
+gives a complex basis via `Module.Basis.extendOfIsFullLattice`.
+
 ## Main definitions
 
 * `TauCeti.OneSidedBound.AdmissibleData.integralRamifiedSourceForms`: the `ℤ`-submodule of the
   ramified source forms that are integral at every pair.
+* `TauCeti.OneSidedBound.AdmissibleData.ramifiedSourceLattice`: the `𝒪`-submodule of the ramified
+  source forms that are integral at one embedding `j`.
 
 ## Main results
 
@@ -37,6 +47,10 @@ their images and the spanning statement are separate results, not proved here.
   the two consequences of membership.
 * `TauCeti.OneSidedBound.AdmissibleData.integralRamifiedSourceForms_le_ramifiedSourceForms`:
   they are contained in the ramified source forms.
+* `TauCeti.OneSidedBound.AdmissibleData.mem_ramifiedSourceLattice_iff`: a ramified source form is in
+  the ramified source lattice exactly when it is integral at `j`.
+* `TauCeti.OneSidedBound.AdmissibleData.finrank_ramifiedSourceLattice`: the rank of the ramified
+  source lattice is the complex dimension of the ramified source forms.
 
 ## Provenance
 
@@ -100,5 +114,37 @@ theorem mem_integralRamifiedSourceForms_of_forall {φ : D.sourceForms}
 theorem integralRamifiedSourceForms_le_ramifiedSourceForms :
     D.integralRamifiedSourceForms ≤ D.ramifiedSourceForms.restrictScalars ℤ :=
   inf_le_left
+
+section FixedEmbedding
+
+variable {F : Type*} [NormedField F] [IsUltrametricDist F] (p : ℕ) [Fact p.Prime]
+  [NormedAlgebra ℚ_[p] F] (j : ℂ →+* F)
+
+local notation "𝒪" => RingHom.integralScalarSubring j
+
+/-- The submodule of ramified source forms integral at the embedding `j`. -/
+noncomputable abbrev ramifiedSourceLattice : Submodule 𝒪 D.ramifiedSourceForms :=
+  (D.integralSourceForms p j).comap (D.ramifiedSourceForms.subtype.restrictScalars 𝒪)
+
+/-- A ramified source form is in the ramified source lattice exactly when it is integral at the
+embedding `j`. -/
+theorem mem_ramifiedSourceLattice_iff {φ : D.ramifiedSourceForms} :
+    φ ∈ D.ramifiedSourceLattice p j ↔ (φ : D.sourceForms) ∈ D.integralSourceForms p j :=
+  Submodule.mem_comap
+
+/-- The ramified source lattice is finitely generated over `𝒪`. -/
+instance finite_ramifiedSourceLattice : Module.Finite 𝒪 (D.ramifiedSourceLattice p j) :=
+  Submodule.IsLattice.finite (V := D.ramifiedSourceForms) ℂ _
+
+/-- The ramified source lattice is free over `𝒪`. -/
+instance free_ramifiedSourceLattice : Module.Free 𝒪 (D.ramifiedSourceLattice p j) :=
+  Submodule.IsLattice.free_of_valuationRing (V := D.ramifiedSourceForms) ℂ _
+
+/-- The rank of the ramified source lattice over `𝒪` is the complex dimension of ramified forms. -/
+theorem finrank_ramifiedSourceLattice :
+    Module.finrank 𝒪 (D.ramifiedSourceLattice p j) = Module.finrank ℂ D.ramifiedSourceForms :=
+  Submodule.IsFullLattice.finrank_eq (V := D.ramifiedSourceForms) ℂ _
+
+end FixedEmbedding
 
 end TauCeti.OneSidedBound.AdmissibleData
