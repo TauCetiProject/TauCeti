@@ -7,11 +7,14 @@ module
 
 public import TauCeti.Analysis.Sobolev.GraphStep.ZeroAtInfty
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import TauCeti.Analysis.Calculus.ParametricFDeriv
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.FDeriv.BoundedContinuousFunction
 import TauCeti.Analysis.Sobolev.GraphStep.ContDiff
 import TauCeti.Analysis.Sobolev.WeakDeriv.ChainRule
 import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
+import TauCeti.MeasureTheory.Function.Lp.Curry
+import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
 import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basic
 
@@ -40,6 +43,8 @@ are then compact. The definition of the operator only needs `F` to be a Banach s
   `s ≤ a` and for `s ≥ b`, and `O` contains the origin at these times.
 * `TauCeti.WeakDerivStep.lineSuperposition`: the superposition operator from `W^{1,p}(ℝ, F)` to
   `W^{1,p}(ℝ, G)`.
+* `TauCeti.WeakDerivStep.lineMultiplication`: multiplication of `Lᵖ(ℝ, G)` by the values of an
+  operator-valued map along a path in `W^{1,p}(ℝ, F)`.
 
 ## Main results
 
@@ -53,6 +58,9 @@ are then compact. The definition of the operator only needs `F` to be a Banach s
   `TauCeti.WeakDerivStep.hasFDerivAt_prev_lineSuperposition`: with values in `Lᵖ(ℝ, G)`, the
   superposition operator is as regular as `ψ`, and its derivative is multiplication by the partial
   derivative of `ψ` in space.
+* `TauCeti.WeakDerivStep.contDiffOn_lineMultiplication`: if `c` is operator-valued, stationary at
+  the ends and `C^n` on `O`, then multiplication by `s ↦ c (s, ξ s)` is a `C^n` function of `ξ`, as
+  an operator between `Lᵖ` spaces.
 
 ## References
 
@@ -224,6 +232,13 @@ theorem fderiv (h : IsStationaryAtEnds a b O ψ) (hO : IsOpen O) (hψ : Differen
       filter_upwards [(Continuous.prodMk_right s).continuousAt.preimage_mem_nhds
         (hO.mem_nhds hv)] with w hw using h.apply_mk hw
 
+/-- The partial derivative in the space variable of a map stationary at the ends is stationary at
+the ends. -/
+theorem spatialFDeriv (h : IsStationaryAtEnds a b O ψ) (hO : IsOpen O)
+    (hψ : DifferentiableOn ℝ ψ O) :
+    IsStationaryAtEnds a b O fun z ↦ _root_.spatialFDeriv (𝕜 := ℝ) ψ z.2 z.1 := by
+  simpa only [spatialFDeriv_def] using (h.fderiv hO hψ).comp_left fun A ↦ A.comp (.inr ℝ ℝ F)
+
 end IsStationaryAtEnds
 
 /-! ### Sobolev paths and their superposition with a map -/
@@ -305,6 +320,75 @@ private theorem contDiffAt_compLeft_graphBCF (hp : p ≠ ∞) {c : ℝ × F → 
   exact (BoundedContinuousFunction.contDiffAt_compLeft hc (hO.mem_nhdsSet.2 hKO) hK hδ
     hball).comp ξ₀ (contDiff_graphBCF hp).contDiffAt
 
+/-! ### Multiplication by a map evaluated along a path -/
+
+/-- The class in `Lᵠ` of the composite of a Sobolev path with a map, when it lies in `Lᵠ`. -/
+private abbrev compLp (q : ℝ≥0∞) (hp : p ≠ ∞) (c : ℝ × F → Z) (ξ : SobolevPath p F) : Lp Z q μ₀ :=
+  curryLp q μ₀ (fun z : SobolevPath p F × ℝ ↦ c (z.2, toZeroAtInfty hp z.1 z.2)) ξ
+
+private theorem compLp_top_eq (hp : p ≠ ∞) {c : ℝ × F → Z} (h : IsStationaryAtEnds a b O c)
+    (hO : IsOpen O) (hc : ContinuousOn c O) {ξ : SobolevPath p F}
+    (hξ : ∀ s, (s, toZeroAtInfty hp ξ s) ∈ O) :
+    compLp ∞ hp c ξ = BoundedContinuousFunction.toLpTop μ₀ ℝ ((graphBCF hp a b ξ).compLeft c) := by
+  have hae : BoundedContinuousFunction.toLpTop μ₀ ℝ ((graphBCF hp a b ξ).compLeft c) =ᵐ[μ₀]
+      fun s ↦ c (s, toZeroAtInfty hp ξ s) :=
+    (BoundedContinuousFunction.coeFn_toLpTop μ₀ _).trans
+      (.of_forall (compLeft_graphBCF_apply hp h hO hc hξ))
+  exact Lp.ext ((coeFn_curryLp ((Lp.memLp _).ae_eq hae)).trans hae.symm)
+
+omit [ProperSpace F] in
+/-- **Multiplication by an operator-valued map along a Sobolev path**: the operator
+`η ↦ (s ↦ c (s, ξ s) (η s))` from `Lᵖ(ℝ, G)` to `Lᵖ(ℝ, Z)`, for a map `c : ℝ × F → (G →L[ℝ] Z)` and
+a path `ξ ∈ W^{1,p}(ℝ, F)`, read through its continuous representative. It takes the value `0` at
+the paths for which `s ↦ c (s, ξ s)` is not essentially bounded. If `F` is finite-dimensional
+(proper) and `c` is continuous on an open set `O` and stationary at the ends, then
+`TauCeti.WeakDerivStep.coeFn_lineMultiplication` excludes this for the paths with graph in `O`. -/
+def lineMultiplication [CompleteSpace F] (hp : p ≠ ∞) (c : ℝ × F → G →L[ℝ] Z)
+    (ξ : SobolevPath p F) :
+    Lp G p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)) →L[ℝ]
+      Lp Z p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)) :=
+  Lp.operatorMultiplication p (compLp ∞ hp c ξ)
+
+/-- Multiplication by a map along a Sobolev path is computed pointwise. -/
+theorem coeFn_lineMultiplication (hp : p ≠ ∞) {c : ℝ × F → G →L[ℝ] Z}
+    (h : IsStationaryAtEnds a b O c) (hO : IsOpen O) (hc : ContinuousOn c O) {ξ : SobolevPath p F}
+    (hξ : ∀ s, (s, toZeroAtInfty hp ξ s) ∈ O)
+    (η : Lp G p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))) :
+    lineMultiplication hp c ξ η =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
+      fun s ↦ c (s, toZeroAtInfty hp ξ s) (η s) := by
+  rw [lineMultiplication, compLp_top_eq hp h hO hc hξ]
+  filter_upwards [Lp.operatorMultiplication_ae
+      (BoundedContinuousFunction.toLpTop μ₀ ℝ ((graphBCF hp a b ξ).compLeft c)) η,
+    BoundedContinuousFunction.coeFn_toLpTop μ₀ (𝕜 := ℝ) ((graphBCF hp a b ξ).compLeft c)]
+    with s h₁ h₂
+  rw [h₁, h₂, compLeft_graphBCF_apply hp h hO hc hξ]
+
+private theorem contDiffAt_lineMultiplication (hp : p ≠ ∞) {c : ℝ × F → G →L[ℝ] Z} {n : ℕ}
+    (h : IsStationaryAtEnds a b O c) (hO : IsOpen O) (hc : ContDiffOn ℝ n c O)
+    {ξ₀ : SobolevPath p F} (hξ₀ : ∀ s, (s, toZeroAtInfty hp ξ₀ s) ∈ O) :
+    ContDiffAt ℝ n (lineMultiplication (p := p) hp c) ξ₀ := by
+  refine (((Lp.operatorMultiplication (𝕜 := ℝ) (E := G) (F := Z) (μ := μ₀) p).comp
+    (BoundedContinuousFunction.toLpTop μ₀ ℝ)).contDiff.contDiffAt.comp ξ₀
+      (contDiffAt_compLeft_graphBCF hp h hO hc hξ₀)).congr_of_eventuallyEq ?_
+  filter_upwards [(isOpen_setOf_forall_mk_mem hp h hO).mem_nhds hξ₀] with ξ hξ
+  rw [lineMultiplication, compLp_top_eq hp h hO hc.continuousOn hξ, Function.comp_apply,
+    ContinuousLinearMap.comp_apply]
+
+/-- **Regularity of multiplication along Sobolev paths.** If `c` is `C^n` on the open set `O` and
+stationary at the ends, then the operator of multiplication by `s ↦ c (s, ξ s)` on `Lᵖ` is a `C^n`
+function of the Sobolev path `ξ` with graph in `O`, for the operator norm. No derivative is lost. -/
+theorem contDiffOn_lineMultiplication (hp : p ≠ ∞) {c : ℝ × F → G →L[ℝ] Z} {n : ℕ∞}
+    (h : IsStationaryAtEnds a b O c) (hO : IsOpen O) (hc : ContDiffOn ℝ n c O) :
+    ContDiffOn ℝ n (lineMultiplication (p := p) hp c)
+      {ξ | ∀ s, (s, toZeroAtInfty hp ξ s) ∈ O} := by
+  induction n using ENat.recTopCoe with
+  | top =>
+    exact contDiffOn_infty.2 fun n _ hξ ↦ (contDiffAt_lineMultiplication hp h hO
+      (hc.of_le (by exact_mod_cast le_top)) hξ).contDiffWithinAt
+  | coe n =>
+    exact fun _ hξ ↦ (contDiffAt_lineMultiplication hp h hO (by exact_mod_cast hc) hξ)
+      |>.contDiffWithinAt
+
 /-! ### The value of the superposition operator -/
 
 /-- Near `±∞`, the composite of a Sobolev path with a map stationary at the ends and vanishing at
@@ -355,51 +439,27 @@ private theorem memLp_apply_toZeroAtInfty (hp : p ≠ ∞) (h : IsStationaryAtEn
     · rw [indicator_of_notMem hst, add_zero]
       exact hCt hst
 
-/-- The class in `Lᵖ` of the composite of a Sobolev path with a map, when it lies in `Lᵖ`. -/
-private def valueLp (hp : p ≠ ∞) (ψ : ℝ × F → G) (ξ : SobolevPath p F) : Lp G p μ₀ :=
-  open Classical in
-  if h : MemLp (fun s ↦ ψ (s, toZeroAtInfty hp ξ s)) p μ₀ then h.toLp _ else 0
-
-private theorem coeFn_valueLp (hp : p ≠ ∞) (h : IsStationaryAtEnds a b O ψ)
+private theorem coeFn_compLp (hp : p ≠ ∞) (h : IsStationaryAtEnds a b O ψ)
     (hO : IsOpen O) (hψ : DifferentiableOn ℝ ψ O) (ha : ψ (a, 0) = 0) (hb : ψ (b, 0) = 0)
     {ξ : SobolevPath p F} (hξ : ∀ s, (s, toZeroAtInfty hp ξ s) ∈ O) :
-    valueLp hp ψ ξ =ᵐ[μ₀] fun s ↦ ψ (s, toZeroAtInfty hp ξ s) := by
-  rw [valueLp, dite_eq_left (memLp_apply_toZeroAtInfty hp h hO hψ ha hb hξ)]
-  exact MemLp.coeFn_toLp _
-
-/-- The partial derivative in the space variable. -/
-private def spaceFDeriv (ψ : ℝ × F → G) (z : ℝ × F) : F →L[ℝ] G :=
-  (fderiv ℝ ψ z).comp (.inr ℝ ℝ F)
-
-omit [ProperSpace F] in
-private theorem isStationaryAtEnds_spaceFDeriv (h : IsStationaryAtEnds a b O ψ) (hO : IsOpen O)
-    (hψ : DifferentiableOn ℝ ψ O) : IsStationaryAtEnds a b O (spaceFDeriv ψ) :=
-  (h.fderiv hO hψ).comp_left fun A ↦ A.comp (.inr ℝ ℝ F)
+    compLp p hp ψ ξ =ᵐ[μ₀] fun s ↦ ψ (s, toZeroAtInfty hp ξ s) :=
+  coeFn_curryLp (memLp_apply_toZeroAtInfty hp h hO hψ ha hb hξ)
 
 /-- The derivative of the superposition operator with values in `Lᵖ`: multiplication by the
 partial derivative of `ψ` along the path. -/
-private def valueFDeriv (hp : p ≠ ∞) (a b : ℝ) (ψ : ℝ × F → G) (ξ : SobolevPath p F) :
+private def valueFDeriv (hp : p ≠ ∞) (ψ : ℝ × F → G) (ξ : SobolevPath p F) :
     SobolevPath p F →L[ℝ] Lp G p μ₀ :=
-  ((ContinuousLinearMap.id ℝ (F →L[ℝ] G)).holderL μ₀ ∞ p p
-    (BoundedContinuousFunction.toLpTop μ₀ ℝ
-      ((graphBCF hp a b ξ).compLeft (spaceFDeriv ψ)))).comp (prevL _)
+  (lineMultiplication hp (fun z ↦ spatialFDeriv (𝕜 := ℝ) ψ z.2 z.1) ξ).comp (prevL _)
 
 private theorem coeFn_valueFDeriv (hp : p ≠ ∞) (h : IsStationaryAtEnds a b O ψ)
     (hO : IsOpen O) (hψ : ContDiffOn ℝ 1 ψ O) {ξ : SobolevPath p F}
     (hξ : ∀ s, (s, toZeroAtInfty hp ξ s) ∈ O) (η : SobolevPath p F) :
-    valueFDeriv hp a b ψ ξ η =ᵐ[μ₀] fun s ↦
-      spaceFDeriv ψ (s, toZeroAtInfty hp ξ s) (toZeroAtInfty hp η s) := by
-  have hc : ContinuousOn (spaceFDeriv ψ) O :=
-    (hψ.continuousOn_fderiv_of_isOpen hO le_rfl).clm_comp continuousOn_const
-  have hs := isStationaryAtEnds_spaceFDeriv h hO (hψ.differentiableOn one_ne_zero)
-  filter_upwards [(ContinuousLinearMap.id ℝ (F →L[ℝ] G)).coeFn_holder (r := p)
-      (BoundedContinuousFunction.toLpTop μ₀ ℝ ((graphBCF hp a b ξ).compLeft (spaceFDeriv ψ)))
-      (prev _ η), BoundedContinuousFunction.coeFn_toLpTop μ₀ (𝕜 := ℝ)
-      ((graphBCF hp a b ξ).compLeft (spaceFDeriv ψ)),
-    ae_restrict_of_ae (prev_ae_eq_toZeroAtInfty hp η)] with s h₁ h₂ h₃
-  rw [valueFDeriv, ContinuousLinearMap.comp_apply, prevL_apply,
-    ContinuousLinearMap.holderL_apply_apply, h₁, h₂, h₃, compLeft_graphBCF_apply hp hs hO hc hξ,
-    ContinuousLinearMap.id_apply]
+    valueFDeriv hp ψ ξ η =ᵐ[μ₀] fun s ↦
+      spatialFDeriv (𝕜 := ℝ) ψ (toZeroAtInfty hp ξ s) s (toZeroAtInfty hp η s) := by
+  filter_upwards [coeFn_lineMultiplication hp (h.spatialFDeriv hO (hψ.differentiableOn one_ne_zero))
+      hO (hψ.spatialFDeriv_of_isOpen hO (m := 0) (by simp)).continuousOn hξ (prev _ η),
+    ae_restrict_of_ae (prev_ae_eq_toZeroAtInfty hp η)] with s h₁ h₂
+  rw [valueFDeriv, ContinuousLinearMap.comp_apply, prevL_apply, h₁, h₂]
 
 /-- The first-order remainder of `ψ` along a Sobolev path is small compared with the increment of
 the path, uniformly in time. -/
@@ -407,11 +467,11 @@ private theorem eventually_norm_sub_sub_le (hp : p ≠ ∞) (h : IsStationaryAtE
     (hO : IsOpen O) (hψ : ContDiffOn ℝ 1 ψ O) {ξ₀ : SobolevPath p F}
     (hξ₀ : ∀ s, (s, toZeroAtInfty hp ξ₀ s) ∈ O) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ ξ in 𝓝 ξ₀, ∀ s, ‖ψ (s, toZeroAtInfty hp ξ s) - ψ (s, toZeroAtInfty hp ξ₀ s) -
-      spaceFDeriv ψ (s, toZeroAtInfty hp ξ₀ s) (toZeroAtInfty hp (ξ - ξ₀) s)‖ ≤
+      spatialFDeriv (𝕜 := ℝ) ψ (toZeroAtInfty hp ξ₀ s) s (toZeroAtInfty hp (ξ - ξ₀) s)‖ ≤
         ε * ‖toZeroAtInfty hp (ξ - ξ₀) s‖ := by
   obtain ⟨δ, hδ, K, hKO, hK, hball, -⟩ := exists_isCompact_eventually hp h hO hξ₀
   have hdiff := hψ.differentiableOn one_ne_zero
-  have hs := isStationaryAtEnds_spaceFDeriv h hO hdiff
+  have hs := h.spatialFDeriv hO hdiff
   -- The derivative of `ψ` is uniformly continuous on the compact set containing the graphs.
   obtain ⟨η, hη, hunif⟩ := Metric.uniformContinuousOn_iff_le.1 (hK.uniformContinuousOn_of_continuous
     ((hψ.continuousOn_fderiv_of_isOpen hO le_rfl).mono hKO)) ε hε
@@ -436,12 +496,12 @@ private theorem eventually_norm_sub_sub_le (hp : p ≠ ∞) (h : IsStationaryAtE
   rw [hincr] at key
   rw [h.apply_mk (hξO s), h.apply_mk (hξ₀ s), hs.apply_mk (hξ₀ s), ← graphBCF_apply hp,
     ← graphBCF_apply hp]
-  simpa [spaceFDeriv, Prod.norm_def] using key
+  simpa [spatialFDeriv_def, Prod.norm_def] using key
 
-private theorem hasFDerivAt_valueLp (hp : p ≠ ∞) (h : IsStationaryAtEnds a b O ψ)
+private theorem hasFDerivAt_compLp (hp : p ≠ ∞) (h : IsStationaryAtEnds a b O ψ)
     (hO : IsOpen O) (hψ : ContDiffOn ℝ 1 ψ O) (ha : ψ (a, 0) = 0) (hb : ψ (b, 0) = 0)
     {ξ₀ : SobolevPath p F} (hξ₀ : ∀ s, (s, toZeroAtInfty hp ξ₀ s) ∈ O) :
-    HasFDerivAt (valueLp hp ψ) (valueFDeriv hp a b ψ ξ₀) ξ₀ := by
+    HasFDerivAt (compLp p hp ψ) (valueFDeriv hp ψ ξ₀) ξ₀ := by
   have hdiff := hψ.differentiableOn one_ne_zero
   refine .of_isLittleO (Asymptotics.isLittleO_iff.2 fun ε hε ↦ ?_)
   filter_upwards [eventually_norm_sub_sub_le hp h hO hψ hξ₀ hε,
@@ -449,32 +509,24 @@ private theorem hasFDerivAt_valueLp (hp : p ≠ ∞) (h : IsStationaryAtEnds a b
   refine (Lp.norm_le_mul_norm_of_ae_le_mul (g := prev _ (ξ - ξ₀)) ?_).trans
     (mul_le_mul_of_nonneg_left (norm_prev_le _ _) hε.le)
   filter_upwards [
-    Lp.coeFn_sub (valueLp hp ψ ξ - valueLp hp ψ ξ₀) (valueFDeriv hp a b ψ ξ₀ (ξ - ξ₀)),
-    Lp.coeFn_sub (valueLp hp ψ ξ) (valueLp hp ψ ξ₀), coeFn_valueLp hp h hO hdiff ha hb hξO,
-    coeFn_valueLp hp h hO hdiff ha hb hξ₀, coeFn_valueFDeriv hp h hO hψ hξ₀ (ξ - ξ₀),
+    Lp.coeFn_sub (compLp p hp ψ ξ - compLp p hp ψ ξ₀) (valueFDeriv hp ψ ξ₀ (ξ - ξ₀)),
+    Lp.coeFn_sub (compLp p hp ψ ξ) (compLp p hp ψ ξ₀), coeFn_compLp hp h hO hdiff ha hb hξO,
+    coeFn_compLp hp h hO hdiff ha hb hξ₀, coeFn_valueFDeriv hp h hO hψ hξ₀ (ξ - ξ₀),
     ae_restrict_of_ae (prev_ae_eq_toZeroAtInfty hp (ξ - ξ₀))] with s h₁ h₂ h₃ h₄ h₅ h₆
   rw [h₁, Pi.sub_apply, h₂, Pi.sub_apply, h₃, h₄, h₅, h₆]
   exact hξ s
 
-omit [ProperSpace F] in
-private theorem contDiffOn_spaceFDeriv (hO : IsOpen O) {n : ℕ} (hψ : ContDiffOn ℝ (n + 1) ψ O) :
-    ContDiffOn ℝ n (spaceFDeriv ψ) O :=
-  (hψ.fderiv_of_isOpen hO le_rfl).clm_comp contDiffOn_const
-
-private theorem contDiffAt_valueLp (hp : p ≠ ∞) (h : IsStationaryAtEnds a b O ψ) (hO : IsOpen O)
+private theorem contDiffAt_compLp (hp : p ≠ ∞) (h : IsStationaryAtEnds a b O ψ) (hO : IsOpen O)
     {n : ℕ} (hψ : ContDiffOn ℝ (n + 1) ψ O) (ha : ψ (a, 0) = 0) (hb : ψ (b, 0) = 0)
     {ξ₀ : SobolevPath p F} (hξ₀ : ∀ s, (s, toZeroAtInfty hp ξ₀ s) ∈ O) :
-    ContDiffAt ℝ (n + 1) (valueLp hp ψ) ξ₀ := by
+    ContDiffAt ℝ (n + 1) (compLp p hp ψ) ξ₀ := by
   have hψ₁ : ContDiffOn ℝ 1 ψ O := hψ.of_le (by simp)
-  refine contDiffAt_succ_iff_hasFDerivAt.2 ⟨valueFDeriv hp a b ψ,
+  refine contDiffAt_succ_iff_hasFDerivAt.2 ⟨valueFDeriv hp ψ,
     ⟨_, (isOpen_setOf_forall_mk_mem hp h hO).mem_nhds hξ₀, fun ξ hξ ↦
-      hasFDerivAt_valueLp hp h hO hψ₁ ha hb hξ⟩, ?_⟩
-  have hT := contDiffAt_compLeft_graphBCF hp
-    (isStationaryAtEnds_spaceFDeriv h hO (hψ₁.differentiableOn one_ne_zero)) hO
-    (contDiffOn_spaceFDeriv hO hψ) hξ₀
-  exact ((((ContinuousLinearMap.id ℝ (F →L[ℝ] G)).holderL μ₀ ∞ p p).comp
-    (BoundedContinuousFunction.toLpTop μ₀ ℝ)).contDiff.contDiffAt.comp ξ₀ hT).clm_comp
-      contDiffAt_const
+      hasFDerivAt_compLp hp h hO hψ₁ ha hb hξ⟩, ?_⟩
+  exact (contDiffAt_lineMultiplication hp
+    (h.spatialFDeriv hO (hψ₁.differentiableOn one_ne_zero)) hO
+    (hψ.spatialFDeriv_of_isOpen hO (m := n) le_rfl) hξ₀).clm_comp contDiffAt_const
 
 /-! ### The weak derivative of the superposition operator -/
 
@@ -491,7 +543,8 @@ private def derivLp (hp : p ≠ ∞) (a b : ℝ) (ψ : ℝ × F → G) (ξ : Sob
       (indicatorConstLp p (measurableSet_Icc (a := a) (b := b))
         ((Measure.restrict_apply_le _ _).trans_lt measure_Icc_lt_top).ne (1 : ℝ)) +
     (ContinuousLinearMap.compL ℝ ℝ F G).holderL μ₀ ∞ p p
-      (BoundedContinuousFunction.toLpTop μ₀ ℝ ((graphBCF hp a b ξ).compLeft (spaceFDeriv ψ)))
+      (BoundedContinuousFunction.toLpTop μ₀ ℝ
+        ((graphBCF hp a b ξ).compLeft fun z ↦ spatialFDeriv (𝕜 := ℝ) ψ z.2 z.1))
       (weakFDeriv _ ξ)
 
 omit [ProperSpace F] in
@@ -511,7 +564,7 @@ private theorem coeFn_derivLp (hp : p ≠ ∞) (h : IsStationaryAtEnds a b O ψ)
   have hdiff := hψ.differentiableOn one_ne_zero
   have hψ' : ContDiffOn ℝ ((0 : ℕ) + 1) ψ O := by simpa using hψ
   set T := (graphBCF hp a b ξ).compLeft (timeFDeriv ψ) with hT
-  set S := (graphBCF hp a b ξ).compLeft (spaceFDeriv ψ) with hS
+  set S := (graphBCF hp a b ξ).compLeft (fun z ↦ spatialFDeriv (𝕜 := ℝ) ψ z.2 z.1) with hS
   set χ : Lp ℝ p μ₀ := indicatorConstLp p (measurableSet_Icc (a := a) (b := b))
     ((Measure.restrict_apply_le _ _).trans_lt measure_Icc_lt_top).ne (1 : ℝ) with hχ
   rw [derivLp, ← hT, ← hS, ← hχ, ContinuousLinearMap.holderL_apply_apply,
@@ -532,8 +585,8 @@ private theorem coeFn_derivLp (hp : p ≠ ∞) (h : IsStationaryAtEnds a b O ψ)
   rw [h₁, Pi.add_apply, h₂, h₃, h₄, h₅, hχ, h₆, hT, hS,
     compLeft_graphBCF_apply hp (isStationaryAtEnds_timeFDeriv h hO hdiff) hO
       (contDiffOn_timeFDeriv hO hψ').continuousOn hξ,
-    compLeft_graphBCF_apply hp (isStationaryAtEnds_spaceFDeriv h hO hdiff) hO
-      (contDiffOn_spaceFDeriv hO hψ').continuousOn hξ]
+    compLeft_graphBCF_apply hp (h.spatialFDeriv hO hdiff) hO
+      (hψ'.spatialFDeriv_of_isOpen hO (m := 0) le_rfl).continuousOn hξ]
   -- Outside `[a, b]` the partial derivative in time vanishes.
   have htime : (Icc a b).indicator (fun _ ↦ (1 : ℝ)) s • timeFDeriv ψ (s, toZeroAtInfty hp ξ s) =
       timeFDeriv ψ (s, toZeroAtInfty hp ξ s) := by
@@ -545,7 +598,7 @@ private theorem coeFn_derivLp (hp : p ≠ ∞) (h : IsStationaryAtEnds a b O ψ)
       simpa [timeFDeriv] using (h.fderiv_apply_one_zero hs' (hξ s)).symm
   rw [ContinuousLinearMap.flip_apply, ContinuousLinearMap.lsmul_apply, htime]
   ext
-  simp [timeFDeriv, spaceFDeriv, ← map_add]
+  simp [timeFDeriv, spatialFDeriv_def, ← map_add]
 
 private theorem contDiffAt_derivLp (hp : p ≠ ∞) (h : IsStationaryAtEnds a b O ψ) (hO : IsOpen O)
     {n : ℕ} (hψ : ContDiffOn ℝ (n + 1) ψ O) {ξ₀ : SobolevPath p F}
@@ -553,8 +606,8 @@ private theorem contDiffAt_derivLp (hp : p ≠ ∞) (h : IsStationaryAtEnds a b 
   have hdiff := hψ.differentiableOn (by simp)
   have hT := contDiffAt_compLeft_graphBCF hp (isStationaryAtEnds_timeFDeriv h hO hdiff) hO
     (contDiffOn_timeFDeriv hO hψ) hξ₀
-  have hS := contDiffAt_compLeft_graphBCF hp (isStationaryAtEnds_spaceFDeriv h hO hdiff) hO
-    (contDiffOn_spaceFDeriv hO hψ) hξ₀
+  have hS := contDiffAt_compLeft_graphBCF hp (h.spatialFDeriv hO hdiff) hO
+    (hψ.spatialFDeriv_of_isOpen hO (m := n) le_rfl) hξ₀
   refine ContDiffAt.add (𝕜 := ℝ) (F := Lp (ℝ →L[ℝ] G) p μ₀) ?_ ?_
   · exact ((((ContinuousLinearMap.lsmul ℝ ℝ).flip.holderL μ₀ ∞ p p).comp
       (BoundedContinuousFunction.toLpTop μ₀ ℝ)).contDiff.contDiffAt.comp ξ₀ hT).clm_apply
@@ -596,16 +649,16 @@ private theorem exists_forall_toZeroAtInfty_eq (hp : p ≠ ∞) (h : IsStationar
     (hO : IsOpen O) (hψ : ContDiffOn ℝ 1 ψ O) (ha : ψ (a, 0) = 0) (hb : ψ (b, 0) = 0)
     {ξ : SobolevPath p F} (hξ : ∀ s, (s, toZeroAtInfty hp ξ s) ∈ O) :
     ∃ η : SobolevPath p G, (∀ s, toZeroAtInfty hp η s = ψ (s, toZeroAtInfty hp ξ s)) ∧
-      prev _ η = valueLp hp ψ ξ ∧ weakFDeriv _ η = derivLp hp a b ψ ξ := by
+      prev _ η = compLp p hp ψ ξ ∧ weakFDeriv _ η = derivLp hp a b ψ ξ := by
   have hdiff := hψ.differentiableOn one_ne_zero
-  have hval := coeFn_valueLp hp h hO hdiff ha hb hξ
+  have hval := coeFn_compLp hp h hO hdiff ha hb hξ
   have hweak : HasWeakFDerivOn volume ⊤ (toZeroAtInfty hp ξ) (weakFDeriv _ ξ) := by
     have h := hasWeakFDerivOn_base_prev _ ξ
     simp only [ContinuousLinearMap.id_apply] at h
     exact h.congr_ae (ae_restrict_of_ae (prev_ae_eq_toZeroAtInfty hp ξ))
   have hcomp := hweak.contDiffOn_comp_graph (toZeroAtInfty hp ξ).continuous.continuousOn hO hψ
     fun s _ ↦ hξ s
-  refine ⟨mk _ (valueLp hp ψ ξ) (derivLp hp a b ψ ξ) ?_, fun s ↦ ?_, prev_mk _ _ _ _,
+  refine ⟨mk _ (compLp p hp ψ ξ) (derivLp hp a b ψ ξ) ?_, fun s ↦ ?_, prev_mk _ _ _ _,
     weakFDeriv_mk _ _ _ _⟩
   · rw [ContinuousLinearMap.id_apply]
     exact (hcomp.congr_ae hval.symm).congr_ae_deriv (coeFn_derivLp hp h hO hψ hξ).symm
@@ -641,7 +694,7 @@ theorem weakFDeriv_lineSuperposition_ae (hψ : ContDiffOn ℝ 1 ψ O) (ha : ψ (
 the composite. -/
 private theorem eventuallyEq_prev_lineSuperposition (hψ : ContDiffOn ℝ 1 ψ O) (ha : ψ (a, 0) = 0)
     (hb : ψ (b, 0) = 0) {ξ₀ : SobolevPath p F} (hξ₀ : ∀ s, (s, toZeroAtInfty hp ξ₀ s) ∈ O) :
-    (fun ξ ↦ prev _ (lineSuperposition hp ψ ξ)) =ᶠ[𝓝 ξ₀] valueLp hp ψ := by
+    (fun ξ ↦ prev _ (lineSuperposition hp ψ ξ)) =ᶠ[𝓝 ξ₀] compLp p hp ψ := by
   filter_upwards [(isOpen_setOf_forall_mk_mem hp h hO).mem_nhds hξ₀] with ξ hξ
   obtain ⟨η, hη, hη₁, -⟩ := exists_forall_toZeroAtInfty_eq hp h hO hψ ha hb hξ
   rw [lineSuperposition_eq_of_forall hp hη, hη₁]
@@ -657,13 +710,13 @@ theorem hasFDerivAt_prev_lineSuperposition (hψ : ContDiffOn ℝ 1 ψ O) (ha : �
     (hL : ∀ η, L η =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] fun s ↦
       fderiv ℝ ψ (s, toZeroAtInfty hp ξ₀ s) (0, toZeroAtInfty hp η s)) :
     HasFDerivAt (fun ξ ↦ prev _ (lineSuperposition hp ψ ξ)) L ξ₀ := by
-  have hLeq : L = valueFDeriv hp a b ψ ξ₀ := by
+  have hLeq : L = valueFDeriv hp ψ ξ₀ := by
     ext1 η
     refine Lp.ext ?_
     filter_upwards [hL η, coeFn_valueFDeriv hp h hO hψ hξ₀ η] with s h₁ h₂
-    rw [h₁, h₂, spaceFDeriv, ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply]
+    rw [h₁, h₂, spatialFDeriv_def, ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply]
   rw [hLeq]
-  exact (hasFDerivAt_valueLp hp h hO hψ ha hb hξ₀).congr_of_eventuallyEq
+  exact (hasFDerivAt_compLp hp h hO hψ ha hb hξ₀).congr_of_eventuallyEq
     (eventuallyEq_prev_lineSuperposition hp h hO hψ ha hb hξ₀)
 
 /-- **Regularity of the superposition operator with values in `Lᵖ`.** Let `F` be finite-dimensional
@@ -678,7 +731,7 @@ theorem contDiffOn_prev_lineSuperposition {n : ℕ∞} (hn : 1 ≤ n) (hψ : Con
   have key (k : ℕ) (hk : ContDiffOn ℝ (k + 1) ψ O) :
       ContDiffOn ℝ (k + 1) (fun ξ : SobolevPath p F ↦ prev _ (lineSuperposition hp ψ ξ))
         {ξ | ∀ s, (s, toZeroAtInfty hp ξ s) ∈ O} := fun ξ₀ hξ₀ ↦
-    ((contDiffAt_valueLp hp h hO hk ha hb hξ₀).congr_of_eventuallyEq
+    ((contDiffAt_compLp hp h hO hk ha hb hξ₀).congr_of_eventuallyEq
       (eventuallyEq_prev_lineSuperposition hp h hO hψ₁ ha hb hξ₀)).contDiffWithinAt
   induction n using ENat.recTopCoe with
   | top =>
@@ -696,14 +749,14 @@ private theorem contDiffOn_lineSuperposition_nat {n : ℕ} (hψ : ContDiffOn ℝ
   refine ContDiffAt.contDiffWithinAt ?_
   have hψ₁ : ContDiffOn ℝ 1 ψ O := hψ.of_le (by simp)
   -- Near `ξ₀`, the two components of the superposition are the operators studied above.
-  have hev : ∀ᶠ ξ in 𝓝 ξ₀, prev _ (lineSuperposition hp ψ ξ) = valueLp hp ψ ξ ∧
+  have hev : ∀ᶠ ξ in 𝓝 ξ₀, prev _ (lineSuperposition hp ψ ξ) = compLp p hp ψ ξ ∧
       weakFDeriv _ (lineSuperposition hp ψ ξ) = derivLp hp a b ψ ξ := by
     filter_upwards [(isOpen_setOf_forall_mk_mem hp h hO).mem_nhds hξ₀] with ξ hξ
     obtain ⟨η, hη, hη₁, hη₂⟩ := exists_forall_toZeroAtInfty_eq hp h hO hψ₁ ha hb hξ
     rw [lineSuperposition_eq_of_forall hp hη]
     exact ⟨hη₁, hη₂⟩
   refine contDiffAt_iff_prev_weakFDeriv.2 ⟨?_, ?_⟩
-  · exact ((contDiffAt_valueLp hp h hO hψ ha hb hξ₀).of_le (by simp)).congr_of_eventuallyEq
+  · exact ((contDiffAt_compLp hp h hO hψ ha hb hξ₀).of_le (by simp)).congr_of_eventuallyEq
       (hev.mono fun _ h ↦ h.1)
   · exact (contDiffAt_derivLp hp h hO hψ hξ₀).congr_of_eventuallyEq (hev.mono fun _ h ↦ h.2)
 

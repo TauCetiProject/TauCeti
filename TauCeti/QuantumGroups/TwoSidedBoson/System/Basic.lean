@@ -178,6 +178,18 @@ def flip : BosonSystem I K V where
 @[simp] theorem flip_boson_scale (i : I) :
     (S.flip.boson i).scale = (S.boson i).scale := (S.boson i).flip_scale
 
+-- The next three proofs unfold `BosonSystem.flip`: its action at `i` is `(S.boson i).flip`.
+/-- Exchanging the sides does not change the primitive vectors. -/
+@[simp] theorem isPrimitive_flip_boson_iff {i : I} {m : ℤ} {c : V} :
+    (S.flip.boson i).IsPrimitive m c ↔ (S.boson i).IsPrimitive m c :=
+  TwoSidedBoson.isPrimitive_flip_iff (M := S.boson i)
+
+@[simp] theorem flip_boson_adString (i : I) (c : V) (s : ℕ) :
+    (S.flip.boson i).adString c s = (S.boson i).flip.adString c s := (rfl)
+
+@[simp] theorem flip_boson_stringVec (i : I) (c : V) (n s : ℕ) :
+    (S.flip.boson i).stringVec c n s = (S.boson i).flip.stringVec c n s := (rfl)
+
 @[simp] theorem flip_F (i : I) : S.flip.F i = S.flipF i := (rfl)
 
 @[simp] theorem flip_E (i : I) : S.flip.E i = S.flipE i := (rfl)
@@ -210,6 +222,12 @@ theorem isPrimitive_u (i : I) : (S.boson i).IsPrimitive 0 S.u where
   removeLeft_eq_zero := by simpa using S.removeLeft_pow (i := i) S.u_mem_piece
   removeRight_eq_zero := by simpa using S.removeRight_pow (i := i) S.u_mem_piece
   scale_eq := by simpa only [map_zero] using S.scale_eq (i := i) S.u_mem_piece
+
+/-- If `c` is primitive of weight `m ≥ 0` at `i`, then the vector `κ_(m+1)` of its string at `i` is
+zero. -/
+theorem adString_eq_zero {i : I} {m : ℕ} {c : V} (hc : (S.boson i).IsPrimitive m c) :
+    (S.boson i).adString c (m + 1) = 0 :=
+  (S.isStringOperators i).adString_eq_zero (S.isAdLocallyNilpotentOnKer i) hc
 
 /-- `Eᵢ` is zero on the parts whose degree does not contain `i`. -/
 theorem E_eq_zero_of_apply_eq_zero {i : I} {β : I →₀ ℕ} (hβ : β i = 0) {x : V}
