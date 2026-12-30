@@ -27,7 +27,9 @@ import TauCeti.Topology.Instances.Matrix.Trace
 # Differentiation of matrix curves
 
 The transpose and the trace commute with differentiation (`HasDerivAt.matrix_transpose`,
-`HasDerivAt.matrix_trace`), and the inverse has derivative `-A⁻¹ * A' * A⁻¹` at an invertible
+`HasDerivAt.matrix_trace`), and a curve of finite matrices is differentiable (within a set) if and
+only if every entry is (`Matrix.hasDerivWithinAt_iff_entries`, `Matrix.hasDerivAt_iff_entries`).
+The inverse has derivative `-A⁻¹ * A' * A⁻¹` at an invertible
 matrix (`HasDerivAt.matrix_inv`, and entrywise `Matrix.hasDerivWithinAt_inv_of_entries`).
 Entrywise derivatives obey the product rule `(A B)' = A' B + A B'`
 (`Matrix.hasDerivWithinAt_mul_of_entries`). These rules apply to finite matrix curves over a
@@ -327,3 +329,42 @@ theorem hasDerivWithinAt_inv_of_entries {s : Set 𝕜}
   exact hasDerivWithinAt_pi.1 (hasDerivWithinAt_pi.1 h i) j
 
 end Matrix
+
+section EntrywiseIff
+
+namespace Matrix
+
+/-- A curve of finite matrices has derivative `M'` within `s` at `t` if and only if every entry
+has derivative `M' i j` within `s` at `t`. The statement uses the default entrywise topology on
+matrices, which agrees with the operator and `ℓ²` operator norm topologies. -/
+theorem hasDerivWithinAt_iff_entries {𝕜 E m n : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Finite m] [Finite n]
+    {M : 𝕜 → Matrix m n E} {M' : Matrix m n E} {s : Set 𝕜} {t : 𝕜} :
+    HasDerivWithinAt M M' s t ↔
+      ∀ i j, HasDerivWithinAt (fun τ ↦ M τ i j) (M' i j) s t := by
+  have := Fintype.ofFinite m
+  have := Fintype.ofFinite n
+  let e : (m → n → E) ≃L[𝕜] Matrix m n E :=
+    { ofLinearEquiv 𝕜 with
+      continuous_toFun := continuous_id
+      continuous_invFun := continuous_id }
+  constructor
+  · intro h i j
+    have h' := e.symm.hasFDerivAt.comp_hasDerivWithinAt t h
+    exact hasDerivWithinAt_pi.1 (hasDerivWithinAt_pi.1 h' i) j
+  · intro h
+    have h' : HasDerivWithinAt (fun τ ↦ of.symm (M τ)) (of.symm M') s t :=
+      hasDerivWithinAt_pi.2 fun i ↦ hasDerivWithinAt_pi.2 fun j ↦ h i j
+    exact e.hasFDerivAt.comp_hasDerivWithinAt t h'
+
+/-- A curve of finite matrices has derivative `M'` at `t` if and only if every entry has derivative
+`M' i j` at `t`. -/
+theorem hasDerivAt_iff_entries {𝕜 E m n : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Finite m] [Finite n]
+    {M : 𝕜 → Matrix m n E} {M' : Matrix m n E} {t : 𝕜} :
+    HasDerivAt M M' t ↔ ∀ i j, HasDerivAt (fun τ ↦ M τ i j) (M' i j) t := by
+  simp_rw [← hasDerivWithinAt_univ, hasDerivWithinAt_iff_entries]
+
+end Matrix
+
+end EntrywiseIff

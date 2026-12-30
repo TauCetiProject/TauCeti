@@ -26,11 +26,11 @@ We use the subtype of Hermitian matrices, with its inherited topology and measur
 structure. For a family of Hermitian matrices, continuity of the entries at a point gives
 continuity of the ordered eigenvalues there (`Matrix.continuousAt_eigenvalues₀`), so a spectral
 gap of `M x₀` persists near `x₀` (`Matrix.eventually_eigenvalues₀_lt`), and differentiability of
-the entries at a point makes the ordered eigenvalues move by `O(‖x - x₀‖)`
-(`Matrix.isBigO_eigenvalues₀_sub`). On the real vector space of Hermitian matrices the ordered
-eigenvalues are continuous (`Matrix.continuous_eigenvalues₀_selfAdjoint`), so the Hermitian
-matrices whose ordered eigenvalues lie in an open set form an open set
-(`Matrix.isOpen_setOf_eigenvalues₀_mem`). Along any filter, if
+the entries at a point (or within a set `s` at `x₀ ∈ s`) makes the ordered eigenvalues move by
+`O(‖x - x₀‖)` (`Matrix.isBigO_eigenvalues₀_sub`, `Matrix.isBigO_eigenvalues₀_sub_within`). On the
+real vector space of Hermitian matrices the ordered eigenvalues are continuous
+(`Matrix.continuous_eigenvalues₀_selfAdjoint`), so the Hermitian matrices whose ordered eigenvalues
+lie in an open set form an open set (`Matrix.isOpen_setOf_eigenvalues₀_mem`). Along any filter, if
 `‖A i - B i‖ → 0` in the Euclidean operator norm for Hermitian `A i` and `B i`, then selected
 ordered eigenvalues of `A i` converge to the limit of the corresponding eigenvalues of `B i`
 (`Filter.Tendsto.eigenvalues₀_of_tendsto_l2_opNorm_sub_zero`); the sizes may vary. Continuity
@@ -139,27 +139,41 @@ theorem eventually_eigenvalues₀_lt {X : Type*} [TopologicalSpace X] {M : X →
   · exact Eventually.of_forall fun _ hi hj ↦ absurd ⟨hi, hj⟩ hij
 
 open Asymptotics Filter Finset Topology in
+/-- The sorted eigenvalues of a family of Hermitian matrices whose entries are differentiable
+within `s` at `x₀ ∈ s` move by `O(‖x - x₀‖)` along `𝓝[s] x₀`. -/
+theorem isBigO_eigenvalues₀_sub_within {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {M : E → Matrix n n 𝕜} {s : Set E} [DecidablePred (· ∈ s)] {x₀ : E} (hx₀ : x₀ ∈ s)
+    (hM : ∀ x ∈ s, (M x).IsHermitian)
+    (hMd : ∀ a b, DifferentiableWithinAt ℝ (fun x ↦ M x a b) s x₀) :
+    (fun x ↦ (if hx : x ∈ s then (hM x hx).eigenvalues₀ else (hM x₀ hx₀).eigenvalues₀) -
+      (hM x₀ hx₀).eigenvalues₀) =O[𝓝[s] x₀] fun x ↦ x - x₀ := by
+  set ε : E → ℝ := fun x ↦ ∑ a, ∑ b, ‖M x a b - M x₀ a b‖
+  have hεO : ε =O[𝓝[s] x₀] fun x ↦ ‖x - x₀‖ :=
+    IsBigO.fun_sum fun a _ ↦ IsBigO.fun_sum fun b _ ↦
+      (hMd a b).hasFDerivWithinAt.isBigO_sub.norm_left.norm_right
+  refine IsBigO.of_norm_right (IsBigO.trans ?_ hεO)
+  refine IsBigO.of_bound (Fintype.card n) (eventually_of_mem self_mem_nhdsWithin fun x hx ↦ ?_)
+  have hε : 0 ≤ ε x := sum_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦ norm_nonneg _
+  rw [dite_eq_left hx, Real.norm_of_nonneg hε]
+  refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i ↦ ?_
+  rw [Pi.sub_apply, Real.norm_eq_abs]
+  -- Each entry of `M x - M x₀` is bounded by the sum `ε x` of all of them.
+  refine (hM x hx).abs_eigenvalues₀_sub_le_of_entry_le (hM x₀ hx₀) (fun a b ↦ ?_) i
+  exact (single_le_sum (f := fun b ↦ ‖M x a b - M x₀ a b‖) (fun _ _ ↦ norm_nonneg _)
+    (mem_univ b)).trans (single_le_sum (f := fun a ↦ ∑ b, ‖M x a b - M x₀ a b‖)
+      (fun _ _ ↦ sum_nonneg fun _ _ ↦ norm_nonneg _) (mem_univ a))
+
+open Asymptotics Filter Finset Topology in
 /-- The sorted eigenvalues of a family of Hermitian matrices whose entries are differentiable at
 `x₀` move by `O(‖x - x₀‖)`. -/
 theorem isBigO_eigenvalues₀_sub {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {M : E → Matrix n n 𝕜} {x₀ : E} (hM : ∀ x, (M x).IsHermitian)
     (hMd : ∀ a b, DifferentiableAt ℝ (fun x ↦ M x a b) x₀) :
     (fun x ↦ (hM x).eigenvalues₀ - (hM x₀).eigenvalues₀) =O[𝓝 x₀] fun x ↦ x - x₀ := by
-  set ε : E → ℝ := fun x ↦ ∑ a, ∑ b, ‖M x a b - M x₀ a b‖
-  have hεO : ε =O[𝓝 x₀] fun x ↦ ‖x - x₀‖ :=
-    IsBigO.fun_sum fun a _ ↦ IsBigO.fun_sum fun b _ ↦
-      (hMd a b).hasFDerivAt.isBigO_sub.norm_left.norm_right
-  refine IsBigO.of_norm_right (IsBigO.trans ?_ hεO)
-  refine IsBigO.of_bound (Fintype.card n) (Eventually.of_forall fun x ↦ ?_)
-  have hε : 0 ≤ ε x := sum_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦ norm_nonneg _
-  rw [Real.norm_of_nonneg hε]
-  refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i ↦ ?_
-  rw [Pi.sub_apply, Real.norm_eq_abs]
-  -- Each entry of `M x - M x₀` is bounded by the sum `ε x` of all of them.
-  refine (hM x).abs_eigenvalues₀_sub_le_of_entry_le (hM x₀) (fun a b ↦ ?_) i
-  exact (single_le_sum (f := fun b ↦ ‖M x a b - M x₀ a b‖) (fun _ _ ↦ norm_nonneg _)
-    (mem_univ b)).trans (single_le_sum (f := fun a ↦ ∑ b, ‖M x a b - M x₀ a b‖)
-      (fun _ _ ↦ sum_nonneg fun _ _ ↦ norm_nonneg _) (mem_univ a))
+  classical
+  simpa only [nhdsWithin_univ, Set.mem_univ, ↓reduceDIte] using
+    isBigO_eigenvalues₀_sub_within (s := Set.univ) (Set.mem_univ x₀) (fun x _ ↦ hM x)
+      (fun a b ↦ (hMd a b).differentiableWithinAt)
 
 open Filter in
 open scoped Topology in

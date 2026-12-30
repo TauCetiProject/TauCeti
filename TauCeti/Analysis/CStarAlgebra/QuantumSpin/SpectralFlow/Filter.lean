@@ -5,35 +5,33 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
-public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.Basic.Real.Sign
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
-import Mathlib.Analysis.Calculus.BumpFunction.Basic
-import Mathlib.Analysis.Calculus.Deriv.Mul
+public import TauCeti.Analysis.Fourier.PhysicalFrequency
 import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
-import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
-import TauCeti.Analysis.Distribution.SchwartzSpace.Conjugation
 import TauCeti.Analysis.Distribution.SchwartzSpace.Decay
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.ChangeOfVariables
+import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
 # Exact spectral-flow filter functions
 
-Constructs a purely imaginary, odd, integrable filter `TauCeti.QuantumSpin.SpectralFlow.filter γ`
-whose physical-frequency Fourier transform
+For `γ > 0`, constructs a purely imaginary, odd, integrable filter
+`TauCeti.QuantumSpin.SpectralFlow.filter γ` whose physical-frequency Fourier transform
+(`TauCeti.physFourier`)
 
-`physFourier f ω = ∫ t, exp (i ω t) f t`
+`TauCeti.physFourier f ω = ∫ t, exp (i ω t) f t`
 
 equals `-1 / ω` whenever `γ ≤ |ω|`, and whose values and tail integrals decay faster than every
-negative power of `1 + |t|`. The convention bridge `physFourier_eq_fourierInv` and
-`physFourier_eq_fourier` relates `physFourier` explicitly to Mathlib's `-2π` Fourier transforms
-`𝓕⁻` and `𝓕`.
+negative power of `1 + |t|`. The convention bridges `TauCeti.physFourier_eq_fourierInv` and
+`TauCeti.physFourier_eq_fourier` relate `TauCeti.physFourier` explicitly to Mathlib's `+2π`
+inverse transform `𝓕⁻` and `-2π` forward transform `𝓕`.
 
 Starting from a real, even, smooth, compactly supported cutoff `χ` equal to `1` near `0` and
 supported in `(-1/(2π), 1/(2π))`, its inverse Schwartz Fourier transform `unitFilterDensity` is a
@@ -42,35 +40,37 @@ real even Schwartz function of integral `1`. Defining the tail function
 
 `unitFilter t = i * (sign t / 2 - ∫ u in 0..t, unitFilterDensity u)`
 
-(`unitFilter_eq_I_mul_sign_sub_integral`), and the gap-`γ` filter is
+(`unitFilter_eq_I_mul_sign_sub_integral`), and for `γ > 0` the gap-`γ` filter is
 `filter γ t = unitFilter (γ * t)`. Integration by parts on `(0, ∞)` and oddness on `(-∞, 0)`
-produce the jump at `t = 0` that yields `physFourier (filter γ) ω = -ω⁻¹` for `γ ≤ |ω|`.
+produce the jump at `t = 0` that yields `TauCeti.physFourier (filter γ) ω = -ω⁻¹` for
+`γ ≤ |ω|`.
 
 ## Main definitions
 
-* `TauCeti.QuantumSpin.SpectralFlow.physFourier`: the physical-frequency Fourier transform
-  `ω ↦ ∫ t, exp (i ω t) f t`.
 * `TauCeti.QuantumSpin.SpectralFlow.unitFilterDensity`: the real even Schwartz function `φ` of
-  integral `1` whose physical-frequency transform is a smooth even cutoff supported in `(-1, 1)`.
+  integral `1` whose physical-frequency transform is a smooth even cutoff equal to `1` on
+  `[-1/2, 1/2]` and supported in `(-1, 1)`.
 * `TauCeti.QuantumSpin.SpectralFlow.unitFilter`: the unit-scale exact spectral-flow filter.
 * `TauCeti.QuantumSpin.SpectralFlow.filter`: the gap-`γ` rescaled filter `t ↦ unitFilter (γ * t)`.
 
 ## Main results
 
-* `TauCeti.QuantumSpin.SpectralFlow.physFourier_eq_fourierInv` and
-  `TauCeti.QuantumSpin.SpectralFlow.physFourier_eq_fourier`: explicit conversion to Mathlib's
-  `-2π` Fourier convention.
 * `TauCeti.QuantumSpin.SpectralFlow.filter_neg`, `TauCeti.QuantumSpin.SpectralFlow.re_filter`,
-  `TauCeti.QuantumSpin.SpectralFlow.star_filter`: oddness and pure imaginariness of `filter γ`.
+  `TauCeti.QuantumSpin.SpectralFlow.star_unitFilter`,
+  `TauCeti.QuantumSpin.SpectralFlow.star_filter`: oddness and pure imaginariness of `unitFilter`
+  and `filter γ`.
 * `TauCeti.QuantumSpin.SpectralFlow.exists_pow_mul_norm_filter_le` and
   `TauCeti.QuantumSpin.SpectralFlow.exists_integral_tail_norm_filter_le`: faster-than-every-power
   pointwise and tail-integral decay for `0 < γ`.
+* `TauCeti.QuantumSpin.SpectralFlow.physFourier_unitFilterDensity_eq_one` and
+  `TauCeti.QuantumSpin.SpectralFlow.physFourier_unitFilterDensity_div_eq_one`: the unit and
+  gap-`γ` physical-frequency cutoffs equal `1` on `[-1/2, 1/2]` and `[-γ/2, γ/2]`.
 * `TauCeti.QuantumSpin.SpectralFlow.tsupport_physFourier_unitFilterDensity_subset` and
   `TauCeti.QuantumSpin.SpectralFlow.tsupport_physFourier_unitFilterDensity_div_subset`: strict
   topological-support inclusion of the unit and gap-`γ` physical-frequency cutoffs in `(-1, 1)` and
   `(-γ, γ)`.
-* `TauCeti.QuantumSpin.SpectralFlow.physFourier_filter`: `physFourier (filter γ) ω = -ω⁻¹` for
-  `0 < γ` and `γ ≤ |ω|`.
+* `TauCeti.QuantumSpin.SpectralFlow.physFourier_filter`:
+  `TauCeti.physFourier (filter γ) ω = -ω⁻¹` for `0 < γ` and `γ ≤ |ω|`.
 
 ## References
 
@@ -86,48 +86,6 @@ open Complex MeasureTheory Set Filter
 open scoped FourierTransform SchwartzMap Topology
 
 namespace TauCeti.QuantumSpin.SpectralFlow
-
-/-! ### Physical-frequency Fourier transform -/
-
-/-- The physical-frequency Fourier transform `ω ↦ ∫ t, exp (i ω t) f t`. -/
-def physFourier (f : ℝ → ℂ) (ω : ℝ) : ℂ :=
-  ∫ t : ℝ, Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ)) * f t
-
-theorem physFourier_def (f : ℝ → ℂ) (ω : ℝ) :
-    physFourier f ω = ∫ t : ℝ, Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ)) * f t :=
-  (rfl)
-
-/-- Bridge between the physical-frequency Fourier transform and Mathlib's inverse Fourier
-transform `𝓕⁻` (which uses the `+2π` exponent). -/
-theorem physFourier_eq_fourierInv (f : ℝ → ℂ) (ω : ℝ) :
-    physFourier f ω = 𝓕⁻ f (ω / (2 * Real.pi)) := by
-  rw [physFourier_def, Real.fourierInv_eq]
-  refine integral_congr_ae (.of_forall fun t ↦ ?_)
-  have h := TauCeti.exp_inner_mul_I_eq_fourierChar t ω
-  dsimp only
-  rw [Circle.smul_def, smul_eq_mul,
-    show Complex.I * ((ω * t : ℝ) : ℂ) = ((inner ℝ t ω : ℝ) : ℂ) * Complex.I by
-      rw [RCLike.inner_apply, conj_trivial]; push_cast; ring, h]
-  refine congrArg (· * f t) (congrArg (fun x : ℝ ↦ (𝐞 x : ℂ)) ?_)
-  simp only [RCLike.inner_apply, conj_trivial, smul_eq_mul]
-  ring
-
-/-- Bridge between the physical-frequency Fourier transform and Mathlib's forward Fourier
-transform `𝓕` (which uses the `-2π` exponent). -/
-theorem physFourier_eq_fourier (f : ℝ → ℂ) (ω : ℝ) :
-    physFourier f ω = 𝓕 f (-(ω / (2 * Real.pi))) := by
-  rw [physFourier_eq_fourierInv, Real.fourierInv_eq_fourier_neg]
-
-/-- Scaling rule for the physical-frequency Fourier transform under positive time dilation. -/
-theorem physFourier_comp_mul (f : ℝ → ℂ) {c : ℝ} (hc : 0 < c) (ω : ℝ) :
-    physFourier (fun t ↦ f (c * t)) ω = (c : ℂ)⁻¹ * physFourier f (ω / c) := by
-  rw [physFourier_eq_fourierInv, physFourier_eq_fourierInv,
-    show (fun t : ℝ ↦ f (c * t)) = fun t ↦ f (c • t) from rfl,
-    TauCeti.fourierInv_comp_smul]
-  simp only [Module.finrank_self, pow_one, abs_of_pos hc, Complex.real_smul,
-    Complex.ofReal_inv, smul_eq_mul]
-  refine congrArg ((c : ℂ)⁻¹ * ·) (congrArg (𝓕⁻ f) ?_)
-  ring
 
 /-! ### Unit-scale cutoff and Schwartz filter density -/
 
@@ -157,35 +115,26 @@ private theorem unitCutoff_zero : unitCutoff 0 = 1 := by
 private def unitDensityC : 𝓢(ℝ, ℂ) := 𝓕⁻ unitCutoff
 
 private theorem unitDensityC_neg (t : ℝ) : unitDensityC (-t) = unitDensityC t := by
-  have h : 𝓕⁻ (unitCutoff : ℝ → ℂ) (-t) = 𝓕⁻ (unitCutoff : ℝ → ℂ) t := by
-    rw [Real.fourierInv_eq, Real.fourierInv_eq, ← MeasureTheory.integral_neg_eq_self]
-    refine integral_congr_ae (.of_forall fun ξ ↦ ?_)
-    dsimp only
-    rw [unitCutoff_neg]
-    congr 2
-    simp [RCLike.inner_apply]
-  simpa [unitDensityC, SchwartzMap.fourierInv_coe] using h
+  simp only [unitDensityC, SchwartzMap.fourierInv_coe]
+  calc 𝓕⁻ (unitCutoff : ℝ → ℂ) (-t)
+      = 𝓕 (unitCutoff : ℝ → ℂ) t := by rw [Real.fourierInv_eq_fourier_neg, neg_neg]
+    _ = 𝓕 (fun ξ ↦ unitCutoff (-ξ)) t := congrFun (congrArg 𝓕 (funext unitCutoff_neg).symm) t
+    _ = 𝓕⁻ (unitCutoff : ℝ → ℂ) t :=
+        (congrFun (Real.fourierInv_eq_fourier_comp_neg _) t).symm
 
 private theorem unitDensityC_im (t : ℝ) : (unitDensityC t).im = 0 := by
   have hconj : star (unitDensityC t) = unitDensityC t := by
-    have hfix :
-        SchwartzMap.conjPostcompCLM (starL ℂ : ℂ ≃L⋆[ℂ] ℂ).toContinuousLinearMap unitCutoff =
-          unitCutoff := by
-      ext ξ
-      simp [unitCutoff_apply]
-    have h1 := SchwartzMap.fourier_conjPostcompCLM_apply
-      (starL ℂ : ℂ ≃L⋆[ℂ] ℂ).toContinuousLinearMap unitCutoff (-t)
-    rw [hfix, ← SchwartzMap.fourierInv_apply_eq_fourier_neg] at h1
-    have h2 : unitDensityC t = star (unitDensityC (-t)) := by
-      simpa [unitDensityC, SchwartzMap.conjPostcompCLM_apply] using h1
-    rw [unitDensityC_neg] at h2
-    exact h2.symm
-  have := congrArg Complex.im hconj
-  simp only [Complex.star_def, Complex.conj_im] at this
+    simp only [unitDensityC, SchwartzMap.fourierInv_coe]
+    rw [Real.star_fourierInv_apply]
+    refine congrArg (fun g : ℝ → ℂ ↦ 𝓕⁻ g t) (funext fun ξ ↦ ?_)
+    rw [unitCutoff_neg, unitCutoff_apply]
+    simp
+  have h := congrArg Complex.im hconj
+  simp only [Complex.star_def, Complex.conj_im] at h
   linarith
 
 /-- The real even Schwartz density `φ` of integral `1` whose physical-frequency transform is a
-smooth even cutoff supported in `(-1, 1)`. -/
+smooth even cutoff equal to `1` on `[-1/2, 1/2]` and supported in `(-1, 1)`. -/
 def unitFilterDensity : 𝓢(ℝ, ℝ) :=
   SchwartzMap.postcompCLM Complex.reCLM unitDensityC
 
@@ -195,6 +144,7 @@ private theorem ofReal_unitFilterDensity (t : ℝ) : (unitFilterDensity t : ℂ)
   · simp [unitDensityC_im]
 
 /-- The filter density `unitFilterDensity` is even. -/
+@[simp]
 theorem unitFilterDensity_neg (t : ℝ) : unitFilterDensity (-t) = unitFilterDensity t := by
   have h := congrArg Complex.re (unitDensityC_neg t)
   simpa [unitFilterDensity, SchwartzMap.postcompCLM_apply] using h
@@ -223,10 +173,24 @@ private theorem physFourier_unitFilterDensity_eq (ω : ℝ) :
     physFourier (fun t ↦ (unitFilterDensity t : ℂ)) ω = (unitBump ω : ℂ) := by
   have heq : (fun t ↦ (unitFilterDensity t : ℂ)) = (unitDensityC : ℝ → ℂ) :=
     funext ofReal_unitFilterDensity
-  rw [heq, physFourier_eq_fourier, ← SchwartzMap.fourier_coe]
-  change (𝓕 (𝓕⁻ unitCutoff) : 𝓢(ℝ, ℂ)) (-(ω / (2 * Real.pi))) = (unitBump ω : ℂ)
-  rw [FourierTransform.fourier_fourierInv_eq, unitCutoff_neg, unitCutoff_apply,
-    mul_div_cancel₀ _ (by positivity)]
+  rw [heq, physFourier_eq_fourier, unitDensityC, ← SchwartzMap.fourier_coe,
+    FourierTransform.fourier_fourierInv_eq]
+  rw [unitCutoff_neg, unitCutoff_apply, mul_div_cancel₀ _ (by positivity)]
+
+/-- The physical-frequency transform of `unitFilterDensity` equals `1` for `|ω| ≤ 1 / 2`. -/
+theorem physFourier_unitFilterDensity_eq_one {ω : ℝ} (hω : |ω| ≤ 1 / 2) :
+    physFourier (fun t ↦ (unitFilterDensity t : ℂ)) ω = 1 := by
+  rw [physFourier_unitFilterDensity_eq, unitBump.one_of_mem_closedBall]
+  · exact Complex.ofReal_one
+  · rw [Metric.mem_closedBall, dist_zero_right, Real.norm_eq_abs]
+    exact hω
+
+/-- For `0 < γ`, the `γ`-rescaled physical-frequency cutoff equals `1` for `|ω| ≤ γ / 2`. -/
+theorem physFourier_unitFilterDensity_div_eq_one {γ ω : ℝ} (hγ : 0 < γ) (hω : |ω| ≤ γ / 2) :
+    physFourier (fun t ↦ (unitFilterDensity t : ℂ)) (ω / γ) = 1 := by
+  refine physFourier_unitFilterDensity_eq_one ?_
+  rw [abs_div, abs_of_pos hγ, div_le_iff₀ hγ]
+  linarith
 
 /-- The physical-frequency transform of `unitFilterDensity` has topological support contained in
 the open interval `(-1, 1)`. -/
@@ -239,7 +203,7 @@ theorem tsupport_physFourier_unitFilterDensity_subset :
   rw [unitBump.tsupport_eq]
   intro ω hω
   rw [Metric.mem_closedBall, dist_zero_right, Real.norm_eq_abs] at hω
-  change |ω| ≤ (3 / 4 : ℝ) at hω
+  dsimp [unitBump] at hω
   rw [Set.mem_Ioo]
   exact abs_lt.1 (lt_of_le_of_lt hω (by norm_num))
 
@@ -262,47 +226,43 @@ theorem physFourier_unitFilterDensity_eq_zero {ω : ℝ} (hω : 1 ≤ |ω|) :
   image_eq_zero_of_notMem_tsupport fun h ↦
     not_lt.2 hω (abs_lt.2 (tsupport_physFourier_unitFilterDensity_subset h))
 
-/-! ### Elementary inverse-power tail integral -/
+/-! ### Half-line inverse-power majorant bound -/
 
-private theorem hasDerivAt_neg_inv_one_add_pow (k : ℕ) {u : ℝ} (hu : 0 < 1 + u) :
-    HasDerivAt (fun x : ℝ ↦ -(((k + 1 : ℕ) : ℝ) * (1 + x) ^ (k + 1))⁻¹)
-      (((1 + u) ^ (k + 2))⁻¹) u := by
-  have h1 : HasDerivAt (fun x : ℝ ↦ 1 + x) 1 u := (hasDerivAt_id u).const_add 1
-  have h2 : HasDerivAt (fun x : ℝ ↦ ((k + 1 : ℕ) : ℝ) * (1 + x) ^ (k + 1))
-      (((k + 1 : ℕ) : ℝ) * (((k + 1 : ℕ) : ℝ) * (1 + u) ^ k)) u :=
-    ((h1.pow (k + 1)).congr_deriv (by simp only [Nat.add_sub_cancel, mul_one])).const_mul _
-  have hne : ((k + 1 : ℕ) : ℝ) * (1 + u) ^ (k + 1) ≠ 0 :=
-    mul_ne_zero (by positivity) (pow_ne_zero _ hu.ne')
-  refine (h2.inv hne).neg.congr_deriv ?_
+/-- Integrating a norm majorant `D / (1 + u) ^ (k + 2)` over `(R, ∞)` for `0 ≤ R` yields
+`(D / (k + 1)) / (1 + R) ^ k`. -/
+private theorem integral_Ioi_norm_le_of_le_inv_one_add_pow {E : Type*} [NormedAddCommGroup E]
+    {f : ℝ → E} {R D : ℝ} (k : ℕ) (hR : 0 ≤ R) (hD : 0 ≤ D)
+    (hf : IntegrableOn f (Set.Ioi R))
+    (hbound : ∀ u ∈ Set.Ioi R, ‖f u‖ ≤ D * ((1 + u) ^ (k + 2))⁻¹) :
+    ∫ u in Set.Ioi R, ‖f u‖ ≤ (D / ((k + 1 : ℕ) : ℝ)) / (1 + R) ^ k := by
+  have hint : IntegrableOn (fun u : ℝ ↦ ((1 + u) ^ (k + 2))⁻¹) (Set.Ioi R) := by
+    have h := (TauCeti.integrableOn_Ioi_inv_pow_iff (n := k + 2) (c := R + 1)).2
+      ⟨by omega, by linarith⟩
+    rw [← TauCeti.integrableOn_Ioi_comp_add_right_iff] at h
+    exact h.congr_fun (fun u _ ↦ by dsimp only; rw [add_comm u 1]) measurableSet_Ioi
+  have hval : ∫ u in Set.Ioi R, ((1 + u) ^ (k + 2))⁻¹ =
+      (((k + 1 : ℕ) : ℝ) * (1 + R) ^ (k + 1))⁻¹ := by
+    calc ∫ u in Set.Ioi R, ((1 + u) ^ (k + 2))⁻¹
+        = ∫ u in Set.Ioi R, ((u + 1) ^ (k + 2))⁻¹ :=
+          setIntegral_congr_fun measurableSet_Ioi fun u _ ↦ by rw [add_comm]
+      _ = ∫ u in Set.Ioi (R + 1), (u ^ (k + 2))⁻¹ :=
+          TauCeti.integral_comp_add_right_Ioi (fun u : ℝ ↦ (u ^ (k + 2))⁻¹) R 1
+      _ = (((k + 1 : ℕ) : ℝ) * (R + 1) ^ (k + 1))⁻¹ :=
+          TauCeti.integral_Ioi_inv_pow_succ (k + 1) (by linarith)
+      _ = (((k + 1 : ℕ) : ℝ) * (1 + R) ^ (k + 1))⁻¹ := by rw [add_comm R 1]
+  have hle : ∫ u in Set.Ioi R, ‖f u‖ ≤ D * (((k + 1 : ℕ) : ℝ) * (1 + R) ^ (k + 1))⁻¹ := by
+    calc ∫ u in Set.Ioi R, ‖f u‖
+        ≤ ∫ u in Set.Ioi R, D * ((1 + u) ^ (k + 2))⁻¹ :=
+          setIntegral_mono_on hf.norm (hint.const_mul D) measurableSet_Ioi hbound
+      _ = D * (((k + 1 : ℕ) : ℝ) * (1 + R) ^ (k + 1))⁻¹ := by rw [integral_const_mul, hval]
+  refine hle.trans ?_
   have hk : ((k + 1 : ℕ) : ℝ) ≠ 0 := by positivity
-  have hu' : 1 + u ≠ 0 := hu.ne'
-  field_simp [hk, hu']
-  ring
-
-private theorem tendsto_neg_inv_one_add_pow (k : ℕ) :
-    Tendsto (fun x : ℝ ↦ -(((k + 1 : ℕ) : ℝ) * (1 + x) ^ (k + 1))⁻¹) atTop (𝓝 0) := by
-  have hgrow : Tendsto (fun x : ℝ ↦ ((k + 1 : ℕ) : ℝ) * (1 + x) ^ (k + 1)) atTop atTop :=
-    ((tendsto_pow_atTop (Nat.succ_ne_zero k)).comp
-      (tendsto_atTop_add_const_left atTop 1 tendsto_id)).const_mul_atTop (by positivity)
-  simpa using (tendsto_inv_atTop_zero.comp hgrow).neg
-
-private theorem integrableOn_Ioi_inv_one_add_pow (k : ℕ) {t : ℝ} (ht : 0 ≤ t) :
-    IntegrableOn (fun u : ℝ ↦ ((1 + u) ^ (k + 2))⁻¹) (Set.Ioi t) :=
-  integrableOn_Ioi_deriv_of_nonneg
-    (hasDerivAt_neg_inv_one_add_pow k (by linarith)).continuousAt.continuousWithinAt
-    (fun u hu ↦ hasDerivAt_neg_inv_one_add_pow k (by linarith [mem_Ioi.1 hu]))
-    (fun u hu ↦ inv_nonneg.2 (pow_nonneg (by linarith [mem_Ioi.1 hu]) _))
-    (tendsto_neg_inv_one_add_pow k)
-
-/-- Exact value of the improper integral `∫ u in Ioi t, ((1 + u) ^ (k + 2))⁻¹` for `0 ≤ t`. -/
-private theorem integral_Ioi_inv_one_add_pow (k : ℕ) {t : ℝ} (ht : 0 ≤ t) :
-    ∫ u in Set.Ioi t, ((1 + u) ^ (k + 2))⁻¹ = (((k + 1 : ℕ) : ℝ) * (1 + t) ^ (k + 1))⁻¹ := by
-  have h := MeasureTheory.integral_Ioi_of_hasDerivAt_of_tendsto
-    (hasDerivAt_neg_inv_one_add_pow k (by linarith)).continuousAt.continuousWithinAt
-    (fun u hu ↦ hasDerivAt_neg_inv_one_add_pow k (by linarith [mem_Ioi.1 hu]))
-    (integrableOn_Ioi_inv_one_add_pow k ht)
-    (tendsto_neg_inv_one_add_pow k)
-  simpa using h
+  have hR' : 1 + R ≠ 0 := by linarith
+  calc D * (((k + 1 : ℕ) : ℝ) * (1 + R) ^ (k + 1))⁻¹
+      = (D / ((k + 1 : ℕ) : ℝ) / (1 + R) ^ k) * (1 + R)⁻¹ := by
+        rw [pow_succ]; field_simp [hk, hR']
+    _ ≤ D / ((k + 1 : ℕ) : ℝ) / (1 + R) ^ k :=
+        mul_le_of_le_one_right (by positivity) (inv_le_one_of_one_le₀ (by linarith))
 
 /-! ### The tail function and exact spectral-flow filter -/
 
@@ -310,25 +270,20 @@ private theorem integral_Ioi_inv_one_add_pow (k : ℕ) {t : ℝ} (ht : 0 ≤ t) 
 private def unitTail (t : ℝ) : ℝ :=
   ∫ u in Set.Ioi t, unitFilterDensity u
 
-private theorem unitTail_zero : unitTail 0 = 1 / 2 :=
-  integral_Ioi_unitFilterDensity
-
 private theorem unitTail_eq_half_sub_intervalIntegral (t : ℝ) :
     unitTail t = 1 / 2 - ∫ u in (0 : ℝ)..t, unitFilterDensity u := by
   have hI : Integrable (unitFilterDensity : ℝ → ℝ) := unitFilterDensity.integrable
   have hadd := intervalIntegral.integral_interval_add_Ioi
     (f := (unitFilterDensity : ℝ → ℝ)) (a := (0 : ℝ)) (b := t) hI.integrableOn hI.integrableOn
-  change (∫ u in (0 : ℝ)..t, unitFilterDensity u) + unitTail t = unitTail 0 at hadd
-  rw [unitTail_zero] at hadd
+  unfold unitTail
+  rw [integral_Ioi_unitFilterDensity] at hadd
   linarith
 
 private theorem hasDerivAt_unitTail (t : ℝ) :
     HasDerivAt unitTail (-unitFilterDensity t) t := by
-  have heq : unitTail = fun x ↦ 1 / 2 - ∫ u in (0 : ℝ)..x, unitFilterDensity u :=
-    funext unitTail_eq_half_sub_intervalIntegral
-  rw [heq]
-  exact ((unitFilterDensity.continuous.integral_hasStrictDerivAt 0 t).hasDerivAt.const_sub
-    (1 / 2)).congr_deriv (by ring)
+  unfold unitTail
+  exact unitFilterDensity.integrable.integrableOn.hasDerivAt_integral_Ioi
+    unitFilterDensity.continuous.continuousAt (sub_one_lt t)
 
 private theorem continuous_unitTail : Continuous unitTail :=
   continuous_iff_continuousAt.2 fun t ↦ (hasDerivAt_unitTail t).continuousAt
@@ -343,29 +298,17 @@ private theorem exists_pow_mul_abs_unitTail_le (k : ℕ) :
     intro u hu
     have hu0 : 0 ≤ u := le_trans ht (le_of_lt hu)
     simpa [Real.norm_of_nonneg hu0] using hD 1 u u (by simp)
-  have hint := (integrableOn_Ioi_inv_one_add_pow k ht).const_mul D
-  have htail : |unitTail t| ≤ D * (((k + 1 : ℕ) : ℝ) * (1 + t) ^ (k + 1))⁻¹ := by
-    rw [unitTail, ← Real.norm_eq_abs]
-    calc ‖∫ u in Set.Ioi t, unitFilterDensity u‖
-        ≤ ∫ u in Set.Ioi t, ‖unitFilterDensity u‖ := norm_integral_le_integral_norm _
-      _ ≤ ∫ u in Set.Ioi t, D * ((1 + u) ^ (k + 2))⁻¹ :=
-          setIntegral_mono_on unitFilterDensity.integrable.integrableOn.norm hint
-            measurableSet_Ioi hbound
-      _ = D * (((k + 1 : ℕ) : ℝ) * (1 + t) ^ (k + 1))⁻¹ := by
-          rw [integral_const_mul, integral_Ioi_inv_one_add_pow k ht]
-  calc (1 + t) ^ k * |unitTail t|
-      ≤ (1 + t) ^ k * (D * (((k + 1 : ℕ) : ℝ) * (1 + t) ^ (k + 1))⁻¹) :=
-        mul_le_mul_of_nonneg_left htail (by positivity)
-    _ = (D / ((k + 1 : ℕ) : ℝ)) * (1 + t)⁻¹ := by
-        have hk : ((k + 1 : ℕ) : ℝ) ≠ 0 := by positivity
-        have ht' : 1 + t ≠ 0 := by linarith
-        rw [pow_succ]; field_simp [hk, ht']
-    _ ≤ D / ((k + 1 : ℕ) : ℝ) :=
-        mul_le_of_le_one_right (div_nonneg hD0 (by positivity))
-          (inv_le_one_of_one_le₀ (by linarith))
+  have htail : |unitTail t| ≤ (D / ((k + 1 : ℕ) : ℝ)) / (1 + t) ^ k := by
+    unfold unitTail
+    rw [← Real.norm_eq_abs]
+    exact (norm_integral_le_integral_norm _).trans
+      (integral_Ioi_norm_le_of_le_inv_one_add_pow k ht hD0
+        unitFilterDensity.integrable.integrableOn hbound)
+  rw [mul_comm]
+  exact (le_div_iff₀ (by positivity : 0 < (1 + t) ^ k)).1 htail
 
 /-- The unit-scale exact spectral-flow filter `F₁`: purely imaginary, odd, integrable, with
-superpolynomial decay and `physFourier unitFilter ω = -ω⁻¹` for `1 ≤ |ω|`. -/
+superpolynomial decay and `TauCeti.physFourier unitFilter ω = -ω⁻¹` for `1 ≤ |ω|`. -/
 def unitFilter (t : ℝ) : ℂ :=
   if 0 < t then Complex.I * (unitTail t : ℂ)
   else if t < 0 then -Complex.I * (unitTail (-t) : ℂ)
@@ -388,14 +331,8 @@ theorem unitFilter_eq_I_mul_sign_sub_integral (t : ℝ) :
   unfold unitFilter
   rcases lt_trichotomy t 0 with ht | rfl | ht
   · rw [ite_eq_right (not_lt_of_gt ht), ite_eq_left ht, Real.sign_of_neg ht,
-      unitTail_eq_half_sub_intervalIntegral (-t)]
-    have heven : ∫ u in (0 : ℝ)..(-t), unitFilterDensity u =
-        -(∫ u in (0 : ℝ)..t, unitFilterDensity u) := by
-      have h := intervalIntegral.integral_comp_neg (f := (unitFilterDensity : ℝ → ℝ))
-        (a := t) (b := 0)
-      simp only [neg_zero, unitFilterDensity_neg] at h
-      rw [← h, intervalIntegral.integral_symm]
-    rw [heven]
+      unitTail_eq_half_sub_intervalIntegral (-t),
+      intervalIntegral.integral_zero_neg_of_even (.of_forall unitFilterDensity_neg) t]
     push_cast
     ring
   · simp [Real.sign_zero]
@@ -437,10 +374,15 @@ theorem re_unitFilter (t : ℝ) : (unitFilter t).re = 0 := by
 theorem re_filter (γ t : ℝ) : (filter γ t).re = 0 :=
   re_unitFilter (γ * t)
 
+/-- `unitFilter` takes skew-adjoint scalar values (`star (unitFilter t) = -unitFilter t`). -/
+@[simp]
+theorem star_unitFilter (t : ℝ) : star (unitFilter t) = -unitFilter t := by
+  apply Complex.ext <;> simp [re_unitFilter]
+
 /-- `filter γ` takes skew-adjoint scalar values (`star (filter γ t) = -filter γ t`). -/
 @[simp]
-theorem star_filter (γ t : ℝ) : star (filter γ t) = -filter γ t := by
-  apply Complex.ext <;> simp [re_filter]
+theorem star_filter (γ t : ℝ) : star (filter γ t) = -filter γ t :=
+  star_unitFilter (γ * t)
 
 /-- `unitFilter` is Borel measurable. -/
 theorem measurable_unitFilter : Measurable unitFilter := by
@@ -499,136 +441,65 @@ theorem exists_pow_mul_norm_filter_le {γ : ℝ} (hγ : 0 < γ) (k : ℕ) :
 /-- `filter γ` is integrable for every `0 < γ`. -/
 theorem integrable_filter {γ : ℝ} (hγ : 0 < γ) : Integrable (filter γ) := by
   obtain ⟨C, _, hC⟩ := exists_pow_mul_norm_filter_le hγ 2
-  have hIoi : IntegrableOn (fun t : ℝ ↦ ((1 + |t|) ^ 2)⁻¹) (Set.Ioi 0) :=
-    (integrableOn_Ioi_inv_one_add_pow 0 le_rfl).congr_fun
-      (fun t ht ↦ by rw [abs_of_pos ht]) measurableSet_Ioi
-  have hIic : IntegrableOn (fun t : ℝ ↦ ((1 + |t|) ^ 2)⁻¹) (Set.Iic 0) := by
-    rw [← Measure.map_neg_eq_self (volume : Measure ℝ)]
-    have hemb : MeasurableEmbedding (fun x : ℝ ↦ -x) := (Homeomorph.neg ℝ).measurableEmbedding
-    rw [hemb.integrableOn_map_iff]
-    simpa [Function.comp_def, abs_neg] using (integrableOn_Ici_iff_integrableOn_Ioi).2 hIoi
-  have huniv : Integrable (fun t : ℝ ↦ ((1 + |t|) ^ 2)⁻¹) := by
-    rw [← integrableOn_univ, ← Set.Iic_union_Ioi (a := (0 : ℝ))]
-    exact hIic.union hIoi
+  have huniv : Integrable (fun t : ℝ ↦ (1 + |t|) ^ (-(2 : ℝ))) := by
+    simpa [Real.norm_eq_abs] using integrable_one_add_norm (E := ℝ) (r := 2) (by simp)
   refine (huniv.const_mul C).mono' (aestronglyMeasurable_filter γ) (.of_forall fun t ↦ ?_)
   have hpos : 0 < (1 + |t|) ^ 2 := by positivity
-  rw [← div_eq_mul_inv, le_div_iff₀ hpos, mul_comm]
+  rw [show (1 + |t|) ^ (-(2 : ℝ)) = ((1 + |t|) ^ 2)⁻¹ by
+      rw [Real.rpow_neg (by positivity)]; norm_cast,
+    ← div_eq_mul_inv, le_div_iff₀ hpos, mul_comm]
   exact hC t
 
 /-- Superpolynomial decay of the tail integral `∫_{|t| > R} ‖filter γ t‖ dt` for `0 < γ`. -/
 theorem exists_integral_tail_norm_filter_le {γ : ℝ} (hγ : 0 < γ) (k : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ R : ℝ, 0 ≤ R →
       ∫ t in {t : ℝ | R < |t|}, ‖filter γ t‖ ≤ C / (1 + R) ^ k := by
+  open scoped Pointwise in
   obtain ⟨D, hD0, hD⟩ := exists_pow_mul_norm_filter_le hγ (k + 2)
   refine ⟨2 * D / ((k + 1 : ℕ) : ℝ), div_nonneg (by positivity) (by positivity), fun R hR ↦ ?_⟩
-  have hset : {t : ℝ | R < |t|} = Set.Iio (-R) ∪ Set.Ioi R := by
+  have hset : {t : ℝ | R < |t|} = Set.Ioi R ∪ -Set.Ioi R := by
     ext t
-    simp only [mem_ofPred_eq, mem_union, mem_Iio, mem_Ioi, lt_abs]
-    exact ⟨fun h ↦ h.elim Or.inr fun h' ↦ Or.inl (by linarith),
-      fun h ↦ h.elim (fun h' ↦ Or.inr (by linarith)) Or.inl⟩
-  have hdisj : Disjoint (Set.Iio (-R)) (Set.Ioi R) :=
-    disjoint_left.2 fun _ h1 h2 ↦ by linarith [mem_Iio.1 h1, mem_Ioi.1 h2]
-  have hneg : ∫ t in Set.Iio (-R), ‖filter γ t‖ = ∫ t in Set.Ioi R, ‖filter γ t‖ := by
-    rw [← integral_Iic_eq_integral_Iio, ← integral_comp_neg_Ioi R]
-    exact setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ by simp [filter_neg]
-  rw [hset, setIntegral_union hdisj measurableSet_Ioi
-      (integrable_filter hγ).norm.integrableOn (integrable_filter hγ).norm.integrableOn, hneg]
+    simp only [mem_ofPred_eq, mem_union, mem_Ioi, Set.mem_neg, lt_abs]
+  have hdisj : Disjoint (Set.Ioi R) (-Set.Ioi R) :=
+    disjoint_left.2 fun t h1 h2 ↦ by
+      have ht1 : R < t := h1
+      have ht2 : R < -t := h2
+      linarith
+  rw [hset, MeasureTheory.setIntegral_union_neg_eq_setIntegral_add_comp_neg measurableSet_Ioi hdisj
+      (integrable_filter hγ).norm.integrableOn]
+  have hsymm : ∫ t in Set.Ioi R, (‖filter γ t‖ + ‖filter γ (-t)‖) =
+      2 * ∫ t in Set.Ioi R, ‖filter γ t‖ := by
+    simp only [filter_neg, norm_neg, ← two_mul, integral_const_mul]
+  rw [hsymm]
   have hbound : ∀ t ∈ Set.Ioi R, ‖filter γ t‖ ≤ D * ((1 + t) ^ (k + 2))⁻¹ := by
     intro t ht
     have ht0 : 0 ≤ t := le_trans hR (le_of_lt ht)
     have hpos : 0 < (1 + t) ^ (k + 2) := by positivity
     rw [← div_eq_mul_inv, le_div_iff₀ hpos, mul_comm]
     simpa [abs_of_nonneg ht0] using hD t
-  have hIoi_le : ∫ t in Set.Ioi R, ‖filter γ t‖ ≤
-      D * (((k + 1 : ℕ) : ℝ) * (1 + R) ^ (k + 1))⁻¹ := by
-    calc ∫ t in Set.Ioi R, ‖filter γ t‖
-        ≤ ∫ t in Set.Ioi R, D * ((1 + t) ^ (k + 2))⁻¹ :=
-          setIntegral_mono_on (integrable_filter hγ).norm.integrableOn
-            ((integrableOn_Ioi_inv_one_add_pow k hR).const_mul D) measurableSet_Ioi hbound
-      _ = D * (((k + 1 : ℕ) : ℝ) * (1 + R) ^ (k + 1))⁻¹ := by
-          rw [integral_const_mul, integral_Ioi_inv_one_add_pow k hR]
-  calc (∫ t in Set.Ioi R, ‖filter γ t‖) + ∫ t in Set.Ioi R, ‖filter γ t‖
-      ≤ 2 * (D * (((k + 1 : ℕ) : ℝ) * (1 + R) ^ (k + 1))⁻¹) := by linarith
-    _ = (2 * D / ((k + 1 : ℕ) : ℝ) / (1 + R) ^ k) * (1 + R)⁻¹ := by
-        have hk : ((k + 1 : ℕ) : ℝ) ≠ 0 := by positivity
-        have hR' : 1 + R ≠ 0 := by linarith
-        rw [pow_succ]; field_simp [hk, hR']
-    _ ≤ 2 * D / ((k + 1 : ℕ) : ℝ) / (1 + R) ^ k :=
-        mul_le_of_le_one_right (div_nonneg (div_nonneg (by positivity) (by positivity))
-          (by positivity)) (inv_le_one_of_one_le₀ (by linarith))
+  have hIoi := integral_Ioi_norm_le_of_le_inv_one_add_pow k hR hD0
+    (integrable_filter hγ).integrableOn hbound
+  have hrhs : 2 * (D / ((k + 1 : ℕ) : ℝ) / (1 + R) ^ k) =
+      2 * D / ((k + 1 : ℕ) : ℝ) / (1 + R) ^ k := by ring
+  linarith
 
 /-! ### Physical-frequency Fourier transform of the filter -/
 
-private theorem integrable_cexp_mul_of_integrable (ω : ℝ) {f : ℝ → ℂ} (hf : Integrable f) :
-    Integrable (fun t : ℝ ↦ Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ)) * f t) := by
-  refine hf.norm.mono' ?_ (.of_forall fun t ↦ ?_)
-  · exact ((Complex.continuous_exp.comp (continuous_const.mul
-      (Complex.continuous_ofReal.comp
-        (continuous_const.mul continuous_id)))).aestronglyMeasurable).mul
-      hf.aestronglyMeasurable
-  · rw [norm_mul, show Complex.I * ((ω * t : ℝ) : ℂ) = ((ω * t : ℝ) : ℂ) * Complex.I by ring,
-      Complex.norm_exp_ofReal_mul_I, one_mul]
-
-/-- Integration by parts for `unitTail` on `[0, R]` against `exp (i ω t)`. -/
-private theorem intervalIntegral_cexp_mul_unitTail {ω : ℝ} (hω : ω ≠ 0) (R : ℝ) :
-    ∫ t in (0 : ℝ)..R, Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ)) * (unitTail t : ℂ) =
-      (Complex.exp (Complex.I * ((ω * R : ℝ) : ℂ)) / (Complex.I * (ω : ℂ))) * (unitTail R : ℂ) -
-        (1 / (Complex.I * (ω : ℂ))) * (unitTail 0 : ℂ) +
-        (1 / (Complex.I * (ω : ℂ))) *
-          ∫ t in (0 : ℝ)..R, Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ)) *
-            (unitFilterDensity t : ℂ) := by
-  have hIω : Complex.I * (ω : ℂ) ≠ 0 := mul_ne_zero Complex.I_ne_zero (Complex.ofReal_ne_zero.2 hω)
-  let u : ℝ → ℂ := fun t ↦ (unitTail t : ℂ)
-  let u' : ℝ → ℂ := fun t ↦ -(unitFilterDensity t : ℂ)
-  let v : ℝ → ℂ := fun t ↦ Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ)) / (Complex.I * (ω : ℂ))
-  let v' : ℝ → ℂ := fun t ↦ Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ))
-  have hu : ∀ t ∈ Set.uIcc (0 : ℝ) R, HasDerivAt u (u' t) t := fun t _ ↦ by
-    have h := Complex.ofRealCLM.hasFDerivAt.comp_hasDerivAt t (hasDerivAt_unitTail t)
-    simpa [u, u', Function.comp_def] using h
-  have hv : ∀ t ∈ Set.uIcc (0 : ℝ) R, HasDerivAt v (v' t) t := fun t _ ↦ by
-    have hl : HasDerivAt (fun x : ℝ ↦ Complex.I * ((ω * x : ℝ) : ℂ)) (Complex.I * (ω : ℂ)) t :=
-      by simpa using (Complex.ofRealCLM.hasFDerivAt.comp_hasDerivAt t
-          ((hasDerivAt_id t).const_mul ω)).const_mul Complex.I
-    exact (hl.cexp.div_const (Complex.I * (ω : ℂ))).congr_deriv (by
-      simp [v', mul_div_cancel_right₀ _ hIω])
-  have hcu : Continuous u' := (Complex.continuous_ofReal.comp unitFilterDensity.continuous).neg
-  have hcv : Continuous v' := Complex.continuous_exp.comp
-    (continuous_const.mul (Complex.continuous_ofReal.comp (continuous_const.mul continuous_id)))
-  have h := intervalIntegral.integral_mul_deriv_eq_deriv_mul hu hv
-    (hcu.intervalIntegrable 0 R) (hcv.intervalIntegrable 0 R)
-  have hswap : ∫ t in (0 : ℝ)..R, Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ)) * (unitTail t : ℂ) =
-      ∫ t in (0 : ℝ)..R, u t * v' t :=
-    intervalIntegral.integral_congr fun t _ ↦ by simp [u, v', mul_comm]
-  have htail_rhs : ∫ t in (0 : ℝ)..R, u' t * v t =
-      -(1 / (Complex.I * (ω : ℂ))) *
-        ∫ t in (0 : ℝ)..R, Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ)) *
-          (unitFilterDensity t : ℂ) := by
-    rw [← intervalIntegral.integral_const_mul]
-    exact intervalIntegral.integral_congr fun t _ ↦ by simp only [u', v]; ring
-  rw [hswap, h, htail_rhs]
-  simp [u, v, mul_comm, sub_eq_add_neg, add_assoc]
-
-/-- The boundary term of the half-line integration by parts vanishes as `R → ∞`. -/
-private theorem tendsto_cexp_div_mul_unitTail_zero {ω : ℝ} (hω : ω ≠ 0) :
-    Tendsto (fun R : ℝ ↦
-      (Complex.exp (Complex.I * ((ω * R : ℝ) : ℂ)) / (Complex.I * (ω : ℂ))) * (unitTail R : ℂ))
-      atTop (𝓝 0) := by
-  obtain ⟨C, _, hC⟩ := exists_pow_mul_abs_unitTail_le 1
-  refine squeeze_zero_norm' (a := fun R ↦ (C / |ω|) * (1 + R)⁻¹) ?_ ?_
-  · filter_upwards [eventually_ge_atTop (0 : ℝ)] with R hR
-    have hnorm_e : ‖Complex.exp (Complex.I * ((ω * R : ℝ) : ℂ))‖ = 1 := by
-      rw [show Complex.I * ((ω * R : ℝ) : ℂ) = ((ω * R : ℝ) : ℂ) * Complex.I by ring,
-        Complex.norm_exp_ofReal_mul_I]
-    rw [norm_mul, norm_div, hnorm_e, norm_mul, Complex.norm_I, one_mul,
-      Complex.norm_real, Complex.norm_real, Real.norm_eq_abs, Real.norm_eq_abs]
-    have htail : |unitTail R| ≤ C / (1 + R) := by
-      rw [le_div_iff₀ (by linarith : 0 < 1 + R), mul_comm]
-      simpa using hC R hR
-    calc 1 / |ω| * |unitTail R|
-        ≤ 1 / |ω| * (C / (1 + R)) := mul_le_mul_of_nonneg_left htail (by positivity)
-      _ = C / |ω| * (1 + R)⁻¹ := by ring
-  · simpa using (tendsto_inv_atTop_zero.comp
-      (tendsto_atTop_add_const_left atTop 1 tendsto_id)).const_mul (C / |ω|)
+/-- The boundary term `(unitTail t : ℂ) * (exp (i ω t) / (i ω))` vanishes as `t → ∞`. -/
+private theorem tendsto_unitTail_mul_cexp_div_zero (ω : ℝ) :
+    Tendsto (fun t : ℝ ↦ (unitTail t : ℂ) *
+      (Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ)) / (Complex.I * (ω : ℂ)))) atTop (𝓝 0) := by
+  refine tendsto_zero_iff_norm_tendsto_zero.2 ?_
+  have hnorm : (fun t : ℝ ↦ ‖(unitTail t : ℂ) *
+      (Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ)) / (Complex.I * (ω : ℂ)))‖) =
+      fun t ↦ ‖unitTail t‖ * |ω|⁻¹ := funext fun t ↦ by
+    simp only [norm_mul, norm_div, Complex.norm_real, Real.norm_eq_abs, Complex.norm_I, one_mul,
+      show Complex.I * ((ω * t : ℝ) : ℂ) = ((ω * t : ℝ) : ℂ) * Complex.I by ring,
+      Complex.norm_exp_ofReal_mul_I, one_div]
+  rw [hnorm]
+  have h := (MeasureTheory.tendsto_integral_Ioi_zero (μ := volume)
+    (f := (unitFilterDensity : ℝ → ℝ)) tendsto_id).norm
+  simpa only [unitTail, id_eq, norm_zero, zero_mul] using h.mul_const |ω|⁻¹
 
 /-- Half-line integration by parts for `unitFilter` at any nonzero frequency `ω`. -/
 private theorem integral_Ioi_cexp_mul_unitFilter {ω : ℝ} (hω : ω ≠ 0) :
@@ -636,59 +507,60 @@ private theorem integral_Ioi_cexp_mul_unitFilter {ω : ℝ} (hω : ω ≠ 0) :
       (-(1 / 2 : ℂ) + ∫ t in Set.Ioi (0 : ℝ),
         Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ)) * (unitFilterDensity t : ℂ)) / (ω : ℂ) := by
   have hIω : Complex.I * (ω : ℂ) ≠ 0 := mul_ne_zero Complex.I_ne_zero (Complex.ofReal_ne_zero.2 hω)
-  have hunitInt : Integrable (fun t : ℝ ↦
-      Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ)) * unitFilter t) :=
+  let u : ℝ → ℂ := fun t ↦ (unitTail t : ℂ)
+  let u' : ℝ → ℂ := fun t ↦ -(unitFilterDensity t : ℂ)
+  let v : ℝ → ℂ := fun t ↦ Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ)) / (Complex.I * (ω : ℂ))
+  let v' : ℝ → ℂ := fun t ↦ Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ))
+  have hu : ∀ t ∈ Set.Ioi (0 : ℝ), HasDerivAt u (u' t) t := fun t _ ↦ by
+    simpa [u, u', Function.comp_def] using
+      Complex.ofRealCLM.hasFDerivAt.comp_hasDerivAt t (hasDerivAt_unitTail t)
+  have hv : ∀ t ∈ Set.Ioi (0 : ℝ), HasDerivAt v (v' t) t := fun t _ ↦ by
+    have hl := ((Complex.ofRealCLM.hasFDerivAt.comp_hasDerivAt t
+      ((hasDerivAt_id t).const_mul ω)).const_mul Complex.I)
+    exact (hl.cexp.div_const (Complex.I * (ω : ℂ))).congr_deriv (by
+      simp [v', mul_div_cancel_right₀ _ hIω])
+  have hunitInt : Integrable (fun t : ℝ ↦ v' t * unitFilter t) :=
     integrable_cexp_mul_of_integrable ω
       ((integrable_filter zero_lt_one).congr (.of_forall filter_one))
-  have hdensInt : Integrable (fun t : ℝ ↦
-      Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ)) * (unitFilterDensity t : ℂ)) :=
+  have hdensInt : Integrable (fun t : ℝ ↦ v' t * (unitFilterDensity t : ℂ)) :=
     integrable_cexp_mul_of_integrable ω
       (Complex.ofRealCLM.integrable_comp unitFilterDensity.integrable)
-  have hlimL : Tendsto (fun R : ℝ ↦
-      ∫ t in (0 : ℝ)..R, Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ)) * (unitTail t : ℂ))
-      atTop (𝓝 (∫ t in Set.Ioi (0 : ℝ),
-        Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ)) * (unitTail t : ℂ))) := by
-    refine MeasureTheory.intervalIntegral_tendsto_integral_Ioi 0 ?_ tendsto_id
-    have hcongr : EqOn (fun t : ℝ ↦ Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ)) * unitFilter t)
-        (fun t : ℝ ↦ Complex.I *
-          (Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ)) * (unitTail t : ℂ))) (Set.Ioi 0) :=
-      fun t ht ↦ by simp [unitFilter, ite_eq_left (mem_Ioi.1 ht)]; ring
-    have hI := (hunitInt.integrableOn (s := Set.Ioi 0)).congr_fun hcongr measurableSet_Ioi
-    refine IntegrableOn.congr_fun (hI.const_mul Complex.I⁻¹) (fun t _ ↦ ?_) measurableSet_Ioi
-    rw [← mul_assoc, inv_mul_cancel₀ Complex.I_ne_zero, one_mul]
-  have hlimR := ((tendsto_cexp_div_mul_unitTail_zero hω).sub
-      (tendsto_const_nhds (x := (1 / (Complex.I * (ω : ℂ))) * (unitTail 0 : ℂ)))).add
-    ((MeasureTheory.intervalIntegral_tendsto_integral_Ioi 0
-      hdensInt.integrableOn tendsto_id).const_mul (1 / (Complex.I * (ω : ℂ))))
-  have heqIoi : ∫ t in Set.Ioi (0 : ℝ),
-      Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ)) * (unitTail t : ℂ) =
-      (-(1 / 2 : ℂ) + ∫ t in Set.Ioi (0 : ℝ),
-        Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ)) * (unitFilterDensity t : ℂ)) /
-        (Complex.I * (ω : ℂ)) := by
-    have h := tendsto_nhds_unique hlimL
-      (hlimR.congr fun R ↦ (intervalIntegral_cexp_mul_unitTail hω R).symm)
-    rw [h, unitTail_zero]
-    push_cast
-    ring
-  have hfold : ∫ t in Set.Ioi (0 : ℝ),
-      Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ)) * unitFilter t =
-      Complex.I * ∫ t in Set.Ioi (0 : ℝ),
-        Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ)) * (unitTail t : ℂ) := by
+  have huv' : IntegrableOn (u * v') (Set.Ioi 0) :=
+    IntegrableOn.congr_fun ((hunitInt.integrableOn (s := Set.Ioi 0)).const_mul (-Complex.I))
+      (fun t ht ↦ by
+        simp only [Pi.mul_apply, u, unitFilter, ite_eq_left (mem_Ioi.1 ht)]
+        linear_combination (unitTail t : ℂ) * v' t * (by simp : -Complex.I * Complex.I = 1))
+      measurableSet_Ioi
+  have hu'v : IntegrableOn (u' * v) (Set.Ioi 0) :=
+    IntegrableOn.congr_fun ((hdensInt.integrableOn (s := Set.Ioi 0)).const_mul
+      (-(1 / (Complex.I * (ω : ℂ))))) (fun t _ ↦ by simp only [Pi.mul_apply, u', v]; ring)
+      measurableSet_Ioi
+  have h_zero : Tendsto (u * v) (𝓝[>] 0) (𝓝 (u 0 * v 0)) := by
+    have hc : Continuous (u * v) :=
+      (Complex.continuous_ofReal.comp continuous_unitTail).mul (by unfold v; fun_prop)
+    exact hc.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
+  have hibp := MeasureTheory.integral_Ioi_mul_deriv_eq_deriv_mul hu hv huv' hu'v h_zero
+    (tendsto_unitTail_mul_cexp_div_zero ω)
+  have hfold : ∫ t in Set.Ioi (0 : ℝ), v' t * unitFilter t =
+      Complex.I * ∫ t in Set.Ioi (0 : ℝ), u t * v' t := by
     rw [← integral_const_mul]
     exact setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ by
-      simp [unitFilter, ite_eq_left (mem_Ioi.1 ht)]; ring
-  rw [hfold, heqIoi]
+      simp [u, unitFilter, ite_eq_left (mem_Ioi.1 ht)]; ring
+  have htail_rhs : ∫ t in Set.Ioi (0 : ℝ), u' t * v t =
+      -(1 / (Complex.I * (ω : ℂ))) * ∫ t in Set.Ioi (0 : ℝ), v' t * (unitFilterDensity t : ℂ) := by
+    rw [← integral_const_mul]
+    exact setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ by simp only [u', v]; ring
+  have h0 : u 0 * v 0 = (1 / 2 : ℂ) / (Complex.I * (ω : ℂ)) := by
+    simp only [u, v, unitTail, integral_Ioi_unitFilterDensity, mul_zero, Complex.ofReal_zero,
+      Complex.exp_zero, one_div]; push_cast; ring
+  rw [hfold, hibp, htail_rhs, h0]
   have hωC : (ω : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hω
-  field_simp [hIω, hωC, Complex.I_ne_zero]
+  field_simp [hIω, hωC, Complex.I_ne_zero]; ring
 
 /-- Exact formula for the physical-frequency Fourier transform of `unitFilter` away from `0`. -/
 theorem physFourier_unitFilter {ω : ℝ} (hω : ω ≠ 0) :
     physFourier unitFilter ω =
       -(1 - physFourier (fun t ↦ (unitFilterDensity t : ℂ)) ω) / (ω : ℂ) := by
-  have hunion : (Set.Iio (0 : ℝ) ∪ Set.Ioi 0 : Set ℝ) =ᵐ[volume] Set.univ := by
-    refine Filter.Eventually.mono (compl_mem_ae_iff.2 (Real.volume_singleton (a := 0))) ?_
-    intro t ht
-    exact ⟨fun _ ↦ mem_univ t, fun _ ↦ (lt_or_gt_of_ne ht).imp id id⟩
   have hunitInt : Integrable (fun t : ℝ ↦
       Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ)) * unitFilter t) :=
     integrable_cexp_mul_of_integrable ω
@@ -697,35 +569,29 @@ theorem physFourier_unitFilter {ω : ℝ} (hω : ω ≠ 0) :
       Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ)) * (unitFilterDensity t : ℂ)) :=
     integrable_cexp_mul_of_integrable ω
       (Complex.ofRealCLM.integrable_comp unitFilterDensity.integrable)
-  have hneg_unit : ∫ t in Set.Iio (0 : ℝ),
-      Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ)) * unitFilter t =
-      -(∫ t in Set.Ioi (0 : ℝ),
-        Complex.exp (Complex.I * (((-ω) * t : ℝ) : ℂ)) * unitFilter t) := by
-    rw [← integral_Iic_eq_integral_Iio, show (0 : ℝ) = -0 by simp, ← integral_comp_neg_Ioi 0,
-      ← integral_neg]
-    simp only [neg_zero]
-    exact setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ by
-      simp only [unitFilter_neg, mul_neg, neg_mul]
-  have hneg_dens : ∫ t in Set.Iio (0 : ℝ),
-      Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ)) * (unitFilterDensity t : ℂ) =
-      ∫ t in Set.Ioi (0 : ℝ),
-        Complex.exp (Complex.I * (((-ω) * t : ℝ) : ℂ)) * (unitFilterDensity t : ℂ) := by
-    rw [← integral_Iic_eq_integral_Iio, show (0 : ℝ) = -0 by simp, ← integral_comp_neg_Ioi 0]
-    simp only [neg_zero]
-    exact setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ by
-      simp only [unitFilterDensity_neg, mul_neg, neg_mul]
+  have hunit_split : physFourier unitFilter ω =
+      (∫ t in Set.Ioi (0 : ℝ), Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ)) * unitFilter t) -
+      ∫ t in Set.Ioi (0 : ℝ), Complex.exp (Complex.I * (((-ω) * t : ℝ) : ℂ)) * unitFilter t := by
+    rw [physFourier_def, MeasureTheory.integral_eq_setIntegral_Ioi_add_comp_neg hunitInt,
+      ← integral_sub hunitInt.integrableOn
+        ((integrable_cexp_mul_of_integrable (-ω)
+          ((integrable_filter zero_lt_one).congr (.of_forall filter_one))).integrableOn)]
+    refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
+    simp only [unitFilter_neg, mul_neg, neg_mul, sub_eq_add_neg]
   have hdens_split : physFourier (fun t ↦ (unitFilterDensity t : ℂ)) ω =
       (∫ t in Set.Ioi (0 : ℝ),
-        Complex.exp (Complex.I * (((-ω) * t : ℝ) : ℂ)) * (unitFilterDensity t : ℂ)) +
+        Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ)) * (unitFilterDensity t : ℂ)) +
       ∫ t in Set.Ioi (0 : ℝ),
-        Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ)) * (unitFilterDensity t : ℂ) := by
-    rw [physFourier_def, ← setIntegral_univ, ← setIntegral_congr_set hunion,
-      setIntegral_union (disjoint_left.2 fun _ h1 h2 ↦ (lt_trans h1 h2).false)
-        measurableSet_Ioi hdensInt.integrableOn hdensInt.integrableOn, hneg_dens]
-  rw [physFourier_def, ← setIntegral_univ, ← setIntegral_congr_set hunion,
-    setIntegral_union (disjoint_left.2 fun _ h1 h2 ↦ (lt_trans h1 h2).false)
-      measurableSet_Ioi hunitInt.integrableOn hunitInt.integrableOn,
-    hneg_unit, integral_Ioi_cexp_mul_unitFilter hω,
+        Complex.exp (Complex.I * (((-ω) * t : ℝ) : ℂ)) * (unitFilterDensity t : ℂ) := by
+    have hdensNeg : Integrable (fun t : ℝ ↦
+        Complex.exp (Complex.I * (((-ω) * t : ℝ) : ℂ)) * (unitFilterDensity t : ℂ)) :=
+      integrable_cexp_mul_of_integrable (-ω)
+        (Complex.ofRealCLM.integrable_comp unitFilterDensity.integrable)
+    rw [physFourier_def, MeasureTheory.integral_eq_setIntegral_Ioi_add_comp_neg hdensInt,
+      ← integral_add hdensInt.integrableOn hdensNeg.integrableOn]
+    refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
+    simp only [unitFilterDensity_neg, mul_neg, neg_mul]
+  rw [hunit_split, integral_Ioi_cexp_mul_unitFilter hω,
     integral_Ioi_cexp_mul_unitFilter (neg_ne_zero.2 hω), hdens_split]
   have hωC : (ω : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hω
   push_cast
@@ -740,8 +606,8 @@ theorem physFourier_filter {γ ω : ℝ} (hγ : 0 < γ) (hω : γ ≤ |ω|) :
   have hdiv_ge : 1 ≤ |ω / γ| := by
     rw [abs_div, abs_of_pos hγ, one_le_div hγ]
     exact hω
-  rw [show filter γ = fun t ↦ unitFilter (γ * t) from rfl,
-    physFourier_comp_mul unitFilter hγ ω,
+  have hfeq : filter γ = fun t ↦ unitFilter (γ * t) := funext (filter_def γ)
+  rw [hfeq, physFourier_comp_mul unitFilter γ ω, abs_of_pos hγ,
     physFourier_unitFilter (div_ne_zero hω_ne hγ.ne'),
     physFourier_unitFilterDensity_eq_zero hdiv_ge]
   have hγC : (γ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hγ.ne'

@@ -48,7 +48,12 @@ such an eigenvalue forces `ν ∈ 2π i ℤ`, respectively `ν ∈ π i (2 ℤ +
   eigenvalue `-1`; `Matrix.isUnit_exp_add_one_real` is the real case.
 * `Matrix.IsHermitian.star_eigenvectorUnitary_mul_exp_smul_mul_eigenvectorUnitary`: in a unitary
   eigenbasis of a Hermitian matrix `X`, `exp (c • X)` is the diagonal matrix of the
-  `exp (c * d i)` for the eigenvalues `d i` of `X`.
+  `exp (c * d i)` for the eigenvalues `d i` of `X` (`c : ℝ`).
+* `Matrix.IsHermitian.star_eigenvectorUnitary_mul_exp_smul_mul_eigenvectorUnitary_complex`: the
+  complex-scalar version of the same identity.
+* `Matrix.IsHermitian.star_eigenvectorUnitary_mul_exp_conj_mul_eigenvectorUnitary_apply`: in a
+  unitary eigenbasis of a Hermitian matrix `X`, conjugating `Y` by `exp (c • X)` multiplies entry
+  `(j, k)` by `exp (c * (d j - d k))`.
 -/
 
 public section
@@ -150,6 +155,52 @@ theorem star_eigenvectorUnitary_mul_exp_smul_mul_eigenvectorUnitary {X : Matrix 
   congr 1
   funext i
   simp [RCLike.real_smul_eq_coe_mul, ← RCLike.exp_ofReal]
+
+/-- In a unitary eigenbasis of a complex Hermitian matrix `X`, the exponential of `c • X` for
+`c : ℂ` is the diagonal matrix of the `exp (c * d i)`, for the eigenvalues `d i` of `X`. -/
+theorem star_eigenvectorUnitary_mul_exp_smul_mul_eigenvectorUnitary_complex
+    {X : Matrix m m ℂ} (hX : X.IsHermitian) (c : ℂ) :
+    star (hX.eigenvectorUnitary : Matrix m m ℂ) * NormedSpace.exp (c • X) *
+        hX.eigenvectorUnitary =
+      diagonal fun i ↦ Complex.exp (c * (hX.eigenvalues i : ℂ)) := by
+  have h := exp_units_conj' (Unitary.toUnits hX.eigenvectorUnitary) (c • X)
+  have hinv : ((Unitary.toUnits hX.eigenvectorUnitary)⁻¹ : (Matrix m m ℂ)ˣ) =
+      star (hX.eigenvectorUnitary : Matrix m m ℂ) :=
+    Units.inv_eq_of_mul_eq_one_left (Unitary.star_mul_self_of_mem hX.eigenvectorUnitary.property)
+  simp only [hinv, Unitary.val_toUnits_apply, Matrix.mul_smul, Matrix.smul_mul,
+    hX.star_eigenvectorUnitary_mul_mul_eigenvectorUnitary] at h
+  rw [← h, ← diagonal_smul, exp_diagonal]
+  congr 1
+  funext i
+  simp [Complex.exp_eq_exp_ℂ]
+
+/-- In a unitary eigenbasis of a complex Hermitian matrix `X`, conjugating `Y` by `exp (c • X)`
+multiplies entry `(j, k)` by `exp (c * (λ j - λ k))`. -/
+theorem star_eigenvectorUnitary_mul_exp_conj_mul_eigenvectorUnitary_apply
+    {X : Matrix m m ℂ} (hX : X.IsHermitian) (Y : Matrix m m ℂ) (c : ℂ) (j k : m) :
+    (star (hX.eigenvectorUnitary : Matrix m m ℂ) *
+        (NormedSpace.exp (c • X) * Y * NormedSpace.exp ((-c) • X)) *
+        hX.eigenvectorUnitary) j k =
+      Complex.exp (c * ((hX.eigenvalues j - hX.eigenvalues k : ℝ) : ℂ)) *
+        (star (hX.eigenvectorUnitary : Matrix m m ℂ) * Y * hX.eigenvectorUnitary) j k := by
+  let e := Unitary.conjStarAlgAut ℂ (Matrix m m ℂ) hX.eigenvectorUnitary
+  have hconj :
+      star (hX.eigenvectorUnitary : Matrix m m ℂ) *
+          (NormedSpace.exp (c • X) * Y * NormedSpace.exp ((-c) • X)) *
+          hX.eigenvectorUnitary =
+        e.symm (NormedSpace.exp (c • X)) * e.symm Y * e.symm (NormedSpace.exp ((-c) • X)) := by
+    rw [← map_mul, ← map_mul, Unitary.conjStarAlgAut_symm_apply]
+  rw [hconj]
+  simp only [e, Unitary.conjStarAlgAut_symm_apply,
+    hX.star_eigenvectorUnitary_mul_exp_smul_mul_eigenvectorUnitary_complex,
+    mul_assoc, diagonal_mul, mul_diagonal]
+  rw [← mul_assoc]
+  have he : Complex.exp (c * (hX.eigenvalues j : ℂ)) *
+      Complex.exp ((-c) * (hX.eigenvalues k : ℂ)) =
+      Complex.exp (c * ((hX.eigenvalues j - hX.eigenvalues k : ℝ) : ℂ)) := by
+    rw [← Complex.exp_add]; congr 1; push_cast; ring
+  rw [← he]
+  ring
 
 end IsHermitian
 
