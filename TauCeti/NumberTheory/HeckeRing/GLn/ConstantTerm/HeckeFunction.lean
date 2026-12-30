@@ -16,6 +16,7 @@ import TauCeti.Algebra.BigOperators.Finset.Pairs.Perm
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 import TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.WeylInvariance
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
+import TauCeti.RingTheory.Valuation.Integers
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
@@ -241,15 +242,16 @@ theorem pow_mul_finsum_apply_diagonal_comp_perm
         f (GeneralLinearGroup.diagonal (fun i ↦ ϖ ^ a i) * (n.out : GL m K)) := by
   -- `R` is isomorphic to the valuation subring `O` of its valuation, and `GL_m(R) = GL_m(O)`
   let v := ValuationRing.valuation R K
-  let e : R ≃+* v.valuationSubring := ValuationRing.equivInteger R K
+  have hv := ValuationRing.integers R K
+  have hO := Valuation.valuationSubring.integers v
+  let e : R ≃+* v.valuationSubring := hv.equivInteger.trans hO.equivInteger.symm
   have := IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing e
   have hGL : integralGL R K m = integralGL v.valuationSubring K m :=
-    (ValuationRing.integers R K).range_map_algebraMap_integer.symm.trans v.integralGL_integer_eq
+    hv.range_map_algebraMap_integer.symm.trans v.integralGL_integer_eq
   have hq : Nat.card (ResidueField R) = Nat.card (ResidueField v.valuationSubring) :=
     Nat.card_congr (ResidueField.mapEquiv e).toEquiv
   have he : algebraMap v.valuationSubring K (e ϖ') = ϖ := by
-    rw [v.valuationSubring.algebraMap_apply, ← h]
-    exact ValuationRing.coe_equivInteger_apply R K ϖ'
+    rw [RingEquiv.trans_apply, hO.algebraMap_equivInteger_symm_apply, hv.coe_equivInteger_apply, h]
   revert f
   rw [hGL, hq]
   exact fun f ↦ pow_mul_finsum_apply_diagonal_comp_perm_valuationSubring f

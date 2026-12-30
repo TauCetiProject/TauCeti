@@ -146,7 +146,8 @@ theorem transvectionUnit_smul_mem_orbit_iff {R K : Type*} [CommRing R] [CommRing
     exact ⟨_, h.symm⟩
   · rintro ⟨r, rfl⟩
     have hfix : transvectionUnit hne (algebraMap R K r) •
-        ((1 : GL m K) : GL m K ⧸ integralGL R K m) = ((1 : GL m K) : GL m K ⧸ integralGL R K m) := by
+        ((1 : GL m K) : GL m K ⧸ integralGL R K m) =
+          ((1 : GL m K) : GL m K ⧸ integralGL R K m) := by
       rw [← mem_stabilizer_iff, stabilizer_quotient]
       exact transvectionUnit_algebraMap_mem_integralGL hne r
     exact hfix.symm ▸ mem_orbit_self _
