@@ -10,12 +10,21 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iw
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 
 import TauCeti.Data.Fintype.Card.FilterOrder
+import TauCeti.GroupTheory.Coset.Card
 import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
-# The number of cosets in a dominant pro-`p` Iwahori double coset
+# Degrees of diagonal double cosets for the ordinary and pro-`p` Iwahori subgroups
+
+For any ring homomorphism from a commutative local ring to a commutative ring, the ordinary
+and pro-`p` Iwahori images have the same double-coset degree for every invertible diagonal
+matrix (`TauCeti.relIndex_toConjAct_diagGL_smul_map_iwahori`). This transfers the count below
+to the ordinary Iwahori subgroup. In particular, a diagonal with a uniformizer on an initial
+segment of size `r` and ones elsewhere has degree `q ^ (r * (n - r))` in rank `n` over a
+valuation subring with residue field of size `q`
+(`ValuationSubring.relIndex_toConjAct_diagGL_ite_smul_map_iwahori`).
 
 Let `K` be a field with a valuation subring `𝒪` and valuation `v`, and let `I₁ ⊆ GL_m(K)` be the
 image of the pro-`p` Iwahori subgroup `TauCeti.iwahoriOne m 𝒪`. For a diagonal matrix `t` that
@@ -69,6 +78,87 @@ open Matrix
 open scoped Pointwise
 
 variable {K : Type*} [Field K] (A : ValuationSubring K) {m : Type*} [Fintype m] [LinearOrder m]
+
+section DiagonalIndex
+
+open IsLocalRing
+
+variable {R S : Type*} [CommRing R] [IsLocalRing R] [CommRing S]
+  (f : R →+* S) (t : m → Sˣ)
+
+/-- The image of the Iwahori subgroup lies in the product of the image of its pro-`p`
+subgroup and the conjugate of the Iwahori image by any diagonal matrix. -/
+private theorem map_iwahori_subset_map_iwahoriOne_mul :
+    ((iwahori m R).map (GeneralLinearGroup.map f) : Set (GL m S)) ⊆
+      ((iwahoriOne m R).map (GeneralLinearGroup.map f) : Set (GL m S)) *
+        (↑(ConjAct.toConjAct (GeneralLinearGroup.diagonal t) •
+          (iwahori m R).map (GeneralLinearGroup.map f)) : Set (GL m S)) := by
+  intro x hx
+  obtain ⟨g, hg, rfl⟩ := Subgroup.mem_map.mp hx
+  -- Extract the diagonal of the inverse to put the unitriangular factor on the left.
+  have hg' := (iwahori m R).inv_mem hg
+  let d := fun i ↦ (isUnit_diag_of_mem_upperTriangularCongruenceSubgroup
+    (ringJacobson_eq_maximalIdeal R).ge hg' i).unit
+  have hu : (GeneralLinearGroup.diagonal d)⁻¹ * g⁻¹ ∈ iwahoriOne m R := by
+    refine (inv_diagGL_mul_mem_upperUnitriangularCongruenceSubgroup_iff hg').mpr fun i ↦ ?_
+    simp [d, IsUnit.unit_spec]
+  have hc : Commute (GeneralLinearGroup.diagonal t)
+      (GeneralLinearGroup.map f (GeneralLinearGroup.diagonal d)) := by
+    rw [map_diagGL]
+    exact (Commute.all _ _).map _
+  refine Set.mem_mul.mpr ⟨_, Subgroup.mem_map.mpr ⟨_, (iwahoriOne m R).inv_mem hu, rfl⟩,
+    _, (Subgroup.mem_conjAct_smul_iff_of_commute hc.inv_right).mpr ?_, ?_⟩
+  · exact Subgroup.inv_mem _ (Subgroup.mem_map.mpr
+      ⟨_, diagGL_mem_upperTriangularCongruenceSubgroup d, rfl⟩)
+  · simp only [_root_.mul_inv_rev, inv_inv, map_mul, mul_inv_cancel_right]
+
+/-- Inside the pro-`p` Iwahori image, the diagonal conjugates of the two Iwahori images
+cut out the same subgroup. -/
+private theorem map_iwahoriOne_inf_toConjAct_diagGL_smul_map_iwahori :
+    (iwahoriOne m R).map (GeneralLinearGroup.map f) ⊓
+        ConjAct.toConjAct (GeneralLinearGroup.diagonal t) •
+          (iwahori m R).map (GeneralLinearGroup.map f) =
+      (iwahoriOne m R).map (GeneralLinearGroup.map f) ⊓
+        ConjAct.toConjAct (GeneralLinearGroup.diagonal t) •
+          (iwahoriOne m R).map (GeneralLinearGroup.map f) := by
+  rcases subsingleton_or_nontrivial S with hS | hS
+  · exact (Subgroup.subsingleton_iff.mpr (inferInstance : Subsingleton (GL m S))).elim _ _
+  refine le_antisymm ?_ (inf_le_inf_left _ (Subgroup.pointwise_smul_le_pointwise_smul_iff.mpr
+    (Subgroup.map_mono iwahoriOne_le_iwahori)))
+  intro x hx
+  obtain ⟨hx₁, hx₂⟩ := Subgroup.mem_inf.mp hx
+  refine Subgroup.mem_inf.mpr ⟨hx₁, ?_⟩
+  rw [Subgroup.mem_conjAct_smul_iff] at hx₂ ⊢
+  obtain ⟨g, hg, rfl⟩ := Subgroup.mem_map.mp hx₁
+  obtain ⟨y, hy, he⟩ := Subgroup.mem_map.mp hx₂
+  refine Subgroup.mem_map.mpr ⟨y, mem_upperUnitriangularCongruenceSubgroup_iff.mpr
+    ⟨mem_upperTriangularCongruenceSubgroup_iff.mp hy, fun i ↦ ?_⟩, he⟩
+  -- Conjugation preserves diagonal entries. Their lifts agree modulo the maximal ideal.
+  have hker : y i i - g i i ∈ RingHom.ker f := by
+    rw [RingHom.mem_ker, map_sub, sub_eq_zero]
+    rw [← GeneralLinearGroup.map_apply, he, diagGL_inv_mul_mul_apply_self,
+      GeneralLinearGroup.map_apply]
+  have hd := le_maximalIdeal (RingHom.ker_ne_top f) hker
+  simpa only [sub_add_sub_cancel] using (maximalIdeal R).add_mem hd
+    ((mem_upperUnitriangularCongruenceSubgroup_iff.mp hg).2 i)
+
+/-- **Diagonal degrees for the ordinary and pro-`p` Iwahori subgroups agree.** For any ring
+homomorphism from a commutative local ring to a commutative ring, the images of the two
+subgroups have the same relative index against their respective conjugates by a diagonal
+matrix. -/
+theorem relIndex_toConjAct_diagGL_smul_map_iwahori :
+    (ConjAct.toConjAct (GeneralLinearGroup.diagonal t) •
+          (iwahori m R).map (GeneralLinearGroup.map f)).relIndex
+        ((iwahori m R).map (GeneralLinearGroup.map f)) =
+      (ConjAct.toConjAct (GeneralLinearGroup.diagonal t) •
+          (iwahoriOne m R).map (GeneralLinearGroup.map f)).relIndex
+        ((iwahoriOne m R).map (GeneralLinearGroup.map f)) := by
+  rw [Subgroup.relIndex_eq_relIndex_of_subset_mul (Subgroup.map_mono iwahoriOne_le_iwahori)
+    (map_iwahori_subset_map_iwahoriOne_mul f t)]
+  rw [← Subgroup.inf_relIndex_left, map_iwahoriOne_inf_toConjAct_diagGL_smul_map_iwahori,
+    Subgroup.inf_relIndex_left]
+
+end DiagonalIndex
 
 /-- **Conjugating an upper-unitriangular matrix into `I₁`.** For an upper-unitriangular `u` and a
 diagonal `t`, the conjugate `(diag t)⁻¹ * u * diag t` lies in the pro-`p` Iwahori subgroup `I₁`
@@ -333,6 +423,19 @@ theorem relIndex_toConjAct_diagGL_ite_smul_map_iwahoriOne (P : m → Prop) [Deci
   congr 1
   rw [← Fintype.card_subtype]
   exact card_subtype_lt_and_not hP
+
+/-- For a uniformizer `ϖ : Kˣ` of `A` and a downward-closed predicate `P : m → Prop`, the
+ordinary Iwahori double-coset index of the diagonal with entries `ϖ` on `P` and `1` elsewhere
+is `q ^ (card {i // P i} * card {i // ¬P i})`, where `q = Nat.card (IsLocalRing.ResidueField A)`. -/
+theorem relIndex_toConjAct_diagGL_ite_smul_map_iwahori (P : m → Prop) [DecidablePred P]
+    (hP : ∀ ⦃a b : m⦄, a ≤ b → P b → P a) :
+    (ConjAct.toConjAct (GeneralLinearGroup.diagonal fun i : m ↦ if P i then ϖ else 1) •
+          (iwahori m A).map (GeneralLinearGroup.map (algebraMap A K))).relIndex
+        ((iwahori m A).map (GeneralLinearGroup.map (algebraMap A K))) =
+      Nat.card (IsLocalRing.ResidueField A) ^
+        (Fintype.card {i : m // P i} * Fintype.card {i : m // ¬P i}) := by
+  rw [relIndex_toConjAct_diagGL_smul_map_iwahori,
+    A.relIndex_toConjAct_diagGL_ite_smul_map_iwahoriOne hϖ_lt hϖ_max P hP]
 
 /-- For a uniformizer `ϖ : Kˣ` of `A` and `[OrderBot m]`, the pro-`p` Iwahori double-coset index
 of `GeneralLinearGroup.diagonal (Pi.mulSingle ⊥ ϖ)` is `q ^ (Fintype.card m - 1)`. -/
