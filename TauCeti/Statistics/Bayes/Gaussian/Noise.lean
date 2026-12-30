@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Statistics.Bayes.AdditiveNoise
 public import TauCeti.Statistics.Bayes.Gaussian.Density
-import TauCeti.MeasureTheory.Group.Prod.Translation
+import TauCeti.MeasureTheory.Group.Integral
 
 /-!
 # Bayes' theorem for Gaussian noise

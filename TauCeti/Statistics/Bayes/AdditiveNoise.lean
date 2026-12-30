@@ -9,8 +9,8 @@ public import Mathlib.Probability.Kernel.CondDistrib
 public import TauCeti.Statistics.Bayes.Posterior.Kernel
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Group.Arithmetic
+import TauCeti.MeasureTheory.Group.Integral
 import TauCeti.MeasureTheory.Group.Prod.SkewTranslation
-import TauCeti.MeasureTheory.Group.Prod.Translation
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.Kernel.Randomization
 

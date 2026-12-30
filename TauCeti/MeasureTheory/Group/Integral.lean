@@ -15,6 +15,8 @@ import Mathlib.MeasureTheory.Group.LIntegral
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Group.Prod
 import Mathlib.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
+import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 
@@ -293,6 +295,31 @@ theorem lintegral_setLIntegral_div_right [MeasurableInv G] (hf : AEMeasurable f 
   rw [lintegral_lintegral_div_right hf hg, Measure.restrict_apply_univ]
 
 end LIntegral
+
+end TauCeti
+
+namespace MeasureTheory.Measure
+
+variable {α : Type*} [MeasurableSpace α] {G : Type*} [MeasurableSpace G] [AddGroup G]
+  {ν : Measure G} [SFinite ν] [ν.IsAddRightInvariant]
+
+/-- Assume measurable subtraction, `μ`-a.e. measurable `f` and `ν`-a.e. measurable `ρ`.
+If `μ` is finite and `ρ` has finite integral, then `y ↦ ∫ ρ (y - f x) dμ(x)` is finite
+for `ν`-almost every `y`. For its integral see `TauCeti.lintegral_lintegral_sub_right`. -/
+theorem ae_lintegral_sub_ne_top [MeasurableSub₂ G] {μ : Measure α}
+    [IsFiniteMeasure μ] {f : α → G} (hf : AEMeasurable f μ) {ρ : G → ℝ≥0∞} (hρ : AEMeasurable ρ ν)
+    (hρ₁ : ∫⁻ z, ρ z ∂ν ≠ ∞) : ∀ᵐ y ∂ν, ∫⁻ x, ρ (y - f x) ∂μ ≠ ∞ := by
+  have : MeasurableAdd₂ G := TauCeti.measurableAdd₂_of_measurableSub₂
+  have hm := (hρ.aestronglyMeasurable.comp_prod_sub hf).aemeasurable
+  refine (ae_lt_top' hm.lintegral_prod_left' (ne_of_lt ?_)).mono
+    fun y hy ↦ hy.ne
+  have : MeasurableNeg G := ⟨by simpa using measurable_const_sub (0 : G)⟩
+  rw [TauCeti.lintegral_lintegral_sub_right hρ hf]
+  exact ENNReal.mul_lt_top (measure_lt_top μ _) hρ₁.lt_top
+
+end MeasureTheory.Measure
+
+namespace TauCeti
 
 section ActionFubini
 
