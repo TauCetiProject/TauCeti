@@ -58,6 +58,8 @@ which for finite-type Hopf algebras is equivalent to smoothness.
 * `TauCeti.HopfAlgebra.smooth_of_charZero`: the same for an unbundled Hopf algebra, as an
   `Algebra.Smooth` statement.
 * `TauCeti.HopfAlgebra.isReduced_of_charZero`: such a Hopf algebra is reduced.
+* `TauCeti.HopfAlgebra.isReduced_of_flat_of_charZero`: a flat commutative Hopf algebra of
+  finite type over a domain of characteristic zero is reduced.
 * `TauCeti.HopfAlgebra.finrank_lie_eq_ringKrullDim_of_charZero`: the dimension of such a group is
   the dimension of its Lie algebra.
 
@@ -180,6 +182,19 @@ theorem HopfAlgebra.isReduced_of_charZero (k : Type u) [Field k] [CharZero k] (H
     [CommRing H] [_root_.HopfAlgebra k H] [Algebra.FiniteType k H] : IsReduced H := by
   have _ : Algebra.Smooth k H := smooth_of_charZero k H
   exact isReduced_of_smooth k H
+
+/-- **A flat commutative Hopf algebra of finite type over a domain of characteristic zero is
+reduced**: it embeds in its base change to the fraction field, which is reduced by Cartier's
+theorem. -/
+theorem HopfAlgebra.isReduced_of_flat_of_charZero (R : Type u) [CommRing R] [IsDomain R]
+    [CharZero R] (H : Type v) [CommRing H] [_root_.HopfAlgebra R H] [Algebra.FiniteType R H]
+    [Module.Flat R H] : IsReduced H := by
+  have hR := IsFractionRing.injective R (FractionRing R)
+  have : CharZero (FractionRing R) := ((algebraMap R (FractionRing R)).charZero_iff hR).mp ‹_›
+  have := HopfAlgebra.isReduced_of_charZero (FractionRing R) (FractionRing R ⊗[R] H)
+  exact isReduced_of_injective
+    (Algebra.TensorProduct.includeRight (R := R) (A := FractionRing R) (B := H))
+    (Algebra.TensorProduct.includeRight_injective hR)
 
 /-- A finite-type Hopf quotient over a field of characteristic zero is reduced.
 The bundled ideal determines the field in applications of this form of Cartier's theorem. -/
