@@ -8,9 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.UniversalSubgroup
 
 import TauCeti.AlgebraicGeometry.Cover.Open
-import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.Scheme.Opens
-import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Lift
 
 /-!
 # Morphisms to the Hopf-ideal locus are determined by the subgroup schemes they classify
@@ -60,9 +58,6 @@ factors through `L`.
   `T ⟶ G(k, π_* 𝒪_G)` over `X`, the first of which factors through the Hopf-ideal locus, that pull
   the universal quotient closed subscheme back to the same closed subscheme of `G ×_X T` are
   equal.
-* `CategoryTheory.Over.ker_grassmannianHopfIdealLocusFamilyToGrp_left`: the ideal sheaf of the
-  universal family in `G ×_X L` is the inverse image of that of the universal quotient closed
-  subscheme.
 * `CategoryTheory.Over.grassmannianHopfIdealLocus_hom_ext`: two morphisms `T ⟶ L` over `X` along
   which the universal family pulls back to the same closed subscheme of `G ×_X T` are equal.
 
@@ -262,39 +257,6 @@ theorem eq_of_comap_grassmannianUniversalIdeal_eq {T : Scheme.{u}} {g : T ⟶ X}
     rw [← hI, Submodule.restrictScalars_mem, ← hspan]
     exact Ideal.subset_span hx)
   rw [← hN₁, ← hN₂, hN]
-
-variable (G k) in
-/-- **The universal family is cut out by the universal quotient.** The ideal sheaf of the universal
-family over the Hopf-ideal locus `L` in `G ×_X L` is the inverse image of the ideal sheaf of the
-universal quotient closed subscheme of `G(k, π_* 𝒪_G) ×_X G` along the morphism
-`G ×_X L ⟶ G(k, π_* 𝒪_G) ×_X G` induced by the inclusion of `L`. -/
-theorem ker_grassmannianHopfIdealLocusFamilyToGrp_left :
-    (G.grassmannianHopfIdealLocusFamilyToGrp k).left.ker =
-      (G.hom.grassmannianUniversalIdeal k).comap
-        (pullback.lift (pullback.snd G.hom _ ≫ (G.grassmannianHopfIdealLocus k).subschemeι)
-          (pullback.fst G.hom ((G.grassmannianHopfIdealLocus k).subschemeι ≫
-            Scheme.Modules.grassmannianToBase G.hom.pushforwardStructureAlgebra.X k))
-          ((Category.assoc _ _ _).trans pullback.condition.symm)) := by
-  have e : (G.grassmannianHopfIdealLocusFamilyToGrp k).left =
-      pullback.lift (G.grassmannianHopfIdealLocusFamilyι k ≫
-        (G.hom.grassmannianUniversalIdeal k).subschemeι ≫ pullback.snd _ _)
-        (G.grassmannianHopfIdealLocusFamilyHom k)
-        (by simpa [← pullback.condition] using
-          (G.isPullback_grassmannianHopfIdealLocusFamily k).w =≫
-            Scheme.Modules.grassmannianToBase _ k) :=
-    pullback.hom_ext ((G.grassmannianHopfIdealLocusFamilyToGrp_left_fst k).trans
-      (pullback.lift_fst _ _ _).symm) ((G.grassmannianHopfIdealLocusFamilyToGrp_left_snd k).trans
-      (pullback.lift_snd _ _ _).symm)
-  have hpb : IsPullback (G.grassmannianHopfIdealLocusFamilyToGrp k).left
-      (G.grassmannianHopfIdealLocusFamilyι k)
-      (pullback.lift (pullback.snd G.hom _ ≫ (G.grassmannianHopfIdealLocus k).subschemeι)
-        (pullback.fst G.hom _) ((Category.assoc _ _ _).trans pullback.condition.symm))
-      (G.hom.grassmannianUniversalIdeal k).subschemeι := by
-    rw [e]
-    exact (G.isPullback_grassmannianHopfIdealLocusFamily k).pullbackLift_pullbackLift_snd
-  rw [ker_eq_comap_of_isPullback _ hpb, ker_subschemeι]
-  -- the two sides differ only in the proof that the lifted morphism is well defined
-  rfl
 
 /-- **A morphism to the Hopf-ideal locus is determined by the subgroup scheme it classifies.** Let
 `L` be the closed subscheme of Hopf ideals of `G(k, π_* 𝒪_G)` and `g : T ⟶ X`. If two morphisms
