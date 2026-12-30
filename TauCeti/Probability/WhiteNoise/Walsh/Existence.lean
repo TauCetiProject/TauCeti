@@ -9,12 +9,10 @@ public import TauCeti.Probability.WhiteNoise.Walsh.Basic
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Local
 import TauCeti.MeasureTheory.Function.L2Space.Integral
-import TauCeti.MeasureTheory.Function.Lp.DenseSpan
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
-import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 
 /-!
 # The Walsh integral: existence and isometry
@@ -24,10 +22,9 @@ Let the spatial measure `ν` be σ-finite. Every predictable random field `g` wi
 noise. If the mean of this energy is finite, the integral has mean zero and its second moment is the
 mean energy, which is the isometry of Walsh.
 
-The elementary integrands are dense among the predictable fields of finite mean energy, because the
-rectangles `(r, r'] × B × A`, with `B ∈ ℱ r` and `A` of finite measure, generate the predictable
-σ-algebra on `(0, T] × Ω × E`. A field whose energy is only almost surely finite is first switched
-off when its energy exceeds `n`.
+The elementary integrands are dense among the predictable fields of finite mean energy
+(`MeasureTheory.Filtration.elementaryField.exists_mem_lintegral_fieldEnergy_sub_lt`). A field whose
+energy is only almost surely finite is first switched off when its energy exceeds `n`.
 
 The two steps are those of the Itô integral against Brownian motion, in
 `TauCeti.Probability.BrownianMotion.Integral.Ito.Isometry` for finite mean energy and in
@@ -73,42 +70,6 @@ variable {E Ω : Type*} [MeasurableSpace E] {mΩ : MeasurableSpace Ω} {P : Meas
   {W : Lp ℝ 2 ((volume : Measure ℝ).prod ν) → Ω → ℝ} {T : ℝ≥0}
   {g h : ℝ≥0 → E → Ω → ℝ} {I J : Ω → ℝ}
 
-/-- The indicator of `R × A`, for `R` an elementary predictable set and `A` a set of finite measure,
-is an elementary integrand up to a null set. -/
-private theorem exists_mem_ae_eq_rectangle
-    (W : Lp ℝ 2 ((volume : Measure ℝ).prod ν) → Ω → ℝ) (t₀ : ℝ) (T : ℝ≥0)
-    {R : Set (ℝ≥0 × Ω)} (hR : R ∈ ℱ.elementarySets) {A : Set E} (hA : MeasurableSet A)
-    (hνA : ν A < ∞) :
-    ∃ p ∈ elementaryWalsh ℱ t₀ W, (fun z : (ℝ≥0 × Ω) × E ↦ p.1 z.1.1 z.2 z.1.2)
-      =ᵐ[((Probability.timeMeasure T).prod P).prod ν] (R ×ˢ A).indicator 1 := by
-  rcases ℱ.mem_elementarySets_iff.1 hR with ⟨B, -, rfl⟩ | ⟨s, t, B, hB, rfl⟩
-  · refine ⟨0, zero_mem _, ?_⟩
-    filter_upwards [Measure.quasiMeasurePreserving_fst.ae
-      (Probability.ae_mem_Ioc_timeMeasure_prod P T)] with z hz
-    simp [hz.1.ne']
-  · rcases le_total s t with hst | hts
-    · refine ⟨_, elementaryWalsh.step_mem hst (a := B.indicator fun _ ↦ 1)
-        ⟨1, fun ω ↦ by by_cases h : ω ∈ B <;> simp [h]⟩
-        ((measurable_const : Measurable[ℱ s] fun _ ↦ (1 : ℝ)).indicator hB) hA hνA.ne,
-        .of_forall fun z ↦ ?_⟩
-      by_cases h₁ : z.1.1 ∈ Ioc s t <;> by_cases h₂ : z.1.2 ∈ B <;> by_cases h₃ : z.2 ∈ A <;>
-        simp [h₁, h₂, h₃, -mem_Ioc]
-    · refine ⟨0, zero_mem _, .of_forall fun z ↦ ?_⟩
-      simp [Ioc_eq_empty hts.not_gt]
-
-/-- The integrand of a pair of an integrand and an integral process, as a function of `((s, ω), y)`.
-This is linear in the pair. -/
-private def uncurryIntegrand :
-    (ℝ≥0 → E → Ω → ℝ) × (ℝ≥0 → Ω → ℝ) →ₗ[ℝ] ((ℝ≥0 × Ω) × E → ℝ) where
-  toFun p z := p.1 z.1.1 z.2 z.1.2
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
-omit [MeasurableSpace E] in
-private theorem uncurryIntegrand_apply (p : (ℝ≥0 → E → Ω → ℝ) × (ℝ≥0 → Ω → ℝ)) :
-    uncurryIntegrand p = fun z ↦ p.1 z.1.1 z.2 z.1.2 :=
-  rfl
-
 namespace WhiteNoise.elementaryWalsh
 
 /-- **Density of the elementary integrands.** A predictable field of finite mean energy is
@@ -118,52 +79,10 @@ theorem exists_mem_lintegral_fieldEnergy_sub_lt [IsFiniteMeasure P] [SigmaFinite
     (hg : IsPredictableField ℱ g) (hfin : ∫⁻ ω, ν.fieldEnergy g T ω ∂P ≠ ∞) {ε : ℝ≥0∞}
     (hε : 0 < ε) :
     ∃ p ∈ elementaryWalsh ℱ t₀ W, ∫⁻ ω, ν.fieldEnergy (p.1 - g) T ω ∂P < ε := by
-  set μ := ((Probability.timeMeasure T).prod P).prod ν
-  let m : MeasurableSpace ((ℝ≥0 × Ω) × E) := ℱ.predictable.prod inferInstance
-  have hm : m ≤ Prod.instMeasurableSpace :=
-    MeasurableSpace.prod_mono ℱ.predictable_le_prod le_rfl
-  let 𝒞 : Set (Set ((ℝ≥0 × Ω) × E)) :=
-    image2 (· ×ˢ ·) ℱ.elementarySets {A | MeasurableSet A ∧ ν A < ∞}
-  have hgen : m = _ := ℱ.predictable_prod_eq_generateFrom ν
-  have hS : ∀ s ∈ 𝒞, MeasurableSet[m] s := fun s hs ↦
-    hgen ▸ MeasurableSpace.measurableSet_generateFrom hs
-  have hV : ∀ s ∈ 𝒞, μ.trim hm s ≠ ∞ → ∀ c ∈ ({1} : Set ℝ),
-      ∃ f ∈ (elementaryWalsh ℱ t₀ W).map uncurryIntegrand,
-        f =ᵐ[μ.trim hm] s.indicator fun _ ↦ c := by
-    rintro s hs - _ rfl
-    have hsm := hS s hs
-    obtain ⟨R, hR, A, hA, rfl⟩ := hs
-    obtain ⟨p, hp, hpe⟩ := exists_mem_ae_eq_rectangle (P := P) W t₀ T hR hA.1 hA.2
-    refine ⟨uncurryIntegrand p, Submodule.mem_map_of_mem hp, ?_⟩
-    rw [uncurryIntegrand_apply]
-    exact StronglyMeasurable.ae_eq_trim_of_stronglyMeasurable hm
-      (isPredictableField_iff.1 (elementaryWalsh.isPredictableField hp)).stronglyMeasurable
-      ((measurable_const : Measurable[m] fun _ ↦ (1 : ℝ)).indicator hsm).stronglyMeasurable hpe
-  have hgL : MemLp (fun z : (ℝ≥0 × Ω) × E ↦ g z.1.1 z.2 z.1.2) 2 (μ.trim hm) := by
-    rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero,
-      eLpNorm_trim hm (isPredictableField_iff.1 hg).stronglyMeasurable]
-    exact ((memLp_two_iff_lintegral_fieldEnergy_ne_top
-      hg.measurable.aemeasurable).2 hfin).eLpNorm_lt_top
-  obtain ⟨v, hv, hvu⟩ := ℱ.isCountablySpanning_elementarySets.prod
-    ν.isCountablySpanning_measurableSet_measure_lt_top
-  have hvfin (n : ℕ) : μ.trim hm (v n) < ∞ := by
-    rw [trim_measurableSet_eq hm (hS _ (hv n))]
-    obtain ⟨R, -, A, hA, h⟩ := hv n
-    rw [← h, Measure.prod_prod]
-    exact ENNReal.mul_lt_top (measure_lt_top _ _) hA.2
-  obtain ⟨_, ⟨p, hp, rfl⟩, hpg⟩ := hgL.exists_mem_eLpNorm_sub_lt_of_isPiSystem
-    (ℱ.isPiSystem_image2_prod_elementarySets ν) hgen ⟨v, hv, hvfin, hvu⟩ ENNReal.ofNat_ne_top
-    (by simp) hV (lt_min hε one_pos)
-  have hpg' := (elementaryWalsh.isPredictableField hp).sub hg
-  have hsub : (uncurryIntegrand p - fun z ↦ g z.1.1 z.2 z.1.2) =
-      fun z ↦ (p.1 - g) z.1.1 z.2 z.1.2 := by
-    ext z
-    simp only [uncurryIntegrand_apply, Pi.sub_apply]
-  rw [hsub, eLpNorm_trim hm (isPredictableField_iff.1 hpg').stronglyMeasurable] at hpg
-  refine ⟨p, hp, ?_⟩
-  rw [← eLpNorm_two_sq_eq_lintegral_fieldEnergy hpg'.measurable.aemeasurable]
-  exact (ENNReal.pow_lt_pow_left two_ne_zero hpg).trans_le
-    ((pow_le_of_le_one zero_le (min_le_right _ _) two_ne_zero).trans (min_le_left _ _))
+  obtain ⟨f, hf, hfg⟩ :=
+    Filtration.elementaryField.exists_mem_lintegral_fieldEnergy_sub_lt hg hfin hε
+  obtain ⟨p, hp, rfl⟩ := exists_mem_fst_eq W t₀ hf
+  exact ⟨p, hp, hfg⟩
 
 /-- A predictable field of finite mean energy has a sequence of elementary approximants in mean
 energy. -/
@@ -291,22 +210,12 @@ theorem eLpNorm_eq [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
   have := hW.isProbabilityMeasure
   obtain ⟨p, hp, hpg⟩ :=
     elementaryWalsh.exists_seq_tendsto_lintegral_fieldEnergy_sub W t₀ hI.isPredictableField hfin
-  set N := fun f : ℝ≥0 → E → Ω → ℝ ↦ eLpNorm (fun z : (ℝ≥0 × Ω) × E ↦ f z.1.1 z.2 z.1.2) 2
-    (((Probability.timeMeasure T).prod P).prod ν)
-  have hd := hI.tendsto_eLpNorm_sub_of_mem hW hp hpg
-  have hN := tendsto_eLpNorm_sub_of_tendsto_lintegral_fieldEnergy (.of_forall fun n ↦
-    ((elementaryWalsh.isPredictableField (hp n)).sub
-      hI.isPredictableField).measurable.aemeasurable) hpg
-  have h₁ : Tendsto (fun n ↦ eLpNorm ((p n).2 T) 2 P) atTop (𝓝 (eLpNorm I 2 P)) := by
-    simpa using tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub (Y := 0)
-      (hd.congr fun n ↦ eLpNorm_sub_comm _ _ _ _)
-  have h₂ : Tendsto (fun n ↦ N (p n).1) atTop (𝓝 (N g)) := by
-    simpa [N] using tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub (Y := 0)
-      (U := fun z : (ℝ≥0 × Ω) × E ↦ g z.1.1 z.2 z.1.2)
-      (X := fun n (z : (ℝ≥0 × Ω) × E) ↦ (p n).1 z.1.1 z.2 z.1.2)
-      (hN.congr fun n ↦ eLpNorm_sub_comm _ _ _ _)
-  exact tendsto_nhds_unique h₁ (h₂.congr fun n ↦
-    (elementaryWalsh.eLpNorm_snd_apply hW (hp n) T).symm)
+  exact eLpNorm_eq_of_tendsto_eLpNorm_sub (hI.tendsto_eLpNorm_sub_of_mem hW hp hpg)
+    (Y := fun n (z : (ℝ≥0 × Ω) × E) ↦ (p n).1 z.1.1 z.2 z.1.2)
+    (tendsto_eLpNorm_sub_of_tendsto_lintegral_fieldEnergy (.of_forall fun n ↦
+      ((elementaryWalsh.isPredictableField (hp n)).sub
+        hI.isPredictableField).measurable.aemeasurable) hpg)
+    fun n ↦ elementaryWalsh.eLpNorm_snd_apply hW (hp n) T
 
 /-- **Continuity in `L²`.** If the integrands of Walsh integrals converge in mean energy to an
 integrand that has a Walsh integral, then the integrals converge to it in `L²(P)`. -/
