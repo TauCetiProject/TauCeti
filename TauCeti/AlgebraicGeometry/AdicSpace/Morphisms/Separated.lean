@@ -59,14 +59,16 @@ components `𝟙 X`, and its image is closed exactly when that of `pullback.diag
 * `TauCeti.AdicSpace.IsSeparated.of_isEmpty`: morphisms out of the empty adic space are
   separated.
 * `CategoryTheory.IsPullback.range_snd_hom_base_of_diagonal`: for a map `U ×_{Y'} V ⟶ X ×_Y X`
-  over an adic map, pulling back the diagonal pulls back its image if `U ⟶ Y'` is adic,
-  `V ⟶ Y'` is locally of weakly finite type and `U` is locally stably sheafy.
-* `TauCeti.AdicSpace.isEmbedding_mapDesc`: for `U ⟶ Y` adic with `U` locally stably sheafy and
-  `V ⟶ Y` and `Y ⟶ Z` locally of weakly finite type, the comparison `U ×_Y V ⟶ U ×_Z V`
-  is a topological embedding whenever both products exist.
+  induced by commuting squares, pulling back the diagonal pulls back its image if both maps
+  from `U` to `X` and `Y'` are adic, `V ⟶ Y'` is locally of weakly finite type and `U` is locally
+  stably sheafy.
+* `TauCeti.AdicSpace.isEmbedding_mapDesc`: for maps `U ⟶ Y`, `V ⟶ Y` and `Y ⟶ Z`, suppose the
+  first composite to `Z` is adic, the second is locally of weakly finite type and `U` is locally
+  stably sheafy. Then `U ×_Y V ⟶ U ×_Z V` is a topological embedding when both products exist.
 * `TauCeti.AdicSpace.IsSeparated.isClosed_range_mapDesc` and
-  `TauCeti.AdicSpace.IsSeparated.isClosedEmbedding_mapDesc`: under the same assumptions, if
-  `Y ⟶ Z` is separated the comparison has closed range and is a closed embedding.
+  `TauCeti.AdicSpace.IsSeparated.isClosedEmbedding_mapDesc`: for `U ⟶ Y` adic with `U` locally
+  stably sheafy, `V ⟶ Y` locally of weakly finite type and `Y ⟶ Z` separated, the comparison
+  has closed range and is a closed embedding when both products exist.
 * `TauCeti.AdicSpace.IsSeparated.comp`: separated morphisms compose.
 * `CategoryTheory.IsPullback.range_diagonal_snd_hom_base`: for a base change `q : X' ⟶ Y'` of a
   morphism `f` locally of weakly finite type along an adic morphism from a locally stably sheafy
@@ -83,6 +85,8 @@ components `𝟙 X`, and its image is closed exactly when that of `pullback.diag
 
 * `TauCeti.AdicSpace.isLocallyClosedImmersion_lift_id_id` for the use of complete affinoid charts.
 
+* `TauCeti.AdicSpace.exists_openImmersion_over_rationalLocalization_of_chartLocally_comp`
+  for compatible charts of a composite.
 * R. Huber, *Étale cohomology of rigid analytic varieties and adic spaces*, Aspects of
   Mathematics E30 (1996), §1.3, Definition 1.3.1.
 * B. Zavyalov, *Quotients of admissible formal schemes and adic spaces by finite groups*,
@@ -229,16 +233,16 @@ section BaseChange
 
 variable {X' Y' : AdicSpace.{u}}
 
-/-- Let `p₁ : U ⟶ X` and `p₂ : V ⟶ X` lie over the adic map `g : Y' ⟶ Y` with respect to
+/-- Let `p₁ : U ⟶ X` and `p₂ : V ⟶ X` lie over the map `g : Y' ⟶ Y` with respect to
 `q₁ : U ⟶ Y'`, `q₂ : V ⟶ Y'` and `f : X ⟶ Y`. Suppose that `U ×_{Y'} V` and `X ×_Y X` exist,
-`q₁` is adic, `q₂` is locally of weakly finite type and `U` is locally stably sheafy. Pulling
-back the diagonal of `f` along the induced map of fibre products pulls back its image on points. -/
+`q₁` and `p₁` are adic, `q₂` is locally of weakly finite type and `U` is locally stably sheafy.
+Pulling back the diagonal along the induced map of products pulls back its image on points. -/
 theorem _root_.CategoryTheory.IsPullback.range_snd_hom_base_of_diagonal
     {P U V : AdicSpace.{u}} {p₁ : U ⟶ X} {p₂ : V ⟶ X} {q₁ : U ⟶ Y'} {q₂ : V ⟶ Y'}
     {f : X ⟶ Y} {g : Y' ⟶ Y} [HasPullback f f] [HasPullback q₁ q₂]
     {w₁ : q₁ ≫ g = p₁ ≫ f} {w₂ : q₂ ≫ g = p₂ ≫ f} {a : P ⟶ X} {b : P ⟶ pullback q₁ q₂}
     (hs : IsPullback a b (pullback.diagonal f) (pullback.map q₁ q₂ f f p₁ p₂ g w₁ w₂))
-    (hq₁ : IsAdic q₁) (hq₂ : LocallyOfWeaklyFiniteType q₂) (hg : IsAdic g)
+    (hq₁ : IsAdic q₁) (hq₂ : LocallyOfWeaklyFiniteType q₂) (hp₁ : IsAdic p₁)
     (hU : U.IsLocallyStablySheafy) :
     Set.range b.hom.base = (pullback.map q₁ q₂ f f p₁ p₂ g w₁ w₂).hom.base ⁻¹'
       Set.range (pullback.diagonal f).hom.base := by
@@ -247,14 +251,10 @@ theorem _root_.CategoryTheory.IsPullback.range_snd_hom_base_of_diagonal
     LocallyOfWeaklyFiniteType.of_comp (g := pullback.fst f f)
       (by rw [pullback.diagonal_fst]; exact MorphismProperty.id_mem _ X)
   have hr : IsAdic (pullback.map q₁ q₂ f f p₁ p₂ g w₁ w₂) := by
-    apply IsAdic.of_comp (g := pullback.fst f f ≫ f)
-    have hcomp : pullback.map q₁ q₂ f f p₁ p₂ g w₁ w₂ ≫ pullback.fst f f ≫ f =
-        (pullback.fst q₁ q₂ ≫ q₁) ≫ g := by
-      simp [← w₁]
-    rw [hcomp]
+    apply IsAdic.of_comp (g := pullback.fst f f)
+    rw [pullback.map, pullback.lift_fst]
     have hfst := LocallyOfWeaklyFiniteType.pullback_fst hq₁ hq₂ hU
-    exact IsAdic.isMultiplicative.comp_mem _ _
-      (IsAdic.isMultiplicative.comp_mem _ _ hfst.isAdic hq₁) hg
+    exact IsAdic.isMultiplicative.comp_mem _ _ hfst.isAdic hp₁
   exact hs.range_snd_hom_base hΔ hr
     (isLocallyStablySheafy_pullback_of_locallyOfWeaklyFiniteType_right hq₁ hq₂ hU)
 
@@ -270,7 +270,8 @@ theorem _root_.CategoryTheory.IsPullback.range_diagonal_snd_hom_base {p : X' ⟶
         Set.range (pullback.diagonal f).hom.base := by
   have hq := hf.of_isPullback hs hg hY'
   have hX' := hY'.of_isPullback_of_locallyOfWeaklyFiniteType hs hf hg
-  exact hs.diagonal.range_snd_hom_base_of_diagonal hq.isAdic hq hg hX'
+  have hp := IsAdic.of_isPullback_of_locallyOfWeaklyFiniteType hs hf hg hY'
+  exact hs.diagonal.range_snd_hom_base_of_diagonal hq.isAdic hq hp hX'
 
 /-- **Base-change stability of separatedness**, for separatedness in the sense of Huber 1996,
 Definition 1.3.1: in a pullback square `IsPullback p q f g` with `f : X ⟶ Y` separated,
@@ -318,12 +319,12 @@ private theorem comparison_chart_square {f : X ⟶ Y}
   simpa only [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.homMk_hom,
     comapOfPresentation_hom] using h.symm
 
-/-- Find a stably sheafy chart of the adic first leg over a prescribed chart of the base. -/
-private theorem exists_comparison_chart_left {a : U ⟶ Y} (ha : IsAdic a)
+/-- Find a stably sheafy chart of the first leg over a prescribed chart of the base. -/
+private theorem exists_comparison_chart_left {a : U ⟶ Y}
     (hU : U.IsLocallyStablySheafy) (CY : PreAdicSpace.CompleteAffinoidOpen Y.obj)
     (x : U.obj) (hx : a.hom.base x ∈ Set.range CY.hom.base) :
     ∃ (CU : PreAdicSpace.CompleteAffinoidOpen U.obj) (φ : Pair.Hom CY.pair CU.pair),
-      x ∈ Set.range CU.hom.base ∧ IsStablySheafyRing.{u, u} CU.Ring ∧ IsAdicHom φ.toRingHom ∧
+      x ∈ Set.range CU.hom.base ∧ IsStablySheafyRing.{u, u} CU.Ring ∧
         CY.pairComap CU φ ≫ CY.hom = CU.hom ≫ a.hom := by
   obtain ⟨y, hy⟩ := hx
   obtain ⟨C, c, hc⟩ := exists_mem_range_hom_base U.property.isLocallyAffinoid U.property.isSheafy x
@@ -338,29 +339,38 @@ private theorem exists_comparison_chart_left {a : U ⟶ Y} (ha : IsAdic a)
   have h : CY.pairComap CU φ ≫ CY.hom = CU.hom ≫ a.hom := by
     rw [CY.pairComap_comp D _ ψ _, Category.assoc, hs, pairComap_rationalLocalizationHom,
       ← ofRationalLocalization_hom_assoc]
-  refine ⟨CU, φ, hx', hB, ?_, h⟩
-  apply (isAdic_comapOfPair_iff CY.isSheafyForEveryPresentation
-    CU.isSheafyForEveryPresentation φ).mp
-  apply IsAdic.of_comp (g := (exists_restrict_iso_ofPair CY).choose.inv ≫ Y.ofRestrict _)
-  rw [← comparison_chart_square CU CY φ h]
-  exact IsAdic.isMultiplicative.comp_mem _ _ (MorphismProperty.of_isIso _ _)
-    (IsAdic.isMultiplicative.comp_mem _ _ (IsAdic.of_isOpenImmersion _) ha)
+  exact ⟨CU, φ, hx', hB, h⟩
 
-/-- Find a chart of the second leg over the same base chart, keeping topological finite type. -/
-private theorem exists_comparison_chart_right {b : V ⟶ Y} (hb : LocallyOfWeaklyFiniteType b)
-    (CY : PreAdicSpace.CompleteAffinoidOpen Y.obj) (x : V.obj)
-    (hx : b.hom.base x ∈ Set.range CY.hom.base) :
-    ∃ (CV : PreAdicSpace.CompleteAffinoidOpen V.obj) (ψ : Pair.Hom CY.pair CV.pair),
-      x ∈ Set.range CV.hom.base ∧ IsTopologicallyFiniteType ψ.toRingHom ∧
-        CY.pairComap CV ψ ≫ CY.hom = CV.hom ≫ b.hom := by
-  obtain ⟨y, hy⟩ := hx
-  obtain ⟨T, s, hT, -, CV, β, hβ, v, hv, hs⟩ :=
-    hb.exists_openImmersion_over_rationalLocalization CY x hy
-  refine ⟨CV, β.comp (CY.rationalLocalizationHom T s hT), ⟨v, hv⟩, ?_, ?_⟩
-  · rw [Pair.Hom.toRingHom_comp]
-    exact hβ.comp (isTopologicallyFiniteType_toRationalLocalizationHom
-      CY.pairOfDefinition CY.le_plus CY.isSheaf CY.hom T s hT).isTopologicallyFiniteType_toRingHom
-  · rw [CY.pairComap_comp_rationalLocalizationHom_comp_hom, hs]
+/-- At a point of the second source, choose compatible charts for both maps so that the
+composite still has topologically finite type on rings. -/
+private theorem exists_comparison_chart_right {b : V ⟶ Y}
+    (hbg : LocallyOfWeaklyFiniteType (b ≫ g)) (v : V.obj) :
+    ∃ (CZ : PreAdicSpace.CompleteAffinoidOpen Z.obj) (CY : PreAdicSpace.CompleteAffinoidOpen Y.obj)
+      (CV : PreAdicSpace.CompleteAffinoidOpen V.obj) (α : Pair.Hom CZ.pair CY.pair)
+      (ψ : Pair.Hom CY.pair CV.pair),
+      b.hom.base v ∈ Set.range CY.hom.base ∧ v ∈ Set.range CV.hom.base ∧
+      CZ.pairComap CY α ≫ CZ.hom = CY.hom ≫ g.hom ∧
+      CY.pairComap CV ψ ≫ CY.hom = CV.hom ≫ b.hom ∧
+      IsTopologicallyFiniteType (ψ.comp α).toRingHom := by
+  obtain ⟨CZ, C, χ, hχ, c, hc, hbg'⟩ :=
+    exists_complete_openImmersion_chart_of_chartLocally
+      (fun φ ↦ IsTopologicallyFiniteType φ.toRingHom)
+      (fun _ h ↦ Pair.Hom.isTopologicallyFiniteType_toRingHom_of_comp h)
+      ((locallyOfWeaklyFiniteType_iff_chartLocally (b ≫ g)).mp hbg) v
+  obtain ⟨D, y, hy⟩ := exists_mem_range_hom_base Y.property.isLocallyAffinoid
+    Y.property.isSheafy (b.hom.base v)
+  obtain ⟨T, s, hT, -, y', α, hy', hg⟩ := exists_ofRationalLocalization_lift
+    D.pairOfDefinition D.le_plus D.isSheaf D.hom CZ g.hom
+    (a₀ := y) (d₀ := (CZ.pairComap C χ).base c)
+    (by rw [PreAdicSpace.comp_base_apply, hy,
+      CZ.pairComap_comp_hom_base_comp C χ (f := b.hom) (g := g.hom) hbg' hc])
+  let CY := D.rationalLocalization T s hT
+  obtain ⟨S, t, hS, ψ, v', hv', hb, hψ⟩ := exists_rationalLocalization_lift_sq
+    (f := b.hom) (g := g.hom) CZ CY C α χ (hy'.trans hy) hc hg hbg'
+  refine ⟨CZ, CY, C.rationalLocalization S t hS, α, ψ, ⟨y', hy'.trans hy⟩, ⟨v', hv'⟩, hg, hb, ?_⟩
+  rw [hψ, Pair.Hom.toRingHom_comp]
+  exact (isTopologicallyFiniteType_toRationalLocalizationHom
+    C.pairOfDefinition C.le_plus C.isSheaf C.hom S t hS).isTopologicallyFiniteType_toRingHom.comp hχ
 
 /-- The comparison on complete affinoid charts is an embedding. The two identity maps
 on the factors send the algebraic tensors onto the algebraic tensors over the larger base. -/
@@ -444,11 +454,12 @@ private theorem exists_embedding_comparison_rectangle {a : U ⟶ Y} {b : V ⟶ Y
     (CZ : PreAdicSpace.CompleteAffinoidOpen Z.obj) (CY : PreAdicSpace.CompleteAffinoidOpen Y.obj)
     (CU : PreAdicSpace.CompleteAffinoidOpen U.obj) (CV : PreAdicSpace.CompleteAffinoidOpen V.obj)
     (α : Pair.Hom CZ.pair CY.pair) (φ : Pair.Hom CY.pair CU.pair) (ψ : Pair.Hom CY.pair CV.pair)
-    (hα : IsTopologicallyFiniteType α.toRingHom) (hφ : IsAdicHom φ.toRingHom)
-    (hψ : IsTopologicallyFiniteType ψ.toRingHom) (hU : IsStablySheafyRing.{u, u} CU.Ring)
-    (hg : CZ.pairComap CY α ≫ CZ.hom = CY.hom ≫ g.hom)
+    (hφ : IsAdicHom (φ.comp α).toRingHom) (hψ : IsTopologicallyFiniteType (ψ.comp α).toRingHom)
+    (hU : IsStablySheafyRing.{u, u} CU.Ring)
     (ha : CY.pairComap CU φ ≫ CY.hom = CU.hom ≫ a.hom)
-    (hb : CY.pairComap CV ψ ≫ CY.hom = CV.hom ≫ b.hom) :
+    (hb : CY.pairComap CV ψ ≫ CY.hom = CV.hom ≫ b.hom)
+    (hag : CZ.pairComap CU (φ.comp α) ≫ CZ.hom = CU.hom ≫ (a ≫ g).hom)
+    (hbg : CZ.pairComap CV (ψ.comp α) ≫ CZ.hom = CV.hom ≫ (b ≫ g).hom) :
     ∃ (P : AdicSpace.{u}) (i : P ⟶ pullback a b),
       Set.range i.hom.base = (pullback.fst a b).hom.base ⁻¹' Set.range CU.hom.base ∩
         (pullback.snd a b).hom.base ⁻¹' Set.range CV.hom.base ∧
@@ -458,15 +469,17 @@ private theorem exists_embedding_comparison_rectangle {a : U ⟶ Y} {b : V ⟶ Y
   let : Algebra CY.Ring CV.Ring := ψ.toRingHom.toAlgebra
   let : Algebra CZ.Ring CU.Ring := (φ.comp α).toRingHom.toAlgebra
   let : Algebra CZ.Ring CV.Ring := (ψ.comp α).toRingHom.toAlgebra
-  have h₁ : IsAdicHom (algebraMap CY.Ring CU.Ring) := by rwa [RingHom.algebraMap_toAlgebra]
+  have h₁ : IsAdicHom (algebraMap CY.Ring CU.Ring) := by
+    rw [RingHom.algebraMap_toAlgebra]
+    rw [Pair.Hom.toRingHom_comp] at hφ
+    exact IsAdicHom.of_comp hφ α.continuous_toRingHom φ.continuous_toRingHom
   have h₂ : IsTopologicallyFiniteType (algebraMap CY.Ring CV.Ring) := by
-    rwa [RingHom.algebraMap_toAlgebra]
+    rw [RingHom.algebraMap_toAlgebra]
+    exact Pair.Hom.isTopologicallyFiniteType_toRingHom_of_comp hψ
   have h₃ : IsAdicHom (algebraMap CZ.Ring CU.Ring) := by
-    rw [RingHom.algebraMap_toAlgebra, Pair.Hom.toRingHom_comp]
-    exact hφ.comp hα.isAdicHom
+    rwa [RingHom.algebraMap_toAlgebra]
   have h₄ : IsTopologicallyFiniteType (algebraMap CZ.Ring CV.Ring) := by
-    rw [RingHom.algebraMap_toAlgebra, Pair.Hom.toRingHom_comp]
-    exact hψ.comp hα
+    rwa [RingHom.algebraMap_toAlgebra]
   have h₂' := h₂.isAdicHom
   have h₄' := h₄.isAdicHom
   have hA := isSheafyForEveryPresentation_completedTensor_of_isStablySheafyRing_left
@@ -477,11 +490,7 @@ private theorem exists_embedding_comparison_rectangle {a : U ⟶ Y} {b : V ⟶ Y
     (RingHom.algebraMap_toAlgebra _).symm (RingHom.algebraMap_toAlgebra _).symm ha hb hA
   obtain ⟨j, hj, -, hj₁, hj₂⟩ := exists_comparison_rectangle (a := a ≫ g) (b := b ≫ g)
     CZ CU CV (φ.comp α) (ψ.comp α) (RingHom.algebraMap_toAlgebra _).symm
-    (RingHom.algebraMap_toAlgebra _).symm
-    (by rw [CZ.pairComap_comp CY, Category.assoc, hg, reassoc_of% ha,
-      ObjectProperty.FullSubcategory.comp_hom])
-    (by rw [CZ.pairComap_comp CY, Category.assoc, hg, reassoc_of% hb,
-      ObjectProperty.FullSubcategory.comp_hom]) hR
+    (RingHom.algebraMap_toAlgebra _).symm hag hbg hR
   let F := Pair.completedTensor.map α.toRingHom (Pair.Hom.id CU.pair) (Pair.Hom.id CV.pair)
     (by simp [RingHom.algebraMap_toAlgebra]) (by simp [RingHom.algebraMap_toAlgebra])
   have he : i ≫ pullback.mapDesc a b g = comapOfPair hR hA F ≫ j := by
@@ -499,25 +508,34 @@ end ComparisonCharts
 completed tensor chart on which the comparison is an embedding. -/
 private theorem exists_mapDesc_neighbourhood {a : U ⟶ Y} {b : V ⟶ Y}
     [HasPullback a b] [HasPullback (a ≫ g) (b ≫ g)]
-    (ha : IsAdic a) (hU : U.IsLocallyStablySheafy) (hb : LocallyOfWeaklyFiniteType b)
-    (hg : LocallyOfWeaklyFiniteType g) (x : (pullback a b).obj) :
+    (hag : IsAdic (a ≫ g)) (hU : U.IsLocallyStablySheafy)
+    (hbg : LocallyOfWeaklyFiniteType (b ≫ g)) (x : (pullback a b).obj) :
     ∃ (O : Opens (pullback (a ≫ g) (b ≫ g)).obj) (P : AdicSpace.{u}) (i : P ⟶ pullback a b),
       (pullback.mapDesc a b g).hom.base x ∈ O ∧
       (pullback.mapDesc a b g).hom.base ⁻¹' (O : Set _) ⊆ Set.range i.hom.base ∧
       IsEmbedding (i ≫ pullback.mapDesc a b g).hom.base := by
-  obtain ⟨CZ, CY, α, hα, y, hy, hs⟩ :=
-    exists_complete_openImmersion_chart_of_chartLocally
-      (fun φ ↦ IsTopologicallyFiniteType φ.toRingHom)
-      (fun _ h ↦ Pair.Hom.isTopologicallyFiniteType_toRingHom_of_comp h)
-      ((locallyOfWeaklyFiniteType_iff_chartLocally g).mp hg)
-      (a.hom.base ((pullback.fst a b).hom.base x))
-  obtain ⟨CU, φ, hu, hB, hφ, h₁⟩ := exists_comparison_chart_left ha hU CY
-    ((pullback.fst a b).hom.base x) ⟨y, hy⟩
-  obtain ⟨CV, ψ, hv, hψ, h₂⟩ := exists_comparison_chart_right hb CY
-    ((pullback.snd a b).hom.base x) ⟨y, by
-      rw [hy, ← comp_hom_base_apply, pullback.condition, comp_hom_base_apply]⟩
+  -- Use the same charts for the two rectangles so that their projections agree.
+  obtain ⟨CZ, CY, CV, α, ψ, hy, hv, hg, hb, hψ⟩ := exists_comparison_chart_right hbg
+    ((pullback.snd a b).hom.base x)
+  obtain ⟨CU, φ, hu, hB, ha⟩ := exists_comparison_chart_left (a := a) hU CY
+    ((pullback.fst a b).hom.base x) (by
+      rw [← comp_hom_base_apply, pullback.condition, comp_hom_base_apply]
+      exact hy)
+  have ha' : CZ.pairComap CU (φ.comp α) ≫ CZ.hom = CU.hom ≫ (a ≫ g).hom := by
+    rw [CZ.pairComap_comp CY, Category.assoc, hg, reassoc_of% ha,
+      ObjectProperty.FullSubcategory.comp_hom]
+  have hb' : CZ.pairComap CV (ψ.comp α) ≫ CZ.hom = CV.hom ≫ (b ≫ g).hom := by
+    rw [CZ.pairComap_comp CY, Category.assoc, hg, reassoc_of% hb,
+      ObjectProperty.FullSubcategory.comp_hom]
+  have hφ : IsAdicHom (φ.comp α).toRingHom := by
+    apply (isAdic_comapOfPair_iff CZ.isSheafyForEveryPresentation
+      CU.isSheafyForEveryPresentation (φ.comp α)).mp
+    apply IsAdic.of_comp (g := (exists_restrict_iso_ofPair CZ).choose.inv ≫ Z.ofRestrict _)
+    rw [← comparison_chart_square CU CZ (φ.comp α) ha']
+    exact IsAdic.isMultiplicative.comp_mem _ _ (MorphismProperty.of_isIso _ _)
+      (IsAdic.isMultiplicative.comp_mem _ _ (IsAdic.of_isOpenImmersion _) hag)
   obtain ⟨P, i, hi, he⟩ :=
-    exists_embedding_comparison_rectangle CZ CY CU CV α φ ψ hα hφ hψ hB hs h₁ h₂
+    exists_embedding_comparison_rectangle CZ CY CU CV α φ ψ hφ hψ hB ha hb ha' hb'
   let I : Opens U.obj := ⟨Set.range CU.hom.base, CU.hom.isOpenEmbedding.isOpen_range⟩
   let J : Opens V.obj := ⟨Set.range CV.hom.base, CV.hom.isOpenEmbedding.isOpen_range⟩
   let O := (Opens.map (pullback.fst (a ≫ g) (b ≫ g)).hom.base).obj I ⊓
@@ -533,14 +551,14 @@ private theorem exists_mapDesc_neighbourhood {a : U ⟶ Y} {b : V ⟶ Y}
   rw [hO, hi]
   exact ⟨hu, hv⟩
 
-/-- For an adic map `a : U ⟶ Y` with `U` locally stably sheafy and maps `b : V ⟶ Y` and
-`g : Y ⟶ Z` locally of weakly finite type, the comparison between the two fibre products,
-when they exist, is a topological embedding on points. -/
+/-- Let `a : U ⟶ Y`, `b : V ⟶ Y` and `g : Y ⟶ Z` be maps of adic spaces. Suppose `a ≫ g`
+is adic, `U` is locally stably sheafy and `b ≫ g` is locally of weakly finite type. If both
+fibre products exist, the comparison `U ×_Y V ⟶ U ×_Z V` is a topological embedding on points. -/
 theorem isEmbedding_mapDesc {a : U ⟶ Y} {b : V ⟶ Y}
     [HasPullback a b] [HasPullback (a ≫ g) (b ≫ g)]
-    (ha : IsAdic a) (hU : U.IsLocallyStablySheafy) (hb : LocallyOfWeaklyFiniteType b)
-    (hg : LocallyOfWeaklyFiniteType g) : IsEmbedding (pullback.mapDesc a b g).hom.base := by
-  choose O P i hO hi he using exists_mapDesc_neighbourhood ha hU hb hg
+    (hag : IsAdic (a ≫ g)) (hU : U.IsLocallyStablySheafy)
+    (hbg : LocallyOfWeaklyFiniteType (b ≫ g)) : IsEmbedding (pullback.mapDesc a b g).hom.base := by
+  choose O P i hO hi he using exists_mapDesc_neighbourhood hag hU hbg
   refine isEmbedding_of_iSup_eq_top_of_preimage_subset_range _
     (pullback.mapDesc a b g).hom.base.hom.continuous O ?_ (fun x ↦ ↥(P x).obj)
     (fun x ↦ (i x).hom.base) (fun x ↦ (i x).hom.base.hom.continuous) hi ?_
@@ -560,7 +578,7 @@ theorem IsSeparated.isClosed_range_mapDesc {a : U ⟶ Y} {b : V ⟶ Y}
   have := hg.hasPullback
   have hs := isPullback_mapDesc_diagonal a b g
   rw [hs.range_snd_hom_base_of_diagonal (IsAdic.isMultiplicative.comp_mem _ _ ha hg.isAdic)
-    (hb.comp hg.locallyOfWeaklyFiniteType) (MorphismProperty.id_mem _ Z) hU]
+    (hb.comp hg.locallyOfWeaklyFiniteType) ha hU]
   exact hg.isClosed_range_diagonal.preimage
     (pullback.map (a ≫ g) (b ≫ g) g g a b (𝟙 Z)
       (Category.comp_id _) (Category.comp_id _)).hom.base.hom.continuous
@@ -572,7 +590,8 @@ theorem IsSeparated.isClosedEmbedding_mapDesc {a : U ⟶ Y} {b : V ⟶ Y}
     [HasPullback a b] [HasPullback (a ≫ g) (b ≫ g)] (hg : IsSeparated g)
     (ha : IsAdic a) (hU : U.IsLocallyStablySheafy) (hb : LocallyOfWeaklyFiniteType b) :
     IsClosedEmbedding (pullback.mapDesc a b g).hom.base :=
-  ⟨isEmbedding_mapDesc ha hU hb hg.locallyOfWeaklyFiniteType, hg.isClosed_range_mapDesc ha hU hb⟩
+  ⟨isEmbedding_mapDesc (IsAdic.isMultiplicative.comp_mem _ _ ha hg.isAdic) hU
+    (hb.comp hg.locallyOfWeaklyFiniteType), hg.isClosed_range_mapDesc ha hU hb⟩
 
 /-- The composite of two separated morphisms of adic spaces is separated. -/
 theorem IsSeparated.comp (hf : IsSeparated f) (hg : IsSeparated g) : IsSeparated (f ≫ g) := by
