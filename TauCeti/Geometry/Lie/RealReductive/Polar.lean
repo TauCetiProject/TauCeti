@@ -88,10 +88,12 @@ theorem sigmaCompactSpace : SigmaCompactSpace G := by
   rw [← isSigmaCompact_univ_iff, ← D.cartanHomeomorph.surjective.range_eq]
   exact isSigmaCompact_range D.cartanHomeomorph.continuous
 
+omit [T2Space G] in
 /-- **The fixed subgroup of a Cartan involution meets every connected component**: it generates `G`
 together with the identity component. -/
 theorem connectedComponentOfOne_sup_fixedSubgroup [IsTopologicalGroup G] :
     Subgroup.connectedComponentOfOne G ⊔ D.fixedSubgroup = ⊤ := by
+  have := I.t2Space_of_lieGroup (G := G) ∞
   refine eq_top_iff.2 fun g _ ↦ ?_
   obtain ⟨p, rfl⟩ := D.cartanHomeomorph.surjective g
   rw [cartanHomeomorph_apply]

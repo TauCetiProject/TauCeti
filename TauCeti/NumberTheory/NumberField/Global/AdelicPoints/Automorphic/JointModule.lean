@@ -15,15 +15,22 @@ Let `G = Spec H` be a smooth affine group over a number field `K`, let `K_∞` b
 subgroup of `∏_w G(K_w)` in an `AutomorphicData`, and let `𝔤` be the complexified Lie algebra of
 `∏_w G(K_w)`. The automorphic forms on `G(K) \ G(𝔸_K)` are stable under `𝔤`, under `K_∞` and under
 `G(𝔸_{K,f})`, if `K_∞` is the fixed subgroup of the Cartan involution of a reductive Cartan datum on
-`∏_w G(K_w)`. The existence of such a datum is a hypothesis here; it expresses that `G` is
-reductive. The irreducible admissible subquotients of the resulting `(𝔤, K_∞)`-module with its
-commuting action of `G(𝔸_{K,f})` are the automorphic representations of `G`.
+`∏_w G(K_w)`.
+
+The existence of such a datum is a hypothesis here. It expresses that `∏_w G(K_w)` is a real
+reductive Lie group with `K_∞` as the fixed subgroup of a Cartan involution. This is the situation
+intended for reductive `G`, for which the existence is not proved here. The hypothesis does not
+imply that `G` is reductive: for the additive group over `ℚ` it holds with the involution `x ↦ -x`
+of `ℝ`. For reductive `G`, the irreducible admissible subquotients of the resulting
+`(𝔤, K_∞)`-module with its commuting action of `G(𝔸_{K,f})` are the automorphic representations of
+`G`.
 
 Multiplication by a Hecke character composed with a character of `G` over `K` permutes the
 automorphic forms, so twisting by it preserves the irreducible admissible subquotients. Its
-one-dimensional representation is itself such a subquotient, of multiplicity one. For the trivial
-representation see
-`TauCeti.adelicSmoothFunctions.multiplicity_automorphicFormsAction_of_isTrivial`.
+one-dimensional representation is itself such a subquotient. It occurs exactly once as a submodule,
+that is, the space of joint homomorphisms from it to the automorphic forms is one-dimensional; this
+does not count its occurrences as a subquotient. For the trivial representation see
+`TauCeti.adelicSmoothFunctions.multiplicity_automorphicFormsAction_eq_one_of_isTrivial`.
 
 ## Main definitions
 
@@ -36,10 +43,10 @@ representation see
 
 * `TauCeti.AdelicPoints.AutomorphicData.representation_mem_automorphicForms`: the enveloping algebra
   preserves automorphic forms.
-* `isIrreducibleAdmissibleSubquotientOf_automorphicFormsAction_iff_of_height`, in the namespace
+* `isIrreducibleAdmissibleSubquotientOf_automorphicFormsAction_height_change`, in the namespace
   `TauCeti.AdelicPoints.AutomorphicData`: the irreducible admissible subquotients do not depend on
   the closed immersion defining the height.
-* `isIrreducibleAdmissibleSubquotientOf_automorphicFormsAction_twist_heckeCharacterComp`, in the
+* `isIrreducibleAdmissibleSubquotientOf_twist_heckeCharacterComp_automorphicFormsAction_iff`, in the
   same namespace: invariance under twisting by Hecke characters.
 
 ## References
@@ -119,25 +126,25 @@ variable {W : Type*} [AddCommGroup W] [Module ℂ W]
 
 /-- **Independence of the matrix embedding**: the irreducible admissible subquotients of the space
 of automorphic forms do not change when the height is replaced by that of other data `d'`. -/
-theorem isIrreducibleAdmissibleSubquotientOf_automorphicFormsAction_iff_of_height
+theorem isIrreducibleAdmissibleSubquotientOf_automorphicFormsAction_height_change
     (d' : AutomorphicData K H) :
     B.IsIrreducibleAdmissibleSubquotientOf (d.automorphicFormsAction hd) ↔
       B.IsIrreducibleAdmissibleSubquotientOf
         (adelicSmoothFunctions.automorphicFormsAction d'.groupHeight
           (rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K H) hd) :=
-  isIrreducibleAdmissibleSubquotientOf_automorphicFormsAction_congr hd
+  adelicSmoothFunctions.isIrreducibleAdmissibleSubquotientOf_automorphicFormsAction_height_change hd
     (by simpa using d'.hasModerateGrowth_height d) (by simpa using d.hasModerateGrowth_height d')
 
 variable (χ : GroupLike K H) (η : HeckeCharacter K)
 
 /-- **Twisting by a Hecke character** `η`, composed with a character `χ` of `G` over `K`, preserves
 the irreducible admissible subquotients of the space of automorphic forms. -/
-theorem isIrreducibleAdmissibleSubquotientOf_automorphicFormsAction_twist_heckeCharacterComp :
+theorem isIrreducibleAdmissibleSubquotientOf_twist_heckeCharacterComp_automorphicFormsAction_iff :
     (B.twist (pairCharacter d.compactSubgroupAtInfinity.subtype (χ.heckeCharacterComp η))
         (finitePart (χ.heckeCharacterComp η))).IsIrreducibleAdmissibleSubquotientOf
           (d.automorphicFormsAction hd) ↔
       B.IsIrreducibleAdmissibleSubquotientOf (d.automorphicFormsAction hd) :=
-  isIrreducibleAdmissibleSubquotientOf_automorphicFormsAction_twist hd
+  isIrreducibleAdmissibleSubquotientOf_twist_automorphicFormsAction_iff hd
     (χ.rationalSubgroupOfInfinitePlacesFinite_le_ker_heckeCharacterComp η)
     (by simpa only [coe_groupHeight] using d.hasModerateGrowth_heckeCharacterComp χ η)
 
@@ -154,11 +161,11 @@ theorem isIrreducibleAdmissibleSubquotientOf_automorphicFormsAction_ofCharacter_
 
 /-- A Hecke character composed with a character of `G` has multiplicity one in the space of
 automorphic forms. -/
-theorem multiplicity_automorphicFormsAction_ofCharacter_heckeCharacterComp :
+theorem multiplicity_automorphicFormsAction_ofCharacter_heckeCharacterComp_eq_one :
     (d.automorphicFormsAction hd).multiplicity
       (ofCharacter (pairCharacter d.compactSubgroupAtInfinity.subtype (χ.heckeCharacterComp η))
         (finitePart (χ.heckeCharacterComp η))) = 1 :=
-  multiplicity_automorphicFormsAction_ofCharacter hd
+  multiplicity_automorphicFormsAction_ofCharacter_eq_one hd
     (χ.rationalSubgroupOfInfinitePlacesFinite_le_ker_heckeCharacterComp η)
     (by simpa only [coe_groupHeight] using d.hasModerateGrowth_heckeCharacterComp χ η)
 

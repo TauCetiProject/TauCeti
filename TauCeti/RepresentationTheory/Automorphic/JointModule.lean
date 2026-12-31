@@ -24,8 +24,12 @@ the commuting action of `D`.
 An automorphic representation is an irreducible admissible subquotient of this joint module. The
 file proves three facts on these subquotients. They do not change under twisting by a character of
 `G × D` that is trivial on `Γ` and has moderate growth. The representation of such a character,
-which is itself an automorphic form, is one of them, and occurs with multiplicity one. In
-particular this holds for the trivial representation, which occurs as the constant functions.
+which is itself an automorphic form, is one of them. It occurs exactly once as a submodule: the
+space of joint homomorphisms from it to the automorphic forms, whose dimension is
+`TauCeti.GKModule.CommutingAction.multiplicity`, is one-dimensional. This does not count its
+occurrences as a subquotient, of which there can be more. In particular the trivial representation
+is an irreducible admissible subquotient, and it occurs exactly once as a submodule, which consists
+of the constant functions.
 
 The hypothesis on `K` is that it is the fixed subgroup of the Cartan involution of some
 `TauCeti.Lie.ReductiveCartanDatum`. It enters through the theorem of Harish-Chandra on which the
@@ -45,14 +49,16 @@ growth of the derivatives rests. The module does not depend on the choice of the
   automorphic forms.
 * `TauCeti.adelicSmoothFunctions.isStable_automorphicFormsGKSubmodule`: so does the finite adelic
   group.
-* `TauCeti.adelicSmoothFunctions.isIrreducibleAdmissibleSubquotientOf_automorphicFormsAction_twist`:
-  invariance of the irreducible admissible subquotients under twisting.
+* `isIrreducibleAdmissibleSubquotientOf_twist_automorphicFormsAction_iff`, in the namespace
+  `TauCeti.adelicSmoothFunctions`: invariance of the irreducible admissible subquotients under
+  twisting.
 * `isIrreducibleAdmissibleSubquotientOf_automorphicFormsAction_ofCharacter` and
-  `multiplicity_automorphicFormsAction_ofCharacter`, in the namespace
+  `multiplicity_automorphicFormsAction_ofCharacter_eq_one`, in the namespace
   `TauCeti.adelicSmoothFunctions`: automorphic characters.
-* `TauCeti.adelicSmoothFunctions.mem_jointInvariants_automorphicFormsAction_iff` and
-  `TauCeti.adelicSmoothFunctions.multiplicity_automorphicFormsAction_of_isTrivial`: the invariant
-  automorphic forms are the constants, and the trivial representation has multiplicity one.
+* `mem_jointInvariants_automorphicFormsAction_iff` and
+  `multiplicity_automorphicFormsAction_eq_one_of_isTrivial`, in the namespace
+  `TauCeti.adelicSmoothFunctions`: the invariant automorphic forms are the constants, and the
+  trivial representation has multiplicity one.
 
 ## References
 
@@ -209,7 +215,7 @@ theorem automorphicFormsGKSubmodule_anti (hΓ : Γ' ≤ Γ) :
     (((mem_automorphicFormsGKSubmodule H Γ hK).1 hf).of_le hΓ)
 
 /-- **Polynomially equivalent heights define the same module of automorphic forms.** -/
-theorem automorphicFormsGKSubmodule_congr (h : HasModerateGrowth H' H)
+theorem automorphicFormsGKSubmodule_height_change (h : HasModerateGrowth H' H)
     (h' : HasModerateGrowth H H') :
     automorphicFormsGKSubmodule H Γ hK = automorphicFormsGKSubmodule H' Γ hK :=
   GKSubmodule.ext fun _ ↦ by
@@ -229,11 +235,11 @@ variable (hK : ∃ C : Lie.ReductiveCartanDatum I G, C.fixedSubgroup = K)
 
 /-- The irreducible admissible subquotients of the space of automorphic forms do not change when the
 height is replaced by a polynomially equivalent one. -/
-theorem isIrreducibleAdmissibleSubquotientOf_automorphicFormsAction_congr
+theorem isIrreducibleAdmissibleSubquotientOf_automorphicFormsAction_height_change
     (h : HasModerateGrowth H' H) (h' : HasModerateGrowth H H') :
     B.IsIrreducibleAdmissibleSubquotientOf (automorphicFormsAction H Γ hK) ↔
       B.IsIrreducibleAdmissibleSubquotientOf (automorphicFormsAction H' Γ hK) := by
-  have e := automorphicFormsGKSubmodule_congr (Γ := Γ) hK h h'
+  have e := automorphicFormsGKSubmodule_height_change (Γ := Γ) hK h h'
   exact ⟨fun ⟨hi, ha, hs⟩ ↦ ⟨hi, ha, hs.of_le _ e.le⟩,
     fun ⟨hi, ha, hs⟩ ↦ ⟨hi, ha, hs.of_le _ e.ge⟩⟩
 
@@ -241,7 +247,7 @@ variable [SeparatelyContinuousMul D]
 
 /-- **Twisting preserves the irreducible admissible subquotients of the space of automorphic
 forms**, for a smooth character of `G × D` which is trivial on `Γ` and has moderate growth. -/
-theorem isIrreducibleAdmissibleSubquotientOf_automorphicFormsAction_twist
+theorem isIrreducibleAdmissibleSubquotientOf_twist_automorphicFormsAction_iff
     {χ : smoothCharacters I G D} (hΓ : Γ ≤ χ.val.ker)
     (hχ : HasModerateGrowth H fun p ↦ (χ.val p : ℂ)) :
     (B.twist (pairCharacter K.subtype χ) (finitePart χ)).IsIrreducibleAdmissibleSubquotientOf
@@ -271,14 +277,13 @@ omit [ContinuousConstSMul (ConjAct D) D] [SeparatelyContinuousMul D] in
 include hK in
 private theorem connectedComponentOfOne_sup_range_subtype [IsTopologicalGroup G] :
     Subgroup.connectedComponentOfOne G ⊔ K.subtype.range = ⊤ := by
-  have := I.t2Space_of_lieGroup (G := G) ∞
   obtain ⟨C, rfl⟩ := hK
   rw [Subgroup.range_subtype, C.connectedComponentOfOne_sup_fixedSubgroup]
 
 omit [SeparatelyContinuousMul D] in
 /-- **A character that is an automorphic form has multiplicity one** in the space of automorphic
 forms. -/
-theorem multiplicity_automorphicFormsAction_ofCharacter
+theorem multiplicity_automorphicFormsAction_ofCharacter_eq_one
     {χ : smoothCharacters I G D} (hΓ : Γ ≤ χ.val.ker)
     (hχ : HasModerateGrowth H fun p ↦ (χ.val p : ℂ)) :
     (automorphicFormsAction H Γ hK).multiplicity
@@ -296,13 +301,10 @@ theorem mem_jointInvariants_automorphicFormsAction_iff
     f ∈ (automorphicFormsAction H Γ hK).jointInvariants ↔
       ∃ c : ℂ, algebraMap ℂ (adelicSmoothFunctions I G D) c = f.val.val := by
   have := topologicalGroup_of_lieGroup (G := G) I ∞
-  have h := eigenfunctions_eq_span (connectedComponentOfOne_sup_range_subtype hK)
-    (1 : smoothCharacters I G D)
-  rw [← jointEigenspace_one, jointEigenspace_eq_comap_eigenfunctions
-    (automorphicFormsIncl_injective H Γ hK) (automorphicFormsIncl_module_ρ H Γ hK)
-    (automorphicFormsIncl_action_ρ H Γ hK), ← map_one (pairCharacter (I := I) (D := D) K.subtype),
-    ← map_one (finitePart (I := I) (G := G) (D := D)), h]
-  simp [Submodule.mem_span_singleton, Algebra.algebraMap_eq_smul_one]
+  rw [← automorphicFormsIncl_apply]
+  exact mem_jointInvariants_iff_exists_algebraMap_eq (automorphicFormsIncl_injective H Γ hK)
+    (automorphicFormsIncl_module_ρ H Γ hK) (automorphicFormsIncl_action_ρ H Γ hK)
+    (connectedComponentOfOne_sup_range_subtype hK)
 
 section Trivial
 
@@ -312,24 +314,23 @@ omit [SeparatelyContinuousMul D] in
 /-- **The trivial representation has multiplicity one** in the space of automorphic forms. By
 `TauCeti.adelicSmoothFunctions.mem_jointInvariants_automorphicFormsAction_iff` it occurs as the
 constant functions. -/
-theorem multiplicity_automorphicFormsAction_of_isTrivial (h : Module.finrank ℂ W = 1) :
-    (automorphicFormsAction H Γ hK).multiplicity B = 1 := by
-  have h1 := multiplicity_automorphicFormsAction_ofCharacter (H := H) (Γ := Γ) hK
-    (χ := 1) (fun _ _ ↦ by simp) (by simp)
-  rwa [map_one, map_one, multiplicity_ofCharacter, jointEigenspace_one,
-    ← multiplicity_eq_toENat_rank_jointInvariants (B := B) h] at h1
+theorem multiplicity_automorphicFormsAction_eq_one_of_isTrivial (h : Module.finrank ℂ W = 1) :
+    (automorphicFormsAction H Γ hK).multiplicity B = 1 :=
+  have := topologicalGroup_of_lieGroup (G := G) I ∞
+  multiplicity_eq_one_of_isTrivial (automorphicFormsIncl_injective H Γ hK)
+    (automorphicFormsIncl_module_ρ H Γ hK) (automorphicFormsIncl_action_ρ H Γ hK)
+    (connectedComponentOfOne_sup_range_subtype hK) h <|
+      (mem_range_automorphicFormsIncl H Γ hK).2 .one
 
+omit [SeparatelyContinuousMul D] in
 /-- **The trivial representation is automorphic**: a one-dimensional joint module with trivial
 actions is an irreducible admissible subquotient of the space of automorphic forms. -/
 theorem isIrreducibleAdmissibleSubquotientOf_automorphicFormsAction_of_isTrivial
     (h : Module.finrank ℂ W = 1) :
-    B.IsIrreducibleAdmissibleSubquotientOf (automorphicFormsAction H Γ hK) := by
-  have : FiniteDimensional ℂ W := Module.finite_of_finrank_eq_succ h
-  have hi : B.IsIrreducible := B.isIrreducible (GKModule.isIrreducible_of_finrank_eq_one h)
-  have hs := hi.isSubquotientOf_of_multiplicity_ne_zero (A := automorphicFormsAction H Γ hK)
-    (by simp [multiplicity_automorphicFormsAction_of_isTrivial hK h])
-  have := hs.isSmooth
-  exact ⟨hi, isAdmissible_of_finiteDimensional _, hs⟩
+    B.IsIrreducibleAdmissibleSubquotientOf (automorphicFormsAction H Γ hK) :=
+  isIrreducibleAdmissibleSubquotientOf_of_isTrivial (automorphicFormsIncl_injective H Γ hK)
+    (automorphicFormsIncl_module_ρ H Γ hK) (automorphicFormsIncl_action_ρ H Γ hK) h <|
+      (mem_range_automorphicFormsIncl H Γ hK).2 .one
 
 end Trivial
 
