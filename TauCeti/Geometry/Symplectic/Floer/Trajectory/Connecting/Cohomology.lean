@@ -75,9 +75,8 @@ theorem mem_floerCochainGrading : a ∈ floerCochainGrading B hH i ↔
 theorem single_one_mem_floerCochainGrading_iff [DecidableEq (ω.periodicOrbitsIn H B)]
     {x : ω.periodicOrbitsIn H B} : Pi.single x 1 ∈ floerCochainGrading B hH i ↔
       floerDegree hH x + i = (Module.finrank ℝ V / 2 : ℕ) := by
-  refine mem_floerCochainGrading.trans ⟨fun h ↦ h x (by simp), fun h y hy ↦ ?_⟩
-  obtain rfl : y = x := by_contra fun hne ↦ hy (Pi.single_eq_of_ne hne 1)
-  exact h
+  rw [floerCochainGrading, single_mem_piDegreePiece_iff one_ne_zero]
+  omega
 
 variable [Fintype (ω.periodicOrbitsIn H B)]
 
@@ -86,6 +85,7 @@ theorem floerMatrix_mulVec_mem_floerCochainGrading (ha : a ∈ floerCochainGradi
     ω.floerMatrix J B hH *ᵥ a ∈ floerCochainGrading B hH (i + 1) := by
   rw [mem_floerCochainGrading] at ha ⊢
   intro x hx
+  rw [mulVec_apply_eq_sum] at hx
   obtain ⟨y, -, hy⟩ := Finset.exists_ne_zero_of_sum_ne_zero hx
   have h₁ := floerDegree_eq_add_one_of_floerMatrix_ne_zero (left_ne_zero_of_mul hy)
   have h₂ := ha y (right_ne_zero_of_mul hy)
@@ -108,14 +108,5 @@ theorem coboundaries_floerMatrix_le_cocycles
   LinearMap.coboundaries_le_cocycles
     (fun a _ ↦ by rw [mulVecLin_apply, mulVecLin_apply, mulVec_mulVec, hDD, zero_mulVec])
     fun _ ha ↦ sub_add_cancel i 1 ▸ floerMatrix_mulVec_mem_floerCochainGrading ha
-
-/-- If the Floer matrix vanishes, the class of a cocycle in Floer cohomology is zero exactly when
-the cocycle is zero. -/
-theorem floerCohomology_mk_eq_zero_iff_of_floerMatrix_eq_zero (h0 : ω.floerMatrix J B hH = 0)
-    {a : (ω.floerMatrix J B hH).mulVecLin.cocycles (floerCochainGrading B hH) i} :
-    (Submodule.Quotient.mk a : ω.floerCohomology J B hH i) = 0 ↔ a = 0 := by
-  rw [LinearMap.cohomology_mk_eq_zero_iff, LinearMap.mem_coboundaries_iff]
-  refine ⟨fun ⟨c, _, hc⟩ ↦ Subtype.ext ?_, fun h ↦ ⟨0, zero_mem _, by simp [h]⟩⟩
-  rw [← hc, h0, mulVecLin_zero, LinearMap.zero_apply, ZeroMemClass.coe_zero]
 
 end TauCeti.SymplecticForm

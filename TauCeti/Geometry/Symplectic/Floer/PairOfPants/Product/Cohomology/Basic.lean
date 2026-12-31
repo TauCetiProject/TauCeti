@@ -25,7 +25,9 @@ cochain degree `i`.
   bilinear maps `HF^i(H_0) × HF^j(H_1) → HF^{i + j}(H_∞)`, the product
   `TauCeti.SymplecticForm.pairOfPantsCohomologyProduct`, computed on representing cocycles. The
   Leibniz rule is a hypothesis of the definition. For regular data that satisfy an a priori bound it
-  is the theorem `TauCeti.SymplecticForm.floerMatrix_mulVec_pairOfPantsProduct`.
+  is the theorem `TauCeti.SymplecticForm.floerMatrix_mulVec_pairOfPantsProduct`. If the Floer
+  differentials vanish, it holds for trivial reasons
+  (`TauCeti.SymplecticForm.floerMatrix_mulVec_pairOfPantsProduct_of_floerMatrix_eq_zero`).
 * **Dependence on the data.** Let two data on `S` with the same ends be joined by a regular path of
   such data. If the numbers of boundary points of the path
   (`TauCeti.SymplecticForm.pairOfPantsHomotopyBoundaryCount`) are even, the two products on
@@ -61,19 +63,33 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
   {i j k : ℤ} {a : ω.periodicOrbitsIn (H zero) B → ZMod 2}
   {b : ω.periodicOrbitsIn (H one) B → ZMod 2}
 
+/-- **The degree of an operation given by a matrix of counts.** The bilinear map with the matrix
+`TauCeti.SymplecticForm.productCountMatrix` of counts in the degrees `deg x + deg y = deg z + d` has
+cochain degree `d - n`, where `n` is half the dimension of `V`. -/
+theorem mulVecLin₂_productCountMatrix_mem_floerCochainGrading {d : ℤ}
+    {N : ω.periodicOrbitsIn (H zero) B → ω.periodicOrbitsIn (H one) B →
+      ω.periodicOrbitsIn (H inf) B → ℕ}
+    (ha : a ∈ floerCochainGrading B (hH zero) i) (hb : b ∈ floerCochainGrading B (hH one) j) :
+    (productCountMatrix hH d N).mulVecLin₂ a b ∈
+      floerCochainGrading B (hH inf) (i + j + d - (Module.finrank ℝ V / 2 : ℕ)) := by
+  rw [mem_floerCochainGrading] at ha hb ⊢
+  intro z hz
+  rw [mulVecLin₂_apply, mulVec_apply_eq_sum] at hz
+  obtain ⟨⟨x, y⟩, -, h⟩ := Finset.exists_ne_zero_of_sum_ne_zero hz
+  have h₁ := floerDegree_add_floerDegree_eq_of_productCountMatrix_ne_zero (left_ne_zero_of_mul h)
+  have hx := ha x (left_ne_zero_of_mul (right_ne_zero_of_mul h))
+  have hy := hb y (right_ne_zero_of_mul (right_ne_zero_of_mul h))
+  omega
+
 /-- **The pair-of-pants product has cochain degree zero.** -/
 theorem pairOfPantsProduct_mem_floerCochainGrading {K : ℂ → V → ℂ →L[ℝ] ℝ}
     {J : ℝ × ℝ → V → AlmostComplexStructure V} {φ : Puncture → ℝ × ℝ → ℝ × ℝ}
     (ha : a ∈ floerCochainGrading B (hH zero) i) (hb : b ∈ floerCochainGrading B (hH one) j) :
     ω.pairOfPantsProduct K J φ B hH a b ∈ floerCochainGrading B (hH inf) (i + j) := by
-  rw [mem_floerCochainGrading] at ha hb ⊢
-  intro z hz
-  rw [pairOfPantsProduct_apply] at hz
-  obtain ⟨⟨x, y⟩, -, h⟩ := Finset.exists_ne_zero_of_sum_ne_zero hz
-  have h₁ := floerDegree_add_floerDegree_eq_of_pairOfPantsMatrix_ne_zero (left_ne_zero_of_mul h)
-  have hx := ha x (left_ne_zero_of_mul (right_ne_zero_of_mul h))
-  have hy := hb y (right_ne_zero_of_mul (right_ne_zero_of_mul h))
-  omega
+  rw [pairOfPantsProduct_def, pairOfPantsMatrix_def]
+  simpa only [add_sub_cancel_right] using
+    mulVecLin₂_productCountMatrix_mem_floerCochainGrading (d := (Module.finrank ℝ V / 2 : ℕ))
+      (N := ω.pairOfPantsCount K J φ) ha hb
 
 /-- **The operation of a family of data has cochain degree `-dim P`**, for `P` the space of
 parameters. -/
@@ -83,15 +99,9 @@ theorem pairOfPantsFamilyProduct_mem_floerCochainGrading {P : Type*} [NormedAddC
     (hb : b ∈ floerCochainGrading B (hH one) j) :
     ω.pairOfPantsFamilyProduct K J B C hH a b ∈
       floerCochainGrading B (hH inf) (i + j - Module.finrank ℝ P) := by
-  rw [mem_floerCochainGrading] at ha hb ⊢
-  intro z hz
-  rw [pairOfPantsFamilyProduct_apply] at hz
-  obtain ⟨⟨x, y⟩, -, h⟩ := Finset.exists_ne_zero_of_sum_ne_zero hz
-  have h₁ := floerDegree_add_floerDegree_add_finrank_eq_of_pairOfPantsFamilyMatrix_ne_zero
-    (left_ne_zero_of_mul h)
-  have hx := ha x (left_ne_zero_of_mul (right_ne_zero_of_mul h))
-  have hy := hb y (right_ne_zero_of_mul (right_ne_zero_of_mul h))
-  omega
+  rw [pairOfPantsFamilyProduct_def, pairOfPantsFamilyMatrix_def]
+  convert mulVecLin₂_productCountMatrix_mem_floerCochainGrading ha hb using 2
+  ring
 
 variable {K : ℂ → V → ℂ →L[ℝ] ℝ} {J : ℝ × ℝ → V → AlmostComplexStructure V}
   {φ : Puncture → ℝ × ℝ → ℝ × ℝ}
@@ -105,6 +115,18 @@ private theorem pairOfPantsProduct_mem_add_zero {i j : ℤ}
 
 variable [Fintype (ω.periodicOrbitsIn (H inf) B)]
   {Je : Puncture → ℝ → V → AlmostComplexStructure V}
+
+/-- **The Leibniz rule for vanishing differentials.** If the Floer matrices of the three ends
+vanish, the pair-of-pants product satisfies the Leibniz rule, as both sides are zero. -/
+theorem floerMatrix_mulVec_pairOfPantsProduct_of_floerMatrix_eq_zero
+    (h : ∀ r, ω.floerMatrix (Je r) B (hH r) = 0)
+    (a : ω.periodicOrbitsIn (H zero) B → ZMod 2) (b : ω.periodicOrbitsIn (H one) B → ZMod 2) :
+    ω.floerMatrix (Je inf) B (hH inf) *ᵥ ω.pairOfPantsProduct K J φ B hH a b =
+      ω.pairOfPantsProduct K J φ B hH (ω.floerMatrix (Je zero) B (hH zero) *ᵥ a) b +
+        ω.pairOfPantsProduct K J φ B hH a (ω.floerMatrix (Je one) B (hH one) *ᵥ b) := by
+  simp only [h, zero_mulVec, map_zero, LinearMap.zero_apply, add_zero]
+
+variable
   (hL : ∀ a b, ω.floerMatrix (Je inf) B (hH inf) *ᵥ ω.pairOfPantsProduct K J φ B hH a b =
     ω.pairOfPantsProduct K J φ B hH (ω.floerMatrix (Je zero) B (hH zero) *ᵥ a) b +
       ω.pairOfPantsProduct K J φ B hH a (ω.floerMatrix (Je one) B (hH one) *ᵥ b))
@@ -130,6 +152,26 @@ def pairOfPantsCohomologyProduct (hk : i + j = k) :
         ω.floerCohomology (Je inf) B (hH inf) k :=
   LinearMap.cohomologyProduct (ω.pairOfPantsProduct K J φ B hH) pairOfPantsProduct_mem_add_zero
     (mulVecLin_pairOfPantsProduct hL) ((add_zero _).trans hk)
+
+/-- The pair-of-pants product on Floer cohomology is the product `LinearMap.cohomologyProduct`
+induced by the product on chains, for any proofs of the hypotheses of the latter. So the general
+results on `LinearMap.cohomologyProduct`, such as associativity and graded commutativity up to
+coboundaries, apply to it. -/
+theorem pairOfPantsCohomologyProduct_eq_cohomologyProduct (hk : i + j = k)
+    (hdeg : ∀ {i j : ℤ} {a : ω.periodicOrbitsIn (H zero) B → ZMod 2}
+      {b : ω.periodicOrbitsIn (H one) B → ZMod 2}, a ∈ floerCochainGrading B (hH zero) i →
+      b ∈ floerCochainGrading B (hH one) j →
+      ω.pairOfPantsProduct K J φ B hH a b ∈ floerCochainGrading B (hH inf) (i + j + 0))
+    (hL' : ∀ {i : ℤ} {a : ω.periodicOrbitsIn (H zero) B → ZMod 2},
+      a ∈ floerCochainGrading B (hH zero) i → ∀ b,
+      (ω.floerMatrix (Je inf) B (hH inf)).mulVecLin (ω.pairOfPantsProduct K J φ B hH a b) =
+        ω.pairOfPantsProduct K J φ B hH ((ω.floerMatrix (Je zero) B (hH zero)).mulVecLin a) b +
+          negOnePowCast (ZMod 2) i • ω.pairOfPantsProduct K J φ B hH a
+            ((ω.floerMatrix (Je one) B (hH one)).mulVecLin b))
+    (hk' : i + j + 0 = k) :
+    pairOfPantsCohomologyProduct hL hk =
+      LinearMap.cohomologyProduct (ω.pairOfPantsProduct K J φ B hH) hdeg hL' hk' :=
+  (rfl)
 
 include hL in
 /-- For a product satisfying the Leibniz rule, the product of two cocycles is a cocycle. -/
@@ -220,13 +262,8 @@ theorem pairOfPantsCohomologyProduct_eq_of_even
           (ω.floerMatrix (Je one) B (hHs one) *ᵥ b))
     {i j k : ℤ} (hk : i + j = k) :
     pairOfPantsCohomologyProduct hL₀ hk = pairOfPantsCohomologyProduct hL₁ hk := by
-  refine LinearMap.ext fun x ↦ LinearMap.ext fun y ↦ ?_
-  induction x using Submodule.Quotient.induction_on with | H a => ?_
-  induction y using Submodule.Quotient.induction_on with | H b => ?_
-  rw [pairOfPantsCohomologyProduct_mk, pairOfPantsCohomologyProduct_mk,
-    LinearMap.cohomology_mk_eq_mk_iff]
-  obtain ⟨a, ha⟩ := a
-  obtain ⟨b, hb⟩ := b
+  refine LinearMap.cohomologyProduct_eq_of_sub_mem_coboundaries ((add_zero _).trans hk)
+    ((add_zero _).trans hk) fun {a b} ha hb ↦ ?_
   rw [LinearMap.mem_cocycles_iff, mulVecLin_apply] at ha hb
   refine LinearMap.mem_coboundaries_iff.2
     ⟨ω.pairOfPantsFamilyProduct K J B (Icc 0 1) hHs a b, ?_, ?_⟩
