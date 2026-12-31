@@ -45,6 +45,8 @@ The quadratic bound for eventwise close measures is adapted from B. Braams, `lea
   `llr μ ν` is `μ`-integrable as soon as it is bounded above by a `μ`-integrable function.
 * `TauCeti.klDiv_ne_top_of_le_smul`: for finite measures with `μ ≤ c • ν`, the relative entropy
   `klDiv μ ν` is finite.
+* `TauCeti.klDiv_smul_right_eq_top_iff`: for a finite measure `μ` and `c ≠ 0, ∞`, the relative
+  entropy `klDiv μ (c • ν)` is infinite if and only if `klDiv μ ν` is.
 * `TauCeti.klDiv_inv_smul_ne_top`: for finite measures `μ ≪ ν` with `llr ν μ` integrable under
   `μ`, the relative entropy of `μ` from the scaled measure `(ν univ)⁻¹ • ν` is finite.
 * `TauCeti.klDiv_le_ofReal_log_of_le_smul`: for probability measures with `μ ≤ c • ν`, the
@@ -210,6 +212,27 @@ theorem klDiv_ne_top_of_le_smul [IsFiniteMeasure μ] [IsFiniteMeasure ν] {c : �
   have hac : μ ≪ ν := Measure.absolutelyContinuous_of_le_smul (c := c) h
   klDiv_ne_top hac
     (integrable_llr_of_ae_le hac (integrable_const (log c)) (ae_llr_le_log_of_le_smul h))
+
+/-- Multiplying the reference measure by a constant `c ≠ 0, ∞` does not change whether the relative
+entropy of a finite measure is infinite: the log-likelihood ratio changes by the constant `log c`.
+The reference measure `ν` is arbitrary. -/
+theorem klDiv_smul_right_eq_top_iff [IsFiniteMeasure μ] {c : ℝ≥0∞} (hc : c ≠ 0) (hc_top : c ≠ ∞) :
+    klDiv μ (c • ν) = ∞ ↔ klDiv μ ν = ∞ := by
+  have hac : μ ≪ c • ν ↔ μ ≪ ν :=
+    ⟨fun h ↦ h.trans Measure.smul_absolutelyContinuous, fun h ↦ h.smul_right hc⟩
+  rw [← not_iff_not, ← ne_eq, ← ne_eq, klDiv_ne_top_iff, klDiv_ne_top_iff, hac]
+  refine and_congr_right fun h ↦ ?_
+  lift c to ℝ≥0 using hc_top
+  have hc' : c ≠ 0 := by simpa using hc
+  by_cases hd : μ.HaveLebesgueDecomposition ν
+  · rw [integrable_congr (llr_smul_right h _ hc ENNReal.coe_ne_top)]
+    simpa only [sub_eq_add_neg] using integrable_add_const_iff
+  · -- Without a Lebesgue decomposition, both log-likelihood ratios are `0`.
+    have hd' : ¬ μ.HaveLebesgueDecomposition ((c : ℝ≥0∞) • ν) := fun _ ↦ hd <| by
+      simpa only [← ENNReal.smul_def, inv_smul_smul₀ hc'] using
+        Measure.haveLebesgueDecompositionSMulRight μ ((c : ℝ≥0∞) • ν) c⁻¹
+    simp only [llr_def, Measure.rnDeriv_of_not_haveLebesgueDecomposition hd,
+      Measure.rnDeriv_of_not_haveLebesgueDecomposition hd']
 
 /-- For finite measures `μ ≪ ν` with `llr ν μ` integrable under `μ`, the relative entropy of `μ`
 from the scaled measure `(ν univ)⁻¹ • ν` is finite. When `μ ≠ 0`, this scaled measure is the
