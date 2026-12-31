@@ -78,6 +78,8 @@ defines the same spaces as using finitely generated ideal sheaves.
   is local, through open immersions of complex analytic spaces over `Spec (ULift ℂ)`.
 * `TauCeti.ComplexAnalyticSpace.exists_opens_t2Space_locallyCompactSpace`: every point of a complex
   analytic space has a Hausdorff locally compact open neighbourhood.
+* `TauCeti.ComplexAnalyticSpace.mono_of_mono_hom_left`: a morphism of complex analytic spaces is a
+  monomorphism as soon as its underlying morphism of locally ringed spaces is one.
 * `TauCeti.closedAnalyticSubspace.uliftMap_comp_toOver_hom`: a morphism of closed analytic
   subspaces preserving constant functions lies over `Spec (ULift ℂ)`.
 
@@ -591,6 +593,11 @@ variable {X Y : ComplexAnalyticSpace.{u}}
 /-- An isomorphism of complex analytic spaces is an isomorphism of locally ringed spaces. -/
 instance isIso_hom_left (f : X ⟶ Y) [IsIso f] : IsIso f.hom.left :=
   inferInstanceAs (IsIso ((ObjectProperty.ι _ ⋙ Over.forget _).map f))
+
+/-- A morphism of complex analytic spaces whose underlying morphism of locally ringed spaces is a
+monomorphism, for instance an open or a closed immersion, is a monomorphism. -/
+instance mono_of_mono_hom_left {f : Y ⟶ X} [Mono f.hom.left] : Mono f :=
+  (IsComplexAnalyticSpace.ι ⋙ Over.forget _).mono_of_mono_map ‹_›
 
 /-- **Complex analytic spaces are locally Hausdorff and locally compact.** -/
 theorem exists_opens_t2Space_locallyCompactSpace (x : X.obj.left) :
