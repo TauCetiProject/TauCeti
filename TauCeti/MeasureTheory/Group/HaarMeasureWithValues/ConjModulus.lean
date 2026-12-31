@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.NNRat.UnitsZPow
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.RelativeModulus
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Basic
 
@@ -46,29 +47,6 @@ namespace TauCeti.HaarMeasureWithValues
 
 variable {A G : Type*} [Group G] [TopologicalSpace G] {U₀ : OpenSubgroup G}
 
-/-- If `a / c = q ^ k` in `ℚ≥0` with `c ≠ 0`, then `a = u ^ k * c` in a semiring in which the unit
-`u` is the image of `q`. -/
-private theorem natCast_eq_zpow_mul [Semiring A] {a c q : ℕ} (hc : c ≠ 0) {u : Aˣ}
-    (hu : (u : A) = q) {k : ℤ} (h : (a : ℚ≥0) / c = (q : ℚ≥0) ^ k) :
-    (a : A) = ((u ^ k : Aˣ) : A) * c := by
-  rcases subsingleton_or_nontrivial A with hA | hA
-  · exact Subsingleton.elim _ _
-  have hq : q ≠ 0 := by
-    rintro rfl
-    simp at hu
-  have hc' : (c : ℚ≥0) ≠ 0 := by exact_mod_cast hc
-  obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg k
-  · have ha : a = q ^ n * c := by
-      rw [zpow_natCast, div_eq_iff hc'] at h
-      exact_mod_cast h
-    simp [ha, hu]
-  · have hc'' : c = q ^ n * a := by
-      rw [zpow_neg, zpow_natCast, div_eq_iff hc', eq_comm,
-        inv_mul_eq_iff_eq_mul₀ (by positivity)] at h
-      exact_mod_cast h
-    rw [zpow_neg, zpow_natCast, Units.eq_inv_mul_iff_mul_eq]
-    simp [hc'', hu]
-
 section Modulus
 
 variable [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G] [Semiring A]
@@ -101,7 +79,7 @@ theorem rightTranslationCharacter_apply_of_modulus_conj_eq_zpow {q : ℕ} {u : A
   have hunit : IsUnit (V.relIndex U₀ : A) := h.isUnit_relIndex_openSubgroup hU₀ ⟨V, hVo⟩
   refine Units.ext ?_
   rw [coe_rightTranslationCharacter_apply_eq_relIndex, ← hV,
-    natCast_eq_zpow_mul hcomm.2.relIndex_ne_zero hu hratio, mul_assoc,
+    natCast_eq_val_zpow_mul_of_div_eq_zpow hcomm.2.relIndex_ne_zero hu hratio, mul_assoc,
     Ring.mul_inverse_cancel _ hunit, mul_one]
 
 /-- **Unimodularity from the modulus.** If every inner automorphism of `G` has modulus `1`, then
