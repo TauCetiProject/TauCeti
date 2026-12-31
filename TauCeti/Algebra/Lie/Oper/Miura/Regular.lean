@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import TauCeti.Algebra.Lie.Oper.Miura.Basic
 public import TauCeti.RingTheory.PowerSeries.Basic
-import TauCeti.Algebra.Lie.BaseChange.Hom
 import TauCeti.Algebra.Lie.Derivation.Gauge.Horizontal
 import TauCeti.RingTheory.PowerSeries.Derivative
 
@@ -51,7 +50,8 @@ suffice: if `a` has weight at least `1`, then they do not change its component o
   disc is determined by its value at `X = 0`, and all values occur.
 * `IsSl2Triple.miuraFiberEquiv_eq_iff`: the characterization of the bijection.
 * `IsSl2Triple.map_miuraFiberEquiv`: the bijection is natural in the coefficients.
-* `IsSl2Triple.exists_miura_eq`: the regular Miura transformation is surjective.
+* `IsSl2Triple.exists_miura_eq`: the regular Miura transformation is surjective, and
+  `IsSl2Triple.exists_normalFormCoordinates_sliceConnection_eq`, in coordinates.
 
 ## References
 
@@ -229,5 +229,24 @@ theorem exists_miura_eq (h1 : (ad K 𝔤 h).eigenspace 1 = ⊥) {q : R⟦X⟧ �
     ∃ u ∈ ((ad K 𝔤 h).eigenspace 0).baseChange R⟦X⟧,
       t.miura (PowerSeries.derivative.restrictScalars K) u = q :=
   (t.miuraFiberEquiv h1 hq 0).exists_of_subtype
+
+/-- **The regular Miura transformation is surjective, in coordinates.** Let `1` not be an eigenvalue
+of `ad h` and let the span of the `a i` contain the centralizer of `h`. Then every family `q` of
+power series consists of the coordinates of the normal form of `d/dX + f + ∑ i, y i ⊗ a i` for some
+family `y`. -/
+theorem exists_normalFormCoordinates_sliceConnection_eq {μ ν : Type*} [Fintype μ]
+    [Fintype ν] (p : Module.Basis ν K (ad K 𝔤 e).ker) (h1 : (ad K 𝔤 h).eigenspace 1 = ⊥)
+    {a : μ → 𝔤} (ha : (ad K 𝔤 h).eigenspace 0 ≤ Submodule.span K (Set.range a)) (q : ν → R⟦X⟧) :
+    ∃ y : μ → R⟦X⟧, t.normalFormCoordinates (PowerSeries.derivative.restrictScalars K) p
+      (sliceConnection f a y) = q := by
+  obtain ⟨u, hu, huq⟩ := t.exists_miura_eq h1 (q := ∑ j, q j ⊗ₜ[K] (p j : 𝔤))
+    (sum_mem fun j _ ↦ Submodule.tmul_mem_baseChange_of_mem _ (p j).property)
+  replace hu := Submodule.baseChange_mono _ ha hu
+  rw [Submodule.baseChange_span, ← Set.range_comp, Submodule.mem_span_range_iff_exists_fun]
+    at hu
+  obtain ⟨y, rfl⟩ := hu
+  refine ⟨y, t.normalFormCoordinates_eq _ p ?_⟩
+  rw [sliceConnection_def _ _ q, ← huq, t.one_tmul_f_add_miura, sliceConnection_def]
+  simp [TensorProduct.smul_tmul']
 
 end IsSl2Triple

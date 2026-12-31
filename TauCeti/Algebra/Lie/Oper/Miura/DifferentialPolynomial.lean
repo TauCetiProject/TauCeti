@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Killing.Basic
 public import TauCeti.Algebra.Lie.Oper.Miura.Basic
-public import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Basis
-public import TauCeti.RingTheory.DifferentialPolynomial.Screening
+public import TauCeti.RingTheory.DifferentialPolynomial.Basic
 import TauCeti.Algebra.Lie.Oper.Miura.Regular
 import TauCeti.RingTheory.DifferentialPolynomial.Taylor
 
@@ -35,16 +34,11 @@ from the surjectivity of the regular Miura transformation over every `K`-algebra
 of differential polynomials in the `q j`, the family of the Taylor expansions of the `q j` is the
 Miura transform of some family `y`, and evaluation at `y` followed by `X = 0` is a left inverse.
 
-**The image is killed by the screening derivations.** For a principal triple let `y i = -α_i(u)`,
-where the `α_i` are the simple roots and `u` is the generic element of the Cartan subalgebra. This
-is the choice of `a` as the negatives of the fundamental coweights. Then the Miura pullback takes
-values in the kernels of the screening derivations of the Cartan matrix
-(`IsSl2Triple.range_miuraPullback_le`). The image is in fact the intersection of these kernels:
-this is `IsSl2Triple.range_miuraPullback` in `TauCeti.Algebra.Lie.Oper.Miura.ScreeningKernel`. The
-minus sign comes from the convention for these derivations, which describe the infinitesimal changes
-`y j ↦ y j + A j i • s` for the solutions `s` of `s' = y i s` with `s ^ 2 = 0`, while the
-infinitesimal gauge transformation along `α_i` is given by a solution of `s' = -α_i(u) s` with
-`s ^ 2 = 0`.
+The image is computed in `TauCeti.Algebra.Lie.Oper.Miura.ScreeningKernel`. For a principal triple
+and the coordinates `y i = -α_i(u)`, where the `α_i` are the simple roots and `u` is the generic
+element of the Cartan subalgebra, it is the intersection of the kernels of the screening derivations
+of the Cartan matrix (`IsSl2Triple.range_miuraPullback`). This is the choice of `a` as the negatives
+of the fundamental coweights.
 
 ## Main definitions
 
@@ -55,12 +49,8 @@ infinitesimal gauge transformation along `α_i` is given by a solution of `s' = 
 * `IsSl2Triple.miuraPullback_def`: the Miura pullback as a lift of its values on the
   indeterminates.
 * `IsSl2Triple.lift_miuraPullback`: the values of the Miura pullback of a differential polynomial.
-* `IsSl2Triple.exists_normalFormCoordinates_sliceConnection_eq`: the regular Miura transformation
-  is surjective, in coordinates.
 * `IsSl2Triple.miuraPullback_injective` and `IsSl2Triple.miuraPullback_coe_injective`: the Miura
   pullback is injective.
-* `IsSl2Triple.range_miuraPullback_le`: the Miura pullback takes values in the intersection of the
-  kernels of the screening derivations.
 
 ## References
 
@@ -128,25 +118,6 @@ theorem lift_miuraPullback (ha : ∀ i, a i ∈ (LieFiltration.ofEigenspaceAd K 
     (sliceConnection_sub_mem_baseChange f ha _), map_sliceConnection]
   simp
 
-/-- **The regular Miura transformation is surjective, in coordinates.** Let `1` not be an eigenvalue
-of `ad h` and let the span of the `a i` contain the centralizer of `h`. Then every family `q` of
-power series consists of the coordinates of the normal form of `d/dX + f + ∑ i, y i ⊗ a i` for some
-family `y`. -/
-theorem exists_normalFormCoordinates_sliceConnection_eq (h1 : (ad K 𝔤 h).eigenspace 1 = ⊥)
-    (ha : (ad K 𝔤 h).eigenspace 0 ≤ Submodule.span K (Set.range a)) {R : Type*} [CommRing R]
-    [Algebra K R] (q : ν → R⟦X⟧) :
-    ∃ y : μ → R⟦X⟧, t.normalFormCoordinates (PowerSeries.derivative.restrictScalars K) p
-      (sliceConnection f a y) = q := by
-  obtain ⟨u, hu, huq⟩ := t.exists_miura_eq h1 (q := ∑ j, q j ⊗ₜ[K] (p j : 𝔤))
-    (sum_mem fun j _ ↦ Submodule.tmul_mem_baseChange_of_mem _ (p j).property)
-  replace hu := Submodule.baseChange_mono _ ha hu
-  rw [Submodule.baseChange_span, ← Set.range_comp, Submodule.mem_span_range_iff_exists_fun]
-    at hu
-  obtain ⟨y, rfl⟩ := hu
-  refine ⟨y, t.normalFormCoordinates_eq _ p ?_⟩
-  rw [sliceConnection_def _ _ q, ← huq, t.one_tmul_f_add_miura, sliceConnection_def]
-  simp [TensorProduct.smul_tmul']
-
 /-- **The Miura pullback is injective** if `1` is not an eigenvalue of `ad h` and the family `a`
 has nonnegative weight and its span contains the centralizer of `h`. The `a i` need not be linearly
 independent. -/
@@ -193,58 +164,6 @@ theorem miuraPullback_coe_injective {a : μ → H} (ha : Submodule.span K (Set.r
   rw [Submodule.map_span, ← Set.range_comp, Submodule.map_top, Submodule.range_subtype] at h
   exact t.miuraPullback_injective p b.eigenspace_ad_twoWeylVector_flip_one_eq_bot
     (coe_mem_layer_zero a) (b.eigenspace_ad_twoWeylVector_flip_zero.trans h.symm).le
-
-/-- **The Miura pullback and the screening derivations.** Let `(2ρ^∨, e, f)` be a principal triple
-and let `y j = -α_j(u)` be the coordinates of the generic element `u` of the Cartan subalgebra. The
-screening derivation of the Cartan matrix attached to a simple root `α_i` kills the Miura pullback
-of every differential polynomial. -/
-theorem miuraPullback_mem_kerSubalgebra_screening (i : b.support) (P : DifferentialPolynomial K ν) :
-    t.miuraPullback p (fun j ↦ ((-b.fundamentalCoweightBasis j : H) : 𝔤)) P ∈
-      (screening (b.cartanMatrix.map ((↑) : ℤ → K)) i).kerSubalgebra := by
-  rw [Derivation.mem_kerSubalgebra, screening_eq_zero_iff]
-  intro B _ _ D y s hs hs2
-  let : CommRing B := (algebraMap K B).commSemiringToCommRing
-  have ha := coe_mem_layer_zero (b := b) fun j ↦ -b.fundamentalCoweightBasis j
-  rw [t.lift_miuraPullback p D ha, t.lift_miuraPullback p D ha]
-  let u : B ⊗[K] H := ∑ j, y j ⊗ₜ[K] (-b.fundamentalCoweightBasis j)
-  have hu : ((rootSystem H).root i).baseChange B u = -y i := by
-    classical
-    have h (j : b.support) : (rootSystem H).root i (b.fundamentalCoweightBasis j) =
-        if i = j then 1 else 0 := by
-      simpa only [RootPairing.root', rootSystem_toLinearMap_apply] using
-        b.root'_fundamentalCoweightBasis i j
-    simp only [u, map_sum, Module.Dual.baseChange_apply_tmul, map_neg, h]
-    simp
-  have hmiura := t.miura_add_smul_one_tmul_coroot D i u (s := -s)
-    (by rw [hu, map_neg, hs]; linear_combination hs2)
-  have hy : H.toSubmodule.subtype.baseChange B u =
-      ∑ j, y j ⊗ₜ[K] ((-b.fundamentalCoweightBasis j : H) : 𝔤) := by
-    simp [u]
-  have hys : H.toSubmodule.subtype.baseChange B u +
-      (-s) • 1 ⊗ₜ (((rootSystem H).coroot i : H) : 𝔤) =
-        ∑ j, (y j + (b.cartanMatrix.map ((↑) : ℤ → K)) j i • s) ⊗ₜ[K]
-          ((-b.fundamentalCoweightBasis j : H) : 𝔤) := by
-    rw [hy, b.coroot_eq_sum_cartanMatrix_smul_fundamentalCoweightBasis i]
-    simp only [TensorProduct.add_tmul, Finset.sum_add_distrib, AddSubmonoidClass.coe_finsetSum,
-      TensorProduct.tmul_sum, Finset.smul_sum]
-    refine congrArg _ (Finset.sum_congr rfl fun j _ ↦ ?_)
-    rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one, H.coe_smul, H.coe_neg, Matrix.map_apply,
-      TensorProduct.neg_tmul, TensorProduct.tmul_neg, TensorProduct.smul_tmul]
-  rw [hys, hy] at hmiura
-  congr 2
-  refine t.normalFormCoordinates_eq D p ?_
-  rw [t.sliceConnection_normalFormCoordinates D p (sliceConnection_sub_mem_baseChange f ha _),
-    sliceConnection_def, sliceConnection_def, ← t.one_tmul_f_add_miura, ← t.one_tmul_f_add_miura,
-    hmiura]
-
-/-- **The image of the Miura pullback** lies in the intersection of the kernels of the screening
-derivations of the simple roots, for a principal triple and the coordinates `y j = -α_j(u)` of the
-generic element `u` of the Cartan subalgebra. -/
-theorem range_miuraPullback_le :
-    (t.miuraPullback p fun j ↦ ((-b.fundamentalCoweightBasis j : H) : 𝔤)).range ≤
-      ⨅ i, (screening (b.cartanMatrix.map ((↑) : ℤ → K)) i).kerSubalgebra := by
-  rintro _ ⟨P, rfl⟩
-  exact Algebra.mem_iInf.2 fun i ↦ t.miuraPullback_mem_kerSubalgebra_screening p i P
 
 end Principal
 

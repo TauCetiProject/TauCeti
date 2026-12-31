@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Derivation.Gauge.Basic
-import Mathlib.Algebra.Lie.SemiDirect
+import TauCeti.Algebra.Lie.SemiDirect.AdNilpotent
 
 /-!
 # The curvature of a pair of connections under gauge transformations
@@ -48,13 +48,12 @@ variable {K L : Type*} [CommRing K] [Algebra ℚ K] [LieRing L] [LieAlgebra K L]
 open LieAlgebra.SemiDirectSum in
 /-- The gauge transformation by `exp x` of the connection `D + A` is the action of `exp (ad x)` on
 the element `D + A` of the semidirect sum of `L` and its derivations. -/
-private theorem zero_expGauge_inl (hx : IsNilpotent (LieAlgebra.ad K L x))
-    (hx' : IsNilpotent (LieAlgebra.ad K (L ⋊⁅(LieHom.id : LieDerivation K L L →ₗ⁅K⁆ _)⁆ _)
-      (inl LieHom.id x))) (A : L) :
+private theorem zero_expGauge_inl (hx : IsNilpotent (LieAlgebra.ad K L x)) (A : L) :
     (0 : LieDerivation K _ _).expGauge (inl LieHom.id x) ⟨A, D⟩ =
       (⟨D.expGauge x A, D⟩ : L ⋊⁅(LieHom.id : LieDerivation K L L →ₗ⁅K⁆ _)⁆ _) := by
   have h := (inl (LieHom.id : LieDerivation K L L →ₗ⁅K⁆ _) : L →ₗ[K] _).map_expGauge_add (D := D)
-    (D' := 0) (x' := inl LieHom.id x) (z := inr LieHom.id D) (by simp) (by simp) hx hx' A
+    (D' := 0) (x' := inl LieHom.id x) (z := inr LieHom.id D) (by simp) (by simp) hx
+    ((isNilpotent_ad_inl_iff _ x).2 hx) A
   simpa using h.symm
 
 open LieAlgebra.SemiDirectSum in
@@ -70,27 +69,14 @@ theorem apply_expGauge_sub_apply_expGauge_add_lie (x A A' : L) :
   · simp only [expGauge_of_not_isNilpotent _ hx]
   let ψ : LieDerivation K L L →ₗ⁅K⁆ LieDerivation K L L := LieHom.id
   let := ratLieAlgebra K (L ⋊⁅ψ⁆ LieDerivation K L L)
-  have hx' : IsNilpotent (LieAlgebra.ad K (L ⋊⁅ψ⁆ LieDerivation K L L) (inl ψ x)) := by
-    obtain ⟨N, hN⟩ := hx
-    refine ⟨N + 1, LinearMap.ext fun ⟨y, E⟩ ↦ ?_⟩
-    have h (n : ℕ) (y : L) : (LieAlgebra.ad K (L ⋊⁅ψ⁆ LieDerivation K L L) (inl ψ x) ^ n)
-        (inl ψ y) = inl ψ ((LieAlgebra.ad K L x ^ n) y) := by
-      induction n generalizing y with
-      | zero => simp
-      | succ n ih => rw [pow_succ, pow_succ, mul_apply_eq_comp, mul_apply_eq_comp, ← ih]; simp
-    have h1 : LieAlgebra.ad K (L ⋊⁅ψ⁆ LieDerivation K L L) (inl ψ x) ⟨y, E⟩ =
-        inl ψ (⁅x, y⁆ - E x) := by
-      simp [ψ]
-    rw [pow_succ, mul_apply_eq_comp, h1, h, hN]
-    simp
   have key (z w : L ⋊⁅ψ⁆ LieDerivation K L L) :
       (0 : LieDerivation K _ _).expGauge (inl ψ x) ⁅z, w⁆ =
       ⁅(0 : LieDerivation K _ _).expGauge (inl ψ x) z,
         (0 : LieDerivation K _ _).expGauge (inl ψ x) w⁆ := by
-    simp only [zero_expGauge hx', LieEquiv.map_lie]
+    simp only [zero_expGauge ((isNilpotent_ad_inl_iff ψ x).2 hx), LieEquiv.map_lie]
   have h := key ⟨A, D⟩ ⟨A', D'⟩
-  rw [zero_expGauge_inl D hx hx', zero_expGauge_inl D' hx hx', lie_eq_mk, lie_eq_mk,
-    zero_expGauge_inl _ hx hx'] at h
+  rw [zero_expGauge_inl D hx, zero_expGauge_inl D' hx, lie_eq_mk, lie_eq_mk,
+    zero_expGauge_inl _ hx] at h
   have h' := congrArg LieAlgebra.SemiDirectSum.left h
   simp only [ψ, LieHom.id_apply] at h'
   rw [sub_add_eq_add_sub, add_comm (D _), ← h']
@@ -99,8 +85,9 @@ theorem apply_expGauge_sub_apply_expGauge_add_lie (x A A' : L) :
 
 /-- **The derivative of a gauge transform of a constant connection.** Let `D'` commute with `D` and
 let `D' A = 0`. Then the derivative along `D'` of the gauge transform `a` of `A` by `exp x` is the
-infinitesimal gauge transformation `D ξ + ⁅a, ξ⁆`, where `ξ = D'.expGauge x 0` is minus the right
-logarithmic derivative of `exp x` along `D'`. -/
+infinitesimal gauge transformation `D ξ + ⁅a, ξ⁆`, where `ξ = D'.expGauge x 0`. If `x` is
+`ad`-nilpotent, then `ξ` is minus the right logarithmic derivative of `exp x` along `D'`. Otherwise
+`a = A` and `ξ = 0` by the convention for `LieDerivation.expGauge`, and both sides vanish. -/
 theorem apply_expGauge_of_apply_eq_zero (hD : ⁅D, D'⁆ = 0) {A : L} (x : L) (hA : D' A = 0) :
     D' (D.expGauge x A) = D (D'.expGauge x 0) + ⁅D.expGauge x A, D'.expGauge x 0⁆ := by
   have h := D.apply_expGauge_sub_apply_expGauge_add_lie D' x A 0

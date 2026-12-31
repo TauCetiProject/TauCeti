@@ -11,10 +11,9 @@ public import TauCeti.RingTheory.DifferentialPolynomial.Taylor
 import TauCeti.Algebra.Lie.BaseChange.Hom
 import TauCeti.Algebra.Lie.Derivation.Gauge.Curvature
 import TauCeti.Algebra.Lie.Oper.Miura.Regular
-import TauCeti.LinearAlgebra.TensorProduct.Kernel
-import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Basis
 import TauCeti.RingTheory.PowerSeries.Derivative
-import TauCeti.RingTheory.PowerSeries.LinearSystem
+import TauCeti.RingTheory.PowerSeries.DifferentialSystem.Module
 
 /-!
 # The infinitesimal gauge action on differential polynomials
@@ -34,10 +33,10 @@ differential equations.
 
 We apply this to the generic connection, whose coefficients are the Taylor expansions of the
 indeterminates `y j` over the algebra of differential polynomials
-(`IsSl2Triple.genericMiuraConnection`). Every `z ∈ 𝔫` gives a derivation of this algebra
-(`IsSl2Triple.gaugeDerivation`), and `z ↦ t.gaugeDerivation h1 a z` is an action of the Lie algebra
-`𝔫` (`IsSl2Triple.gaugeDerivation_lie`). The derivations do not commute with the derivation of the
-algebra of differential polynomials, since they depend on the choice of the point `X = 0`.
+(`TauCeti.genericMiuraConnection`). Every `z ∈ 𝔫` gives a derivation of this algebra
+(`IsSl2Triple.gaugeDerivation`), and `t.gaugeDerivation h1 a` is a homomorphism of Lie algebras, so
+that `𝔫` acts on the differential polynomials. The derivations do not commute with the derivation of
+the algebra of differential polynomials, since they depend on the choice of the point `X = 0`.
 
 **An invariant differential polynomial is constant along the fibres of the Miura transformation**:
 if the connections of `y` and `y'` have the same normal form, then `P(y)(0) = P(y')(0)` for all `P`
@@ -49,15 +48,16 @@ path vanishes.
 
 ## Main definitions
 
-* `IsSl2Triple.genericMiuraConnection`: the generic connection `f + ∑ j, y j ⊗ a j`.
-* `IsSl2Triple.gaugeDerivation`: the derivation of the differential polynomials attached to `z ∈ 𝔫`.
+* `TauCeti.genericMiuraConnection`: the generic connection `f + ∑ j, y j ⊗ a j`.
+* `IsSl2Triple.gaugeDerivation`: the action of `𝔫` on the differential polynomials by derivations.
 
 ## Main results
 
+* `TauCeti.map_genericMiuraConnection`: every connection `f + ∑ j, y j ⊗ a j` over a commutative
+  algebra is the value of the generic one at a point.
 * `IsSl2Triple.existsUnique_mem_layer_two_derivative_add_lie_mem`: the infinitesimal gauge
   transformations that preserve the family of connections `d/dX + f + ∑ j, y j ⊗ a j`.
 * `IsSl2Triple.gaugeDerivation_eq_iff`: the characterization of the derivation attached to `z`.
-* `IsSl2Triple.gaugeDerivation_lie`: these derivations form an action of `𝔫`.
 * `IsSl2Triple.apply_constantCoeff_lift_eq_sum_gaugeDerivation`: the chain rule.
 * `IsSl2Triple.constantCoeff_lift_eq_of_miura_eq`: invariant differential polynomials are constant
   along the fibres of the Miura transformation.
@@ -72,6 +72,35 @@ public section
 
 open LieAlgebra TauCeti TauCeti.DifferentialPolynomial
 open scoped TensorProduct PowerSeries
+
+namespace TauCeti
+
+variable {K 𝔤 μ : Type*} [CommRing K] [Algebra ℚ K] [LieRing 𝔤] [LieAlgebra K 𝔤] [Fintype μ]
+
+/-- The generic Miura connection `f + ∑ j, y j ⊗ a j`, whose coefficients are the Taylor expansions
+of the indeterminates `y j`. -/
+noncomputable def genericMiuraConnection (f : 𝔤) (a : μ → 𝔤) :
+    (DifferentialPolynomial K μ)⟦X⟧ ⊗[K] 𝔤 :=
+  sliceConnection f a fun j ↦ (deriv K μ).formalTaylor (MvPolynomial.X (j, 0))
+
+/-- The generic Miura connection in terms of `TauCeti.sliceConnection`. -/
+theorem genericMiuraConnection_def (f : 𝔤) (a : μ → 𝔤) :
+    genericMiuraConnection (K := K) f a =
+      sliceConnection f a fun j ↦ (deriv K μ).formalTaylor (MvPolynomial.X (j, 0)) :=
+  (rfl)
+
+/-- **Specialization of the generic Miura connection.** For a family `y` of power series over `R`,
+the point `P ↦ P(y)(0)` of the algebra of differential polynomials carries the generic Miura
+connection to `f + ∑ j, y j ⊗ a j`. -/
+theorem map_genericMiuraConnection {R : Type*} [CommRing R] [Algebra K R] (f : 𝔤) (a : μ → 𝔤)
+    (y : μ → R⟦X⟧) :
+    ExtendScalars.map (PowerSeries.mapAlgHom ((PowerSeries.constantCoeffAlgHom K).comp
+      (lift (PowerSeries.derivative.restrictScalars K) y))) LieHom.id
+        (genericMiuraConnection f a) = (sliceConnection f a y : R⟦X⟧ ⊗[K] 𝔤) := by
+  rw [genericMiuraConnection_def, map_sliceConnection]
+  simp only [map_formalTaylor_X]
+
+end TauCeti
 
 namespace IsSl2Triple
 
@@ -101,7 +130,7 @@ theorem existsUnique_mem_layer_two_derivative_add_lie_mem (h1 : (ad K 𝔤 h).ei
       bot_sup_eq, one_add_one_eq_two]
   have hcompl := t.isCompl_ofEigenspaceAd_layer_layer_neg (K := K) 0
   rw [h12] at hcompl
-  have key := PowerSeries.existsUnique_mem_baseChange_derivative_add_mem hcompl
+  have key := hcompl.existsUnique_mem_baseChange_derivative_add_mem
     (ad R⟦X⟧ (R⟦X⟧ ⊗[K] 𝔤) (1 ⊗ₜ f + u)) hx₀
   refine (existsUnique_congr fun x ↦ ?_).1 key
   refine and_congr_right fun hx ↦ ?_
@@ -129,33 +158,6 @@ section Action
 
 variable {μ : Type*} [Fintype μ]
 
-/-- The generic Miura connection `f + ∑ j, y j ⊗ a j`, whose coefficients are the Taylor expansions
-of the indeterminates `y j`. -/
-noncomputable def genericMiuraConnection (f : 𝔤) (a : μ → 𝔤) :
-    (DifferentialPolynomial K μ)⟦X⟧ ⊗[K] 𝔤 :=
-  sliceConnection f a fun j ↦ (deriv K μ).formalTaylor (MvPolynomial.X (j, 0))
-
-omit [FiniteDimensional K 𝔤] in
-/-- The generic Miura connection in terms of `TauCeti.sliceConnection`. -/
-theorem genericMiuraConnection_def (f : 𝔤) (a : μ → 𝔤) :
-    genericMiuraConnection (K := K) f a =
-      sliceConnection f a fun j ↦ (deriv K μ).formalTaylor (MvPolynomial.X (j, 0)) :=
-  (rfl)
-
-omit [CharZero K] [FiniteDimensional K 𝔤] in
-/-- The combinations of a basis of the centralizer of `h` have coefficients in it. -/
-private theorem sum_tmul_mem {B : Type*} [CommRing B] [Algebra K B]
-    (a : Module.Basis μ K ((ad K 𝔤 h).eigenspace 0)) (y : μ → B) :
-    ∑ j, y j ⊗ₜ[K] (a j : 𝔤) ∈ ((ad K 𝔤 h).eigenspace 0).baseChange B :=
-  sum_mem fun j _ ↦ Submodule.tmul_mem_baseChange_of_mem _ (a j).property
-
-omit [CharZero K] [FiniteDimensional K 𝔤] in
-/-- The coordinates in a basis of the centralizer of `h` are unique. -/
-private theorem eq_of_sum_tmul_eq {B : Type*} [CommRing B] [Algebra K B]
-    (a : Module.Basis μ K ((ad K 𝔤 h).eigenspace 0)) {y y' : μ → B}
-    (hy : ∑ j, y j ⊗ₜ[K] (a j : 𝔤) = ∑ j, y' j ⊗ₜ[K] (a j : 𝔤)) : y = y' :=
-  (Submodule.existsUnique_eq_sum_tmul_of_mem_baseChange a (sum_tmul_mem a y)).unique rfl hy
-
 variable (h1 : (ad K 𝔤 h).eigenspace 1 = ⊥) (a : Module.Basis μ K ((ad K 𝔤 h).eigenspace 0))
 
 /-- `D` is the infinitesimal gauge transformation with the initial value `z`. -/
@@ -170,42 +172,26 @@ private def IsGauge (h f : 𝔤) (a : Module.Basis μ K ((ad K 𝔤 h).eigenspac
         ⁅genericMiuraConnection (K := K) f fun j ↦ (a j : 𝔤), x⁆
 
 include t h1 in
-private theorem existsUnique_isGauge {z : 𝔤} (hz : z ∈ (LieFiltration.ofEigenspaceAd K h).layer 2) :
+private theorem existsUnique_isGauge
+    (z : (LieFiltration.ofEigenspaceAd K h).layerLieSubalgebra 2 zero_le_two) :
     ∃! D, IsGauge h f a z D := by
   obtain ⟨x, ⟨hx, hx0, hx'⟩, hxu⟩ := t.existsUnique_mem_layer_two_derivative_add_lie_mem h1
-    (sum_tmul_mem a fun j ↦ (deriv K μ).formalTaylor (MvPolynomial.X (j, 0)))
-    (Submodule.tmul_mem_baseChange_of_mem (1 : DifferentialPolynomial K μ) hz)
+    (Submodule.sum_tmul_mem_baseChange (fun j ↦ (a j).property)
+      fun j ↦ (deriv K μ).formalTaylor (MvPolynomial.X (j, 0)))
+    (Submodule.tmul_mem_baseChange_of_mem (1 : DifferentialPolynomial K μ)
+      ((LieFiltration.mem_layerLieSubalgebra_iff _ _ _).1 z.property))
   rw [← sliceConnection_def, ← genericMiuraConnection_def] at hx'
   obtain ⟨g, hg, hgu⟩ := Submodule.existsUnique_eq_sum_tmul_of_mem_baseChange a hx'
   obtain ⟨D, hD, hDu⟩ := existsUnique_mapCoeffsPowerSeries_formalTaylor_eq g
   refine ⟨D, ⟨x, hx, hx0, ?_⟩, fun D' ⟨y, hy, hy0, hyD⟩ ↦ hDu D' fun j ↦ ?_⟩
-  · rw [hg, genericMiuraConnection_def, ofDerivation_sliceConnection]
+  · rw [hg, genericMiuraConnection_def, Derivation.ofDerivation_sliceConnection]
     simp only [hD]
-  · rw [genericMiuraConnection_def, ofDerivation_sliceConnection,
+  · rw [genericMiuraConnection_def, Derivation.ofDerivation_sliceConnection,
       ← genericMiuraConnection_def] at hyD
     have hyx : y = x := hxu y ⟨hy, hy0, by
       rw [← sliceConnection_def, ← genericMiuraConnection_def, ← hyD]
-      exact sum_tmul_mem a _⟩
+      exact Submodule.sum_tmul_mem_baseChange (fun j ↦ (a j).property) _⟩
     exact congrFun (hgu _ (by rw [← hyx, ← hyD])) j
-
-omit [CharZero K] [FiniteDimensional K 𝔤] in
-private theorem map_constantCoeff_ofDerivation_mapCoeffs {R : Type*} [CommRing R] [Algebra K R]
-    (D : Derivation K R R) (x : R⟦X⟧ ⊗[K] 𝔤) :
-    ExtendScalars.map (PowerSeries.constantCoeffAlgHom K) LieHom.id
-        (Lie.Derivation.ofDerivation 𝔤 D.mapCoeffsPowerSeries x) =
-      Lie.Derivation.ofDerivation 𝔤 D
-        (ExtendScalars.map (PowerSeries.constantCoeffAlgHom K) LieHom.id x) :=
-  (Lie.Derivation.ofDerivation_map _ (fun _ ↦ by simp) _ x).symm
-
-omit [CharZero K] [FiniteDimensional K 𝔤] in
-private theorem lie_ofDerivation_derivative_mapCoeffs {R : Type*} [CommRing R] [Algebra K R]
-    (D : Derivation K R R) :
-    ⁅Lie.Derivation.ofDerivation 𝔤
-        (PowerSeries.derivative.restrictScalars K : Derivation K R⟦X⟧ R⟦X⟧),
-      Lie.Derivation.ofDerivation 𝔤 D.mapCoeffsPowerSeries⁆ = 0 := by
-  rw [← LieHom.map_lie, show ⁅_, D.mapCoeffsPowerSeries⁆ = 0 from ?_, map_zero]
-  ext1 F
-  simp [Derivation.commutator_apply, D.mapCoeffsPowerSeries_derivative]
 
 omit [FiniteDimensional K 𝔤] in
 private theorem IsGauge.lie {z w : 𝔤}
@@ -213,53 +199,67 @@ private theorem IsGauge.lie {z w : 𝔤}
     (hD : IsGauge h f a z D) (hE : IsGauge h f a w E) : IsGauge h f a ⁅z, w⁆ ⁅D, E⁆ := by
   obtain ⟨x, hx, hx0, hxD⟩ := hD
   obtain ⟨y, hy, hy0, hyE⟩ := hE
+  have hcomm (F : Derivation K (DifferentialPolynomial K μ) (DifferentialPolynomial K μ)) :
+      ⁅Lie.Derivation.ofDerivation 𝔤 (PowerSeries.derivative.restrictScalars K :
+          Derivation K (DifferentialPolynomial K μ)⟦X⟧ (DifferentialPolynomial K μ)⟦X⟧),
+        Lie.Derivation.ofDerivation 𝔤 F.mapCoeffsPowerSeries⁆ = 0 := by
+    rw [← LieHom.map_lie, F.lie_derivative_mapCoeffsPowerSeries, map_zero]
   refine ⟨Lie.Derivation.ofDerivation 𝔤 D.mapCoeffsPowerSeries y -
     Lie.Derivation.ofDerivation 𝔤 E.mapCoeffsPowerSeries x + ⁅x, y⁆,
     add_mem (sub_mem (Lie.Derivation.ofDerivation_mem_baseChange _ hy)
       (Lie.Derivation.ofDerivation_mem_baseChange _ hx))
       (LieFiltration.lie_mem_baseChange_layer _ (by norm_num) hx hy), ?_, ?_⟩
-  · rw [map_add, map_sub, map_constantCoeff_ofDerivation_mapCoeffs,
-      map_constantCoeff_ofDerivation_mapCoeffs, LieHom.map_lie, hx0, hy0]
+  · rw [map_add, map_sub, ← Lie.Derivation.ofDerivation_map (d' := D) _ fun F ↦ by simp,
+      ← Lie.Derivation.ofDerivation_map (d' := E) _ fun F ↦ by simp, LieHom.map_lie, hx0, hy0]
     simp [Lie.Derivation.ofDerivation_apply]
   · rw [Derivation.mapCoeffsPowerSeries_lie, LieHom.map_lie]
-    exact LieDerivation.lie_apply_eq_apply_add_lie (lie_ofDerivation_derivative_mapCoeffs D)
-      (lie_ofDerivation_derivative_mapCoeffs E) hxD hyE
+    exact LieDerivation.lie_apply_eq_apply_add_lie (hcomm D) (hcomm E) hxD hyE
 
 /-- **The infinitesimal gauge action on differential polynomials.** Let `1` not be an eigenvalue of
 `ad h` and let `a` be a basis of the centralizer of `h`. To an element `z` of weight at least `2` we
 attach the derivation `D` of the differential polynomials in the `y j` with
 `D ω = x' + ⁅ω, x⁆`. Here `ω = f + ∑ j, y j ⊗ a j` is the generic Miura connection, and `x` is the
 element of weight at least `2` with `x(0) = z` for which the right-hand side has coefficients in the
-centralizer of `h`. See `IsSl2Triple.gaugeDerivation_eq_iff`. -/
-noncomputable def gaugeDerivation : (LieFiltration.ofEigenspaceAd K h).layer 2 →ₗ[K]
-    Derivation K (DifferentialPolynomial K μ) (DifferentialPolynomial K μ) where
-  toFun z := (t.existsUnique_isGauge h1 a z.property).choose
+centralizer of `h`. See `IsSl2Triple.gaugeDerivation_eq_iff`. This is a homomorphism from the Lie
+algebra of the elements of weight at least `2` to the derivations with the commutator bracket. -/
+noncomputable def gaugeDerivation :
+    (LieFiltration.ofEigenspaceAd K h).layerLieSubalgebra 2 zero_le_two →ₗ⁅K⁆
+      Derivation K (DifferentialPolynomial K μ) (DifferentialPolynomial K μ) where
+  toFun z := (t.existsUnique_isGauge h1 a z).choose
   map_add' z w := by
-    refine ((t.existsUnique_isGauge h1 a (z + w).property).choose_spec.2 _ ?_).symm
-    obtain ⟨x, hx, hx0, hxD⟩ := (t.existsUnique_isGauge h1 a z.property).choose_spec.1
-    obtain ⟨y, hy, hy0, hyE⟩ := (t.existsUnique_isGauge h1 a w.property).choose_spec.1
-    refine ⟨x + y, add_mem hx hy, by rw [map_add, hx0, hy0, ← TensorProduct.tmul_add]; rfl, ?_⟩
+    refine ((t.existsUnique_isGauge h1 a (z + w)).choose_spec.2 _ ?_).symm
+    obtain ⟨x, hx, hx0, hxD⟩ := (t.existsUnique_isGauge h1 a z).choose_spec.1
+    obtain ⟨y, hy, hy0, hyE⟩ := (t.existsUnique_isGauge h1 a w).choose_spec.1
+    refine ⟨x + y, add_mem hx hy, by
+      rw [map_add, hx0, hy0, AddMemClass.coe_add, TensorProduct.tmul_add], ?_⟩
     rw [Derivation.mapCoeffsPowerSeries_add, map_add, LieDerivation.add_apply, hxD, hyE, map_add,
       add_add_add_comm]
     exact congrArg _ (lie_add (genericMiuraConnection (K := K) f fun j ↦ (a j : 𝔤)) x y).symm
   map_smul' c z := by
-    refine ((t.existsUnique_isGauge h1 a (c • z).property).choose_spec.2 _ ?_).symm
-    obtain ⟨x, hx, hx0, hxD⟩ := (t.existsUnique_isGauge h1 a z.property).choose_spec.1
+    refine ((t.existsUnique_isGauge h1 a (c • z)).choose_spec.2 _ ?_).symm
+    obtain ⟨x, hx, hx0, hxD⟩ := (t.existsUnique_isGauge h1 a z).choose_spec.1
     refine ⟨c • x, Submodule.smul_of_tower_mem _ c hx, by
-      rw [map_smul, hx0, ← TensorProduct.tmul_smul]; rfl, ?_⟩
+      rw [map_smul, hx0, SetLike.val_smul, TensorProduct.tmul_smul], ?_⟩
     rw [RingHom.id_apply, Derivation.mapCoeffsPowerSeries_smul, map_smul, LieDerivation.smul_apply,
       hxD, map_smul, smul_add]
     exact congrArg _ (lie_smul c (genericMiuraConnection (K := K) f fun j ↦ (a j : 𝔤)) x).symm
+  map_lie' {z w} := by
+    refine ((t.existsUnique_isGauge h1 a ⁅z, w⁆).choose_spec.2 _ ?_).symm
+    rw [LieSubalgebra.coe_bracket]
+    exact (t.existsUnique_isGauge h1 a z).choose_spec.1.lie a
+      (t.existsUnique_isGauge h1 a w).choose_spec.1
 
-private theorem isGauge_gaugeDerivation (z : (LieFiltration.ofEigenspaceAd K h).layer 2) :
+private theorem isGauge_gaugeDerivation
+    (z : (LieFiltration.ofEigenspaceAd K h).layerLieSubalgebra 2 zero_le_two) :
     IsGauge h f a z (t.gaugeDerivation h1 a z) :=
-  (t.existsUnique_isGauge h1 a z.property).choose_spec.1
+  (t.existsUnique_isGauge h1 a z).choose_spec.1
 
 /-- **The infinitesimal gauge action is characterized by its effect on the generic Miura
 connection**: `D` is the derivation attached to `z` if and only if its coefficientwise action on the
 generic Miura connection is the infinitesimal gauge transformation along some `x` of weight at least
 `2` with `x(0) = z`. -/
-theorem gaugeDerivation_eq_iff {z : (LieFiltration.ofEigenspaceAd K h).layer 2}
+theorem gaugeDerivation_eq_iff
+    {z : (LieFiltration.ofEigenspaceAd K h).layerLieSubalgebra 2 zero_le_two}
     {D : Derivation K (DifferentialPolynomial K μ) (DifferentialPolynomial K μ)} :
     t.gaugeDerivation h1 a z = D ↔
       ∃ x ∈ ((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange
@@ -273,47 +273,29 @@ theorem gaugeDerivation_eq_iff {z : (LieFiltration.ofEigenspaceAd K h).layer 2}
             ⁅genericMiuraConnection (K := K) f fun j ↦ (a j : 𝔤), x⁆ := by
   -- The right-hand side is `IsGauge h f a z D` by definition.
   refine ⟨fun hD ↦ hD ▸ t.isGauge_gaugeDerivation h1 a z, fun hD ↦ ?_⟩
-  exact (t.existsUnique_isGauge h1 a z.property).unique (t.isGauge_gaugeDerivation h1 a z) hD
-
-/-- **The infinitesimal gauge transformations form an action**: the bracket of elements of weight at
-least `2` acts by the commutator of derivations. -/
-theorem gaugeDerivation_lie (z w : (LieFiltration.ofEigenspaceAd K h).layer 2)
-    (hzw : ⁅(z : 𝔤), (w : 𝔤)⁆ ∈ (LieFiltration.ofEigenspaceAd K h).layer 2) :
-    t.gaugeDerivation h1 a ⟨⁅(z : 𝔤), (w : 𝔤)⁆, hzw⟩ =
-      ⁅t.gaugeDerivation h1 a z, t.gaugeDerivation h1 a w⁆ :=
-  (t.gaugeDerivation_eq_iff h1 a).2
-    ((t.isGauge_gaugeDerivation h1 a z).lie a (t.isGauge_gaugeDerivation h1 a w))
+  exact (t.existsUnique_isGauge h1 a z).unique (t.isGauge_gaugeDerivation h1 a z) hD
 
 variable {R : Type*} [CommRing R] [Algebra K R]
 
 /-- The solution `x` in the definition of the derivation attached to `z`, moved to the point of the
 differential polynomials given by a family `y` of power series. -/
-private theorem exists_derivative_add_lie_eq (z : (LieFiltration.ofEigenspaceAd K h).layer 2)
+private theorem exists_derivative_add_lie_eq
+    (z : (LieFiltration.ofEigenspaceAd K h).layerLieSubalgebra 2 zero_le_two)
     (y : μ → R⟦X⟧) : ∃ x ∈ ((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange R⟦X⟧,
       ExtendScalars.map (PowerSeries.constantCoeffAlgHom K : R⟦X⟧ →ₐ[K] R) LieHom.id x =
         1 ⊗ₜ (z : 𝔤) ∧
       Lie.Derivation.ofDerivation 𝔤 (PowerSeries.derivative.restrictScalars K) x +
           ⁅(sliceConnection f (fun j ↦ (a j : 𝔤)) y : R⟦X⟧ ⊗[K] 𝔤), x⁆ =
-        ∑ j, PowerSeries.map (PowerSeries.constantCoeff.comp
-            (lift (PowerSeries.derivative.restrictScalars K) y :
-              DifferentialPolynomial K μ →+* R⟦X⟧))
+        ∑ j, PowerSeries.mapAlgHom ((PowerSeries.constantCoeffAlgHom K).comp
+            (lift (PowerSeries.derivative.restrictScalars K) y))
           ((t.gaugeDerivation h1 a z).mapCoeffsPowerSeries
             ((deriv K μ).formalTaylor (MvPolynomial.X (j, 0)))) ⊗ₜ (a j : 𝔤) := by
   let φ : DifferentialPolynomial K μ →ₐ[K] R :=
     (PowerSeries.constantCoeffAlgHom K).comp (lift (PowerSeries.derivative.restrictScalars K) y)
-  have hφ (F : (DifferentialPolynomial K μ)⟦X⟧) : PowerSeries.mapAlgHom φ F = PowerSeries.map
-      (PowerSeries.constantCoeff.comp (lift (PowerSeries.derivative.restrictScalars K) y :
-        DifferentialPolynomial K μ →+* R⟦X⟧)) F := by
-    ext n
-    simp [φ, PowerSeries.mapAlgHom_apply]
   have hcomp : (PowerSeries.constantCoeffAlgHom K).comp (PowerSeries.mapAlgHom φ) =
       φ.comp (PowerSeries.constantCoeffAlgHom K) := by
     ext F
     simp [PowerSeries.mapAlgHom_apply]
-  have hω : ExtendScalars.map (PowerSeries.mapAlgHom φ) LieHom.id
-      (genericMiuraConnection f fun j ↦ (a j : 𝔤)) = sliceConnection f (fun j ↦ (a j : 𝔤)) y := by
-    rw [genericMiuraConnection_def, map_sliceConnection]
-    exact congrArg _ (funext fun j ↦ (hφ _).trans (map_formalTaylor_X y j))
   obtain ⟨x, hx, hx0, hxD⟩ := t.isGauge_gaugeDerivation h1 a z
   have hφx : ExtendScalars.map (PowerSeries.mapAlgHom φ) LieHom.id x ∈
       ((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange R⟦X⟧ :=
@@ -321,10 +303,10 @@ private theorem exists_derivative_add_lie_eq (z : (LieFiltration.ofEigenspaceAd 
   refine ⟨_, hφx, ?_, ?_⟩
   · rw [ExtendScalars.map_map, hcomp, ← ExtendScalars.map_map, hx0]
     simp
-  · rw [← hω, ← LieHom.map_lie, Lie.Derivation.ofDerivation_map _
+  · rw [← map_genericMiuraConnection f _ y, ← LieHom.map_lie, Lie.Derivation.ofDerivation_map _
       (PowerSeries.derivative_restrictScalars_mapAlgHom φ), ← map_add, ← hxD,
-      genericMiuraConnection_def, ofDerivation_sliceConnection, map_sum]
-    simp only [ExtendScalars.map_apply_tmul, LieHom.id_apply, hφ]
+      genericMiuraConnection_def, Derivation.ofDerivation_sliceConnection, map_sum]
+    simp only [ExtendScalars.map_apply_tmul, LieHom.id_apply, φ]
 
 /-- **The chain rule for the infinitesimal gauge action.** Let `∂` be a derivation of `R` and let
 `y` be a family of power series over `R` such that `∂` changes the connection
@@ -337,7 +319,8 @@ theorem apply_constantCoeff_lift_eq_sum_gaugeDerivation {y : μ → R⟦X⟧} (E
         (sliceConnection f (fun j ↦ (a j : 𝔤)) y) =
       Lie.Derivation.ofDerivation 𝔤 (PowerSeries.derivative.restrictScalars K) ξ +
         ⁅(sliceConnection f (fun j ↦ (a j : 𝔤)) y : R⟦X⟧ ⊗[K] 𝔤), ξ⁆)
-    {κ : Type*} (s : Finset κ) (c : κ → R) (z : κ → (LieFiltration.ofEigenspaceAd K h).layer 2)
+    {κ : Type*} (s : Finset κ) (c : κ → R)
+    (z : κ → (LieFiltration.ofEigenspaceAd K h).layerLieSubalgebra 2 zero_le_two)
     (hξ0 : ExtendScalars.map (PowerSeries.constantCoeffAlgHom K : R⟦X⟧ →ₐ[K] R) LieHom.id ξ =
       ∑ i ∈ s, c i ⊗ₜ (z i : 𝔤)) (P : DifferentialPolynomial K μ) :
     E (PowerSeries.constantCoeff (lift (PowerSeries.derivative.restrictScalars K) y P)) =
@@ -356,23 +339,25 @@ theorem apply_constantCoeff_lift_eq_sum_gaugeDerivation {y : μ → R⟦X⟧} (E
     simp [δ]
   -- By uniqueness `ξ` is the corresponding combination of the `x i`.
   have hξx : ξ = ∑ i ∈ s, PowerSeries.C (c i) • x i := by
-    refine (t.existsUnique_mem_layer_two_derivative_add_lie_mem h1 (sum_tmul_mem a y)
+    refine (t.existsUnique_mem_layer_two_derivative_add_lie_mem h1
+      (Submodule.sum_tmul_mem_baseChange (fun j ↦ (a j).property) y)
       (x₀ := ∑ i ∈ s, c i ⊗ₜ (z i : 𝔤)) (sum_mem fun i _ ↦
-        Submodule.tmul_mem_baseChange_of_mem _ (z i).property)).unique
+        Submodule.tmul_mem_baseChange_of_mem _
+          ((LieFiltration.mem_layerLieSubalgebra_iff _ _ _).1 (z i).property))).unique
       ⟨hξ, hξ0, ?_⟩ ⟨sum_mem fun i _ ↦ Submodule.smul_mem _ _ (hx i), ?_, ?_⟩
-    · rw [← hω, ← hE, ofDerivation_sliceConnection]
-      exact sum_tmul_mem a _
+    · rw [← hω, ← hE, Derivation.ofDerivation_sliceConnection]
+      exact Submodule.sum_tmul_mem_baseChange (fun j ↦ (a j).property) _
     · simp [ExtendScalars.map_smulₛₗ, hx0, TensorProduct.smul_tmul']
     · rw [← hω, hsum]
       refine sum_mem fun i _ ↦ Submodule.smul_mem _ _ ?_
       rw [hxD]
-      exact sum_tmul_mem a _
-  refine apply_constantCoeff_lift_eq_sum E s c _ (fun j ↦ ?_) P
-  rw [ofDerivation_sliceConnection, hξx, hsum] at hE
+      exact Submodule.sum_tmul_mem_baseChange (fun j ↦ (a j).property) _
+  refine E.apply_constantCoeff_lift_eq_sum s c _ (fun j ↦ ?_) P
+  rw [Derivation.ofDerivation_sliceConnection, hξx, hsum] at hE
   simp only [ω, δ, hxD, Finset.smul_sum, TensorProduct.smul_tmul'] at hE
   rw [Finset.sum_comm] at hE
   simp only [← TensorProduct.sum_tmul] at hE
-  simpa only [smul_eq_mul] using congrFun (eq_of_sum_tmul_eq a hE) j
+  simpa only [smul_eq_mul] using congrFun (a.sum_tmul_coe_injective hE) j
 
 /-- Let `P` be invariant under the infinitesimal gauge action. If a derivation `E` of `R` kills the
 coefficients of the connection `d/dX + A`, then it kills the value `P(y)(0)` for every gauge
@@ -384,8 +369,10 @@ private theorem apply_constantCoeff_lift_eq_zero {P : DifferentialPolynomial K �
     (hxy : (Lie.Derivation.ofDerivation 𝔤 (PowerSeries.derivative.restrictScalars K)).expGauge x A =
       sliceConnection f (fun j ↦ (a j : 𝔤)) y) :
     E (PowerSeries.constantCoeff (lift (PowerSeries.derivative.restrictScalars K) y P)) = 0 := by
-  have hE := LieDerivation.apply_expGauge_of_apply_eq_zero _ _
-    (lie_ofDerivation_derivative_mapCoeffs E) x hA
+  have hE := LieDerivation.apply_expGauge_of_apply_eq_zero
+    (Lie.Derivation.ofDerivation 𝔤 (PowerSeries.derivative.restrictScalars K))
+    (Lie.Derivation.ofDerivation 𝔤 E.mapCoeffsPowerSeries)
+    (by rw [← LieHom.map_lie, E.lie_derivative_mapCoeffsPowerSeries, map_zero]) x hA
   rw [hxy] at hE
   have hξ : (Lie.Derivation.ofDerivation 𝔤 E.mapCoeffsPowerSeries).expGauge x 0 ∈
       ((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange R⟦X⟧ := by
@@ -401,7 +388,8 @@ private theorem apply_constantCoeff_lift_eq_zero {P : DifferentialPolynomial K �
   obtain ⟨c, hc, -⟩ := Submodule.existsUnique_eq_sum_tmul_of_mem_baseChange
     (Module.finBasis K ((LieFiltration.ofEigenspaceAd K h).layer 2)) hξ0
   simpa [hP] using
-    t.apply_constantCoeff_lift_eq_sum_gaugeDerivation h1 a E hξ hE Finset.univ c _ hc P
+    t.apply_constantCoeff_lift_eq_sum_gaugeDerivation h1 a E hξ hE Finset.univ c
+      (fun i ↦ ⟨_, (LieFiltration.mem_layerLieSubalgebra_iff _ _ _).2 (Subtype.property _)⟩) hc P
 
 /-- The value of an invariant differential polynomial at the two ends of a path in a fibre of the
 Miura transformation is the same. The path has coefficients in an `R`-algebra `B` with a parameter
@@ -417,12 +405,13 @@ private theorem constantCoeff_lift_eq_of_path {B : Type*} [CommRing B] [Algebra 
     PowerSeries.constantCoeff (lift (PowerSeries.derivative.restrictScalars K) y P) =
       PowerSeries.constantCoeff (lift (PowerSeries.derivative.restrictScalars K) y' P) := by
   let q := t.miura (PowerSeries.derivative.restrictScalars K) (∑ j, y j ⊗ₜ (a j : 𝔤))
+  have hmem (w : μ → R⟦X⟧) := Submodule.sum_tmul_mem_baseChange (fun j ↦ (a j).property) w
   have hq : q ∈ (ad K 𝔤 e).ker.baseChange R⟦X⟧ := t.miura_mem_ker_ad_e _
     (Submodule.baseChange_mono _
-      (LieFiltration.eigenspace_ad_zero_le_ofEigenspaceAd_layer_zero h) (sum_tmul_mem a y))
+      (LieFiltration.eigenspace_ad_zero_le_ofEigenspaceAd_layer_zero h) (hmem y))
   -- The two points of the fibre over `q` correspond to elements `x₀` and `x₁`.
-  obtain ⟨x₀, hx₀⟩ := (t.miuraFiberEquiv h1 hq).surjective ⟨_, sum_tmul_mem a y, rfl⟩
-  obtain ⟨x₁, hx₁⟩ := (t.miuraFiberEquiv h1 hq).surjective ⟨_, sum_tmul_mem a y', hy.symm⟩
+  obtain ⟨x₀, hx₀⟩ := (t.miuraFiberEquiv h1 hq).surjective ⟨_, hmem y, rfl⟩
+  obtain ⟨x₁, hx₁⟩ := (t.miuraFiberEquiv h1 hq).surjective ⟨_, hmem y', hy.symm⟩
   -- The path is the point over `B` that corresponds to `x₀ + s (x₁ - x₀)`.
   have hqι : ExtendScalars.map (PowerSeries.mapAlgHom ι) LieHom.id q ∈
       (ad K 𝔤 e).ker.baseChange B⟦X⟧ := ExtendScalars.map_mem_baseChange _ le_rfl hq
@@ -448,7 +437,7 @@ private theorem constantCoeff_lift_eq_of_path {B : Type*} [CommRing B] [Algebra 
       (by simp [xs, hv, ExtendScalars.map_map, ExtendScalars.map_smulₛₗ, hει])
     rw [hus, hys, ← hw, map_sum] at h
     simp only [ExtendScalars.map_apply_tmul, LieHom.id_apply] at h
-    rw [← eq_of_sum_tmul_eq a h, ← map_lift _ (PowerSeries.mapAlgHom ε) fun F ↦
+    rw [← a.sum_tmul_coe_injective h, ← map_lift _ (PowerSeries.mapAlgHom ε) fun F ↦
       (PowerSeries.derivative_restrictScalars_mapAlgHom ε F).symm]
     simp [PowerSeries.mapAlgHom_apply]
   -- The value of `P` is constant on the path, since the connection `f + q` does not depend on `s`.

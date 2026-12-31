@@ -14,7 +14,7 @@ import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Derivation.BaseChange
 import TauCeti.Algebra.Lie.Sl2.EigenspaceMap
 import TauCeti.LinearAlgebra.Eigenspace.Smul
-import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Basis
 
 /-!
 # The Drinfeld–Sokolov normal form for the exponential gauge action
@@ -65,8 +65,8 @@ decomposition `𝔤 = [f, 𝔤] ⊕ ker (ad e)`, bracketing with `f` takes the p
 
 ## Main results
 
-* `TauCeti.ofDerivation_sliceConnection`: a derivation of the coefficients acts on the connections
-  `f + ∑ j, q j ⊗ p j` through the coefficients `q`.
+* `Derivation.ofDerivation_sliceConnection`: a derivation of the coefficients acts on the
+  connections `f + ∑ j, q j ⊗ p j` through the coefficients `q`.
 * `IsSl2Triple.ker_ad_e_le_layer_zero`: the centralizer of `e` has nonnegative weights.
 * `IsSl2Triple.sliceConnection_sub_mem_layer_zero`: a connection `δ + a` in the slice has `a - f` of
   nonnegative weight.
@@ -77,6 +77,7 @@ decomposition `𝔤 = [f, 𝔤] ⊕ ker (ad e)`, bracketing with `f` takes the p
 * `IsSl2Triple.map_ad_f_layer_two_sup_ker_ad_e`, `IsSl2Triple.disjoint_map_ad_f_ker_ad_e` and
   `IsSl2Triple.map_ad_f_positiveNilradical_sup_ker_ad_e`: the slice decomposition, which for a
   principal triple reads `𝔟 = [f, 𝔫] ⊕ ker (ad e)`.
+* `IsSl2Triple.eq_of_lie_f_eq`: bracketing with `f` is injective on positive weights.
 * `IsSl2Triple.mem_baseChange_layer_add_two_of_lie_mem`: on positive weights, bracketing with `f`
   lowers the weight by at most `2`, so a lower bound for the weight of `⁅y, f⁆` gives one for `y`.
 * `IsSl2Triple.exists_add_lie_sub_sub_mem_ker_ad_e`: `B ⊗ ker (ad e)` is transverse to the image of
@@ -106,6 +107,8 @@ decomposition `𝔤 = [f, 𝔤] ⊕ ker (ad e)`, bracketing with `f` takes the p
   differential algebra.
 * `TauCeti.baseChange_incl_mem_ofEigenspaceAd_twoWeylVector_flip_layer_zero`: for the principal
   grading, `B ⊗ H` has nonnegative weights.
+* `TauCeti.mem_ofEigenspaceAd_twoWeylVector_flip_layer_two_of_mem_rootSpace`: for the principal
+  grading, the root vectors of the positive roots have weight at least `2`.
 * `TauCeti.existsUnique_mem_positiveNilradical_expGauge_sub_mem_ker_ad_e`: the Drinfeld–Sokolov
   normal form.
 * `TauCeti.normalFormGauge_mem_positiveNilradical`,
@@ -158,7 +161,8 @@ theorem map_sliceConnection (g : B →ₐ[K] B') (f : 𝔤) (p : ν → 𝔤) (q
 
 /-- A derivation of the coefficients acts on the connections in the slice through the
 coordinates. -/
-theorem ofDerivation_sliceConnection (D : Derivation K B B) (f : 𝔤) (p : ν → 𝔤) (q : ν → B) :
+theorem _root_.Derivation.ofDerivation_sliceConnection (D : Derivation K B B) (f : 𝔤) (p : ν → 𝔤)
+    (q : ν → B) :
     Lie.Derivation.ofDerivation 𝔤 D (sliceConnection f p q) = ∑ j, D (q j) ⊗ₜ p j := by
   simp [sliceConnection, Lie.Derivation.ofDerivation_apply]
 
@@ -167,17 +171,15 @@ scalar extension of `P`. -/
 theorem sliceConnection_sub_mem_baseChange {P : Submodule K 𝔤} (f : 𝔤) {p : ν → 𝔤}
     (hp : ∀ j, p j ∈ P) (q : ν → B) : sliceConnection f p q - 1 ⊗ₜ[K] f ∈ P.baseChange B := by
   rw [sliceConnection_def, add_sub_cancel_left]
-  exact sum_mem fun j _ ↦ Submodule.tmul_mem_baseChange_of_mem _ (hp j)
+  exact Submodule.sum_tmul_mem_baseChange hp q
 
 /-- If `B` is flat over `K` and `p` is a basis of a submodule, the coefficients `q j ∈ B` are
 determined by the element `f + ∑ j, q j ⊗ p j`. -/
 theorem sliceConnection_injective [Module.Flat K B] {P : Submodule K 𝔤} (f : 𝔤)
     (p : Module.Basis ν K P) : Function.Injective
-      fun q : ν → B ↦ (sliceConnection f (fun j ↦ (p j : 𝔤)) q : B ⊗[K] 𝔤) := fun q q' h ↦ by
-  have h : ∑ j, q j ⊗ₜ[K] (p j : 𝔤) = ∑ j, q' j ⊗ₜ[K] (p j : 𝔤) := by
-    simpa [sliceConnection_def] using h
-  exact (Submodule.existsUnique_eq_sum_tmul_of_mem_baseChange p
-    (sum_mem fun j _ ↦ Submodule.tmul_mem_baseChange_of_mem _ (p j).property)).unique rfl h
+      fun q : ν → B ↦ (sliceConnection f (fun j ↦ (p j : 𝔤)) q : B ⊗[K] 𝔤) := by
+  simp only [sliceConnection_def]
+  exact (add_right_injective _).comp p.sum_tmul_coe_injective
 
 end SliceConnection
 
@@ -338,6 +340,14 @@ theorem eq_zero_of_mem_layer_one_of_lie_mem_ker_ad_e (t : IsSl2Triple h e f) {y 
     (Set.disjoint_left.2 fun j hj hj' ↦ by simp at hj hj'; omega)
   rw [LieFiltration.ofEigenspaceAd_layer] at hy
   exact Submodule.disjoint_def.1 hdisj y hy (hle hfy)
+
+/-- **Bracketing with `f` is injective on positive weights.** -/
+theorem eq_of_lie_f_eq (t : IsSl2Triple h e f) {x y : 𝔤}
+    (hx : x ∈ (LieFiltration.ofEigenspaceAd K h).layer 1)
+    (hy : y ∈ (LieFiltration.ofEigenspaceAd K h).layer 1) (hxy : ⁅x, f⁆ = ⁅y, f⁆) : x = y :=
+  sub_eq_zero.1 <| t.eq_zero_of_mem_layer_one_of_lie_mem_ker_ad_e (sub_mem hx hy) <| by
+    rw [sub_lie, hxy, sub_self]
+    exact zero_mem _
 
 /-- **Bracketing with `f` lowers positive weights by at most `2`.** If `y ∈ B ⊗ 𝔤` has positive
 weight and `⁅y, f⁆` has weight at least `i`, then `y` has weight at least `i + 2`. -/
@@ -723,6 +733,14 @@ theorem ofEigenspaceAd_twoWeylVector_flip_layer_two_eq_positiveNilradical :
   · rw [zero_add, Int.cast_one, b.eigenspace_ad_twoWeylVector_flip_one_eq_bot]
     exact bot_le
   · exact LieFiltration.eigenspace_ad_le_ofEigenspaceAd_layer _ (by omega)
+
+/-- For the principal grading, the root vectors of the positive roots have weight at least `2`. -/
+theorem mem_ofEigenspaceAd_twoWeylVector_flip_layer_two_of_mem_rootSpace {α : H.root}
+    (hα : α ∈ posRoots (rootSystem H) b) {x : 𝔤} (hx : x ∈ LieAlgebra.rootSpace H (α : H → K)) :
+    x ∈ (LieFiltration.ofEigenspaceAd K
+      ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤)).layer 2 := by
+  rw [ofEigenspaceAd_twoWeylVector_flip_layer_two_eq_positiveNilradical]
+  exact mem_positiveNilradical_of_mem_rootSpace H b hα hx
 
 /-- **The Drinfeld–Sokolov normal form.** Let `(2ρ^∨, e, f)` be a principal `sl₂` triple of a split
 semisimple Lie algebra `𝔤` with Borel subalgebra `𝔟` and positive nilradical `𝔫`, and let `δ` be a

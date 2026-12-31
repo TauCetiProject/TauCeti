@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Derivation.FormalFlow
 public import TauCeti.RingTheory.DifferentialPolynomial.Screening
+public import TauCeti.RingTheory.PowerSeries.Basic
 public import TauCeti.RingTheory.PowerSeries.Derivation.MapCoeffs
 import TauCeti.RingTheory.PowerSeries.Derivative
 
@@ -25,7 +26,7 @@ is determined by its coefficientwise action on the generic family, and all famil
 occur (`TauCeti.DifferentialPolynomial.existsUnique_mapCoeffsPowerSeries_formalTaylor_eq`). If a
 derivation of `R` acts on a family `y` as a combination of such vector fields, then it acts in this
 way on the values of all differential polynomials
-(`TauCeti.DifferentialPolynomial.apply_constantCoeff_lift_eq_sum`).
+(`Derivation.apply_constantCoeff_lift_eq_sum`).
 
 ## Main results
 
@@ -34,7 +35,7 @@ way on the values of all differential polynomials
 * `TauCeti.DifferentialPolynomial.map_formalTaylor`: the Taylor expansion at a point.
 * `TauCeti.DifferentialPolynomial.existsUnique_mapCoeffsPowerSeries_formalTaylor_eq`: derivations as
   families of power series.
-* `TauCeti.DifferentialPolynomial.apply_constantCoeff_lift_eq_sum`: the chain rule.
+* `Derivation.apply_constantCoeff_lift_eq_sum`: the chain rule.
 * `TauCeti.DifferentialPolynomial.mapCoeffsPowerSeries_screening_formalTaylor`: the screening
   derivations on Taylor expansions.
 -/
@@ -49,6 +50,7 @@ open scoped PowerSeries
 variable {k ι : Type*} [CommRing k] [Algebra ℚ k]
 
 /-- Substitution of the Taylor expansions of the indeterminates is the Taylor expansion. -/
+@[simp]
 theorem lift_formalTaylor (P : DifferentialPolynomial k ι) :
     lift (PowerSeries.derivative.restrictScalars k)
       (fun j ↦ (deriv k ι).formalTaylor (X (j, 0))) P = (deriv k ι).formalTaylor P :=
@@ -62,13 +64,20 @@ variable {R : Type*} [CommRing R] [Algebra k R]
 /-- **The Taylor expansion at a point.** For a family `y` of power series over `R`, the point
 `P ↦ P(y)(0)` of the algebra of differential polynomials carries the Taylor expansion of `P` to
 `P(y)`. -/
+@[simp]
 theorem map_formalTaylor (y : ι → R⟦X⟧) (P : DifferentialPolynomial k ι) :
-    PowerSeries.map (PowerSeries.constantCoeff.comp
-      (lift (PowerSeries.derivative.restrictScalars k) y : DifferentialPolynomial k ι →+* R⟦X⟧))
-        ((deriv k ι).formalTaylor P) = lift (PowerSeries.derivative.restrictScalars k) y P := by
+    PowerSeries.mapAlgHom ((PowerSeries.constantCoeffAlgHom k).comp
+      (lift (PowerSeries.derivative.restrictScalars k) y)) ((deriv k ι).formalTaylor P) =
+        lift (PowerSeries.derivative.restrictScalars k) y P := by
   let := Algebra.compHom R (algebraMap ℚ k)
-  rw [PowerSeries.map_comp, RingHom.comp_apply, Derivation.map_formalTaylor _
-    (PowerSeries.derivative : Derivation R R⟦X⟧ R⟦X⟧)]
+  have hcomp : (((PowerSeries.constantCoeffAlgHom k).comp
+      (lift (PowerSeries.derivative.restrictScalars k) y) : DifferentialPolynomial k ι →ₐ[k] R) :
+        DifferentialPolynomial k ι →+* R) = PowerSeries.constantCoeff.comp
+          (lift (PowerSeries.derivative.restrictScalars k) y :
+            DifferentialPolynomial k ι →+* R⟦X⟧) :=
+    RingHom.ext fun Q ↦ by simp
+  rw [PowerSeries.mapAlgHom_apply, hcomp, PowerSeries.map_comp, RingHom.comp_apply,
+    Derivation.map_formalTaylor _ (PowerSeries.derivative : Derivation R R⟦X⟧ R⟦X⟧)]
   · exact PowerSeries.map_constantCoeff_formalTaylor_derivative _
   · intro P
     simp
@@ -76,10 +85,10 @@ theorem map_formalTaylor (y : ι → R⟦X⟧) (P : DifferentialPolynomial k ι)
 /-- A family of power series is the image of the family of the Taylor expansions of the
 indeterminates under its point. -/
 theorem map_formalTaylor_X (y : ι → R⟦X⟧) (j : ι) :
-    PowerSeries.map (PowerSeries.constantCoeff.comp
-      (lift (PowerSeries.derivative.restrictScalars k) y : DifferentialPolynomial k ι →+* R⟦X⟧))
-        ((deriv k ι).formalTaylor (X (j, 0))) = y j := by
-  simp [map_formalTaylor]
+    PowerSeries.mapAlgHom ((PowerSeries.constantCoeffAlgHom k).comp
+      (lift (PowerSeries.derivative.restrictScalars k) y)) ((deriv k ι).formalTaylor (X (j, 0))) =
+        y j := by
+  simp
 
 end Point
 
@@ -106,12 +115,12 @@ theorem existsUnique_mapCoeffsPowerSeries_formalTaylor_eq
 of `R`. If the coefficientwise action of `∂` on `y` is the value at the point of `y` of a
 combination `∑ c i • D i` of derivations of the differential polynomials, then the same combination
 computes the derivative along `∂` of the value at this point of every differential polynomial. -/
-theorem apply_constantCoeff_lift_eq_sum {R : Type*} [CommRing R] [Algebra k R]
+theorem _root_.Derivation.apply_constantCoeff_lift_eq_sum {R : Type*} [CommRing R] [Algebra k R]
     {y : ι → R⟦X⟧} (E : Derivation k R R) {κ : Type*} (s : Finset κ) (c : κ → R)
     (D : κ → Derivation k (DifferentialPolynomial k ι) (DifferentialPolynomial k ι))
     (h : ∀ j, E.mapCoeffsPowerSeries (y j) = ∑ i ∈ s, PowerSeries.C (c i) *
-      PowerSeries.map (PowerSeries.constantCoeff.comp
-        (lift (PowerSeries.derivative.restrictScalars k) y : DifferentialPolynomial k ι →+* R⟦X⟧))
+      PowerSeries.mapAlgHom ((PowerSeries.constantCoeffAlgHom k).comp
+        (lift (PowerSeries.derivative.restrictScalars k) y))
           ((D i).mapCoeffsPowerSeries ((deriv k ι).formalTaylor (X (j, 0)))))
     (P : DifferentialPolynomial k ι) :
     E (PowerSeries.constantCoeff (lift (PowerSeries.derivative.restrictScalars k) y P)) =
@@ -129,10 +138,11 @@ theorem apply_constantCoeff_lift_eq_sum {R : Type*} [CommRing R] [Algebra k R]
       have hn : (n.factorial : ℚ)⁻¹ ≠ 0 := inv_ne_zero (mod_cast n.factorial_ne_zero)
       have hy := congrArg (PowerSeries.coeff n) (h j)
       nth_rw 1 [← map_formalTaylor_X (k := k) y j] at hy
-      simp only [Derivation.coeff_mapCoeffsPowerSeries, PowerSeries.coeff_map, map_sum,
-        PowerSeries.coeff_C_mul, Derivation.coeff_formalTaylor, map_rat_smul, iterate_deriv_X,
-        zero_add, mul_smul_comm, ← Finset.smul_sum] at hy
-      exact smul_right_injective _ hn hy
+      simp only [Derivation.coeff_mapCoeffsPowerSeries, PowerSeries.mapAlgHom_apply,
+        PowerSeries.coeff_map, RingHom.coe_coe, map_sum, PowerSeries.coeff_C_mul,
+        Derivation.coeff_formalTaylor, map_rat_smul, iterate_deriv_X, zero_add, mul_smul_comm,
+        ← Finset.smul_sum] at hy
+      simpa using smul_right_injective _ hn hy
     simp only [map_mul, Derivation.leibniz, smul_eq_mul, map_add, hP, hp, Finset.mul_sum, mul_add,
       Finset.sum_add_distrib]
     congr 1 <;> exact Finset.sum_congr rfl fun _ _ ↦ by ring
@@ -158,7 +168,7 @@ theorem mapCoeffsPowerSeries_screening_formalTaylor (A : Matrix ι ι k) {i : ι
   rw [lift_formalTaylor, lift_formalTaylor, map_mul, hs0, one_mul,
     Derivation.constantCoeff_formalTaylor] at h
   rw [Derivation.coeff_mapCoeffsPowerSeries, Derivation.coeff_formalTaylor, map_rat_smul, hS, ← h,
-    PowerSeries.coeff_eq_smul_constantCoeff_of_derivative_eq (G := fun f ↦ f) (fun _ ↦ rfl)]
-  rfl
+    PowerSeries.coeff_eq_smul_constantCoeff_of_derivative_eq (G := fun f ↦ f) (fun _ ↦ rfl),
+    Derivation.coe_restrictScalars]
 
 end TauCeti.DifferentialPolynomial

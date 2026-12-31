@@ -414,6 +414,24 @@ theorem expGauge_smul_of_sq_eq_zero {δ : Derivation K B B} {c : B} (hδ : δ c 
     Finset.sum_range_one, h]
   simp
 
+/-- **Infinitesimal gauge transformations over a square-zero element.** Let `d` be a derivation of
+`B` that changes the connection `δ + A` by the infinitesimal gauge transformation `δ x + ⁅A, x⁆`,
+and let `ι` and `φ = ι + ε d` be homomorphisms from `B` to a differential algebra, where `ε` is
+horizontal with `ε ^ 2 = 0`. Then the images of `A` under `ι` and `φ` differ by the gauge
+transformation by `exp (-ε x)`. -/
+theorem map_eq_expGauge {δ d : Derivation K B B} {δ' : Derivation K B' B'} {ι φ : B →ₐ[K] B'}
+    {ε : B'} (hι : ∀ b, δ' (ι b) = ι (δ b)) (hδ : δ' ε = 0) (hε : ε ^ 2 = 0)
+    (hφ : ∀ b, φ b = ι b + ε * ι (d b)) {A x : B ⊗[K] 𝔤}
+    (hx : Lie.Derivation.ofDerivation 𝔤 d A = Lie.Derivation.ofDerivation 𝔤 δ x + ⁅A, x⁆) :
+    ExtendScalars.map φ LieHom.id A = (Lie.Derivation.ofDerivation 𝔤 δ').expGauge
+      (ε • -ExtendScalars.map ι LieHom.id x) (ExtendScalars.map ι LieHom.id A) := by
+  have h : ⁅-ExtendScalars.map ι LieHom.id x, ExtendScalars.map ι LieHom.id A⁆ -
+      Lie.Derivation.ofDerivation 𝔤 δ' (-ExtendScalars.map ι LieHom.id x) =
+        ExtendScalars.map ι LieHom.id (Lie.Derivation.ofDerivation 𝔤 d A) := by
+    rw [hx, map_add, LieHom.map_lie, ← Lie.Derivation.ofDerivation_map ι hι, map_neg, neg_lie,
+      lie_skew, sub_neg_eq_add, add_comm]
+  rw [expGauge_smul_of_sq_eq_zero hδ hε, h, ExtendScalars.map_eq_add_smul_map hφ]
+
 /-- **The gauge transformation by a multiple of a root vector.** Let `x` and `f` satisfy
 `⁅⁅x, f⁆, x⁆ = 2 x`, as the elements `e` and `f` of an `sl₂` triple do, or a suitably scaled simple
 root vector `x` and a sum `f` of negative simple root vectors. Let `w` satisfy `⁅w, x⁆ = c x`, and
