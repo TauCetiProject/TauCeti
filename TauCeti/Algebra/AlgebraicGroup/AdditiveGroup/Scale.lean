@@ -99,9 +99,7 @@ theorem coeff_gaScale (c : R) (n : ℕ) (f : SymmetricAlgebra R R) :
     c ^ n • coeff R n from LinearMap.congr_fun this f
   refine (monomialBasis R).ext fun m ↦ ?_
   have hc : ι R R c = c • ι R R 1 := by rw [← map_smul, smul_eq_mul, mul_one]
-  rw [LinearMap.comp_apply, BialgHom.coe_toLinearMap, LinearMap.smul_apply, monomialBasis_apply,
-    map_pow, gaScale_ι, mul_one, hc, smul_pow, map_smul, coeff_pow]
-  obtain rfl | h := eq_or_ne m n <;> simp [*]
+  obtain rfl | h := eq_or_ne m n <;> simp [*, smul_pow]
 
 /-- **The differential of `gaScale c` is multiplication by `c`**: it multiplies the linear
 coefficient of a function by `c`. -/

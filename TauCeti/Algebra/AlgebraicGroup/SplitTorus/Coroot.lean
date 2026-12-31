@@ -44,8 +44,9 @@ coroots of `P` these are the homomorphisms `α_i^∨ : 𝔾ₘ → G`. The image
 * `TauCeti.SplitMaximalTorus.cocharacter_baseChange` and
   `TauCeti.SplitMaximalTorus.baseChangePointsMulEquiv_corootPoints`: the cocharacter of a fixed
   coweight of `P` commutes with base change of `T`, and so does each coroot.
-* `RootPairing.Equiv.cocharacter_coroot_comp`: a homomorphism which restricts on the tori to the
-  isomorphism given by an equivalence `e` of root data matches the coroots along `e`.
+* `RootPairing.Equiv.cocharacter_comp` and `RootPairing.Equiv.cocharacter_coroot_comp`: a
+  homomorphism which restricts on the tori to the isomorphism given by an equivalence `e` of root
+  data matches the cocharacters of coweights, and in particular the coroots, along `e`.
 * `TauCeti.SplitMaximalTorus.corootPoints_dualNumberUnit`: the differential of a coroot on
   dual-number points, `α_i^∨(1 + ε a) = 1 + ε a H_i`.
 * `TauCeti.SplitMaximalTorus.adDerivation_mapDomain_mapValue_corootVector`: the torus `T` acts
@@ -193,24 +194,38 @@ theorem baseChangePointsMulEquiv_corootPoints {A : Type*} [CommRing A] [Algebra 
 
 end BaseChange
 
+section Equiv
+
+variable {ι' Y' : Type*} [AddCommGroup Y'] {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y}
+  {Q : RootDatum ι' (ULift.{u} (Fin r) →₀ ℤ) Y'} (e : P.Equiv Q) {L : CommHopfAlgCat.{u} R}
+  [Algebra.FiniteType R L] {T : SplitMaximalTorus R H r} {T' : SplitMaximalTorus R L r}
+  {f : H →ₐc[R] L}
+  (hT : T'.coordinateMap.hom.comp f = (T.reindex e.weightEquiv.toAddEquiv).coordinateMap.hom)
+
+include hT
+
+/-- Let `φ : G' → G` be a homomorphism which restricts on split maximal tori to the isomorphism
+`T' ≅ T` given by an equivalence `e` of root data. Then `φ` sends the cocharacter of a coweight `y`
+to the cocharacter of the corresponding coweight `e.coweightEquiv y`. -/
+theorem _root_.RootPairing.Equiv.cocharacter_comp (y : Y') :
+    (T'.cocharacter Q y).comp f = T.cocharacter P (e.coweightEquiv y) := by
+  rw [hom_reindex_coordinateMap] at hT
+  rw [cocharacter_def, cocharacter_def, BialgHom.cocharacter_comp_of_comp_eq _ hT]
+  congr 1
+  refine MonoidHom.ext fun x ↦ ?_
+  rw [MonoidHom.comp_apply, LinearMap.coweightCocharacter_apply,
+    LinearMap.coweightCocharacter_apply]
+  exact congrArg Multiplicative.ofAdd (e.toLinearMap_weightEquiv x.toAdd y)
+
 /-- Let `φ : G' → G` be a homomorphism which restricts on split maximal tori to the isomorphism
 `T' ≅ T` given by an equivalence `e` of root data. Then `φ` sends the coroot of `e(i)` to the coroot
 of `i`. -/
-theorem _root_.RootPairing.Equiv.cocharacter_coroot_comp {ι' Y' : Type*} [AddCommGroup Y']
-    {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} {Q : RootDatum ι' (ULift.{u} (Fin r) →₀ ℤ) Y'}
-    (e : P.Equiv Q) {L : CommHopfAlgCat.{u} R} [Algebra.FiniteType R L]
-    {T : SplitMaximalTorus R H r} {T' : SplitMaximalTorus R L r} {f : H →ₐc[R] L}
-    (hT : T'.coordinateMap.hom.comp f = (T.reindex e.weightEquiv.toAddEquiv).coordinateMap.hom)
-    (i : ι) :
+theorem _root_.RootPairing.Equiv.cocharacter_coroot_comp (i : ι) :
     (T'.cocharacter Q (Q.coroot (e.indexEquiv i))).comp f = T.cocharacter P (P.coroot i) := by
-  rw [hom_reindex_coordinateMap] at hT
-  rw [cocharacter_def, cocharacter_def]
-  refine (BialgHom.cocharacter_comp_of_comp_eq _ hT _).trans ?_
-  congr 1
-  refine MonoidHom.ext fun x ↦ ?_
-  exact (LinearMap.coweightCocharacter_apply Q.toLinearMap _ _).trans <|
-    (congrArg Multiplicative.ofAdd (e.coroot'_weightEquiv i x.toAdd)).trans
-      (LinearMap.coweightCocharacter_apply P.toLinearMap _ _).symm
+  rw [e.cocharacter_comp hT]
+  simp [RootPairing.Hom.coroot_coweightMap_apply]
+
+end Equiv
 
 section CorootVector
 

@@ -16,6 +16,9 @@ import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.AdjointWeight
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.SchematicDensity
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.SimpleRoots
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
+import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
+import TauCeti.Algebra.Bialgebra.Equiv
+import TauCeti.LinearAlgebra.RootSystem.EquivComp
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 
 /-!
@@ -96,7 +99,13 @@ theorem rootHom_comp_eq_gaScale_comp [Module.Projective R (Bialgebra.CotangentSp
     (α := Multiplicative.ofAdd (Q.root (e.indexEquiv i))) ?_ (fun n hn ↦ ?_) fun a ↦ ?_
   · rw [T.hom_reindex_coordinateMap, ← hroot]
     exact ((D.hasConjugationWeight i).gaScale_comp c).mapDomainBialgHom_comp _
-  · exact D.adjointWeightSpace_reindex_ofAdd_root_pow_eq_bot e i hn
+  · have hn' : e.weightEquiv.toAddEquiv.symm (n • Q.root (e.indexEquiv i)) = n • P.root i := by
+      rw [← hroot, ← map_nsmul]
+      exact e.weightEquiv.toAddEquiv.symm_apply_apply _
+    rw [← ofAdd_nsmul]
+    refine (T.adjointWeightSpace_reindex _ _).trans ?_
+    rw [hn']
+    exact (congrArg _ (ofAdd_nsmul n _)).trans (D.adjointWeightSpace_ofAdd_root_pow_eq_bot i hn)
   · have h := LinearMap.congr_fun h (Bialgebra.cotangentMap R H a)
     rwa [Derivation.dualCotangentMap_apply_cotangentMap, LinearMap.smul_apply,
       cotangentLinearEquiv_symm_rootVector_apply_cotangentMap,
@@ -139,9 +148,7 @@ private theorem exists_map_id_eq_rootHom_comp {S : Type u} [CommRing S] [Algebra
         (Bialgebra.TensorProduct.map (.id S S) ((gaScale c).comp (D.rootHom i).hom)) := by
     rw [hom_baseChange_rootHom, TauCeti.Bialgebra.TensorProduct.map_id_comp, ← BialgHom.comp_assoc,
       ← BialgHom.comp_assoc, gaScalarTensorBialgEquiv_comp_map_gaScale]
-  rw [hc, hom_baseChange_rootHom, BialgHom.comp_assoc] at h
-  ext a
-  exact (gaScalarTensorBialgEquiv (k := R) (K := S)).injective (DFunLike.congr_fun h a)
+  rwa [hc, hom_baseChange_rootHom, BialgHom.comp_assoc, BialgEquiv.toBialgHom_comp_inj] at h
 
 variable (S : Type u) [CommRing S] [Algebra R S] [FaithfulSMul R S] [IsNoetherianRing R]
   [Module.Flat R L] (b : P.Base)
@@ -186,8 +193,7 @@ theorem existsUnique_map_eq_of_rootVector
       D'.vanishingIdeal_map_simpleRootTorusSubgroup_eq_bot (b.map e) E
   · simp only [hom_baseChange_coordinateMap, BialgHom.monoidAlgebraBaseChange_def,
       BialgHom.comp_assoc] at hT
-    ext a
-    exact (MonoidAlgebra.scalarTensorBialgEquiv R S).injective (DFunLike.congr_fun hT a)
+    exact (BialgEquiv.toBialgHom_comp_inj _).mp hT
   · have hsupp {j : ι'} (hj : j ∈ (b.map e).support) : ∃ i ∈ b.support, e.indexEquiv i = j := by
       classical
       simpa [RootPairing.Base.support_map_eq] using hj

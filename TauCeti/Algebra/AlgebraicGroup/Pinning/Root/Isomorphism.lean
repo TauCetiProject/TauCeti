@@ -27,11 +27,12 @@ induced by exactly one isomorphism of the pinned groups. Over a field of charact
 `TauCeti.SplitMaximalTorus.RootModel.existsUnique_pinning_comapOfIso_eq_reindex`. This file proves
 it over a Noetherian domain `R` of characteristic zero, such as `ℤ`, and over every `R`-algebra `S`
 with connected spectrum, for the base changes of groups over `R`. So the residue characteristics of
-`R` and the characteristic of `S` are arbitrary. There are two hypotheses. The tori `T` and `T'` have
-systems of root groups `x_i : 𝔾ₐ → G` over `R` (`TauCeti.SplitMaximalTorus.RootGroups`), as in the
-split groups of Chevalley. The root data of these systems have bases whose members are the simple
-roots relative to the Borel subgroups `B` and `B'`, for instance because the positive roots of the
-bases are those of the Borel subgroups. It is not proved here that every split group has such data.
+`R` and the characteristic of `S` are arbitrary. There are two hypotheses. The tori `T` and `T'`
+have systems of root groups `x_i : 𝔾ₐ → G` over `R` (`TauCeti.SplitMaximalTorus.RootGroups`), as in
+the split groups of Chevalley. The root data of these systems have bases whose members are the
+simple roots relative to the Borel subgroups `B` and `B'`, for instance because the positive roots
+of the bases are those of the Borel subgroups. It is not proved here that every split group has such
+data.
 
 The proof has two steps.
 
@@ -60,10 +61,10 @@ lattices is written `q.comapOfIso f = p.reindex φ`.
 
 * `TauCeti.Pinning.exists_mapIso_eq_of_baseChange_comapOfIso_eq_reindex`: isomorphisms of pinned
   groups descend along injective maps from a Noetherian ring.
-* `TauCeti.Pinning.existsUnique_comapOfIso_eq_reindex`: **the isomorphism theorem** over a
-  Noetherian domain of characteristic zero.
-* `TauCeti.Pinning.existsUnique_baseChange_comapOfIso_eq_reindex`: the isomorphism theorem over
-  every algebra with connected spectrum over such a domain.
+* `TauCeti.Pinning.existsUnique_comapOfIso_eq_reindex_of_rootGroups`: **the isomorphism theorem**
+  over a Noetherian domain of characteristic zero.
+* `TauCeti.Pinning.existsUnique_baseChange_comapOfIso_eq_reindex_of_rootGroups`: the isomorphism
+  theorem over every algebra with connected spectrum over such a domain.
 * `TauCeti.SplitMaximalTorus.RootModel.pinnedAutHom_bijective_of_rootGroups` and
   `TauCeti.SplitMaximalTorus.RootModel.baseChange_pinnedAutHom_bijective_of_rootGroups`: the group
   of pinned automorphisms is the group of automorphisms of the based root datum, under the same
@@ -226,7 +227,7 @@ transports `q` to `p` along `e`.
 
 If the positive roots of `p` are those of the base `b`, then `hb` holds by
 `TauCeti.SplitMaximalTorus.RootGroups.isSimpleRoot_root_iff`. -/
-theorem existsUnique_comapOfIso_eq_reindex :
+theorem existsUnique_comapOfIso_eq_reindex_of_rootGroups :
     ∃! f : H ≅ L, q.comapOfIso f = p.reindex e.weightEquiv.toAddEquiv := by
   let K := FractionRing R
   have : CharZero K := charZero_of_injective_algebraMap (FaithfulSMul.algebraMap_injective R K)
@@ -241,15 +242,15 @@ theorem existsUnique_comapOfIso_eq_reindex :
 
 /-- **The isomorphism theorem in every characteristic.** Let `p` and `q` be pinnings of groups over
 a Noetherian domain `R` of characteristic zero, for example `ℤ`, as in
-`TauCeti.Pinning.existsUnique_comapOfIso_eq_reindex`. For every `R`-algebra `S` with connected
-spectrum, an isomorphism of the based root data is induced by exactly one isomorphism of the groups
-over `S` which transports the base change of `q` to that of `p`. The ring `S` need not be
+`TauCeti.Pinning.existsUnique_comapOfIso_eq_reindex_of_rootGroups`. For every `R`-algebra `S` with
+connected spectrum, an isomorphism of the based root data is induced by exactly one isomorphism of
+the groups over `S` which transports the base change of `q` to that of `p`. The ring `S` need not be
 Noetherian, and it can have any characteristic. -/
-theorem existsUnique_baseChange_comapOfIso_eq_reindex (S : Type u) [CommRing S] [Algebra R S]
-    [ConnectedSpace (PrimeSpectrum S)] :
+theorem existsUnique_baseChange_comapOfIso_eq_reindex_of_rootGroups (S : Type u) [CommRing S]
+    [Algebra R S] [ConnectedSpace (PrimeSpectrum S)] :
     ∃! f : CommHopfAlgCat.baseChange (K := S) H ≅ CommHopfAlgCat.baseChange (K := S) L,
       (q.baseChange S).comapOfIso f = (p.baseChange S).reindex e.weightEquiv.toAddEquiv := by
-  obtain ⟨g, hg, -⟩ := existsUnique_comapOfIso_eq_reindex D D' hb hc hbc
+  obtain ⟨g, hg, -⟩ := existsUnique_comapOfIso_eq_reindex_of_rootGroups D D' hb hc hbc
   have hg' := (q.baseChange_comapOfIso S g).symm.trans (hg ▸ p.baseChange_reindex _ S)
   exact ⟨_, hg', fun f hf ↦ q.baseChange_comapOfIso_injective_of_rootGroups D' c
     (fun j ↦ (hc j).mpr) S (hf.trans hg'.symm)⟩
@@ -301,7 +302,7 @@ theorem pinnedAutHom_bijective_of_rootGroups {κ X Z : Type*} [AddCommGroup X] [
   refine ⟨M.pinnedAutHom_injective, fun δ ↦ ?_⟩
   obtain ⟨e, he, he'⟩ := exists_equiv_weightEquiv_eq rfl D hb M δ
   exact M.exists_pinnedAutHom_eq_iff.mpr
-    (he' ▸ (Pinning.existsUnique_comapOfIso_eq_reindex D D hb hb he).exists)
+    (he' ▸ (Pinning.existsUnique_comapOfIso_eq_reindex_of_rootGroups D D hb hb he).exists)
 
 /-- **The pinned automorphisms are the automorphisms of the based root datum**, in every
 characteristic: `TauCeti.SplitMaximalTorus.RootModel.pinnedAutHom_bijective_of_rootGroups` after
@@ -318,7 +319,8 @@ theorem baseChange_pinnedAutHom_bijective_of_rootGroups (S : Type u) [CommRing S
   obtain ⟨e, he, he'⟩ := exists_equiv_weightEquiv_eq (p.baseChange_torus S) (D.baseChange S)
     (fun i ↦ (p.isSimpleRoot_baseChange_iff S _).trans (hb i)) M δ
   exact M.exists_pinnedAutHom_eq_iff.mpr
-    (he' ▸ (Pinning.existsUnique_baseChange_comapOfIso_eq_reindex D D hb hb he S).exists)
+    (he' ▸ (Pinning.existsUnique_baseChange_comapOfIso_eq_reindex_of_rootGroups D D hb hb
+      he S).exists)
 
 end Aut
 

@@ -19,6 +19,7 @@ import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.Basic
+import TauCeti.Algebra.Bialgebra.Equiv
 
 /-!
 # The root groups of the simple roots
@@ -370,12 +371,9 @@ theorem bialgHom_ext_baseChange_of_rootVector
   refine D.bialgHom_ext_baseChange_of_base b hconn ?_ fun i hi ↦ ?_
   · simp only [hom_baseChange_coordinateMap, BialgHom.monoidAlgebraBaseChange_def,
       BialgHom.comp_assoc] at hT
-    ext a
-    exact (MonoidAlgebra.scalarTensorBialgEquiv R S).injective (DFunLike.congr_fun hT a)
+    exact (BialgEquiv.toBialgHom_comp_inj _).mp hT
   · have h := (D.baseChange S).rootHom_comp_eq_of_rootVector hT (hD i hi) (hweight i hi)
-    simp only [hom_baseChange_rootHom, BialgHom.comp_assoc] at h
-    ext a
-    exact (gaScalarTensorBialgEquiv (k := R) (K := S)).injective (DFunLike.congr_fun h a)
+    simpa only [hom_baseChange_rootHom, BialgHom.comp_assoc, BialgEquiv.toBialgHom_comp_inj] using h
 
 end Hom
 

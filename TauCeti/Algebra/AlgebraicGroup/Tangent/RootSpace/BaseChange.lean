@@ -65,6 +65,9 @@ For a chosen split maximal torus `T` (`TauCeti.SplitMaximalTorus`) and its base 
   change.
 * `TauCeti.SplitMaximalTorus.cotangentDualBaseChangeEquiv_tmul_mem_adjointWeightSpace`: scalar
   extension carries root vectors to root vectors of the base-changed torus.
+* `TauCeti.SplitMaximalTorus.adjointWeightSpace_reindex` and
+  `TauCeti.SplitMaximalTorus.mem_nontrivialAdjointWeights_reindex_iff`: the root spaces and the
+  roots of a reparametrized split maximal torus.
 
 ## References
 
@@ -314,5 +317,42 @@ theorem finrank_adjointWeightSpace_baseChange [Nontrivial S]
       Module.finrank R (Derivation.adjointWeightSpace T.coordinateMap.hom α) :=
   Derivation.finrank_adjointWeightSpace_baseChange _ _
     (baseChange_coordinateMap_hom_one_tmul S T) α
+
+section Reindex
+
+variable (T : SplitMaximalTorus R H r)
+  (φ : (ULift.{u} (Fin r) →₀ ℤ) ≃+ (ULift.{u} (Fin r) →₀ ℤ))
+
+/-- The weight space at `α` for the reparametrized torus is the original weight space at
+`φ.symm α`. -/
+@[simp↓]
+theorem adjointWeightSpace_reindex (α : ULift.{u} (Fin r) →₀ ℤ) :
+    Derivation.adjointWeightSpace (T.reindex φ).coordinateMap.hom (Multiplicative.ofAdd α) =
+      Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd (φ.symm α)) := by
+  have h := Derivation.adjointWeightSpace_domCongr (AddEquiv.toMultiplicative φ)
+    T.coordinateMap.hom (Multiplicative.ofAdd (φ.symm α))
+  have hα : AddEquiv.toMultiplicative φ (Multiplicative.ofAdd (φ.symm α)) =
+      Multiplicative.ofAdd α := by
+    rw [AddEquiv.toMultiplicative_apply_apply, toAdd_ofAdd, φ.apply_symm_apply]
+  rw [hα] at h
+  rw [reindex_coordinateMap, CommHopfAlgCat.hom_comp,
+    SplitTorus.hom_characterCoordinateRingIso_hom]
+  exact h
+
+/-- The nontrivial adjoint weights of the reparametrized torus are the images under `φ` of the
+original ones. -/
+@[simp↓]
+theorem mem_nontrivialAdjointWeights_reindex_iff (α : ULift.{u} (Fin r) →₀ ℤ) :
+    Multiplicative.ofAdd α ∈
+        Derivation.nontrivialAdjointWeights (T.reindex φ).coordinateMap.hom ↔
+      Multiplicative.ofAdd (φ.symm α) ∈
+        Derivation.nontrivialAdjointWeights T.coordinateMap.hom := by
+  have hα : Multiplicative.ofAdd α = 1 ↔ Multiplicative.ofAdd (φ.symm α) = 1 := by
+    rw [ofAdd_eq_one, ofAdd_eq_one, EmbeddingLike.map_eq_zero_iff]
+  exact Derivation.mem_nontrivialAdjointWeights.trans
+    ((and_congr (not_congr hα) (not_congr (Eq.congr_left (T.adjointWeightSpace_reindex φ α)))).trans
+      Derivation.mem_nontrivialAdjointWeights.symm)
+
+end Reindex
 
 end TauCeti.SplitMaximalTorus
