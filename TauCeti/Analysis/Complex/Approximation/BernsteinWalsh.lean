@@ -50,6 +50,46 @@ theorem joukowski_add_sqrt_mul_sqrt (z : ℂ) :
   rw [← eq_inv_of_mul_eq_one_right hmul]
   ring
 
+/-- The sum of principal roots in the Joukowski formulas never vanishes. -/
+theorem sqrt_add_one_add_sqrt_sub_one_ne_zero (x : ℂ) :
+    sqrt (x + 1) + sqrt (x - 1) ≠ 0 := by
+  have h : (sqrt (x + 1) + sqrt (x - 1)) * (sqrt (x + 1) - sqrt (x - 1)) = 2 := by
+    linear_combination sq_sqrt (x + 1) - sq_sqrt (x - 1)
+  exact left_ne_zero_of_mul (h ▸ two_ne_zero)
+
+/-- Subtracting the reciprocal of the exterior Joukowski preimage from one gives a
+quotient of principal roots. -/
+theorem one_sub_inv_joukowski (x : ℂ) :
+    1 - (x + sqrt (x - 1) * sqrt (x + 1))⁻¹ =
+      2 * sqrt (x - 1) / (sqrt (x + 1) + sqrt (x - 1)) := by
+  have ha := sq_sqrt (x + 1)
+  have hb := sq_sqrt (x - 1)
+  have hw := joukowski_add_sqrt_mul_sqrt x
+  set a := sqrt (x + 1)
+  set b := sqrt (x - 1)
+  apply (eq_div_iff (sqrt_add_one_add_sqrt_sub_one_ne_zero x)).2
+  linear_combination -2 * (a + b) * hw + b * ha + a * hb
+
+/-- Adding the reciprocal of the exterior Joukowski preimage to one gives the
+complementary quotient of principal roots. -/
+theorem one_add_inv_joukowski (x : ℂ) :
+    1 + (x + sqrt (x - 1) * sqrt (x + 1))⁻¹ =
+      2 * sqrt (x + 1) / (sqrt (x + 1) + sqrt (x - 1)) := by
+  have h := one_sub_inv_joukowski x
+  have hsum := sqrt_add_one_add_sqrt_sub_one_ne_zero x
+  rw [eq_div_iff hsum] at h ⊢
+  linear_combination -h
+
+/-- The principal square root of the exterior Joukowski preimage is the sum of the
+principal roots at the two foci divided by `√2`. -/
+theorem sqrt_joukowski (x : ℂ) :
+    sqrt (x + sqrt (x - 1) * sqrt (x + 1)) = (sqrt (x + 1) + sqrt (x - 1)) / √2 := by
+  have hs := arg_sqrt_add_sqrt_mem_Ioc (x + 1) (x - 1)
+  have hw : x + sqrt (x - 1) * sqrt (x + 1) = (sqrt (x + 1) + sqrt (x - 1)) ^ 2 / 2 := by
+    linear_combination -(sq_sqrt (x + 1) + sq_sqrt (x - 1)) / 2
+  rw [hw, ← ofReal_ofNat, sqrt_div_ofReal _ zero_le_two, ← cpow_one_half_eq_sqrt, one_div,
+    pow_cpow_ofNat_inv hs.1 hs.2]
+
 /-- For every `z`, the Joukowski preimage `z + √(z - 1) √(z + 1)` of `z` lies outside the open
 unit disc. -/
 theorem one_le_norm_add_sqrt_mul_sqrt (z : ℂ) : 1 ≤ ‖z + sqrt (z - 1) * sqrt (z + 1)‖ := by

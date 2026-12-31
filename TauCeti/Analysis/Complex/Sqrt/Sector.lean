@@ -55,4 +55,16 @@ theorem sqrt_div_of_re_nonneg_of_re_pos (hz : 0 ≤ z.re) (hw : 0 < w.re) :
     sqrt (z / w) = sqrt z / sqrt w := by
   simpa only [Complex.sqrt] using TauCeti.div_cpow_of_re_nonneg_of_re_pos hz hw 2⁻¹
 
+open scoped Real in
+/-- Principal powers of `2 √z / s` for `s` with argument in `(-π/2, π/2]`. -/
+theorem two_mul_sqrt_div_cpow (z : ℂ) {s : ℂ} (hs : arg s ∈ Set.Ioc (-(π / 2)) (π / 2))
+    (e : ℂ) : (2 * sqrt z / s) ^ e = 2 ^ e * z ^ (e / 2) * s ^ (-e) := by
+  have hsπ : arg s ≠ π := by linarith [hs.2, Real.pi_pos]
+  have harg : arg (sqrt z) = arg z / 2 := by rw [← log_im, log_sqrt, div_ofNat_im, log_im]
+  have hmem : arg (2 * sqrt z) + arg s⁻¹ ∈ Set.Ioc (-π) π := by
+    rw [arg_ofNat_mul, harg, arg_inv, ite_eq_right hsπ]
+    constructor <;> linarith [neg_pi_lt_arg z, arg_le_pi z, hs.1, hs.2]
+  rw [div_eq_mul_inv, Complex.mul_cpow hmem, ofNat_mul_cpow, sqrt_cpow,
+    Complex.inv_cpow s e hsπ, cpow_neg]
+
 end Complex

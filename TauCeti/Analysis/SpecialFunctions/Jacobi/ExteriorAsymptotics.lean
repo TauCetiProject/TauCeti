@@ -14,7 +14,6 @@ import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Complex.Sqrt.Sector
 import TauCeti.Analysis.Complex.Taylor.Basic
 import TauCeti.Analysis.Normed.Ring.Basic
-import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Jacobi.GeneratingFunction
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
@@ -84,23 +83,9 @@ private theorem exp_branchLog (hp : ρ * p ^ 2 = ρ - t) (hq : q ^ 2 = 1 - t * �
       refine sub_eq_zero.1 ((mul_eq_zero.1 ?_).resolve_right hρ)
       linear_combination hq - ρ * hp - (q - ρ * p) * h'
     exact hpq (by linear_combination h' - p * hρ1)
-  rw [branchLog, exp_sub, exp_add, exp_add, exp_log hpq, exp_log hq0, exp_log hv, exp_log hρ,
-    div_eq_iff hρ, mul_assoc, mul_add, mul_one, mul_div_cancel₀ _ hq0]
+  simp only [branchLog, exp_sub, exp_add, exp_log hpq, exp_log hq0, exp_log hv, exp_log hρ]
+  rw [div_eq_iff hρ, mul_assoc, mul_add, mul_one, mul_div_cancel₀ _ hq0]
   linear_combination hp + hq
-
-/-- Neither factor `1 ± ρ p / q` meets the branch cut: their product `1 - (ρ p / q)²` is a quotient
-of two numbers with positive real part. -/
-private theorem one_sub_and_one_add_mul_div_mem_slitPlane (hρ : ‖ρ‖ < 1) (ht : ‖t * ρ‖ < 1)
-    (hp : ρ * p ^ 2 = ρ - t) (hq : q ^ 2 = 1 - t * ρ) :
-    1 - ρ * p / q ∈ slitPlane ∧ 1 + ρ * p / q ∈ slitPlane := by
-  have h₁ : 0 < (1 - t * ρ).re := re_pos_of_norm_sub_one_lt_one (by simpa using ht)
-  have h₂ : 0 < (1 - ρ * ρ).re :=
-    re_pos_of_norm_sub_one_lt_one (by simpa using norm_mul_lt_one _ _ hρ hρ.le)
-  have hq0 : q ^ 2 ≠ 0 := hq ▸ ne_zero_of_re_pos h₁
-  have hsq : 1 - (ρ * p / q) ^ 2 = (1 - ρ * ρ) / (1 - t * ρ) := by
-    rw [← hq, div_pow, eq_div_iff hq0, sub_mul, div_mul_cancel₀ _ hq0]
-    linear_combination hq - ρ * hp
-  exact one_sub_sq_mem_slitPlane_iff.1 (hsq ▸ div_mem_slitPlane_of_re_pos h₁ h₂)
 
 /-- `branchLog ρ p q` is holomorphic in `(p, q)` off the branch cuts. -/
 private theorem differentiableAt_branchLog {z : ℂ × ℂ} (hp : 0 ≤ z.1.re) (hq : 0 < z.2.re)
@@ -314,44 +299,6 @@ theorem isEquivalent_eval_jacobi_joukowski (α β : ℂ) {ρ : ℂ} (hρ0 : ρ �
     norm_num
   rw [smul_eq_mul, mul_assoc (_ ^ n), hn, hself, ← div_eq_mul_inv]
 
-/-- Principal powers of `2 √z / s` for `s` with argument in `(-π/2, π/2]`. -/
-private theorem two_mul_sqrt_div_cpow (z : ℂ) {s : ℂ} (hs : arg s ∈ Ioc (-(π / 2)) (π / 2))
-    (e : ℂ) : (2 * sqrt z / s) ^ e = 2 ^ e * z ^ (e / 2) * s ^ (-e) := by
-  have hsπ : arg s ≠ π := by linarith [hs.2, Real.pi_pos]
-  have harg : arg (sqrt z) = arg z / 2 := by rw [← log_im, log_sqrt, div_ofNat_im, log_im]
-  have hmem : arg (2 * sqrt z) + arg s⁻¹ ∈ Ioc (-π) π := by
-    rw [arg_ofNat_mul, harg, arg_inv, ite_eq_right hsπ]
-    constructor <;> linarith [neg_pi_lt_arg z, arg_le_pi z, hs.1, hs.2]
-  rw [div_eq_mul_inv, Complex.mul_cpow hmem, ofNat_mul_cpow, sqrt_cpow,
-    Complex.inv_cpow s e hsπ, cpow_neg]
-
-/-- With `a = √(x + 1)`, `b = √(x - 1)` and `ρ = (x + b a)⁻¹`, the numbers `1 - ρ` and `1 + ρ` are
-`2 b / (a + b)` and `2 a / (a + b)`, and `√(ρ⁻¹) = (a + b) / √2`. -/
-private theorem one_sub_inv_joukowski (x : ℂ) :
-    1 - (x + sqrt (x - 1) * sqrt (x + 1))⁻¹ =
-        2 * sqrt (x - 1) / (sqrt (x + 1) + sqrt (x - 1)) ∧
-      1 + (x + sqrt (x - 1) * sqrt (x + 1))⁻¹ =
-        2 * sqrt (x + 1) / (sqrt (x + 1) + sqrt (x - 1)) ∧
-      sqrt (x + sqrt (x - 1) * sqrt (x + 1)) = (sqrt (x + 1) + sqrt (x - 1)) / √2 := by
-  have ha2 := sq_sqrt (x + 1)
-  have hb2 := sq_sqrt (x - 1)
-  have hs := arg_sqrt_add_sqrt_mem_Ioc (x + 1) (x - 1)
-  set a := sqrt (x + 1)
-  set b := sqrt (x - 1)
-  have hw : x + b * a = (a + b) ^ 2 / 2 := by linear_combination -(ha2 + hb2) / 2
-  have h2 : (a + b) * (a - b) = 2 := by linear_combination ha2 - hb2
-  have hs0 : a + b ≠ 0 := left_ne_zero_of_mul (h2 ▸ two_ne_zero)
-  have hinv : (x + b * a)⁻¹ = (a - b) / (a + b) := by
-    rw [hw, inv_div, div_eq_div_iff (pow_ne_zero 2 hs0) hs0]
-    linear_combination -(a + b) * h2
-  refine ⟨?_, ?_, ?_⟩
-  · rw [hinv, one_sub_div hs0]
-    ring
-  · rw [hinv, one_add_div hs0]
-    ring
-  · have h : sqrt ((a + b) ^ 2) = a + b := pow_cpow_ofNat_inv hs.1 hs.2
-    rw [hw, ← ofReal_ofNat, sqrt_div_ofReal _ zero_le_two, h]
-
 /-- The leading term of `isEquivalent_eval_jacobi_joukowski` at `ρ = w⁻¹`, where
 `w = x + √(x - 1) √(x + 1)`, in terms of `x`. -/
 private theorem leadingTerm_eq (α β x : ℂ) (n : ℕ) :
@@ -364,11 +311,13 @@ private theorem leadingTerm_eq (α β x : ℂ) (n : ℕ) :
           (x + sqrt (x - 1) * sqrt (x + 1)) ^ ((n : ℂ) + 1 / 2) / (√(2 * π * n) : ℂ) := by
   have hw1 := one_le_norm_add_sqrt_mul_sqrt x
   have hs := arg_sqrt_add_sqrt_mem_Ioc (x + 1) (x - 1)
-  obtain ⟨h₁, h₂, h₃⟩ := one_sub_inv_joukowski x
+  have h₁ := one_sub_inv_joukowski x
+  have h₂ := one_add_inv_joukowski x
+  have h₃ := sqrt_joukowski x
   have ha := two_mul_sqrt_div_cpow (x + 1) hs
   have hb := two_mul_sqrt_div_cpow (x - 1) hs
   have hw : x + sqrt (x - 1) * sqrt (x + 1) ≠ 0 := norm_pos_iff.1 (one_pos.trans_le hw1)
-  have hs0 : sqrt (x + 1) + sqrt (x - 1) ≠ 0 := fun h ↦ hw (sqrt_eq_zero_iff.1 (by simp [h₃, h]))
+  have hs0 := sqrt_add_one_add_sqrt_sub_one_ne_zero x
   set w := x + sqrt (x - 1) * sqrt (x + 1)
   set s := sqrt (x + 1) + sqrt (x - 1)
   have hρ : ‖w⁻¹‖ ≤ 1 := norm_inv w ▸ inv_le_one_of_one_le₀ hw1
@@ -383,8 +332,10 @@ private theorem leadingTerm_eq (α β x : ℂ) (n : ℕ) :
         (by simpa using re_one_sub_pos ((norm_neg _).trans_le hρ) h')
     have h2 := Complex.cpow_half_mul_self 2
     have hs2 := Complex.cpow_neg_half_mul_self s
-    rw [hmul, ← cpow_one_half_eq_sqrt, ← cpow_one_half_eq_sqrt, h₁, h₂, ha, hb,
-      show (1 / 2 / 2 : ℂ) = 1 / 4 by norm_num]
+    rw [hmul]
+    simp only [← cpow_one_half_eq_sqrt]
+    rw [h₁, h₂]
+    simp only [ha, hb, show (1 / 2 / 2 : ℂ) = 1 / 4 by norm_num]
     linear_combination (x - 1) ^ (1 / 4 : ℂ) * (x + 1) ^ (1 / 4 : ℂ) *
       ((s ^ (-(1 / 2) : ℂ)) ^ 2 * h2 + 2 * hs2)
   have hpow : w ^ ((n : ℂ) + 1 / 2) = w ^ n * (s / √2) := by
@@ -394,9 +345,10 @@ private theorem leadingTerm_eq (α β x : ℂ) (n : ℕ) :
       add_neg_cancel, cpow_zero]
   have hR := inv_ofReal_sqrt_mul_self (zero_le_two (α := ℝ))
   rw [ofReal_ofNat] at hR
-  rw [hroot, div_div_eq_mul_div, hpow, h₁, h₂, ha, hb, neg_neg, neg_neg, cpow_add _ _ hs0,
-    neg_div 4 1, cpow_neg (x - 1), cpow_neg (x + 1), mul_assoc 2 π, Real.sqrt_mul zero_le_two,
-    ofReal_mul]
+  rw [hroot, hpow, h₁, h₂]
+  simp only [ha, hb, neg_neg, cpow_add _ _ hs0]
+  rw [neg_div 4 1, cpow_neg (x - 1), cpow_neg (x + 1)]
+  rw [div_div_eq_mul_div, mul_assoc 2 π, Real.sqrt_mul zero_le_two, ofReal_mul]
   linear_combination w ^ n * (√(π * n) : ℂ)⁻¹ * (x - 1) ^ (-α / 2) * (x + 1) ^ (-β / 2) *
     s ^ α * s ^ β * ((x - 1) ^ (1 / 4 : ℂ))⁻¹ * ((x + 1) ^ (1 / 4 : ℂ))⁻¹ * s * (h2 / 2 - hR)
 
@@ -418,8 +370,7 @@ theorem tendsto_jacobi_div_darboux (α β : ℂ) {x : ℂ} (hx : x ∉ ((↑) : 
     (one_le_norm_add_sqrt_mul_sqrt x).lt_of_ne fun h ↦
       hx (norm_add_sqrt_mul_sqrt_eq_one_iff.1 h.symm)
   have hw : x + sqrt (x - 1) * sqrt (x + 1) ≠ 0 := norm_pos_iff.1 (one_pos.trans hw1)
-  have hs : sqrt (x + 1) + sqrt (x - 1) ≠ 0 := fun h ↦
-    hw (sqrt_eq_zero_iff.1 (by simp [(one_sub_inv_joukowski x).2.2, h]))
+  have hs := sqrt_add_one_add_sqrt_sub_one_ne_zero x
   have h₁ : x - 1 ≠ 0 := fun h ↦ hx ⟨1, by simp, by simp [sub_eq_zero.1 h]⟩
   have h₂ : x + 1 ≠ 0 := fun h ↦ hx ⟨-1, by simp, by simp [eq_neg_of_add_eq_zero_left h]⟩
   have h := isEquivalent_eval_jacobi_joukowski α β (inv_ne_zero hw)

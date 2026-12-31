@@ -15,6 +15,7 @@ import TauCeti.Algebra.Field.LinearFractional
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.Normed.Module.Connected
+import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Basic.Complex.PartialFractions
 import TauCeti.LinearAlgebra.Complex.Finrank
 
@@ -1040,6 +1041,22 @@ theorem one_sub_sq_mem_slitPlane_iff {z : ℂ} :
   simp only [mem_slitPlane_iff, sub_re, add_re, one_re, sub_im, add_im, one_im, zero_sub, zero_add,
     neg_ne_zero, sub_pos, ← neg_lt_iff_pos_add']
   tauto
+
+open TauCeti in
+/-- Neither factor `1 ± ρ p / q` meets the branch cut: their product `1 - (ρ p / q)²` is a quotient
+of two numbers with positive real part. -/
+theorem one_sub_and_one_add_mul_div_mem_slitPlane {ρ t p q : ℂ}
+    (hρ : ‖ρ‖ < 1) (ht : ‖t * ρ‖ < 1)
+    (hp : ρ * p ^ 2 = ρ - t) (hq : q ^ 2 = 1 - t * ρ) :
+    1 - ρ * p / q ∈ slitPlane ∧ 1 + ρ * p / q ∈ slitPlane := by
+  have h₁ : 0 < (1 - t * ρ).re := re_pos_of_norm_sub_one_lt_one (by simpa using ht)
+  have h₂ : 0 < (1 - ρ * ρ).re :=
+    re_pos_of_norm_sub_one_lt_one (by simpa using norm_mul_lt_one _ _ hρ hρ.le)
+  have hq0 : q ^ 2 ≠ 0 := hq ▸ ne_zero_of_re_pos h₁
+  have hsq : 1 - (ρ * p / q) ^ 2 = (1 - ρ * ρ) / (1 - t * ρ) := by
+    rw [← hq, div_pow, eq_div_iff hq0, sub_mul, div_mul_cancel₀ _ hq0]
+    linear_combination hq - ρ * hp
+  exact one_sub_sq_mem_slitPlane_iff.1 (hsq ▸ div_mem_slitPlane_of_re_pos h₁ h₂)
 
 /-- The Möbius map `z ↦ (1 + z) / (1 - z)` takes a value in the slit plane exactly on the doubly
 cut plane `ℂ \ ((-∞, -1] ∪ [1, ∞))`. -/
