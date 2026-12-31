@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.Basic
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.MeasureTheory.Measure.Real
 import Mathlib.Algebra.Order.Field.GeomSum
+import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
+import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 
 /-!
 # Elementary tail bounds
@@ -21,6 +24,8 @@ import Mathlib.Algebra.Order.Field.GeomSum
   measure at most `C ρ ^ k / (1 - ρ)`.
 * `TauCeti.ofReal_mul_measure_inter_le_norm_le`: comparison of the weighted measures of two
   superlevel sets of a norm at comparable thresholds.
+* `AEMeasurable.measure_lt_le_of_measure_le_le`: under probability measures, comparing
+  sublevel probabilities gives the reverse comparison of strict upper tails.
 -/
 
 public section
@@ -86,3 +91,17 @@ theorem ofReal_mul_measure_inter_le_norm_le {F : Type*} [SeminormedAddCommGroup 
 
 end TauCeti
 
+/-- If `g ≤ t` is at most as likely as `f ≤ t`, then `t < f` is at most as likely as `t < g`.
+The two real random variables may live on different probability spaces. Only `f` needs
+to be almost everywhere measurable. -/
+theorem AEMeasurable.measure_lt_le_of_measure_le_le {α β : Type*}
+    [MeasurableSpace α] [MeasurableSpace β] {μ : Measure α} {ν : Measure β}
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {f : α → ℝ} {g : β → ℝ}
+    (hf : AEMeasurable f μ) {t : ℝ} (h : ν {x | g x ≤ t} ≤ μ {x | f x ≤ t}) :
+    μ {x | t < f x} ≤ ν {x | t < g x} := by
+  have hm : NullMeasurableSet {x | f x ≤ t} μ :=
+    hf.nullMeasurableSet_preimage measurableSet_Iic
+  have hle := (tsub_le_tsub_left h 1).trans (by
+    simpa only [compl_compl] using Measure.one_sub_measure_compl_le ν {x | g x ≤ t}ᶜ)
+  rw [← prob_compl_eq_one_sub₀ hm] at hle
+  simpa only [Set.compl_ofPred, not_le] using hle
