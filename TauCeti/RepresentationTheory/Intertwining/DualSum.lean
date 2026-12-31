@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.Charpoly
 public import TauCeti.RepresentationTheory.Intertwining.Cancellation
 public import TauCeti.RepresentationTheory.Intertwining.KrullSchmidt
-import TauCeti.LinearAlgebra.Determinant.Basic
 
 /-!
 # A representation plus its dual, up to Krull–Schmidt
@@ -170,12 +169,8 @@ theorem nonempty_equiv_dual_of_finrank_le_one {B : Type*} [AddCommGroup B] [Modu
     [FiniteDimensional k B] {β : Representation k G B} (hB : finrank k B ≤ 1)
     (hβ : β.detChar ^ 2 = 1) : Nonempty (β.Equiv β.dual) := by
   -- Every element acts by the scalar `det β(g)`.
-  have hscalar (g : G) : β g = (β.detChar g : k) • LinearMap.id := by
-    rcases Nat.le_one_iff_eq_zero_or_eq_one.1 hB with hB | hB
-    · have : Subsingleton B := Module.finrank_zero_iff.1 hB
-      exact LinearMap.ext fun _ => Subsingleton.elim _ _
-    · exact LinearMap.ext fun v => by
-        simpa using LinearMap.apply_eq_det_smul_of_finrank_eq_one hB (β g) v
+  have hscalar (g : G) : β g = (β.detChar g : k) • LinearMap.id :=
+    LinearMap.ext fun v => by simpa using β.apply_eq_detChar_smul_of_finrank_le_one hB g v
   have hinv (g : G) : (β.detChar g⁻¹ : k) = β.detChar g := by
     have h2 : β.detChar g * β.detChar g = 1 := by simpa [sq] using congr($hβ g)
     rw [map_inv, inv_eq_of_mul_eq_one_right h2]

@@ -128,8 +128,7 @@ theorem normUnitPartCharacter_self :
         (((padicIntUnitsInclusion p).comp (padicUnitPart p) : ℚ_[p]ˣ →ₜ* ℚ_[p]ˣ) :
           ℚ_[p]ˣ →* ℚ_[p]ˣ) := by
   refine MonoidHom.ext fun x ↦ ?_
-  have hx : Algebra.normUnits ℚ_[p] x = x := Units.ext (by simp [Algebra.norm_self])
-  simp [normUnitPartCharacter, hx]
+  simp [normUnitPartCharacter]
 
 variable (p E) in
 /-- Over `ℚ_p`, `ε(p) = 1`. -/

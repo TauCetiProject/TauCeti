@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.CrossedProduct.Cyclic.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.CentralSimple.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Invariant
+public import TauCeti.NumberTheory.LocalField.Unramified.Existence
+import TauCeti.Algebra.AddCircle
 
 /-!
 # The local invariant of an unramified cyclic algebra
@@ -22,6 +24,8 @@ invariant on explicit algebras.
 
 * `TauCeti.ClassFieldTheory.invMap_brauerGroupEquivBr_crossedProductClass_cyclic_frobeniusAlgEquiv`:
   the invariant of the cyclic algebra of `b` at arithmetic Frobenius is `v(b)/[F:K]`.
+* `invMap_brauerGroupEquivBr_crossedProductClass_cyclic_unramifiedExtension`: for the unramified
+  extension of degree `f` inside a separably closed field the invariant is `v(b)/f`.
 
 ## References
 
@@ -53,5 +57,30 @@ theorem invMap_brauerGroupEquivBr_crossedProductClass_cyclic_frobeniusAlgEquiv (
   rw [brauerGroupEquivBr_crossedProductClass K F IsSepClosed.lift, invMap_relBrInfl_unramified,
     TwoCocycle.cohomologyClass_cyclic, ← unramifiedClass_eq_cyclicClass,
     unramifiedInv_unramifiedClass]
+
+/-- **The invariant of the cyclic algebra of the unramified extension of degree `f`.** Let `K_f` be
+the unramified extension of `K` of degree `f` in a separably closed extension `Ω` of `K`, and
+`b ∈ Kˣ`. The local invariant of the cyclic algebra of `b` at the arithmetic Frobenius of `K_f` is
+`v(b)/f`. No structure of local field on `K_f` is chosen. For `f = 0` the field `K_f` is `K`, and
+both sides are zero. -/
+@[simp]
+theorem invMap_brauerGroupEquivBr_crossedProductClass_cyclic_unramifiedExtension (Ω : Type)
+    [Field Ω] [Algebra K Ω] [IsSepClosed Ω] (f : ℕ) (b : Kˣ) :
+    invMap K (brauerGroupEquivBr K (Additive.ofMul (BrauerGroup.crossedProductClass
+        (TwoCocycle.cyclic (mem_zpowers_unramifiedExtensionFrobenius K Ω f) b)))) =
+      (((normalizedValuation K b).toAdd / f : ℚ) : AddCircle (1 : ℚ)) := by
+  let F := unramifiedExtension K Ω f
+  let := finiteIntermediateFieldValuativeRel K Ω F
+  let := finiteIntermediateFieldTopology K Ω F
+  have := finiteIntermediateField_isNonarchimedeanLocalField K Ω F
+  have := finiteIntermediateField_valuativeExtension K Ω F
+  have : IsUnramified K F := isUnramified_unramifiedExtension
+  have h := invMap_brauerGroupEquivBr_crossedProductClass_cyclic_frobeniusAlgEquiv K F b
+  simp only [unramifiedExtensionFrobenius_eq_frobeniusAlgEquiv, h]
+  rcases eq_or_ne f 0 with rfl | hf
+  · have h1 : Module.finrank K F = 1 :=
+      IntermediateField.finrank_eq_one_iff.2 (unramifiedExtension_zero K Ω)
+    simp [h1]
+  · rw [finrank_unramifiedExtension hf]
 
 end TauCeti.ClassFieldTheory
