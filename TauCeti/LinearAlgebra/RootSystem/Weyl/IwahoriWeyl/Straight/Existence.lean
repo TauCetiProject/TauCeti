@@ -176,8 +176,9 @@ theorem exists_isStraight_inclusion_affineWeylGroup_mul_and_dominantNewtonPoint_
     (Equiv.baseChangeHom P.flip ℚ (Equiv.autFlip P δ))).toAffineMap
   have hFδ (i y) : (P.baseChange ℚ).root' i (F y) =
       (P.baseChange ℚ).root' (δ.indexEquiv.symm i) y := by
-    rw [← Equiv.root'_baseChange_baseChangeHom_autFlip_smul]
-    simp [F]
+    simp only [F, LinearMap.coe_toAffineMap, DistribSMul.toLinearMap_apply]
+    rw [← Equiv.dualBaseChange_aut, ← Equiv.weightHom_apply_eq_smul, Equiv.weightHom_apply,
+      Equiv.weightEquiv_dualBaseChange, Equiv.root'_baseChange_coweightEquiv_symm_apply]
   obtain ⟨a, ha⟩ := (b.baseChange ℚ).exists_forall_isPos_root'_mem_Ioo
   replace ha i (hi : b.IsPos i) := ha i ((b.isPos_baseChange_iff ℚ i).mpr hi)
   -- Move a point `p` with `w F p = p + ν` into the closure of the alcove of `a`.
