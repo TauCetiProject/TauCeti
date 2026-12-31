@@ -39,6 +39,7 @@ theorem isWeakHomotopyEquivalence_fst_filteredSpaceStepMap {a b : ℤ} (hab : a 
     (h : (⟨(hg b).restrict, g.hom.continuous.restrict (hg b)⟩ :
       C(X b, X' b)).IsWeakHomotopyEquivalence) :
     (TopPair.Hom.fst (filteredSpaceStepMap hX hX' g hg hab)).hom.IsWeakHomotopyEquivalence :=
+  -- The ambient component of the inclusion pair map is the restriction of `g` to `X b`.
   (congrArg ContinuousMap.IsWeakHomotopyEquivalence (ContinuousMap.ext fun x ↦
     Subtype.ext (filteredSpaceStepMap_fst_apply _ hX' _ hg hab x))).mpr h
 
@@ -48,6 +49,7 @@ theorem isWeakHomotopyEquivalence_snd_filteredSpaceStepMap {a b : ℤ} (hab : a 
     (h : (⟨(hg a).restrict, g.hom.continuous.restrict (hg a)⟩ :
       C(X a, X' a)).IsWeakHomotopyEquivalence) :
     (TopPair.Hom.snd (filteredSpaceStepMap hX hX' g hg hab)).hom.IsWeakHomotopyEquivalence :=
+  -- The subspace component of the inclusion pair map is the restriction of `g` to `X a`.
   (congrArg ContinuousMap.IsWeakHomotopyEquivalence (ContinuousMap.ext fun x ↦
     Subtype.ext (filteredSpaceStepMap_snd_apply _ hX' _ hg hab x))).mpr h
 

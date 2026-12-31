@@ -198,6 +198,7 @@ theorem isWeakHomotopyEquivalence_map (A : FilteredCWApproximation X) (hX : Mono
     (φ := A.map)
     (TopCat.isCoherentCompactApprox_of_isEmbedding (fun _ ↦ .subtypeVal) fun K hK ↦ ?_)
     (TopCat.isCoherentCompactApprox_of_isEmbedding (fun _ ↦ .subtypeVal) fun K hKc ↦ ?_)
+    -- Both composites take a stage point to `A.map x` since the cocone legs are inclusions.
     A.isWeakHomotopyEquivalence_restrict (fun _ ↦ rfl)
   · exact (A.exists_subset_stage hK).imp fun _ h x hx ↦ ⟨⟨x, h hx⟩, rfl⟩
   · exact (hXK K hKc).imp fun _ h x hx ↦ ⟨⟨x, h hx⟩, rfl⟩
@@ -232,6 +233,7 @@ theorem nonempty_filteredCWApproximation {Y : TopCat.{u}} {X : ℤ → Set Y} (h
       (congrArg φ (ι_app_cwComplexOfIsColimitSubcomplexHomeomorph hF hι hc k x).symm).trans
         (hφ k _)
     refine ⟨fun x hx ↦ (he ⟨x, hx⟩).symm ▸ (α.app k _).property, ?_⟩
+    -- The restriction is `(α.app k).hom.comp e`, and `e.toHomotopyEquiv` acts by `e`.
     exact (congrArg ContinuousMap.IsWeakHomotopyEquivalence (ContinuousMap.ext fun x ↦
       Subtype.ext (he x))).mpr ((hα k).comp e.toHomotopyEquiv.isWeakHomotopyEquivalence)
   have hq (q : ℤ) : X q = X (a + (q - a).toNat) := by

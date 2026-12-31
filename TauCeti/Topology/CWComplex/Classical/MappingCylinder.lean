@@ -173,6 +173,7 @@ private theorem desc_endsMap {Z : Type u} [TopologicalSpace Z]
   obtain ⟨⟨_ | _⟩, x⟩ := e
   · have h : glue g ⟨(x, 0), by simp⟩ = ⟨⟨false⟩, x⟩ := by simp [glue, leftEnd, inEnd]
     rw [← h, ← cylMap_eq_endsMap_glue, desc_cylMap, huv]
+  -- On the true summand, `endsMap` reduces to `mkBase` by the definition of `End`.
   · exact lift_mkBase _ _
 
 variable [T2Space X] [CWComplex (univ : Set X)]
@@ -227,6 +228,7 @@ private theorem glue_mem_skeletonLT (n : ℕ) (c : cell ((univ : Set X) ×ˢ (un
       exact hp.elim (fun h ↦ cellFrontier_subset_closedCell _ _ h.1) fun h ↦ h.1
     rw [glue_apply]
     split_ifs
+    -- The two endpoint inclusions are sigma constructors at false and true, respectively.
     · exact CWComplex.sigmaMk_mem_skeletonLT (X := End X Y) ⟨false⟩ hx
     · exact CWComplex.sigmaMk_mem_skeletonLT (X := End X Y) ⟨true⟩ (hg _ hx)
 
@@ -256,6 +258,7 @@ theorem coe_map_inclCell (n : ℕ) (c : cell (univ : Set X) n) :
   funext x
   refine ((isPushout g).cwComplexOfMapsToSkeletonLT_map_inl (glue_mem_skeletonLT hg) n _ x).trans ?_
   rw [CWComplex.coe_map_sigmaUniv]
+  -- `TopCat.ofHom` evaluates the underlying map, and the false summand is `leftEnd`.
   exact endsMap_leftEnd g _
 
 /-- The cell of the mapping cylinder given by a cell of the target. -/
@@ -274,6 +277,7 @@ theorem coe_map_mkBaseCell (n : ℕ) (c : cell (univ : Set Y) n) :
   funext x
   refine ((isPushout g).cwComplexOfMapsToSkeletonLT_map_inl (glue_mem_skeletonLT hg) n _ x).trans ?_
   rw [CWComplex.coe_map_sigmaUniv]
+  -- `TopCat.ofHom` evaluates the underlying map, and the true summand is `rightEnd`.
   exact endsMap_rightEnd g _
 
 /-- The cells of the two ends are those of the source and those of the target. -/
