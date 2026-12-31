@@ -54,8 +54,8 @@ In the namespace `Representation`:
 * `IsQuasiCuspidal.coinvariantsKer_unitriangularSubgroup_eq_top`: for a quasi-cuspidal
   representation, the coinvariants of the block unitriangular matrices are zero, for any ranking of
   the indices with at least two values.
-* `IsQuasiCuspidal.exists_isCompact_forall_apply_mem_coinvariantsKer_generalLinear`: the same for
-  quasi-cuspidal representations.
+* `IsQuasiCuspidal.exists_isCompact_forall_apply_mem_coinvariantsKer_generalLinear`: the statement
+  on the vectors `ρ(g) v` for a quasi-cuspidal representation.
 * `IsQuasiCuspidal.isCompact_closure_image_support_smoothAverage_generalLinear`: the statement on
   the averages `e_K (ρ(g) v)`.
 * `IsQuasiCuspidal.hasCompactMatrixCoefficientsModCenter_generalLinear`: quasi-cuspidal

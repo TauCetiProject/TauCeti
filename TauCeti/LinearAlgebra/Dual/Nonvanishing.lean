@@ -28,7 +28,8 @@ statement modulo the centre.
 
 ## References
 
-The proof generalizes the Tau Ceti arguments for the averaged orbits of compact representations,
+The proof generalizes the original Tau Ceti arguments for the averaged orbits of compact
+representations, which now use this file:
 `Representation.HasCompactMatrixCoefficients.finiteDimensional_span_smoothAverage` (a linear form
 equal to `1` on a maximal independent set) and
 `Representation.HasCompactMatrixCoefficients.hasCompactSupport_smoothAverage` (the finitely many

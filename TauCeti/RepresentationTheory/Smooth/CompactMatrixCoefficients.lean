@@ -12,8 +12,7 @@ public import TauCeti.RepresentationTheory.Smooth.Dual.Basic
 import TauCeti.LinearAlgebra.Dual.Nonvanishing
 import TauCeti.RepresentationTheory.FinitelyGenerated
 import TauCeti.RepresentationTheory.Smooth.Dual.Biduality
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
-import TauCeti.Topology.Algebra.Group.Quotient.Compact
+import TauCeti.Topology.Algebra.Group.OpenStabilizer
 import TauCeti.Topology.LocallyConstant.Compact
 
 /-!
@@ -53,7 +52,9 @@ admissible if such subgroups `K` form a neighbourhood basis of `1`.
 ## Main results
 
 * `Representation.isOpen_stabilizer_support_matrixCoefficient`: the support of the matrix
-  coefficient of a smooth linear form is stable under left translation by an open subgroup.
+  coefficient of a smooth linear form is stable under left translation by an open subgroup. So it
+  is closed (`Representation.tsupport_matrixCoefficient_eq_support`), and so is its image modulo the
+  centre (`Representation.isClosed_image_mk_support_matrixCoefficient`).
 * `Representation.hasCompactMatrixCoefficients_iff_hasCompactSupport_smoothAverage`: the
   description by the functions `g ↦ e_K (ρ(g) v)`.
 * `Representation.HasCompactMatrixCoefficients.finite_range_coinvariantsMk` and
@@ -185,24 +186,39 @@ variable {A G V : Type*} [CommSemiring A] [Group G] [TopologicalSpace G]
 
 variable {ρ} in
 /-- The left translation stabilizer of the support of a matrix coefficient is open if the linear
-form is smooth: it contains the stabilizer of the linear form. -/
+form is smooth. -/
 theorem isOpen_stabilizer_support_matrixCoefficient {l : Dual A V} (hl : l ∈ ρ.dual.smoothVectors)
     (v : V) : IsOpen (MulAction.stabilizer G (support (ρ.matrixCoefficient l v)) : Set G) := by
+  -- The stabilizer of the support contains that of `l`.
   refine Subgroup.isOpen_mono (H₁ := ρ.dual.stabilizer l) (fun k hk ↦ ?_)
     (mem_smoothVectors_iff.1 hl)
   refine MulAction.mem_stabilizer_set.2 fun g ↦ ?_
   simp_rw [mem_support, smul_eq_mul, matrixCoefficient_apply, map_mul, mul_apply_eq_comp,
     mem_stabilizer_dual_iff.1 hk]
 
+variable {ρ} in
+/-- The support of a matrix coefficient is closed if the linear form is smooth. -/
+theorem tsupport_matrixCoefficient_eq_support {l : Dual A V} (hl : l ∈ ρ.dual.smoothVectors)
+    (v : V) : tsupport (ρ.matrixCoefficient l v) = support (ρ.matrixCoefficient l v) :=
+  (IsClopen.of_isOpen_stabilizer
+    (isOpen_stabilizer_support_matrixCoefficient hl v)).isClosed.closure_eq
+
+variable {ρ} in
+/-- The image of the support of a matrix coefficient in the quotient by a normal subgroup, for
+instance by the centre, is closed if the linear form is smooth. -/
+theorem isClosed_image_mk_support_matrixCoefficient {l : Dual A V} (hl : l ∈ ρ.dual.smoothVectors)
+    (v : V) (N : Subgroup G) [N.Normal] :
+    IsClosed ((QuotientGroup.mk : G → G ⧸ N) '' support (ρ.matrixCoefficient l v)) :=
+  (IsClopen.of_isOpen_stabilizer (QuotientGroup.isOpen_stabilizer_image_mk
+    (isOpen_stabilizer_support_matrixCoefficient hl v))).isClosed
+
 /-- A compact representation is compact modulo the centre. -/
 instance HasCompactMatrixCoefficients.hasCompactMatrixCoefficientsModCenter
     [HasCompactMatrixCoefficients ρ] : HasCompactMatrixCoefficientsModCenter ρ :=
   ⟨fun hl v ↦ by
-    have h := isOpen_stabilizer_support_matrixCoefficient hl v
     have hc := HasCompactMatrixCoefficients.hasCompactSupport_matrixCoefficient hl v
-    rw [HasCompactSupport, tsupport, (IsClopen.of_isOpen_stabilizer h).isClosed.closure_eq] at hc
-    rw [(IsClopen.of_isOpen_stabilizer
-      (QuotientGroup.isOpen_stabilizer_image_mk h)).isClosed.closure_eq]
+    rw [HasCompactSupport, tsupport_matrixCoefficient_eq_support hl] at hc
+    rw [(isClosed_image_mk_support_matrixCoefficient hl v _).closure_eq]
     exact hc.image QuotientGroup.continuous_mk⟩
 
 end ModCenter
@@ -461,13 +477,10 @@ theorem HasCompactMatrixCoefficients.smoothDual [HasCompactMatrixCoefficients ρ
         (support (ρ.matrixCoefficient (f : Dual k V) v))⁻¹ := by
       ext g
       simp
-    -- Both supports are closed, as they are stable under left translation by open subgroups.
-    have h := isOpen_stabilizer_support_matrixCoefficient f.property v
     have hc := hasCompactSupport_matrixCoefficient f.property v
-    rw [HasCompactSupport, tsupport, (IsClopen.of_isOpen_stabilizer h).isClosed.closure_eq] at hc
-    rw [HasCompactSupport, tsupport, (IsClopen.of_isOpen_stabilizer
-      (isOpen_stabilizer_support_matrixCoefficient hb f)).isClosed.closure_eq, he]
-    exact hc.inv_of_isOpen_stabilizer h
+    rw [HasCompactSupport, tsupport_matrixCoefficient_eq_support f.property] at hc
+    rw [HasCompactSupport, tsupport_matrixCoefficient_eq_support hb, he]
+    exact hc.inv_of_isOpen_stabilizer (isOpen_stabilizer_support_matrixCoefficient f.property v)
 
 end Field
 

@@ -33,9 +33,10 @@ These matrices form the unipotent radical of a standard parabolic subgroup.
 
 ## References
 
-The proof of `TauCeti.tendsto_diagonal_mul_mul_inv_of_mem_unitriangularSubgroup` generalizes the Tau
-Ceti argument for `TauCeti.tendsto_diagonal_pow_mul_mul_inv_of_mem_upperUnitriangularGroup`, the
-case of upper unitriangular matrices and the powers of one diagonal matrix.
+The proof of `TauCeti.tendsto_diagonal_mul_mul_inv_of_mem_unitriangularSubgroup` generalizes the
+original Tau Ceti argument for
+`TauCeti.tendsto_diagonal_pow_mul_mul_inv_of_mem_upperUnitriangularGroup`, the case of upper
+unitriangular matrices and the powers of one diagonal matrix, which is now deduced from it.
 -/
 
 public section

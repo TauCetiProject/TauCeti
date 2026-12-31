@@ -21,11 +21,6 @@ when the coset space is Hausdorff. Conversely, if `C` is compact, every subset o
 relatively compact image in `G ⧸ H` (`IsCompact.closure_image_mk_of_subset_mul`), if this space is
 preregular, for instance if `G` is a topological group. These results have additive versions.
 
-If the left translation stabilizer of a subset of `G` is open, then so is that of its image in the
-quotient by a normal subgroup (`QuotientGroup.isOpen_stabilizer_image_mk`). So the image is clopen
-(`IsClopen.of_isOpen_stabilizer`), and if it is compact, then so is its inverse
-(`IsCompact.inv_of_isOpen_stabilizer`), without continuity of the inversion.
-
 For subgroups `M ≤ H` with `H ⧸ M` compact, the projection `G ⧸ M → G ⧸ H` is proper
 (`Subgroup.isProperMap_quotientMapOfLE`). So if `H` is compact modulo `H ⊓ N`, the preimage in `G`
 of a compact subset of `G ⧸ H` has compact image in `G ⧸ N`
@@ -88,19 +83,6 @@ theorem _root_.IsCompact.closure_image_mk_of_subset_mul {G : Type*} [Group G] [T
     (hS : S ⊆ C * (H : Set G)) : IsCompact (closure ((mk : G → G ⧸ H) '' S)) := by
   refine (hC.image continuous_mk).closure_of_subset (image_subset_iff.2 ?_)
   rwa [preimage_image_mk_eq_mul]
-
-/-- If the left translation stabilizer of a subset of `G` is open, then so is that of its image in
-the quotient by a normal subgroup. -/
-@[to_additive isOpen_addStabilizer_image_mk /-- If the left translation stabilizer of a subset of
-`G` is open, then so is that of its image in the quotient by a normal additive subgroup. -/]
-theorem isOpen_stabilizer_image_mk {G : Type*} [Group G] [TopologicalSpace G]
-    [SeparatelyContinuousMul G] {N : Subgroup G} [N.Normal] {S : Set G}
-    (h : IsOpen (MulAction.stabilizer G S : Set G)) :
-    IsOpen (MulAction.stabilizer (G ⧸ N) ((mk : G → G ⧸ N) '' S) : Set (G ⧸ N)) := by
-  refine Subgroup.isOpen_mono (H₁ := (MulAction.stabilizer G S).map (mk' N)) ?_ (isOpenMap_coe _ h)
-  rintro _ ⟨g, hg, rfl⟩
-  rw [MulAction.mem_stabilizer_iff, ← coe_mk', ← image_smul_distrib,
-    MulAction.mem_stabilizer_iff.1 hg]
 
 /-- In a compact group, the image of a closed subgroup in the quotient by a closed normal subgroup
 is closed, because the projection is a closed map. -/

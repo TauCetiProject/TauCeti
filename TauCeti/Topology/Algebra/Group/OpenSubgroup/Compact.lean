@@ -35,9 +35,6 @@ compact open subgroup.
 
 * `IsCompact.exists_openSubgroup_subset`: a compact open set containing the identity contains a
   compact open subgroup.
-* `IsClopen.of_isOpen_stabilizer`, `IsCompact.inv_of_isOpen_stabilizer`: a set whose left
-  translation stabilizer is open is clopen, and if it is compact, then so is its inverse. Only
-  separate continuity of the multiplication is assumed.
 * `TauCeti.IsTopologicalGroup.nonarchimedeanGroup_of_weaklyLocallyCompactSpace`: a
   zero-dimensional, weakly locally compact topological group is nonarchimedean. This covers
   Hausdorff, totally disconnected, locally compact groups, and in particular profinite groups.
@@ -96,48 +93,6 @@ theorem IsCompact.exists_openSubgroup_subset (hC : IsCompact C) (hCo : IsOpen C)
   exact ⟨H, hC.of_isClosed_subset H.isClosed hHC, hHC⟩
 
 end ExistsOpenSubgroup
-
-section OpenStabilizer
-
-variable [SeparatelyContinuousMul G] {S : Set G}
-
-/-- A set whose left translation stabilizer is open is clopen: it is a union of right cosets of that
-open subgroup, and so is its complement. -/
-@[to_additive IsClopen.of_isOpen_addStabilizer /-- A set whose translation stabilizer is open is
-clopen: it is a union of cosets of that open additive subgroup, and so is its complement. -/]
-theorem IsClopen.of_isOpen_stabilizer (h : IsOpen (MulAction.stabilizer G S : Set G)) :
-    IsClopen S := by
-  have hS : IsLocallyConstant (· ∈ S) :=
-    OpenSubgroup.isLocallyConstant_of_forall_mul_eq ⟨_, h⟩ fun _ hu g ↦
-      propext (MulAction.mem_stabilizer_set.1 hu g)
-  simpa using hS.isClopen_fiber True
-
-/-- A compact set whose left translation stabilizer is open has compact inverse. Inversion need not
-be continuous: the set is a finite union of right cosets `K x` of its stabilizer `K`, which is
-compact if there is such a coset, so the inverse is a finite union of compact sets `x⁻¹ K`. -/
-@[to_additive IsCompact.neg_of_isOpen_addStabilizer /-- A compact set whose left translation
-stabilizer is open has compact negation. Negation need not be continuous: the set is a finite union
-of right cosets `K + x` of its stabilizer `K`, which is compact if there is such a coset, so the
-negation is a finite union of compact sets `-x + K`. -/]
-theorem IsCompact.inv_of_isOpen_stabilizer (hS : IsCompact S)
-    (h : IsOpen (MulAction.stabilizer G S : Set G)) : IsCompact S⁻¹ := by
-  let K : OpenSubgroup G := ⟨_, h⟩
-  have hK (x) (hx : x ∈ S) : IsCompact (K : Set G) := by
-    refine (Homeomorph.mulRight x).isCompact_image.1 <| hS.of_isClosed_subset
-      ((Homeomorph.mulRight x).isClosed_image.2 K.isClosed) (image_subset_iff.2 fun k hk ↦ ?_)
-    exact (MulAction.mem_stabilizer_set.1 hk x).2 hx
-  obtain ⟨t, ht, hSt⟩ := hS.elim_nhds_subcover (fun x ↦ (· * x⁻¹) ⁻¹' (K : Set G)) fun x _ ↦
-    (K.isOpen.preimage (continuous_mul_const _)).mem_nhds (by simp)
-  convert t.isCompact_biUnion fun x hx ↦ (hK x (ht x hx)).smul x⁻¹ using 1
-  ext g
-  simp only [Set.mem_inv, mem_iUnion, mem_smul_set_iff_inv_smul_mem, inv_inv, exists_prop,
-    smul_eq_mul, SetLike.mem_coe]
-  refine ⟨fun hg ↦ ?_, fun ⟨x, hx, hxg⟩ ↦ ?_⟩
-  · obtain ⟨x, hx, hxg⟩ := mem_iUnion₂.1 (hSt hg)
-    exact ⟨x, hx, by simpa using K.inv_mem hxg⟩
-  · simpa using (MulAction.mem_stabilizer_set.1 (K.inv_mem hxg) x).2 (ht x hx)
-
-end OpenStabilizer
 
 /-- The compact open subgroups of a topological group are directed under reverse inclusion: the
 intersection of two of them is again one. -/

@@ -9,8 +9,7 @@ public import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients
 import TauCeti.LinearAlgebra.Dual.Nonvanishing
 import TauCeti.RepresentationTheory.Induction.Mackey.Topology
 import TauCeti.RepresentationTheory.Smooth.Dual.Biduality
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
-import TauCeti.Topology.Algebra.Group.Quotient.Compact
+import TauCeti.Topology.Algebra.Group.OpenStabilizer
 
 /-!
 # Representations that are compact modulo the centre, in terms of averages
@@ -83,9 +82,7 @@ theorem HasCompactMatrixCoefficientsModCenter.of_forall_apply_mem_coinvariantsKe
     obtain ⟨K, hK⟩ :=
       (ρ.mem_smoothVectors_dual_iff_exists_openSubgroup_coinvariantsKer_le).1 hl
     obtain ⟨C, hC, h⟩ := h K v
-    -- The image of the support is stable under left translation by an open subgroup, so closed.
-    have hcl := (IsClopen.of_isOpen_stabilizer (QuotientGroup.isOpen_stabilizer_image_mk
-      (N := Subgroup.center G) (isOpen_stabilizer_support_matrixCoefficient hl v))).isClosed
+    have hcl := isClosed_image_mk_support_matrixCoefficient hl v (Subgroup.center G)
     rw [hcl.closure_eq]
     refine (hC.image QuotientGroup.continuous_mk).of_isClosed_subset hcl (image_subset_iff.2 ?_)
     rw [QuotientGroup.preimage_image_mk_eq_mul]
@@ -136,14 +133,14 @@ private theorem isCompact_closure_image_support_smoothDual_iff
     congr 1
     ext g
     simp
-  -- Both images are stable under left translation by open subgroups, so they are closed, and if
-  -- they are compact, so are their inverses.
+  -- Both images are stable under left translation by open subgroups, so if one of them is compact,
+  -- then so is its inverse.
   have h := QuotientGroup.isOpen_stabilizer_image_mk (N := Subgroup.center G)
     (isOpen_stabilizer_support_matrixCoefficient f.property v)
   have h' := QuotientGroup.isOpen_stabilizer_image_mk (N := Subgroup.center G)
     (isOpen_stabilizer_support_matrixCoefficient (ρ.smoothDualEval v).property f)
-  rw [(IsClopen.of_isOpen_stabilizer h).isClosed.closure_eq,
-    (IsClopen.of_isOpen_stabilizer h').isClosed.closure_eq]
+  rw [(isClosed_image_mk_support_matrixCoefficient (ρ.smoothDualEval v).property f _).closure_eq,
+    (isClosed_image_mk_support_matrixCoefficient f.property v _).closure_eq]
   exact ⟨fun hc ↦ by simpa [he] using hc.inv_of_isOpen_stabilizer h',
     fun hc ↦ he ▸ hc.inv_of_isOpen_stabilizer h⟩
 
