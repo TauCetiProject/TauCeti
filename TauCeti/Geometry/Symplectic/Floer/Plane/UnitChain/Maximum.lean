@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Real.Pi.Bounds
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Plane.UnitChain.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Plane.UnitChain.Cohomology
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Differential
-import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Geometry.Symplectic.Complex.ImInner.QuadraticHamiltonian
 import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature
 
@@ -179,11 +179,6 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
 
 attribute [local instance] InnerProductSpace.complexToReal
 
-/-- A slope `a` with `-π < a < 0` is not a multiple of `π`. -/
-private theorem ne_intCast_mul_pi_of_mem_Ioo (ha : a ∈ Ioo (-Real.pi) 0) (k : ℤ) :
-    a ≠ k * Real.pi :=
-  mul_comm Real.pi (k : ℝ) ▸ ne_mul_intCast_of_mem_Ioo Real.pi_pos (m := -1) (by simpa using ha) k
-
 /-- **The unit chain of a quadratic maximum.** For the Hamiltonian `a ‖y‖²` with `-π < a < 0`, on a
 complex inner product space with the symplectic form `Im ⟪·, ·⟫`, and any set `B`, the unit chain is
 `1` at every one-periodic orbit in `B`. The only such orbit is the origin, if it lies in `B`. -/
@@ -194,7 +189,8 @@ theorem pssUnitChain_mul_norm_sq_eq_one (ha : a ∈ Ioo (-Real.pi) 0)
     (imInnerSymplecticForm F).pssUnitChain J B hH = 1 := by
   funext x
   have hx : (x : ℝ → F) = fun _ ↦ 0 := mem_singleton_iff.1
-    (periodicOrbitsIn_mul_norm_sq_subset_singleton (ne_intCast_mul_pi_of_mem_Ioo ha) x.property)
+    (periodicOrbitsIn_mul_norm_sq_subset_singleton
+      (Real.ne_intCast_mul_pi_of_mem_Ioo_neg_pi_zero ha) x.property)
   refine pssUnitChain_eq_one_of_forall_le (fun _ ↦ rfl)
     (contDiff_const.mul (contDiff_snd.norm_sq ℝ)) hJ hJt hx
     (fun _ _ y _ ↦ by simpa using mul_nonpos_of_nonpos_of_nonneg ha.2.le (sq_nonneg ‖y‖)) ?_
@@ -238,8 +234,8 @@ theorem pssUnitClass_mul_norm_sq_ne_zero {Je : ℝ → F → AlmostComplexStruct
     (hJt : ∀ z, ∀ y ∈ B, (imInnerSymplecticForm F).Tames (J z y))
     (hH : ContDiff ℝ 2 (uncurry fun (_ : ℝ) (y : F) ↦ a * ‖y‖ ^ 2)) (h0 : (0 : F) ∈ B) :
     pssUnitClass (floerMatrix_mulVec_pssUnitChain_mul_norm_sq_eq_zero (Je := Je) (J := J) (B := B)
-      (by exact ne_intCast_mul_pi_of_mem_Ioo ha) hH) ≠ 0 := by
-  have hk := ne_intCast_mul_pi_of_mem_Ioo ha
+      (Real.ne_intCast_mul_pi_of_mem_Ioo_neg_pi_zero ha) hH) ≠ 0 := by
+  have hk := Real.ne_intCast_mul_pi_of_mem_Ioo_neg_pi_zero ha
   rw [pssUnitClass_def, Ne, LinearMap.cohomology_mk_eq_zero_iff_of_eq_zero
     (by rw [floerMatrix_mul_norm_sq_eq_zero hk hH, mulVecLin_zero]), Submodule.mk_eq_zero,
     pssUnitChain_mul_norm_sq_eq_one ha hJ hJt hH]

@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Real.Pi.Bounds
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Product.Cohomology.Basic
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Product.Quadratic
 public import TauCeti.Geometry.Symplectic.Floer.Plane.UnitChain.Cohomology
 public import TauCeti.Geometry.Symplectic.Floer.Plane.UnitChain.Maximum
-import TauCeti.Algebra.Order.Field.Basic
 
 /-!
 # The unit of the pair-of-pants product for a quadratic maximum
@@ -54,16 +54,6 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
 
 attribute [local instance] InnerProductSpace.complexToReal
 
-/-- The slope `c / 2` of a quadratic maximum with `-2π < c < 0` is not a multiple of `π`. -/
-private theorem div_two_ne_intCast_mul_pi (hc : c ∈ Ioo (-(2 * Real.pi)) 0) (k : ℤ) :
-    c / 2 ≠ k * Real.pi := fun hk ↦
-  ne_mul_intCast_of_mem_Ioo Real.two_pi_pos (m := -1) (by simpa using hc) k (by linarith)
-
-/-- The slope `c / 2` of a quadratic maximum with `-2π < c < 0` lies in the range of
-`TauCeti.SymplecticForm.pssUnitChain_mul_norm_sq_eq_one`. -/
-private theorem div_two_mem_Ioo (hc : c ∈ Ioo (-(2 * Real.pi)) 0) : c / 2 ∈ Ioo (-Real.pi) 0 :=
-  ⟨by linarith [hc.1], by linarith [hc.2]⟩
-
 variable [Fintype ((imInnerSymplecticForm F).periodicOrbitsIn (fun _ y ↦ c / 2 * ‖y‖ ^ 2) B)]
 
 /-- The Leibniz rule for the product of the quadratic Hamiltonian `(c / 2) ‖y‖²`, whose Floer
@@ -89,32 +79,6 @@ theorem floerMatrix_mulVec_pairOfPantsProduct_div_two_mul_norm_sq
 
 variable (hc : c ∈ Ioo (-(2 * Real.pi)) 0)
   (hH : ContDiff ℝ 2 (uncurry fun (_ : ℝ) (y : F) ↦ c / 2 * ‖y‖ ^ 2))
-
-include hc in
-/-- In the quadratic model, the chain `1` is a left unit for the product on chains. -/
-private theorem pairOfPantsProduct_div_two_mul_norm_sq_one_left (hB : IsCompact B)
-    (b : (imInnerSymplecticForm F).periodicOrbitsIn (fun _ y ↦ c / 2 * ‖y‖ ^ 2) B → ZMod 2) :
-    (imInnerSymplecticForm F).pairOfPantsProduct (H := fun _ _ y ↦ c / 2 * ‖y‖ ^ 2)
-      (pairOfPantsPerturbation fun _ _ y ↦ c / 2 * ‖y‖ ^ 2)
-      (fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) positiveEndChart B (fun _ ↦ hH) 1 b =
-      b :=
-  funext fun z ↦ by
-    rw [pairOfPantsProduct_div_two_mul_norm_sq_apply hB (fun _ ↦ hc) (fun _ ↦ hH) 1 b z z z,
-      Pi.one_apply, one_mul]
-
-include hc in
-/-- In the quadratic model, the chain `1` is a right unit for the product on chains. -/
-private theorem pairOfPantsProduct_div_two_mul_norm_sq_one_right (hB : IsCompact B)
-    (a : (imInnerSymplecticForm F).periodicOrbitsIn (fun _ y ↦ c / 2 * ‖y‖ ^ 2) B → ZMod 2) :
-    (imInnerSymplecticForm F).pairOfPantsProduct (H := fun _ _ y ↦ c / 2 * ‖y‖ ^ 2)
-      (pairOfPantsPerturbation fun _ _ y ↦ c / 2 * ‖y‖ ^ 2)
-      (fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) positiveEndChart B (fun _ ↦ hH) a 1 =
-      a :=
-  funext fun z ↦ by
-    rw [pairOfPantsProduct_div_two_mul_norm_sq_apply hB (fun _ ↦ hc) (fun _ ↦ hH) a 1 z z z,
-      Pi.one_apply, mul_one]
-
-variable
   (hJ : ContDiff ℝ 2 (fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
   (hJt : ∀ z, ∀ y ∈ B, (imInnerSymplecticForm F).Tames (J z y))
   {j : ℤ} (x : (imInnerSymplecticForm F).floerCohomology Je B hH j)
@@ -128,15 +92,17 @@ define the unit chain may be any structures of class `C²` tamed by `ω` on `B`.
 theorem pairOfPantsCohomologyProduct_div_two_mul_norm_sq_pssUnitClass_left (hB : IsCompact B) :
     pairOfPantsCohomologyProduct (H := fun _ _ y ↦ c / 2 * ‖y‖ ^ 2) (hH := fun _ ↦ hH)
       (Je := fun _ ↦ Je) (floerMatrix_mulVec_pairOfPantsProduct_div_two_mul_norm_sq
-        (by exact div_two_ne_intCast_mul_pi hc) hH)
+        (Real.ne_intCast_mul_pi_of_mem_Ioo_neg_pi_zero (Real.div_two_mem_Ioo_neg_pi_zero hc)) hH)
       (zero_add j)
       (pssUnitClass (floerMatrix_mulVec_pssUnitChain_mul_norm_sq_eq_zero (J := J)
-        (by exact div_two_ne_intCast_mul_pi hc) hH)) x = x := by
+        (Real.ne_intCast_mul_pi_of_mem_Ioo_neg_pi_zero (Real.div_two_mem_Ioo_neg_pi_zero hc))
+        hH)) x = x := by
   induction x using Submodule.Quotient.induction_on with | H b => ?_
   rw [pssUnitClass_def, pairOfPantsCohomologyProduct_mk]
   refine congrArg _ (Subtype.ext ?_)
-  simp only [pssUnitChain_mul_norm_sq_eq_one (div_two_mem_Ioo hc) hJ hJt hH]
-  exact pairOfPantsProduct_div_two_mul_norm_sq_one_left hc hH hB b
+  simp only [pssUnitChain_mul_norm_sq_eq_one (Real.div_two_mem_Ioo_neg_pi_zero hc) hJ hJt hH]
+  exact funext fun z ↦
+    pairOfPantsProduct_div_two_mul_norm_sq_one_left hB (fun _ ↦ hc) (fun _ ↦ hH) b z z
 
 /-- **The unit class is a right unit in the quadratic model.** For the Hamiltonian `(c / 2) ‖y‖²`
 with `-2π < c < 0` on the three ends and a compact set `B`, the pair-of-pants product of a class `x`
@@ -145,14 +111,16 @@ define the unit chain may be any structures of class `C²` tamed by `ω` on `B`.
 theorem pairOfPantsCohomologyProduct_div_two_mul_norm_sq_pssUnitClass_right (hB : IsCompact B) :
     pairOfPantsCohomologyProduct (H := fun _ _ y ↦ c / 2 * ‖y‖ ^ 2) (hH := fun _ ↦ hH)
       (Je := fun _ ↦ Je) (floerMatrix_mulVec_pairOfPantsProduct_div_two_mul_norm_sq
-        (by exact div_two_ne_intCast_mul_pi hc) hH)
+        (Real.ne_intCast_mul_pi_of_mem_Ioo_neg_pi_zero (Real.div_two_mem_Ioo_neg_pi_zero hc)) hH)
       (add_zero j) x
       (pssUnitClass (floerMatrix_mulVec_pssUnitChain_mul_norm_sq_eq_zero (J := J)
-        (by exact div_two_ne_intCast_mul_pi hc) hH)) = x := by
+        (Real.ne_intCast_mul_pi_of_mem_Ioo_neg_pi_zero (Real.div_two_mem_Ioo_neg_pi_zero hc))
+        hH)) = x := by
   induction x using Submodule.Quotient.induction_on with | H a => ?_
   rw [pssUnitClass_def, pairOfPantsCohomologyProduct_mk]
   refine congrArg _ (Subtype.ext ?_)
-  simp only [pssUnitChain_mul_norm_sq_eq_one (div_two_mem_Ioo hc) hJ hJt hH]
-  exact pairOfPantsProduct_div_two_mul_norm_sq_one_right hc hH hB a
+  simp only [pssUnitChain_mul_norm_sq_eq_one (Real.div_two_mem_Ioo_neg_pi_zero hc) hJ hJt hH]
+  exact funext fun z ↦
+    pairOfPantsProduct_div_two_mul_norm_sq_one_right hB (fun _ ↦ hc) (fun _ ↦ hH) a z z
 
 end TauCeti.SymplecticForm
