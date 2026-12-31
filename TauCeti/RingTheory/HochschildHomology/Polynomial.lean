@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.Basic
-public import TauCeti.RingTheory.HochschildHomology.HKR
+public import Mathlib.Algebra.Polynomial.AlgebraMap
+public import TauCeti.RingTheory.HochschildHomology.Basic
 import TauCeti.RingTheory.HochschildHomology.QuasiFree
-import TauCeti.RingTheory.Kaehler.Polynomial
 
 /-!
 # Hochschild homology of the polynomial algebra in one variable
@@ -16,30 +15,25 @@ import TauCeti.RingTheory.Kaehler.Polynomial
 Let `k` be a commutative ring. The map
 `δ : k[X] → k[X] ⊗ k[X] ⊗ k[X]`, `Xⁿ ↦ ∑_{i < n} Xⁱ ⊗ X ⊗ Xⁿ⁻¹⁻ⁱ`, is a derivation lifting
 `p ↦ p ⊗ 1 - 1 ⊗ p`, so `k[X]` is quasi-free and `HHₙ(k[X], M) = 0` for every bimodule `M` and
-every `n ≥ 2` (`TauCeti.isZero_hochschildHomology_add_two_of_derivation`). Since `Ω[k[X]⁄k]` is
-free of rank one, the forms `Ωⁿ` also vanish for `n ≥ 2`
-(`KaehlerDifferential.subsingleton_exteriorPower_polynomial`). The antisymmetrization map
-`εₙ : Ωⁿ → HHₙ(k[X], k[X])` is bijective in degrees zero and one for every commutative algebra,
-hence it is bijective in every degree for `k[X]`: this is the Hochschild–Kostant–Rosenberg theorem
-for `k[X]`, over an arbitrary commutative ring `k`. So `HH_*(k[X], k[X])` is `k[X]` in degree zero,
-`k[X] dX` in degree one, and zero in the other degrees.
+every `n ≥ 2` (`TauCeti.isZero_hochschildHomology_add_two_of_derivation`). For `M = k[X]` this
+agrees with the Hochschild–Kostant–Rosenberg theorem for smooth algebras
+(`TauCeti.formsToHochschildCommHomology_bijective`; the smoothness of `k[X]` is
+`Polynomial.instSmooth`), as the forms `Ωⁿ` of `k[X]` vanish for `n ≥ 2`
+(`KaehlerDifferential.subsingleton_exteriorPower_polynomial`).
 
 ## Main results
 
 * `TauCeti.isZero_hochschildHomology_polynomial`: `HHₙ(k[X], M) = 0` for `n ≥ 2`.
-* `TauCeti.formsToHochschildCommHomology_polynomial_bijective`: `εₙ` is bijective for `k[X]`.
 
 ## References
 
-* G. Hochschild, B. Kostant, A. Rosenberg, *Differential forms on regular affine algebras*,
-  Trans. Amer. Math. Soc. 102 (1962).
 * J.-L. Loday, *Cyclic Homology*, §3.1 (tensor algebras; `k[X]` is the case of one generator).
 -/
 
 public section
 
 open Polynomial
-open scoped KaehlerDifferential TensorProduct
+open scoped TensorProduct
 
 universe u
 
@@ -126,22 +120,5 @@ theorem isZero_hochschildHomology_polynomial (M : Type u) [AddCommGroup M] [Modu
   exact isZero_hochschildHomology_add_two_of_derivation (powDerivation X)
     (fun p ↦ by rw [tensorMulDiff_powDerivation, aeval_X_left_apply])
     (fun p q ↦ by rw [powDerivation_mul, aeval_X_left_apply, aeval_X_left_apply]) n
-
-variable (k) in
-/-- **The Hochschild–Kostant–Rosenberg theorem for `k[X]`**: the antisymmetrization map
-`εₙ : Ωⁿ → HHₙ(k[X], k[X])` is bijective in every degree, over every commutative ring `k`. -/
-theorem formsToHochschildCommHomology_polynomial_bijective (n : ℕ) :
-    Function.Bijective (formsToHochschildCommHomology k k[X] n) := by
-  obtain hn | hn := Nat.lt_or_ge n 2
-  · exact formsToHochschildCommHomology_bijective_of_le_one (Nat.le_of_lt_succ hn)
-  · have := KaehlerDifferential.subsingleton_exteriorPower_polynomial k hn
-    have h : Subsingleton ((ModuleCat.restrictScalars (algebraMap k k[X])).obj
-        (hochschildCommHomology k k[X] k[X] n)) :=
-      ModuleCat.subsingleton_of_isZero <|
-        (isZero_hochschildHomology_polynomial (k := k) k[X] hn).of_iso
-          (hochschildCommHomologyRestrictScalarsIso k k[X] k[X] n)
-    -- restriction of scalars to `k` does not change the underlying type
-    have : Subsingleton (hochschildCommHomology k k[X] k[X] n) := h
-    exact ⟨Function.injective_of_subsingleton _, Function.surjective_to_subsingleton _⟩
 
 end TauCeti
