@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.Young.Addable
 public import TauCeti.GroupTheory.FiniteAbelian.SurjectionCount
-import TauCeti.Combinatorics.Young.Addable
 import TauCeti.Combinatorics.Young.Partitions
 import TauCeti.GroupTheory.FiniteAbelian.PGroupClass.Quotient
 
@@ -53,6 +53,9 @@ column `j - 1` by `p ^ xⱼ₋₁ / (p ^ xⱼ₋₁ - p ^ aⱼ) ≥ 1`. The othe
 * `TauCeti.FinAbPGroupClass.mem_enlargements_add`: a member of `E_t(B)` for some `B ∈ E_s(A)` lies
   in `E_{s+t}(A)`.
 * `TauCeti.FinAbPGroupClass.isEnlargement_zero_iff`: the only `0`-enlargement of `A` is `A`.
+* `TauCeti.FinAbPGroupClass.sub_one_mul_surjCard_le_of_addCell`: if the diagram of `B` is that
+  of `A` with an addable cell of the diagram of `X` added, then
+  `(p - 1) |Sur(X, A)| ≤ |Sur(X, B)|`.
 * `TauCeti.FinAbPGroupClass.exists_isEnlargement_sub_one_mul_surjCard_le`: **the aggregate
   enlargement inequality**. If `|X| > |A|`, some `1`-enlargement `A'` of `A` satisfies
   `(p - 1) |Sur(X, A)| ≤ |Sur(X, A')|`.
@@ -139,14 +142,15 @@ theorem IsEnlargement.trans [NeZero p] (hCB : IsEnlargement p s C B)
     ← natCard_ker_mul_pow hf, hfk, pow_add]
   ring
 
-/-- Two classes of the same size whose diagrams are nested are equal. -/
+/-- Two classes of the same size whose diagrams are nested are equal: the class-level form of
+`YoungDiagram.eq_of_ofPartition_le`. -/
 private theorem eq_of_fst_eq_of_ofPartition_le (h₁ : B.1 = A.1)
     (h₂ : ofPartition A.2 ≤ ofPartition B.2) : B = A := by
   obtain ⟨n, μ⟩ := B
   obtain ⟨m, ν⟩ := A
   dsimp only at h₁ h₂
   subst h₁
-  rw [ofPartition_injective (eq_of_le_of_card_le h₂ (by rw [card_ofPartition, card_ofPartition]))]
+  rw [eq_of_ofPartition_le h₂]
 
 /-- The only `0`-enlargement of a class is the class itself. -/
 theorem isEnlargement_zero_iff (hp : 1 < p) : IsEnlargement p 0 B A ↔ B = A := by
@@ -245,9 +249,9 @@ private theorem sub_one_mul_colFactor_le {p x b a : ℕ} (hp : 1 ≤ p) (hba : b
     _ = p ^ (a + 1) - p ^ a := by rw [Nat.mul_sub, mul_one, pow_succ]
     _ ≤ p ^ x - p ^ a := Nat.sub_le_sub_right (Nat.pow_le_pow_right hp hax) _
 
-/-- Adding to the diagram of `A` an addable cell lying in the diagram of `X` multiplies the
-number of surjections from `X` by at least `p - 1`. -/
-private theorem sub_one_mul_surjCard_le_of_addCell (hp : p.Prime) {c : ℕ × ℕ}
+/-- **Explicit enlargement inequality.** If the diagram of `B` is that of `A` with an addable cell
+of the diagram of `X` added, then `(p - 1) |Sur(X, A)| ≤ |Sur(X, B)|`. -/
+theorem sub_one_mul_surjCard_le_of_addCell (hp : p.Prime) {c : ℕ × ℕ}
     (hc : (ofPartition A.2).IsAddable c) (hcX : c ∈ ofPartition X.2)
     (hB : ofPartition B.2 = (ofPartition A.2).addCell c) :
     (p - 1) * surjCard (toGroup p X) (toGroup p A) ≤ surjCard (toGroup p X) (toGroup p B) := by
@@ -280,7 +284,8 @@ private theorem sub_one_mul_surjCard_le_of_addCell (hp : p.Prime) {c : ℕ × �
 /-- **Aggregate enlargement inequality.** If `X` is larger than `A`, some `1`-enlargement `A'`
 of `A` receives at least `p - 1` times as many surjections from `X` as `A` does:
 `(p - 1) |Sur(X, A)| ≤ |Sur(X, A')|`. When `X` surjects onto `A`, one may take for `A'` the
-diagram of `A` with one cell of the diagram of `X` added. -/
+diagram of `A` with one cell of the diagram of `X` added
+(`TauCeti.FinAbPGroupClass.sub_one_mul_surjCard_le_of_addCell`). -/
 theorem exists_isEnlargement_sub_one_mul_surjCard_le (hp : p.Prime) (h : A.1 < X.1) :
     ∃ B, IsEnlargement p 1 B A ∧
       (p - 1) * surjCard (toGroup p X) (toGroup p A) ≤ surjCard (toGroup p X) (toGroup p B) := by
