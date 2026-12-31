@@ -77,7 +77,10 @@ This file records general-purpose facts about open subsets of schemes.
   `AlgebraicGeometry.Scheme.presheaf_map_homOfLE_comp` composes restriction homomorphisms.
 * `AlgebraicGeometry.Scheme.sheaf_map_apply`: restriction in `X.sheaf` is that in `X.presheaf`.
 * `AlgebraicGeometry.Scheme.isUnit_res_of_le_basicOpen`: a section restricts to a unit on any
-  open contained in its basic open.
+  open contained in its basic open, and `AlgebraicGeometry.Scheme.isUnit_basicOpen_ι_appTop`: a
+  global function pulls back to a unit on the open subscheme where it is invertible.
+* `AlgebraicGeometry.Scheme.Opens.toSpecΓ_SpecMap_inj`: a morphism from an open subscheme to
+  `Spec R` is determined by the ring homomorphism from `R` to its functions.
 * `AlgebraicGeometry.Scheme.restrictionAlgebra`: for opens `V ≤ U`, `Γ(X, V)` as a
   `Γ(X, U)`-algebra through restriction of functions.
 * `AlgebraicGeometry.Scheme.algebraMap_section_basicOpen`: the algebra map from `Γ(X, U)` to the
@@ -484,6 +487,24 @@ lemma _root_.AlgebraicGeometry.Scheme.isUnit_res_of_le_basicOpen (X : Scheme.{u}
       (X.presheaf.map (homOfLE (X.basicOpen_le r)).op r)) :=
     (X.toRingedSpace.isUnit_res_basicOpen r).map (X.presheaf.map (homOfLE h).op).hom
   simpa only [← CommRingCat.comp_apply, ← Functor.map_comp, ← op_comp, homOfLE_comp] using hu
+
+/-- The pullback of a global function `t` to the open where it is invertible is a unit. -/
+lemma _root_.AlgebraicGeometry.Scheme.isUnit_basicOpen_ι_appTop (t : Γ(X, ⊤)) :
+    IsUnit ((X.basicOpen t).ι.appTop t) := by
+  rw [Scheme.Opens.ι_appTop]
+  exact X.isUnit_res_of_le_basicOpen t (Scheme.Opens.ι_image_top _).le
+
+/-- A morphism from an open subscheme `V` to an affine scheme `Spec R` is determined by the ring
+homomorphism from `R` to the functions on `V`. -/
+lemma _root_.AlgebraicGeometry.Scheme.Opens.toSpecΓ_SpecMap_inj {V : X.Opens}
+    {R : CommRingCat.{u}} {φ φ' : R ⟶ Γ(X, V)} :
+    V.toSpecΓ ≫ Spec.map φ = V.toSpecΓ ≫ Spec.map φ' ↔ φ = φ' := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩
+  have h' := congrArg Scheme.Hom.appTop h
+  rw [Scheme.Hom.comp_appTop, Scheme.Hom.comp_appTop, Scheme.Opens.toSpecΓ_appTop,
+    Scheme.ΓSpecIso_naturality_assoc, Scheme.ΓSpecIso_naturality_assoc, cancel_epi,
+    cancel_mono] at h'
+  exact h'
 
 /-- `Γ(X, V)` as a `Γ(X, U)`-algebra through restriction of functions, for opens `V ≤ U`. -/
 abbrev _root_.AlgebraicGeometry.Scheme.restrictionAlgebra {V : X.Opens} (hVU : V ≤ U) :

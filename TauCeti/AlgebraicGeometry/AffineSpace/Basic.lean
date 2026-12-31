@@ -51,6 +51,8 @@ sections as polynomial variables, also after evaluation along an algebra map.
   `AlgebraicGeometry.AffineSpace.specMap_comp_homOfVector`: a morphism `homOfVector f v` determines
   `f` and `v`, and `Spec.map ψ` acts on ring-valued points of affine space through `ψ` on the
   coordinates.
+* `AlgebraicGeometry.AffineSpace.homOfVector_comp_map`: a change of base acts on `homOfVector f v`
+  through `f`.
 * `AlgebraicGeometry.AffineSpace.infinite_rationalPoints`: affine space in a nonempty family of
   coordinates over an infinite commutative ring `R` has infinitely many `R`-points over `Spec R`.
 * `AlgebraicGeometry.AffineSpace.homOfAlgebra`: the evaluation morphism
@@ -128,6 +130,16 @@ lemma homOfVector_inj {X S : Scheme.{u}} {ι : Type u} {f g : X ⟶ S}
   · simpa using congr(($h).appTop (coord S i))
   · rintro ⟨rfl, rfl⟩
     rfl
+
+/-- Changing the base of affine space along `g` composes the base morphism of a morphism to affine
+space with `g` and keeps its coordinates. -/
+@[reassoc (attr := simp)]
+lemma homOfVector_comp_map {X S T : Scheme.{u}} {ι : Type u} (f : X ⟶ S) (v : ι → Γ(X, ⊤))
+    (g : S ⟶ T) : homOfVector f v ≫ map ι g = homOfVector (f ≫ g) v := by
+  refine hom_ext ?_ fun i ↦ ?_
+  · rw [Category.assoc, map_over, homOfVector_over_assoc, homOfVector_over]
+  · rw [Scheme.Hom.comp_appTop, ConcreteCategory.comp_apply, map_appTop_coord,
+      homOfVector_appTop_coord, homOfVector_appTop_coord]
 
 /-- Affine space in a nonempty family of coordinates over an infinite commutative ring `R` has
 infinitely many `R`-points over `Spec R`. For an infinite field these are its rational points. -/
