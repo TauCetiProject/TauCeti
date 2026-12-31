@@ -6,7 +6,6 @@ Authors: Paul Lezeau, OpenAI Codex
 module
 
 public import TauCeti.RingTheory.Pullback
-import TauCeti.Algebra.Algebra.Hom
 
 /-!
 # Sections of the pullback of augmented algebras
@@ -104,12 +103,14 @@ theorem pullbackSnd_branchSectionB_apply (b : B) :
   simp [branchSectionB]
 
 /-- The first projection of the second section factors through the augmentation. -/
+@[simp]
 theorem pullbackFst_comp_branchSectionB :
     (εA.pullbackFst εB).comp (branchSectionB εA εB) = (Algebra.ofId R A).comp εB := by
   ext b
   simp [branchSectionB]
 
 /-- The second projection after the second section is the identity. -/
+@[simp]
 theorem pullbackSnd_comp_branchSectionB :
     (εA.pullbackSnd εB).comp (branchSectionB εA εB) = AlgHom.id R B := by
   ext b
@@ -125,6 +126,32 @@ theorem branch_decomposition (p : εA.pullback εB) :
       ← pullback_comm_sq_apply εA εB p]
   · rw [map_add, map_add, pullbackSnd_branchContractionAlgHom_apply,
       pullbackSnd_branchSectionB_apply, AlgHom.commutes, pullbackSnd_apply, add_comm]
+
+/-- The image of the second augmentation ideal under its branch section is the kernel of the
+first projection. -/
+@[simp]
+theorem map_branchSectionB_ker :
+    Ideal.map (branchSectionB εA εB : B →+* εA.pullback εB)
+        (RingHom.ker (εB : B →+* R)) =
+      RingHom.ker (εA.pullbackFst εB : εA.pullback εB →+* A) := by
+  refine le_antisymm (Ideal.map_le_iff_le_comap.2 ?_) ?_
+  · intro b hb
+    rw [Ideal.mem_comap, RingHom.mem_ker]
+    have hb' : εB b = 0 := RingHom.mem_ker.mp hb
+    simp [hb']
+  · intro x hx
+    have ha : εA.pullbackFst εB x = 0 := RingHom.mem_ker.mp hx
+    have hb : εB (εA.pullbackSnd εB x) = 0 := by
+      have h := AlgHom.pullback_comm_sq_apply εA εB x
+      rw [← AlgHom.pullbackFst_apply εA εB x, ← AlgHom.pullbackSnd_apply εA εB x,
+        ha, map_zero] at h
+      exact h.symm
+    have heq : branchSectionB εA εB (εA.pullbackSnd εB x) = x := by
+      apply AlgHom.pullback_ext
+      · rw [pullbackFst_branchSectionB_apply, hb, map_zero, ha]
+      · simp
+    rw [← heq]
+    exact Ideal.mem_map_of_mem _ (RingHom.mem_ker.mpr hb)
 
 end Algebra
 

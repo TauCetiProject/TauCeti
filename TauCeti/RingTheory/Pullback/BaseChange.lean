@@ -13,10 +13,10 @@ public import Mathlib.Algebra.Category.Ring.Constructions
 # Base change of an affine pinching algebra
 
 For two augmented algebras `A` and `B` over `R`, their affine pinching algebra is the pullback of
-`A → R ← B`. After any coefficient extension `R → S`, this pullback is canonically the pullback of
-the two scalar-extended augmentations `S ⊗[R] A → S ← S ⊗[R] B`. The comparison uses the two
-branch sections, so no flatness assumption on `S` is needed. The induced ring pushout records
-the compatibility needed for affine clutching under base change.
+`A → R ← B`. For a commutative semiring extension `R → S`, there is a canonical comparison from
+the scalar extension of this pullback to the pullback of the scalar-extended augmentations. When
+`S` is a commutative ring, the comparison is an equivalence without a flatness assumption. The
+induced ring pushout records the compatibility needed for affine clutching under base change.
 
 Adapted from the GromovWitten contributors' [affine clutching base-change
 module](https://github.com/Paul-Lez/GromovWitten/blob/f27f369076556f42df6f09bb02cdd802fc0bfa2f/GromovWitten/AlgebraicGeometry/Curves/Clutching/BaseChange.lean) (Apache 2.0).
@@ -58,12 +58,6 @@ local notation "AS" => S ⊗[R] A
 local notation "BS" => S ⊗[R] B
 local notation "PS" => S ⊗[R] P
 
-private theorem tmul_algebraMap {C : Type*} [Semiring C] [Algebra R C] (s : S) (r : R) :
-    s ⊗ₜ[R] algebraMap R C r = algebraMap S (S ⊗[R] C) (s * algebraMap R S r) := by
-  rw [Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply,
-    Algebra.algebraMap_eq_smul_one, TensorProduct.tmul_smul]
-  simp [Algebra.smul_def, mul_comm]
-
 private def branchSectionA_s : AS →ₐ[S] PS :=
   Algebra.TensorProduct.lTensor (S := S) S (AlgHom.branchContractionAlgHom εA εB)
 
@@ -85,12 +79,7 @@ private theorem branchSectionA_s_snd :
   unfold branchSectionA_s Algebra.TensorProduct.lTensor
   rw [← Algebra.TensorProduct.map_id_comp]
   rw [AlgHom.pullbackSnd_comp_branchContractionAlgHom]
-  apply Algebra.TensorProduct.ext'
-  intro s a
-  simp only [Algebra.TensorProduct.map_tmul, AlgHom.id_apply, AlgHom.comp_apply,
-    AlgHom.sectionBaseChange_tmul, Algebra.TensorProduct.includeLeft_apply,
-    Algebra.ofId_apply, tmul_algebraMap, Algebra.TensorProduct.algebraMap_apply,
-    Algebra.algebraMap_self, RingHom.id_apply]
+  exact Algebra.TensorProduct.lTensor_comp_ofId_comp_sectionBaseChange (S := S) εA
 
 private theorem branchSectionB_s_fst :
     (Algebra.TensorProduct.lTensor (S := S) S (εA.pullbackFst εB)).comp (branchSectionB_s εA εB) =
@@ -99,12 +88,7 @@ private theorem branchSectionB_s_fst :
   unfold branchSectionB_s Algebra.TensorProduct.lTensor
   rw [← Algebra.TensorProduct.map_id_comp]
   rw [pullbackFst_comp_branchSectionB]
-  apply Algebra.TensorProduct.ext'
-  intro s b
-  simp only [Algebra.TensorProduct.map_tmul, AlgHom.id_apply, AlgHom.comp_apply,
-    AlgHom.sectionBaseChange_tmul, Algebra.TensorProduct.includeLeft_apply,
-    Algebra.ofId_apply, tmul_algebraMap, Algebra.TensorProduct.algebraMap_apply,
-    Algebra.algebraMap_self, RingHom.id_apply]
+  exact Algebra.TensorProduct.lTensor_comp_ofId_comp_sectionBaseChange (S := S) εB
 
 private theorem branchSectionB_s_snd :
     (Algebra.TensorProduct.lTensor (S := S) S (εA.pullbackSnd εB)).comp (branchSectionB_s εA εB) =
@@ -181,9 +165,11 @@ theorem pullbackBaseChangeComparison_tmul (s : S) (p : P) :
     Algebra.TensorProduct.map_tmul, AlgHom.id_apply, AlgHom.pullbackFst_apply,
     AlgHom.pullbackSnd_apply]
 
-private theorem pullbackBaseChangeComparison_comp_branchSectionA_s :
-    (pullbackBaseChangeComparison (S := S) εA εB).comp (branchSectionA_s εA εB) =
+theorem pullbackBaseChangeComparison_comp_branchContractionAlgHom :
+    (pullbackBaseChangeComparison (S := S) εA εB).comp
+        (Algebra.TensorProduct.lTensor (S := S) S (branchContractionAlgHom εA εB)) =
       AlgHom.branchContractionAlgHom (εA.sectionBaseChange S) (εB.sectionBaseChange S) := by
+  change (pullbackBaseChangeComparison (S := S) εA εB).comp (branchSectionA_s εA εB) = _
   apply AlgHom.pullback_hom_ext
   · rw [← AlgHom.comp_assoc, pullbackFst_comp_pullbackBaseChangeComparison, branchSectionA_s_fst,
       AlgHom.pullbackFst_comp_branchContractionAlgHom]
@@ -192,9 +178,11 @@ private theorem pullbackBaseChangeComparison_comp_branchSectionA_s :
     ext x
     simp [Algebra.TensorProduct.algebraMap_apply]
 
-private theorem pullbackBaseChangeComparison_comp_branchSectionB_s :
-    (pullbackBaseChangeComparison (S := S) εA εB).comp (branchSectionB_s εA εB) =
+theorem pullbackBaseChangeComparison_comp_branchSectionB :
+    (pullbackBaseChangeComparison (S := S) εA εB).comp
+        (Algebra.TensorProduct.lTensor (S := S) S (branchSectionB εA εB)) =
       branchSectionB (εA.sectionBaseChange S) (εB.sectionBaseChange S) := by
+  change (pullbackBaseChangeComparison (S := S) εA εB).comp (branchSectionB_s εA εB) = _
   apply AlgHom.pullback_hom_ext
   · rw [← AlgHom.comp_assoc, pullbackFst_comp_pullbackBaseChangeComparison, branchSectionB_s_fst,
       pullbackFst_comp_branchSectionB]
@@ -235,7 +223,7 @@ private theorem comparisonInvFun_tmul (s : S) (p : P) :
   rw [pullbackBaseChangeComparison_tmul]
   simp only [comparisonInvFun, branchSectionA_s, branchSectionB_s, Algebra.TensorProduct.lTensor,
     Algebra.TensorProduct.map_tmul, AlgHom.id_apply, AlgHom.sectionBaseChange_tmul,
-    ← tmul_algebraMap (C := P)]
+    ← Algebra.TensorProduct.tmul_algebraMap (C := P)]
   rw [← TensorProduct.tmul_add, branch_decomposition, TensorProduct.tmul_add]
   exact add_sub_cancel_right _ _
 
@@ -248,21 +236,29 @@ private theorem comparisonInvFun_comparison (z : PS) :
 
 private theorem pullbackBaseChangeComparison_comparisonInvFun (x : P') :
     pullbackBaseChangeComparison (S := S) εA εB (comparisonInvFun (S := S) εA εB x) = x := by
-  simp only [comparisonInvFun, map_add, map_sub, AlgHom.commutes]
+  simp only [comparisonInvFun, branchSectionA_s, branchSectionB_s, map_add, map_sub,
+    AlgHom.commutes]
   have hA := AlgHom.congr_fun
-    (pullbackBaseChangeComparison_comp_branchSectionA_s (S := S) εA εB) x.val.1
+    (pullbackBaseChangeComparison_comp_branchContractionAlgHom (S := S) εA εB) x.val.1
   have hB := AlgHom.congr_fun
-    (pullbackBaseChangeComparison_comp_branchSectionB_s (S := S) εA εB) x.val.2
+    (pullbackBaseChangeComparison_comp_branchSectionB (S := S) εA εB) x.val.2
   simp only [AlgHom.comp_apply] at hA hB
   rw [hA, hB, branch_decomposition, add_sub_cancel_right]
 
-/-- Arbitrary coefficient base change preserves the affine pinching algebra. -/
+/-- A commutative ring coefficient extension preserves the affine pinching algebra. -/
 def pullbackBaseChangeEquiv : PS ≃ₐ[S] P' :=
   AlgEquiv.ofBijective (pullbackBaseChangeComparison (S := S) εA εB)
     (Function.bijective_iff_has_inverse.mpr
       ⟨comparisonInvFun (S := S) εA εB,
         comparisonInvFun_comparison (S := S) εA εB,
         pullbackBaseChangeComparison_comparisonInvFun (S := S) εA εB⟩)
+
+@[simp]
+theorem pullbackBaseChangeEquiv_toAlgHom :
+    (pullbackBaseChangeEquiv (S := S) εA εB).toAlgHom =
+      pullbackBaseChangeComparison (S := S) εA εB := by
+  unfold pullbackBaseChangeEquiv
+  exact AlgEquiv.toAlgHom_ofBijective _ _
 
 @[simp]
 theorem pullbackBaseChangeEquiv_apply (z : PS) :
@@ -284,6 +280,35 @@ end Equivalence
 
 section RingPushout
 
+/-- Any algebra equivalence from a scalar extension transports the tensor-product square to a
+pushout square of commutative rings. -/
+theorem isPushout_baseChangeAlgEquiv {R S A C : Type u} [CommRing R] [CommRing S] [CommRing A]
+    [CommRing C] [Algebra R S] [Algebra R A] [Algebra S C]
+    (e : S ⊗[R] A ≃ₐ[S] C) :
+    IsPushout (CommRingCat.ofHom (algebraMap R A))
+      (CommRingCat.ofHom (algebraMap R S))
+      (CommRingCat.ofHom e.toAlgHom.baseChangeRingHom)
+      (CommRingCat.ofHom (algebraMap S C)) := by
+  refine (CommRingCat.isPushout_tensorProduct R S A).flip.of_iso
+    (Iso.refl _) (Iso.refl _) (Iso.refl _) e.toRingEquiv.toCommRingCatIso ?_ ?_ ?_ ?_
+  · simp
+  · simp
+  · rw [Iso.refl_hom, Category.id_comp]
+    apply CommRingCat.hom_ext
+    apply RingHom.ext
+    intro a
+    simp [AlgHom.baseChangeRingHom_apply]
+  · rw [Iso.refl_hom, Category.id_comp]
+    apply CommRingCat.hom_ext
+    apply RingHom.ext
+    intro s
+    have hs := e.commutes s
+    rw [Algebra.TensorProduct.algebraMap_apply] at hs
+    simpa only [CommRingCat.hom_comp, RingHom.comp_apply, CommRingCat.hom_ofHom,
+      RingEquiv.toCommRingCatIso_hom, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv,
+      Algebra.TensorProduct.includeLeftRingHom_apply, Algebra.algebraMap_self, RingHom.id_apply]
+      using hs
+
 variable {R S A B : Type u} [CommRing R] [CommRing S] [CommRing A] [CommRing B]
   [Algebra R S] [Algebra R A] [Algebra R B]
   (εA : A →ₐ[R] R) (εB : B →ₐ[R] R)
@@ -298,25 +323,8 @@ theorem isPushout_pullbackBaseChange :
       (CommRingCat.ofHom
         (pullbackBaseChangeComparison (S := S) εA εB).baseChangeRingHom)
       (CommRingCat.ofHom (algebraMap S Q')) := by
-  refine (CommRingCat.isPushout_tensorProduct R S Q).flip.of_iso
-    (Iso.refl _) (Iso.refl _) (Iso.refl _)
-    (pullbackBaseChangeEquiv (S := S) εA εB).toRingEquiv.toCommRingCatIso ?_ ?_ ?_ ?_
-  · simp
-  · simp
-  · rw [Iso.refl_hom, Category.id_comp]
-    apply CommRingCat.hom_ext
-    apply RingHom.ext
-    intro p
-    simp [AlgHom.baseChangeRingHom_apply, pullbackBaseChangeEquiv_apply]
-  · rw [Iso.refl_hom, Category.id_comp]
-    apply CommRingCat.hom_ext
-    apply RingHom.ext
-    intro s
-    have hs := (pullbackBaseChangeEquiv (S := S) εA εB).commutes s
-    rw [Algebra.TensorProduct.algebraMap_apply] at hs
-    simpa only [CommRingCat.hom_comp, RingHom.comp_apply, CommRingCat.hom_ofHom,
-      RingEquiv.toCommRingCatIso, Algebra.TensorProduct.includeLeftRingHom_apply,
-      Algebra.algebraMap_self, RingHom.id_apply] using! hs
+  simpa only [pullbackBaseChangeEquiv_toAlgHom] using
+    isPushout_baseChangeAlgEquiv (pullbackBaseChangeEquiv (S := S) εA εB)
 
 end RingPushout
 end

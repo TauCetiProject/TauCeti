@@ -1001,6 +1001,33 @@ end BaseChangeRingHom
 
 end AlgHom
 
+namespace Algebra.TensorProduct
+
+/-- A pure tensor with an algebra-map factor is the image of the corresponding scalar product. -/
+theorem tmul_algebraMap {R S C : Type*} [CommSemiring R] [CommSemiring S]
+    [Algebra R S] [Semiring C] [Algebra R C] (s : S) (r : R) :
+    s ⊗ₜ[R] algebraMap R C r =
+      algebraMap S (S ⊗[R] C) (s * algebraMap R S r) := by
+  rw [algebraMap_apply, Algebra.algebraMap_eq_smul_one, TensorProduct.tmul_smul]
+  simp [Algebra.smul_def, mul_comm]
+
+/-- A tensor of a scalar image factors through the coefficient inclusion after base changing
+an augmentation. -/
+theorem lTensor_comp_ofId_comp_sectionBaseChange
+    {R S A C : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
+    [Semiring A] [Algebra R A] [Semiring C] [Algebra R C] (ε : A →ₐ[R] R) :
+    lTensor (S := S) S ((Algebra.ofId R C).comp ε) =
+      (includeLeft (R := R) (S := S) (A := S) (B := C)).comp (ε.sectionBaseChange S) := by
+  apply ext'
+  intro s a
+  change s ⊗ₜ[R] algebraMap R C (ε a) =
+    includeLeft (R := R) (S := S) (A := S) (B := C)
+      (ε.sectionBaseChange S (s ⊗ₜ[R] a))
+  rw [AlgHom.sectionBaseChange_tmul, includeLeft_apply, tmul_algebraMap]
+  simp only [Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply]
+
+end Algebra.TensorProduct
+
 namespace AlgEquiv
 
 open scoped TensorProduct
