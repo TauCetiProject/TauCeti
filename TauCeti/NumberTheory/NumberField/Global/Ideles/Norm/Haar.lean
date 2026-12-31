@@ -300,10 +300,12 @@ theorem _root_.MeasureTheory.Measure.map_log_ideleClassNorm
     have hc : 0 < N c := coe_ideleClassNorm_pos c
     simp [Real.log_nonneg_iff hc, Real.log_le_iff_le_exp hc]
   rw [hpre] at h hfin
-  rw [ideleClassNormOneVolume_def, ofReal_measureReal hfin, ← Function.comp_def Real.log,
-    ← map_map Real.measurable_log hN, h, Measure.map_smul _ Real.measurable_log.aemeasurable,
-    ← map_volume_exp, map_map Real.measurable_log Real.measurable_exp,
-    Real.log_comp_exp, map_id]
+  calc ν.map (fun c ↦ Real.log (N c))
+    _ = (ν.map N).map Real.log := by rw [map_map Real.measurable_log hN, Function.comp_def]
+    _ = ν {c | Real.log (N c) ∈ Set.Icc 0 1} • volume := by
+      rw [h, Measure.map_smul _ Real.measurable_log.aemeasurable, map_multHaar_log]
+    _ = ENNReal.ofReal ν.ideleClassNormOneVolume • volume := by
+      rw [ideleClassNormOneVolume_def, ofReal_measureReal hfin]
 
 /-- The volume of the norm-one idele classes is positive. -/
 theorem _root_.MeasureTheory.Measure.ideleClassNormOneVolume_pos
