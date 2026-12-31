@@ -115,6 +115,20 @@ private structure IsPerturbation {V : Type*} [NormedAddCommGroup V] [NormedSpace
     fderiv ℝ (Φ v) z 1 + J (Φ v z) (fderiv ℝ (Φ v) z I) = 0
   le_norm_sub : ∀ v ∈ ball (0 : V) r, ∀ v' ∈ ball (0 : V) r, ∀ z ∈ ball a r,
     c * ‖v - v'‖ * ‖z - a‖ ≤ ‖Φ v z - Φ v' z‖
+  le_norm_fderiv_sub : ∀ v ∈ ball (0 : V) r, ∀ v' ∈ ball (0 : V) r, ∀ z ∈ ball a r,
+    c * ‖v - v'‖ ≤ ‖fderiv ℝ (Φ v) z 1 - fderiv ℝ (Φ v') z 1‖
+
+/-- A pseudoholomorphic disc of class `C⁴` has perturbations. -/
+private theorem exists_isPerturbation {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [FiniteDimensional ℝ V] {J : V → V →L[ℝ] V} {u : ℂ → V} {a : ℂ} (hJ : ContDiffAt ℝ 3 J (u a))
+    (hJJ : ∀ᶠ x in 𝓝 (u a), ∀ v, J x (J x v) = -v) (hu : ContDiffAt ℝ 4 u a)
+    (hCR : ∀ᶠ z in 𝓝 a, fderiv ℝ u z 1 + J (u z) (fderiv ℝ u z I) = 0) :
+    ∃ r > 0, ∃ c > 0, ∃ Φ : V → ℂ → V, IsPerturbation J u a r c Φ := by
+  obtain ⟨r, hr, c, hc, Φ, hΦ, h0, h⟩ :=
+    exists_pos_exists_contDiffOn_uncurry_cauchyRiemann_perturbation hJ hJJ hu hCR
+  exact ⟨r, hr, c, hc, Φ, hΦ, h0, fun v hv ↦ (h v hv).1, fun v hv ↦ (h v hv).2.1,
+    fun v hv ↦ (h v hv).2.2.1, fun v hv v' hv' z hz ↦ ((h v hv).2.2.2 v' hv' z hz).1,
+    fun v hv v' hv' z hz ↦ ((h v hv).2.2.2 v' hv' z hz).2⟩
 
 namespace IsPerturbation
 
@@ -127,7 +141,8 @@ private theorem mono (h : IsPerturbation J u a r c Φ) {r' : ℝ} (hr : r' ≤ r
   have hC : ball a r' ⊆ ball a r := ball_subset_ball hr
   exact ⟨h.contDiffOn.mono (prod_mono hV hC), h.zero_apply, fun v hv ↦ h.apply_centre v (hV hv),
     fun v hv ↦ h.jet v (hV hv), fun v hv z hz ↦ h.cauchyRiemann v (hV hv) z (hC hz),
-    fun v hv v' hv' z hz ↦ h.le_norm_sub v (hV hv) v' (hV hv') z (hC hz)⟩
+    fun v hv v' hv' z hz ↦ h.le_norm_sub v (hV hv) v' (hV hv') z (hC hz),
+    fun v hv v' hv' z hz ↦ h.le_norm_fderiv_sub v (hV hv) v' (hV hv') z (hC hz)⟩
 
 private theorem contDiffAt (h : IsPerturbation J u a r c Φ) {v : V} (hv : v ∈ ball 0 r) {z : ℂ}
     (hz : z ∈ ball a r) : ContDiffAt ℝ 1 (uncurry Φ) (v, z) :=
@@ -295,11 +310,12 @@ private theorem eventually_forall_norm_perturbedDiff_sub_lt (hr : 0 < r)
   simpa [dist_eq_norm', perturbedDiff, h₁.zero_apply, h₂.zero_apply] using hv q hq
 
 /-- The perturbed disc stays in a given neighbourhood of the centre near the centre. -/
-private theorem IsPerturbation.exists_pos_forall_mem {u : ℂ → ℂ × ℂ} {c : ℝ}
-    {Φ : ℂ × ℂ → ℂ → ℂ × ℂ} (hr : 0 < r) (h : IsPerturbation J u a r c Φ) {N : Set (ℂ × ℂ)}
-    (hN : N ∈ 𝓝 (u a)) : ∃ δ > 0, ∀ v ∈ ball (0 : ℂ × ℂ) δ, ∀ z ∈ ball a δ, Φ v z ∈ N := by
+private theorem IsPerturbation.exists_pos_forall_mem {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] {J : V → V →L[ℝ] V} {u : ℂ → V} {c : ℝ} {Φ : V → ℂ → V} (hr : 0 < r)
+    (h : IsPerturbation J u a r c Φ) {N : Set V} (hN : N ∈ 𝓝 (u a)) :
+    ∃ δ > 0, ∀ v ∈ ball (0 : V) δ, ∀ z ∈ ball a δ, Φ v z ∈ N := by
   have hc := (h.contDiffAt (mem_ball_self hr) (mem_ball_self hr)).continuousAt
-  have hN' : uncurry Φ ⁻¹' N ∈ 𝓝 ((0 : ℂ × ℂ), a) := hc.preimage_mem_nhds (by
+  have hN' : uncurry Φ ⁻¹' N ∈ 𝓝 ((0 : V), a) := hc.preimage_mem_nhds (by
     simpa [uncurry, h.zero_apply] using hN)
   obtain ⟨δ, hδ, hsub⟩ := Metric.mem_nhds_iff.1 hN'
   refine ⟨δ, hδ, fun v hv z hz ↦ (?_ : (v, z) ∈ uncurry Φ ⁻¹' N)⟩
@@ -374,17 +390,11 @@ theorem localIndex_pos_of_eventually_eq_sub_of_cauchyRiemann {n : ℕ} (hn : fin
     (hCR₂ : ∀ᶠ z in 𝓝 b, fderiv ℝ u₂ z 1 + J (u₂ z) (fderiv ℝ u₂ z I) = 0)
     (hab : u₁ a = u₂ b) {F : C(ℂ × ℂ, ℂ × ℂ)} (hF : ∀ᶠ q in 𝓝 (a, b), F q = u₁ q.1 - u₂ q.2)
     (hiso : ∀ᶠ q in 𝓝[≠] (a, b), F q ≠ 0) : 0 < o.localIndex o F (a, b) := by
-  obtain ⟨r₁, hr₁, c₁, hc₁, Φ₁, hΦ₁, h0₁, h₁⟩ :=
-    exists_pos_exists_contDiffOn_uncurry_cauchyRiemann_perturbation hJ hJJ hu₁ hCR₁
-  obtain ⟨r₂, hr₂, c₂, hc₂, Φ₂, hΦ₂, h0₂, h₂⟩ :=
-    exists_pos_exists_contDiffOn_uncurry_cauchyRiemann_perturbation (hab ▸ hJ) (hab ▸ hJJ) hu₂ hCR₂
+  obtain ⟨r₁, hr₁, c₁, hc₁, Φ₁, h₁⟩ := exists_isPerturbation hJ hJJ hu₁ hCR₁
+  obtain ⟨r₂, hr₂, c₂, hc₂, Φ₂, h₂⟩ := exists_isPerturbation (hab ▸ hJ) (hab ▸ hJJ) hu₂ hCR₂
   have hr : 0 < min r₁ r₂ := lt_min hr₁ hr₂
-  have hP₁ : IsPerturbation J u₁ a (min r₁ r₂) c₁ Φ₁ := IsPerturbation.mono ⟨hΦ₁, h0₁,
-    fun v hv ↦ (h₁ v hv).1, fun v hv ↦ (h₁ v hv).2.1, fun v hv ↦ (h₁ v hv).2.2.1,
-    fun v hv ↦ (h₁ v hv).2.2.2⟩ (min_le_left _ _)
-  have hP₂ : IsPerturbation J u₂ b (min r₁ r₂) c₂ Φ₂ := IsPerturbation.mono ⟨hΦ₂, h0₂,
-    fun v hv ↦ (h₂ v hv).1, fun v hv ↦ (h₂ v hv).2.1, fun v hv ↦ (h₂ v hv).2.2.1,
-    fun v hv ↦ (h₂ v hv).2.2.2⟩ (min_le_right _ _)
+  have hP₁ := h₁.mono (min_le_left r₁ r₂)
+  have hP₂ := h₂.mono (min_le_right r₁ r₂)
   -- Near the intersection point, `J` is close to `i`.
   have hJi' : J (u₁ a) = I • ContinuousLinearMap.id ℝ (ℂ × ℂ) :=
     ContinuousLinearMap.ext fun v ↦ by simpa using hJi v
