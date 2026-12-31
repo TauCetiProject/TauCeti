@@ -9,7 +9,6 @@ public import TauCeti.RingTheory.Extension.Basic
 public import TauCeti.RingTheory.Extension.Cotangent.Dual.Basic
 public import TauCeti.RingTheory.Extension.Cotangent.Projective
 public import TauCeti.RingTheory.Extension.Smooth
-import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.LinearAlgebra.Dual.Transpose
 
 /-!

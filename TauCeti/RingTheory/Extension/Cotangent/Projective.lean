@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.RingTheory.Syntomic.Basic
+import Mathlib.RingTheory.Extension.ExtendScalars
 import Mathlib.RingTheory.RingHom.LocallyStandardSmooth
 import TauCeti.RingTheory.Extension.Cotangent.Basic
 import TauCeti.RingTheory.Extension.Cotangent.FlatLift
@@ -24,10 +25,11 @@ does not depend on the presentation, and neither does finiteness, as long as onl
 that `S ⊗[P] Ω[P⁄R]` is finite are compared, for instance those that are essentially of finite type.
 The reason is that the conormal module of one formally smooth presentation `Q` is a direct summand
 of the sum of the conormal module of another one and `S ⊗[Q] Ω[Q⁄R]`
-(`Algebra.Extension.Cotangent.exists_comp_eq_id_of_formallySmooth`). The condition passes from `S` to
-a smooth `S`-algebra, and it holds for syntomic algebras. If `S` has a formally smooth presentation
-`Q → S` such that `S ⊗[Q] Ω[Q⁄R]` is finite, for instance if `S` is essentially of finite type over
-`R`, then the condition can be checked on a cover of `Spec S` by principal opens.
+(`Algebra.Extension.Cotangent.exists_comp_eq_id_of_formallySmooth`). The condition passes from `S`
+to a smooth `S`-algebra, and it holds for syntomic and for formally smooth algebras. If `S` has a
+formally smooth presentation `Q → S` such that `S ⊗[Q] Ω[Q⁄R]` is finite, for instance if `S` is
+essentially of finite type over `R`, then the condition can be checked on a cover of `Spec S` by
+principal opens.
 
 ## Main definitions
 
@@ -46,6 +48,8 @@ a smooth `S`-algebra, and it holds for syntomic algebras. If `S` has a formally 
 * `Algebra.Extension.finite_cotangent_of_hasFiniteProjectiveConormal`: it is finite for every
   formally smooth presentation `Q → S` such that `S ⊗[Q] Ω[Q⁄R]` is finite.
 * `TauCeti.Algebra.HasFiniteProjectiveConormal.of_smooth`: the condition passes to smooth algebras.
+* `TauCeti.Algebra.HasFiniteProjectiveConormal.of_formallySmooth`: the condition holds for a
+  formally smooth algebra.
 
 ## References
 
@@ -67,10 +71,10 @@ attribute [local instance] SMulCommClass.of_commMonoid
 variable {R S T : Type*} [CommRing R] [CommRing S] [CommRing T] [Algebra R S] [Algebra S T]
   [Algebra R T] [IsScalarTower R S T]
 
-/-- **Finite projectivity of the conormal module can be checked on a cover.** Let `Q` be a formally smooth
-presentation of `S` such that `S ⊗[Q] Ω[Q⁄R]` is finite. If `Spec S` is covered by principal opens,
-each of which has a formally smooth presentation with finite projective conormal module, then the
-conormal module of `Q` is finite projective. -/
+/-- **Finite projectivity of the conormal module can be checked on a cover.** Let `Q` be a formally
+smooth presentation of `S` such that `S ⊗[Q] Ω[Q⁄R]` is finite. If `Spec S` is covered by principal
+opens, each of which has a formally smooth presentation with finite projective conormal module, then
+the conormal module of `Q` is finite projective. -/
 theorem finite_and_projective_cotangent_of_span_eq_top (Q : Extension.{w} R S)
     [FormallySmooth R Q.Ring] [Module.Finite S Q.CotangentSpace] (s : Set S) (hs : Ideal.span s = ⊤)
     (h : ∀ g : s, ∃ P : Extension.{w'} R (Localization.Away g.val), FormallySmooth R P.Ring ∧
@@ -194,6 +198,19 @@ instance [IsSyntomic R S] : HasFiniteProjectiveConormal.{u} R S := by
   obtain ⟨P, _, _⟩ := FiniteType.exists_extension_formallySmooth R S
   exact ⟨P, ‹_›, P.finite_and_projective_cotangent_of_isSyntomic⟩
 
+/-- A formally smooth algebra has finite projective conormal module: its presentation by itself has
+kernel zero. This is not an instance, because for a syntomic algebra the presentation can be chosen
+in the universe of `R`. -/
+theorem HasFiniteProjectiveConormal.of_formallySmooth (S : Type v) [CommRing S] [Algebra R S]
+    [FormallySmooth R S] : HasFiniteProjectiveConormal.{v} R S := by
+  let P : Extension.{v} R S := .self R S
+  -- By definition, `P.Ring` is `S` and its map to `S` is the identity.
+  have hP : Function.Injective (algebraMap P.Ring S) := Function.injective_id
+  have : Subsingleton P.ker := Submodule.subsingleton_iff_eq_bot.mpr <|
+    (RingHom.injective_iff_ker_eq_bot _).mp hP
+  have : Subsingleton P.Cotangent := Extension.Cotangent.mk_surjective.subsingleton
+  exact ⟨P, ‹FormallySmooth R S›, inferInstance, inferInstance⟩
+
 /-- A smooth algebra over an algebra with finite projective conormal module has finite projective
 conormal module. -/
 theorem HasFiniteProjectiveConormal.of_smooth [h : HasFiniteProjectiveConormal.{v} R S] (T : Type*)
@@ -208,14 +225,14 @@ theorem HasFiniteProjectiveConormal.of_smooth [h : HasFiniteProjectiveConormal.{
   have : IsScalarTower P.Ring Q.Ring T :=
     .of_algebraMap_eq fun r ↦ (f.algebraMap_toRingHom r).symm
   -- Regard `P` and `Q` as presentations over the ring of `P`. There `P` is formally smooth and the
-  -- differentials of `Q` are finite. By definition, a conormal module does not depend on the base.
-  let P' : Extension P.Ring S := { P with algebra₁ := .id _, isScalarTower := inferInstance }
+  -- differentials of `Q` are finite. By definition, `Q'` has the same conormal module as `Q`.
   let Q' : Extension P.Ring T := { Q with algebra₁ := ‹_›, isScalarTower := ‹_› }
-  have : FormallySmooth P.Ring P'.Ring := inferInstanceAs (FormallySmooth P.Ring P.Ring)
+  have : FormallySmooth P.Ring P.extendScalars.Ring :=
+    inferInstanceAs (FormallySmooth P.Ring P.Ring)
   have : Smooth P.Ring Q'.Ring := hf
-  have : Module.Finite S P'.Cotangent := ‹Module.Finite S P.Cotangent›
-  have : Projective S P'.Cotangent := ‹Projective S P.Cotangent›
+  have : Module.Finite S P.extendScalars.Cotangent := .equiv P.cotangentExtendScalarsEquiv.symm
+  have : Projective S P.extendScalars.Cotangent := .of_equiv P.cotangentExtendScalarsEquiv.symm
   exact ⟨Q, f.formallySmooth_ring hf.formallySmooth,
-    P'.finite_and_projective_cotangent_of_smooth Q'⟩
+    P.extendScalars.finite_and_projective_cotangent_of_smooth Q'⟩
 
 end TauCeti.Algebra

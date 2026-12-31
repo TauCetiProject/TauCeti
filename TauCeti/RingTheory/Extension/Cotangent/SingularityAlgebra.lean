@@ -40,7 +40,7 @@ derived tensor product with the full cotangent complex is made in this file.
 ## Main results
 
 * `TauCeti.Algebra.SingularityAlgebra.coe_pointsEquiv_comp`: the points are natural in the algebra.
-* `TauCeti.Algebra.SingularityAlgebra.pointsEquiv_lift_comp_baseChangeEquiv_symm`: base change
+* `TauCeti.Algebra.SingularityAlgebra.pointsEquiv_liftEquiv_comp_baseChangeEquiv_symm`: base change
   along a smooth map is compatible with the description of the points.
 * `TauCeti.Algebra.SingularityAlgebra.baseChangeEquiv_trans`: the base change isomorphisms are
   transitive in towers.
@@ -240,7 +240,7 @@ omit [IsScalarTower R S T] in
 point `F` in `A` of the singularity algebra of `S` extends to a point of that of `T`. The
 corresponding elements of `H⁻¹(A ⊗ L)` for `S` and for `T` are related by the map induced by any
 homomorphism `f` of formally smooth presentations over `S → T`. -/
-theorem pointsEquiv_lift_comp_baseChangeEquiv_symm {P : Extension.{w} R S}
+theorem pointsEquiv_liftEquiv_comp_baseChangeEquiv_symm {P : Extension.{w} R S}
     {Q : Extension.{w'} R T} [FormallySmooth R P.Ring] [FormallySmooth R Q.Ring] (f : P.Hom Q)
     {A : Type*} [CommRing A] [Algebra S A] [Algebra T A] [IsScalarTower S T A]
     (F : SingularityAlgebra R S →ₐ[S] A) :
