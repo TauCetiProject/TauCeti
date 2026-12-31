@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Degree.Global
+public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Sphere
 public import TauCeti.Geometry.Symplectic.Manifold.Prod
+public import TauCeti.Topology.Homotopy.HomotopyGroup.Product
 
 /-!
 # Areas of surfaces in a product
@@ -28,12 +30,19 @@ areas of spheres in `S × T` for a torus `T`
 (`TauCeti.Geometry.Symplectic.Manifold.Torus.SphericalArea`) and in `S² × S²`
 (`TauCeti.Geometry.Symplectic.Manifold.Sphere.ProductCurve`).
 
+The same formula holds on the second homotopy group: for closed `σ` and `τ` on closed manifolds `S`
+and `N`, the integral of `pr₁^*σ + pr₂^*τ` over a class of `π₂(S × N)` is the integral of `σ` over
+its first coordinate plus that of `τ` over its second
+(`TauCeti.sphereIntegral_prod`).
+
 ## Main results
 
 * `TauCeti.integralTopForm_mpullback_prod`: the area of a map to a product is the sum of the areas
   of its components.
 * `TauCeti.integralTopForm_mpullback_prod_eq_degree_mul_add_degree_mul`: the area of a map to a
   product of two surfaces is `deg(pr₁ ∘ u) ∫_S σ + deg(pr₂ ∘ u) ∫_N τ`.
+* `TauCeti.sphereIntegral_prod`: the area of a class of `π₂` of a product is the sum of the areas
+  of its coordinates.
 
 ## References
 
@@ -75,6 +84,39 @@ theorem integralTopForm_mpullback_prod (o : Manifold.Orientation I C (Fin 2))
     ((SmoothForm.isSmoothForm _).of_le (by simp))
 
 end Prod
+
+section Sphere
+
+open scoped Topology Topology.Homotopy
+
+variable {F H' N : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  [TopologicalSpace H'] {K : ModelWithCorners ℝ F H'} [TopologicalSpace N] [ChartedSpace H' N]
+  [IsManifold K ∞ N] [CompactSpace N] [T2Space N] [K.Boundaryless] [T2Space C] [I.Boundaryless]
+  {σ : SmoothTwoForm I C} {τ : SmoothTwoForm K N}
+
+/-- **The area of a class of `π₂` of a product is the sum of the areas of its coordinates.** For
+closed two-forms `σ` and `τ`, the integral of `pr₁^*σ + pr₂^*τ` over the class with coordinates
+`a` and `b` is the integral of `σ` over `a` plus the integral of `τ` over `b`. -/
+@[simp]
+theorem sphereIntegral_prod (hσ : σ.IsClosed) (hτ : τ.IsClosed) (x : C) (y : N) (a : π_ 2 C x)
+    (b : π_ 2 N y) :
+    sphereIntegral (σ.prod τ).val (x, y) (HomotopyGroup.prod a b) =
+      sphereIntegral σ.val x a + sphereIntegral τ.val y b := by
+  have hs {φ : SmoothTwoForm I C} : IsSmoothForm I 1 φ.val := (φ.isSmoothForm).of_le (by simp)
+  have ht {φ : SmoothTwoForm K N} : IsSmoothForm K 1 φ.val := (φ.isSmoothForm).of_le (by simp)
+  rw [SmoothTwoForm.prod_def, SmoothForm.add_toRoughForm,
+    sphereIntegral_add ((SmoothForm.isSmoothForm _).of_le (by simp))
+      ((SmoothForm.isSmoothForm _).of_le (by simp)),
+    SmoothForm.coe_mpullback, SmoothForm.coe_mpullback,
+    sphereIntegral_mpullback contMDiff_fst hs ((SmoothForm.isClosed_def _).1 hσ),
+    sphereIntegral_mpullback contMDiff_snd ht ((SmoothForm.isClosed_def _).1 hτ)]
+  -- The pullback formula writes the base points as `(x, y).1` and `(x, y).2` and the projections as
+  -- bundled `Prod.fst` and `Prod.snd`. By definition these are the base points `x` and `y` and the
+  -- maps `ContinuousMap.fst` and `ContinuousMap.snd` of the two lemmas, but not syntactically.
+  exact congrArg₂ (· + ·) (congrArg _ (HomotopyGroup.map_fst_prod a b))
+    (congrArg _ (HomotopyGroup.map_snd_prod a b))
+
+end Sphere
 
 section Surface
 

@@ -279,6 +279,27 @@ theorem forget_η : η (forget L R) = 𝟙 (𝟙_ C) := by
   rw [forget_ε] at h
   exact (Category.id_comp _).symm.trans h
 
+section ForgetComp
+
+variable {T : Type*} [Category* T] [MonoidalCategory T]
+  (H : C ⥤ T) [H.LaxMonoidal]
+
+-- Use these identities explicitly since the composite comparison lemmas already simplify.
+/-- Precomposing with the iso-inserter projection preserves the unit comparison. -/
+theorem forget_comp_ε :
+    ε (forget L R ⋙ H) = ε H := by
+  rw [comp_ε, forget_ε, Functor.map_id, Category.comp_id]
+
+/-- The tensor comparison after projection is the comparison on the underlying objects. -/
+theorem forget_comp_μ (E F : IsoInserter L R) :
+    μ (forget L R ⋙ H) E F = μ H E.obj.obj F.obj.obj := by
+  rw [comp_μ, forget_μ]
+  -- The projection preserves tensor objects definitionally.
+  exact (congrArg (μ H E.obj.obj F.obj.obj ≫ ·)
+    (H.map_id (E.obj.obj ⊗ F.obj.obj))).trans (Category.comp_id _)
+
+end ForgetComp
+
 /-- For monoidal functors the universal isomorphism has monoidal forward map. -/
 instance structureIso_hom_isMonoidal : NatTrans.IsMonoidal (structureIso L R).hom := by
   let i := ObjectProperty.ι (fun x : Inserter L R ↦ IsIso x.hom)
@@ -346,7 +367,7 @@ instance mapMonoidal : (map H G α β).Monoidal := by
 
 @[simp] theorem map_ε_hom_hom : (ε (map H G α β)).hom.hom = ε H := by
   unfold mapMonoidal map
-  rw [lift_ε_hom_hom, comp_ε, forget_ε, Functor.map_id, Category.comp_id]
+  rw [lift_ε_hom_hom, forget_comp_ε]
 
 @[simp] theorem map_η_hom_hom : (η (map H G α β)).hom.hom = η H := by
   unfold mapMonoidal map
@@ -357,10 +378,7 @@ instance mapMonoidal : (map H G α β).Monoidal := by
 @[simp] theorem map_μ_hom_hom (x y : IsoInserter L R) :
     (μ (map H G α β) x y).hom.hom = μ H x.obj.obj y.obj.obj := by
   unfold mapMonoidal map
-  rw [lift_μ_hom_hom, comp_μ, forget_μ]
-  -- The projection preserves tensor objects definitionally.
-  exact (congrArg (μ H x.obj.obj y.obj.obj ≫ ·)
-    (H.map_id (x.obj.obj ⊗ y.obj.obj))).trans (Category.comp_id _)
+  rw [lift_μ_hom_hom, forget_comp_μ]
 
 @[simp] theorem map_δ_hom_hom (x y : IsoInserter L R) :
     (δ (map H G α β) x y).hom.hom = δ H x.obj.obj y.obj.obj := by

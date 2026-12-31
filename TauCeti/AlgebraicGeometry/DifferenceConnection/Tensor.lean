@@ -402,21 +402,6 @@ private theorem underlying_η :
 
 end WithRationalHom
 
-private theorem forgetCompLeft_ε {A : Type _} {B : Type _} [Category.{_} A] [Category.{_} B]
-    [MonoidalCategory A] [MonoidalCategory B] (L R : A ⥤ B) [L.Monoidal] [R.Monoidal] :
-    ε (Inserter.IsoInserter.forget L R ⋙ L) = ε L := by
-  rw [comp_ε, Inserter.IsoInserter.forget_ε,
-    CategoryTheory.Functor.map_id, Category.comp_id]
-
-private theorem forgetCompLeft_μ {A : Type _} {B : Type _} [Category.{_} A] [Category.{_} B]
-    [MonoidalCategory A] [MonoidalCategory B] (L R : A ⥤ B) [L.Monoidal] [R.Monoidal]
-    (E F : Inserter.IsoInserter L R) :
-    μ (Inserter.IsoInserter.forget L R ⋙ L) E F = μ L E.obj.obj F.obj.obj := by
-  rw [comp_μ, Inserter.IsoInserter.forget_μ]
-  -- The projection of an object is its underlying bundle.
-  exact (congrArg (fun f ↦ μ L E.obj.obj F.obj.obj ≫ f)
-    (CategoryTheory.Functor.map_id L (E.obj.obj ⊗ F.obj.obj))).trans (Category.comp_id _)
-
 -- Resolve the composite before specializing the source and target categories.
 private abbrev compositeLax {A : Type _} {B : Type _} [Category.{_} A] [Category.{_} B]
     [MonoidalCategory A] [MonoidalCategory B] (L R : A ⥤ B) [L.Monoidal] [R.Monoidal] :
@@ -444,13 +429,13 @@ instance instMonoidalToWithRationalHom : (toWithRationalHom σ).Monoidal := by
         toWithRationalHom_map_fiberMap]
       rfl)
   exact (Functor.CoreMonoidal.ofFaithful i (Iso.refl _) (fun _ _ ↦ Iso.refl _) (by
-    have hε := forgetCompLeft_ε (genericFiber X)
-      (FiniteLocallyFreeSheaf.pullback σ.hom ⋙ genericFiber X)
+    have hε := Inserter.IsoInserter.forget_comp_ε (L := genericFiber X)
+      (R := FiniteLocallyFreeSheaf.pullback σ.hom ⋙ genericFiber X) (genericFiber X)
     -- Unfold the common underlying module of the two unit objects.
     erw [CategoryTheory.Functor.map_id, Category.id_comp, Category.comp_id, underlying_ε, hε]) (by
     intro E F
-    have hμ := forgetCompLeft_μ (genericFiber X)
-      (FiniteLocallyFreeSheaf.pullback σ.hom ⋙ genericFiber X)
+    have hμ := Inserter.IsoInserter.forget_comp_μ (L := genericFiber X)
+      (R := FiniteLocallyFreeSheaf.pullback σ.hom ⋙ genericFiber X) (genericFiber X)
     -- The comparisons identify the generic fibers of the same bundle tensor product.
     erw [CategoryTheory.Functor.map_id, Category.id_comp, Category.comp_id, id_tensorHom_id,
       Category.id_comp, underlying_μ, hμ]
