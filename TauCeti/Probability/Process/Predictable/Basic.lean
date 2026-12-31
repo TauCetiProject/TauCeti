@@ -22,7 +22,9 @@ import TauCeti.Topology.Order.LeftStep.Basic
 
 Strongly predictable processes are stable under the pointwise algebraic operations, under
 continuous maps, and under multiplication by the indicator of a predictable set, in particular of an
-event known at the initial time;
+event known at the initial time. A continuous function vanishing at `0`, applied to the increments
+of a strongly predictable process from a time `a` on and restricted to `(a, b]`, gives a strongly
+predictable process (`MeasureTheory.IsStronglyPredictable.indicator_Ioc_comp_sub`). Moreover,
 processes constant in time with a value known at the initial time are strongly predictable, and the
 value of a strongly predictable process at a time `t` is known at time `t`. On a
 complete filtration, a strongly predictable process whose paths almost surely have a property is
@@ -264,6 +266,21 @@ protected theorem MeasureTheory.IsStronglyPredictable.indicator [Zero E]
   unfold IsStronglyPredictable at *
   exact StronglyMeasurable.indicator hH hS
 
+/-- If `X` is strongly predictable and `g` is continuous with `g 0 = 0`, then the process equal to
+`g (X t - X a)` for `t ∈ (a, b]` and to `0` elsewhere is strongly predictable. -/
+theorem MeasureTheory.IsStronglyPredictable.indicator_Ioc_comp_sub {ι F : Type*} [LinearOrder ι]
+    [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι] {ℱ : Filtration ι m} [AddGroup E]
+    [ContinuousSub E] [TopologicalSpace F] [Zero F] {X : ι → Ω → E}
+    (hX : IsStronglyPredictable ℱ X) {g : E → F} (hg : Continuous g) (hg_zero : g 0 = 0)
+    (a b : ι) :
+    IsStronglyPredictable ℱ fun t ω ↦ (Ioc a b).indicator (fun s ↦ g (X s ω - X a ω)) t := by
+  borelize ι
+  have hXa : IsStronglyPredictable ℱ fun t ω ↦ (Ioc a b).indicator (fun _ ↦ X a ω) t :=
+    ℱ.stronglyMeasurable_indicator_Ioc_predictable a b (hX.stronglyAdapted a)
+  convert ((hX.indicator (measurableSet_predictable_Ioc_prod a b .univ)).sub hXa).continuous_comp hg
+    using 3 with t ω
+  by_cases ht : t ∈ Ioc a b <;> simp [ht, hg_zero, Function.curry]
+
 end Arithmetic
 
 section Initial
@@ -441,6 +458,12 @@ theorem predictable_mono {ι Ω : Type*} [Preorder ι] [OrderBot ι]
   rintro s (⟨A, hA, rfl⟩ | ⟨t, A, hA, rfl⟩)
   · exact Or.inl ⟨A, h _ _ hA, rfl⟩
   · exact Or.inr ⟨t, A, h _ _ hA, rfl⟩
+
+/-- A process which is predictable for a filtration is predictable for every larger filtration. -/
+theorem _root_.MeasureTheory.IsStronglyPredictable.mono_filtration {ι Ω E : Type*} [Preorder ι]
+    [OrderBot ι] [TopologicalSpace E] {m : MeasurableSpace Ω} {ℱ 𝒢 : Filtration ι m}
+    {V : ι → Ω → E} (hV : IsStronglyPredictable ℱ V) (h : ℱ ≤ 𝒢) : IsStronglyPredictable 𝒢 V :=
+  StronglyMeasurable.mono hV (predictable_mono h)
 
 variable {ι Ω : Type*} [LinearOrder ι] [OrderBot ι] {m : MeasurableSpace Ω}
     (ℱ : Filtration ι m)

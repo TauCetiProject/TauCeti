@@ -77,6 +77,9 @@ estimates into total-variation estimates.
   the same total mass, `etvDist μ ν` is twice the mass of `μ` not shared with `ν`, the shared part
   being the infimum `μ ⊓ ν`; `MeasureTheory.tvDist_eq_two_mul_measureReal_univ_sub_inf` is its
   real-valued form;
+* `MeasureTheory.etvDist_le_of_le_of_le`: if a finite measure `ρ` lies below both `μ` and `ν`, then
+  `etvDist μ ν` is at most the mass `μ` has beyond `ρ` plus the mass `ν` has beyond `ρ`;
+  `MeasureTheory.tvDist_le_of_le_of_le` is its real-valued form for finite `μ` and `ν`;
 * `MeasureTheory.tvDist_div_two_le_of_smul_le`: if the probability measure `μ` dominates
   `(1 - s) • ν` for the probability measure `ν`, then half their distance is at most `s`;
 * `MeasureTheory.tvDist_le_tanh_mul_of_smul_le_of_le_smul`: if `exp (-t) • ν ≤ μ ≤ exp t • ν`, then
@@ -303,23 +306,44 @@ theorem tvDist_eq_two_mul_measureReal_univ_sub_inf (h : μ univ = ν univ) :
   simp [measureReal_def]
 
 omit [IsFiniteMeasure μ] [IsFiniteMeasure ν] in
+/-- **Total variation from a common lower bound.** If a finite measure `ρ` lies below both `μ` and
+`ν`, then `etvDist μ ν` is at most the mass that `μ` has beyond `ρ` plus the mass that `ν` has
+beyond `ρ`. The measures `μ` and `ν` need not be finite, nor have the same total mass. -/
+theorem etvDist_le_of_le_of_le {ρ : Measure α} [IsFiniteMeasure ρ] (hμ : ρ ≤ μ) (hν : ρ ≤ ν) :
+    etvDist μ ν ≤ (μ univ - ρ univ) + (ν univ - ρ univ) := by
+  calc etvDist μ ν ≤ etvDist μ ρ + etvDist ρ ν := etvDist_triangle μ ρ ν
+    _ = (μ univ - ρ univ) + (ν univ - ρ univ) := by
+      rw [etvDist_of_ge hμ, etvDist_of_le hν]
+
+/-- **Total variation from a common lower bound**, real-valued form: if `ρ` lies below both of the
+finite measures `μ` and `ν`, then `tvDist μ ν` is at most the real mass that `μ` has beyond `ρ`
+plus the real mass that `ν` has beyond `ρ`. For probability measures and `ρ` of mass `1 - s` this
+is the bound `2 * s`. -/
+theorem tvDist_le_of_le_of_le {ρ : Measure α} (hμ : ρ ≤ μ) (hν : ρ ≤ ν) :
+    tvDist μ ν ≤ (μ.real univ - ρ.real univ) + (ν.real univ - ρ.real univ) := by
+  have : IsFiniteMeasure ρ := isFiniteMeasure_of_le μ hμ
+  calc tvDist μ ν ≤ tvDist μ ρ + tvDist ρ ν := tvDist_triangle μ ρ ν
+    _ = (μ.real univ - ρ.real univ) + (ν.real univ - ρ.real univ) := by
+      rw [tvDist_of_ge hμ, tvDist_of_le hν]
+
+omit [IsFiniteMeasure μ] [IsFiniteMeasure ν] in
 /-- **Total variation from a minorization.** If the probability measure `μ` dominates
 `(1 - s) • ν` for the probability measure `ν`, then half the total variation distance between `μ`
-and `ν` is at most `s`: the common part `μ ⊓ ν` has mass at least `1 - s`. The hypothesis forces
-`0 ≤ s`. -/
+and `ν` is at most `s`: the common lower bound `(1 - s) • ν` has mass at least `1 - s`. The
+hypothesis forces `0 ≤ s`. -/
 theorem tvDist_div_two_le_of_smul_le [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {s : ℝ}
     (h : ENNReal.ofReal (1 - s) • ν ≤ μ) : tvDist μ ν / 2 ≤ s := by
   set c := ENNReal.ofReal (1 - s)
   -- Evaluating at `univ` gives `c ≤ 1`, so `c • ν` also lies below `ν`.
   have hc : c ≤ 1 := by simpa using h univ
   have hν : c • ν ≤ ν := Measure.le_iff'.2 fun A ↦ mul_le_of_le_one_left' hc
-  -- The common part `μ ⊓ ν` dominates `c • ν`, so its mass is at least `1 - s`.
-  have : IsFiniteMeasure (μ ⊓ ν) := isFiniteMeasure_of_le μ inf_le_left
-  have hinf := ENNReal.toReal_mono (measure_ne_top _ univ) (le_inf h hν univ)
-  rw [smul_apply, measure_univ, smul_eq_mul, mul_one, ENNReal.toReal_ofReal', ← measureReal_def]
-    at hinf
-  linarith [le_max_left (1 - s) 0, probReal_univ (μ := μ),
-    tvDist_eq_two_mul_measureReal_univ_sub_inf (μ := μ) (ν := ν) (by simp)]
+  -- The common lower bound `c • ν` bounds the distance by `2 * (1 - c.toReal)`.
+  have hbound := tvDist_le_of_le_of_le (ρ := c • ν) h hν
+  simp only [measureReal_ennreal_smul_apply, probReal_univ, mul_one] at hbound
+  have hc' : 1 - s ≤ c.toReal := by
+    rw [ENNReal.toReal_ofReal']
+    exact le_max_left _ _
+  linarith
 
 omit [IsFiniteMeasure μ] [IsFiniteMeasure ν] in
 /-- **Comparable measures are close in total variation.** If `exp (-t) • ν ≤ μ ≤ exp t • ν`,

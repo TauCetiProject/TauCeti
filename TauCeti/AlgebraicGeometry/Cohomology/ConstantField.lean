@@ -54,8 +54,10 @@ both sides use Mathlib's `finrank`, which is zero on an infinite-dimensional spa
 
 ## References
 
-* [The Stacks Project, Section 55.8](https://stacks.math.columbia.edu/tag/0C6Y), for the weights
-  `wᵢ = [κᵢ : k]` and genera `gᵢ = dim_{κᵢ} H¹(Cᵢ, 𝒪_{Cᵢ})` of the components of a numerical type.
+* [The Stacks Project, Section 55.3](https://stacks.math.columbia.edu/tag/0C6Y), for numerical
+  types with weights `wᵢ` and genera `gᵢ`, and
+  [Lemma 55.11.3](https://stacks.math.columbia.edu/tag/0CA4), for the numerical type of a regular
+  model, in which `wᵢ = [κᵢ : k]` and `gᵢ` is the genus of `Cᵢ`.
 -/
 
 public section
