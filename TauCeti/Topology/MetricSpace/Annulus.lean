@@ -9,6 +9,8 @@ public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Topology.MetricSpace.ProperSpace
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.Algebra.Constructions
+public import Mathlib.Algebra.Group.Pointwise.Set.Scalar
+import Mathlib.Algebra.GroupWithZero.Action.Pointwise.Set
 import Mathlib.Topology.Algebra.GroupWithZero
 import Mathlib.Topology.Order.Compact
 
@@ -27,7 +29,8 @@ division ring the units in a closed annulus `a ≤ ‖x‖ ≤ b` about `0` with
 (`TauCeti.isCompact_setOf_le_norm_val_le`). The open annulus `{a < ‖x‖ < b}` about `0`, written as
 the preimage of `Ioo a b` under the norm, is open (`TauCeti.isOpen_preimage_norm_Ioo`). Its closure
 lies in the closed annulus (`TauCeti.closure_preimage_norm_Ioo_subset`), and is compact in a proper
-space (`TauCeti.isCompact_closure_preimage_norm_Ioo`).
+space (`TauCeti.isCompact_closure_preimage_norm_Ioo`). Dilation by a nonzero scalar `c` multiplies
+both radii by `‖c‖` (`TauCeti.smul_preimage_norm_Ioo`).
 
 Shrinking the radii of a closed annulus gives a smaller annulus
 (`TauCeti.setOf_le_norm_sub_le_subset`); in particular
@@ -156,6 +159,17 @@ theorem isCompact_closure_preimage_norm_Ioo [ProperSpace E] :
     IsCompact (closure ((fun x : E ↦ ‖x‖) ⁻¹' Ioo a b)) :=
   (isCompact_closedBall (0 : E) b).of_isClosed_subset isClosed_closure fun _ hx ↦
     mem_closedBall_zero_iff.2 (closure_preimage_norm_Ioo_subset hx).2
+
+open scoped Pointwise in
+/-- Dilating the shell `{a < ‖x‖ < b}` by a nonzero scalar `c` gives the shell
+`{‖c‖ * a < ‖x‖ < ‖c‖ * b}`. -/
+theorem smul_preimage_norm_Ioo {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E]
+    [NormSMulClass 𝕜 E] {c : 𝕜} (hc : c ≠ 0) (a b : ℝ) :
+    c • ((fun x : E ↦ ‖x‖) ⁻¹' Ioo a b) = (fun x : E ↦ ‖x‖) ⁻¹' Ioo (‖c‖ * a) (‖c‖ * b) := by
+  have hc' : 0 < ‖c‖ := norm_pos_iff.2 hc
+  ext x
+  simp only [mem_smul_set_iff_inv_smul_mem₀ hc, mem_preimage, mem_Ioo, norm_smul, norm_inv,
+    lt_inv_mul_iff₀ hc', inv_mul_lt_iff₀ hc']
 
 end Shell
 

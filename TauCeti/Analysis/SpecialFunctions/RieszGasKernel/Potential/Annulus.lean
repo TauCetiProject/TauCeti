@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.RieszGasKernel.Potential.Basic
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.MeasureTheory.Integral.Prod.Basic
@@ -17,11 +18,11 @@ import TauCeti.Topology.MetricSpace.Annulus
 /-!
 # Annulus means of Riesz gas potentials
 
-For a finite source measure, the ratio of the annulus integrals of the positive-exponent
-gas potential and its kernel tends to the total source mass. This describes the decay
+For a finite source measure and an exponent `0 < s < dim E`, the ratio of the annulus integrals
+of the gas potential and its kernel tends to the total source mass. This describes the decay
 of the potential in an averaged sense, including for sources of unbounded support.
-The uniform bound on the rescaled annulus uses
-`integrable_norm_sub_rpow_mul_norm_and_integral_le`.
+The uniform bound on the rescaled annulus is
+`integrableOn_toReal_gasKernel_sub_and_setIntegral_norm_le`.
 -/
 
 public section
@@ -42,50 +43,15 @@ variable [NormedSpace ℝ E] {s : ℝ}
 
 private theorem smul_gasAnnulus_one {R : ℝ} (hR : 0 < R) :
     R • gasAnnulus E 1 = gasAnnulus E R := by
-  ext x
-  rw [mem_smul_set_iff_inv_smul_mem₀ hR.ne']
-  simp only [gasAnnulus, mem_ofPred_eq, norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hR),
-    inv_mul_lt_iff₀ hR, lt_inv_mul_iff₀ hR, mul_one, mul_comm R 2, mul_one]
-
-private theorem toReal_gasKernel_smul_pos (hs : s ≠ 0) {R : ℝ} (hR : 0 < R) (x : E) :
-    (gasKernel s (R • x)).toReal = R ^ (-s) * (gasKernel s x).toReal := by
-  simp only [toReal_gasKernel_of_ne_zero hs, norm_smul, Real.norm_eq_abs, abs_of_pos hR]
-  rw [Real.mul_rpow hR.le (norm_nonneg x), mul_div_assoc]
+  change R • ((fun x : E ↦ ‖x‖) ⁻¹' Ioo 1 (2 * 1)) = (fun x : E ↦ ‖x‖) ⁻¹' Ioo R (2 * R)
+  rw [smul_preimage_norm_Ioo hR.ne', Real.norm_of_nonneg hR.le, mul_one, mul_one, mul_comm]
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
     {ρ : Measure E} [ρ.IsAddHaarMeasure]
 
-private theorem exists_setIntegral_toReal_gasKernel_sub_bound (hs : 0 < s)
-    (hsd : s < finrank ℝ E) :
-    ∃ C : ℝ, ∀ a : E,
-      IntegrableOn (fun x ↦ (gasKernel s (x - a)).toReal) (gasAnnulus E 1) ρ ∧
-      (∫ x in gasAnnulus E 1, ‖(gasKernel s (x - a)).toReal‖ ∂ρ) ≤ C := by
-  let A := gasAnnulus E 1
-  let χ : E → ℝ := A.indicator (fun _ ↦ 1)
-  have hA : MeasurableSet A := isOpen_preimage_norm_Ioo.measurableSet
-  have hK : IsCompact (closure A) := isCompact_closure_preimage_norm_Ioo
-  have : IsFiniteMeasure (ρ.restrict A) :=
-    isFiniteMeasure_restrict.mpr (measure_ne_top_of_subset subset_closure hK.measure_ne_top)
-  have hχ : Integrable χ ρ :=
-    (integrable_indicator_iff hA).mpr (integrable_const 1)
-  have hχle : ∀ᵐ x ∂ρ, ‖χ x‖ ≤ 1 := ae_of_all _ fun _ ↦
-    (norm_indicator_le_norm_self ..).trans_eq (norm_one (α := ℝ))
-  refine ⟨((finrank ℝ E : ℝ) * ρ.real (ball (0 : E) 1) / (finrank ℝ E - s) +
-    ∫ x, ‖χ x‖ ∂ρ) / s, fun a ↦ ?_⟩
-  have h := integrable_norm_sub_rpow_mul_norm_and_integral_le hχ hχle
-    (neg_nonpos.mpr hs.le) (neg_lt_neg hsd) a
-  have hcut (x : E) : ‖a - x‖ ^ (-s) * ‖χ x‖ =
-      A.indicator (fun y ↦ ‖y - a‖ ^ (-s)) x := by
-    by_cases hx : x ∈ A <;> simp [χ, hx, norm_sub_rev a x]
-  simp only [hcut] at h
-  rw [integrable_indicator_iff hA, integral_indicator hA] at h
-  have hn (x : E) : ‖(gasKernel s (x - a)).toReal‖ = ‖x - a‖ ^ (-s) / s := by
-    rw [toReal_gasKernel_of_ne_zero hs.ne', Real.norm_of_nonneg (by positivity)]
-  refine ⟨by simpa only [IntegrableOn, A, toReal_gasKernel_of_ne_zero hs.ne'] using
-    h.1.div_const s, ?_⟩
-  simp_rw [hn]
-  rw [integral_div]
-  simpa only [sub_eq_add_neg, one_mul] using div_le_div_of_nonneg_right h.2 hs.le
+omit [BorelSpace E] in
+private theorem measure_gasAnnulus_ne_top (R : ℝ) : ρ (gasAnnulus E R) ≠ ⊤ :=
+  measure_ne_top_of_subset subset_closure isCompact_closure_preimage_norm_Ioo.measure_ne_top
 
 private theorem continuousAt_setIntegral_annulus_toReal_gasKernel_sub (hs : 0 < s) :
     ContinuousAt (fun a : E ↦ ∫ x in gasAnnulus E 1, (gasKernel s (x - a)).toReal ∂ρ) 0 := by
@@ -108,13 +74,12 @@ theorem setIntegral_annulus_toReal_gasKernel_pos [Nontrivial E] (hs : 0 < s)
     {R : ℝ} (hR : 0 < R) :
     0 < ∫ x in {x : E | R < ‖x‖ ∧ ‖x‖ < 2 * R}, (gasKernel s x).toReal ∂ρ := by
   have hA : IsOpen (gasAnnulus E R) := isOpen_preimage_norm_Ioo
-  obtain ⟨x, hx⟩ := exists_norm_eq E (c := 3 * R / 2) (by positivity)
-  have hn : (gasAnnulus E R).Nonempty := ⟨x, by
-    simp only [gasAnnulus, mem_ofPred_eq, hx]
-    constructor <;> linarith⟩
   have hset : ball (0 : E) (2 * R) \ closedBall 0 R = gasAnnulus E R := by
     ext
     simp [gasAnnulus, and_comm]
+  have hn : (gasAnnulus E R).Nonempty := by
+    rw [← hset, ball_sdiff_closedBall_nonempty_iff]
+    constructor <;> linarith
   have hI : IntegrableOn (fun x ↦ (gasKernel s x).toReal) (gasAnnulus E R) ρ := by
     simpa only [IntegrableOn, hset, zero_sub, norm_neg, toReal_gasKernel_of_ne_zero hs.ne'] using
       (integrableOn_annulus_norm_sub_rpow (mu := ρ) (-s) (0 : E) hR (2 * R)).div_const s
@@ -128,7 +93,9 @@ private theorem integral_integral_annulus_toReal_gasKernel_sub (hs : 0 < s)
     (ha : Measurable a) :
     (∫ x in gasAnnulus E 1, ∫ y, (gasKernel s (x - a y)).toReal ∂μ ∂ρ) =
       ∫ y, (∫ x in gasAnnulus E 1, (gasKernel s (x - a y)).toReal ∂ρ) ∂μ := by
-  obtain ⟨C, hC⟩ := exists_setIntegral_toReal_gasKernel_sub_bound (ρ := ρ) hs hsd
+  have hC := integrableOn_toReal_gasKernel_sub_and_setIntegral_norm_le hs hsd
+    (measure_gasAnnulus_ne_top (E := E) (ρ := ρ) 1)
+  generalize (_ + _) / s = C at hC
   have hf : Measurable (fun p : E × E ↦ (gasKernel s (p.2 - a p.1)).toReal) := by
     fun_prop
   have hm := hf.aestronglyMeasurable (μ := μ.prod (ρ.restrict (gasAnnulus E 1)))
@@ -142,7 +109,9 @@ private theorem tendsto_integral_setIntegral_annulus_toReal_gasKernel_sub (hs : 
     Tendsto (fun R : ℝ ↦ ∫ y, (∫ x in gasAnnulus E 1,
       (gasKernel s (x - R⁻¹ • y)).toReal ∂ρ) ∂μ) atTop
       (𝓝 ((μ univ).toReal * ∫ x in gasAnnulus E 1, (gasKernel s x).toReal ∂ρ)) := by
-  obtain ⟨C, hC⟩ := exists_setIntegral_toReal_gasKernel_sub_bound (ρ := ρ) hs hsd
+  have hC := integrableOn_toReal_gasKernel_sub_and_setIntegral_norm_le hs hsd
+    (measure_gasAnnulus_ne_top (E := E) (ρ := ρ) 1)
+  generalize (_ + _) / s = C at hC
   have hlim := tendsto_integral_filter_of_dominated_convergence (μ := μ) (l := atTop)
     (F := fun (R : ℝ) y ↦ ∫ x in gasAnnulus E 1,
       (gasKernel s (x - R⁻¹ • y)).toReal ∂ρ)
@@ -169,12 +138,14 @@ private theorem div_setIntegral_gasKernelPotential_gasAnnulus (hs : 0 < s) (hsd 
     ← smul_eq_mul (a := (R ^ finrank ℝ E)⁻¹), ← smul_eq_mul (a := (R ^ finrank ℝ E)⁻¹),
     ← smul_gasAnnulus_one hR, ← ρ.setIntegral_comp_smul_of_pos _ _ hR,
     ← ρ.setIntegral_comp_smul_of_pos _ _ hR]
+  have hhom (x : E) : (gasKernel s (R • x)).toReal = R ^ (-s) * (gasKernel s x).toReal := by
+    rw [toReal_gasKernel_smul hs.ne', Real.norm_of_nonneg hR.le]
   have hfactor (x y : E) :
       (gasKernel s (R • x - y)).toReal =
         R ^ (-s) * (gasKernel s (x - R⁻¹ • y)).toReal := by
-    rw [← toReal_gasKernel_smul_pos hs.ne' hR, smul_sub, smul_inv_smul₀ hR.ne']
-  simp_rw [gasKernelPotential_apply, hfactor, integral_const_mul,
-    toReal_gasKernel_smul_pos hs.ne' hR, integral_const_mul]
+    rw [← hhom, smul_sub, smul_inv_smul₀ hR.ne']
+  simp_rw [gasKernelPotential_apply, hfactor, integral_const_mul, hhom,
+    integral_const_mul]
   rw [mul_div_mul_left _ _ (Real.rpow_pos_of_pos hR _).ne',
     integral_integral_annulus_toReal_gasKernel_sub hs hsd μ (by fun_prop)]
 
