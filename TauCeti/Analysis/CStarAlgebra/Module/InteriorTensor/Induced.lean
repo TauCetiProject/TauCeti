@@ -32,15 +32,24 @@ makes `⟨t, (1 ⊗ R²) t⟩ = ⟨(1 ⊗ R) t, (1 ⊗ R) t⟩` positive.
 * `TauCeti.InteriorTensorProduct.mapOfAdjointPair`, `adjoint_mapOfAdjointPair`,
   `norm_mapOfAdjointPair_le`: a bounded adjoint pair of linear maps of algebraic tensor products
   extended to an adjointable map of interior tensor products.
+* `TauCeti.InteriorTensorProduct.unitaryOfAdjointPair`: the induced unitary when the two algebraic
+  maps are inverse. The factors need not be complete.
 * `TauCeti.InteriorTensorProduct.rTensor φ T : AdjointableMap A (E ⊗_B F) (E' ⊗_B F)`, with
   `rTensor_ofTensor`, `rTensor_tmul`, `adjoint_rTensor`, `norm_rTensor_le`, `rTensor_comp`,
   `rTensor_one`, `rTensor_zero`, `rTensor_add`, `rTensor_sub`, `rTensor_smul`.
+* `TauCeti.InteriorTensorProduct.rTensorUnitary`: the unitary `U ⊗ 1 : E ⊗_B F ≅ E' ⊗_B F` induced
+  by a module unitary `U : E ≅ E'`, with `toAdjointableMap_rTensorUnitary`,
+  `rTensorUnitary_ofTensor`, `rTensorUnitary_symm`, `rTensorUnitary_refl`, `rTensorUnitary_trans`.
 * `TauCeti.InteriorTensor.lTensor`, `innerForm_lTensor_left`, `innerForm_lTensor_lTensor_le`:
   `1 ⊗ S` on the algebraic tensor product for an intertwiner `S`, its adjoint identity and the
   `‖S‖²` bound.
 * `TauCeti.InteriorTensorProduct.lTensor E hS : AdjointableMap A (E ⊗_B F) (E ⊗_B F')`, with
   `lTensor_ofTensor`, `lTensor_tmul`, `adjoint_lTensor`, `norm_lTensor_le`, `lTensor_comp`,
   `lTensor_one`, `lTensor_zero`, `lTensor_add`, `lTensor_sub`, `lTensor_smul`.
+* `TauCeti.InteriorTensorProduct.lTensorUnitary`: the unitary `1 ⊗ U : E ⊗_B F ≅ E ⊗_B F'` induced
+  by a module unitary `U : F ≅ F'` intertwining the left actions, with
+  `toAdjointableMap_lTensorUnitary`, `lTensorUnitary_ofTensor`,
+  `lTensorUnitary_symm`, `lTensorUnitary_refl`, `lTensorUnitary_trans`.
 * `TauCeti.InteriorTensorProduct.rTensorStarAlgHom`: the unital `⋆`-homomorphism
   `L_B(E) →⋆ₐ[ℂ] L_A(E ⊗_B F)`, `T ↦ T ⊗ 1`.
 
@@ -311,6 +320,36 @@ theorem norm_mapOfAdjointPair_le {c : ℝ} (hc : 0 ≤ c)
   rw [mapOfAdjointPair_ofTensor, norm_ofTensor, norm_ofTensor, ← abs_of_nonneg hc]
   exact norm_pre_le hfc (Pre.ofTensor t)
 
+/-- Mutually inverse adjoint maps on the algebraic tensor products preserve the inner forms,
+so they extend to a unitary even when none of the factors are complete. -/
+noncomputable def unitaryOfAdjointPair
+    (f : E ⊗[ℂ] F →ₗ[ℂ] E' ⊗[ℂ] F') (g : E' ⊗[ℂ] F' →ₗ[ℂ] E ⊗[ℂ] F)
+    (hfg : ∀ t t', innerForm ψ (f t) t' = innerForm φ t (g t'))
+    (hl : Function.LeftInverse g f) (hr : Function.RightInverse g f) :
+    CStarModuleUnitary A (InteriorTensorProduct E φ) (InteriorTensorProduct E' ψ) :=
+  CStarModuleUnitary.ofAdjointableMap
+    (mapOfAdjointPair f g hfg
+      ⟨1, fun t ↦ by rw [hfg, hl t, one_pow, one_smul]⟩
+      ⟨1, fun t ↦ by rw [← hfg, hr t, one_pow, one_smul]⟩)
+    (AdjointableMap.toContinuousLinearMap_injective <| ext fun x y ↦ by
+      simp only [← ofTensor_tmul, AdjointableMap.toContinuousLinearMap_apply,
+        AdjointableMap.comp_apply, adjoint_mapOfAdjointPair, mapOfAdjointPair_ofTensor, hl _,
+        AdjointableMap.id_apply])
+    (AdjointableMap.toContinuousLinearMap_injective <| ext fun x y ↦ by
+      simp only [← ofTensor_tmul, AdjointableMap.toContinuousLinearMap_apply,
+        AdjointableMap.comp_apply, adjoint_mapOfAdjointPair, mapOfAdjointPair_ofTensor, hr _,
+        AdjointableMap.id_apply])
+
+@[simp] theorem unitaryOfAdjointPair_ofTensor
+    {hl : Function.LeftInverse g f} {hr : Function.RightInverse g f} (t : E ⊗[ℂ] F) :
+    unitaryOfAdjointPair f g hfg hl hr (ofTensor E φ t) = ofTensor E' ψ (f t) := by
+  rw [unitaryOfAdjointPair, CStarModuleUnitary.ofAdjointableMap_apply, mapOfAdjointPair_ofTensor]
+
+@[simp] theorem unitaryOfAdjointPair_symm_ofTensor
+    {hl : Function.LeftInverse g f} {hr : Function.RightInverse g f} (t : E' ⊗[ℂ] F') :
+    (unitaryOfAdjointPair f g hfg hl hr).symm (ofTensor E' ψ t) = ofTensor E φ (g t) := by
+  rw [CStarModuleUnitary.symm_apply_eq, unitaryOfAdjointPair_ofTensor, hr t]
+
 end AdjointPair
 
 section RTensor
@@ -402,6 +441,60 @@ noncomputable def rTensorStarAlgHom :
     rTensorStarAlgHom E φ T = rTensor φ T :=
   (rfl)
 
+section
+
+omit [CompleteSpace E] [CompleteSpace E']
+
+variable (φ) in
+/-- The unitary `U ⊗ 1 : E ⊗_B F ≅ E' ⊗_B F`, `x ⊗ y ↦ U x ⊗ y`, for a unitary of
+pre-Hilbert modules `U : E ≅ E'`. -/
+noncomputable def rTensorUnitary (U : CStarModuleUnitary Bᵐᵒᵖ E E') :
+    CStarModuleUnitary A (InteriorTensorProduct E φ) (InteriorTensorProduct E' φ) :=
+  unitaryOfAdjointPair (InteriorTensor.rTensor F U.toAdjointableMap)
+    (InteriorTensor.rTensor F U.toAdjointableMap.adjoint)
+    (innerForm_rTensor_left φ U.toAdjointableMap)
+    (fun t ↦ by
+      rw [← LinearMap.comp_apply, ← InteriorTensor.rTensor_comp,
+        U.adjoint_toAdjointableMap_comp_self, ← AdjointableMap.one_def, InteriorTensor.rTensor_one,
+        LinearMap.id_apply])
+    (fun t ↦ by
+      rw [← LinearMap.comp_apply, ← InteriorTensor.rTensor_comp,
+        U.toAdjointableMap_comp_adjoint, ← AdjointableMap.one_def, InteriorTensor.rTensor_one,
+        LinearMap.id_apply])
+
+@[simp] theorem rTensorUnitary_ofTensor (U : CStarModuleUnitary Bᵐᵒᵖ E E') (t : E ⊗[ℂ] F) :
+    rTensorUnitary φ U (ofTensor E φ t) =
+      ofTensor E' φ (InteriorTensor.rTensor F U.toAdjointableMap t) :=
+  unitaryOfAdjointPair_ofTensor t
+
+@[simp] theorem rTensorUnitary_tmul (U : CStarModuleUnitary Bᵐᵒᵖ E E') (x : E) (y : F) :
+    rTensorUnitary φ U (tmul E φ x y) = tmul E' φ (U x) y := by
+  rw [← ofTensor_tmul, rTensorUnitary_ofTensor, InteriorTensor.rTensor_tmul,
+    ofTensor_tmul, CStarModuleUnitary.toAdjointableMap_apply]
+
+@[simp] theorem rTensorUnitary_symm (U : CStarModuleUnitary Bᵐᵒᵖ E E') :
+    (rTensorUnitary φ U).symm = rTensorUnitary φ U.symm :=
+  CStarModuleUnitary.toAdjointableMap_injective <|
+    AdjointableMap.toContinuousLinearMap_injective <| ext fun x y ↦ by
+      simp [CStarModuleUnitary.symm_apply_eq]
+
+@[simp] theorem rTensorUnitary_refl :
+    rTensorUnitary φ (.refl Bᵐᵒᵖ E) = .refl A (InteriorTensorProduct E φ) :=
+  CStarModuleUnitary.toAdjointableMap_injective <|
+    AdjointableMap.toContinuousLinearMap_injective <| ext fun x y ↦ by simp
+
+theorem rTensorUnitary_trans (U : CStarModuleUnitary Bᵐᵒᵖ E E')
+    (V : CStarModuleUnitary Bᵐᵒᵖ E' E'') :
+    rTensorUnitary φ (U.trans V) = (rTensorUnitary φ U).trans (rTensorUnitary φ V) :=
+  CStarModuleUnitary.toAdjointableMap_injective <|
+    AdjointableMap.toContinuousLinearMap_injective <| ext fun x y ↦ by simp
+
+end
+
+@[simp] theorem toAdjointableMap_rTensorUnitary (U : CStarModuleUnitary Bᵐᵒᵖ E E') :
+    (rTensorUnitary φ U).toAdjointableMap = rTensor φ U.toAdjointableMap :=
+  AdjointableMap.toContinuousLinearMap_injective <| ext fun x y ↦ by simp
+
 end RTensor
 
 section LTensor
@@ -486,6 +579,73 @@ theorem lTensor_smul (c : ℂ) {S : AdjointableMap A F F'}
     (hS : ∀ b, S.comp (φ b) = (φ' b).comp S) (h : ∀ b, (c • S).comp (φ b) = (φ' b).comp (c • S)) :
     lTensor E h = c • lTensor E hS :=
   AdjointableMap.toContinuousLinearMap_injective <| ext fun x y => by simp [tmul_smul]
+
+section
+
+omit [CompleteSpace F] [CompleteSpace F']
+
+variable (E) in
+/-- The unitary `1 ⊗ U : E ⊗_B F ≅ E ⊗_B F'`, `x ⊗ y ↦ x ⊗ U y`, for a unitary of
+pre-Hilbert modules `U : F ≅ F'` intertwining the left actions, `U φ(b) = φ'(b) U`. -/
+noncomputable def lTensorUnitary {U : CStarModuleUnitary A F F'}
+    (hU : ∀ b, U.toAdjointableMap.comp (φ b) = (φ' b).comp U.toAdjointableMap) :
+    CStarModuleUnitary A (InteriorTensorProduct E φ) (InteriorTensorProduct E φ') :=
+  unitaryOfAdjointPair (InteriorTensor.lTensor E U.toAdjointableMap)
+    (InteriorTensor.lTensor E U.toAdjointableMap.adjoint)
+    (innerForm_lTensor_left hU)
+    (fun t ↦ by
+      rw [← LinearMap.comp_apply, ← InteriorTensor.lTensor_comp,
+        U.adjoint_toAdjointableMap_comp_self, ← AdjointableMap.one_def, InteriorTensor.lTensor_one,
+        LinearMap.id_apply])
+    (fun t ↦ by
+      rw [← LinearMap.comp_apply, ← InteriorTensor.lTensor_comp,
+        U.toAdjointableMap_comp_adjoint, ← AdjointableMap.one_def, InteriorTensor.lTensor_one,
+        LinearMap.id_apply])
+
+@[simp] theorem lTensorUnitary_ofTensor {U : CStarModuleUnitary A F F'}
+    (hU : ∀ b, U.toAdjointableMap.comp (φ b) = (φ' b).comp U.toAdjointableMap) (t : E ⊗[ℂ] F) :
+    lTensorUnitary E hU (ofTensor E φ t) =
+      ofTensor E φ' (InteriorTensor.lTensor E U.toAdjointableMap t) :=
+  unitaryOfAdjointPair_ofTensor t
+
+@[simp] theorem lTensorUnitary_tmul {U : CStarModuleUnitary A F F'}
+    (hU : ∀ b, U.toAdjointableMap.comp (φ b) = (φ' b).comp U.toAdjointableMap) (x : E) (y : F) :
+    lTensorUnitary E hU (tmul E φ x y) = tmul E φ' x (U y) := by
+  rw [← ofTensor_tmul, lTensorUnitary_ofTensor, InteriorTensor.lTensor_tmul,
+    ofTensor_tmul, CStarModuleUnitary.toAdjointableMap_apply]
+
+@[simp] theorem lTensorUnitary_symm {U : CStarModuleUnitary A F F'}
+    (hU : ∀ b, U.toAdjointableMap.comp (φ b) = (φ' b).comp U.toAdjointableMap) :
+    (lTensorUnitary E hU).symm = lTensorUnitary E (U := U.symm) (fun b ↦ by
+      simpa only [CStarModuleUnitary.adjoint_toAdjointableMap] using
+        AdjointableMap.adjoint_comp_eq_comp_adjoint hU b) :=
+  CStarModuleUnitary.toAdjointableMap_injective <|
+    AdjointableMap.toContinuousLinearMap_injective <| ext fun x y ↦ by
+      simp [CStarModuleUnitary.symm_apply_eq]
+
+@[simp] theorem lTensorUnitary_refl :
+    lTensorUnitary E (φ := φ) (φ' := φ) (U := .refl A F) (fun _ ↦ by simp) =
+      .refl A (InteriorTensorProduct E φ) :=
+  CStarModuleUnitary.toAdjointableMap_injective <|
+    AdjointableMap.toContinuousLinearMap_injective <| ext fun x y ↦ by simp
+
+theorem lTensorUnitary_trans {φ'' : B →⋆ₙₐ[ℂ] AdjointableMap A F'' F''}
+    {U : CStarModuleUnitary A F F'} {V : CStarModuleUnitary A F' F''}
+    (hU : ∀ b, U.toAdjointableMap.comp (φ b) = (φ' b).comp U.toAdjointableMap)
+    (hV : ∀ b, V.toAdjointableMap.comp (φ' b) = (φ'' b).comp V.toAdjointableMap) :
+    lTensorUnitary E (φ := φ) (φ' := φ'') (U := U.trans V) (fun b ↦ by
+      rw [CStarModuleUnitary.toAdjointableMap_trans, AdjointableMap.comp_assoc, hU,
+        ← AdjointableMap.comp_assoc, hV, AdjointableMap.comp_assoc]) =
+      (lTensorUnitary E hU).trans (lTensorUnitary E hV) :=
+  CStarModuleUnitary.toAdjointableMap_injective <|
+    AdjointableMap.toContinuousLinearMap_injective <| ext fun x y ↦ by simp
+
+end
+
+@[simp] theorem toAdjointableMap_lTensorUnitary {U : CStarModuleUnitary A F F'}
+    (hU : ∀ b, U.toAdjointableMap.comp (φ b) = (φ' b).comp U.toAdjointableMap) :
+    (lTensorUnitary E hU).toAdjointableMap = lTensor E hU :=
+  AdjointableMap.toContinuousLinearMap_injective <| ext fun x y ↦ by simp
 
 end LTensor
 
