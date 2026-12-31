@@ -60,7 +60,7 @@ noncomputable def parabolicLeviFppfQuotientIso (l : H →ₐc[R] LaurentPolynomi
       CommHopfAlgCat.pointsFppfGroupObject
         (CommHopfAlgCat.quotient (_root_.CommHopfAlgCat.of R H)
           (leviDefiningHopfIdeal l)) :=
-  (parabolicLimitToLeviCoordinateMap l).fppfQuotientIsoOfKernelEq _
+  (parabolicLimitToLeviCoordinateMap l).fppfQuotientIsoOfKernelEq
     (kernelHopfIdeal_parabolicLimitToLeviCoordinateMap l)
 
 /-- The quotient identification carries the projection onto `P(λ)/U(λ)` to the

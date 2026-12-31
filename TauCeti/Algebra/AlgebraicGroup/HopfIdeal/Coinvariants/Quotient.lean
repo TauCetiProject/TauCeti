@@ -91,15 +91,9 @@ finite locally free, then the functions on `G` modulo those invariant under `N` 
 base. Equivalently, the invariant functions are a pure submodule of the functions on `G`. If `N` is
 normal, they form a Hopf subalgebra (`TauCeti.HopfIdeal.IsNormal.isHopfSubalgebra_coinvariants`). -/
 instance flat_quotient_coinvariants [Module.FaithfullyFlat I.coinvariants H] :
-    Module.Flat R (H ⧸ Subalgebra.toSubmodule I.coinvariants) := by
-  have h : (algebraMap I.coinvariants H).IsPure :=
+    Module.Flat R (H ⧸ Subalgebra.toSubmodule I.coinvariants) :=
+  I.coinvariants.flat_quotient_of_isPure_algebraMap
     (RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance).isPure
-  have hval : (Algebra.linearMap I.coinvariants H).restrictScalars R =
-      (I.coinvariants.val : I.coinvariants →ₗ[R] H) := by
-    ext
-    simp
-  rw [← Submodule.isPure_subtype_iff_flat, Subalgebra.toSubmodule_subtype, ← hval]
-  exact (RingHom.isPure_algebraMap_iff.mp h).restrictScalars
 
 end Flat
 

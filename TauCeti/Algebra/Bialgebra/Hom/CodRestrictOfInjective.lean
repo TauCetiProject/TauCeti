@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Bialgebra.Hom
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.Algebra.Hom.CodRestrictOfInjective
+public import TauCeti.RingTheory.TensorProduct.Injective
 
 /-!
 # Factoring a bialgebra morphism through an injective morphism
@@ -50,20 +51,13 @@ variable {R A B C : Type*} [CommSemiring R]
 
 section Tensor
 
-/-- A morphism of bialgebras `i` is injective if `i ⊗ i` is. -/
-theorem injective_of_injective_tensorProductMap (i : B →ₐc[R] C)
-    (hinj : Function.Injective (Algebra.TensorProduct.map (i : B →ₐ[R] C) (i : B →ₐ[R] C))) :
-    Function.Injective i := fun x y hxy ↦ by
-  have h : x ⊗ₜ[R] (1 : B) = y ⊗ₜ[R] 1 := hinj (by simp [hxy])
-  simpa using congrArg (TensorProduct.rid R B ∘ (Coalgebra.counit (R := R) (A := B)).lTensor B) h
-
 /-- The factorization of a bialgebra morphism `f : A → C` through a bialgebra morphism `i : B → C`
 whose range contains the values of `f`, as a morphism of bialgebras `A → B`, when `i ⊗ i` is
 injective. For injective `i` and flat `B` and `C` use `BialgHom.codRestrictOfInjective`. -/
 noncomputable def codRestrictOfInjectiveTensor (f : A →ₐc[R] C) (i : B →ₐc[R] C)
     (hinj : Function.Injective (Algebra.TensorProduct.map (i : B →ₐ[R] C) (i : B →ₐ[R] C)))
     (hf : ∀ a, f a ∈ (i : B →ₐ[R] C).range) : A →ₐc[R] B :=
-  have hi := i.injective_of_injective_tensorProductMap hinj
+  have hi := Algebra.TensorProduct.injective_left_of_injective_map hinj
   have hg := (f : A →ₐ[R] C).codRestrictOfInjective_comp (i : B →ₐ[R] C) hi hf
   .ofAlgHom ((f : A →ₐ[R] C).codRestrictOfInjective (i : B →ₐ[R] C) hi hf)
     (by rw [← counitAlgHom_comp i, AlgHom.comp_assoc, hg, counitAlgHom_comp])
@@ -82,7 +76,7 @@ variable (f : A →ₐc[R] C) (i : B →ₐc[R] C)
 theorem codRestrictOfInjectiveTensor_toAlgHom :
     (f.codRestrictOfInjectiveTensor i hinj hf : A →ₐ[R] B) =
       (f : A →ₐ[R] C).codRestrictOfInjective (i : B →ₐ[R] C)
-        (i.injective_of_injective_tensorProductMap hinj) hf :=
+        (Algebra.TensorProduct.injective_left_of_injective_map hinj) hf :=
   AlgHom.ext fun a ↦ by rw [coe_toAlgHom, codRestrictOfInjectiveTensor, ofAlgHom_apply]
 
 /-- Applying `i` to the factorization of `f` through `i` recovers `f`. -/
@@ -103,8 +97,8 @@ variable {f i}
 /-- The factorization of `f` through `i` is the only morphism whose composite with `i` is `f`. -/
 theorem eq_codRestrictOfInjectiveTensor {g : A →ₐc[R] B} (hg : i.comp g = f) :
     g = f.codRestrictOfInjectiveTensor i hinj hf :=
-  BialgHom.ext fun a ↦ i.injective_of_injective_tensorProductMap hinj <| by
-    rw [codRestrictOfInjectiveTensor_comp_apply, ← hg, comp_apply]
+  BialgHom.ext fun a ↦ Algebra.TensorProduct.injective_left_of_injective_map hinj <| by
+    rw [coe_toAlgHom, codRestrictOfInjectiveTensor_comp_apply, ← hg, comp_apply]
 
 end Tensor
 

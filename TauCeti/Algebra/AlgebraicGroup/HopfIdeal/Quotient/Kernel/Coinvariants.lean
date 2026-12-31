@@ -139,16 +139,27 @@ theorem coinvariants_kernelHopfIdeal_eq_range (f : H ⟶ K)
   exact coinvariants_kernelHopfIdeal_eq_range_of_isEffective f
     (Algebra.IsEffective.of_faithfullyFlat H K)
 
+/-- If a closed subgroup `N` of `Spec K` is the kernel of a faithfully flat affine-group morphism,
+then `K` is faithfully flat over the functions invariant under `N`, which are the functions pulled
+back from the target. -/
+theorem _root_.CommHopfAlgCat.Hom.faithfullyFlat_coinvariants_of_kernelHopfIdeal_eq
+    {I : HopfIdeal R K} (f : H ⟶ K)
+    (hf : (f.hom.toAlgHom : H →+* K).FaithfullyFlat) (hker : kernelHopfIdeal f = I) :
+    Module.FaithfullyFlat I.coinvariants K := by
+  rw [← hker, coinvariants_kernelHopfIdeal_eq_range f hf]
+  exact hf.range
+
 /-- A faithfully flat affine-group morphism identifies its target with the represented
 quotient by its kernel. More generally, the canonical factorization through the coinvariants
-of any normal ideal equal to the kernel is bijective on coordinate algebras. -/
-theorem bijective_liftCoinvariants_of_faithfullyFlat
-    {I : HopfIdeal R K} [Module.Flat R K]
-    [Module.Flat R (K ⧸ Subalgebra.toSubmodule I.coinvariants)]
-    (hI : I.IsNormal) (f : H ⟶ K)
+of any ideal equal to the kernel is bijective on coordinate algebras. Such an ideal is normal. -/
+theorem _root_.CommHopfAlgCat.Hom.bijective_liftCoinvariants_of_faithfullyFlat
+    {I : HopfIdeal R K} [Module.Flat R K] (f : H ⟶ K)
     (hf : (f.hom.toAlgHom : H →+* K).FaithfullyFlat)
     (hker : kernelHopfIdeal f = I) :
-    Function.Bijective (liftCoinvariants hI f hker.le).hom := by
+    haveI := f.faithfullyFlat_coinvariants_of_kernelHopfIdeal_eq hf hker
+    Function.Bijective (liftCoinvariants (hker ▸ isNormal_kernelHopfIdeal f) f hker.le).hom := by
+  have := f.faithfullyFlat_coinvariants_of_kernelHopfIdeal_eq hf hker
+  have hI : I.IsNormal := hker ▸ isNormal_kernelHopfIdeal f
   constructor
   · intro x y hxy
     apply hf.injective
@@ -161,16 +172,6 @@ theorem bijective_liftCoinvariants_of_faithfullyFlat
     obtain ⟨y, hy⟩ := hx
     refine ⟨y, Subtype.ext ?_⟩
     exact (coe_liftCoinvariants_apply hI f hker.le y).trans hy
-
-/-- If a closed subgroup `N` of `Spec K` is the kernel of a faithfully flat affine-group morphism,
-then `K` is faithfully flat over the functions invariant under `N`, which are the functions pulled
-back from the target. -/
-theorem _root_.CommHopfAlgCat.Hom.faithfullyFlat_coinvariants_of_kernelHopfIdeal_eq
-    {I : HopfIdeal R K} (f : H ⟶ K)
-    (hf : (f.hom.toAlgHom : H →+* K).FaithfullyFlat) (hker : kernelHopfIdeal f = I) :
-    Module.FaithfullyFlat I.coinvariants K := by
-  rw [← hker, coinvariants_kernelHopfIdeal_eq_range f hf]
-  exact hf.range
 
 /-- A faithfully flat affine-group morphism satisfies the quotient universal property with respect
 to its scheme-theoretic kernel: a morphism `g : M ⟶ K` factors uniquely through `f : H ⟶ K` iff

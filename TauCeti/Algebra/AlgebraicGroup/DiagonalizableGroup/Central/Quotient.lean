@@ -211,7 +211,7 @@ variable {R : Type u} [CommRing R] {H : _root_.CommHopfAlgCat.{max u v} R} [Modu
 
 /-- **The sequence `1 → D(X ⧸ p(Y)) → G → G ⧸ D(X ⧸ p(Y)) → 1` is exact** when `D(X ⧸ p(Y))` is
 finite and normal in `G`. -/
-theorem isShortExact_coinvariantsι_diagonalizableKernelMap
+theorem isShortExact_coinvariantsι_diagonalizableKernelMap {Y : Type*} [CommGroup Y] (p : Y →* X)
     [Finite (X ⧸ p.range)] (hI : (π.diagonalizableKernel hπ p).IsNormal) :
     CommHopfAlgCat.IsShortExact (CommHopfAlgCat.coinvariantsι hI)
       (_root_.CommHopfAlgCat.ofHom (π.diagonalizableKernelMap p)) where

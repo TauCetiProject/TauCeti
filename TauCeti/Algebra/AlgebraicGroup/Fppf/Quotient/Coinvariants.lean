@@ -60,7 +60,7 @@ def coinvariantsFppfQuotientIso (hI : I.IsNormal) :
     fppfQuotientSheaf H I hI ≅ pointsFppfGroupObject (coinvariants hI) :=
   haveI := isIso_kernelFppfQuotientHom (coinvariantsι hI) (faithfullyFlat_coinvariantsι hI)
     (finitePresentation_coinvariantsι hI)
-  (coinvariantsι hI).fppfQuotientIsoOfKernelEq hI (kernelHopfIdeal_coinvariantsι hI)
+  (coinvariantsι hI).fppfQuotientIsoOfKernelEq (kernelHopfIdeal_coinvariantsι hI)
 
 /-- The representing isomorphism carries the fppf quotient projection to the affine
 group morphism defined by the inclusion of coinvariants. -/
@@ -83,7 +83,7 @@ def coinvariantsFppfQuotientIsoOfFinite (hI : I.IsNormal) :
     fppfQuotientSheaf H I hI ≅ pointsFppfGroupObject (coinvariants hI) :=
   haveI := isIso_kernelFppfQuotientHom (coinvariantsι hI)
     (faithfullyFlat_coinvariantsι_of_finite hI) (finitePresentation_coinvariantsι_of_finite hI)
-  (coinvariantsι hI).fppfQuotientIsoOfKernelEq hI (kernelHopfIdeal_coinvariantsι_of_finite hI)
+  (coinvariantsι hI).fppfQuotientIsoOfKernelEq (kernelHopfIdeal_coinvariantsι_of_finite hI)
 
 /-- The representing isomorphism `coinvariantsFppfQuotientIsoOfFinite` carries the fppf quotient
 projection to the affine group morphism defined by the inclusion of coinvariants. -/

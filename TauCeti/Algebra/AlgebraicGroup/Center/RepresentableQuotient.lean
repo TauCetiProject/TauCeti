@@ -220,8 +220,7 @@ theorem isIso_liftCenterQuotient_of_faithfullyFlat
     (hf : (f.hom.toAlgHom : K →+* H).FaithfullyFlat)
     (hker : CommHopfAlgCat.kernelHopfIdeal f = CommHopfAlgCat.centerDefiningIdeal H.obj) :
     IsIso (liftCenterQuotient f hker.le) := by
-  have hbij := CommHopfAlgCat.bijective_liftCoinvariants_of_faithfullyFlat
-    (CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj).isNormal f hf hker
+  have hbij := f.bijective_liftCoinvariants_of_faithfullyFlat hf hker
   exact (CommHopfAlgCat.isIsogeny_of_bijective _ hbij).isIso_iff_surjective.mpr hbij.2
 
 /-- The target of a central isogeny from a finite-type affine group to a centerless group is

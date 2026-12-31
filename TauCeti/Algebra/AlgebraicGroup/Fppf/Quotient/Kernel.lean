@@ -45,7 +45,7 @@ morphism of fppf points induced by `f`.
 * `TauCeti.CommHopfAlgCat.isIso_kernelFppfQuotientHom`: in particular, it is an isomorphism when
   `f` is faithfully flat and of finite presentation. This is the fppf first isomorphism theorem.
 * `CommHopfAlgCat.Hom.fppfQuotientIsoOfKernelEq`: if the comparison is an isomorphism, then the fppf
-  quotient by a normal closed subgroup equal to the kernel is represented by `Spec H`.
+  quotient by a closed subgroup equal to the kernel is represented by `Spec H`.
 
 ## References
 
@@ -220,24 +220,24 @@ theorem isIso_kernelFppfQuotientHom (f : H ⟶ K)
   isIso_kernelFppfQuotientHom_of_exists_lift f fun _ ↦
     f.hom.toAlgHom.exists_faithfullyFlat_lift hflat hfp
 
-/-- **The fppf quotient by a subgroup equal to the kernel.** Let the normal closed subgroup cut out
+/-- **The fppf quotient by a subgroup equal to the kernel.** Let the closed subgroup cut out
 by `I` be the kernel of the homomorphism `Spec K ⟶ Spec H` represented by `f`. If the comparison
 `kernelFppfQuotientHom f` is an isomorphism, for instance because `f` is faithfully flat and of
 finite presentation (`isIso_kernelFppfQuotientHom`), then the fppf quotient of `Spec K` by the
 subgroup is represented by `Spec H`. -/
 noncomputable def _root_.CommHopfAlgCat.Hom.fppfQuotientIsoOfKernelEq (f : H ⟶ K)
-    [IsIso (kernelFppfQuotientHom f)] {I : HopfIdeal R K} (hI : I.IsNormal)
-    (h : kernelHopfIdeal f = I) :
-    fppfQuotientSheaf K I hI ≅ pointsFppfGroupObject H :=
+    [IsIso (kernelFppfQuotientHom f)] {I : HopfIdeal R K} (h : kernelHopfIdeal f = I) :
+    fppfQuotientSheaf K I (h ▸ isNormal_kernelHopfIdeal f) ≅ pointsFppfGroupObject H :=
   eqToIso (by simp only [h]) ≪≫ asIso (kernelFppfQuotientHom f)
 
 /-- The isomorphism of `fppfQuotientIsoOfKernelEq` carries the quotient projection to the morphism
 of fppf points induced by `f`. -/
 @[reassoc (attr := simp)]
 theorem _root_.CommHopfAlgCat.Hom.fppfQuotientProjection_comp_fppfQuotientIsoOfKernelEq_hom
-    (f : H ⟶ K) [IsIso (kernelFppfQuotientHom f)] {I : HopfIdeal R K} (hI : I.IsNormal)
+    (f : H ⟶ K) [IsIso (kernelFppfQuotientHom f)] {I : HopfIdeal R K}
     (h : kernelHopfIdeal f = I) :
-    fppfQuotientProjection K I hI ≫ (f.fppfQuotientIsoOfKernelEq hI h).hom =
+    fppfQuotientProjection K I (h ▸ isNormal_kernelHopfIdeal f) ≫
+        (f.fppfQuotientIsoOfKernelEq h).hom =
       pointsFppfGroupObjectMap f := by
   subst h
   simp [_root_.CommHopfAlgCat.Hom.fppfQuotientIsoOfKernelEq,
