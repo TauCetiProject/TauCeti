@@ -12,7 +12,6 @@ public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Symmetric
 public import Mathlib.CategoryTheory.Endofunctor.Algebra
 public import Mathlib.CategoryTheory.Monoidal.Transport
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
-import TauCeti.CategoryTheory.Monoidal.Functor.TensorObjHom
 
 /-!
 # Linearized Frobenius modules
@@ -360,15 +359,8 @@ private theorem tensorHom_comm {M M' N N' : FrobeniusModuleCat σ} (f : M ⟶ M'
           (M'.linearization.hom ⊗ₘ N'.linearization.hom) =
       (δ (ModuleCat.extendScalars σ) M.carrier N.carrier ≫
         (M.linearization.hom ⊗ₘ N.linearization.hom)) ≫ (f.hom.f ⊗ₘ g.hom.f) := by
-  have h : (ModuleCat.extendScalars σ).map (f.hom.f ⊗ₘ g.hom.f) ≫
-      Functor.tensorObjHom (ModuleCat.extendScalars σ) (𝟭 _) M'.linearization.hom
-        N'.linearization.hom =
-      Functor.tensorObjHom (ModuleCat.extendScalars σ) (𝟭 _) M.linearization.hom
-        N.linearization.hom ≫ (𝟭 _).map (f.hom.f ⊗ₘ g.hom.f) := by
-    rw [Functor.map_tensorHom_comp_tensorObjHom, map_hom_f_comp_linearization_hom f,
-      map_hom_f_comp_linearization_hom g, Functor.tensorObjHom_comp_map_tensorHom,
-      Functor.id_map, Functor.id_map]
-  simpa only [Functor.tensorObjHom_id_right, Functor.id_map] using h
+  rw [← δ_natural_assoc, tensorHom_comp_tensorHom, map_hom_f_comp_linearization_hom,
+    map_hom_f_comp_linearization_hom, Category.assoc, tensorHom_comp_tensorHom]
 
 /-- The tensor product of morphisms of linearized Frobenius modules. -/
 noncomputable def tensorHom {M M' N N' : FrobeniusModuleCat σ} (f : M ⟶ M') (g : N ⟶ N') :
@@ -384,27 +376,22 @@ private theorem associator_comm (M N P : FrobeniusModuleCat σ) :
         ((δ (ModuleCat.extendScalars σ) M.carrier N.carrier ≫
           (M.linearization.hom ⊗ₘ N.linearization.hom)) ⊗ₘ P.linearization.hom)) ≫
         (α_ M.carrier N.carrier P.carrier).hom := by
-  simpa only [Functor.tensorObjHom_id_right, Functor.id_obj, Functor.id_map] using
-    (Functor.tensorObjHom_tensorObjHom_comp_map_associator (G := 𝟭 _)
-      M.linearization.hom N.linearization.hom P.linearization.hom).symm
+  rw [← whiskerLeft_comp_tensorHom, ← associativity_assoc, ← associator_naturality,
+    whiskerRight_comp_tensorHom_assoc, Category.assoc]
 
 private theorem leftUnitor_comm (M : FrobeniusModuleCat σ) :
     (ModuleCat.extendScalars σ).map (λ_ M.carrier).hom ≫ M.linearization.hom =
       (δ (ModuleCat.extendScalars σ) (𝟙_ _) M.carrier ≫
         (η (ModuleCat.extendScalars σ) ⊗ₘ M.linearization.hom)) ≫ (λ_ M.carrier).hom := by
-  simpa only [Functor.tensorObjHom_id_right, Functor.id_obj, Functor.id_map,
-    Functor.LaxMonoidal.id_ε, Category.comp_id] using
-    (Functor.tensorObjHom_η_comp_ε_comp_map_leftUnitor (G := 𝟭 _)
-      M.linearization.hom).symm
+  rw [← left_unitality_hom, Category.assoc, Category.assoc, Category.assoc, tensorHom_def,
+    Category.assoc, leftUnitor_naturality]
 
 private theorem rightUnitor_comm (M : FrobeniusModuleCat σ) :
     (ModuleCat.extendScalars σ).map (ρ_ M.carrier).hom ≫ M.linearization.hom =
       (δ (ModuleCat.extendScalars σ) M.carrier (𝟙_ _) ≫
         (M.linearization.hom ⊗ₘ η (ModuleCat.extendScalars σ))) ≫ (ρ_ M.carrier).hom := by
-  simpa only [Functor.tensorObjHom_id_right, Functor.id_obj, Functor.id_map,
-    Functor.LaxMonoidal.id_ε, Category.comp_id] using
-    (Functor.tensorObjHom_η_comp_ε_right_comp_map_rightUnitor (G := 𝟭 _)
-      M.linearization.hom).symm
+  rw [← right_unitality_hom, Category.assoc, Category.assoc, Category.assoc, tensorHom_def',
+    Category.assoc, rightUnitor_naturality]
 
 /-- The associator of linearized Frobenius modules: that of the underlying modules. -/
 noncomputable def associator (M N P : FrobeniusModuleCat σ) :
