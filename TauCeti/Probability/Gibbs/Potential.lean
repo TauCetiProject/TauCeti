@@ -329,6 +329,44 @@ theorem oscENNReal_smul (β : ℝ) (B : Finset I) :
   rw [oscENNReal_def, oscENNReal_def, hfun, Set.range_smul, ediam_smul₀, ENNReal.smul_def,
     smul_eq_mul, ← Real.eNorm_eq_ofReal_abs, eNorm_eq_nnNorm]
 
+/-- At site `i`, the weighted oscillation sum of `βΦ` is bounded by `2 |β|` times the
+weighted sup-norm sum of `Φ`. Only nontrivial interactions containing `i` need to be bounded. -/
+theorem tsum_card_sub_one_mul_oscENNReal_smul_le (β : ℝ) (i : I)
+    (hbdd : ∀ B : Finset I, i ∈ B → B.Nontrivial → BddAbove (range fun ω ↦ |Φ B ω|))
+    (hsum : Summable fun B : {B : Finset I // i ∈ B} ↦
+      (((B : Finset I).card : ℝ) - 1) * Φ.supNorm B) :
+    ∑' B : {B : Finset I // i ∈ B},
+      (((B : Finset I).card - 1 : ℕ) : ℝ≥0∞) * (Φ.smul β).oscENNReal B ≤
+        ENNReal.ofReal (2 * |β| * ∑' B : {B : Finset I // i ∈ B},
+          (((B : Finset I).card : ℝ) - 1) * Φ.supNorm B) := by
+  have hc (B : {B : Finset I // i ∈ B}) : (0 : ℝ) ≤ ((B : Finset I).card : ℝ) - 1 :=
+    sub_nonneg.mpr (Nat.one_le_cast.mpr (Finset.one_le_card.mpr ⟨i, B.property⟩))
+  have hnn (B : {B : Finset I // i ∈ B}) :
+      0 ≤ 2 * |β| * ((((B : Finset I).card : ℝ) - 1) * Φ.supNorm B) :=
+    mul_nonneg (by positivity) (mul_nonneg (hc B) (Φ.supNorm_nonneg B))
+  calc ∑' B : {B : Finset I // i ∈ B},
+        (((B : Finset I).card - 1 : ℕ) : ℝ≥0∞) * (Φ.smul β).oscENNReal B
+      ≤ ∑' B : {B : Finset I // i ∈ B},
+          ENNReal.ofReal (2 * |β| * ((((B : Finset I).card : ℝ) - 1) * Φ.supNorm B)) := by
+        refine tsum_le_tsum fun B ↦ ?_
+        rcases Finset.eq_singleton_or_nontrivial B.property with h | h
+        · simp [h]
+        rw [oscENNReal_smul, Φ.oscENNReal_eq_ofReal_osc (hbdd B B.property h),
+          ← ENNReal.ofReal_mul (abs_nonneg β),
+          ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg _),
+          Nat.cast_sub (Finset.one_le_card.2 ⟨i, B.property⟩), Nat.cast_one]
+        refine ENNReal.ofReal_le_ofReal ?_
+        calc (((B : Finset I).card : ℝ) - 1) * (|β| * Φ.osc B)
+            ≤ (((B : Finset I).card : ℝ) - 1) * (|β| * (2 * Φ.supNorm B)) := by
+              gcongr
+              · exact hc B
+              · exact Φ.osc_le_two_mul_supNorm B
+          _ = _ := by ring
+    _ = ENNReal.ofReal (∑' B : {B : Finset I // i ∈ B},
+          2 * |β| * ((((B : Finset I).card : ℝ) - 1) * Φ.supNorm B)) :=
+        (ENNReal.ofReal_tsum_of_nonneg hnn (hsum.mul_left _)).symm
+    _ = _ := by rw [tsum_mul_left]
+
 /-! ### The Hamiltonian -/
 
 /-- The Hamiltonian `H_Λ(ω) = ∑_{B ∩ Λ ≠ ∅} Φ_B(ω)` in the finite volume `Λ`: the energy of all
