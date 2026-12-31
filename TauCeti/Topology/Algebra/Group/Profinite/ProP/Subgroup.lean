@@ -154,11 +154,11 @@ theorem IsProP.exists_relIndex_eq_pow {G : Type*} [Group G] [TopologicalSpace G]
   let U : OpenSubgroup K := ⟨H.subgroupOf K, hH.preimage continuous_subtypeVal⟩
   have := U.finiteIndex_toSubgroup
   obtain ⟨V, hVU, _⟩ := U.exists_openNormalSubgroup_le
-  obtain ⟨n, hn⟩ := IsPGroup.iff_card.mp (isProP_iff.mp hK V)
-  have hdvd := Subgroup.index_dvd_of_le hVU
-  rw [V.toSubgroup.index_eq_card, hn] at hdvd
-  obtain ⟨m, -, hm⟩ := (Nat.dvd_prime_pow Fact.out).mp hdvd
+  -- The index of `U` is that of its image in the finite `p`-group `K ⧸ V`.
+  obtain ⟨n, hn⟩ := (isProP_iff.mp hK V).index (U.toSubgroup.map (QuotientGroup.mk' V.toSubgroup))
+  rw [Subgroup.index_map_eq _ (QuotientGroup.mk'_surjective _)
+    (by rwa [QuotientGroup.ker_mk'])] at hn
   -- `H.relIndex K` is by definition the index of `H.subgroupOf K`.
-  exact ⟨m, hm⟩
+  exact ⟨n, hn⟩
 
 end TauCeti

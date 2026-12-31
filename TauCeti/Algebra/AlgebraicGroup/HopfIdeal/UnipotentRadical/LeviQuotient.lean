@@ -21,8 +21,10 @@ instance a parabolic subgroup. A *Levi quotient* of `P` is a quotient homomorphi
 kernel is the unipotent radical `R_u(P)`. If `P = L ⋉ R_u(P)` for a Levi subgroup `L`, the
 projection `P → L` is one. No splitting is part of the definition.
 
-Parabolic subgroups of `M` and their inverse images in `P` are the subject of
-`TauCeti/Algebra/AlgebraicGroup/Parabolic/LeviQuotient.lean`.
+The kernel of a Levi quotient is smooth. So if `P` is parabolic, the inverse images in `P` of
+parabolic subgroups of `M` are parabolic subgroups of `G`, by
+`TauCeti.HopfIdeal.IsParabolic.comapOfSurjective_map` in
+`TauCeti/Algebra/AlgebraicGroup/Parabolic/Quotient.lean`.
 
 ## Main definitions
 

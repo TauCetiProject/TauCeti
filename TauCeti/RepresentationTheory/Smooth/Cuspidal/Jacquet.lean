@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.Modulus
 public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Basic
+public import TauCeti.NumberTheory.LocalField.Haar.ClosedSubgroupModulus
 public import TauCeti.NumberTheory.LocalField.Topology
 public import TauCeti.RepresentationTheory.Smooth.Cuspidal.Basic
 public import TauCeti.RepresentationTheory.Smooth.Induction.Normalized
