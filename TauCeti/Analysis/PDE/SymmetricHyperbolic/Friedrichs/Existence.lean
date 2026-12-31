@@ -82,9 +82,9 @@ open LatticeGrid
 /-- **The limit of the scheme is a classical solution.** Let `n ≥ 1` and `A⁰ = 1` on
 `(0, T) × ℝⁿ`, and run Friedrichs' scheme with eventually positive meshes `h c`, `h → 0`, time
 steps `k = μ h`, `μ > 0`, and with coefficients, sources and initial values sampled at the
-lattice points from `Aⁱ`, `B`, `F` continuous on `[0, T + 1] × ℝⁿ` and continuous `u₀`. If the
-space-time interpolants with `⌈(T + 1)/k⌉₊` time steps of the iterates and of their forward
-difference quotients converge uniformly on `[0, T + 1] × ℝⁿ` to `u` and `wᵢ`, then `u` is a
+lattice points from `Aⁱ`, `B`, `F` continuous on `[0, T] × ℝⁿ` and continuous `u₀`. If the
+space-time interpolants with `M` time steps, eventually `T ≤ M k`, of the iterates and of their
+forward difference quotients converge uniformly on `[0, T] × ℝⁿ` to `u` and `wᵢ`, then `u` is a
 classical solution of `L u = F` on `[0, T]` with `u(0) = u₀`. This identifies every subsequential
 limit given by `exists_strictMono_tendstoUniformlyOn_friedrichsIter`. -/
 theorem isClassicalSolution_and_apply_zero_of_tendstoUniformlyOn_friedrichsIter
@@ -100,38 +100,33 @@ theorem isClassicalSolution_and_apply_zero_of_tendstoUniformlyOn_friedrichsIter
     (hb : ∀ c m j, b c m j = S.B (m * (μ * h c)) (gridPoint (h c) j))
     (hg : ∀ c m j, g c m j = F (m * (μ * h c)) (gridPoint (h c) j))
     (hv₀ : ∀ c j, v₀ c j = u₀ (gridPoint (h c) j))
-    (hA : ∀ i, ContinuousOn (uncurry (S.A i)) (Icc 0 (T + 1) ×ˢ univ))
-    (hB : ContinuousOn (uncurry S.B) (Icc 0 (T + 1) ×ˢ univ))
-    (hF : ContinuousOn (uncurry F) (Icc 0 (T + 1) ×ˢ univ)) (hu₀ : Continuous u₀)
+    (hA : ∀ i, ContinuousOn (uncurry (S.A i)) (Icc 0 T ×ˢ univ))
+    (hB : ContinuousOn (uncurry S.B) (Icc 0 T ×ˢ univ))
+    (hF : ContinuousOn (uncurry F) (Icc 0 T ×ˢ univ)) (hu₀ : Continuous u₀) {M : ι → ℕ}
+    (hM : ∀ᶠ c in l, T ≤ M c * (μ * h c))
     (hU : TendstoUniformlyOn (fun c (p : ℝ × EuclideanSpace ℝ (Fin n)) ↦
-      timeInterp (h c) (μ * h c) ⌈(T + 1) / (μ * h c)⌉₊
+      timeInterp (h c) (μ * h c) (M c)
         (fun m ↦ ⇑(friedrichsIter (h c) (μ * h c) (a c) (b c) (g c) (v₀ c) m)) p.1 p.2)
-      (uncurry u) l (Icc 0 (T + 1) ×ˢ univ))
+      (uncurry u) l (Icc 0 T ×ˢ univ))
     (hW : ∀ i, TendstoUniformlyOn (fun c (p : ℝ × EuclideanSpace ℝ (Fin n)) ↦
-      timeInterp (h c) (μ * h c) ⌈(T + 1) / (μ * h c)⌉₊ (fun m ↦ fwdQuotFun (h c) (Pi.single i 1)
+      timeInterp (h c) (μ * h c) (M c) (fun m ↦ fwdQuotFun (h c) (Pi.single i 1)
         ⇑(friedrichsIter (h c) (μ * h c) (a c) (b c) (g c) (v₀ c) m)) p.1 p.2)
-      (uncurry (w i)) l (Icc 0 (T + 1) ×ˢ univ)) :
+      (uncurry (w i)) l (Icc 0 T ×ˢ univ)) :
     S.IsClassicalSolution F T u ∧ u 0 = u₀ := by
   have hk : ∀ᶠ c in l, 0 < μ * h c := hh.mono fun c hc ↦ mul_pos hμ hc
   have hh' : ∀ᶠ c in l, h c ≠ 0 := hh.mono fun c hc ↦ hc.ne'
   have hk0 : Tendsto (fun c ↦ μ * h c) l (𝓝 0) := by simpa using hh0.const_mul μ
-  have hM : ∀ᶠ c in l, T + 1 ≤ ⌈(T + 1) / (μ * h c)⌉₊ * (μ * h c) :=
-    hk.mono fun c hc ↦ le_ceil_div_mul hc
   have hu := continuousOn_of_tendstoUniformlyOn_timeInterp hU
   have hw (i : Fin n) := continuousOn_of_tendstoUniformlyOn_timeInterp (hW i)
   have hu0 : u 0 = u₀ := funext fun x ↦ by
     refine tendsto_nhds_unique (tendsto_apply_floor_of_tendstoUniformlyOn_timeInterp hh' hh0 hk
-      hk0 hM hU ⟨le_rfl, by linarith⟩ x) ?_
+      hk0 hM hU ⟨le_rfl, hT⟩ x) ?_
     simpa only [zero_div, Nat.floor_zero, friedrichsIter_zero, hv₀, Function.comp_def] using
       (hu₀.tendsto x).comp (tendsto_gridPoint_interpIndex hh' hh0 x)
-  have hsub : Icc 0 T ×ˢ univ ⊆ Icc 0 (T + 1) ×ˢ (univ : Set (EuclideanSpace ℝ (Fin n))) :=
-    prod_mono (Icc_subset_Icc_right (by linarith)) subset_rfl
-  refine ⟨LinearSystem.isClassicalSolution_of_eq_add_integral hA0 (fun i ↦ (hA i).mono hsub)
-    (hB.mono hsub) (hF.mono hsub) (hu.mono hsub) (fun i ↦ (hw i).mono hsub)
+  refine ⟨LinearSystem.isClassicalSolution_of_eq_add_integral hA0 hA hB hF hu hw
     (fun t ht x ↦ eq_add_integral_of_tendstoUniformlyOn_friedrichsIter hn hμ hh0 hM ha hb hg
-      hA hB hF hU hW ⟨ht.1, by linarith [ht.2]⟩ x)
-    (fun t ht x i ↦ hasDerivAt_of_tendstoUniformlyOn_timeInterp hh hh0 hU (hW i)
-      ⟨ht.1, by linarith [ht.2]⟩ x), hu0⟩
+      hA hB hF hU hW ht x)
+    (fun t ht x i ↦ hasDerivAt_of_tendstoUniformlyOn_timeInterp hh hh0 hU (hW i) ht x), hu0⟩
 
 /-- Existence under explicit bounds: a mesh ratio satisfying the CFL condition, bounds of order
 at most `n + 3` on the entries of the coefficients and on the data, and data vanishing outside
@@ -184,6 +179,7 @@ private theorem exists_isClassicalSolution_of_bounds (hn : n ≠ 0) {S : LinearS
       Continuous (uncurry P) := continuous_matrix fun p q ↦ by
     simpa only [Function.comp_def, of_symm_apply, uncurry_def] using
       (continuous_apply q).comp ((continuous_apply p).comp hP)
+  have hsub : Icc 0 T ⊆ Icc 0 (T + 1) := Icc_subset_Icc_right (lt_add_one T).le
   obtain ⟨hcl, hu0⟩ := isClassicalSolution_and_apply_zero_of_tendstoUniformlyOn_friedrichsIter
     (l := atTop) hn (fun t _ x ↦ hA0 t x) hμ hT (h := fun c ↦ h (φ c))
     (Eventually.of_forall fun c ↦ (hh (φ c)).1)
@@ -192,8 +188,10 @@ private theorem exists_isClassicalSolution_of_bounds (hn : n ≠ 0) {S : LinearS
     (fun _ _ _ ↦ by simp only [Finsupp.ofSupportFinite_coe, Function.comp_apply])
     (fun _ _ ↦ by simp only [Finsupp.ofSupportFinite_coe, Function.comp_apply])
     (fun i ↦ (hcont (hAs i).continuous).continuousOn) (hcont hBs.continuous).continuousOn
-    hF.continuous.continuousOn hu₀.continuous hU
-    (fun i ↦ by simpa only [coe_fwdQuot] using hW i)
+    hF.continuous.continuousOn hu₀.continuous
+    (Eventually.of_forall fun c ↦ (lt_add_one T).le.trans
+      (le_ceil_div_mul (mul_pos hμ (hh (φ c)).1))) (hU.mono (prod_mono hsub subset_rfl))
+    (fun i ↦ by simpa only [coe_fwdQuot] using (hW i).mono (prod_mono hsub subset_rfl))
   refine ⟨u, hcl, hu0, √n * (R + 3 + (T + 1) / μ), fun t _ x hx ↦ ?_⟩
   obtain ⟨i, hi⟩ : ∃ i, R + 3 + (T + 1) / μ < ‖x i‖ := by
     by_contra! H
