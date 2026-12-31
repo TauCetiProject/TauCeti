@@ -249,7 +249,7 @@ theorem existsUnique_linearEquiv_mapValue_eq_of_mem_fpqcTopology {k : Type u} [C
       rw [ha f g hf, LinearEquiv.coe_mapValue]
   obtain ⟨d, hd, -⟩ := existsUnique_linearMap_mapValue_eq_of_mem_fpqcTopology hS
     (fun Y f hf ↦ (a f hf).symm.toLinearMap) fun Y Z f g hf ↦ by
-      rw [ha f g hf, ← LinearEquiv.mapValue_symm, LinearEquiv.coe_mapValue]
+      rw [ha f g hf, LinearEquiv.coe_mapValue_symm]
   refine ⟨.ofLinearMap c d (hext fun Y f hf ↦ ?_) (hext fun Y f hf ↦ ?_),
     fun Y f hf ↦ LinearEquiv.toLinearMap_injective ?_,
     fun e he ↦ LinearEquiv.toLinearMap_injective (hext fun Y f hf ↦ ?_)⟩

@@ -43,6 +43,8 @@ isomorphism `S ⊗ M ≃ S ⊗ N` has a value `M ≃ N` at every `R`-point `S �
 * `TauCeti.PELDatum.PolarizedModuleChain.Iso.ofPoint_mapAlgHom`, `ofPoint_refl`, `ofPoint_symm`,
   `ofPoint_trans`: taking values at points is compatible with extension of scalars and with the
   groupoid operations.
+* `TauCeti.PELDatum.PolarizedModuleChain.Iso.lineEquiv_ofPoint_apply`,
+  `lineEquiv_ofPoint_symm_apply`: the value at a point and its inverse on the line.
 -/
 
 public section
@@ -305,6 +307,15 @@ theorem ofPoint_refl (g : S →ₐ[R] R) : ofPoint g (refl (M.baseChange S)) = r
 theorem ofPoint_symm (g : S →ₐ[R] R) (e : (M.baseChange S).Iso (N.baseChange S)) :
     ofPoint g e.symm = (ofPoint g e).symm := by
   simp [ofPoint]
+
+/-- The inverse of the value of `e` at an `R`-point `g` acts on the line by
+`l ↦ g (e⁻¹ (1 ⊗ l))`. -/
+@[simp]
+theorem lineEquiv_ofPoint_symm_apply (g : S →ₐ[R] R) (e : (M.baseChange S).Iso (N.baseChange S))
+    (l : N.line) :
+    (ofPoint g e).lineEquiv.symm l =
+      TensorProduct.lid R M.line (g.toLinearMap.rTensor M.line (e.lineEquiv.symm (1 ⊗ₜ[R] l))) := by
+  rw [← symm_lineEquiv, ← ofPoint_symm, lineEquiv_ofPoint_apply, symm_lineEquiv]
 
 @[simp]
 theorem ofPoint_trans (g : S →ₐ[R] R) (e : (M.baseChange S).Iso (N.baseChange S))

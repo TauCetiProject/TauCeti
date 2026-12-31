@@ -36,14 +36,14 @@ namespace LinearEquiv
 variable {R A B M N : Type*} [CommSemiring R] [CommSemiring B] [Algebra R B] [AddCommMonoid M]
   [Module R M] [AddCommMonoid N] [Module R N]
 
-/-- **Uniqueness of the extension**: two automorphisms of `B ⊗[R] M` that extend the same
-automorphism of `A ⊗[R] M` along `φ : A →ₐ[R] B` are equal. The algebra `A` need not be
+/-- **Uniqueness of the extension**: two equivalences `B ⊗[R] M ≃ B ⊗[R] N` that extend the same
+equivalence `A ⊗[R] M ≃ A ⊗[R] N` along `φ : A →ₐ[R] B` are equal. The algebra `A` need not be
 commutative. -/
 theorem eq_of_forall_apply_rTensor [Semiring A] [Algebra R A] {φ : A →ₐ[R] B}
-    {g : (A ⊗[R] M) ≃ₗ[A] (A ⊗[R] M)}
-    {g₁ g₂ : (B ⊗[R] M) ≃ₗ[B] (B ⊗[R] M)}
-    (h₁ : ∀ x, g₁ (φ.toLinearMap.rTensor M x) = φ.toLinearMap.rTensor M (g x))
-    (h₂ : ∀ x, g₂ (φ.toLinearMap.rTensor M x) = φ.toLinearMap.rTensor M (g x)) : g₁ = g₂ :=
+    {g : (A ⊗[R] M) ≃ₗ[A] (A ⊗[R] N)}
+    {g₁ g₂ : (B ⊗[R] M) ≃ₗ[B] (B ⊗[R] N)}
+    (h₁ : ∀ x, g₁ (φ.toLinearMap.rTensor M x) = φ.toLinearMap.rTensor N (g x))
+    (h₂ : ∀ x, g₂ (φ.toLinearMap.rTensor M x) = φ.toLinearMap.rTensor N (g x)) : g₁ = g₂ :=
   toLinearMap_injective <|
     (LinearMap.eq_mapValue φ g.toLinearMap g₁.toLinearMap (LinearMap.ext h₁)).trans
       (LinearMap.eq_mapValue φ g.toLinearMap g₂.toLinearMap (LinearMap.ext h₂)).symm

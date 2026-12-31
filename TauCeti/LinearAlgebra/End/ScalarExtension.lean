@@ -27,10 +27,10 @@ and scalar extension of `N` by the same map with `N` in place of `M`.
 An `A`-linear map `A ⊗[R] M → A ⊗[R] N` transports along these comparisons to a unique
 `B`-linear map `B ⊗[R] M → B ⊗[R] N`. This file constructs that transport, `mapValue`, proves
 that the transport square characterizes it, and records that it is functorial in the map and in
-the value algebra, and that on endomorphisms it is additive and multiplicative. It also transports
-the two compatibilities needed for monoidal arguments: naturality in `M` and the tensor comparison
-`(A ⊗ M) ⊗[A] (A ⊗ N) ≃ A ⊗ (M ⊗ N)`. The scalar-endomorphism, polynomial-evaluation,
-and tensor-comparison results additionally require `A` to be commutative.
+the value algebra, that it is additive, and that on endomorphisms it is multiplicative. It also
+transports the two compatibilities needed for monoidal arguments: naturality in the modules and the
+tensor comparison `(A ⊗ M) ⊗[A] (A ⊗ N) ≃ A ⊗ (M ⊗ N)`. The semilinearity, scalar-endomorphism,
+polynomial-evaluation, and tensor-comparison results additionally require `A` to be commutative.
 
 The name follows `AlgHom.mapValue`, which transports an algebra-valued point along a
 morphism of value algebras; the two are compatible in
@@ -46,8 +46,10 @@ morphism of value algebras; the two are compatible in
 * `LinearMap.mapValue_linearMap_comp`, `LinearMap.mapValue_linearMap_id`,
   `LinearMap.mapValue_comp`, `LinearMap.mapValue_id`: functoriality in the linear map and in the
   value algebra.
-* `LinearMap.mapValue_zero`, `LinearMap.mapValue_add`: the transport is additive.
+* `LinearMap.mapValue_zero`, `LinearMap.mapValue_add`, `LinearMap.mapValue_smul`: the transport is
+  additive and semilinear along the map of value algebras.
 * `LinearMap.mapValue_baseChange`: transport of the scalar extension of a linear map.
+* `LinearMap.baseChange_comp_mapValue`: transport preserves naturality in the modules.
 * `LinearMap.mapsTo_mapValue_baseChange`: if a linear map sends the scalar extension of `P` into
   that of `Q`, so does its transport.
 * `Module.End.mapValue_algebraMap`: transport preserves scalar endomorphisms.
@@ -56,7 +58,6 @@ morphism of value algebras; the two are compatible in
   extension of `P` modulo that of `Q`, so is its transport.
 * `Module.End.mapValueRingHom`: the transport as a ring homomorphism.
 * `Module.End.mapValueGL`: the transport on general linear groups.
-* `Module.End.baseChange_comp_mapValue`: transport preserves naturality in the module.
 * `Module.End.distribBaseChange_comp_mapValue`: transport preserves the tensor
   comparison.
 -/
@@ -195,6 +196,23 @@ theorem mapValue_comp (f : A →ₐ[R] B) (g : B →ₐ[R] C) (φ : A ⊗[R] M �
   simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.restrictScalars_apply,
     AlgHom.comp_toLinearMap, LinearMap.rTensor_comp_apply, mapValue_rTensor_apply]
 
+/-- Base change of the scalar extension to `A` of an `R`-linear map `u : M → N` is its scalar
+extension to `B`. -/
+@[simp]
+theorem mapValue_baseChange (f : A →ₐ[R] B) (u : M →ₗ[R] N) :
+    mapValue f (u.baseChange A) = u.baseChange B :=
+  (eq_mapValue f _ _ (TensorProduct.ext' fun a m ↦ by simp)).symm
+
+/-- Base change preserves naturality in the modules: a square over `A` transports to the
+corresponding square over `B`. -/
+theorem baseChange_comp_mapValue {M' N' : Type*} [AddCommMonoid M'] [Module R M']
+    [AddCommMonoid N'] [Module R N'] (f : A →ₐ[R] B) (u : M →ₗ[R] M') (v : N →ₗ[R] N')
+    (φ : A ⊗[R] M →ₗ[A] A ⊗[R] N) (ψ : A ⊗[R] M' →ₗ[A] A ⊗[R] N')
+    (h : v.baseChange A ∘ₗ φ = ψ ∘ₗ u.baseChange A) :
+    v.baseChange B ∘ₗ mapValue f φ = mapValue f ψ ∘ₗ u.baseChange B := by
+  rw [← mapValue_baseChange f v, ← mapValue_linearMap_comp, h, mapValue_linearMap_comp,
+    mapValue_baseChange]
+
 end Semiring
 
 section CommSemiring
@@ -208,12 +226,15 @@ theorem mapValue_id (φ : A ⊗[R] M →ₗ[A] A ⊗[R] N) :
   refine (eq_mapValue (AlgHom.id R A) φ φ ?_).symm
   simp [LinearMap.rTensor_id]
 
-/-- Base change of the scalar extension to `A` of an `R`-linear map `u : M → N` is its scalar
-extension to `B`. -/
+/-- Base change is semilinear along `f`: it carries the scalar multiple by `a` to the scalar
+multiple by `f a`. -/
 @[simp]
-theorem mapValue_baseChange (f : A →ₐ[R] B) (u : M →ₗ[R] N) :
-    mapValue f (u.baseChange A) = u.baseChange B :=
-  (eq_mapValue f _ _ (TensorProduct.ext' fun a m ↦ by simp)).symm
+theorem mapValue_smul (f : A →ₐ[R] B) (a : A) (φ : A ⊗[R] M →ₗ[A] A ⊗[R] N) :
+    mapValue f (a • φ) = f a • mapValue f φ := by
+  refine (eq_mapValue f (a • φ) (f a • mapValue f φ) ?_).symm
+  refine LinearMap.ext fun z ↦ ?_
+  simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.restrictScalars_apply,
+    LinearMap.smul_apply, mapValue_rTensor_apply, AlgHom.rTensor_toLinearMap_apply_smul]
 
 end CommSemiring
 
@@ -287,19 +308,6 @@ theorem mapValueGL_coe (f : A →ₐ[R] B) (φ : LinearMap.GeneralLinearGroup A 
     (mapValueGL f φ : Module.End B (B ⊗[R] M)) =
       mapValue f (φ : Module.End A (A ⊗[R] M)) := by
   simp [mapValueGL]
-
-/-- Base change preserves naturality in the module: a square over `A` transports to the
-corresponding square over `B`. -/
-theorem baseChange_comp_mapValue (f : A →ₐ[R] B) (u : M →ₗ[R] N)
-    (φ : Module.End A (A ⊗[R] M)) (ψ : Module.End A (A ⊗[R] N))
-    (h : u.baseChange A ∘ₗ φ = ψ ∘ₗ u.baseChange A) :
-    u.baseChange B ∘ₗ mapValue f φ = mapValue f ψ ∘ₗ u.baseChange B := by
-  apply (LinearMap.liftBaseChangeEquiv B).symm.injective
-  refine LinearMap.ext fun m ↦ ?_
-  have hm := LinearMap.congr_fun h (1 ⊗ₜ[R] m)
-  simp only [LinearMap.liftBaseChangeEquiv_symm_apply, LinearMap.coe_comp, Function.comp_apply,
-    mapValue_tmul, one_smul, LinearMap.baseChange_tmul] at hm ⊢
-  rw [← LinearMap.rTensor_baseChange, hm]
 
 end Semiring
 

@@ -73,7 +73,7 @@ private theorem baseChangeComponent_natural (f : A →ₐ[R] B)
         Module.End B (B ⊗[R] N)) ∘ₗ g.hom.toLinearMap.baseChange B := by
   rw [Module.End.mapValueGL_coe, Module.End.mapValueGL_coe, scalarExtensionComponentGL_coe,
     scalarExtensionComponentGL_coe]
-  exact Module.End.baseChange_comp_mapValue f g.hom.toLinearMap
+  exact LinearMap.baseChange_comp_mapValue f g.hom.toLinearMap g.hom.toLinearMap
     (scalarExtensionComponent R H A η M) (scalarExtensionComponent R H A η N)
     (scalarExtensionComponent_natural R H A η g)
 

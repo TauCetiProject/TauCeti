@@ -19,7 +19,8 @@ the form in which groups of isometries and similitudes are defined. It is the fu
 ## Main declarations
 
 * `LinearEquiv.mapValue`: the extension of a linear equivalence `A ⊗[R] M ≃ A ⊗[R] N`, with
-  underlying linear map `LinearMap.mapValue` (`LinearEquiv.coe_mapValue`).
+  underlying linear map `LinearMap.mapValue` (`LinearEquiv.coe_mapValue`), and inverse the
+  extension of the inverse (`LinearEquiv.coe_mapValue_symm`).
 * `LinearEquiv.mapValue_refl`, `LinearEquiv.mapValue_symm`, `LinearEquiv.mapValue_trans`,
   `LinearEquiv.mapValue_id`, `LinearEquiv.mapValue_comp`: functoriality in the equivalence and in
   the value algebra.
@@ -71,6 +72,16 @@ theorem mapValue_symm (f : A →ₐ[R] B) (e : A ⊗[R] M ≃ₗ[A] A ⊗[R] N) 
     e.symm.mapValue f = (e.mapValue f).symm :=
   (rfl)
 
+@[simp]
+theorem coe_mapValue_symm (f : A →ₐ[R] B) (e : A ⊗[R] M ≃ₗ[A] A ⊗[R] N) :
+    ((e.mapValue f).symm : B ⊗[R] N →ₗ[B] B ⊗[R] M) = LinearMap.mapValue f e.symm.toLinearMap :=
+  (rfl)
+
+@[simp]
+theorem mapValue_symm_apply (f : A →ₐ[R] B) (e : A ⊗[R] M ≃ₗ[A] A ⊗[R] N) (x : B ⊗[R] N) :
+    (e.mapValue f).symm x = LinearMap.mapValue f e.symm.toLinearMap x :=
+  (rfl)
+
 /-- **The extension is characterized by its values on the image of `A ⊗[R] M`.** -/
 theorem eq_mapValue_iff {f : A →ₐ[R] B} {e : A ⊗[R] M ≃ₗ[A] A ⊗[R] N}
     {e' : B ⊗[R] M ≃ₗ[B] B ⊗[R] N} :
@@ -99,6 +110,14 @@ theorem mapValue_comp (f : A →ₐ[R] B) (g : B →ₐ[R] C) (e : A ⊗[R] M �
   toLinearMap_injective <| by
     rw [coe_mapValue, coe_mapValue, coe_mapValue, LinearMap.mapValue_comp]
 
+/-- The extension of the scalar extension to `A` of an `R`-linear equivalence `u : M ≃ N` is its
+scalar extension to `B`. -/
+@[simp]
+theorem mapValue_baseChange (f : A →ₐ[R] B) (u : M ≃ₗ[R] N) :
+    (u.baseChange R A M N).mapValue f = u.baseChange R B M N :=
+  toLinearMap_injective <| by
+    rw [coe_mapValue, coe_baseChange, coe_baseChange, LinearMap.mapValue_baseChange]
+
 end Semiring
 
 section CommSemiring
@@ -108,14 +127,6 @@ variable [CommSemiring A] [Algebra R A]
 @[simp]
 theorem mapValue_id (e : A ⊗[R] M ≃ₗ[A] A ⊗[R] N) : e.mapValue (AlgHom.id R A) = e :=
   toLinearMap_injective <| by rw [coe_mapValue, LinearMap.mapValue_id]
-
-/-- The extension of the scalar extension to `A` of an `R`-linear equivalence `u : M ≃ N` is its
-scalar extension to `B`. -/
-@[simp]
-theorem mapValue_baseChange (f : A →ₐ[R] B) (u : M ≃ₗ[R] N) :
-    (u.baseChange R A M N).mapValue f = u.baseChange R B M N :=
-  toLinearMap_injective <| by
-    rw [coe_mapValue, coe_baseChange, coe_baseChange, LinearMap.mapValue_baseChange]
 
 end CommSemiring
 

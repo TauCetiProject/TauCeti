@@ -382,6 +382,24 @@ theorem Iso.baseChange_symm {M : PolarizedModuleChain.{u, w, x} D R}
     -- the lines of the extended chains are `S ⊗[R] _.line` by definition (`baseChange_line`)
     (LinearEquiv.baseChange_symm (A := S) (e := e.lineEquiv))
 
+@[simp]
+theorem Iso.baseChange_one (M : PolarizedModuleChain.{u, w, x} D R) (S : Type v) [CommRing S]
+    [Algebra O S] [Algebra R S] [IsScalarTower O R S] :
+    (1 : M.Iso M).baseChange S = 1 := by
+  rw [Iso.one_def, Iso.one_def, Iso.baseChange_refl]
+
+@[simp]
+theorem Iso.baseChange_mul {M : PolarizedModuleChain.{u, w, x} D R} (e e' : M.Iso M) (S : Type v)
+    [CommRing S] [Algebra O S] [Algebra R S] [IsScalarTower O R S] :
+    (e * e').baseChange S = e.baseChange S * e'.baseChange S := by
+  rw [Iso.mul_def, Iso.mul_def, Iso.baseChange_trans]
+
+@[simp]
+theorem Iso.baseChange_inv {M : PolarizedModuleChain.{u, w, x} D R} (e : M.Iso M) (S : Type v)
+    [CommRing S] [Algebra O S] [Algebra R S] [IsScalarTower O R S] :
+    e⁻¹.baseChange S = (e.baseChange S)⁻¹ := by
+  rw [Iso.inv_def, Iso.inv_def, Iso.baseChange_symm]
+
 /-- An isomorphism between extensions of scalars of polarized chains is determined by its values on
 the vectors `1 ⊗ m` of the modules and `1 ⊗ l` of the line. -/
 @[ext high]
