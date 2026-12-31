@@ -28,6 +28,8 @@ Kummer solution of the incomplete Gamma continued fraction (DLMF 8.9.1).
 
 ## Main results
 
+* `Complex.hasSum_Gamma_mul_regularizedHGFun_singleton_prod_div` — the ordinary Kummer series
+  sums to `Γ(β) 𝐌(α, β, z)` when `β` is not a nonpositive integer.
 * `Complex.regularizedHGFun_zero_singleton` — `𝐌(0, b, z) = (Γ b)⁻¹`.
 * `Complex.hasDerivAt_regularizedHGFun_singleton`, `Complex.deriv_regularizedHGFun_singleton` —
   `∂𝐌(a, b, z)/∂z = a 𝐌(a + 1, b + 1, z)` (DLMF 13.3.15).
@@ -68,7 +70,8 @@ theorem regularizedHGFunCoeff_singleton (a b : ℂ) (n : ℕ) :
     regularizedHGFunCoeff {a} {b} n = (ascPochhammer ℂ n).eval a / (n ! * Gamma (b + n)) := by
   simp [regularizedHGFunCoeff]
 
-/-- The terms of the ordinary Kummer series, with `(α)ₙ / (β)ₙ` as a product of ratios. -/
+/-- If `β` is not a nonpositive integer, the ordinary Kummer series
+`∑ₙ (∏_{j < n} (α + j) / (β + j)) zⁿ / n!` converges to `Γ(β) 𝐌(α, β, z)`. -/
 theorem hasSum_Gamma_mul_regularizedHGFun_singleton_prod_div (α z : ℂ) {β : ℂ}
     (hβ : ∀ m : ℕ, β ≠ -m) :
     HasSum (fun n : ℕ => (∏ j ∈ Finset.range n, (α + j) / (β + j)) / n ! * z ^ n)

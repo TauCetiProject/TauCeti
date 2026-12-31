@@ -19,11 +19,14 @@ import TauCeti.Order.Filter.AtTopBot.Parity
 Let `M(α, β, z) = Γ(β) 𝐌(α, β, z) = ∑ₙ (α)ₙ zⁿ / ((β)ₙ n!)` be the ordinary Kummer function. If
 `β → ∞` in the closed right half-plane and `α / β → c`, then `M(α, β, z) → e^{c z}`: each factor
 `(α + j) / (β + j)` of `(α)ₙ / (β)ₙ` tends to `c`, and all of them are bounded by a common
-constant.
+constant. The case `c = 1/2` enters the convergence proofs for the continued fractions for
+a ratio of Kummer functions (DLMF 13.5.1) and the incomplete gamma function (DLMF 8.9.1).
 
 ## Main results
 
 * `Complex.tendsto_Gamma_mul_regularizedHGFun_singleton_exp`: the limit, along any filter.
+* `Complex.tendsto_Gamma_mul_regularizedHGFun_singleton_exp_div_two` —
+  `M(a + ⌈n/2⌉, b + n, z) → e^{z/2}` as `n → ∞` for all complex `a, b, z`.
 
 ## References
 

@@ -157,6 +157,9 @@ are the `a + r * (b - a)` with `r` real (`Complex.mem_affineSpan_pair_iff`).
 On the closed right half-plane `0 ≤ z.re`, `1 + z` has real part and norm at least `1`
 (`Complex.one_le_re_one_add`, `Complex.one_le_norm_one_add`). More generally, on the closed
 half-plane `-η ≤ z.re`, `1 + z` has norm at least `1 - η` (`Complex.one_sub_le_norm_one_add`).
+For real `t ≥ 0`, adding `t` to `z` with `0 ≤ z.re` does not decrease its norm
+(`Complex.norm_le_norm_add_ofReal`). For `β ≠ 0` with `0 ≤ β.re`, the same shift gives
+`‖(α + t) / (β + t)‖ ≤ ‖α / β‖ + 1` (`Complex.norm_add_ofReal_div_add_ofReal_le`).
 
 For `t ∈ [0, 1]`, `‖t y‖ ≤ ‖y‖` (`Complex.norm_ofReal_mul_le`); hence for real `x` with
 `‖y‖ < x` the segment `x + t y`, `t ∈ [0, 1]`, from `x` to `x + y` lies in the open right
