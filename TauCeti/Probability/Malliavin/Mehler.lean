@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.Malliavin.OrnsteinUhlenbeck
 public import TauCeti.Probability.OrnsteinUhlenbeck.Basic
 import Mathlib.MeasureTheory.Function.FactorsThrough
-import TauCeti.Analysis.InnerProductSpace.Orthonormal.Family
 import TauCeti.Analysis.SpecialFunctions.Exp.Half
 import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.Lp.Integral.Functional
@@ -69,25 +68,6 @@ variable {Ω H ι : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 
 namespace IsIsonormal
 
-/-! ### Orthonormal coordinates -/
-
-section Coordinates
-
-variable [Fintype ι]
-
-/-- Along an orthonormal family, the Wick powers of the coordinates of `ℝⁿ` pull back to Wick
-powers of `W`. -/
-private theorem wickPower_inner_wVec_ae_eq (hW : IsIsonormal W P) {k : ι → H}
-    (hk : Orthonormal ℝ k) (n : ℕ) (u : EuclideanSpace ℝ ι) :
-    (fun ω ↦ wickPower (fun v x : EuclideanSpace ℝ ι ↦ ⟪v, x⟫) n u (wVec W k ω)) =ᵐ[P]
-      wickPower W n (∑ i, u i • k i) := by
-  have hnorm : ‖∑ i, u i • k i‖ = ‖u‖ := by
-    simpa only [Orthonormal.synthesisMapIsometry_apply] using hk.synthesisMapIsometry.norm_map u
-  filter_upwards [hW.isLinearRandomField.inner_wVec_ae_eq k u] with ω hω
-  rw [wickPower_eq_mul_hermite, wickPower_eq_mul_hermite, hω, hnorm]
-
-end Coordinates
-
 section Cylinder
 
 variable [Fintype ι]
@@ -122,42 +102,6 @@ private theorem ouSemigroup_inner_toL2 {f : EuclideanSpace ℝ ι → ℝ}
   simp only [Real.inner_apply]
   rw [Probability.integral_mul_ouSemigroup_comm ht hf (hexp u)]
   simp only [mul_comm]
-
-/-- Along an orthonormal family, pulling back a function of the coordinates of `ℝⁿ` commutes with
-the chaos semigroups. -/
-private theorem ouSemigroup_compMeasurePreserving (hW : IsIsonormal W P) {k : ι → H}
-    (hk : Orthonormal ℝ k) (t : ℝ)
-    (g : Lp ℝ 2 (stdGaussian (EuclideanSpace ℝ ι))) :
-    ouSemigroup W P t (Lp.compMeasurePreservingₗᵢ ℝ (wVec W k)
-        ((hW.hasLaw_wVec hk).measurePreserving (hW.measurable_wVec k)) g) =
-      Lp.compMeasurePreservingₗᵢ ℝ (wVec W k)
-        ((hW.hasLaw_wVec hk).measurePreserving (hW.measurable_wVec k))
-        (ouSemigroup (fun v x : EuclideanSpace ℝ ι ↦ ⟪v, x⟫) (stdGaussian _) t g) := by
-  have hV := (hW.hasLaw_wVec hk).measurePreserving (hW.measurable_wVec k)
-  set K : Lp ℝ 2 (stdGaussian (EuclideanSpace ℝ ι)) →ₗᵢ[ℝ] Lp ℝ 2 P :=
-    Lp.compMeasurePreservingₗᵢ ℝ (wVec W k) hV with hK
-  set W' : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι → ℝ := fun v x ↦ ⟪v, x⟫
-  have hW' : IsIsonormal W' (stdGaussian _) := isIsonormal_inner_stdGaussian
-  -- `K` maps each chaos of `ℝⁿ` into the chaos of `W` of the same order.
-  have hchaos (n : ℕ) (g : Lp ℝ 2 (stdGaussian (EuclideanSpace ℝ ι))) :
-      K (chaosProj W' (stdGaussian _) n g) ∈ wienerChaos W P n := by
-    refine wienerChaos_le (K := (wienerChaos W P n).comap K.toLinearMap)
-      ((isClosed_wienerChaos W P n).preimage K.continuous) (fun u ↦ ?_)
-      (chaosProj_apply_mem W' _ n g)
-    have hw := hW'.memLp_wickPower n u (p := 2) ENNReal.ofNat_ne_top
-    have hKw : K (toL2 _ (wickPower W' n u)) = toL2 P (wickPower W n (∑ i, u i • k i)) := by
-      rw [← toL2_congr_ae (hW.wickPower_inner_wVec_ae_eq hk n u)]
-      rw [hK, Lp.compMeasurePreservingₗᵢ_apply]
-      exact hw.aestronglyMeasurable.compMeasurePreserving_toL2 hV
-    rw [Submodule.mem_comap]
-    exact hKw ▸ toL2_wickPower_mem_wienerChaos W P n _
-  have hsum (g : Lp ℝ 2 (stdGaussian (EuclideanSpace ℝ ι))) :
-      HasSum (fun n ↦ K (chaosProj W' (stdGaussian _) n g)) (K g) :=
-    (hW'.hasSum_chaosProj (F := g) (by simp [W'])).mapL K.toContinuousLinearMap
-  have hproj (n : ℕ) : chaosProj W P n (K g) = K (chaosProj W' (stdGaussian _) n g) :=
-    hW.chaosProj_of_hasSum (hsum g) (fun m ↦ hchaos m g) n
-  rw [ouSemigroup_def, ouSemigroup_def, K.isometry.isClosedEmbedding.map_tsum]
-  simp only [hproj, map_smul]
 
 /-- **Mehler's formula on cylinder functionals, in terms of the semigroup on `ℝⁿ`.** For a finite
 orthonormal family `k`, a function `f` in `L²` of the standard Gaussian law and `t ≥ 0`, `P_t` maps

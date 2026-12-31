@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
-public import TauCeti.MeasureTheory.Function.ConditionalExpectation.L2
 public import TauCeti.MeasureTheory.Function.L2Space.ToL2
 public import TauCeti.Probability.Malliavin.Wick.Power
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
