@@ -114,6 +114,7 @@ theorem upper_union_lower : upper ∪ lower = univ := by
   norm_num at h'
 
 /-- The two open arcs satisfy the interior cover hypothesis of van Kampen. -/
+@[simp]
 lemma interior_upper_union_interior_lower : interior upper ∪ interior lower = univ := by
   rw [isOpen_upper.interior_eq, isOpen_lower.interior_eq, upper_union_lower]
 
@@ -210,7 +211,9 @@ inside it. -/
 theorem not_joinedIn_one_neg_one : ¬ JoinedIn (upper ∩ lower) 1 (-1) := fun h ↦
   absurd ((re_pos_iff_of_joinedIn h).mp (by simp)) (by simp)
 
+-- Simplify this pair before ZerothHomotopy.mk_eq_mk_iff rewrites the equality to Joined.
 /-- The component of `-1` is a non-base component when the basepoint is `1`. -/
+@[simp high]
 theorem mk_neg_one_ne_mk_one :
     ZerothHomotopy.mk (⟨-1, by simp [Complex.ext_iff]⟩ : ↥(upper ∩ lower)) ≠
       .mk ⟨1, by simp [Complex.ext_iff]⟩ := by
