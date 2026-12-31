@@ -28,7 +28,8 @@ therefore satisfy Pólya's equation, both in exponential and in product form.
 
 * `TauCeti.CombinatorialClass.rootedTreeChildren_bijective`: deleting the root gives a bijection.
 * `TauCeti.CombinatorialClass.ogf_rootedTrees`: Pólya's equation over a commutative `ℚ`-algebra.
-* `TauCeti.CombinatorialClass.hasProd_ogf_rootedTrees`: the product form.
+* `TauCeti.CombinatorialClass.hasProd_ogf_rootedTrees`: the product form over a commutative
+  semiring with any topology, using the product topology on power series.
 
 ## References
 
@@ -77,9 +78,6 @@ private theorem iso_of_pack_eq {n m : ℕ} {p : RT n} {q : RT m} (h : pack p = p
 private def Realizes (t : rootedTrees.Carrier) {V : Type} (G : SimpleGraph V) (r : V) : Prop :=
   ∃ φ : G ≃g (rep t).val.1, φ r = (rep t).val.2
 
-private theorem realizes_pack {n : ℕ} (p : RT n) : Realizes (pack p) p.val.1 p.val.2 :=
-  iso_of_pack_eq (pack_rep (pack p)).symm
-
 private theorem Realizes.iso {t u : rootedTrees.Carrier} {V W : Type}
     {G : SimpleGraph V} {H : SimpleGraph W} {r : V} {s : W}
     (ht : Realizes t G r) (hu : Realizes u H s) (h : t = u) :
@@ -115,7 +113,10 @@ private theorem exists_realizes {V : Type} [Finite V] {G : SimpleGraph V} (hG : 
   let e := Finite.equivFin V
   let p : RT (Nat.card V) :=
     ⟨(G.comap e.symm, e r), (Iso.comap e.symm G).isTree_iff.mpr hG⟩
-  refine ⟨pack p, (realizes_pack p).trans (Iso.comap e.symm G).symm ?_⟩
+  -- The packed representative is realized by the graph itself.
+  have hp : Realizes (pack p) p.val.1 p.val.2 :=
+    iso_of_pack_eq (pack_rep (pack p)).symm
+  refine ⟨pack p, hp.trans (Iso.comap e.symm G).symm ?_⟩
   simp [p]
 
 private noncomputable def rootedClass {V : Type} [Finite V] (G : SimpleGraph V) (r : V)
@@ -467,6 +468,32 @@ private theorem rootedTreeChildren_pack {n : ℕ} (p : RT n) :
   exact (Quot.lift_mk childrenOf (fun _ _ h ↦ childrenOf_eq_of_iso h) p)
 
 
+/-- For a rooted tree represented by `p`, deleting its root `p.val.2` gives one child for each
+connected component of the graph induced on the remaining vertices. Each child, represented by
+`q`, is isomorphic to its component through an isomorphism sending the root of `q` to a neighbour
+of `p.val.2`. -/
+theorem rootedTreeChildren_apply {n : ℕ}
+    (p : {p : SimpleGraph (Fin n) × Fin n // p.1.IsTree}) :
+    ∃ f : (p.val.1.induce ({p.val.2}ᶜ : Set (Fin n))).ConnectedComponent →
+        rootedTrees.Carrier,
+      (let C := (p.val.1.induce ({p.val.2}ᶜ : Set (Fin n))).ConnectedComponent
+       letI := Fintype.ofFinite C
+       rootedTreeChildren (⟨n, Quot.mk (RootedTreeRel n) p⟩ : rootedTrees.Carrier) =
+         (Finset.univ : Finset C).val.map f) ∧
+      ∀ c, ∃ (m : ℕ) (q : {q : SimpleGraph (Fin m) × Fin m // q.1.IsTree})
+        (v : c) (φ : q.val.1 ≃g c.toSimpleGraph),
+        f c = (⟨m, Quot.mk (RootedTreeRel m) q⟩ : rootedTrees.Carrier) ∧
+          p.val.1.Adj p.val.2 v.val.val ∧ φ q.val.2 = v := by
+  refine ⟨fun c ↦ rootedClass c.toSimpleGraph (cutRoot p c) (cut_isTree p c), ?_, ?_⟩
+  · -- The explicit representative is the packed tree of the private computation lemma.
+    exact rootedTreeChildren_pack p
+  · intro c
+    obtain ⟨φ, hφ⟩ := realizes_rootedClass (cut_isTree p c)
+    refine ⟨_, rep (rootedClass c.toSimpleGraph (cutRoot p c) (cut_isTree p c)),
+      cutRoot p c, φ.symm, (pack_rep _).symm, cutRoot_adj p c, ?_⟩
+    rw [← hφ]
+    exact φ.symm_apply_apply _
+
 /-- Deleting the root removes exactly one vertex, so the subtrees below the root of a tree on
 `n` vertices have total size one less than `n`. -/
 theorem size_rootedTreeChildren (t : rootedTrees.Carrier) :
@@ -525,7 +552,9 @@ theorem rootedTreeChildren_surjective : Function.Surjective rootedTreeChildren :
       apply enum_equiv (Equiv.refl _)
       intro i
       refine rootedClass_eq (G := G i) (H := G i) ?_ Iso.refl rfl
-      have hr := realizes_pack (rep (s.toList.get i))
+      have hr : Realizes (pack (rep (s.toList.get i)))
+          (rep (s.toList.get i)).val.1 (rep (s.toList.get i)).val.2 :=
+        iso_of_pack_eq (pack_rep (pack (rep (s.toList.get i)))).symm
       rwa [pack_rep] at hr
     _ = s := enum_toList s
 
@@ -610,6 +639,13 @@ noncomputable def msetRootedTreesEquivRootedTrees :
 theorem rootedTreeChildren_msetRootedTreesEquivRootedTrees (s : rootedTrees.mset.Carrier) :
     rootedTreeChildren (msetRootedTreesEquivRootedTrees s) = s :=
   (Equiv.ofBijective rootedTreeChildren rootedTreeChildren_bijective).apply_symm_apply s
+
+/-- Attaching a new common root to a multiset of rooted trees is the inverse of deleting the
+root of a rooted tree. -/
+theorem msetRootedTreesEquivRootedTrees_def :
+    msetRootedTreesEquivRootedTrees =
+      (Equiv.ofBijective rootedTreeChildren rootedTreeChildren_bijective).symm := by
+  rfl
 
 private theorem ogf_rootedTrees_eq_X_mul (R : Type*) [Semiring R] :
     rootedTrees.ogf R = PowerSeries.X * rootedTrees.mset.ogf R := by
