@@ -108,8 +108,9 @@ elements whose singular-value gap is at most a given bound. -/
 theorem IsKAnosov.finite_setOf_singularValueGap_le [Finite ι] {S : Group.Generators Γ ι}
     {k : ℕ} {ρ : Γ →* GL n 𝕜} (h : S.IsKAnosov k ρ) (B : ℝ) :
     {γ | singularValueGap k (ρ γ) ≤ B}.Finite := by
-  obtain ⟨c, hc, C, -, hgap⟩ := h
+  obtain ⟨c, hc, C, -, hgap⟩ := isKAnosov_iff.1 h
   refine (S.finite_setOf_wordLength_le ⌈(B + C) / c⌉₊).subset fun γ hγ ↦ ?_
+  rw [Set.mem_ofPred_eq] at hγ ⊢
   have hle : (S.wordLength γ : ℝ) ≤ (B + C) / c := by
     rw [le_div_iff₀ hc, mul_comm]
     exact sub_le_iff_le_add.mp ((hgap γ).trans hγ)
@@ -118,16 +119,15 @@ theorem IsKAnosov.finite_setOf_singularValueGap_le [Finite ι] {S : Group.Genera
 /-- An Anosov representation with respect to a finite generating family has finite kernel. -/
 theorem IsKAnosov.finite_ker [Finite ι] {S : Group.Generators Γ ι} {k : ℕ}
     {ρ : Γ →* GL n 𝕜} (h : S.IsKAnosov k ρ) : Finite ρ.ker := by
-  refine Set.finite_coe_iff.mpr
-    ((h.finite_setOf_singularValueGap_le (singularValueGap k (1 : GL n 𝕜))).subset ?_)
-  intro γ hγ
-  exact le_of_eq (congrArg (singularValueGap k) (MonoidHom.mem_ker.mp hγ))
+  rw [← SetLike.coe_sort_coe, Set.finite_coe_iff]
+  refine (h.finite_setOf_singularValueGap_le (singularValueGap k (1 : GL n 𝕜))).subset fun γ hγ ↦ ?_
+  rw [Set.mem_ofPred_eq, MonoidHom.mem_ker.mp (SetLike.mem_coe.mp hγ)]
 
 /-- Every representation of a finite group satisfies the Anosov inequality. -/
 theorem isKAnosov_of_finite [Finite Γ] (S : Group.Generators Γ ι) (k : ℕ)
     (ρ : Γ →* GL n 𝕜) : S.IsKAnosov k ρ := by
   obtain ⟨m, hm⟩ := (Set.finite_range S.wordLength).bddAbove
-  refine ⟨1, one_pos, m, by positivity, fun γ ↦ ?_⟩
+  refine isKAnosov_iff.2 ⟨1, one_pos, m, by positivity, fun γ ↦ ?_⟩
   rw [one_mul]
   exact (sub_nonpos.mpr (Nat.cast_le.mpr (hm (Set.mem_range_self γ)))).trans
     (singularValueGap_nonneg k _)
@@ -138,8 +138,8 @@ source group is finite. -/
 theorem isKAnosov_one_iff [Finite ι] (S : Group.Generators Γ ι) (k : ℕ) :
     S.IsKAnosov k (1 : Γ →* GL n 𝕜) ↔ Finite Γ := by
   refine ⟨fun h ↦ ?_, fun _ ↦ S.isKAnosov_of_finite k _⟩
-  have := h.finite_ker
-  exact Finite.of_injective (fun γ : Γ ↦ (⟨γ, rfl⟩ : (1 : Γ →* GL n 𝕜).ker))
-    (fun _ _ he ↦ congrArg Subtype.val he)
+  have hker := h.finite_ker
+  rw [MonoidHom.ker_one] at hker
+  exact Finite.of_equiv _ Subgroup.topEquiv.toEquiv
 
 end Group.Generators
