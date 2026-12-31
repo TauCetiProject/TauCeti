@@ -44,10 +44,10 @@ reads the relative Galois theory of `ringClassField O / ringClassField O'` off t
   when `K` is imaginary quadratic. By the dihedral relation, conjugating by `τ` inverts
   `ringClassArtinEquiv O x`, so its restriction to `ringClassField O'` is `ringClassArtinEquiv O'`
   of the extension of `x⁻¹` (`restrictNormalHom_mul_restrictScalars_ringClassArtinEquiv_mul_inv`
-  and `restrictNormalHom_mul_restrictScalars_ringClassArtinEquiv_mul_inv_of_isConj`). The
-  restriction of a complex conjugation is the complex conjugation of the restricted embedding
-  (`NumberField.ComplexEmbedding.IsConj.restrictNormalHom`), which inverts the Artin symbols of
-  `ringClassField O'` in the same way, so restriction commutes with the two involutions.
+  and `restrictNormalHom_mul_restrictScalars_ringClassArtinEquiv_mul_inv_of_isConj`). Along any
+  embedding of a normal extension, the restriction of the complex conjugation of a complex
+  embedding is the complex conjugation of the restricted embedding
+  (`NumberField.ComplexEmbedding.IsConj.restrictNormalHom`).
 
 For the orders `O_c = ℤ + c 𝓞 K` of an imaginary quadratic field these are the layers
 `K[c] ⊆ K[c ℓ]` of the tower of ring class fields, whose degrees are computed in
@@ -186,12 +186,7 @@ theorem restrictNormalHom_mul_restrictScalars_ringClassArtinEquiv_mul_inv
 orders of an imaginary quadratic field `K`, and let `τ ∈ Gal(ringClassField O / ℚ)` be the complex
 conjugation of a complex embedding `φ` of `ringClassField O`. Restricting the conjugate
 `τ ∘ ringClassArtinEquiv O x ∘ τ⁻¹` to `ringClassField O'` gives `ringClassArtinEquiv O'` of the
-extension of `x⁻¹` to `O'`.
-
-The restriction `τ'` of `τ` is the complex conjugation of the restricted embedding
-(`NumberField.ComplexEmbedding.IsConj.restrictNormalHom`), so conjugation by `τ'` inverts
-`Gal(ringClassField O' / K)` (`mul_restrictScalars_mul_inv_eq_of_ringClassField_of_isConj`). Hence
-restriction intertwines conjugation by `τ` with conjugation by `τ'`. -/
+extension of `x⁻¹` to `O'`. -/
 theorem restrictNormalHom_mul_restrictScalars_ringClassArtinEquiv_mul_inv_of_isConj
     (hK : Module.finrank ℚ K = 2) [IsTotallyComplex K] (h : O.toSubalgebra ≤ O'.toSubalgebra)
     {φ : ringClassField O →+* ℂ} {τ : Gal(ringClassField O/ℚ)} (hτ : ComplexEmbedding.IsConj φ τ)
