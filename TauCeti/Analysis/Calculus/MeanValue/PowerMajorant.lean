@@ -11,7 +11,6 @@ public import Mathlib.Analysis.RCLike.Basic
 import Mathlib.Analysis.Calculus.Deriv.AffineMap
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.RestrictScalars
-import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.MeanValue
 
 /-!
@@ -25,9 +24,9 @@ factor `1 / (n + 1)`: `‖f y - f x₀‖ ≤ C ‖y - x₀‖ ^ (n + 1) / (n + 
 `n = 0` this is Mathlib's `Convex.norm_image_sub_le_of_norm_hasFDerivWithin_le`.
 
 Applied repeatedly, starting from `n = 0`, it yields bounds of the form
-`C Lⁿ ‖y - x₀‖ ^ n / n!`. These are the estimates behind the convergence and uniqueness of Picard
-iterates for differential equations in a complex time variable, whose time domain is a disc rather
-than an interval.
+`C Lⁿ ‖y - x₀‖ ^ n / n!`. These are the estimates behind the convergence of Picard iterates for
+differential equations in a complex time variable, whose time domain is a disc rather than an
+interval.
 
 The proof restricts `f` to the segment from `x₀` to `y`, as Mathlib does for
 `Convex.norm_image_sub_le_of_norm_hasFDerivWithin_le`, and applies the one-variable estimate
