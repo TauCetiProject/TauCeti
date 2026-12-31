@@ -49,6 +49,8 @@ field, each with its own period.
   curve of `X` into one of `Y`.
 * `IsMIntegralCurve.exists_orderIso_isMIntegralCurve_comp`: reparametrization by an order
   automorphism of `ℝ`, for a continuous positive factor which is bounded above.
+* `IsMIntegralCurveOn.exists_isMIntegralCurveOn_comp_Icc`: reparametrization of an integral curve on
+  a compact interval, for a positive factor.
 * `IsMIntegralCurve.exists_homeomorph_isMIntegralCurve_comp_of_abs_le`: reparametrization by a
   homeomorphism of `ℝ`, for a continuous nonvanishing factor which is bounded.
 * `IsMIntegralCurve.exists_homeomorph_isMIntegralCurve_comp_of_periodic`: reparametrization by a
@@ -101,6 +103,33 @@ theorem exists_orderIso_isMIntegralCurve_comp (hγ : IsMIntegralCurve γ X) (hh 
     (hh.inv₀ fun t ↦ (hpos t).ne') (inv_pos.2 ((hpos 0).trans_le (hc 0)))
     (fun t ↦ inv_anti₀ (hpos t) (hc t)) 0
   exact ⟨ψ, by simpa using hψθ 0, hγ.comp_of_hasDerivAt hY fun s ↦ by simpa using hψd s⟩
+
+/-- **Reparametrizing an integral curve on a compact interval.** Let `γ` be an integral curve of `X`
+on `[a, b]`, `a < b`, and let `Y (γ t) = h t • X (γ t)` there for a continuous positive function
+`h`. After a change of time `ψ` taking `0` to `a` and some `T > 0` to `b`, the curve `γ ∘ ψ` is an
+integral curve of `Y` on `[0, T]`. -/
+theorem _root_.IsMIntegralCurveOn.exists_isMIntegralCurveOn_comp_Icc {a b : ℝ} (hab : a < b)
+    (hγ : IsMIntegralCurveOn γ X (Icc a b)) (hh : ContinuousOn h (Icc a b))
+    (hpos : ∀ t ∈ Icc a b, 0 < h t) (hY : ∀ t ∈ Icc a b, Y (γ t) = h t • X (γ t)) :
+    ∃ T > 0, ∃ ψ : ℝ → ℝ, ψ 0 = a ∧ ψ T = b ∧ IsMIntegralCurveOn (γ ∘ ψ) Y (Icc 0 T) := by
+  -- The new time is `t ↦ ∫ₐᵗ 1 / h`, and `ψ` is its inverse.
+  have hh' : ContinuousOn (fun t ↦ (h t)⁻¹) (Icc a b) := hh.inv₀ fun t ht ↦ (hpos t ht).ne'
+  obtain ⟨ψ, -, -, hψ, hψd⟩ := TauCeti.exists_contDiff_inverse_intervalIntegral hab.le hh'
+    fun t ht ↦ inv_pos.2 (hpos t ht)
+  refine ⟨∫ t in a..b, (h t)⁻¹, intervalIntegral.intervalIntegral_pos_of_pos_on
+    (hh'.intervalIntegrable_of_Icc hab.le)
+    (fun t ht ↦ inv_pos.2 (hpos t (Ioo_subset_Icc_self ht))) hab, ψ,
+    by simpa using hψ a (left_mem_Icc.2 hab.le), hψ b (right_mem_Icc.2 hab.le), fun s hs ↦ ?_⟩
+  obtain ⟨hψs, -, hd⟩ := hψd s hs
+  rw [inv_inv] at hd
+  have hcomp := (hγ (ψ s) hψs).comp s hd.hasFDerivAt.hasMFDerivAt.hasMFDerivWithinAt
+    fun r hr ↦ (hψd r hr).1
+  have heq : (1 : ℝ →L[ℝ] ℝ).smulRight (Y ((γ ∘ ψ) s)) =
+      (1 : ℝ →L[ℝ] ℝ).smulRight (X (γ (ψ s))) ∘L .toSpanSingleton ℝ (h (ψ s)) := by
+    ext
+    simp [hY (ψ s) hψs]
+  rw [heq]
+  exact hcomp
 
 /-- **Reparametrizing an integral curve along a nonvanishing multiple of the field.** Let `γ` be an
 integral curve of `X`, and let `Y (γ t) = h t • X (γ t)` for a continuous nowhere vanishing

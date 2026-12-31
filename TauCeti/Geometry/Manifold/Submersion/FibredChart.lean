@@ -21,7 +21,9 @@ the normal-form charts extend to partial diffeomorphisms onto open subsets of th
 composing the chart of `P` with `L` gives partial diffeomorphisms `Φ` of `P` onto an open subset of
 `F × K` and `ψ` of `B` onto an open subset of `F` in which `f` is the first projection:
 `ψ (f y) = (Φ y).1` on the source of `Φ`
-(`Manifold.IsSubmersionAtOfComplement.exists_partialDiffeomorph_fst`).
+(`Manifold.IsSubmersionAtOfComplement.exists_partialDiffeomorph_fst`). When `B` is the normed space
+`F` itself, no chart of the target is needed: `f y = (Φ y).1`
+(`Manifold.IsSubmersionAtOfComplement.exists_partialDiffeomorph_fst_eq`).
 
 These *fibred charts* are the coordinates in which structures on a submersion, such as an
 Ehresmann connection, take their local product form.
@@ -68,6 +70,32 @@ theorem exists_partialDiffeomorph_fst (h : IsSubmersionAtOfComplement K I J n f 
   · rw [hsource] at hy
     simpa [φ, ψ, L, PartialDiffeomorph.coe_trans, ContinuousLinearEquiv.coe_toPartialDiffeomorph,
       OpenPartialHomeomorph.extend_coe, projection_apply] using h.codChart_extend_apply hy
+
+/-- **Submersions to a normed space are the first coordinate of a chart.** A `C^n` submersion
+`f : P → F` at `x` into a normed space, with complement `K`, is the first component of a `C^n`
+partial diffeomorphism `Φ` of `P` onto an open subset of `F × K` whose source contains `x`:
+`(Φ y).1 = f y` on it. -/
+theorem exists_partialDiffeomorph_fst_eq {f : P → F}
+    (h : IsSubmersionAtOfComplement K I 𝓘(𝕜, F) n f x) :
+    ∃ Φ : PartialDiffeomorph I 𝓘(𝕜, F × K) P (F × K) n,
+      x ∈ Φ.source ∧ ∀ y ∈ Φ.source, (Φ y).1 = f y := by
+  obtain ⟨Φ, ψ, hx, hmaps, hψ⟩ := h.exists_partialDiffeomorph_fst
+  -- Undo the partial diffeomorphism `ψ` of the target in the first coordinate.
+  let Ψ : PartialDiffeomorph 𝓘(𝕜, F × K) 𝓘(𝕜, F × K) (F × K) (F × K) n :=
+    { toPartialEquiv := ψ.symm.toPartialEquiv.prod (.refl K)
+      open_source := ψ.open_target.prod isOpen_univ
+      open_target := ψ.open_source.prod isOpen_univ
+      contMDiffOn_toFun := by
+        rw [contMDiffOn_iff_contDiffOn]
+        exact (ψ.symm.contMDiffOn.contDiffOn.comp contDiffOn_fst
+          fun _ hz ↦ (mem_prod.1 hz).1).prodMk contDiffOn_snd
+      contMDiffOn_invFun := by
+        rw [contMDiffOn_iff_contDiffOn]
+        exact (ψ.contMDiffOn.contDiffOn.comp contDiffOn_fst
+          fun _ hz ↦ (mem_prod.1 hz).1).prodMk contDiffOn_snd }
+  refine ⟨Φ.trans Ψ, ⟨hx, ?_⟩, fun y hy ↦ ?_⟩
+  · exact ⟨hψ x hx ▸ ψ.map_source (hmaps hx), trivial⟩
+  · exact (congrArg ψ.symm (hψ y hy.1).symm).trans (ψ.left_inv (hmaps hy.1))
 
 end Manifold.IsSubmersionAtOfComplement
 
