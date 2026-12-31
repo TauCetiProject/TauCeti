@@ -214,14 +214,14 @@ theorem awayReflectEquiv_awayInvX (hf : f.natDegree ≤ N) (hg : reflect N f = g
 theorem awayReflectEquiv_symm_algebraMap (hf : f.natDegree ≤ N) (hg : reflect N f = g)
     (p : R[X]) :
     (awayReflectEquiv A B hf hg).symm (algebraMap R[X] B p) = aeval (awayInvX f A) p := by
-  subst hg
-  exact awayReflect_algebraMap B A (natDegree_reflect_le_of_natDegree_le hf) reflect_reflect p
+  rw [awayReflectEquiv_symm A B hf hg (hg ▸ natDegree_reflect_le_of_natDegree_le hf)
+    (hg ▸ reflect_reflect), awayReflectEquiv_algebraMap]
 
 @[simp]
 theorem awayReflectEquiv_symm_awayInvX (hf : f.natDegree ≤ N) (hg : reflect N f = g) :
     (awayReflectEquiv A B hf hg).symm (awayInvX g B) = algebraMap R[X] A X := by
-  subst hg
-  exact awayReflect_awayInvX B A (natDegree_reflect_le_of_natDegree_le hf) reflect_reflect
+  rw [awayReflectEquiv_symm A B hf hg (hg ▸ natDegree_reflect_le_of_natDegree_le hf)
+    (hg ▸ reflect_reflect), awayReflectEquiv_awayInvX]
 
 end awayReflect
 
