@@ -284,13 +284,10 @@ theorem exists_lineMap_eq_of_lt {k V P : Type*} [Field k] [LinearOrder k] [IsStr
     [AddCommGroup V] [Module k V] [AddTorsor V P] (f : P →ᵃ[k] k) {x y : P} {c : k}
     (hx : f x < c) (hy : c < f y) :
     ∃ t ∈ Ioo (0 : k) 1, f (lineMap x y t) = c := by
-  have hden : 0 < f y - f x := sub_pos.mpr (hx.trans hy)
-  refine ⟨(c - f x) / (f y - f x),
-    ⟨div_pos (sub_pos.mpr hx) hden, (div_lt_one hden).mpr (by linarith)⟩, ?_⟩
-  rw [f.apply_lineMap, lineMap_apply_ring]
-  have hmul : (c - f x) / (f y - f x) * (f y - f x) = c - f x :=
-    div_mul_cancel₀ (c - f x) hden.ne'
-  linarith
+  have h : c ∈ Ioo (f x) (f y) := ⟨hx, hy⟩
+  rw [← openSegment_eq_Ioo (hx.trans hy), openSegment_eq_image_lineMap] at h
+  obtain ⟨t, ht, h⟩ := h
+  exact ⟨t, ht, (f.apply_lineMap x y t).trans h⟩
 
 /-- An affine functional taking values strictly above and strictly below `c` at `x` and `y`
 attains `c` at an interior parameter of the line from `x` to `y`. -/

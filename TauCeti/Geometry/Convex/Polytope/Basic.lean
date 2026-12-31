@@ -16,6 +16,7 @@ public import TauCeti.Geometry.Convex.Polytope.Defs
 import Mathlib.Analysis.Convex.Between
 import Mathlib.Analysis.Convex.Topology
 import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
+import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Convex.Extreme
 import TauCeti.Analysis.Convex.Polyhedron.MinkowskiWeyl
 import TauCeti.Geometry.Convex.ConvexSpace.Module
@@ -228,34 +229,25 @@ theorem inter_isConvexPolyhedron (hP : IsConvexPolytope P) (hQ : IsConvexPolyhed
   obtain ⟨S, hS, rfl⟩ := isConvexPolytope_iff.mp hP
   let s := hS.toFinset
   let L : (s → ℝ) →L[ℝ] E :=
-    ∑ i : s, (ContinuousLinearMap.proj (R := ℝ) i).smulRight (i : E)
+    (Fintype.linearCombination ℝ (fun i : s => (i : E))).toContinuousLinearMap
   let f : (s → ℝ) →ᴬ[ℝ] E := L.toContinuousAffineMap
-  have hf_single (i : s) : f (Pi.single i (1 : ℝ)) = (i : E) := by
-    simp [f, L, Pi.single_apply]
+  have hf_single (i : s) : f.toAffineMap (Pi.single i (1 : ℝ)) = (i : E) := by
+    simp [f, L]
   let Δ : Set (s → ℝ) := convexHull ℝ (range fun i : s => Pi.single i (1 : ℝ))
   have hΔ : IsConvexPolytope Δ := (finite_range _).isConvexPolytope_convexHull
   have hfΔ : f '' Δ = convexHull ℝ S := by
-    change f.toAffineMap '' convexHull ℝ (range fun i : s => Pi.single i (1 : ℝ)) =
-      convexHull ℝ S
-    rw [f.toAffineMap.image_convexHull]
-    congr 1
-    ext x
-    simp only [mem_image, mem_range, exists_exists_eq_and]
-    constructor
-    · rintro ⟨i, rfl⟩
-      have hfi : f.toAffineMap (Pi.single i (1 : ℝ)) = (i : E) := hf_single i
-      rw [hfi]
-      exact hS.mem_toFinset.mp i.property
-    · intro hx
-      refine ⟨⟨x, hS.mem_toFinset.mpr hx⟩, ?_⟩
-      exact hf_single ⟨x, hS.mem_toFinset.mpr hx⟩
+    simp only [Δ]
+    rw [← ContinuousAffineMap.coe_toAffineMap f, f.toAffineMap.image_convexHull, ← range_comp]
+    have hcomp : (f.toAffineMap ∘ fun i : s => Pi.single i (1 : ℝ)) = ((↑) : s → E) :=
+      funext hf_single
+    rw [hcomp, Subtype.range_coe, hS.coe_toFinset]
   have hΔQ : IsConvexPolytope (Δ ∩ f ⁻¹' Q) :=
     isConvexPolytope_iff_isConvexPolyhedron_and_isBounded.mpr
       ⟨hΔ.isConvexPolyhedron.inter (hQ.preimage f),
         hΔ.isCompact.isBounded.subset inter_subset_left⟩
   have hsec : convexHull ℝ S ∩ Q = f.toAffineMap '' (Δ ∩ f ⁻¹' Q) := by
-    rw [← hfΔ]
-    exact (image_inter_preimage f Δ Q).symm
+    rw [← hfΔ, ← ContinuousAffineMap.coe_toAffineMap f]
+    exact (image_inter_preimage f.toAffineMap Δ Q).symm
   rw [hsec]
   exact hΔQ.image f.toAffineMap
 

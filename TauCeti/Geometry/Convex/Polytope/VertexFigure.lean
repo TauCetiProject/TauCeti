@@ -15,6 +15,7 @@ import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
 import Mathlib.LinearAlgebra.AffineSpace.Ordered
 import Mathlib.Tactic.FieldSimp
 import TauCeti.Analysis.Convex.Exposed
+import TauCeti.Analysis.Convex.Exposed.Hull
 import Mathlib.Tactic.Linarith
 import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 import TauCeti.LinearAlgebra.AffineSpace.FiniteDimensional
@@ -191,13 +192,33 @@ private theorem inter_hyperplane_eq_of_toExposed {b m : StrongDual ℝ E} {μ : 
   · rintro ⟨⟨hxP, hlc⟩, hbx⟩
     exact ⟨⟨hxP, by rw [hm_apply, hlc, hbx, hmv]⟩, hlc⟩
 
+/-- If a continuous linear functional is at most its value at a vertex `v` of a polytope `P`
+on all vertices of `P`, then `v` is a maximizer of the functional on `P`. -/
+private theorem mem_toExposed_of_forall_extremePoints_le (hP : IsConvexPolytope P)
+    (hv : v ∈ P.extremePoints ℝ) {m : StrongDual ℝ E}
+    (h : ∀ w ∈ P.extremePoints ℝ, m w ≤ m v) : v ∈ m.toExposed P := by
+  have h' := subset_convexHull ℝ _
+    (show v ∈ m.toExposed (P.extremePoints ℝ) from ⟨hv, h⟩)
+  rwa [← m.toExposed_convexHull, hP.convexHull_extremePoints] at h'
+
 /-- Every nonempty face `G` of the section `P ∩ {x | l x = c}` is the section of some face of
 `P` containing `v`. -/
 private theorem exists_face_of_nonempty_inter_hyperplane
-    (hP : IsConvexPolytope P) (hv : v ∈ P.extremePoints ℝ) (hlv : c < l v)
+    (hP : IsConvexPolytope P) (hlv : c < l v)
     (hlt : ∀ w ∈ P.extremePoints ℝ, w ≠ v → l w < c) {G : Set E}
     (hG : IsExposed ℝ (P ∩ {x | l x = c}) G) (hGne : G.Nonempty) :
     ∃ F, IsExposed ℝ P F ∧ v ∈ F ∧ F ∩ {x | l x = c} = G := by
+  have hv : v ∈ P.extremePoints ℝ := by
+    by_contra hv
+    obtain ⟨x, hx⟩ := hGne
+    have hxQ := hG.subset hx
+    have hxP : x ∈ convexHull ℝ (P.extremePoints ℝ) := by
+      rw [hP.convexHull_extremePoints]
+      exact hxQ.1
+    have hxc : l x < c := convexHull_min (t := {y | l y < c})
+      (fun w hw => hlt w hw (fun h => hv (h ▸ hw)))
+      (convex_halfSpace_lt l.toLinearMap.isLinear c) hxP
+    exact hxc.ne hxQ.2
   let Q := P ∩ {x | l x = c}
   obtain ⟨b, hGb⟩ := hG hGne
   obtain ⟨x0, hx0⟩ := hGne
@@ -223,13 +244,8 @@ private theorem exists_face_of_nonempty_inter_hyperplane
         rw [heq, hm_apply, hpQ.2, hmv]
         linarith [hβmax _ hpQ]
       exact (lineMap_le_left_iff_le ht.1).1 hmp
-  have hm_le : ∀ x ∈ P, m x ≤ m v := by
-    intro x hx
-    have hxHull : x ∈ convexHull ℝ (P.extremePoints ℝ) := by
-      rwa [hP.convexHull_extremePoints]
-    exact convexHull_min (fun w hw => hm_le_vertex w hw)
-      (convex_halfSpace_le m.toLinearMap.isLinear (m v)) hxHull
-  have hvm : v ∈ m.toExposed P := ⟨hv.1, fun y hy => hm_le y hy⟩
+  have hvm : v ∈ m.toExposed P :=
+    mem_toExposed_of_forall_extremePoints_le hP hv hm_le_vertex
   exact ⟨m.toExposed P, ContinuousLinearMap.toExposed.isExposed, hvm,
     inter_hyperplane_eq_of_toExposed hGb hx0 hm_apply hmv hvm⟩
 
@@ -246,20 +262,15 @@ theorem existsUnique_face_of_inter_hyperplane (hP : IsConvexPolytope P)
         rcases eq_or_ne w v with rfl | hwv
         · exact le_rfl
         · exact ((hlt w hw hwv).trans hlv).le
-      have hl_le : ∀ x ∈ P, l x ≤ l v := by
-        intro x hx
-        have hxHull : x ∈ convexHull ℝ (P.extremePoints ℝ) := by
-          rwa [hP.convexHull_extremePoints]
-        exact convexHull_min (fun w hw => hl_le_vertex w hw)
-          (convex_halfSpace_le l.toLinearMap.isLinear (l v)) hxHull
-      have hvl : v ∈ l.toExposed P := ⟨hv.1, hl_le⟩
+      have hvl : v ∈ l.toExposed P :=
+        mem_toExposed_of_forall_extremePoints_le hP hv hl_le_vertex
       refine ⟨l.toExposed P, ContinuousLinearMap.toExposed.isExposed, hvl, ?_⟩
       ext x
       simp only [mem_inter_iff, mem_ofPred_eq, l.mem_toExposed_iff_of_mem hvl, mem_empty_iff_false,
         iff_false, not_and]
       rintro ⟨-, hxl⟩ hxc
       exact hlv.ne' (hxl ▸ hxc)
-    · exact exists_face_of_nonempty_inter_hyperplane hP hv hlv hlt hG hGne
+    · exact exists_face_of_nonempty_inter_hyperplane hP hlv hlt hG hGne
   · rintro F₁ F₂ ⟨hF₁, hv₁, hsec₁⟩ ⟨hF₂, hv₂, hsec₂⟩
     rw [face_eq_inter_affineSpan_insert hP hlv hlt hF₁ hv₁, hsec₁,
       face_eq_inter_affineSpan_insert hP hlv hlt hF₂ hv₂, hsec₂]
