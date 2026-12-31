@@ -6,16 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
-public import Mathlib.Topology.Algebra.Module.Basic
-public import Mathlib.Topology.Instances.Real.Lemmas
 public import TauCeti.Algebra.Jordan.Frame.Peirce
 public import TauCeti.Algebra.Jordan.FunctionalCalculus
 import TauCeti.Algebra.Jordan.AssociativeForm
 import TauCeti.Algebra.Jordan.Euclidean
-import TauCeti.Analysis.Normed.Module.QuadraticMap
+import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 
 /-!
-# Boundedness of idempotents and eigenvalues in a Euclidean Jordan algebra
+# Boundedness of eigenvalues in a Euclidean Jordan algebra
 
 Let `B` be a positive definite associative form on a finite-dimensional Jordan algebra over a real
 closed field. The operator norm for `B` of left multiplication by `x` is the largest absolute value
@@ -29,12 +27,6 @@ algebra over an ordered field (`TauCeti.Jordan.abs_le_of_mem_spectralEigenvalues
 eigenvalues of `x` are eigenvalues of left multiplication by `x`
 (`TauCeti.Jordan.hasEigenvalue_mulLeft_of_mem_spectralEigenvalues`).
 
-In a finite-dimensional formally real Jordan algebra over `ℝ` the idempotents form a compact set
-(`TauCeti.Jordan.isCompact_setOf_isIdempotentElem`), and so do the nonzero idempotents
-(`TauCeti.Jordan.isCompact_setOf_isIdempotentElem_and_ne_zero`). An idempotent is at most as long as
-the unit for the trace form, and the trace of left multiplication by a nonzero idempotent is at
-least one.
-
 ## References
 
 * J. Faraut and A. Korányi, *Analysis on Symmetric Cones*, Section III.1.
@@ -45,54 +37,6 @@ public section
 namespace TauCeti.Jordan
 
 attribute [local instance] IsScalarTower.of_commMagma
-
-/-! ### Compactness of the idempotents -/
-
-section Compact
-
-variable (J : Type*) [NonUnitalNonAssocCommRing J] [Module ℝ J] [SMulCommClass ℝ J J]
-  [IsCommJordan J] [Module.Finite ℝ J] [IsFormallyReal J] [TopologicalSpace J]
-  [IsTopologicalAddGroup J] [ContinuousSMul ℝ J] [T2Space J]
-
-/-- The idempotents of a finite-dimensional formally real Jordan algebra over `ℝ` form a compact
-set. -/
-theorem isCompact_setOf_isIdempotentElem : IsCompact {p : J | IsIdempotentElem p} := by
-  obtain ⟨e, he, -⟩ := existsUnique_forall_mul_eq_self ℝ (J := J)
-  have hpos := posDef_traceForm ℝ (J := J)
-  have : IsModuleTopology ℝ J := isModuleTopologyOfFiniteDimensional
-  have hmul : Continuous fun x : J ↦ x * x :=
-    (IsModuleTopology.continuous_bilinear_of_finite_left (LinearMap.mul ℝ J)).comp
-      (continuous_id.prodMk continuous_id)
-  refine (hpos.anisotropic.isCompact_setOf_norm_apply_le (traceForm ℝ e e)).of_isClosed_subset
-    (isClosed_eq hmul continuous_id) fun p hp ↦ ?_
-  refine (Real.norm_of_nonneg (hpos.nonneg p)).trans_le ?_
-  rw [LinearMap.BilinMap.toQuadraticMap_apply]
-  -- `p` and `e - p` are orthogonal.
-  have h : traceForm ℝ (e - p) (e - p) = traceForm ℝ e e - traceForm ℝ p p := by
-    have h1 : traceForm ℝ e p = traceForm ℝ p p := by
-      rw [traceForm_apply, traceForm_apply, he, hp.eq]
-    rw [map_sub, map_sub, LinearMap.sub_apply, LinearMap.sub_apply, traceForm_comm ℝ p e, h1]
-    ring
-  exact sub_nonneg.1 (h ▸ hpos.nonneg (e - p))
-
-/-- The nonzero idempotents of a finite-dimensional formally real Jordan algebra over `ℝ` form a
-compact set. -/
-theorem isCompact_setOf_isIdempotentElem_and_ne_zero :
-    IsCompact {p : J | IsIdempotentElem p ∧ p ≠ 0} := by
-  let : Invertible (2 : ℝ) := invertibleOfNonzero two_ne_zero
-  have h : {p : J | IsIdempotentElem p ∧ p ≠ 0} = {p | IsIdempotentElem p} ∩
-      {p | 1 ≤ mulTrace ℝ p} := by
-    ext p
-    refine and_congr_right fun hp ↦ ⟨one_le_mulTrace_of_isIdempotentElem ℝ hp, ?_⟩
-    rintro h rfl
-    exact absurd h (by simp)
-  rw [h]
-  exact (isCompact_setOf_isIdempotentElem J).inter_right
-    (isClosed_le continuous_const (mulTrace ℝ).continuous_of_finiteDimensional)
-
-end Compact
-
-/-! ### Eigenvalues and the operator norm of left multiplication -/
 
 section OperatorNorm
 
@@ -169,12 +113,9 @@ theorem forall_associativeForm_mul_mul_le_iff [IsRealClosed K] [Module.Finite K 
   -- The blocks are orthogonal for `B`.
   have hsum (m : Sym2 (Fin n) → K) :
       B (∑ s, m s • (z s : J)) (∑ s, m s • (z s : J)) = ∑ s, m s ^ 2 * B (z s) (z s) := by
-    rw [LinearMap.map_sum₂]
-    refine Finset.sum_congr rfl fun s _ ↦ ?_
-    rw [map_sum, Finset.sum_eq_single_of_mem s (Finset.mem_univ s) fun t _ ht ↦ ?_]
-    · simp [sq, mul_assoc]
-    · simp [associativeForm_eq_zero_of_mem_peirceBlock_ne hp B hB ht.symm (z s).property
-        (z t).property]
+    rw [B.apply_sum_sum fun s _ t _ hst ↦ associativeForm_eq_zero_of_mem_peirceBlock_ne hp B hB hst
+      (Submodule.smul_mem _ _ (z s).property) (Submodule.smul_mem _ _ (z t).property)]
+    simp [sq, mul_assoc]
   have h1 := hsum 1
   simp only [Pi.one_apply, one_smul, one_pow, one_mul] at h1
   rw [Finset.mul_sum, Finset.sum_congr rfl fun s _ ↦ hl s _ (z s).property, hsum, h1,

@@ -11,13 +11,14 @@ import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
-# Compactness of nonzero idempotents
+# Compactness of idempotents
 
 In a finite-dimensional real algebra where only zero has square zero, the nonzero
-idempotents form a compact set in any vector space topology. This applies in particular
-to formally real algebras. In the Hausdorff vector space topology this set is closed,
-so a convergent sequence of elements drawn from Jordan frames in a Euclidean Jordan
-algebra has a nonzero idempotent as its limit.
+idempotents form a compact set in any vector space topology, and so do all idempotents.
+This applies in particular to formally real algebras. In the Hausdorff vector space
+topology the set of nonzero idempotents is closed, so a convergent sequence of elements
+drawn from Jordan frames in a Euclidean Jordan algebra has a nonzero idempotent as its
+limit.
 -/
 
 public section
@@ -66,6 +67,15 @@ theorem isCompact_setOf_isIdempotentElem_and_ne_zero_of_mul_self_eq_zero_imp_eq_
     · simpa only [RCLike.ofReal_real_eq_id, id_eq] using norm_smul_inv_norm (𝕜 := ℝ) hp₀
     · simp [smul_mul_smul_comm, hp, norm_smul, smul_smul, hp₀]
 
+/-- If only zero has square zero in a finite-dimensional real algebra, the idempotents
+form a compact set in any vector space topology. -/
+theorem isCompact_setOf_isIdempotentElem_of_mul_self_eq_zero_imp_eq_zero
+    [TopologicalSpace A] [ContinuousAdd A] [ContinuousSMul ℝ A]
+    (hsq : ∀ x : A, x * x = 0 → x = 0) : IsCompact {p : A | IsIdempotentElem p} :=
+  -- The set of all idempotents is the set of nonzero idempotents with zero inserted.
+  (congrArg IsCompact (Set.insert_sdiff_self_of_mem IsIdempotentElem.zero)).mp
+    ((isCompact_setOf_isIdempotentElem_and_ne_zero_of_mul_self_eq_zero_imp_eq_zero hsq).insert 0)
+
 /-- The nonzero idempotents of a finite-dimensional formally real algebra over `ℝ`
 form a compact set in any vector space topology. -/
 theorem isCompact_setOf_isIdempotentElem_and_ne_zero [IsFormallyReal A]
@@ -73,5 +83,12 @@ theorem isCompact_setOf_isIdempotentElem_and_ne_zero [IsFormallyReal A]
     IsCompact {p : A | IsIdempotentElem p ∧ p ≠ 0} :=
   isCompact_setOf_isIdempotentElem_and_ne_zero_of_mul_self_eq_zero_imp_eq_zero
     (t := t) (ha := ha) (hs := hs) fun _ ↦ IsFormallyReal.eq_zero_of_mul_self_eq_zero
+
+/-- The idempotents of a finite-dimensional formally real algebra over `ℝ` form a compact
+set in any vector space topology. -/
+theorem isCompact_setOf_isIdempotentElem [IsFormallyReal A] [TopologicalSpace A]
+    [ContinuousAdd A] [ContinuousSMul ℝ A] : IsCompact {p : A | IsIdempotentElem p} :=
+  isCompact_setOf_isIdempotentElem_of_mul_self_eq_zero_imp_eq_zero fun _ ↦
+    IsFormallyReal.eq_zero_of_mul_self_eq_zero
 
 end TauCeti
