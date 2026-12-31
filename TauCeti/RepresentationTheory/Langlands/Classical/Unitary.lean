@@ -202,23 +202,16 @@ theorem smul_eq_self_iff (hs : χ s = -1) (c : UnitaryCocycle r A χ) (h : GL (F
     · rw [CrossedCocycle.kerHom_smul_apply, h₁, mul_inv_cancel_right]
     · rw [← mulVec_inv_mulVec h u, ← mulVec_inv_mulVec h v, form_smul_mulVec h hs, h₂]
 
-private theorem generalLinearEquiv_toLin_apply (h : GL (Fin (r + 1)) A) (v : Fin (r + 1) → A) :
-    toLin.trans (LinearMap.GeneralLinearGroup.generalLinearEquiv A (Fin (r + 1) → A)) h v =
-      (h : Matrix _ _ A) *ᵥ v := by
-  rw [MulEquiv.trans_apply, LinearMap.GeneralLinearGroup.coeFn_generalLinearEquiv,
-    GeneralLinearGroup.toLin_apply, Matrix.mulVecLin_apply]
-
 /-- **The centralizer of a unitary parameter.** The stabilizer of a crossed cocycle under gauge is
 the group of automorphisms of its restriction to the kernel of `χ` that preserve the form. By
 `TauCeti.CrossedCocycle.stabilizer_eq_comap_centralizer_range` the stabilizer is the centralizer in
 `GL_{r+1}(A)` of the homomorphism to `GL_{r+1}(A) ⋊ {±1}` given by `c`. -/
 def stabilizerEquivFormAut (hs : χ s = -1) (c : UnitaryCocycle r A χ) :
     MulAction.stabilizer (GL (Fin (r + 1)) A) c ≃* (ofGL c.kerHom).formAut (c.form s) :=
-  TauCeti.Subgroup.congrOfMapEq
-    (toLin.trans (LinearMap.GeneralLinearGroup.generalLinearEquiv A (Fin (r + 1) → A))) <| by
+  TauCeti.Subgroup.congrOfMapEq matrixLinearEquiv <| by
     refine Subgroup.map_equiv_eq_of_forall_mem_iff _ fun h ↦ ?_
     rw [MulAction.mem_stabilizer_iff, c.smul_eq_self_iff hs, mem_formAut_iff]
-    simp only [generalLinearEquiv_toLin_apply]
+    simp only [MulEquiv.trans_apply, matrixGeneralLinearEquiv_apply]
     refine and_congr_left' (forall_congr' fun g ↦ ?_)
     rw [← Units.val_inj, Units.val_mul, Units.val_mul, ← Matrix.mulVecLin_comp_mulVecLin_eq_iff,
       LinearMap.ext_iff]
@@ -229,8 +222,8 @@ theorem coe_stabilizerEquivFormAut_apply (hs : χ s = -1) (c : UnitaryCocycle r 
     (h : MulAction.stabilizer (GL (Fin (r + 1)) A) c) (v : Fin (r + 1) → A) :
     (c.stabilizerEquivFormAut hs h : (Fin (r + 1) → A) ≃ₗ[A] (Fin (r + 1) → A)) v =
       ((h : GL (Fin (r + 1)) A) : Matrix _ _ A) *ᵥ v := by
-  rw [stabilizerEquivFormAut, TauCeti.Subgroup.coe_congrOfMapEq_apply,
-    generalLinearEquiv_toLin_apply]
+  rw [stabilizerEquivFormAut, TauCeti.Subgroup.coe_congrOfMapEq_apply, MulEquiv.trans_apply,
+    matrixGeneralLinearEquiv_apply]
 
 section Field
 

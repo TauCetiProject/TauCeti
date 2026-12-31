@@ -44,7 +44,7 @@ not alternating. Over the real numbers `x y` and `-x y` are not equivalent.
 
 ## Main results
 
-* `Representation.IsConjugateDualForm.changeLift` and
+* `Representation.IsConjugateDualForm.compRight` and
   `Representation.isConjugateSelfDual_iff_exists`: the notion does not depend on `s`.
 * `Representation.IsConjugateDualForm.exists_equiv_forall_apply_eq`: two forms of the same sign
   differ by an automorphism of `ρ`.
@@ -121,7 +121,7 @@ theorem congr (h : ρ.IsConjugateDualForm s b Φ) (e : ρ.Equiv σ) :
 
 /-- **Independence of the lift.** If `Φ` is conjugate-dual of sign `b` relative to `s` and
 `χ s = χ t`, then `Φ(u, ρ(s t⁻¹) v)` is conjugate-dual of sign `b` relative to `t`. -/
-theorem changeLift (h : ρ.IsConjugateDualForm s b Φ) (hst : s * t⁻¹ ∈ χ.ker) :
+theorem compRight (h : ρ.IsConjugateDualForm s b Φ) (hst : s * t⁻¹ ∈ χ.ker) :
     ρ.IsConjugateDualForm t b (Φ.compRight (ρ ⟨s * t⁻¹, hst⟩)) := by
   have key {g g' : χ.ker} (hg : (g : L) = g') (u v : V) : Φ u (ρ g v) = Φ u (ρ g' v) := by
     rw [Subtype.ext hg]
@@ -147,7 +147,7 @@ conjugate-dual form relative to every `s` with `χ s = -1`. -/
 theorem isConjugateSelfDual_iff_exists (hs : χ s = -1) :
     ρ.IsConjugateSelfDual b ↔ ∃ Φ : BilinForm A V, ρ.IsConjugateDualForm s b Φ := by
   refine ⟨fun ⟨t, ht, Φ, h⟩ ↦ ?_, fun h ↦ ⟨s, hs, h⟩⟩
-  exact ⟨_, h.changeLift (by rw [MonoidHom.mem_ker, map_mul, map_inv, ht, hs, mul_inv_cancel])⟩
+  exact ⟨_, h.compRight (by rw [MonoidHom.mem_ker, map_mul, map_inv, ht, hs, mul_inv_cancel])⟩
 
 /-- Conjugate self-duality of a given sign is invariant under equivalence. -/
 theorem IsConjugateSelfDual.congr (h : ρ.IsConjugateSelfDual b) (e : ρ.Equiv σ) :
