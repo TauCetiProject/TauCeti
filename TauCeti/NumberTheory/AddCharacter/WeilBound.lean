@@ -175,7 +175,7 @@ open AddChar
 `F` with `q` elements and let `f ∈ E[X]` have degree `n` nonzero in `E`. The number `N` of points
 `(x, y) ∈ E²` with `y ^ q - y = f(x)` satisfies `|N - #E| ≤ (q - 1)(n - 1) √#E`. -/
 theorem abs_card_filter_pow_card_sub_eq_eval_sub_le {F E : Type*} [Field F] [Fintype F] [Field E]
-    [Fintype E] [DecidableEq E] [Algebra F E] {f : E[X]} (hf : (f.natDegree : E) ≠ 0) :
+    [Fintype E] [DecidableEq E] [Algebra F E] (f : E[X]) (hf : (f.natDegree : E) ≠ 0) :
     |(#{z : E × E | z.2 ^ Fintype.card F - z.2 = f.eval z.1} : ℝ) - Nat.card E| ≤
       ((Fintype.card F : ℝ) - 1) * ((f.natDegree : ℝ) - 1) * √(Nat.card E) := by
   classical

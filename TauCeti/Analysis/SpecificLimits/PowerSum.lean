@@ -5,11 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Analysis.Real.Sqrt
-public import Mathlib.LinearAlgebra.Dimension.Finrank
-import Mathlib.FieldTheory.Finite.Extension
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.LinearAlgebra.Vandermonde
@@ -34,8 +31,6 @@ fixed linear combination of the `l` consecutive sums `∑ j, c_j z_j ^ (n + h)`.
 * `TauCeti.norm_le_of_norm_sum_mul_pow_le`: for distinct bases `z_j` and `0 ≤ ρ`, if
   `‖∑ j, c_j z_j ^ n‖ ≤ C ρ ^ n` for all `n ≥ n₀`, then `‖z_j‖ ≤ ρ` whenever `c_j ≠ 0`.
 * `TauCeti.norm_le_of_norm_sum_pow_le`: the power-sum lemma.
-* `TauCeti.norm_le_sqrt_of_forall_extension`: power sums bounded by `C √q ^ [E : F]` over all
-  finite extensions `E` of a field with `q` elements force `‖ω_i‖ ≤ √q`.
 
 Characteristic zero is necessary in the power-sum lemma: in characteristic `p`, the family of `p`
 copies of `1` has every power sum `0`.
@@ -115,20 +110,5 @@ theorem norm_sum_pow_le {ι : Type*} [Fintype ι] {ω : ι → 𝕜} {B : ℝ} (
     {n : ℕ} : ‖∑ i, ω i ^ n‖ ≤ Fintype.card ι * B ^ n :=
   (norm_sum_le_of_le univ (n := fun _ ↦ B ^ n) fun i _ ↦ by
     rw [norm_pow]; exact pow_le_pow_left₀ (norm_nonneg _) (hω i) n).trans_eq (by simp)
-
-/-- **Reciprocal roots from bounds over all extensions.** Let `F` be a finite field with `q`
-elements and `ω_i` elements of a normed field of characteristic zero. If the `[E : F]`-th power
-sum of the `ω_i` is at most `C √q ^ [E : F]` in norm for every finite extension `E : Type` of
-`F`, then every `ω_i` has norm at most `√q`. -/
-theorem norm_le_sqrt_of_forall_extension {F : Type*} [Field F] [Finite F] [CharZero 𝕜]
-    {ι : Type*} [Fintype ι] {ω : ι → 𝕜} {C : ℝ}
-    (h : ∀ (E : Type) [Field E] [Fintype E] [Algebra F E],
-      ‖∑ i, ω i ^ Module.finrank F E‖ ≤ C * √(Nat.card F) ^ Module.finrank F E) (i : ι) :
-    ‖ω i‖ ≤ √(Nat.card F) := by
-  refine norm_le_of_norm_sum_pow_le (C := C) (Real.sqrt_nonneg _) (n₀ := 1) (fun n hn ↦ ?_) i
-  have : Fact (ringChar F).Prime := ⟨CharP.char_is_prime F _⟩
-  have : NeZero n := ⟨by omega⟩
-  let _ : Fintype (FiniteField.Extension F (ringChar F) n) := Fintype.ofFinite _
-  simpa only [FiniteField.finrank_extension] using h (FiniteField.Extension F (ringChar F) n)
 
 end TauCeti

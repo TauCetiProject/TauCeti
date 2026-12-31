@@ -86,6 +86,8 @@ on the values of `λ` on monic polynomials. The Euler product and the logarithmi
   degree `< d` over an algebraically closed field is `∏_{i < k} (1 - ω_i T)` with `k < d`.
 * `TauCeti.Polynomial.norm_extensionSum_le`: if `L(λ, T) = ∏ i, (1 - ω_i T)` with every
   `‖ω_i‖ ≤ √q`, the lifted sum over an extension `E` is at most `k √#E` in norm.
+* `TauCeti.norm_le_sqrt_of_forall_extension`: power sums bounded by `C √q ^ [E : F]` over all
+  finite extensions `E` of a field with `q` elements force `‖ω_i‖ ≤ √q`.
 * `TauCeti.Polynomial.isMonicMultiplicative_congr`, `TauCeti.Polynomial.lSeries_congr`,
   `TauCeti.Polynomial.lSeriesPowerSum_congr`, `TauCeti.Polynomial.extensionSum_congr`: functions
   that agree on monic polynomials have the same multiplicativity, `L`-series, power sums and
@@ -764,6 +766,21 @@ theorem norm_extensionSum_le [Finite F] (E : Type*) [Field E] [Finite E] [Algebr
   rw [extensionSum_eq_neg_sum_pow E hlam ω hL, norm_neg, Module.natCard_eq_pow_finrank (K := F),
     Nat.cast_pow, Real.sqrt_pow (Nat.cast_nonneg _)]
   exact TauCeti.norm_sum_pow_le hω
+
+/-- **Reciprocal roots from bounds over all extensions.** Let `F` be a finite field with `q`
+elements and `ω_i` elements of a normed field of characteristic zero. If the `[E : F]`-th power
+sum of the `ω_i` is at most `C √q ^ [E : F]` in norm for every finite extension `E : Type` of
+`F`, then every `ω_i` has norm at most `√q`. -/
+theorem _root_.TauCeti.norm_le_sqrt_of_forall_extension {𝕜 : Type*} [NormedField 𝕜] [CharZero 𝕜]
+    [Finite F] {ι : Type*} [Fintype ι] {ω : ι → 𝕜} {C : ℝ}
+    (h : ∀ (E : Type) [Field E] [Fintype E] [Algebra F E],
+      ‖∑ i, ω i ^ Module.finrank F E‖ ≤ C * √(Nat.card F) ^ Module.finrank F E) (i : ι) :
+    ‖ω i‖ ≤ √(Nat.card F) := by
+  refine norm_le_of_norm_sum_pow_le (C := C) (Real.sqrt_nonneg _) (n₀ := 1) (fun n hn ↦ ?_) i
+  have : Fact (ringChar F).Prime := ⟨CharP.char_is_prime F _⟩
+  have : NeZero n := ⟨by omega⟩
+  let _ : Fintype (FiniteField.Extension F (ringChar F) n) := Fintype.ofFinite _
+  simpa only [FiniteField.finrank_extension] using h (FiniteField.Extension F (ringChar F) n)
 
 end ExtensionSum
 
