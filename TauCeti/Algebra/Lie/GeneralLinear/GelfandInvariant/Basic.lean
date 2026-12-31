@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Basic
-public import TauCeti.Algebra.Lie.GeneralLinear.Embedding
-public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
+public import TauCeti.Algebra.Lie.GeneralLinear.CornerEnveloping
 public import Mathlib.LinearAlgebra.Matrix.Trace
 
 import TauCeti.Algebra.Lie.Matrix.Single
@@ -57,8 +56,6 @@ Gelfand invariants are central there.
   the identity matrix and the trace-form Casimir element.
 * `TauCeti.map_glEmbedding_gelfandInvariant`: the image of a Gelfand invariant along a corner
   embedding is the trace of a power of the corresponding submatrix of `𝔼`.
-* `TauCeti.commute_map_glEmbedding_gelfandInvariant`: images of Gelfand invariants along nested
-  corner embeddings commute.
 * `TauCeti.map_glEmbedding_castSuccEmb_gelfandTsetlinGenerator`: the generators below the top
   level come from the next smaller corner.
 * `TauCeti.commute_gelfandTsetlinGenerator_map_glEmbedding`: a Gelfand-Tsetlin generator at level
@@ -170,8 +167,7 @@ end Invariant
 section Embedding
 
 variable {K}
-variable {l m n : Type*} [Fintype l] [DecidableEq l] [Fintype m]
-  [DecidableEq m] [Fintype n] [DecidableEq n]
+variable {m n : Type*} [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
 
 /-- The enveloping-algebra map of a corner embedding sends the generator matrix of `gl m` to the
 submatrix of the generator matrix of `gl n` on the range of the embedding. -/
@@ -189,16 +185,6 @@ theorem map_glEmbedding_gelfandInvariant (f : m ↪ n) (r : ℕ) :
       trace ((glGeneratorMatrix K n).submatrix f f ^ r) := by
   rw [gelfandInvariant_def, AddMonoidHom.map_trace, ← map_glEmbedding_glGeneratorMatrix,
     ← AlgHom.mapMatrix_apply, ← AlgHom.mapMatrix_apply, map_pow]
-
-/-- Images of Gelfand invariants along nested corner embeddings `l ↪ m ↪ n` commute: the image
-of an invariant of `gl l` lies in the image of `U(gl m)`, where the invariants of `gl m` are
-central. -/
-theorem commute_map_glEmbedding_gelfandInvariant (f : l ↪ m) (g : m ↪ n) (r s : ℕ) :
-    Commute
-      (UniversalEnvelopingAlgebra.map K (glEmbedding K (f.trans g)) (gelfandInvariant K l r))
-      (UniversalEnvelopingAlgebra.map K (glEmbedding K g) (gelfandInvariant K m s)) := by
-  rw [glEmbedding_trans, UniversalEnvelopingAlgebra.map_comp, AlgHom.comp_apply]
-  exact Commute.map (Subalgebra.mem_center_iff.mp (gelfandInvariant_mem_center K m s) _) _
 
 end Embedding
 
@@ -238,10 +224,8 @@ theorem map_glEmbedding_castSuccEmb_gelfandTsetlinGenerator {k : ℕ} (hk : k �
     UniversalEnvelopingAlgebra.map K (glEmbedding K Fin.castSuccEmb)
         (gelfandTsetlinGenerator K hk r) =
       gelfandTsetlinGenerator K (hk.trans n.le_succ) r := by
-  have hemb : Fin.castLEEmb (hk.trans n.le_succ) = (Fin.castLEEmb hk).trans Fin.castSuccEmb := by
-    ext; simp
-  rw [gelfandTsetlinGenerator_def, gelfandTsetlinGenerator_def, hemb, glEmbedding_trans,
-    UniversalEnvelopingAlgebra.map_comp, AlgHom.comp_apply]
+  rw [gelfandTsetlinGenerator_def, map_glEmbedding_castSuccEmb_castLEEmb,
+    gelfandTsetlinGenerator_def]
 
 /-- A Gelfand-Tsetlin generator at level `k` commutes with the image of `U(gl (Fin k))`. -/
 theorem commute_gelfandTsetlinGenerator_map_glEmbedding {k : ℕ} (hk : k ≤ n) (r : ℕ)
@@ -253,12 +237,9 @@ theorem commute_gelfandTsetlinGenerator_map_glEmbedding {k : ℕ} (hk : k ≤ n)
 /-- **The Gelfand-Tsetlin generators pairwise commute**, across all levels and degrees. -/
 theorem commute_gelfandTsetlinGenerator {k k' : ℕ} (hk : k ≤ n) (hk' : k' ≤ n) (r s : ℕ) :
     Commute (gelfandTsetlinGenerator K hk r) (gelfandTsetlinGenerator K hk' s) := by
-  wlog h : k ≤ k' generalizing k k' r s
-  · exact (this hk' hk s r (le_of_not_ge h)).symm
-  have hemb : Fin.castLEEmb hk = (Fin.castLEEmb h).trans (Fin.castLEEmb hk') := by
-    ext; simp
-  rw [gelfandTsetlinGenerator_def, gelfandTsetlinGenerator_def, hemb]
-  exact commute_map_glEmbedding_gelfandInvariant _ _ r s
+  rw [gelfandTsetlinGenerator_def, gelfandTsetlinGenerator_def]
+  exact commute_map_glEmbedding_castLEEmb_of_mem_center hk hk'
+    (gelfandInvariant_mem_center K (Fin k) r) (gelfandInvariant_mem_center K (Fin k') s)
 
 end Chain
 

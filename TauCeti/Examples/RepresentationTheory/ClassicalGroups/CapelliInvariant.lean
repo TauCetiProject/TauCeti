@@ -25,7 +25,7 @@ attribute [local instance] TauCeti.isLieAbelian_of_commRing
 
 /-- In rank zero the Capelli polynomial is `1`: the only nonzero invariant is `C₀ = 1`. -/
 example : capelliPolynomial ℤ 0 = 1 ∧ capelliInvariant ℤ 0 1 = 0 := by
-  simp [capelliPolynomial_eq_sum]
+  simp
 
 /-- The invariant `C₁` of `gl 1` is the generator `E₀₀`. -/
 example : capelliInvariant ℤ 1 1 = ι ℤ (single 0 0 1 : Matrix (Fin 1) (Fin 1) ℤ) := by

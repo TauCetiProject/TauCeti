@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.Taylor
 public import TauCeti.Algebra.Lie.GeneralLinear.QuantumMinor.Polynomial
 import Mathlib.LinearAlgebra.Quotient.Defs
 import Mathlib.RingTheory.PolynomialAlgebra
@@ -32,10 +31,13 @@ coefficient, over any ring, and not only at the values of the parameter. For the
   of size `n` is monic, of degree at most `n`.
 * `Matrix.commute_coeff_quantumMinorPoly_self`: under the matrix-unit relations, the coefficients of
   a principal minor commute with the entries of its block.
-* `Matrix.quantumMinorPoly_add_diagonal`: adding a central element to the diagonal translates the
-  variable.
-* `Matrix.coeff_quantumMinorPoly_self_smul_of_highestWeight`: on a vector killed by the strictly
-  upper entries, the coefficients of a principal minor act by those of `∏ⱼ (X - j + νⱼ)`.
+* `RingHom.map_quantumMinorPoly`: ring homomorphisms preserve polynomial quantum minors.
+* `Matrix.quantumMinorPoly_add_diagonal`: adding to the diagonal an element which commutes with the
+  entries of the minor translates the variable.
+* `Matrix.coeff_quantumMinorPoly_self_smul_of_highestWeight`: on a vector which is killed by the
+  strictly upper entries of a block, and on which the `j`-th diagonal entry of the block acts by a
+  scalar `νⱼ`, the coefficients of the principal minor of the block act by those of
+  `∏ⱼ (X - j + νⱼ)`.
 
 ## References
 
@@ -85,9 +87,21 @@ theorem quantumMinorPoly_eq_columnDet (E : Matrix ι ι A) (a b : Fin n → ι) 
     simp [quantumMinorPoly_def, quantumMinor_eq_columnDet]
   rw [h, eval_quantumMinor_map_C_add_diagonal_X, zero_add]
 
+/-- The polynomial quantum minor of size zero is one. -/
+@[simp] theorem quantumMinorPoly_fin_zero (E : Matrix ι ι A) (a b : Fin 0 → ι) :
+    E.quantumMinorPoly a b = 1 := by
+  rw [quantumMinorPoly_def, quantumMinor_fin_zero]
+
+/-- A polynomial quantum minor of size one is the corresponding entry, plus the variable if the
+entry is diagonal. -/
+@[simp] theorem quantumMinorPoly_fin_one (E : Matrix ι ι A) (a b : Fin 1 → ι) :
+    E.quantumMinorPoly a b = (if a 0 = b 0 then X else 0) + C (E (a 0) (b 0)) := by
+  simp [quantumMinorPoly_eq_columnDet]
+
 /-- Ring homomorphisms preserve polynomial quantum minors. -/
-@[simp] theorem map_quantumMinorPoly {B : Type*} [Ring B] (f : A →+* B) (E : Matrix ι ι A)
-    (a b : Fin n → ι) : (E.quantumMinorPoly a b).map f = (E.map f).quantumMinorPoly a b := by
+@[simp] theorem _root_.RingHom.map_quantumMinorPoly {B : Type*} [Ring B] (f : A →+* B)
+    (E : Matrix ι ι A) (a b : Fin n → ι) :
+    (E.quantumMinorPoly a b).map f = (E.map f).quantumMinorPoly a b := by
   simp only [quantumMinorPoly_eq_columnDet, ← coe_mapRingHom, RingHom.map_columnDet]
   congr 1
   ext1 i j
@@ -156,19 +170,36 @@ theorem commute_coeff_quantumMinorPoly_self (E : Matrix ι ι A) (hE : E.HasMatr
   rw [commute_iff_eq]
   simpa only [coeff_C_mul, coeff_mul_C] using congrArg (fun r : A[X] ↦ r.coeff k) hC.eq
 
-/-- **Adding a central element to the diagonal translates the spectral parameter.** -/
+/-- **Translation of the spectral parameter.** Adding to the diagonal an element `t` which commutes
+with the entries of a quantum minor translates its spectral parameter by `t`. -/
 theorem quantumMinorPoly_add_diagonal (E : Matrix ι ι A) (a b : Fin n → ι) {t : A}
-    (ht : ∀ x, Commute x t) :
+    (ht : ∀ i j, Commute (E (a i) (b j)) t) :
     (E + diagonal fun _ ↦ t).quantumMinorPoly a b = (E.quantumMinorPoly a b).comp (X + C t) := by
-  have hcomm (x : A) : Commute (C x) (X + C t) :=
-    (commute_X (C x)).symm.add_right ((ht x).map C)
-  have hcomp (p : A[X]) : p.comp (X + C t) = eval₂RingHom' C (X + C t) hcomm p :=
-    comp_eq_sum_left.trans (eval₂_eq_sum (f := C)).symm
-  rw [hcomp, quantumMinorPoly_eq_columnDet, quantumMinorPoly_eq_columnDet, RingHom.map_columnDet]
-  congr 1
-  ext1 i j
-  rw [map_apply, ← hcomp]
-  by_cases h : a i = b j
+  -- The coefficients of the entries of the minor commute with `X + C t`.
+  have hcomm (i j : Fin n) (k : ℕ) :
+      Commute (C (((if a i = b j then X - C (j.val : A) else 0) + C (E (a i) (b j))).coeff k))
+        (X + C t) := by
+    refine (commute_X _).symm.add_right (Commute.map ?_ C)
+    rw [coeff_add]
+    refine .add_left ?_ ?_
+    · split_ifs
+      · rw [coeff_sub, coeff_X, coeff_C]
+        split_ifs <;> simp [Nat.cast_commute]
+      · simp
+    · rw [coeff_C]
+      split_ifs
+      · exact ht i j
+      · exact Commute.zero_left t
+  simp only [quantumMinorPoly_eq_columnDet, columnDet_apply, Units.smul_def]
+  rw [Polynomial.comp, ← eval₂AddMonoidHom_apply, map_sum]
+  simp only [map_zsmul]
+  refine Finset.sum_congr rfl fun σ _ ↦ congrArg _ ?_
+  rw [eval₂AddMonoidHom_apply, eval₂_list_prod_noncomm _ _ _ (by
+    simpa only [List.mem_ofFn, forall_exists_index, forall_apply_eq_imp_iff, of_apply] using
+      fun j ↦ hcomm (σ j) j), List.map_ofFn]
+  congr 2
+  funext j
+  by_cases h : a (σ j) = b j
   · simp [h]
     abel
   · simp [h]
@@ -195,38 +226,30 @@ theorem coeff_quantumMinorPoly_self_smul_of_highestWeight {K M : Type*} [CommRin
       smul_mem' := fun q p hp k ↦ by
         rw [smul_eq_mul, coeff_mul, Finset.sum_smul]
         exact Finset.sum_eq_zero fun x _ ↦ by rw [mul_smul, hp, smul_zero] }
-  have hJ (p : A[X]) : p • J.mkQ 1 = J.mkQ p := by rw [← map_smul, smul_eq_mul, mul_one]
-  have hJ' (p : K[X]) : p • J.mkQ 1 = J.mkQ (algebraMap K[X] A[X] p) := by
-    rw [← hJ (algebraMap _ _ p), algebraMap_smul]
-  have hcoeff (p : K[X]) (k : ℕ) : (algebraMap K[X] A[X] p).coeff k = algebraMap K A (p.coeff k) :=
-    coeff_map _ _
+  -- Two polynomials agree on the class of `1` when their coefficients agree on `v`.
+  have hJ (p : A[X]) (q : K[X]) :
+      p • J.mkQ 1 = q • J.mkQ 1 ↔ ∀ k, p.coeff k • v = q.coeff k • v := by
+    have hmem : p - algebraMap K[X] A[X] q ∈ J ↔
+        ∀ k, (p - algebraMap K[X] A[X] q).coeff k • v = 0 := Iff.rfl
+    rw [← algebraMap_smul A[X] q, ← map_smul, ← map_smul, smul_eq_mul, smul_eq_mul, mul_one,
+      mul_one, Submodule.mkQ_apply, Submodule.mkQ_apply, Submodule.Quotient.eq, hmem]
+    simp only [Polynomial.algebraMap_def, coe_mapRingHom, coeff_sub, coeff_map, sub_smul,
+      algebraMap_smul, sub_eq_zero]
   have key := columnDet_smul_of_upper_smul_eq_zero
     (of fun i j ↦ (if a i = a j then X - C (j.val : A) else 0) + C (E (a i) (a j)))
     (J.mkQ 1) (fun j : Fin n ↦ (X + C (ν j - (j.val : K)) : K[X])) (fun i j hij ↦ ?_) fun i ↦ ?_
-  · rw [← quantumMinorPoly_eq_columnDet, hJ, hJ', ← sub_eq_zero, ← map_sub, Submodule.mkQ_apply,
-      Submodule.Quotient.mk_eq_zero] at key
-    have hk := key k
-    rwa [coeff_sub, hcoeff, sub_smul, algebraMap_smul, sub_eq_zero] at hk
-  · rw [of_apply, ite_eq_right (ha.ne hij.ne), zero_add, hJ, Submodule.mkQ_apply,
-      Submodule.Quotient.mk_eq_zero]
+  · rw [← quantumMinorPoly_eq_columnDet, hJ] at key
+    exact key k
+  · rw [of_apply, ite_eq_right (ha.ne hij.ne), zero_add, ← zero_smul K[X] (J.mkQ 1), hJ]
     intro k
-    rw [coeff_C]
+    rw [coeff_C, coeff_zero, zero_smul]
     split_ifs
     · exact hupper i j hij
     · exact zero_smul _ _
-  · rw [of_apply, ite_eq_left rfl, hJ, hJ', ← sub_eq_zero, ← map_sub, Submodule.mkQ_apply,
-      Submodule.Quotient.mk_eq_zero]
-    have hX : algebraMap K[X] A[X] X = X := map_X _
-    have hC (x : K) : algebraMap K[X] A[X] (C x) = C (algebraMap K A x) := map_C _
-    have hdiff : X - C (i.val : A) + C (E (a i) (a i)) -
-        algebraMap K[X] A[X] (X + C (ν i - (i.val : K))) =
-          C (E (a i) (a i) - algebraMap K A (ν i)) := by
-      simp only [map_add, map_sub, hX, hC, map_natCast]
-      abel
+  · rw [of_apply, ite_eq_left rfl, hJ]
     intro k
-    rw [hdiff, coeff_C]
-    split_ifs
-    · rw [sub_smul, hdiag, algebraMap_smul, sub_self]
-    · exact zero_smul _ _
+    rcases k with - | k
+    · simp [add_smul, hdiag, Nat.cast_smul_eq_nsmul, sub_eq_neg_add]
+    · simp [coeff_X, ite_smul]
 
 end Matrix
