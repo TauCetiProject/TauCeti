@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.AdaptedOrder.Criterion
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Prestandard.Basic
-public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.Recognition
+import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.Recognition
 
 /-!
 # Adaptedness and refinements of a prestandard stratification

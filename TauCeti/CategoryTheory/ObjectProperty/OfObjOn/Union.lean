@@ -7,7 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.ObjectProperty.OfObjOn
 import Mathlib.CategoryTheory.ObjectProperty.CompleteLattice
-import Mathlib.Order.BooleanAlgebra.Set
 
 /-!
 # Unions of indexed families of objects
