@@ -52,7 +52,9 @@ the time constant.
 * `TauCeti.FirstPassage.tendsto_passageTime_nsmul_div`: for countable `ι`, if `E T(0, z) < ∞`, then
   `T(0, n z) / n` converges almost surely to the finite constant `inf_{n ≥ 1} E T(0, n z) / n`.
 * `TauCeti.FirstPassage.timeConstantAt_le_div` and `TauCeti.FirstPassage.le_timeConstantAt_iff`:
-  the directional constant is the greatest lower bound of `E T(0, n x) / n` over `n ≥ 1`.
+  the directional constant is the greatest lower bound of `E T(0, n x) / n` over `n ≥ 1`, and
+  `TauCeti.FirstPassage.timeConstantAt_eq_of_meanPassageTime_nsmul` evaluates it when the mean
+  grows linearly along `x`.
 * `TauCeti.FirstPassage.tendsto_passageTime_div`: if `E T(0, e₀) < ∞`, the time constant is finite
   and `T(0, n e₀) / n` converges to it almost surely.
 * `TauCeti.FirstPassage.tendsto_passageTime_div_of_lintegral_lt_top`: the same when the weights
@@ -68,6 +70,14 @@ the time constant.
   negation and coordinate equivalences for arbitrary `ι`.
 * `TauCeti.FirstPassage.timeConstantAt_single`: agreement with the axial constant on every axis
   of `ℤ^d`. These lattice laws require no moment assumption.
+* `TauCeti.FirstPassage.lintegral_pathWeight_replicate_true`: the expected travel time of the
+  straight path of `n` positive steps along an axis is `n E τ`.
+* `TauCeti.FirstPassage.timeConstantAt_single_le_lintegral`,
+  `TauCeti.FirstPassage.timeConstant_le_lintegral`: the elementary upper bound `μ(eᵢ) ≤ E τ`.
+* `TauCeti.FirstPassage.meanPassageTime_nsmul_single_of_subsingleton`,
+  `TauCeti.FirstPassage.timeConstantAt_single_of_subsingleton`,
+  `TauCeti.FirstPassage.timeConstant_fin_one`: exact one-dimensional formulas showing
+  `E T(0, n eᵢ) = n E τ` and `μ(e₀) = E τ`.
 * `TauCeti.FirstPassage.timeConstant_dirac`: for constant weights `c` the time constant is `c`.
 
 ## References
@@ -217,6 +227,22 @@ theorem meanPassageTime_single_le (ν : Measure ℝ≥0) [IsProbabilityMeasure �
         (measurePreserving_eval_infinitePi (fun _ ↦ ν) (i, 0)).lintegral_comp
           measurable_coe_nnreal_ennreal
 
+/-- The expected travel time of the straight path of `n` positive steps in direction `i` is
+`n E τ`. -/
+theorem lintegral_pathWeight_replicate_true (ν : Measure ℝ≥0) [IsProbabilityMeasure ν]
+    (x : ι → ℤ) (i : ι) (n : ℕ) :
+    ∫⁻ τ, (pathWeight τ x (List.replicate n (i, true)) : ℝ≥0∞)
+        ∂(Measure.infinitePi fun _ : ι × (ι → ℤ) ↦ ν) =
+      n * ∫⁻ t, (t : ℝ≥0∞) ∂ν := by
+  induction n generalizing x with
+  | zero => simp
+  | succ n ih =>
+    simp only [List.replicate_succ, pathWeight_cons, ↓reduceIte, stepVec_true, ENNReal.coe_add]
+    rw [lintegral_add_left (measurable_pi_apply (i, x)).coe_nnreal_ennreal, ih,
+      (measurePreserving_eval_infinitePi (fun _ ↦ ν) (i, x)).lintegral_comp
+        measurable_coe_nnreal_ennreal,
+      Nat.cast_succ, add_mul, one_mul, add_comm]
+
 /-- **Integrability of the passage times along a direction.** For i.i.d. edge weights of law `ν`
 on a lattice with countably many directions, if `E T(0, z) < ∞` then every `T(0, n z)` is
 integrable. -/
@@ -325,6 +351,26 @@ theorem le_timeConstantAt_iff {x : ι → ℤ} {a : ℝ≥0∞} :
 theorem timeConstantAt_le_meanPassageTime (x : ι → ℤ) :
     timeConstantAt ν x ≤ meanPassageTime ν x := by
   simpa using timeConstantAt_le_div ν x one_pos
+
+/-- If the expected passage time along `x` grows linearly as `n * c` for all positive `n`, then the
+directional time constant along `x` equals `c`. -/
+theorem timeConstantAt_eq_of_meanPassageTime_nsmul {x : ι → ℤ} {c : ℝ≥0∞}
+    (h : ∀ n : ℕ, 0 < n → meanPassageTime ν (n • x) = n * c) :
+    timeConstantAt ν x = c := by
+  refine le_antisymm ((timeConstantAt_le_meanPassageTime ν x).trans_eq (by simpa using h 1 one_pos))
+    ((le_timeConstantAt_iff ν).2 fun n hn ↦ ?_)
+  rw [h n hn, mul_comm,
+    ENNReal.mul_div_cancel_right (Nat.cast_ne_zero.2 hn.ne') (ENNReal.natCast_ne_top n)]
+
+/-- The axial time constant along any coordinate axis is at most the mean edge weight `E τ`. -/
+theorem timeConstantAt_single_le_lintegral (i : ι) :
+    timeConstantAt ν (Pi.single i 1) ≤ ∫⁻ t, (t : ℝ≥0∞) ∂ν := by
+  by_cases hν : IsProbabilityMeasure ν
+  · exact (timeConstantAt_le_meanPassageTime ν (Pi.single i 1)).trans
+      (meanPassageTime_single_le ν i)
+  · have h0 : Measure.infinitePi (fun _ : ι × (ι → ℤ) ↦ ν) = 0 :=
+      TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure fun h ↦ hν (h (i, 0))
+    exact (timeConstantAt_le_meanPassageTime ν _).trans (by simp [meanPassageTime_def, h0])
 
 @[simp↓]
 theorem timeConstantAt_zero : timeConstantAt ν (0 : ι → ℤ) = 0 :=
@@ -478,6 +524,22 @@ theorem timeConstantAt_comp_equiv {κ : Type*} [DecidableEq κ] (σ : κ ≃ ι)
     timeConstantAt ν (x ∘ σ) = timeConstantAt ν x := by
   simp only [timeConstantAt_def, ← Pi.smul_comp, meanPassageTime_comp_equiv]
 
+/-- On a one-dimensional lattice, the expected passage time from `0` to `n eᵢ` is `n E τ`. -/
+theorem meanPassageTime_nsmul_single_of_subsingleton [Subsingleton ι] (ν : Measure ℝ≥0)
+    [IsProbabilityMeasure ν] (i : ι) (n : ℕ) :
+    meanPassageTime ν (n • Pi.single i 1) = n * ∫⁻ t, (t : ℝ≥0∞) ∂ν := by
+  rw [meanPassageTime_def]
+  simpa only [passageTime_zero_nsmul_single_of_subsingleton, pathWeight_replicate_true,
+    zero_add] using lintegral_pathWeight_replicate_true ν 0 i n
+
+/-- On a one-dimensional lattice, the axial time constant equals the mean edge weight `E τ` for
+every probability law `ν`. -/
+theorem timeConstantAt_single_of_subsingleton [Subsingleton ι] (ν : Measure ℝ≥0)
+    [IsProbabilityMeasure ν] (i : ι) :
+    timeConstantAt ν (Pi.single i 1) = ∫⁻ t, (t : ℝ≥0∞) ∂ν :=
+  timeConstantAt_eq_of_meanPassageTime_nsmul ν fun n _ ↦
+    meanPassageTime_nsmul_single_of_subsingleton ν i n
+
 /-! ### The time constant -/
 
 section TimeConstant
@@ -494,6 +556,12 @@ theorem timeConstant_def (ν : Measure ℝ≥0) :
     timeConstant (d := d) ν = timeConstantAt ν (Pi.single (0 : Fin d) 1) :=
   (rfl)
 
+/-- The axial time constant on `ℤ^d` is at most the mean edge weight `E τ`. -/
+theorem timeConstant_le_lintegral (ν : Measure ℝ≥0) :
+    timeConstant (d := d) ν ≤ ∫⁻ t, (t : ℝ≥0∞) ∂ν := by
+  rw [timeConstant_def]
+  exact timeConstantAt_single_le_lintegral ν (0 : Fin d)
+
 /-- The directional constant along any coordinate axis equals the axial time constant. -/
 @[simp]
 theorem timeConstantAt_single (ν : Measure ℝ≥0) (i : Fin d) :
@@ -505,15 +573,19 @@ theorem timeConstantAt_single (ν : Measure ℝ≥0) (i : Fin d) :
 /-- For constant weights `c`, the time constant is `c`. -/
 @[simp]
 theorem timeConstant_dirac (c : ℝ≥0) : timeConstant (d := d) (Measure.dirac c) = c := by
-  simp only [timeConstant_def, timeConstantAt_def, meanPassageTime_def,
-    Measure.infinitePi_dirac (fun _ ↦ c)]
-  have h (n : ℕ) (hn : 0 < n) : (∫⁻ τ, (passageTime τ 0 (n • Pi.single (0 : Fin d) 1) : ℝ≥0∞)
-      ∂Measure.dirac fun _ ↦ c) / n = c := by
-    rw [lintegral_dirac' _ (measurable_passageTime 0 _).coe_nnreal_ennreal,
-      passageTime_const_zero_nsmul_single, ENNReal.coe_mul, ENNReal.coe_natCast, mul_comm,
-      ENNReal.mul_div_cancel_right (Nat.cast_ne_zero.2 hn.ne') (ENNReal.natCast_ne_top n)]
-  rw [iInf_congr fun n ↦ iInf_congr fun hn ↦ h n hn]
-  exact le_antisymm (iInf₂_le 1 one_pos) (le_iInf₂ fun _ _ ↦ le_rfl)
+  rw [timeConstant_def]
+  refine timeConstantAt_eq_of_meanPassageTime_nsmul _ fun n _ ↦ ?_
+  rw [meanPassageTime_def, Measure.infinitePi_dirac (fun _ ↦ c),
+    lintegral_dirac' _ (measurable_passageTime 0 _).coe_nnreal_ennreal,
+    passageTime_const_zero_nsmul_single, ENNReal.coe_mul, ENNReal.coe_natCast]
+
+/-- On `ℤ¹`, the axial time constant equals the mean edge weight `E τ` for every probability law
+`ν`. -/
+@[simp]
+theorem timeConstant_fin_one (ν : Measure ℝ≥0) [IsProbabilityMeasure ν] :
+    timeConstant (d := 1) ν = ∫⁻ t, (t : ℝ≥0∞) ∂ν := by
+  rw [timeConstant_def]
+  exact timeConstantAt_single_of_subsingleton ν (0 : Fin 1)
 
 /-- If every `T(0, n e₀)` is integrable, the time constant is the growth constant of the
 subadditive process `n ↦ T(0, n e₀)` (`TauCeti.subadditiveRate`), which is then finite and

@@ -84,6 +84,9 @@ combination, the finite Boltzmann measure, with Dirac coefficients `f ω / Σ_{�
 * `MeasureTheory.Measure.eq_dirac_of_measure_Iio_eq_zero_of_measure_Ioi_eq_zero` — a probability
   measure on a linear order that gives no mass to either side of a point is the Dirac measure at
   that point.
+* `MeasureTheory.Measure.exists_lt_measure_Iic_pos_measure_Ici_pos` — a non-Dirac probability
+  measure on a hereditarily Lindelöf linear order with closed order intervals gives positive mass
+  to `Iic a` and `Ici b` for some `a < b`.
 * `MeasureTheory.Measure.eq_dirac_of_subsingleton` — a probability measure on a subsingleton
   space is the Dirac measure at any point.
 * `MeasureTheory.Measure.ext_of_measurableSpace_eq_bot` — for the trivial σ-algebra, any two
@@ -262,6 +265,34 @@ theorem eq_dirac_of_measure_Iio_eq_zero_of_measure_Ioi_eq_zero [LinearOrder X] {
     rw [← Iio_union_Ioi]
     exact measure_union_null hlt hgt
   rw [measure_of_measure_compl_eq_zero hcompl, measure_univ]
+
+/-- A non-Dirac probability measure on a hereditarily Lindelöf linear order with closed order
+intervals separates its mass across two strictly ordered cutoffs: there exist `a < b` with
+`0 < μ (Iic a)` and `0 < μ (Ici b)`. -/
+theorem exists_lt_measure_Iic_pos_measure_Ici_pos [LinearOrder X] [TopologicalSpace X]
+    [OrderClosedTopology X] [HereditarilyLindelofSpace X] {μ : Measure X}
+    [IsProbabilityMeasure μ] (hμ : ∀ c : X, μ ≠ dirac c) :
+    ∃ a b : X, a < b ∧ 0 < μ (Iic a) ∧ 0 < μ (Ici b) := by
+  obtain ⟨x, hx⟩ := nonempty_support (IsProbabilityMeasure.ne_zero μ)
+  rcases eq_singleton_or_nontrivial hx with h | h
+  · exfalso
+    have hcompl : μ {x}ᶜ = 0 := h ▸ measure_compl_support
+    exact hμ x (eq_dirac_of_measure_singleton_eq_one
+      (by rw [measure_of_measure_compl_eq_zero hcompl, measure_univ]))
+  obtain ⟨u, hu, v, hv, huv⟩ := h.exists_lt
+  obtain ⟨a, hav, ha⟩ : ∃ a < v, Iic a ∈ 𝓝 u := by
+    by_cases h : ∃ a, u < a ∧ a < v
+    · obtain ⟨a, hua, hav⟩ := h
+      exact ⟨a, hav, Iic_mem_nhds hua⟩
+    · exact ⟨u, huv, Filter.mem_of_superset (Iio_mem_nhds huv)
+        fun t ht ↦ le_of_not_gt fun hut ↦ h ⟨t, hut, ht⟩⟩
+  obtain ⟨b, hab, hb⟩ : ∃ b, a < b ∧ Ici b ∈ 𝓝 v := by
+    by_cases h : ∃ b, a < b ∧ b < v
+    · obtain ⟨b, hab, hbv⟩ := h
+      exact ⟨b, hab, Ici_mem_nhds hbv⟩
+    · exact ⟨v, hav, Filter.mem_of_superset (Ioi_mem_nhds hav)
+        fun t ht ↦ le_of_not_gt fun htv ↦ h ⟨t, ht, htv⟩⟩
+  exact ⟨a, b, hab, (mem_support_iff_forall u).mp hu _ ha, (mem_support_iff_forall v).mp hv _ hb⟩
 
 /-- A probability measure on a subsingleton space is the Dirac measure at any point. -/
 theorem eq_dirac_of_subsingleton [Subsingleton X] (μ : Measure X) [IsProbabilityMeasure μ]
