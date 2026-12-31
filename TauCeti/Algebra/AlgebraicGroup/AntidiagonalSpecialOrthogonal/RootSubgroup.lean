@@ -113,8 +113,8 @@ theorem opposite_opposite : r.opposite.opposite = r :=
   (rfl)
 
 /-- The row index `i` of a root index `(i, j)` is not the mirror image of `j`. -/
-theorem i_ne_rev_j : r.i ≠ r.j.rev :=
-  r.opposite.j_ne_rev_i
+theorem i_ne_rev_j : r.i ≠ r.j.rev := by
+  simpa only [i_opposite, j_opposite] using r.opposite.j_ne_rev_i
 
 end RootSubgroupIndex
 
@@ -339,7 +339,7 @@ theorem rootMatrix_mul_rootMatrix_opposite (r : RootSubgroupIndex l) {a b c c' :
       1 + (c - 1) • (rootNilpotent r.i r.j * rootNilpotent r.j r.i) +
         (c' - 1) • (rootNilpotent r.j r.i * rootNilpotent r.i r.j) := by
     have hopp := rootNilpotent_mul_rootNilpotent_opposite (A := A) r.opposite
-    rw [RootSubgroupIndex.i_opposite, RootSubgroupIndex.j_opposite] at hopp
+    simp only [RootSubgroupIndex.i_opposite, RootSubgroupIndex.j_opposite] at hopp
     rw [rootNilpotent_mul_rootNilpotent_opposite, hopp]
     simp only [← diagonal_one, ← diagonal_single, ← diagonal_smul, diagonal_add]
     congr 1
@@ -358,12 +358,13 @@ theorem rootMatrix_mul_rootMatrix_opposite (r : RootSubgroupIndex l) {a b c c' :
     obtain rfl | k4 := eq_or_ne k r.j.rev
     · simp [hj', h1.symm, h3.symm, h5.symm]
     · simp [hd k k1 k2 k3 k4, k1, k2, k3, k4]
-  have h := Sl2.gauss_of_mul_self_eq_zero (rootNilpotent_mul_self (A := A) r)
-    (rootNilpotent_mul_self r.opposite) (rootNilpotent_mul_rootNilpotent_mul_rootNilpotent r)
-    (rootNilpotent_mul_rootNilpotent_mul_rootNilpotent r.opposite) a b
+  have hFF := rootNilpotent_mul_self (A := A) r.opposite
+  have hFEF := rootNilpotent_mul_rootNilpotent_mul_rootNilpotent (A := A) r.opposite
+  simp only [RootSubgroupIndex.i_opposite, RootSubgroupIndex.j_opposite] at hFF hFEF
+  have h := Sl2.gauss_of_mul_self_eq_zero (rootNilpotent_mul_self r) hFF
+    (rootNilpotent_mul_rootNilpotent_mul_rootNilpotent r) hFEF a b
     ⟨c, c', hcc, (mul_comm c' c).trans hcc⟩ hc
-  rw [Units.inv_mk, Units.val_mk, Units.val_mk, RootSubgroupIndex.i_opposite,
-    RootSubgroupIndex.j_opposite, ← hdiag] at h
+  rw [Units.inv_mk, Units.val_mk, Units.val_mk, ← hdiag] at h
   simpa only [rootMatrix_def, RootSubgroupIndex.i_opposite, RootSubgroupIndex.j_opposite,
     mul_comm c'] using h
 

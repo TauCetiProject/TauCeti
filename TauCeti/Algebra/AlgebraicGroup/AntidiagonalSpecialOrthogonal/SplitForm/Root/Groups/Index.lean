@@ -273,17 +273,16 @@ noncomputable def ofRoot (x : ULift.{u} (Fin (l / 2)) → ℤ) (hx : x ⬝ᵥ x 
 
 /-- The index `ofRoot x` is standard. -/
 theorem isStandard_ofRoot {x : ULift.{u} (Fin (l / 2)) → ℤ}
-    (hx : x ⬝ᵥ x = 2 ∨ Odd l ∧ x ⬝ᵥ x = 1) : (ofRoot x hx).IsStandard :=
-  (exists_isStandard_root_eq.{u}
-    (exists_splitFormRootIndex_root_eq_iff.mpr hx).choose).choose_spec.1
+    (hx : x ⬝ᵥ x = 2 ∨ Odd l ∧ x ⬝ᵥ x = 1) : (ofRoot x hx).IsStandard := by
+  rw [ofRoot]
+  exact (exists_isStandard_root_eq.{u} _).choose_spec.1
 
 /-- The root of the index `ofRoot x` is `x`. -/
 @[simp]
 theorem root_ofRoot {x : ULift.{u} (Fin (l / 2)) → ℤ} (hx : x ⬝ᵥ x = 2 ∨ Odd l ∧ x ⬝ᵥ x = 1) :
-    (ofRoot x hx).root.{u} = x :=
-  (exists_isStandard_root_eq.{u}
-    (exists_splitFormRootIndex_root_eq_iff.mpr hx).choose).choose_spec.2.trans
-      (exists_splitFormRootIndex_root_eq_iff.mpr hx).choose_spec
+    (ofRoot x hx).root.{u} = x := by
+  rw [ofRoot, (exists_isStandard_root_eq.{u} _).choose_spec.2]
+  exact (exists_splitFormRootIndex_root_eq_iff.mpr hx).choose_spec
 
 /-- The index `ofRoot x` is the only standard index with root `x`. -/
 theorem IsStandard.ofRoot_eq {α : SplitFormRootIndex l} (hα : α.IsStandard)

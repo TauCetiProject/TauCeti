@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Convex.Basic
+public import Mathlib.Analysis.Convex.Hull
 public import Mathlib.Geometry.Convex.ConvexSpace.Module
+public import Mathlib.Geometry.Convex.Hull
 import TauCeti.Geometry.Convex.ConvexSpace.AffineMap
 
 /-!
@@ -20,6 +21,7 @@ the classical ones of a module.
 * A set `s : Set E` is convex in the convex-space sense, `Convexity.IsConvexSet 𝕜 s`, exactly when
   it is convex in the classical sense, `Convex 𝕜 s` (`Convexity.isConvexSet_iff_convex`); the
   forward implication holds over every strictly ordered semiring (`Convexity.IsConvexSet.convex`).
+  Hence the two convex hulls of a set are equal (`Convexity.convexHull_eq_convexHull`).
 * On a convex `s`, with the convex-space structure `Convexity.ConvexSpace.subtype` of the subtype,
   a map `f : s → F` into a second such module is affine, `Convexity.IsAffineMap 𝕜 f`, exactly when
   `f (a • x + b • y) = a • f x + b • f y` for all `x, y ∈ s` and `a, b ≥ 0` with `a + b = 1`
@@ -78,6 +80,14 @@ theorem Convex.isConvexSet (hs : Convex 𝕜 s) : IsConvexSet 𝕜 s :=
 sense if and only if it is convex. -/
 theorem Convexity.isConvexSet_iff_convex : IsConvexSet 𝕜 s ↔ Convex 𝕜 s :=
   ⟨IsConvexSet.convex, Convex.isConvexSet⟩
+
+variable (𝕜 s) in
+/-- Over a linearly ordered division semiring, the convex hull of a set in a module in the
+convex-space sense is its convex hull. -/
+theorem Convexity.convexHull_eq_convexHull : Convexity.convexHull 𝕜 s = _root_.convexHull 𝕜 s :=
+  (Convexity.convexHull_min (_root_.subset_convexHull 𝕜 s)
+    (convex_convexHull 𝕜 s).isConvexSet).antisymm
+      (_root_.convexHull_min subset_convexHull_self IsConvexSet.convexHull.convex)
 
 /-- A map from a convex set `s` of a module to a module is affine for the convex-space structure
 of the subtype `s` if and only if it preserves convex combinations of two points:

@@ -92,8 +92,10 @@ private noncomputable def matrixOf {A : Type w} [CommRing A] [Algebra R A]
 
 variable {ρ} in
 private theorem matrixOf_injective (hρ : Function.Surjective ρ.hom) {A : Type w} [CommRing A]
-    [Algebra R A] : Function.Injective (matrixOf ρ (A := A)) := fun _ _ h ↦
-  BialgHom.mapDomain_injective_of_surjective _ hρ
+    [Algebra R A] : Function.Injective (matrixOf ρ (A := A)) := by
+  intro p q h
+  rw [matrixOf, matrixOf] at h
+  exact BialgHom.mapDomain_injective_of_surjective _ hρ
     ((QuadraticOrthogonal.detKernelPointsMulEquiv R l (splitForm R l) A).injective
       (Subtype.ext (Units.ext h)))
 
@@ -122,17 +124,21 @@ private noncomputable def signedRootHom (x : SplitFormRootIndex l →
     H ⟶ AdditiveGroup.coordinateHopfAlgebra R :=
   x α ≫ CommHopfAlgCat.ofHom (scaleBialgHom ((α.sign : ℤ) : R))
 
+/-- The signed root group is the root group composed with multiplication by the sign. -/
+private theorem hom_signedRootHom (x : SplitFormRootIndex l →
+    (H ⟶ AdditiveGroup.coordinateHopfAlgebra R)) (α : SplitFormRootIndex l) :
+    (signedRootHom x α).hom = (scaleBialgHom ((α.sign : ℤ) : R)).comp (x α).hom := by
+  rw [signedRootHom, _root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_ofHom]
+
 include hx in
 private theorem matrixOf_signedRootHom (α : SplitFormRootIndex l) {A : Type w} [CommRing A]
     [Algebra R A] (a : A) :
     matrixOf ρ ((signedRootHom x α).hom.mapDomain (gaPointsMulEquiv.symm (.ofAdd a))) =
       splitFormRootMatrix α (((α.sign : ℤ) : A) * a) := by
-  have h : (signedRootHom x α).hom = (scaleBialgHom ((α.sign : ℤ) : R)).comp (x α).hom := by
-    rw [signedRootHom, _root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_ofHom]
-  have h' : (splitFormRootSubgroupCoordinateMap α R).hom = (x α).hom.comp ρ.hom := by
+  have h : (splitFormRootSubgroupCoordinateMap α R).hom = (x α).hom.comp ρ.hom := by
     rw [← hx, _root_.CommHopfAlgCat.hom_comp]
-  rw [h, mapDomain_scaleBialgHom_comp, matrixOf, ← MonoidHom.comp_apply,
-    ← BialgHom.mapDomain_comp, ← h', mapDomain_splitFormRootSubgroupCoordinateMap]
+  rw [hom_signedRootHom, mapDomain_scaleBialgHom_comp, matrixOf, ← MonoidHom.comp_apply,
+    ← BialgHom.mapDomain_comp, ← h, mapDomain_splitFormRootSubgroupCoordinateMap]
   simp
 
 /-! ### The Lie algebra -/
@@ -152,7 +158,7 @@ private theorem tangentMap_apply (z : Module.Dual R (Bialgebra.CotangentSpace R 
 variable {ρ} in
 private theorem tangentMap_injective (hρ : Function.Surjective ρ.hom) :
     Function.Injective (tangentMap ρ) := by
-  rw [tangentMap, LinearMap.coe_comp]
+  rw [tangentMap, LinearMap.coe_comp, LinearEquiv.coe_coe]
   refine GeneralLinear.cotangentDualMatrixEquiv.injective.comp
     (BialgHom.dualCotangentMap_injective_of_surjective _ ?_)
   rw [restriction, BialgHom.coe_comp]
@@ -299,6 +305,7 @@ are given by `(α · α) ⟨v, α^∨⟩ = 2 (v · α)`. The root group of a roo
 noncomputable def rootGroupsOfSurjective (hρ : Function.Surjective ρ.hom) : T.RootGroups P where
   rootHom i := signedRootHom x (.ofRoot (P.root i) ((hroot _).mp ⟨i, rfl⟩))
   rootHom_surjective i := by
+    rw [hom_signedRootHom, BialgHom.coe_comp]
     refine (scaleBialgHom_surjective ((Units.isUnit _).map (Int.castRingHom R))).comp ?_
     refine Function.Surjective.of_comp (g := ρ.hom) ?_
     have h := splitFormRootSubgroupCoordinateMap_surjective
@@ -309,6 +316,7 @@ noncomputable def rootGroupsOfSurjective (hρ : Function.Surjective ρ.hom) : T.
       (.ofRoot (P.root i) ((hroot _).mp ⟨i, rfl⟩))
     rw [← hx, ← hT, _root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_comp,
       SplitFormRootIndex.root_ofRoot, SplitTorus.weightCharacter_coe] at h
+    rw [hom_signedRootHom]
     exact BialgHom.HasConjugationWeight.scale (.of_comp hρ h) _
   range_sup_iSup_range_eq_top := by
     refine eq_top_of_standard hx hT hρ le_sup_left fun α hα ↦ le_sup_of_le_right ?_

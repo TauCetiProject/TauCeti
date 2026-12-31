@@ -294,7 +294,7 @@ theorem splitDicksonKernelRestriction_eq_zero_of_mem
       (n := n) (toConv (AlgHom.id R _))
     rwa [← pointsMulEquiv_mapPointsFunctor_splitDicksonKernelRestriction,
       CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, ofConv_toConv, AlgHom.id_comp] at h
-  exact hdet hx
+  simpa using RingHom.mem_ker.mp (hdet (HopfIdeal.mem_toIdeal.mpr hx))
 
 /-- **Restriction of functions from `ker(det) ⊆ O(q_{2n})` to `SO(q_{2n})`**: the coordinate
 morphism of the closed immersion of the kernel of the Dickson invariant into `ker(det)`. -/
@@ -310,13 +310,14 @@ to `SO(q_{2n})`. -/
 theorem mkQuotient_comp_detKernelSplitDicksonKernelRestriction :
     CommHopfAlgCat.mkQuotient (GeneralLinear.coordinateHopfAlgebra R (2 * n))
         (detKernelHopfIdeal R (2 * n) (splitForm R (2 * n))) ≫
-      detKernelSplitDicksonKernelRestriction R n = splitDicksonKernelRestriction R n :=
-  CommHopfAlgCat.mkQuotient_comp_liftQuotient _ _ _
+      detKernelSplitDicksonKernelRestriction R n = splitDicksonKernelRestriction R n := by
+  rw [detKernelSplitDicksonKernelRestriction, CommHopfAlgCat.mkQuotient_comp_liftQuotient]
 
 /-- Restriction of functions from `ker(det) ⊆ O(q_{2n})` to `SO(q_{2n})` is surjective. -/
 theorem detKernelSplitDicksonKernelRestriction_surjective :
-    Function.Surjective (detKernelSplitDicksonKernelRestriction R n).hom :=
-  CommHopfAlgCat.liftQuotient_surjective_of_surjective _ _ _
+    Function.Surjective (detKernelSplitDicksonKernelRestriction R n).hom := by
+  rw [detKernelSplitDicksonKernelRestriction]
+  exact CommHopfAlgCat.liftQuotient_surjective_of_surjective _ _ _
     (splitDicksonKernelRestriction_surjective R n)
 
 /-- **The inclusion of `SO(q_{2n})` into `ker(det) ⊆ O(q_{2n})` on points**: the image in `ker(det)`

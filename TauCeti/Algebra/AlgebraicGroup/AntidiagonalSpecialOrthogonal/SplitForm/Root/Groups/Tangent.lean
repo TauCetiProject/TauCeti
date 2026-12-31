@@ -110,7 +110,7 @@ include hM
 private theorem apply_rev_self_eq_zero {i : Fin l} (hi : i ≠ i.rev) : M i.rev i = 0 := by
   have h := hM (Pi.single i 1)
   rw [QuadraticMap.polar_comm, polar_splitForm_single, ite_eq_right hi, mulVec_single_one,
-    mul_one] at h
+    col_apply, mul_one] at h
   exact h
 
 /-- The polar form of `e_i` and `M e_j` is antisymmetric in `i` and `j`. -/
@@ -128,7 +128,8 @@ private theorem apply_rev_rev {i j : Fin l} (hi : i ≠ i.rev) (hj : j ≠ j.rev
     M j.rev i.rev = -M i j := by
   have h := polar_single_mulVec_single_add hM i.rev j
   rw [polar_splitForm_single, polar_splitForm_single, Fin.rev_rev, ite_eq_right hi.symm,
-    ite_eq_right hj, mulVec_single_one, mulVec_single_one, mul_one, mul_one] at h
+    ite_eq_right hj, mulVec_single_one, mulVec_single_one, col_apply, col_apply, mul_one,
+    mul_one] at h
   exact eq_neg_of_add_eq_zero_right h
 
 /-- The entry of `M` at `(i, m)` is `-2` times that at `(m, i')`, for `m` the middle index. -/
@@ -136,7 +137,8 @@ private theorem apply_middle {i m : Fin l} (hi : i ≠ i.rev) (hm : m = m.rev) :
     M i m = -(2 * M m i.rev) := by
   have h := polar_single_mulVec_single_add hM m i.rev
   rw [polar_splitForm_single, polar_splitForm_single, Fin.rev_rev, ite_eq_left hm,
-    ite_eq_right hi.symm, mulVec_single_one, mulVec_single_one, mul_one, mul_one] at h
+    ite_eq_right hi.symm, mulVec_single_one, mulVec_single_one, col_apply, col_apply, mul_one,
+    mul_one] at h
   exact eq_neg_of_add_eq_zero_right h
 
 /-- The entry of `M` at `(m, m)`, for `m` the middle index, is its trace. -/
@@ -196,7 +198,7 @@ theorem mem_of_forall_polar_splitForm_eq_zero_of_trace_eq_zero (htr : M.trace = 
   let f (p : Fin l × Fin l) : Matrix (Fin l) (Fin l) A := single p.1 p.2 (M p.1 p.2)
   let σ : Fin l × Fin l ≃ Fin l × Fin l :=
     (Equiv.prodComm _ _).trans (Fin.revPerm.prodCongr Fin.revPerm)
-  have hσ (p : Fin l × Fin l) : σ p = (p.2.rev, p.1.rev) := rfl
+  have hσ (p : Fin l × Fin l) : σ p = (p.2.rev, p.1.rev) := by simp [σ]
   -- Entries at `(i, i')` vanish.
   have hzero (p : Fin l × Fin l) (hp : p.1 = p.2.rev) : f p = 0 := by
     simp only [f, hp]
@@ -211,7 +213,7 @@ theorem mem_of_forall_polar_splitForm_eq_zero_of_trace_eq_zero (htr : M.trace = 
       exact Finset.sum_congr rfl fun p _ ↦ by simp only [hσ, Fin.rev_rev]
     calc
       M = ∑ p, f p := by
-        rw [Fintype.sum_prod_type]
+        simp only [f, Fintype.sum_prod_type]
         exact matrix_eq_sum_single M
       _ = ∑ p, ((if p.1 < p.2.rev then f p else 0) + if p.2.rev < p.1 then f p else 0) := by
         refine Finset.sum_congr rfl fun p _ ↦ ?_

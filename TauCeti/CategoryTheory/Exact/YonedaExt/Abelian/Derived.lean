@@ -75,6 +75,16 @@ theorem toExt_mk (e : E.Extension Z X) :
     (mk e).toExt = e.isKernelCokernelPair.shortExact.extClass := by
   simp [toExt]
 
+/-- The Yoneda extension of a conflation represents the derived class of its short complex. -/
+@[simp high] -- Recover the given short complex before `toExt_mk` expands the representative.
+theorem _root_.CategoryTheory.ShortComplex.toExt_mk_ofConflation
+    (S : ShortComplex C) (hS : E.Conflation S) :
+    (mk (Extension.ofConflation S hS)).toExt =
+      (E.isKernelCokernelPair S hS).shortExact.extClass := by
+  rw [toExt_mk]
+  congr! 1
+  exact Extension.ofConflation_shortComplex S hS
+
 /-- The Yoneda extension of a short exact sequence represents its derived extension class. -/
 @[simp high] -- Use the original short complex before `toExt_mk` expands the representative.
 theorem _root_.CategoryTheory.ShortComplex.ShortExact.toExt_mk_ofShortExact
@@ -186,6 +196,11 @@ theorem abelianLinearEquiv_symm_toExt (ξ : (ExactStructure.abelian C).Ext1 Z X)
 theorem toExt_abelianLinearEquiv_symm (α : Ext.{w} Z X 1) :
     ((abelianLinearEquiv R Z X).symm α).toExt = α := by
   simpa only [abelianLinearEquiv_apply] using (abelianLinearEquiv R Z X).apply_symm_apply α
+
+/-- In the abelian exact structure Yoneda and derived extensions vanish together. -/
+theorem subsingleton_abelian_iff (Z X : C) :
+    Subsingleton ((ExactStructure.abelian C).Ext1 Z X) ↔ Subsingleton (Ext.{w} Z X 1) :=
+  (Equiv.ofBijective toExt ⟨toExt_injective, toExt_surjective Z X⟩).subsingleton_congr
 
 end Ext1
 

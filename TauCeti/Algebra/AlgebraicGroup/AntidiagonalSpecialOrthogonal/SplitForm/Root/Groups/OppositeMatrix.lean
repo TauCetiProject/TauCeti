@@ -153,7 +153,7 @@ theorem splitFormRootMatrix_mul_splitFormRootMatrix_opposite (α : SplitFormRoot
     have h2 := r.i_ne_rev
     have h3 := r.j_ne_rev
     have h4 := r.j_ne_rev_i
-    have h5 : r.i ≠ r.j.rev := r.i_ne_rev_j
+    have h5 := r.i_ne_rev_j
     have hi : e r.i = 1 := by simp [eq_dotProduct_root_long he, h1, h2, h5]
     have hj : e r.j = -1 := by simp [eq_dotProduct_root_long he, h1.symm, h3, h4]
     have hi' : e r.i.rev = -1 := by

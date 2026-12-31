@@ -163,10 +163,12 @@ private theorem tangentMatrix_injective :
   intro d e hde
   refine Derivation.dualNumberPoint_injective ((pointsMulEquiv n).injective (Units.ext ?_))
   ext i j
-  · exact congrFun₂ ((map_fst_pointsMulEquiv_dualNumberPoint n d).trans
-      (map_fst_pointsMulEquiv_dualNumberPoint n e).symm) i j
-  · exact congrFun₂ ((map_snd_pointsMulEquiv_dualNumberPoint n d).trans
-      (hde.trans (map_snd_pointsMulEquiv_dualNumberPoint n e).symm)) i j
+  · simpa only [Matrix.map_apply] using
+      congrFun₂ ((map_fst_pointsMulEquiv_dualNumberPoint n d).trans
+        (map_fst_pointsMulEquiv_dualNumberPoint n e).symm) i j
+  · simpa only [Matrix.map_apply] using
+      congrFun₂ ((map_snd_pointsMulEquiv_dualNumberPoint n d).trans
+        (hde.trans (map_snd_pointsMulEquiv_dualNumberPoint n e).symm)) i j
 
 /-- Every matrix is the matrix of a tangent vector to `GLₙ` at the identity. -/
 theorem tangentMatrix_surjective :

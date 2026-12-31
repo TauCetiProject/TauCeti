@@ -163,7 +163,7 @@ theorem evenRootDatum_toLinearMap_apply (x : ULift.{u} (Fin m) →₀ ℤ) (y : 
 private theorem dotProduct_evenRootDatum_root (y : ULift.{u} (Fin m) → ℤ) (x : TypeDRoot m) :
     y ⬝ᵥ ⇑((evenRootDatum.{u} m).root x) = (fun k ↦ y (ULift.up k)) ⬝ᵥ x.val := by
   simp only [dotProduct, evenRootDatum_root_apply]
-  exact (Equiv.ulift.symm.sum_comp fun k : ULift.{u} (Fin m) ↦ y k * x.val k.down).symm
+  exact Fintype.sum_equiv Equiv.ulift _ _ fun ⟨k⟩ ↦ by simp
 
 /-- The roots of `evenRootDatum` have squared length `2`. -/
 @[simp]
@@ -188,9 +188,9 @@ theorem exists_evenRootDatum_root_eq_iff {x : ULift.{u} (Fin m) → ℤ} :
   · rintro ⟨i, rfl⟩
     exact evenRootDatum_root_dotProduct_self i
   · intro hx
-    refine ⟨⟨fun k ↦ x (ULift.up k), ?_⟩, funext fun k ↦ evenRootDatum_root_apply _ k⟩
-    rw [← hx]
-    exact Equiv.ulift.symm.sum_comp fun k ↦ x k * x k
+    refine ⟨⟨fun k ↦ x (ULift.up k), ?_⟩, funext fun k ↦ by simp⟩
+    rw [← hx, dotProduct, dotProduct]
+    exact (Fintype.sum_equiv Equiv.ulift _ _ fun ⟨k⟩ ↦ by simp).symm
 
 end Even
 

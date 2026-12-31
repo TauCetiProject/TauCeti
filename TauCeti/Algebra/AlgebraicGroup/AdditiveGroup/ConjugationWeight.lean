@@ -198,6 +198,16 @@ theorem HasConjugationWeight.of_comp {H' : Type*} [Semiring H'] [Bialgebra R H']
   apply mapDomain_injective_of_surjective f hf
   simpa only [mapDomain_comp, MonoidHom.comp_apply, ← map_mul] using h
 
+/-- Normalization through a character is preserved by a homomorphism `D(Y) → D(X)`: if `D(X)`
+normalizes `x : 𝔾ₐ → G` through `α`, then `D(Y)` normalizes `x` through the pullback of `α`.
+Here `f : X → Y` is the homomorphism of character monoids. -/
+theorem HasConjugationWeight.mapDomainBialgHom_comp {Y : Type*} [CommMonoid Y]
+    (h : x.HasConjugationWeight π α) (f : X →* Y) :
+    x.HasConjugationWeight ((MonoidAlgebra.mapDomainBialgHom R f).comp π) (f α) := by
+  refine hasConjugationWeight_iff_forall.mpr fun A _ _ t a ↦ ?_
+  rw [mapDomain_comp, MonoidHom.comp_apply, h.mapDomain_mul_mapDomain]
+  simp
+
 /-- **A cocharacter acts through its pairing with the character.** If the diagonalizable group
 `D(X)` normalizes `x : 𝔾ₐ → G` through `α`, then `ψ(u) x(a) = x(u ^ ⟨α, ψ⟩ a) ψ(u)` for every
 cocharacter `ψ` of `D(X)` and every unit `u`. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Coherent.Relations
+public import Mathlib.Algebra.Module.FinitePresentation
 public import Mathlib.CategoryTheory.ObjectProperty.Extensions
 public import Mathlib.CategoryTheory.ObjectProperty.Kernels
 import TauCeti.Algebra.Category.ModuleCat.Kernels
@@ -31,6 +32,8 @@ sequences follows by linear algebra in the stalks.
 
 ## Main results
 
+* `SheafOfModules.finitePresentation_stalk`: the stalks of a sheaf of modules of finite
+  presentation are finitely presented modules.
 * `SheafOfModules.hasFiniteTypeRelations_iff_forall_isFiniteType_kernel`: the relations between
   finitely many sections of `M` are of finite type (`SheafOfModules.HasFiniteTypeRelations`) if and
   only if the kernel of every map `Rᴵ ⟶ M` over an open, with `I` finite, is of finite type.
@@ -505,5 +508,21 @@ instance _root_.TauCeti.SheafOfModules.isClosedUnderExtensions_isFinitePresentat
     exact IsFinitePresentation.of_exact_of_mono_of_epi hS.exact
 
 end Closure
+
+variable (M) in
+/-- The stalks of a sheaf of modules of finite presentation are finitely presented modules over
+the stalks of the sheaf of rings. -/
+instance finitePresentation_stalk [M.IsFinitePresentation] (x : X) :
+    Module.FinitePresentation ↑(TopCat.Presheaf.stalk R.obj x)
+      ↑(TopCat.Presheaf.stalk M.val.presheaf x) := by
+  obtain ⟨U, hx, I, J, _, _, s, r, h⟩ :=
+    M.isFinitePresentation_iff_exists_span_eq_germRelations.1 ‹_› x
+  obtain ⟨hs, hr⟩ := h x hx
+  refine Module.finitePresentation_of_surjective
+    (Fintype.linearCombination ↑(TopCat.Presheaf.stalk R.obj x)
+      fun i ↦ germ M.val.presheaf U x hx (s i)) ?_ ?_
+  · rw [← LinearMap.range_eq_top, Fintype.range_linearCombination, hs]
+  · rw [← germRelations_def, ← hr]
+    exact Submodule.fg_span (Set.finite_range _)
 
 end SheafOfModules

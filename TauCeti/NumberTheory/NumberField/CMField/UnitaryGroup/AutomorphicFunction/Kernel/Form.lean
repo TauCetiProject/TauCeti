@@ -188,15 +188,10 @@ theorem petersson_eq_integral_mul_of_conj_eq_partialKernel (he : Integrable e μ
       (.of_forall fun _ ↦ v.val.norm_coe_le_norm _)
     rw [integrable_prodHaar_iff]
     simpa [Function.comp_def] using he.mul_prod hφ
-  let i : unitaryGroupOf V.gram ≃* V.rationalPoints :=
-    (MonoidHom.ofInjective V.rationalEmbedding_injective).trans
-      (MulEquiv.subgroupCongr V.rationalPoints_def.symm)
-  have hi (γ) : (i γ : adelicUnitaryGroup E s) = V.rationalEmbedding γ :=
-    MonoidHom.ofInjective_apply V.rationalEmbedding_injective
   have h_sum (g) : conj (F g) * v g = ∑' γ : V.rationalPoints, f (x⁻¹ * (γ * g)) := by
-    rw [hF, partialKernel_def, ← tsum_mul_right, ← i.toEquiv.tsum_eq]
+    rw [hF, partialKernel_def, ← tsum_mul_right, ← V.rationalPointsEquiv.toEquiv.tsum_eq]
     refine tsum_congr fun γ ↦ ?_
-    simp [f, kernelTerm_def, hi, mul_assoc,
+    simp [f, kernelTerm_def, mul_assoc,
       v.rationalPoint_mul (V.rationalEmbedding_mem_rationalPoints γ)]
   calc petersson (V.rationalPoints.cutoffMeasure (prodHaar E s μ)) F v
       = ∫ y, f (x⁻¹ * y) ∂prodHaar E s μ := by

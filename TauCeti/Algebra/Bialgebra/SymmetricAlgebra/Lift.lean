@@ -136,9 +136,9 @@ noncomputable def mapBialgHom (f : M →ₗ[R] N) : SymmetricAlgebra R M →ₐc
 /-- As an algebra map, `mapBialgHom f` is `SymmetricAlgebra.map R f`. -/
 @[simp]
 theorem mapBialgHom_apply (f : M →ₗ[R] N) (x : SymmetricAlgebra R M) :
-    mapBialgHom f x = map R f x :=
-  DFunLike.congr_fun ((map_unique R f (mapBialgHom f : _ →ₐ[R] _)).mp fun m ↦
-    liftBialgHom_ι (ι R N ∘ₗ f) (fun m ↦ isPrimitiveElem_ι (f m)) m) x
+    mapBialgHom f x = map R f x := by
+  have h : lift (ι R N ∘ₗ f) = map R f := (map_unique R f _).mp fun m ↦ by simp
+  rw [mapBialgHom, liftBialgHom_apply, h]
 
 /-- `mapBialgHom f` acts on the generators by `f`. -/
 theorem mapBialgHom_ι (f : M →ₗ[R] N) (m : M) : mapBialgHom f (ι R M m) = ι R N (f m) := by

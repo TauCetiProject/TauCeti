@@ -67,6 +67,13 @@ private theorem exists_oddRootDatum_root_eq_iff_of_odd (hl : Odd l)
     (∃ i, ⇑((oddRootDatum.{u} (l / 2)).root i) = v) ↔ v ⬝ᵥ v = 2 ∨ Odd l ∧ v ⬝ᵥ v = 1 := by
   rw [exists_oddRootDatum_root_eq_iff, and_iff_right hl]
 
+variable (R l) in
+/-- The identity morphism of the coordinate algebra of `ker(det)` is surjective. -/
+private theorem id_detKernelCoordinateHopfAlgebra_surjective : Function.Surjective
+    (𝟙 (QuadraticOrthogonal.detKernelCoordinateHopfAlgebra R l (splitForm R l))).hom := by
+  rw [CommHopfAlgCat.hom_id_eq_bialgHom_id, BialgHom.coe_id]
+  exact Function.surjective_id
+
 variable (R) in
 /-- **The root groups of `SO(q_l) = ker(det) ⊆ O(q_l)` for odd `l`**, over every commutative ring,
 for the diagonal split maximal torus. -/
@@ -76,7 +83,8 @@ noncomputable def splitFormRootGroups (hl : Odd l) :
     (fun _ ↦ Category.id_comp _)
     (by rw [Category.id_comp, splitFormSplitMaximalTorus_coordinateMap])
     (exists_oddRootDatum_root_eq_iff_of_odd hl)
-    dotProduct_self_mul_oddRootDatum_toLinearMap_coroot Function.surjective_id
+    dotProduct_self_mul_oddRootDatum_toLinearMap_coroot
+    (id_detKernelCoordinateHopfAlgebra_surjective R l)
 
 /-- The root group of `SO(q_l)`, for odd `l`, of the root of a standard index `α` is the root
 subgroup `x_α`, with the parameter multiplied by the sign of `α`. -/
@@ -84,8 +92,8 @@ theorem splitFormRootGroups_rootHom (hl : Odd l) {i : GLSymplecticFin.RootSubgro
     {α : SplitFormRootIndex l} (hα : α.IsStandard)
     (h : α.root = ⇑((oddRootDatum.{u} (l / 2)).root i)) :
     (splitFormRootGroups R hl).rootHom i = splitFormRootSubgroupCoordinateMap α R ≫
-      CommHopfAlgCat.ofHom (AdditiveGroup.scaleBialgHom ((α.sign : ℤ) : R)) :=
-  rootGroupsOfSurjective_rootHom (𝟙 _) _ _ _ _ _ hα h
+      CommHopfAlgCat.ofHom (AdditiveGroup.scaleBialgHom ((α.sign : ℤ) : R)) := by
+  rw [splitFormRootGroups, rootGroupsOfSurjective_rootHom _ _ _ _ _ _ hα h]
 
 /-- **The root groups of `SO(q_l)`, for odd `l`, on points**: the root group of the root of a
 standard index `α` is `a ↦ x_α(sign α · a)`. -/
@@ -96,12 +104,10 @@ theorem detKernelPointsMulEquiv_splitFormRootGroups_rootPoints (hl : Odd l)
     ((QuadraticOrthogonal.detKernelPointsMulEquiv R l (splitForm R l) A
         ((splitFormRootGroups R hl).rootPoints i (.ofAdd a)) : GL (Fin l) A) :
       Matrix (Fin l) (Fin l) A) = splitFormRootMatrix α (((α.sign : ℤ) : A) * a) := by
-  have key := detKernelPointsMulEquiv_rootGroupsOfSurjective_rootPoints (𝟙 _)
-    (x := fun α ↦ splitFormRootSubgroupCoordinateMap α R) (fun _ ↦ Category.id_comp _)
-    (by rw [Category.id_comp, splitFormSplitMaximalTorus_coordinateMap])
-    (exists_oddRootDatum_root_eq_iff_of_odd hl)
-    dotProduct_self_mul_oddRootDatum_toLinearMap_coroot Function.surjective_id hα h a
-  rwa [CommHopfAlgCat.hom_id_eq_bialgHom_id, BialgHom.mapDomain_id] at key
+  rw [SplitMaximalTorus.RootGroups.rootPoints_ofAdd, splitFormRootGroups_rootHom hl hα h,
+    _root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_ofHom,
+    AdditiveGroup.mapDomain_scaleBialgHom_comp, mapDomain_splitFormRootSubgroupCoordinateMap]
+  simp
 
 end Odd
 

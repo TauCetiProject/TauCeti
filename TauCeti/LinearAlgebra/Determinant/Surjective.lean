@@ -25,11 +25,17 @@ records how this identification interacts with the transports of determinant lin
 * `LinearMap.detLineEquivOfSurjective_detLineCongrOfEq`: the same for the identification of the
   determinant lines of equal maps. The transport along a commuting square is treated by
   `LinearMap.detLineEquivOfSurjective_detLineCongr` in `TauCeti.LinearAlgebra.Determinant.Line`.
+* `LinearMap.kerEquivDetLine`: the kernel of a surjective map is identified with its determinant
+  line when it has rank one, through `TauCeti.detLineEquivOfFinrankEqOne`. So a nonzero kernel
+  vector of such a map, for instance the infinitesimal translation along a rigid trajectory, orients
+  the map.
 
 These are the surjective counterparts of `LinearMap.detLineEquivOfBijective_detLineCongrKerCoker`.
 -/
 
 public section
+
+noncomputable section
 
 open Module TensorProduct
 
@@ -91,5 +97,18 @@ theorem detLineCongrOfEq_detLineEquivOfSurjective_symm {g : M →ₗ[R] N}
         ((LinearEquiv.ofEq _ _ (congrArg ker h)).detLineCongr a) := by
   rw [LinearEquiv.eq_symm_apply, detLineEquivOfSurjective_detLineCongrOfEq hf hg,
     LinearEquiv.apply_symm_apply]
+
+/-- **The kernel of a surjective map, if of rank one, is its determinant line.** The vector `x` goes
+to the element of the determinant line given by the one-term exterior product of `x`. -/
+def kerEquivDetLine (hf : Function.Surjective f) (h : finrank R (ker f) = 1) :
+    ker f ≃ₗ[R] f.detLine :=
+  (TauCeti.detLineEquivOfFinrankEqOne h).trans (detLineEquivOfSurjective hf).symm
+
+/-- The element of the determinant line given by a kernel vector `x`, read through
+`LinearMap.detLineEquivOfSurjective`. -/
+theorem kerEquivDetLine_apply (hf : Function.Surjective f) (h : finrank R (ker f) = 1)
+    (x : ker f) : kerEquivDetLine hf h x =
+      (detLineEquivOfSurjective hf).symm (TauCeti.detLineEquivOfFinrankEqOne h x) :=
+  (rfl)
 
 end LinearMap
