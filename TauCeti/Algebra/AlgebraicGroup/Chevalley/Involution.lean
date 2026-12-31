@@ -97,8 +97,7 @@ so that the coordinate weights stay the same. -/
   isCartanWeightVector_basis j := by
     refine (isCartanWeightVector_iff _ _).2 fun i ↦ ?_
     have h := (isCartanWeightVector_iff _ _).1 (D.isCartanWeightVector_basis j) i
-    rw [AlgHom.comp_apply, map_ι, LieEquiv.coe_toLieHom, chevalleyInvolution_lieBasis_h, map_neg,
-      map_neg, LinearMap.neg_apply, h, Pi.neg_apply, Int.cast_neg, neg_smul]
+    simpa using h
   weightLatticeBasis := (D.weightLatticeBasis.map (LinearEquiv.neg ℤ)).map
     (LinearEquiv.ofEq _ _ (by rw [← Submodule.span_neg, Set.neg_range]))
 
@@ -138,8 +137,16 @@ chosen for the datum. -/
 @[simp]
 theorem coe_weightLatticeBasis_chevalleyTwist (i : Fin t.rank) :
     (D.chevalleyTwist.weightLatticeBasis i : Fin t.rank → ℤ) = -D.weightLatticeBasis i := by
-  rw [chevalleyTwist, Module.Basis.map_apply, Module.Basis.map_apply, LinearEquiv.coe_ofEq_apply,
-    LinearEquiv.neg_apply, Submodule.coe_neg]
+  rw [chevalleyTwist, Module.Basis.map_apply, Module.Basis.map_apply]
+  simp
+
+/-- Read in the weight lattice of the datum, the chosen basis vectors of the twist are the negatives
+of those of the datum. -/
+@[simp]
+theorem inclusion_weightLatticeBasis_chevalleyTwist (i : Fin t.rank) :
+    Submodule.inclusion D.weightLattice_chevalleyTwist.le (D.chevalleyTwist.weightLatticeBasis i) =
+      -D.weightLatticeBasis i :=
+  Subtype.ext (by simp)
 
 /-- The coordinates of a vector in the chosen basis of the weight lattice of the twist are the
 negatives of its coordinates in the basis chosen for the datum. -/
@@ -148,12 +155,8 @@ theorem weightLatticeBasis_repr_chevalleyTwist (μ : D.chevalleyTwist.weightLatt
       -D.weightLatticeBasis.repr (Submodule.inclusion D.weightLattice_chevalleyTwist.le μ) := by
   have h : D.chevalleyTwist.weightLatticeBasis.repr.toLinearMap =
       -(D.weightLatticeBasis.repr.toLinearMap ∘ₗ
-        Submodule.inclusion D.weightLattice_chevalleyTwist.le) := by
-    refine D.chevalleyTwist.weightLatticeBasis.ext fun i ↦ ?_
-    have hi : Submodule.inclusion D.weightLattice_chevalleyTwist.le
-        (D.chevalleyTwist.weightLatticeBasis i) = -D.weightLatticeBasis i :=
-      Subtype.ext (by simp)
-    simp [hi]
+        Submodule.inclusion D.weightLattice_chevalleyTwist.le) :=
+    D.chevalleyTwist.weightLatticeBasis.ext fun i ↦ by simp
   simpa using LinearMap.congr_fun h μ
 
 /-- The twist has the same coordinate weights. -/
@@ -164,8 +167,7 @@ theorem coordinateWeight_chevalleyTwist :
   have h : -Submodule.inclusion D.weightLattice_chevalleyTwist.le
       ⟨D.chevalleyTwist.weight j, D.chevalleyTwist.weight_mem_weightLattice j⟩ =
       ⟨D.weight j, D.weight_mem_weightLattice j⟩ :=
-    Subtype.ext <| (Submodule.coe_neg _ _).trans <|
-      (congrArg Neg.neg (congrFun D.weight_chevalleyTwist j)).trans (neg_neg (D.weight j))
+    Subtype.ext (by simp)
   refine (D.chevalleyTwist.coordinateWeight_def j).trans <|
     (congrArg _ (D.weightLatticeBasis_repr_chevalleyTwist _)).trans ?_
   rw [← map_neg, h, coordinateWeight_def]
@@ -219,10 +221,7 @@ theorem subgroupCongr_torusPoints_chevalleyTwist (A : Type v) [CommRing A] (s : 
 theorem torusRestriction_chevalleyTwist (A : Type v) [CommRing A] (s : Fin t.rank → Aˣ) :
     D.torusRestriction D.chevalleyTwist D.weightLattice_chevalleyTwist.le s = s⁻¹ := by
   funext i
-  rw [torusRestriction_def, torusPointMap_apply, weightLatticeInclusion_single,
-    ← neg_eq_iff_eq_neg.2 (D.weightLatticeBasis_repr_chevalleyTwist _), FunLike.coe_neg,
-    torusCharacter_neg, Module.Basis.repr_self, Finsupp.coe_single, torusCharacter_single,
-    zpow_one, Pi.inv_apply]
+  simp [torusRestriction_def, torusPointMap_apply, torusCharacter_neg, Finsupp.coe_single]
 
 /-! ## The involution on points -/
 
@@ -296,13 +295,14 @@ private theorem chevalleyInvolution_chevalleyInvolution_of_field {K : Type v} [F
 theorem chevalleyInvolution_chevalleyInvolution (A : Type v) [CommRing A] (g : D.points A) :
     D.chevalleyInvolution A (D.chevalleyInvolution A g) = g := by
   -- It suffices to consider the universal point, whose value ring embeds into its fraction field.
-  have h : D.chevalleyInvolution _ (D.chevalleyInvolution _ D.universalPoint) =
-      D.universalPoint := by
+  have h : D.chevalleyInvolution _ (D.chevalleyInvolution _
+      (D.pointsPresentation _).universalPoint) = (D.pointsPresentation _).universalPoint := by
     refine (D.pointsPresentation _).map_injective (D.pointsPresentation _)
       (IsFractionRing.injective D.coordinateHopfAlgebra (FractionRing D.coordinateHopfAlgebra)) ?_
     rw [← chevalleyInvolution_map, ← chevalleyInvolution_map,
       chevalleyInvolution_chevalleyInvolution_of_field]
-  rw [← D.map_evalRingHom_universalPoint g, chevalleyInvolution_map, chevalleyInvolution_map, h]
+  rw [← (D.pointsPresentation _).map_evalRingHom_universalPoint (D.pointsPresentation A) g,
+    chevalleyInvolution_map, chevalleyInvolution_map, h]
 
 /-- The Chevalley involution is its own inverse. -/
 @[simp]
