@@ -76,7 +76,7 @@ theorem liftQuotient_add (D₁ D₂ : Derivation R A M) (h₁ : ∀ a ∈ I, D�
   ((D₁ + D₂).liftQuotient_unique I _ _ fun a ↦ by simp).symm
 
 /-- Descent to `A ⧸ I` preserves scalar multiplication by `A`. -/
-theorem liftQuotient_smul [IsScalarTower R A M] [IsScalarTower R (A ⧸ I) M] (a : A)
+theorem liftQuotient_smul [SMulCommClass R A M] [SMulCommClass R (A ⧸ I) M] (a : A)
     (D : Derivation R A M) (hD : ∀ b ∈ I, D b = 0) :
     (a • D).liftQuotient I (fun b hb ↦ by simp [hD b hb]) =
       (Ideal.Quotient.mk I a) • D.liftQuotient I hD :=
