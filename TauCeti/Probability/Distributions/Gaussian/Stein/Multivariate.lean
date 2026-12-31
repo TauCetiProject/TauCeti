@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
+import TauCeti.Analysis.Calculus.FDeriv.Remainder
 import TauCeti.Analysis.Calculus.MeanValue.Lipschitz
 import TauCeti.Analysis.InnerProductSpace.Euclidean.LinearMap
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
@@ -206,7 +207,8 @@ theorem _root_.MeasureTheory.MemLp.abs_integral_sub_multivariateGaussian_le_of_s
       (EuclideanSpace.basisFun ι ℝ) fun i j ↦ by simpa using hK x i j
   set Q := multivariateGaussian 0 C
   have hY : MemLp (fun x ↦ x) 2 Q := IsGaussian.memLp_two_fun_id
-  have he := hh.integral_sub_integral_eq_integral_fderiv_rotation hB
+  obtain ⟨L, hL⟩ := hh.exists_lipschitzWith_fderiv ⟨_, hB⟩
+  have he := hh.of_succ.integral_sub_integral_eq_integral_fderiv_rotation hL
     (hX.comp_fst Q) (hY.comp_snd P)
   rw [integral_fun_snd h, integral_fun_fst (fun ω ↦ h (X ω)), probReal_univ,
     probReal_univ, one_smul, one_smul] at he
