@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Quaternion.NormForm
+public import TauCeti.Algebra.Quaternion.ComplexGL
 public import TauCeti.Algebra.Quaternion.ComplexMatrix
 public import TauCeti.Analysis.Matrix.UnitaryGroup.Quaternion
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
@@ -36,6 +37,8 @@ and the presentation `Sp(1) × U(1) → U(2)`, `(q, w) ↦ w • q`, of the unit
   `EuclideanSpace ℝ (Fin 4)`.
 * `Quaternion.unitaryContinuousMulEquivSpecialUnitaryGroup` identifies the unit quaternions with
   the special unitary group of degree two as topological groups.
+* `Quaternion.continuous_unitsToGL` and `Quaternion.continuous_specialUnitaryGroupToUnits`: the
+  homomorphisms `ℍˣ → GL₂(ℂ)` and `SU(2) → ℍˣ` are continuous.
 * `Quaternion.instSimplyConnectedSpaceUnitary`: the unit Hamilton quaternions are simply
   connected.
 * `Matrix.instSimplyConnectedSpaceSpecialUnitaryGroupFinTwoComplex`: the complex special
@@ -164,6 +167,22 @@ theorem unitaryContinuousMulEquivSpecialUnitaryGroup_symm_apply
       unitaryEquivSpecialUnitaryGroup.symm g := by
   rw [unitaryContinuousMulEquivSpecialUnitaryGroup]
   rfl
+
+/-- The homomorphism from the nonzero Hamilton quaternions to `GL₂(ℂ)` is continuous. -/
+@[fun_prop]
+theorem continuous_unitsToGL : Continuous unitsToGL := by
+  have h : Continuous (toComplexMatrix : ℍ[ℝ] →* Matrix (Fin 2) (Fin 2) ℂ) :=
+    toComplexMatrix.toLinearMap.continuous_of_finiteDimensional
+  rw [unitsToGL_def]
+  exact h.units_map _
+
+/-- The homomorphism from `SU(2)` to the nonzero Hamilton quaternions is continuous. -/
+@[fun_prop]
+theorem continuous_specialUnitaryGroupToUnits : Continuous specialUnitaryGroupToUnits := by
+  refine Units.isEmbedding_val₀.continuous_iff.2 ?_
+  refine (continuous_subtypeVal.comp
+    unitaryContinuousMulEquivSpecialUnitaryGroup.symm.continuous).congr fun g ↦ ?_
+  simp
 
 /-- The complex special unitary group of degree two is simply connected. -/
 instance _root_.Matrix.instSimplyConnectedSpaceSpecialUnitaryGroupFinTwoComplex :

@@ -264,6 +264,11 @@ theorem orthogonalComplexMatrix_eq_of_det_eq_one {g : orthogonalGroup (Fin 2) �
 theorem orthogonalPhase_one : orthogonalPhase 1 = 1 := by
   simp [orthogonalPhase_def]
 
+/-- The phase of `-1` is `-1`. -/
+@[simp]
+theorem orthogonalPhase_neg_one : orthogonalPhase (-1) = -1 := by
+  simp [orthogonalPhase_def, Unitary.coe_neg]
+
 /-- The complex conjugate of the phase is `g₀₀ + i g₁₀`. -/
 theorem conj_orthogonalPhase (g : orthogonalGroup (Fin 2) ℝ) :
     starRingEnd ℂ (orthogonalPhase g) =
@@ -347,6 +352,11 @@ theorem orthogonalSign_mul (g h : orthogonalGroup (Fin 2) ℝ) :
 @[simp]
 theorem orthogonalSign_one : orthogonalSign 1 = 1 :=
   orthogonalSign_of_det_eq_one (by simp)
+
+/-- The sign of `-1`, the rotation by `π`, is `1`. -/
+@[simp]
+theorem orthogonalSign_neg_one : orthogonalSign (-1) = 1 :=
+  orthogonalSign_of_det_eq_one (by simp [Unitary.coe_neg, det_neg])
 
 /-- The sign `g ↦ det g = ±1` of `O(2)`, as a homomorphism to `ℤˣ`. -/
 def orthogonalSignHom : orthogonalGroup (Fin 2) ℝ →* ℤˣ where
