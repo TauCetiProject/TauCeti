@@ -19,7 +19,9 @@ Let `q` be a closed semibounded form on a dense subspace of an inner product spa
 Rayleigh quotients `re ⟪A x, x⟫ / ‖x‖ ^ 2` over the nonzero vectors of `dom A ∩ K`. If `K` reduces
 `A`, the two sets have the same lower bounds
 (`TauCeti.SemiboundedForm.lowerBounds_rayleighQuotients_eq`), hence the same infimum. Neither
-statement needs `H` to be complete.
+statement needs `H` to be complete. This is how a spectral gap above the kernel, a lower bound of
+`A` on `dom A ∩ (ker A)ᗮ`, extends to every vector of finite energy orthogonal to the kernel
+(`TauCeti.SemiboundedForm.forall_mem_mul_norm_sq_le_re_form_iff`).
 
 If `H` is a complex Hilbert space, then `A` is self-adjoint, and for `K ≠ 0` the infimum is the
 bottom of the spectrum of the reduced part of `A`. Completeness is used only for these spectral
@@ -49,6 +51,8 @@ Reduction is needed: `dom A ∩ K` can be zero for a line `K` spanned by a vecto
 * `TauCeti.SemiboundedForm.lowerBounds_rayleighQuotients_eq`,
   `TauCeti.SemiboundedForm.isGLB_rayleighQuotients_iff`: on a reducing subspace, the Rayleigh
   quotients of the form and of its operator have the same lower bounds.
+* `TauCeti.SemiboundedForm.forall_mem_mul_norm_sq_le_re_form_iff`: the same for the inequalities
+  `t * ‖u‖ ^ 2 ≤ re (q u u)` on the subspace.
 * `TauCeti.SemiboundedForm.mul_norm_starProjection_sq_add_le_re_form`: lower bounds on a reducing
   subspace and on its orthogonal complement combine to a bound on the whole form domain.
 * `TauCeti.SemiboundedForm.sInf_rayleighQuotients_eq_rayleighBottom`: the two infima agree.
@@ -190,6 +194,17 @@ theorem lowerBounds_rayleighQuotients_eq (hq : q.IsClosed) (hd : Dense (q.domain
   exact ContinuousLinearMap.lowerBounds_formRayleighQuotients_eq (q.inclusion hα)
     (q.inclusion_injective hα) (q.denseRange_inclusion hα hd) one_pos
     (q.norm_sq_le_re_formCLM_add hα) hK
+
+/-- **Form bounds inside a reducing subspace.** Let `K` be a subspace reducing the operator `A` of a
+closed form `q`. Then `t * ‖u‖ ^ 2 ≤ re (q u u)` for every `u` of the form domain in `K` exactly
+when `t * ‖x‖ ^ 2 ≤ re ⟪A x, x⟫` for every `x` of `dom A ∩ K`. -/
+theorem forall_mem_mul_norm_sq_le_re_form_iff (hq : q.IsClosed) (hd : Dense (q.domain : Set H))
+    (hK : (q.operator hd).IsReducing K) {t : ℝ} :
+    (∀ u : q.domain, (u : H) ∈ K → t * ‖(u : H)‖ ^ 2 ≤ re (q.form u u)) ↔
+      ∀ x : (q.operator hd).domain, (x : H) ∈ K →
+        t * ‖(x : H)‖ ^ 2 ≤ re ⟪q.operator hd x, (x : H)⟫_𝕜 := by
+  rw [← mem_lowerBounds_rayleighQuotients_iff, lowerBounds_rayleighQuotients_eq hq hd hK,
+    LinearPMap.mem_lowerBounds_rayleighQuotients_iff]
 
 /-- On a reducing subspace, the Rayleigh quotients of a closed form and of its operator have the
 same greatest lower bound. -/

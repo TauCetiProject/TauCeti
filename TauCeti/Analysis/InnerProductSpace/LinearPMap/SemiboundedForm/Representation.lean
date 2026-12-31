@@ -30,10 +30,8 @@ form: `xₙ → x` and `⟪A xₙ, xₙ⟫_𝕜 → q(x, x)`
 (`TauCeti.SemiboundedForm.exists_seq_tendsto_inner_operator`). The approximation can be kept inside
 a subspace `U` that reduces `A`, such as `U = (ker A)ᗮ`: the orthogonal projection onto `U`
 does not increase the form norm on the domain of `A`
-(`TauCeti.SemiboundedForm.exists_seq_mem_tendsto_inner_operator`). So the form and its operator have
-the same lower bounds on `U` (`TauCeti.SemiboundedForm.forall_mem_mul_norm_sq_le_re_form_iff`); this
-is how a spectral gap above the kernel, stated on the operator domain, extends to every vector of
-finite energy. The Rayleigh quotients on `U` are compared in
+(`TauCeti.SemiboundedForm.exists_seq_mem_tendsto_inner_operator`). The lower bounds and the Rayleigh
+quotients of the form and of its operator on `U` are compared in
 `TauCeti.Analysis.InnerProductSpace.LinearPMap.SemiboundedForm.RayleighQuotients`.
 
 Closedness is needed. The restriction of `q` to a proper form core containing the domain of the
@@ -224,20 +222,6 @@ theorem exists_seq_mem_tendsto_inner_operator (hq : q.IsClosed) (hd : Dense (q.d
   obtain rfl : z = x := Subtype.ext hzx
   exact ⟨y, fun n ↦ U.starProjection_apply_mem _,
     tendsto_inner_operator_of_tendsto_toFormSpace hd hα hz⟩
-
-/-- **Form bounds inside a reducing subspace.** Let `U` be a closed subspace reducing the operator
-`A` of a closed form `q`. Then `c ‖x‖ ^ 2 ≤ re q(x, x)` for every `x` of `U` in the form domain
-exactly when `c ‖y‖ ^ 2 ≤ re ⟪A y, y⟫_𝕜` for every `y` of `U` in the domain of `A`. -/
-theorem forall_mem_mul_norm_sq_le_re_form_iff (hq : q.IsClosed) (hd : Dense (q.domain : Set H))
-    {U : Submodule 𝕜 H} [U.HasOrthogonalProjection] (hU : (q.operator hd).IsReducing U) {c : ℝ} :
-    (∀ x : q.domain, (x : H) ∈ U → c * ‖(x : H)‖ ^ 2 ≤ re (q.form x x)) ↔
-      ∀ y : (q.operator hd).domain, (y : H) ∈ U →
-        c * ‖(y : H)‖ ^ 2 ≤ re ⟪q.operator hd y, (y : H)⟫_𝕜 := by
-  refine ⟨fun h y hy ↦ ?_, fun h x hx ↦ ?_⟩
-  · simpa only [form_eq_inner_operator] using h ⟨y, q.domain_operator_le hd y.property⟩ hy
-  · obtain ⟨y, hyU, hy, hAy⟩ := exists_seq_mem_tendsto_inner_operator hq hd hU x hx
-    exact le_of_tendsto_of_tendsto' ((hy.norm.pow 2).const_mul c)
-      ((RCLike.continuous_re.tendsto _).comp hAy) fun n ↦ h (y n) (hyU n)
 
 section
 
