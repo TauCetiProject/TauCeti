@@ -13,6 +13,7 @@ public import TauCeti.Analysis.PDE.YangMills.SobolevGauge.HomotopyClass
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.Examples
 import TauCeti.AlgebraicTopology.Sphere.Contractible
 import TauCeti.Analysis.InnerProductSpace.Normalize
+import TauCeti.Analysis.PDE.YangMills.SobolevGauge.BallExtension
 import TauCeti.Analysis.PDE.YangMills.SobolevGauge.ExteriorDomain
 import TauCeti.Topology.Algebra.Quaternion.Unitary
 
@@ -24,7 +25,8 @@ import TauCeti.Topology.Algebra.Quaternion.Unitary
 * Regard `ℝ⁴` as the quaternions. The map `x ↦ x / ‖x‖` from the nonzero quaternions to the unit
   quaternions, which are `SU(2)`, is smooth. Its class is that of a homeomorphism `S³ → SU(2)`,
   and is not that of a constant map. So it has no extension of critical regularity from an
-  annulus to the ball, and its derivative is not in `L⁴` outside a ball.
+  annulus to the ball, in `G^{1,4}_loc` or in `G^{2,2}`, and its derivative is not in `L⁴` outside a
+  ball.
 * In dimension one, the sign function on the nonzero real numbers has derivative zero, and its class
   with values in `{1, -1}` is not that of a constant map. So the result on exterior domains needs
   the dimension to be different from one.
@@ -209,6 +211,36 @@ theorem not_memWkpLoc_of_ae_eq_unitQuaternionMatrix (ha : 0 ≤ a) (hab : a < b)
     (by simpa using h) ha hΩ
   exact sphereClass_unitQuaternionMatrix_ne_mk_const ha hab g
     ((sphereClass_congr_ae ha hO).symm.trans hg)
+
+/-- The map `x ↦ x / ‖x‖` lies in `G^{2,2}` of the annulus `a < ‖x‖ < b`, for `0 < a`. -/
+theorem memWkp_normShell_unitQuaternionMatrix (ha : 0 < a) :
+    (ClosedSubgroup.specialUnitary (Fin 2) ℂ).MemWkp 2 2 (normShell ℝ⁴ a b)
+      unitQuaternionMatrix volume :=
+  memWkpLoc_unitQuaternionMatrix.memWkp_of_isCompact_closure isCompact_closure_normShell
+    fun _ hx ↦ mem_puncturedSpace.2 (norm_pos_iff.1 (ha.trans_le (closure_normShell_subset hx).1))
+
+/-- No element of `G^{2,2}` of the ball `‖x‖ < b` is equal to `x ↦ x / ‖x‖` on an annulus
+`a < ‖x‖ < b`, `0 ≤ a`, by the extension criterion
+`ClosedSubgroup.MemWkp.exists_memWkp_ballOpens_iff` in dimension four. -/
+theorem not_exists_memWkp_ballOpens_ae_eq_unitQuaternionMatrix (ha : 0 ≤ a) (hab : a < b) :
+    ¬ ∃ O, (ClosedSubgroup.specialUnitary (Fin 2) ℂ).MemWkp 2 2 (ballOpens ℝ⁴ b) O volume ∧
+      O =ᵐ[volume.restrict (normShell ℝ⁴ a b)] unitQuaternionMatrix := by
+  rintro ⟨O, hO, hOeq⟩
+  -- The map is in `G^{2,2}` only away from the origin, so shrink the annulus.
+  obtain ⟨a', haa', hab'⟩ := exists_between hab
+  have ha' : 0 < a' := ha.trans_lt haa'
+  have hp : ((finrank ℝ ℝ⁴ : ℝ≥0∞) / (2 : ℕ)) = 2 := by
+    rw [finrank_euclideanSpace_fin, eq_comm, ENNReal.eq_div_iff (by simp) (by simp)]
+    norm_num
+  have hiff := MemWkp.exists_memWkp_ballOpens_iff (k := 2) (O := unitQuaternionMatrix)
+    (G := ClosedSubgroup.specialUnitary (Fin 2) ℂ) (μ := (volume : Measure ℝ⁴)) one_le_two
+    (by simp) (by rw [hp]; exact memWkp_normShell_unitQuaternionMatrix (half_pos ha'))
+    (half_pos ha').le (half_lt_self ha') hab'
+  rw [hp] at hiff
+  obtain ⟨g, hg⟩ := hiff.1 ⟨O, hO, ae_restrict_of_ae_restrict_of_subset
+    (normShell_mono haa'.le le_rfl) hOeq⟩
+  exact sphereClass_unitQuaternionMatrix_ne_mk_const (half_pos ha').le
+    ((half_lt_self ha').trans hab') g hg
 
 /-- The derivative of `x ↦ x / ‖x‖` is not in `L⁴` outside a ball. -/
 theorem not_memLp_of_hasWeakFDerivOn_unitQuaternionMatrix (ha : 0 ≤ a) {D}
