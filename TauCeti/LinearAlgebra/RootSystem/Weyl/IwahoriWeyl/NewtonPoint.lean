@@ -79,7 +79,8 @@ fixed by that element.
   for a normal subgroup `I` of `Γ`, the Kottwitz homomorphism with values in `(N ⧸ ℤΦ^∨)_I` is
   equivariant for `Γ`.
 * `RootPairing.Base.baseChange_dualGaloisRepresentation_dominantNewtonPoint`: the dominant Newton
-  point is fixed by Frobenius.
+  point is fixed by Frobenius. If `Γ` acts through the powers of Frobenius, the dominant Newton
+  point is fixed by `Γ` (`RootPairing.Base.dominantNewtonPoint_mem_invariants`).
 
 ## References
 
@@ -545,6 +546,21 @@ theorem Base.baseChange_dualGaloisRepresentation_dominantNewtonPoint [Finite ι]
       b.dominantNewtonPoint_eq_tmul h, LinearMap.baseChange_tmul, dualGaloisRepresentation_apply,
       dualGaloisAction_apply]
   · rw [b.dominantNewtonPoint_of_not_exists hw, map_zero]
+
+/-- **The dominant Newton point is fixed by `Γ`**, if `Γ` acts through the powers of `φ`, and `σ` is
+the action on `N ⋊ W` of `φ`, which preserves the base. -/
+theorem Base.dominantNewtonPoint_mem_invariants {Γ : Type*} [Group Γ] {μ : Γ →* P.Aut} {φ : Γ}
+    [Finite ι] [P.flip.IsReduced] [Module.Free ℤ M] [Module.Finite ℤ M] {b : P.Base}
+    (hφ : ∀ γ, μ γ ∈ Subgroup.zpowers (μ φ)) (hb : μ φ ∈ b.basedAut)
+    (hσ : ∀ f, σ f = P.conjExtendedAffineWeylGroup (μ φ) f) (w : P.extendedAffineWeylGroup) :
+    b.dominantNewtonPoint σ w ∈ ((P.dualGaloisRepresentation μ).baseChange ℚ).invariants := by
+  refine (mem_invariants _ _).mpr fun γ ↦ ?_
+  have h := b.baseChange_dualGaloisRepresentation_dominantNewtonPoint hσ hb w
+  rw [← baseChange_apply, ← baseChangeHom_dualGaloisAction_smul, dualGaloisAction_apply] at h
+  rw [← baseChangeHom_dualGaloisAction_smul, dualGaloisAction_apply]
+  obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp (hφ γ)
+  rw [← hk, map_zpow, map_zpow]
+  exact MulAction.mem_stabilizer_iff.mp (zpow_mem (MulAction.mem_stabilizer_iff.mpr h) k)
 
 end Frobenius
 

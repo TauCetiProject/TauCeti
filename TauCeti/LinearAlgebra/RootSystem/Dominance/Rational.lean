@@ -43,6 +43,8 @@ coefficient ring, so over `ℤ` it is integral dominance and not this relation.
   torsion (`RootPairing.Base.rootLE_iff_ratLE`).
 * `RootPairing.Base.ratLE_iff_exists_nonneg`: for a root pairing over `ℤ`, rational dominance
   through nonnegative rational coefficients and the pairings with the coweights.
+* `RootPairing.Base.rootConeLE_iff_ratLE`: for a root pairing over `ℚ`, cone dominance is rational
+  dominance.
 * `RootPairing.Base.rootConeLE_baseChange_one_tmul_iff`: for a root datum, rational dominance is
   cone dominance after base change to `ℚ`.
 
@@ -204,6 +206,26 @@ theorem ratLE_iff_exists_nonneg {M N : Type*} [AddCommGroup M] [AddCommGroup N]
       Int.cast_sum, Int.cast_natCast, h, add_sub_cancel_left, Finset.mul_sum]
     exact Finset.sum_congr rfl fun i hi ↦ by
       rw [← hd i hi, zsmul_eq_mul, RootPairing.root']; ring
+
+/-- **For a root pairing over `ℚ`, cone dominance is rational dominance**: a nonnegative rational
+combination of simple roots has a positive multiple with natural coefficients. -/
+theorem rootConeLE_iff_ratLE {M N : Type*} [AddCommGroup M] [Module ℚ M] [AddCommGroup N]
+    [Module ℚ N] {P : RootPairing ι ℚ M N} (b : P.Base) {x y : M} :
+    P.rootConeLE b x y ↔ b.RatLE x y := by
+  rw [ratLE_iff]
+  constructor
+  · intro h
+    obtain ⟨c, hc, h⟩ := (P.rootConeLE_iff_exists_nonneg b).mp h
+    obtain ⟨n, d, hn, hd⟩ := b.support.exists_nat_mul_eq_natCast hc
+    refine ⟨n, hn, (mem_posRootCone P b).mpr ⟨d, ?_⟩⟩
+    rw [h, Finset.smul_sum]
+    refine Finset.sum_congr rfl fun i hi ↦ ?_
+    rw [← Nat.cast_smul_eq_nsmul ℚ, smul_smul, hd i hi]
+    simp [Nat.cast_smul_eq_nsmul]
+  · rintro ⟨n, hn, h⟩
+    have h := P.rootConeLE_of_rootLE b ((P.rootLE_zero_left_iff b _).mpr h)
+    rwa [← Nat.cast_smul_eq_nsmul ℚ, rootConeLE_iff_sub_mem_hull, sub_zero,
+      PointedCone.smul_mem_iff _ (Nat.cast_pos.mpr hn), ← rootConeLE_iff_sub_mem_hull] at h
 
 /-- **Rational dominance is cone dominance over `ℚ`**: for a root datum, `x ≤_ℚ y` exactly when
 `1 ⊗ y - 1 ⊗ x` lies in the rational cone spanned by the simple roots of the base change. -/

@@ -336,7 +336,7 @@ theorem isStraight_cocharacterTranslation (hδ : δ ∈ b.basedAut)
       rwa [← coweightEquiv_apply_mem_dominantChamber_flip_iff hδ, LinearEquiv.apply_symm_apply]
     have hyσ : σ (P.cocharacterTranslation (.ofAdd y)) =
         P.cocharacterTranslation (.ofAdd (δ.coweightEquiv.symm y)) :=
-      Subtype.ext (by simp [hσ])
+      (hσ _).trans (P.conjExtendedAffineWeylGroup_cocharacterTranslation δ _)
     have hadd := P.flip.add_mem_dominantChamber b.flip hx hy'
     refine ⟨x + δ.coweightEquiv.symm y, hadd, ?_, ?_⟩
     · rw [MonoidHom.twistedNorm_succ, hn, hyσ, ofAdd_add, map_mul]
