@@ -81,8 +81,7 @@ a field it has unit leading coefficient.
 * `PowerSeries.isRegular_of_isRegular_constantCoeff`: `f` is regular if `constantCoeff f` is.
 * `PowerSeries.isRegular_X_add_C_pow_sub_one`: `(X + C c) ^ n - 1` is regular if `c ^ m = 1` for a
   multiple `m` of `n` which is regular in `R`.
-* `PowerSeries.dvd_of_forall_dvd_map`, `PowerSeries.X_sub_C_dvd_of_forall_X_sub_C_dvd_map`: descent
-  of divisibility by a power series, and by `X - C a`.
+* `PowerSeries.dvd_of_forall_dvd_map`: descent of divisibility by a power series.
 * `PowerSeries.isUnit_coeff_zero_of_eq_coe_mul`: a polynomial factor of a power series with
   constant term `1` has unit constant term.
 * `PowerSeries.isUnit_leadingCoeff_of_eq_coe_mul`: over a field, a polynomial factor of a power
@@ -360,18 +359,6 @@ theorem dvd_of_forall_dvd_map {R ι : Type*} {B : ι → Type*} [Ring R] [∀ i,
   refine ⟨mk b, ext fun k ↦ ?_⟩
   rw [coeff_mul_eq_constantCoeff_mul_add, coeff_mk, ← (key k).1]
   simp [e]
-
-/-- **Descent of a linear factor.** Let `j i : R →+* B i` be ring homomorphisms which send `a` to
-left regular elements and detect divisibility by `a`. If `X - C (j i a)` divides the image of a
-power series `f` in `(B i)⟦X⟧` for every `i`, then `X - C a` divides `f`. -/
-theorem X_sub_C_dvd_of_forall_X_sub_C_dvd_map {R ι : Type*} {B : ι → Type*} [Ring R]
-    [∀ i, Ring (B i)] (j : ∀ i, R →+* B i) {a : R} (ha : ∀ i, IsLeftRegular (j i a))
-    (hdvd : ∀ b, (∀ i, j i a ∣ j i b) → a ∣ b) {f : R⟦X⟧}
-    (h : ∀ i, X - C (j i a) ∣ map (j i) f) : X - C a ∣ f := by
-  refine dvd_of_forall_dvd_map j (fun i x y hxy ↦ ha i ?_) (fun b hb ↦ ?_) fun i ↦ ?_
-  · simpa using hxy
-  · simpa using hdvd b fun i ↦ by simpa using hb i
-  · simpa using h i
 
 end LinearFactor
 

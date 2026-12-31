@@ -40,23 +40,6 @@ public section
 
 open Polynomial
 
-/-- The value of `Φ_d` at the root of `Φ_m` in `R[X]/(Φ_m)` is the class of `Φ_d`. -/
-private theorem eval_root_adjoinRoot_cyclotomic {R : Type*} [CommRing R] (d m : ℕ) :
-    (cyclotomic d (AdjoinRoot (cyclotomic m R))).eval (AdjoinRoot.root _) =
-      AdjoinRoot.mk _ (cyclotomic d R) := by
-  rw [← AdjoinRoot.aeval_eq, aeval_def, eval₂_eq_eval_map, map_cyclotomic]
-
-/-- The value of `Φ_d` at the root of `Φ_m` in `R[X]/(Φ_m)` divides the integer
-`TauCeti.cycloAdjIndex d m`. -/
-private theorem eval_root_adjoinRoot_cyclotomic_dvd {R : Type*} [CommRing R] (d m : ℕ) :
-    (cyclotomic d (AdjoinRoot (cyclotomic m R))).eval (AdjoinRoot.root _) ∣
-      (TauCeti.cycloAdjIndex d m : AdjoinRoot (cyclotomic m R)) := by
-  obtain ⟨a, b, hab⟩ :=
-    Ideal.mem_span_pair.1 (TauCeti.natCast_cycloAdjIndex_mem_span_cyclotomic (R := R) d m)
-  refine ⟨AdjoinRoot.mk _ a, ?_⟩
-  rw [eval_root_adjoinRoot_cyclotomic, ← map_natCast (AdjoinRoot.mk (cyclotomic m R)), ← hab,
-    map_add, map_mul, map_mul, AdjoinRoot.mk_self, mul_zero, add_zero, mul_comm]
-
 /-- **Divisibility by `Φ_d(q)` is local.** Let `R` be torsion-free as a `ℤ`-module. A power series
 over `R[X]/(Φ_m)` in the variable `q - ζ_m`, which vanishes at `q = ζ_m` if `d = m`, is divisible
 by `Φ_d(q) = Φ_d(ζ_m + (q - ζ_m))` as soon as its image over the `p`-adic completion of `R` is, for
@@ -107,8 +90,9 @@ theorem AdjoinRoot.taylor_root_cyclotomic_dvd_of_forall_adicCompletion
     refine AdjoinRoot.dvd_of_forall_adicCompletion (cyclotomic.monic m R)
       (fun _ ↦ (map_cyclotomic m _).symm) (TauCeti.cycloAdjIndex_eq_zero_iff.not.2 hdm) ?_
       fun p ↦ hj p ▸ h p
-    rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, coeff_coe, taylor_coeff_zero]
-    exact eval_root_adjoinRoot_cyclotomic_dvd d m
+    rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, coeff_coe, taylor_coeff_zero,
+      eval_root_adjoinRoot_cyclotomic]
+    exact TauCeti.mk_cyclotomic_dvd_natCast_cycloAdjIndex d m
 
 private theorem coe_taylor_cyclotomic_one {B : Type*} [CommRing B] (r : B) :
     ((cyclotomic 1 B).taylor r : PowerSeries B) = PowerSeries.X + PowerSeries.C r - 1 := by
