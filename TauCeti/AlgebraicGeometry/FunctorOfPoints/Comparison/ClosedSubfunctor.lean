@@ -8,8 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.OpenSubfunctor
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Sheaf
-import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Fpqc
-import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Zariski.FlatEpi
+import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Sheaf
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
@@ -84,34 +83,6 @@ theorem le_of_inf_openPoints_le {G G' : Subfunctor ((pointsFunctor R).obj X)}
   obtain ⟨i, hi⟩ := (Subfunctor.mem_sieveOfSection_iSup_iff _ _).1 hg
   exact h i _ ⟨G.map g.op hy, hi⟩
 
-/-- A closed subfunctor of the points functor of a scheme is a Zariski sheaf. -/
-theorem _root_.TauCeti.FunctorOfPoints.IsClosedSubfunctor.isSheaf_zariskiTopology
-    {G : Subfunctor ((pointsFunctor R).obj X)} (hG : IsClosedSubfunctor G) :
-    Presieve.IsSheaf (zariskiTopology R) G.toFunctor :=
-  hG.isSheaf_of_le (zariskiTopology_le_fpqcTopology R)
-    ((isSheaf_iff_isSheaf_of_type _ _).1 X.isSheaf_pointsFunctor_obj_zariskiTopology)
-
-/-! ### Points of affine opens -/
-
-/-- For a morphism `g : Spec B ⟶ X`, regard `B` as an `R`-algebra through `Spec B ⟶ X ⟶ Spec R` and
-`g` as a point of `X`. A point `Spec A ⟶ Spec B ⟶ X` given by a ring map `ψ : B ⟶ A` is the
-restriction of this point along `ψ`, which is a map of `R`-algebras. -/
-private theorem exists_point_of_hom {B : CommRingCat.{u}} (g : Spec B ⟶ X.left) :
-    ∃ (_ : Algebra R B) (x : ((pointsFunctor R).obj X).obj (op (op (CommAlgCat.of R B)))),
-      pointHom x = g ∧ ∀ ⦃A : CommAlgCat.{u} R⦄ (y : ((pointsFunctor R).obj X).obj (op (op A)))
-        (ψ : B ⟶ .of A), Spec.map ψ ≫ g = pointHom y →
-          ∃ φ : CommAlgCat.of R B ⟶ A, φ.hom.toRingHom = ψ.hom ∧
-            ((pointsFunctor R).obj X).map φ.op.op x = y := by
-  let : Algebra R B := (Spec.preimage (g ≫ X.hom)).hom.toAlgebra
-  have halg : Spec.map (CommRingCat.ofHom (algebraMap R B)) = g ≫ X.hom := Spec.map_preimage _
-  refine ⟨this, Over.homMk g halg.symm, rfl, fun A y ψ hψ ↦ ?_⟩
-  have hR : CommRingCat.ofHom (algebraMap R B) ≫ ψ =
-      CommRingCat.ofHom (algebraMap R A) := Spec.map_injective <| by
-    rw [Spec.map_comp, halg, reassoc_of% hψ]
-    exact Over.w y
-  exact ⟨ofHom { ψ.hom with commutes' := fun r ↦ congr($(hR).hom r) }, rfl,
-    Over.OverMorphism.ext hψ⟩
-
 /-- **A quasi-compact scheme is not a union of proper subsheaves of points.** If the points functor
 of a quasi-compact scheme `X` over `Spec R` is the union of a family of Zariski subsheaves, for
 instance of closed subfunctors, then it is equal to one of them. -/
@@ -126,8 +97,8 @@ theorem exists_eq_top_of_iSup_eq_top [CompactSpace X.left] {ι : Sort*}
   -- and lies in some `G i`.
   let B (U : s) : CommRingCat := Γ(X.left, U)
   let c : (∐ fun U ↦ Spec (B U)) ⟶ X.left := Limits.Sigma.desc fun U ↦ U.val.property.fromSpec
-  obtain ⟨_, x, -, hx⟩ := exists_point_of_hom (inv (sigmaSpec B) ≫ c)
-  have hxG : x ∈ (⨆ i, G i).obj _ := h ▸ Set.mem_univ x
+  let g := inv (sigmaSpec B) ≫ c
+  have hxG : pointOfHom g ∈ (⨆ i, G i).obj _ := h ▸ Set.mem_univ _
   rw [Subfunctor.iSup_obj, Set.mem_iUnion] at hxG
   obtain ⟨i, hi⟩ := hxG
   -- Every point landing in a member of the cover is a restriction of this point.
@@ -135,7 +106,8 @@ theorem exists_eq_top_of_iSup_eq_top [CompactSpace X.left] {ι : Sort*}
     (by rw [iSup_subtype', eq_comm] at hU; exact hU) ?_⟩
   rintro U ⟨⟨A⟩⟩ y ⟨-, hy⟩
   obtain ⟨ψ, hψ⟩ := U.val.property.exists_SpecMap_comp_fromSpec_eq _ ((mem_openPoints_iff _ y).1 hy)
-  obtain ⟨φ, -, rfl⟩ := hx y (CommRingCat.ofHom (Pi.evalRingHom _ U) ≫ ψ) <| by
+  obtain ⟨φ, -, rfl⟩ := exists_map_pointOfHom_eq g y
+    (CommRingCat.ofHom (Pi.evalRingHom _ U) ≫ ψ) <| by
     rw [Spec.map_comp, Category.assoc, ← ι_sigmaSpec B U, Category.assoc,
       IsIso.hom_inv_id_assoc, Limits.Sigma.ι_comp_desc, hψ]
   exact (G i).map φ.op.op hi
@@ -166,11 +138,10 @@ private def CutsOutOn (G : Subfunctor ((pointsFunctor R).obj X)) {U : X.left.Ope
 
 private theorem exists_cutsOutOn (hG : IsClosedSubfunctor G) {U : X.left.Opens}
     (hU : IsAffineOpen U) : ∃ I, CutsOutOn G hU I := by
-  obtain ⟨_, x, -, hx⟩ := exists_point_of_hom hU.fromSpec
-  obtain ⟨I, hI⟩ := (isClosedSubfunctor_iff G).1 hG _ x
+  obtain ⟨I, hI⟩ := (isClosedSubfunctor_iff G).1 hG _ (pointOfHom hU.fromSpec)
   refine ⟨I, fun A y ψ hψ ↦ ?_⟩
-  obtain ⟨φ, hφ, rfl⟩ := hx y ψ hψ
-  rw [← hφ]
+  obtain ⟨φ, hφ, rfl⟩ := exists_map_pointOfHom_eq _ y ψ hψ
+  simp only [← hφ]
   exact hI A φ
 
 /-- Two ideals cutting out the same subfunctor on an affine open agree. -/
@@ -178,7 +149,11 @@ private theorem CutsOutOn.le {U : X.left.Opens} {hU : IsAffineOpen U} {I J : Ide
     (hI : CutsOutOn G hU I) (hJ : CutsOutOn G hU J) : I ≤ J := by
   -- Test on the point `Spec (Γ(X, U) ⧸ J) ⟶ X`.
   let π : Γ(X.left, U) ⟶ .of (Γ(X.left, U) ⧸ J) := CommRingCat.ofHom (Ideal.Quotient.mk J)
-  obtain ⟨_, y, hy, -⟩ := exists_point_of_hom (Spec.map π ≫ hU.fromSpec)
+  let g := Spec.map π ≫ hU.fromSpec
+  let _ := homAlgebra g
+  let y : ((pointsFunctor R).obj X).obj (op (op (CommAlgCat.of R (Γ(X.left, U) ⧸ J)))) :=
+    pointOfHom g
+  have hy : pointHom y = g := pointHom_pointOfHom g
   intro a ha
   exact Ideal.Quotient.eq_zero_iff_mem.1 <| (hI y π hy.symm).1
     ((hJ y π hy.symm).2 fun b hb ↦ Ideal.Quotient.eq_zero_iff_mem.2 hb) a ha
@@ -246,7 +221,9 @@ private theorem le_of_cutsOutOn {G' : Subfunctor ((pointsFunctor R).obj X)}
     (hG' : IsClosedSubfunctor G') (I : ∀ U : X.left.affineOpens, Ideal Γ(X.left, U))
     (h : ∀ U : X.left.affineOpens, CutsOutOn G U.property (I U))
     (h' : ∀ U : X.left.affineOpens, CutsOutOn G' U.property (I U)) : G ≤ G' := by
-  refine le_of_inf_openPoints_le hG'.isSheaf_zariskiTopology (iSup_affineOpens_eq_top _) ?_
+  refine le_of_inf_openPoints_le (hG'.isSheaf
+    ((isSheaf_iff_isSheaf_of_type _ _).1 X.isSheaf_pointsFunctor_obj_zariskiTopology))
+    (iSup_affineOpens_eq_top _) ?_
   rintro U ⟨⟨A⟩⟩ y ⟨hy, hyU⟩
   obtain ⟨ψ, hψ⟩ := U.property.exists_SpecMap_comp_fromSpec_eq _ ((mem_openPoints_iff _ y).1 hyU)
   exact (h' U y ψ hψ).2 ((h U y ψ hψ).1 hy)
@@ -274,6 +251,13 @@ theorem _root_.TauCeti.FunctorOfPoints.IsClosedSubfunctor.closedSubschemeIso_hom
   have := (isClosedImmersion_pointsFunctor_map hG.closedSubschemeι).mono
   Subfunctor.isoOfRangeEq_hom_ι _ _
 
+@[reassoc (attr := simp)]
+theorem _root_.TauCeti.FunctorOfPoints.IsClosedSubfunctor.closedSubschemeIso_inv_map_ι
+    (hG : IsClosedSubfunctor G) :
+    hG.closedSubschemeIso.inv ≫ (pointsFunctor R).map hG.closedSubschemeι = G.ι :=
+  have := (isClosedImmersion_pointsFunctor_map hG.closedSubschemeι).mono
+  Subfunctor.isoOfRangeEq_inv_comp _ _
+
 /-- **The universal property of the closed subscheme of a closed subfunctor.** A morphism `f` to `X`
 whose points lie in the closed subfunctor `G` factors through the closed subscheme cut out by
 `G`. -/
@@ -287,10 +271,7 @@ theorem _root_.TauCeti.FunctorOfPoints.IsClosedSubfunctor.closedSubschemeLift_ι
     (hG : IsClosedSubfunctor G) (f : Y ⟶ X)
     (hf : Subfunctor.range ((pointsFunctor R).map f) ≤ G) :
     hG.closedSubschemeLift f hf ≫ hG.closedSubschemeι = f :=
-  (pointsFunctor R).map_injective <| by
-    rw [Functor.map_comp, IsClosedSubfunctor.closedSubschemeLift,
-      Functor.FullyFaithful.map_preimage, ← hG.closedSubschemeIso_hom_ι, Category.assoc,
-      Iso.inv_hom_id_assoc, Subfunctor.lift_ι]
+  (pointsFunctor R).map_injective <| by simp [IsClosedSubfunctor.closedSubschemeLift]
 
 /-- **Closed immersions pull back to closed subschemes.** The pullback of a closed immersion of
 presheaves `p : G ⟶ F` along a morphism to `F` from the points functor of `X` is the points functor
@@ -308,8 +289,7 @@ theorem _root_.TauCeti.FunctorOfPoints.IsClosedImmersion.exists_isPullback_point
     hS.closedSubschemeIso.hom ≫ (Subfunctor.range p).fromPreimage x ≫ e.inv, inferInstance,
     NatTrans.isPullback_of_preimage_range _ _ _ _ ?_
       (range_pointsFunctor_map_closedSubschemeι hS).symm⟩
-  rw [Category.assoc, Category.assoc, e.inv_comp_eq.2 (Subfunctor.isoOfRangeEq_hom_ι p rfl).symm,
-    Subfunctor.fromPreimage_ι, hS.closedSubschemeIso_hom_ι_assoc]
+  simp [e, Subfunctor.fromPreimage_ι]
 
 end ClosedSubscheme
 
@@ -323,10 +303,7 @@ theorem isClosedImmersion_iff_isClosedImmersion_pointsFunctor_map (f : Y ⟶ X) 
   let hG := h.isClosedSubfunctor_range
   let e := (fullyFaithfulPointsFunctor R).preimageIso
     (asIso (Subfunctor.toRange ((pointsFunctor R).map f)) ≪≫ hG.closedSubschemeIso.symm)
-  have he : e.hom ≫ hG.closedSubschemeι = f := (pointsFunctor R).map_injective <| by
-    rw [Functor.map_comp, Functor.FullyFaithful.preimageIso_hom,
-      Functor.FullyFaithful.map_preimage, Iso.trans_hom, Iso.symm_hom, asIso_hom, Category.assoc,
-      ← hG.closedSubschemeIso_hom_ι, Iso.inv_hom_id_assoc, Subfunctor.toRange_ι]
+  have he : e.hom ≫ hG.closedSubschemeι = f := (pointsFunctor R).map_injective <| by simp [e]
   rw [← he, Over.comp_left]
   infer_instance
 

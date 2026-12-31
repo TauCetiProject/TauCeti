@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.IndScheme.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Subfunctor
 import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.ClosedSubfunctor
+import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Sheaf
+import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Sheaf
 
 /-!
 # Closed immersions into ind-schemes
@@ -92,7 +94,8 @@ theorem exists_map_comp_eq (h : F.IsIndSchemeOf P) {X : Over (Spec (CommRingCat.
   -- The preimages in `X` of the terms of the presentation are closed and exhaust `X`.
   let G (i : I) : Subfunctor ((pointsFunctor R).obj X) := (Subfunctor.range (α.app i)).preimage p
   obtain ⟨i, hi⟩ := exists_eq_top_of_iSup_eq_top (G := G)
-    (fun i ↦ ((hcl i).isClosedSubfunctor_range.preimage p).isSheaf_zariskiTopology) (by
+    (fun i ↦ ((hcl i).isClosedSubfunctor_range.preimage p).isSheaf
+      ((isSheaf_iff_isSheaf_of_type _ _).1 X.isSheaf_pointsFunctor_obj_zariskiTopology)) (by
       refine top_le_iff.1 fun A x _ ↦ ?_
       obtain ⟨i, y, hy⟩ := Types.jointly_surjective_of_isColimit
         (isColimitOfPreserves ((evaluation _ _).obj A) hα) (p.app A x)
@@ -102,11 +105,9 @@ theorem exists_map_comp_eq (h : F.IsIndSchemeOf P) {X : Over (Spec (CommRingCat.
   have hr : Subfunctor.range p ≤ Subfunctor.range (α.app i) := by
     rintro A _ ⟨x, rfl⟩
     exact (hi ▸ Set.mem_univ x : x ∈ (G i).obj A)
-  let e := Subfunctor.isoOfRangeEq (α.app i) rfl
-  refine ⟨Y.obj i, (fullyFaithfulPointsFunctor R).preimage
-    (Subfunctor.lift p hr ≫ e.inv), α.app i, hP i, hcl i, ?_⟩
-  rw [Functor.FullyFaithful.map_preimage, Category.assoc,
-    e.inv_comp_eq.2 (Subfunctor.isoOfRangeEq_hom_ι (α.app i) rfl).symm, Subfunctor.lift_ι]
+  exact ⟨Y.obj i, (fullyFaithfulPointsFunctor R).preimage
+    (Subfunctor.lift p hr ≫ (Subfunctor.isoOfRangeEq (α.app i) rfl).inv), α.app i, hP i, hcl i,
+    by simp⟩
 
 /-- **Proper schemes in ind-schemes are closed.** Let `F` be an ind-scheme over `R` presented by
 separated schemes, and `X` a proper scheme over `R`. Every monomorphism from the points functor of

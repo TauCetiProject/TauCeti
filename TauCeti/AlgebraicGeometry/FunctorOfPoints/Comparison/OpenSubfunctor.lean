@@ -36,6 +36,9 @@ A point `x ∈ X(A)` lies in `G` iff its restrictions to all residue fields of `
 
 * `TauCeti.CommAlgCat.mem_range_pointsFunctor_map_iff`: a point of `X` comes from a point of `Y`
   along `f : Y ⟶ X` iff its scheme map factors through `f`.
+* `TauCeti.CommAlgCat.pointOfHom`: a morphism of schemes `g : Spec B ⟶ X` as a point of `X`, for the
+  `R`-algebra structure on `B` given by `g`; by `TauCeti.CommAlgCat.exists_map_pointOfHom_eq` the
+  points of `X` whose scheme map factors through `g` are its restrictions.
 * `TauCeti.CommAlgCat.openPoints`: the subfunctor of points landing in an open `U`, an open
   subfunctor by `TauCeti.CommAlgCat.isOpenSubfunctor_openPoints`.
 * `TauCeti.FunctorOfPoints.IsOpenSubfunctor.opens`: the open of `X` cut out by an open subfunctor,
@@ -101,30 +104,68 @@ theorem mem_range_pointsFunctor_map_iff {Y : Over (Spec (CommRingCat.of R))} (f 
   have h : g ≫ Y.hom = pointHom x ≫ X.hom := by rw [← Over.w f, reassoc_of% hg]
   exact ⟨Over.homMk g (h.trans (Over.w x)), Over.OverMorphism.ext hg⟩
 
+/-! ### Points given by morphisms of schemes -/
+
+/-- The `R`-algebra structure on a ring `B` given by a morphism `g : Spec B ⟶ X`, through
+`Spec B ⟶ X ⟶ Spec R`. -/
+noncomputable abbrev homAlgebra {B : CommRingCat.{u}} (g : Spec B ⟶ X.left) : Algebra R B :=
+  (Spec.preimage (g ≫ X.hom)).hom.toAlgebra
+
+/-- The source ring `B` of a morphism `g : Spec B ⟶ X`, as an `R`-algebra. -/
+noncomputable abbrev homAlg {B : CommRingCat.{u}} (g : Spec B ⟶ X.left) : CommAlgCat.{u} R :=
+  letI := homAlgebra g
+  CommAlgCat.of R B
+
+/-- A morphism of schemes `g : Spec B ⟶ X` as a point of `X`, where `B` is an `R`-algebra through
+`Spec B ⟶ X ⟶ Spec R`. -/
+noncomputable def pointOfHom {B : CommRingCat.{u}} (g : Spec B ⟶ X.left) :
+    ((pointsFunctor R).obj X).obj (op (op (homAlg g))) :=
+  Over.homMk g (Spec.map_preimage _).symm
+
+@[simp]
+theorem pointHom_pointOfHom {B : CommRingCat.{u}} (g : Spec B ⟶ X.left) :
+    pointHom (pointOfHom g) = g :=
+  (rfl)
+
+/-- A point `Spec A ⟶ Spec B ⟶ X` given by a ring map `ψ : B ⟶ A` is the restriction along `ψ` of
+the point `g : Spec B ⟶ X`, and `ψ` is a map of `R`-algebras. -/
+theorem exists_map_pointOfHom_eq {B : CommRingCat.{u}} (g : Spec B ⟶ X.left)
+    {A : CommAlgCat.{u} R} (y : ((pointsFunctor R).obj X).obj (op (op A))) (ψ : B ⟶ .of A)
+    (hψ : Spec.map ψ ≫ g = pointHom y) :
+    ∃ φ : homAlg g ⟶ A, (∀ b : B, φ.hom b = ψ.hom b) ∧
+      ((pointsFunctor R).obj X).map φ.op.op (pointOfHom g) = y := by
+  let _ := homAlgebra g
+  have halg : Spec.map (CommRingCat.ofHom (algebraMap R B)) = g ≫ X.hom := Spec.map_preimage _
+  have hR : CommRingCat.ofHom (algebraMap R B) ≫ ψ =
+      CommRingCat.ofHom (algebraMap R A) := Spec.map_injective <| by
+    rw [Spec.map_comp, halg, reassoc_of% hψ]
+    exact Over.w y
+  exact ⟨ofHom { ψ.hom with commutes' := fun r ↦ congr($(hR).hom r) }, fun _ ↦ rfl,
+    Over.OverMorphism.ext hψ⟩
+
 /-! ### Residue-field points -/
 
 variable (X) in
 /-- The `R`-algebra structure on the residue field `κ(x)` of a point `x` of an LRS-scheme `X` over
 `Spec R`, through the structure morphism `Spec κ(x) ⟶ X ⟶ Spec R`. -/
 noncomputable abbrev residueFieldAlgebra (x : X.left) : Algebra R (X.left.residueField x) :=
-  (Spec.preimage (X.left.fromSpecResidueField x ≫ X.hom)).hom.toAlgebra
+  homAlgebra (X.left.fromSpecResidueField x)
 
 variable (X) in
 /-- The residue field `κ(x)` of a point `x` of `X`, as an `R`-algebra. -/
 noncomputable abbrev residueFieldAlg (x : X.left) : CommAlgCat.{u} R :=
-  letI := residueFieldAlgebra X x
-  CommAlgCat.of R (X.left.residueField x)
+  homAlg (X.left.fromSpecResidueField x)
 
 variable (X) in
 /-- The canonical point `Spec κ(x) ⟶ X` over `Spec R` of a point `x` of `X`. -/
 noncomputable def residuePoint (x : X.left) :
     ((pointsFunctor R).obj X).obj (op (op (residueFieldAlg X x))) :=
-  Over.homMk (X.left.fromSpecResidueField x) (Spec.map_preimage _).symm
+  pointOfHom (X.left.fromSpecResidueField x)
 
 @[simp]
 theorem pointHom_residuePoint (x : X.left) :
     pointHom (residuePoint X x) = X.left.fromSpecResidueField x :=
-  (rfl)
+  pointHom_pointOfHom _
 
 /-- The underlying point of `X` of a point `Spec K ⟶ X` with values in a field `K`. -/
 noncomputable abbrev fieldPointImage {K : Type u} [Field K] [Algebra R K]
@@ -138,26 +179,10 @@ theorem exists_map_residuePoint_eq {K : Type u} [Field K] [Algebra R K]
     (y : ((pointsFunctor R).obj X).obj (op (op (CommAlgCat.of R K)))) :
     ∃ φ : residueFieldAlg X (fieldPointImage y) ⟶ CommAlgCat.of R K,
       ((pointsFunctor R).obj X).map φ.op.op (residuePoint X _) = y := by
-  let ι := X.left.descResidueField (Scheme.stalkClosedPointTo (pointHom y))
-  have hι : Spec.map ι ≫ X.left.fromSpecResidueField (fieldPointImage y) = pointHom y :=
-    Scheme.descResidueField_stalkClosedPointTo_fromSpecResidueField K X.left (pointHom y)
-  let m : (algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R K)) ⟶
-      (algSpec (CommRingCat.of R)).obj (op (residueFieldAlg X (fieldPointImage y))) :=
-    Over.homMk (Spec.map ι) (by
-      -- The structure morphism of `Spec κ(x)` is `Spec` of the algebra map of
-      -- `residueFieldAlgebra`, which `algSpec_obj_hom` states only up to unfolding that instance.
-      change Spec.map ι ≫ Spec.map (Spec.preimage _) = _
-      rw [Spec.map_preimage, reassoc_of% hι]
-      exact Over.w y)
-  refine ⟨((algSpec.fullyFaithful (R := CommRingCat.of R)).preimage m).unop, ?_⟩
-  -- Unfold the restricted residue-field point to a composite in `Over (Spec R)`;
-  -- `pointsFunctor_obj_map_apply` does not rewrite, the points functor's values being hom types
-  -- only up to unfolding.
-  change (algSpec (CommRingCat.of R)).map
-    ((algSpec.fullyFaithful (R := CommRingCat.of R)).preimage m) ≫ residuePoint X _ = y
-  rw [Functor.FullyFaithful.map_preimage]
-  ext1
-  exact hι
+  obtain ⟨φ, -, hφ⟩ := exists_map_pointOfHom_eq _ y
+    (X.left.descResidueField (Scheme.stalkClosedPointTo (pointHom y)))
+    (Scheme.descResidueField_stalkClosedPointTo_fromSpecResidueField K X.left (pointHom y))
+  exact ⟨φ, by rw [residuePoint, hφ]⟩
 
 /-- **Membership of field-valued points depends only on their image.** For an open subfunctor `G`
 of the points functor of `X`, a point `y : Spec K ⟶ X` with values in a field lies in `G` iff the
@@ -287,10 +312,9 @@ theorem isOpen_residuePointSet {G : Subfunctor ((pointsFunctor R).obj X)}
   let 𝒰 := X.left.affineOpenCover
   let i := 𝒰.idx x
   let f := 𝒰.f i
-  let _ : Algebra R (𝒰.X i) := (Spec.preimage (f ≫ X.hom)).hom.toAlgebra
   -- The chart as a point of `X` with values in the `R`-algebra `B = 𝒰.X i`.
-  let w : ((pointsFunctor R).obj X).obj (op (op (CommAlgCat.of R (𝒰.X i)))) :=
-    Over.homMk f (Spec.map_preimage _).symm
+  let _ := homAlgebra f
+  let w : ((pointsFunctor R).obj X).obj (op (op (CommAlgCat.of R (𝒰.X i)))) := pointOfHom f
   obtain ⟨I, hI⟩ := (isOpenSubfunctor_iff G).1 hG _ w
   have hpre : pointHom w ⁻¹' residuePointSet G =
       ((PrimeSpectrum.zeroLocus (I : Set (𝒰.X i)))ᶜ : Set (PrimeSpectrum (𝒰.X i))) := by

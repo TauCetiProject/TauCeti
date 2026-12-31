@@ -311,8 +311,6 @@ theorem IsClosedImmersion.exists_iso_comp_uliftFunctor
     ext A x
     exact ⟨fun ⟨y, hy⟩ ↦ hy ▸ y.down.property, fun hx ↦ ⟨⟨⟨x.down, hx⟩⟩, rfl⟩⟩
   refine ⟨S, hS, Subfunctor.isoOfRangeEq p rfl ≪≫ (Subfunctor.isoOfRangeEq _ hr).symm, ?_⟩
-  rw [Iso.trans_hom, Iso.symm_hom, Category.assoc,
-    (Iso.inv_comp_eq _).2 (Subfunctor.isoOfRangeEq_hom_ι _ hr).symm,
-    Subfunctor.isoOfRangeEq_hom_ι]
+  simp
 
 end TauCeti.FunctorOfPoints

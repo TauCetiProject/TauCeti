@@ -31,9 +31,11 @@ no such `ε`.
 ## Main results
 
 * `TauCeti.SpecialLinear.mono_loopGrassmannianMap_conjugationMap_iff`: the criterion.
-* `TauCeti.SpecialLinear.isClosedImmersion_comp_loopGrassmannianMap_conjugationMap`: if `n` is
+* `TauCeti.SpecialLinear.isClosedImmersion_comp_loopGrassmannianMap_conjugationMap`,
+  `TauCeti.SpecialLinear.isClosedSubfunctor_image_loopGrassmannianMap_conjugationMap`: if `n` is
   invertible, the composite of a monomorphism `X ⟶ Gr_{SLₙ}` from a proper scheme with this map is a
-  closed immersion.
+  closed immersion, and the image of a subfunctor of `Gr_{SLₙ}` represented by a proper scheme is
+  closed.
 
 ## References
 
@@ -86,28 +88,58 @@ theorem mono_loopGrassmannianMap_conjugationMap_iff [NeZero n] {k : Type u} [Com
   exact Ideal.span_singleton_eq_top.1
     (Ideal.Quotient.subsingleton_iff.1 (subsingleton_of_zero_eq_one h1.symm))
 
+/-- If `n` is invertible in the commutative ring `k`, the map `Gr_{SLₙ} ⟶ Gr_{PGLₙ}` is a
+monomorphism. This includes `n = 0`, where `k` is the zero ring. -/
+theorem mono_loopGrassmannianMap_conjugationMap {k : Type u} [CommRing k] (hn : IsUnit (n : k)) :
+    Mono (conjugationMap n k).loopGrassmannianMap := by
+  obtain rfl | h := eq_or_ne n 0
+  · have : Subsingleton k := subsingleton_of_zero_eq_one (by simpa using hn)
+    have := Module.subsingleton k (coordinateHopfAlgebra k 0)
+    have h := Function.surjective_to_subsingleton (conjugationMap 0 k).hom
+    exact (conjugationMap 0 k).mono_loopGrassmannianMap_of_formallyUnramified
+      (.of_surjective _ h) (.of_surjective h)
+  · have : NeZero n := ⟨h⟩
+    exact (mono_loopGrassmannianMap_conjugationMap_iff n).2 hn
+
+/-- The embedding of `PGLₙ` into a general linear group induces a monomorphism of loop
+Grassmannians. -/
+private theorem mono_loopGrassmannianMap_mkQuotient (k : Type u) [CommRing k] :
+    Mono (CommHopfAlgCat.mkQuotient _
+      (ProjectiveGeneralLinear.definingHopfIdeal n k)).loopGrassmannianMap :=
+  CommHopfAlgCat.Hom.mono_loopGrassmannianMap_of_formallyUnramified _
+    (.of_surjective _ (CommHopfAlgCat.mkQuotient_surjective _ _))
+    (.of_surjective (CommHopfAlgCat.mkQuotient_surjective _ _))
+
+section Comparison
+
+variable {k : Type u} [CommRing k] (hn : IsUnit (n : k)) {X : Over (Spec (CommRingCat.of k))}
+  [IsProper X.hom]
+include hn
+
 /-- **Closed comparison for `Gr_{SLₙ} ⟶ Gr_{PGLₙ}`.** Let `n` be invertible in the commutative ring
 `k`, and let `X` be a proper scheme over `k` with a monomorphism to `Gr_{SLₙ}`. The composite
 `X ⟶ Gr_{SLₙ} ⟶ Gr_{PGLₙ}` is a closed immersion. -/
-theorem isClosedImmersion_comp_loopGrassmannianMap_conjugationMap {k : Type u} [CommRing k]
-    (hn : IsUnit (n : k)) {X : Over (Spec (CommRingCat.of k))} [IsProper X.hom]
+theorem isClosedImmersion_comp_loopGrassmannianMap_conjugationMap
     (p : (CommAlgCat.pointsFunctor k).obj X ⋙ uliftFunctor.{u + 1} ⟶
       (loopGrassmannian k (coordinateHopfAlgebra k n)).obj) [Mono p] :
-    FunctorOfPoints.IsClosedImmersion (p ≫ (conjugationMap n k).loopGrassmannianMap.hom) := by
-  have : Mono (conjugationMap n k).loopGrassmannianMap := by
-    obtain rfl | h := eq_or_ne n 0
-    · -- Here `0` is invertible in `k`, so all `k`-algebras are zero.
-      have : Subsingleton k :=
-        subsingleton_of_zero_eq_one (by simpa using hn)
-      have := Module.subsingleton k (coordinateHopfAlgebra k 0)
-      have h := Function.surjective_to_subsingleton (conjugationMap 0 k).hom
-      exact (conjugationMap 0 k).mono_loopGrassmannianMap_of_formallyUnramified
-        (.of_surjective _ h) (.of_surjective h)
-    · have : NeZero n := ⟨h⟩
-      exact (mono_loopGrassmannianMap_conjugationMap_iff n).2 hn
-  have : Mono (conjugationMap n k).loopGrassmannianMap.hom :=
-    (sheafToPresheaf _ _).map_mono (conjugationMap n k).loopGrassmannianMap
-  exact isClosedImmersion_loopGrassmannian_of_mono_of_surjective
-    (CommHopfAlgCat.mkQuotient_surjective _ (ProjectiveGeneralLinear.definingHopfIdeal n k)) _
+    FunctorOfPoints.IsClosedImmersion (p ≫ (conjugationMap n k).loopGrassmannianMap.hom) :=
+  have := mono_loopGrassmannianMap_conjugationMap n hn
+  have := mono_loopGrassmannianMap_mkQuotient n k
+  (conjugationMap n k).isClosedImmersion_comp_loopGrassmannianMap_of_mono
+    (CommHopfAlgCat.mkQuotient _ (ProjectiveGeneralLinear.definingHopfIdeal n k)) p
+
+/-- Let `n` be invertible in the commutative ring `k`, and let `Z` be a subfunctor of `Gr_{SLₙ}`
+represented by a proper scheme. Its image in `Gr_{PGLₙ}` is a closed subfunctor. -/
+theorem isClosedSubfunctor_image_loopGrassmannianMap_conjugationMap
+    {Z : Subfunctor (loopGrassmannian k (coordinateHopfAlgebra k n)).obj}
+    (e : (CommAlgCat.pointsFunctor k).obj X ⋙ uliftFunctor.{u + 1} ≅ Z.toFunctor) :
+    FunctorOfPoints.IsClosedSubfunctor
+      (Z.image (conjugationMap n k).loopGrassmannianMap.hom) :=
+  have := mono_loopGrassmannianMap_conjugationMap n hn
+  have := mono_loopGrassmannianMap_mkQuotient n k
+  (conjugationMap n k).isClosedSubfunctor_image_loopGrassmannianMap_of_mono
+    (CommHopfAlgCat.mkQuotient _ (ProjectiveGeneralLinear.definingHopfIdeal n k)) e
+
+end Comparison
 
 end TauCeti.SpecialLinear

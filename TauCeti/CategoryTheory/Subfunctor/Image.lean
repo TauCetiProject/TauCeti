@@ -72,6 +72,13 @@ theorem isoOfRangeEq_hom_ι (p : F' ⟶ F) [Mono p] {G : Subfunctor F} (h : rang
     (isoOfRangeEq p h).hom ≫ G.ι = p := by
   simp [isoOfRangeEq, homOfLe_ι, toRange_ι]
 
+/-- The inverse of `isoOfRangeEq` followed by the monomorphism is the inclusion of the
+subfunctor. -/
+@[reassoc (attr := simp)]
+theorem isoOfRangeEq_inv_comp (p : F' ⟶ F) [Mono p] {G : Subfunctor F} (h : range p = G) :
+    (isoOfRangeEq p h).inv ≫ p = G.ι := by
+  rw [Iso.inv_comp_eq, isoOfRangeEq_hom_ι]
+
 /-- The image of the preimage of `G` along `p` is the part of `G` inside the range of `p`. -/
 theorem image_preimage_eq_range_inf (G : Subfunctor F) (p : F' ⟶ F) :
     (G.preimage p).image p = range p ⊓ G := by

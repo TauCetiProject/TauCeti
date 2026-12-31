@@ -8,10 +8,10 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Basic
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.RepresentationBound.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.IndScheme.Basic
-import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.ClosedImmersion
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Fpqc
 import TauCeti.CategoryTheory.Sites.EpiMono
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DetSection
 
 /-!
 # The loop Grassmannian of `SLₙ` is ind-projective
@@ -65,26 +65,6 @@ instance mono_loopGrassmannianMap_coordinateMap :
     (.of_surjective _ (CommHopfAlgCat.mkQuotient_surjective _ _))
     (.of_surjective (CommHopfAlgCat.mkQuotient_surjective _ _))
 
-/-- If the determinant of an invertible matrix over `R⸨t⸩` and its inverse have no polar part, then
-some invertible matrix over `R⟦t⟧` corrects the determinant to `1`. -/
-private theorem exists_det_mul_map_eq_one {R : Type*} [CommRing R] [Algebra k R]
-    (g : GL (Fin n) R⸨X⸩) (hg : g.val.det ∈ LaurentSeries.lattice k R 0)
-    (hg' : (g⁻¹).val.det ∈ LaurentSeries.lattice k R 0) :
-    ∃ M : GL (Fin n) R⟦X⟧, (g * M.map
-      ((HahnSeries.ofPowerSeriesAlg ℤ k : R⟦X⟧ →ₐ[k] R⸨X⸩) : R⟦X⟧ →+* R⸨X⸩)).val.det = 1 := by
-  cases n with
-  | zero => exact ⟨1, Matrix.det_fin_zero⟩
-  | succ n =>
-    let φ : R⟦X⟧ →+* R⸨X⸩ := ((HahnSeries.ofPowerSeriesAlg ℤ k : R⟦X⟧ →ₐ[k] R⸨X⸩) : R⟦X⟧ →+* R⸨X⸩)
-    have hφ {f : R⸨X⸩} (hf : f ∈ LaurentSeries.lattice k R 0) : f ∈ Set.range φ :=
-      LaurentSeries.mem_range_ofPowerSeries_iff.2 (LaurentSeries.mem_lattice_iff.1 hf)
-    obtain ⟨w, hw⟩ := exists_units_map_eq_of_mem_range (f := φ) (u := g.det)
-      HahnSeries.ofPowerSeries_injective (hφ hg) (hφ (by simpa using hg'))
-    obtain ⟨M, hM⟩ := Matrix.GeneralLinearGroup.det_surjective (n := Fin (n + 1)) w⁻¹
-    have h : (g * M.map φ).det = 1 := by
-      rw [map_mul, Matrix.GeneralLinearGroup.map_det, hM, map_inv, hw, mul_inv_cancel]
-    exact ⟨M, by rw [← Matrix.GeneralLinearGroup.val_det_apply, h, Units.val_one]⟩
-
 /-- **The loop Grassmannian of `SLₙ` inside that of `GLₙ`.** The map induced by `SLₙ → GLₙ`
 identifies `Gr_{SLₙ}` with the subfunctor of `Gr_{GLₙ}` of the points satisfying the bounds `0` and
 `0` on the determinant representation. For the class of a loop `g` over `R` this means that `det g`
@@ -128,12 +108,17 @@ theorem range_loopGrassmannianMap_coordinateMap :
       mem_representationBoundedLoops_determinantComodule_iff,
       mem_representationBoundedLoops_determinantComodule_iff,
       GeneralLinear.pointToGeneralLinear_inv] at hg
-    obtain ⟨M, hM⟩ := exists_det_mul_map_eq_one k n _ hg.1 hg.2
+    have hdet' {f : R⸨X⸩} (hf : f ∈ LaurentSeries.lattice k R 0) :
+        f ∈ Set.range ((HahnSeries.ofPowerSeriesAlg ℤ k : R⟦X⟧ →ₐ[k] R⸨X⸩) : R⟦X⟧ →+* R⸨X⸩) :=
+      LaurentSeries.mem_range_ofPowerSeries_iff.2 (LaurentSeries.mem_lattice_iff.1 hf)
+    obtain ⟨M, hM⟩ := Matrix.GeneralLinearGroup.exists_det_mul_map_eq_one
+      HahnSeries.ofPowerSeries_injective (hdet' hg.1) (hdet' hg.2)
     let p := AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k)
       (GeneralLinear.generalLinearToPoint (R := k) n M)
     obtain ⟨g', hg'⟩ := (hdet (g * p)).2 (by
       rw [GeneralLinear.pointToGeneralLinear_mul, GeneralLinear.pointToGeneralLinear_mapValue,
-        GeneralLinear.pointToGeneralLinear_generalLinearToPoint, hM])
+        GeneralLinear.pointToGeneralLinear_generalLinearToPoint,
+        ← Matrix.GeneralLinearGroup.val_det_apply, hM, Units.val_one])
     refine ⟨loopGrassmannianClass g', ?_⟩
     rw [CommHopfAlgCat.Hom.loopGrassmannianMap_app_loopGrassmannianClass, hg', eq_comm,
       loopGrassmannianClass_eq_iff, inv_mul_cancel_left, ← mem_range_mapValue_ofPowerSeriesAlg_iff]

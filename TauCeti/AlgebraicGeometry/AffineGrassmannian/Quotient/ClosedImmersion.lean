@@ -42,9 +42,15 @@ the latter is composed with `uliftFunctor`.
   proper schemes to `Gr_G` are closed immersions, if some homomorphism `G ⟶ GLₙ` induces a
   monomorphism of loop Grassmannians, for a closed subgroup `G` of `GLₙ`, and for `G` flat of finite
   type over a Dedekind domain.
-* `CommHopfAlgCat.Hom.isClosedImmersion_comp_loopGrassmannianMap`,
-  `CommHopfAlgCat.Hom.isClosedSubfunctor_image_loopGrassmannianMap`: the comparison along a
-  homomorphism that induces a monomorphism of loop Grassmannians.
+* `TauCeti.HopfAlgebra.exists_mono_loopGrassmannianMap_coordinateHopfAlgebra`: in the last case some
+  homomorphism `G ⟶ GLₙ` induces a monomorphism of loop Grassmannians.
+* `CommHopfAlgCat.Hom.isClosedImmersion_comp_loopGrassmannianMap_of_mono`,
+  `CommHopfAlgCat.Hom.isClosedSubfunctor_image_loopGrassmannianMap_of_mono`: the comparison along a
+  homomorphism `G' ⟶ G` that induces a monomorphism of loop Grassmannians, over a commutative ring,
+  if some homomorphism `G ⟶ GLₙ` induces a monomorphism of loop Grassmannians;
+  `CommHopfAlgCat.Hom.isClosedImmersion_comp_loopGrassmannianMap`,
+  `CommHopfAlgCat.Hom.isClosedSubfunctor_image_loopGrassmannianMap`: the case of `G` flat of finite
+  type over a Dedekind domain.
 * `TauCeti.CommHopfAlgCat.IsCentralIsogeny.isClosedImmersion_comp_loopGrassmannianMap`: the
   comparison along a central isogeny whose kernel has rank prime to the characteristic.
 * `TauCeti.HopfAlgebra.exists_isIndProjectiveIndScheme_iso_loopGrassmannian_of_isClosedImmersion`:
@@ -118,6 +124,17 @@ theorem isClosedImmersion_loopGrassmannian_of_mono_of_surjective [IsProper X.hom
   have := ψ.mono_loopGrassmannianMap_of_formallyUnramified (.of_surjective _ hψ) (.of_surjective hψ)
   isClosedImmersion_loopGrassmannian_of_mono_loopGrassmannianMap ψ p
 
+variable (H) in
+/-- A flat affine group scheme `G` of finite type over a Dedekind domain has a homomorphism to some
+`GLₙ` that induces a monomorphism of loop Grassmannians. -/
+theorem exists_mono_loopGrassmannianMap_coordinateHopfAlgebra [IsDedekindDomain k]
+    [Module.Flat k H] [Algebra.FiniteType k H] :
+    ∃ (n : ℕ) (ψ : GeneralLinear.coordinateHopfAlgebra k n ⟶ H), Mono ψ.loopGrassmannianMap := by
+  obtain ⟨n, ψ, hψ⟩ := Comodule.exists_bialgHom_coordinateHopfAlgebra_surjective (k := k) (H := H)
+  exact ⟨n, CommHopfAlgCat.ofHom ψ,
+    CommHopfAlgCat.Hom.mono_loopGrassmannianMap_of_formallyUnramified _
+      (.of_surjective _ hψ) (.of_surjective hψ)⟩
+
 /-- **Proper schemes in a loop Grassmannian are closed.** Let `G` be a flat affine group scheme of
 finite type over a Dedekind domain `k`, for instance over a field, and `X` a proper scheme over `k`.
 Every monomorphism from `X` to the loop Grassmannian of `G` is a closed immersion. -/
@@ -126,8 +143,8 @@ theorem isClosedImmersion_loopGrassmannian_of_mono [IsDedekindDomain k] [Module.
     (p : (CommAlgCat.pointsFunctor k).obj X ⋙ uliftFunctor.{u + 1} ⟶
       (loopGrassmannian k H).obj) [Mono p] :
     FunctorOfPoints.IsClosedImmersion p := by
-  obtain ⟨n, ψ, hψ⟩ := Comodule.exists_bialgHom_coordinateHopfAlgebra_surjective (k := k) (H := H)
-  exact isClosedImmersion_loopGrassmannian_of_mono_of_surjective (ψ := CommHopfAlgCat.ofHom ψ) hψ p
+  obtain ⟨n, ψ, _⟩ := exists_mono_loopGrassmannianMap_coordinateHopfAlgebra H
+  exact isClosedImmersion_loopGrassmannian_of_mono_loopGrassmannianMap ψ p
 
 /-- Let `ψ` be a homomorphism from the coordinate Hopf algebra of `GLₙ` that induces a closed
 immersion of loop Grassmannians `Gr_G ⟶ Gr_{GLₙ}`. Then `Gr_G` is an ind-projective ind-scheme, up
@@ -147,30 +164,61 @@ end TauCeti.HopfAlgebra
 
 namespace CommHopfAlgCat.Hom
 
-variable [IsDedekindDomain k] {H K : _root_.CommHopfAlgCat.{u} k} [Module.Flat k H]
-  [Algebra.FiniteType k H] (φ : H ⟶ K)
+variable {H K : _root_.CommHopfAlgCat.{u} k} (φ : H ⟶ K) [Mono φ.loopGrassmannianMap]
+  [IsProper X.hom]
+
+section General
+
+variable {n : ℕ} (ψ : GeneralLinear.coordinateHopfAlgebra k n ⟶ H) [Mono ψ.loopGrassmannianMap]
+include ψ
 
 /-- **Closed comparison of proper pieces of loop Grassmannians.** Let `G' ⟶ G` be a homomorphism of
-affine group schemes over a Dedekind domain `k`, with `G` flat of finite type, that induces a
-monomorphism of loop Grassmannians. If a proper scheme `X` over `k` has a monomorphism to `Gr_G'`,
-the composite `X ⟶ Gr_G' ⟶ Gr_G` is a closed immersion. -/
-theorem isClosedImmersion_comp_loopGrassmannianMap [Mono φ.loopGrassmannianMap] [IsProper X.hom]
+affine group schemes over a commutative ring `k` that induces a monomorphism of loop Grassmannians,
+and suppose that some homomorphism `ψ : G ⟶ GLₙ` does so too, such as the inclusion of a closed
+subgroup. If a proper scheme `X` over `k` has a monomorphism to `Gr_G'`, the composite
+`X ⟶ Gr_G' ⟶ Gr_G` is a closed immersion. -/
+theorem isClosedImmersion_comp_loopGrassmannianMap_of_mono
     (p : (CommAlgCat.pointsFunctor k).obj X ⋙ uliftFunctor.{u + 1} ⟶
       (loopGrassmannian k K).obj) [Mono p] :
     FunctorOfPoints.IsClosedImmersion (p ≫ φ.loopGrassmannianMap.hom) :=
   have : Mono φ.loopGrassmannianMap.hom := (sheafToPresheaf _ _).map_mono φ.loopGrassmannianMap
-  isClosedImmersion_loopGrassmannian_of_mono _
+  isClosedImmersion_loopGrassmannian_of_mono_loopGrassmannianMap ψ _
+
+/-- In the situation of `CommHopfAlgCat.Hom.isClosedImmersion_comp_loopGrassmannianMap_of_mono`, let
+`Z` be a subfunctor of `Gr_G'` represented by a proper scheme. Its image in `Gr_G` is a closed
+subfunctor. -/
+theorem isClosedSubfunctor_image_loopGrassmannianMap_of_mono
+    {Z : Subfunctor (loopGrassmannian k K).obj}
+    (e : (CommAlgCat.pointsFunctor k).obj X ⋙ uliftFunctor.{u + 1} ≅ Z.toFunctor) :
+    FunctorOfPoints.IsClosedSubfunctor (Z.image φ.loopGrassmannianMap.hom) := by
+  have h := (φ.isClosedImmersion_comp_loopGrassmannianMap_of_mono ψ
+    (e.hom ≫ Z.ι)).isClosedSubfunctor_range
+  rwa [Subfunctor.range_comp, Subfunctor.range_comp, Subfunctor.range_eq_top,
+    Subfunctor.image_top, Subfunctor.range_ι] at h
+
+end General
+
+variable [IsDedekindDomain k] [Module.Flat k H] [Algebra.FiniteType k H]
+
+/-- **Closed comparison over a Dedekind domain.** Let `G' ⟶ G` be a homomorphism of affine group
+schemes over a Dedekind domain `k`, with `G` flat of finite type, that induces a monomorphism of
+loop Grassmannians. If a proper scheme `X` over `k` has a monomorphism to `Gr_G'`, the composite
+`X ⟶ Gr_G' ⟶ Gr_G` is a closed immersion. -/
+theorem isClosedImmersion_comp_loopGrassmannianMap
+    (p : (CommAlgCat.pointsFunctor k).obj X ⋙ uliftFunctor.{u + 1} ⟶
+      (loopGrassmannian k K).obj) [Mono p] :
+    FunctorOfPoints.IsClosedImmersion (p ≫ φ.loopGrassmannianMap.hom) := by
+  obtain ⟨n, ψ, _⟩ := exists_mono_loopGrassmannianMap_coordinateHopfAlgebra H
+  exact φ.isClosedImmersion_comp_loopGrassmannianMap_of_mono ψ p
 
 /-- In the situation of `CommHopfAlgCat.Hom.isClosedImmersion_comp_loopGrassmannianMap`, let `Z` be
 a subfunctor of `Gr_G'` represented by a proper scheme. Its image in `Gr_G` is a closed
 subfunctor. -/
-theorem isClosedSubfunctor_image_loopGrassmannianMap [Mono φ.loopGrassmannianMap] [IsProper X.hom]
-    {Z : Subfunctor (loopGrassmannian k K).obj}
+theorem isClosedSubfunctor_image_loopGrassmannianMap {Z : Subfunctor (loopGrassmannian k K).obj}
     (e : (CommAlgCat.pointsFunctor k).obj X ⋙ uliftFunctor.{u + 1} ≅ Z.toFunctor) :
     FunctorOfPoints.IsClosedSubfunctor (Z.image φ.loopGrassmannianMap.hom) := by
-  have h := (φ.isClosedImmersion_comp_loopGrassmannianMap (e.hom ≫ Z.ι)).isClosedSubfunctor_range
-  rwa [Subfunctor.range_comp, Subfunctor.range_comp, Subfunctor.range_eq_top,
-    Subfunctor.image_top, Subfunctor.range_ι] at h
+  obtain ⟨n, ψ, _⟩ := exists_mono_loopGrassmannianMap_coordinateHopfAlgebra H
+  exact φ.isClosedSubfunctor_image_loopGrassmannianMap_of_mono ψ e
 
 end CommHopfAlgCat.Hom
 
