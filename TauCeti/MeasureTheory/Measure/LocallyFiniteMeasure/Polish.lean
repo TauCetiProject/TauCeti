@@ -82,6 +82,7 @@ Writing `n` as the Cantor pair `(m, j)`, the case `j = 0` gives a cut-off equal 
 that cut-off by the `(j - 1)`-st term of a dense sequence in `C(S, ℝ)`, where the shift by one
 leaves `j = 0` for the cut-off itself. Integrals against this family determine locally finite
 measures and their vague topology. -/
+@[expose]
 def vagueTestSeq (n : ℕ) : C_c(S, ℝ) :=
   let m := n.unpair.1
   let j := n.unpair.2
