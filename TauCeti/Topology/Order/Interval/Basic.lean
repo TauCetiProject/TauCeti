@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Defs
+public import Mathlib.Topology.LocallyClosed
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Topology.Order.IntermediateValue
 import Mathlib.Algebra.Order.Group.Pointwise.Interval
@@ -78,6 +79,8 @@ A function continuous on `[a, b]` and strictly monotone or antitone on `(a, b)` 
   set `I`, a closed interval in `I` contains both and is a neighbourhood of `b` within `I`.
 * `Set.OrdConnected.mem_nhds` — an order-connected set is a neighbourhood of every point strictly
   between two of its points.
+* `Set.OrdConnected.isLocallyClosed` — an order-connected set in a linear order with closed rays
+  is locally closed.
 * `Set.OrdConnected.finite_sdiff_interior` — in a linear order with closed rays, an
   order-connected set has only finitely many points outside its interior.
 * `TauCeti.continuousOn_Ici_of_forall_Icc` — continuity on `Ici a` from continuity on `Icc a b`
@@ -388,6 +391,28 @@ theorem _root_.Set.OrdConnected.mem_nhds {α : Type*} [LinearOrder α] [Topologi
     (hx : x ∈ S) (hz : z ∈ S) (hxy : x < y) (hyz : y < z) : S ∈ 𝓝 y :=
   mem_of_superset ((isOpen_Ioi.inter isOpen_Iio).mem_nhds ⟨hxy, hyz⟩) fun _ hw ↦
     hS.out hx hz ⟨hw.1.le, hw.2.le⟩
+
+/-- An order-connected set in a linear order with closed rays is locally closed.
+Only its infimum and supremum can belong to its closure without belonging to the set. -/
+theorem _root_.Set.OrdConnected.isLocallyClosed {α : Type*} [LinearOrder α]
+    [TopologicalSpace α] [ClosedIicTopology α] [ClosedIciTopology α] {s : Set α}
+    (hs : s.OrdConnected) : IsLocallyClosed s := by
+  rw [isLocallyClosed_iff_isOpen_coborder, coborder, isOpen_compl_iff]
+  have : T1Space α := ⟨fun x ↦ by
+    rw [← Icc_self, ← Ici_inter_Iic]
+    exact isClosed_Ici.inter isClosed_Iic⟩
+  have hl : {x | IsLeast (closure s) x}.Subsingleton := fun _ hx _ hy ↦ IsLeast.unique hx hy
+  have hu : {x | IsGreatest (closure s) x}.Subsingleton := fun _ hx _ hy ↦ IsGreatest.unique hx hy
+  refine Set.Finite.isClosed ((hl.finite.union hu.finite).subset ?_)
+  rintro x ⟨hx, hn⟩
+  by_cases h : ∀ y ∈ s, x ≤ y
+  · rw [← mem_lowerBounds] at h
+    exact Or.inl ⟨hx, by rwa [lowerBounds_closure]⟩
+  push Not at h
+  obtain ⟨l, hl, hlx⟩ := h
+  refine Or.inr ⟨hx, ?_⟩
+  rw [upperBounds_closure, mem_upperBounds]
+  exact fun y hy ↦ le_of_not_gt fun hxy ↦ hn (hs.out hl hy ⟨hlx.le, hxy.le⟩)
 
 /-- A function into a topological space that is continuous on `[a, b]` for all `a < b` in a set `s`
 is continuous on `s`. The set need not be an interval. -/
