@@ -169,15 +169,11 @@ variable {A : Type*} [CommRing A] {n : ℕ}
 Hecke polynomial. Passing from `P^std` to `P` twists by the inverse cyclotomic character. -/
 theorem glnLeviPolynomial_eq_reflect_glnHeckePolynomial_comp (q : A) (U : Fin (n + 1) → A) :
     glnLeviPolynomial n q U = ((glnHeckePolynomial n q U).reflect n).comp (C q * X) := by
-  ext k
-  rw [comp_C_mul_X_coeff]
-  rcases le_or_gt k n with hk | hk
-  · obtain ⟨i, rfl⟩ : ∃ i : Fin (n + 1), (i : ℕ) = k := ⟨⟨k, Nat.lt_succ_of_le hk⟩, rfl⟩
-    rw [coeff_glnLeviPolynomial, coeff_reflect_glnHeckePolynomial, Nat.choose_succ_succ,
-      Nat.choose_one_right, pow_add]
-    ring
-  · rw [coeff_glnLeviPolynomial_of_lt q U hk, coeff_reflect_glnHeckePolynomial_of_lt q U hk,
-      zero_mul]
+  rw [reflect_glnHeckePolynomial_comp_C_mul_X, reflect_glnHeckePolynomial, glnLeviPolynomial_def]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [Nat.choose_succ_succ, Nat.choose_one_right, pow_add]
+  congr 2
+  ring
 
 /-- **Twisting the Levi polynomial**: replacing each `Uᵢ` by `cⁱ Uᵢ` substitutes `c X` for `X`. -/
 theorem glnLeviPolynomial_pow_mul (q c : A) (U : Fin (n + 1) → A) :

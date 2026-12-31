@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Reverse
 import Mathlib.Algebra.GroupWithZero.Units.Lemmas
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Polynomial.BigOperators
 import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.Algebra.Polynomial.Reverse
 
@@ -129,16 +130,9 @@ theorem normalizedReflect_mul {M : ℕ} (hp : p.natDegree ≤ M) (hq : q.natDegr
 theorem normalizedReflect_prod {ι : Type*} (s : Finset ι) (f : ι → R[X]) (n : ι → ℕ)
     (h : ∀ i ∈ s, (f i).natDegree ≤ n i) :
     (∏ i ∈ s, f i).normalizedReflect (∑ i ∈ s, n i) = ∏ i ∈ s, (f i).normalizedReflect (n i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp [normalizedReflect_def]
-  | insert a s ha ih =>
-    have hs : (∏ i ∈ s, f i).natDegree ≤ ∑ i ∈ s, n i :=
-      (natDegree_prod_le _ _).trans <|
-        Finset.sum_le_sum fun i hi ↦ h i (Finset.mem_insert_of_mem hi)
-    rw [Finset.prod_insert ha, Finset.prod_insert ha, Finset.sum_insert ha,
-      normalizedReflect_mul (h a (Finset.mem_insert_self a s)) hs,
-      ih fun i hi ↦ h i (Finset.mem_insert_of_mem hi)]
+  rw [normalizedReflect_def, coeff_prod_sum_eq_of_natDegree_le s f n h, reflect_prod s f n h,
+    ← MonoidWithZero.inverse_apply, map_prod, map_prod, ← Finset.prod_mul_distrib]
+  simp [normalizedReflect_def]
 
 /-- **Twisting the normalized reflection.** Substituting `u X` for `X` in `p` and then reflecting
 gives the normalized reflection of `p` with `u⁻¹ X` substituted for `X`. -/
