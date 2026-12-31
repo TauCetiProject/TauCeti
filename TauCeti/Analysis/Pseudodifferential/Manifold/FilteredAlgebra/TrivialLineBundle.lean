@@ -83,6 +83,15 @@ theorem coe_classicalPseudodifferentialRealOrderAlgebraEquivTrivialLineBundle_ap
       trivialLineBundleAlgEquiv n M P.val :=
   (rfl)
 
+@[simp]
+theorem coe_classicalPseudodifferentialRealOrderAlgebraEquivTrivialLineBundle_symm_apply
+    (Q : sectionClassicalPseudodifferentialRealOrderAlgebra n M ℂ (Bundle.Trivial M ℂ)) :
+    ((classicalPseudodifferentialRealOrderAlgebraEquivTrivialLineBundle n M).symm Q).val =
+      (trivialLineBundleAlgEquiv n M).symm Q.val := by
+  rw [AlgEquiv.eq_symm_apply,
+    ← coe_classicalPseudodifferentialRealOrderAlgebraEquivTrivialLineBundle_apply,
+    AlgEquiv.apply_symm_apply]
+
 variable (n M) in
 /-- **The full symbol algebra of functions is that of the trivial line bundle.** The isomorphism
 `Ψ^ℝ / Ψ^{-∞} ≃ Ψ^ℝ(M × ℂ) / Ψ^{-∞}(M × ℂ)` induced by reading sections as functions. -/
@@ -108,6 +117,18 @@ theorem classicalFullSymbolAlgebraEquivTrivialLineBundle_classicalFullSymbol
         (classicalPseudodifferentialRealOrderAlgebraEquivTrivialLineBundle n M P) := by
   rw [classicalFullSymbol_apply, sectionClassicalFullSymbol_apply,
     classicalFullSymbolAlgebraEquivTrivialLineBundle, RingCon.congrₐ_mk]
+
+/-- The full symbol of an operator `Q` on the trivial line bundle corresponds to the full symbol of
+the operator on functions corresponding to `Q`. -/
+@[simp]
+theorem classicalFullSymbolAlgebraEquivTrivialLineBundle_symm_sectionClassicalFullSymbol
+    (Q : sectionClassicalPseudodifferentialRealOrderAlgebra n M ℂ (Bundle.Trivial M ℂ)) :
+    (classicalFullSymbolAlgebraEquivTrivialLineBundle n M).symm
+        (sectionClassicalFullSymbol n M ℂ (Bundle.Trivial M ℂ) Q) =
+      classicalFullSymbol n M
+        ((classicalPseudodifferentialRealOrderAlgebraEquivTrivialLineBundle n M).symm Q) := by
+  rw [AlgEquiv.symm_apply_eq, classicalFullSymbolAlgebraEquivTrivialLineBundle_classicalFullSymbol,
+    AlgEquiv.apply_symm_apply]
 
 variable {m : ℝ}
 
