@@ -9,6 +9,8 @@ public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Antidiagonal.QuadraticFo
 public import TauCeti.NumberTheory.NumberField.CMField.QuasiSplitLattice.Embedding
 public import TauCeti.NumberTheory.NumberField.CMType.Basic
 public import TauCeti.Topology.Grassmannian.Homogeneous
+import TauCeti.LinearAlgebra.QuadraticForm.PosDef
+import TauCeti.Topology.Grassmannian.Graph
 
 /-!
 # The symmetric space of the quasi-split unitary similitude group
@@ -102,25 +104,18 @@ variable (Φ n) in
 def negative : Set (QuasiSplitSymmetricSpace Φ n) :=
   {W | ∀ φ, ((-quasiSplitQuadraticForm n).restrict ((W.plane φ).val.restrictScalars ℝ)).PosDef}
 
-/-- Definiteness on a complex subspace, in terms of the elements of the subspace. -/
-private theorem posDef_restrict_iff {Q : QuadraticForm ℝ (Fin (n + n) → ℂ)}
-    {V : Submodule ℂ (Fin (n + n) → ℂ)} :
-    (Q.restrict (V.restrictScalars ℝ)).PosDef ↔ ∀ x ∈ V, x ≠ 0 → 0 < Q x :=
-  ⟨fun h x hx hx₀ ↦ h ⟨x, hx⟩ (Subtype.coe_ne_coe.mp hx₀),
-    fun h x hx₀ ↦ h x x.property (Subtype.coe_ne_coe.mpr hx₀)⟩
-
 /-- A point lies in the half `X⁰` when the form is positive on the nonzero vectors of its
 subspaces. -/
 theorem mem_positive_iff {W : QuasiSplitSymmetricSpace Φ n} :
     W ∈ positive Φ n ↔ ∀ φ, ∀ x ∈ (W.plane φ).val, x ≠ 0 → 0 < quasiSplitQuadraticForm n x :=
-  forall_congr' fun _ ↦ posDef_restrict_iff
+  forall_congr' fun _ ↦ QuadraticMap.posDef_restrict_iff
 
 /-- A point lies in the half of negative definite subspaces when the form is negative on the nonzero
 vectors of its subspaces. -/
 theorem mem_negative_iff {W : QuasiSplitSymmetricSpace Φ n} :
     W ∈ negative Φ n ↔ ∀ φ, ∀ x ∈ (W.plane φ).val, x ≠ 0 → quasiSplitQuadraticForm n x < 0 :=
-  forall_congr' fun _ ↦ posDef_restrict_iff.trans <| by
-    simp only [neg_apply, neg_pos]
+  forall_congr' fun _ ↦ QuadraticMap.posDef_restrict_iff.trans <| by
+    simp only [Submodule.restrictScalars_mem, neg_apply, neg_pos]
 
 variable (Φ n) in
 /-- The symmetric space is the union of its two halves. -/
@@ -170,7 +165,8 @@ instance instSMulMatrices :
         (quasiSplitUnitarySimilitudeMatricesAt n φ.val p : GL (Fin (n + n)) ℂ × ℝˣ).1 • W.plane φ
       definite := by
         have hW := W.definite
-        simp only [posDef_restrict_iff, neg_apply, neg_pos] at hW ⊢
+        simp only [QuadraticMap.posDef_restrict_iff, Submodule.restrictScalars_mem, neg_apply,
+          neg_pos] at hW ⊢
         rcases lt_or_gt_of_ne (p : GL (Fin (n + n)) (ℝ ⊗[ℚ] F) × ℝˣ).2.ne_zero with h | h
         · rw [W.forall_mem_smul_iff (P := (0 < ·)) p fun _ ↦ smul_pos_iff_of_neg_left h,
             W.forall_mem_smul_iff (P := (· < 0)) p fun _ ↦ smul_neg_iff_of_neg_left h]
@@ -200,6 +196,7 @@ section Halves
 variable {p : quasiSplitUnitarySimilitudeMatrices F n ℝ} {W : QuasiSplitSymmetricSpace Φ n}
 
 /-- A real similitude with positive multiplier preserves the half `X⁰`. -/
+@[simp]
 theorem smul_mem_positive_iff_of_pos
     (hp : 0 < ((p : GL (Fin (n + n)) (ℝ ⊗[ℚ] F) × ℝˣ).2 : ℝ)) :
     p • W ∈ positive Φ n ↔ W ∈ positive Φ n := by
@@ -207,6 +204,7 @@ theorem smul_mem_positive_iff_of_pos
   exact W.forall_mem_smul_iff (P := (0 < ·)) p fun _ ↦ smul_pos_iff_of_pos_left hp
 
 /-- A real similitude with positive multiplier preserves the half of negative definite subspaces. -/
+@[simp]
 theorem smul_mem_negative_iff_of_pos
     (hp : 0 < ((p : GL (Fin (n + n)) (ℝ ⊗[ℚ] F) × ℝˣ).2 : ℝ)) :
     p • W ∈ negative Φ n ↔ W ∈ negative Φ n := by
@@ -215,6 +213,7 @@ theorem smul_mem_negative_iff_of_pos
 
 /-- **A real similitude with negative multiplier exchanges the two halves** of the symmetric
 space. -/
+@[simp]
 theorem smul_mem_positive_iff_of_neg
     (hp : ((p : GL (Fin (n + n)) (ℝ ⊗[ℚ] F) × ℝˣ).2 : ℝ) < 0) :
     p • W ∈ positive Φ n ↔ W ∈ negative Φ n := by
@@ -222,6 +221,7 @@ theorem smul_mem_positive_iff_of_neg
   exact W.forall_mem_smul_iff (P := (0 < ·)) p fun _ ↦ smul_pos_iff_of_neg_left hp
 
 /-- A real similitude with negative multiplier exchanges the two halves of the symmetric space. -/
+@[simp]
 theorem smul_mem_negative_iff_of_neg
     (hp : ((p : GL (Fin (n + n)) (ℝ ⊗[ℚ] F) × ℝˣ).2 : ℝ) < 0) :
     p • W ∈ negative Φ n ↔ W ∈ positive Φ n := by
@@ -247,57 +247,27 @@ end Action
 /-! ### A base point -/
 
 variable (n) in
-/-- The parametrization `z ↦ (i z, z)` of a positive definite subspace, with the last `n`
-coordinates in reverse order. -/
-private def baseMap : (Fin n → ℂ) →ₗ[ℂ] Fin (n + n) → ℂ :=
-  LinearMap.funLeft ℂ ℂ (antidiagEquiv n).symm ∘ₗ
-    LinearMap.pi (Sum.elim (fun i ↦ Complex.I • LinearMap.proj i) LinearMap.proj)
+/-- The subspace of the base point: the graph `x_k = i x_(2n-1-k)` over the last `n` coordinates. -/
+private def basePlane : finiteGrassmannian ℂ n (n + n) :=
+  finiteGrassmannian.orderedGraph
+    (finSumFinEquiv.symm.trans ((Equiv.sumComm _ _).trans (antidiagEquiv n))) (Complex.I • 1)
 
-private theorem baseMap_castAdd (z : Fin n → ℂ) (i : Fin n) :
-    baseMap n z (i.castAdd n) = Complex.I * z i := by
-  simp [baseMap]
+private theorem mem_basePlane {x : Fin (n + n) → ℂ} :
+    x ∈ (basePlane n).val ↔ ∀ k : Fin n, x (k.castAdd n) = Complex.I * x (k.rev.addNat n) := by
+  -- `Fin.natAdd_eq_addNat` would hide the coordinate from `finSumFinEquiv_symm_apply_natAdd`
+  simp [basePlane, vecMul_smul, funext_iff, -Fin.natAdd_eq_addNat]
 
-private theorem baseMap_rev_addNat (z : Fin n → ℂ) (i : Fin n) :
-    baseMap n z (i.rev.addNat n) = z i := by
-  simp [baseMap]
-
-private theorem mem_range_baseMap {x : Fin (n + n) → ℂ} :
-    x ∈ (baseMap n).range ↔ ∀ i : Fin n, x (i.castAdd n) = Complex.I * x (i.rev.addNat n) := by
-  refine ⟨?_, fun h ↦ ⟨fun i ↦ x (i.rev.addNat n), ?_⟩⟩
-  · rintro ⟨z, rfl⟩ i
-    rw [baseMap_castAdd, baseMap_rev_addNat]
-  · ext k
-    obtain ⟨i | i, rfl⟩ := (antidiagEquiv n).surjective k
-    · rw [antidiagEquiv_inl, baseMap_castAdd, h]
-    · rw [antidiagEquiv_inr, baseMap_rev_addNat]
-
-private theorem quasiSplitQuadraticForm_baseMap_pos {z : Fin n → ℂ} (hz : baseMap n z ≠ 0) :
-    0 < quasiSplitQuadraticForm n (baseMap n z) := by
-  obtain ⟨i, hi⟩ := Function.ne_iff.mp (fun h ↦ hz (by rw [h, map_zero]) : z ≠ 0)
-  have h (i) : (baseMap n z (i.castAdd n) * conj (baseMap n z (i.rev.addNat n))).im =
-      ‖z i‖ ^ 2 := by
-    rw [baseMap_castAdd, baseMap_rev_addNat, mul_assoc, Complex.mul_conj', ← Complex.ofReal_pow,
+private theorem quasiSplitQuadraticForm_pos_of_mem_basePlane {x : Fin (n + n) → ℂ}
+    (hx : x ∈ (basePlane n).val) (hx₀ : x ≠ 0) : 0 < quasiSplitQuadraticForm n x := by
+  obtain ⟨i, hi⟩ := finiteGrassmannian.exists_apply_castAdd_ne_zero_of_mem_orderedGraph _ hx hx₀
+  replace hi : x (i.rev.addNat n) ≠ 0 := by simpa using hi
+  have h (k : Fin n) : (x (k.castAdd n) * conj (x (k.rev.addNat n))).im =
+      ‖x (k.rev.addNat n)‖ ^ 2 := by
+    rw [mem_basePlane.mp hx, mul_assoc, Complex.mul_conj', ← Complex.ofReal_pow,
       Complex.I_mul_im, Complex.ofReal_re]
   simp only [quasiSplitQuadraticForm_apply_eq_sum, h]
   exact mul_pos two_pos <| Finset.sum_pos' (fun _ _ ↦ sq_nonneg _)
     ⟨i, Finset.mem_univ i, pow_pos (norm_pos_iff.mpr hi) 2⟩
-
-private theorem baseMap_injective : Function.Injective (baseMap n) := fun z w h ↦
-  funext fun i ↦ by rw [← baseMap_rev_addNat z i, h, baseMap_rev_addNat]
-
-variable (n) in
-/-- The subspace of the base point: the range of `baseMap n`. -/
-private def basePlane : finiteGrassmannian ℂ n (n + n) :=
-  finiteGrassmannian.frameSpan (finiteFullRankFrame.ofInjective (baseMap n) baseMap_injective)
-
-private theorem mem_basePlane {x : Fin (n + n) → ℂ} :
-    x ∈ (basePlane n).val ↔ x ∈ (baseMap n).range := by
-  rw [basePlane, finiteGrassmannian.coe_frameSpan_ofInjective]
-
-private theorem quasiSplitQuadraticForm_pos_of_mem_basePlane {x : Fin (n + n) → ℂ}
-    (hx : x ∈ (basePlane n).val) (hx₀ : x ≠ 0) : 0 < quasiSplitQuadraticForm n x := by
-  obtain ⟨z, rfl⟩ := mem_basePlane.mp hx
-  exact quasiSplitQuadraticForm_baseMap_pos hx₀
 
 variable (Φ n) in
 /-- **A base point of the symmetric space**: at every element of the CM type, the positive definite
@@ -306,7 +276,7 @@ subspace of the vectors with `x_k = i x_(2n-1-k)` for `0 ≤ k < n`, where `i` i
 `(i, 1)`, which corresponds to the point `i` of the upper half plane. -/
 def basePoint : QuasiSplitSymmetricSpace Φ n where
   plane _ := basePlane n
-  definite := .inl fun _ ↦ posDef_restrict_iff.mpr fun _ ↦
+  definite := .inl fun _ ↦ QuadraticMap.posDef_restrict_iff.mpr fun _ ↦
     quasiSplitQuadraticForm_pos_of_mem_basePlane
 
 private theorem plane_basePoint (φ : Φ) : (basePoint Φ n).plane φ = basePlane n :=
@@ -318,9 +288,10 @@ private theorem plane_basePoint (φ : Φ) : (basePoint Φ n).plane φ = basePlan
 theorem mem_plane_basePoint {φ : Φ} {x : Fin (n + n) → ℂ} :
     x ∈ ((basePoint Φ n).plane φ).val ↔
       ∀ k : Fin n, x (k.castAdd n) = Complex.I * x (k.rev.addNat n) := by
-  rw [plane_basePoint, mem_basePlane, mem_range_baseMap]
+  rw [plane_basePoint, mem_basePlane]
 
 /-- The base point lies in the half `X⁰`. -/
+@[simp]
 theorem basePoint_mem_positive : basePoint Φ n ∈ positive Φ n :=
   mem_positive_iff.mpr fun φ x hx ↦ by
     rw [plane_basePoint] at hx

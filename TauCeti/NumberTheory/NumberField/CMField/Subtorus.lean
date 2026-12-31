@@ -105,6 +105,7 @@ theorem complexConjBaseChangeLeft_apply_apply (x : R ⊗[ℚ] E) :
 
 /-- Evaluation at an embedding `φ` of a CM field turns the conjugation of `ℝ ⊗[ℚ] E` into complex
 conjugation. -/
+@[simp]
 theorem liftEquiv_complexConjBaseChangeLeft (φ : E →+* ℂ) (x : ℝ ⊗[ℚ] E) :
     AlgHom.liftEquiv ℚ ℝ E ℂ φ.toRatAlgHom (complexConjBaseChangeLeft E ℝ x) =
       conj (AlgHom.liftEquiv ℚ ℝ E ℂ φ.toRatAlgHom x) := by
