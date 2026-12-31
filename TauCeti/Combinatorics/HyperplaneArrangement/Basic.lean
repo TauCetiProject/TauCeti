@@ -40,9 +40,13 @@ other indices, with the same equations; its flats are flats of `A`
 * `TauCeti.Arrangement.IntersectionPoset`: the intersection poset, with its least element
   `TauCeti.Arrangement.IntersectionPoset.space`, which is `⊥` for its `OrderBot` instance.
 * `TauCeti.Arrangement.charPoly`: the characteristic polynomial.
+* `TauCeti.Arrangement.mem_vectorSpan_flat_iff` and
+  `TauCeti.Arrangement.flatEquivVectorSpan`: a nonempty flat is a coset of the common kernel of
+  the normals that cut it out.
 
 Whitney's formula, which expresses `χ_A` as a sum over sets of indices, is in
-`TauCeti.Combinatorics.HyperplaneArrangement.Whitney`.
+`TauCeti.Combinatorics.HyperplaneArrangement.Whitney`. The count of points on no hyperplane over a
+finite field is in `TauCeti.Combinatorics.HyperplaneArrangement.FiniteField`.
 
 ## References
 
@@ -291,6 +295,68 @@ noncomputable instance [Finite ι] : LocallyFiniteOrder A.IntersectionPoset := b
   exact Fintype.toLocallyFiniteOrder
 
 end Semiring
+
+section Ring
+
+variable {K ι d : Type*} [CommRing K] [Fintype d] (A : Arrangement K ι d)
+
+/-- Over a commutative ring `K`, let `A.flat B` be the common intersection of the hyperplanes of
+`A` indexed by the finite set `B`. If this flat contains a point `x₀`, a vector `v` lies in its
+direction `vectorSpan K (A.flat B)` exactly when `A.normal i ⬝ᵥ v = 0` for every `i ∈ B`. -/
+theorem mem_vectorSpan_flat_iff {B : Finset ι} {x₀ : d → K} (hx₀ : x₀ ∈ A.flat B) {v : d → K} :
+    v ∈ vectorSpan K (A.flat B) ↔ ∀ i ∈ B, A.normal i ⬝ᵥ v = 0 := by
+  constructor
+  · intro hv
+    rw [vectorSpan_def] at hv
+    refine Submodule.span_induction (p := fun w _ ↦ ∀ i ∈ B, A.normal i ⬝ᵥ w = 0) ?_ ?_ ?_ ?_ hv
+    · rintro _ ⟨x, hx, y, hy, rfl⟩ i hi
+      -- `span_induction` leaves the difference as the unapplied function `(-ᵥ)`, so `vsub_eq_sub`
+      -- does not match until the application is reduced.
+      change A.normal i ⬝ᵥ (x - y) = 0
+      rw [dotProduct_sub, mem_flat.1 hx i hi, mem_flat.1 hy i hi, sub_self]
+    · intro i _
+      simp
+    · intro x y _ _ hx hy i hi
+      simp [dotProduct_add, hx i hi, hy i hi]
+    · intro a x _ hx i hi
+      simp [dotProduct_smul, hx i hi]
+  · intro hv
+    have hx : x₀ + v ∈ A.flat B := mem_flat.2 fun i hi ↦ by
+      rw [dotProduct_add, mem_flat.1 hx₀ i hi, hv i hi, add_zero]
+    rw [show v = (x₀ + v) - x₀ by simp, ← vsub_eq_sub]
+    exact vsub_mem_vectorSpan K hx hx₀
+
+/-- Over a commutative ring, translation by a point `x₀` of the flat `A.flat B`, the intersection
+of the hyperplanes of `A` indexed by `B`, identifies that flat with its direction
+`vectorSpan K (A.flat B)`. It sends `x` to `x - x₀`, and its inverse sends `v` to `x₀ + v`. -/
+def flatEquivVectorSpan {B : Finset ι} {x₀ : d → K} (hx₀ : x₀ ∈ A.flat B) :
+    A.flat B ≃ vectorSpan K (A.flat B) where
+  toFun x := ⟨x.val - x₀, (mem_vectorSpan_flat_iff A hx₀).2 fun i hi ↦ by
+    rw [dotProduct_sub, mem_flat.1 x.property i hi, mem_flat.1 hx₀ i hi, sub_self]⟩
+  invFun v := ⟨x₀ + v.val, mem_flat.2 fun i hi ↦ by
+    rw [dotProduct_add, mem_flat.1 hx₀ i hi, (mem_vectorSpan_flat_iff A hx₀).1 v.property i hi,
+      add_zero]⟩
+  left_inv x := Subtype.ext (by simp)
+  right_inv v := Subtype.ext (by simp)
+
+/-- The forward map of `flatEquivVectorSpan A hx₀` subtracts the chosen point `x₀` of the flat
+`A.flat B` from a point `x` of that flat. -/
+@[simp]
+theorem flatEquivVectorSpan_apply {B : Finset ι} {x₀ : d → K} (hx₀ : x₀ ∈ A.flat B)
+    (x : A.flat B) : (flatEquivVectorSpan A hx₀ x : d → K) = x.val - x₀ :=
+  -- The forward map is defined to subtract `x₀`.
+  (rfl)
+
+/-- The inverse map of `flatEquivVectorSpan A hx₀` adds the chosen point `x₀` of the flat
+`A.flat B` to a vector `v` in the direction of that flat. -/
+@[simp]
+theorem flatEquivVectorSpan_symm_apply {B : Finset ι} {x₀ : d → K} (hx₀ : x₀ ∈ A.flat B)
+    (v : vectorSpan K (A.flat B)) :
+    ((flatEquivVectorSpan A hx₀).symm v : d → K) = x₀ + v.val :=
+  -- The inverse map is defined to add `x₀`.
+  (rfl)
+
+end Ring
 
 section Field
 
