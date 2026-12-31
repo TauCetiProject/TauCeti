@@ -51,8 +51,9 @@ theorem mem_localStableSet_sftTwoSidedShiftHomeomorph_iff {A : α → α → Boo
     {x y : sftTwoSided A} {δ : ℝ} :
     y ∈ localStableSet (sftTwoSidedShiftHomeomorph A) x δ ↔
       y.val ∈ localStableSet (shiftHomeomorph (A := α) (1 : ℤ)) x.val δ := by
-  simp only [mem_localStableSet_iff, Subtype.dist_eq, coe_sftTwoSidedShiftHomeomorph,
-    coe_shiftHomeomorph, ((semiconj_val_sftTwoSidedShift (A := A)).iterate_right _).eq]
+  rw [coe_sftTwoSidedShiftHomeomorph, coe_shiftHomeomorph,
+    ← (semiconj_val_sftTwoSidedShift (A := A)).preimage_localStableSet isometry_subtypeVal x δ,
+    mem_preimage]
 
 /-- The local unstable sets of `sftTwoSidedShiftHomeomorph A` are the intersections of the local
 unstable sets of the full shift with `sftTwoSided A`. -/
@@ -60,9 +61,10 @@ theorem mem_localUnstableSet_sftTwoSidedShiftHomeomorph_iff {A : α → α → B
     {x y : sftTwoSided A} {δ : ℝ} :
     y ∈ (sftTwoSidedShiftHomeomorph A).localUnstableSet x δ ↔
       y.val ∈ (shiftHomeomorph (A := α) (1 : ℤ)).localUnstableSet x.val δ := by
-  simp only [Homeomorph.mem_localUnstableSet_iff, Subtype.dist_eq,
+  rw [← Homeomorph.localStableSet_symm, ← Homeomorph.localStableSet_symm,
     coe_sftTwoSidedShiftHomeomorph_symm, shiftHomeomorph_symm, coe_shiftHomeomorph,
-    ((semiconj_val_sftTwoSidedShift_symm (A := A)).iterate_right _).eq]
+    ← (semiconj_val_sftTwoSidedShift_symm (A := A)).preimage_localStableSet
+      isometry_subtypeVal x δ, mem_preimage]
 
 /-- **Every two-sided one-step subshift of finite type has hyperbolic local product structure**,
 for the subtype metric induced by `SymbolicDynamics.FullShift.twoSidedMetricSpace`. -/

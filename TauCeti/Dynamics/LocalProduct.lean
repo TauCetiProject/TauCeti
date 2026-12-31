@@ -142,6 +142,13 @@ theorem mapsTo_localStableSet (hh : Semiconj h f g) {K : ℝ≥0} (hK : Lipschit
   rw [← (hh.iterate_right n).eq, ← (hh.iterate_right n).eq]
   exact (hK.dist_le_mul _ _).trans (mul_le_mul_of_nonneg_left (hy n) K.coe_nonneg)
 
+/-- An isometric semiconjugacy from `f` to `g` pulls back the local stable sets of `g` to
+those of `f`. -/
+theorem preimage_localStableSet (hh : Semiconj h f g) (hi : Isometry h) (x : X) (δ : ℝ) :
+    h ⁻¹' localStableSet g (h x) δ = localStableSet f x δ := by
+  ext y
+  simp only [mem_preimage, mem_localStableSet_iff, ← (hh.iterate_right _).eq, hi.dist_eq]
+
 end Function.Semiconj
 
 namespace Homeomorph

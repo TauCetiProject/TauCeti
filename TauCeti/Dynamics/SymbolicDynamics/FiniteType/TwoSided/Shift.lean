@@ -9,6 +9,7 @@ public import Mathlib.Topology.Homeomorph.Defs
 public import TauCeti.Dynamics.SymbolicDynamics.FiniteType.Shift
 public import TauCeti.Dynamics.SymbolicDynamics.FiniteType.TwoSided
 import TauCeti.Dynamics.SymbolicDynamics.Shift
+import TauCeti.Topology.Homeomorph.Semiconj
 
 /-!
 # The shift of a two-sided subshift of finite type
@@ -94,6 +95,15 @@ theorem sftTwoSidedShift_iterate_apply (n : ℕ) (x : sftTwoSided A) (k : ℤ) :
   rw [coe_sftTwoSidedShift, MapsTo.coe_iterate_restrict, shift_iterate, shift_apply, nsmul_eq_mul,
     mul_one, add_comm]
 
+/-- The `n`-th integer power of `sftTwoSidedShift A` shifts coordinates by `n`. -/
+@[simp]
+theorem sftTwoSidedShift_zpow_apply (n : ℤ) (x : sftTwoSided A) (k : ℤ) :
+    ((sftTwoSidedShift A ^ n) x).val k = x.val (k + n) := by
+  rcases Int.eq_nat_or_neg n with ⟨m, rfl | rfl⟩
+  · rw [zpow_natCast, Equiv.Perm.coe_pow, sftTwoSidedShift_iterate_apply]
+  · rw [zpow_neg, zpow_natCast, ← inv_pow, Equiv.Perm.coe_pow, Equiv.Perm.inv_def,
+      sftTwoSidedShift_symm_iterate_apply, sub_eq_add_neg]
+
 section Topology
 
 variable [TopologicalSpace α]
@@ -129,6 +139,12 @@ theorem coe_sftTwoSidedShiftHomeomorph_symm :
 theorem toEquiv_sftTwoSidedShiftHomeomorph :
     (sftTwoSidedShiftHomeomorph A).toEquiv = sftTwoSidedShift A :=
   (rfl)
+
+/-- The `n`-th integer power of `sftTwoSidedShiftHomeomorph A` shifts coordinates by `n`. -/
+@[simp]
+theorem sftTwoSidedShiftHomeomorph_zpow_apply (n : ℤ) (x : sftTwoSided A) (k : ℤ) :
+    ((sftTwoSidedShiftHomeomorph A ^ n) x).val k = x.val (k + n) := by
+  rw [Homeomorph.coe_zpow, toEquiv_sftTwoSidedShiftHomeomorph, sftTwoSidedShift_zpow_apply]
 
 end Topology
 

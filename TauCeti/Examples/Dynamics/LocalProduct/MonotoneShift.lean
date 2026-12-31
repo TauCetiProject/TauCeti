@@ -173,9 +173,7 @@ theorem monotoneShift_symm_iterate_apply (n : ℕ) (x : monotoneShiftSet) (i : �
 @[simp]
 theorem monotoneShift_zpow_apply (n : ℤ) (x : monotoneShiftSet) (i : ℤ) :
     ((monotoneShift ^ n) x : ℤ → Bool) i = (x : ℤ → Bool) (i + n) := by
-  rcases Int.eq_nat_or_neg n with ⟨m, rfl | rfl⟩
-  · simp [zpow_natCast]
-  · rw [Homeomorph.coe_zpow_neg_natCast, monotoneShift_symm_iterate_apply, sub_eq_add_neg]
+  rw [monotoneShift_def, sftTwoSidedShiftHomeomorph_zpow_apply]
 
 @[simp]
 theorem monotoneShift_constFalse : monotoneShift constFalse = constFalse := by
