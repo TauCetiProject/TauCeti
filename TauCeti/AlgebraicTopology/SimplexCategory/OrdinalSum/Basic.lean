@@ -507,6 +507,11 @@ lemma ordinalSum_obj (X : SimplexCategory × SimplexCategory) :
     ordinalSum.obj X = tensorObjOf X.1 X.2 :=
   ordinalSumRightObj_of X.1 X.2
 
+/-- The number of vertices of an ordinal sum is the sum of the two numbers of vertices. -/
+lemma len_ordinalSum_obj (X : SimplexCategory × SimplexCategory) :
+    (ordinalSum.obj X).len = X.1.len + X.2.len + 1 :=
+  congrArg len (ordinalSum_obj X)
+
 @[simp]
 lemma ordinalSum_map {X Y : SimplexCategory × SimplexCategory} (f : X ⟶ Y) :
     ordinalSum.map f = tensorHomOf f.1 f.2 :=

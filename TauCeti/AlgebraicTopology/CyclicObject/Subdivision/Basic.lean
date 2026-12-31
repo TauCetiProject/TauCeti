@@ -180,6 +180,7 @@ lemma subdivisionWithAction_comp_forget :
     subdivisionWithAction (C := C) r ⋙ Action.forget _ _ = simplicialSubdivision r := rfl
 
 /-- The simplicial action of any element is restriction of its deck transformation. -/
+@[simp↓]
 lemma subdivisionWithAction_obj_ρ (X : ConnesCyclicObject C) (k : Multiplicative (ZMod r)) :
     (((subdivisionWithAction r).obj X).ρ k).asHom =
       whiskerLeft (CyclicCover.fromSimplex r).op

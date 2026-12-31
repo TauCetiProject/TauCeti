@@ -112,15 +112,10 @@ def fixedPointsEquiv : (Fin (a.len + 1) → M) ≃
       (ConnesCyclicObject.rotation r (cyclicBar M)).app (op ((toCover r).obj a)) y = y} where
   toFun x := ⟨repeatTuple r a x, rotation_repeatTuple r a x⟩
   invFun y j := periodicExtension y.val (j : ℕ)
-  left_inv x := funext fun j ↦ by
-    -- Evaluate the first block of the repeated tuple.
-    change periodicExtension (repeatTuple r a x) (j : ℕ) = x j
-    rw [periodicExtension_repeatTuple, periodicExtension_natCast]
-  right_inv y := Subtype.ext <| funext fun j ↦ by
-    have h := (rotation_eq_self_iff r a y.val).mp y.property
-    -- Repeat the first block by extending it periodically.
-    change repeatTuple r a (fun i ↦ periodicExtension y.val (i : ℕ)) j = y.val j
-    rw [repeatTuple_apply, h.periodicExtension_eq, periodicExtension_natCast]
+  left_inv x := funext fun j ↦
+    (congrFun (periodicExtension_repeatTuple r a x) (j : ℕ)).trans (periodicExtension_natCast x j)
+  right_inv y := Subtype.ext <|
+    repeatTuple_periodicExtension r a y.val ((rotation_eq_self_iff r a y.val).mp y.property)
 
 @[simp↓]
 lemma fixedPointsEquiv_apply (x : Fin (a.len + 1) → M) :

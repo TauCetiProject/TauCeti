@@ -103,6 +103,16 @@ noncomputable def subdivisionWithAction :
         (SingleObj (Multiplicative (ZMod r)) × (CyclicCover r)ᵒᵖ))) :=
   pre (SSet.uliftFunctor.map (nerveMap (deckAction r ⋙ (subdivision r).op)))
 
+/-- Coherent subdivision restricts a cyclic diagram along the deck action followed by the
+subdivision functor. -/
+@[simp]
+lemma subdivisionWithAction_app_app_ihomObj₀Equiv_symm {C : SSet.{u}}
+    (X : SSet.uliftFunctor.{u}.obj (nerve CyclicCategoryᵒᵖ) ⟶ C) :
+    ((subdivisionWithAction r).app C).app _ ((ihomObj₀Equiv _ _).symm X) =
+      (ihomObj₀Equiv _ _).symm
+        (SSet.uliftFunctor.map (nerveMap (deckAction r ⋙ (subdivision r).op)) ≫ X) := by
+  rw [subdivisionWithAction, pre_app_app_ihomObj₀Equiv_symm]
+
 /-- On ordinary cyclic objects in any category, coherent subdivision agrees with
 the nerve of ordinary subdivision with its deck action. We move the small indices
 and the target to the common universe of objects and morphisms. -/
@@ -115,7 +125,7 @@ lemma subdivisionWithAction_nerveMap {C : Type u} [Category.{v} C] (X : ConnesCy
           ((Action.functorCategoryEquivalence _ _).functor.obj
             ((withDeckAction r).obj ((ConnesCyclicObject.subdivision r).obj X))) ⋙
           AsSmall.up)) := by
-  rw [subdivisionWithAction, pre_app_app_ihomObj₀Equiv_symm]
+  rw [subdivisionWithAction_app_app_ihomObj₀Equiv_symm]
   have h := deckAction_comp r ((ConnesCyclicObject.subdivision r).obj X)
   rw [← h]
   apply congrArg (ihomObj₀Equiv _ _).symm

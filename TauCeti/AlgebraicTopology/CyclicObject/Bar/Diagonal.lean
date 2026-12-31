@@ -58,6 +58,13 @@ lemma periodicExtension_repeatTuple (x : Fin (a.len + 1) → M) :
     exact (periodic_periodicExtension x).nat_mul r
   exact h.periodicExtension_eq
 
+/-- A word with the shorter period is the repetition of its first block. -/
+lemma repeatTuple_periodicExtension (y : Fin (((subdivision r).obj a).len + 1) → M)
+    (h : Function.Periodic (periodicExtension y) ((a.len + 1 : ℕ) : ℤ)) :
+    repeatTuple r a (fun i ↦ periodicExtension y (i : ℕ)) = y := by
+  funext j
+  rw [repeatTuple_apply, h.periodicExtension_eq, periodicExtension_natCast]
+
 /-- The original word is determined by its repetition. -/
 lemma repeatTuple_injective : Function.Injective (repeatTuple (M := M) r a) := by
   intro x y e

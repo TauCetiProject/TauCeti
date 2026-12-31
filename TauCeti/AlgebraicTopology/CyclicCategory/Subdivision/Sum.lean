@@ -69,10 +69,9 @@ lemma succ : simplexSubdivision (r + 1) = CategoryTheory.Functor.diag SimplexCat
     (simplexSubdivision r).prod (𝟭 _) ⋙ SimplexCategory.ordinalSum := by
   symm
   refine ext_of_periodic (fun m ↦ ?_) fun {m n} f i ↦ ?_
-  · -- The length of the ordinal sum is the sum of the lengths plus one.
-    change ((simplexSubdivision r).obj m).len + m.len + 1 + 1 =
-      ((simplexSubdivision (r + 1)).obj m).len + 1
-    rw [simplexSubdivision_obj_len_succ, Nat.succ_mul, ← simplexSubdivision_obj_len_succ]
+  · rw [Functor.comp_obj, Functor.comp_obj, SimplexCategory.len_ordinalSum_obj,
+      simplexSubdivision_obj_len_succ, Nat.succ_mul, ← simplexSubdivision_obj_len_succ]
+    simp only [Functor.diag_obj, Functor.prod_obj, Functor.id_obj]
     omega
   · rw [fromSimplex_map_simplexSubdivision_map_apply (r + 1)]
     simp only [Functor.comp_map, Functor.prod_map, Functor.diag_map, Functor.id_map,

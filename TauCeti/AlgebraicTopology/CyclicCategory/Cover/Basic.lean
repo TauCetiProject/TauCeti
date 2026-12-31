@@ -48,22 +48,27 @@ private lemma period (a : ParacyclicCategory) :
     ((↑(r * (a.len + 1) - 1) : ℤ) + 1) = r * ((a.len : ℤ) + 1) := by
   exact_mod_cast Nat.sub_add_cancel (Nat.mul_pos (NeZero.pos r) a.len.succ_pos)
 
+/-- A paracyclic map is compatible with the enlarged periods of the subdivided ordinals. -/
+private lemma map_add_period {a b : ParacyclicCategory} (f : a ⟶ b) (x : ℤ) :
+    f (x + ((↑(r * (a.len + 1) - 1) : ℤ) + 1)) = f x + ((↑(r * (b.len + 1) - 1) : ℤ) + 1) := by
+  rw [period, period, map_add_mul_len]
+
 /-- The r-fold subdivision of a paracyclic ordinal enlarges its fundamental domain while
 keeping the same monotone maps on the integers. -/
 @[expose]
 def subdivision : ParacyclicCategory ⥤ ParacyclicCategory where
   obj a := mk (r * (a.len + 1) - 1)
   map {a b} f :=
-    { toAddConstMap := ⟨f, fun x ↦ by
-        -- The periods of the two subdivided objects are the lengths of these objects plus one.
-        change f (x + ((↑(r * (a.len + 1) - 1) : ℤ) + 1)) =
-          f x + ((↑(r * (b.len + 1) - 1) : ℤ) + 1)
-        rw [period, period, map_add_mul_len]⟩
+    -- The exposed body cannot name a private lemma outside a proof block.
+    { toAddConstMap := ⟨f, fun x ↦ by exact map_add_period r f x⟩
       monotone := f.monotone }
   map_id _ := hom_ext fun _ ↦ rfl
   map_comp _ _ := hom_ext fun _ ↦ rfl
 
 @[simp]
+lemma subdivision_obj_mk (n : ℕ) : (subdivision r).obj (mk n) = mk (r * (n + 1) - 1) := rfl
+
+@[simp↓]
 lemma subdivision_obj_len_succ (a : ParacyclicCategory) :
     ((subdivision r).obj a).len + 1 = r * (a.len + 1) :=
   Nat.sub_add_cancel (Nat.mul_pos (NeZero.pos r) a.len.succ_pos)
@@ -114,6 +119,9 @@ def projection : CyclicCover r ⥤ CyclicCategory :=
     exact (toCyclic_map_eq_iff f g).2 ⟨k * r, hk⟩
 
 @[simp]
+lemma projection_obj_mk (n : ℕ) : (projection r).obj (mk r n) = CyclicCategory.mk n := rfl
+
+@[simp]
 lemma projection_obj_len (a : CyclicCover r) : ((projection r).obj a).len = a.as.len := rfl
 
 @[simp]
@@ -131,8 +139,15 @@ def fromSimplex : SimplexCategory ⥤ CyclicCover r :=
   ParacyclicCategory.fromSimplex ⋙ toCover r
 
 @[simp]
+lemma fromSimplex_obj_mk (n : ℕ) : (fromSimplex r).obj (SimplexCategory.mk n) = mk r n := rfl
+
+@[simp]
 lemma fromSimplex_obj_as_len (a : SimplexCategory) : ((fromSimplex r).obj a).as.len = a.len :=
   rfl
+
+@[simp]
+lemma toCover_obj_fromSimplex_obj (a : SimplexCategory) :
+    (toCover r).obj (ParacyclicCategory.fromSimplex.obj a) = (fromSimplex r).obj a := rfl
 
 @[simp]
 lemma toCover_map_fromSimplex_map {a b : SimplexCategory} (f : a ⟶ b) :
@@ -141,6 +156,14 @@ lemma toCover_map_fromSimplex_map {a b : SimplexCategory} (f : a ⟶ b) :
 @[simp]
 lemma fromSimplex_comp_projection :
     fromSimplex r ⋙ projection r = CyclicCategory.fromSimplex := rfl
+
+@[simp]
+lemma projection_obj_fromSimplex_obj (a : SimplexCategory) :
+    (projection r).obj ((fromSimplex r).obj a) = CyclicCategory.fromSimplex.obj a := rfl
+
+@[simp]
+lemma projection_map_fromSimplex_map {a b : SimplexCategory} (f : a ⟶ b) :
+    (projection r).map ((fromSimplex r).map f) = CyclicCategory.fromSimplex.map f := rfl
 
 instance : (fromSimplex r).Faithful where
   map_injective {_ _} _ _ h :=
@@ -155,7 +178,12 @@ def subdivision : CyclicCover r ⥤ CyclicCategory :=
     fun _ _ f g h ↦
       (toCyclic_map_subdivision_map_eq_iff r f g).2 (CategoryTheory.Quotient.sound _ h)
 
+/-- Subdivision sends the ordinal of length `n` to the ordinal of length `r * (n + 1) - 1`. -/
 @[simp]
+lemma subdivision_obj_mk (n : ℕ) :
+    (subdivision r).obj (mk r n) = CyclicCategory.mk (r * (n + 1) - 1) := rfl
+
+@[simp↓]
 lemma subdivision_obj_len_succ (a : CyclicCover r) :
     ((subdivision r).obj a).len + 1 = r * (a.as.len + 1) :=
   ParacyclicCategory.subdivision_obj_len_succ r a.as

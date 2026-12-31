@@ -76,8 +76,14 @@ def simplexSubdivision : SimplexCategory ⥤ SimplexCategory where
       fromSimplex_map_simplexPart_subdivision]
     rfl
 
-/-- The subdivided ordinal has `r` blocks of the original size. -/
+/-- The `r`-fold subdivision of the ordinal with `m.len + 1` elements has
+`r * (m.len + 1)` elements. -/
 @[simp]
+lemma simplexSubdivision_obj (m : SimplexCategory) :
+    (simplexSubdivision r).obj m = ⦋r * (m.len + 1) - 1⦌ := rfl
+
+/-- The subdivided ordinal has `r` blocks of the original size. -/
+@[simp↓]
 lemma simplexSubdivision_obj_len_succ (m : SimplexCategory) :
     ((simplexSubdivision r).obj m).len + 1 = r * (m.len + 1) :=
   subdivision_obj_len_succ r (mk m.len)
@@ -115,10 +121,23 @@ lemma CyclicCover.fromSimplex_comp_subdivision :
       simplexSubdivision r ⋙ CyclicCategory.fromSimplex :=
   congrArg (fun F ↦ F ⋙ toCyclic) (ParacyclicCategory.fromSimplex_comp_subdivision r)
 
+/-- Cyclic subdivision of a simplicial ordinal is its edgewise subdivision. -/
+@[simp]
+lemma CyclicCover.subdivision_obj_fromSimplex_obj (a : SimplexCategory) :
+    (CyclicCover.subdivision r).obj ((CyclicCover.fromSimplex r).obj a) =
+      CyclicCategory.fromSimplex.obj ((simplexSubdivision r).obj a) := rfl
+
+/-- Cyclic subdivision of a simplicial operator is its edgewise subdivision. -/
+@[simp]
+lemma CyclicCover.subdivision_map_fromSimplex_map {a b : SimplexCategory} (f : a ⟶ b) :
+    (CyclicCover.subdivision r).map ((CyclicCover.fromSimplex r).map f) =
+      CyclicCategory.fromSimplex.map ((simplexSubdivision r).map f) :=
+  congrArg toCyclic.map (ParacyclicCategory.fromSimplex_map_simplexSubdivision_map r f).symm
+
 namespace simplexSubdivision
 
 /-- The ordinal map of subdivision preserves the block and acts by `f` within it. -/
-@[simp]
+@[simp↓]
 lemma map_block {m n : SimplexCategory} (f : m ⟶ n) (j : Fin r) (i : Fin (m.len + 1)) :
     ((simplexSubdivision r).map f).toOrderHom
         (Fin.cast (simplexSubdivision_obj_len_succ r m).symm (finProdFinEquiv (j, i))) =
@@ -140,7 +159,7 @@ def blockInclusion (j : Fin r) : 𝟭 SimplexCategory ⟶ simplexSubdivision r w
     ext i : 3
     exact (map_block r f j i).symm
 
-@[simp]
+@[simp↓]
 lemma blockInclusion_app_toOrderHom (j : Fin r) (m : SimplexCategory) (i : Fin (m.len + 1)) :
     ((blockInclusion r j).app m).toOrderHom i =
       Fin.cast (simplexSubdivision_obj_len_succ r m).symm (finProdFinEquiv (j, i)) := rfl

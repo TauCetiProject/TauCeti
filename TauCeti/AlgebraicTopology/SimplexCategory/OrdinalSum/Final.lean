@@ -13,14 +13,14 @@ import TauCeti.AlgebraicTopology.SimplexCategory.JoinVertex
 # Finality of opposite ordinal sum
 
 The opposite of ordinal sum on two copies of the simplex category induces a final map on
-nerves. This is the binary step for comparing geometric realization with realization after
-edgewise subdivision (Nikolaus and Scholze, *On topological cyclic homology*, Appendix B,
-Proposition B.19).
+nerves (`isFinal_nerveMap_ordinalSum_op`). The same holds after lifting the simplex category to
+any universe (`isFinal_nerveMap_liftedOrdinalSumOp`), which is the form used for diagrams in
+large quasicategories.
 
-For each ordinal `[n]`, an object of the comma category is a weakly increasing string in
-`[n]` with a cut into two nonempty blocks. Prepend 0 to the first block and append n to
-the second. This larger object maps naturally both to the original string and to the
-constant choice of the two singleton blocks 0 and n. The resulting zigzag contracts the nerve.
+Edgewise subdivision into `r + 1` blocks is subdivision into `r` blocks followed by an ordinal
+sum. The results here are therefore the binary step for comparing geometric realization with
+realization after edgewise subdivision (Nikolaus and Scholze, *On topological cyclic homology*,
+Appendix B, Proposition B.19).
 -/
 
 open CategoryTheory CategoryTheory.Prod Opposite Simplicial AugmentedSimplexCategory
@@ -34,6 +34,13 @@ open _root_.SimplexCategory
 noncomputable section
 
 namespace ordinalSum
+
+/-
+An object of the comma category of an ordinal `[n]` is a weakly increasing string in `[n]` with
+a cut into two nonempty blocks. Prepend 0 to the first block and append n to the second. This
+larger object maps naturally both to the original string and to the constant choice of the two
+singleton blocks 0 and n. The resulting zigzag contracts the nerve of the comma category.
+-/
 
 private abbrev grow := vertexJoin.prod joinVertex
 
@@ -51,26 +58,33 @@ private lemma ends_map {X Y : SimplexCategory × SimplexCategory} (f : X ⟶ Y) 
     ends X ≫ grow.map f = ends Y := by
   exact Prod.ext (const_zero_comp_vertexJoin_map f.1) (joinVertexInr_comp_joinVertex_map f.2)
 
+private lemma len_grow_fst (X : SimplexCategory × SimplexCategory) :
+    (grow.obj X).1.len = X.1.len + 1 :=
+  congrArg len (vertexJoin_obj X.1)
+
+private lemma len_grow_snd (X : SimplexCategory × SimplexCategory) :
+    (grow.obj X).2.len = X.2.len + 1 :=
+  congrArg len (joinVertex_obj X.2)
+
 private lemma len_grow (X : SimplexCategory × SimplexCategory) :
     (ordinalSum.obj (grow.obj X)).len = (ordinalSum.obj X).len + 2 := by
-  -- Each join adds one vertex to its own summand.
-  change X.1.len + 1 + (X.2.len + 1) + 1 = X.1.len + X.2.len + 1 + 2
+  rw [len_ordinalSum_obj, len_ordinalSum_obj, len_grow_fst, len_grow_snd]
   omega
 
 private lemma interior_val (X : SimplexCategory × SimplexCategory)
     (i : Fin ((ordinalSum.obj X).len + 1)) :
     ((ordinalSum.map (interior X)).toOrderHom i).val = i.val + 1 := by
   rw [ordinalSum_map]
-  -- The two projections of interior are the endpoint inclusions.
-  change ((tensorHomOf (δ (n := X.1.len) 0) (joinVertexInl X.2)).toOrderHom i).val = _
   obtain ⟨i, rfl⟩ := (Fin.rightInverse_cast (Nat.succ_add X.1.len (X.2.len + 1))).surjective i
   induction i using Fin.addCases
-  · rw [tensorHomOf_apply_castAdd]
-    rfl
-  · rw [tensorHomOf_apply_natAdd, joinVertexInl_apply]
-    rename_i i
-    -- The second block starts one step later in the enlarged ordinal.
-    change X.1.len + 1 + 1 + i.val = X.1.len + 1 + i.val + 1
+  · rename_i i
+    exact congrArg Fin.val (tensorHomOf_apply_castAdd (δ (n := X.1.len) 0) (joinVertexInl X.2) i)
+  · rename_i i
+    refine (congrArg Fin.val
+      (tensorHomOf_apply_natAdd (δ (n := X.1.len) 0) (joinVertexInl X.2) i)).trans ?_
+    have h : ((joinVertexInl X.2).toOrderHom i).val = i.val :=
+      congrArg Fin.val (joinVertexInl_apply X.2 i)
+    rw [Fin.val_cast, Fin.val_natAdd, h, Fin.val_cast, Fin.val_natAdd, len_mk]
     omega
 
 private lemma ends_zero (X : SimplexCategory × SimplexCategory) :
@@ -89,10 +103,8 @@ private lemma ends_one (X : SimplexCategory × SimplexCategory) :
     obtain ⟨m⟩ := X.2
     rw [joinVertexInr_mk]
     rfl
-  rw [e]
-  -- The last vertex is the second block offset plus its last index.
-  change X.1.len + 1 + 1 + (X.2.len + 1) = X.1.len + 1 + (X.2.len + 1) + 1
-  omega
+  rw [Fin.val_cast, Fin.val_natAdd, e, Fin.val_last, len_ordinalSum_obj, len_grow_snd]
+  exact Nat.add_right_comm _ _ _
 
 private def pad {X : SimplexCategory × SimplexCategory} {n : SimplexCategory}
     (f : ordinalSum.obj X ⟶ n) : ordinalSum.obj (grow.obj X) ⟶ n :=

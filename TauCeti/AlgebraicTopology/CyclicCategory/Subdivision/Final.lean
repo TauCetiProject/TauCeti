@@ -16,15 +16,17 @@ import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Nerve
 /-!
 # Cofinality of edgewise subdivision
 
-On opposite nerves, subdivision into one block is the identity. Passing from `r` blocks
-to `r + 1` factors through the diagonal on the opposite simplex category, subdivision on
-the first factor, and opposite ordinal sum. The first two maps are right anodyne and the
-last is final.
+For `r ≥ 1` the opposite of `r`-fold edgewise subdivision is final on nerves, in the universe of
+the simplex category (`isFinal_nerveMap_op`) and after any universe lift
+(`isFinal_uliftFunctor_map_nerveMap_op`). Restriction along subdivision therefore preserves and
+detects the geometric realization of a simplicial diagram in a quasicategory of any size.
 
-For a cyclic diagram in a quasicategory of any size this gives the underlying equivalence of
-geometric realizations in Nikolaus–Scholze, Proposition B.19. We compare the cocones on
-the underlying simplicial diagrams. Equivariance of the comparison under the circle
-action is a separate question.
+Suppose given a realizing cocone on a simplicial diagram and one on its subdivision. By
+`nonempty_edge_and_isEquivalence_of_isColimit` the second maps to the restriction of the first,
+and every such map is an equivalence on vertices. For simplicial diagrams underlying a cyclic
+diagram this is the underlying comparison in Nikolaus–Scholze, Proposition B.19
+(`nonempty_edge_and_isEquivalence_of_isColimit_cyclic`). The existence of realizing cocones is a
+hypothesis. Equivariance of the comparison under the circle action is not treated.
 
 ## References
 
@@ -80,6 +82,8 @@ private lemma rightAnodyne_diag :
     SSet.IsSifted.of_iso (nerve.asSmallIso.{u} SimplexCategoryᵒᵖ).symm
   exact (isFinal_iff_rightAnodyneExtensions _).1 ((isSifted_nerve_iff _).1 h).2
 
+/-- Passing from `r` blocks to `r + 1` factors through the diagonal, subdivision on the first
+factor and opposite ordinal sum. The first two maps are right anodyne and the last is final. -/
 private lemma nerveMap_lifted_succ :
     nerveMap (lifted.{u} (r + 1)) =
       nerveMap (Functor.diag Indices.{u}) ≫

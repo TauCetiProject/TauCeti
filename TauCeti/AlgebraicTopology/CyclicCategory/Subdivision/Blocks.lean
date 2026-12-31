@@ -27,11 +27,6 @@ variable (r : ℕ) [NeZero r]
 
 open ParacyclicCategory
 
-lemma fromSimplex_comp_subdivision_map {a b : SimplexCategory} (f : a ⟶ b) :
-    (fromSimplex r ⋙ subdivision r).map f =
-      CyclicCategory.fromSimplex.map ((simplexSubdivision r).map f) :=
-  congrArg toCyclic.map (fromSimplex_map_simplexSubdivision_map r f).symm
-
 /-- Include one summand of a subdivided ordinal in the cyclic category. -/
 @[expose]
 def blockInclusion (j : Fin r) :
@@ -39,7 +34,7 @@ def blockInclusion (j : Fin r) :
   app a := CyclicCategory.fromSimplex.map ((simplexSubdivision.blockInclusion r j).app a)
   naturality a b f := by
     -- Subdivision and the simplex inclusion have definitionally equal object formulas.
-    erw [fromSimplex_comp_subdivision_map, ← CyclicCategory.fromSimplex.map_comp,
+    erw [Functor.comp_map, subdivision_map_fromSimplex_map, ← CyclicCategory.fromSimplex.map_comp,
       ← CyclicCategory.fromSimplex.map_comp]
     exact congrArg CyclicCategory.fromSimplex.map
       ((simplexSubdivision.blockInclusion r j).naturality f)
