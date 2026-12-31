@@ -69,10 +69,10 @@ directed matrix-tree theorem.
   arborescence sum of the image weights; `TauCeti.natCast_arborescenceSum` is the case of the cast
   from `ℕ`.
 * `TauCeti.arborescenceSum_eq_prod_of_forall_iterate_eq`,
-  `TauCeti.arborescenceSum_eq_zero_of_not_forall_iterate_eq`: if every vertex has at most one
-  outgoing arc of nonzero weight, to `f v`, the arborescence sum at `r` is the weight of the
-  arborescence `update f r r` when every vertex reaches `r` under iteration of `f`, and `0`
-  otherwise.
+  `TauCeti.arborescenceSum_eq_zero_of_not_forall_iterate_eq`: if every vertex `v` has at most
+  one outgoing non-loop arc of nonzero weight, to `f v` (loops never enter an arborescence), the
+  arborescence sum at `r` is the weight of the arborescence `update f r r` when every vertex
+  reaches `r` under iteration of `f`, and `0` otherwise.
 * `TauCeti.arborescenceSum_of_forall_eq_const`: if the star at `r` is the only arborescence
   converging to `r`, the arborescence sum at `r` is `∏ v ∈ univ.erase r, w v r`.
 * `TauCeti.arborescenceSum_of_subsingleton`: on one vertex the arborescence sum is `1`.
@@ -329,9 +329,10 @@ private theorem prod_eq_zero_of_ne_update {f : V → V} {w : V → V → R}
   exact prod_eq_zero (mem_erase.2 ⟨hvr, mem_univ v⟩) (hw v (p v) (hp.ne_apply hvr) hv)
 
 /-- **Functional digraphs.** Suppose that the weights vanish on every arc `u → v` between distinct
-vertices except `u → f u`, so that every vertex has at most one outgoing arc of nonzero weight. If
-every vertex reaches `r` under iteration of `f`, the arborescence sum at `r` is the weight of the
-single arborescence `update f r r`: the product of the weights `w v (f v)` over `v ≠ r`. -/
+vertices except `u → f u`, so that every vertex has at most one outgoing non-loop arc of nonzero
+weight (loops never enter an arborescence). If every vertex reaches `r` under iteration of `f`, the
+arborescence sum at `r` is the weight of the single arborescence `update f r r`: the product of the
+weights `w v (f v)` over `v ≠ r`. -/
 theorem arborescenceSum_eq_prod_of_forall_iterate_eq {f : V → V} {w : V → V → R}
     (hw : ∀ u v, u ≠ v → v ≠ f u → w u v = 0) {r : V} (hf : ∀ v, ∃ k : ℕ, f^[k] v = r) :
     arborescenceSum w r = ∏ v ∈ univ.erase r, w v (f v) := by
