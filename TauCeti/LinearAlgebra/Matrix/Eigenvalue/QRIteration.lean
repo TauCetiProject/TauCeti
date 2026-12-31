@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Star.Unitary
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
 # The QR algorithm as an exact iteration of unitary similarities
@@ -211,30 +212,11 @@ theorem shiftedQRStep_apply_mul_of_sparse_row (hTn : ∀ j, j ≠ m → j ≠ n 
 
 end
 
-section
-
-variable [Semiring α] [Star α] {ρ κ : Type*} [Fintype ρ]
-variable {T : Matrix ρ κ α} {Q : Matrix ρ ι α} {R : Matrix ι κ α}
-
-/-- Recover the right factor of a QR factorization by multiplying by `Qᴴ`. -/
-theorem conjTranspose_mul_eq_of_eq_mul (hQ : Qᴴ * Q = 1)
-    (hQR : T = Q * R) : Qᴴ * T = R := by
-  rw [hQR, ← Matrix.mul_assoc, hQ, Matrix.one_mul]
-
-/-- Compute the right factor entrywise by summing products of entries of `Qᴴ` and `T`. -/
-theorem sum_star_mul_apply_eq_of_eq_mul (hQ : Qᴴ * Q = 1)
-    (hQR : T = Q * R) (j : κ) :
-    ∑ i, star (Q i n) * T i j = R n j := by
-  simpa only [Matrix.mul_apply, conjTranspose_apply] using
-    congr_fun₂ (conjTranspose_mul_eq_of_eq_mul hQ hQR) n j
-
-end
-
 variable [Ring α] [Star α] {T Q R : Matrix ι ι α} {w : α}
 
 /-- If column `n` of a matrix is supported on `m` and `n`, the diagonal entry `R n n`
 of its shifted QR factorization has just two contributions. -/
-theorem shiftedR_apply_self_of_sparse_col (hmn : m ≠ n)
+theorem apply_self_eq_star_mul_add_star_mul_of_sparse_col (hmn : m ≠ n)
     (hTn : ∀ i, i ≠ m → i ≠ n → T i n = 0) (hQ : Qᴴ * Q = 1)
     (hQR : T - w • 1 = Q * R) :
     R n n = star (Q m n) * T m n + star (Q n n) * (T n n - w) := by
