@@ -519,9 +519,9 @@ private theorem normHistUse_eq_foldr (σ : ℕ → ℕ → Option ℕ) (s : ℕ)
     normHistUse σ s c x =
       ((List.range (s + 1)).map fun t => normRowMax σ t c x).foldr max 0 := by
   rw [normHistUse_def, Finset.sup_product_left, ← Nat.bot_eq_zero,
-    List.foldr_max_map_eq_sup_toFinset, List.toFinset_range]
+    List.foldr_sup_map_eq_sup_toFinset, List.toFinset_range]
   exact Finset.sup_congr rfl fun t _ => by
-    rw [normRowMax_def, ← Nat.bot_eq_zero, List.foldr_max_map_eq_sup_toFinset,
+    rw [normRowMax_def, ← Nat.bot_eq_zero, List.foldr_sup_map_eq_sup_toFinset,
       List.toFinset_range]
 
 private theorem normStage_eq_ite_all (σ : ℕ → ℕ → Option ℕ) (s : ℕ) (c : Code) (x : ℕ) :
@@ -818,24 +818,31 @@ private def monoCheckCode : Code :=
   comp (prec zero (comp oracle (comp succ zero)))
     (pair zero (comp (prec (comp succ zero) zero) (pair zero (pair left right))))
 
+private theorem evaln_monoArg (σ : ℕ → Option ℕ) {k n b : ℕ}
+    (hprec : evaln σ k (prec (comp succ zero) zero) (Nat.pair 0 n) = some ⟨b, 0⟩) :
+    evaln σ k (pair zero (comp (prec (comp succ zero) zero) (pair zero (pair left right)))) n =
+      some ⟨Nat.pair 0 b, 0⟩ := by
+  have hn : n < k := (Nat.right_le_pair 0 n).trans_lt (evaln_bound hprec)
+  cases k with
+  | zero => omega
+  | succ k =>
+    have hnk : n ≤ k := Nat.lt_succ_iff.1 hn
+    have h0 : evaln σ (k + 1) zero n = some ⟨0, 0⟩ := evaln_succ_zero_eq_some.2 ⟨hnk, rfl⟩
+    have hlr := evaln_pair_left_right σ hn
+    have hbn : evaln σ (k + 1)
+        (comp (prec (comp succ zero) zero) (pair zero (pair left right))) n = some ⟨b, 0⟩ :=
+      evaln_succ_comp_eq_some.2 ⟨hnk, _, _,
+        evaln_succ_pair_eq_some.2 ⟨hnk, _, _, h0, hlr, rfl⟩, hprec, rfl⟩
+    exact evaln_succ_pair_eq_some.2 ⟨hnk, _, _, h0, hbn, rfl⟩
+
 private theorem evaln_monoCheckCode_zero {k : ℕ} (hk : 5 ≤ k) :
     evaln (setAnswers ∅) k monoCheckCode 0 = some ⟨0, 2⟩ := by
   obtain ⟨m, rfl⟩ : ∃ m, k = m + 5 := ⟨k - 5, by omega⟩
   have h00 : Nat.pair 0 0 = 0 := rfl
   have h01 : Nat.pair 0 1 = 1 := rfl
-  have h0 : evaln (setAnswers ∅) (m + 5) zero 0 = some ⟨0, 0⟩ :=
-    evaln_succ_zero_eq_some.2 ⟨by omega, rfl⟩
-  have hlr := evaln_pair_left_right (setAnswers ∅) (k := m + 5) (n := 0) (by omega)
-  have hbn : evaln (setAnswers ∅) (m + 5)
-      (comp (prec (comp succ zero) zero) (pair zero (pair left right))) 0 = some ⟨1, 0⟩ :=
-    evaln_succ_comp_eq_some.2 ⟨by omega, _, _,
-      evaln_succ_pair_eq_some.2 ⟨by omega, _, _, h0, hlr, rfl⟩,
-      evaln_succ_prec_zero_eq_some.2 ⟨by simp only [h00]; omega,
-        evaln_comp_succ_zero (setAnswers ∅) (by dsimp only; omega)⟩, rfl⟩
-  have harg : evaln (setAnswers ∅) (m + 5)
-      (pair zero (comp (prec (comp succ zero) zero) (pair zero (pair left right)))) 0 =
-      some ⟨Nat.pair 0 1, 0⟩ :=
-    evaln_succ_pair_eq_some.2 ⟨by omega, _, _, h0, hbn, rfl⟩
+  have harg := evaln_monoArg (setAnswers ∅) (k := m + 5) (n := 0) (b := 1) <|
+    evaln_succ_prec_zero_eq_some.2 ⟨by simp only [h00]; omega,
+      evaln_comp_succ_zero (setAnswers ∅) (by omega)⟩
   have hstep : evaln (setAnswers ∅) (m + 5) (comp oracle (comp succ zero))
       (Nat.pair 0 (Nat.pair 0 0)) = some ⟨0, 2⟩ :=
     evaln_succ_comp_eq_some.2 ⟨by simp only [h00]; omega, _, _,
@@ -851,23 +858,13 @@ private theorem evaln_monoCheckCode_one {k : ℕ} (hk : 5 ≤ k) :
   obtain ⟨m, rfl⟩ : ∃ m, k = m + 5 := ⟨k - 5, by omega⟩
   have h00 : Nat.pair 0 0 = 0 := rfl
   have h01 : Nat.pair 0 1 = 1 := rfl
-  have h01' : evaln (setAnswers ∅) (m + 5) zero 1 = some ⟨0, 0⟩ :=
-    evaln_succ_zero_eq_some.2 ⟨by omega, rfl⟩
-  have hlr := evaln_pair_left_right (setAnswers ∅) (k := m + 5) (n := 1) (by omega)
   have hb0 : evaln (setAnswers ∅) (m + 4) (prec (comp succ zero) zero) (Nat.pair 0 0) =
       some ⟨1, 0⟩ :=
     evaln_succ_prec_zero_eq_some.2 ⟨by simp only [h00]; omega,
       evaln_comp_succ_zero (setAnswers ∅) (by omega)⟩
-  have hbn : evaln (setAnswers ∅) (m + 5)
-      (comp (prec (comp succ zero) zero) (pair zero (pair left right))) 1 = some ⟨0, 0⟩ :=
-    evaln_succ_comp_eq_some.2 ⟨by omega, _, _,
-      evaln_succ_pair_eq_some.2 ⟨by omega, _, _, h01', hlr, rfl⟩,
-      evaln_succ_prec_succ_eq_some.2 ⟨by simp only [h01]; omega, _, _, hb0,
-        evaln_succ_zero_eq_some.2 ⟨by simp only [h01]; omega, rfl⟩, rfl⟩, rfl⟩
-  have harg : evaln (setAnswers ∅) (m + 5)
-      (pair zero (comp (prec (comp succ zero) zero) (pair zero (pair left right)))) 1 =
-      some ⟨Nat.pair 0 0, 0⟩ :=
-    evaln_succ_pair_eq_some.2 ⟨by omega, _, _, h01', hbn, rfl⟩
+  have harg := evaln_monoArg (setAnswers ∅) (k := m + 5) (n := 1) (b := 0) <|
+    evaln_succ_prec_succ_eq_some.2 ⟨by simp only [h01]; omega, _, _, hb0,
+      evaln_succ_zero_eq_some.2 ⟨by simp only [h01]; omega, rfl⟩, rfl⟩
   have hprec := evaln_prec_zero_at_zero (setAnswers ∅) (comp oracle (comp succ zero))
     (k := m + 5) (a := 0) (by simp only [h00]; omega)
   exact evaln_succ_comp_eq_some.2 ⟨by omega, _, _, harg, hprec, rfl⟩

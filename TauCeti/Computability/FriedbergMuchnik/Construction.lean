@@ -810,7 +810,7 @@ private theorem primrec_nextFloor :
     rw [← Finset.equivBitIndices_apply, Finset.equivBitIndices_lor,
       Equiv.apply_symm_apply, Equiv.apply_symm_apply]
   simp only [nextFloor]
-  rw [hunion, ← List.foldr_max_map_eq_sup_toFinset, Nat.bot_eq_zero]
+  rw [hunion, ← List.foldr_sup_map_eq_sup_toFinset, Nat.bot_eq_zero]
   rfl
 
 private theorem primrec_applyAction :

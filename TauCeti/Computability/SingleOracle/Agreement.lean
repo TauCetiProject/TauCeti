@@ -389,7 +389,7 @@ theorem primrec_agreementRestraint (hσ : Primrec₂ σ) (hg : Primrec₂ g) :
   refine (list_foldr_max.comp
     (list_map (list_range.comp (Primrec.succ.comp (primrec_agreementLength hσ hg))) huse)).of_eq
       fun p => ?_
-  rw [agreementRestraint, ← Nat.bot_eq_zero, List.foldr_max_map_eq_sup_toFinset,
+  rw [agreementRestraint, ← Nat.bot_eq_zero, List.foldr_sup_map_eq_sup_toFinset,
     List.toFinset_range]
 
 /-- The length of agreement of a run against a finite set, with a finite set as target, is

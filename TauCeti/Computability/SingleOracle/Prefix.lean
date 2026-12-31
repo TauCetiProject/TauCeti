@@ -222,9 +222,9 @@ theorem mem_eval_normCode_iff {O : ℕ →. ℕ} {c : Code} {x v : ℕ} :
   by_cases h : ∀ y ≤ x, (eval O c y).Dom
   · rw [Part.assert_pos h, Part.map_some, PFun.some_bind]
     exact ⟨fun hv => ⟨h, hv⟩, And.right⟩
-  · rw [Part.assert_neg h, Part.map_none]
-    simp only [h, false_and, iff_false]
-    exact fun hm => hm.1.1
+  · rw [Part.assert_neg h, Part.map_none, Part.bind_eq_bind (g := eval O c),
+      Part.bind_none (eval O c)]
+    exact iff_of_false (Part.notMem_none v) fun hv => h hv.1
 
 /-- The domain of `normCode c` at `x` is the conjunction of the domains of `c` on all `y ≤ x`. -/
 @[simp]

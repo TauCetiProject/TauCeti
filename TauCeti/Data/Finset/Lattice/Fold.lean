@@ -18,9 +18,8 @@ the subtype `↥s` (`Finset.sup'_coe_sort`), and dually for the minimum `s.inf' 
 maximum over a finite type, for instance as a maximum of the coordinates of a vector indexed
 by `↥s`.
 
-For a list `l : List α` and a function `f : α → β`, folding `⊔` or `max` from the right over
-`l.map f` with base `⊥` equals `l.toFinset.sup f` (`List.foldr_sup_map_eq_sup_toFinset`,
-`List.foldr_max_map_eq_sup_toFinset`).
+For a list `l : List α` and a function `f : α → β`, folding `⊔` from the right over `l.map f`
+with base `⊥` equals `l.toFinset.sup f` (`List.foldr_sup_map_eq_sup_toFinset`).
 -/
 
 public section
@@ -48,14 +47,6 @@ namespace List
 theorem foldr_sup_map_eq_sup_toFinset {α β : Type*} [DecidableEq α] [SemilatticeSup β]
     [OrderBot β] (l : List α) (f : α → β) :
     (l.map f).foldr (· ⊔ ·) ⊥ = l.toFinset.sup f := by
-  induction l with
-  | nil => simp
-  | cons a l ih => simp [ih]
-
-/-- Folding `max` from the right over `l.map f` with base `⊥` equals `l.toFinset.sup f`. -/
-theorem foldr_max_map_eq_sup_toFinset {α β : Type*} [DecidableEq α] [LinearOrder β]
-    [OrderBot β] (l : List α) (f : α → β) :
-    (l.map f).foldr max ⊥ = l.toFinset.sup f := by
   induction l with
   | nil => simp
   | cons a l ih => simp [ih]
