@@ -37,11 +37,13 @@ variable {R A B : Type*} [CommSemiring R] [Semiring A] [Bialgebra R A] [Semiring
   (hδ : δ.comp q = (Algebra.TensorProduct.map q q).comp (comulAlgHom R A))
   (hε : ε.comp q = counitAlgHom R A)
 
-/-- A surjective algebra map transports the bialgebra axioms to compatible operations.
+/-- The `R`-bialgebra structure on `B` with coproduct `δ` and counit `ε`, given a surjective
+algebra map `q : A →ₐ[R] B` satisfying `δ ∘ q = (q ⊗ q) ∘ Δ_A` and `ε ∘ q = ε_A`, where
+`Δ_A` and `ε_A` are the coproduct and counit of `A`.
 
 The ideal quotient instance in Robert Hawkins'
 [Mathlib.RingTheory.Bialgebra.Quotient](https://github.com/leanprover-community/mathlib4/blob/3b556f815b813d7d43e156c4ffc2c07abb413ce0/Mathlib/RingTheory/Bialgebra/Quotient.lean#L57-L65)
-is the model for the statement. Here the laws descend with trivial associator. -/
+is the model for the statement. -/
 noncomputable abbrev bialgebraOfSurjective : Bialgebra R B := by
   let t : QuasiData R B := ⟨δ, ε, 1⟩
   have h : (QuasiData.ofBialgebra R A).IsHom t q := by
