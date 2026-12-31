@@ -44,6 +44,8 @@ permutations of products and powers of automorphisms is recorded.
 * `RootPairing.Equiv.weightEquiv_symm_root`: the inverse of the weight-space equivalence on roots.
 * `RootPairing.Equiv.self_comp_symm` and `RootPairing.Equiv.symm_comp_self`: an equivalence
   composes with its inverse to the identity, in both orders.
+* `RootPairing.Equiv.comp_symm_toHom_of_toHom_comp`: the inverses of two equivalences intertwine the
+  same morphisms as the equivalences.
 * `RootPairing.Equiv.symm_symm`: inverting an equivalence twice gives it back.
 * `RootPairing.Equiv.symm_comp`: the inverse of a composite is the composite of the inverses in
   the reverse order.
@@ -95,6 +97,11 @@ variable {ι ι₂ ι₃ R M N M₂ N₂ M₃ N₃ : Type*} [CommRing R]
   [AddCommGroup M₃] [Module R M₃] [AddCommGroup N₃] [Module R N₃]
   {P : RootPairing ι R M N} {Q : RootPairing ι₂ R M₂ N₂} {S : RootPairing ι₃ R M₃ N₃}
 
+/-- The morphism underlying the identity equivalence is the identity. -/
+@[simp]
+theorem toHom_id : (RootPairing.Equiv.id P).toHom = .id P :=
+  (rfl)
+
 /-- As a linear map, the weight-space equivalence is the weight map of the underlying morphism. -/
 @[simp]
 theorem weightEquiv_toLinearMap (e : P.Equiv Q) :
@@ -120,6 +127,16 @@ source. -/
 theorem symm_comp_self (e : P.Equiv Q) :
     RootPairing.Equiv.comp (RootPairing.Equiv.symm P Q e) e = RootPairing.Equiv.id P := by
   ext x <;> simp
+
+/-- If two equivalences intertwine the morphisms `f` and `g`, then so do their inverses. -/
+theorem comp_symm_toHom_of_toHom_comp {ι₄ M₄ N₄ : Type*} [AddCommGroup M₄] [Module R M₄]
+    [AddCommGroup N₄] [Module R N₄] {S' : RootPairing ι₄ R M₄ N₄} {e : P.Equiv Q}
+    {e' : S.Equiv S'} {f : P.Hom S} {g : Q.Hom S'} (h : e'.toHom.comp f = g.comp e.toHom) :
+    f.comp (RootPairing.Equiv.symm P Q e).toHom =
+      (RootPairing.Equiv.symm S S' e').toHom.comp g := by
+  rw [← Hom.comp_id _ _ f, ← toHom_id, ← symm_comp_self e', toHom_comp, Hom.comp_assoc,
+    Hom.comp_assoc, ← Hom.comp_assoc _ f, h, Hom.comp_assoc, ← toHom_comp, self_comp_symm, toHom_id,
+    Hom.id_comp]
 
 /-- Inverting an equivalence of root pairings twice gives it back. -/
 @[simp]

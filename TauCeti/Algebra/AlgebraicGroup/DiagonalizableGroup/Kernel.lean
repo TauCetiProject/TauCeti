@@ -111,8 +111,7 @@ theorem kernelHopfIdeal_eq_kerOfSurjective_of_range_eq_ker {H K : CommHopfAlgCat
       CommHopfAlgCat.kernelHopfIdeal_comp, CommHopfAlgCat.hom_ofHom]
   rw [← sup_eq_left.mpr hker, ← HopfIdeal.comapOfSurjective_map, hmap]
   ext x
-  exact (HopfIdeal.mem_comapOfSurjective ..).trans <| (HopfIdeal.mem_kerOfSurjective _ _).trans
-    (HopfIdeal.mem_kerOfSurjective ((MonoidAlgebra.mapDomainBialgHom R q).comp π') _).symm
+  simp only [HopfIdeal.mem_comapOfSurjective, HopfIdeal.mem_kerOfSurjective, BialgHom.comp_apply]
 
 /-- The coordinate Hopf algebra of the kernel of `D(N) → D(M)` is the group algebra
 of the cokernel of `M → N`. -/

@@ -232,14 +232,12 @@ theorem torusPoints_mem_range_mapDomain_quotientCoordinateMap_iff {A : Type*} [C
       (DiagonalizableGroup.pointsMap (A := A) (M.quotientCharacter S))) _).trans <|
     (Subgroup.mem_map_iff_mem (BialgHom.mapDomain_injective_of_surjective _ T.surjective)).trans <|
     (DiagonalizableGroup.mem_range_pointsMap_iff (M.quotientCharacter_surjective S)).trans ?_
-  rw [ker_quotientCharacter, Subgroup.map_le_iff_le_comap]
   have key (x : X) : DiagonalizableGroup.charOfPoint (M.torusPointsMulEquiv (k := k) t).ofConv
       (.ofAdd (M.characterEquiv x)) = t (.ofAdd x) := by
     rw [← DiagonalizableGroup.pointsMulEquiv_apply, pointsMulEquiv_torusPointsMulEquiv,
       LinearEquiv.symm_apply_apply]
-  -- Membership in the image of `S` and in the kernel are these statements, up to `ofAdd`.
-  exact ⟨fun h x hx ↦ (key x).symm.trans (h (x := .ofAdd x) hx),
-    fun h x hx ↦ (key x.toAdd).trans (h x.toAdd hx)⟩
+  rw [ker_quotientCharacter, Subgroup.map_le_iff_le_comap, IsMemLE.le_iff_mem_imp_mem]
+  simp [Multiplicative.forall, key]
 
 end Quotient
 
@@ -297,8 +295,8 @@ theorem characterMap_comp (f' : P'.Hom P'') (f : P.Hom P') :
 
 /-- The homomorphism of character lattices is injective if the map of weights is. -/
 theorem characterMap_injective {f : P.Hom P'} (hf : Function.Injective f.weightMap) :
-    Function.Injective (M.characterMap M' f) :=
-  M'.characterEquiv.injective.comp (hf.comp M.characterEquiv.symm.injective)
+    Function.Injective (M.characterMap M' f) := by
+  simpa [characterMap] using hf
 
 /-- The characters in the image are those of the weights in the image. -/
 theorem range_characterMap (f : P.Hom P') : (M.characterMap M' f).toMultiplicative.range =
@@ -306,6 +304,7 @@ theorem range_characterMap (f : P.Hom P') : (M.characterMap M' f).toMultiplicati
   rw [ker_quotientCharacter]
   ext x
   rw [Subgroup.mem_map_equiv]
+  simp only [Multiplicative.mem_toSubgroup, Submodule.mem_toAddSubgroup, LinearMap.mem_range]
   constructor
   · rintro ⟨y, rfl⟩
     exact ⟨M.characterEquiv.symm y.toAdd, by simp [characterMap]⟩

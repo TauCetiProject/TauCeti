@@ -122,8 +122,9 @@ theorem IsPinnedHom.id : M.IsPinnedHom M (.id P) (𝟙 H) :=
 data. -/
 theorem IsPinnedHom.comp (h' : M'.IsPinnedHom M'' f' φ') (h : M.IsPinnedHom M' f φ) :
     M.IsPinnedHom M'' (f'.comp f) (φ ≫ φ') where
-  indexEquiv_mem_support_iff i :=
-    (h'.indexEquiv_mem_support_iff _).trans (h.indexEquiv_mem_support_iff i)
+  indexEquiv_mem_support_iff i := by
+    rw [RootPairing.Hom.comp_indexEquiv_apply, h'.indexEquiv_mem_support_iff,
+      h.indexEquiv_mem_support_iff]
   coordinateMap_comp_hom := by
     rw [_root_.CommHopfAlgCat.hom_comp, ← BialgHom.comp_assoc, h'.coordinateMap_comp_hom,
       BialgHom.comp_assoc, h.coordinateMap_comp_hom, ← BialgHom.comp_assoc,
@@ -134,6 +135,7 @@ theorem IsPinnedHom.comp (h' : M'.IsPinnedHom M'' f' φ') (h : M.IsPinnedHom M' 
       AddMonoidHom.comp_apply, toAdd_ofAdd]
   hom_mem_borel x hx := h'.hom_mem_borel _ (h.hom_mem_borel x hx)
   dualCotangentMap_simpleRootVector i j hij := by
+    rw [RootPairing.Hom.comp_indexEquiv_apply] at hij
     have hi := (h.indexEquiv_mem_support_iff i).mpr i.property
     rw [_root_.CommHopfAlgCat.hom_comp, Derivation.dualCotangentMap_comp, LinearMap.comp_apply,
       h'.dualCotangentMap_simpleRootVector ⟨_, hi⟩ j hij,
