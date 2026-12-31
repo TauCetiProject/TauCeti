@@ -37,7 +37,7 @@ product of the orthogonal sum of the `P k` with the root datum of a torus
 
 public section
 
-open CategoryTheory
+open CategoryTheory TauCeti.SplitTorus
 
 universe u v w x
 
@@ -66,7 +66,7 @@ in `(∏ k, G k) × 𝔾ₘᵐ`, are a system of root groups for the product tor
 noncomputable def RootGroups.prodTorus :
     (SplitMaximalTorus.prodTorus T e.weightEquiv.toAddEquiv).RootGroups Q :=
   (prodTorus_weightEquiv_eq_pi T e).symm ▸
-    RootGroups.pi (prodTorusFactorRootGroups D) (prodTorusRootDatumEquiv e)
+    RootGroups.pi (prodTorusFactorRootGroups D) e.prodTorusRootDatumEquiv
 
 /-- The root group of a root of the factor `G k` is the root group of that factor, embedded in the
 product. -/
@@ -74,8 +74,9 @@ product. -/
 theorem RootGroups.prodTorus_rootHom (k : κ) (i : ι k) :
     (RootGroups.prodTorus D e).rootHom (e.indexEquiv ⟨k, i⟩) =
       CommHopfAlgCat.projectFactor.{u, u} R (prodTorusFactor H m) (some k) ≫ (D k).rootHom i := by
-  rw [RootGroups.prodTorus, RootGroups.rootHom_eqRec, ← prodTorusRootDatumEquiv_indexEquiv]
-  exact RootGroups.pi_rootHom (prodTorusFactorRootGroups D) (prodTorusRootDatumEquiv e) (some k) i
+  rw [RootGroups.prodTorus, RootGroups.rootHom_eqRec,
+    ← RootPairing.Equiv.prodTorusRootDatumEquiv_indexEquiv]
+  exact RootGroups.pi_rootHom (prodTorusFactorRootGroups D) e.prodTorusRootDatumEquiv (some k) i
 
 section Points
 

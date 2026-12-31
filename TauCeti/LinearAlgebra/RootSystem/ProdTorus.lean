@@ -285,9 +285,7 @@ noncomputable def piOptionEquivProdTorus :
     (by
       rintro ⟨_ | k, i⟩
       · exact isEmptyElim i
-      · rw [_root_.Equiv.sigmaOptionEquivOfSome_mk_some, prodTorus_root, root_pi, root_pi,
-          LinearEquiv.trans_apply, LinearEquiv.piOptionEquivProd_single_some,
-          LinearEquiv.prodComm_apply, Prod.swap_prod_mk])
+      · simp [LinearEquiv.piOptionEquivProd_single_some, -LinearEquiv.piOptionEquivProd_apply])
     (by
       rintro ⟨_ | k, i⟩ x
       · exact isEmptyElim i

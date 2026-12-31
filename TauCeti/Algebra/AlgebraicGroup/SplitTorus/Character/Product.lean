@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Basic
 public import Mathlib.LinearAlgebra.Finsupp.LSum
 public import Mathlib.LinearAlgebra.Finsupp.SumProd
+import TauCeti.LinearAlgebra.Pi.Prod
 
 /-!
 # Character lattices of products of split tori
@@ -16,11 +17,17 @@ The character lattice of a finite product of split tori is the product of the ch
 the factors. This file presents it as a standard lattice, by an isomorphism `φ`, and gives the maps
 of character groups of the projections to the factors and of the embeddings of the factors.
 
+The product `(∏ k, S k) × 𝔾ₘᵐ` of split tori with one more split torus is the product, over
+`Option κ`, of the family with the member `𝔾ₘᵐ` at `none` and `S k` at `some k`. The isomorphism `φ`
+for this family is obtained from one on the product of the two lattices.
+
 ## Main definitions
 
 * `TauCeti.SplitTorus.piInclusion` and `TauCeti.SplitTorus.piProjection`: the character maps of the
   projection of a product of split tori to a factor, and of the embedding of a factor.
 * `TauCeti.SplitTorus.piLatticeEquiv`: a product of standard lattices is a standard lattice.
+* `AddEquiv.prodTorusLatticeEquiv`: an isomorphism `φ` for `(∏ k, S k) × 𝔾ₘᵐ`, as one for the family
+  over `Option κ`.
 -/
 
 public section
@@ -106,6 +113,76 @@ theorem piLatticeEquiv_symm_apply {κ : Type*} [Fintype κ] {r : κ → ℕ} {n 
     (piLatticeEquiv e).symm χ k ⟨i⟩ = χ ⟨e ⟨k, i⟩⟩ := by
   rw [← piLatticeEquiv_apply, LinearEquiv.apply_symm_apply]
 
+/-! ### Products with a split torus -/
+
+/-- The ranks of the factors of `(∏ k, S k) × 𝔾ₘᵐ`, indexed by `Option κ`, for split tori `S k` of
+ranks `r k`: the rank `m` at `none` and `r k` at `some k`. -/
+abbrev prodTorusFactorRank (m : ℕ) (r : κ → ℕ) : Option κ → ℕ
+  | none => m
+  | some k => r k
+
 end SplitTorus
 
 end TauCeti
+
+namespace AddEquiv
+
+open TauCeti TauCeti.SplitTorus
+
+variable {κ : Type*} {r : κ → ℕ} {m n : ℕ}
+  (φ : ((∀ k, ULift.{u} (Fin (r k)) →₀ ℤ) × (ULift.{u} (Fin m) →₀ ℤ)) ≃+ (ULift.{u} (Fin n) →₀ ℤ))
+
+/-- The isomorphism `φ` for the family over `Option κ`: the presentation of the product, over
+`Option κ`, of the character lattices of the factors of `(∏ k, S k) × 𝔾ₘᵐ` as the standard lattice
+of rank `n`. -/
+noncomputable def prodTorusLatticeEquiv :
+    (∀ o, ULift.{u} (Fin (prodTorusFactorRank m r o)) →₀ ℤ) ≃+ (ULift.{u} (Fin n) →₀ ℤ) :=
+  ((LinearEquiv.piOptionEquivProd ℤ).trans (LinearEquiv.prodComm ℤ _ _)).toAddEquiv.trans φ
+
+@[simp]
+theorem prodTorusLatticeEquiv_apply (x : ∀ o, ULift.{u} (Fin (prodTorusFactorRank m r o)) →₀ ℤ) :
+    φ.prodTorusLatticeEquiv x = φ (fun k ↦ x (some k), x none) := by
+  simp [prodTorusLatticeEquiv]
+
+variable [DecidableEq κ]
+
+/-- A character of `S k` as a character of the product torus. This is not a simp lemma:
+`AddEquiv.prodTorusLatticeEquiv_apply` already rewrites its left-hand side. -/
+theorem prodTorusLatticeEquiv_single_some (k : κ) (χ : ULift.{u} (Fin (r k)) →₀ ℤ) :
+    φ.prodTorusLatticeEquiv (Pi.single (some k) χ) = φ (Pi.single k χ, 0) := by
+  simpa [prodTorusLatticeEquiv] using congrArg (φ ∘ Prod.swap)
+    (LinearEquiv.piOptionEquivProd_single_some ℤ
+      (M := fun o ↦ ULift.{u} (Fin (prodTorusFactorRank m r o)) →₀ ℤ) k χ)
+
+/-- A character of `𝔾ₘᵐ` as a character of the product torus. This is not a simp lemma:
+`AddEquiv.prodTorusLatticeEquiv_apply` already rewrites its left-hand side. -/
+theorem prodTorusLatticeEquiv_single_none (χ : ULift.{u} (Fin m) →₀ ℤ) :
+    φ.prodTorusLatticeEquiv (Pi.single none χ) = φ (0, χ) := by
+  simpa [prodTorusLatticeEquiv] using congrArg (φ ∘ Prod.swap)
+    (LinearEquiv.piOptionEquivProd_single_none ℤ
+      (M := fun o ↦ ULift.{u} (Fin (prodTorusFactorRank m r o)) →₀ ℤ) χ)
+
+/-- The character map of the projection of `(∏ k, S k) × 𝔾ₘᵐ` to `S k`. -/
+@[simp]
+theorem piInclusion_prodTorusLatticeEquiv_some (k : κ) :
+    piInclusion φ.prodTorusLatticeEquiv (some k) =
+      FGCommGrpCat.ofHom (AddMonoidHom.toMultiplicative (φ.toAddMonoidHom.comp
+        ((AddMonoidHom.inl _ _).comp
+          (AddMonoidHom.single (fun k ↦ ULift.{u} (Fin (r k)) →₀ ℤ) k)))) := by
+  refine FGCommGrpCat.hom_ext (MonoidHom.ext fun χ : Multiplicative (_ →₀ ℤ) ↦ ?_)
+  obtain ⟨χ, rfl⟩ := Multiplicative.ofAdd.surjective χ
+  exact (piInclusion_ofAdd φ.prodTorusLatticeEquiv (some k) χ).trans
+    (congrArg Multiplicative.ofAdd (prodTorusLatticeEquiv_single_some φ k χ))
+
+/-- The character map of the projection of `(∏ k, S k) × 𝔾ₘᵐ` to `𝔾ₘᵐ`. -/
+@[simp]
+theorem piInclusion_prodTorusLatticeEquiv_none :
+    piInclusion φ.prodTorusLatticeEquiv none =
+      FGCommGrpCat.ofHom (AddMonoidHom.toMultiplicative (φ.toAddMonoidHom.comp
+        (AddMonoidHom.inr _ _))) := by
+  refine FGCommGrpCat.hom_ext (MonoidHom.ext fun χ : Multiplicative (_ →₀ ℤ) ↦ ?_)
+  obtain ⟨χ, rfl⟩ := Multiplicative.ofAdd.surjective χ
+  exact (piInclusion_ofAdd φ.prodTorusLatticeEquiv none χ).trans
+    (congrArg Multiplicative.ofAdd (prodTorusLatticeEquiv_single_none φ χ))
+
+end AddEquiv
