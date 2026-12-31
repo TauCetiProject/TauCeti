@@ -1,0 +1,135 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+public import Mathlib.MeasureTheory.Constructions.HaarToSphere
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
+import TauCeti.MeasureTheory.Constructions.HaarToSphere
+import TauCeti.MeasureTheory.Integral.HaarToSphere.Complex
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
+
+/-!
+# Integration in polar coordinates along complex lines
+
+Let `E` be a nontrivial complex normed space of finite dimension `n`, with an additive Haar measure
+`μ` and the surface measure `μ.toSphere` on its unit sphere. Every nonzero vector lies on the
+complex line `ℂ u` through a unit vector `u`, which is determined up to a rotation `u ↦ ζ u`,
+`|ζ| = 1`. The surface measure is invariant under these rotations, so averaging the real polar
+coordinates `x = r u` over them gives polar coordinates in which the rays are replaced by complex
+lines:
+
+`∫ x, f x ∂μ = (2π)⁻¹ ∫ u ∈ S, ∫ t : ℂ, |t| ^ (2n - 2) f (t u) dt ∂μ.toSphere`.
+
+An integral bound on every complex line through a point thus integrates to a bound on the space,
+which is how estimates for subharmonic functions of one complex variable pass to plurisubharmonic
+functions of several.
+
+## Main results
+
+* `TauCeti.lintegral_toSphere_smul`: `μ.toSphere` is invariant under multiplication by a complex
+  number of modulus one.
+* `TauCeti.lintegral_eq_lintegral_toSphere_lintegral_complex`: the formula above, for nonnegative
+  functions.
+* `TauCeti.setLIntegral_ball_eq_lintegral_toSphere_setLIntegral_ball`: the same over a ball with an
+  arbitrary centre, whose slices are discs.
+-/
+
+public section
+
+open MeasureTheory Metric Module Set
+open scoped ENNReal Real
+
+namespace TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
+  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
+
+/-- The surface measure of the unit sphere of a complex normed space is invariant under
+multiplication by a complex number `c` of modulus one. -/
+theorem lintegral_toSphere_smul {c : ℂ} (hc : ‖c‖ = 1) {f : E → ℝ≥0∞} (hf : Measurable f) :
+    ∫⁻ u : sphere (0 : E) 1, f (c • (u : E)) ∂μ.toSphere =
+      ∫⁻ u : sphere (0 : E) 1, f u ∂μ.toSphere := by
+  have hc0 : c ≠ 0 := norm_ne_zero_iff.1 (by simp [hc])
+  let e : E ≃ₗᵢ[ℝ] E :=
+    { (LinearEquiv.smulOfNeZero ℂ E c hc0).restrictScalars ℝ with
+      norm_map' := fun x ↦ by simp [norm_smul, hc] }
+  have he (x : E) : e x = c • x := rfl
+  have hm : Measurable (Subtype.map e fun x hx ↦ by simpa using hx :
+      sphere (0 : E) 1 → sphere (0 : E) 1) := e.continuous.measurable.subtype_map _
+  conv_rhs => rw [← e.map_addHaar μ, ← e.map_toSphere μ,
+    lintegral_map (by fun_prop) hm]
+  simp [Subtype.map, he]
+
+variable [Nontrivial E]
+
+/-- **Polar coordinates along complex lines**, for nonnegative functions. On a complex normed space
+of dimension `n`, a measurable function is integrated by first integrating over each complex line
+`t ↦ t • u`, against the Jacobian `‖t‖ ^ (2 * n - 2)`, and then over the unit sphere against
+`μ.toSphere`. Each line is counted once for every unit vector it contains, whence the factor
+`(2π)⁻¹`. -/
+theorem lintegral_eq_lintegral_toSphere_lintegral_complex {f : E → ℝ≥0∞} (hf : Measurable f) :
+    ∫⁻ x, f x ∂μ = (ENNReal.ofReal (2 * π))⁻¹ * ∫⁻ u : sphere (0 : E) 1,
+      (∫⁻ t : ℂ, ENNReal.ofReal (‖t‖ ^ (2 * finrank ℂ E - 2)) * f (t • (u : E))) ∂μ.toSphere := by
+  have hn : 0 < finrank ℂ E := finrank_pos
+  -- Polar coordinates on the line: the ray in the direction `ζ` of the line through `u` is the
+  -- real ray through `ζ • u`.
+  have hslice (u : E) : ∫⁻ t : ℂ, ENNReal.ofReal (‖t‖ ^ (2 * finrank ℂ E - 2)) * f (t • u) =
+      ∫⁻ ζ : sphere (0 : ℂ) 1, (∫⁻ r in Ioi (0 : ℝ),
+        ENNReal.ofReal (r ^ (finrank ℝ E - 1)) * f (r • ((ζ : ℂ) • u))) ∂volume.toSphere := by
+    rw [lintegral_eq_lintegral_toSphere_lintegral_Ioi (by fun_prop)]
+    refine lintegral_congr fun ζ ↦ setLIntegral_congr_fun measurableSet_Ioi fun r hr ↦ ?_
+    have hr0 : 0 < r := hr
+    have hnorm : ‖r • (ζ : ℂ)‖ = r := by simp [abs_of_pos hr0]
+    have hexp : finrank ℝ ℂ - 1 + (2 * finrank ℂ E - 2) = finrank ℝ E - 1 := by
+      rw [Complex.finrank_real_complex, finrank_real_of_complex]
+      omega
+    rw [hnorm, ← mul_assoc, ← ENNReal.ofReal_mul (by positivity), ← pow_add, hexp, smul_assoc]
+  -- Exchange the two spheres: for a fixed `ζ` the rotation by `ζ` drops out.
+  have hray (ζ : sphere (0 : ℂ) 1) : ∫⁻ u : sphere (0 : E) 1, (∫⁻ r in Ioi (0 : ℝ),
+      ENNReal.ofReal (r ^ (finrank ℝ E - 1)) * f (r • ((ζ : ℂ) • (u : E)))) ∂μ.toSphere =
+        ∫⁻ x, f x ∂μ := by
+    have hm : Measurable fun x : E ↦
+        ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ (finrank ℝ E - 1)) * f (r • x) :=
+      Measurable.lintegral_prod_right' (f := fun p : E × ℝ ↦
+        ENNReal.ofReal (p.2 ^ (finrank ℝ E - 1)) * f (p.2 • p.1)) (by fun_prop)
+    rw [lintegral_toSphere_smul (norm_eq_of_mem_sphere ζ) hm,
+      lintegral_eq_lintegral_toSphere_lintegral_Ioi hf]
+  have hm : Measurable fun p : (sphere (0 : E) 1 × sphere (0 : ℂ) 1) ↦
+      ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ (finrank ℝ E - 1)) *
+        f (r • ((p.2 : ℂ) • (p.1 : E))) :=
+    Measurable.lintegral_prod_right' (f := fun q : (sphere (0 : E) 1 × sphere (0 : ℂ) 1) × ℝ ↦
+      ENNReal.ofReal (q.2 ^ (finrank ℝ E - 1)) * f (q.2 • ((q.1.2 : ℂ) • (q.1.1 : E))))
+      (by fun_prop)
+  simp_rw [hslice]
+  rw [lintegral_lintegral_swap hm.aemeasurable]
+  simp_rw [hray]
+  rw [lintegral_const, toSphere_univ_eq_ofReal_two_mul_pi, mul_comm (∫⁻ x, f x ∂μ), ← mul_assoc,
+    ENNReal.inv_mul_cancel (by simp [Real.pi_pos]) ENNReal.ofReal_ne_top, one_mul]
+
+/-- **Polar coordinates along complex lines, on a ball.** The integral of a nonnegative function
+over the ball `ball c r` of an `n`-dimensional complex normed space is `(2π)⁻¹` times the integral
+over the unit vectors `u` of its integrals over the discs `{c + t • u | ‖t‖ < r}`, against the
+Jacobian `‖t‖ ^ (2 * n - 2)`. -/
+theorem setLIntegral_ball_eq_lintegral_toSphere_setLIntegral_ball {f : E → ℝ≥0∞} {c : E} {r : ℝ}
+    (hf : Measurable ((ball c r).indicator f)) :
+    ∫⁻ x in ball c r, f x ∂μ = (ENNReal.ofReal (2 * π))⁻¹ * ∫⁻ u : sphere (0 : E) 1,
+      (∫⁻ t in ball (0 : ℂ) r, ENNReal.ofReal (‖t‖ ^ (2 * finrank ℂ E - 2)) *
+        f (c + t • (u : E))) ∂μ.toSphere := by
+  rw [← lintegral_indicator measurableSet_ball, ← lintegral_add_left_eq_self _ c,
+    lintegral_eq_lintegral_toSphere_lintegral_complex (f := fun x ↦ (ball c r).indicator f (c + x))
+      (hf.comp (measurable_const_add c))]
+  congr 1
+  refine lintegral_congr fun u ↦ ?_
+  rw [← lintegral_indicator measurableSet_ball]
+  refine lintegral_congr fun t ↦ ?_
+  have hmem : c + t • (u : E) ∈ ball c r ↔ t ∈ ball (0 : ℂ) r := by
+    simp [norm_smul]
+  by_cases ht : t ∈ ball (0 : ℂ) r
+  · rw [indicator_of_mem ht, indicator_of_mem (hmem.2 ht)]
+  · rw [indicator_of_notMem ht, indicator_of_notMem (mt hmem.1 ht), mul_zero]
+
+end TauCeti
