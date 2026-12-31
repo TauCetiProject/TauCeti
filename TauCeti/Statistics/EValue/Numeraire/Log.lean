@@ -11,7 +11,6 @@ import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 import TauCeti.Analysis.Convex.CountableDomination
 import TauCeti.Analysis.SpecialFunctions.Log.OneAddInv
-import TauCeti.Basic.ENNReal.Real
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.ENNReal
 import TauCeti.MeasureTheory.Integral.Lebesgue.Div
@@ -83,21 +82,6 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {𝓔 : Set (�
 private noncomputable def sqDist (x y : ℝ≥0∞) : ℝ≥0∞ :=
   ‖(1 + x)⁻¹.toReal - (1 + y)⁻¹.toReal‖ₑ ^ 2
 
-private theorem sqDist_ofReal {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
-    sqDist (.ofReal x) (.ofReal y) = .ofReal (((1 + x)⁻¹ - (1 + y)⁻¹) ^ 2) := by
-  rw [sqDist, ENNReal.toReal_inv_one_add ENNReal.ofReal_ne_top,
-    ENNReal.toReal_inv_one_add ENNReal.ofReal_ne_top, ENNReal.toReal_ofReal hx,
-    ENNReal.toReal_ofReal hy, Real.eNorm_eq_ofReal_abs, ← ENNReal.ofReal_pow (abs_nonneg _), sq_abs]
-
-private theorem sqDist_comm (x y : ℝ≥0∞) : sqDist x y = sqDist y x := by
-  rw [sqDist, sqDist, eNorm_sub_rev]
-
-private theorem sqDist_top_ofReal {x : ℝ} (hx : 0 ≤ x) :
-    sqDist ∞ (.ofReal x) = .ofReal ((1 + x)⁻¹ ^ 2) := by
-  rw [sqDist, ENNReal.toReal_inv_one_add ENNReal.ofReal_ne_top, ENNReal.toReal_ofReal hx,
-    Real.eNorm_eq_ofReal_abs, ← ENNReal.ofReal_pow (abs_nonneg _), sq_abs]
-  simp
-
 @[simp]
 private theorem sqDist_self (x : ℝ≥0∞) : sqDist x x = 0 := by simp [sqDist]
 
@@ -126,75 +110,8 @@ private theorem logOneAddInv_zero : logOneAddInv 0 = ∞ := by simp [logOneAddIn
 @[simp]
 private theorem logOneAddInv_top : logOneAddInv ∞ = 0 := by simp [logOneAddInv]
 
-private theorem logOneAddInv_ofReal {x : ℝ} (hx : 0 < x) :
-    logOneAddInv (.ofReal x) = .ofReal (Real.log (1 + x⁻¹)) := by
-  rw [logOneAddInv, ← ENNReal.ofReal_inv_of_pos hx, ← ENNReal.ofReal_one,
-    ← ENNReal.ofReal_add zero_le_one (by positivity), ENNReal.log_ofReal_of_pos (by positivity),
-    EReal.real_coe_toENNReal]
-
 private theorem logOneAddInv_ne_top {x : ℝ≥0∞} (hx : x ≠ 0) : logOneAddInv x ≠ ∞ := by
   simp [logOneAddInv, hx]
-
-private theorem inv_mul_sqDist_top_le (x : ℝ≥0∞) : 10⁻¹ * sqDist ∞ x ≤ 2⁻¹ * logOneAddInv x := by
-  induction x using ENNReal.cases_top_zero_ofReal with
-  | top => simp
-  | zero => simp [ENNReal.mul_top]
-  | ofReal x hx =>
-    rw [logOneAddInv_ofReal hx, sqDist_top_ofReal hx.le]
-    gcongr ?_ * ENNReal.ofReal ?_
-    · exact ENNReal.inv_le_inv.2 (by norm_num)
-    · refine le_trans (pow_le_of_le_one (by positivity) ?_ two_ne_zero)
-        (Real.inv_one_add_le_log_one_add_inv hx)
-      exact inv_le_one_of_one_le₀ (by linarith)
-
-/-- Uniform convexity of `logOneAddInv` at midpoints. -/
-private theorem logOneAddInv_midpoint_add_le (x y : ℝ≥0∞) :
-    logOneAddInv (2⁻¹ * x + 2⁻¹ * y) + 10⁻¹ * sqDist x y
-      ≤ 2⁻¹ * logOneAddInv x + 2⁻¹ * logOneAddInv y := by
-  induction x using ENNReal.cases_top_zero_ofReal with
-  | top => simpa [ENNReal.mul_top] using inv_mul_sqDist_top_le y
-  | zero => simp [ENNReal.mul_top]
-  | ofReal x hx =>
-    induction y using ENNReal.cases_top_zero_ofReal with
-    | top => simpa [ENNReal.mul_top, sqDist_comm] using inv_mul_sqDist_top_le (.ofReal x)
-    | zero => simp [ENNReal.mul_top]
-    | ofReal y hy =>
-      have h := ENNReal.ofReal_le_ofReal (Real.log_one_add_inv_midpoint_add_le hx hy)
-      have := Real.log_one_add_inv_nonneg hx.le
-      have := Real.log_one_add_inv_nonneg hy.le
-      have := Real.log_one_add_inv_nonneg (a := 2⁻¹ * x + 2⁻¹ * y) (by positivity)
-      simpa (disch := positivity) only [ENNReal.ofReal_add, ENNReal.ofReal_mul,
-        ENNReal.ofReal_inv_of_pos, ENNReal.ofReal_ofNat, ← logOneAddInv_ofReal, ← sqDist_ofReal]
-        using h
-
-/-- The tangent inequality for `logOneAddInv`, between `x` and `z = (1 - t) x + t y`: it bounds the
-increment `logOneAddInv x - logOneAddInv z` from below by `t (y - x) / (z (1 + x))`. -/
-private theorem logOneAddInv_add_le (x : ℝ≥0∞) {y t : ℝ≥0∞} (hy : y ≠ ∞) (ht : t < 1) :
-    logOneAddInv ((1 - t) * x + t * y) + t * (y / (((1 - t) * x + t * y) * (1 + x)))
-      ≤ logOneAddInv x + t * (x / (((1 - t) * x + t * y) * (1 + x))) := by
-  induction x using ENNReal.cases_top_zero_ofReal with
-  | top => simp [ENNReal.mul_top, (tsub_pos_of_lt ht).ne', ENNReal.div_top]
-  | zero => simp
-  | ofReal x hx =>
-    lift y to ℝ≥0 using hy
-    lift t to ℝ≥0 using ht.ne_top
-    have ht' : (t : ℝ) < 1 := by exact_mod_cast ht
-    have : 0 < 1 - (t : ℝ) := sub_pos.2 ht'
-    have hz : 0 < (1 - (t : ℝ)) * x + t * y := by positivity
-    have h_real : Real.log (1 + ((1 - t) * x + t * y)⁻¹) +
-          t * (y / (((1 - t) * x + t * y) * (1 + x)))
-        ≤ Real.log (1 + x⁻¹) + t * (x / (((1 - t) * x + t * y) * (1 + x))) := by
-      have h_sub := Real.log_one_add_inv_sub_log_one_add_inv_le hx hz
-      have h_eq : (x - ((1 - t) * x + t * y)) / (((1 - t) * x + t * y) * (1 + x))
-          = t * (x / (((1 - t) * x + t * y) * (1 + x)))
-            - t * (y / (((1 - t) * x + t * y) * (1 + x))) := by ring
-      linarith
-    have h := ENNReal.ofReal_le_ofReal h_real
-    have := Real.log_one_add_inv_nonneg hx.le
-    have := Real.log_one_add_inv_nonneg hz.le
-    simpa (disch := positivity) only [ENNReal.ofReal_add, ENNReal.ofReal_mul, ENNReal.ofReal_sub,
-      ENNReal.ofReal_div_of_pos, ENNReal.ofReal_one, ENNReal.ofReal_coe_nnreal,
-      ← logOneAddInv_ofReal] using h
 
 /-! ### Numeraires for the bounded logarithms -/
 
@@ -217,7 +134,7 @@ private theorem lintegral_sqDist_le {X Y : Ω → ℝ≥0∞} {i a b : ℝ≥0�
           rw [← lintegral_const_mul' _ _ (by simp)]
           exact (add_le_add_left h_mid _).trans (le_lintegral_add _ _)
       _ ≤ ∫⁻ ω, 2⁻¹ * logOneAddInv (X ω) + 2⁻¹ * logOneAddInv (Y ω) ∂P :=
-          lintegral_mono fun ω ↦ logOneAddInv_midpoint_add_le _ _
+          lintegral_mono fun ω ↦ ENNReal.toENNReal_log_one_add_inv_midpoint_add_le _ _
       _ = 2⁻¹ * ∫⁻ ω, logOneAddInv (X ω) ∂P + 2⁻¹ * ∫⁻ ω, logOneAddInv (Y ω) ∂P := by
           rw [lintegral_add_left' (hψX.const_mul _), lintegral_const_mul' _ _ (by simp),
             lintegral_const_mul' _ _ (by simp)]
@@ -305,7 +222,7 @@ private theorem lintegral_min_div_le (h𝓔 : Convex ℝ≥0∞ 𝓔)
     refine (add_le_add_left h_le _).trans ?_
     rw [← lintegral_const_mul' _ _ ht1.ne_top, ← lintegral_const_mul' _ _ ht1.ne_top,
       ← lintegral_add_left' (hψ (by fun_prop)), ← lintegral_add_left' (hψ hX_meas)]
-    exact lintegral_mono fun ω ↦ logOneAddInv_add_le _ (by simp) ht1
+    exact lintegral_mono fun ω ↦ ENNReal.toENNReal_log_one_add_inv_add_le _ _ ht1
   have h_int' := (ENNReal.mul_le_mul_iff_right ht0 ht1.ne_top).1
     ((ENNReal.add_le_add_iff_left h_top).1 h_int)
   calc ∫⁻ ω, min (Y ω) n / ((X ω + s) * (1 + X ω)) ∂P

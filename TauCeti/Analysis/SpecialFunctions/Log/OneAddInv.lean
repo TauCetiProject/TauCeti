@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
+import TauCeti.Basic.ENNReal.Real
 import TauCeti.Data.ENNReal.Inv
 
 /-!
@@ -25,7 +27,11 @@ right order `1 / (2n)` for `harmonic n - log n - γ`.
 The file also bounds the increments of `x ↦ log (1 + x⁻¹)` on `(0, ∞)`, and shows that this function
 is uniformly convex at midpoints for the distance `|(1 + x)⁻¹ - (1 + y)⁻¹|`. The square of the same
 distance bounds from below the excess of `y / x + x / y` over `2`, also when the two ratios have
-weights. This last bound is also stated in `ℝ≥0∞`.
+weights.
+
+These bounds are also stated in `ℝ≥0∞`. There the function is
+`x ↦ (ENNReal.log (1 + x⁻¹)).toENNReal`, with the value `∞` at `0` and `0` at `∞`, and the bound on
+the increments is stated without subtraction, between `x` and a point `(1 - t) * x + t * y`.
 
 ## Main results
 
@@ -43,8 +49,18 @@ weights. This last bound is also stated in `ℝ≥0∞`.
   a bound for `((1 + x)⁻¹ - (1 + y)⁻¹) ^ 2`.
 * `Real.two_add_sq_inv_one_add_sub_inv_one_add_le`: for `x, y > 0` and `a, b ∈ [0, 1]`,
   `2 + ((1 + x)⁻¹ - (1 + y)⁻¹) ^ 2 ≤ y / x * a + x / y * b + (3 * (1 - a) + 3 * (1 - b))`.
-* `ENNReal.two_add_sq_eNorm_toReal_inv_one_add_sub_le`: the same bound for `x`, `y`, `a` and `b` in
-  `ℝ≥0∞`, with `x` and `y` positive and finite and `a, b ≤ 1`.
+* `ENNReal.sq_eNorm_toReal_inv_one_add_sub`: for finite `x` and `y` in `ℝ≥0∞`, the square of the
+  distance between `(1 + x)⁻¹` and `(1 + y)⁻¹` is the corresponding real square for `x.toReal` and
+  `y.toReal`.
+* `ENNReal.two_add_sq_eNorm_toReal_inv_one_add_sub_le`: the lower bound on
+  `y / x * a + x / y * b` for `x`, `y`, `a` and `b` in `ℝ≥0∞`, with `x` and `y` positive and
+  finite and `a, b ≤ 1`.
+* `ENNReal.toENNReal_log_one_add_inv_ofReal`: on positive real numbers, the function
+  `x ↦ log (1 + x⁻¹)` on `ℝ≥0∞` is the real one.
+* `ENNReal.toENNReal_log_one_add_inv_midpoint_add_le`: uniform convexity of `x ↦ log (1 + x⁻¹)` at
+  midpoints, for all `x` and `y` in `ℝ≥0∞`.
+* `ENNReal.toENNReal_log_one_add_inv_add_le`: the tangent inequality for `x ↦ log (1 + x⁻¹)` between
+  `x` and `(1 - t) * x + t * y`, for all `x` and `y` in `ℝ≥0∞` and `t < 1`.
 -/
 
 public section
@@ -207,6 +223,14 @@ theorem log_one_add_inv_midpoint_add_le {x y : ℝ} (hx : 0 < x) (hy : 0 < y) :
 
 end Real
 
+/-- For finite `x` and `y` in `ℝ≥0∞`, the square of the distance between `1 / (1 + x)` and
+`1 / (1 + y)` is the corresponding real square for `x.toReal` and `y.toReal`. -/
+theorem ENNReal.sq_eNorm_toReal_inv_one_add_sub {x y : ℝ≥0∞} (hx : x ≠ ∞) (hy : y ≠ ∞) :
+    ‖(1 + x)⁻¹.toReal - (1 + y)⁻¹.toReal‖ₑ ^ 2
+      = .ofReal (((1 + x.toReal)⁻¹ - (1 + y.toReal)⁻¹) ^ 2) := by
+  rw [ENNReal.toReal_inv_one_add hx, ENNReal.toReal_inv_one_add hy, Real.eNorm_eq_ofReal_abs,
+    ← ENNReal.ofReal_pow (abs_nonneg _), sq_abs]
+
 /-- For positive and finite `x` and `y` in `ℝ≥0∞`, a lower bound on the sum of their two ratios with
 weights `a, b ≤ 1`: up to an error controlled by the deficits `1 - a` and `1 - b`, it exceeds `2` by
 at least the square of the distance between `1 / (1 + x)` and `1 / (1 + y)`. -/
@@ -214,8 +238,7 @@ theorem ENNReal.two_add_sq_eNorm_toReal_inv_one_add_sub_le {x y a b : ℝ≥0∞
     (hx : x ≠ ∞) (hy0 : y ≠ 0) (hy : y ≠ ∞) (ha : a ≤ 1) (hb : b ≤ 1) :
     2 + ‖(1 + x)⁻¹.toReal - (1 + y)⁻¹.toReal‖ₑ ^ 2
       ≤ y / x * a + x / y * b + (3 * (1 - a) + 3 * (1 - b)) := by
-  rw [ENNReal.toReal_inv_one_add hx, ENNReal.toReal_inv_one_add hy, Real.eNorm_eq_ofReal_abs,
-    ← ENNReal.ofReal_pow (abs_nonneg _), sq_abs]
+  rw [ENNReal.sq_eNorm_toReal_inv_one_add_sub hx hy]
   lift a to ℝ≥0 using ne_top_of_le_ne_top ENNReal.one_ne_top ha
   lift b to ℝ≥0 using ne_top_of_le_ne_top ENNReal.one_ne_top hb
   have ha' : (a : ℝ) ≤ 1 := by exact_mod_cast ha
@@ -229,3 +252,90 @@ theorem ENNReal.two_add_sq_eNorm_toReal_inv_one_add_sub_le {x y a b : ℝ≥0∞
   simpa (disch := first | positivity | assumption) only [ENNReal.ofReal_add, ENNReal.ofReal_mul,
     ENNReal.ofReal_sub, ENNReal.ofReal_div_of_pos, ENNReal.ofReal_one, ENNReal.ofReal_ofNat,
     ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_toReal] using h
+
+/-- On positive real numbers, the function `x ↦ log (1 + 1 / x)` from `[0, ∞]` to `[0, ∞]` is the
+real one. -/
+theorem ENNReal.toENNReal_log_one_add_inv_ofReal {x : ℝ} (hx : 0 < x) :
+    (ENNReal.log (1 + (ENNReal.ofReal x)⁻¹)).toENNReal = .ofReal (Real.log (1 + x⁻¹)) := by
+  rw [← ENNReal.ofReal_inv_of_pos hx, ← ENNReal.ofReal_one,
+    ← ENNReal.ofReal_add zero_le_one (by positivity), ENNReal.log_ofReal_of_pos (by positivity),
+    EReal.real_coe_toENNReal]
+
+/-- The case of `ENNReal.toENNReal_log_one_add_inv_midpoint_add_le` with one point at `∞`, where
+`(1 + ∞)⁻¹ = 0`. -/
+private theorem ENNReal.inv_mul_sq_eNorm_toReal_inv_one_add_le (x : ℝ≥0∞) :
+    10⁻¹ * ‖(1 + x)⁻¹.toReal‖ₑ ^ 2 ≤ 2⁻¹ * (ENNReal.log (1 + x⁻¹)).toENNReal := by
+  induction x using ENNReal.cases_top_zero_ofReal with
+  | top => simp
+  | zero => simp [ENNReal.mul_top]
+  | ofReal x hx =>
+    rw [ENNReal.toENNReal_log_one_add_inv_ofReal hx,
+      ENNReal.toReal_inv_one_add ENNReal.ofReal_ne_top, ENNReal.toReal_ofReal hx.le,
+      Real.eNorm_of_nonneg (by positivity), ← ENNReal.ofReal_pow (by positivity)]
+    gcongr ?_ * ENNReal.ofReal ?_
+    · exact ENNReal.inv_le_inv.2 (by norm_num)
+    · refine le_trans (pow_le_of_le_one (by positivity) ?_ two_ne_zero)
+        (Real.inv_one_add_le_log_one_add_inv hx)
+      exact inv_le_one_of_one_le₀ (by linarith)
+
+/-- Uniform convexity of `x ↦ log (1 + 1 / x)` at midpoints, for `x, y ∈ [0, ∞]`: the value at the
+midpoint is smaller than the mean of the values at `x` and `y` by at least a tenth of the square of
+the distance between `1 / (1 + x)` and `1 / (1 + y)`. -/
+theorem ENNReal.toENNReal_log_one_add_inv_midpoint_add_le (x y : ℝ≥0∞) :
+    (ENNReal.log (1 + (2⁻¹ * x + 2⁻¹ * y)⁻¹)).toENNReal
+        + 10⁻¹ * ‖(1 + x)⁻¹.toReal - (1 + y)⁻¹.toReal‖ₑ ^ 2
+      ≤ 2⁻¹ * (ENNReal.log (1 + x⁻¹)).toENNReal + 2⁻¹ * (ENNReal.log (1 + y⁻¹)).toENNReal := by
+  induction x using ENNReal.cases_top_zero_ofReal with
+  | top => simpa [ENNReal.mul_top] using ENNReal.inv_mul_sq_eNorm_toReal_inv_one_add_le y
+  | zero => simp [ENNReal.mul_top]
+  | ofReal x hx =>
+    induction y using ENNReal.cases_top_zero_ofReal with
+    | top =>
+      simpa [ENNReal.mul_top] using ENNReal.inv_mul_sq_eNorm_toReal_inv_one_add_le (.ofReal x)
+    | zero => simp [ENNReal.mul_top]
+    | ofReal y hy =>
+      rw [ENNReal.sq_eNorm_toReal_inv_one_add_sub ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top,
+        ENNReal.toReal_ofReal hx.le, ENNReal.toReal_ofReal hy.le]
+      have h := ENNReal.ofReal_le_ofReal (Real.log_one_add_inv_midpoint_add_le hx hy)
+      have := Real.log_one_add_inv_nonneg hx.le
+      have := Real.log_one_add_inv_nonneg hy.le
+      have := Real.log_one_add_inv_nonneg (a := 2⁻¹ * x + 2⁻¹ * y) (by positivity)
+      simpa (disch := positivity) only [ENNReal.ofReal_add, ENNReal.ofReal_mul,
+        ENNReal.ofReal_inv_of_pos, ENNReal.ofReal_ofNat,
+        ← ENNReal.toENNReal_log_one_add_inv_ofReal] using h
+
+/-- The tangent inequality for `x ↦ log (1 + 1 / x)` on `[0, ∞]`, between `x` and
+`z = (1 - t) x + t y` with `t < 1`. For finite and positive values it says that
+`log (1 + 1 / x) - log (1 + 1 / z)` is at least `t (y - x) / (z (1 + x))`; it is stated here without
+subtraction. -/
+theorem ENNReal.toENNReal_log_one_add_inv_add_le (x y : ℝ≥0∞) {t : ℝ≥0∞} (ht : t < 1) :
+    (ENNReal.log (1 + ((1 - t) * x + t * y)⁻¹)).toENNReal
+        + t * (y / (((1 - t) * x + t * y) * (1 + x)))
+      ≤ (ENNReal.log (1 + x⁻¹)).toENNReal + t * (x / (((1 - t) * x + t * y) * (1 + x))) := by
+  obtain rfl | ht0 := eq_or_ne t 0
+  · simp
+  induction x using ENNReal.cases_top_zero_ofReal with
+  | top => simp [ENNReal.mul_top, (tsub_pos_of_lt ht).ne', ENNReal.div_top]
+  | zero => simp
+  | ofReal x hx =>
+    obtain rfl | hy := eq_or_ne y ∞
+    · simp [ENNReal.mul_top, ht0]
+    lift y to ℝ≥0 using hy
+    lift t to ℝ≥0 using ht.ne_top
+    have ht' : (t : ℝ) < 1 := by exact_mod_cast ht
+    have : 0 < 1 - (t : ℝ) := sub_pos.2 ht'
+    have hz : 0 < (1 - (t : ℝ)) * x + t * y := by positivity
+    have h_real : Real.log (1 + ((1 - t) * x + t * y)⁻¹) +
+          t * (y / (((1 - t) * x + t * y) * (1 + x)))
+        ≤ Real.log (1 + x⁻¹) + t * (x / (((1 - t) * x + t * y) * (1 + x))) := by
+      have h_sub := Real.log_one_add_inv_sub_log_one_add_inv_le hx hz
+      have h_eq : (x - ((1 - t) * x + t * y)) / (((1 - t) * x + t * y) * (1 + x))
+          = t * (x / (((1 - t) * x + t * y) * (1 + x)))
+            - t * (y / (((1 - t) * x + t * y) * (1 + x))) := by ring
+      linarith
+    have h := ENNReal.ofReal_le_ofReal h_real
+    have := Real.log_one_add_inv_nonneg hx.le
+    have := Real.log_one_add_inv_nonneg hz.le
+    simpa (disch := positivity) only [ENNReal.ofReal_add, ENNReal.ofReal_mul, ENNReal.ofReal_sub,
+      ENNReal.ofReal_div_of_pos, ENNReal.ofReal_one, ENNReal.ofReal_coe_nnreal,
+      ← ENNReal.toENNReal_log_one_add_inv_ofReal] using h
