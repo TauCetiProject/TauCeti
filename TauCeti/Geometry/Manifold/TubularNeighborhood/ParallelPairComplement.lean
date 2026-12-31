@@ -34,6 +34,7 @@ namespace TauCeti.ParallelPairComplement
 variable {B X : Type*} [TopologicalSpace B] [TopologicalSpace X]
 
 /-- The actual local complement of the normal slices labelled by `S`. -/
+@[expose]
 def tubeComplement (τ : B × ℂ → X) (S : Set ℂ) : Set X :=
   range τ \ τ '' (univ ×ˢ S)
 
@@ -48,9 +49,11 @@ theorem mem_tubeComplement_iff (τ : B × ℂ → X) (hτ : Topology.IsEmbedding
     refine ⟨⟨(b, z), rfl⟩, ?_⟩
     rintro ⟨⟨b', z'⟩, h, he⟩
     have e := hτ.injective he
-    exact hz (congrArg Prod.snd e ▸ h.2)
+    have ez : z' = z := congrArg Prod.snd e
+    exact hz (ez ▸ h.2)
 
 /-- The range coordinate of an actual tube-complement point. -/
+@[expose]
 def tubePreimage (τ : B × ℂ → X) (hτ : Topology.IsEmbedding τ) (S : Set ℂ)
     (x : tubeComplement τ S) : B × ℂ :=
   hτ.toHomeomorph.symm ⟨x, x.property.1⟩
@@ -61,6 +64,7 @@ theorem tubePreimage_spec (τ : B × ℂ → X) (hτ : Topology.IsEmbedding τ)
   congrArg Subtype.val (hτ.toHomeomorph.apply_symm_apply ⟨x, x.property.1⟩)
 
 /-- The actual chart for a complement inside the supplied tube. -/
+@[expose]
 def tubeChart (τ : B × ℂ → X) (hτ : Topology.IsEmbedding τ) (S : Set ℂ) :
     B × ↥Sᶜ ≃ₜ tubeComplement τ S where
   toFun a := ⟨τ (a.1, a.2), (mem_tubeComplement_iff τ hτ S _ _).2 a.2.property⟩
@@ -68,19 +72,24 @@ def tubeChart (τ : B × ℂ → X) (hτ : Topology.IsEmbedding τ) (S : Set ℂ
     ( (tubePreimage τ hτ S x).1,
       ⟨(tubePreimage τ hτ S x).2, by
         apply (mem_tubeComplement_iff τ hτ S _ _).1
-        rw [tubePreimage_spec]
+        rw [tubePreimage_spec τ hτ S x]
         exact x.property⟩ )
   left_inv a := by
-    apply Prod.ext
-    · exact congrArg Prod.fst (hτ.toHomeomorph.symm_apply_apply (a.1, a.2))
-    · exact Subtype.ext (congrArg Prod.snd
-        (hτ.toHomeomorph.symm_apply_apply (a.1, a.2)))
+    have h : tubePreimage τ hτ S
+        ⟨τ (a.1, a.2), (mem_tubeComplement_iff τ hτ S _ _).2 a.2.property⟩ =
+        (a.1, (a.2 : ℂ)) := hτ.toHomeomorph.symm_apply_apply _
+    refine Prod.ext ?_ ?_
+    · change (tubePreimage τ hτ S _).1 = a.1
+      exact congrArg Prod.fst h
+    · apply Subtype.ext
+      change (tubePreimage τ hτ S _).2 = (a.2 : ℂ)
+      exact congrArg Prod.snd h
   right_inv x := Subtype.ext (tubePreimage_spec τ hτ S x)
   continuous_toFun := (hτ.continuous.comp
-    (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd))).subtype_mk _
+    (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))).subtype_mk _
   continuous_invFun := by
     have h : Continuous (tubePreimage τ hτ S) :=
-      hτ.toHomeomorph.symm.continuous.comp (continuous_subtype_val.subtype_mk _)
+      hτ.toHomeomorph.symm.continuous.comp (continuous_subtypeVal.subtype_mk _)
     exact h.fst.prodMk (h.snd.subtype_mk _)
 
 /-- The chart is the original tube map on actual normal coordinates. -/
@@ -92,16 +101,17 @@ theorem tubeChart_apply (τ : B × ℂ → X) (hτ : Topology.IsEmbedding τ) (S
 abbrev pairPlane (p q : ℂ) := ↥({p, q} : Set ℂ)ᶜ
 
 /-- The full affine homeomorphism is needed when one removed point is filled back in. -/
+@[expose]
 def affinePlane (p q : ℂ) (hpq : p ≠ q) : ℂ ≃ₜ ℂ :=
   (Homeomorph.smulOfNeZero (q - p) (sub_ne_zero.mpr hpq.symm) : ℂ ≃ₜ ℂ).trans
     (Homeomorph.addLeft p)
 
 /-- Complex affine normalization, preserving the labels zero and one. -/
+@[expose]
 def normalAffine (p q : ℂ) (hpq : p ≠ q) :
     ThricePuncturedSphere ≃ₜ pairPlane p q :=
   let e := affinePlane p q hpq
   e.subtype fun z => by
-    change (z ≠ 0 ∧ z ≠ 1) ↔ e z ∈ ({p, q} : Set ℂ)ᶜ
     simp only [mem_compl_iff, mem_insert_iff, mem_singleton_iff, not_or]
     have h0 : e 0 = p := by simp [e, affinePlane, smul_eq_mul]
     have h1 : e 1 = q := by simp [e, affinePlane, smul_eq_mul]
@@ -112,16 +122,18 @@ def normalAffine (p q : ℂ) (hpq : p ≠ q) :
 /-- Normalization sends the common basepoint to the actual midpoint. -/
 theorem normalAffine_basePt (p q : ℂ) (hpq : p ≠ q) :
     (normalAffine p q hpq ThricePuncturedSphere.basePt : ℂ) = (p + q) / 2 := by
-  change p + (q - p) * (1 / 2) = _
+  change p + (q - p) * (ThricePuncturedSphere.basePt : ℂ) = _
+  rw [ThricePuncturedSphere.coe_basePt]
   ring
 
 /-- The product chart with a normalized, twice punctured normal factor. -/
+@[expose]
 def pairChart (τ : B × ℂ → X) (hτ : Topology.IsEmbedding τ)
     (p q : ℂ) (hpq : p ≠ q) : B × ThricePuncturedSphere ≃ₜ tubeComplement τ {p, q} :=
   ((Homeomorph.refl B).prodCongr (normalAffine p q hpq)).trans (tubeChart τ hτ {p, q})
 
 /-- The actual midpoint basepoint in the two-slice complement. -/
-def pairBasepoint (τ : B × ℂ → X) (hτ : Topology.IsEmbedding τ)
+abbrev pairBasepoint (τ : B × ℂ → X) (hτ : Topology.IsEmbedding τ)
     (p q : ℂ) (hpq : p ≠ q) (b₀ : B) : tubeComplement τ {p, q} :=
   pairChart τ hτ p q hpq (b₀, ThricePuncturedSphere.basePt)
 
@@ -130,16 +142,18 @@ def pairBasepoint (τ : B × ℂ → X) (hτ : Topology.IsEmbedding τ)
 theorem coe_pairBasepoint (τ : B × ℂ → X) (hτ : Topology.IsEmbedding τ)
     (p q : ℂ) (hpq : p ≠ q) (b₀ : B) :
     (pairBasepoint τ hτ p q hpq b₀ : X) = τ (b₀, (p + q) / 2) := by
-  simp only [pairBasepoint, pairChart, Homeomorph.trans_apply, Homeomorph.prodCongr_apply,
-    Homeomorph.refl_apply, tubeChart_apply, normalAffine_basePt]
+  change τ (b₀, (normalAffine p q hpq ThricePuncturedSphere.basePt : ℂ)) = _
+  rw [normalAffine_basePt]
 
 /-- The first marked meridian is the actual positive normal circle about `p`. -/
+@[expose]
 def meridian0 (τ : B × ℂ → X) (hτ : Topology.IsEmbedding τ)
     (p q : ℂ) (hpq : p ≠ q) (b₀ : B) :
     Path (pairBasepoint τ hτ p q hpq b₀) (pairBasepoint τ hτ p q hpq b₀) :=
   ((Path.refl b₀).prod ThricePuncturedSphere.γ0).map (pairChart τ hτ p q hpq).continuous
 
 /-- The second marked meridian is the actual positive normal circle about `q`. -/
+@[expose]
 def meridian1 (τ : B × ℂ → X) (hτ : Topology.IsEmbedding τ)
     (p q : ℂ) (hpq : p ≠ q) (b₀ : B) :
     Path (pairBasepoint τ hτ p q hpq b₀) (pairBasepoint τ hτ p q hpq b₀) :=
@@ -152,8 +166,7 @@ theorem coe_meridian0 (τ : B × ℂ → X) (hτ : Topology.IsEmbedding τ)
       τ (b₀, p + (q - p) / 2 * Complex.exp (2 * Real.pi * Complex.I * t)) := by
   change τ (b₀, p + (q - p) * (ThricePuncturedSphere.γ0 t : ℂ)) = _
   rw [ThricePuncturedSphere.coe_γ0_eq_exp]
-  congr 1
-  apply Prod.ext rfl
+  apply congrArg (fun z : ℂ => τ (b₀, z))
   ring
 
 /-- Literal counterclockwise parametrization of the second circle; its phase starts at π. -/
@@ -163,17 +176,18 @@ theorem coe_meridian1 (τ : B × ℂ → X) (hτ : Topology.IsEmbedding τ)
       τ (b₀, q - (q - p) / 2 * Complex.exp (2 * Real.pi * Complex.I * t)) := by
   change τ (b₀, p + (q - p) * (ThricePuncturedSphere.γ1 t : ℂ)) = _
   rw [ThricePuncturedSphere.coe_γ1_eq_exp]
-  congr 1
-  apply Prod.ext rfl
+  apply congrArg (fun z : ℂ => τ (b₀, z))
   ring
 
 /-- The actual core-direction loop holds the normal coordinate at the midpoint. -/
+@[expose]
 def coreLoop (τ : B × ℂ → X) (hτ : Topology.IsEmbedding τ)
     (p q : ℂ) (hpq : p ≠ q) {b₀ : B} (γ : Path b₀ b₀) :
     Path (pairBasepoint τ hτ p q hpq b₀) (pairBasepoint τ hτ p q hpq b₀) :=
   (γ.prod (Path.refl ThricePuncturedSphere.basePt)).map (pairChart τ hτ p q hpq).continuous
 
 /-- The marked coordinates of the actual local complement. No connectedness assumption is needed. -/
+@[expose]
 def pairCoordinates (τ : B × ℂ → X) (hτ : Topology.IsEmbedding τ)
     (p q : ℂ) (hpq : p ≠ q) (b₀ : B) :
     FundamentalGroup (tubeComplement τ {p, q}) (pairBasepoint τ hτ p q hpq b₀) ≃*
@@ -193,12 +207,15 @@ theorem pairCoordinates_chart_loop (τ : B × ℂ → X) (hτ : Topology.IsEmbed
       (FundamentalGroup.fromPath (.mk (γ.map continuous_fst)),
         ThricePuncturedSphere.fundamentalGroupMulEquivFreeGroup
           (FundamentalGroup.fromPath (.mk (γ.map continuous_snd)))) := by
-  rw [← FundamentalGroup.map_fromPath]
-  change ((FundamentalGroup.homeomorphMulEquiv _ _).symm.trans _) _ = _
-  rw [MulEquiv.trans_apply, ← FundamentalGroup.homeomorphMulEquiv_apply,
-    FundamentalGroup.mapOfEq_rfl, MulEquiv.symm_apply_apply]
-  simp only [MulEquiv.trans_apply, MulEquiv.prodCongr_apply, MulEquiv.refl_apply,
+  have hmap : FundamentalGroup.homeomorphMulEquiv (pairChart τ hτ p q hpq)
+      (b₀, ThricePuncturedSphere.basePt) (FundamentalGroup.fromPath (.mk γ)) =
+      FundamentalGroup.fromPath (.mk (γ.map (pairChart τ hτ p q hpq).continuous)) := by
+    rw [FundamentalGroup.homeomorphMulEquiv_apply, FundamentalGroup.mapOfEq_rfl]
+    exact FundamentalGroup.map_fromPath _ _ _
+  erw [← hmap]
+  simp only [pairCoordinates, MulEquiv.trans_apply, MulEquiv.symm_apply_apply,
     FundamentalGroup.prodMulEquiv_apply, FundamentalGroup.map_fromPath]
+  rfl
 
 /-- The first literal positive circle has the first labelled free generator as its mark. -/
 theorem pairCoordinates_meridian0 (τ : B × ℂ → X) (hτ : Topology.IsEmbedding τ)
@@ -211,7 +228,9 @@ theorem pairCoordinates_meridian0 (τ : B × ℂ → X) (hτ : Topology.IsEmbedd
   have hsnd : (((Path.refl b₀).prod ThricePuncturedSphere.γ0).map continuous_snd) =
       ThricePuncturedSphere.γ0 := by ext t; rfl
   rw [hfst, hsnd]
-  simp [← ThricePuncturedSphere.periph0_def]
+  simp only [← Path.Homotopic.Quotient.mk''_eq_mk,
+    ← ThricePuncturedSphere.periph0_def]
+  exact Prod.ext rfl ThricePuncturedSphere.fundamentalGroupMulEquivFreeGroup_periph0
 
 /-- The second literal positive circle has the second labelled free generator as its mark. -/
 theorem pairCoordinates_meridian1 (τ : B × ℂ → X) (hτ : Topology.IsEmbedding τ)
@@ -224,7 +243,9 @@ theorem pairCoordinates_meridian1 (τ : B × ℂ → X) (hτ : Topology.IsEmbedd
   have hsnd : (((Path.refl b₀).prod ThricePuncturedSphere.γ1).map continuous_snd) =
       ThricePuncturedSphere.γ1 := by ext t; rfl
   rw [hfst, hsnd]
-  simp [← ThricePuncturedSphere.periph1_def]
+  simp only [← Path.Homotopic.Quotient.mk''_eq_mk,
+    ← ThricePuncturedSphere.periph1_def]
+  exact Prod.ext rfl ThricePuncturedSphere.fundamentalGroupMulEquivFreeGroup_periph1
 
 /-- A core-direction loop gives its original core class and a trivial normal word. -/
 theorem pairCoordinates_coreLoop (τ : B × ℂ → X) (hτ : Topology.IsEmbedding τ)
@@ -236,9 +257,11 @@ theorem pairCoordinates_coreLoop (τ : B × ℂ → X) (hτ : Topology.IsEmbeddi
       γ := by ext t; rfl
   have hsnd : ((γ.prod (Path.refl ThricePuncturedSphere.basePt)).map continuous_snd) =
       Path.refl ThricePuncturedSphere.basePt := by ext t; rfl
-  simp [hfst, hsnd]
+  rw [hfst, hsnd]
+  exact Prod.ext rfl (map_one _)
 
 /-- Retaining one marked normal generator gives its exponent, including negative powers. -/
+@[expose]
 def retainedExponent (i : Fin 2) : FreeGroup (Fin 2) →* Multiplicative ℤ :=
   FreeGroup.lift fun j => if j = i then Multiplicative.ofAdd 1 else 1
 
@@ -246,34 +269,40 @@ def retainedExponent (i : Fin 2) : FreeGroup (Fin 2) →* Multiplicative ℤ :=
 @[simp]
 theorem retainedExponent_of (i j : Fin 2) :
     retainedExponent i (FreeGroup.of j) = if j = i then Multiplicative.ofAdd 1 else 1 :=
-  FreeGroup.lift_apply_of _ _
+  FreeGroup.lift_apply_of
 
 /-- The requested coordinate homomorphism fixes the entire, possibly nonabelian, core group. -/
+@[expose]
 def fillCoordinates (b₀ : B) (i : Fin 2) :
     FundamentalGroup B b₀ × FreeGroup (Fin 2) →*
       FundamentalGroup B b₀ × Multiplicative ℤ :=
   (MonoidHom.id _).prodMap (retainedExponent i)
 
 /-- The normalized labelled normal point. -/
+@[expose]
 def normalPoint (i : Fin 2) : ℂ := if i = 0 then 0 else 1
 
 /-- The other, filled-in, normal point. -/
+@[expose]
 def erasedPoint (i : Fin 2) : ℂ := if i = 0 then 1 else 0
 
 /-- The actual normalized inclusion retaining the point labelled by `i`. -/
+@[expose]
 def normalFill (i : Fin 2) : C(ThricePuncturedSphere, ↥({normalPoint i} : Set ℂ)ᶜ) where
   toFun z := ⟨z, by
-    fin_cases i
-    · simpa [normalPoint] using z.property.1
-    · simpa [normalPoint] using z.property.2⟩
-  continuous_toFun := continuous_subtype_val.subtype_mk _
+    by_cases h : i = 0
+    · simp [normalPoint, h]
+    · simp [normalPoint, h]⟩
+  continuous_toFun := continuous_subtypeVal.subtype_mk _
 
 /-- The erased positive circle, still written in the actual twice-punctured plane. -/
+@[expose]
 def erasedLoop (i : Fin 2) :
     Path ThricePuncturedSphere.basePt ThricePuncturedSphere.basePt :=
   if i = 0 then ThricePuncturedSphere.γ1 else ThricePuncturedSphere.γ0
 
 /-- The surviving positive circle, with its original phase at the common midpoint. -/
+@[expose]
 def retainedLoop (i : Fin 2) :
     Path ThricePuncturedSphere.basePt ThricePuncturedSphere.basePt :=
   if i = 0 then ThricePuncturedSphere.γ0 else ThricePuncturedSphere.γ1
@@ -282,11 +311,8 @@ def retainedLoop (i : Fin 2) :
 theorem erasedLoop_mem_closedBall (i : Fin 2) (t : unitInterval) :
     (erasedLoop i t : ℂ) ∈ closedBall (erasedPoint i) (1 / 2) := by
   fin_cases i
-  · simp only [erasedLoop, erasedPoint, if_pos rfl, mem_closedBall, dist_eq_norm]
-    rw [ThricePuncturedSphere.norm_coe_γ1_sub_one]
-  · simp only [erasedLoop, erasedPoint, Fin.one_ne_zero, if_false, mem_closedBall,
-      dist_eq_norm, sub_zero]
-    rw [ThricePuncturedSphere.norm_coe_γ0]
+  · simp [erasedLoop, erasedPoint, mem_closedBall, dist_eq_norm]
+  · simp [erasedLoop, erasedPoint, mem_closedBall, dist_eq_norm]
 
 /-- The common basepoint belongs to both erased-circle disks. -/
 theorem midpoint_mem_erased_disk (i : Fin 2) :
@@ -307,6 +333,7 @@ theorem erasedDisk_contraction_mem (i : Fin 2) (s t : unitInterval) :
 
 /-- A based contraction of the erased circle in the single-puncture complement.
 Both path endpoints remain the midpoint throughout the contraction. -/
+@[expose]
 def erasedContraction (i : Fin 2) :
     Path.Homotopy ((erasedLoop i).map (normalFill i).continuous)
       (Path.refl (normalFill i ThricePuncturedSphere.basePt)) where
@@ -318,20 +345,30 @@ def erasedContraction (i : Fin 2) :
       rw [← h]
       exact erasedDisk_contraction_mem i a.1 a.2⟩
   continuous_toFun := by fun_prop
-  map_zero_left t := by apply Subtype.ext; simp [normalFill]
-  map_one_left t := by apply Subtype.ext; simp [normalFill]
+  map_zero_left t := by
+    apply Subtype.ext
+    change (1 - (0 : ℝ)) • (erasedLoop i t : ℂ) + (0 : ℝ) •
+      (ThricePuncturedSphere.basePt : ℂ) = (erasedLoop i t : ℂ)
+    simp
+  map_one_left t := by
+    apply Subtype.ext
+    change (1 - (1 : ℝ)) • (erasedLoop i t : ℂ) + (1 : ℝ) •
+      (ThricePuncturedSphere.basePt : ℂ) = (ThricePuncturedSphere.basePt : ℂ)
+    simp
   prop' s t ht := by
     rcases ht with ht | ht
     · subst t
       apply Subtype.ext
-      simp only [Path.source, Path.map_coe, Function.comp_apply, normalFill]
-      rw [← add_smul]
+      change (1 - (s : ℝ)) • (erasedLoop i 0 : ℂ) +
+        (s : ℝ) • (ThricePuncturedSphere.basePt : ℂ) = (erasedLoop i 0 : ℂ)
+      rw [Path.source, ← add_smul]
       simp
     · rw [mem_singleton_iff] at ht
       subst t
       apply Subtype.ext
-      simp only [Path.target, Path.map_coe, Function.comp_apply, normalFill]
-      rw [← add_smul]
+      change (1 - (s : ℝ)) • (erasedLoop i 1 : ℂ) +
+        (s : ℝ) • (ThricePuncturedSphere.basePt : ℂ) = (erasedLoop i 1 : ℂ)
+      rw [Path.target, ← add_smul]
       simp
 
 /-- The actual normalized fill-in inclusion kills the erased loop class. -/
@@ -342,6 +379,7 @@ theorem normalFill_erasedLoop (i : Fin 2) :
   exact ⟨erasedContraction i⟩
 
 /-- The ordinary punctured-plane degree coordinates at any actual basepoint. -/
+@[expose]
 def singleDegree (r : ℂ) (z : ↥({r} : Set ℂ)ᶜ) :
     FundamentalGroup ↥({r} : Set ℂ)ᶜ z ≃* Multiplicative ℤ :=
   let e := Homeomorph.setCongr (compl_eq_univ_sdiff ({r} : Set ℂ))
@@ -356,9 +394,14 @@ theorem singleDegree_fromPath (r : ℂ) (z : ↥({r} : Set ℂ)ᶜ) (γ : Path z
       Multiplicative.ofAdd (Circle.degree
         ((γ.map (Homeomorph.setCongr (compl_eq_univ_sdiff ({r} : Set ℂ))).continuous).map
           (r.directionFrom univ).continuous)) := by
-  simp only [singleDegree, MulEquiv.trans_apply, FundamentalGroup.homeomorphMulEquiv_apply,
-    FundamentalGroup.mapOfEq_rfl, FundamentalGroup.map_fromPath, MulEquiv.ofBijective_apply,
-    Circle.fundamentalGroupMulEquiv_fromPath]
+  change Circle.fundamentalGroupMulEquiv _
+    (FundamentalGroup.map (r.directionFrom univ) _
+      (FundamentalGroup.homeomorphMulEquiv
+        (Homeomorph.setCongr (compl_eq_univ_sdiff ({r} : Set ℂ))) z
+        (FundamentalGroup.fromPath (.mk γ)))) = _
+  erw [FundamentalGroup.homeomorphMulEquiv_apply, FundamentalGroup.mapOfEq_rfl,
+    FundamentalGroup.map_fromPath]
+  exact Circle.fundamentalGroupMulEquiv_fromPath _
 
 /-- The surviving literal counterclockwise meridian has positive integer degree one. -/
 theorem singleDegree_retainedLoop (i : Fin 2) :
@@ -369,9 +412,13 @@ theorem singleDegree_retainedLoop (i : Fin 2) :
   apply congrArg Multiplicative.ofAdd
   fin_cases i
   · exact Complex.degree_map_directionFrom_of_eq_circleMap (p := 0) (r := 1 / 2) (φ := 0) _
-      (fun t => by simpa only [zero_add] using ThricePuncturedSphere.coe_γ0 t)
+      (fun t => by
+        change (ThricePuncturedSphere.γ0 t : ℂ) = _
+        simpa only [zero_add] using ThricePuncturedSphere.coe_γ0 t)
   · exact Complex.degree_map_directionFrom_of_eq_circleMap (p := 1) (r := -(1 / 2)) (φ := 0) _
-      (fun t => by simpa only [zero_add] using ThricePuncturedSphere.coe_γ1 t)
+      (fun t => by
+        change (ThricePuncturedSphere.γ1 t : ℂ) = _
+        simpa only [zero_add] using ThricePuncturedSphere.coe_γ1 t)
 
 /-- The erased meridian has degree zero under the same canonical coordinates. -/
 theorem singleDegree_erasedLoop (i : Fin 2) :
@@ -381,6 +428,7 @@ theorem singleDegree_erasedLoop (i : Fin 2) :
   rw [normalFill_erasedLoop, map_one]
 
 /-- The coordinate homomorphism of the normalized fill-in map. -/
+@[expose]
 def normalFillCoordinates (i : Fin 2) :
     FundamentalGroup ThricePuncturedSphere ThricePuncturedSphere.basePt →* Multiplicative ℤ :=
   (singleDegree (normalPoint i) (normalFill i ThricePuncturedSphere.basePt)).toMonoidHom.comp
@@ -392,17 +440,22 @@ theorem normalFillCoordinates_eq (i : Fin 2) :
       ThricePuncturedSphere.fundamentalGroupMulEquivFreeGroup.toMonoidHom := by
   apply ThricePuncturedSphere.fundamentalGroup_hom_ext
   · fin_cases i
-    · simpa [normalFillCoordinates, retainedLoop, retainedExponent,
-        ThricePuncturedSphere.periph0_def] using singleDegree_retainedLoop 0
-    · simpa [normalFillCoordinates, erasedLoop, retainedExponent,
-        ThricePuncturedSphere.periph0_def] using singleDegree_erasedLoop 1
+    · simpa [normalFillCoordinates, retainedLoop, retainedExponent_of,
+        ← Path.Homotopic.Quotient.mk''_eq_mk,
+        ← ThricePuncturedSphere.periph0_def] using singleDegree_retainedLoop 0
+    · simpa [normalFillCoordinates, erasedLoop, retainedExponent_of,
+        ← Path.Homotopic.Quotient.mk''_eq_mk,
+        ← ThricePuncturedSphere.periph0_def] using singleDegree_erasedLoop 1
   · fin_cases i
-    · simpa [normalFillCoordinates, erasedLoop, retainedExponent,
-        ThricePuncturedSphere.periph1_def] using singleDegree_erasedLoop 0
-    · simpa [normalFillCoordinates, retainedLoop, retainedExponent,
-        ThricePuncturedSphere.periph1_def] using singleDegree_retainedLoop 1
+    · simpa [normalFillCoordinates, erasedLoop, retainedExponent_of,
+        ← Path.Homotopic.Quotient.mk''_eq_mk,
+        ← ThricePuncturedSphere.periph1_def] using singleDegree_erasedLoop 0
+    · simpa [normalFillCoordinates, retainedLoop, retainedExponent_of,
+        ← Path.Homotopic.Quotient.mk''_eq_mk,
+        ← ThricePuncturedSphere.periph1_def] using singleDegree_retainedLoop 1
 
 /-- The retained actual slice label. -/
+@[expose]
 def retainedPoint (p q : ℂ) (i : Fin 2) : ℂ := if i = 0 then p else q
 
 /-- The full normalization respects both labelled points. -/
@@ -411,6 +464,7 @@ theorem affinePlane_normalPoint (p q : ℂ) (hpq : p ≠ q) (i : Fin 2) :
   fin_cases i <;> simp [affinePlane, normalPoint, retainedPoint, smul_eq_mul]
 
 /-- The full normalization restricts to either actual single-puncture normal plane. -/
+@[expose]
 def singleAffine (p q : ℂ) (hpq : p ≠ q) (i : Fin 2) :
     ↥({normalPoint i} : Set ℂ)ᶜ ≃ₜ ↥({retainedPoint p q i} : Set ℂ)ᶜ :=
   (affinePlane p q hpq).subtype fun z => by
@@ -419,6 +473,7 @@ def singleAffine (p q : ℂ) (hpq : p ≠ q) (i : Fin 2) :
     exact not_congr (affinePlane p q hpq).injective.eq_iff.symm
 
 /-- The normalized product coordinates on either actual single-slice complement. -/
+@[expose]
 def singleChart (τ : B × ℂ → X) (hτ : Topology.IsEmbedding τ)
     (p q : ℂ) (hpq : p ≠ q) (i : Fin 2) :
     B × ↥({normalPoint i} : Set ℂ)ᶜ ≃ₜ tubeComplement τ {retainedPoint p q i} :=
@@ -426,6 +481,7 @@ def singleChart (τ : B × ℂ → X) (hτ : Topology.IsEmbedding τ)
     (tubeChart τ hτ {retainedPoint p q i})
 
 /-- The actual inclusion filling the other slice and retaining the slice labelled by `i`. -/
+@[expose]
 def fillIn (τ : B × ℂ → X) (p q : ℂ) (i : Fin 2) :
     C(tubeComplement τ {p, q}, tubeComplement τ {retainedPoint p q i}) :=
   ContinuousMap.inclusion (by
@@ -437,7 +493,7 @@ def fillIn (τ : B × ℂ → X) (p q : ℂ) (i : Fin 2) :
     fin_cases i <;> simp [retainedPoint])
 
 /-- The single-complement basepoint is the same actual geometric midpoint. -/
-def singleBasepoint (τ : B × ℂ → X) (hτ : Topology.IsEmbedding τ)
+abbrev singleBasepoint (τ : B × ℂ → X) (hτ : Topology.IsEmbedding τ)
     (p q : ℂ) (hpq : p ≠ q) (b₀ : B) (i : Fin 2) :
     tubeComplement τ {retainedPoint p q i} :=
   singleChart τ hτ p q hpq i (b₀, normalFill i ThricePuncturedSphere.basePt)
@@ -458,6 +514,7 @@ theorem fillIn_basepoint (τ : B × ℂ → X) (hτ : Topology.IsEmbedding τ)
   fillIn_pairChart τ hτ p q hpq i (b₀, ThricePuncturedSphere.basePt)
 
 /-- Canonical core and positive winding coordinates of either actual single-slice complement. -/
+@[expose]
 def singleCoordinates (τ : B × ℂ → X) (hτ : Topology.IsEmbedding τ)
     (p q : ℂ) (hpq : p ≠ q) (b₀ : B) (i : Fin 2) :
     FundamentalGroup (tubeComplement τ {retainedPoint p q i})
@@ -479,15 +536,18 @@ theorem singleCoordinates_chart_loop (τ : B × ℂ → X) (hτ : Topology.IsEmb
       (FundamentalGroup.fromPath (.mk (γ.map continuous_fst)),
         singleDegree (normalPoint i) (normalFill i ThricePuncturedSphere.basePt)
           (FundamentalGroup.fromPath (.mk (γ.map continuous_snd)))) := by
-  rw [← FundamentalGroup.map_fromPath]
-  change ((FundamentalGroup.homeomorphMulEquiv _ _).symm.trans _) _ = _
-  rw [MulEquiv.trans_apply, ← FundamentalGroup.homeomorphMulEquiv_apply,
-    FundamentalGroup.mapOfEq_rfl, MulEquiv.symm_apply_apply]
-  simp only [MulEquiv.trans_apply, MulEquiv.prodCongr_apply, MulEquiv.refl_apply,
+  have hmap : FundamentalGroup.homeomorphMulEquiv (singleChart τ hτ p q hpq i)
+      (b₀, normalFill i ThricePuncturedSphere.basePt) (FundamentalGroup.fromPath (.mk γ)) =
+      FundamentalGroup.fromPath (.mk (γ.map (singleChart τ hτ p q hpq i).continuous)) := by
+    rw [FundamentalGroup.homeomorphMulEquiv_apply, FundamentalGroup.mapOfEq_rfl]
+    exact FundamentalGroup.map_fromPath _ _ _
+  erw [← hmap]
+  simp only [singleCoordinates, MulEquiv.trans_apply, MulEquiv.symm_apply_apply,
     FundamentalGroup.prodMulEquiv_apply, FundamentalGroup.map_fromPath]
+  rfl
 
 /-- The normalized product map induced by either fill-in inclusion. -/
-def normalProductFill (i : Fin 2) :
+abbrev normalProductFill (i : Fin 2) :
     C(B × ThricePuncturedSphere, B × ↥({normalPoint i} : Set ℂ)ᶜ) :=
   (ContinuousMap.id B).prodMap (normalFill i)
 
@@ -506,16 +566,23 @@ theorem singleCoordinates_fillIn_chart_loop (τ : B × ℂ → X) (hτ : Topolog
       (fillIn_basepoint τ hτ p q hpq b₀ i).symm) =
       (γ.map (normalProductFill i).continuous).map (singleChart τ hτ p q hpq i).continuous := by
     ext t
-    exact fillIn_pairChart τ hτ p q hpq i (γ t)
-  rw [hpath, singleCoordinates_chart_loop, pairCoordinates_chart_loop]
-  apply Prod.ext
-  · congr 2
-    ext t
-    rfl
-  · have h := DFunLike.congr_fun (normalFillCoordinates_eq i)
-      (FundamentalGroup.fromPath (.mk (γ.map continuous_snd)))
-    simpa only [normalFillCoordinates, MonoidHom.comp_apply, FundamentalGroup.map_fromPath,
-      normalProductFill, fillCoordinates, MonoidHom.prodMap_apply] using h
+    exact congrArg Subtype.val (fillIn_pairChart τ hτ p q hpq i (γ t))
+  rw [hpath]
+  erw [singleCoordinates_chart_loop, pairCoordinates_chart_loop]
+  have hfst : ((γ.map (normalProductFill i).continuous).map continuous_fst) =
+      γ.map continuous_fst := by ext t; rfl
+  have hsnd : ((γ.map (normalProductFill i).continuous).map continuous_snd) =
+      (γ.map continuous_snd).map (normalFill i).continuous := by ext t; rfl
+  erw [hfst, hsnd]
+  have h := DFunLike.congr_fun (normalFillCoordinates_eq i)
+    (FundamentalGroup.fromPath (.mk (γ.map continuous_snd)))
+  have hn : singleDegree (normalPoint i) (normalFill i ThricePuncturedSphere.basePt)
+      (FundamentalGroup.fromPath (.mk ((γ.map continuous_snd).map (normalFill i).continuous))) =
+      retainedExponent i (ThricePuncturedSphere.fundamentalGroupMulEquivFreeGroup
+        (FundamentalGroup.fromPath (.mk (γ.map continuous_snd)))) := by
+    simpa only [normalFillCoordinates, MonoidHom.comp_apply,
+      MulEquiv.coe_toMonoidHom, FundamentalGroup.map_fromPath] using h
+  exact Prod.ext rfl hn
 
 /-- Both actual fill-in maps fix the core and project the free normal factor
 onto the retained mark. -/
@@ -564,6 +631,7 @@ theorem singleCoordinates_fillIn_coreLoop (τ : B × ℂ → X) (hτ : Topology.
   rw [singleCoordinates_fillIn, pairCoordinates_coreLoop]
   simp [fillCoordinates]
 
+omit [TopologicalSpace B] [TopologicalSpace X] in
 /-- The image removed from the actual tube is exactly the union of the two actual slice images. -/
 theorem image_normal_pair (τ : B × ℂ → X) (p q : ℂ) :
     τ '' (univ ×ˢ ({p, q} : Set ℂ)) =
@@ -571,10 +639,12 @@ theorem image_normal_pair (τ : B × ℂ → X) (p q : ℂ) :
   ext x
   constructor
   · rintro ⟨⟨b, z⟩, hz, rfl⟩
-    rcases hz.2 with hz | hz
-    · subst z
+    rcases (mem_insert_iff.mp hz.2) with hz | hz
+    · change z = p at hz
+      subst z
       exact Or.inl ⟨b, rfl⟩
     · rw [mem_singleton_iff] at hz
+      change z = q at hz
       subst z
       exact Or.inr ⟨b, rfl⟩
   · rintro (⟨b, rfl⟩ | ⟨b, rfl⟩)
@@ -597,12 +667,14 @@ theorem norm_normalCircle1_sub (p q : ℂ) (t : unitInterval) :
   ring
 
 /-- The actual meridian whose slice is being restored. -/
+@[expose]
 def erasedMeridian (τ : B × ℂ → X) (hτ : Topology.IsEmbedding τ)
     (p q : ℂ) (hpq : p ≠ q) (b₀ : B) (i : Fin 2) :
     Path (pairBasepoint τ hτ p q hpq b₀) (pairBasepoint τ hτ p q hpq b₀) :=
   ((Path.refl b₀).prod (erasedLoop i)).map (pairChart τ hτ p q hpq).continuous
 
 /-- The based disk contraction in the actual supplied tube, after filling the other slice. -/
+@[expose]
 def actualErasedContraction (τ : B × ℂ → X) (hτ : Topology.IsEmbedding τ)
     (p q : ℂ) (hpq : p ≠ q) (b₀ : B) (i : Fin 2) :
     Path.Homotopy
@@ -612,7 +684,7 @@ def actualErasedContraction (τ : B × ℂ → X) (hτ : Topology.IsEmbedding τ
       (Path.refl (singleBasepoint τ hτ p q hpq b₀ i)) :=
   ((Path.Homotopic.prodHomotopy (Path.Homotopy.refl (Path.refl b₀))
     (erasedContraction i)).map (singleChart τ hτ p q hpq i).toContinuousMap).cast
-    (by ext t; exact (fillIn_pairChart τ hτ p q hpq i (b₀, erasedLoop i t)).symm)
+    (by ext t; exact congrArg Subtype.val (fillIn_pairChart τ hτ p q hpq i (b₀, erasedLoop i t)).symm)
     (by ext t; rfl)
 
 /-- The actual contraction is the literal affine image of the straight-line disk contraction. -/
@@ -632,7 +704,10 @@ theorem actualErasedDisk_contraction_mem (p q : ℂ) (i : Fin 2)
   rw [mem_closedBall, dist_eq_norm] at h ⊢
   have he (z : ℂ) : p + (q - p) * z - (if i = 0 then q else p) =
       (q - p) * (z - erasedPoint i) := by
-    fin_cases i <;> simp only [erasedPoint, if_pos rfl, Fin.one_ne_zero, if_false] <;> ring
+    fin_cases i
+    · simp [erasedPoint]
+      ring
+    · simp [erasedPoint]
   rw [he, norm_mul]
   calc
     _ ≤ ‖q - p‖ * (1 / 2) := mul_le_mul_of_nonneg_left h (norm_nonneg _)
@@ -643,12 +718,8 @@ theorem retainedPoint_not_actual_erased_disk (p q : ℂ) (hpq : p ≠ q) (i : Fi
     retainedPoint p q i ∉ closedBall (if i = 0 then q else p)
       (‖p - q‖ / 2) := by
   have hd : 0 < ‖p - q‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hpq)
-  fin_cases i
-  · simp only [retainedPoint, if_pos rfl, mem_closedBall, dist_eq_norm]
-    linarith
-  · simp only [retainedPoint, Fin.one_ne_zero, if_false, mem_closedBall, dist_eq_norm]
-    rw [norm_sub_rev]
-    linarith
+  have h : ¬ ‖p - q‖ ≤ ‖p - q‖ / 2 := by linarith
+  fin_cases i <;> simpa [retainedPoint, mem_closedBall, dist_eq_norm, norm_sub_rev] using h
 
 /-- The restored meridian becomes null in the actual single-slice complement. -/
 theorem fillIn_erasedMeridian (τ : B × ℂ → X) (hτ : Topology.IsEmbedding τ)
