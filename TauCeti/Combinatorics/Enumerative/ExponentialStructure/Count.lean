@@ -128,13 +128,12 @@ structure there is exactly one partition `p` of `n` such that the elements below
 product of the `Q i` over the parts `i` of `p`. -/
 theorem existsUnique_nonempty_orderIso_Iic (hQ : IsExponentialStructure Q) (π : Q n) :
     ∃! p : n.Partition, Nonempty (Set.Iic π ≃o ((i : p.parts) → Q i)) := by
-  have := hQ.finite n
-  obtain ⟨ρ, hρπ, hρ⟩ := Finite.exists_le_minimal (p := fun _ : Q n => True) (a := π) trivial
-  obtain ⟨e⟩ := hQ.nonempty_orderIso_Ici_of_isMin (minimal_true.1 hρ)
+  obtain ⟨ρ, hρ, hρπ⟩ := hQ.exists_isMin_le π
+  obtain ⟨e⟩ := hQ.nonempty_orderIso_Ici_of_isMin hρ
   obtain ⟨p, hp⟩ := hQ.exists_nonempty_orderIso_Iic π
   refine ⟨p, hp, fun q hq => Nat.Partition.ext ?_⟩
-  rw [← (hQ.nonempty_orderIso_Iic_iff (minimal_true.1 hρ) hρπ e (card_fin n)).1 hp,
-    (hQ.nonempty_orderIso_Iic_iff (minimal_true.1 hρ) hρπ e (card_fin n)).1 hq]
+  rw [← (hQ.nonempty_orderIso_Iic_iff hρ hρπ e (card_fin n)).1 hp,
+    (hQ.nonempty_orderIso_Iic_iff hρ hρπ e (card_fin n)).1 hq]
 
 /-- Let `ρ` be a minimal element of `Q n` and let `p` be a partition of `n`. The number of `π` above
 `ρ` for which the elements below `π` form the product of the `Q i` over the parts `i` of `p` is the

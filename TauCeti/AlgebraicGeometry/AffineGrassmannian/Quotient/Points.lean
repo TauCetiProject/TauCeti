@@ -208,6 +208,12 @@ theorem exists_faithfullyFlat_loopGrassmannianMapValue_eq_loopGrassmannianClass
   rw [loopGrassmannianMapValue_def, ← Functor.map_comp_apply, ← op_comp, ← op_comp, hfp]
   exact hl i
 
+/-- The map of `f` preserves the points of a subfunctor `Z` of `Gr_G`. -/
+theorem loopGrassmannianMapValue_mem {Z : Subfunctor (loopGrassmannian k H).obj}
+    {z : LoopGrassmannianPoints k H R} (hz : z ∈ Z.obj (op (op (CommAlgCat.of k R)))) :
+    loopGrassmannianMapValue f z ∈ Z.obj (op (op (CommAlgCat.of k S))) :=
+  loopGrassmannianMapValue_def f z ▸ Z.map _ hz
+
 end MapValue
 
 end

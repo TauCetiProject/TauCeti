@@ -29,13 +29,11 @@ theorem MonoidAlgebra.eq_of_forall_algHom_apply_eq_of_projective
     [Algebra R A] [FaithfulSMul R A] [AddCommGroup X] [Module.Projective ℤ X]
     {a b : MonoidAlgebra R (Multiplicative X)}
     (h : ∀ φ : MonoidAlgebra R (Multiplicative X) →ₐ[R] A, φ a = φ b) : a = b := by
-  let P : Multiplicative X →* (Multiplicative X →* Aˣ) →* A :=
-    (MonoidHom.compHom (Units.coeHom A)).comp MonoidHom.eval
-  have hP : Function.Injective P := by
-    intro x y hxy
-    apply Multiplicative.toAdd.injective
-    apply Module.eval_apply_injective ℤ
-    refine LinearMap.ext fun f ↦ Units.val_zpow_injective_of_infinite A (funext fun u ↦ ?_)
-    exact DFunLike.congr_fun hxy ((zpowersHom Aˣ u).comp f.toAddMonoidHom.toMultiplicative)
-  exact MonoidAlgebra.eq_of_forall_lift_mul_flip_eq (r := 1) (fun _ ↦ one_ne_zero)
-    hP.injOn (fun _ ↦ h _)
+  refine MonoidAlgebra.eq_of_forall_algHom_apply_eq (A := A) (fun x y hxy ↦ ?_) h
+  apply Multiplicative.toAdd.injective
+  apply Module.eval_apply_injective ℤ
+  refine LinearMap.ext fun f ↦ Units.val_zpow_injective_of_infinite A (funext fun u ↦ ?_)
+  simpa only [Module.Dual.eval_apply, MonoidHom.comp_apply, Units.coeHom_apply,
+    zpowersHom_apply, AddMonoidHom.coe_toMultiplicative, Function.comp_apply,
+    LinearMap.toAddMonoidHom_coe, toAdd_ofAdd] using
+    hxy ((Units.coeHom A).comp ((zpowersHom Aˣ u).comp f.toAddMonoidHom.toMultiplicative))

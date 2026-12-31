@@ -88,9 +88,9 @@ theorem _root_.Subgroup.map_topologicalClosure_quotient_eq (H : Subgroup G)
         (QuotientGroup.continuous_mk (N := N.toSubgroup))
   · exact Subgroup.map_mono H.le_topologicalClosure
 
-/-- A closed subgroup of a profinite group is the infimum of the subgroups `N ⊔ U`, over the
-open normal subgroups `U` of `G`: the open normal subgroups are cofinal among the open
-subgroups containing `N`. This is the saturation statement behind the clopen-image argument
+/-- A closed subgroup `N` of a profinite group `G` is the infimum of the subgroups `N ⊔ U`, over the
+open normal subgroups `U` of `G`: these are open subgroups, and every open subgroup containing `N`
+contains one of them. This is the saturation statement behind the clopen-image argument
 for quotients, and the form of `ProfiniteGrp.closedSubgroup_eq_sInf_open` that the pro-`p`
 development uses. -/
 theorem _root_.Subgroup.eq_iInf_sup_openNormalSubgroup (N : Subgroup G)

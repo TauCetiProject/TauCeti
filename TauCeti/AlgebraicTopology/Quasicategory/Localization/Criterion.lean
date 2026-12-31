@@ -97,7 +97,7 @@ private lemma isCategoricalEquivalence_precomp
     (functorsInverting_def W E) (u := Ψ ≫ Φ) (v := 𝟙 B)
     (QCat.nonempty_iso_of_isEquivalence (f := (Ψ ≫ Φ) ≫ ι) (g := 𝟙 B ≫ ι)
       (α := β.ofEq (by rw [h₁]) (by rw [h₂])) ((Edge.isEquivalence_ofEq_iff _ _).2 hβ)).some
-  obtain ⟨γ, hγ⟩ := QCat.exists_isEquivalence_of_iso i
+  obtain ⟨γ, hγ, -⟩ := QCat.exists_isEquivalence_of_iso i
   exact QCat.isCategoricalEquivalence_of_isEquivalence_comp (f := Φ) Ψ (α := α) hα (β := γ) hγ
 
 /-- **Localizations are detected on equivalence classes of maps** (Kerodon Proposition 6.3.1.13).

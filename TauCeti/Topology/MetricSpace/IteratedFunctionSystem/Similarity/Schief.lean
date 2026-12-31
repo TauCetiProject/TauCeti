@@ -121,9 +121,7 @@ private theorem IsAttractor.wordRatio_le_dist_of_forall_prefix [Finite ι] (hK :
     F.wordRatio (i :: u) ≤ dist y x := by
   by_contra! hlt
   obtain ⟨z, hz, rfl⟩ := hy
-  have hρ₁ : F.wordRatio (i :: u) < 1 := by
-    rw [wordRatio_cons]
-    exact (mul_le_of_le_one_right' (F.wordRatio_le_one u)).trans_lt (F.ratio_lt_one i)
+  have hρ₁ : F.wordRatio (i :: u) < 1 := F.wordRatio_lt_one (List.cons_ne_nil i u)
   -- A stopping word beginning with `j` whose image of `K` contains the point.
   obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one (F.wordRatio_pos (i :: u)) F.maxRatio_lt_one
   obtain ⟨v, rfl, hzv⟩ := hK.exists_mem_wordMap_image hz n

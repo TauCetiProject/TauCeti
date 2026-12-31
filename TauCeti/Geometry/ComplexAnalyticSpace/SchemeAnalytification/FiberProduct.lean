@@ -1,0 +1,116 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Limits
+public import TauCeti.Geometry.ComplexAnalyticSpace.SchemeAnalytification
+
+import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
+import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Over
+import TauCeti.AlgebraicGeometry.Limits.LocallyRingedSpace
+
+/-!
+# Analytification preserves fibre products
+
+Let `X ⟶ S` and `Y ⟶ S` be morphisms of complex schemes locally of finite type. Then `X ×_S Y` is
+locally of finite type over `ℂ`, and its analytification is the fibre product of `X^an` and `Y^an`
+over `S^an` in the category of complex analytic spaces
+(`TauCeti.complexSchemeAnalytification.isPullback_map`). In particular this fibre product of
+analytic spaces exists. No separatedness or quasi-compactness is assumed.
+
+The reason is formal, given that the fibre product of schemes has its universal property for all
+locally ringed spaces (`AlgebraicGeometry.Scheme.isPullback_toLRSHom`): a morphism from an analytic
+space `A` to `(X ×_S Y)^an` is a morphism `A ⟶ X ×_S Y` of locally ringed spaces over `ℂ`, which is
+a pair of morphisms to `X` and `Y` over `S`, which is a pair of morphisms to `X^an` and `Y^an` over
+`S^an`. The same argument shows that analytification preserves all finite limits
+(`TauCeti.complexSchemeAnalytification.preservesFiniteLimits`), so for instance it sends products
+over `ℂ` to products and sends the diagonal of `X` over `S` to that of `X^an` over `S^an`.
+
+## Main results
+
+* `TauCeti.LocallyOfFiniteTypeComplexScheme.preservesFiniteLimits_forgetToLocallyRingedSpace`:
+  finite limits of complex schemes locally of finite type, which exist by
+  `AlgebraicGeometry.LocallyOfFiniteType.hasFiniteLimits_overObj`, are limits in locally ringed
+  spaces over `ℂ`.
+* `TauCeti.complexSchemeAnalytification.preservesFiniteLimits`: analytification preserves finite
+  limits.
+* `TauCeti.complexSchemeAnalytification.isPullback_map`: analytification sends cartesian squares to
+  cartesian squares.
+
+The isomorphism of `(X ×_S Y)^an` with the fibre product of `X^an` and `Y^an` over `S^an` is
+Mathlib's `CategoryTheory.Limits.PreservesPullback.iso` for the functor
+`complexSchemeAnalytification`. That it identifies the analytification of the diagonal of `X` over
+`S` with the diagonal of `X^an` over `S^an` is the case of this functor in
+`CategoryTheory.Limits.map_diagonal_comp_pullbackComparison`, which holds for every functor.
+
+## References
+
+* A. Grothendieck, *Revêtements étales et groupe fondamental (SGA 1)*, Exposé XII, 1.2.
+-/
+
+public noncomputable section
+
+universe u
+
+open CategoryTheory Limits AlgebraicGeometry Opposite
+
+namespace TauCeti
+
+namespace LocallyOfFiniteTypeComplexScheme
+
+/-- The forgetful functor from complex schemes locally of finite type to locally ringed spaces over
+`ℂ` preserves finite limits. -/
+instance preservesFiniteLimits_forgetToLocallyRingedSpace :
+    PreservesFiniteLimits forgetToLocallyRingedSpace.{u} :=
+  have := PreservesFiniteLimits.overPost (X := Spec (.of (ULift.{u} ℂ)))
+    (F := Scheme.forgetToLocallyRingedSpace.{u})
+  -- `forgetToLocallyRingedSpace` is this composite by definition.
+  comp_preservesFiniteLimits (ObjectProperty.ι _)
+    (Over.post (X := Spec (.of (ULift.{u} ℂ))) Scheme.forgetToLocallyRingedSpace.{u})
+
+end LocallyOfFiniteTypeComplexScheme
+
+namespace complexSchemeAnalytification
+
+open LocallyOfFiniteTypeComplexScheme (forgetToLocallyRingedSpace)
+
+/-- Morphisms from `A` to `X^an` are morphisms from `A` to `X`, naturally in `X`. -/
+private def compCoyonedaIso (A : ComplexAnalyticSpace.{u}) :
+    complexSchemeAnalytification.{u} ⋙ coyoneda.obj (op A) ≅
+      forgetToLocallyRingedSpace ⋙ coyoneda.obj (op A.obj) :=
+  NatIso.ofComponents (fun X ↦ (homEquiv X A).toIso) fun f ↦ by
+    ext l
+    -- The maps of `coyoneda.obj _` are composition by definition.
+    exact homEquiv_comp_map l f
+
+/-- **Analytification preserves finite limits.** -/
+instance preservesFiniteLimits : PreservesFiniteLimits complexSchemeAnalytification.{u} where
+  preservesFiniteLimits _ _ _ := ⟨fun {K} ↦ ⟨fun hc ↦ ⟨coyonedaJointlyReflectsLimits _ _ fun A ↦
+    have : PreservesLimit K (complexSchemeAnalytification.{u} ⋙ coyoneda.obj A) :=
+      preservesLimit_of_natIso K (compCoyonedaIso A.unop).symm
+    isLimitOfPreserves (complexSchemeAnalytification.{u} ⋙ coyoneda.obj A) hc⟩⟩⟩
+
+variable {P X Y S : LocallyOfFiniteTypeComplexScheme.{u}}
+
+/-- **Analytification preserves fibre products.** It sends a cartesian square of complex schemes
+locally of finite type to a cartesian square of complex analytic spaces. -/
+theorem isPullback_map {fst : P ⟶ X} {snd : P ⟶ Y} {f : X ⟶ S} {g : Y ⟶ S}
+    (h : IsPullback fst snd f g) :
+    IsPullback (complexSchemeAnalytification.map fst) (complexSchemeAnalytification.map snd)
+      (complexSchemeAnalytification.map f) (complexSchemeAnalytification.map g) :=
+  h.map _
+
+variable (f : X ⟶ S) (g : Y ⟶ S)
+
+/-- The analytifications of two morphisms of complex schemes with the same target have a fibre
+product in complex analytic spaces. -/
+instance hasPullback_map :
+    HasPullback (complexSchemeAnalytification.map f) (complexSchemeAnalytification.map g) :=
+  (isPullback_map (.of_hasPullback f g)).hasPullback
+
+end complexSchemeAnalytification
+
+end TauCeti

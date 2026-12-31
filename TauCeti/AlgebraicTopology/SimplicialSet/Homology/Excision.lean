@@ -14,10 +14,11 @@ import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Basic
 # Relative chains and complementary simplices
 
 A family of maps of pairs of simplicial sets `f i : P i ⟶ Q` may jointly biject the relative
-simplices: every simplex of `Q` outside its subspace comes from exactly one simplex of exactly one
-of the `P i` outside its subspace. This happens when `Q` is obtained from its subspace by attaching
-the `P i` along theirs. The relative chain complex of `Q` is then the coproduct of those of the
-`P i`.
+simplices: every simplex of a `P i` outside its subspace maps to a simplex of `Q` outside its
+subspace, and every simplex of `Q` outside its subspace comes from exactly one simplex of exactly
+one of the `P i` outside its subspace. This happens when `Q` is obtained from its subspace by
+attaching the `P i` along theirs. The relative chain complex of `Q` is then the coproduct of those
+of the `P i`.
 
 For a family with one member this is a criterion for a map of pairs to induce an isomorphism: the
 map must biject the simplices of the ambient simplicial sets that do not come from their respective
@@ -27,8 +28,8 @@ complementary small simplices are exactly the complementary simplices of the exc
 
 ## Main declarations
 
-* `SSetPair.isColimitChainComplexCofan`: the relative chains of `Q` are the coproduct of the
-  relative chains of the `P i`.
+* `SSetPair.isColimitChainComplexCofan`: for such a family, the relative chains of `Q` are the
+  coproduct of the relative chains of the `P i`.
 * `SSetPair.isIso_chainComplexMap_of_relativeSimplex_equiv`: the case of a single map of pairs.
 * `SSet.Subcomplex.isIso_homologyMap_excisionMap`: excision for two subcomplexes covering a
   simplicial set.

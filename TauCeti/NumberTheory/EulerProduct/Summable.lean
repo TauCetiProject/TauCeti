@@ -31,6 +31,8 @@ This is the convergence criterion behind singular series such as
 * `TauCeti.tsum_pow_eq_one_add_of_squarefree`: the local factor `∑' e, g (p ^ e)` is `1 + g p`.
 * `TauCeti.summable_of_summable_primes_of_squarefree`: if moreover `g` vanishes at the prime
   powers `p ^ k` with `k ≥ 2`, `g` is summable if `g` restricted to the primes is.
+* `TauCeti.prod_one_add_le_tsum`: conversely, if `g` is summable, the products `∏ (1 + g p)` over
+  finite sets of primes are at most `∑' n, g n`.
 -/
 
 public section
@@ -122,5 +124,27 @@ theorem summable_of_summable_primes_of_squarefree {g : ℕ → ℝ} (hg₀ : ∀
     summable_of_ne_finset_zero (s := range 2) fun e he ↦ hpow hp (by simp at he; omega))
     (hprime.congr fun p ↦ ?_)
   rw [tsum_eq_single 0 fun e he ↦ hpow p.prop (by omega), zero_add, pow_one]
+
+/-- For a nonnegative summable function on `ℕ`, multiplicative on coprime arguments, with `g 1 = 1`,
+the product over finitely many primes of the first two terms `1 + g p` of the local series is at
+most the sum of the function. -/
+theorem prod_one_add_le_tsum {g : ℕ → ℝ} (hg₀ : ∀ n, 0 ≤ g n) (hg₁ : g 1 = 1)
+    (hmul : ∀ {m n}, m.Coprime n → g (m * n) = g m * g n) (hsum : Summable g)
+    (T : Finset Nat.Primes) : ∏ p ∈ T, (1 + g p) ≤ ∑' n, g n := by
+  have hloc {p : ℕ} (hp : p.Prime) : Summable fun e : ℕ ↦ g (p ^ e) :=
+    hsum.comp_injective (Nat.pow_right_injective hp.two_le)
+  have hfac (p : Nat.Primes) : 1 + g p ≤ ∑' e : ℕ, g (p ^ e) := by
+    simpa [sum_range_succ, hg₁] using (hloc p.prop).sum_le_tsum (range 2) fun e _ ↦ hg₀ _
+  let val : Nat.Primes ↪ ℕ := ⟨fun p ↦ p, Nat.Primes.coe_nat_injective⟩
+  -- the sum of `g` over the numbers all of whose prime factors lie in `T`
+  have hprod := (EulerProduct.summable_and_hasSum_factoredNumbers_prod_filter_prime_tsum hg₁ hmul
+    (fun {p} hp ↦ (hloc hp).congr fun e ↦ (Real.norm_of_nonneg (hg₀ _)).symm)
+    (T.map val)).2
+  rw [filter_true_of_mem fun p hp ↦ by
+    obtain ⟨q, -, rfl⟩ := mem_map.mp hp
+    exact q.prop, prod_map] at hprod
+  calc ∏ p ∈ T, (1 + g p) ≤ ∏ p ∈ T, ∑' e : ℕ, g (p ^ e) :=
+        prod_le_prod₀ (fun p _ ↦ by linarith [hg₀ p]) fun p _ ↦ hfac p
+    _ ≤ ∑' n, g n := hprod.tsum_eq.symm.trans_le (hsum.tsum_subtype_le _ _ hg₀)
 
 end TauCeti

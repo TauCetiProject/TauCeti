@@ -34,6 +34,8 @@ For lattices in a vector space, chains of modifications along ideals are the sub
 * `TauCeti.AlgebraicGeometry.ModificationChain.hom_ext_of_app`: morphisms of chains are determined
   by their value on any one of the bundles;
 * `TauCeti.AlgebraicGeometry.ModificationChain.lift`: functors into the category of chains;
+* `TauCeti.AlgebraicGeometry.ModificationChain.globalModification`: a modification defined on all of
+  `X`, as an isomorphism of bundles;
 * `TauCeti.AlgebraicGeometry.ModificationChain.tail`: removal of the first bundle of a chain;
 * `TauCeti.AlgebraicGeometry.ModificationChain.const`: the constant chain of a bundle, and
   `TauCeti.AlgebraicGeometry.ModificationChain.exists_const_iso_of_modification_eq_map`: chains
@@ -240,6 +242,50 @@ theorem app_eq_app_of_const (hU : ∀ j, (pullback (ι (U j))).Faithful) {E F : 
   -- All components of `(const n U).map φ` are the morphism underlying `φ`, by definition.
   rfl
 
+section GlobalModification
+
+variable (C : ModificationChain n U) (j : Fin k) (hU : U j = ⊤)
+
+/-- A modification `E_j ⤳ E_{j + 1}` that is defined on all of `X` is an isomorphism of the bundles
+`E_j` and `E_{j + 1}`. -/
+def globalModification : (C.bundle j.castSucc).obj ≅ (C.bundle j.succ).obj :=
+  haveI := isEquivalence_pullback_ι_of_eq_top hU
+  (FiniteLocallyFreeSheaf.pullback (ι (U j))).preimageIso (C.modification j)
+
+@[simp] lemma pullback_map_globalModification_hom :
+    (FiniteLocallyFreeSheaf.pullback (ι (U j))).map (C.globalModification j hU).hom =
+      (C.modification j).hom :=
+  haveI := isEquivalence_pullback_ι_of_eq_top hU
+  Functor.map_preimage _ _
+
+@[simp] lemma pullback_map_globalModification_inv :
+    (FiniteLocallyFreeSheaf.pullback (ι (U j))).map (C.globalModification j hU).inv =
+      (C.modification j).inv :=
+  haveI := isEquivalence_pullback_ι_of_eq_top hU
+  Functor.map_preimage _ _
+
+/-- A triangle containing a modification `E_j ⤳ E_{j + 1}` that is defined on all of `X` commutes if
+and only if it commutes on the open where the chain defines the modification. -/
+lemma globalModification_hom_comp_eq_iff {F : FiniteLocallyFreeSheaf X}
+    {u : (C.bundle j.succ).obj ⟶ F} {v : (C.bundle j.castSucc).obj ⟶ F} :
+    (C.globalModification j hU).hom ≫ u = v ↔
+      (C.modification j).hom ≫ (FiniteLocallyFreeSheaf.pullback (ι (U j))).map u =
+        (FiniteLocallyFreeSheaf.pullback (ι (U j))).map v := by
+  have := isEquivalence_pullback_ι_of_eq_top hU
+  rw [← Functor.map_injective_iff (FiniteLocallyFreeSheaf.pullback (ι (U j))), Functor.map_comp,
+    pullback_map_globalModification_hom]
+
+variable {C} in
+/-- Morphisms of chains commute with the modifications that are defined on all of `X`. -/
+@[reassoc]
+lemma globalModification_hom_naturality {D : ModificationChain n U} (f : C ⟶ D) :
+    (C.globalModification j hU).hom ≫ f.app j.succ =
+      f.app j.castSucc ≫ (D.globalModification j hU).hom := by
+  rw [globalModification_hom_comp_eq_iff]
+  simp
+
+end GlobalModification
+
 /-- **Chains of isomorphisms are constant.** If every modification of a chain is the restriction of
 an isomorphism of bundles on `X`, the chain is isomorphic to the constant chain of its last bundle,
 by an isomorphism which is the identity on the last bundle. -/
@@ -261,9 +307,7 @@ theorem exists_const_iso_of_modification_eq_map (C : ModificationChain n U)
 constant chain of its last bundle, by an isomorphism which is the identity on the last bundle. -/
 theorem exists_const_iso_of_eq_top (hU : ∀ j, U j = ⊤) (C : ModificationChain n U) :
     ∃ e : (const n U).obj (C.bundle (Fin.last k)) ≅ C, e.hom.app (Fin.last k) = 𝟙 _ :=
-  have (j : Fin k) := isEquivalence_pullback_ι_of_eq_top (hU j)
-  C.exists_const_iso_of_modification_eq_map
-    (fun j ↦ (FiniteLocallyFreeSheaf.pullback (ι (U j))).preimageIso (C.modification j)) (by simp)
+  C.exists_const_iso_of_modification_eq_map (fun j ↦ C.globalModification j (hU j)) (by simp)
 
 variable (n U) in
 /-- The trivial chain: every bundle is `𝒪_X^n` and every modification is the identity. -/

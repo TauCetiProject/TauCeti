@@ -21,6 +21,7 @@ sum minus two times the sum over odd `n`, which is one half of `π ^ 2 / 6`.
 
 * `TauCeti.summable_norm_neg_one_pow_div_add_one_sq`: the series is absolutely summable.
 * `TauCeti.hasSum_neg_one_pow_div_add_one_sq`: `∑_{n ≥ 0} (-1) ^ n / (n + 1) ^ 2 = π ^ 2 / 12`.
+* `TauCeti.hasSum_int_neg_one_zpow_div_sq`: `∑_{n ∈ ℤ} (-1) ^ n / n ^ 2 = -π ^ 2 / 6`.
 
 ## References
 
@@ -60,5 +61,25 @@ theorem hasSum_neg_one_pow_div_add_one_sq :
   · funext n
     ring
   · ring
+
+/-- **Alternating reciprocal squares over the integers.** `∑_{n ∈ ℤ} (-1) ^ n / n ^ 2 = -π ^ 2 / 6`,
+where the term at `n = 0` is `1 / 0 = 0`. -/
+theorem hasSum_int_neg_one_zpow_div_sq :
+    HasSum (fun n : ℤ ↦ (-1 : ℝ) ^ n / (n : ℝ) ^ 2) (-(π ^ 2 / 6)) := by
+  have h := hasSum_neg_one_pow_div_add_one_sq.neg
+  -- The terms at `n + 1` and at `-(n + 1)` are both `-(-1) ^ n / (n + 1) ^ 2`.
+  have hpos (n : ℕ) : (-1 : ℝ) ^ ((n : ℤ) + 1) / (((n : ℤ) + 1 : ℤ) : ℝ) ^ 2 =
+      -((-1 : ℝ) ^ n / ((n : ℝ) + 1) ^ 2) := by
+    rw [zpow_add_one₀ (by norm_num), zpow_natCast]
+    push_cast
+    ring
+  have hneg (n : ℕ) : (-1 : ℝ) ^ (-((n : ℤ) + 1)) / ((-((n : ℤ) + 1) : ℤ) : ℝ) ^ 2 =
+      -((-1 : ℝ) ^ n / ((n : ℝ) + 1) ^ 2) := by
+    rw [← hpos, zpow_neg, ← inv_zpow, inv_neg_one, Int.cast_neg, neg_sq]
+  have key := HasSum.of_add_one_of_neg_add_one (f := fun n : ℤ ↦ (-1 : ℝ) ^ n / (n : ℝ) ^ 2)
+    (h.congr_fun hpos) (h.congr_fun hneg)
+  convert key using 1
+  simp only [Int.cast_zero]
+  ring
 
 end TauCeti

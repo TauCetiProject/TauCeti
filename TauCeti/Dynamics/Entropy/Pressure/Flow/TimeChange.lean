@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.Entropy.Pressure.Flow.Bowen
+public import TauCeti.Dynamics.Entropy.Pressure.Flow.Bowen.Basic
 import Mathlib.Algebra.Order.GroupWithZero.OrderIso
 import TauCeti.Data.EReal.Operations
 

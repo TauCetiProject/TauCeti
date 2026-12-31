@@ -8,7 +8,7 @@ module
 public import Mathlib.NumberTheory.Cyclotomic.Basic
 
 import Mathlib.Tactic.LinearCombination
-import TauCeti.FieldTheory.Galois.Cyclic
+import TauCeti.FieldTheory.Galois.Cyclic.Basic
 import TauCeti.FieldTheory.Kummer.Character
 import TauCeti.FieldTheory.Kummer.Cyclic
 import TauCeti.FieldTheory.PowerDescent

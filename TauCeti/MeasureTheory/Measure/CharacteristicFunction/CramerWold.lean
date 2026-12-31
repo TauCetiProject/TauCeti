@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Constructions.Projective
 import Mathlib.Analysis.InnerProductSpace.Completion
 import Mathlib.Analysis.RCLike.Extend
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Map
 import TauCeti.MeasureTheory.Measure.Comap
 
 /-!
@@ -35,6 +36,8 @@ complex laws, such as rotation-invariant laws, from the scalar laws of their rea
   space whose images under every continuous linear functional agree are equal.
 * `MeasureTheory.Measure.ext_of_map_inner`: two finite measures on a second-countable real inner
   product space whose images under every projection `x ↦ ⟪x, t⟫_ℝ` agree are equal.
+* `MeasureTheory.Measure.ext_of_charFun_of_secondCountable`: two finite measures on a
+  second-countable real semi-inner-product space with the same characteristic function are equal.
 * `MeasureTheory.Measure.ext_of_map_re_mul`: two finite measures on an `RCLike` field `𝕜` whose
   images under every real projection `z ↦ re (w * z)` agree are equal.
 * `MeasureTheory.Measure.ext_of_map_linearCombination`: two finite measures on `D → ℝ`, for an
@@ -91,6 +94,17 @@ theorem ext_of_map_inner {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpa
     (funext fun t ↦ ?_)
   simp only [Function.comp_apply, charFun_map_eq_charFun_map_inner_one (hcoe _),
     UniformSpace.Completion.inner_coe, h]
+
+/-- Two finite measures on a second-countable real semi-inner-product space with the same
+characteristic function are equal. Unlike Mathlib's `MeasureTheory.Measure.ext_of_charFun`, the
+space need not be normed or complete. On a weakly locally compact space, second countability is
+supplied by `SecondCountableTopology.of_locallyCompact_module ℝ E`. -/
+theorem ext_of_charFun_of_secondCountable {E : Type*} [SeminormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [SecondCountableTopology E] [MeasurableSpace E] [BorelSpace E]
+    {μ ν : Measure E} [IsFiniteMeasure μ] [IsFiniteMeasure ν]
+    (h : charFun μ = charFun ν) : μ = ν := by
+  refine ext_of_map_inner fun t ↦ ext_of_charFun (funext fun r ↦ ?_)
+  rw [charFun_map_inner, charFun_map_inner, h]
 
 /-- **Cramér–Wold device on `ℝ` or `ℂ`.** Two finite measures on an `RCLike` field `𝕜` are equal
 if, for every `w : 𝕜`, their images under the real projection `z ↦ re (w * z)` agree. -/

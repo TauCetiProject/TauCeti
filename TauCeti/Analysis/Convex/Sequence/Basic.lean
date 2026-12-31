@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Order.WithTop.Untop0
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Order.Interval.Set.OrdConnected
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import TauCeti.Order.Interval.Set.OrdConnected
@@ -207,6 +208,16 @@ theorem isAdmissible_of_forall_gt {a : ℕ → WithTop ℝ} {p : ℕ} (hp : ∀ 
     mem_range.mpr (Nat.lt_succ_of_le (not_lt.mp fun h => hn (hp n h)))
   rw [← WithTop.coe_untop₀_of_ne_top hn, WithTop.coe_le_coe, zero_mul, add_zero]
   exact inf'_le _ hnp
+
+/-- A finite set of points always has an affine lower bound. -/
+theorem _root_.Set.Finite.isAdmissible_of_finite_setOf_ne_top
+    {a : ℕ → WithTop ℝ}
+    (ha : {n | a n ≠ ⊤}.Finite) : IsAdmissible a := by
+  obtain ⟨N, hN⟩ := ha.bddAbove
+  apply isAdmissible_of_forall_gt (p := N)
+  intro n hn
+  by_contra h
+  exact hn.not_ge (hN h)
 
 namespace IsConvexSeq
 

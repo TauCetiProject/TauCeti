@@ -7,8 +7,13 @@ module
 
 public import TauCeti.Analysis.LaplaceTransform.Ray
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.Complex.Sector.Bounds
+import TauCeti.Analysis.LaplaceTransform.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Basic.Complex.Basic
+import TauCeti.Basic.Complex.OfRealSub
+import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
 
 /-!
 # Laplace integrals of the kernel `t^{a - 1} / (1 + t²)` along rotated rays
@@ -33,6 +38,14 @@ term `Γ(a) z^{-a}`, and on the ray `θ = -arg z` the constant is `1` for `|arg 
 * `TauCeti.integrableOn_cexp_neg_mul_smul_ray_cpow_div_one_add_sq`: the integral converges.
 * `TauCeti.rayLaplace_cpow_div_one_add_sq_eq_sum_add`: the expansion with its exact remainder.
 * `TauCeti.norm_rayLaplace_cpow_div_one_add_sq_le`: the bound along a ray.
+* `TauCeti.norm_integral_cexp_neg_mul_smul_pow_mul_inv_sq_add_one_sub_le`: for `x > 0`,
+  `∫₀^∞ e^{-x t} tⁿ / (t² + 1) dt` differs from `n! / x^{n + 1}` by at most `(n + 2)! / x^{n + 3}`.
+* `TauCeti.tendsto_pow_mul_integral_cexp_neg_mul_smul_pow_mul_inv_sq_add_one_atTop`:
+  `x^{n + 1} ∫₀^∞ e^{-x t} tⁿ / (t² + 1) dt → n!` as `x → +∞`.
+
+On the positive real ray, the weight `1/(t² + 1)` gives absolute convergence for `Re z ≥ 0`.
+For `t/(t² + 1)`, integration by parts gives convergence even on the imaginary axis away
+from zero (`TauCeti.tendsto_integral_mul_exp_neg_mul_div_sq_add_one`).
 
 ## References
 
@@ -43,8 +56,8 @@ term `Γ(a) z^{-a}`, and on the ray `θ = -arg z` the constant is `1` for `|arg 
 
 public section
 
-open Complex MeasureTheory Set
-open scoped Real
+open Complex Filter MeasureTheory Set
+open scoped Real Topology
 
 namespace TauCeti
 
@@ -156,5 +169,135 @@ theorem norm_rayLaplace_cpow_div_one_add_sq_le {a : ℝ} (ha : 0 < a) {θ δ : �
     simp only [integral_const_mul, Real.integral_rpow_mul_exp_neg_mul_Ioi ha hw, hpow, norm_mul,
       hΓ, norm_exp, neg_re, re_ofReal_mul]
     ring
+
+/-! ## The positive real ray and the closed right half-plane -/
+
+/-- `t ↦ e^{−zt}/(t² + 1)` is integrable on `(0, ∞)` for `Re z ≥ 0`. -/
+theorem integrableOn_exp_neg_mul_div_sq_add_one {z : ℂ} (hz : 0 ≤ z.re) :
+    IntegrableOn (fun t : ℝ ↦ cexp (-(z * t)) / (t ^ 2 + 1)) (Ioi 0) := by
+  have hq : IntegrableOn (fun t : ℝ ↦ ((t : ℂ) ^ 2 + 1)⁻¹) (Ioi 0) := by
+    simpa [add_comm] using (integrable_inv_one_add_sq.ofReal (𝕜 := ℂ)).integrableOn (s := Ioi 0)
+  simpa only [smul_eq_mul, neg_mul, div_eq_mul_inv] using
+    integrableOn_cexp_neg_mul_smul (q := fun t ↦ (((t : ℂ) ^ 2 + 1)⁻¹ : ℂ)) (by simpa using hq) hz
+
+/-- `t ↦ t e^{−zt}/(t² + 1)` is integrable on `(0, ∞)` for `Re z > 0`. -/
+theorem integrableOn_mul_exp_neg_mul_div_sq_add_one {z : ℂ} (hz : 0 < z.re) :
+    IntegrableOn (fun t : ℝ ↦ t * cexp (-(z * t)) / (t ^ 2 + 1)) (Ioi 0) := by
+  have h := integrableOn_exp_mul_complex_Ioi (a := -z) (by simpa using hz) 0
+  simpa only [IntegrableOn, div_mul_eq_mul_div, neg_mul, add_comm (1 : ℂ)] using
+    integrable_div_one_add_sq_mul h.integrable
+
+/-- Split the Laplace transform of `1/(t − i)` into the transforms of
+`t/(t² + 1)` and `1/(t² + 1)` on the open right half-plane. -/
+theorem integral_exp_neg_mul_smul_inv_sub_I_eq {z : ℂ} (hz : 0 < z.re) :
+    (∫ t in Ioi (0 : ℝ), cexp (-z * t) • ((t : ℂ) - I)⁻¹) =
+      (∫ t in Ioi (0 : ℝ), t * cexp (-(z * t)) / (t ^ 2 + 1)) +
+      I * ∫ t in Ioi (0 : ℝ), cexp (-(z * t)) / (t ^ 2 + 1) := by
+  rw [← integral_const_mul,
+    ← integral_add (integrableOn_mul_exp_neg_mul_div_sq_add_one hz)
+      ((integrableOn_exp_neg_mul_div_sq_add_one hz.le).const_mul I)]
+  congr 1 with t
+  have h1 := Complex.ofReal_sub_ne_zero_of_im_ne_zero (z := I) (by simp) t
+  have h2 : (t : ℂ) ^ 2 + 1 ≠ 0 := (add_comm _ _).trans_ne (one_add_ofReal_sq_ne_zero t)
+  rw [smul_eq_mul, neg_mul]
+  field_simp
+  linear_combination I_sq
+
+/-- The derivative `(1 − t²)/(t² + 1)²` of `t/(t² + 1)` is integrable on the real line,
+since its norm is bounded by `1/(1 + t²)`. -/
+theorem integrable_one_sub_sq_div_sq_add_one_sq :
+    Integrable fun t : ℝ ↦ (1 - (t : ℂ) ^ 2) / ((t : ℂ) ^ 2 + 1) ^ 2 := by
+  refine integrable_inv_one_add_sq.mono' (Continuous.aestronglyMeasurable
+    (Continuous.div (by fun_prop) (by fun_prop) fun t ↦
+      pow_ne_zero 2 ((add_comm _ _).trans_ne (one_add_ofReal_sq_ne_zero t)))) ?_
+  refine .of_forall fun t ↦ ?_
+  have hnum : ‖(1 : ℂ) - t ^ 2‖ ≤ 1 + t ^ 2 := by
+    refine (norm_sub_le _ _).trans_eq ?_
+    rw [norm_one, norm_pow, norm_real, Real.norm_eq_abs, sq_abs]
+  rw [norm_div, norm_pow, norm_ofReal_sq_add_one]
+  calc
+    _ ≤ (1 + t ^ 2) / (1 + t ^ 2) ^ 2 := by gcongr
+    _ = (1 + t ^ 2)⁻¹ := by field_simp
+
+/-- One integration by parts:
+`∫₀ᵀ t e^{−zt}/(t² + 1) dt → z⁻¹ ∫₀^∞ e^{−zt} (1 − t²)/(t² + 1)² dt` for `Re z ≥ 0`, `z ≠ 0`. -/
+theorem tendsto_integral_mul_exp_neg_mul_div_sq_add_one {z : ℂ} (hz : 0 ≤ z.re) (hz0 : z ≠ 0) :
+    Tendsto (fun T : ℝ ↦ ∫ t in (0 : ℝ)..T, t * cexp (-(z * t)) / (t ^ 2 + 1)) atTop
+      (𝓝 (z⁻¹ * ∫ t in Ioi (0 : ℝ), cexp (-(z * t)) * ((1 - t ^ 2) / (t ^ 2 + 1) ^ 2))) := by
+  let f : ℝ → ℂ := fun t ↦ t / ((t : ℂ) ^ 2 + 1)
+  let g : ℝ → ℂ := fun t ↦ (1 - (t : ℂ) ^ 2) / ((t : ℂ) ^ 2 + 1) ^ 2
+  have hg : Integrable g := integrable_one_sub_sq_div_sq_add_one_sq
+  have hd (t : ℝ) : HasDerivAt f (g t) t := by
+    have h := ((hasDerivAt_id' (t : ℂ)).fun_div ((hasDerivAt_pow 2 (t : ℂ)).add_const 1)
+      ((add_comm _ _).trans_ne (one_add_ofReal_sq_ne_zero t))).comp_ofReal
+    refine h.congr_deriv ?_
+    dsimp [g]
+    ring
+  have hfg (t : ℝ) (_ : 0 ≤ t) : f t = f 0 + ∫ u in (0 : ℝ)..t, g u := by
+    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun u _ ↦ hd u)
+      hg.intervalIntegrable, add_sub_cancel]
+  have hf : Tendsto f atTop (𝓝 0) := by
+    refine squeeze_zero_norm' ?_ tendsto_inv_atTop_zero
+    filter_upwards [eventually_gt_atTop 0] with t ht
+    dsimp [f]
+    rw [norm_div, norm_real, Real.norm_of_nonneg ht.le, norm_ofReal_sq_add_one,
+      div_le_iff₀ (by positivity), ← div_eq_inv_mul, le_div_iff₀ ht]
+    nlinarith
+  have hmul (t : ℝ) : cexp (-(z * t)) * f t = t * cexp (-(z * t)) / (t ^ 2 + 1) := by
+    dsimp [f]
+    rw [mul_comm, div_mul_eq_mul_div]
+  simpa only [smul_eq_mul, neg_mul, hmul, show f 0 = 0 by simp [f], zero_add, g] using
+    tendsto_intervalIntegral_cexp_neg_mul_smul_of_tendsto_zero hz hz0 hfg hg.integrableOn hf
+
+/-! ## Integer powers on the positive real axis -/
+
+/-- The one-term expansion of `∫₀^∞ e^{−xt} tⁿ/(t² + 1) dt` for `x > 0`: it differs from
+`n!/x^{n+1}` by at most `(n + 2)!/x^{n+3}`. -/
+theorem norm_integral_cexp_neg_mul_smul_pow_mul_inv_sq_add_one_sub_le (n : ℕ) {x : ℝ} (hx : 0 < x) :
+    ‖(∫ t in Ioi (0 : ℝ), cexp (-x * t) • ((t : ℂ) ^ n * ((t : ℂ) ^ 2 + 1)⁻¹)) -
+      n.factorial / (x : ℂ) ^ (n + 1)‖ ≤ (n + 2).factorial / x ^ (n + 3) := by
+  have hexp : cexp (Real.log x : ℂ) = x := by rw [← ofReal_exp, Real.exp_log hx]
+  have hpow (m : ℕ) : cexp (-((m + 1 : ℂ) * Real.log x)) = ((x : ℂ) ^ (m + 1))⁻¹ := by
+    rw [Complex.exp_neg, ← Nat.cast_add_one, Complex.exp_natCast_mul, hexp]
+  have hray (m : ℕ) : rayLaplace (fun t ↦ t ^ ((m + 1 : ℂ) - 1) / (1 + t ^ 2)) 0 (Real.log x) =
+      ∫ t in Ioi (0 : ℝ), cexp (-x * t) • ((t : ℂ) ^ m * ((t : ℂ) ^ 2 + 1)⁻¹) := by
+    simp only [rayLaplace_zero_angle, hexp, add_sub_cancel_right, Complex.cpow_natCast, neg_mul,
+      div_eq_mul_inv, add_comm (1 : ℂ)]
+  have hsum := rayLaplace_cpow_div_one_add_sq_eq_sum_add (a := n + 1) (θ := 0) (ζ := Real.log x)
+    (by simpa using n.cast_add_one_pos) (by simp [Real.pi_pos]) (by simp [Real.pi_pos]) 1
+  have hbound := norm_rayLaplace_cpow_div_one_add_sq_le (a := (n + 2 : ℕ) + 1) (θ := 0)
+    (δ := π / 2) (ζ := Real.log x) (by positivity) (by positivity) (by linarith [Real.pi_pos])
+    (by rw [abs_zero]; linarith [Real.pi_pos]) (by simp [Real.pi_pos])
+  rw [hray, Finset.sum_range_one, Nat.cast_zero, mul_zero, add_zero, Complex.Gamma_nat_eq_factorial,
+    hpow, Nat.cast_one, mul_one, show (n + 1 + 2 : ℂ) - 1 = ((n + 2 : ℕ) + 1 : ℂ) - 1 by
+      push_cast; ring] at hsum
+  simp only [ofReal_add, ofReal_natCast, ofReal_one, Complex.Gamma_nat_eq_factorial, hpow,
+    ofReal_im, add_zero, Real.sin_pi_div_two, Real.cos_zero, Real.one_rpow, inv_one, one_mul,
+    norm_mul, norm_inv, norm_pow, Complex.norm_natCast, Complex.norm_real,
+    Real.norm_of_nonneg hx.le] at hbound
+  rw [hsum, pow_zero, one_mul, ← div_eq_mul_inv, add_sub_cancel_left, pow_one, neg_one_mul,
+    norm_neg]
+  exact hbound.trans_eq (div_eq_mul_inv _ _).symm
+
+/-- `x^{n+1} ∫₀^∞ e^{−xt} tⁿ/(t² + 1) dt → n!` as `x → +∞`. -/
+theorem tendsto_pow_mul_integral_cexp_neg_mul_smul_pow_mul_inv_sq_add_one_atTop (n : ℕ) :
+    Tendsto (fun x : ℝ ↦ (x : ℂ) ^ (n + 1) *
+      ∫ t in Ioi (0 : ℝ), cexp (-x * t) • ((t : ℂ) ^ n * ((t : ℂ) ^ 2 + 1)⁻¹)) atTop
+      (𝓝 n.factorial) := by
+  have hlim : Tendsto (fun x : ℝ ↦ (n + 2).factorial / x ^ 2) atTop (𝓝 0) :=
+    tendsto_const_nhds.div_atTop (tendsto_pow_atTop two_ne_zero)
+  refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero_norm' ?_ hlim)
+  filter_upwards [eventually_gt_atTop 0] with x hx
+  set J := ∫ t in Ioi (0 : ℝ), cexp (-x * t) • ((t : ℂ) ^ n * ((t : ℂ) ^ 2 + 1)⁻¹)
+  rw [norm_norm, show (x : ℂ) ^ (n + 1) * J - n.factorial =
+      (x : ℂ) ^ (n + 1) * (J - n.factorial / (x : ℂ) ^ (n + 1)) by field_simp, norm_mul, norm_pow,
+    Complex.norm_real, Real.norm_of_nonneg hx.le]
+  calc x ^ (n + 1) * ‖J - n.factorial / (x : ℂ) ^ (n + 1)‖
+      ≤ x ^ (n + 1) * ((n + 2).factorial / x ^ (n + 3)) := by
+        gcongr
+        exact norm_integral_cexp_neg_mul_smul_pow_mul_inv_sq_add_one_sub_le n hx
+    _ = (n + 2).factorial / x ^ 2 := by
+        field_simp
+        ring
 
 end TauCeti
