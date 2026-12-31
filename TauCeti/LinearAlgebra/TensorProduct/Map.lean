@@ -43,7 +43,8 @@ Exchanging the tensor factors turns it into `TensorProduct.lTensorHomToHomLTenso
 (`TensorProduct.lTensorHomToHomLTensor_comm_apply`).
 A map `F` of Hom spaces that commutes with evaluation, `F f m' = g (f m)`, is turned by
 `F ⊗ 1` into `g ⊗ 1` on the values at `m` and `m'`
-(`TensorProduct.rTensorHomToHomRTensor_rTensor_apply`). For linear maps, evaluation
+(`TensorProduct.rTensorHomToHomRTensor_rTensor_apply`), and evaluation commutes with maps of the
+factor `Q` (`TensorProduct.rTensorHomToHomRTensor_lTensor_apply`). For linear maps, evaluation
 `Hom(M, P) ⊗ M → P`, tensored with `Q`, sends `(x ⊗ m)` to the value of `x` at `m`
 (`TensorProduct.rTensor_lift_id_rTensor_mk_flip`) and `(f ⊗ y)` to `(f ⊗ 1) y`
 (`TensorProduct.rTensor_lift_id_rTensor_mk`). These identities let one compute with
@@ -117,6 +118,14 @@ theorem rTensorHomToHomRTensor_rTensor_apply {F : (M →ₛₗ[σ] P) →ₗ[S] 
   induction x using TensorProduct.inductionOn with
   | tmul f q => simp [h]
   | add x y hx hy => simp only [map_add, LinearMap.add_apply, hx, hy]
+
+/-- Evaluating `(1 ⊗ g) x` at `m` is `(1 ⊗ g)` of the value of `x` at `m`. -/
+@[simp]
+theorem rTensorHomToHomRTensor_lTensor_apply {Q' : Type*} [AddCommMonoid Q'] [Module S Q']
+    (x : (M →ₛₗ[σ] P) ⊗[S] Q) (g : Q →ₗ[S] Q') (m : M) :
+    rTensorHomToHomRTensor σ M P Q' (g.lTensor _ x) m =
+      g.lTensor P (rTensorHomToHomRTensor σ M P Q x m) := by
+  simp only [rTensorHomToHomRTensor_apply_eq_rTensor, LinearMap.lTensor_rTensor_comm]
 
 /-- Exchanging the tensor factors turns the canonical map `Hom(M, P) ⊗ Q → Hom(M, P ⊗ Q)` into
 `Q ⊗ Hom(M, P) → Hom(M, Q ⊗ P)`. -/
