@@ -207,6 +207,14 @@ theorem smul_eq_coinvariantRepresentation (a : NilHeckeAlgebra R n)
     (q : PolynomialCoinvariant R (Fin n)) : a • q = coinvariantRepresentation R n a q :=
   (rfl)
 
+/-- The sum of the dots kills the coinvariant module. -/
+@[simp↓]
+theorem sum_x_smul_coinvariant (q : PolynomialCoinvariant R (Fin n)) :
+    (∑ i : Fin n, x (R := R) i) • q = 0 := by
+  simp only [Finset.sum_smul, smul_eq_coinvariantRepresentation, coinvariantRepresentation_x,
+    LinearMap.mulLeft_apply, ← Finset.sum_mul, ← map_sum]
+  rw [← esymm_one, mk_esymm_eq_zero one_ne_zero, zero_mul]
+
 /-- The nilHecke action on coinvariants agrees with the coefficient-ring action on scalars. -/
 instance : IsScalarTower R (NilHeckeAlgebra R n) (PolynomialCoinvariant R (Fin n)) :=
   IsScalarTower.of_algebraMap_smul fun r q ↦ by
