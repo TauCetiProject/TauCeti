@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.UqSl2.LocallyFinite
+public import TauCeti.LinearAlgebra.Pi
 
 
 /-!
@@ -185,5 +186,120 @@ theorem finrank_linearMap_eq_finsum_ladderModule (hq : IsGenericQuantumParameter
     (fun _ => (IsSimpleModule.algebraMap_end_bijective_of_isAlgClosed ℂ).2)
     (fun _ _ => LadderModule.eq_of_nonempty_linearEquiv hq)
     (fun N _ => exists_linearEquiv_ladderModule_of_isLocallyFiniteModule hq (V := N)) hW
+
+end TauCeti.UqSl2
+
+namespace TauCeti.UqSl2
+
+variable {q : ℂ} [Fact (q ≠ 0)]
+  {V : Type*} [AddCommMonoid V] [Module ℂ V] [Module (UqSl2 q) V]
+  [IsScalarTower ℂ (UqSl2 q) V]
+  {W : Type*} [AddCommMonoid W] [Module ℂ W] [Module (UqSl2 q) W]
+  [IsScalarTower ℂ (UqSl2 q) W]
+
+/-- A complex module's additive group is determined by its scalar action. -/
+local instance (priority := 100) {M : Type*} [AddCommMonoid M] [Module ℂ M] : AddCommGroup M :=
+  Module.addCommMonoidToAddCommGroup ℂ
+
+variable (V)
+
+/-- The canonical finite set of signed ladder labels occurring with positive multiplicity. -/
+noncomputable def ladderSupport (hq : IsGenericQuantumParameter q) [FiniteDimensional ℂ V] :
+    Finset (ℕ × ℤˣ) := by
+  classical
+  have (p : ℕ × ℤˣ) := LadderModule.isSimpleModule
+    (q := q) (m := p.1) (ε := p.2) (quantumFactorial_ne_zero hq _)
+  have : IsNoetherian (UqSl2 q) V := isNoetherian_of_tower ℂ inferInstance
+  have hf := TauCeti.finite_setOf_nontrivial_linearMap (UqSl2 q) V
+    (fun p : ℕ × ℤˣ => LadderModule q p.1 p.2)
+    (fun _ _ => LadderModule.eq_of_nonempty_linearEquiv hq)
+  have hs : {p : ℕ × ℤˣ | 0 < Module.finrank ℂ
+      (LadderModule q p.1 p.2 →ₗ[UqSl2 q] V)}.Finite :=
+    hf.subset (fun _ hp => Module.nontrivial_of_finrank_pos (R := ℂ) hp)
+  exact hs.toFinset
+
+/-- Membership in the signed support is exactly positivity of the Hom-space multiplicity. -/
+@[simp]
+theorem mem_ladderSupport (hq : IsGenericQuantumParameter q) [FiniteDimensional ℂ V]
+    (p : ℕ × ℤˣ) :
+    p ∈ ladderSupport V hq ↔ 0 < Module.finrank ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] V) := by
+  classical
+  simp [ladderSupport]
+
+/-- The broad Hom formula is a finite sum over the actual nonzero signed support. -/
+theorem finrank_linearMap_eq_sum_ladderSupport (hq : IsGenericQuantumParameter q)
+    [FiniteDimensional ℂ V]
+    (hW : ∀ p : ℕ × ℤˣ,
+      Module.finrank ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] V) ≠ 0 →
+      FiniteDimensional ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] W)) :
+    Module.finrank ℂ (V →ₗ[UqSl2 q] W) =
+      ∑ p ∈ ladderSupport V hq,
+        Module.finrank ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] V) *
+          Module.finrank ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] W) := by
+  classical
+  rw [finrank_linearMap_eq_finsum_ladderModule hq hW]
+  apply finsum_eq_sum_of_support_subset
+  intro p hp
+  exact (mem_ladderSupport V hq p).mpr
+    (Nat.pos_of_ne_zero (mul_ne_zero_iff.mp hp).1)
+
+/-- The endomorphism algebra is the product of matrix blocks indexed by its signed support. -/
+theorem nonempty_end_algEquiv_pi_matrix_ladderSupport (hq : IsGenericQuantumParameter q)
+    [FiniteDimensional ℂ V] :
+    Nonempty (Module.End (UqSl2 q) V ≃ₐ[ℂ] Π p : ladderSupport V hq,
+      Matrix (Fin (Module.finrank ℂ (LadderModule q p.val.1 p.val.2 →ₗ[UqSl2 q] V)))
+        (Fin (Module.finrank ℂ (LadderModule q p.val.1 p.val.2 →ₗ[UqSl2 q] V))) ℂ) := by
+  classical
+  obtain ⟨e⟩ := nonempty_end_algEquiv_pi_matrix_ladderModule (V := V) hq
+  let A (p : ℕ × ℤˣ) := Matrix
+    (Fin (Module.finrank ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] V)))
+    (Fin (Module.finrank ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] V))) ℂ
+  have hsub (p : ℕ × ℤˣ) (_ : p ∈ Set.univ) (hp : p ∉ ladderSupport V hq) :
+      Subsingleton (A p) := by
+    have hz : Module.finrank ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] V) = 0 :=
+      Nat.eq_zero_of_not_pos (fun hpos => hp ((mem_ladderSupport V hq p).mpr hpos))
+    simp only [A, hz]
+    infer_instance
+  let r := (LinearEquiv.piCongrLeft ℂ A (Equiv.Set.univ _)).symm ≪≫ₗ
+    LinearEquiv.piRestrictOfSubsingleton ℂ A (Set.subset_univ ↑(ladderSupport V hq)) hsub
+  have hr (x : Π p, A p) (i : ladderSupport V hq) : r x i = x i.val := by
+    exact LinearEquiv.piRestrictOfSubsingleton_apply ℂ A
+      (Set.subset_univ ↑(ladderSupport V hq)) hsub
+      ((LinearEquiv.piCongrLeft ℂ A (Equiv.Set.univ _)).symm x) i
+  exact ⟨e.trans (AlgEquiv.ofLinearEquiv r fun _ _ => by
+    funext i
+    simp only [hr, Pi.mul_apply])⟩
+
+/-- Singleton signed support of multiplicity `n` gives one full `n`-by-`n` matrix block. -/
+theorem nonempty_end_algEquiv_matrix_of_ladderSupport_eq_singleton
+    (hq : IsGenericQuantumParameter q) [FiniteDimensional ℂ V] (p : ℕ × ℤˣ) (n : ℕ)
+    (hsupport : ladderSupport V hq = {p})
+    (hmult : Module.finrank ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] V) = n) :
+    Nonempty (Module.End (UqSl2 q) V ≃ₐ[ℂ] Matrix (Fin n) (Fin n) ℂ) := by
+  classical
+  let : Unique (ladderSupport V hq) := by rw [hsupport]; infer_instance
+  have ha (i : ladderSupport V hq) :
+      Module.finrank ℂ (LadderModule q i.val.1 i.val.2 →ₗ[UqSl2 q] V) = n := by
+    have hi : i.val = p := by simpa [hsupport] using i.property
+    exact (congrArg (fun j : ℕ × ℤˣ =>
+      Module.finrank ℂ (LadderModule q j.1 j.2 →ₗ[UqSl2 q] V)) hi).trans hmult
+  obtain ⟨e⟩ := nonempty_end_algEquiv_pi_matrix_ladderSupport V hq
+  let factors := AlgEquiv.piCongrRight fun i : ladderSupport V hq =>
+    Matrix.reindexAlgEquiv ℂ ℂ (finCongr (ha i))
+  exact ⟨e.trans (factors.trans
+    (AlgEquiv.funUnique ℂ (ladderSupport V hq) (Matrix (Fin n) (Fin n) ℂ)))⟩
+
+/-- A zero module has empty signed ladder support. -/
+@[simp]
+theorem ladderSupport_eq_empty_of_subsingleton (hq : IsGenericQuantumParameter q)
+    [Subsingleton V] : ladderSupport V hq = ∅ := by
+  classical
+  ext p
+  constructor
+  · intro hp
+    have hz : Module.finrank ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] V) = 0 :=
+      Module.finrank_zero_of_subsingleton
+    exact ((Nat.ne_of_gt ((mem_ladderSupport V hq p).mp hp)) hz).elim
+  · simp
 
 end TauCeti.UqSl2
