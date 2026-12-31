@@ -109,4 +109,16 @@ theorem antipodeAlgEquivOp_apply (a : A) :
 theorem antipodeAlgEquivOp_symm_apply (a : Aᵐᵒᵖ) :
     (antipodeAlgEquivOp R A).symm a = star (antipode R (star a.unop)) := (rfl)
 
+/-- The antipode of a Hopf star algebra preserves star exactly when it squares to the identity. -/
+theorem antipode_star_iff_involutive :
+    (∀ a : A, antipode R (star a) = star (antipode R a)) ↔
+      Function.Involutive (antipode R : A → A) := by
+  constructor
+  · intro h a
+    simpa only [h, star_star] using antipode_star_antipode_star (R := R) a
+  · intro h a
+    apply h.injective
+    rw [h (star a)]
+    simpa only [star_star] using (antipode_star_antipode_star (R := R) (star a)).symm
+
 end TauCeti.HopfAlgebra
