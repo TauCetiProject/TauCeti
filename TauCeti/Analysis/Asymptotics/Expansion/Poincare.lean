@@ -382,7 +382,8 @@ theorem HasAsymptoticExpansion.isBigO_sub_even_add_odd {α 𝕜 : Type*} [Normed
     have e₂ : ‖w z‖ ^ (-(2 * M + 1 : ℤ)) = ‖w z‖⁻¹ ^ (2 * M + 1) := by
       rw [zpow_neg, inv_pow, ← zpow_natCast, Nat.cast_succ, Nat.cast_mul, Nat.cast_ofNat]
     rw [one_mul, e₁, e₂, Real.norm_of_nonneg (by positivity), norm_inv, norm_pow, ← inv_pow]
-    exact TauCeti.pow_le_pow_add_pow (by positivity) h₁ h₂
+    refine (TauCeti.pow_le_max_pow_pow (by positivity) h₁ h₂).trans ?_
+    exact max_le_add_of_nonneg (by positivity) (by positivity)
   let K := max N M
   have htail (m : ℕ) (f : ℕ → ℕ)
       (hf : ∀ k ∈ Finset.Ico m K, min (2 * N) (2 * M + 1) ≤ f k ∧
