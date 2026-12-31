@@ -15,7 +15,6 @@ public import TauCeti.FieldTheory.FunctionField.ConstantExtension.TensorProduct
 public import TauCeti.RingTheory.TensorProduct.IsDomain
 public import TauCeti.RingTheory.TensorProduct.Reduced
 import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
-import TauCeti.FieldTheory.Separable.Regular
 
 /-!
 # The function field of a geometrically integral scheme
@@ -130,18 +129,10 @@ theorem _root_.AlgebraicGeometry.Scheme.geometricallyIntegral_of_isIntegrallyClo
     [GeometricallyReduced (X ↘ Spec (.of k))]
     (hk : IsIntegrallyClosedIn k X.functionField) :
     GeometricallyIntegral (X ↘ Spec (.of k)) := by
-  have := X.isGeometricallyReduced_functionField (k := k)
-  have hgeneric : GeometricallyIrreducible
-      (Spec.map (CommRingCat.ofHom (algebraMap k X.functionField))) := by
-    rw [geometricallyIrreducible_iff,
-      geometrically_iff_of_commRing_of_isClosedUnderIsomorphisms]
-    intro L _ _
-    have := isDomain_tensorProduct_of_isGeometricallyReduced hk L
-    exact (pullbackSpecIso k X.functionField L).inv.homeomorph.irreducibleSpace_iff.mp
-      inferInstance
   have : GeometricallyIrreducible
       (X.fromSpecStalk (genericPoint X) ≫ (X ↘ Spec (.of k))) := by
-    rwa [X.fromSpecStalk_genericPoint_comp_over (k := k)]
+    rw [X.fromSpecStalk_genericPoint_comp_over (k := k)]
+    exact geometricallyIrreducible_Spec_of_isIntegrallyClosedIn hk
   have := GeometricallyIrreducible.of_comp_isDominant
     (X.fromSpecStalk (genericPoint X)) (X ↘ Spec (.of k))
   exact GeometricallyIntegral.of_geometricallyReduced_of_geometricallyIrreducible _
