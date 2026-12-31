@@ -74,6 +74,10 @@ proportionality of two solutions of the two-sided recurrence that tend to zero i
   with factors `cₙ` scales the coefficients by `cₙ₋₁ cₙ` and `cₙ`, respectively.
 * `TauCeti.IsRecurrenceSolution.eq_zero_of_zero_of_one` — a solution vanishing at `0` and `1`
   vanishes.
+* `TauCeti.IsRecurrenceSolution.frequently_ne_zero` — if `aₙ ≠ 0` for `n ≥ 1`, a solution `f ≠ 0`
+  does not terminate.
+* `TauCeti.IsRecurrenceSolution.mul_left_of_rescaling` — multiplying a solution by a sequence
+  gives a solution of the correspondingly rescaled recurrence.
 * `TauCeti.IsRecurrenceSolution.mul_add_mul_eq` — for a solution `y` and a solution `g` of the
   adjoint backward recurrence `g(n) = bₙ₊₁ g(n + 1) + aₙ₊₂ g(n + 2)`, the quantity
   `y(n + 1) g(n) + aₙ₊₁ y(n) g(n + 1)` does not depend on `n`, as far as the recurrence for
@@ -312,6 +316,18 @@ theorem IsRecurrenceSolution.eq [Add K] [Mul K] {a b y : ℕ → K} (hy : IsRecu
     {n : ℕ} (hn : 1 ≤ n) : y (n + 1) = b n * y n + a n * y (n - 1) :=
   hy n hn
 
+/-- The step of the recurrence with the indices `n`, `n + 1`, `n + 2`. -/
+theorem IsRecurrenceSolution.add_two [Add K] [Mul K] {a b f : ℕ → K}
+    (hf : IsRecurrenceSolution a b f) (n : ℕ) :
+    f (n + 2) = b (n + 1) * f (n + 1) + a (n + 1) * f n :=
+  hf.eq (Nat.le_add_left 1 n)
+
+/-- The step of the recurrence in the form of the Poincaré–Perron theorem. -/
+theorem IsRecurrenceSolution.add_two_eq_zero [NonUnitalNonAssocRing K] {a b f : ℕ → K}
+    (hf : IsRecurrenceSolution a b f) (n : ℕ) :
+    f (n + 2) + -b (n + 1) * f (n + 1) + -a (n + 1) * f n = 0 := by
+  rw [hf.add_two, neg_mul, neg_mul, add_assoc, ← neg_add, add_neg_cancel]
+
 /-- The zero sequence solves every recurrence. -/
 @[simp]
 theorem isRecurrenceSolution_zero [NonUnitalNonAssocSemiring K] (a b : ℕ → K) :
@@ -374,6 +390,37 @@ theorem IsRecurrenceSolution.eq_zero_of_zero_of_one [NonUnitalNonAssocSemiring K
   | zero => exact h0
   | one => exact h1
   | more m ih0 ih1 => rw [hy.eq (Nat.succ_pos m), Nat.succ_sub_one, ih0, ih1]; simp
+
+/-- If the coefficients `aₙ` (`n ≥ 1`) are nonzero, a solution `f ≠ 0` has nonzero terms of
+arbitrarily large index: no nonzero solution terminates. -/
+theorem IsRecurrenceSolution.frequently_ne_zero [NonUnitalNonAssocSemiring K] [NoZeroDivisors K]
+    {a b f : ℕ → K} (hf : IsRecurrenceSolution a b f) (ha : ∀ ⦃n : ℕ⦄, 1 ≤ n → a n ≠ 0)
+    (hf0 : f ≠ 0) : ∃ᶠ n in atTop, f n ≠ 0 := by
+  classical
+  intro h
+  simp only [not_not] at h
+  have hN := eventually_atTop.1 h
+  -- the least index from which on `f` vanishes is `0`
+  rcases hk : Nat.find hN with _ | k
+  · exact hf0 (funext fun n => Nat.find_spec hN n (hk ▸ n.zero_le))
+  · have hz (n : ℕ) (hn : k + 1 ≤ n) : f n = 0 := Nat.find_spec hN n (hk ▸ hn)
+    have h1 := hf.eq (Nat.le_add_left 1 k)
+    rw [hz _ (by omega), hz _ le_rfl, mul_zero, zero_add, Nat.add_sub_cancel] at h1
+    have hfk : f k = 0 := (mul_eq_zero.1 h1.symm).resolve_left (ha (Nat.le_add_left 1 k))
+    refine Nat.find_min hN (m := k) (by omega) fun n hn => ?_
+    rcases hn.eq_or_lt with rfl | hn
+    exacts [hfk, hz n hn]
+
+/-- **Rescaling a solution.** If `a'ₙ s(n - 1) = s(n + 1) aₙ` and `b'ₙ s(n) = s(n + 1) bₙ` for
+`n ≥ 1`, then multiplication by `s` turns the solutions for `a, b` into solutions for `a', b'`. -/
+theorem IsRecurrenceSolution.mul_left_of_rescaling [NonUnitalSemiring K] {a b a' b' s f : ℕ → K}
+    (hf : IsRecurrenceSolution a b f)
+    (ha : ∀ ⦃n : ℕ⦄, 1 ≤ n → a' n * s (n - 1) = s (n + 1) * a n)
+    (hb : ∀ ⦃n : ℕ⦄, 1 ≤ n → b' n * s n = s (n + 1) * b n) :
+    IsRecurrenceSolution a' b' (s * f) := by
+  refine isRecurrenceSolution_iff.2 fun n hn => ?_
+  simp only [Pi.mul_apply]
+  rw [hf.eq hn, mul_add, ← mul_assoc, ← mul_assoc, ← mul_assoc, ← mul_assoc, ha hn, hb hn]
 
 /-- If `y` solves `y(n + 1) = bₙ y(n) + aₙ y(n - 1)` (`n ≥ 1`) and `g` solves the adjoint backward
 recurrence `g(k) = bₖ₊₁ g(k + 1) + aₖ₊₂ g(k + 2)` for `k < n`, then
