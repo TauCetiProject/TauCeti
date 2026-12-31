@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Bialgebra.Primitive
-public import Mathlib.RingTheory.Coalgebra.CoassocSimps
+public import Mathlib.RingTheory.HopfAlgebra.Primitive
+public import TauCeti.Algebra.Bialgebra.Hom.Descend
 public import TauCeti.Algebra.HopfAlgebra.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.AtOne.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Hopf
-import TauCeti.Algebra.Bialgebra.Hom.Descend
 import TauCeti.Algebra.Bialgebra.NatAntidiagonal
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Generators
 
@@ -26,7 +25,9 @@ algebra and, in finite type, over every coefficient ring (see
 
 * `IntegralFormAtOne.mkBialgHom` is the quotient morphism.
 * `IntegralFormAtOne.liftBialgHom` identifies bialgebra maps out of the quotient with bialgebra
-  maps taking every toral generator to one.
+  maps taking every toral generator to one. `IntegralFormAtOne.bialgHom_ext` gives uniqueness.
+* `IntegralFormAtOne.isPrimitiveElem_simpleH` gives primitivity of the simple Cartan
+  generators at every parameter.
 * `IntegralFormAtOne.instIsCocomm` gives cocommutativity over the coefficient ring.
 * At `v = 1`, the coproducts of the divided powers and toral binomials are the classical
   divided-power and Vandermonde sums. In particular the simple root vectors and the Cartan
@@ -34,9 +35,6 @@ algebra and, in finite type, over every coefficient ring (see
 
 See G. Lusztig, *Finite dimensional Hopf algebras arising from quantized universal enveloping
 algebras*, J. Amer. Math. Soc. 3 (1990), §6.7, for the simply laced, simply connected comparison.
-The descent of the coalgebra axioms adapts Robert Hawkins' proof for ideal quotients in
-[Mathlib.RingTheory.Bialgebra.Quotient](https://github.com/leanprover-community/mathlib4/blob/3b556f815b813d7d43e156c4ffc2c07abb413ce0/Mathlib/RingTheory/Bialgebra/Quotient.lean)
-to the universal property of this `RingQuot`.
 -/
 
 public section
@@ -53,35 +51,21 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι]
 local notation "U" => IntegralFormBaseChange D R
 local notation "Q" => IntegralFormAtOne D R
 
+local notation "δ" => AlgHom.comp (Algebra.TensorProduct.map (mk D R) (mk D R))
+  (Bialgebra.comulAlgHom R U)
+local notation "ε" => Bialgebra.counitAlgHom R U
+
 /-- The bialgebra structure descended along the quotient map. -/
-noncomputable instance instBialgebra : Bialgebra R Q := by
-  let δ : Q →ₐ[R] Q ⊗[R] Q := lift D R
-    ⟨(Algebra.TensorProduct.map (mk D R) (mk D R)).comp (Bialgebra.comulAlgHom R U),
-      fun y => by simp [Algebra.TensorProduct.one_def]⟩
-  let ε : Q →ₐ[R] R := lift D R ⟨Bialgebra.counitAlgHom R U, fun y => by simp⟩
-  have hδ : δ.toLinearMap ∘ₗ (mk D R).toLinearMap =
-      TensorProduct.map (mk D R).toLinearMap (mk D R).toLinearMap ∘ₗ comul := by
-    rw [← AlgHom.comp_toLinearMap, lift_comp_mk]
-    simp only [AlgHom.comp_toLinearMap, Algebra.TensorProduct.toLinearMap_map,
-      TensorProduct.AlgebraTensorModule.map_eq, Bialgebra.toLinearMap_comulAlgHom]
-  have hε : ε.toLinearMap ∘ₗ (mk D R).toLinearMap = counit := by
-    rw [← AlgHom.comp_toLinearMap, lift_comp_mk, Bialgebra.toLinearMap_counitAlgHom]
-  refine .ofAlgHom δ ε ?_ ?_ ?_ <;>
-    refine algHom_ext D R (AlgHom.toLinearMap_injective ?_) <;>
-    simp only [coassoc_simps, AlgHom.comp_toLinearMap, Algebra.TensorProduct.toLinearMap_map,
-      hδ, hε]
-  · simp [coassoc_simps]
-  · rw [CoassocSimps.map_counit_comp_comul_left]
-    rfl
-  · rw [CoassocSimps.map_counit_comp_comul_right]
-    rfl
+noncomputable instance instBialgebra : Bialgebra R Q :=
+  Bialgebra.ofSurjective (mk D R) (mk_surjective D R) _ _
+    (lift_comp_mk D R ⟨δ, fun y => by simp [Algebra.TensorProduct.one_def]⟩)
+    (lift_comp_mk D R ⟨ε, fun y => by simp⟩)
 
 /-- The quotient map as a morphism of Hopf algebras. -/
 noncomputable def mkBialgHom : U →ₐc[R] Q :=
-  -- The two operations of `Bialgebra.ofAlgHom` are exactly the lifts used above.
-  .ofAlgHom (mk D R) (lift_comp_mk D R ⟨Bialgebra.counitAlgHom R U, fun y => by simp⟩)
-    (lift_comp_mk D R ⟨(Algebra.TensorProduct.map (mk D R) (mk D R)).comp
-      (Bialgebra.comulAlgHom R U), fun y => by simp [Algebra.TensorProduct.one_def]⟩).symm
+  Bialgebra.ofSurjectiveHom (mk D R) (mk_surjective D R) _ _
+    (lift_comp_mk D R ⟨δ, fun y => by simp [Algebra.TensorProduct.one_def]⟩)
+    (lift_comp_mk D R ⟨ε, fun y => by simp⟩)
 
 @[simp] theorem mkBialgHom_toAlgHom : (mkBialgHom D R).toAlgHom = mk D R := (rfl)
 
@@ -122,6 +106,14 @@ section UniversalProperty
 
 variable {B : Type*} [Semiring B] [Bialgebra R B]
 
+/-- Bialgebra maps out of the quotient are determined by precomposition with the projection. -/
+@[ext high] theorem bialgHom_ext {f g : Q →ₐc[R] B}
+    (h : f.comp (mkBialgHom D R) = g.comp (mkBialgHom D R)) : f = g := by
+  apply BialgHom.coe_toAlgHom_injective
+  apply algHom_ext D R
+  simpa only [BialgHom.comp_toAlgHom, mkBialgHom_toAlgHom] using
+    congrArg BialgHom.toAlgHom h
+
 /-- Bialgebra maps out of the quotient correspond to bialgebra maps on the specialized
 integral form which send every `K_y` to one. -/
 noncomputable def liftBialgHom :
@@ -131,10 +123,8 @@ noncomputable def liftBialgHom :
   invFun g := ⟨g.comp (mkBialgHom D R), fun y => by simp⟩
   left_inv f := Subtype.ext (by simp only [BialgHom.ofCompOfSurjective_comp])
   right_inv g := by
-    apply BialgHom.coe_toAlgHom_injective
-    rw [BialgHom.ofCompOfSurjective_toAlgHom]
-    apply algHom_ext D R
-    simp only [lift_comp_mk, BialgHom.comp_toAlgHom, mkBialgHom_toAlgHom]
+    apply bialgHom_ext D R
+    rw [BialgHom.ofCompOfSurjective_comp]
 
 @[simp] theorem liftBialgHom_toAlgHom
     (f : {f : U →ₐc[R] B // ∀ y, f (specializedK D R y) = 1}) :
@@ -230,6 +220,20 @@ theorem comul_mk_specializedToralBinomial (y : Y) (c : ℤ) (n : ℕ) :
   refine ⟨by simp [toralH_def, signedLaurentQuantumBinomial_one_right], ?_⟩
   rw [toralH_def, comul_mk_specializedToralBinomial]
   simp [Nat.sum_antidiagonal_succ]
+
+/-- The simple Cartan generator is primitive at every parameter. -/
+@[simp] theorem isPrimitiveElem_simpleH (i : ι) :
+    Bialgebra.IsPrimitiveElem R (simpleH D R i) := by
+  refine ⟨by simp [simpleH_def], ?_⟩
+  rw [simpleH_def, comul_mk, comul_specializedSimpleToralBinomial]
+  simp [sum_range_succ]
+
+@[simp] theorem counit_simpleH (i : ι) : counit (R := R) (simpleH D R i) = 0 :=
+  (isPrimitiveElem_simpleH D R i).counit_eq_zero
+
+@[simp] theorem antipode_simpleH (i : ι) : antipode R (simpleH D R i) = -simpleH D R i :=
+  Bialgebra.IsPrimitiveElem.antipode_eq_neg (R := R) (a := simpleH D R i)
+    (isPrimitiveElem_simpleH D R i)
 
 @[simp] theorem counit_dividedE (i : ι) {n : ℕ} (hn : n ≠ 0) :
     counit (R := R) (dividedE D R i n) = 0 := by

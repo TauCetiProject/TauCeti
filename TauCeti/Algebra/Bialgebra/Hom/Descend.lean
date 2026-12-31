@@ -7,9 +7,14 @@ module
 
 public import Mathlib.RingTheory.Bialgebra.Hom
 public import TauCeti.Algebra.Algebra.Hom
+public import Mathlib.RingTheory.Coalgebra.CoassocSimps
 
 /-!
-# Descent through a surjective bialgebra homomorphism
+# Descent of bialgebras and their homomorphisms
+
+`Bialgebra.ofSurjective` descends a bialgebra structure along a surjective algebra map
+when the coproduct and counit factor through it. `Bialgebra.ofSurjectiveHom` bundles the
+surjection as a bialgebra map.
 
 If an algebra homomorphism becomes a bialgebra homomorphism after precomposition with a
 surjective bialgebra homomorphism, it preserves both the counit and the comultiplication.
@@ -21,6 +26,49 @@ This gives two ways to descend a bialgebra homomorphism `φ` through a surjectio
 -/
 
 public section
+
+namespace Bialgebra
+
+open Coalgebra
+open scoped TensorProduct
+
+variable {R A B : Type*} [CommSemiring R] [Semiring A] [Bialgebra R A] [Semiring B]
+  [Algebra R B] (q : A →ₐ[R] B) (hq : Function.Surjective q)
+  (δ : B →ₐ[R] B ⊗[R] B) (ε : B →ₐ[R] R)
+  (hδ : δ.comp q = (Algebra.TensorProduct.map q q).comp (comulAlgHom R A))
+  (hε : ε.comp q = counitAlgHom R A)
+
+/-- A surjective algebra map transports the bialgebra axioms to compatible operations.
+
+The descent of the coalgebra axioms adapts Robert Hawkins' proof for ideal quotients in
+[Mathlib.RingTheory.Bialgebra.Quotient](https://github.com/leanprover-community/mathlib4/blob/3b556f815b813d7d43e156c4ffc2c07abb413ce0/Mathlib/RingTheory/Bialgebra/Quotient.lean)
+to general surjective algebra maps. -/
+noncomputable abbrev ofSurjective : Bialgebra R B := by
+  have hδlin : δ.toLinearMap ∘ₗ q.toLinearMap =
+      TensorProduct.map q.toLinearMap q.toLinearMap ∘ₗ comul := by
+    rw [← AlgHom.comp_toLinearMap, hδ]
+    simp only [AlgHom.comp_toLinearMap, Algebra.TensorProduct.toLinearMap_map,
+      TensorProduct.AlgebraTensorModule.map_eq, toLinearMap_comulAlgHom]
+  have hεlin : ε.toLinearMap ∘ₗ q.toLinearMap = counit := by
+    rw [← AlgHom.comp_toLinearMap, hε, toLinearMap_counitAlgHom]
+  refine .ofAlgHom δ ε ?_ ?_ ?_ <;>
+    refine (AlgHom.cancel_right hq).mp (AlgHom.toLinearMap_injective ?_) <;>
+    simp only [coassoc_simps, AlgHom.comp_toLinearMap, Algebra.TensorProduct.toLinearMap_map,
+      hδlin, hεlin]
+  · simp [coassoc_simps]
+  · rw [CoassocSimps.map_counit_comp_comul_left]
+    rfl
+  · rw [CoassocSimps.map_counit_comp_comul_right]
+    rfl
+
+/-- The original surjection as a morphism to the descended bialgebra. -/
+noncomputable abbrev ofSurjectiveHom :
+    letI := ofSurjective q hq δ ε hδ hε
+    A →ₐc[R] B :=
+  letI := ofSurjective q hq δ ε hδ hε
+  BialgHom.ofAlgHom q hε hδ.symm
+
+end Bialgebra
 
 namespace BialgHom
 
