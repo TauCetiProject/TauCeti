@@ -431,7 +431,7 @@ theorem isWeakConservationLawOn_piecewise_iff (hf : ContDiff ℝ 1 f) (hW : IsOp
       simpa only [Function.comp_def, Function.uncurry_apply_pair] using
         hRc.comp hγ fun t ht ↦ ⟨ht, show s (t, s t).1 ≤ (t, s t).2 from le_rfl⟩
     refine ⟨hsL', hsR', fun t ht ↦ sub_eq_zero.1 <|
-      eq_zero_of_forall_integral_mul_graph_trace_eq_zero hW hs
+      eq_zero_of_forall_integral_mul_graph_trace_eq_zero (n := 1) hW hsc
         (((hf.continuous.comp_continuousOn cL).sub (hf.continuous.comp_continuousOn cR)).sub
           ((hs.continuous_deriv le_rfl).continuousOn.mul (cL.sub cR)))
         (fun φ hφ hφc hφW ↦

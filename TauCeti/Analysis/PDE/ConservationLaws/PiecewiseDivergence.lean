@@ -11,7 +11,6 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
@@ -19,6 +18,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.ContDiff.FDeriv.Apply
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Integral.GraphRegion
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.Topology.Algebra.Support
@@ -45,7 +45,8 @@ Rankine–Hugoniot condition for a conservation law `∂ₜu + ∂ₓf(u) = 0`, 
 The space derivative is integrated slice by slice with the fundamental theorem of calculus. The
 time derivative is integrated after the shear `(t, y) ↦ (t, y + s t)`, which straightens the
 curve to `y = 0`: along it, `∂ₜ` becomes `∂ₜ + s'(t) ∂ₓ`, and the time integral of a time
-derivative vanishes. Without a curve, the identity reduces directly to
+derivative vanishes; these integrals over the two sides of the curve are in
+`TauCeti/MeasureTheory/Integral/GraphRegion.lean`. Without a curve, the identity reduces directly to
 `TauCeti.integral_bilinear_fderiv_right_eq_neg_left_of_hasCompactSupport`.
 
 ## Main statements
@@ -81,144 +82,13 @@ open scoped Topology
 
 namespace TauCeti
 
-variable {s : ℝ → ℝ} {g : ℝ × ℝ → ℝ}
-
-/-! ### Iterated integrals over the slices of a set -/
-
-/-- The slices of the region to the right of the graph of `c` are the open half-lines `(c t, ∞)`. -/
-private theorem prodMk_preimage_setOf_lt_snd (c : ℝ → ℝ) (t : ℝ) :
-    Prod.mk t ⁻¹' {p : ℝ × ℝ | c p.1 < p.2} = Ioi (c t) := by
-  ext; simp
-
-/-- The slices of the region to the left of the graph of `c` are the open half-lines
-`(-∞, c t)`. -/
-private theorem prodMk_preimage_setOf_snd_lt (c : ℝ → ℝ) (t : ℝ) :
-    Prod.mk t ⁻¹' {p : ℝ × ℝ | p.2 < c p.1} = Iio (c t) := by
-  ext; simp
-
-/-- The iterated integral over the slices `T t = Prod.mk t ⁻¹' S` of a measurable set
-`S ⊆ ℝ × ℝ` is the set integral over `S`. -/
-private theorem integral_integral_slices_eq {S : Set (ℝ × ℝ)} (hS : MeasurableSet S)
-    {T : ℝ → Set ℝ} (hT : ∀ t, Prod.mk t ⁻¹' S = T t) {F : ℝ × ℝ → ℝ} (hF : IntegrableOn F S) :
-    ∫ t, ∫ x in T t, F (t, x) = ∫ p in S, F p := by
-  rw [Measure.volume_eq_prod, setIntegral_eq_integral_setIntegral_prodMk_left F hS
-    (by rwa [← Measure.volume_eq_prod])]
-  simp_rw [hT]
-
-/-- The integrals over the slices `T t = Prod.mk t ⁻¹' S` of a measurable set `S ⊆ ℝ × ℝ` of a
-function integrable on `S` form an integrable function of `t`. -/
-private theorem integrable_integral_slices {S : Set (ℝ × ℝ)} (hS : MeasurableSet S)
-    {T : ℝ → Set ℝ} (hT : ∀ t, Prod.mk t ⁻¹' S = T t) {F : ℝ × ℝ → ℝ} (hF : IntegrableOn F S) :
-    Integrable fun t ↦ ∫ x in T t, F (t, x) := by
-  have hF' : IntegrableOn F S ((volume : Measure ℝ).prod volume) := by
-    rwa [← Measure.volume_eq_prod]
-  simpa only [hT] using hF'.integrable_setIntegral_prodMk_left hS
-
-/-! ### The time derivative, after straightening the curve -/
-
-/-- A function on the plane is compactly supported if it vanishes wherever the shear
-`(t, y) ↦ (t, y + s t)` leaves the topological support of a compactly supported `g`. -/
-private theorem hasCompactSupport_of_shear (hs : Continuous s) (hgc : HasCompactSupport g)
-    {F : ℝ × ℝ → ℝ} (hF : ∀ p : ℝ × ℝ, (p.1, p.2 + s p.1) ∉ tsupport g → F p = 0) :
-    HasCompactSupport F :=
-  HasCompactSupport.intro (hgc.isCompact.image (f := fun q : ℝ × ℝ ↦ (q.1, q.2 - s q.1))
-    (by fun_prop)) fun p hp ↦ hF p fun h ↦ hp ⟨_, h, by simp⟩
-
-/-- After the shear `(t, y) ↦ (t, y + s t)`, the time derivative of `g` integrated over a fixed
-set of `y` and then over all times is minus the integral of `s'(t)` times the space derivative:
-the time derivative of `t ↦ g (t, y + s t)` is `∂ₜg + s'(t) ∂ₓg`, and its time integral
-vanishes. -/
-private theorem integral_integral_fderiv_fst_comp_shear (hs : ContDiff ℝ 1 s)
-    (hg : ContDiff ℝ 1 g) (hgc : HasCompactSupport g) (S : Set ℝ) :
-    ∫ t, ∫ y in S, fderiv ℝ g (t, y + s t) (1, 0) =
-      -∫ t, deriv s t * ∫ y in S, fderiv ℝ g (t, y + s t) (0, 1) := by
-  have hsc := hs.continuous
-  have := hs.continuous_deriv le_rfl
-  have := hg.continuous_fderiv one_ne_zero
-  have hprod {F : ℝ × ℝ → ℝ} (hF : Continuous F) (hFc : HasCompactSupport F) :
-      Integrable F ((volume : Measure ℝ).prod volume) := by
-    rw [← Measure.volume_eq_prod]; exact hF.integrable_of_hasCompactSupport hFc
-  have hint_res {F : ℝ × ℝ → ℝ} (hF : Continuous F) (hFc : HasCompactSupport F) :
-      Integrable fun t ↦ ∫ y in S, F (t, y) :=
-    ((hprod hF hFc).mono_measure
-      (Measure.prod_mono le_rfl Measure.restrict_le_self)).integral_prod_left
-  set D : ℝ × ℝ → ℝ := fun p ↦ fderiv ℝ g (p.1, p.2 + s p.1) (1, deriv s p.1)
-  set K : ℝ × ℝ → ℝ := fun p ↦ fderiv ℝ g (p.1, p.2 + s p.1) (0, 1)
-  have hDc : Continuous D := by fun_prop
-  have hKc : Continuous K := by fun_prop
-  have hDs : HasCompactSupport D :=
-    hasCompactSupport_of_shear hsc hgc fun p hp ↦ by simp [D, fderiv_of_notMem_tsupport ℝ hp]
-  have hKs : HasCompactSupport K :=
-    hasCompactSupport_of_shear hsc hgc fun p hp ↦ by simp [K, fderiv_of_notMem_tsupport ℝ hp]
-  have hzero (y : ℝ) : ∫ t, D (t, y) = 0 :=
-    integral_eq_zero_of_hasDerivAt_of_integrable (f := fun t ↦ g (t, y + s t))
-      (fun t ↦ (hg.differentiable one_ne_zero _).hasFDerivAt.comp_hasDerivAt t
-        ((hasDerivAt_id t).prodMk ((hs.differentiable one_ne_zero t).hasDerivAt.const_add y)))
-      ((hDc.comp (.prodMk_left y)).integrable_of_hasCompactSupport (hDs.comp_prodMk_left y))
-      ((hg.continuous.comp (by fun_prop : Continuous fun t ↦ (t, y + s t)))
-        |>.integrable_of_hasCompactSupport ((hasCompactSupport_of_shear (F := fun p ↦
-          g (p.1, p.2 + s p.1)) hsc hgc fun p hp ↦ image_eq_zero_of_notMem_tsupport hp)
-          |>.comp_prodMk_left y))
-  have hslice (t : ℝ) : ∫ y in S, fderiv ℝ g (t, y + s t) (1, 0) =
-      (∫ y in S, D (t, y)) - deriv s t * ∫ y in S, K (t, y) := by
-    rw [← integral_const_mul, ← integral_sub
-      (f := fun y ↦ D (t, y)) (g := fun y ↦ deriv s t * K (t, y))
-      ((hDc.comp (.prodMk_right t)).integrable_of_hasCompactSupport
-        (hDs.comp_prodMk_right t)).integrableOn
-      (((hKc.comp (.prodMk_right t)).integrable_of_hasCompactSupport
-        (hKs.comp_prodMk_right t)).const_mul _).integrableOn]
-    refine integral_congr_ae (.of_forall fun y ↦ ?_)
-    have hv : ((1 : ℝ), deriv s t) = ((1 : ℝ), (0 : ℝ)) + deriv s t • ((0 : ℝ), (1 : ℝ)) := by
-      ext <;> simp
-    simp only [D, K, hv, map_add, map_smul, smul_eq_mul]; ring
-  have hDK : Integrable fun t ↦ deriv s t * ∫ y in S, K (t, y) := by
-    simp_rw [← integral_const_mul]
-    exact hint_res (F := fun p ↦ deriv s p.1 * K p) (by fun_prop) hKs.mul_left
-  have hswap : ∫ t, ∫ y in S, D (t, y) = 0 := by
-    rw [integral_integral_swap ((hprod hDc hDs).mono_measure
-      (Measure.prod_mono le_rfl Measure.restrict_le_self))]
-    simp [hzero]
-  simp_rw [hslice]
-  rw [integral_sub (hint_res hDc hDs) hDK, hswap, zero_sub]
-
-/-- The time derivative integrated to the right of the curve is the trace on the curve weighted by
-the speed: `∫ₜ ∫_{x > s t} ∂ₜg = ∫ₜ s'(t) g(t, s t)`. -/
-private theorem integral_integral_Ioi_fderiv_fst (hs : ContDiff ℝ 1 s) (hg : ContDiff ℝ 1 g)
-    (hgc : HasCompactSupport g) :
-    ∫ t, ∫ x in Ioi (s t), fderiv ℝ g (t, x) (1, 0) = ∫ t, deriv s t * g (t, s t) := by
-  have htr (t : ℝ) (v : ℝ × ℝ) :
-      ∫ x in Ioi (s t), fderiv ℝ g (t, x) v = ∫ y in Ioi 0, fderiv ℝ g (t, y + s t) v := by
-    simpa [zero_add] using (integral_comp_add_right_Ioi (fun x ↦ fderiv ℝ g (t, x) v) 0 (s t)).symm
-  simp_rw [htr, integral_integral_fderiv_fst_comp_shear hs hg hgc, ← htr,
-    hgc.integral_Ioi_fderiv_snd hg, ← integral_neg]
-  simp
+variable {s : ℝ → ℝ}
 
 /-! ### Products with a test function -/
 
 section Products
 
 variable {W : Set (ℝ × ℝ)} {a b φ : ℝ × ℝ → ℝ}
-
-/-- A function vanishing at the points of the curve outside the support of a compactly supported
-`φ` is compactly supported. -/
-private theorem hasCompactSupport_of_graph (hφc : HasCompactSupport φ) {F : ℝ → ℝ}
-    (hF : ∀ t, (t, s t) ∉ tsupport φ → F t = 0) : HasCompactSupport F :=
-  HasCompactSupport.intro (hφc.isCompact.image continuous_fst) fun t ht ↦
-    hF t fun h ↦ ht ⟨_, h, rfl⟩
-
-/-- A function continuous on `S` containing the points of the curve in `W`, multiplied by the
-trace of a continuous compactly supported `φ` with `tsupport φ ⊆ W`, is integrable. -/
-private theorem integrable_curve_mul (hs : Continuous s) {c : ℝ × ℝ → ℝ} {S : Set (ℝ × ℝ)}
-    (hc : ContinuousOn c S) (hS : ∀ t, (t, s t) ∈ W → (t, s t) ∈ S)
-    (hφ : Continuous φ) (hφc : HasCompactSupport φ) (hφW : tsupport φ ⊆ W) :
-    Integrable fun t ↦ c (t, s t) * φ (t, s t) := by
-  have hγ : Continuous fun t ↦ (t, s t) := by fun_prop
-  simpa [smul_eq_mul] using (hφ.comp hγ).integrable_smul_of_continuousOn
-    (U := (fun t ↦ (t, s t)) ⁻¹' S)
-    (hasCompactSupport_of_graph (s := s) hφc fun _ ht ↦
-      image_eq_zero_of_notMem_tsupport (f := φ) ht)
-    ((tsupport_comp_subset_preimage φ hγ).trans fun t ht ↦ hS t (hφW ht))
-    (hc.comp hγ.continuousOn fun _ ht ↦ ht)
 
 /-- The weak integrand of `(a, b)` against `φ` is integrable on any closed set `C` where `a` and
 `b` are continuous on `W ∩ C`. -/
@@ -283,7 +153,7 @@ private theorem integral_integral_Ioi_fderiv_mul_of_contDiff (hs : ContDiff ℝ 
       (hF.integrable_of_hasCompactSupport hFc).integrableOn
   have hcurve {F : ℝ → ℝ} (hF : Continuous F) (h0 : ∀ t, φ (t, s t) = 0 → F t = 0) :
       Integrable F :=
-    hF.integrable_of_hasCompactSupport (hasCompactSupport_of_graph hφc fun t ht ↦
+    hF.integrable_of_hasCompactSupport (hφc.of_graph fun t ht ↦
       h0 t (image_eq_zero_of_notMem_tsupport ht))
   have i₁ := hi_Ioi (hga.continuous_fderiv_apply_const one_ne_zero (1, 0))
     (hφc.mul_left.fderiv_apply ℝ _)
@@ -361,76 +231,6 @@ private theorem integral_integral_Ioi_add_fderiv_mul_eq (hs : ContDiff ℝ 1 s) 
   simp_rw [h1, h2, h3] at h
   exact h
 
-/-- Passing to the limit `ε → 0⁺` in an integral over `x > s t + ε`. -/
-private theorem tendsto_integral_integral_Ioi_add (hs : Continuous s) {F : ℝ × ℝ → ℝ}
-    (hF : IntegrableOn F {p | s p.1 < p.2}) :
-    Tendsto (fun ε ↦ ∫ t, ∫ x in Ioi (s t + ε), F (t, x)) (𝓝[>] 0)
-      (𝓝 (∫ t, ∫ x in Ioi (s t), F (t, x))) := by
-  let S : Set (ℝ × ℝ) := {p | s p.1 < p.2}
-  let Sε (ε : ℝ) : Set (ℝ × ℝ) := {p | s p.1 + ε < p.2}
-  have hS : MeasurableSet S := (isOpen_lt (hs.comp continuous_fst) continuous_snd).measurableSet
-  have hSε (ε : ℝ) : MeasurableSet (Sε ε) :=
-    (isOpen_lt ((hs.comp continuous_fst).add continuous_const) continuous_snd).measurableSet
-  have hsub {ε : ℝ} (hε : 0 < ε) : Sε ε ⊆ S := fun p hp ↦ by dsimp [S, Sε] at hp ⊢; linarith
-  have hφ : AECover (volume.restrict S) (𝓝[>] 0) Sε :=
-    aecover_restrict_of_ae_imp hS (ae_of_all _ fun p (hp : s p.1 < p.2) ↦ by
-      filter_upwards [Ioo_mem_nhdsGT (sub_pos.2 hp)] with ε hε
-      simp only [Sε, mem_ofPred_eq]
-      linarith [hε.2]) hSε
-  rw [integral_integral_slices_eq hS (prodMk_preimage_setOf_lt_snd s) hF]
-  refine (hφ.integral_tendsto_of_countably_generated hF).congr'
-    (eventually_nhdsWithin_of_forall fun ε hε ↦ ?_)
-  rw [Measure.restrict_restrict (hSε ε), inter_eq_left.2 (hsub hε)]
-  exact (integral_integral_slices_eq (hSε ε) (prodMk_preimage_setOf_lt_snd (s · + ε))
-    (hF.mono_set (hsub hε))).symm
-
-/-- Passing to the limit `ε → 0⁺` in the curve integral along `x = s t + ε`. -/
-private theorem tendsto_integral_curve_add (hs : Continuous s) (hW : IsOpen W)
-    {c : ℝ × ℝ → ℝ} (hc : ContinuousOn c (W ∩ {p | s p.1 ≤ p.2}))
-    (hφ : Continuous φ) (hφc : HasCompactSupport φ) (hφW : tsupport φ ⊆ W) :
-    Tendsto (fun ε ↦ ∫ t, c (t, s t + ε) * φ (t, s t + ε)) (𝓝[>] 0)
-      (𝓝 (∫ t, c (t, s t) * φ (t, s t))) := by
-  let K : Set (ℝ × ℝ) := tsupport φ ∩ {p | s p.1 ≤ p.2}
-  have hK : IsCompact K := hφc.isCompact.inter_right
-    (isClosed_le (hs.comp continuous_fst) continuous_snd)
-  obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn
-    ((hc.mono (inter_subset_inter_left _ hφW)).mul hφ.continuousOn)
-  let B := max M 0
-  let KT : Set ℝ := Prod.fst '' tsupport φ
-  have hKT : IsCompact KT := hφc.isCompact.image continuous_fst
-  have hcont (ε : ℝ) (hε : 0 < ε) : Continuous fun t ↦ c (t, s t + ε) * φ (t, s t + ε) := by
-    have hγ : Continuous fun t ↦ (t, s t + ε) := by fun_prop
-    simpa [smul_eq_mul] using (hφ.comp hγ).smul_of_continuousOn_of_tsupport_subset
-      (U := (fun t ↦ (t, s t + ε)) ⁻¹' (W ∩ {p | s p.1 ≤ p.2}))
-      ((tsupport_comp_subset_preimage φ hγ).trans fun t ht ↦ ⟨hφW ht, by dsimp; linarith⟩)
-      (hc.comp hγ.continuousOn fun _ ht ↦ ht)
-  refine tendsto_integral_filter_of_dominated_convergence (KT.indicator fun _ ↦ B)
-    (eventually_nhdsWithin_of_forall fun ε hε ↦ (hcont ε hε).aestronglyMeasurable)
-    (eventually_nhdsWithin_of_forall fun ε hε ↦ .of_forall fun t ↦ ?_)
-    ((integrableOn_const (hs := hKT.measure_lt_top.ne)).integrable_indicator
-      hKT.isClosed.measurableSet) (.of_forall fun t ↦ ?_)
-  · by_cases hp : (t, s t + ε) ∈ tsupport φ
-    · rw [Set.indicator_of_mem (show t ∈ KT from ⟨(t, s t + ε), hp, rfl⟩)]
-      exact (hM _ ⟨hp, show s t ≤ s t + ε by linarith [mem_Ioi.1 hε]⟩).trans (le_max_left _ _)
-    · rw [image_eq_zero_of_notMem_tsupport hp, mul_zero, norm_zero]
-      exact Set.indicator_nonneg (fun _ _ ↦ le_max_right _ _) t
-  · have hγ0 : Tendsto (fun ε : ℝ ↦ (t, s t + ε)) (𝓝[>] 0) (𝓝 (t, s t)) := by
-      have hadd : Tendsto (fun ε : ℝ ↦ s t + ε) (𝓝 0) (𝓝 (s t)) := by
-        simpa using (tendsto_const_nhds (x := s t)).add (tendsto_id (x := 𝓝 (0 : ℝ)))
-      exact (tendsto_const_nhds.prodMk_nhds hadd).mono_left nhdsWithin_le_nhds
-    by_cases ht : (t, s t) ∈ W
-    · have hγ : Tendsto (fun ε ↦ (t, s t + ε)) (𝓝[>] 0) (𝓝[W ∩ {p | s p.1 ≤ p.2}] (t, s t)) := by
-        rw [tendsto_nhdsWithin_iff]
-        refine ⟨hγ0, ?_⟩
-        filter_upwards [hγ0.eventually (hW.mem_nhds ht), self_mem_nhdsWithin] with ε hεW hε
-        exact ⟨hεW, show s t ≤ s t + ε by linarith [mem_Ioi.1 hε]⟩
-      exact ((hc _ ⟨ht, show s (t, s t).1 ≤ (t, s t).2 from le_rfl⟩).tendsto.comp hγ).mul
-        (hφ.continuousAt.tendsto.comp hγ0)
-    · have h0 : ∀ᶠ ε in 𝓝[>] 0, φ (t, s t + ε) = 0 :=
-        hγ0.eventually (notMem_tsupport_iff_eventuallyEq.1 fun h ↦ ht (hφW h))
-      rw [image_eq_zero_of_notMem_tsupport fun h ↦ ht (hφW h), mul_zero]
-      exact tendsto_const_nhds.congr' (h0.mono fun ε hε ↦ by simp [hε])
-
 /-- Integration by parts on `W ∩ {x > s t}` for fields `C¹` on the open right side with continuous
 extensions to the curve and an integrable bulk residual. -/
 private theorem integral_integral_Ioi_fderiv_mul_eq (hs : ContDiff ℝ 1 s) (hW : IsOpen W)
@@ -451,7 +251,7 @@ private theorem integral_integral_Ioi_fderiv_mul_eq (hs : ContDiff ℝ 1 s) (hW 
     isClosed_le (hsc.comp continuous_fst) continuous_snd
   have hL := tendsto_integral_integral_Ioi_add hsc
     ((integrableOn_weakIntegrand hSge hac hbc hφ hφc hφW).mono_set fun _ (h : _ < _) ↦ le_of_lt h)
-  have hC := tendsto_integral_curve_add hsc hW
+  have hC := tendsto_integral_curve_add hsc
     (hbc.neg.add ((hs.continuous_deriv le_rfl).continuousOn.comp continuousOn_fst (mapsTo_univ _ _)
       |>.mul hac))
     hφ.continuous hφc hφW
@@ -490,8 +290,9 @@ private theorem integral_integral_Iio_fderiv_mul_eq (hs : ContDiff ℝ 1 s) (hW 
     rw [show (fun q ↦ -b (e q)) = fun q ↦ -(b ∘ e) q by simp only [Function.comp_def],
       fderiv_fun_neg]
     simp [hf_snd]
+  have he_map : ⇑e = Prod.map id Neg.neg := funext fun p ↦ by rw [he, Prod.map_apply']; rfl
   have he_mp : MeasurePreserving e volume volume := by
-    rw [Measure.volume_eq_prod]
+    rw [he_map, Measure.volume_eq_prod]
     exact (MeasurePreserving.id volume).prod (Measure.measurePreserving_neg volume)
   have hr' : IntegrableOn
       (fun p ↦ (fderiv ℝ (a ∘ e) p (1, 0) + fderiv ℝ (fun q ↦ -b (e q)) p (0, 1)) * φ (e p))

@@ -260,7 +260,7 @@ theorem exists_nonneg_integral_line_pos (s : ℝ) :
       0 < ∫ t in Ioi 0, φ (t, s * t) := by
   let b : ContDiffBump (1 : ℝ) := ⟨1, 2, by norm_num, by norm_num⟩
   obtain ⟨φ, hφ, hφc, -, htr, hφ0⟩ := exists_contDiff_hasCompactSupport_graph_trace_eq (n := 1)
-    (W := univ) (s := fun t ↦ s * t) isOpen_univ (contDiff_const.mul contDiff_id) b.contDiff
+    (W := univ) (s := fun t ↦ s * t) isOpen_univ (continuous_const.mul continuous_id) b.contDiff
     b.hasCompactSupport fun _ _ ↦ mem_univ _
   refine ⟨φ, hφ, hφc, hφ0 b.nonneg', ?_⟩
   have hb : b 1 = 1 := b.one_of_mem_closedBall (Metric.mem_closedBall_self (by norm_num [b]))
