@@ -30,7 +30,9 @@ Both constructions lift a prescribed Hall subgroup of the quotient.
 Translates of Hall subgroups under an action by automorphisms, in particular their conjugates, are
 Hall subgroups (`TauCeti.IsHallFor.smul`). A Hall `π`-subgroup contains every `π`-subgroup it
 normalizes (`TauCeti.IsHallFor.le_of_le_normalizer`), and it meets every subgroup of coprime index
-in a Hall `π`-subgroup of that subgroup (`TauCeti.IsHallFor.subgroupOf`).
+in a Hall `π`-subgroup of that subgroup (`TauCeti.IsHallFor.subgroupOf`). Hall subgroups for two
+sets of primes that together contain every prime have coprime indices
+(`TauCeti.IsHallFor.coprime_index`), for instance complements for two distinct primes.
 
 For a normal subgroup `N` whose index has no prime divisor in `π`, the `π`-core of `N` is a Hall
 `π`-subgroup of `N` iff the `π`-core of `G` is one of `G` (`TauCeti.isHallFor_piCore_iff`). For
@@ -125,6 +127,35 @@ theorem eq_of_le (h : IsHallFor π H) (hK : IsPiGroup π K) (hle : H ≤ K) :
   le_antisymm hle <| relIndex_eq_one.mp <| Nat.eq_one_of_dvd_coprimes
     (h.coprime_card_index hK) (H.relIndex_dvd_card K) (relIndex_dvd_index_of_le hle)
 
+/-- A group with a Hall `π`-subgroup is finite if some prime lies in `π` and some prime does not. -/
+theorem finite_of_mem_of_notMem {p q : ℕ} (h : IsHallFor π H) (hp : p.Prime) (hpπ : p ∈ π)
+    (hq : q.Prime) (hqπ : q ∉ π) : Finite G := by
+  refine Nat.finite_of_card_ne_zero fun h0 ↦ ?_
+  -- One of the order and the index of `H` is `0`, which every prime divides.
+  rw [← H.card_mul_index, mul_eq_zero] at h0
+  obtain hc | hi := h0
+  · exact hqπ (isPiGroup_iff.mp h.isPiGroup q hq (hc ▸ dvd_zero q))
+  · exact h.notMem_of_dvd_index p hp (hi ▸ dvd_zero p) hpπ
+
+/-- A group with a `p`-complement, that is a Hall `{q | q ≠ p}`-subgroup, for a prime `p` is
+finite. -/
+theorem finite_of_compl {p : ℕ} (h : IsHallFor {q | q ≠ p} H) (hp : p.Prime) : Finite G := by
+  obtain ⟨q, hpq, hq⟩ := Nat.exists_infinite_primes (p + 1)
+  exact h.finite_of_mem_of_notMem hq (Nat.lt_of_succ_le hpq).ne' hp (not_not.mpr rfl)
+
+/-- Hall subgroups for two sets of primes that together contain every prime have coprime
+indices. -/
+theorem coprime_index {π' : Set ℕ} (h : IsHallFor π H) (hK : IsHallFor π' K)
+    (hπ : ∀ p, p.Prime → p ∈ π ∨ p ∈ π') : Nat.Coprime H.index K.index :=
+  Nat.coprime_of_dvd fun p hp hd hd' ↦
+    (hπ p hp).elim (h.notMem_of_dvd_index p hp hd) (hK.notMem_of_dvd_index p hp hd')
+
+/-- Complements for two distinct primes, that is Hall subgroups for `{q | q ≠ p}` and
+`{q | q ≠ p'}`, have coprime indices. -/
+theorem coprime_index_of_compl {p p' : ℕ} (h : IsHallFor {q | q ≠ p} H)
+    (hK : IsHallFor {q | q ≠ p'} K) (hpp' : p ≠ p') : Nat.Coprime H.index K.index :=
+  h.coprime_index hK fun _ _ ↦ not_and_or.mp fun e ↦ hpp' (e.1.symm.trans e.2)
+
 /-- The complements of a Hall subgroup are exactly the Hall subgroups for the
 complementary set of primes. Neither subgroup needs to be normal. -/
 theorem isComplement'_iff (h : IsHallFor π H) : H.IsComplement' K ↔ IsHallFor πᶜ K := by
@@ -143,8 +174,7 @@ theorem isComplement'_iff (h : IsHallFor π H) : H.IsComplement' K ↔ IsHallFor
       exact isComplement'_top_left.mpr (hb.eq_of_le hK.isPiGroup bot_le).symm
   have hc : Nat.Coprime (Nat.card H) (Nat.card K) := Nat.coprime_of_dvd fun p hp hd hd' ↦
     isPiGroup_iff.mp hK.isPiGroup p hp hd' (isPiGroup_iff.mp h.isPiGroup p hp hd)
-  have hi : Nat.Coprime H.index K.index := Nat.coprime_of_dvd fun p hp hd hd' ↦
-    hK.notMem_of_dvd_index p hp hd' (h.notMem_of_dvd_index p hp hd)
+  have hi : Nat.Coprime H.index K.index := h.coprime_index hK fun p _ ↦ em (p ∈ π)
   have he : H.index = Nat.card K := by
     apply Nat.dvd_antisymm
     · apply hi.dvd_of_dvd_mul_right

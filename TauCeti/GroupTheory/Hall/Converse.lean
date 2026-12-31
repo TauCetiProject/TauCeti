@@ -50,20 +50,6 @@ namespace TauCeti
 
 variable {G : Type*} [Group G]
 
-/-- A group with a `p`-complement, for a prime `p`, is finite: in an infinite group, a subgroup of
-order prime to `p` has nonzero order, so its index is `0`, which a prime other than `p` divides. -/
-private theorem IsHallFor.finite_of_compl {p : ℕ} {H : Subgroup G} (hH : IsHallFor {q | q ≠ p} H)
-    (hp : p.Prime) : Finite G := by
-  refine Nat.finite_of_card_ne_zero fun h0 ↦ ?_
-  have hc : Nat.card H ≠ 0 := fun hc ↦
-    isPiGroup_iff.mp hH.isPiGroup p hp (hc ▸ dvd_zero p) rfl
-  have hi : H.index = 0 := by
-    have := H.card_mul_index
-    rw [h0] at this
-    exact (mul_eq_zero.mp this).resolve_left hc
-  obtain ⟨q, hpq, hq⟩ := Nat.exists_infinite_primes (p + 1)
-  exact hH.notMem_of_dvd_index q hq (hi ▸ dvd_zero q) (Nat.lt_of_succ_le hpq).ne'
-
 /-- A `p`-complement of a group whose order the prime `p` divides has smaller order. -/
 private theorem IsHallFor.card_lt_of_dvd_card {p : ℕ} {H : Subgroup G}
     (hH : IsHallFor {q | q ≠ p} H) (hp : p.Prime) (hpG : p ∣ Nat.card G) :
@@ -72,15 +58,6 @@ private theorem IsHallFor.card_lt_of_dvd_card {p : ℕ} {H : Subgroup G}
   refine (card_lt_of_lt (lt_top_iff_ne_top.mpr ?_)).trans_eq card_top
   rintro rfl
   exact isPiGroup_iff.mp hH.isPiGroup p hp (by rwa [card_top]) rfl
-
-/-- Complements for two distinct primes have coprime indices: the prime divisors of the indices are
-the two primes. -/
-private theorem coprime_index_of_isHallFor_compl {p p' : ℕ} {H K : Subgroup G}
-    (hH : IsHallFor {q | q ≠ p} H) (hK : IsHallFor {q | q ≠ p'} K) (hpp' : p ≠ p') :
-    Nat.Coprime H.index K.index :=
-  Nat.coprime_of_dvd fun r hr hrH hrK ↦ hpp' <|
-    (not_not.mp (hH.notMem_of_dvd_index r hr hrH)).symm.trans
-      (not_not.mp (hK.notMem_of_dvd_index r hr hrK))
 
 /-- If a group has a `p`-complement for every prime `p` dividing its order, then so does each of its
 `p₀`-complements. -/
@@ -91,7 +68,7 @@ private theorem exists_isHallFor_compl_of_isHallFor_compl {p₀ : ℕ} {H : Subg
   intro p hp hpH
   obtain ⟨K, hK⟩ := h p hp (hpH.trans H.card_subgroup_dvd_card)
   have hne : p₀ ≠ p := fun e ↦ isPiGroup_iff.mp hH.isPiGroup p hp hpH e.symm
-  exact ⟨_, hK.subgroupOf (coprime_index_of_isHallFor_compl hH hK hne)⟩
+  exact ⟨_, hK.subgroupOf (hH.coprime_index_of_compl hK hne)⟩
 
 /-- Let `H` be a `p₀`-complement and `K` a `p`-complement, for distinct primes `p₀` and `p`. Then a
 normal subgroup of `H` of order prime to `p` lies in the normal core of `K`. -/
@@ -103,7 +80,7 @@ private theorem map_subtype_le_normalCore {p₀ p : ℕ} {H K : Subgroup G}
   refine le_iInf fun g ↦ map_le_iff_le_comap.mpr ?_
   -- Each conjugate of `K` is a `p`-complement, meeting `H` in a Hall subgroup of `H`.
   have hKg := hK.map (f := ((MulAut.conj g : G ≃* G) : G →* G)) (MulAut.conj g).surjective
-  exact (hKg.subgroupOf (coprime_index_of_isHallFor_compl hH hKg hne)).le_of_le_normalizer
+  exact (hKg.subgroupOf (hH.coprime_index_of_compl hKg hne)).le_of_le_normalizer
     le_normalizer_of_normal hN
 
 /-- **Wielandt's step.** If a group with a `p`-complement for every prime `p` dividing its order
