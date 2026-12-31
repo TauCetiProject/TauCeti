@@ -9,8 +9,8 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Calculus.Deriv.Shift
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.FDeriv.PartialDerivatives
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
 # `C¹` on a closed slab from an integral identity in time
@@ -54,9 +54,7 @@ private theorem hasDerivAt_add_integral_abs (hg : ContinuousOn (uncurry g) (Icc 
         ⟨⟨abs_nonneg s, abs_le.2 ⟨by linarith [hs.1], hs.2.le⟩⟩, mem_univ _⟩
   have hT' : 0 < T' := by linarith [ht.1, ht.2]
   have hsub : uIcc 0 t ⊆ Ioo (-T') T' := ordConnected_Ioo.uIcc_subset ⟨neg_lt_zero.2 hT', hT'⟩ ht
-  exact (intervalIntegral.integral_hasDerivAt_right (hc.mono hsub).intervalIntegrable
-    (hc.stronglyMeasurableAtFilter isOpen_Ioo t ht)
-    (hc.continuousAt (isOpen_Ioo.mem_nhds ht))).const_add (u 0 x)
+  exact (hc.hasDerivAt_primitive (isOpen_Ioo.mem_nhds ht) hsub).const_add (u 0 x)
 
 variable [Fintype ι] [DecidableEq ι] {w : ι → ℝ → EuclideanSpace ℝ ι → G} {T : ℝ}
 
