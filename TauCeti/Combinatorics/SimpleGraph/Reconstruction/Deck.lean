@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.SimpleGraph.Reconstruction.Edge
 import TauCeti.Combinatorics.SimpleGraph.Finite
 import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.Data.Multiset.Fintype
+import TauCeti.Logic.Equiv.Set
 
 /-!
 # Multiplicities in the edge deck
@@ -110,12 +111,7 @@ theorem isEdgeHypomorphic_iff_edgeDeck_eq : G.IsEdgeHypomorphic H ↔ G.edgeDeck
     let θ := Function.extend Subtype.val (Subtype.val ∘ σ) id
     have hθ : θ ∘ Subtype.val = Subtype.val ∘ σ := Function.extend_comp Subtype.val_injective _ _
     refine ⟨θ, ?_, fun e he => ?_⟩
-    · have hb : Set.BijOn (θ ∘ Subtype.val) (Set.univ : Set G.edgeSet) H.edgeSet := by
-        rw [hθ]
-        apply Set.BijOn.comp _ σ.bijective.bijOn_univ
-        simpa only [Subtype.coe_image_univ] using
-          (Set.injOn_subtypeVal (s := (Set.univ : Set H.edgeSet))).bijOn_image
-      simpa only [Subtype.coe_image_univ] using (Set.bijOn_comp_iff Set.injOn_subtypeVal).mp hb
+    · exact σ.bijOn_of_coe_eq fun z => (congrFun hθ z).symm
     · have heq : θ e = (σ ⟨e, he⟩).val := congrFun hθ ⟨e, he⟩
       rw [heq]
       exact isoSetoid_r.mp (Quotient.exact (congrFun hσ ⟨e, he⟩).symm)
