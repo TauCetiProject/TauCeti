@@ -46,6 +46,10 @@ homology (`TauCeti.DGMorseRegionDatum.DirectMapDatum.whiskerRight_hom`). In gene
 depends on the cell chains: over `ℤ`, changing the orientation of an unstable manifold changes signs
 in it.
 
+With coefficients in the DG local system of a map `p : Z → Y`, the direct map is the map which
+the map over `Y` induces on the homology of the homotopy pullbacks of `p`. This is proved in
+`TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.CellChains.DirectMap.Fibration`.
+
 ## Independence of the datum
 
 For two data of the same map `φ : W → Y`, with different Morse functions, pseudo-gradients,
