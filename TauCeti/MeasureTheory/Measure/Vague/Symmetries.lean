@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Group.Action
-public import TauCeti.MeasureTheory.Group.TranslationStabilizer
+public import TauCeti.MeasureTheory.Group.Translation.Stabilizer
 public import TauCeti.MeasureTheory.Measure.Vague.Limit
 
 /-!

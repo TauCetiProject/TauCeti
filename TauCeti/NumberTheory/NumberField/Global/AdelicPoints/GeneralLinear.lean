@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.GlobalPoints
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.RestrictedProduct
 public import TauCeti.Topology.Algebra.RestrictedProduct.Congr.Right
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
@@ -39,6 +40,8 @@ correspond to `∏_v GL_ι(𝒪_v)`.
 * `TauCeti.IntegralModel.SIntegerModel.generalLinear`: the standard model of `GLₙ`.
 * `TauCeti.IntegralModel.SIntegerModel.mem_localPoints_generalLinear_iff`: its integral points at
   a place `v ∉ S` are `GLₙ(𝒪_v)`.
+* `TauCeti.IntegralModel.SIntegerModel.mem_globalPoints_generalLinear_iff`: its global integral
+  points are the invertible matrices over the `T`-integers.
 * `TauCeti.IntegralModel.SIntegerModel.bijOn_pointsMulEquiv_localPoints_generalLinear`: reading
   local points as matrices carries these integral points bijectively onto `GLₙ(𝒪_v)`.
 * `TauCeti.RestrictedProductGL`: the restricted product `Πʳ v, [GL_ι(K_v), GL_ι(𝒪_v)]`.
@@ -164,6 +167,34 @@ theorem bijOn_pointsMulEquiv_localPoints_generalLinear {v : HeightOneSpectrum R}
       ((generalLinear K n S).localPoints v hv)
       (Matrix.GeneralLinearGroup.map (n := Fin n) (v.adicCompletionIntegers K).subtype).range :=
   (GeneralLinear.pointsMulEquiv n).toEquiv.bijOn fun _ ↦ (mem_localPoints_generalLinear_iff hv).symm
+
+/-- **The global integral points of the standard model of `GLₙ`.** A rational point of `GLₙ` is
+`T`-integral for the standard model exactly when its matrix comes from an invertible matrix over
+the `T`-integers. -/
+theorem mem_globalPoints_generalLinear_iff {T : Set (HeightOneSpectrum R)} (h : S ⊆ T)
+    {g : WithConv (GeneralLinear.coordinateHopfAlgebra K n →ₐ[K] K)} :
+    g ∈ (generalLinear K n S).globalPoints T h ↔
+      GeneralLinear.pointsMulEquiv n g ∈
+        (Matrix.GeneralLinearGroup.map (n := Fin n) (algebraMap (T.integer K) K)).range := by
+  have hv (v : HeightOneSpectrum R) (hvT : v ∉ T) :
+      AlgHom.mapValue (Algebra.ofId K (v.adicCompletion K)) g ∈
+          (generalLinear K n S).localPoints v (fun hs ↦ hvT (h hs)) ↔
+        (∀ i j, v.valuation K ((GeneralLinear.pointsMulEquiv n g).val i j) ≤ 1) ∧
+          ∀ i j, v.valuation K ((GeneralLinear.pointsMulEquiv n g)⁻¹.val i j) ≤ 1 := by
+    rw [mem_localPoints_generalLinear_iff, GeneralLinear.pointsMulEquiv_mapValue]
+    refine (Matrix.GeneralLinearGroup.mem_range_map_subtype_iff
+      (v.adicCompletionIntegers K).toSubring).trans ?_
+    simp only [← map_inv, Matrix.GeneralLinearGroup.map_apply, RingHom.coe_coe, Algebra.ofId_apply,
+      ValuationSubring.mem_toSubring, HeightOneSpectrum.algebraMap_mem_adicCompletionIntegers_iff]
+  have hint (x : K) :
+      x ∈ (algebraMap (T.integer K) K).range ↔ ∀ v ∉ T, v.valuation K x ≤ 1 := by
+    rw [Subalgebra.range_algebraMap, Subalgebra.mem_toSubring, Set.mem_integer_iff]
+  rw [mem_globalPoints_iff_forall_mem_localPoints,
+    Matrix.GeneralLinearGroup.mem_range_map_iff_of_injective Subtype.val_injective]
+  simp only [hint]
+  exact ⟨fun H ↦ ⟨fun i j v hvT ↦ ((hv v hvT).1 (H v hvT)).1 i j,
+      fun i j v hvT ↦ ((hv v hvT).1 (H v hvT)).2 i j⟩,
+    fun H v hvT ↦ (hv v hvT).2 ⟨fun i j ↦ H.1 i j v hvT, fun i j ↦ H.2 i j v hvT⟩⟩
 
 end IntegralModel.SIntegerModel
 
