@@ -15,10 +15,11 @@ import TauCeti.RepresentationTheory.SU2.Euler.Haar
 # Products and triple integrals of spherical harmonics
 
 The product of two spherical harmonics is a combination of conjugate spherical harmonics, and the
-integral of three spherical harmonics over the sphere (**Gaunt's integral**) is a product of two
-3-j symbols. Both are the case of a zero index in the corresponding formula for the matrix
-elements of `SU(2)`: the product of two matrix elements, in terms of 3-j symbols, and the
-integral of three matrix elements, `TauCeti.SU2.integral_matrixElement_mul_mul`.
+integral of three spherical harmonics over the sphere (**Gaunt's integral**) is the product of a
+degree-dependent normalization factor and two 3-j symbols. Both are the case of a zero index in
+the corresponding formula for the matrix elements of `SU(2)`: the product of two matrix elements,
+in terms of 3-j symbols, and the integral of three matrix elements,
+`TauCeti.SU2.integral_matrixElement_mul_mul`.
 
 The spherical harmonic `Y_l^m` is `TauCeti.SU2.sphericalHarmonic l i` with `m = i - l`, and
 `(l₁ l₂ l₃; m₁ m₂ m₃)` is `threeJ (2 * l₁) (2 * l₂) (2 * l₃) i₁ i₂ i₃` with the same shift of the
