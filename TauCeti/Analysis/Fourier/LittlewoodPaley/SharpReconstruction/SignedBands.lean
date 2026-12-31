@@ -94,6 +94,21 @@ theorem dyadicBlockIndex_of_mem_dyadicLineBand {ξ : ℝ} {b : Bool × ℤ}
       dyadicBlockIndex_eq_natCast_add_one_iff, dyadicBlockIndex_eq_neg_natCast_add_one_iff] at h ⊢
     all_goals exact Ioo_subset_Ico_self h
 
+/-- Apart from endpoints, the nonzero inhomogeneous block with index `j` is the
+signed band of scale `|j| - 1` on the half-line determined by the sign of `j`. -/
+theorem fiber_dyadicBlockIndex_ae_eq_dyadicLineBand {j : ℤ} (hj : j ≠ 0) :
+    {ξ | dyadicBlockIndex ξ = j} =ᵐ[volume] dyadicLineBand (decide (0 < j), |j| - 1) := by
+  refine Filter.eventuallyEqSet_iff.mpr ?_
+  filter_upwards [ae_existsUnique_mem_dyadicLineBand] with ξ hξ
+  obtain ⟨⟨s, k⟩, hb, hu⟩ := hξ
+  rw [mem_ofPred, dyadicBlockIndex_of_mem_dyadicLineBand hb]
+  have he (b) : ξ ∈ dyadicLineBand b ↔ b = (s, k) :=
+    ⟨hu b, fun h ↦ h.symm ▸ hb⟩
+  refine Iff.trans ?_ (he _).symm
+  rw [Prod.mk.injEq, abs_eq_max_neg]
+  cases s <;> simp only [Bool.false_eq_true, ↓reduceIte, decide_eq_true_eq,
+    decide_eq_false_iff_not] <;> split_ifs <;> omega
+
 /-- **Inhomogeneous signed dyadic decomposition.** The low interval and both signs
 at nonnegative scales form an unconditional decomposition on the whole Bochner space.
 The index convention agrees with the signed dyadic block multipliers on the circle. -/
