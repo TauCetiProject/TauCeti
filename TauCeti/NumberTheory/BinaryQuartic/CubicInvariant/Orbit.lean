@@ -38,6 +38,8 @@ group of `E_{I,J}` count orbits of locally soluble quartics.
 * `TauCeti.BinaryQuartic.exists_eval_sub_eq_zero`: for two quartics that are both admissible at
   `(1, 0)` and have equal cubic invariants there, the comparison quartic has a zero in `ℙ¹(K)`. By
   `TauCeti.BinaryQuartic.mem_orbit_of_eval_sub_eq_zero` the two quartics are then equivalent.
+* `TauCeti.BinaryQuartic.exists_isUnit_irrationalCovariant_smul`: a projective change of variables
+  moves an admissible point to `(1, 0)`.
 
 ## Implementation notes
 
@@ -86,7 +88,9 @@ private theorem trace_linMatrix_mul_adjugate {R : Type*} [CommRing R] (I J a p a
   ring
 
 /-- **The comparison quartic at a special point** (Cremona–Fisher, Lemma 9): the value of
-`k = p g - a g₄` at `(X + k₁, -4k₀)`, as `k₀` times a monic quartic in `X` without cubic term. -/
+`k = p g - a g₄` at `(X + k₁, -4k₀)`, with denominators cleared. Three times this value is `k₀`
+times a quartic in `X` with leading coefficient `3` and no cubic term. When `3` is invertible, the
+value itself is `k₀` times a monic quartic in `X`. -/
 private theorem three_mul_eval_comparison {R : Type*} [CommRing R] (g : BinaryQuartic R)
     (a p X : R) :
     3 * eval (p • g - a • g₄ g) (X + (p • g - a • g₄ g) 1) (-4 * (p • g - a • g₄ g) 0) =
@@ -122,8 +126,7 @@ private theorem exists_algHom_irrationalCovariant [NeZero (3 : K)] (I J : K) :
   refine ⟨ρ, fun f ↦ ?_⟩
   have h3 : (3 : K) ≠ 0 := three_ne_zero
   have h9 : (9 : K) ≠ 0 := by convert pow_ne_zero 2 h3 using 1; norm_num
-  rw [irrationalCovariant_def, eval_one_zero, eval_one_zero, map_sub, map_mul, AlgHom.commutes,
-    AlgHom.commutes, hρ]
+  simp only [irrationalCovariant_def, eval_one_zero, map_sub, map_mul, AlgHom.commutes, hρ]
   ext i j
   fin_cases i <;> fin_cases j <;>
     simp [N, linMatrix, Matrix.mul_apply, algebraMap_matrix_apply] <;>
@@ -132,13 +135,14 @@ private theorem exists_algHom_irrationalCovariant [NeZero (3 : K)] (I J : K) :
 /-- If the cubic invariants of `f` and `g` agree at `(1, 0)`, the matrices of their irrational
 covariants differ by the square of a matrix `M`, which can be chosen with determinant
 `g₆(1, 0) / f₆(1, 0)`. -/
-private theorem exists_mul_self_mul_linMatrix [NeZero (3 : K)] (hIf : invI f = I)
-    (hJf : invJ f = J) (hIg : invI g = I) (hJg : invJ g = J)
+private theorem exists_mul_self_mul_linMatrix (hIf : invI f = I) (hJf : invJ f = J)
+    (hIg : invI g = I) (hJg : invJ g = J)
     (hu : IsUnit (irrationalCovariant I J f 1 0)) (hv : IsUnit (irrationalCovariant I J g 1 0))
     (h : cubicInvariantAt I J f 1 0 hu = cubicInvariantAt I J g 1 0 hv) :
     ∃ M : Matrix (Fin 3) (Fin 3) K,
       M * M * linMatrix I J (f 0) (g₄ f 0) = linMatrix I J (g 0) (g₄ g 0) ∧
       M.det * MvPolynomial.eval ![1, 0] (g₆ f) = MvPolynomial.eval ![1, 0] (g₆ g) := by
+  have : NeZero (3 : K) := ⟨three_ne_zero_of_isUnit_irrationalCovariant hu⟩
   have h27 : (27 : K) ≠ 0 := by
     convert pow_ne_zero 3 (three_ne_zero (α := K)) using 1; norm_num
   obtain ⟨w, hw⟩ := (cubicInvariantAt_eq_iff hu hv).mp h
@@ -166,7 +170,6 @@ theorem exists_eval_sub_eq_zero [NeZero (2 : K)] (hIf : invI f = I) (hJf : invJ 
     (h : cubicInvariantAt I J f 1 0 hu = cubicInvariantAt I J g 1 0 hv) :
     ∃ x y : K, (x ≠ 0 ∨ y ≠ 0) ∧ eval (g₄ f 0 • g - f 0 • g₄ g) x y = 0 := by
   have h3 := three_ne_zero_of_isUnit_irrationalCovariant hu
-  have : NeZero (3 : K) := ⟨h3⟩
   have h4 : (4 : K) ≠ 0 := by
     convert pow_ne_zero 2 (two_ne_zero (α := K)) using 1; norm_num
   by_cases hk : (g₄ f 0 • g - f 0 • g₄ g) 0 = 0
@@ -202,8 +205,10 @@ private theorem ne_zero_or_ne_zero_of_isUnit (hu : IsUnit (irrationalCovariant I
     AdjoinRoot.nontrivial _ (by rw [Affine.degree_f]; exact three_ne_zero)
   exact hu.ne_zero (by simp [irrationalCovariant_def, eval_def, h.1, h.2])
 
-/-- An admissible point can be moved to `(1, 0)` by a projective change of variables. -/
-private theorem exists_isUnit_irrationalCovariant_smul
+/-- An admissible point can be moved to `(1, 0)` by a projective change of variables. When `f` has
+invariants `I` and `J`, `isUnit_irrationalCovariant_iff` then says that the sextic covariant of
+`γ • f` does not vanish at `(1, 0)`. -/
+theorem exists_isUnit_irrationalCovariant_smul
     (hu : IsUnit (irrationalCovariant I J f x y)) :
     ∃ γ : PGL(2, K), IsUnit (irrationalCovariant I J (γ • f) 1 0) := by
   obtain ⟨γ, rfl, rfl⟩ := exists_row_eq_of_ne_zero_fin_two (ne_zero_or_ne_zero_of_isUnit hu) 0

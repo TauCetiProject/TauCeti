@@ -36,7 +36,7 @@ is a unit, since the constant coefficient of the characteristic polynomial is `�
 * `AdjoinRoot.charpoly_lmul_root`: multiplication by the adjoined root of a monic `f` has
   characteristic polynomial `f`.
 * `AdjoinRoot.norm_algebraMap_sub_mul_root`: the norm of `u - vα` is the value at `u` of the
-  polynomial `f.scaleRoots v`, whose roots are `v` times those of `f`.
+  polynomial `f.scaleRoots v`, the homogenization of `f` with second variable `v`.
 * `AdjoinRoot.isUnit_root_charpoly`: the adjoined root of the characteristic polynomial of an
   invertible matrix is a unit.
 -/
@@ -58,8 +58,8 @@ theorem charpoly_lmul_root [Module.Free R (AdjoinRoot f)] [Module.Finite R (Adjo
     minpoly_root_of_monic hf]
 
 /-- For a monic polynomial `f` with adjoined root `α`, the norm of a linear element `u - vα` of
-`AdjoinRoot f` is the value at `u` of the polynomial `f.scaleRoots v`, whose roots are `v` times
-those of `f`. For `v = 1` this is `AdjoinRoot.norm_algebraMap_sub_root`. -/
+`AdjoinRoot f` is the value at `u` of the polynomial `f.scaleRoots v`, that is, `f` homogenized to
+its degree and evaluated at `(u, v)`. For `v = 1` this is `AdjoinRoot.norm_algebraMap_sub_root`. -/
 theorem norm_algebraMap_sub_mul_root (hf : f.Monic) (u v : R) :
     Algebra.norm R (algebraMap R (AdjoinRoot f) u - algebraMap R (AdjoinRoot f) v * root f) =
       (f.scaleRoots v).eval u := by

@@ -17,8 +17,10 @@ import Mathlib.Tactic.LinearCombination
 /-!
 # Criteria for the projective equivalence of binary quartics
 
-Let `K` be a field and let `I, J ∈ K` with `4I³ ≠ J²`. This file gives two criteria for binary
-quartics with invariants `I` and `J` to be equivalent under the twisted action of `PGL₂(K)`.
+Let `K` be a field of characteristic other than `3` and let `I, J ∈ K` with `4I³ ≠ J²`. This file
+gives two criteria for binary quartics with invariants `I` and `J` to be equivalent under the
+twisted action of `PGL₂(K)`. In characteristic `3` no quartic has such invariants, because
+`27Δ = 4I³ - J²`.
 
 * The quartics with a linear factor over `K`, that is a zero in `ℙ¹(K)`, form a single orbit, the
   one of `X³Y - (I/3)XY³ - (J/27)Y⁴`.
@@ -103,14 +105,13 @@ private theorem linearFactorForm_mem_orbit [NeZero (3 : K)] (hdisc : f.disc ≠ 
   refine ⟨ProjGenLinGroup.mk (GeneralLinearGroup.transposeMulEquiv (Fin 2)
     (GL2Borel.mk 1 (Units.mk0 _ h1) (-f 2 / 3))).unop, ?_⟩
   dsimp only
-  rw [mk_smul, twistedSMul_def, smul_eq_subst, GeneralLinearGroup.det_unop_transposeMulEquiv,
-    GL2Borel.det_mk, one_mul, GeneralLinearGroup.coe_unop_transposeMulEquiv, GL2Borel.coe_mk,
-    linearFactorForm_def, subst_def, invI_def, invJ_def]
+  rw [mk_smul, twistedSMul_def, smul_eq_subst, linearFactorForm_def, subst_def, invI_def, invJ_def]
   funext i
   fin_cases i <;>
-    simp only [eval_def, h0, Pi.smul_apply, smul_eq_mul, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk,
-      transpose_apply, Units.val_one, Units.val_mk0, Units.val_inv_eq_inv_val, of_apply,
-      cons_val_zero, cons_val_one, cons_val] <;>
+    simp only [GeneralLinearGroup.det_unop_transposeMulEquiv, GL2Borel.det_mk, one_mul,
+      GeneralLinearGroup.coe_unop_transposeMulEquiv, GL2Borel.coe_mk, eval_def, h0, Pi.smul_apply,
+      smul_eq_mul, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, transpose_apply, Units.val_one,
+      Units.val_mk0, Units.val_inv_eq_inv_val, of_apply, cons_val_zero, cons_val_one, cons_val] <;>
     field_simp <;> ring
 
 /-- **The orbit of quartics with a linear factor.** A binary quartic with invariants `I` and `J`,
@@ -134,9 +135,10 @@ theorem mem_orbit_linearFactorForm_iff (hΔ : 4 * I ^ 3 - J ^ 2 ≠ 0) (hI : inv
 
 /-! ### Equivalence from a zero of the comparison quartic -/
 
-/-- If the leading coefficient and the seminvariants of `g` are `s²`, `s²` and `s³` times those of
-`f`, and `f` and `g` have the same invariant `I`, then a substitution `(X + κY, sY)` carries `g` to
-`f`. -/
+/-- Suppose that `s ≠ 0` and `f(1, 0) ≠ 0`, that the leading coefficient and the seminvariants of
+`g` are `s²`, `s²` and `s³` times those of `f`, and that `f` and `g` have the same invariant `I`.
+Then `f` is the image of `g` under the twisted action of the matrix with rows `(1, 0)` and
+`(κ, s)`, for some `κ`: that is, `f(X, Y) = s⁻² g(X + κY, sY)`. -/
 private theorem mem_orbit_of_scaling [NeZero (2 : K)] [NeZero (3 : K)] {s : K} (hs0 : s ≠ 0)
     (hf0 : f 0 ≠ 0) (h0 : g 0 = s ^ 2 * f 0) (h4 : g₄ g 0 = s ^ 2 * g₄ f 0)
     (h6 : MvPolynomial.eval ![1, 0] (g₆ g) = s ^ 3 * MvPolynomial.eval ![1, 0] (g₆ f))
@@ -155,7 +157,8 @@ private theorem mem_orbit_of_scaling [NeZero (2 : K)] [NeZero (3 : K)] {s : K} (
   have hγ (k : BinaryQuartic K) : twistedSMul γ k 0 = s⁻¹ ^ 2 * k 0 := by
     rw [twistedSMul_apply_zero, hdet, hval]
     simp [eval_def]
-  refine (eq_of_seminvariants_eq hf0 ?_ ?_ ?_ ?_ ?_).symm
+  refine (eq_of_seminvariants_eq (.of_ne_zero two_ne_zero) (.of_ne_zero three_ne_zero)
+    (.of_ne_zero hf0) ?_ ?_ ?_ ?_ ?_).symm
   · rw [hγ, h0]
     field_simp
   · rw [twistedSMul_def, smul_eq_subst, hdet, hval, subst_def]
@@ -201,12 +204,17 @@ private theorem exists_scaling [NeZero (3 : K)] (hI : invI f = invI g) (hJ : inv
   exact ⟨s, fun h0 ↦ hg0 (by simp [hs, h0]), hs,
     mul_left_cancel₀ hf0 (by linear_combination -h + g₄ f 0 * hs), (div_eq_iff h6).mp hs3⟩
 
-/-- Two quartics with the same invariants and nonzero discriminant whose pairs
+/-- Two quartics with the same invariants, the first of nonzero discriminant, whose pairs
 `(f(1, 0), f₄(1, 0))` are proportional are equivalent, when `f₆(1, 0) ≠ 0`. -/
 private theorem mem_orbit_of_mul_eq_mul [NeZero (2 : K)] [NeZero (3 : K)]
-    (hf : f.disc ≠ 0) (hg : g.disc ≠ 0) (hI : invI f = invI g) (hJ : invJ f = invJ g)
+    (hf : f.disc ≠ 0) (hI : invI f = invI g) (hJ : invJ f = invJ g)
     (h6 : MvPolynomial.eval ![1, 0] (g₆ f) ≠ 0) (h : g₄ f 0 * g 0 = f 0 * g₄ g 0) :
     f ∈ orbit (PGL(2, K)) g := by
+  have h27 : (27 : K) ≠ 0 := by
+    convert pow_ne_zero 3 (three_ne_zero (α := K)) using 1; norm_num
+  have hg : g.disc ≠ 0 := right_ne_zero_of_mul (a := 27) <| by
+    rw [disc_relation, ← hI, ← hJ, ← disc_relation]
+    exact mul_ne_zero h27 hf
   by_cases hf0 : f 0 = 0
   · -- Both quartics have the linear factor `Y`.
     have hp : g₄ f 0 ≠ 0 := by
@@ -243,7 +251,6 @@ theorem mem_orbit_of_eval_sub_eq_zero [NeZero (2 : K)]
   obtain ⟨γ, rfl, rfl⟩ := exists_row_eq_of_ne_zero_fin_two hxy 0
   rw [← orbit_smul (ProjGenLinGroup.mk γ) g]
   refine mem_orbit_of_mul_eq_mul (right_ne_zero_of_mul h27)
-    (right_ne_zero_of_mul (a := 27) (by simpa [disc_relation, hIg, hJg] using hΔ))
     (by simp [hIf, hIg]) (by simp [hJf, hJg]) h6 ?_
   rw [mk_smul, g₄_twistedSMul, twistedSMul_apply_zero, twistedSMul_apply_zero]
   have h' : g₄ f 0 * eval g (γ 0 0) (γ 0 1) = f 0 * eval (g₄ g) (γ 0 0) (γ 0 1) := by

@@ -63,9 +63,9 @@ double root of the transformed quartic.
 * `TauCeti.BinaryQuartic.eval_g₆_ne_zero`: without zero divisors, if `Δ(g) ≠ 0` then `g₆` does
   not vanish at the zeros of `g` in `ℙ¹`.
 * `TauCeti.BinaryQuartic.g₆_ne_zero`: without zero divisors, if `Δ(g) ≠ 0` then `g₆ ≠ 0`.
-* `TauCeti.BinaryQuartic.eq_of_seminvariants_eq`: without zero divisors and with `2` and `3`
-  nonzero, a quartic with `g(1, 0) ≠ 0` is determined by its first two coefficients, the
-  seminvariants `g₄(1, 0)` and `g₆(1, 0)`, and the invariant `I`.
+* `TauCeti.BinaryQuartic.eq_of_seminvariants_eq`: when `2`, `3` and `g(1, 0)` are not zero
+  divisors, a quartic `g` is determined by its first two coefficients, the seminvariants
+  `g₄(1, 0)` and `g₆(1, 0)`, and the invariant `I`.
 
 ## References
 
@@ -293,28 +293,20 @@ theorem syzygy_eval (f : BinaryQuartic R) (x y : R) :
 
 /-! ### Determination by the seminvariants -/
 
-/-- Over a ring without zero divisors in which `2` and `3` are nonzero, a binary quartic with
-nonzero leading coefficient `a` is determined by `a`, `b`, the seminvariants `3b² - 8ac` and
-`b³ + 8a²d - 4abc`, and the invariant `I`. -/
-theorem eq_of_seminvariants_eq [NoZeroDivisors R] [NeZero (2 : R)] [NeZero (3 : R)]
-    {f g : BinaryQuartic R} (hf : f 0 ≠ 0) (h0 : f 0 = g 0) (h1 : f 1 = g 1)
+/-- Over a commutative ring in which `2` and `3` are not zero divisors, a binary quartic whose
+leading coefficient `a` is not a zero divisor is determined by `a`, `b`, the seminvariants
+`3b² - 8ac` and `b³ + 8a²d - 4abc`, and the invariant `I`. -/
+theorem eq_of_seminvariants_eq {f g : BinaryQuartic R} (h2 : IsRegular (2 : R))
+    (h3 : IsRegular (3 : R)) (hf : IsRegular (f 0)) (h0 : f 0 = g 0) (h1 : f 1 = g 1)
     (h4 : g₄ f 0 = g₄ g 0)
     (h6 : MvPolynomial.eval ![1, 0] (g₆ f) = MvPolynomial.eval ![1, 0] (g₆ g))
     (hI : invI f = invI g) : f = g := by
-  have : Nontrivial R := ⟨_, _, hf⟩
-  have : IsDomain R := NoZeroDivisors.to_isDomain R
-  have h2 : (2 : R) ≠ 0 := two_ne_zero
-  have h8 : (8 : R) ≠ 0 := by rw [show (8 : R) = 2 ^ 3 by norm_num]; exact pow_ne_zero 3 h2
-  have h12 : (12 : R) ≠ 0 := by
-    rw [show (12 : R) = 2 ^ 2 * 3 by norm_num]
-    exact mul_ne_zero (pow_ne_zero 2 h2) three_ne_zero
   simp only [g₄_def, cons_val_zero, ← h0, ← h1] at h4
-  have hc : f 2 = g 2 := mul_left_cancel₀ (mul_ne_zero h8 hf) (by linear_combination -h4)
+  have hc : f 2 = g 2 := ((h2.pow 3).mul hf).left (by linear_combination -h4)
   rw [eval_g₆_one_zero, eval_g₆_one_zero, ← h0, ← h1, ← hc] at h6
-  have hd : f 3 = g 3 :=
-    mul_left_cancel₀ (mul_ne_zero h8 (pow_ne_zero 2 hf)) (by linear_combination h6)
+  have hd : f 3 = g 3 := ((h2.pow 3).mul (hf.pow 2)).left (by linear_combination h6)
   rw [invI_def, invI_def, ← h0, ← h1, ← hc, ← hd] at hI
-  have he : f 4 = g 4 := mul_left_cancel₀ (mul_ne_zero h12 hf) (by linear_combination hI)
+  have he : f 4 = g 4 := (((h2.pow 2).mul h3).mul hf).left (by linear_combination hI)
   funext i
   fin_cases i
   exacts [h0, h1, hc, hd, he]
