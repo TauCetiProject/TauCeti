@@ -79,19 +79,6 @@ theorem natCard_floerPairOfPantsSpace_eq_pairOfPantsCount
   congr! 3
   exact funext fun r ↦ by cases r <;> rfl
 
-/-- A connecting trajectory of the end data in the positive end chart is a connecting trajectory of
-the data at the end, for an input, and the reflection of one in the other direction, for the
-output. -/
-theorem isConnectingTrajectory_of_positiveEndHamiltonian {r : Puncture}
-    (hH : Periodic (H r) 1) {x y : ℝ → V} {v : ℝ × ℝ → V}
-    (hv : ω.IsConnectingTrajectory (positiveEndHamiltonian H r) (fun t ↦ Je r (r.endSign * t)) B
-      (fun t ↦ x (r.endSign * t)) (fun t ↦ y (r.endSign * t)) v) :
-    (r.endSign = 1 → ω.IsConnectingTrajectory (H r) (Je r) B x y v) ∧
-      (r.endSign = -1 → ω.IsConnectingTrajectory (H r) (Je r) B y x fun z ↦ v (-z)) := by
-  refine ⟨fun h ↦ ?_, fun h ↦ (isConnectingTrajectory_comp_neg_iff hH).1 ?_⟩
-  · simpa only [positiveEndHamiltonian_of_endSign_eq_one H h, h, one_mul] using hv
-  · simpa only [positiveEndHamiltonian_of_endSign_eq_neg_one H h, h, neg_one_mul, neg_neg] using hv
-
 /-- The connecting trajectories modulo translation of the end data in the positive end chart are as
 many as those of the data at the end, in the same direction for an input and in the other direction
 for the output. -/

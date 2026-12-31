@@ -284,8 +284,10 @@ include hB hJt hKs hKt hJ hf hE
 pants with ends `x_r` and one energy bound, for data `(K_k, J_k)` which may depend on `k`, but far
 out on the end `q` do not. Suppose that the ends of the `f_k` at `q`, translated by `σ_k → ∞` and by
 `τ_k → ∞`, converge to connecting trajectories `v` and `v'` from the same orbit `y ≠ x_q` to `x_q`.
-Then `v` and `v'` have the same class modulo translation. The data need to be cylindrical far out on
-the end `q` only. -/
+Then `v` and `v'` have the same class modulo translation. The assumptions on each `(K_k, J_k)` are
+those of `TauCeti.SymplecticForm.t2Space_compactifiedPairOfPantsSpace`, in particular that `B` is
+compact and `J_k` is tamed by `ω` on `B`, but the data need to be cylindrical far out on the end `q`
+only. -/
 theorem mk_eq_mk_of_tendsto_translationFlow_comp_positiveEndLift {q : Puncture}
     (hKH : ∀ k w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K k w x = H q (q.endCoord w).im x • q.endAngularForm w)
@@ -327,11 +329,14 @@ include hKH hH hJeq
 
 /-- **The limiting broken pair of pants is unique.** Let `f_k` be Floer pairs of pants with ends
 `x_r` for data `(K_k, J_k)` which may depend on `k`, with the same data on the ends and with one
-energy bound. Let `b` and `b'` be once-broken pairs of pants for the data `(K_0, J_0)`, and suppose
-that the `f_k` converge to the pairs of pants of both, and that their ends pass near the
-trajectories of both at large times. Then `b = b'`: the limit on `S` determines the pair of pants,
-and by its orbits the end where it is broken and the intermediate orbit, and the trajectory broken
-off is determined up to translation. -/
+energy bound. Let each `(K_k, J_k)` satisfy the assumptions of
+`TauCeti.SymplecticForm.t2Space_compactifiedPairOfPantsSpace`, with the same constant `T₀`: in
+particular `B` is compact, the data are smooth on `S × V`, and `J_k` is tamed by `ω` on `B`. Let `b`
+and `b'` be once-broken pairs of pants for the data `(K_0, J_0)`, and suppose that the `f_k`
+converge to the pairs of pants of both, and that their ends pass near the trajectories of both at
+large times. Then `b = b'`: the limit on `S` determines the pair of pants, and by its orbits the end
+where it is broken and the intermediate orbit, and the trajectory broken off is determined up to
+translation. -/
 theorem BrokenPairOfPantsSpace.eq_of_tendsto {K₀ : ℂ → V → ℂ →L[ℝ] ℝ}
     {J₀ : ℝ × ℝ → V → AlmostComplexStructure V} {b b' : ω.BrokenPairOfPantsSpace K₀ J₀ H Je B x}
     (hb : Tendsto f l (𝓝 b.2.2.1.val)) (hb' : Tendsto f l (𝓝 b'.2.2.1.val))
@@ -378,8 +383,10 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 
 include hKH hH hB hJt hKs hKt hJ hJeq
 
-/-- **Different broken pairs of pants are separated.** No elements of the moduli space are close to
-two different once-broken pairs of pants. -/
+/-- **Different broken pairs of pants are separated.** Under the assumptions of
+`TauCeti.SymplecticForm.t2Space_compactifiedPairOfPantsSpace`, in particular with `B` compact and
+`J` tamed by `ω` on `B`, no elements of the moduli space are close to two different once-broken
+pairs of pants. -/
 theorem disjoint_pairOfPantsBreakingFilter {b b' : ω.BrokenPairOfPantsSpace K J H Je B x}
     (hbb' : b ≠ b') : Disjoint (pairOfPantsBreakingFilter b) (pairOfPantsBreakingFilter b') := by
   by_contra hcon
@@ -506,14 +513,18 @@ variable (hω : ∀ v w, ω v w = (inner ℂ v w).im)
 
 include hω hKH hH hB hJeq hnd hKs hKt hJ hJc hx
 
-/-- **The indices of the members of a broken pair of pants in a family.** Let `b` be a once-broken
-pair of pants, with the intermediate orbit `y` at the end `q`, and let the linearized operator of a
-connecting trajectory `v` in `B` from `y` to `x_q`, such as a representative of its class of
-trajectories, be surjective. Let `∑ r, CZ(x_r) + d = dim_ℂ F + 1`, and suppose that the indices of
-the ends of the pair of pants of `b` have a sum of at least `dim_ℂ F - d`. This is so if `b` belongs
-to a family of data over a `d`-dimensional space of parameters and its pair of pants is regular in
-the family. Then `CZ(y) + 1 = CZ(x_q)`, so that the trajectory has index one, and the indices of the
-ends of the pair of pants have the sum `dim_ℂ F - d`, so that it is rigid in the family. -/
+/-- **The indices of the members of a broken pair of pants in a family.** Let the data satisfy the
+assumptions of `TauCeti.SymplecticForm.compactSpace_compactifiedPairOfPantsSpace` other than
+regularity and the condition on the indices: in particular `B` is compact and its orbits are
+nondegenerate, `J` is compatible with `ω = Im ⟪·, ·⟫`, and the suspended Hamiltonian vector fields
+of the end Hamiltonians are globally Lipschitz. Let `b` be a once-broken pair of pants, with the
+intermediate orbit `y` at the end `q`, and let the linearized operator of a connecting trajectory
+`v` in `B` from `y` to `x_q`, such as a representative of its class of trajectories, be surjective.
+Let `∑ r, CZ(x_r) + d = dim_ℂ F + 1`, and suppose that the indices of the ends of the pair of pants
+of `b` have a sum of at least `dim_ℂ F - d`. This is so if `b` belongs to a family of data over a
+`d`-dimensional space of parameters and its pair of pants is regular in the family. Then
+`CZ(y) + 1 = CZ(x_q)`, so that the trajectory has index one, and the indices of the ends of the pair
+of pants have the sum `dim_ℂ F - d`, so that it is rigid in the family. -/
 theorem BrokenPairOfPantsSpace.orbitConleyZehnderIndex_add_one_eq_and_sum_add_eq {d : ℕ}
     (hindex : ∑ r, ω.orbitConleyZehnderIndex
         ((contDiff_uncurry_positiveEndHamiltonian_of_forall_eq_smul_endAngularForm
@@ -567,13 +578,15 @@ theorem BrokenPairOfPantsSpace.orbitConleyZehnderIndex_add_one_eq_and_sum_add_eq
     (periodicOrbitsIn.continuous ⟨y, hyB⟩)
   exact ⟨by linarith [hle], by linarith [hle]⟩
 
-/-- **The indices of the members of a broken pair of pants.** Let `b` be a once-broken pair of
-pants, with the intermediate orbit `y` at the end `q`, whose two members are regular: the linearized
+/-- **The indices of the members of a broken pair of pants.** Let the data satisfy the assumptions
+of `TauCeti.SymplecticForm.compactSpace_compactifiedPairOfPantsSpace` other than regularity, in
+particular with `B` compact and its orbits nondegenerate. Let `b` be a once-broken pair of pants,
+with the intermediate orbit `y` at the end `q`, whose two members are regular: the linearized
 operators of its pair of pants `u` and of a connecting trajectory `v` in `B` from `y` to `x_q`, such
-as a representative of its class of trajectories, are surjective. Let
-`∑ r, CZ(x_r) = dim_ℂ F + 1`, so that the Floer pairs of pants with asymptotic orbits `x_r` have
-index one. Then `CZ(y) + 1 = CZ(x_q)`, so that the trajectory has index one, and the indices of the
-ends of `u` have the sum `dim_ℂ F`, so that `u` is rigid. -/
+as a representative of its class of trajectories, are surjective. Let `∑ r, CZ(x_r) = dim_ℂ F + 1`,
+so that the Floer pairs of pants with asymptotic orbits `x_r` have index one. Then
+`CZ(y) + 1 = CZ(x_q)`, so that the trajectory has index one, and the indices of the ends of `u` have
+the sum `dim_ℂ F`, so that `u` is rigid. -/
 theorem BrokenPairOfPantsSpace.orbitConleyZehnderIndex_add_one_eq_and_sum_eq
     (hindex : ∑ r, ω.orbitConleyZehnderIndex
         ((contDiff_uncurry_positiveEndHamiltonian_of_forall_eq_smul_endAngularForm
@@ -618,10 +631,14 @@ theorem BrokenPairOfPantsSpace.orbitConleyZehnderIndex_add_one_eq_and_sum_eq
       hnd hKs hKt hJ hJc hx (d := 0) (by rw [Nat.cast_zero, add_zero, hindex]) b
       (by rw [Nat.cast_zero, add_zero]; exact sub_nonneg.1 hi₀) hregv
 
-/-- **Finiteness of the trajectories at an end.** Let the linearized operator of every
-nonstationary connecting trajectory in `B` for the data `(H'_q, J_q)` on the end `q` be surjective,
-and let `y` be a `1`-periodic orbit of `H'_q` with `CZ(y) + 1 = CZ(x_q)`. Then there are finitely
-many connecting trajectories in `B` from `y` to `x_q` modulo translation. -/
+/-- **Finiteness of the trajectories at an end.** Let the data satisfy the assumptions of
+`TauCeti.SymplecticForm.compactSpace_compactifiedPairOfPantsSpace` other than regularity and the
+condition on the indices: in particular `B` is compact and its orbits are nondegenerate, `J` is
+compatible with `ω = Im ⟪·, ·⟫`, and the suspended Hamiltonian vector fields of the end Hamiltonians
+are globally Lipschitz. Let the linearized operator of every nonstationary connecting trajectory in
+`B` for the data `(H'_q, J_q)` on the end `q` be surjective, and let `y` be a `1`-periodic orbit of
+`H'_q` with `CZ(y) + 1 = CZ(x_q)`. Then there are finitely many connecting trajectories in `B` from
+`y` to `x_q` modulo translation. -/
 theorem finite_connectingModuliSpace_positiveEndHamiltonian {q : Puncture}
     (hregEnd : ∀ y₀ y₁ v,
       ω.IsConnectingTrajectory (positiveEndHamiltonian H q) (Je q) B y₀ y₁ v →
@@ -664,10 +681,11 @@ variable
 
 include hreg hregEnd
 
-/-- **Finiteness of the once-broken pairs of pants.** Let the data be regular, and let
-`∑ r, CZ(x_r) = dim_ℂ F + 1`. Then there are finitely many once-broken Floer pairs of pants in `B`
-with asymptotic orbits `x_r`: there are finitely many intermediate orbits, and for each of them both
-members of the pair are rigid. -/
+/-- **Finiteness of the once-broken pairs of pants.** Under the standing assumptions of
+`TauCeti.SymplecticForm.compactSpace_compactifiedPairOfPantsSpace`, in particular with `B` compact,
+its orbits nondegenerate and the data regular, let `∑ r, CZ(x_r) = dim_ℂ F + 1`. Then there are
+finitely many once-broken Floer pairs of pants in `B` with asymptotic orbits `x_r`: there are
+finitely many intermediate orbits, and for each of them both members of the pair are rigid. -/
 theorem finite_brokenPairOfPantsSpace
     (hindex : ∑ r, ω.orbitConleyZehnderIndex
         ((contDiff_uncurry_positiveEndHamiltonian_of_forall_eq_smul_endAngularForm

@@ -318,8 +318,10 @@ variable [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
 include hO hKH hH hB hJt hJeq hKs hKt hJ hC hCO
 
-/-- **Different once-broken solutions are separated.** No solutions of the family are close to two
-different once-broken solutions. -/
+/-- **Different once-broken solutions are separated.** Under the assumptions of
+`TauCeti.SymplecticForm.t2Space_compactifiedPairOfPantsFamilySpace`, in particular with `B` and `C`
+compact and the structures `J_p` tamed by `ω` on `B` for `p ∈ C`, no solutions of the family are
+close to two different once-broken solutions. -/
 theorem disjoint_pairOfPantsFamilyBreakingFilter
     {b b' : ω.BrokenPairOfPantsFamilySpace K J H Je B C x} (hbb' : b ≠ b') :
     Disjoint (pairOfPantsFamilyBreakingFilter b) (pairOfPantsFamilyBreakingFilter b') := by
@@ -416,12 +418,14 @@ variable (hω : ∀ v w, ω v w = (inner ℂ v w).im) (hO : IsOpen O)
 
 include hω hKH hH hB hJeq hnd hKs hKt hJ hJc hCO hreg hregEnd hx
 
-/-- **The indices of the members of a once-broken solution of a family.** Let the family be regular
-over `C`, and let `∑ r, CZ(x_r) + dim P = dim_ℂ F + 1`, so that the solutions with asymptotic orbits
-`x_r` have index one. Let `b` be a once-broken solution, with the intermediate orbit `y` at the end
-`q`. Then `CZ(y) + 1 = CZ(x_q)`, so that the trajectory of `b` has index one, and the sum of the
-indices of the ends of its pair of pants and of `dim P` is `dim_ℂ F`, so that the solution `(p, u)`
-of `b` is rigid. -/
+/-- **The indices of the members of a once-broken solution of a family.** Under the standing
+assumptions of `TauCeti.SymplecticForm.compactSpace_compactifiedPairOfPantsFamilySpace`, in
+particular with `B` compact, its orbits nondegenerate and the family regular over `C`, let
+`∑ r, CZ(x_r) + dim P = dim_ℂ F + 1`, so that the solutions with asymptotic orbits `x_r` have index
+one. Let `b` be a once-broken solution, with the intermediate orbit `y` at the end `q`. Then
+`CZ(y) + 1 = CZ(x_q)`, so that the trajectory of `b` has index one, and the sum of the indices of
+the ends of its pair of pants and of `dim P` is `dim_ℂ F`, so that the solution `(p, u)` of `b` is
+rigid. -/
 theorem BrokenPairOfPantsFamilySpace.orbitConleyZehnderIndex_add_one_eq_and_sum_add_eq
     (hindex : ∑ r, ω.orbitConleyZehnderIndex (contDiff_uncurry_positiveEndHamiltonian (hHs r))
         (continuous_iff_continuousAt.2 fun t ↦ (hx r t).continuousAt) + Module.finrank ℝ P =
@@ -461,8 +465,9 @@ include hO hC
 
 /-- **The moduli space of a family is finite in index zero.** Under the standing assumptions of
 `TauCeti.SymplecticForm.compactSpace_compactifiedPairOfPantsFamilySpace`, in particular with `B`
-compact and the family regular over the compact set `C`, let `∑ r, CZ(x_r) + dim P = dim_ℂ F`. Then
-there are finitely many solutions `(p, u)` with `p ∈ C` in `B` with asymptotic orbits `x_r`. -/
+compact, its orbits nondegenerate and the family regular over the compact set `C`, let
+`∑ r, CZ(x_r) + dim P = dim_ℂ F`. Then there are finitely many solutions `(p, u)` with `p ∈ C` in
+`B` with asymptotic orbits `x_r`. -/
 theorem finite_floerPairOfPantsFamilySpace_of_sum_orbitConleyZehnderIndex_add_finrank_eq
     (hindex : ∑ r, ω.orbitConleyZehnderIndex (contDiff_uncurry_positiveEndHamiltonian (hHs r))
         (continuous_iff_continuousAt.2 fun t ↦ (hx r t).continuousAt) + Module.finrank ℝ P =
@@ -482,10 +487,10 @@ theorem finite_floerPairOfPantsFamilySpace_of_sum_orbitConleyZehnderIndex_add_fi
 
 /-- **Finiteness of the once-broken solutions of a family.** Under the standing assumptions of
 `TauCeti.SymplecticForm.compactSpace_compactifiedPairOfPantsFamilySpace`, in particular with `B`
-compact and the family regular over the compact set `C`, let `∑ r, CZ(x_r) + dim P = dim_ℂ F + 1`.
-Then there are finitely many once-broken solutions `(p, u)` with `p ∈ C` in `B` with asymptotic
-orbits `x_r`: there are finitely many intermediate orbits, and for each of them both members are
-rigid. -/
+compact, its orbits nondegenerate and the family regular over the compact set `C`, let
+`∑ r, CZ(x_r) + dim P = dim_ℂ F + 1`. Then there are finitely many once-broken solutions `(p, u)`
+with `p ∈ C` in `B` with asymptotic orbits `x_r`: there are finitely many intermediate orbits, and
+for each of them both members are rigid. -/
 theorem finite_brokenPairOfPantsFamilySpace
     (hindex : ∑ r, ω.orbitConleyZehnderIndex (contDiff_uncurry_positiveEndHamiltonian (hHs r))
         (continuous_iff_continuousAt.2 fun t ↦ (hx r t).continuousAt) + Module.finrank ℝ P =
