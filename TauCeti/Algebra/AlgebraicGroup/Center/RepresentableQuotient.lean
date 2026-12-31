@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Center.Quotient
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Coinvariants
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.ShortExact
@@ -13,6 +14,7 @@ import TauCeti.Algebra.AlgebraicGroup.Center.Functoriality
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Preimage
+import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 
 /-!
 # The represented center quotient of an affine group of finite type
@@ -38,6 +40,8 @@ The functor of points of the represented quotient is identified with the fppf ce
   algebra of the quotient by the center.
 * `TauCeti.FiniteTypeCommHopfAlgCat.centerQuotientι`: the coordinate inclusion representing
   the center-quotient projection.
+* `TauCeti.FiniteTypeCommHopfAlgCat.algebraSmooth_centerQuotient`: the center quotient of a smooth
+  group is smooth.
 * `TauCeti.FiniteTypeCommHopfAlgCat.kernelHopfIdeal_centerQuotientι_eq`: the kernel of the
   center-quotient projection is the scheme-theoretic center.
 * `TauCeti.FiniteTypeCommHopfAlgCat.mapDomain_centerQuotientι_eq_one_iff`: the points killed by the
@@ -116,6 +120,14 @@ theorem finitePresentation_centerQuotientι :
   let _ := H.finiteType
   exact CommHopfAlgCat.finitePresentation_coinvariantsι
     (CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj).isNormal
+
+/-- **The center quotient of a smooth affine group of finite type is smooth**, even if the center is
+not smooth. -/
+instance algebraSmooth_centerQuotient [Algebra.Smooth k H.obj] :
+    Algebra.Smooth k H.centerQuotient.obj :=
+  (smoothCommHopfAlgProperty_iff _).1 <|
+    AlgHom.smoothCommHopfAlgProperty_of_injective H.centerQuotientι.hom.toAlgHom
+      H.faithfullyFlat_centerQuotientι.injective
 
 /-- The represented center-quotient projection has the full scheme-theoretic center as its
 kernel, including any nonreduced structure. -/

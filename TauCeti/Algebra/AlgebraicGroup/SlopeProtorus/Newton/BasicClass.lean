@@ -17,6 +17,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation
 public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet
 import TauCeti.Algebra.AlgebraicGroup.Center.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule.Central
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule.Semilinear
@@ -51,7 +52,7 @@ All names are in the namespace `TauCeti.MaxUnramifiedCompletion.KottwitzSet`.
   then every class is basic.
 * `isBasic_mk_iff_slopeSpace_adjoint_eq_top`: the criterion in terms of the adjoint representation.
 * `IsBasic.mapDomain`, `IsBasic.of_mapDomain`: basic classes under a homomorphism `G → G'` which is
-  dominant, respectively has central kernel.
+  dominant, respectively has central kernel. `isBasic_mapDomain_iff` combines the two.
 * `isBasic_mk_of_slopeSpace_eq_top`, `isBasic_mk_iff_exists_slopeSpace_standardComodule_eq_top`:
   `b` is basic if it has only one slope on a faithful representation, and for `GL_n` this is an
   equivalence for the standard representation.
@@ -205,6 +206,16 @@ theorem IsBasic.of_mapDomain (hG : geometricallyConnectedCommHopfAlgProperty E G
   obtain ⟨b, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ x
   rw [AlgHom.TwistedConjClasses.mapDomain_mk, isBasic_mk_iff, ← newtonHom_comp_map] at hx
   exact isBasic_mk_iff.mpr (BialgHom.isCentralPoint_of_comp_map _ hG hf hx)
+
+/-- **Basic classes under a central quotient.** Let `G` be a geometrically connected affine group of
+finite type over `E`, and let `f` be the coordinate map of a surjective homomorphism `G → G'` with
+central kernel. A class in `B(G)` is basic exactly when its image in `B(G')` is basic. -/
+theorem isBasic_mapDomain_iff (hG : geometricallyConnectedCommHopfAlgProperty E G.obj)
+    {K : _root_.CommHopfAlgCat.{u} E} {f : K ⟶ G.obj} (hf : Function.Injective f.hom)
+    (hc : (CommHopfAlgCat.kernelHopfIdeal f).IsCentral) {x : KottwitzSet E G} :
+    IsBasic (AlgHom.TwistedConjClasses.mapDomain _ f.hom x) ↔ x.IsBasic := by
+  have : Algebra.FiniteType E K := CommHopfAlgCat.finiteType_of_injective f hf
+  exact ⟨.of_mapDomain hG hc, .mapDomain hf⟩
 
 end Connected
 
