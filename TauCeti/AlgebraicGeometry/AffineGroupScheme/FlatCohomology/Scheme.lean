@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Sites.SubcanonicalOver
+public import TauCeti.AlgebraicGeometry.AffineGroupScheme.CartierDuality.FiniteLocallyFree.Points
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.FlatCohomology
-public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Points
 public import TauCeti.AlgebraicGeometry.Sites.Fppf.AffineCohomology
-public import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp
+public import TauCeti.CategoryTheory.Sites.YonedaAddCommGrp
 
 /-!
 # Flat cohomology as fppf cohomology of schemes
@@ -23,12 +23,16 @@ points of the coordinate Hopf algebra of `G`. This file identifies it with the f
 points of the group scheme `G` itself.
 
 * The points `T ↦ Hom_R(T, G)` of `G`, written additively, form a sheaf of abelian groups for the
-  fpqc topology on schemes over `Spec R` (`schemePointsSheaf G`), since the underlying presheaf of
-  sets is representable and the fpqc topology is subcanonical.
+  fpqc topology on schemes over `Spec R` (`schemePointsSheaf G`), the value at `G` of
+  `CategoryTheory.GrothendieckTopology.yonedaAddCommGrp`, since the fpqc topology is
+  subcanonical.
 * On the affine site, the points of `G` with values in `Spec A` are the convolution points
-  `H_G → A` of the coordinate Hopf algebra (`schemePointsMulEquiv`), naturally in `A`
-  (`algSpecSchemePointsIso`). Hence the coefficient sheaf of `G` is the restriction along `algSpec`
-  of the fppf lift of `schemePointsSheaf G` (`coefficientSheafIsoAlgSpec`).
+  `H_G → A` of the coordinate Hopf algebra
+  (`TauCeti.FiniteLocallyFreeCommAffineGroupSchemeCat.schemePointsMulEquiv`), so the sections of
+  `schemePointsSheaf G` over `Spec A` are the points of `G` in `A` (`schemePointsAddEquiv`),
+  naturally in `A` (`algSpecSchemePointsIso`). Hence the coefficient sheaf of `G` is the
+  restriction along `algSpec` of the fppf lift of `schemePointsSheaf G`
+  (`coefficientSheafIsoAlgSpec`).
 * Since `algSpec` is a dense subsite, `Ext` groups on the affine site compute fppf cohomology of
   affine schemes (`AlgebraicGeometry.Scheme.fppfCohomology.algSpecEquiv`). This gives
   `flatCohomologyAddEquivFppfCohomology : Hⁿ_fppf(A, G) ≃+ Hⁿ_fppf(Spec A, G)`, natural in `A`
@@ -40,8 +44,9 @@ points of the group scheme `G` itself.
 
 * `TauCeti.FiniteLocallyFreeCommAffineGroupSchemeCat.schemePointsSheaf`: the fpqc sheaf of points
   of `G` on the big site of schemes over `Spec R`;
-* `TauCeti.FiniteLocallyFreeCommAffineGroupSchemeCat.schemePointsMulEquiv` and
-  `algSpecSchemePointsIso`: points of `G` in `Spec A` are convolution points of `H_G` in `A`;
+* `TauCeti.FiniteLocallyFreeCommAffineGroupSchemeCat.schemePointsAddEquiv` and
+  `algSpecSchemePointsIso`: sections of the sheaf of points over `Spec A` are convolution points
+  of `H_G` in `A`;
 * `TauCeti.FiniteLocallyFreeCommAffineGroupSchemeCat.coefficientSheafIsoAlgSpec`: the coefficient
   sheaf of `G` is the restriction of the big-site sheaf of points;
 * `TauCeti.FiniteLocallyFreeCommAffineGroupSchemeCat.flatCohomologyAddEquivFppfCohomology`: the
@@ -74,86 +79,49 @@ variable {R : Type u} [CommRing R]
 `R`-scheme `T` to the abelian group of morphisms `T ⟶ G` over `Spec R`, under the pointwise
 group law of `G`, written additively. A morphism of `R`-schemes acts by precomposition.
 
-The body is exposed so that its sections can be read as morphisms into `G`. -/
-@[expose]
-noncomputable def schemePointsSheaf :
+It is an abbreviation for the value of `CategoryTheory.GrothendieckTopology.yonedaAddCommGrp` at
+`G`, so that the API of that functor, starting with
+`CategoryTheory.GrothendieckTopology.yonedaAddCommGrpObjEquiv`, applies to it. -/
+noncomputable abbrev schemePointsSheaf :
     Sheaf (Scheme.fpqcTopology.over (Spec (CommRingCat.of R))) AddCommGrpCat.{u} :=
-  ⟨CommGrp.yonedaModule (CommGrp.mk G.obj.obj.X) ⋙ forget₂ _ AddCommGrpCat, by
-    refine Presheaf.isSheaf_of_isSheaf_comp _ _ (forget AddCommGrpCat.{u}) ?_
-    rw [isSheaf_iff_isSheaf_of_type]
-    -- Forgetting the group structure leaves the representable presheaf `T ↦ (T ⟶ G)`, up to
-    -- `Additive`, and the fpqc topology is subcanonical.
-    have e : (CommGrp.yonedaModule (CommGrp.mk G.obj.obj.X) ⋙ forget₂ _ AddCommGrpCat) ⋙
-        forget AddCommGrpCat.{u} ≅ yoneda.obj G.obj.obj.X :=
-      NatIso.ofComponents (fun _ ↦ Additive.toMul.toIso) fun _ ↦ rfl
-    exact (Presieve.isSheaf_iso _ e.symm)
-      (GrothendieckTopology.Subcanonical.isSheaf_of_isRepresentable _)⟩
+  (Scheme.fpqcTopology.over (Spec (CommRingCat.of R))).yonedaAddCommGrp.obj
+    (CommGrp.mk G.obj.obj.X)
 
-/-- A morphism of `R`-schemes acts on the points of `G` by precomposition. -/
-@[simp]
-lemma toMul_schemePointsSheaf_map_apply {T T' : (Over (Spec (CommRingCat.of R)))ᵒᵖ}
-    (f : T ⟶ T') (x : Additive (T.unop ⟶ G.obj.obj.X)) :
-    ((schemePointsSheaf G).obj.map f x).toMul = f.unop ≫ x.toMul :=
-  (rfl)
+/-! ### Sections over affine schemes and convolution points -/
 
-/-! ### Scheme points and convolution points -/
+open GrothendieckTopology
 
-/-- The scheme points of `G` with values in `Spec A` are the scheme points of the Hopf spectrum of
-the coordinate Hopf algebra, and these are its convolution points. This is
-`TauCeti.AffineGroupSchemeCat.algebraPointsFunctorIsoCoordinatePointsFunctor` for the coordinate
-Hopf algebra `coordinateHopfAlgebra R G` of the finite locally free group, which is not
-definitionally the coordinate Hopf algebra of the underlying affine group scheme used there. -/
-private noncomputable def algebraPointsIso :
-    GroupScheme.algebraPointsFunctor R G.obj.obj ≅
-      HopfAlgebra.pointsFunctor (R := R) (H := (coordinateHopfAlgebra R G).obj) :=
-  (Functor.isoWhiskerLeft _
-      (yonedaGrp.mapIso (hopfSpecCoordinateHopfAlgebraGrpIso R G))).symm ≪≫
-    (_root_.CommHopfAlgCat.pointsFunctorIsoAlgebraPointsFunctor _).symm
-
-/-- **Points of `G` in `Spec A` are convolution points.** Morphisms `Spec A ⟶ G` over `Spec R` are
-the `R`-algebra maps from the coordinate Hopf algebra of `G` to `A`, and the group law of `G`
-corresponds to convolution. -/
-noncomputable def schemePointsMulEquiv (A : CommAlgCat.{u} R) :
-    ((algSpec (CommRingCat.of R)).obj (op A) ⟶ G.obj.obj.X) ≃*
-      WithConv (coordinateHopfAlgebra R G →ₐ[R] A) :=
-  ((algebraPointsIso G).app A).groupIsoToMulEquiv
-
-/-- A point `x : Spec A ⟶ G` is read as a convolution point by passing to the Hopf spectrum of the
-coordinate Hopf algebra and applying `Spec.mapMulEquiv`. -/
-lemma schemePointsMulEquiv_apply (A : CommAlgCat.{u} R)
-    (x : (algSpec (CommRingCat.of R)).obj (op A) ⟶ G.obj.obj.X) :
-    schemePointsMulEquiv G A x =
-      Spec.mapMulEquiv.symm (x ≫ (hopfSpecCoordinateHopfAlgebraGrpIso R G).inv.hom.hom) :=
-  CommHopfAlgCat.pointsFunctorIsoAlgebraPointsFunctor_inv_app_apply _ A _
-
-/-- A convolution point `p : H_G → A` gives the point `Spec A ⟶ G` obtained from
-`Spec.mapMulEquiv` and the comparison of the Hopf spectrum of the coordinate Hopf algebra
-with `G`. -/
-lemma schemePointsMulEquiv_symm_apply (A : CommAlgCat.{u} R)
-    (p : WithConv (coordinateHopfAlgebra R G →ₐ[R] A)) :
-    (schemePointsMulEquiv G A).symm p =
-      Spec.mapMulEquiv p ≫ (hopfSpecCoordinateHopfAlgebraGrpIso R G).hom.hom.hom :=
-  congrArg (fun q ↦ q ≫ (hopfSpecCoordinateHopfAlgebraGrpIso R G).hom.hom.hom)
-    (CommHopfAlgCat.pointsFunctorIsoAlgebraPointsFunctor_hom_app_apply _ A p)
-
-/-- `schemePointsMulEquiv`, written additively: the identification of the sections of
-`schemePointsSheaf G` over `Spec A` with the points `pointsAddFunctor G` of `G` in `A`. -/
+/-- The sections of `schemePointsSheaf G` over `Spec A`, that is the points `Spec A ⟶ G`, are the
+points `pointsAddFunctor G` of `G` in `A`: this is `schemePointsMulEquiv`, written additively. -/
 noncomputable def schemePointsAddEquiv (A : CommAlgCat.{u} R) :
-    Additive ((algSpec (CommRingCat.of R)).obj (op A) ⟶ G.obj.obj.X) ≃+
+    (schemePointsSheaf G).obj.obj (op ((algSpec (CommRingCat.of R)).obj (op A))) ≃+
       (pointsAddFunctor G).obj A :=
   -- Elaborating `MulEquiv.toAdditive` against `pointsAddFunctor G` directly is slow; the
   -- intermediate type is its value, unfolded.
   let e : Additive ((algSpec (CommRingCat.of R)).obj (op A) ⟶ G.obj.obj.X) ≃+
       Additive (WithConv (coordinateHopfAlgebra R G →ₐ[R] A)) :=
     MulEquiv.toAdditive (schemePointsMulEquiv G A)
-  e
+  (yonedaAddCommGrpObjEquiv _ _).trans e
 
 /-- `schemePointsAddEquiv` is `schemePointsMulEquiv` on underlying points. -/
 @[simp]
 lemma toMul_schemePointsAddEquiv_apply (A : CommAlgCat.{u} R)
-    (x : Additive ((algSpec (CommRingCat.of R)).obj (op A) ⟶ G.obj.obj.X)) :
-    Additive.toMul (schemePointsAddEquiv G A x) = schemePointsMulEquiv G A x.toMul :=
+    (x : (schemePointsSheaf G).obj.obj (op ((algSpec (CommRingCat.of R)).obj (op A)))) :
+    Additive.toMul (schemePointsAddEquiv G A x) =
+      schemePointsMulEquiv G A (yonedaAddCommGrpObjEquiv _ _ x).toMul :=
   (rfl)
+
+/-- The inverse of `schemePointsAddEquiv` is the inverse of `schemePointsMulEquiv` on underlying
+points. -/
+@[simp]
+lemma toMul_schemePointsAddEquiv_symm_apply (A : CommAlgCat.{u} R)
+    (p : (pointsAddFunctor G).obj A) :
+    (yonedaAddCommGrpObjEquiv _ _ ((schemePointsAddEquiv G A).symm p)).toMul =
+      (schemePointsMulEquiv G A).symm (Additive.toMul p) := by
+  rw [MulEquiv.eq_symm_apply, ← toMul_schemePointsAddEquiv_apply, AddEquiv.apply_symm_apply]
+  -- The two sides differ only in the presentation of the type of `p`, as the value of
+  -- `pointsAddFunctor G` or as `Additive` of convolution points, which agree by definition.
+  rfl
 
 /-- **The scheme points of `G` restricted to the affine site are its convolution points.** The
 restriction of `schemePointsSheaf G` along `algSpec`, `A ↦ Hom_R(Spec A, G)`, is isomorphic to
@@ -163,8 +131,34 @@ noncomputable def algSpecSchemePointsIso :
       pointsAddFunctor G :=
   NatIso.ofComponents (fun A ↦ (schemePointsAddEquiv G A).toAddCommGrpIso)
     (fun {A B} f ↦ AddCommGrpCat.ext fun x ↦ by
-      have := ConcreteCategory.congr_hom ((algebraPointsIso G).hom.naturality f) x.toMul
-      exact congrArg Additive.ofMul this)
+      have h : schemePointsMulEquiv G B (yonedaAddCommGrpObjEquiv _ _
+          ((schemePointsSheaf G).obj.map ((algSpec (CommRingCat.of R)).map f.op).op x)).toMul =
+          AlgHom.mapValue f.hom (schemePointsMulEquiv G A (yonedaAddCommGrpObjEquiv _
+            (op ((algSpec (CommRingCat.of R)).obj (op A))) x).toMul) := by
+        rw [toMul_yonedaAddCommGrpObjEquiv_map, Quiver.Hom.unop_op, schemePointsMulEquiv_naturality]
+      -- The goal is `h` written additively: the restricted sheaf acts by restriction along
+      -- `Spec B ⟶ Spec A`, the components are `schemePointsAddEquiv`, which is
+      -- `schemePointsMulEquiv` on underlying points (`toMul_schemePointsAddEquiv_apply`), and
+      -- `(pointsAddFunctor G).map f` is `AlgHom.mapValue f.hom`, written additively, all by
+      -- definition.
+      exact congrArg Additive.ofMul h)
+
+/-- The components of `algSpecSchemePointsIso` are `schemePointsAddEquiv`. -/
+-- Not `@[simp]`: `simp` rewrites the composite functor in the type of `x` with
+-- `Functor.comp_obj`, so the left-hand side is not in simp-normal form; use it by name.
+lemma algSpecSchemePointsIso_hom_app_apply (A : CommAlgCat.{u} R)
+    (x : (schemePointsSheaf G).obj.obj (op ((algSpec (CommRingCat.of R)).obj (op A)))) :
+    (algSpecSchemePointsIso G).hom.app A x = schemePointsAddEquiv G A x :=
+  (rfl)
+
+/-- The inverse components of `algSpecSchemePointsIso` are the inverse of
+`schemePointsAddEquiv`. -/
+-- Not `@[simp]`: `simp` rewrites the composite functor in the type of `x` with
+-- `Functor.comp_obj`, so the left-hand side is not in simp-normal form; use it by name.
+lemma algSpecSchemePointsIso_inv_app_apply (A : CommAlgCat.{u} R)
+    (p : (pointsAddFunctor G).obj A) :
+    (algSpecSchemePointsIso G).inv.app A p = (schemePointsAddEquiv G A).symm p :=
+  (rfl)
 
 /-! ### The coefficient sheaf -/
 
@@ -194,6 +188,8 @@ noncomputable def coefficientSheafIsoAlgSpec :
 
 /-- On sections over `Spec A`, `coefficientSheafIsoAlgSpec` sends a section, read as a point of
 `G` in `A` through `coefficientSheafIso`, to the corresponding morphism `Spec A ⟶ G`. -/
+-- Not `@[simp]`: `simp` unfolds the abbreviation `Scheme.fppfSheafLift` in the type of the
+-- left-hand side with `Functor.comp_obj`, so it is not in simp-normal form; use it by name.
 lemma coefficientSheafIsoAlgSpec_hom_hom_app_apply (A : CommAlgCat.{u} R)
     (s : (coefficientSheaf G).obj.obj (op (op A))) :
     ((coefficientSheafIsoAlgSpec G).hom.hom.app (op (op A)) s).down =
@@ -227,15 +223,25 @@ noncomputable def flatCohomologyAddEquivFppfCohomology (A : CommAlgCat.{u} R) (n
 
 /-- Read back on the affine site through `algSpecEquiv`, `flatCohomologyAddEquivFppfCohomology`
 is the change of coefficients along `coefficientSheafIsoAlgSpec`. -/
+-- Not `@[simp]`: `simp` unfolds the abbreviation `Scheme.fppfSheafLift` in the type of the
+-- left-hand side with `Functor.comp_obj`, so it is not in simp-normal form; use it by name.
 lemma algSpecEquiv_flatCohomologyAddEquivFppfCohomology (A : CommAlgCat.{u} R) {n : ℕ}
     (x : (flatCohomology G n).obj A) :
     Scheme.fppfCohomology.algSpecEquiv.{w} _ A n
         (flatCohomologyAddEquivFppfCohomology G A n x) =
-      x.comp (Ext.mk₀ (coefficientSheafIsoAlgSpec G).hom) (add_zero n) :=
-  (Scheme.fppfCohomology.algSpecEquiv.{w} _ A n).apply_symm_apply _
+      x.comp (Ext.mk₀ (coefficientSheafIsoAlgSpec G).hom) (add_zero n) := by
+  rw [flatCohomologyAddEquivFppfCohomology]
+  -- The equivalence is the change of coefficients followed by the inverse of `algSpecEquiv`.
+  -- The change of coefficients is a component of `(extFunctor n).flip.mapIso`, and the map of
+  -- `Abelian.extFunctorObj` is `(Ext.mk₀ f).postcomp`, that is `x ↦ x.comp (Ext.mk₀ f)`, by
+  -- definition (`Abelian.extFunctorObj_map`). Its types only agree with those of
+  -- `AddEquiv.trans_apply` up to unfolding `extFunctor`, so we conclude without rewriting.
+  exact (Scheme.fppfCohomology.algSpecEquiv.{w} _ A n).apply_symm_apply _
 
 /-- `flatCohomologyAddEquivFppfCohomology` is natural in the algebra: the map of flat cohomology
 induced by `f : A ⟶ B` corresponds to restriction along `Spec B ⟶ Spec A`. -/
+-- Not `@[simp]`: `simp` unfolds the abbreviation `Scheme.fppfSheafLift` in the type of the
+-- left-hand side with `Functor.comp_obj`, so it is not in simp-normal form; use it by name.
 lemma flatCohomologyAddEquivFppfCohomology_naturality {A B : CommAlgCat.{u} R} (f : A ⟶ B)
     {n : ℕ} (x : (flatCohomology G n).obj A) :
     flatCohomologyAddEquivFppfCohomology G B n ((flatCohomology G n).map f x) =
@@ -252,6 +258,8 @@ lemma flatCohomologyAddEquivFppfCohomology_naturality {A B : CommAlgCat.{u} R} (
 (`AlgebraicGeometry.Scheme.fppfCohomology.zeroEquivFppfSheafLift`),
 `flatCohomologyAddEquivFppfCohomology` sends a convolution point `H_G → A` to the corresponding
 morphism `Spec A ⟶ G`. -/
+-- Not `@[simp]`: `simp` unfolds the abbreviation `Scheme.fppfSheafLift` in the type of the
+-- left-hand side with `Functor.comp_obj`, so it is not in simp-normal form; use it by name.
 lemma zeroEquivFppfSheafLift_flatCohomologyAddEquivFppfCohomology (A : CommAlgCat.{u} R)
     (x : (flatCohomology G 0).obj A) :
     (Scheme.fppfCohomology.zeroEquivFppfSheafLift (schemePointsSheaf G)
