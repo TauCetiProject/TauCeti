@@ -21,8 +21,10 @@ atom is excluded. Repeated partition points and empty partitions are allowed.
 
 The estimate behind these limits holds on every measurable space, for a finite family of disjoint
 measurable sets (`MeasureTheory.VectorMeasure.norm_sum_sub_setIntegral_biUnion_le`). It is also
-stated for the cells of a finite grid of a linear order
-(`MeasureTheory.VectorMeasure.norm_sum_gridNext_sub_setIntegral_Ioc_le`).
+stated on a linear order, for the cells of a finite grid
+(`MeasureTheory.VectorMeasure.norm_sum_gridNext_sub_setIntegral_Ioc_le`) and for the cells of a
+monotone sequence (`MeasureTheory.VectorMeasure.norm_sum_sub_setIntegral_Ioc_le`). The measure only
+has to be of finite variation on the interval of integration.
 
 Clipping each cell at an observation time gives uniform convergence over the horizon.
 The quantitative estimate bounds the error by the oscillation of the integrand on the
@@ -77,7 +79,7 @@ finite grid containing `a` and `b` to its successor `s'` in the grid. The error 
 `∑ s, B (c s) (μ (s, s'])` as an approximation of the integral of `f` over `(a, b]` is at most `ε`,
 times the pairing norm and the variation of `(a, b]`. -/
 theorem norm_sum_gridNext_sub_setIntegral_Ioc_le [LinearOrder X] [TopologicalSpace X]
-    [OrderClosedTopology X] [OpensMeasurableSpace X] {a b : X}
+    [ClosedIicTopology X] [OpensMeasurableSpace X] {a b : X}
     (hμ : μ.variation (Ioc a b) ≠ ⊤) (hf : μ.IntegrableOn f (Ioc a b)) {P : Finset X}
     (ha : a ∈ P) (hb : b ∈ P) {c : X → E} {ε : ℝ}
     (hc : ∀ s ∈ P, s ∈ Ico a b → ∀ x ∈ Ioc s (P.gridNext s), ‖c s - f x‖ ≤ ε) :
@@ -89,6 +91,22 @@ theorem norm_sum_gridNext_sub_setIntegral_Ioc_le [LinearOrder X] [TopologicalSpa
     (P.pairwiseDisjoint_Ioc_gridNext.subset (Finset.coe_subset.2 (Finset.filter_subset _ _)))
     hμ hf fun s hs ↦ hc s (Finset.mem_filter.1 hs).1 (Finset.mem_filter.1 hs).2
 
+/-- The error of a tagged sum along a monotone sequence `τ 0 ≤ ⋯ ≤ τ n` of a linear order is bounded
+by the oscillation on each cell, times the pairing norm and the variation of `(τ 0, τ n]`. -/
+theorem norm_sum_sub_setIntegral_Ioc_le [LinearOrder X] [TopologicalSpace X]
+    [ClosedIicTopology X] [OpensMeasurableSpace X] {n : ℕ} {τ ξ : ℕ → X} (hτ : Monotone τ)
+    (hμ : μ.variation (Ioc (τ 0) (τ n)) ≠ ⊤) (hf : μ.IntegrableOn f (Ioc (τ 0) (τ n))) {ε : ℝ}
+    (hosc : ∀ i < n, ∀ x ∈ Ioc (τ i) (τ (i + 1)), ‖f (ξ i) - f x‖ ≤ ε) :
+    ‖(∑ i ∈ Finset.range n, B (f (ξ i)) (μ (Ioc (τ i) (τ (i + 1))))) -
+      ∫ᵛ x in Ioc (τ 0) (τ n), f x ∂[B; μ]‖ ≤
+        ε * ‖B‖ * μ.variation.real (Ioc (τ 0) (τ n)) := by
+  have hcover : (⋃ i ∈ Finset.range n, Ioc (τ i) (τ (i + 1))) = Ioc (τ 0) (τ n) := by
+    simpa [Finset.mem_range] using hτ.biUnion_Ico_Ioc_map_succ 0 n
+  rw [← hcover] at hμ hf ⊢
+  exact norm_sum_sub_setIntegral_biUnion_le (fun _ _ ↦ measurableSet_Ioc)
+    (hτ.pairwise_disjoint_on_Ioc_succ.set_pairwise _) hμ hf
+    fun i hi ↦ hosc i (Finset.mem_range.1 hi)
+
 end Cover
 
 variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -96,21 +114,6 @@ variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
   {μ : VectorMeasure ℝ F} [IsFiniteMeasure μ.variation]
   {B : E →L[ℝ] F →L[ℝ] G} {f : ℝ → E}
-
-/-- The error of a tagged sum is bounded by the oscillation on each cell, times the
-pairing norm and the total variation on the interval. -/
-theorem norm_sum_sub_setIntegral_Ioc_le {n : ℕ} {τ ξ : ℕ → ℝ}
-    (hτ : Monotone τ) (hf : μ.IntegrableOn f (Ioc (τ 0) (τ n))) {ε : ℝ}
-    (hosc : ∀ i < n, ∀ x ∈ Ioc (τ i) (τ (i + 1)), ‖f (ξ i) - f x‖ ≤ ε) :
-    ‖(∑ i ∈ Finset.range n, B (f (ξ i)) (μ (Ioc (τ i) (τ (i + 1))))) -
-      ∫ᵛ x in Ioc (τ 0) (τ n), f x ∂[B; μ]‖ ≤
-        ε * ‖B‖ * μ.variation.real (Ioc (τ 0) (τ n)) := by
-  have hcover : (⋃ i ∈ Finset.range n, Ioc (τ i) (τ (i + 1))) = Ioc (τ 0) (τ n) := by
-    simpa [Finset.mem_range] using hτ.biUnion_Ico_Ioc_map_succ 0 n
-  rw [← hcover] at hf ⊢
-  exact norm_sum_sub_setIntegral_biUnion_le (fun _ _ ↦ measurableSet_Ioc)
-    (hτ.pairwise_disjoint_on_Ioc_succ.set_pairwise _) (measure_ne_top _ _) hf
-    fun i hi ↦ hosc i (Finset.mem_range.1 hi)
 
 /-- The error of a clipped tagged sum is controlled uniformly in the observation time
 by the oscillation on the original cells and the variation on the full horizon. -/
@@ -126,7 +129,7 @@ theorem norm_sum_min_sub_setIntegral_Ioc_le {n : ℕ} {τ ξ : ℕ → ℝ}
   have hfi : μ.IntegrableOn f (Ioc (min (τ 0) t) (min (τ n) t)) := by
     rw [min_eq_left ht.1, min_eq_right ht.2]
     exact hf.mono measurableSet_Ioc (Ioc_subset_Ioc_right ht.2)
-  have herr := norm_sum_sub_setIntegral_Ioc_le (B := B) hclip hfi
+  have herr := norm_sum_sub_setIntegral_Ioc_le (B := B) hclip (measure_ne_top _ _) hfi
     (ξ := ξ) (ε := ε) (fun i hi x hx ↦ hosc i hi x (by grind))
   rw [min_eq_left ht.1, min_eq_right ht.2] at herr
   exact herr.trans (mul_le_mul_of_nonneg_left

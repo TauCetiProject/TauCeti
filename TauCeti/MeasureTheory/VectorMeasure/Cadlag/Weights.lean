@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.VectorMeasure.SetIntegral
 public import Mathlib.Topology.Order.Cadlag
 import TauCeti.Data.Finset.GridNext
@@ -102,8 +101,8 @@ private theorem norm_sum_sub_sum_grid_le {X E F G ι : Type*} [LinearOrder X]
   rw [← dist_eq_norm]
   exact hP _ (hcP i hi) (hc i hi) _ (hpc i hi)
 
-variable {X E F G : Type*} [ConditionallyCompleteLinearOrder X] [TopologicalSpace X]
-  [OrderTopology X] {a t : X}
+variable {X E F G : Type*} [LinearOrder X] [TopologicalSpace X] [OrderTopology X]
+  [CompactIccSpace X] {a t : X}
 
 variable [MeasurableSpace X] [OpensMeasurableSpace X]
 
