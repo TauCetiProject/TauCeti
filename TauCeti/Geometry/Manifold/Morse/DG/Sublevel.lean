@@ -732,22 +732,26 @@ include hMS in
 condition: it is unitriangular for the order by index. -/
 theorem isUnit_barraudCorneaStrictSublevelContinuationCocycle :
     IsUnit (Matrix.of (hX.barraudCorneaStrictSublevelContinuationCocycle hf hdense hθ hc T b).ν) :=
-  ContinuationCocycle.isUnit_of_eq_one_of_le _ fun x y hxy ↦ by
-    rw [barraudCorneaStrictSublevelContinuationCocycle_ν,
-      hX.barraudCorneaContinuationCocycle_ν_eq_one_of_le hf hdense hθ hc hMS T
-        (by exact_mod_cast hxy)]
-    simp only [Matrix.one_apply, Subtype.val_inj]
+  ContinuationCocycle.isUnit_of_eq_one_of_le
+    (fun x : {x : criticalPoints 𝓘(ℝ, E) f | f x < b} ↦ manifoldMorseIndex 𝓘(ℝ, E) f x) _
+    fun x y hxy ↦ by
+      rw [barraudCorneaStrictSublevelContinuationCocycle_ν,
+        hX.barraudCorneaContinuationCocycle_ν_eq_one_of_le hf hdense hθ hc hMS T
+          (by exact_mod_cast hxy)]
+      simp only [Matrix.one_apply, Subtype.val_inj]
 
 include hMS in
 /-- **The superlevel continuation cocycle of a homotopy is invertible** under the Morse–Smale
 condition: it is unitriangular for the order by index. -/
 theorem isUnit_barraudCorneaSuperlevelContinuationCocycle :
     IsUnit (Matrix.of (hX.barraudCorneaSuperlevelContinuationCocycle hf hdense hθ hc T b).ν) :=
-  ContinuationCocycle.isUnit_of_eq_one_of_le _ fun x y hxy ↦ by
-    rw [barraudCorneaSuperlevelContinuationCocycle_ν,
-      hX.barraudCorneaContinuationCocycle_ν_eq_one_of_le hf hdense hθ hc hMS T
-        (by exact_mod_cast hxy)]
-    simp only [Matrix.one_apply, Subtype.val_inj]
+  ContinuationCocycle.isUnit_of_eq_one_of_le
+    (fun x : {x : criticalPoints 𝓘(ℝ, E) f | b ≤ f x} ↦ manifoldMorseIndex 𝓘(ℝ, E) f x) _
+    fun x y hxy ↦ by
+      rw [barraudCorneaSuperlevelContinuationCocycle_ν,
+        hX.barraudCorneaContinuationCocycle_ν_eq_one_of_le hf hdense hθ hc hMS T
+          (by exact_mod_cast hxy)]
+      simp only [Matrix.one_apply, Subtype.val_inj]
 
 /-- **The continuation isomorphism of strict sublevel DG Morse complexes** induced by a homotopy
 `T` from the chain system `S` to `S'`, under the Morse–Smale condition: the continuation map of the

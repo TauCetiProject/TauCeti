@@ -29,15 +29,16 @@ complexes of every differential graded right module
 (`TauCeti.ContinuationCocycle.continuationIso`): the twisted complexes are isomorphic, not merely
 homotopy equivalent.
 
-The main source of invertible continuation cocycles is unitriangularity. If `mP` and `mQ` live on
-the same generators `(P, ind)` and `ν x y` is the Kronecker symbol whenever `ind x ≤ ind y`, then
-`ν - 1` is strictly block triangular for the ranking by `ind`, hence nilpotent, and `ν` is a unit
-(`TauCeti.ContinuationCocycle.isUnit_of_eq_one_of_le`). Over an algebra concentrated in
-cohomological degrees `≤ 0`, such as the chains on a based loop space, the entries with
-`ind x < ind y` vanish for degree reasons, so it suffices that `ν` is the Kronecker symbol on
-pairs of equal index (`TauCeti.ContinuationCocycle.isUnit_of_nonpos`). This is the case of the
-continuation cocycle `1 + q_* h` comparing two representing chain systems through a homotopy `h`
-whose chains vanish on pairs of equal index.
+The main source of invertible continuation cocycles is unitriangularity. Let `mP` and `mQ` live on
+the same generators, and let `b` be a ranking of the generators in a linear order, for instance
+their index, or their action in Floer theory. If `ν x y` is the Kronecker symbol whenever
+`b x ≤ b y`, then `ν - 1` is strictly block triangular for `b`, hence nilpotent, and `ν` is a unit
+(`TauCeti.ContinuationCocycle.isUnit_of_eq_one_of_le`). For the ranking by the index `ind`, over an
+algebra concentrated in cohomological degrees `≤ 0`, such as the chains on a based loop space, the
+entries with `ind x < ind y` vanish for degree reasons, so it suffices that `ν` is the Kronecker
+symbol on pairs of equal index (`TauCeti.ContinuationCocycle.isUnit_of_nonpos`). This is the case
+of the continuation cocycle `1 + q_* h` comparing two representing chain systems through a homotopy
+`h` whose chains vanish on pairs of equal index.
 
 Another source is a bijection of the generators. If `e : P ≃ Q` preserves the grading and carries
 the entries of `mP` to those of `mQ`, its permutation matrix is a continuation cocycle from `mP` to
@@ -253,17 +254,18 @@ theorem continuationIso_inv (ν : ContinuationCocycle mP mQ) (μ : Matrix Q P A)
 /-! ### Unitriangular continuation cocycles -/
 
 omit [GradedAlgebra 𝒜] in
-/-- **A unitriangular continuation cocycle is invertible.** If `ν` is a continuation cocycle
-between twisting cocycles on the same generators `(P, ind)` which is the Kronecker symbol on the
-pairs `ind x ≤ ind y`, then `ν - 1` is strictly block triangular for the ranking by `ind`, hence
-nilpotent, and `ν` is a unit. -/
-theorem isUnit_of_eq_one_of_le {m₁ m₂ : TwistingCocycle 𝒜 d P ind}
-    (ν : ContinuationCocycle m₁ m₂)
-    (hν : ∀ x y, ind x ≤ ind y → ν.ν x y = (1 : Matrix P P A) x y) :
+/-- **A unitriangular continuation cocycle is invertible.** Let `ν` be a continuation cocycle
+between twisting cocycles on the same generators, and `b` a ranking of the generators in a linear
+order, such as their index or their action. If `ν` is the Kronecker symbol on the pairs
+`b x ≤ b y`, then `ν - 1` is strictly block triangular for `b`, hence nilpotent, and `ν` is a
+unit. -/
+theorem isUnit_of_eq_one_of_le {α : Type*} [LinearOrder α] (b : P → α)
+    {m₁ m₂ : TwistingCocycle 𝒜 d P ind} (ν : ContinuationCocycle m₁ m₂)
+    (hν : ∀ x y, b x ≤ b y → ν.ν x y = (1 : Matrix P P A) x y) :
     IsUnit (Matrix.of ν.ν) := by
   have hN : IsNilpotent (Matrix.of ν.ν - 1) :=
-    Matrix.isNilpotent_of_apply_eq_zero_of_le (b := fun x ↦ -ind x) fun x y hxy ↦ by
-      rw [Matrix.sub_apply, Matrix.of_apply, hν x y (neg_le_neg_iff.1 hxy), sub_self]
+    Matrix.isNilpotent_of_apply_eq_zero_of_le (b := fun x ↦ OrderDual.toDual (b x)) fun x y hxy ↦ by
+      rw [Matrix.sub_apply, Matrix.of_apply, hν x y (OrderDual.toDual_le_toDual.1 hxy), sub_self]
   simpa using hN.isUnit_add_one
 
 omit [GradedAlgebra 𝒜] in
@@ -275,7 +277,7 @@ theorem isUnit_of_nonpos {m₁ m₂ : TwistingCocycle 𝒜 d P ind} (ν : Contin
     (h𝒜 : ∀ n, 0 < n → 𝒜 n = ⊥)
     (hν : ∀ x y, ind x = ind y → ν.ν x y = (1 : Matrix P P A) x y) :
     IsUnit (Matrix.of ν.ν) := by
-  refine ν.isUnit_of_eq_one_of_le fun x y hxy ↦ hxy.lt_or_eq.elim (fun hlt ↦ ?_) (hν x y)
+  refine isUnit_of_eq_one_of_le ind ν fun x y hxy ↦ hxy.lt_or_eq.elim (fun hlt ↦ ?_) (hν x y)
   rw [ν.ν_eq_zero_of_lt_of_nonpos h𝒜 hlt, Matrix.one_apply_ne fun hxy' ↦ (hxy' ▸ hlt).false]
 
 /-- **The continuation isomorphism of a continuation cocycle whose matrix is a unit**, for

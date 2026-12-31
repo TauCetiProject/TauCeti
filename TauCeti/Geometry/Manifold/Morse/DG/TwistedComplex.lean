@@ -229,8 +229,10 @@ chain systems graded by the Morse index: it is unitriangular for the order by in
 (`TauCeti.IsAdaptedPseudoGradient.barraudCorneaContinuationCocycle_ν_eq_one_of_le`). -/
 theorem isUnit_barraudCorneaContinuationCocycle (hMS : hX.IsMorseSmale) (T : S.Homotopy S') :
     IsUnit (Matrix.of (hX.barraudCorneaContinuationCocycle hf hdense hθ hc T).ν) :=
-  ContinuationCocycle.isUnit_of_eq_one_of_le _ fun _ _ hxy ↦
-    hX.barraudCorneaContinuationCocycle_ν_eq_one_of_le hf hdense hθ hc hMS T (by exact_mod_cast hxy)
+  ContinuationCocycle.isUnit_of_eq_one_of_le
+    (fun x : criticalPoints 𝓘(ℝ, E) f ↦ manifoldMorseIndex 𝓘(ℝ, E) f x) _ fun _ _ hxy ↦
+      hX.barraudCorneaContinuationCocycle_ν_eq_one_of_le hf hdense hθ hc hMS T
+        (by exact_mod_cast hxy)
 
 /-- **The continuation isomorphism of DG Morse complexes** induced by a homotopy `T` from the chain
 system `S` to `S'`, under the Morse–Smale condition: the continuation map of
