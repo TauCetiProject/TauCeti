@@ -113,9 +113,11 @@ theorem mapCoeffsPowerSeries_add (D E : Derivation R A A) :
   ext f n
   simp
 
-/-- The coefficientwise extension is linear in the derivation. -/
+/-- The coefficientwise extension is linear in the derivation, for the scalars of every commutative
+semiring `S` over which `A` is an algebra, for example `S = R` or `S = A`. -/
 @[simp]
-theorem mapCoeffsPowerSeries_smul (r : R) (D : Derivation R A A) :
+theorem mapCoeffsPowerSeries_smul {S : Type*} [CommSemiring S] [Algebra S A] (r : S)
+    (D : Derivation R A A) :
     (r • D).mapCoeffsPowerSeries = r • D.mapCoeffsPowerSeries := by
   ext f n
   simp

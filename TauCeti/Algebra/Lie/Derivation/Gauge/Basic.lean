@@ -428,8 +428,9 @@ theorem map_eq_expGauge {δ d : Derivation K B B} {δ' : Derivation K B' B'} {ι
   have h : ⁅-ExtendScalars.map ι LieHom.id x, ExtendScalars.map ι LieHom.id A⁆ -
       Lie.Derivation.ofDerivation 𝔤 δ' (-ExtendScalars.map ι LieHom.id x) =
         ExtendScalars.map ι LieHom.id (Lie.Derivation.ofDerivation 𝔤 d A) := by
-    rw [hx, map_add, LieHom.map_lie, ← Lie.Derivation.ofDerivation_map ι hι, map_neg, neg_lie,
-      lie_skew, sub_neg_eq_add, add_comm]
+    simp only [hx, map_add, map_neg, LieHom.map_lie, Lie.Derivation.ofDerivation_map ι hι, neg_lie,
+      lie_skew]
+    abel
   rw [expGauge_smul_of_sq_eq_zero hδ hε, h, ExtendScalars.map_eq_add_smul_map hφ]
 
 /-- **The gauge transformation by a multiple of a root vector.** Let `x` and `f` satisfy

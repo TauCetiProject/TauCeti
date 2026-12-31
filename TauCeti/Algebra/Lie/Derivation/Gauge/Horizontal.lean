@@ -5,26 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.Projective
-public import Mathlib.RingTheory.Finiteness.Defs
-public import Mathlib.RingTheory.PowerSeries.Derivative
 public import TauCeti.Algebra.Lie.BaseChange.Hom
 public import TauCeti.Algebra.Lie.Derivation.Gauge.Basic
 public import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.Algebra.Lie.BaseChange.Basic
-import TauCeti.Algebra.Lie.Basic
-import TauCeti.Algebra.Lie.Derivation.BaseChange
 import TauCeti.LinearAlgebra.Projection.BaseChange
+import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.LinearAlgebra.TensorProduct.Range
 import TauCeti.RingTheory.PowerSeries.DifferentialSystem.Module
-import TauCeti.RingTheory.PowerSeries.Exp.Basic
-import TauCeti.RingTheory.PowerSeries.Jet.Basic
 
 /-!
 # Horizontal reductions of a connection on the formal disc
 
 Let `𝔤` be a Lie algebra over a commutative `ℚ`-algebra `K`, let `𝔫` be a Lie subalgebra that is
-finite and projective as a module, and let `𝔭` be a complementary submodule. Let `R` be a
+finitely presented as a module, and let `𝔭` be a complementary submodule. Let `R` be a
 commutative `K`-algebra. We consider the connections `d/dX + a` with `a ∈ R⟦X⟧ ⊗ 𝔤`, and the gauge
 transformations by the exponentials of the elements of `R⟦X⟧ ⊗ 𝔫`, which are assumed to be
 `ad`-nilpotent.
@@ -181,15 +175,12 @@ private theorem IsSolution.exists_sub_eq_X_pow_smul [Algebra ℚ K] {R : Type*} 
     ∃ v, w' - w = (PowerSeries.X ^ n : R⟦X⟧) • v := by
   let π := Ideal.Quotient.mkₐ K (Ideal.span {(PowerSeries.X : R⟦X⟧) ^ n})
   -- The kernel of the reduction modulo `Xⁿ` consists of the multiples of `Xⁿ`.
-  have hex : Function.Exact (Algebra.lsmul K K R⟦X⟧ (PowerSeries.X ^ n : R⟦X⟧)) π.toLinearMap :=
-    fun f ↦ by
-      simp only [π, AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk,
-        Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton', Algebra.lsmul_coe, smul_eq_mul,
-        mul_comm, Set.mem_range]
   have hker (t : R⟦X⟧ ⊗[K] 𝔫) : ExtendScalars.map π LieHom.id t = 0 ↔
       ∃ v, (PowerSeries.X ^ n : R⟦X⟧) • v = t := by
-    simp only [ExtendScalars.map_lieHomId_eq_rTensor, AlgebraTensorModule.smul_eq_lsmul_rTensor]
-    exact rTensor_exact 𝔫 hex Ideal.Quotient.mk_surjective t
+    rw [ExtendScalars.map_lieHomId_eq_rTensor, ← Ideal.quotSMulTopBaseChangeEquiv_mk,
+      LinearEquiv.map_eq_zero_iff, Submodule.Quotient.mk_eq_zero,
+      Submodule.ideal_span_singleton_smul]
+    simp [Submodule.mem_smul_pointwise_iff_exists]
   have hmap : ExtendScalars.map π LieHom.id (z + (PowerSeries.X ^ n : R⟦X⟧) • u) =
       ExtendScalars.map π LieHom.id z := by
     rw [map_add, (hker _).2 ⟨u, rfl⟩, add_zero]
@@ -200,12 +191,13 @@ private theorem IsSolution.exists_sub_eq_X_pow_smul [Algebra ℚ K] {R : Type*} 
   exact ⟨v, hv.symm⟩
 
 /-- **Horizontal reductions of a connection on the formal disc.** Let `𝔫` be a Lie subalgebra of
-`𝔤`, finite and projective as a module, let `𝔭` be a complementary submodule, and suppose that the
+`𝔤`, finitely presented as a module, let `𝔭` be a complementary submodule, and suppose that the
 elements of `R⟦X⟧ ⊗ 𝔫` are `ad`-nilpotent. Then for every connection `d/dX + a` and every
 `x₀ ∈ R ⊗ 𝔫` there is exactly one `x ∈ R⟦X⟧ ⊗ 𝔫` with `x(0) = x₀` such that the gauge
 transformation by `exp x` carries `d/dX + a` into `d/dX + R⟦X⟧ ⊗ 𝔭`. -/
-theorem _root_.IsCompl.existsUnique_mem_baseChange_expGauge_mem [Algebra ℚ K] [Module.Finite K 𝔫]
-    [Module.Projective K 𝔫] (h : IsCompl 𝔫.toSubmodule 𝔭) {R : Type*} [CommRing R] [Algebra K R]
+theorem _root_.IsCompl.existsUnique_mem_baseChange_expGauge_mem [Algebra ℚ K]
+    [Module.FinitePresentation K 𝔫] (h : IsCompl 𝔫.toSubmodule 𝔭) {R : Type*} [CommRing R]
+    [Algebra K R]
     (hnil : ∀ x ∈ 𝔫.toSubmodule.baseChange R⟦X⟧, IsNilpotent (ad K (R⟦X⟧ ⊗[K] 𝔤) x))
     (a : R⟦X⟧ ⊗[K] 𝔤) {x₀ : R ⊗[K] 𝔤} (hx₀ : x₀ ∈ 𝔫.toSubmodule.baseChange R) :
     ∃! x, x ∈ 𝔫.toSubmodule.baseChange R⟦X⟧ ∧
@@ -226,7 +218,7 @@ theorem _root_.IsCompl.existsUnique_mem_baseChange_expGauge_mem [Algebra ℚ K] 
   have h₀ (z : R⟦X⟧ ⊗[K] 𝔫) : ExtendScalars.map ε LieHom.id (inclC 𝔫 _ z) = inclC 𝔫 _ z₀ ↔
       ε.toLinearMap.rTensor 𝔫 z = z₀ := by
     rw [map_inclC, (inclC_injective h).eq_iff, ExtendScalars.map_lieHomId_eq_rTensor]
-  obtain ⟨z, ⟨hz₀, hz⟩, huniq⟩ := PowerSeries.existsUnique_rTensor_derivative_eq (Φ := Φ) z₀
+  obtain ⟨z, ⟨hz₀, hz⟩, huniq⟩ := PowerSeries.existsUnique_rTensor_derivative_eq Φ z₀
     fun _ _ _ _ _ ↦ (hΦ _).exists_sub_eq_X_pow_smul (hΦ _) (hnil _) (hnil _)
   refine ⟨inclC 𝔫 _ z,
     ⟨mem_baseChange_iff_exists_inclC.2 ⟨z, rfl⟩, (h₀ z).2 hz₀, (hiff z).2 hz⟩, ?_⟩

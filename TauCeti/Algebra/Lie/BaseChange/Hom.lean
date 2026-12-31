@@ -127,8 +127,7 @@ theorem LieAlgebra.ExtendScalars.map_mem_baseChange {R A B L L' : Type*} [CommRi
 theorem LieAlgebra.ExtendScalars.map_id {R A L : Type*} [CommRing R] [CommRing A] [Algebra R A]
     [LieRing L] [LieAlgebra R L] (x : A ⊗[R] L) :
     LieAlgebra.ExtendScalars.map (AlgHom.id R A) LieHom.id x = x := by
-  rw [LieAlgebra.ExtendScalars.map_apply]
-  exact LinearMap.congr_fun TensorProduct.map_id x
+  simp [LieAlgebra.ExtendScalars.map_lieHomId_eq_rTensor]
 
 /-- The extensions of homomorphisms along maps of coefficient algebras compose. -/
 @[simp]

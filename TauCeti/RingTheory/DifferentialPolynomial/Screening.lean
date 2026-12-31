@@ -5,12 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Derivation.Basic
 public import TauCeti.RingTheory.DifferentialPolynomial.Taylor
-public import Mathlib.RingTheory.Derivation.Lie
-public import Mathlib.LinearAlgebra.Matrix.Defs
 import Mathlib.Algebra.TrivSqZeroExt.Basic
-import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.Ring.Invertible
 import TauCeti.RingTheory.Derivation.Adjoin

@@ -91,8 +91,8 @@ infinitesimal gauge transformation `D ξ + ⁅a, ξ⁆`, where `ξ = D'.expGauge
 theorem apply_expGauge_of_apply_eq_zero (hD : ⁅D, D'⁆ = 0) {A : L} (x : L) (hA : D' A = 0) :
     D' (D.expGauge x A) = D (D'.expGauge x 0) + ⁅D.expGauge x A, D'.expGauge x 0⁆ := by
   have h := D.apply_expGauge_sub_apply_expGauge_add_lie D' x A 0
-  rw [hD, map_zero, hA, lie_zero, sub_zero, add_zero,
-    LieDerivation.expGauge_of_apply_eq_lie (A := 0) 0 (by simp)] at h
+  have h0 : (0 : LieDerivation K L L).expGauge x 0 = 0 := expGauge_of_apply_eq_lie 0 (by simp)
+  simp only [hD, hA, h0, map_zero, lie_zero, sub_zero, add_zero] at h
   rw [sub_add_eq_add_sub, sub_eq_zero] at h
   exact h.symm
 

@@ -5,12 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.PowerSeries.Derivative
 public import TauCeti.Algebra.Lie.Oper.Miura.Basic
-public import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.Algebra.Lie.Derivation.Gauge.Horizontal
-import TauCeti.RingTheory.PowerSeries.Derivative
-import TauCeti.RingTheory.PowerSeries.MapAlgHom
+import TauCeti.RingTheory.PowerSeries.Map.AlgHom
 
 /-!
 # The regular Miura transformation
@@ -88,6 +85,7 @@ theorem bijOn_constantCoeff_expGauge (a : R⟦X⟧ ⊗[K] 𝔤) :
         (F.layer 1).baseChange R :=
     ExtendScalars.map_mem_baseChange _ (f := LieHom.id) (p := F.layer 1) (q := F.layer 1)
       (fun _ h ↦ h) hx
+  have := Module.finitePresentation_of_finite K (F.layerLieSubalgebra 1 zero_le_one)
   have key := IsCompl.existsUnique_mem_baseChange_expGauge_mem (R := R)
     (𝔫 := F.layerLieSubalgebra 1 zero_le_one) (𝔭 := (LieFiltration.ofEigenspaceAd K (-h)).layer 0)
     (by simpa using t.isCompl_ofEigenspaceAd_layer_layer_neg 0)

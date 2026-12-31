@@ -59,16 +59,10 @@ theorem isNilpotent_ad_right (x : I ⋊⁅ψ⁆ H)
 adjoint-nilpotent in the ideal. -/
 theorem isNilpotent_ad_inl_iff (ψ : H →ₗ⁅R⁆ LieDerivation R I I) (x : I) :
     IsNilpotent (LieAlgebra.ad R (I ⋊⁅ψ⁆ H) (inl ψ x)) ↔ IsNilpotent (LieAlgebra.ad R I x) := by
-  have hideal : (inl ψ).IsIdealMorphism :=
-    (LieHom.isIdealMorphism_iff _).2 fun ⟨y, h⟩ x ↦ ⟨⁅y, x⁆ + ψ h x, by simp⟩
-  -- The range of `inl` is an ideal, and the criterion for ideals applies to it. The range and the
-  -- ideal are equal subalgebras, but not by definition, so we state this for a variable `S`.
-  have hrange (S : LieSubalgebra R (I ⋊⁅ψ⁆ H)) (hS : (inl ψ).idealRange.toLieSubalgebra = S)
-      (y : S) : IsNilpotent (LieAlgebra.ad R (I ⋊⁅ψ⁆ H) y) ↔ IsNilpotent (LieAlgebra.ad R S y) := by
-    subst hS
-    exact (LieIdeal.isNilpotent_ad_iff (inl ψ).idealRange).symm
-  rw [← LieEquiv.ofInjective_apply _ (inl_injective ψ) x, hrange _ hideal.eq,
-    LieEquiv.isNilpotent_ad_apply_iff]
+  let E := IsExtension.extension (inferInstance : IsExtension (inl ψ) (projr ψ))
+  -- The isomorphism `E.toKer` of `I` with the kernel of the projection is `inl ψ` by definition.
+  exact (LieIdeal.isNilpotent_ad_iff E.proj.ker (x := E.toKer x)).symm.trans
+    (E.toKer.isNilpotent_ad_apply_iff x)
 
 /-- If a complementary element has nilpotent adjoint action on a semidirect sum, its defining
 derivation on the ideal is nilpotent. No finiteness assumption is required. -/

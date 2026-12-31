@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Normed.Algebra.Ultra
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.Polynomial.Degree.IsMonicOfDegree
 public import TauCeti.RingTheory.PowerSeries.Entire.GoodZero
-public import TauCeti.RingTheory.PowerSeries.Map
+public import TauCeti.RingTheory.PowerSeries.Map.Basic
 public import TauCeti.RingTheory.PowerSeries.MulDistinguished
 public import TauCeti.RingTheory.PowerSeries.Restricted.Taylor
 public import TauCeti.RingTheory.PowerSeries.RootBound

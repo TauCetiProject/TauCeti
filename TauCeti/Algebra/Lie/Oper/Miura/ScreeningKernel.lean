@@ -13,9 +13,8 @@ import TauCeti.Algebra.Lie.BaseChange.Hom
 import TauCeti.Algebra.Lie.Oper.Miura.Regular
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.RingTheory.Derivation.TrivSqZeroExt
-import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.DifferentialEquation
-import TauCeti.RingTheory.PowerSeries.MapAlgHom
+import TauCeti.RingTheory.PowerSeries.Map.AlgHom
 
 /-!
 # The image of the Miura pullback is the intersection of the screening kernels
@@ -59,7 +58,7 @@ in every split semisimple type.
   transformations.
 * `IsSl2Triple.range_miuraPullback`: the image of the Miura pullback is the intersection of the
   kernels of the screening derivations. In particular the screening derivations kill the Miura
-  pullbacks (`IsSl2Triple.miuraPullback_mem_kerSubalgebra_screening`).
+  pullbacks (`IsSl2Triple.screening_miuraPullback`).
 
 ## References
 
@@ -191,7 +190,7 @@ variable {K 𝔤 ν : Type*} [Field K] [CharZero K] [LieRing 𝔤] [LieAlgebra K
   (t : IsSl2Triple ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤) e f)
   (a : Module.Basis b.support K
     ((ad K 𝔤 ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤)).eigenspace 0))
-  (ha : ∀ j, (a j : 𝔤) = ((-b.fundamentalCoweightBasis j : H) : 𝔤))
+  (ha : ∀ j, (a j : 𝔤) = -(b.fundamentalCoweightBasis j : 𝔤))
 
 /-- A differential polynomial that is killed by the infinitesimal gauge transformations along
 nonzero simple root vectors is killed by all of them, since these root vectors generate `𝔫`. -/
@@ -247,13 +246,13 @@ theorem gaugeDerivation_eq_screening (i : b.support)
   refine (t.gaugeDerivation_eq_iff _ a).2 ⟨s ⊗ₜ (z : 𝔤),
     Submodule.tmul_mem_baseChange_of_mem _ hz2, by simp [hs0], ?_⟩
   have hroot (j : b.support) : ⁅(a j : 𝔤), (z : 𝔤)⁆ = if i = j then -(z : 𝔤) else 0 := by
-    have h₁ : ⁅((-b.fundamentalCoweightBasis j : H) : 𝔤), (z : 𝔤)⁆ =
-        (rootSystem H).root i (-b.fundamentalCoweightBasis j) • (z : 𝔤) := by
-      simpa using lie_eq_smul_of_mem_rootSpace hz (-b.fundamentalCoweightBasis j)
+    have h₁ : ⁅(b.fundamentalCoweightBasis j : 𝔤), (z : 𝔤)⁆ =
+        (rootSystem H).root i (b.fundamentalCoweightBasis j) • (z : 𝔤) := by
+      simpa using lie_eq_smul_of_mem_rootSpace hz (b.fundamentalCoweightBasis j)
     have h₂ : (rootSystem H).root i (b.fundamentalCoweightBasis j) = if i = j then 1 else 0 := by
       simpa only [RootPairing.root', rootSystem_toLinearMap_apply] using
         b.root'_fundamentalCoweightBasis i j
-    rw [ha, h₁, map_neg, h₂]
+    rw [ha, neg_lie, h₁, h₂]
     split_ifs <;> simp
   have hcoroot : ⁅f, (z : 𝔤)⁆ = ∑ j, (b.cartanMatrix j i : K) • (a j : 𝔤) := by
     rw [← lie_skew, hzf, b.coroot_eq_sum_cartanMatrix_smul_fundamentalCoweightBasis i]
@@ -285,14 +284,14 @@ subalgebra are those with respect to the negatives of the fundamental coweights.
 `IsSl2Triple.miuraPullback_coe_injective` this identifies the algebra of differential polynomials in
 the coordinates of the normal form with this intersection (Frenkel, Proposition 8.2.3). -/
 theorem range_miuraPullback :
-    (t.miuraPullback p fun j ↦ ((-b.fundamentalCoweightBasis j : H) : 𝔤)).range =
+    (t.miuraPullback p fun j ↦ -(b.fundamentalCoweightBasis j : 𝔤)).range =
       ⨅ i, (screening (b.cartanMatrix.map ((↑) : ℤ → K)) i).kerSubalgebra := by
   let a : Module.Basis b.support K
       ((ad K 𝔤 ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤)).eigenspace 0) :=
     (b.fundamentalCoweightBasis.map (LinearEquiv.neg K)).map
       (LinearEquiv.ofEq H.toSubmodule _ b.eigenspace_ad_twoWeylVector_flip_zero.symm)
-  have ha (j : b.support) : (a j : 𝔤) = ((-b.fundamentalCoweightBasis j : H) : 𝔤) := by
-    simp only [a, Module.Basis.map_apply, LinearEquiv.neg_apply]
+  have ha (j : b.support) : (a j : 𝔤) = -(b.fundamentalCoweightBasis j : 𝔤) := by
+    simp only [a, Module.Basis.map_apply, LinearEquiv.neg_apply, ← NegMemClass.coe_neg]
     exact LinearEquiv.coe_ofEq_apply _ _
   -- The screening derivations are the infinitesimal gauge transformations along root vectors `x i`.
   choose x hx hxf using t.exists_mem_rootSpace_lie_eq_coroot
@@ -315,10 +314,11 @@ theorem range_miuraPullback :
 /-- The screening derivation of the Cartan matrix attached to a simple root kills the Miura pullback
 of every differential polynomial, for a principal triple and the coordinates `y j = -α_j(u)` of the
 generic element `u` of the Cartan subalgebra. -/
-theorem miuraPullback_mem_kerSubalgebra_screening (i : b.support) (P : DifferentialPolynomial K ν) :
-    t.miuraPullback p (fun j ↦ ((-b.fundamentalCoweightBasis j : H) : 𝔤)) P ∈
-      (screening (b.cartanMatrix.map ((↑) : ℤ → K)) i).kerSubalgebra :=
-  Algebra.mem_iInf.1 ((t.range_miuraPullback p).le ⟨P, rfl⟩) i
+@[simp]
+theorem screening_miuraPullback (i : b.support) (P : DifferentialPolynomial K ν) :
+    screening (b.cartanMatrix.map ((↑) : ℤ → K)) i
+      (t.miuraPullback p (fun j ↦ -(b.fundamentalCoweightBasis j : 𝔤)) P) = 0 :=
+  Derivation.mem_kerSubalgebra.1 <| Algebra.mem_iInf.1 ((t.range_miuraPullback p).le ⟨P, rfl⟩) i
 
 end Principal
 

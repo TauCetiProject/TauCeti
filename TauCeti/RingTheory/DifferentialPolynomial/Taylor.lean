@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.Derivation.FormalFlow
 public import TauCeti.RingTheory.DifferentialPolynomial.Basic
-public import TauCeti.RingTheory.PowerSeries.Basic
 public import TauCeti.RingTheory.PowerSeries.Derivation.MapCoeffs
 import TauCeti.RingTheory.PowerSeries.Derivative
 
@@ -68,13 +67,8 @@ theorem map_formalTaylor (y : ι → R⟦X⟧) (P : DifferentialPolynomial k ι)
       (lift (PowerSeries.derivative.restrictScalars k) y)) ((deriv k ι).formalTaylor P) =
         lift (PowerSeries.derivative.restrictScalars k) y P := by
   let := Algebra.compHom R (algebraMap ℚ k)
-  have hcomp : (((PowerSeries.constantCoeffAlgHom k).comp
-      (lift (PowerSeries.derivative.restrictScalars k) y) : DifferentialPolynomial k ι →ₐ[k] R) :
-        DifferentialPolynomial k ι →+* R) = PowerSeries.constantCoeff.comp
-          (lift (PowerSeries.derivative.restrictScalars k) y :
-            DifferentialPolynomial k ι →+* R⟦X⟧) :=
-    RingHom.ext fun Q ↦ by simp
-  rw [PowerSeries.mapAlgHom_apply, hcomp, PowerSeries.map_comp, RingHom.comp_apply,
+  rw [PowerSeries.mapAlgHom_apply, AlgHom.comp_toRingHom, PowerSeries.constantCoeffAlgHom_toRingHom,
+    PowerSeries.map_comp, RingHom.comp_apply,
     Derivation.map_formalTaylor _ (PowerSeries.derivative : Derivation R R⟦X⟧ R⟦X⟧)]
   · exact PowerSeries.map_constantCoeff_formalTaylor_derivative _
   · intro P

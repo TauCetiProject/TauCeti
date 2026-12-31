@@ -5,16 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Derivation.BaseChange
 public import TauCeti.Algebra.Lie.Oper.Miura.Basic
 public import TauCeti.RingTheory.DifferentialPolynomial.Taylor
 import TauCeti.Algebra.Lie.BaseChange.Hom
 import TauCeti.Algebra.Lie.Derivation.Gauge.Curvature
 import TauCeti.Algebra.Lie.Oper.Miura.Regular
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Basis
-import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.DifferentialSystem.Module
-import TauCeti.RingTheory.PowerSeries.MapAlgHom
+import TauCeti.RingTheory.PowerSeries.Map.AlgHom
 
 /-!
 # The infinitesimal gauge action on differential polynomials
@@ -134,6 +132,7 @@ theorem existsUnique_mem_layer_two_derivative_add_lie_mem (h1 : (ad K 𝔤 h).ei
       bot_sup_eq, one_add_one_eq_two]
   have hcompl := t.isCompl_ofEigenspaceAd_layer_layer_neg (K := K) 0
   rw [h12] at hcompl
+  have := Module.finitePresentation_of_finite K ((LieFiltration.ofEigenspaceAd K h).layer 2)
   have key := hcompl.existsUnique_mem_baseChange_derivative_add_mem
     (ad R⟦X⟧ (R⟦X⟧ ⊗[K] 𝔤) (1 ⊗ₜ f + u)) hx₀
   refine (existsUnique_congr fun x ↦ ?_).1 key
@@ -213,8 +212,10 @@ private theorem IsGauge.lie {z w : 𝔤}
     add_mem (sub_mem (Lie.Derivation.ofDerivation_mem_baseChange _ hy)
       (Lie.Derivation.ofDerivation_mem_baseChange _ hx))
       (LieFiltration.lie_mem_baseChange_layer _ (by norm_num) hx hy), ?_, ?_⟩
-  · rw [map_add, map_sub, ← Lie.Derivation.ofDerivation_map (d' := D) _ fun F ↦ by simp,
-      ← Lie.Derivation.ofDerivation_map (d' := E) _ fun F ↦ by simp, LieHom.map_lie, hx0, hy0]
+  · have h (F : Derivation K (DifferentialPolynomial K μ) (DifferentialPolynomial K μ)) :=
+      Lie.Derivation.ofDerivation_map (d := F.mapCoeffsPowerSeries) (d' := F)
+        (PowerSeries.constantCoeffAlgHom K) (fun G ↦ by simp) (LieHom.id : 𝔤 →ₗ⁅K⁆ 𝔤)
+    simp only [map_add, map_sub, ← h, LieHom.map_lie, hx0, hy0]
     simp [Lie.Derivation.ofDerivation_apply]
   · rw [Derivation.mapCoeffsPowerSeries_lie, LieHom.map_lie]
     exact LieDerivation.lie_apply_eq_apply_add_lie (hcomm D) (hcomm E) hxD hyE
@@ -236,17 +237,18 @@ noncomputable def gaugeDerivation :
     obtain ⟨y, hy, hy0, hyE⟩ := (t.existsUnique_isGauge h1 a w).choose_spec.1
     refine ⟨x + y, add_mem hx hy, by
       rw [map_add, hx0, hy0, AddMemClass.coe_add, TensorProduct.tmul_add], ?_⟩
-    rw [Derivation.mapCoeffsPowerSeries_add, map_add, LieDerivation.add_apply, hxD, hyE, map_add,
-      add_add_add_comm]
-    exact congrArg _ (lie_add (genericMiuraConnection (K := K) f fun j ↦ (a j : 𝔤)) x y).symm
+    have hlie := lie_add (genericMiuraConnection (K := K) f fun j ↦ (a j : 𝔤)) x y
+    simp only [Derivation.mapCoeffsPowerSeries_add, map_add, LieDerivation.add_apply, hxD, hyE,
+      hlie]
+    abel
   map_smul' c z := by
     refine ((t.existsUnique_isGauge h1 a (c • z)).choose_spec.2 _ ?_).symm
     obtain ⟨x, hx, hx0, hxD⟩ := (t.existsUnique_isGauge h1 a z).choose_spec.1
     refine ⟨c • x, Submodule.smul_of_tower_mem _ c hx, by
       rw [map_smul, hx0, SetLike.val_smul, TensorProduct.tmul_smul], ?_⟩
-    rw [RingHom.id_apply, Derivation.mapCoeffsPowerSeries_smul, map_smul, LieDerivation.smul_apply,
-      hxD, map_smul, smul_add]
-    exact congrArg _ (lie_smul c (genericMiuraConnection (K := K) f fun j ↦ (a j : 𝔤)) x).symm
+    have hlie := lie_smul c (genericMiuraConnection (K := K) f fun j ↦ (a j : 𝔤)) x
+    simp only [RingHom.id_apply, Derivation.mapCoeffsPowerSeries_smul, map_smul,
+      LieDerivation.smul_apply, hxD, hlie, smul_add]
   map_lie' {z w} := by
     refine ((t.existsUnique_isGauge h1 a ⁅z, w⁆).choose_spec.2 _ ?_).symm
     rw [LieSubalgebra.coe_bracket]
@@ -305,9 +307,9 @@ private theorem exists_derivative_add_lie_eq
       ← ExtendScalars.map_map, hx0]
     simp
   · rw [← map_genericMiuraConnection f _ y, ← LieHom.map_lie, Lie.Derivation.ofDerivation_map _
-      (PowerSeries.derivative_restrictScalars_mapAlgHom φ), ← map_add, ← hxD,
-      genericMiuraConnection_def, Lie.Derivation.ofDerivation_sliceConnection, map_sum]
-    simp only [ExtendScalars.map_apply_tmul, LieHom.id_apply, φ]
+      (PowerSeries.derivative_restrictScalars_mapAlgHom φ), ← map_add, ← hxD]
+    simp only [genericMiuraConnection_def, Lie.Derivation.ofDerivation_sliceConnection, map_sum,
+      ExtendScalars.map_apply_tmul, LieHom.id_apply, φ]
 
 /-- **The chain rule for the infinitesimal gauge action.** Let `∂` be a derivation of `R` and let
 `y` be a family of power series over `R` such that `∂` changes the connection
