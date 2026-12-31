@@ -12,32 +12,35 @@ public import Mathlib.Order.Interval.Set.UnorderedInterval
 /-!
 # Minimizers on finite sets
 
-A function on a nonempty finite linearly ordered set has a last minimizer: its value is minimal
-on the set and strictly smaller than its value at every later point of the set
+A function from a nonempty finite linearly ordered set to a linear order has a last minimizer: its
+value is minimal on the set and strictly smaller than its value at every later point of the set
 (`Finset.exists_last_min_image`). This is the choice of the last vertex of minimal height in the
 two-cut construction of Littelmann root operators, used in
 `TauCeti.exists_strictly_rising_of_isAChain`.
 
 More generally, any number `n ≤ #s` of points of a finite set `s` can be taken among the smallest
-values of a function: some `t ⊆ s` with `n` elements has no value above a value outside it
+values of a function into a linear order: some `t ⊆ s` with `n` elements has no value above a value
+at a point of `s` outside `t`
 (`Finset.exists_subset_card_eq_forall_le`).
 
 A point `t` outside a finite set `Z` lies strictly between its neighbours in `Z`, taken in
 `WithBot` and `WithTop` so that a missing neighbour is `⊥` or `⊤`; no point of `Z` lies between
 `t` and any point of that gap (`Finset.exists_lt_lt_forall_notMem_uIcc`).
 
-On a nonempty finite set `s`, a supremum over the elements of `s` lying below its maximum is the
-supremum over `s` (`Finset.iSup_le_max'_eq`). This identifies a running supremum up to the last
-time of `s`, over the times of `s`, with the maximum over `s`, as in Doob's inequality over a finite
-set of times (`TauCeti.eLpNorm_iSup_mem_condLExp_le`).
+For a function from a linear order to a complete lattice and a nonempty finite set `s`, the supremum
+over the elements of `s` lying at or below the maximum of `s` is the supremum over `s`
+(`Finset.iSup_le_max'_eq`). This identifies a running supremum up to the last time of `s`, over the
+times of `s`, with the supremum over `s`, as in Doob's inequality over a finite set of times
+(`TauCeti.eLpNorm_iSup_mem_condLExp_le`).
 
-If every value of `f` on a finite set `s` is at most every value of `g` on a finite set `t`, then
-some element lies between `f '' s` and `g '' t` (`TauCeti.exists_between_image_of_forall_le`),
-which is used to separate the two sides of a bipartition in signed-sum gap estimates.
+If `f` and `g` take values in a nonempty linear order and every value of `f` on a finite set `s` is
+at most every value of `g` on a finite set `t`, then some element lies between `f '' s` and `g '' t`
+(`TauCeti.exists_between_image_of_forall_le`), which is used to separate the two sides of a
+bipartition in signed-sum gap estimates.
 
-On a nonempty finite set, some element minimises `f` and, among the minimisers of `f`,
-minimises `g` (`Finset.exists_lexMin`); this is used to choose vertex atoms in the Watkins–Mader
-bound for vertex-transitive graphs.
+On a nonempty finite set, for `f` and `g` with values in linear orders, some element minimises `f`
+and, among the minimisers of `f`, minimises `g` (`Finset.exists_lexMin`); this is used to choose
+vertex atoms in the Watkins–Mader bound for vertex-transitive graphs.
 
 Rounding up to a finite set `D` containing `T`, that is sending `s` to the least point of `D` above
 `min s T`, is a monotone map (`TauCeti.exists_monotone_isLeast`).
