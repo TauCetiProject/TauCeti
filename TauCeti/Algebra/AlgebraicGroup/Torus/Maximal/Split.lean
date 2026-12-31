@@ -97,4 +97,19 @@ theorem SplitMaximalTorus.exists_nonempty_of_isAlgClosed :
   let ⟨T, _⟩ := hI.exists_splitMaximalTorus
   ⟨_, ⟨T⟩⟩
 
+omit [IsAlgClosed k] in
+/-- There is a single rank at which a split maximal torus can be chosen after base
+change to every algebra admitting a map from an algebraic closure of the ground field. -/
+theorem SplitMaximalTorus.exists_rank_baseChange :
+    ∃ r : ℕ, ∀ (L : Type u) [CommRing L] [Algebra k L],
+      (AlgebraicClosure k →ₐ[k] L) →
+      Nonempty (SplitMaximalTorus L (CommHopfAlgCat.baseChange (K := L) H) r) := by
+  obtain ⟨r, ⟨T⟩⟩ := SplitMaximalTorus.exists_nonempty_of_isAlgClosed
+    (H := CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H)
+  refine ⟨r, ?_⟩
+  intro L _ _ f
+  let := f.toRingHom.toAlgebra
+  exact ⟨(T.baseChange L).comapOfIso
+    (CommHopfAlgCat.baseChangeTowerIso (E := AlgebraicClosure k) k L H).symm⟩
+
 end TauCeti
