@@ -240,15 +240,12 @@ private lemma atkinLehnerHom_mem_Gamma0Image [NeZero N] (g : GL (Fin 2) ℚ)
 lower-left entry `N · A 0 1` is visibly divisible by `N`. -/
 private lemma atkinLehnerHom_mem_Delta0 [NeZero N] (g : GL (Fin 2) ℚ) (hg : g ∈ Delta0 N) :
     (atkinLehnerHom N g).unop ∈ Delta0 N := by
-  obtain ⟨A, hA, hdet, hAN, hAunit⟩ := (mem_Delta0_iff N).mp hg
-  obtain ⟨c, hc⟩ := hAN
-  set B : Matrix (Fin 2) (Fin 2) ℤ := atkinLehnerEntries N A c with hB
-  have hval := atkinLehnerHom_unop_val N g A hA c hc
-  have hB_det : B.det = A.det := by rw [hB, atkinLehnerEntries_det N A c hc]
-  refine (mem_Delta0_iff N).mpr ⟨B, hval, ?_, ⟨A 0 1, by simp [hB, atkinLehnerEntries]⟩, ?_⟩
-  · rw [hval, ← Int.cast_det, hB_det, Int.cast_det, ← hA]
-    exact hdet
-  · simpa [hB, atkinLehnerEntries] using hAunit
+  obtain ⟨A, hA, hdet, ⟨c, hc⟩, hAunit⟩ := (mem_Delta0_iff N).mp hg
+  rw [hA, ← Int.cast_det, Int.cast_pos] at hdet
+  refine (mem_Delta0_iff_of_coe_eq N (atkinLehnerHom_unop_val N g A hA c hc)).mpr
+    ⟨?_, ⟨A 0 1, by simp [atkinLehnerEntries]⟩, ?_⟩
+  · rwa [atkinLehnerEntries_det N A c hc]
+  · simpa [atkinLehnerEntries] using hAunit
 
 /-- **The Atkin-Lehner anti-involution** `g ↦ w · gᵀ · w⁻¹` of the `Γ₀(N)` Hecke pair, where
 `w = diag(1, N)`.
@@ -402,16 +399,9 @@ theorem atkinLehnerAntiInvolution_bar_mem_doubleCoset_of_primitive [NeZero N]
       (p : ℤ) ∣ A 1 1)) :
     (atkinLehnerAntiInvolution N).bar x hx ∈
       DoubleCoset.doubleCoset x ((Gamma0 N).map (mapGL ℚ)) ((Gamma0 N).map (mapGL ℚ)) := by
-  -- an element of `Δ₀(N)` has a unique integral witness, so the divisibility and upper-left
-  -- unit conditions carried by membership are conditions on `A` itself
-  obtain ⟨A₀, hA₀, hxdet, hAN, hAunit⟩ := (mem_Delta0_iff N).mp hx
-  obtain rfl : A = A₀ := Matrix.map_injective Int.cast_injective (hA.symm.trans hA₀)
+  obtain ⟨hA_det_pos, hAN, hAunit⟩ := (mem_Delta0_iff_of_coe_eq N hA).mp hx
   have hAco : Int.gcd (A 0 0) N = 1 := Int.isUnit_intCast_iff_gcd_eq_one.mp hAunit
-  have hA_det_pos : 0 < A.det := by rw [← Int.cast_pos (R := ℚ), Int.cast_det, ← hA]; exact hxdet
-  obtain ⟨m, hm⟩ : ∃ m : ℕ, A.det = (m : ℤ) :=
-    ⟨A.det.natAbs, (Int.natAbs_of_nonneg hA_det_pos.le).symm⟩
-  have hdet_m : (x : Matrix (Fin 2) (Fin 2) ℚ).det = (m : ℚ) := by
-    rw [hA, ← Int.cast_det A, hm]; norm_cast
+  obtain ⟨m, -, hdet_m⟩ := exists_natCast_eq_det_of_coe_eq hA hA_det_pos.le
   obtain ⟨c, hc⟩ := hAN
   rw [DoubleCoset.doubleCoset_eq_of_mem
     (mem_doubleCoset_natDiagGL_of_primitive N m x A hA ⟨c, hc⟩ hAco hdet_m hprim)]

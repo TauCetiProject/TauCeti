@@ -10,6 +10,8 @@ public import TauCeti.Analysis.SpecialFunctions.Bessel.I
 public import TauCeti.Probability.Distributions.NoncentralChi.Basic
 import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import TauCeti.Analysis.CompletelyMonotone.Laplace.Continuity
+import TauCeti.Analysis.SpecialFunctions.Bessel.ComplexI
+import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.NoncentralChi.PDF
 import TauCeti.Probability.Distributions.NoncentralChiSquared.Projection
 import TauCeti.Probability.Moments.LaplaceDeterminacy.Basic
@@ -39,10 +41,15 @@ finite measure on `[0, ∞)`, because it is the Laplace transform of the law of 
 * `TauCeti.Probability.map_coe_besselTransitionKernel_eq_withDensity`: for `k`, `t` and `r`
   positive, the density of `besselTransitionKernel k t r` in terms of the modified Bessel function
   of order `k / 2 - 1`.
+* `TauCeti.Probability.map_coe_besselTransitionKernel_three_eq_withDensity`: in dimension three,
+  for `t` and `r` positive, the density at `y > 0` is `(y / r) * (p_t(r, y) - p_t(r, -y))`, where
+  `p_t(r, ·)` is the Gaussian density of mean `r` and variance `t`.
 * `TauCeti.Probability.besselTransitionKernel_singleton_zero`: in positive dimension the origin has
   probability zero, except at time zero for the starting point zero.
 * `TauCeti.Probability.integral_exp_neg_mul_sq_besselTransitionKernel`: the integral of
   `exp (-(l * y ^ 2))`.
+* `TauCeti.Probability.integral_exp_neg_mul_sum_add_sq_pi_gaussianReal`: the same integral in
+  coordinates, for the squared norm of a Gaussian vector with independent coordinates.
 * `TauCeti.Probability.besselTransitionKernel_comp`: the Chapman–Kolmogorov identity.
 * `TauCeti.Probability.map_mul_besselTransitionKernel`: Brownian scaling.
 * `TauCeti.Probability.continuous_besselTransitionKernel`: the laws depend weakly continuously on
@@ -162,6 +169,33 @@ theorem integral_exp_neg_mul_sq_besselTransitionKernel {l : ℝ} (hl : 0 < 1 + 2
       congr 1
       field_simp
 
+/-- The Laplace transform of `‖c + ξ‖²` for a centred Gaussian vector `ξ` with `d` independent
+coordinates of variance `t`: if `1 + 2 * l * t > 0`, the integral of `exp (-(l * ∑ᵢ (cᵢ + ξᵢ) ^ 2))`
+is `(1 + 2 * l * t) ^ (-d / 2) * exp (-(l / (1 + 2 * l * t) * ∑ᵢ cᵢ ^ 2))`.
+This is `integral_exp_neg_mul_sq_besselTransitionKernel` written in coordinates. -/
+theorem integral_exp_neg_mul_sum_add_sq_pi_gaussianReal {ι : Type*} [Fintype ι] (c : ι → ℝ)
+    {l : ℝ} (hl : 0 < 1 + 2 * l * t) :
+    ∫ z, exp (-(l * ∑ i, (c i + z i) ^ 2)) ∂Measure.pi (fun _ : ι ↦ gaussianReal 0 t) =
+      (1 + 2 * l * t) ^ (-((Fintype.card ι : ℝ) / 2)) *
+        exp (-(l / (1 + 2 * l * t) * ∑ i, c i ^ 2)) := by
+  -- The norm of `c + ξ` in Euclidean coordinates follows the Bessel transition kernel.
+  have hlaw : ((Measure.pi fun _ : ι ↦ gaussianReal 0 t).map (WithLp.toLp 2)).map
+      (fun z ↦ ‖WithLp.toLp 2 c + z‖₊) =
+      besselTransitionKernel (Fintype.card ι) t ‖WithLp.toLp 2 c‖₊ := by
+    rw [map_toLp_pi_gaussianReal_zero, map_nnNorm_add_map_sqrt_smul_stdGaussian,
+      finrank_euclideanSpace]
+  have hsq (v : ι → ℝ) : ((‖WithLp.toLp 2 v‖₊ : ℝ≥0) : ℝ) ^ 2 = ∑ i, v i ^ 2 := by
+    simp [EuclideanSpace.norm_sq_eq]
+  calc _ = ∫ r : ℝ≥0, exp (-(l * (r : ℝ) ^ 2))
+          ∂((Measure.pi fun _ : ι ↦ gaussianReal 0 t).map (WithLp.toLp 2)).map
+            (fun z ↦ ‖WithLp.toLp 2 c + z‖₊) := by
+        rw [integral_map (by fun_prop) (by fun_prop), integral_map (by fun_prop) (by fun_prop)]
+        simp only [← WithLp.toLp_add, hsq, Pi.add_apply]
+    _ = _ := by
+        rw [hlaw, integral_exp_neg_mul_sq_besselTransitionKernel _ _ _ hl, hsq]
+        push_cast
+        ring_nf
+
 variable {k t r} in
 /-- **The density of the Bessel transition kernel.** For `k`, `t` and `r` positive, the law of the
 Bessel process of dimension `k` started at `r` has at time `t` the density
@@ -195,6 +229,45 @@ theorem map_coe_besselTransitionKernel_eq_withDensity (hk : k ≠ 0) (ht : t ≠
   rw [h1, h2, h3]
   congr 1
   ring
+
+variable {t r} in
+/-- **The density of the Bessel transition kernel of dimension three.** For `t` and `r` positive,
+the law of the three-dimensional Bessel process started at `r` has at time `t` the density
+`(y / r) * (p_t(r, y) - p_t(r, -y))` on `(0, ∞)`, where `p_t(r, ·)` is the Gaussian density of mean
+`r` and variance `t`. The difference is the transition density of Brownian motion killed at `0`. -/
+theorem map_coe_besselTransitionKernel_three_eq_withDensity (ht : t ≠ 0) (hr : r ≠ 0) :
+    (besselTransitionKernel 3 t r).map (↑) = (volume.restrict (Ioi (0 : ℝ))).withDensity fun y ↦
+      ENNReal.ofReal (y / r * (gaussianPDFReal r t y - gaussianPDFReal r t (-y))) := by
+  rw [map_coe_besselTransitionKernel_eq_withDensity three_ne_zero ht hr]
+  refine withDensity_congr_ae ((ae_restrict_mem measurableSet_Ioi).mono fun y hy ↦ ?_)
+  have hy' : 0 < y := hy
+  have hexp (z : ℝ) : exp (-(z - r) ^ 2 / (2 * t)) =
+      exp (-(r ^ 2 + z ^ 2) / (2 * t)) * exp (r * z / t) := by
+    rw [← exp_add]
+    congr 1
+    field_simp
+    ring
+  have hsqrt : √(y / r) * √(2 / (π * (r * y / t))) = 2 * t / r * (√(2 * π * t))⁻¹ := by
+    rw [← sqrt_inv, ← sqrt_mul (by positivity),
+      ← sqrt_sq (show 0 ≤ 2 * t / (r : ℝ) by positivity), ← sqrt_mul (by positivity)]
+    congr 1
+    field_simp
+  have hdiff : gaussianPDFReal r t y - gaussianPDFReal r t (-y) = (√(2 * π * t))⁻¹ *
+      exp (-(r ^ 2 + y ^ 2) / (2 * t)) * (2 * sinh (r * y / t)) := by
+    simp only [gaussianPDFReal, hexp]
+    simp only [neg_sq, mul_neg, neg_div, sinh_eq]
+    ring
+  have hI : (y / r) ^ ((3 : ℝ≥0) / 2 - 1 : ℝ) * besselI ((3 : ℝ≥0) / 2 - 1) (r * y / t) =
+      2 * t / r * (√(2 * π * t))⁻¹ * sinh (r * y / t) := by
+    rw [show ((3 : ℝ≥0) / 2 - 1 : ℝ) = 1 / 2 by norm_num, besselI_one_half, ← sqrt_eq_rpow,
+      ← mul_assoc, hsqrt]
+  refine congrArg ENNReal.ofReal ?_
+  calc
+    _ = y / t * exp (-(r ^ 2 + y ^ 2) / (2 * t)) * ((y / r) ^ ((3 : ℝ≥0) / 2 - 1 : ℝ) *
+        besselI ((3 : ℝ≥0) / 2 - 1) (r * y / t)) := by ring
+    _ = _ := by
+      rw [hI, hdiff]
+      field_simp
 
 variable {k t r} in
 /-- In positive dimension the origin has probability zero for the Bessel transition kernels, except

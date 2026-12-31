@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.Limit.Basic
+import TauCeti.AlgebraicTopology.Quasicategory.Limit.Edge
 import TauCeti.AlgebraicTopology.Quasicategory.Limit.ShapePushout
-import TauCeti.AlgebraicTopology.Quasicategory.VertexContraction
 import TauCeti.AlgebraicTopology.SimplicialSet.CellAttachment
 
 /-!
@@ -27,7 +27,7 @@ pullback over a terminal vertex computes a binary product.
 
 public section
 
-open CategoryTheory Limits MorphismProperty Opposite Simplicial
+open CategoryTheory Limits Opposite Simplicial
 
 universe u
 
@@ -36,35 +36,6 @@ namespace SSet
 variable {C K : SSet.{u}}
 
 namespace coslice
-
-private lemma exists_isColimit_point [C.Quasicategory] (p : Δ[0] ⟶ C) :
-    ∃ c, IsColimit p c := by
-  obtain ⟨x, rfl⟩ := yonedaEquiv.symm.surjective p
-  let e := cosliceModelIso x
-  exact ⟨_, (isColimit_iff _).2 ((isInitialVertex_cosliceModelVertex x).map_iso e.symm)⟩
-
-/-- Every diagram in a quasicategory indexed by a standard simplex has a colimit. -/
-theorem exists_isColimit_stdSimplex [C.Quasicategory] {n : ℕ} (p : Δ[n] ⟶ C) :
-    ∃ c, IsColimit p c := by
-  cases n with
-  | zero => exact exists_isColimit_point p
-  | succ n =>
-    let e := join.stdSimplexIso.{u} n 0
-    let q := e.hom ≫ p
-    let j := (⊥ : (Δ[n] : SSet.{u}).Subcomplex).ι
-    have : IsIso (join.inr (⊥ : (Δ[n] : SSet.{u}).Subcomplex) Δ[0]) :=
-      join.isIso_inr Subcomplex.not_nonempty_bot
-    -- The last vertex inclusion is the join of the empty inclusion with the identity of a point.
-    have hv : rightAnodyneExtensions (join.inr (Δ[n] : SSet.{u}) Δ[0]) := by
-      rw [← Category.id_comp (join.inr (Δ[n] : SSet.{u}) Δ[0]), ← join.inr_map j (𝟙 _)]
-      exact rightAnodyneExtensions.comp_mem _ _ (MorphismProperty.of_isIso _ _)
-        (join.rightAnodyneExtensions_map_id_stdSimplex_zero j)
-    have hr := rlp_map_of_rightAnodyneExtensions q hv
-    obtain ⟨c, hc⟩ := exists_isColimit_point (join.inr _ _ ≫ q)
-    obtain ⟨d, hd⟩ := exists_app_eq_of_rlp hr c
-    refine (exists_isColimit_iff_of_isIso (p := p) e.hom (𝟙 C) (by simp [q])).1 ⟨d, ?_⟩
-    exact (isColimit_iff _).2 ((isInitialVertex_app_iff_of_rlp_monomorphisms hr d).1
-      (hd ▸ (isColimit_iff _).1 hc))
 
 /-- A cocone on a span from an initial vertex is a pushout cocone exactly when its restriction to
 the two targets is a binary coproduct cocone. -/
@@ -89,7 +60,7 @@ private lemma exists_isColimit_of_cellAttachment {B : SSet.{u}} {n : ℕ}
     ∃ c, IsColimit p c := by
   obtain ⟨cB, hcB⟩ := hB
   obtain ⟨cA, hcA⟩ := hA
-  obtain ⟨cΔ, hcΔ⟩ := exists_isColimit_stdSimplex (b ≫ p)
+  obtain ⟨cΔ, hcΔ⟩ := (stdSimplex.isTerminalVertex_last n).exists_isColimit (b ≫ p)
   obtain ⟨F, -, -, -, hF⟩ := exists_isColimit_iff_of_isPushout_boundary sq p hcB hcΔ hcA
   exact hF.2 (hpush F.pointSpan)
 
@@ -106,14 +77,6 @@ theorem exists_isColimit_of_finite [K.Finite] (p : K ⟶ C) :
 end coslice
 
 namespace slice
-
-/-- Every diagram in a quasicategory indexed by a standard simplex has a limit. -/
-theorem exists_isLimit_stdSimplex [C.Quasicategory] {n : ℕ} (p : Δ[n] ⟶ C) :
-    ∃ c, IsLimit p c := by
-  let e := stdSimplex.opIso.{u} ⦋n⦌
-  apply (exists_isLimit_iff_exists_isColimit_op p).2
-  exact (coslice.exists_isColimit_iff_of_isIso e.inv (𝟙 C.op) (by simp)).1
-    (coslice.exists_isColimit_stdSimplex (e.inv ≫ opFunctor.map p))
 
 private lemma isLimit_op_iff_isLimit_op_coprod_targets_of_isTerminalVertex
     {s : (Λ[2, 0] : SSet.{u}) ⟶ C}

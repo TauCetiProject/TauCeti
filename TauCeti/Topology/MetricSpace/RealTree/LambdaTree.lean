@@ -70,7 +70,7 @@ theorem isRealTree_iff_isTree_ofDist : IsRealTree T ↔ (LambdaMetric.ofDist T).
       (by simpa only [LambdaMetric.ofDist_apply] using hT.fourPointCondition.dist_add_dist_le_max)
   · have := hT.nonempty
     have := LambdaMetric.isGeodesic_ofDist_iff.1 hT.isGeodesic
-    exact FourPointCondition.isRealTree
+    exact isRealTree_iff_fourPointCondition.2
       ⟨by simpa only [LambdaMetric.ofDist_apply] using hT.four_point⟩
 
 /-- **The axioms of a `Λ`-tree for real trees.** A nonempty metric space is a real tree if and

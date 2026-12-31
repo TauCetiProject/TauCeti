@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.LocallyFiniteSum
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
+import TauCeti.Geometry.Manifold.PartitionOfUnity.Complex
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 /-!
@@ -85,23 +85,20 @@ theorem integral_eq_of_forall_isCompact_integral_eq [T2Space M]
   obtain ⟨K₁, hK₁, -, hP₂⟩ := isSectionProperlySupported_iff.1 hP _ hv
   obtain ⟨K₂, hK₂, hQ₁, -⟩ := isSectionProperlySupported_iff.1 hQ _ hv
   -- A compactly supported cutoff `h`, equal to `1` near `K₁ ∪ K₂`, and `u' = h u`.
-  obtain ⟨σ, hσc, hσ1⟩ :=
-    (hK₁.union hK₂).exists_contMDiffMap_one_nhds_hasCompactSupport 𝓘(ℝ, CoordinateSpace n)
-  set h := ContMDiffMap.ofReal σ
-  have hh : HasCompactSupport h := ContMDiffMap.hasCompactSupport_ofReal.2 hσc
-  have hhx {x : M} (hx : σ x = 1) : (h • u) x = u x := by
-    rw [ContMDiffSection.smul_apply_of_normedAlgebra, ContMDiffMap.ofReal_apply, hx,
-      Complex.ofReal_one, one_smul]
+  obtain ⟨h, hh, hh1⟩ :=
+    (hK₁.union hK₂).exists_contMDiffMap_complex_one_nhds_hasCompactSupport 𝓘(ℝ, CoordinateSpace n)
+  have hhx {x : M} (hx : h x = 1) : (h • u) x = u x := by
+    rw [ContMDiffSection.smul_apply_of_normedAlgebra, hx, one_smul]
   have hP' (x : M) : β x (P u x) (v x) = β x (P (h • u) x) (v x) := by
     by_cases hx : x ∈ v.tsupport
-    · have h0 := hP₂ (u - h • u) ((hσ1.filter_mono (nhdsSet_mono subset_union_left)).mono
+    · have h0 := hP₂ (u - h • u) ((hh1.filter_mono (nhdsSet_mono subset_union_left)).mono
         fun y hy ↦ by rw [ContMDiffSection.coe_sub, Pi.sub_apply, hhx hy, sub_self]) x hx
       rw [map_sub, ContMDiffSection.coe_sub, Pi.sub_apply, sub_eq_zero] at h0
       rw [h0]
     · simp [v.eq_zero_of_notMem_tsupport hx]
   have hQ' (x : M) : βE x (u x) (Q v x) = βE x ((h • u) x) (Q v x) := by
     by_cases hx : x ∈ K₂
-    · rw [hhx ((hσ1.filter_mono (nhdsSet_mono subset_union_right)).self_of_nhdsSet x hx)]
+    · rw [hhx ((hh1.filter_mono (nhdsSet_mono subset_union_right)).self_of_nhdsSet x hx)]
     · simp [(Q v).eq_zero_of_notMem_tsupport fun h ↦ hx (hQ₁ v subset_rfl h)]
   simp_rw [hP', hQ']
   exact hPQ _ v

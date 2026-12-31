@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Ideal
 public import TauCeti.RingTheory.MvPolynomial.Jacobian.Basic
 import Mathlib.Algebra.MvPolynomial.Nilpotent
+import TauCeti.Algebra.MvPolynomial.Degrees
 
 /-!
 # Polynomial automorphisms: the Jacobian and coordinates
@@ -34,7 +35,12 @@ variables (`AlgEquiv.quotientSpanImageEquiv`); in two variables the quotient is 
 
 * `MvPolynomial.algEquiv_ext`: two algebra isomorphisms from `R[X_σ]` to the same algebra that
   agree on every variable are equal.
-* `AlgHom.jacobian_comp`: the chain rule for Jacobian determinants of endomorphisms.
+* `AlgEquiv.mapCoeffs`: the extension of an algebra isomorphism between polynomial rings along a
+  homomorphism of the coefficient rings, with values `map φ (α (X i))` on the variables. It is
+  functorial in the isomorphism (`AlgEquiv.mapCoeffs_trans`, `AlgEquiv.mapCoeffs_mul`) and in the
+  homomorphism (`AlgEquiv.mapCoeffs_mapCoeffs`).
+* `AlgHom.jacobian_comp`, `AlgEquiv.jacobian_mul`: the chain rule for Jacobian determinants of
+  endomorphisms and of automorphisms.
 * `AlgEquiv.isUnit_jacobian`: the Jacobian determinant of an automorphism is a unit.
 * `AlgEquiv.exists_jacobian_eq_C`: over a reduced ring it is a constant unit.
 * `AlgEquiv.isUnit_jacobiMatrixAt`: the Jacobian matrix of an automorphism is invertible at every
@@ -70,6 +76,99 @@ theorem algEquiv_C (α : MvPolynomial σ R ≃ₐ[R] MvPolynomial τ R) (r : R) 
 
 end MvPolynomial
 
+namespace AlgEquiv
+
+section MapCoeffs
+
+variable {R S σ τ : Type*} [CommSemiring R] [CommSemiring S]
+
+/-- The defining property of `AlgEquiv.mapCoeffs`, before the two inverse maps are bundled. -/
+private theorem aeval_map_apply_X_map (φ : R →+* S)
+    (α : MvPolynomial σ R ≃ₐ[R] MvPolynomial τ R) (p : MvPolynomial σ R) :
+    aeval (fun i ↦ map φ (α (X i))) (map φ p) = map φ (α p) := by
+  induction p using MvPolynomial.induction_on with
+  | C r => simp [← algebraMap_eq]
+  | add p q hp hq => simp [hp, hq]
+  | mul_X p i hp => simp [hp]
+
+/-- **Extension of the coefficients.** An algebra isomorphism `α` between polynomial rings over `R`
+extends along a ring homomorphism `φ : R →+* S` to the polynomial rings over `S`: the values on the
+variables are those of `α`, with `φ` applied to the coefficients. -/
+noncomputable def mapCoeffs (α : MvPolynomial σ R ≃ₐ[R] MvPolynomial τ R) (φ : R →+* S) :
+    MvPolynomial σ S ≃ₐ[S] MvPolynomial τ S :=
+  AlgEquiv.ofAlgHom (aeval fun i ↦ map φ (α (X i))) (aeval fun i ↦ map φ (α.symm (X i)))
+    (algHom_ext fun i ↦ by simp [aeval_map_apply_X_map])
+    (algHom_ext fun i ↦ by simp [aeval_map_apply_X_map])
+
+variable (α : MvPolynomial σ R ≃ₐ[R] MvPolynomial τ R) (φ : R →+* S)
+
+/-- The extension of `α` along `φ` commutes with the application of `φ` to the coefficients. -/
+@[simp]
+theorem mapCoeffs_map (p : MvPolynomial σ R) : α.mapCoeffs φ (map φ p) = map φ (α p) :=
+  aeval_map_apply_X_map φ α p
+
+/-- The extension of `α` along `φ` sends the variable `X i` to `α (X i)`, with `φ` applied to the
+coefficients. -/
+@[simp]
+theorem mapCoeffs_X (i : σ) : α.mapCoeffs φ (X i) = map φ (α (X i)) := by
+  rw [← map_X φ i, mapCoeffs_map]
+
+/-- The inverse of the extension of `α` along `φ` is the extension of the inverse. -/
+@[simp]
+theorem mapCoeffs_symm : (α.mapCoeffs φ).symm = α.symm.mapCoeffs φ :=
+  algEquiv_ext fun i ↦ by
+    rw [AlgEquiv.symm_apply_eq, mapCoeffs_X, mapCoeffs_map, AlgEquiv.apply_symm_apply, map_X]
+
+/-- The extension of the identity is the identity. -/
+@[simp]
+theorem mapCoeffs_refl :
+    (AlgEquiv.refl : MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R).mapCoeffs φ = AlgEquiv.refl :=
+  algEquiv_ext fun i ↦ by simp
+
+/-- The extension of a composition is the composition of the extensions. -/
+@[simp]
+theorem mapCoeffs_trans {υ : Type*} (β : MvPolynomial τ R ≃ₐ[R] MvPolynomial υ R) :
+    (α.trans β).mapCoeffs φ = (α.mapCoeffs φ).trans (β.mapCoeffs φ) :=
+  algEquiv_ext fun i ↦ by simp
+
+/-- Extension along the identity of the coefficient ring does nothing. -/
+@[simp]
+theorem mapCoeffs_id : α.mapCoeffs (RingHom.id R) = α :=
+  algEquiv_ext fun i ↦ by simp [MvPolynomial.map_id]
+
+/-- Extending along `φ` and then along `ψ` is extending along `ψ.comp φ`. -/
+@[simp]
+theorem mapCoeffs_mapCoeffs {T : Type*} [CommSemiring T] (ψ : S →+* T) :
+    (α.mapCoeffs φ).mapCoeffs ψ = α.mapCoeffs (ψ.comp φ) :=
+  algEquiv_ext fun i ↦ by simp [map_map]
+
+/-- The extension of the identity automorphism is the identity. -/
+@[simp]
+theorem mapCoeffs_one : (1 : MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R).mapCoeffs φ = 1 :=
+  algEquiv_ext fun i ↦ by simp
+
+/-- The extension of a product of automorphisms is the product of the extensions. -/
+@[simp]
+theorem mapCoeffs_mul (α β : MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R) :
+    (α * β).mapCoeffs φ = α.mapCoeffs φ * β.mapCoeffs φ :=
+  algEquiv_ext fun i ↦ by simp
+
+/-- The extension of the inverse automorphism is the inverse of the extension. -/
+@[simp]
+theorem mapCoeffs_inv (α : MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R) :
+    α⁻¹.mapCoeffs φ = (α.mapCoeffs φ)⁻¹ :=
+  eq_inv_of_mul_eq_one_left (by rw [← mapCoeffs_mul, inv_mul_cancel, mapCoeffs_one])
+
+/-- Extending an algebra isomorphism along an injective homomorphism of the coefficients preserves
+the total degrees of the values on the variables. -/
+theorem totalDegree_mapCoeffs_X {φ : R →+* S} (hφ : Function.Injective φ) (i : σ) :
+    (α.mapCoeffs φ (X i)).totalDegree = (α (X i)).totalDegree := by
+  rw [mapCoeffs_X, totalDegree_map_of_injective _ hφ]
+
+end MapCoeffs
+
+end AlgEquiv
+
 variable {R σ : Type*} [CommRing R]
 
 namespace AlgHom
@@ -92,6 +191,14 @@ namespace AlgEquiv
 section Jacobian
 
 variable [Fintype σ] [DecidableEq σ] (α : MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R)
+
+/-- **The chain rule for automorphisms.** The Jacobian determinant of `α * β` is that of `β`, with
+`α` applied, times that of `α`. -/
+theorem jacobian_mul (α β : MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R) :
+    jacobian (fun i ↦ (α * β) (X i)) =
+      α (jacobian fun i ↦ β (X i)) * jacobian fun i ↦ α (X i) := by
+  simpa using AlgHom.jacobian_comp (α : MvPolynomial σ R →ₐ[R] MvPolynomial σ R)
+    (β : MvPolynomial σ R →ₐ[R] MvPolynomial σ R)
 
 /-- The Jacobian determinant of an automorphism of `R[X_σ]` is a unit. -/
 theorem isUnit_jacobian : IsUnit (jacobian fun i ↦ α (X i)) := by

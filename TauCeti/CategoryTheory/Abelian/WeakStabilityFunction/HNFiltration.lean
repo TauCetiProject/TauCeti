@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Abelian.StabilityFunction.HNProperty
 public import TauCeti.CategoryTheory.Abelian.WeakStabilityFunction.StabilityFunction
 public import Mathlib.Order.ConditionallyCompleteLattice.WithTop
+import TauCeti.CategoryTheory.GrothendieckGroup.HNFiltration
 
 /-!
 # Harder–Narasimhan filtrations for weak stability functions
@@ -17,7 +18,9 @@ for `W` and slopes in `WithTop ℝ`. Hom-vanishing gives uniqueness even when a 
 factor has charge zero. For an ordinary stability function, the filtrations by phases and by slopes
 are the same, by `CategoryTheory.Abelian.HNFiltration.congr`; in particular the two
 Harder–Narasimhan properties agree
-(`CategoryTheory.StabilityFunction.hasHNProperty_toWeakStabilityFunction_iff`).
+(`CategoryTheory.StabilityFunction.hasHNProperty_toWeakStabilityFunction_iff`). In the same way, the
+slopes of a weak stability function can be replaced by its phases `W.phase` in `(0, 1]`
+(`CategoryTheory.WeakStabilityFunction.hasHNProperty_phase_iff`).
 
 As for the extreme phases of a slicing in `TauCeti.CategoryTheory.Triangulated.Slicing.Phases`,
 we define the extreme slopes by nonzero morphisms to and from semistable objects. This makes
@@ -227,6 +230,57 @@ theorem slope_factor_mem_Icc (F : W.HNFiltration X) {i : ℕ} (hi : i < F.n) :
   rw [W.muPlus_eq_slope_factor_zero F hn, W.muMinus_eq_slope_factor_last F]
   exact ⟨F.phase_factor_le (by omega) (by omega), F.phase_factor_le (Nat.zero_le i) hi⟩
 
+/-- The slope of a filtered object is at least its lower extreme slope, also when the last
+factor has infinite slope or the filtration is empty. -/
+theorem muMinus_le_slope (F : W.HNFiltration X) : W.muMinus X ≤ W.slope X := by
+  refine WithTop.forall_coe_le_iff_le.mp fun b hb ↦ W.coe_le_slope_iff.mpr ?_
+  rw [F.abelianK0_of_eq_sum_factor, map_sum]
+  simp only [Complex.im_sum, Complex.re_sum, Finset.mul_sum, ← Finset.sum_neg_distrib]
+  exact Finset.sum_le_sum fun i hi ↦ W.coe_le_slope_iff.mp
+    (hb.trans (W.slope_factor_mem_Icc F (Finset.mem_range.mp hi)).1)
+
+open TauCeti in
+/-- If a monomorphism `i : A ⟶ X` has a filtered cokernel and `A` has real charge, that charge
+lies between `Re Z(X) + b Im Z(X)` and zero for any finite `b ≤ μ⁻(X)`. -/
+theorem re_centralCharge_mem_Icc_of_im_eq_zero {A : C} (i : A ⟶ X) [Mono i]
+    (G : W.HNFiltration (cokernel i)) {b : ℝ} (hb : (b : WithTop ℝ) ≤ W.muMinus X)
+    (hA : (W.centralCharge (AbelianK0.of A)).im = 0) :
+    (W.centralCharge (AbelianK0.of A)).re ∈
+      Set.Icc ((W.centralCharge (AbelianK0.of X)).re +
+        b * (W.centralCharge (AbelianK0.of X)).im) 0 := by
+  have hμ : W.muMinus X ≤ W.muMinus (cokernel i) := by
+    refine W.muMinus_le_of_epi_of_bddBelow (cokernel.π i)
+      ⟨W.muMinus (cokernel i), ?_⟩
+    rintro _ ⟨B, f, hB, hf, rfl⟩
+    by_cases h : i ≫ f = 0
+    · refine W.muMinus_le_slope_of_ne_zero G hB (f := cokernel.desc i f h) ?_
+      exact fun he ↦ hf (by simpa using congrArg (cokernel.π i ≫ ·) he)
+    · have hne : ¬ IsZero A := fun hz ↦ h (hz.eq_of_src _ _)
+      exact (le_top.trans_eq (W.slope_eq_top_iff.mpr hA).symm).trans
+        ((isSemistable_of_im_eq_zero hne hA).slope_le_of_ne_zero hB h)
+  have hq := W.coe_le_slope_iff.mp (hb.trans (hμ.trans (W.muMinus_le_slope G)))
+  constructor
+  · rw [AbelianK0.of_eq_add_of_cokernel i, map_add, Complex.add_re, Complex.add_im,
+      hA, zero_add]
+    linarith
+  · have h := (W.coe_le_slope_iff (X := A) (b := 0)).mp
+      (by rw [W.slope_eq_top_iff.mpr hA]; exact le_top)
+    simpa using h
+
+/-- The slope of a nonzero filtered object is at most its upper extreme slope. -/
+theorem slope_le_muPlus (F : W.HNFiltration X) (hX : ¬ IsZero X) :
+    W.slope X ≤ W.muPlus X := by
+  cases h : W.muPlus X using WithTop.recTopCoe with
+  | top => exact le_top
+  | coe b =>
+    have hb (i : ℕ) (hi : i ∈ Finset.range F.n) := W.slope_le_coe_iff.mp
+      ((W.slope_factor_mem_Icc F (Finset.mem_range.mp hi)).2.trans_eq h)
+    rw [W.slope_le_coe_iff, F.abelianK0_of_eq_sum_factor, map_sum]
+    simp only [Complex.im_sum, Complex.re_sum, Finset.mul_sum, ← Finset.sum_neg_distrib]
+    exact ⟨Finset.sum_pos (fun i hi ↦ (hb i hi).1)
+      (Finset.nonempty_range_iff.mpr (F.n_eq_zero_iff.not.mpr hX)),
+      Finset.sum_le_sum fun i hi ↦ (hb i hi).2⟩
+
 /-- The upper slope bound defining the torsion-free class can be tested on every factor. -/
 theorem muPlus_le_iff (F : W.HNFiltration X) (hX : ¬ IsZero X) {b : WithTop ℝ} :
     W.muPlus X ≤ b ↔ ∀ i < F.n, W.slope (F.factor i) ≤ b := by
@@ -263,6 +317,16 @@ theorem muMinus_eq_muPlus_iff (F : W.HNFiltration X) :
   rw [W.muMinus_eq_slope_factor_last F, W.muPlus_eq_slope_factor_zero F hn] at h
   by_contra hne
   exact (F.phase_factor_lt (i := 0) (j := F.n - 1) (by omega) (by omega)).ne h
+
+/-- Hom-vanishing for semistable objects ordered by phase instead of slope. -/
+instance : ObjectProperty.HomVanishing W.IsSemistable W.phase :=
+  ⟨fun _ _ f hX hY h ↦ hX.hom_eq_zero_of_slope_lt hY (phase_lt_phase_iff.1 h) f⟩
+
+/-- The Harder–Narasimhan property can be tested with phases instead of slopes: the filtrations
+are the same (`CategoryTheory.Abelian.HNFiltration.congr`). -/
+theorem hasHNProperty_phase_iff :
+    Abelian.HasHNProperty W.IsSemistable W.phase ↔ W.HasHNProperty :=
+  Abelian.hasHNProperty_congr (fun _ ↦ Iff.rfl) fun _ _ _ _ ↦ phase_lt_phase_iff
 
 end WeakStabilityFunction
 

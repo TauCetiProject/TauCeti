@@ -77,10 +77,8 @@ theorem exists_isAffineOpen_abelMapOfDegreeToPicardDegreeFppf_app_eq_of_two_mul_
       letI := π.fiberOverSpecResidueField y
       ((InvertibleSheaf.pullback (π.fiberι y)).obj L).eulerDegree
         ((Spec (.of R)).residueField y) = d := by
-    dsimp only
-    rw [← LineBundleClass.eulerDegree_mk, ← LineBundleClass.pullback_mk]
-    refine (relativePicardFiberDegree_mk_eq_eulerDegree_pullback f (T := Over.mk g)
-      ((Spec (.of R)).fromSpecResidueField y) (LineBundleClass.mk L)).symm.trans ?_
+    refine (relativePicardFiberDegree_fromSpecResidueField_mk_eq_eulerDegree_fiber f
+      (T := Over.mk g) L y).symm.trans ?_
     refine (relativePicardFppfSheafDegree_toFppfSheaf f (T := op Taff)
       ((Spec (.of R)).fromSpecResidueField y) (LineBundleClass.mk L)).symm.trans ?_
     rw [ha]
