@@ -51,9 +51,8 @@ ring, over any commutative base ring.
   centralizer of `g` is.
 * `TauCeti.HopfAlgebra.exists_isGalois_isConj`: if the centralizer of `g` is smooth, elements that
   are conjugate over some nonzero algebra are conjugate over a finite Galois extension.
-* `TauCeti.HopfAlgebra.isConj_of_subsingleton_nonabelianH1`: elements that are conjugate over an
-  extension with invariant ring `R` are conjugate if the continuous `H¹` of the centralizer is
-  trivial.
+* `IsConj.of_mapValue_of_subsingleton_nonabelianH1`: elements that are conjugate over an extension
+  with invariant ring `R` are conjugate if the continuous `H¹` of the centralizer is trivial.
 * `TauCeti.HopfAlgebra.isConj_of_forall_exists_eq_inv_mul_mapValue`: the same if all `1`-cocycles
   in the centralizer are coboundaries.
 * `TauCeti.HopfAlgebra.exists_forall_mul_mul_inv_eq`: in a group of finite type over an
@@ -249,9 +248,9 @@ infinite. Give `Gal(L/R)` a topology for which it acts continuously on the discr
 `L`-points, and suppose that the continuous `H¹` of `Gal(L/R)` in the `L`-points of the centralizer
 of `g` is trivial. If `g` and `g'` are conjugate over `L`, they are conjugate over `R`. If `x`
 conjugates `g` to `g'`, the cocycle is `γ ↦ x⁻¹ * γ(x)`. -/
-theorem isConj_of_subsingleton_nonabelianH1 {R : Type u} {H : Type v} [CommRing R]
-    [CommRing H] [_root_.HopfAlgebra R H] {g g' : WithConv (H →ₐ[R] R)} {L : Type*} [CommRing L]
-    [Algebra R L] [FaithfulSMul R L] [Algebra.IsInvariant R L Gal(L/R)]
+theorem _root_.IsConj.of_mapValue_of_subsingleton_nonabelianH1 {R : Type u} {H : Type v}
+    [CommRing R] [CommRing H] [_root_.HopfAlgebra R H] {g g' : WithConv (H →ₐ[R] R)} {L : Type*}
+    [CommRing L] [Algebra R L] [FaithfulSMul R L] [Algebra.IsInvariant R L Gal(L/R)]
     [TopologicalSpace Gal(L/R)] [ContinuousSMul Gal(L/R) (GaloisPoints R H L)]
     [Subsingleton (NonabelianH1 Gal(L/R) (GaloisPoints R
       (CommHopfAlgCat.quotient (.of R H) (HopfIdeal.pointCentralizer {g})) L))]
@@ -307,7 +306,7 @@ theorem isConj_of_forall_exists_eq_inv_mul_mapValue {R : Type u} {H : Type v} [C
   have : DiscreteTopology Gal(L/R) := ⟨rfl⟩
   have : ContinuousSMul Gal(L/R) (GaloisPoints R H L) := ⟨continuous_of_discreteTopology⟩
   have := GaloisPoints.subsingleton_nonabelianH1_of_forall_exists_eq_inv_mul_mapValue hH
-  exact isConj_of_subsingleton_nonabelianH1 h
+  exact h.of_mapValue_of_subsingleton_nonabelianH1
 
 /-- **Simultaneous conjugacy of families.** Let `H` be of finite type over an algebraically closed
 field `K`, and let `g i` and `g' i` be two families of elements of `G(K)`. Suppose that for each

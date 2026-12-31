@@ -124,12 +124,16 @@ theorem _root_.CommHopfAlgCat.Hom.exists_mapDomain_eq_of_subsingleton_nonabelian
       continuous_of_discreteTopology hi fun _ _ ↦ isOpen_discrete _).isEmbedding hc).1
     (Subsingleton.elim _ _)
   obtain ⟨b, rfl⟩ := (GaloisPoints.equiv _ _ L).surjective b
+  have hb₁ : GaloisPoints.map L f.hom (GaloisPoints.map L q (GaloisPoints.equiv _ _ L b)) = 1 := by
+    rw [GaloisPoints.map_equiv, GaloisPoints.map_equiv, hq,
+      mapDomain_quotientPointsHom_eq_one f le_rfl (.of R L) b, map_one]
+  have hy₁ : GaloisPoints.map L f.hom (GaloisPoints.equiv R K L y) =
+      GaloisPoints.ofRational R H L x := by
+    rw [GaloisPoints.map_equiv, hy, GaloisPoints.ofRational_apply]
   refine ⟨(GaloisPoints.fixedPointsEquiv R K L).symm ⟨_, hb⟩,
     GaloisPoints.ofRational_injective R H L ?_⟩
-  rw [← GaloisPoints.map_ofRational, GaloisPoints.ofRational_fixedPointsEquiv_symm, map_mul,
-    GaloisPoints.map_equiv, GaloisPoints.map_equiv, GaloisPoints.map_equiv, hq,
-    mapDomain_quotientPointsHom_eq_one f le_rfl (.of R L) b, map_one, mul_one, hy,
-    GaloisPoints.ofRational_apply]
+  rw [← GaloisPoints.map_ofRational, GaloisPoints.ofRational_fixedPointsEquiv_symm]
+  simp only [map_mul, hy₁, hb₁, mul_one]
 
 /-- **Descent of a lift.** Let `f : G → G'` be a homomorphism of affine groups over `R`, and let `L`
 be an extension of `R` such that `R` is the ring of invariants of `Gal(L/R)`, for instance a Galois
