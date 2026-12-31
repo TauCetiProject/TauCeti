@@ -116,12 +116,12 @@ theorem posterior_apply_singleton_eq_div [MeasurableSingletonClass X] {x : X}
   rw [posterior_apply_eq_setLIntegral_div hx (measurableSet_singleton ω), lintegral_singleton,
     mul_comm]
 
-/-- **Bayes' formula from densities, at a parameter atom.** For a fixed parameter `ω`, at almost every
-observation, the posterior mass of `ω` is its prior mass times the Radon–Nikodym derivative of its
-sampling law `κ ω` with respect to the marginal law `κ ∘ₘ μ` of the observations. If `ω` has positive
-prior mass, this derivative is a density of `κ ω`; if it has zero prior mass, `κ ω` need not be
-absolutely continuous with respect to `κ ∘ₘ μ`, and both sides vanish. Neither space needs to be
-countable, and no atom of the observation space is needed. -/
+/-- **Bayes' formula from densities, at a parameter atom.** For a fixed parameter `ω`, at almost
+every observation, the posterior mass of `ω` is its prior mass times the Radon–Nikodym derivative of
+its sampling law `κ ω` with respect to the marginal law `κ ∘ₘ μ` of the observations. If `ω` has
+positive prior mass, this derivative is a density of `κ ω`; if it has zero prior mass, `κ ω` need
+not be absolutely continuous with respect to `κ ∘ₘ μ`, and both sides vanish. Neither space needs to
+be countable, and no atom of the observation space is needed. -/
 theorem Kernel.posterior_apply_singleton_ae_eq_mul_rnDeriv (κ : Kernel Ω X) [IsFiniteKernel κ]
     (μ : Measure Ω) [IsFiniteMeasure μ] (ω : Ω) :
     ∀ᵐ x ∂(κ ∘ₘ μ), (κ†μ) x {ω} = μ {ω} * (κ ω).rnDeriv (κ ∘ₘ μ) x := by
