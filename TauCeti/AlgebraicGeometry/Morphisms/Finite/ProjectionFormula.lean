@@ -81,33 +81,6 @@ namespace Scheme.Hom
 
 variable (g : X ⟶ Y) [IsFinite g] [IsIntegral X] [IsIntegral Y] [IsDominant g]
 
-/-- Let `S` be a domain finite over a subring `R`, and localize both at a submonoid `M` of nonzero
-elements of `R`. The localization of `S` is again a finite domain extension, of the same rank. -/
-private lemma isDomain_finite_faithfulSMul_finrank_localization {R S : Type*} [CommRing R]
-    [CommRing S] [IsDomain S] [Algebra R S] [Module.Finite R S] [FaithfulSMul R S]
-    {M : Submonoid R} (hM : M ≤ nonZeroDivisors R) (A : Type*) [CommRing A] [Algebra R A]
-    [IsLocalization M A] :
-    letI := localizationAlgebra (Rₘ := A) (Sₘ := Localization (Algebra.algebraMapSubmonoid S M)) M S
-    IsDomain (Localization (Algebra.algebraMapSubmonoid S M)) ∧
-      Module.Finite A (Localization (Algebra.algebraMapSubmonoid S M)) ∧
-      FaithfulSMul A (Localization (Algebra.algebraMapSubmonoid S M)) ∧
-      Module.finrank A (Localization (Algebra.algebraMapSubmonoid S M)) = Module.finrank R S := by
-  set B := Localization (Algebra.algebraMapSubmonoid S M)
-  let : Algebra A B := localizationAlgebra M S
-  have : IsScalarTower R A B := isScalarTower_localizationAlgebra _ _
-  have hinj := FaithfulSMul.algebraMap_injective R S
-  refine ⟨IsLocalization.isDomain_localization ?_, ?_,
-    (faithfulSMul_iff_algebraMap_injective _ _).mpr (localizationAlgebra_injective _ _ hinj), ?_⟩
-  · rintro _ ⟨r, hr, rfl⟩
-    have : IsDomain R := .of_faithfulSMul R S
-    exact mem_nonZeroDivisors_of_ne_zero
-      ((map_ne_zero_iff _ hinj).mpr (nonZeroDivisors.ne_zero (hM hr)))
-  · have : IsLocalization (M.map (algebraMap R S)) B :=
-      inferInstanceAs (IsLocalization (Algebra.algebraMapSubmonoid _ M) B)
-    exact .of_isLocalization R S M
-  · rw [IsLocalization.finrank_eq A M hM,
-      IsLocalizedModule.finrank_eq M (IsScalarTower.toAlgHom R S B).toLinearMap hM]
-
 omit [IsFinite g] [IsIntegral X] [IsIntegral Y] [IsDominant g] in
 /-- The residue degree of `g` at `y` can be computed in any localization `T` of the coordinate ring
 of an affine `g⁻¹ U` at the prime of `y`, as an algebra over the local ring of `Y` at `g y`. -/
@@ -143,7 +116,8 @@ private lemma residueDegree_eq_finrank_of_isLocalization {U : Y.Opens} (hU : IsA
 omit [IsFinite g] [IsIntegral X] [IsIntegral Y] [IsDominant g] in
 /-- The comparison of one term of the local projection formula. Let `B` be a localization of the
 coordinate ring of an affine `g⁻¹ U`, and `m` a maximal ideal of `B` extended from the prime of `y`.
-Then the orders at `y` and at `m` agree, and the residue degree at `y` is the length of `B ⧸ m`. -/
+Then the residue degree at `y` times the order of `g^* f` at `y` equals the order of `f` in `B_m`
+times the length of `B ⧸ m` over `𝒪_{Y, g y}`, where infinite orders and lengths count as `0`. -/
 private lemma residueDegree_mul_toNat_ord_eq {U : Y.Opens} (hU : IsAffineOpen U)
     (hV : IsAffineOpen (g ⁻¹ᵁ U)) (y : X) (hy : g y ∈ U) (N : Submonoid Γ(X, g ⁻¹ᵁ U))
     {B : Type u} [CommRing B] [Algebra Γ(X, g ⁻¹ᵁ U) B] [IsLocalization N B]
@@ -215,11 +189,14 @@ theorem finsum_residueDegree_mul_toNat_ord_eq_finrank_mul_toNat_ord (x : Y)
   set B := Localization (Algebra.algebraMapSubmonoid Γ(X, g ⁻¹ᵁ W) p.primeCompl)
   let : Algebra (Y.presheaf.stalk x) B := localizationAlgebra p.primeCompl Γ(X, g ⁻¹ᵁ W)
   have : IsScalarTower Γ(Y, W) (Y.presheaf.stalk x) B := isScalarTower_localizationAlgebra _ _
+  have : Module.Finite (Y.presheaf.stalk x) B := .of_isLocalization _ Γ(X, g ⁻¹ᵁ W) p.primeCompl
+  have := IsLocalization.AtPrime.faithfulSMul (Y.presheaf.stalk x) Γ(Y, W) p
+  have : FaithfulSMul (Y.presheaf.stalk x) B := (faithfulSMul_iff_algebraMap_injective _ _).mpr
+    (localizationAlgebra_injective _ _ (FaithfulSMul.algebraMap_injective _ _))
   -- `B` has rank `[K(X) : g^* K(Y)]` over `A`: localization does not change the rank of `S`.
-  obtain ⟨_, _, _, hrank⟩ := isDomain_finite_faithfulSMul_finrank_localization
-    (S := Γ(X, g ⁻¹ᵁ W)) p.primeCompl_le_nonZeroDivisors (Y.presheaf.stalk x)
-  -- Apply the local projection formula to `A ⟶ B`, and match its terms with the points of the
-  -- fibre through `e`.
+  have hrank := (IsLocalizedModule.isBaseChange p.primeCompl (Y.presheaf.stalk x)
+    (IsScalarTower.toAlgHom Γ(Y, W) Γ(X, g ⁻¹ᵁ W) B).toLinearMap).finrank_eq
+  -- Apply the local projection formula to `A ⟶ B`, matching its terms with the fibre through `e`.
   obtain ⟨e, he⟩ := g.exists_equiv_maximalSpectrum hW hxW
   rw [← g.finrank_appLE_eq_finrank_fieldRange_functionFieldMap hW, ← hrank,
     ← TauCeti.finsum_toNat_ord_algebraMap_mul_length_quotient_eq_finrank_mul_ord

@@ -15,6 +15,7 @@ import TauCeti.Algebra.Module.Torsion.Localization
 import TauCeti.RingTheory.Artinian.Torsion
 import TauCeti.RingTheory.Ideal.Quotient.Semilocal
 import TauCeti.RingTheory.Localization.FiniteDimensional
+import TauCeti.RingTheory.Localization.LocalizationLocalization
 import TauCeti.RingTheory.Norm.NonZeroDivisors
 import TauCeti.RingTheory.NormTrace.BaseChange
 import TauCeti.RingTheory.OrderOfVanishing.Basic
@@ -232,7 +233,7 @@ section BaseRing
 variable {A K B L B₀ : Type*} [CommRing A] [IsNoetherianRing A] [Ring.KrullDimLE 1 A]
   [IsLocalRing A] [Field K] [Algebra A K] [IsFractionRing A K] [CommRing B]
   [Algebra A B] [Module.Finite A B] [Field L] [Algebra B L] [IsFractionRing B L] [Algebra K L]
-  [Algebra A L] [IsScalarTower A K L] [IsScalarTower A B L] [CommRing B₀] [Algebra B₀ B]
+  [Algebra A L] [IsScalarTower A K L] [IsScalarTower A B L] [CommSemiring B₀] [Algebra B₀ B]
   (S : Submonoid B₀) [IsLocalization S B] [Algebra B₀ L] [IsScalarTower B₀ B L]
   (R : MaximalSpectrum B → Type*) [∀ m, CommRing (R m)] [∀ m, Nontrivial (R m)]
   [∀ m, IsNoetherianRing (R m)] [∀ m, Ring.KrullDimLE 1 (R m)] [∀ m, Algebra B₀ (R m)]
@@ -249,11 +250,9 @@ theorem ordFrac_norm_eq_finprod_of_isLocalization {r : L} (hr : r ≠ 0) :
     Ring.ordFrac A (Algebra.norm K r) =
       ∏ᶠ m, Ring.ordFrac (R m) r ^ (Module.length A (B ⧸ m.asIdeal)).toNat := by
   -- Each `R m` is a localization of `B` at `m`, through `B_m ≃ₐ[B₀] R m`.
-  have (m : MaximalSpectrum B) : IsLocalization.AtPrime (Localization.AtPrime m.asIdeal)
-      (m.asIdeal.comap (algebraMap B₀ B)) :=
-    IsLocalization.isLocalization_isLocalization_atPrime_isLocalization S _ m.asIdeal
   let e (m : MaximalSpectrum B) : Localization.AtPrime m.asIdeal ≃ₐ[B₀] R m :=
-    IsLocalization.algEquiv (m.asIdeal.comap (algebraMap B₀ B)).primeCompl _ _
+    (S.algEquivAtPrimeOfLiesOver (R m) (Localization.AtPrime m.asIdeal)
+      (m.asIdeal.under B₀) m.asIdeal).symm
   let (m : MaximalSpectrum B) : Algebra B (R m) :=
     ((e m).toRingHom.comp (algebraMap B (Localization.AtPrime m.asIdeal))).toAlgebra
   have (m : MaximalSpectrum B) : IsLocalization.AtPrime (R m) m.asIdeal :=
