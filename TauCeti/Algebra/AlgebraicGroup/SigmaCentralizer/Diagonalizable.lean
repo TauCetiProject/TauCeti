@@ -141,14 +141,14 @@ theorem finrank_additive_le_ncard_weightSpace_monoidAlgebraBaseChange {V : Type 
     (monoidAlgebraBaseChange_comp_toBaseChangeTwistedCentralizer_surjective hσ hφ)
 
 /-- **The split rank of the `σ`-centralizer after base change.** If `V` is a faithful
-representation of `G`, then the split rank of `J_b` over every nontrivial commutative `K`-algebra
-`F` is at most `dim V`: over `L`, the group `J_b` is a closed subgroup of `G`. -/
+representation of `G`, then the split rank of `J_b` over every commutative `K`-algebra `F` is at
+most `dim V`: over `L`, the group `J_b` is a closed subgroup of `G`. -/
 theorem splitRank_baseChange_twistedCentralizer_le (b : WithConv (H →ₐ[K] L))
-    {V : Type u} [AddCommGroup V] [Module K V] [Comodule K H V]
-    (hV : Comodule.IsFaithful (k := K) (H := H) (V := V)) (F : Type u) [CommRing F] [Nontrivial F]
-    [Algebra K F] :
+    {V : Type u} [AddCommMonoid V] [Module K V] [Comodule K H V]
+    (hV : Comodule.IsFaithful (k := K) (H := H) (V := V)) (F : Type u) [CommRing F] [Algebra K F] :
     splitRank F (F ⊗[K] twistedCentralizer hσ b) ≤ Module.finrank K V := by
-  have := hV.finite
+  obtain ⟨_, e, -⟩ := Comodule.isFaithful_def.mp hV
+  have : Module.Free K V := .of_basis e
   let _ : Comodule L (L ⊗[K] twistedCentralizer hσ b) (L ⊗[K] V) :=
     Comodule.Corestrict (toBaseChangeTwistedCentralizer hσ b).hom.toCoalgHom
   have hf := Comodule.isFaithful_corestrict_of_surjective (toBaseChangeTwistedCentralizer hσ b).hom

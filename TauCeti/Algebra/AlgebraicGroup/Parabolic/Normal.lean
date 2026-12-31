@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Basic
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Constant
-import TauCeti.Algebra.AlgebraicGroup.Parabolic.LinearlyReductive
+import TauCeti.Algebra.AlgebraicGroup.Parabolic.Coinvariants
 
 /-!
 # Normal subgroups containing a Borel subgroup

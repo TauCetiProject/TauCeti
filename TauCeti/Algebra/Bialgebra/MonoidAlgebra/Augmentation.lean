@@ -94,14 +94,17 @@ theorem injective_of_mapDomainBialgHom_surjective_of_finrank_le {R X Y : Type*} 
     (h : Module.finrank ℤ (Additive X) ≤ Module.finrank ℤ (Additive Y)) :
     Function.Injective f := by
   let ψ : Additive X →ₗ[ℤ] Additive Y := f.toAdditive.toIntLinearMap
-  have hψ : Function.Surjective ψ :=
-    MonoidHom.toAdditive_surjective_iff.2 (surjective_of_mapDomainBialgHom_surjective hf)
+  have hψ : Function.Surjective ψ := by
+    rw [AddMonoidHom.coe_toIntLinearMap, MonoidHom.toAdditive_surjective_iff]
+    exact surjective_of_mapDomainBialgHom_surjective hf
   have : Module.Finite ℤ (Additive Y) := .of_surjective ψ hψ
   have hker : Module.finrank ℤ (LinearMap.ker ψ) = 0 := by
     have := (LinearMap.ker ψ).finrank_quotient_add_finrank
     rw [(ψ.quotKerEquivOfSurjective hψ).finrank_eq] at this
     lia
-  exact LinearMap.ker_eq_bot.1 (Submodule.finrank_eq_zero.1 hker)
+  have hinj := LinearMap.ker_eq_bot.1 (Submodule.finrank_eq_zero.1 hker)
+  rwa [AddMonoidHom.coe_toIntLinearMap, MonoidHom.coe_toAdditive, Equiv.comp_injective,
+    Equiv.injective_comp] at hinj
 
 /-- An injective monoid homomorphism induces an injective bialgebra map of monoid algebras. -/
 theorem mapDomainBialgHom_injective_of_injective (R : Type*) {M N : Type*} [CommSemiring R]

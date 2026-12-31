@@ -52,6 +52,8 @@ For diagonalizable groups with finitely generated character group:
 
 * `TauCeti.MonoidAlgebra.exists_surjective_bialgHom_of_le_finrank`: `𝔾ₘ^r` is a closed subgroup of
   `D(X)` if `r` is at most the rank of `X`.
+* `TauCeti.MonoidAlgebra.injective_of_bialgHom_surjective_of_finrank_le`: a closed immersion
+  `D(Y) → D(X)` is an isomorphism if `X` is free of rank at most the rank of `Y`.
 * `TauCeti.splitRank_monoidAlgebra`: over a nontrivial commutative ring, the split rank of `D(X)` is
   the rank of `X`. In particular, the split rank of `𝔾ₘ^r` is `r`.
 
@@ -64,8 +66,8 @@ For affine groups of finite type, over a nontrivial commutative ring:
 * `TauCeti.splitRank_le_of_surjective`: the split rank of a closed subgroup is at most the split
   rank of the group.
 * `TauCeti.splitRank_le_splitRank_baseChange`: the split rank does not decrease under base change.
-* `TauCeti.Comodule.IsFaithful.splitRank_baseChange_le`: over a field, a faithful representation
-  over one extension bounds the split rank over every extension.
+* `TauCeti.Comodule.IsFaithful.splitRank_baseChange_le`: a faithful representation over one
+  faithfully flat extension bounds the split rank over every extension.
 * `TauCeti.splitRank_generalLinear`: the split rank of `GL_n` is `n`.
 * `TauCeti.splitRank_tensorProduct`: over a field, the split rank of a product is the sum of the
   split ranks.
@@ -143,6 +145,32 @@ theorem MonoidAlgebra.exists_surjective_bialgHom_of_le_finrank (R : Type*) [Comm
     MonoidAlgebra.mapDomainBialgHom_surjective_of_surjective R ?_⟩
   rw [AddMonoidHom.coe_toMultiplicativeRight, LinearMap.toAddMonoidHom_coe]
   exact Multiplicative.ofAdd.surjective.comp (he.comp Additive.ofMul.surjective)
+
+/-- **Closed diagonalizable subgroups of full rank.** Let `D(Y) → D(X)` be a closed immersion of
+diagonalizable groups over a commutative ring, on coordinates a surjection. If `X` is free of finite
+rank at most the rank of `Y`, then it is an isomorphism. -/
+theorem MonoidAlgebra.injective_of_bialgHom_surjective_of_finrank_le {k X Y : Type*} [CommRing k]
+    [CommGroup X] [Module.Finite ℤ (Additive X)] [Module.Free ℤ (Additive X)] [CommGroup Y]
+    {f : MonoidAlgebra k X →ₐc[k] MonoidAlgebra k Y} (hf : Function.Surjective f)
+    (h : finrank ℤ (Additive X) ≤ finrank ℤ (Additive Y)) : Function.Injective f := by
+  refine (injective_iff_map_eq_zero f).2 fun p hp ↦ MonoidAlgebra.ext <|
+    Finsupp.ext fun x ↦ eq_zero_of_localization _ fun M hM ↦ ?_
+  -- Over the local ring `L` of `k` at a maximal ideal, `f` is induced by a homomorphism `X → Y`.
+  let L := Localization.AtPrime M
+  let g := (f.monoidAlgebraBaseChange L).comp
+    (MonoidAlgebra.scalarTensorBialgEquiv k L (G := X)).symm.toBialgHom
+  have hg : Function.Surjective g := (BialgHom.monoidAlgebraBaseChange_surjective L hf).comp
+    (MonoidAlgebra.scalarTensorBialgEquiv k L (G := X)).symm.surjective
+  have hinj : Function.Injective g := by
+    rw [← MonoidAlgebra.mapDomainBialgHom_mapDomainBialgHomPreimage L g] at hg ⊢
+    exact MonoidAlgebra.mapDomainBialgHom_injective_of_injective L
+      (MonoidAlgebra.injective_of_mapDomainBialgHom_surjective_of_finrank_le hg h)
+  have hp' : MonoidAlgebra.mapAlgHom X (Algebra.ofId k L) p = 0 := by
+    refine (injective_iff_map_eq_zero g).1 hinj _ ?_
+    rw [← one_smul L (MonoidAlgebra.mapAlgHom X (Algebra.ofId k L) p),
+      ← MonoidAlgebra.scalarTensorBialgEquiv_tmul]
+    simp [g, hp, -MonoidAlgebra.scalarTensorBialgEquiv_tmul]
+  simpa [Algebra.ofId_apply] using congrArg (·.coeff x) hp'
 
 /-- **The split rank of a diagonalizable group** `D(X)` with finitely generated character group `X`
 is the rank of `X`, over every nontrivial commutative ring. In particular, the split rank of the
@@ -237,9 +265,9 @@ theorem splitRank_le_of_surjective {K : Type u} [CommRing K] [HopfAlgebra k K]
   obtain ⟨g, hg⟩ := le_splitRank_iff.1 (le_refl (splitRank k K))
   exact le_splitRank_iff.2 ⟨g.comp f, hg.comp hf⟩
 
-/-- **Split tori after base change.** The split rank does not decrease under base change to a
-nontrivial commutative algebra: a closed split torus stays one. It can increase, for a torus that
-splits only over an extension. -/
+/-- **Split tori after base change.** The split rank of an affine group of finite type does not
+decrease under base change to a nontrivial commutative algebra: a closed split torus stays one. It
+can increase, for a torus that splits only over an extension. -/
 theorem splitRank_le_splitRank_baseChange (K : Type u) [CommRing K]
     [Nontrivial K] [Algebra k K] : splitRank k H ≤ splitRank K (K ⊗[k] H) := by
   have : Nontrivial k := (algebraMap k K).domain_nontrivial
@@ -259,14 +287,16 @@ theorem splitRank_generalLinear [Nontrivial k] (n : ℕ) :
 end Ring
 
 /-- **A faithful representation over an extension bounds the split rank over every extension.** Let
-`G` be an affine group over a field `k`, and let `L` and `K` be nontrivial commutative `k`-algebras.
-If `G` has a faithful representation on a free `L`-module `V` of finite rank, then the split rank of
-`G` over `K` is at most the rank of `V`. -/
-theorem Comodule.IsFaithful.splitRank_baseChange_le {k H : Type u} [Field k] [CommRing H]
-    [HopfAlgebra k H] {L : Type u} [CommRing L] [Nontrivial L] [Algebra k L] {V : Type u}
-    [AddCommGroup V] [Module L V] [Comodule L (L ⊗[k] H) V]
-    (hV : IsFaithful (k := L) (H := L ⊗[k] H) (V := V)) (K : Type u) [CommRing K] [Nontrivial K]
-    [Algebra k K] : splitRank K (K ⊗[k] H) ≤ finrank L V := by
+`G` be an affine group over a commutative ring `k`, and let `L` and `K` be commutative `k`-algebras,
+with `L` faithfully flat. If `G` has a faithful representation on a free `L`-module `V` of finite
+rank, then the split rank of `G` over `K` is at most the rank of `V`. -/
+theorem Comodule.IsFaithful.splitRank_baseChange_le {k H : Type u} [CommRing k] [CommRing H]
+    [HopfAlgebra k H] {L : Type u} [CommRing L] [Algebra k L] [Module.FaithfullyFlat k L]
+    {V : Type u} [AddCommMonoid V] [Module L V] [Comodule L (L ⊗[k] H) V]
+    (hV : IsFaithful (k := L) (H := L ⊗[k] H) (V := V)) (K : Type u) [CommRing K] [Algebra k K] :
+    splitRank K (K ⊗[k] H) ≤ finrank L V := by
+  cases subsingleton_or_nontrivial K
+  · exact (splitRank_eq_zero_of_subsingleton K _).trans_le (Nat.zero_le _)
   have := hV.finiteType
   have : Algebra.FiniteType k H := .of_finiteType_tensorProduct_of_faithfullyFlat L
   -- Compare both sides over a residue field `F` of `K ⊗[k] L`.
@@ -289,6 +319,7 @@ theorem Comodule.IsFaithful.splitRank_baseChange_le {k H : Type u} [Field k] [Co
     _ = finrank L V := by
         obtain ⟨_, b, -⟩ := isFaithful_def.mp hV
         have : Module.Free L V := .of_basis b
+        have : Nontrivial L := (algebraMap L F).domain_nontrivial
         exact finrank_baseChange
 
 /-- **The split rank of a product** of two affine groups of finite type over a field is the sum of

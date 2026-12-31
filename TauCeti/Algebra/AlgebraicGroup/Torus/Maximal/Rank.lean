@@ -8,22 +8,19 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Rank.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.FiniteType
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.CoordinateIso
 import TauCeti.Algebra.AlgebraicGroup.Torus.AlgebraicallyClosed
 import TauCeti.Algebra.AlgebraicGroup.Torus.Existence
-import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
-import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
 
 /-!
 # Maximal tori and the split rank
 
-Over an algebraically closed field, a torus in an affine group `G` whose rank is the split rank of
-`G` (`TauCeti.splitRank`) is a maximal torus. So over an arbitrary field `k`, a closed split torus
-of rank `r` in `G` is a split maximal torus (`TauCeti.SplitMaximalTorus`) if the split rank of `G`
-over every algebraically closed extension of `k` is at most `r`. Such a bound comes for example from
-a faithful representation of dimension `r` over some extension of `k`
-(`TauCeti.Comodule.IsFaithful.splitRank_baseChange_le`).
+Over an algebraically closed field, a torus in an affine group `G` of finite type whose rank is the
+split rank of `G` (`TauCeti.splitRank`) is a maximal torus. So over an arbitrary commutative ring
+`k`, a closed split torus of rank `r` in an affine group `G` of finite type is a split maximal torus
+(`TauCeti.SplitMaximalTorus`) if the split rank of `G` over every algebraically closed field over
+`k` is at most `r`. Such a bound comes for example from a faithful representation of rank `r` over
+some faithfully flat extension of `k` (`TauCeti.Comodule.IsFaithful.splitRank_baseChange_le`).
 
 ## Main declarations
 
@@ -32,7 +29,7 @@ a faithful representation of dimension `r` over some extension of `k`
 * `TauCeti.HopfIdeal.isMaximalTorus_of_splitRank_le`: a torus of the largest possible rank is
   maximal.
 * `TauCeti.nonempty_splitMaximalTorus_of_splitRank_le`: a split maximal torus of rank `r` exists if
-  the split rank is at least `r` over `k` and at most `r` over algebraically closed extensions.
+  the split rank is at least `r` over `k` and at most `r` over algebraically closed fields over `k`.
 
 ## References
 
@@ -50,28 +47,28 @@ namespace TauCeti
 universe u
 
 /-- A closed immersion `S' → S` of split tori, on coordinates a surjection, is an isomorphism if the
-split rank of `S` is at most that of `S'`. -/
-theorem splitTorusCommHopfAlgProperty.injective_of_surjective_of_splitRank_le {k : Type u} [Field k]
-    {H K : FiniteTypeCommHopfAlgCat.{u, u} k} (hH : splitTorusCommHopfAlgProperty k H)
+split rank of `S` is at most that of `S'`. The base is an arbitrary commutative ring. -/
+theorem splitTorusCommHopfAlgProperty.injective_of_surjective_of_splitRank_le {k : Type u}
+    [CommRing k] {H K : FiniteTypeCommHopfAlgCat.{u, u} k} (hH : splitTorusCommHopfAlgProperty k H)
     (hK : splitTorusCommHopfAlgProperty k K) {φ : H.obj →ₐc[k] K.obj}
     (hφ : Function.Surjective φ) (hr : splitRank k H.obj ≤ splitRank k K.obj) :
     Function.Injective φ := by
   obtain ⟨m, ⟨a⟩⟩ := (splitTorusCommHopfAlgProperty_iff k _).1 hH
   obtain ⟨n, ⟨b⟩⟩ := (splitTorusCommHopfAlgProperty_iff k _).1 hK
-  let a' : _ ≃ₐc[k] H.obj := CommHopfAlgCat.ofIso ((ObjectProperty.ι _).mapIso a)
-  let b' : K.obj ≃ₐc[k] _ := CommHopfAlgCat.ofIso ((ObjectProperty.ι _).mapIso b).symm
-  rw [← a'.splitRank_congr, b'.splitRank_congr] at hr
+  cases subsingleton_or_nontrivial k
+  · have := Module.subsingleton k H.obj
+    exact Function.injective_of_subsingleton _
+  let a' : MonoidAlgebra k (SplitTorus.characterGroup (ULift.{u} (Fin m))) ≃ₐc[k] H.obj :=
+    CommHopfAlgCat.ofIso ((ObjectProperty.ι _).mapIso a)
+  let b' : K.obj ≃ₐc[k] MonoidAlgebra k (SplitTorus.characterGroup (ULift.{u} (Fin n))) :=
+    CommHopfAlgCat.ofIso ((ObjectProperty.ι _).mapIso b).symm
+  rw [← a'.splitRank_congr, b'.splitRank_congr, splitRank_monoidAlgebra,
+    splitRank_monoidAlgebra] at hr
   have : Module.Free ℤ (Additive (SplitTorus.characterGroup (ULift.{u} (Fin m)))) :=
     .of_equiv (AddEquiv.additiveMultiplicative (ULift.{u} (Fin m) →₀ ℤ)).symm.toIntLinearEquiv
-  have h : Function.Injective (b'.toBialgHom.comp (φ.comp a'.toBialgHom)) := by
-    have hs : Function.Surjective (b'.toBialgHom.comp (φ.comp a'.toBialgHom)) :=
-      b'.surjective.comp (hφ.comp a'.surjective)
-    obtain ⟨θ, hθ⟩ := MonoidAlgebra.mapDomainBialgHom_surjective (R := k)
-      (b'.toBialgHom.comp (φ.comp a'.toBialgHom))
-    rw [← hθ] at hs ⊢
-    exact MonoidAlgebra.mapDomainBialgHom_injective_of_injective k
-      (MonoidAlgebra.injective_of_mapDomainBialgHom_surjective_of_finrank_le hs
-        ((splitRank_monoidAlgebra _ _).symm.trans_le (hr.trans_eq (splitRank_monoidAlgebra _ _))))
+  have h := MonoidAlgebra.injective_of_bialgHom_surjective_of_finrank_le
+    (f := b'.toBialgHom.comp (φ.comp a'.toBialgHom))
+    (b'.surjective.comp (hφ.comp a'.surjective)) hr
   exact (Function.Injective.of_comp_iff b'.injective _).1
     ((Function.Injective.of_comp_iff' _ a'.bijective).1 h)
 
@@ -95,14 +92,20 @@ theorem HopfIdeal.isMaximalTorus_of_splitRank_le {k : Type u} [Field k]
   rw [map_zero]
   exact (CommHopfAlgCat.quotientMapOfLe_mk H hMI x).trans hx
 
-/-- **A split maximal torus from the split rank.** An affine group `G` of finite type over a field
-`k` has a split maximal torus of rank `r` if `r` is at most the split rank of `G` over `k` and at
-least the split rank of `G` over every algebraically closed extension of `k`. -/
-theorem nonempty_splitMaximalTorus_of_splitRank_le {k : Type u} [Field k]
+/-- **A split maximal torus from the split rank.** An affine group `G` of finite type over a
+commutative ring `k` has a split maximal torus of rank `r` if `r` is at most the split rank of `G`
+over `k` and at least the split rank of `G` over every algebraically closed field over `k`. -/
+theorem nonempty_splitMaximalTorus_of_splitRank_le {k : Type u} [CommRing k]
     {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] {r : ℕ} (h : r ≤ splitRank k H)
     (hr : ∀ (K : Type u) [Field K] [Algebra k K] [IsAlgClosed K], splitRank K (K ⊗[k] H) ≤ r) :
     Nonempty (SplitMaximalTorus k H r) := by
-  obtain ⟨g, hg⟩ := le_splitRank_iff.1 h
+  obtain ⟨g, hg⟩ : ∃ g : H →ₐc[k] MonoidAlgebra k (Multiplicative (Fin r →₀ ℤ)),
+      Function.Surjective g := by
+    cases subsingleton_or_nontrivial k
+    · have := Module.subsingleton k (MonoidAlgebra k (Multiplicative (Fin r →₀ ℤ)))
+      exact ⟨(Bialgebra.unitBialgHom k _).comp (Bialgebra.counitBialgHom k H),
+        Function.surjective_to_subsingleton _⟩
+    · exact le_splitRank_iff.1 h
   let u := CommHopfAlgCat.ofIso (SplitTorus.uliftCoordinateRingIso k r)
   let f := CommHopfAlgCat.ofHom (u.toBialgHom.comp g)
   have hf : Function.Surjective f.hom := u.surjective.comp hg
@@ -111,12 +114,13 @@ theorem nonempty_splitMaximalTorus_of_splitRank_le {k : Type u} [Field k]
   have hI : splitTorusCommHopfAlgProperty k
       (FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.of k H) I) :=
     (splitTorusCommHopfAlgProperty_iff k _).2 ⟨r, ⟨(ObjectProperty.isoMk _ i).symm⟩⟩
-  have hrank : splitRank k (CommHopfAlgCat.quotient H I) = r := by
+  have hrank [Nontrivial k] : splitRank k (CommHopfAlgCat.quotient H I) = r := by
     refine ((CommHopfAlgCat.ofIso i).splitRank_congr.trans
       (splitRank_monoidAlgebra k (SplitTorus.characterGroup (ULift.{u} (Fin r))))).trans ?_
     rw [finrank_additive_multiplicative_finsupp, Fintype.card_ulift, Fintype.card_fin]
-  -- Over an algebraically closed extension `K`, the base change of `f` has the largest rank.
+  -- Over an algebraically closed field `K`, the base change of `f` has the largest rank.
   refine ⟨⟨f, hf, fun K _ _ _ ↦ ?_⟩⟩
+  have : Nontrivial k := (algebraMap k K).domain_nontrivial
   have j := CommHopfAlgCat.quotientBaseChangeIso (K := K) I
   refine HopfIdeal.isMaximalTorus_of_splitRank_le
     ((torusCommHopfAlgProperty K).prop_of_iso (ObjectProperty.isoMk _ j.symm)

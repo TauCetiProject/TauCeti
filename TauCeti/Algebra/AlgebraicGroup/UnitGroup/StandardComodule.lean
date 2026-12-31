@@ -13,7 +13,6 @@ public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
 public import TauCeti.Algebra.Coalgebra.Comodule.Yoneda
 import Mathlib.Algebra.DualNumber
 import Mathlib.Algebra.Ring.Ext
-import TauCeti.Algebra.Coalgebra.Subcomodule.PointSeparation
 import TauCeti.RingTheory.TensorProduct.MulRight
 
 /-!
@@ -189,15 +188,33 @@ theorem isFaithful_standardComodule : Comodule.IsFaithful (k := R) (H := 𝒪) (
   · exact Algebra.mem_sup_left (h i)
   · exact Algebra.mem_sup_right (Subalgebra.mem_map.mpr ⟨_, h i, rfl⟩)
 
-/-- **Subrepresentations of the standard representation are left ideals.** The unit `1 + a ε` over
-the dual numbers sends `w` to `w + (a * w) ε`. -/
-theorem mul_mem_subcomodule (W : Subcomodule R 𝒪 A) (a : A) {w : A} (hw : w ∈ W) : a * w ∈ W := by
-  have hu := IsNilpotent.isUnit_one_add (r := a ⊗ₜ[R] (DualNumber.eps : DualNumber R))
+variable (R) in
+/-- Left multiplication by any element `a` of `A` is the action of a tangent vector of the unit
+group of `A` on the standard representation, namely of the dual-number point `1 + ε a`. -/
+theorem exists_differential_eq_mulLeft (a : A) :
+    ∃ d : Derivation R 𝒪 (Bialgebra.CounitAlgebra R 𝒪 R),
+      ∀ x : A, Comodule.differential (R := R) (H := 𝒪) d x = a * x := by
+  -- The coefficients of the dual numbers are `R`, regarded as an `𝒪`-algebra through the counit.
+  have hu := IsNilpotent.isUnit_one_add
+    (r := a ⊗ₜ[R] (DualNumber.eps : DualNumber (Bialgebra.CounitAlgebra R 𝒪 R)))
     ⟨2, by simp [pow_two]⟩
-  have h := W.lid_rTensor_endOfPoint_mem
-    ((pointsMulEquiv R A (DualNumber R)).symm hu.unit).ofConv (TrivSqZeroExt.sndHom R R) hw
-  rw [endOfPoint_standardComodule, toConv_ofConv, MulEquiv.apply_symm_apply, IsUnit.unit_spec] at h
-  simpa [add_mul, Algebra.TensorProduct.one_def] using h
+  let p := (pointsMulEquiv R A _).symm hu.unit
+  have hp : AlgHom.mapValue (TrivSqZeroExt.fstHom R _ _) p = 1 := by
+    rw [← (pointsMulEquiv R A _).map_eq_one_iff, pointsMulEquiv_mapValue, MulEquiv.apply_symm_apply]
+    ext
+    simp [Algebra.TensorProduct.one_def]
+  refine ⟨(derivationToTrivSqZeroExtEquivLift R _ _).symm ⟨p.ofConv, AlgHom.ext fun h ↦ ?_⟩,
+    fun x ↦ ?_⟩
+  · simpa [AlgHom.convOne_apply] using congrArg (·.ofConv h) hp
+  rw [← Comodule.snd_endOfPoint_derivationToTrivSqZeroExtEquivLift, Equiv.apply_symm_apply,
+    endOfPoint_standardComodule, toConv_ofConv, MulEquiv.apply_symm_apply, IsUnit.unit_spec]
+  simp [add_mul, Algebra.TensorProduct.one_def, -Bialgebra.CounitAlgebra.algEquivSelf_apply]
+
+/-- **Subrepresentations of the standard representation are left ideals.** They are stable under the
+Lie algebra of the unit group, which acts by the left multiplications. -/
+theorem mul_mem_subcomodule (W : Subcomodule R 𝒪 A) (a : A) {w : A} (hw : w ∈ W) : a * w ∈ W := by
+  obtain ⟨d, hd⟩ := exists_differential_eq_mulLeft R a
+  exact hd w ▸ W.differential_mem d hw
 
 /-- The weight spaces of the standard representation of the unit group of `A` are right ideals of
 `A`. -/
@@ -230,27 +247,5 @@ theorem differential_standardComodule (d : Derivation R 𝒪 (Bialgebra.CounitAl
     Comodule.differential (R := R) (H := 𝒪) d a =
       Comodule.differential (R := R) (H := 𝒪) d (1 : A) * a := by
   simpa only [mulRightHom_apply, one_mul] using ((mulRightHom R a).map_differential d 1).symm
-
-variable (R) in
-/-- Left multiplication by any element `a` of `A` is the action of a tangent vector of the unit
-group of `A` on the standard representation, namely of the dual-number point `1 + ε a`. -/
-theorem exists_differential_eq_mulLeft (a : A) :
-    ∃ d : Derivation R 𝒪 (Bialgebra.CounitAlgebra R 𝒪 R),
-      ∀ x : A, Comodule.differential (R := R) (H := 𝒪) d x = a * x := by
-  -- The coefficients of the dual numbers are `R`, regarded as an `𝒪`-algebra through the counit.
-  have hu := IsNilpotent.isUnit_one_add
-    (r := a ⊗ₜ[R] (DualNumber.eps : DualNumber (Bialgebra.CounitAlgebra R 𝒪 R)))
-    ⟨2, by simp [pow_two]⟩
-  let p := (pointsMulEquiv R A _).symm hu.unit
-  have hp : AlgHom.mapValue (TrivSqZeroExt.fstHom R _ _) p = 1 := by
-    rw [← (pointsMulEquiv R A _).map_eq_one_iff, pointsMulEquiv_mapValue, MulEquiv.apply_symm_apply]
-    ext
-    simp [Algebra.TensorProduct.one_def]
-  refine ⟨(derivationToTrivSqZeroExtEquivLift R _ _).symm ⟨p.ofConv, AlgHom.ext fun h ↦ ?_⟩,
-    fun x ↦ ?_⟩
-  · simpa [AlgHom.convOne_apply] using congrArg (·.ofConv h) hp
-  rw [← Comodule.snd_endOfPoint_derivationToTrivSqZeroExtEquivLift, Equiv.apply_symm_apply,
-    endOfPoint_standardComodule, toConv_ofConv, MulEquiv.apply_symm_apply, IsUnit.unit_spec]
-  simp [add_mul, Algebra.TensorProduct.one_def, -Bialgebra.CounitAlgebra.algEquivSelf_apply]
 
 end TauCeti.UnitGroup

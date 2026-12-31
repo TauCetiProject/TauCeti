@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.LocalField.Unramified.SigmaCentralizer.Genera
 public import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.LocalField
 import TauCeti.Algebra.AlgebraicGroup.Borel.Dynamic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Reductive.Basic
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule.Semilinear
 import TauCeti.Algebra.AlgebraicGroup.SigmaCentralizer.Diagonalizable
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Rank
 import TauCeti.Algebra.AlgebraicGroup.UnitGroup.Borel
@@ -98,8 +97,8 @@ theorem den_eq_one_of_isBorel_sigmaCentralizer (hπ : Irreducible π) {S : Multi
     (q : ℚ).num (q : ℚ).den
   have : ∀ q, NeZero (q : ℚ).den := fun q ↦ ⟨q.den_nz⟩
   have (q : S) : Simple (B q) := (simple_standardBlock_iff hπ).2 (q : ℚ).reduced
-  have h := UnitGroup.comp_comm_of_isBorel hI' (FiniteIsocrystal.isBilimitBicone B)
-    (e.conjAlgEquiv E) ⟨q, ⟨0, Multiset.count_pos.2 hq⟩⟩
+  have h := UnitGroup.comp_comm_of_isBorel hI' (FiniteIsocrystal.isBilimitBicone B).isLimit
+    (e.conjAlgEquiv E).toRingEquiv ⟨q, ⟨0, Multiset.count_pos.2 hq⟩⟩
   have hslope : (FiniteIsocrystal.standardBlock (frobenius E) hπ.algebraMap_breve_ne_zero
       q.num q.den).frobenius.HasBlockSlopes (algebraMap E (Breve E) π) {q} := by
     simpa only [Rat.num_div_den] using

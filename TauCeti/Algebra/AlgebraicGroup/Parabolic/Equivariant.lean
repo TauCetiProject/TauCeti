@@ -5,14 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer
 public import TauCeti.Algebra.AlgebraicGroup.Representation.VectorStabilizer
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Parabolic.Coinvariants
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.IdentityComponent
-import TauCeti.Algebra.AlgebraicGroup.Parabolic.LinearlyReductive
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.Subgroup
 import TauCeti.Algebra.AlgebraicGroup.Representation.Coinvariants
 import TauCeti.Algebra.AlgebraicGroup.Representation.Fixed
@@ -25,9 +23,9 @@ import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 
 Let `P` be a parabolic subgroup of a smooth geometrically connected affine group `G` over a field
 `k`. Since `G/P` is proper and connected, every function on `G` that is invariant under right
-translation by `P` is constant. Hence a vector of a representation of `G` that is fixed by `P` is
-fixed by `G`, and a linear map between representations of `G` that commutes with `P` commutes with
-`G`.
+translation by `P` is constant (`TauCeti.HopfIdeal.IsParabolic.coinvariants_eq_bot`). Hence a vector
+of a representation of `G` that is fixed by `P` is fixed by `G`, and a linear map between
+representations of `G` that commutes with `P` commutes with `G`.
 
 In characteristic zero this can be read on Lie algebras: a linear map that commutes with `Lie P`
 commutes with `Lie G`. This has a form for a subspace `W` of a representation `M` of an arbitrary
@@ -41,8 +39,6 @@ the subgroup cut out by `I`, and `I = ⊥` says that it is the whole group.
 
 ## Main declarations
 
-* `TauCeti.HopfIdeal.IsParabolic.coinvariants_eq_bot`: the functions on `G` invariant under a
-  parabolic subgroup are the constants.
 * `TauCeti.HopfIdeal.IsParabolic.stabilizerHopfIdeal_eq_bot`: a vector fixed by a parabolic subgroup
   is fixed by `G`.
 * `TauCeti.HopfIdeal.IsParabolic.map_coact`: a linear map that commutes with a parabolic subgroup
@@ -75,34 +71,6 @@ section Smooth
 variable {k : Type u} [Field k] {H : CommHopfAlgCat.{u} k} [Algebra.Smooth k H]
   {I : HopfIdeal k H} {M : Type v} [AddCommGroup M] [Module k M] [Comodule k H M]
   {N : Type w} [AddCommGroup N] [Module k N] [Comodule k H N]
-
-/-- **Functions invariant under a parabolic subgroup are constant.** Let `P` be a parabolic subgroup
-of a smooth geometrically connected affine group `G` over a field, cut out by `I`. Then a function
-on `G` that is invariant under right translation by `P` is constant. -/
-theorem IsParabolic.coinvariants_eq_bot (hI : IsParabolic k H I)
-    (hH : geometricallyConnectedCommHopfAlgProperty k H) : I.coinvariants = ⊥ := by
-  let K := AlgebraicClosure k
-  let G : FiniteTypeCommHopfAlgCat.{u, u} K := FiniteTypeCommHopfAlgCat.baseChange (K := K)
-    ⟨H, (finiteTypeCommHopfAlgProperty_iff H).2 inferInstance⟩
-  have : Algebra.Smooth K G := Algebra.Smooth.baseChange k H K
-  have : IsReduced G := isReduced_of_smooth K G
-  have : ConnectedSpace (PrimeSpectrum G) := hH.connectedSpace_algebraicClosureBaseChange
-  obtain ⟨J, hJ, hIJ⟩ := hI.exists_le_isBorelOverAlgClosed
-  have hbot := hJ.coinvariants_eq_bot_of_le (G := G) hIJ
-  refine eq_bot_iff.mpr fun x hx ↦ Algebra.mem_bot.mpr ⟨Coalgebra.counit (R := k) x, ?_⟩
-  have hx' : (1 : K) ⊗ₜ[k] x ∈
-      (CommHopfAlgCat.baseChangeHopfIdeal (K := K) I).coinvariants :=
-    CommHopfAlgCat.tmul_mem_coinvariants_baseChangeHopfIdeal I 1 hx
-  rw [hbot] at hx'
-  obtain ⟨c, hc⟩ := Algebra.mem_bot.mp hx'
-  have hε := congrArg (Coalgebra.counit (R := K)) hc
-  rw [Bialgebra.counit_algebraMap] at hε
-  refine Algebra.TensorProduct.includeRight_injective (R := k) (A := K)
-    (algebraMap k K).injective ?_
-  rw [Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.includeRight_apply, ← hc, hε,
-    Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one, TensorProduct.counit_tmul,
-    CommSemiring.counit_apply, TensorProduct.tmul_smul, Algebra.TensorProduct.one_def, smul_assoc,
-    one_smul]
 
 /-- **A vector fixed by a parabolic subgroup is fixed by the whole group.** Here `G` is a smooth
 geometrically connected affine group over a field, `I` cuts out the parabolic subgroup, and `m` is a
@@ -178,8 +146,8 @@ theorem IsParabolic.map_coact (hI : IsParabolic k H I)
   have : Module.Finite k W := hW
   have h := LinearMap.congr_fun (hI.map_coact_of_finite hH g.map_coact) ⟨m, hm⟩
   have hm' := LinearMap.congr_fun W.subtype.map_coact ⟨m, hm⟩
-  -- Restricting a comodule morphism along `q` does not change the underlying linear map.
-  have hg : g.toLinearMap = f ∘ₗ W.subtype.toLinearMap := LinearMap.ext fun _ ↦ rfl
+  have hg : g.toLinearMap = f ∘ₗ W.subtype.toLinearMap := by
+    rw [Comodule.Hom.comp_toLinearMap, Comodule.corestrictHom_toLinearMap]
   rw [LinearMap.comp_apply, LinearMap.comp_apply] at h hm' ⊢
   rw [hg, ← LinearMap.comp_id (LinearMap.id (R := k) (M := H)), TensorProduct.map_comp,
     LinearMap.comp_apply, hm', LinearMap.comp_apply] at h

@@ -279,7 +279,7 @@ coordinate maps of homomorphisms `D(X) → G` over `R` and `D(X)_S → G_S` over
 the base change of `π`. Then a homomorphism `ψ : X → ℤ`, regarded as a cocharacter of `D(X)`,
 defines cocharacters of `G` and `G_S`, and the second is the base change of the first. -/
 theorem baseChangeCocharacter_cocharacter {R S H X : Type*} [CommRing R] [CommRing S]
-    [Algebra R S] [CommRing H] [HopfAlgebra R H] [CommGroup X] (π : H →ₐc[R] MonoidAlgebra R X)
+    [Algebra R S] [CommRing H] [Bialgebra R H] [CommGroup X] (π : H →ₐc[R] MonoidAlgebra R X)
     (πS : S ⊗[R] H →ₐc[S] MonoidAlgebra S X)
     (hπS : ∀ h : H, πS (1 ⊗ₜ[R] h) = MonoidAlgebra.mapAlgHom X (Algebra.ofId R S) (π h))
     (ψ : X →* Multiplicative ℤ) :

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Linear.Basic
 public import Mathlib.CategoryTheory.Preadditive.Schur
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.Geometry
@@ -22,8 +21,9 @@ its affine group of units. If `C` is semisimple, then `GL₁(C)` is a product of
 division algebras `D`, and it is quasi-split, that is, it has a Borel subgroup over `k`, only if all
 the `D` are commutative. This file proves this in a form that does not use the decomposition: for an
 idempotent `e` for which `C e` is a simple left ideal, the algebra `e C e` is commutative
-(`TauCeti.UnitGroup.commute_mul_mul_of_isBorel`). For the endomorphism algebra of a direct sum of
-simple objects, it says that the endomorphism algebras of the summands are commutative
+(`TauCeti.UnitGroup.commute_mul_mul_of_isBorel`). For the endomorphism ring of a direct sum of
+simple objects of a preadditive category with kernels, it says that the endomorphism rings of the
+summands are commutative
 (`TauCeti.UnitGroup.comp_comm_of_isBorel`).
 
 For the proof, let `B` be a Borel subgroup and let `W` be the space of the vectors of `C e` that the
@@ -115,13 +115,14 @@ theorem commute_mul_mul_of_isBorel (hI : HopfIdeal.IsBorel k (coordinateHopfAlge
       _ = _ := by rw [he2, ← mul_assoc e e y, he.eq]
   exact (key a b).symm.trans ((congrArg (e * c * ·) h).trans (key b a))
 
-/-- **Endomorphisms of the simple summands commute.** Let `C` be the endomorphism algebra of a
-finite direct sum of simple objects `D j` in a linear category over a field `k` of characteristic
-zero, and suppose that `C` is finite-dimensional. If the unit group of `C` has a Borel subgroup over
-`k`, then the endomorphism algebra of every `D i` is commutative. -/
+/-- **Endomorphisms of the simple summands commute.** Let `C` be a finite-dimensional algebra over a
+field `k` of characteristic zero that is isomorphic, as a ring, to the endomorphism ring of a direct
+sum of simple objects `D j` of a preadditive category with kernels. Here a direct sum is a bicone
+whose projections make it the product of the `D j`. If the unit group of `C` has a Borel subgroup
+over `k`, then the endomorphism ring of every `D i` is commutative. -/
 theorem comp_comm_of_isBorel (hI : HopfIdeal.IsBorel k (coordinateHopfAlgebra k C) I)
-    {𝒜 : Type v} [Category.{w} 𝒜] [Preadditive 𝒜] [HasKernels 𝒜] [Linear k 𝒜] {J : Type*}
-    {D : J → 𝒜} [∀ j, Simple (D j)] {B : Bicone D} (hB : B.IsBilimit) (f : C ≃ₐ[k] End B.pt) (i : J)
+    {𝒜 : Type v} [Category.{w} 𝒜] [Preadditive 𝒜] [HasKernels 𝒜] {J : Type*} {D : J → 𝒜}
+    [∀ j, Simple (D j)] {B : Bicone D} (hB : IsLimit B.toCone) (f : C ≃+* End B.pt) (i : J)
     (x y : D i ⟶ D i) : x ≫ y = y ≫ x := by
   classical
   -- `p` is the projection onto the summand `D i`. A nonzero `z` that factors through `p` is nonzero
@@ -133,7 +134,7 @@ theorem comp_comm_of_isBorel (hI : HopfIdeal.IsBorel k (coordinateHopfAlgebra k 
   have hp' (z : End B.pt) (hz : z * p = z) (hz0 : z ≠ 0) : ∃ c, c * z = p := by
     obtain ⟨j, hj⟩ : ∃ j, z.asHom ≫ B.π j ≠ 0 := by
       by_contra! h
-      exact hz0 (End.ext (hB.isLimit.hom_ext fun j ↦ by simpa using h j.as))
+      exact hz0 (End.ext (hB.hom_ext fun j ↦ by simpa using h j.as))
     have hz' : z.asHom ≫ B.π j = B.π i ≫ B.ι i ≫ z.asHom ≫ B.π j := by
       conv_lhs => rw [← hz, End.mul_asHom]
       simp [p]

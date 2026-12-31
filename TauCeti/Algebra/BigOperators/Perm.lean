@@ -12,6 +12,7 @@ public import Mathlib.Data.Fintype.Perm
 public import Mathlib.Data.Fintype.Pi
 public import Mathlib.GroupTheory.Perm.Support.Finset.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
+import Mathlib.Logic.Equiv.Fintype
 
 /-!
 # Products and sums over all permutations
@@ -27,6 +28,10 @@ moves, the total weight is at most `(1 + n x) ^ n` for `n = |α|` and `x ≥ 0`
 A product over all maps `α → α` whose factors are `1` at the maps that are not bijective is the
 product over the permutations of `α` (`Fintype.prod_eq_prod_perm`).
 
+Over a cancellative torsion-free commutative monoid, a vector with only two values is determined up
+to a permutation of its coordinates by the product of the coordinates
+(`TauCeti.exists_perm_eq_comp_of_prod_eq`).
+
 ## Main results
 
 * `Equiv.Perm.prod_apply_eq_prod_apply`, `Equiv.Perm.sum_apply_eq_sum_apply`:
@@ -40,6 +45,9 @@ product over the permutations of `α` (`Fintype.prod_eq_prod_perm`).
   for `0 ≤ x`, where `n = |α|`.
 * `Fintype.prod_eq_prod_perm`, `Fintype.sum_eq_sum_perm`: `∏ g : α → α, F g = ∏ σ : Perm α, F σ`
   if `F g = 1` for every `g` that is not bijective, and the additive version with `F g = 0`.
+* `TauCeti.exists_perm_eq_comp_of_prod_eq`, `TauCeti.exists_perm_eq_comp_of_sum_eq`: over a
+  cancellative torsion-free commutative monoid, two vectors with values in the same pair `{c, d}`
+  and with the same product (or sum) are permutations of each other.
 -/
 
 public section
@@ -133,3 +141,48 @@ theorem Fintype.prod_eq_prod_perm {α M : Type*} [Fintype α] [DecidableEq α] [
     (fun σ ↦ F σ) F
     (fun g hg ↦ hF g fun hb ↦ hg ⟨Equiv.ofBijective g hb, Equiv.coe_ofBijective g hb⟩)
     fun _ ↦ rfl).symm
+
+namespace TauCeti
+
+open Finset
+
+/-- **Two-valued vectors with the same product are permutations of each other**: if `x` and `y` both
+take values in the same pair `{c, d}` of elements of a cancellative torsion-free commutative monoid
+and have the same product, then `x` is a permutation of `y`. -/
+@[to_additive /-- **Two-valued vectors with the same sum are permutations of each other**: if `x`
+and `y` both take values in the same pair `{c, d}` of elements of a cancellative torsion-free
+commutative monoid and have the same sum, then `x` is a permutation of `y`. -/]
+theorem exists_perm_eq_comp_of_prod_eq {ι M : Type*} [Fintype ι] [CommMonoid M] [IsCancelMul M]
+    [IsMulTorsionFree M] {x y : ι → M} {c d : M} (hx : ∀ i, x i = c ∨ x i = d)
+    (hy : ∀ i, y i = c ∨ y i = d) (h : ∏ i, x i = ∏ i, y i) :
+    ∃ τ : Equiv.Perm ι, x = y ∘ τ := by
+  classical
+  rcases eq_or_ne d c with rfl | hcd
+  · exact ⟨1, funext fun i ↦ ((hx i).elim id id).trans ((hy i).elim id id).symm⟩
+  have hprod {z : ι → M} (hz : ∀ i, z i = c ∨ z i = d) :
+      ∏ i, z i = d ^ #{i | z i = d} * c ^ #{i | z i ≠ d} := by
+    rw [← prod_filter_mul_prod_filter_not univ (z · = d) z]
+    exact congrArg₂ _ (prod_eq_pow_card fun i hi ↦ (mem_filter.1 hi).2)
+      (prod_eq_pow_card fun i hi ↦ (hz i).resolve_right (mem_filter.1 hi).2)
+  -- `d ^ a * c ^ b = d ^ a' * c ^ b'` with `a + b = a' + b'` and `a ≤ a'` gives `a = a'`.
+  have hle {a b a' b' : ℕ} (hab : a + b = a' + b') (h : d ^ a * c ^ b = d ^ a' * c ^ b') :
+      a' ≤ a := by
+    by_contra! hlt
+    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_lt hlt
+    obtain rfl : b = m + 1 + b' := by lia
+    rw [add_assoc a, pow_add c, pow_add d, mul_assoc, mul_left_cancel_iff,
+      mul_right_cancel_iff] at h
+    exact hcd ((Commute.all c d).eq_of_pow_eq_pow m.succ_ne_zero h).symm
+  have hcount (z : ι → M) : #{i | z i = d} + #{i | z i ≠ d} = Fintype.card ι :=
+    card_filter_add_card_filter_not _
+  rw [hprod hx, hprod hy] at h
+  have hn := (hcount x).trans (hcount y).symm
+  let e : {i // x i = d} ≃ {i // y i = d} := Fintype.equivOfCardEq (by
+    rw [Fintype.card_subtype, Fintype.card_subtype]
+    exact (hle hn.symm h.symm).antisymm (hle hn h))
+  refine ⟨e.extendSubtype, funext fun i ↦ ?_⟩
+  by_cases hi : x i = d
+  · exact hi.trans (e.extendSubtype_mem i hi).symm
+  · exact ((hx i).resolve_right hi).trans ((hy _).resolve_right (e.extendSubtype_not_mem i hi)).symm
+
+end TauCeti
