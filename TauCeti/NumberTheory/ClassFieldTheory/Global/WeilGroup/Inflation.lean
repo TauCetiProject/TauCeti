@@ -7,9 +7,8 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.IdentityComponent
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Descent
-import TauCeti.Topology.Algebra.Group.LocallyConstant
-import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.Products
-import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.Separation
+import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.GeneralLinearGroup
+import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.IdentityComponent
 
 /-!
 # Representations of the global Weil group with finite image
@@ -146,16 +145,12 @@ theorem globalWeilFiniteImageEquiv_symm_apply_globalWeilToAbsolute [T1Space H]
 /-- **Into a group without small subgroups, the homomorphisms inflated from the absolute Galois
 group are those with finite image.** -/
 theorem exists_comp_globalWeilToAbsolute_eq_iff_finite_range {H : Type*} [Group H]
-    [TopologicalSpace H] [IsTopologicalGroup H] (hH : HasNoSmallSubgroups H)
-    {φ : GlobalWeilGroup K →ₜ* H} :
+    [TopologicalSpace H] (hH : HasNoSmallSubgroups H) {φ : GlobalWeilGroup K →ₜ* H} :
     (∃ ψ : AbsoluteGaloisGroup K →ₜ* H, ψ.comp (globalWeilToAbsolute K) = φ) ↔
       (Set.range φ).Finite := by
-  have := hH.t2Space
-  refine ⟨?_, fun h ↦ exists_comp_globalWeilToAbsolute_eq_iff.2
-    (φ.connectedComponentOfOne_le_ker_of_finite_range h)⟩
-  rintro ⟨ψ, rfl⟩
-  rw [range_comp_globalWeilToAbsolute]
-  exact MonoidHom.finite_range_of_isOpen_ker _ (ψ.isOpen_ker_of_hasNoSmallSubgroups hH)
+  have := (globalWeilToAbsoluteEquiv K).symm.toHomeomorph.compactSpace
+  exact exists_comp_globalWeilToAbsolute_eq_iff.trans
+    (φ.finite_range_iff_connectedComponentOfOne_le_ker hH).symm
 
 /-- **The complex representations of the global Weil group that come from the absolute Galois group
 are those with finite image.** -/
