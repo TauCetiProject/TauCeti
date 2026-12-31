@@ -6,13 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
-public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Basic
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.PointHom
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Composition
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.ResidueField
 public import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 public import TauCeti.AlgebraicGeometry.Over.Opens
 public import TauCeti.RingTheory.Spectrum.Prime.BasicOpenCover
 public import TauCeti.RingTheory.Spectrum.Prime.RingHom
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Sheaf
+import TauCeti.CategoryTheory.Sites.Subsheaf
 
 /-!
 # Opens of an LRS-scheme are open subfunctors of its points functor
@@ -24,6 +27,10 @@ an order isomorphism from the opens of `X` to the open subfunctors of the points
 characterizes open immersions and open covers through points. These are comparison results: the
 native definitions do not depend on them, though some native results do, such as the restriction
 of étale charts in `TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.EtaleChart.Intersection`.
+
+We also show that the points functor of a quasi-compact scheme is not the union of a family of
+proper Zariski subsheaves, because a finite affine open cover gives one affine scheme over `X`
+through which all points factor locally.
 
 The inverse sends an open subfunctor `G` to the set of points of `X` whose canonical point
 `Spec κ(x) ⟶ X` lies in `G`. Membership in `G` of a point with values in a field depends only on
@@ -53,6 +60,10 @@ A point `x ∈ X(A)` lies in `G` iff its restrictions to all residue fields of `
   the corresponding open subfunctors are Zariski-jointly surjective, with the two directions
   `jointlySurjectiveZariski_openPoints_of_iSup_eq_top` and
   `iSup_eq_top_of_jointlySurjectiveZariski_openPoints`.
+* `TauCeti.CommAlgCat.le_of_inf_openPoints_le`: inclusions into a Zariski sheaf of points are local
+  on the scheme.
+* `TauCeti.CommAlgCat.exists_eq_top_of_iSup_eq_top`: a family of Zariski subsheaves with union the
+  points functor of a quasi-compact scheme has a member equal to it.
 * `TauCeti.CommAlgCat.openSubfunctor_eq_preimage_openPoints`: on `Spec A`, the native affine open
   subfunctor `D(I)` is the subfunctor of points landing in the complement of `V(I)`.
 
@@ -75,44 +86,29 @@ open _root_.CommAlgCat TauCeti.FunctorOfPoints TauCeti.AlgebraicGeometry
 
 variable {R : Type u} [CommRing R] {X : Over (Spec (CommRingCat.of R))}
 
-/-- The underlying morphism of schemes `Spec A ⟶ X` of a point of `X` with values in `A`. -/
-noncomputable abbrev pointHom {A : CommAlgCat.{u} R}
-    (x : ((pointsFunctor R).obj X).obj (op (op A))) :
-    Spec (CommRingCat.of A) ⟶ X.left :=
-  x.left
-
-/-- Restricting a point along `φ : A ⟶ B` precomposes its scheme map with `Spec φ`. -/
-@[simp]
-theorem pointHom_map {A B : CommAlgCat.{u} R} (x : ((pointsFunctor R).obj X).obj (op (op A)))
-    (φ : A ⟶ B) :
-    pointHom (((pointsFunctor R).obj X).map φ.op.op x) =
-      Spec.map (CommRingCat.ofHom φ.hom.toRingHom) ≫ pointHom x :=
-  (rfl)
-
 /-! ### Residue-field points -/
 
 variable (X) in
 /-- The `R`-algebra structure on the residue field `κ(x)` of a point `x` of an LRS-scheme `X` over
 `Spec R`, through the structure morphism `Spec κ(x) ⟶ X ⟶ Spec R`. -/
 noncomputable abbrev residueFieldAlgebra (x : X.left) : Algebra R (X.left.residueField x) :=
-  (Spec.preimage (X.left.fromSpecResidueField x ≫ X.hom)).hom.toAlgebra
+  algebraOfHom (X.left.fromSpecResidueField x)
 
 variable (X) in
 /-- The residue field `κ(x)` of a point `x` of `X`, as an `R`-algebra. -/
 noncomputable abbrev residueFieldAlg (x : X.left) : CommAlgCat.{u} R :=
-  letI := residueFieldAlgebra X x
-  CommAlgCat.of R (X.left.residueField x)
+  algOfHom (X.left.fromSpecResidueField x)
 
 variable (X) in
 /-- The canonical point `Spec κ(x) ⟶ X` over `Spec R` of a point `x` of `X`. -/
 noncomputable def residuePoint (x : X.left) :
     ((pointsFunctor R).obj X).obj (op (op (residueFieldAlg X x))) :=
-  Over.homMk (X.left.fromSpecResidueField x) (Spec.map_preimage _).symm
+  pointOfHom (X.left.fromSpecResidueField x)
 
 @[simp]
 theorem pointHom_residuePoint (x : X.left) :
     pointHom (residuePoint X x) = X.left.fromSpecResidueField x :=
-  (rfl)
+  pointHom_pointOfHom _
 
 /-- The underlying point of `X` of a point `Spec K ⟶ X` with values in a field `K`. -/
 noncomputable abbrev fieldPointImage {K : Type u} [Field K] [Algebra R K]
@@ -126,26 +122,10 @@ theorem exists_map_residuePoint_eq {K : Type u} [Field K] [Algebra R K]
     (y : ((pointsFunctor R).obj X).obj (op (op (CommAlgCat.of R K)))) :
     ∃ φ : residueFieldAlg X (fieldPointImage y) ⟶ CommAlgCat.of R K,
       ((pointsFunctor R).obj X).map φ.op.op (residuePoint X _) = y := by
-  let ι := X.left.descResidueField (Scheme.stalkClosedPointTo (pointHom y))
-  have hι : Spec.map ι ≫ X.left.fromSpecResidueField (fieldPointImage y) = pointHom y :=
-    Scheme.descResidueField_stalkClosedPointTo_fromSpecResidueField K X.left (pointHom y)
-  let m : (algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R K)) ⟶
-      (algSpec (CommRingCat.of R)).obj (op (residueFieldAlg X (fieldPointImage y))) :=
-    Over.homMk (Spec.map ι) (by
-      -- The structure morphism of `Spec κ(x)` is `Spec` of the algebra map of
-      -- `residueFieldAlgebra`, which `algSpec_obj_hom` states only up to unfolding that instance.
-      change Spec.map ι ≫ Spec.map (Spec.preimage _) = _
-      rw [Spec.map_preimage, reassoc_of% hι]
-      exact Over.w y)
-  refine ⟨((algSpec.fullyFaithful (R := CommRingCat.of R)).preimage m).unop, ?_⟩
-  -- Unfold the restricted residue-field point to a composite in `Over (Spec R)`;
-  -- `pointsFunctor_obj_map_apply` does not rewrite, the points functor's values being hom types
-  -- only up to unfolding.
-  change (algSpec (CommRingCat.of R)).map
-    ((algSpec.fullyFaithful (R := CommRingCat.of R)).preimage m) ≫ residuePoint X _ = y
-  rw [Functor.FullyFaithful.map_preimage]
-  ext1
-  exact hι
+  obtain ⟨φ, -, hφ⟩ := exists_map_pointOfHom_eq _ y
+    (X.left.descResidueField (Scheme.stalkClosedPointTo (pointHom y)))
+    (Scheme.descResidueField_stalkClosedPointTo_fromSpecResidueField K X.left (pointHom y))
+  exact ⟨φ, by rw [residuePoint, hφ]⟩
 
 /-- **Membership of field-valued points depends only on their image.** For an open subfunctor `G`
 of the points functor of `X`, a point `y : Spec K ⟶ X` with values in a field lies in `G` iff the
@@ -275,10 +255,9 @@ theorem isOpen_residuePointSet {G : Subfunctor ((pointsFunctor R).obj X)}
   let 𝒰 := X.left.affineOpenCover
   let i := 𝒰.idx x
   let f := 𝒰.f i
-  let _ : Algebra R (𝒰.X i) := (Spec.preimage (f ≫ X.hom)).hom.toAlgebra
   -- The chart as a point of `X` with values in the `R`-algebra `B = 𝒰.X i`.
-  let w : ((pointsFunctor R).obj X).obj (op (op (CommAlgCat.of R (𝒰.X i)))) :=
-    Over.homMk f (Spec.map_preimage _).symm
+  let _ := algebraOfHom f
+  let w : ((pointsFunctor R).obj X).obj (op (op (CommAlgCat.of R (𝒰.X i)))) := pointOfHom f
   obtain ⟨I, hI⟩ := (isOpenSubfunctor_iff G).1 hG _ w
   have hpre : pointHom w ⁻¹' residuePointSet G =
       ((PrimeSpectrum.zeroLocus (I : Set (𝒰.X i)))ᶜ : Set (PrimeSpectrum (𝒰.X i))) := by
@@ -288,7 +267,8 @@ theorem isOpen_residuePointSet {G : Subfunctor ((pointsFunctor R).obj X)}
     rw [fieldPointImage_map_toPrimeResidueField, ← mem_residuePointSet_iff, hI] at h
     exact h.trans (map_toPrimeResidueField_eq_top_iff I q)
   obtain ⟨q, hq⟩ := 𝒰.covers x
-  refine ⟨f '' (pointHom w ⁻¹' residuePointSet G), Set.image_preimage_subset _ _,
+  rw [show pointHom w = f from pointHom_pointOfHom f] at hpre
+  refine ⟨f '' (f ⁻¹' residuePointSet G), Set.image_preimage_subset _ _,
     f.isOpenEmbedding.isOpenMap _ ?_, ⟨q, (congrArg (· ∈ residuePointSet G) hq).mpr hx, hq⟩⟩
   rw [hpre]
   exact (PrimeSpectrum.isClosed_zeroLocus _).isOpen_compl
@@ -585,6 +565,50 @@ theorem jointlySurjectiveZariski_openPoints_of_iSup_eq_top {ι : Type*} {U : ι 
       principalLocalizationMap_hom_apply] at hq
     exact q.isPrime.ne_top (Ideal.eq_top_of_isUnit_mem _ hq
       (IsLocalization.Away.algebraMap_isUnit (s.equivFin.symm k : A)))
+
+/-- **Inclusions into a Zariski sheaf of points are local on the scheme.** Let the opens `U i` cover
+`X`, let `G` and `G'` be subfunctors of the points functor of `X`, and suppose that `G'` is a
+Zariski sheaf; this holds for closed subfunctors. If the points of `G` landing in some `U i` lie in
+`G'`, then `G ≤ G'`. -/
+theorem le_of_inf_openPoints_le {G G' : Subfunctor ((pointsFunctor R).obj X)}
+    (hG' : Presieve.IsSheaf (zariskiTopology R) G'.toFunctor) {ι : Type*}
+    {U : ι → X.left.Opens} (hU : iSup U = ⊤) (h : ∀ i, G ⊓ openPoints X (U i) ≤ G') : G ≤ G' := by
+  rintro ⟨⟨A⟩⟩ y hy
+  refine (G'.isSheaf_iff
+    ((isSheaf_iff_isSheaf_of_type _ _).1 X.isSheaf_pointsFunctor_obj_zariskiTopology)).1 hG' _ _ <|
+    (zariskiTopology R).superset_covering (fun B g hg ↦ ?_) <|
+      (jointlySurjectiveZariski_iff_sieveOfSection _).1
+        (jointlySurjectiveZariski_openPoints_of_iSup_eq_top hU) A y
+  obtain ⟨i, hi⟩ := (Subfunctor.mem_sieveOfSection_iSup_iff _ _).1 hg
+  exact h i _ ⟨G.map g.op hy, hi⟩
+
+/-- **A quasi-compact scheme is not a union of proper subsheaves of points.** If the points functor
+of a quasi-compact scheme `X` over `Spec R` is the union of a family of Zariski subsheaves, for
+instance of closed subfunctors, then it is equal to one of them. -/
+theorem exists_eq_top_of_iSup_eq_top [CompactSpace X.left] {ι : Sort*}
+    {G : ι → Subfunctor ((pointsFunctor R).obj X)}
+    (hG : ∀ i, Presieve.IsSheaf (zariskiTopology R) (G i).toFunctor) (h : ⨆ i, G i = ⊤) :
+    ∃ i, G i = ⊤ := by
+  obtain ⟨s, _, -, hU⟩ := X.left.exists_finite_affineOpens_cover (U := ⊤)
+    (by simpa using isCompact_univ)
+  -- The disjoint union of a finite affine open cover is affine, so its map to `X` is a point of `X`
+  -- and lies in some `G i`.
+  let B (U : s) : CommRingCat := Γ(X.left, U)
+  let c : (∐ fun U ↦ Spec (B U)) ⟶ X.left := Limits.Sigma.desc fun U ↦ U.val.property.fromSpec
+  let g := inv (sigmaSpec B) ≫ c
+  have hxG : pointOfHom g ∈ (⨆ i, G i).obj _ := h ▸ Set.mem_univ _
+  rw [Subfunctor.iSup_obj, Set.mem_iUnion] at hxG
+  obtain ⟨i, hi⟩ := hxG
+  -- Every point landing in a member of the cover is a restriction of this point.
+  refine ⟨i, top_le_iff.1 <| le_of_inf_openPoints_le (hG i) (U := fun U : s ↦ (U : X.left.Opens))
+    (top_unique hU) ?_⟩
+  rintro U ⟨⟨A⟩⟩ y ⟨-, hy⟩
+  obtain ⟨ψ, hψ⟩ := U.val.property.exists_SpecMap_comp_fromSpec_eq _ ((mem_openPoints_iff _ y).1 hy)
+  obtain ⟨φ, -, rfl⟩ := exists_map_pointOfHom_eq g y
+    (CommRingCat.ofHom (Pi.evalRingHom _ U) ≫ ψ) <| by
+    rw [Spec.map_comp, Category.assoc, ← ι_sigmaSpec B U, Category.assoc,
+      IsIso.hom_inv_id_assoc, Limits.Sigma.ι_comp_desc, hψ]
+  exact (G i).map φ.op.op hi
 
 /-- If the open subfunctors of a family of opens `U i` are Zariski-jointly surjective, the `U i`
 cover `X`. -/
