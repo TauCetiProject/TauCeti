@@ -31,6 +31,8 @@ radius shrinks to zero.
   against a real kernel, `0` when the kernel is not integrable.
 * `TauCeti.integrable_kernelAverageL_integrand`: the integrand of a kernel average is Bochner
   integrable for an integrable kernel.
+* `TauCeti.kernelAverageL_add`, `TauCeti.kernelAverageL_smul_apply`: kernel averages are linear in
+  the integrable kernel.
 * `TauCeti.norm_kernelAverageL_le`: its norm is at most the `L¹` norm of the kernel.
 * `TauCeti.kernelAverageL_comm`: an intertwining continuous linear map commutes with kernel
   averages.
@@ -39,7 +41,8 @@ radius shrinks to zero.
 * `TauCeti.inner_kernelAverageL_left`: kernel averages with even kernels of families with
   `T t† = T (-t)` are symmetric.
 * `TauCeti.normedBumpAverageL`: normalized-bump averaging for a strongly continuous family of
-  linear isometries on a normed space.
+  linear isometries on a normed space, the kernel average against the normalized bump
+  (`TauCeti.normedBumpAverageL_eq_kernelAverageL`).
 * `TauCeti.normedBumpAverageL_comm`: an intertwining continuous linear map commutes with
   normalized-bump averaging.
 * `TauCeti.norm_normedBumpAverageL_le_one`: normalized-bump averaging is a contraction.
@@ -111,6 +114,52 @@ theorem kernelAverageL_apply {φ : E → ℝ} {μ : Measure E} (hφ : Integrable
 theorem kernelAverageL_of_not_integrable {φ : E → ℝ} {μ : Measure E} (hφ : ¬Integrable φ μ)
     (T : E → 𝓕) (hT : ∀ f, Continuous fun t ↦ T t f) : kernelAverageL φ μ T hT = 0 := by
   simp only [kernelAverageL, hφ, ↓reduceDIte]
+
+/-- The kernel average against the zero kernel is the zero operator. -/
+@[simp]
+theorem kernelAverageL_zero (μ : Measure E) (T : E → 𝓕) (hT : ∀ f, Continuous fun t ↦ T t f) :
+    kernelAverageL (0 : E → ℝ) μ T hT = 0 := by
+  ext1 f
+  simp [kernelAverageL_apply (integrable_zero E ℝ μ)]
+
+/-- Kernel averages are additive in the integrable kernel. -/
+theorem kernelAverageL_add {φ₁ φ₂ : E → ℝ} {μ : Measure E} (hφ₁ : Integrable φ₁ μ)
+    (hφ₂ : Integrable φ₂ μ) (T : E → 𝓕) (hT : ∀ f, Continuous fun t ↦ T t f) :
+    kernelAverageL (φ₁ + φ₂) μ T hT = kernelAverageL φ₁ μ T hT + kernelAverageL φ₂ μ T hT := by
+  ext1 f
+  rw [add_apply, kernelAverageL_apply (hφ₁.add hφ₂),
+    kernelAverageL_apply hφ₁, kernelAverageL_apply hφ₂,
+    ← integral_add (integrable_kernelAverageL_integrand 𝕜 hφ₁ T hT f)
+      (integrable_kernelAverageL_integrand 𝕜 hφ₂ T hT f)]
+  simp only [Pi.add_apply, add_smul]
+
+/-- Kernel averages are homogeneous in the kernel. The statement is pointwise because the
+operators are `𝕜`-linear while the scalar is real. -/
+@[simp]
+theorem kernelAverageL_smul_apply (c : ℝ) (φ : E → ℝ) (μ : Measure E) (T : E → 𝓕)
+    (hT : ∀ f, Continuous fun t ↦ T t f) (f : F) :
+    kernelAverageL (c • φ) μ T hT f = c • kernelAverageL φ μ T hT f := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp
+  by_cases hφ : Integrable φ μ
+  · rw [kernelAverageL_apply (hφ.smul c), kernelAverageL_apply hφ, ← integral_smul]
+    simp only [Pi.smul_apply, smul_eq_mul, mul_smul]
+  · rw [kernelAverageL_of_not_integrable hφ,
+      kernelAverageL_of_not_integrable (by rwa [integrable_smul_iff hc]), zero_apply, smul_zero]
+
+/-- The kernel average against the negated kernel is the negated kernel average. -/
+@[simp]
+theorem kernelAverageL_neg (φ : E → ℝ) (μ : Measure E) (T : E → 𝓕)
+    (hT : ∀ f, Continuous fun t ↦ T t f) :
+    kernelAverageL (-φ) μ T hT = -kernelAverageL φ μ T hT := by
+  ext1 f
+  rw [← neg_one_smul ℝ φ, kernelAverageL_smul_apply, neg_one_smul, neg_apply]
+
+/-- Kernel averages turn differences of integrable kernels into differences of operators. -/
+theorem kernelAverageL_sub {φ₁ φ₂ : E → ℝ} {μ : Measure E} (hφ₁ : Integrable φ₁ μ)
+    (hφ₂ : Integrable φ₂ μ) (T : E → 𝓕) (hT : ∀ f, Continuous fun t ↦ T t f) :
+    kernelAverageL (φ₁ - φ₂) μ T hT = kernelAverageL φ₁ μ T hT - kernelAverageL φ₂ μ T hT := by
+  rw [sub_eq_add_neg, kernelAverageL_add hφ₁ hφ₂.neg, kernelAverageL_neg, ← sub_eq_add_neg]
 
 /-- The norm of a kernel average is at most the `L¹` norm of the kernel. -/
 theorem norm_kernelAverageL_le (φ : E → ℝ) (μ : Measure E) (T : E → 𝓕)
@@ -187,15 +236,21 @@ section NormedBump
 smooth bump centred at zero, as a continuous linear operator: the kernel average
 `TauCeti.kernelAverageL` of the reflected family `T (-·)` against `phi.normed mu`. The continuity
 hypothesis makes the compactly supported integrand Bochner integrable when `mu` is locally finite,
-which the integral formula `TauCeti.normedBumpAverageL_apply` assumes; otherwise `phi.normed mu`
-may fail to be integrable, and then the average is `0` (`TauCeti.kernelAverageL_of_not_integrable`).
-Positivity of `mu` on open sets enters only through `∫ phi.normed mu = 1`, for the contraction
-bound and the convergence theorem. As with `MeasureTheory.average`, completeness is needed only
-for the integral to have its usual value, and is therefore assumed by the convergence theorem
-rather than this definition. -/
+which the integral formula `TauCeti.normedBumpAverageL_apply` assumes. Positivity of `mu` on open
+sets enters only through `∫ phi.normed mu = 1`, for the contraction bound and the convergence
+theorem. As with `MeasureTheory.average`, completeness is needed only for the integral to have its
+usual value, and is therefore assumed by the convergence theorem rather than this definition. -/
 def normedBumpAverageL (phi : ContDiffBump (0 : E)) (mu : Measure E) (T : E → 𝓕)
     (hT : ∀ f, Continuous fun h ↦ T h f) : F →L[𝕜] F :=
   kernelAverageL (phi.normed mu) mu (fun t ↦ T (-t)) fun f ↦ (hT f).comp continuous_neg
+
+/-- Normalized-bump averaging is the kernel average of the reflected family `T (-·)` against
+`phi.normed mu`. -/
+theorem normedBumpAverageL_eq_kernelAverageL (phi : ContDiffBump (0 : E)) (mu : Measure E)
+    (T : E → 𝓕) (hT : ∀ f, Continuous fun h ↦ T h f) :
+    (normedBumpAverageL phi mu T hT : F →L[𝕜] F) =
+      kernelAverageL (phi.normed mu) mu (fun t ↦ T (-t)) fun f ↦ (hT f).comp continuous_neg :=
+  (rfl)
 
 /-- The defining Bochner-integral formula for `normedBumpAverageL`. -/
 theorem normedBumpAverageL_apply (phi : ContDiffBump (0 : E))

@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Calculus.BumpFunction.Average
 public import TauCeti.Analysis.Sobolev.PartiallyPeriodic.Translation
-import TauCeti.Analysis.Calculus.BumpFunction.Average
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Invariant
 import TauCeti.MeasureTheory.Integral.Bochner.Lp
@@ -33,10 +33,14 @@ identities are proved for `J_ε u` and passed to the limit `ε → 0`.
 ## Main definitions
 
 * `TauCeti.PartiallyPeriodicSobolev.mollify φ ε`: the mollifier `J_ε` with kernel `φ`, a continuous
-  linear operator on `Hᵏ_Λ`. It vanishes when `φ` is not integrable.
+  linear operator on `Hᵏ_Λ`, the kernel average of the translations
+  (`TauCeti.PartiallyPeriodicSobolev.mollify_eq_kernelAverageL`). It vanishes when `φ` is not
+  integrable.
 
 ## Main results
 
+* `TauCeti.PartiallyPeriodicSobolev.mollify_add`,
+  `TauCeti.PartiallyPeriodicSobolev.mollify_smul`: `J_ε` is linear in the integrable kernel.
 * `TauCeti.PartiallyPeriodicSobolev.mollify_ae_eq`: `J_ε u` is the convolution
   `z ↦ ∫ φ(y) u(z - εy) dy`, and `TauCeti.PartiallyPeriodicSobolev.mollify_ae_eq_convolution`: for
   `ε > 0` it is the convolution `φ_ε ⋆ u` of Mathlib.
@@ -89,6 +93,13 @@ noncomputable def mollify (φ : EuclideanSpace ℝ (Fin n) → ℝ) (ε : ℝ) :
   kernelAverageL φ volume (fun y ↦ translate (-(ε • y)))
     fun x ↦ (continuous_translate x).comp (continuous_const_smul ε).neg
 
+/-- The mollifier is the kernel average of the translations `y ↦ τ_{-εy}` against `φ`. -/
+theorem mollify_eq_kernelAverageL (φ : EuclideanSpace ℝ (Fin n) → ℝ) (ε : ℝ) :
+    (mollify φ ε : sobolevSpace Λ k →L[ℝ] sobolevSpace Λ k) =
+      kernelAverageL φ volume (fun y ↦ translate (-(ε • y)))
+        fun x ↦ (continuous_translate x).comp (continuous_const_smul ε).neg :=
+  (rfl)
+
 /-- The integrand `y ↦ φ(y) τ_{-εy} x` of the mollifier is integrable for an integrable kernel: the
 case of `TauCeti.integrable_kernelAverageL_integrand` for the translations `y ↦ τ_{-εy}`. -/
 theorem integrable_mollify_integrand (hφ : Integrable φ) (ε : ℝ) (x : sobolevSpace Λ k) :
@@ -106,6 +117,38 @@ theorem mollify_apply (hφ : Integrable φ) (ε : ℝ) (x : sobolevSpace Λ k) :
 theorem mollify_of_not_integrable (hφ : ¬Integrable φ) (ε : ℝ) :
     (mollify φ ε : sobolevSpace Λ k →L[ℝ] sobolevSpace Λ k) = 0 :=
   kernelAverageL_of_not_integrable hφ _ _
+
+/-! ### Linearity in the kernel -/
+
+/-- The mollifier with the zero kernel is `0`. -/
+@[simp]
+theorem mollify_zero (ε : ℝ) :
+    (mollify 0 ε : sobolevSpace Λ k →L[ℝ] sobolevSpace Λ k) = 0 :=
+  kernelAverageL_zero _ _ _
+
+/-- The mollifier is additive in the integrable kernel. -/
+theorem mollify_add {ψ : EuclideanSpace ℝ (Fin n) → ℝ} (hφ : Integrable φ) (hψ : Integrable ψ)
+    (ε : ℝ) :
+    (mollify (φ + ψ) ε : sobolevSpace Λ k →L[ℝ] sobolevSpace Λ k) = mollify φ ε + mollify ψ ε :=
+  kernelAverageL_add hφ hψ _ _
+
+/-- The mollifier is homogeneous in the kernel. -/
+@[simp]
+theorem mollify_smul (c : ℝ) (φ : EuclideanSpace ℝ (Fin n) → ℝ) (ε : ℝ) :
+    (mollify (c • φ) ε : sobolevSpace Λ k →L[ℝ] sobolevSpace Λ k) = c • mollify φ ε :=
+  ContinuousLinearMap.ext fun x ↦ kernelAverageL_smul_apply c φ _ _ _ x
+
+/-- The mollifier with the negated kernel is the negated mollifier. -/
+@[simp]
+theorem mollify_neg (φ : EuclideanSpace ℝ (Fin n) → ℝ) (ε : ℝ) :
+    (mollify (-φ) ε : sobolevSpace Λ k →L[ℝ] sobolevSpace Λ k) = -mollify φ ε :=
+  kernelAverageL_neg φ _ _ _
+
+/-- The mollifier turns differences of integrable kernels into differences of operators. -/
+theorem mollify_sub {ψ : EuclideanSpace ℝ (Fin n) → ℝ} (hφ : Integrable φ) (hψ : Integrable ψ)
+    (ε : ℝ) :
+    (mollify (φ - ψ) ε : sobolevSpace Λ k →L[ℝ] sobolevSpace Λ k) = mollify φ ε - mollify ψ ε :=
+  kernelAverageL_sub hφ hψ _ _
 
 /-- **The mollifier as a convolution**: `J_ε x` is the class of `z ↦ ∫ φ(y) x(z - εy) dy`. -/
 theorem mollify_ae_eq (hφ : Integrable φ) (ε : ℝ) (x : sobolevSpace Λ k) :
