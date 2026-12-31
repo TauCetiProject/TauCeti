@@ -13,6 +13,10 @@ public import TauCeti.LinearAlgebra.Exact
 For an injection `f : M → N` with projective cokernel and a submodule `S` of `M`, this file
 provides an abstract linear isomorphism `N / f(S) ≃ (M / S) × (N / f(M))`.
 This permits finite projectivity and constant ranks to be transported along injections.
+
+For a short exact sequence `0 → K' → E → Q → 0`, a linear equivalence `V ≃ E` which carries a
+submodule `K` of `V` onto the image of `K'` induces `K × (V ⧸ K) ≃ K' × Q`
+(`Function.Exact.exists_linearEquiv_prod_quotient`).
 -/
 
 public section
@@ -37,3 +41,27 @@ theorem nonempty_quotient_map_equiv_prod (f : M →ₗ[R] N) (hf : Function.Inje
   exact ⟨e₁.trans (e.trans (e₂.prodCongr (LinearEquiv.refl _ _)))⟩
 
 end Submodule
+
+namespace Function.Exact
+
+variable {R V E K' Q : Type*} [Ring R] [AddCommGroup V] [Module R V] [AddCommGroup E] [Module R E]
+  [AddCommGroup K'] [Module R K'] [AddCommGroup Q] [Module R Q]
+
+/-- Let `0 → K' → E → Q → 0` be exact, and let `θ : V ≃ E` carry `K ⊆ V` onto the image of `K'`.
+Then `K × (V ⧸ K) ≃ K' × Q`, by the maps that `θ` induces on the two factors. -/
+theorem exists_linearEquiv_prod_quotient {ι : K' →ₗ[R] E} {π : E →ₗ[R] Q} (h : Exact ι π)
+    (hι : Injective ι) (hπ : Surjective π) (θ : V ≃ₗ[R] E) {K : Submodule R V}
+    (hK : K.map θ.toLinearMap = LinearMap.range ι) :
+    ∃ e : (K × V ⧸ K) ≃ₗ[R] K' × Q, ∀ (x : K) (v : V),
+      ι (e (x, Submodule.Quotient.mk v)).1 = θ x ∧
+        (e (x, Submodule.Quotient.mk v)).2 = π (θ v) := by
+  let i := LinearEquiv.ofInjective ι hι
+  refine ⟨((θ.submoduleMap K).trans ((LinearEquiv.ofEq _ _ hK).trans i.symm)).prodCongr
+    ((Submodule.Quotient.equiv K _ θ hK).trans (h.linearEquivOfSurjective hπ)),
+    fun x v ↦ ⟨?_, ?_⟩⟩
+  · simp [i]
+  · simp only [LinearEquiv.prodCongr_apply, LinearEquiv.trans_apply, Submodule.Quotient.equiv_apply,
+      Submodule.mapQ_apply, LinearEquiv.coe_toLinearMap]
+    rw [← h.linearEquivOfSurjective_symm_apply hπ, LinearEquiv.apply_symm_apply]
+
+end Function.Exact

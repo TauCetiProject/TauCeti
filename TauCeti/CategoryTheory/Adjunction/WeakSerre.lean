@@ -11,7 +11,7 @@ public import Mathlib.CategoryTheory.Adjunction.Limits
 public import Mathlib.CategoryTheory.ObjectProperty.Extensions
 
 /-!
-# The essential image of an exact fully faithful left adjoint is a weak Serre subcategory
+# Weak Serre essential images of exact fully faithful left adjoints with exact right adjoint
 
 Let `L : C ⥤ D` be fully faithful. If `C` has equalizers (resp. coequalizers) and `L` preserves
 them, the essential image of `L` is closed under kernels (resp. cokernels)

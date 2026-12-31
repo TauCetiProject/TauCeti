@@ -101,6 +101,8 @@ the tensor product of the duals is the dual of the tensor product, through
 * `Representation.dual_apply_eq_one_iff`: over a field, `g` acts trivially on the dual exactly
   when it acts trivially on the space, so `Representation.dual_injective_iff`: the dual is
   faithful exactly when the representation is.
+* `Representation.dualHomEquiv_surjective_iff`: for finite-dimensional `V`, an intertwining map
+  `V → W^*` is injective exactly when its transpose `W → V^*` is surjective.
 * `Representation.range_toGeneralLinearGroup_le_range_asGroupHom_dual_iff`: on a finite free module
   `V`, the image of the dual contains `SL(V*)` exactly when the image of `ρ` contains `SL(V)`.
 * `Representation.mem_invariants_dual_tprod_iff`: when `dualTensorHom` is injective, a tensor in
@@ -266,6 +268,17 @@ theorem ker_dual : ρ.dual.ker = ρ.ker := by
 /-- Over a field, the dual representation is faithful exactly when the representation is. -/
 theorem dual_injective_iff : Function.Injective ρ.dual ↔ Function.Injective ρ := by
   simp only [injective_iff_map_eq_one, dual_apply_eq_one_iff]
+
+/-- For a finite-dimensional `V`, an intertwining map `f : V → W^*` is injective exactly when its
+transpose `W → V^*` is surjective: every linear form on `V` is then `v ↦ f v w` for some `w`. -/
+@[simp]
+theorem dualHomEquiv_surjective_iff {W : Type*} [AddCommGroup W] [Module K W]
+    [FiniteDimensional K V] {ρ : Representation K G V} {σ : Representation K G W}
+    {f : IntertwiningMap ρ σ.dual} :
+    Function.Surjective (dualHomEquiv ρ σ f) ↔ Function.Injective f := by
+  have h : ⇑(dualHomEquiv ρ σ f) = f.toLinearMap.flip :=
+    funext fun w ↦ LinearMap.ext fun v ↦ by simp
+  rw [h, LinearMap.flip_surjective_iff₁, IntertwiningMap.coe_toLinearMap]
 
 end Field
 

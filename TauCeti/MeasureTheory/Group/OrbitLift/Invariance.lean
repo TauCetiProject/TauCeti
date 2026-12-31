@@ -10,7 +10,7 @@ import TauCeti.MeasureTheory.Group.ModularCharacter.Normal
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Group.OrbitSection
 import TauCeti.MeasureTheory.Group.RelativeInvariant.Left
-import TauCeti.MeasureTheory.Group.TranslationStabilizer
+import TauCeti.MeasureTheory.Group.Translation.Stabilizer
 import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.GroupAction.Covering
 import TauCeti.Topology.MetricSpace.Polish.LocallyCompact

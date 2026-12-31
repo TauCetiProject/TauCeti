@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.HigherOrder.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.SectionChartData.OrderInclusion
 public import TauCeti.Analysis.Sobolev.Local.Norm
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Complex.Wirtinger.Regularity.ZerothOrder
@@ -348,16 +349,15 @@ compact boundaryless complex curve, with a finite bundle atlas `A`, and let `1 <
 `‖ξ‖_{W^{k+1,p}} ≤ C (‖D ξ‖_{W^{k,p}} + ‖ξ‖_{Lᵖ})`, where `D ξ` is the realization
 `TauCeti.IsRealCauchyRiemannOperator.sobolevSuccL` and `‖ξ‖_{Lᵖ}` is the norm of `ξ` in
 `W^{0,p}(Σ, V)`, all `k + 1` derivatives forgotten
-(`TauCeti.SectionChartData.lowerToZeroL`). -/
+(`TauCeti.SectionChartData.orderInclusionL`). -/
 theorem exists_norm_le_norm_sobolevSuccL_add_norm (hp : 1 < p) (hp_top : p ≠ ⊤) (k : ℕ) :
     ∃ C : ℝ, ∀ w : SobolevSection A volume p (k + 1),
       ‖w‖ ≤ C * (‖hD.sobolevSuccL A hDs volume p k w‖ +
-        ‖A.sectionChartData.lowerToZeroL volume p (k + 1) w‖) := by
+        ‖A.sectionChartData.orderInclusionL volume p (k + 1).zero_le w‖) := by
   induction k with
   | zero =>
     obtain ⟨C, hC⟩ := exists_norm_le_norm_sobolevSuccL_add_norm_lowerOrderL A hD hDs hp hp_top 0
-    exact ⟨C, fun w ↦ by simpa only [← SectionChartData.lowerToZeroL_lowerOrderL,
-      SectionChartData.lowerToZeroL_zero] using hC w⟩
+    exact ⟨C, fun w ↦ by simpa only [SectionChartData.orderInclusionL_succ] using hC w⟩
   | succ k ih =>
     obtain ⟨C₁, hC₁⟩ :=
       exists_norm_le_norm_sobolevSuccL_add_norm_lowerOrderL A hD hDs hp hp_top (k + 1)
@@ -365,7 +365,7 @@ theorem exists_norm_le_norm_sobolevSuccL_add_norm (hp : 1 < p) (hp_top : p ≠ �
     refine ⟨max C₁ 0 * (1 + max C₂ 0 * 2), fun w ↦ ?_⟩
     set w' := A.sectionChartData.lowerOrderL volume p (k + 1) w
     set S := ‖hD.sobolevSuccL A hDs volume p (k + 1) w‖
-    set L := ‖A.sectionChartData.lowerToZeroL volume p (k + 1 + 1) w‖
+    set L := ‖A.sectionChartData.orderInclusionL volume p (k + 1 + 1).zero_le w‖
     have hS0 : 0 ≤ S := norm_nonneg (hD.sobolevSuccL A hDs volume p (k + 1) w)
     have hL0 : 0 ≤ L := norm_nonneg _
     have hw0 : 0 ≤ ‖w'‖ := norm_nonneg _
@@ -376,7 +376,7 @@ theorem exists_norm_le_norm_sobolevSuccL_add_norm (hp : 1 < p) (hp_top : p ≠ �
       exact (SectionChartData.norm_lowerOrderL_le _ _ _ _ _).trans_eq (Submodule.norm_coe _)
     have hw' : ‖w'‖ ≤ max C₂ 0 * (S + L) := by
       refine (hC₂ w').trans ?_
-      rw [SectionChartData.lowerToZeroL_lowerOrderL]
+      rw [SectionChartData.orderInclusionL_lowerOrderL]
       exact mul_le_mul (le_max_left _ _) (add_le_add hS' le_rfl)
         (add_nonneg (norm_nonneg (hD.sobolevSuccL A hDs volume p k w')) (norm_nonneg _))
         (le_max_right _ _)

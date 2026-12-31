@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.FormalScheme.FormalSupport.Coherent
 public import TauCeti.AlgebraicGeometry.FormalScheme.StrictComplex.GrothendieckGroup
+public import TauCeti.CategoryTheory.GrothendieckGroup.Derived.HomologyClass
 public import TauCeti.CategoryTheory.GrothendieckGroup.QuasiIso.Homology
 
 import TauCeti.Algebra.Homology.CochainComplex.Double
@@ -54,6 +55,8 @@ Complexes are graded cohomologically, so that the homology class of a chain comp
   of its homology modules, over any finite set of degrees outside which the homology vanishes.
 * `homologyClass_of_quasiIso_single`: a resolution of a module `F` has homology class `[F]`.
 * `homologyClass_strictK0Enlarge`: compatibility with enlargement of supports.
+* `homologyClass_of_eq_homologyClass_Q_obj`: the homology class of a strict complex is the homology
+  class `DerivedCategory.homologyClass` of the object it defines in the derived category.
 * `homologyClass_of_single`, `homologyClass_of_double`: the homology classes of complexes with
   one or two terms; for multiplication by a function `a` on `𝒪_X`, in degrees `-1` and `0`, the
   class is `[𝒪_X ⧸ a] - [ker a]`.
@@ -70,7 +73,7 @@ public section
 
 open CategoryTheory Limits HomologicalComplex
 
-universe w w' u
+universe w w' w'' u
 
 namespace TauCeti.FormalScheme.IdealSheafData
 
@@ -109,7 +112,11 @@ theorem cohSupported_cokernel_of_strictComplexes_double {E F : X.Modules} (φ : 
   cohSupported_iff.mpr
     ⟨(SheafOfModules.isFinitePresentation X.ringCatSheaf).prop_cokernel φ h.1.1.2 h.1.2.2, h.2.2⟩
 
-variable [X.sheaf.IsCoherentRing] [EssentiallySmall.{w} 𝒥.strictComplexes.FullSubcategory]
+variable [X.sheaf.IsCoherentRing]
+
+section HomologyClass
+
+variable [EssentiallySmall.{w} 𝒥.strictComplexes.FullSubcategory]
   [EssentiallySmall.{w'} 𝒥.cohSupported.FullSubcategory]
 
 variable (𝒥) in
@@ -195,5 +202,33 @@ theorem homologyClass_strictK0Enlarge (h : 𝒦 ≤ 𝒥) (x : StrictK0 𝒥) :
       AbelianK0.map (ObjectProperty.ιOfLE (cohSupported_anti h)) (homologyClass 𝒥 x) := by
   rw [homologyClass_def, homologyClass_def, QuasiIsoK0.map_ιOfLE_homologyClass, strictK0Enlarge_def,
     QuasiIsoK0.homologyClass_ofLE]
+
+end HomologyClass
+
+/-! ### Comparison with the derived category -/
+
+section DerivedCategory
+
+variable [HasDerivedCategory.{w''} X.Modules]
+
+open _root_.DerivedCategory in
+/-- The object of the derived category given by a strict complex with support in `Y = V(𝒥)` is
+bounded, with homology in `Coh_Y(X)`. -/
+theorem bounded_inf_homologyIn_Q_obj {E : CochainComplex X.Modules ℤ} (hE : 𝒥.strictComplexes E) :
+    (TStructure.t.bounded ⊓ homologyIn 𝒥.cohSupported) (Q.obj E) :=
+  bounded_inf_homologyIn_Q_obj_iff.2 ⟨exists_finset_isZero_homology hE, cohSupported_homology hE⟩
+
+/-- The homology class of a strict complex is that of the object it defines in the derived
+category. -/
+theorem homologyClass_of_eq_homologyClass_Q_obj
+    [EssentiallySmall.{w} 𝒥.strictComplexes.FullSubcategory]
+    [EssentiallySmall.{w'} 𝒥.cohSupported.FullSubcategory]
+    (E : 𝒥.strictComplexes.FullSubcategory) :
+    homologyClass 𝒥 (.of E) =
+      (_root_.DerivedCategory.homologyClass (bounded_inf_homologyIn_Q_obj E.property) :
+        AbelianK0.{w'} 𝒥.cohSupported.FullSubcategory) := by
+  rw [homologyClass_def, QuasiIsoK0.homologyClass_of_eq_homologyClass_Q_obj]
+
+end DerivedCategory
 
 end TauCeti.FormalScheme.IdealSheafData
