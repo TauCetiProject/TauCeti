@@ -18,11 +18,11 @@ import Mathlib.Algebra.Module.Submodule.Union
 
 For a free character lattice of any rank, evaluation on the coordinate monomials identifies the
 tangent space of the split torus with the corresponding power `I → B` of the coefficient algebra
-`B`, which need not be commutative. For commutative `B`, the coordinate vectors are the
-differentials of the coordinate cocharacters, and they are linearly independent for every rank. If
-the rank is finite, they form a basis of the tangent space, so they span it and their images span
-the image of the tangent space under a homomorphism. In infinite rank they span only the vectors
-with finitely many nonzero coordinates.
+`B`, which need not be commutative. If the rank is finite, the coordinate vectors form a basis of
+the tangent space. For commutative `B`, the coordinate vectors are the differentials of the
+coordinate cocharacters, and they are linearly independent for every rank. In finite rank their
+images span the image of the tangent space under a homomorphism. In infinite rank they span only
+the vectors with finitely many nonzero coordinates.
 
 ## Main declarations
 
@@ -102,6 +102,74 @@ theorem algEquivSelf_tangentLinearEquiv_symm_single (v : I → B)
   rw [h, DiagonalizableGroup.algEquivSelf_tangentLinearEquiv_symm_single]
   simp [Finsupp.lift_apply]
 
+/-- The tangent vector of a split torus whose only nonzero coordinate is `1` at `i` differentiates
+the character `x` to its `i`-th exponent. -/
+private theorem algEquivSelf_tangentLinearEquiv_symm_piSingle [DecidableEq I] (i : I)
+    (x : Multiplicative (I →₀ ℤ)) :
+    CounitAlgebra.algEquivSelf R A B
+      ((tangentLinearEquiv (R := R) (B := B)).symm (Pi.single i 1) (MonoidAlgebra.single x 1)) =
+        (x.toAdd i : B) := by
+  rw [algEquivSelf_tangentLinearEquiv_symm_single,
+    Finsupp.sum_eq_single i (fun j _ hj ↦ by simp [hj]) (by simp)]
+  simp
+
+/-- The tangent basis of a split torus of finite rank, over any coefficient algebra: the vector of
+index `i` has the coordinate `1` at `i` and all other coordinates `0`. -/
+def tangentBasis [Finite I] : Module.Basis I B (Derivation R A C) :=
+  Module.Basis.ofEquivFun tangentLinearEquiv
+
+/-- The tangent basis has the coordinate equivalence as its function-valued representation. -/
+@[simp]
+theorem tangentBasis_equivFun [Finite I] :
+    (tangentBasis (R := R) (B := B) (I := I)).equivFun = tangentLinearEquiv :=
+  Module.Basis.equivFun_ofEquivFun _
+
+/-- A tangent basis coefficient is the value on the corresponding character monomial. -/
+@[simp]
+theorem tangentBasis_repr_apply [Finite I] (d : Derivation R A C) (i : I) :
+    (tangentBasis (R := R) (B := B)).repr d i =
+      CounitAlgebra.algEquivSelf R A B
+        (d (MonoidAlgebra.single (Multiplicative.ofAdd (Finsupp.single i 1)) 1)) := by
+  rw [← Module.Basis.equivFun_apply, tangentBasis_equivFun, tangentLinearEquiv_apply]
+
+/-- The tangent basis vector of index `i` of a split torus differentiates the character `x` to its
+`i`-th exponent. -/
+@[simp↓]
+theorem algEquivSelf_tangentBasis_single [Finite I] (i : I) (x : Multiplicative (I →₀ ℤ)) :
+    CounitAlgebra.algEquivSelf R A B
+      (tangentBasis (R := R) (B := B) i (MonoidAlgebra.single x 1)) = (x.toAdd i : B) := by
+  classical
+  rw [tangentBasis, Module.Basis.coe_ofEquivFun, algEquivSelf_tangentLinearEquiv_symm_piSingle]
+
+/-- The tangent vector with coordinates `b` is the sum of the vectors of the tangent basis with the
+coefficients `b i`. -/
+theorem tangentLinearEquiv_symm_apply [Fintype I] (b : I → B) :
+    (tangentLinearEquiv (R := R) (B := B)).symm b =
+      ∑ i, b i • tangentBasis (R := R) (B := B) i := by
+  simpa only [tangentBasis_equivFun] using
+    (tangentBasis (R := R) (B := B) (I := I)).equivFun_symm_apply b
+
+/-- A tangent vector of a split torus differentiates the character `x` to the combination of its
+coordinates whose coefficients are the exponents of `x`. -/
+theorem algEquivSelf_apply_single [Fintype I] (d : Derivation R A C)
+    (x : Multiplicative (I →₀ ℤ)) :
+    CounitAlgebra.algEquivSelf R A B (d (MonoidAlgebra.single x 1)) =
+      ∑ i, (x.toAdd i : B) * tangentLinearEquiv d i := by
+  conv_lhs => rw [← tangentLinearEquiv.symm_apply_apply d]
+  rw [algEquivSelf_tangentLinearEquiv_symm_single,
+    Finsupp.sum_fintype _ _ fun i ↦ zero_smul ℤ (tangentLinearEquiv d i)]
+  simp only [zsmul_eq_mul]
+
+/-- Every nontrivial character of a split torus has nonzero differential on some tangent vector,
+when the coefficients have characteristic zero. -/
+theorem exists_derivation_ne_zero [CharZero B] {x : Multiplicative (I →₀ ℤ)} (hx : x ≠ 1) :
+    ∃ d : Derivation R A C,
+      CounitAlgebra.algEquivSelf R A B (d (MonoidAlgebra.single x 1)) ≠ 0 := by
+  classical
+  obtain ⟨i, hi⟩ := DFunLike.ne_iff.mp fun h : x.toAdd = 0 ↦ hx (Multiplicative.toAdd.injective h)
+  refine ⟨tangentLinearEquiv.symm (Pi.single i 1), ?_⟩
+  rwa [algEquivSelf_tangentLinearEquiv_symm_piSingle, Int.cast_ne_zero]
+
 end Coordinates
 
 variable [CommRing B] [Algebra R B]
@@ -126,24 +194,6 @@ private theorem tangentLinearEquiv_coordinateDerivation [DecidableEq I] (i j : I
     Finsupp.single_apply]
   simp only [Int.cast_ite, Int.cast_one, Int.cast_zero]
 
-/-- The tangent basis of a split torus, indexed by its coordinate cocharacters. -/
-def tangentBasis [Finite I] : Module.Basis I B (Derivation R A C) :=
-  Module.Basis.ofEquivFun tangentLinearEquiv
-
-/-- The tangent basis has the coordinate equivalence as its function-valued representation. -/
-@[simp]
-theorem tangentBasis_equivFun [Finite I] :
-    (tangentBasis (R := R) (B := B) (I := I)).equivFun = tangentLinearEquiv :=
-  Module.Basis.equivFun_ofEquivFun _
-
-/-- A tangent basis coefficient is the value on the corresponding character monomial. -/
-@[simp]
-theorem tangentBasis_repr_apply [Finite I] (d : Derivation R A C) (i : I) :
-    (tangentBasis (R := R) (B := B)).repr d i =
-      CounitAlgebra.algEquivSelf R A B
-        (d (MonoidAlgebra.single (Multiplicative.ofAdd (Finsupp.single i 1)) 1)) := by
-  rw [← Module.Basis.equivFun_apply, tangentBasis_equivFun, tangentLinearEquiv_apply]
-
 /-- The tangent basis vector of index `i` is the differential of the corresponding
 coordinate cocharacter, evaluated on the Laurent tangent vector with value one on `T`. -/
 theorem tangentBasis_apply [Finite I] (i : I) :
@@ -158,34 +208,6 @@ theorem tangentBasis_apply [Finite I] (i : I) :
   rw [tangentLinearEquiv_apply]
   simpa only [coordinateDerivation, tangentLinearEquiv_apply, Pi.single_apply, eq_comm] using
     (tangentLinearEquiv_coordinateDerivation (R := R) (B := B) i j).symm
-
-/-- The tangent basis vector of index `i` of a split torus differentiates the character `x` to its
-`i`-th exponent. -/
-@[simp↓]
-theorem algEquivSelf_tangentBasis_single [Finite I] (i : I) (x : Multiplicative (I →₀ ℤ)) :
-    CounitAlgebra.algEquivSelf R A B
-      (tangentBasis (R := R) (B := B) i (MonoidAlgebra.single x 1)) = (x.toAdd i : B) := by
-  rw [tangentBasis_apply]
-  exact algEquivSelf_coordinateDerivation_single i x
-
-/-- A tangent vector of a split torus differentiates the character `x` to the combination of its
-coordinates whose coefficients are the exponents of `x`. -/
-theorem algEquivSelf_apply_single [Fintype I] (d : Derivation R A C)
-    (x : Multiplicative (I →₀ ℤ)) :
-    CounitAlgebra.algEquivSelf R A B (d (MonoidAlgebra.single x 1)) =
-      ∑ i, (x.toAdd i : B) * tangentLinearEquiv d i := by
-  conv_lhs => rw [← (tangentBasis (R := R) (B := B)).sum_equivFun d]
-  simp only [tangentBasis_equivFun, FunLike.coe_sum, Finset.sum_apply, map_sum,
-    algEquivSelf_derivation_smul_apply, algEquivSelf_tangentBasis_single, mul_comm]
-
-/-- Every nontrivial character of a split torus has nonzero differential on some tangent vector,
-when the coefficients have characteristic zero. -/
-theorem exists_derivation_ne_zero [CharZero B] {x : Multiplicative (I →₀ ℤ)} (hx : x ≠ 1) :
-    ∃ d : Derivation R A C,
-      CounitAlgebra.algEquivSelf R A B (d (MonoidAlgebra.single x 1)) ≠ 0 := by
-  obtain ⟨i, hi⟩ := DFunLike.ne_iff.mp fun h : x.toAdd = 0 ↦ hx (Multiplicative.toAdd.injective h)
-  refine ⟨coordinateDerivation i, ?_⟩
-  rwa [algEquivSelf_coordinateDerivation_single, Int.cast_ne_zero]
 
 /-- **Some tangent vector of a split torus separates any finite set of characters** in
 characteristic zero. -/
@@ -213,14 +235,6 @@ theorem _root_.Set.Finite.exists_splitTorus_derivation_injOn {K I : Type*} [Fiel
         (h.trans (algEquivSelf_coordinateDerivation_single i y.val))
   refine ⟨d, fun x hx y hy hxy ↦ by_contra fun hne ↦ ?_⟩
   exact hd ⟨(⟨x, hx⟩, ⟨y, hy⟩), fun h ↦ hne (congrArg Subtype.val h)⟩ (sub_eq_zero.mpr hxy)
-
-/-- Every tangent vector is the sum of its coordinate values times the coordinate
-cocharacter differentials. -/
-theorem tangentLinearEquiv_symm_apply [Fintype I] (b : I → B) :
-    (tangentLinearEquiv (R := R) (B := B)).symm b =
-      ∑ i, b i • tangentBasis (R := R) (B := B) i := by
-  simpa only [tangentBasis_equivFun] using
-    (tangentBasis (R := R) (B := B) (I := I)).equivFun_symm_apply b
 
 variable {H : Type*} [CommRing H] [Bialgebra R H]
 

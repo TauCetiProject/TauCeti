@@ -175,6 +175,14 @@ theorem smul_rootVector_injective (P : Pinning R H r)
     rw [coe_rootSpaceEquiv_apply, coe_rootSpaceEquiv_apply]
     exact h
 
+/-- The chosen root vectors are nonzero, because a connected spectrum is nonempty, so the base ring
+is nontrivial. -/
+@[simp↓]
+theorem rootVector_ne_zero (P : Pinning R H r)
+    (α : {α // P.torus.IsSimpleRoot P.borel α}) : P.rootVector α ≠ 0 := fun h ↦ by
+  have : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
+  exact one_ne_zero (α := R) (P.smul_rootVector_injective α (by simp only [h, smul_zero]))
+
 /-- Equal pinnings have the same root vector at every simple root. The index types of the two
 families of root vectors depend on the pinnings, so the root vectors are compared at a character
 which is a simple root for both. -/

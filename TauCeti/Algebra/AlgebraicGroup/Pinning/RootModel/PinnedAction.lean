@@ -67,11 +67,9 @@ theorem simpleRootVector_mem (i : b.support) :
 
 /-- The simple root vectors are nonzero. -/
 @[simp]
-theorem simpleRootVector_ne_zero (i : b.support) : M.simpleRootVector i ≠ 0 := fun h ↦ by
-  have : Nontrivial k := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
-  refine one_ne_zero (α := k) <|
-    p.smul_rootVector_injective ⟨_, (M.isSimpleRoot_root_iff i).mpr i.property⟩ ?_
-  simp only [← M.simpleRootVector_eq_rootVector, h, smul_zero]
+theorem simpleRootVector_ne_zero (i : b.support) : M.simpleRootVector i ≠ 0 := by
+  rw [simpleRootVector_eq_rootVector]
+  exact p.rootVector_ne_zero _
 
 /-- A lift of a based action through automorphisms preserving the pinning. -/
 @[ext]
