@@ -10,10 +10,14 @@ public import Mathlib.Analysis.Fourier.AddCircleMulti
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.Complex.CauchyIntegral
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Fourier.Kronecker
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Fourier.Torus.Periodic
+import TauCeti.Analysis.Fourier.Torus.UnitCube
+import TauCeti.Analysis.Fourier.Torus.Uniqueness
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 /-!
@@ -32,9 +36,10 @@ in a Fourier series in `d` complex variables, as for the theta functions in genu
 * in particular its Fourier coefficients `∫ exp (-2πi ⟨n, x⟩) f (x) dx` may be computed on any
   translate of the cube
   (`TauCeti.UnitAddTorus.setIntegral_unitCube_cexp_mul_comp_add_eq_of_differentiable`);
-* such a function all of whose Fourier coefficients over the cube vanish is zero
-  (`TauCeti.UnitAddTorus.eq_zero_of_differentiable_of_forall_setIntegral_eq_zero`), since by the
-  previous point every translate `x ↦ f (x + w)` has vanishing Fourier coefficients on `ℝᵈ`.
+* an entire function, periodic or not, all of whose Fourier coefficients over the cube vanish is
+  zero (`TauCeti.UnitAddTorus.eq_zero_of_differentiable_of_forall_setIntegral_eq_zero`): it
+  vanishes almost everywhere on the cube by uniqueness of Fourier coefficients on the torus, and
+  then everywhere by the identity theorem.
 
 The exponentials `exp (2πi ⟨k, x⟩)`, `k ∈ ℤᵈ`, are orthonormal on the cube
 (`TauCeti.UnitAddTorus.setIntegral_unitCube_cexp`), which is the orthonormality of the Fourier
@@ -184,46 +189,94 @@ theorem setIntegral_unitCube_cexp_mul_comp_add_eq_of_differentiable {f : (d → 
       ring
     simp only [harg, exp_add, exp_int_mul_two_pi_mul_I, mul_one, hper]
 
-/-- **Fourier uniqueness for periodic entire functions.** If `f : ℂᵈ → ℂ` is entire,
-`f (z + n) = f z` for all integer vectors `n`, and the Fourier coefficients
-`∫ exp (-2πi ⟨n, x⟩) f (x) dx` over the unit cube `[0, 1]ᵈ ⊆ ℝᵈ` vanish for every `n ∈ ℤᵈ`, then
-`f = 0`. -/
+omit [Fintype d] in
+/-- **Identity theorem along the real cube.** An entire function on `ℂᵈ` vanishing on the open unit
+cube `(0, 1)ᵈ ⊆ ℝᵈ` is zero: freeing one coordinate at a time, each step is the identity theorem in
+one complex variable for a function vanishing on the real interval `(0, 1)`. -/
+private theorem eq_zero_of_differentiable_of_forall_mem_Ioo_eq_zero [Finite d] {f : (d → ℂ) → ℂ}
+    (hf : Differentiable ℂ f)
+    (h : ∀ x : d → ℝ, (∀ i, x i ∈ Ioo (0 : ℝ) 1) → f (fun i ↦ (x i : ℂ)) = 0) :
+    f = 0 := by
+  classical
+  have := Fintype.ofFinite d
+  -- By induction on `s`: `f z = 0` whenever the coordinates of `z` outside `s` lie in `(0, 1)`.
+  suffices H : ∀ s : Finset d, ∀ z : d → ℂ, (∀ i ∉ s, ∃ t ∈ Ioo (0 : ℝ) 1, z i = t) → f z = 0 by
+    exact funext fun z ↦ H Finset.univ z fun i hi ↦ (hi (Finset.mem_univ i)).elim
+  intro s
+  induction s using Finset.induction_on with
+  | empty =>
+    intro z hz
+    choose t ht hzt using fun i ↦ hz i (Finset.notMem_empty i)
+    rw [show z = fun i ↦ (t i : ℂ) from funext hzt]
+    exact h t ht
+  | insert j s hj ih =>
+    intro z hz
+    set φ : ℂ → ℂ := fun t ↦ f (Function.update z j t)
+    have hφ : Differentiable ℂ φ := hf.comp <| differentiable_pi.2 fun i ↦ by
+      by_cases hi : i = j
+      · subst hi
+        simp
+      · simp [Function.update_of_ne hi]
+    have hφ0 (t : ℝ) (ht : t ∈ Ioo (0 : ℝ) 1) : φ t = 0 := by
+      refine ih _ fun i hi ↦ ?_
+      by_cases hij : i = j
+      · subst hij
+        exact ⟨t, ht, by simp⟩
+      · rw [Function.update_of_ne hij]
+        exact hz i (by simp [hij, hi])
+    -- The real points near `1 / 2` accumulate at `1 / 2` in `ℂ`.
+    have hfreq : ∃ᶠ t in nhdsWithin (((1 / 2 : ℝ)) : ℂ) {((1 / 2 : ℝ) : ℂ)}ᶜ, φ t = 0 := by
+      have hmap : Filter.Tendsto (fun x : ℝ ↦ (x : ℂ)) (nhdsWithin (1 / 2) {1 / 2}ᶜ)
+          (nhdsWithin ((1 / 2 : ℝ) : ℂ) {((1 / 2 : ℝ) : ℂ)}ᶜ) :=
+        continuous_ofReal.continuousWithinAt.tendsto_nhdsWithin fun x hx h' ↦
+          hx (ofReal_injective h')
+      refine hmap.frequently (Filter.Eventually.frequently ?_)
+      filter_upwards [nhdsWithin_le_nhds (Ioo_mem_nhds (by norm_num : (0 : ℝ) < 1 / 2)
+        (by norm_num : (1 / 2 : ℝ) < 1))] with x hx
+      exact hφ0 x hx
+    have h0 := AnalyticOnNhd.eqOn_zero_of_preconnected_of_frequently_eq_zero
+      (fun t _ ↦ hφ.analyticAt t) isPreconnected_univ (mem_univ _) hfreq (mem_univ (z j))
+    simpa [φ] using h0
+
+/-- **Fourier uniqueness for entire functions.** If `f : ℂᵈ → ℂ` is entire and its Fourier
+coefficients `∫ exp (-2πi ⟨n, x⟩) f (x) dx` over the unit cube `[0, 1]ᵈ ⊆ ℝᵈ` vanish for every
+`n ∈ ℤᵈ`, then `f = 0`. No periodicity is needed: `f` vanishes almost everywhere on the cube by
+uniqueness of Fourier coefficients on the torus, hence on the open cube by continuity, hence
+everywhere by the identity theorem. -/
 theorem eq_zero_of_differentiable_of_forall_setIntegral_eq_zero {f : (d → ℂ) → ℂ}
-    (hf : Differentiable ℂ f) (hper : ∀ (z : d → ℂ) (n : d → ℤ), f (z + fun i ↦ (n i : ℂ)) = f z)
+    (hf : Differentiable ℂ f)
     (h : ∀ n : d → ℤ, ∫ x in univ.pi (fun _ ↦ Icc (0 : ℝ) 1),
       cexp (-(2 * π * I * ∑ i, (n i : ℂ) * x i)) * f (fun i ↦ (x i : ℂ)) = 0) :
     f = 0 := by
-  set r : (d → ℝ) → d → ℂ := fun x i ↦ (x i : ℂ)
-  have hr : Continuous r := continuous_pi fun i ↦ continuous_ofReal.comp (continuous_apply i)
-  funext w
-  -- The translate `x ↦ f (x + w)` is periodic on `ℝᵈ` with vanishing Fourier coefficients.
-  set g : (d → ℝ) → ℂ := fun x ↦ f (r x + w)
-  have hg : g = 0 := by
-    refine eq_zero_of_forall_setIntegral_mFourier_mul_eq_zero
-      (hf.continuous.comp (hr.add continuous_const)) (fun x n ↦ ?_) fun n ↦ ?_
-    · simp only [g]
-      rw [← hper (r x + w) n]
-      congr 1
-      ext i
-      simp only [r, Pi.add_apply, ofReal_add, ofReal_intCast]
-      ring
-    -- The integrand is `exp (2πi ⟨n, w⟩)` times the integrand of the Fourier coefficient of `f`
-    -- on the cube translated by `w`.
-    have h_eq (x : d → ℝ) : mFourier (-n) (fun i ↦ (x i : UnitAddCircle)) * g x =
-        cexp (2 * π * I * ∑ i, (n i : ℂ) * w i) *
-          (cexp (-(2 * π * I * ∑ i, (n i : ℂ) * (x i + w i))) * f (r x + w)) := by
-      rw [mFourier_coe_apply]
-      simp only [g, ← mul_assoc, ← exp_add]
-      congr 2
-      simp only [Pi.neg_apply, Int.cast_neg, mul_add, Finset.sum_add_distrib, neg_mul,
-        Finset.sum_neg_distrib]
-      ring
-    rw [integral_congr_ae (ae_of_all _ h_eq), integral_const_mul,
-      setIntegral_unitCube_cexp_mul_comp_add_eq_of_differentiable hf hper n w, h n, mul_zero]
-  have h0 := congrFun hg 0
-  simp only [g, Pi.zero_apply] at h0
-  convert h0 using 2
-  ext i
-  simp [r]
+  set Q : Set (d → ℝ) := univ.pi fun _ ↦ Icc (0 : ℝ) 1
+  set g : (d → ℝ) → ℂ := fun x ↦ f fun i ↦ (x i : ℂ)
+  have hg : Continuous g :=
+    hf.continuous.comp (continuous_pi fun i ↦ continuous_ofReal.comp (continuous_apply i))
+  -- Transport `g` restricted to the cube to the torus.
+  set T := fun y : UnitAddTorus d ↦ ((measurableEquivPiIoc 0 y : _) : d → ℝ)
+  have hT : MeasurePreserving T volume (volume.restrict Q) := by
+    rw [volume_eq_pi_haarAddCircle]
+    exact measurePreserving_coe_measurableEquivPiIoc
+  have hTe : MeasurableEmbedding T := measurableEmbedding_coe_measurableEquivPiIoc
+  have hTx (y : UnitAddTorus d) : (fun i ↦ (T y i : UnitAddCircle)) = y := by
+    ext i; simp [T]
+  have hint : Integrable (g ∘ T) := (hT.integrable_comp_emb hTe).2
+    (hg.continuousOn.integrableOn_compact (isCompact_univ_pi fun _ ↦ isCompact_Icc))
+  have hzero : g ∘ T =ᵐ[volume] 0 := hint.ae_eq_zero_of_forall_mFourierCoeff_eq_zero fun n ↦ by
+    rw [mFourierCoeff_eq_integral_volume, ← h n, ← hT.integral_comp hTe]
+    refine integral_congr_ae (ae_of_all _ fun y ↦ ?_)
+    simp only [Function.comp_apply, smul_eq_mul, g]
+    rw [← hTx y, mFourier_coe_apply, hTx y]
+    simp
+  -- Hence `g` vanishes almost everywhere on the cube, and so on the open cube by continuity.
+  have hQ : ∀ᵐ x ∂(volume.restrict Q), g x = 0 := by
+    rw [← hT.map_eq, hTe.ae_map_iff]
+    exact hzero
+  have hU : EqOn g 0 (univ.pi fun _ ↦ Ioo (0 : ℝ) 1) :=
+    Measure.eqOn_open_of_ae_eq (ae_restrict_of_ae_restrict_of_subset
+      (pi_mono fun _ _ ↦ Ioo_subset_Icc_self) hQ)
+      (isOpen_set_pi finite_univ fun _ _ ↦ isOpen_Ioo) hg.continuousOn continuousOn_const
+  exact eq_zero_of_differentiable_of_forall_mem_Ioo_eq_zero hf fun x hx ↦
+    hU fun i _ ↦ hx i
 
 end TauCeti.UnitAddTorus

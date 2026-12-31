@@ -327,11 +327,8 @@ theorem eq_zero_of_mem_thetaFunctionsOfOrder_of_forall_setIntegral_eq_zero {N : 
     (h : ∀ a : ι → Fin N, ∫ x in univ.pi (fun _ ↦ Icc (0 : ℝ) 1),
       cexp (-(2 * π * I * ∑ i, ((a i : ℕ) : ℂ) * x i)) * f (fun i ↦ (x i : ℂ)) = 0) :
     f = 0 := by
-  obtain ⟨hdiff, hper, -⟩ := mem_thetaFunctionsOfOrder_iff.1 hf
-  have hper' (z : ι → ℂ) (n : ι → ℤ) : f (z + fun i ↦ (n i : ℂ)) = f z := by
-    rw [show (fun i ↦ (n i : ℂ)) = intVec n from funext fun i ↦ (intVec_apply n i).symm, hper]
-  refine UnitAddTorus.eq_zero_of_differentiable_of_forall_setIntegral_eq_zero hdiff hper'
-    fun n ↦ ?_
+  refine UnitAddTorus.eq_zero_of_differentiable_of_forall_setIntegral_eq_zero
+    (mem_thetaFunctionsOfOrder_iff.1 hf).1 fun n ↦ ?_
   -- Write `n = a + N m′` with `a ∈ {0, …, N − 1}^g`.
   have hN' : (0 : ℤ) < N := Int.natCast_pos.2 hN
   set a : ι → Fin N := fun i ↦ ⟨(n i % N).toNat, by
