@@ -103,10 +103,8 @@ theorem mk_glRat_eq_mk_iff {g h : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)} :
   constructor
   · rintro ⟨_, ⟨q, rfl⟩, u, hu, rfl⟩
     rcases q.det.ne_zero.lt_or_gt with hq | hq
-    · refine .inr ⟨_, ⟨q * ratJ, ?_, rfl⟩, u, hu, ?_⟩
-      · rw [mem_glpos, map_mul, Units.val_mul, GeneralLinearGroup.val_det_apply ratJ, det_ratJ]
-        linarith
-      · rw [← mul_assoc, ← map_mul, mul_assoc q, ratJ_mul_ratJ, mul_one]
+    · exact .inr ⟨_, ⟨q * ratJ, mul_ratJ_mem_glpos_iff.2 hq, rfl⟩, u, hu, by
+        rw [← mul_assoc, ← map_mul, mul_ratJ_mul_ratJ]⟩
     · exact .inl ⟨_, ⟨q, (mem_glpos _).2 hq, rfl⟩, u, hu, rfl⟩
   · rintro (⟨_, ⟨q, -, rfl⟩, u, hu, rfl⟩ | ⟨_, ⟨q, -, rfl⟩, u, hu, rfl⟩)
     · exact ⟨_, ⟨q, rfl⟩, u, hu, rfl⟩

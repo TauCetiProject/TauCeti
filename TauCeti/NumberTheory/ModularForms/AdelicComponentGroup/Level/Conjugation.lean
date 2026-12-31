@@ -68,13 +68,27 @@ private theorem levelSetoid_ratJ {x y : ℍ × GL (Fin 2) (FiniteAdeleRing ℤ �
       (GeneralLinearGroup.map (algebraMap ℚ ℝ) ratJ • y.1,
         GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) ratJ * y.2) := by
   obtain ⟨q, hq, u, hu, h₁, h₂⟩ := (levelSetoid_def U).1 hxy
-  have hJ : ratJ * q * ratJ * ratJ = ratJ * q := by rw [mul_assoc, ratJ_mul_ratJ, mul_one]
-  refine (levelSetoid_def U).2 ⟨ratJ * q * ratJ, ?_, u, hu, ?_, ?_⟩
-  · rw [mem_glpos] at hq ⊢
-    simpa only [map_mul, Units.val_mul, GeneralLinearGroup.val_det_apply ratJ, det_ratJ, neg_mul,
-      one_mul, mul_neg, mul_one, neg_neg] using hq
-  · rw [h₁, smul_smul, smul_smul, ← map_mul, ← map_mul, hJ]
-  · rw [h₂, ← mul_assoc, ← mul_assoc, ← mul_assoc, ← map_mul, ← map_mul, hJ]
+  refine (levelSetoid_def U).2 ⟨ratJ * q * ratJ, mul_ratJ_mem_glpos_iff.2 ?_, u, hu, ?_, ?_⟩
+  · rw [map_mul, Units.val_mul, GeneralLinearGroup.val_det_apply ratJ, det_ratJ, neg_one_mul,
+      neg_lt_zero]
+    exact (mem_glpos _).1 hq
+  · rw [h₁, smul_smul, smul_smul, ← map_mul, ← map_mul, mul_ratJ_mul_ratJ]
+  · rw [h₂, ← mul_assoc, ← mul_assoc, ← mul_assoc, ← map_mul, ← map_mul, mul_ratJ_mul_ratJ]
+
+variable {U} in
+/-- The map `(z, a) ↦ (-conj z, diag(-1, 1) a)` preserves and reflects the relation defining the
+level space, since it is an involution. -/
+private theorem levelSetoid_ratJ_iff {x y : ℍ × GL (Fin 2) (FiniteAdeleRing ℤ ℚ)} :
+    levelSetoid U
+        (GeneralLinearGroup.map (algebraMap ℚ ℝ) ratJ • x.1,
+          GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) ratJ * x.2)
+        (GeneralLinearGroup.map (algebraMap ℚ ℝ) ratJ • y.1,
+          GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) ratJ * y.2) ↔
+      levelSetoid U x y := by
+  refine ⟨fun h ↦ ?_, levelSetoid_ratJ⟩
+  have h' := levelSetoid_ratJ h
+  simp only [smul_smul, ← mul_assoc, ← map_mul, ratJ_mul_ratJ, map_one, one_smul, one_mul] at h'
+  exact h'
 
 /-- **The involution of the level space** `X_U` sending the class of `(z, a)` to the class of
 `(-conj z, diag(-1, 1) a)`. -/
@@ -82,8 +96,9 @@ def levelConj : LevelSpace U ≃ₜ LevelSpace U :=
   Homeomorph.Quotient.congr
     ((Homeomorph.smul (GeneralLinearGroup.map (algebraMap ℚ ℝ) ratJ)).prodCongr
       (Homeomorph.mulLeft (GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) ratJ)))
-    fun x y ↦ ⟨levelSetoid_ratJ, fun hxy ↦ by
-      simpa [-map_ratJ, smul_smul, ← mul_assoc, ← map_mul] using levelSetoid_ratJ hxy⟩
+    fun x y ↦ by
+      simp only [Homeomorph.coe_prodCongr, Prod.map, Homeomorph.smul_apply, Homeomorph.coe_mulLeft]
+      exact levelSetoid_ratJ_iff.symm
 
 /-- The involution `levelConj` sends the class of `(z, a)` to that of `(J z, diag(-1, 1) a)`, where
 `J z = -conj z`; see `UpperHalfPlane.coe_J_smul`. -/
@@ -101,13 +116,11 @@ theorem levelConj_mk_of_det_neg {γ : GL (Fin 2) ℚ} (hγ : γ.det.val < 0) (z 
     levelConj U (Quotient.mk _ (z, a)) =
       Quotient.mk _ (GeneralLinearGroup.map (algebraMap ℚ ℝ) γ • z,
         GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) γ * a) := by
-  have hJ : γ * ratJ * ratJ = γ := by rw [mul_assoc, ratJ_mul_ratJ, mul_one]
   rw [levelConj_mk, ← map_ratJ]
-  refine Quotient.sound ((levelSetoid_def U).2 ⟨γ * ratJ, ?_, 1, one_mem _, ?_, ?_⟩)
-  · rw [mem_glpos, map_mul, Units.val_mul, GeneralLinearGroup.val_det_apply ratJ, det_ratJ]
-    linarith
-  · rw [smul_smul, ← map_mul, hJ]
-  · rw [mul_one, ← mul_assoc, ← map_mul, hJ]
+  refine Quotient.sound ((levelSetoid_def U).2
+    ⟨γ * ratJ, mul_ratJ_mem_glpos_iff.2 hγ, 1, one_mem _, ?_, ?_⟩)
+  · rw [smul_smul, ← map_mul, mul_ratJ_mul_ratJ]
+  · rw [mul_one, ← mul_assoc, ← map_mul, mul_ratJ_mul_ratJ]
 
 /-- `levelConj` is an involution. -/
 @[simp]

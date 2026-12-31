@@ -121,13 +121,6 @@ theorem orthogonalAdelicQuotient_mk_eq_mk_iff {x y : GL (Fin 2) (AdeleRing ℤ �
             GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) γ * (glEquiv x).2 * u := by
   rw [orthogonalAdelicLevel, mk_comap_stabilizer_prod_eq_mk_iff]
 
-/-- The class of `γ x` is that of `x` for `γ ∈ GL₂(ℚ)`. -/
-@[simp]
-theorem orthogonalAdelicQuotient_mk_ofRat_mul (γ : GL (Fin 2) ℚ) (x : GL (Fin 2) (AdeleRing ℤ ℚ)) :
-    DoubleCoset.mk ofRat.range (orthogonalAdelicLevel U) (ofRat γ * x) =
-      DoubleCoset.mk ofRat.range (orthogonalAdelicLevel U) x :=
-  DoubleCoset.mk_mem_mul (H := ofRat.range) ⟨ofRat γ, γ, rfl⟩ x
-
 /-! ### The involution on the quotient by `ℝ^×SO(2)` -/
 
 /-- **The involution of the level space is right translation by** `diag(-1, 1) ∈ O(2)` **at the real
@@ -138,7 +131,7 @@ theorem adelicQuotientHomeomorph_mk_mul_ofReal_J (x : GL (Fin 2) (AdeleRing ℤ 
       levelConj U (adelicQuotientHomeomorph U (DoubleCoset.mk ofRat.range (adelicLevel U) x)) := by
   -- Both sides are unchanged on multiplying `x` on the left by a rational matrix.
   obtain ⟨γ, hγ⟩ := exists_rat_det_mul_det_pos (glEquiv x).1
-  rw [← adelicQuotient_mk_ofRat_mul γ x, ← adelicQuotient_mk_ofRat_mul γ (x * _), ← mul_assoc]
+  rw [← mk_ofRat_mul _ γ x, ← mk_ofRat_mul _ γ (x * _), ← mul_assoc]
   have hy : 0 < (glEquiv (ofRat γ * x)).1.det.val := by
     simpa only [map_mul, glEquiv_ofRat, Prod.fst_mul, Units.val_mul,
       GeneralLinearGroup.val_det_map, eq_ratCast] using hγ

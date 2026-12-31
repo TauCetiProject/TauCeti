@@ -7,8 +7,8 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Level.OrthogonalQuotient
 public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.RationalComponents
-public import Mathlib.Topology.Connected.Clopen
 import TauCeti.RingTheory.Ideal.Span.Basic
+import TauCeti.Topology.Connected.Clopen
 import TauCeti.Topology.ConnectedComponents
 
 /-!
@@ -66,26 +66,6 @@ namespace AdelicExamples.GL2
 
 variable {U : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))}
 
-/-! ### Continuous maps to a discrete space with connected fibres -/
-
-section ConnectedFibres
-
-variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] [DiscreteTopology Y] {f : X → Y}
-
-/-- A continuous map to a discrete space with connected fibres identifies the connected components
-of the source with the points of the target. -/
-private def connectedComponentsEquivOfFibres (hf : Continuous f)
-    (hconn : ∀ y, IsConnected (f ⁻¹' {y})) : ConnectedComponents X ≃ Y :=
-  ConnectedComponents.equivOfIsClopenOfIsConnected (fun y ↦ (isClopen_discrete {y}).preimage hf)
-    (pairwise_disjoint_fiber f) (Set.iUnion_eq_univ_iff.2 fun x ↦ ⟨f x, Set.mem_singleton _⟩) hconn
-
-private theorem connectedComponentsEquivOfFibres_mk (hf : Continuous f)
-    (hconn : ∀ y, IsConnected (f ⁻¹' {y})) (x : X) :
-    connectedComponentsEquivOfFibres hf hconn (.mk x) = f x :=
-  ConnectedComponents.equivOfIsClopenOfIsConnected_mk _ _ _ _ x (Set.mem_singleton _)
-
-end ConnectedFibres
-
 /-! ### The level space and the quotient by `ℝ^×SO(2)` -/
 
 variable (U) in
@@ -129,10 +109,11 @@ def connectedComponentsLevelSpaceEquiv
     (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ)))) :
     ConnectedComponents (LevelSpace U) ≃ Components U :=
   have := DoubleCoset.discreteTopology_quotient glPosRat hU
-  connectedComponentsEquivOfFibres continuous_levelSpaceToComponents fun c ↦ by
-    obtain ⟨g, rfl⟩ := Quotient.exists_rep c
-    exact levelSpaceToComponents_preimage_singleton_mk g ▸
-      isConnected_range (continuous_componentMap U g)
+  ConnectedComponents.equivOfContinuousOfIsConnectedFiber continuous_levelSpaceToComponents
+    fun c ↦ by
+      obtain ⟨g, rfl⟩ := Quotient.exists_rep c
+      exact levelSpaceToComponents_preimage_singleton_mk g ▸
+        isConnected_range (continuous_componentMap U g)
 
 /-- The connected component of the class of `(z, a)` corresponds to the double coset of `a`. -/
 @[simp]
@@ -142,8 +123,8 @@ theorem connectedComponentsLevelSpaceEquiv_mk
     connectedComponentsLevelSpaceEquiv hU (.mk (Quotient.mk _ x)) =
       DoubleCoset.mk glPosRat U x.2 := by
   have := DoubleCoset.discreteTopology_quotient glPosRat hU
-  rw [connectedComponentsLevelSpaceEquiv, connectedComponentsEquivOfFibres_mk,
-    levelSpaceToComponents_mk]
+  rw [connectedComponentsLevelSpaceEquiv,
+    ConnectedComponents.equivOfContinuousOfIsConnectedFiber_mk, levelSpaceToComponents_mk]
 
 /-- **The connected components of the adelic quotient by `ℝ^×SO(2)`.** For open `U`, the connected
 components of `GL₂(ℚ)\GL₂(𝔸)/ℝ^×SO(2)U` are in bijection with the double cosets
@@ -234,8 +215,8 @@ def connectedComponentsOrthogonalAdelicQuotientEquiv
     (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ)))) :
     ConnectedComponents (OrthogonalAdelicQuotient U) ≃ RationalComponents U :=
   have := DoubleCoset.discreteTopology_quotient glRat hU
-  connectedComponentsEquivOfFibres continuous_orthogonalAdelicQuotientToRationalComponents
-    fun c ↦ by
+  ConnectedComponents.equivOfContinuousOfIsConnectedFiber
+    continuous_orthogonalAdelicQuotientToRationalComponents fun c ↦ by
       obtain ⟨g, rfl⟩ := Quotient.exists_rep c
       exact isConnected_preimage_singleton_mk g
 
@@ -248,7 +229,8 @@ theorem connectedComponentsOrthogonalAdelicQuotientEquiv_mk
         (.mk (DoubleCoset.mk ofRat.range (orthogonalAdelicLevel U) x)) =
       DoubleCoset.mk glRat U (glEquiv x).2 := by
   have := DoubleCoset.discreteTopology_quotient glRat hU
-  rw [connectedComponentsOrthogonalAdelicQuotientEquiv, connectedComponentsEquivOfFibres_mk,
+  rw [connectedComponentsOrthogonalAdelicQuotientEquiv,
+    ConnectedComponents.equivOfContinuousOfIsConnectedFiber_mk,
     orthogonalAdelicQuotientToRationalComponents_mk]
 
 /-- **Connected components for `SO(2)` and `O(2)`.** For open `U`, the projection
