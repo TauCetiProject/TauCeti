@@ -8,6 +8,9 @@ module
 public import Mathlib.CategoryTheory.Filtered.Final
 public import Mathlib.GroupTheory.Index
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
+import Mathlib.Tactic.Ring
+import TauCeti.GroupTheory.Coset.Card
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
 # The refinement index of compact open subgroups
@@ -50,6 +53,8 @@ indexed by the opposite of the inclusion order. This file sets up that index.
   in another is finite.
 * `TauCeti.CompactOpenSubgroup.relIndex_infTrace`: the relative index of two traces on `H ⊓ N`,
   computed in `N`.
+* `TauCeti.CompactOpenSubgroup.relIndex_mul_relIndex_infTrace`: for `(H ⊓ N) U = (H ⊓ N) U'`, the
+  relative indices of a common subgroup of `U` and `U'` compare as those of the traces on `H ⊓ N`.
 * `ContinuousMonoidHom.exists_compactOpenSubgroup_eq_map_ker`: a compact kernel of a homomorphism
   from an open subgroup to a discrete group is a compact open subgroup of the ambient group.
 * `TauCeti.CompactOpenSubgroup.nhds_one_hasBasis`: in a locally profinite group the compact open
@@ -273,6 +278,50 @@ theorem relIndex_infTrace {N H : Subgroup G} (U V : CompactOpenSubgroup N)
       U.toSubgroup.relIndex (H.subgroupOf N ⊓ V.toSubgroup) := by
   rw [toSubgroup_infTrace, toSubgroup_infTrace, Subgroup.relIndex_comap, Subgroup.map_comap_eq,
     Subgroup.inclusion_range, Subgroup.inf_subgroupOf_right]
+
+/-- Let `W` be contained in the compact open subgroups `U` and `U'` of `N`, which lie in a common
+compact open subgroup, and let `H` be closed. If `(H ⊓ N) U = (H ⊓ N) U'`, then
+`[U : W] [H ⊓ U' : H ⊓ W] = [U' : W] [H ⊓ U : H ⊓ W]`. -/
+@[to_additive /-- Let `W` be contained in the compact open additive subgroups `U` and `U'` of `N`,
+which lie in a common compact open additive subgroup, and let `H` be closed. If
+`(H ⊓ N) + U = (H ⊓ N) + U'`, then `[U : W] [H ⊓ U' : H ⊓ W] = [U' : W] [H ⊓ U : H ⊓ W]`. -/]
+theorem relIndex_mul_relIndex_infTrace [SeparatelyContinuousMul G] {N H : Subgroup G}
+    (hH : IsClosed (H : Set G)) {W U U' U₁ : CompactOpenSubgroup N} (hWU : W ≤ U) (hWU' : W ≤ U')
+    (h : U ≤ U₁) (h' : U' ≤ U₁)
+    (hUU' : (H.subgroupOf N : Set N) * (U : Set N) = (H.subgroupOf N : Set N) * (U' : Set N)) :
+    W.toSubgroup.relIndex U.toSubgroup *
+        (W.infTrace hH).toSubgroup.relIndex (U'.infTrace hH).toSubgroup =
+      W.toSubgroup.relIndex U'.toSubgroup *
+        (W.infTrace hH).toSubgroup.relIndex (U.infTrace hH).toSubgroup := by
+  have := (H ⊓ N).toSubmonoid.separatelyContinuousMul
+  let T (V : CompactOpenSubgroup N) := (V.infTrace hH).toSubgroup
+  -- the number of cosets of `W` in `U₁ ∩ (H ⊓ N) V` is `[H ⊓ U₁ : H ⊓ V] [V : W]`
+  have hn {V : CompactOpenSubgroup N} (hWV : W ≤ V) (hV : V ≤ U₁) :
+      (T V).relIndex (T U₁) * W.toSubgroup.relIndex V.toSubgroup =
+        (((↑) : N → N ⧸ W.toSubgroup) ''
+          (U₁ ∩ ((H.subgroupOf N : Set N) * (V : Set N)))).ncard := by
+    have e : (U₁ : Set N) ∩ ((H.subgroupOf N : Set N) * (V : Set N)) =
+        ((↑) : N → N ⧸ V.toSubgroup) ⁻¹' ((↑) '' ((U₁.toSubgroup ⊓ H.subgroupOf N : Subgroup N) :
+          Set N)) := by
+      rw [QuotientGroup.preimage_image_mk_eq_mul]
+      exact (Subgroup.inf_mul_assoc _ _ _ hV).symm
+    rw [V.relIndex_infTrace, inf_comm (H.subgroupOf N), e, Subgroup.ncard_image_mk_of_le ?_ hWV,
+      Set.image_preimage_eq _ QuotientGroup.mk_surjective, Subgroup.ncard_image_mk_eq_relIndex]
+    intro k hk w hw
+    rwa [Set.mem_preimage, QuotientGroup.mk_mul_of_mem k hw]
+  have ht {V : CompactOpenSubgroup N} (hWV : W ≤ V) (hV : V ≤ U₁) :
+      (T W).relIndex (T V) * (T V).relIndex (T U₁) = (T W).relIndex (T U₁) :=
+    Subgroup.relIndex_mul_relIndex _ _ _ (infTrace_mono hWV hH) (infTrace_mono hV hH)
+  have h0 (V : CompactOpenSubgroup N) : (T V).relIndex (T U₁) ≠ 0 :=
+    Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact (V.infTrace hH).isOpen
+      (U₁.infTrace hH).isCompact
+  refine Nat.eq_of_mul_eq_mul_left (Nat.pos_of_ne_zero (mul_ne_zero (h0 U) (h0 U'))) ?_
+  calc _ = ((T U).relIndex (T U₁) * W.toSubgroup.relIndex U.toSubgroup) *
+        ((T W).relIndex (T U') * (T U').relIndex (T U₁)) := by ring
+    _ = ((T U').relIndex (T U₁) * W.toSubgroup.relIndex U'.toSubgroup) *
+        ((T W).relIndex (T U) * (T U).relIndex (T U₁)) := by
+      rw [hn hWU h, hUU', ← hn hWU' h', ht hWU' h', ht hWU h]
+    _ = _ := by ring
 
 end Comap
 

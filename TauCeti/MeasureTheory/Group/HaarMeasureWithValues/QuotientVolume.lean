@@ -8,12 +8,11 @@ module
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.AutModulus
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder.CompactOpenSubgroup
 import Mathlib.Tactic.Ring
-import TauCeti.GroupTheory.Coset.Card
 
 /-!
 # Volumes in `(H ∩ N) \ N` with values in a ring of coefficients
 
-Let `H` be a closed subgroup of a topological group `G`, and let `N` be a totally disconnected
+Let `H` be a closed subgroup of a topological group `G`, and let `N` be a nonarchimedean
 subgroup of `G`. For a compact open subgroup `U` of `N` whose pro-order is invertible in a
 commutative semiring `A`, the volume of the subset `(H ∩ N) \ (H ∩ N) U` of `(H ∩ N) \ N` is
 `μ_N(U) / μ_{H ∩ N}(H ∩ U)`, for `A`-valued Haar measures `μ_N` on `N` and `μ_{H ∩ N}` on `H ∩ N`.
@@ -32,7 +31,10 @@ multiplies all these volumes by the value at `h` of a character of `H`.
 
 * `TauCeti.HaarMeasureWithValues.quotientVolume_eq_mul`: change of the subgroup `U₀` that normalises
   the measures.
-* `TauCeti.HaarMeasureWithValues.quotientVolume_mul_relIndex`: change of the compact open subgroup.
+* `TauCeti.HaarMeasureWithValues.quotientVolume_def`: the volume as a quotient of two volumes.
+* `TauCeti.HaarMeasureWithValues.quotientVolume_mul_relIndex`,
+  `TauCeti.HaarMeasureWithValues.quotientVolume_eq_mul_inverse_relIndex`: change of the compact open
+  subgroup.
 * `TauCeti.HaarMeasureWithValues.quotientVolume_congr`: the volume depends only on the set
   `(H ∩ N) U`, for `U` in a fixed compact open subgroup.
 * `TauCeti.HaarMeasureWithValues.quotientVolume_normalizerConj_smul`: conjugation by `h ∈ H` scales
@@ -66,7 +68,7 @@ variable {A G : Type*} [CommSemiring A] [Group G] [TopologicalSpace G] [IsTopolo
 
 section Volume
 
-variable [TotallyDisconnectedSpace N] (hH : IsClosed (H : Set G)) {U₀ : CompactOpenSubgroup N}
+variable [NonarchimedeanGroup N] (hH : IsClosed (H : Set G)) {U₀ : CompactOpenSubgroup N}
   (h₀ : HasUnitProOrder A U₀.toSubgroup)
 
 /-- The trace on `H ∩ N` of a compact open subgroup of invertible pro-order has unit volume. -/
@@ -88,6 +90,16 @@ If `N` is exhausted by compact open subgroups, this depends only on the set `(H 
 def quotientVolume {U : CompactOpenSubgroup N} (hU : HasUnitProOrder A U.toSubgroup) : A :=
   normalized A U₀.toOpenSubgroup U₀.isCompact h₀ (U.toOpenSubgroup.toCompactOpens U.isCompact) *
     ((isUnit_normalized_infTrace hH h₀ hU).unit⁻¹ : Aˣ)
+
+/-- The volume of `(H ∩ N) \ (H ∩ N) U` is the quotient of the volumes of `U` in `N` and of `H ∩ U`
+in `H ∩ N`, for the Haar measures normalised by `U₀` and by its trace on `H ∩ N`. -/
+theorem quotientVolume_def {U : CompactOpenSubgroup N} (hU : HasUnitProOrder A U.toSubgroup) :
+    quotientVolume hH h₀ hU =
+      normalized A U₀.toOpenSubgroup U₀.isCompact h₀ (U.toOpenSubgroup.toCompactOpens U.isCompact) *
+        Ring.inverse (normalized A (U₀.infTrace hH).toOpenSubgroup (U₀.infTrace hH).isCompact
+          (h₀.infTrace hH)
+          ((U.infTrace hH).toOpenSubgroup.toCompactOpens (U.infTrace hH).isCompact)) := by
+  rw [quotientVolume, ← Ring.inverse_unit, IsUnit.unit_spec]
 
 /-- The volume of `(H ∩ N) \ (H ∩ N) U` times the volume of `H ∩ U` is the volume of `U`. -/
 theorem quotientVolume_mul_normalized_infTrace {U : CompactOpenSubgroup N}
@@ -142,45 +154,16 @@ theorem quotientVolume_mul_relIndex {U U' : CompactOpenSubgroup N} (h : U ≤ U'
   rw [mul_assoc, ← hν, mul_assoc, quotientVolume_mul_normalized_infTrace,
     quotientVolume_mul_normalized_infTrace, hμ]
 
-omit [TotallyDisconnectedSpace N] in
-/-- Let `W ≤ U, U'` be compact open subgroups of `N` in a common compact open subgroup, with
-`(H ∩ N) U = (H ∩ N) U'`. Then `[U : W] [H ∩ U' : H ∩ W] = [U' : W] [H ∩ U : H ∩ W]`. -/
-private theorem relIndex_mul_relIndex_infTrace {W U U' U₁ : CompactOpenSubgroup N} (hWU : W ≤ U)
-    (hWU' : W ≤ U') (h : U ≤ U₁) (h' : U' ≤ U₁)
-    (hUU' : (H.subgroupOf N : Set N) * (U : Set N) = (H.subgroupOf N : Set N) * (U' : Set N)) :
-    W.toSubgroup.relIndex U.toSubgroup *
-        (W.infTrace hH).toSubgroup.relIndex (U'.infTrace hH).toSubgroup =
-      W.toSubgroup.relIndex U'.toSubgroup *
-        (W.infTrace hH).toSubgroup.relIndex (U.infTrace hH).toSubgroup := by
-  let T (V : CompactOpenSubgroup N) := (V.infTrace hH).toSubgroup
-  -- the number of cosets of `W` in `U₁ ∩ (H ∩ N) V` is `[H ∩ U₁ : H ∩ V] [V : W]`
-  have hn {V : CompactOpenSubgroup N} (hWV : W ≤ V) (hV : V ≤ U₁) :
-      (T V).relIndex (T U₁) * W.toSubgroup.relIndex V.toSubgroup =
-        (((↑) : N → N ⧸ W.toSubgroup) ''
-          (U₁ ∩ ((H.subgroupOf N : Set N) * (V : Set N)))).ncard := by
-    have e : (U₁ : Set N) ∩ ((H.subgroupOf N : Set N) * (V : Set N)) =
-        ((↑) : N → N ⧸ V.toSubgroup) ⁻¹' ((↑) '' ((U₁.toSubgroup ⊓ H.subgroupOf N : Subgroup N) :
-          Set N)) := by
-      rw [QuotientGroup.preimage_image_mk_eq_mul]
-      exact (Subgroup.inf_mul_assoc _ _ _ hV).symm
-    rw [V.relIndex_infTrace, inf_comm (H.subgroupOf N), e, Subgroup.ncard_image_mk_of_le ?_ hWV,
-      Set.image_preimage_eq _ QuotientGroup.mk_surjective, Subgroup.ncard_image_mk_eq_relIndex]
-    intro k hk w hw
-    rwa [Set.mem_preimage, QuotientGroup.mk_mul_of_mem k hw]
-  have ht {V : CompactOpenSubgroup N} (hWV : W ≤ V) (hV : V ≤ U₁) :
-      (T W).relIndex (T V) * (T V).relIndex (T U₁) = (T W).relIndex (T U₁) :=
-    Subgroup.relIndex_mul_relIndex _ _ _ (CompactOpenSubgroup.infTrace_mono hWV hH)
-      (CompactOpenSubgroup.infTrace_mono hV hH)
-  have h0 (V : CompactOpenSubgroup N) : (T V).relIndex (T U₁) ≠ 0 :=
-    Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact (V.infTrace hH).isOpen
-      (U₁.infTrace hH).isCompact
-  refine Nat.eq_of_mul_eq_mul_left (Nat.pos_of_ne_zero (mul_ne_zero (h0 U) (h0 U'))) ?_
-  calc _ = ((T U).relIndex (T U₁) * W.toSubgroup.relIndex U.toSubgroup) *
-        ((T W).relIndex (T U') * (T U').relIndex (T U₁)) := by ring
-    _ = ((T U').relIndex (T U₁) * W.toSubgroup.relIndex U'.toSubgroup) *
-        ((T W).relIndex (T U) * (T U).relIndex (T U₁)) := by
-      rw [hn hWU h, hUU', ← hn hWU' h', ht hWU' h', ht hWU h]
-    _ = _ := by ring
+/-- **Change of the compact open subgroup**, solved for the smaller volume: for `U ≤ U'`, the volumes
+of `(H ∩ N) \ (H ∩ N) U` and `(H ∩ N) \ (H ∩ N) U'` satisfy
+`vol U = vol U' * ([U' : U]⁻¹ * [H ∩ U' : H ∩ U])`. -/
+theorem quotientVolume_eq_mul_inverse_relIndex {U U' : CompactOpenSubgroup N} (h : U ≤ U')
+    (hU : HasUnitProOrder A U.toSubgroup) (hU' : HasUnitProOrder A U'.toSubgroup) :
+    quotientVolume hH h₀ hU = quotientVolume hH h₀ hU' *
+      (Ring.inverse (U.toSubgroup.relIndex U'.toSubgroup : A) *
+        (U.infTrace hH).toSubgroup.relIndex (U'.infTrace hH).toSubgroup) := by
+  rw [mul_left_comm, quotientVolume_mul_relIndex hH h₀ h hU hU', Ring.inverse_mul_cancel_left _ _
+    (hU'.isUnit_relIndex_openSubgroup U'.isCompact U.toOpenSubgroup)]
 
 /-- **The volume depends only on the subset of `(H ∩ N) \ N`.** If `(H ∩ N) U = (H ∩ N) U'`, and `U`
 and `U'` lie in a common compact open subgroup of `N`, then `(H ∩ N) \ (H ∩ N) U` has the same
@@ -200,7 +183,7 @@ theorem quotientVolume_congr {U U' U₁ : CompactOpenSubgroup N}
     (hV.infTrace hH).isUnit_relIndex_openSubgroup (V.infTrace hH).isCompact
       (W.infTrace hH).toOpenSubgroup
   have key := congrArg (Nat.cast (R := A))
-    (relIndex_mul_relIndex_infTrace hH hWU hWU' h h' hUU')
+    (CompactOpenSubgroup.relIndex_mul_relIndex_infTrace hH hWU hWU' h h' hUU')
   push_cast at key
   have hq := quotientVolume_mul_relIndex hH h₀ hWU hW hU
   have hq' := quotientVolume_mul_relIndex hH h₀ hWU' hW hU'
@@ -219,7 +202,7 @@ end Volume
 
 section Conj
 
-variable [TotallyDisconnectedSpace N] (hHN : H ≤ Subgroup.normalizer (N : Set G))
+variable [NonarchimedeanGroup N] (hHN : H ≤ Subgroup.normalizer (N : Set G))
   (hH : IsClosed (H : Set G)) {U₀ : CompactOpenSubgroup N} (h₀ : HasUnitProOrder A U₀.toSubgroup)
 
 /-- **The relative conjugation modulus**, for `H` normalizing `N`: the character of `H` by which

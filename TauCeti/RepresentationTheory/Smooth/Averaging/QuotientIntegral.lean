@@ -11,7 +11,7 @@ public import TauCeti.RepresentationTheory.Smooth.Averaging.CompactOpenSubgroup
 /-!
 # Integration over `(H ∩ N) \ N` with values in a representation
 
-Let `H` be a closed subgroup of a topological group `G`, and let `N` be a totally disconnected
+Let `H` be a closed subgroup of a topological group `G`, and let `N` be a nonarchimedean
 subgroup of `G` which is exhausted by compact open subgroups whose pro-orders are invertible in the
 coefficient ring `A`. Let `ρ` be a smooth representation of `G` on `E`, and `ev : E → V` an
 `H`-equivariant linear map to a representation `σ` of `H`. Each `f ∈ E` gives a function
@@ -39,6 +39,8 @@ computation of the Jacquet module of a compactly induced representation.
 
 ## Main results
 
+* `Representation.IsSupportedOver.map_averageOver_eq_smul`: change of the compact open subgroup in
+  the average of a function supported on `(H ∩ N) U`.
 * `Representation.quotientIntegral_eq`: the formula for the integral on a compact open subgroup.
 * `Representation.quotientIntegral_apply_apply`: the integral is invariant under `N`.
 * `Representation.quotientIntegral_eq_quotientVolume_smul`: change of the subgroup `U₀` that
@@ -167,16 +169,16 @@ theorem IsSupportedOver.averageOver (h : IsSupportedOver ρ H ev U f) :
 `U ≤ U'`, and let `φ` be a linear map on `V` that is invariant under `H ∩ U'`. Then
 `φ (ev (e_{U'} f))` is `φ (ev (e_U f))` times the proportion `[H ∩ U' : H ∩ U] / [U' : U]` of the
 cosets of `U` in `U'` that meet `H`. -/
-private theorem map_averageOver_eq_smul (hev : ∀ (h : H) f, ev (ρ h f) = σ h (ev f))
-    {W' : Type*} [AddCommMonoid W'] [Module A W'] (φ : V →ₗ[A] W') (hUU' : U ≤ U')
-    (hφ : ∀ m : H, ∀ hm : (m : G) ∈ N, ⟨m, hm⟩ ∈ U' → ∀ v, φ (σ m v) = φ v)
-    (hfU : IsSupportedOver ρ H ev U f) :
-    φ (ev (averageOver ρ U' hU' f)) =
-      (Ring.inverse ((U.toSubgroup.subgroupOf U'.toSubgroup).index : A) *
-        (U.toSubgroup.subgroupOf U'.toSubgroup).relIndex
-          ((H.subgroupOf N).subgroupOf U'.toSubgroup)) • φ (ev (averageOver ρ U hU f)) := by
-  rw [← averageOver_averageOver_of_ge ρ hU hU' f hUU']
-  set g := averageOver ρ U hU f
+theorem IsSupportedOver.map_averageOver_eq_smul (hfU : IsSupportedOver ρ H ev U f) (hUU' : U ≤ U')
+    (hev : ∀ (h : H) f, ev (ρ h f) = σ h (ev f)) {W' : Type*} [AddCommMonoid W'] [Module A W']
+    (φ : V →ₗ[A] W') (hφ : ∀ m : H, ∀ hm : (m : G) ∈ N, ⟨m, hm⟩ ∈ U' → ∀ v, φ (σ m v) = φ v) :
+    φ (ev (ρ.averageOver U' hU' f)) =
+      (Ring.inverse (U.toSubgroup.relIndex U'.toSubgroup : A) *
+        U.toSubgroup.relIndex (H.subgroupOf N ⊓ U'.toSubgroup)) •
+          φ (ev (ρ.averageOver U hU f)) := by
+  rw [← averageOver_averageOver_of_ge ρ hU hU' f hUU', Subgroup.relIndex.eq_def _ U'.toSubgroup,
+    ← Subgroup.relIndex_subgroupOf (L := U'.toSubgroup) inf_le_right, Subgroup.inf_subgroupOf_right]
+  set g := ρ.averageOver U hU f
   have hg : IsSupportedOver ρ H ev U g := hfU.averageOver hU
   have hop : IsOpen (U.toSubgroup.subgroupOf U'.toSubgroup : Set U'.toSubgroup) :=
     U.isOpen.preimage continuous_subtypeVal
@@ -213,28 +215,10 @@ private theorem exists_isSupportedOver {C : Set N} (hC : IsCompact C) (f g : E) 
   exact ⟨U, hU, fun _ hx ↦ h (.inl hx), h₁.mono fun _ hx ↦ h (.inr (.inl hx)),
     h₂.mono fun _ hx ↦ h (.inr (.inr hx))⟩
 
-variable [TotallyDisconnectedSpace N] [IsSmooth ρ]
+variable [NonarchimedeanGroup N] [IsSmooth ρ]
   (hev : ∀ (h : H) f, ev (ρ h f) = σ h (ev f))
   (hp : ∀ m : H, (m : G) ∈ N → ∀ v, p (σ m v) = p v)
   (hH : IsClosed (H : Set G)) {U₀ : CompactOpenSubgroup N} (h₀ : HasUnitProOrder A U₀.toSubgroup)
-
-omit [IsSmooth ρ] in
-/-- For `U ≤ U'`, the volumes of `(H ∩ N) \ (H ∩ N) U'` and `(H ∩ N) \ (H ∩ N) U` differ by the
-factor `[H ∩ U' : H ∩ U] / [U' : U]`. -/
-private theorem quotientVolume_mul_index {U U' : CompactOpenSubgroup N} (h : U ≤ U')
-    (hU : HasUnitProOrder A U.toSubgroup) (hU' : HasUnitProOrder A U'.toSubgroup) :
-    quotientVolume hH h₀ hU' * (Ring.inverse ((U.toSubgroup.subgroupOf U'.toSubgroup).index : A) *
-      (U.toSubgroup.subgroupOf U'.toSubgroup).relIndex
-        ((H.subgroupOf N).subgroupOf U'.toSubgroup)) = quotientVolume hH h₀ hU := by
-  have hidx : (U.infTrace hH).toSubgroup.relIndex (U'.infTrace hH).toSubgroup =
-      (U.toSubgroup.subgroupOf U'.toSubgroup).relIndex
-        ((H.subgroupOf N).subgroupOf U'.toSubgroup) := by
-    rw [U.relIndex_infTrace, ← Subgroup.inf_subgroupOf_right (H.subgroupOf N),
-      Subgroup.relIndex_subgroupOf inf_le_right]
-  have h₁ : IsUnit (U.toSubgroup.relIndex U'.toSubgroup : A) :=
-    hU'.isUnit_relIndex_openSubgroup U'.isCompact U.toOpenSubgroup
-  rw [← hidx, mul_left_comm, quotientVolume_mul_relIndex hH h₀ h hU hU', ← Subgroup.relIndex,
-    Ring.inverse_mul_cancel_left _ _ h₁]
 
 include hN hev hp in
 /-- The value defining the integral does not depend on the compact open subgroup. -/
@@ -248,8 +232,8 @@ private theorem quotientVolume_smul_eq {U U' : CompactOpenSubgroup N}
       (hfU₂ : IsSupportedOver ρ H ev U₂ f) :
       quotientVolume hH h₀ hU₁ • p (ev (averageOver ρ U₁ hU₁ f)) =
         quotientVolume hH h₀ hU₂ • p (ev (averageOver ρ U₂ hU₂ f)) := by
-    rw [map_averageOver_eq_smul hU₂ hU₁ hev p hle (fun m hm _ ↦ hp m hm) hfU₂, ← mul_smul,
-      quotientVolume_mul_index hH h₀ hle hU₂ hU₁]
+    rw [hfU₂.map_averageOver_eq_smul hU₂ hU₁ hle hev p fun m hm _ ↦ hp m hm, ← mul_smul,
+      ← U₂.relIndex_infTrace U₁ hH, ← quotientVolume_eq_mul_inverse_relIndex hH h₀ hle hU₂ hU₁]
   rw [← key hU (fun _ hx ↦ h (.inl hx)) hfU, key hU' (fun _ hx ↦ h (.inr hx)) hfU']
 
 variable (ev p) in
@@ -350,7 +334,7 @@ theorem quotientIntegral_map {E' V' W' : Type*} [AddCommGroup E'] [Module A E'] 
     quotientIntegral_eq ρ' hN hf' hev' hp' hH h₀ hU (hfU.map T (map_zero a) ha),
     ← IntertwiningMap.map_averageOver ρ hU f T, ha, hb, map_smul]
 
-omit [IsTopologicalGroup G] [TotallyDisconnectedSpace N] in
+omit [IsTopologicalGroup G] [NonarchimedeanGroup N] in
 include hN in
 /-- A vector in the span of the `σ m v - v` with `m ∈ H ∩ N` is in the span of those with
 `m ∈ H ∩ U`, for every sufficiently large compact open subgroup `U` of `N`. -/
@@ -396,9 +380,9 @@ theorem exists_forall_map_apply_averageOver_eq_zero [IsSmooth σ]
         (CompactOpenSubgroup.mem_infTrace.1 m.property)
   have hg : ev g = 0 := by
     rw [← τ.smoothAverage_apply_of_mem_invariants hT hfix,
-      map_averageOver_eq_smul hU hU' hev (τ.smoothAverage hT) hUU' (fun m hm hmU v ↦
+      hfU.map_averageOver_eq_smul hU hU' hUU' hev (τ.smoothAverage hT) fun m hm hmU v ↦
         τ.smoothAverage_apply_apply hT
-          ⟨⟨m, m.property, hm⟩, CompactOpenSubgroup.mem_infTrace.2 hmU⟩ v) hfU,
+          ⟨⟨m, m.property, hm⟩, CompactOpenSubgroup.mem_infTrace.2 hmU⟩ v,
       LinearMap.mem_ker.1 ((τ.ker_smoothAverage hT).ge (h₁ U' fun _ hx ↦ h (.inr hx))), smul_zero]
   refine ⟨U', hU', fun n ↦ ?_⟩
   by_contra hn

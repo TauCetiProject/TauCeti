@@ -212,25 +212,17 @@ of `N`. -/
 theorem eventually_normalizerConj_smul_eq [IsTopologicalGroup G] {N : Subgroup G}
     (U : CompactOpenSubgroup N) :
     ∀ᶠ m in 𝓝 (1 : Subgroup.normalizer (N : Set G)), N.normalizerConj m • U = U := by
-  have hcont : Continuous fun p : Subgroup.normalizer (N : Set G) × N ↦
-      N.normalizerConj p.1 p.2 := by
+  -- the stabilizer of the compact open set `U` under conjugation is open
+  let := MulAction.compHom N N.normalizerConjHom
+  have hsmul (m : Subgroup.normalizer (N : Set G)) (n : N) : m • n = N.normalizerConj m n := by
+    rw [MulAction.compHom_smul_def, ContinuousAut.smul_def, Subgroup.normalizerConjHom_apply]
+  have : ContinuousSMul (Subgroup.normalizer (N : Set G)) N := ⟨by
     refine continuous_induced_rng.2 ?_
-    simp only [Function.comp_def, Subgroup.coe_normalizerConj_apply]
-    fun_prop
-  -- By compactness of `U`, the elements close to `1` conjugate `U` into itself.
-  have h₁ : ∀ᶠ m in 𝓝 (1 : Subgroup.normalizer (N : Set G)),
-      ∀ u ∈ (U : Set N), N.normalizerConj m u ∈ U :=
-    U.isCompact.eventually_forall_of_forall_eventually fun u hu ↦
-      hcont.continuousAt.eventually_mem (U.isOpen.mem_nhds (by simpa using hu))
-  have h₂ := (continuous_inv.tendsto' (1 : Subgroup.normalizer (N : Set G)) 1 inv_one).eventually h₁
-  filter_upwards [h₁, h₂] with m hm hm'
-  ext x
-  rw [ContinuousAut.mem_smul_compactOpenSubgroup_iff]
-  refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
-  · simpa only [ContinuousMulEquiv.apply_symm_apply] using hm _ hx
-  · convert hm' x hx using 1
-    refine Subtype.ext ?_
-    simp
+    simp only [Function.comp_def, hsmul, Subgroup.coe_normalizerConj_apply]
+    fun_prop⟩
+  filter_upwards [(U.isCompact.isOpen_stabilizer U.isOpen).mem_nhds (one_mem _)] with m hm
+  refine SetLike.coe_injective ((ContinuousAut.coe_smul_compactOpenSubgroup _ U).trans ?_)
+  simpa only [← Set.image_smul, hsmul] using MulAction.mem_stabilizer_iff.1 hm
 
 /-! ### Conjugation as an automorphism of the index category -/
 

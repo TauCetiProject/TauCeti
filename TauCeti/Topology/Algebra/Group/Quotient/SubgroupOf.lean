@@ -7,21 +7,17 @@ module
 
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import TauCeti.GroupTheory.Coset.SubgroupOf
-public import TauCeti.GroupTheory.GroupAction.Quotient.Hom
 import TauCeti.GroupTheory.Coset.Basic
 
 /-!
-# The topology of maps between coset spaces
+# The topology of the coset space of a subgroup inside the coset space of the group
 
 For subgroups `H` and `K` of a topological group `G`, the injective map
 `Subgroup.quotientSubgroupOfToQuotient : H ⧸ K.subgroupOf H → G ⧸ K` induced by the inclusion of `H`
-is continuous, and it is a closed embedding if `K ≤ H` and `H` is closed in `G`. More generally, the
-map `Subgroup.quotientMapₑ` of coset spaces induced by a continuous homomorphism is continuous.
+is continuous, and it is a closed embedding if `K ≤ H` and `H` is closed in `G`.
 
 ## Main results
 
-* `Subgroup.continuous_quotientMapₑ`: a continuous homomorphism induces continuous maps of coset
-  spaces.
 * `Subgroup.isClosedEmbedding_quotientSubgroupOfToQuotient`: it is a closed embedding if `K ≤ H` and
   `H` is closed.
 * `Subgroup.compactSpace_quotient_subgroupOf_sup`: `N ⊔ K` is compact modulo `N` if `K` is
@@ -36,23 +32,12 @@ namespace Subgroup
 
 variable {G : Type*} [Group G] [TopologicalSpace G]
 
-/-- The map `G' ⧸ H' → G ⧸ H` of coset spaces induced by a continuous homomorphism `f : G' → G` with
-`f H' ≤ H` is continuous. -/
-@[continuity, fun_prop]
-theorem continuous_quotientMapₑ {G' : Type*} [Group G'] [TopologicalSpace G'] {H' : Subgroup G'}
-    {H : Subgroup G} {f : G' →* G} (hf : Continuous f) (h : H' ≤ H.comap f) :
-    Continuous (H.quotientMapₑ f h) :=
-  (QuotientGroup.isQuotientMap_mk H').continuous_iff.2 <|
-    (QuotientGroup.continuous_mk.comp hf).congr fun x ↦ (quotientMapₑ_mk f h x).symm
-
 /-- The map `H ⧸ K.subgroupOf H → G ⧸ K` is continuous. -/
 @[continuity, fun_prop]
 theorem continuous_quotientSubgroupOfToQuotient (K H : Subgroup G) :
-    Continuous (quotientSubgroupOfToQuotient K H) :=
-  -- it is the map induced by the inclusion of `H`
-  (continuous_quotientMapₑ (f := H.subtype) continuous_subtypeVal le_rfl).congr fun q ↦
-    QuotientGroup.induction_on q fun h ↦
-      (quotientMapₑ_mk _ _ h).trans (quotientSubgroupOfToQuotient_apply_mk K H h).symm
+    Continuous (quotientSubgroupOfToQuotient K H) := by
+  rw [(QuotientGroup.isQuotientMap_mk _).continuous_iff, quotientSubgroupOfToQuotient_comp_mk]
+  exact QuotientGroup.continuous_mk.comp continuous_subtypeVal
 
 /-- If `K ≤ H` and `H` is closed in `G`, then `H ⧸ K.subgroupOf H → G ⧸ K` is a closed
 embedding. -/

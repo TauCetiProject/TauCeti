@@ -59,7 +59,8 @@ Bernstein's notes onto `V^U`.
 * `Representation.map_smoothAverage_of_surjective`: averages over `K` and `K'` correspond under a
   linear map that is semilinear along a surjection `K → K'`.
 * `Representation.map_smoothAverage_eq_smul_of_support`: the value of a linear map `φ` at the
-  average of `v`, if the function `k ↦ φ (σ k v)` is supported on the cosets that meet a subgroup.
+  average of `v`, if the function `k ↦ φ (σ k v)` is equal to `φ v` on a subgroup `M` and vanishes
+  outside `M H`, for an open subgroup `H` fixing `v`.
 * `Representation.map_apply_smoothAverage_of_factor`: for a `C`-invariant linear map `φ`, `e_C`
   drops out of `φ (ρ t (e_C v))` whenever every `c ∈ C` factors as `a * b` with `t a t⁻¹ ∈ C` and
   `ρ b v = v`.
@@ -69,16 +70,15 @@ Bernstein's notes onto `V^U`.
   (`LinearMap.IsSelfAdjoint`) for every `σ`-invariant sesquilinear form.
 * `Representation.IntertwiningMap.invariantsMap_surjective`: a surjective intertwining map out of
   a smooth representation is surjective on `K`-invariants, so `K`-invariants are exact.
-* `Representation.smoothAverage_smoothAverage_subgroup`,
-  `Representation.smoothAverage_subgroup_smoothAverage`,
-  `Representation.smoothAverage_comp_smoothAverage_subgroup`,
-  `Representation.smoothAverage_subgroup_comp_smoothAverage`: for a compact subgroup `H` of
-  invertible pro-order, `e_K e_H = e_H e_K = e_K`. The same holds along any homomorphism `ψ` of
-  compact groups for which `σ.comp ψ` is smooth, for instance a continuous one
-  (`Representation.smoothAverage_smoothAverage_comp_hom`,
-  `Representation.smoothAverage_comp_hom_smoothAverage`), and for compact subgroups `C ≤ C'` of any
-  group (`Representation.smoothAverage_smoothAverage_of_ge`,
-  `Representation.smoothAverage_smoothAverage_of_le`).
+* `Representation.smoothAverage_smoothAverage_comp_hom`,
+  `Representation.smoothAverage_comp_hom_smoothAverage`: for a homomorphism `ψ : K' → K` of compact
+  groups of invertible pro-order such that `σ.comp ψ` is smooth, for instance a continuous one or
+  the inclusion of a subgroup, averaging over `K'` before or after averaging over `K` changes
+  nothing. For a subgroup `H` these are the identities `e_K e_H = e_H e_K = e_K` of linear maps
+  (`Representation.smoothAverage_comp_smoothAverage_subgroup`,
+  `Representation.smoothAverage_subgroup_comp_smoothAverage`), and for compact subgroups `C ≤ C'` of
+  any group they are `Representation.smoothAverage_smoothAverage_of_ge` and
+  `Representation.smoothAverage_smoothAverage_of_le`.
 * `Representation.smoothAverage_eq_averageMap`: for a finite group of invertible order (with any
   topology for which `σ` is smooth), `e_K` is Mathlib's `Representation.averageMap`.
 * `Representation.smoothAverage_apply_comm_of_mem_normalizer`,
@@ -373,33 +373,19 @@ theorem smoothAverage_comp_hom_smoothAverage {K' : Type*} [Group K'] [Topologica
   smoothAverage_apply_of_mem_invariants (σ.comp ψ) hK'
     fun k ↦ σ.smoothAverage_apply_mem_invariants hK v (ψ k)
 
-/-- **Nested averages.** For a compact subgroup `H` of invertible pro-order, averaging over `H` and
-then over `K` is averaging over `K`. -/
-theorem smoothAverage_smoothAverage_subgroup (H : Subgroup K) [CompactSpace H]
-    (hH : TauCeti.HasUnitProOrder A H) (v : V) :
-    σ.smoothAverage hK (smoothAverage (σ.comp H.subtype) hH v) = σ.smoothAverage hK v :=
-  σ.smoothAverage_smoothAverage_comp_hom hK H.subtype hH v
-
-/-- **Nested averages.** For a compact subgroup `H` of invertible pro-order, averaging over `K` and
-then over `H` is averaging over `K`. -/
-theorem smoothAverage_subgroup_smoothAverage (H : Subgroup K) [CompactSpace H]
-    (hH : TauCeti.HasUnitProOrder A H) (v : V) :
-    smoothAverage (σ.comp H.subtype) hH (σ.smoothAverage hK v) = σ.smoothAverage hK v :=
-  σ.smoothAverage_comp_hom_smoothAverage hK H.subtype hH v
-
 /-- **Nested averages**, as an identity of linear maps: `e_K ∘ e_H = e_K`. -/
 @[simp]
 theorem smoothAverage_comp_smoothAverage_subgroup (H : Subgroup K) [CompactSpace H]
     (hH : TauCeti.HasUnitProOrder A H) :
     σ.smoothAverage hK ∘ₗ smoothAverage (σ.comp H.subtype) hH = σ.smoothAverage hK :=
-  LinearMap.ext (σ.smoothAverage_smoothAverage_subgroup hK H hH)
+  LinearMap.ext (σ.smoothAverage_smoothAverage_comp_hom hK H.subtype hH)
 
 /-- **Nested averages**, as an identity of linear maps: `e_H ∘ e_K = e_K`. -/
 @[simp]
 theorem smoothAverage_subgroup_comp_smoothAverage (H : Subgroup K) [CompactSpace H]
     (hH : TauCeti.HasUnitProOrder A H) :
     smoothAverage (σ.comp H.subtype) hH ∘ₗ σ.smoothAverage hK = σ.smoothAverage hK :=
-  LinearMap.ext (σ.smoothAverage_subgroup_smoothAverage hK H hH)
+  LinearMap.ext (σ.smoothAverage_comp_hom_smoothAverage hK H.subtype hH)
 
 /-- **The average when `k ↦ φ (σ k v)` is supported on `M H`.** Let `H` be an open subgroup fixing
 `v`, and let `φ` be a linear map such that the function `k ↦ φ (σ k v)` has the constant value `φ v`

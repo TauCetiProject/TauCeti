@@ -7,15 +7,17 @@ module
 
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.CompactOpenSubgroup
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Group.ClosedSubgroup
+import TauCeti.Topology.Algebra.Nonarchimedean.Basic
 
 /-!
 # Conjugates and traces of compact open subgroups of invertible pro-order
 
 The images of a compact open subgroup of invertible pro-order under continuous automorphisms of the
 ambient group again have invertible pro-order. In particular this holds for its conjugates
-`g U g⁻¹`. If the ambient topological group is totally disconnected, the same is true of its trace
-on a closed subgroup.
+`g U g⁻¹`. If the ambient topological group is nonarchimedean, the same is true of its trace on a
+closed subgroup.
 
 ## Main results
 
@@ -41,12 +43,18 @@ theorem HasUnitProOrder.smul_compactOpenSubgroup {U : CompactOpenSubgroup G}
   -- `toOpenSubgroup` and `toSubgroup` have the same underlying topological group
   exact key
 
-/-- For `H` closed and `N` totally disconnected, the trace on `H ⊓ N` of a compact open subgroup of
-`N` of invertible pro-order has invertible pro-order. -/
-theorem HasUnitProOrder.infTrace [IsTopologicalGroup G] {N H : Subgroup G}
-    [TotallyDisconnectedSpace N] {U : CompactOpenSubgroup N} (h : HasUnitProOrder A U.toSubgroup)
-    (hH : IsClosed (H : Set G)) : HasUnitProOrder A (U.infTrace hH).toSubgroup := by
+/-- For `H` closed and `N` nonarchimedean, the trace on `H ⊓ N` of a compact open subgroup of `N` of
+invertible pro-order has invertible pro-order. -/
+theorem HasUnitProOrder.infTrace {N H : Subgroup G} [NonarchimedeanGroup N]
+    {U : CompactOpenSubgroup N} (h : HasUnitProOrder A U.toSubgroup) (hH : IsClosed (H : Set G)) :
+    HasUnitProOrder A (U.infTrace hH).toSubgroup := by
   rw [CompactOpenSubgroup.toSubgroup_infTrace]
-  exact HasUnitProOrder.comap (U₀ := U.toOpenSubgroup) h U.isCompact (.inclusion inf_le_right)
+  -- the trace embeds into `U`, whose open subgroups form a basis of neighbourhoods of `1`
+  let f := (Subgroup.inclusion (inf_le_right : H ⊓ N ≤ N)).subgroupComap U.toSubgroup
+  have hf : Topology.IsEmbedding f :=
+    ((Topology.IsEmbedding.inclusion inf_le_right).comp .subtypeVal).codRestrict _
+      fun x ↦ x.property
+  exact (h.subgroup_of_forall_mem_nhds_one NonarchimedeanGroup.is_nonarchimedean f.range).of_equiv
+    (ContinuousMonoidHom.equivRangeOfIsEmbedding ⟨f, hf.continuous⟩ hf).symm
 
 end TauCeti

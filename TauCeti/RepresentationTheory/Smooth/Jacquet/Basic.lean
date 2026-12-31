@@ -9,7 +9,6 @@ public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import TauCeti.RepresentationTheory.Smooth.Coinvariants
 public import TauCeti.RepresentationTheory.Smooth.Res.Exact
 import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
-import TauCeti.RepresentationTheory.Coinvariants.Quotient
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
 
 /-!
@@ -163,16 +162,34 @@ variable {V : SmoothRep.{w} A P} {W : SmoothRep.{w} A M} (T : V.obj →ₗ[A] W.
   (hsurj : Function.Surjective T)
 
 omit [N.Normal] in
+/-- The linear map underlying `Subgroup.jacquetObjIso`. -/
+private noncomputable def jacquetObjLift : Coinvariants (V.obj.ρ.comp N.subtype) →ₗ[A] W.obj :=
+  Coinvariants.lift _ T fun n ↦ LinearMap.ext fun v ↦ by
+    rw [LinearMap.comp_apply, MonoidHom.comp_apply, N.subtype_apply, hTN]
+
+omit [SeparatelyContinuousMul P] [N.Normal] in
+private theorem jacquetObjLift_mk (v : V.obj) :
+    jacquetObjLift N T hTN (Coinvariants.mk (V.obj.ρ.comp N.subtype) v) = T v := by
+  rw [jacquetObjLift, Coinvariants.lift_mk]
+
+omit [SeparatelyContinuousMul P] [N.Normal] in
+include hker hsurj in
+private theorem jacquetObjLift_bijective : Function.Bijective (jacquetObjLift N T hTN) := by
+  refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ ?_, fun w ↦ ?_⟩
+  · obtain ⟨v, rfl⟩ := Coinvariants.mk_surjective _ x
+    exact (Coinvariants.mk_eq_zero _).2 (hker v ((jacquetObjLift_mk N T hTN v).symm.trans hx))
+  · obtain ⟨v, rfl⟩ := hsurj w
+    exact ⟨_, jacquetObjLift_mk N T hTN v⟩
+
+omit [N.Normal] in
 /-- The linear equivalence underlying `Subgroup.jacquetObjIso`. -/
 private noncomputable def jacquetObjEquiv : Coinvariants (V.obj.ρ.comp N.subtype) ≃ₗ[A] W.obj :=
-  .ofBijective (Coinvariants.lift _ T fun n ↦ LinearMap.ext fun v ↦ by
-    rw [LinearMap.comp_apply, MonoidHom.comp_apply, N.subtype_apply, hTN])
-      (Coinvariants.lift_bijective _ hker hsurj)
+  .ofBijective (jacquetObjLift N T hTN) (jacquetObjLift_bijective N T hTN hker hsurj)
 
 omit [SeparatelyContinuousMul P] [N.Normal] in
 private theorem jacquetObjEquiv_mk (v : V.obj) :
     jacquetObjEquiv N T hTN hker hsurj (Coinvariants.mk (V.obj.ρ.comp N.subtype) v) = T v := by
-  rw [jacquetObjEquiv, LinearEquiv.ofBijective_apply, Coinvariants.lift_mk]
+  rw [jacquetObjEquiv, LinearEquiv.ofBijective_apply, jacquetObjLift_mk]
 
 variable (hT : ∀ m v, T (V.obj.ρ (φ m) v) = W.obj.ρ m (T v))
 
