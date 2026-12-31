@@ -37,8 +37,8 @@ representation of a compact group, this is the space of `K`-finite vectors of ha
   family spanning a finite-dimensional subspace is `G`-finite.
 * `Representation.IsGFinite.of_forall_apply_mem`: a vector whose orbit lies in a
   finite-dimensional submodule is `G`-finite.
-* `Representation.IsGFinite.finiteDimensional_cyclicSubrepresentation`: a `G`-finite vector generates
-  a finite-dimensional subrepresentation.
+* `Representation.IsGFinite.finiteDimensional_cyclicSubrepresentation`: a `G`-finite vector
+  generates a finite-dimensional subrepresentation.
 * `Representation.isGFinite_iff_exists_subrepresentation`: a vector is `G`-finite exactly when it
   lies in a finite-dimensional subrepresentation.
 * `Representation.exists_finiteDimensional_subrepresentation_of_finset`: finitely many `G`-finite
