@@ -149,7 +149,8 @@ theorem mk_eq_one_iff [IsInvertible.{u, u, u} M] :
     mk M = 1 ↔ Nonempty (M ≅ SheafOfModules.unit (ringCatSheaf R)) := by
   rw [← mk_unit, mk_eq_mk_iff]
 
-/-- The class of the dual is the inverse of the class. -/
+/-- The class of the dual is the inverse of the class. This is not a `simp` lemma, because `simp`
+first unfolds `M.dual` to a sheaf of homomorphisms, by `SheafOfModules.ihom_obj`. -/
 theorem mk_dual [IsInvertible.{u, u, u} M] : mk M.dual = (mk M)⁻¹ := by
   refine eq_inv_of_mul_eq_one_right ?_
   rw [← mk_tensorObj, mk_eq_one_iff]

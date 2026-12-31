@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.Category.ModuleCat.Presheaf.Restriction
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.LocalBasis
 
 /-!
@@ -144,13 +145,6 @@ theorem isFrame_of_locally {s : M.val.obj U}
   -- the arrow of `Over.mk f.unop` is `f.unop`, by definition
   rwa [funext (hφ (Over.mk f.unop))] at h
 
-/-- The restriction of a multiple `r • s|_V` to a smaller object `W`, for a presheaf of modules. -/
-private lemma map_smul_map_eq {P : PresheafOfModules.{u} R.obj} (f : U ⟶ V) (g : V ⟶ W)
-    (r : R.obj.obj V) (s : P.obj U) :
-    R.obj.map g r • P.map (f ≫ g) s = P.map g (r • P.map f s) :=
-  (congrArg _ (PresheafOfModules.map_comp_apply P f g s)).trans
-    (PresheafOfModules.map_smul P g r _).symm
-
 /-- Being a frame is local: a section which restricts to frames on a covering sieve is a frame. -/
 theorem isFrame_of_mem_sieve {s : M.val.obj U} {S : Sieve U.unop} (hS : S ∈ J U.unop)
     (hs : ∀ ⦃V : C⦄ (g : V ⟶ U.unop), S g → IsFrame (M := M) (U := op V) (M.val.map g.op s)) :
@@ -161,8 +155,7 @@ theorem isFrame_of_mem_sieve {s : M.val.obj U} {S : Sieve U.unop} (hS : S ∈ J 
     rwa [op_comp] at h
   refine isFrame_of_locally (fun V f r hr ↦ ⟨_, J.pullback_stable f.unop hS, fun W g hg ↦ ?_⟩)
     fun V f y ↦ ⟨_, J.pullback_stable f.unop hS, fun W g hg ↦ (key f g hg).2 _⟩
-  refine (key f g hg).1 ?_
-  refine (map_smul_map_eq f g.op r s).trans ?_
+  refine (key f g hg).1 ((M.val.map_smul_map f g.op r s).symm.trans ?_)
   exact ((congrArg (M.val.map g.op) hr).trans (map_zero (M.val.map g.op).hom)).trans
     (zero_smul (R.obj.obj (op W)) _).symm
 
@@ -192,10 +185,8 @@ theorem isFrame_sheafification_unit_app [HasWeakSheafify J AddCommGrpCat.{u}]
       (X := V) (r • P.map f p : P.obj V) (0 : P.obj V) ?_, fun W g hg ↦ ?_⟩
     · exact ((hη f r).symm.trans hr).trans (map_zero (η.app V).hom).symm
     · have h : (P.map g.op) (r • P.map f p) = P.map g.op 0 := hg
-      refine (hp (f ≫ g.op)).1 ?_
-      refine (map_smul_map_eq f g.op r p).trans ?_
-      exact (h.trans (map_zero (P.map g.op).hom)).trans
-        (zero_smul (R.obj.obj (op W)) _).symm
+      refine (hp (f ≫ g.op)).1 ((P.map_smul_map f g.op r p).symm.trans ?_)
+      exact (h.trans (map_zero (P.map g.op).hom)).trans (zero_smul (R.obj.obj (op W)) _).symm
   · refine ⟨_, Presheaf.imageSieve_mem J ((PresheafOfModules.toPresheaf _).map η) (U := V) y,
       fun W g ⟨t, ht⟩ ↦ ?_⟩
     obtain ⟨r, hr⟩ := (hp (f ≫ g.op)).2 t

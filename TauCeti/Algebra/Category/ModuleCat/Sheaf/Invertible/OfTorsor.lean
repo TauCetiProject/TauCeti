@@ -274,12 +274,19 @@ lemma coordEquiv_map (f : U ⟶ V) (p : P.sheaf.obj.obj U) (m : P.toSheafOfModul
   exact coordEquiv_map_eq f _ m
 
 /-- The coordinate with respect to `g • p` is the coordinate with respect to `p` divided by `g`. -/
-@[simp]
 lemma mul_coordEquiv_smul (g : (unitsGrpSheaf R).obj.obj U) (p : P.sheaf.obj.obj U)
     (m : P.toSheafOfModules.val.obj U) :
     (((unitsGrpSheafObjEquiv R U).symm g : (R.obj.obj U)ˣ) : R.obj.obj U) *
       coordEquiv (g • p) m = coordEquiv p m := by
   rw [coordEquiv_eq, coordEquiv_eq, (coordFun m).property.2]
+
+/-- The coordinate with respect to `g • p` is `g⁻¹` times the coordinate with respect to `p`. -/
+@[simp]
+lemma coordEquiv_smul (g : (unitsGrpSheaf R).obj.obj U) (p : P.sheaf.obj.obj U)
+    (m : P.toSheafOfModules.val.obj U) :
+    coordEquiv (g • p) m =
+      (((unitsGrpSheafObjEquiv R U).symm g)⁻¹ : (R.obj.obj U)ˣ) * coordEquiv p m := by
+  rw [← mul_coordEquiv_smul g p m, Units.inv_mul_cancel_left]
 
 /-- **Sections of the module of a torsor from coordinates.** Let `c f p ∈ R(V)` be given for every
 `f : U ⟶ V` and every section `p` of `P` over `V`. If `c` commutes with restriction and satisfies
@@ -335,6 +342,7 @@ lemma map_frame (f : U ⟶ V) (p : P.sheaf.obj.obj U) :
     exact map_one (R.obj.map f).hom
 
 /-- The map `p ↦ frame p` is equivariant for the action of units. -/
+@[simp]
 lemma frame_smul (g : (unitsGrpSheaf R).obj.obj U) (p : P.sheaf.obj.obj U) :
     frame (g • p) = (((unitsGrpSheafObjEquiv R U).symm g : (R.obj.obj U)ˣ) : R.obj.obj U) •
       frame p := by

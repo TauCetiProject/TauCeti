@@ -218,13 +218,20 @@ lemma frameTorsorMap_refl [IsInvertible M] : frameTorsorMap (Iso.refl M) = 𝟙 
     exact (frameTorsorMap_hom_app _ s).trans ((frameSheafObjEquiv U).symm_apply_apply s)
 
 /-- A composition of isomorphisms induces the composition on the torsors of frames. -/
+@[simp]
 lemma frameTorsorMap_trans [IsInvertible M] (e : M ≅ N) (e' : N ≅ L) :
     haveI : IsInvertible N := .of_iso e
     frameTorsorMap (e ≪≫ e') = frameTorsorMap e ≫ frameTorsorMap e' := by
   have : IsInvertible N := .of_iso e
   refine Torsor.hom_ext <| Sheaf.hom_ext <| NatTrans.ext <| funext fun U ↦ ?_
   ext s
-  rfl
+  rw [Torsor.comp_hom, ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app]
+  refine (frameTorsorMap_hom_app (e ≪≫ e') s).trans (Eq.trans ?_ ((congrArg _
+    (frameTorsorMap_hom_app e s)).trans (frameTorsorMap_hom_app e' _)).symm)
+  -- on sections, `e ≪≫ e'` is the composite of `e` and `e'`, by definition of composition
+  exact congrArg _ <| Subtype.ext <| (congrArg (fun x ↦ e'.hom.val.app U x.val)
+    ((frameSheafObjEquiv U).apply_symm_apply
+      ⟨e.hom.val.app U _, (frameSheafObjEquiv U s).property.map_iso e⟩)).symm
 
 end Invertible
 

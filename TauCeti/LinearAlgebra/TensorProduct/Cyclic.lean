@@ -69,11 +69,13 @@ multiple of `n₀`, then every element of `M ⊗[R] N` is a unique multiple of `
 theorem bijective_smul_tmul {m₀ : M} {n₀ : N} (hm : Function.Bijective fun r : R ↦ r • m₀)
     (hn : Function.Bijective fun r : R ↦ r • n₀) :
     Function.Bijective fun r : R ↦ r • (m₀ ⊗ₜ[R] n₀) := by
+  have hm' : Function.Bijective (LinearMap.toSpanSingleton R M m₀) := hm
+  have hn' : Function.Bijective (LinearMap.toSpanSingleton R N n₀) := hn
   let e := (TensorProduct.lid R R).symm.trans <| TensorProduct.congr
-    (LinearEquiv.ofBijective (LinearMap.toSpanSingleton R M m₀) hm)
-    (LinearEquiv.ofBijective (LinearMap.toSpanSingleton R N n₀) hn)
+    (LinearEquiv.ofBijective _ hm') (LinearEquiv.ofBijective _ hn')
   convert e.bijective using 2 with r
-  exact (tmul_smul r m₀ n₀).symm.trans (congrArg (· ⊗ₜ[R] (r • n₀)) (one_smul R m₀).symm)
+  simp only [e, LinearEquiv.trans_apply, lid_symm_apply, congr_tmul, LinearEquiv.ofBijective_apply,
+    LinearMap.toSpanSingleton_apply, one_smul, tmul_smul]
 
 /-- **Freeness of a base change of a cyclic module.** Let `v : M` generate `M` after multiplication
 by an element `r : R` that is invertible in an `R`-algebra `S`. If the annihilator of `M` vanishes
