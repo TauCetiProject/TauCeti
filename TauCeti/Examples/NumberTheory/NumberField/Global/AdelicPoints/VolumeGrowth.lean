@@ -35,7 +35,8 @@ variable {K H : Type u} [Field K] [NumberField K] [CommRing H] [HopfAlgebra K H]
   [BorelSpace (∀ w, InfiniteLocalPoints K H w)] (μ : Measure (∀ w, InfiniteLocalPoints K H w))
   [μ.IsHaarMeasure]
 
-/-- The hypotheses on the measure hold for a left Haar measure. -/
+/-- The height of `d` has an integrable negative power on `G_∞` for every left Haar measure. This is
+the hypothesis of `TauCeti.AdelicSchwartzFunction.convolution`. -/
 example [Algebra.FiniteType K H] : d.groupHeight.restrictFst.HasIntegrableInvPow μ :=
   d.hasIntegrableInvPow_restrictFst_groupHeight
 

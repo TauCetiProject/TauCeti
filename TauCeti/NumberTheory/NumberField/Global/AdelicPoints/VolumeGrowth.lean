@@ -149,8 +149,9 @@ theorem integrable_height_rpow_neg [OpensMeasurableSpace G] (hφ : Surjective φ
   exact integrable_rpow_neg_of_measure_le_rpow ((continuous_height φ).comp hfc).aemeasurable
     (.of_forall fun x ↦ one_le_height φ (f x)) (hs.trans_le' (by positivity)) hs hC h
 
-/-- The height of a closed immersion has an integrable negative power on every topological group
-which maps to the adelic points such that the infinite components induce its topology. -/
+/-- The height of a closed immersion has an integrable negative power for every left-invariant,
+locally finite measure on a topological group which maps continuously to the adelic points such that
+the infinite components induce its topology. -/
 theorem hasIntegrableInvPow_groupHeight_comp [OpensMeasurableSpace G] (hφ : Surjective φ)
     (hfc : Continuous f) (hf : IsInducing fun x w ↦ infinitePlaceProjection (𝓞 K) K H w (f x)) :
     ((groupHeight φ).comp f hfc).HasIntegrableInvPow μ :=
@@ -166,28 +167,10 @@ universe u
 variable {K H : Type u} [Field K] [NumberField K] [CommRing H] [HopfAlgebra K H]
   (d : AutomorphicData K H)
 
-/-- The embedding of the archimedean points in the adelic points. -/
-private noncomputable def archimedeanEmbed (K H : Type u) [Field K] [NumberField K] [CommRing H]
-    [HopfAlgebra K H] : (∀ w, InfiniteLocalPoints K H w) →* AdelicPoints (𝓞 K) K H :=
-  (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H).symm.toMonoidHom.comp (.inl _ _)
-
-private theorem archimedeanEmbed_apply (x : ∀ w, InfiniteLocalPoints K H w) :
-    archimedeanEmbed K H x = (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H).symm (x, 1) :=
-  rfl
-
-private theorem height_archimedeanEmbed (x : ∀ w, InfiniteLocalPoints K H w) :
-    AdelicPoints.height d.embedding.coord (archimedeanEmbed K H x) = d.height (x, 1) := by
-  rw [archimedeanEmbed_apply, height_def]
-
-private theorem continuous_archimedeanEmbed : Continuous (archimedeanEmbed K H) := by
-  simp only [funext archimedeanEmbed_apply]
-  fun_prop
-
-private theorem isInducing_archimedeanEmbed :
+private theorem isInducing_infinitePlacesEmbed :
     IsInducing fun (x : ∀ w, InfiniteLocalPoints K H w) w ↦
-      infinitePlaceProjection (𝓞 K) K H w (archimedeanEmbed K H x) := by
-  simp only [archimedeanEmbed_apply,
-    infinitePlaceProjection_infinitePlacesFiniteContinuousMulEquiv_symm]
+      infinitePlaceProjection (𝓞 K) K H w (infinitePlacesEmbed (𝓞 K) K H x) := by
+  simp only [infinitePlaceProjection_infinitePlacesEmbed]
   exact IsInducing.id
 
 variable [MeasurableSpace (∀ w, InfiniteLocalPoints K H w)]
@@ -200,8 +183,9 @@ set of points of height at most `T` is `O(T ^ (2 n² [K : ℚ]))` for `T ≥ 1`.
 theorem exists_measure_setOf_height_le_le :
     ∃ C : ℝ≥0∞, C ≠ ∞ ∧ ∀ T : ℝ, 1 ≤ T → μ {x | d.height (x, 1) ≤ T} ≤
       ENNReal.ofReal (T ^ (2 * (d.embedding.dim ^ 2 * finrank ℚ K) : ℝ)) * C := by
-  simpa only [height_archimedeanEmbed] using AdelicPoints.exists_measure_setOf_height_le_le
-    (μ := μ) d.embedding.surjective isInducing_archimedeanEmbed
+  simpa only [infinitePlacesEmbed_apply, ← height_def] using
+    AdelicPoints.exists_measure_setOf_height_le_le (μ := μ) (f := infinitePlacesEmbed (𝓞 K) K H)
+      d.embedding.surjective isInducing_infinitePlacesEmbed
 
 /-- **Negative powers of the height are integrable on the archimedean points.** Let `n` be the
 dimension of the matrix embedding of the automorphic data. For a left Haar measure on
@@ -210,8 +194,9 @@ dimension of the matrix embedding of the automorphic data. For a left Haar measu
 theorem integrable_height_rpow_neg {s : ℝ}
     (hs : 2 * (d.embedding.dim ^ 2 * finrank ℚ K) < s) :
     Integrable (fun x : ∀ w, InfiniteLocalPoints K H w ↦ d.height (x, 1) ^ (-s)) μ := by
-  simpa only [height_archimedeanEmbed] using AdelicPoints.integrable_height_rpow_neg (μ := μ)
-    d.embedding.surjective continuous_archimedeanEmbed isInducing_archimedeanEmbed hs
+  simpa only [infinitePlacesEmbed_apply, ← height_def] using
+    AdelicPoints.integrable_height_rpow_neg (μ := μ) (f := infinitePlacesEmbed (𝓞 K) K H)
+      d.embedding.surjective continuous_infinitePlacesEmbed isInducing_infinitePlacesEmbed hs
 
 /-- The height of the automorphic data has an integrable negative power on the archimedean points,
 for every left Haar measure. -/

@@ -265,38 +265,32 @@ theorem integrableOn_univ_prod_rpow_neg {r : ℝ}
   swap
   · simp [IntegrableOn, Measure.prod_eq_zero_of_not_sfinite hν]
   have := (hasIntegrableInvPow_iff_exists_rpow.2 ⟨r, hK⟩).sigmaFinite
-  obtain ⟨C, hC, h⟩ := K.exists_forall_mem_le_restrictFst hS
-  -- The comparison with the constant `C` holds on a closed set `F`, so `S` lies in a measurable set
-  -- `S'` of finite measure on which it holds.
-  set F : Set G' :=
-    {y | ∀ x, K (x, y) ≤ C * K.restrictFst x ∧ K.restrictFst x ≤ C * K (x, y)} with hFdef
-  have hF : IsClosed F := by
-    have hc (x : G) : Continuous fun y ↦ K (x, y) := K.continuous.comp (.prodMk_right x)
-    simp only [hFdef, Set.ofPred_forall]
-    exact isClosed_iInter fun x ↦ (isClosed_le (hc x) continuous_const).inter
-      (isClosed_le continuous_const (continuous_const.mul (hc x)))
-  set S' : Set G' := toMeasurable ν S ∩ F
-  have hS' : MeasurableSet S' := (measurableSet_toMeasurable ν S).inter hF.measurableSet
+  obtain ⟨C, M, hC, h⟩ := K.exists_mul_rpow_le (-r)
+  have hcont : Continuous fun y ↦ K (1, y) := K.continuous.comp (.prodMk_right 1)
+  obtain ⟨B, hB⟩ := hS.bddAbove_image hcont.continuousOn
+  -- The bound `K (1, y) ≤ B` holds on a closed set, so `S` lies in a measurable set `S'` of finite
+  -- measure on which it holds.
+  set S' : Set G' := toMeasurable ν S ∩ {y | K (1, y) ≤ B}
+  have hS' : MeasurableSet S' :=
+    (measurableSet_toMeasurable ν S).inter (isClosed_le hcont continuous_const).measurableSet
   have : IsFiniteMeasure (ν.restrict S') := isFiniteMeasure_restrict.2 <| ne_of_lt <|
     (measure_mono Set.inter_subset_left).trans_lt <|
       (measure_toMeasurable S).trans_lt hS.measure_lt_top
   refine IntegrableOn.mono_set (t := Set.univ ×ˢ S') ?_ <| Set.prod_mono_right <|
-    Set.subset_inter (subset_toMeasurable ν S) fun y hy x ↦ h x y hy
+    Set.subset_inter (subset_toMeasurable ν S) fun y hy ↦ hB (Set.mem_image_of_mem _ hy)
   rw [IntegrableOn, ← Measure.prod_restrict, Measure.restrict_univ]
-  refine ((hK.comp_fst (ν.restrict S')).const_mul (C ^ |r|)).mono'
+  refine ((hK.comp_fst (ν.restrict S')).const_mul (C * B ^ M)).mono'
     (K.continuous.measurable.pow_const _).aestronglyMeasurable ?_
   filter_upwards [Measure.quasiMeasurePreserving_snd.ae (ae_restrict_mem hS')] with p hp
-  obtain ⟨h₁, h₂⟩ := hp.2 p.1
-  have hp₁ := K.pos p
-  have hp₂ := K.restrictFst.pos p.1
-  rw [Real.norm_of_nonneg (by positivity)]
-  rcases le_total 0 r with hr | hr
-  · rw [abs_of_nonneg hr, Real.rpow_neg hp₁.le, Real.rpow_neg hp₂.le, ← div_eq_mul_inv,
-      le_div_iff₀ (by positivity), inv_mul_le_iff₀ (by positivity), mul_comm,
-      ← Real.mul_rpow hC.le hp₁.le]
-    gcongr
-  · rw [abs_of_nonpos hr, ← Real.mul_rpow hC.le hp₂.le]
-    exact Real.rpow_le_rpow hp₁.le h₁ (neg_nonneg.2 hr)
+  have hp₁ := Real.rpow_nonneg (K.nonneg p) (-r)
+  have hp₂ := Real.rpow_nonneg (K.nonneg (p.1, 1)) (-r)
+  have hp₃ := K.nonneg (1, p.2)
+  calc ‖K p ^ (-r)‖ ≤ C * (K (p.1, 1) ^ (-r) * K (1, p.2) ^ M) := by
+        simpa [Real.norm_of_nonneg hp₁] using h (p.1, 1) (1, p.2)
+    _ ≤ C * (K (p.1, 1) ^ (-r) * B ^ M) := by
+        gcongr
+        exact hp.2
+    _ = C * B ^ M * K.restrictFst p.1 ^ (-r) := by rw [restrictFst_apply]; ring
 
 /-- **Integrability on a product with a compact factor.** If the restriction of a height `K` on
 `G × G'` to `G` has an integrable negative power, then some negative power of `K` is integrable on
