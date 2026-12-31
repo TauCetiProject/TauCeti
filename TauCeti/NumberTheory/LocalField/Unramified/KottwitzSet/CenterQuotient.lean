@@ -54,7 +54,8 @@ The names are in the namespace `TauCeti`.
 * `torusCommHopfAlgProperty.mapDomain_breve_surjective`,
   `torusCommHopfAlgProperty.kottwitzSet_mapDomain_surjective`: if `G → G'` is surjective and its
   kernel is a torus, then `G(Breve E) → G'(Breve E)` and `B(G) → B(G')` are surjective.
-* `torusCommHopfAlgProperty.kottwitzSet_mapDomain_mk_eq_iff`: the fibres of `B(G) → B(G')`.
+* `torusCommHopfAlgProperty.kottwitzSet_mapDomain_mk_eq_mapDomain_mk_iff`: the fibres of
+  `B(G) → B(G')`.
 * `torusCommHopfAlgProperty.image_mapDomain_setOf_isBasic_of_isCentral`,
   `torusCommHopfAlgProperty.image_mapDomain_setOf_isBasic`: the image of the basic classes, for a
   central torus and for a geometrically reduced group.
@@ -116,7 +117,7 @@ theorem torusCommHopfAlgProperty.kottwitzSet_mapDomain_surjective :
 
 /-- **The fibres of `B(G) → B(G')` for a quotient by a torus `T`.** The classes of `b` and `c` have
 the same image exactly when `b` is `σ`-conjugate to `z * c` for an element `z` of `T(Breve E)`. -/
-theorem torusCommHopfAlgProperty.kottwitzSet_mapDomain_mk_eq_iff
+theorem torusCommHopfAlgProperty.kottwitzSet_mapDomain_mk_eq_mapDomain_mk_iff
     {b c : WithConv (G →ₐ[E] Breve E)} :
     TwistedConjClasses.mapDomain _ f.hom (.mk _ b : KottwitzSet E G) =
         TwistedConjClasses.mapDomain _ f.hom (.mk _ c : KottwitzSet E G) ↔
@@ -239,7 +240,7 @@ theorem torusCommHopfAlgProperty.adjointClass_eq_adjointClass_iff
       HopfAlgebra.IsCentralPoint z ∧ (.mk _ b : KottwitzSet E G) = .mk _ (z * c) := by
   rw [← G.kernelHopfIdeal_centerQuotientι_eq] at hZ
   rw [hb.adjointClass_eq_iff, hc.nonabelianH1ToKottwitzSet_adjointClass,
-    hZ.kottwitzSet_mapDomain_mk_eq_iff G.faithfullyFlat_centerQuotientι.injective]
+    hZ.kottwitzSet_mapDomain_mk_eq_mapDomain_mk_iff G.faithfullyFlat_centerQuotientι.injective]
   simp only [G.mapDomain_centerQuotientι_eq_one_iff]
 
 /-- **The basic classes of `G / Z(G)`**, for a geometrically connected group `G` whose center is a
