@@ -318,23 +318,29 @@ theorem eq_top_of_dim_lt_subschemeCodim (h : X.dim < 𝒥.subschemeCodim) : 𝒥
   exact (maximalIdeal_height_eq_ringKrullDim (R := X.presheaf.stalk x)).trans_le
     (ringKrullDim_stalk_le_dim x)
 
-/-! ### Closed immersions -/
+/-! ### Closed immersions
+
+The comparison with a closed immersion `i : Z ⟶ X` does not require its ideal sheaf to be of finite
+type: it suffices that `i` is a closed immersion of locally ringed spaces. -/
 
 section ClosedImmersion
 
 /-- The dimension of the quotient of the local ring of `X` by the stalk of the ideal sheaf of a
 closed immersion `i : Z ⟶ X` is the dimension of the local ring of `Z`. -/
-theorem ringKrullDim_quotient_stalkIdeal_ker (i : Z ⟶ X) [IsClosedImmersion i] (z : Z) :
+theorem ringKrullDim_quotient_stalkIdeal_ker (i : Z ⟶ X)
+    [LocallyRingedSpace.IsClosedImmersion i.hom] (z : Z) :
     ringKrullDim (X.presheaf.stalk (i.hom.base z) ⧸
       (ker i).stalkIdeal (R := X.sheaf) (i.hom.base z)) = ringKrullDim (Z.presheaf.stalk z) := by
-  rw [stalkIdeal_ker (IsClosedImmersion.isClosedEmbedding i).isInducing]
+  rw [stalkIdeal_ker (LocallyRingedSpace.IsClosedImmersion.isClosedEmbedding i.hom).isInducing]
   exact ringKrullDim_eq_of_ringEquiv
-    (RingHom.quotientKerEquivOfSurjective (IsClosedImmersion.stalkMap_surjective i z))
+    (RingHom.quotientKerEquivOfSurjective
+      (LocallyRingedSpace.IsClosedImmersion.stalkMap_surjective i.hom z))
 
 /-- **Comparison with closed immersions**: the dimension defined by the ideal sheaf of a closed
 immersion `i : Z ⟶ X` is the dimension of `Z`. -/
 @[simp]
-theorem subschemeDim_ker (i : Z ⟶ X) [IsClosedImmersion i] : (ker i).subschemeDim = Z.dim := by
+theorem subschemeDim_ker (i : Z ⟶ X) [LocallyRingedSpace.IsClosedImmersion i.hom] :
+    (ker i).subschemeDim = Z.dim := by
   refine le_antisymm (subschemeDim_le_iff.mpr fun x ↦ ?_) (dim_le_iff.mpr fun z ↦
     (ringKrullDim_quotient_stalkIdeal_ker i z).ge.trans
       ((ker i).ringKrullDim_quotient_stalkIdeal_le_subschemeDim _))
@@ -370,7 +376,7 @@ private theorem subschemeLocalCodim_eq_localCodim {f : Z ⟶ X} {z : Z}
 
 /-- The local codimension defined by the ideal sheaf of a closed immersion `i` is that of `i`. -/
 @[simp]
-theorem subschemeLocalCodim_ker (i : Z ⟶ X) [IsClosedImmersion i] (z : Z) :
+theorem subschemeLocalCodim_ker (i : Z ⟶ X) [LocallyRingedSpace.IsClosedImmersion i.hom] (z : Z) :
     (ker i).subschemeLocalCodim (i.hom.base z) = localCodim i z :=
   subschemeLocalCodim_eq_localCodim ((stalkIdeal_ker_ne_top_iff i).mpr ⟨z, rfl⟩)
     (ringKrullDim_quotient_stalkIdeal_ker i z)
@@ -378,7 +384,7 @@ theorem subschemeLocalCodim_ker (i : Z ⟶ X) [IsClosedImmersion i] (z : Z) :
 /-- **Comparison with closed immersions**: the codimension defined by the ideal sheaf of a closed
 immersion `i` is that of `i`. -/
 @[simp]
-theorem subschemeCodim_ker (i : Z ⟶ X) [IsClosedImmersion i] :
+theorem subschemeCodim_ker (i : Z ⟶ X) [LocallyRingedSpace.IsClosedImmersion i.hom] :
     (ker i).subschemeCodim = codim i := by
   refine eq_of_forall_le_iff fun n ↦ le_subschemeCodim_iff.trans (Iff.trans ?_ le_codim_iff.symm)
   simp only [stalkIdeal_ker_ne_top_iff, Set.forall_mem_range, subschemeLocalCodim_ker]
@@ -446,32 +452,47 @@ private theorem exists_hasSurjectiveCharts (𝒥 : X.IdealSheafData) (x : X) :
   obtain ⟨A, _, _, _, _, _, j, 𝔞, hjU, hj, hx, h⟩ :=
     exists_stalkIdeal_ker_ofSpfMap_quotientMk_eq_map hxU S
   set i := ofSpfMap (Ideal.Quotient.mk 𝔞) (QuotientRing.isOpenQuotientMap_mk 𝔞).continuous
+  -- the functor `forgetToLocallyRingedSpace` sends `j` to `j.hom` by definition
+  have hjo : Topology.IsOpenEmbedding j.hom.base := hj.base_open
+  have hbase (z : ofSpf (A ⧸ 𝔞)) : (i ≫ j).hom.base z = j.hom.base (i.hom.base z) := by
+    rw [InducedCategory.comp_hom, LocallyRingedSpace.comp_base, TopCat.comp_app]
   -- the local rings of `Z = Spf (A ⧸ 𝔞)` are the quotients by the germs of `S`
-  have hdim (z : ofSpf (A ⧸ 𝔞)) : ringKrullDim (X.presheaf.stalk (j.hom.base (i.hom.base z)) ⧸
-      Ideal.span (X.presheaf.germ U _ (hjU (i.hom.base z)) '' S)) =
-        ringKrullDim ((ofSpf (A ⧸ 𝔞)).presheaf.stalk z) :=
-    (ringKrullDim_eq_of_ringEquiv (Ideal.quotientEquiv _ _
+  have hdim (z : ofSpf (A ⧸ 𝔞)) (hz : (i ≫ j).hom.base z ∈ U) :
+      ringKrullDim (X.presheaf.stalk ((i ≫ j).hom.base z) ⧸
+        Ideal.span (X.presheaf.germ U _ hz '' S)) =
+          ringKrullDim ((ofSpf (A ⧸ 𝔞)).presheaf.stalk z) := by
+    revert hz
+    rw [hbase z]
+    exact fun _ ↦ (ringKrullDim_eq_of_ringEquiv (Ideal.quotientEquiv _ _
       (RingEquiv.ofBijective (j.hom.stalkMap (i.hom.base z)).hom
         (stalkMap_bijective_of_isOpenImmersion j _)) (h _))).trans
       (ringKrullDim_quotient_stalkIdeal_ker i z)
-  refine ⟨_, i ≫ j, U ⊓ ⟨_, hj.base_open.isOpen_range⟩, ⟨hxU, hx⟩,
+  have hU (z : ofSpf (A ⧸ 𝔞)) : (i ≫ j).hom.base z ∈ U := hbase z ▸ hjU (i.hom.base z)
+  refine ⟨_, i ≫ j, U ⊓ ⟨_, hjo.isOpen_range⟩, ⟨hxU, hx⟩,
     ⟨fun z ↦ ⟨A, _, _, _, _, A ⧸ 𝔞, _, _, _, _, Ideal.Quotient.mk 𝔞,
       (QuotientRing.isOpenQuotientMap_mk 𝔞).continuous, 𝟙 _, j, Ideal.Quotient.mk_surjective, ?_,
-      hj, by simp [i], z, rfl⟩⟩,
-    hj.base_open.isInducing.comp (IsClosedImmersion.isClosedEmbedding i).isInducing, ?_,
-    fun z ↦ ?_, fun z hz ↦ ?_⟩
+      hj, by simp [i], z,
+      by rw [InducedCategory.id_hom, LocallyRingedSpace.id_toHom, PresheafedSpace.id_base,
+        TopCat.id_app]⟩⟩, ?_, ?_, fun z ↦ ?_, fun z hz ↦ ?_⟩
   · rw [forgetToLocallyRingedSpace.map_id]
     infer_instance
+  · rw [InducedCategory.comp_hom, LocallyRingedSpace.comp_base, TopCat.coe_comp]
+    exact hjo.isInducing.comp
+      (LocallyRingedSpace.IsClosedImmersion.isClosedEmbedding i.hom).isInducing
   · rintro _ ⟨-, p, rfl⟩ hp
-    obtain ⟨z, rfl⟩ := (stalkIdeal_ker_ne_top_iff i (y := p)).mp fun htop ↦ hp <|
-      top_le_iff.mp <| (Ideal.comap_top.symm.trans <| (congrArg (Ideal.comap _)
-        (htop.symm.trans (h p))).trans (Ideal.comap_map_of_bijective _
-          (stalkMap_bijective_of_isOpenImmersion j p))).trans_le (hle (hjU p))
-    exact ⟨z, rfl⟩
+    obtain ⟨z, rfl⟩ := (stalkIdeal_ker_ne_top_iff i (y := p)).mp fun htop ↦ by
+      -- the germs of `S` generate the unit ideal at `j p`, since they do so after the bijective map
+      -- of local rings `𝒪_{X, j p} → 𝒪_{Spf A, p}`
+      have hspan : Ideal.span (X.presheaf.germ U _ (hjU p) '' S) = ⊤ :=
+        (Ideal.map_eq_top_of_bijective (j.hom.stalkMap p).hom
+          (stalkMap_bijective_of_isOpenImmersion j p)).mp ((h p).symm.trans htop)
+      exact hp (top_le_iff.mp (hspan.ge.trans (hle (hjU p))))
+    exact ⟨z, hbase z⟩
   · exact (ringKrullDim_quotient_le_of_le_radical
-      ((hle _).trans Ideal.le_radical)).trans_eq (hdim z)
+      ((hle (hU z)).trans Ideal.le_radical)).trans_eq (hdim z _)
   · subst hz
-    exact ((hdim z).symm.trans (congrArg (fun I ↦ ringKrullDim (_ ⧸ I)) hS.symm)).le
+    rw [hS]
+    exact (hdim z hxU).ge
 
 variable {x y : X}
 

@@ -109,10 +109,11 @@ theorem IdealSheafData.stalkIdeal_ker_ofScheme_map {S T : Scheme.{u}}
       (f.isClosedEmbedding.isClosed_range.closure_eq.symm ▸ hy)
 
 /-- The points of the closed formal subscheme defined by the ideal sheaf of a closed immersion `i`
-are the points in the image of `i`. -/
-theorem IdealSheafData.stalkIdeal_ker_ne_top_iff (i : X ⟶ Y) [IsClosedImmersion i] {y : Y} :
+are the points in the image of `i`. The ideal sheaf need not be of finite type. -/
+theorem IdealSheafData.stalkIdeal_ker_ne_top_iff (i : X ⟶ Y)
+    [LocallyRingedSpace.IsClosedImmersion i.hom] {y : Y} :
     (ker i).stalkIdeal (R := Y.sheaf) y ≠ ⊤ ↔ y ∈ Set.range i.hom.base := by
-  have hi := IsClosedImmersion.isClosedEmbedding i
+  have hi := isClosedEmbedding i.hom
   refine ⟨fun h ↦ by_contra fun hy ↦ h (stalkIdeal_ker_eq_top i
     (hi.isClosed_range.closure_eq.symm ▸ hy)), ?_⟩
   rintro ⟨x, rfl⟩
