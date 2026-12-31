@@ -137,6 +137,13 @@ theorem isIrreducible_toFinite_iff {ρ : ArtinRep F V} (h : ρ.artinField ≤ L)
     _).symm.trans
     (iff_of_eq (congrArg Representation.IsIrreducible (toRepresentation_eq_toFinite_comp h).symm))
 
+/-- Inflation from a finite normal extension preserves and reflects irreducibility. -/
+@[simp↓]
+theorem _root_.Representation.isIrreducible_ofFinite_iff [FiniteDimensional F L]
+    (σ : Representation ℂ Gal(L/F) V) :
+    (ofFinite L σ).toRepresentation.IsIrreducible ↔ σ.IsIrreducible := by
+  rw [← isIrreducible_toFinite_iff (artinField_ofFinite_le σ), toFinite_ofFinite]
+
 /-- The intertwiners between two Artin representations have the dimension of the intertwiners
 between their descents to a common normal subextension `L`: restriction to `L` is surjective, so a
 linear map intertwines the descents exactly when it intertwines the Artin representations. -/

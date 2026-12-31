@@ -89,12 +89,10 @@ theorem _root_.MeasureTheory.Measure.condExp_sub_transitionMatrix_mulVec_markovC
     (g : S → ℝ) (j : ℕ) :
     (markovChainLaw ν κ)[fun ω => g (ω (j + 1)) - (κ.transitionMatrix *ᵥ g) (ω j) |
       Filtration.piLE j] =ᵐ[markovChainLaw ν κ] 0 := by
-  obtain ⟨C, hC⟩ := Finite.exists_le fun p : S × S => |g p.2 - (κ.transitionMatrix *ᵥ g) p.1|
   refine (Measure.condExp_comp_eval_eval_succ_markovChainLaw ν κ j
     (F := fun x y => g y - (κ.transitionMatrix *ᵥ g) x) (measurable_of_finite _)
-    (.of_bound (Measurable.aestronglyMeasurable
-      (by fun_prop (disch := exact measurable_of_finite _))) C
-      (ae_of_all _ fun ω => hC (ω j, ω (j + 1))))).trans (Eventually.of_forall fun ω => ?_)
+    ((memLp_top_comp_eval_eval (fun x y => g y - (κ.transitionMatrix *ᵥ g) x) j (j + 1)
+      _).integrable le_top)).trans (Eventually.of_forall fun ω => ?_)
   dsimp only
   rw [Pi.zero_apply, integral_sub Integrable.of_finite (integrable_const _), integral_const,
     probReal_univ, one_smul]
@@ -108,13 +106,10 @@ theorem _root_.MeasureTheory.Measure.condExp_sub_transitionMatrix_mulVec_sq_mark
     (g : S → ℝ) (j : ℕ) :
     (markovChainLaw ν κ)[fun ω => (g (ω (j + 1)) - (κ.transitionMatrix *ᵥ g) (ω j)) ^ 2 |
       Filtration.piLE j] =ᵐ[markovChainLaw ν κ] fun ω => Var[g; κ (ω j)] := by
-  obtain ⟨C, hC⟩ :=
-    Finite.exists_le fun p : S × S => |(g p.2 - (κ.transitionMatrix *ᵥ g) p.1) ^ 2|
   refine (Measure.condExp_comp_eval_eval_succ_markovChainLaw ν κ j
     (F := fun x y => (g y - (κ.transitionMatrix *ᵥ g) x) ^ 2) (measurable_of_finite _)
-    (.of_bound (Measurable.aestronglyMeasurable
-      (by fun_prop (disch := exact measurable_of_finite _))) C
-      (ae_of_all _ fun ω => hC (ω j, ω (j + 1))))).trans (Eventually.of_forall fun ω => ?_)
+    ((memLp_top_comp_eval_eval (fun x y => (g y - (κ.transitionMatrix *ᵥ g) x) ^ 2) j (j + 1)
+      _).integrable le_top)).trans (Eventually.of_forall fun ω => ?_)
   simp only [variance_eq_integral (measurable_of_finite g).aemeasurable,
     Kernel.transitionMatrix_mulVec]
 
@@ -147,9 +142,8 @@ theorem tendstoInDistribution_markovChainLaw_of_poisson (hπ : κ.Invariant π)
   set M : ℕ → (ℕ → S) → ℝ := fun j ω => g (ω (j + 1)) - (κ.transitionMatrix *ᵥ g) (ω j)
   have heval (j : ℕ) : Measurable fun ω : ℕ → S => ω j := measurable_pi_apply j
   have hMm (j : ℕ) : Measurable[Filtration.piLE (j + 1)] (M j) :=
-    ((measurable_of_finite g).comp (Filtration.adapted_piLE (j + 1))).sub
-      ((measurable_of_finite (κ.transitionMatrix *ᵥ g)).comp ((Filtration.adapted_piLE j).mono
-        (Filtration.piLE.mono j.le_succ) le_rfl))
+    (stronglyMeasurable_piLE_comp_eval_eval_succ
+      (fun x y => g y - (κ.transitionMatrix *ᵥ g) x) j).measurable
   obtain ⟨B, hB⟩ := Finite.exists_le fun p : S × S => |g p.2 - (κ.transitionMatrix *ᵥ g) p.1|
   -- By the ergodic theorem, the averaged conditional variances converge to `σ²`.
   have hV : TendstoInMeasure μ

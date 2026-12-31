@@ -271,24 +271,17 @@ theorem riemannianVolume_setOf_fst_mem_and_height_mem_Icc (hE : Module.finrank �
     rw [Icc_eq_empty ht.not_ge, empty_inter, Measure.restrict_empty, lintegral_zero_measure,
       ENNReal.ofReal_of_nonpos (div_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 <|
         inv_anti₀ (pow_pos ht₁ m) (pow_le_pow_left₀ ht₁.le ht.le m)) m.cast_nonneg)]
-  -- The density `t⁻ⁿ` is continuous on `[t₀, t₁]`, away from `0`, where it is `t ^ (-(m + 1))`.
+  -- The density `t⁻ⁿ` is continuous on `[t₀, t₁]`, away from `0`.
   have hcont : ContinuousOn (fun t : ℝ ↦ (t ^ (m + 1))⁻¹) (Icc t₀ t₁) :=
     (continuousOn_pow (m + 1)).inv₀ (f := fun t : ℝ ↦ t ^ (m + 1)) fun t ht' ↦
       pow_ne_zero _ (ht₀.trans_le ht'.1).ne'
-  have hzpow : (fun t : ℝ ↦ (t ^ (m + 1))⁻¹) = fun t ↦ t ^ (-((m : ℤ) + 1)) := by
-    ext t
-    rw [zpow_neg, ← Nat.cast_add_one, zpow_natCast]
   rw [inter_eq_left.2 ((Icc_subset_Ioi_iff ht).2 ht₀),
     ← ofReal_integral_eq_lintegral_ofReal hcont.integrableOn_Icc
       ((ae_restrict_iff' measurableSet_Icc).2 (.of_forall fun t ht' ↦
         (inv_pos.2 (pow_pos (ht₀.trans_le ht'.1) _)).le)),
-    integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le ht, hzpow,
-    integral_zpow (Or.inr ⟨by omega, notMem_uIcc_of_lt ht₀ ht₁⟩)]
-  congr 1
-  push_cast
-  have hexpZ : -((m : ℤ) + 1) + 1 = -(m : ℤ) := by ring
-  have hexpR : -((m : ℝ) + 1) + 1 = -m := by ring
-  rw [hexpZ, zpow_neg, zpow_neg, zpow_natCast, zpow_natCast, hexpR, div_neg, ← neg_div, neg_sub]
+    integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le ht,
+    ← mul_integral_inv_pow_succ m (notMem_uIcc_of_lt ht₀ ht₁),
+    mul_div_cancel_left₀ _ (Nat.cast_ne_zero.2 hE)]
 
 end MeasurableSpace
 

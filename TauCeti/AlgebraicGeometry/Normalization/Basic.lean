@@ -46,6 +46,11 @@ part of `f.normalization` over the open image of `f` is the normalization of `Y`
 * `AlgebraicGeometry.Scheme.Hom.existsUnique_comp_eq_of_isIso_fromNormalization`: if `J` is its own
   normalization in `Y`, morphisms from `Y` over `P` to a scheme integral over `P` extend uniquely
   to `J`.
+* `AlgebraicGeometry.Scheme.Hom.exists_isPullback_fromNormalization_of_comp_eq`: if `f` factors
+  through an open subscheme of `J`, the restriction of its normalization to that open subscheme is
+  the normalization of the factorization.
+* `AlgebraicGeometry.Scheme.Hom.isPullback_toNormalization_of_comp_eq`: if `f` is an integral
+  morphism to an open subscheme `U` of `J`, the part of its normalization over `U` is `Y`.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_toNormalization`: over the image of an open immersion
   `f : Y ⟶ J`, the normalization of `J` in `Y` is `Y`.
 * `AlgebraicGeometry.Scheme.Hom.isIso_pullbackSnd_fromNormalization_of_isIso`: when relative
@@ -172,26 +177,58 @@ theorem existsUnique_comp_eq_of_isIso_fromNormalization [IsIso f.fromNormalizati
   · rw [IsIso.eq_inv_comp]
     exact huniq _ ⟨by rw [Category.assoc, hγ], by simp [hγ']⟩
 
-/-- Over the image of an open immersion `f : Y ⟶ J`, the relative normalization of `J` in `Y` is
-`Y` itself: the square formed by `f.toNormalization`, `f.fromNormalization` and `f` is a pullback.
-This is normalization commuting with the smooth base change along `f`, together with the fact that
-the normalization of `Y` in itself, along the isomorphism `pullback.snd f f`, is trivial. -/
-theorem isPullback_toNormalization [IsOpenImmersion f] :
-    IsPullback f.toNormalization (𝟙 Y) f.fromNormalization f := by
-  -- `f.normalizationPullback f` identifies `pullback f.fromNormalization f` with the normalization
-  -- of `Y` along the isomorphism `pullback.snd f f`, which is an isomorphism onto `Y`.
-  have : IsIso (f.normalizationPullback f ≫ pullback.snd f.fromNormalization f) := by
-    rw [normalizationPullback_snd]
+/-- An isomorphism of sources over `J` induces an isomorphism of relative normalizations. -/
+instance isIso_normalizationMap (φ : Y ⟶ Y') (hφ : φ ≫ g = f) [IsIso φ] :
+    IsIso (f.normalizationMap g φ hφ) := by
+  have h : inv φ ≫ f = g := by rw [IsIso.inv_comp_eq, hφ]
+  refine ⟨g.normalizationMap f (inv φ) h, ?_, ?_⟩
+  · exact normalization.hom_ext f _ _ f.fromNormalization (by simp) (by simp) (by simp)
+  · exact normalization.hom_ext g _ _ g.fromNormalization (by simp) (by simp) (by simp)
+
+/-- **Relative normalization restricts to open subschemes.** Let `f : Y ⟶ J` factor through an open
+immersion `i : U ⟶ J` as `g ≫ i`. Then the restriction to `U` of the normalization of `J` in `Y` is
+the normalization of `U` in `Y`, compatibly with the canonical morphisms from `Y`. -/
+theorem exists_isPullback_fromNormalization_of_comp_eq {U : Scheme.{u}} (g : Y ⟶ U)
+    [QuasiCompact g] [QuasiSeparated g] (i : U ⟶ J) [IsOpenImmersion i] (h : g ≫ i = f) :
+    ∃ e : g.normalization ⟶ f.normalization, g.toNormalization ≫ e = f.toNormalization ∧
+      IsPullback e g.fromNormalization f.fromNormalization i := by
+  -- `Y` is the preimage of `U` under `f`, and normalization commutes with base change along `i`
+  have H : IsPullback (𝟙 Y) g f i := .of_horiz_isIso_mono ⟨by rw [Category.id_comp, h]⟩
+  let c : g.normalization ⟶ pullback f.fromNormalization i :=
+    g.normalizationMap (pullback.snd f i) H.isoPullback.hom H.isoPullback_hom_snd ≫
+      f.normalizationPullback i
+  have : IsIso c := by
+    dsimp only [c]
     infer_instance
-  have := IsIso.of_isIso_comp_left (f.normalizationPullback f) (pullback.snd f.fromNormalization f)
-  have h : inv (pullback.snd f.fromNormalization f) =
-      pullback.lift f.toNormalization (𝟙 Y) (by simp) :=
-    IsIso.inv_eq_of_inv_hom_id (pullback.lift_snd _ _ _)
-  refine (IsPullback.of_hasPullback f.fromNormalization f).of_iso
-    (asIso (pullback.snd f.fromNormalization f)) (Iso.refl _) (Iso.refl _) (Iso.refl _)
-    ?_ (by simp) (by simp) (by simp)
-  rw [asIso_hom, Iso.refl_hom, Category.comp_id, ← cancel_epi (inv (pullback.snd _ _)),
-    IsIso.inv_hom_id_assoc, h, pullback.lift_fst]
+  have hc : c ≫ pullback.snd f.fromNormalization i = g.fromNormalization := by
+    simp only [c, Category.assoc, normalizationPullback_snd, normalizationMap_fromNormalization]
+  refine ⟨c ≫ pullback.fst _ _, ?_, ?_⟩
+  · simp only [c, Category.assoc]
+    rw [toNormalization_normalizationMap_assoc, toNormalization_normalizationPullback_fst,
+      H.isoPullback_hom_fst_assoc, Category.id_comp]
+  · refine (IsPullback.of_hasPullback f.fromNormalization i).of_iso (asIso c).symm (Iso.refl _)
+      (Iso.refl _) (Iso.refl _) (by simp) ?_ (by simp) (by simp)
+    rw [Iso.refl_hom, Category.comp_id, Iso.symm_hom, asIso_inv, IsIso.eq_inv_comp, hc]
+
+/-- **The part of a relative normalization over an open subscheme over which the source is
+integral.** Let `f : Y ⟶ J` be an integral morphism `g : Y ⟶ U` followed by an open immersion
+`i : U ⟶ J`. Then the part over `U` of the normalization of `J` in `Y` is `Y`: the square formed by
+`f.toNormalization`, `g`, `f.fromNormalization` and `i` is a pullback. -/
+theorem isPullback_toNormalization_of_comp_eq {U : Scheme.{u}} (g : Y ⟶ U) [IsIntegralHom g]
+    (i : U ⟶ J) [IsOpenImmersion i] (h : g ≫ i = f) :
+    IsPullback f.toNormalization g f.fromNormalization i := by
+  obtain ⟨e, he, sq⟩ := f.exists_isPullback_fromNormalization_of_comp_eq g i h
+  have sq' : IsPullback g.toNormalization g g.fromNormalization (𝟙 U) :=
+    .of_horiz_isIso ⟨by rw [toNormalization_fromNormalization, Category.comp_id]⟩
+  have := sq'.paste_horiz sq
+  rwa [he, Category.id_comp] at this
+
+/-- Over the image of an open immersion `f : Y ⟶ J`, the relative normalization of `J` in `Y` is
+`Y` itself: the square formed by `f.toNormalization`, `f.fromNormalization` and `f` is a
+pullback. -/
+theorem isPullback_toNormalization [IsOpenImmersion f] :
+    IsPullback f.toNormalization (𝟙 Y) f.fromNormalization f :=
+  f.isPullback_toNormalization_of_comp_eq (𝟙 Y) f (Category.id_comp f)
 
 /-- If the relative normalization after a flat base change is trivial, then the pullback of
 the original normalization is trivial as well. -/

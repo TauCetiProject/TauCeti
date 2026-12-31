@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.T
 import TauCeti.FieldTheory.Kummer.Continuous
 import TauCeti.GroupTheory.OrderOfElement.Cauchy
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
-import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
+import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Inertia.Subgroup
 
 /-!
 # Characters of inertia at a place of an algebraic closure, killed by a tame exponent

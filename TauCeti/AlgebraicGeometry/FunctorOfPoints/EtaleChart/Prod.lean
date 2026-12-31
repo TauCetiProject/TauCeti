@@ -116,10 +116,8 @@ lemma etale_aeval_prodCoord :
   have hc : prodCoord a b = Sum.elim (fun i ↦ a.coord i ⊗ₜ[k] (1 : b.R))
       (fun j ↦ (1 : a.R) ⊗ₜ[k] b.coord j) ∘ finSumFinEquiv.symm :=
     (Fin.sumElim_comp_finSumFinEquiv_symm _ _).symm
-  rw [hc, ← MvPolynomial.aeval_comp_rename]
-  exact RingHom.Etale.stableUnderComposition _ _
-    (RingHom.Etale.of_bijective (MvPolynomial.renameEquiv k finSumFinEquiv.symm).bijective)
-    (a.etale_aeval.aeval_sumElim_tmul b.etale_aeval)
+  rw [hc]
+  exact (a.etale_aeval.aeval_sumElim_tmul b.etale_aeval).aeval_comp_equiv finSumFinEquiv.symm
 
 /-- Two maps out of `R_a ⊗[k] R_b` that send the point of the product chart to the same point
 are equal. -/

@@ -31,6 +31,8 @@ function by `∏ₖ (1 - x^(α k))`.
 ## Main results
 
 * `MvPowerSeries.coeff_genFun`: its coefficients.
+* `MvPowerSeries.mem_of_coeff_genFun_ne_zero`: the exponents of its nonzero coefficients lie in the
+  set.
 * `MvPowerSeries.genFun_injective`: for finitely many variables and over a nontrivial semiring, it
   determines the set.
 * `MvPowerSeries.genFun_coe_finset`: for a finite set of vectors in finitely many variables, it is a
@@ -74,6 +76,12 @@ theorem coeff_genFun (G : Set (σ → ℕ)) [DecidablePred (· ∈ G)] (d : σ �
     coeff d (genFun R G) = if ⇑d ∈ G then 1 else 0 := by
   rw [coeff_apply, genFun]
   congr
+
+/-- The exponents of the nonzero coefficients of the generating function of `G` lie in `G`. -/
+theorem mem_of_coeff_genFun_ne_zero {G : Set (σ → ℕ)} {d : σ →₀ ℕ}
+    (h : coeff d (genFun R G) ≠ 0) : ⇑d ∈ G := by
+  classical
+  exact by_contra fun hd => h (by rw [coeff_genFun, ite_eq_right hd])
 
 variable (R) in
 /-- **The generating function determines the set**, over a nontrivial semiring. The number of

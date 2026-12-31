@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.PointAction
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Product
+public import TauCeti.Algebra.Coalgebra.Comodule.TwistedCharacter
 public import Mathlib.LinearAlgebra.Trace
 import TauCeti.LinearAlgebra.Charpoly.Dual
 
@@ -82,9 +83,10 @@ variable [AddCommMonoid M] [Module k M] [Comodule k H M]
 
 /-- The **character** of a comodule `M` over `H`: the trace of the action of the universal point
 `AlgHom.id k H` on `H ⊗[k] M`, that is of the coaction read as an `H`-linear endomorphism. For
-`M` finite free over `k` its value at every point `g` is the trace of the action of `g`
-(`TauCeti.Comodule.apply_character`), and in a basis it is the trace of the coefficient matrix
-(`TauCeti.Comodule.character_eq_trace_coefficientMatrix`). -/
+`M` free over `k` its value at every point `g` is the trace of the action of `g`
+(`TauCeti.Comodule.apply_character`), and in a finite basis it is the trace of the coefficient
+matrix (`TauCeti.Comodule.character_eq_trace_coefficientMatrix`). It is the case `F = 1` of
+`TauCeti.Comodule.twistedCharacter` (`TauCeti.Comodule.twistedCharacter_one`). -/
 def character : H :=
   LinearMap.trace H (H ⊗[k] M) (endOfPoint M (AlgHom.id k H))
 
@@ -94,6 +96,12 @@ theorem character_def :
     character k H M = LinearMap.trace H (H ⊗[k] M) (endOfPoint M (AlgHom.id k H)) :=
   (rfl)
 
+/-- The twisted character of the identity is the character. -/
+@[simp]
+theorem twistedCharacter_one : twistedCharacter k H M 1 = character k H M := by
+  rw [End.twistedCharacter_apply, LinearMap.baseChange_one, Module.End.one_eq_id, LinearMap.comp_id,
+    character_def]
+
 /-- In any finite basis, the character of a comodule is the trace of its coefficient matrix: the
 sum of the diagonal matrix coefficients. -/
 theorem character_eq_trace_coefficientMatrix {ι : Type x} [Fintype ι] (b : Basis ι k M) :
@@ -102,28 +110,27 @@ theorem character_eq_trace_coefficientMatrix {ι : Type x} [Fintype ι] (b : Bas
   rw [character_def, LinearMap.trace_eq_matrix_trace H (b.baseChange H), toMatrix_endOfPoint,
     AlgHom.coe_id, Matrix.map_id]
 
-variable [Module.Free k M] [Module.Finite k M]
-
 /-- **The character computes traces.** The value of the character at a point `g` is the trace of
-the action of `g` on the scalar extension. -/
+the action of `g` on the scalar extension. It is enough that `H ⊗ M` is free over `H`, which holds
+if `M` is free over `k`. -/
 @[simp]
-theorem apply_character {A : Type*} [CommSemiring A] [Algebra k A] (g : H →ₐ[k] A) :
+theorem apply_character [Module.Free H (H ⊗[k] M)] {A : Type*} [CommSemiring A]
+    [Algebra k A] (g : H →ₐ[k] A) :
     g (character k H M) = LinearMap.trace A (A ⊗[k] M) (endOfPoint M g) := by
-  classical
-  let b := Free.chooseBasis k M
-  rw [character_eq_trace_coefficientMatrix b, AddMonoidHom.map_trace,
-    LinearMap.trace_eq_matrix_trace A (b.baseChange A), toMatrix_endOfPoint]
+  rw [← twistedCharacter_one, g.apply_twistedCharacter, LinearMap.baseChange_one,
+    Module.End.one_eq_id, LinearMap.comp_id]
+
+variable [Module.Free k M]
 
 /-- Corestricting a comodule along a coalgebra morphism maps its character along that morphism. -/
 theorem character_corestrict {H' : Type*} [CommSemiring H'] [Algebra k H'] [Coalgebra k H']
     (f : H →ₗc[k] H') :
     letI : Comodule k H' M := Corestrict f
     character k H' M = f (character k H M) := by
-  classical
   let _ : Comodule k H' M := Corestrict f
-  let b := Free.chooseBasis k M
-  rw [character_eq_trace_coefficientMatrix b, character_eq_trace_coefficientMatrix b,
-    coefficientMatrix_corestrict, AddMonoidHom.map_trace]
+  rw [← twistedCharacter_one, ← twistedCharacter_one, f.twistedCharacter_corestrict]
+
+variable [Module.Finite k M]
 
 attribute [local instance] Prod in
 /-- **Characters are additive.** The character of the product of two comodules is the sum of their

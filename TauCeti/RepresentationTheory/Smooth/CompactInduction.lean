@@ -34,6 +34,8 @@ writes every compactly induced vector as a sum of translates of these identity-c
 hence compact induction of a torsion module is torsion
 (`Representation.isTorsion_compactInduction`). Compact induction of a module killed by a set of
 scalars is killed by it (`Representation.isTorsionBySet_compactInduction`).
+Compact induction of an injective intertwining map is injective
+(`Representation.compactInductionMap_injective`).
 `TauCeti.SmoothRep.cIndFunctor` acts by postcomposition and is linear over commutative rings.
 
 ## References
@@ -308,6 +310,14 @@ theorem compactInductionMap_apply_apply (φ : σ.IntertwiningMap τ)
     (compactInductionMap φ f).val.val g = φ (f.val.val g) := by
   rw [compactInductionMap, IntertwiningMap.codRestrict_apply_coe, IntertwiningMap.comp_apply,
     Subrepresentation.coe_subtype, coe_coindMap_apply_apply]
+
+/-- Compact induction of an injective intertwining map is injective, since it acts by
+postcomposition. -/
+theorem compactInductionMap_injective {φ : σ.IntertwiningMap τ} (hφ : Function.Injective φ) :
+    Function.Injective (compactInductionMap (G := G) φ) := fun f f' h ↦
+  Subtype.ext <| Subtype.ext <| funext fun g ↦ hφ <| by
+    rw [← compactInductionMap_apply_apply, ← compactInductionMap_apply_apply, h]
+
 variable {ρ : Representation A G V}
 
 /-- For an intertwiner into the restriction of `ρ`, transport the value of a coinduced
@@ -709,9 +719,7 @@ instance linear_cIndFunctor (A : Type u) [CommRing A] (H : Subgroup G) :
 any subgroup of any topological group. -/
 instance preservesMonomorphisms_cIndFunctor (A : Type u) [Ring A] (H : Subgroup G) :
     (cIndFunctor.{u, v, w} A H).PreservesMonomorphisms where
-  preserves f _ := (mono_iff_injective _).2 fun x y h ↦ cIndFunctor_obj_ext fun g ↦
-    (mono_iff_injective f).1 inferInstance <|
-      (cIndFunctor_map_hom_hom_apply_val_val f x g).symm.trans <|
-        congr(($h).val.val g).trans (cIndFunctor_map_hom_hom_apply_val_val f y g)
+  preserves f _ := (mono_iff_injective _).2 <|
+    Representation.compactInductionMap_injective ((mono_iff_injective f).1 inferInstance)
 
 end TauCeti.SmoothRep

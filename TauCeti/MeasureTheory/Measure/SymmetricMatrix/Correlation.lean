@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Measure.SymmetricMatrix.Congruence
 public import TauCeti.Analysis.Matrix.PartialCorrelation.Basic
 public import TauCeti.LinearAlgebra.Matrix.Cholesky.Basic
 public import Mathlib.Topology.Algebra.ContinuousAffineMap
+import TauCeti.Order.MinMax
 import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.LinearAlgebra.Matrix.Triangular
@@ -336,7 +337,7 @@ theorem preimage_correlationMatrix_setOf_posDef :
 
 variable (p) in
 theorem isOpen_posDefCorrelationRegion : IsOpen (posDefCorrelationRegion p) :=
-  (isOpen_posDefMatrix p).preimage (correlationMatrix p).continuous
+  Matrix.isOpen_setOfPred_posDef_selfAdjoint_submodule.preimage (correlationMatrix p).continuous
 
 variable (p) in
 theorem measurableSet_posDefCorrelationRegion : MeasurableSet (posDefCorrelationRegion p) :=
@@ -1114,32 +1115,6 @@ private theorem map_correlationLebesgue_of_signedPerm
   rw [correlationLebesgue, Measure.map_map hf hR, hcomp, ← Measure.map_map hR hg.measurable,
     hg.map_eq]
 
-/-- The action of a permutation of the indices on the strictly lower positions: `(i, j)` goes to
-the sorted pair `(max (σ i) (σ j), min (σ i) (σ j))`. -/
-private def permStrictLower (σ : Equiv.Perm (Fin p)) (ij : strictLowerTriangle p) :
-    strictLowerTriangle p :=
-  ⟨(max (σ ij.val.1) (σ ij.val.2), min (σ ij.val.1) (σ ij.val.2)),
-    min_lt_max.2 (σ.injective.ne ij.property.ne')⟩
-
-private theorem permStrictLower_inv (σ : Equiv.Perm (Fin p)) (ij : strictLowerTriangle p) :
-    permStrictLower σ⁻¹ (permStrictLower σ ij) = ij := by
-  obtain ⟨⟨i, j⟩, hij⟩ := ij
-  refine Subtype.ext ?_
-  dsimp only at hij
-  rcases (σ.injective.ne hij.ne').lt_or_gt with h | h
-  · simp [permStrictLower, max_eq_right h.le, min_eq_left h.le, max_eq_right hij.le,
-      min_eq_left hij.le]
-  · simp [permStrictLower, max_eq_left h.le, min_eq_right h.le, max_eq_left hij.le,
-      min_eq_right hij.le]
-
-/-- `TauCeti.permStrictLower` as a permutation of the strictly lower positions. -/
-private def permStrictLowerEquiv (σ : Equiv.Perm (Fin p)) :
-    strictLowerTriangle p ≃ strictLowerTriangle p where
-  toFun := permStrictLower σ
-  invFun := permStrictLower σ⁻¹
-  left_inv := permStrictLower_inv σ
-  right_inv ij := by simpa using permStrictLower_inv σ⁻¹ ij
-
 variable (p) in
 /-- `TauCeti.correlationLebesgue` is invariant under simultaneous permutation of rows and columns:
 conjugation by a permutation matrix preserves it. -/
@@ -1147,9 +1122,11 @@ theorem map_symmetricCongruenceLinearMap_permMatrix_correlationLebesgue
     (σ : Equiv.Perm (Fin p)) :
     (correlationLebesgue p).map (Matrix.symmetricCongruenceLinearMap (σ.permMatrix ℝ)) =
       correlationLebesgue p := by
+  let swap : strictLowerTriangle p ≃ {q : Fin p × Fin p // q.1 < q.2} :=
+    (Equiv.prodComm _ _).subtypeEquiv fun _ ↦ Iff.rfl
   refine map_correlationLebesgue_of_signedPerm
     (LinearMap.continuous_of_finiteDimensional _).measurable
-    (permStrictLowerEquiv σ) 1 (fun _ => by simp) fun x => ?_
+    (swap.trans (σ.increasingPairCongr.trans swap.symm)) 1 (fun _ => by simp) fun x => ?_
   rw [← correlationMatrix_correlationCoordinates (A := Matrix.symmetricCongruenceLinearMap _ _)
     fun i => by simp [-Matrix.coe_symmetricCongruenceLinearMap_apply,
       Matrix.coe_symmetricCongruenceLinearMap_permMatrix_apply]]
@@ -1158,7 +1135,7 @@ theorem map_symmetricCongruenceLinearMap_permMatrix_correlationLebesgue
   simp [-Matrix.coe_symmetricCongruenceLinearMap_apply,
     Matrix.coe_symmetricCongruenceLinearMap_permMatrix_apply,
     coe_correlationMatrix_apply_of_ne x (σ.injective.ne ij.property.ne'),
-    permStrictLowerEquiv, permStrictLower]
+    swap, Equiv.subtypeEquiv, max_comm, min_comm]
 
 variable (p) in
 /-- `TauCeti.correlationLebesgue` is invariant under sign changes of the coordinate axes:

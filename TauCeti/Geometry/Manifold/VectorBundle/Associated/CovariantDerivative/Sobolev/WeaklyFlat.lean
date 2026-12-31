@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.CoulombGauge
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.CoulombSlice
-import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.GaugeInvariance.Coulomb
-import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.GaugeInvariance.Curvature
+import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.Gauge.Invariance.Coulomb
+import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.Gauge.Invariance.Curvature
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.SobolevCoefficient
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
 
@@ -35,11 +35,20 @@ connections with the one defined with smooth connections.
   equivalent to a smooth one.
 * `exists_sobolevGaugeExp_eq_ofContMDiffSection_of_sobolevCurvature_eq_zero`, in the namespace
   `TauCeti.AssociatedBundle`: a weakly flat connection is gauge equivalent to a smooth flat one.
+* `TauCeti.AssociatedBundle.exists_ofContMDiffSection_eq_and_smoothFormalAdjoint_eq_zero`: a
+  connection of class `H^s` with smooth curvature, in Coulomb gauge relative to a smooth connection,
+  is smooth.
+* `image_ofContMDiffSection_smoothFormalAdjoint_eq_zero_and_gaugeCurvature_eq`, in the namespace
+  `TauCeti.AssociatedBundle`: the same as an equality of sets, for the connections of class `H^s` in
+  Coulomb gauge with a given smooth curvature.
 * `TauCeti.AssociatedBundle.closure_ofContMDiffSection_gaugeCurvature_eq`: the connections of class
   `H^s` with given central curvature are the closure of the smooth ones.
 * `TauCeti.AssociatedBundle.exists_sobolevFormalAdjointCLM_sobolevGaugeExp_sub_eq_zero`: every
   connection of class `H^s` is in Coulomb gauge relative to a nearby smooth connection, after a
   small gauge transformation.
+* `eventually_exists_sobolevGaugeExp_eq_ofContMDiffSection_of_sobolevCurvature_eq`, in the namespace
+  `TauCeti.AssociatedBundle`: a connection of class `H^s` with smooth central curvature which is
+  close to a smooth connection is gauge equivalent to a smooth one in Coulomb gauge relative to it.
 
 ## Implementation notes
 
@@ -209,6 +218,111 @@ theorem exists_sobolevFormalAdjointCLM_sobolevGaugeExp_sub_eq_zero
       rw [adTensorialOneFormsEquivSection_apply_apply, add_sub_cancel_left,
         coe_adTensorialFormsEquivAdjointBundleForms]] at h
   exact ⟨ξ, hξ, η₀, hα, h⟩
+
+omit [IsIsometricSMul G (AdjointModule IG G)] in
+/-- A connection `Θ + a` of class `H^s` with smooth curvature `ζ` and in Coulomb gauge relative to
+the smooth connection `Θ` is smooth. -/
+theorem exists_ofContMDiffSection_eq_and_smoothFormalAdjoint_eq_zero [IG.Boundaryless]
+    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (ht : t + 1 ≤ s)
+    {ζ : adTensorialForms G P 𝓘(ℝ, CoordinateSpace n) IG 2} {a : B.sobolevSpace s}
+    (hcurv : sobolevCurvature hβ hΘ B C hs ht a = C.ofContMDiffSection t
+      (adTensorialFormsEquivAdjointBundleForms G P I₀ IG 2 ζ).toContMDiffSection)
+    (hgauge :
+      haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+      (covariantDerivative (F := AdjointModule IG G) Θ).sobolevFormalAdjointCLM A B
+        (CovariantDerivative.leviCivitaConnection I₀ M) ht a = 0) :
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+    ∃ η : adTensorialForms G P I₀ IG 1,
+      B.ofContMDiffSection s (adTensorialOneFormsEquivSection η) = a ∧
+      (covariantDerivative (F := AdjointModule IG G) Θ).smoothFormalAdjoint
+        (CovariantDerivative.leviCivitaConnection I₀ M) (adTensorialOneFormsEquivSection η) = 0 ∧
+      gaugeCurvature β (Θ + (η : SmoothForm _ _ EG 1)) = ζ := by
+  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+  obtain ⟨η, rfl, hF⟩ :=
+    exists_ofContMDiffSection_eq_and_gaugeCurvature_add_eq_of_sobolevCurvature_eq hβ hΘ A B C
+      (CovariantDerivative.leviCivitaConnection I₀ M) hs ht hcurv 0 (by
+        simp only [ZeroMemClass.coe_zero, add_zero, LinearEquiv.map_zero, LinearMap.map_zero,
+          sub_zero]
+        exact hgauge)
+  rw [CovariantDerivative.sobolevFormalAdjointCLM_ofContMDiffSection] at hgauge
+  exact ⟨η, rfl, A.ofContMDiffSection_injective t (hgauge.trans (map_zero _).symm), hF⟩
+
+omit [IsIsometricSMul G (AdjointModule IG G)] in
+/-- **Connections of class `H^s` in Coulomb gauge with smooth curvature are smooth**: for
+`dim M < 2 s` and a smooth tensorial two-form `ζ`, the connections `Θ + a` of
+class `H^s` with curvature `ζ` and `d_Θ^* a = 0` are the smooth connections with these
+properties. -/
+theorem image_ofContMDiffSection_smoothFormalAdjoint_eq_zero_and_gaugeCurvature_eq [IG.Boundaryless]
+    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (ht : t + 1 ≤ s)
+    (ζ : adTensorialForms G P I₀ IG 2) :
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+    (fun η : adTensorialForms G P I₀ IG 1 ↦
+        B.ofContMDiffSection s (adTensorialOneFormsEquivSection η)) ''
+      {η | (covariantDerivative (F := AdjointModule IG G) Θ).smoothFormalAdjoint
+          (CovariantDerivative.leviCivitaConnection I₀ M) (adTensorialOneFormsEquivSection η) = 0 ∧
+        gaugeCurvature β (Θ + η.val) = ζ.val} =
+      {a | (covariantDerivative (F := AdjointModule IG G) Θ).sobolevFormalAdjointCLM A B
+          (CovariantDerivative.leviCivitaConnection I₀ M) (sub_add_cancel s 1).le a = 0 ∧
+        sobolevCurvature hβ hΘ B C hs ht a = C.ofContMDiffSection t
+          (adTensorialFormsEquivAdjointBundleForms G P I₀ IG 2 ζ).toContMDiffSection} := by
+  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+  ext a
+  constructor
+  · rintro ⟨η, ⟨hη, hF⟩, rfl⟩
+    refine ⟨?_, (sobolevCurvature_ofContMDiffSection_eq_iff hβ hΘ B C hs ht η ζ).2 hF⟩
+    rw [CovariantDerivative.sobolevFormalAdjointCLM_ofContMDiffSection, hη, map_zero]
+  · rintro ⟨ha, hF⟩
+    have hadj := congrArg (A.inclusion (show t ≤ s - 1 by linarith)) ha
+    rw [CovariantDerivative.inclusion_sobolevFormalAdjointCLM, map_zero] at hadj
+    obtain ⟨η, hη, hη', hηF⟩ := exists_ofContMDiffSection_eq_and_smoothFormalAdjoint_eq_zero
+      hβ hΘ A B C hs ht hF hadj
+    exact ⟨η, ⟨hη', hηF⟩, hη⟩
+
+/-- **Connections of class `H^s` near a smooth connection, with central curvature, are smooth in
+Coulomb gauge.** Let `ζ` be a smooth tensorial two-form with central values and `dim M < 2 s`. Every
+connection `Θ + a` of class `H^s` and curvature `ζ` which is close to the smooth connection `Θ` is
+transformed by a small `ξ ∈ H^(s + 1)(ad P)` into a smooth connection form `Θ + η` of curvature `ζ`
+which is close to `Θ` and in Coulomb gauge relative to `Θ`, `d_Θ^* η = 0`. In contrast to
+`TauCeti.AssociatedBundle.exists_sobolevGaugeExp_eq_ofContMDiffSection_of_sobolevCurvature_eq`, the
+gauge is relative to the given connection `Θ`. -/
+theorem eventually_exists_sobolevGaugeExp_eq_ofContMDiffSection_of_sobolevCurvature_eq
+    [IG.Boundaryless] (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (ht : t + 1 ≤ s)
+    {ζ : adTensorialForms G P 𝓘(ℝ, CoordinateSpace n) IG 2}
+    (hζ : ∀ x v z,
+      β ((ζ : SmoothForm (𝓘(ℝ, CoordinateSpace n).prod IG) (ManifoldTotalSpace G P) EG 2).val
+        x v) z = 0)
+    {U : Set (A.sobolevSpace (s + 1))} (hU : U ∈ 𝓝 0) {V : Set (B.sobolevSpace s)} (hV : V ∈ 𝓝 0) :
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+    ∀ᶠ a in 𝓝 (0 : B.sobolevSpace s),
+      sobolevCurvature hβ hΘ B C hs ht a = C.ofContMDiffSection t
+        (adTensorialFormsEquivAdjointBundleForms G P I₀ IG 2 ζ).toContMDiffSection →
+      ∃ ξ ∈ U, ∃ η : adTensorialForms G P I₀ IG 1,
+        (covariantDerivative (F := AdjointModule IG G) Θ).sobolevGaugeExp A B
+            (oneFormAction I₀ IG P (AdjointModule IG G)) hs ξ a =
+          B.ofContMDiffSection s (adTensorialOneFormsEquivSection η) ∧
+        B.ofContMDiffSection s (adTensorialOneFormsEquivSection η) ∈ V ∧
+        (covariantDerivative (F := AdjointModule IG G) Θ).smoothFormalAdjoint
+          (CovariantDerivative.leviCivitaConnection I₀ M) (adTensorialOneFormsEquivSection η) = 0 ∧
+        gaugeCurvature β (Θ + (η : SmoothForm _ _ EG 1)) = ζ := by
+  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+  obtain ⟨ξ, hξ, hslice⟩ := exists_tendsto_sobolevGaugeExp_sub_mem_ker hΘ A B hs 0
+  have hcont : Tendsto (fun a ↦ (covariantDerivative (F := AdjointModule IG G)
+      Θ).sobolevGaugeExp A B (oneFormAction I₀ IG P (AdjointModule IG G)) hs (ξ a) a)
+      (𝓝 0) (𝓝 0) := by
+    have h := ((CovariantDerivative.contDiff_sobolevGaugeExp (n := 0)
+      (covariantDerivative (F := AdjointModule IG G) Θ) A B
+      (oneFormAction I₀ IG P (AdjointModule IG G)) hs).continuous.tendsto (0, 0)).comp
+        (hξ.prodMk_nhds tendsto_id)
+    rwa [CovariantDerivative.sobolevGaugeExp_zero] at h
+  filter_upwards [hslice, hξ.eventually_mem hU, hcont.eventually_mem hV] with a ha haU haV hcurv
+  -- The Coulomb condition relative to `Θ`, for the formal adjoint of the smooth connection.
+  rw [sub_zero, CovariantDerivative.sobolevFormalAdjointAddCLM_zero] at ha
+  have hadj := congrArg (A.inclusion (show t ≤ s - 1 by linarith)) ha
+  rw [CovariantDerivative.inclusion_sobolevFormalAdjointCLM, map_zero] at hadj
+  obtain ⟨η, hη, hη', hF⟩ := exists_ofContMDiffSection_eq_and_smoothFormalAdjoint_eq_zero
+    hβ hΘ A B C hs ht
+    ((sobolevCurvature_sobolevGaugeExp_eq_iff hβ hΘ A B C hs ht hζ (ξ a) a).2 hcurv) hadj
+  exact ⟨ξ a, haU, η, hη.symm, hη ▸ haV, hη', hF⟩
 
 end Metric
 

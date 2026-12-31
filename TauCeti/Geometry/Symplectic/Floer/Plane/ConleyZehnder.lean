@@ -88,8 +88,8 @@ the end of `u` is the orbit `y∨(t) = y(-t)` of `H∨`. The hypotheses on `H` p
 suspension is Lipschitz
 (`TauCeti.SymplecticForm.lipschitzWith_timeDependentHamiltonianSuspension_reverse`) and its orbits
 in `K` are nondegenerate, being those of `H` run backwards
-(`TauCeti.SymplecticForm.isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse`). So the
-formula for the positive plane gives the index `n + CZ(H∨, y∨)`, and reversing time changes the
+(`TauCeti.SymplecticForm.forall_isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse`). So
+the formula for the positive plane gives the index `n + CZ(H∨, y∨)`, and reversing time changes the
 sign of the Conley–Zehnder index (`TauCeti.SymplecticForm.orbitConleyZehnderIndex_comp_neg`).
 
 In both planes the end structures are the complex structure `i`. The two indices add up to `2n`.
@@ -497,17 +497,8 @@ theorem isFredholm_floerConformalSobolevOperator_and_index_eq_finrank_sub_orbitC
   have hHs' : ContDiff ℝ 4 (uncurry fun t y ↦ -H (-t) y) := hHs.uncurry_neg_comp_neg
   have hL' := (imInnerSymplecticForm F).lipschitzWith_timeDependentHamiltonianSuspension_reverse hL
   -- An orbit of `H∨` in `K` is an orbit of `H` in `K` run backwards, so it is nondegenerate.
-  have hnd' (x : ℝ → F) (hxp : Periodic x 1)
-      (hx : ∀ t, HasDerivAt x
-        ((imInnerSymplecticForm F).hamiltonianVectorField (fun y ↦ -H (-t) y) (x t)) t)
-      (hxK : ∀ t, x t ∈ K) :
-      IsNondegenerateFixedPt 𝓘(ℝ, F)
-        ((imInnerSymplecticForm F).timeDependentHamiltonianFlow _ hL' 0 1) (x 0) :=
-    isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse _ hL hL'
-      (hHs.of_le (by norm_num)) hH hxp hx
-      (by simpa only [neg_zero] using hnd (fun t ↦ x (-t)) hxp.comp_neg
-            (hasDerivAt_comp_neg_of_hasDerivAt_hamiltonianVectorField_reverse _ hx)
-            fun t ↦ hxK (-t))
+  have hnd' := forall_isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse _ hL hL'
+    (hHs.of_le (by norm_num)) hH hnd
   -- The orbit `y` of `H`, run backwards, is an orbit `y∨` of `H∨`.
   have hy' (t : ℝ) : HasDerivAt (fun t ↦ y (-t))
       ((imInnerSymplecticForm F).hamiltonianVectorField (fun z ↦ -H (-t) z) (y (-t))) t :=
@@ -517,10 +508,7 @@ theorem isFredholm_floerConformalSobolevOperator_and_index_eq_finrank_sub_orbitC
   have hur' (ζ : ℝ × ℝ) (hζ : T ≤ ζ.1) :
       u (realChart positive.cylindricalEndLift ζ) = y (-ζ.2) := by
     obtain ⟨s, t⟩ := ζ
-    have hφ : realChart negative.cylindricalEndLift (-s, -t) =
-        realChart positive.cylindricalEndLift (s, t) := by
-      simp [TauCeti.Complex.realChart_apply, cylindricalEndLift_negative, ← map_neg]
-    rw [← hφ]
+    rw [← realChart_negative_cylindricalEndLift_neg]
     exact hur (-s, -t) (by simpa using hζ)
   obtain ⟨hD, hind⟩ :=
     isFredholm_floerConformalSobolevOperator_and_index_eq_finrank_add_orbitConleyZehnderIndex hH'

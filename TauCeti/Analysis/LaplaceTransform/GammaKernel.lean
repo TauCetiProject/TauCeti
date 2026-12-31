@@ -198,29 +198,26 @@ theorem pow_mul_exp_neg_mul_div_factorial_le_off_window {a L U : ℝ} (hL : 1 < 
   let t := a * u / (k : ℝ)
   have ht : 0 ≤ t := by positivity
   have htail : profile t ≤ max (profile s⁻¹) (profile r) := by
+    refine mul_exp_one_sub_le_max hsInv.le hr.le ?_
     rcases not_and_or.mp (fun h ↦ hout (mem_Icc.mpr h)) with hl | hh
-    · have ht' : t ≤ s⁻¹ := by
-        dsimp only [t]
-        rw [div_le_iff₀ hk₀, ← div_eq_inv_mul, le_div_iff₀ (by positivity : 0 < s)]
-        have hlow : u ≤ U := le_of_not_ge hl
-        calc
-          a * u * s ≤ a * U * s := by gcongr
-          _ = a * s * U := by ring
-          _ ≤ k := hbase
-      exact (strictMonoOn_mul_exp_one_sub.monotoneOn (ht'.trans hsInv.le) hsInv.le ht').trans
-        (le_max_left ..)
-    · have ht' : r ≤ t := by
-        dsimp only [t]
-        rw [le_div_iff₀ hk₀]
-        calc
-          r * (k : ℝ) ≤ r * (a * s * U * r) := by gcongr
-          _ = a * (L * U) := by
-            have hrs : r ^ 2 = s := sq_sqrt (by positivity)
-            have hsL : s ^ 2 = L := sq_sqrt (by linarith)
-            linear_combination hrs * (a * s * U) + hsL * (a * U)
-          _ ≤ a * u := mul_le_mul_of_nonneg_left (le_of_not_ge hh) ha₀.le
-      exact (strictAntiOn_mul_exp_one_sub.antitoneOn hr.le (hr.le.trans ht') ht').trans
-        (le_max_right ..)
+    · left
+      dsimp only [t]
+      rw [div_le_iff₀ hk₀, ← div_eq_inv_mul, le_div_iff₀ (by positivity : 0 < s)]
+      have hlow : u ≤ U := le_of_not_ge hl
+      calc
+        a * u * s ≤ a * U * s := by gcongr
+        _ = a * s * U := by ring
+        _ ≤ k := hbase
+    · right
+      dsimp only [t]
+      rw [le_div_iff₀ hk₀]
+      calc
+        r * (k : ℝ) ≤ r * (a * s * U * r) := by gcongr
+        _ = a * (L * U) := by
+          have hrs : r ^ 2 = s := sq_sqrt (by positivity)
+          have hsL : s ^ 2 = L := sq_sqrt (by linarith)
+          linear_combination hrs * (a * s * U) + hsL * (a * U)
+        _ ≤ a * u := mul_le_mul_of_nonneg_left (le_of_not_ge hh) ha₀.le
   exact (pow_mul_exp_neg_mul_div_factorial_le_profile ha₀ hu k).trans
     (mul_le_mul_of_nonneg_left
       (pow_le_pow_left₀ (mul_nonneg ht (exp_pos _).le) htail k) (by positivity))

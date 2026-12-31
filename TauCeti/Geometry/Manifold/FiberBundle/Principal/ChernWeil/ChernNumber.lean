@@ -16,7 +16,7 @@ import TauCeti.Geometry.Manifold.SmoothSingular.DeRham.CupProduct
 
 Let `P → M` be a smooth principal `G`-bundle over a compact manifold with a connection form `A`, and
 let `χ, ψ : G → U(1)` be continuous characters. The central curvature forms `c_χ(A)` and `c_ψ(A)`
-are closed two-forms on `M`. Rank-one Chern–Weil says that `c_χ(A) / 2π` has the periods of the
+are closed two-forms on `M`. Rank-one Chern–Weil says that `-c_χ(A) / 2π` has the periods of the
 first Chern class of the line `P ×_χ ℂ` (`TauCeti.PrincipalBundle.IsConnectionForm.`
 `closedFormHomologyPeriod_curvaturePairing_groupLieAlgebraWeight`). This file proves the
 corresponding statement for products:
@@ -25,7 +25,7 @@ for every class `z ∈ H₄(M; ℤ)`,
 `⟨[c_χ(A) ∧ c_ψ(A)], z⟩ = 4π² ⟨c₁(P ×_χ ℂ) ⌣ c₁(P ×_ψ ℂ), z⟩`
 
 (`TauCeti.PrincipalBundle.IsConnectionForm.`
-`closedFormHomologyPeriod_wedge_curvaturePairing_groupLieAlgebraWeight`). For a closed connected
+`closedFormHomologyPeriod_wedge_curvaturePairing_groupLieAlgebraWeight`). For a closed
 oriented four-manifold `X` this is the Chern number formula
 
 `∫_X c_χ(A) ∧ c_ψ(A) = 4π² ⟨c₁(P ×_χ ℂ) ⌣ c₁(P ×_ψ ℂ), [X]⟩`
@@ -93,28 +93,28 @@ theorem closedFormHomologyPeriod_wedge_curvaturePairing_groupLieAlgebraWeight
       4 * π ^ 2 * ((TopCat.of M).singularCupPairing ℤ (p := 2) (q := 2) (n := 4) rfl z
         ((TopCat.of M).uliftIntegralCohomologyEquiv 2 (characterFirstChernClass P χ))
         ((TopCat.of M).uliftIntegralCohomologyEquiv 2 (characterFirstChernClass P ψ)) : ℤ) := by
-  -- The forms `c_χ(A) / 2π` represent the first Chern classes.
+  -- The forms `-c_χ(A) / 2π` represent the first Chern classes.
   let c (χ : G →ₜ* Circle) : closedForms I M 2 := ⟨hA.curvaturePairing hβ
     (χ.groupLieAlgebraWeight_adjointContinuousLinearMap (IG := IG)),
     hA.isClosed_curvaturePairing.mem_closedForms⟩
-  have hc := closedFormHomologyPeriod_inv_two_pi_smul_curvaturePairing_groupLieAlgebraWeight
+  have hc := closedFormHomologyPeriod_neg_inv_two_pi_smul_curvaturePairing_groupLieAlgebraWeight
     (P := P) hβ hA
   rw [← closedFormHomologyPeriod_wedge_eq_singularCupPairing _ _ _ _ (hc χ) (hc ψ) z]
   have hw : (⟨SmoothForm.wedge (c χ).val (c ψ).val,
       SmoothForm.wedge_mem_closedForms (c χ).property (c ψ).property⟩ : closedForms I M 4) =
-      (4 * π ^ 2) • ⟨SmoothForm.wedge ((2 * π)⁻¹ • c χ).val ((2 * π)⁻¹ • c ψ).val,
-        SmoothForm.wedge_mem_closedForms ((2 * π)⁻¹ • c χ).property
-          ((2 * π)⁻¹ • c ψ).property⟩ := Subtype.ext <| by
+      (4 * π ^ 2) • ⟨SmoothForm.wedge (-(2 * π)⁻¹ • c χ).val (-(2 * π)⁻¹ • c ψ).val,
+        SmoothForm.wedge_mem_closedForms (-(2 * π)⁻¹ • c χ).property
+          (-(2 * π)⁻¹ • c ψ).property⟩ := Subtype.ext <| by
     simp only [Submodule.coe_smul, map_smul, LinearMap.smul_apply, smul_smul]
-    rw [show 4 * π ^ 2 * ((2 * π)⁻¹ * (2 * π)⁻¹) = 1 by field_simp; ring, one_smul]
+    rw [show 4 * π ^ 2 * (-(2 * π)⁻¹ * -(2 * π)⁻¹) = 1 by field_simp; ring, one_smul]
   refine (congrArg (fun φ ↦ closedFormHomologyPeriod φ z) hw).trans ?_
   rw [closedFormHomologyPeriod_smul, AddMonoidHom.smul_apply, smul_eq_mul]
 
 /-- **Chern numbers of a closed oriented four-manifold are curvature integrals.** For a connection
-form `A` on a principal bundle over a closed connected four-manifold `M` oriented by `o`, and
+form `A` on a principal bundle over a closed four-manifold `M` oriented by `o`, and
 continuous characters `χ, ψ : G → U(1)`,
 `∫_M c_χ(A) ∧ c_ψ(A) = 4π² ⟨c₁(P ×_χ ℂ) ⌣ c₁(P ×_ψ ℂ), [M]⟩`. -/
-theorem integralTopForm_wedge_curvaturePairing_groupLieAlgebraWeight [ConnectedSpace M]
+theorem integralTopForm_wedge_curvaturePairing_groupLieAlgebraWeight
     [ChartedSpace E M] (hE : finrank ℝ E = 3 + 1) (o : Manifold.Orientation I M (Fin 4))
     (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
     (χ ψ : G →ₜ* Circle) :

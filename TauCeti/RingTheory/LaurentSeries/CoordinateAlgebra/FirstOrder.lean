@@ -36,11 +36,16 @@ of `f` with respect to `q_(i,-1-n)`, so the gradient is the variational derivati
 
 ## Main results
 
+* `TauCeti.LaurentCoordinateAlgebra.eval_add_C_mul`: evaluation at `q + e u` for a scalar `e` of
+  square zero.
 * `TauCeti.LaurentCoordinateAlgebra.snd_evalFirstOrder_eq`: the linear term is the only point
   derivation at `q` which factors through a stage and has the values `coeff_j(u_i)` on the
   coordinates `q_(i,j)`.
 * `TauCeti.LaurentCoordinateAlgebra.evalFirstOrder_eq_of_derivation`: continuous derivations
   of the coordinate algebra are vector fields on tuples of Laurent series.
+* `TauCeti.LaurentCoordinateAlgebra.evalFirstOrder_apply_eq_evalFirstOrder`: the first variations of
+  the image of a function under a continuous homomorphism are determined by those of the images of
+  the coordinates.
 * `TauCeti.LaurentCoordinateAlgebra.snd_evalFirstOrder_eq_sum_residueProductPairing`: the linear
   term is the residue pairing with the gradient.
 * `TauCeti.LaurentCoordinateAlgebra.gradient_mul`: the Leibniz rule for the gradient.
@@ -108,6 +113,22 @@ theorem fst_evalFirstOrder (f : LaurentCoordinateAlgebra ι k) :
   ext i j
   simp
 
+/-- **Evaluation at `q + e u` for a square-zero scalar `e`** is `f(q) + e (d_q f)(u)`. For the dual
+numbers and `e = ε` this is `evalFirstOrder`, with the constant tuples `q` and `u`. -/
+theorem eval_add_C_mul {e : R} (he : e * e = 0)
+    (hqu : ∃ N, IsPoleBound (fun i ↦ q i + HahnSeries.C e * u i) N)
+    (f : LaurentCoordinateAlgebra ι k) :
+    eval (fun i ↦ q i + HahnSeries.C e * u i) hqu f =
+      eval q hq f + e * (evalFirstOrder q u hq hu f).snd := by
+  -- specialize the evaluation at `q + ε u` along `ε ↦ e`
+  let φ : DualNumber R →ₐ[k] R := DualNumber.lift ⟨(AlgHom.id k R, e), he, fun _ ↦ .all _ _⟩
+  have hφ (x : DualNumber R) : φ x = x.fst + e * x.snd := by
+    simp [φ, DualNumber.lift_apply_apply, mul_comm]
+  rw [← fst_evalFirstOrder hq hu, ← hφ, evalFirstOrder, ← AlgHom.comp_apply, ← eval_map]
+  congr 2
+  ext i j
+  simp [hφ]
+
 /-- The linear term of a product: `f ↦ (d_q f)(u)` is a derivation at the point `q`. -/
 theorem snd_evalFirstOrder_mul (f g : LaurentCoordinateAlgebra ι k) :
     (evalFirstOrder q u hq hu (f * g)).snd =
@@ -162,6 +183,17 @@ theorem evalFirstOrder_eq_of_derivation
 theorem continuous_evalFirstOrder [TopologicalSpace (DualNumber R)] :
     Continuous (evalFirstOrder (k := k) q u hq hu) :=
   continuous_eval _
+
+/-- Let `φ` be a continuous homomorphism of coordinate algebras such that the values at `q + ε u` of
+the images of the coordinates are the coefficients of `q' + ε u'`. Then the value of `φ f` at
+`q + ε u` is the value of `f` at `q' + ε u'`. -/
+theorem evalFirstOrder_apply_eq_evalFirstOrder {ι' : Type*} {q' u' : ι' → R⸨X⸩}
+    (hq' : ∃ N, IsPoleBound q' N) (hu' : ∃ N, IsPoleBound u' N)
+    {φ : LaurentCoordinateAlgebra ι' k →ₐ[k] LaurentCoordinateAlgebra ι k} (hφ : Continuous φ)
+    (h : ∀ i j, evalFirstOrder q u hq hu (φ (coord i j)) =
+      inl ((q' i).coeff j) + inr ((u' i).coeff j)) (f : LaurentCoordinateAlgebra ι' k) :
+    evalFirstOrder q u hq hu (φ f) = evalFirstOrder q' u' hq' hu' f :=
+  eval_apply_eq_eval _ _ hφ (fun i j ↦ (h i j).trans (by simp)) f
 
 end EvalFirstOrder
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.Ring.FilteredColimits
+public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.Topology.Sheaves.Stalks
 
 /-!
@@ -19,7 +20,9 @@ If the objects carry a multiplication preserved by the morphisms, then likewise 
 `s_x = a * t_x` of the germ of a section `s`, with `t` a section and `a` an element of the stalk,
 lifts to a factorization `s = r * t` on one neighbourhood of `x`
 (`TopCat.Presheaf.exists_germ_eq_and_mul_map_eq`). For commutative rings, germs commute with finite
-combinations of sections (`TopCat.Presheaf.germ_sum_mul_map`).
+combinations of sections (`TopCat.Presheaf.germ_sum_mul_map`), and an identity between products of
+matrices of sections which holds on germs at `x` holds on germs near `x`
+(`TopCat.Presheaf.exists_forall_linearCombination_germ_eq`).
 -/
 
 public section
@@ -105,5 +108,37 @@ theorem germ_sum_mul_map (S : X.Presheaf CommRingCat.{u}) [Fintype ι] {U V : Op
     S.germ V x hx (∑ i, c i * S.map f.op (s i)) =
       ∑ i, S.germ V x hx (c i) * S.germ U x (f.le hx) (s i) := by
   simp only [map_sum, map_mul, germ_res_apply]
+
+omit [Finite ι] in
+/-- The germs of the coordinates of a standard basis vector of `ι → S(U)`, for a presheaf `S` of
+commutative rings, are the coordinates of the standard basis vector over the stalk. -/
+theorem germ_pi_single (S : X.Presheaf CommRingCat.{u}) [DecidableEq ι] {U : Opens X} (hx : x ∈ U)
+    (i k : ι) : S.germ U x hx ((Pi.single i 1 : ι → S.obj (op U)) k) =
+      (Pi.single i 1 : ι → S.stalk x) k := by
+  obtain rfl | h := eq_or_ne k i <;> simp [*]
+
+omit [Finite ι] in
+/-- An identity `p * q = e` of matrices, whose entries are sections of a presheaf of commutative
+rings, holds on germs near `x` if it holds on germs at `x`. The rows of `p * q` are written as the
+linear combinations of the rows of `q` with coefficients the rows of `p`. -/
+theorem exists_forall_linearCombination_germ_eq (S : X.Presheaf CommRingCat.{u}) [Fintype ι]
+    {J K : Type*} [Finite J] [Finite K] {U V : Opens X} (hxU : x ∈ U) (hxV : x ∈ V)
+    (p : J → ι → S.obj (op U)) (q : ι → K → S.obj (op V)) (e : J → K → S.obj (op V))
+    (h : ∀ j, Fintype.linearCombination (S.stalk x) (fun i k ↦ S.germ V x hxV (q i k))
+      (fun i ↦ S.germ U x hxU (p j i)) = fun k ↦ S.germ V x hxV (e j k)) :
+    ∃ (W : Opens X) (hWU : W ≤ U) (hWV : W ≤ V), x ∈ W ∧ ∀ y (hy : y ∈ W) j,
+      Fintype.linearCombination (S.stalk y) (fun i k ↦ S.germ V y (hWV hy) (q i k))
+        (fun i ↦ S.germ U y (hWU hy) (p j i)) = fun k ↦ S.germ V y (hWV hy) (e j k) := by
+  let r (j : J) (k : K) : S.obj (op (U ⊓ V)) :=
+    ∑ i, S.map (homOfLE inf_le_left).op (p j i) * S.map (homOfLE inf_le_right).op (q i k)
+  have key (y : X) (hy : y ∈ U ⊓ V) (j : J) (k : K) : S.germ (U ⊓ V) y hy (r j k) =
+      Fintype.linearCombination (S.stalk y) (fun i k ↦ S.germ V y hy.2 (q i k))
+        (fun i ↦ S.germ U y hy.1 (p j i)) k := by
+    simp [r, Fintype.linearCombination_apply]
+  obtain ⟨W, hWU, hWV, hxW, hW⟩ := S.exists_forall_germ_eq_family (U := U ⊓ V) ⟨hxU, hxV⟩ hxV
+    (fun l : J × K ↦ r l.1 l.2) (fun l ↦ e l.1 l.2) fun l ↦
+      (key x _ l.1 l.2).trans (congrFun (h l.1) l.2)
+  exact ⟨W, hWU.trans inf_le_left, hWV, hxW, fun y hy j ↦ funext fun k ↦
+    (key y (hWU hy) j k).symm.trans (hW y hy (j, k))⟩
 
 end TopCat.Presheaf

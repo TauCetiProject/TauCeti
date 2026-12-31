@@ -17,8 +17,10 @@ Top-degree continuous alternating maps over a commutative ring, with values in a
 determined by their value on a basis (`ContinuousAlternatingMap.apply_eq_det_smul`), which vanishes
 only for the zero map (`ContinuousAlternatingMap.map_basis_eq_zero_iff`). Any scalar-valued
 top-degree form `ω` and module-valued top-degree map `ω'` satisfy `ω u • ω' v = ω v • ω' u`
-(`ContinuousAlternatingMap.apply_smul_apply_comm`), and proportionality on a basis extends to every
-tuple even across an equivalence of finite index types
+(`ContinuousAlternatingMap.apply_smul_apply_comm`). On a finite free module of rank the degree, a
+top-degree map `φ` satisfies `φ v = ω v • φ b` for any scalar form `ω` with `ω b = 1`
+(`ContinuousAlternatingMap.apply_eq_smul_of_apply_eq_one`). Proportionality on a basis extends to
+every tuple even across an equivalence of finite index types
 (`ContinuousAlternatingMap.apply_comp_equiv_eq_smul_of_apply_basis`, with a `Fin.cast`
 specialization `ContinuousAlternatingMap.apply_comp_fin_cast_eq_smul_of_apply_basis`). Pullback by
 a continuous linear endomorphism scales the map by its determinant
@@ -144,6 +146,22 @@ theorem map_basis_eq_zero_iff [Finite ι] (ω : E [⋀^ι]→L[R] F) (b : Module
 theorem map_basis_ne_zero_iff [Finite ι] (ω : E [⋀^ι]→L[R] F) (b : Module.Basis ι R E) :
     ω b ≠ 0 ↔ ω ≠ 0 :=
   not_congr (ω.map_basis_eq_zero_iff b)
+
+/-- **A top-degree form is determined by its value where a scalar form takes the value `1`**: on a
+finite free module of rank the number of variables, `φ v = ω v • φ b` whenever `ω b = 1`, for `φ`
+with values in any module. -/
+theorem apply_eq_smul_of_apply_eq_one [TopologicalSpace R] [Fintype ι]
+    [StrongRankCondition R] [Module.Free R E] [Module.Finite R E]
+    (h : Module.finrank R E = Fintype.card ι) (φ : E [⋀^ι]→L[R] F) (ω : E [⋀^ι]→L[R] R)
+    {b : ι → E} (hb : ω b = 1) (v : ι → E) : φ v = ω v • φ b := by
+  classical
+  let e := (Module.finBasisOfFinrankEq R E h).reindex (Fintype.equivFin ι).symm
+  have hφ (w : ι → E) : φ w = e.det w • φ e := by
+    simpa using congr($(AlternatingMap.eq_basis_det_smulRight e φ.toAlternatingMap) w)
+  rw [ω.apply_eq_det_mul e] at hb
+  rw [hφ v, hφ b, ω.apply_eq_det_mul e v, smul_smul]
+  congr 1
+  linear_combination (-e.det v) * hb
 
 /-- A top-degree form on `ι → R` with values in any module, which is the determinant form times
 a fixed vector `c`, vanishes exactly when `c` does. -/

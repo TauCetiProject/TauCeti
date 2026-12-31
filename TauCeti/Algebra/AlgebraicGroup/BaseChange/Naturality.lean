@@ -110,6 +110,16 @@ lemma _root_.BialgHom.baseChangePointsMulEquiv_mapDomain (φ : A →ₐc[k] B)
   ext a
   simp [BialgHom.mapDomain_apply]
 
+variable (K R) in
+/-- `BialgHom.baseChangePointsMulEquiv_mapDomain` as an equality of monoid homomorphisms. -/
+lemma _root_.BialgHom.baseChangePointsMulEquiv_comp_mapDomain (φ : A →ₐc[k] B) :
+    (baseChangePointsMulEquiv (k := k) (K := K) (A := A) (R := R)).toMonoidHom.comp
+        (BialgHom.mapDomain (A := R) φ) =
+      (BialgHom.mapDomain (A := R)
+        (_root_.Bialgebra.TensorProduct.map (_root_.BialgHom.id K K) φ)).comp
+        (baseChangePointsMulEquiv (k := k) (K := K) (A := B) (R := R)).toMonoidHom :=
+  MonoidHom.ext (BialgHom.baseChangePointsMulEquiv_mapDomain φ)
+
 /-- Pointwise form of `BialgHom.baseChangePointsMulEquiv_mapDomain` on pure tensors. -/
 lemma _root_.BialgHom.baseChangePointsMulEquiv_mapDomain_apply_tmul (φ : A →ₐc[k] B)
     (f : WithConv (B →ₐ[k] R)) (s : K) (a : A) :

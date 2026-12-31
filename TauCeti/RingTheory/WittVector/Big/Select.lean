@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.WittVector.Big.Basic
+import TauCeti.RingTheory.WittVector.Big.Verschiebung
 
 /-!
 # Selecting coordinates of big Witt vectors
@@ -25,10 +26,14 @@ facts split a big Witt vector according to divisibility properties of its indice
 * `TauCeti.BigWittVector.select_add_select_not`: `x` is the sum of its two complementary selections.
 * `TauCeti.BigWittVector.coeff_add_of_disjoint`: big Witt vectors with disjoint supports add
   coordinatewise.
+* `TauCeti.BigWittVector.coeff_add_of_forall_dvd`: the coordinates at `n` add if the supports are
+  disjoint on the proper divisors of `n`.
+* `TauCeti.BigWittVector.coeff_natCast_mul_of_forall_dvd`: the coordinate of `n * x` at `k` is
+  `n * x_k` if the coordinates of `x` at the proper divisors of `k` vanish.
 
 ## References
 
-The definition and the two results are the analogues for big Witt vectors of
+The definition and the first two results are the analogues for big Witt vectors of
 `WittVector.select`, `WittVector.select_add_select_not` and `WittVector.coeff_add_of_disjoint` in
 Mathlib's `Mathlib/RingTheory/WittVector/InitTail.lean`, by J. Commelin and R. Y. Lewis.
 -/
@@ -112,5 +117,67 @@ theorem coeff_add_of_disjoint (x y : BigWittVector S R)
     · simp [hm]
     · simp [hz, hm, (h m).resolve_right hm]
   rw [← hz, ← select_add_select_not (y.coeff · = 0) z, hx, hy]
+
+/-- The `n`-th coordinate of a sum is the sum of the `n`-th coordinates if, for every proper divisor
+`d` of `n`, one of the two `d`-th coordinates vanishes. -/
+theorem coeff_add_of_forall_dvd {x y : BigWittVector S R} {n : ℕ}
+    (h : ∀ d, d ∣ n → d ≠ n → x.coeff d = 0 ∨ y.coeff d = 0) :
+    (x + y).coeff n = x.coeff n + y.coeff n := by
+  classical
+  by_cases hn : n ∈ S
+  swap
+  · simp [coeff_eq_zero_of_notMem _ n hn]
+  -- Restrict to the divisors of `n` and split off the `n`-th coordinates, the values of `V_n`.
+  have hle := (TruncationSet.divisors_le_iff (S.ne_zero_of_mem hn)).2 hn
+  have hn' := TruncationSet.mem_divisors_self (S.ne_zero_of_mem hn)
+  have h₁ : 1 ∈ TruncationSet.divisors n / n := TruncationSet.one_mem_div_iff.2 hn'
+  have hV (z : BigWittVector S R) : select (· = n) (restrict hle z) =
+      verschiebung n (mk' fun _ ↦ z.coeff n) := by
+    ext m
+    by_cases hm : m = n
+    · subst hm
+      simp [coeff_verschiebung, hn', h₁, Nat.div_self (S.pos_of_mem hn)]
+    · by_cases hmn : m ∈ TruncationSet.divisors n
+      · have : ¬ n ∣ m := fun hd ↦ hm (Nat.dvd_antisymm (TruncationSet.mem_divisors.1 hmn).1 hd)
+        simp [hm, this]
+      · simp [coeff_eq_zero_of_notMem _ m hmn]
+  have hadd : restrict hle (x + y) =
+      verschiebung n (mk' (fun _ ↦ x.coeff n) + mk' fun _ ↦ y.coeff n) +
+        (select (¬ · = n) (restrict hle x) + select (¬ · = n) (restrict hle y)) := by
+    rw [map_add, map_add, ← hV, ← hV, add_add_add_comm, select_add_select_not,
+      select_add_select_not]
+  have hlow (m : ℕ) : (select (¬ · = n) (restrict hle x)).coeff m = 0 ∨
+      (select (¬ · = n) (restrict hle y)).coeff m = 0 := by
+    by_cases hmn : m ∈ TruncationSet.divisors n
+    · by_cases hm : m = n
+      · simp [hm]
+      · simpa [hm, hmn] using h m (TruncationSet.mem_divisors.1 hmn).1 hm
+    · exact Or.inl (coeff_eq_zero_of_notMem _ m hmn)
+  rw [← coeff_restrict_of_mem hle _ hn', hadd, coeff_add_of_disjoint _ _ fun m ↦ ?_,
+    coeff_add_of_disjoint _ _ hlow]
+  · have hone := congrFun (map_add ghostMap (mk' (S := TruncationSet.divisors n / n) fun _ ↦
+      x.coeff n) (mk' fun _ ↦ y.coeff n)) ⟨1, h₁⟩
+    rw [coeff_verschiebung, ite_eq_left dvd_rfl, Nat.div_self (S.pos_of_mem hn)]
+    simpa [ghostMap_apply, h₁] using hone
+  · rw [coeff_add_of_disjoint _ _ hlow]
+    by_cases hm : m = n
+    · simp [hm]
+    · by_cases hd : n ∣ m
+      · have hmn : m ∉ TruncationSet.divisors n := fun hmn ↦
+          hm (Nat.dvd_antisymm (TruncationSet.mem_divisors.1 hmn).1 hd)
+        exact Or.inl (coeff_eq_zero_of_notMem _ m hmn)
+      · exact Or.inl (coeff_verschiebung_of_not_dvd n _ hd)
+
+/-- If the coordinates of `x` at the proper divisors of `k` vanish, multiplication by a natural
+number `n` multiplies the coordinate at `k` by `n`. -/
+theorem coeff_natCast_mul_of_forall_dvd {k : ℕ} (n : ℕ) {x : BigWittVector S R}
+    (h : ∀ d, d ∣ k → d ≠ k → x.coeff d = 0) : ((n : BigWittVector S R) * x).coeff k =
+      n * x.coeff k := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Nat.cast_succ, add_mul, one_mul,
+      coeff_add_of_forall_dvd fun d hd hne ↦ Or.inr (h d hd hne), ih, Nat.cast_succ, add_mul,
+      one_mul]
 
 end TauCeti.BigWittVector

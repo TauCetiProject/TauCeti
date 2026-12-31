@@ -42,6 +42,9 @@ carries the hypothesis.
   contains an open subgroup containing it.
 * `Subgroup.exists_openNormalSubgroup_comap_le`: open subgroups of a subgroup are refined by
   pullbacks of ambient open normal subgroups.
+* `Subgroup.exists_openNormalSubgroup_surjective_map_mk'`: a quotient of a subgroup `H` by an open
+  normal subgroup is a quotient of the image of `H` in `G ⧸ N`, for some open normal subgroup `N`
+  of `G`.
 * `Subgroup.exists_pow_eq_pow_mul_of_inv_mul_mem`: elements agreeing modulo a subgroup `K` have
   equal nonzero powers modulo any open subgroup of `K`, for `K` normal.
 * `QuotientGroup.instTotallyDisconnectedSpace`: the coset space of a closed subgroup of a
@@ -85,9 +88,9 @@ theorem _root_.Subgroup.map_topologicalClosure_quotient_eq (H : Subgroup G)
         (QuotientGroup.continuous_mk (N := N.toSubgroup))
   · exact Subgroup.map_mono H.le_topologicalClosure
 
-/-- A closed subgroup of a profinite group is the infimum of the subgroups `N ⊔ U`, over the
-open normal subgroups `U` of `G`: the open normal subgroups are cofinal among the open
-subgroups containing `N`. This is the saturation statement behind the clopen-image argument
+/-- A closed subgroup `N` of a profinite group `G` is the infimum of the subgroups `N ⊔ U`, over the
+open normal subgroups `U` of `G`: these are open subgroups, and every open subgroup containing `N`
+contains one of them. This is the saturation statement behind the clopen-image argument
 for quotients, and the form of `ProfiniteGrp.closedSubgroup_eq_sInf_open` that the pro-`p`
 development uses. -/
 theorem _root_.Subgroup.eq_iInf_sup_openNormalSubgroup (N : Subgroup G)
@@ -169,6 +172,19 @@ theorem _root_.Subgroup.exists_openNormalSubgroup_comap_le (H : Subgroup G)
   refine ⟨N, fun x hx ↦ ?_⟩
   rw [OpenSubgroup.mem_toSubgroup, ← SetLike.mem_coe, ← hpre, Set.mem_preimage]
   exact hN (Subgroup.mem_comap.1 hx)
+
+/-- The quotient of a subgroup `H` of a profinite group by an open normal subgroup of `H` is a
+quotient of the image of `H` in the quotient of the ambient group by some open normal subgroup. -/
+theorem _root_.Subgroup.exists_openNormalSubgroup_surjective_map_mk' (H : Subgroup G)
+    (V : OpenNormalSubgroup H) :
+    ∃ (N : OpenNormalSubgroup G)
+      (φ : H.map (QuotientGroup.mk' N.toSubgroup) →* H ⧸ V.toSubgroup),
+      Function.Surjective φ := by
+  obtain ⟨N, hN⟩ := H.exists_openNormalSubgroup_comap_le V.toOpenSubgroup
+  rw [Subgroup.comap_subtype] at hN
+  let e := Subgroup.quotientSubgroupOfMulEquivMap N.toSubgroup H
+  exact ⟨N, (QuotientGroup.mapOfLE hN).comp e.symm.toMonoidHom,
+    (QuotientGroup.mapOfLE_surjective hN).comp e.symm.surjective⟩
 
 /-- If `x` and `y` agree modulo a normal subgroup `K` of a profinite group, then for every open
 subgroup `U` of `K` some nonzero power of `y` is the same power of `x` times an element of `U`. -/
