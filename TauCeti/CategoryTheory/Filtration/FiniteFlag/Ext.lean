@@ -89,7 +89,7 @@ lemma hasFiniteFlag.restrict_of_hom_eq_zero {C : Type*} [Category* C] [Abelian C
   refine (E.hasFiniteFlag_monotone hle M hM).of_leftOrthogonal ?_ ?_
   · intro Y f hY
     obtain ⟨j, hj, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff V).mp hY
-    exact (comp_eq_zero_iff_of_mono e.hom).mp (hh j hj _)
+    exact (Limits.comp_eq_zero_iff_of_mono e.hom).mp (hh j hj _)
   · intro S hS h₃ Y hY f
     obtain ⟨i, hi, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff V).mp h₃
     obtain ⟨j, hj, ⟨d⟩⟩ := (ObjectProperty.ofObjOn_iff V).mp hY
