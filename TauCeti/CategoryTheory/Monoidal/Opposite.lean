@@ -32,6 +32,9 @@ functor of a rigid monoidal category, be applied twice: its opposite monoidal op
   `CategoryTheory.Functor.opMopMonoidal`: its lax, oplax, and strong monoidal structures;
 * `CategoryTheory.Functor.isEquivalence_opMop`: the monoidal opposite of an equivalence is an
   equivalence;
+* `CategoryTheory.Functor.full_opMop`, `CategoryTheory.Functor.faithful_opMop`,
+  `CategoryTheory.Functor.essImage_opMop_iff`: the monoidal opposite of a full or faithful functor
+  is full or faithful, and its essential image is that of the functor, on underlying objects;
 * `CategoryTheory.Functor.opLaxMonoidal`, `CategoryTheory.Functor.opOplaxMonoidal`,
   `CategoryTheory.Functor.opMonoidal`: the lax, oplax, and strong monoidal structures on the
   opposite of an oplax, lax, and strong monoidal functor;
@@ -142,6 +145,27 @@ instance opMopMonoidal (F : C ⥤ D) [F.Monoidal] : F.opMop.Monoidal where
 /-- The monoidal opposite of an equivalence of categories is an equivalence of categories. -/
 instance isEquivalence_opMop (F : C ⥤ D) [F.IsEquivalence] : F.opMop.IsEquivalence :=
   inferInstanceAs ((unmopEquiv C).functor ⋙ F ⋙ (mopEquiv D).functor).IsEquivalence
+
+omit [MonoidalCategory C] [MonoidalCategory D] in
+/-- The monoidal opposite of a full functor is full. -/
+instance full_opMop (F : C ⥤ D) [F.Full] : F.opMop.Full :=
+  -- By definition, `F.opMop` is the composite of `F` with two equivalences.
+  inferInstanceAs ((unmopEquiv C).functor ⋙ F ⋙ (mopEquiv D).functor).Full
+
+omit [MonoidalCategory C] [MonoidalCategory D] in
+/-- The monoidal opposite of a faithful functor is faithful. -/
+instance faithful_opMop (F : C ⥤ D) [F.Faithful] : F.opMop.Faithful :=
+  -- By definition, `F.opMop` is the composite of `F` with two equivalences.
+  inferInstanceAs ((unmopEquiv C).functor ⋙ F ⋙ (mopEquiv D).functor).Faithful
+
+omit [MonoidalCategory C] [MonoidalCategory D] in
+/-- An object is in the essential image of the monoidal opposite of a functor `F` if and only if the
+underlying object is in the essential image of `F`. -/
+@[simp]
+theorem essImage_opMop_iff (F : C ⥤ D) (X : Dᴹᵒᵖ) :
+    F.opMop.essImage X ↔ F.essImage (unmop X) :=
+  ⟨fun ⟨Y, ⟨e⟩⟩ => ⟨unmop Y, ⟨(unmopFunctor D).mapIso e⟩⟩,
+    fun ⟨Y, ⟨e⟩⟩ => ⟨mop Y, ⟨(mopFunctor D).mapIso e⟩⟩⟩
 
 section
 
