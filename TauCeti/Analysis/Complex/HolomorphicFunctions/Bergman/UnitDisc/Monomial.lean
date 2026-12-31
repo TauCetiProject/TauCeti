@@ -11,6 +11,7 @@ import Mathlib.Analysis.Complex.TaylorSeries
 import TauCeti.Analysis.Analytic.Basic
 import TauCeti.Analysis.Analytic.IteratedFDeriv
 import TauCeti.Analysis.Complex.HolomorphicFunctions.Bergman.UnitDisc.Kernel
+import TauCeti.Analysis.Complex.Sqrt
 
 /-!
 # The monomial basis of the weighted Bergman spaces of the unit disc
@@ -109,14 +110,8 @@ private def normalizedMonomial (k j : ℕ) :
   WeightedBergmanSpace.of (fun z ↦ (√((k - 1 + j).choose j) : ℂ) * z ^ j) (by fun_prop)
     ((memLp_pow_bergmanMeasure k j 2).const_mul _)
 
-/-- The normalising factor `√C_j` squares to `C_j`. -/
-private theorem ofReal_sqrt_choose_sq (k j : ℕ) :
-    (√((k - 1 + j).choose j) : ℂ) ^ 2 = ((k - 1 + j).choose j : ℂ) := by
-  rw [← ofReal_pow, Real.sq_sqrt (Nat.cast_nonneg _), ofReal_natCast]
-
-private theorem ofReal_sqrt_choose_ne_zero (k j : ℕ) : (√((k - 1 + j).choose j) : ℂ) ≠ 0 := by
-  rw [← pow_ne_zero_iff two_ne_zero, ofReal_sqrt_choose_sq]
-  exact Nat.cast_ne_zero.2 (Nat.choose_pos (Nat.le_add_left _ _)).ne'
+private theorem ofReal_sqrt_choose_ne_zero (k j : ℕ) : (√((k - 1 + j).choose j) : ℂ) ≠ 0 :=
+  Complex.ofReal_sqrt_ne_zero (Nat.cast_pos.2 (Nat.choose_pos (Nat.le_add_left _ _)))
 
 private theorem inner_normalizedMonomial {k : ℕ} (hk : 2 ≤ k) (j : ℕ)
     (u : weightedBergmanSpace ℂ (unitBallOpens ℂ) (bergmanMeasure k)) :
@@ -137,7 +132,7 @@ private theorem inner_normalizedMonomial {k : ℕ} (hk : 2 ≤ k) (j : ℕ)
     _ = _ := by
       rw [integral_const_mul, integral_conj_pow_mul_bergmanMeasure hk (by
         simpa using WeightedBergmanSpace.differentiableOn_representative u) hint, ← mul_assoc,
-        ← ofReal_sqrt_choose_sq, pow_two, mul_inv,
+        ← Complex.mul_self_ofReal_sqrt_natCast, mul_inv,
         mul_inv_cancel_left₀ (ofReal_sqrt_choose_ne_zero k j)]
 
 private theorem orthonormal_normalizedMonomial {k : ℕ} (hk : 2 ≤ k) :
