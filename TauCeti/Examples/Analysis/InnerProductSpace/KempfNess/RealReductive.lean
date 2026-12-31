@@ -10,11 +10,14 @@ public import Mathlib.LinearAlgebra.Determinant
 public import TauCeti.Analysis.InnerProductSpace.KempfNess.ClosedOrbit
 public import TauCeti.Analysis.InnerProductSpace.SpecialOrthogonal
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
+import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.Analysis.InnerProductSpace.Adjoint.Unitary
+import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.Normed.Operator.Exponential
 import TauCeti.Examples.Geometry.Lie.Subgroup.SelfAdjoint.Basic
 import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Classical
+import TauCeti.Topology.Algebra.Group.Units.Real
 
 /-!
 # Examples of real reductive linear groups
@@ -168,18 +171,14 @@ theorem isRealReductiveLinearGroup_positiveDilations :
     positiveDilations.IsRealReductiveLinearGroup := by
   constructor
   · refine positiveDilations.isClosed_of_isOpen ?_
-    have h : (positiveDilations : Set (ℝ →L[ℝ] ℝ)ˣ) =
-        {g : (ℝ →L[ℝ] ℝ)ˣ | 0 < (g : ℝ →L[ℝ] ℝ) 1} := Set.ext fun _ ↦ mem_positiveDilations
-    rw [h]
-    exact isOpen_lt continuous_const
-      ((ContinuousLinearMap.apply ℝ ℝ (1 : ℝ)).continuous.comp Units.continuous_val)
+    rw [positiveDilations, Subgroup.coe_comap]
+    exact Units.isOpen_posSubgroup_real.preimage
+      (Units.continuous_map ContinuousLinearMap.continuous_det)
   · refine Subgroup.hasPolarDecomposition_iff.2 fun g hg ↦ ⟨1, one_mem _, fun v ↦ by simp,
       Real.log ((g : ℝ →L[ℝ] ℝ) 1) • 1, symmetricPart_positiveDilations ▸ mem_univ _,
       ContinuousLinearMap.ext_ring ?_⟩
-    have h : (Real.log ((g : ℝ →L[ℝ] ℝ) 1) • (1 : ℝ →L[ℝ] ℝ)) (1 : ℝ) =
-        Real.log ((g : ℝ →L[ℝ] ℝ) 1) • (1 : ℝ) := by simp
-    rw [Units.val_one, one_mul, ContinuousLinearMap.exp_apply_of_apply_eq_smul _ h,
-      ← Real.exp_eq_exp_ℝ, Real.exp_log (mem_positiveDilations.1 hg), smul_eq_mul, mul_one]
+    rw [Units.val_one, one_mul, exp_real_smul_one, Real.exp_log (mem_positiveDilations.1 hg),
+      smul_apply, one_apply_eq_self, smul_eq_mul, mul_one]
 
 /-- The only minimal vector for the group of positive dilations of the line is `0`. -/
 theorem minimalVectors_positiveDilations : positiveDilations.minimalVectors = {0} := by
@@ -198,8 +197,7 @@ theorem isClosed_orbit_positiveDilations_iff (v : ℝ) :
 theorem tendsto_exp_smul_neg_one_apply (v : ℝ) :
     Tendsto (fun t : ℝ ↦ exp (t • (-1 : ℝ →L[ℝ] ℝ)) v) atTop (𝓝 0) := by
   have h (t : ℝ) : Real.exp (-t) * v = exp (t • (-1 : ℝ →L[ℝ] ℝ)) v := by
-    have ht : (t • (-1 : ℝ →L[ℝ] ℝ)) v = (-t) • v := by simp
-    rw [ContinuousLinearMap.exp_apply_of_apply_eq_smul _ ht, ← Real.exp_eq_exp_ℝ, smul_eq_mul]
+    rw [smul_neg, ← neg_smul, exp_real_smul_one, smul_apply, one_apply_eq_self, smul_eq_mul]
   simpa only [zero_mul, h] using Real.tendsto_exp_neg_atTop_nhds_zero.mul_const v
 
 end TauCeti.Examples.KempfNess

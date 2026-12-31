@@ -36,9 +36,8 @@ groups, which carries the isometries to the unitary matrices.
 * `ContinuousLinearMap.toMatrixOrthonormal_mem_map_iff`: membership in the image of a subspace of
   operators.
 * `ContinuousLinearMap.unitsToMatrixOrthonormal_expUnit`: compatibility with the exponential.
-* `ContinuousLinearMap.toMatrixOrthonormal_mem_unitary_iff`,
-  `ContinuousLinearMap.unitsToMatrixOrthonormal_mem_unitarySubgroup_iff`: an operator, or an
-  invertible operator, is unitary exactly when its matrix is.
+* `ContinuousLinearMap.toMatrixOrthonormal_mem_unitary_iff`: an operator is unitary exactly when its
+  matrix is.
 -/
 
 public section
@@ -156,12 +155,5 @@ theorem unitsToMatrixOrthonormal_expUnit [NormedAlgebra ℚ (E →L[𝕜] E)]
   refine Units.ext ?_
   rw [val_unitsToMatrixOrthonormal_apply, TauCeti.expUnit_coe, TauCeti.expUnit_coe]
   exact NormedSpace.map_exp (toMatrixOrthonormal b) (continuous_toMatrixOrthonormal b) A
-
-/-- An invertible operator is unitary exactly when its matrix in an orthonormal basis is. -/
-theorem unitsToMatrixOrthonormal_mem_unitarySubgroup_iff {u : (E →L[𝕜] E)ˣ} :
-    unitsToMatrixOrthonormal b u ∈ unitarySubgroup (Matrix.GeneralLinearGroup ι 𝕜) ↔
-      u ∈ unitarySubgroup (E →L[𝕜] E)ˣ := by
-  simp only [mem_unitarySubgroup_iff, TauCeti.mem_unitary_units_iff,
-    val_unitsToMatrixOrthonormal_apply, toMatrixOrthonormal_mem_unitary_iff]
 
 end ContinuousLinearMap

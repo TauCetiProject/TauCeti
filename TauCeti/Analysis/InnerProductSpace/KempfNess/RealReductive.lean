@@ -162,8 +162,8 @@ theorem isRealReductiveLinearGroup_iff_isSelfAdjointLinearGroup :
     obtain ⟨u, rfl⟩ := e.surjective k
     obtain ⟨A, rfl⟩ := (ContinuousLinearMap.toMatrixOrthonormal b).surjective X
     refine ⟨u, mem_inf.2 ⟨(unitsToMatrixOrthonormal_mem_toMatrixOrthonormal_iff b).1
-      (mem_inf.1 hk).1, (ContinuousLinearMap.unitsToMatrixOrthonormal_mem_unitarySubgroup_iff b).1
-      (mem_inf.1 hk).2⟩, A, (mem_symmetricPart_iff_toMatrixOrthonormal b).2 ⟨hXs, hX⟩,
+      (mem_inf.1 hk).1, by simpa [e] using (mem_inf.1 hk).2⟩, A,
+      (mem_symmetricPart_iff_toMatrixOrthonormal b).2 ⟨hXs, hX⟩,
       e.injective ?_⟩
     rw [map_mul, ContinuousLinearMap.unitsToMatrixOrthonormal_expUnit]
     exact h.symm
@@ -231,7 +231,7 @@ theorem exists_conj_mem_of_isMaximalAbelianIn
   obtain ⟨k, rfl⟩ := e.surjective c
   obtain ⟨hkG, hkU⟩ := mem_inf.1 (ambientConnectedComponentOfOne_le _ hc)
   refine ⟨k, mem_inf.2 ⟨(unitsToMatrixOrthonormal_mem_toMatrixOrthonormal_iff b).1 hkG,
-    (ContinuousLinearMap.unitsToMatrixOrthonormal_mem_unitarySubgroup_iff b).1 hkU⟩, ?_⟩
+    by simpa [e] using hkU⟩, ?_⟩
   simpa only [e, ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct, ← map_inv, ← map_mul,
     ContinuousLinearMap.val_unitsToMatrixOrthonormal_apply,
     ContinuousLinearMap.toMatrixOrthonormal_mem_map_iff] using h
