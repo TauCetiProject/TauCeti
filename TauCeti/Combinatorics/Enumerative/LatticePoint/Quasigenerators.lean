@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Dimension.Constructions
-public import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
-public import Mathlib.LinearAlgebra.StdBasis
+import Mathlib.LinearAlgebra.Dimension.Constructions
+import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
+import Mathlib.LinearAlgebra.StdBasis
 public import TauCeti.Combinatorics.Enumerative.LatticePoint.Parallelepiped
 
 /-!
@@ -60,6 +60,7 @@ variable {α : κ → ι → ℕ} {β : κ' → ι → ℕ}
 `F ⊆ (ι → ℕ)` of vectors of natural numbers if the members of `α` are linearly independent over
 `ℚ` and `F` is the simplicial monoid of `α`. The definition itself does not require `κ` to be
 finite; the uniqueness results below assume finite index types. -/
+@[expose]
 structure IsQuasigenerators (F : Set (ι → ℕ)) (α : κ → ι → ℕ) : Prop where
   /-- The quasigenerators `α k`, viewed as vectors with rational coordinates, are linearly
   independent over `ℚ`. -/
