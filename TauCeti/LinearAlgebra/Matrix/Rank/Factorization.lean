@@ -242,7 +242,7 @@ theorem exists_vecMulVec_of_rank_le_one {A : Matrix m n 𝕜} (hA : A.rank ≤ 1
     rwa [Matrix.finrank_range_mulVecLin]
   obtain ⟨v, hv⟩ := finrank_le_one_iff.mp hfin
   refine ⟨v.val, (forall_mulVec_mem_span_singleton_iff (A := A) (y := v.val)).mp fun x ↦ ?_⟩
-  obtain ⟨c, hc⟩ := hv ⟨A *ᵥ x, x, rfl⟩
+  obtain ⟨c, hc⟩ := hv ⟨A *ᵥ x, x, Matrix.mulVecLin_apply A x⟩
   exact Submodule.mem_span_singleton.mpr ⟨c, congrArg Subtype.val hc⟩
 
 end Projection

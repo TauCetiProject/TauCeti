@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
+import TauCeti.LinearAlgebra.LinearMap.Ker
 
 /-!
 # Kernel inclusions of matrix actions
@@ -17,6 +18,8 @@ matrices, as used for the support condition of a relative entropy.
 
 ## Main results
 
+* `Matrix.ker_mulVecLin_smul`: over a commutative semiring without zero divisors, scaling a
+  matrix by a nonzero scalar preserves the kernel of its action `mulVecLin`.
 * `Matrix.ker_mulVecLin_diagonal_le_iff`: the kernel of `diagonal d` is contained in that of `A`
   exactly when every column `i` of `A` with `d i = 0` vanishes.
 * `Matrix.ker_mulVecLin_diagonal_kronecker_le_iff`: the inclusion for a diagonal Kronecker
@@ -100,5 +103,22 @@ theorem ker_mulVecLin_mul_mul_conjTranspose_le_iff [Star R] [Fintype κ] {V : Ma
       rw [LinearMap.mem_ker, mulVecLin_apply, ← hl, hw, mulVec_zero])
     rw [LinearMap.mem_ker, mulVecLin_apply] at h'
     rw [← mulVec_mulVec, ← mulVec_mulVec, h', mulVec_zero]
+
+end Matrix
+
+namespace Matrix
+
+/-- Over a commutative semiring without zero divisors, scaling a matrix by a nonzero scalar
+preserves the kernel of `mulVecLin`. -/
+theorem ker_mulVecLin_smul {R m n : Type*} [CommSemiring R] [NoZeroDivisors R] [Fintype n]
+    (M : Matrix m n R) {c : R} (hc : c ≠ 0) :
+    LinearMap.ker (c • M).mulVecLin = LinearMap.ker M.mulVecLin := by
+  let _ : NoZeroSMulDivisors R (m → R) :=
+    ⟨fun h ↦ or_iff_not_imp_left.mpr fun ha ↦
+      funext fun i ↦ (mul_eq_zero.mp (congrFun h i)).resolve_left ha⟩
+  -- `Matrix.mulVecLin` is an abbreviation for `Matrix.mulVecBilin R R`.
+  have hsmul : (c • M).mulVecLin = c • M.mulVecLin := by
+    simp only [mulVecLin, map_smul]
+  rw [hsmul, LinearMap.ker_smul_of_ne_zero _ hc]
 
 end Matrix

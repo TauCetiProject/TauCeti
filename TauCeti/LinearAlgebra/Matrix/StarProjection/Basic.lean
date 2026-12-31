@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.Data.Matrix.Composition
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.Rank.Idempotent
 
 /-!
@@ -229,11 +230,15 @@ theorem _root_.IsStarProjection.mul_mul_eq_smul_iff [CommSemiring R] [StarRing R
   · rintro h _ ⟨u, rfl⟩ _ ⟨v, rfl⟩
     simp only [mulVecLin_apply, hform, hgram, h, smul_mulVec, dotProduct_smul, smul_eq_mul]
   · intro h
-    classical
     ext i j
-    have hij := h (P *ᵥ Pi.single i 1) ⟨Pi.single i 1, rfl⟩
-      (P *ᵥ Pi.single j 1) ⟨Pi.single j 1, rfl⟩
-    rw [hform, hgram, mulVec_single_one, mulVec_single_one] at hij
-    simpa [dotProduct, Pi.single_apply, Matrix.smul_apply, smul_eq_mul] using hij
+    have hij := h (P.col i) (col_mem_range_mulVecLin P i) (P.col j) (col_mem_range_mulVecLin P j)
+    have hlhs : star (P.col i) ⬝ᵥ (E *ᵥ P.col j) = (P * E * P) i j := by
+      simpa only [hHP] using (Matrix.conjTranspose_mul_mul_apply P E P i j).symm
+    have hrhs : star (P.col i) ⬝ᵥ P.col j = P i j := by
+      rw [dotProduct]
+      simp_rw [Pi.star_apply, col_apply, ← conjTranspose_apply]
+      rw [← Matrix.mul_apply, hHP, hPP]
+    rw [hlhs, hrhs] at hij
+    simpa only [Matrix.smul_apply, smul_eq_mul] using hij
 
 end Matrix

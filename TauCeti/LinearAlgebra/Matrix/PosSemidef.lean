@@ -7,11 +7,13 @@ module
 
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
+public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import TauCeti.LinearAlgebra.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart
 import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import Mathlib.Tactic.Linarith
 import TauCeti.LinearAlgebra.BilinearForm.PosSemidef
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.NegSemidef
 import TauCeti.LinearAlgebra.Matrix.Symmetric
 
@@ -111,6 +113,10 @@ in this way is how the McKay graph with its affine node removed is shown to be o
 * `Matrix.PosSemidef.sum_sum_le_card_mul_trace`: `∑ i, ∑ j, A i j ≤ card n * trace A`.
 * `Matrix.PosSemidef.trace_pos`, `Matrix.PosSemidef.re_trace_pos`: a nonzero
   positive-semidefinite matrix over an `RCLike` field has positive trace.
+* `Matrix.PosSemidef.trace_mul_mul_conjTranspose_eq_zero_iff`: for positive-semidefinite `P`
+  over a proper star-ordered commutative ring, `(X * P * Xᴴ).trace = 0 ↔ X * P = 0`.
+* `Matrix.PosSemidef.kronecker_one`: tensoring a positive-semidefinite matrix with an identity
+  matrix preserves positive semidefiniteness.
 * `Matrix.PosSemidef.posDef_of_det_ne_zero`: over a linearly ordered commutative ring with
   trivial star, a positive semidefinite matrix with nonzero determinant is positive definite.
 * `Matrix.PosSemidef.posDef_add_smul_one`: adding `t • 1` with `t > 0` to a positive-semidefinite
@@ -566,6 +572,31 @@ end Matrix.PosSemidef
 
 namespace Matrix.PosSemidef
 
+/-- For a positive-semidefinite matrix `P` over a proper star-ordered commutative ring,
+`(X * P * Xᴴ).trace = 0` if and only if `X * P = 0`. -/
+theorem trace_mul_mul_conjTranspose_eq_zero_iff {R m n : Type*} [CommRing R] [PartialOrder R]
+    [StarRing R] [StarOrderedRing R] [IsProperStar R] [Fintype m] [Fintype n]
+    {P : Matrix n n R} (hP : P.PosSemidef) (X : Matrix m n R) :
+    (X * P * Xᴴ).trace = 0 ↔ X * P = 0 := by
+  refine ⟨fun htr ↦ ?_, fun h ↦ by simp [h]⟩
+  have hdiag (i : m) : (X * P * Xᴴ) i i = star (Xᴴ.col i) ⬝ᵥ (P *ᵥ Xᴴ.col i) := by
+    simpa only [conjTranspose_conjTranspose] using Matrix.conjTranspose_mul_mul_apply Xᴴ P Xᴴ i i
+  have hsum : ∑ i, star (Xᴴ.col i) ⬝ᵥ (P *ᵥ Xᴴ.col i) = 0 := by
+    simpa only [trace, diag_apply, hdiag] using htr
+  have hall := (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦
+    hP.dotProduct_mulVec_nonneg (Xᴴ.col i)).mp hsum
+  have hPX : P * Xᴴ = 0 := by
+    ext j i
+    have hcol : P *ᵥ Xᴴ.col i = 0 := hP.dotProduct_mulVec_zero_iff.mp (hall i (Finset.mem_univ i))
+    simpa only [← col_mul_eq_mulVec_col, col_apply, Matrix.zero_apply, Pi.zero_apply] using
+      congrFun hcol j
+  simpa only [conjTranspose_mul, conjTranspose_conjTranspose, conjTranspose_zero,
+    hP.isHermitian.eq] using congrArg (fun M : Matrix n m R ↦ Mᴴ) hPX
+
+end Matrix.PosSemidef
+
+namespace Matrix.PosSemidef
+
 /-- Over an ordered ring with trivial star, the sum of all entries of a positive-semidefinite
 matrix is at most its size times its trace: `∑ i, ∑ j, A i j ≤ card n * trace A`. Equivalently,
 the quadratic form of `A` at the all-ones vector is at most `card n * trace A`. -/
@@ -823,6 +854,19 @@ theorem PosSemidef.blockDiagonalPart [AddLeftMono R] {A : Matrix n n R} (hA : A.
   refine .of_dotProduct_mulVec_nonneg (hs.isHermitian.blockDiagonalPart _) fun x ↦ ?_
   rw [star_dotProduct_blockDiagonalPart_mulVec]
   exact Finset.sum_nonneg fun a _ ↦ hs.dotProduct_mulVec_nonneg _
+
+open scoped Kronecker in
+/-- Tensoring a positive-semidefinite matrix on the right with an identity matrix preserves
+positive semidefiniteness. -/
+theorem PosSemidef.kronecker_one {m k R : Type*} [DecidableEq k] [Ring R] [PartialOrder R]
+    [StarRing R] [AddLeftMono R] {X : Matrix m m R} (hX : X.PosSemidef) :
+    (X ⊗ₖ (1 : Matrix k k R)).PosSemidef := by
+  have h : X ⊗ₖ (1 : Matrix k k R) =
+      (X.submatrix Prod.fst Prod.fst).blockDiagonalPart Prod.snd := by
+    ext ⟨i, r⟩ ⟨j, s⟩
+    simp [Matrix.one_apply, blockDiagonalPart_apply]
+  rw [h]
+  exact (hX.submatrix Prod.fst).blockDiagonalPart Prod.snd
 
 /-- The block diagonal part of a positive definite matrix is positive definite, for every labelling
 `b` of the indices. -/

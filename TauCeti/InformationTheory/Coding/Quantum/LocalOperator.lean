@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.QuantumSpin.LocalAlgebra
+public import TauCeti.Data.Finset.Pi
 public import TauCeti.InformationTheory.Coding.Quantum.Distance
 import TauCeti.Data.Finset.Update
 
@@ -69,36 +70,6 @@ open Matrix
 
 open scoped Kronecker
 
-namespace TauCeti
-
-variable {ι S : Type*} [Fintype ι]
-
-/-- The configurations of the region `Finset.univ` are the configurations of the whole register. -/
-def univConfigEquiv : (↥(Finset.univ : Finset ι) → S) ≃ (ι → S) :=
-  (Equiv.subtypeUnivEquiv Finset.mem_univ).arrowCongr (.refl _)
-
-/-- Evaluating `univConfigEquiv s` at a site `i` reads `s` at `⟨i, Finset.mem_univ i⟩`. -/
-@[simp]
-theorem univConfigEquiv_apply (s : ↥(Finset.univ : Finset ι) → S) (i : ι) :
-    univConfigEquiv s i = s ⟨i, Finset.mem_univ i⟩ :=
-  (rfl)
-
-/-- A configuration of the whole register, read on the region `Finset.univ`. -/
-@[simp]
-theorem univConfigEquiv_symm_apply (s : ι → S) (i : ↥(Finset.univ : Finset ι)) :
-    univConfigEquiv.symm s i = s i :=
-  (rfl)
-
-/-- A configuration of the whole register, read on the region `Finset.univ` and restricted to `A`,
-is its restriction to `A`. -/
-@[simp]
-theorem restrict₂_univConfigEquiv_symm (A : Finset ι) (s : ι → S) :
-    Finset.restrict₂ (π := fun _ ↦ S) (Finset.subset_univ A) (univConfigEquiv.symm s) =
-      A.restrict s :=
-  (rfl)
-
-end TauCeti
-
 namespace Finset
 
 open TauCeti
@@ -117,8 +88,8 @@ noncomputable def localOp (A : Finset ι) :
 `TauCeti.univConfigEquiv`. -/
 theorem localOp_eq_reindex_inclusion (A : Finset ι) (x : Matrix (A → ZMod 2) (A → ZMod 2) ℂ) :
     A.localOp x =
-      reindexStarAlgEquiv ℂ ℂ univConfigEquiv (QuantumSpin.inclusion (Finset.subset_univ A) x) :=
-  (rfl)
+      reindexStarAlgEquiv ℂ ℂ univConfigEquiv (QuantumSpin.inclusion (Finset.subset_univ A) x) := by
+  rw [localOp, StarAlgHom.comp_apply, StarAlgEquiv.toStarAlgHom_apply]
 
 /-- Reindexing `A.localOp x` back along `TauCeti.univConfigEquiv` recovers the native local
 algebra inclusion `TauCeti.QuantumSpin.inclusion (Finset.subset_univ A) x`. -/

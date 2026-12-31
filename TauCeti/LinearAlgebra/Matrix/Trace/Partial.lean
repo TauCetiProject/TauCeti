@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.PosDef
+import Mathlib.Data.Matrix.Composition
 
 /-!
 # The partial trace of a matrix on a product index
@@ -20,7 +21,9 @@ the partial trace `Tr₂` of quantum mechanics, which forgets the second subsyst
 
 The partial trace preserves the trace, `Matrix.trace_partialTraceRight`, sends a Kronecker product
 `A ⊗ₖ B` to `Tr B • A`, `Matrix.partialTraceRight_kronecker`, sends `1` to `card n • 1`,
-`Matrix.partialTraceRight_one`, sends a block-diagonal matrix to the sum of its blocks,
+`Matrix.partialTraceRight_one`, sends a matrix unit `single (i, k) (j, l) a` to
+`if k = l then single i j a else 0`, `Matrix.partialTraceRight_single`, sends a block-diagonal
+matrix to the sum of its blocks,
 `Matrix.partialTraceRight_blockDiagonal`, and is a bimodule map over the first factor:
 `Tr₂ ((A ⊗ₖ 1) * Y * (B ⊗ₖ 1)) = A * Tr₂ Y * B`
 (`Matrix.partialTraceRight_kronecker_one_mul`, `Matrix.partialTraceRight_mul_kronecker_one`). It
@@ -100,6 +103,21 @@ theorem partialTraceRight_conjTranspose [StarAddMonoid R] (Y : Matrix (m × n) (
 theorem partialTraceRight_blockDiagonal [DecidableEq n] (M : n → Matrix m m R) :
     partialTraceRight (blockDiagonal M) = ∑ k, M k := by
   simp [partialTraceRight]
+
+/-- The partial trace of a matrix unit `single (i, k) (j, l) a` over the second factor is
+`single i j a` when `k = l`, and `0` otherwise. -/
+@[simp]
+theorem partialTraceRight_single [DecidableEq m] [DecidableEq n] (i j : m) (k l : n) (a : R) :
+    partialTraceRight (single (i, k) (j, l) a) = if k = l then single i j a else 0 := by
+  have hcomp (Y : Matrix (m × n) (m × n) R) :
+      partialTraceRight Y = ((comp m m n n R).symm Y).map (traceAddMonoidHom n R) := by
+    ext r s
+    simp [partialTraceRight_apply, trace, diag_apply]
+  rw [hcomp, comp_symm_single, map_single]
+  by_cases hkl : k = l
+  · subst hkl
+    simp [traceAddMonoidHom]
+  · simp [traceAddMonoidHom, hkl, trace_single_eq_of_ne]
 
 end AddCommMonoid
 

@@ -47,6 +47,8 @@ positivity (`Finset.extendByZero₂_pos_iff`) and vanishing off a finite set
 * `Equiv.restrict₂_piFinsetUnion_assoc`: associativity of gluing.
 * `TauCeti.exists_eq_comp_restrict_of_forall_eq`: a function on a set of dependent functions that
   depends only on the coordinates in a finite set factors through the restriction to it.
+* `TauCeti.univConfigEquiv`: identifies configurations on `Finset.univ` with configurations on the
+  whole finite index type `ι`.
 -/
 
 public section
@@ -217,5 +219,33 @@ theorem exists_eq_comp_restrict_of_forall_eq {ι E : Type*} {π : ι → Type*} 
     (hf : ∀ x y : X, (∀ i ∈ s, x.val i = y.val i) → f x = f y) :
     ∃ g : (∀ i : s, π i) → E, f = g ∘ s.restrict ∘ Subtype.val :=
   (Function.factorsThrough_iff f).1 fun x y h ↦ hf x y fun i hi ↦ congrFun h ⟨i, hi⟩
+
+variable {ι S : Type*} [Fintype ι]
+
+/-- The configurations of the region `Finset.univ` are the configurations of the whole register. -/
+def univConfigEquiv : (↥(Finset.univ : Finset ι) → S) ≃ (ι → S) :=
+  (Equiv.subtypeUnivEquiv Finset.mem_univ).arrowCongr (.refl _)
+
+/-- Evaluating `univConfigEquiv s` at a site `i` reads `s` at `⟨i, Finset.mem_univ i⟩`. -/
+@[simp]
+theorem univConfigEquiv_apply (s : ↥(Finset.univ : Finset ι) → S) (i : ι) :
+    univConfigEquiv s i = s ⟨i, Finset.mem_univ i⟩ :=
+  (rfl)
+
+/-- A configuration of the whole register, read on the region `Finset.univ`. -/
+@[simp]
+theorem univConfigEquiv_symm_apply (s : ι → S) (i : ↥(Finset.univ : Finset ι)) :
+    univConfigEquiv.symm s i = s i :=
+  (rfl)
+
+/-- A configuration of the whole register, read on the region `Finset.univ` and restricted to `A`,
+is its restriction to `A`. -/
+@[simp]
+theorem restrict₂_univConfigEquiv_symm (A : Finset ι) (s : ι → S) :
+    Finset.restrict₂ (π := fun _ ↦ S) (Finset.subset_univ A) (univConfigEquiv.symm s) =
+      A.restrict s := by
+  funext i
+  rw [Finset.restrict₂_def, Finset.restrict_def]
+  exact univConfigEquiv_symm_apply s _
 
 end TauCeti

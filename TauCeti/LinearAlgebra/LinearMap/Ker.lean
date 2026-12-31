@@ -136,7 +136,7 @@ theorem ker_units_smul {S R₂ M₂ : Type*} [Semiring R₂] [AddCommMonoid M₂
 /-- Scaling a semilinear map by a nonzero scalar preserves its kernel when the scalar action on
 the codomain has no zero divisors. -/
 theorem ker_smul_of_ne_zero {S R₂ M₂ : Type*} [Semiring R₂] [AddCommMonoid M₂] [Module R₂ M₂]
-    {τ₁₂ : R →+* R₂} [Semiring S] [Module S M₂] [SMulCommClass R₂ S M₂]
+    {τ₁₂ : R →+* R₂} [Zero S] [DistribSMul S M₂] [SMulCommClass R₂ S M₂]
     [NoZeroSMulDivisors S M₂] (f : M →ₛₗ[τ₁₂] M₂) {c : S} (hc : c ≠ 0) :
     ker (c • f) = ker f := by
   ext x

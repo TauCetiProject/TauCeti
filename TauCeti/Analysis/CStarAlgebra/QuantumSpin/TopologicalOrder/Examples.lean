@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.QuantumSpin.TopologicalOrder.Basic
-import Mathlib.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Rank.Idempotent
 import TauCeti.LinearAlgebra.Matrix.StarProjection.Basic
+import TauCeti.LinearAlgebra.Projectivization.HermitianProjector
 import TauCeti.LinearAlgebra.Trace.Idempotent
 
 /-!
@@ -221,7 +222,7 @@ private def w4u1 : (↥(Finset.univ : Finset (Fin 4)) → ZMod 2) → ℂ :=
 private noncomputable def w4Proj :
     Matrix (↥(Finset.univ : Finset (Fin 4)) → ZMod 2)
       (↥(Finset.univ : Finset (Fin 4)) → ZMod 2) ℂ :=
-  (2⁻¹ : ℂ) • (Matrix.vecMulVec w4u0 (star w4u0) + Matrix.vecMulVec w4u1 (star w4u1))
+  TauCeti.rankOneHermitianProjector w4u0 + TauCeti.rankOneHermitianProjector w4u1
 
 private theorem w4Cfg_diff_outside_zero (i j : Fin 4) (hij : i ≠ j) :
     ∃ k : ↥(Finset.univ : Finset (Fin 4)), (k : Fin 4) ∉ ({0} : Finset (Fin 4)) ∧
@@ -266,18 +267,17 @@ private theorem w4u_gram :
 
 private theorem w4Proj_mulVec (v : (↥(Finset.univ : Finset (Fin 4)) → ZMod 2) → ℂ) :
     w4Proj *ᵥ v = (2⁻¹ : ℂ) • ((star w4u0 ⬝ᵥ v) • w4u0 + (star w4u1 ⬝ᵥ v) • w4u1) := by
-  simp [w4Proj, smul_mulVec, add_mulVec, vecMulVec_mulVec]
+  obtain ⟨h00, h11, -, -⟩ := w4u_gram
+  simp only [w4Proj, add_mulVec, TauCeti.rankOneHermitianProjector_mulVec, h00, h11,
+    div_eq_inv_mul, smul_add, smul_smul]
 
 private theorem w4Proj_isStarProjection : IsStarProjection w4Proj := by
-  obtain ⟨h00, h11, h01, h10⟩ := w4u_gram
-  refine ⟨Matrix.ext_iff_mulVec.mpr fun v ↦ ?_, ?_⟩
-  · rw [← mulVec_mulVec, w4Proj_mulVec v, w4Proj_mulVec]
-    simp only [dotProduct_smul, dotProduct_add, h00, h11, h01, h10, smul_eq_mul,
-      mul_zero, add_zero, zero_add]
-    ext σ; simp only [Pi.smul_apply, Pi.add_apply, smul_eq_mul]; ring
-  · simp only [IsSelfAdjoint, star_eq_conjTranspose, w4Proj, conjTranspose_smul,
-      conjTranspose_add, conjTranspose_vecMulVec, star_star]
-    congr 1; norm_num
+  obtain ⟨-, -, h01, -⟩ := w4u_gram
+  refine (TauCeti.isStarProjection_rankOneHermitianProjector w4u0).add
+    (TauCeti.isStarProjection_rankOneHermitianProjector w4u1) ?_
+  rw [TauCeti.rankOneHermitianProjector_def, TauCeti.rankOneHermitianProjector_def,
+    smul_mul_smul_comm, Matrix.vecMulVec_mul_vecMulVec, h01, zero_smul, Matrix.vecMulVec_zero,
+    smul_zero]
 
 private theorem w4Proj_range :
     LinearMap.range w4Proj.mulVecLin = Submodule.span ℂ ({w4u0, w4u1} : Set _) := by
@@ -307,7 +307,10 @@ private theorem partialTrace_w4Proj :
   have hsum : partialTrace hA w4Proj =
       (2⁻¹ : ℂ) • (Matrix.single (r 0) (r 0) 1 + Matrix.single (r 1) (r 1) 1 +
         Matrix.single (r 2) (r 2) 1 + Matrix.single (r 3) (r 3) 1) := by
-    simp only [w4Proj, w4u0, w4u1, partialTrace_smul, partialTrace_add, star_add, vecMulVec_add,
+    obtain ⟨h00, h11, -, -⟩ := w4u_gram
+    rw [w4Proj, TauCeti.rankOneHermitianProjector_def, TauCeti.rankOneHermitianProjector_def,
+      h00, h11, ← smul_add]
+    simp only [w4u0, w4u1, partialTrace_smul, partialTrace_add, star_add, vecMulVec_add,
       add_vecMulVec, Pi.star_single, star_one, ← Matrix.single_eq_single_vecMulVec_single,
       partialTrace_single]
     rw [ite_eq_right (hnot 1 0 (by decide)), ite_eq_right (hnot 0 1 (by decide)),
@@ -391,15 +394,17 @@ private theorem isLocallyIndistinguishable_w4Proj :
   have hA : ({0} : Finset (Fin 4)) ⊆ Finset.univ := Finset.subset_univ _
   rw [isLocallyIndistinguishable_iff_forall_mem_range hA w4Proj_isStarProjection]
   intro O
-  refine ⟨(2⁻¹ : ℂ) * (O (fun _ ↦ 0) (fun _ ↦ 0) + O (fun _ ↦ 1) (fun _ ↦ 1)),
-    fun ψ hψ φ hφ ↦ ?_⟩
+  let c : ℂ := (2⁻¹ : ℂ) * (O (fun _ ↦ 0) (fun _ ↦ 0) + O (fun _ ↦ 1) (fun _ ↦ 1))
+  refine ⟨c, fun ψ hψ φ hφ ↦ ?_⟩
   rw [w4Proj_range] at hψ hφ
-  refine Submodule.span_induction (fun a ha ↦ ?_) (by simp)
-    (fun x y _ _ hx hy ↦ by simp [star_add, add_dotProduct, hx, hy, mul_add])
-    (fun r x _ hx ↦ by simp [star_smul, smul_dotProduct, hx, mul_left_comm]) hψ
-  refine Submodule.span_induction (fun b hb ↦ w4Proj_mat_elem O ha hb) (by simp)
-    (fun x y _ _ hx hy ↦ by simp [mulVec_add, dotProduct_add, hx, hy, mul_add])
-    (fun r x _ hx ↦ by simp [mulVec_smul, dotProduct_smul, hx, mul_left_comm]) hφ
+  have hsub : star ψ ⬝ᵥ (inclusion hA O *ᵥ φ) - c * (star ψ ⬝ᵥ φ) =
+      star ψ ⬝ᵥ ((inclusion hA O - c • 1) *ᵥ φ) := by
+    rw [sub_mulVec, smul_mulVec, one_mulVec, dotProduct_sub, dotProduct_smul, smul_eq_mul]
+  rw [← sub_eq_zero, hsub]
+  refine Matrix.star_dotProduct_eq_zero_of_mem_span (fun a ha ↦ ?_) hψ
+  refine Matrix.dotProduct_mulVec_eq_zero_of_mem_span (fun b hb ↦ ?_) hφ
+  rw [sub_mulVec, smul_mulVec, one_mulVec, dotProduct_sub, dotProduct_smul, smul_eq_mul,
+    w4Proj_mat_elem O ha hb, sub_self]
 
 /-- Nontrivial simultaneous witness: on four qubits with `A = {0}`, there exist distinct star
 projections `P` and `Q` with `P.rank = 2` that satisfy both TQO-1 and TQO-2. -/

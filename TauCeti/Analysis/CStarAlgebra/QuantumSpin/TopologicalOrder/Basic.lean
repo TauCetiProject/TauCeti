@@ -7,9 +7,8 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.QuantumSpin.PartialTrace
 public import TauCeti.InformationTheory.Coding.Quantum.LocalOperator
-import Mathlib.Algebra.Order.Ring.Star
 import TauCeti.Algebra.Group.Idempotent
-import TauCeti.LinearAlgebra.LinearMap.Ker
+import TauCeti.LinearAlgebra.Matrix.MulVec.Kernel
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.Rank.Factorization
 import TauCeti.LinearAlgebra.Matrix.Rank.Kernel.ConjTranspose
@@ -33,7 +32,8 @@ systems on the native local algebras `TauCeti.QuantumSpin.inclusion` and
   reduced density operators.
 
 For TQO-1, we prove monotonicity under shrinking `A`, invariance under enlarging the ambient
-volume `Λ`, and scalar-scaling stability. Using `TauCeti.QuantumSpin.localExpectation` and the
+volume `Λ` (when the local basis is nonempty), and scalar-scaling stability. Using
+`TauCeti.QuantumSpin.localExpectation` and the
 scalar-compression trace laws in `TauCeti.Analysis.CStarAlgebra.QuantumSpin.PartialTrace`, we prove
 the compression formula `P * inclusion hA O * P = localExpectation hA P O • P` for idempotents over
 a characteristic-zero star field, range and matrix-element characterizations for star projections,
@@ -43,11 +43,13 @@ basis of matrix units), and `Submodule.DetectsUpTo` for qubit systems.
 
 For TQO-2, we prove equivalence with equality of reduced ranges for Hermitian operators over any
 field with star, invariance under nonzero scaling over commutative semirings without zero divisors,
-invariance under normalized partial traces and ambient inclusions, stability under shrinking `A`
-for positive semidefinite operators over star-ordered fields, the local-annihilation consequence
+invariance under normalized partial traces and ambient inclusions (in characteristic zero with
+nonempty local basis), stability under shrinking `A` for positive semidefinite operators over
+proper star-ordered commutative rings, the local-annihilation consequence
 `inclusion hA O * P = 0 → inclusion hA O * Q = 0` for Hermitian `P` and positive semidefinite `Q`
 (and its converse for positive semidefinite `P` and `Q`), and the combined TQO-1 + TQO-2
-annihilation of subtracted local terms commuting with a star projection `P`. Concrete finite-qubit
+annihilation of subtracted local terms commuting with a star projection `P` over a star-ordered
+field. Concrete finite-qubit
 independence and non-vacuity witnesses live in
 `TauCeti.Analysis.CStarAlgebra.QuantumSpin.TopologicalOrder.Examples`.
 
@@ -121,7 +123,9 @@ theorem IsLocallyIndistinguishable.smul {hA : A ⊆ Λ} {P : Matrix (Λ → S) (
   congr 1
   ac_rfl
 
-/-- Local indistinguishability is invariant under enlarging the ambient volume `Λ ⊆ Λ'`. -/
+/-- With a nonempty local basis, local indistinguishability is invariant under enlarging the
+ambient volume `Λ ⊆ Λ'`. -/
+@[simp]
 theorem isLocallyIndistinguishable_inclusion_iff [Nonempty S] (hA : A ⊆ Λ) (hΛ : Λ ⊆ Λ')
     (P : Matrix (Λ → S) (Λ → S) R) :
     IsLocallyIndistinguishable (hA.trans hΛ) (inclusion hΛ P) ↔
@@ -171,6 +175,7 @@ variable {L S R : Type*} [DecidableEq L] [Fintype S] [DecidableEq S]
   [Semifield R] [StarRing R] {A Λ : Finset L}
 
 /-- Scaling `P` by a nonzero scalar preserves and reflects local indistinguishability. -/
+@[simp]
 theorem isLocallyIndistinguishable_smul_iff (hA : A ⊆ Λ) (P : Matrix (Λ → S) (Λ → S) R)
     {a : R} (ha : a ≠ 0) :
     IsLocallyIndistinguishable hA (a • P) ↔ IsLocallyIndistinguishable hA P := by
@@ -368,17 +373,14 @@ section TQO2NoZeroDivisors
 variable {L S R : Type*} [DecidableEq L] [Fintype S] [CommSemiring R] [NoZeroDivisors R]
   {A B Λ Λ' : Finset L}
 
+@[simp]
 theorem reducedKernelsAgree_smul_left (hA : A ⊆ Λ) (P Q : Matrix (Λ → S) (Λ → S) R)
     {c : R} (hc : c ≠ 0) :
     ReducedKernelsAgree hA (c • P) Q ↔ ReducedKernelsAgree hA P Q := by
-  let _ : NoZeroSMulDivisors R ((A → S) → R) :=
-    ⟨fun h ↦ or_iff_not_imp_left.mpr fun ha ↦
-      funext fun σ ↦ (mul_eq_zero.mp (congrFun h σ)).resolve_left ha⟩
-  have hsmul : (c • partialTrace hA P).mulVecLin = c • (partialTrace hA P).mulVecLin :=
-    map_smul (Matrix.mulVecBilin R R) c _
-  rw [reducedKernelsAgree_iff, reducedKernelsAgree_iff, partialTrace_smul, hsmul,
-    LinearMap.ker_smul_of_ne_zero _ hc]
+  rw [reducedKernelsAgree_iff, reducedKernelsAgree_iff, partialTrace_smul,
+    Matrix.ker_mulVecLin_smul _ hc]
 
+@[simp]
 theorem reducedKernelsAgree_smul_right (hA : A ⊆ Λ) (P Q : Matrix (Λ → S) (Λ → S) R)
     {c : R} (hc : c ≠ 0) :
     ReducedKernelsAgree hA P (c • Q) ↔ ReducedKernelsAgree hA P Q := by
@@ -386,7 +388,8 @@ theorem reducedKernelsAgree_smul_right (hA : A ⊆ Λ) (P Q : Matrix (Λ → S) 
   · exact ((reducedKernelsAgree_smul_left hA Q P hc).mp h.symm).symm
   · exact ((reducedKernelsAgree_smul_left hA Q P hc).mpr h.symm).symm
 
-/-- Collar/ambient choice independence: comparing `P` on `Λ` with `inclusion hB Q` is the same as
+/-- Collar/ambient choice independence: over a characteristic-zero commutative semiring without zero
+divisors and with nonempty local basis, comparing `P` on `Λ` with `inclusion hB Q` is the same as
 comparing `partialTrace hAB Q` directly with `partialTrace (hAB.trans hB) P`. -/
 theorem reducedKernelsAgree_inclusion_right_iff [CharZero R] [StarRing R] [Nonempty S]
     [DecidableEq S] (hAB : A ⊆ B) (hB : B ⊆ Λ)
@@ -396,7 +399,9 @@ theorem reducedKernelsAgree_inclusion_right_iff [CharZero R] [StarRing R] [Nonem
         LinearMap.ker (partialTrace hAB Q).mulVecLin := by
   rw [reducedKernelsAgree_iff, ker_partialTrace_inclusion_eq hAB hB Q]
 
-/-- Ambient volume independence for TQO-2. -/
+/-- Ambient volume independence for TQO-2 over a characteristic-zero commutative semiring without
+zero divisors and with nonempty local basis. -/
+@[simp]
 theorem reducedKernelsAgree_inclusion_iff [CharZero R] [StarRing R] [Nonempty S]
     [DecidableEq S] (hA : A ⊆ Λ) (hΛ : Λ ⊆ Λ') (P Q : Matrix (Λ → S) (Λ → S) R) :
     ReducedKernelsAgree (hA.trans hΛ) (inclusion hΛ P) (inclusion hΛ Q) ↔
@@ -419,13 +424,7 @@ theorem reducedKernelsAgree_iff_ker_expectation_eq [CharZero R] [Nonempty S]
       LinearMap.ker (expectation hA P).mulVecLin = LinearMap.ker (expectation hA Q).mulVecLin := by
   have hc : (Fintype.card ({i : Λ // (i : L) ∉ A} → S) : R)⁻¹ ≠ 0 :=
     inv_ne_zero (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)
-  have hker (M : Matrix (Λ → S) (Λ → S) R) :
-      LinearMap.ker (expectation hA M).mulVecLin = LinearMap.ker (partialTrace hA M).mulVecLin := by
-    rw [expectation_apply, show ((Fintype.card ({i : Λ // (i : L) ∉ A} → S) : R)⁻¹ •
-        partialTrace hA M).mulVecLin =
-        (Fintype.card ({i : Λ // (i : L) ∉ A} → S) : R)⁻¹ • (partialTrace hA M).mulVecLin from
-      map_smul (Matrix.mulVecBilin R R) _ _, LinearMap.ker_smul _ _ hc]
-  simp only [reducedKernelsAgree_iff, hker]
+  simp only [reducedKernelsAgree_iff, expectation_apply, Matrix.ker_mulVecLin_smul _ hc]
 
 end TQO2Semifield
 
@@ -448,13 +447,13 @@ end TQO2Field
 section TQO2Annihilation
 
 variable {L S R : Type*} [DecidableEq L] [Fintype S] [DecidableEq S]
-  [Field R] [PartialOrder R] [StarRing R] [StarOrderedRing R]
+  [CommRing R] [PartialOrder R] [StarRing R] [StarOrderedRing R] [IsProperStar R]
   {A A' Λ : Finset L}
 
-/-- **TQO-2 local annihilation consequence** (BHM Corollary 2.1): over a star-ordered field, if
-`P` is Hermitian and `Q` is positive semidefinite with equal reduced kernels on `A`, then
-`inclusion hA O * P = 0` implies `inclusion hA O * Q = 0` for every observable `O` supported on
-`A`. -/
+/-- **TQO-2 local annihilation consequence** (BHM Corollary 2.1): over a proper star-ordered
+commutative ring, if `P` is Hermitian and `Q` is positive semidefinite with equal reduced kernels
+on `A`, then `inclusion hA O * P = 0` implies `inclusion hA O * Q = 0` for every observable `O`
+supported on `A`. -/
 theorem annihilates_local_of_reducedKernelsAgree (hA : A ⊆ Λ)
     (P Q : Matrix (Λ → S) (Λ → S) R) (hP : P.IsHermitian) (hQ : Q.PosSemidef)
     (hker : ReducedKernelsAgree hA P Q) (O : Matrix (A → S) (A → S) R)
@@ -463,7 +462,7 @@ theorem annihilates_local_of_reducedKernelsAgree (hA : A ⊆ Λ)
   annihilates_local_of_ker_partialTrace_le hA hP hQ hker.le O hzero
 
 /-- Symmetric left-annihilation equivalence under TQO-2 for positive semidefinite `P` and `Q` over
-a star-ordered field. -/
+a proper star-ordered commutative ring. -/
 theorem annihilates_local_iff_of_reducedKernelsAgree (hA : A ⊆ Λ)
     {P Q : Matrix (Λ → S) (Λ → S) R} (hP : P.PosSemidef) (hQ : Q.PosSemidef)
     (hker : ReducedKernelsAgree hA P Q) (O : Matrix (A → S) (A → S) R) :
@@ -472,7 +471,7 @@ theorem annihilates_local_iff_of_reducedKernelsAgree (hA : A ⊆ Λ)
     annihilates_local_of_reducedKernelsAgree hA Q P hQ.isHermitian hP hker.symm O⟩
 
 /-- Symmetric right-annihilation equivalence under TQO-2 for positive semidefinite `P` and `Q` over
-a star-ordered field. -/
+a proper star-ordered commutative ring. -/
 theorem mul_inclusion_eq_zero_iff_of_reducedKernelsAgree (hA : A ⊆ Λ)
     {P Q : Matrix (Λ → S) (Λ → S) R} (hP : P.PosSemidef) (hQ : Q.PosSemidef)
     (hker : ReducedKernelsAgree hA P Q) (O : Matrix (A → S) (A → S) R) :
@@ -483,7 +482,7 @@ theorem mul_inclusion_eq_zero_iff_of_reducedKernelsAgree (hA : A ⊆ Λ)
     Matrix.mul_eq_zero_iff_range_mulVecLin_le_ker, hker]
 
 /-- Converse characterization of TQO-2 via local left annihilators for positive semidefinite `P`
-and `Q` over a star-ordered field. -/
+and `Q` over a proper star-ordered commutative ring. -/
 theorem reducedKernelsAgree_iff_forall_inclusion_mul_eq_zero (hA : A ⊆ Λ)
     {P Q : Matrix (Λ → S) (Λ → S) R} (hP : P.PosSemidef) (hQ : Q.PosSemidef) :
     ReducedKernelsAgree hA P Q ↔
@@ -495,12 +494,20 @@ theorem reducedKernelsAgree_iff_forall_inclusion_mul_eq_zero (hA : A ⊆ Λ)
 
 omit [DecidableEq S] in
 /-- TQO-2 is inherited by every smaller subregion `A' ⊆ A` for positive semidefinite operators over
-a star-ordered field. -/
+a proper star-ordered commutative ring. -/
 theorem ReducedKernelsAgree.mono {hA : A ⊆ Λ} {P Q : Matrix (Λ → S) (Λ → S) R}
     (h : ReducedKernelsAgree hA P Q) (hP : P.PosSemidef) (hQ : Q.PosSemidef) (hA' : A' ⊆ A) :
     ReducedKernelsAgree (hA'.trans hA) P Q :=
   le_antisymm (hP.ker_partialTrace_le_of_subset hQ h.le hA')
     (hQ.ker_partialTrace_le_of_subset hP h.symm.le hA')
+
+end TQO2Annihilation
+
+section TQO2AnnihilationField
+
+variable {L S R : Type*} [DecidableEq L] [Fintype S] [DecidableEq S]
+  [Field R] [PartialOrder R] [StarRing R] [StarOrderedRing R]
+  {A Λ : Finset L}
 
 /-- Combined TQO-1 and TQO-2 consequence for a star projection `P`, a positive semidefinite `Q`,
 and a local operator `O` on `A` commuting with `P`: subtracting its local expectation value yields
@@ -522,6 +529,6 @@ theorem annihilates_local_sub_localExpectation_of_commute (hA : A ⊆ Λ)
     simpa [IsHermitian, star_eq_conjTranspose] using hP.isSelfAdjoint.star_eq
   exact ⟨hP0, annihilates_local_of_reducedKernelsAgree hA P Q hPH hQ htqo2 _ hP0⟩
 
-end TQO2Annihilation
+end TQO2AnnihilationField
 
 end TauCeti.QuantumSpin

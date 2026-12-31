@@ -10,7 +10,8 @@ public import Mathlib.Data.Finset.Pi
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.Trace.Partial
 import TauCeti.Data.Finset.Pi
-import TauCeti.LinearAlgebra.LinearMap.Ker
+import TauCeti.LinearAlgebra.Matrix.MulVec.Kernel
+import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
 # Local algebras of a quantum spin system
@@ -36,12 +37,14 @@ the union of the two regions is the product of their traces,
 The *partial trace* `QuantumSpin.partialTrace : A_Λ' → A_Λ` traces out the sites of `Λ' \ Λ`.
 It preserves the trace, commutes with adjoints, preserves Hermitian and positive semidefinite
 matrices, sends `ι x` to a multiple of `x`, acts explicitly on matrix units
-(`QuantumSpin.partialTrace_single`, `QuantumSpin.partialTrace_diagonal_single`), vanishes off
-the support on disjoint regions (`QuantumSpin.partialTrace_inclusion_union_right`,
+(`QuantumSpin.partialTrace_single`, `QuantumSpin.partialTrace_diagonal_single`), reduces an
+observable supported on a disjoint region to a scalar multiple of the identity, vanishing when the
+observable is traceless (`QuantumSpin.partialTrace_inclusion_union_right`,
 `QuantumSpin.partialTrace_inclusion_of_disjoint`), and is a bimodule map over `A_Λ`. Partial
 traces compose: tracing out `Λ'' \ Λ'` and then `Λ' \ Λ` traces out `Λ'' \ Λ`. Over a
-characteristic-zero commutative semiring without zero divisors, `partialTrace hA 1` has trivial
-kernel (`QuantumSpin.ker_partialTrace_one`) and tracing out from an included operator preserves its
+characteristic-zero commutative semiring without zero divisors and with a nonempty local basis
+(so that the configuration-count scalar is nonzero), `partialTrace hA 1` has trivial kernel
+(`QuantumSpin.ker_partialTrace_one`) and tracing out from an included operator preserves its
 reduced kernel (`QuantumSpin.ker_partialTrace_inclusion_eq`). The inclusion is continuous over any
 topological coefficient ring (`QuantumSpin.continuous_inclusion`) and preserves positive
 semidefiniteness (`Matrix.PosSemidef.quantumSpinInclusion`). Over a semifield, the normalized
@@ -230,18 +233,7 @@ theorem _root_.Matrix.PosSemidef.quantumSpinInclusion {R : Type*} [CommRing R] [
     [StarRing R] [AddLeftMono R] (h : Λ ⊆ Λ') {X : Matrix (Λ → S) (Λ → S) R}
     (hX : X.PosSemidef) : (inclusion h X).PosSemidef := by
   rw [← Matrix.posSemidef_submatrix_equiv (configurationEquiv h).symm, submatrix_inclusion]
-  refine Matrix.PosSemidef.of_dotProduct_mulVec_nonneg ?_ fun x ↦ ?_
-  · rw [IsHermitian, conjTranspose_kronecker, hX.isHermitian.eq, conjTranspose_one]
-  · have hsum : star x ⬝ᵥ ((X ⊗ₖ (1 : Matrix ({i : Λ' // (i : L) ∉ Λ} → S) _ R)) *ᵥ x) =
-        ∑ ζ, star (fun σ ↦ x (σ, ζ)) ⬝ᵥ (X *ᵥ fun σ ↦ x (σ, ζ)) := by
-      simp only [dotProduct, mulVec, Pi.star_apply, Fintype.sum_prod_type_right,
-        kroneckerMap_apply, Matrix.one_apply, mul_ite, mul_one, mul_zero, ite_mul, zero_mul]
-      refine Finset.sum_congr rfl fun ζ _ ↦ Finset.sum_congr rfl fun σ _ ↦ ?_
-      congr 1
-      rw [Finset.sum_eq_single ζ (fun ζ' _ hne ↦ by simp [hne.symm]) (by simp)]
-      simp
-    rw [hsum]
-    exact Finset.sum_nonneg fun _ _ ↦ hX.dotProduct_mulVec_nonneg _
+  exact hX.kronecker_one
 
 /-- The product of observables localized in disjoint regions `Λ₁, Λ₂ ⊆ Λ`: its `(σ, τ)` entry is
 `x (σ|_Λ₁) (τ|_Λ₁) * y (σ|_Λ₂) (τ|_Λ₂)` when `σ` and `τ` agree off `Λ₁ ∪ Λ₂`, and `0` otherwise. -/
@@ -372,37 +364,14 @@ theorem partialTrace_single [DecidableEq S] (h : Λ ⊆ Λ') (s t : Λ' → S) (
         Matrix.single (Finset.restrict₂ (π := fun _ ↦ S) h s)
           (Finset.restrict₂ (π := fun _ ↦ S) h t) a
       else 0 := by
-  ext σ₀ τ₀
-  rw [partialTrace_apply]
   have hagree : (configurationEquiv h s).2 = (configurationEquiv h t).2 ↔
       ∀ i : Λ', (i : L) ∉ Λ → s i = t i := by
     simp [funext_iff]
-  have hterm (ζ : {i : Λ' // (i : L) ∉ Λ} → S) :
-      Matrix.single s t a ((configurationEquiv h).symm (σ₀, ζ))
-          ((configurationEquiv h).symm (τ₀, ζ)) =
-        if (configurationEquiv h s).2 = ζ then
-          if (configurationEquiv h s).2 = (configurationEquiv h t).2 then
-            Matrix.single (Finset.restrict₂ (π := fun _ ↦ S) h s)
-              (Finset.restrict₂ (π := fun _ ↦ S) h t) a σ₀ τ₀
-          else 0
-        else 0 := by
-    simp only [Matrix.single, Matrix.of_apply, Equiv.eq_symm_apply, Prod.ext_iff,
-      configurationEquiv_apply_fst]
-    by_cases hζ : (configurationEquiv h s).2 = ζ
-    · by_cases hst : (configurationEquiv h s).2 = (configurationEquiv h t).2
-      · have h2 : (configurationEquiv h t).2 = ζ := hst.symm.trans hζ
-        rw [ite_eq_left hζ, ite_eq_left hst]
-        simp only [hζ, h2, and_true]
-      · have h2 : (configurationEquiv h t).2 ≠ ζ := fun ht ↦ hst (hζ.trans ht.symm)
-        rw [ite_eq_left hζ, ite_eq_right hst]
-        simp only [h2, and_false, ↓reduceIte]
-    · rw [ite_eq_right hζ]
-      simp only [hζ, and_false, false_and, ↓reduceIte]
-  simp_rw [hterm]
-  rw [Finset.sum_ite_eq, ite_eq_left (Finset.mem_univ _)]
-  by_cases hst : (configurationEquiv h s).2 = (configurationEquiv h t).2
-  · rw [ite_eq_left hst, ite_eq_left (hagree.mp hst)]
-  · rw [ite_eq_right hst, ite_eq_right (hagree.not.mp hst), Matrix.zero_apply]
+  rw [partialTrace, Matrix.submatrix_single_equiv, Equiv.symm_symm,
+    ← Prod.mk.eta (p := configurationEquiv h s),
+    ← Prod.mk.eta (p := configurationEquiv h t),
+    partialTraceRight_single]
+  simp only [configurationEquiv_apply_fst, hagree]
 
 /-- The partial trace of a single diagonal matrix unit `|σ₀⟩⟨σ₀|` is `|σ₀|_Λ⟩⟨σ₀|_Λ|`. -/
 theorem partialTrace_diagonal_single [One R] [DecidableEq S] (h : Λ ⊆ Λ') (σ₀ : Λ' → S) :
@@ -452,16 +421,7 @@ theorem ker_partialTrace_one [CommSemiring R] [NoZeroDivisors R] [CharZero R] [N
     LinearMap.ker (partialTrace h (1 : Matrix (Λ' → S) (Λ' → S) R)).mulVecLin = ⊥ := by
   have hc : (Fintype.card ({i : Λ' // (i : L) ∉ Λ} → S) : R) ≠ 0 :=
     Nat.cast_ne_zero.mpr Fintype.card_ne_zero
-  let _ : NoZeroSMulDivisors R ((Λ → S) → R) :=
-    ⟨fun h ↦ or_iff_not_imp_left.mpr fun ha ↦
-      funext fun σ ↦ (mul_eq_zero.mp (congrFun h σ)).resolve_left ha⟩
-  have hsmul : ((Fintype.card ({i : Λ' // (i : L) ∉ Λ} → S) : R) •
-      (1 : Matrix (Λ → S) (Λ → S) R)).mulVecLin =
-      (Fintype.card ({i : Λ' // (i : L) ∉ Λ} → S) : R) •
-        (1 : Matrix (Λ → S) (Λ → S) R).mulVecLin :=
-    map_smul (Matrix.mulVecBilin R R) _ _
-  rw [partialTrace_one, hsmul, LinearMap.ker_smul_of_ne_zero _ hc, Matrix.mulVecLin_one,
-    LinearMap.ker_id]
+  rw [partialTrace_one, Matrix.ker_mulVecLin_smul _ hc, Matrix.mulVecLin_one, LinearMap.ker_id]
 
 section PartialTraceInclusion
 
@@ -530,22 +490,17 @@ theorem partialTrace_inclusion_of_disjoint {Λ₁ Λ₂ : Finset L} (h₁ : Λ�
     ← inclusion_inclusion Finset.subset_union_right hU, partialTrace_inclusion,
     partialTrace_smul, partialTrace_inclusion_union_right hd]
 
-/-- Tracing out the complement of `Λ` from `inclusion h₂ Q` yields the same kernel as tracing out
-`Λ' \ Λ` from `Q`. -/
+/-- Over a characteristic-zero commutative semiring without zero divisors and with nonempty local
+basis, tracing out the complement of `Λ` from `inclusion h₂ Q` yields the same kernel as tracing
+out `Λ' \ Λ` from `Q`. -/
 theorem ker_partialTrace_inclusion_eq [NoZeroDivisors R] [CharZero R] [Nonempty S]
     (h₁ : Λ ⊆ Λ') (h₂ : Λ' ⊆ Λ'') (Q : Matrix (Λ' → S) (Λ' → S) R) :
     LinearMap.ker (partialTrace (h₁.trans h₂) (inclusion h₂ Q)).mulVecLin =
       LinearMap.ker (partialTrace h₁ Q).mulVecLin := by
   have hc : (Fintype.card ({i : Λ'' // (i : L) ∉ Λ'} → S) : R) ≠ 0 :=
     Nat.cast_ne_zero.mpr Fintype.card_ne_zero
-  let _ : NoZeroSMulDivisors R ((Λ → S) → R) :=
-    ⟨fun h ↦ or_iff_not_imp_left.mpr fun ha ↦
-      funext fun σ ↦ (mul_eq_zero.mp (congrFun h σ)).resolve_left ha⟩
   rw [← partialTrace_partialTrace h₁ h₂, partialTrace_inclusion, partialTrace_smul,
-    show ((Fintype.card ({i : Λ'' // (i : L) ∉ Λ'} → S) : R) • partialTrace h₁ Q).mulVecLin =
-        (Fintype.card ({i : Λ'' // (i : L) ∉ Λ'} → S) : R) • (partialTrace h₁ Q).mulVecLin from
-      map_smul (Matrix.mulVecBilin R R) _ _,
-    LinearMap.ker_smul_of_ne_zero _ hc]
+    Matrix.ker_mulVecLin_smul _ hc]
 
 end PartialTraceInclusion
 

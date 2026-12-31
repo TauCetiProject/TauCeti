@@ -44,7 +44,12 @@ theorem ker_mulVecLin_le_iff_range_conjTranspose_le [Fintype m₁] [Fintype m₂
     rw [mem_range_mulVecLin_iff_forall_vecMul_eq_zero]
     intro z hz
     rw [vecMul_conjTranspose, star_eq_zero] at hz
-    have hBz : B *ᵥ star z = 0 := hker hz
+    have hkerz : star z ∈ LinearMap.ker A.mulVecLin := by
+      rw [LinearMap.mem_ker, mulVecLin_apply]
+      exact hz
+    have hBz : B *ᵥ star z = 0 := by
+      have := hker hkerz
+      rwa [LinearMap.mem_ker, mulVecLin_apply] at this
     have hzB : z ᵥ* Bᴴ = 0 := by rw [vecMul_conjTranspose, hBz, star_zero]
     rw [mulVecLin_apply, dotProduct_mulVec, hzB, zero_dotProduct]
   · intro hrange x hx
@@ -99,8 +104,10 @@ theorem IsHermitian.mul_eq_zero_of_ker_mulVecLin_le {A B : Matrix n n R}
     ext i j
     have hcol : Xᴴ.col j ∈ LinearMap.ker A.mulVecLin := by
       rw [LinearMap.mem_ker, mulVecLin_apply, ← col_mul_eq_mulVec_col, hAX]
-      rfl
-    have hBcol : B *ᵥ Xᴴ.col j = 0 := hker hcol
+      exact funext fun _ ↦ rfl
+    have hBcol : B *ᵥ Xᴴ.col j = 0 := by
+      have := hker hcol
+      rwa [LinearMap.mem_ker, mulVecLin_apply] at this
     simpa only [← col_mul_eq_mulVec_col, col_apply, Matrix.zero_apply, Pi.zero_apply] using
       congrFun hBcol i
   have := congrArg (fun M : Matrix n m₁ R ↦ Mᴴ) hBX
