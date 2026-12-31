@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 import Mathlib.RingTheory.RootsOfUnity.CyclotomicUnits
 import TauCeti.Algebra.Group.Hom.Instances
+import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.GroupTheory.OrderOfElement.Cauchy
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Range
 
@@ -46,10 +47,9 @@ Finally, for `n ∣ m` it records the power map from the `m`-th to the `n`-th ro
   Its kernel consists of the `(m / n)`-th roots of unity
   (`TauCeti.mem_ker_rootsOfUnityPowOfDvd_iff`), and two elements have the same image exactly when
   their `(m / n)`-th powers agree (`TauCeti.rootsOfUnityPowOfDvd_eq_iff`).
-
 * `RingHom.rootsOfUnityEquiv`: for a commutative semiring with cancellation by nonzero elements
-  and enough `n`-th roots of unity, a ring homomorphism into another such semiring where `n ≠ 0`
-  induces an isomorphism on `n`-th roots of unity (characterized by
+  and enough `n`-th roots of unity, a ring homomorphism into a commutative semiring without zero
+  divisors where `n ≠ 0` induces an isomorphism on `n`-th roots of unity (characterized by
   `RingHom.coe_rootsOfUnityEquiv_apply` and `RingHom.map_coe_rootsOfUnityEquiv_symm_apply`).
 
 ## Main results
@@ -58,15 +58,12 @@ Finally, for `n ∣ m` it records the power map from the `m`-th to the `n`-th ro
   subgroup.
 * `rootsOfUnity.eq_of_mul_eq_mul_left`: in a monoid with zero and left cancellation, a nonzero
   multiple of a root of unity determines the root of unity.
-* `TauCeti.sum_range_pow_eq_zero_of_pow_eq_one`: in a semiring with left cancellation by nonzero
-  elements, the geometric sum of a nontrivial `n`-th root of unity is zero.
-* `TauCeti.finite_rootsOfUnity`, `TauCeti.card_rootsOfUnity_le`: in a commutative semiring with
-  cancellation by nonzero elements, the `n`-th roots of unity (`n ≠ 0`) are finite and number at
-  most `n`.
 * `RingHom.eq_of_pow_eq_one_of_map_eq`, `RingHom.restrictRootsOfUnity_injective_of_natCast_ne_zero`:
   in a commutative semiring with cancellation by nonzero elements, two `n`-th roots of unity with
   the same image under a ring homomorphism into a semiring where `n ≠ 0` are equal, so the induced
   map on `n`-th roots of unity is injective.
+* `RingHom.restrictRootsOfUnity_bijective_of_natCast_ne_zero`: that map is bijective when the
+  source has enough `n`-th roots of unity and the target has no zero divisors.
 * `IsPrimitiveRoot.restrictRootsOfUnity`: a primitive root of unity stays primitive under an
   injective monoid homomorphism.
 * `IsPrimitiveRoot.algebraMap_units`: a primitive root of unity among the units of `R` stays
@@ -200,21 +197,6 @@ theorem mul_sub_one_ne_zero_of_pow_eq_one {n : ℕ} {ζ y : R}
   have hpow := congrArg (fun z : R ↦ z ^ n) (sub_eq_zero.mp h)
   simpa [mul_pow, hζ] using hpow
 
-/-- In a semiring with left cancellation by nonzero elements, the geometric sum of a nontrivial
-`n`-th root of unity is zero. -/
-theorem sum_range_pow_eq_zero_of_pow_eq_one {R : Type*} [Semiring R] [IsLeftCancelMulZero R]
-    {n : ℕ} {ζ : R} (hζ : ζ ^ n = 1) (hζ₁ : ζ ≠ 1) :
-    ∑ i ∈ Finset.range n, ζ ^ i = 0 := by
-  cases n with
-  | zero => simp
-  | succ k =>
-    have hmul : (∑ i ∈ Finset.range (k + 1), ζ ^ i) * ζ =
-        (∑ i ∈ Finset.range (k + 1), ζ ^ i) * 1 := by
-      rw [mul_one, Finset.sum_mul, Finset.sum_range_succ, Finset.sum_range_succ']
-      simp only [← pow_succ, hζ, pow_zero, add_comm]
-    by_contra hs
-    exact hζ₁ (mul_left_cancel₀ hs hmul)
-
 /-- Two `n`-th roots of unity of a commutative semiring with cancellation by nonzero elements that
 have the same image under a ring homomorphism into a non-associative semiring where `n ≠ 0` are
 equal. -/
@@ -229,7 +211,7 @@ theorem _root_.RingHom.eq_of_pow_eq_one_of_map_eq {R S : Type*} [CommSemiring R]
   have hu : u ^ n = 1 := Units.ext (by simpa using hν)
   have hζpow : (μ * ↑u⁻¹) ^ n = 1 := by
     rw [mul_pow, hμ, one_mul, ← Units.val_pow_eq_pow_val, inv_pow, hu, inv_one, Units.val_one]
-  have hsum := sum_range_pow_eq_zero_of_pow_eq_one hζpow hζne
+  have hsum := (geom_sum_eq_zero_iff_pow_eq_one hζne n).2 hζpow
   have hfζ : f (μ * ↑u⁻¹) = 1 := by rw [map_mul, h, ← map_mul, Units.mul_inv, map_one]
   have hfpow (i : ℕ) : f ((μ * ↑u⁻¹) ^ i) = 1 := by
     induction i with
@@ -260,69 +242,46 @@ private def commRingOfAddOneEqZero {S : Type*} [CommSemiring S] {a : S} (ha : a 
       calc a * x + x = (a + 1) * x := by rw [add_mul, one_mul]
         _ = 0 := by rw [ha, zero_mul] }
 
-/-- In a commutative semiring with cancellation by nonzero elements, either `-1` exists or `1` is
-the only `n`-th root of unity (`n ≠ 0`). -/
-private theorem exists_add_one_eq_zero_or_subsingleton_rootsOfUnity {S : Type*} [CommSemiring S]
-    [IsCancelMulZero S] (n : ℕ) [NeZero n] :
-    (∃ a : S, a + 1 = 0) ∨ Subsingleton (rootsOfUnity n S) := by
-  by_cases hneg : ∃ a : S, a + 1 = 0
-  · exact Or.inl hneg
-  · refine Or.inr (subsingleton_iff.mpr fun x y ↦ ?_)
-    suffices ∀ z : rootsOfUnity n S, z = 1 by rw [this x, this y]
-    intro z
-    by_contra hz
-    have hsum := sum_range_pow_eq_zero_of_pow_eq_one
-      ((mem_rootsOfUnity' n _).mp z.property) (fun h ↦ hz (Subtype.ext (Units.ext h)))
-    obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne n)
-    rw [Finset.sum_range_succ', pow_zero] at hsum
-    exact hneg ⟨_, hsum⟩
-
-/-- In a commutative semiring with cancellation by nonzero elements, the group of `n`-th roots of
-unity (`n ≠ 0`) is finite. -/
-theorem finite_rootsOfUnity (S : Type*) [CommSemiring S] [IsCancelMulZero S] (n : ℕ) [NeZero n] :
-    Finite (rootsOfUnity n S) := by
-  rcases subsingleton_or_nontrivial S with _ | _
-  · exact Finite.of_subsingleton
-  rcases exists_add_one_eq_zero_or_subsingleton_rootsOfUnity (S := S) n with ⟨a, ha⟩ | _
-  · let : CommRing S := commRingOfAddOneEqZero ha
-    let : IsDomain S := {}
-    infer_instance
-  · exact Finite.of_subsingleton
-
-/-- In a commutative semiring with cancellation by nonzero elements, there are at most `n` `n`-th
-roots of unity (`n ≠ 0`). -/
-theorem card_rootsOfUnity_le (S : Type*) [CommSemiring S] [IsCancelMulZero S] (n : ℕ) [NeZero n] :
-    Nat.card (rootsOfUnity n S) ≤ n := by
-  rcases subsingleton_or_nontrivial S with _ | _
-  · have : Unique (rootsOfUnity n S) := uniqueOfSubsingleton 1
-    rw [Nat.card_unique]
-    exact NeZero.one_le
-  rcases exists_add_one_eq_zero_or_subsingleton_rootsOfUnity (S := S) n with ⟨a, ha⟩ | _
-  · let : CommRing S := commRingOfAddOneEqZero ha
-    let : IsDomain S := {}
-    exact card_rootsOfUnity S n
-  · have : Unique (rootsOfUnity n S) := uniqueOfSubsingleton 1
-    rw [Nat.card_unique]
-    exact NeZero.one_le
-
 /-- **Reduction of roots of unity along a ring homomorphism.** If `R` is a commutative semiring
 with cancellation by nonzero elements and enough `n`-th roots of unity, and `f : R →+* S` is a
-ring homomorphism into another such semiring where `n ≠ 0`, then `f` restricts to an isomorphism
-between the `n`-th roots of unity of `R` and those of `S`. -/
+ring homomorphism into a commutative semiring without zero divisors where `n ≠ 0`, then `f` maps
+the `n`-th roots of unity of `R` bijectively onto those of `S`. -/
+theorem _root_.RingHom.restrictRootsOfUnity_bijective_of_natCast_ne_zero {R S : Type*}
+    [CommSemiring R] [IsCancelMulZero R] [CommSemiring S] [NoZeroDivisors S] (f : R →+* S) {n : ℕ}
+    [HasEnoughRootsOfUnity R n] (hn : (n : S) ≠ 0) :
+    Function.Bijective (restrictRootsOfUnity f n) := by
+  have hinj := f.restrictRootsOfUnity_injective_of_natCast_ne_zero hn
+  have : NeZero n := ⟨by rintro rfl; simp at hn⟩
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot R n
+  obtain rfl | hζ₁ := eq_or_ne ζ 1
+  · -- If `1` is a primitive `n`-th root of unity, then `n = 1`.
+    obtain rfl : n = 1 := by simpa using hζ.eq_orderOf
+    exact ⟨hinj, fun y ↦ ⟨1, by simpa using (rootsOfUnity.pow_eq_one y).symm⟩⟩
+  · -- Otherwise the geometric sum of `ζ` vanishes, so `-1` exists in `R`, hence in `S`.
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne n)
+    have hsum := (geom_sum_eq_zero_iff_pow_eq_one hζ₁ _).2 hζ.pow_eq_one
+    rw [Finset.sum_range_succ', pow_zero] at hsum
+    let : CommRing S := commRingOfAddOneEqZero (by simpa using congrArg f hsum)
+    have : Nontrivial S := nontrivial_of_ne _ _ hn
+    have : IsDomain S := NoZeroDivisors.to_isDomain S
+    refine hinj.bijective_of_nat_card_le ?_
+    rw [HasEnoughRootsOfUnity.natCard_rootsOfUnity R]
+    exact card_rootsOfUnity S _
+
+/-- The isomorphism from the `n`-th roots of unity of `R` to those of `S` induced by a ring
+homomorphism `f : R →+* S`, where `R` is a commutative semiring with cancellation by nonzero
+elements and enough `n`-th roots of unity, and `S` is a commutative semiring without zero divisors
+where `n ≠ 0`. -/
 noncomputable def _root_.RingHom.rootsOfUnityEquiv {R S : Type*} [CommSemiring R]
-    [IsCancelMulZero R] [CommSemiring S] [IsCancelMulZero S] (f : R →+* S) (n : ℕ)
+    [IsCancelMulZero R] [CommSemiring S] [NoZeroDivisors S] (f : R →+* S) (n : ℕ)
     [HasEnoughRootsOfUnity R n] (hn : (n : S) ≠ 0) : rootsOfUnity n R ≃* rootsOfUnity n S :=
-  MulEquiv.ofBijective (restrictRootsOfUnity f n) <| by
-    have : NeZero n := ⟨fun h ↦ hn (by simp [h])⟩
-    have : Finite (rootsOfUnity n S) := finite_rootsOfUnity S n
-    refine (f.restrictRootsOfUnity_injective_of_natCast_ne_zero hn).bijective_of_nat_card_le ?_
-    rw [HasEnoughRootsOfUnity.natCard_rootsOfUnity R n]
-    exact card_rootsOfUnity_le S n
+  MulEquiv.ofBijective (restrictRootsOfUnity f n)
+    (f.restrictRootsOfUnity_bijective_of_natCast_ne_zero hn)
 
 /-- The isomorphism `RingHom.rootsOfUnityEquiv` acts by applying `f`. -/
 @[simp]
 theorem _root_.RingHom.coe_rootsOfUnityEquiv_apply {R S : Type*} [CommSemiring R]
-    [IsCancelMulZero R] [CommSemiring S] [IsCancelMulZero S] (f : R →+* S) (n : ℕ)
+    [IsCancelMulZero R] [CommSemiring S] [NoZeroDivisors S] (f : R →+* S) (n : ℕ)
     [HasEnoughRootsOfUnity R n] (hn : (n : S) ≠ 0) (ζ : rootsOfUnity n R) :
     ((f.rootsOfUnityEquiv n hn ζ : Sˣ) : S) = f ((ζ : Rˣ) : R) :=
   restrictRootsOfUnity_coe_apply f ζ
@@ -331,7 +290,7 @@ theorem _root_.RingHom.coe_rootsOfUnityEquiv_apply {R S : Type*} [CommSemiring R
 `n`-th root of unity of `R` mapping to it under `f`. -/
 @[simp]
 theorem _root_.RingHom.map_coe_rootsOfUnityEquiv_symm_apply {R S : Type*} [CommSemiring R]
-    [IsCancelMulZero R] [CommSemiring S] [IsCancelMulZero S] (f : R →+* S) (n : ℕ)
+    [IsCancelMulZero R] [CommSemiring S] [NoZeroDivisors S] (f : R →+* S) (n : ℕ)
     [HasEnoughRootsOfUnity R n] (hn : (n : S) ≠ 0) (ζ : rootsOfUnity n S) :
     f (((f.rootsOfUnityEquiv n hn).symm ζ : Rˣ) : R) = ((ζ : Sˣ) : S) := by
   rw [← f.coe_rootsOfUnityEquiv_apply n hn, MulEquiv.apply_symm_apply]

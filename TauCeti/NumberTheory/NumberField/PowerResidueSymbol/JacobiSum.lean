@@ -59,10 +59,7 @@ theorem jacobiSum_powerResidueSymbol_pow_mem (hP : (absNorm P).Coprime n) {a b :
     jacobiSum (powerResidueSymbol P n ^ a) (powerResidueSymbol P n ^ b) ∈ P := by
   let _ := Ideal.Quotient.field P
   set k := (absNorm P - 1) / n
-  have hP₁ : 1 < absNorm P :=
-    one_lt_absNorm (Ring.ne_bot_of_isMaximal_of_not_isField ‹_› (RingOfIntegers.not_isField K))
-      IsPrime.ne_top'
-  have hk : k ≠ 0 := absNorm_sub_one_div_ne_zero hP₁ (dvd_absNorm_sub_one hP)
+  have hk : k ≠ 0 := absNorm_sub_one_div_ne_zero_of_coprime hP
   have hcard : Fintype.card (𝓞 K ⧸ P) - 1 = n * k := by
     rw [← Nat.card_eq_fintype_card, ← absNorm_eq_natCard,
       Nat.mul_div_cancel' (dvd_absNorm_sub_one hP)]

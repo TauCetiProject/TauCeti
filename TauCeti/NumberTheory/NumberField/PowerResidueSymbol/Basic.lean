@@ -33,6 +33,8 @@ Eisenstein) reciprocity laws.
 
 ## Main definitions and results
 
+* `Ideal.absNorm_sub_one_div_ne_zero_of_coprime`: the exponent `(N P - 1) / n` is positive when
+  `N P` is prime to `n`.
 * `Ideal.powerResidueSymbol P n`: the `n`-th power residue symbol at `P`.
 * `Ideal.mk_powerResidueSymbol`: `(x / P)_n ≡ x ^ ((N P - 1) / n) (mod P)`.
 * `Ideal.powerResidueSymbol_pow_eq_one`: `(x / P)_n` is an `n`-th root of unity for `x ≠ 0`.
@@ -68,6 +70,14 @@ namespace Ideal
 
 variable {K : Type*} [Field K] [NumberField K] {P : Ideal (𝓞 K)} [P.IsMaximal] {n : ℕ}
   [HasEnoughRootsOfUnity (𝓞 K) n]
+
+/-- If `𝓞 K` has enough `n`-th roots of unity and `N P` is prime to `n`, then the exponent
+`(N P - 1) / n` in the definition of the `n`-th power residue symbol is positive. -/
+theorem absNorm_sub_one_div_ne_zero_of_coprime (hP : (absNorm P).Coprime n) :
+    (absNorm P - 1) / n ≠ 0 :=
+  absNorm_sub_one_div_ne_zero
+    (one_lt_absNorm (Ring.ne_bot_of_isMaximal_of_not_isField ‹_› (RingOfIntegers.not_isField K))
+      IsPrime.ne_top') (dvd_absNorm_sub_one hP)
 
 variable (P n) in
 /-- **The `n`-th power residue symbol** `(· / P)_n` at a maximal ideal `P` of `𝓞 K`, as a
@@ -106,11 +116,7 @@ theorem mk_powerResidueSymbol (hP : (absNorm P).Coprime n) {x : 𝓞 K ⧸ P} :
     Ideal.Quotient.mk P (powerResidueSymbol P n x) = x ^ ((absNorm P - 1) / n) := by
   let _ := Ideal.Quotient.field P
   obtain rfl | hx := eq_or_ne x 0
-  · have hP₁ : 1 < absNorm P :=
-      one_lt_absNorm (Ring.ne_bot_of_isMaximal_of_not_isField ‹_› (RingOfIntegers.not_isField K))
-        IsPrime.ne_top'
-    rw [MulChar.map_zero, map_zero,
-      zero_pow (absNorm_sub_one_div_ne_zero hP₁ (dvd_absNorm_sub_one hP))]
+  · rw [MulChar.map_zero, map_zero, zero_pow (absNorm_sub_one_div_ne_zero_of_coprime hP)]
   lift x to (𝓞 K ⧸ P)ˣ using hx.isUnit
   rw [powerResidueSymbol_coe_unit hP, mk_coe_rootsOfUnityEquivQuot_symm_apply,
     Units.val_pow_eq_pow_val]
@@ -140,10 +146,7 @@ theorem powerResidueSymbol_eq_iff (hP : (absNorm P).Coprime n) {x : 𝓞 K ⧸ P
     let _ := Ideal.Quotient.field P
     have hn : n ≠ 0 := hP.ne_zero_of_ne_one (absNorm_eq_one_iff.not.mpr IsPrime.ne_top')
     have hμu : IsUnit μ := IsUnit.of_pow_eq_one hμ hn
-    have hP₁ : 1 < absNorm P :=
-      one_lt_absNorm (Ring.ne_bot_of_isMaximal_of_not_isField ‹_› (RingOfIntegers.not_isField K))
-        IsPrime.ne_top'
-    rw [zero_pow (absNorm_sub_one_div_ne_zero hP₁ (dvd_absNorm_sub_one hP))] at h
+    rw [zero_pow (absNorm_sub_one_div_ne_zero_of_coprime hP)] at h
     exact absurd h ((hμu.map (Ideal.Quotient.mk P)).ne_zero)
   exact eq_of_pow_eq_one_of_mk_eq IsPrime.ne_top' hP (powerResidueSymbol_pow_eq_one hx) hμ
     (by rw [mk_powerResidueSymbol hP, h])
@@ -180,10 +183,8 @@ theorem orderOf_powerResidueSymbol (hP : (absNorm P).Coprime n) :
     orderOf (powerResidueSymbol P n) = n := by
   let _ := Ideal.Quotient.field P
   have hdvd := dvd_absNorm_sub_one hP
-  have hP₁ : 1 < absNorm P :=
-    one_lt_absNorm (Ring.ne_bot_of_isMaximal_of_not_isField ‹_› (RingOfIntegers.not_isField K))
-      IsPrime.ne_top'
-  have hN : absNorm P - 1 ≠ 0 := Nat.sub_ne_zero_of_lt hP₁
+  have hk := absNorm_sub_one_div_ne_zero_of_coprime hP
+  have hN : absNorm P - 1 ≠ 0 := fun h ↦ hk (by rw [h, Nat.zero_div])
   -- The symbol takes a primitive `n`-th root of unity as value at a primitive `(N P - 1)`-st root
   -- of unity `g` of the residue field.
   obtain ⟨g, hg⟩ := TauCeti.exists_isPrimitiveRoot_of_dvd_natCard_sub_one (F := 𝓞 K ⧸ P)
@@ -191,7 +192,7 @@ theorem orderOf_powerResidueSymbol (hP : (absNorm P).Coprime n) :
   lift g to (𝓞 K ⧸ P)ˣ using hg.isUnit hN
   rw [IsPrimitiveRoot.coe_units_iff] at hg
   have hξ : IsPrimitiveRoot (powerResidueSymbol P n g) n := by
-    have h := hg.pow_of_dvd (absNorm_sub_one_div_ne_zero hP₁ hdvd) (Nat.div_dvd_of_dvd hdvd)
+    have h := hg.pow_of_dvd hk (Nat.div_dvd_of_dvd hdvd)
     rw [Nat.div_div_self hdvd hN] at h
     rw [powerResidueSymbol_coe_unit hP, IsPrimitiveRoot.coe_units_iff,
       IsPrimitiveRoot.coe_submonoidClass_iff]
