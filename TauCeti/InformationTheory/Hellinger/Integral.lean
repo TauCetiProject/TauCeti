@@ -47,9 +47,6 @@ hypotheses on `α` it uses. At order `1/2` it is the Hellinger affinity
   by a map, as an integral over the original space.
 * `TauCeti.hellingerIntegral_eq_lintegral_rnDeriv_rpow`: if `α < 1` or `P ≪ Q`, it is
   `∫⁻ (dP/dQ)^α dQ`.
-* `MeasureTheory.Measure.rnDeriv_rpow_mul_rnDeriv_rpow_ae_eq_rnDeriv_add_mul`,
-  `MeasureTheory.Measure.rnDeriv_rpow_mul_rnDeriv_rpow_ae_eq_mul_rnDeriv_rpow`: the pointwise
-  identities behind these formulas.
 * `TauCeti.hellingerIntegral_eq_top_of_not_absolutelyContinuous`: if `α > 1` and `P` is not
   absolutely continuous with respect to `Q`, it is `∞`.
 * `TauCeti.lt_one_or_absolutelyContinuous_of_hellingerIntegral_ne_top`: if it is finite at an order
@@ -133,26 +130,6 @@ theorem hellingerIntegral_map_eq_lintegral {Y : Type*} [MeasurableSpace Y] {P Q 
   rw [hellingerIntegral_def, ← AEMeasurable.map_add₀ hP hQ,
     lintegral_map' (measurable_rnDeriv_rpow_mul_rpow α _ _ _).aemeasurable hf]
 
-/-- Changing the reference measure in the integrand of the Hellinger integral: for every σ-finite
-`μ`, the function `(dP/dμ)^α (dQ/dμ)^(1-α)` is `p^α q^(1-α)` multiplied by the density of `P + Q`
-with respect to `μ`, where `p` and `q` are the densities relative to `P + Q`. -/
-theorem _root_.MeasureTheory.Measure.rnDeriv_rpow_mul_rnDeriv_rpow_ae_eq_rnDeriv_add_mul
-    (P Q μ : Measure X) [SigmaFinite P] [SigmaFinite Q] [SigmaFinite μ] (α : ℝ) :
-    (fun x ↦ P.rnDeriv μ x ^ α * Q.rnDeriv μ x ^ (1 - α)) =ᵐ[μ] fun x ↦
-      (P + Q).rnDeriv μ x * (P.rnDeriv (P + Q) x ^ α * Q.rnDeriv (P + Q) x ^ (1 - α)) := by
-  -- With `r = d(P + Q)/dμ`, `dP/dμ = p r` and `dQ/dμ = q r`, and
-  -- `(p r)^α (q r)^(1-α) = r p^α q^(1-α)` where `0 < r < ∞`; where `r = 0` both sides vanish.
-  filter_upwards [Measure.rnDeriv_mul_rnDeriv (κ := μ) (Measure.absolutelyContinuous_self_add P Q),
-    Measure.rnDeriv_mul_rnDeriv (κ := μ) (Measure.absolutelyContinuous_add_self P Q),
-    (P + Q).rnDeriv_lt_top μ] with x hPx hQx hr
-  rw [← hPx, ← hQx, Pi.mul_apply, Pi.mul_apply]
-  set r := (P + Q).rnDeriv μ x
-  by_cases hr0 : r = 0
-  · rw [hr0, mul_zero, mul_zero, zero_mul, ENNReal.zero_rpow_mul_zero_rpow_one_sub]
-  rw [ENNReal.mul_rpow_of_ne_zero_of_ne_top _ hr0 hr.ne,
-    ENNReal.mul_rpow_of_ne_zero_of_ne_top _ hr0 hr.ne, mul_mul_mul_comm,
-    ← ENNReal.rpow_add _ _ hr0 hr.ne, add_sub_cancel, ENNReal.rpow_one, mul_comm]
-
 /-- The Hellinger integral of σ-finite `P` and `Q` does not depend on the dominating measure: for
 every σ-finite `μ` with `P ≪ μ` and `Q ≪ μ`, it is `∫⁻ (dP/dμ)^α (dQ/dμ)^(1-α) dμ`. -/
 theorem hellingerIntegral_eq_lintegral {P Q μ : Measure X} [SigmaFinite P] [SigmaFinite Q]
@@ -211,31 +188,6 @@ theorem hellingerIntegral_one (P Q : Measure X) [SigmaFinite P] [SigmaFinite Q] 
 theorem hellingerIntegral_zero (P Q : Measure X) [SigmaFinite P] [SigmaFinite Q] :
     hellingerIntegral 0 P Q = Q univ := by
   rw [← sub_self 1, hellingerIntegral_one_sub, hellingerIntegral_one]
-
-/-- If `α < 1`, or if `P ≪ Q`, the integrand `p^α q^(1-α)` of the Hellinger integral is
-`q (dP/dQ)^α`, almost everywhere for `P + Q`, where `p` and `q` are the densities relative to
-`P + Q`. -/
-theorem _root_.MeasureTheory.Measure.rnDeriv_rpow_mul_rnDeriv_rpow_ae_eq_mul_rnDeriv_rpow
-    {P Q : Measure X} [SigmaFinite P] [SigmaFinite Q] {α : ℝ} (h : α < 1 ∨ P ≪ Q) :
-    (fun x ↦ P.rnDeriv (P + Q) x ^ α * Q.rnDeriv (P + Q) x ^ (1 - α)) =ᵐ[P + Q] fun x ↦
-      Q.rnDeriv (P + Q) x * P.rnDeriv Q x ^ α := by
-  have hQ := Measure.absolutelyContinuous_add_self P Q
-  -- Where `dQ/d(P + Q)` vanishes, so does the integrand of the Hellinger integral.
-  have h0 : ∀ᵐ x ∂(P + Q), Q.rnDeriv (P + Q) x = 0 →
-      P.rnDeriv (P + Q) x ^ α * Q.rnDeriv (P + Q) x ^ (1 - α) = 0 := by
-    rcases h with hα | hPQ
-    · exact ae_of_all _ fun x hq ↦ by rw [hq, ENNReal.zero_rpow_of_pos (sub_pos.mpr hα), mul_zero]
-    · filter_upwards [Measure.ae_rnDeriv_eq_zero_imp (κ := P + Q) hPQ] with x hx hq
-      rw [hx hq, hq, ENNReal.zero_rpow_mul_zero_rpow_one_sub]
-  filter_upwards [h0, hQ.ae_rnDeriv_ne_zero_imp_of_ae (P.rnDeriv_eq_div_rnDeriv_add Q),
-    Q.rnDeriv_lt_top (P + Q)] with x h0x hx hq
-  by_cases hq0 : Q.rnDeriv (P + Q) x = 0
-  · rw [h0x hq0, hq0, zero_mul]
-  rw [hx hq0, div_eq_mul_inv,
-    ENNReal.mul_rpow_of_ne_zero_of_ne_top _ (ENNReal.inv_ne_zero.mpr hq.ne)
-      (ENNReal.inv_ne_top.mpr hq0), ENNReal.inv_rpow, ENNReal.rpow_sub _ _ hq0 hq.ne,
-    ENNReal.rpow_one, div_eq_mul_inv]
-  ring
 
 /-- If `α < 1`, or if `P ≪ Q`, the Hellinger integral is `∫⁻ (dP/dQ)^α dQ`. For `α > 1` and `P`
 not absolutely continuous with respect to `Q`, the Hellinger integral is `∞`

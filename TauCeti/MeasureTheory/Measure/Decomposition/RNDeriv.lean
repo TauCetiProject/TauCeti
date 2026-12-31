@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
@@ -14,11 +15,13 @@ import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Measure.Decomposition.IntegralRNDeriv
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lemmas
-import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
+import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 
 /-!
-# Radon–Nikodym derivatives: real conversion, square roots and bounds
+# Radon–Nikodym derivatives: real conversion, powers and bounds
 
 For a σ-finite measure `μ`, embedding the real-valued Radon–Nikodym derivative
 `(μ.rnDeriv ν ·).toReal` back into `ℝ≥0∞` recovers `μ.rnDeriv ν` `ν`-almost everywhere
@@ -39,6 +42,11 @@ are compared across reference measures.
 For finite `μ` and `ν` and any reference measure `κ`, the geometric mean `√(dμ/dκ · dν/dκ)` of
 the two densities is integrable, being dominated by their arithmetic mean, and so is the squared
 difference `(√(dμ/dκ) - √(dν/dκ))²` of their square roots.
+
+For σ-finite `μ` and `ν` and a real exponent `a`, the weighted geometric mean
+`(dμ/dκ)^a (dν/dκ)^(1-a)` of the two densities is multiplied by `d(μ + ν)/dκ` when the reference
+measure `μ + ν` is replaced by `κ`. If `a < 1` or `μ ≪ ν`, the one relative to `μ + ν` is
+`dν/d(μ + ν) (dμ/dν)^a`.
 
 A measure dominated by a multiple of a σ-finite measure, `μ ≤ c • ν`, has density at most `c`:
 `dμ/dν ≤ c` holds `ν`-almost everywhere; if moreover `μ ≪ ν` and `μ` has a Lebesgue
@@ -75,6 +83,10 @@ For `μ ≪ ν` and a threshold `C`, splitting a set at the level `C` of `dμ/d�
   `κ`-integrable for finite `μ` and `ν`.
 * `MeasureTheory.Measure.integrable_sq_sqrt_toReal_rnDeriv_sub`: `(√(dμ/dκ) - √(dν/dκ))²` is
   `κ`-integrable for finite `μ` and `ν`.
+* `MeasureTheory.Measure.rnDeriv_rpow_mul_rnDeriv_rpow_ae_eq_rnDeriv_add_mul`,
+  `MeasureTheory.Measure.rnDeriv_rpow_mul_rnDeriv_rpow_ae_eq_mul_rnDeriv_rpow`: the weighted
+  geometric mean `(dμ/dκ)^a (dν/dκ)^(1-a)` in terms of the one relative to `μ + ν`, and the one
+  relative to `μ + ν` in terms of `dμ/dν`.
 * `MeasureTheory.Measure.rnDeriv_le_of_le_smul`: `dμ/dν ≤ c` almost everywhere if `μ ≤ c • ν`.
 * `MeasureTheory.Measure.eLpNorm_rnDeriv_top_le_iff`: for σ-finite `ν` and `μ ≪ ν` admitting a
   Lebesgue decomposition with respect to `ν`, `‖dμ/dν‖_∞ ≤ c` if and only if `μ ≤ c • ν`.
@@ -268,6 +280,51 @@ theorem AbsolutelyContinuous.ae_rnDeriv_ne_zero_imp_of_ae {ν κ : Measure α}
     [HaveLebesgueDecomposition ν κ] (hνκ : ν ≪ κ) {P : α → Prop} (hP : ∀ᵐ x ∂ν, P x) :
     ∀ᵐ x ∂κ, ν.rnDeriv κ x ≠ 0 → P x := by
   rwa [← ae_withDensity_iff (measurable_rnDeriv ν κ), withDensity_rnDeriv_eq _ _ hνκ]
+
+/-- Changing the reference measure in a weighted geometric mean of two densities: for σ-finite `μ`,
+`ν` and `κ`, the function `(dμ/dκ)^a (dν/dκ)^(1-a)` is `p^a q^(1-a)` multiplied by the density of
+`μ + ν` with respect to `κ`, where `p` and `q` are the densities of `μ` and `ν` relative to
+`μ + ν`. -/
+theorem rnDeriv_rpow_mul_rnDeriv_rpow_ae_eq_rnDeriv_add_mul (μ ν κ : Measure α) [SigmaFinite μ]
+    [SigmaFinite ν] [SigmaFinite κ] (a : ℝ) :
+    (fun x ↦ μ.rnDeriv κ x ^ a * ν.rnDeriv κ x ^ (1 - a)) =ᵐ[κ] fun x ↦
+      (μ + ν).rnDeriv κ x * (μ.rnDeriv (μ + ν) x ^ a * ν.rnDeriv (μ + ν) x ^ (1 - a)) := by
+  -- With `r = d(μ + ν)/dκ`, `dμ/dκ = p r` and `dν/dκ = q r`, and
+  -- `(p r)^a (q r)^(1-a) = r p^a q^(1-a)` where `0 < r < ∞`; where `r = 0` both sides vanish.
+  filter_upwards [rnDeriv_mul_rnDeriv (κ := κ) (absolutelyContinuous_self_add μ ν),
+    rnDeriv_mul_rnDeriv (κ := κ) (absolutelyContinuous_add_self μ ν),
+    (μ + ν).rnDeriv_lt_top κ] with x hμx hνx hr
+  rw [← hμx, ← hνx, Pi.mul_apply, Pi.mul_apply]
+  set r := (μ + ν).rnDeriv κ x
+  by_cases hr0 : r = 0
+  · rw [hr0, mul_zero, mul_zero, zero_mul, ENNReal.zero_rpow_mul_zero_rpow_one_sub]
+  rw [ENNReal.mul_rpow_of_ne_zero_of_ne_top _ hr0 hr.ne,
+    ENNReal.mul_rpow_of_ne_zero_of_ne_top _ hr0 hr.ne, mul_mul_mul_comm,
+    ← ENNReal.rpow_add _ _ hr0 hr.ne, add_sub_cancel, ENNReal.rpow_one, mul_comm]
+
+/-- If `a < 1`, or if `μ ≪ ν`, the weighted geometric mean `p^a q^(1-a)` of the densities `p` and
+`q` of `μ` and `ν` relative to `μ + ν` is `q (dμ/dν)^a`, almost everywhere for `μ + ν`. -/
+theorem rnDeriv_rpow_mul_rnDeriv_rpow_ae_eq_mul_rnDeriv_rpow {μ ν : Measure α} [SigmaFinite μ]
+    [SigmaFinite ν] {a : ℝ} (h : a < 1 ∨ μ ≪ ν) :
+    (fun x ↦ μ.rnDeriv (μ + ν) x ^ a * ν.rnDeriv (μ + ν) x ^ (1 - a)) =ᵐ[μ + ν] fun x ↦
+      ν.rnDeriv (μ + ν) x * μ.rnDeriv ν x ^ a := by
+  have hν := absolutelyContinuous_add_self μ ν
+  -- Where `dν/d(μ + ν)` vanishes, so does the geometric mean.
+  have h0 : ∀ᵐ x ∂(μ + ν), ν.rnDeriv (μ + ν) x = 0 →
+      μ.rnDeriv (μ + ν) x ^ a * ν.rnDeriv (μ + ν) x ^ (1 - a) = 0 := by
+    rcases h with ha | hμν
+    · exact ae_of_all _ fun x hq ↦ by rw [hq, ENNReal.zero_rpow_of_pos (sub_pos.mpr ha), mul_zero]
+    · filter_upwards [ae_rnDeriv_eq_zero_imp (κ := μ + ν) hμν] with x hx hq
+      rw [hx hq, hq, ENNReal.zero_rpow_mul_zero_rpow_one_sub]
+  filter_upwards [h0, hν.ae_rnDeriv_ne_zero_imp_of_ae (μ.rnDeriv_eq_div_rnDeriv_add ν),
+    ν.rnDeriv_lt_top (μ + ν)] with x h0x hx hq
+  by_cases hq0 : ν.rnDeriv (μ + ν) x = 0
+  · rw [h0x hq0, hq0, zero_mul]
+  rw [hx hq0, div_eq_mul_inv,
+    ENNReal.mul_rpow_of_ne_zero_of_ne_top _ (ENNReal.inv_ne_zero.mpr hq.ne)
+      (ENNReal.inv_ne_top.mpr hq0), ENNReal.inv_rpow, ENNReal.rpow_sub _ _ hq0 hq.ne,
+    ENNReal.rpow_one, div_eq_mul_inv]
+  ring
 
 /-- For σ-finite `ν`, the square root of the real density `dν/dκ` vanishes `κ`-almost everywhere
 exactly where the density does. -/

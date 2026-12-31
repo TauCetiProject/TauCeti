@@ -7,6 +7,7 @@ module
 
 public import TauCeti.InformationTheory.RenyiDivergence.Basic
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
+import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 
 /-!
 # The Rényi measure: the normalized geometric mean of two measures
@@ -45,6 +46,8 @@ relative entropies over all laws `ξ`; see `TauCeti.mul_renyiDiv_eq_iInf_klDiv` 
 * `TauCeti.renyiMeasure_smul_smul`: scaling `μ` by `c` and `ν` by `d` scales it by `c^a d^(1-a)`.
 * `TauCeti.isProbabilityMeasure_renyiMeasure`: for probability measures, `a > 0` and
   `D_a(μ ‖ ν) ≠ ∞`, it is a probability measure.
+* `TauCeti.renyiMeasure_eq_inv_hellingerIntegral_smul_withDensity`: under the same hypotheses and
+  `a ≠ 1`, it is `(H_a(μ, ν))⁻¹ • ν.withDensity ((dμ/dν)^a)`, with `H_a` the Hellinger integral.
 * `TauCeti.renyiMeasure_absolutelyContinuous_left`,
   `TauCeti.renyiMeasure_absolutelyContinuous_right`: it is absolutely continuous with respect to `μ`
   if `a > 0` and with respect to `ν` if `a < 1`.
@@ -151,8 +154,8 @@ theorem renyiMeasure_eq_withDensity_left (h : 0 < a ∨ ν ≪ μ) :
   rw [renyiMeasure_def, withDensity_apply _ hs, withDensity_apply _ hs,
     ← setLIntegral_rnDeriv_mul (Measure.absolutelyContinuous_self_add μ ν) (by fun_prop) hs]
   refine lintegral_congr_ae (ae_restrict_of_ae ?_)
-  have hx := Measure.rnDeriv_rpow_mul_rnDeriv_rpow_ae_eq_mul_rnDeriv_rpow (P := ν) (Q := μ)
-    (α := 1 - a) (h.imp_left (sub_lt_self 1))
+  have hx := Measure.rnDeriv_rpow_mul_rnDeriv_rpow_ae_eq_mul_rnDeriv_rpow (μ := ν) (ν := μ)
+    (a := 1 - a) (h.imp_left (sub_lt_self 1))
   rw [add_comm ν μ, sub_sub_cancel] at hx
   filter_upwards [hx] with x hx
   rw [mul_comm (μ.rnDeriv _ _ ^ a), hx, mul_assoc]
@@ -284,5 +287,23 @@ theorem isProbabilityMeasure_renyiMeasure [IsProbabilityMeasure μ] [IsProbabili
     hellingerIntegral_eq_ofReal_exp ha.le h,
     ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add, ← add_mul, sub_add_sub_cancel,
     sub_self, zero_mul, Real.exp_zero, ENNReal.ofReal_one]
+
+/-- For probability measures and an order `a > 0`, `a ≠ 1`, with `D_a(μ ‖ ν) ≠ ∞`, the Rényi measure
+is the geometric mean `ν.withDensity ((dμ/dν)^a)` divided by its mass, the Hellinger integral of
+order `a`. This is the measure on which the chain rule `renyiDiv_compProd_eq_add_condRenyiDiv`
+conditions. At the order `1` this fails if `μ` is not absolutely continuous with respect to `ν`,
+since `renyiMeasure 1 μ ν = μ`. -/
+theorem renyiMeasure_eq_inv_hellingerIntegral_smul_withDensity [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] (ha₀ : 0 < a) (ha₁ : a ≠ 1) (h : renyiDiv a μ ν ≠ ∞) :
+    renyiMeasure a μ ν =
+      (hellingerIntegral a μ ν)⁻¹ • ν.withDensity fun x ↦ μ.rnDeriv ν x ^ a := by
+  have hac := lt_one_or_absolutelyContinuous_of_hellingerIntegral_ne_top ha₁
+    (renyiDiv_ne_top_iff.mp h).2
+  rw [renyiMeasure_eq_withDensity_right hac, inv_measure_univ_smul_eq_self,
+    inv_measure_univ_smul_eq_self, hellingerIntegral_eq_ofReal_exp ha₀.le h,
+    ← ENNReal.ofReal_inv_of_pos (Real.exp_pos _), ← Real.exp_neg, ← neg_mul, neg_sub,
+    ← withDensity_smul _ (by fun_prop)]
+  congr 1 with x
+  rw [Pi.smul_apply, smul_eq_mul, mul_comm]
 
 end TauCeti
