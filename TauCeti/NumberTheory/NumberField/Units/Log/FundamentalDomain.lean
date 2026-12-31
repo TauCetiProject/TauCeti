@@ -8,7 +8,6 @@ module
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Group.FundamentalDomain
 public import TauCeti.NumberTheory.NumberField.Units.Log.Embedding
-import Mathlib.Algebra.Module.ZLattice.Basic
 import TauCeti.Logic.Equiv.Fin.Basic
 import TauCeti.NumberTheory.NumberField.Units.Log.FiniteIndex
 
@@ -53,9 +52,9 @@ theorem Subgroup.exists_isAddFundamentalDomain_map_logEmbedding {K : Type*}
   let L : Submodule ℤ (logSpace K) := ZLattice.comap ℝ Γ.unitLogLattice c.toLinearMap
   have hL : Γ.toAddSubgroup.map (logEmbedding K) = L.toAddSubgroup := by
     ext y
-    refine Iff.trans ?_ (Γ.mem_unitLogLattice (x := (unitLogCoordinates K).symm y)).symm
-    simp only [LinearEquiv.eq_symm_apply, unitLogCoordinates_embedding]
-    exact ⟨fun ⟨u, hu, hy⟩ ↦ ⟨u.toMul, hu, hy⟩, fun ⟨u, hu, hy⟩ ↦ ⟨.ofMul u, hu, hy⟩⟩
+    rw [ZLattice.comap_toAddSubgroup, AddSubgroup.mem_comap, Submodule.mem_toAddSubgroup,
+      AddSubgroup.mem_map, LinearMap.toAddMonoidHom_coe, Γ.mem_unitLogLattice]
+    simp [c, LinearEquiv.eq_symm_apply, Additive.exists]
   rw [hL]
   let b := Module.Free.chooseBasis ℤ L
   exact ⟨_, ZSpan.fundamentalDomain_measurableSet _, ZSpan.fundamentalDomain_isBounded _,

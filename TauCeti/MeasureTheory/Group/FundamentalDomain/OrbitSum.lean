@@ -49,17 +49,6 @@ open MeasureTheory
 
 namespace MeasureTheory.IsAddFundamentalDomain
 
-/-- The bijection of `ker ℓ × range ℓ` with the source `G` of a homomorphism `ℓ` given by a choice
-of preimages: the element of `(k, v)` has image `v`. -/
-private theorem exists_ker_prod_range_equiv {G H : Type*} [Group G] [AddGroup H]
-    (ℓ : Additive G →+ H) : ∃ e : ℓ.ker × ℓ.range ≃ G, ∀ p, ℓ (.ofMul (e p)) = p.2 := by
-  have hex : Function.Exact ℓ.ker.subtype ℓ.rangeRestrict :=
-    ℓ.exact_subtype_ker_map.codRestrict ℓ.range _
-  let e := hex.equivProd ℓ.ker.subtype_injective ℓ.rangeRestrict_surjective
-  refine ⟨(Equiv.prodComm _ _).trans (e.symm.trans Additive.toMul), fun p ↦ ?_⟩
-  exact congrArg Subtype.val
-    (hex.apply_equivProd_symm ℓ.ker.subtype_injective ℓ.rangeRestrict_surjective p.swap)
-
 variable {G H α E : Type*} [Group G] [AddGroup H] [AddAction H α] [MeasurableSpace α]
   {μ : Measure α} [NormedAddCommGroup E] [NormedSpace ℝ E] {ℓ : Additive G →+ H}
   [MeasurableConstVAdd ℓ.range α] [VAddInvariantMeasure ℓ.range α μ]
@@ -74,7 +63,10 @@ theorem hasSum_setIntegral_comp_vadd (hs : IsAddFundamentalDomain ℓ.range s μ
   by_cases hE : CompleteSpace E; swap
   · simp [integral_of_not_completeSpace hE, hasSum_zero]
   cases nonempty_fintype ℓ.ker
-  obtain ⟨e, he⟩ := exists_ker_prod_range_equiv ℓ
+  obtain ⟨e₀, he₀⟩ := ℓ.exists_ker_prod_range_equiv
+  let e : ℓ.ker × ℓ.range ≃ G := e₀.trans Additive.toMul
+  have he (p : ℓ.ker × ℓ.range) : ℓ (.ofMul (e p)) = p.2 := by
+    rw [Equiv.trans_apply, ofMul_toMul, he₀]
   have hsum : Summable fun v : ℓ.range ↦ ‖∫ a in s, h (v +ᵥ a) ∂μ‖ :=
     (hs.summable_setIntegral_norm_vadd hh).of_nonneg_of_le (fun _ ↦ norm_nonneg _)
       fun _ ↦ norm_integral_le_integral_norm _
