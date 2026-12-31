@@ -50,7 +50,9 @@ For any walk `w` from `u` to `v`, `diagonal_mul_gaugeOp` yields the open-walk co
 (`gaugeOp_mul_faceOp`). Thus vertex operators away from both endpoints commute with `B_h`
 (`commute_vertexOp_faceOp`), while for a closed walk based at `v`,
 `A_g(v) B_h(v, p) = B_(g h g⁻¹)(v, p) A_g(v)` (`vertexOp_mul_faceOp`). Consequently, for any closed
-walk `w`, every `A_g(v)` and every vertex projector `A(v)` commutes with `B(p)`.
+walk `w`, every `A_g(v)`, every vertex projector `A(v)`, and the global gauge projector `gaugeProj`
+commute with `B(p)` (`commute_gaugeProj_faceProj`). Unordered products of flux projectors collapse
+to diagonal flatness projectors (`noncommProd_faceProj_eq_diagonal`).
 
 ## Support in native local algebras
 
@@ -231,7 +233,7 @@ theorem faceOp_apply (w : List (E × Bool)) (h : G) (x y : E → G) :
 theorem faceOp_mulVec_single [DecidableEq E] [Fintype G] (w : List (E × Bool)) (h : G)
     (z : E → G) :
     faceOp w h *ᵥ Pi.single z 1 = if pathHolonomy z w = h then Pi.single z 1 else 0 :=
-  Matrix.diagonal_ite_one_zero_mulVec_single (fun x => pathHolonomy x w = h) z
+  Matrix.diagonal_ite_one_zero_mulVec_single (fun x => pathHolonomy x w = h) z 1
 
 @[simp]
 theorem star_faceOp (w : List (E × Bool)) (h : G) :
@@ -386,6 +388,16 @@ theorem commute_faceProj [DecidableEq E] [Fintype G] (w w' : List (E × Bool)) :
     Commute (faceProj G w) (faceProj G w') :=
   commute_faceOp w w' (1 : G) (1 : G)
 
+/-- The unordered product of the flux projectors `B(p)` over a finite subset `s` of faces is the
+diagonal projection onto configurations flat on every face in `s`. -/
+theorem noncommProd_faceProj_eq_diagonal {F : Type*} [DecidableEq E] [Fintype G]
+    (bdry : F → List (E × Bool)) (s : Finset F) :
+    s.noncommProd (fun p => faceProj G (bdry p)) (fun _ _ _ _ _ => commute_faceProj _ _) =
+      diagonal fun z => if ∀ p ∈ s, pathHolonomy z (bdry p) = 1 then 1 else 0 := by
+  simp_rw [faceProj_def, faceOp_def]
+  exact Matrix.noncommProd_diagonal_ite_one_zero (R := ℂ) s
+    (fun p z => pathHolonomy z (bdry p) = 1) (fun _ _ _ _ _ => commute_diagonal _ _)
+
 /-- For the empty boundary word, `faceProj G []` is `1`. -/
 @[simp]
 theorem faceProj_nil : faceProj G (E := E) ([] : List (E × Bool)) = 1 := by
@@ -471,6 +483,13 @@ theorem commute_vertexProj_faceProj (src tgt : E → V) (v : V)
     Commute (vertexProj G src tgt v) (faceProj G w) := by
   rw [vertexProj_def]
   exact (Commute.sum_left _ _ _ fun g _ => commute_vertexOp_faceProj src tgt v g hw).smul_left _
+
+/-- For a closed boundary walk `w`, `gaugeProj` commutes with `faceProj G w`. -/
+theorem commute_gaugeProj_faceProj [Fintype V] (src tgt : E → V) {w : List (E × Bool)}
+    (hw : (SerreGraph.ofEnds src tgt).toMultiDigraph.IsClosedWalk w) :
+    Commute (gaugeProj G src tgt) (faceProj G w) := by
+  rw [gaugeProj_def]
+  exact (Commute.sum_left _ _ _ fun a _ => commute_gaugeOp_faceProj src tgt a hw).smul_left _
 
 end VertexCovariance
 

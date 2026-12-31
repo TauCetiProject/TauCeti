@@ -533,12 +533,12 @@ theorem diagonal_ite_one_zero_apply {m R : Type*} [Zero R] [One R] [DecidableEq 
     (diagonal fun z => if p z then (1 : R) else 0) x y = if x = y ∧ p x then 1 else 0 := by
   by_cases hxy : x = y <;> simp [hxy]
 
-/-- Action of a diagonal `0`/`1` projector on a standard basis vector `Pi.single z 1`. -/
+/-- Action of a diagonal `0`/`1` projector on a scaled basis vector `Pi.single z r`. -/
 theorem diagonal_ite_one_zero_mulVec_single {m R : Type*} [Fintype m] [NonAssocSemiring R]
-    [DecidableEq m] (p : m → Prop) [DecidablePred p] (z : m) :
-    (diagonal fun x => if p x then (1 : R) else 0) *ᵥ Pi.single z 1 =
-      if p z then Pi.single z 1 else 0 := by
-  rw [diagonal_mulVec_single, mul_one]
+    [DecidableEq m] (p : m → Prop) [DecidablePred p] (z : m) (r : R) :
+    (diagonal fun x => if p x then (1 : R) else 0) *ᵥ Pi.single z r =
+      if p z then Pi.single z r else 0 := by
+  rw [diagonal_mulVec_single]
   split_ifs <;> simp
 
 /-- Every diagonal `0`/`1` projector is self-adjoint. -/

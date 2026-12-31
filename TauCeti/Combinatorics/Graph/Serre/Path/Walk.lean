@@ -8,15 +8,17 @@ module
 public import Mathlib.GroupTheory.FreeGroup.Basic
 public import TauCeti.Combinatorics.Graph.Serre.OfEnds
 public import TauCeti.Combinatorics.Graph.Serre.Path.Basic
+public import TauCeti.Combinatorics.MultiDigraph.SerreGraph
 public import TauCeti.Combinatorics.MultiDigraph.Walk
 
 /-!
 # Multidigraph walks and dart-list reversal in a Serre graph
 
-A Serre graph `Γ` forgets its reversal to an underlying multidigraph `Γ.toMultiDigraph`, allowing
-`TauCeti.MultiDigraph.IsWalk` and `TauCeti.MultiDigraph.IsClosedWalk` to express dart-list walks
-and closed walks without duplicating nil, cons, append, or rotation lemmas. This file proves the
-bridge between `Γ.toMultiDigraph.IsWalk` and existence of a Serre path with the specified darts
+Using the underlying multidigraph `Γ.toMultiDigraph` from
+`TauCeti.Combinatorics.MultiDigraph.SerreGraph`, `TauCeti.MultiDigraph.IsWalk` and
+`TauCeti.MultiDigraph.IsClosedWalk` express dart-list walks and closed walks in a Serre graph
+without duplicating nil, cons, append, or rotation lemmas. This file proves the bridge between
+`Γ.toMultiDigraph.IsWalk` and existence of a Serre path with the specified darts
 (`isWalk_toMultiDigraph_iff_exists_path`), together with reversal invariance for walks and closed
 walks.
 
@@ -31,19 +33,6 @@ namespace TauCeti.SerreGraph
 section General
 
 variable (Γ : SerreGraph)
-
-/-- The underlying directed multigraph of a Serre graph, forgetting the edge reversal. -/
-def toMultiDigraph : MultiDigraph Γ.V Γ.E where
-  src := Γ.src
-  tgt := Γ.tgt
-
-@[simp]
-theorem toMultiDigraph_src (d : Γ.E) : Γ.toMultiDigraph.src d = Γ.src d :=
-  (rfl)
-
-@[simp]
-theorem toMultiDigraph_tgt (d : Γ.E) : Γ.toMultiDigraph.tgt d = Γ.tgt d :=
-  (rfl)
 
 /-- A word is a walk from `u` to `v` in `Γ.toMultiDigraph` iff it is the dart list of a path from
 `u` to `v` in `Γ`. -/

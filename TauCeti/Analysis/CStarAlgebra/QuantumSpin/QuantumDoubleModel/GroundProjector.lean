@@ -100,7 +100,7 @@ theorem flatProj_mulVec_single (bdry : F → List (E × Bool)) (z : E → G) :
     flatProj G bdry *ᵥ Pi.single z 1 =
       open scoped Classical in if IsFlat bdry z then Pi.single z 1 else 0 := by
   classical
-  exact Matrix.diagonal_ite_one_zero_mulVec_single (IsFlat bdry) z
+  exact Matrix.diagonal_ite_one_zero_mulVec_single (IsFlat bdry) z 1
 
 omit [Fintype V] [DecidableEq V] [DecidableEq E] [Fintype G] in
 @[simp]
@@ -159,16 +159,6 @@ theorem faceProj_mul_flatProj (bdry : F → List (E × Bool)) (p : F) :
     (isStarProjection_faceProj (bdry p)).isSelfAdjoint (flatProj_mul_faceProj bdry p)
 
 omit [Fintype V] [DecidableEq V] in
-/-- The unordered product of the flux projectors `B(p)` over a finite subset `s` of faces is the
-diagonal projection onto configurations flat on every face in `s`. -/
-theorem noncommProd_faceProj_eq_diagonal (bdry : F → List (E × Bool)) (s : Finset F) :
-    s.noncommProd (fun p => faceProj G (bdry p)) (fun _ _ _ _ _ => commute_faceProj _ _) =
-      diagonal fun z => if ∀ p ∈ s, pathHolonomy z (bdry p) = 1 then 1 else 0 := by
-  simp_rw [faceProj_def, faceOp_def]
-  exact Matrix.noncommProd_diagonal_ite_one_zero (R := ℂ) s
-    (fun p z => pathHolonomy z (bdry p) = 1) (fun _ _ _ _ _ => commute_diagonal _ _)
-
-omit [Fintype V] [DecidableEq V] in
 /-- The global flatness projector equals the unordered product of all flux projectors `B(p)`. -/
 theorem flatProj_eq_noncommProd_faceProj [Fintype F] (bdry : F → List (E × Bool)) :
     flatProj G bdry =
@@ -188,13 +178,6 @@ theorem commute_gaugeOp_flatProj (src tgt : E → V) {bdry : F → List (E × Bo
   rw [Commute, SemiconjBy, flatProj, diagonal_mul_gaugeOp]
   congr 2; ext z
   simp [isFlat_gaugePerm_iff src tgt hbdry a z]
-
-/-- For a closed boundary walk `w`, `gaugeProj` commutes with `faceProj G w`. -/
-theorem commute_gaugeProj_faceProj (src tgt : E → V) {w : List (E × Bool)}
-    (hw : (SerreGraph.ofEnds src tgt).toMultiDigraph.IsClosedWalk w) :
-    Commute (gaugeProj G src tgt) (faceProj G w) := by
-  rw [gaugeProj_def]
-  exact (Commute.sum_left _ _ _ fun a _ => commute_gaugeOp_faceProj src tgt a hw).smul_left _
 
 theorem commute_gaugeProj_flatProj (src tgt : E → V) {bdry : F → List (E × Bool)}
     (hbdry : ∀ p, (SerreGraph.ofEnds src tgt).toMultiDigraph.IsClosedWalk (bdry p)) :
@@ -321,6 +304,7 @@ theorem groundProj_eq_noncommProd [Fintype F] (src tgt : E → V)
         (fun _ _ _ _ _ => commute_faceProj _ _) := by
   rw [groundProj_def, gaugeProj_eq_noncommProd_vertexProj, flatProj_eq_noncommProd_faceProj]
 
+@[simp]
 theorem vertexProj_mul_groundProj (src tgt : E → V) (bdry : F → List (E × Bool)) (v : V) :
     vertexProj G src tgt v * groundProj G src tgt bdry = groundProj G src tgt bdry := by
   rw [groundProj_def, ← Matrix.mul_assoc, vertexProj_mul_gaugeProj]

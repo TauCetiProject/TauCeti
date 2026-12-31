@@ -31,11 +31,14 @@ orthogonal family of star projections (`completeOrthogonalIdempotents_sectorProj
 `isStarProjection_sectorProj`) whose fixed vectors are characterized by
 `sectorProj_mulVec_eq_self_iff`, and on whose ranges `H` acts by the scalar `#S_V + #S_F`
 (`hamiltonian_mul_sectorProj`). This yields the spectral decomposition
-`hamiltonian_eq_sum_sectorProj` and the exact integer spectrum via
-`CompleteOrthogonalIdempotents.spectrum_sum_smul` (`spectrum_real_hamiltonian`). Consequently,
-`spectrum ℝ H ⊆ ℕ`, `0 ∈ spectrum ℝ H`, every nonzero eigenvalue is at least `1`
-(`eq_zero_or_one_le_of_mem_spectrum_real_hamiltonian`), and `H - (1 - groundProj)` is positive
-semidefinite (`posSemidef_hamiltonian_sub_one_sub_groundProj`).
+`hamiltonian_eq_sum_sectorProj` (via `TauCeti.sum_smul_add_sum_smul_eq_sum_smul_mul`). Specializing
+the general commuting-projector spectrum and operator-gap theorems (`TauCeti.spectrum_sum_one_sub`,
+`TauCeti.spectrum_sum_one_sub_subset_natCast`,
+`TauCeti.eq_zero_or_one_le_of_mem_spectrum_sum_one_sub`, and
+`TauCeti.one_sub_projSector_empty_le_sum_one_sub`) yields the exact integer spectrum
+`spectrum_real_hamiltonian`, `spectrum ℝ H ⊆ ℕ`, `0 ∈ spectrum ℝ H`, that every nonzero eigenvalue
+is at least `1` (`eq_zero_or_one_le_of_mem_spectrum_real_hamiltonian`), and that
+`H - (1 - groundProj)` is positive semidefinite (`posSemidef_hamiltonian_sub_one_sub_groundProj`).
 
 Concrete spectrum witnesses live in
 `TauCeti.Examples.Analysis.CStarAlgebra.QuantumSpin.QuantumDoubleModel`.
@@ -106,23 +109,44 @@ theorem commute_faceProj_hamiltonian (src tgt : E → V) {bdry : F → List (E �
   · exact Commute.sum_right _ _ _ fun q _ =>
       (Commute.one_right _).sub_right (commute_faceProj (bdry p) (bdry q))
 
+private theorem hamiltonian_eq_sum_one_sub_sumElim (src tgt : E → V)
+    (bdry : F → List (E × Bool)) :
+    hamiltonian G src tgt bdry =
+      ∑ i : V ⊕ F, (1 - Sum.elim (vertexProj G src tgt) (fun p => faceProj G (bdry p)) i) := by
+  rw [hamiltonian_def, Fintype.sum_sum_type]
+  simp only [Sum.elim_inl, Sum.elim_inr]
+
+omit [Fintype V] [Fintype F] in
+private theorem isStarProjection_sumElim_vertexProj_faceProj (src tgt : E → V)
+    (bdry : F → List (E × Bool)) (i : V ⊕ F) :
+    IsStarProjection (Sum.elim (vertexProj G src tgt) (fun p => faceProj G (bdry p)) i) := by
+  rcases i with v | p
+  · exact isStarProjection_vertexProj src tgt v
+  · exact isStarProjection_faceProj (bdry p)
+
+omit [Fintype V] [Fintype F] in
+private theorem commute_sumElim_vertexProj_faceProj (src tgt : E → V)
+    {bdry : F → List (E × Bool)}
+    (hbdry : ∀ p, (SerreGraph.ofEnds src tgt).toMultiDigraph.IsClosedWalk (bdry p))
+    (i j : V ⊕ F) :
+    Commute (Sum.elim (vertexProj G src tgt) (fun p => faceProj G (bdry p)) i)
+      (Sum.elim (vertexProj G src tgt) (fun p => faceProj G (bdry p)) j) := by
+  rcases i with v | p <;> rcases j with w | q
+  · exact commute_vertexProj src tgt v w
+  · exact commute_vertexProj_faceProj src tgt v (hbdry q)
+  · exact (commute_vertexProj_faceProj src tgt w (hbdry p)).symm
+  · exact commute_faceProj (bdry p) (bdry q)
+
 /-- A vector is annihilated by `hamiltonian` iff it is fixed by every `A(v)` and every `B(p)`. -/
 theorem hamiltonian_mulVec_eq_zero_iff (src tgt : E → V) (bdry : F → List (E × Bool))
     (ψ : (E → G) → ℂ) :
     hamiltonian G src tgt bdry *ᵥ ψ = 0 ↔
       (∀ v : V, vertexProj G src tgt v *ᵥ ψ = ψ) ∧
       (∀ p : F, faceProj G (bdry p) *ᵥ ψ = ψ) := by
-  let P : V ⊕ F → Matrix (E → G) (E → G) ℂ :=
-    Sum.elim (vertexProj G src tgt) (fun p => faceProj G (bdry p))
-  have hH : hamiltonian G src tgt bdry = ∑ i : V ⊕ F, (1 - P i) := by
-    rw [hamiltonian_def, Fintype.sum_sum_type]
-    simp only [P, Sum.elim_inl, Sum.elim_inr]
-  have hP : ∀ i : V ⊕ F, IsStarProjection (P i) :=
-    Sum.forall.mpr
-      ⟨fun v => by simpa only [P, Sum.elim_inl] using isStarProjection_vertexProj src tgt v,
-       fun p => by simpa only [P, Sum.elim_inr] using isStarProjection_faceProj (bdry p)⟩
-  rw [hH, Matrix.sum_one_sub_mulVec_eq_zero_iff Finset.univ (fun i _ => hP i) ψ]
-  simp only [Finset.mem_univ, forall_true_left, Sum.forall, P, Sum.elim_inl, Sum.elim_inr]
+  rw [hamiltonian_eq_sum_one_sub_sumElim,
+    Matrix.sum_one_sub_mulVec_eq_zero_iff Finset.univ
+      (fun i _ => isStarProjection_sumElim_vertexProj_faceProj src tgt bdry i) ψ]
+  simp only [Finset.mem_univ, forall_true_left, Sum.forall, Sum.elim_inl, Sum.elim_inr]
 
 /-- If every face boundary is a closed walk, `ker H = range P`, the common fixed-point space of all
 vertex and flux projectors. -/
@@ -406,27 +430,16 @@ theorem hamiltonian_eq_sum_sectorProj (src tgt : E → V) (bdry : F → List (E 
     hamiltonian G src tgt bdry =
       ∑ S_V : Finset V, ∑ S_F : Finset F,
         ((S_V.card + S_F.card : ℕ) : ℂ) • sectorProj G src tgt bdry S_V S_F := by
-  have hV : ∑ v : V, (1 - vertexProj G src tgt v) =
-      ∑ S_V : Finset V, ∑ S_F : Finset F, (S_V.card : ℂ) • sectorProj G src tgt bdry S_V S_F := by
-    rw [sum_one_sub_eq_sum_card_nsmul_projSector (commute_vertexProj src tgt),
-      ← Matrix.mul_one (∑ S_V : Finset V, S_V.card • _),
-      ← (completeOrthogonalIdempotents_faceSectorProj bdry).complete,
-      Fintype.sum_mul_sum]
-    simp_rw [← vertexSectorProj_eq_projSector, smul_mul_assoc, Nat.cast_smul_eq_nsmul ℂ,
-      sectorProj_def]
-  have hF : ∑ p : F, (1 - faceProj G (bdry p)) =
-      ∑ S_V : Finset V, ∑ S_F : Finset F, (S_F.card : ℂ) • sectorProj G src tgt bdry S_V S_F := by
-    rw [sum_one_sub_eq_sum_card_nsmul_projSector (fun p q => commute_faceProj (bdry p) (bdry q)),
-      ← Matrix.one_mul (∑ S_F : Finset F, S_F.card • _),
-      ← (completeOrthogonalIdempotents_vertexSectorProj src tgt).complete,
-      Fintype.sum_mul_sum]
-    simp_rw [← faceSectorProj_eq_projSector, mul_smul_comm, Nat.cast_smul_eq_nsmul ℂ,
-      sectorProj_def]
-  rw [hamiltonian_def, hV, hF, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun S_V _ => ?_
-  rw [← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun S_F _ => ?_
-  rw [← add_smul, Nat.cast_add]
+  rw [hamiltonian_def,
+    sum_one_sub_eq_sum_card_nsmul_projSector (commute_vertexProj src tgt),
+    sum_one_sub_eq_sum_card_nsmul_projSector (fun p q => commute_faceProj (bdry p) (bdry q))]
+  simp_rw [← vertexSectorProj_eq_projSector, ← faceSectorProj_eq_projSector,
+    ← Nat.cast_smul_eq_nsmul ℂ]
+  rw [TauCeti.sum_smul_add_sum_smul_eq_sum_smul_mul
+    (completeOrthogonalIdempotents_vertexSectorProj src tgt).complete
+    (completeOrthogonalIdempotents_faceSectorProj bdry).complete,
+    Fintype.sum_prod_type]
+  simp_rw [← Nat.cast_add, ← sectorProj_def]
 
 /-- If every face boundary is a closed walk, every sector projector commutes with `hamiltonian`. -/
 theorem commute_sectorProj_hamiltonian (src tgt : E → V) {bdry : F → List (E × Bool)}
@@ -446,14 +459,23 @@ theorem spectrum_real_hamiltonian (src tgt : E → V) {bdry : F → List (E × B
     spectrum ℝ (hamiltonian G src tgt bdry) =
       {μ : ℝ | ∃ S_V : Finset V, ∃ S_F : Finset F,
         sectorProj G src tgt bdry S_V S_F ≠ 0 ∧ μ = (S_V.card + S_F.card : ℕ)} := by
-  have hH : hamiltonian G src tgt bdry =
-      ∑ x : Finset V × Finset F,
-        ((x.1.card + x.2.card : ℕ) : ℝ) • sectorProj G src tgt bdry x.1 x.2 := by
-    rw [hamiltonian_eq_sum_sectorProj src tgt bdry, Fintype.sum_prod_type]
-    simp_rw [Nat.cast_smul_eq_nsmul]
-  rw [hH, (completeOrthogonalIdempotents_sectorProj src tgt hbdry).spectrum_sum_smul]
+  have hcomm := commute_sumElim_vertexProj_faceProj (G := G) src tgt hbdry
+  have hidem := fun i =>
+    (isStarProjection_sumElim_vertexProj_faceProj (G := G) src tgt bdry i).isIdempotentElem
+  rw [hamiltonian_eq_sum_one_sub_sumElim, TauCeti.spectrum_sum_one_sub hcomm hidem]
   ext μ
-  simp [Prod.exists, eq_comm]
+  constructor
+  · rintro ⟨S, hS, rfl⟩
+    refine ⟨S.toLeft, S.toRight, ?_, by rw [Finset.card_toLeft_add_card_toRight]⟩
+    rw [sectorProj_def, vertexSectorProj_eq_projSector, faceSectorProj_eq_projSector,
+      ← TauCeti.projSector_sumElim hcomm, Finset.toLeft_disjSum_toRight]
+    exact hS
+  · rintro ⟨S_V, S_F, hne, rfl⟩
+    refine ⟨S_V.disjSum S_F, ?_, by dsimp only; rw [Finset.card_disjSum]⟩
+    change projSector _ hcomm (S_V.disjSum S_F) ≠ 0
+    rw [TauCeti.projSector_sumElim hcomm, ← vertexSectorProj_eq_projSector,
+      ← faceSectorProj_eq_projSector, ← sectorProj_def]
+    exact hne
 
 omit [DecidableEq F] in
 /-- If every face boundary is a closed walk, every eigenvalue of Kitaev's Hamiltonian is a natural
@@ -462,11 +484,10 @@ theorem spectrum_real_hamiltonian_subset_natCast (src tgt : E → V)
     {bdry : F → List (E × Bool)}
     (hbdry : ∀ p, (SerreGraph.ofEnds src tgt).toMultiDigraph.IsClosedWalk (bdry p)) :
     spectrum ℝ (hamiltonian G src tgt bdry) ⊆ Set.range ((↑) : ℕ → ℝ) := by
-  classical
-  intro μ hμ
-  rw [spectrum_real_hamiltonian src tgt hbdry] at hμ
-  obtain ⟨S_V, S_F, -, rfl⟩ := hμ
-  exact ⟨S_V.card + S_F.card, rfl⟩
+  rw [hamiltonian_eq_sum_one_sub_sumElim]
+  exact TauCeti.spectrum_sum_one_sub_subset_natCast
+    (commute_sumElim_vertexProj_faceProj src tgt hbdry)
+    fun i => (isStarProjection_sumElim_vertexProj_faceProj src tgt bdry i).isIdempotentElem
 
 omit [DecidableEq F] in
 /-- If every face boundary is a closed walk, `0` is always an eigenvalue of Kitaev's
@@ -489,10 +510,10 @@ theorem eq_zero_or_one_le_of_mem_spectrum_real_hamiltonian (src tgt : E → V)
     (hbdry : ∀ p, (SerreGraph.ofEnds src tgt).toMultiDigraph.IsClosedWalk (bdry p)) {μ : ℝ}
     (hμ : μ ∈ spectrum ℝ (hamiltonian G src tgt bdry)) :
     μ = 0 ∨ 1 ≤ μ := by
-  obtain ⟨n, rfl⟩ := spectrum_real_hamiltonian_subset_natCast src tgt hbdry hμ
-  cases n with
-  | zero => exact Or.inl (by simp)
-  | succ k => exact Or.inr (by exact_mod_cast Nat.succ_pos k)
+  rw [hamiltonian_eq_sum_one_sub_sumElim] at hμ
+  exact TauCeti.eq_zero_or_one_le_of_mem_spectrum_sum_one_sub
+    (commute_sumElim_vertexProj_faceProj src tgt hbdry)
+    (fun i => (isStarProjection_sumElim_vertexProj_faceProj src tgt bdry i).isIdempotentElem) hμ
 
 omit [DecidableEq F] in
 /-- Operator-order spectral gap (when every face boundary is a closed walk): `H - (1 - P)` is
@@ -502,30 +523,17 @@ theorem posSemidef_hamiltonian_sub_one_sub_groundProj (src tgt : E → V)
     (hbdry : ∀ p, (SerreGraph.ofEnds src tgt).toMultiDigraph.IsClosedWalk (bdry p)) :
     (hamiltonian G src tgt bdry - (1 - groundProj G src tgt bdry)).PosSemidef := by
   classical
-  have hcompl : (1 - groundProj G src tgt bdry : Matrix (E → G) (E → G) ℂ) =
-      ∑ x ∈ Finset.univ.erase ((∅ : Finset V), (∅ : Finset F)),
-        sectorProj G src tgt bdry x.1 x.2 := by
-    rw [Finset.sum_erase_eq_sub (Finset.mem_univ ((∅ : Finset V), (∅ : Finset F))),
-      (completeOrthogonalIdempotents_sectorProj src tgt hbdry).complete, sectorProj_empty]
-  have hH : hamiltonian G src tgt bdry =
-      ∑ x ∈ Finset.univ.erase ((∅ : Finset V), (∅ : Finset F)),
-        ((x.1.card + x.2.card : ℕ) : ℂ) • sectorProj G src tgt bdry x.1 x.2 := by
-    rw [hamiltonian_eq_sum_sectorProj src tgt bdry, ← Fintype.sum_prod_type',
-      ← Finset.add_sum_erase _ _ (Finset.mem_univ ((∅ : Finset V), (∅ : Finset F)))]
-    simp
-  rw [hH, hcompl, ← Finset.sum_sub_distrib]
-  refine posSemidef_sum _ fun x hx => ?_
-  have hne : x ≠ (∅, ∅) := Finset.ne_of_mem_erase hx
-  have hpos : 1 ≤ x.1.card + x.2.card := by
-    by_contra hlt
-    exact hne (Prod.ext (Finset.card_eq_zero.mp (by omega)) (Finset.card_eq_zero.mp (by omega)))
-  have hdiff : ((x.1.card + x.2.card : ℕ) : ℂ) • sectorProj G src tgt bdry x.1 x.2 -
-      sectorProj G src tgt bdry x.1 x.2 =
-      ((x.1.card + x.2.card - 1 : ℕ) : ℝ) • sectorProj G src tgt bdry x.1 x.2 := by
-    simp only [Nat.cast_smul_eq_nsmul, sub_nsmul _ hpos, one_nsmul, sub_eq_add_neg]
-  rw [hdiff]
-  exact (isStarProjection_sectorProj src tgt hbdry x.1 x.2).nonneg.posSemidef.smul
-    (Nat.cast_nonneg _)
+  have hcomm := commute_sumElim_vertexProj_faceProj (G := G) src tgt hbdry
+  have hle := TauCeti.one_sub_projSector_empty_le_sum_one_sub hcomm
+    (isStarProjection_sumElim_vertexProj_faceProj src tgt bdry)
+  have hP0 : projSector (Sum.elim (vertexProj G src tgt) (fun p => faceProj G (bdry p)))
+      hcomm ∅ = groundProj G src tgt bdry := by
+    have hdisj : (∅ : Finset V).disjSum (∅ : Finset F) = ∅ := by simp
+    rw [← hdisj, TauCeti.projSector_sumElim hcomm, ← vertexSectorProj_eq_projSector,
+      ← faceSectorProj_eq_projSector, vertexSectorProj_empty, faceSectorProj_empty,
+      groundProj_def]
+  rw [hP0, ← hamiltonian_eq_sum_one_sub_sumElim] at hle
+  exact Matrix.le_iff.mp hle
 
 end HamiltonianAndSpectrum
 

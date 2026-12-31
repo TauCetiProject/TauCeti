@@ -28,11 +28,14 @@ injective when there is at least one basis state, and compatible:
 `ι_{Λ' Λ''} ∘ ι_{Λ Λ'} = ι_{Λ Λ''}`. Observables localized in disjoint regions commute,
 `QuantumSpin.commute_inclusion_inclusion`, and the trace of their product in the local algebra of
 the union of the two regions is the product of their traces,
-`QuantumSpin.trace_inclusion_mul_inclusion`. For a finite set of sites `L`,
+`QuantumSpin.trace_inclusion_mul_inclusion`. `QuantumSpin.diagonal_mem_range_inclusion_iff`
+characterizes diagonal operators in the range of `inclusion h` as those whose entries depend only
+on sites in the smaller region. For a finite set of sites `L`,
 `Finset.inclusionUniv` reindexes the inclusion of a region `Λ : Finset L` into `Finset.univ`
 to land directly in `Matrix (L → S) (L → S) R`, `Finset.reindex_inclusionUniv` identifies it
 with `x ⊗ₖ 1` under the splitting of configurations into `Λ` and its complement, and
-`Finset.diagonal_mem_range_inclusionUniv_iff` characterizes diagonal operators supported on `Λ`.
+`Finset.diagonal_mem_range_inclusionUniv_iff` specializes the diagonal support criterion to
+`inclusionUniv`.
 
 The *partial trace* `QuantumSpin.partialTrace : A_Λ' → A_Λ` traces out the sites of `Λ' \ Λ`.
 It preserves the trace, commutes with adjoints and preserves positive semidefiniteness, sends
@@ -202,6 +205,38 @@ theorem inclusion_injective [Nonempty S] (h : Λ ⊆ Λ') :
   ext σ₀ τ₀
   let ζ : {i : Λ' // (i : L) ∉ Λ} → S := fun _ => Classical.arbitrary S
   simpa using congrFun (congrFun this (σ₀, ζ)) (τ₀, ζ)
+
+/-- A diagonal operator on `Λ'` lies in the range of `inclusion h` if and only if its diagonal
+entries depend only on the sites in `Λ`. -/
+theorem diagonal_mem_range_inclusion_iff (h : Λ ⊆ Λ') (d : (Λ' → S) → R) :
+    diagonal d ∈ Set.range (inclusion (S := S) (R := R) h) ↔
+      DependsOn d {i : Λ' | (i : L) ∈ Λ} := by
+  constructor
+  · rintro ⟨x, hx⟩ σ τ hστ
+    have hσ := by simpa [inclusion_apply] using congrFun (congrFun hx σ) σ
+    have hτ := by simpa [inclusion_apply] using congrFun (congrFun hx τ) τ
+    have hres : Finset.restrict₂ (π := fun _ => S) h σ =
+        Finset.restrict₂ (π := fun _ => S) h τ :=
+      funext fun i => hστ ⟨i, h i.property⟩ i.property
+    exact hσ.symm.trans ((congrArg₂ x hres hres).trans hτ)
+  · intro hd
+    obtain ⟨g, rfl⟩ := dependsOn_iff_exists_comp.mp hd
+    refine ⟨diagonal fun u : Λ → S => g fun i => u ⟨i.val.val, i.property⟩, ?_⟩
+    ext σ τ
+    rw [inclusion_apply]
+    by_cases hστ : σ = τ
+    · subst hστ
+      simp only [implies_true, ↓reduceIte, diagonal_apply_eq, Function.comp_apply]
+      rfl
+    · simp only [diagonal_apply_ne _ hστ]
+      split_ifs with hoff
+      · have hne : Finset.restrict₂ (π := fun _ => S) h σ ≠
+            Finset.restrict₂ (π := fun _ => S) h τ := fun heq => hστ <| funext fun i => by
+          by_cases hi : (i : L) ∈ Λ
+          · exact congrFun heq ⟨i, hi⟩
+          · exact hoff i hi
+        exact diagonal_apply_ne _ hne
+      · rfl
 
 /-- The product of observables localized in disjoint regions `Λ₁, Λ₂ ⊆ Λ`: its `(σ, τ)` entry is
 `x (σ|_Λ₁) (τ|_Λ₁) * y (σ|_Λ₂) (τ|_Λ₂)` when `σ` and `τ` agree off `Λ₁ ∪ Λ₂`, and `0` otherwise. -/
@@ -594,32 +629,24 @@ depend only on the coordinates in `Λ`. -/
 theorem diagonal_mem_range_inclusionUniv_iff (Λ : Finset L) (d : (L → S) → R) :
     diagonal d ∈ Set.range (Λ.inclusionUniv (S := S) (R := R)) ↔
       DependsOn d (Λ : Set L) := by
-  constructor
-  · rintro ⟨x, hx⟩ σ τ hστ
-    have hres : Λ.restrict σ = Λ.restrict τ := funext fun i => hστ i i.property
-    have hσ : Λ.inclusionUniv (S := S) (R := R) x σ σ = d σ := by
-      simpa using congrFun (congrFun hx σ) σ
-    have hτ : Λ.inclusionUniv (S := S) (R := R) x τ τ = d τ := by
-      simpa using congrFun (congrFun hx τ) τ
-    rw [inclusionUniv_apply, ite_eq_left fun _ _ => rfl] at hσ hτ
-    rw [← hσ, ← hτ, hres]
-  · intro hd
-    obtain ⟨g, rfl⟩ := dependsOn_iff_exists_comp.mp hd
-    refine ⟨diagonal (g ∘ Λ.equivToSet.piCongrLeft fun _ : Λ => S), ?_⟩
-    ext x y
-    rw [inclusionUniv_apply]
-    by_cases hxy : x = y
-    · subst hxy
-      simp only [forall_true_iff, ↓reduceIte, diagonal_apply_eq, Function.comp_apply]
-      exact congrArg g
-        (congrFun (Finset.piCongrLeft_comp_restrict (s := Λ) (π := fun _ => S)) x)
-    · simp only [diagonal_apply_ne _ hxy]
-      split_ifs with hoff
-      · have hne : Λ.restrict x ≠ Λ.restrict y := fun h => hxy <| funext fun i => by
-          by_cases hi : i ∈ Λ
-          · exact congrFun h ⟨i, hi⟩
-          · exact hoff i hi
-        exact diagonal_apply_ne _ hne
-      · rfl
+  let e : (Finset.univ → S) ≃ (L → S) := Equiv.piFinsetUniv fun _ : L => S
+  have hdiag : reindexStarAlgEquiv R R e (diagonal (d ∘ e)) = diagonal d := by
+    ext σ τ
+    by_cases hστ : σ = τ
+    · subst hστ; simp [coe_reindexStarAlgEquiv, reindex_apply]
+    · simp [coe_reindexStarAlgEquiv, reindex_apply, diagonal_apply_ne _ hστ,
+        diagonal_apply_ne _ (e.symm.injective.ne hστ)]
+  have hrange : diagonal d ∈ Set.range (Λ.inclusionUniv (S := S) (R := R)) ↔
+      diagonal (d ∘ e) ∈ Set.range (TauCeti.QuantumSpin.inclusion (S := S) (R := R)
+        (Finset.subset_univ Λ)) :=
+    ⟨fun ⟨x, hx⟩ => ⟨x, (reindexStarAlgEquiv R R e).injective (hx.trans hdiag.symm)⟩,
+     fun ⟨x, hx⟩ => ⟨x, (congrArg (reindexStarAlgEquiv R R e) hx).trans hdiag⟩⟩
+  rw [hrange, TauCeti.QuantumSpin.diagonal_mem_range_inclusion_iff]
+  exact ⟨fun hd σ τ hστ => by
+      simpa only [Function.comp_apply, Equiv.apply_symm_apply] using
+        hd (x := e.symm σ) (y := e.symm τ) fun i hi => by
+          simpa [e, Equiv.piFinsetUniv_symm_apply] using hστ i.val hi,
+    fun hd σ τ hστ => hd (x := e σ) (y := e τ) fun i hi => by
+      simpa [e, Equiv.piFinsetUniv_apply] using hστ ⟨i, Finset.mem_univ i⟩ hi⟩
 
 end Finset

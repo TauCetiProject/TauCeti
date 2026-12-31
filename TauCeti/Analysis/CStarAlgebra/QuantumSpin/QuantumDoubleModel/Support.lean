@@ -93,10 +93,8 @@ theorem vertexProj_mem_range_inclusionUniv [Group G] [DecidableEq V] (src tgt : 
     vertexProj G src tgt v ∈
       Set.range (((MultiDigraph.mk src tgt).incidentEdges v).inclusionUniv (R := ℂ) (S := G)) := by
   rw [vertexProj_def]
-  have hsub (g : G) : vertexOp src tgt v g ∈
-      (((MultiDigraph.mk src tgt).incidentEdges v).inclusionUniv (R := ℂ) (S := G)).range :=
-    vertexOp_mem_range_inclusionUniv src tgt v g
-  exact (((MultiDigraph.mk src tgt).incidentEdges v).inclusionUniv
-    (R := ℂ) (S := G)).range.smul_mem (sum_mem fun g _ => hsub g) _
+  choose x hx using fun g : G => vertexOp_mem_range_inclusionUniv src tgt v g
+  refine ⟨(Fintype.card G : ℂ)⁻¹ • ∑ g, x g, ?_⟩
+  simp [map_smul, map_sum, hx]
 
 end TauCeti.QuantumDoubleModel

@@ -53,8 +53,8 @@ of Valiant's class `VNP` that sum over permutations.
   `permMatrixHom σ` permutes rows by `σ.symm`.
 * `Matrix.mul_permMatrixHom`, `Matrix.mul_permMatrixHom_apply`: multiplying on the right by
   `permMatrixHom σ` permutes columns by `σ`.
-* `Matrix.permMatrixHom_mulVec_single`: `permMatrixHom σ` maps `Pi.single z 1` to
-  `Pi.single (σ z) 1`.
+* `Matrix.permMatrixHom_mulVec_single`: `permMatrixHom σ` maps `Pi.single z r` to
+  `Pi.single (σ z) r`.
 * `Matrix.inv_card_smul_sum_permMatrixHom_mulVec_single_apply`,
   `Matrix.inv_card_smul_sum_permMatrixHom_mulVec_single_apply_self_pos`,
   `Matrix.inv_card_smul_sum_permMatrixHom_mulVec_single_ne_zero`: entry counting formula, diagonal
@@ -189,10 +189,10 @@ theorem mul_permMatrixHom_apply {l m R : Type*} [Fintype m] [DecidableEq m] [Non
     (M * permMatrixHom (R := R) σ) i j = M i (σ j) := by
   rw [mul_permMatrixHom, submatrix_apply, id]
 
-/-- The permutation operator `permMatrixHom σ` sends `Pi.single z 1` to `Pi.single (σ z) 1`. -/
+/-- The permutation operator `permMatrixHom σ` sends `Pi.single z r` to `Pi.single (σ z) r`. -/
 theorem permMatrixHom_mulVec_single {n R : Type*} [Fintype n] [DecidableEq n] [NonAssocSemiring R]
-    (σ : Equiv.Perm n) (z : n) :
-    permMatrixHom (R := R) σ *ᵥ Pi.single z 1 = Pi.single (σ z) 1 := by
+    (σ : Equiv.Perm n) (z : n) (r : R) :
+    permMatrixHom (R := R) σ *ᵥ Pi.single z r = Pi.single (σ z) r := by
   ext x
   simp [permMatrixHom_apply, PEquiv.toMatrix_apply, Pi.single_apply, Equiv.symm_apply_eq]
 

@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Star.StarProjection
+public import Mathlib.Data.Matrix.Mul
 public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
+import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.RingTheory.IntegralDomain
 
 /-!
@@ -21,7 +23,9 @@ on either side by its augmentation, so `e` is central. It also evaluates `e` und
 trivial character (the augmentation) sends `e` to `1`, and a nontrivial character with values in a
 domain sends it to `0`, by row orthogonality. For a homomorphism `ρ : G →* A` into a `k`-algebra,
 the image `MonoidAlgebra.lift k A G ρ e` is left unchanged by multiplication by every `ρ g` on
-either side, and is a star projection when `star (ρ g) = ρ g⁻¹`.
+either side, and is a star projection when `star (ρ g) = ρ g⁻¹`. For a matrix homomorphism
+`ρ : G →* Matrix n n k`, the image fixes a vector `ψ` if and only if every `ρ g` fixes `ψ`
+(`GroupAlgebra.lift_average_mulVec_eq_self_iff`).
 
 For a subring `R` of `k`, the coefficient computation shows that `e` lies outside `R[G]` when
 `#G` is not a unit of `R`, while idempotence makes `e` integral over `R`. Together these show that
@@ -92,12 +96,14 @@ theorem lift_average_of_ne_one {A : Type*} [CommRing A] [IsDomain A] [Algebra k 
   simp [sum_hom_units_eq_zero χ hχ]
 
 /-- Left absorption of `ρ g` by the image of `average k G` under `ρ : G →* A`. -/
+@[simp]
 theorem mul_lift_average {A : Type*} [Semiring A] [Algebra k A] (ρ : G →* A) (g : G) :
     ρ g * lift k A G ρ (average k G) = lift k A G ρ (average k G) := by
   conv_rhs => rw [← mul_average_left k G g]
   rw [map_mul, lift_single, one_smul]
 
 /-- Right absorption of `ρ g` by the image of `average k G` under `ρ : G →* A`. -/
+@[simp]
 theorem lift_average_mul {A : Type*} [Semiring A] [Algebra k A] (ρ : G →* A) (g : G) :
     lift k A G ρ (average k G) * ρ g = lift k A G ρ (average k G) := by
   conv_rhs => rw [← mul_average_right k G g]
@@ -118,5 +124,30 @@ theorem isStarProjection_lift_average {A : Type*} [Semiring A] [StarAddMonoid A]
     exact Equiv.sum_comp (Equiv.inv G) ρ
   rw [IsSelfAdjoint]
   simpa only [invOf_smul_smul] using congrArg (⅟(Fintype.card G : k) • ·) hstar
+
+end GroupAlgebra
+
+namespace GroupAlgebra
+
+/-- The matrix image of `average k G` under `ρ : G →* Matrix n n k` fixes a vector `ψ` if and
+only if every `ρ g` fixes `ψ`. -/
+theorem lift_average_mulVec_eq_self_iff {n k G : Type*} [Fintype n] [DecidableEq n]
+    [CommRing k] [Group G] [Fintype G] [Invertible (Fintype.card G : k)]
+    (ρ : G →* Matrix n n k) (ψ : n → k) :
+    Matrix.mulVec (lift k _ G ρ (average k G)) ψ = ψ ↔ ∀ g : G, Matrix.mulVec (ρ g) ψ = ψ := by
+  let φ := (Matrix.toLinAlgEquiv' (R := k) (n := n)).toAlgHom
+  let ρ' : Representation k G (n → k) := φ.toMonoidHom.comp ρ
+  have hρ' (g : G) (x : n → k) : ρ' g x = Matrix.mulVec (ρ g) x := by
+    simp [ρ', φ, Matrix.toLinAlgEquiv'_apply]
+  have hcomp : φ.comp (lift k _ G ρ) = ρ'.asAlgebraHom :=
+    (lift_unique' _).trans <| by
+      congr 1; ext g; simp [ρ', MonoidAlgebra.of_apply]
+  have havg : Matrix.mulVec (lift k _ G ρ (average k G)) ψ = ρ'.averageMap ψ := by
+    simpa [φ, Matrix.toLinAlgEquiv'_apply, Representation.averageMap] using
+      congrArg (fun f => f (average k G) ψ) hcomp
+  rw [havg]
+  refine ⟨fun h g => ?_, fun h => ρ'.averageMap_id ψ ?_⟩
+  · simpa only [hρ', h] using (ρ'.mem_invariants _).mp (ρ'.averageMap_invariant ψ) g
+  · exact (ρ'.mem_invariants _).mpr fun g => by simpa only [hρ'] using h g
 
 end GroupAlgebra

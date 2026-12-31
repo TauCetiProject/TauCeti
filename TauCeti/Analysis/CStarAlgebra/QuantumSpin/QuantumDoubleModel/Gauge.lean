@@ -166,8 +166,8 @@ theorem edgeOp_apply (c : E → G × G) (x y : E → G) :
   simp [edgeOp, PEquiv.toMatrix_apply, Equiv.eq_symm_apply, eq_comm]
 
 theorem edgeOp_mulVec_single (c : E → G × G) (z : E → G) :
-    edgeOp c *ᵥ Pi.single z 1 = Pi.single (edgePerm c z) 1 :=
-  Matrix.permMatrixHom_mulVec_single (edgePerm c) z
+    edgeOp c *ᵥ Pi.single z 1 = Pi.single (edgePerm c z) 1 := by
+  rw [edgeOp_def, Matrix.permMatrixHom_mulVec_single]
 
 @[simp]
 theorem star_edgeOp (c : E → G × G) : star (edgeOp c) = edgeOp c⁻¹ := by
@@ -201,7 +201,7 @@ theorem labelProj_apply (e : E) (h : G) (x y : E → G) :
 theorem labelProj_mulVec_single (e : E) (h : G) (z : E → G) :
     labelProj e h *ᵥ Pi.single z 1 = if z e = h then Pi.single z 1 else 0 := by
   rw [labelProj_def]
-  exact Matrix.diagonal_ite_one_zero_mulVec_single (R := ℂ) (fun x : E → G => x e = h) z
+  exact Matrix.diagonal_ite_one_zero_mulVec_single (R := ℂ) (fun x : E → G => x e = h) z 1
 
 omit [DecidableEq E] [Fintype G] in
 @[simp]
@@ -407,8 +407,9 @@ theorem gaugeOp_mem_unitaryGroup (a : V → G) : gaugeOp src tgt a ∈ unitaryGr
 `gaugePerm src tgt a`. -/
 theorem diagonal_mul_gaugeOp (a : V → G) (d : (E → G) → ℂ) :
     diagonal d * gaugeOp src tgt a =
-      gaugeOp src tgt a * diagonal (d ∘ gaugePerm src tgt a) :=
-  diagonal_mul_edgeOp (gaugeToEdge src tgt a) d
+      gaugeOp src tgt a * diagonal (d ∘ gaugePerm src tgt a) := by
+  rw [gaugeOp_eq_permMatrixHom_gaugePerm, permMatrixHom_apply, diagonal_mul_permMatrix,
+    Equiv.Perm.inv_def, Equiv.symm_symm]
 
 /-- Covariance of the label projections under gauge transformations: on an edge `e` from `v`
 to `w`, conjugation by the gauge transformation `a` sends `T⁺_h` to `T⁺_(a_w h a_v⁻¹)`. -/
@@ -494,6 +495,7 @@ private theorem gaugeOp_comp_mulSingle_apply (v : V) (g : G) :
     ((gaugeOp src tgt).comp (MonoidHom.mulSingle (fun _ => G) v)) g = vertexOp src tgt v g := by
   rw [MonoidHom.comp_apply, MonoidHom.mulSingle_apply, vertexOp_def]
 
+@[simp]
 theorem vertexOp_mul_vertexProj (v : V) (g : G) :
     vertexOp src tgt v g * vertexProj G src tgt v = vertexProj G src tgt v := by
   let := invertibleOfNonzero (Nat.cast_ne_zero.2 Fintype.card_ne_zero : (Fintype.card G : ℂ) ≠ 0)
@@ -501,6 +503,7 @@ theorem vertexOp_mul_vertexProj (v : V) (g : G) :
   exact GroupAlgebra.mul_lift_average
     ((gaugeOp src tgt).comp (MonoidHom.mulSingle (fun _ => G) v)) g
 
+@[simp]
 theorem vertexProj_mul_vertexOp (v : V) (g : G) :
     vertexProj G src tgt v * vertexOp src tgt v g = vertexProj G src tgt v := by
   let := invertibleOfNonzero (Nat.cast_ne_zero.2 Fintype.card_ne_zero : (Fintype.card G : ℂ) ≠ 0)
@@ -523,26 +526,11 @@ theorem vertexProj_eq_one_of_forall (v : V) (h : ∀ g : G, vertexOp src tgt v g
     MonoidHom.ext fun g => (gaugeOp_comp_mulSingle_apply src tgt v g).trans (h g)
   rw [vertexProj_eq_lift_average, h1, GroupAlgebra.lift_one_average]
 
-omit [Group G] in
-private theorem lift_average_mulVec_eq_self_iff {H : Type*} [Group H] [Fintype H]
-    [Invertible (Fintype.card H : ℂ)] (ρ : H →* Matrix (E → G) (E → G) ℂ) (ψ : (E → G) → ℂ) :
-    MonoidAlgebra.lift ℂ _ H ρ (GroupAlgebra.average ℂ H) *ᵥ ψ = ψ ↔ ∀ h : H, ρ h *ᵥ ψ = ψ := by
-  let φ := (Matrix.toLinAlgEquiv' (R := ℂ) (n := E → G)).toAlgHom
-  let ρ' : Representation ℂ H ((E → G) → ℂ) := φ.toMonoidHom.comp ρ
-  have hcomp : φ.comp (MonoidAlgebra.lift ℂ _ H ρ) = ρ'.asAlgebraHom :=
-    (MonoidAlgebra.lift_unique' _).trans <| by
-      congr 1; ext h; simp [ρ', MonoidAlgebra.of_apply]
-  have havg : MonoidAlgebra.lift ℂ _ H ρ (GroupAlgebra.average ℂ H) *ᵥ ψ = ρ'.averageMap ψ := by
-    simpa [φ, Matrix.toLinAlgEquiv'_apply, Representation.averageMap] using
-      congrArg (fun f => f (GroupAlgebra.average ℂ H) ψ) hcomp
-  rw [havg]
-  exact ⟨fun h g => h ▸ ρ'.averageMap_invariant ψ g, fun h => ρ'.averageMap_id ψ h⟩
-
 /-- The range of `A(v)` consists of the vectors fixed by every `A_g(v)`. -/
 theorem vertexProj_mulVec_eq_self_iff (v : V) (ψ : (E → G) → ℂ) :
     vertexProj G src tgt v *ᵥ ψ = ψ ↔ ∀ g, vertexOp src tgt v g *ᵥ ψ = ψ := by
   let := invertibleOfNonzero (Nat.cast_ne_zero.2 Fintype.card_ne_zero : (Fintype.card G : ℂ) ≠ 0)
-  rw [vertexProj_eq_lift_average, lift_average_mulVec_eq_self_iff]
+  rw [vertexProj_eq_lift_average, GroupAlgebra.lift_average_mulVec_eq_self_iff]
   simp_rw [gaugeOp_comp_mulSingle_apply]
 
 /-- Applying any vertex projector `A(v)` to a configuration basis vector `Pi.single z 1` yields a
@@ -551,8 +539,9 @@ theorem vertexProj_mulVec_single_ne_zero (v : V) (z : E → G) :
     vertexProj G src tgt v *ᵥ Pi.single z 1 ≠ 0 := by
   rw [vertexProj_def]
   simp_rw [vertexOp_def, gaugeOp_eq_permMatrixHom_gaugePerm]
-  exact Matrix.inv_card_smul_sum_permMatrixHom_mulVec_single_ne_zero
-    ((gaugePerm src tgt).comp (MonoidHom.mulSingle (fun _ => G) v)) z
+  simpa only [MonoidHom.comp_apply, MonoidHom.mulSingle_apply] using
+    Matrix.inv_card_smul_sum_permMatrixHom_mulVec_single_ne_zero
+      ((gaugePerm src tgt).comp (MonoidHom.mulSingle (fun _ => G) v)) z
 
 /-- Every vertex operator commutes with every vertex projector: at its own vertex by the
 absorption laws, at distinct vertices also when they share edges. -/
@@ -591,6 +580,7 @@ theorem gaugeProj_eq_lift_average [Invertible (Fintype.card (V → G) : ℂ)] :
   simp [gaugeProj, GroupAlgebra.average, invOf_eq_inv]
 
 /-- Left absorption of any gauge operator by `gaugeProj`. -/
+@[simp]
 theorem gaugeOp_mul_gaugeProj (a : V → G) :
     gaugeOp src tgt a * gaugeProj G src tgt = gaugeProj G src tgt := by
   let := invertibleOfNonzero
@@ -599,6 +589,7 @@ theorem gaugeOp_mul_gaugeProj (a : V → G) :
   exact GroupAlgebra.mul_lift_average (k := ℂ) (G := V → G) (gaugeOp src tgt) a
 
 /-- Right absorption of any gauge operator by `gaugeProj`. -/
+@[simp]
 theorem gaugeProj_mul_gaugeOp (a : V → G) :
     gaugeProj G src tgt * gaugeOp src tgt a = gaugeProj G src tgt := by
   let := invertibleOfNonzero
@@ -615,18 +606,21 @@ theorem isStarProjection_gaugeProj : IsStarProjection (gaugeProj G src tgt) := b
     (gaugeOp src tgt) (star_gaugeOp src tgt)
 
 /-- Left absorption of a vertex operator by `gaugeProj`. -/
+@[simp]
 theorem vertexOp_mul_gaugeProj (v : V) (g : G) :
     vertexOp src tgt v g * gaugeProj G src tgt = gaugeProj G src tgt := by
   rw [vertexOp_def]
   exact gaugeOp_mul_gaugeProj src tgt _
 
 /-- Right absorption of a vertex operator by `gaugeProj`. -/
+@[simp]
 theorem gaugeProj_mul_vertexOp (v : V) (g : G) :
     gaugeProj G src tgt * vertexOp src tgt v g = gaugeProj G src tgt := by
   rw [vertexOp_def]
   exact gaugeProj_mul_gaugeOp src tgt _
 
 /-- Right absorption of a vertex projector by `gaugeProj`. -/
+@[simp]
 theorem gaugeProj_mul_vertexProj (v : V) :
     gaugeProj G src tgt * vertexProj G src tgt v = gaugeProj G src tgt := by
   rw [vertexProj_def, Matrix.mul_smul, Finset.mul_sum]
@@ -634,6 +628,7 @@ theorem gaugeProj_mul_vertexProj (v : V) :
   exact Fintype.inv_card_smul_sum_const (Nat.cast_ne_zero.mpr (Fintype.card_ne_zero (α := G))) _
 
 /-- Left absorption of a vertex projector by `gaugeProj`. -/
+@[simp]
 theorem vertexProj_mul_gaugeProj (v : V) :
     vertexProj G src tgt v * gaugeProj G src tgt = gaugeProj G src tgt :=
   (isStarProjection_gaugeProj src tgt).isSelfAdjoint.mul_eq_right_of_mul_eq_left
@@ -644,7 +639,7 @@ theorem gaugeProj_mulVec_eq_self_iff (ψ : (E → G) → ℂ) :
     gaugeProj G src tgt *ᵥ ψ = ψ ↔ ∀ v : V, vertexProj G src tgt v *ᵥ ψ = ψ := by
   let := invertibleOfNonzero
     (Nat.cast_ne_zero.2 Fintype.card_ne_zero : (Fintype.card (V → G) : ℂ) ≠ 0)
-  rw [gaugeProj_eq_lift_average, lift_average_mulVec_eq_self_iff]
+  rw [gaugeProj_eq_lift_average, GroupAlgebra.lift_average_mulVec_eq_self_iff]
   constructor
   · intro h v
     rw [vertexProj_mulVec_eq_self_iff]

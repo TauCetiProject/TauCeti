@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Spectrum.Basic
 public import Mathlib.LinearAlgebra.Lagrange
 public import Mathlib.RingTheory.Adjoin.Basic
 public import TauCeti.RingTheory.Idempotents.Combination
+public import TauCeti.RingTheory.Idempotents.Refinement
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 
@@ -57,6 +58,9 @@ general a proper subset of the pairwise sums of the spectra of `T` and `S`.
   `CompleteOrthogonalIdempotents.spectrum_sum_smul_add_sum_smul_of_commute`,
   `CompleteOrthogonalIdempotents.spectrum_sum_smul_add_sum_smul_eq_image_of_commute`: the spectrum
   of the sum of two commuting combinations.
+* `TauCeti.spectrum_sum_one_sub`, `TauCeti.spectrum_sum_one_sub_subset_natCast`,
+  `TauCeti.eq_zero_or_one_le_of_mem_spectrum_sum_one_sub`: the integer spectrum and unit spectral
+  gap of `∑ i, (1 - P i)` for any finite pairwise commuting family of idempotents.
 -/
 
 public section
@@ -223,3 +227,42 @@ theorem spectrum_sum_smul_add_sum_smul_eq_image_of_commute (hP : CompleteOrthogo
     exact ⟨c i, d j, ⟨i, rfl, j, rfl, hij⟩, rfl⟩
 
 end CompleteOrthogonalIdempotents
+
+namespace TauCeti
+
+/-- For a finite pairwise commuting family of idempotents `P`, the spectrum of `∑ i, (1 - P i)` is
+the set of cardinalities `(S.card : 𝕜)` of the nonzero sector elements `projSector P hcomm S`. -/
+theorem spectrum_sum_one_sub {𝕜 A ι : Type*} [Field 𝕜] [Ring A] [Algebra 𝕜 A]
+    [Fintype ι] [DecidableEq ι] {P : ι → A}
+    (hcomm : ∀ i j, Commute (P i) (P j)) (hidem : ∀ i, IsIdempotentElem (P i)) :
+    spectrum 𝕜 (∑ i : ι, (1 - P i)) =
+      (fun S : Finset ι => (S.card : 𝕜)) '' {S | projSector P hcomm S ≠ 0} := by
+  rw [sum_one_sub_eq_sum_card_nsmul_projSector hcomm]
+  simp_rw [← Nat.cast_smul_eq_nsmul 𝕜]
+  exact (completeOrthogonalIdempotents_projSector hcomm hidem).spectrum_sum_smul _
+
+/-- Every spectral value of `∑ i, (1 - P i)` for a finite pairwise commuting family of idempotents
+is a natural number cast. -/
+theorem spectrum_sum_one_sub_subset_natCast {𝕜 A ι : Type*} [Field 𝕜] [Ring A] [Algebra 𝕜 A]
+    [Fintype ι] {P : ι → A} (hcomm : ∀ i j, Commute (P i) (P j))
+    (hidem : ∀ i, IsIdempotentElem (P i)) :
+    spectrum 𝕜 (∑ i : ι, (1 - P i)) ⊆ Set.range ((↑) : ℕ → 𝕜) := by
+  classical
+  intro μ hμ
+  rw [spectrum_sum_one_sub hcomm hidem] at hμ
+  obtain ⟨S, -, rfl⟩ := hμ
+  exact ⟨S.card, rfl⟩
+
+/-- Unit spectral gap for a finite pairwise commuting family of idempotents: every spectral value
+of `∑ i, (1 - P i)` is either `0` or at least `1`. -/
+theorem eq_zero_or_one_le_of_mem_spectrum_sum_one_sub {𝕜 A ι : Type*} [Field 𝕜]
+    [PartialOrder 𝕜] [AddLeftMono 𝕜] [ZeroLEOneClass 𝕜] [Ring A] [Algebra 𝕜 A] [Fintype ι]
+    {P : ι → A} (hcomm : ∀ i j, Commute (P i) (P j)) (hidem : ∀ i, IsIdempotentElem (P i))
+    {μ : 𝕜} (hμ : μ ∈ spectrum 𝕜 (∑ i : ι, (1 - P i))) :
+    μ = 0 ∨ 1 ≤ μ := by
+  obtain ⟨n, rfl⟩ := spectrum_sum_one_sub_subset_natCast hcomm hidem hμ
+  cases n with
+  | zero => exact Or.inl Nat.cast_zero
+  | succ k => exact Or.inr (Nat.cast_one (R := 𝕜) ▸ Nat.mono_cast (Nat.succ_pos k))
+
+end TauCeti

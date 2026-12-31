@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Star.StarProjection
+public import Mathlib.Algebra.Order.Star.Basic
+public import Mathlib.Data.Finset.Sum
 public import Mathlib.RingTheory.Idempotents
 public import TauCeti.Algebra.Ring.Commute
 
 import Mathlib.Algebra.Order.Ring.Idempotent
+import Mathlib.Algebra.Ring.Subring.Basic
 import Mathlib.Order.Disjointed
-import TauCeti.Algebra.Ring.Subring.Commute
 import TauCeti.Algebra.Star.BigOperators
 import TauCeti.Data.Finset.Equiv
 import TauCeti.RingTheory.Ideal.Quotient.Defs
@@ -45,7 +46,12 @@ commuting family `P : ι → R` of idempotents by passing to the commutative sub
 `Set.range P` (`TauCeti.projSector`, `TauCeti.completeOrthogonalIdempotents_projSector`,
 `TauCeti.isStarProjection_projSector`, `TauCeti.mul_projSector`,
 `TauCeti.one_sub_mul_projSector`, `TauCeti.sum_one_sub_mul_projSector`,
-`TauCeti.sum_one_sub_eq_sum_card_nsmul_projSector`).
+`TauCeti.sum_one_sub_eq_sum_card_nsmul_projSector`). For a disjoint union `Sum.elim P Q`, sector
+elements factor as products (`TauCeti.projSector_sumElim`). Subtracting `1 - projSector P hcomm ∅`
+from `∑ i, (1 - P i)` leaves a nonnegative sum over nonempty subsets
+(`TauCeti.sum_one_sub_sub_one_sub_projSector_empty`), giving the operator-order spectral gap
+`1 - projSector P hcomm ∅ ≤ ∑ i, (1 - P i)` for commuting star projections in a star-ordered ring
+(`TauCeti.one_sub_projSector_empty_le_sum_one_sub`).
 -/
 
 public section
@@ -204,10 +210,19 @@ private def projSectorGen (P : ι → R) (i : ι) : Subring.closure (Set.range P
   ⟨P i, Subring.subset_closure ⟨i, rfl⟩⟩
 
 omit [Fintype ι] [DecidableEq ι] in
+private theorem coe_projSectorGen {P : ι → R} (i : ι) : (projSectorGen P i : R) = P i :=
+  (rfl)
+
+omit [Fintype ι] [DecidableEq ι] in
+private theorem isIdempotentElem_projSectorGen {P : ι → R} {i : ι}
+    (hi : IsIdempotentElem (P i)) : IsIdempotentElem (projSectorGen P i) :=
+  Subtype.ext (by simpa [coe_projSectorGen] using hi.eq)
+
+omit [Fintype ι] [DecidableEq ι] in
 private theorem isMulCommutative_closure_range {P : ι → R}
     (hcomm : ∀ i j, Commute (P i) (P j)) :
     IsMulCommutative (Subring.closure (Set.range P)) :=
-  Subring.isMulCommutative_closure_range fun i j _ => hcomm i j
+  Subring.isMulCommutative_closure (Pairwise.range_pairwise fun i j _ => hcomm i j)
 
 private theorem subtype_prod_ite_eq_projSector {P : ι → R}
     [IsMulCommutative (Subring.closure (Set.range P))]
@@ -232,7 +247,7 @@ private theorem subtype_prod_ite_eq_projSector {P : ι → R}
     (fun _ _ _ _ _ => mul_comm _ _) A.subtype
   refine hmap.trans ?_
   refine Finset.noncommProd_congr rfl (fun i _ => ?_) _
-  by_cases hi : i ∈ S <;> simp [hi, projSectorGen]
+  by_cases hi : i ∈ S <;> simp [hi, coe_projSectorGen]
 
 /-- The sector elements of a finite pairwise commuting family sum to `1`. -/
 @[simp]
@@ -252,7 +267,8 @@ theorem completeOrthogonalIdempotents_projSector {P : ι → R}
     CompleteOrthogonalIdempotents (projSector P hcomm) := by
   have := isMulCommutative_closure_range hcomm
   let A := Subring.closure (Set.range P)
-  have he : ∀ i, IsIdempotentElem (projSectorGen P i) := fun i => Subtype.ext (hidem i).eq
+  have he : ∀ i, IsIdempotentElem (projSectorGen P i) :=
+    fun i => isIdempotentElem_projSectorGen (hidem i)
   have h := (CompleteOrthogonalIdempotents.equiv (Equiv.finsetEquivNotMemBool (α := ι))).mpr
     ((completeOrthogonalIdempotents_prod_ite he).map A.subtype)
   have heq : (A.subtype ∘ fun σ : ι → Bool =>
@@ -288,11 +304,11 @@ theorem ite_mul_projSector {P : ι → R} (hcomm : ∀ i j, Commute (P i) (P j))
     (S : Finset ι) {i : ι} (hi : IsIdempotentElem (P i)) :
     (if i ∈ S then 1 - P i else P i) * projSector P hcomm S = projSector P hcomm S := by
   have := isMulCommutative_closure_range hcomm
-  have he : IsIdempotentElem (projSectorGen P i) := Subtype.ext hi.eq
+  have he : IsIdempotentElem (projSectorGen P i) := isIdempotentElem_projSectorGen hi
   have h := congrArg (Subring.closure (Set.range P)).subtype
     (ite_mul_prod_ite (Equiv.finsetEquivNotMemBool S) (Finset.mem_univ i) he)
   rw [map_mul, subtype_prod_ite_eq_projSector hcomm S] at h
-  by_cases hmem : i ∈ S <;> simpa [hmem, projSectorGen] using h
+  by_cases hmem : i ∈ S <;> simpa [hmem, coe_projSectorGen] using h
 
 /-- Action of `P i` on `projSector P hcomm S`: it preserves the sector when `i ∉ S` and annihilates
 it when `i ∈ S`. -/
@@ -346,6 +362,67 @@ theorem sum_one_sub_eq_sum_card_nsmul_projSector {P : ι → R}
     _ = ∑ i : ι, ∑ S : Finset ι, (if i ∈ S then projSector P hcomm S else 0) :=
           Finset.sum_comm
     _ = ∑ i : ι, (1 - P i) := Finset.sum_congr rfl fun i _ => hsingle i
+
+/-- The sector element of a disjoint union `Sum.elim P Q` of two pairwise commuting families
+factors as the product of the sector elements of `P` and `Q`. -/
+theorem projSector_sumElim {κ : Type*} [Fintype κ] [DecidableEq κ]
+    {P : ι → R} {Q : κ → R}
+    (hcomm : ∀ x y, Commute (Sum.elim P Q x) (Sum.elim P Q y))
+    (S : Finset ι) (T : Finset κ) :
+    projSector (Sum.elim P Q) hcomm (S.disjSum T) =
+      projSector P (fun i j => by simpa only [Sum.elim_inl] using hcomm (.inl i) (.inl j)) S *
+        projSector Q (fun i j => by simpa only [Sum.elim_inr] using hcomm (.inr i) (.inr j)) T := by
+  let sL : Finset (ι ⊕ κ) := Finset.univ.map Function.Embedding.inl
+  let sR : Finset (ι ⊕ κ) := Finset.univ.map Function.Embedding.inr
+  have huniv : (Finset.univ : Finset (ι ⊕ κ)) = sL ∪ sR := by ext (i | j) <;> simp [sL, sR]
+  have hdisj : Disjoint sL sR := Finset.disjoint_left.mpr fun _ h1 h2 => by
+    simp only [sL, sR, Finset.mem_map, Finset.mem_univ, Function.Embedding.inl_apply,
+      Function.Embedding.inr_apply, true_and] at h1 h2
+    obtain ⟨_, rfl⟩ := h1
+    rcases h2 with ⟨_, ⟨⟩⟩
+  let f : ι ⊕ κ → R := fun x => if x ∈ S.disjSum T then 1 - Sum.elim P Q x else Sum.elim P Q x
+  have hcommf : ∀ s : Finset (ι ⊕ κ), (s : Set (ι ⊕ κ)).Pairwise (Function.onFun Commute f) :=
+    fun _ x _ y _ _ => (hcomm x y).ite_one_sub (x ∈ S.disjSum T) (y ∈ S.disjSum T)
+  rw [show projSector (Sum.elim P Q) hcomm (S.disjSum T) =
+      (sL ∪ sR).noncommProd f (hcommf (sL ∪ sR)) from
+      Finset.noncommProd_congr huniv (fun _ _ => rfl) _,
+    Finset.noncommProd_union_of_disjoint hdisj f (hcommf (sL ∪ sR))]
+  congr 1
+  · rw [projSector_def]
+    simp only [sL, Finset.noncommProd, Finset.map_val, Multiset.map_map, Function.comp_def, f,
+      Function.Embedding.inl_apply, Finset.inl_mem_disjSum, Sum.elim_inl]
+  · rw [projSector_def]
+    simp only [sR, Finset.noncommProd, Finset.map_val, Multiset.map_map, Function.comp_def, f,
+      Function.Embedding.inr_apply, Finset.inr_mem_disjSum, Sum.elim_inr]
+
+/-- Subtracting `1 - projSector P hcomm ∅` from `∑ i, (1 - P i)` leaves the sector expansion over
+nonempty subsets `S` with weights `S.card - 1`, without idempotence or order hypotheses. -/
+theorem sum_one_sub_sub_one_sub_projSector_empty {P : ι → R}
+    (hcomm : ∀ i j, Commute (P i) (P j)) :
+    ∑ i : ι, (1 - P i) - (1 - projSector P hcomm ∅) =
+      ∑ S ∈ Finset.univ.erase ∅, (S.card - 1) • projSector P hcomm S := by
+  have hcompl : 1 - projSector P hcomm ∅ =
+      ∑ S ∈ Finset.univ.erase ∅, projSector P hcomm S := by
+    rw [Finset.sum_erase_eq_sub (Finset.mem_univ ∅), sum_projSector hcomm]
+  have hsum : ∑ i : ι, (1 - P i) =
+      ∑ S ∈ Finset.univ.erase ∅, S.card • projSector P hcomm S := by
+    rw [sum_one_sub_eq_sum_card_nsmul_projSector hcomm,
+      ← Finset.add_sum_erase _ _ (Finset.mem_univ ∅)]
+    simp
+  rw [hsum, hcompl, ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun S hS => ?_
+  have hpos : 1 ≤ S.card := Nat.one_le_iff_ne_zero.mpr
+    (mt Finset.card_eq_zero.mp (Finset.ne_of_mem_erase hS))
+  rw [sub_nsmul _ hpos, one_nsmul, sub_eq_add_neg]
+
+/-- Operator-order spectral gap for a finite pairwise commuting family of star projections in a
+star-ordered ring: `1 - projSector P hcomm ∅ ≤ ∑ i, (1 - P i)`. -/
+theorem one_sub_projSector_empty_le_sum_one_sub [StarRing R] [PartialOrder R] [StarOrderedRing R]
+    {P : ι → R} (hcomm : ∀ i j, Commute (P i) (P j)) (hstar : ∀ i, IsStarProjection (P i)) :
+    1 - projSector P hcomm ∅ ≤ ∑ i : ι, (1 - P i) := by
+  rw [← sub_nonneg, sum_one_sub_sub_one_sub_projSector_empty hcomm]
+  exact Finset.sum_nonneg fun S _ =>
+    nsmul_nonneg (isStarProjection_projSector hcomm hstar S).nonneg _
 
 end CommutingFamily
 
