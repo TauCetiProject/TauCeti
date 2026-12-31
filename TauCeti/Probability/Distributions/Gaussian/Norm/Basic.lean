@@ -11,11 +11,13 @@ public import Mathlib.Probability.Independence.Basic
 import Mathlib.Analysis.LocallyConvex.WithSeminorms
 import Mathlib.Analysis.Normed.Group.SeparationQuotient
 import Mathlib.Analysis.Normed.Module.Seminorm.Norm
+import Mathlib.MeasureTheory.Function.LpSeminorm.Prod
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.Normed.Module.Seminorm.Basic
 import TauCeti.Data.Finset.Lattice.Fold
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Probability.Distributions.Gaussian.Maximum
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 import TauCeti.Probability.Distributions.Rademacher.Norm
@@ -47,6 +49,8 @@ finite-dimensionality of the target space.
 
 ## Main results
 
+* `ProbabilityTheory.IsGaussian.memLp_seminorm`: a continuous seminorm on a separable real Banach
+  space has finite moments of every finite order under a Gaussian measure.
 * `Seminorm.integral_sup'_mul_seminorm_le_integral_seminorm_sum_smul_gaussianReal`:
   expected seminorm of a centered Gaussian sum bounds the expected maximum summand seminorm.
 * `Seminorm.mul_sqrt_log_card_div_le_integral_seminorm_sum_smul_gaussianReal`:
@@ -87,6 +91,43 @@ theorem integrable_sum_smul_gaussianReal [NormedAddCommGroup E] [NormedSpace ℝ
 
 end Finset
 
+namespace ProbabilityTheory.IsGaussian
+
+variable [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [SecondCountableTopology E]
+  [MeasurableSpace E] [BorelSpace E]
+
+/-- A continuous seminorm on a separable real Banach space has finite moments of every finite order
+under a Gaussian measure. -/
+theorem memLp_seminorm (μ : Measure E) [IsGaussian μ] {p : Seminorm ℝ E} (hp : Continuous p)
+    {q : ENNReal} (hq : q ≠ ⊤) : MemLp p q μ := by
+  obtain ⟨C, hC, hbound⟩ := p.bound_of_continuous_normedSpace hp
+  exact (p.lipschitzWith_of_le_mul_norm (L := ⟨C, hC.le⟩) hbound).comp_memLp
+    (map_zero p) (IsGaussian.memLp_id μ q hq)
+
+variable {μ : Measure E} [IsGaussian μ] {p : Seminorm ℝ E}
+
+/-- An a.e. strongly measurable function of two independent Gaussian samples is integrable
+if its absolute value is bounded almost everywhere by a power of the sum of their seminorms
+for a continuous seminorm. -/
+theorem integrable_prod_of_abs_le_seminorm_add_pow {ν : Measure E} [IsGaussian ν]
+    (hp : Continuous p) {G : E × E → ℝ} (hG : AEStronglyMeasurable G (μ.prod ν)) (k : ℕ)
+    (h : ∀ᵐ z ∂μ.prod ν, |G z| ≤ (p z.1 + p z.2) ^ k) : Integrable G (μ.prod ν) := by
+  have hk : (k : ENNReal) ≠ ⊤ := ENNReal.natCast_ne_top k
+  have := (((memLp_seminorm μ hp hk).comp_fst ν).add
+    ((memLp_seminorm ν hp hk).comp_snd μ)).integrable_norm_pow'
+  refine this.mono' hG (h.mono fun z hz ↦ hz.trans (le_of_eq ?_))
+  rw [Pi.add_apply, Real.norm_of_nonneg (by positivity)]
+
+/-- The lower integral of a power of a continuous seminorm under a Gaussian law equals
+the corresponding real moment viewed in the extended nonnegative reals. -/
+theorem lintegral_enorm_seminorm_pow (hp : Continuous p) (n : ℕ) :
+    ∫⁻ x, ‖p x‖ₑ ^ n ∂μ = ENNReal.ofReal (∫ x, p x ^ n ∂μ) := by
+  simpa only [Real.norm_of_nonneg (apply_nonneg p _)] using
+    (memLp_seminorm μ hp (ENNReal.natCast_ne_top n)).integrable_norm_pow'
+      |>.lintegral_enorm_pow_eq_ofReal_integral
+
+end ProbabilityTheory.IsGaussian
+
 namespace Seminorm
 
 /-- A real seminorm evaluated on a finite Gaussian linear combination of fixed vectors is
@@ -107,10 +148,8 @@ theorem integrable_seminorm_sum_smul_gaussianReal [AddCommGroup E] [Module ℝ E
 `Lᵖ` space for any Gaussian measure. -/
 theorem memLp_of_isGaussian [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] (p : Seminorm ℝ E) (μ : Measure E) [IsGaussian μ]
-    {q : ENNReal} (hq : q ≠ ⊤) : MemLp p q μ := by
-  obtain ⟨C, hC, hbound⟩ := p.bound_of_continuous_normedSpace p.continuous_of_finiteDimensional
-  exact (p.lipschitzWith_of_le_mul_norm (L := ⟨C, hC.le⟩) hbound).comp_memLp
-    (map_zero p) (IsGaussian.memLp_id μ q hq)
+    {q : ENNReal} (hq : q ≠ ⊤) : MemLp p q μ :=
+  IsGaussian.memLp_seminorm μ p.continuous_of_finiteDimensional hq
 
 end Seminorm
 
