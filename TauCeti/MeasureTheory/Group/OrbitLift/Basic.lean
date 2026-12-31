@@ -13,14 +13,22 @@ import TauCeti.MeasureTheory.Measure.Map.Basic
 import Mathlib.MeasureTheory.Constructions.Polish.Basic -- Measurable.tsum
 
 /-!
-# Lifting an orbit measure through a discrete stabilizer
+# Lifting an orbit measure to the group
 
-The lift is the sum of the pushforwards of the orbit measure by the section
-and its right translates by the stabilizer. If these right translations are
-measurable, they preserve the lift. For a countable stabilizer, integration
-against the lift then amounts to integrating the sum over each fiber.
-The transversal is measurable if the diagonal of the group and the orbit
-map at the chosen point are measurable.
+Let the measurable orbit of `y` carry the measure `μ`. Choose a measurable section
+of the orbit map `k ↦ k • y`. Its image is a transversal for the right action of
+the stabilizer of `y` on `G`. The lift is the sum of the pushforwards of `μ` by
+the section and its right translates by stabilizer elements.
+
+Suppose these right translations are measurable. They preserve the lift.
+If the stabilizer is countable, integration against the lift amounts to
+integrating the sum over each fiber.
+
+For a countable stabilizer, assume also that left multiplication by `g` is measurable.
+If the action of `g` preserves `μ`, left multiplication by `g` preserves the lift.
+If the diagonal of `G` and the orbit map at `y` are measurable, the transversal
+is measurable. In this case, if left multiplication by `g` scales the lift,
+the action of `g` scales `μ` by the same factor. Thus it preserves `μ` when `μ` is finite.
 
 ## References
 
@@ -157,8 +165,9 @@ theorem map_mul_right_eq_self (s : stabilizer G y) :
   rw [Measure.map_map hm (a.measurable_repr_mul k)]
   simp [Function.comp_def, mul_assoc]
 
-/-- On a measurable set where the orbit map is injective, the lift is bounded
-by the measure of the image. The image need not be measurable. -/
+/-- Suppose right translations by stabilizer elements are measurable.
+On a measurable set where the orbit map is injective, the lifted mass is at most
+the measure of the image. The image need not be measurable. -/
 theorem measure_le_of_injOn {V : Set G} (hV : MeasurableSet V)
     (hi : InjOn (fun g : G ↦ g • y) V) : a.measure V ≤ μ ((fun g : G ↦ g • y) '' V) := by
   let B (s : stabilizer G y) := (fun x ↦ a.repr x * s.val) ⁻¹' V
@@ -196,7 +205,7 @@ theorem lintegral_measure {f : G → ℝ≥0∞} (hf : Measurable f) :
 
 /-- If translation by `g` preserves the measure of measurable preimages on `X`, then
 left translation by `g` preserves the lift. This requires a countable stabilizer,
-measurable right translations by its elements and measurable left translations on `G`. -/
+measurable right translations by its elements and measurable left multiplication by `g`. -/
 theorem map_mul_left_eq_self {g : G} (hm : Measurable (g * ·))
     (hg : ∀ s, MeasurableSet s → μ ((fun x ↦ g • x) ⁻¹' s) = μ s) :
     a.measure.map (g * ·) = a.measure := by

@@ -11,6 +11,7 @@ public import TauCeti.Topology.Algebra.Group.Connected
 import Mathlib.Topology.CompactOpen
 -- Proof-only: continuity of a parametric integral under a uniform bound.
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Dynamics.Ergodic.Action.Map
 
 /-!
 # The group elements preserving a measure
@@ -31,6 +32,8 @@ the measure is left-invariant.
 
 ## Main results
 
+* If a translation carries one measure to another, the new stabilizer is the conjugate
+  of the original stabilizer (`MeasureTheory.MeasurePreserving.smulStabilizer_eq_map_conj`).
 * For a finite measure, the stabilizer and its identity component are closed
   (`Measure.isClosed_smulStabilizer` and `Measure.isClosed_connectedSMulStabilizer`).
 * A connected subgroup that preserves the measure lies in the identity component
@@ -193,6 +196,23 @@ theorem le_smulStabilizer_iff {U : Subgroup G} :
 @[to_additive]
 instance : SMulInvariantMeasure (μ.smulStabilizer G) X μ :=
   le_smulStabilizer_iff.mp le_rfl
+
+/-- If translation by `g` sends `μ` to `ν`, conjugation by `g` sends the stabilizer
+of `μ` onto the stabilizer of `ν`. -/
+theorem _root_.MeasureTheory.MeasurePreserving.smulStabilizer_eq_map_conj
+    {g : G} {ν : Measure X} (hg : MeasurePreserving (g • ·) μ ν) :
+    ν.smulStabilizer G = (μ.smulStabilizer G).map (MulAut.conj g).toMonoidHom := by
+  have hmap {a : G} {σ τ : Measure X} (ha : MeasurePreserving (a • ·) σ τ) :
+      (σ.smulStabilizer G).map (MulAut.conj a).toMonoidHom ≤ τ.smulStabilizer G := by
+    rw [← ha.map_eq]
+    exact le_smulStabilizer_iff.mpr
+      (Subgroup.smulInvariantMeasure_map_conj (H := σ.smulStabilizer G) (μ := σ) a)
+  refine le_antisymm ?_ (hmap hg)
+  have hi : MeasurePreserving (g⁻¹ • ·) ν μ := MeasurePreserving.symm (MeasurableEquiv.smul g) hg
+  intro a ha
+  apply Subgroup.mem_map_equiv.mpr
+  simpa only [MulEquiv.coe_toMonoidHom, MulAut.conj_apply, inv_inv, MulAut.conj_symm_apply] using
+    hmap hi (Subgroup.mem_map_of_mem (MulAut.conj g⁻¹).toMonoidHom ha)
 
 variable [TopologicalSpace G] [IsTopologicalGroup G]
 

@@ -32,9 +32,8 @@ maximal unramified extension `Fⁿʳ` of `F = W(k)[1/p]` with its Frobenius, `c 
 filtration on `M` itself; the de Rham lattice `Λ` replaces the Hodge filtration, which over a
 discretely valued `K` would be recovered as `Λ = Fil⁰ (B_dR ⊗ M_K)`. Gluing `M` with `Λ` produces
 a vector bundle on the Fargues–Fontaine curve, and the nonnegativity of its slopes is the
-acyclicity condition of Colmez–Nizioł. Here `A` and `B` are arbitrary rings, so the
-construction can be specialized to Mathlib's `BDeRhamPlus` and `BDeRham` once `BDeRham` is given
-an `L`-algebra structure.
+acyclicity condition of Colmez–Nizioł. Here `A` and `B` are arbitrary rings; the specialization
+to Mathlib's `BDeRhamPlus` and `BDeRham` over `ℂ_p` is `TauCeti.DeRhamPhiNModule`.
 
 The lattice recovers its ambient module after scalar extension: the map
 `B ⊗[A] Λ → B ⊗[L] M` is an isomorphism (`Submodule.rationalizationEquiv`), natural in
@@ -67,6 +66,8 @@ lattices `tᵐ B_dR⁺` for different `m`.
 * `TauCeti.PhiNLatticeModule.lattice_eq_bot_iff`: the lattice is zero exactly when `M` is.
 * `TauCeti.PhiNLatticeModule.lattice_trivialLine_eq_iff`: the lattices `A (u ⊗ 1)` and
   `A (u' ⊗ 1)` agree exactly when `u' = a u` for a unit `a` of `A`.
+* `TauCeti.PhiNLatticeModule.lattice_trivialLine_zpow_inj`: for a nonzero nonunit `ϖ` of `A` with
+  image `t`, the lattices `A (tᵐ ⊗ 1)`, `m ∈ ℤ`, are pairwise distinct.
 
 ## References
 
@@ -366,6 +367,22 @@ theorem lattice_trivialLine_eq_iff (u u' : Bˣ) :
   rw [lattice_trivialLine, lattice_trivialLine,
     ← (Submodule.map_injective_of_injective e.injective).eq_iff, he, he,
     Submodule.span_singleton_eq_span_singleton]
+
+/-- On the unit isocrystal, the lattices `A (tᵐ ⊗ 1)`, `m ∈ ℤ`, spanned by the powers of the image
+`t` of a nonzero nonunit `ϖ` of `A`, are pairwise distinct. For `A = B_dR⁺` and a uniformizer `t`
+these are the lattices `tᵐ B_dR⁺` on the trivial rank-one module. -/
+theorem lattice_trivialLine_zpow_inj {ϖ : A} (hϖ : ϖ ≠ 0) (hu : ¬IsUnit ϖ) {m n : ℤ} :
+    (trivialLine σ c A (Units.mk0 (algebraMap A B ϖ)
+        ((map_ne_zero_iff _ (FaithfulSMul.algebraMap_injective A B)).mpr hϖ) ^ m)).lattice =
+      (trivialLine σ c A (Units.mk0 (algebraMap A B ϖ)
+        ((map_ne_zero_iff _ (FaithfulSMul.algebraMap_injective A B)).mpr hϖ) ^ n)).lattice ↔
+      m = n := by
+  have : IsDomain A := IsDomain.of_faithfulSMul A B
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩
+  obtain ⟨a, ha⟩ := (lattice_trivialLine_eq_iff _ _).mp h
+  simp only [Units.val_zpow_eq_zpow_val, Units.val_mk0] at ha
+  exact (Submodule.strictAnti_span_singleton_zpow hϖ hu).injective
+    (Submodule.span_singleton_eq_span_singleton.mpr ⟨a, ha⟩)
 
 end Unit
 

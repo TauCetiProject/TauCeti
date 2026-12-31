@@ -11,8 +11,9 @@ public import Mathlib.MeasureTheory.Group.FundamentalDomain
 /-!
 # A fundamental domain for the stabilizer
 
-The representatives of an orbit lift form a fundamental domain for the right action
-of the stabilizer on the group.
+Suppose the diagonal of `G` and the orbit map at `y` are measurable.
+Then the representatives of an orbit lift form a fundamental domain for the
+right action of the stabilizer of `y` on `G`.
 -/
 
 public section

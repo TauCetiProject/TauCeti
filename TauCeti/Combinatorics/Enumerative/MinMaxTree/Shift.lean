@@ -36,6 +36,8 @@ with each other. The permutations obtained from `σ` by applying them repeatedly
   positions, starting with the position `i`.
 * `Equiv.Perm.disjoint_or_minMaxBlock_subset`: two such blocks are disjoint or nested.
 * `Equiv.Perm.isLeast_or_isGreatest_minMaxBlock`: the letter `σ i` is an extreme one of its block.
+* `Equiv.Perm.apply_mem_lowerBounds_union_upperBounds_minMaxBlock`: the letter of a vertex above the
+  vertex `σ i` is a lower or an upper bound of the block of `σ i`.
 * `Equiv.Perm.minMaxShift_apply_lt_minMaxShift_apply_iff`: the operator `ψ_i` keeps the order of the
   letters of the block other than `σ i`. By `Equiv.Perm.minMaxShift_apply`,
   `Finset.isGreatest_extremeShift_apply_self` and `Finset.isLeast_extremeShift_apply_self`, it
@@ -54,8 +56,8 @@ with each other. The permutations obtained from `σ` by applying them repeatedly
   847–866.
 * The definitions and the statements follow `rightBlock`, `psi_eq_psiShift_mul`,
   `isExtremeFin_rightBlock`, `minMaxTree_psiShift_mul`, `minMaxTree_psi_shape`,
-  `rightBlock_psiShift_mul`, `psi_psi`, `rightBlock_laminar`, `psi_comm`, `card_rightBlock` and
-  `IsRelabelling.psi_apply_of_notMem` in
+  `rightBlock_psiShift_mul`, `psi_psi`, `rightBlock_laminar`, `psi_comm`, `psi_leftCommutative`,
+  `card_rightBlock`, `IsRelabelling.psi_apply_of_notMem` and `IsRelabelling.psi_apply_self_ne` in
   `EnumerativeCombinatorics/Permutation/CDIndex/PsiOperator.lean`, and `psi` in
   `EnumerativeCombinatorics/Permutation/CDIndex/MinMaxTree.lean`, of
   AxiomMath/EnumerativeCombinatorics by Colin Defant (Apache-2.0), commit
@@ -63,6 +65,10 @@ with each other. The permutations obtained from `σ` by applying them repeatedly
   involution and of the commutation follow `minMaxTree_psiShift_mul`, `psi_psi` and `psi_comm`.
   There a vertex is found by its label; here it is found by its position, and two sets `R` are
   compared through the intervals of positions which they occupy.
+* `Equiv.Perm.apply_mem_lowerBounds_union_upperBounds_minMaxBlock` corresponds to
+  `forall_rightBlock_lt_or_gt_of_left` and `forall_rightBlock_lt_or_gt_of_right` in
+  `PsiOperator.lean` there, which give strict inequalities for the letters next to the block. Here
+  the inequalities are weak, and they hold for all vertices above `σ i`.
 -/
 
 public section
@@ -93,14 +99,20 @@ theorem mem_minMaxBlock_iff {v : Fin n} :
 @[simp]
 theorem apply_self_mem_minMaxBlock : σ i ∈ σ.minMaxBlock i := mem_insert_self _ _
 
+/-- The vertex of the min-max tree at the position `i` has the label `σ i`. -/
+private theorem getElem_inorderSubtrees_minMaxTree :
+    (ofFn σ).minMaxTree.inorderSubtrees[(i : ℕ)]'(by simp) =
+      node (σ i) ((ofFn σ).minMaxTree.inorderSubtrees[(i : ℕ)]'(by simp)).left
+        ((ofFn σ).minMaxTree.inorderSubtrees[(i : ℕ)]'(by simp)).right := by
+  simpa only [inorder_minMaxTree, List.getElem_ofFn] using
+    getElem_inorderSubtrees (ofFn σ).minMaxTree (i := i) (by simp)
+
 /-- The vertex of the min-max tree at the position `i`. -/
 private theorem node_mem_inorderSubtrees :
     node (σ i) ((ofFn σ).minMaxTree.inorderSubtrees[(i : ℕ)]'(by simp)).left
       ((ofFn σ).minMaxTree.inorderSubtrees[(i : ℕ)]'(by simp)).right ∈
-        (ofFn σ).minMaxTree.inorderSubtrees := by
-  have h := getElem_inorderSubtrees (ofFn σ).minMaxTree (i := i) (by simp)
-  simp only [inorder_minMaxTree, List.getElem_ofFn] at h
-  exact h ▸ getElem_mem _
+        (ofFn σ).minMaxTree.inorderSubtrees :=
+  σ.getElem_inorderSubtrees_minMaxTree i ▸ getElem_mem _
 
 /-- The letter `σ i` is not a label of its right subtree, and the labels of this subtree are
 distinct. -/
@@ -146,6 +158,26 @@ theorem isLeast_or_isGreatest_minMaxBlock :
   obtain rfl | hv := List.mem_cons.1 ((σ.mem_minMaxBlock_iff i).1 hv)
   exacts [le_rfl, h.2 v hv, le_rfl, h.2 v hv]
 
+/-- If the vertex `σ i` of the min-max tree of `σ` lies below the vertex `σ j`, then `σ j` is a
+lower or an upper bound of the block of `σ i`. -/
+theorem apply_mem_lowerBounds_union_upperBounds_minMaxBlock {i j : Fin n}
+    (h : (ofFn σ).minMaxTree.inorderSubtrees[(i : ℕ)]'(by simp) ∈
+        ((ofFn σ).minMaxTree.inorderSubtrees[(j : ℕ)]'(by simp)).left.inorderSubtrees ∨
+      (ofFn σ).minMaxTree.inorderSubtrees[(i : ℕ)]'(by simp) ∈
+        ((ofFn σ).minMaxTree.inorderSubtrees[(j : ℕ)]'(by simp)).right.inorderSubtrees) :
+    σ j ∈ lowerBounds (σ.minMaxBlock i : Set (Fin n)) ∪ upperBounds (σ.minMaxBlock i) := by
+  have hmem {t : BinaryTree (Fin n)}
+      (ht : (ofFn σ).minMaxTree.inorderSubtrees[(i : ℕ)]'(by simp) ∈ t.inorderSubtrees) :
+      ∀ v ∈ σ.minMaxBlock i, v ∈ t.inorder := fun v hv ↦ by
+    rw [getElem_inorderSubtrees_minMaxTree] at ht
+    exact (cons_inorder_infix_of_node_mem_inorderSubtrees ht).subset
+      ((σ.mem_minMaxBlock_iff i).1 hv)
+  have hsub v (hv : v ∈ σ.minMaxBlock i) := h.imp (hmem · v hv) (hmem · v hv)
+  exact (forall_lt_and_le_or_forall_gt_and_ge_of_node_mem_inorderSubtrees_minMaxTree
+    (σ.node_mem_inorderSubtrees j)).imp
+      (fun h v hv ↦ (hsub v hv).elim (fun hv ↦ (h.1 v hv).le) (h.2 v))
+      fun h v hv ↦ (hsub v hv).elim (fun hv ↦ (h.1 v hv).le) (h.2 v)
+
 /-- The operator `ψ_i`. The letter `σ i` is the least or the greatest element of its block
 `σ.minMaxBlock i`. The operator puts the other extreme element of the block at the position `i`, and
 it permutes the other letters of the block so that they keep their relative order. -/
@@ -163,6 +195,11 @@ theorem minMaxShift_apply :
 theorem minMaxShift_apply_of_notMem {σ : Perm (Fin n)} {i j : Fin n} (h : σ j ∉ σ.minMaxBlock i) :
     σ.minMaxShift i j = σ j := by
   rw [minMaxShift_apply, extremeShift_apply_of_notMem h]
+
+/-- The operator `ψ_i` does not change the letters before the position `i`. -/
+theorem minMaxShift_apply_of_lt {σ : Perm (Fin n)} {i j : Fin n} (h : j < i) :
+    σ.minMaxShift i j = σ j :=
+  minMaxShift_apply_of_notMem fun hj ↦ h.not_ge ((σ.apply_mem_minMaxBlock_iff i j).1 hj).1
 
 /-- The operator `ψ_i` permutes the letters in the block of `σ i`. -/
 @[simp]
@@ -242,8 +279,14 @@ theorem minMaxShift_eq_self_iff :
     σ.minMaxShift i = σ ↔
       ((ofFn σ).minMaxTree.inorderSubtrees[(i : ℕ)]'(by simp)).right = .nil := by
   rw [minMaxShift_def, mul_eq_right, extremeShift_eq_one_iff, card_minMaxBlock,
-    ← inorder_eq_nil_iff, ← length_eq_zero_iff, length_inorder]
+    ← numNodes_eq_zero_iff]
   omega
+
+/-- The operator `ψ_i` fixes a letter in the block of `σ i` exactly when it fixes `σ`. -/
+theorem minMaxShift_apply_eq_self_iff {σ : Perm (Fin n)} {i j : Fin n}
+    (h : σ j ∈ σ.minMaxBlock i) : σ.minMaxShift i j = σ j ↔ σ.minMaxShift i = σ := by
+  rw [minMaxShift_apply, extremeShift_apply_eq_self_iff h, minMaxShift_def, mul_eq_right,
+    extremeShift_eq_one_iff]
 
 /-- The operators `ψ_i` and `ψ_j` commute. -/
 theorem minMaxShift_comm :
@@ -275,5 +318,8 @@ theorem minMaxShift_comm :
     minMaxShift_def (σ.minMaxShift j),
     hmap, minMaxShift_apply_of_notMem hi, minMaxShift_def, minMaxShift_def]
   simp only [mul_assoc, inv_mul_cancel_left]
+
+/-- The operators `ψ_i` commute, so they can be folded over a multiset of positions. -/
+instance : RightCommutative (minMaxShift (n := n)) := ⟨minMaxShift_comm⟩
 
 end Equiv.Perm

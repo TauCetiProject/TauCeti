@@ -7,10 +7,13 @@ module
 
 public import Mathlib.Algebra.DirectSum.Internal
 public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basic
+public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.Derivation.Basic
 public import TauCeti.Algebra.Algebra.Operations
 public import TauCeti.Algebra.WordFiltration.Basic
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Basic
+import Mathlib.RingTheory.Finiteness.Basic
+import Mathlib.RingTheory.Finiteness.Subalgebra
 
 /-!
 # Homogeneous submodules of a symmetric algebra
@@ -27,6 +30,7 @@ degree one preserves every homogeneous submodule.
 ## Main definitions and results
 
 * `TauCeti.SymmetricAlgebra.homogeneousSubmodule`: the degree-`n` homogeneous submodule.
+* `TauCeti.SymmetricAlgebra.instModuleFiniteHomogeneousSubmodule`: it is a finite module if `M` is.
 * `TauCeti.SymmetricAlgebra.homogeneousSubmodule_eq_span`: it is spanned by the products of
   exactly `n` generators.
 * `SymmetricAlgebra.ι_pow_dvd_of_mem_homogeneousSubmodule`: if `x` spans `M`, the `k`-th power of
@@ -62,6 +66,12 @@ variable (R : Type u) (M : Type v) [CommSemiring R] [AddCommMonoid M] [Module R 
 the canonical generator map. -/
 abbrev homogeneousSubmodule (n : ℕ) : Submodule R (SymmetricAlgebra R M) :=
   LinearMap.range (SymmetricAlgebra.ι R M) ^ n
+
+/-- Each homogeneous component of the symmetric algebra of a finite module is finite: it is a power
+of the finitely generated submodule of the generators. -/
+instance instModuleFiniteHomogeneousSubmodule [Module.Finite R M] (n : ℕ) :
+    Module.Finite R (homogeneousSubmodule R M n) :=
+  .of_fg ((Submodule.FG.of_finite (N := LinearMap.range (SymmetricAlgebra.ι R M))).pow n)
 
 /-- A symmetric-algebra generator is homogeneous of degree one. -/
 theorem ι_mem_homogeneousSubmodule (x : M) :

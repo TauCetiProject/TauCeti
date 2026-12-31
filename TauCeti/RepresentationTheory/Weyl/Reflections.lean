@@ -47,6 +47,8 @@ ordering or spanning hypothesis on `K` or the roots), choosing a base `b : P.Bas
 ## Main results
 
 * `RootPairing.weylGroupRootRep_dual_ofIdx_apply`: the action of a root reflection on linear forms.
+* `RootPairing.weylGroupRootRep_dual_coroot'`: the contragredient action permutes the coroots,
+  `w αᵢ^∨ = α_{w i}^∨`.
 * `RootPairing.invariants_weylGroupRootRep` and `RootPairing.invariants_weylGroupRootRep_dual`:
   the `W`-invariants on `M` and `M*`.
 * `RootPairing.fixedSubmodule_weylGroupRootRep_ofIdx` and
@@ -94,6 +96,14 @@ theorem sub_weylGroupRootRep_dual_ofIdx_mem_span (i : ι) (φ : Module.Dual R M)
     φ - P.weylGroupRootRep.dual (weylGroup.ofIdx P i) φ ∈ R ∙ P.coroot' i := by
   rw [P.weylGroupRootRep_dual_ofIdx_apply, sub_sub_cancel]
   exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
+
+/-- The contragredient action of a Weyl group element `w` carries the coroot of a root to the
+coroot of its image, `w αᵢ^∨ = α_{w i}^∨`, the coroots read as the linear forms `P.coroot'`. -/
+theorem weylGroupRootRep_dual_coroot' (w : P.weylGroup) (i : ι) :
+    P.weylGroupRootRep.dual w (P.coroot' i) = P.coroot' (P.weylGroupToPerm w i) := by
+  ext x
+  rw [Representation.dual_apply, Module.Dual.transpose_apply, LinearMap.comp_apply,
+    weylGroupRootRep_apply, ← P.coroot'_weylGroupToPerm_smul w i, smul_inv_smul]
 
 end CommRing
 

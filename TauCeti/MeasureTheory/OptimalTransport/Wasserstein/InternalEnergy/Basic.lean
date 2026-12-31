@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
+public import Mathlib.Probability.ConditionalProbability
 public import TauCeti.Analysis.Convex.Recession.Constant
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.PotentialEnergy
 import TauCeti.MeasureTheory.Measure.Tilted
@@ -73,6 +74,7 @@ particular never `⊥`.
   `⊥`, or finite.
 * `TauCeti.klDiv_eq_boltzmannEntropy_add_sub`: `klDiv μ m = Ent_m(μ) + m(X) - μ(X)` for finite
   measures.
+* `TauCeti.boltzmannEntropy_cond`: the uniform law `m[|s]` has entropy `-log (m s)`.
 * `TauCeti.boltzmannEntropy_eq_potentialEnergy_llr`: for `μ ≪ m`, the entropy is `∫ log ρ dμ`.
 * `TauCeti.boltzmannEntropy_smul_left`: rescaling the reference by `c` shifts the entropy by
   `-μ(X) log c`.
@@ -95,7 +97,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set InformationTheory
-open scoped ENNReal NNReal
+open scoped ENNReal NNReal ProbabilityTheory
 
 namespace TauCeti
 
@@ -329,6 +331,40 @@ theorem boltzmannEntropy_self (m : Measure X) [SigmaFinite m] : boltzmannEntropy
     m.rnDeriv_self.mono fun x hx ↦ by simp [hx]
   rw [potentialEnergy_congr_ae h, potentialEnergy_of_integrable (integrable_zero _ _ _)]
   simp
+
+/-- **The Boltzmann entropy of a uniform law.** For σ-finite `m`, the normalised restriction
+`m[|s]` of `m` to a set `s` has entropy `-log (m s)` relative to `m`: its density is the constant
+`(m s)⁻¹` on `s`. No hypothesis on `s` is needed: when `m s` is `0` or `∞` the law `m[|s]` is the
+zero measure, with entropy `0 = -log 0`, the junk value of `Real.log`. -/
+@[simp]
+theorem boltzmannEntropy_cond (m : Measure X) [SigmaFinite m] (s : Set X) :
+    boltzmannEntropy m m[|s] = -(Real.log (m.real s) : EReal) := by
+  have hs : m.real s = m.real (toMeasurable m s) := by
+    simp [measureReal_def, measure_toMeasurable]
+  rw [← ProbabilityTheory.cond_toMeasurable_eq, hs]
+  set t := toMeasurable m s
+  have ht : MeasurableSet t := measurableSet_toMeasurable _ _
+  rcases eq_or_ne (m t) 0 with h0 | h0
+  · simp [ProbabilityTheory.cond_eq_zero_of_meas_eq_zero h0, measureReal_def, h0]
+  rcases eq_or_ne (m t) ∞ with htop | htop
+  · simp [ProbabilityTheory.cond, htop, measureReal_def]
+  -- The uniform law has the density `c = (m t)⁻¹` on `t` and `0` off `t`.
+  set c : ℝ≥0 := (m t)⁻¹.toNNReal
+  have hc : (c : ℝ) = (m.real t)⁻¹ := by
+    simp [c, measureReal_def, ENNReal.coe_toNNReal_eq_toReal]
+  have hμ : m[|t] = m.withDensity fun x ↦ ((t.indicator (fun _ ↦ c) x : ℝ≥0) : ℝ≥0∞) := by
+    simp_rw [ENNReal.coe_indicator, withDensity_indicator ht, withDensity_const,
+      ProbabilityTheory.cond, c, ENNReal.coe_toNNReal (ENNReal.inv_ne_top.2 h0)]
+  have hf : (fun x ↦ ((t.indicator (fun _ ↦ c) x : ℝ≥0) : ℝ) *
+      Real.log (t.indicator (fun _ ↦ c) x : ℝ≥0)) =
+      t.indicator fun _ ↦ (c : ℝ) * Real.log c := by
+    ext x
+    by_cases hx : x ∈ t <;> simp [hx]
+  have hpos : 0 < m.real t := ENNReal.toReal_pos h0 htop
+  rw [hμ, boltzmannEntropy_withDensity (by fun_prop), hf,
+    potentialEnergy_of_integrable ((integrableOn_const htop).integrable_indicator ht),
+    integral_indicator_const _ ht, ← EReal.coe_neg, EReal.coe_eq_coe_iff]
+  simp [hc, Real.log_inv, hpos.ne']
 
 /-- For finite measures, the Kullback–Leibler divergence is the Boltzmann entropy up to the mass
 correction: `klDiv μ m = Ent_m(μ) + m(X) - μ(X)`. -/
