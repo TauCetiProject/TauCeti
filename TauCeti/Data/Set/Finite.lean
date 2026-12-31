@@ -26,14 +26,14 @@ take.
 A finite family of finite sets has its index-element pairs enumerated by some `Fin m`
 (`Set.exists_enumeration_finite_family`), and a function on a finite type factors as an injective
 enumeration of its values after a surjection (`TauCeti.exists_embedding_fin_comp_eq`).
-A map from a finite type with the same range as an injective map is injective
+If two maps from the same finite type have the same range and one is injective, so is the other
 (`Function.Injective.of_range_eq`).
 
 If only finitely many points of a set have values of `f` below some cutoff, then `f` is bounded
 below on that set (`Set.Finite.bddBelow_image_of_setOf_lt`); the dual statement bounds `f` above
-(`Set.Finite.bddAbove_image_of_setOf_gt`). If this holds for every cutoff and for two functions
-`f` and `g`, it also holds for `f x + g y` on pairs
-(`Set.Finite.setOf_and_add_lt`).
+(`Set.Finite.bddAbove_image_of_setOf_gt`). If two functions `f` and `g` with values in a linearly
+ordered additive commutative group have only finitely many points with value below each cutoff, so
+does `f x + g y` on pairs (`Set.Finite.setOf_and_add_lt`).
 
 Finitely many upward-closed predicates on a nonempty directed preorder, each holding somewhere,
 hold together at one point (`Set.Finite.exists_forall_of_forall_exists`). A function with values in
@@ -112,8 +112,9 @@ theorem bddBelow_image_of_setOf_lt [LinearOrder γ] {p : α → Prop} {f : α �
   · exact (min_le_left _ _).trans (hm ⟨x, ⟨hx, hC⟩, rfl⟩)
   · exact (min_le_right _ _).trans hC
 
-/-- If `f` and `g` have only finitely many values below each cutoff on the points satisfying `p`
-and `q`, then so does `f x + g y` on the pairs `(x, y)` satisfying both. -/
+/-- If for each cutoff `C` only finitely many points `x` with `p x` have `f x < C`, and only
+finitely many points `y` with `q y` have `g y < C`, then for each `C` only finitely many pairs
+`(x, y)` with `p x` and `q y` have `f x + g y < C`. -/
 theorem setOf_and_add_lt [AddCommGroup γ] [LinearOrder γ] [IsOrderedAddMonoid γ] {p : α → Prop}
     {q : β → Prop} {f : α → γ} {g : β → γ} (hf : ∀ C, {x | p x ∧ f x < C}.Finite)
     (hg : ∀ C, {y | q y ∧ g y < C}.Finite) (C : γ) :
@@ -215,7 +216,8 @@ theorem Set.exists_enumeration_finite_family {ι A : Type*} [Finite ι] (T : ι 
     fun i a ha ↦ ⟨e ⟨i, a, ha⟩, by simp,
       congrArg (fun x : (i : ι) × T i ↦ (x.2 : A)) (e.symm_apply_apply _)⟩⟩
 
-/-- A map from a finite type with the same range as an injective map is injective. -/
+/-- If two maps from the same finite type have the same range and one is injective, so is the
+other. -/
 theorem Function.Injective.of_range_eq {ι β : Type*} [Finite ι] {f g : ι → β}
     (hf : Function.Injective f) (h : Set.range f = Set.range g) : Function.Injective g := by
   have e : ι ≃ Set.range g :=
