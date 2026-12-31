@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.Unit
+public import TauCeti.AlgebraicTopology.Cohomology.Cup.DegreeTwo
+public import TauCeti.AlgebraicTopology.Cohomology.Cup.Ring
 public import TauCeti.AlgebraicTopology.Cohomology.IntegralCup
 
 /-!
@@ -59,6 +61,8 @@ of classes with values in `ULift ℤ` can be computed in the cohomology ring wit
 * `TopCat.uliftIntegralCohomologyEquiv_singularCup`,
   `TopCat.uliftIntegralCohomologyEquiv_homologyπ_constSingularCocycle`: reading in unit
   coefficients is multiplicative and preserves the unit.
+* `TopCat.uliftIntegralCohomologyEquiv_degreeTwoCupMultilinear_const`: the iterated cup product of
+  `r + 1` equal classes of degree two, read in unit coefficients, is the cup power.
 * `TopCat.uliftIntegralCohomologyEquiv_naturality`: reading in unit coefficients commutes with the
   maps induced by continuous maps.
 * `TopCat.singularKronecker_uliftIntegralCohomologyEquiv`: reading in unit coefficients does not
@@ -224,6 +228,24 @@ theorem uliftIntegralCohomologyEquiv_singularCup (p q n : ℕ) (h : p + q = n)
   rw [uliftIntegralCohomologyEquiv_apply, uliftIntegralCohomologyEquiv_apply,
     uliftIntegralCohomologyEquiv_apply, singularCohomologyValueMap_integralCoeffIso_hom_singularCup,
     integralCohomologyEquiv_integralCup]
+
+/-- **Iterated cup products of one class, read in unit coefficients.** The iterated cup product
+`TopCat.degreeTwoCupMultilinear` of `r + 1` equal classes `c` of degree two is, read in unit
+coefficients, the cup power `cʳ⁺¹`. -/
+theorem uliftIntegralCohomologyEquiv_degreeTwoCupMultilinear_const
+    (c : X.singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) 2)
+    (r : ℕ) :
+    X.uliftIntegralCohomologyEquiv (2 * r + 2) (X.degreeTwoCupMultilinear r fun _ ↦ c) =
+      singularCohomologyPow (k := ℤ) (X.uliftIntegralCohomologyEquiv 2 c) (r + 1)
+        (by omega : (r + 1) * 2 = 2 * r + 2) := by
+  induction r with
+  | zero =>
+    rw [degreeTwoCupMultilinear_zero_apply]
+    exact (singularCohomologyPow_one (k := ℤ) _).symm
+  | succ r ih =>
+    have htail : Fin.tail (fun _ : Fin (r + 2) ↦ c) = fun _ ↦ c := rfl
+    rw [degreeTwoCupMultilinear_succ_apply, uliftIntegralCohomologyEquiv_singularCup, htail, ih]
+    exact singularCup_singularCohomologyPow (k := ℤ) _ (r + 1) (by omega) _
 
 /-- **Naturality of reading in unit coefficients.** `TopCat.uliftIntegralCohomologyEquiv` commutes
 with the maps induced by continuous maps. -/

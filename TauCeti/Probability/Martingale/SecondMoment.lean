@@ -10,6 +10,7 @@ public import Mathlib.Probability.Martingale.Basic
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.InnerProductSpace.LinearMap
 import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Set
@@ -53,6 +54,9 @@ controls a stochastic integral.
   past, integrated against a bounded weight known at time `i`, and integrated over an event known
   at time `i`; `MeasureTheory.Martingale.setLIntegral_eNorm_sub_sq` is the last one for the Lebesgue
   integral.
+* `MeasureTheory.Martingale.setIntegral_sub_eq_setIntegral_norm_sub_sq`: if `‖X‖² - A` is a
+  martingale for a σ-finite filtration, the increments of `A` and the squared norms of the
+  increments of `X` have the same integrals over the events known at time `i`.
 * `MeasureTheory.Martingale.integral_norm_sq_eq_add`: `E‖X j‖² = E‖X i‖² + E‖X j - X i‖²`.
 * `MeasureTheory.Martingale.setIntegral_norm_sub_sq_eq_add`: the squared norms of consecutive
   increments add up, over an event known at the intermediate time, if the total increment is square
@@ -64,8 +68,9 @@ controls a stochastic integral.
 * `MeasureTheory.Martingale.condExp_sq`, `MeasureTheory.Martingale.setIntegral_sub_sq`: the real
   forms, with squares in place of squared norms.
 
-The time index is any preorder and the measure is arbitrary, except in
-`MeasureTheory.Martingale.bilin_sub_of_condExp_bilin_sub_sub`, which needs the measure to be
+The time index is any preorder and the measure is arbitrary, except in the two results about a
+compensator `A`, `MeasureTheory.Martingale.bilin_sub_of_condExp_bilin_sub_sub` and
+`MeasureTheory.Martingale.setIntegral_sub_eq_setIntegral_norm_sub_sq`, which need the measure to be
 σ-finite on the filtration since otherwise the compensator need not vanish where the conditional
 expectations do. If the measure is not σ-finite on `ℱ i`, then `X i = 0` almost everywhere and the
 conditional expectations given `ℱ i` are `0` by convention, so that the other identities still
@@ -276,6 +281,23 @@ theorem setIntegral_norm_sub_sq (hX : Martingale X ℱ μ) (hij : i ≤ j) (hj :
     (stronglyMeasurable_const.indicator hA).aestronglyMeasurable
     (.of_forall fun ω ↦ (norm_indicator_le_norm_self _ _).trans (by simp))
   simpa only [← smul_eq_mul, TauCeti.integral_indicator_one_smul (ℱ.le i A hA)] using h
+
+/-- If `X` is a Hilbert-valued martingale that is square integrable at time `j` and `‖X‖² - A` is a
+martingale, then for `i ≤ j` the increment `A j - A i` and the squared norm of `X j - X i` have the
+same integral over every event known at time `i`. -/
+theorem setIntegral_sub_eq_setIntegral_norm_sub_sq [SigmaFiniteFiltration μ ℱ] {A : ι → Ω → ℝ}
+    (hX : Martingale X ℱ μ) (hXA : Martingale (fun t ω ↦ ‖X t ω‖ ^ 2 - A t ω) ℱ μ) (hij : i ≤ j)
+    (hj : MemLp (X j) 2 μ) {S : Set Ω} (hS : MeasurableSet[ℱ i] S) :
+    ∫ ω in S, (A j ω - A i ω) ∂μ = ∫ ω in S, ‖X j ω - X i ω‖ ^ 2 ∂μ := by
+  have hsq : Integrable (fun ω ↦ ‖X j ω‖ ^ 2 - ‖X i ω‖ ^ 2) μ :=
+    hj.norm.integrable_sq.sub (hX.memLp_of_le hij one_le_two hj).norm.integrable_sq
+  have hA : Integrable (fun ω ↦ A j ω - A i ω) μ :=
+    hsq.sub_of_integrable_sub (hXA.integrable i) (hXA.integrable j)
+  rw [hX.setIntegral_norm_sub_sq hij hj hS, eq_comm, ← sub_eq_zero,
+    ← integral_sub hsq.integrableOn hA.integrableOn,
+    ← sub_eq_zero.2 (hXA.setIntegral_eq hij hS).symm,
+    ← integral_sub (hXA.integrable j).integrableOn (hXA.integrable i).integrableOn]
+  simp only [sub_sub_sub_comm]
 
 /-- **Pythagoras for a martingale increment.** For a Hilbert-valued martingale that is square
 integrable at time `j` and `i ≤ j`, `E‖X j‖² = E‖X i‖² + E‖X j - X i‖²`. -/

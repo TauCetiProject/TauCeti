@@ -73,6 +73,17 @@ theorem normalizedIndicator_apply_mul_left {μ : HaarMeasureWithValues A G}
   rw [normalizedIndicator_apply, normalizedIndicator_apply]
   exact Set.indicator_const_eq_indicator_const ((U : Subgroup G).mul_mem_cancel_left hg)
 
+/-- The subgroup `U` fixes the normalized indicator `e_U` under left translation. -/
+theorem le_stabilizer_normalizedIndicator {μ : HaarMeasureWithValues A G}
+    {U : OpenSubgroup G} {hU : IsCompact (U : Set G)}
+    (h : IsUnit (μ (U.toCompactOpens hU))) :
+    (U : Subgroup G) ≤ (compactlySupportedRep A G G A).stabilizer
+      (normalizedIndicator μ U hU h).toCompactlySupported := fun g hg ↦
+  Representation.mem_stabilizer.2 <| by
+    ext x
+    rw [compactlySupportedRep_apply_coe, smul_eq_mul,
+      normalizedIndicator_apply_mul_left h ((U : Subgroup G).inv_mem hg)]
+
 /-- Right translation by a subgroup element preserves the normalized indicator. -/
 theorem normalizedIndicator_apply_mul_right {μ : HaarMeasureWithValues A G}
     {U : OpenSubgroup G} {hU : IsCompact (U : Set G)}
@@ -137,18 +148,9 @@ theorem normalizedIndicator_mul_eq_iff (f : HeckeAlgebra μ) :
   classical
   constructor
   · intro hf g hg x
-    have hTranslate :
-        compactlySupportedRep A G G A g⁻¹ (normalizedIndicator μ U hU h).toCompactlySupported =
-          (normalizedIndicator μ U hU h).toCompactlySupported := by
-      ext y
-      rw [compactlySupportedRep_apply_coe, inv_inv, smul_eq_mul,
-        normalizedIndicator_apply_mul_left h hg]
-    have hFixed : compactlySupportedRep A G G A g⁻¹ f.toCompactlySupported =
-        f.toCompactlySupported := by
-      have hMul := congrArg HeckeAlgebra.toCompactlySupported hf
-      rw [toCompactlySupported_mul] at hMul
-      nth_rw 1 [← hMul]
-      rw [← μ.convolution_compactlySupportedRep_left, hTranslate, hMul]
+    have hFixed := μ.le_stabilizer_convolution (le_stabilizer_normalizedIndicator h)
+      f.toCompactlySupported (U.inv_mem hg)
+    rw [← toCompactlySupported_mul, hf, Representation.mem_stabilizer] at hFixed
     simpa only [compactlySupportedRep_apply_coe, inv_inv, smul_eq_mul] using
       congrArg (fun F : compactlySupported A G A ↦ F.val x) hFixed
   · intro hf

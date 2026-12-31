@@ -197,12 +197,15 @@ theorem mem_isotropy_fundamental_iff [T2Space G] {ξ : GroupLieAlgebra I G} {x :
     MulAction.mem_stabilizer_iff]
   exact mulInvariantExp_smul_smul_eq_iff.symm
 
-/-- **The isotropy algebra depends only on the stabilizer.** Two points with the same stabilizer
-have the same isotropy algebra. -/
-theorem isotropy_fundamental_eq_of_stabilizer_eq {x y : M}
+/-- **The isotropy algebra depends only on the stabilizer.** Two points, possibly of different
+manifolds, with the same stabilizer have the same isotropy algebra. -/
+theorem isotropy_fundamental_eq_of_stabilizer_eq {E₂ H₂ : Type*} [NormedAddCommGroup E₂]
+    [NormedSpace ℝ E₂] [CompleteSpace E₂] [TopologicalSpace H₂] {I₂ : ModelWithCorners ℝ E₂ H₂}
+    {M₂ : Type*} [TopologicalSpace M₂] [ChartedSpace H₂ M₂] [IsManifold I₂ ∞ M₂] [MulAction G M₂]
+    [ContMDiffSMul I I₂ ∞ G M₂] {x : M} {y : M₂}
     (hxy : MulAction.stabilizer G x = MulAction.stabilizer G y) :
     (InfinitesimalAction.fundamental I G I' M).isotropy x =
-      (InfinitesimalAction.fundamental I G I' M).isotropy y := by
+      (InfinitesimalAction.fundamental I G I₂ M₂).isotropy y := by
   have : T2Space G := I.t2Space_of_lieGroup (minSmoothness ℝ 3)
   ext ξ
   rw [mem_isotropy_fundamental_iff, mem_isotropy_fundamental_iff, hxy]

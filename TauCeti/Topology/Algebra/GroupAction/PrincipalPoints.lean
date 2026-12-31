@@ -39,7 +39,10 @@ need no structure beyond continuity of the action.
   (`TauCeti.MulAction.exists_stabilizer_smul_eq_of_isPreconnected`): the orbit type is constant on
   each connected component of the set of principal points. For an action by homeomorphisms the
   quotient map is open, so it suffices that the *orbits* of the set form a preconnected subset of
-  the orbit space (`TauCeti.MulAction.exists_stabilizer_smul_eq_of_isPreconnected_image`).
+  the orbit space (`TauCeti.MulAction.exists_stabilizer_smul_eq_of_isPreconnected_image`). The
+  same holds for any invariant set on which the orbit type is locally constant, whether or not its
+  points are principal
+  (`TauCeti.MulAction.exists_stabilizer_smul_eq_of_eventually_nhdsWithin`).
 
 ## Main definitions
 
@@ -55,6 +58,9 @@ need no structure beyond continuity of the action.
   points are.
 * `TauCeti.MulAction.exists_stabilizer_smul_eq_of_isPreconnected`: on a preconnected set of
   principal points all stabilizers are conjugate.
+* `TauCeti.MulAction.exists_stabilizer_smul_eq_of_eventually_nhdsWithin`: on an invariant set whose
+  orbits form a preconnected subset of the orbit space, stabilizers that are locally conjugate are
+  conjugate.
 * `TauCeti.MulAction.exists_stabilizer_smul_eq_of_isPreconnected_image`: the same for a set of
   principal points whose orbits form a preconnected subset of the orbit space.
 
@@ -148,6 +154,40 @@ theorem exists_stabilizer_smul_eq_of_isPreconnected {s : Set M} (hs : IsPreconne
     (fun _ _ _ _ ⟨g, hg⟩ ↦ ⟨g⁻¹, stabilizer_inv_smul_eq hg⟩) hx hy
   exact nhdsWithin_le_nhds (mem_principalPoints.mp (hsP hz))
 
+/-- **A locally constant orbit type is constant over connected sets of orbits.** For an action by
+homeomorphisms, let `s` be an invariant set whose orbits form a preconnected subset of the orbit
+space. If the orbit type is locally constant on `s`, that is, every point of `s` near `x ∈ s` has a
+translate with stabilizer exactly `G_x`, then any two points `x, y ∈ s` have conjugate stabilizers:
+some translate `g • y` has stabilizer exactly `G_x`. The points of `s` need not be principal, as
+nothing is asked of the points near `x` outside `s`. -/
+theorem exists_stabilizer_smul_eq_of_eventually_nhdsWithin [ContinuousConstSMul G M] {s : Set M}
+    (hsG : ∀ g : G, ∀ x ∈ s, g • x ∈ s) (hs : IsPreconnected (Quotient.mk (orbitRel G M) '' s))
+    (hloc : ∀ x ∈ s, ∀ᶠ y in 𝓝[s] x, ∃ g : G, stabilizer G (g • y) = stabilizer G x)
+    {x y : M} (hx : x ∈ s) (hy : y ∈ s) : ∃ g : G, stabilizer G (g • y) = stabilizer G x := by
+  -- Conjugacy of the stabilizers of points, read on their orbits.
+  let R : orbitRel.Quotient G M → orbitRel.Quotient G M → Prop := fun p q ↦
+    ∀ x' y', Quotient.mk _ x' = p → Quotient.mk _ y' = q →
+      ∃ g : G, stabilizer G (g • y') = stabilizer G x'
+  refine hs.induction₂ R ?_ ?_ ?_ (mem_image_of_mem _ hx) (mem_image_of_mem _ hy) x y rfl rfl
+  · -- Near the orbit of `x₀ ∈ s` every orbit in `s` has a point with stabilizer `G_x₀`.
+    rintro _ ⟨x₀, hx₀, rfl⟩
+    filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds
+      (isOpenMap_quotient_mk'_mul.image_mem_nhds (eventually_nhdsWithin_iff.1 (hloc x₀ hx₀)))]
+    rintro _ ⟨z, hz, hzy⟩ ⟨y₀, hy₀, rfl⟩ x' y' hxx hyy
+    obtain ⟨c, rfl⟩ := orbitRel_apply.1 (Quotient.exact hzy)
+    obtain ⟨g₀, hg₀⟩ := hy₀ (inv_smul_smul c y₀ ▸ hsG c⁻¹ _ hz)
+    obtain ⟨a, rfl⟩ := orbitRel_apply.1 (Quotient.exact hxx)
+    obtain ⟨b, rfl⟩ := orbitRel_apply.1 (Quotient.exact hyy)
+    exact ⟨a * g₀ * b⁻¹, by rw [mul_smul, inv_smul_smul, mul_smul,
+      stabilizer_smul_eq_stabilizer_map_conj, hg₀, ← stabilizer_smul_eq_stabilizer_map_conj]⟩
+  · rintro _ _ _ - ⟨z, -, rfl⟩ - hpq hqr x' y' hx' hy'
+    obtain ⟨g, hg⟩ := hpq x' z hx' rfl
+    obtain ⟨h, hh⟩ := hqr z y' rfl hy'
+    exact ⟨g * h, stabilizer_mul_smul_eq hg hh⟩
+  · intro _ _ _ _ hpq x' y' hx' hy'
+    obtain ⟨g, hg⟩ := hpq y' x' hy' hx'
+    exact ⟨g⁻¹, stabilizer_inv_smul_eq hg⟩
+
 /-- **The orbit type is constant over connected sets of principal orbits.** For an action by
 homeomorphisms, if `s` is a set of principal points whose orbits form a preconnected subset of the
 orbit space, then any two points `x, y ∈ s` have conjugate stabilizers: some translate `g • y` has
@@ -156,26 +196,15 @@ the set `s` itself need not be preconnected. -/
 theorem exists_stabilizer_smul_eq_of_isPreconnected_image [ContinuousConstSMul G M] {s : Set M}
     (hs : IsPreconnected (Quotient.mk (orbitRel G M) '' s)) (hsP : s ⊆ principalPoints G M)
     {x y : M} (hx : x ∈ s) (hy : y ∈ s) : ∃ g : G, stabilizer G (g • y) = stabilizer G x := by
-  -- Conjugacy of the stabilizers of points of `s`, read on their orbits.
-  let R : orbitRel.Quotient G M → orbitRel.Quotient G M → Prop := fun p q ↦
-    ∀ x' ∈ s, ∀ y' ∈ s, Quotient.mk _ x' = p → Quotient.mk _ y' = q →
-      ∃ g : G, stabilizer G (g • y') = stabilizer G x'
-  refine hs.induction₂ R ?_ ?_ ?_ (mem_image_of_mem _ hx) (mem_image_of_mem _ hy) x hx y hy rfl rfl
-  · -- Near the orbit of `x₀ ∈ s` every orbit has a point with stabilizer conjugate to `G_x₀`.
-    rintro _ ⟨x₀, hx₀, rfl⟩
-    filter_upwards [nhdsWithin_le_nhds
-      (isOpenMap_quotient_mk'_mul.image_mem_nhds (mem_principalPoints.1 (hsP hx₀)))]
-    rintro _ ⟨y₀, ⟨g₀, hg₀⟩, rfl⟩ x' - y' - hxx hyy
-    obtain ⟨a, rfl⟩ := orbitRel_apply.1 (Quotient.exact hxx)
-    obtain ⟨b, rfl⟩ := orbitRel_apply.1 (Quotient.exact hyy)
-    exact ⟨a * g₀ * b⁻¹, by rw [mul_smul, inv_smul_smul, mul_smul,
-      stabilizer_smul_eq_stabilizer_map_conj, hg₀, ← stabilizer_smul_eq_stabilizer_map_conj]⟩
-  · rintro p q r - ⟨z, hz, rfl⟩ - hpq hqr x' hx' y' hy' rfl rfl
-    obtain ⟨g, hg⟩ := hpq x' hx' z hz rfl rfl
-    obtain ⟨h, hh⟩ := hqr z hz y' hy' rfl rfl
-    exact ⟨g * h, stabilizer_mul_smul_eq hg hh⟩
-  · rintro p q - - hpq x' hx' y' hy' rfl rfl
-    obtain ⟨g, hg⟩ := hpq y' hy' x' hx' rfl rfl
-    exact ⟨g⁻¹, stabilizer_inv_smul_eq hg⟩
+  -- The union of the orbits of `s` is invariant, consists of principal points and has the same
+  -- image in the orbit space.
+  have himage : Quotient.mk (orbitRel G M) '' (Quotient.mk (orbitRel G M) ⁻¹'
+      (Quotient.mk (orbitRel G M) '' s)) = Quotient.mk (orbitRel G M) '' s :=
+    image_preimage_eq _ Quotient.mk_surjective
+  refine exists_stabilizer_smul_eq_of_eventually_nhdsWithin (fun g z hz ↦ ?_) (himage.symm ▸ hs)
+    (fun z hz ↦ nhdsWithin_le_nhds (mem_principalPoints.1
+      (mk_mem_image_principalPoints_iff.1 (image_mono hsP hz))))
+    (mem_image_of_mem _ hx) (mem_image_of_mem _ hy)
+  rwa [mem_preimage, Quotient.sound (orbitRel_apply.2 (mem_orbit z g))]
 
 end TauCeti.MulAction

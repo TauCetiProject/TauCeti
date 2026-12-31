@@ -28,6 +28,7 @@ Additions to Mathlib's `Mathlib.ModelTheory.Basic`.
 
 ## Main definitions
 
+* `FirstOrder.Language.unaryProfile`: the unary relation symbols satisfied by a point.
 * `FirstOrder.Language.relStructure`: the structure interpreting one binary relation symbol by a
   given relation, every other relation symbol as empty and every function symbol as a constant.
 -/
@@ -78,6 +79,17 @@ every relation empty. -/
 instance nonempty_structure_of_isRelational [L.IsRelational] (M : Type*) :
     Nonempty (L.Structure M) :=
   ⟨⟨fun f => isEmptyElim f, fun _ _ => False⟩⟩
+
+/-- The set of unary relation symbols true of a point. -/
+def unaryProfile (L : Language) {M : Type*} [L.Structure M] (x : M) :
+    Set (L.Relations 1) :=
+  {R | Structure.RelMap R ![x]}
+
+@[simp]
+theorem mem_unaryProfile {M : Type*} [L.Structure M]
+    {x : M} {R : L.Relations 1} :
+    R ∈ L.unaryProfile x ↔ Structure.RelMap R ![x] :=
+  Iff.rfl
 
 /-- The `L`-structure on `M` interpreting the binary relation symbol `lt` by `r`, every other
 relation symbol as empty and every function symbol as the constant `m`. -/

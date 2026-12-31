@@ -18,7 +18,7 @@ and the two subsystems built from them:
 * `sigma0kInd k` and `pi0kInd k`, the `Σ⁰ₖ` and `Π⁰ₖ` induction schemes [S, II.1.3];
 * `sigma0kBound k`, the `Σ⁰ₖ` bounding (collection) scheme `BΣ⁰ₖ` [DM, Def. 6.1.1];
 * `delta0kCA k` and `delta01CA`, `Δ⁰ₖ` comprehension [S, II.1.4];
-* `sigma01Sep`, `Σ⁰₁` separation [S, IV.4.4];
+* `sigma01Sep` and `pi01Sep`, `Σ⁰₁` and `Π⁰₁` separation [S, IV.4.4, Exercise IV.4.8];
 * `sigma0kCA k` and `arithCA`, `Σ⁰ₖ` and arithmetical comprehension [S, I.3.2, III.1.2];
 * `RCA0 := basicAxioms ∪ sigma0kInd 1 ∪ delta01CA` [S, II.1.5] and
   `ACA0 := basicAxioms ∪ {setInd} ∪ arithCA` [S, III.1.2].
@@ -30,16 +30,19 @@ For each kind of instance the file proves a semantic characterization in terms o
 (`SecondOrder.Model.satisfies_indInstance`, `satisfies_boundInstance`, `satisfies_caInstance`,
 `satisfies_deltaCAInstance`, `satisfies_sepInstance`, together with `satisfies_setInd` and one
 lemma per basic axiom), so that arguments inside models never unpack de Bruijn formulas by hand.
+It also derives the open-formula bounding elimination principle `bounding_of_models_sigma0kBound`.
 Finally it proves the elementary relations between the systems: every model of `RCA₀` satisfies
-`Σ⁰₀` comprehension, `Σ⁰₀` induction and `setInd`, coded sets are closed under intersection
-(`exists_inter_codedSet`) and bounded restriction (`exists_codedSet_subset_of_bounded`) under
-`Σ⁰₀` comprehension, and every model of `ACA₀` satisfies full arithmetical induction, `Σ⁰₁`
-separation and `RCA₀`.
+`Σ⁰₀` comprehension, `Σ⁰₀` induction and `setInd` (and in particular contains the universal coded
+set `codedUniv`), coded sets are closed under intersection (`exists_inter_codedSet`) and bounded
+restriction (`exists_codedSet_subset_of_bounded`) under `Σ⁰₀` comprehension, both `Σ⁰₁` and `Π⁰₁`
+separation imply `Δ⁰₁` comprehension, and every model of `ACA₀` satisfies full arithmetical
+induction, `Σ⁰₁` and `Π⁰₁` separation and `RCA₀` (in particular, `ACA₀` semantically entails
+`RCA₀ ∪ sigma01Sep`).
 
 ## References
 
 * [S] S. G. Simpson, *Subsystems of Second Order Arithmetic*, 2nd ed., Perspectives in Logic,
-  Cambridge University Press, 2009, §§I.2.4, II.1.3–II.1.5, III.1.2, IV.4.4.
+  Cambridge University Press, 2009, §§I.2.4, II.1.3–II.1.5, III.1.2, IV.4.4, Exercise IV.4.8.
 * [DM] D. D. Dzhafarov and C. Mummert, *Reverse Mathematics: Problems, Reductions, and Proofs*,
   Springer, 2022, Def. 6.1.1.
 -/
@@ -186,6 +189,12 @@ def sigma01Sep : Theory L2 :=
   {σ | ∃ (n s : ℕ) (φ₀ φ₁ : BareFormula L2 (n + 1) s),
     φ₀.IsSigma0 1 ∧ φ₁.IsSigma0 1 ∧ σ = sepInstance φ₀ φ₁}
 
+/-- The `Π⁰₁` separation scheme: `sepInstance φ₀ φ₁` for `Π⁰₁` formulas `φ₀` and `φ₁`
+[S, Exercise IV.4.8]. -/
+def pi01Sep : Theory L2 :=
+  {σ | ∃ (n s : ℕ) (φ₀ φ₁ : BareFormula L2 (n + 1) s),
+    φ₀.IsPi0 1 ∧ φ₁.IsPi0 1 ∧ σ = sepInstance φ₀ φ₁}
+
 /-- The `Σ⁰ₖ` comprehension scheme [S, III.1.2]. -/
 def sigma0kCA (k : ℕ) : Theory L2 :=
   {σ | ∃ (n s : ℕ) (φ : BareFormula L2 (n + 1) s), φ.IsSigma0 k ∧ σ = caInstance φ}
@@ -237,6 +246,12 @@ theorem mem_sigma01Sep {σ : Sentence L2} :
         φ₀.IsSigma0 1 ∧ φ₁.IsSigma0 1 ∧ σ = sepInstance φ₀ φ₁ :=
   Iff.rfl
 
+theorem mem_pi01Sep {σ : Sentence L2} :
+    σ ∈ pi01Sep ↔
+      ∃ (n s : ℕ) (φ₀ φ₁ : BareFormula L2 (n + 1) s),
+        φ₀.IsPi0 1 ∧ φ₁.IsPi0 1 ∧ σ = sepInstance φ₀ φ₁ :=
+  Iff.rfl
+
 theorem mem_sigma0kCA {k : ℕ} {σ : Sentence L2} :
     σ ∈ sigma0kCA k ↔
       ∃ (n s : ℕ) (φ : BareFormula L2 (n + 1) s), φ.IsSigma0 k ∧ σ = caInstance φ :=
@@ -265,6 +280,10 @@ theorem deltaCAInstance_mem_delta0kCA {k n s : ℕ} {φ ψ : BareFormula L2 (n +
 
 theorem sepInstance_mem_sigma01Sep {n s : ℕ} {φ₀ φ₁ : BareFormula L2 (n + 1) s}
     (h₀ : φ₀.IsSigma0 1) (h₁ : φ₁.IsSigma0 1) : sepInstance φ₀ φ₁ ∈ sigma01Sep :=
+  ⟨n, s, φ₀, φ₁, h₀, h₁, rfl⟩
+
+theorem sepInstance_mem_pi01Sep {n s : ℕ} {φ₀ φ₁ : BareFormula L2 (n + 1) s}
+    (h₀ : φ₀.IsPi0 1) (h₁ : φ₁.IsPi0 1) : sepInstance φ₀ φ₁ ∈ pi01Sep :=
   ⟨n, s, φ₀, φ₁, h₀, h₁, rfl⟩
 
 theorem caInstance_mem_sigma0kCA {k n s : ℕ} {φ : BareFormula L2 (n + 1) s}
@@ -315,6 +334,15 @@ theorem models_delta0kCA_iff {k : ℕ} :
 theorem models_sigma01Sep_iff :
     M ⊨ sigma01Sep ↔
       ∀ (n s : ℕ) (φ₀ φ₁ : BareFormula L2 (n + 1) s), φ₀.IsSigma0 1 → φ₁.IsSigma0 1 →
+        M ⊨ sepInstance φ₀ φ₁ := by
+  rw [Theory.model_iff]
+  exact ⟨fun h n s φ₀ φ₁ h₀ h₁ => h _ ⟨n, s, φ₀, φ₁, h₀, h₁, rfl⟩,
+    fun h _ ⟨n, s, φ₀, φ₁, h₀, h₁, hσ⟩ => hσ ▸ h n s φ₀ φ₁ h₀ h₁⟩
+
+/-- A model satisfies the `Π⁰₁` separation scheme iff it satisfies every instance. -/
+theorem models_pi01Sep_iff :
+    M ⊨ pi01Sep ↔
+      ∀ (n s : ℕ) (φ₀ φ₁ : BareFormula L2 (n + 1) s), φ₀.IsPi0 1 → φ₁.IsPi0 1 →
         M ⊨ sepInstance φ₀ φ₁ := by
   rw [Theory.model_iff]
   exact ⟨fun h n s φ₀ φ₁ h₀ h₁ => h _ ⟨n, s, φ₀, φ₁, h₀, h₁, rfl⟩,
@@ -488,6 +516,11 @@ theorem sigma0kInd_mono {k k' : ℕ} (hk : k ≤ k') : sigma0kInd k ⊆ sigma0kI
 theorem pi0kInd_mono {k k' : ℕ} (hk : k ≤ k') : pi0kInd k ⊆ pi0kInd k' :=
   fun _ ⟨n, s, φ, hφ, hσ⟩ => ⟨n, s, φ, hφ.of_le hk, hσ⟩
 
+/-- At level `0`, `Π⁰₀` and `Σ⁰₀` induction are literally the same theory. -/
+@[simp] theorem pi0kInd_zero_eq_sigma0kInd_zero : pi0kInd 0 = sigma0kInd 0 := by
+  ext τ
+  simp [mem_pi0kInd, mem_sigma0kInd, BoundedFormula.IsPi0, BoundedFormula.IsSigma0]
+
 /-- The `Σ⁰ₖ` bounding schemes increase with `k`. -/
 theorem sigma0kBound_mono {k k' : ℕ} (hk : k ≤ k') : sigma0kBound k ⊆ sigma0kBound k' :=
   fun _ ⟨n, s, φ, hφ, hσ⟩ => ⟨n, s, φ, hφ.of_le hk, hσ⟩
@@ -542,6 +575,26 @@ theorem exists_codedSet_subset_of_bounded (hCA : M ⊨ sigma0kCA 0) {r : N → N
   obtain ⟨Y, hY⟩ := exists_inter_codedSet hCA F Z
   exact ⟨Y, fun i => (hY i).trans (and_congr_right fun hi => by rw [hZ i]; simp [hb i hi])⟩
 
+/-- The full carrier `Set.univ` is coded in any model of `Σ⁰₀` comprehension. -/
+theorem univ_mem_sets (hCA : M ⊨ sigma0kCA 0) : (Set.univ : Set N) ∈ M.sets := by
+  let φ : BareFormula L2 1 0 := ⊤
+  have hφ : φ.IsSigma0 0 := .of_isSigma00 (by simp [φ])
+  obtain ⟨U, hU⟩ :=
+    (M.satisfies_caInstance φ).mp (models_sigma0kCA_iff.mp hCA 0 0 φ hφ) Fin.elim0 Fin.elim0
+  have heq : (U : Set N) = Set.univ := Set.ext fun x => by simpa [φ] using hU x
+  exact heq ▸ U.coe_mem_sets
+
+/-- The universal coded set `N` in a model of `Σ⁰₀` comprehension. -/
+def codedUniv (hCA : M ⊨ sigma0kCA 0) : CodedSet M :=
+  ⟨Set.univ, univ_mem_sets hCA⟩
+
+@[simp] theorem coe_codedUniv (hCA : M ⊨ sigma0kCA 0) : (codedUniv hCA : Set N) = Set.univ :=
+  (rfl)
+
+@[simp] theorem mem_codedUniv (hCA : M ⊨ sigma0kCA 0) (x : N) : x ∈ codedUniv hCA := by
+  rw [codedUniv, CodedSet.mem_mk]
+  exact Set.mem_univ x
+
 /-- Induction along a `Σ⁰ₖ` formula in a model of `Σ⁰ₖ` induction, for a predicate `P` on `N`
 that the formula defines with number parameters `ρ` and set parameters `σ`: if `P 0` holds and
 `P` is preserved by successor, then `P` holds everywhere. -/
@@ -552,6 +605,64 @@ theorem induction_of_models_sigma0kInd {k : ℕ} (hI : M ⊨ sigma0kInd k) {n s 
   have h := (M.satisfies_indInstance φ).mp (models_sigma0kInd_iff.mp hI n s φ hφ) ρ σ
   simp only [hP] at h
   exact h h0 hs
+
+/-- Induction along a `Π⁰ₖ` formula in a model of `Π⁰ₖ` induction, mirroring
+`induction_of_models_sigma0kInd`. -/
+theorem induction_of_models_pi0kInd {k : ℕ} (hI : M ⊨ pi0kInd k) {n s : ℕ}
+    (φ : BareFormula L2 (n + 1) s) (hφ : φ.IsPi0 k) (ρ : Fin n → N)
+    (σ : Fin s → CodedSet M) {P : N → Prop} (hP : ∀ x, φ.Realize M (Fin.snoc ρ x) σ ↔ P x)
+    (h0 : P L2.zero) (hs : ∀ x, P x → P (L2.add x L2.one)) : ∀ x, P x := by
+  have h := (M.satisfies_indInstance φ).mp (models_pi0kInd_iff.mp hI n s φ hφ) ρ σ
+  simp only [hP] at h
+  exact h h0 hs
+
+/-- Bounding principle for arbitrary open `Σ⁰ₖ` formulas, derived from `sigma0kBound k` by
+abstracting the finitely many occurring free number and set variables into leading parameters. -/
+theorem bounding_of_models_sigma0kBound {α β : Type*} {k n s : ℕ} (hBk : M ⊨ sigma0kBound k)
+    {ψ : BoundedFormula L2 α β (n + 2) s} (hψ : ψ.IsSigma0 k)
+    {v : α → N} {xs : Fin n → N} {V : β → CodedSet M} {Xs : Fin s → CodedSet M} (z : N)
+    (hz : ∀ x : N, L2.lt x z → ∃ y : N, ψ.Realize M v (Fin.snoc (Fin.snoc xs x) y) V Xs) :
+    ∃ w : N, ∀ x : N, L2.lt x z →
+      ∃ y : N, L2.lt y w ∧ ψ.Realize M v (Fin.snoc (Fin.snoc xs x) y) V Xs := by
+  classical
+  let eN := ψ.freeVarN.equivFin
+  let eS := ψ.freeVarS.equivFin
+  let dN : N := Classical.choice M.nonempty_carrier
+  let dS : CodedSet M := Classical.choice inferInstance
+  let f : α → Fin (ψ.freeVarN.card + 1) := fun a =>
+    if h : a ∈ ψ.freeVarN then (eN ⟨a, h⟩).castSucc else Fin.last _
+  let g : β → Fin (ψ.freeVarS.card + 1) := fun b =>
+    if h : b ∈ ψ.freeVarS then (eS ⟨b, h⟩).castSucc else Fin.last _
+  let v₀ : Fin (ψ.freeVarN.card + 1) → N := Fin.snoc (fun i => v (eN.symm i).val) dN
+  let V₀ : Fin (ψ.freeVarS.card + 1) → CodedSet M := Fin.snoc (fun i => V (eS.symm i).val) dS
+  have hcongr : ∀ ys : Fin (n + 2) → N,
+      (ψ.relabel f g).Realize M v₀ ys V₀ Xs ↔ ψ.Realize M v ys V Xs := by
+    intro ys
+    rw [BoundedFormula.realize_relabel]
+    refine BoundedFormula.realize_congr_freeVars (fun a ha => ?_) (fun b hb => ?_)
+    · have ha' : a ∈ ψ.freeVarN := Finset.mem_coe.mp ha
+      simp [Function.comp_apply, f, ha', v₀]
+    · have hb' : b ∈ ψ.freeVarS := Finset.mem_coe.mp hb
+      simp [Function.comp_apply, g, hb', V₀]
+  let ψ₀ : BareFormula L2 ((ψ.freeVarN.card + 1 + n) + 2) (ψ.freeVarS.card + 1 + s) :=
+    (ψ.relabel f g).bindFree
+  have hψ₀ : ψ₀.IsSigma0 k := (hψ.relabel f g).bindFree
+  have hreal : ∀ x y : N,
+      ψ₀.Realize M (Fin.snoc (Fin.snoc (Fin.append v₀ xs) x) y) (Fin.append V₀ Xs) ↔
+        ψ.Realize M v (Fin.snoc (Fin.snoc xs x) y) V Xs := fun x y => by
+    have hsnoc : Fin.snoc (Fin.snoc (Fin.append v₀ xs) x) y =
+        Fin.append v₀ (Fin.snoc (Fin.snoc xs x) y) := by
+      simp [Fin.append_snoc]
+    rw [hsnoc]
+    exact (BoundedFormula.realize_bindFree (ψ.relabel f g)).trans (hcongr _)
+  obtain ⟨w, hw⟩ :=
+    (M.satisfies_boundInstance ψ₀).mp (models_sigma0kBound_iff.mp hBk _ _ ψ₀ hψ₀)
+      (Fin.append v₀ xs) (Fin.append V₀ Xs) z fun x hx =>
+        let ⟨y, hy⟩ := hz x hx
+        ⟨y, (hreal x y).mpr hy⟩
+  exact ⟨w, fun x hx =>
+    let ⟨y, hy, hψy⟩ := hw x hx
+    ⟨y, hy, (hreal x y).mp hψy⟩⟩
 
 /-- Every model of `RCA₀` satisfies `Σ⁰₀` induction. -/
 theorem models_sigma0kInd_zero_of_models_RCA0 (hM : M ⊨ RCA0) : M ⊨ sigma0kInd 0 :=
@@ -613,6 +724,55 @@ theorem models_sigma01Sep_of_models_arithCA (h : M ⊨ arithCA) : M ⊨ sigma01S
     satisfies_sepInstance_of_satisfies_caInstance φ₁
       (models_arithCA_iff.mp h n s φ₀ h₀.isSetQF)
 
+/-- Arithmetical comprehension implies `Π⁰₁` separation. -/
+theorem models_pi01Sep_of_models_arithCA (h : M ⊨ arithCA) : M ⊨ pi01Sep :=
+  models_pi01Sep_iff.mpr fun n s φ₀ φ₁ h₀ _ =>
+    satisfies_sepInstance_of_satisfies_caInstance φ₁
+      (models_arithCA_iff.mp h n s φ₀ h₀.isSetQF)
+
+/-- Swapping the two formulas in a `Δ⁰ₖ` comprehension instance yields an equivalent instance. -/
+theorem satisfies_deltaCAInstance_comm {n s : ℕ} (φ ψ : BareFormula L2 (n + 1) s) :
+    M ⊨ deltaCAInstance φ ψ ↔ M ⊨ deltaCAInstance ψ φ := by
+  have swap : ∀ (α β : BareFormula L2 (n + 1) s),
+      M ⊨ deltaCAInstance α β → M ⊨ deltaCAInstance β α := fun α β h =>
+    (M.satisfies_deltaCAInstance β α).mpr fun ρ σ hiff => by
+      obtain ⟨X, hX⟩ := (M.satisfies_deltaCAInstance α β).mp h ρ σ fun x => (hiff x).symm
+      exact ⟨X, fun x => (hX x).trans (hiff x).symm⟩
+  exact ⟨swap φ ψ, swap ψ φ⟩
+
+/-- Separating `φ` from `ψ.pushNot` implies the `Δ⁰ₖ` comprehension instance for `(φ, ψ)`. -/
+theorem satisfies_deltaCAInstance_of_satisfies_sepInstance_pushNot {n s : ℕ}
+    {φ ψ : BareFormula L2 (n + 1) s} (h : M ⊨ sepInstance φ ψ.pushNot) :
+    M ⊨ deltaCAInstance φ ψ :=
+  (M.satisfies_deltaCAInstance φ ψ).mpr fun ρ σ hiff => by
+    have hnot : ∀ x : N,
+        BareFormula.Realize ψ.pushNot M (Fin.snoc ρ x) σ ↔ ¬ ψ.Realize M (Fin.snoc ρ x) σ :=
+      fun x => by
+        simpa only [BareFormula.Realize] using
+          BoundedFormula.realize_pushNot (M := M) (v := Empty.elim) (xs := Fin.snoc ρ x)
+            (V := Empty.elim) (Xs := σ) ψ
+    have hdisj : ¬ ∃ x : N,
+        φ.Realize M (Fin.snoc ρ x) σ ∧ BareFormula.Realize ψ.pushNot M (Fin.snoc ρ x) σ := by
+      rintro ⟨x, hφ, hψ⟩
+      exact (hnot x).mp hψ ((hiff x).mp hφ)
+    obtain ⟨X, hX⟩ := (M.satisfies_sepInstance φ ψ.pushNot).mp h ρ σ hdisj
+    refine ⟨X, fun x => ⟨fun hx => ?_, (hX x).1⟩⟩
+    by_contra hφ
+    exact (hX x).2 ((hnot x).mpr fun hψ => hφ ((hiff x).mpr hψ)) hx
+
+/-- `Σ⁰₁` separation implies `Δ⁰₁` comprehension in every `L₂`-model. -/
+theorem models_delta01CA_of_models_sigma01Sep (h : M ⊨ sigma01Sep) : M ⊨ delta01CA :=
+  models_delta0kCA_iff.mpr fun n s φ ψ hφ hψ =>
+    satisfies_deltaCAInstance_of_satisfies_sepInstance_pushNot
+      (models_sigma01Sep_iff.mp h n s φ ψ.pushNot hφ (by simpa using hψ.pushNot))
+
+/-- `Π⁰₁` separation implies `Δ⁰₁` comprehension in every `L₂`-model. -/
+theorem models_delta01CA_of_models_pi01Sep (h : M ⊨ pi01Sep) : M ⊨ delta01CA :=
+  models_delta0kCA_iff.mpr fun n s φ ψ hφ hψ =>
+    (satisfies_deltaCAInstance_comm φ ψ).mpr <|
+      satisfies_deltaCAInstance_of_satisfies_sepInstance_pushNot
+        (models_pi01Sep_iff.mp h n s ψ φ.pushNot hψ (by simpa using hφ.pushNot))
+
 /-- Every model of `ACA₀` is a model of `RCA₀` [S, III.1]. -/
 theorem models_RCA0_of_models_ACA0 (hM : M ⊨ ACA0) : M ⊨ RCA0 := by
   obtain ⟨hBasic, hInd, hCA⟩ := models_ACA0_iff.mp hM
@@ -622,5 +782,12 @@ theorem models_RCA0_of_models_ACA0 (hM : M ⊨ ACA0) : M ⊨ RCA0 := by
       (models_arithCA_iff.mp hCA n s φ hφ.isSetQF)
 
 end Relations
+
+/-- `ACA₀` semantically entails `RCA₀ ∪ sigma01Sep`. -/
+theorem ACA0_entailsTheory_RCA0_union_sigma01Sep :
+    ACA0.EntailsTheory (RCA0 ∪ sigma01Sep) :=
+  Theory.entailsTheory_def.mpr fun _ _ _ hM =>
+    (models_RCA0_of_models_ACA0 hM).union
+      (models_sigma01Sep_of_models_arithCA (models_ACA0_iff.mp hM).2.2)
 
 end TauCeti.SecondOrderArithmetic
