@@ -43,12 +43,13 @@ A slice `f p` of a family `f : P → E → X` that is jointly `C^n` at `(p, x)` 
 The same holds for the slice `(x, y) ↦ H ((p, x), y)` of a family `H` on
 `(P × E) × G` that is `C^n` at `((p, x), y)` (`ContDiffAt.comp_prodMap_prodMk_right`). On sets,
 the slice at `p` of a family that is `Cⁿ` on `W ×ˢ T` is `Cⁿ` on the slice of `W` times `T`
-(`ContDiffOn.comp_prodMap_prodMk_right`), and data that do not depend on the parameter form a
-family that is as regular as they are (`ContDiffOn.comp_prodMap_snd`), as do families that do not
-depend on a second parameter (`ContDiffOn.comp_prodMap_prodMap_fst`). For a family that is `Cⁿ`
-over a set `O` of parameters, the members at `p ∈ O` are `Cⁿ`
-(`ContDiffOn.contDiff_slice`), and over open sets the family is `Cⁿ` jointly at
-each point (`ContDiffOn.contDiffAt_prod_prod_univ`).
+(`ContDiffOn.comp_prodMap_prodMk_right`), the slice `f p` at `p ∈ O` of a family `f : P → E → X`
+that is `Cⁿ` on `O ×ˢ U` is `Cⁿ` on `U` (`ContDiffOn.uncurry_left`), and data that do not depend on
+the parameter form a family that is as regular as they are (`ContDiffOn.comp_prodMap_snd`), as do
+families that do not depend on a second parameter (`ContDiffOn.comp_prodMap_prodMap_fst`). For a
+family that is `Cⁿ` over a set `O` of parameters, the members at `p ∈ O` are `Cⁿ`
+(`ContDiffOn.contDiff_slice`), and over open sets the family is `Cⁿ` jointly at each point
+(`ContDiffOn.contDiffAt_prod_prod_univ`).
 
 For a family `F : P × E → X` smooth at `(p, x)`, the spatial differential
 `(q, y) ↦ fderiv (F (q, ·)) y` is smooth jointly (`ContDiffAt.fderiv_slice`), smoothness persists
@@ -260,6 +261,14 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {P E F G : Type*} [NormedAddCommGroup P] [NormedSpace 𝕜 P]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
   [NormedAddCommGroup G] [NormedSpace 𝕜 G] {n : WithTop ℕ∞} {T : Set G}
+
+/-- **Slices of a curried family over a set of parameters**: if `(p, x) ↦ f p x` is `Cⁿ` on
+`O ×ˢ U`, then for every `p ∈ O` the slice `f p` is `Cⁿ` on `U`. This is the form of
+`ContDiff.uncurry_left` on a set. -/
+theorem uncurry_left {f : P → E → F} {O : Set P} {U : Set E}
+    (hf : ContDiffOn 𝕜 n (Function.uncurry f) (O ×ˢ U)) {p : P} (hp : p ∈ O) :
+    ContDiffOn 𝕜 n (f p) U :=
+  hf.comp (contDiff_prodMk_right p).contDiffOn fun _ hx ↦ ⟨hp, hx⟩
 
 /-- **Slices of a family at a fixed parameter**: if `f` is `Cⁿ` on `W ×ˢ T` for a set `W` of pairs
 `(p, x)`, and `(p, x) ∈ W` for all `x ∈ U`, then the slice `(x, y) ↦ f ((p, x), y)` at `p` is `Cⁿ`
