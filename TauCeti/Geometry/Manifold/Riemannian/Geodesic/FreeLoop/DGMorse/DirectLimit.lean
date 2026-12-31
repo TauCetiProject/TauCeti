@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.DirectLimit.Coefficients
-public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.CellChains.DirectLimit
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.DirectMap
+public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.DirectMap.DirectLimit
 import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.DirectMap.Independence
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.DGMorse.Basic
 import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
