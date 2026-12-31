@@ -8,9 +8,12 @@ module
 public import Mathlib.Algebra.Category.Grp.Preadditive
 public import Mathlib.Algebra.GroupWithZero.Action.Regular
 public import Mathlib.Algebra.Homology.HomologicalComplexLimits
-public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HomologyFunctorAccessible
+public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
+public import Mathlib.CategoryTheory.Limits.HasExactLimitsOfShape
+import Mathlib.Algebra.Homology.ShortComplex.HomologyCofork
 import Mathlib.CategoryTheory.Limits.ConcreteCategory.Basic
 import Mathlib.CategoryTheory.Limits.ConcreteCategory.Filtered
+import Mathlib.CategoryTheory.ObjectProperty.FunctorCategory.ExactColimits
 
 /-!
 # Colimits of homological complexes
@@ -23,7 +26,7 @@ category with colimits of size `(w, w')` gives homological complexes with colimi
 small colimits, such as the K-presheaf of germs of a presheaf, then apply to presheaves of
 complexes.
 
-It also records that, in an abelian category whose colimits of shape `J` are exact, the homology
+Also, in a preadditive category with homology and with exact colimits of shape `J`, the homology
 functors of homological complexes preserve colimits of shape `J`
 (`HomologicalComplex.preservesColimitsOfShape_homologyFunctor`).
 
@@ -51,14 +54,27 @@ instance hasColimitsOfSize [HasColimitsOfSize.{w, w'} C] :
     HasColimitsOfSize.{w, w'} (HomologicalComplex C c) :=
   ⟨fun _ _ ↦ inferInstance⟩
 
-/-- In an abelian category whose colimits of shape `J` exist and are exact, the homology functor of
-homological complexes in degree `i` preserves colimits of shape `J`: it is isomorphic to the
-homology of the short complex at `i` (`HomologicalComplex.homologyFunctorIso`), and both forming
-that short complex and taking its homology preserve these colimits. -/
-instance preservesColimitsOfShape_homologyFunctor {A : Type*} [Category* A] [Abelian A]
-    {J : Type*} [Category* J] [HasColimitsOfShape J A] [HasExactColimitsOfShape J A] (i : ι) :
-    PreservesColimitsOfShape J (homologyFunctor A c i) :=
-  preservesColimitsOfShape_of_natIso (homologyFunctorIso A c i).symm
+/-- In a preadditive category with homology (for instance, an abelian category) whose colimits of
+shape `J` exist and are exact, the homology functor of homological complexes in degree `i` preserves
+colimits of shape `J`: it is isomorphic to the homology of the short complex at `i`
+(`HomologicalComplex.homologyFunctorIso`), and both forming that short complex and taking its
+homology preserve these colimits. -/
+instance preservesColimitsOfShape_homologyFunctor {A : Type*} [Category* A] [Preadditive A]
+    [CategoryWithHomology A] {J : Type*} [Category* J] [HasColimitsOfShape J A]
+    [HasExactColimitsOfShape J A] (i : ι) :
+    PreservesColimitsOfShape J (homologyFunctor A c i) := by
+  have := Preadditive.hasEqualizers_of_hasKernels (C := A)
+  have := Preadditive.hasCoequalizers_of_hasCokernels (C := A)
+  -- Functors preserving colimits of shape `J` are closed under kernels, since these colimits are
+  -- exact, and under cokernels. Cycles are a kernel, and homology is a cokernel.
+  have : PreservesColimitsOfShape J (ShortComplex.cyclesFunctor A) :=
+    (ObjectProperty.preservesColimitsOfShape J).prop_of_isLimit
+      (ShortComplex.isLimitCyclesFunctorFork A) (by rintro (_ | _) <;> dsimp <;> infer_instance)
+  have : PreservesColimitsOfShape J (ShortComplex.homologyFunctor A) :=
+    (ObjectProperty.preservesColimitsOfShape J).prop_of_isColimit
+      (ShortComplex.isColimitHomologyFunctorCofork A)
+      (by rintro (_ | _) <;> dsimp <;> infer_instance)
+  exact preservesColimitsOfShape_of_natIso (homologyFunctorIso A c i).symm
 
 section Elements
 

@@ -24,9 +24,9 @@ of `CategoryTheory.nerve.isColimitOverCocone`, which presents the nerve of `C` a
 the nerves of its slices.
 
 Each slice `Over t` has a terminal object, so its higher category homology vanishes. Hence, when `A`
-is abelian and colimits of shape `C` are exact in `A` (for instance, when `C` is a small filtered
-category and `A` is a Grothendieck abelian category), the higher category homology `Hₙ₊₁(C, M)`
-vanishes as well
+has homology (`CategoryTheory.CategoryWithHomology`) and colimits of shape `C` are exact in `A`
+(for instance, when `C` is a small filtered category and `A` is a Grothendieck abelian category),
+the higher category homology `Hₙ₊₁(C, M)` vanishes as well
 (`CategoryTheory.Functor.isZero_categoryHomology_succ_of_hasExactColimitsOfShape`). So the category
 chain complex
 
@@ -39,10 +39,10 @@ and it is a projective resolution of `colimit M` when the values of `M` are proj
 
 For a directed set `C`, this is B. L. Osofsky's projective resolution of a directed module
 (Osofsky, *Homological dimension and the continuum hypothesis*, §2 and Proposition 3.1), stated
-for diagrams in an abelian category. Osofsky takes for `C` a set of free generators `x` of a
-directed module, ordered by inclusion of the free cyclic submodules `xR`, and for `M` the diagram
-`x ↦ xR`. Osofsky's summands are indexed by the chains `x₀ > x₁ > ⋯ > xₙ` without repetitions,
-while the chains here may repeat vertices.
+for diagrams in a preadditive category with homology. Osofsky takes for `C` a set of free
+generators `x` of a directed module, ordered by inclusion of the free cyclic submodules `xR`, and
+for `M` the diagram `x ↦ xR`. Osofsky's summands are indexed by the chains `x₀ > x₁ > ⋯ > xₙ`
+without repetitions, while the chains here may repeat vertices.
 
 ## Main declarations
 
@@ -71,7 +71,12 @@ noncomputable section
 
 open CategoryTheory Category Limits TauCeti
 
-universe u v u' v'
+universe w u v u' v'
+
+-- The empty coproduct is a zero object. As in `DerivedColimit.lean`, this instance is needed to
+-- state that the category chain complex resolves an object placed in degree zero.
+local instance {D : Type*} [Category* D] [Preadditive D] [HasCoproducts.{w} D] :
+    HasZeroObject D := Preadditive.hasZeroObject_of_hasCoproduct.{w} D
 
 namespace CategoryTheory.Functor
 
@@ -200,7 +205,8 @@ end Diagram
 
 section Resolution
 
-variable [Abelian A] [HasColimitsOfShape C A] [HasExactColimitsOfShape C A] (M : C ⥤ A)
+variable [Preadditive A] [CategoryWithHomology A] [HasColimitsOfShape C A]
+  [HasExactColimitsOfShape C A] (M : C ⥤ A)
 
 /-- **Higher category homology vanishes when colimits are exact.** If colimits of shape `C` are
 exact in `A` (for instance, `C` is a small filtered category and `A` is a Grothendieck abelian
