@@ -70,6 +70,9 @@ so a split torus whose Lie algebra contains `𝔤_1` contains every central subg
   lies in the centralizer of a cocharacter `ψ` if and only if `ψ` kills its adjoint weights.
 * `BialgHom.leviDefiningHopfIdeal_cocharacter_le_iff`: the inclusion between the centralizers of two
   cocharacters, in terms of the adjoint weights that they kill.
+* `BialgHom.parabolicDefiningHopfIdeal_cocharacter_prod_eq` and
+  `BialgHom.leviDefiningHopfIdeal_cocharacter_prod_eq`: cocharacters with the same dynamic parabolic
+  subgroup (and the same centralizer) can be multiplied without changing it.
 * `BialgHom.leviDefiningHopfIdeal_cocharacter_eq_centralizerHopfIdeal`: for regular `ψ`, `Z(λ)` is
   the centralizer of `D(X)`.
 * `BialgHom.leviDefiningHopfIdeal_cocharacter_eq_kerOfSurjective`: for regular `ψ`, `Z(λ) = D(X)` if
@@ -379,6 +382,66 @@ theorem kerOfSurjective_le_of_isCentral {σ : Type u}
   exact h.trans ((CommHopfAlgCat.centerDefiningIdeal_le_iff (.of k H) I).mpr hI)
 
 end Centralizer
+
+/-! ### Products of cocharacters with the same dynamic parabolic subgroup -/
+
+section Prod
+
+variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k} [Algebra.Smooth k H]
+  [ConnectedSpace (PrimeSpectrum H)] {X : Type u} [CommGroup X] {π : H →ₐc[k] MonoidAlgebra k X}
+  {ι : Type*} {s : Finset ι} {ψ : ι → X →* Multiplicative ℤ} {I : HopfIdeal k H}
+
+/-- **The dynamic parabolic subgroup of a product of cocharacters.** Let `ψ i`, for `i` in a
+nonempty finite set, be cocharacters of a diagonalizable group `D(X)` with a homomorphism
+`D(X) → G`, for a smooth connected affine group `G` over a field. If they all have the same dynamic
+parabolic subgroup, then this is also the dynamic parabolic subgroup of their product. -/
+theorem parabolicDefiningHopfIdeal_cocharacter_prod_eq (hs : s.Nonempty)
+    (h : ∀ i ∈ s, parabolicDefiningHopfIdeal (π.cocharacter (ψ i)) = I) :
+    parabolicDefiningHopfIdeal (π.cocharacter (∏ i ∈ s, ψ i)) = I := by
+  obtain ⟨i, hi⟩ := hs
+  have hle {j j'} (hj : j ∈ s) (hj' : j' ∈ s) :=
+    (parabolicDefiningHopfIdeal_cocharacter_le_iff π (ψ j) (ψ j')).mp
+      ((h j' hj').trans (h j hj).symm).le
+  rw [← h i hi]
+  refine le_antisymm ?_ ?_ <;> rw [parabolicDefiningHopfIdeal_cocharacter_le_iff] <;>
+    intro χ hχ h0
+  · rw [DiagonalizableGroup.pairing_prod_right]
+    exact Finset.sum_nonneg fun j hj ↦ hle hi hj χ hχ h0
+  · rw [DiagonalizableGroup.pairing_prod_right] at h0
+    by_contra! hneg
+    exact h0.not_gt (Finset.sum_neg
+      (fun j hj ↦ not_le.mp fun h' ↦ hneg.not_ge (hle hj hi χ hχ h')) ⟨i, hi⟩)
+
+/-- **The centralizer of a product of cocharacters.** Let `ψ i`, for `i` in a nonempty finite set,
+be cocharacters of a diagonalizable group `D(X)` with a homomorphism `D(X) → G`, for a smooth
+connected affine group `G` over a field. If they all have the same dynamic parabolic subgroup and
+the same centralizer, then this is also the centralizer of their product. Equality of the
+centralizers does not suffice: the product of a cocharacter and its inverse is trivial. -/
+theorem leviDefiningHopfIdeal_cocharacter_prod_eq (hs : s.Nonempty)
+    (h : ∀ i ∈ s, parabolicDefiningHopfIdeal (π.cocharacter (ψ i)) = I) {M : HopfIdeal k H}
+    (hM : ∀ i ∈ s, leviDefiningHopfIdeal (π.cocharacter (ψ i)) = M) :
+    leviDefiningHopfIdeal (π.cocharacter (∏ i ∈ s, ψ i)) = M := by
+  obtain ⟨i, hi⟩ := hs
+  have hP {j j'} (hj : j ∈ s) (hj' : j' ∈ s) :=
+    (parabolicDefiningHopfIdeal_cocharacter_le_iff π (ψ j) (ψ j')).mp
+      ((h j' hj').trans (h j hj).symm).le
+  have hZ {j} (hj : j ∈ s) :=
+    (leviDefiningHopfIdeal_cocharacter_le_iff π (ψ i) (ψ j)).mp
+      ((hM j hj).trans (hM i hi).symm).le
+  rw [← hM i hi]
+  refine le_antisymm ?_ ?_ <;> rw [leviDefiningHopfIdeal_cocharacter_le_iff] <;>
+    intro χ hχ h0
+  · rw [DiagonalizableGroup.pairing_prod_right]
+    exact Finset.sum_eq_zero fun j hj ↦ hZ hj χ hχ h0
+  · -- All the pairings `⟨χ, ψ j⟩` have the same sign, so their sum vanishes only if they do.
+    rw [DiagonalizableGroup.pairing_prod_right] at h0
+    by_contra hne
+    rcases lt_or_gt_of_ne hne with hneg | hpos
+    · exact (Finset.sum_neg
+        (fun j hj ↦ not_le.mp fun h' ↦ hneg.not_ge (hP hj hi χ hχ h')) ⟨i, hi⟩).ne h0
+    · exact (Finset.sum_pos' (fun j hj ↦ hP hi hj χ hχ hpos.le) ⟨i, hi, hpos⟩).ne' h0
+
+end Prod
 
 end BialgHom
 

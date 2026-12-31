@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Invariant.Defs
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Points
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Conjugation
@@ -31,7 +32,10 @@ The compatibility with the weight projections on a representation is
 `TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.BaseChange`.
 
 A cocharacter is fixed by `σ` if and only if it is defined over the subring of `S` fixed by `σ`
-(`BialgHom.scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter`).
+(`BialgHom.scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter`). If the automorphisms of
+`S` over `R` have the ring of invariants `R`, for instance for a Galois extension of fields, a
+cocharacter fixed by all of them is defined over `R`
+(`BialgHom.forall_scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter`).
 
 The main result is a rigidity statement for an automorphism `σ` of an algebra `L` and a unit `u` of
 `L` such that, for `n ≠ 0`, the equation `σ c = uⁿ c` has only the solution `c = 0` in `L`. This
@@ -204,6 +208,39 @@ theorem scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter {σ : S �
   · rintro ⟨l₀, rfl⟩
     rw [scalarConjCocharacter_baseChangeCocharacter_tower K (τ := 1)
       fun x ↦ hσ.ge (Set.mem_range_self x), scalarConjCocharacter_one]
+
+/-- **Galois descent of cocharacters.** If the automorphisms of `S` over `R` have the ring of
+invariants `R`, a cocharacter of `G_S` is fixed by all of them if and only if it is the base change
+of a cocharacter of `G`. -/
+theorem forall_scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter
+    [Algebra.IsInvariant R S (S ≃ₐ[R] S)] (hR : Function.Injective (algebraMap R S))
+    (l : S ⊗[R] H →ₐc[S] LaurentPolynomial S) :
+    (∀ σ : S ≃ₐ[R] S, l.scalarConjCocharacter σ = l) ↔
+      ∃ l₀ : H →ₐc[R] LaurentPolynomial R, l₀.baseChangeCocharacter S = l := by
+  refine ⟨fun hl ↦ ?_, ?_⟩
+  · have hinv : ∀ s : S, (∀ σ : S ≃ₐ[R] S, σ • s = s) → ∃ r, algebraMap R S r = s :=
+      Algebra.IsInvariant.isInvariant
+    have hι : Function.Injective (AddMonoidAlgebra.mapAlgHom ℤ (Algebra.ofId R S)) :=
+      AddMonoidAlgebra.map_injective _ hR
+    -- The coefficients of `l` on `H` are invariant, so they come from `R`.
+    have hr (h : H) : l (1 ⊗ₜ h) ∈ (AddMonoidAlgebra.mapAlgHom ℤ (Algebra.ofId R S)).range := by
+      have : l (1 ⊗ₜ h) ∈ Set.range (AddMonoidAlgebra.map (M := ℤ) (algebraMap R S : R →+ S)) := by
+        rw [AddMonoidAlgebra.range_map]
+        intro n
+        refine hinv ((l (1 ⊗ₜ h)).coeff n) fun σ ↦ ?_
+        have := congrArg (fun p ↦ p.coeff n) (scalarConjCocharacter_one_tmul σ l h)
+        simpa [hl σ] using this.symm
+      exact this
+    obtain ⟨f, hf⟩ := (AlgHom.mem_mrange_mapValue_iff (H := H) hι (f := toConv
+      ((l.toAlgHom.restrictScalars R).comp Algebra.TensorProduct.includeRight))).mpr hr
+    obtain ⟨l₁, hl₁⟩ := exists_baseChangeCocharacter_comp_eq hR l f.ofConv fun h ↦ by
+      simpa using DFunLike.congr_fun (congrArg ofConv hf) h
+    refine ⟨l₁.comp (Bialgebra.TensorProduct.lid R H).symm.toBialgHom, ?_⟩
+    rw [← hl₁]
+    refine coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun x ↦ ?_))
+    simp
+  · rintro ⟨l₀, rfl⟩ σ
+    exact scalarConjCocharacter_baseChangeCocharacter σ l₀
 
 end Descent
 
