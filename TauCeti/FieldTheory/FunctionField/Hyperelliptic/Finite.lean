@@ -8,6 +8,8 @@ module
 public import TauCeti.FieldTheory.FunctionField.Automorphism.Finite
 public import TauCeti.FieldTheory.FunctionField.Hyperelliptic.BranchPlaces
 
+import TauCeti.FieldTheory.Galois.FixedField
+
 /-!
 # Finiteness of the automorphism group of a hyperelliptic function field
 
@@ -139,17 +141,10 @@ is finite**, over any field of characteristic other than two: the action on the 
 places has finite image, and its kernel is the group of automorphisms over `k(x)`, of order two. -/
 theorem finite_algEquiv_of_three_le_card_rationalBranchPlaces
     (h3 : 3 ≤ (rationalBranchPlaces hx).card) : Finite (F ≃ₐ[k] F) := by
-  set φ := rationalBranchPermHom hF hex hg hx hdeg with hφ
-  have hfix : Finite k⟮x⟯.fixingSubgroup :=
-    Nat.finite_of_card_ne_zero (by
-      rw [IntermediateField.natCard_fixingSubgroup_of_finrank_eq_two k⟮x⟯ hdeg]
-      exact two_ne_zero)
-  have hker : Finite φ.ker := by
-    rw [hφ, ker_rationalBranchPermHom hF hex hg hx hdeg h3]
-    exact hfix
-  have hquot : Finite ((F ≃ₐ[k] F) ⧸ φ.ker) :=
-    Finite.of_injective _ (QuotientGroup.kerLift_injective φ)
-  exact Finite.of_equiv _ (Subgroup.groupEquivQuotientProdSubgroup (s := φ.ker)).symm
+  refine (rationalBranchPermHom hF hex hg hx hdeg).finite_iff_finite_ker_range.mpr
+    ⟨?_, inferInstance⟩
+  rw [ker_rationalBranchPermHom hF hex hg hx hdeg h3]
+  infer_instance
 
 include hF hex hg hx hdeg in
 /-- **The order of the automorphism group is at most `2 · r!`**, where `r ≥ 3` is the number of
@@ -159,18 +154,11 @@ theorem card_algEquiv_le_of_three_le_card_rationalBranchPlaces
     (h3 : 3 ≤ (rationalBranchPlaces hx).card) :
     Nat.card (F ≃ₐ[k] F) ≤ 2 * (rationalBranchPlaces hx).card.factorial := by
   have _hfin := finite_algEquiv_of_three_le_card_rationalBranchPlaces hF hex hg hx hdeg h3
-  set φ := rationalBranchPermHom hF hex hg hx hdeg with hφ
-  have hcard := Subgroup.card_eq_card_quotient_mul_card_subgroup φ.ker
-  have hquot : Nat.card ((F ≃ₐ[k] F) ⧸ φ.ker) ≤ (rationalBranchPlaces hx).card.factorial := by
-    classical
-    refine (Nat.card_le_card_of_injective _ (QuotientGroup.kerLift_injective φ)).trans ?_
-    rw [Nat.card_eq_fintype_card (α := Equiv.Perm (rationalBranchPlaces hx)), Fintype.card_perm,
-      Fintype.card_coe]
-  have hsub : Nat.card φ.ker = 2 := by
-    rw [hφ, ker_rationalBranchPermHom hF hex hg hx hdeg h3,
-      IntermediateField.natCard_fixingSubgroup_of_finrank_eq_two k⟮x⟯ hdeg]
-  rw [hcard, hsub, mul_comm]
-  exact Nat.mul_le_mul_left 2 hquot
+  rw [← Subgroup.card_ker_mul_card_range (rationalBranchPermHom hF hex hg hx hdeg),
+    ker_rationalBranchPermHom hF hex hg hx hdeg h3,
+    IntermediateField.natCard_fixingSubgroup_of_finrank_eq_two k⟮x⟯ hdeg]
+  refine Nat.mul_le_mul_left 2 (Subgroup.card_le_card_group _ |>.trans ?_)
+  rw [Nat.card_perm, Nat.card_eq_fintype_card, Fintype.card_coe]
 
 include hF hex hg hx hdeg in
 /-- **The automorphism group of a hyperelliptic function field is finite** over an algebraically

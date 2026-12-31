@@ -183,10 +183,9 @@ open _root_.Polynomial in
 private theorem card_rationalBranchSet : rationalBranchSet.card = 3 := by
   classical
   have hne : Place.adicOfIrreducible (irreducible_X_sub_C (1 : RatFunc (ZMod 3))) ≠
-      Place.adicOfIrreducible (irreducible_X_sub_C (-1)) := fun h ↦
-    Ring.neg_one_ne_one_of_char_ne_two (by rw [ringChar.eq (RatFunc (ZMod 3)) 3]; decide)
-      (C_injective (sub_right_injective (eq_of_monic_of_associated (monic_X_sub_C _)
-        (monic_X_sub_C _) ((Place.adicOfIrreducible_eq_adicOfIrreducible_iff _ _).mp h)))).symm
+      Place.adicOfIrreducible (irreducible_X_sub_C (-1)) :=
+    Place.adicOfIrreducible_X_sub_C_injective.ne (Ring.neg_one_ne_one_of_char_ne_two
+      (by rw [ringChar.eq (RatFunc (ZMod 3)) 3]; decide)).symm
   rw [rationalBranchSet, Finset.card_insert_of_notMem
     (by simp [(Place.adicOfIrreducible_ne_infty _).symm]), Finset.card_pair hne]
 

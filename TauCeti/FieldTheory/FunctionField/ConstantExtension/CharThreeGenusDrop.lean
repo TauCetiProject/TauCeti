@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.FieldTheory.FunctionField.GeometricDegree
 public import TauCeti.FieldTheory.FunctionField.Hyperelliptic.Genus.Basic
 public import TauCeti.FieldTheory.RatFunc.Map
+import TauCeti.Algebra.Polynomial.Squarefree.Basic
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.RatFunc
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.XPowSubCX
 import TauCeti.FieldTheory.RatFunc.Polynomial.Separated
@@ -81,19 +82,12 @@ private instance (K : Type*) [Field K] [Algebra (RatFunc (ZMod 3)) K] : NeZero (
   have := charP_three K
   NeZero.of_not_dvd K (by decide : ¬ 3 ∣ 2)
 
-/-- Over a field containing `k = 𝔽₃(t)`, the product of an irreducible `p` with the separable
-`X ^ 2 - 1` is squarefree when `p` does not divide `X ^ 2 - 1`. -/
-private theorem squarefree_mul_X_sq_sub_one {L : Type*} [Field L] [Algebra (RatFunc (ZMod 3)) L]
-    {p : L[X]} (hp : Irreducible p) (h : ¬ p ∣ X ^ 2 - C 1) : Squarefree (p * (X ^ 2 - C 1)) := by
-  rw [squarefree_mul_iff]
-  exact ⟨(hp.coprime_iff_not_dvd.mpr h).isRelPrime, hp.squarefree,
-    (separable_X_pow_sub_C (1 : L) two_ne_zero one_ne_zero).squarefree⟩
-
 /-- The quintic is squarefree: `X ^ 3 - t` is irreducible, `X ^ 2 - 1` is separable, and the two
 factors are coprime. -/
 theorem squarefree_quintic : Squarefree quintic := by
   rw [quintic_def]
-  refine squarefree_mul_X_sq_sub_one (irreducible_X_pow_sub_C_X (ZMod 3) 3) fun h ↦ ?_
+  refine Polynomial.squarefree_mul_X_sq_sub_one two_ne_zero (irreducible_X_pow_sub_C_X (ZMod 3) 3)
+    fun h ↦ ?_
   have := natDegree_le_of_dvd h (X_pow_sub_C_ne_zero (by norm_num) _)
   rw [natDegree_X_pow_sub_C, natDegree_X_pow_sub_C] at this
   omega
@@ -191,7 +185,7 @@ theorem natDegree_cubic : (cubic K).natDegree = 3 := by
 /-- The cubic is squarefree: `X ^ 2 - 1` is separable and `τ` is not one of its roots. -/
 theorem squarefree_cubic : Squarefree (cubic K) := by
   rw [cubic_def]
-  refine squarefree_mul_X_sq_sub_one (irreducible_X_sub_C _) ?_
+  refine Polynomial.squarefree_mul_X_sq_sub_one two_ne_zero (irreducible_X_sub_C _) ?_
   rw [dvd_iff_isRoot, IsRoot, eval_sub, eval_pow, eval_X, eval_C, sub_eq_zero]
   exact cubeRoot_sq_ne_one K
 

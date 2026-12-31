@@ -217,6 +217,12 @@ noncomputable def rationalBranchPlaces : Finset (Place k k⟮x⟯) :=
   (branchPlaces hx).filter fun P ↦ P.degree = 1
 
 omit hdeg [NeZero (2 : k)] in
+/-- The rational branch places are the branch places filtered by degree one. -/
+theorem rationalBranchPlaces_def :
+    rationalBranchPlaces hx = (branchPlaces hx).filter fun P ↦ P.degree = 1 :=
+  (rfl)
+
+omit hdeg [NeZero (2 : k)] in
 @[simp]
 theorem mem_rationalBranchPlaces_iff {P : Place k k⟮x⟯} :
     P ∈ rationalBranchPlaces hx ↔ P ∈ branchPlaces hx ∧ P.degree = 1 :=
@@ -242,14 +248,8 @@ theorem card_rationalBranchPlaces : (rationalBranchPlaces hx).card =
   have himage : rationalBranchPlaces hx =
       ((Divisor.different k F hx.isFunctionField_adjoin).support.filter
         fun Q ↦ Q.degree = 1).image fun Q ↦ Q.restrict k k⟮x⟯ := by
-    ext P
-    simp only [mem_rationalBranchPlaces_iff, mem_branchPlaces_iff, Finset.mem_image,
-      Finset.mem_filter]
-    constructor
-    · rintro ⟨⟨Q, hQ, rfl⟩, hP⟩
-      exact ⟨Q, ⟨hQ, (hdeg_eq hQ).trans hP⟩, rfl⟩
-    · rintro ⟨Q, ⟨hQ, hQ1⟩, rfl⟩
-      exact ⟨⟨Q, hQ, rfl⟩, (hdeg_eq hQ).symm.trans hQ1⟩
+    rw [rationalBranchPlaces_def, branchPlaces, Finset.filter_image]
+    exact congrArg _ (Finset.filter_congr fun Q hQ ↦ by rw [hdeg_eq hQ])
   rw [himage, Finset.card_image_of_injOn fun Q hQ Q' _ h ↦
     eq_of_restrict_eq_of_mem_support_different hx hdeg (Finset.mem_filter.mp hQ).1 h]
 
