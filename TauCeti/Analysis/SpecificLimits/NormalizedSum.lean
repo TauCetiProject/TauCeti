@@ -147,8 +147,10 @@ theorem Monotone.tendsto_sum_range_mul_log_div {N : ℕ → ℕ} {B : ℕ}
   have hlog : Tendsto (fun n ↦ (Real.log (N n) : ℂ) / (N n : ℂ)) atTop (𝓝 0) := by
     simpa [Function.comp_def] using Complex.continuous_ofReal.continuousAt.tendsto.comp
       (Real.isLittleO_log_id_atTop.tendsto_div_nhds_zero.comp hNr)
+  have hmono' : Monotone (fun n ↦ (N n : ℝ)) := Nat.mono_cast.comp hmono
   have herr := isBoundedUnder_le_mul_tendsto_zero
     (f := fun n ↦ (∑ᶠ (i) (_ : (N i : ℝ) ≤ N n), f i) - ∑ i ∈ range n, f i)
-    (isBoundedUnder_of ⟨B * C, hmono.norm_finsum_sub_sum_range_le hB hf⟩) hlog
+    (isBoundedUnder_of ⟨B * C, hmono'.norm_finsum_sub_sum_range_le
+      (fun i ↦ Nat.cast_lt.mpr (hB i)) hf⟩) hlog
   simpa only [Function.comp_def, Complex.ofReal_natCast, sub_mul, mul_div_assoc,
     sub_sub_cancel, sub_zero] using (h.comp hNr).sub herr

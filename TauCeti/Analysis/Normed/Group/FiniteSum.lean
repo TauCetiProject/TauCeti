@@ -36,8 +36,8 @@ If the terms of a sum are bounded by `C`, translating the summation set `F` by a
 left cancellative multiplication changes the sum by at most `|mF ∆ F| C`
 (`Finset.norm_sum_mul_left_sub_sum_le`).
 
-For nondecreasing integer levels with bounded multiplicity, completing a prefix to a full
-level changes a bounded sum by at most the multiplicity bound times the summand bound
+For nondecreasing levels in a preorder satisfying `N i < N (i + B)` for every `i`, completing
+a prefix to a full level changes a bounded sum by at most `B` times the summand bound
 (`Monotone.norm_finsum_sub_sum_range_le`).
 -/
 
@@ -125,22 +125,22 @@ end Finset
 open Finset in
 /-- If `N` is nondecreasing and `N i < N (i + B)` and `‖f i‖ ≤ C` for every `i`, then the sum of
 `f` over indices with `N i ≤ N n` differs from the sum over `range n` by at most `B * C` in norm. -/
-theorem Monotone.norm_finsum_sub_sum_range_le {N : ℕ → ℕ} {B : ℕ}
+theorem Monotone.norm_finsum_sub_sum_range_le {α : Type*} [Preorder α] {N : ℕ → α} {B : ℕ}
     {E : Type*} [SeminormedAddCommGroup E]
     (hmono : Monotone N) (hB : ∀ i, N i < N (i + B))
     {f : ℕ → E} {C : ℝ} (hf : ∀ i, ‖f i‖ ≤ C) (n : ℕ) :
-    ‖(∑ᶠ (i) (_ : (N i : ℝ) ≤ N n), f i) - ∑ i ∈ range n, f i‖ ≤ B * C := by
+    ‖(∑ᶠ (i) (_ : N i ≤ N n), f i) - ∑ i ∈ range n, f i‖ ≤ B * C := by
+  classical
   let S := (range (n + B)).filter fun i ↦ N i ≤ N n
-  have hmem (i : ℕ) : i ∈ S ↔ (N i : ℝ) ≤ N n := by
-    simp only [S, mem_filter, mem_range, Nat.cast_le]
+  have hmem (i : ℕ) : i ∈ S ↔ N i ≤ N n := by
+    simp only [S, mem_filter, mem_range]
     exact and_iff_right_of_imp fun hi ↦ lt_of_not_ge fun h ↦ (hB n).not_ge ((hmono h).trans hi)
-  have hsub : range n ⊆ S := fun i hi ↦ (hmem i).mpr (by
-    exact_mod_cast hmono (mem_range.mp hi).le)
+  have hsub : range n ⊆ S := fun i hi ↦ (hmem i).mpr (hmono (mem_range.mp hi).le)
   have hcard : #(S \ range n) ≤ B := by
     rw [card_sdiff_of_subset hsub, card_range]
     have hle : #S ≤ n + B := (card_filter_le _ _).trans_eq (card_range _)
     omega
-  have heq : (∑ᶠ (i) (_ : (N i : ℝ) ≤ N n), f i) = ∑ i ∈ S, f i := by
+  have heq : (∑ᶠ (i) (_ : N i ≤ N n), f i) = ∑ i ∈ S, f i := by
     rw [← finsum_mem_coe_finset]
     exact finsum_congr fun i ↦ by rw [mem_coe, hmem]
   rw [heq, ← sum_sdiff hsub, add_sub_cancel_right]
