@@ -186,7 +186,8 @@ private theorem walkLaw_hittingAfter_eq_and_stoppedValue (x : ↥(vertices n))
     have hsome : WithTop.some ⁻¹' ({(m : WithTop ℕ)} : Set (WithTop ℕ)) = {m} := by
       ext k
       simp
-    rw [hsome]
+    refine Eq.trans ?_ (congrArg
+      (fun A ↦ ((levelNetwork n).walk x) (succInclusion n ⁻¹' {y}) * crossingLaw A) hsome).symm
     have hstop : {ω | τ ω = m ∧
         stoppedValue (fun k (ω : ℕ → ↥(vertices (n + 1))) ↦ ω k) τ ω = y} =
         {ω | τ ω = m ∧ ω m = y} := by
@@ -277,20 +278,19 @@ private theorem map_stoppedValue_nextLevelHit_eq_prod (x : ↥(vertices n)) :
 
 /-- After time `t`, the next-level hitting time of the restarted path plus `t` is the first later
 visit to a vertex of level `n` other than `ω t`. -/
-
-/-! ### Identification of the skeleton with the iterated restarts -/
-
-/-- After time `t`, the next excursion time of the restarted path plus `t` is the first later
-visit to a vertex of level `n` other than `ω t`. -/
 private theorem nextLevelHit_shift_iterate {ω : ℕ → ↥(vertices (n + 1))} {t : ℕ} :
     nextLevelHit n ((shift (↥(vertices (n + 1))))^[t] ω) + t =
       hittingAfter ω (levelSet n (n + 1) \ {ω t}) (t + 1) := by
-  have hθ0 : (shift (↥(vertices (n + 1))))^[t] ω 0 = ω t := by
-    rw [shift_iterate_apply, zero_add]
-  have hnot : (shift (↥(vertices (n + 1))))^[t] ω 0 ∉
-      levelSet n (n + 1) \ {(shift (↥(vertices (n + 1))))^[t] ω 0} := by simp
-  rw [nextLevelHit, hittingAfter_succ_of_notMem (u := fun k (η : ℕ → _) ↦ η k) hnot,
-    ← hittingAfter_coord_add, hθ0, add_comm 1 t]
+  set θ := (shift (↥(vertices (n + 1))))^[t] ω
+  have hθ0 : θ 0 = ω t := by simp [θ, shift_iterate_apply]
+  have hnot : θ 0 ∉ levelSet n (n + 1) \ {θ 0} := by simp
+  have hhit : nextLevelHit n θ =
+      hittingAfter θ (levelSet n (n + 1) \ {θ 0}) 1 := by
+    rw [nextLevelHit, hittingAfter_succ_of_notMem (u := fun k (η : ℕ → _) ↦ η k) hnot]
+  rw [hhit]
+  have hcoord := hittingAfter_coord_add (α := ↥(vertices (n + 1)))
+    (levelSet n (n + 1) \ {θ 0}) 1 t ω
+  simpa [θ, hθ0, add_comm t 1] using hcoord.symm
 
 /-- The path remaining after `k` successive restarts at `nextLevelHit`. -/
 private def restartedPath (n : ℕ) (ω : ℕ → ↥(vertices (n + 1))) (k : ℕ) :
@@ -342,8 +342,8 @@ private theorem iterate_nextLevelHit_eq {ω : ℕ → ↥(vertices (n + 1))}
     · obtain hi' | rfl := Nat.lt_or_eq_of_le (Nat.lt_succ_iff.1 hi)
       · exact hf i hi'
       · exact hnext
-    · rw [hsucc, Finset.sum_range_succ, Nat.cast_add, ← hs, hd, Nat.cast_withTop,
-        WithTop.untopD_coe, add_comm]
+    · rw [hsucc, Finset.sum_range_succ, Nat.cast_add, hd, Nat.cast_withTop,
+        WithTop.untopD_coe, ← hs, ht, add_comm]
 
 /-- If every disjoint hit is finite and the path starts in `V_n`, the skeleton and the durations
 are those of the iterated restarts at `nextLevelHit`. -/
@@ -367,7 +367,13 @@ private theorem ae_skeleton_durations_eq_iterate (x : ↥(vertices n)) :
     have h' := iterate_nextLevelHit_eq h0 hfin (k + 1)
     rw [durations_of_eq h.2 h'.2, Finset.sum_range_succ, Nat.add_sub_cancel_left]
 
-are independent of each other. -/
+/-- **Decimation between successive levels.** For every level `n`, let `x` be a vertex of level
+`n` and let `x'` be the same point regarded as a vertex of level `n + 1` (the hypothesis `hx`,
+which identifies the starting points on the two graphs). Run the simple random walk of level `n + 1`
+from `x'` and watch it at its successive disjoint hits of the vertices of level `n`. The skeleton,
+read in the plane, has the law of the walk of level `n` from `x`; the durations are independent
+with law `crossingLaw`, the law of the first crossing of the level-`1` triangle; and the skeleton
+and the durations are independent of each other. -/
 theorem map_skeleton_durations_succ (n : ℕ) (x : ↥(vertices n)) (x' : ↥(vertices (n + 1)))
     (hx : (x' : Plane) = x) :
     (walkLaw (n + 1) x').map (fun ω ↦
@@ -401,7 +407,7 @@ theorem map_skeleton_durations_succ (n : ℕ) (x : ↥(vertices n)) (x' : ↥(ve
               (nextLevelHit n))^[k] ω 0,
             fun k ↦ (nextLevelHit n
               ((stoppedValue (fun m ↦ (shift (↥(vertices (n + 1))))^[m])
-                (nextLevelHit n))^[k] ω)).untopD 0)).map φ := by
+                (nextLevelHit n))^[k] ω)).untopD 0))).map φ := by
     rw [Measure.map_map hφ hiter]
     refine Measure.map_congr ?_
     filter_upwards [ae_skeleton_durations_eq_iterate x] with ω hω
