@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Matrix
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DetSection
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Det.Section
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Perfect
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Shapiro.LocallyCompact
 public import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup.ToGL

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Determinant.Block
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DetConjLinear
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Det.ConjLinear
 import TauCeti.LinearAlgebra.Charpoly.Nilpotent
 import TauCeti.LinearAlgebra.End.Restrict
 

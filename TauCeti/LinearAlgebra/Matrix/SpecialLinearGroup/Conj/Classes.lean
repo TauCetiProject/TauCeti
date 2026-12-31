@@ -10,7 +10,7 @@ public import TauCeti.GroupTheory.GroupExtension.ConjClasses
 public import TauCeti.RingTheory.Norm.Units
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Centralizer
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugacy.Descent
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DetSection
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Det.Section
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SpecialLinear
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Lift
 
