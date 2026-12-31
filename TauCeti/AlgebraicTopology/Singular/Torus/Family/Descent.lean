@@ -128,7 +128,6 @@ private theorem torusFamilyMarking_loopClass_of_homotopy_of_mk_eq {g : Γ} {y₀
     (torusFamilyAffineMulAction_smul R hone hmul P ρ hP b hb hbmul g⁻¹ x).symm
   have key := torusFamilyMarking_singularHomologyMap_loopClass_of_homotopy P hcont hinj R ρ hP b
     hb γ₀ γ₁' H' hloop (fun t ↦ (hbot t).symm) (fun _ ↦ rfl) φ (fun _ ↦ rfl)
-    ((hR g⁻¹).comp (Continuous.prodMk_right (g • y₀)))
   -- The transported loop `φ ∘ γ₁'` is `γ₁`: both lift `H (·, 1)` to the fibre over `y₀`, and
   -- they start at the same point since `Γ` acts freely on `Y`.
   have hφγ : ∀ t, Quotient.mk (MulAction.orbitRel Γ (AddAction.orbitRel.Quotient Λ (Y × E)))

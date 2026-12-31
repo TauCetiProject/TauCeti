@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.TorusFami
 import Mathlib.Analysis.Convex.Contractible
 import TauCeti.Algebra.Module.ZLattice.Family.Lift
 import TauCeti.Geometry.Manifold.RegularValue.Section
+import TauCeti.Topology.ContinuousOn.Extension
 
 /-!
 # Lifting a second section through the Hamiltonian flows
@@ -115,8 +116,8 @@ variable {U : TopologicalSpace.Opens (ι → ℝ)} {Λ : Type*} [AddCommGroup Λ
 include hσ hF hcomm hc hper hcont hFs
 
 /-- The relations among the period parametrizations are the same at every point of a preconnected
-set of values: a period that depends continuously on `c` and tends to zero is zero, since the
-periods along the section are uniformly discrete. -/
+set of values: the periods along the section are locally uniformly discrete, so a continuous period
+vanishing at one parameter vanishes throughout the set. -/
 private theorem ker_le_ker_of_mem_hamiltonianFlowStabilizer
     (hdim : 2 * Fintype.card ι = finrank ℝ E) (hU : IsPreconnected (U : Set (ι → ℝ)))
     (hs : ContMDiffOn 𝓘(ℝ, ι → ℝ) I ∞ s U) (c c' : U) :
@@ -173,11 +174,8 @@ private theorem exists_contDiffOn_hamiltonianFlowAction_section_eq_of_injective
   obtain ⟨β, hβ, hβτ⟩ := exists_continuous_lift_torusFamily P hcont hinj hτcont
   have hβs (c : U) : s' c = (hσ.hamiltonianFlowAction hF hcomm hc (β c)).toMul (s c) := by
     rw [← hτ c, ← hβτ c, hτc c, torusFamilyMap_mk]
-  -- Extend the lift by zero off `U`.
-  set h : (ι → ℝ) → ι → ℝ := Function.extend (↑) β 0
-  have hh (c : U) : h c = β c := Subtype.val_injective.extend_apply β 0 c
-  have hhc : ContinuousOn h U := continuousOn_iff_continuous_domRestrict.2 <| by
-    rwa [show (U : Set (ι → ℝ)).domRestrict h = β from funext hh]
+  -- Extend the lift off `U`.
+  obtain ⟨h, hhc, hh⟩ := hβ.exists_continuousOn_eq
   have hhs : ∀ c ∈ U, s' c = (hσ.hamiltonianFlowAction hF hcomm hc (h c)).toMul (s c) :=
     fun c hcU ↦ by rw [hh ⟨c, hcU⟩]; exact hβs ⟨c, hcU⟩
   refine ⟨h, ?_, hhs⟩

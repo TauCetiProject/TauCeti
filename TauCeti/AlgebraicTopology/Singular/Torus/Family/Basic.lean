@@ -11,6 +11,9 @@ public import TauCeti.Algebra.Module.ZLattice.Family.AffineAction
 public import TauCeti.Algebra.Module.ZLattice.Family.Fiber
 public import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 public import TauCeti.AlgebraicTopology.Singular.Torus.Lattice
+import TauCeti.Algebra.Module.ZLattice.Family.Lift
+import TauCeti.Topology.UnitInterval.Contractible
+import TauCeti.Topology.UnitInterval.PathConnected
 import Mathlib.Tactic.DSimpPercent
 
 /-!
@@ -370,53 +373,101 @@ theorem torusFamilyMarking_loopClass_eq_of_homotopy {y₀ y₁ : Y}
     torusFamilyMarking P hcont hinj y₀ (H₁AddEquivHomology ℤ _ (loopClass ℤ γ₀)) =
       torusFamilyMarking P hcont hinj y₁ (H₁AddEquivHomology ℤ _ (loopClass ℤ γ₁)) := by
   let _ := periodAddAction P
-  have _ := continuousConstVAdd_periodAddAction P hcont
-  have cov := (isAddQuotientCoveringMap_torusFamily_mk P hcont hinj).isCoveringMap
-  -- Lift the path `s ↦ H (0, s)` of base points of the loops, then the whole family of loops.
-  let c : C(I, AddAction.orbitRel.Quotient Λ (Y × E)) :=
-    H.comp ((ContinuousMap.const I 0).prodMk (ContinuousMap.id I))
-  obtain ⟨p₀, hp₀⟩ := Quotient.exists_rep (c 0)
-  let c' := cov.liftPath c p₀ hp₀.symm
-  have hc' : ∀ s, H (0, s) = Quotient.mk _ (c' s) := fun s ↦
-    (congr_fun (cov.liftPath_lifts c p₀ hp₀.symm) s).symm
-  let H' := cov.liftHomotopy H c' hc'
-  have hH' : ∀ t s, Quotient.mk _ (H' (t, s)) = H (t, s) := fun t s ↦
-    congr_fun (cov.liftHomotopy_lifts H c' hc') (t, s)
-  -- The lifts of the loops `γ₀` and `γ₁` lie over `y₀` and `y₁`.
-  have hy : ∀ {y : Y} {z} (γ : Path z z) (s : I),
-      (∀ t, ((γ t : {z : AddAction.orbitRel.Quotient Λ (Y × E) | torusFamilyProjection P z = y}) :
-        AddAction.orbitRel.Quotient Λ (Y × E)) = H (t, s)) → ∀ t, (H' (t, s)).1 = y := by
-    intro y z γ s hγ t
-    rw [← torusFamilyProjection_mk P, hH', ← hγ]
-    exact (γ t).property
-  let Γ : I → C(I, E) := fun s ↦
-    ContinuousMap.snd.comp (H'.comp ((ContinuousMap.id I).prodMk (ContinuousMap.const I s)))
-  have hΓ : ∀ {y : Y} {z} (γ : Path z z) (s : I),
+  -- Lift the whole homotopy to a continuous vector part `β` over its base points.
+  obtain ⟨β, hβc, hβ⟩ := exists_continuous_lift_torusFamily P hcont hinj H.continuous
+  set f : I × I → Y := fun x ↦ torusFamilyProjection P (H x)
+  have hf : Continuous f := (continuous_torusFamilyProjection P).comp H.continuous
+  -- The two edges of the lift differ by a single period, as `H (0, s) = H (1, s)`.
+  obtain ⟨l, hl⟩ := exists_eq_add_period_of_mk_eq_mk P hcont hinj
+    (hf.comp (Continuous.prodMk_right 0)) (hβc.comp (Continuous.prodMk_right 0))
+    (hβc.comp (Continuous.prodMk_right 1)) fun s ↦ by
+      have h : f (1, s) = f (0, s) := by simp only [f, hH]
+      simp only [Function.comp_apply]
+      rw [hβ (0, s), ← h, hβ (1, s), hH]
+  have key : ∀ {y : Y} {z} (γ : Path z z) (s : I),
       (∀ t, ((γ t : {z : AddAction.orbitRel.Quotient Λ (Y × E) | torusFamilyProjection P z = y}) :
         AddAction.orbitRel.Quotient Λ (Y × E)) = H (t, s)) →
-      ∀ t, (γ t : AddAction.orbitRel.Quotient Λ (Y × E)) = Quotient.mk _ (y, Γ s t) := by
-    intro y z γ s hγ t
-    -- `Γ s t` is the second coordinate of `H' (t, s)`.
-    rw [hγ, ← hH', ← hy γ s hγ t]
-    rfl
-  have hΓ₀ := torusFamilyMarking_loopClass P hcont hinj y₀ γ₀ (Γ 0) (hΓ γ₀ 0 h₀)
-  have hΓ₁ := torusFamilyMarking_loopClass P hcont hinj y₁ γ₁ (Γ 1) (hΓ γ₁ 1 h₁)
-  set l := torusFamilyMarking P hcont hinj y₀ (H₁AddEquivHomology ℤ _ (loopClass ℤ γ₀))
-  -- By uniqueness of lifts of `s ↦ H (0, s) = H (1, s)`, translating the start points of the
-  -- lifted loops by `l` gives their end points, since this holds at `s = 0`.
-  have key : (fun s ↦ H' (1, s)) = fun s ↦ l +ᵥ H' (0, s) := by
-    refine cov.eq_of_comp_eq (H'.continuous.comp (Continuous.prodMk_right 1))
-      ((continuous_const_vadd l).comp (H'.continuous.comp (Continuous.prodMk_right 0)))
-      (funext fun s ↦ ?_) 0 ?_
-    · simp only [Function.comp_apply]
-      rw [hH', Quotient.sound (AddAction.mem_orbit (H' (0, s)) l), hH', hH]
-    · refine Prod.ext ?_ ?_ <;> simp only [periodAddAction_vadd, hy γ₀ 0 h₀ 1, hy γ₀ 0 h₀ 0, hΓ₀]
-      exact (add_sub_cancel _ _).symm
-  refine hinj y₁ ?_
-  rw [hΓ₁]
-  have h := congrArg Prod.snd (congr_fun key 1)
-  simp only [periodAddAction_vadd, hy γ₁ 1 h₁ 0] at h
-  exact eq_sub_of_add_eq' h.symm
+      torusFamilyMarking P hcont hinj y (H₁AddEquivHomology ℤ _ (loopClass ℤ γ)) = l := by
+    intro y z γ s hγ
+    have hy : ∀ t, f (t, s) = y := fun t ↦ by
+      simp only [f, ← hγ]
+      exact (γ t).property
+    refine hinj y ?_
+    rw [torusFamilyMarking_loopClass P hcont hinj y γ
+      ⟨fun t ↦ β (t, s), hβc.comp (Continuous.prodMk_left s)⟩ fun t ↦ by
+        rw [hγ, ← hβ (t, s), ← hy t]
+        rfl]
+    have h := hl s
+    simp only [Function.comp_apply, hy] at h
+    rw [ContinuousMap.coe_mk, h, add_sub_cancel_left]
+  exact (key γ₀ 0 h₀).trans (key γ₁ 1 h₁).symm
+
+/-- An additive map from a real normed space into a discrete subgroup vanishes: its value at `v` is
+`n` times its value at `n⁻¹ • v`, and nonzero elements of the subgroup are bounded away from `0`. -/
+private lemma addMonoidHom_eq_zero_of_forall_mem {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (L : Submodule ℤ F) [DiscreteTopology L] (D : F →+ F)
+    (hD : ∀ v, D v ∈ L) : D = 0 := by
+  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 (isOpen_discrete ({0} : Set L)) 0 rfl
+  refine AddMonoidHom.ext fun v ↦ ?_
+  obtain ⟨n, hn⟩ := exists_nat_gt (‖D v‖ / ε)
+  have hn0 : (0 : ℝ) < n := (div_nonneg (norm_nonneg _) hε.le).trans_lt hn
+  have hv : D v = (n : ℝ) • D ((n : ℝ)⁻¹ • v) := by
+    rw [Nat.cast_smul_eq_nsmul, ← map_nsmul, ← Nat.cast_smul_eq_nsmul ℝ, smul_inv_smul₀ hn0.ne']
+  have hsmall : ‖D ((n : ℝ)⁻¹ • v)‖ < ε := by
+    rw [div_lt_iff₀ hε, hv, norm_smul, Real.norm_natCast] at hn
+    exact lt_of_mul_lt_mul_left hn hn0.le
+  have h0 : (⟨_, hD ((n : ℝ)⁻¹ • v)⟩ : L) = 0 := hball (by simpa using hsmall)
+  have h1 : D ((n : ℝ)⁻¹ • v) = 0 := congrArg Subtype.val h0
+  rw [hv, h1, smul_zero, zero_apply]
+
+include hcont hinj in
+/-- The additive part `A` of a continuous map between two fibres induced by an affine map
+`v ↦ A v + β` of `E` is continuous. -/
+private lemma continuous_of_fiber_eq_mk {y y' : Y}
+    (φ : letI := periodAddAction P
+      C({z : AddAction.orbitRel.Quotient Λ (Y × E) | torusFamilyProjection P z = y},
+        {z : AddAction.orbitRel.Quotient Λ (Y × E) | torusFamilyProjection P z = y'}))
+    (A : E →+ E) (β : E)
+    (hφ : letI := periodAddAction P
+      ∀ (x : {z : AddAction.orbitRel.Quotient Λ (Y × E) | torusFamilyProjection P z = y}) (v : E),
+        (x : AddAction.orbitRel.Quotient Λ (Y × E)) = Quotient.mk _ (y, v) →
+        (φ x : AddAction.orbitRel.Quotient Λ (Y × E)) = Quotient.mk _ (y', A v + β)) :
+    Continuous A := by
+  let _ := periodAddAction P
+  -- `v ↦ φ [y, v]` has a continuous vector lift `B`, which differs from `A + β` by periods.
+  let τ : E → AddAction.orbitRel.Quotient Λ (Y × E) := fun v ↦
+    φ ⟨Quotient.mk _ (y, v), torusFamilyProjection_mk P (y, v)⟩
+  have hτ : Continuous τ := continuous_subtypeVal.comp (φ.continuous.comp
+    ((continuous_quotient_mk'.comp (Continuous.prodMk_right y)).subtype_mk _))
+  obtain ⟨B, hB, hBτ⟩ := exists_continuous_lift_torusFamily P hcont hinj hτ
+  have hmem : ∀ v, A v + β - B v ∈ LinearMap.range (P y') := fun v ↦ by
+    have hp : torusFamilyProjection P (τ v) = y' := (φ _).property
+    have h : Quotient.mk (AddAction.orbitRel Λ (Y × E)) (y', A v + β) =
+        Quotient.mk _ (y', B v) := by
+      have hB' := hBτ v
+      rw [hp] at hB'
+      exact ((hφ _ v rfl).symm.trans hB'.symm)
+    exact ((mem_orbit_periodAddAction_iff P).1 (Quotient.exact h)).2
+  -- Hence `v ↦ B v - B 0` is additive, the error being a continuous period vanishing at `0`.
+  have hadd : ∀ a b, B (a + b) - B 0 = B a - B 0 + (B b - B 0) := fun a b ↦ by
+    obtain ⟨l, hl⟩ := exists_eq_period_of_mem_range P hcont hinj (Z := E × E)
+      (f := fun _ ↦ y') continuous_const
+      (S := fun p ↦ B (p.1 + p.2) - B 0 - (B p.1 - B 0 + (B p.2 - B 0))) (by fun_prop)
+      fun p ↦ by
+        convert sub_mem (add_mem (hmem p.1) (hmem p.2)) (add_mem (hmem (p.1 + p.2)) (hmem 0))
+          using 1
+        simp only [map_add, map_zero]
+        abel
+    have h0 := hl (0, 0)
+    simp only [add_zero, sub_self] at h0
+    exact sub_eq_zero.1 ((hl (a, b)).trans h0.symm)
+  let C : E →+ E := AddMonoidHom.mk' (fun v ↦ B v - B 0) hadd
+  have hD : ∀ v, (A - C) v ∈ LinearMap.range (P y') := fun v ↦ by
+    convert sub_mem (hmem v) (hmem 0) using 1
+    simp only [C, sub_apply, AddMonoidHom.mk'_apply, map_zero]
+    abel
+  rw [sub_eq_zero.1 (addMonoidHom_eq_zero_of_forall_mem _ (A - C) hD)]
+  exact hB.sub continuous_const
 
 variable {Γ : Type*} [Monoid Γ] [MulAction Γ Y] (R : Γ → Y → E →+ E)
   (ρ : Representation ℤ Γ Λ) (hP : ∀ (g : Γ) (y : Y) (l : Λ), P (g • y) (ρ g l) = R g y (P y l))
@@ -447,12 +498,13 @@ theorem torusFamilyMarking_singularHomologyMap_loopClass_of_homotopy {g : Γ} {y
         {z : AddAction.orbitRel.Quotient Λ (Y × E) | torusFamilyProjection P z = y₀}))
     (hφ : letI := periodAddAction P
       ∀ x : {z : AddAction.orbitRel.Quotient Λ (Y × E) | torusFamilyProjection P z = y₁},
-        (φ x : AddAction.orbitRel.Quotient Λ (Y × E)) = torusFamilyAffineMap R P ρ hP b hb g x)
-    (hR : Continuous (R g y₁)) :
+        (φ x : AddAction.orbitRel.Quotient Λ (Y × E)) = torusFamilyAffineMap R P ρ hP b hb g x) :
     torusFamilyMarking P hcont hinj y₀
         (ContinuousMap.singularHomologyMap ℤ 1 φ (H₁AddEquivHomology ℤ _ (loopClass ℤ γ₁))) =
       ρ g (torusFamilyMarking P hcont hinj y₀ (H₁AddEquivHomology ℤ _ (loopClass ℤ γ₀))) := by
-  rw [torusFamilyMarking_singularHomologyMap_affineMap P hcont hinj R ρ hP b hb φ hφ hR,
+  obtain ⟨-, β, hβ⟩ := exists_torusFamilyFiber_eq_mk_of_affineMap P R ρ hP b hb φ hφ
+  rw [torusFamilyMarking_singularHomologyMap_affineMap P hcont hinj R ρ hP b hb φ hφ
+      (continuous_of_fiber_eq_mk P hcont hinj φ (R g y₁) β hβ),
     torusFamilyMarking_loopClass_eq_of_homotopy P hcont hinj γ₀ γ₁ H hH h₀ h₁]
 
 end Monodromy
@@ -656,7 +708,6 @@ theorem apply_singularHomologyMap_loopClass_of_homotopy_eq_conj {g : Γ} {y₀ y
     (hφ : letI := periodAddAction P
       ∀ x : {z : AddAction.orbitRel.Quotient Λ (Y × E) | torusFamilyProjection P z = y₁},
         (φ x : AddAction.orbitRel.Quotient Λ (Y × E)) = torusFamilyAffineMap R P ρ hP b hb g x)
-    (hR : Continuous (R g y₁))
     (ν : letI := periodAddAction P
       ((singularChains ℤ).obj (TopCat.of
         {z : AddAction.orbitRel.Quotient Λ (Y × E) | torusFamilyProjection P z = y₀})).homology 1
@@ -665,7 +716,7 @@ theorem apply_singularHomologyMap_loopClass_of_homotopy_eq_conj {g : Γ} {y₀ y
       ((torusFamilyMarking P hcont hinj y₀).symm.trans ν).conj (ρ g)
         (ν (H₁AddEquivHomology ℤ _ (loopClass ℤ γ₀))) := by
   have h := torusFamilyMarking_singularHomologyMap_loopClass_of_homotopy P hcont hinj R ρ hP b hb
-    γ₀ γ₁ H hH h₀ h₁ φ hφ hR
+    γ₀ γ₁ H hH h₀ h₁ φ hφ
   rw [LinearEquiv.conj_apply_apply, LinearEquiv.trans_apply, LinearEquiv.symm_trans_apply,
     LinearEquiv.symm_symm, LinearEquiv.symm_apply_apply, ← h, LinearEquiv.symm_apply_apply]
 

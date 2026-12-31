@@ -14,8 +14,9 @@ public import TauCeti.Algebra.Module.ZLattice.Family.Lift
 Suppose a period family `P` is invariant under a base map `r`. Replacing a vector lift `β`
 of a translation with values in the period quotient (a torus when the lattice has full rank) by
 `β + P μ` changes its orbit-sum period `λ` to `λ + m • μ`.
-Thus the class of `λ` modulo `mΛ` is independent of the lift. Over a preconnected base, the
-comparison applies to any two continuous lifts, not just to a prescribed period change.
+Thus the class of `λ` modulo `mΛ` is independent of the lift. Over a nonempty preconnected base,
+this comparison of the orbit-sum lattice vectors applies to any two continuous lifts, not just to a
+prescribed period change.
 
 When `m` is invertible in the scalar field, the centered lift `β - (1/m) • P λ` is unchanged
 by this replacement. Consequently its weighted cyclic correction is literally independent of
@@ -134,8 +135,9 @@ variable {Y Λ E : Type*} [TopologicalSpace Y] [PreconnectedSpace Y]
 
 include hcont hinj hP
 
-/-- If two continuous lifts of the same translation with values in the period quotient have orbit
-sums equal to the periods `P y l` and `P y l'`, then `l` and `l'` differ by an element of `mΛ`. -/
+/-- Over a nonempty preconnected base, if two continuous lifts of the same translation with values
+in the period quotient have orbit sums equal to the periods `P y l` and `P y l'`, then `l` and `l'`
+differ by an element of `mΛ`. -/
 theorem exists_eq_add_period_and_eq_add_nsmul_of_mk_eq_mk [Nonempty Y]
     {β β' : Y → E} (hβ : Continuous β) (hβ' : Continuous β')
     (heq : ∀ y, letI := periodAddAction P
