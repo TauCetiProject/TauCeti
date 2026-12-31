@@ -17,8 +17,8 @@ whose morphisms are the bordisms between them. Composition is relational composi
 (`OneTruss.isBordism_le`). Every finite nonempty 1-truss is isomorphic to exactly one coordinate
 1-truss by a unique isomorphism (`OneTruss.isoCoord`, `OneTruss.nonempty_iso_coord_iff`), which is
 how an arbitrary finite nonempty 1-truss is read as an object of `TBord`: the objects are unique
-representatives of the 1-trusses up to isomorphism of 1-trusses. That `TBord` is skeletal as a
-category also needs the characterization of invertible bordisms, which is not proved here.
+representatives of the 1-trusses up to isomorphism of 1-trusses. Invertible bordisms are
+characterized in `TauCeti.Order.Truss.Invertible`, which also shows that `TBord` is skeletal.
 
 * `TBord.Hom.ext_singFun`: a morphism of `TBord` is determined by its singular function, and
   `TBord.singFun_id`, `TBord.singFun_comp` say that singular functions compose covariantly;
