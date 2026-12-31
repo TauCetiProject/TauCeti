@@ -123,8 +123,9 @@ theorem map_mk (f : IntertwiningMap ρ σ) (v : V) : map ψ f (mk ρ ψ v) = mk 
 theorem map_id : map ψ (IntertwiningMap.id ρ) = LinearMap.id :=
   Coinvariants.hom_ext (LinearMap.ext fun v ↦ by simp)
 
+@[simp]
 theorem map_comp (g : IntertwiningMap σ τ) (f : IntertwiningMap ρ σ) :
-    map ψ (g.comp f) = map ψ g ∘ₗ map ψ f :=
+    map ψ g ∘ₗ map ψ f = map ψ (g.comp f) :=
   Coinvariants.hom_ext (LinearMap.ext fun v ↦ by simp)
 
 /-- A surjective intertwining map is surjective on Whittaker coinvariants. -/

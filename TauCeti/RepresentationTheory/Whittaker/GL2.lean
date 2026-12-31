@@ -120,7 +120,9 @@ theorem exists_isWhittakerGeneric_of_mem_elementarySubgroup_of_apply_ne_one {R k
       ρ.IsWhittakerGeneric (n := 1) ψ := by
   by_contra! h
   let u : Multiplicative R →* GL (Fin 2) R := (upperRightHom (R := R)).toMonoidHom
-  have : IsSmooth (ρ.comp u) := IsSmooth.comp (φ := u) (continuous_upperRightHom (R := R))
+  have : IsSmooth (ρ.comp u) := IsSmooth.comp (φ := u) <|
+    ((continuous_upperRightHom (R := R)).comp continuous_toAdd).congr fun x ↦
+      (AddChar.toMonoidHom_apply _ x).symm
   have hN : IsTrivial (ρ.comp u) := by
     refine isTrivial_of_forall_subsingleton_coinvariants _ hK hR hk fun χ hχ h1 ↦ ?_
     obtain ⟨ψ, rfl⟩ : ∃ ψ : AddChar R kˣ, ψ.toMonoidHom = χ :=
@@ -153,13 +155,16 @@ theorem isWhittakerGeneric_iff_exists_det_eq_one_and_apply_ne_one (hψ : Continu
     refine not_isWhittakerGeneric_of_forall_apply_eq_self (fun u hu v ↦ ?_)
       (AddChar.circleToUnits_compAddChar_eq_one_iff.not.2 h1) h
     rw [hρ u (det_coe ⟨u, hu⟩), one_apply_eq_self]
-  · have hc (γ) : CompactSpace (AddSubgroup.toSubgroup ((valuation F).leAddSubgroup γ)) :=
+  · -- `AddSubgroup.toSubgroup` keeps the underlying set, and `Multiplicative F` has the topology
+    -- of `F`, so the compactness of the balls in `F` is by definition the statement below.
+    have hc (γ) : CompactSpace (AddSubgroup.toSubgroup ((valuation F).leAddSubgroup γ)) :=
       isCompact_iff_compactSpace.1 (isCompact_leAddSubgroup F γ)
     have hF : ⨆ γ, AddSubgroup.toSubgroup ((valuation F).leAddSubgroup γ) = ⊤ :=
       (Subgroup.eq_top_iff' _).2 fun x ↦ Subgroup.mem_iSup_of_mem (valuation F x.toAdd) (by simp)
     rw [← MonoidHom.mem_ker, ← elementarySubgroup_eq_ker_det_of_finite_maximalSpectrum] at hg
     obtain ⟨φ, hφ, h1φ, h⟩ := ρ.exists_isWhittakerGeneric_of_mem_elementarySubgroup_of_apply_ne_one
-      (Monotone.directed_le fun _ _ h ↦ (valuation F).leAddSubgroup_monotone h) hF
+      (Monotone.directed_le fun _ _ h ↦
+        AddSubgroup.toSubgroup.monotone ((valuation F).leAddSubgroup_monotone h)) hF
       (fun _ ↦ hasUnitProOrder_of_algebra ℂ) hg hρ
     obtain ⟨φ', hφ', he⟩ := hφ.exists_continuous_toUnits_comp_eq fun x ↦
       ⟨AddSubgroup.toSubgroup ((valuation F).leAddSubgroup (valuation F x.toAdd)),
@@ -183,8 +188,8 @@ theorem IsIrreducible.finrank_eq_one_of_not_isWhittakerGeneric [hρ : ρ.IsIrred
   have hcomm (g g' : GL (Fin 2) F) : Commute (ρ g) (ρ g') := by
     rw [commute_iff_eq, ← map_mul, ← map_mul, MonoidHom.eq_iff, MonoidHom.mem_ker]
     exact hdet _ (by simp [mul_mul_mul_comm])
-  exact finrank_eq_one_of_pairwise_commute_of_isSmooth ρ
-    (fun _ ↦ QuotientGroup.countable_of_isOpen) fun g g' _ ↦ hcomm g g'
+  exact finrank_eq_one_of_forall_commute_of_isSmooth ρ
+    (fun _ ↦ QuotientGroup.countable_of_isOpen) hcomm
 
 /-- **An irreducible smooth representation of `GL₂(F)` is generic if and only if it is
 infinite-dimensional.** Here `F` is a nonarchimedean local field, the representation is complex, and

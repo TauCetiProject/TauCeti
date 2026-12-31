@@ -57,13 +57,14 @@ variable [TopologicalSpace N] [SeparatelyContinuousMul N] (ρ : Representation k
 
 /-- Let `C` be a subgroup of pro-order invertible in `k`, and `χ` a smooth character whose extension
 to `k[N]` vanishes on the annihilator of `v`. Then `v` does not lie in the span of the vectors
-`ρ c w - χ c • w` with `c` in `C`: otherwise a relative norm of `v` for the twisted action would
-vanish, and this is the action on `v` of an element of `k[N]` that `χ` maps to an index. -/
+`ρ c w - χ c • w` with `c` in `C`. -/
 private theorem notMem_coinvariantsKer_comp_subtype {χ : N →* kˣ} (hs : IsSmoothCharacter χ) {v : V}
     (hχ : ∀ r : MonoidAlgebra k N, ρ.asAlgebraHom r v = 0 →
       MonoidAlgebra.lift k k N ((Units.coeHom k).comp χ) r = 0) {C : Subgroup N}
     (hC : HasUnitProOrder k C) :
     v ∉ Coinvariants.ker ((charTwist χ⁻¹ ρ).comp C.subtype) := by
+  -- Otherwise a relative norm of `v` for the twisted action would vanish, and this is the action on
+  -- `v` of an element of `k[N]` that `χ` maps to an index.
   intro hv
   have := hs.inv.isSmooth_charTwist ρ
   obtain ⟨T, hT, h⟩ := exists_isOpen_forall_relNorm_eq_zero _ hv

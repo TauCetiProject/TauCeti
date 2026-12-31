@@ -619,14 +619,15 @@ theorem IsWhittakerGeneric.eventually_apply_eq_one [ContinuousNeg R] [NoZeroDivi
   filter_upwards [hU] with y hy
   simpa using hψU ⟨ℓ, hℓ⟩ 1 (by simpa using hw) ⟨0, NeZero.pos n⟩ y hy
 
-/-- **A smooth generic representation is not finite-dimensional.** Let `D` be a nondiscrete
+/-- **A smooth generic representation is not finitely generated.** Let `D` be a nondiscrete
 topological division ring, `k` a commutative ring without zero divisors, `n ≥ 1` and `ψ ≠ 1`. A
-smooth representation of `GLₙ₊₁(D)` on a finitely generated `k`-module has open kernel, so the
-elementary matrices act trivially and there is no nonzero Whittaker functional for `ψ`. -/
+smooth representation of `GLₙ₊₁(D)` over `k` that is generic for `ψ` is not finitely generated as a
+`k`-module. In particular, it is infinite-dimensional if `k` is a field. -/
 theorem IsWhittakerGeneric.not_moduleFinite {D : Type*} [DivisionRing D] [TopologicalSpace D]
     [ContinuousNeg D] [(𝓝[≠] (0 : D)).NeBot] [NoZeroDivisors k] [NeZero n]
     {ρ : Representation k (GL (Fin (n + 1)) D) V} [IsSmooth ρ] {ψ : AddChar D kˣ}
     (h : ρ.IsWhittakerGeneric ψ) (hψ : ψ ≠ 1) : ¬ Module.Finite k V := fun _ ↦ by
+  -- Otherwise the kernel is open, so elementary matrices act trivially and kill the functional.
   have hE := elementarySubgroup_le_of_normal_of_isOpen (IsSmooth.isOpen_ker (ρ := ρ))
   obtain ⟨x, hx⟩ := AddChar.ne_one_iff.1 hψ
   obtain ⟨ℓ, hℓ, hne⟩ := isWhittakerGeneric_iff_exists.1 h

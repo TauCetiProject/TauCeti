@@ -39,7 +39,7 @@ admissibility is assumed.
   the same for a separable group with separately continuous multiplication.
 * `Representation.IsIrreducible.existsUnique_centralCharacter_of_isSmooth`: the case of the centre
   itself.
-* `Representation.IsIrreducible.finrank_eq_one_of_pairwise_commute_of_isSmooth`: an irreducible
+* `Representation.IsIrreducible.finrank_eq_one_of_forall_commute_of_isSmooth`: an irreducible
   smooth representation by commuting operators is a line.
 * `Representation.IsIrreducible.finrank_eq_one_of_isMulCommutative_of_isSmooth`: the irreducible
   smooth representations of a commutative group are lines.
@@ -120,19 +120,15 @@ theorem IsIrreducible.existsUnique_centralCharacter_of_isSmooth
 /-- **An irreducible smooth representation by commuting operators is a line**, if every open
 subgroup has countable index and the coefficients are an uncountable algebraically closed field. The
 group itself need not be commutative. -/
-theorem IsIrreducible.finrank_eq_one_of_pairwise_commute_of_isSmooth (ρ : Representation k G V)
+theorem IsIrreducible.finrank_eq_one_of_forall_commute_of_isSmooth (ρ : Representation k G V)
     [hρ : ρ.IsIrreducible] [ρ.IsSmooth]
     (hG : ∀ U : Subgroup G, IsOpen (U : Set G) → Countable (G ⧸ U))
-    (hc : Pairwise fun g g' : G ↦ Commute (ρ g) (ρ g')) : Module.finrank k V = 1 := by
+    (hc : ∀ g g' : G, Commute (ρ g) (ρ g')) : Module.finrank k V = 1 := by
   have := hρ.nontrivial
   obtain ⟨v, hv⟩ := exists_ne (0 : V)
   refine hρ.finrank_eq_one_of_forall_exists_apply_eq_smul hv fun g ↦ ?_
-  have hcomm (g' : G) : Commute (ρ g) (ρ g') := by
-    rcases eq_or_ne g g' with rfl | h
-    · exact .refl _
-    · exact hc h
   obtain ⟨c, h⟩ := exists_forall_apply_eq_smul_of_isSmooth (ρ := ρ) hG (ρ g) fun g' ↦
-    LinearMap.congr_fun (hcomm g').eq
+    LinearMap.congr_fun (hc g g').eq
   exact ⟨c, h v⟩
 
 /-- **The irreducible smooth representations of a commutative group are lines**, if every open
@@ -142,7 +138,7 @@ theorem IsIrreducible.finrank_eq_one_of_isMulCommutative_of_isSmooth (ρ : Repre
     [ρ.IsIrreducible] [ρ.IsSmooth] [IsMulCommutative G]
     (hG : ∀ U : Subgroup G, IsOpen (U : Set G) → Countable (G ⧸ U)) :
     Module.finrank k V = 1 :=
-  finrank_eq_one_of_pairwise_commute_of_isSmooth ρ hG fun g g' _ ↦
+  finrank_eq_one_of_forall_commute_of_isSmooth ρ hG fun g g' ↦
     (show Commute g g' from mul_comm' g g').map ρ
 
 end Representation

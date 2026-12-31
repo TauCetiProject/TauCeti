@@ -147,10 +147,10 @@ theorem IsSmoothCharacter.coe_toLocallyConstant {χ : G →* Aˣ} (hχ : IsSmoot
     ⇑hχ.toLocallyConstant = fun g ↦ (χ g : A) :=
   (rfl)
 
-/-- **The values of a smooth character on a compact subgroup have finite order**: the kernel is
-open, so it has finite index in the compact subgroup. -/
+/-- **The values of a smooth character on a compact subgroup have finite order.** -/
 theorem IsSmoothCharacter.isOfFinOrder_of_mem_of_isCompact {χ : G →* Aˣ} (hχ : IsSmoothCharacter χ)
     {K : Subgroup G} (hK : IsCompact (K : Set G)) {x : G} (hx : x ∈ K) : IsOfFinOrder (χ x) := by
+  -- The kernel is open, so it has finite index in the compact subgroup.
   obtain ⟨j, hj, -, h⟩ := Subgroup.exists_pow_mem_of_relIndex_ne_zero
     (Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact (isSmoothCharacter_iff.1 hχ) hK) hx
   exact isOfFinOrder_iff_pow_eq_one.2 ⟨j, hj, by simpa using h.1⟩

@@ -121,12 +121,12 @@ theorem permutationGL_mem_elementarySubgroup_of_neg_one_eq_one (h : (-1 : A) = 1
   exact transvectionWeylElement_mem_elementarySubgroup hij
 
 /-- A normal subgroup of `GLₙ` over a ring that contains the elementary matrices `1 + a Eᵢⱼ` for one
-pair of indices `i ≠ j` contains the elementary subgroup. The permutation matrices permute the pairs
-of distinct indices transitively. -/
+pair of indices `i ≠ j` contains the elementary subgroup. -/
 theorem elementarySubgroup_le_of_normal_of_transvectionUnit_mem {N : Subgroup (GL n A)}
     [N.Normal] {i j : n} (hij : i ≠ j) (hN : ∀ a : A, transvectionUnit hij a ∈ N) :
     elementarySubgroup n A ≤ N := by
   refine elementarySubgroup_le_iff.2 fun k l hkl a ↦ ?_
+  -- The permutation matrices permute the pairs of distinct indices transitively.
   obtain ⟨σ, hi, hj⟩ := MulAction.is_two_pretransitive_iff.1
     (Equiv.Perm.isMultiplyPretransitive n 2) hkl hij
   obtain rfl : σ.symm i = k := by simp [← hi]
