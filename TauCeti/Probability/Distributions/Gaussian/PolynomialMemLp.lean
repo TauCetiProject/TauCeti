@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Lp.ProdLp
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 public import TauCeti.MeasureTheory.Function.PolynomialMemLp
 
+import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.MeanVariance
 
@@ -39,6 +41,10 @@ re-derived.
 The companion `ProbabilityTheory.HasGaussianLaw.integrable_abs_sub_pow_gaussianReal` and
 `ProbabilityTheory.HasGaussianLaw.integrable_sub_pow_gaussianReal` give shifted-power
 integrability for real Gaussian random variables.
+
+`TauCeti.integrable_toLp_prodMk_sq_gaussianReal` packages the first two moments as integrability
+of the vector-valued statistic `x ↦ (x, x²)`, the sufficient statistic of the Gaussian
+location–scale family.
 -/
 
 public section
@@ -102,6 +108,15 @@ theorem memLp_eval_gaussianReal (μ : ℝ) (v : ℝ≥0) (q : ℝ[X]) {p : ℝ�
     MemLp (fun x : ℝ => q.eval x) p (gaussianReal μ v) :=
   memLp_eval_of_forall_integrable_pow (fun x _ _ => norm_pow x _) hp
     (integrable_pow_gaussianReal μ v) q
+
+/-- The quadratic statistic `x ↦ (x, x²)`, valued in the Euclidean plane `WithLp 2 (ℝ × ℝ)`, is
+integrable against every real Gaussian measure, including the point masses at `v = 0`. -/
+theorem integrable_toLp_prodMk_sq_gaussianReal (μ : ℝ) (v : ℝ≥0) :
+    Integrable (fun x : ℝ => WithLp.toLp 2 (x, x ^ 2)) (gaussianReal μ v) := by
+  apply Integrable.of_fst_of_snd_prodLp
+  simp only [WithLp.toLp_fst, WithLp.toLp_snd]
+  exact ⟨by simpa only [pow_one] using integrable_pow_gaussianReal μ v 1,
+    integrable_pow_gaussianReal μ v 2⟩
 
 /-! ## Polynomial times a Gaussian envelope -/
 

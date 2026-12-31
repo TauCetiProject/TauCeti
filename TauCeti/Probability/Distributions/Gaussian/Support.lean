@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Probability.Distributions.Gaussian.Cdf
+public import Mathlib.Analysis.Convex.Hull
 public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.Probability.Distributions.Gaussian.Fernique
 import Mathlib.Analysis.Convex.Integral
@@ -31,6 +32,8 @@ processes without computing the probability of any tube of paths.
 ## Main results
 
 * `TauCeti.Probability.support_gaussianReal`: the support of `gaussianReal m v`.
+* `TauCeti.Probability.interior_convexHull_support_gaussianReal`: at positive variance, the convex
+  hull of the support of `gaussianReal m v` has interior `univ`.
 * `ProbabilityTheory.IsGaussian.support_eq_univ_iff`: a real Gaussian has full support exactly
   when its support contains two distinct points.
 * `TauCeti.Probability.ae_gaussianReal_ne`: `y ≠ x` for almost every `y` under
@@ -65,6 +68,12 @@ theorem support_gaussianReal (m : ℝ) (v : ℝ≥0) :
     simp [gaussianReal_zero_var, Measure.support_dirac]
   · simp only [hv, ite_false]
     exact Measure.support_eq_univ_of_strictMono_cdf _ (strictMono_cdf_gaussianReal m hv)
+
+/-- The interior of the convex hull of the support of a real Gaussian law with positive variance is
+all of `ℝ`. -/
+theorem interior_convexHull_support_gaussianReal (m : ℝ) {v : ℝ≥0} (hv : 0 < v) :
+    interior (convexHull ℝ (gaussianReal m v).support) = univ := by
+  rw [support_gaussianReal, ite_eq_right hv.ne', convexHull_univ, interior_univ]
 
 /-- A real Gaussian almost surely avoids every point `x` other than its mean, at every variance
 (at variance `0` it is the Dirac mass at the mean). -/
