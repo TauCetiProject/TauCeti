@@ -31,6 +31,8 @@ coordinate ring `R[X]/(X^n - 1)` is separate quotient-polynomial infrastructure
   `n`-torsion.
 * `TauCeti.RootsOfUnityGroup.single_generator_pow_eq_one`: the standard group-algebra generator
   is an `n`th root of unity.
+* `TauCeti.RootsOfUnityGroup.toHomUnits_generator_zpow_eq_one_iff`: over a nontrivial ring, that
+  generator is a unit of order exactly `n`.
 * `TauCeti.RootsOfUnityGroup.characterMulEquivRootsOfUnity`: the multiplicative equivalence from
   characters `Multiplicative (ZMod n) →* Aˣ` to `rootsOfUnity n A`, given by the value on the
   standard generator.
@@ -81,6 +83,15 @@ theorem generator_pow_eq_one (n : ℕ) : generator n ^ n = 1 := by
 theorem single_generator_pow_eq_one {R : Type*} [Semiring R] (n : ℕ) :
     MonoidAlgebra.single (generator n) (1 : R) ^ n = 1 := by
   rw [MonoidAlgebra.single_pow, one_pow, generator_pow_eq_one, MonoidAlgebra.one_def]
+
+/-- The generator of the group algebra of `ℤ/n` over a nontrivial ring is a unit of order `n`. -/
+theorem toHomUnits_generator_zpow_eq_one_iff {R : Type*} [Semiring R]
+    [Nontrivial R] {n : ℕ} {m : ℤ} :
+    (MonoidAlgebra.of R (Multiplicative (ZMod n))).toHomUnits (generator n) ^ m = 1 ↔
+      (n : ℤ) ∣ m := by
+  rw [← map_zpow, ← ofAdd_zsmul, zsmul_one, ← ZMod.intCast_zmod_eq_zero_iff_dvd, ← ofAdd_eq_one,
+    Units.ext_iff, MonoidHom.coe_toHomUnits, Units.val_one, ← map_one (MonoidAlgebra.of R _),
+    MonoidAlgebra.of_injective.eq_iff]
 
 section Characters
 
