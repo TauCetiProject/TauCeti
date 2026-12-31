@@ -65,6 +65,20 @@ lemma hasFiniteFlag.hom_eq_zero_of_tgt (hY : E.hasFiniteFlag P Y)
   have hg := h h₃ (g ≫ S.g)
   rw [← pair.lift_f g hg, ih (pair.lift g hg), zero_comp]
 
+/-- To prove vanishing of maps from `X`, it suffices to test objects `P j` into which the
+nonzero factors `W j` embed. -/
+lemma hasFiniteFlag.hom_eq_zero_of_subobjects {I : Type*} {P W : I → C} {s : Set I}
+    (hY : E.hasFiniteFlag (ObjectProperty.ofObjOn W s) Y)
+    (hi : ∀ j ∈ s, ¬ IsZero (W j) → ∃ i : W j ⟶ P j, Mono i)
+    (h : ∀ j ∈ s, ¬ IsZero (W j) → ∀ g : X ⟶ P j, g = 0) (f : X ⟶ Y) : f = 0 := by
+  refine hY.hom_eq_zero_of_tgt ?_ f
+  intro Z hZ g
+  obtain ⟨j, hj, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff W).mp hZ
+  by_cases hz : IsZero (W j)
+  · exact (hz.of_iso e).eq_of_tgt g 0
+  obtain ⟨i, hi⟩ := hi j hj hz
+  exact (comp_eq_zero_iff_of_mono (e.hom ≫ i)).mp (h j hj hz _)
+
 /-- Restrict a flag to `P` if its object is left orthogonal to the other factors `Q`
 and maps to `Q` extend across each inflation with quotient in `P`. -/
 lemma hasFiniteFlag.of_leftOrthogonal (hX : E.hasFiniteFlag (P ⊔ Q) X)

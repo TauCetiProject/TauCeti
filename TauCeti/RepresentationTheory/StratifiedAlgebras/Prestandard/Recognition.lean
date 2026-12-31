@@ -17,9 +17,8 @@ the trace kernels. Consequently the presentations exhibit a prestandard stratifi
 For a partial order, division endomorphism rings of the candidates give quasiheredity.
 
 This is the module-theoretic recognition step for projective Verma flags in category O.
-It does not require finite length or a duality. The comparison with the trace quotient
-uses lower support of the image and the kernel flag at the given label, together
-with presentations at strictly higher labels.
+It does not require finite length or a duality. The local kernel criteria in
+`Standard.Recognition` identify each trace kernel with the kernel of the presentation.
 
 ## References
 
@@ -40,31 +39,7 @@ variable {R : Type u} [Ring R] {I : Type w} {V : I → ModuleCat.{v} R}
 section
 
 variable [Preorder I] (D : LabelledCovers.{u, v} R I) (q : ∀ i, D.P i ⟶ V i)
-
-/-- Lower support of the image and a triangular kernel flag at `i` identify the trace kernel.
-Only the maps at strictly higher labels need to be epimorphisms. -/
-theorem ker_eq_standardKernel_of_triangular (i : I)
-    (hs : D.supportedOn (Set.Iic i) (ModuleCat.of R (LinearMap.range (q i).hom)))
-    (hk : ExactStructure.filteredBy V (Set.Ioi i) (ModuleCat.of R (LinearMap.ker (q i).hom)))
-    (hq : ∀ j ∈ Set.Ioi i, Epi (q j)) :
-    LinearMap.ker (q i).hom = standardKernel D.P i := by
-  rw [← LinearMap.ker_rangeRestrict (q i).hom] at hk ⊢
-  exact ker_eq_standardKernel_of_hasFiniteFlag D.P i (ModuleCat.ofHom (q i).hom.rangeRestrict)
-    ((D.supportedOn_iff _ _).mp hs) (s := Set.Ioi i)
-    (fun _ hj ↦ not_le_of_gt hj) (fun _ _ ↦ inferInstance) hk (fun j hj ↦ ⟨q j, hq j hj⟩)
-
-/-- If the target at `i` is lower-supported, a flag of the kernel by higher candidates
-identifies the standard kernel. Only the higher presentations need to be epimorphisms. -/
-theorem ker_eq_standardKernel_of_supportedOn_of_filteredBy (i : I)
-    (hs : D.supportedOn (Set.Iic i) (V i))
-    (hk : ExactStructure.filteredBy V (Set.Ioi i) (ModuleCat.of R (LinearMap.ker (q i).hom)))
-    (hq : ∀ j ∈ Set.Ioi i, Epi (q j)) :
-    LinearMap.ker (q i).hom = standardKernel D.P i :=
-  ker_eq_standardKernel_of_triangular D q i
-    ((D.supportedOn _).prop_of_mono (ModuleCat.ofHom (LinearMap.range (q i).hom).subtype) hs)
-    hk hq
-
-variable [∀ i, Epi (q i)]
+    [∀ i, Epi (q i)]
 
 /-- Triangular presentations of lower-supported candidates give a prestandard
 stratification, hence a standard stratification when the order is partial. -/

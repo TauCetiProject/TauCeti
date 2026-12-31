@@ -12,7 +12,7 @@ import TauCeti.CategoryTheory.Filtration.FiniteFlag.Functor
 # End factors of finite flags
 
 The last nonzero factor of a flag gives an admissible quotient with filtered kernel.
-Dually, a nonzero filtered object has an admissible subobject among its allowed factors.
+Dually, the first nonzero factor gives an admissible subobject with filtered cokernel.
 For a family of factors we can take the target or source to be an actual member of the
 family, even when factors are specified up to isomorphism.
 -/
@@ -50,6 +50,16 @@ theorem hasFiniteFlag.exists_conflation (h : E.hasFiniteFlag P X) (hx : ¬ IsZer
   exact ⟨(E.isExtensionClosed_hasFiniteFlag P).prop_X₂ hS hK (E.le_hasFiniteFlag P _ hY),
     fun _ ↦ ⟨S.X₃, hY, hn, S.X₁, S.f, S.g, S.zero, hS, hK⟩⟩
 
+/-- The first nonzero factor of a finite flag is an admissible subobject with filtered
+cokernel. The allowed factors may include zero objects. -/
+theorem hasFiniteFlag.exists_conflation_subobject (h : E.hasFiniteFlag P X) (hx : ¬ IsZero X) :
+    ∃ Y, P Y ∧ ¬ IsZero Y ∧ ∃ (Q : C) (i : Y ⟶ X) (p : X ⟶ Q) (w : i ≫ p = 0),
+      E.Conflation (ShortComplex.mk i p w) ∧ E.hasFiniteFlag P Q := by
+  have ho := (hasFiniteFlag_op_iff (X := Opposite.op X)).mpr h
+  obtain ⟨Y, hY, hn, Q, p, i, w, hS, hQ⟩ := ho.exists_conflation (fun hz ↦ hx hz.unop)
+  exact ⟨Y.unop, (P.op_iff Y).mp hY, fun hz ↦ hn hz.op, Q.unop, i.unop, p.unop,
+    (ShortComplex.mk p i w).unop.zero, (E.op_conflation _).mp hS, hasFiniteFlag_op_iff.mp hQ⟩
+
 /-- A nonzero filtered object admits a deflation onto an allowed factor. -/
 theorem hasFiniteFlag.exists_isDeflation (h : E.hasFiniteFlag P X)
     (hx : ¬ IsZero X) : ∃ Y, P Y ∧ ∃ f : X ⟶ Y, E.IsDeflation f := by
@@ -59,9 +69,8 @@ theorem hasFiniteFlag.exists_isDeflation (h : E.hasFiniteFlag P X)
 /-- A nonzero filtered object contains an allowed factor as an admissible subobject. -/
 theorem hasFiniteFlag.exists_isInflation (h : E.hasFiniteFlag P X)
     (hx : ¬ IsZero X) : ∃ Y, P Y ∧ ∃ f : Y ⟶ X, E.IsInflation f := by
-  have ho := (hasFiniteFlag_op_iff (X := Opposite.op X)).mpr h
-  obtain ⟨Y, hY, f, hf⟩ := ho.exists_isDeflation (fun hz ↦ hx hz.unop)
-  exact ⟨Y.unop, (P.op_iff Y).mp hY, f.unop, (E.op_isDeflation_iff f).mp hf⟩
+  obtain ⟨Y, hY, -, Q, i, p, w, hS, -⟩ := h.exists_conflation_subobject hx
+  exact ⟨Y, hY, i, E.isInflation_f hS⟩
 
 /-- The final nonzero quotient can be chosen in the given family, with filtered kernel. -/
 theorem hasFiniteFlag.exists_conflation_ofObjOn
@@ -75,6 +84,17 @@ theorem hasFiniteFlag.exists_conflation_ofObjOn
   exact E.conflation_of_iso (S := ShortComplex.mk i p w)
     (ShortComplex.isoMk (Iso.refl _) (Iso.refl _) e (by simp) (by simp)) hS
 
+/-- The first nonzero subobject can be chosen in the given family, with filtered cokernel. -/
+theorem hasFiniteFlag.exists_conflation_subobject_ofObjOn
+    (h : E.hasFiniteFlag (ObjectProperty.ofObjOn F s) X) (hx : ¬ IsZero X) :
+    ∃ j ∈ s, ¬ IsZero (F j) ∧ ∃ (Q : C) (i : F j ⟶ X) (p : X ⟶ Q) (w : i ≫ p = 0),
+      E.Conflation (ShortComplex.mk i p w) ∧ E.hasFiniteFlag (ObjectProperty.ofObjOn F s) Q := by
+  have ho : E.op.hasFiniteFlag (ObjectProperty.ofObjOn (fun j ↦ Opposite.op (F j)) s)
+      (Opposite.op X) := (hasFiniteFlag_ofObj_op_iff (Θ := fun j : s ↦ F j)).mpr h
+  obtain ⟨j, hj, hn, Q, p, i, w, hS, hQ⟩ := ho.exists_conflation_ofObjOn (fun hz ↦ hx hz.unop)
+  exact ⟨j, hj, fun hz ↦ hn hz.op, Q.unop, i.unop, p.unop, (ShortComplex.mk p i w).unop.zero,
+    (E.op_conflation _).mp hS, (hasFiniteFlag_ofObj_op_iff (Θ := fun j : s ↦ F j)).mp hQ⟩
+
 /-- A nonzero filtered object admits a deflation onto an allowed factor. -/
 theorem hasFiniteFlag.exists_isDeflation_ofObjOn
     (h : E.hasFiniteFlag (ObjectProperty.ofObjOn F s) X)
@@ -86,9 +106,8 @@ theorem hasFiniteFlag.exists_isDeflation_ofObjOn
 theorem hasFiniteFlag.exists_isInflation_ofObjOn
     (h : E.hasFiniteFlag (ObjectProperty.ofObjOn F s) X)
     (hx : ¬ IsZero X) : ∃ i ∈ s, ∃ f : F i ⟶ X, E.IsInflation f := by
-  obtain ⟨Y, hY, f, hf⟩ := h.exists_isInflation hx
-  obtain ⟨i, hi, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff F).mp hY
-  exact ⟨i, hi, e.inv ≫ f, E.isInflation_comp _ _ (E.isInflation_of_isIso _) hf⟩
+  obtain ⟨j, hj, -, Q, i, p, w, hS, -⟩ := h.exists_conflation_subobject_ofObjOn hx
+  exact ⟨j, hj, i, E.isInflation_f hS⟩
 
 section Abelian
 
@@ -102,6 +121,15 @@ theorem filteredBy.exists_epi (h : filteredBy V s M) (hm : ¬ IsZero M) :
   have hs := (abelian_conflation _).mp hS
   let e := hs.fIsKernel.conePointUniqueUpToIso (kernelIsKernel q)
   exact ⟨j, hj, hn, q, hs.epi_g, (filteredBy V s).prop_of_iso e hK⟩
+
+/-- A nonzero filtered object in an abelian category contains a nonzero member of the
+family as a subobject with filtered cokernel. -/
+theorem filteredBy.exists_mono (h : filteredBy V s M) (hm : ¬ IsZero M) :
+    ∃ j ∈ s, ¬ IsZero (V j) ∧ ∃ f : V j ⟶ M, Mono f ∧ filteredBy V s (cokernel f) := by
+  obtain ⟨j, hj, hn, Q, f, p, w, hS, hQ⟩ := h.exists_conflation_subobject_ofObjOn hm
+  have hs := (abelian_conflation _).mp hS
+  let e := hs.gIsCokernel.coconePointUniqueUpToIso (cokernelIsCokernel f)
+  exact ⟨j, hj, hn, f, hs.mono_f, (filteredBy V s).prop_of_iso e hQ⟩
 
 /-- The final nonzero factor has label `i` if each nonzero factor at another label `j`
 maps nontrivially to a test object `L j` receiving only the zero map from the source.
@@ -117,6 +145,21 @@ theorem filteredBy.exists_epi_of_hom_eq_zero (h : filteredBy V s M) (hm : ¬ IsZ
     exact hp ((comp_eq_zero_iff_of_epi q).mp (hz j hj hne hn (q ≫ p)))
   subst j
   exact ⟨hj, hn, q, hq, hk⟩
+
+/-- The first nonzero factor has label `i` if each nonzero factor at another label `j`
+receives a nonzero map from a test object `L j` whose maps to `M` all vanish.
+Neither test is needed at zero factors. -/
+theorem filteredBy.exists_mono_of_hom_eq_zero (h : filteredBy V s M) (hm : ¬ IsZero M)
+    (i : I) {L : I → A} (hz : ∀ j ∈ s, i ≠ j → ¬ IsZero (V j) → ∀ f : L j ⟶ M, f = 0)
+    (hp : ∀ j ∈ s, i ≠ j → ¬ IsZero (V j) → ∃ p : L j ⟶ V j, p ≠ 0) :
+    i ∈ s ∧ ¬ IsZero (V i) ∧ ∃ f : V i ⟶ M, Mono f ∧ filteredBy V s (cokernel f) := by
+  obtain ⟨j, hj, hn, f, hf, hc⟩ := h.exists_mono hm
+  have hij : i = j := by
+    by_contra hne
+    obtain ⟨p, hp⟩ := hp j hj hne hn
+    exact hp ((comp_eq_zero_iff_of_mono f).mp (hz j hj hne hn (p ≫ f)))
+  subst j
+  exact ⟨hj, hn, f, hf, hc⟩
 
 end Abelian
 
