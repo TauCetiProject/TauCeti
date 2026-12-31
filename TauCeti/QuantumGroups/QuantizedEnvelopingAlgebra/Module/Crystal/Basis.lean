@@ -28,7 +28,6 @@ operators are used with the local ring at `q = 0` and Lusztig's operators with t
 
 ## Main definitions
 
-* `TauCeti.QuantizedEnvelopingAlgebra.IsKashiwaraString`: the strings `fᵢ^(k) u`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.lusztigCrystal`,
   `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.kashiwaraCrystal`: the crystal of a crystal basis
   of an integrable module.
@@ -44,7 +43,7 @@ operators are used with the local ring at `q = 0` and Lusztig's operators with t
 * `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.isStringSum_lusztig`,
   `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.isStringSum_kashiwara`: weight vectors are sums
   of members of strings. For Kashiwara's operators the strings can be taken of the form `fᵢ^(k) u`
-  (`TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.isStringSum_isKashiwaraString`).
+  (`TauCeti.QuantizedEnvelopingAlgebra.IsIntegrableAlong.isStringSum_isKashiwaraString`).
 * `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.isSeminormal_lusztigCrystal`,
   `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.isSeminormal_kashiwaraCrystal`: the crystals are
   seminormal.
@@ -73,15 +72,6 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
 
 local notation "F^(" n ")" => quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n
 local notation "f^(" n ")" => quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i) n
-
-variable (D q M) in
-/-- The strings `fᵢ^(k) u` for Kashiwara's operators, where `u` is a weight vector with `Eᵢ u = 0`,
-of length `n = ⟨λ, hᵢ⟩` for the weight `λ` of `u`. -/
-inductive IsKashiwaraString (i : ι) : (ℕ → M) → ℕ → Prop
-  | intro {lam : X} {u : M} {n : ℕ} (hu : u ∈ weightSpace D q M lam) (he : e D q i • u = 0)
-      (hn : D.pairing lam (D.coroot i) = n) :
-      IsKashiwaraString i
-        (fun k => quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i) k • u) n
 
 /-! ### The crystal of a crystal basis -/
 
@@ -142,23 +132,12 @@ theorem IsIntegrable.isStringSum_lusztig (i : ι) (hu : u ∈ weightSpace D q M 
   exact ⟨n + m, hM.isWeightString_lusztig hq (h.mem_weightSpace n) (h.e_smul_eq_zero n)
     (by rw [← hm, Nat.cast_add]), n.le_add_right m⟩
 
-include hM hq in
-/-- For generic `q`, every weight vector of an integrable module is a sum of members of strings
-`fᵢ^(k) u` as in `IsKashiwaraString`. -/
-theorem IsIntegrable.isStringSum_isKashiwaraString (i : ι) (hu : u ∈ weightSpace D q M mu) :
-    IsStringSum (IsKashiwaraString D q M i) u := by
-  obtain ⟨us, h, -⟩ :=
-    hM.existsUnique_isStringDecomposition_normalizedF i (hq.pow (D.symmetrizer_pos i)) hu
-  refine h.isStringSum fun n hn => ?_
-  obtain ⟨m, hm⟩ := Int.le.dest (h.le_pairing hn)
-  exact ⟨n + m, .intro (h.mem_weightSpace n) (h.e_smul_eq_zero n) (by rw [← hm, Nat.cast_add]),
-    n.le_add_right m⟩
-
 /-- For Kashiwara's operators and generic `q`, every weight vector of an integrable module is a sum
 of members of strings with the weights of an `sl₂`-string. -/
 theorem IsIntegrable.isStringSum_kashiwara (i : ι) (hu : u ∈ weightSpace D q M mu) :
     IsStringSum (IsWeightString D 𝐟 𝐞 (weightSpace D q M) i) u :=
-  (hM.isStringSum_isKashiwaraString hq i hu).mono fun _ _ hv => hv.isWeightString hM hq
+  ((hM.isIntegrableAlong {i}).isStringSum_isKashiwaraString rfl (hq.pow (D.symmetrizer_pos i))
+    hu).mono fun _ _ hv => hv.isWeightString hM hq
 
 variable {O : Type*} [CommRing O] [IsLocalRing O] [Algebra O K] [Module O M] [IsScalarTower O K M]
   {L : Submodule O M} {B : Set M}

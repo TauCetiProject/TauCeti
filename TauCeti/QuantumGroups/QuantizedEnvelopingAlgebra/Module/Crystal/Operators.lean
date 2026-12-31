@@ -177,8 +177,9 @@ theorem kashiwaraF_quantumDividedPower_smul (n : ℕ) :
     map_smul]
   rcases le_or_gt (n : ℤ) (D.pairing lam (D.coroot i)) with hn | hn
   · rw [kashiwaraF, stringLift_quantumDividedPower_f_smul _ hM hgen hw hew hn,
-      LinearMap.smul_apply, Algebra.lsmul_coe, smul_smul, Nat.add_sub_cancel,
-      inv_pow_mul_zpow_pow_succ]
+      LinearMap.smul_apply, Algebra.lsmul_coe, smul_smul]
+    congr 1
+    rw [Nat.add_sub_cancel, inv_pow_mul_zpow_pow_succ]
   · have hF := hM.exists_pow_f_smul_eq_zero rfl w
     rw [quantumDividedPower_f_smul_eq_zero_of_e_smul_eq_zero i hgen hw hew hF hn, map_zero,
       quantumDividedPower_f_smul_eq_zero_of_e_smul_eq_zero i hgen hw hew hF (by omega),
@@ -233,8 +234,9 @@ theorem kashiwaraE_quantumDividedPower_succ_smul {n : ℕ}
     rw [kashiwaraE, stringLift_quantumDividedPower_f_smul _ hM hgen hu he (by exact_mod_cast hn),
       ite_eq_right n.succ_ne_zero, LinearMap.smul_apply, Algebra.lsmul_coe, Nat.add_sub_cancel]
   rw [quantumDividedPower_normalizedF_smul i hu, quantumDividedPower_normalizedF_smul i hu,
-    map_smul, h, smul_smul, Nat.add_sub_cancel, inv_pow_mul_zpow_pow_succ,
-    mul_assoc, hs, mul_one]
+    map_smul, h, smul_smul]
+  congr 1
+  rw [Nat.add_sub_cancel, inv_pow_mul_zpow_pow_succ, mul_assoc, hs, mul_one]
 
 /-- `kashiwaraF` kills a string from its lowest vector on: `kashiwaraF (fᵢ^(n) u) = 0` for
 `n ≥ ⟨λ, hᵢ⟩`. -/

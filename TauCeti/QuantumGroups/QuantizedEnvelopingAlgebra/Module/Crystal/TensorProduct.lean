@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Bialgebra.Module.TensorProduct.Bilinear
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Crystal.Basis
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.TensorProduct
 public import TauCeti.RepresentationTheory.Crystal.Basis.TensorProduct
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.String.TensorProduct
 import TauCeti.QuantumGroups.QuantumInteger.TensorString.LeadingTerm
 
 /-!
@@ -27,9 +28,10 @@ arbitrary. The action on `M ⊗ N` is the one by the coproduct with
 `fᵢ (x ⊗ y) = fᵢ x ⊗ y + Kᵢ x ⊗ fᵢ y` for Kashiwara's generator `fᵢ = Fᵢ Kᵢ`.
 
 On the products `fᵢ^(b) x ⊗ fᵢ^(a) y` of the members of two strings, `fᵢ` and `eᵢ` act by the
-formulas in `TauCeti.IsTensorStringF` and `TauCeti.IsTensorStringE` with the parameter `qᵢ⁻¹`. The
-rule follows from the leading terms of the strings in their span,
-`TauCeti.IsTensorStringF.lowering_apply_sub_ite_mem` and
+formulas in `TauCeti.IsTensorStringF` and `TauCeti.IsTensorStringE` with the parameter `qᵢ⁻¹`
+(`TauCeti.QuantizedEnvelopingAlgebra.isTensorStringF_normalizedF`,
+`TauCeti.QuantizedEnvelopingAlgebra.isTensorStringE_normalizedE`). The rule follows from the leading
+terms of the strings in their span, `TauCeti.IsTensorStringF.lowering_apply_sub_ite_mem` and
 `TauCeti.IsTensorStringF.raising_apply_sub_ite_mem`.
 
 ## Main definitions
@@ -39,6 +41,9 @@ rule follows from the leading terms of the strings in their span,
 
 ## Main results
 
+* `TauCeti.QuantizedEnvelopingAlgebra.satisfiesTensorRule_kashiwara`: Kashiwara's operators satisfy
+  the tensor product rule on the products of the members of two strings `fᵢ^(b) x` and `fᵢ^(a) y`
+  with `x ∈ L₁` and `y ∈ L₂`.
 * `TauCeti.IsCrystalBasis.tensor_kashiwara`: the crystal basis of `M ⊗ N`.
 
 ## References
@@ -74,56 +79,6 @@ variable {lam mu : X} {x : M} {y : N} {l m : ℕ}
 variable (hq : IsGenericQuantumParameter (q ^ D.symmetrizer i)) (hx : x ∈ weightSpace D q M lam)
   (hm : D.pairing lam (D.coroot i) = m) (hex : e D q i • x = 0) (hy : y ∈ weightSpace D q N mu)
   (hl : D.pairing mu (D.coroot i) = l) (hey : e D q i • y = 0)
-
-include hq hx hm in
-/-- `fᵢ` acts on the products `fᵢ^(b) x ⊗ fᵢ^(a) y` by the formula in `IsTensorStringF` with
-parameter `qᵢ⁻¹`, for `qᵢ` generic and `x` of a weight `λ` with `⟨λ, hᵢ⟩ = m`. -/
-private theorem isTensorStringF_normalizedF : IsTensorStringF qᵢ⁻¹ m
-    (fun a b => tmul K U (f^(b) • x) (f^(a) • y))
-    (Algebra.lsmul K K (Tensor K U M N) (normalizedF D q i)) := by
-  refine isTensorStringF_iff.2 fun a b => ?_
-  rw [Algebra.lsmul_coe]
-  dsimp only
-  have hf (n : ℕ) := mul_quantumDividedPower_self (normalizedF D q i)
-    (quantumFactorial_ne_zero hq (n + 1))
-  rw [normalizedF_smul_tmul, ← mul_smul (normalizedF D q i), ← mul_smul (normalizedF D q i), hf, hf,
-    smul_assoc, smul_assoc, simpleK_smul_quantumDividedPower_normalizedF_smul i hx, hm]
-  simp only [← smul_tmul', tmul_smul, smul_smul, inv_zpow', neg_neg, quantumInteger_inv]
-  rw [add_comm (_ • tmul K U _ _), mul_comm (quantumInteger _ _)]
-
-include hq hx hm hex hy hl hey in
-/-- `eᵢ` acts on the products `fᵢ^(b) x ⊗ fᵢ^(a) y` by the formula in `IsTensorStringE` with
-parameter `qᵢ⁻¹`, for `qᵢ` generic and weight vectors `x` and `y` killed by `Eᵢ` whose weights have
-the pairings `m` and `l` with `hᵢ`. -/
-private theorem isTensorStringE_normalizedE : IsTensorStringE qᵢ⁻¹ l m
-    (fun a b => tmul K U (f^(b) • x) (f^(a) • y))
-    (Algebra.lsmul K K (Tensor K U M N) (normalizedE D q i)) := by
-  refine isTensorStringE_iff.2 fun a b => ?_
-  rw [Algebra.lsmul_coe]
-  dsimp only
-  rw [normalizedE_smul_tmul, add_comm (tmul K U (normalizedE D q i • _) _),
-    simpleKInv_smul_quantumDividedPower_normalizedF_smul i hy, hl]
-  congr 1
-  · cases a with
-    | zero => simp [normalizedE_def, mul_smul, hey]
-    | succ a =>
-      rw [normalizedE_smul_quantumDividedPower_normalizedF_succ_smul i hy hey
-        (quantumFactorial_ne_zero hq _), hl]
-      simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, ite_false, Nat.add_sub_cancel,
-        tmul_smul, quantumInteger_inv]
-      congr 2
-      push_cast
-      ring
-  · cases b with
-    | zero => simp [normalizedE_def, mul_smul, hex]
-    | succ b =>
-      rw [normalizedE_smul_quantumDividedPower_normalizedF_succ_smul i hx hex
-        (quantumFactorial_ne_zero hq _), hm]
-      simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, ite_false, Nat.add_sub_cancel,
-        tmul_smul, ← smul_tmul', smul_smul, quantumInteger_inv, inv_zpow']
-      congr 3
-      push_cast
-      ring
 
 include hq hx hm hex hy hl hey in
 /-- Let `qᵢ` be generic, and let `x` and `y` be weight vectors killed by `Eᵢ` whose weights have the
@@ -179,7 +134,7 @@ private theorem IsKashiwaraString.isTensorStringF {v : ℕ → M} {u : ℕ → N
   obtain ⟨hx, -, hm⟩ := hv
   obtain ⟨-, -, -⟩ := hu
   rw [hs]
-  exact isTensorStringF_normalizedF (hq.pow (D.symmetrizer_pos i)) hx hm
+  exact isTensorStringF_normalizedF (hq.pow (D.symmetrizer_pos i)) hx hm _
 
 omit [Module O M] [IsScalarTower O K M] [Module O N] [IsScalarTower O K N] [IsLocalRing O] in
 private theorem IsKashiwaraString.isOperatorString_tensorHighestVector {v : ℕ → M} {u : ℕ → N}
@@ -196,11 +151,14 @@ private theorem IsKashiwaraString.isOperatorString_tensorHighestVector {v : ℕ 
   exact QuantizedEnvelopingAlgebra.isOperatorString_tensorHighestVector
     (hq.pow (D.symmetrizer_pos i)) hx hm hex hy hl hey _ hkl hkm
 
-/-- If `q` is generic and lies in the maximal ideal of `O`, then the products `v b ⊗ u a` of the
-members of two strings satisfy Kashiwara's rule. -/
-private theorem satisfiesTensorRule_kashiwara (htq : algebraMap O K t = q) (ht : t ∈ maximalIdeal O)
-    (h₁ : IsCrystalBasis 𝐟[hM] 𝐞[hM] (weightSpace D q M) L₁ B₁)
-    (h₂ : IsCrystalBasis 𝐟[hN] 𝐞[hN] (weightSpace D q N) L₂ B₂) :
+/-- **Kashiwara's rule for modules.** Let `q` be generic and in the maximal ideal of `O`, and let
+`L₁ ⊆ M` and `L₂ ⊆ N` be `O`-submodules of integrable modules that are stable under Kashiwara's
+lowering operators. Then Kashiwara's operators on `M`, `N` and `M ⊗ N` satisfy the tensor product
+rule, modulo `𝔪 (L₁ ⊗ L₂)`, on the products `v b ⊗ u a` of the members of two strings
+`v b = fᵢ^(b) x` and `u a = fᵢ^(a) y` as in `IsKashiwaraString`, of lengths `m` and `l`, for
+`x ∈ L₁`, `y ∈ L₂`, `b ≤ m` and `a ≤ l`. -/
+theorem satisfiesTensorRule_kashiwara (htq : algebraMap O K t = q) (ht : t ∈ maximalIdeal O)
+    (hL₁ : ∀ i, ∀ x ∈ L₁, 𝐟[hM] i x ∈ L₁) (hL₂ : ∀ i, ∀ x ∈ L₂, 𝐟[hN] i x ∈ L₂) :
     SatisfiesTensorRule (Tensor.mk K U M N) L₁ L₂ (IsKashiwaraString D q M)
       (IsKashiwaraString D q N) 𝐟[hM] 𝐞[hM] 𝐟[hN] 𝐞[hN] 𝐟[hM.tensor hN] 𝐞[hM.tensor hN] := by
   -- The parameter of the tensor ladder is the inverse of the image of `t ^ dᵢ ∈ 𝔪`.
@@ -219,7 +177,8 @@ private theorem satisfiesTensorRule_kashiwara (htq : algebraMap O K t = q) (ht :
         Submodule.map₂ (LinearMap.restrictScalars₁₂ O O (Tensor.mk K U M N)) L₁ L₂ := by
       refine Submodule.span_le.2 (Set.range_subset_iff.2 fun r => ?_)
       simpa using Submodule.apply_mem_map₂ (LinearMap.restrictScalars₁₂ O O (Tensor.mk K U M N))
-        (h₁.string_mem hv hv₀ r.2) (h₂.string_mem hu hu₀ r.1)
+        (hv.mem_of_mapsTo (S := (L₁ : Set M)) (hL₁ i) hv₀ r.2)
+        (hu.mem_of_mapsTo (S := (L₂ : Set N)) (hL₂ i) hu₀ r.1)
     have hp (a b : ℕ) (hab : l < a ∨ m < b) : tmul K U (v b) (u a) = 0 := by
       rcases hab with h | h
       · rw [hu.eq_zero a h, tmul_zero]
@@ -254,10 +213,13 @@ theorem _root_.TauCeti.IsCrystalBasis.tensor_kashiwara (htq : algebraMap O K t =
       (Submodule.map₂ ((Tensor.mk K U M N).restrictScalars₁₂ O O) L₁ L₂)
       (Set.image2 (tmul K U) B₁ B₂) := by
   have h := h₁.tensor (fun _ _ _ hv => (hv.isWeightString hM hq).isOperatorString)
-    (fun i _ _ hx => hM.isStringSum_isKashiwaraString hq i hx) h₂
+    (fun i _ _ _ hx => (hM.isIntegrableAlong {i}).isStringSum_isKashiwaraString rfl
+      (hq.pow (D.symmetrizer_pos i)) hx) h₂
     (fun _ _ _ hv => (hv.isWeightString hN hq).isOperatorString)
-    (fun i _ _ hx => hN.isStringSum_isKashiwaraString hq i hx)
-    (satisfiesTensorRule_kashiwara hM hN hq htq ht h₁ h₂) (Tensor.isTensorProduct_mk K U M N)
+    (fun i _ _ _ hx => (hN.isIntegrableAlong {i}).isStringSum_isKashiwaraString rfl
+      (hq.pow (D.symmetrizer_pos i)) hx)
+    (satisfiesTensorRule_kashiwara hM hN hq htq ht h₁.F_mem h₂.F_mem)
+    (Tensor.isTensorProduct_mk K U M N)
     (P := weightSpace D q (Tensor K U M N))
     (fun _ _ _ hx _ hy => by simpa using tmul_mem_weightSpace hx hy)
   simpa only [Tensor.mk_apply] using h
@@ -275,11 +237,14 @@ noncomputable def IsIntegrable.tensorKashiwaraCrystalIso (htq : algebraMap O K t
   (h₁.tensorStrictIso (D := D) (iSupIndep_weightSpace hq)
     (fun _ _ _ hx => kashiwaraE_mem_weightSpace _ _ hx)
     (fun _ _ _ hv => hv.isWeightString hM hq)
-    (fun i _ _ hx => hM.isStringSum_isKashiwaraString hq i hx) h₂ (iSupIndep_weightSpace hq)
+    (fun i _ _ _ hx => (hM.isIntegrableAlong {i}).isStringSum_isKashiwaraString rfl
+      (hq.pow (D.symmetrizer_pos i)) hx) h₂ (iSupIndep_weightSpace hq)
     (fun _ _ _ hx => kashiwaraE_mem_weightSpace _ _ hx)
     (fun _ _ _ hv => hv.isWeightString hN hq)
-    (fun i _ _ hx => hN.isStringSum_isKashiwaraString hq i hx)
-    (satisfiesTensorRule_kashiwara hM hN hq htq ht h₁ h₂) (Tensor.isTensorProduct_mk K U M N)
+    (fun i _ _ _ hx => (hN.isIntegrableAlong {i}).isStringSum_isKashiwaraString rfl
+      (hq.pow (D.symmetrizer_pos i)) hx)
+    (satisfiesTensorRule_kashiwara hM hN hq htq ht h₁.F_mem h₂.F_mem)
+    (Tensor.isTensorProduct_mk K U M N)
     (iSupIndep_weightSpace hq) (fun _ _ _ hx => kashiwaraE_mem_weightSpace _ _ hx)
     (fun _ _ _ hx _ hy => by simpa using tmul_mem_weightSpace hx hy)).trans <|
   -- The two descriptions of the set `B₁ ⊗ B₂`, by `Tensor.mk` and by `tmul`, are equal.

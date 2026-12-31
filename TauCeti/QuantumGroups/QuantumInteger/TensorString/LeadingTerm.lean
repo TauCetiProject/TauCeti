@@ -11,6 +11,7 @@ import Mathlib.RingTheory.Nakayama
 import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.QuantumGroups.QuantumInteger.LeadingTerm
 import TauCeti.RingTheory.Ideal.Operations.LinearMap
+import TauCeti.RingTheory.Localization.Submodule
 
 /-!
 # Tensor products of two strings modulo the maximal ideal of a local ring
@@ -159,8 +160,8 @@ private theorem hasLeadingZPow_of_eq_smul {F E : End K P} (h : IsTensorLadder Q 
       maximalIdeal O • Submodule.span O (Set.range fun r : ℕ × ℕ => p r.1 r.2)) :
       HasLeadingZPow t 0 (ψ y) := by
     have h1 := Submodule.map_mem_smul hψS hy
-    rw [map_sub, hψ ⟨(a, b), ha, hb⟩, ite_eq_left rfl, IsLocalization.coeSubmodule,
-      ← Submodule.map_smul'', smul_eq_mul, Ideal.mul_top] at h1
+    rw [map_sub, hψ ⟨(a, b), ha, hb⟩, ite_eq_left rfl, ← IsLocalization.coeSubmodule_mul_eq_smul,
+      IsLocalization.coeSubmodule_top, mul_one] at h1
     exact (hasLeadingZPow_zero_iff_sub_one_mem ht).2 h1
   have h2 := (hψm hx).div (hψm hx')
   rwa [hc, map_smul, smul_eq_mul, mul_div_cancel_right₀ _ (hψm hx').ne_zero, sub_zero] at h2

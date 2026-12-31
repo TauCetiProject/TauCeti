@@ -14,6 +14,7 @@ import Mathlib.RingTheory.Localization.Module
 import TauCeti.Algebra.Module.Submodule.RestrictScalars
 import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
 import TauCeti.LinearAlgebra.Basis.LeftInverse
+import TauCeti.LinearAlgebra.End.Congruence
 import TauCeti.LinearAlgebra.LinearIndependent.Quotient.SMul
 import TauCeti.LinearAlgebra.Submodule.Independent
 import TauCeti.RingTheory.Ideal.Operations.LinearMap

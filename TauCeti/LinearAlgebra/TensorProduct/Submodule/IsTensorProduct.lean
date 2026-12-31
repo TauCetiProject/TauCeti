@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Flat.Basic
-public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.Localization.Defs
 import TauCeti.LinearAlgebra.TensorProduct.Submodule.Flat
-import TauCeti.LinearAlgebra.TensorProduct.Submodule.Image
 
 /-!
 # Spans of products in a tensor product given by a bilinear map
@@ -25,8 +23,8 @@ for instance to a type synonym of `V ⊗[K] W` with its own module structure.
 * `IsTensorProduct.map_equiv_map₂_mk`: the isomorphism of `V ⊗[K] W` with `T` identifies the spans.
 * `IsTensorProduct.span_map₂_eq_top`: the span in `T` spans `T` over `K` if `L` and `M` span `V` and
   `W`.
-* `IsTensorProduct.free_map₂_of_isLocalization`: over a localization `K` of `R`, the span in `T` is
-  free if `L` and `M` are.
+* `IsTensorProduct.free_map₂_of_isLocalization`: over a localization `K` of `R`, if `W` is flat
+  over `K`, then the span in `T` is free if `L` and `M` are.
 -/
 
 public section
