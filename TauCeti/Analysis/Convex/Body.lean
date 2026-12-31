@@ -18,7 +18,6 @@ import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Topology.Algebra.Group.Pointwise
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Convex.Hull
-import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Topology.MetricSpace.HausdorffDistance
 import TauCeti.Topology.MetricSpace.HausdorffDistance.IsometricMul
 
@@ -41,13 +40,12 @@ origin in its interior; in a real normed space, its dilates by `t ≥ 0` are the
 radius `t`. These facts identify successive minima for the closed unit ball with lengths of lattice
 vectors.
 
-For the Hausdorff metric on convex bodies, the Minkowski sum with a fixed body is `1`-Lipschitz
-(`ConvexBody.lipschitzWith_add_right`, `ConvexBody.lipschitzWith_add_left`), and the image under
-a continuous linear map `f` is `‖f‖₊`-Lipschitz (`ConvexBody.lipschitzWith_map`). In a Hausdorff
-real seminormed space, a point outside a convex body `K` lies outside every body close to `K`
-(`ConvexBody.eventually_notMem_of_notMem`), and an interior point of `K` lies in every body close
-to `K` (`ConvexBody.eventually_mem_of_mem_interior`, by separating the point from a body that
-misses it).
+For the Hausdorff pseudometric on convex bodies, the Minkowski sum with a fixed body is
+`1`-Lipschitz (`ConvexBody.lipschitzWith_add_right`, `ConvexBody.lipschitzWith_add_left`), and the
+image under a continuous linear map `f` is `‖f‖₊`-Lipschitz (`ConvexBody.lipschitzWith_map`). In a
+Hausdorff real seminormed space, a point outside a convex body `K` lies outside every body close to
+`K` (`ConvexBody.eventually_notMem_of_notMem`), and an interior point of `K` lies in every body
+close to `K` (`ConvexBody.eventually_mem_of_mem_interior`).
 
 ## Main definitions
 
@@ -101,7 +99,8 @@ theorem map_comp (g : W →L[ℝ] X) (f : V →L[ℝ] W) (K : ConvexBody V) :
 end Map
 
 /-- A convex body with an interior point lives in a finite-dimensional space: it contains a
-compact neighbourhood of that point, so `E` is locally compact (Riesz's theorem). -/
+compact neighbourhood of that point, so `E` is locally compact and Riesz's theorem applies. Here `E`
+is any Hausdorff real topological vector space. -/
 theorem finiteDimensional_of_mem_interior {E : Type*} [TopologicalSpace E] [AddCommGroup E]
     [Module ℝ E] [T2Space E] [IsTopologicalAddGroup E] [ContinuousSMul ℝ E]
     {K : ConvexBody E} {x : E} (hK : x ∈ interior (K : Set E)) : FiniteDimensional ℝ E :=
@@ -189,7 +188,7 @@ theorem mem_smul_iff_norm_le_of_coe_eq_closedBall {E : Type*} [NormedAddCommGrou
 
 end ClosedUnitBall
 
-/-! ### The Hausdorff metric -/
+/-! ### The Hausdorff pseudometric -/
 
 section Hausdorff
 
@@ -199,7 +198,7 @@ open scoped Topology
 variable {V : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-- Taking the Minkowski sum with a fixed convex body `B` is `1`-Lipschitz for the Hausdorff
-metric: `edist (K + B) (L + B) ≤ edist K L`. -/
+pseudometric: `edist (K + B) (L + B) ≤ edist K L`. -/
 theorem lipschitzWith_add_right (B : ConvexBody V) :
     LipschitzWith 1 fun K : ConvexBody V ↦ K + B := fun K L ↦ by
   simpa only [ENNReal.coe_one, one_mul, ← hausdorffEDist_coe, coe_add,
@@ -207,13 +206,13 @@ theorem lipschitzWith_add_right (B : ConvexBody V) :
     hausdorffEDist_add_add_le (K : Set V) B L B
 
 /-- Taking the Minkowski sum with a fixed convex body `B` on the left is `1`-Lipschitz for the
-Hausdorff metric. -/
+Hausdorff pseudometric. -/
 theorem lipschitzWith_add_left (B : ConvexBody V) :
     LipschitzWith 1 fun K : ConvexBody V ↦ B + K := by
   simpa only [add_comm B] using lipschitzWith_add_right B
 
-/-- The image under a continuous linear map `f` is `‖f‖₊`-Lipschitz for the Hausdorff metric:
-`edist (K.map f) (L.map f) ≤ ‖f‖₊ * edist K L`. -/
+/-- The image under a continuous linear map `f` is `‖f‖₊`-Lipschitz for the Hausdorff
+pseudometric: `edist (K.map f) (L.map f) ≤ ‖f‖₊ * edist K L`. -/
 theorem lipschitzWith_map {W : Type*} [SeminormedAddCommGroup W] [NormedSpace ℝ W]
     (f : V →L[ℝ] W) : LipschitzWith ‖f‖₊ (map f) := fun K L ↦ by
   rw [← hausdorffEDist_coe, ← hausdorffEDist_coe, coe_map, coe_map]
@@ -236,7 +235,9 @@ theorem eventually_mem_of_mem_interior {K : ConvexBody V} {x : V}
     (hx : x ∈ interior (K : Set V)) : ∀ᶠ L in 𝓝 K, x ∈ L := by
   obtain ⟨ε, hε, hball⟩ := nhds_basis_closedBall.mem_iff.1 (mem_interior_iff_mem_nhds.1 hx)
   filter_upwards [ball_mem_nhds K (half_pos hε)] with L hL
-  have hKL : hausdorffDist (K : Set V) L < ε / 2 := by rw [hausdorffDist_coe, dist_comm]; exact hL
+  have hKL : hausdorffDist (K : Set V) L < ε / 2 := by
+    rw [hausdorffDist_coe]
+    exact Metric.mem_ball'.mp hL
   have h : Metric.closedBall x (ε / 2) ⊆ closure (convexHull ℝ (L : Set V)) :=
     TauCeti.closedBall_subset_closure_convexHull_of_forall_exists_dist_le (half_pos hε).le
       (by rwa [add_halves, K.convex.convexHull_eq]) fun a ha ↦ by

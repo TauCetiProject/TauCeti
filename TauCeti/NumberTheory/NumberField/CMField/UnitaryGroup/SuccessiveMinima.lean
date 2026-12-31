@@ -62,16 +62,27 @@ theorem successiveMin_traceCoords_sq_le_discr_relIndex
   let q : ℝ := (discr E).natAbs ^ 2 * L.toAddSubgroup.relIndex (V.gramDual L).toAddSubgroup
   have hd : 0 < d := Nat.cast_pos.mpr (finrank_pos (R := ℚ) (M := E))
   have hq₀ : 0 < q := V.discr_sq_mul_relIndex_gramDual_pos L
+  let n := finrank ℝ (EuclideanSpace ℂ (ι × InfinitePlace E))
+  have hn : 2 ≤ n := V.two_le_finrank_euclideanSpace i.pos
   let K := ConvexBody.closedUnitBall (EuclideanSpace ℂ (ι × InfinitePlace E))
-  have hρ : 0 < √(d * q ^ (-d⁻¹)) := Real.sqrt_pos.mpr (mul_pos hd (Real.rpow_pos_of_pos hq₀ _))
-  -- Apply transference to the dual's squared length bound.
-  have hm : ZLattice.successiveMin A K i ≤ _ / √(d * q ^ (-d⁻¹)) :=
-    ZLattice.successiveMin_le_finrank_div_of_le_norm_dual A hρ (fun x hx hx₀ ↦
+  have : Nontrivial (EuclideanSpace ℂ (ι × InfinitePlace E)) :=
+    Module.nontrivial_of_finrank_pos (R := ℝ) i.pos
+  -- Apply transference after converting the dual's squared length bound to a minimum.
+  have hlower : √(d * q ^ (-d⁻¹)) ≤ ZLattice.successiveMin (ZLattice.dual A) K ⟨0, by omega⟩ :=
+    ZLattice.le_firstMinimum_of_forall_le_norm _ (IsZLattice.ne_bot ℝ _) (by omega) fun x hx hx₀ ↦
       (Real.sqrt_le_left (norm_nonneg x)).mpr <|
         V.finrank_mul_discr_sq_mul_relIndex_rpow_neg_inv_le_norm_sq_of_mem_dual L
-          (Submodule.IsFullLattice.span_eq_top (M := B)) hx₀ hx) i
-  have hs := pow_le_pow_left₀ (mul_nonneg (ZLattice.successiveMin_nonneg A K i) hρ.le)
-    ((le_div_iff₀ hρ).mp hm) 2
+          (Submodule.IsFullLattice.span_eq_top (M := B)) hx₀ hx
+  have hi : i ≤ (⟨n - 1, by omega⟩ : Fin n) := Fin.le_def.mpr (by
+    simpa only [Fin.val_mk, n, Nat.pred_eq_sub_one] using Nat.le_pred_of_lt i.isLt)
+  have hm := ZLattice.monotone_successiveMin A
+    (ConvexBody.zero_mem_interior_of_coe_eq_closedBall ConvexBody.coe_closedUnitBall) hi
+  have htrans := ZLattice.successiveMin_last_mul_successiveMin_dual_zero_le_finrank A hn
+  have hp := mul_le_mul hm hlower (Real.sqrt_nonneg _) (ZLattice.successiveMin_nonneg A K _)
+  have hs : (ZLattice.successiveMin A K i * √(d * q ^ (-d⁻¹))) ^ 2 ≤
+      (finrank ℝ (EuclideanSpace ℂ (ι × InfinitePlace E)) : ℝ) ^ 2 :=
+    pow_le_pow_left₀ (mul_nonneg (ZLattice.successiveMin_nonneg A K i) (Real.sqrt_nonneg _))
+      (hp.trans htrans) 2
   rw [mul_pow, Real.sq_sqrt (mul_nonneg hd.le (Real.rpow_nonneg hq₀.le _)),
     hdimEq, Nat.cast_mul, Real.rpow_neg hq₀.le] at hs
   have hb : 0 < q ^ d⁻¹ := Real.rpow_pos_of_pos hq₀ _
@@ -107,7 +118,8 @@ theorem successiveMin_map_traceCoords_lattice_le {s : ι → ℤˣ}
       finrank ℚ E * Fintype.card ι * N / (√2 * V.firstMinimum) := by
   have := V.firstMinimum_pos
   have : (0 : ℝ) < N := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hN)
-  refine (ZLattice.successiveMin_le_finrank_div_of_le_norm_dual _ (by positivity)
+  refine (ZLattice.successiveMin_le_finrank_div_of_le_norm_dual _
+    (V.two_le_finrank_euclideanSpace i.pos) (by positivity)
     (fun u hu hu₀ ↦ V.le_norm_of_mem_dual_map_traceCoords_lattice hNd hu hu₀) i).trans_eq ?_
   rw [V.finrank_euclideanSpace_eq_finrank_mul_card, Nat.cast_mul]
   field_simp

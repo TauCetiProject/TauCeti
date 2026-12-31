@@ -29,7 +29,14 @@ import, because they need the theory of isometric actions and of pointwise opera
 * `Metric.hausdorffEDist_mul_mul_le`, `Metric.hausdorffEDist_add_add_le`: the Hausdorff extended
   distance between products or sums of sets.
 * `MulMemClass.infDist_mul_le`, `AddMemClass.infDist_add_le`: the distance to a set closed under
-  multiplication satisfies `dist(x * y, C) ≤ dist(x, C) + dist(y, C)`, and likewise for addition.
+  multiplication satisfies `infDist (x * y) C ≤ infDist x C + infDist y C`, and likewise for
+  addition. This includes the empty set, since `infDist x ∅ = 0`.
+
+## References
+
+The additive Hausdorff bound with one summand fixed is `lipschitzWith_add_right_convexBody`, for
+convex bodies, in the lean-MSSS project (`https://github.com/bjbraams/lean-MSSS`, file
+`MSSS/StochasticGeometry/IntegralGeometry.lean`).
 -/
 
 public section
@@ -51,7 +58,7 @@ to `t`. -/]
 theorem infEDist_mul_mul_le (x y : E) (s t : Set E) :
     infEDist (x * y) (s * t) ≤ infEDist x s + infEDist y t := by
   simp only [infEDist]
-  refine ENNReal.le_iInf_add_iInf fun a b ↦ ENNReal.le_iInf_add_iInf fun ha hb ↦ ?_
+  refine ENNReal.le_iInf₂_add_iInf₂ fun a ha b hb ↦ ?_
   refine (iInf₂_le (a * b) (mul_mem_mul ha hb)).trans ((edist_triangle _ (a * y) _).trans_eq ?_)
   rw [edist_mul_right, edist_mul_left]
 
@@ -63,10 +70,12 @@ Minkowski sums is at most the sum of the Hausdorff extended distances of the sum
 theorem hausdorffEDist_mul_mul_le (s₁ s₂ t₁ t₂ : Set E) :
     hausdorffEDist (s₁ * s₂) (t₁ * t₂) ≤ hausdorffEDist s₁ t₁ + hausdorffEDist s₂ t₂ := by
   refine hausdorffEDist_le_of_infEDist ?_ ?_
-  · rintro _ ⟨x₁, hx₁, x₂, hx₂, rfl⟩
+  · intro _ hx
+    obtain ⟨x₁, hx₁, x₂, hx₂, rfl⟩ := Set.mem_mul.mp hx
     exact (infEDist_mul_mul_le x₁ x₂ t₁ t₂).trans
       (add_le_add (infEDist_le_hausdorffEDist_of_mem hx₁) (infEDist_le_hausdorffEDist_of_mem hx₂))
-  · rintro _ ⟨y₁, hy₁, y₂, hy₂, rfl⟩
+  · intro _ hy
+    obtain ⟨y₁, hy₁, y₂, hy₂, rfl⟩ := Set.mem_mul.mp hy
     rw [hausdorffEDist_comm (s := s₁), hausdorffEDist_comm (s := s₂)]
     exact (infEDist_mul_mul_le y₁ y₂ s₁ s₂).trans
       (add_le_add (infEDist_le_hausdorffEDist_of_mem hy₁) (infEDist_le_hausdorffEDist_of_mem hy₂))
@@ -74,11 +83,11 @@ theorem hausdorffEDist_mul_mul_le (s₁ s₂ t₁ t₂ : Set E) :
 end Metric
 
 /-- **The distance to a set closed under multiplication is subadditive on products**, when left and
-right multiplications are isometries: `dist(x * y, C) ≤ dist(x, C) + dist(y, C)`. -/
+right multiplications are isometries: `infDist (x * y) C ≤ infDist x C + infDist y C`. -/
 @[to_additive
 /-- **The distance to a set closed under addition is subadditive**, when left and right
-translations are isometries: `dist(x + y, C) ≤ dist(x, C) + dist(y, C)`. This applies to additive
-submonoids of a seminormed commutative group, and so to pointed cones. -/]
+translations are isometries: `infDist (x + y) C ≤ infDist x C + infDist y C`. This applies to
+additive submonoids of a seminormed commutative group, and so to pointed cones. -/]
 theorem MulMemClass.infDist_mul_le {E T : Type*} [Mul E] [PseudoMetricSpace E]
     [IsIsometricSMul E E] [IsIsometricSMul Eᵐᵒᵖ E] [SetLike T E] [MulMemClass T E]
     (C : T) (x y : E) :
