@@ -80,7 +80,7 @@ theorem reflectList [DecidableEq V] (h : G.IsOrientation C) (l : List V) :
   | nil => exact h
   | cons i _ ih => exact ih (h.reflectAt i)
 
-/-- Source reflection preserves the orientation by conjugating reflection by reversal. -/
+/-- Source reflection preserves the underlying Coxeter diagram. -/
 theorem unreflectAt [DecidableEq V] (h : G.IsOrientation C) (i : V) :
     (G.unreflectAt i).IsOrientation C := by
   rw [unreflectAt_def]
