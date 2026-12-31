@@ -55,10 +55,10 @@ directly in terms of the real embeddings.
 * `GlobalNumberFields.weakApproximation_denseRange`: the diagonal image of the fraction field of
   a Dedekind domain, such as a number field, is dense in every finite product of finite and infinite
   completions.
-* `GlobalNumberFields.exists_galois_padic_approximation`: simultaneous approximation in a Galois
-  number field at embeddings into `p`-adic algebraic closures and at infinite places.
 * `GlobalNumberFields.denseRange_algebraMap_embedding_of_isReal`: the same with each real
   completion read as `ℝ` through the embedding of its real place.
+* `GlobalNumberFields.exists_galois_padic_approximation`: simultaneous approximation in a Galois
+  number field at embeddings into `p`-adic algebraic closures and at infinite places.
 * `GlobalNumberFields.exists_fieldUnit_valuation_sub_lt_and_signHom_eq`: one field unit of `K`
   approximates
   independently prescribed targets at finitely many finite places while realizing a prescribed
@@ -252,6 +252,44 @@ theorem weakApproximation_denseRange
       AbsoluteValue.Completion.norm_coe]
     exact hxinf w
 
+/-- **Weak approximation at finite and real places.** Let `K` be the fraction field of a
+Dedekind domain `R`, for instance a number field with its ring of integers. The diagonal image of `K`
+is dense in the product of its completions at finitely many height one primes of `R` and of `ℝ` at
+finitely many real places, embedded through the real embeddings of those places. -/
+theorem denseRange_algebraMap_embedding_of_isReal
+    (S : Finset (HeightOneSpectrum R)) (T : Finset {w : InfinitePlace K // w.IsReal}) :
+    DenseRange fun x : K =>
+      ((fun v : S => algebraMap K (v.val.adicCompletion K) x),
+        fun w : T => embedding_of_isReal w.val.property x) := by
+  classical
+  let Sinf : Finset (InfinitePlace K) := T.map (Function.Embedding.subtype _)
+  have hmem (w : T) : w.val.val ∈ Sinf := Finset.mem_map_of_mem _ w.property
+  have hreal (u : {u // u ∈ Sinf}) : ∃ h : u.val.IsReal, ⟨u.val, h⟩ ∈ T := by
+    obtain ⟨u, hu⟩ := u
+    obtain ⟨w, hw, rfl⟩ := Finset.mem_map.mp hu
+    exact ⟨w.property, hw⟩
+  choose hr hrT using hreal
+  -- Read each archimedean completion as `ℝ` through its real embedding.
+  let r : (∀ u : {u // u ∈ Sinf}, u.val.Completion) → ∀ _ : T, ℝ :=
+    fun y w => Completion.extensionEmbeddingOfIsReal w.val.property (y ⟨w.val.val, hmem w⟩)
+  have hrc : Continuous r := continuous_pi fun w =>
+    (Completion.isometry_extensionEmbeddingOfIsReal w.val.property).continuous.comp
+        (continuous_apply _)
+  have hrs : Function.Surjective r := fun t => by
+    choose y hy using fun u : {u // u ∈ Sinf} =>
+      Completion.surjective_extensionEmbeddingOfIsReal (hr u) (t ⟨_, hrT u⟩)
+    exact ⟨y, funext fun w => hy ⟨w.val.val, hmem w⟩⟩
+  have hdense := (Prod.map_surjective.mpr ⟨Function.surjective_id, hrs⟩).denseRange.comp
+    (weakApproximation_denseRange S Sinf) (continuous_id.prodMap hrc)
+  convert hdense using 1
+  funext x
+  ext w
+  · rw [Function.comp_apply, Prod.map_fst, id]
+  · rw [Function.comp_apply, Prod.map_snd]
+    simp only [r, NumberField.InfinitePlace.Completion.algebraMap_apply_eq_coe]
+    exact ((Completion.extensionEmbeddingOfIsReal_coe w.val.property (WithAbs.toAbs _ x)).trans
+      (by simp)).symm
+
 end Mixed
 
 variable {K : Type*} [Field K] [NumberField K]
@@ -410,43 +448,6 @@ theorem exists_approx_of_le_adjoin (p : ℕ) [Fact p.Prime]
   rintro rfl
   have : ‖(y : AlgebraicClosure ℚ_[p])‖ < ρ' * ‖(y : AlgebraicClosure ℚ_[p])‖ := by simpa using hYy
   nlinarith [mul_le_of_le_one_left hynorm.le hρ'1]
-
-/-- **Weak approximation at finite and real places.** The diagonal image of a number field is
-dense in the product of its completions at finitely many finite places and of `ℝ` at finitely
-many real places, embedded through the real embeddings of those places. -/
-theorem denseRange_algebraMap_embedding_of_isReal
-    (S : Finset (HeightOneSpectrum (𝓞 K))) (T : Finset {w : InfinitePlace K // w.IsReal}) :
-    DenseRange fun x : K =>
-      ((fun v : S => algebraMap K (v.val.adicCompletion K) x),
-        fun w : T => embedding_of_isReal w.val.property x) := by
-  classical
-  let Sinf : Finset (InfinitePlace K) := T.map (Function.Embedding.subtype _)
-  have hmem (w : T) : w.val.val ∈ Sinf := Finset.mem_map_of_mem _ w.property
-  have hreal (u : {u // u ∈ Sinf}) : ∃ h : u.val.IsReal, ⟨u.val, h⟩ ∈ T := by
-    obtain ⟨u, hu⟩ := u
-    obtain ⟨w, hw, rfl⟩ := Finset.mem_map.mp hu
-    exact ⟨w.property, hw⟩
-  choose hr hrT using hreal
-  -- Read each archimedean completion as `ℝ` through its real embedding.
-  let r : (∀ u : {u // u ∈ Sinf}, u.val.Completion) → ∀ _ : T, ℝ :=
-    fun y w => Completion.extensionEmbeddingOfIsReal w.val.property (y ⟨w.val.val, hmem w⟩)
-  have hrc : Continuous r := continuous_pi fun w =>
-    (Completion.isometry_extensionEmbeddingOfIsReal w.val.property).continuous.comp
-        (continuous_apply _)
-  have hrs : Function.Surjective r := fun t => by
-    choose y hy using fun u : {u // u ∈ Sinf} =>
-      Completion.surjective_extensionEmbeddingOfIsReal (hr u) (t ⟨_, hrT u⟩)
-    exact ⟨y, funext fun w => hy ⟨w.val.val, hmem w⟩⟩
-  have hdense := (Prod.map_surjective.mpr ⟨Function.surjective_id, hrs⟩).denseRange.comp
-    (weakApproximation_denseRange S Sinf) (continuous_id.prodMap hrc)
-  convert hdense using 1
-  funext x
-  ext w
-  · rw [Function.comp_apply, Prod.map_fst, id]
-  · rw [Function.comp_apply, Prod.map_snd]
-    simp only [r, NumberField.InfinitePlace.Completion.algebraMap_apply_eq_coe]
-    exact ((Completion.extensionEmbeddingOfIsReal_coe w.val.property (WithAbs.toAbs _ x)).trans
-      (by simp)).symm
 
 /-! ### Simultaneous approximation in `Kˣ`
 

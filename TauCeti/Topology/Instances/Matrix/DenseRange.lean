@@ -56,11 +56,10 @@ variable {n S : Type*} [Fintype n] [DecidableEq n] [CommRing S] [TopologicalSpac
 units. Then `GL n R` has dense image in `GL n S`. -/
 theorem DenseRange.generalLinearGroup_map {R : Type*} [CommRing R] {f : R →+* S} [IsLocalHom f]
     (hf : DenseRange f) : DenseRange (GeneralLinearGroup.map (n := n) f) := by
-  -- `GL n S` is open in the matrices, so the images of matrices over `R` that lie in it are dense.
-  refine (hf.matrix_map.preimage IsOpenUnits.isOpenEmbedding_unitsVal.isOpenMap).mono ?_
-  rintro g ⟨M, hM⟩
-  have hu : IsUnit M := (isUnit_map_iff f M).1 ⟨g, hM.symm⟩
-  exact ⟨hu.unit, Units.ext hM⟩
+  have : IsLocalHom (f.mapMatrix (m := n) : Matrix n n R →* Matrix n n S) :=
+    ⟨fun M hM ↦ (isUnit_map_iff f M).1 hM⟩
+  exact DenseRange.units_map_of_isLocalHom
+    (f := (f.mapMatrix (m := n) : Matrix n n R →* Matrix n n S)) hf.matrix_map
 
 /-- Let `f : k →+* S` be a homomorphism with dense range from a field into a topological ring with
 open units. Then `GL n k` has dense image in `GL n S`. -/
