@@ -233,11 +233,14 @@ theorem dom_eval_normCode_iff {O : ℕ →. ℕ} {c : Code} {x : ℕ} :
   simp only [Part.dom_iff_mem, mem_eval_normCode_iff]
   exact ⟨fun ⟨_, h, _⟩ => h, fun h => let ⟨v, hv⟩ := h x le_rfl; ⟨v, h, hv⟩⟩
 
-/-- When `c` converges on all `y ≤ x`, `normCode c` agrees with `c` at `x`. -/
+/-- When `c` converges on all `y < x`, `normCode c` agrees with `c` at `x`. -/
 theorem eval_normCode_eq_of_forall_dom {O : ℕ →. ℕ} {c : Code} {x : ℕ}
-    (h : ∀ y ≤ x, (eval O c y).Dom) :
+    (h : ∀ y < x, (eval O c y).Dom) :
     eval O (normCode c) x = eval O c x :=
-  Part.ext fun _ => by rw [mem_eval_normCode_iff]; exact ⟨And.right, fun hv => ⟨h, hv⟩⟩
+  Part.ext fun v => by
+    rw [mem_eval_normCode_iff]
+    exact ⟨And.right, fun hv =>
+      ⟨fun y hy => hy.lt_or_eq.elim (h y) fun hyx => hyx ▸ Part.dom_iff_mem.2 ⟨v, hv⟩, hv⟩⟩
 
 /-- When `c` is total relative to `O`, `normCode c` computes the exact same function as `c`. -/
 theorem eval_normCode_eq_of_total {O : ℕ →. ℕ} {c : Code} (h : ∀ y, (eval O c y).Dom) :

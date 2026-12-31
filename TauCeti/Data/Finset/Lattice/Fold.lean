@@ -19,7 +19,9 @@ maximum over a finite type, for instance as a maximum of the coordinates of a ve
 by `↥s`.
 
 For a list `l : List α` and a function `f : α → β`, folding `⊔` from the right over `l.map f`
-with base `⊥` equals `l.toFinset.sup f` (`List.foldr_sup_map_eq_sup_toFinset`).
+with base `⊥` equals `l.toFinset.sup f` (`List.foldr_sup_map_eq_sup_toFinset`), and dually folding
+`⊓` from the right over `l.map f` with base `⊤` equals `l.toFinset.inf f`
+(`List.foldr_inf_map_eq_inf_toFinset`).
 -/
 
 public section
@@ -44,6 +46,7 @@ end Finset
 namespace List
 
 /-- Folding `⊔` from the right over `l.map f` with base `⊥` equals `l.toFinset.sup f`. -/
+@[to_dual /-- Folding `⊓` from the right over `l.map f` with base `⊤` equals `l.toFinset.inf f`. -/]
 theorem foldr_sup_map_eq_sup_toFinset {α β : Type*} [DecidableEq α] [SemilatticeSup β]
     [OrderBot β] (l : List α) (f : α → β) :
     (l.map f).foldr (· ⊔ ·) ⊥ = l.toFinset.sup f := by

@@ -285,6 +285,36 @@ theorem evaln_comp_oracle (t : Code) : evaln σ k (comp oracle t) n =
       rw [evaln, ht]
       simp [hn]
 
+/-- On any input below the fuel, `pair left right` returns its input without queries. -/
+theorem evaln_pair_left_right (hn : n < k) :
+    evaln σ k (pair left right) n = some ⟨n, 0⟩ := by
+  cases k with
+  | zero => omega
+  | succ k =>
+    have hnk : n ≤ k := Nat.lt_succ_iff.1 hn
+    exact evaln_succ_pair_eq_some.2 ⟨hnk, _, _, evaln_succ_left_eq_some.2 ⟨hnk, rfl⟩,
+      evaln_succ_right_eq_some.2 ⟨hnk, rfl⟩, by simp [Nat.pair_unpair]⟩
+
+/-- On a paired input `Nat.pair a 0` below the fuel, `prec zero cg` returns `0` without queries. -/
+theorem evaln_prec_zero_at_zero {cg : Code} {a : ℕ} (ha : Nat.pair a 0 < k) :
+    evaln σ k (prec zero cg) (Nat.pair a 0) = some ⟨0, 0⟩ := by
+  cases k with
+  | zero => omega
+  | succ k =>
+    have hak : Nat.pair a 0 ≤ k := Nat.lt_succ_iff.1 ha
+    exact evaln_succ_prec_zero_eq_some.2 ⟨hak,
+      evaln_succ_zero_eq_some.2 ⟨(Nat.left_le_pair a 0).trans hak, rfl⟩⟩
+
+/-- On any input below the fuel, `comp succ zero` returns `1` without queries. -/
+theorem evaln_comp_succ_zero (hn : n < k) :
+    evaln σ k (comp succ zero) n = some ⟨1, 0⟩ := by
+  cases k with
+  | zero => omega
+  | succ k =>
+    have hnk : n ≤ k := Nat.lt_succ_iff.1 hn
+    exact evaln_succ_comp_eq_some.2 ⟨hnk, _, _, evaln_succ_zero_eq_some.2 ⟨hnk, rfl⟩,
+      evaln_succ_succ_eq_some.2 ⟨Nat.zero_le k, rfl⟩, rfl⟩
+
 /-- Every input is a pairing `Nat.pair a m`, the form in which the clauses for `prec` and
 `rfind'` are stated. -/
 private theorem exists_eq_pair (n : ℕ) : ∃ a m, n = Nat.pair a m :=
