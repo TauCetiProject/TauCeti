@@ -20,9 +20,9 @@ whenever one of these differentials is again defined over `R`.
 
 ## Main results
 
-* `Derivation.cotangentDualBaseChangeEquiv_one_tmul_apply_cotangentMap_smul`: a tangent vector
+* `AlgEquiv.cotangentDualBaseChangeEquiv_one_tmul_apply_cotangentMap_smul`: a tangent vector
   defined over `R`, as a functional, commutes with the scalar automorphisms.
-* `Derivation.dualCotangentMap_scalarConj_eq_of_eq`: if a homomorphism sends a tangent vector
+* `AlgEquiv.dualCotangentMap_scalarConj_eq_of_eq`: if a homomorphism sends a tangent vector
   defined over `R` to one defined over `R`, then so do its scalar conjugates, with the same value.
 
 ## References
@@ -43,19 +43,16 @@ variable {R S H H' : Type*} [CommRing R] [CommRing S] [Algebra R S] [CommRing H]
 
 /-- A tangent vector `1 ⊗ x` defined over `R`, as a functional on the cotangent space of
 `S ⊗[R] H`, commutes with the automorphisms of `S` over `R`. -/
-theorem cotangentDualBaseChangeEquiv_one_tmul_apply_cotangentMap_smul (σ : S ≃ₐ[R] S)
-    (x : Module.Dual R (Bialgebra.CotangentSpace R H)) (z : S ⊗[R] H) :
+theorem _root_.AlgEquiv.cotangentDualBaseChangeEquiv_one_tmul_apply_cotangentMap_smul
+    (σ : S ≃ₐ[R] S) (x : Module.Dual R (Bialgebra.CotangentSpace R H)) (z : S ⊗[R] H) :
     cotangentDualBaseChangeEquiv R S H (1 ⊗ₜ x) (Bialgebra.cotangentMap S (S ⊗[R] H) (σ • z)) =
       σ (cotangentDualBaseChangeEquiv R S H (1 ⊗ₜ x)
         (Bialgebra.cotangentMap S (S ⊗[R] H) z)) := by
-  have h (c : S) (a : H) : (c ⊗ₜ[R] a : S ⊗[R] H) = c • (1 ⊗ₜ a) := by
-    rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
-  induction z using TensorProduct.inductionOn with
-  | add y z hy hz => simp only [ScalarAut.smul_add_tensor, map_add, hy, hz]
-  | tmul c a =>
-    rw [ScalarAut.smul_tmul, h, h c, LinearMap.map_smul, LinearMap.map_smul, LinearMap.map_smul,
-      LinearMap.map_smul, cotangentDualBaseChangeEquiv_tmul_apply_cotangentMap, smul_eq_mul,
-      smul_eq_mul, map_mul, one_mul, AlgEquiv.commutes]
+  refine ScalarAut.map_smul_eq_of_forall_one_tmul σ
+    ((cotangentDualBaseChangeEquiv R S H (1 ⊗ₜ x)).comp (Bialgebra.cotangentMap S (S ⊗[R] H)))
+    σ.toRingHom.toSemilinearMap (fun a ↦ ?_) z
+  rw [LinearMap.comp_apply, cotangentDualBaseChangeEquiv_tmul_apply_cotangentMap, one_mul]
+  exact σ.commutes _
 
 variable [Module.Finite R (Bialgebra.CotangentSpace R H')]
   [Module.Projective R (Bialgebra.CotangentSpace R H')]
@@ -63,8 +60,8 @@ variable [Module.Finite R (Bialgebra.CotangentSpace R H')]
 /-- If the differential of a homomorphism over `S` sends a tangent vector `x` defined over `R` to a
 tangent vector `y` defined over `R`, then so does the differential of its conjugate by each
 automorphism `σ` of `S` over `R`. -/
-theorem dualCotangentMap_scalarConj_eq_of_eq (σ : S ≃ₐ[R] S) {f : S ⊗[R] H' →ₐc[S] S ⊗[R] H}
-    {x : Module.Dual R (Bialgebra.CotangentSpace R H)}
+theorem _root_.AlgEquiv.dualCotangentMap_scalarConj_eq_of_eq (σ : S ≃ₐ[R] S)
+    {f : S ⊗[R] H' →ₐc[S] S ⊗[R] H} {x : Module.Dual R (Bialgebra.CotangentSpace R H)}
     {y : Module.Dual R (Bialgebra.CotangentSpace R H')}
     (h : dualCotangentMap f (cotangentDualBaseChangeEquiv R S H (1 ⊗ₜ x)) =
       cotangentDualBaseChangeEquiv R S H' (1 ⊗ₜ y)) :
@@ -72,8 +69,9 @@ theorem dualCotangentMap_scalarConj_eq_of_eq (σ : S ≃ₐ[R] S) {f : S ⊗[R] 
       cotangentDualBaseChangeEquiv R S H' (1 ⊗ₜ y) := by
   refine Bialgebra.dual_ext_cotangentMap_one_tmul fun a ↦ ?_
   rw [dualCotangentMap_apply_cotangentMap, BialgHom.scalarConj_one_tmul,
-    cotangentDualBaseChangeEquiv_one_tmul_apply_cotangentMap_smul,
+    AlgEquiv.cotangentDualBaseChangeEquiv_one_tmul_apply_cotangentMap_smul,
     ← dualCotangentMap_apply_cotangentMap, h,
-    ← cotangentDualBaseChangeEquiv_one_tmul_apply_cotangentMap_smul, ScalarAut.smul_tmul, map_one]
+    ← AlgEquiv.cotangentDualBaseChangeEquiv_one_tmul_apply_cotangentMap_smul, ScalarAut.smul_tmul,
+    map_one]
 
 end Derivation

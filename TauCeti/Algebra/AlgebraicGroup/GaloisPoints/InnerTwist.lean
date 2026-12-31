@@ -41,9 +41,10 @@ map `e`, from the coordinate algebra of `G'_L` to that of `G_L`.
 * `TauCeti.GaloisPoints.isInnerTwist_baseChangeFunctor_mapIso`: isomorphisms over `k` are inner
   twists.
 * `TauCeti.GaloisPoints.isInnerTwist_iff_formCocycle_mem`: an isomorphism is an inner twist exactly
-  when its cocycle takes values in the inner automorphisms.
-* `TauCeti.GaloisPoints.isInnerTwist_trans_symm_iff`: two forms are inner twists of each other
-  exactly when their cocycles agree modulo inner automorphisms.
+  when its cocycle takes values in the group of the automorphisms `Ad(g)` with `g ∈ G(L)`.
+* `TauCeti.GaloisPoints.isInnerTwist_trans_symm_iff`: for two forms of `G`, given by isomorphisms
+  over `L`, the resulting isomorphism between them is an inner twist exactly when their cocycles
+  agree pointwise modulo the automorphisms `Ad(g)` with `g ∈ G(L)`.
 
 ## References
 
@@ -119,40 +120,6 @@ theorem isInnerTwist_conjIso (g : GaloisPoints k H L) : IsInnerTwist (conjIso g)
   rw [Iso.refl_trans] at h
   exact ⟨_, h⟩
 
-/-- The inner automorphisms of `G_L` are the conjugations by the points `g ∈ G(L)`. -/
-theorem mem_range_innerAut_iff {a : Aut (baseChange (K := L) H)} :
-    a ∈ (baseChange (K := L) H).innerAut.range ↔
-      ∃ g : GaloisPoints k H L, a.asIso = conjIso g := by
-  constructor
-  · rintro ⟨g, rfl⟩
-    exact ⟨(baseChangeEquiv k L H).symm g⁻¹, by
-      rw [_root_.CommHopfAlgCat.innerAut_asIso, conjIso_def, MulEquiv.apply_symm_apply]⟩
-  · rintro ⟨g, hg⟩
-    exact ⟨(baseChangeEquiv k L H g)⁻¹, Aut.ext <| by
-      rw [_root_.CommHopfAlgCat.innerAut_asIso, inv_inv, hg, conjIso_def]⟩
-
-open scoped TauCeti.CommHopfAlgCat in
-/-- The scalar automorphisms preserve the group of inner automorphisms. -/
-theorem smul_mem_range_innerAut {a : Aut (baseChange (K := L) H)}
-    (ha : a ∈ (baseChange (K := L) H).innerAut.range) (σ : L ≃ₐ[k] L) :
-    σ • a ∈ (baseChange (K := L) H).innerAut.range := by
-  obtain ⟨g, hg⟩ := mem_range_innerAut_iff.1 ha
-  refine mem_range_innerAut_iff.2 ⟨σ • g, Iso.ext ?_⟩
-  rw [smul_aut_asIso_hom, hg, scalarConj_conjIso, _root_.CommHopfAlgCat.ofHom_hom]
-
-/-- Transport along an isomorphism of affine groups over `L` preserves the inner automorphisms. -/
-theorem conjAut_mem_range_innerAut_iff {a : Aut (baseChange (K := L) H)} :
-    e.symm.conjAut a ∈ (baseChange (K := L) H').innerAut.range ↔
-      a ∈ (baseChange (K := L) H).innerAut.range := by
-  rw [mem_range_innerAut_iff, mem_range_innerAut_iff]
-  have h (g : GaloisPoints k H L) :
-      e.symm.conjAut a = .of (conjIso (mapOver e.hom g)) ↔ a.asIso = conjIso g := by
-    rw [Aut.ext_iff, Iso.conjAut_apply, Iso.ext_iff, Iso.ext_iff, Iso.trans_hom, Iso.trans_hom,
-      Iso.symm_symm_eq, Iso.symm_hom, ← Category.assoc, Iso.comp_inv_eq,
-      conjIso_mapOver_hom_comp, Iso.cancel_iso_hom_left]
-  exact ⟨fun ⟨g, hg⟩ ↦ ⟨mapOver e.inv g, (h _).1 <| Aut.ext <| by
-    rw [hg, mapOver_hom_mapOver_inv]⟩, fun ⟨g, hg⟩ ↦ ⟨_, congrArg Aut.asIso ((h g).2 hg)⟩⟩
-
 section Field
 
 variable {k L : Type u} [Field k] [Field L] [Algebra k L] [Algebra.IsIntegral k L]
@@ -160,22 +127,23 @@ variable {k L : Type u} [Field k] [Field L] [Algebra k L] [Algebra.IsIntegral k 
   {f : baseChange (K := L) H₂ ≅ baseChange (K := L) H}
 
 /-- For an integral extension of fields, an isomorphism is an inner twist exactly when its cocycle
-takes values in the inner automorphisms. -/
+takes values in the group of the automorphisms `Ad(g)` of `G_L` with `g ∈ G(L)`. -/
 theorem isInnerTwist_iff_formCocycle_mem :
-    IsInnerTwist e ↔ ∀ σ, formCocycle e σ ∈ (baseChange (K := L) H).innerAut.range := by
+    IsInnerTwist e ↔ ∀ σ, e.formCocycle σ ∈ (baseChange (K := L) H).innerAut.range := by
   refine forall_congr' fun σ ↦ ?_
   rw [← inv_mem_iff, mem_range_innerAut_iff]
   refine exists_congr fun g ↦ ?_
-  rw [Aut.inv_asIso, Iso.ext_iff, Iso.symm_hom, formCocycle_asIso_inv,
+  rw [Aut.inv_asIso, Iso.ext_iff, Iso.symm_hom, Iso.formCocycle_asIso_inv,
     inv_comp_scalarConj_eq_conjIso_iff]
 
-/-- Two forms of an affine group are inner twists of each other, by the isomorphism over `L` between
-them, exactly when their cocycles agree modulo inner automorphisms. -/
+/-- Let two forms of an affine group `G` be given by isomorphisms over `L`. The isomorphism between
+the forms that these determine is an inner twist exactly when, for every `σ`, the values of the two
+cocycles at `σ` agree modulo the automorphisms `Ad(g)` of `G_L` with `g ∈ G(L)`. -/
 theorem isInnerTwist_trans_symm_iff :
-    IsInnerTwist (e ≪≫ f.symm) ↔ ∀ σ, formCocycle e σ * (formCocycle f σ)⁻¹ ∈
+    IsInnerTwist (e ≪≫ f.symm) ↔ ∀ σ, e.formCocycle σ * (f.formCocycle σ)⁻¹ ∈
       (baseChange (K := L) H).innerAut.range :=
   isInnerTwist_iff_formCocycle_mem.trans <| forall_congr' fun σ ↦ by
-    rw [formCocycle_trans_symm, conjAut_mem_range_innerAut_iff]
+    rw [Iso.formCocycle_trans_symm, Iso.conjAut_mem_range_innerAut_iff]
 
 end Field
 

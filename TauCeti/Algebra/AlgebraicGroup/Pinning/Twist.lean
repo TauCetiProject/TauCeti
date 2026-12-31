@@ -9,9 +9,10 @@ public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.InnerTwist
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.OuterAutomorphism
 import TauCeti.Algebra.AlgebraicGroup.Borel.FieldExtension
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Descent
 import TauCeti.Algebra.AlgebraicGroup.Pinning.GaloisInvariance
 import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
+import TauCeti.Algebra.GroupAction.Trivial
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Trivial
 
 /-!
 # The quasi-split inner form of a reductive group
@@ -73,7 +74,6 @@ variable {k L : Type u} [Field k] [Field L] [Algebra k L]
 
 namespace Pinning
 
-open TauCeti.CommHopfAlgCat (formCocycle)
 open GaloisPoints (IsInnerTwist conjIso)
 
 variable {H H₁ H₂ : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] [Algebra.Smooth k H]
@@ -88,34 +88,31 @@ variable [Algebra.IsIntegral k L]
 pinning. -/
 def IsPinnedTwist
     (e : CommHopfAlgCat.baseChange (K := L) H₁ ≅ CommHopfAlgCat.baseChange (K := L) H) : Prop :=
-  ∀ σ : L ≃ₐ[k] L, formCocycle e σ ∈ (P.baseChange L).pinnedAut
+  ∀ σ : L ≃ₐ[k] L, e.formCocycle σ ∈ (P.baseChange L).pinnedAut
 
 variable {P}
 
 /-- A form is a pinned twist exactly when each value of its cocycle is a pinned automorphism. -/
 theorem isPinnedTwist_iff
     {e : CommHopfAlgCat.baseChange (K := L) H₁ ≅ CommHopfAlgCat.baseChange (K := L) H} :
-    P.IsPinnedTwist e ↔ ∀ σ : L ≃ₐ[k] L, formCocycle e σ ∈ (P.baseChange L).pinnedAut :=
+    P.IsPinnedTwist e ↔ ∀ σ : L ≃ₐ[k] L, e.formCocycle σ ∈ (P.baseChange L).pinnedAut :=
   Iff.rfl
 
 variable (P L) in
 /-- A group with a pinning is a pinned twist of itself. -/
+@[simp]
 theorem isPinnedTwist_refl :
     P.IsPinnedTwist (Iso.refl (CommHopfAlgCat.baseChange (K := L) H)) := fun σ ↦ by
-  rw [CommHopfAlgCat.formCocycle_apply_eq_one_iff.mpr]
-  · exact one_mem _
-  · rw [Iso.refl_hom, CommHopfAlgCat.hom_id_eq_bialgHom_id, AlgEquiv.scalarConj_bialgHom_id]
+  rw [Iso.formCocycle_refl, NonabelianH1.Cocycle.one_apply]
+  exact one_mem _
 
 end Pinned
 
 variable {P}
 
-/-- The Galois group fixes the pinned automorphisms. -/
-theorem smul_eq_self_of_mem_pinnedAut [CharZero L] {a : Aut (CommHopfAlgCat.baseChange (K := L) H)}
-    (ha : a ∈ (P.baseChange L).pinnedAut) (σ : L ≃ₐ[k] L) : σ • a = a :=
-  Aut.ext_asIso_hom <| by
-    rw [CommHopfAlgCat.smul_aut_asIso_hom, P.scalarConj_hom_of_mem_pinnedAut σ ha,
-      CommHopfAlgCat.ofHom_hom]
+-- For the trivial action of the Galois group on the pinned automorphisms, the cocycles are the
+-- homomorphisms.
+attribute [local instance] trivialMulDistribMulAction
 
 variable (P) in
 /-- **Pinned twists from homomorphisms.** Every continuous homomorphism from the Galois group to the
@@ -124,12 +121,17 @@ theorem exists_formCocycle_eq_of_continuousMonoidHom [IsGalois k L] [CharZero L]
     (φ : Gal(L/k) →ₜ* (P.baseChange L).pinnedAut) :
     ∃ (H₁ : CommHopfAlgCat.{u} k)
       (e : CommHopfAlgCat.baseChange (K := L) H₁ ≅ CommHopfAlgCat.baseChange (K := L) H),
-      ∀ σ, formCocycle e σ = φ σ := by
-  obtain ⟨H₁, e, he⟩ := CommHopfAlgCat.exists_formCocycle_eq (H := H)
-    ⟨fun σ ↦ (φ σ : Aut (CommHopfAlgCat.baseChange (K := L) H)),
-      continuous_subtypeVal.comp φ.continuous_toFun, fun σ τ ↦ by
-        rw [map_mul, Subgroup.coe_mul, smul_eq_self_of_mem_pinnedAut (φ τ).property]⟩
-  exact ⟨H₁, e, fun σ ↦ by rw [he, NonabelianH1.Cocycle.coe_mk]⟩
+      ∀ σ, e.formCocycle σ = φ σ := by
+  let c := (NonabelianH1.Cocycle.equivOfTrivial trivialMulDistribMulAction_smul).symm φ
+  let ι : (P.baseChange L).pinnedAut →ₜ* Aut (CommHopfAlgCat.baseChange (K := L) H) :=
+    { toMonoidHom := (P.baseChange L).pinnedAut.subtype, continuous_toFun := continuous_subtypeVal }
+  have hι (σ : Gal(L/k)) (a : (P.baseChange L).pinnedAut) : ι (σ • a) = σ • ι a := by
+    rw [trivialMulDistribMulAction_smul]
+    exact (smul_eq_self_of_mem_pinnedAut a.property σ).symm
+  obtain ⟨H₁, e, he⟩ := (c.map (.id _) ι hι).exists_formCocycle_eq
+  refine ⟨H₁, e, fun σ ↦ ?_⟩
+  rw [he, NonabelianH1.Cocycle.map_apply, NonabelianH1.Cocycle.equivOfTrivial_symm_apply]
+  exact Subgroup.subtype_apply _
 
 namespace IsPinnedTwist
 
@@ -142,7 +144,7 @@ theorem exists_isBorel [Algebra.FiniteType k H₁] (he : P.IsPinnedTwist e) :
     ∃ B : HopfIdeal k H₁, B.IsBorel k H₁ ∧ CommHopfAlgCat.baseChangeHopfIdeal (K := L) B =
       (P.baseChange L).borel.comapOfSurjective e.hom.hom
         (ConcreteCategory.bijective_of_isIso e.hom).2 := by
-  obtain ⟨B, hB, -⟩ := CommHopfAlgCat.existsUnique_baseChangeHopfIdeal_eq_comapOfSurjective e
+  obtain ⟨B, hB, -⟩ := e.existsUnique_baseChangeHopfIdeal_eq_comapOfSurjective
     P.borel fun σ x ↦ by
       have h := (P.baseChange L).comapOfSurjective_borel ⟨_, he σ⟩
       rw [← baseChange_borel]
@@ -155,24 +157,7 @@ end IsPinnedTwist
 
 section AlgClosed
 
-variable [IsAlgClosed L] [CharZero L]
-
-/-- **The pinned part of an automorphism is Galois-invariant**: conjugation by `σ` changes an
-automorphism of `G_L` only by an inner automorphism. -/
-theorem toPinnedAut_smul (σ : L ≃ₐ[k] L) (a : Aut (CommHopfAlgCat.baseChange (K := L) H)) :
-    (P.baseChange L).toPinnedAut (σ • a) = (P.baseChange L).toPinnedAut a := by
-  let π := (P.baseChange L).toPinnedAut
-  have h : a * (π a : Aut (CommHopfAlgCat.baseChange (K := L) H))⁻¹ ∈
-      (CommHopfAlgCat.baseChange (K := L) H).innerAut.range := by
-    rw [← ker_toPinnedAut (P.baseChange L), MonoidHom.mem_ker, map_mul, map_inv, toPinnedAut_coe,
-      mul_inv_cancel]
-  have h' := GaloisPoints.smul_mem_range_innerAut h σ
-  rw [smul_mul', smul_inv', smul_eq_self_of_mem_pinnedAut (π a).property,
-    ← ker_toPinnedAut (P.baseChange L), MonoidHom.mem_ker, map_mul, map_inv, toPinnedAut_coe,
-    mul_inv_eq_one] at h'
-  exact h'
-
-variable [IsGalois k L]
+variable [IsAlgClosed L] [CharZero L] [IsGalois k L]
 
 variable (P) in
 /-- **Every form is an inner twist of a pinned twist**: the twist by the pinned parts of the values
@@ -182,17 +167,22 @@ theorem exists_isPinnedTwist_isInnerTwist
     ∃ (H₂ : CommHopfAlgCat.{u} k)
       (f : CommHopfAlgCat.baseChange (K := L) H₂ ≅ CommHopfAlgCat.baseChange (K := L) H),
       P.IsPinnedTwist f ∧ IsInnerTwist (e ≪≫ f.symm) := by
-  let π := (P.baseChange L).toPinnedAut
-  obtain ⟨H₂, f, hf⟩ := P.exists_formCocycle_eq_of_continuousMonoidHom (L := L)
-    { toFun := fun σ ↦ π (formCocycle e σ)
-      map_one' := by rw [NonabelianH1.Cocycle.apply_one, map_one]
-      map_mul' := fun σ τ ↦ by
-        rw [NonabelianH1.Cocycle.apply_mul, map_mul, toPinnedAut_smul]
-      continuous_toFun := continuous_of_discreteTopology.comp (formCocycle e).continuous }
-  refine ⟨H₂, f, fun σ ↦ hf σ ▸ Subtype.property _,
+  let π : Aut (CommHopfAlgCat.baseChange (K := L) H) →ₜ* (P.baseChange L).pinnedAut :=
+    { toMonoidHom := (P.baseChange L).toPinnedAut
+      continuous_toFun := continuous_of_discreteTopology }
+  have hπ (σ : Gal(L/k)) (a : Aut (CommHopfAlgCat.baseChange (K := L) H)) :
+      π (σ • a) = σ • π a :=
+    (P.toPinnedAut_smul σ a).trans (trivialMulDistribMulAction_smul σ _).symm
+  obtain ⟨H₂, f, hf⟩ := P.exists_formCocycle_eq_of_continuousMonoidHom (L := L) <|
+    NonabelianH1.Cocycle.equivOfTrivial trivialMulDistribMulAction_smul
+      (e.formCocycle.map (.id _) π hπ)
+  have hf' (σ : Gal(L/k)) :
+      f.formCocycle σ = ((P.baseChange L).toPinnedAut (e.formCocycle σ) : Aut _) := by
+    rw [hf, NonabelianH1.Cocycle.equivOfTrivial_apply]
+    exact congrArg Subtype.val (NonabelianH1.Cocycle.map_apply _ π hπ e.formCocycle σ)
+  refine ⟨H₂, f, fun σ ↦ hf' σ ▸ Subtype.property _,
     GaloisPoints.isInnerTwist_trans_symm_iff.2 fun σ ↦ ?_⟩
-  rw [hf, ← ker_toPinnedAut (P.baseChange L), MonoidHom.mem_ker, map_mul, map_inv]
-  exact mul_inv_eq_one.2 (toPinnedAut_coe _ _).symm
+  rw [hf', mul_inv_mem_range_innerAut_iff (P.baseChange L), toPinnedAut_coe]
 
 variable (P) in
 include P in
@@ -207,7 +197,7 @@ theorem exists_isBorel_isInnerTwist
       reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H₂) ∧
         B.IsBorel k H₂ ∧ IsInnerTwist ψ := by
   obtain ⟨H₂, f, hf, hψ⟩ := P.exists_isPinnedTwist_isInnerTwist e
-  have : Algebra.FiniteType k H₂ := CommHopfAlgCat.finiteType_of_iso_baseChange f
+  have : Algebra.FiniteType k H₂ := f.finiteType_of_baseChange
   obtain ⟨B, hB, -⟩ := hf.exists_isBorel
   exact ⟨H₂, this, B, _, .of_baseChange (K := L) <| (reductiveCommHopfAlgProperty L).prop_of_iso
     (ObjectProperty.isoMk _ f.symm) (P.baseChange L).reductive.reductiveCommHopfAlgProperty,
@@ -224,30 +214,26 @@ theorem IsPinnedTwist.exists_iso_of_isInnerTwist
     (hψ : IsInnerTwist ψ) :
     ∃ (i : H₁ ≅ H₂) (g : GaloisPoints k H₂ L),
       ψ = (CommHopfAlgCat.baseChangeFunctor (K := L)).mapIso i ≪≫ conjIso g := by
-  let π := (P.baseChange L).toPinnedAut
-  have hπ {a : Aut (CommHopfAlgCat.baseChange (K := L) H)} (ha : a ∈ (P.baseChange L).pinnedAut) :
-      (π a : Aut _) = a := congrArg Subtype.val (toPinnedAut_coe _ ⟨a, ha⟩)
   -- `ψ` is given by an automorphism `a` of `G_L`, and `b` is the pinned part of `a`.
   let a : Aut (CommHopfAlgCat.baseChange (K := L) H) := .of (e₁.symm ≪≫ ψ ≪≫ e₂)
-  let b : Aut (CommHopfAlgCat.baseChange (K := L) H) := π a
+  let b := (P.baseChange L).toPinnedAut a
   have ha : ψ = (e₁ ≪≫ a.asIso) ≪≫ e₂.symm := by simp [a]
   -- Modulo inner automorphisms `a` carries the first cocycle to the second, hence so does `b`.
-  have hb : formCocycle (e₁ ≪≫ b.asIso) = formCocycle e₂ := by
+  have hb : (e₁ ≪≫ b.val.asIso).formCocycle = e₂.formCocycle := by
     refine NonabelianH1.Cocycle.ext fun σ ↦ ?_
     have h := GaloisPoints.isInnerTwist_trans_symm_iff.1 (ha ▸ hψ) σ
-    rw [CommHopfAlgCat.formCocycle_trans_asIso, ← ker_toPinnedAut (P.baseChange L),
-      MonoidHom.mem_ker, map_mul, map_mul, map_mul, map_inv, map_inv, toPinnedAut_smul,
-      mul_inv_eq_one] at h
-    rw [CommHopfAlgCat.formCocycle_trans_asIso, smul_eq_self_of_mem_pinnedAut (π a).property,
-      ← hπ (h₁ σ), ← hπ (h₂ σ), ← h]
-    rfl
-  obtain ⟨i, hi⟩ := CommHopfAlgCat.exists_mapIso_eq_of_formCocycle_eq hb
+    lift e₁.formCocycle σ to (P.baseChange L).pinnedAut using h₁ σ with c₁ hc₁
+    lift e₂.formCocycle σ to (P.baseChange L).pinnedAut using h₂ σ with c₂ hc₂
+    rw [Iso.formCocycle_trans_asIso, ← hc₁, mul_inv_mem_range_innerAut_iff (P.baseChange L),
+      map_mul, map_mul, map_inv, P.toPinnedAut_smul, toPinnedAut_coe, toPinnedAut_coe] at h
+    rw [Iso.formCocycle_trans_asIso, smul_eq_self_of_mem_pinnedAut b.property, ← hc₁, ← h,
+      Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_inv]
+  obtain ⟨i, hi⟩ := Iso.exists_mapIso_eq_of_formCocycle_eq hb
   -- The isomorphisms `ψ` and `i` differ by the inner part of `a`, transported to `G₂_L`.
-  have hab : a * b⁻¹ ∈ (CommHopfAlgCat.baseChange (K := L) H).innerAut.range := by
-    rw [← ker_toPinnedAut (P.baseChange L), MonoidHom.mem_ker, map_mul, map_inv, toPinnedAut_coe]
-    exact mul_inv_cancel _
+  have hab : a * (b : Aut _)⁻¹ ∈ (CommHopfAlgCat.baseChange (K := L) H).innerAut.range := by
+    rw [mul_inv_mem_range_innerAut_iff (P.baseChange L), toPinnedAut_coe]
   obtain ⟨g, hg⟩ := GaloisPoints.mem_range_innerAut_iff.1
-    ((GaloisPoints.conjAut_mem_range_innerAut_iff (e := e₂)).2 hab)
+    (e₂.symm.conjAut_mem_range_innerAut_iff.2 hab)
   refine ⟨i, g, ?_⟩
   rw [hi, ← hg, ha, Iso.conjAut_apply]
   ext1

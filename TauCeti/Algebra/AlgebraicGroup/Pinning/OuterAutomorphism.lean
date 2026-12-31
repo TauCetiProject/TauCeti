@@ -42,7 +42,8 @@ pinned automorphism.
 * `TauCeti.Pinning.outerAutEquivPinnedAut`: the group of outer automorphisms is isomorphic to the
   group of pinned automorphisms.
 * `TauCeti.Pinning.toPinnedAut`: the projection of the automorphisms onto the pinned automorphisms,
-  with kernel the inner automorphisms.
+  with kernel the inner automorphisms. By `TauCeti.Pinning.mul_inv_mem_range_innerAut_iff`, two
+  automorphisms differ by an inner automorphism exactly when their projections are equal.
 
 ## References
 
@@ -138,5 +139,11 @@ theorem ker_toPinnedAut : P.toPinnedAut.ker = H.innerAut.range := by
   ext σ
   rw [MonoidHom.mem_ker, toPinnedAut_apply, EmbeddingLike.map_eq_one_iff,
     QuotientGroup.eq_one_iff]
+
+/-- Two automorphisms differ by an inner automorphism exactly when they have the same pinned
+part. -/
+theorem mul_inv_mem_range_innerAut_iff {σ τ : Aut H} :
+    σ * τ⁻¹ ∈ H.innerAut.range ↔ P.toPinnedAut σ = P.toPinnedAut τ := by
+  rw [← ker_toPinnedAut P, ← div_eq_mul_inv, MonoidHom.div_mem_ker_iff]
 
 end TauCeti.Pinning

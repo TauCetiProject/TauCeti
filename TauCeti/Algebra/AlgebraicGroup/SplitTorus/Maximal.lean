@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.CoordinateIso
+public import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
 
 /-!
@@ -63,6 +64,8 @@ every closed subgroup containing the torus.
 * `TauCeti.SplitMaximalTorus.baseChange_coordinateMap_hom_one_tmul`: the base-changed torus
   restricts `1 ⊗ h` to the coefficient image of the restriction of `h`, so its coordinate map is
   the base change of the original one (`TauCeti.SplitMaximalTorus.hom_baseChange_coordinateMap`).
+* `TauCeti.SplitMaximalTorus.baseChange_coordinateMap_hom_smul`: the coordinate map of the
+  base-changed torus commutes with the automorphisms of `S` over `R`.
 * `TauCeti.SplitMaximalTorus.definingIdeal_baseChange`: the base-changed torus is cut out by the
   base change of the defining ideal.
 * `TauCeti.SplitMaximalTorus.comapOfIso_baseChange_self`, `baseChange_baseChange`,
@@ -80,6 +83,7 @@ every closed subgroup containing the torus.
 public section
 
 open CategoryTheory
+open scoped TensorProduct
 
 namespace TauCeti
 
@@ -443,6 +447,19 @@ theorem hom_baseChange_coordinateMap (T : SplitMaximalTorus R H r) :
     (T.baseChange S).coordinateMap.hom = T.coordinateMap.hom.monoidAlgebraBaseChange S :=
   BialgHom.coe_toAlgHom_injective <| Algebra.TensorProduct.ext_ring <| AlgHom.ext fun h ↦
     (T.baseChange_coordinateMap_hom_one_tmul S h).trans (by simp)
+
+/-- The coordinate map of the base-changed torus commutes with the automorphisms of `S` over `R`,
+which act on the monoid algebra over `S` through the coefficients. -/
+theorem baseChange_coordinateMap_hom_smul (T : SplitMaximalTorus R H r) (σ : S ≃ₐ[R] S)
+    (z : S ⊗[R] H) : (T.baseChange S).coordinateMap.hom (σ • z) =
+      MonoidAlgebra.mapAlgHom _ (σ : S →ₐ[R] S) ((T.baseChange S).coordinateMap.hom z) := by
+  rw [hom_baseChange_coordinateMap]
+  induction z using TensorProduct.inductionOn with
+  | add y z hy hz => simp only [ScalarAut.smul_add_tensor, map_add, hy, hz]
+  | tmul c a =>
+    rw [ScalarAut.smul_tmul]
+    ext
+    simp
 
 /-- The defining ideal of the base-changed torus is the base change of the defining ideal. -/
 @[simp]
