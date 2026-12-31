@@ -144,6 +144,7 @@ theorem taylor_zero (d : C₀(ℕ, E)) : taylor S (0 : ℤ_[p]) d = d := by
   simp
 
 /-- Translations compose by addition. -/
+@[simp]
 theorem taylor_taylor (b b' : ℤ_[p]) (d : C₀(ℕ, E)) :
     taylor S b (taylor S b' d) = taylor S (b + b') d := by
   ext j
@@ -284,29 +285,6 @@ theorem expansionAt_compLeft {F : Type*} [NormedAddCommGroup F] [Module ℤ_[p] 
   rw [expansionAt_eq_taylor, expansionAt_eq_taylor, curryEquiv_compLeft, compLeft_apply,
     taylor_compLeft]
 
-/-- **Expansion after raising the level.** The disc coordinate of level `h + 1` is `p` times
-finer than that of level `h`, so the coefficient of degree `j` of the expansion at `x` is
-multiplied by `pʲ` by the transition. -/
-theorem expansionAt_transition_apply (x : ℤ_[p]) (c : AnalyticStage p h E) (j : ℕ) :
-    expansionAt S x (transition S c) j = (p : ℤ_[p]) ^ j • expansionAt S x c j := by
-  -- Write `x = a'.val + pʰ⁺¹ v`; then `x = a.val + pʰ (b + p v)` at level `h`, where `a` is the
-  -- class of `a'` modulo `pʰ` and `b = ⌊a'.val / pʰ⌋`.
-  obtain ⟨⟨a', v⟩, rfl⟩ := (PadicInt.discHomeomorph p (h + 1)).surjective x
-  set a : ZMod (p ^ h) := (a'.val : ZMod (p ^ h))
-  set b : ℤ_[p] := ((a'.val / p ^ h : ℕ) : ℤ_[p])
-  have hx : (a'.val : ℤ_[p]) + (p : ℤ_[p]) ^ (h + 1) * v =
-      (a.val : ℤ_[p]) + (p : ℤ_[p]) ^ h * (b + p * v) := by
-    rw [PadicInt.natCast_eq_natCast_val_add_mul h a'.val]
-    ring
-  rw [PadicInt.discHomeomorph_apply]
-  conv_rhs => rw [hx]
-  simp only [expansionAt_apply, PadicInt.discHomeomorph_symm_natCast_val_add_mul,
-    PadicInt.toZModPow_natCast_val_add_mul, transition_apply]
-  -- Both sides are re-expansions of `c(a, ·)` along `b + p v` and scaled by `p`.
-  rw [reexpand_reexpand (tendsto_apply_mk c a), ← reexpand_zero_left,
-    reexpand_reexpand (tendsto_apply_mk c a)]
-  simp [b]
-
 /-! ### Translation on the stage in disc coordinates -/
 
 /-- Summing the carry-binomial formula for `comul` against the powers of `w` re-expands along
@@ -379,5 +357,18 @@ theorem expansionAt_translate (x y : ℤ_[p]) (c : AnalyticStage p h E) :
     expansionAt S y (translate S x c) = expansionAt S (x + y) c := by
   conv_rhs => rw [← PadicInt.natCast_val_toZModPow_add_mul_snd_discHomeomorph_symm h y]
   rw [expansionAt_eq_taylor, curryEquiv_translate, ← add_assoc, expansionAt_add_pow_mul]
+
+/-- **Expansion after raising the level.** The disc coordinate of level `h + 1` is `p` times
+finer than that of level `h`, so the coefficient of degree `j` of the expansion at `x` is
+multiplied by `pʲ` by the transition. -/
+@[simp]
+theorem expansionAt_transition_apply (x : ℤ_[p]) (c : AnalyticStage p h E) (j : ℕ) :
+    expansionAt S x (transition S c) j = (p : ℤ_[p]) ^ j • expansionAt S x c j := by
+  -- The expansion at `x` is the series of the translate by `x` on the disc of `0`.
+  have hzero {k : ℕ} (d : AnalyticStage p k E) :
+      translate S x d (0, j) = expansionAt S x d j := by
+    simpa using DFunLike.congr_fun (curryEquiv_translate S x d 0) j
+  simpa only [ZMod.cast_zero, transition_translate, hzero] using
+    transition_apply_cast S (translate S x c) 0 j
 
 end TauCeti.AnalyticStage
