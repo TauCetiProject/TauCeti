@@ -9,8 +9,7 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.Degree
 public import TauCeti.AlgebraicGeometry.VectorBundle.Iwahori.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Saturated.Basic
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Finite
-import TauCeti.AlgebraicGeometry.IdealSheaf.EulerCharacteristic
-import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
+import TauCeti.AlgebraicGeometry.VectorBundle.ElementaryModification.Degree
 import TauCeti.AlgebraicGeometry.VectorBundle.Saturated.Map
 
 /-!
@@ -61,27 +60,18 @@ theorem vectorBundleDegree_toFixedRank_obj (k : Type u) [Field k] [X.Over (Spec 
       ((toFixedRank D n d).obj E).vectorBundleDegree k +
         ((D i).subschemeι ≫ X ↘ Spec (.of k)).finrank s := by
   have hle : d ≤ d' := h ▸ le_add_of_nonneg_right (Finsupp.single_nonneg.mpr zero_le_one)
-  obtain ⟨L, hL, ⟨e⟩⟩ := E.property.exists_cokernel_iso i (homOfLE hle) h
   have : RelativeDimensionLE 1 (X ↘ Spec (.of k)) := (relativeDimensionLE_iff_of_field _).mpr hX
-  have : IsFinite ((D i).subschemeι ≫ X ↘ Spec (.of k)) :=
+  let _ : (D i).subscheme.Over (Spec (.of k)) := ⟨(D i).subschemeι ≫ X ↘ Spec (.of k)⟩
+  have : (D i).subschemeι.IsOver (Spec (.of k)) := ⟨rfl⟩
+  have : IsFinite ((D i).subscheme ↘ Spec (.of k)) :=
     (E.property.isEffectiveCartier i).isFinite_subschemeι_comp
-  -- A line bundle on the finite scheme `Dᵢ` is trivial, since `Dᵢ` is discrete.
-  have : IsLocallyArtinian (Spec (.of k)) := Scheme.isLocallyArtinianScheme_Spec.mpr inferInstance
-  have : IsLocallyArtinian (D i).subscheme :=
-    .of_locallyQuasiFinite ((D i).subschemeι ≫ X ↘ Spec (.of k))
-  obtain ⟨t⟩ := LineBundleClass.mk_eq_one_iff.mp
-    (Subsingleton.elim (LineBundleClass.mk (⟨L, hL⟩ : InvertibleSheaf (D i).subscheme)) 1)
-  -- The monoidal unit is the structure sheaf.
-  let t' : L ≅ SheafOfModules.unit (D i).subscheme.ringCatSheaf :=
-    t ≪≫ eqToIso (TauCeti.SheafOfModules.tensorUnit_eq (D i).subscheme.sheaf)
-  let E₁ := (toFixedRank D n d).obj E
-  let E₂ := (toFixedRank D n d').obj E
-  -- The modules underlying the values of `toFixedRank` are the members `E(d)` by definition.
-  rw [FixedRank.vectorBundleDegree_eq_add_eulerCharBelow_of_shortExact_of_topologicalKrullDim_le_one
-    k hX (E₁ := E₁) (E₂ := E₂) (TauCeti.cokernelSequence_shortExact (E.obj.map (homOfLE hle)))]
-  exact congrArg _ <| (Scheme.Modules.eulerCharBelow_congr k
-    (e ≪≫ (Scheme.Modules.pushforward (D i).subschemeι).mapIso t') 2).trans
-      ((D i).eulerCharBelow_pushforwardSubscheme k s 1)
+  have hj : (E.toFixedRankMap (homOfLE hle)).hom.hom.IsElementaryModification (D i).subschemeι := by
+    rw [toFixedRankMap_hom_hom]
+    -- The modules underlying the values of `toFixedRank` are the members `E(d)` by definition.
+    exact E.isElementaryModification_map i (homOfLE hle) h
+  -- The structure morphism of `(D i).subscheme` is `(D i).subschemeι ≫ X ↘ Spec (.of k)` by the
+  -- choice of the instance above.
+  exact hj.vectorBundleDegree_eq_add_finrank k s
 
 /-- On a proper scheme of dimension at most one over `k`, passing from `E(d)` to `E(d + i)` in an
 Iwahori bundle raises the degree by one if `Dᵢ` is a rational point. -/

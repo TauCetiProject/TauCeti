@@ -186,16 +186,11 @@ theorem mul_measure_exists_mem_le_le_setIntegral_of_countable [IsFiniteMeasure �
     {S : Set ι} (hS : S.Countable) {T : ι} (hST : ∀ t ∈ S, t ≤ T) :
     ε * μ {ω | ∃ t ∈ S, (ε : ℝ) ≤ f t ω} ≤
       ENNReal.ofReal (∫ ω in {ω | ∃ t ∈ S, (ε : ℝ) ≤ f t ω}, f T ω ∂μ) := by
-  refine TauCeti.mul_measure_le_of_forall_finset (G := fun S ↦ {ω | ∃ t ∈ S, (ε : ℝ) ≤ f t ω})
-    (fun _ _ h _ ⟨t, ht, hεt⟩ ↦ ⟨t, h ht, hεt⟩) hS ?_ fun F hF ↦ ?_
-  · ext ω
-    simp only [mem_ofPred_eq, mem_iUnion]
-    exact ⟨fun ⟨t, ht, hεt⟩ ↦ ⟨⟨{t}, by simpa using ht⟩, t, by simp, hεt⟩,
-      fun ⟨F, t, ht, hεt⟩ ↦ ⟨t, F.property ht, hεt⟩⟩
-  · refine (hf.mul_measure_exists_mem_le_le_setIntegral hnonneg ε fun t ht ↦ hST t (hF ht)).trans
-      (ENNReal.ofReal_le_ofReal (setIntegral_mono_set (hf.integrable T).integrableOn
-        (Eventually.of_forall fun _ ↦ hnonneg T _) (Eventually.of_forall ?_)))
-    exact fun _ ⟨t, ht, hεt⟩ ↦ ⟨t, hF ht, hεt⟩
+  refine TauCeti.mul_measure_exists_mem_le_of_forall_finset hS fun F hF ↦ ?_
+  refine (hf.mul_measure_exists_mem_le_le_setIntegral hnonneg ε fun t ht ↦ hST t (hF ht)).trans
+    (ENNReal.ofReal_le_ofReal (setIntegral_mono_set (hf.integrable T).integrableOn
+      (Eventually.of_forall fun _ ↦ hnonneg T _) (Eventually.of_forall ?_)))
+  exact fun _ ⟨t, ht, hεt⟩ ↦ ⟨t, hF ht, hεt⟩
 
 /-- The event-refined Doob inequality also holds for strict crossings on a countable set. -/
 theorem mul_measure_exists_mem_lt_le_setIntegral_of_countable [IsFiniteMeasure μ]

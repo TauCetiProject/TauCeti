@@ -1,0 +1,92 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
+
+/-!
+# Root vectors of a system of root groups
+
+Let `x_i : 𝔾ₐ → G` be a system of root groups for a split maximal torus `T` of an affine group `G`
+and a root datum `P`. The *root vector* `X_i ∈ Lie G` is the image of the unit tangent vector of
+`𝔾ₐ` under the differential of `x_i`. The equivalence
+`TauCeti.SplitMaximalTorus.RootGroups.rootSpaceEquiv` sends `c` to `c X_i`, so `X_i` generates the
+root space of the root `α_i`. Hence this root space lies in the Lie algebra of a closed subgroup
+exactly when `X_i` does.
+
+## Main declarations
+
+* `TauCeti.SplitMaximalTorus.RootGroups.rootVector`: the root vector `X_i`.
+* `TauCeti.SplitMaximalTorus.RootGroups.coe_rootSpaceEquiv_apply`: the equivalence `rootSpaceEquiv`
+  in terms of `X_i`.
+* `TauCeti.SplitMaximalTorus.RootGroups.forall_mem_lieSubalgebra_iff`: the root space of `α_i` lies
+  in the Lie algebra of a closed subgroup exactly when `X_i` does.
+
+## References
+
+* M. Demazure, A. Grothendieck, *Schémas en groupes* (SGA 3), Exposé XXII, Théorème 1.1 and
+  Notations 1.3.
+-/
+
+public section
+
+open TauCeti.AdditiveGroup
+
+universe u v w
+
+namespace TauCeti.SplitMaximalTorus.RootGroups
+
+variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} [Algebra.FiniteType R H] {r : ℕ}
+variable {ι : Type v} {Y : Type w} [AddCommGroup Y]
+variable {T : SplitMaximalTorus R H r} {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y}
+  (D : T.RootGroups P)
+
+/-- **The root vector `X_i`** of a system of root groups: the image of the unit tangent vector of
+`𝔾ₐ` under the differential of `x_i`. -/
+noncomputable def rootVector (i : ι) : Derivation R H (Bialgebra.CounitAlgebra R H R) :=
+  derivationComp (B := R) (D.rootHom i).hom (gaTangentLinearEquiv.symm 1)
+
+/-- The root vector is the image of the unit tangent vector of `𝔾ₐ`. -/
+theorem rootVector_def (i : ι) :
+    D.rootVector i = derivationComp (B := R) (D.rootHom i).hom (gaTangentLinearEquiv.symm 1) :=
+  (rfl)
+
+/-- If the root group `x_i` has values in the closed subgroup `B`, then `X_i ∈ Lie B`. -/
+theorem rootVector_mem_lieSubalgebra_of_forall_eq_zero {B : HopfIdeal R H} {i : ι}
+    (h : ∀ x ∈ B, (D.rootHom i).hom x = 0) : D.rootVector i ∈ B.lieSubalgebra :=
+  HopfIdeal.derivationComp_mem_lieSubalgebra_of_forall_eq_zero h _
+
+variable [Module.Projective R (Bialgebra.CotangentSpace R H)]
+
+/-- The trivialization `rootSpaceEquiv` of the root space of `α_i` sends `c` to `c X_i`. The
+attribute is `simp↓` so that `simp` applies it before it rewrites the type of the left side. -/
+@[simp↓]
+theorem coe_rootSpaceEquiv_apply (i : ι) (c : R) :
+    (D.rootSpaceEquiv i c : Module.Dual R (Bialgebra.CotangentSpace R H)) =
+      c • Derivation.cotangentLinearEquiv.symm (D.rootVector i) := by
+  have h (c : R) : c • D.rootSpaceEquiv i 1 = D.rootSpaceEquiv i c := by
+    rw [← map_smul, smul_eq_mul, mul_one]
+  rw [← h, Submodule.coe_smul, coe_rootSpaceEquiv_apply_eq_dualCotangentMap, rootVector_def,
+    Derivation.dualCotangentMap_cotangentLinearEquiv_symm]
+
+/-- **The root space of `α_i` lies in `Lie B` exactly when `X_i` does.** -/
+theorem forall_mem_lieSubalgebra_iff (B : HopfIdeal R H) (i : ι) :
+    (∀ x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (.ofAdd (P.root i)),
+      Derivation.cotangentLinearEquiv (B := R) x ∈ B.lieSubalgebra) ↔
+      D.rootVector i ∈ B.lieSubalgebra := by
+  constructor
+  · intro h
+    have h1 := h _ (D.rootSpaceEquiv i 1).property
+    rwa [coe_rootSpaceEquiv_apply, one_smul, LinearEquiv.apply_symm_apply] at h1
+  · intro h x hx
+    obtain ⟨c, hc⟩ := (D.rootSpaceEquiv i).surjective ⟨x, hx⟩
+    have hx' : x = c • Derivation.cotangentLinearEquiv.symm (D.rootVector i) :=
+      (congrArg Subtype.val hc).symm.trans (D.coe_rootSpaceEquiv_apply i c)
+    rw [hx', map_smul, LinearEquiv.apply_symm_apply]
+    exact B.lieSubalgebra.smul_mem c h
+
+end TauCeti.SplitMaximalTorus.RootGroups

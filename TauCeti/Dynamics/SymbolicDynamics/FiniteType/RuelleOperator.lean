@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Matrix.Irreducible.Defs
 public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.ContinuousMap.Ordered
 import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Analysis.Normed.Order.ContinuousMap.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Dynamics.BirkhoffSum.Basic
 import TauCeti.LinearAlgebra.End.Basic
@@ -342,11 +343,9 @@ theorem exists_mul_pow_le_ruelleOperator_pow_one {h : C(sftOneSided A, ℝ)} {r 
   have hH : 0 < ‖h‖ := hm.trans_le (h.apply_le_norm x₀)
   have hlow : m • (1 : C(sftOneSided A, ℝ)) ≤ h := ContinuousMap.le_def.2 fun x ↦ by
     simpa using hx₀ (mem_univ x)
-  have hupp : h ≤ ‖h‖ • (1 : C(sftOneSided A, ℝ)) := ContinuousMap.le_def.2 fun x ↦ by
-    simpa using h.apply_le_norm x
   refine ⟨m / ‖h‖, ‖h‖ / m, div_pos hm hH, div_pos hH hm, fun n x ↦ ⟨?_, ?_⟩⟩
   · have h1 : r ^ n * h x ≤ ‖h‖ * (ruelleOperator A φ ^ n) 1 x := by
-      simpa [hpow] using ContinuousMap.le_def.1 (ruelleOperator_pow_mono φ n hupp) x
+      simpa [hpow] using ContinuousMap.le_def.1 (ruelleOperator_pow_mono φ n h.le_norm_smul_one) x
     have h2 : m ≤ h x := hx₀ (mem_univ x)
     rw [div_mul_eq_mul_div, div_le_iff₀ hH]
     nlinarith [pow_pos hr n]

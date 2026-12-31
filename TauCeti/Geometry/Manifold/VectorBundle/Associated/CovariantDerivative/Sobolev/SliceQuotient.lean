@@ -85,7 +85,7 @@ for smooth one-forms `η` and `η'` in `U` and in Coulomb gauge relative to `Θ`
 * the stabilizer of `Θ + η` in the gauge group consists of the elements of the stabilizer of `Θ`
   which fix `η`;
 * `Θ + η` and `Θ + η'` are gauge equivalent if and only if `η` and `η'` are in the same orbit of the
-  stabilizer of `Θ`.
+  stabilizer of `Θ`, and every gauge transformation carrying `Θ + η` to `Θ + η'` fixes `Θ`.
 
 Moreover the stabilizer of `Θ` preserves the smooth one-forms in `U`, so that it acts on the small
 slice. -/
@@ -102,7 +102,8 @@ theorem exists_mem_nhds_forall_gaugeStabilizer_add_eq_and_mem_orbit_iff [Compact
         (covariantDerivative (F := AdjointModule IG G) Θ).smoothFormalAdjoint
           (leviCivitaConnection I₀ M) (adTensorialOneFormsEquivSection η') = 0 →
         (Θ + η'.val ∈ MulAction.orbit (gaugeGroup G P I₀ IG) (Θ + η.val) ↔
-          η'.val ∈ MulAction.orbit (gaugeStabilizer Θ) η.val)) ∧
+          η'.val ∈ MulAction.orbit (gaugeStabilizer Θ) η.val) ∧
+        ∀ u : gaugeGroup G P I₀ IG, u • (Θ + η.val) = Θ + η'.val → u ∈ gaugeStabilizer Θ) ∧
       ∀ u ∈ gaugeStabilizer Θ, ∀ η : adTensorialForms G P I₀ IG 1,
         B.ofContMDiffSection s (adTensorialOneFormsEquivSection η) ∈ U →
         B.ofContMDiffSection s (adTensorialOneFormsEquivSection (gaugePullback u η)) ∈ U := by
@@ -121,7 +122,8 @@ theorem exists_mem_nhds_forall_gaugeStabilizer_add_eq_and_mem_orbit_iff [Compact
       u • (Θ + η.val) = Θ + η'.val ↔ u • η.val = η'.val := by
     rw [← stabilizer_eq_gaugeStabilizer, MulAction.mem_stabilizer_iff] at hu
     rw [smul_add, hu, add_right_inj]
-  refine ⟨_, hU, fun η hηU hcη ↦ ⟨?_, fun η' hη'U hcη' ↦ ⟨?_, ?_⟩⟩, fun u _ η hηU α hα x w ↦ ?_⟩
+  refine ⟨_, hU, fun η hηU hcη ↦ ⟨?_, fun η' hη'U hcη' ↦
+    ⟨⟨?_, ?_⟩, h η η' (hη hηU) (hη hη'U) hcη hcη'⟩⟩, fun u _ η hηU α hα x w ↦ ?_⟩
   · ext u
     simp only [← stabilizer_eq_gaugeStabilizer, Subgroup.mem_inf]
     refine ⟨fun hu ↦ ?_, fun hu ↦ ?_⟩

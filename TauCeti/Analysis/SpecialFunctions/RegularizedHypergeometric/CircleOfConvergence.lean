@@ -40,7 +40,7 @@ Everything follows from the size of the coefficients: by Euler's limit formula,
 `Cₙ₊₁ − Cₙ = O(n^(Re(Σ a − Σ b) − 2))`. Convergence for `z ≠ 1` is then Dirichlet's test.
 
 The identification of the sum with the principal branch of the function, and Abel's theorem on
-the circle, are not treated here.
+the circle, are in `TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.AbelLimit`.
 
 ## Main results
 
@@ -56,6 +56,8 @@ the circle, are not treated here.
 * `Complex.not_summable_norm_regularizedHGFunCoeff_of_re_nonpos`: no absolute convergence for
   `Re γ ≤ 0`.
 * `Complex.not_tendsto_partialSum_of_re_le_neg_one`: divergence for `Re γ ≤ −1`.
+* `Complex.continuousOn_regularizedHGFun_closedBall`: for `Re γ > 0` the sum is continuous on the
+  closed unit disk.
 
 ## References
 
@@ -289,5 +291,20 @@ theorem not_tendsto_partialSum_of_re_le_neg_one {a b : Multiset ℂ}
   obtain ⟨n, hn, hn1⟩ :=
     ((hpow.eventually (gt_mem_nhds one_pos)).and (eventually_ge_atTop 1)).exists
   exact (Real.one_le_rpow (by exact_mod_cast hn1) hσ).not_gt hn
+
+/-! ### Continuity on the closed disk -/
+
+/-- For `|a| = |b| + 1` and `Re (Σ b − Σ a) > 0`, the sum `regularizedHGFun a b` of the
+generalized hypergeometric series is continuous on the closed unit disk. -/
+theorem continuousOn_regularizedHGFun_closedBall {a b : Multiset ℂ}
+    (h : Multiset.card a = Multiset.card b + 1) (hγ : 0 < (b.sum - a.sum).re) :
+    ContinuousOn (regularizedHGFun a b) (Metric.closedBall 0 1) := by
+  have hs := summable_norm_regularizedHGFunCoeff_of_re_pos h hγ (z := 1) norm_one.le
+  simp only [one_pow, mul_one] at hs
+  refine (continuousOn_tsum (fun n => by fun_prop) hs fun n z hz => ?_).congr fun z hz =>
+    (hasSum_regularizedHGFun_of_re_pos h hγ (mem_closedBall_zero_iff.1 hz)).tsum_eq.symm
+  rw [norm_mul, norm_pow]
+  exact mul_le_of_le_one_right (norm_nonneg _)
+    (pow_le_one₀ (norm_nonneg _) (mem_closedBall_zero_iff.1 hz))
 
 end Complex

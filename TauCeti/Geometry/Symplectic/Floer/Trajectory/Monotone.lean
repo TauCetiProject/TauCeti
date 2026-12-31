@@ -70,6 +70,8 @@ also discrete, so it is finite: its elements are the trajectories counted by the
   between the same orbits.
 * `TauCeti.SmoothTwoForm.isCompact_setOf_index_eq_one`: the trajectories of index `1` form a compact
   set up to translation.
+* `TauCeti.SmoothTwoForm.finite_setOf_index_eq_one`: there are finitely many trajectories of index
+  `1` up to translation, if they are isolated.
 
 ## References
 
@@ -291,5 +293,16 @@ theorem isCompact_setOf_index_eq_one (κ₀ : OrbitCapClass a c x₀) (κ₁ : O
     (isOpen_univ.tendstoLocallyUniformlyOn_iff_forall_tendsto_of_continuousOn
       g.val.continuous.continuousOn).2 fun z _ ↦ (hconv z).congr fun p ↦ ?_)
   simp
+
+/-- **Finiteness of the Floer trajectories of index one in a monotone manifold.** Under the
+assumptions of `TauCeti.SmoothTwoForm.isCompact_setOf_index_eq_one`, if the points of index `1` of
+the moduli space of Floer trajectories from `x₀` to `x₁` are isolated, as for regular data, then
+there are finitely many of them. -/
+theorem finite_setOf_index_eq_one (κ₀ : OrbitCapClass a c x₀) (κ₁ : OrbitCapClass a c x₁)
+    (hiso : IsDiscrete {q : FloerModuliSpace σ H J x₀.val x₁.val |
+      FloerModuliSpace.index hσ hc hH κ₀ κ₁ q = 1}) :
+    {q : FloerModuliSpace σ H J x₀.val x₁.val |
+      FloerModuliSpace.index hσ hc hH κ₀ κ₁ q = 1}.Finite :=
+  (isCompact_setOf_index_eq_one hσ ha hc hH hHper hJ hJper hJt hnd hτ hmon hind κ₀ κ₁).finite hiso
 
 end TauCeti.SmoothTwoForm
