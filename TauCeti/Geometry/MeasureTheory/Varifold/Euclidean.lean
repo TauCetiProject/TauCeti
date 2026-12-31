@@ -69,6 +69,7 @@ determined by its restrictions to the sets of an open cover of `W`
   `Euclidean.integrable_comp_coe_fst_of_hasCompactSupport`: continuous functions compactly
   supported in `W` are integrable against the weight and, after projection, against the varifold.
 * `Euclidean.ae_mem_support_weight`: `V` is carried by `π ⁻¹' spt ‖V‖`.
+* `Euclidean.fst_restrictOpens`: the first marginal of a restriction to an open subset.
 * `Euclidean.weight_restrictOpens`, `Euclidean.support_weight_restrictOpens_inter`: the weight
   and the support of a restriction to an open subset.
 * `Euclidean.ext_of_restrictOpens`: a varifold is determined by its restrictions to an open cover.
@@ -368,6 +369,17 @@ theorem restrictOpens_restrict (h : W' ≤ W) (A : Set E) :
     restrictOpens (V.restrict (Prod.fst ⁻¹' (Subtype.val ⁻¹' A))) h =
       (restrictOpens V h).restrict (Prod.fst ⁻¹' (Subtype.val ⁻¹' A)) :=
   (measurableEmbedding_inclusion_prodMap h).comap_restrict V _
+
+/-- The first marginal of the restriction of `V` to an open `W' ⊆ W` is the first marginal of `V`,
+pulled back to `W'`. -/
+@[simp]
+theorem fst_restrictOpens (h : W' ≤ W) :
+    (restrictOpens V h).fst = V.fst.comap (inclusion h) := by
+  have hi := W'.isOpen.measurableSet.measurableEmbedding_inclusion h
+  ext s hs
+  rw [Measure.fst_apply hs, restrictOpens_apply, hi.comap_apply,
+    Measure.fst_apply (hi.measurableSet_image' hs), ← prod_univ, ← prod_univ, prodMap_image_prod,
+    image_id]
 
 /-- The weight of the restriction of `V` to an open `W' ⊆ W` is the restriction `‖V‖⌞W'` of the
 weight of `V`. -/

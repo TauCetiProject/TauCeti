@@ -26,10 +26,10 @@ everywhere for the first marginal; no choice of weight or values on null sets ch
 For any kernel `κ` that disintegrates `ρ`, over an arbitrary base and with countably generated
 second space, uniqueness holds among s-finite kernels
 (`MeasureTheory.Measure.compProd_eq_iff_ae_eq`), and among all families of probability measures,
-whether or not they depend measurably on the point
-(`MeasureTheory.Measure.ae_eq_of_compProd_fst_eq_of_forall_lintegral_eq`). If moreover the diagonal
-of the second space is measurable, such a `κ` is almost everywhere a Dirac mass `δ_{P x}` exactly
-when `ρ` is carried by the graph of `P`
+whether or not they depend measurably on the point, that give the right masses to measurable
+rectangles (`MeasureTheory.Measure.ae_eq_of_compProd_fst_eq_of_forall_apply_prod_eq`). If moreover
+the diagonal of the second space is measurable, such a `κ` is almost everywhere a Dirac mass
+`δ_{P x}` exactly when `ρ` is carried by the graph of `P`
 (`MeasureTheory.Measure.ae_eq_dirac_iff_of_compProd_fst_eq`).
 
 The Markov disintegration is the one needed for Campbell measures and Palm kernels, whose intensity
@@ -55,6 +55,17 @@ open scoped ENNReal NNReal
 namespace MeasureTheory.Measure
 
 variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+
+/-- If the first marginal of `ρ` is σ-finite, then so is that of its restriction to any set. -/
+instance sigmaFinite_fst_restrict (ρ : Measure (α × β)) [SigmaFinite ρ.fst] (s : Set (α × β)) :
+    SigmaFinite (ρ.restrict s).fst :=
+  sigmaFinite_of_le ρ.fst (map_mono restrict_le_self measurable_fst)
+
+/-- If the first marginal of `ρ` is σ-finite, then so is that of any finite multiple of `ρ`. -/
+instance sigmaFinite_fst_smul (ρ : Measure (α × β)) [SigmaFinite ρ.fst] (c : ℝ≥0) :
+    SigmaFinite (c • ρ).fst := by
+  rw [fst_smul]
+  infer_instance
 
 /-- A strictly positive finite weight depending only on the first coordinate does not change
 whether a kernel disintegrates a joint measure. -/
@@ -94,12 +105,12 @@ theorem ae_isProbabilityMeasure_of_compProd_fst_eq {ρ : Measure (α × β)} [Si
 
 /-- **Uniqueness of disintegrations into probability measures.** Let `κ` be a kernel that
 disintegrates `ρ` over its first marginal. A family `ν` of measures, almost all of them probability
-measures, with `∫⁻ p, f p ∂ρ = ∫⁻ x, ∫⁻ y, f (x, y) ∂ν x ∂ρ.fst` for every measurable `f`, agrees
-almost everywhere with `κ`. The family is not assumed to depend measurably on `x`. -/
-theorem ae_eq_of_compProd_fst_eq_of_forall_lintegral_eq [MeasurableSpace.CountablyGenerated β]
+measures, with `ρ (s ×ˢ t) = ∫⁻ x in s, ν x t ∂ρ.fst` for all measurable `s` and `t`, agrees almost
+everywhere with `κ`. The family is not assumed to depend measurably on `x`. -/
+theorem ae_eq_of_compProd_fst_eq_of_forall_apply_prod_eq [MeasurableSpace.CountablyGenerated β]
     {ρ : Measure (α × β)} [SigmaFinite ρ.fst] {κ : Kernel α β} (hκ : ρ.fst ⊗ₘ κ = ρ)
     {ν : α → Measure β} (hprob : ∀ᵐ x ∂ρ.fst, IsProbabilityMeasure (ν x))
-    (h : ∀ f : α × β → ℝ≥0∞, Measurable f → ∫⁻ p, f p ∂ρ = ∫⁻ x, ∫⁻ y, f (x, y) ∂ν x ∂ρ.fst) :
+    (h : ∀ s t, MeasurableSet s → MeasurableSet t → ρ (s ×ˢ t) = ∫⁻ x in s, ν x t ∂ρ.fst) :
     ν =ᵐ[ρ.fst] κ := by
   by_cases hκs : IsSFiniteKernel κ
   swap
@@ -111,15 +122,7 @@ theorem ae_eq_of_compProd_fst_eq_of_forall_lintegral_eq [MeasurableSpace.Countab
     have hκg : (fun x ↦ κ x t) =ᵐ[ρ.fst] g := by
       refine ae_eq_of_forall_setLIntegral_eq_of_sigmaFinite (κ.measurable_coe ht) hg
         fun s hs _ ↦ ?_
-      have hst := h ((s ×ˢ t).indicator 1) (measurable_one.indicator (hs.prod ht))
-      rw [lintegral_indicator_one (hs.prod ht)] at hst
-      rw [← hgi, ← compProd_apply_prod hs ht, hκ, hst, ← lintegral_indicator hs]
-      refine lintegral_congr fun x ↦ ?_
-      by_cases hx : x ∈ s
-      · rw [Set.indicator_of_mem hx, ← lintegral_indicator_one ht]
-        refine lintegral_congr fun y ↦ ?_
-        by_cases hy : y ∈ t <;> simp [hx, hy]
-      · simp [hx]
+      rw [← hgi, ← compProd_apply_prod hs ht, hκ, h s t hs ht]
     filter_upwards [hκg] with x hx using hx.trans_le (hgle x)
   -- The same bound for the complement gives equality, since both measures have total mass `1`.
   have hκprob := ae_isProbabilityMeasure_of_compProd_fst_eq hκ
@@ -140,10 +143,9 @@ theorem ae_eq_of_compProd_fst_eq [MeasurableSpace.CountablyGenerated β] {ρ : M
   swap
   · rw [compProd_of_not_isSFiniteKernel _ _ hκs] at hκ
     simp [← hκ, Filter.EventuallyEq]
-  refine ae_eq_of_compProd_fst_eq_of_forall_lintegral_eq hη
-    (ae_isProbabilityMeasure_of_compProd_fst_eq hκ) fun f hf ↦ ?_
-  conv_lhs => rw [← hκ]
-  exact lintegral_compProd hf
+  refine ae_eq_of_compProd_fst_eq_of_forall_apply_prod_eq hη
+    (ae_isProbabilityMeasure_of_compProd_fst_eq hκ) fun s t hs ht ↦ ?_
+  rw [← compProd_apply_prod hs ht, hκ]
 
 /-- If `η` disintegrates `ρ` over its first marginal, then an s-finite kernel disintegrates `ρ`
 exactly when it is almost everywhere equal to `η`. -/

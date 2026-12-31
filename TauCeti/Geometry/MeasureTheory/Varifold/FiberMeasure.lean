@@ -40,8 +40,11 @@ is then `0`.
 * `Euclidean.compProd_fst_fiberMeasure`, `Euclidean.lintegral_eq_lintegral_fiberMeasure`,
   `Euclidean.integral_eq_integral_fiberMeasure`: the fibre measures disintegrate `V`.
 * `Euclidean.compProd_eq_iff_ae_eq_fiberMeasure`,
-  `Euclidean.ae_eq_fiberMeasure_of_forall_lintegral_eq`: uniqueness, among s-finite kernels and
+  `Euclidean.ae_eq_fiberMeasure_of_forall_apply_prod_eq`: uniqueness, among s-finite kernels and
   among families of probability measures.
+* `Euclidean.ae_fiberMeasure_restrictOpens`, `Euclidean.fiberMeasure_restrict_ae_eq`,
+  `Euclidean.fiberMeasure_smul_ae_eq`: restricting a varifold to an open subset, or to the pairs
+  over a Borel set, or scaling it, does not change its fibre measures.
 * `Euclidean.ae_tendsto_setAverage_fiberMeasure`,
   `Euclidean.ae_tendsto_setAverage_closedBall_fiberMeasure`: at `‖V‖`-almost every `x`, for
   every continuous `f`, the averages `‖V‖(B_r(x))⁻¹ ∫_{B_r(x) × G(E, k)} f dV` tend to
@@ -135,20 +138,39 @@ theorem integral_eq_integral_fiberMeasure {F : Type*} [NormedAddCommGroup F] [No
 
 /-- **Uniqueness of the fibre measures**, among families: if `x ↦ ν x` is a family of
 measures on `G(E, k)`, `‖V‖`-almost all of them probability measures, and
-`∫⁻ f dV = ∫⁻ ∫⁻ f(x, S) dν x(S) d‖V‖(x)` for every measurable `f`, then `ν x` is the fibre measure
-at `‖V‖`-almost every `x`. The family is not assumed to depend measurably on `x`. -/
-theorem ae_eq_fiberMeasure_of_forall_lintegral_eq {ν : W → Measure (grassmannian ℝ E k)}
+`V(A × B) = ∫⁻_A ν x(B) d‖V‖(x)` for all measurable `A` and `B`, then `ν x` is the fibre measure at
+`‖V‖`-almost every `x`. The family is not assumed to depend measurably on `x`. -/
+theorem ae_eq_fiberMeasure_of_forall_apply_prod_eq {ν : W → Measure (grassmannian ℝ E k)}
     (hprob : ∀ᵐ x ∂V.fst, IsProbabilityMeasure (ν x))
-    (h : ∀ f : W × grassmannian ℝ E k → ℝ≥0∞, Measurable f →
-      ∫⁻ p, f p ∂V = ∫⁻ x, ∫⁻ S, f (x, S) ∂ν x ∂V.fst) :
+    (h : ∀ A B, MeasurableSet A → MeasurableSet B → V (A ×ˢ B) = ∫⁻ x in A, ν x B ∂V.fst) :
     ν =ᵐ[V.fst] fiberMeasure V :=
-  Measure.ae_eq_of_compProd_fst_eq_of_forall_lintegral_eq compProd_fst_fiberMeasure hprob h
+  Measure.ae_eq_of_compProd_fst_eq_of_forall_apply_prod_eq compProd_fst_fiberMeasure hprob h
 
 /-- **Uniqueness of the fibre measures**: an s-finite kernel disintegrates `V` over its weight
 exactly when it gives the fibre measures at `‖V‖`-almost every point. -/
 theorem compProd_eq_iff_ae_eq_fiberMeasure {κ : Kernel W (grassmannian ℝ E k)} [IsSFiniteKernel κ] :
     V.fst ⊗ₘ κ = V ↔ κ =ᵐ[V.fst] fiberMeasure V :=
   Measure.compProd_eq_iff_ae_eq compProd_fst_fiberMeasure
+
+/-! ### Fibre measures of restrictions and multiples -/
+
+/-- The varifold `V⌞A` has the fibre measures of `V` at `‖V‖`-almost every point of the Borel set
+`A`. -/
+theorem fiberMeasure_restrict_ae_eq {A : Set W} (hA : MeasurableSet A) :
+    fiberMeasure (V.restrict (Prod.fst ⁻¹' A)) =ᵐ[V.fst.restrict A] fiberMeasure V := by
+  have hfst : (V.restrict (Prod.fst ⁻¹' A)).fst = V.fst.restrict A :=
+    (Measure.restrict_map measurable_fst hA).symm
+  rw [← hfst]
+  refine (compProd_eq_iff_ae_eq_fiberMeasure.1 ?_).symm
+  rw [hfst, Measure.compProd_restrict_left _ _ hA, compProd_fst_fiberMeasure, prod_univ]
+
+/-- Scaling a varifold does not change its fibre measures. The multiple `c • V` is only assumed to
+have σ-finite first marginal, which is automatic for `c : ℝ≥0`. -/
+theorem fiberMeasure_smul_ae_eq {R : Type*} [SMul R ℝ≥0∞] [IsScalarTower R ℝ≥0∞ ℝ≥0∞] (c : R)
+    [SigmaFinite (c • V).fst] : fiberMeasure (c • V) =ᵐ[(c • V).fst] fiberMeasure V := by
+  refine (compProd_eq_iff_ae_eq_fiberMeasure.1 ?_).symm
+  rw [Measure.fst_smul, ← smul_one_smul ℝ≥0∞ c V.fst, Measure.compProd_smul_left,
+    compProd_fst_fiberMeasure, smul_one_smul]
 
 /-! ### Fibre measures of plane fields -/
 
@@ -161,6 +183,31 @@ theorem ae_fiberMeasure_eq_dirac_iff {P : W → grassmannian ℝ E k} :
 end SigmaFinite
 
 variable [BorelSpace E]
+
+/-! ### Fibre measures of restrictions to open subsets -/
+
+/-- The first marginal of the restriction of a varifold to an open subset is σ-finite. -/
+instance sigmaFinite_fst_restrictOpens [SigmaFinite V.fst] {W' : Opens E} (h : W' ≤ W) :
+    SigmaFinite (restrictOpens V h).fst := by
+  rw [fst_restrictOpens]
+  exact .comap _ (W'.isOpen.measurableSet.measurableEmbedding_inclusion h).measurable.nullMeasurable
+
+/-- The restriction of `V` to an open `W' ⊆ W` has the fibre measures of `V` at almost every point
+of `W'` for its weight. -/
+theorem ae_fiberMeasure_restrictOpens [SigmaFinite V.fst] {W' : Opens E} (h : W' ≤ W) :
+    ∀ᵐ x ∂(restrictOpens V h).fst,
+      fiberMeasure (restrictOpens V h) x = fiberMeasure V (inclusion h x) := by
+  have hi : MeasurableEmbedding (inclusion h : W' → W) :=
+    W'.isOpen.measurableSet.measurableEmbedding_inclusion h
+  have hκ : (restrictOpens V h).fst ⊗ₘ (fiberMeasure V).comap (inclusion h) hi.measurable =
+      restrictOpens V h := by
+    have : IsSFiniteKernel (fiberMeasure V) := inferInstance
+    have hc := hi.comap_compProd V.fst (fiberMeasure V)
+    rw [compProd_fst_fiberMeasure] at hc
+    rw [fst_restrictOpens, restrictOpens_def]
+    exact hc.symm
+  filter_upwards [compProd_eq_iff_ae_eq_fiberMeasure.1 hκ] with x hx
+  rw [← hx, Kernel.comap_apply]
 
 /-! ### Fibre measures of a rectifiable varifold -/
 

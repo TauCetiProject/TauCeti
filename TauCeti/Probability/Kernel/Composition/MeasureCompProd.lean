@@ -44,6 +44,8 @@ in the kernel, and homogeneous in the base.
   from `c y` and `κ y` can be made in either order.
 * `MeasureTheory.Measure.compProd_restrict_left` — restricting the base to `s` restricts the
   composition-product to `s ×ˢ univ`.
+* `MeasurableEmbedding.comap_compProd` — pulling `μ ⊗ₘ κ` back along `Prod.map f id`, for a
+  measurable embedding `f` of the base, pulls back `μ` and the input of `κ`.
 * `MeasureTheory.Measure.restrict_singleton_compProd`: over a point `a` of the base, `μ ⊗ₘ κ` is
   `μ {a}` times the row `κ a` on the fibre over `a`.
 * `MeasureTheory.Measure.compProd_apply_preimage_fst_singleton_inter`: the part of any set `T`
@@ -323,6 +325,16 @@ theorem compProd_restrict_left (μ : Measure W) [SFinite μ] (κ : Kernel W Z)
   · simp [compProd_of_not_isSFiniteKernel _ _ hκ]
   rw [compProd, compProd, ← Kernel.restrict_const hs, ← Kernel.restrict_apply _ (hs.prod .univ),
     Kernel.compProd_restrict_left]
+
+/-- Pulling a composition-product back along a measurable embedding `f` of the base pulls back the
+base measure and the input of the kernel. -/
+theorem _root_.MeasurableEmbedding.comap_compProd {f : W → Y} (hf : MeasurableEmbedding f)
+    (μ : Measure Y) [SFinite μ] (κ : Kernel Y Z) [IsSFiniteKernel κ] :
+    (μ ⊗ₘ κ).comap (Prod.map f id) = μ.comap f ⊗ₘ κ.comap f hf.measurable := by
+  have hF : MeasurableEmbedding (Prod.map f (id : Z → Z)) := hf.prodMap .id
+  apply hF.map_injective
+  rw [hF.map_comap, map_prodMap_compProd_comap, hf.map_comap,
+    compProd_restrict_left _ _ hf.measurableSet_range, Set.range_prodMap, Set.range_id]
 
 /-- Restricting the base of a composition-product to a point `a` leaves the row `κ a` on the fibre
 over `a`, weighted by the mass `μ {a}`. -/
