@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.T
 public import TauCeti.RepresentationTheory.OfGL
 public import TauCeti.RingTheory.RamificationInertia.Inertia
 
+import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Embedding
 
 /-!
@@ -175,7 +176,7 @@ structure IsRepOfType
   injective_char : ∀ w : O.chosen, Function.Injective (T w.val)
   /-- At every chosen place `w` of `O` and every `p`-adic embedding `e` over `w`, inertia acts on
   `R` through the roots of `L w` at level `N(w) ^ (#r)! - 1`. -/
-  labelled :
+  isLabelledAt :
     ∀ (w : O.chosen) {p : ℕ} [Fact p.Prime] (e : Ω →+* PadicAlgCl p)
       (hw : (e.comp (algebraMap E Ω)).padicPrime p = w.val),
       GaloisRep.IsLabelledAt E e
@@ -202,27 +203,12 @@ variable {c : (Ω ≃ₐ[E] Ω) ≃* (Ω ≃ₐ[E] Ω)} {χ : (Ω ≃ₐ[E] Ω) 
   {S S' : Set (HeightOneSpectrum (𝓞 E))}
   {R : (Ω ≃ₐ[E] Ω) →* Matrix m m (PadicAlgCl ℓ)}
 
-/-- At every chosen place `w` of `O` and every `p`-adic embedding `e` over `w`, inertia acts on
-`R` through the roots of `L w` at level `N(w) ^ (#r)! - 1`. -/
-theorem isLabelledAt (h : IsRepOfType c χ ι M O T t J L S R) (w : O.chosen)
-    {p : ℕ} [Fact p.Prime] (e : Ω →+* PadicAlgCl p)
-    (hw : (e.comp (algebraMap E Ω)).padicPrime p = w.val) :
-    GaloisRep.IsLabelledAt E e
-      (@HeightOneSpectrum.coprime_absNorm_pow_sub_one (𝓞 E) _ _ _ _ w.val p
-        (hw ▸ (e.comp (algebraMap E Ω)).liesOver_span_padicPrime (p := p))
-        _ (Nat.factorial_ne_zero (Fintype.card r)))
-      (T w.val) ι.toRingHom
-      (GaloisRep.PolyKillsAt E (Representation.ofGL R.toHomUnits)
-        ((integerValuationSubring p).comap e))
-      (L w) :=
-  h.labelled w e hw
-
 /-- Enlarging the level `S` preserves `IsRepOfType`. -/
 theorem mono_level (h : IsRepOfType c χ ι M O T t J L S R) (hSS' : S ⊆ S') :
     IsRepOfType c χ ι M O T t J L S' R where
   toIsConjSelfDualOfLevel := h.toIsConjSelfDualOfLevel.mono_level hSS'
   injective_char := h.injective_char
-  labelled := h.labelled
+  isLabelledAt := h.isLabelledAt
 
 end IsRepOfType
 
@@ -250,25 +236,14 @@ theorem isRepOfType_one [Unique m]
   refine
     { continuous := continuous_const
       nondegenerate := by
-        let W := Submodule.span (PadicAlgCl ℓ)
-          (Set.range (1 : (Ω ≃ₐ[E] Ω) →* Matrix m m (PadicAlgCl ℓ)))
-        have hleft : ((traceBilinForm (PadicAlgCl ℓ) m).restrict W).SeparatingLeft := by
-          intro x hx
-          ext
-          have hrange : Set.range (1 : (Ω ≃ₐ[E] Ω) →* Matrix m m (PadicAlgCl ℓ)) = {1} := by
-            ext A
-            simp
-          have hx1 : (x : Matrix m m (PadicAlgCl ℓ)) ∈
-              Submodule.span (PadicAlgCl ℓ) {(1 : Matrix m m (PadicAlgCl ℓ))} := by
-            simpa only [W, hrange] using x.property
-          rw [Submodule.mem_span_singleton] at hx1
-          obtain ⟨a, ha⟩ := hx1
-          have h1mem : (1 : Matrix m m (PadicAlgCl ℓ)) ∈ W := Submodule.subset_span ⟨1, rfl⟩
-          have h0 : a = 0 := by
-            simpa [traceBilinForm_apply, ← ha] using hx ⟨1, h1mem⟩
-          simp [← ha, h0]
-        have hsymm := (traceBilinForm_isSymm (PadicAlgCl ℓ) m).restrict W
-        exact ⟨hleft, fun x hx ↦ hleft x fun y ↦ (hsymm.eq x y).trans (hx y)⟩
+        have hrange : Set.range (1 : (Ω ≃ₐ[E] Ω) →* Matrix m m (PadicAlgCl ℓ)) = {1} := by
+          ext A; simp
+        rw [hrange]
+        have h1 : traceBilinForm (PadicAlgCl ℓ) m 1 1 ≠ 0 := by
+          simp [traceBilinForm_apply]
+        exact (traceBilinForm (PadicAlgCl ℓ) m).nondegenerate_restrict_of_disjoint_orthogonal
+          (traceBilinForm_isSymm (PadicAlgCl ℓ) m).isRefl
+          (LinearMap.BilinForm.isCompl_span_singleton_orthogonal h1).disjoint
       trace_conj := fun g ↦ by simp
       local_conditions := fun v _ A _ ↦ by
         rw [htriv]
@@ -276,7 +251,7 @@ theorem isRepOfType_one [Unique m]
         simpa [hfinrank] using
           GaloisRep.hasJumpsAt_trivial (K := E) (V := m → PadicAlgCl ℓ) (A := A) (ι := ι)
       injective_char := hT
-      labelled := fun w p _ e hw ↦ by
+      isLabelledAt := fun w p _ e hw ↦ by
         rw [htriv]
         exact GaloisRep.isLabelledAt_X_sub_one fun s _ ↦
           GaloisRep.polyKillsAt_trivial (K := E) (V := m → PadicAlgCl ℓ) (by simp) }

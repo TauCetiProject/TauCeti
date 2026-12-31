@@ -8,8 +8,11 @@ module
 public import TauCeti.NumberTheory.Padics.AlgebraicClosure.Galois
 public import TauCeti.RingTheory.Perfectoid.AMax.GaloisAdmissible.LinearFrobenius
 
+import Mathlib.RingTheory.Localization.BaseChange
+import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.RingTheory.Perfectoid.AMax.BDeRham.FixedRatio
 import TauCeti.RingTheory.Perfectoid.PreTilt.FrobeniusResidue
+import TauCeti.RingTheory.WittVector.Frobenius.Basic
 import TauCeti.RingTheory.WittVector.Frobenius.Fixed
 
 /-!
@@ -61,16 +64,6 @@ open Perfectoid
 
 variable {ℓ : ℕ} [Fact ℓ.Prime]
 
-private theorem iterate_frobenius_wittVector_eq_map (k : ℕ)
-    (z : WittVector ℓ (PreTilt 𝓞_ℂ_[ℓ] ℓ)) :
-    (WittVector.frobenius (p := ℓ))^[k] z =
-      WittVector.map (frobenius (PreTilt 𝓞_ℂ_[ℓ] ℓ) ℓ ^ k) z := by
-  induction k with
-  | zero => ext i; simp
-  | succ k ih =>
-    rw [Function.iterate_succ_apply', ih, WittVector.frobenius_eq_map_frobenius,
-      ← RingHom.comp_apply, ← WittVector.map_comp, ← RingHom.mul_def, ← pow_succ']
-
 /-- Let `(s, m)` be a Weil pair (`TauCeti.GaloisRep.IsWeilPair ℓ s m`). If `a ∈ B_max` is fixed by
 `bMaxGaloisAction ℓ σ` for all `σ` near `1` in `Gal(ℚ_ℓᵃˡᵍ/ℚ_ℓ)`, then `frobGal ℓ m s a = a`. -/
 theorem frobGal_eq_self_of_eventually_eq {s : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ} {m : ℕ}
@@ -112,7 +105,8 @@ theorem frobGal_eq_self_of_eventually_eq {s : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] P
       (WittVector.map (PreTilt.map ℓ (PadicComplexInt.galoisEquiv s).toRingHom)
         (WittVector.map (frobeniusFixedSubring (PreTilt 𝓞_ℂ_[ℓ] ℓ) ℓ f).subtype w)) =
       WittVector.map (frobeniusFixedSubring (PreTilt 𝓞_ℂ_[ℓ] ℓ) ℓ f).subtype w := by
-    rw [iterate_frobenius_wittVector_eq_map, ← RingHom.comp_apply, ← WittVector.map_comp]
+    rw [← RingHom.coe_pow, WittVector.frobenius_pow_eq_map_iterateFrobenius,
+      iterateFrobenius_eq_pow, ← RingHom.comp_apply, ← WittVector.map_comp]
     exact WittVector.map_frobeniusFixedSubring_eq_of_residue_comp_eq ℓ
       (PreTilt.residue 𝓞_ℂ_[ℓ] ℓ) _ hres hf w
   have hmul : frobGal ℓ m s ((ℓ : BMax ℓ) ^ r * a) = (ℓ : BMax ℓ) ^ r * a := by
@@ -123,109 +117,6 @@ theorem frobGal_eq_self_of_eventually_eq {s : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] P
       (algebraMap (BMaxPlus ℓ (periodRootSystem ℓ)) (BMax ℓ))).pow r
   exact hℓ.mul_left_cancel hmul
 
-private theorem tmul_smul_padic {V : Type*} [AddCommGroup V] [Module ℚ_[ℓ] V]
-    [Module ℤ_[ℓ] V] [IsScalarTower ℤ_[ℓ] ℚ_[ℓ] V] (r : BMax ℓ) (q : ℚ_[ℓ]) (v : V) :
-    r ⊗ₜ[ℤ_[ℓ]] (q • v) = (algebraMap ℚ_[ℓ] (BMax ℓ) q * r) ⊗ₜ[ℤ_[ℓ]] v := by
-  obtain ⟨⟨a, s⟩, hs⟩ := IsLocalization.surj (nonZeroDivisors ℤ_[ℓ]) q
-  have hs0 : (algebraMap ℤ_[ℓ] ℚ_[ℓ] (s : ℤ_[ℓ])) ≠ 0 :=
-    IsLocalization.to_map_ne_zero_of_mem_nonZeroDivisors ℚ_[ℓ] le_rfl s.property
-  have hsu : IsUnit (algebraMap ℤ_[ℓ] (BMax ℓ) (s : ℤ_[ℓ])) := by
-    rw [IsScalarTower.algebraMap_apply ℤ_[ℓ] ℚ_[ℓ] (BMax ℓ)]
-    exact (Ne.isUnit hs0).map (algebraMap ℚ_[ℓ] (BMax ℓ))
-  have hq : algebraMap ℤ_[ℓ] ℚ_[ℓ] (s : ℤ_[ℓ]) * q = algebraMap ℤ_[ℓ] ℚ_[ℓ] a := by
-    simpa [mul_comm] using hs
-  have hmul : (algebraMap ℤ_[ℓ] (BMax ℓ) (s : ℤ_[ℓ]) * r) ⊗ₜ[ℤ_[ℓ]] (q • v) =
-      (algebraMap ℤ_[ℓ] (BMax ℓ) (s : ℤ_[ℓ]) * (algebraMap ℚ_[ℓ] (BMax ℓ) q * r)) ⊗ₜ[ℤ_[ℓ]] v := by
-    calc (algebraMap ℤ_[ℓ] (BMax ℓ) (s : ℤ_[ℓ]) * r) ⊗ₜ[ℤ_[ℓ]] (q • v)
-        = ((s : ℤ_[ℓ]) • r) ⊗ₜ[ℤ_[ℓ]] (q • v) := by
-          rw [← smul_eq_mul, algebraMap_smul (BMax ℓ) (s : ℤ_[ℓ]) r]
-      _ = r ⊗ₜ[ℤ_[ℓ]] ((s : ℤ_[ℓ]) • (q • v)) := TensorProduct.smul_tmul (s : ℤ_[ℓ]) r _
-      _ = r ⊗ₜ[ℤ_[ℓ]] ((algebraMap ℤ_[ℓ] ℚ_[ℓ] (s : ℤ_[ℓ]) * q) • v) := by
-          rw [← algebraMap_smul ℚ_[ℓ] (s : ℤ_[ℓ]) (q • v), smul_smul]
-      _ = r ⊗ₜ[ℤ_[ℓ]] (a • v) := by rw [hq, algebraMap_smul]
-      _ = (a • r) ⊗ₜ[ℤ_[ℓ]] v := (TensorProduct.smul_tmul a r v).symm
-      _ = (algebraMap ℤ_[ℓ] (BMax ℓ) (s : ℤ_[ℓ]) *
-            (algebraMap ℚ_[ℓ] (BMax ℓ) q * r)) ⊗ₜ[ℤ_[ℓ]] v := by
-          congr 1
-          rw [← algebraMap_smul (BMax ℓ) a r, smul_eq_mul,
-            IsScalarTower.algebraMap_apply ℤ_[ℓ] ℚ_[ℓ] (BMax ℓ) a, ← hq, map_mul,
-            ← IsScalarTower.algebraMap_apply ℤ_[ℓ] ℚ_[ℓ] (BMax ℓ) (s : ℤ_[ℓ]), mul_assoc]
-  have hinv := congrArg (LinearMap.rTensor V (LinearMap.mulLeft ℤ_[ℓ] hsu.unit⁻¹.val)) hmul
-  simpa only [LinearMap.rTensor_tmul, LinearMap.mulLeft_apply, ← mul_assoc, IsUnit.val_inv_mul,
-    one_mul] using hinv
-
-private theorem algHom_bMax_map_padic (φ : BMax ℓ →ₐ[ℤ_[ℓ]] BMax ℓ) (q : ℚ_[ℓ]) :
-    φ (algebraMap ℚ_[ℓ] (BMax ℓ) q) = algebraMap ℚ_[ℓ] (BMax ℓ) q := by
-  obtain ⟨⟨a, t⟩, ht⟩ := IsLocalization.surj (nonZeroDivisors ℤ_[ℓ]) q
-  have ht0 : (algebraMap ℤ_[ℓ] ℚ_[ℓ] (t : ℤ_[ℓ])) ≠ 0 :=
-    IsLocalization.to_map_ne_zero_of_mem_nonZeroDivisors ℚ_[ℓ] le_rfl t.property
-  have htu : IsUnit (algebraMap ℤ_[ℓ] (BMax ℓ) (t : ℤ_[ℓ])) := by
-    rw [IsScalarTower.algebraMap_apply ℤ_[ℓ] ℚ_[ℓ] (BMax ℓ)]
-    exact (Ne.isUnit ht0).map (algebraMap ℚ_[ℓ] (BMax ℓ))
-  apply htu.mul_right_cancel
-  calc φ (algebraMap ℚ_[ℓ] (BMax ℓ) q) * algebraMap ℤ_[ℓ] (BMax ℓ) (t : ℤ_[ℓ])
-      = φ (algebraMap ℚ_[ℓ] (BMax ℓ) q * algebraMap ℤ_[ℓ] (BMax ℓ) (t : ℤ_[ℓ])) := by
-          rw [map_mul, φ.commutes]
-    _ = φ (algebraMap ℤ_[ℓ] (BMax ℓ) a) := by
-          rw [IsScalarTower.algebraMap_apply ℤ_[ℓ] ℚ_[ℓ] (BMax ℓ) (t : ℤ_[ℓ]), ← map_mul, ht,
-            ← IsScalarTower.algebraMap_apply ℤ_[ℓ] ℚ_[ℓ] (BMax ℓ) a]
-    _ = algebraMap ℤ_[ℓ] (BMax ℓ) a := φ.commutes a
-    _ = algebraMap ℚ_[ℓ] (BMax ℓ) q * algebraMap ℤ_[ℓ] (BMax ℓ) (t : ℤ_[ℓ]) := by
-          rw [IsScalarTower.algebraMap_apply ℤ_[ℓ] ℚ_[ℓ] (BMax ℓ) a, ← ht, map_mul,
-            ← IsScalarTower.algebraMap_apply ℤ_[ℓ] ℚ_[ℓ] (BMax ℓ) (t : ℤ_[ℓ])]
-
-private def bMaxTensorCoord {V : Type*} [AddCommGroup V] [Module ℚ_[ℓ] V]
-    [Module ℤ_[ℓ] V] [IsScalarTower ℤ_[ℓ] ℚ_[ℓ] V]
-    {I : Type*} (b : Module.Basis I ℚ_[ℓ] V) :
-    BMax ℓ ⊗[ℤ_[ℓ]] V →ₗ[ℤ_[ℓ]] (I →₀ BMax ℓ) :=
-  TensorProduct.lift <| LinearMap.mk₂ ℤ_[ℓ]
-    (fun (r : BMax ℓ) (v : V) ↦
-      (r • (b.repr v).mapRange (algebraMap ℚ_[ℓ] (BMax ℓ)) (map_zero _) : I →₀ BMax ℓ))
-    (fun r₁ r₂ v ↦ by ext i; simp [add_mul])
-    (fun c r v ↦ by ext i; simp [Algebra.smul_def])
-    (fun r v₁ v₂ ↦ by ext i; simp [mul_add])
-    (fun c r v ↦ by
-      ext i
-      rw [← algebraMap_smul ℚ_[ℓ] c v, map_smul]
-      simp only [smul_apply, Finsupp.mapRange_apply, smul_eq_mul,
-        Algebra.smul_def, map_mul, ← IsScalarTower.algebraMap_apply ℤ_[ℓ] ℚ_[ℓ] (BMax ℓ)]
-      ring)
-
-private theorem bMaxTensorCoord_left_inv {V : Type*} [AddCommGroup V] [Module ℚ_[ℓ] V]
-    [Module ℤ_[ℓ] V] [IsScalarTower ℤ_[ℓ] ℚ_[ℓ] V]
-    {I : Type*} (b : Module.Basis I ℚ_[ℓ] V) (x : BMax ℓ ⊗[ℤ_[ℓ]] V) :
-    Finsupp.lsum ℤ_[ℓ] (fun i ↦ (TensorProduct.mk ℤ_[ℓ] (BMax ℓ) V).flip (b i))
-      (bMaxTensorCoord b x) = x := by
-  induction x using TensorProduct.inductionOn with
-  | tmul r v =>
-    conv_rhs => rw [← b.linearCombination_repr v, Finsupp.linearCombination_apply, Finsupp.sum]
-    rw [TensorProduct.tmul_sum]
-    dsimp only [bMaxTensorCoord]
-    rw [TensorProduct.lift.tmul, LinearMap.mk₂_apply, Finsupp.lsum_apply, Finsupp.sum]
-    rw [Finset.sum_subset (Finsupp.support_smul (b := r) (g := _)) (fun i _ hi ↦ by
-      simp [Finsupp.notMem_support_iff.mp hi])]
-    refine (Finset.sum_subset Finsupp.support_mapRange fun i _ hi ↦ ?_).trans ?_
-    · simp [Finsupp.notMem_support_iff.mp hi]
-    · refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [LinearMap.flip_apply, TensorProduct.mk_apply, smul_apply, Finsupp.mapRange_apply,
-        smul_eq_mul, mul_comm, tmul_smul_padic]
-  | add x y hx hy => rw [map_add, map_add, hx, hy]
-
-private theorem bMaxTensorCoord_map {V : Type*} [AddCommGroup V] [Module ℚ_[ℓ] V]
-    [Module ℤ_[ℓ] V] [IsScalarTower ℤ_[ℓ] ℚ_[ℓ] V]
-    {I : Type*} (b : Module.Basis I ℚ_[ℓ] V) (φ : BMax ℓ →ₐ[ℤ_[ℓ]] BMax ℓ)
-    (x : BMax ℓ ⊗[ℤ_[ℓ]] V) (i : I) :
-    bMaxTensorCoord b (TensorProduct.map φ.toLinearMap LinearMap.id x) i =
-      φ (bMaxTensorCoord b x i) := by
-  induction x using TensorProduct.inductionOn with
-  | tmul r v =>
-    rw [TensorProduct.map_tmul, AlgHom.toLinearMap_apply, LinearMap.id_apply]
-    dsimp only [bMaxTensorCoord]
-    rw [TensorProduct.lift.tmul, TensorProduct.lift.tmul, LinearMap.mk₂_apply,
-      LinearMap.mk₂_apply, smul_apply, smul_apply, Finsupp.mapRange_apply,
-      smul_eq_mul, smul_eq_mul, map_mul, algHom_bMax_map_padic]
-  | add x y hx hy => rw [map_add, map_add, map_add, add_apply, add_apply, map_add, hx, hy]
-
 /-- On the trivial representation of `Γ` on a `ℚ_ℓ`-vector space `V`, if `Set.range j ∈ 𝓝 1` and
 `(j s, m)` is a Weil pair, then the identity endomorphism of `B_max ⊗ V` is a linear Frobenius
 of `(s, m)`. -/
@@ -235,30 +126,43 @@ theorem isLinearFrob_trivial {Γ V : Type*} [Monoid Γ] [AddCommGroup V] [Module
     {s : Γ} {m : ℕ} (hs : IsWeilPair ℓ (j s) m) :
     IsLinearFrob j (Representation.trivial ℤ_[ℓ] Γ V) s m 1 := by
   let b := Module.Basis.ofVectorSpace ℚ_[ℓ] V
+  let e := (IsLocalization.moduleTensorEquiv (nonZeroDivisors ℤ_[ℓ]) ℚ_[ℓ] (BMax ℓ) V).symm
+  have hmap (φ : BMax ℓ →ₐ[ℤ_[ℓ]] BMax ℓ) (x : BMax ℓ ⊗[ℤ_[ℓ]] V) (i) :
+      (b.baseChange (BMax ℓ)).repr (e (TensorProduct.map φ.toLinearMap LinearMap.id x)) i =
+        φ ((b.baseChange (BMax ℓ)).repr (e x) i) := by
+    let φ' := φ.extendScalarsOfIsLocalization ℚ_[ℓ] (nonZeroDivisors ℤ_[ℓ])
+    have he : e (TensorProduct.map φ.toLinearMap LinearMap.id x) =
+        TensorProduct.map φ'.toLinearMap LinearMap.id (e x) := by
+      induction x using TensorProduct.inductionOn with
+      | tmul r v =>
+        simp [e, φ', IsLocalization.moduleTensorEquiv, TensorProduct.equivOfCompatibleSMul]
+      | add x y hx hy => simp only [map_add, hx, hy]
+    rw [he, ← b.map_baseChange_repr φ'.toLinearMap]
+    rfl
   have htriv (g : Γ) : Representation.trivial ℤ_[ℓ] Γ V g = LinearMap.id := rfl
   rw [isLinearFrob_iff]
   intro d hd
   rw [mem_potentialPeriods_iff] at hd
   rw [one_apply_eq_self, htriv s]
-  have hcoord : bMaxTensorCoord b
-      (TensorProduct.map (frobGal ℓ m (j s)).toLinearMap LinearMap.id d) =
-      bMaxTensorCoord b d := by
+  have hcoord : (b.baseChange (BMax ℓ)).repr
+      (e (TensorProduct.map (frobGal ℓ m (j s)).toLinearMap LinearMap.id d)) =
+      (b.baseChange (BMax ℓ)).repr (e d) := by
     ext i
-    rw [bMaxTensorCoord_map b (frobGal ℓ m (j s)) d i]
+    rw [hmap (frobGal ℓ m (j s)) d i]
     refine frobGal_eq_self_of_eventually_eq hs ?_
     have hnear : ∀ᶠ g : Γ in (𝓝 1).comap j,
-        bMaxGaloisAction ℓ (j g) (bMaxTensorCoord b d i) = bMaxTensorCoord b d i := by
+        bMaxGaloisAction ℓ (j g) ((b.baseChange (BMax ℓ)).repr (e d) i) =
+          (b.baseChange (BMax ℓ)).repr (e d) i := by
       filter_upwards [hd] with g hg
-      have hi := DFunLike.congr_fun (congrArg (bMaxTensorCoord b) hg) i
-      rw [htriv g, bMaxTensorCoord_map b (frobGal ℓ 0 (j g)) d i] at hi
+      have hi := DFunLike.congr_fun
+        (congrArg (fun x ↦ (b.baseChange (BMax ℓ)).repr (e x)) hg) i
+      rw [htriv g, hmap (frobGal ℓ 0 (j g)) d i] at hi
       simpa [frobGal_apply] using hi
     rw [Filter.eventually_comap] at hnear
     filter_upwards [hnear, hj] with σ hσ hmem
     obtain ⟨g, rfl⟩ := hmem
     exact hσ g rfl
-  have hinv := congrArg
-    (Finsupp.lsum ℤ_[ℓ] fun i ↦ (TensorProduct.mk ℤ_[ℓ] (BMax ℓ) V).flip (b i)) hcoord
-  simpa only [bMaxTensorCoord_left_inv] using hinv.symm
+  exact (e.injective ((b.baseChange (BMax ℓ)).repr.injective hcoord)).symm
 
 /-- On the trivial representation of `Γ` on a `ℚ_ℓ`-vector space `V` with compatible `R`-module
 structure, if `Set.range j ∈ 𝓝 1` and `(j s, m)` is a Weil pair, then every polynomial `P ∈ R[X]`
