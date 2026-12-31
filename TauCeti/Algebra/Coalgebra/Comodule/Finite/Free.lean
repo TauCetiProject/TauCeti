@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Free.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.Free.ExternalTensor
 public import TauCeti.Algebra.HopfAlgebra.FiniteDual.Basic
 import TauCeti.LinearAlgebra.LinearMap.Range
+import TauCeti.LinearAlgebra.Pi.Map
 
 /-!
 # Finite free comodules
@@ -33,7 +34,7 @@ splits.
   `LinearMap.freeHomEquiv_symm_one_tmul`. It is natural in the comodule
   (`TauCeti.FGComoduleCat.freeHomEquiv_comp`) and in the module
   (`LinearMap.freeHomEquiv_freeMap_comp`).
-* `TauCeti.FGComoduleCat.freeMap`: functoriality in the module.
+* `TauCeti.FGComoduleCat.freeMap`: functoriality in the module, linear in the map.
 * `TauCeti.FGComoduleCat.freeIsoOfLinearEquiv`: linearly equivalent modules have isomorphic free
   comodules.
 * `TauCeti.FGComoduleCat.freePiIso`: the free comodule on a finite product is the direct sum of the
@@ -141,17 +142,6 @@ theorem freeMap_comp (h : K' →ₗ[R] K'') (g : K →ₗ[R] K') :
     freeMap R C (h ∘ₗ g) = freeMap R C g ≫ freeMap R C h :=
   (congrArg ofHom (Comodule.Hom.freeMap_comp h g)).trans (ofHom_comp _ _)
 
-/-- The free comodule construction preserves finite sums of linear maps. -/
-@[simp]
-theorem freeMap_sum {ι : Type*} (s : Finset ι) (g : ι → K →ₗ[R] K') :
-    freeMap R C (∑ i ∈ s, g i) = ∑ i ∈ s, freeMap R C (g i) :=
-  ConcreteCategory.hom_ext _ _ fun x ↦ by
-    rw [sum_apply]
-    simp only [← hom_toLinearMap_apply _ x, freeMap_toLinearMap]
-    -- By `free_def`, `x` is an element of `WithConv (Module.Dual R C) ⊗[R] K`.
-    exact congr($(map_sum (LinearMap.lTensorHom (WithConv (Module.Dual R C))) g s) x).trans
-      (LinearMap.sum_apply s (fun i ↦ (g i).lTensor (WithConv (Module.Dual R C))) x)
-
 /-- The free comodule construction sends the zero map to the zero morphism. -/
 @[simp]
 theorem freeMap_zero : freeMap R C (0 : K →ₗ[R] K') = 0 :=
@@ -160,6 +150,32 @@ theorem freeMap_zero : freeMap R C (0 : K →ₗ[R] K') = 0 :=
     -- By `free_def`, `x` is an element of `WithConv (Module.Dual R C) ⊗[R] K`.
     exact LinearMap.zero_apply (M := WithConv (Module.Dual R C) ⊗[R] K)
       (M₂ := WithConv (Module.Dual R C) ⊗[R] K') x
+
+/-- The free comodule construction preserves sums of two linear maps. -/
+@[simp]
+theorem freeMap_add (g h : K →ₗ[R] K') :
+    freeMap R C (g + h) = freeMap R C g + freeMap R C h :=
+  ConcreteCategory.hom_ext _ _ fun x ↦ by
+    rw [add_apply]
+    simp only [← hom_toLinearMap_apply _ x, freeMap_toLinearMap, LinearMap.lTensor_add]
+    -- By `free_def`, `x` is an element of `WithConv (Module.Dual R C) ⊗[R] K`.
+    exact LinearMap.add_apply (g.lTensor (WithConv (Module.Dual R C))) (h.lTensor _) x
+
+/-- The free comodule construction preserves scalar multiples of linear maps. -/
+@[simp]
+theorem freeMap_smul (r : R) (g : K →ₗ[R] K') : freeMap R C (r • g) = r • freeMap R C g :=
+  ConcreteCategory.hom_ext _ _ fun x ↦ by
+    rw [smul_apply]
+    simp only [← hom_toLinearMap_apply _ x, freeMap_toLinearMap, LinearMap.lTensor_smul]
+    -- By `free_def`, `x` is an element of `WithConv (Module.Dual R C) ⊗[R] K`.
+    exact LinearMap.smul_apply r (g.lTensor (WithConv (Module.Dual R C))) x
+
+/-- The free comodule construction preserves finite sums of linear maps. -/
+@[simp]
+theorem freeMap_sum {ι : Type*} (s : Finset ι) (g : ι → K →ₗ[R] K') :
+    freeMap R C (∑ i ∈ s, g i) = ∑ i ∈ s, freeMap R C (g i) :=
+  map_sum (⟨⟨freeMap R C, freeMap_zero R C⟩, freeMap_add R C⟩ :
+    (K →ₗ[R] K') →+ (free R C K ⟶ free R C K')) g s
 
 /-- Linearly equivalent modules have isomorphic free comodules. -/
 def freeIsoOfLinearEquiv (e : K ≃ₗ[R] K') : free R C K ≅ free R C K' :=
@@ -307,8 +323,9 @@ def freePiIso : free R C (∀ j, K j) ≅ ⨁ fun j ↦ free R C (K j) :=
           rw [LinearMap.proj_comp_single_same, freeMap_id, eqToHom_refl]
         · rw [LinearMap.proj_comp_single_ne _ _ _ _ (Ne.symm h), freeMap_zero] } <| by
     simp only [← freeMap_comp]
-    refine (freeMap_sum R C _ _).symm.trans ((congrArg _ ?_).trans (freeMap_id R C _))
-    exact LinearMap.ext fun x ↦ by simp [LinearMap.sum_apply, Finset.univ_sum_single]
+    exact (freeMap_sum R C _ _).symm.trans <| (congrArg _
+      (LinearMap.completeOrthogonalIdempotents_single_comp_proj R K).complete).trans
+        (freeMap_id R C _)
 
 /-- The components of `freePiIso` are induced by the projections of the product. -/
 @[reassoc (attr := simp)]
