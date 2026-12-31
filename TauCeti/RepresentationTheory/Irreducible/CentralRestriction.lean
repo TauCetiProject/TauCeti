@@ -9,39 +9,36 @@ public import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Subrepresentation.ProportionalOperators
 
 /-!
-# Restriction to a subgroup that generates the group with its center
+# Restricting an irreducible representation to a subgroup that generates modulo the centre
 
-Let `f : G →* H` be a homomorphism of groups whose range, together with the center of `H`, generates
-`H`. Over an algebraically closed field, Schur's lemma says that the center of `H` acts by scalars
-on a finite-dimensional irreducible representation. So the operators of `H` are scalar multiples of
-those of `G`, and such a representation stays irreducible on `G`. For example `f` is the inclusion
-of the special linear group into the general linear group.
+Over an algebraically closed field the centre acts on a finite-dimensional irreducible
+representation of `G` by scalars, so the representation stays irreducible when restricted along any
+homomorphism `H → G` whose image generates `G` together with the centre.
 
 ## Main results
 
-* `Representation.isIrreducible_comp_iff_of_range_sup_center_eq_top`: restriction to a subgroup that
-  generates the group with its center preserves and reflects irreducibility.
+* `Representation.isIrreducible_comp_iff_of_forall_exists_mem_center`: the restriction along
+  `f : H →* G` is irreducible exactly when the representation is, if every element of `G` is a
+  central element times a value of `f`.
 -/
 
 public section
 
 namespace Representation
 
-variable {k G H V : Type*} [Field k] [AddCommGroup V] [Module k V]
+variable {k G H V : Type*} [Field k] [IsAlgClosed k] [Monoid G] [Monoid H] [AddCommGroup V]
+  [Module k V] [FiniteDimensional k V]
 
-/-- **Restriction to a subgroup that generates the group with its center.** Let `f : G →* H` be a
-homomorphism of groups such that the range of `f` and the center of `H` generate `H`. Over an
-algebraically closed field, a finite-dimensional representation of `H` is irreducible on `G`
-exactly when it is irreducible. -/
-theorem isIrreducible_comp_iff_of_range_sup_center_eq_top [IsAlgClosed k] [Group G] [Group H]
-    [FiniteDimensional k V] (ρ : Representation k H V) {f : G →* H}
-    (hf : f.range ⊔ Subgroup.center H = ⊤) :
-    Representation.IsIrreducible (ρ.comp f) ↔ ρ.IsIrreducible := by
-  refine ⟨fun _ ↦ IsIrreducible.of_comp f, fun _ ↦ ?_⟩
-  refine (isIrreducible_iff_of_smul _ ρ (fun g ↦ ⟨f g, 1, (one_smul k _).symm⟩) fun h ↦ ?_).2 ‹_›
-  obtain ⟨_, ⟨g, rfl⟩, z, hz, rfl⟩ :=
-    Subgroup.mem_sup_of_normal_right.1 (hf ▸ Subgroup.mem_top h)
+/-- **Restriction to a subgroup that generates modulo the centre preserves and reflects
+irreducibility.** The homomorphism `f` is only required to hit every element of `G` up to a central
+factor. -/
+theorem isIrreducible_comp_iff_of_forall_exists_mem_center (ρ : Representation k G V) (f : H →* G)
+    (hf : ∀ g, ∃ z ∈ Submonoid.center G, ∃ h, g = z * f h) :
+    IsIrreducible (ρ.comp f) ↔ ρ.IsIrreducible := by
+  refine ⟨fun _ ↦ .of_comp f, fun hρ ↦ ?_⟩
+  refine (isIrreducible_iff_of_smul _ ρ (fun h ↦ ⟨f h, 1, (one_smul k _).symm⟩) fun g ↦ ?_).2 hρ
+  obtain ⟨z, hz, h, rfl⟩ := hf g
   obtain ⟨c, hc⟩ := IsIrreducible.exists_forall_apply_eq_smul_of_mem_center (ρ := ρ) hz
-  exact ⟨g, c, LinearMap.ext fun v ↦ by simp [mul_apply_eq_comp, hc]⟩
+  exact ⟨h, c, LinearMap.ext fun v ↦ by simp [mul_apply_eq_comp, hc]⟩
 
 end Representation

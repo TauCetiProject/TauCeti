@@ -125,9 +125,9 @@ theorem isIrreducible_comp_toGL_iff_of_roots {K : Type*} [CommRing K]
     (hK : Nonempty ι → ∀ u : Kˣ, ∃ z : Kˣ, z ^ Fintype.card ι = u)
     (ρ : Representation k (Matrix.GeneralLinearGroup ι K) V) :
     Representation.IsIrreducible (ρ.comp Matrix.SpecialLinearGroup.toGL) ↔ ρ.IsIrreducible := by
-  refine isIrreducible_comp_iff_of_range_sup_center_eq_top ρ (eq_top_iff.2 fun g _ => ?_)
+  refine isIrreducible_comp_iff_of_forall_exists_mem_center ρ _ fun g ↦ ?_
   obtain ⟨s, z, rfl⟩ := g.exists_toGL_mul_scalar_eq_of_roots hK
-  exact Subgroup.mul_mem_sup ⟨s, rfl⟩ (TauCeti.scalar_mem_center z)
+  exact ⟨_, TauCeti.scalar_mem_center z, s, (Matrix.GeneralLinearGroup.scalar_commute z _).symm⟩
 
 /-- A finite-dimensional representation of `GL ι K` over an algebraically closed field `k` is
 irreducible on `SL ι K` exactly when it is irreducible on `GL ι K`, including in rank zero. The

@@ -209,9 +209,11 @@ of `GL ι R × GL ι R` over an algebraically closed field is irreducible on the
 determinant exactly when it is irreducible. -/
 theorem isIrreducible_comp_determinantEqual_iff_of_roots
     (τ : Representation k (GL ι R × GL ι R) V) :
-    Representation.IsIrreducible (τ.comp (determinantEqual ι R).subtype) ↔ τ.IsIrreducible :=
-  τ.isIrreducible_comp_iff_of_range_sup_center_eq_top <| by
-    rw [Subgroup.range_subtype, determinantEqual_sup_center_of_roots ι R hR]
+    Representation.IsIrreducible (τ.comp (determinantEqual ι R).subtype) ↔ τ.IsIrreducible := by
+  refine τ.isIrreducible_comp_iff_of_forall_exists_mem_center _ fun p ↦ ?_
+  obtain ⟨q, hq, z, hz, rfl⟩ := Subgroup.mem_sup_of_normal_right.1 <|
+    (determinantEqual_sup_center_of_roots ι R hR).ge (Subgroup.mem_top p)
+  exact ⟨z, hz, ⟨q, hq⟩, Subgroup.mem_center_iff.1 hz q⟩
 
 /-- **The external tensor product of irreducible representations is irreducible on the pairs with
 equal determinant**, when the rank is zero or every unit of the ring `R` of matrix entries has a
