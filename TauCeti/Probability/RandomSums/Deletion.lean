@@ -23,9 +23,10 @@ limit needs to have finite moments.
 
 For a series of symmetric terms, let `S` be an a.e. strongly measurable random vector.
 Suppose that for every continuous real linear functional `L`, the scalar partial sums
-converge in probability to `L ∘ S`. For `1 ≤ p ≤ ∞` the norm of `S` then bounds every
-finite subsum and equals the supremum of their norms. No completeness or separability
-is required.
+converge in probability to `L ∘ S`. Then every finite subsum has moment norm at most
+`ENNReal.LpAddConst p` times that of `S` at every exponent. If the vector partial sums
+converge in probability to `S` and `1 ≤ p ≤ ∞`, the norm of `S` equals the supremum of
+the finite subsum norms. No completeness or separability is required.
 
 The series estimates use
 `ProbabilityTheory.iIndepFun.tendsto_eLpNorm_partialSum_of_tendstoInMeasure` to pass the
@@ -139,25 +140,23 @@ theorem eLpNorm_finsetSum_le_LpAddConst_mul_of_tendstoInMeasure {Z : ℕ → Ω 
     simp [partialSum_apply, Set.indicator, ite_apply, Finset.sum_ite_mem,
       Finset.inter_eq_right.mpr hn]
 
-/-- Every finite subsum of an independent symmetric series is bounded in `Lᵖ` by a
-prescribed weak scalar limit. Scalar convergence is in measure separately for every
-continuous real linear functional; no moment assumption is imposed on the limit. -/
-theorem eLpNorm_finsetSum_le_of_tendstoInMeasure_dual {Z : ℕ → Ω → E}
+/-- If the partial sums of an independent symmetric series converge in measure to `S`
+after applying each continuous real linear functional, every finite subsum has moment
+norm at most `ENNReal.LpAddConst p` times that of `S` at every exponent. -/
+theorem eLpNorm_finsetSum_le_LpAddConst_mul_of_tendstoInMeasure_dual {Z : ℕ → Ω → E}
     (hi : iIndepFun Z μ) (hZ : ∀ i, AEStronglyMeasurable (Z i) μ)
     (hs : ∀ i, (μ.map (Z i)).IsNegInvariant)
     {S : Ω → E} (hS : AEStronglyMeasurable S μ)
     (hc : ∀ L : StrongDual ℝ E,
       TendstoInMeasure μ (fun k ω ↦ L (partialSum Z k ω)) atTop (L ∘ S))
-    (s : Finset ℕ) (hp : 1 ≤ p) :
-    eLpNorm (fun ω ↦ ∑ i ∈ s, Z i ω) p μ ≤ eLpNorm S p μ := by
+    (s : Finset ℕ) (p : ℝ≥0∞) :
+    eLpNorm (fun ω ↦ ∑ i ∈ s, Z i ω) p μ ≤ ENNReal.LpAddConst p * eLpNorm S p μ := by
   have ht := hi.tendstoInMeasure_partialSum_of_dual hZ
     (fun i ↦ by simpa using
       (TauCeti.symmetricLaw_iff.mp
         (TauCeti.symmetricLaw_real_iff.2 ⟨(hZ i).aemeasurable, hs i⟩)) (-1) (by simp))
     hS hc
-  simpa only [ENNReal.LpAddConst_of_one_le hp, one_mul] using
-    hi.eLpNorm_finsetSum_le_LpAddConst_mul_of_tendstoInMeasure hZ
-      (s := s) (fun i _ ↦ hs i) ht p
+  exact hi.eLpNorm_finsetSum_le_LpAddConst_mul_of_tendstoInMeasure hZ (fun i _ ↦ hs i) ht p
 
 /-- The norm of a limit in measure of an independent symmetric series equals the
 supremum of the norms of all its finite subsums, including at the exponent infinity.

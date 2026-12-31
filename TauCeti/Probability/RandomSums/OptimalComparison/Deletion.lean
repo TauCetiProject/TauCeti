@@ -62,10 +62,9 @@ theorem forall_eLpNorm_finsetSum_le_mul_iff [IsProbabilityMeasure μ]
           hid.comp (by fun_prop : Measurable fun z : ℝ ↦ z • x)
       have hle := h 2 (fun i ω ↦ r i ω • x) (hi.comp (fun _ z ↦ z • x) (by fun_prop))
         (fun i ↦ (hr i).aemeasurable.aestronglyMeasurable.smul_const x) {0} (fun i _ ↦ hsymm i)
-      have hf := (hp₁.trans ENNReal.one_lt_top).ne
       simp only [Finset.sum_singleton,
-        hi.eLpNorm_smul_eq_two_rpow_mul_eLpNorm_sum_of_rademacherMeasure hr 0 x hp hf] at hle
-      rw [hi.eLpNorm_sum_const_fin_two hr x hp hf, hx] at hle
+        hi.eLpNorm_smul_eq_two_rpow_mul_eLpNorm_sum_of_rademacherMeasure hr 0 x] at hle
+      rw [hi.eLpNorm_sum_const_fin_two hr x hp, hx] at hle
       rw [ENNReal.LpAddConst, ite_eq_left (show p ∈ Set.Ioo 0 1 from ⟨hp.bot_lt, hp₁⟩)]
       exact (ENNReal.mul_le_mul_iff_left (by positivity) ENNReal.ofReal_ne_top).mp hle
     · have hle := h 1 (fun _ _ ↦ x) iIndepFun.of_subsingleton
