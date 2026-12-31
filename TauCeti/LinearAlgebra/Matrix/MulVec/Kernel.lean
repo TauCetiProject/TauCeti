@@ -128,7 +128,7 @@ theorem ker_mulVecLin_blockDiagonal_le_iff
   · simpa using hw
   · rcases eq_or_ne k' k with rfl | hk
     · simpa using hv
-    · simp only [hk, ite_false]
+    · simp only [hk, ite_false, ← Pi.zero_def]
       exact Submodule.zero_mem _
 
 end Matrix

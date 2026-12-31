@@ -616,24 +616,17 @@ is checked on the finitely many blocks met by each finite principal submatrix. -
 theorem posSemidef_blockDiagonal'_iff {o : Type*} {m : o → Type*} [DecidableEq o]
     {M : ∀ k, Matrix (m k) (m k) R} :
     (blockDiagonal' M).PosSemidef ↔ ∀ k, (M k).PosSemidef := by
-  classical
   refine ⟨fun h k ↦ ?_, fun hM ↦ ?_⟩
-  · have hk : (blockDiagonal' M).submatrix (Sigma.mk k) (Sigma.mk k) = M k := by
-      ext i j
-      simp [blockDiagonal'_apply]
-    exact hk ▸ h.submatrix _
-  -- Restrict to the blocks met by a finite set `s` of indices, and to the indices of `s` in each.
-  let κ (s : Finset (Σ k, m k)) : Type _ :=
-    Σ k : s.image Sigma.fst, s.preimage (Sigma.mk k.val) sigma_mk_injective.injOn
-  let f (s : Finset (Σ k, m k)) : κ s → Σ k, m k := Sigma.map Subtype.val fun _ ↦ Subtype.val
-  refine (posSemidef_iff_submatrix_of_forall_finset f fun s ↦
-    ⟨s, fun x hx ↦ ⟨⟨⟨x.1, Finset.mem_image_of_mem _ hx⟩, x.2, by simpa using hx⟩, rfl⟩⟩).2
-    fun s ↦ ?_
-  simp only [f, submatrix_blockDiagonal'_sigmaMap M Subtype.val_injective]
+  · rw [← congrFun (blockDiag'_blockDiagonal' M) k]
+    -- The extracted block is the principal submatrix along Sigma.mk k.
+    exact h.submatrix (Sigma.mk k)
+  refine (posSemidef_iff_submatrix_of_forall_finset (fun s ↦ blockDiagonal'FinsetEmbedding s)
+    (fun s ↦ ⟨s, subset_range_blockDiagonal'FinsetEmbedding s⟩)).2 fun s ↦ ?_
+  rw [submatrix_blockDiagonal'_finset]
   have := IsOrderedAddMonoid.of_addLeftMono (α := R)
   refine .of_dotProduct_mulVec_nonneg
     (isHermitian_blockDiagonal'_iff.2 fun k ↦ ((hM k.val).submatrix _).1) fun x ↦ ?_
-  rw [dotProduct_blockDiagonal'_mulVec]
+  rw [star_dotProduct_blockDiagonal'_mulVec]
   exact Finset.sum_nonneg fun k _ ↦
     ((hM k.val).submatrix _).dotProduct_mulVec_nonneg (fun i ↦ x ⟨k, i⟩)
 
@@ -641,13 +634,8 @@ theorem posSemidef_blockDiagonal'_iff {o : Type*} {m : o → Type*} [DecidableEq
 @[simp]
 theorem posSemidef_blockDiagonal_iff {m o : Type*} [DecidableEq o] {M : o → Matrix m m R} :
     (blockDiagonal M).PosSemidef ↔ ∀ k, (M k).PosSemidef := by
-  rw [← blockDiagonal'_submatrix_eq_blockDiagonal, ← posSemidef_blockDiagonal'_iff]
-  let e : m × o ≃ Σ _ : o, m := (Equiv.prodComm m o).trans (Equiv.sigmaEquivProd o m).symm
-  have he : ⇑e = Prod.toSigma ∘ Prod.swap := by
-    funext ⟨_, _⟩
-    rfl
-  rw [← he]
-  exact posSemidef_submatrix_equiv e
+  rw [← reindex_blockDiagonal'_eq_blockDiagonal, reindex_apply, posSemidef_submatrix_equiv,
+    posSemidef_blockDiagonal'_iff]
 
 end BlockDiagonal
 

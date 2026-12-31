@@ -372,10 +372,7 @@ private theorem posDef_blockDiagonal'_of_finite {R o : Type*} {m : o → Type*} 
   rw [posDef_iff_dotProduct_mulVec]
   refine ⟨isHermitian_blockDiagonal'_iff.2 fun k ↦ (hM k).isHermitian, fun x hx ↦ ?_⟩
   obtain ⟨⟨k, i⟩, hik⟩ := Function.ne_iff.1 hx
-  have hstar (l : o) : (fun i ↦ (star x) ⟨l, i⟩) = star fun i ↦ x ⟨l, i⟩ :=
-    funext fun i ↦ by simp only [Pi.star_apply]
-  rw [dotProduct_blockDiagonal'_mulVec]
-  simp only [hstar]
+  rw [star_dotProduct_blockDiagonal'_mulVec]
   exact Finset.sum_pos' (fun l _ ↦ (hM l).posSemidef.dotProduct_mulVec_nonneg _)
     ⟨k, Finset.mem_univ _, (hM k).dotProduct_mulVec_pos (Function.ne_iff.2 ⟨i, hik⟩)⟩
 
@@ -387,22 +384,14 @@ theorem posDef_blockDiagonal'_iff {R o : Type*} {m : o → Type*} [Ring R]
     [PartialOrder R] [StarRing R] [AddLeftMono R] [DecidableEq o]
     {M : ∀ k, Matrix (m k) (m k) R} :
     (blockDiagonal' M).PosDef ↔ ∀ k, (M k).PosDef := by
-  classical
   refine ⟨fun h k ↦ ?_, fun hM ↦ ?_⟩
-  · have hk : (blockDiagonal' M).submatrix (Sigma.mk k) (Sigma.mk k) = M k := by
-      ext i j
-      simp [blockDiagonal'_apply]
-    exact hk ▸ h.submatrix sigma_mk_injective
-  -- Restrict to the blocks met by a finite set `s` of indices, and to the indices of `s` in each.
-  let κ (s : Finset (Σ k, m k)) : Type _ :=
-    Σ k : s.image Sigma.fst, s.preimage (Sigma.mk k.val) sigma_mk_injective.injOn
-  let f (s : Finset (Σ k, m k)) : κ s → Σ k, m k := Sigma.map Subtype.val fun _ ↦ Subtype.val
-  have hf_inj (s : Finset (Σ k, m k)) : Function.Injective (f s) :=
-    Subtype.val_injective.sigma_map (fun _ ↦ Subtype.val_injective)
-  refine (posDef_iff_submatrix_of_forall_finset f hf_inj fun s ↦
-    ⟨s, fun x hx ↦ ⟨⟨⟨x.1, Finset.mem_image_of_mem _ hx⟩, x.2, by simpa using hx⟩, rfl⟩⟩).2
-    fun s ↦ ?_
-  simp only [f, submatrix_blockDiagonal'_sigmaMap M Subtype.val_injective]
+  · rw [← congrFun (blockDiag'_blockDiagonal' M) k]
+    -- The extracted block is the principal submatrix along Sigma.mk k.
+    exact h.submatrix sigma_mk_injective
+  refine (posDef_iff_submatrix_of_forall_finset (fun s ↦ blockDiagonal'FinsetEmbedding s)
+    (fun s ↦ (blockDiagonal'FinsetEmbedding s).injective)
+    (fun s ↦ ⟨s, subset_range_blockDiagonal'FinsetEmbedding s⟩)).2 fun s ↦ ?_
+  rw [submatrix_blockDiagonal'_finset]
   exact posDef_blockDiagonal'_of_finite fun k ↦ (hM k.val).submatrix Subtype.val_injective
 
 /-- **A block-diagonal matrix is positive definite exactly when each of its blocks is.** -/
@@ -410,13 +399,8 @@ theorem posDef_blockDiagonal'_iff {R o : Type*} {m : o → Type*} [Ring R]
 theorem posDef_blockDiagonal_iff {R m o : Type*} [Ring R] [PartialOrder R]
     [StarRing R] [AddLeftMono R] [DecidableEq o] {M : o → Matrix m m R} :
     (blockDiagonal M).PosDef ↔ ∀ k, (M k).PosDef := by
-  rw [← blockDiagonal'_submatrix_eq_blockDiagonal, ← posDef_blockDiagonal'_iff]
-  let e : m × o ≃ Σ _ : o, m := (Equiv.prodComm m o).trans (Equiv.sigmaEquivProd o m).symm
-  have he : ⇑e = Prod.toSigma ∘ Prod.swap := by
-    funext ⟨_, _⟩
-    rfl
-  rw [← he]
-  exact posDef_submatrix_equiv e
+  rw [← reindex_blockDiagonal'_eq_blockDiagonal, reindex_apply, posDef_submatrix_equiv,
+    posDef_blockDiagonal'_iff]
 
 /-- **A matrix that is block diagonal along the fibres of a map is positive definite exactly when
 each of its blocks is.** If `M i j = 0` whenever `b i ≠ b j`, then `M` is positive definite if and

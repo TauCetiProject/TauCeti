@@ -381,6 +381,42 @@ public theorem submatrix_blockDiagonal'_sigmaMap {o p α : Type*} {m n : o → T
   · simp
   · rw [blockDiagonal'_apply_ne _ _ _ (hf.ne hkl), blockDiagonal'_apply_ne _ _ _ hkl]
 
+/-- Embed the indices of a finite principal submatrix into the full index type, grouping
+them by the blocks they meet. -/
+public def blockDiagonal'FinsetEmbedding {o : Type*} {m : o → Type*} [DecidableEq o]
+    (s : Finset (Σ k, m k)) :
+    (Σ k : s.image Sigma.fst, s.preimage (Sigma.mk k.val) sigma_mk_injective.injOn) ↪ Σ k, m k :=
+  ⟨Sigma.map Subtype.val fun _ ↦ Subtype.val,
+    Subtype.val_injective.sigma_map fun _ ↦ Subtype.val_injective⟩
+
+/-- Grouping the indices by block retains every index of the finite submatrix. -/
+public theorem subset_range_blockDiagonal'FinsetEmbedding {o : Type*} {m : o → Type*}
+    [DecidableEq o] (s : Finset (Σ k, m k)) :
+    (s : Set (Σ k, m k)) ⊆ Set.range (blockDiagonal'FinsetEmbedding s) :=
+  fun x hx ↦ ⟨⟨⟨x.1, Finset.mem_image_of_mem _ hx⟩, x.2, by simpa using hx⟩, rfl⟩
+
+/-- Restricting to a finite set of indices grouped by block restricts each block separately. -/
+public theorem submatrix_blockDiagonal'_finset {o α : Type*} {m : o → Type*}
+    [DecidableEq o] [Zero α] (M : ∀ k, Matrix (m k) (m k) α) (s : Finset (Σ k, m k)) :
+    (blockDiagonal' M).submatrix (blockDiagonal'FinsetEmbedding s)
+      (blockDiagonal'FinsetEmbedding s) =
+      blockDiagonal' fun k : s.image Sigma.fst ↦ (M k.val).submatrix
+        (Subtype.val : s.preimage (Sigma.mk k.val) sigma_mk_injective.injOn → m k.val)
+        Subtype.val := by
+  simp only [blockDiagonal'FinsetEmbedding, Function.Embedding.coeFn_mk,
+    submatrix_blockDiagonal'_sigmaMap M Subtype.val_injective]
+
+/-- Reindexing a dependent block diagonal with constant block sizes gives the ordinary
+block diagonal, with the block label in the second coordinate. -/
+public theorem reindex_blockDiagonal'_eq_blockDiagonal {o m n α : Type*} [DecidableEq o]
+    [Zero α] (M : o → Matrix m n α) :
+    reindex ((Equiv.sigmaEquivProd o m).trans (Equiv.prodComm o m))
+      ((Equiv.sigmaEquivProd o n).trans (Equiv.prodComm o n)) (blockDiagonal' M) =
+      blockDiagonal M := by
+  rw [reindex_apply, ← blockDiagonal'_submatrix_eq_blockDiagonal]
+  -- Both inverse equivalences compute to Prod.toSigma ∘ Prod.swap.
+  rfl
+
 /-- A block-diagonal matrix acts blockwise on vectors. -/
 public theorem blockDiagonal_mulVec_apply {R m n o : Type*} [DecidableEq o]
     [NonUnitalNonAssocSemiring R] [Fintype n] [Fintype o]
@@ -402,6 +438,16 @@ public theorem dotProduct_blockDiagonal'_mulVec (M : ∀ k, Matrix (m k) (n k) �
   refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Finset.sum_eq_single k (fun l _ hl ↦ by simp [Ne.symm hl]) (by simp)]
   simp
+
+/-- The quadratic form of a block diagonal is the sum of the quadratic forms on the
+restrictions of the vector to the individual blocks. -/
+public theorem star_dotProduct_blockDiagonal'_mulVec [Star α] (M : ∀ k, Matrix (m k) (m k) α)
+    (x : (Σ k, m k) → α) :
+    star x ⬝ᵥ (blockDiagonal' M *ᵥ x) =
+      ∑ k, star (fun i ↦ x ⟨k, i⟩) ⬝ᵥ (M k *ᵥ fun i ↦ x ⟨k, i⟩) := by
+  have hstar (k : o) : (fun i ↦ (star x) ⟨k, i⟩) = star fun i ↦ x ⟨k, i⟩ :=
+    funext fun i ↦ by simp only [Pi.star_apply]
+  simp only [dotProduct_blockDiagonal'_mulVec, hstar]
 
 omit [∀ k, Fintype (m k)] in
 /-- The entry `⟨k, i⟩` of `blockDiagonal' M *ᵥ v` is the entry `i` of `M k` applied to the
