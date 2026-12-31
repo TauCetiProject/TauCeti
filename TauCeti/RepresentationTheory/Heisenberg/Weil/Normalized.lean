@@ -230,13 +230,16 @@ theorem IsNormalizedWeil.congr (hψ : ψ ≠ 1)
     have hE : T.conjRingEquiv (evenPart K X K) = evenPart K X' K :=
       (T.conjRingEquiv_apply_eq_conj _).trans
         (conj_evenPart_of_schroedinger_intertwines B ψ hψ e T hT)
-    simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, hconj, ← hE, ← map_one
-      T.conjRingEquiv, ← map_mul, ← map_add, ← map_sub]
+    -- Conjugation by `T` carries the even-part expression for `w` to the one for `T w T⁻¹`.
+    have key : T.conjRingEquiv (evenPart K X K * w + 1 - evenPart K X K) =
+        evenPart K X' K * T.conjRingEquiv w + 1 - evenPart K X' K := by
+      simp [hE]
     -- Conjugation by `T` preserves determinants.
     have hdet (a : Module.End K (X → K)) : (T.conjRingEquiv a).det = a.det := by
       rw [T.conjRingEquiv_apply_eq_conj, LinearEquiv.conj_apply, LinearMap.comp_assoc,
         LinearMap.det_conj]
-    rw [hdet, hdet]
+    simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, hconj]
+    rw [← key, hdet, hdet]
     exact hW.det_eq_sq _
 
 /-- **Normalized Weil representations of two polarized models are conjugate.** If `e` is a

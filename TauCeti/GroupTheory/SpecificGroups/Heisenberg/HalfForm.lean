@@ -231,7 +231,7 @@ theorem heisenbergCongr_refl :
 theorem heisenbergCongr_symm (e : V ≃ₗ[k] V') (he : ∀ v w, ω' (e v) (e w) = ω v w) :
     (heisenbergCongr e he).symm =
       heisenbergCongr e.symm fun v w ↦ by simpa using (he (e.symm v) (e.symm w)).symm :=
-  IsometryEquiv.extensionCongr_symm _
+  MulEquiv.ext fun p ↦ (MulEquiv.symm_apply_eq _).2 (by ext <;> simp)
 
 /-- The composite of the isomorphisms induced by `e` and `f` is the isomorphism induced by the
 composite isometry `e.trans f`, which applies `e` first. -/
