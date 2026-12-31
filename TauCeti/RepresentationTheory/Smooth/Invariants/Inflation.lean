@@ -162,6 +162,16 @@ theorem coe_resKerInvariantsAdjunction_homEquiv_apply_hom_hom_apply {M : SmoothR
   exact (coe_kerInvariantsFunctor_map_hom_hom_apply A φ hφ f _).trans
     (congrArg f.hom.hom (coe_resKerInvariantsAdjunction_unit_app_hom_hom_apply A φ hφ M m))
 
+/-- Under the adjunction, a `Q`-map `f : M → V^{ker φ}` corresponds to the `G`-map `M → V` with the
+same values. -/
+@[simp↓]
+theorem resKerInvariantsAdjunction_homEquiv_symm_apply_hom_hom_apply {M : SmoothRep.{w} A Q}
+    {V : SmoothRep.{w} A G} (f : M ⟶ (kerInvariantsFunctor A φ hφ).obj V) (m : M.obj) :
+    (((resKerInvariantsAdjunction A φ hφ).homEquiv M V).symm f).hom.hom m =
+      Subtype.val (f.hom.hom m) :=
+  (coe_resKerInvariantsAdjunction_homEquiv_apply_hom_hom_apply A φ hφ _ m).symm.trans
+    congr(Subtype.val (($(Equiv.apply_symm_apply _ f)).hom.hom m))
+
 /-- The counit of the adjunction is the inclusion `V^{ker φ} → V`. -/
 theorem resKerInvariantsAdjunction_counit_app_hom_hom_apply (V : SmoothRep.{w} A G)
     (v : invariants (V.obj.ρ.comp (φ : G →* Q).ker.subtype)) :
@@ -226,13 +236,11 @@ theorem coe_kerInvariantsFunctorToRes_app_hom_hom_apply (h : φ.comp i = φ') (V
   have hm := mateEquiv_counit (resKerInvariantsAdjunction A φ hφ)
     (resKerInvariantsAdjunction A φ' hφ') α V
   rw [← ht, hα] at hm
-  refine (resKerInvariantsAdjunction_counit_app_hom_hom_apply A φ' hφ' ((resFunctor A i).obj V)
-    _).symm.trans ?_
-  refine (congrArg
-    ((resKerInvariantsAdjunction A φ' hφ').counit.app ((resFunctor A i).obj V)).hom.hom
-      (resFunctor_map_hom_hom_apply φ'
-        ((kerInvariantsFunctorToRes A φ hφ hφ' i h).app V) v)).symm.trans
-          (congr(($hm).hom.hom v).trans ?_)
+  replace hm := ((resKerInvariantsAdjunction A φ' hφ').homEquiv_counit _ _ _).trans hm
+  refine (resKerInvariantsAdjunction_homEquiv_symm_apply_hom_hom_apply A φ' hφ'
+    (M := (kerInvariantsFunctor A φ hφ).obj V) (V := (resFunctor A i).obj V)
+      ((kerInvariantsFunctorToRes A φ hφ hφ' i h).app V) v).symm.trans
+        (congr(($hm).hom.hom v).trans ?_)
   refine (resFunctor_map_hom_hom_apply i ((resKerInvariantsAdjunction A φ hφ).counit.app V)
     _).trans ?_
   refine (congrArg ((resKerInvariantsAdjunction A φ hφ).counit.app V).hom.hom ?_).trans

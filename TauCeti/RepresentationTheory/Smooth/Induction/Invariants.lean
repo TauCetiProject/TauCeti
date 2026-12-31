@@ -374,11 +374,9 @@ theorem coe_indFunctorCompKerInvariantsFunctorIso_hom_app_hom_hom_apply
     exact congrArg (_ ≫ ·) (Adjunction.comp_counit_app (resKerInvariantsAdjunction A φ hφ)
       (resIndAdjunction.{u, v, w} A H) W)
   rw [hc] at h
-  refine (resKerInvariantsAdjunction_counit_app_hom_hom_apply A _ hφH W _).symm.trans ?_
-  refine (congrArg ((resKerInvariantsAdjunction A _ hφH).counit.app W).hom.hom
-    (resFunctor_map_hom_hom_apply (φ.comp i)
-      ((indFunctorCompKerInvariantsFunctorIso hφ hφH).hom.app W) f)).symm.trans
-        (congr(($h).hom.hom f).trans ?_)
+  replace h := ((resKerInvariantsAdjunction A _ hφH).homEquiv_counit _ _ _).trans h
+  refine (resKerInvariantsAdjunction_homEquiv_symm_apply_hom_hom_apply A _ hφH _ f).symm.trans
+    (congr(($h).hom.hom f).trans ?_)
   refine (congrArg ((resIndAdjunction A H).counit.app W).hom.hom
       ((resFunctor_map_hom_hom_apply i ((resKerInvariantsAdjunction A φ hφ).counit.app V) _).trans
         (congrArg ((resKerInvariantsAdjunction A φ hφ).counit.app V).hom.hom
@@ -416,19 +414,16 @@ theorem indFunctorCompKerInvariantsFunctorIso_inv_app_hom_hom_apply_mul
         (φ : G →* Q).ker.subtype)))
           (((indFunctorCompKerInvariantsFunctorIso.{w} hφ hφH).inv.app W).hom.hom x))) (h * k) =
       W.obj.ρ h x.val := by
-  -- An invariant function `f` is invariant under right translation by `k`, so `f k = f 1`.
   have key (f : ((kerInvariantsFunctor A φ hφ).obj ((indFunctor.{u, v, w} A H).obj W)).obj) :
       f.val.val.val (h * k) = W.obj.ρ h (f.val.val.val 1) := by
-    refine (Representation.mem_coindV.1 f.val.val.property h k).trans (congrArg (W.obj.ρ h) ?_)
-    refine (congrArg f.val.val.val (one_mul k).symm).trans ?_
-    exact (indFunctor_obj_ρ_apply_val_val W k f.val 1).symm.trans
-      congr(($(f.property ⟨k, hk⟩)).val.val 1)
+    simpa using W.obj.ρ.coindV_val_mul_mul_of_mem_invariants (K := (φ : G →* Q).ker)
+      (Subrepresentation.mem_invariants_toRepresentation_comp_iff.1 f.property) h 1 hk
   exact (key _).trans <| congrArg (W.obj.ρ h) <|
     indFunctorCompKerInvariantsFunctorIso_inv_app_hom_hom_apply_one hφ hφH W x
 
 /-- An induced function that is invariant under the elements of `H` in the kernel of `φ` is
 invariant under right translation by them. -/
-theorem kerInvariantsFunctor_obj_indFunctor_apply_mul (W : SmoothRep.{max v w} A H)
+private theorem kerInvariantsFunctor_obj_indFunctor_apply_mul (W : SmoothRep.{max v w} A H)
     (f : ((kerInvariantsFunctor A _ hφH).obj
       ((resFunctor A ⟨H.subtype, continuous_subtypeVal⟩).obj
         ((indFunctor.{u, v, w} A H).obj W))).obj) (g : G) {m : H} (hm : φ m = 1) :
@@ -441,7 +436,7 @@ theorem kerInvariantsFunctor_obj_indFunctor_apply_mul (W : SmoothRep.{max v w} A
 /-- Let `f` be an induced function that is invariant under the elements of `H` in the kernel of `φ`,
 and let `γ` be in the kernel of `φ` with `γ⁻¹ H γ ≤ H`. Then the value at `γ` is equivariant for the
 right translations by `H`. -/
-theorem kerInvariantsFunctor_obj_indFunctor_apply_mul_of_conj_mem
+private theorem kerInvariantsFunctor_obj_indFunctor_apply_mul_of_conj_mem
     (W : SmoothRep.{max v w} A H)
     (f : ((kerInvariantsFunctor A _ hφH).obj
       ((resFunctor A ⟨H.subtype, continuous_subtypeVal⟩).obj

@@ -163,6 +163,7 @@ theorem prodInvariantsInclusion_app_ρ_apply (V : SmoothRep.{w} A (G × J)) (j :
     congr($(resFunctor_obj_obj_ρ_apply (.inr G J) V j) _)
 
 /-- The vectors in the image of `V^K` are fixed by `K × 1`. -/
+@[simp↓]
 theorem ρ_prodInvariantsInclusion_app_apply (V : SmoothRep.{w} A (G × J)) {k : G} (hk : k ∈ K)
     (v : ((prodInvariantsFunctor A K J).obj V).obj) :
     V.obj.ρ (k, 1) (((prodInvariantsInclusion A K J).app V).hom.hom v) =
