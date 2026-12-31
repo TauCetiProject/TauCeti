@@ -98,14 +98,23 @@ theorem congr_apply (c : ConjClass σ K) :
 theorem right_congr (c : ConjClass σ K) : (ConjClass.congr e f h K c).right = f c.right := by
   induction c using InlConjClasses.ind with | h x => simp
 
-/-- The inverse of the bijection is the bijection for the inverses. -/
 @[simp]
+theorem congr_symm_mk (x : LGroup σ' K) :
+    (ConjClass.congr e f h K).symm (.mk x) = .mk ((LGroup.congr e f h K).symm x) :=
+  InlConjClasses.congr_symm_mk ..
+
+@[simp]
+theorem right_congr_symm (c : ConjClass σ' K) :
+    ((ConjClass.congr e f h K).symm c).right = f.symm c.right := by
+  induction c using InlConjClasses.ind with | h x => simp
+
+/-- The inverse of the bijection is the bijection for the inverses. This is not a simp lemma, because
+it would prevent the cancellation of the bijection with its inverse. -/
 theorem congr_symm : (ConjClass.congr e f h K).symm = ConjClass.congr e.symm f.symm (fun w ↦ by
     simpa using (CommSq.mk (h (f.symm w)).symm).horiz_inv.w.symm) K :=
   Equiv.ext fun c ↦ by
     induction c using InlConjClasses.ind with
-    | h x => rw [Equiv.symm_apply_eq, congr_mk, congr_mk, ← LGroup.congr_symm e f h K,
-        MulEquiv.apply_symm_apply]
+    | h x => rw [congr_symm_mk, congr_mk, LGroup.congr_symm]
 
 /-- The identities of `G` and `W` induce the identity on conjugacy classes. -/
 @[simp]

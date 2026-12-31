@@ -129,13 +129,25 @@ theorem ConjClass.unramifiedConjEquiv_one :
     unramifiedConjEquiv (ι := ι) (u := 1) (fun _ ↦ by simp) h h K = .refl _ :=
   Equiv.ext fun c ↦ by induction c using InlConjClasses.ind with | h x => simp
 
-/-- The inverse of the identification of classes for `u` is the identification for `u⁻¹`. -/
 @[simp]
+theorem ConjClass.unramifiedConjEquiv_symm_mk (x : LGroup (unramifiedAction σ ι' I h') K) :
+    (unramifiedConjEquiv hι h h' K).symm (.mk x) =
+      .mk ⟨(pointsAction σ K u)⁻¹ x.left, x.right⟩ := by
+  rw [Equiv.symm_apply_eq, unramifiedConjEquiv_mk, MulAut.apply_inv_self]
+
+/-- The inverse of the identification of classes for conjugate homomorphisms lies over `W' ⧸ I`. -/
+@[simp]
+theorem ConjClass.right_unramifiedConjEquiv_symm (c : ConjClass (unramifiedAction σ ι' I h') K) :
+    ((unramifiedConjEquiv hι h h' K).symm c).right = c.right := by
+  simp [unramifiedConjEquiv]
+
+/-- The inverse of the identification of classes for `u` is the identification for `u⁻¹`. This is
+not a simp lemma, because it would prevent the cancellation of the identification with its inverse.
+-/
 theorem ConjClass.unramifiedConjEquiv_symm :
     (unramifiedConjEquiv hι h h' K).symm =
       unramifiedConjEquiv (u := u⁻¹) (fun w ↦ by simp [hι, mul_assoc]) h' h K :=
-  Equiv.ext fun c ↦ by
-    induction c using InlConjClasses.ind with | h x => simp [Equiv.symm_apply_eq]
+  Equiv.ext fun c ↦ by induction c using InlConjClasses.ind with | h x => simp
 
 /-- The composite of the identifications of classes for `u` and `u'` is the identification for
 `u' * u`. -/
@@ -254,8 +266,7 @@ theorem LocalClasses.conj_bijective (hι : ∀ w, ι' w = u * ι w * u⁻¹) :
   Function.bijective_iff_has_inverse.2
     ⟨fun d h ↦ ConjClass.unramifiedConjEquiv hι h
         (h.trans (MonoidHom.ker_comp_eq_of_conj hι σ).ge) K ⁻¹' d _,
-      fun c ↦ by ext; simp [-ConjClass.unramifiedConjEquiv_symm],
-      fun d ↦ by ext; simp [-ConjClass.unramifiedConjEquiv_symm]⟩
+      fun c ↦ by ext; simp, fun d ↦ by ext; simp⟩
 
 /-- **Transport of local classes along a pull-back**: a set of local classes for an action of `Q`
 and `ι' = κ ∘ ι`, as a set of local classes for the pull-back of the action along `κ : W → Q` and
