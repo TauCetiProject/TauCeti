@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Henselization
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Localization.UniversalProperty.Pair
 public import TauCeti.RingTheory.Huber.Pair.Category
 public import TauCeti.RingTheory.Huber.Pair.Henselization
+import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Localization.Homeomorph
+import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Localization.RationalSubset
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Localization.Surjective
 
 /-!
@@ -29,6 +32,12 @@ pair factors uniquely through `h` as soon as `Spa(f)` lands in `U`. Consequently
 up to unique isomorphism, only on the set `U`, not on its presentation or on `P`, and inclusions
 of rational subsets induce restriction morphisms, compatible with identities and composition.
 
+`G_A(U)` also has the right adic spectrum: `Spa(h)` is a homeomorphism `Spa G_A(U) ≃ₜ U`, which
+identifies the rational subsets of `Spa G_A(U)` with the rational subsets of `Spa(A, A⁺)` contained
+in `U`. This combines the homeomorphism `Spa(A(T/s), A(T/s)⁺) ≃ₜ U` of the uncompleted rational
+localisation with the invariance of adic spectra under henselization
+(`TauCeti.Huber.Pair.spaHenselizationHomeomorph`).
+
 ## Main definitions
 
 All in the `TauCeti.Huber.PairOfDefinition` namespace.
@@ -41,6 +50,8 @@ All in the `TauCeti.Huber.PairOfDefinition` namespace.
   `G_A(R(T'/s')) → G_A(R(T/s))`.
 * `rationalHenselizationIso`: for `R(T/s) = R(T'/s')`, the isomorphism
   `G_A(R(T/s)) ≅ G_A(R(T'/s'))` in `TauCeti.HuberPairCat`.
+* `spaRationalHenselizationHomeomorph`: the homeomorphism `Spa G_A(R(T/s)) ≃ₜ R(T/s)` given by
+  `Spa(h)`, when the ring of definition of `P` lies in `A⁺`.
 
 ## Main results
 
@@ -55,11 +66,19 @@ All in the `TauCeti.Huber.PairOfDefinition` namespace.
   `R(T/s) = R(T'/s')`, the two restrictions are mutually inverse, so `G_A(U)` does not depend on
   the presentation of `U`, nor on the pair of definition. The resulting isomorphism is the only one
   compatible with the canonical morphisms (`eq_rationalHenselizationIso`).
+* `coe_spaRationalHenselizationHomeomorph_apply`: the homeomorphism `Spa G_A(R(T/s)) ≃ₜ R(T/s)` is
+  `Spa(h)`; in particular `Spa(h)` is an open embedding
+  (`isOpenEmbedding_spaComap_toRationalHenselizationHom`) with image `R(T/s)`
+  (`range_spaComap_toRationalHenselizationHom`).
+* `image_spaComap_toRationalHenselizationHom_mem_spaRationalFamily_iff`: a subset of
+  `Spa G_A(R(T/s))` is rational exactly when its image under `Spa(h)` is rational in `Spa(A, A⁺)`;
+  and preimages of rational subsets are rational
+  (`spaComap_toRationalHenselizationHom_preimage_mem_spaRationalFamily`).
 
 ## References
 
 * R. Huber, *A generalization of formal schemes and rigid analytic varieties*, Math. Z. 217 (1994),
-  §1, Proposition 1.3.
+  §1, Proposition 1.3 (including `Spa G_A(U) ≃ U`).
 * R. Huber, *Étale cohomology of rigid analytic varieties and adic spaces*, Aspects of
   Mathematics E30 (1996), §3.1, 3.1.5, and §3.5, proof of 3.5.13.
 * [T. Wedhorn, *Adic Spaces*][wedhorn_adic] (arXiv:1910.05934v1), Lemma 8.1 and Proposition 7.52.
@@ -361,6 +380,137 @@ theorem eq_rationalHenselizationIso :
     rationalHenselizationRestrict_comp_toRationalHenselizationHom]
 
 end Iso
+
+/-! ### The adic spectrum of `G_A(U)` -/
+
+section Spa
+
+/-- **`Spa(h)` is an embedding**: pullback along `h : (A, A⁺) → G_A(R(T/s))` is the composite of
+the embeddings of adic spectra induced by the henselization and by the localisation `A → Aₛ`. -/
+theorem isEmbedding_spaComap_toRationalHenselizationHom :
+    withLoc P T s S hden in
+    Topology.IsEmbedding (toRationalHenselizationHom P U T s S hden).spaComap :=
+  withLoc P T s S hden in by
+  rw [toRationalHenselizationHom, Pair.Hom.spaComap_comp, spaComap_toLocHom]
+  exact (isEmbedding_spaComap _ _ _ _ _
+    (localization_comap_isEmbedding (Submonoid.powers s) S)).comp
+      ((locPair P U T s S hden).isEmbedding_spaComap_henselizationHom _)
+
+/-- **`Spa(h)` is a homeomorphism `Spa G_A(R(T/s)) ≃ₜ R(T/s)`.** It is the composite of the
+homeomorphism `Spa (A(T/s), A(T/s)⁺)ʰ ≃ₜ Spa (A(T/s), A(T/s)⁺)`, by which henselization does not
+change the adic spectrum, with the homeomorphism `Spa (A(T/s), A(T/s)⁺) ≃ₜ R(T/s)` of the
+uncompleted rational localisation. Its underlying map is `Spa(h)`
+(`TauCeti.Huber.PairOfDefinition.coe_spaRationalHenselizationHomeomorph_apply`).
+
+The hypothesis `A₀ ⊆ A⁺` on the ring of definition of `P` is the one under which the adic
+spectrum of `A(T/s)` is identified with `R(T/s)`; such a pair of definition exists for every
+Huber pair. -/
+noncomputable def spaRationalHenselizationHomeomorph (hP : P.ringOfDefinition ≤ U.plus) :
+    withLoc P T s S hden in
+    spa (rationalHenselization P U T s S hden).plus ≃ₜ
+      (Subtype.val ⁻¹' rationalSubset U.plus T s : Set (spa U.plus)) :=
+  withLoc P T s S hden in
+  ((locPair P U T s S hden).spaHenselizationHomeomorph (P.localization T s S hden)).trans <|
+    (Homeomorph.setCongr (congrArg spa (locPair_plus P U T s S hden))).trans
+      (spaLocalizationHomeomorph P U.plus hP T s S hden)
+
+/-- The homeomorphism `Spa G_A(R(T/s)) ≃ₜ R(T/s)`, followed by the inclusion of `R(T/s)` into
+`Spa (A, A⁺)`, is `Spa(h)`: pullback along `h : (A, A⁺) → G_A(R(T/s))`. -/
+@[simp]
+theorem coe_spaRationalHenselizationHomeomorph_apply (hP : P.ringOfDefinition ≤ U.plus) :
+    withLoc P T s S hden in
+    ∀ w : spa (rationalHenselization P U T s S hden).plus,
+      (spaRationalHenselizationHomeomorph P U T s S hden hP w : spa U.plus) =
+        (toRationalHenselizationHom P U T s S hden).spaComap w :=
+  withLoc P T s S hden in fun w ↦ by
+  refine Subtype.ext ?_
+  rw [spaRationalHenselizationHomeomorph, Homeomorph.trans_apply, Homeomorph.trans_apply,
+    spaLocalizationHomeomorph_apply_val, Pair.Hom.spaComap_val,
+    toRingHom_toRationalHenselizationHom, comap_comp]
+  -- `Homeomorph.setCongr` does not change the underlying valuation.
+  simp [Homeomorph.setCongr]
+
+/-- **The image of `Spa(h)` is `R(T/s)`.** -/
+theorem range_spaComap_toRationalHenselizationHom (hP : P.ringOfDefinition ≤ U.plus) :
+    withLoc P T s S hden in
+    Set.range (toRationalHenselizationHom P U T s S hden).spaComap =
+      Subtype.val ⁻¹' rationalSubset U.plus T s :=
+  withLoc P T s S hden in by
+  rw [← funext (coe_spaRationalHenselizationHomeomorph_apply P U T s S hden hP),
+    ← Function.comp_def, Set.range_comp, Homeomorph.range_coe, Set.image_univ,
+    Subtype.range_coe]
+
+/-- **`Spa(h)` is an open embedding** onto the rational subset `R(T/s)` of `Spa (A, A⁺)`. -/
+theorem isOpenEmbedding_spaComap_toRationalHenselizationHom (hP : P.ringOfDefinition ≤ U.plus) :
+    withLoc P T s S hden in
+    Topology.IsOpenEmbedding (toRationalHenselizationHom P U T s S hden).spaComap :=
+  withLoc P T s S hden in by
+  rw [← funext (coe_spaRationalHenselizationHomeomorph_apply P U T s S hden hP)]
+  exact (isOpen_val_preimage_rationalSubset U.plus T s).isOpenEmbedding_subtypeVal.comp
+    (spaRationalHenselizationHomeomorph P U T s S hden hP).isOpenEmbedding
+
+/-- **Rational subsets of `Spa (A, A⁺)` pull back to rational subsets of `Spa G_A(R(T/s))`**,
+because the image under `h` of an open ideal of `A` generates an open ideal. -/
+theorem spaComap_toRationalHenselizationHom_preimage_mem_spaRationalFamily
+    {W : Set (spa U.plus)} (hW : W ∈ spaRationalFamily U.plus) :
+    withLoc P T s S hden in
+    (toRationalHenselizationHom P U T s S hden).spaComap ⁻¹' W ∈
+      spaRationalFamily (rationalHenselization P U T s S hden).plus :=
+  withLoc P T s S hden in by
+  refine (toRationalHenselizationHom P U T s S hden).spaComap_preimage_mem_spaRationalFamily
+    (fun J hJ ↦ ?_) hW
+  rw [toRingHom_toRationalHenselizationHom, ← Ideal.map_map]
+  exact (Henselization.isAdicHom_algebraMap _).isOpen_map
+    (isOpen_map_algebraMap_locTopology P T s S hden hJ)
+
+/-- **`Spa(h)` carries rational subsets of `Spa G_A(R(T/s))` to rational subsets of
+`Spa (A, A⁺)`.** Together with
+`TauCeti.Huber.PairOfDefinition.spaComap_toRationalHenselizationHom_preimage_mem_spaRationalFamily`
+this identifies the rational subsets of `Spa G_A(R(T/s))` with the rational subsets of
+`Spa (A, A⁺)` contained in `R(T/s)`. -/
+theorem image_spaComap_toRationalHenselizationHom_mem_spaRationalFamily
+    (hP : P.ringOfDefinition ≤ U.plus) :
+    withLoc P T s S hden in
+    ∀ ⦃V : Set (spa (rationalHenselization P U T s S hden).plus)⦄,
+      V ∈ spaRationalFamily (rationalHenselization P U T s S hden).plus →
+        (toRationalHenselizationHom P U T s S hden).spaComap '' V ∈ spaRationalFamily U.plus :=
+  withLoc P T s S hden in by
+  intro V hV
+  let L := locPair P U T s S hden
+  let ι := L.henselizationHom (P.localization T s S hden)
+  have hι := L.isEmbedding_spaComap_henselizationHom (P.localization T s S hden)
+  -- the image of `V` in `Spa (A(T/s), A(T/s)⁺)` is rational, ...
+  have hV' : ι.spaComap '' V ∈ spaRationalFamily L.plus := by
+    simpa [ι] using L.spaHenselizationHomeomorph_image_mem_spaRationalFamily _ hV
+  -- ... hence the preimage of a rational subset `W` of `Spa (A, A⁺)`, ...
+  obtain ⟨W, hW, hWV⟩ := exists_mem_spaRationalFamily_spaComap_preimage_eq_of_isLocalization
+    (Submonoid.powers s) U.plus L.plus (continuous_algebraMap_locTopology P T s S hden) _ hV'
+  -- ... so that `V` is the preimage of `W` under `Spa(h)`.
+  have hVW : (toRationalHenselizationHom P U T s S hden).spaComap ⁻¹' W = V := by
+    rw [toRationalHenselizationHom, Pair.Hom.spaComap_comp, Set.preimage_comp, spaComap_toLocHom,
+      hWV, hι.injective.preimage_image]
+  rw [← hVW, Set.image_preimage_eq_inter_range, range_spaComap_toRationalHenselizationHom P U T s S
+    hden hP]
+  exact inter_mem_spaRationalFamily hW
+    (val_preimage_rationalSubset_mem_spaRationalFamily_of_hasDenominatorPower P U.plus hP T s S
+      hden)
+
+/-- **`Spa(h) : Spa G_A(R(T/s)) ≃ₜ R(T/s)` matches rational subsets**: a subset of
+`Spa G_A(R(T/s))` is rational exactly when its image in `Spa (A, A⁺)` is. -/
+theorem image_spaComap_toRationalHenselizationHom_mem_spaRationalFamily_iff
+    (hP : P.ringOfDefinition ≤ U.plus) :
+    withLoc P T s S hden in
+    ∀ {V : Set (spa (rationalHenselization P U T s S hden).plus)},
+      (toRationalHenselizationHom P U T s S hden).spaComap '' V ∈ spaRationalFamily U.plus ↔
+        V ∈ spaRationalFamily (rationalHenselization P U T s S hden).plus :=
+  withLoc P T s S hden in
+  ⟨fun h ↦ by
+    simpa only
+      [(isEmbedding_spaComap_toRationalHenselizationHom P U T s S hden).injective.preimage_image]
+      using spaComap_toRationalHenselizationHom_preimage_mem_spaRationalFamily P U T s S hden h,
+    fun h ↦ image_spaComap_toRationalHenselizationHom_mem_spaRationalFamily P U T s S hden hP h⟩
+
+end Spa
 
 end PairOfDefinition
 

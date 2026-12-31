@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.YangMills.Rough.CharacteristicNumber.Basic
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 
 /-!

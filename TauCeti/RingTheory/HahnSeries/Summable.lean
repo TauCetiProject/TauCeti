@@ -21,7 +21,7 @@ Along an arbitrary map `f : α → β` of index types, the members with the same
 added up, `HahnSeries.SummableFamily.mapDomain`. This is the analogue of `Finsupp.mapDomain`, and it
 does not change the sum of the family (`HahnSeries.SummableFamily.hsum_mapDomain`).
 
-The file also reads a family of power series as a family of Hahn series,
+It also reads a family of power series as a family of Hahn series,
 `HahnSeries.SummableFamily.ofPowerSeries`. The family is summable when for each `n` only finitely
 many of the power series have a nonzero coefficient at `Xⁿ`, and its sum is computed coefficient by
 coefficient (`HahnSeries.SummableFamily.hsum_ofPowerSeries`).
@@ -88,7 +88,7 @@ private theorem mem_iUnion_support_of_mapDomain_ne_zero {s : SummableFamily Γ R
 
 /-- The summable family obtained from `s` by grouping the indices along `f : α → β`: its member at
 `b` is the formal sum of the `s a` with `f a = b`. The fibres of `f` need not be finite. -/
-noncomputable def mapDomain (f : α → β) (s : SummableFamily Γ R α) : SummableFamily Γ R β where
+noncomputable def mapDomain (s : SummableFamily Γ R α) (f : α → β) : SummableFamily Γ R β where
   toFun b :=
     { coeff g := (s.coeff g).mapDomain f b
       isPWO_support' :=
@@ -99,17 +99,17 @@ noncomputable def mapDomain (f : α → β) (s : SummableFamily Γ R α) : Summa
 
 /-- The coefficients at `g` of the grouped family, as a finitely supported function of the index,
 are grouped by `Finsupp.mapDomain`. -/
-@[simp] theorem coeff_mapDomain (f : α → β) (s : SummableFamily Γ R α) (g : Γ) :
+@[simp] theorem coeff_mapDomain (s : SummableFamily Γ R α) (f : α → β) (g : Γ) :
     (s.mapDomain f).coeff g = (s.coeff g).mapDomain f :=
   Finsupp.ext fun _ => (rfl)
 
-@[simp] theorem coeff_mapDomain_apply (f : α → β) (s : SummableFamily Γ R α) (b : β) (g : Γ) :
+@[simp] theorem coeff_mapDomain_apply (s : SummableFamily Γ R α) (f : α → β) (b : β) (g : Γ) :
     (s.mapDomain f b).coeff g = (s.coeff g).mapDomain f b :=
   (rfl)
 
 /-- When the fibre of `f` over `b` is finite, the member of `s.mapDomain f` at `b` is the sum of the
 members of `s` over the fibre. -/
-theorem mapDomain_apply_eq_sum (f : α → β) (s : SummableFamily Γ R α) {b : β} {t : Finset α}
+theorem mapDomain_apply (s : SummableFamily Γ R α) {f : α → β} {b : β} {t : Finset α}
     (ht : ∀ a, a ∈ t ↔ f a = b) : s.mapDomain f b = ∑ a ∈ t, s a := by
   ext g
   rw [coeff_mapDomain_apply, Finsupp.mapDomain_apply_eq_finsum, HahnSeries.coeff_sum,
@@ -125,21 +125,21 @@ theorem mapDomain_apply_eq_sum (f : α → β) (s : SummableFamily Γ R α) {b :
   have h : (0 : SummableFamily Γ R α).coeff g = 0 := by ext; simp
   simp [h]
 
-@[simp] theorem mapDomain_add (f : α → β) (s t : SummableFamily Γ R α) :
+@[simp] theorem mapDomain_add (s t : SummableFamily Γ R α) (f : α → β) :
     (s + t).mapDomain f = s.mapDomain f + t.mapDomain f := by
   ext b g
   have h : (s + t).coeff g = s.coeff g + t.coeff g := by ext; simp
   simp [h, Finsupp.mapDomain_add]
 
 /-- Grouping the indices along `f` and then along `g` is grouping them along `g ∘ f`. -/
-theorem mapDomain_comp {γ : Type*} (f : α → β) (g : β → γ) (s : SummableFamily Γ R α) :
+theorem mapDomain_comp {γ : Type*} (s : SummableFamily Γ R α) (f : α → β) (g : β → γ) :
     s.mapDomain (g ∘ f) = (s.mapDomain f).mapDomain g := by
   ext c i
   simp only [coeff_mapDomain_apply, coeff_mapDomain, Finsupp.mapDomain_comp]
 
 /-- Extending a family by zero along an embedding is grouping its indices along it. This is the
 analogue of `Finsupp.embDomain_eq_mapDomain`. -/
-theorem embDomain_eq_mapDomain (e : α ↪ β) (s : SummableFamily Γ R α) :
+theorem embDomain_eq_mapDomain (s : SummableFamily Γ R α) (e : α ↪ β) :
     s.embDomain e = s.mapDomain e := by
   ext b g
   by_cases hb : b ∈ Set.range e
@@ -148,7 +148,7 @@ theorem embDomain_eq_mapDomain (e : α ↪ β) (s : SummableFamily Γ R α) :
   · simp [embDomain_of_notMem_range _ _ hb, Finsupp.mapDomain_of_notMem_range _ _ hb]
 
 /-- Grouping the indices of a summable family does not change its sum. -/
-@[simp] theorem hsum_mapDomain (f : α → β) (s : SummableFamily Γ R α) :
+@[simp] theorem hsum_mapDomain (s : SummableFamily Γ R α) (f : α → β) :
     (s.mapDomain f).hsum = s.hsum := by
   ext g
   simp only [coeff_hsum_eq_sum, coeff_mapDomain, coeff_mapDomain_apply]

@@ -7,11 +7,13 @@ module
 
 public import Mathlib.Analysis.Complex.RealDeriv
 public import TauCeti.Analysis.Complex.Determinant
+import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.FDeriv.Star
 import TauCeti.Analysis.Calculus.FDeriv.RestrictScalars
 import Mathlib.Analysis.Calculus.Deriv.Linear
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import TauCeti.Analysis.Complex.Coordinates
+import TauCeti.Analysis.Calculus.Deriv.Const
 
 /-!
 # Real derivatives of complex differentiable maps
@@ -93,6 +95,17 @@ theorem complexToReal_fderiv_conj (h : HasDerivAt F F' z) :
 end HasDerivAt
 
 namespace Complex
+
+/-- A function constant on the horizontal ray from `z` to the right has derivative `0` at `z`.
+Where it is not differentiable, this is the junk value of `deriv`. -/
+theorem deriv_eq_zero_of_forall_add_ofReal {f : ℂ → ℂ} {z c : ℂ}
+    (h : ∀ t : ℝ, 0 ≤ t → f (z + t) = c) : deriv f z = 0 := by
+  by_cases hf : DifferentiableAt ℂ f z
+  · have h₁ : HasDerivAt (fun t : ℝ => f (z + t)) (deriv f z) 0 :=
+      (HasDerivAt.comp_const_add z ((0 : ℝ) : ℂ) (by simpa using hf.hasDerivAt)).comp_ofReal
+    exact h₁.deriv.symm.trans
+      (TauCeti.deriv_eq_zero_of_forall_le_eq (μ := fun t : ℝ => f (z + t)) h le_rfl)
+  · exact deriv_zero_of_not_differentiableAt hf
 
 /-- For `c : ℂ` the map `t ↦ c * t` of a real variable `t` has derivative `c`. -/
 theorem hasDerivAt_const_mul_ofReal (c : ℂ) (t : ℝ) : HasDerivAt (fun t : ℝ ↦ c * (t : ℂ)) c t := by

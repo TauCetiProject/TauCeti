@@ -475,3 +475,15 @@ theorem TauCeti.exists_tendsto_atTop_of_summable_add_one_sub {G : Type*} [AddCom
   exact ⟨_, by rwa [← Nat.map_cast_int_atTop, tendsto_map'_iff]⟩
 
 end Telescoping
+
+/-- If `u` is summable, then the family on `ℤ × ℤ` with the values `u m` at
+`(m, m ± 1)` and `0` elsewhere is summable. -/
+theorem Summable.ite_adjacent {G : Type*} [AddCommMonoid G] [TopologicalSpace G]
+    [ContinuousAdd G] {u : ℤ → G} (hu : Summable u) :
+    Summable fun p : ℤ × ℤ ↦ if p.1 = p.2 + 1 ∨ p.2 = p.1 + 1 then u p.1 else 0 := by
+  have h (k : ℤ) : Summable fun p : ℤ × ℤ ↦ if p.2 = p.1 + k then u p.1 else 0 := by
+    have hinj : Function.Injective fun m : ℤ ↦ (m, m + k) := fun m n h ↦ congrArg Prod.fst h
+    refine (hinj.summable_iff fun p hp ↦ ite_eq_right fun h ↦ hp ⟨p.1, Prod.ext rfl h.symm⟩).1 ?_
+    simpa [Function.comp_def] using hu
+  refine ((h 1).add (h (-1))).congr fun p ↦ ?_
+  split_ifs <;> first | omega | simp
