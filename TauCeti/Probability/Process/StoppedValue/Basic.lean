@@ -984,12 +984,8 @@ theorem IsStronglyProgressive.integrable_stoppedValue_of_ae_monotone {ι Ω : Ty
     {τ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ τ) {r T : ι} (hrτ : ∀ᵐ ω ∂P, r ≤ τ ω)
     (hτT : ∀ᵐ ω ∂P, τ ω ≤ T) (hr : Integrable (X r) P) (hT : Integrable (X T) P) :
     Integrable (stoppedValue X τ) P := by
-  have hmeas : AEStronglyMeasurable (stoppedValue X τ) P := by
-    -- The stopping time `min τ T` is bounded everywhere, and almost surely equal to `τ`.
-    refine ((stronglyMeasurable_stoppedValue_of_le hX (hτ.min_const T)
-      fun _ ↦ min_le_right _ _).mono (ℱ.le T)).aestronglyMeasurable.congr ?_
-    filter_upwards [hτT] with ω hω
-    simp only [stoppedValue, min_eq_left hω]
+  have hmeas : AEStronglyMeasurable (stoppedValue X τ) P :=
+    ((hX.stronglyMeasurable_stoppedValue hτ).mono hτ.measurableSpace_le).aestronglyMeasurable
   refine integrable_of_le_of_le hmeas (g₁ := X r) (g₂ := X T) ?_ ?_ hr hT
   · filter_upwards [hmono, hrτ, hτT] with ω hω h1 h2
     exact hω ((WithTop.le_untopA_iff (ne_top_of_le_ne_top WithTop.coe_ne_top h2)).2 h1)
