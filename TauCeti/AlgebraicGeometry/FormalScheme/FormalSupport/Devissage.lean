@@ -240,9 +240,8 @@ theorem cohK0EquivOfFormallySupportedEq_comp_eq_cohK0Pushforward (j : Y ⟶ Y') 
     (cohK0EquivOfFormallySupportedEq (j ≫ i) i h x : CohK0 Y') = cohK0Pushforward j x := by
   refine (cohK0EquivCohSupported.{w'', u + 1} i rfl).injective ?_
   rw [cohK0EquivCohSupported_cohK0EquivOfFormallySupportedEq,
-    ← map_ιOfLE_cohK0EquivCohSupported j i h rfl le_rfl]
-  -- the inclusion of a full subcategory in itself is by definition the identity functor
-  exact (DFunLike.congr_fun (AbelianK0.map_id _) _).symm
+    ← map_ιOfLE_cohK0EquivCohSupported j i h rfl le_rfl, AbelianK0.map_ιOfLE_refl,
+    AddMonoidHom.id_apply]
 
 omit [CompactSpace Y] in
 /-- **`K′₀` does not see nilpotent structure.** Let `Y ⊆ Y'` be noetherian closed formal
