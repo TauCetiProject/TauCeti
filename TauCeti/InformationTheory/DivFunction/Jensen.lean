@@ -63,7 +63,7 @@ theorem map_lintegral_le [IsProbabilityMeasure μ] (hg : AEMeasurable g μ) :
   -- otherwise each supporting line at a rational point passes under the integral
   have hg_int : Integrable (fun x ↦ (g x).toReal) μ :=
     integrable_toReal_of_lintegral_ne_top hg hg_top
-  rw [← iSup_ofReal_realFun_add_rightDeriv_mul hg_top]
+  rw [← iSup_ennrealOfReal_realFun_add_rightDeriv_mul hg_top]
   refine iSup₂_le fun q hq ↦ ?_
   have hsub_int : Integrable (fun x ↦ f.rightDeriv q * ((g x).toReal - q)) μ :=
     (hg_int.sub (integrable_const _)).const_mul _
@@ -75,7 +75,7 @@ theorem map_lintegral_le [IsProbabilityMeasure μ] (hg : AEMeasurable g μ) :
   rw [hline]
   refine TauCeti.MeasureTheory.ofReal_integral_le_lintegral_ofReal.trans (lintegral_mono_ae ?_)
   filter_upwards [ae_lt_top' hg hg_top] with x hx
-  exact ofReal_realFun_add_rightDeriv_mul_le hq hx.ne
+  exact ennrealOfReal_realFun_add_rightDeriv_mul_le hq hx.ne
 
 /-- **Jensen's inequality** for a divergence function and averages with respect to a finite nonzero
 measure. The average of `g` may be infinite. -/
