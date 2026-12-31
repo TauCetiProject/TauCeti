@@ -33,9 +33,10 @@ derivatives decay superexponentially, then the upper left entry is the derivativ
 the kernel is skew, `K(y, x)ᵀ = -K(x, y)`. The entries depend continuously on `f`, `g`, their
 derivatives and `γ`.
 
-For the Gaussian orthogonal ensemble of size `N = 2m` the functions are the Hermite functions of
-index `N` and `N - 1` in the edge scaling and `γ` is half the integral of the first one; in the
-limit `f = g = Ai` and `γ = 1`, which gives the matrix Airy kernel `TauCeti.goeAiryKernel`.
+For the Gaussian orthogonal ensemble of even size `N = 2m > 0` the functions are the Hermite
+functions of index `N` and `N - 1` in the edge scaling and `γ` is half the integral of the first
+one; in the limit `f = g = Ai` and `γ = 1`, which gives the matrix Airy kernel
+`TauCeti.goeAiryKernel`.
 
 ## Main definitions
 
@@ -43,10 +44,12 @@ limit `f = g = Ai` and `γ = 1`, which gives the matrix Airy kernel `TauCeti.goe
 
 ## Main results
 
-* `TauCeti.hasDerivAt_tailSkewKernel_zero_one`: the upper left entry is the derivative of the upper
-  right one in the second variable.
-* `TauCeti.tailSkewKernel_apply_one_one_eq_integral`: apart from its jump on the diagonal, the lower
-  right entry is a primitive of the upper right one in the first variable.
+* `TauCeti.hasDerivAt_tailSkewKernel_zero_one`: for differentiable `f` and `g` which decay
+  superexponentially together with their derivatives, the upper left entry is the derivative of the
+  upper right one in the second variable.
+* `TauCeti.tailSkewKernel_apply_one_one_eq_integral`: for superexponentially decaying `f` and `g`
+  the lower right entry is, apart from its jump on the diagonal, a primitive of the upper right one
+  in the first variable.
 * `TauCeti.tailSkewKernel_transpose`: the kernel is skew, for differentiable `f` and `g` which decay
   superexponentially together with their derivatives.
 * `TauCeti.tendstoLocallyUniformly_tailSkewKernel_of_ne`: if `F n → f` and `G n → g`, each with a
@@ -76,13 +79,18 @@ namespace TauCeti
 
 variable {f g : ℝ → ℝ} {γ : ℝ}
 
-/-- The **skew matrix kernel of two functions `f`, `g` on half-lines** and a number `γ`: with
-`S(x, y) = ½ ∫₀^∞ (g(x + t) f(y + t) + f(x + t) g(y + t)) dt + ½ g(x) (γ - ∫_y^∞ f)` the upper
-right entry is `S(x, y)` and the lower left one `-S(y, x)`. The diagonal entries are given by closed
-forms. For superexponentially decaying `f` and `g` the lower right one is
-`∫_y^x S(t, y) dt - sign(x - y) / 2` (`TauCeti.tailSkewKernel_apply_one_one_eq_integral`). If `f`
-and `g` are also differentiable with superexponentially decaying derivatives, the upper left one is
-`∂_y S(x, y)` (`TauCeti.hasDerivAt_tailSkewKernel_zero_one`). -/
+/-- The **matrix kernel of two functions `f`, `g` on half-lines** and a number `γ`. For arbitrary
+`f` and `g` the entries are defined by closed forms in the inner products of the translates
+`TauCeti.tailTranslate` in `L²(0, ∞)`, where a translate which is not square-integrable on `(0, ∞)`
+is replaced by `0`. Their meaning requires hypotheses on `f` and `g`.
+
+* If `f` and `g` decay superexponentially, then the upper right entry is
+  `S(x, y) = ½ ∫₀^∞ (g(x + t) f(y + t) + f(x + t) g(y + t)) dt + ½ g(x) (γ - ∫_y^∞ f)`, the lower
+  left one is `-S(y, x)`, and the lower right one is `∫_y^x S(t, y) dt - sign(x - y) / 2`
+  (`TauCeti.tailSkewKernel_apply_one_one_eq_integral`).
+* If `f` and `g` are moreover differentiable and their derivatives decay superexponentially, then
+  the upper left entry is `∂_y S(x, y)` (`TauCeti.hasDerivAt_tailSkewKernel_zero_one`) and the
+  kernel is skew, `K(y, x)ᵀ = -K(x, y)` (`TauCeti.tailSkewKernel_transpose`). -/
 def tailSkewKernel (f g : ℝ → ℝ) (γ x y : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
   !![(⟪tailTranslate g x, tailTranslate (deriv f) y⟫ +
         ⟪tailTranslate f x, tailTranslate (deriv g) y⟫ + g x * f y) / 2,
@@ -142,7 +150,8 @@ section Entries
 variable (hf : SuperexponentialDecay f) (hg : SuperexponentialDecay g)
 include hf hg
 
-/-- The upper left entry is the derivative of the upper right one in the second variable. -/
+/-- For differentiable `f` and `g` which decay superexponentially together with their derivatives,
+the upper left entry is the derivative of the upper right one in the second variable. -/
 theorem hasDerivAt_tailSkewKernel_zero_one (hfd : Differentiable ℝ f) (hgd : Differentiable ℝ g)
     (hf' : SuperexponentialDecay (deriv f)) (hg' : SuperexponentialDecay (deriv g)) (γ x y : ℝ) :
     HasDerivAt (fun y ↦ tailSkewKernel f g γ x y 0 1) (tailSkewKernel f g γ x y 0 0) y := by
@@ -175,7 +184,7 @@ private theorem hasDerivAt_tailSkewKernel_one_one_add_sign (γ x y : ℝ) :
   simp only [inner_zero_right, inner_neg_left]
   ring
 
-/-- The upper right entry is continuous. -/
+/-- For superexponentially decaying `f` and `g` the upper right entry is continuous. -/
 theorem continuous_tailSkewKernel_zero_one (γ : ℝ) :
     Continuous fun p : ℝ × ℝ ↦ tailSkewKernel f g γ p.1 p.2 0 1 := by
   have hF := hf.continuous_tailTranslate
@@ -186,7 +195,8 @@ theorem continuous_tailSkewKernel_zero_one (γ : ℝ) :
         (continuous_const.sub (hf.integral_Ioi.continuous.comp continuous_snd)))).div_const 2
 
 /-- **The lower right entry is a primitive of the upper right one** in the first variable, apart
-from its jump on the diagonal: `K(x, y)₁₁ = ∫_y^x K(t, y)₀₁ dt - sign(x - y) / 2`. -/
+from its jump on the diagonal: `K(x, y)₁₁ = ∫_y^x K(t, y)₀₁ dt - sign(x - y) / 2` for
+superexponentially decaying `f` and `g`. -/
 theorem tailSkewKernel_apply_one_one_eq_integral (γ x y : ℝ) : tailSkewKernel f g γ x y 1 1 =
     (∫ t in y..x, tailSkewKernel f g γ t y 0 1) - (SignType.sign (x - y) : ℝ) / 2 := by
   have hc : Continuous fun t ↦ tailSkewKernel f g γ t y 0 1 := by
@@ -237,7 +247,8 @@ section Regularity
 variable (hf : SuperexponentialDecay f) (hg : SuperexponentialDecay g)
 include hf hg
 
-/-- The upper left entry is continuous. -/
+/-- If `f`, `g` and their derivatives decay superexponentially, then the upper left entry is
+continuous. -/
 theorem continuous_tailSkewKernel_zero_zero (hf' : SuperexponentialDecay (deriv f))
     (hg' : SuperexponentialDecay (deriv g)) (γ : ℝ) :
     Continuous fun p : ℝ × ℝ ↦ tailSkewKernel f g γ p.1 p.2 0 0 :=
@@ -248,7 +259,8 @@ theorem continuous_tailSkewKernel_zero_zero (hf' : SuperexponentialDecay (deriv 
           ((hg.continuous.comp continuous_fst).mul
             (hf.continuous.comp continuous_snd))).div_const 2
 
-/-- The lower right entry is continuous apart from its jump `-sign(x - y) / 2` on the diagonal. -/
+/-- For superexponentially decaying `f` and `g` the lower right entry is continuous apart from its
+jump `-sign(x - y) / 2` on the diagonal. -/
 theorem continuous_tailSkewKernel_one_one_add_sign (γ : ℝ) : Continuous fun p : ℝ × ℝ ↦
     tailSkewKernel f g γ p.1 p.2 1 1 + (SignType.sign (p.1 - p.2) : ℝ) / 2 := by
   have hf₀ := hf.integral_Ioi
@@ -262,8 +274,8 @@ theorem continuous_tailSkewKernel_one_one_add_sign (γ : ℝ) : Continuous fun p
             ((hf₀.continuous_tailTranslate.comp continuous_fst).inner
               (hg.continuous_tailTranslate.comp continuous_snd)) |>.div_const 2
 
-/-- The entries of the matrix kernel other than the upper left one are measurable. Nothing is
-assumed about the derivatives of `f` and `g`. -/
+/-- For superexponentially decaying `f` and `g` the entries of the matrix kernel other than the
+upper left one are measurable. Nothing is assumed about the derivatives of `f` and `g`. -/
 theorem measurable_tailSkewKernel_of_ne (γ : ℝ) {σ τ : Fin 2} (hστ : (σ, τ) ≠ (0, 0)) :
     Measurable fun p : ℝ × ℝ ↦ tailSkewKernel f g γ p.1 p.2 σ τ := by
   have h := continuous_tailSkewKernel_zero_one hf hg γ
@@ -276,8 +288,9 @@ theorem measurable_tailSkewKernel_of_ne (γ : ℝ) {σ τ : Fin 2} (hστ : (σ,
       (continuous_tailSkewKernel_one_one_add_sign hf hg γ).measurable.sub
         measurable_sign_sub_div_two
 
-/-- The entries of the matrix kernel are measurable. The decay of the derivatives is used only for
-the upper left entry; see `TauCeti.measurable_tailSkewKernel_of_ne` for the others. -/
+/-- If `f`, `g` and their derivatives decay superexponentially, then the entries of the matrix
+kernel are measurable. The decay of the derivatives is used only for the upper left entry; see
+`TauCeti.measurable_tailSkewKernel_of_ne` for the others. -/
 theorem measurable_tailSkewKernel (hf' : SuperexponentialDecay (deriv f))
     (hg' : SuperexponentialDecay (deriv g)) (γ : ℝ) (σ τ : Fin 2) :
     Measurable fun p : ℝ × ℝ ↦ tailSkewKernel f g γ p.1 p.2 σ τ := by

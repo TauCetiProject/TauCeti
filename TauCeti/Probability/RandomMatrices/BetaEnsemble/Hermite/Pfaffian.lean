@@ -352,9 +352,17 @@ theorem goeRescaledKernel_apply_one_one_eq_integral (m : ℕ) (a h x y : ℝ) :
   exact congrArg (· - _) (intervalIntegral.smul_integral_comp_add_mul
     (fun t ↦ goeKernel m t (a + h * y) 0 1) _ _).symm
 
-/-- The entries of the rescaled GOE kernel are bounded on `[-R, R]²`, for every real step `h`. -/
-theorem exists_forall_norm_goeRescaledKernel_le (m : ℕ) (a h R : ℝ) (σ τ : Fin 2) :
-    ∃ C, ∀ x ∈ Set.Icc (-R) R, ∀ y ∈ Set.Icc (-R) R, ‖goeRescaledKernel m a h x y σ τ‖ ≤ C := by
+/-- The entries of the rescaled GOE kernel have a common bound on `[-R, R]²`, for every real step
+`h`. -/
+theorem exists_forall_norm_goeRescaledKernel_le (m : ℕ) (a h R : ℝ) :
+    ∃ C, ∀ x ∈ Set.Icc (-R) R, ∀ y ∈ Set.Icc (-R) R, ∀ σ τ,
+      ‖goeRescaledKernel m a h x y σ τ‖ ≤ C := by
+  suffices key : ∀ σ τ, ∃ C, ∀ x ∈ Set.Icc (-R) R, ∀ y ∈ Set.Icc (-R) R,
+      ‖goeRescaledKernel m a h x y σ τ‖ ≤ C by
+    choose C hC using key
+    obtain ⟨M, hM⟩ := Finite.exists_le fun p : Fin 2 × Fin 2 ↦ C p.1 p.2
+    exact ⟨M, fun x hx y hy σ τ ↦ (hC σ τ x hx y hy).trans (hM (σ, τ))⟩
+  intro σ τ
   have hc {f : ℝ × ℝ → ℝ} (hf : Continuous f) :
       ∃ C, ∀ x ∈ Set.Icc (-R) R, ∀ y ∈ Set.Icc (-R) R, ‖f (x, y)‖ ≤ C := by
     obtain ⟨C, hC⟩ := ((isCompact_Icc (a := -R) (b := R)).prod

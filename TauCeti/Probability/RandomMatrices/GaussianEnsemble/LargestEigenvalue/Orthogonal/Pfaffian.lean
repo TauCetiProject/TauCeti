@@ -67,7 +67,7 @@ theorem fredholmPfaffian_goeAiryKernel_Ioc_mem_Icc (s b : ℝ) :
     (P := Measure.pi fun _ : Fin (2 * (k + 1)) × Fin (2 * (k + 1)) ↦ gaussianReal 0 1)
     (X := fun ω i ↦ ((2 * (k + 1) : ℕ) : ℝ) ^ (2 / 3 : ℝ) *
       ((isHermitian_gaussianEnsemble 1 (2 * (k + 1)) ω).eigenvalues i - 2))
-    (fun _ ↦ Finite.bddAbove_range _) s b
+    (.of_forall fun _ ↦ Finite.bddAbove_range _) s b
   -- the rescaling is monotone, so the largest rescaled eigenvalue is the rescaled largest one
   simp only [← Real.mul_iSup_of_nonneg (Real.rpow_nonneg (Nat.cast_nonneg _) _),
     ← ciSup_sub (Finite.bddAbove_range _)] at h

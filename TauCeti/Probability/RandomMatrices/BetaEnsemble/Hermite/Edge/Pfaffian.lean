@@ -17,9 +17,10 @@ The Hermite ensemble at `β = 1` with `N = 2m` particles, the law of the unorder
 Gaussian orthogonal ensemble (GOE), is Pfaffian with the matrix kernel
 `TauCeti.Probability.goeKernel m`. Its particles fill the interval `[-2, 2]`. This file computes the
 kernel rescaled about the edge `2` with step `N^{-2/3}`, `TauCeti.Probability.goeRescaledKernel`, at
-every finite size: in terms of the edge-rescaled Hermite functions `φ` and `χ` of indices `N` and
-`N - 1` (`TauCeti.edgeHermiteFunction`), it is the kernel `TauCeti.tailSkewKernel φ χ γ` with
-`γ = ½ ∫ φ`.
+every finite size `N = 2m > 0`: in terms of the edge-rescaled Hermite functions `φ` and `χ` of
+indices `N` and `N - 1` (`TauCeti.edgeHermiteFunction`), it is the kernel
+`TauCeti.tailSkewKernel φ χ γ` with `γ = ½ ∫ φ`. The size `N = 0` is excluded: there the step is
+`0`, and the jump of the lower right entry on the diagonal is lost.
 
 For the upper right entry this is the formula for the Hermite kernel as an integral along the
 diagonal (`TauCeti.Probability.rpow_mul_hermiteKernel_edge_eq_inner`), together with the rank-one
@@ -29,8 +30,8 @@ and the lower right entry is its primitive `∫_y^x S(t, y) dt` minus the jump `
 
 ## Main results
 
-* `TauCeti.Probability.goeRescaledKernel_edge_eq_tailSkewKernel`: the matrix kernel of size `2m` in
-  the edge variables.
+* `TauCeti.Probability.goeRescaledKernel_edge_eq_tailSkewKernel`: the matrix kernel of size
+  `2m > 0` in the edge variables.
 
 ## References
 

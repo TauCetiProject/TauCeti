@@ -468,7 +468,8 @@ theorem tendsto_lintegral_sum_embedding_orderedEigenvalues_goeMeasure_bulk (hE :
         ∂goeMeasure (2 * m))
       atTop (𝓝 (∫⁻ y, f y * ENNReal.ofReal (kernelPfaffian goeSineKernel y))) := by
   simpa only [inv_div] using tendsto_lintegral_sum_embedding_orderedEigenvalues_goeMeasure
-    (eventually_goeStep_pos hE) (tendstoLocallyUniformly_goeRescaledKernel_bulk hE) hf hfi hfs
+    (eventually_goeStep_pos hE) (tendstoLocallyUniformly_kernelPfaffian_goeRescaledKernel_bulk hE k)
+    hf hfi hfs
 
 /-- **The rescaled eigenvalues of the GOE have asymptotic density one in the bulk.** For `|E| < 2`
 and a bounded measurable `B`, the expected number of eigenvalues of the GOE of size `N = 2m`,
@@ -479,9 +480,11 @@ theorem tendsto_lintegral_particleCount_orderedEigenvalues_goeMeasure_bulk (hE :
     Tendsto (fun m : ℕ ↦ ∫⁻ H, particleCount
       (fun i ↦ (2 * m : ℕ) * √(4 - E ^ 2) / (2 * π) * (orderedEigenvalues H i - E)) B
         ∂goeMeasure (2 * m)) atTop (𝓝 (volume B)) := by
-  simpa only [inv_div, goeSineKernel_apply_zero_one, sineKernel_self, ENNReal.ofReal_one,
-    setLIntegral_one] using tendsto_lintegral_particleCount_orderedEigenvalues_goeMeasure
-      (eventually_goeStep_pos hE) (tendstoLocallyUniformly_goeRescaledKernel_bulk hE) hB hBb
+  simpa only [inv_div, Function.comp_apply, goeSineKernel_apply_zero_one, sineKernel_self,
+    ENNReal.ofReal_one, setLIntegral_one] using
+    tendsto_lintegral_particleCount_orderedEigenvalues_goeMeasure (eventually_goeStep_pos hE)
+      ((tendstoLocallyUniformly_goeRescaledKernel_bulk hE 0 1).comp (fun y ↦ (y, y)) (by fun_prop))
+      hB hBb
 
 /-- **The bulk gap probability of the GOE, for matrices** (Anderson–Guionnet–Zeitouni, §3.9). Let
 `G m`, on a probability space `Ω m` that may depend on `m`, be random arrays for which the matrices

@@ -25,8 +25,8 @@ correlation functions of the rescaled eigenvalues converge to the Pfaffians `pf 
 kernel, and the probability that no rescaled eigenvalue lies in a bounded measurable set converges
 to the Fredholm Pfaffian of `K` on this set.
 
-In the edge variables the kernel of size `N` has a closed form in terms of the two edge-rescaled
-Hermite functions `φ` and `χ` of indices `N` and `N - 1`: it is the kernel
+In the edge variables the kernel of size `N = 2m > 0` has a closed form in terms of the two
+edge-rescaled Hermite functions `φ` and `χ` of indices `N` and `N - 1`: it is the kernel
 `TauCeti.tailSkewKernel φ χ γ` with `γ = ½ ∫ φ`
 (`TauCeti.Probability.goeRescaledKernel_edge_eq_tailSkewKernel`). The matrix Airy kernel is
 `TauCeti.tailSkewKernel Ai Ai 1`. Since `φ`, `χ` and their derivatives converge to `Ai` and `Ai'`
@@ -92,7 +92,8 @@ theorem tendstoLocallyUniformly_goeRescaledKernel_edge (σ τ : Fin 2) :
   filter_upwards [eventually_ne_atTop 0] with m hm p _
   rw [goeRescaledKernel_edge_eq_tailSkewKernel hm]
 
-/-- The steps `N^{-2/3}` of the edge variable are positive. -/
+/-- The steps `N^{-2/3}` of the edge variable are positive for `N = 2m > 0`, hence for all large
+`m`. -/
 private theorem eventually_edgeStep_pos :
     ∀ᶠ m : ℕ in atTop, 0 < ((2 * m : ℕ) : ℝ) ^ (-(2 / 3 : ℝ)) := by
   filter_upwards [eventually_ne_atTop 0] with m hm
@@ -131,7 +132,7 @@ theorem tendsto_lintegral_sum_embedding_orderedEigenvalues_goeMeasure_edge
       atTop (𝓝 (∫⁻ y, f y * ENNReal.ofReal (kernelPfaffian goeAiryKernel y))) := by
   simpa only [Real.rpow_neg (Nat.cast_nonneg _), inv_inv] using
     tendsto_lintegral_sum_embedding_orderedEigenvalues_goeMeasure eventually_edgeStep_pos
-      tendstoLocallyUniformly_goeRescaledKernel_edge hf hfi hfs
+      (tendstoLocallyUniformly_kernelPfaffian_goeRescaledKernel_edge k) hf hfi hfs
 
 /-- **The density of the GOE eigenvalues at the soft edge.** The expected number of rescaled
 eigenvalues `N^{2/3} (λᵢ - 2)` of the GOE of size `N = 2m` in a bounded measurable set `B` tends to
@@ -144,9 +145,11 @@ theorem tendsto_lintegral_particleCount_orderedEigenvalues_goeMeasure_edge
         ∂goeMeasure (2 * m))
       atTop (𝓝 (∫⁻ x in B, ENNReal.ofReal
         (airyKernel x x + Real.airyAi x * (1 - ∫ t in Ioi x, Real.airyAi t) / 2))) := by
-  simpa only [Real.rpow_neg (Nat.cast_nonneg _), inv_inv, goeAiryKernel_apply_zero_one] using
+  simpa only [Real.rpow_neg (Nat.cast_nonneg _), inv_inv, Function.comp_apply,
+    goeAiryKernel_apply_zero_one] using
     tendsto_lintegral_particleCount_orderedEigenvalues_goeMeasure eventually_edgeStep_pos
-      tendstoLocallyUniformly_goeRescaledKernel_edge hB hBb
+      ((tendstoLocallyUniformly_goeRescaledKernel_edge 0 1).comp (fun y ↦ (y, y)) (by fun_prop))
+      hB hBb
 
 /-- **The soft-edge gap probability of the GOE** (Anderson–Guionnet–Zeitouni, §3.9). For a bounded
 measurable `A`, the probability that no rescaled eigenvalue `N^{2/3} (λᵢ - 2)` of the GOE of size

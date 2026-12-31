@@ -26,6 +26,11 @@ deduces the limits of the local statistics of the rescaled eigenvalues `(λᵢ -
 * the probability that a bounded measurable set contains no rescaled eigenvalue converges to the
   Fredholm Pfaffian of `K` on this set.
 
+The expected sums over the `k`-tuples of distinct rescaled eigenvalues converge as soon as the
+`k`-point correlation functions converge uniformly on compact sets. In particular the limit of the
+expected number of rescaled eigenvalues in a bounded measurable set only requires the convergence of
+the densities, which are the diagonal values of the upper right entries of the kernels.
+
 The bulk of the spectrum, with the matrix sine kernel as limit, is treated in
 `TauCeti.Probability.RandomMatrices.GaussianEnsemble.Orthogonal.BulkLimit`, and the edge, with the
 matrix Airy kernel, in `TauCeti.Probability.RandomMatrices.GaussianEnsemble.Orthogonal.EdgeLimit`.
@@ -50,8 +55,9 @@ determinants in place of Fredholm Pfaffians, are
   kernel are nonnegative.
 * `TauCeti.Probability.tendsto_lintegral_sum_embedding_orderedEigenvalues_goeMeasure`,
   `TauCeti.Probability.tendsto_lintegral_particleCount_orderedEigenvalues_goeMeasure`: the limits of
-  the expected sums of a function over the `k`-tuples of distinct rescaled eigenvalues, and of the
-  expected number of rescaled eigenvalues in a bounded set.
+  the expected sums of a function over the `k`-tuples of distinct rescaled eigenvalues, given the
+  limit of the `k`-point correlation functions, and of the expected number of rescaled eigenvalues
+  in a bounded measurable set, given the limit of the densities.
 * `TauCeti.Probability.tendsto_measureReal_goeMeasure_particleCount_eq_zero`,
   `tendsto_measureReal_forall_eigenvalues_gaussianEnsemble_one_notMem_of_goeMatrix`: the limit of
   the gap probabilities, under the GOE measure and for GOE matrices.
@@ -86,8 +92,9 @@ theorem transpose_eq_neg_of_tendsto_goeRescaledKernel {x y : ℝ}
   exact (congrFun₂ (goeRescaledKernel_transpose m a (h m) x y) σ τ).symm
 
 /-- The Pfaffian at a tuple `x` of a limit of rescaled GOE kernels with steps `h m ≥ 0` is
-nonnegative, being a limit of correlation functions. Only the convergence of the entries at the
-pairs `(xᵢ, xⱼ)` is needed. -/
+nonnegative, being a limit of the nonnegative Pfaffians of these kernels. For steps `h m > 0` the
+latter are the correlation functions of the rescaled GOE eigenvalues. Only the convergence of the
+entries at the pairs `(xᵢ, xⱼ)` is needed. -/
 theorem kernelPfaffian_nonneg_of_tendsto_goeRescaledKernel (hh : ∀ᶠ m in atTop, 0 ≤ h m)
     {x : Fin k → ℝ} (hK : ∀ i j σ τ, Tendsto
       (fun m ↦ goeRescaledKernel m a (h m) (x i) (x j) σ τ) atTop (𝓝 (K (x i) (x j) σ τ))) :
@@ -97,10 +104,9 @@ theorem kernelPfaffian_nonneg_of_tendsto_goeRescaledKernel (hh : ∀ᶠ m in atT
 
 section Limit
 
-variable (hh : ∀ᶠ m in atTop, 0 < h m)
-  (hK : ∀ σ τ, TendstoLocallyUniformly
-    (fun (m : ℕ) (p : ℝ × ℝ) ↦ goeRescaledKernel m a (h m) p.1 p.2 σ τ)
-    (fun p ↦ K p.1 p.2 σ τ) atTop)
+variable (hK : ∀ σ τ, TendstoLocallyUniformly
+  (fun (m : ℕ) (p : ℝ × ℝ) ↦ goeRescaledKernel m a (h m) p.1 p.2 σ τ)
+  (fun p ↦ K p.1 p.2 σ τ) atTop)
 
 include hK
 
@@ -115,19 +121,12 @@ private theorem tendstoUniformlyOn_goeRescaledKernel (R : ℝ) (σ τ : Fin 2) :
 /-- A locally uniform limit of rescaled GOE kernels is bounded on `[-R, R]²`. -/
 theorem exists_forall_norm_le_of_tendstoLocallyUniformly_goeRescaledKernel (R : ℝ) :
     ∃ C, ∀ x ∈ Icc (-R) R, ∀ y ∈ Icc (-R) R, ∀ σ τ, ‖K x y σ τ‖ ≤ C := by
-  have key (σ τ : Fin 2) : ∃ C, ∀ x ∈ Icc (-R) R, ∀ y ∈ Icc (-R) R, ‖K x y σ τ‖ ≤ C := by
-    obtain ⟨m, hm'⟩ := (Metric.tendstoUniformlyOn_iff.1
-      (tendstoUniformlyOn_goeRescaledKernel hK R σ τ) 1 one_pos).exists
-    obtain ⟨C, hC⟩ := exists_forall_norm_goeRescaledKernel_le m a (h m) R σ τ
-    refine ⟨C + 1, fun x hx y hy ↦ ?_⟩
-    exact norm_le_norm_add_const_of_dist_le (hm' (x, y) ⟨hx, hy⟩).le |>.trans
-      (by linarith [hC x hx y hy])
-  choose C hC using key
-  refine ⟨∑ σ, ∑ τ, |C σ τ|, fun x hx y hy σ τ ↦
-    ((hC σ τ x hx y hy).trans (le_abs_self _)).trans ?_⟩
-  exact (Finset.single_le_sum (f := fun τ ↦ |C σ τ|) (fun _ _ ↦ abs_nonneg _)
-    (Finset.mem_univ τ)).trans (Finset.single_le_sum (f := fun σ ↦ ∑ τ, |C σ τ|)
-      (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ abs_nonneg _) (Finset.mem_univ σ))
+  obtain ⟨m, hm⟩ := (eventually_all.2 fun σ ↦ eventually_all.2 fun τ ↦
+    Metric.tendstoUniformlyOn_iff.1 (tendstoUniformlyOn_goeRescaledKernel hK R σ τ) 1
+      one_pos).exists
+  obtain ⟨C, hC⟩ := exists_forall_norm_goeRescaledKernel_le m a (h m) R
+  exact ⟨C + 1, fun x hx y hy σ τ ↦ (norm_le_norm_add_const_of_dist_le
+    (hm σ τ (x, y) ⟨hx, hy⟩).le).trans (add_le_add_left (hC x hx y hy σ τ) 1)⟩
 
 /-- The Pfaffians of the rescaled kernels at `k` points converge uniformly on `[-R, R]ᵏ`. -/
 private theorem tendstoUniformlyOn_kernelPfaffian_goeRescaledKernel (R : ℝ) (k : ℕ) :
@@ -156,63 +155,69 @@ theorem tendstoLocallyUniformly_kernelPfaffian_goeRescaledKernel (k : ℕ) :
   exact (tendstoUniformlyOn_kernelPfaffian_goeRescaledKernel hK R k).mono
     fun x hx i _ ↦ abs_le.1 ((norm_le_pi_norm x i).trans (hR x hx))
 
-include hh
+end Limit
 
-/-- **Local limits of the correlation functions of the GOE, tested against functions.** If the
-matrix kernels of the GOE of size `2m`, rescaled about `a` with steps `h m > 0`, converge to `K`
-uniformly on compact sets, then for a measurable `f ≥ 0` on `ℝᵏ` with finite integral and bounded
-support, the expected sum of `f` over the `k`-tuples of distinct rescaled eigenvalues
-`(λᵢ - a) / h m` tends to `∫ f(y) pf [K(yᵢ, yⱼ)] dy`. -/
+/-- **Local limits of the correlation functions of the GOE, tested against functions.** Suppose that
+the `k`-point correlation functions `pf [L(xᵢ, xⱼ)]` of the eigenvalues of the GOE of size `2m`,
+rescaled about `a` with steps `h m > 0`, converge to a function `ρ` uniformly on compact sets. Then
+for a measurable `f ≥ 0` on `ℝᵏ` with finite integral and bounded support, the expected sum of `f`
+over the `k`-tuples of distinct rescaled eigenvalues `(λᵢ - a) / h m` tends to `∫ f(y) ρ(y) dy`. If
+the matrix kernels converge to `K`, then `ρ(y) = pf [K(yᵢ, yⱼ)]`, by
+`TauCeti.Probability.tendstoLocallyUniformly_kernelPfaffian_goeRescaledKernel`. -/
 theorem tendsto_lintegral_sum_embedding_orderedEigenvalues_goeMeasure
+    (hh : ∀ᶠ m in atTop, 0 < h m) {ρ : (Fin k → ℝ) → ℝ}
+    (hρ : TendstoLocallyUniformly (fun (m : ℕ) (x : Fin k → ℝ) ↦
+      kernelPfaffian (goeRescaledKernel m a (h m)) x) ρ atTop)
     {f : (Fin k → ℝ) → ℝ≥0∞} (hf : Measurable f) (hfi : ∫⁻ y, f y ≠ ∞)
     (hfs : Bornology.IsBounded (support f)) :
     Tendsto (fun m : ℕ ↦ ∫⁻ H, ∑ b : Fin k ↪ Fin (2 * m),
       f (fun i ↦ (h m)⁻¹ * (orderedEigenvalues H (b i) - a)) ∂goeMeasure (2 * m))
-      atTop (𝓝 (∫⁻ y, f y * ENNReal.ofReal (kernelPfaffian K y))) := by
+      atTop (𝓝 (∫⁻ y, f y * ENNReal.ofReal (ρ y))) := by
   obtain ⟨R, hR⟩ := hfs.exists_norm_le
-  obtain ⟨C, hC⟩ := exists_forall_norm_le_of_tendstoLocallyUniformly_goeRescaledKernel hK R
   have hbox {y : Fin k → ℝ} (hy : y ∈ support f) : y ∈ univ.pi fun _ ↦ Icc (-R) R :=
     fun i _ ↦ abs_le.1 ((norm_le_pi_norm y i).trans (hR y hy))
-  have hu := tendstoUniformlyOn_kernelPfaffian_goeRescaledKernel hK R k
-  have hb (y : Fin k → ℝ) (hy : y ∈ univ.pi fun _ ↦ Icc (-R) R) :
-      ‖kernelPfaffian K y‖ ≤ (√(2 * k : ℝ) * C) ^ k := by
-    simpa using norm_kernelPfaffian_le (x := y)
-      (fun i j ↦ transpose_eq_neg_of_tendsto_goeRescaledKernel
-        (fun σ τ ↦ (hK σ τ).tendsto_at (y i, y j)) fun σ τ ↦ (hK σ τ).tendsto_at (y j, y i))
-      fun i j ↦ hC _ (hy i (mem_univ _)) _ (hy j (mem_univ _))
-  -- the correlation functions are eventually bounded on the support of `f`
-  obtain ⟨C', hC'⟩ : ∃ C', ∀ᶠ m : ℕ in atTop, ∀ y ∈ support f,
-      kernelPfaffian (goeRescaledKernel m a (h m)) y ≤ C' := by
-    refine ⟨(√(2 * k : ℝ) * C) ^ k + 1, ?_⟩
-    filter_upwards [hu.eventually_forall_norm_le_add_one hb] with m hm y hy
-    exact (le_abs_self _).trans (hm y (hbox hy))
+  have hu := tendstoLocallyUniformly_iff_forall_isCompact.1 hρ _
+    (isCompact_univ_pi fun _ : Fin k ↦ isCompact_Icc (a := -R) (b := R))
+  -- the limit is bounded on the support of `f`, and so are the correlation functions eventually
+  obtain ⟨C, hC⟩ : ∃ C, ∀ᶠ m : ℕ in atTop, ∀ y ∈ support f,
+      kernelPfaffian (goeRescaledKernel m a (h m)) y ≤ C := by
+    obtain ⟨m, hm⟩ := (Metric.tendstoUniformlyOn_iff.1 hu 1 one_pos).exists
+    obtain ⟨C, hC⟩ := exists_forall_norm_goeRescaledKernel_le m a (h m) R
+    have hρb (y : Fin k → ℝ) (hy : y ∈ univ.pi fun _ ↦ Icc (-R) R) :
+        ‖ρ y‖ ≤ (√(2 * Fintype.card (Fin k) : ℝ) * C) ^ Fintype.card (Fin k) + 1 :=
+      (norm_le_norm_add_const_of_dist_le (hm y hy).le).trans (add_le_add_left
+        (norm_kernelPfaffian_le (fun i j ↦ goeRescaledKernel_transpose m a (h m) _ _)
+          fun i j ↦ hC _ (hy i (mem_univ _)) _ (hy j (mem_univ _))) 1)
+    exact ⟨_, (hu.eventually_forall_norm_le_add_one hρb).mono fun n hn y hy ↦
+      (le_abs_self _).trans (hn y (hbox hy))⟩
   have hlim : Tendsto (fun m : ℕ ↦ ∫⁻ y, f y * ENNReal.ofReal (kernelPfaffian
-      (goeRescaledKernel m a (h m)) y))
-      atTop (𝓝 (∫⁻ y, f y * ENNReal.ofReal (kernelPfaffian K y))) := by
-    refine tendsto_lintegral_filter_of_dominated_convergence (fun y ↦ f y * ENNReal.ofReal C')
+      (goeRescaledKernel m a (h m)) y)) atTop (𝓝 (∫⁻ y, f y * ENNReal.ofReal (ρ y))) := by
+    refine tendsto_lintegral_filter_of_dominated_convergence (fun y ↦ f y * ENNReal.ofReal C)
       (.of_forall fun m ↦ hf.mul
         (measurable_kernelPfaffian (measurable_goeRescaledKernel m a _)).ennreal_ofReal)
-      (hC'.mono fun m hm ↦ .of_forall fun y ↦ ?_) ?_ ((ae_lt_top hf hfi).mono fun y hy ↦ ?_)
+      (hC.mono fun m hm ↦ .of_forall fun y ↦ ?_) ?_ ((ae_lt_top hf hfi).mono fun y hy ↦
+        ENNReal.Tendsto.const_mul (ENNReal.tendsto_ofReal (hρ.tendsto_at y)) (.inr hy.ne))
     · by_cases hy : y ∈ support f
       · exact mul_le_mul_right (ENNReal.ofReal_le_ofReal (hm y hy)) _
       · rw [notMem_support.1 hy, zero_mul, zero_mul]
     · rw [lintegral_mul_const _ hf]
       exact ENNReal.mul_ne_top hfi ENNReal.ofReal_ne_top
-    · exact ENNReal.Tendsto.const_mul (ENNReal.tendsto_ofReal
-        ((tendstoLocallyUniformly_kernelPfaffian_goeRescaledKernel hK k).tendsto_at y))
-        (.inr hy.ne)
   exact hlim.congr' (hh.mono fun m hm ↦
     (lintegral_sum_embedding_comp_rescaled_orderedEigenvalues_goeMeasure a hm hf).symm)
 
-/-- **Local limits of the density of GOE eigenvalues.** If the matrix kernels of the GOE of size
-`2m`, rescaled about `a` with steps `h m > 0`, converge to `K` uniformly on compact sets, then the
-expected number of rescaled eigenvalues `(λᵢ - a) / h m` in a bounded measurable set `B` tends to
-the integral over `B` of the diagonal `K(y, y)₀₁`. -/
+/-- **Local limits of the density of GOE eigenvalues.** If the densities `L(y, y)₀₁` of the
+eigenvalues of the GOE of size `2m`, rescaled about `a` with steps `h m > 0`, converge to a function
+`ρ` uniformly on compact sets, then the expected number of rescaled eigenvalues `(λᵢ - a) / h m` in
+a bounded measurable set `B` tends to the integral of `ρ` over `B`. Nothing is assumed about the
+other entries of the matrix kernels, or about the values off the diagonal. -/
 theorem tendsto_lintegral_particleCount_orderedEigenvalues_goeMeasure
+    (hh : ∀ᶠ m in atTop, 0 < h m) {ρ : ℝ → ℝ}
+    (hρ : TendstoLocallyUniformly (fun (m : ℕ) (y : ℝ) ↦ goeRescaledKernel m a (h m) y y 0 1) ρ
+      atTop)
     {B : Set ℝ} (hB : MeasurableSet B) (hBb : Bornology.IsBounded B) :
     Tendsto (fun m : ℕ ↦ ∫⁻ H, particleCount
       (fun i ↦ (h m)⁻¹ * (orderedEigenvalues H i - a)) B ∂goeMeasure (2 * m))
-      atTop (𝓝 (∫⁻ y in B, ENNReal.ofReal (K y y 0 1))) := by
+      atTop (𝓝 (∫⁻ y in B, ENNReal.ofReal (ρ y))) := by
   have hf : Measurable fun y : Fin 1 → ℝ ↦ B.indicator (1 : ℝ → ℝ≥0∞) (y 0) :=
     (measurable_one.indicator hB).comp (measurable_pi_apply 0)
   have hfi : ∫⁻ y : Fin 1 → ℝ, B.indicator (1 : ℝ → ℝ≥0∞) (y 0) = volume B := by
@@ -222,12 +227,24 @@ theorem tendsto_lintegral_particleCount_orderedEigenvalues_goeMeasure
     refine (Bornology.IsBounded.pi (S := fun _ : Fin 1 ↦ B) fun _ ↦ hBb).subset fun y hy i _ ↦ ?_
     rw [Subsingleton.elim i 0]
     exact mem_of_indicator_ne_zero hy
-  have h := tendsto_lintegral_sum_embedding_orderedEigenvalues_goeMeasure hh hK hf
+  have h1 : TendstoLocallyUniformly (fun (m : ℕ) (x : Fin 1 → ℝ) ↦
+      kernelPfaffian (goeRescaledKernel m a (h m)) x) (fun x ↦ ρ (x 0)) atTop := by
+    simpa only [kernelPfaffian_fin_one, comp_def] using hρ.comp _ (continuous_apply (0 : Fin 1))
+  have h := tendsto_lintegral_sum_embedding_orderedEigenvalues_goeMeasure hh h1 hf
     (hfi ▸ (hBb.measure_lt_top (μ := volume)).ne) hfs
   rw [volume_pi, Measure.lintegral_pi_fin_one_indicator_mul volume hB] at h
-  simpa only [kernelPfaffian_fin_one, ← sum_embedding_fin_one_indicator ℝ≥0∞] using h
+  simpa only [← sum_embedding_fin_one_indicator ℝ≥0∞] using h
 
 /-! ### Gap probabilities -/
+
+section Gap
+
+variable (hh : ∀ᶠ m in atTop, 0 < h m)
+  (hK : ∀ σ τ, TendstoLocallyUniformly
+    (fun (m : ℕ) (p : ℝ × ℝ) ↦ goeRescaledKernel m a (h m) p.1 p.2 σ τ)
+    (fun p ↦ K p.1 p.2 σ τ) atTop)
+
+include hh hK
 
 /-- **Local limits of the gap probabilities of the GOE.** If the matrix kernels of the GOE of size
 `2m`, rescaled about `a` with steps `h m > 0`, converge to `K` uniformly on compact sets, then for a
@@ -276,6 +293,6 @@ theorem tendsto_measureReal_forall_eigenvalues_gaussianEnsemble_one_notMem_of_go
   simp only [mem_singleton_iff, particleCount_eq_zero_iff] at h ⊢
   exact h.symm
 
-end Limit
+end Gap
 
 end TauCeti.Probability
