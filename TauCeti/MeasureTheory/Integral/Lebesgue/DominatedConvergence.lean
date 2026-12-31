@@ -8,16 +8,21 @@ module
 public import Mathlib.Analysis.Normed.Operator.NNNorm
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
 public import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
+import Mathlib.Topology.Instances.EReal.Lemmas
 
 /-!
 # Consequences of dominated convergence for Lebesgue integrals
 
-This file records a squeeze principle: if `f n ≤ g n + h n` and the integrals of `g n` and
-`h n` tend to `0`, so does the integral of `f n`; and the reverse Fatou lemma for integrals over
-sets: the integrals of a function of finite integral over measurable sets `s n` have limit
-superior at most its integral over `limsup s n`, the set of points lying in infinitely many
-`s n`. A second form of the reverse Fatou lemma bounds the integrals of products `w j * d j ^ m`,
-for a convergent weight `w j` and factors `d j` which are eventually below every number above `ρ`.
+This file records a squeeze principle: if `f n ≤ g n + h n` and the integrals of `g n` and `h n`
+tend to `0`, so does the integral of `f n`; dominated convergence to `0`, which needs no
+measurability; and the reverse Fatou lemma for almost everywhere measurable functions and countably
+generated filters. The latter and Fatou's lemma are also stated for the positive parts of
+extended-real functions. The reverse Fatou lemma has a form for integrals over sets: the integrals
+of a function of finite integral over measurable sets `s n` have limit superior at most its integral
+over `limsup s n`, the set of points lying in infinitely many `s n`. Another form of the reverse
+Fatou lemma bounds the integrals of products `w j * d j ^ m`, for a convergent weight `w j` and
+factors `d j` which are eventually below every number above `ρ`.
 
 Bounded scalar coefficients, or bounded continuous linear maps composed on the left, converging
 almost everywhere preserve `L¹` convergence of vector-valued sequences. This lets products pass
@@ -26,13 +31,17 @@ only in `L¹`. Scalars converging almost everywhere with eventually bounded dist
 limit `χ₀` give `∫⁻ edist (χ n • u) (χ₀ • u) → 0` for a fixed `u` with `∫⁻ edist u 0 < ∞`,
 for any bounded scalar action on a pseudometric space, with no measurability assumed.
 Functions tending to `0` almost everywhere and dominated by a square integrable function have
-squared norms with integrals tending to `0`.
-Postcomposition with a Lipschitz map preserves `L¹` convergence as well.
+squared norms with integrals tending to `0`. For example, if `‖h‖²` has finite integral and the
+levels `u i` converge to a level `u₀` that `t` almost never takes, then `h` cut off outside
+`{t ≤ u i}` converges in mean square to `h` cut off outside `{t ≤ u₀}`. Neither statement needs
+measurability. Postcomposition with a Lipschitz map preserves `L¹` convergence as well.
 
 ## Main statements
 
 * `TauCeti.tendsto_lintegral_zero_of_le_add`: the integral of a function bounded by the sum of
   two functions with integrals tending to `0` tends to `0`.
+* `TauCeti.tendsto_lintegral_zero_of_dominated_convergence`: dominated convergence to `0`, for
+  functions that need not be measurable.
 * `TauCeti.tendsto_setLIntegral_enorm_add_sub`: `L¹` convergence on a set is preserved by sums.
 * `TauCeti.tendsto_lintegral_zero_of_le_enorm_sub_mul_add`: errors bounded by
   `‖c i - c₀‖ₑ ‖g₀‖ₑ + M ‖g i - g₀‖ₑ`, for bounded almost everywhere convergent `c i` and
@@ -48,6 +57,10 @@ Postcomposition with a Lipschitz map preserves `L¹` convergence as well.
   factors, see `TauCeti.tendsto_eLpNorm_clm_comp_sub_clm_comp_of_ae_tendsto`.
 * `LipschitzWith.tendsto_lintegral_enorm_comp_sub`: postcomposition with a Lipschitz map
   preserves `L¹` convergence.
+* `TauCeti.limsup_lintegral_le'`: the reverse Fatou lemma for almost everywhere measurable
+  functions and a countably generated filter.
+* `TauCeti.limsup_lintegral_toENNReal_le`, `TauCeti.lintegral_toENNReal_liminf_le`: the reverse
+  Fatou lemma and Fatou's lemma for the positive parts of extended-real functions.
 * `TauCeti.limsup_setLIntegral_le`: `limsup ∫⁻_{s n} f ≤ ∫⁻_{limsup s n} f` when the `s n` lie
   in a set over which `f` has finite integral.
 * `TauCeti.limsup_lintegral_mul_pow_le`: `limsup ∫⁻ w j * d j ^ m ≤ ∫⁻ w₀ * ρ ^ m` for dominated
@@ -57,6 +70,8 @@ Postcomposition with a Lipschitz map preserves `L¹` convergence as well.
   some limit, without requiring a globally named limit function.
 * `TauCeti.tendsto_lintegral_eNorm_sq_of_dominated_convergence`: `∫⁻ ‖u k‖² → 0` if `u k → 0`
   almost everywhere and the norms `‖u k‖` are dominated by `φ` with `∫⁻ ‖φ‖² < ∞`.
+* `TauCeti.tendsto_lintegral_eNorm_sq_ite_le_sub`: mean square continuity in the level `u` of the
+  cutoff of `h` outside `{t ≤ u}`.
 -/
 
 public section
@@ -80,6 +95,23 @@ theorem tendsto_lintegral_zero_of_le_add {ι : Type*} {l : Filter ι} {f g h : �
   filter_upwards [hfgh, hg] with i hi hgi
   rw [← lintegral_add_left' hgi]
   exact lintegral_mono_ae hi
+
+/-- **Dominated convergence to zero without measurability.** If the functions `F i` tend to `0`
+almost everywhere and are eventually bounded, almost everywhere, by a function with finite
+integral, then their integrals tend to `0`. Neither `F i` nor the bound need be measurable, in
+which case these integrals are lower integrals. -/
+theorem tendsto_lintegral_zero_of_dominated_convergence {ι : Type*} {l : Filter ι}
+    [l.IsCountablyGenerated] {F : ι → α → ℝ≥0∞} (bound : α → ℝ≥0∞)
+    (h_bound : ∀ᶠ i in l, ∀ᵐ x ∂μ, F i x ≤ bound x) (h_fin : ∫⁻ x, bound x ∂μ ≠ ∞)
+    (h_lim : ∀ᵐ x ∂μ, Tendsto (fun i ↦ F i x) l (𝓝 0)) :
+    Tendsto (fun i ↦ ∫⁻ x, F i x ∂μ) l (𝓝 0) := by
+  -- Pass to measurable minorants `G i ≤ F i` with the same integrals.
+  choose G hGm hGF hFG using fun i ↦ exists_measurable_le_lintegral_eq μ (F i)
+  simp_rw [hFG]
+  simpa using tendsto_lintegral_filter_of_dominated_convergence (f := fun _ ↦ 0) bound
+    (.of_forall hGm) (h_bound.mono fun i hi ↦ hi.mono fun x hx ↦ (hGF i x).trans hx) h_fin
+    (h_lim.mono fun x hx ↦ tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hx
+      (fun _ ↦ zero_le) fun i ↦ hGF i x)
 
 /-- If two families converge in `L¹` on `W`, so does their sum. Only the errors of the first
 family need to be almost everywhere strongly measurable. -/
@@ -175,27 +207,16 @@ theorem tendsto_lintegral_edist_smul_smul {𝕜 E ι : Type*} [PseudoMetricSpace
       edist (c • y) (c' • y) ≤ ENNReal.ofReal (dist c c') * edist y 0 := by
     rw [edist_dist, edist_dist, ← ENNReal.ofReal_mul dist_nonneg]
     exact ENNReal.ofReal_le_ofReal (dist_pair_smul c c' y)
-  -- The integrands need not be measurable: pass to measurable minorants with the same integrals.
-  choose g hgm hgle hgeq using fun n =>
-    exists_measurable_le_lintegral_eq μ fun x => edist (χ n x • u x) (χ₀ x • u x)
-  have hdom : ∀ᶠ n in l, ∀ᵐ x ∂μ, g n x ≤ ENNReal.ofReal C * edist (u x) 0 :=
-    hχ.mono fun n hn => hn.mono fun x hx =>
-      (hgle n x).trans ((hsmul _ _ _).trans (by gcongr))
-  have hfin : ∫⁻ x, ENNReal.ofReal C * edist (u x) 0 ∂μ ≠ ⊤ := by
-    rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  refine tendsto_lintegral_zero_of_dominated_convergence
+    (fun x => ENNReal.ofReal C * edist (u x) 0)
+    (hχ.mono fun n hn => hn.mono fun x hx => (hsmul _ _ _).trans (by gcongr)) ?_
+    (hlim.mono fun x hx => ?_)
+  · rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
     exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top hu
-  -- Where `χ n x → χ₀ x`, the bound and hence the minorant tend to `0`.
-  have hzero : ∀ᵐ x ∂μ, Tendsto (fun n => g n x) l (𝓝 0) :=
-    hlim.mono fun x hx => by
-      have hbd : Tendsto (fun n => ENNReal.ofReal (dist (χ n x) (χ₀ x)) * edist (u x) 0) l
-          (𝓝 0) := by
-        simpa using ENNReal.Tendsto.mul_const
-          (ENNReal.tendsto_ofReal (tendsto_iff_dist_tendsto_zero.mp hx)) (Or.inr (edist_ne_top _ _))
-      exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hbd
-        (fun _ => zero_le) fun n => (hgle n x).trans (hsmul _ _ _)
-  simp_rw [hgeq]
-  simpa using tendsto_lintegral_filter_of_dominated_convergence (f := fun _ => 0) _
-    (.of_forall hgm) hdom hfin hzero
+  · refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ?_ (fun _ => zero_le)
+      fun n => hsmul _ _ _
+    simpa using ENNReal.Tendsto.mul_const
+      (ENNReal.tendsto_ofReal (tendsto_iff_dist_tendsto_zero.mp hx)) (Or.inr (edist_ne_top _ _))
 
 /-- If bounded continuous linear maps `c i` converge almost everywhere to `c₀` and `g i → g₀` in
 `L¹`, then the compositions `(c i).comp (g i)` converge to `c₀.comp g₀` in `L¹`. -/
@@ -233,6 +254,74 @@ theorem _root_.LipschitzWith.tendsto_lintegral_enorm_comp_sub {ι X Y : Type*}
   rw [← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
   exact lintegral_mono fun x => by
     simpa only [eDist_eq_eNorm_sub] using hg.edist_le_mul (f i x) (f₀ x)
+
+/-- The reverse Fatou lemma for a sequence of almost everywhere measurable functions, from which
+`limsup_lintegral_le'` deduces the case of a countably generated filter. -/
+private theorem limsup_lintegral_nat_le' {f : ℕ → α → ℝ≥0∞} (g : α → ℝ≥0∞)
+    (hf : ∀ n, AEMeasurable (f n) μ) (h_bound : ∀ n, f n ≤ᵐ[μ] g) (h_fin : ∫⁻ x, g x ∂μ ≠ ∞) :
+    limsup (fun n ↦ ∫⁻ x, f n x ∂μ) atTop ≤ ∫⁻ x, limsup (fun n ↦ f n x) atTop ∂μ := by
+  have hmk : ∀ᵐ x ∂μ, ∀ n, f n x = (hf n).mk _ x := ae_all_iff.2 fun n ↦ (hf n).ae_eq_mk
+  calc limsup (fun n ↦ ∫⁻ x, f n x ∂μ) atTop
+    _ = limsup (fun n ↦ ∫⁻ x, (hf n).mk _ x ∂μ) atTop := by
+      simp_rw [fun n ↦ lintegral_congr_ae (hf n).ae_eq_mk]
+    _ ≤ ∫⁻ x, limsup (fun n ↦ (hf n).mk _ x) atTop ∂μ :=
+      limsup_lintegral_le g (fun n ↦ (hf n).measurable_mk)
+        (fun n ↦ (hf n).ae_eq_mk.symm.trans_le (h_bound n)) h_fin
+    _ = ∫⁻ x, limsup (fun n ↦ f n x) atTop ∂μ :=
+      lintegral_congr_ae (hmk.mono fun x hx ↦ by simp only [hx])
+
+/-- **The reverse Fatou lemma** for almost everywhere measurable functions, along a countably
+generated filter `u`. The functions `f i` need only be dominated by the function `g` of finite
+integral eventually along `u`. Mathlib's `limsup_lintegral_le` is for sequences of measurable
+functions. -/
+theorem limsup_lintegral_le' {ι : Type*} {u : Filter ι} [u.IsCountablyGenerated]
+    {f : ι → α → ℝ≥0∞} (g : α → ℝ≥0∞) (hf : ∀ i, AEMeasurable (f i) μ)
+    (h_bound : ∀ᶠ i in u, f i ≤ᵐ[μ] g) (h_fin : ∫⁻ x, g x ∂μ ≠ ∞) :
+    limsup (fun i ↦ ∫⁻ x, f i x ∂μ) u ≤ ∫⁻ x, limsup (fun i ↦ f i x) u ∂μ := by
+  rcases u.eq_or_neBot with rfl | _
+  · simp
+  -- Choose a sequence along which the integrals converge to their limit superior, and drop its
+  -- first `N` terms so that `g` dominates all functions of the sequence.
+  obtain ⟨v, hv, hvu⟩ := exists_seq_tendsto_limsup (f := u) (u := fun i ↦ ∫⁻ x, f i x ∂μ)
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (hvu.eventually h_bound)
+  have hshift := tendsto_add_atTop_nat N
+  calc limsup (fun i ↦ ∫⁻ x, f i x ∂μ) u
+    _ = limsup (fun n ↦ ∫⁻ x, f (v (n + N)) x ∂μ) atTop := (hv.comp hshift).limsup_eq.symm
+    _ ≤ ∫⁻ x, limsup (fun n ↦ f (v (n + N)) x) atTop ∂μ :=
+      limsup_lintegral_nat_le' g (fun n ↦ hf (v (n + N))) (fun n ↦ hN _ (N.le_add_left n)) h_fin
+    _ ≤ ∫⁻ x, limsup (fun i ↦ f i x) u ∂μ :=
+      lintegral_mono fun x ↦ (hvu.comp hshift).limsup_comp_le_limsup (u := fun i ↦ f i x)
+
+/-- **The reverse Fatou lemma for positive parts.** If the almost everywhere measurable functions
+`f i : α → EReal` are, eventually along a countably generated filter, bounded above by one function
+whose positive part has finite integral, then the limit superior of the integrals of their positive
+parts is at most the integral of the positive part of their limit superior. -/
+theorem limsup_lintegral_toENNReal_le {ι : Type*} {u : Filter ι} [u.IsCountablyGenerated]
+    {f : ι → α → EReal} {g : α → EReal} (hf : ∀ i, AEMeasurable (f i) μ)
+    (hfg : ∀ᶠ i in u, f i ≤ᵐ[μ] g) (hg : ∫⁻ x, (g x).toENNReal ∂μ ≠ ∞) :
+    limsup (fun i ↦ ∫⁻ x, (f i x).toENNReal ∂μ) u ≤
+      ∫⁻ x, (limsup (fun i ↦ f i x) u).toENNReal ∂μ := by
+  rcases u.eq_or_neBot with rfl | _
+  · simp
+  refine (limsup_lintegral_le' (fun x ↦ (g x).toENNReal) (fun i ↦ (hf i).ereal_toENNReal)
+    (hfg.mono fun _ hi ↦ hi.mono fun _ hx ↦ EReal.toENNReal_le_toENNReal hx) hg).trans_eq
+    (lintegral_congr fun x ↦ ?_)
+  exact (Monotone.map_limsup_of_continuousAt (fun _ _ h ↦ EReal.toENNReal_le_toENNReal h) _
+    EReal.continuous_toENNReal.continuousAt).symm
+
+/-- **Fatou's lemma for positive parts.** For almost everywhere measurable functions
+`f i : α → EReal` and a countably generated filter, the integral of the positive part of their limit
+inferior is at most the limit inferior of the integrals of their positive parts. -/
+theorem lintegral_toENNReal_liminf_le {ι : Type*} {u : Filter ι} [u.IsCountablyGenerated]
+    {f : ι → α → EReal} (hf : ∀ i, AEMeasurable (f i) μ) :
+    ∫⁻ x, (liminf (fun i ↦ f i x) u).toENNReal ∂μ ≤
+      liminf (fun i ↦ ∫⁻ x, (f i x).toENNReal ∂μ) u := by
+  rcases u.eq_or_neBot with rfl | _
+  · simp
+  refine (lintegral_congr fun x ↦ ?_).trans_le
+    (lintegral_liminf_le' fun i ↦ (hf i).ereal_toENNReal)
+  exact Monotone.map_liminf_of_continuousAt (fun _ _ h ↦ EReal.toENNReal_le_toENNReal h) _
+    EReal.continuous_toENNReal.continuousAt
 
 /-- **The reverse Fatou lemma for integrals over sets.** Let the sets `s n` be measurable and
 contained in a set `t` over which `f` is almost everywhere measurable with finite integral. Then
@@ -303,19 +392,40 @@ theorem tendsto_lintegral_filter_limsup_of_dominated_convergence {ι : Type*} {l
     exact h_lim.mono fun _ ⟨_, hc⟩ ↦ hc.limsup_eq ▸ hc
 
 /-- **Dominated convergence for squared norms.** Let `∫⁻ ‖φ‖² < ∞`. Suppose that, eventually in
-`k`, the function `‖u k‖²` is almost everywhere measurable and `‖u k‖ ≤ φ` almost everywhere, and
-that `u k → 0` almost everywhere. Then `∫⁻ ‖u k‖² → 0`. The function `φ` need not be measurable. -/
+`k`, `‖u k‖ ≤ φ` almost everywhere, and that `u k → 0` almost everywhere. Then `∫⁻ ‖u k‖² → 0`.
+Neither `φ` nor the functions `u k` need be measurable. -/
 theorem tendsto_lintegral_eNorm_sq_of_dominated_convergence {H κ : Type*}
     [SeminormedAddCommGroup H] {l : Filter κ} [l.IsCountablyGenerated] {u : κ → α → H} {φ : α → ℝ}
-    (hφ : ∫⁻ x, ‖φ x‖ₑ ^ 2 ∂μ ≠ ∞) (hu : ∀ᶠ k in l, AEMeasurable (fun x ↦ ‖u k x‖ₑ ^ 2) μ)
-    (h_le : ∀ᶠ k in l, ∀ᵐ x ∂μ, ‖u k x‖ ≤ φ x) (h_lim : ∀ᵐ x ∂μ, Tendsto (u · x) l (𝓝 0)) :
+    (hφ : ∫⁻ x, ‖φ x‖ₑ ^ 2 ∂μ ≠ ∞) (h_le : ∀ᶠ k in l, ∀ᵐ x ∂μ, ‖u k x‖ ≤ φ x)
+    (h_lim : ∀ᵐ x ∂μ, Tendsto (u · x) l (𝓝 0)) :
     Tendsto (fun k ↦ ∫⁻ x, ‖u k x‖ₑ ^ 2 ∂μ) l (𝓝 0) := by
-  have h_dct := tendsto_lintegral_filter_of_dominated_convergence' (μ := μ)
-    (F := fun k x ↦ ‖u k x‖ₑ ^ 2) (f := fun _ ↦ 0) (l := l) (fun x ↦ ‖φ x‖ₑ ^ 2) hu
+  refine tendsto_lintegral_zero_of_dominated_convergence (fun x ↦ ‖φ x‖ₑ ^ 2)
     (h_le.mono fun k hk ↦ hk.mono fun x hx ↦ ?_) hφ (h_lim.mono fun x hx ↦ ?_)
-  · simpa using h_dct
   · gcongr
     exact eNorm_le_iff_norm_le.2 (hx.trans (Real.le_norm_self _))
   · simpa [Function.comp_def] using ((ENNReal.continuous_pow 2).tendsto _).comp hx.eNorm
+
+/-- **Mean square continuity of cutoffs in the level.** Let `∫⁻ ‖h‖² < ∞` and let the levels `u i`
+converge to `u₀`. If `t` almost never takes the value `u₀`, then the difference of `h` cut off
+outside `{t ≤ u i}` and of `h` cut off outside `{t ≤ u₀}` tends to zero in mean square. Neither `h`
+nor `t` need be measurable. -/
+theorem tendsto_lintegral_eNorm_sq_ite_le_sub {H κ γ : Type*} [SeminormedAddCommGroup H]
+    [LinearOrder γ] [TopologicalSpace γ] [OrderClosedTopology γ] {l : Filter κ} {t : α → γ}
+    {h : α → H} {u : κ → γ} {u₀ : γ} [(𝓝 u₀).IsCountablyGenerated]
+    (hh : ∫⁻ x, ‖h x‖ₑ ^ 2 ∂μ ≠ ∞) (ht : ∀ᵐ x ∂μ, t x ≠ u₀) (hu : Tendsto u l (𝓝 u₀)) :
+    Tendsto (fun i ↦ ∫⁻ x, ‖(if t x ≤ u i then h x else 0) - if t x ≤ u₀ then h x else 0‖ₑ ^ 2 ∂μ)
+      l (𝓝 0) := by
+  refine Tendsto.comp (g := fun v ↦ ∫⁻ x, ‖(if t x ≤ v then h x else 0) -
+    if t x ≤ u₀ then h x else 0‖ₑ ^ 2 ∂μ) ?_ hu
+  refine tendsto_lintegral_eNorm_sq_of_dominated_convergence (φ := fun x ↦ ‖h x‖)
+    (by simpa using hh) (.of_forall fun v ↦ .of_forall fun x ↦ ?_)
+    (ht.mono fun x hx ↦ tendsto_const_nhds.congr' ?_)
+  · split_ifs <;> simp
+  -- for a level `v` close to `u₀`, both cutoffs keep `h x` or both remove it
+  · rcases hx.lt_or_gt with hx | hx
+    · filter_upwards [Ioi_mem_nhds hx] with v hv
+      simp [(Set.mem_Ioi.1 hv).le, hx.le]
+    · filter_upwards [Iio_mem_nhds hx] with v hv
+      simp [(Set.mem_Iio.1 hv).not_ge, hx.not_ge]
 
 end TauCeti

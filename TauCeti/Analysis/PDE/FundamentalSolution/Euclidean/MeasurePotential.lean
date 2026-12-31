@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Support
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Converse
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Superharmonic.KernelPotential
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.BallPotential
+import TauCeti.Data.EReal.PosNegPart
 import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 
@@ -153,12 +154,7 @@ theorem newtonianPotential_zero_measure (n : ℕ) (x : EuclideanSpace ℝ (Fin n
 theorem newtonianPotential_dirac (n : ℕ) (a x : EuclideanSpace ℝ (Fin n)) :
     newtonianPotential n (Measure.dirac a) x = fundamentalSolution n (x - a) := by
   rw [newtonianPotential_def, lintegral_dirac, lintegral_dirac]
-  rcases le_total 0 (fundamentalSolution n (x - a)) with h | h
-  · rw [EReal.coe_toENNReal h, EReal.toENNReal_of_nonpos (EReal.neg_le.2 (by simpa using h))]
-    simp
-  · rw [EReal.toENNReal_of_nonpos h,
-      EReal.coe_toENNReal (EReal.le_neg_of_le_neg (by simpa using h))]
-    simp
+  exact EReal.coe_toENNReal_sub_coe_toENNReal_neg _
 
 /-- The Newtonian potential is additive in the measure. -/
 theorem newtonianPotential_add_measure (n : ℕ) (μ ν : Measure (EuclideanSpace ℝ (Fin n)))

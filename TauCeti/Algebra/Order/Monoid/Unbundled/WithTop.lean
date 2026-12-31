@@ -7,19 +7,21 @@ module
 
 public import Mathlib.Algebra.Group.Monoid
 public import Mathlib.Algebra.Order.Monoid.Unbundled.WithTop
+import Mathlib.Algebra.Order.Monoid.Unbundled.Pow
 
 /-!
 # Natural scalar multiplication and unique divisibility on `WithTop`
 
 For an additive monoid `α` and a nonzero natural number `n`, left multiplication by `n` fixes `⊤`
 in `WithTop α` and therefore acts as `WithTop.map (n • ·)`. Consequently, `WithTop α` inherits
-`HasUniqueDiv` from `α`.
+`HasUniqueDiv` from `α`, and multiplication by `n` preserves and reflects the order.
 
 ## Main results
 
 * `WithTop.nsmul_top_of_ne_zero`: `n • (⊤ : WithTop α) = ⊤` for `n ≠ 0`.
 * `WithTop.nsmul_eq_map_of_ne_zero`: `n • x = x.map (n • ·)` for `n ≠ 0`.
 * `WithTop.instHasUniqueDiv`: `HasUniqueDiv α` passes to `WithTop α`.
+* `WithTop.nsmul_le_nsmul_iff_of_ne_zero`: `n • x ≤ n • y ↔ x ≤ y` for `n ≠ 0`.
 -/
 
 public section
@@ -45,5 +47,14 @@ instance instHasUniqueDiv {α : Type*} [AddMonoid α] [HasUniqueDiv α] :
   nsmul_right_injective _ hn _ _ h :=
     WithTop.map_injective (nsmul_right_injective hn)
       (by rwa [← nsmul_eq_map_of_ne_zero hn, ← nsmul_eq_map_of_ne_zero hn])
+
+/-- Multiplication by a nonzero natural number preserves and reflects the order of `WithTop α`. This
+is `nsmul_le_nsmul_iff_right`, which does not apply since addition in `WithTop α` is not strictly
+monotone. -/
+theorem nsmul_le_nsmul_iff_of_ne_zero {α : Type*} [AddMonoid α] [LinearOrder α]
+    [AddLeftStrictMono α] [AddRightStrictMono α] {x y : WithTop α} {n : ℕ} (hn : n ≠ 0) :
+    n • x ≤ n • y ↔ x ≤ y := by
+  rw [nsmul_eq_map_of_ne_zero hn, nsmul_eq_map_of_ne_zero hn]
+  exact map_le_map_iff _ (nsmul_le_nsmul_iff_right hn)
 
 end WithTop

@@ -55,7 +55,11 @@ the zero measure and both sides vanish.
   `C²`.
 * `TauCeti.integral_mul_gibbsGenerator_of_hasCompactSupport_left`,
   `TauCeti.integral_mul_gibbsGenerator_of_hasCompactSupport_right`: the Dirichlet form
-  `∫ w (L u) dμ = -∫ ⟪∇ w, ∇ u⟫ dμ`, for `w` or `u` of compact support.
+  `∫ w (L u) dμ = -∫ ⟪∇ w, ∇ u⟫ dμ`, for `w` or `u` of compact support. In
+  `TauCeti.integral_mul_gibbsGenerator` the function `u` has compact support and `w` is
+  differentiable only near the support of `u`.
+* `TauCeti.integral_norm_gradient_sq_mul_sq_eq`: the identity
+  `∫ ‖∇ V‖² w² dμ = ∫ (w² Δ V + 2 w ⟪∇ V, ∇ w⟫) dμ`.
 * `TauCeti.integral_mul_gibbsGenerator_comm`: the symmetry `∫ w (L u) dμ = ∫ u (L w) dμ`.
 * `TauCeti.fderiv_gibbsGenerator_apply`: the commutation
   `∂ᵥ (L u) = L (∂ᵥ u) - ⟪D²V v, ∇ u⟫`.
@@ -110,6 +114,12 @@ theorem gibbsGenerator_add_const (V u : E → ℝ) (c : ℝ) :
   ext x
   have h : fderiv ℝ (fun y ↦ u y + c) = fderiv ℝ u := funext fun y ↦ fderiv_add_const c
   simp only [gibbsGenerator_apply, laplacian_eq_traceL, h, gradient_add_const]
+
+/-- Subtracting a constant from a function does not change its image under the generator. -/
+@[simp]
+theorem gibbsGenerator_sub_const (V u : E → ℝ) (c : ℝ) :
+    gibbsGenerator V (fun y ↦ u y - c) = gibbsGenerator V u := by
+  simpa only [sub_eq_add_neg] using gibbsGenerator_add_const V u (-c)
 
 /-- The generator annihilates constants. -/
 @[simp]
@@ -246,15 +256,15 @@ section Integral
 
 variable [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
 
-/-- **The Dirichlet form of the generator of the Gibbs law** `μ`: for `u` of compact support,
-`∫ w (Δ u - ⟪∇ V, ∇ u⟫) dμ = -∫ ⟪∇ w, ∇ u⟫ dμ`. No condition is imposed on `w` at infinity. -/
-theorem integral_mul_gibbsGenerator_of_hasCompactSupport_right (hV : ContDiff ℝ 1 V)
-    (hw : ContDiff ℝ 1 w) (hu : ContDiff ℝ 2 u) (huc : HasCompactSupport u) :
+/-- **The Dirichlet form of the generator of the Gibbs law** `μ`: for `u` of compact support and
+`w` of class `C¹` near the support of `u`,
+`∫ w (Δ u - ⟪∇ V, ∇ u⟫) dμ = -∫ ⟪∇ w, ∇ u⟫ dμ`. -/
+theorem integral_mul_gibbsGenerator (hV : ContDiff ℝ 1 V) (hu : ContDiff ℝ 2 u)
+    (huc : HasCompactSupport u) (hw : ∀ x ∈ tsupport u, ContDiffAt ℝ 1 w x) :
     ∫ x, w x * gibbsGenerator V u x ∂gibbsMeasure V = -∫ x, ⟪∇ w x, ∇ u x⟫_ℝ ∂gibbsMeasure V := by
   -- Integrate by parts for Lebesgue measure with the weight `exp (-V)`.
   have h := integral_mul_inner_gradient_eq_neg_integral_mul (μ := (volume : Measure E))
-    (p := fun x ↦ Real.exp (-V x)) (fun _ _ ↦ hV.neg.exp.contDiffAt) (fun _ _ ↦ hw.contDiffAt)
-    hu huc
+    (p := fun x ↦ Real.exp (-V x)) (fun _ _ ↦ hV.neg.exp.contDiffAt) hw hu huc
   have hρ (x : E) : ∇ (fun y ↦ Real.exp (-V y)) x = -(Real.exp (-V x) • ∇ V x) := by
     simpa using gradient_exp_const_mul (φ := V) (-1) x
   have hint (x : E) : w x * (⟪∇ (fun y ↦ Real.exp (-V y)) x, ∇ u x⟫_ℝ + Real.exp (-V x) * Δ u x) =
@@ -264,6 +274,13 @@ theorem integral_mul_gibbsGenerator_of_hasCompactSupport_right (hV : ContDiff �
   simp only [hint] at h
   simp only [integral_gibbsMeasure, smul_eq_mul, div_mul_eq_mul_div, integral_div, h, neg_div,
     neg_neg]
+
+/-- **The Dirichlet form of the generator of the Gibbs law** `μ`: for `u` of compact support,
+`∫ w (Δ u - ⟪∇ V, ∇ u⟫) dμ = -∫ ⟪∇ w, ∇ u⟫ dμ`. No condition is imposed on `w` at infinity. -/
+theorem integral_mul_gibbsGenerator_of_hasCompactSupport_right (hV : ContDiff ℝ 1 V)
+    (hw : ContDiff ℝ 1 w) (hu : ContDiff ℝ 2 u) (huc : HasCompactSupport u) :
+    ∫ x, w x * gibbsGenerator V u x ∂gibbsMeasure V = -∫ x, ⟪∇ w x, ∇ u x⟫_ℝ ∂gibbsMeasure V :=
+  integral_mul_gibbsGenerator hV hu huc fun _ _ ↦ hw.contDiffAt
 
 /-- **The Dirichlet form of the generator of the Gibbs law** `μ`: for `w` of compact support,
 `∫ w (Δ u - ⟪∇ V, ∇ u⟫) dμ = -∫ ⟪∇ w, ∇ u⟫ dμ`. No condition is imposed on `u` at infinity. -/
@@ -281,6 +298,41 @@ theorem integral_mul_gibbsGenerator_of_hasCompactSupport_left (hV : ContDiff ℝ
     by_cases hx : x ∈ tsupport w
     · rw [(hu₁u x hx).gradient_eq]
     · simp [gradient_of_notMem_tsupport hx]
+
+/-- **Integration by parts of `‖∇ V‖²` against the Gibbs law** `μ`: for `V` of class `C²` and `w` of
+class `C¹` with compact support, `∫ ‖∇ V‖² w² dμ = ∫ (w² Δ V + 2 w ⟪∇ V, ∇ w⟫) dμ`. This is the
+Dirichlet form for the pair `w²`, `V`. -/
+theorem integral_norm_gradient_sq_mul_sq_eq (hV : ContDiff ℝ 2 V) (hw : ContDiff ℝ 1 w)
+    (hwc : HasCompactSupport w) :
+    ∫ x, ‖∇ V x‖ ^ 2 * w x ^ 2 ∂gibbsMeasure V =
+      ∫ x, (w x ^ 2 * Δ V x + 2 * w x * ⟪∇ V x, ∇ w x⟫_ℝ) ∂gibbsMeasure V := by
+  have hw₂ : ContDiff ℝ 1 fun x ↦ w x ^ 2 := hw.pow 2
+  have hw₂c : HasCompactSupport fun x ↦ w x ^ 2 := hwc.comp_left (g := (· ^ 2)) (by simp)
+  have hgV := hV.continuous_gradient two_ne_zero
+  have hL := (hV.of_le one_le_two).continuous_gibbsGenerator hV
+  have hgreen := integral_mul_gibbsGenerator_of_hasCompactSupport_left (hV.of_le one_le_two)
+    hw₂ hw₂c hV
+  have hgrad (x : E) : ∇ (fun y ↦ w y ^ 2) x = (2 * w x) • ∇ w x := by
+    simp only [pow_two]
+    rw [gradient_fun_mul (hw.differentiable one_ne_zero x) (hw.differentiable one_ne_zero x),
+      conj_trivial, ← add_smul, two_mul]
+  have hP : Integrable (fun x ↦ w x ^ 2 * gibbsGenerator V V x) (gibbsMeasure V) :=
+    (hw₂.continuous.mul hL).integrable_of_hasCompactSupport hw₂c.mul_right
+  have hQ : Integrable (fun x ↦ ⟪∇ (fun y ↦ w y ^ 2) x, ∇ V x⟫_ℝ) (gibbsMeasure V) :=
+    (hw₂.continuous_gradient one_ne_zero).integrable_inner_of_hasCompactSupport_left hgV
+      hw₂c.gradient
+  have hI : Integrable (fun x ↦ ‖∇ V x‖ ^ 2 * w x ^ 2) (gibbsMeasure V) :=
+    ((hgV.norm.pow 2).mul hw₂.continuous).integrable_of_hasCompactSupport hw₂c.mul_left
+  -- The integrand on the right is that on the left plus one of integral zero.
+  have hpt (x : E) : w x ^ 2 * Δ V x + 2 * w x * ⟪∇ V x, ∇ w x⟫_ℝ = ‖∇ V x‖ ^ 2 * w x ^ 2 +
+      (w x ^ 2 * gibbsGenerator V V x + ⟪∇ (fun y ↦ w y ^ 2) x, ∇ V x⟫_ℝ) := by
+    rw [hgrad, gibbsGenerator_apply, real_inner_self_eq_norm_sq, real_inner_smul_left,
+      real_inner_comm (∇ V x)]
+    ring
+  have hPQ : Integrable (fun x ↦ w x ^ 2 * gibbsGenerator V V x + ⟪∇ (fun y ↦ w y ^ 2) x, ∇ V x⟫_ℝ)
+      (gibbsMeasure V) := hP.add hQ
+  simp only [hpt]
+  rw [integral_add hI hPQ, integral_add hP hQ, hgreen, neg_add_cancel, add_zero]
 
 /-- The image of a test function under the generator has integral zero against the Gibbs law: the
 Gibbs law is infinitesimally invariant for `L`. -/

@@ -27,7 +27,10 @@ two, the solutions `u` in `B` of the Floer equation `(du - X_K)^{0,1} = 0` on `S
 orbits `x` and `y` at the inputs `0` and `1` and to an orbit `z` at the output `∞`, organises the
 counts into a bilinear product on chains, and proves what they give without a gluing theorem. The
 data are called *regular* below if the linearized operators of all pairs of pants in `B`, and of all
-nonstationary connecting trajectories in `B` at the three ends, are surjective.
+nonstationary connecting trajectories in `B` at the three ends, are surjective. For regular ends,
+regular data exist
+(`exists_perturbation_forall_surjective_floerConformalSobolevOperator_pairOfPants`, in the namespace
+`TauCeti.SymplecticForm`).
 
 **Standing assumptions.** The index, finiteness and Leibniz results below assume moreover that `K`
 and `J` are smooth on `S × F`, and that the suspended Hamiltonian vector fields
@@ -64,9 +67,9 @@ rule. No result of this file assumes the bound.
   (`TauCeti.SymplecticForm.floerMatrix_mul_pairOfPantsMatrix_add_apply`). So the Leibniz rule holds
   exactly when all these numbers are even
   (`TauCeti.SymplecticForm.forall_floerMatrix_mulVec_pairOfPantsProduct_eq_iff`). That they are
-  even if `B` satisfies the a priori bound above is a statement about the ends of the
-  one-dimensional moduli spaces, and is not proved here. The algebra, which applies to any matrix of
-  counts of a given degree, is in
+  even under an a priori bound is a statement about the ends of the one-dimensional moduli spaces,
+  proved in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Product.Leibniz`. The algebra, which
+  applies to any matrix of counts of a given degree, is in
   `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Product.CountMatrix`.
 
 The two inputs of the pair of pants are ends with `s → +∞`, and the output is an end with
@@ -459,7 +462,8 @@ theorem sum_orbitConleyZehnderIndex_eq (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H 
         (periodic_comp_endSign_mul (periodicOrbitsIn.periodic (x r))),
       intCast_floerDegree (hHs r) (hL r) (x r) (hnd r _ (periodicOrbitsIn.periodic (x r))
         (periodicOrbitsIn.hasDerivAt (x r)) (periodicOrbitsIn.apply_mem (x r))),
-      ω.orbitConleyZehnderIndex_congr _ _ (hHs r) (periodicOrbitsIn.continuous (x r)) rfl
+      ω.orbitConleyZehnderIndex_congr _ _ (hHs r) (periodicOrbitsIn.continuous (x r))
+        (fun _ ↦ rfl)
         (funext fun t ↦ by simp only [Function.comp_apply, endSign_mul_endSign_mul])]
   simp only [Puncture.sum_univ, h, endSign_zero, endSign_one, endSign_inf]
   ring

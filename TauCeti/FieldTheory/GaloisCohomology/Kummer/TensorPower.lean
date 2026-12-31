@@ -54,6 +54,8 @@ invertibility of `n` in `K` is needed for any of this.
 * `TauCeti.kummerTensorBaseChange_self`, `TauCeti.kummerTensorBaseChange_comp`,
   `TauCeti.kummerTensorPow_refl`, `TauCeti.kummerTensorPow_comp`: functoriality.
 * `TauCeti.kummerTensorPow_comp_kummerTensorBaseChange`: the two maps commute.
+* `TauCeti.kummerTensorPow_explicitH2AddEquivContinuousCohomology`: on explicit `H²`, the change of
+  level is the coefficient map of `μₙ^{⊗h} → μₘ^{⊗h}`.
 * `TauCeti.kummerTensorBaseChange_cup_mulTopPairing`, `TauCeti.kummerTensorPow_cup_mulTopPairing`:
   the two maps are multiplicative.
 
@@ -208,6 +210,30 @@ theorem kummerTensorPow_eq_continuousCohomologyFunctor_map (h q : ℕ) :
   exact (mapPair_hom_apply _ _ _ h t).trans (ofDiscreteModuleMap_hom_apply
     (DiagonalTensorPower.map (AbsoluteGaloisGroup K) (AbsoluteGaloisGroup K) h
       (kummerCoeffPow K hmn : KummerCoeff K n →+ KummerCoeff K m)).toIntLinearMap _ t).symm
+
+/-- On explicit `H²`, the change of level is the coefficient map of the equivariant map
+`μₙ^{⊗h} → μₘ^{⊗h}`. -/
+theorem kummerTensorPow_explicitH2AddEquivContinuousCohomology (h : ℕ)
+    (x : H2 (AbsoluteGaloisGroup K)
+      (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) h)) :
+    kummerTensorPow K hmn h 2 (explicitH2AddEquivContinuousCohomology _ _ x) =
+      explicitH2AddEquivContinuousCohomology _ _ (explicitCoeff2 _ _
+        (mapDistribMulActionHom h (kummerCoeffPow K hmn)) continuous_of_discreteTopology x) := by
+  -- `kummerTensorPow` is the map on cohomology of the equivariant map `μₙ^{⊗h} → μₘ^{⊗h}`
+  have hmap : kummerTensorPow K hmn h 2 = (continuousCohomologyFunctor _ _ 2).map
+      (ofDiscreteModuleMap
+        (mapDistribMulActionHom h (kummerCoeffPow K hmn)).toAddMonoidHom.toIntLinearMap
+        fun g t ↦ map_smul (mapDistribMulActionHom h (kummerCoeffPow K hmn)) g t) := by
+    rw [kummerTensorPow_eq_continuousCohomologyFunctor_map]
+    congr 1
+    ext t
+    -- the coefficient object `ofDiscreteModule` has the tensor power as its carrier
+    exact (ofDiscreteModuleMap_hom_apply (M := DiagonalTensorPower (AbsoluteGaloisGroup K)
+      (KummerCoeff K n) h) _ _ t).trans ((mapDistribMulActionHom_apply _ _).symm.trans
+        (ofDiscreteModuleMap_hom_apply
+          (mapDistribMulActionHom h (kummerCoeffPow K hmn)).toAddMonoidHom.toIntLinearMap _ t).symm)
+  rw [hmap]
+  exact explicitH2AddEquivContinuousCohomology_coeffMap _ _ _ _ x
 
 variable (n) in
 /-- For `n ≠ 0` the change of level from `n` to `n` is the identity. -/
