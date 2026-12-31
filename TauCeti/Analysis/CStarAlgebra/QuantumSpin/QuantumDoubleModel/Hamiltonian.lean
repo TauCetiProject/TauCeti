@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Spectrum.Basic
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Analysis.Matrix.PosDef
-public import Mathlib.Analysis.Matrix.Spectrum
+public import Mathlib.RingTheory.Idempotents
 public import TauCeti.Analysis.CStarAlgebra.QuantumSpin.QuantumDoubleModel.GroundProjector
+import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Algebra.Order.Star.Basic
+import TauCeti.Algebra.Algebra.Spectrum.Idempotents
 import TauCeti.LinearAlgebra.Matrix.StarProjection.Basic
 
 /-!
@@ -20,16 +23,18 @@ Kitaev's commuting Hamiltonian `H = ∑_v (1 - A(v)) + ∑_p (1 - B(p))` and the
 excitation-sector projectors `sectorProj`.
 
 For a finite group `G`, finite vertex set `V`, finite edge set `E` with endpoints `src, tgt`, and
-a finite face set `F` with closed oriented boundary words `bdry : F → List (OrientedEdge E)`, `H` is
+a finite face set `F` with closed oriented boundary words `bdry : F → List (E × Bool)`, `H` is
 Hermitian and positive semidefinite, and its kernel coincides with the range of `groundProj`
 (`ker_hamiltonian_eq_range_groundProj`, `ker_hamiltonian_ne_bot`).
 
 For each pair of excitation subsets `(S_V, S_F)`, `sectorProj` is the product of `1 - A(v)` on
-`S_V`, `A(v)` off `S_V`, `1 - B(p)` on `S_F`, and `B(p)` off `S_F`. These are mutually orthogonal
-star projections resolving the identity and diagonalizing `H` with eigenvalue `#S_V + #S_F` on
-each nonzero sector (`spectrum_real_hamiltonian`). Consequently, `spectrum ℝ H ⊆ ℕ`, `0 ∈ spec H`,
-every nonzero eigenvalue is at least `1` (`spectral_gap_hamiltonian`), and
-`H - (1 - groundProj)` is positive semidefinite.
+`S_V`, `A(v)` off `S_V`, `1 - B(p)` on `S_F`, and `B(p)` off `S_F`. These form a complete
+orthogonal family of star projections (`completeOrthogonalIdempotents_sectorProj`,
+`isStarProjection_sectorProj`) on whose ranges `H` acts by the scalar `#S_V + #S_F`, yielding the
+exact integer spectrum via `CompleteOrthogonalIdempotents.spectrum_sum_smul`
+(`spectrum_real_hamiltonian`). Consequently, `spectrum ℝ H ⊆ ℕ`, `0 ∈ spec H`, every nonzero
+eigenvalue is at least `1` (`spectral_gap_hamiltonian`), and `H - (1 - groundProj)` is positive
+semidefinite.
 
 The file closes with two small witnesses on `Multiplicative (ZMod 2)` in this abstract
 boundary-word framework: a single-loop one-plaquette model with `1` in its spectrum and an
@@ -49,6 +54,169 @@ open scoped ComplexOrder MatrixOrder
 
 namespace TauCeti.QuantumDoubleModel
 
+section CommutingProjectionSectors
+
+variable {R ι : Type*} [Ring R] [DecidableEq ι]
+
+private def projFactor (P : ι → R) (S : Finset ι) (i : ι) : R :=
+  if i ∈ S then 1 - P i else P i
+
+private theorem commute_projFactor_left {x : R} {P : ι → R} (S : Finset ι) {i : ι}
+    (hx : Commute x (P i)) : Commute x (projFactor P S i) := by
+  unfold projFactor
+  split_ifs
+  · exact (Commute.one_right x).sub_right hx
+  · exact hx
+
+private theorem commute_projFactor {P : ι → R} (hcomm : ∀ i j, Commute (P i) (P j))
+    (S₁ S₂ : Finset ι) (i j : ι) : Commute (projFactor P S₁ i) (projFactor P S₂ j) := by
+  have h : Commute (P i) (projFactor P S₂ j) := commute_projFactor_left S₂ (hcomm i j)
+  by_cases hi : i ∈ S₁
+  · simpa [projFactor, hi] using (Commute.one_left _).sub_left h
+  · simpa [projFactor, hi] using h
+
+private def projSectorOn (P : ι → R) (hcomm : ∀ i j, Commute (P i) (P j))
+    (t S : Finset ι) : R :=
+  t.noncommProd (projFactor P S) fun _ _ _ _ _ => commute_projFactor hcomm S S _ _
+
+private theorem projSectorOn_empty {P : ι → R} (hcomm : ∀ i j, Commute (P i) (P j))
+    (S : Finset ι) : projSectorOn P hcomm ∅ S = 1 :=
+  Finset.noncommProd_empty _ _
+
+private theorem projSectorOn_insert {P : ι → R} (hcomm : ∀ i j, Commute (P i) (P j))
+    {a : ι} {t : Finset ι} (ha : a ∉ t) (S : Finset ι) :
+    projSectorOn P hcomm (insert a t) S =
+      projFactor P S a * projSectorOn P hcomm t S := by
+  unfold projSectorOn
+  rw [← Finset.cons_eq_insert a t ha]
+  exact Finset.noncommProd_cons t a _ ha _
+
+private theorem projSectorOn_insert_set {P : ι → R} (hcomm : ∀ i j, Commute (P i) (P j))
+    {a : ι} {t : Finset ι} (ha : a ∉ t) (S : Finset ι) :
+    projSectorOn P hcomm t (insert a S) = projSectorOn P hcomm t S :=
+  Finset.noncommProd_congr rfl (fun i hi => by
+    have hne : i ≠ a := fun h => ha (h ▸ hi)
+    simp [projFactor, hne]) _
+
+private theorem projFactor_mul_projFactor {P : ι → R} (hidem : ∀ i, IsIdempotentElem (P i))
+    (S₁ S₂ : Finset ι) (i : ι) :
+    projFactor P S₁ i * projFactor P S₂ i =
+      if i ∈ S₁ ↔ i ∈ S₂ then projFactor P S₁ i else 0 := by
+  unfold projFactor
+  have hP := hidem i
+  by_cases h1 : i ∈ S₁ <;> by_cases h2 : i ∈ S₂ <;>
+    simp [h1, h2, hP.eq, hP.one_sub.eq, hP.mul_one_sub_self, hP.one_sub_mul_self]
+
+private theorem projSectorOn_mul_projSectorOn {P : ι → R}
+    (hcomm : ∀ i j, Commute (P i) (P j)) (hidem : ∀ i, IsIdempotentElem (P i))
+    (t S₁ S₂ : Finset ι) :
+    projSectorOn P hcomm t S₁ * projSectorOn P hcomm t S₂ =
+      if ∀ i ∈ t, i ∈ S₁ ↔ i ∈ S₂ then projSectorOn P hcomm t S₁ else 0 := by
+  induction t using Finset.cons_induction with
+  | empty =>
+    simp [projSectorOn_empty]
+  | cons a t ha ih =>
+    rw [Finset.cons_eq_insert, projSectorOn_insert hcomm ha, projSectorOn_insert hcomm ha]
+    have hmid : projSectorOn P hcomm t S₁ * projFactor P S₂ a =
+        projFactor P S₂ a * projSectorOn P hcomm t S₁ :=
+      (Finset.noncommProd_commute _ _ _ _ fun i _ =>
+        commute_projFactor hcomm S₂ S₁ a i).symm.eq
+    rw [mul_assoc, ← mul_assoc (projSectorOn P hcomm t S₁), hmid, mul_assoc,
+      ← mul_assoc (projFactor P S₁ a), ih, projFactor_mul_projFactor hidem]
+    by_cases h1 : a ∈ S₁ ↔ a ∈ S₂ <;> by_cases h2 : ∀ i ∈ t, i ∈ S₁ ↔ i ∈ S₂ <;>
+      simp [h1, h2]
+
+private theorem sum_projSectorOn {P : ι → R} (hcomm : ∀ i j, Commute (P i) (P j)) (t : Finset ι) :
+    ∑ S ∈ t.powerset, projSectorOn P hcomm t S = 1 := by
+  induction t using Finset.cons_induction with
+  | empty =>
+    rw [Finset.powerset_empty, Finset.sum_singleton]
+    exact Finset.noncommProd_empty _ _
+  | cons a t ha ih =>
+    rw [Finset.cons_eq_insert, Finset.sum_powerset_insert ha]
+    have h0 : ∑ S ∈ t.powerset, projSectorOn P hcomm (insert a t) S = P a := by
+      calc ∑ S ∈ t.powerset, projSectorOn P hcomm (insert a t) S
+          = ∑ S ∈ t.powerset, P a * projSectorOn P hcomm t S :=
+            Finset.sum_congr rfl fun S hS => by
+              have haS : a ∉ S := fun h => ha (Finset.mem_powerset.mp hS h)
+              simp [projSectorOn_insert hcomm ha, projFactor, haS]
+        _ = P a * ∑ S ∈ t.powerset, projSectorOn P hcomm t S := (Finset.mul_sum _ _ _).symm
+        _ = P a := by rw [ih, mul_one]
+    have h1 : ∑ S ∈ t.powerset, projSectorOn P hcomm (insert a t) (insert a S) = 1 - P a := by
+      calc ∑ S ∈ t.powerset, projSectorOn P hcomm (insert a t) (insert a S)
+          = ∑ S ∈ t.powerset, (1 - P a) * projSectorOn P hcomm t S :=
+            Finset.sum_congr rfl fun S _ => by
+              simp [projSectorOn_insert hcomm ha, projSectorOn_insert_set hcomm ha, projFactor]
+        _ = (1 - P a) * ∑ S ∈ t.powerset, projSectorOn P hcomm t S := (Finset.mul_sum _ _ _).symm
+        _ = 1 - P a := by rw [ih, mul_one]
+    rw [h0, h1, add_sub_cancel]
+
+private theorem star_projSectorOn [StarRing R] {P : ι → R}
+    (hcomm : ∀ i j, Commute (P i) (P j)) (hstar : ∀ i, IsStarProjection (P i))
+    (t S : Finset ι) :
+    star (projSectorOn P hcomm t S) = projSectorOn P hcomm t S := by
+  induction t using Finset.cons_induction with
+  | empty =>
+    simp [projSectorOn_empty]
+  | cons a t ha ih =>
+    have hfa : star (projFactor P S a) = projFactor P S a := by
+      unfold projFactor
+      split_ifs
+      · exact (hstar a).one_sub.isSelfAdjoint.star_eq
+      · exact (hstar a).isSelfAdjoint.star_eq
+    rw [Finset.cons_eq_insert, projSectorOn_insert hcomm ha, star_mul, ih, hfa]
+    exact (Finset.noncommProd_commute _ _ _ _ fun i _ =>
+      commute_projFactor hcomm S S a i).symm.eq
+
+variable [Fintype ι]
+
+private def projSector (P : ι → R) (hcomm : ∀ i j, Commute (P i) (P j)) (S : Finset ι) : R :=
+  projSectorOn P hcomm Finset.univ S
+
+private theorem sum_projSector {P : ι → R} (hcomm : ∀ i j, Commute (P i) (P j)) :
+    ∑ S : Finset ι, projSector P hcomm S = 1 := by
+  simpa [projSector, Finset.powerset_univ] using sum_projSectorOn hcomm Finset.univ
+
+private theorem completeOrthogonalIdempotents_projSector {P : ι → R}
+    (hcomm : ∀ i j, Commute (P i) (P j)) (hidem : ∀ i, IsIdempotentElem (P i)) :
+    CompleteOrthogonalIdempotents (projSector P hcomm) :=
+  CompleteOrthogonalIdempotents.iff_ortho_complete.2
+    ⟨fun S₁ S₂ hne => by
+       have h := projSectorOn_mul_projSectorOn hcomm hidem Finset.univ S₁ S₂
+       have hnot : ¬∀ i, i ∈ S₁ ↔ i ∈ S₂ := fun hall => hne (Finset.ext hall)
+       simpa [projSector, hnot] using h,
+     sum_projSector hcomm⟩
+
+private theorem commute_projSector_right {x : R} {P : ι → R}
+    (hcomm : ∀ i j, Commute (P i) (P j)) (S : Finset ι) (hx : ∀ i, Commute x (P i)) :
+    Commute x (projSector P hcomm S) :=
+  Finset.noncommProd_commute _ _ (fun _ _ _ _ _ => commute_projFactor hcomm S S _ _) x
+    fun i _ => commute_projFactor_left S (hx i)
+
+private theorem isStarProjection_projSector [StarRing R] {P : ι → R}
+    (hcomm : ∀ i j, Commute (P i) (P j)) (hstar : ∀ i, IsStarProjection (P i)) (S : Finset ι) :
+    IsStarProjection (projSector P hcomm S) :=
+  ⟨(completeOrthogonalIdempotents_projSector hcomm fun i => (hstar i).isIdempotentElem).idem S,
+    star_projSectorOn hcomm hstar Finset.univ S⟩
+
+private theorem one_sub_mul_projSector {P : ι → R} (hcomm : ∀ i j, Commute (P i) (P j))
+    (hidem : ∀ i, IsIdempotentElem (P i)) (S : Finset ι) (i : ι) :
+    (1 - P i) * projSector P hcomm S = if i ∈ S then projSector P hcomm S else 0 := by
+  have hsplit : projSector P hcomm S =
+      projFactor P S i *
+        (Finset.univ.erase i).noncommProd (projFactor P S)
+          (fun _ _ _ _ _ => commute_projFactor hcomm S S _ _) :=
+    (Finset.mul_noncommProd_erase Finset.univ (Finset.mem_univ i) (projFactor P S)
+      (fun _ _ _ _ _ => commute_projFactor hcomm S S _ _)).symm
+  rw [hsplit, ← mul_assoc]
+  have hP := hidem i
+  unfold projFactor
+  by_cases hi : i ∈ S
+  · simp [hi, hP.one_sub.eq]
+  · simp [hi, hP.one_sub_mul_self]
+
+end CommutingProjectionSectors
+
 variable {V E F G : Type*}
 
 section HamiltonianAndSpectrum
@@ -58,16 +226,16 @@ variable [Fintype V] [DecidableEq V] [Fintype E] [DecidableEq E]
 
 variable (G) in
 /-- Kitaev's quantum-double Hamiltonian `H = ∑_v (1 - A(v)) + ∑_p (1 - B(p))`. -/
-noncomputable def hamiltonian (src tgt : E → V) (bdry : F → List (OrientedEdge E)) :
+noncomputable def hamiltonian (src tgt : E → V) (bdry : F → List (E × Bool)) :
     Matrix (E → G) (E → G) ℂ :=
   ∑ v : V, (1 - vertexProj G src tgt v) + ∑ p : F, (1 - faceProj (bdry p))
 
-theorem hamiltonian_def (src tgt : E → V) (bdry : F → List (OrientedEdge E)) :
+theorem hamiltonian_def (src tgt : E → V) (bdry : F → List (E × Bool)) :
     hamiltonian G src tgt bdry =
       ∑ v : V, (1 - vertexProj G src tgt v) + ∑ p : F, (1 - faceProj (bdry p)) :=
   (rfl)
 
-theorem isHermitian_hamiltonian (src tgt : E → V) (bdry : F → List (OrientedEdge E)) :
+theorem isHermitian_hamiltonian (src tgt : E → V) (bdry : F → List (E × Bool)) :
     (hamiltonian G src tgt bdry).IsHermitian := by
   rw [isHermitian_iff_isSelfAdjoint, hamiltonian_def, IsSelfAdjoint, star_add, star_sum, star_sum]
   congr 1
@@ -76,14 +244,14 @@ theorem isHermitian_hamiltonian (src tgt : E → V) (bdry : F → List (Oriented
   · exact Finset.sum_congr rfl fun p _ =>
       (isStarProjection_faceProj (bdry p)).one_sub.isSelfAdjoint.star_eq
 
-theorem posSemidef_hamiltonian (src tgt : E → V) (bdry : F → List (OrientedEdge E)) :
+theorem posSemidef_hamiltonian (src tgt : E → V) (bdry : F → List (E × Bool)) :
     (hamiltonian G src tgt bdry).PosSemidef := by
   rw [hamiltonian_def]
   refine (posSemidef_sum _ fun v _ => ?_).add (posSemidef_sum _ fun p _ => ?_)
   · exact (isStarProjection_vertexProj src tgt v).one_sub.nonneg.posSemidef
   · exact (isStarProjection_faceProj (bdry p)).one_sub.nonneg.posSemidef
 
-theorem commute_vertexProj_hamiltonian (src tgt : E → V) {bdry : F → List (OrientedEdge E)}
+theorem commute_vertexProj_hamiltonian (src tgt : E → V) {bdry : F → List (E × Bool)}
     (hbdry : ∀ p, IsClosedWalk src tgt (bdry p)) (v : V) :
     Commute (vertexProj G src tgt v) (hamiltonian G src tgt bdry) := by
   rw [hamiltonian_def]
@@ -93,7 +261,7 @@ theorem commute_vertexProj_hamiltonian (src tgt : E → V) {bdry : F → List (O
   · exact Commute.sum_right _ _ _ fun p _ =>
       (Commute.one_right _).sub_right (commute_vertexProj_faceProj src tgt v (hbdry p))
 
-theorem commute_faceProj_hamiltonian (src tgt : E → V) {bdry : F → List (OrientedEdge E)}
+theorem commute_faceProj_hamiltonian (src tgt : E → V) {bdry : F → List (E × Bool)}
     (hbdry : ∀ p, IsClosedWalk src tgt (bdry p)) (p : F) :
     Commute (faceProj (G := G) (bdry p)) (hamiltonian G src tgt bdry) := by
   rw [hamiltonian_def]
@@ -103,7 +271,7 @@ theorem commute_faceProj_hamiltonian (src tgt : E → V) {bdry : F → List (Ori
   · exact Commute.sum_right _ _ _ fun q _ =>
       (Commute.one_right _).sub_right (commute_faceProj (bdry p) (bdry q))
 
-theorem commute_groundProj_hamiltonian (src tgt : E → V) {bdry : F → List (OrientedEdge E)}
+theorem commute_groundProj_hamiltonian (src tgt : E → V) {bdry : F → List (E × Bool)}
     (hbdry : ∀ p, IsClosedWalk src tgt (bdry p)) :
     Commute (groundProj G src tgt bdry) (hamiltonian G src tgt bdry) := by
   rw [groundProj_eq_noncommProd]
@@ -113,7 +281,7 @@ theorem commute_groundProj_hamiltonian (src tgt : E → V) {bdry : F → List (O
   · exact (Finset.noncommProd_commute _ _ _ _ fun p _ =>
       (commute_faceProj_hamiltonian src tgt hbdry p).symm).symm
 
-theorem hamiltonian_mul_groundProj (src tgt : E → V) {bdry : F → List (OrientedEdge E)}
+theorem hamiltonian_mul_groundProj (src tgt : E → V) {bdry : F → List (E × Bool)}
     (hbdry : ∀ p, IsClosedWalk src tgt (bdry p)) :
     hamiltonian G src tgt bdry * groundProj G src tgt bdry = 0 := by
   rw [hamiltonian_def, Matrix.add_mul, Finset.sum_mul, Finset.sum_mul]
@@ -124,7 +292,7 @@ theorem hamiltonian_mul_groundProj (src tgt : E → V) {bdry : F → List (Orien
   simp [hv, hf]
 
 /-- A vector is annihilated by `hamiltonian` iff it is fixed by every `A(v)` and every `B(p)`. -/
-theorem hamiltonian_mulVec_eq_zero_iff (src tgt : E → V) (bdry : F → List (OrientedEdge E))
+theorem hamiltonian_mulVec_eq_zero_iff (src tgt : E → V) (bdry : F → List (E × Bool))
     (ψ : (E → G) → ℂ) :
     hamiltonian G src tgt bdry *ᵥ ψ = 0 ↔
       (∀ v : V, vertexProj G src tgt v *ᵥ ψ = ψ) ∧
@@ -173,7 +341,7 @@ theorem hamiltonian_mulVec_eq_zero_iff (src tgt : E → V) (bdry : F → List (O
     rw [hV, hF, add_zero]
 
 /-- `ker H = range P`, the common fixed-point space of all vertex and flux projectors. -/
-theorem ker_hamiltonian_eq_range_groundProj (src tgt : E → V) {bdry : F → List (OrientedEdge E)}
+theorem ker_hamiltonian_eq_range_groundProj (src tgt : E → V) {bdry : F → List (E × Bool)}
     (hbdry : ∀ p, IsClosedWalk src tgt (bdry p)) :
     LinearMap.ker (hamiltonian G src tgt bdry).mulVecLin =
       LinearMap.range (groundProj G src tgt bdry).mulVecLin := by
@@ -190,438 +358,111 @@ theorem ker_hamiltonian_eq_range_groundProj (src tgt : E → V) {bdry : F → Li
     exact (groundProj_mulVec_eq_self_iff src tgt hbdry _).mp hfix
 
 /-- The kernel of Kitaev's Hamiltonian is always nontrivial. -/
-theorem ker_hamiltonian_ne_bot (src tgt : E → V) {bdry : F → List (OrientedEdge E)}
+theorem ker_hamiltonian_ne_bot (src tgt : E → V) {bdry : F → List (E × Bool)}
     (hbdry : ∀ p, IsClosedWalk src tgt (bdry p)) :
     LinearMap.ker (hamiltonian G src tgt bdry).mulVecLin ≠ ⊥ := by
   rw [ker_hamiltonian_eq_range_groundProj src tgt hbdry]
   exact range_groundProj_ne_bot src tgt hbdry
 
-/-- The factor at vertex `v` for the excitation subset `S_V`. -/
-private noncomputable def vertexFactor (src tgt : E → V) (S_V : Finset V) (v : V) :
-    Matrix (E → G) (E → G) ℂ :=
-  if v ∈ S_V then 1 - vertexProj G src tgt v else vertexProj G src tgt v
-
-omit [Fintype V] in
-private theorem commute_vertexFactor (src tgt : E → V) (S₁ S₂ : Finset V) (v w : V) :
-    Commute (vertexFactor (G := G) src tgt S₁ v) (vertexFactor src tgt S₂ w) := by
-  unfold vertexFactor
-  have hc := commute_vertexProj (G := G) src tgt v w
-  split_ifs
-  · exact Commute.sub_right (Commute.sub_left (Commute.one_left _) (Commute.one_right _))
-      (Commute.sub_left (Commute.one_left _) hc)
-  · exact (Commute.one_left _).sub_left hc
-  · exact (Commute.one_right _).sub_right hc
-  · exact hc
-
-/-- The factor at face `p` for the excitation subset `S_F`. -/
-private noncomputable def faceFactor (bdry : F → List (OrientedEdge E)) (S_F : Finset F) (p : F) :
-    Matrix (E → G) (E → G) ℂ :=
-  open scoped Classical in
-  if p ∈ S_F then 1 - faceProj (G := G) (bdry p) else faceProj (G := G) (bdry p)
-
-omit [Fintype F] in
-private theorem commute_faceFactor (bdry : F → List (OrientedEdge E)) (S₁ S₂ : Finset F)
-    (p q : F) :
-    Commute (faceFactor (G := G) bdry S₁ p) (faceFactor bdry S₂ q) := by
-  classical
-  unfold faceFactor
-  have hc := commute_faceProj (G := G) (bdry p) (bdry q)
-  split_ifs
-  · exact Commute.sub_right (Commute.sub_left (Commute.one_left _) (Commute.one_right _))
-      (Commute.sub_left (Commute.one_left _) hc)
-  · exact (Commute.one_left _).sub_left hc
-  · exact (Commute.one_right _).sub_right hc
-  · exact hc
-
 variable (G) in
 /-- The vertex excitation-sector projector with violations precisely on `S_V`. -/
 noncomputable def vertexSectorProj (src tgt : E → V) (S_V : Finset V) :
     Matrix (E → G) (E → G) ℂ :=
-  Finset.univ.noncommProd (vertexFactor src tgt S_V)
-    (fun _ _ _ _ _ => commute_vertexFactor src tgt S_V S_V _ _)
+  projSector (vertexProj G src tgt) (commute_vertexProj src tgt) S_V
 
 /-- The face excitation-sector projector with violations precisely on `S_F`. -/
-noncomputable def faceSectorProj (bdry : F → List (OrientedEdge E)) (S_F : Finset F) :
+noncomputable def faceSectorProj (bdry : F → List (E × Bool)) (S_F : Finset F) :
     Matrix (E → G) (E → G) ℂ :=
-  Finset.univ.noncommProd (faceFactor (G := G) bdry S_F)
-    (fun _ _ _ _ _ => commute_faceFactor bdry S_F S_F _ _)
+  open scoped Classical in
+  projSector (fun p => faceProj (G := G) (bdry p))
+    (fun p q => commute_faceProj (bdry p) (bdry q)) S_F
 
 variable (G) in
 /-- The joint excitation-sector projector with vertex violations `S_V` and face violations `S_F`. -/
-noncomputable def sectorProj (src tgt : E → V) (bdry : F → List (OrientedEdge E))
+noncomputable def sectorProj (src tgt : E → V) (bdry : F → List (E × Bool))
     (S_V : Finset V) (S_F : Finset F) : Matrix (E → G) (E → G) ℂ :=
   vertexSectorProj G src tgt S_V * faceSectorProj bdry S_F
 
-theorem sectorProj_def (src tgt : E → V) (bdry : F → List (OrientedEdge E))
+theorem sectorProj_def (src tgt : E → V) (bdry : F → List (E × Bool))
     (S_V : Finset V) (S_F : Finset F) :
     sectorProj G src tgt bdry S_V S_F =
       vertexSectorProj G src tgt S_V * faceSectorProj bdry S_F :=
   (rfl)
 
-theorem sectorProj_empty (src tgt : E → V) (bdry : F → List (OrientedEdge E)) :
+theorem sectorProj_empty (src tgt : E → V) (bdry : F → List (E × Bool)) :
     sectorProj G src tgt bdry ∅ ∅ = groundProj G src tgt bdry := by
-  rw [sectorProj_def, groundProj_eq_noncommProd, vertexSectorProj, faceSectorProj]
+  classical
+  rw [sectorProj_def, groundProj_eq_noncommProd, vertexSectorProj, faceSectorProj,
+    projSector, projSector, projSectorOn, projSectorOn]
   congr 1
 
-omit [Fintype V] in
-private theorem vertexFactor_mul_vertexFactor (src tgt : E → V) (S₁ S₂ : Finset V) (v : V) :
-    vertexFactor (G := G) src tgt S₁ v * vertexFactor src tgt S₂ v =
-      if v ∈ S₁ ↔ v ∈ S₂ then vertexFactor src tgt S₁ v else 0 := by
-  unfold vertexFactor
-  have hP := isStarProjection_vertexProj (G := G) src tgt v
-  by_cases h1 : v ∈ S₁ <;> by_cases h2 : v ∈ S₂ <;>
-    simp [h1, h2, hP.isIdempotentElem.eq, hP.one_sub.isIdempotentElem.eq,
-      hP.mul_one_sub_self, hP.one_sub_mul_self]
-
-omit [Fintype F] in
-private theorem faceFactor_mul_faceFactor (bdry : F → List (OrientedEdge E)) (S₁ S₂ : Finset F)
-    (p : F) :
-    open scoped Classical in
-    faceFactor (G := G) bdry S₁ p * faceFactor bdry S₂ p =
-      if p ∈ S₁ ↔ p ∈ S₂ then faceFactor bdry S₁ p else 0 := by
-  classical
-  unfold faceFactor
-  have hP := isStarProjection_faceProj (G := G) (bdry p)
-  by_cases h1 : p ∈ S₁ <;> by_cases h2 : p ∈ S₂ <;>
-    simp [h1, h2, hP.isIdempotentElem.eq, hP.one_sub.isIdempotentElem.eq,
-      hP.mul_one_sub_self, hP.one_sub_mul_self]
-
-private theorem vertexSectorProj_mul_vertexSectorProj (src tgt : E → V) (S₁ S₂ : Finset V) :
-    vertexSectorProj G src tgt S₁ * vertexSectorProj G src tgt S₂ =
-      if S₁ = S₂ then vertexSectorProj G src tgt S₁ else 0 := by
-  let P (S : Finset V) (t : Finset V) := t.noncommProd (vertexFactor (G := G) src tgt S)
-    (fun _ _ _ _ _ => commute_vertexFactor src tgt S S _ _)
-  have haux (t : Finset V) : P S₁ t * P S₂ t =
-      if ∀ v ∈ t, v ∈ S₁ ↔ v ∈ S₂ then P S₁ t else 0 := by
-    induction t using Finset.cons_induction with
-    | empty =>
-      simp [P, show P S₁ ∅ = 1 from Finset.noncommProd_empty _ _,
-        show P S₂ ∅ = 1 from Finset.noncommProd_empty _ _]
-    | cons v t hv ih =>
-      have hc₁ : P S₁ (Finset.cons v t hv) = vertexFactor src tgt S₁ v * P S₁ t :=
-        Finset.noncommProd_cons t v _ hv _
-      have hc₂ : P S₂ (Finset.cons v t hv) = vertexFactor src tgt S₂ v * P S₂ t :=
-        Finset.noncommProd_cons t v _ hv _
-      have hmid : P S₁ t * vertexFactor src tgt S₂ v = vertexFactor src tgt S₂ v * P S₁ t :=
-        (Finset.noncommProd_commute _ _ _ _ fun w _ =>
-          commute_vertexFactor src tgt S₂ S₁ v w).symm.eq
-      rw [hc₁, hc₂, Matrix.mul_assoc, ← Matrix.mul_assoc (P S₁ t), hmid, Matrix.mul_assoc,
-        ← Matrix.mul_assoc, ih, vertexFactor_mul_vertexFactor]
-      by_cases h1 : v ∈ S₁ ↔ v ∈ S₂ <;> by_cases h2 : ∀ w ∈ t, w ∈ S₁ ↔ w ∈ S₂ <;>
-        simp [h1, h2]
-  simpa [P, vertexSectorProj, Finset.ext_iff] using haux Finset.univ
-
-private theorem faceSectorProj_mul_faceSectorProj (bdry : F → List (OrientedEdge E))
-    (S₁ S₂ : Finset F) :
-    faceSectorProj (G := G) bdry S₁ * faceSectorProj bdry S₂ =
-      open scoped Classical in if S₁ = S₂ then faceSectorProj bdry S₁ else 0 := by
-  classical
-  let P (S : Finset F) (t : Finset F) := t.noncommProd (faceFactor (G := G) bdry S)
-    (fun _ _ _ _ _ => commute_faceFactor bdry S S _ _)
-  have haux (t : Finset F) : P S₁ t * P S₂ t =
-      if ∀ p ∈ t, p ∈ S₁ ↔ p ∈ S₂ then P S₁ t else 0 := by
-    induction t using Finset.cons_induction with
-    | empty =>
-      simp [P, show P S₁ ∅ = 1 from Finset.noncommProd_empty _ _,
-        show P S₂ ∅ = 1 from Finset.noncommProd_empty _ _]
-    | cons p t hp ih =>
-      have hc₁ : P S₁ (Finset.cons p t hp) = faceFactor bdry S₁ p * P S₁ t :=
-        Finset.noncommProd_cons t p _ hp _
-      have hc₂ : P S₂ (Finset.cons p t hp) = faceFactor bdry S₂ p * P S₂ t :=
-        Finset.noncommProd_cons t p _ hp _
-      have hmid : P S₁ t * faceFactor bdry S₂ p = faceFactor bdry S₂ p * P S₁ t :=
-        (Finset.noncommProd_commute _ _ _ _ fun q _ =>
-          commute_faceFactor bdry S₂ S₁ p q).symm.eq
-      rw [hc₁, hc₂, Matrix.mul_assoc, ← Matrix.mul_assoc (P S₁ t), hmid, Matrix.mul_assoc,
-        ← Matrix.mul_assoc, ih, faceFactor_mul_faceFactor]
-      by_cases h1 : p ∈ S₁ ↔ p ∈ S₂ <;> by_cases h2 : ∀ q ∈ t, q ∈ S₁ ↔ q ∈ S₂ <;>
-        simp [h1, h2]
-  simpa [P, faceSectorProj, Finset.ext_iff] using haux Finset.univ
-
-omit [Fintype V] in
-private theorem sum_vertexFactor_image_insert (src tgt : E → V) {v : V} {t : Finset V}
-    (hv : v ∉ t) :
-    ∑ S ∈ t.powerset.image (insert v),
-        (insert v t).noncommProd (vertexFactor (G := G) src tgt S)
-          (fun _ _ _ _ _ => commute_vertexFactor src tgt S S _ _) =
-      (1 - vertexProj G src tgt v) *
-        ∑ S ∈ t.powerset,
-          t.noncommProd (vertexFactor src tgt S)
-            (fun _ _ _ _ _ => commute_vertexFactor src tgt S S _ _) := by
-  rw [Finset.sum_image (by
-    intro S₁ hS₁ S₂ hS₂ heq
-    have hv₁ : v ∉ S₁ := fun h => hv (Finset.mem_powerset.mp hS₁ h)
-    have hv₂ : v ∉ S₂ := fun h => hv (Finset.mem_powerset.mp hS₂ h)
-    simpa [hv₁, hv₂] using congrArg (·.erase v) heq), Finset.mul_sum]
-  refine Finset.sum_congr rfl fun S _ => ?_
-  rw [← Finset.cons_eq_insert v t hv,
-    show (Finset.cons v t hv).noncommProd (vertexFactor (G := G) src tgt (insert v S))
-      (fun _ _ _ _ _ => commute_vertexFactor src tgt (insert v S) (insert v S) _ _) =
-      vertexFactor src tgt (insert v S) v *
-        t.noncommProd (vertexFactor src tgt (insert v S))
-          (fun _ _ _ _ _ => commute_vertexFactor src tgt (insert v S) (insert v S) _ _) from
-      Finset.noncommProd_cons t v _ hv _]
-  have hcong : t.noncommProd (vertexFactor (G := G) src tgt (insert v S))
-      (fun _ _ _ _ _ => commute_vertexFactor src tgt (insert v S) (insert v S) _ _) =
-      t.noncommProd (vertexFactor src tgt S)
-        (fun _ _ _ _ _ => commute_vertexFactor src tgt S S _ _) :=
-    Finset.noncommProd_congr rfl (fun w hw => by
-      have hne : w ≠ v := fun h => hv (h ▸ hw)
-      simp [vertexFactor, hne]) _
-  simp [vertexFactor, hcong]
-
-private theorem sum_vertexSectorProj (src tgt : E → V) :
-    ∑ S_V : Finset V, vertexSectorProj G src tgt S_V = 1 := by
-  have haux : ∀ t : Finset V,
-      ∑ S ∈ t.powerset,
-        t.noncommProd (vertexFactor (G := G) src tgt S)
-          (fun _ _ _ _ _ => commute_vertexFactor src tgt S S _ _) = 1 := by
-    intro t
-    induction t using Finset.cons_induction with
-    | empty =>
-      rw [Finset.powerset_empty, Finset.sum_singleton]
-      exact Finset.noncommProd_empty _ _
-    | cons v t hv ih =>
-      rw [Finset.cons_eq_insert, Finset.powerset_insert, Finset.sum_union]
-      · have h0 : ∑ S ∈ t.powerset,
-            (insert v t).noncommProd (vertexFactor (G := G) src tgt S)
-              (fun _ _ _ _ _ => commute_vertexFactor src tgt S S _ _) =
-            vertexProj G src tgt v *
-              ∑ S ∈ t.powerset,
-                t.noncommProd (vertexFactor src tgt S)
-                  (fun _ _ _ _ _ => commute_vertexFactor src tgt S S _ _) := by
-          rw [Finset.mul_sum]
-          refine Finset.sum_congr rfl fun S hS => ?_
-          have hvS : v ∉ S := fun h => hv (Finset.mem_powerset.mp hS h)
-          rw [← Finset.cons_eq_insert v t hv,
-            show (Finset.cons v t hv).noncommProd (vertexFactor (G := G) src tgt S)
-              (fun _ _ _ _ _ => commute_vertexFactor src tgt S S _ _) =
-              vertexFactor src tgt S v *
-                t.noncommProd (vertexFactor src tgt S)
-                  (fun _ _ _ _ _ => commute_vertexFactor src tgt S S _ _) from
-              Finset.noncommProd_cons t v _ hv _]
-          simp [vertexFactor, hvS]
-        rw [h0, sum_vertexFactor_image_insert src tgt hv, ih, Matrix.mul_one, Matrix.mul_one,
-          add_sub_cancel]
-      · refine Finset.disjoint_left.mpr fun S hS₁ hS₂ => ?_
-        obtain ⟨T, -, rfl⟩ := Finset.mem_image.mp hS₂
-        exact hv (Finset.mem_powerset.mp hS₁ (Finset.mem_insert_self v T))
-  simpa [vertexSectorProj] using haux Finset.univ
-
-omit [Fintype F] in
-private theorem sum_faceFactor_image_insert (bdry : F → List (OrientedEdge E)) {p : F}
-    {t : Finset F} (hp : p ∉ t) :
-    open scoped Classical in
-    ∑ S ∈ t.powerset.image (insert p),
-        (insert p t).noncommProd (faceFactor (G := G) bdry S)
-          (fun _ _ _ _ _ => commute_faceFactor bdry S S _ _) =
-      (1 - faceProj (bdry p)) *
-        ∑ S ∈ t.powerset,
-          t.noncommProd (faceFactor bdry S)
-            (fun _ _ _ _ _ => commute_faceFactor bdry S S _ _) := by
-  classical
-  rw [Finset.sum_image (by
-    intro S₁ hS₁ S₂ hS₂ heq
-    have hp₁ : p ∉ S₁ := fun h => hp (Finset.mem_powerset.mp hS₁ h)
-    have hp₂ : p ∉ S₂ := fun h => hp (Finset.mem_powerset.mp hS₂ h)
-    simpa [hp₁, hp₂] using congrArg (·.erase p) heq), Finset.mul_sum]
-  refine Finset.sum_congr rfl fun S _ => ?_
-  rw [← Finset.cons_eq_insert p t hp,
-    show (Finset.cons p t hp).noncommProd (faceFactor (G := G) bdry (insert p S))
-      (fun _ _ _ _ _ => commute_faceFactor bdry (insert p S) (insert p S) _ _) =
-      faceFactor bdry (insert p S) p *
-        t.noncommProd (faceFactor bdry (insert p S))
-          (fun _ _ _ _ _ => commute_faceFactor bdry (insert p S) (insert p S) _ _) from
-      Finset.noncommProd_cons t p _ hp _]
-  have hcong : t.noncommProd (faceFactor (G := G) bdry (insert p S))
-      (fun _ _ _ _ _ => commute_faceFactor bdry (insert p S) (insert p S) _ _) =
-      t.noncommProd (faceFactor bdry S)
-        (fun _ _ _ _ _ => commute_faceFactor bdry S S _ _) :=
-    Finset.noncommProd_congr rfl (fun q hq => by
-      have hne : q ≠ p := fun h => hp (h ▸ hq)
-      simp [faceFactor, hne]) _
-  simp [faceFactor, hcong]
-
-private theorem sum_faceSectorProj (bdry : F → List (OrientedEdge E)) :
-    ∑ S_F : Finset F, faceSectorProj (G := G) bdry S_F = 1 := by
-  classical
-  have haux : ∀ t : Finset F,
-      ∑ S ∈ t.powerset,
-        t.noncommProd (faceFactor (G := G) bdry S)
-          (fun _ _ _ _ _ => commute_faceFactor bdry S S _ _) = 1 := by
-    intro t
-    induction t using Finset.cons_induction with
-    | empty =>
-      rw [Finset.powerset_empty, Finset.sum_singleton]
-      exact Finset.noncommProd_empty _ _
-    | cons p t hp ih =>
-      rw [Finset.cons_eq_insert, Finset.powerset_insert, Finset.sum_union]
-      · have h0 : ∑ S ∈ t.powerset,
-            (insert p t).noncommProd (faceFactor (G := G) bdry S)
-              (fun _ _ _ _ _ => commute_faceFactor bdry S S _ _) =
-            faceProj (bdry p) *
-              ∑ S ∈ t.powerset,
-                t.noncommProd (faceFactor bdry S)
-                  (fun _ _ _ _ _ => commute_faceFactor bdry S S _ _) := by
-          rw [Finset.mul_sum]
-          refine Finset.sum_congr rfl fun S hS => ?_
-          have hpS : p ∉ S := fun h => hp (Finset.mem_powerset.mp hS h)
-          rw [← Finset.cons_eq_insert p t hp,
-            show (Finset.cons p t hp).noncommProd (faceFactor (G := G) bdry S)
-              (fun _ _ _ _ _ => commute_faceFactor bdry S S _ _) =
-              faceFactor bdry S p *
-                t.noncommProd (faceFactor bdry S)
-                  (fun _ _ _ _ _ => commute_faceFactor bdry S S _ _) from
-              Finset.noncommProd_cons t p _ hp _]
-          simp [faceFactor, hpS]
-        rw [h0, sum_faceFactor_image_insert bdry hp, ih, Matrix.mul_one, Matrix.mul_one,
-          add_sub_cancel]
-      · refine Finset.disjoint_left.mpr fun S hS₁ hS₂ => ?_
-        obtain ⟨T, -, rfl⟩ := Finset.mem_image.mp hS₂
-        exact hp (Finset.mem_powerset.mp hS₁ (Finset.mem_insert_self p T))
-  simpa [faceSectorProj] using haux Finset.univ
-
 /-- The joint excitation-sector projectors resolve the identity. -/
-theorem sum_sectorProj (src tgt : E → V) (bdry : F → List (OrientedEdge E)) :
+theorem sum_sectorProj (src tgt : E → V) (bdry : F → List (E × Bool)) :
     ∑ S_V : Finset V, ∑ S_F : Finset F, sectorProj G src tgt bdry S_V S_F = 1 := by
-  simp_rw [sectorProj_def, ← Finset.mul_sum, sum_faceSectorProj, Matrix.mul_one,
-    sum_vertexSectorProj]
+  classical
+  simp_rw [sectorProj_def, ← Finset.mul_sum]
+  rw [show ∑ S_F : Finset F, faceSectorProj (G := G) bdry S_F = 1 from sum_projSector _]
+  simp_rw [Matrix.mul_one]
+  exact sum_projSector _
 
 private theorem commute_vertexSectorProj_faceSectorProj (src tgt : E → V)
-    {bdry : F → List (OrientedEdge E)} (hbdry : ∀ p, IsClosedWalk src tgt (bdry p))
+    {bdry : F → List (E × Bool)} (hbdry : ∀ p, IsClosedWalk src tgt (bdry p))
     (S_V : Finset V) (S_F : Finset F) :
     Commute (vertexSectorProj G src tgt S_V) (faceSectorProj bdry S_F) := by
   classical
-  refine Finset.noncommProd_commute _ _ _ _ fun p _ =>
-    (Finset.noncommProd_commute _ _ _ _ fun v _ => ?_).symm
-  unfold vertexFactor faceFactor
-  have hc := (commute_vertexProj_faceProj (G := G) src tgt v (hbdry p)).symm
-  split_ifs
-  · exact Commute.sub_right (Commute.sub_left (Commute.one_left _) (Commute.one_right _))
-      (Commute.sub_left (Commute.one_left _) hc)
-  · exact (Commute.one_left _).sub_left hc
-  · exact (Commute.one_right _).sub_right hc
-  · exact hc
+  exact commute_projSector_right _ S_F fun p =>
+    (commute_projSector_right _ S_V fun v =>
+      (commute_vertexProj_faceProj (G := G) src tgt v (hbdry p)).symm).symm
+
+/-- The joint excitation-sector projectors form a complete orthogonal family of idempotents. -/
+theorem completeOrthogonalIdempotents_sectorProj (src tgt : E → V)
+    {bdry : F → List (E × Bool)} (hbdry : ∀ p, IsClosedWalk src tgt (bdry p)) :
+    CompleteOrthogonalIdempotents
+      (fun x : Finset V × Finset F => sectorProj G src tgt bdry x.1 x.2) := by
+  classical
+  exact (completeOrthogonalIdempotents_projSector (commute_vertexProj (G := G) src tgt)
+    (fun v => (isStarProjection_vertexProj src tgt v).isIdempotentElem)).mul_of_commute
+    (completeOrthogonalIdempotents_projSector
+      (fun p q => commute_faceProj (G := G) (bdry p) (bdry q))
+      (fun p => (isStarProjection_faceProj (bdry p)).isIdempotentElem))
+    (commute_vertexSectorProj_faceSectorProj src tgt hbdry)
 
 /-- Mutual orthogonality and idempotence of the joint excitation-sector projectors. -/
-theorem sectorProj_mul_sectorProj (src tgt : E → V) {bdry : F → List (OrientedEdge E)}
+theorem sectorProj_mul_sectorProj (src tgt : E → V) {bdry : F → List (E × Bool)}
     (hbdry : ∀ p, IsClosedWalk src tgt (bdry p)) (S_V₁ S_V₂ : Finset V) (S_F₁ S_F₂ : Finset F) :
     sectorProj G src tgt bdry S_V₁ S_F₁ * sectorProj G src tgt bdry S_V₂ S_F₂ =
       open scoped Classical in
       if S_V₁ = S_V₂ ∧ S_F₁ = S_F₂ then sectorProj G src tgt bdry S_V₁ S_F₁ else 0 := by
   classical
-  rw [sectorProj_def, sectorProj_def, Matrix.mul_assoc,
-    ← Matrix.mul_assoc (faceSectorProj bdry S_F₁),
-    (commute_vertexSectorProj_faceSectorProj src tgt hbdry S_V₂ S_F₁).symm.eq,
-    Matrix.mul_assoc, ← Matrix.mul_assoc (vertexSectorProj G src tgt S_V₁),
-    vertexSectorProj_mul_vertexSectorProj, faceSectorProj_mul_faceSectorProj]
-  by_cases hV : S_V₁ = S_V₂ <;> by_cases hF : S_F₁ = S_F₂ <;> simp [hV, hF]
+  simpa [Prod.ext_iff] using
+    (completeOrthogonalIdempotents_sectorProj src tgt hbdry).mul_eq (S_V₁, S_F₁) (S_V₂, S_F₂)
 
-private theorem star_vertexSectorProj (src tgt : E → V) (S_V : Finset V) :
-    star (vertexSectorProj G src tgt S_V) = vertexSectorProj G src tgt S_V := by
-  unfold vertexSectorProj
-  have haux : ∀ t : Finset V,
-      star (t.noncommProd (vertexFactor (G := G) src tgt S_V)
-        (fun _ _ _ _ _ => commute_vertexFactor src tgt S_V S_V _ _)) =
-      t.noncommProd (vertexFactor src tgt S_V)
-        (fun _ _ _ _ _ => commute_vertexFactor src tgt S_V S_V _ _) := by
-    intro t
-    induction t using Finset.cons_induction with
-    | empty =>
-      rw [show (∅ : Finset V).noncommProd (vertexFactor (G := G) src tgt S_V)
-          (fun _ _ _ _ _ => commute_vertexFactor src tgt S_V S_V _ _) = 1 from
-        Finset.noncommProd_empty _ _, star_one]
-    | cons v t hv ih =>
-      have hfv : star (vertexFactor (G := G) src tgt S_V v) = vertexFactor src tgt S_V v := by
-        unfold vertexFactor
-        split_ifs
-        · exact (isStarProjection_vertexProj src tgt v).one_sub.isSelfAdjoint.star_eq
-        · exact (isStarProjection_vertexProj src tgt v).isSelfAdjoint.star_eq
-      rw [show (Finset.cons v t hv).noncommProd (vertexFactor (G := G) src tgt S_V)
-          (fun _ _ _ _ _ => commute_vertexFactor src tgt S_V S_V _ _) =
-          vertexFactor src tgt S_V v * t.noncommProd (vertexFactor src tgt S_V)
-            (fun _ _ _ _ _ => commute_vertexFactor src tgt S_V S_V _ _) from
-        Finset.noncommProd_cons t v _ hv _, star_mul, ih, hfv]
-      exact (Finset.noncommProd_commute _ _ _ _ fun w _ =>
-        commute_vertexFactor src tgt S_V S_V v w).symm.eq
-  exact haux Finset.univ
-
-private theorem star_faceSectorProj (bdry : F → List (OrientedEdge E)) (S_F : Finset F) :
-    star (faceSectorProj (G := G) bdry S_F) = faceSectorProj bdry S_F := by
-  classical
-  unfold faceSectorProj
-  have haux : ∀ t : Finset F,
-      star (t.noncommProd (faceFactor (G := G) bdry S_F)
-        (fun _ _ _ _ _ => commute_faceFactor bdry S_F S_F _ _)) =
-      t.noncommProd (faceFactor bdry S_F)
-        (fun _ _ _ _ _ => commute_faceFactor bdry S_F S_F _ _) := by
-    intro t
-    induction t using Finset.cons_induction with
-    | empty =>
-      rw [show (∅ : Finset F).noncommProd (faceFactor (G := G) bdry S_F)
-          (fun _ _ _ _ _ => commute_faceFactor bdry S_F S_F _ _) = 1 from
-        Finset.noncommProd_empty _ _, star_one]
-    | cons p t hp ih =>
-      have hfp : star (faceFactor (G := G) bdry S_F p) = faceFactor bdry S_F p := by
-        unfold faceFactor
-        split_ifs
-        · exact (isStarProjection_faceProj (bdry p)).one_sub.isSelfAdjoint.star_eq
-        · exact (isStarProjection_faceProj (bdry p)).isSelfAdjoint.star_eq
-      rw [show (Finset.cons p t hp).noncommProd (faceFactor (G := G) bdry S_F)
-          (fun _ _ _ _ _ => commute_faceFactor bdry S_F S_F _ _) =
-          faceFactor bdry S_F p * t.noncommProd (faceFactor bdry S_F)
-            (fun _ _ _ _ _ => commute_faceFactor bdry S_F S_F _ _) from
-        Finset.noncommProd_cons t p _ hp _, star_mul, ih, hfp]
-      exact (Finset.noncommProd_commute _ _ _ _ fun q _ =>
-        commute_faceFactor bdry S_F S_F p q).symm.eq
-  exact haux Finset.univ
-
-theorem isStarProjection_sectorProj (src tgt : E → V) {bdry : F → List (OrientedEdge E)}
+theorem isStarProjection_sectorProj (src tgt : E → V) {bdry : F → List (E × Bool)}
     (hbdry : ∀ p, IsClosedWalk src tgt (bdry p)) (S_V : Finset V) (S_F : Finset F) :
     IsStarProjection (sectorProj G src tgt bdry S_V S_F) := by
   classical
-  refine ⟨?_, ?_⟩
-  · simpa [IsIdempotentElem] using sectorProj_mul_sectorProj src tgt hbdry S_V S_V S_F S_F
-  · rw [IsSelfAdjoint, sectorProj_def, star_mul, star_vertexSectorProj, star_faceSectorProj,
-      (commute_vertexSectorProj_faceSectorProj src tgt hbdry S_V S_F).symm.eq]
+  exact (isStarProjection_projSector _ (isStarProjection_vertexProj (G := G) src tgt) S_V).mul
+    (isStarProjection_projSector _ (fun p => isStarProjection_faceProj (G := G) (bdry p)) S_F)
+    (commute_vertexSectorProj_faceSectorProj src tgt hbdry S_V S_F)
 
 theorem one_sub_vertexProj_mul_vertexSectorProj (src tgt : E → V) (S_V : Finset V) (v : V) :
     (1 - vertexProj G src tgt v) * vertexSectorProj G src tgt S_V =
-      if v ∈ S_V then vertexSectorProj G src tgt S_V else 0 := by
-  have hsplit : vertexSectorProj G src tgt S_V =
-      vertexFactor src tgt S_V v *
-        (Finset.univ.erase v).noncommProd (vertexFactor src tgt S_V)
-          (fun _ _ _ _ _ => commute_vertexFactor src tgt S_V S_V _ _) :=
-    (Finset.mul_noncommProd_erase Finset.univ (Finset.mem_univ v) _ _).symm
-  rw [hsplit, ← Matrix.mul_assoc]
-  have hP := isStarProjection_vertexProj (G := G) src tgt v
-  unfold vertexFactor
-  by_cases hv : v ∈ S_V
-  · simp [hv, hP.one_sub.isIdempotentElem.eq]
-  · simp [hv, hP.one_sub_mul_self]
+      if v ∈ S_V then vertexSectorProj G src tgt S_V else 0 :=
+  one_sub_mul_projSector _ (fun w => (isStarProjection_vertexProj src tgt w).isIdempotentElem) S_V v
 
-theorem one_sub_faceProj_mul_faceSectorProj (bdry : F → List (OrientedEdge E)) (S_F : Finset F)
+theorem one_sub_faceProj_mul_faceSectorProj (bdry : F → List (E × Bool)) (S_F : Finset F)
     (p : F) :
     (1 - faceProj (G := G) (bdry p)) * faceSectorProj bdry S_F =
       open scoped Classical in if p ∈ S_F then faceSectorProj bdry S_F else 0 := by
   classical
-  have hsplit : faceSectorProj (G := G) bdry S_F =
-      faceFactor bdry S_F p *
-        (Finset.univ.erase p).noncommProd (faceFactor bdry S_F)
-          (fun _ _ _ _ _ => commute_faceFactor bdry S_F S_F _ _) :=
-    (Finset.mul_noncommProd_erase Finset.univ (Finset.mem_univ p) _ _).symm
-  rw [hsplit, ← Matrix.mul_assoc]
-  have hP := isStarProjection_faceProj (G := G) (bdry p)
-  unfold faceFactor
-  by_cases hp : p ∈ S_F
-  · simp [hp, hP.one_sub.isIdempotentElem.eq]
-  · simp [hp, hP.one_sub_mul_self]
+  exact one_sub_mul_projSector _
+    (fun q => (isStarProjection_faceProj (G := G) (bdry q)).isIdempotentElem) S_F p
 
 /-- The Hamiltonian `H` acts by the scalar `#S_V + #S_F` on the range of the joint
 excitation-sector projector `sectorProj G src tgt bdry S_V S_F`. Thus that range lies in the
 corresponding eigenspace of `H`, yielding an eigenvalue `#S_V + #S_F` whenever the sector projector
 is nonzero. -/
-theorem hamiltonian_mul_sectorProj (src tgt : E → V) {bdry : F → List (OrientedEdge E)}
+theorem hamiltonian_mul_sectorProj (src tgt : E → V) {bdry : F → List (E × Bool)}
     (hbdry : ∀ p, IsClosedWalk src tgt (bdry p)) (S_V : Finset V) (S_F : Finset F) :
     hamiltonian G src tgt bdry * sectorProj G src tgt bdry S_V S_F =
       ((S_V.card + S_F.card : ℕ) : ℂ) • sectorProj G src tgt bdry S_V S_F := by
@@ -636,17 +477,10 @@ theorem hamiltonian_mul_sectorProj (src tgt : E → V) {bdry : F → List (Orien
       (vertexSectorProj G src tgt S_V * faceSectorProj bdry S_F) =
       (S_F.card : ℂ) • (vertexSectorProj G src tgt S_V * faceSectorProj bdry S_F) := by
     have hswap (p : F) : (1 - faceProj (G := G) (bdry p)) * vertexSectorProj G src tgt S_V =
-        vertexSectorProj G src tgt S_V * (1 - faceProj (bdry p)) := by
-      have hc (v : V) : Commute (1 - faceProj (G := G) (bdry p)) (vertexFactor src tgt S_V v) := by
-        unfold vertexFactor
-        have hvf := (commute_vertexProj_faceProj (G := G) src tgt v (hbdry p)).symm
-        split_ifs
-        · exact Commute.sub_right (Commute.sub_left (Commute.one_left _) (Commute.one_right _))
-            (Commute.sub_left (Commute.one_left _) hvf)
-        · exact (Commute.one_left _).sub_left hvf
-      exact (Finset.noncommProd_commute Finset.univ (vertexFactor (G := G) src tgt S_V)
-        (fun _ _ _ _ _ => commute_vertexFactor src tgt S_V S_V _ _)
-        (1 - faceProj (G := G) (bdry p)) fun v _ => hc v).eq
+        vertexSectorProj G src tgt S_V * (1 - faceProj (bdry p)) :=
+      (commute_projSector_right _ S_V fun v =>
+        (Commute.one_left _).sub_left
+          (commute_vertexProj_faceProj (G := G) src tgt v (hbdry p)).symm).eq
     calc ∑ p : F, (1 - faceProj (G := G) (bdry p)) *
             (vertexSectorProj G src tgt S_V * faceSectorProj bdry S_F)
         = ∑ p : F, vertexSectorProj G src tgt S_V *
@@ -662,7 +496,7 @@ theorem hamiltonian_mul_sectorProj (src tgt : E → V) {bdry : F → List (Orien
           simp [Finset.sum_ite_mem, ← Nat.cast_smul_eq_nsmul ℂ]
   rw [hV, hF, ← add_smul, Nat.cast_add]
 
-theorem hamiltonian_eq_sum_sectorProj (src tgt : E → V) {bdry : F → List (OrientedEdge E)}
+theorem hamiltonian_eq_sum_sectorProj (src tgt : E → V) {bdry : F → List (E × Bool)}
     (hbdry : ∀ p, IsClosedWalk src tgt (bdry p)) :
     hamiltonian G src tgt bdry =
       ∑ S_V : Finset V, ∑ S_F : Finset F,
@@ -675,7 +509,7 @@ theorem hamiltonian_eq_sum_sectorProj (src tgt : E → V) {bdry : F → List (Or
           ((S_V.card + S_F.card : ℕ) : ℂ) • sectorProj G src tgt bdry S_V S_F := by
           simp_rw [Matrix.mul_sum, hamiltonian_mul_sectorProj src tgt hbdry]
 
-theorem commute_sectorProj_hamiltonian (src tgt : E → V) {bdry : F → List (OrientedEdge E)}
+theorem commute_sectorProj_hamiltonian (src tgt : E → V) {bdry : F → List (E × Bool)}
     (hbdry : ∀ p, IsClosedWalk src tgt (bdry p)) (S_V : Finset V) (S_F : Finset F) :
     Commute (sectorProj G src tgt bdry S_V S_F) (hamiltonian G src tgt bdry) := by
   classical
@@ -686,82 +520,25 @@ theorem commute_sectorProj_hamiltonian (src tgt : E → V) {bdry : F → List (O
     sectorProj_mul_sectorProj src tgt hbdry]
   by_cases hV : S_V = S_V' <;> by_cases hF : S_F = S_F' <;> simp [hV, hF, eq_comm]
 
-private theorem exists_sectorProj_ne_zero_of_mem_spectrum_real_hamiltonian (src tgt : E → V)
-    {bdry : F → List (OrientedEdge E)} (hbdry : ∀ p, IsClosedWalk src tgt (bdry p))
-    {μ : ℝ} (hμ : μ ∈ spectrum ℝ (hamiltonian G src tgt bdry)) :
-    ∃ S_V : Finset V, ∃ S_F : Finset F,
-      sectorProj G src tgt bdry S_V S_F ≠ 0 ∧ μ = (S_V.card + S_F.card : ℕ) := by
-  set H := hamiltonian G src tgt bdry
-  have hH : H.IsHermitian := isHermitian_hamiltonian src tgt bdry
-  rw [hH.spectrum_real_eq_range_eigenvalues] at hμ
-  obtain ⟨i, hi⟩ := hμ
-  set ψ : (E → G) → ℂ := ⇑(hH.eigenvectorBasis i)
-  have hψ_ne : ψ ≠ 0 := by
-    simpa [ψ, WithLp.ofLp_eq_zero] using hH.eigenvectorBasis.orthonormal.ne_zero i
-  have hHψ : H *ᵥ ψ = (μ : ℂ) • ψ := by
-    rw [← hi]
-    simpa [ψ, RCLike.real_smul_eq_coe_smul] using hH.mulVec_eigenvectorBasis i
-  have hsum : ∑ S_V : Finset V, ∑ S_F : Finset F,
-      sectorProj G src tgt bdry S_V S_F *ᵥ ψ = ψ := by
-    simp_rw [← sum_mulVec, sum_sectorProj, one_mulVec]
-  have hex : ∃ S_V : Finset V, ∃ S_F : Finset F,
-      sectorProj G src tgt bdry S_V S_F *ᵥ ψ ≠ 0 := by
-    by_contra hall; push Not at hall
-    exact hψ_ne (by rw [← hsum]; simp [hall])
-  obtain ⟨S_V, S_F, hne⟩ := hex
-  have hPne : sectorProj G src tgt bdry S_V S_F ≠ 0 := fun h0 => hne (by simp [h0])
-  have heig : ((S_V.card + S_F.card : ℕ) : ℂ) • (sectorProj G src tgt bdry S_V S_F *ᵥ ψ) =
-      (μ : ℂ) • (sectorProj G src tgt bdry S_V S_F *ᵥ ψ) := by
-    calc ((S_V.card + S_F.card : ℕ) : ℂ) • (sectorProj G src tgt bdry S_V S_F *ᵥ ψ)
-        = (H * sectorProj G src tgt bdry S_V S_F) *ᵥ ψ := by
-            rw [hamiltonian_mul_sectorProj src tgt hbdry, smul_mulVec]
-      _ = (sectorProj G src tgt bdry S_V S_F * H) *ᵥ ψ := by
-            rw [(commute_sectorProj_hamiltonian src tgt hbdry S_V S_F).symm.eq]
-      _ = sectorProj G src tgt bdry S_V S_F *ᵥ (H *ᵥ ψ) := by rw [← mulVec_mulVec]
-      _ = (μ : ℂ) • (sectorProj G src tgt bdry S_V S_F *ᵥ ψ) := by rw [hHψ, mulVec_smul]
-  have hceq : ((S_V.card + S_F.card : ℕ) : ℂ) = (μ : ℂ) := smul_left_injective ℂ hne heig
-  exact ⟨S_V, S_F, hPne, by exact_mod_cast hceq.symm⟩
-
-private theorem mem_spectrum_real_hamiltonian_of_sectorProj_ne_zero (src tgt : E → V)
-    {bdry : F → List (OrientedEdge E)} (hbdry : ∀ p, IsClosedWalk src tgt (bdry p))
-    {S_V : Finset V} {S_F : Finset F} (hPne : sectorProj G src tgt bdry S_V S_F ≠ 0) :
-    ((S_V.card + S_F.card : ℕ) : ℝ) ∈ spectrum ℝ (hamiltonian G src tgt bdry) := by
-  set H := hamiltonian G src tgt bdry
-  have hvec : ∃ w : (E → G) → ℂ, sectorProj G src tgt bdry S_V S_F *ᵥ w ≠ 0 := by
-    by_contra hall; push Not at hall
-    exact hPne (Matrix.ext fun x y => by simpa using congrFun (hall (Pi.single y 1)) x)
-  obtain ⟨w, hw⟩ := hvec
-  set v := sectorProj G src tgt bdry S_V S_F *ᵥ w
-  have hHv : H *ᵥ v = ((S_V.card + S_F.card : ℕ) : ℝ) • v := by
-    rw [show v = sectorProj G src tgt bdry S_V S_F *ᵥ w from rfl, mulVec_mulVec,
-      hamiltonian_mul_sectorProj src tgt hbdry, smul_mulVec]
-    ext z; simp [Complex.real_smul]
-  rw [spectrum.mem_iff]
-  rintro ⟨u, hu⟩
-  have hzero : (algebraMap ℝ (Matrix (E → G) (E → G) ℂ) ((S_V.card + S_F.card : ℕ) : ℝ) - H) *ᵥ
-      v = 0 := by
-    rw [sub_mulVec, Algebra.algebraMap_eq_smul_one, smul_mulVec, one_mulVec, hHv, sub_self]
-  have h0 : (↑u⁻¹ : Matrix (E → G) (E → G) ℂ) *ᵥ
-      ((algebraMap ℝ (Matrix (E → G) (E → G) ℂ) ((S_V.card + S_F.card : ℕ) : ℝ) - H) *ᵥ v) = 0 := by
-    rw [hzero, mulVec_zero]
-  rw [mulVec_mulVec, ← hu, Units.inv_mul, one_mulVec] at h0
-  exact hw h0
-
 /-- The real spectrum of Kitaev's Hamiltonian is the set of energies `#S_V + #S_F` of all nonzero
 joint excitation sectors. -/
-theorem spectrum_real_hamiltonian (src tgt : E → V) {bdry : F → List (OrientedEdge E)}
+theorem spectrum_real_hamiltonian (src tgt : E → V) {bdry : F → List (E × Bool)}
     (hbdry : ∀ p, IsClosedWalk src tgt (bdry p)) :
     spectrum ℝ (hamiltonian G src tgt bdry) =
       {μ : ℝ | ∃ S_V : Finset V, ∃ S_F : Finset F,
         sectorProj G src tgt bdry S_V S_F ≠ 0 ∧ μ = (S_V.card + S_F.card : ℕ)} := by
+  have hH : hamiltonian G src tgt bdry =
+      ∑ x : Finset V × Finset F,
+        ((x.1.card + x.2.card : ℕ) : ℝ) • sectorProj G src tgt bdry x.1 x.2 := by
+    rw [hamiltonian_eq_sum_sectorProj src tgt hbdry, Fintype.sum_prod_type]
+    simp_rw [Nat.cast_smul_eq_nsmul]
+  rw [hH, (completeOrthogonalIdempotents_sectorProj src tgt hbdry).spectrum_sum_smul]
   ext μ
-  refine ⟨exists_sectorProj_ne_zero_of_mem_spectrum_real_hamiltonian src tgt hbdry, ?_⟩
-  rintro ⟨S_V, S_F, hPne, rfl⟩
-  exact mem_spectrum_real_hamiltonian_of_sectorProj_ne_zero src tgt hbdry hPne
+  simp [Prod.exists, eq_comm]
 
 /-- Every eigenvalue of Kitaev's Hamiltonian is a natural number. -/
 theorem spectrum_real_hamiltonian_subset_natCast (src tgt : E → V)
-    {bdry : F → List (OrientedEdge E)} (hbdry : ∀ p, IsClosedWalk src tgt (bdry p)) :
+    {bdry : F → List (E × Bool)} (hbdry : ∀ p, IsClosedWalk src tgt (bdry p)) :
     spectrum ℝ (hamiltonian G src tgt bdry) ⊆ Set.range ((↑) : ℕ → ℝ) := by
   intro μ hμ
   rw [spectrum_real_hamiltonian src tgt hbdry] at hμ
@@ -770,7 +547,7 @@ theorem spectrum_real_hamiltonian_subset_natCast (src tgt : E → V)
 
 /-- `0` is always an eigenvalue of Kitaev's Hamiltonian. -/
 theorem zero_mem_spectrum_real_hamiltonian (src tgt : E → V)
-    {bdry : F → List (OrientedEdge E)} (hbdry : ∀ p, IsClosedWalk src tgt (bdry p)) :
+    {bdry : F → List (E × Bool)} (hbdry : ∀ p, IsClosedWalk src tgt (bdry p)) :
     (0 : ℝ) ∈ spectrum ℝ (hamiltonian G src tgt bdry) := by
   rw [spectrum_real_hamiltonian src tgt hbdry]
   refine ⟨∅, ∅, ?_, by simp⟩
@@ -778,7 +555,7 @@ theorem zero_mem_spectrum_real_hamiltonian (src tgt : E → V)
   exact groundProj_ne_zero src tgt hbdry
 
 /-- Spectral gap: every nonzero eigenvalue of Kitaev's Hamiltonian is at least `1`. -/
-theorem spectral_gap_hamiltonian (src tgt : E → V) {bdry : F → List (OrientedEdge E)}
+theorem spectral_gap_hamiltonian (src tgt : E → V) {bdry : F → List (E × Bool)}
     (hbdry : ∀ p, IsClosedWalk src tgt (bdry p)) {μ : ℝ}
     (hμ : μ ∈ spectrum ℝ (hamiltonian G src tgt bdry)) :
     μ = 0 ∨ 1 ≤ μ := by
@@ -788,7 +565,7 @@ theorem spectral_gap_hamiltonian (src tgt : E → V) {bdry : F → List (Oriente
   | succ k => exact Or.inr (by exact_mod_cast Nat.succ_pos k)
 
 private theorem one_sub_groundProj_eq_sum_sectorProj (src tgt : E → V)
-    (bdry : F → List (OrientedEdge E)) :
+    (bdry : F → List (E × Bool)) :
     open scoped Classical in
     (1 - groundProj G src tgt bdry : Matrix (E → G) (E → G) ℂ) =
       ∑ S_V : Finset V, ∑ S_F : Finset F,
@@ -818,7 +595,7 @@ private theorem one_sub_groundProj_eq_sum_sectorProj (src tgt : E → V)
 
 /-- Operator-order spectral gap: `H - (1 - P)` is positive semidefinite. -/
 theorem posSemidef_hamiltonian_sub_one_sub_groundProj (src tgt : E → V)
-    {bdry : F → List (OrientedEdge E)} (hbdry : ∀ p, IsClosedWalk src tgt (bdry p)) :
+    {bdry : F → List (E × Bool)} (hbdry : ∀ p, IsClosedWalk src tgt (bdry p)) :
     (hamiltonian G src tgt bdry - (1 - groundProj G src tgt bdry)).PosSemidef := by
   classical
   rw [hamiltonian_eq_sum_sectorProj src tgt hbdry, one_sub_groundProj_eq_sum_sectorProj,
@@ -855,10 +632,10 @@ section Witnesses
 theorem one_mem_spectrum_real_hamiltonian_single_loop :
     (1 : ℝ) ∈ spectrum ℝ
       (hamiltonian (Multiplicative (ZMod 2)) (V := Unit) (E := Unit) (F := Unit)
-        (fun _ => ()) (fun _ => ()) (fun _ => [⟨(), true⟩])) := by
+        (fun _ => ()) (fun _ => ()) (fun _ => [((), true)])) := by
   have hclosed : ∀ _ : Unit,
-      IsClosedWalk (V := Unit) (E := Unit) (fun _ => ()) (fun _ => ()) [⟨(), true⟩] :=
-    fun _ => IsClosedWalk.of_isWalk (.cons ⟨(), true⟩ rfl (.nil ()))
+      IsClosedWalk (V := Unit) (E := Unit) (fun _ => ()) (fun _ => ()) [((), true)] :=
+    fun _ => IsClosedWalk.of_isWalk (isWalk_iff_cons_map_tgt.mpr rfl)
   rw [spectrum_real_hamiltonian _ _ hclosed]
   refine ⟨∅, {()}, ?_, by simp⟩
   intro h0
@@ -879,7 +656,7 @@ theorem one_mem_spectrum_real_hamiltonian_single_loop :
       rw [hp, Matrix.one_apply]
     simp_rw [hterm, Finset.sum_const, Finset.card_univ, ← Nat.cast_smul_eq_nsmul ℂ, smul_smul]
     simp
-  simp [sectorProj_def, vertexSectorProj, faceSectorProj, vertexFactor, faceFactor, hA,
+  simp [sectorProj_def, vertexSectorProj, faceSectorProj, projSector, projSectorOn, projFactor, hA,
     faceProj_def, faceOp_apply, stepVal_mk_true, z] at hz
 
 /-- On an edgeless, faceless single-vertex abstract boundary-word model, the spectrum of
@@ -921,7 +698,7 @@ theorem spectrum_real_hamiltonian_empty_eq_zero :
           simp
         simp_rw [hterm, Finset.sum_const, Finset.card_univ, ← Nat.cast_smul_eq_nsmul ℂ, smul_smul]
         simp
-      simp [sectorProj_def, vertexSectorProj, vertexFactor, hA]
+      simp [sectorProj_def, vertexSectorProj, projSector, projSectorOn, projFactor, hA]
   · rintro rfl
     exact ⟨∅, ∅, by rw [sectorProj_empty]; exact groundProj_ne_zero _ _ hclosed, by simp⟩
 

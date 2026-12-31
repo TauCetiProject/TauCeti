@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.QuantumSpin.QuantumDoubleModel.Flux
-import TauCeti.LinearAlgebra.Matrix.Permutation
 import TauCeti.LinearAlgebra.Matrix.StarProjection.Basic
 import TauCeti.RepresentationTheory.GroupAlgebra.Average
 
@@ -19,7 +18,7 @@ projector `gaugeProj`, the flatness projector `flatProj`, the joint ground proje
 and the explicit ground-state vector `trivialGroundState`.
 
 For a finite group `G`, finite vertex set `V`, finite edge set `E` with endpoints `src, tgt`, and
-a finite face set `F` with closed oriented boundary words `bdry : F → List (OrientedEdge E)`, the
+a finite face set `F` with closed oriented boundary words `bdry : F → List (E × Bool)`, the
 projectors `A(v)` and `B(p)` pairwise commute. Their product is `groundProj = gaugeProj * flatProj`,
 where `gaugeProj` is the gauge-group average `|G^V|⁻¹ ∑_a gaugeOp src tgt a`
 (`gaugeProj_eq_noncommProd_vertexProj`) and `flatProj` projects onto configurations with trivial
@@ -49,19 +48,19 @@ variable [Group G]
 
 /-- A configuration `z : E → G` is *flat* with respect to face boundary words `bdry` if its
 holonomy around every face boundary is `1`. -/
-def IsFlat (bdry : F → List (OrientedEdge E)) (z : E → G) : Prop :=
+def IsFlat (bdry : F → List (E × Bool)) (z : E → G) : Prop :=
   ∀ p : F, pathHolonomy z (bdry p) = 1
 
-theorem isFlat_iff (bdry : F → List (OrientedEdge E)) (z : E → G) :
+theorem isFlat_iff (bdry : F → List (E × Bool)) (z : E → G) :
     IsFlat bdry z ↔ ∀ p : F, pathHolonomy z (bdry p) = 1 :=
   Iff.rfl
 
 @[simp]
-theorem isFlat_one (bdry : F → List (OrientedEdge E)) : IsFlat bdry (1 : E → G) :=
+theorem isFlat_one (bdry : F → List (E × Bool)) : IsFlat bdry (1 : E → G) :=
   fun p => pathHolonomy_one (bdry p)
 
 /-- Flatness along closed face boundaries is invariant under gauge transformations. -/
-theorem isFlat_gaugePerm_iff (src tgt : E → V) {bdry : F → List (OrientedEdge E)}
+theorem isFlat_gaugePerm_iff (src tgt : E → V) {bdry : F → List (E × Bool)}
     (hbdry : ∀ p, IsClosedWalk src tgt (bdry p)) (a : V → G) (z : E → G) :
     IsFlat bdry (gaugePerm src tgt a z) ↔ IsFlat bdry z :=
   forall_congr' fun p => pathHolonomy_gaugePerm_eq_one_iff src tgt a z (hbdry p)
@@ -118,26 +117,26 @@ theorem isStarProjection_gaugeProj (src tgt : E → V) :
     exact congrArg _ (Equiv.sum_comp (Equiv.inv (V → G)) (gaugeOp src tgt))
 
 /-- The global flatness projector onto configurations with trivial holonomy on every face. -/
-noncomputable def flatProj (bdry : F → List (OrientedEdge E)) : Matrix (E → G) (E → G) ℂ :=
+noncomputable def flatProj (bdry : F → List (E × Bool)) : Matrix (E → G) (E → G) ℂ :=
   open scoped Classical in
   diagonal fun z => if IsFlat bdry z then 1 else 0
 
 omit [Fintype V] [DecidableEq V] [DecidableEq E] [Fintype G] in
-theorem flatProj_def (bdry : F → List (OrientedEdge E)) :
+theorem flatProj_def (bdry : F → List (E × Bool)) :
     flatProj (G := G) bdry =
       open scoped Classical in diagonal fun z => if IsFlat bdry z then 1 else 0 :=
   (rfl)
 
 omit [Fintype V] [DecidableEq V] [DecidableEq E] [Fintype G] in
 @[simp]
-theorem flatProj_apply (bdry : F → List (OrientedEdge E)) (x y : E → G) :
+theorem flatProj_apply (bdry : F → List (E × Bool)) (x y : E → G) :
     flatProj (G := G) bdry x y =
       open scoped Classical in if x = y ∧ IsFlat bdry x then 1 else 0 := by
   classical
   by_cases hxy : x = y <;> simp [flatProj, hxy]
 
 omit [Fintype V] [DecidableEq V] in
-theorem flatProj_mulVec_single (bdry : F → List (OrientedEdge E)) (z : E → G) :
+theorem flatProj_mulVec_single (bdry : F → List (E × Bool)) (z : E → G) :
     flatProj (G := G) bdry *ᵥ Pi.single z 1 =
       open scoped Classical in if IsFlat bdry z then Pi.single z 1 else 0 := by
   classical
@@ -146,25 +145,23 @@ theorem flatProj_mulVec_single (bdry : F → List (OrientedEdge E)) (z : E → G
 
 omit [Fintype V] [DecidableEq V] [DecidableEq E] [Fintype G] in
 @[simp]
-theorem star_flatProj (bdry : F → List (OrientedEdge E)) :
+theorem star_flatProj (bdry : F → List (E × Bool)) :
     star (flatProj (G := G) bdry) = flatProj bdry := by
   classical
   rw [flatProj, star_eq_conjTranspose, diagonal_conjTranspose]
   congr 1; ext z
   by_cases hz : IsFlat bdry z <;> simp [hz]
 
-omit [Fintype V] in
-theorem isStarProjection_flatProj (bdry : F → List (OrientedEdge E)) :
+omit [Fintype V] [DecidableEq V] in
+theorem isStarProjection_flatProj (bdry : F → List (E × Bool)) :
     IsStarProjection (flatProj (G := G) bdry) := by
   classical
-  refine ⟨?_, by simp [IsSelfAdjoint]⟩
-  rw [IsIdempotentElem, flatProj, diagonal_mul_diagonal]
-  congr 1; ext z
-  by_cases hz : IsFlat bdry z <;> simp [hz]
+  exact Matrix.isStarProjection_diagonal_iff.2 fun z => by
+    by_cases hz : IsFlat bdry z <;> simp [hz, IsStarProjection.one, IsStarProjection.zero]
 
-omit [Fintype V] in
+omit [Fintype V] [DecidableEq V] in
 /-- The fixed points of `flatProj` are the vectors fixed by every flux projector `B(p)`. -/
-theorem flatProj_mulVec_eq_self_iff (bdry : F → List (OrientedEdge E)) (ψ : (E → G) → ℂ) :
+theorem flatProj_mulVec_eq_self_iff (bdry : F → List (E × Bool)) (ψ : (E → G) → ℂ) :
     flatProj (G := G) bdry *ᵥ ψ = ψ ↔ ∀ p : F, faceProj (G := G) (bdry p) *ᵥ ψ = ψ := by
   classical
   constructor
@@ -187,8 +184,8 @@ theorem flatProj_mulVec_eq_self_iff (bdry : F → List (OrientedEdge E)) (ψ : (
       have hψz : ψ z = 0 := by simpa [hp] using hz.symm
       simp [flatProj, mulVec_diagonal, hf, hψz]
 
-omit [Fintype V] in
-theorem faceProj_mul_flatProj (bdry : F → List (OrientedEdge E)) (p : F) :
+omit [Fintype V] [DecidableEq V] in
+theorem faceProj_mul_flatProj (bdry : F → List (E × Bool)) (p : F) :
     faceProj (G := G) (bdry p) * flatProj bdry = flatProj bdry := by
   classical
   rw [faceProj_def, faceOp_def, flatProj, diagonal_mul_diagonal]
@@ -197,8 +194,8 @@ theorem faceProj_mul_flatProj (bdry : F → List (OrientedEdge E)) (p : F) :
   · simp [hf, hf p]
   · simp [hf]
 
-omit [Fintype V] in
-theorem flatProj_mul_faceProj (bdry : F → List (OrientedEdge E)) (p : F) :
+omit [Fintype V] [DecidableEq V] in
+theorem flatProj_mul_faceProj (bdry : F → List (E × Bool)) (p : F) :
     flatProj (G := G) bdry * faceProj (bdry p) = flatProj bdry := by
   classical
   rw [flatProj, faceProj_def, faceOp_def, diagonal_mul_diagonal]
@@ -208,7 +205,7 @@ theorem flatProj_mul_faceProj (bdry : F → List (OrientedEdge E)) (p : F) :
   · simp [hf]
 
 omit [Fintype V] [DecidableEq V] in
-private theorem noncommProd_faceProj_eq_diagonal (bdry : F → List (OrientedEdge E)) (s : Finset F) :
+private theorem noncommProd_faceProj_eq_diagonal (bdry : F → List (E × Bool)) (s : Finset F) :
     s.noncommProd (fun p => faceProj (G := G) (bdry p)) (fun _ _ _ _ _ => commute_faceProj _ _) =
       open scoped Classical in
       diagonal fun z => if ∀ p ∈ s, pathHolonomy z (bdry p) = 1 then 1 else 0 := by
@@ -229,7 +226,7 @@ private theorem noncommProd_faceProj_eq_diagonal (bdry : F → List (OrientedEdg
 
 omit [Fintype V] [DecidableEq V] in
 /-- The global flatness projector equals the unordered product of all flux projectors `B(p)`. -/
-theorem flatProj_eq_noncommProd_faceProj [Fintype F] (bdry : F → List (OrientedEdge E)) :
+theorem flatProj_eq_noncommProd_faceProj [Fintype F] (bdry : F → List (E × Bool)) :
     flatProj (G := G) bdry =
       Finset.univ.noncommProd (fun p => faceProj (G := G) (bdry p))
         (fun _ _ _ _ _ => commute_faceProj _ _) := by
@@ -240,21 +237,15 @@ theorem flatProj_eq_noncommProd_faceProj [Fintype F] (bdry : F → List (Oriente
   · rw [ite_eq_right hz, ite_eq_right (fun h => hz fun p => h p (Finset.mem_univ p))]
 
 omit [Fintype V] [DecidableEq V] in
-theorem commute_gaugeOp_flatProj (src tgt : E → V) {bdry : F → List (OrientedEdge E)}
+theorem commute_gaugeOp_flatProj (src tgt : E → V) {bdry : F → List (E × Bool)}
     (hbdry : ∀ p, IsClosedWalk src tgt (bdry p)) (a : V → G) :
     Commute (gaugeOp src tgt a) (flatProj (G := G) bdry) := by
   classical
-  rw [flatProj, gaugeOp_apply, edgeOp_def, permMatrixHom_apply, Commute, SemiconjBy,
-    diagonal_mul_permMatrix]
+  rw [Commute, SemiconjBy, flatProj, diagonal_mul_gaugeOp]
   congr 2; ext z
-  refine if_congr ?_ rfl rfl
-  have hz_eq : (edgePerm (gaugeToEdge src tgt a))⁻¹.symm z = gaugePerm src tgt a z := by
-    ext e
-    simp [Equiv.Perm.inv_def]
-  rw [hz_eq]
-  exact (isFlat_gaugePerm_iff src tgt hbdry a z).symm
+  simp [isFlat_gaugePerm_iff src tgt hbdry a z]
 
-theorem commute_gaugeProj_flatProj (src tgt : E → V) {bdry : F → List (OrientedEdge E)}
+theorem commute_gaugeProj_flatProj (src tgt : E → V) {bdry : F → List (E × Bool)}
     (hbdry : ∀ p, IsClosedWalk src tgt (bdry p)) :
     Commute (gaugeProj G src tgt) (flatProj (G := G) bdry) := by
   rw [gaugeProj_def]
@@ -262,27 +253,27 @@ theorem commute_gaugeProj_flatProj (src tgt : E → V) {bdry : F → List (Orien
 
 variable (G) in
 /-- The joint ground-space projector `P = gaugeProj * flatProj = ∏_v A(v) ∏_p B(p)`. -/
-noncomputable def groundProj (src tgt : E → V) (bdry : F → List (OrientedEdge E)) :
+noncomputable def groundProj (src tgt : E → V) (bdry : F → List (E × Bool)) :
     Matrix (E → G) (E → G) ℂ :=
   gaugeProj G src tgt * flatProj bdry
 
-theorem groundProj_def (src tgt : E → V) (bdry : F → List (OrientedEdge E)) :
+theorem groundProj_def (src tgt : E → V) (bdry : F → List (E × Bool)) :
     groundProj G src tgt bdry = gaugeProj G src tgt * flatProj bdry :=
   (rfl)
 
-theorem isStarProjection_groundProj (src tgt : E → V) {bdry : F → List (OrientedEdge E)}
+theorem isStarProjection_groundProj (src tgt : E → V) {bdry : F → List (E × Bool)}
     (hbdry : ∀ p, IsClosedWalk src tgt (bdry p)) :
     IsStarProjection (groundProj G src tgt bdry) :=
   (isStarProjection_gaugeProj src tgt).mul (isStarProjection_flatProj bdry)
     (commute_gaugeProj_flatProj src tgt hbdry)
 
-theorem faceProj_mul_groundProj (src tgt : E → V) {bdry : F → List (OrientedEdge E)}
+theorem faceProj_mul_groundProj (src tgt : E → V) {bdry : F → List (E × Bool)}
     (hbdry : ∀ p, IsClosedWalk src tgt (bdry p)) (p : F) :
     faceProj (G := G) (bdry p) * groundProj G src tgt bdry = groundProj G src tgt bdry := by
   rw [groundProj_def, (commute_gaugeProj_flatProj src tgt hbdry).eq, ← Matrix.mul_assoc,
     faceProj_mul_flatProj]
 
-theorem groundProj_mul_faceProj (src tgt : E → V) (bdry : F → List (OrientedEdge E)) (p : F) :
+theorem groundProj_mul_faceProj (src tgt : E → V) (bdry : F → List (E × Bool)) (p : F) :
     groundProj G src tgt bdry * faceProj (bdry p) = groundProj G src tgt bdry := by
   rw [groundProj_def, Matrix.mul_assoc, flatProj_mul_faceProj]
 
@@ -327,7 +318,7 @@ theorem trivialGroundState_ne_zero (src tgt : E → V) :
   simp at hpos
 
 theorem groundProj_mulVec_trivialGroundState (src tgt : E → V)
-    {bdry : F → List (OrientedEdge E)} (hbdry : ∀ p, IsClosedWalk src tgt (bdry p)) :
+    {bdry : F → List (E × Bool)} (hbdry : ∀ p, IsClosedWalk src tgt (bdry p)) :
     groundProj G src tgt bdry *ᵥ trivialGroundState G src tgt =
       trivialGroundState G src tgt := by
   have hflat : flatProj (G := G) bdry *ᵥ Pi.single 1 1 = Pi.single 1 1 := by
@@ -346,7 +337,7 @@ theorem groundProj_mulVec_trivialGroundState (src tgt : E → V)
           rw [hflat, trivialGroundState]
 
 /-- The ground projector is always nonzero (it fixes `trivialGroundState`). -/
-theorem groundProj_ne_zero (src tgt : E → V) {bdry : F → List (OrientedEdge E)}
+theorem groundProj_ne_zero (src tgt : E → V) {bdry : F → List (E × Bool)}
     (hbdry : ∀ p, IsClosedWalk src tgt (bdry p)) :
     groundProj G src tgt bdry ≠ 0 := by
   intro h
@@ -355,7 +346,7 @@ theorem groundProj_ne_zero (src tgt : E → V) {bdry : F → List (OrientedEdge 
   exact trivialGroundState_ne_zero (G := G) src tgt this.symm
 
 /-- The ground space `range P` is always nontrivial. -/
-theorem range_groundProj_ne_bot (src tgt : E → V) {bdry : F → List (OrientedEdge E)}
+theorem range_groundProj_ne_bot (src tgt : E → V) {bdry : F → List (E × Bool)}
     (hbdry : ∀ p, IsClosedWalk src tgt (bdry p)) :
     LinearMap.range (groundProj G src tgt bdry).mulVecLin ≠ ⊥ := by
   intro h
@@ -364,8 +355,6 @@ theorem range_groundProj_ne_bot (src tgt : E → V) {bdry : F → List (Oriented
     ⟨trivialGroundState G src tgt, groundProj_mulVec_trivialGroundState src tgt hbdry⟩
   rw [h, Submodule.mem_bot] at hmem
   exact trivialGroundState_ne_zero (G := G) src tgt hmem
-
-section WithDecidableEqV
 
 theorem vertexOp_mul_gaugeProj (src tgt : E → V) (v : V) (g : G) :
     vertexOp src tgt v g * gaugeProj G src tgt = gaugeProj G src tgt := by
@@ -393,111 +382,45 @@ theorem gaugeProj_mulVec_eq_self_iff (src tgt : E → V) (ψ : (E → G) → ℂ
   · intro h v
     rw [← h, mulVec_mulVec, vertexProj_mul_gaugeProj]
   · intro h
-    have hfix : ∀ a : V → G, gaugeOp src tgt a *ᵥ ψ = ψ := by
-      intro a
+    have hfix (a : V → G) : gaugeOp src tgt a *ᵥ ψ = ψ := by
       rw [gaugeOp_eq_noncommProd src tgt a]
-      have haux : ∀ s : Finset V,
-          s.noncommProd (fun v => vertexOp src tgt v (a v))
-            (fun _ _ _ _ hvw => commute_vertexOp src tgt hvw _ _) *ᵥ ψ = ψ := by
-        intro s
-        induction s using Finset.cons_induction with
-        | empty =>
-          rw [show (∅ : Finset V).noncommProd (fun v => vertexOp src tgt v (a v))
-              (fun _ _ _ _ hvw => commute_vertexOp src tgt hvw _ _) = 1 from
-            Finset.noncommProd_empty _ _, one_mulVec]
-        | cons v s hv ih =>
-          rw [show (Finset.cons v s hv).noncommProd (fun v => vertexOp src tgt v (a v))
-              (fun _ _ _ _ hvw => commute_vertexOp src tgt hvw _ _) =
-              vertexOp src tgt v (a v) * s.noncommProd (fun v => vertexOp src tgt v (a v))
-                (fun _ _ _ _ hvw => commute_vertexOp src tgt hvw _ _) from
-            Finset.noncommProd_cons s v _ hv _, ← mulVec_mulVec, ih,
-            (vertexProj_mulVec_eq_self_iff src tgt v ψ).mp (h v)]
-      exact haux Finset.univ
+      exact Finset.noncommProd_induction _ _ _ (fun x => x *ᵥ ψ = ψ)
+        (fun x y hx hy => by rw [← mulVec_mulVec, hy, hx]) (one_mulVec ψ)
+        (fun v _ => (vertexProj_mulVec_eq_self_iff src tgt v ψ).mp (h v) (a v))
     rw [gaugeProj_def, smul_mulVec, sum_mulVec]
     simp_rw [hfix, Finset.sum_const, Finset.card_univ, ← Nat.cast_smul_eq_nsmul ℂ, smul_smul]
     simp [Nat.cast_ne_zero.mpr Fintype.card_ne_zero]
-
-private theorem sum_vertexOp_mul_gaugeOp_filter (src tgt : E → V) {v : V} {s : Finset V}
-    (hv : v ∉ s) :
-    (∑ g : G, ∑ a ∈ Finset.univ.filter (fun a : V → G => ∀ u ∉ s, a u = 1),
-        vertexOp src tgt v g * gaugeOp src tgt a) =
-      ∑ b ∈ Finset.univ.filter (fun a : V → G => ∀ u ∉ insert v s, a u = 1),
-        gaugeOp src tgt b := by
-  have heq : (∑ g : G, ∑ a ∈ Finset.univ.filter (fun a : V → G => ∀ u ∉ s, a u = 1),
-      vertexOp src tgt v g * gaugeOp src tgt a) =
-      ∑ p ∈ (Finset.univ : Finset G) ×ˢ
-        Finset.univ.filter (fun a : V → G => ∀ u ∉ s, a u = 1),
-        gaugeOp src tgt (Pi.mulSingle v p.1 * p.2) := by
-    rw [Finset.sum_product]
-    refine Finset.sum_congr rfl fun g _ => Finset.sum_congr rfl fun a _ => ?_
-    rw [vertexOp_def, ← map_mul]
-  rw [heq]
-  refine Finset.sum_bij (fun p _ => Pi.mulSingle v p.1 * p.2) ?_ ?_ ?_ (fun _ _ => rfl)
-  · intro ⟨g, a⟩ hp
-    have ha : ∀ u ∉ s, a u = 1 := (Finset.mem_filter.mp (Finset.mem_product.mp hp).2).2
-    refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun u hu => ?_⟩
-    have huv : u ≠ v := fun h => hu (by simp [h])
-    have hus : u ∉ s := fun h => hu (Finset.mem_insert_of_mem h)
-    simp [Pi.mulSingle_eq_of_ne huv, ha u hus]
-  · intro ⟨g₁, a₁⟩ hp₁ ⟨g₂, a₂⟩ hp₂ h
-    have ha₁ : ∀ u ∉ s, a₁ u = 1 := (Finset.mem_filter.mp (Finset.mem_product.mp hp₁).2).2
-    have ha₂ : ∀ u ∉ s, a₂ u = 1 := (Finset.mem_filter.mp (Finset.mem_product.mp hp₂).2).2
-    have hg : g₁ = g₂ := by simpa [ha₁ v hv, ha₂ v hv] using congrFun h v
-    subst hg
-    refine Prod.ext rfl (funext fun u => ?_)
-    by_cases huv : u = v
-    · subst huv; simp [ha₁ u hv, ha₂ u hv]
-    · simpa [Pi.mulSingle_eq_of_ne huv] using congrFun h u
-  · intro b hb
-    have hb' : ∀ u ∉ insert v s, b u = 1 := (Finset.mem_filter.mp hb).2
-    refine ⟨(b v, Function.update b v 1), Finset.mem_product.mpr ⟨Finset.mem_univ _,
-      Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun u hu => ?_⟩⟩, funext fun u => ?_⟩
-    · by_cases huv : u = v
-      · subst huv; simp
-      · simp [Function.update_of_ne huv, hb' u (by simp [huv, hu])]
-    · by_cases huv : u = v
-      · subst huv; simp
-      · simp [Pi.mulSingle_eq_of_ne huv, Function.update_of_ne huv]
-
-private theorem noncommProd_vertexProj_eq_sum (src tgt : E → V) (s : Finset V) :
-    s.noncommProd (vertexProj G src tgt) (fun _ _ _ _ _ => commute_vertexProj src tgt _ _) =
-      ((Fintype.card G : ℂ)⁻¹ ^ s.card) •
-        ∑ a ∈ Finset.univ.filter (fun a : V → G => ∀ v ∉ s, a v = 1), gaugeOp src tgt a := by
-  induction s using Finset.cons_induction with
-  | empty =>
-    rw [show (∅ : Finset V).noncommProd (vertexProj G src tgt)
-        (fun _ _ _ _ _ => commute_vertexProj src tgt _ _) = 1 from Finset.noncommProd_empty _ _]
-    simp only [Finset.card_empty, pow_zero, one_smul]
-    have hfilt : Finset.univ.filter (fun a : V → G => ∀ v ∉ (∅ : Finset V), a v = 1) = {1} := by
-      ext a
-      simp [funext_iff]
-    rw [hfilt, Finset.sum_singleton, map_one]
-  | cons v s hv ih =>
-    rw [show (Finset.cons v s hv).noncommProd (vertexProj G src tgt)
-        (fun _ _ _ _ _ => commute_vertexProj src tgt _ _) =
-        vertexProj G src tgt v * s.noncommProd (vertexProj G src tgt)
-          (fun _ _ _ _ _ => commute_vertexProj src tgt _ _) from
-      Finset.noncommProd_cons s v _ hv _, Finset.cons_eq_insert, ih,
-      Finset.card_insert_of_notMem hv, pow_succ, Matrix.mul_smul, vertexProj_def,
-      Matrix.smul_mul, smul_smul, Finset.sum_mul, mul_comm ((Fintype.card G : ℂ)⁻¹ ^ s.card)]
-    congr 1
-    rw [show (∑ g : G, vertexOp src tgt v g *
-        ∑ a ∈ Finset.univ.filter (fun a : V → G => ∀ u ∉ s, a u = 1), gaugeOp src tgt a) =
-        ∑ g : G, ∑ a ∈ Finset.univ.filter (fun a : V → G => ∀ u ∉ s, a u = 1),
-          vertexOp src tgt v g * gaugeOp src tgt a from
-      Finset.sum_congr rfl fun g _ => Finset.mul_sum _ _ _]
-    exact sum_vertexOp_mul_gaugeOp_filter src tgt hv
 
 /-- The global gauge projector equals the unordered product of all vertex projectors `A(v)`. -/
 theorem gaugeProj_eq_noncommProd_vertexProj (src tgt : E → V) :
     gaugeProj G src tgt =
       Finset.univ.noncommProd (vertexProj G src tgt)
         (fun _ _ _ _ _ => commute_vertexProj src tgt _ _) := by
-  rw [noncommProd_vertexProj_eq_sum]
-  simp [gaugeProj_def, inv_pow]
+  set P := Finset.univ.noncommProd (vertexProj G src tgt)
+    (fun _ _ _ _ _ => commute_vertexProj src tgt _ _)
+  have hleft : gaugeProj G src tgt * P = gaugeProj G src tgt :=
+    Finset.noncommProd_induction _ _ _ (fun x => gaugeProj G src tgt * x = gaugeProj G src tgt)
+      (fun x y hx hy => by rw [← Matrix.mul_assoc, hx, hy]) (Matrix.mul_one _)
+      (fun v _ => gaugeProj_mul_vertexProj src tgt v)
+  have hv (v : V) (g : G) : vertexOp src tgt v g * P = P := by
+    have hsplit : P = vertexProj G src tgt v *
+        (Finset.univ.erase v).noncommProd (vertexProj G src tgt)
+          (fun _ _ _ _ _ => commute_vertexProj src tgt _ _) :=
+      (Finset.mul_noncommProd_erase Finset.univ (Finset.mem_univ v) (vertexProj G src tgt) _).symm
+    rw [hsplit, ← Matrix.mul_assoc, vertexOp_mul_vertexProj]
+  have ha (a : V → G) : gaugeOp src tgt a * P = P := by
+    rw [gaugeOp_eq_noncommProd src tgt a]
+    exact Finset.noncommProd_induction _ _ _ (fun x => x * P = P)
+      (fun x y hx hy => by rw [Matrix.mul_assoc, hy, hx]) (Matrix.one_mul _)
+      (fun v _ => hv v (a v))
+  have hright : gaugeProj G src tgt * P = P := by
+    rw [gaugeProj_def, Matrix.smul_mul, Finset.sum_mul]
+    simp_rw [ha, Finset.sum_const, Finset.card_univ, ← Nat.cast_smul_eq_nsmul ℂ, smul_smul]
+    simp [Nat.cast_ne_zero.mpr Fintype.card_ne_zero]
+  exact hleft.symm.trans hright
 
 theorem groundProj_eq_noncommProd [Fintype F] (src tgt : E → V)
-    (bdry : F → List (OrientedEdge E)) :
+    (bdry : F → List (E × Bool)) :
     groundProj G src tgt bdry =
       Finset.univ.noncommProd (vertexProj G src tgt)
         (fun _ _ _ _ _ => commute_vertexProj src tgt _ _) *
@@ -505,11 +428,11 @@ theorem groundProj_eq_noncommProd [Fintype F] (src tgt : E → V)
         (fun _ _ _ _ _ => commute_faceProj _ _) := by
   rw [groundProj_def, gaugeProj_eq_noncommProd_vertexProj, flatProj_eq_noncommProd_faceProj]
 
-theorem vertexProj_mul_groundProj (src tgt : E → V) (bdry : F → List (OrientedEdge E)) (v : V) :
+theorem vertexProj_mul_groundProj (src tgt : E → V) (bdry : F → List (E × Bool)) (v : V) :
     vertexProj G src tgt v * groundProj G src tgt bdry = groundProj G src tgt bdry := by
   rw [groundProj_def, ← Matrix.mul_assoc, vertexProj_mul_gaugeProj]
 
-theorem groundProj_mul_vertexProj (src tgt : E → V) {bdry : F → List (OrientedEdge E)}
+theorem groundProj_mul_vertexProj (src tgt : E → V) {bdry : F → List (E × Bool)}
     (hbdry : ∀ p, IsClosedWalk src tgt (bdry p)) (v : V) :
     groundProj G src tgt bdry * vertexProj G src tgt v = groundProj G src tgt bdry := by
   have h1 : Commute (vertexProj G src tgt v) (flatProj (G := G) bdry) := by
@@ -520,7 +443,7 @@ theorem groundProj_mul_vertexProj (src tgt : E → V) {bdry : F → List (Orient
   rw [groundProj_def, Matrix.mul_assoc, ← h1.eq, ← Matrix.mul_assoc, gaugeProj_mul_vertexProj]
 
 /-- The fixed points of `groundProj` are the vectors fixed by every `A(v)` and every `B(p)`. -/
-theorem groundProj_mulVec_eq_self_iff (src tgt : E → V) {bdry : F → List (OrientedEdge E)}
+theorem groundProj_mulVec_eq_self_iff (src tgt : E → V) {bdry : F → List (E × Bool)}
     (hbdry : ∀ p, IsClosedWalk src tgt (bdry p)) (ψ : (E → G) → ℂ) :
     groundProj G src tgt bdry *ᵥ ψ = ψ ↔
       (∀ v : V, vertexProj G src tgt v *ᵥ ψ = ψ) ∧
@@ -534,8 +457,6 @@ theorem groundProj_mulVec_eq_self_iff (src tgt : E → V) {bdry : F → List (Or
     rw [groundProj_def, ← mulVec_mulVec,
       (flatProj_mulVec_eq_self_iff bdry ψ).mpr hf,
       (gaugeProj_mulVec_eq_self_iff src tgt ψ).mpr hv]
-
-end WithDecidableEqV
 
 end GlobalProjectors
 
