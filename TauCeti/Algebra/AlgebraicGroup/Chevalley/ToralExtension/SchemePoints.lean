@@ -81,7 +81,7 @@ theorem schemePointsMulEquiv_comp_groupSchemeι (A : Type) [CommRing A]
     (by rw [groupSchemeι_def, kostantToralGroupSchemeι_def, eqToHom_refl, Category.id_comp]) p
 
 /-- On points, the inclusion of the group scheme of `D` is the inclusion of its matrix points. -/
-@[simp]
+@[simp↓]
 theorem schemePointsMulEquiv_comp_groupSchemeInclusion (A : Type) [CommRing A]
     (p : (Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of ℤ)) ⟶ D.groupScheme.X) :
     E.schemePointsMulEquiv A (p ≫ E.groupSchemeInclusion.hom.hom) =
@@ -92,7 +92,7 @@ theorem schemePointsMulEquiv_comp_groupSchemeInclusion (A : Type) [CommRing A]
     Grp.comp_hom_hom, Category.assoc]
 
 /-- On points, the larger torus is `ToralExtension.torusPoints`. -/
-@[simp]
+@[simp↓]
 theorem schemePointsMulEquiv_comp_torus {κ : Type} [Fintype κ] (E : D.ToralExtension κ) (A : Type)
     [CommRing A]
     (p : (Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of ℤ)) ⟶

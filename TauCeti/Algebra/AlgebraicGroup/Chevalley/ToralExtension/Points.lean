@@ -88,8 +88,8 @@ private theorem exists_eq_map {A B : Type*} [CommRing A] [CommRing B] (f : A →
   exact ⟨_, _, ((map_mul _ _ _).trans
     (congrArg₂ _ (E.map_pointsInclusion f g₀) (E.map_torusPoints f s))).symm⟩
 
-/-- A point in the translate of the big cell by a point `n` of `D` is a product of a point of `D` and a
-point of the larger torus. -/
+/-- A point in the translate of the big cell by a point `n` of `D` is a product of a point of `D`
+and a point of the larger torus. -/
 private theorem exists_eq_of_inv_mul_mem {A : Type*} [CommRing A] (n : D.points A) {g : E.points A}
     (hg : (E.pointsInclusion A n)⁻¹ * g ∈ Set.range (E.bigCellMul A)) :
     ∃ g₀ s, E.pointsInclusion A g₀ * E.torusPoints A s = g := by
@@ -193,8 +193,10 @@ private theorem exists_eq_of_field {K : Type*} [Field K] (g : E.points K) :
   refine E.exists_eq_map _ (E.exists_eq_of_map V L ?_)
   -- Over the function field of the big cell the universal point is the generic point.
   refine E.exists_eq_of_inv_mul_mem 1 ?_
-  rw [map_one, inv_one, one_mul, hv, ← (E.pointsPresentation _).map_map_of_comp_eq (E.pointsPresentation _) _ rfl,
-    ← AlgHom.toRingHom_eq_coe, GeneralLinear.IntegralPointsPresentation.map_universalPoint, mulEquiv_bigCellEval]
+  rw [map_one, inv_one, one_mul, hv,
+    ← (E.pointsPresentation _).map_map_of_comp_eq (E.pointsPresentation _) _ rfl,
+    ← AlgHom.toRingHom_eq_coe, GeneralLinear.IntegralPointsPresentation.map_universalPoint,
+    mulEquiv_bigCellEval]
   exact E.map_genericBigCellPoint_mem_range_bigCellMul _
 
 /-- Generation over a local ring. -/
