@@ -125,13 +125,13 @@ theorem exists_formCocycle_eq_of_continuousMonoidHom [IsGalois k L] [CharZero L]
   let c := (NonabelianH1.Cocycle.equivOfTrivial trivialMulDistribMulAction_smul).symm φ
   let ι : (P.baseChange L).pinnedAut →ₜ* Aut (CommHopfAlgCat.baseChange (K := L) H) :=
     { toMonoidHom := (P.baseChange L).pinnedAut.subtype, continuous_toFun := continuous_subtypeVal }
+  have hι_apply (a : (P.baseChange L).pinnedAut) : ι a = a := rfl
   have hι (σ : Gal(L/k)) (a : (P.baseChange L).pinnedAut) : ι (σ • a) = σ • ι a := by
-    rw [trivialMulDistribMulAction_smul]
-    exact (smul_eq_self_of_mem_pinnedAut a.property σ).symm
+    rw [trivialMulDistribMulAction_smul, hι_apply, smul_eq_self_of_mem_pinnedAut a.property]
   obtain ⟨H₁, e, he⟩ := (c.map (.id _) ι hι).exists_formCocycle_eq
   refine ⟨H₁, e, fun σ ↦ ?_⟩
-  rw [he, NonabelianH1.Cocycle.map_apply, NonabelianH1.Cocycle.equivOfTrivial_symm_apply]
-  exact Subgroup.subtype_apply _
+  rw [he, NonabelianH1.Cocycle.map_apply, NonabelianH1.Cocycle.equivOfTrivial_symm_apply,
+    hι_apply, ContinuousMonoidHom.coe_id, id_eq]
 
 namespace IsPinnedTwist
 
@@ -170,19 +170,22 @@ theorem exists_isPinnedTwist_isInnerTwist
   let π : Aut (CommHopfAlgCat.baseChange (K := L) H) →ₜ* (P.baseChange L).pinnedAut :=
     { toMonoidHom := (P.baseChange L).toPinnedAut
       continuous_toFun := continuous_of_discreteTopology }
+  have hπ_apply (a : Aut (CommHopfAlgCat.baseChange (K := L) H)) :
+      π a = (P.baseChange L).toPinnedAut a := rfl
   have hπ (σ : Gal(L/k)) (a : Aut (CommHopfAlgCat.baseChange (K := L) H)) :
-      π (σ • a) = σ • π a :=
-    (P.toPinnedAut_smul σ a).trans (trivialMulDistribMulAction_smul σ _).symm
+      π (σ • a) = σ • π a := by
+    rw [trivialMulDistribMulAction_smul, hπ_apply, hπ_apply, P.toPinnedAut_smul]
   obtain ⟨H₂, f, hf⟩ := P.exists_formCocycle_eq_of_continuousMonoidHom (L := L) <|
     NonabelianH1.Cocycle.equivOfTrivial trivialMulDistribMulAction_smul
       (e.formCocycle.map (.id _) π hπ)
   have hf' (σ : Gal(L/k)) :
       f.formCocycle σ = ((P.baseChange L).toPinnedAut (e.formCocycle σ) : Aut _) := by
-    rw [hf, NonabelianH1.Cocycle.equivOfTrivial_apply]
-    exact congrArg Subtype.val (NonabelianH1.Cocycle.map_apply _ π hπ e.formCocycle σ)
+    have h := NonabelianH1.Cocycle.map_apply (.id _) π hπ e.formCocycle σ
+    rw [hπ_apply, ContinuousMonoidHom.coe_id, id_eq] at h
+    rw [hf, NonabelianH1.Cocycle.equivOfTrivial_apply, ← h]
   refine ⟨H₂, f, fun σ ↦ hf' σ ▸ Subtype.property _,
     GaloisPoints.isInnerTwist_trans_symm_iff.2 fun σ ↦ ?_⟩
-  rw [hf', mul_inv_mem_range_innerAut_iff (P.baseChange L), toPinnedAut_coe]
+  exact hf' σ ▸ (P.baseChange L).mul_inv_toPinnedAut_mem_range_innerAut _
 
 variable (P) in
 include P in
@@ -230,10 +233,9 @@ theorem IsPinnedTwist.exists_iso_of_isInnerTwist
       Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_inv]
   obtain ⟨i, hi⟩ := Iso.exists_mapIso_eq_of_formCocycle_eq hb
   -- The isomorphisms `ψ` and `i` differ by the inner part of `a`, transported to `G₂_L`.
-  have hab : a * (b : Aut _)⁻¹ ∈ (CommHopfAlgCat.baseChange (K := L) H).innerAut.range := by
-    rw [mul_inv_mem_range_innerAut_iff (P.baseChange L), toPinnedAut_coe]
-  obtain ⟨g, hg⟩ := GaloisPoints.mem_range_innerAut_iff.1
-    (e₂.symm.conjAut_mem_range_innerAut_iff.2 hab)
+  obtain ⟨g, hg⟩ := GaloisPoints.mem_range_innerAut_iff.1 <|
+    e₂.symm.conjAut_mem_range_innerAut_iff.2 <|
+      (P.baseChange L).mul_inv_toPinnedAut_mem_range_innerAut a
   refine ⟨i, g, ?_⟩
   rw [hi, ← hg, ha, Iso.conjAut_apply]
   ext1

@@ -85,8 +85,8 @@ theorem isEmbedding_autToAlgEquivHom : Topology.IsEmbedding (autToAlgEquivHom K 
 
 /-- The map to the automorphisms of the algebra is equivariant for the scalar automorphisms. -/
 theorem _root_.AlgEquiv.autToAlgEquivHom_smul (σ : K ≃ₐ[k] K) (a : Aut (baseChange (K := K) H)) :
-    autToAlgEquivHom K H (σ • a) = σ • autToAlgEquivHom K H a :=
-  σ.autToAlgEquiv_smul a
+    autToAlgEquivHom K H (σ • a) = σ • autToAlgEquivHom K H a := by
+  rw [autToAlgEquivHom_eq, autToAlgEquivHom_eq, AlgEquiv.autToAlgEquiv_smul]
 
 /-- A map to the automorphism group of a scalar extension is continuous if and only if its
 evaluation at each element is locally constant. -/

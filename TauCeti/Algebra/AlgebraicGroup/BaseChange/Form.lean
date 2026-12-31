@@ -270,6 +270,7 @@ theorem exists_formCocycle_eq [IsGalois k L] {H : CommHopfAlgCat.{max v w} k}
     Aut.ext_asIso_hom <| CommHopfAlgCat.hom_ext <| BialgHom.ext fun x ↦ ?_⟩
   have h := he σ (e.symm (σ⁻¹ • x))
   rw [twistedAction_ρ_apply, BialgEquiv.apply_symm_apply, ScalarAut.smul_inv_smul_tensor, haa] at h
-  exact (Iso.formCocycle_asIso_hom_apply _ σ x).trans h.symm
+  rw [Iso.formCocycle_asIso_hom_apply, h, CommHopfAlgCat.isoMk_hom, CommHopfAlgCat.isoMk_inv,
+    hom_ofHom, hom_ofHom, BialgEquiv.coe_toBialgHom, BialgEquiv.coe_toBialgHom]
 
 end TauCeti.NonabelianH1.Cocycle

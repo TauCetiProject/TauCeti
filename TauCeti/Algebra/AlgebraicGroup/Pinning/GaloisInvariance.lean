@@ -113,12 +113,10 @@ end IsDomain
 theorem toPinnedAut_smul {L : Type u} [Field L] [Algebra R L] [IsAlgClosed L] [CharZero L]
     (P : Pinning R H r) (σ : L ≃ₐ[R] L) (a : Aut (CommHopfAlgCat.baseChange (K := L) H)) :
     (P.baseChange L).toPinnedAut (σ • a) = (P.baseChange L).toPinnedAut a := by
-  let b := (P.baseChange L).toPinnedAut a
-  have h : a * (b : Aut _)⁻¹ ∈ (CommHopfAlgCat.baseChange (K := L) H).innerAut.range := by
-    rw [mul_inv_mem_range_innerAut_iff (P.baseChange L), toPinnedAut_coe]
-  have h' := GaloisPoints.smul_mem_range_innerAut h σ
-  rwa [smul_mul', smul_inv', smul_eq_self_of_mem_pinnedAut b.property,
-    mul_inv_mem_range_innerAut_iff (P.baseChange L), toPinnedAut_coe] at h'
+  have h := GaloisPoints.smul_mem_range_innerAut
+    ((P.baseChange L).mul_inv_toPinnedAut_mem_range_innerAut a) σ
+  rwa [smul_mul', smul_inv', smul_eq_self_of_mem_pinnedAut (Subtype.property _),
+    ← toPinnedAut_eq_iff] at h
 
 end Pinning
 

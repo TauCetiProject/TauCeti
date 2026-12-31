@@ -146,4 +146,15 @@ theorem mul_inv_mem_range_innerAut_iff {σ τ : Aut H} :
     σ * τ⁻¹ ∈ H.innerAut.range ↔ P.toPinnedAut σ = P.toPinnedAut τ := by
   rw [← ker_toPinnedAut P, ← div_eq_mul_inv, MonoidHom.div_mem_ker_iff]
 
+/-- The pinned part of `σ` is the unique pinned automorphism which differs from `σ` by an inner
+automorphism. -/
+theorem toPinnedAut_eq_iff {σ : Aut H} {τ : P.pinnedAut} :
+    P.toPinnedAut σ = τ ↔ σ * (τ : Aut H)⁻¹ ∈ H.innerAut.range := by
+  rw [mul_inv_mem_range_innerAut_iff P, toPinnedAut_coe]
+
+/-- An automorphism differs from its pinned part by an inner automorphism. -/
+theorem mul_inv_toPinnedAut_mem_range_innerAut (σ : Aut H) :
+    σ * (P.toPinnedAut σ : Aut H)⁻¹ ∈ H.innerAut.range :=
+  P.toPinnedAut_eq_iff.1 rfl
+
 end TauCeti.Pinning
