@@ -142,7 +142,8 @@ open CategoryTheory
 variable {k : Type u} [Field k] {α : Type v} [Finite α] (a : α) (ε : Equiv.Perm α →* kˣ)
 
 local notation "H" => stabilizer (Equiv.Perm α) a
-local notation "A" => FDRep.of (Representation.ofLinearCharacter (ε.comp (H).subtype))
+local notation "A" =>
+  FDRep.of (Representation.ofLinearCharacter (MonoidHom.comp ε (Subgroup.subtype H)))
 
 /-- Inducing the restriction of a linear character from a point stabilizer gives the
 corresponding twist of the permutation representation. We use `FDRep.of` to keep the scalar
