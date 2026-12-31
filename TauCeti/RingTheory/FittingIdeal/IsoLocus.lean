@@ -100,14 +100,15 @@ omit [Projective R N] in
 /-- The ideal of the isomorphism locus is the unit ideal exactly when the map is bijective. -/
 @[simp]
 theorem isoIdeal_eq_top_iff (f : M →ₗ[R] N) : f.isoIdeal = ⊤ ↔ Function.Bijective f := by
-  rw [bijective_iff_surjective_and_dualMap_surjective, isoIdeal_def, ← Ideal.isUnit_iff,
-    IsUnit.mul_iff, Ideal.isUnit_iff, Ideal.isUnit_iff, TauCeti.fittingIdeal_zero_eq_top_iff,
-    TauCeti.fittingIdeal_zero_eq_top_iff, Submodule.Quotient.subsingleton_iff,
-    Submodule.Quotient.subsingleton_iff, range_eq_top, range_eq_top]
+  simp only [isoIdeal_def, ← Ideal.isUnit_iff, IsUnit.mul_iff]
+  simp only [Ideal.isUnit_iff, TauCeti.fittingIdeal_zero_eq_top_iff,
+    Submodule.Quotient.subsingleton_iff, range_eq_top,
+    bijective_iff_surjective_and_dualMap_surjective]
 
 /-- **The isomorphism locus is open.** The scalar extension of a map of finite projective modules to
 `S` is bijective exactly when the ideal of its isomorphism locus extends to the unit ideal of
 `S`. -/
+@[simp]
 theorem map_isoIdeal_eq_top_iff (f : M →ₗ[R] N) (S : Type*) [CommRing S] [Algebra R S] :
     f.isoIdeal.map (algebraMap R S) = ⊤ ↔ Function.Bijective (f.baseChange S) := by
   rw [← isoIdeal_baseChange, isoIdeal_eq_top_iff]
@@ -143,7 +144,10 @@ theorem LinearMap.isoLocus_eq_compl_zeroLocus_isoIdeal {R M N : Type*} [CommRing
   ext p
   have hM := LocalizedModule.isBaseChange p.asIdeal.primeCompl M
   have hN := LocalizedModule.isBaseChange p.asIdeal.primeCompl N
+  have hmap : f.isoIdeal.map (algebraMap R (Localization p.asIdeal.primeCompl)) ≠ ⊤ ↔
+      (f.isoIdeal : Set R) ⊆ p.asIdeal :=
+    (IsLocalization.map_algebraMap_ne_top_iff_disjoint p.asIdeal.primeCompl _ _).trans
+      Set.disjoint_compl_left_iff_subset
   rw [mem_isoLocus, hM.bijective_iff_map_isoIdeal_eq_top hN (f := f) fun m ↦ by simp,
-    Set.mem_compl_iff, PrimeSpectrum.mem_zeroLocus, ← not_iff_not, not_not, ← ne_eq,
-    IsLocalization.map_algebraMap_ne_top_iff_disjoint p.asIdeal.primeCompl]
-  exact Set.disjoint_compl_left_iff_subset
+    Set.mem_compl_iff, PrimeSpectrum.mem_zeroLocus]
+  exact not_ne_iff.symm.trans hmap.not

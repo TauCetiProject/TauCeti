@@ -38,6 +38,7 @@ negative loop is `1 + δ`.
 ## Main results
 
 * `TauCeti.HopfAlgebra.negativeLoopSubgroup_le_comap_mapValue`,
+  `TauCeti.HopfAlgebra.loopGroup_map_mem_negativeLoopSubgroup`,
   `TauCeti.HopfAlgebra.negativeLoopSubgroup_le_comap_mapDomain`: naturality in `R` and in `G`.
 * `TauCeti.HopfAlgebra.mem_negativeLoopSubgroup_iff_of_adjoin_eq_top`: strict negativity can be
   checked on generators of `H`.
@@ -150,6 +151,13 @@ theorem negativeLoopSubgroup_le_comap_mapValue (f : R →ₐ[k] S) :
     ← RingHom.coe_coe (HahnSeries.mapAlgHom f), HahnSeries.coe_mapAlgHom]
   exact mapRingHom_mem_principalPartSubmodule (f : R →+* S)
     (mem_negativeLoopSubgroup_iff.1 hg h)
+
+/-- A map of coefficient algebras sends strictly negative loops to strictly negative loops. This is
+`negativeLoopSubgroup_le_comap_mapValue` for the loop group functor. -/
+theorem loopGroup_map_mem_negativeLoopSubgroup {A B : CommAlgCat.{w} k} (f : A ⟶ B)
+    {g : (loopGroup k H).obj A} (hg : g ∈ negativeLoopSubgroup k H A) :
+    (loopGroup k H).map f g ∈ negativeLoopSubgroup k H B :=
+  negativeLoopSubgroup_le_comap_mapValue f.hom hg
 
 /-- **Strict negativity descends along jointly injective families.** If the maps `f i : R → S i` are
 jointly injective, a loop over `R` is strictly negative as soon as its images over all `S i` are. -/

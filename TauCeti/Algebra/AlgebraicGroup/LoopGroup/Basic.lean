@@ -46,6 +46,8 @@ complete. For the trivial group all these groups are trivial.
 * `TauCeti.HopfAlgebra.positiveLoopGroup k H`: the positive formal loop group `L⁺G`.
 * `TauCeti.HopfAlgebra.positiveLoopToLoop k H`: the natural homomorphism `L⁺G → LG`, injective
   at every `R` (`positiveLoopToLoop_app_injective`).
+* `TauCeti.HopfAlgebra.extendLoop A`: the homomorphism `LG(k) → LG(A)` extending loops over the base
+  ring to loops over a `k`-algebra `A`.
 * `TauCeti.CommHopfAlgCat.loopGroupFunctor k`, `TauCeti.CommHopfAlgCat.positiveLoopGroupFunctor k`
   and `TauCeti.CommHopfAlgCat.positiveLoopToLoop k`: the same, as functors and a natural
   transformation in both the commutative Hopf algebra and the coefficient algebra.
@@ -217,6 +219,25 @@ theorem _root_.CommAlgCat.Hom.coeff_loopGroup_map_apply {R S : CommAlgCat.{w} k}
     (((loopGroup k H).map f g).ofConv h).coeff n = f.hom ((g.ofConv h).coeff n) :=
   (congrArg (HahnSeries.coeff · n) (f.ofConv_loopGroup_map_apply g h)).trans
     (HahnSeries.map_coeff _ _ _)
+
+/-- The homomorphism `LG(k) → LG(A)` extending loops over the base ring `k` to a commutative
+`k`-algebra `A`, by applying the structure map `k → A` to the coefficients of their values. -/
+noncomputable def extendLoop (A : CommAlgCat.{w} k) :
+    WithConv (H →ₐ[k] k⸨X⸩) →* (loopGroup k H).obj A :=
+  AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k A))
+
+/-- The extension of `x` is its image under the coefficientwise map `k⸨t⸩ → A⸨t⸩`. -/
+theorem extendLoop_apply (A : CommAlgCat.{w} k) (x : WithConv (H →ₐ[k] k⸨X⸩)) :
+    extendLoop A x = AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k A)) x :=
+  (rfl)
+
+/-- The loops `extendLoop A x` are natural in the coefficient algebra `A`. This is not a `simp`
+lemma, because `simp` unfolds `loopGroup` first. -/
+theorem loopGroup_map_extendLoop {A B : CommAlgCat.{w} k} (f : A ⟶ B)
+    (x : WithConv (H →ₐ[k] k⸨X⸩)) :
+    (loopGroup k H).map f (extendLoop A x) = extendLoop B x := by
+  rw [loopGroup_map_apply, extendLoop_apply, extendLoop_apply, AlgHom.mapValue_mapValue,
+    ← HahnSeries.mapAlgHom_comp, Subsingleton.elim (f.hom.comp _) (Algebra.ofId k B)]
 
 /-- **Positivity of a loop descends along jointly injective families.** If the maps
 `f i : R ⟶ S i` are jointly injective, then a loop over `R` is positive as soon as its images over

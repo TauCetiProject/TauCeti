@@ -138,18 +138,26 @@ theorem loopGrassmannianBigCell_eq_preimage (hφ : Function.Surjective φ.hom)
         (ULift.up ((loopGroup k H).map (j b) n)) =
           (loopGrassmannianProjection k H).app (op (op (B b))) (ULift.up
             (((TauCeti.CommHopfAlgCat.loopGroupFunctor k).map φ.op).app (B b) g)) :=
-      (((loopGrassmannian_map_projection_app k H (j b).op.op n).symm.trans (congrArg _ h)).trans
-        ((loopGrassmannianMap φ).hom.naturality_apply (j b).op.op z).symm).trans
-          ((congrArg _ hg.symm).trans (loopGrassmannianMap_app_projection_app φ (op (op (B b))) g))
+      calc
+        _ = (loopGrassmannian k H).obj.map (j b).op.op
+            ((loopGrassmannianProjection k H).app (op (op A)) (ULift.up n)) :=
+          (loopGrassmannian_map_projection_app k H (j b).op.op n).symm
+        _ = (loopGrassmannian k H).obj.map (j b).op.op
+            ((loopGrassmannianMap φ).hom.app (op (op A)) z) := congrArg _ h
+        _ = (loopGrassmannianMap φ).hom.app (op (op (B b)))
+            ((loopGrassmannian k K).obj.map (j b).op.op z) :=
+          ((loopGrassmannianMap φ).hom.naturality_apply (j b).op.op z).symm
+        _ = (loopGrassmannianMap φ).hom.app (op (op (B b)))
+            ((loopGrassmannianProjection k K).app (op (op (B b))) (ULift.up g)) :=
+          congrArg _ hg.symm
+        _ = _ := loopGrassmannianMap_app_projection_app φ (op (op (B b))) g
     have hB : ((loopGroup k H).map (j b) n)⁻¹.ofConv f = 0 :=
       ofConv_apply_eq_zero_of_inv_mul_mapDomain_mem hker
         (loopGroup_map_mem_negativeLoopSubgroup (j b) hn)
         ((loopGrassmannianProjection_app_eq_iff k H _ _ _).1 hclass) hf
     have hcoeff := CommAlgCat.Hom.coeff_loopGroup_map_apply (j b) n⁻¹ f i
     rw [map_inv, hB, HahnSeries.coeff_zero] at hcoeff
-    rw [HahnSeries.coeff_zero, map_zero, Pi.zero_apply, RingHom.pi_apply, AlgHom.toRingHom_eq_coe,
-      RingHom.coe_coe]
-    exact hcoeff.symm
+    simpa using hcoeff.symm
   -- Hence `n` is the image of a strictly negative loop `m` of `G`, whose class is `z`.
   obtain ⟨m, hm, rfl⟩ := exists_mem_negativeLoopSubgroup_mapDomain_eq (φ := φ.hom) hφ hn hvan
   refine mem_loopGrassmannianBigCell_iff.2 ⟨m, hm, ?_⟩

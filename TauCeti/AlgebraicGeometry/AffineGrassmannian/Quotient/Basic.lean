@@ -390,18 +390,22 @@ theorem constPt_loopGrassmannianBasePoint (A : CommAlgCat.{u} k) :
   let φ : .of k k ⟶ A := CommAlgCat.ofHom (Algebra.ofId k A)
   rw [constPt_eq_map _ φ, loopGrassmannian_map_basePoint]
 
+/-- The extension of a loop `x` over `k` to `A` is the constant point of the loop group given by
+`x`. -/
+theorem up_extendLoop (A : CommAlgCat.{u} k) (x : WithConv (H →ₐ[k] k⸨X⸩)) :
+    ULift.up (extendLoop A x) = constPt (F := ((unopUnop (CommAlgCat.{u} k) ⋙ loopGroup k H) ⋙
+      forget GrpCat) ⋙ uliftFunctor.{u + 1}) (ULift.up x) A := by
+  rw [constPt_def, extendLoop_apply]
+  -- The presheaf of loops acts on an arrow by `(loopGroup k H).map`, by definition.
+  exact congrArg ULift.up (loopGroup_map_apply k H (CommAlgCat.ofHom (Algebra.ofId k A)) x).symm
+
 /-- The extension of the class of a loop `x` is the class of the image of `x`. -/
 theorem constPt_loopGrassmannianClass (A : CommAlgCat.{u} k) (x : WithConv (H →ₐ[k] k⸨X⸩)) :
     constPt (loopGrassmannianClass x) A =
       loopGrassmannianClass (AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k A)) x) := by
-  -- Terms, not `rw`: the group `(loopGroup k H).obj R` is `WithConv (H →ₐ[k] R⸨X⸩)` only after
-  -- unfolding.
-  have h : (loopGroup k H).map (CommAlgCat.ofHom (Algebra.ofId k A)) x =
-      AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k A)) x :=
-    (loopGroup_map_apply k H (CommAlgCat.ofHom (Algebra.ofId k A)) x).trans
-      (by rw [CommAlgCat.hom_ofHom])
-  rw [constPt_def, loopGrassmannianClass_def, loopGrassmannianClass_def, ← h]
-  exact loopGrassmannian_map_projection_app k H (CommAlgCat.ofHom (Algebra.ofId k A)).op.op x
+  rw [loopGrassmannianClass_def, ← app_constPt, ← up_extendLoop, extendLoop_apply]
+  -- `exact`, not `rw`: the algebra `A` is `.of k A` only after unfolding.
+  exact (loopGrassmannianClass_def _).symm
 
 end PositiveLoops
 
