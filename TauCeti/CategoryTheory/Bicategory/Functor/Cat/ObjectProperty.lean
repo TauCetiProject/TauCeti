@@ -15,8 +15,8 @@ public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 Let `F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat` be a pseudofunctor and `P : F.ObjectProperty` a property of the
 objects of its fibres which is invariant under isomorphism. This file compares the property `P` for
 pullbacks which are isomorphic but not equal: the pullback along a composite and the iterated
-pullback, and, for `C = Over S` and `P` also stable under pullback, the pullbacks along two morphisms
-over `S` with the same underlying morphism.
+pullback, and, for `C = Over S` and `P` also stable under pullback, the pullbacks along two
+morphisms over `S` with the same underlying morphism.
 
 ## Main results
 
