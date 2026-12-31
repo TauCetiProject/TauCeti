@@ -95,8 +95,8 @@ def mapComodCorestrictIso {K L : C} [ComonObj K] [ComonObj L] (f : K ⟶ L) [IsC
         change 𝟙 (F.obj M.X) ≫ (F.map M.coact ≫ δ F K M.X) ≫ F.map f ⊵ₗ F.obj M.X =
           (F.map (M.coact ≫ f ⊵ₗ M.X) ≫ δ F L M.X) ≫ F.obj L ⊴ₗ 𝟙 (F.obj M.X)
         simp)
-    -- Both composites act by `F.map g.hom`, by `mapComod_map_hom` and `Comod.corestrict_map_hom`. As
-    -- above, the underlying objects in the types keep `simp` from cancelling the identities.
+    -- Both composites act by `F.map g.hom`, by `mapComod_map_hom` and `Comod.corestrict_map_hom`.
+    -- As above, the underlying objects in the types keep `simp` from cancelling the identities.
     fun g => Comod.hom_ext ((Category.comp_id (F.map g.hom)).trans (Category.id_comp _).symm)
 
 /-- The comparison with corestriction is the identity on underlying objects. -/

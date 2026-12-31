@@ -43,7 +43,7 @@ are the objects of `TauCeti.Comod Dᴹᵒᵖ (mop H)`.
 
 ## Main definitions and results
 
-All names are in the namespace `CategoryTheory.MonoidalCategory.MonoidalLeftAction`.
+All names are in the namespace `TauCeti`.
 
 * `RepresentableExhaustion`: the data of the subcategories `P j` and of the representing objects.
 * `RepresentableExhaustion.transition`: the morphism `m k ⟶ m j`, characterized by
@@ -63,10 +63,10 @@ All names are in the namespace `CategoryTheory.MonoidalCategory.MonoidalLeftActi
 
 public section
 
-open CategoryTheory Limits MonoidalCategory MonoidalOpposite TauCeti Functor.LaxLeftLinear
-open scoped MonoidalLeftAction
+open CategoryTheory Limits MonoidalCategory MonoidalLeftAction MonoidalOpposite
+  Functor.LaxLeftLinear
 
-namespace CategoryTheory.MonoidalCategory.MonoidalLeftAction
+namespace TauCeti
 
 universe w v₁ v₂ v₃ u₁ u₂ u₃
 
@@ -145,7 +145,7 @@ theorem transition_refl_hom (j : J) : (E.transition (le_refl j)).hom = 𝟙 (E.o
   -- The inclusion of `E.P j` in itself is the identity on objects.
   have : (E.transition (le_refl j) : E.obj j ⟶ E.obj j) = 𝟙 (E.obj j) :=
     hom_ext_of_internalEndOne_comp (E.adj j) <| by
-      rw [Functor.map_id, Category.comp_id]
+      rw [CategoryTheory.Functor.map_id, Category.comp_id]
       -- The functor `(E.P j).ι ⋙ F` is `F` on the underlying objects and morphisms.
       exact E.internalEndOne_comp_map_transition (le_refl j)
   exact congrArg (fun f => f.hom) this
@@ -247,9 +247,9 @@ noncomputable def comodExhaustion : Comod.Exhaustion (F ⋙ mopFunctor A) E.endD
   monotone := E.monotone
   exists_mem := E.exists_mem
   piece j := internalHomRightComodFunctor (E.adj j) (E.pairing j)
-  -- Both functors act on morphisms by `(F.map f.hom).mop`, by `internalHomRightComodFunctor_map_hom`
-  -- and `Comod.forget_map`. The objects are values of composite functors, so rewriting with these
-  -- lemmas is not type correct.
+  -- Both functors act on morphisms by `(F.map f.hom).mop`, by
+  -- `internalHomRightComodFunctor_map_hom` and `Comod.forget_map`. The objects are values of
+  -- composite functors, so rewriting with these lemmas is not type correct.
   pieceForgetIso j := NatIso.ofComponents (fun X => Iso.refl (mop (F.obj X.obj))) fun f =>
     (Category.comp_id (F.map f.hom).mop).trans (Category.id_comp (F.map f.hom).mop).symm
   coact_comp {i j} h {X} hX := by
@@ -416,4 +416,4 @@ theorem RepresentableExhaustion.equivalenceComod_functor_comp_forget [HasColimit
 
 end Reconstruction
 
-end CategoryTheory.MonoidalCategory.MonoidalLeftAction
+end TauCeti

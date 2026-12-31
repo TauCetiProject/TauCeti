@@ -92,7 +92,7 @@ theorem coact_comul_self (M : Comod C H) :
 
 /-- A morphism of comodules in `C` itself commutes with the coactions, in terms of the tensor
 product. -/
-@[reassoc (attr := simp)]
+@[reassoc]
 theorem Hom.hom_coact_self {M N : Comod C H} (f : Hom M N) :
     f.hom ≫ N.coact = M.coact ≫ H ◁ f.hom := by
   simpa only [selfLeftAction_actionHomRight] using f.hom_coact
