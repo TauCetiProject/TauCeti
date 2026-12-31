@@ -151,7 +151,7 @@ theorem surjective_coinvariantsι_comp_of_groupLikeSetSpan_quotient_eq_top {R M 
     .of_surjective (Ideal.quotientMapₐ _ x.hom.toAlgHom hle).toLinearMap
       (Ideal.quotientMap_surjective (H := hle) hx)
   exact (surjective_coinvariantsι_comp_iff_of_finite hI x
-    (RingHom.Finite.of_surjective x.hom.toAlgHom.toRingHom hx)).mpr <|
+    (AlgHom.Finite.of_surjective x.hom.toAlgHom hx)).mpr <|
       HopfIdeal.map_eq_augmentation_of_groupLikeSetSpan_quotient_eq_top hx hN
 
 end TauCeti.CommHopfAlgCat

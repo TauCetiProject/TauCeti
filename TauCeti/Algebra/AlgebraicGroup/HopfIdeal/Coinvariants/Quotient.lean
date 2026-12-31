@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic
 public import TauCeti.Algebra.HopfAlgebra.Subalgebra
+import TauCeti.RingTheory.Flat.Extensions
+import TauCeti.RingTheory.RingHom.Pure
 
 /-!
 # The quotient of an affine group by a normal subgroup
@@ -34,6 +36,8 @@ that equality holds exactly when `N` is the kernel of some homomorphism out of `
 
 * `TauCeti.HopfIdeal.forall_hom_mem_coinvariants_iff`: a morphism lands in the coinvariants of
   `I` exactly when its kernel Hopf ideal is contained in `I`.
+* `TauCeti.HopfIdeal.flat_coinvariants`, `TauCeti.HopfIdeal.flat_quotient_coinvariants`: the
+  flatness of the coinvariants, and of `H` modulo the coinvariants.
 * `TauCeti.HopfIdeal.IsNormal.isHopfSubalgebra_coinvariants`: the coinvariants of a normal Hopf
   ideal form a Hopf subalgebra.
 * `TauCeti.CommHopfAlgCat.coinvariants`: the coordinate Hopf algebra of `G ⧸ N`.
@@ -69,6 +73,35 @@ namespace TauCeti
 universe u v
 
 namespace HopfIdeal
+
+section Flat
+
+variable {R H : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [Module.Flat R H]
+  (I : HopfIdeal R H)
+
+/-- If the functions on `G`, and their quotient by the functions invariant under `N`, are flat over
+the base, then so are the invariant functions. -/
+instance flat_coinvariants [Module.Flat R (H ⧸ Subalgebra.toSubmodule I.coinvariants)] :
+    Module.Flat R I.coinvariants :=
+  have := (Subalgebra.toSubmodule I.coinvariants).flat_of_flat_quotient
+  .of_linearEquiv I.coinvariants.toSubmoduleEquiv.symm
+
+/-- If `G` is flat over the base and faithfully flat over `G ⧸ N`, for instance because `N` is
+finite locally free, then the functions on `G` modulo those invariant under `N` are flat over the
+base. Equivalently, the invariant functions are a pure submodule of the functions on `G`. If `N` is
+normal, they form a Hopf subalgebra (`TauCeti.HopfIdeal.IsNormal.isHopfSubalgebra_coinvariants`). -/
+instance flat_quotient_coinvariants [Module.FaithfullyFlat I.coinvariants H] :
+    Module.Flat R (H ⧸ Subalgebra.toSubmodule I.coinvariants) := by
+  have h : (algebraMap I.coinvariants H).IsPure :=
+    (RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance).isPure
+  have hval : (Algebra.linearMap I.coinvariants H).restrictScalars R =
+      (I.coinvariants.val : I.coinvariants →ₗ[R] H) := by
+    ext
+    simp
+  rw [← Submodule.isPure_subtype_iff_flat, Subalgebra.toSubmodule_subtype, ← hval]
+  exact (RingHom.isPure_algebraMap_iff.mp h).restrictScalars
+
+end Flat
 
 variable {R : Type u} [CommRing R] {H K : _root_.CommHopfAlgCat.{v} R} {I : HopfIdeal R H}
 

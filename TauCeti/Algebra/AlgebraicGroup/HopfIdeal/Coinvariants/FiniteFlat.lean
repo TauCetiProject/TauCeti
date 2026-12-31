@@ -14,7 +14,6 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.BaseChange
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Free
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Finiteness
 import TauCeti.RingTheory.Finiteness.FiniteProjectiveDescent
-import TauCeti.RingTheory.Flat.Extensions
 
 /-!
 # The quotient of an affine group by a finite locally free normal subgroup
@@ -80,28 +79,6 @@ namespace HopfIdeal
 
 variable {R : Type u} [CommRing R] {H : Type v} [CommRing H] [HopfAlgebra R H]
   (I : HopfIdeal R H)
-
-section Flat
-
-variable [Module.Flat R H]
-
-/-- If the functions on `G`, and their quotient by the functions invariant under `N`, are flat over
-the base, then so are the invariant functions. -/
-instance flat_coinvariants [Module.Flat R (H ⧸ Subalgebra.toSubmodule I.coinvariants)] :
-    Module.Flat R I.coinvariants :=
-  (Subalgebra.toSubmodule I.coinvariants).flat_of_flat_quotient
-
-/-- If `G` is flat over the base and faithfully flat over `G ⧸ N`, for instance because `N` is
-finite locally free, then the invariant functions are a pure submodule of the functions on `G`. If `N` is normal, then this and `flat_coinvariants` make
-them a Hopf subalgebra (`TauCeti.HopfIdeal.IsNormal.isHopfSubalgebra_coinvariants`). -/
-instance flat_quotient_coinvariants [Module.FaithfullyFlat I.coinvariants H] :
-    Module.Flat R (H ⧸ Subalgebra.toSubmodule I.coinvariants) := by
-  rw [← Submodule.isPure_subtype_iff_flat]
-  have h : (algebraMap I.coinvariants H).IsPure :=
-    (RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance).isPure
-  exact (RingHom.isPure_algebraMap_iff.mp h).restrictScalars
-
-end Flat
 
 variable [Module.Finite R (H ⧸ I.toIdeal)] [Module.Projective R (H ⧸ I.toIdeal)]
 
@@ -209,7 +186,8 @@ theorem surjective_coinvariantsι_comp_iff_of_finite (hI : I.IsNormal) (g : H �
     Function.Surjective (coinvariantsι hI ≫ g).hom ↔ I.map g.hom = HopfIdeal.augmentation R K := by
   rw [_root_.CommHopfAlgCat.Hom.surjective_iff_kernelHopfIdeal_eq_augmentation_of_finite,
     kernelHopfIdeal_comp, kernelHopfIdeal_coinvariantsι_of_finite]
-  exact RingHom.Finite.comp hg (isIsogeny_coinvariantsι_of_finite hI).finite
+  rw [_root_.CommHopfAlgCat.hom_comp]
+  exact AlgHom.Finite.comp hg (isIsogeny_coinvariantsι_of_finite hI).finite
 
 section BaseChange
 

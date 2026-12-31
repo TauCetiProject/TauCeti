@@ -13,7 +13,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Quotient
 
 Let `I` be a normal Hopf ideal of a commutative Hopf algebra `H` over a commutative ring `R`, let
 `B = H^{co H/I}` be its algebra of coinvariants, and let `J` be the scheme-theoretic kernel of
-the inclusion `B → H`. We assume that `H`, `B` and `H ⧸ B` are flat over `R`, so that `B` is a Hopf
+the inclusion `B → H`. We assume that `H` and `H ⧸ B` are flat over `R`, so that `B` is a flat Hopf
 algebra; over a field this always holds.
 
 This file proves that the canonical map `H ⊗[B] H → H ⊗ H/I` is injective exactly when `J = I`. Both
@@ -46,8 +46,7 @@ namespace TauCeti.CommHopfAlgCat
 universe u v
 
 variable {R : Type u} [CommRing R] {H : _root_.CommHopfAlgCat.{v} R} {I : HopfIdeal R H}
-  [Module.Flat R H] [Module.Flat R I.coinvariants]
-  [Module.Flat R (H ⧸ Subalgebra.toSubmodule I.coinvariants)]
+  [Module.Flat R H] [Module.Flat R (H ⧸ Subalgebra.toSubmodule I.coinvariants)]
 
 /-- **Kernel criterion for normal coinvariants.** The canonical map
 `H ⊗[H^{co H/I}] H → H ⊗ H/I` is injective exactly when the scheme-theoretic kernel

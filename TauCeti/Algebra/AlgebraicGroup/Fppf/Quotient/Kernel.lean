@@ -43,9 +43,9 @@ morphism of fppf points induced by `f`.
 * `TauCeti.CommHopfAlgCat.isIso_kernelFppfQuotientHom_of_exists_lift`: the comparison is an
   isomorphism when points of `Spec H` lift to `Spec K` fppf-locally.
 * `TauCeti.CommHopfAlgCat.isIso_kernelFppfQuotientHom`: in particular, it is an isomorphism when
-  `f` is faithfully flat and of finite presentation.
-* `CommHopfAlgCat.Hom.fppfQuotientIsoOfKernelEq`: **the fppf first isomorphism theorem**, for a
-  normal closed subgroup known to be the kernel.
+  `f` is faithfully flat and of finite presentation. This is the fppf first isomorphism theorem.
+* `CommHopfAlgCat.Hom.fppfQuotientIsoOfKernelEq`: if the comparison is an isomorphism, then the fppf
+  quotient by a normal closed subgroup equal to the kernel is represented by `Spec H`.
 
 ## References
 
@@ -209,7 +209,8 @@ theorem isIso_kernelFppfQuotientHom_of_exists_lift (f : H ⟶ K)
       F.mapGrp.map (kernelPointwiseQuotientPresheafGrpHom f)) := inferInstance
   exact this
 
-/-- If `f` is faithfully flat and of finite presentation, the comparison from the fppf quotient
+/-- **The fppf first isomorphism theorem for affine groups.** If `f` is faithfully flat and of
+finite presentation, the comparison from the fppf quotient
 of `Spec K` by the kernel of `f` to the fppf points of `Spec H` is an isomorphism of group objects
 in fppf sheaves. -/
 theorem isIso_kernelFppfQuotientHom (f : H ⟶ K)
@@ -219,7 +220,7 @@ theorem isIso_kernelFppfQuotientHom (f : H ⟶ K)
   isIso_kernelFppfQuotientHom_of_exists_lift f fun _ ↦
     f.hom.toAlgHom.exists_faithfullyFlat_lift hflat hfp
 
-/-- **The fppf first isomorphism theorem for affine groups.** Let the normal closed subgroup cut out
+/-- **The fppf quotient by a subgroup equal to the kernel.** Let the normal closed subgroup cut out
 by `I` be the kernel of the homomorphism `Spec K ⟶ Spec H` represented by `f`. If the comparison
 `kernelFppfQuotientHom f` is an isomorphism, for instance because `f` is faithfully flat and of
 finite presentation (`isIso_kernelFppfQuotientHom`), then the fppf quotient of `Spec K` by the

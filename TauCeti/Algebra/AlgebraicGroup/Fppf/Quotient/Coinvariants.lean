@@ -25,10 +25,10 @@ Over an arbitrary commutative ring, `coinvariantsFppfQuotientIsoOfFinite` gives 
 representation for a flat affine group `G` and a normal closed subgroup `N` that is finite locally
 free over the base.
 
-Both combine the fppf first isomorphism theorem `CommHopfAlgCat.Hom.fppfQuotientIsoOfKernelEq` with
-the properties of the affine quotient projection. Over a field these are
-`faithfullyFlat_coinvariantsι`, `finitePresentation_coinvariantsι` and
-`kernelHopfIdeal_coinvariantsι`. Over an arbitrary commutative ring they are
+Both combine the fppf first isomorphism theorem `isIso_kernelFppfQuotientHom`, in the form of
+`CommHopfAlgCat.Hom.fppfQuotientIsoOfKernelEq`, with the properties of the affine
+quotient projection. Over a field these are `faithfullyFlat_coinvariantsι`,
+`finitePresentation_coinvariantsι` and `kernelHopfIdeal_coinvariantsι`. Over an arbitrary commutative ring they are
 `faithfullyFlat_coinvariantsι_of_finite`, `finitePresentation_coinvariantsι_of_finite` and
 `kernelHopfIdeal_coinvariantsι_of_finite`.
 
