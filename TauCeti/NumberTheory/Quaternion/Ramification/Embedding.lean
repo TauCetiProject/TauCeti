@@ -69,7 +69,7 @@ private theorem represents_unitAtFinitePlace (hx : x ∉ Set.range (algebraMap F
   · let : Finite (𝓞 F ⧸ v.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
     have := (hv h).isDomain
     let : Invertible (2 : v.adicCompletion F) := invertibleOfNonzero two_ne_zero
-    exact represents_weightedSumSquares_neg_mul_of_not_isSquare _ _
+    exact represents_weightedSumSquares_neg_mul_of_not_isSquare
       (not_isSquare_algebraMap_of_isDomain_tensorProduct hx hxd (v.adicCompletion F))
   · let : Invertible (2 : v.adicCompletion F) := invertibleOfNonzero two_ne_zero
     exact represents_weightedSumSquares_neg_mul_of_hilbertSymbol_eq_one (not_isRamifiedAt_iff.1 h) _

@@ -8,12 +8,14 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Topology.MetricSpace.CoveringNumbers
+public import TauCeti.Analysis.SpecialFunctions.Log.ENat
 public import TauCeti.Probability.RandomField.CanonicalDist
 import Mathlib.Basic.Rel.Cover
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Basic.Rel.Separated
 import TauCeti.MeasureTheory.Integral.Lebesgue.Tsum
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
+import TauCeti.MeasureTheory.Integral.Lebesgue.Cumulative
 
 /-!
 # Covering numbers and the entropy integral of a random field
@@ -25,8 +27,8 @@ for `d` on which the sample-path theory of Gaussian fields rests:
 * `TauCeti.canonicalCoveringNumber f P ε`: the covering number `N(ε)`, the least number of
   closed `d`-balls of radius `ε` centred in `T` that cover `T`, valued in `ℕ∞` and `⊤` when no
   finite cover exists;
-* `TauCeti.sqrtEntropy f P ε`: the square root `H(ε)^{1/2} = (log N(ε))^{1/2}` of the metric
-  entropy, valued in `ℝ≥0∞` and `⊤` exactly where `N(ε) = ⊤`;
+* `TauCeti.sqrtEntropy f P ε`: the square root `H(ε)^{1/2} = (log N(ε))^{1/2}` (`ENat.sqrtLog`)
+  of the metric entropy, valued in `ℝ≥0∞` and `⊤` exactly where `N(ε) = ⊤`;
 * `TauCeti.canonicalDiam f P`: the diameter `sup d(s, t)` of `T`, valued in `ℝ≥0∞`;
 * `TauCeti.entropyIntegral f P δ`: the entropy integral `∫_0^δ H(ε)^{1/2} dε`, a lower
   Lebesgue integral valued in `ℝ≥0∞`.
@@ -268,18 +270,21 @@ theorem IsSecondOrderField.canonicalDiam_lt_top_of_canonicalCoveringNumber_lt_to
 /-- The square root of the metric entropy, `H(ε)^{1/2} = (log N(ε))^{1/2}`, with value `⊤`
 when `N(ε) = ⊤`. -/
 def sqrtEntropy (f : T → Ω → ℝ) (P : Measure Ω) (ε : ℝ) : ℝ≥0∞ :=
-  if canonicalCoveringNumber f P ε = ⊤ then ⊤
-  else ENNReal.ofReal √(Real.log (canonicalCoveringNumber f P ε).toNat)
+  (canonicalCoveringNumber f P ε).sqrtLog
+
+/-- Unfolding lemma for `TauCeti.sqrtEntropy`. -/
+theorem sqrtEntropy_def (f : T → Ω → ℝ) (P : Measure Ω) (ε : ℝ) :
+    sqrtEntropy f P ε = (canonicalCoveringNumber f P ε).sqrtLog :=
+  (rfl)
 
 @[simp]
 theorem sqrtEntropy_eq_top_iff {ε : ℝ} :
-    sqrtEntropy f P ε = ⊤ ↔ canonicalCoveringNumber f P ε = ⊤ := by
-  unfold sqrtEntropy
-  split_ifs with h <;> simp [h]
+    sqrtEntropy f P ε = ⊤ ↔ canonicalCoveringNumber f P ε = ⊤ :=
+  ENat.sqrtLog_eq_top_iff
 
 theorem sqrtEntropy_of_ne_top {ε : ℝ} (h : canonicalCoveringNumber f P ε ≠ ⊤) :
-    sqrtEntropy f P ε = ENNReal.ofReal √(Real.log (canonicalCoveringNumber f P ε).toNat) := by
-  simp [sqrtEntropy, h]
+    sqrtEntropy f P ε = ENNReal.ofReal √(Real.log (canonicalCoveringNumber f P ε).toNat) :=
+  ENat.sqrtLog_of_ne_top h
 
 /-- Subtracting the same random variable `c` from every value of a field does not change the
 square root of its metric entropy. -/
@@ -293,31 +298,19 @@ theorem sqrtEntropy_sub_const (c : Ω → ℝ) (ε : ℝ) :
 theorem ofReal_sqrt_log_le_sqrtEntropy {ε : ℝ} {n : ℕ}
     (h : (n : ℕ∞) ≤ canonicalCoveringNumber f P ε) :
     ENNReal.ofReal √(Real.log n) ≤ sqrtEntropy f P ε := by
-  by_cases hN : canonicalCoveringNumber f P ε = ⊤
-  · exact (sqrtEntropy_eq_top_iff.mpr hN).symm ▸ le_top
-  rw [sqrtEntropy_of_ne_top hN]
-  refine ENNReal.ofReal_le_ofReal (Real.sqrt_le_sqrt ?_)
-  have hn : n ≤ (canonicalCoveringNumber f P ε).toNat := by
-    simpa using ENat.toNat_le_toNat h hN
-  rcases Nat.eq_zero_or_pos n with rfl | h0
-  · simpa using Real.log_natCast_nonneg _
-  · exact Real.log_le_log (by exact_mod_cast h0) (by exact_mod_cast hn)
+  rw [sqrtEntropy_def, ← ENat.sqrtLog_natCast]
+  exact ENat.sqrtLog_monotone h
 
 /-- `H^{1/2}` is antitone in the radius. -/
-theorem sqrtEntropy_antitone : Antitone (sqrtEntropy f P) := by
-  intro ε ε' hεε'
-  have hle := canonicalCoveringNumber_antitone (f := f) (P := P) hεε'
-  by_cases h' : canonicalCoveringNumber f P ε' = ⊤
-  · exact (sqrtEntropy_eq_top_iff.mpr (top_unique (h' ▸ hle))).symm ▸ le_top
-  rw [sqrtEntropy_of_ne_top h']
-  exact ofReal_sqrt_log_le_sqrtEntropy ((ENat.natCast_toNat h').trans_le hle)
+theorem sqrtEntropy_antitone : Antitone (sqrtEntropy f P) :=
+  ENat.sqrtLog_monotone.comp_antitone canonicalCoveringNumber_antitone
 
 /-- `H(ε)^{1/2} = 0` once `ε ≥ diam T`. -/
 theorem sqrtEntropy_eq_zero_of_canonicalDiam_le {ε : ℝ} (hε : 0 ≤ ε)
     (h : canonicalDiam f P ≤ ENNReal.ofReal ε) : sqrtEntropy f P ε = 0 := by
   cases isEmpty_or_nonempty T
-  · simp [sqrtEntropy]
-  · simp [sqrtEntropy, canonicalCoveringNumber_eq_one hε h]
+  · simp [sqrtEntropy_def]
+  · simp [sqrtEntropy_def, canonicalCoveringNumber_eq_one hε h]
 
 /-! ### The entropy integral -/
 
@@ -376,13 +369,12 @@ theorem entropyIntegral_eq_top_of_canonicalCoveringNumber_eq_top {δ : ℝ≥0�
     {ε : ℝ} (hε : 0 < ε) (htop : canonicalCoveringNumber f P ε = ⊤) :
     entropyIntegral f P δ = ⊤ := by
   obtain ⟨r, -, hr0, hr⟩ := ENNReal.lt_iff_exists_real_btwn.mp (pos_iff_ne_zero.mpr hδ)
-  have hb : 0 < min ε r := lt_min hε (ENNReal.ofReal_pos.mp hr0)
-  have hle := mul_ofReal_le_entropyIntegral (f := f) (P := P) (c := ⊤)
-    ((ENNReal.ofReal_le_ofReal (min_le_right ε r)).trans hr.le) fun x hx ↦
-      (sqrtEntropy_eq_top_iff.mpr (top_unique (htop ▸
-        canonicalCoveringNumber_antitone (hx.2.trans (min_le_left ε r))))).ge
-  rw [ENNReal.top_mul (ENNReal.ofReal_pos.mpr hb).ne'] at hle
-  exact top_unique hle
+  refine top_unique ?_
+  calc (⊤ : ℝ≥0∞) = ∫⁻ u in Ioc 0 r, sqrtEntropy f P u :=
+        ((sqrtEntropy_antitone.antitoneOn _).setLIntegral_Ioc_eq_top
+          (ENNReal.ofReal_pos.mp hr0) hε (sqrtEntropy_eq_top_iff.mpr htop)).symm
+    _ ≤ entropyIntegral f P δ :=
+        lintegral_mono_set fun u hu ↦ ⟨hu.1, (ENNReal.ofReal_le_ofReal hu.2).trans hr.le⟩
 
 /-- A finite entropy integral up to `diam T / 2` forces finite covering numbers at every
 positive radius. -/

@@ -460,10 +460,16 @@ private theorem exists_lpNorm_iteratedGradient_le_of_pullback (hp : 1 < p) (hp_t
     (ae_restrict_of_forall_mem (Omega.isOpen.inter U.isOpen).measurableSet hAΛ) hb hbβ hc hcγ
   have hA' := PDE.aestronglyMeasurable_comp_comp_adjoint hΨ hΩ'm (hΦc.mono fun x hx => hx.2)
     (fun x hx => (hΦmaps hx).2) hAΦ
-  refine exists_lpNorm_iteratedGradient_le_of_continuousWithinAt_of_normalHalfSpace hp hp_top a
+  have hsub : volume.restrict ((Ω' : Set (WithLp 2 (ℝ × E))) ∩ U') ≤
+      volume.restrict (Ω' : Set (WithLp 2 (ℝ × E))) :=
+    Measure.restrict_mono inter_subset_left le_rfl
+  refine (exists_lpNorm_iteratedGradient_le_of_continuousWithinAt_of_normalHalfSpace hp hp_top a
     (Omega := Ω') (U := U') (by simp [Ω'])
     (hK.image_of_continuousOn (hΨ.differentiableOn.continuousOn.mono hKU))
-    ((hΨ.mapsTo.mono_left hKU).image_subset) hA' ?_ ?_ hb' hbβ' hc' hcγ'
+    ((hΨ.mapsTo.mono_left hKU).image_subset) (hA'.mono_measure hsub) ?_ ?_ (hb'.mono_measure hsub)
+    (ae_mono hsub hbβ') (hc'.mono_measure hsub) (ae_mono hsub hcγ')).elim fun C hC =>
+      ⟨C, fun v f hv0 heq =>
+        (hC v ((Lp.memLp f).mono_measure hsub) hv0 (ae_mono hsub heq)).trans ?_⟩
   · rintro _ ⟨y, hy, rfl⟩
     have hyx : Φ (Ψ y) = y := hΦΨ (hKU hy)
     exact PDE.continuousWithinAt_comp_comp_adjoint hΨ
@@ -481,6 +487,7 @@ private theorem exists_lpNorm_iteratedGradient_le_of_pullback (hp : 1 < p) (hp_t
       hlam (by rw [hyx]; exact hA₀)
     simp only [PDE.nondivPullbackPrincipal_apply] at h
     exact ⟨_, h⟩
+  · gcongr <;> exact lpNorm_le_norm_of_ae_eq_of_le hsub .rfl
 
 /-- **The estimate for bounded principal coefficients.** The statement of
 `TauCeti.exists_lpNorm_iteratedGradient_le_of_continuousWithinAt_of_lipschitzOnWith_fderiv`, under
@@ -799,17 +806,23 @@ private theorem exists_lpNorm_iteratedGradient_le_of_mem (hp : 1 < p) (hp_top : 
       (normalHalfSpace (E := E) (x.fst - ρ) : Set (WithLp 2 (ℝ × E))) ∩ B := by
     have hBΩ : (B : Set (WithLp 2 (ℝ × E))) ⊆ Omega := hρΩ
     rw [inter_eq_right.2 hBΩ, inter_eq_right.2 hBH]
+  have hsub : volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ B) ≤
+      volume.restrict (Omega : Set (WithLp 2 (ℝ × E))) :=
+    Measure.restrict_mono inter_subset_left le_rfl
   obtain ⟨C, hC⟩ := exists_lpNorm_iteratedGradient_le_of_continuousWithinAt_of_normalHalfSpace hp
     hp_top (x.fst - ρ) hΩB (isCompact_closedBall x (ρ / 2))
-    (closedBall_subset_ball (half_lt_self hρ)) hA (fun y _ => hcont y) (fun y _ hy => hell y hy)
-    hb hbβ hc hcγ
+    (closedBall_subset_ball (half_lt_self hρ)) (hA.mono_measure hsub) (fun y _ => hcont y)
+    (fun y _ hy => hell y hy) (hb.mono_measure hsub) (ae_mono hsub hbβ) (hc.mono_measure hsub)
+    (ae_mono hsub hcγ)
   refine ⟨⟨ball x (ρ / 2), isOpen_ball⟩, mem_ball_self (half_pos hρ), C, fun u f hu0 heq => ?_⟩
   have hmem : MemLp (iteratedGradient 1 u) p
       (volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ closedBall x (ρ / 2))) :=
     (Lp.memLp _).mono_measure (Measure.restrict_mono inter_subset_left le_rfl)
-  exact (lpNorm_mono_measure hmem
+  refine (lpNorm_mono_measure hmem
     (Measure.restrict_mono (inter_subset_inter_right _ ball_subset_closedBall) le_rfl)).trans
-      (hC u f (fun ψ hψ hψc _ => hu0 ψ hψ hψc) heq)
+      ((hC u ((Lp.memLp f).mono_measure hsub) (fun ψ hψ hψc _ => hu0 ψ hψ hψc)
+        (ae_mono hsub heq)).trans ?_)
+  gcongr <;> exact lpNorm_le_norm_of_ae_eq_of_le hsub .rfl
 
 /-- **The estimate near a point of the closure.** Under the hypotheses of
 `TauCeti.exists_norm_iteratedGradient_le_of_continuousWithinAt_of_locallyLipschitz_fderiv_graph`,

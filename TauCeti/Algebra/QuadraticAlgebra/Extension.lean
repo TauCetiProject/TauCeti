@@ -28,15 +28,17 @@ public section
 
 namespace TauCeti.QuadraticAlgebra
 
-variable {F K : Type*} [Field F] [Ring K] [Algebra F K]
+variable {F K : Type*} [Field F] [Semiring K] [Algebra F K]
 
 /-- Let `K` be an `F`-algebra of dimension two and let `x` be an element of `K` outside `F` with
 `x * x = d • 1 + e • x`. There is a homomorphism of `F`-algebras from `K` to `A` if and only if
 there is an element `y` of `A` with `y * y = d • 1 + e • y`. -/
-theorem nonempty_algHom_iff_exists_mul_self_eq {A : Type*} [Ring A] [Algebra F A]
+theorem nonempty_algHom_iff_exists_mul_self_eq {A : Type*} [Semiring A] [Algebra F A]
     (hK : Module.finrank F K = 2) {x : K} (hx : x ∉ Set.range (algebraMap F K)) {d e : F}
     (h : x * x = d • 1 + e • x) :
     Nonempty (K →ₐ[F] A) ↔ ∃ y : A, y * y = d • 1 + e • y := by
+  let _ : Ring K := Algebra.semiringToRing F
+  let _ : Ring A := Algebra.semiringToRing F
   refine ⟨fun ⟨f⟩ ↦ ⟨f x, by rw [← map_mul, h, map_add, map_smul, map_smul, map_one]⟩,
     fun ⟨y, hy⟩ ↦ ?_⟩
   have : Module.Finite F K := Module.finite_of_finrank_pos (by omega)

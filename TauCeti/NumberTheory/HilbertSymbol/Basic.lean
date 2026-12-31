@@ -300,7 +300,8 @@ theorem hilbertSymbol_eq_neg_one_iff_anisotropic_weightedSumSquares_neg_mul (a b
     fin_cases i <;> simp [Equiv.swap_apply_of_ne_of_ne]
   exact (hsq.trans hperm).anisotropic_iff
 
-/-- If the Hilbert symbol of `a` and `b` is `1`, the form `⟨a, b, -ab⟩` represents every scalar. -/
+/-- If `2` is invertible and the Hilbert symbol of `a` and `b` is `1`, the form `⟨a, b, -ab⟩`
+represents every scalar. -/
 theorem represents_weightedSumSquares_neg_mul_of_hilbertSymbol_eq_one {a b : Kˣ}
     (h : hilbertSymbol a b = 1) (d : K) :
     Represents (weightedSumSquares K ![(a : K), b, -(a * b)]) d := by
