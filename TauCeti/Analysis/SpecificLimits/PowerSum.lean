@@ -26,6 +26,7 @@ fixed linear combination of the `l` consecutive sums `∑ j, c_j z_j ^ (n + h)`.
 
 ## Main results
 
+* `TauCeti.norm_sum_pow_le`: if every `‖ω_i‖ ≤ B`, then `‖∑ i, ω_i ^ n‖ ≤ #ι * B ^ n`.
 * `TauCeti.norm_le_of_norm_sum_mul_pow_le`: for distinct bases `z_j` and `0 ≤ ρ`, if
   `‖∑ j, c_j z_j ^ n‖ ≤ C ρ ^ n` for all `n ≥ n₀`, then `‖z_j‖ ≤ ρ` whenever `c_j ≠ 0`.
 * `TauCeti.norm_le_of_norm_sum_pow_le`: the power-sum lemma.
@@ -101,5 +102,12 @@ theorem norm_le_of_norm_sum_pow_le [CharZero 𝕜] {ι : Type*} [Fintype ι] {ω
     (mem_image_of_mem ω (mem_univ i)) ?_
   · simpa [Finset.sum_comp (· ^ n) ω, nsmul_eq_mul] using hsum n hn
   · exact Nat.cast_ne_zero.2 (card_ne_zero.2 ⟨i, by simp⟩)
+
+/-- If every `ω i` has norm at most `B`, the `n`-th power sum of the `ω i` has norm at most
+`#ι * B ^ n`. -/
+theorem norm_sum_pow_le {ι : Type*} [Fintype ι] {ω : ι → 𝕜} {B : ℝ} (hω : ∀ i, ‖ω i‖ ≤ B)
+    {n : ℕ} : ‖∑ i, ω i ^ n‖ ≤ Fintype.card ι * B ^ n :=
+  (norm_sum_le_of_le univ (n := fun _ ↦ B ^ n) fun i _ ↦ by
+    rw [norm_pow]; exact pow_le_pow_left₀ (norm_nonneg _) (hω i) n).trans_eq (by simp)
 
 end TauCeti
