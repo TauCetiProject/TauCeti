@@ -142,6 +142,21 @@ theorem twistedCentralizerMap_comp (f' : H'' →ₐc[K] H') {b'' : WithConv (H''
     simp only [_root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply,
       coe_twistedCentralizerPointsMulEquiv_mapDomain_twistedCentralizerMap]
 
+/-- **Closed immersions.** If `G → G'` is a closed immersion, then so is `J_b → J_{b'}`. -/
+theorem twistedCentralizerMap_surjective (hf : Function.Surjective f) :
+    Function.Surjective (twistedCentralizerMap hσ f h).hom := by
+  let φ := (twistedCentralizerMap hσ f h).hom.toAlgHom
+  have hφ : Algebra.TensorProduct.map φ (.id K L) =
+      (Algebra.TensorProduct.map φ.range.val (.id K L)).comp
+        (Algebra.TensorProduct.map φ.rangeRestrict (.id K L)) := by
+    rw [← Algebra.TensorProduct.map_comp, AlgHom.val_comp_rangeRestrict, AlgHom.id_comp]
+  -- The coordinates of the universal point of `J_b` come from those of `J_{b'}`.
+  refine (AlgHom.range_eq_top φ).1 <|
+    eq_top_of_forall_twistedCentralizerPoint_mem_range hσ b fun y ↦ ?_
+  obtain ⟨x, rfl⟩ := hf y
+  rw [← map_twistedCentralizerMap_twistedCentralizerPoint hσ f h]
+  exact ⟨_, (DFunLike.congr_fun hφ _).symm⟩
+
 end Ring
 
 section CommRing
@@ -173,18 +188,6 @@ theorem toBaseChangeTwistedCentralizer_comp_baseChangeMap_twistedCentralizerMap 
     -- On elements, `Algebra.TensorProduct.comm` is `TensorProduct.comm`, which is used in `hc`.
     exact congrArg (l • ·) hc.symm
   | add z w hz hw => rw [map_add, map_add, hz, hw]
-
-/-- **Closed immersions.** If `G → G'` is a closed immersion, then so is `J_b → J_{b'}`. -/
-theorem twistedCentralizerMap_surjective (hf : Function.Surjective f) :
-    Function.Surjective (twistedCentralizerMap hσ f h).hom := by
-  have hsurj : Function.Surjective (baseChangeMap (K := L) (twistedCentralizerMap hσ f h)).hom := by
-    refine Function.Surjective.of_comp (g := (toBaseChangeTwistedCentralizer hσ b').hom) ?_
-    rw [← BialgHom.coe_comp, ← _root_.CommHopfAlgCat.hom_comp,
-      toBaseChangeTwistedCentralizer_comp_baseChangeMap_twistedCentralizerMap,
-      _root_.CommHopfAlgCat.hom_comp, BialgHom.coe_comp]
-    exact (toBaseChangeTwistedCentralizer_surjective hσ b).comp (baseChangeMap_surjective _ hf)
-  rw [hom_baseChangeMap, BialgHom.coe_tensorProduct_map_id] at hsurj
-  exact (Module.FaithfullyFlat.lTensor_surjective_iff_surjective K L _).1 hsurj
 
 /-- **When `J_b → J_{b'}` is an isomorphism.** Let `G → G'` be a closed immersion which maps `b` to
 `b'`. The homomorphism `J_b → J_{b'}` is an isomorphism if and only if the closed subgroup

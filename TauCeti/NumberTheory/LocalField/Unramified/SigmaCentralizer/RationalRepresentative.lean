@@ -58,8 +58,9 @@ are given by their coordinate maps, in the opposite direction.
   class with a rational Newton representative.
 * `KottwitzSet.mapDomain_sigmaCentralizerEquivCentralizer_mk`: the composite of the bijection
   `B(J_b) ≃ B(Z_G(ν))` with `B(Z_G(ν)) → B(G)`.
-* `KottwitzSet.IsNewtonRepresentative.reductive_sigmaCentralizer_iff`: if `G` is of finite type,
-  then `J_b` is reductive if and only if `Z_G(ν)` is, in every characteristic.
+* `KottwitzSet.IsNewtonRepresentative.reductive_sigmaCentralizer_iff`: if `J_b` and `Z_G(ν)`
+  are of finite type, for instance if `G` is, then `J_b` is reductive if and only if `Z_G(ν)` is, in
+  every characteristic.
 
 ## References
 
@@ -239,7 +240,6 @@ theorem scalarConj_sigmaCentralizerBaseChangeIsoCentralizer_hom :
 /-- **Compatibility with the embeddings into `G`.** The composite of `ψ : Z_G(ν) ≅ J_b` with the
 embedding `J_b → G` over `Breve E` is the inclusion `Z_G(ν) → G` followed by `Ad(g⁻¹)`. The
 statement is in coordinates, which reverses the order of composition. -/
-@[reassoc]
 theorem toBaseChangeTwistedCentralizer_comp_sigmaCentralizerBaseChangeIsoCentralizer_hom :
     toBaseChangeTwistedCentralizer (σ := (frobenius E : Breve E →ₐ[E] Breve E))
         (fun _ ↦ frobenius_eq_self_iff.1) b ≫
@@ -277,6 +277,27 @@ theorem toBaseChangeTwistedCentralizer_comp_sigmaCentralizerBaseChangeIsoCentral
   -- The steps are composed as terms, because `rw` does not unfold `sigmaCentralizer`.
   exact h1.symm.trans <| (congrArg (_ ≫ ·) h4).trans <| h2.trans <|
     (congrArg (_ ≫ ·) h5).trans (Category.comp_id _)
+
+-- `@[reassoc]` leaves the left side as `(i ≫ e.hom) ≫ k`: the codomain of `i` and the domain of
+-- `e.hom` agree only after unfolding `sigmaCentralizer`, which `simp` does not do for
+-- `Category.assoc`. So the reassociated form is stated by hand.
+/-- The reassociated form of
+`toBaseChangeTwistedCentralizer_comp_sigmaCentralizerBaseChangeIsoCentralizer_hom`, for a composite
+with a further homomorphism `k`. -/
+theorem toBaseChangeTwistedCentralizer_comp_sigmaCentralizerBaseChangeIsoCentralizer_hom_assoc
+    {Z : _root_.CommHopfAlgCat (Breve E)}
+    (k : baseChange (K := Breve E)
+      (_root_.CommHopfAlgCat.of E (H ⧸ (BialgHom.centralizerHopfIdeal ν).toIdeal)) ⟶ Z) :
+    toBaseChangeTwistedCentralizer (σ := (frobenius E : Breve E →ₐ[E] Breve E))
+        (fun _ ↦ frobenius_eq_self_iff.1) b ≫
+          (sigmaCentralizerBaseChangeIsoCentralizer h hc).hom ≫ k =
+      (conjIso (equiv E (_root_.CommHopfAlgCat.of E H) (Breve E) g)).inv ≫
+        baseChangeMap (K := Breve E) (_root_.CommHopfAlgCat.ofHom
+          (Bialgebra.Quotient.mkBialgHom (R := E) (BialgHom.centralizerHopfIdeal ν).toIdeal)) ≫
+            k :=
+  (Category.assoc _ _ _).symm.trans <| (congrArg (· ≫ k) <|
+    toBaseChangeTwistedCentralizer_comp_sigmaCentralizerBaseChangeIsoCentralizer_hom h hc).trans <|
+      Category.assoc _ _ _
 
 /-- **The isomorphism `ψ : Z_G(ν) ≅ J_b` carries `ν` to the central Newton morphism `D → J_b`.** -/
 theorem toCentralizer_comp_sigmaCentralizerBaseChangeIsoCentralizer_hom :
@@ -369,11 +390,21 @@ theorem sigmaCentralizerEquivCentralizer_mk_one :
   exact congrArg (MonoidHom.TwistedConjClasses.mk _) (one_mul c)
 
 /-- A class in `B(J_b)` is basic if and only if its image in `B(Z_G(ν))` is basic. -/
-@[simp]
+-- `simp↓`: use this before `sigmaCentralizerEquivCentralizer_mk` rewrites the image of a class.
+@[simp↓]
 theorem isBasic_sigmaCentralizerEquivCentralizer_iff {x : KottwitzSet E (sigmaCentralizer b)} :
     IsBasic (sigmaCentralizerEquivCentralizer h hc x) ↔ x.IsBasic := by
   rw [sigmaCentralizerEquivCentralizer]
   exact isBasic_innerTwistEquiv_iff _
+
+/-- A class in `B(Z_G(ν))` is basic if and only if its preimage in `B(J_b)` is basic. -/
+-- `simp↓`: use this before `sigmaCentralizerEquivCentralizer_symm_mk` rewrites the preimage of a
+-- class.
+@[simp↓]
+theorem isBasic_sigmaCentralizerEquivCentralizer_symm_iff
+    {x : KottwitzSet E (H ⧸ (BialgHom.centralizerHopfIdeal ν).toIdeal)} :
+    IsBasic ((sigmaCentralizerEquivCentralizer h hc).symm x) ↔ x.IsBasic := by
+  rw [← isBasic_sigmaCentralizerEquivCentralizer_iff h hc, Equiv.apply_symm_apply]
 
 /-- **The composite `B(J_b) ≃ B(Z_G(ν)) → B(G)`** sends the class of
 `x ∈ J_b(Breve E) ⊆ G(Breve E ⊗[E] Breve E)` to the class of `x' b`, where `x' ∈ G(Breve E)` is the
@@ -448,10 +479,12 @@ theorem IsNewtonRepresentative.exists_scalarConj_eq
   rw [AlgHom.TwistedConjClasses.mapDomain_mk, MonoidHom.TwistedConjClasses.mk_eq_mk_iff]
   exact ⟨g, h⟩
 
-/-- **`J_b` is reductive if and only if `Z_G(ν)` is**, in every characteristic, for `G` of finite
-type and a rational Newton representative `ν` of the class of `b`. Both groups are defined over
-`E`. -/
-theorem IsNewtonRepresentative.reductive_sigmaCentralizer_iff [Algebra.FiniteType E H]
+/-- **`J_b` is reductive if and only if `Z_G(ν)` is**, in every characteristic, for a rational
+Newton representative `ν` of the class of `b`. Both groups are defined over `E`, and both are
+assumed to be of finite type. This holds if `G` is of finite type. -/
+theorem IsNewtonRepresentative.reductive_sigmaCentralizer_iff
+    [Algebra.FiniteType E (sigmaCentralizer b)]
+    [Algebra.FiniteType E (H ⧸ (BialgHom.centralizerHopfIdeal ν).toIdeal)]
     (hν : IsNewtonRepresentative (.mk _ b : KottwitzSet E H) ν) :
     reductiveCommHopfAlgProperty E (.of E (sigmaCentralizer b)) ↔
       reductiveCommHopfAlgProperty E (.of E (H ⧸ (BialgHom.centralizerHopfIdeal ν).toIdeal)) := by
