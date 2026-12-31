@@ -78,13 +78,10 @@ theorem allocationZ_def (w : ℕ → ℝ≥0∞) (n b : ℕ) :
 /-- The normalizer as a series over the subtype of the words of sum `b`. -/
 theorem allocationZ_eq_tsum (w : ℕ → ℝ≥0∞) (n b : ℕ) :
     allocationZ w n b = ∑' y : {y : Fin n → ℕ // ∑ i, y i = b}, ∏ i, w (y.val i) := by
-  let e : {y : Fin n → ℕ // ∑ i, y i = b} ≃
-      (Finset.Nat.antidiagonalTuple n b : Set (Fin n → ℕ)) :=
-    Equiv.subtypeEquivRight fun _ ↦ Finset.Nat.mem_antidiagonalTuple.symm
   rw [allocationZ_def, ← Finset.tsum_subtype (Finset.Nat.antidiagonalTuple n b)
     (fun y ↦ ∏ i, w (y i))]
-  exact (Equiv.tsum_eq e (fun y : (Finset.Nat.antidiagonalTuple n b : Set (Fin n → ℕ)) ↦
-    ∏ i, w ((y : Fin n → ℕ) i))).symm
+  exact tsum_congr_subtype (fun y : Fin n → ℕ ↦ ∏ i, w (y i))
+    fun _ ↦ Finset.Nat.mem_antidiagonalTuple
 
 /-- With no boxes, the normalizer is `1` for no balls and `0` otherwise. -/
 @[simp]
@@ -200,6 +197,7 @@ theorem ae_sum_eq_allocationLaw (w : ℕ → ℝ≥0∞) (n b : ℕ) :
   exact ae_cond_mem (s := {y : Fin n → ℕ | ∑ i, y i = b}) MeasurableSet.of_discrete
 
 /-- The total mass of the allocation law is the normalizer divided by itself. -/
+@[simp low]
 theorem allocationLaw_univ (w : ℕ → ℝ≥0∞) (n b : ℕ) :
     allocationLaw w n b Set.univ = allocationZ w n b / allocationZ w n b := by
   rw [allocationLaw_apply, Set.indicator_univ, ← allocationZ_def]
@@ -275,6 +273,7 @@ theorem allocationLaw_tilt (w : ℕ → ℝ≥0∞) {c q : ℝ≥0∞} (hc : c �
 
 /-- The boxes are exchangeable: `allocationLaw w n b` is invariant under each permutation `σ` of the
 coordinates. -/
+@[simp]
 theorem allocationLaw_map_piCongrLeft (w : ℕ → ℝ≥0∞) (n b : ℕ) (σ : Equiv.Perm (Fin n)) :
     (allocationLaw w n b).map (MeasurableEquiv.piCongrLeft (fun _ ↦ ℕ) σ) =
       allocationLaw w n b := by
@@ -294,14 +293,10 @@ private theorem allocationLaw_eq_cond_of_ne_top {w : ℕ → ℝ≥0∞} {s : �
     have htilt : tiltedLaw w s = 0 := tiltedLaw_eq_zero_iff.mpr (Or.inl hΦ0)
     rw [htilt, funext hw0]
     simp
-  · have hw : (fun k ↦ tiltedLaw w s {k}) =
-        fun k ↦ (∑' j, w j * s ^ j)⁻¹ * s ^ k * w k := by
-      funext k
-      rw [tiltedLaw_singleton, ENNReal.div_eq_inv_mul]
-      ac_rfl
+  · obtain ⟨c, hc, hc', hw⟩ :=
+      exists_tiltedLaw_singleton_eq_mul w (isProbabilityMeasure_tiltedLaw w hΦ0 hΦ)
     rw [hw]
-    exact (allocationLaw_tilt w (ENNReal.inv_ne_zero.mpr hΦ) (ENNReal.inv_ne_top.mpr hΦ0)
-      hs hst n b).symm
+    exact (allocationLaw_tilt w hc hc' hs hst n b).symm
 
 /-- If the generating series `∑ w_k s^k` is finite at `s ≠ 0`, the weighted allocation of `b`
 balls in `n` boxes is the product measure with factors `tiltedLaw w s` conditioned on total `b`

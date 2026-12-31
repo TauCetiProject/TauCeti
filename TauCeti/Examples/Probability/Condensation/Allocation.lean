@@ -64,14 +64,15 @@ example : allocationLaw (fun _ ↦ 1) 3 2 {y | y 0 = 2} = 1 / 6 := by
 conditioned on the sum `b` for `0 < p < 1`. Both measures vanish when `n = 0 < b`. -/
 example {p : unitInterval} (hp : p ≠ 0) (hp' : p ≠ 1) (n b : ℕ) :
     allocationLaw (fun _ ↦ 1) n b = sumCond (geometricMeasure p) n b := by
-  have hp1 : (p : ℝ) < 1 := unitInterval.coe_lt_one.mpr (unitInterval.lt_one_iff_ne_one.mpr hp')
-  have hp0 : (0 : ℝ) < p := unitInterval.coe_pos.mpr (unitInterval.pos_iff_ne_zero.mpr hp)
-  have hs : ENNReal.ofReal (1 - (p : ℝ)) ≠ 0 := ENNReal.ofReal_ne_zero_iff.mpr (by linarith)
-  have hlt : ENNReal.ofReal (1 - (p : ℝ)) < 1 := ENNReal.ofReal_lt_one.mpr (by linarith)
-  have hΦ : ∑' k, (fun _ : ℕ ↦ (1 : ℝ≥0∞)) k * ENNReal.ofReal (1 - p) ^ k ≠ ∞ := by
-    simpa only [one_mul] using (tsum_geometric_lt_top.mpr hlt).ne
-  rw [← tiltedLaw_one_eq_geometricMeasure hp]
-  exact allocationLaw_eq_cond hs hΦ n b
+  have hs : ENNReal.ofReal (1 - (p : ℝ)) ≠ 0 :=
+    ENNReal.ofReal_ne_zero_iff.mpr (sub_pos.mpr (unitInterval.coe_lt_one.mpr
+      (unitInterval.lt_one_iff_ne_one.mpr hp')))
+  have heq := tiltedLaw_one_eq_geometricMeasure hp
+  have hprob : IsProbabilityMeasure (tiltedLaw (fun _ ↦ 1) (ENNReal.ofReal (1 - (p : ℝ)))) := by
+    rw [heq]
+    infer_instance
+  rw [← heq]
+  exact allocationLaw_eq_cond hs (isProbabilityMeasure_tiltedLaw_iff.mp hprob).2 n b
 
 /-- The generating series of the weights `k!` is infinite at each `s ≠ 0`, but these weights define
 a probability law on the allocations of `b` balls in `n ≠ 0` boxes. -/

@@ -40,6 +40,8 @@ that identification needs simply generated laws and is not part of this file.
 * `TauCeti.Probability.isProbabilityMeasure_tiltedLaw`,
   `TauCeti.Probability.isProbabilityMeasure_tiltedLaw_iff`: it is a probability measure exactly when
   `0 < Φ(t) < ∞`.
+* `TauCeti.Probability.exists_tiltedLaw_singleton_eq_mul`: for a probability tilt, the singleton
+  masses are the weights multiplied by the powers of the parameter and a finite nonzero constant.
 * `TauCeti.Probability.tiltedLaw_eq_dirac`: when `w` charges only `m` and `0 < Φ(t) < ∞`, it is the
   point mass at `m`.
 * `TauCeti.Probability.offspringMean_tiltedLaw`: its mean is the series
@@ -131,6 +133,18 @@ theorem isProbabilityMeasure_tiltedLaw_iff {w : ℕ → ℝ≥0∞} {t : ℝ≥0
   refine ⟨fun h ↦ ?_, fun h ↦ isProbabilityMeasure_tiltedLaw w h.1 h.2⟩
   rw [← not_or, ← tiltedLaw_eq_zero_iff]
   exact h.ne_zero
+
+/-- If the tilted law of `w` at `t` is a probability measure, its singleton masses have the form
+`c * t ^ k * w k` for a finite nonzero constant `c`. -/
+theorem exists_tiltedLaw_singleton_eq_mul (w : ℕ → ℝ≥0∞) {t : ℝ≥0∞}
+    (h : IsProbabilityMeasure (tiltedLaw w t)) :
+    ∃ c : ℝ≥0∞, c ≠ 0 ∧ c ≠ ∞ ∧ (fun k ↦ tiltedLaw w t {k}) = fun k ↦ c * t ^ k * w k := by
+  obtain ⟨hΦ₀, hΦ_ne_top⟩ := isProbabilityMeasure_tiltedLaw_iff.mp h
+  refine ⟨(∑' k, w k * t ^ k)⁻¹, ENNReal.inv_ne_zero.mpr hΦ_ne_top,
+    ENNReal.inv_ne_top.mpr hΦ₀, ?_⟩
+  funext k
+  rw [tiltedLaw_singleton, ENNReal.div_eq_inv_mul]
+  ac_rfl
 
 /-- When `w` charges no integer other than `m`, the tilted law at a parameter with `0 < Φ(t) < ∞`
 is the point mass at `m`. -/

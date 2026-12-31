@@ -53,28 +53,6 @@ namespace ENNReal
 theorem monotone_tsum_mul_pow (a : ℕ → ℝ≥0∞) : Monotone fun t : ℝ≥0∞ ↦ ∑' k, a k * t ^ k :=
   fun _ _ h ↦ _root_.tsum_le_tsum fun _ ↦ by gcongr
 
-/-- The generating series of the factorial weights is infinite at every nonzero argument. -/
-theorem tsum_factorial_mul_pow_eq_top {s : ℝ≥0∞} (hs : s ≠ 0) :
-    (∑' k : ℕ, (k.factorial : ℝ≥0∞) * s ^ k) = ∞ := by
-  by_cases hst : s = ∞
-  · subst s
-    exact tsum_eq_top_of_eq_top ⟨1, by simp⟩
-  · by_contra hΦ
-    have hr : 0 < s.toReal := ENNReal.toReal_pos hs hst
-    have ha := (by
-      simpa [ENNReal.toReal_mul, ENNReal.toReal_pow] using ENNReal.summable_toReal hΦ :
-      Summable fun k : ℕ ↦ (k.factorial : ℝ) * s.toReal ^ k).tendsto_atTop_zero
-    have hb := (Real.summable_pow_div_factorial (s.toReal)⁻¹).tendsto_atTop_zero
-    -- The terms and their reciprocals would both tend to zero.
-    have hone (n : ℕ) :
-        (n.factorial : ℝ) * s.toReal ^ n * ((s.toReal)⁻¹ ^ n / n.factorial) = 1 := by
-      have hn : (n.factorial : ℝ) ≠ 0 := by positivity
-      field_simp [hn, hr.ne']
-      rw [one_div, ← mul_pow, mul_inv_cancel₀ hr.ne', one_pow]
-    have hlim : Tendsto (fun _ : ℕ ↦ (1 : ℝ)) atTop (𝓝 0) := by
-      simpa only [hone, mul_zero] using ha.mul hb
-    exact one_ne_zero (tendsto_nhds_unique tendsto_const_nhds hlim)
-
 /-- A power series with coefficients in `[0, ∞]` is its constant term plus `t` times the series of
 the shifted coefficients. -/
 theorem tsum_mul_pow_eq_zero_add (a : ℕ → ℝ≥0∞) (t : ℝ≥0∞) :
@@ -170,6 +148,22 @@ theorem le_radius_of_tsum_coe_mul_pow_ne_top {a : ℕ → ℝ≥0} {t : ℝ≥0�
   refine FormalMultilinearSeries.le_radius_of_summable_nnNorm _ ?_
   simpa only [← norm_toNNReal, FormalMultilinearSeries.ofScalars_norm, NNReal.norm_eq,
     Real.toNNReal_coe] using hsum
+
+/-- The generating series of the factorial weights is infinite at every nonzero argument. -/
+theorem tsum_factorial_mul_pow_eq_top {s : ℝ≥0∞} (hs : s ≠ 0) :
+    (∑' k : ℕ, (k.factorial : ℝ≥0∞) * s ^ k) = ∞ := by
+  by_contra h
+  have hr := le_radius_of_tsum_coe_mul_pow_ne_top (a := fun k ↦ (k.factorial : ℝ≥0))
+    (t := s) (by simpa only [ENNReal.coe_natCast] using h)
+  have hz : (FormalMultilinearSeries.ofScalars ℝ fun k : ℕ ↦ (k.factorial : ℝ)).radius = 0 := by
+    apply FormalMultilinearSeries.ofScalars_radius_eq_zero_of_tendsto
+    have hratio (k : ℕ) : ‖(k.succ.factorial : ℝ)‖ / ‖(k.factorial : ℝ)‖ = (k : ℝ) + 1 := by
+      simp only [Real.norm_eq_abs, Nat.abs_cast, Nat.factorial_succ, Nat.cast_mul, Nat.cast_succ]
+      rw [abs_of_nonneg (by positivity)]
+      exact mul_div_cancel_right₀ _ (by positivity)
+    simpa only [hratio] using tendsto_atTop_add_const_right _ 1
+      (tendsto_natCast_atTop_atTop (R := ℝ))
+  exact hs (nonpos_iff_eq_zero.mp (by simpa only [NNReal.coe_natCast, hz] using hr))
 
 /-- If the power series `∑ a_k t^k` with coefficients in `[0, ∞]` is finite at `T`, then
 `∑ k a_k s^k` is finite for every `s < T`. -/
