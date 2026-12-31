@@ -44,7 +44,7 @@ The space `K` need not be Hausdorff.
   relatively weakly compact iff it is norm bounded and each of its sequences has a subsequence
   converging pointwise to a continuous function.
 * `IsCompact.iterated_limits_eval_eq_of_closure_toWeakSpace`: iterated limits of point evaluations
-  agree on relatively weakly compact sets.
+  agree on relatively weakly compact sets. Here `𝕜` may be any proper nontrivially normed field.
 * `Dense.isCompact_closure_toWeakSpace_iff_forall_tendsto`: Grothendieck's criterion.
 
 ## References
@@ -59,7 +59,25 @@ public section
 
 open Bornology Filter MeasureTheory Set Topology
 
-variable {K 𝕜 : Type*} [TopologicalSpace K] [CompactSpace K] [RCLike 𝕜]
+variable {K 𝕜 : Type*} [TopologicalSpace K] [CompactSpace K]
+
+/-- If `S ⊆ C(K, 𝕜)` has weakly compact closure, with `K` compact, then the iterated limits of
+`f n (x m)` agree whenever they exist, for all families `f` in `S` and `x` in `K`. Here `𝕜` is
+any proper nontrivially normed field. This is `IsCompact.iterated_limits_eq_of_closure_toWeakSpace`
+for the point evaluations. -/
+theorem IsCompact.iterated_limits_eval_eq_of_closure_toWeakSpace [NontriviallyNormedField 𝕜]
+    [ProperSpace 𝕜] {S : Set C(K, 𝕜)} (hS : IsCompact (closure (toWeakSpace 𝕜 C(K, 𝕜) '' S)))
+    {ι κ : Type*} {l : Filter ι} [l.NeBot] {l' : Filter κ} [l'.NeBot] {f : ι → C(K, 𝕜)}
+    (hf : ∀ n, f n ∈ S) {x : κ → K} {u : ι → 𝕜} {v : κ → 𝕜} {a b : 𝕜}
+    (hu : ∀ n, Tendsto (fun m ↦ f n (x m)) l' (𝓝 (u n))) (ha : Tendsto u l (𝓝 a))
+    (hv : ∀ m, Tendsto (fun n ↦ f n (x m)) l (𝓝 (v m))) (hb : Tendsto v l' (𝓝 b)) :
+    a = b :=
+  hS.iterated_limits_eq_of_closure_toWeakSpace hf (φ := fun m ↦ ContinuousMap.evalCLM 𝕜 (x m))
+    (isBounded_iff_forall_norm_le.2 ⟨1, forall_mem_range.2 fun m ↦
+      ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun h ↦ by
+        simpa using h.norm_coe_le_norm (x m)⟩) hu ha hv hb
+
+variable [RCLike 𝕜]
 
 /-- Bounded pointwise convergence implies convergence under every continuous functional, for `K`
 Hausdorff: represent the functional by a measure and use dominated convergence. -/
@@ -127,21 +145,6 @@ theorem TauCeti.isCompact_closure_toWeakSpace_iff_isBounded_and_forall_exists_su
   · obtain ⟨g, σ, hσ, hlim⟩ := h f hf
     exact ⟨g, σ, hσ, tendsto_toWeakSpace_iff_isBounded_range_and_forall_apply.2
       ⟨hS.subset (range_subset_iff.2 fun n ↦ hf (σ n)), hlim⟩⟩
-
-/-- If `S ⊆ C(K, 𝕜)` has weakly compact closure, with `K` compact, then the iterated limits of
-`f n (x m)` agree whenever they exist, for all families `f` in `S` and `x` in `K`. This is
-`IsCompact.iterated_limits_eq_of_closure_toWeakSpace` for the point evaluations. -/
-theorem IsCompact.iterated_limits_eval_eq_of_closure_toWeakSpace {S : Set C(K, 𝕜)}
-    (hS : IsCompact (closure (toWeakSpace 𝕜 C(K, 𝕜) '' S))) {ι κ : Type*} {l : Filter ι} [l.NeBot]
-    {l' : Filter κ} [l'.NeBot] {f : ι → C(K, 𝕜)} (hf : ∀ n, f n ∈ S) {x : κ → K} {u : ι → 𝕜}
-    {v : κ → 𝕜} {a b : 𝕜}
-    (hu : ∀ n, Tendsto (fun m ↦ f n (x m)) l' (𝓝 (u n))) (ha : Tendsto u l (𝓝 a))
-    (hv : ∀ m, Tendsto (fun n ↦ f n (x m)) l (𝓝 (v m))) (hb : Tendsto v l' (𝓝 b)) :
-    a = b :=
-  hS.iterated_limits_eq_of_closure_toWeakSpace hf (φ := fun m ↦ ContinuousMap.evalCLM 𝕜 (x m))
-    (isBounded_iff_forall_norm_le.2 ⟨1, forall_mem_range.2 fun m ↦
-      ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun h ↦ by
-        simpa using h.norm_coe_le_norm (x m)⟩) hu ha hv hb
 
 /-- **Grothendieck's double-limit criterion.** Let `K` be compact, `D ⊆ K` dense and `S ⊆ C(K, 𝕜)`
 bounded. Then `S` has weakly compact closure if and only if, for all sequences `f` in `S` and `x` in

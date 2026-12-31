@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.WeakDual
+import TauCeti.Analysis.Normed.Module.Dual.ClusterPt
 import TauCeti.Topology.MapClusterPt
 
 /-!
@@ -47,11 +48,8 @@ theorem IsCompact.iterated_limits_eq_of_closure_toWeakSpace {𝕜 E ι κ : Type
   obtain ⟨g, -, hg⟩ := hS.exists_mapClusterPt (f := l) (u := fun n ↦ toWeakSpace 𝕜 E (f n))
     (tendsto_principal.2 <| .of_forall fun n ↦ subset_closure (mem_image_of_mem _ (hf n)))
   obtain ⟨g, rfl⟩ := (toWeakSpace 𝕜 E).surjective g
-  obtain ⟨ψ, -, hψ⟩ := (WeakDual.isCompact_closedBall (𝕜 := 𝕜) (E := E) 0 C).exists_mapClusterPt
-    (f := l') (u := fun m ↦ StrongDual.toWeakDual (φ m))
-    (tendsto_principal.2 <| .of_forall fun m ↦
-      mem_closedBall_zero_iff.2 (hC _ (mem_range_self m)))
-  obtain ⟨ψ, rfl⟩ := StrongDual.toWeakDual.surjective ψ
+  obtain ⟨ψ, -, hψ⟩ := Filter.Eventually.exists_mapClusterPt_toWeakDual (l := l') (u := φ)
+    (.of_forall fun m ↦ hC _ (mem_range_self m))
   have hg' (χ : StrongDual 𝕜 E) : MapClusterPt (χ g) l fun n ↦ χ (f n) := by
     simpa only [Function.comp_def, WeakSpace.pairing_apply_toWeakSpace_apply] using
       hg.continuousAt_comp
