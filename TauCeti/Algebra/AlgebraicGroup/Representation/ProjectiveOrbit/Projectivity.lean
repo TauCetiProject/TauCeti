@@ -12,8 +12,8 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
 /-!
 # Proper homogeneous quotients are projective
 
-A scheme representing the fppf quotient of a reduced affine group of finite type by a closed
-subgroup over an algebraically closed field is projective if and only if it is proper.
+A scheme representing the fppf quotient of a geometrically reduced affine group of finite
+type over a field by a closed subgroup is projective if and only if it is proper.
 The quotient has a realization as a locally closed orbit in a projective space. Properness
 makes this immersion closed, giving a projective embedding of every representing scheme.
 The subgroup need not be reduced or smooth.
@@ -34,15 +34,15 @@ open TauCeti TauCeti.Comodule
 
 universe u
 
-variable {k : Type u} [Field k] [IsAlgClosed k] (H : _root_.CommHopfAlgCat.{u} k)
-  [Algebra.FiniteType k H] [IsReduced H] (I : HopfIdeal k H)
+variable {k : Type u} [Field k] (H : _root_.CommHopfAlgCat.{u} k)
+  [Algebra.FiniteType k H] [Algebra.IsGeometricallyReduced k H] (I : HopfIdeal k H)
   {X : Scheme.{u}} [X.Over (Spec (CommRingCat.of k))]
   (e : fppfHomogeneousQuotient H I ≅ CommAlgCat.pointsSheaf (X.asOver (Spec (.of k))))
 
 include H I e
 
-/-- A proper scheme representing a homogeneous quotient of a reduced finite-type affine group
-over an algebraically closed field is projective. This holds for non-smooth closed subgroups
+/-- A proper scheme representing a homogeneous quotient of a geometrically reduced finite-type
+affine group over a field is projective. This holds for non-smooth closed subgroups
 as well: it is the properness of the quotient that makes its orbit immersion closed. -/
 theorem isProjectiveOver_of_isProper_of_fppfHomogeneousQuotient_iso
     [IsProper (X ↘ Spec (.of k))] : X.IsProjectiveOver k := by
@@ -65,8 +65,8 @@ theorem isProjectiveOver_of_isProper_of_fppfHomogeneousQuotient_iso
     exact Over.w φ.hom
   exact ⟨⟨Module.Dual k M, inferInstance, inferInstance, inferInstance, f, hf, hfOver⟩⟩
 
-/-- For a scheme representing a homogeneous quotient of a reduced finite-type affine group
-over an algebraically closed field, projectivity and properness are equivalent. -/
+/-- For a scheme representing a homogeneous quotient of a geometrically reduced finite-type
+affine group over a field, projectivity and properness are equivalent. -/
 theorem isProjectiveOver_iff_isProper_of_fppfHomogeneousQuotient_iso :
     X.IsProjectiveOver k ↔ IsProper (X ↘ Spec (.of k)) := by
   constructor

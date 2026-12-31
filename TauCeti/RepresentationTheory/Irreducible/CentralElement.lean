@@ -7,9 +7,11 @@ module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RepresentationTheory.Irreducible
+import Mathlib.Algebra.Module.Torsion.Basic
 import Mathlib.Algebra.Polynomial.Module.AEval
 import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 import Mathlib.RingTheory.Finiteness.Nakayama
+import Mathlib.RingTheory.Jacobson.Ring
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.Irreducible
 
@@ -50,6 +52,8 @@ of a simple quotient of `V`, since its elements act by equivariant maps that are
   if the operators of a commutative monoid `C` commute with an irreducible representation on the
   same space, which is finitely generated over `k[C]`, then a maximal ideal of `k[C]` kills that
   space.
+* `Representation.IsIrreducible.finiteDimensional_of_forall_commute`: if `C` is moreover a finitely
+  generated monoid, then the space is finite-dimensional over `k`.
 -/
 
 public section
@@ -215,5 +219,28 @@ theorem IsIrreducible.exists_isMaximal_forall_asAlgebraHom_eq_zero {k G C V : Ty
     rw [asModuleEquiv_map_smul, LinearEquiv.apply_symm_apply, ← hw, LinearMap.toIntertwiningMap])
   rw [hx, ← Submodule.Quotient.mk_eq_zero, Submodule.Quotient.mk_smul]
   exact Module.mem_annihilator.1 hr _
+
+/-- **An irreducible representation that is finitely generated over commuting operators is
+finite-dimensional.** Let `ρ` be an irreducible representation over any field `k`, and `ζ` a
+representation of a finitely generated commutative monoid `C` on the same space whose operators
+commute with those of `ρ`. If `ζ` is finitely generated over `k[C]`, then the space is
+finite-dimensional: it is killed by a maximal ideal of `k[C]`, whose residue field is finite over
+`k` by Zariski's lemma. -/
+theorem IsIrreducible.finiteDimensional_of_forall_commute {k G C V : Type*} [Field k] [Monoid G]
+    [CommMonoid C] [Monoid.FG C] [AddCommGroup V] [Module k V] (ρ : Representation k G V)
+    [ρ.IsIrreducible] (ζ : Representation k C V) [Module.Finite k[C] ζ.asModule]
+    (h : ∀ g z, Commute (ρ g) (ζ z)) : FiniteDimensional k V := by
+  obtain ⟨m, hm, h0⟩ := IsIrreducible.exists_isMaximal_forall_asAlgebraHom_eq_zero ζ h
+  let _ : Field (k[C] ⧸ m) := Ideal.Quotient.field m
+  have : Module.Finite k (k[C] ⧸ m) := finite_of_finite_type_of_isJacobsonRing k _
+  -- So `V` is a finitely generated vector space over the residue field `k[C] ⧸ m`.
+  have htors : Module.IsTorsionBySet k[C] ζ.asModule m := fun x r ↦ ζ.asModuleEquiv.injective <| by
+    rw [asModuleEquiv_map_smul, h0 r r.property, LinearMap.zero_apply, map_zero]
+  let _ : Module (k[C] ⧸ m) ζ.asModule := htors.module
+  have : IsScalarTower k[C] (k[C] ⧸ m) ζ.asModule := htors.isScalarTower
+  have : IsScalarTower k (k[C] ⧸ m) ζ.asModule := htors.isScalarTower
+  have : Module.Finite (k[C] ⧸ m) ζ.asModule := .of_restrictScalars_finite k[C] _ _
+  have : Module.Finite k ζ.asModule := .trans (k[C] ⧸ m) _
+  exact .equiv ζ.asModuleEquiv
 
 end Representation
