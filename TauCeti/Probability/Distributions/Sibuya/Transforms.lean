@@ -66,7 +66,7 @@ theorem tendsto_tailFn_map_cast_sibuyaMeasure_div_rpow (hα0 : 0 < α) (hα1 : �
   simp only [tailFn_map_cast_sibuyaMeasure hα0 hα1]
   refine ((isRegularlyVarying_rpow (-α)).tendsto_comp_natFloor_div_iff
     (a := Ring.multichoose (1 - α)) ⟨0, by fun_prop⟩).2 ?_
-  simpa using tendsto_multichoose_div_rpow (1 - α)
+  simpa using Real.tendsto_multichoose_div_rpow (1 - α)
 
 /-- For `0 < α < 1` the tail of the Sibuya gap law is regularly varying with index `-α`. -/
 theorem isRegularlyVarying_tailFn_map_cast_sibuyaMeasure (hα0 : 0 < α) (hα1 : α < 1) :

@@ -34,7 +34,7 @@ where both sides are `0` for large `n`.
 
 * `Complex.tendsto_ringChoose_add_sub_one_div_cpow`:
   `Ring.choose (α + n - 1) n / n ^ (α - 1) → 1/Γ(α)`. For real exponents
-  `TauCeti.tendsto_multichoose_div_rpow` is the same limit in `ℝ`.
+  `Real.tendsto_multichoose_div_rpow` is the same limit in `ℝ`.
 * `Complex.isEquivalent_ringChoose_add_sub_one`:
   `Ring.choose (α + n - 1) n ∼ n ^ (α - 1) / Γ(α)`.
 * `Complex.ringChoose_add_sub_one_div_cpow_succ` relates consecutive normalized coefficients
@@ -71,7 +71,7 @@ theorem _root_.Complex.tendsto_ringChoose_add_sub_one_div_cpow (α : ℂ) :
 /-- For real `a`, the coefficients `Ring.multichoose a n` of `(1 - x) ^ (-a)`, normalized by
 `n ^ (a - 1)`, tend to `1/Γ(a)`. At `a = 0, -1, -2, …` the limit is `0`, by the convention
 `Γ(a) = 0`. -/
-theorem tendsto_multichoose_div_rpow (a : ℝ) :
+theorem _root_.Real.tendsto_multichoose_div_rpow (a : ℝ) :
     Tendsto (fun n : ℕ ↦ Ring.multichoose a n / (n : ℝ) ^ (a - 1)) atTop
       (𝓝 (Real.Gamma a)⁻¹) := by
   have h := tendsto_ringChoose_add_sub_one_div_cpow a

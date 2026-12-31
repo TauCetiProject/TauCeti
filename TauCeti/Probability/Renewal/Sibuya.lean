@@ -174,7 +174,7 @@ theorem tendsto_mul_renewalMeasure_map_cast_sibuyaMeasure_mul_tailFn (hα0 : 0 <
         ((sibuyaMeasure α).map ((↑) : ℕ → ℝ≥0)).renewalMeasure.real {(n : ℝ≥0)} *
         tailFn ((sibuyaMeasure α).map ((↑) : ℕ → ℝ≥0)) n) atTop
       (𝓝 (Real.sin (Real.pi * α) / Real.pi)) := by
-  have h := (tendsto_multichoose_div_rpow α).mul (tendsto_multichoose_div_rpow (1 - α))
+  have h := (Real.tendsto_multichoose_div_rpow α).mul (Real.tendsto_multichoose_div_rpow (1 - α))
   rw [← mul_inv, Real.Gamma_mul_Gamma_one_sub, inv_div] at h
   refine h.congr' ?_
   filter_upwards [eventually_gt_atTop 0] with n hn
