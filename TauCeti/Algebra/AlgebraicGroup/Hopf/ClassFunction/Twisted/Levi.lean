@@ -27,8 +27,8 @@ u (p λ(T)) σ(u)⁻¹ = F(T) λ(T),   F(T) = u p (λ(T) σ(u) λ(T)⁻¹)⁻¹.
 The left-hand side is a twisted conjugate of a point of `P(λ⁻¹)`, so `f` vanishes there. The family
 `F` extends over `T = 0` with `F(0) = u p`, because `σ(u)` is a point of `U(λ)`. Since `u p` is the
 general point of the big cell, a comparison of lowest weights
-(`BialgHom.injective_ofPolyPoint_mul_genericPoint`) gives `f = 0`. The argument uses neither tangent
-spaces nor points over a field, and it does not need `σ` to be an automorphism.
+(`BialgHom.ofPolyPoint_mul_genericPoint_ofConv_injective`) gives `f = 0`. The argument uses neither
+tangent spaces nor points over a field, and it does not need `σ` to be an automorphism.
 
 If `λ` is a cocharacter of a diagonalizable subgroup `D(X)` that contains `Z(λ)`, it follows that
 the twisted Chevalley restriction map to `D(X)` is injective.
@@ -107,7 +107,7 @@ private theorem eq_zero_of_mem_unipotent_of_mem_parabolic (hl : l.comp σ = l)
     rw [mapDomain_constPoint]
     simp [F, mul_assoc]
   refine (injective_iff_map_eq_zero _).mp
-    (l.injective_ofPolyPoint_mul_genericPoint (F := F) (by rwa [hF])) f ?_
+    (l.ofPolyPoint_mul_genericPoint_ofConv_injective (F := F) (by rwa [hF])) f ?_
   rw [hFl, apply_mul_mul_inv_of_mem_twistedClassFunctions hf]
   refine apply_eq_zero_of_mem_parabolic_of_mem_twistedClassFunctions
     (l := l.oppositeCocharacter) (by rw [← oppositeCocharacter_comp, hl]) hf

@@ -445,19 +445,12 @@ theorem bigCellCoordinateMap_injective [Algebra.Smooth k H] [ConnectedSpace (Pri
   exact (RingHom.denseRange_comap_iff_injective l.bigCellCoordinateMap.toRingHom).mp
     l.isDominant_specMap_bigCellCoordinateMap.denseRange
 
-/-- The product with the opposite dynamic parabolic first is also schematically dominant. -/
-theorem injective_map_parabolic_oppositeCocharacter_unipotent_comp_comul [Algebra.Smooth k H]
-    [ConnectedSpace (PrimeSpectrum H)] :
-    Function.Injective
-      (TensorProduct.map
-        (Ideal.Quotient.mkₐ k
-          (parabolicDefiningHopfIdeal l.oppositeCocharacter).toIdeal).toLinearMap
-        (Ideal.Quotient.mkₐ k l.unipotentDefiningHopfIdeal.toIdeal).toLinearMap ∘ₗ
-        Coalgebra.comul) := by
-  rw [← l.parabolicBigCellCoordinateMap_toLinearMap]
+/-- The product `P(λ⁻¹) × U(λ)`, with the opposite dynamic parabolic first, is also schematically
+dense. -/
+theorem parabolicBigCellCoordinateMap_injective [Algebra.Smooth k H]
+    [ConnectedSpace (PrimeSpectrum H)] : Function.Injective l.parabolicBigCellCoordinateMap := by
   intro x y hxy
-  simp only [AlgHom.toLinearMap_apply,
-    ← l.bigCellInversionAlgEquiv_bigCellCoordinateMap_antipode] at hxy
+  simp only [← l.bigCellInversionAlgEquiv_bigCellCoordinateMap_antipode] at hxy
   exact (HopfAlgebra.antipodeAlgEquiv (R := k) (A := H)).injective <| by
     simpa only [HopfAlgebra.antipodeAlgEquiv_apply] using
       l.bigCellCoordinateMap_injective (l.bigCellInversionAlgEquiv.injective hxy)
@@ -481,7 +474,8 @@ theorem injective_map_parabolic_cocharacter_inv_unipotent_comp_comul {X : Type*}
         (Ideal.Quotient.mkₐ k (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap ∘ₗ
           Coalgebra.comul) := by
     subst hm
-    exact (π.cocharacter ψ).injective_map_parabolic_oppositeCocharacter_unipotent_comp_comul
+    rw [← (π.cocharacter ψ).parabolicBigCellCoordinateMap_toLinearMap, AlgHom.coe_toLinearMap]
+    exact (π.cocharacter ψ).parabolicBigCellCoordinateMap_injective
   exact key _ (π.cocharacter_inv ψ)
 
 /-- Over an algebraically closed field, every nonempty open of the product of the dynamic

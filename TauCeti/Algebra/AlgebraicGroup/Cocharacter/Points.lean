@@ -80,7 +80,8 @@ functional gives the coefficients of the conjugate on a matrix coefficient of `v
 On the coordinate ring of the group, right translation by `l(T)` multiplies a function of weight `n`
 by `Tⁿ` (`BialgHom.mul_genericPoint_ofConv_of_mem_cocharacterWeightSpace`). Comparing the lowest
 weights shows that for a polynomial family `F(T)` of points, a function that vanishes at `F(T) l(T)`
-is zero as soon as `F(0)` has this property (`BialgHom.injective_ofPolyPoint_mul_genericPoint`).
+is zero as soon as `F(0)` has this property
+(`BialgHom.ofPolyPoint_mul_genericPoint_ofConv_injective`).
 -/
 
 public section
@@ -534,7 +535,7 @@ theorem mul_genericPoint_ofConv_of_mem_cocharacterWeightSpace [Semiring H] [Bial
 /-- **Dominance can be checked at the limit.** Let `F` be a polynomial family of points of `G`. If a
 function on `G` is determined by its value at `F(0)`, then it is determined by its value at
 `F(T) l(T)`. -/
-theorem injective_ofPolyPoint_mul_genericPoint [Ring H] [Bialgebra R H]
+theorem ofPolyPoint_mul_genericPoint_ofConv_injective [Ring H] [Bialgebra R H]
     (l : H →ₐc[R] LaurentPolynomial R) {F : WithConv (H →ₐ[R] Polynomial A)}
     (hF : Function.Injective (evalZeroPoint A F).ofConv) :
     Function.Injective (ofPolyPoint A F * genericPoint A l).ofConv := by

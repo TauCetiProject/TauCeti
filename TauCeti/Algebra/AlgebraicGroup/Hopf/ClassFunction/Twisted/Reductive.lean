@@ -34,8 +34,10 @@ The image of the restriction map is not determined here.
 
 ## Main results
 
-* `TauCeti.SplitMaximalTorus.eq_zero_of_mem_twistedClassFunctions`: a twisted class function that
-  vanishes on `T` is zero.
+* `TauCeti.SplitMaximalTorus.eq_zero_of_mem_twistedClassFunctions_of_coordinateMap_eq_zero`: a
+  twisted class function that vanishes on `T` is zero.
+* `TauCeti.SplitMaximalTorus.twistedClassFunctionsRestrict_injective`: the twisted Chevalley
+  restriction map is injective if `σ` preserves `T` and fixes a regular cocharacter of `T`.
 * `TauCeti.SplitMaximalTorus.classFunctionsRestrict_injective`: a class function is determined by
   its restriction to `T`.
 * `TauCeti.SplitMaximalTorus.RootModel.twistedClassFunctionsRestrict_injective`: injectivity for `σ`
@@ -66,7 +68,7 @@ variable {k : Type u} [Field k] [CharZero k] {H : _root_.CommHopfAlgCat.{u} k}
 maximal torus of a reductive group over a field of characteristic zero, and let `ψ` be a regular
 cocharacter of `T`. If `σ` fixes `ψ`, then a twisted class function for `σ` that vanishes on `T` is
 zero. -/
-theorem eq_zero_of_mem_twistedClassFunctions (T : SplitMaximalTorus k H r)
+theorem eq_zero_of_mem_twistedClassFunctions_of_coordinateMap_eq_zero (T : SplitMaximalTorus k H r)
     (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H)) {σ : H →ₐc[k] H}
     {ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ}
     (hσ : (T.coordinateMap.hom.cocharacter ψ).comp σ = T.coordinateMap.hom.cocharacter ψ)
@@ -79,6 +81,26 @@ theorem eq_zero_of_mem_twistedClassFunctions (T : SplitMaximalTorus k H r)
   rw [T.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal hH hψ]
   exact (T.mem_definingIdeal f).mpr h
 
+/-- **Injectivity of the twisted Chevalley restriction map.** Let `T` be a split maximal torus of a
+reductive group over a field of characteristic zero. If `σ` acts on the characters of `T` through
+`f`, and `f` fixes a regular cocharacter `ψ` of `T`, then a twisted class function for `σ` is
+determined by its restriction to `T`. -/
+theorem twistedClassFunctionsRestrict_injective (T : SplitMaximalTorus k H r)
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H)) {σ : H →ₐc[k] H}
+    {f : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative (ULift.{u} (Fin r) →₀ ℤ)}
+    (hσ : T.coordinateMap.hom.comp σ =
+      (MonoidAlgebra.mapDomainBialgHom k f).comp T.coordinateMap.hom)
+    {ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ} (hψf : ψ.comp f = ψ)
+    (hψ : ∀ α ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom, pairing α ψ ≠ 0) :
+    Function.Injective (twistedClassFunctionsRestrict T.coordinateMap.hom hσ) := by
+  have := hH.smooth
+  have := hH.geometricallyConnected.connectedSpace
+  refine BialgHom.twistedClassFunctionsRestrict_injective_of_cocharacter _ hσ hψf
+    (BialgHom.bigCellCoordinateMap_injective _) ?_
+  rw [T.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal hH hψ]
+  exact fun f hf ↦ HopfIdeal.mem_toIdeal.mpr
+    ((T.mem_definingIdeal f).mpr (BialgHom.mem_ker_toAlgHom_toRingHom.mp hf))
+
 /-- **Injectivity in Chevalley's restriction theorem.** A class function of a reductive group over a
 field of characteristic zero is determined by its restriction to a split maximal torus. -/
 theorem classFunctionsRestrict_injective (T : SplitMaximalTorus k H r)
@@ -87,7 +109,8 @@ theorem classFunctionsRestrict_injective (T : SplitMaximalTorus k H r)
   have := hH.smooth
   obtain ⟨ψ, hψ⟩ := exists_forall_nontrivialAdjointWeights_pairing_ne_zero T.coordinateMap.hom
   refine (injective_iff_map_eq_zero _).mpr fun p hp ↦ Subtype.ext ?_
-  refine T.eq_zero_of_mem_twistedClassFunctions hH (σ := .id k H) (BialgHom.comp_id _) hψ ?_ ?_
+  refine T.eq_zero_of_mem_twistedClassFunctions_of_coordinateMap_eq_zero hH (σ := .id k H)
+    (BialgHom.comp_id _) hψ ?_ ?_
   · rw [twistedClassFunctions_id]
     exact p.property
   · rw [← coe_classFunctionsRestrict _ T.surjective, hp, ZeroMemClass.coe_zero]
@@ -96,7 +119,7 @@ namespace RootModel
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {P : RootDatum ι X Y} {b : P.Base}
 
-/-- **Injectivity of the twisted Chevalley restriction map.** Let `T` be a split maximal torus of a
+/-- **Injectivity for based automorphisms.** Let `T` be a split maximal torus of a
 reductive group over a field of characteristic zero. If `σ` acts on the characters of `T` through an
 automorphism of the root datum that preserves a base, then a twisted class function for `σ` is
 determined by its restriction to `T`. -/
@@ -108,8 +131,6 @@ theorem twistedClassFunctionsRestrict_injective {T : SplitMaximalTorus k H r} {B
         T.coordinateMap.hom) :
     Function.Injective (twistedClassFunctionsRestrict T.coordinateMap.hom hσ) := by
   have := M.finite_index
-  have := hH.smooth
-  have := hH.geometricallyConnected.connectedSpace
   -- The cocharacter `2ρ^∨` of `T`.
   let ψ := (M.cocharacterEquiv (twoWeylVector P.flip b.flip)).toAddMonoidHom.toMultiplicative
   have hψ (x : X) : pairing (.ofAdd (M.characterEquiv x)) ψ =
@@ -123,14 +144,10 @@ theorem twistedClassFunctionsRestrict_injective {T : SplitMaximalTorus k H r} {B
     have h := P.pairing_ofAdd_smul_twoWeylCocharacter_of_mem_basedAut b hg y
     rw [← hψ, ← hψ] at h
     simpa [pairing_def] using h
-  refine BialgHom.twistedClassFunctionsRestrict_injective_of_cocharacter _ hσ hψg
-    (BialgHom.bigCellCoordinateMap_injective _) ?_
-  rw [T.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal hH fun α hα ↦ ?_]
-  · exact fun f hf ↦ HopfIdeal.mem_toIdeal.mpr
-      ((T.mem_definingIdeal f).mpr (BialgHom.mem_ker_toAlgHom_toRingHom.mp hf))
-  · obtain ⟨i, rfl⟩ := (M.mem_nontrivialAdjointWeights_iff α).mp hα
-    rw [hψ]
-    exact P.pairing_ofAdd_root_twoWeylCocharacter_ne_zero b i
+  refine T.twistedClassFunctionsRestrict_injective hH hσ hψg fun α hα ↦ ?_
+  obtain ⟨i, rfl⟩ := (M.mem_nontrivialAdjointWeights_iff α).mp hα
+  rw [hψ]
+  exact P.pairing_ofAdd_root_twoWeylCocharacter_ne_zero b i
 
 /-- **Injectivity for an action that preserves a pinning.** Let a monoid `Q` act on a pinned
 reductive group over a field of characteristic zero, by a lift of an action on the based root datum.
