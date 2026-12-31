@@ -31,7 +31,7 @@ soon as there are two indices, it is not solvable, so no solvable ideal reaches 
 
 The ideal-generation argument runs through matrix units, and only two brackets are needed.
 Bracketing against a diagonal matrix rescales a matrix unit,
-`⁅diagonal d, Eₚq c⁆ = Eₚq ((dₚ - d_q) c)` (`TauCeti.lie_single_of_mem_diagonalCartan`, from the
+`⁅diagonal d, Eₚq c⁆ = Eₚq ((dₚ - d_q) c)` (`TauCeti.lie_single_of_isDiag`, from the
 diagonal Cartan subalgebra file), which extracts `Eₚq` from any diagonal element separating the
 indices `p` and `q`. Bracketing twice against `Eⱼᵢ` annihilates everything except one entry,
 `(ad Eⱼᵢ)² x = Eⱼᵢ (-2 xᵢⱼ)` (`Matrix.lie_single_lie_single_of_ne`), which extracts `Eⱼᵢ` from any
@@ -70,7 +70,7 @@ perfectness of `sl n R` — which divides by `2` alone — is stated over a comm
 `2` is a unit, non-solvability adding only `Nontrivial R`; the radical computation specialises these
 to a field.
 
-The bracket against a diagonal matrix comes from `TauCeti.lie_single_of_mem_diagonalCartan`.
+The bracket against a diagonal matrix comes from `TauCeti.lie_single_of_isDiag`.
 The matrix-unit bracket identities are supplied by
 `TauCeti/Algebra/Lie/Matrix/Single.lean`.
 
@@ -101,7 +101,7 @@ variable {K : Type*} [Field K] (I : LieIdeal K (Matrix n n K))
 theorem single_mem_of_diagonal_mem {d : n → K} (hd : diagonal d ∈ I) {p q : n}
     (hpq : d p ≠ d q) (c : K) : single p q c ∈ I := by
   have hmem := lie_mem_left K (Matrix n n K) I _ (single p q ((d p - d q)⁻¹ * c)) hd
-  rwa [lie_single_of_mem_diagonalCartan (diagonal_mem_diagonalCartan d), diagonal_apply_eq,
+  rwa [lie_single_of_isDiag (isDiag_diagonal d), diagonal_apply_eq,
     diagonal_apply_eq, smul_single, smul_eq_mul, ← mul_assoc,
     mul_inv_cancel₀ (sub_ne_zero.mpr hpq), one_mul] at hmem
 

@@ -57,7 +57,7 @@ private theorem exists_mem_restrictedRoots {m : Type*} [Fintype m] [DecidableEq 
       Subgroup.mem_restrictedRootSpace.2 ⟨by simp, fun H ↦ ?_⟩,
       fun h ↦ one_ne_zero (α := ℝ) (by simpa using congrFun₂ h i j)⟩, hμ⟩
   rw [hμ, ← Ring.lie_def]
-  exact lie_single_of_mem_diagonalCartan H.property i j 1
+  exact lie_single_of_isDiag (mem_diagonalCartan_iff_isDiag.mp H.property) i j 1
 
 /-- **`GL(m, ℝ)` satisfies the component condition**, for every maximal abelian subspace `𝔞` of the
 symmetric matrices. -/

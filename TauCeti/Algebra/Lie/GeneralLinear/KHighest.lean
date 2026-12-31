@@ -233,7 +233,7 @@ theorem exists_mem_ne_zero_forall_map_single_eq_zero {F ι M α : Type*} [Field 
     (fun q ↦ two_pos.trans_le <|
       two_le_twoRhoOn_sub_twoRhoOn l _ (fun _ ↦ Iff.rfl) trivial trivial q.property.2)
     (fun q ↦ by
-      rw [← LieHom.map_lie, lie_single_of_mem_diagonalCartan (diagonal_mem_diagonalCartan _),
+      rw [← LieHom.map_lie, lie_single_of_isDiag (isDiag_diagonal _),
         map_smul, diagonal_apply_eq, diagonal_apply_eq, Int.cast_sub])
     (fun x hx ↦ by
       rw [← sum_single_eq_diagonal, map_sum, LinearMap.sum_apply]

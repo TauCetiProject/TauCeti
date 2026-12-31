@@ -116,8 +116,7 @@ private theorem val_lie_of_mem_slTwoDiagonalCartan {x : SpecialLinear.sl (Fin 2)
     (hx : x ∈ slTwoDiagonalCartan R) (y : SpecialLinear.sl (Fin 2) R) (i j : Fin 2) :
     (⁅x, y⁆ : SpecialLinear.sl (Fin 2) R).val i j = (x.val i i - x.val j j) * y.val i j := by
   rw [LieSubalgebra.coe_bracket]
-  exact lie_apply_of_mem_diagonalCartan (mem_diagonalCartan_iff_isDiag.mpr
-    (mem_slTwoDiagonalCartan_iff_isDiag.mp hx)) _ _ _
+  exact lie_apply_of_isDiag (mem_slTwoDiagonalCartan_iff_isDiag.mp hx) _ _ _
 
 /-- An element of the diagonal Cartan raises `E₀₁` by twice its top diagonal entry. -/
 private theorem lie_single_zero_one_of_mem (x : slTwoDiagonalCartan R) (c : R) :

@@ -94,7 +94,7 @@ theorem coe_lie_apply_of_mem_slComplexRealDiagonal
       ((((H : Matrix n n ℂ) k k).re - ((H : Matrix n n ℂ) l l).re : ℝ) : ℂ) *
         (X : Matrix n n ℂ) k l := by
   rw [LieSubalgebra.coe_bracket,
-    lie_apply_of_mem_diagonalCartan (mem_diagonalCartan_iff_isDiag.mpr hH.1), Complex.ofReal_sub,
+    lie_apply_of_isDiag hH.1, Complex.ofReal_sub,
     ofReal_re_apply_self_of_mem_slComplexRealDiagonal hH,
     ofReal_re_apply_self_of_mem_slComplexRealDiagonal hH]
 

@@ -239,9 +239,7 @@ theorem typeDDiagonalMatrix_lie_apply (d : ι → K) (X : Matrix (ι ⊕ ι) (ι
     ⁅typeDDiagonalMatrix d, X⁆ a b =
       (typeDDiagonalValue d a - typeDDiagonalValue d b) * X a b := by
   simpa only [typeDDiagonalMatrix, diagonal_apply_eq] using
-    lie_apply_of_mem_diagonalCartan
-      (diagonal_mem_diagonalCartan (typeDDiagonalValue d))
-      X a b
+    lie_apply_of_isDiag (isDiag_diagonal (typeDDiagonalValue d)) X a b
 
 /-- The adjoint action of the bundled Cartan element `diag(d, -d)` has the same entrywise normal
 form. -/

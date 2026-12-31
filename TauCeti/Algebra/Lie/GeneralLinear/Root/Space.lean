@@ -32,8 +32,8 @@ pairs `(i, j)` and `(j, i)` share a root space as well. Only for `i ≠ j`, over
 from characteristic two, is a root space the line spanned by a single matrix unit
 (`TauCeti.rootSpace_glWeightSub_eq_span`).
 
-Everything rests on one computation, `TauCeti.lie_apply_of_mem_diagonalCartan`: the adjoint action
-of a diagonal matrix scales the `(a, b)` entry by `A a a - A b b`. Equivalently `ad A` is the
+Everything rests on one computation, `TauCeti.lie_apply_of_isDiag`: commutation with a diagonal
+matrix `A` scales the `(a, b)` entry by `A a a - A b b`. Equivalently `ad A` is the
 diagonal operator on the matrix-unit basis with entries `A a a - A b b`
 (`TauCeti.toEnd_diagonalCartan_eq_toLin_diagonal`), which is what puts Mathlib's theory of diagonal
 operators at our disposal: over a reduced ring the generalized weight spaces are honest simultaneous
@@ -112,7 +112,8 @@ theorem toEnd_diagonalCartan_eq_toLin_diagonal (A : diagonalCartan R n) :
   refine (stdBasis R n n).ext fun p => ?_
   rw [LieModule.toEnd_apply_apply, LieSubalgebra.coe_bracket_of_module, toLin_self,
     Finset.sum_eq_single p (fun q _ hq => by rw [diagonal_apply_ne _ hq, zero_smul]) (by simp),
-    diagonal_apply_eq, stdBasis_eq_single, lie_single_of_mem_diagonalCartan A.property]
+    diagonal_apply_eq, stdBasis_eq_single,
+    lie_single_of_isDiag (mem_diagonalCartan_iff_isDiag.mp A.property)]
 
 /-! ### Triangularizability: the diagonal Cartan of `gl n R` is split -/
 
@@ -162,7 +163,8 @@ theorem mem_rootSpace_diagonalCartan_of_forall {χ : Module.Dual R (diagonalCart
   rw [LieModule.mem_weightSpace]
   intro A
   ext a b
-  rw [LieSubalgebra.coe_bracket_of_module, lie_apply_of_mem_diagonalCartan A.property,
+  rw [LieSubalgebra.coe_bracket_of_module,
+    lie_apply_of_isDiag (mem_diagonalCartan_iff_isDiag.mp A.property),
     Matrix.smul_apply, smul_eq_mul]
   by_cases hab : glWeightSub R n a b = χ
   · rw [← glWeightSub_apply a b A, hab]
@@ -190,9 +192,9 @@ theorem mem_rootSpace_diagonalCartan_iff [IsDomain R] (χ : Module.Dual R (diago
   rw [rootSpace_diagonalCartan_eq_weightSpace, LieModule.mem_weightSpace] at hB
   set A := diagonalCartanBasis R n k
   have hentry := congrFun (congrFun (hB A) a) b
-  rw [LieSubalgebra.coe_bracket_of_module, lie_apply_of_mem_diagonalCartan A.property,
-      Matrix.smul_apply,
-    smul_eq_mul, ← glWeightSub_apply a b A] at hentry
+  rw [LieSubalgebra.coe_bracket_of_module,
+    lie_apply_of_isDiag (mem_diagonalCartan_iff_isDiag.mp A.property),
+    Matrix.smul_apply, smul_eq_mul, ← glWeightSub_apply a b A] at hentry
   exact (mul_eq_zero.mp (by linear_combination hentry)).resolve_left (sub_ne_zero.mpr hk)
 
 /-! ### The root space decomposition -/

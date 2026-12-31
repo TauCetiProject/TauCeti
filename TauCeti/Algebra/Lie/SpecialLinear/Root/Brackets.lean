@@ -79,7 +79,7 @@ theorem lie_specialLinearCoroot_signedRoot
   rw [LieSubalgebra.coe_bracket, SetLike.val_smul, specialLinearSignedRoot_val]
   have hd := (mem_specialLinearDiagonal_iff r A _).mp
     (specialLinearCorootBasis r A t).property
-  rw [lie_single_of_mem_diagonalCartan (mem_diagonalCartan_iff_isDiag.mpr hd)]
+  rw [TauCeti.lie_single_of_isDiag hd]
   simp [specialLinearCorootBasis_apply, val_singleSubSingle, Matrix.single_apply]
 
 /-- Opposite roots on `[i, j]` bracket to `(-1) ^ (j.val - i.val)` times the sum

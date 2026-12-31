@@ -254,9 +254,9 @@ private theorem typeAShellEquiv_cartan_lie_root (h : Fin r → ℤ)
     typeAShellEquiv_root_typeAPairRoot r hpq]
   apply Subtype.ext
   rw [LieSubalgebra.coe_bracket, SetLike.val_smul, specialLinearSignedRoot_val,
-    lie_single_of_mem_diagonalCartan (mem_diagonalCartan_iff_isDiag.mpr (by
-      rw [coe_typeAShellEquiv_cartan]; exact isDiag_diagonal _)), coe_typeAShellEquiv_cartan,
-    diagonal_apply_eq, diagonal_apply_eq, dotProduct_cartanMatrix_A_mulVec,
+    TauCeti.lie_single_of_isDiag (by rw [coe_typeAShellEquiv_cartan]; exact isDiag_diagonal _),
+    coe_typeAShellEquiv_cartan, diagonal_apply_eq, diagonal_apply_eq,
+    dotProduct_cartanMatrix_A_mulVec,
     typeASimpleRootMatrix_mulVec_typeAPairRoot]
   simp [dotProduct_sub]
 

@@ -229,12 +229,11 @@ theorem lie_specialLinearDiagonalCartan_specialLinearRootBasis
   · rw [specialLinearRootBasis_inl]
     have h0 : ⁅h, specialLinearDiagonalCartanBasis r A i⁆ = 0 := trivial_lie_zero _ _ _ _
     simpa using congrArg Subtype.val h0
-  · have hd : (h : Matrix (Fin (r + 1)) (Fin (r + 1)) A) ∈ diagonalCartan A (Fin (r + 1)) :=
-      mem_diagonalCartan_iff_isDiag.mpr ((mem_specialLinearDiagonalCartan_iff r A _).mp h.property)
-    rw [specialLinearRootBasis_inr]
+  · rw [specialLinearRootBasis_inr]
     apply Subtype.ext
     rw [LieSubalgebra.coe_bracket, specialLinearSignedRoot_val, SetLike.val_smul,
-      specialLinearSignedRoot_val, lie_single_of_mem_diagonalCartan hd]
+      specialLinearSignedRoot_val,
+      TauCeti.lie_single_of_isDiag ((mem_specialLinearDiagonalCartan_iff r A _).mp h.property)]
     simp [specialLinearRootBasisWeight]
 
 /-- The diagonal Cartan subalgebra acts on the matrix unit `Eᵢⱼ` by the root `εᵢ - εⱼ`. -/
@@ -244,7 +243,8 @@ theorem lie_specialLinearDiagonalCartan_single (h : specialLinearDiagonalCartan 
       (specialLinearEpsilon r A i - specialLinearEpsilon r A j) h • single i j hij c := by
   rw [LieSubalgebra.coe_bracket_of_module]
   simpa [specialLinearEpsilon_apply] using
-    lie_single_of_isDiag ((mem_specialLinearDiagonalCartan_iff r A _).mp h.property) hij c
+    LieAlgebra.SpecialLinear.lie_single_of_isDiag
+      ((mem_specialLinearDiagonalCartan_iff r A _).mp h.property) hij c
 
 end WeightVectors
 

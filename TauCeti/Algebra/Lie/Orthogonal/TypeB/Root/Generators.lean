@@ -489,11 +489,11 @@ theorem typeBDiagonalMatrix_lie_differenceRootGenerator (d : ι → K) (i j : ι
     ⁅(⟨typeBDiagonalMatrix d, typeBDiagonalMatrix_mem_typeB d⟩ :
         LieAlgebra.Orthogonal.typeB ι K), typeBDifferenceRootGenerator (K := K) i j hij⁆ =
       (d i - d j) • typeBDifferenceRootGenerator i j hij := by
-  have hd := typeBDiagonalMatrix_mem_diagonalCartan (K := K) d
+  have hd := mem_diagonalCartan_iff_isDiag.mp (typeBDiagonalMatrix_mem_diagonalCartan (K := K) d)
   apply Subtype.ext
   rw [LieSubalgebra.coe_bracket, SetLike.val_smul, coe_typeBDifferenceRootGenerator,
-    typeBDifferenceRootMatrix_def, lie_sub, lie_single_of_mem_diagonalCartan hd,
-    lie_single_of_mem_diagonalCartan hd, smul_sub]
+    typeBDifferenceRootMatrix_def, lie_sub, lie_single_of_isDiag hd,
+    lie_single_of_isDiag hd, smul_sub]
   simp [sub_eq_add_neg, add_comm]
 
 /-- A split diagonal element acts on the positive short-root vector of weight `εᵢ`. -/
@@ -502,11 +502,11 @@ theorem typeBDiagonalMatrix_lie_shortRootGenerator (d : ι → K) (i : ι) :
     ⁅(⟨typeBDiagonalMatrix d, typeBDiagonalMatrix_mem_typeB d⟩ :
         LieAlgebra.Orthogonal.typeB ι K), typeBShortRootGenerator (K := K) i⁆ =
       d i • typeBShortRootGenerator i := by
-  have hd := typeBDiagonalMatrix_mem_diagonalCartan (K := K) d
+  have hd := mem_diagonalCartan_iff_isDiag.mp (typeBDiagonalMatrix_mem_diagonalCartan (K := K) d)
   apply Subtype.ext
   rw [LieSubalgebra.coe_bracket, SetLike.val_smul, coe_typeBShortRootGenerator,
-    typeBShortRootMatrix_def, lie_sub, lie_single_of_mem_diagonalCartan hd,
-    lie_single_of_mem_diagonalCartan hd, smul_sub]
+    typeBShortRootMatrix_def, lie_sub, lie_single_of_isDiag hd,
+    lie_single_of_isDiag hd, smul_sub]
   simp
 
 /-- A split diagonal element acts on the negative short-root vector of weight `-εᵢ`. -/
@@ -515,11 +515,11 @@ theorem typeBDiagonalMatrix_lie_shortNegativeRootGenerator (d : ι → K) (i : �
     ⁅(⟨typeBDiagonalMatrix d, typeBDiagonalMatrix_mem_typeB d⟩ :
         LieAlgebra.Orthogonal.typeB ι K), typeBShortNegativeRootGenerator (K := K) i⁆ =
       -(d i) • typeBShortNegativeRootGenerator i := by
-  have hd := typeBDiagonalMatrix_mem_diagonalCartan (K := K) d
+  have hd := mem_diagonalCartan_iff_isDiag.mp (typeBDiagonalMatrix_mem_diagonalCartan (K := K) d)
   apply Subtype.ext
   rw [LieSubalgebra.coe_bracket, SetLike.val_smul, coe_typeBShortNegativeRootGenerator,
-    typeBShortNegativeRootMatrix_def, lie_sub, lie_single_of_mem_diagonalCartan hd,
-    lie_single_of_mem_diagonalCartan hd, smul_sub]
+    typeBShortNegativeRootMatrix_def, lie_sub, lie_single_of_isDiag hd,
+    lie_single_of_isDiag hd, smul_sub]
   simp
 
 /-- The coroot `h_{εᵢ}` of the short root `εᵢ` in the split type-`B` Lie algebra. -/

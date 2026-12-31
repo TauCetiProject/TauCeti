@@ -36,8 +36,7 @@ theorem lie_single_of_isDiag {R n : Type*} [CommRing R] [Fintype n] [DecidableEq
       ((N : Matrix n n R) i i - (N : Matrix n n R) j j) • single i j hij c := by
   apply Subtype.ext
   simpa only [LieSubalgebra.coe_bracket, val_single, SetLike.val_smul] using
-    TauCeti.lie_single_of_mem_diagonalCartan (TauCeti.mem_diagonalCartan_iff_isDiag.mpr hN)
-      i j c
+    TauCeti.lie_single_of_isDiag hN i j c
 
 end LieAlgebra.SpecialLinear
 
@@ -70,8 +69,7 @@ theorem lie_apply_of_mem_specialLinearDiagonal {H : sl (Fin (r + 1)) A}
         (H : Matrix (Fin (r + 1)) (Fin (r + 1)) A) l l) *
         (X : Matrix (Fin (r + 1)) (Fin (r + 1)) A) k l := by
   rw [LieSubalgebra.coe_bracket]
-  exact lie_apply_of_mem_diagonalCartan
-    (mem_diagonalCartan_iff_isDiag.mpr ((mem_specialLinearDiagonal_iff r A H).mp hH)) _ k l
+  exact lie_apply_of_isDiag ((mem_specialLinearDiagonal_iff r A H).mp hH) _ k l
 
 variable {r A} in
 /-- Trace-zero diagonal matrices commute. -/

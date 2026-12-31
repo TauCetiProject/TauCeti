@@ -327,8 +327,8 @@ theorem lie_typeBDiagonalEquiv_apply (X : LieAlgebra.Orthogonal.typeB ι K) (d :
         LieAlgebra.Orthogonal.typeB ι K) : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K) a b =
       (typeBDiagonalValue d b - typeBDiagonalValue d a) *
         (X : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K) a b := by
-  have h := lie_apply_of_mem_diagonalCartan
-    (diagonal_mem_diagonalCartan (typeBDiagonalValue d))
+  have h := lie_apply_of_isDiag
+    (isDiag_diagonal (typeBDiagonalValue d))
     (X : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K) a b
   -- Identify the public type-`B` diagonal with the ambient diagonal used by the generic theorem.
   change (⁅typeBDiagonalMatrix d,

@@ -354,9 +354,9 @@ theorem lie_cartanGenerator_rootGenerator (k : Fin r ⊕ Fin r) (j : Fin r) :
     rw [SetLike.val_smul, val_rootGenerator]
   rw [LieSubalgebra.coe_bracket, hcoe]
   rw [val_cartanGenerator, val_rootGenerator,
-    lie_single_of_mem_diagonalCartan
+    TauCeti.lie_single_of_isDiag (mem_diagonalCartan_iff_isDiag.mp
       (sub_mem (single_self_mem_diagonalCartan j.castSucc 1)
-        (single_self_mem_diagonalCartan j.succ 1)),
+        (single_self_mem_diagonalCartan j.succ 1))),
     ← ite_sub_ite_sub_ite_sub_ite_eq_rootGeneratorWeight r k j]
   simp only [Matrix.sub_apply, Matrix.single_apply, and_self, Int.cast_sub,
     apply_ite (fun z : ℤ => (z : ℚ)), Int.cast_one, Int.cast_zero, eq_comm]

@@ -980,8 +980,7 @@ private theorem lie_cartanGeneratorMatrix_eq_smul_of_apply (i j : B) (M : Matrix
     ⁅T.cartanGeneratorMatrix i, M⁆ = (-s * T.cartanMatrix i j) • M := by
   ext a b
   rw [cartanGeneratorMatrix]
-  rw [TauCeti.lie_apply_of_mem_diagonalCartan
-    (TauCeti.diagonal_mem_diagonalCartan (fun b ↦ T.weight b i))]
+  rw [TauCeti.lie_apply_of_isDiag (Matrix.isDiag_diagonal fun b ↦ T.weight b i)]
   rw [hM a b, Matrix.smul_apply, hM a b]
   simp only [Matrix.diagonal_apply_eq]
   split_ifs with h

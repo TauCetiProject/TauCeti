@@ -376,10 +376,7 @@ theorem toEnd_typeDDiagonalCartan_matrix_eq_toLin_diagonal (A : typeDDiagonalCar
   ext a b
   rw [typeDMatrixWeight_apply]
   simp only [LieSubalgebra.coe_bracket_of_module]
-  have hA : (A : Matrix (ι ⊕ ι) (ι ⊕ ι) K) ∈ diagonalCartan K (ι ⊕ ι) := by
-    rw [mem_diagonalCartan_iff_isDiag]
-    exact mem_typeDDiagonalCartan_iff_isDiag.mp A.property
-  rw [lie_single_of_mem_diagonalCartan hA]
+  rw [lie_single_of_isDiag (mem_typeDDiagonalCartan_iff_isDiag.mp A.property)]
 
 /-- Over a reduced ring, the root spaces for the split diagonal Cartan are honest simultaneous
 eigenspaces rather than merely generalized eigenspaces. -/
@@ -416,10 +413,8 @@ theorem typeDDiagonalCartan_lie_apply (A : typeDDiagonalCartan K ι)
     (X : Matrix (ι ⊕ ι) (ι ⊕ ι) K) (a b : ι ⊕ ι) :
     ⁅(A : Matrix (ι ⊕ ι) (ι ⊕ ι) K),
         X⁆ a b = typeDMatrixWeight a b A * X a b := by
-  have hA : (A : Matrix (ι ⊕ ι) (ι ⊕ ι) K) ∈ diagonalCartan K (ι ⊕ ι) := by
-    rw [mem_diagonalCartan_iff_isDiag]
-    exact mem_typeDDiagonalCartan_iff_isDiag.mp A.property
-  rw [lie_apply_of_mem_diagonalCartan hA, typeDMatrixWeight_apply]
+  rw [lie_apply_of_isDiag (mem_typeDDiagonalCartan_iff_isDiag.mp A.property),
+    typeDMatrixWeight_apply]
 
 /-- An entry of a generalized root vector vanishes when its weight difference from the root is
 regular at some element of the diagonal Cartan. -/

@@ -77,8 +77,7 @@ theorem lie_apply_of_mem_diagonalSubalgebra {H : sp l R} (hH : H ∈ diagonalSub
       ((H : Matrix (l ⊕ l) (l ⊕ l) R) a a - (H : Matrix (l ⊕ l) (l ⊕ l) R) b b) *
         (X : Matrix (l ⊕ l) (l ⊕ l) R) a b := by
   rw [LieSubalgebra.coe_bracket]
-  exact TauCeti.lie_apply_of_mem_diagonalCartan
-    (TauCeti.mem_diagonalCartan_iff_isDiag.mpr (mem_diagonalSubalgebra.mp hH)) _ a b
+  exact TauCeti.lie_apply_of_isDiag (mem_diagonalSubalgebra.mp hH) _ a b
 
 /-- The element `H_i = E_(i, i) - E_(n + i, n + i)` of `𝔞`. -/
 def diagonalSubalgebraElement (i : l) : diagonalSubalgebra l R :=

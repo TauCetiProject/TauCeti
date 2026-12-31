@@ -405,7 +405,7 @@ private theorem lie_cartanGeneratorMatrix_single (j : Fin (n + 1))
     (a b : Fin (n + 1) ⊕ Fin (n + 1)) :
     ⁅cartanGeneratorMatrix n j, single a b (1 : ℚ)⁆ =
       ((weight n a j - weight n b j : ℤ) : ℚ) • single a b (1 : ℚ) := by
-  rw [cartanGeneratorMatrix, lie_single_of_mem_diagonalCartan (diagonal_mem_diagonalCartan _),
+  rw [cartanGeneratorMatrix, lie_single_of_isDiag (isDiag_diagonal _),
     diagonal_apply_eq, diagonal_apply_eq, Int.cast_sub]
 
 /-- The matrix commutator of a Cartan generator with a raising generator. -/
