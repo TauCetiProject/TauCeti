@@ -38,7 +38,8 @@ parabolic subgroup `Q` of `M`, the Jacquet module of `σ` for `Q` is a quotient 
 of `X` for the inverse image of `Q` in `P`. This is a smaller parabolic subgroup of `G`, so the
 Jacquet module is zero. Hence `σ` is quasi-cuspidal. The argument applies to every quotient
 homomorphism `P → M` with smooth kernel, and the theorems below are stated in this generality. The
-kernel of a Levi quotient is smooth (`TauCeti.HopfIdeal.IsLeviQuotient.smooth_kernel`).
+kernel of a Levi quotient is smooth
+(`TauCeti.FiniteTypeCommHopfAlgCat.IsLeviQuotient.smooth_kernel`).
 
 By Frobenius reciprocity, a map from `X` to the parabolic induction of `σ`, twisted by a character
 `δ` of `P(F)`, is a map of `P(F)`-representations from `X` to `δ ⊗ σ`, with `σ` inflated to `P(F)`.
@@ -49,13 +50,15 @@ in every proper Jacquet module of `σ`, and for an irreducible `σ` one such non
 (`Representation.IsCuspidal.of_forall_mem_coinvariantsKer`). So `σ` is cuspidal in every
 characteristic.
 
-Levi quotients always exist (`TauCeti.HopfIdeal.exists_isLeviQuotient`), and `G(F) ⧸ P(F)` is
-compact (`TauCeti.HopfIdeal.IsParabolic.compactSpace_quotient_of_isNonarchimedeanLocalField`).
+Levi quotients always exist (`TauCeti.FiniteTypeCommHopfAlgCat.exists_isLeviQuotient`), and
+`G(F) ⧸ P(F)` is compact
+(`TauCeti.HopfIdeal.IsParabolic.compactSpace_quotient_of_isNonarchimedeanLocalField`).
 Suppose that `X` is irreducible and that `P(F) → M(F)` is surjective. Then `P(F) → M(F)` is a
 quotient map (`TauCeti.PointTopology.isQuotientMap_quotientPointsMap`), and `X` embeds into the
 parabolic induction of some irreducible `σ`
 (`TauCeti.SmoothRep.exists_injective_hom_twistedParabolicInd`). The surjectivity holds in
-characteristic zero (`TauCeti.HopfIdeal.IsLeviQuotient.quotientPointsMap_surjective`), and for the
+characteristic zero
+(`TauCeti.FiniteTypeCommHopfAlgCat.IsLeviQuotient.quotientPointsMap_surjective`), and for the
 projection onto a Levi factor (`TauCeti.CommHopfAlgCat.quotientPointsMap_surjective_of_comp_eq_id`).
 
 The coefficients are an arbitrary commutative ring. Induction may be twisted by any smooth character
@@ -144,10 +147,11 @@ theorem exists_isParabolic_forall_lt_subsingleton_coinvariants [Algebra.Smooth F
 subgroup of `G` such that the Jacquet module of `V` is zero for all parabolic subgroups strictly
 contained in `P`, for instance a minimal one with nonzero Jacquet module, and let `P → M` be a
 quotient homomorphism with smooth kernel, for instance a Levi quotient
-(`TauCeti.HopfIdeal.IsLeviQuotient.smooth_kernel`). Let `W` be a representation of `M(F)`, and let
-`π : V → W` be a linear map that is compatible with the actions of the rational points of the
-unipotent radicals of the parabolic subgroups of `G` strictly contained in `P`. Then the image of
-`π` maps to zero in the Jacquet module of `W` for every proper parabolic subgroup of `M`. -/
+(`TauCeti.FiniteTypeCommHopfAlgCat.IsLeviQuotient.smooth_kernel`). Let `W` be a representation of
+`M(F)`, and let `π : V → W` be a linear map that is compatible with the actions of the rational
+points of the unipotent radicals of the parabolic subgroups of `G` strictly contained in `P`. Then
+the image of `π` maps to zero in the Jacquet module of `W` for every proper parabolic subgroup of
+`M`. -/
 theorem apply_mem_coinvariantsKer_of_forall_lt
     (hI : I.IsParabolic F G.obj) (hV : ∀ K : HopfIdeal F G, K.IsParabolic F G.obj → I < K →
       Subsingleton (Coinvariants (ρ.comp K.unipotentRadicalPoints.subtype)))
