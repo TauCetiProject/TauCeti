@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Comparison
-public import TauCeti.LinearAlgebra.Eigenspace.EquivariantBlock
+public import TauCeti.LinearAlgebra.Eigenspace.EquivariantBlock.Basic
 
 /-!
 # Hecke modules that belong to a Langlands parameter
