@@ -43,17 +43,6 @@ open scoped fwdDiff
 
 namespace TauCeti
 
-/-- In the expansion of the right side of Kemperman's identity, the terms with `k + 1` copies of
-the step cancel in pairs: adding `k` to `J` changes the sign and not the argument. -/
-private theorem sum_neg_one_pow_card_smul_eq_zero {ι G : Type*} [Fintype ι] [DecidableEq ι]
-    [AddCommGroup G] (i : ι) (F : Finset ι → G) (hF : ∀ J, i ∉ J → F (insert i J) = F J) :
-    ∑ J : Finset ι, (-1 : ℤ) ^ #J • F J = 0 := by
-  rw [← powerset_univ, ← insert_erase (mem_univ i), sum_powerset_insert (notMem_erase i univ),
-    ← sum_add_distrib]
-  refine sum_eq_zero fun J hJ ↦ ?_
-  have hi : i ∉ J := fun h ↦ notMem_erase i univ (mem_powerset.1 hJ h)
-  rw [card_insert_of_notMem hi, hF J hi, pow_succ, mul_neg_one, neg_smul, add_neg_cancel]
-
 /-- **Kemperman's identity.** The mixed difference along `h₀, …, hₙ₋₁` is the signed sum, over the
 subsets `J` of the steps, of the translates by `∑_{j ∈ J} hⱼ` of the `n`-fold differences with the
 single step `-∑_{j ∈ J} (j + 1)⁻¹ hⱼ`. -/
@@ -67,18 +56,18 @@ theorem fwdDiffList_ofFn_eq_sum_fwdDiff_iter (K : Type*) {M G : Type*} [Division
   · -- the terms without the step form the inclusion–exclusion sum of the mixed difference
     refine sum_congr rfl fun J _ ↦ ?_
     have hJ : #J ≤ n := by simpa using card_le_univ J
-    obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le hJ
-    rw [zero_smul, add_zero, Nat.choose_zero_right, Nat.cast_one, mul_one, Nat.sub_zero, smul_smul]
-    congr 1
-    rw [show n - #J = m by omega]
-    nth_rw 2 [hm]
-    rw [pow_add, ← mul_assoc, ← pow_add, Even.neg_one_pow ⟨_, rfl⟩, one_mul]
+    have hsign : (-1 : ℤ) ^ #J * (-1) ^ n = (-1) ^ (n - #J) := by
+      rw [← pow_add]
+      exact neg_one_pow_congr (by rw [Nat.even_add, Nat.even_sub hJ]; exact iff_comm)
+    rw [zero_smul, add_zero, Nat.choose_zero_right, Nat.cast_one, mul_one, Nat.sub_zero, smul_smul,
+      hsign]
   · -- the terms with `k + 1` copies of the step do not see `h k`, so they cancel in pairs
     intro k hk
     have hkn : k < n := mem_range.1 hk
     simp only [smul_comm ((-1 : ℤ) ^ _) ((-1 : ℤ) ^ (n - (k + 1)) * _) (_ : G)]
-    rw [← smul_sum, sum_neg_one_pow_card_smul_eq_zero ⟨k, hkn⟩, smul_zero]
-    intro J hJ
+    rw [← smul_sum, ← powerset_univ,
+      sum_powerset_neg_one_pow_card_smul_eq_zero (mem_univ ⟨k, hkn⟩), smul_zero]
+    intro J _ hJ
     rw [sum_insert hJ, sum_insert hJ]
     congr 1
     have hk0 : ((k : K) + 1) ≠ 0 := by exact_mod_cast k.succ_ne_zero

@@ -100,6 +100,9 @@ weak derivatives.
   characterization and their symmetry.
 * `TauCeti.norm_le_sum_pow_mul_sum_norm_sobolevGraphIteratedLineDerivL`: the graph norm is bounded
   by the weak derivatives along all words in a basis.
+* `TauCeti.exists_sobolevGraph_value_eq_of_hasWeakIteratedLineDerivOn`: weak derivatives in
+  `Lᵖ(Ω; X)` up to order `k` give an element of the graph, with a norm bound from their bounds along
+  words in a basis.
 * `TauCeti.tendsto_sobolevGraph_iff_sobolevGraphIteratedLineDerivL`: convergence in the graph is
   convergence of all weak iterated line derivatives of order at most `k`.
 * `TauCeti.exists_sobolevGraph_value_ae_eq_of_contDiffOn`: a `Cᵏ` function on `Ω` whose classical
@@ -967,6 +970,30 @@ theorem sobolevGraphIteratedLineDerivL_apply_eq_iff (h : n ≤ k) (v : Fin n →
   refine ⟨fun hg => hg ▸ hasWeakIteratedLineDerivOn_sobolevGraphIteratedLineDerivL h v u,
     fun hg => Lp.ext ?_⟩
   exact (hasWeakIteratedLineDerivOn_sobolevGraphIteratedLineDerivL h v u).ae_eq hg
+
+/-- **Elements of the graph from weak derivatives.** If `g ∈ Lᵖ(Ω; X)` has weak iterated line
+derivatives in `Lᵖ(Ω; X)` along all directions of every order `n ≤ k`, and those of order `n` along
+words in a basis `b` of `E` have norm at most `B n`, then `g` is the value of an element of the
+graph of order `k` with the corresponding norm bound. -/
+theorem exists_sobolevGraph_value_eq_of_hasWeakIteratedLineDerivOn {ι : Type*} [Fintype ι]
+    (b : Module.Basis ι ℝ E) {g : Lp X p (μ.restrict Ω)} {B : ℕ → ℝ}
+    (h : ∀ n ≤ k, ∀ v : Fin n → E, ∃ d : Lp X p (μ.restrict Ω),
+      HasWeakIteratedLineDerivOn μ Ω g d v ∧ ((∀ i, v i ∈ Set.range b) → ‖d‖ ≤ B n)) :
+    ∃ u : (sobolevGraph μ Ω p X k).Carrier, (sobolevGraph μ Ω p X k).value u = g ∧
+      ‖u‖ ≤ ∑ n : Fin (k + 1), ‖(b.equivFunL : E →L[ℝ] ι → ℝ)‖ ^ (n : ℕ) *
+        ((Fintype.card ι : ℝ) ^ (n : ℕ) * B n) := by
+  have hmem : MemWkp k p Ω g μ := memWkp_iff.2 ⟨Lp.memLp g, fun n hn v => by
+    obtain ⟨d, hd, -⟩ := h n hn v
+    exact ⟨d, Lp.memLp d, hd⟩⟩
+  obtain ⟨u, hu, -⟩ := (memWkp_iff_existsUnique_sobolevGraph_value_eq g).1 hmem
+  refine ⟨u, hu, (norm_le_sum_pow_mul_sum_norm_sobolevGraphIteratedLineDerivL b u).trans ?_⟩
+  gcongr with n
+  calc _ ≤ ∑ _w : Fin n → ι, B n := by
+        refine Finset.sum_le_sum fun w _ => ?_
+        obtain ⟨d, hd, hdB⟩ := h n n.is_le (b ∘ w)
+        rw [(sobolevGraphIteratedLineDerivL_apply_eq_iff n.is_le (b ∘ w) u d).2 (by rwa [hu])]
+        exact hdB fun i => ⟨w i, rfl⟩
+    _ = _ := by simp
 
 /-- **Symmetry of weak derivatives.** Reordering the directions does not change the weak iterated
 line derivative map. -/
