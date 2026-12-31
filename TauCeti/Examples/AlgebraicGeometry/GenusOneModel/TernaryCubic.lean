@@ -14,7 +14,8 @@ The Fermat cubic `x³ + y³ + z³` has `(c₄, c₆, Δ) = (0, 5832, -19683)`. T
 `(c₄, c₆, Δ) = (1, -1, 0)`: its discriminant vanishes, but `c₄` and `c₆` do not, and their values
 are units, so `c₄` and `c₆` are primitive integral polynomials. The Weierstrass cubic
 `y²z - x³ + xz²` has `c₄ = 48`, which fixes the sign of `c₄`. The Hessian of the Fermat cubic is
-`-108xyz`, so its Hesse pencil is spanned by the Fermat cubic and `xyz`.
+`-108xyz`, so over a ring in which `108` is a unit, such as `ℚ`, its Hesse pencil is spanned by the
+Fermat cubic and `xyz`.
 -/
 
 public section
@@ -38,7 +39,7 @@ example : let U := (coeffEquiv ℤ).symm ![0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
     WeierstrassCurve.b₈]
 
 /-- The Weierstrass cubic `y²z - x³ + xz²` of `y² = x³ - x` has `c₄ = 48`. -/
-example : c₄ (ofWeierstrass (⟨0, 0, 0, -1, 0⟩ : WeierstrassCurve ℤ)) = 48 := by
+example : c₄ (⟨0, 0, 0, -1, 0⟩ : WeierstrassCurve ℤ).toTernaryCubic = 48 := by
   simp [WeierstrassCurve.c₄, WeierstrassCurve.b₂, WeierstrassCurve.b₄]
 
 /-- The Hessian of the Fermat cubic is `-108xyz`. -/

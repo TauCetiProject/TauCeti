@@ -85,7 +85,11 @@ open IsLocalRing
 
 namespace TauCeti
 
-variable {R P ι : Type*} [CommSemiring R] [CommRing P] [Algebra R P]
+variable {R P ι : Type*} [CommSemiring R]
+
+section CommSemiring
+
+variable [CommSemiring P] [Algebra R P]
 
 /-- The Hessian matrix `(Dᵢ (Dⱼ f))` of `f` with respect to a family of derivations `D`. -/
 def hessian (D : ι → Derivation R P P) (f : P) : Matrix ι ι P :=
@@ -95,7 +99,10 @@ def hessian (D : ι → Derivation R P P) (f : P) : Matrix ι ι P :=
 theorem hessian_apply (D : ι → Derivation R P P) (f : P) (i j : ι) :
     hessian D f i j = D i (D j f) := (rfl)
 
-variable [IsLocalRing P] [DecidableEq ι] {x : ι → P} {D : ι → Derivation R P P}
+end CommSemiring
+
+variable [CommRing P] [Algebra R P] [IsLocalRing P] [DecidableEq ι] {x : ι → P}
+  {D : ι → Derivation R P P}
 
 /-- The partial derivative `Dⱼ` of `Σ cᵢ xᵢ` is `cⱼ` modulo the maximal ideal. -/
 private theorem apply_sum_mul_sub_mem [Fintype ι]

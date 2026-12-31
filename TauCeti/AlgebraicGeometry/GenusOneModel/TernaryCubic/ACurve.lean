@@ -24,15 +24,17 @@ is not proved here. The invariants `c₄`, `c₆` and `Δ` of the cubic are thos
 The `a`-invariants are not themselves invariants of the action of `𝒢₃ = Gₘ × GL₃` on ternary
 cubics, but the curve changes only by a change of variables. For the substitution
 `xᵢ ← xᵢ + t xⱼ` this is an explicit integral change of variables `[1; r, s, t']`, and scaling the
-variables by `d₁, d₂, d₃` multiplies each `aᵢ` by `(d₁ d₂ d₃)ⁱ`. Over a field these generate the
-action, so `g ∈ 𝒢₃` acts on `aCurve U` through a change of variables with scaling factor
-`u = (det g)⁻¹`. On the cubic `y²z + a₁xyz + a₃yz² - x³ - a₂x²z - a₄xz² - a₆z³` of a Weierstrass
-curve the construction returns that curve.
+variables by `d₁, d₂, d₃` multiplies each `aᵢ` by `(d₁ d₂ d₃)ⁱ`. Over a field these substitutions
+generate `GL₃`; the remaining factor `Gₘ` of `𝒢₃` multiplies the cubic by a scalar `r`, which
+multiplies each `aᵢ` by `rⁱ` (`aCurve_smul`). So `g ∈ 𝒢₃` acts on `aCurve U` through a change of
+variables with scaling factor `u = (det g)⁻¹`. On the cubic
+`y²z + a₁xyz + a₃yz² - x³ - a₂x²z - a₄xz² - a₆z³` of a Weierstrass curve the construction returns
+that curve.
 
 ## Main definitions
 
 * `TauCeti.GenusOneModel.TernaryCubic.aCurve`: the Weierstrass curve of the `a`-invariants.
-* `TauCeti.GenusOneModel.TernaryCubic.ofWeierstrass`: the ternary cubic of a Weierstrass curve.
+* `WeierstrassCurve.toTernaryCubic`: the ternary cubic of a Weierstrass curve.
 
 ## Main results
 
@@ -41,9 +43,10 @@ curve the construction returns that curve.
   commutative ring.
 * `TauCeti.GenusOneModel.TernaryCubic.exists_smul_aCurve_eq_rep`: over a field, `g ∈ 𝒢₃` changes
   `aCurve U` by a change of variables with `u = (det g)⁻¹`.
-* `TauCeti.GenusOneModel.TernaryCubic.aCurve_ofWeierstrass`: `aCurve` recovers a Weierstrass curve
-  from its ternary cubic.
-* `TauCeti.GenusOneModel.TernaryCubic.aCurve_mapHomogeneousSubmodule`: base change.
+* `WeierstrassCurve.aCurve_toTernaryCubic`: `aCurve` recovers a Weierstrass curve from its ternary
+  cubic.
+* `TauCeti.GenusOneModel.TernaryCubic.aCurve_mapHomogeneousSubmodule`,
+  `WeierstrassCurve.mapHomogeneousSubmodule_toTernaryCubic`: base change.
 
 ## References
 
@@ -147,25 +150,6 @@ theorem aCurve_def (U : homogeneousSubmodule (Fin 3) R 3) :
           m ^ 2 * (a * b * c₁ * c₂ + a * c * b₁ * b₃ + b * c * a₂ * a₃) + m ^ 3 * a * b * c } :=
   (rfl)
 
-/-- The cubic with coefficients `v` after the substitution `X i ← X i + t X j`. -/
-private theorem coe_transvection (i j : Fin 3) (t : R) (v : Fin 10 → R) :
-    (linearSubstRep (Fin 3) R 3 (op (transvection i j t)) ((coeffEquiv R).symm v) :
-      MvPolynomial (Fin 3) R) =
-      let X' : Fin 3 → MvPolynomial (Fin 3) R := fun k ↦ X k + if k = i then C t * X j else 0
-      C (v 0) * X' 0 ^ 3 + C (v 1) * X' 1 ^ 3 + C (v 2) * X' 2 ^ 3 + C (v 3) * X' 0 ^ 2 * X' 1 +
-        C (v 4) * X' 0 ^ 2 * X' 2 + C (v 5) * X' 0 * X' 1 ^ 2 + C (v 6) * X' 1 ^ 2 * X' 2 +
-        C (v 7) * X' 0 * X' 2 ^ 2 + C (v 8) * X' 1 * X' 2 ^ 2 +
-        C (v 9) * X' 0 * X' 1 * X' 2 := by
-  have h (k : Fin 3) : ∑ l, C (transvection i j t k l) * (X l : MvPolynomial (Fin 3) R) =
-      X k + if k = i then C t * X j else 0 := by
-    simp only [transvection, Matrix.add_apply, map_add, add_mul, Finset.sum_add_distrib]
-    congr 1
-    · simp [Matrix.one_apply, apply_ite C, ite_mul]
-    · by_cases hk : k = i
-      · subst hk; simp [Matrix.single_apply, apply_ite C, ite_mul]
-      · simp [hk, Ne.symm hk]
-  simp [coe_coeffEquiv_symm, linearSubst_X, h]
-
 /-- If a substitution sends the coefficients `v` to `w`, a change of variables from the curve of `v`
 to the curve of `w` is one to the curve of the substituted cubic. -/
 private theorem exists_smul_aCurve_aux {M : Matrix (Fin 3) (Fin 3) R} {v : Fin 10 → R}
@@ -193,7 +177,7 @@ private theorem exists_smul_aCurve_transvection_zero {j : Fin 3} (hj : 0 ≠ j) 
       (3 * v 0 * v 5 * v 2 * t - 2 * v 0 * v 6 * v 7 * t - v 3 * v 4 * v 8 * t - v 3 ^ 2 * v 2 * t
         - v 4 * v 5 * v 7 * t - 2 * v 0 * v 4 * v 8 * t ^ 2 - v 0 * v 7 * v 9 * t ^ 2 -
         2 * v 3 * v 4 * v 7 * t ^ 2 - 4 * v 0 * v 4 * v 7 * t ^ 3)
-      (by rw [coe_transvection, coe_coeffEquiv_symm]; simp [map_ofNat]; ring)
+      (by rw [coe_linearSubstRep_transvection, coe_coeffEquiv_symm]; simp [map_ofNat]; ring)
       (by ext <;> simp [aCurve, WeierstrassCurve.variableChange_def] <;> ring)
   · -- `X 0 ← X 0 + t X 2`
     exact exists_smul_aCurve_aux ![v 0, v 1, v 2 + v 7 * t + v 4 * t ^ 2 + v 0 * t ^ 3, v 3, v 4
@@ -203,7 +187,7 @@ private theorem exists_smul_aCurve_transvection_zero {j : Fin 3} (hj : 0 ≠ j) 
       (3 * v 0 * v 1 * v 7 * t - 2 * v 0 * v 5 * v 8 * t - v 3 * v 4 * v 6 * t -
         v 3 * v 5 * v 7 * t - v 4 ^ 2 * v 1 * t - 2 * v 0 * v 3 * v 6 * t ^ 2 -
         v 0 * v 5 * v 9 * t ^ 2 - 2 * v 3 * v 4 * v 5 * t ^ 2 - 4 * v 0 * v 3 * v 5 * t ^ 3)
-      (by rw [coe_transvection, coe_coeffEquiv_symm]; simp [map_ofNat]; ring)
+      (by rw [coe_linearSubstRep_transvection, coe_coeffEquiv_symm]; simp [map_ofNat]; ring)
       (by ext <;> simp [aCurve, WeierstrassCurve.variableChange_def] <;> ring)
 
 /-- The two substitutions `X 1 ← X 1 + t X j` with `j ≠ 1`. -/
@@ -220,7 +204,7 @@ private theorem exists_smul_aCurve_transvection_one {j : Fin 3} (hj : 1 ≠ j) (
       (3 * v 3 * v 1 * v 2 * t - v 3 * v 6 * v 8 * t - 2 * v 4 * v 1 * v 8 * t -
         v 5 * v 6 * v 7 * t - v 5 ^ 2 * v 2 * t - 2 * v 1 * v 6 * v 7 * t ^ 2 -
         v 1 * v 8 * v 9 * t ^ 2 - 2 * v 5 * v 6 * v 8 * t ^ 2 - 4 * v 1 * v 6 * v 8 * t ^ 3)
-      (by rw [coe_transvection, coe_coeffEquiv_symm]; simp [map_ofNat]; ring)
+      (by rw [coe_linearSubstRep_transvection, coe_coeffEquiv_symm]; simp [map_ofNat]; ring)
       (by ext <;> simp [aCurve, WeierstrassCurve.variableChange_def] <;> ring)
   · exact absurd rfl hj
   · -- `X 1 ← X 1 + t X 2`
@@ -231,7 +215,7 @@ private theorem exists_smul_aCurve_transvection_one {j : Fin 3} (hj : 1 ≠ j) (
       (3 * v 0 * v 1 * v 8 * t - v 0 * v 6 ^ 2 * t - 2 * v 3 * v 1 * v 7 * t - v 3 * v 5 * v 8 * t
         - v 4 * v 5 * v 6 * t - v 3 * v 1 * v 9 * t ^ 2 - 2 * v 3 * v 5 * v 6 * t ^ 2 -
         2 * v 4 * v 1 * v 5 * t ^ 2 - 4 * v 3 * v 1 * v 5 * t ^ 3)
-      (by rw [coe_transvection, coe_coeffEquiv_symm]; simp [map_ofNat]; ring)
+      (by rw [coe_linearSubstRep_transvection, coe_coeffEquiv_symm]; simp [map_ofNat]; ring)
       (by ext <;> simp [aCurve, WeierstrassCurve.variableChange_def] <;> ring)
 
 /-- The two substitutions `X 2 ← X 2 + t X j` with `j ≠ 2`. -/
@@ -248,7 +232,7 @@ private theorem exists_smul_aCurve_transvection_two {j : Fin 3} (hj : 2 ≠ j) (
       (-2 * v 3 * v 6 * v 2 * t + 3 * v 4 * v 1 * v 2 * t - v 4 * v 6 * v 8 * t -
         v 1 * v 7 ^ 2 * t - v 5 * v 7 * v 8 * t - 2 * v 5 * v 2 * v 8 * t ^ 2 -
         v 6 * v 2 * v 9 * t ^ 2 - 2 * v 6 * v 7 * v 8 * t ^ 2 - 4 * v 6 * v 2 * v 8 * t ^ 3)
-      (by rw [coe_transvection, coe_coeffEquiv_symm]; simp [map_ofNat]; ring)
+      (by rw [coe_linearSubstRep_transvection, coe_coeffEquiv_symm]; simp [map_ofNat]; ring)
       (by ext <;> simp [aCurve, WeierstrassCurve.variableChange_def] <;> ring)
   · -- `X 2 ← X 2 + t X 1`
     exact exists_smul_aCurve_aux ![v 0, v 1 + v 6 * t + v 8 * t ^ 2 + v 2 * t ^ 3, v 2, v 3 +
@@ -258,7 +242,7 @@ private theorem exists_smul_aCurve_transvection_two {j : Fin 3} (hj : 2 ≠ j) (
       (3 * v 0 * v 6 * v 2 * t - v 0 * v 8 ^ 2 * t - v 3 * v 7 * v 8 * t - 2 * v 4 * v 5 * v 2 * t
         - v 4 * v 6 * v 7 * t - 2 * v 3 * v 2 * v 7 * t ^ 2 - v 4 * v 2 * v 9 * t ^ 2 -
         2 * v 4 * v 7 * v 8 * t ^ 2 - 4 * v 4 * v 2 * v 7 * t ^ 3)
-      (by rw [coe_transvection, coe_coeffEquiv_symm]; simp [map_ofNat]; ring)
+      (by rw [coe_linearSubstRep_transvection, coe_coeffEquiv_symm]; simp [map_ofNat]; ring)
       (by ext <;> simp [aCurve, WeierstrassCurve.variableChange_def] <;> ring)
   · exact absurd rfl hj
 
@@ -293,7 +277,7 @@ theorem aCurve_linearSubstRep_diagonal (d : Fin 3 → R) (U : homogeneousSubmodu
         d 0 ^ 2 * d 2 * v 4, d 0 * d 1 ^ 2 * v 5, d 1 ^ 2 * d 2 * v 6, d 0 * d 2 ^ 2 * v 7,
         d 1 * d 2 ^ 2 * v 8, d 0 * d 1 * d 2 * v 9] := by
     ext1
-    simp [coe_coeffEquiv_symm, linearSubst_X, Matrix.diagonal_apply, apply_ite C, ite_mul]
+    simp [coe_coeffEquiv_symm, linearSubst_diagonal]
     ring
   rw [h]
   ext <;> simp [aCurve, Fin.prod_univ_three] <;> ring
@@ -342,29 +326,44 @@ theorem exists_smul_aCurve_eq_rep {K : Type*} [Field K] (g : Kˣ × GL (Fin 3) K
   · rw [mul_smul, h, rep_eq_smul_linearSubstRep, aCurve_smul]
     ext <;> simp [WeierstrassCurve.variableChange_def]
 
+end TauCeti.GenusOneModel.TernaryCubic
+
+namespace WeierstrassCurve
+
+open TauCeti TauCeti.GenusOneModel.TernaryCubic
+
+variable {R S : Type*} [CommRing R] [CommRing S]
+
 /-- The **ternary cubic of a Weierstrass curve**,
 `y²z + a₁xyz + a₃yz² - x³ - a₂x²z - a₄xz² - a₆z³`: Mathlib's Weierstrass polynomial in projective
 coordinates, Fisher's map `π₃` from Weierstrass equations to genus-one models of degree three. -/
-noncomputable def ofWeierstrass (E : WeierstrassCurve R) : homogeneousSubmodule (Fin 3) R 3 :=
+noncomputable def toTernaryCubic (E : WeierstrassCurve R) : homogeneousSubmodule (Fin 3) R 3 :=
   ⟨E.toProjective.polynomial,
     (mem_homogeneousSubmodule 3 _).mpr E.toProjective.isHomogeneous_polynomial⟩
 
 @[simp]
-theorem coe_ofWeierstrass (E : WeierstrassCurve R) :
-    (ofWeierstrass E : MvPolynomial (Fin 3) R) = E.toProjective.polynomial :=
+theorem coe_toTernaryCubic (E : WeierstrassCurve R) :
+    (E.toTernaryCubic : MvPolynomial (Fin 3) R) = E.toProjective.polynomial :=
   (rfl)
 
 /-- The ten coefficients of the ternary cubic of a Weierstrass curve. -/
-theorem coeffEquiv_ofWeierstrass (E : WeierstrassCurve R) :
-    coeffEquiv R (ofWeierstrass E) = ![-1, 0, -E.a₆, 0, -E.a₂, 0, 1, -E.a₄, E.a₃, E.a₁] := by
+theorem coeffEquiv_toTernaryCubic (E : WeierstrassCurve R) :
+    coeffEquiv R E.toTernaryCubic = ![-1, 0, -E.a₆, 0, -E.a₂, 0, 1, -E.a₄, E.a₃, E.a₁] := by
   rw [← LinearEquiv.eq_symm_apply]
   ext1
   simp [coe_coeffEquiv_symm, WeierstrassCurve.Projective.polynomial]
   ring
 
+/-- The ternary cubic of a Weierstrass curve commutes with base change along a ring
+homomorphism. -/
+@[simp]
+theorem mapHomogeneousSubmodule_toTernaryCubic (φ : R →+* S) (E : WeierstrassCurve R) :
+    mapHomogeneousSubmodule φ 3 E.toTernaryCubic = (E.map φ).toTernaryCubic :=
+  Subtype.ext <| by simp
+
 /-- The curve of the `a`-invariants of the ternary cubic of a Weierstrass curve is that curve. -/
 @[simp]
-theorem aCurve_ofWeierstrass (E : WeierstrassCurve R) : aCurve (ofWeierstrass E) = E := by
-  ext <;> simp [aCurve, coeffEquiv_ofWeierstrass]
+theorem aCurve_toTernaryCubic (E : WeierstrassCurve R) : aCurve E.toTernaryCubic = E := by
+  ext <;> simp [aCurve_def, coeffEquiv_toTernaryCubic]
 
-end TauCeti.GenusOneModel.TernaryCubic
+end WeierstrassCurve

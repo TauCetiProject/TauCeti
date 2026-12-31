@@ -8,6 +8,11 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Finrank
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 import Mathlib.LinearAlgebra.Matrix.MvPolynomial
+import TauCeti.Data.Finsupp.Weight
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.LinearAlgebra.Matrix.Transvection.Invariant
+import TauCeti.RingTheory.MvPolynomial.Evaluation.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.LinearSubst.BaseChange
 
 /-!
 # The ten coefficients of a ternary cubic
@@ -32,8 +37,15 @@ of ternary cubics to identities between polynomials in ten variables.
 * `TauCeti.GenusOneModel.TernaryCubic.coeffEquiv_apply`: the coordinates as polynomial coefficients.
 * `TauCeti.GenusOneModel.TernaryCubic.coe_coeffEquiv_symm`: the cubic with given coefficients,
   written out.
-* `TauCeti.GenusOneModel.TernaryCubic.coeffEquiv_mapHomogeneousSubmodule`: the coordinates commute
-  with base change.
+* `TauCeti.GenusOneModel.TernaryCubic.coeffEquiv_mapHomogeneousSubmodule`,
+  `TauCeti.GenusOneModel.TernaryCubic.mapHomogeneousSubmodule_coeffEquiv_symm`: the coordinates
+  commute with base change.
+* `TauCeti.GenusOneModel.TernaryCubic.coe_linearSubstRep_transvection`: the cubic with given
+  coefficients after an elementary substitution.
+* `TauCeti.GenusOneModel.TernaryCubic.coeffEquiv_linearSubstRep_zero`: the coefficient of `x³` after
+  the substitution by `M` is the value at the first column of `M`.
+* `TauCeti.GenusOneModel.TernaryCubic.eq_zero_of_coeffEquiv_linearSubstRep_zero`: over an infinite
+  domain, a cubic is zero if these coefficients vanish for all `M` with `det M ≠ 0`.
 * `TauCeti.GenusOneModel.TernaryCubic.exists_mapHomogeneousSubmodule_eq`: a linear change of
   variables in a ternary cubic is specialised from one over a domain of characteristic zero.
 
@@ -45,7 +57,7 @@ of ternary cubics to identities between polynomials in ten variables.
 
 public section
 
-open MvPolynomial MulOpposite
+open MvPolynomial Matrix MulOpposite
 
 namespace TauCeti.GenusOneModel.TernaryCubic
 
@@ -62,15 +74,12 @@ private theorem degree_exponent (i : Fin 10) : (exponent i).degree = 3 := by
 private theorem bijective_exponent :
     Function.Bijective fun i ↦ (⟨exponent i, degree_exponent i⟩ :
       {s : Fin 3 →₀ ℕ // s.degree = 3}) := by
-  refine ⟨fun i j h ↦ ?_, fun ⟨d, h⟩ ↦ ?_⟩
-  · exact (Finsupp.equivFunOnFinite.symm.injective.comp (by decide)) (congrArg Subtype.val h)
-  · rw [Finsupp.degree_eq_sum, Fin.sum_univ_three] at h
-    have key : ∀ f : Fin 3 → Fin 4, (f 0 : ℕ) + f 1 + f 2 = 3 → ∃ i : Fin 10, ∀ j,
-        ![![3, 0, 0], ![0, 3, 0], ![0, 0, 3], ![2, 1, 0], ![2, 0, 1], ![1, 2, 0], ![0, 2, 1],
-          ![1, 0, 2], ![0, 1, 2], ![1, 1, 1]] i j = (f j : ℕ) := by decide
-    obtain ⟨i, hi⟩ := key ![⟨d 0, by omega⟩, ⟨d 1, by omega⟩, ⟨d 2, by omega⟩] (by simpa using h)
-    refine ⟨i, Subtype.ext <| Finsupp.ext fun j ↦ (hi j).trans ?_⟩
-    fin_cases j <;> rfl
+  have hcard : Nat.card {s : Fin 3 →₀ ℕ // s.degree = 3} = 10 :=
+    (Nat.card_coe_set_eq _).trans <| (Finsupp.ncard_setOf_degree_eq 3).trans <| by
+      rw [Fintype.card_fin, Nat.multichoose_eq]; rfl
+  have : Finite {s : Fin 3 →₀ ℕ // s.degree = 3} := Nat.finite_of_card_ne_zero (by lia)
+  refine (Nat.bijective_iff_injective_and_card _).mpr ⟨fun i j h ↦ ?_, by rw [hcard, Nat.card_fin]⟩
+  exact (Finsupp.equivFunOnFinite.symm.injective.comp (by decide)) (congrArg Subtype.val h)
 
 variable {R S : Type*} [CommSemiring R] [CommSemiring S]
 
@@ -118,6 +127,56 @@ theorem coeffEquiv_mapHomogeneousSubmodule (φ : R →+* S) (U : homogeneousSubm
   ext
   simp [coeffEquiv, coeff_map]
 
+/-- Base change of the ternary cubic with given coefficients. -/
+@[simp]
+theorem mapHomogeneousSubmodule_coeffEquiv_symm (φ : R →+* S) (v : Fin 10 → R) :
+    mapHomogeneousSubmodule φ 3 ((coeffEquiv R).symm v) = (coeffEquiv S).symm (φ ∘ v) := by
+  simp [LinearEquiv.eq_symm_apply]
+
+/-- The coefficient of `x³` after the substitution by `M` is the value at the first column of
+`M`. -/
+theorem coeffEquiv_linearSubstRep_zero (M : Matrix (Fin 3) (Fin 3) R)
+    (U : homogeneousSubmodule (Fin 3) R 3) :
+    coeffEquiv R (linearSubstRep (Fin 3) R 3 (op M) U) 0 =
+      eval (M.col 0) (U : MvPolynomial (Fin 3) R) := by
+  have hU := (mem_homogeneousSubmodule 3 _).mp (linearSubstRep (Fin 3) R 3 (op M) U).property
+  simp only [coeffEquiv_apply, cons_val_zero, Finsupp.smul_single_one]
+  rw [hU.coeff_single_eq_eval, coe_linearSubstRep_apply, unop_op, eval_linearSubst,
+    mulVec_single_one]
+
+/-- The cubic with coefficients `v` after the substitution `X i ← X i + t X j`. -/
+theorem coe_linearSubstRep_transvection {R : Type*} [CommRing R] (i j : Fin 3) (t : R)
+    (v : Fin 10 → R) :
+    (linearSubstRep (Fin 3) R 3 (op (transvection i j t)) ((coeffEquiv R).symm v) :
+      MvPolynomial (Fin 3) R) =
+      let X' : Fin 3 → MvPolynomial (Fin 3) R := fun k ↦ X k + if k = i then C t * X j else 0
+      C (v 0) * X' 0 ^ 3 + C (v 1) * X' 1 ^ 3 + C (v 2) * X' 2 ^ 3 + C (v 3) * X' 0 ^ 2 * X' 1 +
+        C (v 4) * X' 0 ^ 2 * X' 2 + C (v 5) * X' 0 * X' 1 ^ 2 + C (v 6) * X' 1 ^ 2 * X' 2 +
+        C (v 7) * X' 0 * X' 2 ^ 2 + C (v 8) * X' 1 * X' 2 ^ 2 +
+        C (v 9) * X' 0 * X' 1 * X' 2 := by
+  have hC : (transvection i j t).map C = transvection i j (C t : MvPolynomial (Fin 3) R) := by
+    rw [transvection, Matrix.map_add _ (map_add C), Matrix.map_one _ C_0 C_1, Matrix.map_single,
+      transvection]
+  have h (k : Fin 3) : ∑ l, C (transvection i j t k l) * (X l : MvPolynomial (Fin 3) R) =
+      X k + if k = i then C t * X j else 0 := by
+    change ((transvection i j t).map C *ᵥ X) k = _
+    rw [hC, transvection_mulVec, Pi.add_apply, Pi.single_apply]
+  simp [coe_coeffEquiv_symm, linearSubst_X, h]
+
+/-- A cubic over an infinite domain is zero if the coefficient of `x³` vanishes after every
+substitution with nonzero determinant. -/
+theorem eq_zero_of_coeffEquiv_linearSubstRep_zero {R : Type*} [CommRing R] [IsDomain R]
+    [Infinite R] {W : homogeneousSubmodule (Fin 3) R 3}
+    (h : ∀ M : Matrix (Fin 3) (Fin 3) R, M.det ≠ 0 →
+      coeffEquiv R (linearSubstRep (Fin 3) R 3 (op M) W) 0 = 0) : W = 0 := by
+  refine Subtype.ext <| ((mem_homogeneousSubmodule 3 _).mp W.property)
+    |>.eq_zero_of_forall_eval_eq_zero_of_eval_ne_zero (isHomogeneous_X R 0)
+      (Cardinal.natCast_lt_aleph0.le.trans (Cardinal.aleph0_le_mk R)) (X_ne_zero 0) fun p hp ↦ ?_
+  have hW := h ((1 : Matrix (Fin 3) (Fin 3) R).updateCol 0 p) (by simpa using hp)
+  have hp' : ((1 : Matrix (Fin 3) (Fin 3) R).updateCol 0 p).col 0 = p :=
+    funext fun i ↦ (col_apply _ 0 i).trans updateCol_self
+  rwa [coeffEquiv_linearSubstRep_zero, hp'] at hW
+
 /-- **Reduction to characteristic zero.** Every pair of a matrix and a ternary cubic over a
 commutative ring is the base change of a pair over a domain of characteristic zero, in which the
 matrix has nonzero determinant; and this base change commutes with the substitution. -/
@@ -141,8 +200,8 @@ theorem exists_mapHomogeneousSubmodule_eq {R : Type*} [CommRing R]
     exact aeval_X (coeffEquiv R U) i
   refine ⟨_, inferInstance, inferInstance, inferInstance, φ, Matrix.mvPolynomialX (Fin 3) (Fin 3) A,
     U₀, Matrix.det_mvPolynomialX_ne_zero (Fin 3) A, hM, ?_, hU,
-    fun V ↦ Subtype.ext ?_⟩
+    fun V ↦ ?_⟩
   · rw [RingHom.map_det, RingHom.mapMatrix_apply, hM]
-  · simp [map_linearSubst, hM]
+  · rw [mapHomogeneousSubmodule_linearSubstRep, hM]
 
 end TauCeti.GenusOneModel.TernaryCubic

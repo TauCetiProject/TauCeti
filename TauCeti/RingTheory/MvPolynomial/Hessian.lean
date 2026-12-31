@@ -25,7 +25,7 @@ open Matrix
 
 namespace MvPolynomial
 
-variable {σ R : Type*} [Fintype σ] [CommRing R]
+variable {σ R : Type*} [Fintype σ] [CommSemiring R]
 
 /-- **The chain rule for the Hessian matrix under a linear change of variables**: the Hessian
 matrix of `p(Mx)` is `Mᵀ (∂²p)(Mx) M`. -/

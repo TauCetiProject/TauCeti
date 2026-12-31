@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.GenusOneModel.TernaryCubic.Invariants
 public import TauCeti.RingTheory.LocalRing.Hessian
-import TauCeti.RingTheory.MvPolynomial.Evaluation.Homogeneous
 import TauCeti.RingTheory.MvPolynomial.Hessian
 
 /-!
@@ -164,6 +163,11 @@ theorem hessian_smul (r : R) (U : homogeneousSubmodule (Fin 3) R 3) :
   ext i
   fin_cases i <;> simp [hessianCoeff] <;> ring
 
+/-- The Hessian of the zero cubic is zero. -/
+@[simp]
+theorem hessian_zero : hessian (0 : homogeneousSubmodule (Fin 3) R 3) = 0 := by
+  simpa using hessian_smul (0 : R) 0
+
 private theorem hessian_linearSubstRep_of_isDomain [IsDomain R] [CharZero R]
     (M : Matrix (Fin 3) (Fin 3) R) (U : homogeneousSubmodule (Fin 3) R 3) :
     hessian (linearSubstRep (Fin 3) R 3 (op M) U) =
@@ -198,36 +202,6 @@ theorem hessian_rep (g : Rˣ × GL (Fin 3) R) (U : homogeneousSubmodule (Fin 3) 
   ring
 
 /-! ### The Hesse pencil -/
-
-/-- The coefficient of `x³` is the value at `(1, 0, 0)`. -/
-private theorem coeffEquiv_linearSubstRep_zero (M : Matrix (Fin 3) (Fin 3) R)
-    (U : homogeneousSubmodule (Fin 3) R 3) :
-    coeffEquiv R (linearSubstRep (Fin 3) R 3 (op M) U) 0 =
-      eval (fun i ↦ M i 0) (U : MvPolynomial (Fin 3) R) := by
-  have h (V : homogeneousSubmodule (Fin 3) R 3) :
-      coeffEquiv R V 0 = eval ![1, 0, 0] (V : MvPolynomial (Fin 3) R) := by
-    obtain ⟨v, rfl⟩ := (coeffEquiv R).symm.surjective V
-    simp [coe_coeffEquiv_symm]
-  rw [h, coe_linearSubstRep_apply, unop_op, eval_linearSubst]
-  congr 2
-  ext i
-  simp [mulVec, dotProduct, Fin.sum_univ_three]
-
-/-- A cubic over an infinite domain vanishes if the coefficient of `x³` vanishes after every
-substitution with nonzero determinant. -/
-private theorem eq_zero_of_coeffEquiv_linearSubstRep_zero [IsDomain R] [Infinite R]
-    {W : homogeneousSubmodule (Fin 3) R 3}
-    (h : ∀ M : Matrix (Fin 3) (Fin 3) R, M.det ≠ 0 →
-      coeffEquiv R (linearSubstRep (Fin 3) R 3 (op M) W) 0 = 0) : W = 0 := by
-  refine Subtype.ext <| ((mem_homogeneousSubmodule 3 _).mp W.property)
-    |>.eq_zero_of_forall_eval_eq_zero_of_eval_ne_zero (isHomogeneous_X R 0)
-      (Cardinal.natCast_lt_aleph0.le.trans (Cardinal.aleph0_le_mk R)) (X_ne_zero 0) fun p hp ↦ ?_
-  have := h !![p 0, 0, 0; p 1, 1, 0; p 2, 0, 1] (by simpa [det_fin_three] using hp)
-  rw [coeffEquiv_linearSubstRep_zero] at this
-  have hp' : (fun i ↦ !![p 0, 0, 0; p 1, 1, 0; p 2, 0, 1] i 0) = p := by
-    ext i
-    fin_cases i <;> rfl
-  rwa [hp'] at this
 
 /-- The coefficient of `x³` in the part of `H(rv + sw)` of degree two in `r`. -/
 private def polarCoeff (v w : Fin 10 → R) : R :=

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.GenusOneModel.TernaryCubic.ACurve
+import TauCeti.RingTheory.MvPolynomial.LinearSubst.BaseChange
 
 /-!
 # The invariants of a ternary cubic
@@ -37,9 +38,9 @@ which fixes the normalisation, signs included.
   substitution.
 * `TauCeti.GenusOneModel.TernaryCubic.c₄_rep`, `TauCeti.GenusOneModel.TernaryCubic.c₆_rep`,
   `TauCeti.GenusOneModel.TernaryCubic.Δ_rep`: the invariants have weights `4`, `6` and `12`.
-* `TauCeti.GenusOneModel.TernaryCubic.c₄_ofWeierstrass`,
-  `TauCeti.GenusOneModel.TernaryCubic.c₆_ofWeierstrass`,
-  `TauCeti.GenusOneModel.TernaryCubic.Δ_ofWeierstrass`: the invariants of a Weierstrass cubic.
+* `WeierstrassCurve.c₄_toTernaryCubic`,
+  `WeierstrassCurve.c₆_toTernaryCubic`,
+  `WeierstrassCurve.Δ_toTernaryCubic`: the invariants of a Weierstrass cubic.
 * `TauCeti.GenusOneModel.TernaryCubic.c₄_coeffEquiv_symm`: `c₄` as a polynomial with `25` terms.
 
 ## Implementation notes
@@ -138,6 +139,11 @@ theorem c₄_smul (r : R) (U : homogeneousSubmodule (Fin 3) R 3) : c₄ (r • U
   simp only [c₄_def, aCurve_smul, WeierstrassCurve.c₄, WeierstrassCurve.b₂, WeierstrassCurve.b₄]
   ring
 
+/-- The zero cubic has `c₄ = 0`. -/
+@[simp]
+theorem c₄_zero : c₄ (0 : homogeneousSubmodule (Fin 3) R 3) = 0 := by
+  simpa using c₄_smul (0 : R) 0
+
 /-- `c₆` is homogeneous of degree `6` in the coefficients of the cubic. -/
 @[simp]
 theorem c₆_smul (r : R) (U : homogeneousSubmodule (Fin 3) R 3) : c₆ (r • U) = r ^ 6 * c₆ U := by
@@ -145,12 +151,22 @@ theorem c₆_smul (r : R) (U : homogeneousSubmodule (Fin 3) R 3) : c₆ (r • U
     WeierstrassCurve.b₆]
   ring
 
+/-- The zero cubic has `c₆ = 0`. -/
+@[simp]
+theorem c₆_zero : c₆ (0 : homogeneousSubmodule (Fin 3) R 3) = 0 := by
+  simpa using c₆_smul (0 : R) 0
+
 /-- `Δ` is homogeneous of degree `12` in the coefficients of the cubic. -/
 @[simp]
 theorem Δ_smul (r : R) (U : homogeneousSubmodule (Fin 3) R 3) : Δ (r • U) = r ^ 12 * Δ U := by
   simp only [Δ_def, aCurve_smul, WeierstrassCurve.Δ, WeierstrassCurve.b₂, WeierstrassCurve.b₄,
     WeierstrassCurve.b₆, WeierstrassCurve.b₈]
   ring
+
+/-- The zero cubic has `Δ = 0`. -/
+@[simp]
+theorem Δ_zero : Δ (0 : homogeneousSubmodule (Fin 3) R 3) = 0 := by
+  simpa using Δ_smul (0 : R) 0
 
 /-- The weights over a domain, for a substitution with nonzero determinant. -/
 private theorem weights_of_isDomain [IsDomain R] {M : Matrix (Fin 3) (Fin 3) R} (hM : M.det ≠ 0)
@@ -161,19 +177,16 @@ private theorem weights_of_isDomain [IsDomain R] {M : Matrix (Fin 3) (Fin 3) R} 
   let φ := algebraMap R (FractionRing R)
   have hφ : Function.Injective φ := IsFractionRing.injective R _
   have hdet : (M.map φ).det = φ M.det := (φ.map_det M).symm
-  have hU : mapHomogeneousSubmodule φ 3 (linearSubstRep (Fin 3) R 3 (op M) U) =
-      linearSubstRep (Fin 3) (FractionRing R) 3 (op (M.map φ)) (mapHomogeneousSubmodule φ 3 U) :=
-    Subtype.ext <| by simp [map_linearSubst]
   obtain ⟨C, hC, h⟩ := exists_smul_aCurve_eq_linearSubstRep (M := M.map φ)
     (by rwa [hdet, map_ne_zero_iff φ hφ]) (mapHomogeneousSubmodule φ 3 U)
   rw [hdet] at hC
+  have hcurve : (aCurve (linearSubstRep (Fin 3) R 3 (op M) U)).map φ = C • (aCurve U).map φ := by
+    rw [← aCurve_mapHomogeneousSubmodule, mapHomogeneousSubmodule_linearSubstRep, ← h,
+      aCurve_mapHomogeneousSubmodule]
   refine ⟨hφ ?_, hφ ?_, hφ ?_⟩
-  · rw [← c₄_mapHomogeneousSubmodule, hU, c₄_def, ← h, WeierstrassCurve.variableChange_c₄, hC,
-      ← c₄_def, c₄_mapHomogeneousSubmodule, map_mul, map_pow]
-  · rw [← c₆_mapHomogeneousSubmodule, hU, c₆_def, ← h, WeierstrassCurve.variableChange_c₆, hC,
-      ← c₆_def, c₆_mapHomogeneousSubmodule, map_mul, map_pow]
-  · rw [← Δ_mapHomogeneousSubmodule, hU, Δ_def, ← h, WeierstrassCurve.variableChange_Δ, hC,
-      ← Δ_def, Δ_mapHomogeneousSubmodule, map_mul, map_pow]
+  · simpa [c₄_def, WeierstrassCurve.variableChange_c₄, hC] using congrArg WeierstrassCurve.c₄ hcurve
+  · simpa [c₆_def, WeierstrassCurve.variableChange_c₆, hC] using congrArg WeierstrassCurve.c₆ hcurve
+  · simpa [Δ_def, WeierstrassCurve.variableChange_Δ, hC] using congrArg WeierstrassCurve.Δ hcurve
 
 /-- `c₄(U(Mx)) = (det M)⁴ c₄(U)` for every matrix `M`. -/
 @[simp]
@@ -217,21 +230,29 @@ theorem Δ_rep (g : Rˣ × GL (Fin 3) R) (U : homogeneousSubmodule (Fin 3) R 3) 
     Δ (rep R g U) = (det R g : R) ^ 12 * Δ U := by
   simp [rep_eq_smul_linearSubstRep, mul_pow, mul_assoc]
 
+end TauCeti.GenusOneModel.TernaryCubic
+
 /-! ### Weierstrass cubics -/
+
+namespace WeierstrassCurve
+
+open TauCeti.GenusOneModel
+
+variable {R : Type*} [CommRing R]
 
 /-- On the ternary cubic of a Weierstrass curve, `c₄` is Mathlib's `WeierstrassCurve.c₄`. -/
 @[simp]
-theorem c₄_ofWeierstrass (E : WeierstrassCurve R) : c₄ (ofWeierstrass E) = E.c₄ := by
-  simp [c₄_def]
+theorem c₄_toTernaryCubic (E : WeierstrassCurve R) : TernaryCubic.c₄ E.toTernaryCubic = E.c₄ := by
+  simp [TernaryCubic.c₄_def]
 
 /-- On the ternary cubic of a Weierstrass curve, `c₆` is Mathlib's `WeierstrassCurve.c₆`. -/
 @[simp]
-theorem c₆_ofWeierstrass (E : WeierstrassCurve R) : c₆ (ofWeierstrass E) = E.c₆ := by
-  simp [c₆_def]
+theorem c₆_toTernaryCubic (E : WeierstrassCurve R) : TernaryCubic.c₆ E.toTernaryCubic = E.c₆ := by
+  simp [TernaryCubic.c₆_def]
 
 /-- On the ternary cubic of a Weierstrass curve, `Δ` is Mathlib's `WeierstrassCurve.Δ`. -/
 @[simp]
-theorem Δ_ofWeierstrass (E : WeierstrassCurve R) : Δ (ofWeierstrass E) = E.Δ := by
-  simp [Δ_def]
+theorem Δ_toTernaryCubic (E : WeierstrassCurve R) : TernaryCubic.Δ E.toTernaryCubic = E.Δ := by
+  simp [TernaryCubic.Δ_def]
 
-end TauCeti.GenusOneModel.TernaryCubic
+end WeierstrassCurve
