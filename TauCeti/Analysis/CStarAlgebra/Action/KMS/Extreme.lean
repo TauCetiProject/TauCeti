@@ -57,8 +57,7 @@ public section
 noncomputable section
 
 open Complex ContinuousLinearMap PositiveLinearMap Set
-open PositiveContinuousLinearMap (gnsVectorFunctional_gnsRadonNikodym gnsVectorFunctional_one
-  gnsVectorFunctional_smul gnsVectorFunctional_star_mul gnsVectorPositiveFunctional_apply)
+open PositiveContinuousLinearMap (gnsVectorFunctional_star_mul gnsVectorPositiveFunctional_apply)
 open scoped ComplexOrder ComplexStarModule CStarAlgebra InnerProductSpace NNReal Pointwise
 
 namespace TauCeti.CStarAction
@@ -257,36 +256,17 @@ private theorem exists_eq_smul_one_of_mem_extremePoints_kmsStates
 private theorem mem_extremePoints_kmsStates_of_isFactor (hω : α.IsKMSState β ω)
     (hfactor : ω.toPositiveLinearMap.gnsVonNeumannAlgebra.IsFactor) :
     StrongDual.toWeakDual (ω : A →L[ℂ] ℂ) ∈ Set.extremePoints ℝ (α.kmsStates β) := by
-  let f := ω.toPositiveLinearMap
-  refine mem_extremePoints_iff_left.mpr ⟨toWeakDual_mem_kmsStates_iff.mpr hω, ?_⟩
-  rintro φ₁ hφ₁ φ₂ hφ₂ ⟨s, t, hs, ht, _, hcomb⟩
-  obtain ⟨ω₁, hω₁, rfl⟩ := mem_kmsStates_iff.mp hφ₁
-  obtain ⟨ω₂, _, rfl⟩ := mem_kmsStates_iff.mp hφ₂
-  let φc : A →P[ℂ] ℂ := Real.toNNReal s • ω₁
-  let φ : A →ₚ[ℂ] ℂ := φc.toPositiveLinearMap
-  have hφ_apply (a : A) : φ a = (s : ℂ) * ω₁ a := by
-    simp [φ, φc, NNReal.smul_def, Complex.real_smul, Real.coe_toNNReal _ hs.le]
-  have hcomb_apply (a : A) : (s : ℂ) * ω₁ a + (t : ℂ) * ω₂ a = ω a := by
-    simpa only [_root_.add_apply, _root_.smul_apply, StrongDual.toWeakDual_apply,
-      PositiveContinuousLinearMap.coe_toContinuousLinearMap, Complex.real_smul] using
-      DFunLike.congr_fun hcomb a
-  have hdom : ∀ a, 0 ≤ a → φ a ≤ (1 : ℂ) * ω a := fun a ha => by
-    rw [one_mul, hφ_apply, ← hcomb_apply a, le_add_iff_nonneg_right]
-    exact mul_nonneg (Complex.le_def.mpr ⟨ht.le, by simp⟩) (ω₂.map_nonneg ha)
-  have hT_center := VonNeumannAlgebra.mem_inf.mp (hω.gnsRadonNikodym_mem_inf_commutant hdom
-    fun a _ b hb => by simp only [hφ_apply, hω₁.apply_mul_entireExtension_mul_I a hb])
-  obtain ⟨c, hc⟩ := hfactor.exists_eq_smul_one hT_center.1 hT_center.2
-  have hval (a : A) : (s : ℂ) * ω₁ a = c * ω a := by
-    simpa [f, hc, gnsVectorFunctional_smul, gnsVectorFunctional_one, hφ_apply] using
-      (gnsVectorFunctional_gnsRadonNikodym (τ := ω) (g := φ) hdom a).symm
-  have hcs : c = (s : ℂ) := by
-    have h1 := hval 1
-    rw [← PositiveContinuousLinearMap.ofReal_opNorm_eq_map_one ω₁,
-      ← PositiveContinuousLinearMap.ofReal_opNorm_eq_map_one ω,
-      hω₁.norm_eq_one, hω.norm_eq_one, Complex.ofReal_one, mul_one, mul_one] at h1; exact h1.symm
-  refine DFunLike.ext _ _ fun a => ?_
-  simp only [StrongDual.toWeakDual_apply, PositiveContinuousLinearMap.coe_toContinuousLinearMap]
-  exact mul_left_cancel₀ (Complex.ofReal_ne_zero.mpr hs.ne') (by rw [hval a, hcs])
+  refine PositiveContinuousLinearMap.toWeakDual_mem_extremePoints_of_forall_eq_smul
+    kmsStates_subset_stateSpace (toWeakDual_mem_kmsStates_iff.mpr hω) fun ψ hψ s hs => ?_
+  rw [toWeakDual_mem_kmsStates_iff] at hψ
+  have hdom (a : A) (ha : 0 ≤ a) : (s • ψ) a ≤ ((1 : ℝ) : ℂ) * ω a := by simpa using hs a ha
+  -- The Radon–Nikodym operator of `s • ψ` lies in the centre of a factor, so it is a scalar.
+  have hT := VonNeumannAlgebra.mem_inf.mp <| hω.gnsRadonNikodym_mem_inf_commutant
+    (φ := (s • ψ).toPositiveLinearMap) hdom fun a _ b hb => by
+      simp [NNReal.smul_def, hψ.apply_mul_entireExtension_mul_I a hb]
+  obtain ⟨c, hc⟩ := hfactor.exists_eq_smul_one hT.1 hT.2
+  exact ⟨_, PositiveContinuousLinearMap.eq_nnNorm_gnsRadonNikodym_smul hdom
+    ⟨c, by rw [hc, Algebra.algebraMap_eq_smul_one]⟩⟩
 
 /-- **Extreme KMS states are factor states (Bratteli–Robinson 2, Theorem 5.3.30).** For a unital
 C⋆-dynamical system `(A, α)` and any real `β` (including `β = 0`), a β-KMS state `ω` is an

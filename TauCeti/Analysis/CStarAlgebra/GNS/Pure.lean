@@ -10,7 +10,6 @@ public import TauCeti.Analysis.CStarAlgebra.State.Pure
 import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 import Mathlib.Analysis.InnerProductSpace.StarOrder
 import TauCeti.Algebra.Order.Star.Subalgebra
-import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import TauCeti.Analysis.CStarAlgebra.GNS.RadonNikodym
 
 /-!
@@ -58,17 +57,9 @@ theorem centralizer_range_gnsNonUnitalStarAlgHom_eq_range_algebraMap_iff :
       ∀ g : A →P[ℂ] ℂ, (∀ a, 0 ≤ a → g a ≤ τ a) → ∃ c : ℝ≥0, g = c • τ := by
   refine ⟨fun h g hg => ?_, fun h =>
     Set.centralizer_eq_range_algebraMap_of_forall_nonneg_mem ?_ fun T hT hT₀ => ?_⟩
-  · -- The Radon–Nikodym operator of `g` is a nonnegative scalar, hence equal to its norm.
-    have hg' (a : A) (ha : 0 ≤ a) : g.toPositiveLinearMap a ≤ ((1 : ℝ) : ℂ) * τ a := by
-      simpa using hg a ha
-    have hT := TauCeti.eq_algebraMap_norm_of_nonneg
-      (nonneg_iff_isPositive.2 (τ.isPositive_gnsRadonNikodym g.toPositiveLinearMap))
-      (h ▸ PositiveLinearMap.gnsRadonNikodym_mem_centralizer hg')
-    refine ⟨‖τ.gnsRadonNikodym g.toPositiveLinearMap‖₊, PositiveContinuousLinearMap.ext fun a => ?_⟩
-    have hga := gnsVectorFunctional_gnsRadonNikodym hg' a
-    rw [hT, Algebra.algebraMap_eq_smul_one, gnsVectorFunctional_smul, smul_apply,
-      gnsVectorFunctional_one] at hga
-    simpa [NNReal.smul_def] using hga.symm
+  · have hg' (a : A) (ha : 0 ≤ a) : g a ≤ ((1 : ℝ) : ℂ) * τ a := by simpa using hg a ha
+    exact ⟨_, eq_nnNorm_gnsRadonNikodym_smul hg'
+      (h ▸ PositiveLinearMap.gnsRadonNikodym_mem_centralizer hg')⟩
   · rintro _ ⟨a, rfl⟩
     exact ⟨star a, map_star _ a⟩
   · -- The vector functional of `T` is dominated by `‖T‖ • τ`, so its multiple by `(‖T‖ + 1)⁻¹` is

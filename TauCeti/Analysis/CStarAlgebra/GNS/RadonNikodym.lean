@@ -9,6 +9,7 @@ public import TauCeti.Analysis.CStarAlgebra.GNS.VectorFunctional
 import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 import Mathlib.Analysis.InnerProductSpace.StarOrder
 import Mathlib.Analysis.Normed.Operator.Extend
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 
 /-!
 # The GNS commutant Radon–Nikodym theorem
@@ -50,6 +51,8 @@ order bijection between dominated positive functionals and positive operators in
   positive functionals and their GNS Radon–Nikodym operators.
 * `PositiveContinuousLinearMap.gnsVectorFunctional_gnsRadonNikodym` and
   `PositiveContinuousLinearMap.gnsRadonNikodym_gnsVectorPositiveFunctional`: inverse laws.
+* `PositiveContinuousLinearMap.eq_nnNorm_gnsRadonNikodym_smul`: if the Radon–Nikodym operator of `g`
+  is a scalar, then `g` is a multiple of the dominating functional.
 
 ## References
 
@@ -278,6 +281,21 @@ theorem gnsVectorFunctional_gnsRadonNikodym {τ : A →P[ℂ] ℂ} {g : A →ₚ
   obtain ⟨b, rfl⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.1 hx
   exact (τ.gnsVectorFunctional_star_mul (PositiveLinearMap.gnsRadonNikodym_mem_centralizer hg)
     b b).trans (PositiveLinearMap.inner_gnsRadonNikodym_toGNS hg b b)
+
+/-- A dominated positive functional whose GNS Radon–Nikodym operator is a scalar is a multiple of the
+dominating functional. The factor is the norm of the operator. -/
+theorem eq_nnNorm_gnsRadonNikodym_smul {τ g : A →P[ℂ] ℂ} {C : ℝ}
+    (hg : ∀ a, 0 ≤ a → g a ≤ (C : ℂ) * τ a)
+    (hT : τ.gnsRadonNikodym g.toPositiveLinearMap ∈
+      Set.range (algebraMap ℂ (τ.GNS →L[ℂ] τ.GNS))) :
+    g = ‖τ.gnsRadonNikodym g.toPositiveLinearMap‖₊ • τ := by
+  have hT' := TauCeti.eq_algebraMap_norm_of_nonneg
+    (nonneg_iff_isPositive.2 (τ.isPositive_gnsRadonNikodym g.toPositiveLinearMap)) hT
+  refine PositiveContinuousLinearMap.ext fun a => ?_
+  have hga := gnsVectorFunctional_gnsRadonNikodym (g := g.toPositiveLinearMap) hg a
+  rw [hT', Algebra.algebraMap_eq_smul_one, gnsVectorFunctional_smul, smul_apply,
+    gnsVectorFunctional_one] at hga
+  simpa [NNReal.smul_def] using hga.symm
 
 /-- The GNS Radon–Nikodym operator of the positive vector functional of a positive commutant
 operator `T` recovers `T`. -/

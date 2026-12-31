@@ -13,7 +13,8 @@ import TauCeti.Analysis.CStarAlgebra.GNS.Basic
 # The GNS space of a state
 
 A state `φ` of a possibly nonunital C⋆-algebra has norm one, so it is not the zero functional and
-its GNS Hilbert space is nonzero (`TauCeti.nontrivial_gns_toPositiveLinearMap`).
+its GNS Hilbert space is nonzero (`TauCeti.nontrivial_gns_toPositiveLinearMap`), by
+`PositiveLinearMap.nontrivial_gns_iff`.
 -/
 
 public section
@@ -27,14 +28,12 @@ variable {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing
 /-- The GNS space of a state is nonzero. -/
 instance nontrivial_gns_toPositiveLinearMap (φ : stateSpace A) :
     Nontrivial (StateSpace.toPositiveLinearMap φ).GNS := by
-  by_contra h
-  rw [not_nontrivial_iff_subsingleton] at h
-  have h₀ : (φ : WeakDual ℂ A) = StrongDual.toWeakDual 0 := ext_nonneg fun a ha ↦ by
-    obtain ⟨b, rfl⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.1 ha
-    rw [StrongDual.toWeakDual_apply, zero_apply, ← StateSpace.toPositiveLinearMap_apply]
-    exact ((StateSpace.toPositiveLinearMap φ).toGNS_eq_zero_iff b).1 (Subsingleton.elim _ _)
+  refine (PositiveLinearMap.nontrivial_gns_iff _).2 fun h ↦ ?_
+  have h₀ : toStrongDual (φ : WeakDual ℂ A) = 0 := ContinuousLinearMap.ext fun a ↦ by
+    rw [toStrongDual_apply, ← StateSpace.toPositiveLinearMap_apply, h]
+    simp
   have h₁ := norm_toStrongDual_of_mem_stateSpace φ.property
-  rw [h₀, StrongDual.toStrongDual_toWeakDual, norm_zero] at h₁
+  rw [h₀, norm_zero] at h₁
   exact zero_ne_one h₁
 
 end TauCeti
