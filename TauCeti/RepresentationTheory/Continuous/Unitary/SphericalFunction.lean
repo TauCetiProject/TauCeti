@@ -21,12 +21,12 @@ Let `K` be a subgroup of a topological group `G` and `ν` a left invariant proba
 `K`. This file relates the positive-definite spherical functions for `(G, K)` to unitary
 representations with a line of `K`-fixed vectors.
 
-If the `K`-fixed vectors of a unitary representation `π` are the line through a unit vector `v`
-whose orbit is continuous, then `g ↦ ⟪v, π g v⟫` is a spherical function; it is positive definite
-by `ContRepresentation.IsUnitary.posSemidef_inner_map_inv_mul`. Conversely, a positive-definite
-spherical function is such a coefficient for its GNS representation, which is strongly continuous
-and in which the `K`-fixed vectors are the line through the cyclic vector. Compactness of `K` is
-not needed.
+Let `π` be a unitary representation on a Hilbert space. If the `K`-fixed vectors form the line
+through a unit vector `v` with continuous orbit, then `g ↦ ⟪v, π g v⟫` is spherical. It is positive
+definite by `ContRepresentation.IsUnitary.posSemidef_inner_map_inv_mul`. Conversely, a
+positive-definite spherical function is such a coefficient for its GNS representation, which is
+strongly continuous and in which the `K`-fixed vectors are the line through the cyclic vector.
+Compactness of `K` is unnecessary.
 
 ## Main results
 
@@ -66,11 +66,13 @@ namespace ContRepresentation.IsUnitary
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace 𝕜 V] {π : ContRepresentation 𝕜 G V}
 
-/-- **Spherical functions from unitary representations.** If the `K`-fixed vectors of a unitary
-representation are the line through a unit vector `v`, and the orbit of `v` is continuous, then
-`g ↦ ⟪v, π g v⟫` is a spherical function. It is positive definite by
+omit [SeparatelyContinuousMul G] in
+/-- **Spherical functions from unitary representations.** Let `π` be a unitary representation on a
+Hilbert space. If the `K`-fixed space is spanned by a unit vector `v` with continuous orbit,
+then `g ↦ ⟪v, π g v⟫` is a spherical function. It is positive definite by
 `ContRepresentation.IsUnitary.posSemidef_inner_map_inv_mul`. -/
-theorem isSphericalFunction_inner [CompleteSpace V] [IsProbabilityMeasure ν]
+theorem isSphericalFunction_inner [ContinuousConstSMul Gᵐᵒᵖ G] [CompleteSpace V]
+    [IsProbabilityMeasure ν]
     [MeasurableConstSMul K K] [ν.IsMulLeftInvariant] (hπ : π.IsUnitary) {v : V}
     (hc : Continuous fun g ↦ π g v)
     (hv : ‖v‖ = 1) (hfix : (π.restrict K.subtype).invariants = Submodule.span 𝕜 {v}) :
@@ -84,7 +86,8 @@ theorem isSphericalFunction_inner [CompleteSpace V] [IsProbabilityMeasure ν]
       hvK b b.property, hπ.inner_map_right, hvK _ (inv_mem a.property)]
   have hcont : Continuous fun k ↦ (π.restrict K.subtype) k (π y v) := by
     simp only [restrict_apply, Subgroup.coe_subtype, ← mul_apply_eq_comp, ← map_mul]
-    exact hc.comp (by fun_prop : Continuous fun k : K ↦ (k : G) * y)
+    exact hc.comp ((continuous_const_smul (MulOpposite.op y) : Continuous fun g : G ↦ g * y).comp
+      continuous_subtypeVal)
   have hz := ((hπ.restrict K.subtype).pettisIntegrable_orbit (μ := ν) hcont).inner_pettisIntegral
   have hzK := pettisIntegral_apply_mem_invariants ν (π.restrict K.subtype) (π y v)
   obtain ⟨c, hcavg⟩ := Submodule.mem_span_singleton.1 (hfix ▸ hzK)

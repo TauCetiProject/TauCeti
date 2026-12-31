@@ -882,11 +882,12 @@ theorem IsTopologicallyIrreducible.weaklyContainedIn_of_ne_zero [CompleteSpace W
 
 /-! ### Strong continuity -/
 
-omit [CompleteSpace V] in
-/-- A unitary representation of a compactly coherent group, for instance a locally compact or a
-metrizable one, is strongly continuous if it is weakly contained in a family of strongly continuous
+omit [CompleteSpace V] [SeparatelyContinuousMul G] in
+/-- A unitary representation of a compactly coherent group with continuous left translations
+is strongly continuous if it is weakly contained in a family of strongly continuous
 representations. -/
-theorem WeaklyContainedInFamily.continuous_apply [CompactlyCoherentSpace G]
+theorem WeaklyContainedInFamily.continuous_apply [ContinuousConstSMul G G]
+    [CompactlyCoherentSpace G]
     (h : σ.WeaklyContainedInFamily π) (hσ : σ.IsUnitary)
     (hπ : ∀ i (w : H i), Continuous fun g ↦ π i g w) (v : V) : Continuous fun g ↦ σ g v := by
   have hφ : Continuous fun g ↦ ⟪v, σ g v⟫_𝕜 := continuous_of_mem_closureOnCompacts
@@ -894,10 +895,11 @@ theorem WeaklyContainedInFamily.continuous_apply [CompactlyCoherentSpace G]
     (AddSubmonoid.mem_closureOnCompacts.1 (weaklyContainedInFamily_iff_mem_closureOnCompacts.1 h v))
   exact hσ.continuous_apply_of_continuousAt_inner_one hφ.continuousAt
 
-omit [CompleteSpace V] in
-/-- A unitary representation of a compactly coherent group is strongly continuous if it is weakly
-contained in a strongly continuous representation. -/
-theorem WeaklyContainedIn.continuous_apply [CompactlyCoherentSpace G] (h : σ.WeaklyContainedIn τ)
+omit [CompleteSpace V] [SeparatelyContinuousMul G] in
+/-- A unitary representation of a compactly coherent group with continuous left translations
+is strongly continuous if it is weakly contained in a strongly continuous representation. -/
+theorem WeaklyContainedIn.continuous_apply [ContinuousConstSMul G G]
+    [CompactlyCoherentSpace G] (h : σ.WeaklyContainedIn τ)
     (hσ : σ.IsUnitary) (hτ : ∀ w, Continuous fun g ↦ τ g w) (v : V) :
     Continuous fun g ↦ σ g v :=
   WeaklyContainedInFamily.continuous_apply h hσ (fun _ ↦ hτ) v

@@ -35,7 +35,8 @@ continuity of `π` with continuity into `StrongUnitary 𝕜 V`.
   through inverses, continuity of operator-conjugation orbits, and equivalence of strong continuity
   with continuity of matrix coefficients.
 * `ContRepresentation.IsUnitary.continuous_apply_of_continuousAt_inner_one`: continuity of a
-  single orbit from continuity of its diagonal coefficient at the identity.
+  single orbit from continuity of its diagonal coefficient at the identity for groups with
+  continuous left translations.
 * `TauCeti.StrongUnitary.toContRepresentation` and
   `ContRepresentation.IsUnitary.toStrongUnitaryHom`: correspondence between homomorphisms into
   `StrongUnitary 𝕜 V` and unitary representations on a complete inner product space, with
@@ -118,13 +119,14 @@ theorem continuous_apply_iff_continuous_inner [Monoid G] {π : ContRepresentatio
         (Filter.Eventually.of_forall fun g => by rw [hπ.norm_map, hπ.norm_map])
         ((hc (π g₀ w) w).tendsto g₀)⟩
 
-/-- A unitary orbit is continuous if its diagonal coefficient is continuous at the identity. -/
-theorem continuous_apply_of_continuousAt_inner_one [Group G] [SeparatelyContinuousMul G]
+/-- For a group with continuous left translations, a unitary orbit is continuous if its
+diagonal coefficient is continuous at the identity. -/
+theorem continuous_apply_of_continuousAt_inner_one [Group G] [ContinuousConstSMul G G]
     {π : ContRepresentation 𝕜 G V} (hπ : IsUnitary π) {v : V}
     (hc : ContinuousAt (fun g => ⟪v, π g v⟫_𝕜) 1) : Continuous fun g => π g v := by
   refine continuous_iff_continuousAt.2 fun x => TauCeti.tendsto_of_tendsto_inner_of_norm_eq
     (𝕜 := 𝕜) (.of_forall fun g => by rw [hπ.norm_map, hπ.norm_map]) ?_
-  have hm := (continuous_const_mul x⁻¹).tendsto x
+  have hm := (show Continuous (fun g : G => x⁻¹ * g) from continuous_const_smul x⁻¹).tendsto x
   rw [inv_mul_cancel] at hm
   simpa only [Function.comp_def, hπ.inner_map_inv_mul, map_one,
     one_apply_eq_self, hπ.inner_map_map]
