@@ -57,11 +57,6 @@ variable {A B C L : Type u}
   [Field L] [UniformSpace L] [IsUniformAddGroup L] [IsTopologicalDivisionRing L]
   [IsHuberRing L] [CompleteSpace L] [T2Space L] {V : Pair L}
 
-omit [IsUniformAddGroup A] [IsUniformAddGroup B] [IsUniformAddGroup C] in
-private theorem spaComap_comp_apply (g : T.Hom U) (f : S.Hom T) (x : spa U.plus) :
-    (g.comp f).spaComap x = f.spaComap (g.spaComap x) :=
-  congrFun (Pair.Hom.spaComap_comp g f) x
-
 /-- A morphism `f : (A, A⁺) → (B, B⁺)` *has unique local lifts of `(L, L⁺)`-valued points* if, for
 every morphism from `(A, A⁺)` to a sheafy pair `(R, R⁺)` and every `(L, L⁺)`-valued point `ε` of
 `(R, R⁺)` at which the image of `R` generates a dense subfield of `L`, every point of `(B, B⁺)`
@@ -70,12 +65,14 @@ any two `(A, A⁺)`-morphisms `(B, B⁺) → (R, R⁺)` which agree at `ε` agre
 neighbourhood of `ε`. -/
 structure HasUniqueLocalLifts (V : Pair L) (f : S.Hom T) : Prop where
   exists_hom : ∀ {R : Type u} [CommRing R] [UniformSpace R] [IsUniformAddGroup R]
-    [IsTopologicalRing R] [IsHuberRing R] {W : Pair R} (hW : IsSheafyForEveryPresentation W.plus) {ε : W.Hom V},
+    [IsTopologicalRing R] [IsHuberRing R] {W : Pair R}
+    (hW : IsSheafyForEveryPresentation W.plus) {ε : W.Hom V},
     Dense (Subfield.closure (Set.range ε.toRingHom) : Set L) → ∀ (z : S.Hom W) (χ : T.Hom V),
     χ.comp f = ε.comp z → ∃ (c : PointedChart hW ε) (α : T.Hom c.pair),
       α.comp f = c.hom.comp z ∧ c.point.comp α = χ
   exists_comp_eq : ∀ {R : Type u} [CommRing R] [UniformSpace R] [IsUniformAddGroup R]
-    [IsTopologicalRing R] [IsHuberRing R] {W : Pair R} (hW : IsSheafyForEveryPresentation W.plus) {ε : W.Hom V}
+    [IsTopologicalRing R] [IsHuberRing R] {W : Pair R}
+    (hW : IsSheafyForEveryPresentation W.plus) {ε : W.Hom V}
     {α β : T.Hom W}, α.comp f = β.comp f → ε.comp α = ε.comp β →
       ∃ c : PointedChart hW ε, c.hom.comp α = c.hom.comp β
 
@@ -101,16 +98,19 @@ theorem comp {f : S.Hom T} {g : T.Hom U} (hg : HasUniqueLocalLifts V g)
 
 /-- The structure morphism of an affinoid neighbourhood of a field-valued point has unique local
 lifts of points. -/
-theorem of_pointedChart [CompleteSpace A] [T2Space A] {hS : IsSheafyForEveryPresentation S.plus} {ε₀ : S.Hom V}
-    (c : PointedChart hS ε₀) {p : spa V.plus} (hp : ∀ w, w ⤳ p) :
+theorem of_pointedChart [CompleteSpace A] [T2Space A]
+    {hS : IsSheafyForEveryPresentation S.plus} {ε₀ : S.Hom V} (c : PointedChart hS ε₀)
+    {p : spa V.plus} (hp : ∀ w, w ⤳ p) :
     HasUniqueLocalLifts V c.hom where
   exists_hom hW ε _ z χ h := by
     obtain ⟨d, hd⟩ := PointedChart.exists_range_subset hW ε hp
       (O := (Opens.map (comapOfPair hS hW z).hom.base).obj
         ⟨_, c.isOpenImmersion.base_open.isOpen_range⟩) <| by
         refine ⟨(ofPairHomeomorph _ c.isSheafy).symm (χ.spaComap p), ?_⟩
-        rw [comapOfPair_base_ofPairHomeomorph_symm, comapOfPair_base_ofPairHomeomorph_symm,
-          ← spaComap_comp_apply, ← spaComap_comp_apply, h]
+        rw [comapOfPair_base_ofPairHomeomorph_symm, comapOfPair_base_ofPairHomeomorph_symm]
+        have h' := congrArg (fun e : S.Hom V ↦ e.spaComap p) h
+        simp only [Pair.Hom.spaComap_comp, Function.comp_apply] at h'
+        rw [h']
     obtain ⟨α, hα⟩ := c.exists_comp_hom_eq d.isSheafy (d.hom.comp z) <| by
       rintro _ ⟨x, rfl⟩
       rw [comapOfPair_comp hS hW d.isSheafy, comp_hom_base_apply]
@@ -145,6 +145,20 @@ theorem of_isFiniteEtale {A : Type u} [CommRing A] [UniformSpace A]
   have : P.toBasePairHom = f := Pair.Hom.ext (P.toBasePairHom_toRingHom.trans hfA.symm)
   exact this ▸ of_standardEtalePresentation P V
 
+/-- A section `g` over an open subspace `i` of a morphism `b` which is a factor of an open immersion
+`b ≫ a` is an open immersion: it is the base change of `i` along the monomorphism `b`. -/
+private theorem isOpenImmersion_of_comp_eq {E D X Y : AdicSpace.{u}} {g : E ⟶ D} {b : D ⟶ X}
+    {i : E ⟶ X} {a : X ⟶ Y} {w : D ⟶ Y} (hg : g ≫ b = i) (hw : b ≫ a = w)
+    [PreAdicSpace.IsOpenImmersion i.hom] [PreAdicSpace.IsOpenImmersion w.hom] :
+    PreAdicSpace.IsOpenImmersion g.hom := by
+  have : Mono (b ≫ a) := hw ▸ inferInstance
+  have := mono_of_mono b a
+  refine isOpenImmersion_fst_of_isPullback (q := 𝟙 _) (f := b) (i := i)
+    ⟨⟨by rw [hg, Category.id_comp]⟩, ⟨Limits.PullbackCone.IsLimit.mk _ (fun s ↦ s.snd)
+      (fun s ↦ ?_) (fun s ↦ Category.comp_id _) fun s m _ hm ↦ ?_⟩⟩
+  · rw [← cancel_mono b, Category.assoc, hg, s.condition]
+  · rw [← hm, Category.comp_id]
+
 omit [IsUniformAddGroup A] in
 /-- **Two algebras with unique local lifts of points are locally isomorphic at a common point.**
 Let `f₁ : (A, A⁺) → (B, B⁺)` and `f₂ : (A, A⁺) → (C, C⁺)` have unique local lifts of
@@ -178,41 +192,36 @@ theorem exists_isOpenImmersion [CompleteSpace B] [T2Space B] [CompleteSpace C]
     exact ⟨d.trans e, e.hom.comp β, by rw [Pair.Hom.comp_assoc, hβ, Pair.Hom.comp_assoc],
       by rw [← Pair.Hom.comp_assoc, e.point_comp_hom, hβε], by rw [Pair.Hom.comp_assoc, he]⟩
   -- A morphism `γ` from `d` to a smaller neighbourhood `e` of `ε₂`, inverse to `β`.
-  obtain ⟨e, γ, hγ, hγε, hγβ⟩ : ∃ (e : PointedChart c.isSheafy c.point) (γ : d.pair.Hom e.pair),
-      γ.comp d.hom = e.hom.comp α ∧ e.point.comp γ = d.point ∧ γ.comp β = e.hom := by
+  obtain ⟨e, γ, hγε, hγβ⟩ : ∃ (e : PointedChart c.isSheafy c.point) (γ : d.pair.Hom e.pair),
+      e.point.comp γ = d.point ∧ γ.comp β = e.hom := by
     obtain ⟨e, γ, hγ, hγε⟩ := (of_pointedChart d hp).exists_hom c.isSheafy (c.dense_point hε₂) α
       d.point (by rw [d.point_comp_hom, hαε])
     obtain ⟨e', he'⟩ := ((of_pointedChart c hp).comp h₂).exists_comp_eq e.isSheafy (ε := e.point)
       (α := γ.comp β) (β := e.hom)
       (by rw [Pair.Hom.comp_assoc, hβ, ← Pair.Hom.comp_assoc, hγ, Pair.Hom.comp_assoc, hα])
       (by rw [← Pair.Hom.comp_assoc, hγε, hβε, e.point_comp_hom])
-    exact ⟨e.trans e', e'.hom.comp γ, by rw [Pair.Hom.comp_assoc, hγ, Pair.Hom.comp_assoc],
+    exact ⟨e.trans e', e'.hom.comp γ,
       by rw [← Pair.Hom.comp_assoc, e'.point_comp_hom, hγε], by rw [Pair.Hom.comp_assoc, he']⟩
-  -- `Spa(γ)` is a section of `Spa(β)` over `e`, and is the base change of `e ⊆ c` along `Spa(β)`.
+  -- `Spa(γ)` is a section of `Spa(β)` over `e`.
   let i := comapOfPair c.isSheafy e.isSheafy e.hom
   let b := comapOfPair c.isSheafy d.isSheafy β
   let g := comapOfPair d.isSheafy e.isSheafy γ
   let w := comapOfPair hT d.isSheafy d.hom
   have hgb : g ≫ b = i := by rw [← comapOfPair_comp, hγβ]
   have hw : b ≫ comapOfPair hT c.isSheafy α = w := by rw [← comapOfPair_comp, hβα]
-  have hgw : g ≫ w = i ≫ comapOfPair hT c.isSheafy α := by
-    rw [← comapOfPair_comp, ← comapOfPair_comp, hγ]
-  have : Mono w := inferInstance
-  have hsq : IsPullback g (𝟙 _) b i := by
-    refine ⟨⟨by rw [hgb, Category.id_comp]⟩, ⟨Limits.PullbackCone.IsLimit.mk _
-      (fun s ↦ s.snd) (fun s ↦ ?_) (fun s ↦ Category.comp_id _) fun s m _ hm ↦ ?_⟩⟩
-    · rw [← cancel_mono w, Category.assoc, hgw, ← Category.assoc, ← s.condition, Category.assoc,
-        hw]
-    · rw [← hm, Category.comp_id]
+  have hgw : g ≫ w = i ≫ comapOfPair hT c.isSheafy α := by rw [← hw, ← hgb, Category.assoc]
   have hi : PreAdicSpace.IsOpenImmersion i.hom := e.isOpenImmersion
-  have hgi : PreAdicSpace.IsOpenImmersion g.hom := isOpenImmersion_fst_of_isPullback hsq
   have hwi : PreAdicSpace.IsOpenImmersion w.hom := d.isOpenImmersion
   have hci := c.isOpenImmersion
+  have hgi : PreAdicSpace.IsOpenImmersion g.hom := isOpenImmersion_of_comp_eq hgb hw
   refine ⟨_, g ≫ w, i ≫ comapOfPair hU c.isSheafy c.hom, inferInstanceAs
     (PreAdicSpace.IsOpenImmersion (_ ≫ _)), inferInstanceAs (PreAdicSpace.IsOpenImmersion (_ ≫ _)),
     ⟨(ofPairHomeomorph _ e.isSheafy).symm (e.point.spaComap p), ?_⟩, ?_⟩
-  · rw [← comapOfPair_comp, comapOfPair_base_ofPairHomeomorph_symm,
-      ← spaComap_comp_apply, ← Pair.Hom.comp_assoc, hγε, d.point_comp_hom]
+  · have hε : e.point.comp (γ.comp d.hom) = ε₁ := by
+      rw [← Pair.Hom.comp_assoc, hγε, d.point_comp_hom]
+    have hp' := congrArg (fun e : T.Hom V ↦ e.spaComap p) hε
+    simp only [Pair.Hom.spaComap_comp e.point, Function.comp_apply] at hp'
+    rw [← comapOfPair_comp, comapOfPair_base_ofPairHomeomorph_symm, hp']
   · rw [hgw, Category.assoc, Category.assoc, ← comapOfPair_comp hS hT c.isSheafy, hα,
       comapOfPair_comp hS hU c.isSheafy]
 

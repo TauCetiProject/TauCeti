@@ -76,7 +76,8 @@ theorem PairOfDefinition.exists_isRoot_add_mul_of_eval_eq_mul (P : PairOfDefinit
     (mem_lifts _).mp ((lifts_iff_coeff_lifts _).mpr fun i ↦ by simpa using hf i)
   have : HenselianRing P.ringOfDefinition (Ideal.span {⟨c, hc⟩}) := P.henselianRing fun x hx ↦ by
     obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton'.mp hx
-    exact (P.isBounded_ringOfDefinition.isPowerBounded_of_mem a.property).isTopologicallyNilpotent_mul hcn
+    exact (P.isBounded_ringOfDefinition.isPowerBounded_of_mem
+      a.property).isTopologicallyNilpotent_mul hcn
   have key (z : P.ringOfDefinition) (p : P.ringOfDefinition[X]) :
       (p.map P.ringOfDefinition.subtype).eval (z : A) = (p.eval z : P.ringOfDefinition) :=
     eval_map_apply P.ringOfDefinition.subtype z
@@ -109,11 +110,12 @@ private theorem PairOfDefinition.derivative_eval_add_ne_zero [IsHuberRing L]
       (p.map P.ringOfDefinition.subtype).eval (z : L) = (p.eval z : P.ringOfDefinition) :=
     eval_map_apply P.ringOfDefinition.subtype z
   have hk' := congrArg Subtype.val hk
-  simp only [add_sub_cancel_left, AddSubgroupClass.coe_sub, Subring.coe_mul, ← key, Subring.coe_add] at hk'
+  simp only [add_sub_cancel_left, AddSubgroupClass.coe_sub, Subring.coe_mul, ← key,
+    Subring.coe_add] at hk'
   rw [← derivative_map] at hk'
   set d := (derivative (g.map P.ringOfDefinition.subtype)).eval y
-  have h1 := ((P.isBounded_ringOfDefinition.isPowerBounded_of_mem k.property).isTopologicallyNilpotent_mul
-    hn).isUnit_one_add_of_isHenselian.ne_zero
+  have h1 := ((P.isBounded_ringOfDefinition.isPowerBounded_of_mem
+    k.property).isTopologicallyNilpotent_mul hn).isUnit_one_add_of_isHenselian.ne_zero
   rw [sub_eq_iff_eq_add.mp hk']
   convert mul_ne_zero hd h1 using 1
   field_simp
@@ -133,17 +135,102 @@ private theorem PairOfDefinition.eq_of_isRoot [IsHuberRing L]
     eval_map_apply P.ringOfDefinition.subtype z
   have hk' := congrArg Subtype.val hk
   rw [add_sub_cancel] at hk'
-  simp only [Subring.coe_add, AddSubgroupClass.coe_sub, Subring.coe_mul, Subring.coe_pow, ← key] at hk'
+  simp only [Subring.coe_add, AddSubgroupClass.coe_sub, Subring.coe_mul, Subring.coe_pow,
+    ← key] at hk'
   rw [← derivative_map, hfy.eq_zero, hfz.eq_zero, zero_add] at hk'
   set d := (derivative (g.map P.ringOfDefinition.subtype)).eval y
-  have h1 := ((P.isBounded_ringOfDefinition.isPowerBounded_of_mem k.property).isTopologicallyNilpotent_mul
-    hn).isUnit_one_add_of_isHenselian.ne_zero
+  have h1 := ((P.isBounded_ringOfDefinition.isPowerBounded_of_mem
+    k.property).isTopologicallyNilpotent_mul hn).isUnit_one_add_of_isHenselian.ne_zero
   by_contra hne
   refine mul_ne_zero (mul_ne_zero hd h1) (sub_ne_zero.mpr hne) ?_
   rw [hk']
   field_simp
 
 variable [IsTateRing L]
+
+omit [IsUniformAddGroup L] [CompleteSpace L] [T2Space L] [IsTateRing L] in
+/-- The size of the Newton correction: if `u → 0` and `v → d ≠ 0`, then `u / v ^ 2` and
+`v * (u / v ^ 2)` tend to `0`. -/
+private theorem tendsto_div_sq {ι : Type*} {l : Filter ι} {u v : ι → L} {d : L} (hd : d ≠ 0)
+    (hu : Tendsto u l (𝓝 0)) (hv : Tendsto v l (𝓝 d)) :
+    Tendsto (fun i ↦ u i / v i ^ 2) l (𝓝 0) ∧
+      Tendsto (fun i ↦ v i * (u i / v i ^ 2)) l (𝓝 0) := by
+  have h : Tendsto (fun i ↦ u i / v i ^ 2) l (𝓝 0) := by
+    simpa [Pi.div_def] using hu.div (hv.pow 2) (pow_ne_zero 2 hd)
+  exact ⟨h, by simpa using hv.mul h⟩
+
+omit [IsUniformAddGroup L] [IsTopologicalDivisionRing L] [CompleteSpace L] [T2Space L]
+  [IsTateRing L] in
+/-- A subfield of `L` which contains a pseudouniformiser of `L` is a Tate ring, with the trace of a
+ring of definition of `L` as a ring of definition. -/
+private theorem PairOfDefinition.exists_subfield (P : PairOfDefinition L) {ϖ : L}
+    (hϖ : IsPseudoUniformizer ϖ) {M : Subfield L} [IsTopologicalRing M] (hϖM : ϖ ∈ M) :
+    IsTateRing M ∧ ∃ Q : PairOfDefinition M,
+      ∀ x : M, x ∈ Q.ringOfDefinition ↔ (x : L) ∈ P.ringOfDefinition := by
+  let B : Subring M := P.ringOfDefinition.comap M.subtype
+  have hBo : IsOpen (B : Set M) := P.isOpen_ringOfDefinition.preimage continuous_subtypeVal
+  have hBb : IsBounded (B : Set M) :=
+    IsBounded.of_image_of_isInducing (f := M.subtype) .subtypeVal
+      (P.isBounded_ringOfDefinition.subset (Set.image_preimage_subset _ _))
+  have hn : IsTopologicallyNilpotent (⟨ϖ, hϖM⟩ : M) := by
+    rw [IsTopologicallyNilpotent, Topology.IsInducing.subtypeVal.tendsto_nhds_iff]
+    simpa [IsTopologicallyNilpotent, Function.comp_def] using hϖ.isTopologicallyNilpotent
+  have : IsTateRing M := IsTateRing.of_isOpen_isBounded B hBo hBb (ϖ := ⟨ϖ, hϖM⟩)
+    (isPseudoUniformizer_iff.mpr ⟨isUnit_iff_ne_zero.mpr fun h ↦
+      hϖ.isUnit.ne_zero (congrArg Subtype.val h), hn⟩)
+  obtain ⟨Q, hQ⟩ := exists_pairOfDefinition_ringOfDefinition_eq B hBo hBb
+  exact ⟨this, Q, fun x ↦ by rw [hQ, Subring.mem_comap, Subfield.subtype_apply]⟩
+
+/-- **Newton's method in a closed subfield.** Let `θ` be a simple root of a polynomial `f`, and let
+`y` be so close to `θ` that Newton's method starting at `y` converges to `θ`. A closed subfield
+which contains a pseudouniformiser, the coefficients of `f`, and `y`, contains `θ`. -/
+private theorem PairOfDefinition.mem_subfield_of_isRoot (P : PairOfDefinition L) {f : L[X]}
+    (hf : ∀ i, f.coeff i ∈ P.ringOfDefinition) {θ : L} (hθ : θ ∈ P.ringOfDefinition)
+    (hfθ : f.IsRoot θ) (hd : f.derivative.eval θ ≠ 0) {ϖ : L} (hϖ : IsPseudoUniformizer ϖ) {y : L}
+    (hy : y ∈ P.ringOfDefinition) (hdy : f.derivative.eval y ≠ 0)
+    (hcn : IsTopologicallyNilpotent (f.eval y / f.derivative.eval y ^ 2))
+    (hcP : f.eval y / f.derivative.eval y ^ 2 ∈ P.ringOfDefinition)
+    (h₁ : IsTopologicallyNilpotent ((y - θ) / f.derivative.eval θ))
+    (h₂ : IsTopologicallyNilpotent (f.derivative.eval y * (f.eval y / f.derivative.eval y ^ 2) /
+      f.derivative.eval θ))
+    (h₃ : f.derivative.eval y * (f.eval y / f.derivative.eval y ^ 2) ∈ P.ringOfDefinition)
+    {M : Subfield L} (hM : IsClosed (M : Set L)) (hϖM : ϖ ∈ M) (hfM : ∀ i, f.coeff i ∈ M)
+    (hyM : y ∈ M) : θ ∈ M := by
+  have : CompleteSpace M := hM.completeSpace_coe
+  have : IsTopologicalRing M := inferInstanceAs (IsTopologicalRing M.toSubring)
+  have : IsUniformAddGroup M := inferInstanceAs (IsUniformAddGroup M.toSubring.toAddSubgroup)
+  obtain ⟨_, Q, hQ⟩ := P.exists_subfield hϖ hϖM
+  obtain ⟨g, rfl⟩ : ∃ g : M[X], g.map M.subtype = f :=
+    (mem_lifts _).mp ((lifts_iff_coeff_lifts _).mpr fun i ↦ by simpa using hfM i)
+  have key (z : M) (p : M[X]) : (p.map M.subtype).eval (z : L) = (p.eval z : M) :=
+    eval_map_apply M.subtype z
+  lift y to M using hyM
+  have e₁ : ((g.eval y : M) : L) = (g.map M.subtype).eval (y : L) := (key _ _).symm
+  have e₂ : ((g.derivative.eval y : M) : L) = (g.map M.subtype).derivative.eval (y : L) := by
+    rw [derivative_map, key]
+  rw [← e₁, ← e₂] at hcn hcP h₂ h₃
+  rw [← e₂] at hdy
+  have hcn' : IsTopologicallyNilpotent (g.eval y / g.derivative.eval y ^ 2) := by
+    rw [IsTopologicallyNilpotent, Topology.IsInducing.subtypeVal.tendsto_nhds_iff]
+    simpa [IsTopologicallyNilpotent, Function.comp_def] using hcn
+  obtain ⟨s, hs, hroot⟩ := Q.exists_isRoot_add_mul_of_eval_eq_mul (f := g) (y := y)
+    (c := g.eval y / g.derivative.eval y ^ 2) (fun i ↦ (hQ _).mpr (by simpa using hf i))
+    ((hQ _).mpr hy) ((hQ _).mpr (by simpa using hcP)) hcn'
+    (by have : g.derivative.eval y ≠ 0 := fun h ↦ hdy (by simp [h])
+        field_simp)
+  set z := y + g.derivative.eval y * (g.eval y / g.derivative.eval y ^ 2) * s with hz
+  have hz' : (z : L) ∈ P.ringOfDefinition := by
+    refine (hQ _).mp (add_mem ((hQ _).mpr hy) (mul_mem ((hQ _).mpr ?_) hs))
+    simpa using h₃
+  have : (z : L) = θ := by
+    refine P.eq_of_isRoot hf hθ hz' hfθ ?_ hd ?_
+    · rw [IsRoot, key, hroot.eq_zero, ZeroMemClass.coe_zero]
+    · convert isTopologicallyNilpotent_add h₁ ((P.isBounded_ringOfDefinition.isPowerBounded_of_mem
+        ((hQ _).mp hs)).isTopologicallyNilpotent_mul h₂) using 1
+      rw [hz]
+      push_cast
+      ring
+  exact this ▸ z.property
 
 /-- **Krasner's lemma for a closed subfield.** Let `θ` be a simple root of a polynomial `f` over a
 complete Tate field `L`. Every `y` close enough to `θ` has this property: a closed subfield of `L`
@@ -153,72 +240,22 @@ private theorem PairOfDefinition.eventually_mem_subfield (P : PairOfDefinition L
     (hfθ : f.IsRoot θ) (hd : f.derivative.eval θ ≠ 0) {ϖ : L} (hϖ : IsPseudoUniformizer ϖ) :
     ∀ᶠ y in 𝓝 θ, ∀ M : Subfield L, IsClosed (M : Set L) → ϖ ∈ M → (∀ i, f.coeff i ∈ M) → y ∈ M →
       θ ∈ M := by
-  set d := f.derivative.eval θ with hd_def
   have hev : Tendsto (fun y ↦ f.eval y) (𝓝 θ) (𝓝 0) := by
     simpa [hfθ.eq_zero] using f.continuous.tendsto θ
-  have hev' : Tendsto (fun y ↦ f.derivative.eval y) (𝓝 θ) (𝓝 d) := f.derivative.continuous.tendsto θ
-  have hc : Tendsto (fun y ↦ f.eval y / f.derivative.eval y ^ 2) (𝓝 θ) (𝓝 0) := by
-    simpa [Pi.div_def] using hev.div (hev'.pow 2) (pow_ne_zero 2 hd)
+  have hev' : Tendsto (fun y ↦ f.derivative.eval y) (𝓝 θ) (𝓝 (f.derivative.eval θ)) :=
+    f.derivative.continuous.tendsto θ
+  obtain ⟨hc, hec⟩ := tendsto_div_sq hd hev hev'
   have hn := (isOpen_setOf_isTopologicallyNilpotent (A := L)).mem_nhds IsTopologicallyNilpotent.zero
-  have h4 : Tendsto (fun y ↦ (y - θ) / d) (𝓝 θ) (𝓝 0) := by
-    simpa using ((continuous_id.sub (continuous_const (y := θ))).div_const d).tendsto θ
-  have h5 : Tendsto (fun y ↦ f.derivative.eval y * (f.eval y / f.derivative.eval y ^ 2) / d) (𝓝 θ)
-      (𝓝 0) := by
-    simpa using (hev'.mul hc).div_const d
-  have h6 : Tendsto (fun y ↦ f.derivative.eval y * (f.eval y / f.derivative.eval y ^ 2)) (𝓝 θ)
-      (𝓝 0) := by
-    simpa using hev'.mul hc
-  filter_upwards [P.isOpen_ringOfDefinition.mem_nhds hθ, hev'.eventually_ne hd, hc hn,
-    hc (P.isOpen_ringOfDefinition.mem_nhds (zero_mem _)), h4 hn, h5 hn,
-    h6 (P.isOpen_ringOfDefinition.mem_nhds (zero_mem _))]
-    with y hy hdy hcn hcP h4 h5 h6 M hM hϖM hfM hyM
-  have : CompleteSpace M := hM.completeSpace_coe
-  let B : Subring M := P.ringOfDefinition.comap M.subtype
-  have : IsTopologicalRing M := inferInstanceAs (IsTopologicalRing M.toSubring)
-  have : IsUniformAddGroup M := inferInstanceAs (IsUniformAddGroup M.toSubring.toAddSubgroup)
-  have hBo : IsOpen (B : Set M) := P.isOpen_ringOfDefinition.preimage continuous_subtypeVal
-  have hBb : IsBounded (B : Set M) :=
-    IsBounded.of_image_of_isInducing (f := M.subtype) .subtypeVal
-      (P.isBounded_ringOfDefinition.subset (Set.image_preimage_subset _ _))
-  have hnM {x : M} (hx : IsTopologicallyNilpotent (x : L)) : IsTopologicallyNilpotent x := by
-    rw [IsTopologicallyNilpotent, Topology.IsInducing.subtypeVal.tendsto_nhds_iff]
-    simpa [IsTopologicallyNilpotent, Function.comp_def] using hx
-  have : IsTateRing M := IsTateRing.of_isOpen_isBounded B hBo hBb (ϖ := ⟨ϖ, hϖM⟩)
-    (isPseudoUniformizer_iff.mpr ⟨isUnit_iff_ne_zero.mpr fun h ↦
-      hϖ.isUnit.ne_zero (congrArg Subtype.val h), hnM hϖ.isTopologicallyNilpotent⟩)
-  obtain ⟨Q, hQ⟩ := exists_pairOfDefinition_ringOfDefinition_eq B hBo hBb
-  have hQm {x : M} : x ∈ Q.ringOfDefinition ↔ (x : L) ∈ P.ringOfDefinition := by rw [hQ]; rfl
-  obtain ⟨g, rfl⟩ : ∃ g : M[X], g.map M.subtype = f :=
-    (mem_lifts _).mp ((lifts_iff_coeff_lifts _).mpr fun i ↦ by simpa using hfM i)
-  have key (z : M) (p : M[X]) : (p.map M.subtype).eval (z : L) = (p.eval z : M) :=
-    eval_map_apply M.subtype z
-  lift y to M using hyM
-  have e₁ : ((g.eval y : M) : L) = (g.map M.subtype).eval (y : L) := (key _ _).symm
-  have e₂ : ((g.derivative.eval y : M) : L) = (g.map M.subtype).derivative.eval (y : L) := by
-    rw [derivative_map, key]
-  simp only [Set.mem_preimage, Set.mem_ofPred_eq, SetLike.mem_coe] at hcn hcP h4 h5 h6 hy
-  rw [← e₁, ← e₂] at hcn hcP h5 h6
-  rw [← e₂] at hdy
-  obtain ⟨s, hs, hroot⟩ := Q.exists_isRoot_add_mul_of_eval_eq_mul (f := g) (y := y)
-    (c := g.eval y / g.derivative.eval y ^ 2) (fun i ↦ hQm.mpr (by simpa using hf i)) (hQm.mpr hy)
-    (hQm.mpr (by simpa using hcP)) (hnM (by simpa using hcn))
-    (by have : g.derivative.eval y ≠ 0 := fun h ↦ hdy (by simp [h])
-        field_simp)
-  set z := y + g.derivative.eval y * (g.eval y / g.derivative.eval y ^ 2) * s with hz
-  have hz' : (z : L) ∈ P.ringOfDefinition := by
-    refine hQm.mp (add_mem (hQm.mpr hy) (mul_mem (hQm.mpr ?_) hs))
-    simpa using h6
-  have : (z : L) = θ := by
-    refine P.eq_of_isRoot hf hθ hz' hfθ ?_ hd ?_
-    · rw [IsRoot, key, hroot.eq_zero, ZeroMemClass.coe_zero]
-    · have := isTopologicallyNilpotent_add h4
-        ((P.isBounded_ringOfDefinition.isPowerBounded_of_mem (hQm.mp hs)).isTopologicallyNilpotent_mul
-          h5)
-      convert this using 1
-      rw [hz]
-      push_cast
-      ring
-  exact this ▸ z.property
+  have h0 := P.isOpen_ringOfDefinition.mem_nhds (zero_mem P.ringOfDefinition)
+  have h₁ : Tendsto (fun y ↦ (y - θ) / f.derivative.eval θ) (𝓝 θ) (𝓝 0) := by
+    simpa using ((continuous_id.sub (continuous_const (y := θ))).div_const
+      (f.derivative.eval θ)).tendsto θ
+  have h₂ : Tendsto (fun y ↦ f.derivative.eval y * (f.eval y / f.derivative.eval y ^ 2) /
+      f.derivative.eval θ) (𝓝 θ) (𝓝 0) := by
+    simpa using hec.div_const (f.derivative.eval θ)
+  filter_upwards [P.isOpen_ringOfDefinition.mem_nhds hθ, hev'.eventually_ne hd, hc hn, hc h0,
+    h₁ hn, h₂ hn, hec h0] with y hy hdy hcn hcP h₁ h₂ h₃ M hM hϖM hfM hyM
+  exact P.mem_subfield_of_isRoot hf hθ hfθ hd hϖ hy hdy hcn hcP h₁ h₂ h₃ hM hϖM hfM hyM
 
 /-- **Continuity of a simple root.** Let `θ` be a simple root of a polynomial `f` over a complete
 Tate field `L` whose coefficients lie in the closure of a subfield `k`. Arbitrarily close to `θ`
@@ -244,9 +281,7 @@ private theorem PairOfDefinition.exists_isRoot_mem_nhds (P : PairOfDefinition L)
   have he' : Tendsto e' (𝓝 p) (𝓝 (f.derivative.eval θ)) := by
     have : Continuous e' := by fun_prop
     simpa only [← hG', hp] using this.tendsto p
-  have hc : Tendsto (fun q ↦ e q / e' q ^ 2) (𝓝 p) (𝓝 0) := by
-    simpa [Pi.div_def] using he.div (he'.pow 2) (pow_ne_zero 2 hd)
-  have hec : Tendsto (fun q ↦ e' q * (e q / e' q ^ 2)) (𝓝 p) (𝓝 0) := by simpa using he'.mul hc
+  obtain ⟨hc, hec⟩ := tendsto_div_sq hd he he'
   have hW' : (θ + ·) ⁻¹' W ∈ 𝓝 (0 : L) :=
     (continuous_const.add continuous_id).continuousAt.preimage_mem_nhds (by simpa using hW)
   obtain ⟨V, hV, hVW⟩ := isBounded_iff.mp P.isBounded_ringOfDefinition _ hW'
@@ -256,8 +291,9 @@ private theorem PairOfDefinition.exists_isRoot_mem_nhds (P : PairOfDefinition L)
   have hpk : p ∈ _root_.closure (Set.univ.pi fun _ : Fin n ↦ (k : Set L)) := by
     rw [closure_pi_set]
     exact fun i _ ↦ hk i
-  obtain ⟨q, hqk, hqP, hq0, hqc, hqcn, hqV, hqcP⟩ := ((mem_closure_iff_frequently.mp hpk).and_eventually
-    (hcoef.and ((he'.eventually_ne hd).and ((hc.eventually_mem hP0).and ((hc.eventually_mem
+  obtain ⟨q, hqk, hqP, hq0, hqc, hqcn, hqV, hqcP⟩ :=
+    ((mem_closure_iff_frequently.mp hpk).and_eventually (hcoef.and
+      ((he'.eventually_ne hd).and ((hc.eventually_mem hP0).and ((hc.eventually_mem
       ((isOpen_setOf_isTopologicallyNilpotent (A := L)).mem_nhds IsTopologicallyNilpotent.zero)).and
       ((hec.eventually_mem hV).and (hec.eventually_mem hP0))))))).exists
   set g : L[X] := ∑ i, C (q i) * X ^ (i : ℕ) with hg
@@ -275,8 +311,8 @@ private theorem PairOfDefinition.exists_isRoot_mem_nhds (P : PairOfDefinition L)
   · rw [← eval_map_algebraMap, ← derivative_map, hg₀]
     refine P.derivative_eval_add_ne_zero hgP hθ (mul_mem hqcP hs) (by rwa [hG']) ?_
     rw [hG']
-    convert (P.isBounded_ringOfDefinition.isPowerBounded_of_mem hs).isTopologicallyNilpotent_mul hqcn
-      using 1
+    convert (P.isBounded_ringOfDefinition.isPowerBounded_of_mem
+      hs).isTopologicallyNilpotent_mul hqcn using 1
     field_simp
 
 /-! ### Subfields with a dense separable generator -/

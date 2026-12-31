@@ -39,6 +39,8 @@ rational localization of the sheafy ring `B`
 
 ## Main results
 
+* `TauCeti.AdicSpace.exists_isFiniteEtale_isPullback_comapOfPair`: the base change of a finite étale
+  morphism of affinoids along a stably sheafy affinoid is `Spa` of a finite étale morphism.
 * `TauCeti.AdicSpace.exists_isPullback_comapOfPair_of_isFiniteEtale`: the base change of a finite
   étale morphism of affinoids along a stably sheafy affinoid is finite étale.
 * `TauCeti.AdicSpace.IsLocallyStablySheafy.exists_isPullback_comapOfPair_of_isFiniteEtale`: if `Y`

@@ -178,6 +178,40 @@ private theorem IsEtaleLocalDescription.AffinoidFactorization.exists_of_isStably
   · rw [Category.assoc, F.fac, ← pullback.condition_assoc, ← hl, ← Category.assoc a, ha.w]
     simp only [Category.assoc]
 
+/-- **Small affinoid neighbourhoods in an open subspace of an affinoid.** Let `n` be an open
+immersion from `N` into `Spa(B, B⁺)`, and let `q` be a point of `N` with image `x`. Every
+neighbourhood of `q` contains the image of an affinoid neighbourhood of the point of `Spa(B, B⁺)`
+valued in the completed residue field at `x`. -/
+private theorem exists_pointedChart_lift {B : Type u} [CommRing B] [UniformSpace B]
+    [IsUniformAddGroup B] [IsTopologicalRing B] [IsHuberRing B] {T : Pair B}
+    {hT : IsSheafyForEveryPresentation T.plus} (x : spa T.plus)
+    [IsHuberRing (residueFieldValuation x.val).Completion] {N : AdicSpace.{u}} (n : N ⟶ ofPair T hT)
+    [hn : PreAdicSpace.IsOpenImmersion n.hom] {q : N.obj}
+    (hq : n.hom.base q = (ofPairHomeomorph T hT).symm x) {O : Opens N.obj} (hqO : q ∈ O) :
+    ∃ (c : PointedChart hT (residueFieldCompletionHom T x)) (t : ofPair c.pair c.isSheafy ⟶ N),
+      t ≫ n = comapOfPair hT c.isSheafy c.hom ∧ Set.range t.hom.base ⊆ O ∧
+        q ∈ Set.range t.hom.base := by
+  have hx : (ofPairHomeomorph T hT).symm ((residueFieldCompletionHom T x).spaComap
+      (residueFieldCompletionPoint x.val)) = n.hom.base q := by
+    rw [residueFieldCompletionHom_spaComap_point, hq]
+  obtain ⟨c, hc⟩ := PointedChart.exists_range_subset hT (residueFieldCompletionHom T x)
+    (specializes_residueFieldCompletionPoint x.val)
+    (O := ⟨n.hom.base '' O, hn.base_open.isOpenMap _ O.isOpen⟩) (hx ▸ ⟨q, hqO, rfl⟩)
+  let t := liftOfIsOpenImmersion n (comapOfPair hT c.isSheafy c.hom)
+    (hc.trans (Set.image_subset_range _ _))
+  have ht : t ≫ n = comapOfPair hT c.isSheafy c.hom := liftOfIsOpenImmersion_fac _ _ _
+  refine ⟨c, t, ht, ?_, (ofPairHomeomorph _ c.isSheafy).symm
+    (c.point.spaComap (residueFieldCompletionPoint x.val)), hn.base_open.injective ?_⟩
+  · rintro _ ⟨s, rfl⟩
+    obtain ⟨q', hq', h⟩ := hc ⟨s, rfl⟩
+    rw [← ht, comp_hom_base_apply] at h
+    exact hn.base_open.injective h ▸ hq'
+  · rw [← comp_hom_base_apply, ht, comapOfPair_base_ofPairHomeomorph_symm, ← hx]
+    congr 1
+    exact (congrFun (Pair.Hom.spaComap_comp c.point c.hom) _).symm.trans
+      (congrArg (fun e : T.Hom (residueFieldCompletionPair x.val) ↦
+        e.spaComap (residueFieldCompletionPoint x.val)) c.point_comp_hom)
+
 /-- **Étale morphisms are stable under composition**: if `f : Y ⟶ X` and `g : Z ⟶ Y` are étale
 morphisms of analytic adic spaces and `X` is locally stably sheafy, then `g ≫ f` is étale. -/
 theorem IsEtaleLocalDescription.comp {f : Y ⟶ X} {g : Z ⟶ Y} (hg : IsEtaleLocalDescription g)
@@ -205,51 +239,29 @@ theorem IsEtaleLocalDescription.comp {f : Y ⟶ X} {g : Z ⟶ Y} (hg : IsEtaleLo
   have : IsTateRing B := .of_continuous φ.continuous_toRingHom
   -- Choose an affinoid neighbourhood `c` of the image of `g z` in `Spa(B, B⁺)` over which `g`
   -- factors through a finite étale morphism.
-  let O : Opens (ofPair T hT).obj := ⟨n.hom.base '' (m.hom.base ⁻¹' Set.range G.i.hom.base),
-    hn.base_open.isOpenMap _
-      (G.isOpenImmersion_i.base_open.isOpen_range.preimage m.hom.base.hom.continuous)⟩
   let x := ofPairHomeomorph T hT (n.hom.base q)
-  have hx := (mem_spa_iff _ _).mp x.property
   have : IsTateRing (residueFieldValuation x.val).Completion :=
-    (isAnalyticPoint_of_isTateRing x.val).isTateRing_residueFieldCompletion hx.1
-  have hxn : (ofPairHomeomorph T hT).symm ((residueFieldCompletionHom T x).spaComap
-      (residueFieldCompletionPoint x.val)) = n.hom.base q := by
-    rw [residueFieldCompletionHom_spaComap_point, Homeomorph.symm_apply_apply]
-  obtain ⟨c, hc⟩ := PointedChart.exists_range_subset hT (residueFieldCompletionHom T x)
-    (specializes_residueFieldCompletionPoint x.val) (O := O) (by
-      rw [hxn]
-      refine ⟨q, ?_, rfl⟩
+    (isAnalyticPoint_of_isTateRing x.val).isTateRing_residueFieldCompletion
+      ((mem_spa_iff _ _).mp x.property).1
+  obtain ⟨c, t, ht, htO, q', hq'⟩ := exists_pointedChart_lift x n
+    ((ofPairHomeomorph T hT).symm_apply_apply _).symm
+    (O := ⟨_, G.isOpenImmersion_i.base_open.isOpen_range.preimage m.hom.base.hom.continuous⟩) (by
       obtain ⟨p, hp⟩ := G.mem
       have h := congrArg (fun t : G.U ⟶ Y ↦ t.hom.base p) G.fac
       simp only [comp_hom_base_apply, hp] at h
       exact ⟨_, by rw [← h, hq]⟩)
-  let t := liftOfIsOpenImmersion n (comapOfPair hT c.isSheafy c.hom)
-    (hc.trans (Set.image_subset_range _ _))
-  have ht : t ≫ n = comapOfPair hT c.isSheafy c.hom := liftOfIsOpenImmersion_fac _ _ _
+  have htn : PreAdicSpace.IsOpenImmersion (t ≫ n).hom := ht ▸ c.isOpenImmersion
+  have := isOpenImmersion_of_comp t n
   have htm : PreAdicSpace.IsOpenImmersion (t ≫ m).hom :=
     inferInstanceAs (PreAdicSpace.IsOpenImmersion (_ ≫ _))
-  have htG : Set.range (t ≫ m).hom.base ⊆ Set.range G.i.hom.base := by
-    rintro _ ⟨s, rfl⟩
-    obtain ⟨q', hq', h⟩ := hc ⟨s, rfl⟩
-    rw [← ht, comp_hom_base_apply] at h
-    rw [comp_hom_base_apply, ← hn.base_open.injective h]
-    exact hq'
-  have hz : g.hom.base z ∈ Set.range (t ≫ m).hom.base := by
-    refine ⟨(ofPairHomeomorph _ c.isSheafy).symm
-      (c.point.spaComap (residueFieldCompletionPoint x.val)), ?_⟩
-    rw [comp_hom_base_apply, ← hq]
-    congr 1
-    refine hn.base_open.injective ?_
-    rw [← comp_hom_base_apply, ht, comapOfPair_base_ofPairHomeomorph_symm, ← hxn]
-    congr 1
-    exact (congrFun (Pair.Hom.spaComap_comp c.point c.hom) _).symm.trans
-      (congrArg (fun e : T.Hom (residueFieldCompletionPair x.val) ↦
-        e.spaComap (residueFieldCompletionPoint x.val)) c.point_comp_hom)
   obtain ⟨C, _, _, _, _, _, _, _, U, hU, ψ, M, m', n', hψ, hm', hn', hzM, hM⟩ :=
     G.exists_of_isStablySheafyRing
       (c.isStablySheafyRing (hR.of_isTopologicallyFiniteType
         hφ.isFinite.isTopologicallyFiniteType.isTopologicallyFiniteType_toRingHom))
-      c.isSheafy (t ≫ m) htG hz
+      c.isSheafy (t ≫ m) (by
+        rintro _ ⟨s, rfl⟩
+        rw [comp_hom_base_apply]
+        exact htO ⟨s, rfl⟩) ⟨q', by rw [comp_hom_base_apply, hq', hq]⟩
   refine ⟨M, m', hm', hzM, ?_⟩
   have hfac : m' ≫ g ≫ f = n' ≫ comapOfPair hS hU (ψ.comp (c.hom.comp φ)) ≫ k := by
     rw [← Category.assoc, hM, comapOfPair_comp hS c.isSheafy hU, comapOfPair_comp hS hT c.isSheafy,

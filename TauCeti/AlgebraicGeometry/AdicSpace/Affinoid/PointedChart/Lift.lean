@@ -51,14 +51,6 @@ variable {A : Type*} [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [IsTopo
   {L : Type u} [Field L] [UniformSpace L] [IsUniformAddGroup L] [IsTopologicalDivisionRing L]
   [IsHuberRing L] [CompleteSpace L] [T2Space L] {V : Pair L}
 
-private theorem comp_toRingHom_apply {R₁ R₂ R₃ : Type*} [CommRing R₁] [TopologicalSpace R₁]
-    [IsTopologicalRing R₁] [IsHuberRing R₁] [CommRing R₂] [TopologicalSpace R₂]
-    [IsTopologicalRing R₂] [IsHuberRing R₂] [CommRing R₃] [TopologicalSpace R₃]
-    [IsTopologicalRing R₃] [IsHuberRing R₃] {S₁ : Pair R₁} {S₂ : Pair R₂} {S₃ : Pair R₃}
-    (g : S₂.Hom S₃) (f : S₁.Hom S₂) (a : R₁) :
-    (g.comp f).toRingHom a = g.toRingHom (f.toRingHom a) := by
-  rw [Pair.Hom.toRingHom_comp, RingHom.comp_apply]
-
 omit [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A] [IsTateRing A] [CompleteSpace A]
   [T2Space A] in
 /-- **Approximating a zero.** Let `x` be a zero in `L⁺` of a system of restricted series, at which
@@ -127,9 +119,10 @@ omit [IsUniformAddGroup A] [CompleteSpace A] [T2Space A] in
 series, let `η` be an `(L, L⁺)`-valued point of `(W, W⁺)`, and let `t` be a tuple in `W⁺` which is
 an approximate zero of `G` and whose image under `η` is close to `x`. Then `x` is the image of a
 zero of `G` in `W⁺`. -/
-private theorem exists_zero_of_approximate_zero (hϖ : IsPseudoUniformizer ϖ) {P : PairOfDefinition A}
-    {N : ℕ} {G : Fin N → tateSeries N A} (hG : ∀ i, G i ∈ tateSeriesPlus N A P.ringOfDefinition)
-    (y : Aplus.Hom Wplus) (η : Wplus.Hom V) {x : Fin N → L}
+private theorem exists_zero_of_approximate_zero (hϖ : IsPseudoUniformizer ϖ)
+    {P : PairOfDefinition A} {N : ℕ} {G : Fin N → tateSeries N A}
+    (hG : ∀ i, G i ∈ tateSeriesPlus N A P.ringOfDefinition) (y : Aplus.Hom Wplus) (η : Wplus.Hom V)
+    {x : Fin N → L}
     (hx0 : ∀ i, weightedEval (η.comp y).toRingHom x (G i : MvPowerSeries (Fin N) A) = 0)
     {k : ℕ} {t r : Fin N → W} {j : W} (ht : ∀ i, t i ∈ Wplus.plus) (hj : j ∈ Wplus.plus)
     (hr : ∀ i, r i ∈ Wplus.plus)
@@ -164,8 +157,9 @@ private theorem exists_zero_of_approximate_zero (hϖ : IsPseudoUniformizer ϖ) {
     (hbV (η.map_mem_plus _ hj)) ?_
     (fun i ↦ (hs i).map_of_isTateRing η.continuous_toRingHom.continuousAt)
     (fun i ↦ hbV (hxt i)) (fun i ↦ ?_) (fun i ↦ ?_) (fun i ↦ ?_) hx0
-  · rw [← map_weightedEval η y ht, ← map_mul, hJ, map_pow, comp_toRingHom_apply]
-  · simp only [v, map_add, map_mul, map_pow, comp_toRingHom_apply]
+  · rw [← map_weightedEval η y ht, ← map_mul, hJ, map_pow,
+      Pair.Hom.toRingHom_comp, RingHom.comp_apply]
+  · simp only [v, map_add, map_mul, map_pow, Pair.Hom.toRingHom_comp, RingHom.comp_apply]
   · rw [mul_div_cancel₀ _ (pow_ne_zero _ (hϖ.isUnit.map _).ne_zero), add_sub_cancel]
   · rw [← map_weightedEval η y hv, hs0 i, map_zero]
 
@@ -281,7 +275,7 @@ private theorem exists_approximate_zero (hT : IsSheafyForEveryPresentation T.plu
     rw [map_weightedEval _ _ fun i ↦ (hτ i).1, hcε]
     simp only [(hτ _).2]
   have hpϖ : c.point.toRingHom ((c.hom.comp z).toRingHom ϖ) = (ε.comp z).toRingHom ϖ := by
-    rw [← comp_toRingHom_apply, hcε]
+    rw [← RingHom.comp_apply, ← Pair.Hom.toRingHom_comp, hcε]
   obtain ⟨d, hd⟩ := exists_forall_isUnit_and_mul_eq c.isSheafy c.point (ι := Option (Fin N))
     (s := fun o ↦ o.elim
       (weightedEval (c.hom.comp z).toRingHom τ
@@ -306,7 +300,7 @@ private theorem exists_approximate_zero (hT : IsSheafyForEveryPresentation T.plu
     rwa [← Pair.Hom.toRingHom_comp, ← Pair.Hom.comp_assoc] at this
   have hyϖ : d.hom.toRingHom ((c.hom.comp z).toRingHom ϖ) =
       ((c.trans d).hom.comp z).toRingHom ϖ := by
-    simp only [comp_toRingHom_apply]
+    simp only [Pair.Hom.toRingHom_comp, RingHom.comp_apply]
   simp only [Option.elim_none, Option.elim_some, hev', map_pow, hyϖ] at hjJ hrG
   refine ⟨c.trans d, k, fun i ↦ d.hom.toRingHom (τ i), r, j,
     fun i ↦ d.hom.map_mem_plus _ (hτ i).1, hj, hr, fun i ↦ ?_, hjJ, fun i ↦ ?_⟩
@@ -354,9 +348,10 @@ theorem exists_hom_point_comp_eq (P : StandardEtalePresentation Aplus ϖ Cplus)
   refine Pair.Hom.ext <| P.ringHom_ext_of_continuous
     (c.point.comp (P.lift _ v hv hvF)).continuous_toRingHom χ.continuous_toRingHom
     (fun a ↦ ?_) fun i ↦ ?_
-  · rw [comp_toRingHom_apply, P.toRingHom_lift_algebraMap, ← comp_toRingHom_apply, hcε, ← hχ,
-      comp_toRingHom_apply, P.toBasePairHom_toRingHom]
-  · rw [comp_toRingHom_apply, P.toRingHom_lift_π_X, hvx]
+  · rw [Pair.Hom.toRingHom_comp, RingHom.comp_apply, P.toRingHom_lift_algebraMap,
+      ← RingHom.comp_apply, ← Pair.Hom.toRingHom_comp, hcε, ← hχ,
+      Pair.Hom.toRingHom_comp, RingHom.comp_apply, P.toBasePairHom_toRingHom]
+  · rw [Pair.Hom.toRingHom_comp, RingHom.comp_apply, P.toRingHom_lift_π_X, hvx]
 
 /-- **Uniqueness of lifts, on a neighbourhood.** Two `(A, A⁺)`-morphisms from a standard étale
 `(A, A⁺)`-algebra to `(R, R⁺)` which agree at a field-valued point `ε` of `(R, R⁺)` agree on an
@@ -382,7 +377,8 @@ theorem exists_hom_comp_eq (P : StandardEtalePresentation Aplus ϖ Cplus)
     (t := fun i ↦ β.toRingHom (P.π (tateSeries.X P.N A i)) -
       α.toRingHom (P.π (tateSeries.X P.N A i)))
     (fun _ ↦ (((hϖ.isUnit.map _).pow _).map ε.toRingHom).ne_zero) fun i ↦ by
-      rw [map_sub, ← comp_toRingHom_apply, ← comp_toRingHom_apply, hαβ, sub_self, zero_div]
+      rw [map_sub, ← RingHom.comp_apply, ← Pair.Hom.toRingHom_comp,
+        ← RingHom.comp_apply, ← Pair.Hom.toRingHom_comp, hαβ, sub_self, zero_div]
       exact zero_mem _
   choose _ r hr hrs using hc
   refine ⟨c, ?_⟩
@@ -391,24 +387,27 @@ theorem exists_hom_comp_eq (P : StandardEtalePresentation Aplus ϖ Cplus)
   have hAc : (c.hom.comp β).comp P.toBasePairHom = (c.hom.comp α).comp P.toBasePairHom := by
     rw [Pair.Hom.comp_assoc, Pair.Hom.comp_assoc, hA]
   have hqc : ((c.hom.comp α).comp P.toBasePairHom).toRingHom ϖ = c.hom.toRingHom q := by
-    simp only [q, comp_toRingHom_apply]
+    simp only [q, Pair.Hom.toRingHom_comp, RingHom.comp_apply]
   have key := eq_of_weightedEval_tateSeries_eq_zero (k := k)
     (t := fun i ↦ (c.hom.comp α).toRingHom (P.π (tateSeries.X P.N A i)))
     (d := c.hom.toRingHom (↑hJ.unit⁻¹ * q ^ k)) (r := fun _ ↦ 0) (s := r)
     (v := fun i ↦ (c.hom.comp β).toRingHom (P.π (tateSeries.X P.N A i)))
     ((c.hom.comp α).comp P.toBasePairHom).continuous_toRingHom hϖ hm
     (fun i ↦ hb (P.toRingHom_π_X_mem_plus _ i)) (hb (c.hom.map_mem_plus _ hk)) (by
-      rw [← P.toRingHom_π (c.hom.comp α), comp_toRingHom_apply, ← map_mul, mul_right_comm,
+      rw [← P.toRingHom_π (c.hom.comp α), Pair.Hom.toRingHom_comp, RingHom.comp_apply,
+        ← map_mul, mul_right_comm,
         IsUnit.val_inv_mul, one_mul, map_pow, hqc])
     (fun _ ↦ hb (zero_mem _)) (fun i ↦ hb (hr i)) (fun i ↦ by simp) (fun i ↦ by
       have := hrs i
       rw [map_sub, eq_sub_iff_add_eq, map_pow] at this
-      rw [hqc, comp_toRingHom_apply, comp_toRingHom_apply, ← this]
+      rw [hqc, Pair.Hom.toRingHom_comp, RingHom.comp_apply,
+        Pair.Hom.toRingHom_comp, RingHom.comp_apply, ← this]
       ring)
     (weightedEval_smul_F_of_hom P m _) (hAc ▸ weightedEval_smul_F_of_hom P m (c.hom.comp β))
   refine Pair.Hom.ext <| P.ringHom_ext_of_continuous (c.hom.comp α).continuous_toRingHom
     (c.hom.comp β).continuous_toRingHom (fun x ↦ ?_) (congrFun key)
-  rw [← P.toBasePairHom_toRingHom, ← comp_toRingHom_apply, ← comp_toRingHom_apply, hAc]
+  rw [← P.toBasePairHom_toRingHom, ← RingHom.comp_apply, ← Pair.Hom.toRingHom_comp,
+    ← RingHom.comp_apply, ← Pair.Hom.toRingHom_comp, hAc]
 
 end PointedChart
 

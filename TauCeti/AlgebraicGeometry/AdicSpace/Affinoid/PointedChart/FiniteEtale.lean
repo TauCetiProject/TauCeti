@@ -49,11 +49,11 @@ open Huber PreAdicSpace
 universe u
 
 variable {A L : Type u} [CommRing A] [UniformSpace A] [IsUniformAddGroup A]
-  [IsTopologicalRing A] [IsTateRing A] {S : Pair A} [Field L] [UniformSpace L] [IsUniformAddGroup L] [IsTopologicalDivisionRing L]
-  [IsHuberRing L] [CompleteSpace L] [T2Space L] {V : Pair L}
+  [IsTopologicalRing A] [IsTateRing A] {S : Pair A} [Field L] [UniformSpace L] [IsUniformAddGroup L]
+  [IsTopologicalDivisionRing L] [IsHuberRing L] [CompleteSpace L] [T2Space L] {V : Pair L}
 
-omit [UniformSpace L] [IsUniformAddGroup L] [IsTopologicalDivisionRing L]
-  [IsHuberRing L] [CompleteSpace L] [T2Space L] in
+omit [UniformSpace L] [IsUniformAddGroup L]
+  [IsTopologicalDivisionRing L] [IsHuberRing L] [CompleteSpace L] [T2Space L] in
 /-- The resultant of a monic polynomial and its derivative, formed with any bound on the degree of
 the derivative, is nonzero when the polynomial has separable image in a field. -/
 private theorem map_resultant_derivative_ne_zero {R : Type*} [CommRing R] (φ : R →+* L) {Q : R[X]}

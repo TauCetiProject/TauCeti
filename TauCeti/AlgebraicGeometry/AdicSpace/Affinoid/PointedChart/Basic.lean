@@ -122,7 +122,6 @@ abbrev repoint (c : PointedChart hS ε) {K : Type u} [Field K] [TopologicalSpace
   range_subset := c.range_subset
   isStablySheafyRing := c.isStablySheafyRing
 
-
 /-- An affinoid neighbourhood of the point of an affinoid neighbourhood of `ε` is an affinoid
 neighbourhood of `ε`. -/
 abbrev trans (c : PointedChart hS ε) (d : PointedChart c.isSheafy c.point) : PointedChart hS ε where
@@ -223,8 +222,7 @@ theorem exists_range_eq (hS : IsSheafyForEveryPresentation S.plus) (ε : S.Hom V
         (η.comp (P.toCompletionLocHom S hP F s M hden)).toRingHom s ^ n := by
     rw [eq_div_iff (pow_ne_zero n hs), ← map_pow, ← hη, ← hη, ← map_mul, ← Completion.coe_mul]
     exact congrArg (fun z : M ↦ η.toRingHom (z : Completion M)) hy
-  change η.toRingHom (y : Completion M) ∈ Subfield.topologicalClosure _
-  rw [key]
+  rw [SetLike.mem_coe, key]
   refine Subfield.le_topologicalClosure _ (Subfield.div_mem _ ?_ (Subfield.pow_mem _ ?_ n))
   · exact Subfield.subset_closure ⟨a, rfl⟩
   · exact Subfield.subset_closure ⟨s, rfl⟩
@@ -251,10 +249,10 @@ theorem nonempty (hS : IsSheafyForEveryPresentation S.plus) (ε : S.Hom V)
 omit [IsUniformAddGroup L] [CompleteSpace L] [T2Space L] in
 /-- A morphism of Huber pairs with values in a complete sheafy pair factors through an affinoid
 neighbourhood when it does so on adic spectra. -/
-theorem exists_comp_hom_eq [CompleteSpace A] [T2Space A] (c : PointedChart hS ε) {B : Type u} [CommRing B] [UniformSpace B]
-    [IsUniformAddGroup B] [IsTopologicalRing B] [IsHuberRing B] [CompleteSpace B] [T2Space B]
-    {W : Pair B} (hW : IsSheafyForEveryPresentation W.plus) (f : S.Hom W)
-    (hf : Set.range (comapOfPair hS hW f).hom.base ⊆
+theorem exists_comp_hom_eq [CompleteSpace A] [T2Space A] (c : PointedChart hS ε) {B : Type u}
+    [CommRing B] [UniformSpace B] [IsUniformAddGroup B] [IsTopologicalRing B] [IsHuberRing B]
+    [CompleteSpace B] [T2Space B] {W : Pair B} (hW : IsSheafyForEveryPresentation W.plus)
+    (f : S.Hom W) (hf : Set.range (comapOfPair hS hW f).hom.base ⊆
       Set.range (comapOfPair hS c.isSheafy c.hom).hom.base) :
     ∃ g : c.pair.Hom W, g.comp c.hom = f := by
   refine ⟨ofPairHomEquiv c.isSheafy hW (liftOfIsOpenImmersion _ _ hf), ?_⟩
