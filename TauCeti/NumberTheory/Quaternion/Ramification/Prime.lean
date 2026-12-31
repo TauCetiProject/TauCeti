@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.LegendreSymbol.Basic
+public import TauCeti.NumberTheory.Padics.SerreSigns
 public import TauCeti.NumberTheory.Quaternion.Ramification.Basic
 import Mathlib.FieldTheory.Finite.Basic
+import Mathlib.NumberTheory.LegendreSymbol.QuadraticReciprocity
 import TauCeti.NumberTheory.LocalField.QuadraticForm.OddResidue.Padic
 import TauCeti.NumberTheory.LocalField.QuadraticForm.PadicTwo
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
@@ -36,7 +38,14 @@ discriminant `D` of any explicit symbol algebra `ℍ[ℚ,a,b]` with integers `a`
 * `TauCeti.QuaternionAlgebra.isRamifiedAtPrime_iff_odd_padicValRat_of_ne_two`: at an odd prime
   `p`, `ℍ[ℚ,c,b]` with `c` an integer prime to `p` ramifies exactly when `v_p(b)` is odd and `c` is
   not a square modulo `p`.
+* `TauCeti.QuaternionAlgebra.isRamifiedAtPrime_neg_one_left_iff_of_ne_two`,
+  `TauCeti.QuaternionAlgebra.isRamifiedAtPrime_two_left_iff_of_ne_two`,
+  `TauCeti.QuaternionAlgebra.isRamifiedAtPrime_neg_two_left_iff_of_ne_two`: at an odd prime `p`,
+  `ℍ[ℚ,c,b]` for `c = -1, 2, -2` ramifies exactly when `v_p(b)` is odd and `p` lies in the
+  appropriate two classes modulo `8`.
 * `TauCeti.QuaternionAlgebra.isRamifiedAtPrime_two_iff`: ramification at `2` by Serre's signs.
+* `TauCeti.QuaternionAlgebra.isRamifiedAtPrime_two_iff_of_eq_two_zpow_mul`: ramification at `2` by
+  Serre's signs of `2`-adic units, for arbitrary `a, b ∈ ℚˣ`.
 * `TauCeti.QuaternionAlgebra.exists_pos_pos_isRamifiedAtPrime`: every rational prime ramifies in
   `ℍ[ℚ,a,b]` for some positive `a, b ∈ ℚˣ`.
 
@@ -89,6 +98,54 @@ theorem isRamifiedAtPrime_iff_odd_padicValRat_of_ne_two {p : ℕ} [Fact p.Prime]
     · simp [he.neg_one_zpow, Int.not_odd_iff_even.2 he]
     · simp [ho.neg_one_zpow, ho]
 
+section OddPrime
+
+variable {ℓ : ℕ} [Fact ℓ.Prime]
+
+private theorem odd_of_ne_two (hℓ : ℓ ≠ 2) : ℓ % 2 = 1 :=
+  Nat.odd_iff.1 ((Fact.out : ℓ.Prime).odd_of_ne_two hℓ)
+
+private theorem not_dvd_of_natAbs_le_two (hℓ : ℓ ≠ 2) {c : ℤ} (hc0 : c ≠ 0) (hc : c.natAbs ≤ 2) :
+    ¬(ℓ : ℤ) ∣ c := by
+  intro h
+  have h1 := Nat.le_of_dvd (Int.natAbs_pos.2 hc0) (Int.natCast_dvd.1 h)
+  have h2 := (Fact.out : ℓ.Prime).two_le
+  omega
+
+/-- At an odd prime `ℓ`, `ℍ[ℚ,-1,b]` ramifies exactly when `v_ℓ(b)` is odd and `ℓ ≡ 3, 7
+(mod 8)`. -/
+theorem isRamifiedAtPrime_neg_one_left_iff_of_ne_two (hℓ : ℓ ≠ 2) (b : ℚˣ) :
+    IsRamifiedAtPrime (-1) b ℓ ↔ Odd (padicValRat ℓ b) ∧ (ℓ % 8 = 3 ∨ ℓ % 8 = 7) := by
+  rw [isRamifiedAtPrime_iff_odd_padicValRat_of_ne_two hℓ (c := -1)
+    (not_dvd_of_natAbs_le_two hℓ (by norm_num) (by norm_num)) (by simp),
+    legendreSym.at_neg_one hℓ, ZMod.χ₄_nat_eq_if_mod_four]
+  have := odd_of_ne_two hℓ
+  split_ifs <;> simp <;> omega
+
+/-- At an odd prime `ℓ`, `ℍ[ℚ,2,b]` ramifies exactly when `v_ℓ(b)` is odd and `ℓ ≡ 3, 5
+(mod 8)`. -/
+theorem isRamifiedAtPrime_two_left_iff_of_ne_two (hℓ : ℓ ≠ 2) (b : ℚˣ) :
+    IsRamifiedAtPrime (Units.mk0 2 two_ne_zero) b ℓ ↔
+      Odd (padicValRat ℓ b) ∧ (ℓ % 8 = 3 ∨ ℓ % 8 = 5) := by
+  rw [isRamifiedAtPrime_iff_odd_padicValRat_of_ne_two hℓ (c := 2)
+    (not_dvd_of_natAbs_le_two hℓ (by norm_num) (by norm_num)) (by simp),
+    legendreSym.at_two hℓ, ZMod.χ₈_nat_eq_if_mod_eight]
+  have := odd_of_ne_two hℓ
+  split_ifs <;> simp <;> omega
+
+/-- At an odd prime `ℓ`, `ℍ[ℚ,-2,b]` ramifies exactly when `v_ℓ(b)` is odd and `ℓ ≡ 5, 7
+(mod 8)`. -/
+theorem isRamifiedAtPrime_neg_two_left_iff_of_ne_two (hℓ : ℓ ≠ 2) (b : ℚˣ) :
+    IsRamifiedAtPrime (Units.mk0 (-2) (by norm_num)) b ℓ ↔
+      Odd (padicValRat ℓ b) ∧ (ℓ % 8 = 5 ∨ ℓ % 8 = 7) := by
+  rw [isRamifiedAtPrime_iff_odd_padicValRat_of_ne_two hℓ (c := -2)
+    (not_dvd_of_natAbs_le_two hℓ (by norm_num) (by norm_num)) (by simp),
+    legendreSym.at_neg_two hℓ, ZMod.χ₈'_nat_eq_if_mod_eight]
+  have := odd_of_ne_two hℓ
+  split_ifs <;> simp <;> omega
+
+end OddPrime
+
 /-- **Ramification at `2`.** If `a = 2 ^ α m` and `b = 2 ^ β n` with odd integers `m` and `n`, then
 `ℍ[ℚ,a,b]` is ramified at `2` exactly when `(m - 1)/2 · (n - 1)/2 + α (n² - 1)/8 + β (m² - 1)/8`
 is odd. -/
@@ -99,6 +156,18 @@ theorem isRamifiedAtPrime_two_iff {α β m n : ℤ} (hm : Odd m) (hn : Odd n)
   rw [isRamifiedAtPrime_def, hilbertSymbol_padicTwo_of_eq_two_zpow_mul_intCast (α := α) (β := β)
     hm hn (by simp [ha]) (by simp [hb]), ← ZMod.intCast_eq_one_iff_odd]
   generalize ((_ : ℤ) : ZMod 2) = x
+  rcases (by decide : ∀ y : ZMod 2, y = 0 ∨ y = 1) x with rfl | rfl <;> simp
+
+/-- **Ramification at `2`, from `2`-adic units.** If `a = 2 ^ α u` and `b = 2 ^ β v` in `ℚ_2`
+with units `u, v` of `ℤ_2`, then `ℍ[ℚ,a,b]` is ramified at `2` exactly when
+`ε(u) ε(v) + α ω(v) + β ω(u) = 1` in `ZMod 2`. -/
+theorem isRamifiedAtPrime_two_iff_of_eq_two_zpow_mul {α β : ℤ} {u v : ℤ_[2]ˣ}
+    (ha : ((a : ℚ) : ℚ_[2]) = 2 ^ α * u) (hb : ((b : ℚ) : ℚ_[2]) = 2 ^ β * v) :
+    IsRamifiedAtPrime a b 2 ↔
+      serreEps u * serreEps v + (α : ZMod 2) * serreOmega v + (β : ZMod 2) * serreOmega u = 1 := by
+  rw [isRamifiedAtPrime_def, hilbertSymbol_padicTwo (α := α) (β := β) (u := u) (v := v)
+    (by simpa using ha) (by simpa using hb)]
+  generalize serreEps u * serreEps v + (α : ZMod 2) * serreOmega v + (β : ZMod 2) * serreOmega u = x
   rcases (by decide : ∀ y : ZMod 2, y = 0 ∨ y = 1) x with rfl | rfl <;> simp
 
 /-- Every rational prime `p` ramifies in `ℍ[ℚ,a,b]` for some positive `a, b ∈ ℚˣ`. -/

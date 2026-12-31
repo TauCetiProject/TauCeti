@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Data.Rat.SquarefreePart
 public import TauCeti.NumberTheory.Dioph.Rat.SemilocalTrace
-import Mathlib.NumberTheory.LegendreSymbol.QuadraticReciprocity
 import TauCeti.NumberTheory.LocalField.QuadraticForm.PadicTwo
+import TauCeti.NumberTheory.Padics.PadicVal.Rat
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.NumberTheory.Padics.SerreSigns
 import TauCeti.NumberTheory.Quaternion.Ramification.Prime
@@ -39,15 +39,19 @@ results keep it. For instance `R³_5 = ℤ_(2)` although `P^[3](5)` is empty. Ea
 is existential over `ℚ`, uniformly in its parameters, by
 `TauCeti.mem_add_semilocalTraceSet_iff_exists_coords`.
 
-The odd primes are handled by Serre's formula for the Hilbert symbol against an integer that is
-prime to `ℓ` (`TauCeti.QuaternionAlgebra.isRamifiedAtPrime_iff_odd_padicValRat_of_ne_two`) and the
-supplementary laws `(-1/ℓ) = χ₄(ℓ)`, `(2/ℓ) = χ₈(ℓ)`, `(-2/ℓ) = χ₈'(ℓ)`; the prime `2` by Serre's
-formula over `ℚ_2` (`TauCeti.hilbertSymbol_padicTwo`). The intersection formula for the sum of two
-semilocal trace sets is `TauCeti.mem_add_semilocalTraceSet_rat_iff_of_pos`.
+The odd primes are handled by the ramification criteria for `ℍ[ℚ,c,b]` with `c = -1, 2, -2`
+(`TauCeti.QuaternionAlgebra.isRamifiedAtPrime_neg_one_left_iff_of_ne_two` and its analogues),
+which come from Serre's formula and the supplementary laws `(-1/ℓ) = χ₄(ℓ)`, `(2/ℓ) = χ₈(ℓ)`,
+`(-2/ℓ) = χ₈'(ℓ)`; the prime `2` by Serre's formula over `ℚ_2`
+(`TauCeti.QuaternionAlgebra.isRamifiedAtPrime_two_iff_of_eq_two_zpow_mul`). The intersection
+formula for the sum of two semilocal trace sets is
+`TauCeti.mem_add_semilocalTraceSet_rat_iff_of_pos`.
 
 ## Main definitions
 
 * `TauCeti.primeClassSupport`: the finite set `P^[k](p)`.
+* `TauCeti.classOneSupport`: the finite set `P(p, q)` of odd primes at which both `ℍ[ℚ,-2p,q]` and
+  `ℍ[ℚ,2p,q]` ramify.
 * `TauCeti.classThreeRing`, `TauCeti.classFiveRing`, `TauCeti.classSevenRing`,
   `TauCeti.classOneRing`: the sets `R³_p`, `R⁵_p`, `R⁷_p` and `R¹_{p,q}`.
 
@@ -60,10 +64,14 @@ semilocal trace sets is `TauCeti.mem_add_semilocalTraceSet_rat_iff_of_pos`.
   `TauCeti.mem_classSevenRing_iff_of_eq_seven_add_eight_mul`: Koenigsmann's Proposition 10 for
   the classes `3`, `5`, `7`.
 * `TauCeti.mem_classOneRing_iff` and `TauCeti.mem_classOneRing_iff_of_eq_three_add_four_mul`:
-  the class-`1` ring `R¹_{p,q}`, with `2` outside its support when `q ≡ 3 (mod 4)`.
+  the class-`1` ring `R¹_{p,q}`, which is the intersection over `P(p, q)` when `q ≡ 3 (mod 4)`.
+* `TauCeti.classThreeRing_eq_univ_of_primeClassSupport_eq_empty` and its class-`5`, `7` and `1`
+  analogues: under the guard, an empty support gives `ℚ`.
 * `TauCeti.mem_classThreeRing_natCast_iff`, `TauCeti.mem_classFiveRing_natCast_iff`,
   `TauCeti.mem_classSevenRing_natCast_iff`: for a prime `p ≡ k (mod 8)`, `R^k_p = ℤ_(p)`.
 * `TauCeti.mem_classThreeRing_five_iff`: `R³_5 = ℤ_(2)`, so the guard cannot be dropped.
+* `TauCeti.classOneSupport_one_three` and `TauCeti.classOneRing_one_three`: `P(1, 3)` is empty and
+  `R¹_{1,3} = ℚ`.
 
 ## References
 
@@ -103,13 +111,6 @@ theorem mem_primeClassSupport {k : ℕ} {p : ℚ} {ℓ : ℕ} :
       exact ⟨⟨hℓ, Int.natCast_dvd.1 ((Rat.prime_dvd_squarefreePart_iff hp).2 hv),
         Int.natAbs_ne_zero.2 (Rat.squarefreePart_ne_zero hp)⟩, hk⟩
 
-/-- A prime `ℓ` at which a prime `p` has odd valuation is `p` itself. -/
-private theorem eq_of_odd_padicValRat_natCast {p ℓ : ℕ} (hp : p.Prime) [Fact ℓ.Prime]
-    (h : Odd (padicValRat ℓ p)) : ℓ = p := by
-  have := Fact.mk hp
-  by_contra hne
-  simp [padicValRat.of_nat, multiplicity_primes hne] at h
-
 /-- For a prime `p`, `P^[p mod 8](p) = {p}`. -/
 theorem primeClassSupport_natCast {p : ℕ} (hp : p.Prime) :
     primeClassSupport (p % 8) p = {p} := by
@@ -119,7 +120,7 @@ theorem primeClassSupport_natCast {p : ℕ} (hp : p.Prime) :
   constructor
   · rintro ⟨hℓ, -, h⟩
     have := Fact.mk hℓ
-    exact eq_of_odd_padicValRat_natCast hp h
+    exact padicValRat.eq_of_odd_natCast hp h
   · rintro rfl
     simpa [padicValRat.of_nat, Nat.Prime.multiplicity_self] using hp
 
@@ -156,60 +157,39 @@ theorem classSevenRing_def (p : ℚ) :
     classSevenRing p = semilocalTraceSet (-1) (-p) + semilocalTraceSet (-2) p :=
   (rfl)
 
+/-- The finite set `P(p, q)` of odd primes `ℓ` at which both `ℍ[ℚ,-2p,q]` and `ℍ[ℚ,2p,q]` ramify:
+the odd part of the common finite ramification support `Δ_{-2p,q} ∩ Δ_{2p,q}`. When
+`q ∈ 3 + 4 ℤ_(2)` the prime `2` is not in that common support, so `P(p, q)` is all of it. -/
+noncomputable def classOneSupport (p q : ℚˣ) : Finset ℕ :=
+  ((ramifiedPrimes (Units.mk0 (-2) (by norm_num) * p) q ∩
+    ramifiedPrimes (Units.mk0 2 two_ne_zero * p) q).map
+      ⟨(↑), Nat.Primes.coe_nat_injective⟩).erase 2
+
+/-- Every element of `P(p, q)` is prime. -/
+theorem prime_of_mem_classOneSupport {p q : ℚˣ} {ℓ : ℕ} (h : ℓ ∈ classOneSupport p q) :
+    ℓ.Prime := by
+  simp only [classOneSupport, Finset.mem_erase, Finset.mem_map] at h
+  obtain ⟨-, ℓ', -, rfl⟩ := h
+  exact ℓ'.prop
+
+/-- A prime `ℓ` lies in `P(p, q)` exactly when it is odd and both `ℍ[ℚ,-2p,q]` and `ℍ[ℚ,2p,q]`
+ramify at it. -/
+@[simp]
+theorem mem_classOneSupport {p q : ℚˣ} {ℓ : ℕ} [Fact ℓ.Prime] :
+    ℓ ∈ classOneSupport p q ↔ ℓ ≠ 2 ∧ IsRamifiedAtPrime (Units.mk0 (-2) (by norm_num) * p) q ℓ ∧
+      IsRamifiedAtPrime (Units.mk0 2 two_ne_zero * p) q ℓ := by
+  simp only [classOneSupport, Finset.mem_erase, Finset.mem_map, Finset.mem_inter,
+    mem_ramifiedPrimes]
+  constructor
+  · rintro ⟨h2, ℓ', ⟨h₁, h₂⟩, rfl⟩
+    exact ⟨h2, h₁, h₂⟩
+  · rintro ⟨h2, h₁, h₂⟩
+    exact ⟨h2, ⟨ℓ, Fact.out⟩, ⟨h₁, h₂⟩, rfl⟩
+
 /-- `R¹_{p,q}` as a sum of two semilocal trace sets. -/
 theorem classOneRing_def (p q : ℚ) :
     classOneRing p q = semilocalTraceSet (-2 * p) q + semilocalTraceSet (2 * p) q :=
   (rfl)
-
-/-! ### Ramification at odd primes -/
-
-section OddPrime
-
-variable {ℓ : ℕ} [Fact ℓ.Prime]
-
-private theorem odd_of_ne_two (hℓ : ℓ ≠ 2) : ℓ % 2 = 1 :=
-  Nat.odd_iff.1 ((Fact.out : ℓ.Prime).odd_of_ne_two hℓ)
-
-private theorem not_dvd_of_natAbs_le_two (hℓ : ℓ ≠ 2) {c : ℤ} (hc0 : c ≠ 0) (hc : c.natAbs ≤ 2) :
-    ¬(ℓ : ℤ) ∣ c := by
-  intro h
-  have h1 := Nat.le_of_dvd (Int.natAbs_pos.2 hc0) (Int.natCast_dvd.1 h)
-  have h2 := (Fact.out : ℓ.Prime).two_le
-  omega
-
-/-- At an odd prime `ℓ`, `ℍ[ℚ,-1,b]` ramifies exactly when `v_ℓ(b)` is odd and `ℓ ≡ 3, 7
-(mod 8)`. -/
-private theorem isRamifiedAtPrime_neg_one_iff (hℓ : ℓ ≠ 2) (b : ℚˣ) :
-    IsRamifiedAtPrime (-1) b ℓ ↔ Odd (padicValRat ℓ b) ∧ (ℓ % 8 = 3 ∨ ℓ % 8 = 7) := by
-  rw [isRamifiedAtPrime_iff_odd_padicValRat_of_ne_two hℓ (c := -1)
-    (not_dvd_of_natAbs_le_two hℓ (by norm_num) (by norm_num)) (by simp),
-    legendreSym.at_neg_one hℓ, ZMod.χ₄_nat_eq_if_mod_four]
-  have := odd_of_ne_two hℓ
-  split_ifs <;> simp <;> omega
-
-/-- At an odd prime `ℓ`, `ℍ[ℚ,2,b]` ramifies exactly when `v_ℓ(b)` is odd and `ℓ ≡ 3, 5
-(mod 8)`. -/
-private theorem isRamifiedAtPrime_two_left_iff (hℓ : ℓ ≠ 2) (b : ℚˣ) :
-    IsRamifiedAtPrime (Units.mk0 2 two_ne_zero) b ℓ ↔
-      Odd (padicValRat ℓ b) ∧ (ℓ % 8 = 3 ∨ ℓ % 8 = 5) := by
-  rw [isRamifiedAtPrime_iff_odd_padicValRat_of_ne_two hℓ (c := 2)
-    (not_dvd_of_natAbs_le_two hℓ (by norm_num) (by norm_num)) (by simp),
-    legendreSym.at_two hℓ, ZMod.χ₈_nat_eq_if_mod_eight]
-  have := odd_of_ne_two hℓ
-  split_ifs <;> simp <;> omega
-
-/-- At an odd prime `ℓ`, `ℍ[ℚ,-2,b]` ramifies exactly when `v_ℓ(b)` is odd and `ℓ ≡ 5, 7
-(mod 8)`. -/
-private theorem isRamifiedAtPrime_neg_two_iff (hℓ : ℓ ≠ 2) (b : ℚˣ) :
-    IsRamifiedAtPrime (Units.mk0 (-2) (by norm_num)) b ℓ ↔
-      Odd (padicValRat ℓ b) ∧ (ℓ % 8 = 5 ∨ ℓ % 8 = 7) := by
-  rw [isRamifiedAtPrime_iff_odd_padicValRat_of_ne_two hℓ (c := -2)
-    (not_dvd_of_natAbs_le_two hℓ (by norm_num) (by norm_num)) (by simp),
-    legendreSym.at_neg_two hℓ, ZMod.χ₈'_nat_eq_if_mod_eight]
-  have := odd_of_ne_two hℓ
-  split_ifs <;> simp <;> omega
-
-end OddPrime
 
 /-- The common finite ramification support of two quaternion algebras, split into the odd primes
 of a prime class and the prime `2`. -/
@@ -232,37 +212,6 @@ private theorem mem_add_semilocalTraceSet_iff_primeClassSupport {a b c d : ℚˣ
     · exact h2 hab hcd
     · exact h ℓ (mem_primeClassSupport.2 ⟨Fact.out, (hodd ℓ hℓ2).1 ⟨hab, hcd⟩⟩)
 
-/-! ### Non-ramification at `2` under the congruence guards -/
-
-/-- A rational number in `k + 8 ℤ_2`, for an odd integer `k`, is a unit of `ℤ_2` congruent to `k`
-modulo `8`. -/
-private theorem exists_units_eq_of_eq_add_eight_mul {x : ℚ_[2]} {k : ℤ} (hk : Odd k)
-    (h : ∃ z : ℤ_[2], x = k + 8 * z) :
-    ∃ u : ℤ_[2]ˣ, x = u ∧ PadicInt.toZModPow 3 (u : ℤ_[2]) = k := by
-  obtain ⟨z, rfl⟩ := h
-  have hres : PadicInt.toZModPow 3 ((k : ℤ_[2]) + 8 * z) = k := by
-    have h8 : (8 : ZMod (2 ^ 3)) = 0 := by decide
-    simp [map_ofNat, h8]
-  have hunit : IsUnit ((k : ℤ_[2]) + 8 * z) := by
-    rw [PadicInt.isUnit_iff_toZModPow_three_mul_self, hres]
-    obtain ⟨j, rfl⟩ := hk
-    push_cast
-    generalize (j : ZMod (2 ^ 3)) = y
-    revert y
-    decide
-  exact ⟨hunit.unit, by
-    rw [IsUnit.unit_spec, PadicInt.coe_add, PadicInt.coe_mul, PadicInt.coe_intCast,
-      show ((8 : ℤ_[2]) : ℚ_[2]) = 8 from PadicInt.coe_natCast 8], by simpa using hres⟩
-
-/-- Serre's formula over `ℚ_2`: if its exponent vanishes, `ℍ[ℚ,a,b]` is unramified at `2`. -/
-private theorem not_isRamifiedAtPrime_two {a b : ℚˣ} {α β : ℤ} {u v : ℤ_[2]ˣ}
-    (ha : ((a : ℚ) : ℚ_[2]) = 2 ^ α * u) (hb : ((b : ℚ) : ℚ_[2]) = 2 ^ β * v)
-    (h : serreEps u * serreEps v + (α : ZMod 2) * serreOmega v + (β : ZMod 2) * serreOmega u = 0) :
-    ¬IsRamifiedAtPrime a b 2 := by
-  rw [isRamifiedAtPrime_def, hilbertSymbol_padicTwo (α := α) (β := β) (u := u) (v := v)
-    (by simpa using ha) (by simpa using hb), h]
-  decide
-
 /-! ### Koenigsmann's Proposition 10 -/
 
 /-- `R³_p` is the intersection of `ℤ_(ℓ)` over `ℓ ∈ P^[3](p)`, together with `ℤ_(2)` when both
@@ -278,8 +227,8 @@ theorem mem_classThreeRing_iff (p : ℚˣ) (x : ℚ) :
   rw [hdef]
   refine mem_add_semilocalTraceSet_iff_primeClassSupport (by simp) (by norm_num)
     (fun ℓ _ hℓ ↦ ?_) x
-  rw [isRamifiedAtPrime_neg_one_iff hℓ, isRamifiedAtPrime_two_left_iff hℓ, Units.val_neg,
-    padicValRat.neg]
+  rw [isRamifiedAtPrime_neg_one_left_iff_of_ne_two hℓ,
+    isRamifiedAtPrime_two_left_iff_of_ne_two hℓ, Units.val_neg, padicValRat.neg]
   constructor
   · rintro ⟨⟨hv, h₁⟩, -, h₂⟩
     exact ⟨by omega, hv⟩
@@ -299,8 +248,8 @@ theorem mem_classFiveRing_iff (p : ℚˣ) (x : ℚ) :
   rw [hdef]
   refine mem_add_semilocalTraceSet_iff_primeClassSupport (by simp) (by norm_num)
     (fun ℓ _ hℓ ↦ ?_) x
-  rw [isRamifiedAtPrime_neg_two_iff hℓ, isRamifiedAtPrime_two_left_iff hℓ, Units.val_neg,
-    padicValRat.neg]
+  rw [isRamifiedAtPrime_neg_two_left_iff_of_ne_two hℓ,
+    isRamifiedAtPrime_two_left_iff_of_ne_two hℓ, Units.val_neg, padicValRat.neg]
   constructor
   · rintro ⟨⟨hv, h₁⟩, -, h₂⟩
     exact ⟨by omega, hv⟩
@@ -324,8 +273,8 @@ theorem mem_classSevenRing_iff (p : ℚˣ) (x : ℚ) :
     · exact Or.inr (Or.inr (Or.inr h))
   rw [hdef]
   refine mem_add_semilocalTraceSet_iff_primeClassSupport hpos (by norm_num) (fun ℓ _ hℓ ↦ ?_) x
-  rw [isRamifiedAtPrime_neg_one_iff hℓ, isRamifiedAtPrime_neg_two_iff hℓ, Units.val_neg,
-    padicValRat.neg]
+  rw [isRamifiedAtPrime_neg_one_left_iff_of_ne_two hℓ,
+    isRamifiedAtPrime_neg_two_left_iff_of_ne_two hℓ, Units.val_neg, padicValRat.neg]
   constructor
   · rintro ⟨⟨hv, h₁⟩, -, h₂⟩
     exact ⟨by omega, hv⟩
@@ -360,14 +309,16 @@ theorem mem_classThreeRing_iff_of_eq_three_add_eight_mul {p : ℚ}
     (hp : ∃ z : ℤ_[2], (p : ℚ_[2]) = 3 + 8 * z) (x : ℚ) :
     x ∈ classThreeRing p ↔
       ∀ (ℓ : ℕ) [Fact ℓ.Prime], ℓ ∈ primeClassSupport 3 p → ‖(x : ℚ_[ℓ])‖ ≤ 1 := by
-  obtain ⟨u, hu, hres⟩ := exists_units_eq_of_eq_add_eight_mul (k := 3) (by decide)
+  obtain ⟨u, hu, hres⟩ := PadicInt.exists_units_eq_of_eq_add_eight_mul (k := 3) (by decide)
     (by simpa using hp)
   have hp0 : p ≠ 0 := by
     rintro rfl
     exact PadicInt.coe_ne_zero.2 u.ne_zero (by simpa using hu.symm)
-  have hram : ¬IsRamifiedAtPrime (-1) (-Units.mk0 p hp0) 2 :=
-    not_isRamifiedAtPrime_two (α := 0) (β := 0) (u := -1) (v := -u) (by simp) (by simp [hu])
-      (by rw [(serreEps_eq_zero_iff (-u)).2 (by rw [toZModPow_three_neg hres]; decide)]; simp)
+  have hram : ¬IsRamifiedAtPrime (-1) (-Units.mk0 p hp0) 2 := by
+    rw [isRamifiedAtPrime_two_iff_of_eq_two_zpow_mul (α := 0) (β := 0) (u := -1) (v := -u)
+      (by simp) (by simp [hu]), (serreEps_eq_zero_iff (-u)).2
+      (by rw [toZModPow_three_neg hres]; decide)]
+    simp
   have h := mem_classThreeRing_iff (Units.mk0 p hp0) x
   simp only [Units.val_mk0] at h
   simp [h, hram]
@@ -378,19 +329,18 @@ theorem mem_classFiveRing_iff_of_eq_five_add_eight_mul {p : ℚ}
     (hp : ∃ z : ℤ_[2], (p : ℚ_[2]) = 5 + 8 * z) (x : ℚ) :
     x ∈ classFiveRing p ↔
       ∀ (ℓ : ℕ) [Fact ℓ.Prime], ℓ ∈ primeClassSupport 5 p → ‖(x : ℚ_[ℓ])‖ ≤ 1 := by
-  obtain ⟨u, hu, hres⟩ := exists_units_eq_of_eq_add_eight_mul (k := 5) (by decide)
+  obtain ⟨u, hu, hres⟩ := PadicInt.exists_units_eq_of_eq_add_eight_mul (k := 5) (by decide)
     (by simpa using hp)
   have hp0 : p ≠ 0 := by
     rintro rfl
     exact PadicInt.coe_ne_zero.2 u.ne_zero (by simpa using hu.symm)
-  have hram : ¬IsRamifiedAtPrime (Units.mk0 (-2) (by norm_num)) (-Units.mk0 p hp0) 2 :=
-    not_isRamifiedAtPrime_two (α := 1) (β := 0) (u := -1) (v := -u) (by simp) (by simp [hu])
-      (by
-        rw [(serreEps_eq_one_iff (-u)).2 (by rw [toZModPow_three_neg hres]; decide),
-          (serreOmega_eq_one_iff (-u)).2 (by rw [toZModPow_three_neg hres]; decide),
-          serreEps_neg_one]
-        simp only [mul_one, Int.cast_one, Int.cast_zero, zero_mul, add_zero]
-        decide)
+  have hram : ¬IsRamifiedAtPrime (Units.mk0 (-2) (by norm_num)) (-Units.mk0 p hp0) 2 := by
+    rw [isRamifiedAtPrime_two_iff_of_eq_two_zpow_mul (α := 1) (β := 0) (u := -1) (v := -u)
+      (by simp) (by simp [hu]), (serreEps_eq_one_iff (-u)).2
+      (by rw [toZModPow_three_neg hres]; decide),
+      (serreOmega_eq_one_iff (-u)).2 (by rw [toZModPow_three_neg hres]; decide), serreEps_neg_one]
+    simp only [mul_one, Int.cast_one, Int.cast_zero, zero_mul, add_zero]
+    decide
   have h := mem_classFiveRing_iff (Units.mk0 p hp0) x
   simp only [Units.val_mk0] at h
   simp [h, hram]
@@ -401,14 +351,16 @@ theorem mem_classSevenRing_iff_of_eq_seven_add_eight_mul {p : ℚ}
     (hp : ∃ z : ℤ_[2], (p : ℚ_[2]) = 7 + 8 * z) (x : ℚ) :
     x ∈ classSevenRing p ↔
       ∀ (ℓ : ℕ) [Fact ℓ.Prime], ℓ ∈ primeClassSupport 7 p → ‖(x : ℚ_[ℓ])‖ ≤ 1 := by
-  obtain ⟨u, hu, hres⟩ := exists_units_eq_of_eq_add_eight_mul (k := 7) (by decide)
+  obtain ⟨u, hu, hres⟩ := PadicInt.exists_units_eq_of_eq_add_eight_mul (k := 7) (by decide)
     (by simpa using hp)
   have hp0 : p ≠ 0 := by
     rintro rfl
     exact PadicInt.coe_ne_zero.2 u.ne_zero (by simpa using hu.symm)
-  have hram : ¬IsRamifiedAtPrime (-1) (-Units.mk0 p hp0) 2 :=
-    not_isRamifiedAtPrime_two (α := 0) (β := 0) (u := -1) (v := -u) (by simp) (by simp [hu])
-      (by rw [(serreEps_eq_zero_iff (-u)).2 (by rw [toZModPow_three_neg hres]; decide)]; simp)
+  have hram : ¬IsRamifiedAtPrime (-1) (-Units.mk0 p hp0) 2 := by
+    rw [isRamifiedAtPrime_two_iff_of_eq_two_zpow_mul (α := 0) (β := 0) (u := -1) (v := -u)
+      (by simp) (by simp [hu]), (serreEps_eq_zero_iff (-u)).2
+      (by rw [toZModPow_three_neg hres]; decide)]
+    simp
   have h := mem_classSevenRing_iff (Units.mk0 p hp0) x
   simp only [Units.val_mk0] at h
   simp [h, hram]
@@ -426,14 +378,12 @@ private theorem not_isRamifiedAtPrime_two_and_isRamifiedAtPrime_two (p : ℚˣ) 
   have hprod : φ (Units.mk0 (-2) (by norm_num) * p) * φ (Units.mk0 2 two_ne_zero * p) =
       -1 * φ (Units.mk0 2 two_ne_zero * p) ^ 2 := by
     ext
-    simp only [φ, Units.val_mul, Units.val_neg, Units.val_one, Units.val_pow_eq_pow_val,
-      Units.coe_map, MonoidHom.coe_ofClass, RingHom.toMonoidHom_eq_coe, Units.val_mk0, map_mul]
-    simp only [eq_ratCast, Rat.cast_neg, Rat.cast_ofNat]
+    simp [φ]
     ring
   have hw : (((-1 + 4 * (z + 1) : ℤ_[2])) : ℚ_[2]) = 3 + 4 * (z : ℚ_[2]) := by
-    rw [PadicInt.coe_add, PadicInt.coe_neg, PadicInt.coe_one, PadicInt.coe_mul, PadicInt.coe_add,
-      PadicInt.coe_one, show ((4 : ℤ_[2]) : ℚ_[2]) = 4 from PadicInt.coe_natCast 4]
-    ring
+    trans -1 + 4 * ((z : ℚ_[2]) + 1)
+    · norm_cast
+    · ring
   have hneg : hilbertSymbol (-1) (φ q) = -1 :=
     hilbertSymbol_neg_one_padicTwo_of_eq_neg_one_add_four_mul (w := z + 1) (by
       rw [hw, ← hz]
@@ -445,19 +395,19 @@ private theorem not_isRamifiedAtPrime_two_and_isRamifiedAtPrime_two (p : ℚˣ) 
 
 /-- **Koenigsmann's Proposition 10, class `1`.** If `q ∈ 3 + 4 ℤ_(2)`, then `2` is not a common
 ramification prime of `ℍ[ℚ,-2p,q]` and `ℍ[ℚ,2p,q]`, so `R¹_{p,q}` is the intersection of `ℤ_(ℓ)`
-over the odd primes `ℓ` at which both ramify. This covers Koenigsmann's guards `p ∈ 1 + 8 ℤ_(2)`
-and `q ∈ 3 + 8 ℤ_(2)`; the guard on `p` is not needed for it. -/
+over `ℓ ∈ P(p, q)` (all of `ℚ` when `P(p, q)` is empty). This covers Koenigsmann's guards
+`p ∈ 1 + 8 ℤ_(2)` and `q ∈ 3 + 8 ℤ_(2)`; the guard on `p` is not needed for it. -/
 theorem mem_classOneRing_iff_of_eq_three_add_four_mul (p : ℚˣ) {q : ℚˣ}
     (hq : ∃ z : ℤ_[2], ((q : ℚ) : ℚ_[2]) = 3 + 4 * z) (x : ℚ) :
     x ∈ classOneRing p q ↔
-      ∀ (ℓ : ℕ) [Fact ℓ.Prime], ℓ ≠ 2 →
-        IsRamifiedAtPrime (Units.mk0 (-2) (by norm_num) * p) q ℓ →
-          IsRamifiedAtPrime (Units.mk0 2 two_ne_zero * p) q ℓ → ‖(x : ℚ_[ℓ])‖ ≤ 1 := by
+      ∀ (ℓ : ℕ) [Fact ℓ.Prime], ℓ ∈ classOneSupport p q → ‖(x : ℚ_[ℓ])‖ ≤ 1 := by
   rw [mem_classOneRing_iff]
-  refine ⟨fun h ℓ _ _ ↦ h ℓ, fun h ℓ _ h₁ h₂ ↦ ?_⟩
-  rcases eq_or_ne ℓ 2 with rfl | hℓ
-  · exact absurd ⟨h₁, h₂⟩ (not_isRamifiedAtPrime_two_and_isRamifiedAtPrime_two p hq)
-  · exact h ℓ hℓ h₁ h₂
+  refine ⟨fun h ℓ _ hℓ ↦ ?_, fun h ℓ _ h₁ h₂ ↦ ?_⟩
+  · obtain ⟨-, h₁, h₂⟩ := mem_classOneSupport.1 hℓ
+    exact h ℓ h₁ h₂
+  · rcases eq_or_ne ℓ 2 with rfl | hℓ
+    · exact absurd ⟨h₁, h₂⟩ (not_isRamifiedAtPrime_two_and_isRamifiedAtPrime_two p hq)
+    · exact h ℓ (mem_classOneSupport.2 ⟨hℓ, h₁, h₂⟩)
 
 /-! ### Empty supports and singleton supports -/
 
@@ -482,12 +432,12 @@ theorem classSevenRing_eq_univ_of_primeClassSupport_eq_empty {p : ℚ}
   ext x
   simp [mem_classSevenRing_iff_of_eq_seven_add_eight_mul hp, h]
 
-/-- A natural number `n` lies in `n mod 8 + 8 ℤ_2`. -/
-private theorem exists_natCast_eq_mod_add_eight_mul (n : ℕ) :
-    ∃ z : ℤ_[2], ((n : ℚ) : ℚ_[2]) = ((n % 8 : ℕ) : ℚ_[2]) + 8 * z :=
-  ⟨(n / 8 : ℕ), by
-    rw [PadicInt.coe_natCast, Rat.cast_natCast]
-    exact_mod_cast (Nat.mod_add_div n 8).symm⟩
+/-- If `q ∈ 3 + 4 ℤ_(2)` and `P(p, q)` is empty, then `R¹_{p,q} = ℚ`. -/
+theorem classOneRing_eq_univ_of_classOneSupport_eq_empty (p : ℚˣ) {q : ℚˣ}
+    (hq : ∃ z : ℤ_[2], ((q : ℚ) : ℚ_[2]) = 3 + 4 * z) (h : classOneSupport p q = ∅) :
+    classOneRing p q = Set.univ := by
+  ext x
+  simp [mem_classOneRing_iff_of_eq_three_add_four_mul p hq, h]
 
 /-- The intersection of `ℤ_(ℓ)` over the singleton support `{p}` is `ℤ_(p)`. -/
 private theorem forall_mem_singleton_iff (p : ℕ) [Fact p.Prime] (x : ℚ) :
@@ -503,7 +453,7 @@ theorem mem_classThreeRing_natCast_iff {p : ℕ} [Fact p.Prime] (hp : p % 8 = 3)
   have hsupp := primeClassSupport_natCast (Fact.out : p.Prime)
   rw [hp] at hsupp
   rw [mem_classThreeRing_iff_of_eq_three_add_eight_mul
-    (by simpa [hp] using exists_natCast_eq_mod_add_eight_mul p), hsupp,
+    (by simpa [hp] using PadicInt.exists_natCast_eq_mod_add_mul (p := 2) p 8), hsupp,
     forall_mem_singleton_iff]
 
 /-- For a prime `p ≡ 5 (mod 8)`, `R⁵_p = ℤ_(p)`. -/
@@ -512,7 +462,7 @@ theorem mem_classFiveRing_natCast_iff {p : ℕ} [Fact p.Prime] (hp : p % 8 = 5) 
   have hsupp := primeClassSupport_natCast (Fact.out : p.Prime)
   rw [hp] at hsupp
   rw [mem_classFiveRing_iff_of_eq_five_add_eight_mul
-    (by simpa [hp] using exists_natCast_eq_mod_add_eight_mul p), hsupp,
+    (by simpa [hp] using PadicInt.exists_natCast_eq_mod_add_mul (p := 2) p 8), hsupp,
     forall_mem_singleton_iff]
 
 /-- For a prime `p ≡ 7 (mod 8)`, `R⁷_p = ℤ_(p)`. -/
@@ -521,7 +471,7 @@ theorem mem_classSevenRing_natCast_iff {p : ℕ} [Fact p.Prime] (hp : p % 8 = 7)
   have hsupp := primeClassSupport_natCast (Fact.out : p.Prime)
   rw [hp] at hsupp
   rw [mem_classSevenRing_iff_of_eq_seven_add_eight_mul
-    (by simpa [hp] using exists_natCast_eq_mod_add_eight_mul p), hsupp,
+    (by simpa [hp] using PadicInt.exists_natCast_eq_mod_add_mul (p := 2) p 8), hsupp,
     forall_mem_singleton_iff]
 
 /-! ### Examples showing the role of the guards -/
@@ -536,7 +486,7 @@ theorem mem_classThreeRing_five_iff (x : ℚ) : x ∈ classThreeRing 5 ↔ ‖(x
     simp only [Finset.notMem_empty, iff_false, mem_primeClassSupport]
     rintro ⟨hℓ, h3, hv⟩
     have := Fact.mk hℓ
-    have h5 := eq_of_odd_padicValRat_natCast (p := 5) Nat.prime_five (by exact_mod_cast hv)
+    have h5 := padicValRat.eq_of_odd_natCast (q := 5) Nat.prime_five (by exact_mod_cast hv)
     omega
   have h₁ : IsRamifiedAtPrime (-1) (-Units.mk0 5 (by norm_num)) 2 := by
     rw [isRamifiedAtPrime_two_iff (α := 0) (β := 0) (m := -1) (n := -5) (by decide) (by decide)
@@ -548,18 +498,20 @@ theorem mem_classThreeRing_five_iff (x : ℚ) : x ∈ classThreeRing 5 ↔ ‖(x
     decide
   simp [h, hsupp, h₁, h₂]
 
-/-- `R¹_{1,3} = ℚ`: the only odd prime at which `ℍ[ℚ,2,3]` ramifies is `3`, where `ℍ[ℚ,-2,3]`
+/-- `P(1, 3)` is empty: the only odd prime at which `ℍ[ℚ,2,3]` ramifies is `3`, where `ℍ[ℚ,-2,3]`
 splits. -/
-theorem classOneRing_one_three : classOneRing 1 3 = Set.univ := by
-  have h := mem_classOneRing_iff_of_eq_three_add_four_mul 1 (q := Units.mk0 3 (by norm_num))
-    ⟨0, by simp⟩
-  simp only [Units.val_one, Units.val_mk0, mul_one] at h
-  ext x
-  simp only [Set.mem_univ, iff_true, h]
-  intro ℓ _ hℓ h₁ h₂
-  rw [isRamifiedAtPrime_neg_two_iff hℓ] at h₁
-  rw [isRamifiedAtPrime_two_left_iff hℓ] at h₂
-  have h3 := eq_of_odd_padicValRat_natCast (p := 3) Nat.prime_three (by simpa using h₁.1)
+theorem classOneSupport_one_three : classOneSupport 1 (Units.mk0 3 (by norm_num)) = ∅ := by
+  refine Finset.eq_empty_of_forall_notMem fun ℓ hℓ ↦ ?_
+  have := Fact.mk (prime_of_mem_classOneSupport hℓ)
+  obtain ⟨hℓ2, h₁, h₂⟩ := mem_classOneSupport.1 hℓ
+  rw [mul_one, isRamifiedAtPrime_neg_two_left_iff_of_ne_two hℓ2] at h₁
+  rw [mul_one, isRamifiedAtPrime_two_left_iff_of_ne_two hℓ2] at h₂
+  have h3 := padicValRat.eq_of_odd_natCast (q := 3) Nat.prime_three (by simpa using h₁.1)
   omega
+
+/-- `R¹_{1,3} = ℚ`, since `P(1, 3)` is empty. -/
+theorem classOneRing_one_three : classOneRing 1 3 = Set.univ := by
+  simpa using classOneRing_eq_univ_of_classOneSupport_eq_empty 1 (q := Units.mk0 3 (by norm_num))
+    ⟨0, by simp⟩ classOneSupport_one_three
 
 end TauCeti
