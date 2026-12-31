@@ -193,7 +193,6 @@ theorem of_cyclePullback_toRationalMap (g : X ⟶ Y) [g.IsOver (Spec (.of K))]
     LinearMap.id_apply] at h
 
 /-- Without line bundles, the cycle pullback is the fundamental class `[X]`. -/
-@[simp]
 theorem of_cyclePullback_zero (hX : genericPoint X ∈ pointsOfDimension X d)
     (M : Fin 0 → Additive (LineBundleClass Y)) :
     of (ChowGroup X) (d - (0 : ℕ)) (cyclePullback K f hX 0 M) =
