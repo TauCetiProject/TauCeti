@@ -11,19 +11,19 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Thickening
 public import TauCeti.AlgebraicGeometry.Stack.Substack.ReducedInduced
 import TauCeti.Algebra.DualNumber.Basic
 import TauCeti.AlgebraicGeometry.Stack.Substack.SmoothLocalProperty
-import TauCeti.AlgebraicGeometry.Stack.Substack.Subscheme
 
 /-!
 # Examples of reduced induced substacks
 
 * The reduction of the stack of `Spec R[ε]`, for a reduced ring `R`, is given by the closed
   subscheme `Spec R` where `ε = 0`.
-* Let `K` be a field. Of the closed substacks `V(tⁿ)` of the affine line `Spec K[t]`, for `n ≠ 0`,
-  which all have the origin as their only point, only `V(t)` is reduced, and it is the reduced
-  induced substack on the support of each of them.
+* Let `K` be a nontrivial reduced ring. Of the closed substacks `V(tⁿ)` of the affine line
+  `Spec K[t]`, for `n ≠ 0`, which all have the same points, only `V(t)` is reduced, and it is the
+  reduced induced substack on the support of each of them. If `K` is a field, their only point is
+  the origin.
 * The factorization property of substacks for morphisms from reduced stacks fails for stacks which
-  are not reduced: the morphism `Spec K[ε] ⟶ Spec K[t]`, `t ↦ ε`, has image in the origin and does
-  not factor through `V(t)`.
+  are not reduced: for a nontrivial ring `K`, the image of the morphism `Spec K[ε] ⟶ Spec K[t]`,
+  `t ↦ ε`, is contained in the support of `V(t)`, but the morphism does not factor through `V(t)`.
 -/
 
 public section
@@ -62,7 +62,7 @@ section AffineLine
 
 open Polynomial
 
-variable (K : Type u) [Field K]
+variable (K : Type u) [CommRing K]
 
 /-- The inclusion `Spec K[t]/(tⁿ) ⟶ Spec K[t]`. -/
 noncomputable abbrev originInclusion (n : ℕ) :
@@ -79,10 +79,13 @@ instance isClosedImmersion_originInclusion (n : ℕ) : IsClosedImmersion (origin
 corresponding prime ideal. -/
 theorem mem_range_originInclusion_iff (n : ℕ) (p : Spec (.of K[X])) :
     p ∈ Set.range (originInclusion K n) ↔ (X : K[X]) ^ n ∈ p.asIdeal := by
-  refine (Set.ext_iff.1 (range_comap_of_surjective _ (Ideal.Quotient.mk (Ideal.span
-    {(X : K[X]) ^ n})) Ideal.Quotient.mk_surjective) p).trans ?_
-  rw [Ideal.mk_ker, PrimeSpectrum.zeroLocus_span]
-  exact Set.singleton_subset_iff
+  have h := range_comap_of_surjective _ (Ideal.Quotient.mk (Ideal.span {(X : K[X]) ^ n}))
+    Ideal.Quotient.mk_surjective
+  rw [Ideal.mk_ker, PrimeSpectrum.zeroLocus_span] at h
+  simp only [Set.mem_range, Spec.map_apply, CommRingCat.hom_ofHom]
+  -- The points of `Spec R` are by definition those of `PrimeSpectrum R`.
+  exact (Set.ext_iff.1 h p).trans
+    ((PrimeSpectrum.mem_zeroLocus _ _).trans Set.singleton_subset_iff)
 
 /-- For `n ≠ 0`, the points of the closed substack `V(tⁿ)` of the affine line are those of
 `V(t)`. -/
@@ -94,25 +97,42 @@ theorem support_ofMono_originInclusion {n : ℕ} (hn : n ≠ 0) :
   rw [mem_range_originInclusion_iff, mem_range_originInclusion_iff, pow_one]
   exact p.isPrime.pow_mem_iff_mem n (Nat.pos_of_ne_zero hn)
 
-/-- The closed substack `V(tⁿ)` of the affine line is reduced exactly when `n ≤ 1`. -/
-theorem isReducedStack_ofMono_originInclusion_iff (n : ℕ) :
-    IsReducedStack (ofMono (originInclusion K n)).toStack.toSchPseudofunctor ↔ n ≤ 1 := by
-  refine (hasSmoothLocalProperty_toStack_ofMono_iff _).trans ((affine_isReduced_iff _).trans ?_)
-  have h : _root_.IsReduced (K[X] ⧸ Ideal.span {(X : K[X]) ^ n}) ↔ IsRadical ((X : K[X]) ^ n) :=
-    (Ideal.isRadical_iff_quotient_reduced _).symm.trans isRadical_iff_span_singleton.symm
-  refine h.trans ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have h1 : (X : K[X]) ^ n ∣ X ^ 1 := (pow_one (X : K[X])).symm ▸ h n X dvd_rfl
-    exact (pow_dvd_pow_iff X_ne_zero not_isUnit_X).1 h1
-  · obtain rfl | rfl := Nat.le_one_iff_eq_zero_or_eq_one.1 h
-    · exact (pow_zero (X : K[X])).symm ▸ isUnit_one.squarefree.isRadical
-    · exact (pow_one (X : K[X])).symm ▸ prime_X.isRadical
+/-- The closed substack `V(tⁿ)` of the affine line is reduced exactly when the polynomial `tⁿ` is
+radical. -/
+theorem isReducedStack_ofMono_originInclusion_iff_isRadical (n : ℕ) :
+    IsReducedStack (ofMono (originInclusion K n)).toStack.toSchPseudofunctor ↔
+      IsRadical ((X : K[X]) ^ n) :=
+  (hasSmoothLocalProperty_toStack_ofMono_iff _).trans ((affine_isReduced_iff _).trans
+    ((Ideal.isRadical_iff_quotient_reduced _).symm.trans isRadical_iff_span_singleton.symm))
 
-/-- For `n ≠ 0`, the reduced induced substack on the points of `V(tⁿ)` is `V(t)`. -/
-theorem reducedInduced_support_ofMono_originInclusion {n : ℕ} (hn : n ≠ 0) :
+/-- The closed substack `V(t)` of the affine line over a reduced ring is reduced. -/
+theorem isReducedStack_ofMono_originInclusion_one [_root_.IsReduced K] :
+    IsReducedStack (ofMono (originInclusion K 1)).toStack.toSchPseudofunctor := by
+  rw [isReducedStack_ofMono_originInclusion_iff_isRadical, pow_one]
+  intro m p h
+  rw [X_dvd_iff, coeff_zero_eq_eval_zero] at h ⊢
+  exact eq_zero_of_pow_eq_zero (eval_pow (R := K) m ▸ h)
+
+/-- The closed substack `V(tⁿ)` of the affine line over a nontrivial reduced ring is reduced exactly
+when `n ≤ 1`. -/
+theorem isReducedStack_ofMono_originInclusion_iff [_root_.IsReduced K] [Nontrivial K] (n : ℕ) :
+    IsReducedStack (ofMono (originInclusion K n)).toStack.toSchPseudofunctor ↔ n ≤ 1 := by
+  refine ⟨fun h ↦ not_lt.1 fun hn ↦ ?_, fun h ↦ ?_⟩
+  · have h1 := X_pow_dvd_iff.1
+      ((isReducedStack_ofMono_originInclusion_iff_isRadical K n).1 h n X dvd_rfl) 1 hn
+    exact one_ne_zero (coeff_X_one.symm.trans h1)
+  · obtain rfl | rfl := Nat.le_one_iff_eq_zero_or_eq_one.1 h
+    · rw [isReducedStack_ofMono_originInclusion_iff_isRadical, pow_zero]
+      exact fun _ p _ ↦ one_dvd p
+    · exact isReducedStack_ofMono_originInclusion_one K
+
+/-- For `n ≠ 0`, the reduced induced substack on the points of `V(tⁿ)` is `V(t)`, for the affine
+line over a reduced ring. -/
+theorem reducedInduced_support_ofMono_originInclusion [_root_.IsReduced K] {n : ℕ} (hn : n ≠ 0) :
     reducedInduced (ofMono (originInclusion K n)).support = ofMono (originInclusion K 1) := by
   rw [support_ofMono_originInclusion K hn]
   exact (eq_reducedInduced ((isClosed_ofMono_iff _).2 inferInstance).isLocallyClosed
-    ((isReducedStack_ofMono_originInclusion_iff K 1).2 le_rfl)).symm
+    (isReducedStack_ofMono_originInclusion_one K)).symm
 
 /-- The morphism `Spec K[ε] ⟶ Spec K[t]` given by `t ↦ ε`. -/
 noncomputable abbrev dualNumberToLine : Spec (.of (DualNumber K)) ⟶ Spec (.of K[X]) :=
@@ -123,6 +143,11 @@ noncomputable abbrev dualNumberToLine : Spec (.of (DualNumber K)) ⟶ Spec (.of 
 noncomputable def dualNumberToLineHom :
     (ofScheme (Spec (.of (DualNumber K)))).Hom (ofScheme (Spec (.of K[X]))) :=
   ofSheafMap (Scheme.fppfTopology.yoneda.map (dualNumberToLine K))
+
+/-- The definition of the morphism of stacks given by `t ↦ ε`. -/
+theorem dualNumberToLineHom_def :
+    dualNumberToLineHom K = ofSheafMap (Scheme.fppfTopology.yoneda.map (dualNumberToLine K)) :=
+  (rfl)
 
 /-- The image of the morphism of stacks `Spec K[ε] ⟶ Spec K[t]`, `t ↦ ε`, is contained in the
 support of the closed substack `V(t)`. -/
@@ -142,7 +167,7 @@ theorem range_pointSetMap_dualNumberToLineHom_subset :
 /-- **Reducedness is needed for factorization**: the morphism of stacks `Spec K[ε] ⟶ Spec K[t]`,
 `t ↦ ε`, does not factor through the closed substack `V(t)`, although its image is contained in the
 support of `V(t)` (`range_pointSetMap_dualNumberToLineHom_subset`). -/
-theorem not_exists_comp_ι_iso_dualNumberToLineHom :
+theorem not_exists_comp_ι_iso_dualNumberToLineHom [Nontrivial K] :
     ¬ ∃ g : (ofScheme (Spec (.of (DualNumber K)))).toSchPseudofunctor ⟶
         (ofMono (originInclusion K 1)).toStack.toSchPseudofunctor,
       Nonempty (g ≫ (ofMono (originInclusion K 1)).ι ≅ (dualNumberToLineHom K :
@@ -161,7 +186,7 @@ theorem not_exists_comp_ι_iso_dualNumberToLineHom :
     Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.mem_span_singleton.2 (by rw [pow_one]))
   have h4 : (0 : DualNumber K) = DualNumber.eps := by
     simpa [h3] using h2
-  exact one_ne_zero (congrArg TrivSqZeroExt.snd h4).symm
+  exact DualNumber.eps_ne_zero h4.symm
 
 end AffineLine
 

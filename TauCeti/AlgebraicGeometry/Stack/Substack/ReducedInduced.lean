@@ -57,11 +57,12 @@ are smooth, and have the same points, so they agree, and `V` descends to a subst
 * `TauCeti.AlgebraicGeometry.Substack.existsUnique_isClosed_isReducedStack_support_eq` and
   `TauCeti.AlgebraicGeometry.Substack.existsUnique_isLocallyClosed_isReducedStack_support_eq`:
   existence and uniqueness of the reduced substack on a closed or locally closed set of points.
-* `TauCeti.AlgebraicGeometry.Substack.comap_reducedInduced`: compatibility with smooth morphisms.
+* `TauCeti.AlgebraicGeometry.Substack.comap_reducedInduced`: compatibility with smooth morphisms,
+  for locally closed `T` and `X` with a smooth atlas.
 * `TauCeti.AlgebraicGeometry.Substack.reducedInduced_eq_inf`: the reduced induced substack on a
   locally closed subset `T` is open in the one on the closure of `T`.
 * `TauCeti.AlgebraicGeometry.Substack.isHomeomorph_pointSetMap_reduction_ι`: the reduction of `X`
-  has the same points as `X`.
+  has the same points as `X`, for every stack in groupoids `X`.
 * `TauCeti.AlgebraicGeometry.Substack.ofMono_subschemeι_vanishingIdeal_eq_reducedInduced` and
   `TauCeti.AlgebraicGeometry.Substack.comap_reducedInduced_eq_ofMono`: the reduced induced closed
   substacks of a scheme, and the inverse images in a smooth chart of those of a stack, are given by
@@ -169,6 +170,14 @@ theorem reducedInduced_le (hZ : Z.IsLocallyClosed) {T : Set X.toSchPseudofunctor
 theorem reducedInduced_mono : Monotone (reducedInduced (X := X)) :=
   fun _ _ h ↦ sInf_le_sInf fun _ hW ↦ ⟨hW.1, h.trans hW.2⟩
 
+/-- The support of the reduced induced substack on `T` contains `T`. If `X` has a smooth atlas and
+`T` is locally closed, it is equal to `T` (`support_reducedInduced`). -/
+theorem subset_support_reducedInduced (T : Set X.toSchPseudofunctor.pointSet) :
+    T ⊆ (reducedInduced T).support := by
+  rw [reducedInduced_def,
+    support_sInf (s := {W | W.IsLocallyClosed ∧ T ⊆ W.support}) fun _ hZ ↦ hZ.1]
+  exact Set.subset_iInter₂ fun _ hZ ↦ hZ.2
+
 /-- A reduced locally closed substack is the reduced induced substack on its support. -/
 theorem eq_reducedInduced (hZ : Z.IsLocallyClosed)
     (hZ' : IsReducedStack Z.toStack.toSchPseudofunctor) : Z = reducedInduced Z.support :=
@@ -185,7 +194,8 @@ theorem reducedInduced_eq_ofOpens (hX : IsReducedStack X.toSchPseudofunctor)
 
 /-- A morphism from a reduced stack to `X` whose image on points is contained in `T` factors through
 the reduced induced substack on `T`. Here `X` need not have an atlas and `T` need not be locally
-closed; see `exists_comp_reducedInduced_ι_iso_iff` for the converse. -/
+closed. The converse holds if `X` has a smooth atlas and `T` is locally closed
+(`exists_comp_reducedInduced_ι_iso_iff`). -/
 theorem exists_comp_reducedInduced_ι_iso (hY : IsReducedStack Y.toSchPseudofunctor) (f : Y.Hom X)
     {T : Set X.toSchPseudofunctor.pointSet} (h : Set.range (pointSetMap f) ⊆ T) :
     ∃ g : Y.toSchPseudofunctor ⟶ (reducedInduced T).toStack.toSchPseudofunctor,
@@ -291,9 +301,10 @@ theorem exists_comp_reducedInduced_ι_iso_iff (hT : _root_.IsLocallyClosed T)
   rwa [exists_comp_ι_iso_iff_range_subset_support hY (isLocallyClosed_reducedInduced ha hT),
     support_reducedInduced ha hT] at h
 
-/-- **Reduced induced substacks and smooth morphisms.** The inverse image of the reduced induced
-substack on `T` under a smooth morphism `f`, representable by algebraic spaces, is the reduced
-induced substack on the inverse image of `T`. -/
+/-- **Reduced induced substacks and smooth morphisms.** Let `T` be a locally closed set of points of
+a stack `X` with a smooth atlas. The inverse image of the reduced induced substack on `T` under a
+smooth morphism `f : Y ⟶ X`, representable by algebraic spaces, is the reduced induced substack on
+the inverse image of `T`. -/
 theorem comap_reducedInduced (hT : _root_.IsLocallyClosed T) {f : Y.Hom X}
     (hf : RepresentableProperty Spaces.SmoothSpace f) :
     (reducedInduced T).comap f = reducedInduced (pointSetMap f ⁻¹' T) := by
@@ -325,8 +336,8 @@ end Atlas
 
 /-- The *reduction* `X_red` of a stack `X`: the reduced induced substack on all the points of `X`
 (Stacks, Definition 100.10.4), that is, the intersection of all locally closed substacks with all
-the points of `X`. If `X` has a smooth atlas, it is the smallest of these substacks, and it is
-reduced and closed. -/
+the points of `X`. It is the smallest of these substacks, and it is closed (`support_reduction`,
+`isClosed_reduction`). If `X` has a smooth atlas, it is reduced (`isReducedStack_reduction`). -/
 def reduction (X : StackInGroupoids.{u}) : Substack X :=
   reducedInduced Set.univ
 
@@ -347,6 +358,27 @@ theorem exists_comp_reduction_ι_iso (hY : IsReducedStack Y.toSchPseudofunctor) 
         (f : Y.toSchPseudofunctor ⟶ X.toSchPseudofunctor)) :=
   exists_comp_reducedInduced_ι_iso hY f (Set.subset_univ _)
 
+variable (X) in
+/-- The reduction of a stack in groupoids has all its points. -/
+@[simp]
+theorem support_reduction : (reduction X).support = Set.univ :=
+  Set.univ_subset_iff.1 (reduction_def X ▸ subset_support_reducedInduced Set.univ)
+
+variable (X) in
+/-- The reduction of a stack in groupoids is a closed substack. -/
+theorem isClosed_reduction : (reduction X).IsClosed := by
+  rw [reduction_def, reducedInduced_def]
+  exact isClosed_sInf fun Z hZ ↦ hZ.1.isClosed_iff_isClosed_support.2
+    (Set.univ_subset_iff.1 hZ.2 ▸ isClosed_univ)
+
+variable (X) in
+/-- The inclusion of the reduction of a stack in groupoids is a homeomorphism on points. -/
+theorem isHomeomorph_pointSetMap_reduction_ι : IsHomeomorph (pointSetMap (reduction X).ι) :=
+  have h := Hom.IsClosedImmersion.isClosedEmbedding_pointSetMap
+    ((reduction X).isClosed_iff.1 (isClosed_reduction X))
+  isHomeomorph_iff_isEmbedding_surjective.2 ⟨h.isEmbedding, Set.range_eq_univ.1
+    ((reduction X).support_def.symm.trans (support_reduction X))⟩
+
 section Atlas
 
 variable {U : Scheme.{u}} {a : (ofScheme U).toSchPseudofunctor ⟶ X.toSchPseudofunctor}
@@ -354,30 +386,15 @@ variable {U : Scheme.{u}} {a : (ofScheme U).toSchPseudofunctor ⟶ X.toSchPseudo
 
 include ha
 
-/-- The reduction of a stack with a smooth atlas is a closed substack. -/
-theorem isClosed_reduction : (reduction X).IsClosed :=
-  isClosed_reducedInduced ha isClosed_univ
-
 /-- The reduction of a stack with a smooth atlas is reduced. -/
 theorem isReducedStack_reduction : IsReducedStack (reduction X).toStack.toSchPseudofunctor :=
   isReducedStack_reducedInduced ha isClosed_univ.isLocallyClosed
 
-/-- The reduction of a stack with a smooth atlas has all its points. -/
-theorem support_reduction : (reduction X).support = Set.univ :=
-  support_reducedInduced ha isClosed_univ.isLocallyClosed
-
-/-- The inclusion of the reduction of a stack with a smooth atlas is a homeomorphism on points. -/
-theorem isHomeomorph_pointSetMap_reduction_ι : IsHomeomorph (pointSetMap (reduction X).ι) :=
-  have h := Hom.IsClosedImmersion.isClosedEmbedding_pointSetMap
-    ((reduction X).isClosed_iff.1 (isClosed_reduction ha))
-  isHomeomorph_iff_isEmbedding_surjective.2 ⟨h.isEmbedding, Set.range_eq_univ.1
-    ((reduction X).support_def.symm.trans (support_reduction ha))⟩
-
 /-- A stack with a smooth atlas is reduced exactly when it is its own reduction. -/
 theorem reduction_eq_top_iff : reduction X = ⊤ ↔ IsReducedStack X.toSchPseudofunctor :=
   ⟨fun h ↦ hasSmoothLocalProperty_toStack_top_iff.1 (h ▸ isReducedStack_reduction ha),
-    fun hX ↦ (eq_top_iff_support_eq_univ hX (isClosed_reduction ha).isLocallyClosed).2
-      (support_reduction ha)⟩
+    fun hX ↦ (eq_top_iff_support_eq_univ hX (isClosed_reduction X).isLocallyClosed).2
+      (support_reduction X)⟩
 
 end Atlas
 

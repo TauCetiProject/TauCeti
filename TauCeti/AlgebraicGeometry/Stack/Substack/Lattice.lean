@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Stack.Substack
+public import TauCeti.AlgebraicGeometry.Stack.Substack.Support
+import TauCeti.AlgebraicGeometry.Stack.Substack.Subscheme
 
 /-!
 # The lattice of substacks
@@ -16,6 +17,10 @@ and the inclusion of `Z ⊓ W` in `X` is, up to equivalence, the inclusion in `Z
 of `W`, followed by the inclusion of `Z`. So intersections of two open, closed or locally closed
 substacks are of the same kind.
 
+An intersection of any set of closed substacks is closed: on a scheme, it is given by the supremum
+of the ideal sheaves. The support of an intersection of locally closed substacks is the intersection
+of the supports.
+
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.Substack.completeLattice`: the complete lattice of substacks.
@@ -23,6 +28,9 @@ substacks are of the same kind.
   `TauCeti.AlgebraicGeometry.Substack.inf_prop_iff`: the objects of an intersection.
 * `TauCeti.AlgebraicGeometry.Substack.range_comap_ι_comp_ι_eq_inf`: the intersection as an iterated
   substack.
+* `TauCeti.AlgebraicGeometry.Substack.isClosed_sInf`: intersections of closed substacks.
+* `TauCeti.AlgebraicGeometry.Substack.support_sInf`: the support of an intersection of locally
+  closed substacks.
 -/
 
 public section
@@ -121,5 +129,31 @@ theorem IsClosed.inf (hZ : Z.IsClosed) (hW : W.IsClosed) : (Z ⊓ W).IsClosed :=
 theorem IsOpen.inf (hZ : Z.IsOpen) (hW : W.IsOpen) : (Z ⊓ W).IsOpen := by
   rw [← range_comap_ι_comp_ι_eq_inf, isOpen_range_iff]
   exact ((isOpen_iff _).1 (hW.comap Z.ι)).comp (Z.isOpen_iff.1 hZ)
+
+/-- The intersection of a set of closed substacks is closed. -/
+theorem isClosed_sInf {s : Set (Substack X)} (hs : ∀ Z ∈ s, Z.IsClosed) : (sInf s).IsClosed := by
+  refine isClosed_of_forall_isClosed_comap fun T y ↦ isClosed_iff_exists_subschemeι.2
+    ⟨sSup {I | ∃ Z ∈ s, ofMono I.subschemeι = Z.comap y}, Substack.ext fun S M ↦ ?_⟩
+  rw [ofMono_subschemeι_prop_iff, sSup_le_iff, comap_prop_iff, sInf_prop_iff]
+  refine ⟨fun h Z hZ ↦ ?_, fun h I ⟨Z, hZ, hI⟩ ↦ ?_⟩
+  · obtain ⟨I, hI⟩ := isClosed_iff_exists_subschemeι.1 ((hs Z hZ).comap y)
+    rw [← comap_prop_iff, ← hI, ofMono_subschemeι_prop_iff]
+    exact h I ⟨Z, hZ, hI⟩
+  · rw [← ofMono_subschemeι_prop_iff, hI, comap_prop_iff]
+    exact h Z hZ
+
+/-- The support of an intersection of locally closed substacks is the intersection of their
+supports. -/
+theorem support_sInf {s : Set (Substack X)} (hs : ∀ Z ∈ s, Z.IsLocallyClosed) :
+    (sInf s).support = ⋂ Z ∈ s, Z.support := by
+  refine Set.Subset.antisymm (Set.subset_iInter₂ fun Z hZ ↦ support_mono (sInf_le hZ))
+    fun p hp ↦ ?_
+  induction p using SchPseudofunctor.pointSetInductionOn with | _ x =>
+  -- An object over a field which represents a point of the support of a locally closed substack
+  -- belongs to the substack, without a field extension.
+  refine (toPoint_mem_support_iff _ x).2 ⟨x.K, inferInstance, RingHom.id _,
+    (sInf s).map_obj (sInf_prop_iff.2 fun Z hZ ↦ ?_) _⟩
+  exact (Z.toPoint_mem_support_iff_of_isRepresentableBySpaces
+    (Z.isLocallyClosed_iff.1 (hs Z hZ)).isRepresentableBySpaces x).1 (Set.mem_iInter₂.1 hp Z hZ)
 
 end TauCeti.AlgebraicGeometry.Substack
