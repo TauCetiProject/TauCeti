@@ -87,6 +87,12 @@ theorem dens_ne_ite_le_expect_sq_sub {f g : α → K} (hf : ∀ x, f x = 1 ∨ f
   · rw [Set.indicator_of_notMem (by simpa using hx)]
     positivity
 
+end Field
+
+section Semifield
+
+variable {K : Type*} [Semifield K] [LinearOrder K] [IsStrictOrderedRing K]
+
 open scoped Finset in
 /-- If `C` accounts for at least a fraction `r` of `S` in a window `D`, and `g` is nonnegative
 there and at least `t` wherever `p` holds on `C`, then its average over `S` in the window is at
@@ -127,6 +133,6 @@ theorem mul_frequency_le_average {I : Type*} {C S : Set I}
     _ = N⁻¹ * (t * NA) := by ring
     _ ≤ _ := by gcongr
 
-end Field
+end Semifield
 
 end TauCeti

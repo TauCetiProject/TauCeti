@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 import TauCeti.MeasureTheory.Constructions.Cylinder.Events
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Integral.Marginal
+import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
 # Gibbs distributions of a potential with an a priori measure
@@ -502,18 +503,13 @@ theorem IsAdmissible.sigmaFinite (hΦ : Φ.IsAdmissible ρ) (i : I) : SigmaFinit
   rcases isEmpty_or_nonempty E with hE | ⟨⟨y⟩⟩
   · rw [Measure.eq_zero_of_isEmpty ρ]
     infer_instance
-  set w : E → ℝ≥0∞ := fun z ↦
-    ENNReal.ofReal (Real.exp (-Φ.hamiltonian {i} (update (fun _ ↦ y) i z)))
-  have hw : Measurable w :=
-    (hΦ.measurable_ofReal_exp_neg_hamiltonian {i}).comp (measurable_update _)
-  have : IsFiniteMeasure (ρ.withDensity w) := isFiniteMeasure_withDensity <| by
-    simpa only [partitionFunctionWith_eq_lmarginal, lmarginal_singleton] using
-      hΦ.partitionFunctionWith_ne_top {i} (fun _ ↦ y)
-  rw [← withDensity_inv_same (μ := ρ) hw
-    (ae_of_all _ fun z ↦ (ENNReal.ofReal_pos.2 (Real.exp_pos _)).ne')
-    (ae_of_all _ fun z ↦ ENNReal.ofReal_ne_top)]
-  exact SigmaFinite.withDensity_of_ne_top
-    (ae_of_all _ fun z ↦ ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 (Real.exp_pos _)).ne')
+  apply Measure.sigmaFinite_of_integrable_exp
+    (f := fun z ↦ -Φ.hamiltonian {i} (update (fun _ ↦ y) i z))
+  refine ⟨(Real.measurable_exp.comp
+    ((hΦ.measurable_hamiltonian {i}).comp (measurable_update _)).neg).aestronglyMeasurable,
+    (hasFiniteIntegral_iff_ofReal (ae_of_all _ fun _ ↦ (Real.exp_pos _).le)).2 ?_⟩
+  simpa only [partitionFunctionWith_eq_lmarginal, lmarginal_singleton] using
+    (hΦ.partitionFunctionWith_ne_top {i} (fun _ ↦ y)).lt_top
 
 /-- Finite-volume Gibbs distributions depend measurably on the boundary condition. -/
 theorem IsAdmissible.measurable_gibbsDistributionWith (hΦ : Φ.IsAdmissible ρ) (Δ : Finset I) :

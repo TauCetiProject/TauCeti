@@ -243,3 +243,13 @@ theorem Real.abs_log_sub_log_le_log {x y c : ℝ} (hx : 0 < x) (hy : 0 < y) (hxy
     rw [← Real.log_mul hc.ne' hx.ne']
     exact Real.log_le_log hy hyx
   exact abs_le.2 ⟨by linarith, by linarith⟩
+
+/-- Two numbers in a positive interval have logarithms at most the log of the endpoint
+ratio apart. -/
+theorem Real.abs_log_sub_log_le_log_of_mem_Icc {p q c M : ℝ} (hc : 0 < c)
+    (hp : p ∈ Set.Icc c M) (hq : q ∈ Set.Icc c M) :
+    |Real.log p - Real.log q| ≤ Real.log (M / c) := by
+  have h {x y : ℝ} (hx : x ∈ Set.Icc c M) (hy : y ∈ Set.Icc c M) : x ≤ M / c * y := by
+    rw [div_mul_eq_mul_div, le_div_iff₀ hc]
+    exact mul_le_mul hx.2 hy.1 hc.le (hc.le.trans (hx.1.trans hx.2))
+  exact Real.abs_log_sub_log_le_log (hc.trans_le hp.1) (hc.trans_le hq.1) (h hp hq) (h hq hp)

@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
 public import TauCeti.Probability.Gibbs.Potential.Coding.Contrast
 public import TauCeti.Probability.Gibbs.Potential.SingleSite.RelativeEntropy
 import TauCeti.Algebra.Order.BigOperators.Expect
+import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.Support
 import TauCeti.Probability.Gibbs.Potential.Coding.Frequency
 import TauCeti.Probability.Gibbs.Potential.WeakLaw
@@ -19,7 +20,9 @@ import TauCeti.Statistics.Estimation.MinContrast
 
 Let `Φ θ`, `θ ∈ Θ`, be admissible nearest-neighbour potentials for a graph `G` on countably many
 sites, with a σ-finite a priori measure `ρ` on the spin space and a compact parameter set `Θ`. One
-configuration `ω` of a finite Gibbs measure `μ` of `Φ θ₀`, `θ₀ ∈ Θ`, is observed in windows `D_n`.
+configuration `ω` of a finite Gibbs measure `μ` of `Φ θ₀`, `θ₀ ∈ Θ`, is given.
+The windows `D_n` index the sums. Evaluating the likelihoods also requires the spins at
+neighbouring sites, which may lie outside the windows.
 This file proves that the maximizers over `Θ` of the coding log-likelihood
 (`TauCeti.Potential.codingLogLik`) and of the log-pseudolikelihood
 (`TauCeti.Potential.pseudoLogLik`) tend to `θ₀` in `μ`-measure. Uniqueness of the Gibbs measure and
@@ -99,7 +102,7 @@ private theorem tendstoInMeasure_average_log_sub_log_sub_klDiv [SigmaFinite ρ] 
       Measurable fun ω : I → E ↦ Real.log (Φ.singleSiteDensity ρ i ω (ω i)) :=
     Real.measurable_log.comp ((hΦ.measurable_uncurry_singleSiteDensity i).comp
       (measurable_id.prodMk (measurable_pi_apply i)))
-  have h := tendstoInMeasure_average_sub_integral_singleSiteLaw ρ Γ hΦ hΦG col
+  have h := tendstoInMeasure_average_sub_integral_singleSiteLaw ρ Γ hΦ hΦG (fun _ ↦ col)
     (fun n i hi j hj ↦ hcol i (hS hi) j (hS hj)) hD
     (f := fun i ω ↦ Real.log (Φ.singleSiteDensity ρ i ω (ω i)) -
       Real.log (Ψ.singleSiteDensity ρ i ω (ω i)))
@@ -108,7 +111,8 @@ private theorem tendstoInMeasure_average_log_sub_log_sub_klDiv [SigmaFinite ρ] 
       have hη (j : I) (hj : G.Adj i j) : ω j = η j := h j (mem_insert_of_mem i hj)
       simp only [h i (mem_insert i _), singleSiteDensity_eq_of_eqOn_neighborSet ρ hΦG i hη,
         singleSiteDensity_eq_of_eqOn_neighborSet ρ hΨG i hη])
-    (fun n i hi ω ↦ abs_log_singleSiteDensity_sub_le hc (hΦb i (hS hi) ω _) (hΨb i (hS hi) ω _)) hμ
+    (fun n i hi ω ↦ Real.abs_log_sub_log_le_log_of_mem_Icc hc
+      (hΦb i (hS hi) ω _) (hΨb i (hS hi) ω _)) hμ
   simpa only [singleSiteDensity_update_self, update_self, ← hΦ.toReal_klDiv_singleSiteLaw hΨ]
     using h
 
@@ -161,7 +165,8 @@ private theorem exists_pos_tendsto_measure_average_log_sub_log_le [SigmaFinite �
     by_cases hi : i ∈ C
     · filter_upwards [hm i hi] with ω hω _ hωA
       exact (ENNReal.toReal_mono (klDiv_singleSiteLaw_ne_top hc
-        (fun y ↦ (hΦb i (hCS hi) ω.val y).2) (fun y ↦ (hΨb i (hCS hi) ω.val y).1))
+        (ae_of_all _ fun y ↦ (hΦb i (hCS hi) ω.val y).2)
+        (ae_of_all _ fun y ↦ (hΨb i (hCS hi) ω.val y).1))
         ((htm _ hωA).trans hω)).trans' (by simp)
     · exact ae_of_all _ fun ω h ↦ absurd h hi
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds

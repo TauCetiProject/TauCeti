@@ -386,14 +386,11 @@ theorem pow_smul_map_pi_le_gibbsDistributionWith (hΦ : Φ.IsAdmissible ρ) {Λ 
     have hu (ζ : Λ → E) : (∫⋯∫⁻_Λ, A.indicator 1 ∂fun _ ↦ ρ) (updateFinset ω Λ ζ) =
         (∫⋯∫⁻_Λ, A.indicator 1 ∂fun _ ↦ ρ) ω :=
       lmarginal_congr _ _ fun j hj ↦ updateFinset_apply_of_notMem hj
-    have hw : Measurable fun ζ : Λ → E ↦
-        ENNReal.ofReal (Real.exp (-Φ.hamiltonian Λ (updateFinset ω Λ ζ))) :=
-      (hΦ.measurable_ofReal_exp_neg_hamiltonian Λ).comp measurable_updateFinset
-    rw [lintegral_gibbsDistributionWith ρ hΦ Λ ω (hf.lmarginal _)]
-    simp_rw [hu]
-    rw [lintegral_mul_const _ hw, ← partitionFunctionWith_def, ← mul_assoc,
-      ENNReal.inv_mul_cancel (hΦ.partitionFunctionWith_ne_zero Λ ω)
-        (hΦ.partitionFunctionWith_ne_top Λ ω), one_mul]
+    have := isProbabilityMeasure_gibbsDistributionWith ρ hΦ Λ ω
+    apply lintegral_eq_const
+    rw [gibbsDistributionWith_eq_map_tilted ρ hΦ Λ ω]
+    exact (ae_map_iff measurable_updateFinset.aemeasurable
+      (measurableSet_eq_fun (hf.lmarginal _) measurable_const)).2 (ae_of_all _ hu)
   rw [hconst, lintegral_indicator_one hA] at h
   rwa [_root_.smul_apply, smul_eq_mul, ← lintegral_indicator_one hA,
     lintegral_map hf measurable_updateFinset]
@@ -418,10 +415,8 @@ theorem pow_card_mul_pi_le_gibbsDistributionWith_image {κ : Type*} [Fintype κ]
   have := hΦ.sigmaFinite (nb k₀)
   set Λ : Finset I := Finset.univ.image nb
   have hmem (k : κ) : nb k ∈ Λ := Finset.mem_image_of_mem nb (Finset.mem_univ k)
-  let e : κ ≃ Λ := Equiv.ofBijective (fun k ↦ ⟨nb k, hmem k⟩)
-    ⟨fun _ _ h ↦ hnb (Subtype.ext_iff.1 h), fun ⟨i, hi⟩ ↦ by
-      obtain ⟨k, -, rfl⟩ := Finset.mem_image.1 hi
-      exact ⟨k, rfl⟩⟩
+  let e : κ ≃ Λ := (Equiv.ofInjective nb hnb).trans
+    (Equiv.subtypeEquivRight fun _ ↦ mem_image_univ_iff_mem_range.symm)
   have h := pow_smul_map_pi_le_gibbsDistributionWith hΦ (Λ := Λ) (c := c)
     (fun i hi x ↦ by
       obtain ⟨k, -, rfl⟩ := Finset.mem_image.1 hi

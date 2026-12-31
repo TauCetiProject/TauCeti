@@ -7,7 +7,6 @@ module
 
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import TauCeti.Probability.Gibbs.Potential.SingleSite
-import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.InformationTheory.KullbackLeibler.Basic
 import TauCeti.MeasureTheory.Measure.LogLikelihoodRatio
 
@@ -81,34 +80,21 @@ theorem IsAdmissible.toReal_klDiv_singleSiteLaw (hΦ : Φ.IsAdmissible ρ) (hΨ 
   exact integral_congr_ae (hΦ.llr_singleSiteLaw_ae_eq hΨ i j ω η)
 
 omit [Countable I] in
-/-- If two single-site densities take values in `[c, M]` at `y`, with `c > 0`, their
-logarithms there differ by at most `log (M / c)`. -/
-theorem abs_log_singleSiteDensity_sub_le {c M : ℝ} (hc : 0 < c)
-    {i j : I} {ω η : I → E} {y : E}
-    (hΦb : Φ.singleSiteDensity ρ i ω y ∈ Icc c M) (hΨb : Ψ.singleSiteDensity ρ j η y ∈ Icc c M) :
-    |Real.log (Φ.singleSiteDensity ρ i ω y) - Real.log (Ψ.singleSiteDensity ρ j η y)| ≤
-      Real.log (M / c) := by
-  -- an upper bound `M` for one value is at most `M / c` times any other value
-  have h {p q : ℝ} (hp : p ∈ Icc c M) (hq : q ∈ Icc c M) : p ≤ M / c * q := by
-    rw [div_mul_eq_mul_div, le_div_iff₀ hc]
-    exact mul_le_mul hp.2 hq.1 hc.le (hc.le.trans (hp.1.trans hp.2))
-  exact Real.abs_log_sub_log_le_log (hc.trans_le hΦb.1) (hc.trans_le hΨb.1) (h hΦb hΨb) (h hΨb hΦb)
-
-omit [Countable I] in
 /-- An upper bound on the first density and a positive lower bound on the second suffice
-for finite relative entropy between single-site laws. -/
+for finite relative entropy between single-site laws. Both bounds may hold almost everywhere. -/
 theorem klDiv_singleSiteLaw_ne_top {c M : ℝ} (hc : 0 < c) {i j : I} {ω η : I → E}
-    (hΦb : ∀ y, Φ.singleSiteDensity ρ i ω y ≤ M)
-    (hΨb : ∀ y, c ≤ Ψ.singleSiteDensity ρ j η y) :
+    (hΦb : ∀ᵐ y ∂ρ, Φ.singleSiteDensity ρ i ω y ≤ M)
+    (hΨb : ∀ᵐ y ∂ρ, c ≤ Ψ.singleSiteDensity ρ j η y) :
     klDiv (Φ.singleSiteLaw ρ i ω) (Ψ.singleSiteLaw ρ j η) ≠ ∞ := by
   refine klDiv_ne_top_of_le_smul (c := (M / c).toNNReal) ?_
   rw [singleSiteLaw_def, singleSiteLaw_def]
-  refine (withDensity_mono (ae_of_all _ fun y ↦ ?_)).trans_eq
+  refine (withDensity_mono ?_).trans_eq
     (withDensity_smul' ((M / c).toNNReal : ℝ≥0∞) _ ENNReal.coe_ne_top)
-  have hM : 0 ≤ M := (Φ.singleSiteDensity_nonneg ρ i ω y).trans (hΦb y)
+  filter_upwards [hΦb, hΨb] with y hp hq
+  have hM : 0 ≤ M := (Φ.singleSiteDensity_nonneg ρ i ω y).trans hp
   rw [Pi.smul_apply, smul_eq_mul, ← ENNReal.ofReal, ← ENNReal.ofReal_mul (div_nonneg hM hc.le)]
-  refine ENNReal.ofReal_le_ofReal ((hΦb y).trans ?_)
+  refine ENNReal.ofReal_le_ofReal (hp.trans ?_)
   rw [div_mul_eq_mul_div, le_div_iff₀ hc]
-  exact mul_le_mul_of_nonneg_left (hΨb y) hM
+  exact mul_le_mul_of_nonneg_left hq hM
 
 end TauCeti.Potential
