@@ -33,9 +33,7 @@ by the absolute value of the determinant of its linear part
 Mathlib's `MeasureTheory.Measure.addHaar_image_linearMap`. Hence the absolute value of that
 determinant is the ratio of the measure of a set to the measure of its preimage, when the latter
 is positive and finite
-(`MeasureTheory.Measure.abs_det_linear_eq_measureReal_div_measureReal_preimage`); in particular
-an affine equivalence that preserves the measure of a set of positive finite measure has linear part
-of determinant `±1` (`MeasureTheory.Measure.abs_det_linear_eq_one_of_measure_image_eq`). The affine
+(`MeasureTheory.Measure.abs_det_linear_eq_measureReal_div_measureReal_preimage`). The affine
 dilation `y ↦ x + r • y`, `r ≠ 0`, is quasi-measure-preserving for every additive Haar
 measure (`MeasureTheory.Measure.quasiMeasurePreserving_add_smul`, and
 `MeasureTheory.Measure.quasiMeasurePreserving_sub_smul` for `y ↦ x - r • y`), and it scales
@@ -252,13 +250,6 @@ theorem abs_det_linear_eq_measureReal_div_measureReal_preimage (f : F ≃ᵃ[ℝ
   rw [image_preimage_eq s f.surjective] at h
   rw [measureReal_def, measureReal_def, eq_div_iff (ENNReal.toReal_pos h0 htop).ne', h,
     ENNReal.toReal_mul, ENNReal.toReal_ofReal (abs_nonneg _)]
-
-/-- An affine equivalence `f` that preserves the Haar measure of a set `s` of positive finite
-measure has linear part of determinant `±1`. -/
-theorem abs_det_linear_eq_one_of_measure_image_eq {f : F ≃ᵃ[ℝ] F} {s : Set F} (h0 : μ s ≠ 0)
-    (htop : μ s ≠ ∞) (h : μ (f '' s) = μ s) : |LinearMap.det (f.linear : F →ₗ[ℝ] F)| = 1 := by
-  rw [addHaar_image_affineEquiv, ENNReal.mul_eq_right h0 htop] at h
-  exact ENNReal.ofReal_eq_one.1 h
 
 /-- The affine dilation `y ↦ x + r • y` with `r ≠ 0` is quasi-measure-preserving for an additive
 Haar measure, so preimages under it of null-measurable sets are null-measurable. -/

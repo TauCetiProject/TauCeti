@@ -21,8 +21,8 @@ If `f ∈ Lᵖ` with `0 < p < ∞` takes values in a seminormed additive group a
 measure, then for every `ε > 0` there is an `x ∈ s` with `‖f x‖ < ε`. The set need not be
 measurable (`MeasureTheory.MemLp.exists_mem_norm_lt_of_measure_eq_top`).
 
-For a locally finite measure on a normed group, a set on which the identity has a finite `p`-th
-moment, `0 < p < ∞`, has finite measure
+For a locally finite measure on a seminormed additive group, a set on which the identity has a
+finite `p`-th moment, `0 < p < ∞`, has finite measure
 (`MeasureTheory.measure_ne_top_of_memLp_id`).
 
 Chebyshev's inequality normalized by the `Lᵖ` norm: if `p ≠ ∞` and `‖f‖_{Lᵖ}` is positive
@@ -61,22 +61,22 @@ theorem MemLp.exists_mem_norm_lt_of_measure_eq_top {α E : Type*} [MeasurableSpa
   simpa only [Set.mem_ofPred_eq, ofReal_norm] using ENNReal.ofReal_le_ofReal (h x hx)
 
 /-- A set on which the identity has a finite `p`-th moment, `0 < p < ∞`, has finite measure, for a
-locally finite measure: `s` lies in `ball 0 r ∪ {r ≤ ‖x‖}` for a ball `ball 0 r` of finite
-measure, and Chebyshev's inequality bounds the measure of the second part. The set need not be
-measurable. -/
-theorem measure_ne_top_of_memLp_id {F : Type*} [NormedAddCommGroup F] [MeasurableSpace F]
+locally finite measure: otherwise the part of `s` outside a ball `ball 0 r` of finite measure has
+infinite measure, so it contains a point of norm less than `r`. The set need not be measurable. -/
+theorem measure_ne_top_of_memLp_id {F : Type*} [SeminormedAddGroup F] [MeasurableSpace F]
     {μ : Measure F} [IsLocallyFiniteMeasure μ] {s : Set F} {p : ℝ≥0∞} (hp : p ≠ 0) (hp' : p ≠ ∞)
     (h : MemLp id p (μ.restrict s)) : μ s ≠ ∞ := by
+  intro hs
   obtain ⟨U, hU, hUfin⟩ := μ.finiteAt_nhds 0
   obtain ⟨r, hr, hrU⟩ := Metric.mem_nhds_iff.1 hU
-  have h1 := h.meas_ge_lt_top hp hp' (ε := r.toNNReal) (Real.toNNReal_pos.2 hr).ne'
-  have h3 : μ.restrict s (Metric.ball (0 : F) r) < ∞ :=
-    (Measure.restrict_apply_le _ _).trans_lt ((measure_mono hrU).trans_lt hUfin)
-  rw [← Measure.restrict_apply_univ]
-  refine ne_top_of_le_ne_top (measure_union_lt_top h1 h3).ne (measure_mono fun x _ ↦ ?_)
-  by_cases hx : r.toNNReal ≤ ‖x‖₊
-  · exact Or.inl hx
-  · exact Or.inr (mem_ball_zero_iff.2 (Real.lt_toNNReal_iff_coe_lt.1 (not_le.1 hx)))
+  have hball : μ.restrict s (Metric.ball (0 : F) r) ≠ ∞ :=
+    ((Measure.restrict_apply_le _ _).trans_lt ((measure_mono hrU).trans_lt hUfin)).ne
+  have hcompl : μ.restrict s (Metric.ball (0 : F) r)ᶜ = ∞ := by
+    by_contra hc
+    refine measure_union_ne_top hball hc ?_
+    rw [Set.union_compl_self, Measure.restrict_apply_univ, hs]
+  obtain ⟨x, hx, hxr⟩ := h.exists_mem_norm_lt_of_measure_eq_top hp hp' hcompl hr
+  exact hx (mem_ball_zero_iff.2 hxr)
 
 /-- **Chebyshev's inequality, normalized by the `Lᵖ` norm.** If `p ≠ ∞` and the `Lᵖ` norm of `f`
 is positive and finite (which forces `p ≠ 0`), then the set where `‖f‖ₑ` is at least `c` times that
