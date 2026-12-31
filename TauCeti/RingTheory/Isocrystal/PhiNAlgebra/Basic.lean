@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Derivation
+-- Public: compiling `semilinearFrobenius` needs `RingHom.toSemilinearMapOfAlgebra`.
+public import TauCeti.Algebra.Algebra.Hom
 import Mathlib.Algebra.Algebra.Subalgebra.Tower
 import TauCeti.RingTheory.Derivation.Basic
 
@@ -77,12 +79,12 @@ theorem frobenius_smul (a : L) (s : S) : P.frobenius (a • s) = σ a • P.frob
   simp [Algebra.smul_def]
 
 /-- The Frobenius of a `(φ, N)`-algebra as a `σ`-semilinear map. -/
-def semilinearFrobenius : S →ₛₗ[(σ : L →+* L)] S where
-  __ := P.frobenius
-  map_smul' := P.frobenius_smul
+def semilinearFrobenius : S →ₛₗ[(σ : L →+* L)] S :=
+  P.frobenius.toSemilinearMapOfAlgebra fun a ↦ by simp
 
 @[simp]
-theorem semilinearFrobenius_apply (s : S) : P.semilinearFrobenius s = P.frobenius s := (rfl)
+theorem semilinearFrobenius_apply (s : S) : P.semilinearFrobenius s = P.frobenius s :=
+  P.frobenius.toSemilinearMapOfAlgebra_apply _ s
 
 section FixedSubalgebra
 

@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.RingTheory.Isocrystal.PhiNAlgebra.Basic
+import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 
 /-!
 # Horizontal Frobenius eigenspaces of an extension of scalars
@@ -61,17 +63,29 @@ variable {E L : Type*} [CommRing E] [CommRing L] [Algebra E L] {σ : L ≃ₐ[E]
 
 /-! ### The diagonal operators -/
 
-/-- The diagonal Frobenius `φ_S ⊗ φ_M` on `S ⊗[L] M`. -/
+/-- `PhiNAlgebra.frobenius_algebraMap` for the ring homomorphism underlying `σ`. -/
+private theorem frobenius_algebraMap_coe (a : L) :
+    P.frobenius (algebraMap L S a) = algebraMap L S ((σ : L →+* L) a) :=
+  P.frobenius_algebraMap a
+
+/-- The diagonal Frobenius `φ_S ⊗ φ_M` on `S ⊗[L] M`: the scalar extension of `φ_M` along the
+Frobenius of `S`. -/
 noncomputable def tensorFrobenius : S ⊗[L] M →ₛₗ[(σ : L →+* L)] S ⊗[L] M :=
-  TensorProduct.map P.semilinearFrobenius Φ
+  (Φ.baseChangeₛₗ P.frobenius_algebraMap_coe).restrictScalarsₛₗ P.frobenius_algebraMap_coe
+
+private theorem coe_tensorFrobenius :
+    ⇑(P.tensorFrobenius Φ) = Φ.baseChangeₛₗ P.frobenius_algebraMap_coe :=
+  LinearMap.coe_restrictScalarsₛₗ P.frobenius_algebraMap_coe _
 
 theorem tensorFrobenius_def :
-    P.tensorFrobenius Φ = TensorProduct.map P.semilinearFrobenius Φ := (rfl)
+    P.tensorFrobenius Φ = TensorProduct.map P.semilinearFrobenius Φ :=
+  DFunLike.coe_injective <| (P.coe_tensorFrobenius Φ).trans <|
+    LinearMap.coe_baseChangeₛₗ _ (fun _ ↦ by simp) Φ P.frobenius_algebraMap_coe
 
 @[simp]
 theorem tensorFrobenius_tmul (s : S) (m : M) :
     P.tensorFrobenius Φ (s ⊗ₜ m) = P.frobenius s ⊗ₜ Φ m := by
-  simp [tensorFrobenius_def]
+  rw [coe_tensorFrobenius, LinearMap.baseChangeₛₗ_tmul]
 
 /-- The diagonal monodromy `N_S ⊗ 1 + 1 ⊗ N_M` on `S ⊗[L] M`. -/
 noncomputable def tensorMonodromy : Module.End L (S ⊗[L] M) :=
@@ -88,9 +102,7 @@ theorem tensorMonodromy_tmul (s : S) (m : M) :
 /-- The diagonal Frobenius is semilinear over the Frobenius of `S`. -/
 theorem tensorFrobenius_smul (s : S) (x : S ⊗[L] M) :
     P.tensorFrobenius Φ (s • x) = P.frobenius s • P.tensorFrobenius Φ x := by
-  induction x with
-  | tmul t m => simp [smul_tmul']
-  | add x y hx hy => simp [hx, hy]
+  rw [coe_tensorFrobenius, map_smulₛₗ]
 
 /-- The Leibniz rule for the diagonal monodromy. -/
 theorem tensorMonodromy_smul (s : S) (x : S ⊗[L] M) :
@@ -125,9 +137,9 @@ theorem tensorMonodromy_tensorFrobenius (hN : ∀ m, N (Φ m) = c • Φ (N m)) 
 theorem baseChange_tensorFrobenius {f : M →ₗ[L] M'} (hf : ∀ m, f (Φ m) = Φ' (f m))
     (x : S ⊗[L] M) :
     f.baseChange S (P.tensorFrobenius Φ x) = P.tensorFrobenius Φ' (f.baseChange S x) := by
-  induction x with
-  | tmul s m => simp [hf]
-  | add x y hx hy => simp [hx, hy]
+  rw [coe_tensorFrobenius, coe_tensorFrobenius]
+  exact LinearMap.congr_fun
+    (LinearMap.baseChange_comp_baseChangeₛₗ_of_comm (LinearMap.ext hf) P.frobenius_algebraMap_coe) x
 
 /-- The scalar extension of a map commuting with the monodromies commutes with the diagonal
 ones. -/
