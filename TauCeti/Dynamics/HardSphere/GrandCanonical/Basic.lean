@@ -417,7 +417,8 @@ theorem integrable_fst_pow_grandCanonical (hf : AEMeasurable f) (ε : ℝ) (μ :
   · rw [grandCanonical_eq_zero (top_le_iff.1 (le_trans ?_ (one_add_le_partitionFunction ε μ f)))]
     · exact integrable_zero_measure
     · rw [hfi, ENNReal.mul_top (left_ne_zero_of_mul h0), add_top]
-  let r : ℝ≥0 := ⟨Real.exp 1, (Real.exp_pos 1).le⟩
+  obtain ⟨r, hr1⟩ : ∃ r : ℝ≥0, (r : ℝ) = Real.exp 1 :=
+    ⟨(Real.exp 1).toNNReal, Real.coe_toNNReal _ (Real.exp_pos 1).le⟩
   have hm {g : ℕ → ℝ} : Measurable fun p : (Σ N : ℕ, Fin N → X × V) ↦ g p.1 :=
     Measurable.of_discrete.comp TauCeti.measurable_sigmaFst
   have hr : Integrable (fun p ↦ (r : ℝ) ^ p.1) (grandCanonical ε μ f) := by
@@ -430,8 +431,7 @@ theorem integrable_fst_pow_grandCanonical (hf : AEMeasurable f) (ε : ℝ) (μ :
   by_contra h
   refine TauCeti.not_integrable_exp_mul_of_not_integrable_pow k
     (.of_forall fun p ↦ p.1.cast_nonneg) h one_pos (hr.congr (.of_forall fun p ↦ ?_))
-  change Real.exp 1 ^ p.1 = _
-  rw [← Real.exp_natCast_mul, mul_comm]
+  simp only [hr1, Real.exp_one_pow, one_mul]
 
 end Measurable
 

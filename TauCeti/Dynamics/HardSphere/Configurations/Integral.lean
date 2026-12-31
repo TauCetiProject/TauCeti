@@ -41,10 +41,10 @@ theorem setLIntegral_hardCoreSet_zero (ε : ℝ) (f : X × V → ℝ≥0∞) :
 theorem setLIntegral_hardCoreSet_one (ε : ℝ) (f : X × V → ℝ≥0∞) :
     ∫⁻ Z in hardCoreSet ε 1, ∏ i, f (Z i) = ∫⁻ z, f z := by
   rw [hardCoreSet_eq_univ_of_le_one le_rfl, Measure.restrict_univ]
-  have h : ∫⁻ Z : Fin 1 → X × V, f (Z 0) = ∫⁻ z, f z :=
-    (volume_preserving_funUnique (Fin 1) (X × V)).lintegral_comp_emb
-      (MeasurableEquiv.measurableEmbedding _) f
-  simpa using h
+  have h := (volume_preserving_funUnique (Fin 1) (X × V)).lintegral_comp_emb
+    (MeasurableEquiv.measurableEmbedding _) f
+  rw [Subsingleton.elim Unique.fintype (Fin.fintype 1)] at h
+  simpa [MeasurableEquiv.funUnique_apply, Fin.default_eq_zero] using h
 
 variable [SigmaFinite (volume : Measure X)] [SigmaFinite (volume : Measure V)]
 
