@@ -51,6 +51,7 @@ most a constant times that of `N π^a K`.
 
 ## Main results
 
+* `TauCeti.UpperUnitriangularQuotient.iwasawaCell_zero`: the cell of `0` is `N K`.
 * `TauCeti.UpperUnitriangularQuotient.isCompact_iwasawaCell`,
   `TauCeti.UpperUnitriangularQuotient.isOpen_iwasawaCell`: the cells are compact and open.
 * `TauCeti.UpperUnitriangularQuotient.iUnion_iwasawaCell`: the cells cover `N \ GL_m(F)`.
@@ -95,6 +96,13 @@ theorem mem_iwasawaCell {π : Fˣ} {a : m → ℤ} {q : UpperUnitriangularQuotie
     q ∈ iwasawaCell π a ↔ ∃ k ∈ integralGL 𝒪[F] F m,
       Quotient.mk _ (GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) * k) = q :=
   Iff.rfl
+
+omit [TopologicalSpace F] [IsNonarchimedeanLocalField F] in
+/-- The cell of `0` is `N K`, the image of `K = GL_m(𝒪[F])`. In particular, it does not depend on
+`π`. -/
+theorem iwasawaCell_zero (π : Fˣ) :
+    iwasawaCell π (0 : m → ℤ) = Quotient.mk _ '' (integralGL 𝒪[F] F m : Set (GL m F)) := by
+  simp only [iwasawaCell, Pi.zero_apply, zpow_zero, ← Pi.one_def, map_one, one_mul]
 
 /-- The cells are compact. -/
 theorem isCompact_iwasawaCell (π : Fˣ) (a : m → ℤ) : IsCompact (iwasawaCell π a) :=
