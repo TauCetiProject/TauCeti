@@ -66,7 +66,7 @@ theorem exists_pos_measure_set_simultaneous_visits
   refine ⟨ε, hε, fun Q hq hq' ↦ ?_⟩
   let E (x : X) := {z ∈ K | f z • x ∈ Qᶜ}
   obtain ⟨A, hm, hA, ha⟩ := exists_measure_visits_le volume (f := f) (hg hq.compl) hμ
-    hq.compl (D := K) (δ := δ) (by
+    (D := K) (δ := δ) (by
       rw [measure_univ, mul_one]
       exact (mul_le_mul_left hq'.le _).trans_lt hscale)
   refine ⟨A, hm, hA, ?_⟩

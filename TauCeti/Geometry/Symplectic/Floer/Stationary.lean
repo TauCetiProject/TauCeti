@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Symplectic.Floer.CylinderAction.WeaklyExact
 import TauCeti.Algebra.Order.ToIntervalMod
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
-import TauCeti.Geometry.Symplectic.Floer.Manifold.Germ
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 

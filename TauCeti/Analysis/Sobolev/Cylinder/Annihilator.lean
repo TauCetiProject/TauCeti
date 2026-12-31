@@ -290,10 +290,10 @@ theorem memLp_two_of_forall_integral_inner_firstOrderJetCoeff_eq_zero {J₀ : V 
   borelize V
   have hq0 : q ≠ 0 := (zero_lt_one.trans hq).ne'
   -- A strongly measurable representative `g` of `η` of period one in `t`.
-  obtain ⟨g, hgm, hgper, hgη⟩ := exists_stronglyMeasurable_periodic_ae_eq (hη.toLp η)
-  have hgη' : g =ᵐ[stripMeasure] η := hgη.trans hη.coeFn_toLp
-  have hgq : MemLp g q stripMeasure := hη.ae_eq hgη'.symm
-  have hgloc : MemLpLoc q univ g := memLpLoc_univ_of_periodic hgm hgper hq.le hgq
+  obtain ⟨g, hgm, hgper, hgη⟩ := exists_stronglyMeasurable_periodic_ae_eq hη.aestronglyMeasurable
+  have hgq : MemLp g q stripMeasure := hη.ae_eq hgη.symm
+  have hgloc : MemLpLoc q univ g := memLpLoc_univ_of_periodic
+    (.of_forall fun z ↦ hgper z.1 z.2) (ENNReal.one_le_coe_iff.2 hq.le) hgq
   have hMc : Continuous fun z : ℝ × ℝ ↦ firstOrderJetCoeff J₀ (B z.2) := by
     have hM : (fun z : ℝ × ℝ ↦ firstOrderJetCoeff J₀ (B z.2)) = fun z ↦
         firstOrderJetCoeff J₀ 0 + (B z.2).comp (ContinuousLinearMap.fst ℝ V (V × V)) :=
@@ -306,7 +306,7 @@ theorem memLp_two_of_forall_integral_inner_firstOrderJetCoeff_eq_zero {J₀ : V 
       (fun s t ↦ by simp [hBper])
       (locallyIntegrableOn_univ.1 (hgloc.locallyIntegrableOn (by exact_mod_cast hq.le)
         isOpen_univ.isLocallyClosed)) hgper
-      (fun P hP ↦ (integral_congr_ae (hgη'.mono fun z hz ↦ by rw [hz])).trans (h P hP)) hξ hξc
+      (fun P hP ↦ (integral_congr_ae (hgη.mono fun z hz ↦ by rw [hz])).trans (h P hP)) hξ hξc
   obtain ⟨C, hC⟩ := exists_eLpNorm_two_le_of_isWeakCRSolution hJ₀ hB hBper hq
   have hN : ∫⁻ z, ‖g z‖ₑ ^ (q : ℝ) ∂stripMeasure ≠ ∞ := by
     rw [← eLpNorm_nnreal_pow_eq_lintegral hq0 hgm.aestronglyMeasurable]
@@ -321,7 +321,7 @@ theorem memLp_two_of_forall_integral_inner_firstOrderJetCoeff_eq_zero {J₀ : V 
     hgm.aestronglyMeasurable
   simp only [ENNReal.coe_ofNat, NNReal.coe_ofNat] at h2
   refine ((memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2
-    (lt_top_iff_ne_top.2 fun htop ↦ hfin ?_)).ae_eq hgη'
+    (lt_top_iff_ne_top.2 fun htop ↦ hfin ?_)).ae_eq hgη
   rw [← h2, htop, ENNReal.top_rpow_of_pos (by norm_num)]
 
 end TauCeti.CylinderSobolev

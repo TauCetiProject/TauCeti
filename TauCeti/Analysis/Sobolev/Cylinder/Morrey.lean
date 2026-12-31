@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.Cylinder
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Sobolev.Morrey.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Integral.Lebesgue.ReProdIm
 import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
@@ -110,30 +111,43 @@ theorem setLIntegral_ball_le_two_mul_of_periodic {g : ℝ × ℝ → ℝ≥0∞}
     _ ≤ _ := lintegral_union_le _ _ _
     _ = 2 * ∫⁻ y, g y ∂stripMeasure := by rw [hstrip, hstrip, two_mul]
 
-/-- **`Lᵖ` norms over unit balls of the cylinder.** The `Lᵖ` norm over a ball of radius one of an
-almost everywhere strongly measurable function which has period one in `t` almost everywhere is at
-most twice its `Lᵖ` norm on the strip, for `1 ≤ p < ∞`. -/
+/-- **`Lᵖ` norms over unit balls of the cylinder.** The `Lᵖ` norm over a ball of radius one of a
+function which has period one in `t` almost everywhere is at most twice its `Lᵖ` norm on the strip,
+for `1 ≤ p ≤ ∞`. No measurability is assumed. -/
 theorem eLpNorm_restrict_ball_le_two_mul_of_periodic {f : ℝ × ℝ → E}
-    (hf : AEStronglyMeasurable f volume) (hper : ∀ᵐ y : ℝ × ℝ, f (y.1, y.2 + 1) = f y) {p : ℝ≥0}
-    (hp : 1 ≤ p) (z : ℝ × ℝ) :
+    (hper : ∀ᵐ y : ℝ × ℝ, f (y.1, y.2 + 1) = f y) {p : ℝ≥0∞} (hp : 1 ≤ p) (z : ℝ × ℝ) :
     eLpNorm f p (volume.restrict (ball z 1)) ≤ 2 * eLpNorm f p stripMeasure := by
+  -- If `f` is not almost everywhere strongly measurable on the strip, the right side is infinite.
+  by_cases hs : AEStronglyMeasurable f stripMeasure
+  swap
+  · simp [eLpNorm_of_not_aestronglyMeasurable hs]
+  have hf : AEStronglyMeasurable f volume := by
+    obtain ⟨g, hg, hgper, hgf⟩ := exists_stronglyMeasurable_periodic_ae_eq hs
+    exact ⟨g, hg, ae_of_ae_stripMeasure_of_periodic
+      (hper.mono fun y hy ↦ by rw [hy, hgper]) (hgf.mono fun _ h ↦ h.symm)⟩
+  rcases eq_or_ne p ∞ with rfl | hp'
+  · have hbound : ∀ᵐ y : ℝ × ℝ, ‖f y‖ₑ ≤ eLpNorm f ∞ stripMeasure :=
+      ae_of_ae_stripMeasure_of_periodic (hper.mono fun y hy ↦ by rw [hy]) (by
+        rw [eLpNorm_exponent_top hs]
+        exact ae_le_eLpNormEssSup)
+    rw [eLpNorm_exponent_top hf.restrict]
+    exact (essSup_le_of_ae_le _ (ae_restrict_of_ae hbound)).trans
+      (le_mul_of_one_le_left zero_le one_le_two)
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
-  have hp1 : 1 / (p : ℝ) ≤ 1 := by
-    rw [div_le_one (by positivity)]
-    exact_mod_cast hp
-  rw [eLpNorm_nnreal_eq_lintegral hp0 hf.restrict, stripMeasure,
-    eLpNorm_nnreal_eq_lintegral hp0 hf.restrict, ← stripMeasure]
-  calc (∫⁻ y in ball z 1, ‖f y‖ₑ ^ (p : ℝ)) ^ (1 / (p : ℝ))
-      ≤ (2 * ∫⁻ y, ‖f y‖ₑ ^ (p : ℝ) ∂stripMeasure) ^ (1 / (p : ℝ)) := by
+  have hp1 : 1 / p.toReal ≤ 1 := by
+    have : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hp' hp
+    exact (div_le_one (by linarith)).2 this
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp' hf.restrict,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp' hs]
+  calc (∫⁻ y in ball z 1, ‖f y‖ₑ ^ p.toReal) ^ (1 / p.toReal)
+      ≤ (2 * ∫⁻ y, ‖f y‖ₑ ^ p.toReal ∂stripMeasure) ^ (1 / p.toReal) := by
         gcongr
         exact setLIntegral_ball_le_two_mul_of_periodic (hper.mono fun y hy ↦ by rw [hy]) z
-    _ = 2 ^ (1 / (p : ℝ)) * (∫⁻ y, ‖f y‖ₑ ^ (p : ℝ) ∂stripMeasure) ^ (1 / (p : ℝ)) :=
+    _ = 2 ^ (1 / p.toReal) * (∫⁻ y, ‖f y‖ₑ ^ p.toReal ∂stripMeasure) ^ (1 / p.toReal) :=
         ENNReal.mul_rpow_of_nonneg _ _ (by positivity)
-    _ ≤ 2 * (∫⁻ y, ‖f y‖ₑ ^ (p : ℝ) ∂stripMeasure) ^ (1 / (p : ℝ)) := by
+    _ ≤ 2 * (∫⁻ y, ‖f y‖ₑ ^ p.toReal ∂stripMeasure) ^ (1 / p.toReal) := by
         gcongr
-        calc (2 : ℝ≥0∞) ^ (1 / (p : ℝ)) ≤ 2 ^ (1 : ℝ) :=
-              ENNReal.rpow_le_rpow_of_exponent_le one_le_two hp1
-          _ = 2 := ENNReal.rpow_one 2
+        exact ENNReal.rpow_le_self_of_one_le one_le_two hp1
 
 /-- **Local `L²` bounds from `L^q` bounds.** Let `f` and `g` be measurable maps on the plane with
 `‖f‖ ≤ M`, and let `g` have period one in `t` and lie in `L^q` on the strip, `2 ≤ q < ∞`. Then
@@ -171,7 +185,7 @@ theorem exists_forall_setLIntegral_ball_enorm_add_sq_le {q : ℝ≥0∞} (hq : 2
     rw [hbz]
     lift q to ℝ≥0 using hqt
     gcongr
-    exact eLpNorm_restrict_ball_le_two_mul_of_periodic hg.aestronglyMeasurable
+    exact eLpNorm_restrict_ball_le_two_mul_of_periodic
       (.of_forall fun y ↦ hgper y.1 y.2) (mod_cast hq1) z
   have h := (eLpNorm_add_le (μ := volume.restrict (ball z 1)) (f := f) (g := g)
     one_le_two).trans (add_le_add h₁ h₂)
@@ -273,8 +287,7 @@ theorem exists_enorm_le_mul_eLpNorm_jet [CompleteSpace V] {p : ℝ≥0} (hp : 2 
   refine ⟨2 * C, fun {ξ} hξ hper z ↦ ?_⟩
   -- The jet on the unit ball is controlled by the jet on the strip.
   have hball := eLpNorm_restrict_ball_le_two_mul_of_periodic
-    (continuous_jet hξ).aestronglyMeasurable
-    (.of_forall fun y ↦ jet_add_one_of_periodic hper y.1 y.2) hp1 z
+    (.of_forall fun y ↦ jet_add_one_of_periodic hper y.1 y.2) (ENNReal.one_le_coe_iff.2 hp1) z
   calc ‖ξ z‖ₑ ≤ C * eLpNorm (jet ξ) p (volume.restrict (ball z 1)) := hC hξ z
     _ ≤ C * (2 * eLpNorm (jet ξ) p stripMeasure) := by gcongr
     _ = ↑(2 * C) * eLpNorm (jet ξ) p stripMeasure := by push_cast; ring
@@ -311,8 +324,8 @@ theorem exists_dist_le_mul_eLpNorm_jet [CompleteSpace V] {p : ℝ≥0} (hp : 2 <
       _ ≤ 2 * (2 * N) := by
           gcongr
           exact eLpNorm_restrict_ball_le_two_mul_of_periodic
-            (continuous_jet hξ).aestronglyMeasurable
-            (.of_forall fun y ↦ jet_add_one_of_periodic hper y.1 y.2) hp1 _
+            (.of_forall fun y ↦ jet_add_one_of_periodic hper y.1 y.2)
+            (ENNReal.one_le_coe_iff.2 hp1) _
       _ = ((4 : ℝ≥0) : ℝ≥0∞) * N := by rw [← mul_assoc]; norm_num
   have h := hA hξ hN
   simp only [hn, Nat.cast_ofNat] at h

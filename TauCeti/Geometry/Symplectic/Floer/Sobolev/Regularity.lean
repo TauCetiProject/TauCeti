@@ -180,7 +180,7 @@ theorem floerOperator_add_continuousValue_eq_zero_of_ae_floer (ω : SymplecticFo
     simp only [floerOperator_def, stdComplexLineReal_eq, stdComplexLineImag_eq, hj.1, hj.2.1,
       hj.2.2, hJper, hKsper, hKtper]
   -- Almost everywhere on the strip, hence on the plane by periodicity, hence everywhere.
-  have hvol := ae_of_ae_stripMeasure_of_periodic (fun s t ↦ by rw [hFper]) hstrip
+  have hvol := ae_of_ae_stripMeasure_of_periodic (.of_forall fun z ↦ by rw [hFper]) hstrip
   exact congrFun ((hFc.ae_eq_iff_eq volume continuous_const).1 hvol) z
 
 /-- **Weak solutions near a smooth cylinder are smooth solutions**, for almost complex

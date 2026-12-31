@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Map
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.Prod
-import Mathlib.Algebra.Order.ToIntervalMod
 import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.MeasureTheory.Group.FundamentalDomain
 import Mathlib.MeasureTheory.Group.MeasurableEquiv
@@ -406,8 +405,8 @@ theorem setLIntegral_prod_preimage_add_eq_of_periodic {α : Type*} [MeasurableSp
     (prod_mono subset_rfl (subset_univ _)) hper).mono fun _ hz ↦ hz.symm)
 
 /-- **Functions periodic in the second variable.** If `g (s, t + c) = g (s, t)` almost everywhere
-for the restriction of the product measure to `S × ℝ`, the integrals of `g` over all horizontal bands
-`S × [τ, τ + c]` agree, for any measure `μ` on `α` and any `S : Set α`. No measurability or
+for the restriction of the product measure to `S × ℝ`, the integrals of `g` over all horizontal
+bands `S × [τ, τ + c]` agree, for any measure `μ` on `α` and any `S : Set α`. No measurability or
 s-finiteness is needed. The bands have width `c` if `c ≥ 0`; for `c ≤ 0` they are null or empty, and
 both integrals are zero. -/
 theorem setLIntegral_prod_Icc_add_eq_of_periodic {α : Type*} [MeasurableSpace α]

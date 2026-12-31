@@ -155,7 +155,7 @@ theorem volume_mul_measure_image_closedBall_le
   refine le_trans ?_ (mul_le_mul_right
     (mul_le_mul_left (measure_mono (image_mono hCA)) _) _)
   refine mul_measure_le_of_fiber_lower_bound volume (hS.isClosed.preimage hc).measurableSet hμ
-    hS.measurableSet ?_
+    ?_
   rintro _ ⟨v, hv, rfl⟩
   have hv' := h.inner_subset hv
   refine le_trans (measure_mono ?_) ((h.lip hv').mono ?hsub).volume_image_le

@@ -13,9 +13,9 @@ import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 
 Integrate the measure of the parameters that send each point into a fixed set.
 A uniform bound on those fibers gives a bound for the product of two measures.
-The fixed set `S` and the set of pairs that enter `S` must be measurable, while the
-parameter set `D` and the set `B` in the bounds are arbitrary. The action itself need
-not be jointly measurable.
+The set of pairs that enter the fixed set `S` must be measurable, and so must `S` itself
+where the measure of `S` is bounded from above, while the parameter set `D` and the set `B`
+in the bounds are arbitrary. The action itself need not be jointly measurable.
 -/
 
 public section
@@ -43,6 +43,27 @@ private theorem measurable_measure_sep_smul_mem {Z G X : Type*} [MeasurableSpace
   simpa only [measure_sep_smul_mem ν hg] using
     measurable_measure_prodMk_right (μ := ν.restrict D) hg
 
+/-- Tonelli's theorem for `ν.restrict D` and `μ`: the measures of the parameters in `D` that send
+`x` into `S` and the measures of the preimages of `S` have the same integral. -/
+@[to_additive]
+private theorem lintegral_measure_sep_smul_mem {Z G X : Type*} [MeasurableSpace Z]
+    [MeasurableSpace X] [SMul G X] (ν : Measure Z) [SFinite ν] (μ : Measure X) [SFinite μ]
+    {f : Z → G} {S : Set X} (hg : MeasurableSet {u : Z × X | f u.1 • u.2 ∈ S}) (D : Set Z) :
+    (∫⁻ x, ν {z ∈ D | f z • x ∈ S} ∂μ) = ∫⁻ z in D, μ ((f z • ·) ⁻¹' S) ∂ν := by
+  simp_rw [measure_sep_smul_mem ν hg]
+  exact (Measure.prod_apply_symm (μ := ν.restrict D) (ν := μ) hg).symm.trans
+    (Measure.prod_apply hg)
+
+/-- The integral over `μ` of the `ν`-measure of parameters in `D` that send `x` into `S` is at most
+`μ S * ν D` if each parameter preserves `μ`, even if `S` is not measurable. -/
+private theorem lintegral_measure_smul_mem_le {Z G X : Type*} [MeasurableSpace Z]
+    [MeasurableSpace X] [SMul G X] (ν : Measure Z) [SFinite ν] {μ : Measure X} [SFinite μ]
+    {f : Z → G} {S : Set X} (hg : MeasurableSet {u : Z × X | f u.1 • u.2 ∈ S})
+    (hμ : ∀ z, MeasurePreserving (f z • ·) μ μ) (D : Set Z) :
+    (∫⁻ x, ν {z ∈ D | f z • x ∈ S} ∂μ) ≤ μ S * ν D := by
+  rw [lintegral_measure_sep_smul_mem ν μ hg, ← setLIntegral_const]
+  exact lintegral_mono fun z ↦ (hμ z).measure_preimage_le S
+
 /-- The integral over `μ` of the `ν`-measure of parameters in `D` that send `x` into `S`
 equals `μ S * ν D` if each parameter preserves `μ`. The set `D` need not be measurable. -/
 @[to_additive /-- The integral over `μ` of the `ν`-measure of parameters in `D` that send `x` into
@@ -53,10 +74,7 @@ theorem lintegral_measure_smul_mem {Z G X : Type*} [MeasurableSpace Z] [Measurab
     (hμ : ∀ z, MeasurePreserving (f z • ·) μ μ)
     (hs : MeasurableSet S) (D : Set Z) :
     (∫⁻ x, ν {z ∈ D | f z • x ∈ S} ∂μ) = μ S * ν D := by
-  simp_rw [measure_sep_smul_mem ν hg]
-  -- Tonelli's theorem for `ν.restrict D` and `μ`.
-  refine (Measure.prod_apply_symm (μ := ν.restrict D) (ν := μ) hg).symm.trans ?_
-  rw [Measure.prod_apply hg, ← setLIntegral_const]
+  rw [lintegral_measure_sep_smul_mem ν μ hg, ← setLIntegral_const]
   exact lintegral_congr fun z ↦ (hμ z).measure_preimage hs.nullMeasurableSet
 
 /-- Suppose `μ S * ν D < δ * μ univ`. On a measurable set of positive `μ`-measure,
@@ -65,14 +83,13 @@ theorem exists_measure_visits_le {Z G X : Type*} [MeasurableSpace Z] [Measurable
     [SMul G X] (ν : Measure Z) [SFinite ν] {μ : Measure X} [SFinite μ] {f : Z → G}
     {S : Set X} (hg : MeasurableSet {u : Z × X | f u.1 • u.2 ∈ S})
     (hμ : ∀ z, MeasurePreserving (f z • ·) μ μ)
-    (hs : MeasurableSet S) {D : Set Z}
-    {δ : ℝ≥0∞} (hlt : μ S * ν D < δ * μ univ) :
+    {D : Set Z} {δ : ℝ≥0∞} (hlt : μ S * ν D < δ * μ univ) :
     ∃ A : Set X, MeasurableSet A ∧ μ A ≠ 0 ∧ ∀ x ∈ A, ν {z ∈ D | f z • x ∈ S} ≤ δ := by
   refine ⟨_, measurableSet_le (measurable_measure_sep_smul_mem ν hg D) measurable_const,
     fun h ↦ hlt.not_ge ?_, fun _ hx ↦ hx⟩
-  rw [← lintegral_measure_smul_mem ν hg hμ hs D, ← lintegral_const]
-  exact lintegral_mono_ae ((measure_eq_zero_iff_ae_notMem.mp h).mono
-    fun _ hx ↦ (lt_of_not_ge hx).le)
+  rw [← lintegral_const]
+  exact (lintegral_mono_ae ((measure_eq_zero_iff_ae_notMem.mp h).mono
+    fun _ hx ↦ (lt_of_not_ge hx).le)).trans (lintegral_measure_smul_mem_le ν hg hμ D)
 
 /-- An upper bound on the fiber measure over `B` gives an upper bound on
 the product measure when the fibers outside `B` are empty. -/
@@ -104,13 +121,14 @@ theorem mul_measure_le_of_fiber_lower_bound {Z G X : Type*} [MeasurableSpace Z]
     {f : Z → G}
     {S B : Set X} (hg : MeasurableSet {u : Z × X | f u.1 • u.2 ∈ S})
     (hμ : ∀ z, MeasurePreserving (f z • ·) μ μ)
-    (hs : MeasurableSet S) {D : Set Z}
-    {a c : ℝ≥0∞} (hbound : ∀ x ∈ B, a ≤ c * ν {z ∈ D | f z • x ∈ S}) :
+    {D : Set Z} {a c : ℝ≥0∞} (hbound : ∀ x ∈ B, a ≤ c * ν {z ∈ D | f z • x ∈ S}) :
     a * μ B ≤ c * (μ S * ν D) := by
   have hm := measurable_measure_sep_smul_mem ν hg D
   calc a * μ B ≤ a * μ {x | a ≤ c * ν {z ∈ D | f z • x ∈ S}} := by gcongr; exact hbound
     _ ≤ ∫⁻ x, c * ν {z ∈ D | f z • x ∈ S} ∂μ := mul_meas_ge_le_lintegral (hm.const_mul c) a
-    _ = c * (μ S * ν D) := by
-      rw [lintegral_const_mul c hm, lintegral_measure_smul_mem ν hg hμ hs D]
+    _ ≤ c * (μ S * ν D) := by
+      rw [lintegral_const_mul c hm]
+      gcongr
+      exact lintegral_measure_smul_mem_le ν hg hμ D
 
 end MeasureTheory

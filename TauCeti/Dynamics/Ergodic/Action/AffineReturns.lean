@@ -103,7 +103,7 @@ theorem exists_simultaneous_return_of_measure_compl_lt [LocallyCompactSpace G]
     ∃ ε : ℝ≥0∞, 0 < ε ∧ ∃ V ∈ 𝓝 (1 : G), ∀ Q : Set X, MeasurableSet Q → μ Qᶜ < ε →
       ∃ A : Set X, MeasurableSet A ∧ μ A ≠ 0 ∧ ∀ x ∈ A, ∀ g ∈ V, g • x ∈ A →
         ∀ c ∈ V, c * g⁻¹ ∈ N → ∃ y ∈ Q, c • y ∈ Q := by
-  obtain ⟨W, hw1, hw, hWc⟩ := exists_mem_nhds_isCompact_isClosed (1 : G)
+  obtain ⟨W, hw1, hw, -⟩ := exists_mem_nhds_isCompact_isClosed (1 : G)
   have : LocallyCompactSpace N := hn.locallyCompactSpace
   let V := W ∩ W⁻¹
   let B : Set N := Subtype.val ⁻¹' W
@@ -127,10 +127,8 @@ theorem exists_simultaneous_return_of_measure_compl_lt [LocallyCompactSpace G]
     calc
       _ ≤ m K * ε := by gcongr
       _ < _ := by rwa [mul_comm]
-  have hK : IsClosed K :=
-    (hWc.mul_left_of_isCompact (hw.mul hw)).preimage continuous_subtypeVal
   obtain ⟨A, hA, ha, he⟩ := exists_measure_visits_le m (f := id)
-    (measurable_smul hq.compl) (fun u ↦ measurePreserving_smul u μ) hq.compl (D := K)
+    (measurable_smul hq.compl) (fun u ↦ measurePreserving_smul u μ) (D := K)
     ((mul_comm _ _).trans_lt hle)
   refine ⟨A, hA, ha, fun x hx g hg hy c hc hcg ↦ ?_⟩
   have hgN : g ∈ Subgroup.normalizer (N : Set G) := by

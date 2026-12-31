@@ -20,7 +20,8 @@ import TauCeti.MeasureTheory.Measure.Prod.ShiftBall
 # `Lᵖ` seminorms on all balls of one radius
 
 For a translation-invariant measure `μ` on a second-countable seminormed additive group, such as an
-additive Haar measure on a proper one, the balls `B(y, r)` of a fixed radius cover every point equally often when `y` runs over the whole space, so that
+additive Haar measure on a proper one, the balls `B(y, r)` of a fixed radius cover
+every point equally often when `y` runs over the whole space, so that
 
 `∫⁻ y, ∫⁻ x in B(y, r), G x ∂μ ∂μ = μ (B(0, r)) * ∫⁻ x, G x ∂μ`.
 
@@ -91,6 +92,13 @@ theorem lintegral_setLIntegral_ball [SecondCountableTopology E] (ν μ : Measure
     ∫⁻ y, ∫⁻ x in ball y r, G x ∂μ ∂ν = ν (ball (0 : E) r) * ∫⁻ x, G x ∂μ := by
   simpa only [withDensity_apply _ measurableSet_ball, withDensity_apply _ MeasurableSet.univ,
     Measure.restrict_univ] using lintegral_measure_ball ν (μ.withDensity G) r
+
+omit [MeasurableAdd E] in
+/-- The integral over the ball `B(y, r)` depends measurably on `y`, for any integrand. -/
+private theorem measurable_setLIntegral_ball {μ : Measure E} (G : E → ℝ≥0∞) (r : ℝ) :
+    Measurable fun y => ∫⁻ x in ball y r, G x ∂μ := by
+  simpa only [eball_ofReal, withDensity_apply _ measurableSet_ball] using
+    (Measure.lowerSemicontinuous_measure_eball (μ.withDensity G) (.ofReal r)).measurable
 
 omit [ENorm F] in
 /-- If every point lies in one of countably many measurable sets, a function that is almost
@@ -240,7 +248,8 @@ theorem eLpNorm_le_of_ae_eLpNorm_restrict_ball_le {G : Type*} [TopologicalSpace 
 omit [ν.IsAddLeftInvariant] [ν.IsOpenPosMeasure] in
 /-- **Global estimates from local reverse Hölder inequalities on balls of one radius.** Let `μ` be a
 translation-invariant measure on a second-countable seminormed group, let `0 < t ≤ p`, `0 < r` and
-`μ (B(0, r)) < ∞`, and let `g`, `k` be nonnegative functions such that at `μ`-almost every centre `y`
+`μ (B(0, r)) < ∞`, and let `g`, `k` be nonnegative functions such that at `μ`-almost every
+centre `y`
 
 `⨍_{B(y, r/2)} g^p ≤ C ((⨍_{B(y, r)} g^t)^(p/t) + ⨍_{B(y, r)} k^p)`.
 
@@ -286,9 +295,6 @@ theorem lintegral_rpow_le_of_ae_setLAverage_rpow_le [μ.IsAddLeftInvariant]
       _ ≤ m * C * ((M⁻¹ * G) ^ e * (M⁻¹ * ∫⁻ x in ball y r, g x ^ t ∂μ) +
             M⁻¹ * ∫⁻ x in ball y r, k x ^ p ∂μ) := by gcongr; exact setLIntegral_le_lintegral _ _
   -- Integrate over all centres `y` and cancel `m`.
-  have hmeas (F : E → ℝ≥0∞) : Measurable fun y => ∫⁻ x in ball y r, F x ∂μ := by
-    simpa only [eball_ofReal, withDensity_apply _ measurableSet_ball] using
-      (Measure.lowerSemicontinuous_measure_eball (μ.withDensity F) (.ofReal r)).measurable
   have key : m * ∫⁻ x, g x ^ p ∂μ ≤ m * (C * ((M⁻¹ * G) ^ e * G + ∫⁻ x, k x ^ p ∂μ)) :=
     calc m * ∫⁻ x, g x ^ p ∂μ = ∫⁻ y, ∫⁻ x in ball y (r / 2), g x ^ p ∂μ ∂μ :=
           (lintegral_setLIntegral_ball μ μ _ _).symm
@@ -296,9 +302,10 @@ theorem lintegral_rpow_le_of_ae_setLAverage_rpow_le [μ.IsAddLeftInvariant]
             M⁻¹ * ∫⁻ x in ball y r, k x ^ p ∂μ) ∂μ := lintegral_mono_ae hloc'
       _ = m * C * ((M⁻¹ * G) ^ e * G * (M * M⁻¹) + (M * M⁻¹) * ∫⁻ x, k x ^ p ∂μ) := by
           rw [lintegral_const_mul' _ _ (ENNReal.mul_ne_top hmtop ENNReal.coe_ne_top),
-            lintegral_add_left (((hmeas _).const_mul _).const_mul _),
-            lintegral_const_mul _ ((hmeas _).const_mul _), lintegral_const_mul _ (hmeas _),
-            lintegral_const_mul _ (hmeas _), lintegral_setLIntegral_ball,
+            lintegral_add_left (((measurable_setLIntegral_ball _ r).const_mul _).const_mul _),
+            lintegral_const_mul _ ((measurable_setLIntegral_ball _ r).const_mul _),
+            lintegral_const_mul _ (measurable_setLIntegral_ball _ r),
+            lintegral_const_mul _ (measurable_setLIntegral_ball _ r), lintegral_setLIntegral_ball,
             lintegral_setLIntegral_ball]
           ring
       _ = m * (C * ((M⁻¹ * G) ^ e * G + ∫⁻ x, k x ^ p ∂μ)) := by rw [hMM]; ring
@@ -403,14 +410,17 @@ theorem _root_.MeasureTheory.Measure.measure_ball_rpow_mul_eLpNorm_restrict_ball
 /-- A constant multiple `x ↦ c * ‖f x‖ₑ` of the extended norm of `f` is almost everywhere strongly
 measurable, with seminorm `c * eLpNorm f p μ`, if `f` is or if `c = 0`. -/
 private theorem aestronglyMeasurable_and_eLpNorm_const_mul_eNorm {α G : Type*} [MeasurableSpace α]
-    {μ : Measure α} [TopologicalSpace G] [ContinuousENorm G] {f : α → G} {c : ℝ≥0∞} (hp : 0 < p)
+    {μ : Measure α} [TopologicalSpace G] [ContinuousENorm G] {f : α → G} {c : ℝ≥0∞}
     (h : c = 0 ∨ AEStronglyMeasurable f μ) :
     AEStronglyMeasurable (fun x => c * ‖f x‖ₑ) μ ∧
       eLpNorm (fun x => c * ‖f x‖ₑ) p μ = c * eLpNorm f p μ := by
   rcases h with rfl | h
   · simpa using aestronglyMeasurable_const
   · exact ⟨(h.eNorm.const_mul c).aestronglyMeasurable, by
-      rw [eLpNorm_const_mul_ennreal_of_pos hp, eLpNorm_eNorm _ h]⟩
+      rcases eq_or_ne p 0 with rfl | hp
+      · simp [eLpNorm_exponent_zero h,
+          eLpNorm_exponent_zero (h.eNorm.const_mul c).aestronglyMeasurable]
+      · rw [eLpNorm_const_mul_ennreal_of_pos (pos_iff_ne_zero.2 hp), eLpNorm_eNorm _ h]⟩
 
 variable {ν μ μ' : Measure E} [ν.IsAddHaarMeasure] {F G₁ G₂ : Type*} [TopologicalSpace F] [ENorm F]
   [TopologicalSpace G₁] [ContinuousENorm G₁] [TopologicalSpace G₂] [ContinuousENorm G₂]
@@ -450,9 +460,9 @@ theorem eLpNorm_le_of_ae_eLpNorm_restrict_ball_le_add (hp1 : 1 ≤ p) {g : E →
       eLpNorm (fun x => 2 * (h₁ + h₂) x) p (μ'.restrict (ball y (κ * r))) :=
     hle.mono fun y hy => by
       obtain ⟨m₁, e₁⟩ := aestronglyMeasurable_and_eLpNorm_const_mul_eNorm
-        (μ := μ'.restrict (ball y (κ * r))) hp0 (hf₁.imp_right (·.restrict))
+        (μ := μ'.restrict (ball y (κ * r))) (hf₁.imp_right (·.restrict))
       obtain ⟨m₂, e₂⟩ := aestronglyMeasurable_and_eLpNorm_const_mul_eNorm
-        (μ := μ'.restrict (ball y (κ * r))) hp0 (hf₂.imp_right (·.restrict))
+        (μ := μ'.restrict (ball y (κ * r))) (hf₂.imp_right (·.restrict))
       rw [eLpNorm_const_mul_ennreal_of_pos hp0, two_mul]
       rw [← e₁, ← e₂] at hy
       exact hy.trans (add_le_add (eLpNorm_mono_eNorm m₁ fun x => by simp [h₁])
@@ -465,8 +475,8 @@ theorem eLpNorm_le_of_ae_eLpNorm_restrict_ball_le_add (hp1 : 1 ≤ p) {g : E →
   have hp1' : p.toReal⁻¹ ≤ 1 := by
     simpa using ENNReal.toReal_mono ENNReal.one_ne_top (ENNReal.inv_le_one.2 hp1)
   refine hglobal.trans ?_
-  rw [← (aestronglyMeasurable_and_eLpNorm_const_mul_eNorm hp0 hf₁).2,
-    ← (aestronglyMeasurable_and_eLpNorm_const_mul_eNorm hp0 hf₂).2]
+  rw [← (aestronglyMeasurable_and_eLpNorm_const_mul_eNorm hf₁).2,
+    ← (aestronglyMeasurable_and_eLpNorm_const_mul_eNorm hf₂).2]
   calc (ENNReal.ofReal κ ^ finrank ℝ E) ^ p.toReal⁻¹ * (2 * eLpNorm (h₁ + h₂) p μ')
       ≤ ENNReal.ofReal κ ^ finrank ℝ E * (2 * (eLpNorm h₁ p μ' + eLpNorm h₂ p μ')) := by
         gcongr

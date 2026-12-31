@@ -15,6 +15,7 @@ public import TauCeti.Analysis.Sobolev.Strip.Operator
 import Mathlib.Analysis.Normed.Operator.Mul
 import Mathlib.Analysis.Normed.Operator.Prod
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.MeasureTheory.Function.Lp.FrechetKolmogorov
@@ -46,6 +47,11 @@ setting of the linearized operators of Floer theory along Floer cylinders.
   of invertible maps depending on `t` alone is an isomorphism of `Lᵖ`
   (`TauCeti.CylinderSobolev.isInvertible_operatorMultiplication_comp_snd`), in particular onto
   `Lᵖ` (`TauCeti.CylinderSobolev.surjective_operatorMultiplication_comp_snd`).
+* A function that is almost everywhere strongly measurable on the strip agrees there with a strongly
+  measurable function of period one in `t`
+  (`TauCeti.CylinderSobolev.exists_stronglyMeasurable_periodic_ae_eq`), and a property of period one
+  in `t` which holds almost everywhere on the strip holds almost everywhere on the plane
+  (`TauCeti.CylinderSobolev.ae_of_ae_stripMeasure_of_periodic`).
 * **Test sections** (`TauCeti.CylinderSobolev.testSection`) are the `C²` maps of period one in
   `t` that vanish for `|s|` large.
 * The **jet** of a section is `jet ξ = (ξ, ∂s ξ, ∂t ξ)` (`TauCeti.StripSobolev.jet`). The jet of
@@ -155,6 +161,44 @@ theorem toLp_eq_toLp_comp_snd {f : ℝ × ℝ → V} (hc : Continuous fun t ↦ 
     (hf : ∀ z, f z = f (0, z.2)) :
     (memLp_top_of_eq_comp_snd hc hf).toLp f = (memLp_top_comp_snd hc).toLp _ :=
   MemLp.toLp_congr _ _ (ae_of_all _ hf)
+
+/-- **Periodic extension from the strip.** Every function that is almost everywhere strongly
+measurable on the strip `ℝ × [0, 1]` agrees almost everywhere there with a strongly measurable
+function of period one in `t`. -/
+theorem exists_stronglyMeasurable_periodic_ae_eq {X : Type*} [TopologicalSpace X] {f : ℝ × ℝ → X}
+    (hf : AEStronglyMeasurable f stripMeasure) :
+    ∃ g : ℝ × ℝ → X, StronglyMeasurable g ∧ (∀ s t, g (s, t + 1) = g (s, t)) ∧
+      g =ᵐ[stripMeasure] f := by
+  refine ⟨fun z ↦ hf.mk f (z.1, Int.fract z.2), hf.stronglyMeasurable_mk.comp_measurable
+    (measurable_fst.prodMk (measurable_fract.comp measurable_snd)), fun s t ↦ by simp, ?_⟩
+  have hmem : ∀ᵐ z ∂stripMeasure, z ∈ (univ : Set ℝ) ×ˢ Ico (0 : ℝ) 1 := by
+    rw [stripMeasure_eq_restrict_univ_prod_Ico]
+    exact ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Ico)
+  filter_upwards [hmem, hf.ae_eq_mk] with z hz hfz
+  rw [hfz, Int.fract_eq_self.2 hz.2]
+
+/-- **Periodic statements on the strip hold on the plane.** A property of the points of the plane
+that does not change under `t ↦ t + 1`, almost everywhere, and holds almost everywhere on the strip
+`ℝ × [0, 1]` holds almost everywhere on `ℝ × ℝ`: the plane is covered by the integer translates of
+the strip, and translation preserves null sets. -/
+theorem ae_of_ae_stripMeasure_of_periodic {P : ℝ × ℝ → Prop}
+    (hP : ∀ᵐ z : ℝ × ℝ, P (z.1, z.2 + 1) ↔ P z) (h : ∀ᵐ z ∂stripMeasure, P z) :
+    ∀ᵐ z ∂(volume : Measure (ℝ × ℝ)), P z := by
+  have hφ (n : ℤ) := (measurePreserving_add_right (volume : Measure (ℝ × ℝ))
+    ((0 : ℝ), (n : ℝ))).quasiMeasurePreserving
+  rw [ae_restrict_iff' (MeasurableSet.univ.prod measurableSet_Icc)] at h
+  filter_upwards [ae_all_iff.2 fun n ↦ (hφ n).ae hP, ae_all_iff.2 fun n ↦ (hφ n).ae h] with z hz hs
+  have hstep (n : ℤ) : P (z + (0, ((n + 1 : ℤ) : ℝ))) ↔ P (z + (0, (n : ℝ))) := by
+    simpa [Prod.add_def, add_assoc] using hz n
+  have hall (n : ℤ) : P (z + (0, (n : ℝ))) ↔ P z := by
+    induction n using Int.induction_on with
+    | zero => simp [Prod.add_def]
+    | succ k ih => exact (hstep _).trans ih
+    | pred k ih => exact (by simpa using (hstep (-k - 1)).symm : _ ↔ _).trans ih
+  -- The translate of `z` by `-⌊z.2⌋` lies in the strip.
+  refine (hall (-⌊z.2⌋)).1 (hs _ ⟨mem_univ _, ?_, ?_⟩)
+  · simpa using Int.floor_le z.2
+  · simpa [add_comm] using (Int.lt_floor_add_one z.2).le
 
 variable (V) in
 /-- The test sections of the trivial bundle with fibre `V` over the cylinder: `C²` maps
@@ -496,7 +540,7 @@ private theorem mem_closure_image_jetLp (x : W1p V p) (hx : ‖x‖ < 2) :
 `[-T, T] × [0, 1]` is a compact operator from `W^{1,p}(ℝ × S¹, V)` to `Lᵖ`. -/
 theorem isCompactOperator_restrictValue_comp_subtypeL [FiniteDimensional ℝ V] (hp : p ≠ ∞)
     (T : ℝ) : IsCompactOperator ((restrictValue (V := V) p T).comp (W1p V p).subtypeL) := by
-  obtain ⟨χ, A, hχT, hχB, hest⟩ := cutoff_estimates (V := V) Fact.out T
+  obtain ⟨χ, A, hχT, hχB, hest⟩ := cutoff_estimates (V := V) (p := p) Fact.out T
   set rect : Set (ℝ × ℝ) := Icc (-T) T ×ˢ Icc 0 1
   set S := {f : Lp V p (volume : Measure (ℝ × ℝ)) | ∃ ξ ∈ testSection V,
       eLpNorm (jet ξ) p stripMeasure ≤ 2 ∧ f =ᵐ[volume] fun z ↦ χ z • ξ z}

@@ -278,7 +278,7 @@ variable [Group G] [MeasurableMul₂ G] [MeasurableInv G] {μ : Measure G} [Sigm
 
 omit [RCLike 𝕜] in
 /-- Tonelli lower bound on the integral of fiber measures over `M^k`, where `S * A ⊆ M`. -/
-private theorem lintegral_fiber_ge {A S M : Set G} (hS : MeasurableSet S)
+private theorem lintegral_fiber_ge {A S M : Set G}
     (hSM : S * A ⊆ M) {k : ℕ} {B : Set (Fin k → G)} (hB : MeasurableSet B)
     (hBA : B ⊆ Set.univ.pi fun _ : Fin k ↦ A)
     (hB_meas : (2 : ℝ≥0∞)⁻¹ * μ A ^ k ≤ (Measure.pi fun _ : Fin k ↦ μ) B) :
@@ -315,7 +315,7 @@ omit [RCLike 𝕜] in
 `μ (S * A) ≤ K * μ A`, then some fiber `{s ∈ S | (s⁻¹ * b i) ∈ B}` has measure at least
 `μ.real S / (2 * K ^ k)`. -/
 private theorem exists_fiber_measureReal_le {A S : Set G}
-    (hS : MeasurableSet S) (hA₀ : μ A ≠ 0) (hA₁ : μ A ≠ ∞) (hS₀ : μ S ≠ 0) (hS₁ : μ S ≠ ∞)
+    (hA₀ : μ A ≠ 0) (hA₁ : μ A ≠ ∞) (hS₀ : μ S ≠ 0) (hS₁ : μ S ≠ ∞)
     {K : ℝ} (hK : 1 ≤ K) (hSA : μ (S * A) ≤ ENNReal.ofReal K * μ A) {k : ℕ}
     {B : Set (Fin k → G)} (hB : MeasurableSet B) (hBA : B ⊆ Set.univ.pi fun _ : Fin k ↦ A)
     (hB_meas : (2 : ℝ≥0∞)⁻¹ * μ A ^ k ≤ (Measure.pi fun _ : Fin k ↦ μ) B) :
@@ -335,7 +335,7 @@ private theorem exists_fiber_measureReal_le {A S : Set G}
     exact (pos_iff_ne_zero.2 hA₀ |>.trans_le hle).ne'
   set Mk : Set (Fin k → G) := Set.univ.pi fun _ : Fin k ↦ M
   have hMk_meas : μk Mk = μ M ^ k := by simp [μk, Mk, Measure.pi_pi]
-  have hlower := lintegral_fiber_ge hS hSM hB hBA hB_meas
+  have hlower := lintegral_fiber_ge hSM hB hBA hB_meas
   set c : ℝ≥0∞ := ENNReal.ofReal (μ.real S / (2 * K ^ k))
   have hc_mul : c * μk Mk ≤ (2 : ℝ≥0∞)⁻¹ * μ S * μ A ^ k := by
     rw [hMk_meas]
@@ -569,7 +569,7 @@ private theorem exists_subset_eLpNorm_mconvolution_sub_le_of_measurable
     measure_good_tuples_ge hA hA₀ hA₁ hk hf hff₀ hf₀m hε₀
       (croot_sisask_const_le hm hε₀ hk_real) hf0
   -- Pigeonhole over translates of `B` gives a large fiber `T ⊆ S`.
-  obtain ⟨b, hb⟩ := exists_fiber_measureReal_le hS hA₀ hA₁ hS₀ hS₁ hK hSA hB Set.inter_subset_left
+  obtain ⟨b, hb⟩ := exists_fiber_measureReal_le hA₀ hA₁ hS₀ hS₁ hK hSA hB Set.inter_subset_left
     (by
       rw [Measure.pi_eq_pow_mul_pi_cond_of_subset_univ_pi μ hA₁ Set.inter_subset_left,
         Fintype.card_fin, mul_comm]
