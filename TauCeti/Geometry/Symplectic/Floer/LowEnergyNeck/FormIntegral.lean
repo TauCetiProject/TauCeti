@@ -277,11 +277,11 @@ private theorem IsNondegenerate.exists_pos_forall_norm_rectangleIntegral_le_of_s
   obtain ⟨δ₀, hδ₀, η₀, -, hneck⟩ :=
     hω.exists_pos_forall_exists_mem_periodicSolutions_forall_dist_lt_of_floer
       (hH.of_le (by norm_num)) hHper hJ hX he₁ hRe.injective hde hc hJc hiso (half_pos hε)
-  obtain ⟨C, hC⟩ := hnarrow (2 * (√(A₁ / c) + max B 0))
+  obtain ⟨A₂, -, hA₂⟩ := hnarrow (2 * (√(A₁ / c) + max B 0))
   set δ := min δ₁ (δ₀ / 2)
   set η := max η₀ 1
   refine ⟨δ, lt_min hδ₁ (half_pos hδ₀),
-    max (A * (max δ 0 + 2 * η)) (A * (max δ 0 + η) + C + A * (max δ 0 + η)),
+    max (A * (max δ 0 + 2 * η)) (A * (max δ 0 + η) + A₂ * ε + A * (max δ 0 + η)),
     fun u a b hu hper hfl x hx y hy hxy hE ↦ ?_⟩
   have hu₁ : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u (Ioo a b ×ˢ univ) := hu.of_le (by norm_num)
   have hpart := hA hu₁ hper hfl hx hy hE
@@ -289,19 +289,19 @@ private theorem IsNondegenerate.exists_pos_forall_norm_rectangleIntegral_le_of_s
   · exact (hpart le_rfl hxy le_rfl hshort).trans (le_max_left _ _)
   -- A long neck of small energy is narrow between the heights `x + η` and `y - η`.
   obtain ⟨hη₀, hη₁⟩ : η₀ ≤ η ∧ 1 ≤ η := max_le_iff.1 le_rfl
-  have hsub : Ioo x y ×ˢ (univ : Set ℝ) ⊆ Ioo a b ×ˢ univ :=
-    prod_mono (Ioo_subset_Ioo hx.1.le hy.2.le) subset_rfl
+  have hxy' : Ioo x y ⊆ Ioo a b := Ioo_subset_Ioo hx.1.le hy.2.le
+  have hsub := prod_mono hxy' (subset_refl (univ : Set ℝ))
   have hlin := (lintegral_mono_set (prod_mono Ioo_subset_Icc_self subset_rfl)).trans hE
   have hu' := hu.mono hsub
-  have hper' : ∀ s ∈ Ioo x y, Periodic (fun t ↦ u (s, t)) 1 := fun s hs ↦
-    hper s (Ioo_subset_Ioo hx.1.le hy.2.le hs)
+  have hper' : ∀ s ∈ Ioo x y, Periodic (fun t ↦ u (s, t)) 1 := fun s hs ↦ hper s (hxy' hs)
   obtain ⟨o, -, ho⟩ := hneck (by linarith) hu' hper' (fun z hz ↦ hfl z (hsub hz)) (hlin.trans_lt
     ((ENNReal.ofReal_lt_ofReal_iff hδ₀).2 ((min_le_right _ _).trans_lt (half_lt_self hδ₀))))
   have hmid := hω.norm_rectangleIntegral_middle_le (φ := φ) he₁ hc hJc hB (hu₁.mono hsub)
     (fun z hz ↦ hfl z (hsub hz)) hη₀ hη₁ (by linarith) ho
     (hA₁ hu' hper' (fun z hz ↦ hfl z (hsub hz))
       (hlin.trans (ENNReal.ofReal_le_ofReal (min_le_left _ _))))
-    (hC ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ (hu'.of_le (by norm_num)) hper')
+    fun hclose ↦ hA₂ ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩
+      (hu'.of_le (by norm_num)) hper' hclose (hclose _ right_mem_uIcc)
   refine (norm_rectangleIntegral_le_add_add hφ₀ (isOpen_Ioo.prod isOpen_univ) hu₁ (a := (x, 0))
     (b := (y, 1)) (prod_mono (uIcc_of_le hxy ▸ Icc_subset_Ioo hx.1 hy.2) (subset_univ _))
     (c₁ := x + η) (c₂ := y - η) (Icc_subset_uIcc (a := x) ⟨by linarith, by linarith⟩)

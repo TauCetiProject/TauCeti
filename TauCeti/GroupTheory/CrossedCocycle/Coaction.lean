@@ -29,6 +29,8 @@ The gauge action is a left action. The right action which gives the coaction is
 
 ## Main results
 
+* `CategoryTheory.Functor.CorepresentableBy.homEquiv_symm_hom_homEquiv_id_apply`: the point of a
+  crossed cocycle on the coordinates of the universal crossed cocycle.
 * `TauCeti.crossedCocycleFunctor.homEquiv_gaugeAction_act` and
   `TauCeti.crossedCocycleFunctor.gaugeAction_act_homEquiv_symm`: the action on points is
   `c · g = (ν g)⁻¹ • c`, for a crossed cocycle that is given by a point of `Spec A`, and for a point
@@ -53,9 +55,40 @@ open CategoryTheory WithConv
 open Algebra.TensorProduct (includeLeft includeRight)
 open scoped TensorProduct
 
-universe u v w a
+universe u v w a b
 
 namespace TauCeti.crossedCocycleFunctor
+
+section Coordinates
+
+variable {k : Type u} [CommRing k] {H : Type a} [Semiring H] [_root_.HopfAlgebra k H]
+  {Δ : Type w} [Monoid Δ]
+  {ψ : ∀ R, Δ →* MulAut ((HopfAlgebra.pointsFunctor (R := k) (H := H)).obj R)}
+  {hψ : ∀ ⦃R T : CommAlgCat.{b} k⦄ (g : R ⟶ T) (δ : Δ)
+    (n : (HopfAlgebra.pointsFunctor (R := k) (H := H)).obj R),
+    (HopfAlgebra.pointsFunctor (R := k) (H := H)).map g (ψ R δ n) =
+      ψ T δ ((HopfAlgebra.pointsFunctor (R := k) (H := H)).map g n)}
+  {D : CommAlgCat.{b} k}
+  (e : (crossedCocycleFunctor (HopfAlgebra.pointsFunctor (R := k) (H := H)) ψ
+    hψ).CorepresentableBy D)
+
+/-- The point of a crossed cocycle `c` with values in `R` sends the coordinate `x` of the universal
+crossed cocycle at `δ` to the coordinate `x` of `c δ`. -/
+@[simp]
+theorem _root_.CategoryTheory.Functor.CorepresentableBy.homEquiv_symm_hom_homEquiv_id_apply
+    {R : CommAlgCat.{b} k} (c : CrossedCocycle (ψ R)) (δ : Δ) (x : H) :
+    ((e.homEquiv (Y := R)).symm c).hom (WithConv.ofConv (A := H →ₐ[k] D)
+        (DFunLike.coe (F := CrossedCocycle (ψ D)) (e.homEquiv (𝟙 D)) δ) x) =
+      WithConv.ofConv (A := H →ₐ[k] R) (c δ) x := by
+  obtain ⟨p, rfl⟩ := (e.homEquiv (Y := R)).surjective c
+  rw [Equiv.symm_apply_apply]
+  refine (HopfAlgebra.pointsFunctor_map_apply_apply p _ x).symm.trans ?_
+  refine congrArg (fun y : WithConv (H →ₐ[k] R) ↦ y.ofConv x) ?_
+  have h := homEquiv_comp_apply _ ψ hψ e (𝟙 D) p δ
+  rw [Category.id_comp] at h
+  exact h.symm
+
+end Coordinates
 
 open ComoduleAlgebra
 

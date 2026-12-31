@@ -43,7 +43,8 @@ absolute global Artin map on `C_K` (`range_finiteIdeleArtinMap`), hence has dens
 `G_K^ab` (`denseRange_finiteIdeleArtinMap`). Moreover, since `Ô^× · K_+^×` has finite index in
 `𝔸_{K,f}^×` and `Art_K` kills `K_+^×`, `Art_K` already maps a compact subset of `𝔸_{K,f}^×` onto
 `G_K^ab` (`exists_isCompact_surjOn_finiteIdeleArtinMap`) and is in particular surjective
-(`surjective_finiteIdeleArtinMap`). Its restriction to a finite normal extension `L/K` is onto
+(`surjective_finiteIdeleArtinMap`), and so is the absolute global Artin map on `C_K`
+(`surjective_absoluteGlobalArtinMap`). Its restriction to a finite normal extension `L/K` is onto
 `Gal(L/K)^ab` (`surjective_decompositionRestrict_comp_finiteIdeleArtinMap`) and continuous for any
 topology on `Gal(L/K)^ab` (`continuous_decompositionRestrict_comp_finiteIdeleArtinMap`).
 
@@ -258,6 +259,13 @@ map `finiteIdeleArtinMap K : 𝔸_{K,f}^× → G_K^ab` is surjective. -/
 theorem surjective_finiteIdeleArtinMap : Function.Surjective (finiteIdeleArtinMap K) := by
   obtain ⟨_, _, hS_surj⟩ := exists_isCompact_surjOn_finiteIdeleArtinMap K
   exact hS_surj.surjective
+
+variable (K) in
+/-- **Surjectivity of the absolute global Artin map.** For any number field `K`, the global Artin
+map `absoluteGlobalArtinMap K : C_K → G_K^ab` is surjective. -/
+theorem surjective_absoluteGlobalArtinMap : Function.Surjective (absoluteGlobalArtinMap K) := by
+  rw [← MonoidHom.range_eq_top, ← range_finiteIdeleArtinMap, MonoidHom.range_eq_top]
+  exact surjective_finiteIdeleArtinMap K
 
 variable (K) in
 /-- **The Artin symbol of `L/K` on finite ideles is surjective.** For a finite normal extension

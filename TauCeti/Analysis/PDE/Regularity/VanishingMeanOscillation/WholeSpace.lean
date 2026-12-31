@@ -12,7 +12,7 @@ import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.Regularity
 import TauCeti.Analysis.Sobolev.D1p0.Restriction
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Lp.Duality.Norming
-import TauCeti.MeasureTheory.Function.LpSeminorm.Ball
+import TauCeti.MeasureTheory.Function.LpSeminorm.Ball.Basic
 
 /-!
 # The whole-space `W^{1,p}` estimate for coefficients of small BMO seminorm, `1 < p < ∞`

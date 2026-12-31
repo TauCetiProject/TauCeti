@@ -50,6 +50,8 @@ representative.
 * `MeasureTheory.Lp.simpleFunc.memLp_of_ne_top` — the same statement for the function itself.
 * `MeasureTheory.Lp.dense_setOf_memLp` — for `1 ≤ p < ∞`, the functions of `Lᵖ` that also lie in
   `Lʳ` are dense in `Lᵖ`.
+* `MeasureTheory.Lp.dense_setOf_memLp_and_memLp` — the functions of `Lᵖ` that lie in
+  `L^{p₀} ∩ L^{p₁}` are dense in `Lᵖ` for `1 ≤ p < ∞`, and are all of `Lᵖ` for `p₀ = p₁ = p = ∞`.
 * `MeasureTheory.Lp.continuousLinearMap_ext_of_memLp` — two continuous semilinear maps out of
   `Lᵖ` that agree on `Lᵖ ∩ Lʳ` are equal, for every `r` if `p < ∞` and for `r = ∞` if `p = ∞`.
 * `MeasureTheory.SimpleFunc.eNorm_approxOn_zero_le` — the simple approximants based at `0` of a
@@ -229,6 +231,19 @@ theorem Lp.dense_setOf_memLp {E : Type*} [NormedAddCommGroup E] {p : ℝ≥0∞}
     (hp : p ≠ ∞) (r : ℝ≥0∞) : Dense {f : Lp E p μ | MemLp f r μ} :=
   (Lp.simpleFunc.denseRange hp).mono <| range_subset_iff.2 <|
     Lp.simpleFunc.memLp_of_ne_top hp r
+
+/-- The `Lᵖ` functions lying in `L^{p₀} ∩ L^{p₁}` are dense in `Lᵖ` when `p < ∞`, and they are all
+of `Lᵖ` when `p₀ = p₁ = p = ∞`. -/
+theorem Lp.dense_setOf_memLp_and_memLp {E : Type*} [NormedAddCommGroup E] {p p₀ p₁ : ℝ≥0∞}
+    [Fact (1 ≤ p)] (hp : p ≠ ∞ ∨ p₀ = ∞ ∧ p₁ = ∞) :
+    Dense {f : Lp E p μ | MemLp f p₀ μ ∧ MemLp f p₁ μ} := by
+  rcases eq_or_ne p ∞ with rfl | hp_top
+  · obtain ⟨rfl, rfl⟩ := hp.resolve_left (· rfl)
+    exact dense_univ.mono fun f _ ↦ ⟨Lp.memLp f, Lp.memLp f⟩
+  · -- A simple function in `Lᵖ` lies in every Lebesgue space.
+    refine (Lp.simpleFunc.denseRange hp_top).mono ?_
+    rintro _ ⟨g, rfl⟩
+    exact ⟨Lp.simpleFunc.memLp_of_ne_top hp_top p₀ g, Lp.simpleFunc.memLp_of_ne_top hp_top p₁ g⟩
 
 /-- Two continuous semilinear maps out of `Lᵖ`, `1 ≤ p ≤ ∞`, that agree on `Lᵖ ∩ Lʳ` are equal,
 for every `r` if `p < ∞` and for `r = ∞` if `p = ∞`. For `p < ∞` the simple functions of `Lᵖ` lie

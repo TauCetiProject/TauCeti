@@ -24,6 +24,7 @@ import Mathlib.MeasureTheory.Group.Measure
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
 import Mathlib.Tactic.Module
 import TauCeti.Analysis.Calculus.SecondDerivative
+import TauCeti.MeasureTheory.Function.EssSup.Basic
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Analysis.Normed.Operator.Prod
@@ -138,6 +139,12 @@ theorem stripMeasure_eq_prod :
     stripMeasure = (volume : Measure ℝ).prod (volume.restrict (Icc (0 : ℝ) 1)) := by
   unfold stripMeasure
   rw [Measure.volume_eq_prod, ← Measure.prod_restrict, Measure.restrict_univ]
+
+/-- A bound of a norm which holds almost everywhere on the strip, which has positive measure, is
+nonnegative. -/
+theorem nonneg_of_ae_norm_le_stripMeasure {F : Type*} [SeminormedAddCommGroup F]
+    {f : ℝ × ℝ → F} {C : ℝ} (h : ∀ᵐ ζ ∂stripMeasure, ‖f ζ‖ ≤ C) : 0 ≤ C :=
+  nonneg_of_ae_restrict_norm_le (by simp [Measure.volume_eq_prod]) h
 
 /-- The strip measure is the product of Lebesgue measure on `ℝ` and on `(0, 1]`, the measure of
 paths on the segment: the two differ by the null line `ℝ × {0}`. -/

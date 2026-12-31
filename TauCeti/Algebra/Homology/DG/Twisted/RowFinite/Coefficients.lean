@@ -36,9 +36,14 @@ total degree. For finite `P`, the finite-support/function equivalence recovers t
 finite twisted differential with the same right action and Koszul sign. With the algebra itself
 as coefficients, acting by right multiplication, the twisted complex is the free module `K_m`
 (`TauCeti.RowFiniteTwistingCocycle.coefficientDifferential_isDGRightModule`).
+Pushing coefficient vectors forward along a map of generators that carries rows to rows commutes
+with the differentials (`TauCeti.RowFiniteTwistingCocycle.coefficientDifferential_mapDomain`).
 When the rows at the generators of a set `s` are carried by `s`, the coefficient vectors carried
 by `s` form a subcomplex
-(`TauCeti.RowFiniteTwistingCocycle.coefficientDifferential_mem_supported`).
+(`TauCeti.RowFiniteTwistingCocycle.coefficientDifferential_mem_supported`). When the rows at the
+generators of `s` vanish outside a set `t`, the differential on the vectors carried by `s` is the
+differential of the module, modulo the vectors carried by `t`
+(`TauCeti.RowFiniteTwistingCocycle.coefficientDifferential_sub_mapRange_mem_supported`).
 
 These are ordinary tensor products; no semi-free filtration, resolution or derived
 comparison is asserted.
@@ -217,6 +222,44 @@ theorem coefficientDifferential_apply_of_forall_m_eq_zero {f : P →₀ M} {x : 
   split_ifs with h
   · rfl
   · rw [not_not.mp h, map_zero]
+
+/-- **Push-forward of generators commutes with the coefficient differentials.** Let `j` be a map
+from the generators of a cocycle `m'` to those of `m` which carries the row of `m'` at every `x` to
+the row of `m` at `j x`. Then pushing coefficient vectors forward along `j` commutes with the
+coefficient differentials of `m'` and `m`. -/
+theorem coefficientDifferential_mapDomain {Q : Type*} {indQ : Q → ℤ}
+    (m' : RowFiniteTwistingCocycle 𝒜 dA Q indQ) {j : Q → P}
+    (hj : ∀ x, (m'.m x).mapDomain j = m.m (j x)) (f : Q →₀ M) :
+    m.coefficientDifferential hM (f.mapDomain j) =
+      (m'.coefficientDifferential hM f).mapDomain j := by
+  classical
+  induction f using Finsupp.induction_linear with
+  | zero => simp
+  | add f g hf hg => rw [Finsupp.mapDomain_add, map_add, hf, hg, map_add, Finsupp.mapDomain_add]
+  | single x α =>
+    rw [Finsupp.mapDomain_single]
+    induction α using DirectSum.Decomposition.inductionOn ℳ with
+    | zero => simp
+    | @homogeneous q α =>
+      rw [m.coefficientDifferential_single hM _ α.property,
+        m'.coefficientDifferential_single hM _ α.property, ← hj, Finsupp.mapDomain_add,
+        Finsupp.mapDomain_single, Finsupp.sum_mapDomain_index (by simp) (by simp [add_smul]),
+        Finsupp.mapDomain_smul]
+      simp only [Finsupp.sum, Finsupp.mapDomain_finsetSum, Finsupp.mapDomain_single]
+    | add α β hα hβ =>
+      rw [Finsupp.single_add, map_add, hα, hβ, Finsupp.single_add, map_add, Finsupp.mapDomain_add]
+
+/-- If the rows at the generators of `s` vanish outside `t`, then on coefficient vectors carried by
+`s` the coefficient differential is the differential of the module applied to every coefficient, up
+to a coefficient vector carried by `t`. -/
+theorem coefficientDifferential_sub_mapRange_mem_supported {s t : Set P}
+    (hst : ∀ x ∈ s, ∀ y ∉ t, m.m x y = 0) {f : P →₀ M} (hf : f ∈ Finsupp.supported M R s) :
+    m.coefficientDifferential hM f - Finsupp.mapRange.linearMap dM f ∈
+      Finsupp.supported M R t := by
+  refine (Finsupp.mem_supported' R _).2 fun y hy ↦ ?_
+  rw [_root_.sub_apply, Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_apply, sub_eq_zero]
+  exact m.coefficientDifferential_apply_of_forall_m_eq_zero hM fun x hx ↦
+    hst x ((Finsupp.mem_supported R f).1 hf (Finsupp.mem_support_iff.2 hx)) y hy
 
 /-- If the rows at the generators of `s` are carried by `s`, the coefficient differential sends
 coefficient vectors carried by `s` to coefficient vectors carried by `s`. So the coefficient

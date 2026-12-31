@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Pi
 public import Mathlib.RingTheory.TensorProduct.Maps
 import TauCeti.RingTheory.TensorProduct.Compatible
+import TauCeti.RingTheory.TensorProduct.Pi
 
 /-!
 # The pushout of two algebra homomorphisms
@@ -21,6 +23,8 @@ of the two different actions needs the homomorphisms as arguments.
 
 * `AlgHom.Pushout`: the pushout, with its maps `AlgHom.Pushout.inl` and `AlgHom.Pushout.inr`.
 * `AlgHom.Pushout.lift`: the homomorphism that a compatible pair defines.
+* `AlgHom.Pushout.piEquiv` identifies the pushout of `f : B →ₐ[k] A₁` along the constant functions
+  `B →ₐ[k] (ι → B)` with `ι → A₁` for finite `ι`.
 
 ## Main results
 
@@ -169,6 +173,48 @@ theorem comp_lift (φ : R →ₐ[k] S) (u : A₁ →ₐ[k] R) (v : A₂ →ₐ[k
     φ.comp (lift u v h) = lift (φ.comp u) (φ.comp v)
       (by rw [AlgHom.comp_assoc, h, AlgHom.comp_assoc]) := by
   ext1 <;> simp only [AlgHom.comp_assoc, lift_comp_inl, lift_comp_inr]
+
+section Pi
+
+variable (f : B →ₐ[k] A₁) (ι : Type*) [Fintype ι] [DecidableEq ι]
+
+/-- Pushing out the constant functions along `f` replaces each copy of `B` by `A₁`. -/
+def piEquiv : Pushout f (Pi.constAlgHom k ι B) ≃ₐ[k] (ι → A₁) :=
+  letI := f.toRingHom.toAlgebra
+  haveI : IsScalarTower k B A₁ := .of_algebraMap_eq' f.comp_algebraMap.symm
+  (Algebra.TensorProduct.piScalarRight B B A₁ ι).restrictScalars k
+
+@[simp]
+theorem piEquiv_inl_apply (x : A₁) (i : ι) :
+    piEquiv f ι (inl f (Pi.constAlgHom k ι B) x) i = x := by
+  let := f.toRingHom.toAlgebra
+  rw [inl_apply]
+  -- Use the tensor description of the pushout and the underlying map of the scalar restriction.
+  change Algebra.TensorProduct.piScalarRight B B A₁ ι (x ⊗ₜ[B] (1 : ι → B)) i = x
+  rw [Algebra.TensorProduct.piScalarRight_tmul_apply, Pi.one_apply, one_smul]
+
+@[simp]
+theorem piEquiv_inr_apply (y : ι → B) (i : ι) :
+    piEquiv f ι (inr f (Pi.constAlgHom k ι B) y) i = f (y i) := by
+  let := f.toRingHom.toAlgebra
+  rw [inr_apply]
+  -- The left factor has scalar map `f` in the tensor description of the pushout.
+  change Algebra.TensorProduct.piScalarRight B B A₁ ι ((1 : A₁) ⊗ₜ[B] y) i = f (y i)
+  simp only [Algebra.TensorProduct.piScalarRight_tmul_apply, Algebra.smul_def, mul_one,
+    RingHom.algebraMap_toAlgebra]
+  exact congrFun (AlgHom.coe_toRingHom f) (y i)
+
+@[simp]
+theorem piEquiv_symm_single (x : A₁) (i : ι) :
+    (piEquiv f ι).symm (Pi.single i x) =
+      inl f (Pi.constAlgHom k ι B) x * inr f (Pi.constAlgHom k ι B) (Pi.single i 1) := by
+  let := f.toRingHom.toAlgebra
+  rw [inl_mul_inr]
+  -- Unfold `Pushout` to the tensor product and `piEquiv` to the scalar restriction of
+  -- `piScalarRight`. Unfolding `symm` and `restrictScalars` gives the same inverse function.
+  exact Algebra.TensorProduct.piScalarRight_symm_single B B A₁ x i
+
+end Pi
 
 end Pushout
 

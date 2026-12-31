@@ -47,6 +47,8 @@ the action of `G` by change of gauge.
 * `TauCeti.ComoduleAlgebra.mem_coinvariants_iff_forall_rationalPointAct`: if a family of rational
   points separates the functions on `Spec H` and `A` is projective over `R`, then the coinvariants
   are the elements that these points fix.
+* `AlgHom.map_rationalPointAct`: an equivariant algebra map commutes with the action of the rational
+  points.
 
 ## References
 
@@ -175,6 +177,12 @@ theorem _root_.AlgHom.comp_rationalPointAct {S : Type*} [CommSemiring S] [Algebr
   rw [rationalPointAct_def, AlgHom.comp_pointAct, AlgHom.comp_id,
     AlgHom.mapValue_mapValue_ofId]
 
+/-- A rational point fixes the coinvariants. -/
+@[simp]
+theorem rationalPointAct_apply_of_mem_coinvariants {a : A} (ha : a ∈ coinvariants R H A)
+    (g : WithConv (H →ₐ[R] R)) : rationalPointAct R H A g a = a := by
+  rw [rationalPointAct_def, pointAct_apply_of_mem_coinvariants ha, AlgHom.id_apply]
+
 /-- As a linear map, the action of a rational point on a comodule algebra is its convolution action
 on the underlying comodule. So the results on the convolution action, and for a Hopf algebra those
 on `Comodule.basePointsRepresentation`, apply to it. -/
@@ -187,6 +195,17 @@ theorem _root_.WithConv.toLinearMap_rationalPointAct (g : WithConv (H →ₐ[R] 
   ext a
   rw [AlgHom.toLinearMap_apply, rationalPointAct_apply, Comodule.convolutionAction_apply,
     ofConv_toConv, ← h, AlgHom.toLinearMap_apply]
+
+/-- An equivariant algebra map commutes with the action of the rational points. -/
+theorem _root_.AlgHom.map_rationalPointAct {B : Type*} [CommSemiring B] [Algebra R B]
+    [ComoduleAlgebra R H B] (φ : A →ₐ[R] B)
+    (hφ : ∀ a : A, coact (R := R) (C := H) (φ a) =
+      Algebra.TensorProduct.map φ (AlgHom.id R H) (coact (R := R) (C := H) a))
+    (g : WithConv (H →ₐ[R] R)) (a : A) :
+    φ (rationalPointAct R H A g a) = rationalPointAct R H B g (φ a) := by
+  simpa only [← toLinearMap_rationalPointAct, AlgHom.toLinearMap_apply,
+    AlgHom.toComoduleHom_apply] using
+    (φ.toComoduleHom hφ).map_convolutionAction (toConv g.ofConv.toLinearMap) a
 
 end RationalPoint
 

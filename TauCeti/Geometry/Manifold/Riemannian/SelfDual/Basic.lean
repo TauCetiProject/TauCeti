@@ -96,6 +96,10 @@ The integrated energy identities and their applications to closed and exact form
 * `TauCeti.RoughForm.map_proj_selfDualForms`, `TauCeti.RoughForm.map_proj_antiSelfDualForms`: the
   values at `x` of rough (anti-)self-dual forms are `selfDualSubspace o x` and
   `antiSelfDualSubspace o x`.
+* `TauCeti.RoughForm.alternatingFormInner_selfDualPart_of_inner_eq`,
+  `TauCeti.RoughForm.alternatingFormInner_antiSelfDualPart_of_inner_eq`: if the `k`-vector `G`
+  represents a middle-degree form in an oriented isometric frame, its self-dual and anti-self-dual
+  parts have pointwise norms `|(G + ⋆G) / 2|` and `|(G - ⋆G) / 2|`.
 * `TauCeti.IsSmoothForm.selfDualPart`, `TauCeti.IsSmoothForm.antiSelfDualPart`: the `(1 ± ⋆) / 2`
   maps preserve `C^n` forms.
 * `TauCeti.SmoothForm.isProj_selfDualPart`, `TauCeti.SmoothForm.isProj_antiSelfDualPart`: for even
@@ -903,6 +907,47 @@ theorem map_proj_antiSelfDualForms (x : M) :
   rcases eq_or_ne y x with rfl | hy
   · simpa using ha
   · simp [Pi.single_eq_of_ne hy]
+
+/-! ### Middle-degree forms in an oriented isometric frame -/
+
+section Frame
+
+open scoped InnerProductSpace
+
+variable {U : Type*} [NormedAddCommGroup U] [InnerProductSpace ℝ U] [FiniteDimensional ℝ U]
+  [Fact (finrank ℝ U = k + k)] (oU : Orientation ℝ U (Fin (k + k)))
+  (oM : Manifold.Orientation I M (Fin (k + k))) {x : M} {τ : TangentSpace I x ≃ₗᵢ[ℝ] U}
+  {α : RoughForm I M ℝ k} {G : ⋀[ℝ]^k U}
+
+/-- **The self-dual part in an oriented isometric frame.** If, in an isometry `τ : T_x M ≃ U`
+carrying the orientation of `T_x M` to `oU`, the `k`-vector `G` represents the `k`-form `α` at `x`,
+then the self-dual part of `α` has pointwise norm `|G⁺|` at `x` for `G⁺ = (G + ⋆G) / 2`. -/
+theorem alternatingFormInner_selfDualPart_of_inner_eq
+    (hτo : Orientation.map (Fin (k + k)) τ.toLinearEquiv (oM.orientationAt x) = oU)
+    (hG : ∀ v, ⟪G, exteriorPower.ιMulti ℝ k (τ ∘ v)⟫_ℝ = α x v) :
+    alternatingFormInner (TangentSpace I x) k (selfDualPart oM α x) (selfDualPart oM α x) =
+      ‖(2⁻¹ : ℝ) • (G + oU.hodgeStar (Fact.out : finrank ℝ U = k + k).symm G)‖ ^ 2 := by
+  have h := alternatingFormInner_smul_add_smul_hodgeStar_of_inner_eq oU oM
+    (Fact.out : finrank ℝ U = k + k).symm hτo hG 2⁻¹ 2⁻¹
+  rw [← smul_add, ← smul_add] at h
+  simpa only [selfDualPart_apply, Pi.smul_apply, Pi.add_apply] using h
+
+/-- **The anti-self-dual part in an oriented isometric frame.** If, in an isometry
+`τ : T_x M ≃ U` carrying the orientation of `T_x M` to `oU`, the `k`-vector `G` represents the
+`k`-form `α` at `x`, then the anti-self-dual part of `α` has pointwise norm `|G⁻|` at `x` for
+`G⁻ = (G - ⋆G) / 2`. -/
+theorem alternatingFormInner_antiSelfDualPart_of_inner_eq
+    (hτo : Orientation.map (Fin (k + k)) τ.toLinearEquiv (oM.orientationAt x) = oU)
+    (hG : ∀ v, ⟪G, exteriorPower.ιMulti ℝ k (τ ∘ v)⟫_ℝ = α x v) :
+    alternatingFormInner (TangentSpace I x) k (antiSelfDualPart oM α x)
+        (antiSelfDualPart oM α x) =
+      ‖(2⁻¹ : ℝ) • (G - oU.hodgeStar (Fact.out : finrank ℝ U = k + k).symm G)‖ ^ 2 := by
+  have h := alternatingFormInner_smul_add_smul_hodgeStar_of_inner_eq oU oM
+    (Fact.out : finrank ℝ U = k + k).symm hτo hG 2⁻¹ (-2⁻¹)
+  simpa only [antiSelfDualPart_apply, Pi.smul_apply, Pi.add_apply, Pi.neg_apply, sub_eq_add_neg,
+    smul_add, smul_neg, ← neg_smul] using h
+
+end Frame
 
 end RoughForm
 

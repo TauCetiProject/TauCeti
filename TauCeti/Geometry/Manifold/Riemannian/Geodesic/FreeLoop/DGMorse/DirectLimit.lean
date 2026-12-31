@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.DirectLimit.Coefficients
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.DirectMap
+import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.DirectMap.Independence
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.DGMorse.Basic
 import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
 
@@ -40,7 +41,7 @@ DG Morse systems exist on every closed Riemannian manifold
 (`TauCeti.Manifold.FreeLoopDGMorseSystem.nonempty`). The map `ιⁿ` is smooth, and the cut-off is
 a regular value of the Morse functions, so that no critical point lies on the frontier of `Wₙ₊₁`
 (`TauCeti.Manifold.FreeLoopDGMorseSystem.mfderiv_ne_zero_of_mem_frontier`); these are the
-hypotheses of the existence theorem for direct map data.
+hypotheses of the existence and independence theorems for direct map data.
 
 As a direct limit, the homology receives maps from the homologies of the approximations
 (`TauCeti.Manifold.FreeLoopDGMorseSystem.toHomology`), compatible with the direct maps. Every family
@@ -49,8 +50,13 @@ uniquely through the maps `toHomology` (`TauCeti.Manifold.FreeLoopDGMorseSystem.
 `TauCeti.Manifold.FreeLoopDGMorseSystem.hom_ext`); every class comes from an approximation, and a
 class of an approximation vanishes exactly when it vanishes at a later approximation.
 
-The independence of the homology of the DG Morse system, and its comparison with the homology of
-`𝓛M` with coefficients in `𝓕`, are not proved here.
+The homology does not depend on the direct map data: any other choice, for the same cut-off and the
+same DG Morse data, induces the same maps between the homologies of the approximations
+(`TauCeti.Manifold.FreeLoopDGMorseSystem.homologyMap_hom_app_eq`), and there is a canonical
+isomorphism between the two direct limits
+(`TauCeti.Manifold.FreeLoopDGMorseSystem.homologyFunctorIsoWithDirectMapDatum`). The independence of
+the cut-off and of the DG Morse data, and the comparison with the homology of `𝓛M` with coefficients
+in `𝓕`, are not proved here.
 
 ## Main definitions
 
@@ -63,6 +69,8 @@ The independence of the homology of the DG Morse system, and its comparison with
   Morse complex of a finite approximation.
 * `TauCeti.Manifold.FreeLoopDGMorseSystem.desc`: the map out of it induced by compatible maps out of
   the homologies of the finite approximations.
+* `TauCeti.Manifold.FreeLoopDGMorseSystem.homologyFunctorIsoWithDirectMapDatum`: the isomorphism
+  between the DG Morse homologies for two choices of direct map data.
 
 ## Main results
 
@@ -78,6 +86,8 @@ The independence of the homology of the DG Morse system, and its comparison with
   approximation.
 * `TauCeti.Manifold.FreeLoopDGMorseSystem.toHomology_app_eq_zero_iff`: a class of a finite
   approximation vanishes exactly when it vanishes at a later approximation.
+* `TauCeti.Manifold.FreeLoopDGMorseSystem.homologyMap_hom_app_eq`: the maps between the homologies
+  of consecutive approximations do not depend on the direct map data.
 * `TauCeti.Manifold.FreeLoopDGMorseSystem.isIso_homologyFunctor_map`: invariance under
   quasi-isomorphisms of DG local systems.
 
@@ -106,7 +116,6 @@ variable
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [IsRiemannianManifold I M] [CompactSpace M] {r : ℝ}
 
-open scoped Classical in
 /-- **A DG Morse system for the free loop space** of a closed Riemannian manifold `M`, over the path
 component of a free loop `γ₀`, with coefficients in `k`: a positive cut-off `c` with `√(2c) < r`;
 for every `n`, a DG Morse datum of the region of closed broken geodesics with `n + 1` vertices and
@@ -131,7 +140,7 @@ structure FreeLoopDGMorseSystem (hr : ∀ q : M, IsNormalDomain I M q (ball 0 r)
   setOf_morseFunction_lt_cutoff : ∀ n, {q | (datum n).morseFunction q < cutoff} =
     (BoundarylessModel.homeomorph _ _).symm ⁻¹' cyclicDiscreteEnergyStrictSublevel 1 cutoff
   /-- The direct map data along the maps repeating the base vertex. -/
-  directMapDatum : ∀ n, (datum n).DirectMapDatum (datum (n + 1)) _
+  directMapDatum : ∀ n, (datum n).DirectMapDatum (datum (n + 1))
     (repeatFirstVertexHomotopy hr sqrt_two_mul_cutoff_lt n (pathComponent γ₀))
 
 namespace FreeLoopDGMorseSystem
@@ -144,14 +153,13 @@ variable (hr k γ₀) in
 every radius `r` at which the tangent balls are normal domains and every free loop `γ₀`, with
 coefficients in a ring whose only unit is `1`, such as `ZMod 2`. -/
 protected theorem nonempty : Nonempty (FreeLoopDGMorseSystem hr k γ₀) := by
-  classical
   have hr₀ : 0 < r := by simpa using (hr γ₀.basepoint).zero_mem
   obtain ⟨c, hc, hcr, h⟩ := exists_forall_exists_dgMorseRegionDatum_freeLoopRegion hr k γ₀
     (a := 0) (b := r ^ 2 / 2) (by positivity) (by linarith)
-  choose D hreg hlt using h
+  choose D hreg hlt _ using h
   have hS : ∀ γ ∈ pathComponent γ₀, pathComponent γ ⊆ pathComponent γ₀ :=
     fun γ hγ ↦ (pathComponent_congr hγ).subset
-  have hT (n : ℕ) : Nonempty ((D n).DirectMapDatum (D (n + 1)) _
+  have hT (n : ℕ) : Nonempty ((D n).DirectMapDatum (D (n + 1))
       (repeatFirstVertexHomotopy hr hcr n (pathComponent γ₀))) :=
     DGMorseRegionDatum.nonempty_directMapDatum (D n) (D (n + 1)) (isOpen_freeLoopRegion hr hcr hS)
       (fun _ hx ↦ (hreg (n + 1)).mfderiv_ne_zero (apply_eq_of_mem_frontier_freeLoopRegion hr hcr hS
@@ -327,6 +335,74 @@ theorem toHomology_app_eq_zero_iff {n : ℕ} (y : ((S.datum n).complexFunctor.ob
   exact key y
 
 end DirectLimit
+
+/-! ### Independence of the direct map data -/
+
+section Independence
+
+open scoped Classical in
+/-- **The direct maps between the finite approximations do not depend on the direct map data**: any
+direct map datum `T` along the map repeating the base vertex induces the same map in homology as the
+one recorded in the DG Morse system. -/
+theorem homologyMap_hom_app_eq (n : ℕ) (T : (S.datum n).DirectMapDatum (S.datum (n + 1))
+      (repeatFirstVertexHomotopy hr S.sqrt_two_mul_cutoff_lt n (pathComponent γ₀)))
+    (𝓕 : DGLocalSystem.{uM} (MooreFreeLoopSpace M) γ₀ k) (p : ℤ) :
+    HomologicalComplex.homologyMap ((S.directMapDatum n).hom.app 𝓕) p =
+      HomologicalComplex.homologyMap (T.hom.app 𝓕) p :=
+  (S.directMapDatum n).homologyMap_hom_app_eq T
+    (isOpen_freeLoopRegion hr S.sqrt_two_mul_cutoff_lt fun _ hγ ↦ (pathComponent_congr hγ).subset)
+    (fun _ ↦ S.mfderiv_ne_zero_of_mem_frontier (n + 1)) 𝓕 p
+
+variable (T : ∀ n, (S.datum n).DirectMapDatum (S.datum (n + 1))
+  (repeatFirstVertexHomotopy hr S.sqrt_two_mul_cutoff_lt n (pathComponent γ₀)))
+
+/-- The DG Morse system with the same cut-off and DG Morse data as `S`, and with other direct map
+data `T`. -/
+abbrev withDirectMapDatum : FreeLoopDGMorseSystem hr k γ₀ := { S with directMapDatum := T }
+
+open scoped Classical in
+/-- **The DG Morse homology of the free loop space does not depend on the direct map data**: the
+canonical isomorphism, natural in the DG local system, between the DG Morse homologies of two DG
+Morse systems with the same cut-off and the same DG Morse data. It is compatible with the maps from
+the finite approximations
+(`toHomology_app_comp_homologyFunctorIsoWithDirectMapDatum_hom_app`), which determines it. -/
+def homologyFunctorIsoWithDirectMapDatum (p : ℤ) :
+    S.homologyFunctor.{uM} p ≅ (S.withDirectMapDatum T).homologyFunctor p :=
+  NatIso.ofComponents
+    (fun 𝓕 ↦
+      { hom := S.desc (fun n ↦ ((S.withDirectMapDatum T).toHomology n p).app 𝓕) fun n ↦ by
+          rw [S.homologyMap_hom_app_eq n (T n)]
+          exact (S.withDirectMapDatum T).homologyMap_hom_comp_toHomology n p 𝓕
+        inv := (S.withDirectMapDatum T).desc (fun n ↦ (S.toHomology n p).app 𝓕) fun n ↦ by
+          rw [← S.homologyMap_hom_app_eq n (T n)]
+          exact S.homologyMap_hom_comp_toHomology n p 𝓕
+        hom_inv_id := S.hom_ext fun n ↦ by simp
+        inv_hom_id := (S.withDirectMapDatum T).hom_ext fun n ↦ by simp })
+    fun {𝓕 𝓖} f ↦ S.hom_ext fun n ↦ by
+      rw [← (S.toHomology n p).naturality_assoc, toHomology_desc, toHomology_desc_assoc]
+      exact ((S.withDirectMapDatum T).toHomology n p).naturality f
+
+open scoped Classical in
+/-- The isomorphism between the DG Morse homologies for two choices of direct map data is compatible
+with the maps from the finite approximations. -/
+@[reassoc (attr := simp)]
+theorem toHomology_app_comp_homologyFunctorIsoWithDirectMapDatum_hom_app (n : ℕ) (p : ℤ)
+    (𝓕 : DGLocalSystem.{uM} (MooreFreeLoopSpace M) γ₀ k) :
+    (S.toHomology n p).app 𝓕 ≫ (S.homologyFunctorIsoWithDirectMapDatum T p).hom.app 𝓕 =
+      ((S.withDirectMapDatum T).toHomology n p).app 𝓕 := by
+  simp [homologyFunctorIsoWithDirectMapDatum]
+
+open scoped Classical in
+/-- The inverse of the isomorphism between the DG Morse homologies for two choices of direct map
+data is compatible with the maps from the finite approximations. -/
+@[reassoc (attr := simp)]
+theorem toHomology_app_comp_homologyFunctorIsoWithDirectMapDatum_inv_app (n : ℕ) (p : ℤ)
+    (𝓕 : DGLocalSystem.{uM} (MooreFreeLoopSpace M) γ₀ k) :
+    ((S.withDirectMapDatum T).toHomology n p).app 𝓕 ≫
+        (S.homologyFunctorIsoWithDirectMapDatum T p).inv.app 𝓕 = (S.toHomology n p).app 𝓕 := by
+  simp [homologyFunctorIsoWithDirectMapDatum]
+
+end Independence
 
 /-- **Invariance under quasi-isomorphisms**: a quasi-isomorphism of DG local systems on the free
 loop space induces an isomorphism of the DG Morse homologies. -/

@@ -30,6 +30,9 @@ with `𝔤`. The action is a smooth linear action by Lie algebra automorphisms:
 * `g • ⁅X, Y⁆ = ⁅g • X, g • Y⁆` (`TauCeti.Lie.AdjointModule.smul_lie`), and a bilinear form
   invariant under the action is invariant under the bracket
   (`TauCeti.Lie.AdjointModule.lieInvariant_of_smul_invariant`);
+* an `Ad`-invariant bilinear form on `𝔤` is an invariant form on the module
+  (`TauCeti.Lie.AdjointModule.adjointForm`, `TauCeti.Lie.AdjointModule.adjointForm_smul_smul`),
+  symmetric when the form is (`TauCeti.Lie.AdjointModule.adjointForm_comm`);
 * a commutative Lie group acts trivially (`TauCeti.Lie.AdjointModule.smul_eq_self`).
 
 ## References
@@ -84,6 +87,13 @@ def of : GroupLieAlgebra I G ≃L[ℝ] AdjointModule I G :=
   -- The adjoint module is a type synonym of the Lie algebra, with the same linear structure.
   ContinuousLinearEquiv.refl ℝ E
 
+/-- The norm of the adjoint module, read through `TauCeti.Lie.AdjointModule.of`, is the norm of the
+model space of `G`. -/
+@[simp]
+theorem norm_of (X : E) : ‖of (I := I) (G := G) X‖ = ‖X‖ :=
+  -- Both norms are that of `E`, read through the type synonym.
+  (rfl)
+
 /-- The inner product of the adjoint module, read through `TauCeti.Lie.AdjointModule.of`, is the
 inner product of the model space of `G`. -/
 @[simp]
@@ -92,6 +102,29 @@ theorem inner_of {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     inner ℝ (of (I := I) (G := G) X) (of Y) = inner ℝ X Y :=
   -- Both inner products are that of `E`, read through the type synonym.
   (rfl)
+
+variable (I G) in
+/-- The bilinear form `κ` on the Lie algebra, as a form on the adjoint module. -/
+def adjointForm (κ : E →L[ℝ] E →L[ℝ] ℝ) : AdjointModule I G →L[ℝ] AdjointModule I G →L[ℝ] ℝ :=
+  κ.bilinearComp (of (I := I) (G := G)).symm.toContinuousLinearMap
+    (of (I := I) (G := G)).symm.toContinuousLinearMap
+
+/-- The form on the adjoint module is `κ` on the Lie algebra. -/
+@[simp]
+theorem adjointForm_of (κ : E →L[ℝ] E →L[ℝ] ℝ) (X Y : GroupLieAlgebra I G) :
+    adjointForm I G κ (of X) (of Y) = κ X Y := by
+  -- The Lie algebra is the model space `E` only up to unfolding `TangentSpace`, so the named
+  -- lemmas are applied by unification rather than by `rw`.
+  refine (κ.bilinearComp_apply _ _ (of X) (of Y)).trans ?_
+  exact congrArg₂ (fun u v ↦ κ u v) (of.symm_apply_apply X) (of.symm_apply_apply Y)
+
+/-- The form on the adjoint module is symmetric when `κ` is. -/
+theorem adjointForm_comm {κ : E →L[ℝ] E →L[ℝ] ℝ} (hκs : ∀ u v, κ u v = κ v u)
+    (X Y : AdjointModule I G) : adjointForm I G κ X Y = adjointForm I G κ Y X := by
+  obtain ⟨X, rfl⟩ := of.surjective X
+  obtain ⟨Y, rfl⟩ := of.surjective Y
+  rw [adjointForm_of, adjointForm_of]
+  exact hκs X Y
 
 variable [LieGroup I ∞ G]
 
@@ -187,6 +220,17 @@ theorem smul_lie [CompleteSpace E] (g : G) (X Y : AdjointModule I G) :
   obtain ⟨X, rfl⟩ := of.surjective X
   obtain ⟨Y, rfl⟩ := of.surjective Y
   rw [← of_lie, smul_of, smul_of, smul_of, adjointContinuousLinearMap_lie, of_lie]
+
+/-- If `κ` is `Ad`-invariant, then the form on the adjoint module is invariant under `G`. -/
+theorem adjointForm_smul_smul {κ : E →L[ℝ] E →L[ℝ] ℝ}
+    (hκ : ∀ (g : G) (u v : E), κ (adjointContinuousLinearMap (I := I) g u)
+      (adjointContinuousLinearMap (I := I) g v) = κ u v)
+    (g : G) (X Y : AdjointModule I G) :
+    adjointForm I G κ (g • X) (g • Y) = adjointForm I G κ X Y := by
+  obtain ⟨X, rfl⟩ := of.surjective X
+  obtain ⟨Y, rfl⟩ := of.surjective Y
+  rw [smul_of, smul_of, adjointForm_of, adjointForm_of]
+  exact hκ g X Y
 
 /-- **`Ad`-invariant bilinear forms are `ad`-invariant**: a bilinear form on the adjoint module
 invariant under the action of `G` satisfies `β ⁅X, Y⁆ Z = -β Y ⁅X, Z⁆`. This is

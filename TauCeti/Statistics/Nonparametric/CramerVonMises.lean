@@ -13,8 +13,9 @@ import TauCeti.Probability.Distributions.Uniform.Basic
 # The order-statistic formula for the Cramér–von Mises statistic
 
 For a probability law `P` on the line with continuous distribution function `F` and a sample `x`
-of size `n`, the Cramér–von Mises statistic `n ∫ (F_x - F)² dP` is a polynomial in the values
-`F (x i)`. For a sorted sample `x 0 ≤ ⋯ ≤ x (n - 1)` it is
+of size `n`, the Cramér–von Mises statistic `n ∫ (F_x - F)² dP` is a function of the values
+`F (x i)` that is piecewise polynomial: a polynomial for each ordering of the values. For `n > 0`
+and a sorted sample `x 0 ≤ ⋯ ≤ x (n - 1)` it is
 `1 / (12 n) + ∑ᵢ (F (x i) - (2 i + 1) / (2 n))²`, with a zero-based index `i`.
 
 The proof substitutes `u = F t`. For continuous `F` the law of `F` under `P` is the uniform law on
@@ -31,8 +32,9 @@ by expanding the square: `∫₀¹ (1[a ≤ v] - v) (1[b ≤ v] - v) dv = 1/3 + 
 * `TauCeti.cvmStatistic_volume_restrict_Icc`: for a sample `c` in `[0, 1]` of size `n`, the
   statistic for the uniform law is `∑ᵢ c i ² + n / 3 - n⁻¹ ∑ᵢ ∑ⱼ max (c i) (c j)`.
 * `MeasureTheory.Measure.cvmStatistic_eq`: the order-statistic formula
-  `1 / (12 n) + ∑ᵢ (F (x i) - (2 i + 1) / (2 n))²` for a sorted sample. For `n = 0` both sides
-  are `0`, the left by definition and the right through the junk value `1 / 0 = 0`.
+  `1 / (12 n) + ∑ᵢ (F (x i) - (2 i + 1) / (2 n))²` for continuous `F` and a sorted sample. For
+  `n = 0` both sides are `0`, the left by definition and the right through the junk value
+  `1 / 0 = 0`.
 
 ## References
 

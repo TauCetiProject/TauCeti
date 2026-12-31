@@ -145,7 +145,7 @@ parametric calculus.
 
 The weak class has no joint regularity in `(x, ξ)` and `r`, so differentiation under the integral
 sign uses that the derivatives in `(x, ξ)` of `a(·, -t⁻¹)` are measurable in `t` because the values
-are (`TauCeti.aestronglyMeasurable_iteratedFDeriv_of_ae_contDiff`). The estimates come from two
+are (`TauCeti.aestronglyMeasurable_iteratedFDeriv_of_ae_contDiffAt`). The estimates come from two
 bounds on the integrand, uniform in the parameter: `‖∂ₓ^α ∂_ξ^β a‖ ≤ C ⟨ξ⟩ ^ (m - |β|)` and, from
 the decay, `t⁻¹ ‖∂ₓ^α ∂_ξ^β a‖ ≤ C' ⟨ξ⟩ ^ (m - d - |β|)` at `r = -t⁻¹`. Splitting the integral at
 `t = ⟨ξ⟩ ^ d`, the first bound controls `t ≥ ⟨ξ⟩ ^ d` and the second `t ≤ ⟨ξ⟩ ^ d`, each part
@@ -369,10 +369,11 @@ private theorem aestronglyMeasurable_iteratedFDeriv_integrand (k : ℕ)
     AEStronglyMeasurable
       (fun t : ℝ ↦ iteratedFDeriv ℝ k (fun q ↦ t ^ (-σ - 1) • a.coefficient q (-(t : ℂ)⁻¹)) q)
       (volume.restrict (Ioi 0)) :=
-  aestronglyMeasurable_iteratedFDeriv_of_ae_contDiff
-    (fun q ↦ (a.continuousOn_integrand hR q).aestronglyMeasurable measurableSet_Ioi)
-    ((ae_restrict_iff' measurableSet_Ioi).2 (.of_forall fun _ ht ↦ a.contDiff_integrand hR ht))
-    (by exact_mod_cast le_top) q
+  aestronglyMeasurable_iteratedFDeriv_of_ae_contDiffAt
+    (.of_forall fun q ↦ (a.continuousOn_integrand hR q).aestronglyMeasurable measurableSet_Ioi)
+    (.of_forall fun _ ↦ (ae_restrict_iff' measurableSet_Ioi).2
+      (.of_forall fun _ ht ↦ (a.contDiff_integrand hR ht).contDiffAt))
+    (by exact_mod_cast le_top)
 
 variable {a} (hσ0 : 0 < σ) (hσ1 : σ < 1) (ha : a.HasParameterDecay)
 include hσ0 hσ1 ha
@@ -545,11 +546,10 @@ theorem coefficient_balakrishnanIntegral (p : CoordinateSpace n × CoordinateSpa
   rw [balakrishnanIntegral, Symbol.coefficient_smul, Pi.smul_apply, coefficient_integralSymbol,
     Complex.coe_smul]
 
-/-- If `a` vanishes at the positions outside a compact set `K`, for every frequency and parameter,
-then so does its Balakrishnan integral. -/
-theorem hasCompactSpatialSupport_balakrishnanIntegral {K : Set (CoordinateSpace n)}
-    (hK : IsCompact K) (haK : ∀ x ∉ K, ∀ ξ r, a.coefficient (x, ξ) r = 0) :
+/-- If `a` has compact spatial support, then so does its Balakrishnan integral. -/
+theorem hasCompactSpatialSupport_balakrishnanIntegral (hac : a.HasCompactSpatialSupport) :
     (balakrishnanIntegral hR hσ0 hσ1 ha).HasCompactSpatialSupport :=
+  let ⟨K, hK, haK⟩ := hasCompactSpatialSupport_iff.1 hac
   Symbol.hasCompactSpatialSupport_iff.2
     ⟨K, hK, fun x hx ξ ↦ by simp [coefficient_balakrishnanIntegral, haK x hx ξ]⟩
 
