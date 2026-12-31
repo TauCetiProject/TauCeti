@@ -19,9 +19,9 @@ the line bundle `ω` of differentials. For a formal coordinate `φ` over `R` the
 `L^φ = (φ')^((n + 1) / 2) L₀ (φ')^((n - 1) / 2)`,
 
 where `L₀` is `L` in the new variable: its coefficients are composed with `φ`, and `X`, which stands
-for `d/dX`, is replaced by `(φ')⁻¹ X`. For even `n` the powers are formed with a square root of
-`φ'`. The operator `L^φ` is the same for each square root, and it is defined, by
-`Derivation.OperatorRing.densityPullback`, also if there is none.
+for `d/dX`, is replaced by `(φ')⁻¹ X`. For odd `n` the exponents are integers. For even `n` the
+powers are formed with a square root of `φ'`. The operator `L^φ` is the same for each square root,
+and it is defined, by `Derivation.OperatorRing.densityPullback`, also if there is none.
 
 ## Main definitions
 
@@ -38,6 +38,9 @@ for `d/dX`, is replaced by `(φ')⁻¹ X`. For even `n` the powers are formed wi
   monic operators of degree `n` without a term of degree `n - 1`.
 * `TauCeti.LaurentSeries.operatorCoordChange_eq_of_sq_eq`: the formula for `L^φ` with a square root
   of `φ'`.
+* `TauCeti.LaurentSeries.operatorCoordChange_eq_of_eq_two_mul`,
+  `TauCeti.LaurentSeries.operatorCoordChange_smul_substFormEquiv`: for `n = 2 k + 1`, the formula
+  for `L^φ` with integer powers of `φ'`, and its action from `(-k)`-forms to `(k + 1)`-forms.
 * `TauCeti.LaurentSeries.coeff_operatorCoordChange_mem_range_iff`: changes of coordinate preserve
   the operators without a pole.
 * `TauCeti.LaurentSeries.map_operatorCoordChange`: naturality in the coefficient ring.
@@ -153,6 +156,31 @@ theorem operatorCoordChange_smul_of_sq_eq {φ : FormalCoordinate R} {r : R⸨X�
       (r : R⸨X⸩) ^ (m + 2) * substAlgEquiv φ (L • f) := by
   simpa only [operatorCoordChange_eq_densityPullback, RingHom.coe_coe] using
     densityPullback_smul_of_sq_eq m φ.laurentSeriesAlgebraDerivation_ringHom_substAlgEquiv hr L f
+
+/-- **The change of coordinate for operators of odd order.** If `m = 2 k`, then
+`L^φ = (φ')ᵏ⁺¹ L₀ (φ')ᵏ`, where `L₀` is `L` in the new variable. This needs no square root of
+`φ'`. -/
+theorem operatorCoordChange_eq_of_eq_two_mul {k : ℕ} (hk : m = 2 * k) (φ : FormalCoordinate R)
+    (L : (laurentSeriesAlgebraDerivation R).OperatorRing) :
+    operatorCoordChange m φ L =
+      C ((φ.derivativeUnit : R⸨X⸩) ^ (k + 1)) *
+        pullback (σ := (substAlgEquiv φ : R⸨X⸩ →+* R⸨X⸩)) (v := φ.derivativeUnit)
+          φ.laurentSeriesAlgebraDerivation_ringHom_substAlgEquiv 0 L *
+        C ((φ.derivativeUnit : R⸨X⸩) ^ k) :=
+  (operatorCoordChange_eq_densityPullback m φ L).trans (densityPullback_eq_of_eq_two_mul m _ hk L)
+
+/-- **Operators of odd order act between forms of integer weight.** If `m = 2 k`, the pullback of
+the `(k + 1)`-form `L f` along `φ` is `L^φ` applied to the pullback of the `(-k)`-form `f`. In
+particular, the pullback of `(-k)`-forms carries the solutions of `L f = 0` to solutions of the
+equation in the new coordinate. -/
+theorem operatorCoordChange_smul_substFormEquiv {k : ℕ} (hk : m = 2 * k) (φ : FormalCoordinate R)
+    (L : (laurentSeriesAlgebraDerivation R).OperatorRing) (f : R⸨X⸩) :
+    operatorCoordChange m φ L • substFormEquiv (-k) φ f = substFormEquiv (k + 1) φ (L • f) := by
+  have h := densityPullback_smul_of_eq_two_mul m
+    φ.laurentSeriesAlgebraDerivation_ringHom_substAlgEquiv hk L f
+  rw [substFormEquiv_apply, substFormEquiv_apply, zpow_neg, zpow_natCast, ← Nat.cast_add_one,
+    zpow_natCast, Units.val_pow_eq_pow_val _ (k + 1), mul_comm, mul_comm (substAlgEquiv φ (L • f))]
+  simpa only [operatorCoordChange_eq_densityPullback, RingHom.coe_coe] using h
 
 private theorem natDegree_operatorCoordChange_le (φ : FormalCoordinate R)
     (L : (laurentSeriesAlgebraDerivation R).OperatorRing) :

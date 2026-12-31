@@ -22,11 +22,11 @@ operators
 `ω^((1 - n) / 2) → ω^((1 + n) / 2)`
 
 between powers of the line bundle `ω` of differentials: `L` becomes
-`v^((1 + n) / 2) L₀ v^((n - 1) / 2)`, where `L₀` is `L` in the new variable. If `n` is even, these
-powers are formed with a square root of `v`, but the operator does not depend on the root, and it is
-defined without one. It is `vⁿ L'`, where `L'` is the change of variables
-`Derivation.OperatorRing.pullback` of `L` for `w = ((n - 1) / 2) v' / v`. If `L` has degree at most
-`n` and no term of degree `n - 1`, the same holds for `vⁿ L'`.
+`v^((1 + n) / 2) L₀ v^((n - 1) / 2)`, where `L₀` is `L` in the new variable. If `n` is odd, the
+exponents are integers. If `n` is even, these powers are formed with a square root of `v`, but the
+operator does not depend on the root, and it is defined without one. It is `vⁿ L'`, where `L'` is
+the change of variables `Derivation.OperatorRing.pullback` of `L` for `w = ((n - 1) / 2) v' / v`. If
+`L` has degree at most `n` and no term of degree `n - 1`, the same holds for `vⁿ L'`.
 
 ## Main definitions
 
@@ -39,6 +39,8 @@ defined without one. It is `vⁿ L'`, where `L'` is the change of variables
 * `Derivation.OperatorRing.densityPullback_densityPullback`: the transformations compose.
 * `Derivation.OperatorRing.densityPullback_eq_of_sq_eq`: the formula in terms of a square root of
   `v`, and its independence of the root.
+* `Derivation.OperatorRing.densityPullback_eq_of_eq_two_mul`: the formula for operators of odd
+  order, with integer powers of `v`.
 * `Derivation.OperatorRing.natDegree_densityPullback_le`: the transformation does not raise the
   degree.
 * `Derivation.OperatorRing.coeff_densityPullback_succ`,
@@ -116,6 +118,15 @@ theorem densityShift_sq (r : Bˣ) :
     D.densityShift m (r ^ 2) = m * D.logDeriv (.ofMul r) := by
   rw [sq, densityShift_mul, ← two_mul, two_mul_densityShift]
 
+/-- For `m = 2 k`, `densityShift m v` is the logarithmic derivative of `vᵏ`, that is,
+`k (D v / v)`. -/
+theorem densityShift_of_eq_two_mul {k : ℕ} (hk : m = 2 * k) (v : Bˣ) :
+    D.densityShift m v = k * D.logDeriv (.ofMul v) := by
+  have h : (m + 1).choose 2 = (m + 1) * k := by
+    rw [Nat.choose_two_right, hk, Nat.add_sub_cancel, mul_left_comm,
+      Nat.mul_div_cancel_left _ two_pos]
+  rw [densityShift_def, h, Nat.cast_mul, mul_assoc, invOf_mul_cancel_left']
+
 end Shift
 
 /-- The chain rule for `densityShift`. Only the value of the derivations at the unit matters. -/
@@ -140,7 +151,8 @@ substitution of a function `g`, with `v = g'`, then a density `f (dt)^λ` of wei
 `(1 + n) / 2` therefore becomes `v^((1 + n) / 2) L' v^((n - 1) / 2)`, where `L'` is `L` in the new
 variable. This is `vⁿ` times the change of variables with `w = densityShift m v`, which needs no
 square root of `v` and is taken as the definition. For the comparison see
-`Derivation.OperatorRing.densityPullback_eq_of_sq_eq`. -/
+`Derivation.OperatorRing.densityPullback_eq_of_eq_two_mul` for odd `n`, and
+`Derivation.OperatorRing.densityPullback_eq_of_sq_eq` for a square root of `v`. -/
 def densityPullback : D.OperatorRing →+ D'.OperatorRing :=
   (AddMonoidHom.mulLeft (C ((v : B') ^ (m + 1)))).comp
     (pullback hσ (D'.densityShift m v)).toAddMonoidHom
@@ -202,6 +214,27 @@ theorem map_densityPullback {S C S' C' : Type*} [CommSemiring S] [CommSemiring C
   rw [densityPullback_apply, densityPullback_apply, map_mul, map_C, h, map_pow, Units.coe_map,
     MonoidHom.coe_ofClass]
 
+/-- **The transformation law in terms of a factorization `vᵐ⁺¹ = t s`.** If the unit `s` has the
+logarithmic derivative `densityShift m v`, so that `s` is `v^(m / 2)` up to a constant, and
+`t s = vᵐ⁺¹`, the operator `L` becomes `t L' s`, where `L'` is `L` in the new variable. The cases in
+use are `s = rᵐ` for a square root `r` of `v`, and `s = vᵏ` for `m = 2 k`. -/
+theorem densityPullback_eq_of_logDeriv_eq {s : B'ˣ} {t : B'}
+    (hs : D'.logDeriv (.ofMul s) = D'.densityShift m v) (ht : t * s = (v : B') ^ (m + 1))
+    (L : D.OperatorRing) :
+    densityPullback m hσ L = C t * pullback hσ 0 L * C (s : B') := by
+  rw [densityPullback_apply, ← ht, C_mul, mul_assoc, mul_assoc,
+    ← C_mul_pullback_add_logDeriv hσ 0 s, hs, zero_add]
+
+/-- If `s` has the logarithmic derivative `densityShift m v` and `t s = vᵐ⁺¹`, the transformed
+operator carries `s⁻¹ σ(b)` to `t σ(L b)`. In particular, if `b` is a solution of `L b = 0`, then
+`s⁻¹ σ(b)` is a solution of the transformed equation. -/
+theorem densityPullback_smul_of_logDeriv_eq {s : B'ˣ} {t : B'}
+    (hs : D'.logDeriv (.ofMul s) = D'.densityShift m v) (ht : t * s = (v : B') ^ (m + 1))
+    (L : D.OperatorRing) (b : B) :
+    densityPullback m hσ L • ((↑s⁻¹ : B') * σ b) = t * σ (L • b) := by
+  rw [densityPullback_eq_of_logDeriv_eq m hσ hs ht, mul_smul, mul_smul, C_smul, C_smul, smul_eq_mul,
+    smul_eq_mul, Units.mul_inv_cancel_left, pullback_smul_map]
+
 /-- **The transformation law in terms of a square root.** If `v = r²`, the operator `L` becomes
 `rᵐ⁺² L' rᵐ`, where `L'` is `L` in the new variable. This is the transformation law of an operator
 from the `-m`-th to the `(m + 2)`-th power of a square root of the line bundle of differentials. The
@@ -209,20 +242,34 @@ left side does not involve `r`, so all square roots of `v` give the same operato
 theorem densityPullback_eq_of_sq_eq {r : B'ˣ} (hr : r ^ 2 = v) (L : D.OperatorRing) :
     densityPullback m hσ L =
       C ((r : B') ^ (m + 2)) * pullback hσ 0 L * C ((r : B') ^ m) := by
-  have h := C_mul_pullback_add_logDeriv hσ 0 (r ^ m) L
-  rw [ofMul_pow, map_nsmul, nsmul_eq_mul, zero_add, ← densityShift_sq, hr, Units.val_pow_eq_pow_val]
-    at h
-  rw [mul_assoc, ← h, ← mul_assoc, ← C_mul, densityPullback_apply]
-  congr 3
-  rw [← hr, Units.val_pow_eq_pow_val]
-  ring
+  subst hr
+  simpa using densityPullback_eq_of_logDeriv_eq m hσ (s := r ^ m) (t := (r : B') ^ (m + 2))
+    (by simp [densityShift_sq]) (by push_cast; ring) L
 
 /-- If `v = r²`, the transformed operator carries `r⁻ᵐ σ(b)` to `rᵐ⁺² σ(L b)`. In particular, if `b`
 is a solution of `L b = 0`, then `r⁻ᵐ σ(b)` is a solution of the transformed equation. -/
 theorem densityPullback_smul_of_sq_eq {r : B'ˣ} (hr : r ^ 2 = v) (L : D.OperatorRing) (b : B) :
     densityPullback m hσ L • ((↑(r ^ m)⁻¹ : B') * σ b) = (r : B') ^ (m + 2) * σ (L • b) := by
-  rw [densityPullback_eq_of_sq_eq m hσ hr, mul_smul, mul_smul, C_smul, C_smul, smul_eq_mul,
-    smul_eq_mul, ← Units.val_pow_eq_pow_val r m, Units.mul_inv_cancel_left, pullback_smul_map]
+  subst hr
+  exact densityPullback_smul_of_logDeriv_eq m hσ (by simp [densityShift_sq])
+    (by push_cast; ring) L b
+
+/-- **The transformation law for operators of odd order.** If `m = 2 k`, the operator `L` becomes
+`vᵏ⁺¹ L' vᵏ`, where `L'` is `L` in the new variable. This is the transformation law of an operator
+from the `-k`-th to the `(k + 1)`-th power of the line bundle of differentials, and `v` does not
+need a square root. -/
+theorem densityPullback_eq_of_eq_two_mul {k : ℕ} (hk : m = 2 * k) (L : D.OperatorRing) :
+    densityPullback m hσ L =
+      C ((v : B') ^ (k + 1)) * pullback hσ 0 L * C ((v : B') ^ k) := by
+  simpa using densityPullback_eq_of_logDeriv_eq m hσ (s := v ^ k) (t := (v : B') ^ (k + 1))
+    (by simp [densityShift_of_eq_two_mul m hk]) (by subst hk; push_cast; ring) L
+
+/-- If `m = 2 k`, the transformed operator carries `v⁻ᵏ σ(b)` to `vᵏ⁺¹ σ(L b)`. In particular, if
+`b` is a solution of `L b = 0`, then `v⁻ᵏ σ(b)` is a solution of the transformed equation. -/
+theorem densityPullback_smul_of_eq_two_mul {k : ℕ} (hk : m = 2 * k) (L : D.OperatorRing) (b : B) :
+    densityPullback m hσ L • ((↑(v ^ k)⁻¹ : B') * σ b) = (v : B') ^ (k + 1) * σ (L • b) :=
+  densityPullback_smul_of_logDeriv_eq m hσ (by simp [densityShift_of_eq_two_mul m hk])
+    (by subst hk; push_cast; ring) L b
 
 /-- The transformation of operators between densities does not raise the degree. -/
 theorem natDegree_densityPullback_le (L : D.OperatorRing) :
