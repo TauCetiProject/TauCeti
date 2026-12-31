@@ -42,7 +42,10 @@ additive.
   `TauCeti.dyadicNode_succ` (consecutive nodes are `(t - s) / 2 ^ n` apart) and
   `TauCeti.dyadicNode_mem_Icc` (for `k ≤ 2 ^ n` they lie in `[s, t]`).
 * `TauCeti.sewing`: the limit of the dyadic sums; `TauCeti.sewing_add` and
-  `TauCeti.sewing_smul` give linearity in the germ when the dyadic sums converge.
+  `TauCeti.sewing_smul` give linearity in the germ when the dyadic sums converge, and
+  `TauCeti.sewing_sum_smul` is the form for finite linear combinations.
+* `TauCeti.sewing_congr`: for `s ≤ t`, `sewing Ξ s t` depends only on `Ξ` on the simplex of
+  `[s, t]`; `TauCeti.sewing_sub_apply`: the germ `f v - f u` is sewn to `f t - f s`.
 * `TauCeti.HasPartitionLimit`: Riemann sums along partitions converge as the mesh tends to zero;
   for `s ≤ t`, `TauCeti.HasPartitionLimit.tendsto_dyadicSum` and
   `TauCeti.HasPartitionLimit.sewing_eq`: a partition limit is the limit of the dyadic sums, so it is
@@ -149,6 +152,40 @@ theorem sewing_smul {R : Type*} [DistribSMul R E] [TopologicalSpace E] [T2Space 
     simp only [dyadicSum_def, Pi.smul_apply, smul_sum]
   rw [sewing_def (c • Ξ)]
   exact hsum.limUnder_eq
+
+/-- Sewing preserves finite linear combinations of germs when the dyadic sums of each germ converge
+at `s, t`. -/
+theorem sewing_sum_smul {ι R : Type*} [DistribSMul R E] [TopologicalSpace E] [T2Space E]
+    [ContinuousAdd E] [ContinuousConstSMul R E] (S : Finset ι) (c : ι → R) {Ξ : ι → ℝ → ℝ → E}
+    {s t : ℝ} (hΞ : ∀ i ∈ S, Tendsto (dyadicSum (Ξ i) s t) atTop (𝓝 (sewing (Ξ i) s t))) :
+    sewing (∑ i ∈ S, c i • Ξ i) s t = ∑ i ∈ S, c i • sewing (Ξ i) s t := by
+  rw [sewing_def (∑ i ∈ S, c i • Ξ i)]
+  refine ((tendsto_finsetSum S fun i hi ↦ (hΞ i hi).const_smul (c i)).congr
+    fun n ↦ ?_).limUnder_eq
+  simp only [dyadicSum_def, Finset.sum_apply, Pi.smul_apply, smul_sum]
+  exact sum_comm
+
+/-- For `s ≤ t`, `sewing Ξ s t` depends only on the values `Ξ u v` with `s ≤ u ≤ v ≤ t`. -/
+theorem sewing_congr [TopologicalSpace E] {Ξ Ψ : ℝ → ℝ → E} {s t : ℝ} (hst : s ≤ t)
+    (h : ∀ u v, s ≤ u → u ≤ v → v ≤ t → Ξ u v = Ψ u v) : sewing Ξ s t = sewing Ψ s t := by
+  have hsum : dyadicSum Ξ s t = dyadicSum Ψ s t := by
+    ext n
+    simp only [dyadicSum_eq_sum_dyadicNode]
+    refine sum_congr rfl fun k hk ↦ ?_
+    have hk := mem_range.1 hk
+    exact h _ _ (dyadicNode_mem_Icc hst hk.le).1 (monotone_dyadicNode hst n k.le_succ)
+      (dyadicNode_mem_Icc hst hk).2
+  rw [sewing_def, sewing_def, hsum]
+
+/-- The germ of increments `(u, v) ↦ f v - f u` of a function `f` is sewn to the increment
+`f t - f s`. -/
+@[simp]
+theorem sewing_sub_apply {G : Type*} [AddCommGroup G] [TopologicalSpace G] [T2Space G]
+    (f : ℝ → G) (s t : ℝ) : sewing (fun u v ↦ f v - f u) s t = f t - f s := by
+  rw [sewing_def]
+  refine (tendsto_const_nhds.congr fun n ↦ ?_).limUnder_eq
+  rw [dyadicSum_eq_sum_dyadicNode, sum_range_sub (fun k ↦ f (dyadicNode s t n k)),
+    dyadicNode_zero, dyadicNode_two_pow]
 
 end Dyadic
 
