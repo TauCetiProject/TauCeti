@@ -93,7 +93,7 @@ private theorem characterRestriction_towerEquiv_one_tmul
       (groupLikeScalarTowerEquiv hspan).trans b.mapGroupLike := by
     ext χ
     rw [characterBaseChangeEquiv_apply, CommHopfAlgCat.val_geometricCharacterMap,
-      CommHopfAlgCat.val_geometricCharacterBaseChangeEquiv, MulEquiv.trans_apply,
+      CommHopfAlgCat.val_geometricCharacterBaseChange, MulEquiv.trans_apply,
       BialgEquiv.val_mapGroupLike, val_groupLikeScalarTowerEquiv, hφ, hb_apply, Iso.symm_hom]
   -- Restriction to the torus over the algebraic closure of `K` does not depend on whether `G` is
   -- extended through `K`.

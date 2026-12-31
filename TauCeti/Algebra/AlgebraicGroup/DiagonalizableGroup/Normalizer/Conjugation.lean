@@ -41,8 +41,8 @@ Here the point is existentially quantified, and there are two subgroups.
 * `BialgHom.isConjugationEquiv_self_iff`: for one subgroup they are the Weyl group.
 * `BialgHom.IsConjugationEquiv.symm_trans_trans_mem_weylGroup_iff`: they match the Weyl groups.
 * `BialgHom.symm_trans_trans_mem_weylGroup_iff_of_comp_eq`: an isomorphism of groups matches the
-  Weyl groups of corresponding closed diagonalizable subgroups, and
-  `BialgHom.mem_weylGroup_comp_bialgEquiv_iff` is the case of the same characters.
+  Weyl groups of corresponding closed diagonalizable subgroups.
+  `BialgHom.mem_weylGroup_comp_bialgEquiv_iff` is the case where the characters are the same.
 * `BialgHom.IsConjugationEquiv.apply_mem_nontrivialAdjointWeights_iff`: they match the nontrivial
   adjoint weights.
 
@@ -192,6 +192,18 @@ theorem IsConjugationEquiv.symm_trans_trans_mem_weylGroup_iff (hπ : Function.Su
     simp
   exact hw ▸ (hu.trans h).trans hu.symm
 
+/-- **An isomorphism of groups does not change the Weyl group of a closed diagonalizable
+subgroup.** The coordinate map of `D(X)` in the group of `H` is that in the group of `L`, composed
+with the isomorphism `f` of coordinate algebras. -/
+theorem mem_weylGroup_comp_bialgEquiv_iff {L : Type*} [CommRing L] [HopfAlgebra R L]
+    {σ : L →ₐc[R] MonoidAlgebra R X} (hσ : Function.Surjective σ) (f : H ≃ₐc[R] L) {w : MulAut X} :
+    w ∈ weylGroup (σ.comp f.toBialgHom) (hσ.comp f.surjective) ↔ w ∈ weylGroup σ hσ := by
+  have hf : Function.Surjective (f.toBialgHom.mapDomain (A := R)) := fun g ↦
+    ⟨f.symm.toBialgHom.mapDomain g, by rw [← MonoidHom.comp_apply, ← mapDomain_comp]; simp⟩
+  refine (mem_weylGroup_iff_exists_conjugatesBy _ _).trans ?_
+  rw [mem_weylGroup_iff_exists_conjugatesBy, hf.exists]
+  exact exists_congr fun g ↦ conjugatesBy_comp_iff f.surjective
+
 /-- **An isomorphism of groups matches the Weyl groups of corresponding closed diagonalizable
 subgroups.** Let `f` be an isomorphism of groups which restricts to an isomorphism of `D(X)` and
 `D(Y)`, given by `u : X ≃* Y` on the characters. Then conjugation by `u` matches the two Weyl
@@ -202,28 +214,8 @@ theorem symm_trans_trans_mem_weylGroup_iff_of_comp_eq {L : Type*} [CommRing L] [
     (h : σ.comp f.toBialgHom = (MonoidAlgebra.domCongrBialgEquiv R R u).toBialgHom.comp π)
     {w : MulAut X} : (u.symm.trans w).trans u ∈ weylGroup σ hσ ↔ w ∈ weylGroup π hπ := by
   have hσf : Function.Surjective (σ.comp f.toBialgHom) := hσ.comp f.surjective
-  have hf : Function.Surjective (f.toBialgHom.mapDomain (A := R)) := fun g ↦
-    ⟨f.symm.toBialgHom.mapDomain g, by rw [← MonoidHom.comp_apply, ← mapDomain_comp]; simp⟩
   have hu : π.IsConjugationEquiv (σ.comp f.toBialgHom) u := h ▸ isConjugationEquiv_domCongr π u
-  rw [← hu.symm_trans_trans_mem_weylGroup_iff hπ hσf, mem_weylGroup_iff_exists_conjugatesBy,
-    mem_weylGroup_iff_exists_conjugatesBy, hf.exists]
-  exact exists_congr fun g ↦ (conjugatesBy_comp_iff f.surjective).symm
-
-/-- **An isomorphism of groups does not change the Weyl group of a closed diagonalizable
-subgroup.** The coordinate map of `D(X)` in the group of `H` is that in the group of `L`, composed
-with the isomorphism `f` of coordinate algebras. -/
-theorem mem_weylGroup_comp_bialgEquiv_iff {L : Type*} [CommRing L] [HopfAlgebra R L]
-    {σ : L →ₐc[R] MonoidAlgebra R X} (hσ : Function.Surjective σ) (f : H ≃ₐc[R] L) {w : MulAut X} :
-    w ∈ weylGroup (σ.comp f.toBialgHom) (hσ.comp f.surjective) ↔ w ∈ weylGroup σ hσ := by
-  have hid : (MonoidAlgebra.domCongrBialgEquiv R R (.refl X)).toBialgHom =
-      .id R (MonoidAlgebra R X) := by
-    have h : (MulEquiv.refl X).toMonoidHom = .id X := MonoidHom.ext fun _ ↦ by simp
-    rw [MonoidAlgebra.domCongrBialgEquiv_toBialgHom, h, MonoidAlgebra.mapDomainBialgHom_id]
-  have hw : ((MulEquiv.refl X).symm.trans w).trans (.refl X) = w := by
-    ext1
-    simp
-  rw [← symm_trans_trans_mem_weylGroup_iff_of_comp_eq (π := σ.comp f.toBialgHom)
-    (hσ.comp f.surjective) hσ (f := f) (u := .refl X) (by rw [hid, BialgHom.id_comp]), hw]
+  rw [← hu.symm_trans_trans_mem_weylGroup_iff hπ hσf, mem_weylGroup_comp_bialgEquiv_iff hσ f]
 
 end WeylGroup
 

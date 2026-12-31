@@ -53,26 +53,24 @@ noncomputable def characterBaseChangeEquiv :
       CommHopfAlgCat.geometricCharacterGroup
         (CommHopfAlgCat.quotient (CommHopfAlgCat.baseChange (K := K) H.obj)
           (CommHopfAlgCat.baseChangeHopfIdeal (K := K) T)) :=
-  (CommHopfAlgCat.geometricCharacterBaseChangeEquiv
-    hT.span_groupLike_algebraicClosure_eq_top φ).trans
-    ((CommHopfAlgCat.geometricCharacterMap
-      (CommHopfAlgCat.quotientBaseChangeIso (K := K) T).inv).toMulEquiv
-        (CommHopfAlgCat.geometricCharacterMap (CommHopfAlgCat.quotientBaseChangeIso (K := K) T).hom)
-        (by rw [← CommHopfAlgCat.geometricCharacterMap_comp, Iso.inv_hom_id,
-          CommHopfAlgCat.geometricCharacterMap_id])
-        (by rw [← CommHopfAlgCat.geometricCharacterMap_comp, Iso.hom_inv_id,
-          CommHopfAlgCat.geometricCharacterMap_id]))
+  (CommHopfAlgCat.geometricCharacterBaseChangeEquiv φ
+    hT.span_groupLike_algebraicClosure_eq_top).trans
+    (CommHopfAlgCat.ofIso (CommHopfAlgCat.baseChangeFunctor (K := AlgebraicClosure K) |>.mapIso
+      (CommHopfAlgCat.quotientBaseChangeIso (K := K) T).symm)).mapGroupLike
 
-/-- The isomorphism between the characters of `T` and of `T_K` is that between the characters of `T`
-and of the base change of `T`, up to the identification of the base change of `T` with the closed
-subgroup `T_K` of `G_K`. -/
+/-- The isomorphism between the characters of `T` and of `T_K` is extension of characters from `T` to
+the base change of `T`, up to the identification of the base change of `T` with the closed subgroup
+`T_K` of `G_K`. -/
 theorem characterBaseChangeEquiv_apply
     (χ : CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj T)) :
     T.characterBaseChangeEquiv hT φ χ =
       CommHopfAlgCat.geometricCharacterMap (CommHopfAlgCat.quotientBaseChangeIso (K := K) T).inv
-        (CommHopfAlgCat.geometricCharacterBaseChangeEquiv
-          hT.span_groupLike_algebraicClosure_eq_top φ χ) := by
-  rw [characterBaseChangeEquiv, MulEquiv.trans_apply, MonoidHom.toMulEquiv_apply]
+        (CommHopfAlgCat.geometricCharacterBaseChange φ χ) := by
+  apply GroupLike.val_injective
+  rw [characterBaseChangeEquiv, MulEquiv.trans_apply, BialgEquiv.val_mapGroupLike,
+    CommHopfAlgCat.ofIso_apply, Functor.mapIso_hom, CommHopfAlgCat.baseChangeFunctor_map,
+    Iso.symm_hom, CommHopfAlgCat.geometricCharacterBaseChangeEquiv_apply,
+    CommHopfAlgCat.val_geometricCharacterMap]
 
 /-- **The identification of the characters of `T` and of `T_K` is Galois equivariant**: an element
 `σ` of the absolute Galois group of `K` acts on the characters of `T_K` as its restriction along `φ`
@@ -83,7 +81,7 @@ theorem characterBaseChangeEquiv_smul (σ : Field.absoluteGaloisGroup K)
     T.characterBaseChangeEquiv hT φ (Field.absoluteGaloisGroup.mapOfProlongation φ σ • χ) =
       σ • T.characterBaseChangeEquiv hT φ χ := by
   rw [characterBaseChangeEquiv_apply, characterBaseChangeEquiv_apply,
-    CommHopfAlgCat.geometricCharacterBaseChangeEquiv_smul,
+    CommHopfAlgCat.geometricCharacterBaseChange_smul,
     CommHopfAlgCat.geometricCharacterMap_smul]
 
 /-- **Dependence on the embedding of algebraic closures**: precomposing `φ` with an element `γ` of
@@ -94,6 +92,6 @@ theorem characterBaseChangeEquiv_comp_toAlgEquiv (γ : Field.absoluteGaloisGroup
         (φ.comp (Field.absoluteGaloisGroup.toAlgEquiv γ).toAlgHom) χ =
       T.characterBaseChangeEquiv hT φ (γ • χ) := by
   rw [characterBaseChangeEquiv_apply, characterBaseChangeEquiv_apply,
-    CommHopfAlgCat.geometricCharacterBaseChangeEquiv_comp_toAlgEquiv]
+    CommHopfAlgCat.geometricCharacterBaseChange_comp_toAlgEquiv]
 
 end TauCeti.HopfIdeal
