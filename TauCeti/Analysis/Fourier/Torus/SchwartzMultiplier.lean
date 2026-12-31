@@ -61,6 +61,8 @@ It remains to bound `‖K‖₁`. By Poisson summation the lift of `K` to `ℝ�
 * `TauCeti.UnitAddTorus.eLpNorm_tsum_mul_mFourierCoeff_mul_mFourier_le`: the same bound for the
   multiplied Fourier series `∑ₙ σ(n) f̂(n) eₙ` of any `f ∈ Lᵖ(𝕋ᵈ)`, which need not lie in
   `L²(𝕋ᵈ)` when `p < 2`.
+* `TauCeti.UnitAddTorus.exists_mFourierCoeff_eq_mul_and_norm_le`: the function in `Lᵖ(𝕋ᵈ)` with
+  Fourier coefficients `σ(n) f̂(n)`, and its norm.
 
 ## References
 
@@ -273,5 +275,30 @@ theorem eLpNorm_tsum_mul_mFourierCoeff_mul_mFourier_le {p : ℝ≥0∞} (hp : 1 
   -- The series is the convolution of `f` with the periodic kernel.
   have h := σ.eLpNorm_periodicKernel_convolution_le hp hf.aestronglyMeasurable
   rwa [funext (periodicKernel_convolution_apply σ (hf.integrable hp))] at h
+
+/-- **Schwartz multipliers act on `Lᵖ(𝕋ᵈ)`.** Let `σ` be a Schwartz function on `ℝᵈ` and let
+`1 ≤ p ≤ ∞`. For every `f ∈ Lᵖ(𝕋ᵈ)` there is `g ∈ Lᵖ(𝕋ᵈ)` with Fourier coefficients
+`ĝ(n) = σ(n) f̂(n)`, and `‖g‖_p ≤ ‖𝓕⁻ σ‖_{L¹(ℝᵈ)} ‖f‖_p`. -/
+theorem exists_mFourierCoeff_eq_mul_and_norm_le {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (f : Lp ℂ p (volume : Measure (UnitAddTorus d))) :
+    ∃ g : Lp ℂ p (volume : Measure (UnitAddTorus d)),
+      (∀ n, mFourierCoeff g n = σ (latticePoint n) * mFourierCoeff f n) ∧
+        ‖g‖ ≤ (∫ x, ‖𝓕⁻ (σ : EuclideanSpace ℝ d → ℂ) x‖) * ‖f‖ := by
+  have hsum : Summable fun n ↦ ‖σ (latticePoint n) * mFourierCoeff f n‖ :=
+    (σ.summable_norm_apply_latticePoint.mul_right ‖f‖).of_nonneg_of_le (fun _ ↦ norm_nonneg _)
+      fun n ↦ by
+        rw [norm_mul]
+        exact mul_le_mul_of_nonneg_left (norm_mFourierCoeff_le_norm f n) (norm_nonneg _)
+  have hle := eLpNorm_tsum_mul_mFourierCoeff_mul_mFourier_le σ Fact.out (Lp.memLp f)
+  have hmem : MemLp _ p volume :=
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le Fact.out).ne').2 <| hle.trans_lt <|
+      ENNReal.mul_lt_top ENNReal.ofReal_lt_top (Lp.eLpNorm_lt_top f)
+  refine ⟨hmem.toLp _, fun n ↦ ?_, ?_⟩
+  · rw [mFourierCoeff_congr_ae hmem.coeFn_toLp]
+    simpa only [smul_eq_mul] using mFourierCoeff_tsum_smul_mFourier hsum n
+  · rw [Lp.norm_toLp, Lp.norm_def]
+    refine (ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top
+      (Lp.eLpNorm_ne_top f)) hle).trans_eq ?_
+    rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (integral_nonneg fun _ ↦ norm_nonneg _)]
 
 end TauCeti.UnitAddTorus

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Basic
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.AlmostDiagonal
+import TauCeti.Analysis.Normed.Lp.DyadicWeight
 
 /-!
 # Reconstruction from pieces with spectra in dyadic annuli
@@ -98,17 +99,8 @@ theorem exists_hasSum_toDistr_and_norm_le_of_littlewoodPaleyBlock_eq_zero (s : �
       have h₁ : (j : ℝ) ≤ k + L := by exact_mod_cast (by omega : j ≤ k + L)
       have h₂ : (k : ℝ) ≤ j + L := by exact_mod_cast (by omega : k ≤ j + L)
       constructor <;> linarith
-    calc 2 ^ (s * j) * ‖x‖ ≤ 2 ^ (s * j) * (max C₀ 0 * ‖u j‖) := by
-          gcongr
-          exact hxn.trans (by gcongr; exact le_max_left _ _)
-      _ = max C₀ 0 * 1 * (2 ^ (s * j) * ‖u j‖) := by ring
-      _ ≤ max C₀ 0 * 2 ^ ((|s| + 1) * L + -((|s| + 1) * |(k : ℝ) - j|)) * w j := by
-          gcongr
-          · exact Real.one_le_rpow one_le_two (by
-              nlinarith [mul_le_mul_of_nonneg_left hd (by positivity : 0 ≤ |s| + 1)])
-          · exact huw j
-      _ = K * 2 ^ (-((|s| + 1) * |(k : ℝ) - j|)) * w j := by
-          rw [Real.rpow_add two_pos, ← mul_assoc]
+    exact Real.two_rpow_mul_le_of_abs_sub_le (by positivity) (le_max_right _ _) (norm_nonneg _) hd
+      (hxn.trans (by gcongr; exact le_max_left _ _)) (huw j)
 
 /-- **Reconstruction from pieces with spectra in dyadic annuli** (Bahouri–Chemin–Danchin,
 Lemma 2.69). Let `s : ℝ`, `a > 0` and `b : ℝ`. There is `C`, depending only on `φ`, `a`, `b` and
