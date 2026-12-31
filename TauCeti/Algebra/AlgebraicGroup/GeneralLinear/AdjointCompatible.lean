@@ -9,8 +9,8 @@ public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.MatrixHom
 import TauCeti.Algebra.Algebra.StrictPositivity
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.RealOrbit
-import TauCeti.Analysis.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.Analysis.Matrix.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.ZpowInjective
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MaximalCompact
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Star
@@ -37,6 +37,8 @@ self-adjoint matrices, and the decomposition `GLₙ(ℂ) = U(n) A U(n)` gives th
 
 * `TauCeti.GeneralLinear.exists_forall_star_conj_matrixHom`: a real change of coordinates in which
   the representation commutes with the conjugate transpose.
+* `TauCeti.GeneralLinear.weight_eq_of_conjTranspose_mul_self_apply_ne_zero`: if the diagonal unitary
+  matrices act by unitary matrices, then weight vectors with different characters are orthogonal.
 
 ## References
 
@@ -101,6 +103,42 @@ private theorem exists_forall_conj_mem_unitarySubgroup :
   have h2 := congrArg Units.val (hHσ u hu)
   rw [Units.val_mul, Units.val_mul, Units.coe_star] at h1 h2
   rw [mul_add, add_mul, h1, h2]
+
+/-- Suppose that the diagonal unitary matrices act by unitary matrices through the characters
+`t ↦ ∏ j, t j ^ d i j` in the basis given by the columns of `R`. Then columns belonging to different
+characters are orthogonal: if columns `i` and `j` are not orthogonal, then `d i = d j`. -/
+theorem weight_eq_of_conjTranspose_mul_self_apply_ne_zero {ι κ : Type*} [Fintype ι]
+    [DecidableEq ι] [Fintype κ] [DecidableEq κ] {R : GL κ ℂ} {d : κ → ι → ℤ}
+    (hR : ∀ t : ι → ℂˣ, GeneralLinearGroup.diagonal t ∈ unitarySubgroup (GL ι ℂ) →
+      R * GeneralLinearGroup.diagonal (fun i ↦ ∏ j, t j ^ d i j) * R⁻¹ ∈
+        unitarySubgroup (GL κ ℂ))
+    {i j : κ} (hij : (R.valᴴ * R.val) i j ≠ 0) : d i = d j := by
+  funext k
+  -- Test on the diagonal matrix with entry `u = exp I` in place `k` and `1` elsewhere.
+  let u : ℂˣ := Units.mk0 (Complex.exp Complex.I) (Complex.exp_ne_zero _)
+  have hu : star (u : ℂ) * u = 1 := by
+    simp [u, ← Complex.exp_conj, ← Complex.exp_add]
+  let t : ι → ℂˣ := Pi.mulSingle k u
+  have htu (i) : ∏ j, t j ^ d i j = u ^ d i k := by
+    rw [Finset.prod_eq_single k (fun j _ hj ↦ by simp [t, hj]) (by simp)]
+    simp [t]
+  have htU : GeneralLinearGroup.diagonal t ∈ unitarySubgroup (GL ι ℂ) := by
+    rw [mem_unitarySubgroup_GL_iff_mem_unitaryGroup, coe_diagonal_apply]
+    refine diagonal_mem_unitary.2 (Pi.mem_unitary_iff.2 fun j ↦ ?_)
+    rcases eq_or_ne j k with rfl | hj
+    · simpa [t] using (Units.isUnit u).mem_unitary_of_star_mul_self hu
+    · simp [t, hj]
+  have h := congrFun (congrFun ((Units.conj_mem_unitarySubgroup_iff R _).1 (hR t htU)) i) j
+  simp only [coe_diagonal_apply, star_eq_conjTranspose, diagonal_conjTranspose, mul_diagonal,
+    diagonal_mul, htu] at h
+  have h1 : star ((u : ℂ) ^ d i k) * (u : ℂ) ^ d j k = 1 := by
+    refine mul_right_cancel₀ hij ?_
+    rw [one_mul, mul_right_comm]
+    simpa only [Pi.star_apply, Units.val_zpow_eq_zpow_val] using h
+  have h2 : star ((u : ℂ) ^ d i k) * (u : ℂ) ^ d i k = 1 := by
+    rw [star_zpow₀, ← mul_zpow, hu, _root_.one_zpow]
+  exact Complex.exp_I_zpow_injective
+    (mul_left_cancel₀ (left_ne_zero_of_mul_eq_one h2) (h2.trans h1.symm))
 
 /-- If a representation of `GLₙ` over `ℝ` maps `U(n)` into `U(m)` in the coordinates given by `q`,
 then it maps diagonal matrices with real entries to self-adjoint matrices in these coordinates. -/
