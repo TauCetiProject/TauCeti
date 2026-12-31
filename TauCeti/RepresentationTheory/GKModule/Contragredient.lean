@@ -29,6 +29,8 @@ For admissible `M` on which `K` acts semisimply, `M` is isomorphic to `M^∨∨`
 * `TauCeti.GKModule.contragredientSubmodule M`: the `K`-finite linear forms, a Lie submodule of
   `Dual k V`.
 * `TauCeti.GKModule.contragredient M`: the contragredient `(𝔤, K)`-module `M^∨`.
+* `TauCeti.GKModule.contragredientIncl M`: the inclusion of `M^∨` in the full dual, an intertwining
+  map for `K`.
 * `TauCeti.GKModule.Hom.dualMap φ`: the transpose `N^∨ → M^∨` of a morphism `φ : M → N`.
 
 ## Main statements
@@ -103,6 +105,20 @@ theorem contragredient_ρ_apply_coe [FiniteDimensional k 𝔤] (g : K)
     (f : M.contragredientSubmodule) :
     ((M.contragredient.ρ g f : M.contragredientSubmodule) : Dual k V) = M.ρ.dual g f :=
   (rfl)
+
+/-- **The inclusion of the contragredient in the full dual**, as an intertwining map for `K`: the
+inclusion of the subrepresentation of `K`-finite linear forms. -/
+def contragredientIncl [FiniteDimensional k 𝔤] : IntertwiningMap M.contragredient.ρ M.ρ.dual :=
+  M.ρ.dual.gFiniteSubrepresentation.subtype
+
+@[simp]
+theorem contragredientIncl_apply [FiniteDimensional k 𝔤] (f : M.contragredientSubmodule) :
+    M.contragredientIncl f = (f : Dual k V) :=
+  congrFun M.ρ.dual.gFiniteSubrepresentation.coe_subtype f
+
+theorem contragredientIncl_injective [FiniteDimensional k 𝔤] :
+    Function.Injective M.contragredientIncl :=
+  M.ρ.dual.gFiniteSubrepresentation.subtype_injective
 
 namespace Hom
 

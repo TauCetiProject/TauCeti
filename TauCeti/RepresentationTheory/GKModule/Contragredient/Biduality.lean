@@ -71,18 +71,6 @@ namespace GKModule
 
 variable (M : GKModule Ad V)
 
-/-- The inclusion of the contragredient in the full dual, as a map of representations of `K`. -/
-private def contragredientIncl : IntertwiningMap M.contragredient.ρ M.ρ.dual where
-  toLinearMap := M.contragredientSubmodule.toSubmodule.subtype
-  isIntertwining' g := LinearMap.ext fun f ↦ M.contragredient_ρ_apply_coe g f
-
-private theorem contragredientIncl_apply (f : M.contragredientSubmodule) :
-    M.contragredientIncl f = (f : Dual k V) :=
-  rfl
-
-private theorem contragredientIncl_injective : Function.Injective M.contragredientIncl :=
-  Subtype.val_injective
-
 /-- The action of `K` on the contragredient is semisimple if it is on the module. -/
 instance isSemisimpleRepresentation_contragredient [M.ρ.IsSemisimpleRepresentation] :
     M.contragredient.ρ.IsSemisimpleRepresentation :=
@@ -107,14 +95,14 @@ def contragredientEval : Hom M M.contragredient.contragredient where
       exact h ▸ (M.isGFinite v).map (dualHomEquiv M.contragredient.ρ M.ρ M.contragredientIncl)⟩
   map_add' v w := Subtype.ext (map_add _ v w)
   map_smul' c v := Subtype.ext (map_smul _ c v)
-  map_lie' {x v} := Subtype.ext <| LinearMap.ext fun f ↦ by simp [contragredientIncl_apply]
+  map_lie' {x v} := Subtype.ext <| LinearMap.ext fun f ↦ by simp
   map_ρ g v := Subtype.ext <| LinearMap.ext fun f ↦ by
-    simp [contragredientIncl_apply, Dual.transpose_apply]
+    simp [Dual.transpose_apply]
 
 @[simp]
 theorem coe_contragredientEval_apply (v : V) (f : M.contragredientSubmodule) :
-    (M.contragredientEval v : Dual k M.contragredientSubmodule) f = (f : Dual k V) v :=
-  (rfl)
+    (M.contragredientEval v : Dual k M.contragredientSubmodule) f = (f : Dual k V) v := by
+  simp [contragredientEval]
 
 variable {M}
 
@@ -142,8 +130,7 @@ theorem contragredientEval_bijective [M.ρ.IsSemisimpleRepresentation]
   refine ⟨contragredientEval_injective, fun l ↦ ?_⟩
   obtain ⟨v, hv⟩ := hM.exists_forall_apply_eq M.contragredientIncl M.contragredientIncl_injective
     M.contragredient.isGFinite (M.contragredient.mem_contragredientSubmodule.1 l.property)
-  exact ⟨v, Subtype.ext (LinearMap.ext fun f ↦
-    (M.coe_contragredientEval_apply v f).trans (hv f))⟩
+  exact ⟨v, Subtype.ext (LinearMap.ext fun f ↦ by simpa using hv f)⟩
 
 /-- For a semisimple action of `K`, the contragredient is admissible exactly when the module is. -/
 theorem hasFiniteMultiplicities_contragredient_iff [M.ρ.IsSemisimpleRepresentation] :

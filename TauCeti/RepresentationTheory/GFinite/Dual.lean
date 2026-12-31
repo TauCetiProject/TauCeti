@@ -64,9 +64,8 @@ theorem IsGFinite.exists_dual_apply_ne_zero [ρ.IsSemisimpleRepresentation] {v :
   obtain ⟨p, hp, hpG⟩ := S.exists_equivariant_projection
   let q : IntertwiningMap ρ S.toRepresentation :=
     p.intertwiningMap_of_isIntertwiningMap ρ S.toRepresentation fun g v ↦ Subtype.ext (hpG g v)
-  obtain ⟨h, hh⟩ : ∃ h : Dual k S.toSubmodule, h ⟨v, hvS⟩ ≠ 0 := by
-    by_contra! H
-    exact h0 (congrArg Subtype.val ((forall_dual_apply_eq_zero_iff k _).1 H))
+  obtain ⟨h, hh⟩ := Projective.exists_dual_ne_zero k (x := (⟨v, hvS⟩ : S.toSubmodule))
+    fun h ↦ h0 (congrArg Subtype.val h)
   refine ⟨q.dualMap h, (IsGFinite.of_finiteDimensional h).map q.dualMap, ?_⟩
   rw [IntertwiningMap.dualMap_apply_apply]
   simpa [q, hp ⟨v, hvS⟩] using hh
