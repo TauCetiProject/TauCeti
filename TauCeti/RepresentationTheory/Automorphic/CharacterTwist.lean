@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Lie.Adjoint.Representation.Complexification
 import TauCeti.Algebra.Lie.OfAssociative
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Basic
 import TauCeti.Geometry.Lie.AutomaticSmoothness
+import TauCeti.RepresentationTheory.GKModule.CommutingAction.Equivalence
 import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.Nonarchimedean
 import Mathlib.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
 public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
@@ -589,8 +590,8 @@ theorem isIrreducibleAdmissibleSubquotientOf_twist_iff_of_mulCharacter_mem_range
     simp [hq₀, hK, rightTranslate_mulCharacter]⟩
   have hq (v) : r (q v) = mulCharacter χ (r v.ofTwist) := by
     simpa only [q, GKModule.Hom.coe_mk] using hq₀ v
-  refine GKModule.CommutingAction.isIrreducibleAdmissibleSubquotientOf_twist_iff_of_bijective
-    (isSmoothCharacter_finitePart χ) q ⟨fun t v ↦ hr ?_⟩ ⟨fun v w h ↦ ?_, fun w ↦ ?_⟩
+  refine (GKModule.CommutingAction.isEquivalent_iff.2 ⟨q, ⟨fun t v ↦ hr ?_⟩, fun v w h ↦ ?_,
+    fun w ↦ ?_⟩).isIrreducibleAdmissibleSubquotientOf_twist_iff (isSmoothCharacter_finitePart χ)
   · simp [hq, hD, ← rightTranslate_one_mk, rightTranslate_mulCharacter]
   · apply LieCharacterTwist.ofTwist_injective
     apply hr

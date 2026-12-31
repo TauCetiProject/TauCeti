@@ -19,9 +19,7 @@ part of a character of the adelic group.
 
 Twisting preserves irreducibility, occurrence as a subquotient and, for smooth `ω`, admissibility.
 So for smooth `ω`, `B ⊗ (χ, ω)` is an irreducible admissible subquotient of `A ⊗ (χ, ω)` exactly
-when `B` is one of `A`. If, moreover, the ambient module `A` is isomorphic to its own twist, as the
-space of automorphic forms is by multiplication by an automorphic character, then the irreducible
-admissible subquotients of `A` are stable under twisting.
+when `B` is one of `A`.
 
 ## Main definitions
 
@@ -32,9 +30,8 @@ admissible subquotients of `A` are stable under twisting.
 * `TauCeti.GKModule.CommutingAction.isIrreducible_twist_iff`,
   `TauCeti.GKModule.CommutingAction.isAdmissible_twist_iff`,
   `TauCeti.GKModule.CommutingAction.isSubquotientOf_twist_iff`: invariance under twisting.
-* `TauCeti.GKModule.CommutingAction.isIrreducibleAdmissibleSubquotientOf_twist_iff_of_bijective`:
-  stability of the irreducible admissible subquotients of a module isomorphic to its twist, for
-  smooth `ω`.
+* `TauCeti.GKModule.CommutingAction.isIrreducibleAdmissibleSubquotientOf_twist_iff`: invariance of
+  the relation of being an irreducible admissible subquotient, for smooth `ω`.
 
 ## References
 
@@ -228,20 +225,6 @@ theorem isIrreducibleAdmissibleSubquotientOf_twist_iff (hω : IsSmoothCharacter 
   ⟨fun ⟨h₁, h₂, h₃⟩ ↦ ⟨(isIrreducible_twist_iff χ ω).mp h₁, (isAdmissible_twist_iff hω).mp h₂,
     isSubquotientOf_twist_iff.mp h₃⟩, fun ⟨h₁, h₂, h₃⟩ ↦ ⟨(isIrreducible_twist_iff χ ω).mpr h₁,
       h₂.twist hω, h₃.twist⟩⟩
-
-/-- **Stability of irreducible admissible subquotients under twisting.** Let `ω` be smooth and
-suppose that the ambient module `A` is isomorphic to its twist by `(χ, ω)`. Then a twist by `(χ, ω)`
-is an irreducible admissible subquotient of `A` exactly when the original module is. -/
-theorem isIrreducibleAdmissibleSubquotientOf_twist_iff_of_bijective (hω : IsSmoothCharacter ω)
-    (q : (M.twist χ).Hom M)
-    (hq : (A.twist χ ω).ρ.IsIntertwiningMap A.ρ q.toLieModuleHom.toLinearMap)
-    (hb : Function.Bijective q) :
-    (B.twist χ ω).IsIrreducibleAdmissibleSubquotientOf A ↔
-      B.IsIrreducibleAdmissibleSubquotientOf A := by
-  rw [← isIrreducibleAdmissibleSubquotientOf_twist_iff (A := A) (B := B) (χ := χ) hω]
-  exact ⟨fun h ↦ ⟨h.isIrreducible, h.isAdmissible, h.isSubquotientOf.of_injective _
-    (isIntertwiningMap_inverse q hq hb) (q.inverse_bijective hb).1⟩,
-    fun h ↦ ⟨h.isIrreducible, h.isAdmissible, h.isSubquotientOf.of_injective q hq hb.1⟩⟩
 
 end Group
 
