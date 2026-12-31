@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.Completion
 import Mathlib.RingTheory.Filtration
+import TauCeti.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 
 /-!
 # The congruence kernel of `SLₙ`
@@ -48,6 +49,12 @@ a field (`etaFn_mem_congruenceKernel_iff_eq_one`), by Krull's intersection theor
 * `TauCeti.SpecialLinearGroup.congruenceKernel_eq_bot_iff`: the congruence kernel is trivial
   exactly when every finite-index subgroup contains a principal congruence subgroup of nonzero
   level.
+* `TauCeti.SpecialLinearGroup.congruenceKernel_le_center_of_forall_exists_commutator_le`: the
+  congruence kernel is central if every finite-index normal subgroup `N` contains the commutator
+  subgroup of `SL(n, A)` with a principal congruence subgroup of nonzero level.
+* `RingEquiv.congruenceKernel_eq_bot_iff`: triviality of the congruence kernel is invariant under
+  ring isomorphisms.
+* `TauCeti.SpecialLinearGroup.congruenceKernel_eq_bot_iff_of_finite`: the case of a finite ring.
 
 ## References
 
@@ -158,5 +165,60 @@ theorem congruenceKernel_eq_bot_iff [IsDomain A] :
     rintro _ ⟨⟨I, hI⟩, rfl⟩ _ ⟨⟨J, hJ⟩, rfl⟩
     exact ⟨_, ⟨⟨I * J, mul_ne_zero hI hJ⟩, rfl⟩, ker_map_quotientMk_mono Ideal.mul_le_left,
       ker_map_quotientMk_mono Ideal.mul_le_right⟩
+
+/-- **A criterion for the congruence kernel to be central.** If for every finite-index normal
+subgroup `N` of `SL(n, A)` some principal congruence subgroup of nonzero level is central modulo
+`N`, then the congruence kernel lies in the center of the profinite completion. -/
+theorem congruenceKernel_le_center_of_forall_exists_commutator_le
+    (h : ∀ N : Subgroup (SpecialLinearGroup n A), N.Normal → N.FiniteIndex →
+      ∃ I : Ideal A, I ≠ ⊥ ∧
+        ⁅(⊤ : Subgroup (SpecialLinearGroup n A)), (map (Ideal.Quotient.mk I)).ker⁆ ≤ N) :
+    congruenceKernel n A ≤ Subgroup.center _ := by
+  refine ProfiniteCompletion.familyKernel_le_center fun M ↦ ?_
+  obtain ⟨I, hI, hIM⟩ := h M.toSubgroup inferInstance inferInstance
+  exact ⟨_, ⟨⟨I, hI⟩, rfl⟩, hIM⟩
+
+/-- Over a finite ring, the congruence kernel of `SL(n, A)` is trivial exactly when `1` is the only
+matrix that lies in every principal congruence subgroup of nonzero level. -/
+theorem congruenceKernel_eq_bot_iff_of_finite [Finite A] :
+    congruenceKernel n A = ⊥ ↔ ∀ γ : SpecialLinearGroup n A,
+      (∀ I : Ideal A, I ≠ ⊥ → γ ∈ (map (Ideal.Quotient.mk I)).ker) → γ = 1 := by
+  have hη := ProfiniteCompletion.etaFn_bijective_of_finite (SpecialLinearGroup n A)
+  have h1 : ProfiniteGrp.ProfiniteCompletion.etaFn
+      (GrpCat.of (SpecialLinearGroup n A)) 1 = 1 := map_one
+    (ProfiniteGrp.ProfiniteCompletion.eta (GrpCat.of (SpecialLinearGroup n A))).hom
+  rw [Subgroup.eq_bot_iff_forall, hη.surjective.forall]
+  exact forall_congr' fun γ ↦
+    imp_congr etaFn_mem_congruenceKernel_iff (h1 ▸ hη.injective.eq_iff)
+
+/-- One direction of `RingEquiv.congruenceKernel_eq_bot_iff`. -/
+private theorem congruenceKernel_eq_bot_of_ringEquiv {B : Type*} [CommRing B]
+    [Ring.HasFiniteQuotients B] (e : A ≃+* B) (h : congruenceKernel n A = ⊥) :
+    congruenceKernel n B = ⊥ := by
+  have hmap {I : Ideal A} (hI : I ≠ ⊥) : I.map (e : A →+* B) ≠ ⊥ :=
+    (Ideal.map_eq_bot_iff_of_injective e.injective).not.2 hI
+  rcases finite_or_infinite A with _ | _
+  · have : Finite B := .of_equiv _ e.toEquiv
+    rw [congruenceKernel_eq_bot_iff_of_finite] at h ⊢
+    refine fun γ hγ ↦ (mapEquiv n e).symm.map_eq_one_iff.1 (h _ fun I hI ↦ ?_)
+    have := hγ _ (hmap hI)
+    rw [← e.map_specialLinearGroup_ker_map_quotientMk I] at this
+    obtain ⟨δ, hδ, rfl⟩ := this
+    exact ((mapEquiv n e).symm_apply_apply δ).symm ▸ hδ
+  · have := Ring.HasFiniteQuotients.isDomain_of_infinite A
+    have := e.symm.toMulEquiv.isDomain
+    rw [congruenceKernel_eq_bot_iff] at h ⊢
+    intro H _
+    obtain ⟨I, hI, hIH⟩ := h (H.comap (mapEquiv n e).toMonoidHom) inferInstance
+    refine ⟨I.map (e : A →+* B), hmap hI, ?_⟩
+    rw [← e.map_specialLinearGroup_ker_map_quotientMk I]
+    exact Subgroup.map_le_iff_le_comap.2 hIH
+
+/-- The congruence kernels of `SL(n, A)` and `SL(n, B)`, for isomorphic rings `A` and `B` with
+finite quotients, are either both trivial or both nontrivial. -/
+theorem _root_.RingEquiv.congruenceKernel_eq_bot_iff {B : Type*} [CommRing B]
+    [Ring.HasFiniteQuotients B] (e : A ≃+* B) :
+    congruenceKernel n A = ⊥ ↔ congruenceKernel n B = ⊥ :=
+  ⟨congruenceKernel_eq_bot_of_ringEquiv e, congruenceKernel_eq_bot_of_ringEquiv e.symm⟩
 
 end TauCeti.SpecialLinearGroup
