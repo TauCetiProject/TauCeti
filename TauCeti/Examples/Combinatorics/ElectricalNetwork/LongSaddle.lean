@@ -8,7 +8,9 @@ module
 public import TauCeti.Combinatorics.ElectricalNetwork.BirthDeath
 public import TauCeti.Combinatorics.ElectricalNetwork.MeanExitTime
 public import TauCeti.Combinatorics.ElectricalNetwork.MetastableSet
+import TauCeti.Algebra.BigOperators.Field
 import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
+import TauCeti.Data.Fintype.Fin
 
 /-!
 # Two wells separated by a long path
@@ -19,8 +21,9 @@ edges and loops that make the weights `c 0 = n ^ 2`, `c n = n ^ 4`, `c i = 3` fo
 
 * `{0, n}` is a set of metastable points with `a = n ^ 3` and `b = 1 / n`, hence with ratio
   `1 / n ^ 2`. The walk from `0` enters `n` before it returns with probability `1 / n ^ 3`, from `n`
-  it enters `0` before it returns with probability `1 / n ^ 5`, and from a vertex between the wells
-  it enters one of them before it returns with probability at least `4 / (3 n)`.
+  it enters `0` before it returns with probability `1 / n ^ 5`, and from a vertex `i` between the
+  wells it enters one of them before it returns with probability `(1 / i + 1 / (n - i)) / c i`,
+  which is at least `4 / (3 n)`.
 
 The mean exit time from `0` is approximately the weight of the valley of `0` divided by the capacity
 `cap({0}, {n}) = 1 / n`, but the relative error is much larger than `1 / n ^ 2`. The potential
@@ -82,6 +85,7 @@ theorem longSaddle_cond (m : ℕ) (i j : Fin (2 * m + 1)) :
       else 0 := (rfl)
 
 /-- The graph of `longSaddle m` is the path on `2 m + 1` vertices. -/
+@[simp]
 theorem graph_longSaddle (m : ℕ) : (longSaddle m).graph = pathGraph (2 * m + 1) := by
   ext i j
   rw [graph_adj, longSaddle_cond]
@@ -129,13 +133,8 @@ private theorem sum_inv_cond_longSaddle {i j : Fin (2 * m + 1)} (hij : i ≤ j) 
   have h1 (k : Fin (2 * m)) : (longSaddle m).cond k.castSucc k.succ = 1 := by
     simp [longSaddle_cond, pathGraph_adj, Fin.ext_iff]
   have hcard : #{k : Fin (2 * m) | i ≤ k.castSucc ∧ k.castSucc < j} = (j : ℕ) - i := by
-    rw [← Fin.card_Ico, ← card_map Fin.castSuccEmb]
-    congr 1
-    ext x
-    simp only [Finset.mem_map, mem_filter, mem_univ, true_and, Fin.coe_castSuccEmb, mem_Ico]
-    refine ⟨fun ⟨_, hk, hkx⟩ => hkx ▸ hk, fun hx => ?_⟩
-    obtain ⟨k, rfl⟩ := Fin.exists_castSucc_eq.2 (hx.2.trans_le j.le_last).ne
-    exact ⟨k, hx, rfl⟩
+    simpa [filter_le_lt_eq_Ico, j.le_last.not_gt] using
+      (Fin.card_filter_univ_castSucc fun k => i ≤ k ∧ k < j).symm
   simp [h1, hcard, Nat.cast_sub (Fin.le_def.1 hij)]
 
 /-- **The equilibrium potential** of the wells `0` and `2 m` is linear along the path. -/
@@ -194,6 +193,20 @@ theorem escapeProb_longSaddle_last (hm : 0 < m) :
   rw [eq_div_iff (by positivity)]
   field_simp at h
   linarith
+
+/-- From a vertex `i` strictly between the wells the walk enters one of them before it returns with
+probability `(1 / i + 1 / (2 m - i)) / c i`. -/
+theorem escapeProb_longSaddle_pair {i : Fin (2 * m + 1)} (h0 : 0 < i) (h1 : i < Fin.last (2 * m)) :
+    (longSaddle m).escapeProb {i} {0, Fin.last (2 * m)} i =
+      (1 / (i : ℝ) + 1 / (2 * m - i)) / (longSaddle m).weight i := by
+  have h0' : 0 < (i : ℕ) := h0
+  have h1' : (i : ℕ) < 2 * m := h1
+  have hw : (longSaddle m).weight i ≠ 0 := by
+    rw [weight_longSaddle, ite_eq_right h0'.ne', ite_eq_right h1'.ne]
+    split_ifs <;> norm_num
+  have h := capacity_singleton_left (N := longSaddle m) i {0, Fin.last (2 * m)}
+  rw [capacity_longSaddle_pair h0 h1, coe_pair] at h
+  rw [h, mul_div_cancel_left₀ _ hw]
 
 /-- From every vertex the walk enters one of the wells before it returns with probability at least
 `4 / (3 * (2 m))`. -/
@@ -272,42 +285,32 @@ theorem mem_valley_iff_half_le_hitBefore (hm : 0 < m) {i : Fin (2 * m + 1)} :
     ← Nat.cast_le (α := ℝ)]
   constructor <;> intro h <;> linarith
 
-/-- The sum of an arithmetic progression. -/
-private theorem sum_range_add_mul (n : ℕ) (a b : ℝ) :
-    ∑ k ∈ range n, (a + b * k) = n * a + b * (n * (n - 1) / 2) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [sum_range_succ, ih]
-    push_cast
-    ring
-
 /-- Sums against the weights of `longSaddle m`, for `m = p + 1`. -/
 private theorem sum_weight_mul_longSaddle (p : ℕ) (f : ℕ → ℝ) :
     ∑ i, (longSaddle (p + 1)).weight i * f i =
       (2 * (p + 1) : ℝ) ^ 2 * f 0 + 3 * ∑ k ∈ range (p + 1), f (k + 1) +
         2 * ∑ k ∈ range p, f (p + 2 + k) + (2 * (p + 1) : ℝ) ^ 4 * f (2 * (p + 1)) := by
-  simp_rw [weight_longSaddle]
-  rw [Fin.sum_univ_eq_sum_range (fun k => (if k = 0 then (2 * (p + 1 : ℕ) : ℝ) ^ 2
-      else if k = 2 * (p + 1) then (2 * (p + 1 : ℕ) : ℝ) ^ 4
-      else if k ≤ p + 1 then 3 else 2) * f k),
-    sum_range_succ, show 2 * (p + 1) = p + 1 + p + 1 by ring, sum_range_succ', sum_range_add,
-    mul_sum, mul_sum]
-  have h1 : ∀ k ∈ range (p + 1), (if k + 1 = 0 then (2 * (p + 1 : ℕ) : ℝ) ^ 2
-      else if k + 1 = p + 1 + p + 1 then (2 * (p + 1 : ℕ) : ℝ) ^ 4
-      else if k + 1 ≤ p + 1 then 3 else 2) * f (k + 1) = 3 * f (k + 1) := fun k hk => by
-    rw [mem_range] at hk
-    rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left (by omega)]
-  have h2 : ∀ k ∈ range p, (if p + 1 + k + 1 = 0 then (2 * (p + 1 : ℕ) : ℝ) ^ 2
-      else if p + 1 + k + 1 = p + 1 + p + 1 then (2 * (p + 1 : ℕ) : ℝ) ^ 4
-      else if p + 1 + k + 1 ≤ p + 1 then 3 else 2) * f (p + 1 + k + 1) =
-        2 * f (p + 2 + k) := fun k hk => by
-    rw [mem_range] at hk
-    rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega),
-      show p + 1 + k + 1 = p + 2 + k by ring]
-  rw [sum_congr rfl h1, sum_congr rfl h2]
-  simp
-  ring
+  -- The vertices are `0`, then `1, …, p + 1`, then `p + 2, …, 2 p + 1`, and `2 p + 2`.
+  have hsplit (g : ℕ → ℝ) : ∑ k ∈ range (2 * (p + 1) + 1), g k =
+      g 0 + ∑ k ∈ range (p + 1), g (k + 1) + ∑ k ∈ range p, g (p + 2 + k) + g (2 * (p + 1)) := by
+    rw [sum_range_succ, show 2 * (p + 1) = 1 + (p + 1) + p by ring, sum_range_add, sum_range_add]
+    simp [add_comm, add_left_comm]
+  let w (k : ℕ) : ℝ := if k = 0 then (2 * (p + 1 : ℕ)) ^ 2
+    else if k = 2 * (p + 1) then (2 * (p + 1 : ℕ)) ^ 4 else if k ≤ p + 1 then 3 else 2
+  have h1 : ∀ k ∈ range (p + 1), w (k + 1) = 3 := fun k hk => by
+    have := mem_range.1 hk
+    simp [w, show k + 1 ≠ 2 * (p + 1) by omega, show k ≤ p by omega]
+  have h2 : ∀ k ∈ range p, w (p + 2 + k) = 2 := fun k hk => by
+    have := mem_range.1 hk
+    simp [w, show p + 2 + k ≠ 2 * (p + 1) by omega, show ¬p + 2 + k ≤ p + 1 by omega]
+  calc ∑ i, (longSaddle (p + 1)).weight i * f i
+      = ∑ k ∈ range (2 * (p + 1) + 1), w k * f k := by
+        simp_rw [weight_longSaddle]
+        exact Fin.sum_univ_eq_sum_range (fun k => w k * f k) _
+    _ = _ := by
+        rw [hsplit, sum_congr rfl fun k hk => congrArg (· * f (k + 1)) (h1 k hk),
+          sum_congr rfl fun k hk => congrArg (· * f (p + 2 + k)) (h2 k hk), ← mul_sum, ← mul_sum]
+        simp [w]
 
 /-- **The mean exit time** from the well `0`, multiplied by the capacity between the wells. -/
 theorem capacity_mul_toReal_meanHittingTime_longSaddle (hm : 0 < m) :
@@ -322,11 +325,9 @@ theorem capacity_mul_toReal_meanHittingTime_longSaddle (hm : 0 < m) :
   have hp : (p + 1 : ℝ) ≠ 0 := by positivity
   simp_rw [h, hitBefore_longSaddle hm]
   rw [sum_weight_mul_longSaddle p fun k => 1 - k / (2 * (p + 1 : ℕ)),
-    sum_congr rfl fun k _ => show (1 - ((k + 1 : ℕ) : ℝ) / (2 * (p + 1 : ℕ)) : ℝ) =
-      (1 - 1 / (2 * (p + 1))) + -(1 / (2 * (p + 1))) * k by push_cast; field_simp; ring,
-    sum_congr rfl fun k _ => show (1 - ((p + 2 + k : ℕ) : ℝ) / (2 * (p + 1 : ℕ)) : ℝ) =
-      (1 - (p + 2) / (2 * (p + 1))) + -(1 / (2 * (p + 1))) * k by push_cast; field_simp; ring,
-    sum_range_add_mul, sum_range_add_mul]
+    sum_sub_distrib, sum_sub_distrib, ← sum_div, ← sum_div]
+  push_cast
+  simp only [sum_add_distrib, sum_range_natCast, sum_const, card_range, nsmul_eq_mul]
   push_cast
   field_simp
   ring
@@ -374,6 +375,14 @@ noncomputable def relativeError (m : ℕ) : ℝ :=
     (longSaddle m).capacity {0} {Fin.last (2 * m)} *
       ((longSaddle m).walk.meanHittingTime (Measure.dirac 0) {Fin.last (2 * m)}).toReal) /
     ∑ i ∈ valley m, (longSaddle m).weight i
+
+/-- The relative error is the difference of the weight of the valley of `0` and
+`cap({0}, {2 m}) * E_0 τ_{2 m}`, divided by the weight of the valley. -/
+theorem relativeError_def (m : ℕ) :
+    relativeError m = (∑ i ∈ valley m, (longSaddle m).weight i -
+      (longSaddle m).capacity {0} {Fin.last (2 * m)} *
+        ((longSaddle m).walk.meanHittingTime (Measure.dirac 0) {Fin.last (2 * m)}).toReal) /
+      ∑ i ∈ valley m, (longSaddle m).weight i := (rfl)
 
 /-- The relative error is `(m + 5) / (4 ((2 m) ^ 2 + 3 m))`. -/
 theorem relativeError_eq (m : ℕ) :

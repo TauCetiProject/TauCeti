@@ -100,20 +100,12 @@ theorem sum_cond_mul_sub_of_graph_le_pathGraph (hN : N.graph ≤ pathGraph (m + 
     · rw [N.cond_eq_zero_of_not_adj hxy fun hadj => hy (mem_neighborFinset _ _ _ |>.2 (hN hadj)),
         zero_mul]
 
-/-- A walk along a path passes through every state between its ends. -/
-private theorem mem_support_of_graph_le_pathGraph (hN : N.graph ≤ pathGraph (m + 1))
-    (p : N.graph.Walk i j) {x : Fin (m + 1)} (hix : i ≤ x) (hxj : x ≤ j) : x ∈ p.support := by
-  -- `pathGraph (m + 1)` is by definition the Hasse diagram of `Fin (m + 1)`.
-  have hle : N.graph ≤ hasse (Fin (m + 1)) := hN
-  rw [← p.support_mapLe_eq_support hle]
-  exact (p.mapLe hle).mem_support_hasse_of_ge_of_le hix hxj
-
 /-- On a birth–death chain, resistances add up along the path. -/
 private theorem effResistance_add_of_graph_eq_pathGraph (hN : N.graph = pathGraph (m + 1))
     {x : Fin (m + 1)} (hix : i ≤ x) (hxj : x ≤ j) :
     N.effResistance i j = N.effResistance i x + N.effResistance x j :=
   N.effResistance_eq_add_of_forall_mem_support fun p =>
-    mem_support_of_graph_le_pathGraph hN.le p hix hxj
+    p.mem_support_of_le_pathGraph hN.le hix hxj
 
 private theorem preconnected_of_graph_eq_pathGraph (hN : N.graph = pathGraph (m + 1)) :
     N.graph.Preconnected :=
@@ -238,7 +230,7 @@ theorem capacity_singleton_union_of_graph_le_pathGraph (hN : N.graph ≤ pathGra
     N.capacity {i} (A ∪ B) = N.capacity {i} A + N.capacity {i} B :=
   capacity_singleton_union_of_forall_mem_support (fun h => (hA i h).false)
     (fun h => (hB i h).false) fun a ha b hb p =>
-      mem_support_of_graph_le_pathGraph hN p (hA a ha).le (hB b hb).le
+      p.mem_support_of_le_pathGraph hN (hA a ha).le (hB b hb).le
 
 /-- **Mean hitting times of a birth–death chain, upwards**: for `i ≤ j`, the walk from `i` hits `j`
 in mean time `∑ k, (∑ x ≤ k, c x) / c(k, k + 1)`, the outer sum running over the edges between `i`

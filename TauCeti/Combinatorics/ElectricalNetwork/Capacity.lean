@@ -161,28 +161,6 @@ theorem capacity_eq_sum_cond_mul_of_harmonicAt {f : V → ℝ}
     ((eqOn_hitBefore (fun v hv _ => hfA v hv) hfB).mono Set.inter_subset_left)
     (fun v _ hv => hf v hv) fun v _ hv => harmonicAt_hitBefore_of_notMem_union hv]
 
-/-- Suppose that a set `S` of vertices containing `A` borders only on the vertex `x ∉ S`. The
-potential `P_·(τ_x < τ_A)`, cut off to `1` outside `S`, is harmonic off `{x} ∪ A`. -/
-private theorem harmonicAt_ite_hitBefore {S : Set V} [DecidablePred (· ∈ S)] (hxS : x ∉ S)
-    (hAS : ∀ a ∈ A, a ∈ S) (hS : ∀ u ∈ S, ∀ v ∉ S, v ≠ x → N.cond u v = 0)
-    {v : V} (hv : v ∉ (({x} : Finset V) ∪ A : Set V)) :
-    N.HarmonicAt (fun u => if u ∈ S then N.hitBefore {x} A u else 1) v := by
-  rw [Set.mem_union, coe_singleton, Set.mem_singleton_iff, not_or] at hv
-  rw [harmonicAt_def]
-  by_cases hvS : v ∈ S
-  · refine (sum_congr rfl fun u _ => ?_).trans
-      (sum_cond_mul_hitBefore_sub_eq_zero (N := N) (A := {x}) (B := A) hv.1 hv.2)
-    rcases eq_or_ne u x with rfl | hux
-    · simp [hvS, hxS, hitBefore_eq_one_of_mem_of_notMem (N := N) (Set.mem_singleton u)
-        (mem_coe.not.2 fun hu => hxS (hAS u hu))]
-    · by_cases huS : u ∈ S
-      · simp [hvS, huS]
-      · simp [hS v hvS u huS hux]
-  · refine sum_eq_zero fun u _ => ?_
-    by_cases huS : u ∈ S
-    · simp [N.symm v u, hS u huS v hvS hv.1]
-    · simp [hvS, huS]
-
 /-- **Conductances in parallel at a cut vertex.** If every walk from a vertex of `A` to a vertex of
 `B` passes through `x`, and `x` lies in neither set, then
 `cap({x}, A ∪ B) = cap({x}, A) + cap({x}, B)`. No connectivity is assumed. -/
@@ -208,10 +186,12 @@ theorem capacity_singleton_union_of_forall_mem_support [DecidableEq V] (hxA : x 
     rw [N.symm, hS v (by_contra fun hvS => hv ⟨hvS, hvx⟩) u hu.1 hu.2]
   let f (v : V) : ℝ := if v ∈ S then N.hitBefore {x} A v else 1
   let g (v : V) : ℝ := if v ∈ T then N.hitBefore {x} B v else 1
-  have hf {v : V} (hv : v ∉ (({x} : Finset V) ∪ A : Set V)) : N.HarmonicAt f v :=
-    harmonicAt_ite_hitBefore hxS hAS hS hv
-  have hg {v : V} (hv : v ∉ (({x} : Finset V) ∪ B : Set V)) : N.HarmonicAt g v :=
-    harmonicAt_ite_hitBefore hxT hBT hT hv
+  have hf {v : V} (hv : v ∉ (({x} : Finset V) ∪ A : Set V)) : N.HarmonicAt f v := by
+    rw [Set.mem_union, not_or, coe_singleton] at hv
+    exact harmonicAt_ite_hitBefore (fun u hu => hAS u hu.2) hS hv.1 hv.2
+  have hg {v : V} (hv : v ∉ (({x} : Finset V) ∪ B : Set V)) : N.HarmonicAt g v := by
+    rw [Set.mem_union, not_or, coe_singleton] at hv
+    exact harmonicAt_ite_hitBefore (fun u hu => hBT u hu.2) hT hv.1 hv.2
   have hfA : ∀ v ∈ A, f v = 0 := fun v hv => by simp [f, hAS v hv, hv]
   have hgB : ∀ v ∈ B, g v = 0 := fun v hv => by simp [g, hBT v hv, hv]
   have hfx : f x = 1 := ite_eq_right hxS
