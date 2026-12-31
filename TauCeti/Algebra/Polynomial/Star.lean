@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
-public import Mathlib.Algebra.Polynomial.Reverse
 public import Mathlib.Algebra.Star.Basic
 public import Mathlib.Algebra.Star.Module
 
@@ -20,9 +19,6 @@ coefficients takes self-adjoint values at self-adjoint elements, for instance at
 matrix; `IsSelfAdjoint.aeval` records this for a coefficient ring with trivial star, such as `ℝ`.
 When `γ * star γ = 1` and `aeval γ v * γ = 1`, `Polynomial.star_aeval_eq_aeval_comp`
 expresses `star (aeval γ f)` as `aeval γ ((f.map (starRingEnd R)).comp v)`.
-If `z * star z = 1` in `R`, for instance on the unit circle of `ℂ`, then `z ^ N * star (p.eval z)`
-is itself a polynomial in `z`, the reflection in degree `N` of `p` with conjugated coefficients
-(`Polynomial.eval_reflect_map_starRingEnd`).
 
 ## Provenance
 
@@ -56,20 +52,6 @@ theorem star_aeval_eq_aeval_comp {γ : A} {v : R[X]}
     star (aeval γ f) = aeval γ ((f.map (starRingEnd R)).comp v) := by
   have h_inv : star γ = aeval γ v := (left_inv_eq_right_inv hv hγ).symm
   rw [star_aeval, h_inv, aeval_comp]
-
-/-- If `z * star z = 1` and `p` has degree at most `N`, the reflection in degree `N` of `p` with its
-coefficients conjugated takes the value `z ^ N * star (p.eval z)` at `z`. -/
-theorem eval_reflect_map_starRingEnd {p : R[X]} {N : ℕ} (hp : p.natDegree ≤ N) {z : R}
-    (hz : z * star z = 1) :
-    ((p.map (starRingEnd R)).reflect N).eval z = z ^ N * star (p.eval z) := by
-  have hz' : star z * z = 1 := by rw [mul_comm, hz]
-  let _ : Invertible (star z) := ⟨z, hz, hz'⟩
-  have h := eval₂_reflect_mul_pow (RingHom.id R) (star z) N (p.map (starRingEnd R))
-    (natDegree_map_le.trans hp)
-  have hstar : (p.map (starRingEnd R)).eval (star z) = star (p.eval z) := by
-    simpa using (star_aeval p z).symm
-  rw [invOf_eq_right_inv hz', eval₂_id, eval₂_id, hstar] at h
-  rw [← h, mul_left_comm, ← mul_pow, hz, one_pow, mul_one]
 
 end Polynomial
 

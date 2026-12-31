@@ -19,10 +19,10 @@ integrating resolvents: on the resolvent set, multiplication by the scalar `r` g
 for `r ≠ 0`. The first resolvent identity
 `(r1 - a)⁻¹ - (s1 - a)⁻¹ = (s - r) (r1 - a)⁻¹ (s1 - a)⁻¹` turns products of resolvents into
 differences. For a polynomial `q`, `q(r) (r1 - a)⁻¹` differs from `q(a) (r1 - a)⁻¹` by a polynomial
-in `r` of degree less than that of `q`; so if `q(a) = 0`, the resolvent is a rational function with
-denominator `q`. Every element commuting with `a` commutes with all resolvents of `a`, unital
-algebra homomorphisms preserve the resolvent on the resolvent set, and conjugation by a unit
-conjugates the resolvent.
+in `r` of degree less than that of `q`; so if `q(a) = 0`, the resolvent is this polynomial divided
+by `q(r)` wherever `q(r)` is a unit. Every element commuting with `a` commutes with all resolvents
+of `a`, unital algebra homomorphisms preserve the resolvent on the resolvent set, and conjugation by
+a unit conjugates the resolvent.
 -/
 
 public section
@@ -62,7 +62,8 @@ open Polynomial in
 the resolvent set of `a`,
 `q(r) (r1 - a)⁻¹ = q(a) (r1 - a)⁻¹ + ∑_{i < n} rⁱ qᵢ₊₁(a)`,
 where `qⱼ = divX^[j] q` is `q` with its `j` lowest coefficients removed and the others shifted
-down. If `q(a) = 0` this writes the resolvent as a polynomial in `r` divided by `q(r)`. -/
+down. If `q(a) = 0` and `q(r)` is a unit, this writes the resolvent as a polynomial in `r` divided
+by `q(r)`. -/
 theorem eval_smul_resolvent {a : A} {r : R} (hr : r ∈ resolventSet R a) {q : R[X]} {n : ℕ}
     (hq : q.natDegree ≤ n) :
     q.eval r • resolvent a r = aeval a q * resolvent a r +

@@ -10,8 +10,8 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 import Mathlib.Analysis.Calculus.ContDiff.Polynomial
-import TauCeti.Algebra.Polynomial.Star
 import TauCeti.Analysis.Calculus.MetricVariation
+import TauCeti.Analysis.Complex.Polynomial.Circle
 import TauCeti.Geometry.Euclidean.IntegralGeometry.Crofton
 import TauCeti.Topology.EMetricSpace.CurveLength
 
@@ -58,28 +58,27 @@ namespace TauCeti
 /-- The polynomial whose zeros on the unit circle are the points where the projection of `p / q`
 to the direction `w` takes the value `c`. -/
 private noncomputable def levelPolynomial (p q : ℂ[X]) (N : ℕ) (w : ℂ) (c : ℝ) : ℂ[X] :=
-  C (conj w) * p * (q.map (starRingEnd ℂ)).reflect N +
-    C w * (p.map (starRingEnd ℂ)).reflect N * q -
-      C (2 * c : ℂ) * q * (q.map (starRingEnd ℂ)).reflect N
+  C (conj w) * p * reversedPoly N q + C w * reversedPoly N p * q -
+    C (2 * c : ℂ) * q * reversedPoly N q
 
 private theorem natDegree_levelPolynomial_le {p q : ℂ[X]} {N : ℕ} (hp : p.natDegree ≤ N)
     (hq : q.natDegree ≤ N) (w : ℂ) (c : ℝ) :
     (levelPolynomial p q N w c).natDegree ≤ 2 * N := by
-  have hr {f : ℂ[X]} (hf : f.natDegree ≤ N) :
-      ((f.map (starRingEnd ℂ)).reflect N).natDegree ≤ N :=
-    natDegree_reflect_le.trans (max_le le_rfl (natDegree_map_le.trans hf))
   have hC {f : ℂ[X]} (a : ℂ) (hf : f.natDegree ≤ N) : (C a * f).natDegree ≤ N :=
     (natDegree_C_mul_le a f).trans hf
   rw [levelPolynomial, two_mul N, ← max_self (N + N)]
   exact natDegree_sub_le_of_le (natDegree_add_le_of_degree_le
-    (natDegree_mul_le_of_le (hC _ hp) (hr hq)) (natDegree_mul_le_of_le (hC _ (hr hp)) hq))
-    (natDegree_mul_le_of_le (hC _ hq) (hr hq))
+    (natDegree_mul_le_of_le (hC _ hp) (natDegree_reversedPoly_le hq))
+    (natDegree_mul_le_of_le (hC _ (natDegree_reversedPoly_le hp)) hq))
+    (natDegree_mul_le_of_le (hC _ hq) (natDegree_reversedPoly_le hq))
 
 private theorem eval_levelPolynomial_eq_zero_iff {p q : ℂ[X]} {N : ℕ} (hp : p.natDegree ≤ N)
     (hq : q.natDegree ≤ N) (w : ℂ) (c : ℝ) {z : ℂ} (hz : ‖z‖ = 1) (hqz : q.eval z ≠ 0) :
     (levelPolynomial p q N w c).eval z = 0 ↔ ⟪w, p.eval z / q.eval z⟫ = c := by
   have hz0 : z ≠ 0 := norm_ne_zero_iff.1 (by simp [hz])
-  have hz1 : z * star z = 1 := by simp [Complex.mul_conj', hz]
+  have hrev {f : ℂ[X]} (hf : f.natDegree ≤ N) :
+      (reversedPoly N f).eval z = z ^ N * conj (f.eval z) :=
+    eval_reversedPoly hf ⟨z, mem_sphere_zero_iff_norm.2 hz⟩
   have hqz' : conj (q.eval z) ≠ 0 := (_root_.map_ne_zero _).2 hqz
   have key : (levelPolynomial p q N w c).eval z = z ^ N * (q.eval z * conj (q.eval z)) *
       (2 * ((⟪w, p.eval z / q.eval z⟫ - c : ℝ) : ℂ)) := by
@@ -87,9 +86,7 @@ private theorem eval_levelPolynomial_eq_zero_iff {p q : ℂ[X]} {N : ℕ} (hp : 
         conj w * (p.eval z / q.eval z) + w * (conj (p.eval z) / conj (q.eval z)) := by
       rw [Complex.inner, ← Complex.ofReal_ofNat, ← Complex.ofReal_mul, ← Complex.add_conj]
       simp [mul_comm]
-    simp only [levelPolynomial, eval_sub, eval_add, eval_mul, eval_C,
-      eval_reflect_map_starRingEnd hp hz1, eval_reflect_map_starRingEnd hq hz1,
-      ← starRingEnd_apply]
+    simp only [levelPolynomial, eval_sub, eval_add, eval_mul, eval_C, hrev hp, hrev hq]
     rw [Complex.ofReal_sub, mul_sub, h]
     field_simp
   have h0 : z ^ N * (q.eval z * conj (q.eval z)) ≠ 0 :=

@@ -11,7 +11,6 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.Analysis.Normed.Algebra.Kreiss.Basic
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.LinearAlgebra.Charpoly.Basic
-import TauCeti.Algebra.Algebra.Resolvent
 import TauCeti.Analysis.Complex.RationalArcLength
 import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Cycle
 import TauCeti.FieldTheory.Minpoly.Spectrum
@@ -65,25 +64,7 @@ namespace TauCeti
 
 section Algebra
 
-variable {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] {a : A}
-
-/-- A functional of the resolvent of an integral element is a rational function whose order is the
-degree of the minimal polynomial. -/
-private theorem exists_forall_apply_resolvent_eq_div (ha : IsIntegral ℂ a) (g : A →ₗ[ℂ] ℂ) :
-    ∃ p : ℂ[X], p.natDegree ≤ (minpoly ℂ a).natDegree ∧ ∀ z ∈ resolventSet ℂ a,
-      g (resolvent a z) = p.eval z / (minpoly ℂ a).eval z := by
-  refine ⟨∑ i ∈ Finset.range (minpoly ℂ a).natDegree,
-    C (g (aeval a (divX^[i + 1] (minpoly ℂ a)))) * X ^ i,
-    natDegree_sum_le_of_forall_le _ _ fun i hi ↦
-      (natDegree_C_mul_X_pow_le _ _).trans (Finset.mem_range.1 hi).le, fun z hz ↦ ?_⟩
-  have h := congrArg g (spectrum.eval_smul_resolvent hz (le_refl (minpoly ℂ a).natDegree))
-  rw [minpoly.aeval, zero_mul, zero_add, map_smul, map_sum, smul_eq_mul] at h
-  rw [eq_div_iff (mt ha.mem_spectrum_iff_isRoot_minpoly.2 (not_not.2 hz)), mul_comm, h,
-    eval_finsetSum]
-  exact Finset.sum_congr rfl fun i _ ↦ by
-    rw [map_smul, smul_eq_mul, eval_C_mul, eval_X_pow, mul_comm]
-
-variable [CompleteSpace A]
+variable {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] [CompleteSpace A] {a : A}
 
 /-- The contour integral of `zᵏ⁺¹ (z1 - a)⁻²` bounds a functional of `aᵏ` by the arc length of the
 image of the circle under the same functional of the resolvent. -/
@@ -134,7 +115,7 @@ private theorem norm_pow_le_of_kreissConstant_le (ha : IsIntegral ℂ a) {C : �
   have hnorm (θ : ℝ) : ‖circleMap 0 R θ‖ = R := by simp [abs_of_pos (one_pos.trans hR1)]
   have hkreiss (θ : ℝ) := kreissConstant_le_coe_iff.1 hC (circleMap 0 R θ) (by rwa [hnorm])
   obtain ⟨g, hg, hgk⟩ := exists_dual_vector'' ℂ (a ^ k)
-  obtain ⟨p, hp, hpq⟩ := exists_forall_apply_resolvent_eq_div ha (g : A →ₗ[ℂ] ℂ)
+  obtain ⟨p, hp, hpq⟩ := ha.exists_forall_apply_resolvent_eq_div (g : A →ₗ[ℂ] ℂ)
   have hpq' (θ : ℝ) : g (resolvent a (circleMap 0 R θ)) =
       p.eval (circleMap 0 R θ) / (minpoly ℂ a).eval (circleMap 0 R θ) := hpq _ (hkreiss θ).1
   -- On the circle the functional of the resolvent is at most `(k + 1) C`.
@@ -145,7 +126,7 @@ private theorem norm_pow_le_of_kreissConstant_le (ha : IsIntegral ℂ a) {C : �
     rw [← hpq']
     exact (g.le_of_opNorm_le hg _).trans (by rwa [one_mul])
   have hlen := integral_norm_deriv_eval_div_eval_circleMap_le hp le_rfl
-    (fun θ ↦ mt ha.mem_spectrum_iff_isRoot_minpoly.2 (not_not.2 (hkreiss θ).1)) hbound
+    (fun θ ↦ ha.eval_minpoly_ne_zero_of_mem_resolventSet (hkreiss θ).1) hbound
   have h := norm_apply_pow_le_integral_norm_deriv (one_pos.trans hR1) hσ g k
   simp only [hpq', hgk, RCLike.norm_ofReal, abs_norm] at h
   have hexp : R ^ (k + 1) ≤ Real.exp 1 := by
@@ -178,7 +159,7 @@ theorem powerBound_le_exp_one_mul_natDegree_minpoly_mul_kreissConstant (ha : IsI
     have := powerBound_le_coe_iff (C := (Real.exp 1).toNNReal * (minpoly ℂ a).natDegree * C).2
       fun k ↦ by
         simpa [(Real.exp_pos 1).le] using norm_pow_le_of_kreissConstant_le ha hC.ge k
-    simpa [ENNReal.ofReal] using this
+    simpa [ENNReal.ofNNReal_toNNReal] using this
 
 end Algebra
 
@@ -217,7 +198,7 @@ theorem exists_forall_powerBound_le_iff_exists_forall_kreissConstant_le {ι : Ty
     refine ⟨(Real.exp 1).toNNReal * N * C, fun i ↦ ?_⟩
     refine (powerBound_le_exp_one_mul_finrank_mul_kreissConstant (T i)).trans ?_
     push_cast
-    rw [← ENNReal.ofReal]
+    rw [ENNReal.ofNNReal_toNNReal]
     gcongr
     · exact hN i
     · exact hC i
