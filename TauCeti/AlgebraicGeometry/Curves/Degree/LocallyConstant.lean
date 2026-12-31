@@ -58,9 +58,8 @@ namespace TauCeti.AlgebraicGeometry.LineBundleClass
 morphism of relative dimension at most one to a locally Noetherian scheme. For a line-bundle class
 `a` on `X`, the degree of the restriction of `a` to the fibre of `f` over `s` is a locally constant
 function of `s ∈ S`. -/
-theorem isLocallyConstant_eulerDegree_pullback_fiberι {X S : Scheme.{u}} (f : X ⟶ S)
-    [IsLocallyNoetherian S] [IsProper f] [Flat f] [RelativeDimensionLE 1 f]
-    (a : LineBundleClass X) :
+theorem isLocallyConstant_eulerDegree_pullback_fiberι {X S : Scheme.{u}} (a : LineBundleClass X)
+    (f : X ⟶ S) [IsLocallyNoetherian S] [IsProper f] [Flat f] [RelativeDimensionLE 1 f] :
     IsLocallyConstant fun s : S ↦
       letI := f.fiberOverSpecResidueField s
       eulerDegree (S.residueField s) (pullback (f.fiberι s) a) := by
@@ -85,7 +84,7 @@ theorem isLocallyConstant_eulerDegree_fiber {R : Type u} [CommRing R] [IsNoether
         (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField)))) a) := by
   -- The points of `Spec (.of R)` are by definition the primes of `R`, with the same topology.
   have h : IsLocallyConstant fun p : PrimeSpectrum R ↦ _ :=
-    isLocallyConstant_eulerDegree_pullback_fiberι (X ↘ Spec (.of R)) a
+    a.isLocallyConstant_eulerDegree_pullback_fiberι (X ↘ Spec (.of R))
   convert h using 1
   funext p
   obtain ⟨L, rfl⟩ := mk_surjective a
@@ -106,6 +105,6 @@ theorem eulerDegree_pullback_eq_of_isPullback {X S : Scheme.{u}} {f : X ⟶ S}
     eulerDegree K (pullback g a) = eulerDegree K' (pullback g' a) := by
   rw [H.eulerDegree_pullback_eq_eulerDegree_pullback_fiberι rfl,
     H'.eulerDegree_pullback_eq_eulerDegree_pullback_fiberι rfl]
-  exact (isLocallyConstant_eulerDegree_pullback_fiberι f a).apply_eq_of_preconnectedSpace _ _
+  exact (a.isLocallyConstant_eulerDegree_pullback_fiberι f).apply_eq_of_preconnectedSpace _ _
 
 end TauCeti.AlgebraicGeometry.LineBundleClass

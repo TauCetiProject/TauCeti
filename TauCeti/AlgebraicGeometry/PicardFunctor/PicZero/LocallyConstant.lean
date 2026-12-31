@@ -66,8 +66,8 @@ theorem isLocallyConstant_relativePicardFiberDegree (T : Over S) [IsLocallyNoeth
       relativePicardFiberDegree f (T := op T) (T.left.fromSpecResidueField t) c := by
   obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective c
   obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective a
-  convert LineBundleClass.isLocallyConstant_eulerDegree_pullback_fiberι (pullback.fst T.hom f)
-    (LineBundleClass.mk L) using 1
+  convert (LineBundleClass.mk L).isLocallyConstant_eulerDegree_pullback_fiberι
+    (pullback.fst T.hom f) using 1
   funext t
   rw [relativePicardFiberDegree_fromSpecResidueField_mk_eq_eulerDegree_fiber,
     LineBundleClass.pullback_mk, LineBundleClass.eulerDegree_mk]
