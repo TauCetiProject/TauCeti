@@ -90,7 +90,9 @@ a chain of primes below a minimal prime `Q` over `P` contracts to a chain of the
 * `Prime.height_span_singleton_eq_one`: in a domain with well-founded divisibility,
   a prime element generates a height-one prime.
 * `Ideal.two_le_height_of_isRelPrime`: in a unique factorization domain, a prime containing two
-  relatively prime elements has height at least two.
+  relatively prime elements has height at least two, and
+  `Ideal.notMem_or_notMem_of_isRelPrime_of_height_le_one`: a prime of height at most one misses
+  one of any two relatively prime elements.
 * `Ideal.two_le_height_span_pair_of_isRelPrime`: in a unique factorization domain, two relatively
   prime elements generate an ideal of height at least two.
 * `Ideal.height_span_pair_eq_two_of_isRelPrime`: in a Noetherian unique factorization domain,
@@ -285,6 +287,14 @@ theorem two_le_height_of_isRelPrime (h : IsRelPrime x y) {p : Ideal R} [p.IsPrim
   calc (2 : ℕ∞) = 1 + 1 := one_add_one_eq_two.symm
     _ ≤ (span {q}).height + 1 := by gcongr
     _ ≤ p.height := h₂
+
+/-- In a unique factorization domain, a prime ideal of height at most one misses one of any two
+relatively prime elements. -/
+theorem notMem_or_notMem_of_isRelPrime_of_height_le_one (h : IsRelPrime x y) {p : Ideal R}
+    [p.IsPrime] (hp : p.height ≤ 1) : x ∉ p ∨ y ∉ p := by
+  by_contra hxy
+  push Not at hxy
+  exact absurd ((two_le_height_of_isRelPrime h hxy.1 hxy.2).trans hp) (by decide)
 
 /-- In a unique factorization domain, two relatively prime elements generate an ideal of height
 at least two. The unit ideal, which has no minimal primes, has height `⊤`. -/
