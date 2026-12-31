@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.MeasureTheory.Varifold.Rectifiable.Varifold
+public import TauCeti.MeasureTheory.Measure.Prod.CompactSpace
 public import TauCeti.Probability.Kernel.Disintegration.SigmaFinite
 import Mathlib.MeasureTheory.Covering.BesicovitchVectorSpace
 import TauCeti.MeasureTheory.Covering.Besicovitch
