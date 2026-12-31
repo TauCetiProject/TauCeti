@@ -11,11 +11,11 @@ public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Integral
 public import TauCeti.Algebra.Bialgebra.GeometricallyReductive
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Action
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.QuotientMap
-import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
 import TauCeti.AlgebraicGeometry.Morphisms.UnderlyingMap
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Over
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
 # The affine quotient `X // G` of an affine scheme by an affine group action

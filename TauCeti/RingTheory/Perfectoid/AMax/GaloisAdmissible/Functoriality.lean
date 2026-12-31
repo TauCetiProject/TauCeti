@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.Perfectoid.AMax.GaloisAdmissible.LinearFrobeniu
 import TauCeti.LinearAlgebra.End.Aeval
 import TauCeti.LinearAlgebra.TensorProduct.Retraction
 import TauCeti.RepresentationTheory.PeriodRing.Filter.Subrepresentation
-import TauCeti.RingTheory.Perfectoid.AMax.BDeRham.FixedRatio
+import TauCeti.RingTheory.Perfectoid.PeriodRing.BDeRham.FixedRatio
 
 /-!
 # Functoriality of `B_max`-admissibility
@@ -91,6 +91,25 @@ namespace TauCeti.GaloisRep
 open Perfectoid TensorProduct Topology Filter Polynomial
 open scoped TauCeti.Perfectoid.ACris
 
+/-- `PadicComplexInt.dvd_of_eventually_mul_smul_eq` for a ring `B` equal to `B_max` over `𝓞_ℂ_[ℓ]`,
+with equal ring structure and action. It is applied to `B_max` over `PeriodBase ℓ`: the kernel then
+compares the two ring structures once, and does not unfold the products and the divisibility in the
+two rings, which takes minutes. -/
+private theorem dvd_of_eventually_mul_smul_eq_of_heq {ℓ : ℕ} [Fact ℓ.Prime] {B : Type}
+    [i : CommRing B] [s : SMul (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ) B]
+    (hB : B = Perfectoid.BMax ℓ 𝓞_ℂ_[ℓ])
+    (hi : HEq i (inferInstance : CommRing (Perfectoid.BMax ℓ 𝓞_ℂ_[ℓ])))
+    (hs : HEq s (inferInstance :
+      SMul (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ) (Perfectoid.BMax ℓ 𝓞_ℂ_[ℓ])))
+    {b c : B} (hc : c ≠ 0)
+    (h : ∀ᶠ σ : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ in 𝓝 1, c * σ • b = σ • c * b) : c ∣ b := by
+  subst hB
+  cases hi
+  cases hs
+  exact PadicComplexInt.dvd_of_eventually_mul_smul_eq hc h
+
+open scoped TauCeti.GaloisRep.PeriodBase
+
 variable {ℓ : ℕ} [Fact ℓ.Prime] {Γ V W : Type*} [Monoid Γ] [AddCommGroup V] [Module ℤ_[ℓ] V]
   [AddCommGroup W] [Module ℤ_[ℓ] W] {j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)}
   {ρ : Representation ℤ_[ℓ] Γ V} {ρ' : Representation ℤ_[ℓ] Γ W}
@@ -103,9 +122,10 @@ theorem IsPotentiallyMaxAdmissible.of_span_range_eq_top {ι : Type*} {U : ι →
     (hf : ∀ i, ∀ᶠ g in (𝓝 1).comap j, ∀ v, f i (σ i g v) = ρ' g (f i v))
     (hspan : Submodule.span ℤ_[ℓ] (⋃ i, Set.range (f i)) = ⊤) :
     IsPotentiallyMaxAdmissible j ρ' :=
-  (Perfectoid.potentiallyMaxAdmissible_iff_maxAdmissibleAlong _ _ j).2 <|
+  (Perfectoid.potentiallyMaxAdmissible_iff_maxAdmissibleAlong (PeriodBase ℓ) j).2 <|
     MaxAdmissibleAlong.of_span_range_eq_top f
-      (fun i ↦ (Perfectoid.potentiallyMaxAdmissible_iff_maxAdmissibleAlong _ _ j).1 (h i)) hf hspan
+      (fun i ↦ (Perfectoid.potentiallyMaxAdmissible_iff_maxAdmissibleAlong (PeriodBase ℓ) j).1
+        (h i)) hf hspan
 
 /-- If the `f i` from `B_max`-admissible representations span the target and are equivariant,
 the target is `B_max`-admissible. -/
@@ -115,9 +135,9 @@ theorem IsMaxAdmissible.of_span_range_eq_top {ι : Type*} {U : ι → Type*}
     (hf : ∀ i g v, f i (σ i g v) = ρ' g (f i v))
     (hspan : Submodule.span ℤ_[ℓ] (⋃ i, Set.range (f i)) = ⊤) :
     IsMaxAdmissible j ρ' :=
-  (Perfectoid.maxAdmissible_iff_maxAdmissibleAlong_top _ _ j).2 <|
+  (Perfectoid.maxAdmissible_iff_maxAdmissibleAlong_top (PeriodBase ℓ) j).2 <|
     MaxAdmissibleAlong.of_span_range_eq_top f
-      (fun i ↦ (Perfectoid.maxAdmissible_iff_maxAdmissibleAlong_top _ _ j).1 (h i))
+      (fun i ↦ (Perfectoid.maxAdmissible_iff_maxAdmissibleAlong_top (PeriodBase ℓ) j).1 (h i))
       (fun i ↦ Eventually.of_forall (hf i)) hspan
 
 /-- Potential `B_max`-admissibility passes to quotients: it is carried along a surjective linear map
@@ -125,17 +145,17 @@ that is equivariant for the `g` with `j g` near `1`. -/
 theorem IsPotentiallyMaxAdmissible.of_surjective (h : IsPotentiallyMaxAdmissible j ρ)
     (f : V →ₗ[ℤ_[ℓ]] W) (hf : ∀ᶠ g in (𝓝 1).comap j, ∀ v, f (ρ g v) = ρ' g (f v))
     (hsurj : Function.Surjective f) : IsPotentiallyMaxAdmissible j ρ' :=
-  (Perfectoid.potentiallyMaxAdmissible_iff_maxAdmissibleAlong _ _ j).2 <|
-    ((Perfectoid.potentiallyMaxAdmissible_iff_maxAdmissibleAlong _ _ j).1 h).of_surjective f hf
-      hsurj
+  (Perfectoid.potentiallyMaxAdmissible_iff_maxAdmissibleAlong (PeriodBase ℓ) j).2 <|
+    ((Perfectoid.potentiallyMaxAdmissible_iff_maxAdmissibleAlong (PeriodBase ℓ)
+      j).1 h).of_surjective f hf hsurj
 
 /-- `B_max`-admissibility passes to quotients: it is carried along an equivariant surjective linear
 map. -/
 theorem IsMaxAdmissible.of_surjective (h : IsMaxAdmissible j ρ) (f : V →ₗ[ℤ_[ℓ]] W)
     (hf : ∀ g v, f (ρ g v) = ρ' g (f v)) (hsurj : Function.Surjective f) :
     IsMaxAdmissible j ρ' :=
-  (Perfectoid.maxAdmissible_iff_maxAdmissibleAlong_top _ _ j).2 <|
-    ((Perfectoid.maxAdmissible_iff_maxAdmissibleAlong_top _ _ j).1 h).of_surjective f
+  (Perfectoid.maxAdmissible_iff_maxAdmissibleAlong_top (PeriodBase ℓ) j).2 <|
+    ((Perfectoid.maxAdmissible_iff_maxAdmissibleAlong_top (PeriodBase ℓ) j).1 h).of_surjective f
       (.of_forall hf) hsurj
 
 section Injective
@@ -144,11 +164,13 @@ section Injective
 `B_max` that is fixed by all `g` with `j g` near `1` lies in `B_max`. -/
 theorem dvd_of_eventually_smul_mul_eq (hj : Set.range j ∈ 𝓝 1) {b c : BMax ℓ} (hc : c ≠ 0)
     (h : letI := bMaxAction j; ∀ᶠ g in (𝓝 1).comap j, (g • b) * c = b * (g • c)) : c ∣ b := by
-  refine PadicComplexInt.dvd_of_eventually_mul_mapMonoidHom_eq
-    (isPrimitiveRootSystem_periodRootSystem ℓ) hc ?_
+  -- the ring and its instances are given explicitly, so that they are the ones of `BMax ℓ`
+  have key := @dvd_of_eventually_mul_smul_eq_of_heq ℓ _ (BMax ℓ) inferInstance inferInstance
+    rfl HEq.rfl HEq.rfl b c
+  refine key hc ?_
   rw [← Filter.map_comap_of_mem hj, Filter.eventually_map]
   refine h.mono fun g hg ↦ ?_
-  simp only [bMaxAction_smul_def, bMaxGaloisAction_apply] at hg
+  simp only [bMaxAction_smul_def] at hg
   rw [mul_comm, hg, mul_comm]
 
 section Family
@@ -165,8 +187,8 @@ theorem IsPotentiallyMaxAdmissible.of_jointly_injective [Finite κ] (hj : Set.ra
     (hinj : Function.Injective (LinearMap.pi f)) : IsPotentiallyMaxAdmissible j ρ := by
   let := bMaxAction j
   have := smulCommClass_bMaxAction j
-  have : IsDomain (BMax ℓ) := BMaxAwayPeriod.isDomain (NeZero.ne (ℓ : 𝓞_ℂ_[ℓ]))
-    (PadicComplexInt.ker_fontaineTheta_eq_span_xi (isPrimitiveRootSystem_periodRootSystem ℓ))
+  have : IsDomain (BMax ℓ) :=
+    Perfectoid.BMax.isDomain ℓ (PadicComplexInt.exists_ker_fontaineTheta_eq_span ℓ)
   exact (isPotentiallyMaxAdmissible_iff_periodComparisonFilter_surjective j ρ).2 <|
     Representation.periodComparisonFilter_surjective_of_jointly_injective ℚ_[ℓ]
       (fun _ _ hc ↦ dvd_of_eventually_smul_mul_eq hj hc) f hf hinj fun i ↦
