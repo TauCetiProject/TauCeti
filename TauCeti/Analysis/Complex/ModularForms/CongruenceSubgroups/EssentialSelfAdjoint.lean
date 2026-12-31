@@ -239,10 +239,9 @@ variable {Γ} in
 periodized test functions, for `Γ` of finite index. -/
 theorem eq_friedrichsLaplacian_of_isSelfAdjoint_of_le
     {B : Lp ℂ 2 Γ.quotientVolume →ₗ.[ℂ] Lp ℂ 2 Γ.quotientVolume} (hB : IsSelfAdjoint B)
-    (h : Γ.periodizedLaplacian ≤ B) : B = Γ.friedrichsLaplacian := by
-  refine LinearPMap.eq_of_le_of_isSelfAdjoint hB Γ.isSelfAdjoint_friedrichsLaplacian ?_
-  rw [← adjoint_periodizedLaplacian_eq_friedrichsLaplacian, ← LinearPMap.isSelfAdjoint_def.1 hB]
-  exact LinearPMap.adjoint_anti h Γ.dense_domain_periodizedLaplacian
+    (h : Γ.periodizedLaplacian ≤ B) : B = Γ.friedrichsLaplacian :=
+  Γ.isSelfAdjoint_friedrichsLaplacian.eq_of_le_of_adjoint_eq hB h
+    Γ.dense_domain_periodizedLaplacian Γ.adjoint_periodizedLaplacian_eq_friedrichsLaplacian
 
 /-- **The hyperbolic Laplacian of `Γ \ ℍ` acts in the sense of distributions**, for `Γ` of finite
 index: `u` lies in its domain with `Δ u = w` exactly when the lifts of `u` and `w` to `ℍ` satisfy
