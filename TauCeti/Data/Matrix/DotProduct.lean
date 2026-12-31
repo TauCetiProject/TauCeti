@@ -28,8 +28,9 @@ the vector is zero, and strictly positive dot product when the vector is nonzero
 strictly positive weights a vector that dominates another coordinatewise and has no larger pairing
 equals it.
 
-Permutations of any nonconstant weight vector separate distinct vectors of equal total. Applied
-to logarithmic weights, this gives strict convexity of the Muirhead sum at fixed total exponent.
+Over a characteristic-zero ring without zero divisors, permutations of any nonconstant weight
+vector separate distinct vectors of equal total. Applied to logarithmic weights, this gives
+strict convexity of the Muirhead sum at fixed total exponent.
 
 Over an infinite integral domain, finitely many nonzero vectors are simultaneously paired
 nontrivially with a single vector: no finite union of the hyperplanes `v ⬝ᵥ w = 0` covers the whole
@@ -128,8 +129,9 @@ the same affine change of the bilinear form of `A`.
   with strictly positive weights vanishes.
 * `TauCeti.eq_of_le_of_dotProduct_le`: against strictly positive weights, a vector `x ≥ y` whose
   pairing is at most that of `y` is `y`.
-* `TauCeti.exists_dotProduct_comp_perm_ne`: some permutation of nonconstant weights gives
-  different dot products with two distinct vectors of equal total.
+* `TauCeti.exists_dotProduct_comp_perm_ne`: over a characteristic-zero ring without zero divisors,
+  some permutation of nonconstant weights gives different dot products with two distinct vectors
+  of equal total.
 * `TauCeti.dotProduct_const`: the pairing with a constant vector `t` is the sum of the entries
   times `t`.
 * `TauCeti.inf'_mul_sum_le_dotProduct`: a nonnegative vector pairs with `v` to at least the least
@@ -540,8 +542,9 @@ theorem const_dotProduct {n R : Type*} [Fintype n] [NonUnitalNonAssocSemiring R]
   simp [dotProduct, Finset.mul_sum]
 
 open Finset in
-/-- Permutations of a nonconstant weight vector separate distinct vectors of equal total
-by their dot products. -/
+/-- Over a characteristic-zero ring without zero divisors, permutations of a nonconstant weight
+vector separate distinct vectors of equal total by their dot products. Multiplication need
+not be associative. -/
 theorem exists_dotProduct_comp_perm_ne {ι R : Type*} [Fintype ι] [NonAssocRing R]
     [NoZeroDivisors R] [CharZero R] {α β w : ι → R} (hw : ∃ p q, w p ≠ w q)
     (hsum : ∑ i, α i = ∑ i, β i) (hne : α ≠ β) :
