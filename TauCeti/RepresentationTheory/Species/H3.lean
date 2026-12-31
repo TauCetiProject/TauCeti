@@ -65,8 +65,9 @@ recovered from its labels. -/
   · rintro ⟨rfl, rfl, rfl⟩
     rfl
 
-/-- Reflection reverses each incident edge and advances the five-term label at 1 and 2. -/
-@[simp] theorem reflectAt_h₃ (a b : Bool) (k : Fin 5) (i : Fin 3) :
+/-- Reflection reverses each incident edge and advances the five-term label at 1 and 2.
+Use this formula explicitly so that `simp` can cancel inverse reflections first. -/
+theorem reflectAt_h₃ (a b : Bool) (k : Fin 5) (i : Fin 3) :
     (h₃ a b k).reflectAt i = h₃ (if i = 2 then a else !a) (if i = 0 then b else !b)
       (if i = 0 then k else k + 1) := by
   ext j l : 3
