@@ -38,12 +38,14 @@ reflected strip Poisson kernel, whose integrability is given by `integrable_stri
 ## Main results
 
 * `TauCeti.fourier_sin_div_cosh_add_cos`: the Fourier transform for `|a| < 1`.
-* `TauCeti.fourier_inv_cosh_pi_mul`: the Fourier transform of `1 / cosh (π x)` is `1 / cosh (π ξ)`.
+* `Real.fourier_inv_cosh_pi_mul`: the Fourier transform of `1 / cosh (π x)` is `1 / cosh (π ξ)`.
 
 ## References
 
-* E. M. Stein and R. Shakarchi, *Complex Analysis*, Princeton University Press, 2003, Chapter 5,
-  Problem 3 (c).
+* B. Braams, [lean-SFIT](https://github.com/bjbraams/lean-SFIT), `SFIT/Fourier/Pairs.lean`,
+  supplies the statement of `fourier_sin_div_cosh_add_cos`. The proof here is new.
+* E. M. Stein and R. Shakarchi, *Fourier Analysis: An Introduction*, Princeton Lectures in
+  Analysis I, 2003, Chapter 5, Problem 3(c), p. 171.
 * F. Oberhettinger, *Tables of Fourier Transforms and Fourier Transforms of Distributions*,
   Springer, 1990, Table I, entry 7.7.
 * L. Grafakos, *Classical Fourier Analysis*, Springer, 2014, Exercise 2.4.4.
@@ -64,49 +66,6 @@ open Complex.HadamardThreeLines
 complex variable. -/
 private noncomputable def ratioKernel (a ξ : ℝ) (z : ℂ) : ℂ :=
   exp (-2 * π * ξ * z * I) / (cosh (π * z) + cos (π * a))
-
-/-- In the strip `0 ≤ Im z ≤ 2` the denominator vanishes only at `(1 - a) i` and `(1 + a) i`. -/
-private theorem eq_or_eq_of_cosh_add_cos_eq_zero {a : ℝ} (ha : |a| < 1) {z : ℂ}
-    (h0 : 0 ≤ z.im) (h2 : z.im ≤ 2) (hz : cosh (π * z) + cos (π * a) = 0) :
-    z = (1 - a) * I ∨ z = (1 + a) * I := by
-  obtain ⟨ha₁, ha₂⟩ := abs_lt.1 ha
-  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
-  have h : cos (π * z * I) = cos (π - π * a) := by
-    rw [cos_mul_I, cos_pi_sub]
-    linear_combination hz
-  obtain ⟨k, hk | hk⟩ := cos_eq_cos_iff.1 h
-  · have hk' : (1 - a : ℂ) = 2 * k + z * I := mul_left_cancel₀ hπ (by linear_combination hk)
-    have hz' : z = ((2 * k - 1 + a : ℝ) : ℂ) * I := by
-      push_cast
-      linear_combination I * hk' + z * I_sq
-    have him : z.im = 2 * k - 1 + a := by simpa using congrArg im hz'
-    obtain rfl : k = 1 := by
-      have h₁ : (0 : ℝ) < k := by linarith
-      have h₂ : (k : ℝ) < 2 := by linarith
-      norm_cast at h₁ h₂
-      lia
-    right
-    rw [hz']
-    push_cast
-    ring
-  · have hk' : (1 - a : ℂ) = 2 * k - z * I := mul_left_cancel₀ hπ (by linear_combination hk)
-    have hz' : z = ((1 - a - 2 * k : ℝ) : ℂ) * I := by
-      push_cast
-      linear_combination -I * hk' + z * I_sq
-    have him : z.im = 1 - a - 2 * k := by simpa using congrArg im hz'
-    obtain rfl : k = 0 := by
-      have h₁ : (-1 : ℝ) < k := by linarith
-      have h₂ : (k : ℝ) < 1 := by linarith
-      norm_cast at h₁ h₂
-      lia
-    left
-    rw [hz']
-    push_cast
-    ring
-
-/-- The denominator vanishes at `(1 - a) i`. -/
-private theorem cosh_add_cos_eq_zero (a : ℂ) : cosh (π * ((1 - a) * I)) + cos (π * a) = 0 := by
-  rw [← mul_assoc, cosh_mul_I, mul_sub, mul_one, cos_pi_sub, neg_add_cancel]
 
 /-- The residue of the integrand at `(1 - a) i`. The pole `(1 + a) i` is the case of `-a`. -/
 private theorem residue_ratioKernel {a : ℝ} (hs : Real.sin (π * a) ≠ 0) (ξ : ℝ) :
@@ -242,8 +201,8 @@ private theorem one_sub_exp_mul_integral_ratioKernel {a : ℝ} (ha : |a| < 1) (h
     unfold G ratioKernel
     refine DifferentiableAt.fun_div (by fun_prop) (by fun_prop) fun h ↦ hz.2 ?_
     simp only [Finset.mem_coe, Finset.mem_insert, Finset.mem_singleton]
-    rcases eq_or_eq_of_cosh_add_cos_eq_zero ha (z := -I * z)
-        (by simpa using hu) (by simp; linarith) h with he | he
+    rcases (cosh_add_cos_eq_zero_iff ha (z := -I * z)
+        (by simpa using hu) (by simp; linarith)).mp h with he | he
     · left
       apply mul_left_cancel₀ (neg_ne_zero.mpr I_ne_zero)
       linear_combination he
@@ -289,23 +248,17 @@ private theorem fourier_sin_div_cosh_add_cos_of_ne_zero {a : ℝ} (ha : |a| < 1)
     push_cast
     rw [← div_div, div_eq_mul_inv _ (cosh _ + _)]
   have hJ := one_sub_exp_mul_integral_ratioKernel ha ha0 ξ
-  have hp : exp (4 * π * ξ : ℂ) = exp (2 * π * ξ) ^ 2 := by
-    rw [← exp_natCast_mul]
-    congr 1
-    push_cast
-    ring
+  have factor (u v : ℂ) : exp (u - v) - exp (u + v) = -2 * exp u * sinh v := by
+    rw [sub_eq_add_neg u v, exp_add, exp_add]
+    linear_combination exp u * two_sinh v
+  have hden := factor (2 * π * ξ) (2 * π * ξ)
+  rw [sub_self, exp_zero, show (2 * π * ξ + 2 * π * ξ : ℂ) = 4 * π * ξ by ring] at hden
+  have hnum := factor (2 * π * ξ) (2 * π * a * ξ)
+  rw [show (2 * π * ξ - 2 * π * a * ξ : ℂ) = 2 * π * ξ * (1 - a) by ring,
+    show (2 * π * ξ + 2 * π * a * ξ : ℂ) = 2 * π * ξ * (1 + a) by ring] at hnum
+  rw [hden, hnum] at hJ
   have hsinh : sinh (2 * π * ξ : ℂ) ≠ 0 := by
     exact_mod_cast Real.sinh_ne_zero.2 (mul_ne_zero (by positivity) hξ)
-  have hden : (1 : ℂ) - exp (2 * π * ξ) ^ 2 = -2 * exp (2 * π * ξ) * sinh (2 * π * ξ) := by
-    rw [sinh, exp_neg]
-    field_simp [exp_ne_zero]
-    ring
-  have hnum : exp (2 * π * ξ * (1 - a) : ℂ) - exp (2 * π * ξ * (1 + a)) =
-      -2 * exp (2 * π * ξ) * sinh (2 * π * a * ξ) := by
-    rw [sinh, mul_sub, mul_add, mul_one, exp_sub, exp_add, exp_neg, mul_right_comm _ (ξ : ℂ) a]
-    field_simp [exp_ne_zero]
-    ring
-  rw [hp, hden, hnum] at hJ
   rw [hF]
   push_cast
   rw [eq_div_iff hsinh]
@@ -333,8 +286,10 @@ theorem fourier_sin_div_cosh_add_cos {a : ℝ} (ha : |a| < 1) (ξ : ℝ) :
       sub_sub_cancel]
   · exact fourier_sin_div_cosh_add_cos_of_ne_zero ha hξ
 
+end TauCeti
+
 /-- The hyperbolic secant `x ↦ 1 / cosh (π x)` is its own Fourier transform. -/
-theorem fourier_inv_cosh_pi_mul (ξ : ℝ) :
+theorem Real.fourier_inv_cosh_pi_mul (ξ : ℝ) :
     𝓕 (fun x : ℝ ↦ (((Real.cosh (π * x))⁻¹ : ℝ) : ℂ)) ξ = ((Real.cosh (π * ξ))⁻¹ : ℝ) := by
   have ha : |(2⁻¹ : ℝ)| < 1 := by norm_num
   have h2 : 𝓕 (fun x : ℝ ↦ (((Real.cosh (π * x))⁻¹ : ℝ) : ℂ)) ξ =
@@ -348,7 +303,7 @@ theorem fourier_inv_cosh_pi_mul (ξ : ℝ) :
       Real.cos_pi_div_two, add_zero]
     push_cast
     field_simp
-  rw [h2, fourier_sin_div_cosh_add_cos ha]
+  rw [h2, TauCeti.fourier_sin_div_cosh_add_cos ha]
   split_ifs with hξ
   · simp [hξ]
   · have hs : Real.sinh (π * ξ) ≠ 0 := Real.sinh_ne_zero.2 (mul_ne_zero Real.pi_ne_zero hξ)
@@ -357,5 +312,3 @@ theorem fourier_inv_cosh_pi_mul (ξ : ℝ) :
     have hc := (Real.cosh_pos (π * ξ)).ne'
     norm_cast
     field_simp
-
-end TauCeti
