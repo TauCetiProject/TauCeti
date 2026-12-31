@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-public import TauCeti.Analysis.SpecialFunctions.Spheroidal.FactorSeries
+public import TauCeti.Analysis.SpecialFunctions.Spheroidal.Factor.Series
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Star
 import TauCeti.Analysis.Complex.Taylor.Basic

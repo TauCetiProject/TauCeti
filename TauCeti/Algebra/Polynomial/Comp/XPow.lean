@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.Expand
 import Mathlib.Algebra.Polynomial.FieldDivision
 import TauCeti.Algebra.Polynomial.Comp.Descent
 import TauCeti.Algebra.Polynomial.Comp.Translation
+import TauCeti.Algebra.Polynomial.Expand
 
 /-!
 # The power `X ^ n` in decompositions of polynomials
@@ -111,14 +112,11 @@ theorem exists_eq_X_pow_mul_of_comp_X_pow_eq {n : ℕ} (hn : (n : R) ≠ 0) {B G
   set r := B.rootMultiplicity 0
   -- `E ^ n` is a polynomial in `X ^ n`, since `X ^ (r n) E ^ n` is
   have hEn : E ^ n = expand R n (contract n (E ^ n)) := by
-    ext i
-    rw [coeff_expand hn0]
-    split_ifs with hi
-    · rw [coeff_contract hn0.ne', Nat.div_mul_cancel hi]
-    · have := congrArg (fun p ↦ p.coeff (i + r * n)) h
-      rw [← expand_eq_comp_X_pow, hE, mul_pow, ← pow_mul, coeff_X_pow_mul, coeff_expand hn0,
-        ite_eq_right (by rwa [Nat.dvd_add_left (Nat.dvd_mul_left n r)])] at this
-      exact this.symm
+    refine (expand_contract_of_coeff_eq_zero fun i hi ↦ ?_).symm
+    have := congrArg (fun p ↦ p.coeff (i + r * n)) h
+    rw [← expand_eq_comp_X_pow, hE, mul_pow, ← pow_mul, coeff_X_pow_mul, coeff_expand hn0,
+      ite_eq_right (by rwa [Nat.dvd_add_left (Nat.dvd_mul_left n r)])] at this
+    exact this.symm
   obtain ⟨P, hP⟩ := exists_eq_expand_of_pow_eq_expand hn hE0 hEn
   exact ⟨r, P, by rw [← expand_eq_comp_X_pow, ← hP, ← hE]⟩
 

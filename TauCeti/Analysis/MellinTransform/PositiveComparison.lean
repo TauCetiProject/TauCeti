@@ -10,7 +10,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.CompletelyMonotone.Power
 import TauCeti.Analysis.MellinInversion
-import TauCeti.Analysis.MellinTransform.Convolution
+import TauCeti.Analysis.MellinTransform.Convolution.Basic
 import TauCeti.MeasureTheory.Group.Convolution.MeasureSupport
 import TauCeti.MeasureTheory.Integral.IntegratedCDF
 

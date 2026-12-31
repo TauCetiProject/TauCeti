@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Stack.Representable.Property
+public import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.LeftEquiv
 public import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.RightEquiv
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
 
@@ -17,7 +18,9 @@ every representable property `RepresentableProperty P`, with no assumption on `P
 these are invariant under isomorphism of morphisms, and pass to the base change written as the
 second projection of a 2-fibre product. Representable properties are also invariant under fibrewise
 equivalences of the target. Replacing a leg of a 2-fibre product by an isomorphic morphism also
-preserves representability by algebraic spaces.
+preserves representability by algebraic spaces and the representable properties of the first
+projection, and by the pasting law these properties pass to base changes along morphisms which
+factor through the leg.
 
 ## Main results
 
@@ -31,6 +34,9 @@ preserves representability by algebraic spaces.
 * `TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.baseChange_snd`,
   `TauCeti.AlgebraicGeometry.RepresentableProperty.baseChange_snd`: base change, as the second
   projection of a 2-fibre product.
+* `TauCeti.AlgebraicGeometry.representableProperty_fst_fst_iff` and
+  `TauCeti.AlgebraicGeometry.RepresentableProperty.fst_of_iso_comp`: the pasting law, and base
+  change along a morphism which factors through another one.
 -/
 
 public section
@@ -64,11 +70,9 @@ replaced by an isomorphic morphism. -/
 lemma isRepresentableBySpace_twoFiberProduct_iff_of_iso {P Q R : SchPseudofunctor.{u}}
     {z z' : P ⟶ R} (e : z ≅ z') (f : Q ⟶ R) :
     IsRepresentableBySpace (twoFiberProduct.{u + 1, u} z f) ↔
-      IsRepresentableBySpace (twoFiberProduct.{u + 1, u} z' f) := by
-  rw [isRepresentableBySpace_iff_of_isEquivalence (twoFiberProduct.swap.{u + 1, u} z f),
-    isRepresentableBySpace_iff_of_isEquivalence (twoFiberProduct.swap.{u + 1, u} z' f)]
-  exact isRepresentableBySpace_iff_of_isEquivalence
-    (twoFiberProduct.mapRight.{u + 1, u} f (𝟙 P) (e ≪≫ (λ_ z').symm))
+      IsRepresentableBySpace (twoFiberProduct.{u + 1, u} z' f) :=
+  isRepresentableBySpace_iff_of_isEquivalence
+    (twoFiberProduct.mapLeft.{u + 1, u} f (𝟙 P) (e ≪≫ (λ_ z').symm))
 
 /-- Equivalences of source pseudofunctors over a fixed target preserve representable properties.
 Invariance holds for an arbitrary morphism property of scheme presheaves. Adapted from OpenAI
@@ -112,6 +116,36 @@ theorem representableProperty_iff_of_iso {f f' : X ⟶ Y} (e : f ≅ f') :
 theorem isRepresentableBySpaces_iff_of_iso {f f' : X ⟶ Y} (e : f ≅ f') :
     IsRepresentableBySpaces f ↔ IsRepresentableBySpaces f' :=
   isRepresentableBySpaces_iff_of_sourceEquiv (𝟙 X) (e ≪≫ (λ_ f').symm)
+
+/-- The first projection of the 2-fibre product `Z ×_Y X` along isomorphic morphisms `z ≅ z'` from
+`Z` to `Y` has the representable property `P` for `z` exactly when it has it for `z'`. -/
+theorem representableProperty_fst_iff_of_iso {z z' : Z ⟶ Y} (e : z ≅ z') (f : X ⟶ Y) :
+    RepresentableProperty P (twoFiberProduct.fst.{u + 1, u} z f) ↔
+      RepresentableProperty P (twoFiberProduct.fst.{u + 1, u} z' f) :=
+  representableProperty_iff_of_sourceEquiv
+    (twoFiberProduct.mapLeft.{u + 1, u} f (𝟙 Z) (e ≪≫ (λ_ z').symm))
+    (twoFiberProduct.mapLeftCompFst.{u + 1, u} f (𝟙 Z) _ ≪≫ ρ_ _).symm
+
+/-- **Pasting.** For `g : Z' ⟶ Z` and `z : Z ⟶ Y`, the first projection of the iterated 2-fibre
+product `Z' ×_Z (Z ×_Y X)` has the representable property `P` exactly when that of `Z' ×_Y X`
+does. -/
+theorem representableProperty_fst_fst_iff {Z' : SchPseudofunctor.{u}} (g : Z' ⟶ Z) (z : Z ⟶ Y)
+    (f : X ⟶ Y) :
+    RepresentableProperty P
+        (twoFiberProduct.fst.{u + 1, u} g (twoFiberProduct.fst.{u + 1, u} z f)) ↔
+      RepresentableProperty P (twoFiberProduct.fst.{u + 1, u} (g ≫ z) f) :=
+  representableProperty_iff_of_sourceEquiv
+    (twoFiberProduct.pullbackRightPullbackFst.{u + 1, u} z f g)
+    (twoFiberProduct.pullbackRightPullbackFstCompFst.{u + 1, u} z f g).symm
+
+/-- If the base change of `f : X ⟶ Y` along `a : Z ⟶ Y` has the representable property `P`, then so
+does its base change along every morphism `z : Z' ⟶ Y` that factors through `a` up to
+isomorphism. -/
+theorem RepresentableProperty.fst_of_iso_comp {Z' : SchPseudofunctor.{u}} {a : Z ⟶ Y} {f : X ⟶ Y}
+    (h : RepresentableProperty P (twoFiberProduct.fst.{u + 1, u} a f)) {z : Z' ⟶ Y} {r : Z' ⟶ Z}
+    (e : z ≅ r ≫ a) : RepresentableProperty P (twoFiberProduct.fst.{u + 1, u} z f) :=
+  (representableProperty_fst_iff_of_iso e f).2 ((representableProperty_fst_fst_iff r a f).1
+    (h.baseChange r))
 
 /-- Composing with `ψ` and then with its inverse does not change `f`, up to isomorphism. -/
 private noncomputable def compCompInvIso (f : X ⟶ Y) (ψ : Y ⟶ Z)

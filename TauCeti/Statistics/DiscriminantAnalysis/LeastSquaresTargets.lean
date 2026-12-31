@@ -14,9 +14,11 @@ A sample `x : κ → E` of `n` points is split into two groups by labels `g : κ
 points labelled `true`, `n₀` labelled `false`, and group means `m₁`, `m₀` (the
 `TauCeti.finiteMean` of each group, `0` for an empty group). The targets are coded as
 `tᵢ = n / n₁` for the label `true` and `tᵢ = -n / n₀` for `false`. For a real sample with both
-groups nonempty and positive-definite within-class scatter matrix, least squares against these
-targets recovers the direction of Fisher's linear discriminant (Bishop, §4.1.5). This file
-records the facts about these targets that enter the centred normal equations of that fit:
+groups nonempty, distinct group means and positive-definite within-class scatter matrix, least
+squares against these targets recovers the direction of Fisher's linear discriminant (Bishop,
+§4.1.5). When the two group means are equal, the right-hand side of the centred normal equations is
+zero, and so is the least-squares slope. This file records the facts about these targets that enter
+the centred normal equations of that fit:
 
 * `sum_cond_div_card_smul`: `∑ᵢ tᵢ • xᵢ = n • (m₁ - m₀)`, over any field and with no
   hypothesis;

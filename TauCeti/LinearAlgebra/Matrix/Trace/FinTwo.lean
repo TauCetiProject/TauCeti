@@ -138,6 +138,9 @@ For a ring map `ρ : S → M₂(A)` sending an idempotent `e` to `diag(1, 0)`, t
 * `Matrix.abs_trace_le_two_of_det_one_sub_pow_eq_zero`,
   `Matrix.det_one_add_nonneg_of_det_one_sub_pow_eq_zero`: conversely, a determinant-one matrix with
   a nonzero power of eigenvalue `1` has trace of absolute value at most `2`, so `det (1 + A) ≥ 0`.
+* `Matrix.det_one_sub_sq_eq_zero_iff_trace_eq_neg_two`,
+  `Matrix.det_one_sub_pow_of_trace_eq_neg_two`: detect degeneracy at the double cover and
+  compute the return determinants of all iterates in the trace `-2` case.
 * `Matrix.trace_pow_eq_two_of_trace_eq_two`: the powers of a determinant-one matrix of trace `2`
   have trace `2`.
 * `Matrix.charpoly_pow_of_sub_one_sq_eq_zero_fin_two`: if `(A - 1) ^ 2 = 0` and an off-diagonal
@@ -385,6 +388,30 @@ theorem det_one_add_eq_four_of_det_one_sub_eq_zero {A : Matrix (Fin 2) (Fin 2) R
   rw [det_one_sub_eq_two_sub_trace_of_det_eq_one hdet] at h
   rw [det_one_add_eq_two_add_trace_of_det_eq_one hdet]
   linear_combination -h
+
+/-- A nondegenerate determinant-one return matrix has a degenerate double cover exactly
+when its trace is `-2`. This includes nontrivial Jordan blocks at `-1`. -/
+theorem det_one_sub_sq_eq_zero_iff_trace_eq_neg_two [NoZeroDivisors R]
+    {A : Matrix (Fin 2) (Fin 2) R} (hdet : A.det = 1) (h : (1 - A).det ≠ 0) :
+    (1 - A ^ 2).det = 0 ↔ A.trace = -2 := by
+  have hfac := (Commute.one_left A).sq_sub_sq
+  rw [one_pow] at hfac
+  rw [hfac, det_mul, mul_eq_zero, or_iff_left h,
+    det_one_add_eq_two_add_trace_of_det_eq_one hdet, add_comm, eq_neg_iff_add_eq_zero]
+
+/-- For a determinant-one return matrix of trace `-2`, every even cover is degenerate
+and `det (1 - A ^ n) = 4` for odd `n`, without assuming diagonalizability. -/
+theorem det_one_sub_pow_of_trace_eq_neg_two {A : Matrix (Fin 2) (Fin 2) R}
+    (hdet : A.det = 1) (htr : A.trace = -2) (n : ℕ) :
+    (1 - A ^ n).det = if Even n then 0 else 4 := by
+  have ht := trace_pow_eq_two_of_trace_eq_two (A := -A) (by simp [det_neg, hdet])
+    (by simp [htr]) n
+  rw [det_one_sub_eq_two_sub_trace_of_det_eq_one (by simp [det_pow, hdet])]
+  split_ifs with hn
+  · rw [hn.neg_pow] at ht
+    exact sub_eq_zero.mpr ht.symm
+  · rw [(Nat.not_even_iff_odd.mp hn).neg_pow, trace_neg] at ht
+    linear_combination ht
 
 /-- For a `2 × 2` matrix `A` of determinant one, `det (1 + A ^ 2) = (trace A) ^ 2`. -/
 theorem det_one_add_sq_eq_trace_sq_of_det_eq_one {A : Matrix (Fin 2) (Fin 2) R}
@@ -861,13 +888,9 @@ theorem sign_det_one_sub_pow_of_even {A : Matrix (Fin 2) (Fin 2) R} (hdet : A.de
   -- `det (1 + A) ≠ 0`: otherwise `trace (-A) = 2`, so `trace (A ^ n) = trace ((-A) ^ n) = 2`.
   have hplus : (1 + A).det ≠ 0 := by
     intro h₀
-    have htr : (-A).trace = 2 := by
-      rw [det_one_add_eq_two_add_trace_of_det_eq_one hdet] at h₀
-      rw [trace_neg]
-      linarith
-    apply h
-    rw [← hn.neg_pow, det_one_sub_eq_two_sub_trace_of_det_eq_one (by simp [det_pow, det_neg, hdet]),
-      trace_pow_eq_two_of_trace_eq_two (by simp [det_neg, hdet]) htr, sub_self]
+    rw [det_one_add_eq_two_add_trace_of_det_eq_one hdet, add_comm,
+      ← eq_neg_iff_add_eq_zero] at h₀
+    exact h ((det_one_sub_pow_of_trace_eq_neg_two hdet h₀ _).trans (ite_eq_left hn))
   -- The cast `SignType → ℤ` is injective.
   refine (by decide : Function.Injective ((↑) : SignType → ℤ)) ?_
   rcases hplus.lt_or_gt with hlt | hgt

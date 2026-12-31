@@ -69,6 +69,9 @@ business importing Lie-algebra theory.
 * `Matrix.mulVec_apply_eq_zero_of_isUpperSet` and `Matrix.mulVec_apply_of_minimal` — a matrix
   triangular for a partial order preserves vectors supported on an upper set, and acts on the
   coordinate of a minimal element of the support by its diagonal entry.
+* `Matrix.eq_of_forall_mulVec_eq_smul` — two joint eigenvectors, with the same eigenvalues, of a
+  family of matrices triangular for a partial order are equal when, at every index where they
+  differ, some eigenvalue minus the diagonal entry of its matrix is left regular.
 * `Matrix.BlockTriangular.det_toSquareBlockProp_le_eq_mul_lt` — for an injective ranking `o`,
   `(D.toBlock (o · ≤ o k) (o · ≤ o k)).det = D k k * (D.toBlock (o · < o k) (o · < o k)).det`.
 * `Matrix.IsLowerTriangular.eq_one_of_mul_transpose_self_eq_one` — a lower-triangular orthogonal
@@ -337,6 +340,22 @@ theorem mulVec_apply_of_minimal {T R : Type*} [Fintype T] [LE T]
   by_cases hr : r ∈ U
   · rw [hY m r fun hrm' ↦ hrm (hm r hr hrm'), zero_mul]
   · rw [hv r hr, mul_zero]
+
+/-- **Uniqueness of joint eigenvectors of triangular matrices**: let every `X i` be lower
+triangular for a partial order on the indices, and let `v` and `w` be joint eigenvectors of the
+`X i` with the same eigenvalues `c i`. If at every index `u` where `v` and `w` differ some
+`c i - X i u u` is left regular, then `v = w`. The matrices need not commute. -/
+theorem eq_of_forall_mulVec_eq_smul {ι T R : Type*} [Fintype T] [PartialOrder T]
+    [NonUnitalNonAssocRing R] {X : ι → Matrix T T R} (hX : ∀ i s r, ¬ r ≤ s → X i s r = 0)
+    {c : ι → R} {v w : T → R} (hsep : ∀ u, v u ≠ w u → ∃ i, IsLeftRegular (c i - X i u u))
+    (hv : ∀ i, X i *ᵥ v = c i • v) (hw : ∀ i, X i *ᵥ w = c i • w) : v = w := by
+  by_contra hne
+  obtain ⟨m, hm⟩ := {s | v s ≠ w s}.toFinite.exists_minimal (Function.ne_iff.1 hne)
+  obtain ⟨i, hi⟩ := hsep m hm.prop
+  have key := mulVec_apply_of_minimal (hX i) (U := {s | v s ≠ w s}) (v := v - w)
+    (fun s hs ↦ sub_eq_zero.2 (not_not.1 hs)) (fun r hr hrm ↦ hm.eq_of_le hr hrm)
+  rw [mulVec_sub, hv i, hw i, ← smul_sub, Pi.smul_apply, smul_eq_mul, Pi.sub_apply] at key
+  exact hm.prop (sub_eq_zero.1 (hi.mul_left_eq_zero_iff.1 (by rw [sub_mul, key, sub_self])))
 
 /-- For a block-triangular matrix `D` with an injective ranking `o`, the closed initial-segment
 minor at `k` equals `D k k` times the strict initial-segment minor at `k`. -/

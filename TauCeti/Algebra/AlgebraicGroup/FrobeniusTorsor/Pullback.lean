@@ -134,7 +134,7 @@ private theorem coact_baseChangeInclude (P : FrobeniusTorsor H σ) (a : P.carrie
       Algebra.TensorProduct.map P.baseChangeInclude (AlgHom.id k H)
         (Comodule.coact (R := k) (C := H) a) := by
   let := ComoduleAlgebra.baseChange L' P.isTorsor.algebraMap_mem
-  exact ComoduleAlgebra.coact_apply_of_toLinearMap_eq
+  exact AlgHom.coact_apply_of_toLinearMap_eq _
     (f := ComoduleAlgebra.baseChangeMkHom P.isTorsor.algebraMap_mem 1)
     (LinearMap.ext fun a ↦ (ComoduleAlgebra.baseChangeMkHom_apply _ 1 a).trans
       (P.baseChangeInclude_apply a).symm) a

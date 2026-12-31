@@ -12,7 +12,6 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Coord
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Torus.Basic
 import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Elementary.Coordinate
 import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Scheme.ClosedImmersion
-import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Triangular
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 
 /-!
@@ -75,20 +74,6 @@ variable {b : Module.Basis η ℤ M} {wt : η → κ → ℤ} {α : ι → κ �
 -- Match tensor products to the `ℤ`-algebra instance stored by `CommAlgCat` objects.
 attribute [local instance high] Algebra.toModule
 
-/-- In a weight basis, the `n`-th divided power of a root operator of weight `α` has nonzero
-entries only where it raises the weight by `n α`. -/
-private theorem eq_add_nsmul_of_toMatrix_integralDividedPower_ne_zero [Fintype η] [DecidableEq η]
-    (hwt : ∀ x, IsCartanWeightVector h ρ (wt x) ((b x : M) : V)) {i : ι} {a : κ → ℤ}
-    (hα : ∀ j, ⁅h j, e i⁆ = (a j : ℚ) • e i) (n : ℕ) {r s : η}
-    (hrs : LinearMap.toMatrix b b
-      (integralDividedPower (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ (e i))) M n
-        (fun _ hv ↦ dividedPower_apply_mem_of_kostantForm_apply_mem e h ρ hM i n hv)) r s ≠ 0) :
-    wt r = wt s + n • a := by
-  by_contra hne
-  apply hrs
-  rw [LinearMap.toMatrix_apply]
-  exact repr_integralDividedPower_eq_zero_of_weight_ne e h ρ M hM b wt hwt hα hne
-
 /-- A positive root-subgroup matrix is `1 + t X` up to a matrix raising the degree by more than the
 degree of its root. -/
 private theorem raisesDegree_kostantRootSubgroupMatrix_sub [Fintype η] [DecidableEq η]
@@ -123,7 +108,8 @@ private theorem raisesDegree_kostantRootSubgroupMatrix_sub [Fintype η] [Decidab
   rw [Matrix.raisesDegree_iff]
   intro r s hrs
   have hrs' : D (n + 1 + 1) r s ≠ 0 := fun h0 ↦ hrs (by simp [h0])
-  have hshift := eq_add_nsmul_of_toMatrix_integralDividedPower_ne_zero e h ρ M hM hwt hα _ hrs'
+  simp only [D, LinearMap.toMatrix_apply] at hrs'
+  have hshift := weight_eq_add_of_repr_integralDividedPower_ne_zero e h ρ M b wt hwt hα _ _ hrs'
   rw [Function.comp_apply, Function.comp_apply, hshift, map_add, map_nsmul, nsmul_eq_mul]
   push_cast
   nlinarith
@@ -153,9 +139,9 @@ theorem parameters_mem_of_list_prod_kostantRootSubgroupMatrix_mem
   · intro i hi r s hrs
     have hrs' : LinearMap.toMatrix b b (kostantRootOperator e h ρ M hM i) r s ≠ 0 :=
       fun h0 ↦ hrs (by simp [X, h0])
-    rw [kostantRootOperator_def] at hrs'
-    simpa using eq_add_nsmul_of_toMatrix_integralDividedPower_ne_zero e h ρ M hM
-      hwt (hα i hi) 1 hrs'
+    rw [kostantRootOperator_def, LinearMap.toMatrix_apply] at hrs'
+    simpa using weight_eq_add_of_repr_integralDividedPower_ne_zero e h ρ M b wt hwt (hα i hi) 1 _
+      hrs'
   · exact fun i hi a ↦ raisesDegree_kostantRootSubgroupMatrix_sub e h ρ M hM hnil
       hwt (hα i hi) (hdeg i hi) a
   · intro i hi
@@ -215,9 +201,9 @@ theorem list_prod_map_kostantRootSubgroupParam_inj [Finite η] (A : Type v) [Com
     intro i hi r s hrs
     have hrs' : LinearMap.toMatrix b b (kostantRootOperator e h ρ M hM i) r s ≠ 0 :=
       fun h0 ↦ hrs (by simp [X, h0])
-    rw [kostantRootOperator_def] at hrs'
-    simpa using
-      eq_add_nsmul_of_toMatrix_integralDividedPower_ne_zero e h ρ M hM hwt (hα i hi) 1 hrs'
+    rw [kostantRootOperator_def, LinearMap.toMatrix_apply] at hrs'
+    simpa using weight_eq_add_of_repr_integralDividedPower_ne_zero e h ρ M b wt hwt (hα i hi) 1 _
+      hrs'
   · exact fun i hi t ↦ raisesDegree_kostantRootSubgroupMatrix_sub e h ρ M hM hnil hwt (hα i hi)
       (hdeg i hi) t
   · -- Faithfulness of the base-changed root operator is faithfulness of its matrix.

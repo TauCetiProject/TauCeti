@@ -51,10 +51,10 @@ In finite dimension the `dim H` orthonormal vectors `j uᵢ` form a basis
 Together these give the ordered eigenbasis: `TauCeti.CompactFormPair.exists_ordered_eigenbasis`
 when `H` is infinite dimensional and `TauCeti.CompactFormPair.exists_ordered_eigenbasis_fin` when it
 is finite dimensional. Without the order,
-`TauCeti.CompactFormPair.exists_hilbertBasis_formEigenspace` covers both cases. The basis indexed by
-`ℕ` discharges the eigenbasis hypothesis of Courant–Fischer: the successive minima are the min–max
-values
-(`TauCeti.CompactFormPair.IsSuccessiveMinima.energy_eq_rayleighMinMax`).
+`TauCeti.CompactFormPair.exists_hilbertBasis_formEigenspace` covers both cases. The ordered
+bases discharge the eigenbasis hypothesis of Courant–Fischer: the successive minima are the min–max
+values (`TauCeti.CompactFormPair.IsSuccessiveMinima.energy_eq_rayleighMinMax` and
+`TauCeti.CompactFormPair.IsSuccessiveMinima.energy_eq_rayleighMinMax_fin`).
 
 ## References
 
@@ -315,6 +315,15 @@ def orthonormalBasis : OrthonormalBasis (Fin (Module.finrank 𝕜 H)) 𝕜 H :=
 @[simp]
 theorem coe_orthonormalBasis : ⇑hu.orthonormalBasis = fun i ↦ P.inclusion (u i) :=
   OrthonormalBasis.coe_mk _ _
+
+include hu in
+/-- **The successive minima are the min–max values, in finite dimension**: `q(uᵢ)`, `i < dim H`, is
+the infimum, over the `(i + 1)`-dimensional subspaces `M` of `V`, of the largest Rayleigh quotient
+on `M`. -/
+theorem energy_eq_rayleighMinMax_fin (i : Fin (Module.finrank 𝕜 H)) :
+    P.energy (u i) = P.rayleighMinMax ⊤ i :=
+  eigenvalue_eq_rayleighMinMax_fin hu.orthonormalBasis (by simp) hu.monotone_energy
+    hu.mem_formEigenspace i
 
 end Finite
 

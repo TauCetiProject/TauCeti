@@ -122,27 +122,19 @@ variable [IsContMDiffRiemannianBundle I ∞ EM (fun x : M ↦ TangentSpace I x)]
 complex-linear endomorphism of the smooth sections. As a real-linear map it is
 `CovariantDerivative.smoothRoughLaplacian`
 (`CovariantDerivative.restrictScalars_complexSmoothRoughLaplacian`). -/
-def complexSmoothRoughLaplacian : Cₛ^∞⟮I; V, E⟯ →ₗ[ℂ] Cₛ^∞⟮I; V, E⟯ where
-  toFun := cov.smoothRoughLaplacian covT
-  map_add' := map_add _
-  map_smul' c σ := by
-    -- Split `c • σ = re c • σ + im c • (i σ)` and use `∇*∇ (i σ) = i ∇*∇ σ`.
-    have hc : c • σ = c.re • σ + c.im • (Complex.I • σ) := by
-      ext x
-      simp
-    rw [hc, map_add, map_smul, map_smul]
-    ext x
+def complexSmoothRoughLaplacian : Cₛ^∞⟮I; V, E⟯ →ₗ[ℂ] Cₛ^∞⟮I; V, E⟯ :=
+  (cov.smoothRoughLaplacian covT).complexOfMapISmul fun σ ↦ ContMDiffSection.ext fun x ↦ by
     simp [roughLaplacian_I_smul cov covT hJ]
 
 @[simp]
 theorem complexSmoothRoughLaplacian_apply (σ : Cₛ^∞⟮I; V, E⟯) (x : M) :
-    cov.complexSmoothRoughLaplacian covT hJ σ x = cov.roughLaplacian covT σ x :=
-  cov.smoothRoughLaplacian_apply covT σ x
+    cov.complexSmoothRoughLaplacian covT hJ σ x = cov.roughLaplacian covT σ x := by
+  rw [complexSmoothRoughLaplacian, LinearMap.coe_complexOfMapISmul, smoothRoughLaplacian_apply]
 
 @[simp]
 theorem restrictScalars_complexSmoothRoughLaplacian :
     (cov.complexSmoothRoughLaplacian covT hJ).restrictScalars ℝ = cov.smoothRoughLaplacian covT :=
-  (rfl)
+  LinearMap.restrictScalars_complexOfMapISmul _ _
 
 /-- The rough Laplacian of a complex-linear connection is a differential operator of order at most
 `2` for commutators with multiplication by complex-valued smooth functions. -/

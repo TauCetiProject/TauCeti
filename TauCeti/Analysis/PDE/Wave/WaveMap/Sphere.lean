@@ -64,7 +64,7 @@ theorem isWaveMapOn_sphere_iff {I : Set ℝ} (hI : IsOpen I)
     (fun z hz ↦ by
       rw [hgrad]
       exact smul_ne_zero two_ne_zero (by rintro rfl; norm_num [hg_def] at hz))
-    hI hu h0]
+    hI hu h0 (stdOrthonormalBasis ℝ E)]
   refine forall₂_congr fun t ht ↦ forall_congr' fun x ↦ ?_
   have hu1 : ‖u t x‖ = 1 := mem_sphere_zero_iff_norm.1 (h1 t ht x)
   simp only [hgrad, hD2g, norm_smul, hu1, real_inner_self_eq_norm_sq, smul_smul, ← Finset.mul_sum]
