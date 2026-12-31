@@ -9,6 +9,9 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 public import Mathlib.AlgebraicGeometry.Modules.Tilde
 
+import TauCeti.AlgebraicGeometry.Modules.Tilde.Basic
+import TauCeti.CategoryTheory.Thin
+
 /-!
 # The image ideal sheaf of a linear map to the ring
 
@@ -34,7 +37,9 @@ theorem imageIdealSheaf_tilde_map_comp_tildeSelf_hom {A : CommRingCat.{u}} {M : 
   -- On global sections, the morphism is `ℓ` followed by `A ≅ Γ(Spec A, ⊤)`.
   have key (m : M) : (tilde.map ℓ ≫ tildeSelf.hom).app ⊤ (tilde.toOpen M ⊤ m) =
       (Scheme.ΓSpecIso A).inv.hom (ℓ.hom m) := by
-    have h := congr($(tilde.toOpen_map_app ℓ ⊤) m)
+    have h := TauCeti.AlgebraicGeometry.tilde_map_val_app_toOpen (N := ModuleCat.of A A) ℓ ⊤ m
+    rw [TauCeti.AlgebraicGeometry.tilde_toOpen_self, Functor.map_apply_eq_self] at h
+    -- `tildeSelf` is `Iso.refl`, so composing with it does not change the value.
     exact h
   have h : Scheme.Modules.Hom.imageIdeal (tilde.map ℓ ≫ tildeSelf.hom) ⊤ =
       Ideal.map (Scheme.ΓSpecIso A).inv.hom (LinearMap.range ℓ.hom) := by
