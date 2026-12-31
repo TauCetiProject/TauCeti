@@ -247,7 +247,8 @@ theorem maxGenCharSpace_comp {B : Type*} [Semiring B] [Algebra R B]
   let F (χ : B →ₐ[R] R) := ⨆ (χ' : A →ₐ[R] R) (_ : χ'.comp ψ = χ), ρ.maxGenCharSpace χ'
   have hle : F ≤ fun χ : B →ₐ[R] R ↦ (ρ.comp ψ).maxGenCharSpace χ := fun χ ↦ iSup₂_le <| by
     rintro χ' rfl
-    exact le_iInf fun b ↦ ρ.maxGenCharSpace_le χ' (ψ b)
+    simp only [maxGenCharSpace_def (ρ.comp ψ), comp_apply, le_iInf_iff]
+    exact fun b ↦ ρ.maxGenCharSpace_le χ' (ψ b)
   have htop : iSup F = ⊤ := eq_top_iff.mpr <| h ▸ iSup_le fun χ' ↦
     le_iSup_of_le (χ'.comp ψ) (le_iSup₂_of_le χ' rfl le_rfl)
   exact (congrFun (((ρ.comp ψ).iSupIndep_maxGenCharSpace.le_iff_eq_of_iSup_eq_top htop).mp hle)
@@ -377,10 +378,13 @@ theorem exists_dual_apply_eq_of_mem_maxGenCharSpace {χ : A →ₐ[K] K} {v : V}
   let _ : AddCommGroup A := Module.addCommMonoidToAddCommGroup K
   -- If `ρ a` kills `v`, then `χ a = 0`, so `χ` factors through the map `a ↦ ρ a v`.
   let f : A →ₗ[K] V := (LinearMap.applyₗ v).comp ρ.toLinearMap
+  have hf (a : A) : f a = ρ a v := by simp [f]
   obtain ⟨l, hl⟩ := (f.exists_comp_eq_iff_ker_le_of_isSemisimpleModule χ.toLinearMap).mpr
-    fun a ha ↦ apply_eq_of_mem_maxGenCharSpace hv hv₀ <|
-      (LinearMap.mem_ker.mp ha).trans (zero_smul K v).symm
-  exact ⟨l, LinearMap.congr_fun hl⟩
+    fun a ha ↦ by
+      rw [LinearMap.mem_ker, hf] at ha
+      rw [LinearMap.mem_ker, toLinearMap_apply]
+      exact apply_eq_of_mem_maxGenCharSpace hv hv₀ (ha.trans (zero_smul K v).symm)
+  exact ⟨l, fun a ↦ by simpa [hf] using LinearMap.congr_fun hl a⟩
 
 end Field
 

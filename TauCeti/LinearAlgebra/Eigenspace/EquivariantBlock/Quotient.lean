@@ -90,7 +90,8 @@ theorem apply_eq_zero_of_mem_of_maxGenCharSubmodule_quotientSMulTop_ne_bot {I : 
     (hχ : (ρ.quotientSMulTop I).maxGenCharSubmodule χ ≠ ⊥) {a : A} {z : H} (hzI : z ∈ I)
     (hz : ∀ v : V, z • v = ρ a v) : χ a = 0 := by
   refine apply_eq_zero_of_maxGenCharSubmodule_ne_bot _ hχ <|
-    (quotientSMulTop_apply ρ I a).trans <| (Ideal.mem_ker_endMapQ_iff I V).mpr ?_
+    (quotientSMulTop_apply ρ I a).trans <| RingHom.mem_ker.mp <|
+      (Ideal.mem_ker_endMapQ_iff I V).mpr ?_
   rintro _ ⟨v, rfl⟩
   exact hz v ▸ Submodule.smul_mem_smul hzI Submodule.mem_top
 

@@ -39,7 +39,7 @@ theorem fgContinuous_apply_of_mem_maxGenCharSubmodule {R X : Type*} [CommSemirin
     TauCeti.FGContinuous R fun x ↦ χ (s x) := by
   obtain ⟨l, hl⟩ := exists_dual_apply_eq_of_mem_maxGenCharSpace _
     (ρ.mem_maxGenCharSubmodule_iff_mem_maxGenCharSpace.mp hv) hv₀
-  simp only [← hl]
-  exact hs.map (l.restrictScalars R)
+  simp only [comp_apply, Algebra.lsmul_apply, Module.End.smul_def] at hl
+  simpa only [LinearMap.restrictScalars_apply, hl] using hs.map (l.restrictScalars R)
 
 end AlgHom

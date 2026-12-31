@@ -106,9 +106,10 @@ theorem exists_isInternal_maxGenCharSubmodule_quotientSMulTop [IsAlgClosed K] [M
   obtain ⟨n, χ, hinj, hrange, hint⟩ :=
     AlgHom.exists_fin_isInternal_maxGenCharSubmodule_quotientSMulTop
       (fun a b ↦ (Commute.all a b).map ρ) J
-  choose c hc using fun i ↦ hρ (χ i) (hrange.subset ⟨i, rfl⟩)
+  simp only [Set.ext_iff, Set.mem_range, Set.mem_ofPred_eq] at hrange
+  choose c hc using fun i ↦ hρ (χ i) ((hrange _).mp ⟨i, rfl⟩)
   obtain rfl : (fun i ↦ evalCocycle (c i)) = χ := funext hc
-  exact ⟨n, c, hinj, fun c' ↦ (Set.ext_iff.mp hrange (evalCocycle c')).symm, hint⟩
+  exact ⟨n, c, hinj, fun c' ↦ (hrange (evalCocycle c')).symm, hint⟩
 
 /-- **A module with a nonzero map from `V` has a parameter.** Let `V` be finitely generated over the
 commutative ring `S`, and let `g : V →ₗ[H] M` be a nonzero map to an `H`-module. Let the annihilator
@@ -173,12 +174,13 @@ theorem exists_isInternal_maxGenCharSubmodule_quotientSMulTop [IsAlgClosed K] [C
   obtain ⟨n, χ, hinj, hrange, hint⟩ :=
     AlgHom.exists_fin_isInternal_maxGenCharSubmodule_quotientSMulTop
       (fun a b ↦ (Commute.all a b).map ρ) J
+  simp only [Set.ext_iff, Set.mem_range, Set.mem_ofPred_eq] at hrange
   choose σ hσ hχ _ using fun i ↦ (χ i).exists_evalInvariantWord_eq_and_forall_exists_conj
   obtain rfl : (fun i ↦ evalInvariantWord K q (σ i)) = χ := funext hχ
   refine ⟨n, σ, hσ, fun i j h ↦ hinj <|
     (evalInvariantWord_eq_iff_exists_conj_eq (hσ i) (hσ j)).mpr h, fun τ hτ ↦ ?_, hint⟩
   simp only [← evalInvariantWord_eq_iff_exists_conj_eq (O := K) (q := q) (hσ _) hτ]
-  exact (Set.ext_iff.mp hrange (evalInvariantWord K q τ)).symm
+  exact (hrange (evalInvariantWord K q τ)).symm
 
 /-- **A module with a nonzero map from `V` has a semisimple parameter.** Let `K` be algebraically
 closed of characteristic zero, let `V` be finitely generated over the commutative ring `S`, and let
