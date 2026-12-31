@@ -100,6 +100,9 @@ orientations.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
+* `IsMorseSmaleMap.sum_augment_chain_mul_augment_chain_eq_of_mul_self_eq_one`: from a minimum, the
+  augmentations of a continuation chain system followed by those of the Latour cells add up to the
+  sign of the minimum, for any choice of signs at the minima.
 * `IsMorseSmaleMap.sum_augment_chain_mul_augment_chain_eq_augmentationSign`: from a minimum, the
   augmentations of a continuation chain system signed at the minima, followed by those of the
   Latour cells, add up to the augmentation sign of the minimum.
@@ -183,6 +186,38 @@ namespace IsMorseSmaleMap
 variable (h : IsMorseSmaleMap hX₀ hX₁ φ)
 include h h₀ h₁ hf₀
 
+/-- **The augmentations from a minimum, from signs at the minima.** Let `T` be a continuation chain
+system along a Morse–Smale map `φ`, with coefficients in any commutative ring, whose `0`-chain gives
+every configuration from the critical point `x` of index `0` of `f₀` to a critical point `y` of
+index `0` of `f₁` the coefficient `a * e y`, where `e y * e y = 1`, and let `Γ` be a cell chain
+system on the Latour cells of `f₁` whose chains at the critical points of index `0` have the
+augmentations `e y`. Then `∑ r, ε(T(x, r)) ε(Γ(r)) = a`: only the minimum `r₀` of `f₁` whose stable
+manifold contains `φ x` contributes, with `a e(r₀) e(r₀) = a`. -/
+theorem sum_augment_chain_mul_augment_chain_eq_of_mul_self_eq_one
+    {x : criticalPoints 𝓘(ℝ, E) f₀} (hx : manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0) {a : R}
+    {e : criticalPoints 𝓘(ℝ, E') f₁ → R}
+    (he : ∀ y : criticalPoints 𝓘(ℝ, E') f₁, manifoldMorseIndex 𝓘(ℝ, E') f₁ y = 0 → e y * e y = 1)
+    (hT : ∀ y : criticalPoints 𝓘(ℝ, E') f₁, manifoldMorseIndex 𝓘(ℝ, E') f₁ y = 0 →
+      ∀ v : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y,
+        NormalizedCubicalChain.zeroEquiv _ R (T.chain x y 0) v = a * e y)
+    (Γ : CellChainSystem (hX₁.morseLatourCellComp hc₁) S₁)
+    (hΓ : ∀ y : criticalPoints 𝓘(ℝ, E') f₁, manifoldMorseIndex 𝓘(ℝ, E') f₁ y = 0 →
+      NormalizedCubicalChain.augment _ R (Γ.chain y 0) = e y) :
+    ∑ r, NormalizedCubicalChain.augment _ R (T.chain x r 0) *
+        NormalizedCubicalChain.augment _ R (Γ.chain r 0) = a := by
+  -- Only the minimum `r₀` of `f₁` to which `φ x` flows contributes, through a configuration `u`.
+  obtain ⟨r₀, hr₀, -⟩ :=
+    h.existsUnique_nonempty_morseContinuationSpace_of_manifoldMorseIndex_eq_zero h₀ h₁ hf₀
+      (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁) hx
+  have hxr₀ := (h.nonempty_morseContinuationSpace_iff_of_manifoldMorseIndex_eq_zero h₀ h₁ hf₀
+    hx).1 hr₀
+  have hr := h.manifoldMorseIndex_le_of_nonempty_morseContinuationSpace h₀ h₁ hf₀ hr₀
+  have hr' : manifoldMorseIndex 𝓘(ℝ, E') f₁ r₀ = 0 := by omega
+  obtain ⟨u⟩ := hr₀
+  rw [h.sum_augment_chain_mul_eq_of_mem_stableSet h₀ h₁ hf₀ hc₀ hc₁ T hx hxr₀,
+    h.augment_chain_eq_zeroEquiv_apply h₀ h₁ hf₀ hc₀ hc₁ T hx u, hT r₀ hr' u, hΓ r₀ hr', mul_assoc,
+    he r₀ hr', mul_one]
+
 /-- **The augmentations from a minimum, from augmentation signs.** Let `T` be a continuation chain
 system along a Morse–Smale map `φ`, with coefficients in any commutative ring, whose `0`-chains from
 the critical points of index `0` give every configuration the product of the augmentation signs of
@@ -201,18 +236,10 @@ theorem sum_augment_chain_mul_augment_chain_eq_augmentationSign
       NormalizedCubicalChain.augment _ R (Γ.chain x 0) = (𝔬₁.augmentationSign x : R))
     {x : criticalPoints 𝓘(ℝ, E) f₀} (hx : manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0) :
     ∑ r, NormalizedCubicalChain.augment _ R (T.chain x r 0) *
-        NormalizedCubicalChain.augment _ R (Γ.chain r 0) = (𝔬₀.augmentationSign x : R) := by
-  -- Only the minimum `r₀` of `f₁` to which `φ x` flows contributes, through a configuration `u`.
-  obtain ⟨r₀, hr₀, -⟩ :=
-    h.existsUnique_nonempty_morseContinuationSpace_of_manifoldMorseIndex_eq_zero h₀ h₁ hf₀
-      (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁) hx
-  have hxr₀ := (h.nonempty_morseContinuationSpace_iff_of_manifoldMorseIndex_eq_zero h₀ h₁ hf₀
-    hx).1 hr₀
-  have hr := h.manifoldMorseIndex_le_of_nonempty_morseContinuationSpace h₀ h₁ hf₀ hr₀
-  obtain ⟨u⟩ := hr₀
-  rw [h.sum_augment_chain_mul_eq_of_mem_stableSet h₀ h₁ hf₀ hc₀ hc₁ T hx hxr₀,
-    h.augment_chain_eq_zeroEquiv_apply h₀ h₁ hf₀ hc₀ hc₁ T hx u, hT x hx r₀ u,
-    hΓ r₀ (by omega), Int.cast_mul, mul_assoc, 𝔬₁.augmentationSign_mul_self (by omega), mul_one]
+        NormalizedCubicalChain.augment _ R (Γ.chain r 0) = (𝔬₀.augmentationSign x : R) :=
+  h.sum_augment_chain_mul_augment_chain_eq_of_mul_self_eq_one h₀ h₁ hf₀ T hx
+    (fun _ hy ↦ 𝔬₁.augmentationSign_mul_self hy)
+    (fun y _ v ↦ (hT x hx y v).trans (Int.cast_mul _ _)) Γ hΓ
 
 /-- **The degree-zero condition along a Morse–Smale map, from augmentation signs.** Let `T` be a
 continuation chain system along a Morse–Smale map `φ`, with coefficients in any commutative ring,

@@ -175,13 +175,8 @@ theorem residueBlockDatum_def
             ((X (.inr w)).submatrix O.embedding id).det
       else 0 := by
   classical
-  refine (descentBlockDatum_def
-    (fun w : O.twist ↦ MulChar.ofUnitHom (Circle.toUnits.comp (O.twistTamePart w)))
-    (fun w : O.chosen ↦
-      (X (.inl w)).submatrix (Equiv.ofInjectiveSumCompl O.embedding O.embedding.injective) id)
-    (fun w : O.twist ↦
-      (X (.inr w)).submatrix (Equiv.ofInjectiveSumCompl O.embedding O.embedding.injective) id))
-    |>.trans ?_
+  rw [residueBlockDatum_eq_descentBlockDatum]
+  refine (descentBlockDatum_def _ _ _).trans ?_
   simp only [Matrix.submatrix_ofInjectiveSumCompl_eq_fromRows_one_zero_iff O.embedding.injective]
   refine ite_congr rfl (fun _ ↦ Finset.prod_congr rfl fun w _ ↦ ?_) (fun _ ↦ rfl)
   exact congrArg (fun M ↦ MulChar.ofUnitHom (Circle.toUnits.comp (O.twistTamePart w)) M.det)
@@ -218,13 +213,8 @@ theorem residueBlockDatum_ne_zero_iff
       (∀ w : O.chosen,
         X (.inl w) = Matrix.of (fun a b ↦ if a = O.embedding b then 1 else 0)) ∧
       ∀ w : O.twist, IsUnit ((X (.inr w)).submatrix O.embedding id) := by
-  refine (descentBlockDatum_ne_zero_iff
-    (fun w : O.twist ↦ MulChar.ofUnitHom (Circle.toUnits.comp (O.twistTamePart w)))
-    (fun w : O.chosen ↦
-      (X (.inl w)).submatrix (Equiv.ofInjectiveSumCompl O.embedding O.embedding.injective) id)
-    (fun w : O.twist ↦
-      (X (.inr w)).submatrix (Equiv.ofInjectiveSumCompl O.embedding O.embedding.injective) id))
-    |>.trans ?_
+  rw [residueBlockDatum_eq_descentBlockDatum]
+  refine (descentBlockDatum_ne_zero_iff _ _ _).trans ?_
   simp only [Matrix.submatrix_ofInjectiveSumCompl_eq_fromRows_one_zero_iff O.embedding.injective]
   refine and_congr_right fun _ ↦ forall_congr' fun w ↦ iff_of_eq ?_
   exact congrArg IsUnit

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Basic
 public import TauCeti.Topology.PL.Map
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.FacePoints
 
 /-!
 # Piecewise-linear homeomorphisms of weak polyhedra
@@ -29,6 +30,16 @@ variable {ι κ ν : Type*}
 abbrev realizedCoords (A : PreAbstractSimplicialComplex ι) : Set (ι → ℝ) :=
   range fun x : {x : Realization (⊤ : AbstractSimplicialComplex ι) // x.val.support ∈ A} =>
     (x.val.val : ι → ℝ)
+
+/-- The coordinates of the underlying precomplex are precisely the barycentric coordinates
+of points in the realization of the complex. -/
+theorem _root_.AbstractSimplicialComplex.realizedCoords_toPreAbstractSimplicialComplex
+    {γ : Type*}
+    (K : AbstractSimplicialComplex γ) :
+    realizedCoords K.toPreAbstractSimplicialComplex =
+      range fun x : Realization K => (x.val : γ → ℝ) := by
+  rw [realizedCoords, ← K.realizationHomeomorphFacePoints.surjective.range_comp]
+  simp only [Function.comp_def, realizationHomeomorphFacePoints_val]
 
 /-- `A` and `B` have homeomorphic weak polyhedra via some `e` such that `e` and `e.symm` extend to
 maps between their ambient coordinate spaces that are piecewise linear on the respective

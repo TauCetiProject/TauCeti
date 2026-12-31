@@ -63,7 +63,10 @@ namespace TauCeti.AlgebraicGeometry
 regular, and every nonempty open subscheme of `X` has Krull dimension `d`. This is the notion of
 Katz and Mazur, *Arithmetic Moduli of Elliptic Curves*, 4.12, as corrected in their Notes Added in
 Proof: since a given dimension is not an étale-local condition, it is imposed on every nonempty
-open. -/
+open.
+
+The scheme is not required to be locally Noetherian, which the usual definition of a regular scheme
+includes. Users who need it should assume it separately. -/
 structure IsRegularOfDim (X : Scheme.{u}) (d : ℕ) : Prop where
   /-- The scheme is nonempty. -/
   nonempty : Nonempty X

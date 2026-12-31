@@ -25,7 +25,8 @@ This file provides two parametrizations of circles in Euclidean planes:
   The inner product of two such vectors is the cosine of their angle difference, allowing
   circular kernels to be read as kernels on the planar sphere. The point with complex polar
   coordinates `(r, θ)` is `r` times the unit vector at the angle `θ`
-  (`TauCeti.orthonormalBasisOneI_repr_polarCoord_symm`).
+  (`TauCeti.orthonormalBasisOneI_repr_polarCoord_symm`), and so is the point `circleMap 0 r θ`
+  (`TauCeti.orthonormalBasisOneI_repr_circleMap`).
 * `Orientation.circleCurve` parametrizes the circle of center `c`, starting radial vector `e`, and
   radius `R` in any oriented two-dimensional real inner product space `E` by
   `s ↦ c + R • (cos (s / R) • e + sin (s / R) • J e) = c + R • o.rotation (s / R) e` using
@@ -88,6 +89,14 @@ theorem orthonormalBasisOneI_repr_polarCoord_symm (p : ℝ × ℝ) :
       Real.Angle.sin_coe, Complex.real_smul]
   rw [hp, map_smul]
   exact congrArg (p.1 • ·) (coe_circleSphereHomeomorph p.2).symm
+
+/-- In real orthonormal coordinates, the point at the angle `θ` of the circle of centre `0` and
+radius `r` in `ℂ` is `r` times the unit vector at the angle `θ`. -/
+theorem orthonormalBasisOneI_repr_circleMap (r θ : ℝ) :
+    Complex.orthonormalBasisOneI.repr (circleMap 0 r θ) =
+      r • (circleSphereHomeomorph θ : EuclideanSpace ℝ (Fin 2)) := by
+  rw [← orthonormalBasisOneI_repr_polarCoord_symm (r, θ), Complex.polarCoord_symm_apply,
+    circleMap_zero, Complex.exp_mul_I, Complex.ofReal_cos, Complex.ofReal_sin]
 
 /-- Adding half a turn to the angle gives the antipodal unit vector. -/
 @[simp]

@@ -1,0 +1,223 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
+public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
+public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.ExponentIndependence
+import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Decay
+import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Finite
+
+/-!
+# Regular connecting trajectories are regular at every exponent
+
+Let `F` be a finite-dimensional complex inner product space with symplectic form
+`ω = Im ⟪·, ·⟫`, let `H` be a one-periodic Hamiltonian and `J` a one-periodic family of compatible
+almost complex structures, and let `u` be a connecting trajectory between nondegenerate orbits
+`x₀` and `x₁`. This file specializes the independence of the linearized Floer operator `D_u` from
+the Sobolev exponent (`TauCeti.Geometry.Symplectic.Floer.Sobolev.ExponentIndependence`) to `u`:
+
+* `TauCeti.SymplecticForm.IsConnectingTrajectory.surjective_floerSobolevOperator_iff`: `D_u` is
+  surjective on `W^{1,p}` exactly when it is on `W^{1,q}`, for `2 ≤ p, q < ∞`;
+* `TauCeti.SymplecticForm.IsConnectingTrajectory.finrank_ker_floerSobolevOperator_eq`: the kernels
+  of `D_u` on `W^{1,p}` and on `W^{1,q}` have the same dimension, for `2 ≤ p, q < ∞`;
+* `finrank_ker_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub_of_two_le`, in the namespace
+  `TauCeti.SymplecticForm.IsConnectingTrajectory`: if `D_u` is surjective on `W^{1,2}`, then for
+  every `2 ≤ q < ∞` the dimension of the kernel of `D_u` on `W^{1,q}` is the difference of the
+  Conley–Zehnder indices of the orbits;
+* `TauCeti.SymplecticForm.IsConnectingTrajectory.finrank_ker_floerSobolevOperator_eq_one`: if `D_u`
+  is surjective on `W^{1,2}` and the Conley–Zehnder indices of the orbits differ by one, then the
+  kernel of `D_u` on `W^{1,q}` has dimension one for every `2 ≤ q < ∞`.
+
+The finiteness of the counts of trajectories that define the Floer differential assumes that `D_u`
+is surjective on `W^{1,2}`
+(`TauCeti.SymplecticForm.exists_finite_isConnectingTrajectory_of_orbitConleyZehnderIndex_eq`),
+while the gluing of a broken trajectory `(u, v)` assumes that `D_u` and `D_v` are surjective with
+one-dimensional kernels on `W^{1,q}` for some `2 < q < ∞`
+(`TauCeti.SymplecticForm.exists_continuousOn_isConnectingTrajectory_tendstoLocallyUniformly`). By
+the results here, the first assumption gives the second for the broken trajectories between
+orbits whose indices differ by two, the ones that enter the proof that the differential squares to
+zero.
+
+## References
+
+* D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*, IAS/Park City
+  Math. Ser. 7 (1999), 143–229, Lectures 2 and 3.
+* M. Audin and M. Damian, *Morse theory and Floer homology*, Springer Universitext (2014),
+  Chapters 8 and 9.
+-/
+
+public section
+
+open Filter Function MeasureTheory Set Topology
+open scoped NNReal ENNReal Manifold
+
+namespace TauCeti.SymplecticForm.IsConnectingTrajectory
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
+  {ω : SymplecticForm F} {H : ℝ → F → ℝ} {J : ℝ → F → AlmostComplexStructure F}
+  {K : Set F} {L : ℝ≥0} {x₀ x₁ : ℝ → F} {u : ℝ × ℝ → F}
+
+/-- The general comparison of `D_u` at two exponents
+(`TauCeti.SymplecticForm.finrank_ker_floerSobolevOperator_eq` and
+`TauCeti.SymplecticForm.surjective_floerSobolevOperator_iff`) applied to a connecting trajectory:
+the kernels have the same dimension, and surjectivity holds at both exponents or at neither. -/
+private theorem floerSobolevOperator_eq_of_exponent
+    (h : ω.IsConnectingTrajectory H J K x₀ x₁ u) (hω : ∀ v w, ω v w = (inner ℂ v w).im)
+    (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
+    (hJ : ContDiff ℝ 2 (fun p : ℝ × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hJper : Periodic J 1) (hJc : ∀ t x, ω.Compatible (J t x))
+    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
+    (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
+    (hnd₀ : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₀ 0))
+    (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t)
+    (hnd₁ : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₁ 0))
+    {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] (hp : 2 ≤ p) (hpt : p ≠ ∞) (hq : 2 ≤ q)
+    (hqt : q ≠ ∞) :
+    Module.finrank ℝ (ω.floerSobolevOperator p
+        (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2)
+          u).ker =
+        Module.finrank ℝ (ω.floerSobolevOperator q
+          (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2)
+            u).ker ∧
+      (Surjective (ω.floerSobolevOperator p
+          (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2)
+            u) ↔
+        Surjective (ω.floerSobolevOperator q
+          (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2)
+            u)) := by
+  let : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
+  obtain ⟨r, hb⟩ := h.exists_closedBall
+  obtain ⟨hδ₀, hδ₁⟩ := hb.tendstoUniformlyOn_sliceDefect hH hHper hJ hJper
+    (isCompact_closedBall 0 r) (fun t x _ ↦ (hJc t x).tames) hL hx₀ hnd₀ hx₁ hnd₁
+  have hcyl := Floer.isCylindricalNearEnds_comp_snd (hJ.of_le one_le_two) (hH.of_le (by norm_num))
+    (R := 0) u
+  have hJ' : ContDiff ℝ 2 (fun p : (ℝ × ℝ) × F ↦ (J p.1.2 p.2).toLinearMap.toContinuousLinearMap) :=
+    hJ.comp ((contDiff_snd.comp contDiff_fst).prodMk contDiff_snd)
+  exact ⟨ω.finrank_ker_floerSobolevOperator_eq hω hcyl hJ' (fun _ ↦ hJper) (fun _ _ ↦ hJc _ _)
+      (hb.contDiff_nat 2) hb.periodic hL hH hHper hx₀ hb.left_periodic hnd₀
+      hb.tendstoUniformly_atBot.tendstoUniformlyOn hδ₀ hL hH hHper hx₁ hb.right_periodic hnd₁
+      hb.tendstoUniformly_atTop.tendstoUniformlyOn hδ₁ hp hpt hq hqt,
+    ω.surjective_floerSobolevOperator_iff hω hcyl hJ' (fun _ ↦ hJper) (fun _ _ ↦ hJc _ _)
+      (hb.contDiff_nat 2) hb.periodic hL hH hHper hx₀ hb.left_periodic hnd₀
+      hb.tendstoUniformly_atBot.tendstoUniformlyOn hδ₀ hL hH hHper hx₁ hb.right_periodic hnd₁
+      hb.tendstoUniformly_atTop.tendstoUniformlyOn hδ₁ hp hpt hq hqt⟩
+
+/-- **Regularity of a connecting trajectory does not depend on the exponent.** Let
+`ω = Im ⟪·, ·⟫`, let the Hamiltonian `H` be one-periodic and jointly `C³` with globally Lipschitz
+suspended vector field, let `J` be a one-periodic, jointly `C²` family of structures compatible with
+`ω`, and let `x₀`, `x₁` be nondegenerate one-periodic orbits. For `2 ≤ p, q < ∞`, the linearized
+operator of a connecting trajectory from `x₀` to `x₁` is surjective from `W^{1,p}` onto `Lᵖ` exactly
+when it is surjective from `W^{1,q}` onto `L^q`. -/
+theorem surjective_floerSobolevOperator_iff
+    (h : ω.IsConnectingTrajectory H J K x₀ x₁ u) (hω : ∀ v w, ω v w = (inner ℂ v w).im)
+    (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
+    (hJ : ContDiff ℝ 2 (fun p : ℝ × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hJper : Periodic J 1) (hJc : ∀ t x, ω.Compatible (J t x))
+    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
+    (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
+    (hnd₀ : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₀ 0))
+    (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t)
+    (hnd₁ : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₁ 0))
+    {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] (hp : 2 ≤ p) (hpt : p ≠ ∞) (hq : 2 ≤ q)
+    (hqt : q ≠ ∞) :
+    Surjective (ω.floerSobolevOperator p
+        (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2) u) ↔
+      Surjective (ω.floerSobolevOperator q
+        (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2)
+          u) :=
+  (h.floerSobolevOperator_eq_of_exponent hω hH hHper hJ hJper hJc hL hx₀ hnd₀ hx₁ hnd₁ hp hpt hq
+    hqt).2
+
+/-- **The dimension of the kernel of a connecting trajectory does not depend on the exponent.** Let
+`ω = Im ⟪·, ·⟫`, let the Hamiltonian `H` be one-periodic and jointly `C³` with globally Lipschitz
+suspended vector field, let `J` be a one-periodic, jointly `C²` family of structures compatible with
+`ω`, and let `x₀`, `x₁` be nondegenerate one-periodic orbits. For `2 ≤ p, q < ∞`, the kernels of
+the linearized operator of a connecting trajectory from `x₀` to `x₁` on `W^{1,p}` and on `W^{1,q}`
+have the same dimension. -/
+theorem finrank_ker_floerSobolevOperator_eq
+    (h : ω.IsConnectingTrajectory H J K x₀ x₁ u) (hω : ∀ v w, ω v w = (inner ℂ v w).im)
+    (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
+    (hJ : ContDiff ℝ 2 (fun p : ℝ × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hJper : Periodic J 1) (hJc : ∀ t x, ω.Compatible (J t x))
+    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
+    (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
+    (hnd₀ : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₀ 0))
+    (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t)
+    (hnd₁ : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₁ 0))
+    {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] (hp : 2 ≤ p) (hpt : p ≠ ∞) (hq : 2 ≤ q)
+    (hqt : q ≠ ∞) :
+    Module.finrank ℝ (ω.floerSobolevOperator p
+        (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2)
+          u).ker =
+      Module.finrank ℝ (ω.floerSobolevOperator q
+        (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2)
+          u).ker :=
+  (h.floerSobolevOperator_eq_of_exponent hω hH hHper hJ hJper hJc hL hx₀ hnd₀ hx₁ hnd₁ hp hpt hq
+    hqt).1
+
+/-- **The kernel of a regular trajectory at every exponent.** Let `ω = Im ⟪·, ·⟫`, let the
+Hamiltonian `H` be one-periodic and jointly `C³` with globally Lipschitz suspended vector field, let
+`J` be a one-periodic, jointly `C²` family of structures compatible with `ω`, and let `x₀`, `x₁` be
+nondegenerate one-periodic orbits. If the linearized operator of a connecting trajectory from `x₀`
+to `x₁` is surjective from `W^{1,2}` onto `L²`, then for every `2 ≤ q < ∞` the dimension of its
+kernel on `W^{1,q}` is the difference `CZ(H, x₁) - CZ(H, x₀)` of the Conley–Zehnder indices. -/
+theorem finrank_ker_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub_of_two_le
+    (h : ω.IsConnectingTrajectory H J K x₀ x₁ u) (hω : ∀ v w, ω v w = (inner ℂ v w).im)
+    (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
+    (hJ : ContDiff ℝ 2 (fun p : ℝ × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hJper : Periodic J 1) (hJc : ∀ t x, ω.Compatible (J t x))
+    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
+    (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
+    (hnd₀ : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₀ 0))
+    (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t)
+    (hnd₁ : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₁ 0))
+    (hsurj : Surjective (ω.floerSobolevOperator 2
+      (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2) u))
+    {q : ℝ≥0∞} [Fact (1 ≤ q)] (hq : 2 ≤ q) (hqt : q ≠ ∞) :
+    (Module.finrank ℝ (ω.floerSobolevOperator q
+      (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        (fun w ↦ H w.2) u).ker : ℝ) =
+      ω.orbitConleyZehnderIndex (hH.of_le (by norm_num))
+          (continuous_iff_continuousAt.2 fun t ↦ (hx₁ t).continuousAt) -
+        ω.orbitConleyZehnderIndex (hH.of_le (by norm_num))
+          (continuous_iff_continuousAt.2 fun t ↦ (hx₀ t).continuousAt) := by
+  rw [h.finrank_ker_floerSobolevOperator_eq hω hH hHper hJ hJper hJc hL hx₀ hnd₀ hx₁ hnd₁ hq hqt
+    le_rfl ENNReal.ofNat_ne_top]
+  exact h.finrank_ker_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub hω hH hHper hJ hJper hJc
+    hL hx₀ hnd₀ hx₁ hnd₁ hsurj
+
+/-- **The kernel of a rigid regular trajectory at every exponent.** Under the hypotheses of
+`finrank_ker_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub_of_two_le`, if the Conley–Zehnder
+indices of the orbits differ by one, then the kernel of the linearized operator on `W^{1,q}` has
+dimension one for every `2 ≤ q < ∞`. -/
+theorem finrank_ker_floerSobolevOperator_eq_one
+    (h : ω.IsConnectingTrajectory H J K x₀ x₁ u) (hω : ∀ v w, ω v w = (inner ℂ v w).im)
+    (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
+    (hJ : ContDiff ℝ 2 (fun p : ℝ × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hJper : Periodic J 1) (hJc : ∀ t x, ω.Compatible (J t x))
+    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
+    (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
+    (hnd₀ : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₀ 0))
+    (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t)
+    (hnd₁ : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₁ 0))
+    (hμ : ω.orbitConleyZehnderIndex (hH.of_le (by norm_num))
+        (continuous_iff_continuousAt.2 fun t ↦ (hx₁ t).continuousAt) =
+      ω.orbitConleyZehnderIndex (hH.of_le (by norm_num))
+        (continuous_iff_continuousAt.2 fun t ↦ (hx₀ t).continuousAt) + 1)
+    (hsurj : Surjective (ω.floerSobolevOperator 2
+      (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2) u))
+    {q : ℝ≥0∞} [Fact (1 ≤ q)] (hq : 2 ≤ q) (hqt : q ≠ ∞) :
+    Module.finrank ℝ (ω.floerSobolevOperator q
+      (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        (fun w ↦ H w.2) u).ker = 1 := by
+  have hker := h.finrank_ker_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub_of_two_le hω hH
+    hHper hJ hJper hJc hL hx₀ hnd₀ hx₁ hnd₁ hsurj hq hqt
+  rw [hμ, add_sub_cancel_left] at hker
+  exact_mod_cast hker
+
+end TauCeti.SymplecticForm.IsConnectingTrajectory

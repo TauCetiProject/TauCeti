@@ -292,6 +292,12 @@ theorem levelGroup_eq_residueLevel :
       O.residueLevelGroup :=
   columnFixingLevel_eq_residueLevel _ _ _ _
 
+/-- The level subgroup of a descent pair is open. -/
+theorem isOpen_levelGroup : IsOpen (O.levelGroup : Set (finiteAdelicUnitaryGroup E (Fin n))) := by
+  rw [O.levelGroup_eq_residueLevel]
+  exact (isUnitaryLevel_residueLevel
+    (Set.finite_range (columnFixingPlaces O.chosen O.twist))).isOpen
+
 open Classical in
 /-- The component at a twist place `w` of an element of `residueLevelGroup`, a block upper
 triangular matrix. -/
@@ -341,6 +347,25 @@ theorem levelChar_eq_residueLevelGroupChar (g : integralAdelicUnitaryGroup E (Fi
   -- Both sides are the reduction of `g` at `w`: `Subgroup.inclusion` does not change the point,
   -- and `columnFixingPlaces O.chosen O.twist (.inr w)` is `w.val` (`columnFixingPlaces_inr`).
   rfl
+
+open integralAdelicUnitaryGroup in
+/-- The character of a descent pair has open kernel. -/
+theorem isOpen_ker_levelChar : IsOpen (O.levelChar.ker : Set O.levelGroup) := by
+  let places := columnFixingPlaces O.chosen O.twist
+  let K := residueLevel E (Fin n) places ⊥
+  have hK : IsOpen (K : Set (finiteAdelicUnitaryGroup E (Fin n))) :=
+    (isUnitaryLevel_residueLevel (H := ⊥) (Set.finite_range places)).isOpen
+  refine Subgroup.isOpen_mono (H₁ := K.subgroupOf O.levelGroup) ?_
+    (O.levelGroup.subgroupOf_isOpen K hK)
+  intro g hg
+  obtain ⟨hg₀, hg₁⟩ := (mem_residueLevel_iff (w := places) (H := ⊥)).mp hg
+  let k : integralAdelicUnitaryGroup E (Fin n) := ⟨g, hg₀⟩
+  have hk : residuePi E (Fin n) places k = 1 := Subgroup.mem_bot.mp hg₁
+  have hm : residuePi E (Fin n) places k ∈ O.residueLevelGroup := by
+    rw [hk]
+    exact O.residueLevelGroup.one_mem
+  have hone : (⟨residuePi E (Fin n) places k, hm⟩ : O.residueLevelGroup) = 1 := Subtype.ext hk
+  rw [MonoidHom.mem_ker, O.levelChar_eq_residueLevelGroupChar k g.property hm, hone, map_one]
 
 /-- Every chosen place and every twist place is a level place. -/
 theorem columnFixingPlaces_mem_levelPlaces (i : O.chosen ⊕ O.twist) :

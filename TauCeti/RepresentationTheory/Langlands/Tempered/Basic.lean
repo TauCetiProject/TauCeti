@@ -100,9 +100,9 @@ theorem isEssentiallyTempered_iff : c.IsEssentiallyTempered ↔
 
 /-- The trivial crossed cocycle is tempered. -/
 @[simp]
-theorem isTempered_one [R1Space H] : (1 : CrossedCocycle α).IsTempered := by
-  rw [isTempered_iff, funext one_apply]
-  exact isCompact_singleton.closure_of_subset (range_subset_iff.2 fun _ ↦ rfl)
+theorem isTempered_one [R0Space H] : (1 : CrossedCocycle α).IsTempered := by
+  rw [isTempered_iff, funext one_apply, range_const]
+  exact isCompact_closure_singleton
 
 section CommGroup
 
@@ -174,6 +174,22 @@ theorem IsEssentiallyTempered.comap {Δ : Type*} [Monoid Δ] (hc : c.IsEssential
   exact hc.of_isClosed_subset isClosed_closure
     (closure_mono (range_comp_subset_range f fun γ ↦ (c γ : H ⧸ Subgroup.center H)))
 
+/-- Temperedness is invariant under conjugation if the action is through finitely many
+automorphisms. Separate continuity of the multiplication is enough here. -/
+theorem isTempered_smul_iff_of_finite_range [SeparatelyContinuousMul H] (hα : (range α).Finite)
+    (h : H) : (h • c).IsTempered ↔ c.IsTempered := by
+  have key (g : H) {c : CrossedCocycle α} (hc : c.IsTempered) : (g • c).IsTempered := by
+    -- The values lie in finitely many translates of the closure of the range of `c`.
+    let e (θ : MulAut H) : H ≃ₜ H := (Homeomorph.mulLeft g).trans (.mulRight (θ g)⁻¹)
+    have hK : IsCompact (⋃ θ ∈ range α, e θ '' closure (range c)) :=
+      hα.isCompact_biUnion fun θ _ ↦ hc.image (e θ).continuous
+    refine hK.of_isClosed_subset isClosed_closure (closure_minimal ?_ <|
+      hα.isClosed_biUnion fun θ _ ↦ (e θ).isClosedMap _ isClosed_closure)
+    rintro _ ⟨γ, rfl⟩
+    exact mem_biUnion (mem_range_self γ)
+      ⟨c γ, subset_closure (mem_range_self γ), by simp [e, smul_apply]⟩
+  exact ⟨fun hc ↦ by simpa using key h⁻¹ hc, key h⟩
+
 variable [IsTopologicalGroup H]
 
 /-- A tempered crossed cocycle is essentially tempered. -/
@@ -229,12 +245,6 @@ theorem isEssentiallyTempered_smul_iff {h : H}
     (h • c).IsEssentiallyTempered ↔ c.IsEssentiallyTempered := by
   refine ⟨fun hc ↦ ?_, fun hc ↦ hc.smul hh⟩
   simpa using hc.smul (h := h⁻¹) (by simpa using hh.closure_range_inv)
-
-/-- Temperedness is invariant under conjugation if the action is through finitely many
-automorphisms. -/
-theorem isTempered_smul_iff_of_finite_range (hα : (range α).Finite) (h : H) :
-    (h • c).IsTempered ↔ c.IsTempered :=
-  isTempered_smul_iff ((hα.image fun θ ↦ θ h).subset (range_comp (· h) α).subset).isCompact.closure
 
 /-- Essential temperedness is invariant under conjugation if the action is through finitely many
 automorphisms. -/

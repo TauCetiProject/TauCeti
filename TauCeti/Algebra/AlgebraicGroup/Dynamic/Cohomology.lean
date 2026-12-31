@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.InducedTrivial
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Induced.Trivial
 public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.Extension
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.LinearlyReductive
 import Mathlib.Algebra.Group.Ext

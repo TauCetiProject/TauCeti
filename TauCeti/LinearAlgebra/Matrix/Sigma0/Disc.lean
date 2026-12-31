@@ -309,6 +309,18 @@ theorem sigma0DiscMatrix_lowerRight (γ : sigma0Submonoid I hI) (a : O ⧸ Ideal
       (γ : Matrix (Fin 2) (Fin 2) O) 1 0 * s a + (γ : Matrix (Fin 2) (Fin 2) O) 1 1 :=
   (rfl)
 
+/-- Passing to local coordinates on source and image discs preserves the determinant.
+This holds even when the chart scale is a zero divisor. -/
+@[simp]
+theorem det_sigma0DiscMatrix (γ : sigma0Submonoid I hI) (a : O ⧸ Ideal.span {π}) :
+    (sigma0DiscMatrix π s hs γ a : Matrix (Fin 2) (Fin 2) O).det =
+      (γ : Matrix (Fin 2) (Fin 2) O).det := by
+  simp [sigma0DiscMatrix, Matrix.det_fin_two]
+  linear_combination
+    -((γ : Matrix (Fin 2) (Fin 2) O) 1 0) *
+      (((γ : Matrix (Fin 2) (Fin 2) O) 1 0 * s a + (γ : Matrix (Fin 2) (Fin 2) O) 1 1) *
+        sigma0DiscOffset_mul π s hs γ a + sigma0Moebius_mul_lowerLeft_mul_add_lowerRight γ (s a))
+
 /-- **The chart identity** `γ g_D = g_{γ D} γ_D`: in the coordinates of the charts, `γ` maps the
 disc `D` into the disc `γ D` by the Möbius map of the local matrix `γ_D`. -/
 theorem sigma0Chart_mul_sigma0DiscMatrix (γ : sigma0Submonoid I hI) (a : O ⧸ Ideal.span {π}) :

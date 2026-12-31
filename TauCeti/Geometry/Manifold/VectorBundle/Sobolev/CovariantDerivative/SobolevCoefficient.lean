@@ -47,6 +47,8 @@ is Fredholm. If `∇` is a metric connection, the index is zero and the `V`-valu
   connection Laplacian is Fredholm, of index zero for a metric connection.
 * `CovariantDerivative.IsMetricCompatible.sobolevMetricPairing_sobolevFormalAdjointAddCLM`: the
   adjointness of `∇_a` and `∇_a*` for a metric connection.
+* `CovariantDerivative.IsMetricCompatible.sobolevFormalAdjointAddCLM_eq_zero_iff`: `∇_a* β = 0` if
+  and only if `β` is orthogonal to the range of `∇_a`.
 * `CovariantDerivative.IsMetricCompatible.ker_sobolevFormalAdjointAddCLM_comp`,
   `CovariantDerivative.IsMetricCompatible.mem_range_sobolevFormalAdjointAddCLM_comp_iff`: the kernel
   and the range of the connection Laplacian.
@@ -425,6 +427,23 @@ theorem sobolevMetricPairing_sobolevFormalAdjointAddCLM [MeasurableSpace M] [Bor
   A.sobolevMetricPairing_sobolevDifferentialOperatorAddCLM B C Q _ _
     (fun σ τ ↦ by simpa using hcov.integral_hilbertSchmidt_inner_smoothCovariantDerivative σ τ) hs
     _ hsr hts _ hsr' hts' h₁ h₂ a β u
+
+/-- **The equation `∇_a* β = 0` in weak form.** For a smooth metric connection `∇` and `a ∈ H^s(U)`
+with `dim M < 2 s`, a one-form `β` satisfies `∇_a* β = 0` if and only if it is orthogonal to the
+range of `∇_a` for the `L²` pairing of Sobolev spaces, whenever the pairings are defined. -/
+theorem sobolevFormalAdjointAddCLM_eq_zero_iff [MeasurableSpace M] [BorelSpace M]
+    (hcov : cov.IsMetricCompatible) {r' t' : ℝ} (h : t + 1 ≤ r) (hsr : s ≤ r) (hts : t ≤ s)
+    (h' : t' + 1 ≤ r') (hsr' : s ≤ r') (hts' : t' ≤ s) (h₁ : 0 ≤ t' + r) (h₂ : 0 ≤ r' + t)
+    (β : B.sobolevSpace r') :
+    cov.sobolevFormalAdjointAddCLM A B C Q h' hs hsr' hts' a β = 0 ↔
+      ∀ u : A.sobolevSpace r,
+        B.sobolevMetricPairing B (hilbertSchmidtRiemannianMetric I₀ M ∞ F V) h₂ β
+          (cov.sobolevCovariantDerivativeAddCLM A B C Q h hs hsr hts a u) = 0 := by
+  have key := hcov.sobolevMetricPairing_sobolevFormalAdjointAddCLM A B C Q hs a h hsr hts h' hsr'
+    hts' h₁ h₂ β
+  refine ⟨fun h₀ u ↦ ?_, fun h₀ ↦ ?_⟩
+  · rw [← key, h₀, map_zero, zero_apply]
+  · exact A.eq_zero_of_forall_sobolevMetricPairing_eq_zero A _ h₁ fun ψ ↦ (key _).trans (h₀ _)
 
 /-- **The kernel of the connection Laplacian with coefficients of class `H^s`.** For a smooth metric
 connection `∇` and `dim M < 2 s`, the solutions of `∇_a* ∇_a u = 0` in `H^(s + 1)(V)` are the

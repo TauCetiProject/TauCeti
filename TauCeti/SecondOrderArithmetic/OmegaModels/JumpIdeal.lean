@@ -30,15 +30,21 @@ particular not `REC`—is a jump ideal.
 
 * `TauCeti.SecondOrderArithmetic.isJumpIdeal_iff`: characterization as a Turing ideal closed
   under `Set.jump`.
+* `TauCeti.ReverseMathematics.isJumpIdeal_iff_modelsProblem_tj`: `ω`-model characterization of
+  `Problem.tj`.
 * `TauCeti.SecondOrderArithmetic.IsJumpIdeal.iterate_jump_mem`,
   `TauCeti.SecondOrderArithmetic.IsJumpIdeal.iterate_jump_mem_iff`: closure under finite iterated
   jumps.
 * `TauCeti.SecondOrderArithmetic.IsJumpIdeal.isScottSet`: every jump ideal is a Scott set.
-* `TauCeti.SecondOrderArithmetic.IsJumpIdeal.mem_of_isSigma`: closure under `Σ⁰ₙ` definability
-  relative to members.
+* `TauCeti.SecondOrderArithmetic.IsJumpIdeal.mem_of_isDelta`,
+  `TauCeti.SecondOrderArithmetic.IsJumpIdeal.mem_of_isSigma`,
+  `TauCeti.SecondOrderArithmetic.IsJumpIdeal.mem_of_isPi`: closure under `Δ⁰ₙ`, `Σ⁰ₙ`, and `Π⁰ₙ`
+  definability relative to members.
 * `TauCeti.SecondOrderArithmetic.IsJumpIdeal.ARITH_subset`,
   `TauCeti.SecondOrderArithmetic.isJumpIdeal_ARITH`,
-  `TauCeti.SecondOrderArithmetic.isLeast_ARITH`: `ARITH` is the least jump ideal.
+  `TauCeti.SecondOrderArithmetic.isLeast_ARITH`,
+  `TauCeti.SecondOrderArithmetic.isScottSet_ARITH`: `ARITH` is the least jump ideal, and in
+  particular is a Scott set.
 * `TauCeti.SecondOrderArithmetic.isJumpIdeal_setOf_exists_turingReducible_iterate_jump`: the
   arithmetical closure of any oracle is a jump ideal.
 * `TauCeti.SecondOrderArithmetic.isJumpIdeal_sInter`,
@@ -54,9 +60,9 @@ particular not `REC`—is a jump ideal.
 ## References
 
 * S. G. Simpson, *Subsystems of Second Order Arithmetic*, 2nd ed., Perspectives in Logic,
-  Cambridge University Press, 2009, §VIII.1.
+  Cambridge University Press, 2009, §§III.1, VIII.1.
 * D. D. Dzhafarov and C. Mummert, *Reverse Mathematics: Problems, Reductions, and Proofs*,
-  Theory and Applications of Computability, Springer, 2022, §5.6.3–5.6.4.
+  Theory and Applications of Computability, Springer, 2022, §§2.8, 5.6.3–5.6.4.
 -/
 
 public section
@@ -102,12 +108,22 @@ theorem isScottSet (hS : IsJumpIdeal S) : IsScottSet S where
     let ⟨f, hf, hred⟩ := hT.exists_isPath_turingReducible_jump .rfl
     ⟨f, hf, hS.mem_of_turingReducible (hS.jump_mem hTS) hred⟩
 
+/-- A jump ideal containing `Y` contains every set that is `Δ⁰ₙ` relative to `Y`. -/
+theorem mem_of_isDelta (hS : IsJumpIdeal S) {X Y : Set ℕ} (hY : Y ∈ S) {n : ℕ}
+    (hX : TauCeti.ArithmeticalHierarchy.IsDelta Y n (· ∈ X)) : X ∈ S :=
+  hS.mem_of_turingReducible (hS.iterate_jump_mem hY n)
+    (TauCeti.ArithmeticalHierarchy.isDelta_succ_mem_iff_turingReducible_iterate_jump.1
+      (hX.of_le n.le_succ))
+
 /-- A jump ideal containing `Y` contains every set that is `Σ⁰ₙ` relative to `Y`. -/
 theorem mem_of_isSigma (hS : IsJumpIdeal S) {X Y : Set ℕ} (hY : Y ∈ S) {n : ℕ}
     (hX : TauCeti.ArithmeticalHierarchy.IsSigma Y n (· ∈ X)) : X ∈ S :=
-  hS.mem_of_turingReducible (hS.iterate_jump_mem hY n)
-    (TauCeti.ArithmeticalHierarchy.isDelta_succ_mem_iff_turingReducible_iterate_jump.1
-      hX.delta_succ)
+  hS.mem_of_isDelta hY hX.delta_succ
+
+/-- A jump ideal containing `Y` contains every set that is `Π⁰ₙ` relative to `Y`. -/
+theorem mem_of_isPi (hS : IsJumpIdeal S) {X Y : Set ℕ} (hY : Y ∈ S) {n : ℕ}
+    (hX : TauCeti.ArithmeticalHierarchy.IsPi Y n (· ∈ X)) : X ∈ S :=
+  hS.mem_of_isDelta hY hX.delta_succ
 
 /-- Every jump ideal contains all arithmetical sets `ARITH`. -/
 theorem ARITH_subset (hS : IsJumpIdeal S) : ARITH ⊆ S :=
@@ -146,7 +162,13 @@ theorem isJumpIdeal_ARITH : IsJumpIdeal ARITH := by
 theorem isLeast_ARITH : IsLeast {S : Set (Set ℕ) | IsJumpIdeal S} ARITH :=
   ⟨isJumpIdeal_ARITH, fun _ hS => hS.ARITH_subset⟩
 
-/-- The intersection of any family of jump ideals is a jump ideal. -/
+/-- The arithmetical sets `ARITH` form a Scott set. -/
+@[simp]
+theorem isScottSet_ARITH : IsScottSet ARITH :=
+  isJumpIdeal_ARITH.isScottSet
+
+/-- The intersection of any family of jump ideals is a jump ideal. The empty family has
+intersection `Set.univ`, which is a jump ideal too. -/
 theorem isJumpIdeal_sInter {𝒮 : Set (Set (Set ℕ))} (h𝒮 : ∀ S ∈ 𝒮, IsJumpIdeal S) :
     IsJumpIdeal (⋂₀ 𝒮) where
   toIsTuringIdeal := isTuringIdeal_sInter fun S hS => (h𝒮 S hS).toIsTuringIdeal
@@ -200,3 +222,14 @@ theorem not_isJumpIdeal_REC : ¬ IsJumpIdeal REC := by
   exact not_isJumpIdeal_setOf_turingReducible ∅
 
 end TauCeti.SecondOrderArithmetic
+
+namespace TauCeti.ReverseMathematics
+
+open TauCeti.SecondOrderArithmetic
+
+/-- A collection of sets is a jump ideal iff it is a Turing ideal satisfying `Problem.tj`. -/
+theorem isJumpIdeal_iff_modelsProblem_tj {S : Set (Set ℕ)} :
+    IsJumpIdeal S ↔ IsTuringIdeal S ∧ ModelsProblem S Problem.tj := by
+  rw [isJumpIdeal_iff, modelsProblem_tj_iff]
+
+end TauCeti.ReverseMathematics

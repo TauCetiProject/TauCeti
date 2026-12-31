@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.ConjFreeModulus
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.RingTheory.DedekindDomain.Ideal.Squarefree
 
 /-!
@@ -42,6 +44,9 @@ In the namespace `TauCeti.ThetaLift.DescentPair`:
 * `mem_levelPlaces_of_finitePart_le`: a prime containing the finite part is a level place.
 * `isConjFree_levelModulus`: the level modulus is conjugation-free.
 * `support_levelModulus`: for `c ≠ 0` its support is the set of level places.
+* `natCard_quotient_completedIdeal_levelModulus`,
+  `natCard_quotient_completedIdeal_levelModulus_one`: the cardinality of the residue ring of
+  `O.levelModulus c` (and in particular `O.levelModulus 1`).
 * `levelModulusResidue`: for `c ≠ 0`, the reduction `Ô ⧸ (M^c Q)Ô →+* 𝔽_w` at each level place `w`,
   together with its defining equality, monotonicity, and quotient-factoring lemmas
   `levelModulusResidue_def`, `finitePart_levelModulus_le_asIdeal`,
@@ -118,6 +123,29 @@ theorem support_levelModulus {c : ℕ} (hc : c ≠ 0) :
   rw [Modulus.mem_support_iff, finitePart_levelModulus, v.prime.dvd_mul,
     v.prime.dvd_pow_iff_dvd hc, HeightOneSpectrum.asIdeal_dvd_prod_asIdeal_iff,
     HeightOneSpectrum.asIdeal_dvd_prod_asIdeal_iff, mem_levelPlaces]
+
+/-- The cardinality of the residue ring of the level modulus `O.levelModulus c` is
+`(∏_{w ∈ C} q_w) ^ c · ∏_{w ∈ Q} q_w`. -/
+theorem natCard_quotient_completedIdeal_levelModulus (c : ℕ) :
+    Nat.card (integralAdeles (𝓞 E) E ⧸ completedIdeal E (O.levelModulus c).finitePart) =
+      (∏ w ∈ O.chosen, Nat.card (𝔽 w)) ^ c * ∏ w ∈ O.twist, Nat.card (𝔽 w) := by
+  rw [natCard_quotient_completedIdeal E (O.levelModulus c).finitePart_ne_bot,
+    finitePart_levelModulus, map_mul, map_pow, map_prod, map_prod]
+  simp only [HeightOneSpectrum.natCard_residueField_adicCompletionIntegers_eq_absNorm]
+
+/-- At `c = 1`, the cardinality of the residue ring of `O.levelModulus 1` is the product of the
+residue field sizes over the chosen and twist places. -/
+theorem natCard_quotient_completedIdeal_levelModulus_one :
+    Nat.card (integralAdeles (𝓞 E) E ⧸ completedIdeal E (O.levelModulus 1).finitePart) =
+      ∏ i : O.chosen ⊕ O.twist, Nat.card (𝔽 (columnFixingPlaces O.chosen O.twist i)) := by
+  rw [natCard_quotient_completedIdeal_levelModulus, pow_one, Fintype.prod_sum_type,
+    ← Finset.prod_coe_sort O.chosen (fun w ↦ Nat.card (𝔽 w)),
+    ← Finset.prod_coe_sort O.twist (fun w ↦ Nat.card (𝔽 w))]
+  refine congrArg₂ (· * ·)
+    (Finset.prod_congr rfl fun w _ ↦
+      congrArg (fun v ↦ Nat.card (𝔽 v)) (columnFixingPlaces_inl w).symm)
+    (Finset.prod_congr rfl fun w _ ↦
+      congrArg (fun v ↦ Nat.card (𝔽 v)) (columnFixingPlaces_inr w).symm)
 
 /-- Every level place divides the finite part of the level modulus `M^c Q` for `c ≠ 0`. -/
 theorem finitePart_levelModulus_le_asIdeal {c : ℕ} (hc : c ≠ 0) (i : O.chosen ⊕ O.twist) :

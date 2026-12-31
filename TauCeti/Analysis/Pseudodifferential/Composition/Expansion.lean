@@ -13,6 +13,7 @@ public import TauCeti.Analysis.Pseudodifferential.Symbol.UniformFamily
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.Fourier.Inversion
+import TauCeti.Analysis.InnerProductSpace.Euclidean.LinearMap
 import TauCeti.Analysis.Pseudodifferential.Composition.Leibniz
 import TauCeti.Analysis.Pseudodifferential.Sobolev
 import TauCeti.Analysis.Real.Pi.Bounds
@@ -62,10 +63,9 @@ and proves its order estimate.
 * `TauCeti.Symbol.IsUniform.sharpRemainder`: if the estimates for `a` are uniform in the position
   and `b` has compact spatial support, then the estimates for every remainder are uniform in the
   position.
-  `TauCeti.Symbol.IsUniformFamily.exists_norm_mixedDeriv_sharpRemainder_le` makes the remainder
-  estimates uniform over families of left and right factors whose composition integrals are
-  uniformly bounded; this is what the composition of uniform symbols without compact spatial
-  support uses
+  `TauCeti.Symbol.exists_norm_mixedDeriv_sharpRemainder_le` makes the remainder estimates
+  uniform over a family of pairs of factors whose composition integrals are uniformly bounded; this
+  is what the composition of uniform symbols without compact spatial support uses
   (`TauCeti.Symbol.IsUniform.isUniformAsymptoticSum_sharpTerm_of_comp_eq`).
 * `TauCeti.Symbol.isSmoothing_sharp_sub_comp_of_eventuallyEq`: if at every large frequency `ξ`
   and every position `x`, `a(x, ·)` is constant near `ξ` or `b(·, ξ)` is constant near `x`, then
@@ -850,35 +850,37 @@ theorem coefficient_sharp_eq_sum_of_mixedDeriv_eq_zero (hb : b.HasCompactSpatial
   rw [remainderAt, scaledSharp_one hb, sub_eq_zero] at h
   simpa using h
 
-/-- **Uniform remainders over a family.** Let `a` be a family of symbols whose estimates hold with
-constants independent of the position and of the member, and `c` a family of symbols with compact
-spatial support satisfying a predicate `Q` stable under position and frequency derivatives. If the
-integrals of the shifted composition integrands `∫ sharpIntegrand (a' i) (c' i) s (x, ξ) η dη`,
-`|s| ≤ 4π`, are bounded by `C ⟨ξ⟩ ^ (m' + m)` uniformly in `i` and the position, for every such `a'`
-and every family `c'` satisfying `Q`, then the remainders
+/-- **Uniform remainders over a family.** Let `a` and `c` be families of symbols of orders `m'` and
+`m` with the same index type, satisfying predicates `P` and `Q` stable under position and frequency
+derivatives, where `Q` implies compact spatial support of the members. If the integrals of the
+shifted composition integrands `∫ sharpIntegrand (a' i) (c' i) s (x, ξ) η dη`, `|s| ≤ 4π`, are
+bounded by `C ⟨ξ⟩ ^ (m' + m)` uniformly in `i` and in the positions `x ∈ K`, for all families `a'`
+satisfying `P` and `c'` satisfying `Q`, then the remainders
 `a i # c i - ∑_{k < N} sharpTerm (a i) (c i) k` satisfy the symbol estimates of order `m' + m - N`
-uniformly in the position and in `i`. -/
-theorem IsUniformFamily.exists_norm_mixedDeriv_sharpRemainder_le {ι : Type*}
+uniformly in `i` and in the positions `x ∈ K`. -/
+theorem exists_norm_mixedDeriv_sharpRemainder_le {ι : Type*}
+    (P : ∀ {m' : ℝ}, (ι → Symbol n W U m') → Prop)
+    (hPspatial : ∀ {m' : ℝ} {a : ι → Symbol n W U m'}, P a →
+      ∀ j, P fun i ↦ Symbol.spatialDeriv j (a i))
+    (hPfrequency : ∀ {m' : ℝ} {a : ι → Symbol n W U m'}, P a →
+      ∀ j, P fun i ↦ Symbol.frequencyDeriv j (a i))
     (Q : ∀ {m : ℝ}, (ι → Symbol n V W m) → Prop)
     (hQ : ∀ {m : ℝ} {c : ι → Symbol n V W m}, Q c → ∀ i, (c i).HasCompactSpatialSupport)
     (hQspatial : ∀ {m : ℝ} {c : ι → Symbol n V W m}, Q c →
       ∀ j, Q fun i ↦ Symbol.spatialDeriv j (c i))
     (hQfrequency : ∀ {m : ℝ} {c : ι → Symbol n V W m}, Q c →
       ∀ j, Q fun i ↦ Symbol.frequencyDeriv j (c i))
-    (hQbound : ∀ {m m' : ℝ} {a : ι → Symbol n W U m'} {c : ι → Symbol n V W m},
-      IsUniformFamily a → Q c → ∃ C, 0 ≤ C ∧ ∀ i, ∀ s : ℝ, |s| ≤ 4 * π → ∀ x ξ,
+    {K : Set (CoordinateSpace n)}
+    (hPQ : ∀ {m m' : ℝ} {a : ι → Symbol n W U m'} {c : ι → Symbol n V W m}, P a → Q c →
+      ∃ C, 0 ≤ C ∧ ∀ i, ∀ s : ℝ, |s| ≤ 4 * π → ∀ x ∈ K, ∀ ξ,
         ‖∫ η, sharpIntegrand (a i) (c i) s (x, ξ) η‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2))
-    {a : ι → Symbol n W U m'} (ha : IsUniformFamily a) {c : ι → Symbol n V W m} (hc : Q c) (N : ℕ)
+    {a : ι → Symbol n W U m'} (ha : P a) {c : ι → Symbol n V W m} (hc : Q c) (N : ℕ)
     (α β : List (Fin n)) :
-    ∃ C, 0 ≤ C ∧ ∀ i x ξ,
+    ∃ C, 0 ≤ C ∧ ∀ i, ∀ x ∈ K, ∀ ξ,
       ‖mixedDeriv α β ((a i).sharpRemainder (c i) (hQ hc i) N).coefficient x ξ‖ ≤
         C * (1 + ‖ξ‖ ^ 2) ^ ((m' + m - N - β.length) / 2) := by
-  obtain ⟨C, hC0, hC⟩ := exists_bound_remainderSymbol IsUniformFamily
-    (fun ha j ↦ ha.spatialDeriv j) (fun ha j ↦ ha.frequencyDeriv j) Q hQ hQspatial hQfrequency
-    (K := Set.univ)
-    (fun ha hc ↦ (hQbound ha hc).imp fun _ hC ↦ ⟨hC.1, fun i s hs x _ ξ ↦ hC.2 i s hs x ξ⟩) ha
-    hc N α β
-  exact ⟨C, hC0, fun i x ξ ↦ hC i x (Set.mem_univ x) ξ⟩
+  simpa only [coefficient_sharpRemainder_eq_remainderSymbol] using
+    exists_bound_remainderSymbol P hPspatial hPfrequency Q hQ hQspatial hQfrequency hPQ ha hc N α β
 
 /-- If the frequency derivatives of `a` of order `N` vanish, so that `a(x, ξ)` is a polynomial of
 degree less than `N` in `ξ`, then the remainder of the composition expansion after `N` terms
@@ -907,14 +909,14 @@ those of every remainder `a # b - ∑_{k < N} sharpTerm a b k` of the compositio
 theorem IsUniform.sharpRemainder (ha : a.IsUniform) (hb : b.HasCompactSpatialSupport) (N : ℕ) :
     (a.sharpRemainder b hb N).IsUniform := isUniform_iff.2 fun α β ↦ by
   have ha' := ha.isUniformFamily_const (ι := Unit)
-  obtain ⟨C, hC0, hC⟩ := ha'.exists_norm_mixedDeriv_sharpRemainder_le
+  obtain ⟨C, hC0, hC⟩ := exists_norm_mixedDeriv_sharpRemainder_le (K := Set.univ)
+    IsUniformFamily (fun ha j ↦ ha.spatialDeriv j) (fun ha j ↦ ha.frequencyDeriv j)
     (fun c ↦ (c ()).HasCompactSpatialSupport) (fun hc _ ↦ hc) (fun hc j ↦ hc.spatialDeriv j)
     (fun hc j ↦ hc.frequencyDeriv j)
-    (fun ha hc ↦ (exists_norm_integral_sharpIntegrand_le_unit (K := Set.univ)
-      (ha.exists_bound_coefficient.imp fun _ hC ↦ ⟨hC.1, fun x _ ξ ↦ hC.2 () x ξ⟩) hc).imp
-        fun _ hC ↦ ⟨hC.1, fun i s hs x ξ ↦ hC.2 i s hs x (Set.mem_univ x) ξ⟩)
-    (c := fun _ ↦ b) hb N α β
-  exact ⟨C, hC0, hC ()⟩
+    (fun ha hc ↦ exists_norm_integral_sharpIntegrand_le_unit
+      (ha.exists_bound_coefficient.imp fun _ hC ↦ ⟨hC.1, fun x _ ξ ↦ hC.2 () x ξ⟩) hc)
+    ha' (c := fun _ ↦ b) hb N α β
+  exact ⟨C, hC0, fun x ξ ↦ hC () x (Set.mem_univ x) ξ⟩
 
 /-- The composition symbol `a # b` is the pointwise composition `a ∘ b` up to a symbol of order
 `m' + m - 1`. -/

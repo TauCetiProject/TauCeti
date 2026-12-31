@@ -34,13 +34,16 @@ family, Pascal's rule reads
 (`TauCeti.sum_Iic_add_single_multiIndexChoose`), the inductive step of multi-index Leibniz rules.
 The binomial theorem is
 `∏ᵢ (aᵢ + bᵢ) ^ αᵢ = Σ_{β ≤ α} (α choose β) (∏ᵢ aᵢ ^ βᵢ) (∏ᵢ bᵢ ^ (αᵢ - βᵢ))`
-(`TauCeti.sum_Iic_multiIndexChoose_mul_prod_pow`).
+(`TauCeti.sum_Iic_multiIndexChoose_mul_prod_pow`); it expands `∏ᵢ xᵢ ^ mᵢ (1 - xᵢ) ^ nᵢ` as an
+alternating sum of the products `∏ᵢ xᵢ ^ (mᵢ + jᵢ)` (`TauCeti.prod_pow_mul_one_sub_pow`).
 
 The multi-indices of order `|α| = Σᵢ αᵢ ≤ r` form the finite set `TauCeti.multiIndicesLE ι r`
 (`TauCeti.mem_multiIndicesLE`); for `r = 0` it is `{0}` (`TauCeti.multiIndicesLE_zero`). For
 `ι = Fin n`, a sum over it splits by order into sums over `Finset.Nat.antidiagonalTuple n m`
 (`TauCeti.sum_multiIndicesLE_eq_sum_antidiagonalTuple`). Every nonzero multi-index is obtained
-by raising one entry of a multi-index of smaller order (`TauCeti.exists_eq_add_single`).
+by raising one entry of a multi-index of smaller order (`TauCeti.exists_eq_add_single`), so a sum
+over the multi-indices of order `m + 1` is at most the sum over all ways to raise one entry of a
+multi-index of order `m` (`TauCeti.sum_antidiagonalTuple_succ_le`).
 -/
 
 public section
@@ -170,6 +173,18 @@ theorem sum_Iic_multiIndexChoose_mul_prod_pow {R : Type*} [CommSemiring R] (α :
   refine sum_congr rfl fun β _ ↦ ?_
   rw [multiIndexChoose_def, Nat.cast_prod, mul_comm, prod_mul_distrib, prod_mul_distrib]
 
+/-- The multi-index binomial expansion of `∏ᵢ xᵢ ^ mᵢ (1 - xᵢ) ^ nᵢ` in a commutative ring:
+`∏ᵢ xᵢ ^ mᵢ (1 - xᵢ) ^ nᵢ = Σ_{j ≤ n} (-1) ^ |j| (n choose j) ∏ᵢ xᵢ ^ (mᵢ + jᵢ)`. -/
+theorem prod_pow_mul_one_sub_pow {R : Type*} [CommRing R] (x : ι → R) (m n : ι → ℕ) :
+    ∏ i, x i ^ m i * (1 - x i) ^ n i =
+      ∑ j ∈ Iic n, ((-1) ^ (∑ i, j i) * multiIndexChoose n j : ℤ) • ∏ i, x i ^ (m + j) i := by
+  simp_rw [prod_mul_distrib, sub_eq_neg_add, ← sum_Iic_multiIndexChoose_mul_prod_pow, mul_sum]
+  refine sum_congr rfl fun j _ ↦ ?_
+  simp only [neg_pow (x _), one_pow, prod_const_one, mul_one, prod_mul_distrib,
+    prod_pow_eq_pow_sum, Pi.add_apply, pow_add, zsmul_eq_mul, Int.cast_mul, Int.cast_pow,
+    Int.cast_neg, Int.cast_one, Int.cast_natCast]
+  ring
+
 /-! ### Multi-indices of bounded order -/
 
 variable (ι) in
@@ -214,5 +229,22 @@ theorem exists_eq_add_single {α : ι → ℕ} (hα : α ≠ 0) :
   obtain ⟨i, hi⟩ := Function.ne_iff.1 hα
   obtain ⟨β, rfl⟩ := Pi.exists_eq_add_single_one (Nat.pos_of_ne_zero hi)
   exact ⟨β, i, rfl, by simp [sum_add_distrib]⟩
+
+/-- The multi-indices of order `m + 1` arise from those of order `m` by raising one entry, in
+general in several ways, so a sum over them is at most the sum over all these ways. -/
+theorem sum_antidiagonalTuple_succ_le {M : Type*} [AddCommMonoid M] [PartialOrder M]
+    [IsOrderedAddMonoid M] [CanonicallyOrderedAdd M] (n m : ℕ) (f : (Fin n → ℕ) → M) :
+    ∑ α ∈ Nat.antidiagonalTuple n (m + 1), f α ≤
+      ∑ i, ∑ β ∈ Nat.antidiagonalTuple n m, f (β + Pi.single i 1) := by
+  classical
+  rw [← sum_product']
+  have hsub : Nat.antidiagonalTuple n (m + 1) ⊆
+      (univ ×ˢ Nat.antidiagonalTuple n m).image fun p ↦ p.2 + Pi.single p.1 1 := fun α hα ↦ by
+    rw [Nat.mem_antidiagonalTuple] at hα
+    have h0 : α ≠ 0 := by rintro rfl; simp at hα
+    obtain ⟨β, i, rfl, hβ⟩ := exists_eq_add_single h0
+    have hβ' : β ∈ Nat.antidiagonalTuple n m := Nat.mem_antidiagonalTuple.2 (by omega)
+    exact mem_image.2 ⟨(i, β), mem_product.2 ⟨mem_univ i, hβ'⟩, rfl⟩
+  exact (sum_le_sum_of_subset hsub).trans (sum_image_le_of_nonneg fun _ _ ↦ zero_le)
 
 end TauCeti

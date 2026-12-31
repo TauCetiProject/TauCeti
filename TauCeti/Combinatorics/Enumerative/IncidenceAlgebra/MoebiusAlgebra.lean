@@ -42,6 +42,9 @@ is only the free `K`-module on `L`; its product needs meets.
 
 ## Main results
 
+* `TauCeti.MoebiusAlgebra.single_toMeet_inf`, `TauCeti.MoebiusAlgebra.single_toMeet_finset_inf`:
+  the basis elements multiply by the meet, so each of them is idempotent
+  (`TauCeti.MoebiusAlgebra.isIdempotentElem_single_toMeet`).
 * `TauCeti.single_eq_sum_moebiusDelta`: `s = ∑_{t ≤ s} δ_t`, for partial orders.
 * `TauCeti.MoebiusAlgebra.toPi_moebiusDelta`: the homomorphism sends `δ_t` to `Pi.single t 1`.
 * `TauCeti.MoebiusAlgebra.toPi_bijective`: the homomorphism is bijective for finite `L` over a
@@ -117,6 +120,36 @@ theorem single_eq_sum_moebiusDelta [PartialOrder L] [LocallyFiniteOrder L]
 end Delta
 
 namespace MoebiusAlgebra
+
+section Single
+
+variable {K L : Type*}
+
+/-- The basis elements of the Möbius algebra multiply by the meet: `[a ⊓ b] = [a] * [b]`. -/
+theorem single_toMeet_inf [Semiring K] [Min L] (a b : L) :
+    single (toMeet (a ⊓ b)) (1 : K) = single (toMeet a) 1 * single (toMeet b) 1 := by
+  rw [single_mul_single, toMeet_inf, mul_one]
+
+/-- Every basis element `[a]` of the Möbius algebra is idempotent. -/
+theorem isIdempotentElem_single_toMeet [Semiring K] [SemilatticeInf L] (a : L) :
+    IsIdempotentElem (single (toMeet a) (1 : K)) := by
+  rw [IsIdempotentElem, ← single_toMeet_inf, inf_idem]
+
+/-- The basis element of the top element is the identity of the Möbius algebra. -/
+theorem single_toMeet_top [Semiring K] [Top L] : single (toMeet (⊤ : L)) (1 : K) = 1 := by
+  rw [toMeet_top, one_def]
+
+/-- Over a commutative semiring, the basis element of a finite meet is the product of the basis
+elements: `[⨅_{i ∈ t} f i] = ∏_{i ∈ t} [f i]`. -/
+theorem single_toMeet_finset_inf [CommSemiring K] [SemilatticeInf L] [OrderTop L] {ι : Type*}
+    (t : Finset ι) (f : ι → L) :
+    single (toMeet (t.inf f)) (1 : K) = ∏ i ∈ t, single (toMeet (f i)) 1 := by
+  classical
+  induction t using Finset.induction_on with
+  | empty => rw [Finset.inf_empty, single_toMeet_top, Finset.prod_empty]
+  | insert a t ha ih => rw [Finset.inf_insert, single_toMeet_inf, ih, Finset.prod_insert ha]
+
+end Single
 
 section CommSemiring
 

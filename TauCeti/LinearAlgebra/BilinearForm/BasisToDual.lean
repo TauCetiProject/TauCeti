@@ -34,7 +34,7 @@ Over a linearly ordered semiring the form `b.toDual` is positive definite, since
 the sum of the squares of the coordinates of `x`. Over `ℤ` a nonzero square is at least `1`, so
 the vectors with `b.toDual x x = 1` are exactly the `± b i`; among the vectors with nonnegative
 coordinates they are exactly the `b i`. The vectors with `b.toDual x x = 2` are exactly the
-`± b i ± b j` with `i ≠ j`.
+`± b i ± b j` with `i ≠ j`. The vectors with `b.toDual x x = b.toDual (b i) x` are `0` and `b i`.
 
 For a finite basis `b`, the element `∑ i, b i ⊗ b i` of `M ⊗ M` is the tensor dual to the form
 `b.toDual`: contracting its first factor against `b.toDual f` returns `f`, and it is the only
@@ -77,6 +77,8 @@ of the symmetric functions.
 * `Module.Basis.toDual_self_eq_two_iff`, `Module.Basis.toDual_self_eq_two_iff_of_nonneg`: for a
   basis over `ℤ`, `b.toDual x x = 2` exactly when `x = ± b i ± b j` for some `i ≠ j`; if `x` has
   nonnegative coordinates, exactly when `x = b i + b j` for some `i ≠ j`.
+* `Module.Basis.toDual_self_eq_repr_iff`: for a basis over `ℤ`, `b.toDual x x` is the coordinate
+  of `x` at `b i` exactly when `x = 0` or `x = b i`.
 * `Module.Basis.lid_rTensor_toDual_sum_tmul_self`,
   `Module.Basis.forall_lid_rTensor_toDual_eq_iff`: `∑ i, b i ⊗ b i` is the unique element of
   `M ⊗ M` whose contraction against `b.toDual f` is `f` for every `f`.
@@ -374,6 +376,33 @@ theorem toDual_self_eq_two_iff_of_nonneg {x : M} (hx : ∀ i, 0 ≤ b.repr x i) 
   obtain rfl : u = 1 := (Int.units_eq_one_or u).resolve_right fun h => by simp [h] at hu
   obtain rfl : v = 1 := (Int.units_eq_one_or v).resolve_right fun h => by simp [h] at hv
   simp
+
+/-- For the form of a basis over `ℤ`, the norm of `x` equals the coordinate of `x` at `b i` exactly
+when `x` is `0` or `b i`. Over `ℚ` this fails for `x = (b i + b j) / 2` with `i ≠ j`. -/
+theorem toDual_self_eq_repr_iff (x : M) (i : ι) :
+    b.toDual x x = b.repr x i ↔ x = 0 ∨ x = b i := by
+  refine ⟨fun h => ?_, by rintro (rfl | rfl) <;> simp [toDual_apply]⟩
+  have hsq : b.repr x i ^ 2 ≤ b.repr x i := by
+    by_cases hi : b.repr x i = 0
+    · simp [hi]
+    · conv_rhs => rw [← h, toDual_self_eq_finsuppSum_sq]
+      exact Finset.single_le_sum (f := fun j => b.repr x j ^ 2) (fun j _ => sq_nonneg _)
+        (Finsupp.mem_support_iff.2 hi)
+  have h01 : b.repr x i = 0 ∨ b.repr x i = 1 := by
+    have h0 : 0 ≤ b.repr x i := by nlinarith
+    have h1 : b.repr x i ≤ 1 := by nlinarith
+    omega
+  rcases h01 with hi | hi
+  · refine Or.inl (not_not.1 fun hx => ?_)
+    exact (b.posDef_toQuadraticMap_toDual x hx).ne' (h.trans hi)
+  · refine Or.inr (b.repr.injective ?_)
+    obtain ⟨j, hj | hj⟩ := (b.toDual_self_eq_one_iff_repr x).1 (h.trans hi)
+    · rw [hj] at hi
+      obtain ⟨rfl, -⟩ := Finsupp.single_apply_ne_zero.1 (hi.trans_ne one_ne_zero)
+      rw [hj, repr_self]
+    · rw [hj, neg_apply, Finsupp.single_apply] at hi
+      split_ifs at hi
+      omega
 
 end AddCommMonoid
 

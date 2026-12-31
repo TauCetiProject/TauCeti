@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
+public import TauCeti.RingTheory.DedekindDomain.Ideal.Squarefree
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Divisibility
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FiniteIndexIdeal
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
@@ -203,6 +204,25 @@ theorem mem_completedIdeal_prod_asIdeal_iff {R K : Type*} [CommRing R] [IsDedeki
       ∀ v ∈ S, IsLocalRing.residue _ (integralProj K v x) = 0 := by
   rw [completedIdeal_prod_eq_iInf K (fun v _ w _ hvw ↦ v.isCoprime_of_ne w hvw)]
   simp only [Submodule.mem_iInf, HeightOneSpectrum.residue_integralProj_eq_zero_iff]
+
+/-- Two elements of `Ô ⧸ NÔ`, where `N = ∏ v ∈ S, v` is a squarefree product of prime ideals,
+agree if their residues at every place `v ∈ S` agree. -/
+theorem eq_of_forall_quotientCompletedIdealResidue_eq {R K : Type*} [CommRing R]
+    [IsDedekindDomain R] [Field K] [Algebra R K] [IsFractionRing R K]
+    {N : Ideal R} {S : Finset (HeightOneSpectrum R)} (hN : N = ∏ v ∈ S, v.asIdeal)
+    {x y : integralAdeles R K ⧸ completedIdeal K N}
+    (h : ∀ v (hv : v ∈ S),
+      v.quotientCompletedIdealResidue K
+        (hN.le.trans (HeightOneSpectrum.prod_asIdeal_le_asIdeal_iff.mpr hv)) x =
+      v.quotientCompletedIdealResidue K
+        (hN.le.trans (HeightOneSpectrum.prod_asIdeal_le_asIdeal_iff.mpr hv)) y) : x = y := by
+  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
+  obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective y
+  rw [Ideal.Quotient.eq, hN, mem_completedIdeal_prod_asIdeal_iff]
+  intro v hv
+  have hv' := h v hv
+  simp only [HeightOneSpectrum.quotientCompletedIdealResidue_mk] at hv'
+  rw [map_sub, map_sub, hv', sub_self]
 
 /-- An integral adele whose components vanish at every place dividing the ideal `N` lies in the
 completion `NÔ` of `N`. -/

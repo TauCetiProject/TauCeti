@@ -20,9 +20,13 @@ vertical part keeps it. So the first page is the vertical cohomology of the colu
 `E₁^{s,s+t} ≅ Hᵗ(K^{s,•})`   (`HomologicalComplex₂.columnHomologyEquivPageOne`),
 
 and `d₁` is the map induced by the horizontal differential
-(`HomologicalComplex₂.pageD_columnHomologyEquivPageOne`). As in
-`CochainComplex.SubmoduleFiltration.page`, the pages are indexed by the filtration degree and the
-total degree.
+(`HomologicalComplex₂.pageD_columnHomologyEquivPageOne`). So the second page is the horizontal
+cohomology of the vertical cohomology,
+
+`E₂^{s,s+t} ≅ Hˢ(s ↦ Hᵗ(K^{s,•}))`   (`HomologicalComplex₂.columnHomologyEquivPageTwo`).
+
+As in `CochainComplex.SubmoduleFiltration.page`, the pages are indexed by the filtration degree and
+the total degree.
 
 The spectral sequence of the column filtration of a bicomplex with homological differentials, in any
 abelian category, is `HomologicalComplex₂.columnFiltrationSpectralSequence`. The filtration here is
@@ -34,6 +38,10 @@ by submodules, so that products on the pages can be constructed from conditions 
 * `HomologicalComplex₂.mem_totalColumnFiltration_iff`: its description by components.
 * `HomologicalComplex₂.columnHomologyEquivPageOne`: the first page.
 * `HomologicalComplex₂.pageD_columnHomologyEquivPageOne`: the first differential.
+* `HomologicalComplex₂.columnHomologyComplex`: the complex `s ↦ Hᵗ(K^{s,•})` of the vertical
+  cohomology modules.
+* `HomologicalComplex₂.columnHomologyEquivPageTwo`: the second page, characterized on classes of
+  cocycles by `HomologicalComplex₂.pageSuccEquiv_columnHomologyEquivPageTwo`.
 
 ## References
 
@@ -138,6 +146,13 @@ theorem totalColumnFiltration_F_eq_bot_of_lt {s : ℤ} {n : ℕ} (hs : n < s) :
   | zero => rfl
   | add x y _ _ hx hy => rw [hx, hy, add_zero]
   | ι s' t h hs' x => omega
+
+/-- No differential `d_{r'}`, `r' ≥ r`, leaves the position `(s, n)` when `n + 1 < s + r`: the
+condition of `CochainComplex.SubmoduleFiltration.pageToHomologyGr`. -/
+theorem totalColumnFiltration_F_inf_map_d_eq_bot {r s : ℤ} {n : ℕ} (h : n + 1 < s + r) :
+    K.totalColumnFiltration.F (s + r) (n + 1) ⊓
+      (K.totalColumnFiltration.F s n).map ((K.total (up ℕ)).d n (n + 1)).hom = ⊥ := by
+  rw [K.totalColumnFiltration_F_eq_bot_of_lt (by push_cast; omega), bot_inf_eq]
 
 /-- An element of `Fˢ` is congruent modulo `Fˢ⁺¹` to its component in the column `s`. -/
 theorem sub_ιTotal_πTotalProduct_totalToTotalProduct_mem {s t n : ℕ} (h : s + t = n)
@@ -332,5 +347,144 @@ theorem pageD_columnHomologyEquivPageOne (s t n : ℕ) (h : s + t = n) (x : (K.X
     LinearMap.mem_ker.1 x.property, map_zero, smul_zero, add_zero]
 
 end FirstPage
+
+section SecondPage
+
+variable (K : HomologicalComplex₂ (ModuleCat.{v} R) (up ℕ) (up ℕ))
+
+/-- The complex `s ↦ Hᵗ(K^{s,•})` of the vertical cohomology modules of the columns, with the
+differential induced by the horizontal differential. -/
+abbrev columnHomologyComplex (t : ℕ) : CochainComplex (ModuleCat.{v} R) ℕ :=
+  ((HomologicalComplex.homologyFunctor (ModuleCat.{v} R) (up ℕ) t).mapHomologicalComplex
+    (up ℕ)).obj K
+
+/-- The differential of the complex of vertical cohomology modules sends the class of a vertical
+cocycle to the class of its horizontal differential. -/
+theorem columnHomologyComplex_d_moduleCatKerHomologyClass (s t : ℕ)
+    (x : LinearMap.ker ((K.X s).d t (t + 1)).hom) :
+    ((K.columnHomologyComplex t).d s (s + 1)).hom
+        ((K.X s).moduleCatKerHomologyClass (CochainComplex.next ℕ t) x) =
+      (K.X (s + 1)).moduleCatKerHomologyClass (CochainComplex.next ℕ t)
+        ⟨((K.d s (s + 1)).f t).hom x,
+          (K.d s (s + 1)).d_apply_eq_zero_of_d_apply_eq_zero t (t + 1) x x.property⟩ :=
+  HomologicalComplex.homologyMap_moduleCatKerHomologyClass _ (K.d s (s + 1)) x
+
+/-- The first page vanishes in negative filtration degrees. -/
+private theorem page_one_eq_zero_of_neg {s : ℤ} (hs : s < 0) (n : ℕ)
+    (x : K.totalColumnFiltration.page 1 s n) : x = 0 := by
+  obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective _ x
+  rw [Submodule.mkQ_apply, page_mk_eq_zero_iff, almostCycles_eq_F_of_nonpos _ (by omega),
+    K.totalColumnFiltration_F_eq_top_of_nonpos (by omega)]
+  exact Submodule.mem_sup_left Submodule.mem_top
+
+/-- A class of the first page is a `d₁`-cycle if and only if the corresponding vertical cohomology
+class is a cocycle for the horizontal differential. -/
+theorem columnHomologyEquivPageOne_mem_cycles_iff (s t n : ℕ) (h : s + t = n)
+    (x : (K.X s).homology t) :
+    K.columnHomologyEquivPageOne s t n h x ∈
+        TauCeti.BigradedDifferential.cycles (K.totalColumnFiltration.pageD 1) s n ↔
+      ((K.columnHomologyComplex t).d s (s + 1)).hom x = 0 := by
+  rw [TauCeti.BigradedDifferential.mem_cycles_iff]
+  exact (Eq.congr_left (K.pageD_columnHomologyEquivPageOne s t n h x)).trans
+    (LinearEquiv.map_eq_zero_iff _)
+
+/-- A class of the first page is a `d₁`-boundary if and only if the corresponding vertical
+cohomology class is a coboundary for the horizontal differential. -/
+theorem columnHomologyEquivPageOne_mem_boundaries_iff (s t n : ℕ) (h : s + t = n)
+    (x : (K.X s).homology t) :
+    K.columnHomologyEquivPageOne s t n h x ∈
+        TauCeti.BigradedDifferential.boundaries (K.totalColumnFiltration.pageD 1) s n ↔
+      x ∈ LinearMap.range ((K.columnHomologyComplex t).d ((up ℕ).prev s) s).hom := by
+  cases s with
+  | zero =>
+    -- there are no horizontal coboundaries, and the first page vanishes in filtration degree `-1`
+    have hd : (K.columnHomologyComplex t).d ((up ℕ).prev 0) 0 = 0 :=
+      HomologicalComplex.shape _ _ _ (by simp)
+    rw [hd, ModuleCat.hom_zero, LinearMap.range_zero, Submodule.mem_bot,
+      ← LinearEquiv.map_eq_zero_iff (K.columnHomologyEquivPageOne 0 t n h)]
+    cases n with
+    | zero => rw [TauCeti.BigradedDifferential.boundaries_zero, Submodule.mem_bot]
+    | succ n =>
+      rw [TauCeti.BigradedDifferential.mem_boundaries_succ_iff]
+      refine ⟨fun ⟨w, hw⟩ ↦ ?_, fun hx ↦ ⟨0, by rw [map_zero, hx]⟩⟩
+      rw [← hw, K.page_one_eq_zero_of_neg (by simp) n w, map_zero]
+  | succ s =>
+    obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨s + t, by omega⟩
+    have hs : ((s + 1 : ℕ) : ℤ) - 1 = s := by push_cast; ring
+    rw [TauCeti.BigradedDifferential.mem_boundaries_succ_iff, CochainComplex.prev_nat_succ]
+    -- the source of `d₁` is the first page in filtration degree `s`, the cohomology of a column
+    have key : ∀ (a : ℤ) (_ : a = s) (ha' : a + 1 = (s + 1 : ℕ)),
+        (∃ w, K.totalColumnFiltration.pageD 1 a (s + 1 : ℕ) ha' m w =
+          K.columnHomologyEquivPageOne (s + 1) t (m + 1) h x) ↔
+        x ∈ LinearMap.range ((K.columnHomologyComplex t).d s (s + 1)).hom := by
+      rintro _ rfl ha'
+      refine (K.columnHomologyEquivPageOne s t m (by omega)).surjective.exists.trans ?_
+      refine exists_congr fun y ↦ ?_
+      rw [K.pageD_columnHomologyEquivPageOne]
+      exact (K.columnHomologyEquivPageOne (s + 1) t (m + 1) h).injective.eq_iff
+    exact key _ hs _
+
+/-- The map from the horizontal cocycles of the vertical cohomology to the second page. -/
+private def columnHomologyCyclesToPageTwo (s t n : ℕ) (h : s + t = n) :
+    LinearMap.ker ((K.columnHomologyComplex t).d s (s + 1)).hom →ₗ[R]
+      K.totalColumnFiltration.page 2 s n :=
+  (K.totalColumnFiltration.pageSuccEquiv 1 s n).symm.toLinearMap ∘ₗ Submodule.mkQ _ ∘ₗ
+    (K.columnHomologyEquivPageOne s t n h).toLinearMap.restrict
+      fun x hx ↦ (K.columnHomologyEquivPageOne_mem_cycles_iff s t n h x).2 (LinearMap.mem_ker.1 hx)
+
+private theorem pageSuccEquiv_columnHomologyCyclesToPageTwo (s t n : ℕ) (h : s + t = n)
+    (x : LinearMap.ker ((K.columnHomologyComplex t).d s (s + 1)).hom) :
+    K.totalColumnFiltration.pageSuccEquiv 1 s n (K.columnHomologyCyclesToPageTwo s t n h x) =
+      Submodule.Quotient.mk ⟨K.columnHomologyEquivPageOne s t n h x.val,
+        (K.columnHomologyEquivPageOne_mem_cycles_iff s t n h _).2
+          (LinearMap.mem_ker.1 x.property)⟩ :=
+  LinearEquiv.apply_symm_apply _ _
+
+private theorem columnHomologyCyclesToPageTwo_surjective (s t n : ℕ) (h : s + t = n) :
+    Function.Surjective (K.columnHomologyCyclesToPageTwo s t n h) := by
+  intro y
+  obtain ⟨⟨z, hz⟩, hy⟩ :=
+    Submodule.mkQ_surjective _ (K.totalColumnFiltration.pageSuccEquiv 1 s n y)
+  obtain ⟨x, rfl⟩ := (K.columnHomologyEquivPageOne s t n h).surjective z
+  refine ⟨⟨x, LinearMap.mem_ker.2 ((K.columnHomologyEquivPageOne_mem_cycles_iff s t n h x).1 hz)⟩,
+    (K.totalColumnFiltration.pageSuccEquiv 1 s n).injective ?_⟩
+  rw [pageSuccEquiv_columnHomologyCyclesToPageTwo, ← hy, Submodule.mkQ_apply]
+
+private theorem columnHomologyCyclesToPageTwo_eq_zero_iff (s t n : ℕ) (h : s + t = n)
+    (x : LinearMap.ker ((K.columnHomologyComplex t).d s (s + 1)).hom) :
+    K.columnHomologyCyclesToPageTwo s t n h x = 0 ↔
+      (x : (K.columnHomologyComplex t).X s) ∈
+        LinearMap.range ((K.columnHomologyComplex t).d ((up ℕ).prev s) s).hom := by
+  rw [← LinearEquiv.map_eq_zero_iff (K.totalColumnFiltration.pageSuccEquiv 1 s n),
+    pageSuccEquiv_columnHomologyCyclesToPageTwo, Submodule.Quotient.mk_eq_zero,
+    Submodule.mem_comap, Submodule.coe_subtype]
+  exact K.columnHomologyEquivPageOne_mem_boundaries_iff s t n h _
+
+/-- **The second page of the column filtration** is the horizontal cohomology of the vertical
+cohomology of the columns: `E₂^{s,n} ≅ Hˢ(s ↦ Hᵗ(K^{s,•}))` for `s + t = n`. It is characterized by
+`HomologicalComplex₂.pageSuccEquiv_columnHomologyEquivPageTwo`: under the isomorphism of the second
+page with the cohomology of `d₁`, the class of a horizontal cocycle `x` corresponds to the class of
+the element of the first page given by `x`. -/
+def columnHomologyEquivPageTwo (s t n : ℕ) (h : s + t = n) :
+    (K.columnHomologyComplex t).homology s ≃ₗ[R] K.totalColumnFiltration.page 2 s n :=
+  (K.columnHomologyComplex t).homologyLinearEquivOfSurjective (CochainComplex.next ℕ s) rfl
+    (K.columnHomologyCyclesToPageTwo s t n h) (K.columnHomologyCyclesToPageTwo_surjective s t n h)
+    (K.columnHomologyCyclesToPageTwo_eq_zero_iff s t n h)
+
+/-- Under the isomorphism of the second page with the cohomology of `d₁`, the identification of the
+second page sends the class of a horizontal cocycle `x` of vertical cohomology classes to the class
+of the element of the first page given by `x`. -/
+theorem pageSuccEquiv_columnHomologyEquivPageTwo (s t n : ℕ) (h : s + t = n)
+    (x : LinearMap.ker ((K.columnHomologyComplex t).d s (s + 1)).hom) :
+    K.totalColumnFiltration.pageSuccEquiv 1 s n (K.columnHomologyEquivPageTwo s t n h
+        ((K.columnHomologyComplex t).moduleCatKerHomologyClass (CochainComplex.next ℕ s) x)) =
+      Submodule.Quotient.mk ⟨K.columnHomologyEquivPageOne s t n h x.val,
+        (K.columnHomologyEquivPageOne_mem_cycles_iff s t n h _).2
+          (LinearMap.mem_ker.1 x.property)⟩ := by
+  rw [columnHomologyEquivPageTwo,
+    HomologicalComplex.homologyLinearEquivOfSurjective_moduleCatKerHomologyClass]
+  exact K.pageSuccEquiv_columnHomologyCyclesToPageTwo s t n h x
+
+end SecondPage
 
 end HomologicalComplex₂

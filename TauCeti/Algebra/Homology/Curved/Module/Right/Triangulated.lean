@@ -13,15 +13,15 @@ public import Mathlib.CategoryTheory.Triangulated.Subcategory
 # The homotopy category of curved right modules is triangulated
 
 Let `A` be a right-convention curved DG algebra. The graded-split exact structure on curved right
-`A`-modules is Frobenius, and its stable category is identified with the curved homotopy category
-by `gradedSplitStableToHomotopy`, compatibly with the shifts by `ℤ` (stable suspension on one
-side, the coherent cohomological shift on the other). This file transports Happel's triangulation
-of the stable category along this equivalence. The curved homotopy category thereby becomes a
-triangulated category whose shift by one is the cohomological shift, although individual curved
-modules have no homology.
+`A`-modules is Frobenius, and its stable category is identified with the curved homotopy category by
+`gradedSplitStableToHomotopy`, compatibly with the shifts by `ℤ` (stable suspension on one side, the
+coherent cohomological shift on the other). This file transports the triangulation of the stable
+category along this equivalence. The curved homotopy category thereby becomes a triangulated
+category whose shift by one is the cohomological shift, although individual curved modules have no
+homology.
 
 No centrality of the curvature is assumed. The distinguished triangles are, up to isomorphism, the
-images of Happel's standard triangles of graded-split conflations: short sequences of closed maps
+images of the standard triangles of graded-split conflations: short sequences of closed maps
 of curved modules which split after forgetting the differentials.
 
 ## Main definitions
@@ -70,7 +70,7 @@ variable {R A : Type u} [CommRing R] [Ring A] [Algebra R A]
   {h : IsCurvedDGAlgebra 𝒜 d w}
 
 /-- The curved homotopy category is pretriangulated: its distinguished triangles are the triangles
-isomorphic to images of Happel's distinguished triangles under the equivalence with the
+isomorphic to images of distinguished triangles under the equivalence with the
 graded-split stable category. -/
 noncomputable instance homotopyPretriangulated :
     Pretriangulated (DGHomotopyCategory R (CurvedDGRightModuleCat.{u, u, u} h)) :=
