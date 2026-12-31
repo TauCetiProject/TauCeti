@@ -267,8 +267,8 @@ theorem limsup_lintegral_le' {ι : Type*} {u : Filter ι} [u.IsCountablyGenerate
     limsup (fun i ↦ ∫⁻ x, f i x ∂μ) u ≤ ∫⁻ x, limsup (fun i ↦ f i x) u ∂μ := by
   rcases u.eq_or_neBot with rfl | _
   · simp
-  -- Choose a sequence along which the integrals converge to their limit superior, and drop its first
-  -- `N` terms so that `g` dominates all functions of the sequence.
+  -- Choose a sequence along which the integrals converge to their limit superior, and drop its
+  -- first `N` terms so that `g` dominates all functions of the sequence.
   obtain ⟨v, hv, hvu⟩ := exists_seq_tendsto_limsup (f := u) (u := fun i ↦ ∫⁻ x, f i x ∂μ)
   obtain ⟨N, hN⟩ := eventually_atTop.1 (hvu.eventually h_bound)
   have hshift := tendsto_add_atTop_nat N
