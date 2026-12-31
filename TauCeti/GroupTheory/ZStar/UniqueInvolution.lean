@@ -36,9 +36,9 @@ has at most one involution.
 * `Sylow.odd_orderOf_mul_of_subsingleton_orderOf_eq_two`: the product of two involutions of `G`
   has odd order.
 * `Sylow.eq_of_commute_of_subsingleton_orderOf_eq_two`: two commuting involutions of `G` coincide.
-* `MulEquiv.isConj_symm_a_of_orderOf_eq_two`: for a Sylow `2`-subgroup `S ≃* QuaternionGroup m`,
-  every involution of `G` is conjugate
-  to the image of the central involution `QuaternionGroup.a m`.
+* `MulEquiv.isConj_symm_quaternionGroup_a_self_of_orderOf_eq_two`: for a Sylow `2`-subgroup
+  `S ≃* QuaternionGroup m`, every involution of `G` is conjugate to the image of the central
+  involution `QuaternionGroup.a m`.
 
 ## References
 
@@ -98,7 +98,7 @@ conjugate to the image `z` of the unique involution `QuaternionGroup.a m`. Toget
 `Sylow.odd_orderOf_mul_of_subsingleton_orderOf_eq_two` and
 `MulEquiv.subsingleton_orderOf_eq_two_of_quaternionGroup`, the product of two involutions of `G`
 has odd order. -/
-theorem isConj_symm_a_of_orderOf_eq_two [Finite G] {S : Sylow 2 G} {m : ℕ}
+theorem isConj_symm_quaternionGroup_a_self_of_orderOf_eq_two [Finite G] {S : Sylow 2 G} {m : ℕ}
     (e : (S : Subgroup G) ≃* QuaternionGroup m) (hx : orderOf x = 2) :
     IsConj ((e.symm (.a m) : S) : G) x := by
   have := Finite.of_equiv _ e.toEquiv
