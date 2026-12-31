@@ -40,7 +40,7 @@ comparing smooth with continuous singular homology.
 * `TauCeti.subcomplexSmallChainHomotopyEquiv`: the inclusion of the chains of `S` subordinate to
   an open cover into the chains of `S` is a chain homotopy equivalence. Its homotopy inverse is a
   strict retraction (`TauCeti.chainComplexMap_comp_subcomplexSmallChainHomotopyEquiv_inv`).
-* `TauCeti.smallSingularChainHomotopyEquiv_of_le`: the canonical inclusion between
+* `TauCeti.smallSingularChainRefinementEquiv`: the canonical inclusion between
   comparable small subcomplexes is a homotopy equivalence when the finer family is an open cover.
   Its inverse is unique and composes up to homotopy.
 * `TauCeti.subcomplexSmallHomologyIso`: the induced isomorphism on homology, natural under maps
@@ -263,6 +263,8 @@ theorem smallSingularSubcomplex_le_of_refinement
     (h : ∀ i, ∃ j, U i ⊆ V j) :
     X.smallSingularSubcomplex U ≤ X.smallSingularSubcomplex V := by
   intro n σ hσ
+  rw [mem_smallSingularSubcomplex_iff] at hσ
+  rw [mem_smallSingularSubcomplex_iff]
   obtain ⟨i, hi⟩ := hσ
   obtain ⟨j, hj⟩ := h i
   exact ⟨j, hi.trans hj⟩
@@ -309,10 +311,9 @@ theorem homotopyEquivalences_smallSingularSubcomplex_inclusion
   dsimp only [j]
   rw [← Functor.map_comp, SSet.Subcomplex.homOfLE_comp]
 
-
 /-- The homotopy equivalence of small-chain complexes for comparable families,
 with the finer family an open cover and the canonical inclusion as forward map. -/
-noncomputable def smallSingularChainHomotopyEquiv_of_le
+noncomputable def smallSingularChainRefinementEquiv
     (hU : ∀ i, IsOpen (U i)) (hcovU : ⋃ i, U i = Set.univ) :
     HomotopyEquiv ((X.smallSingularSubcomplex U : SSet).chainComplex R)
       ((X.smallSingularSubcomplex V : SSet).chainComplex R) :=
@@ -321,21 +322,21 @@ noncomputable def smallSingularChainHomotopyEquiv_of_le
 
 /-- The forward map of the chosen equivalence is the canonical inclusion. -/
 @[simp]
-theorem smallSingularChainHomotopyEquiv_of_le_hom
+theorem smallSingularChainRefinementEquiv_hom
     (hU : ∀ i, IsOpen (U i)) (hcovU : ⋃ i, U i = Set.univ) :
-    (smallSingularChainHomotopyEquiv_of_le R U V h hU hcovU).hom =
-      SSet.chainComplexMap (SSet.Subcomplex.homOfLE h) R := rfl
+    (smallSingularChainRefinementEquiv R U V h hU hcovU).hom =
+      SSet.chainComplexMap (SSet.Subcomplex.homOfLE h) R := by rfl
 
 /-- Any homotopy inverse for the inclusion is homotopic to the chosen inverse. -/
-theorem smallSingularChainHomotopyEquiv_of_le_inv_homotopic
+theorem smallSingularChainRefinementEquiv_inv_homotopic
     (hU : ∀ i, IsOpen (U i)) (hcovU : ⋃ i, U i = Set.univ)
     (e : HomotopyEquiv ((X.smallSingularSubcomplex U : SSet).chainComplex R)
       ((X.smallSingularSubcomplex V : SSet).chainComplex R))
     (he : e.hom = SSet.chainComplexMap (SSet.Subcomplex.homOfLE h) R) :
-    Nonempty (Homotopy (smallSingularChainHomotopyEquiv_of_le R U V h hU hcovU).inv
+    Nonempty (Homotopy (smallSingularChainRefinementEquiv R U V h hU hcovU).inv
       e.inv) := by
-  let d := smallSingularChainHomotopyEquiv_of_le R U V h hU hcovU
-  have hd : d.hom = e.hom := (smallSingularChainHomotopyEquiv_of_le_hom
+  let d := smallSingularChainRefinementEquiv R U V h hU hcovU
+  have hd : d.hom = e.hom := (smallSingularChainRefinementEquiv_hom
     R U V h hU hcovU).trans he.symm
   refine ⟨?_⟩
   have h₁ : Homotopy d.inv (d.inv ≫ e.hom ≫ e.inv) := by
@@ -371,22 +372,22 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [HasCoproducts.{w} C]
 
 /-- The inverse for a composite inclusion is homotopic to the composite of
 the inverses in reverse order. -/
-theorem smallSingularChainHomotopyEquiv_of_le_inv_comp_homotopic
+theorem smallSingularChainRefinementEquiv_inv_comp_homotopic
     (hU : ∀ i, IsOpen (U i)) (hcU : ⋃ i, U i = Set.univ)
     (hV : ∀ j, IsOpen (V j)) (hcV : ⋃ j, V j = Set.univ) :
     Nonempty (Homotopy
-      (smallSingularChainHomotopyEquiv_of_le R U W (hUV.trans hVW) hU hcU).inv
-      ((smallSingularChainHomotopyEquiv_of_le R V W hVW hV hcV).inv ≫
-        (smallSingularChainHomotopyEquiv_of_le R U V hUV hU hcU).inv)) := by
-  let e₁ := smallSingularChainHomotopyEquiv_of_le R U V hUV hU hcU
-  let e₂ := smallSingularChainHomotopyEquiv_of_le R V W hVW hV hcV
+      (smallSingularChainRefinementEquiv R U W (hUV.trans hVW) hU hcU).inv
+      ((smallSingularChainRefinementEquiv R V W hVW hV hcV).inv ≫
+        (smallSingularChainRefinementEquiv R U V hUV hU hcU).inv)) := by
+  let e₁ := smallSingularChainRefinementEquiv R U V hUV hU hcU
+  let e₂ := smallSingularChainRefinementEquiv R V W hVW hV hcV
   have he : (e₁.trans e₂).hom =
       SSet.chainComplexMap (SSet.Subcomplex.homOfLE (hUV.trans hVW)) R := by
     change e₁.hom ≫ e₂.hom = _
     dsimp only [e₁, e₂]
-    rw [smallSingularChainHomotopyEquiv_of_le_hom, smallSingularChainHomotopyEquiv_of_le_hom,
+    rw [smallSingularChainRefinementEquiv_hom, smallSingularChainRefinementEquiv_hom,
       ← Functor.map_comp, SSet.Subcomplex.homOfLE_comp]
-  exact smallSingularChainHomotopyEquiv_of_le_inv_homotopic R U W (hUV.trans hVW)
+  exact smallSingularChainRefinementEquiv_inv_homotopic R U W (hUV.trans hVW)
     hU hcU (e₁.trans e₂) he
 
 end TauCeti
