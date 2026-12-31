@@ -275,6 +275,6 @@ theorem mem_firstOrderOperators_iff_exists_derivation {D : A →ₗ[R] A} :
     rw [firstOrderOperatorsEquivDerivationProd_symm_apply] at h
     exact h.symm
   · rintro ⟨d, a, rfl⟩
-    exact ((firstOrderOperatorsEquivDerivationProd R A).symm (d, a)).property
+    exact d.add_mulLeft_mem_firstOrderOperators a
 
 end TauCeti
