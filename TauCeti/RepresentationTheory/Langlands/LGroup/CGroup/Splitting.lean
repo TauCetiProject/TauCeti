@@ -213,13 +213,8 @@ theorem mapValue_ofCocharacter {K' : Type*} [CommRing K'] [Algebra k K'] (φ : K
   have h : (Units.map (φ : K →* K')).comp (zpowersMulHom Kˣ u) =
       zpowersMulHom K'ˣ (Units.map (φ : K →* K') u) := MonoidHom.ext_mint (by simp)
   rw [ofCocharacter_apply, ofCocharacter_apply, LGroup.mapValue_inl,
-    ← BialgHom.mapDomain_mapValue_apply, ← h]
-  congr 2
-  exact DiagonalizableGroup.pointsMulEquiv.injective <| by
-    rw [DiagonalizableGroup.pointsMulEquiv_mapValue, MulEquiv.apply_symm_apply,
-      MulEquiv.apply_symm_apply]
-    -- The two sides are spelled with `Units.map` of `φ` as a ring and as a monoid homomorphism.
-    rfl
+    ← BialgHom.mapDomain_mapValue_apply, pointsMulEquiv_symm_apply, pointsMulEquiv_symm_apply,
+    AlgHom.mapValue_apply, ofConv_toConv, comp_point, h]
 
 /-- If `W` fixes the cocharacter `f`, then the homomorphism given by `f` commutes with `W`. -/
 theorem commute_inr_ofCocharacter {w : W} (hw : f.comp (σ w).asIso.hom.hom = f) (u : Kˣ) :

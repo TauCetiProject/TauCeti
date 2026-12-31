@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.CentralPushout.Points
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Functoriality
 import TauCeti.Algebra.Bialgebra.Hom.CodRestrictOfInjective
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.Algebra.MonoidAlgebra.MapDomain
@@ -135,12 +136,8 @@ variable {A : Type*} [CommRing A] [Algebra R A]
 theorem mapDomain_splitting_comp (χ : Y →* Aˣ) :
     BialgHom.mapDomain (splitting hε hp hj hjp f hf) (pointsMulEquiv.symm (χ.comp j)) =
       mk hε hp (BialgHom.mapDomain f (pointsMulEquiv.symm χ), χ) := by
-  have hχ : (pointsMulEquiv (R := R)).symm (χ.comp j) =
-      BialgHom.mapDomain (MonoidAlgebra.mapDomainBialgHom R j) (pointsMulEquiv.symm χ) := by
-    rw [MulEquiv.symm_apply_eq]
-    ext z
-    simp
-  rw [hχ, ← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp]
+  rw [← pointsMap_pointsMulEquiv_symm_apply, pointsMap, ← MonoidHom.comp_apply,
+    ← BialgHom.mapDomain_comp]
   exact points_ext fun y h ↦ by simp [BialgHom.mapDomain_apply]
 
 /-- The splitting is central if the homomorphism `D(Y) → G` is central. -/
