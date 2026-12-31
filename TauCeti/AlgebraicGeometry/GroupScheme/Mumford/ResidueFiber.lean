@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.FieldExtension
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.AlgebraicGeometry.LineBundle.Cube.Theorem
 import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
-import TauCeti.AlgebraicGeometry.LineBundle.TrivialLocus
+import TauCeti.AlgebraicGeometry.LineBundle.TrivialLocus.Basic
 import TauCeti.CategoryTheory.Comma.Over
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 
