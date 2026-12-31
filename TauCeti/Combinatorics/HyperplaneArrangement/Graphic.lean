@@ -82,6 +82,7 @@ theorem graphicArrangement_offset (p : {p : {p : V × V // p.1 < p.2} // G.Adj p
 
 /-- The hyperplanes of the graphic arrangement of `G` correspond to the edges of `G`: the edges
 `{u, v}` of the pairs `u < v` of adjacent vertices indexing them are exactly the edges of `G`. -/
+@[simp]
 theorem range_completeGraphEdge_graphicArrangement (G : SimpleGraph V) :
     Set.range (fun p : {p : {p : V × V // p.1 < p.2} // G.Adj p.val.1 p.val.2} ↦
       completeGraphEdge p.val) = G.edgeSet := by
