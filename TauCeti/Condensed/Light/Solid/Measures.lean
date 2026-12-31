@@ -12,7 +12,6 @@ import Mathlib.CategoryTheory.Generator.Preadditive
 import Mathlib.CategoryTheory.Presentable.Retracts
 import TauCeti.CategoryTheory.Generator.GeneratorCogenerator
 import TauCeti.CategoryTheory.Limits.Shapes.Products
-import TauCeti.Condensed.Light.Monoidal
 import TauCeti.Condensed.Light.Solid.Discrete
 import TauCeti.Condensed.Light.Solid.Separator
 
@@ -128,7 +127,7 @@ theorem not_isSeparator_lightSolidMeasures [Nontrivial R] [Finite S] :
     rw [Functor.map_zero, ← cancel_epi e.inv, ← cancel_epi (biproduct.isoProduct _).hom,
       comp_zero, comp_zero]
     exact biproduct.hom_ext' _ _ fun _ ↦
-      (hom_cokernel_piComparison_locallyConstant_eq_zero R _).trans comp_zero.symm
+      (hom_cokernel_piComparison_locallyConstant_eq_zero R _ _).trans comp_zero.symm
   have h1 : 𝟙 M = 0 := (Preadditive.isSeparator_iff _).mp hG (𝟙 M) fun h ↦ by rw [h0 h, zero_comp]
   refine not_epi_piComparison_locallyConstant R (Abelian.epi_of_cokernel_π_eq_zero _ ?_)
   simpa using cokernel.π _ ≫= (IsLightSolid (R := R)).ι.congr_map h1

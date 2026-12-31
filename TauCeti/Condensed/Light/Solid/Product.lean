@@ -225,29 +225,26 @@ discrete modules `R`, formed in light condensed modules, is not an epimorphism w
 nontrivial. -/
 theorem not_epi_piComparison_locallyConstant [Nontrivial R] :
     ¬ Epi (piComparison (LightCondMod.LocallyConstant.functor R) fun _ : ℕ ↦ ModuleCat.of R R) := by
+  set φ := piComparison (LightCondMod.LocallyConstant.functor R) fun _ : ℕ ↦ ModuleCat.of R R
   intro _
   -- The null-sequence module is projective, so the null sequence of unit vectors lifts to the
   -- discrete module, where it has finitely supported coefficients.
-  have hℓ := Projective.factorThru_comp (nullSeqToPi R)
-    (piComparison (LightCondMod.LocallyConstant.functor R) fun _ : ℕ ↦ ModuleCat.of R R)
-  obtain ⟨n, hn⟩ := Infinite.exists_notMem_finset (ModuleCat.nullSeqHomEquivFinsupp _
-    (Projective.factorThru (nullSeqToPi R)
-      (piComparison (LightCondMod.LocallyConstant.functor R) fun _ : ℕ ↦ ModuleCat.of R R))).support
+  have hℓ := Projective.factorThru_comp (nullSeqToPi R) φ
+  obtain ⟨n, hn⟩ := Infinite.exists_notMem_finset
+    (ModuleCat.nullSeqHomEquivFinsupp _ (Projective.factorThru (nullSeqToPi R) φ)).support
   -- The `n`th coefficient of the lift is `0`, while its image in the `n`th coordinate is the unit
   -- vector at `n`.
   have h := DFunLike.congr_fun (congrArg (fun g ↦ (ModuleCat.of R R).nullSeqHomEquivFinsupp
     (g ≫ Pi.π _ n)) hℓ) n
-  rw [Category.assoc, piComparison_comp_π, ModuleCat.nullSeqHomEquivFinsupp_postcomp,
-    nullSeqToPi_comp_π, AddEquiv.apply_symm_apply, Finsupp.mapRange_apply,
-    Finsupp.notMem_support_iff.mp hn, map_zero, Finsupp.single_eq_same] at h
-  exact zero_ne_one h
+  rw [Category.assoc, piComparison_comp_π, ModuleCat.nullSeqHomEquivFinsupp_postcomp] at h
+  simp [Finsupp.notMem_support_iff.mp hn] at h
 
 /-- Every map from the discrete module `R` to the cokernel of the comparison map from the
-discrete module on `∏_ℕ R` to the product of the discrete modules `R` is zero. -/
-theorem hom_cokernel_piComparison_locallyConstant_eq_zero
+discrete module on a product `∏ᵢ Mᵢ` to the product of the discrete modules `Mᵢ` is zero. -/
+theorem hom_cokernel_piComparison_locallyConstant_eq_zero {ι : Type*} (M : ι → ModuleCat.{u} R)
+    [HasProduct M] [HasProduct fun i ↦ (LightCondMod.LocallyConstant.functor R).obj (M i)]
     (g : (LightCondMod.LocallyConstant.functor R).obj (ModuleCat.of R R) ⟶
-      cokernel (piComparison (LightCondMod.LocallyConstant.functor R)
-        fun _ : ℕ ↦ ModuleCat.of R R)) :
+      cokernel (piComparison (LightCondMod.LocallyConstant.functor R) M)) :
     g = 0 := by
   -- Lift `g` to the product, as the discrete module `R` is projective. Since the discrete module
   -- functor is fully faithful, the lift factors through the comparison map.
