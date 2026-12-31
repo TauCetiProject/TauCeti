@@ -159,12 +159,13 @@ theorem sliceConnection_def (f : V) (p : ν → V) (q : ν → B) :
     sliceConnection f p q = 1 ⊗ₜ[K] f + ∑ j, q j ⊗ₜ p j :=
   (rfl)
 
-/-- The connections in the slice are natural in the coefficient algebra. -/
+/-- The connections in the slice are natural in the coefficient algebra. Only linearity of `g` and
+`g 1 = 1` are used, so `g` can be the linear map underlying a homomorphism of algebras. -/
 @[simp]
-theorem rTensor_sliceConnection {B' : Type*} [Semiring B'] [Algebra K B'] (g : B →ₐ[K] B') (f : V)
-    (p : ν → V) (q : ν → B) : g.toLinearMap.rTensor V (sliceConnection f p q) =
-      sliceConnection f p fun j ↦ g (q j) := by
-  simp [sliceConnection]
+theorem rTensor_sliceConnection {B' : Type*} [Semiring B'] [Algebra K B'] {g : B →ₗ[K] B'}
+    (hg : g 1 = 1) (f : V) (p : ν → V) (q : ν → B) :
+    g.rTensor V (sliceConnection f p q) = sliceConnection f p fun j ↦ g (q j) := by
+  simp [sliceConnection, hg]
 
 section Lie
 
@@ -177,7 +178,8 @@ of the extension of Lie algebras. -/
 theorem map_sliceConnection (g : B →ₐ[K] B') (f : 𝔤) (p : ν → 𝔤) (q : ν → B) :
     ExtendScalars.map g LieHom.id (sliceConnection f p q : B ⊗[K] 𝔤) =
       (sliceConnection f p fun j ↦ g (q j) : B' ⊗[K] 𝔤) := by
-  rw [ExtendScalars.map_lieHomId_eq_rTensor, rTensor_sliceConnection]
+  rw [ExtendScalars.map_lieHomId_eq_rTensor, rTensor_sliceConnection (map_one g)]
+  rfl
 
 end Lie
 
@@ -731,7 +733,7 @@ theorem normalFormCoordinates_affineProjection_rTensor (t : IsSl2Triple h e f)
       fun j ↦ g (t.normalFormCoordinates δ p
         (((LieFiltration.ofEigenspaceAd K h).layer 0).affineProjection f a) j) := by
   rw [← t.normalFormCoordinates_map p g hg (Submodule.affineProjection_sub_mem _ f a),
-    ExtendScalars.map_lieHomId_eq_rTensor, Submodule.rTensor_affineProjection]
+    ExtendScalars.map_lieHomId_eq_rTensor, Submodule.rTensor_affineProjection _ _ (map_one g)]
 
 end Coordinates
 

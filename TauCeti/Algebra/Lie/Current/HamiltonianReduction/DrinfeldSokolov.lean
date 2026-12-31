@@ -116,7 +116,8 @@ with a basis `c`; no Lie bracket is used. -/
 def restrictSlice : LaurentCoordinateAlgebra ι K →ₐ[K] LaurentCoordinateAlgebra ν K :=
   pullback (fun N ↦ connectionCoordinates c κ (sliceConnection f p (genericTuple ν K N)))
     (fun _ ↦ exists_isPoleBound_connectionCoordinates c κ _) fun N i ↦ by
-      rw [← connectionCoordinates_rTensor, rTensor_sliceConnection]
+      rw [← connectionCoordinates_rTensor,
+        rTensor_sliceConnection (map_one (HahnSeries.mapAlgHom _))]
       simp [HahnSeries.mapAlgHom_apply]
 
 /-- **The restrictions of the coordinates to the slice** are affine linear in the coordinates of the
@@ -143,8 +144,8 @@ theorem eval_restrictSlice (q : ν → S⸨X⸩) (hq : ∃ N, IsPoleBound q N)
   obtain ⟨N, hN⟩ := id hq
   rw [restrictSlice, eval_pullback _ _ _ hq hN]
   refine (AlgHom.congr_fun (evalConnection_eq_eval c κ (funext fun i ↦ ?_) _) g).symm
-  rw [← connectionCoordinates_rTensor, rTensor_sliceConnection]
-  simp only [HahnSeries.mapAlgHom_apply, map_stageEval_genericTuple hN]
+  rw [← connectionCoordinates_rTensor, rTensor_sliceConnection (map_one (HahnSeries.mapAlgHom _))]
+  simp only [AlgHom.toLinearMap_apply, HahnSeries.mapAlgHom_apply, map_stageEval_genericTuple hN]
 
 /-- **First-order deformations in the slice**: the value of the restriction of `g` at the
 first-order deformation `q + ε u` is the value of `g` at the deformation of the connection

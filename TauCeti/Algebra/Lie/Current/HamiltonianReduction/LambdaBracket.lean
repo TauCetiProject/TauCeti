@@ -314,7 +314,6 @@ theorem lift_extendSlicePolynomial_eq_lift_affineProjection {B : Type*} [CommRin
         (extendSlicePolynomial c hκb t p P) =
       lift D (t.normalFormCoordinates D p
         (((LieFiltration.ofEigenspaceAd K h).layer 0).affineProjection f a)) P := by
-  have := Module.Finite.finite_basis c
   -- Specialize the universal connection to `a`; normal forms are natural.
   rw [extendSlicePolynomial_def, map_lift _ _ (lift_deriv _ _),
     ← t.normalFormCoordinates_affineProjection_rTensor p _ fun b ↦ (lift_deriv _ _ b).symm,
