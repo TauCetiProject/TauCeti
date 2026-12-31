@@ -10,7 +10,7 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Combinatorics.SimpleGraph.Finite
-import TauCeti.Data.Nat.Bit.Indices
+import TauCeti.Data.Nat.Bit.Indices.Basic
 import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 import TauCeti.Probability.Approximation.Poisson.LeCam

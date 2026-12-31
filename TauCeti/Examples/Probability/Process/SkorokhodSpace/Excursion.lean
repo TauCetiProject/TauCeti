@@ -9,7 +9,7 @@ public import TauCeti.Examples.Probability.Process.SkorokhodSpace.FirstPassage
 public import TauCeti.Probability.Process.SkorokhodSpace.Excursion
 
 import Mathlib.NumberTheory.Real.Irrational
-import TauCeti.Probability.Process.SkorokhodSpace.PathInf
+import TauCeti.Probability.Process.SkorokhodSpace.Path.Inf
 import TauCeti.Topology.Instances.NNRat
 
 /-!

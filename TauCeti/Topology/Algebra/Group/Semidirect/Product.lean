@@ -180,6 +180,61 @@ theorem continuous_map {N' G' : Type*} [Group N'] [Group G']
     (hfn : Continuous fn) (hfg : Continuous fg) : Continuous (map fn fg h) :=
   (continuous_map_iff fn fg h).mpr ⟨hfn, hfg⟩
 
+/-- Compatible isomorphisms of topological groups between the factors give an isomorphism of
+topological groups between the semidirect products. The underlying group isomorphism is
+`SemidirectProduct.congr`. -/
+def continuousMulEquivCongr {N' G' : Type*} [Group N'] [Group G']
+    [TopologicalSpace N'] [TopologicalSpace G'] {φ' : G' →* MulAut N'}
+    (fn : N ≃ₜ* N') (fg : G ≃ₜ* G')
+    (h : ∀ g : G, (φ g).trans (fn : N ≃* N') = (fn : N ≃* N').trans (φ' (fg g))) :
+    (N ⋊[φ] G) ≃ₜ* (N' ⋊[φ'] G') where
+  toMulEquiv := congr fn fg h
+  continuous_toFun := (fn.continuous.comp continuous_left).semidirectProduct_mk
+    (fg.continuous.comp continuous_right)
+  continuous_invFun := (fn.symm.continuous.comp continuous_left).semidirectProduct_mk
+    (fg.symm.continuous.comp continuous_right)
+
+/-- The underlying group isomorphism of `continuousMulEquivCongr` is `SemidirectProduct.congr`. -/
+@[simp]
+theorem coe_continuousMulEquivCongr {N' G' : Type*} [Group N'] [Group G']
+    [TopologicalSpace N'] [TopologicalSpace G'] {φ' : G' →* MulAut N'}
+    (fn : N ≃ₜ* N') (fg : G ≃ₜ* G')
+    (h : ∀ g : G, (φ g).trans (fn : N ≃* N') = (fn : N ≃* N').trans (φ' (fg g))) :
+    (continuousMulEquivCongr fn fg h : N ⋊[φ] G ≃* N' ⋊[φ'] G') = congr fn fg h :=
+  (rfl)
+
+/-- The forward map of `continuousMulEquivCongr` is `SemidirectProduct.congr`. -/
+@[simp]
+theorem continuousMulEquivCongr_apply {N' G' : Type*} [Group N'] [Group G']
+    [TopologicalSpace N'] [TopologicalSpace G'] {φ' : G' →* MulAut N'}
+    (fn : N ≃ₜ* N') (fg : G ≃ₜ* G')
+    (h : ∀ g : G, (φ g).trans (fn : N ≃* N') = (fn : N ≃* N').trans (φ' (fg g)))
+    (x : N ⋊[φ] G) : continuousMulEquivCongr fn fg h x = congr (fn : N ≃* N') fg h x :=
+  (rfl)
+
+/-- The inverse map of `continuousMulEquivCongr` is the inverse of `SemidirectProduct.congr`. -/
+@[simp]
+theorem continuousMulEquivCongr_symm_apply {N' G' : Type*} [Group N'] [Group G']
+    [TopologicalSpace N'] [TopologicalSpace G'] {φ' : G' →* MulAut N'}
+    (fn : N ≃ₜ* N') (fg : G ≃ₜ* G')
+    (h : ∀ g : G, (φ g).trans (fn : N ≃* N') = (fn : N ≃* N').trans (φ' (fg g)))
+    (x : N' ⋊[φ'] G') :
+    (continuousMulEquivCongr fn fg h).symm x = (congr (fn : N ≃* N') fg h).symm x :=
+  (rfl)
+
+/-- Compatible homomorphisms that are embeddings induce an embedding of semidirect products. -/
+theorem isEmbedding_map {N' G' : Type*} [Group N'] [Group G']
+    [TopologicalSpace N'] [TopologicalSpace G'] {φ' : G' →* MulAut N'}
+    {fn : N →* N'} {fg : G →* G'}
+    {h : ∀ g : G, fn.comp (φ g).toMonoidHom = (φ' (fg g)).toMonoidHom.comp fn}
+    (hfn : IsEmbedding fn) (hfg : IsEmbedding fg) : IsEmbedding (map fn fg h) := by
+  rw [← homeomorphProd.isEmbedding.of_comp_iff]
+  have he : homeomorphProd ∘ map fn fg h = Prod.map fn fg ∘ homeomorphProd := by
+    funext x
+    simp
+  rw [he]
+  exact (hfn.prodMap hfg).comp homeomorphProd.isEmbedding
+
 /-- Compatible open quotient homomorphisms induce an open quotient map on semidirect products. -/
 theorem isOpenQuotientMap_map {N' G' : Type*} [Group N'] [Group G']
     [TopologicalSpace N'] [TopologicalSpace G'] {φ' : G' →* MulAut N'}
@@ -268,6 +323,14 @@ theorem continuous_action [ContinuousMul (N ⋊[φ] G)] :
     ((continuous_inl (φ := φ)).comp continuous_snd))).congr ?_
   intro p
   simp
+
+/-- If the multiplication of a semidirect product is separately continuous, then the orbit map
+`g ↦ φ g n` of every element `n` of the normal factor is continuous. -/
+theorem continuous_action_const [SeparatelyContinuousMul (N ⋊[φ] G)] (n : N) :
+    Continuous fun g : G ↦ φ g n :=
+  (continuous_left.comp ((continuous_mul_const (inl n : N ⋊[φ] G)).comp continuous_inr)).congr
+    fun g ↦ by rw [Function.comp_apply, Function.comp_apply, mul_left, left_inr, right_inr,
+      left_inl, one_mul]
 
 /-- With continuous multiplication on both factors, multiplication on the semidirect product
 is continuous exactly when the action is jointly continuous. -/

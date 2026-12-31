@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.Algebra.Category.Ring.Constructions
 import Mathlib.RingTheory.Flat.Localization
-import Mathlib.RingTheory.Localization.BaseChange
+import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
 # Flat base change for sections of the structure sheaf
@@ -40,6 +40,11 @@ square of commutative rings and as `IsBaseChange` for the linear map above.
   for sections over an affine open, with no flatness assumption.
 * `TauCeti.AlgebraicGeometry.exists_appTop_eq_mul_of_isPullback`: denominator clearing for global
   sections after base change to a localization.
+* `TauCeti.AlgebraicGeometry.span_range_appTop_eq_top_of_isPullback`: the global functions on the
+  base change of an affine scheme are spanned by those of the scheme, with no flatness assumption.
+* `TauCeti.AlgebraicGeometry.isPullback_isoSpec_hom_SpecMap_of_isBaseChange`: conversely, if the
+  global functions on an affine scheme over `R'` are the base change of an `R`-algebra `A`, the
+  scheme is the base change of `Spec A`.
 
 ## References
 
@@ -181,6 +186,65 @@ theorem affineSectionsTensorEquiv_tmul {U : X.Opens}
     Scheme.algebraMap_eq_baseRingToStructurePresheaf_app, RingHom.algebraMap_toAlgebra]
 
 end
+
+/-- In a cartesian square of schemes over `Spec R' ⟶ Spec R`, with `X` affine, the global functions
+on the base change `Y` of `X` are spanned over `R'` by those coming from `X`. -/
+theorem span_range_appTop_eq_top_of_isPullback {R R' : Type u} [CommRing R] [CommRing R']
+    [Algebra R R'] {X Y : Scheme.{u}} [IsAffine X] {g : Y ⟶ X} {p : Y ⟶ Spec (.of R')}
+    {f : X ⟶ Spec (.of R)} (H : IsPullback g p f (Spec.algebraMap R R')) :
+    letI : Y.Over (Spec (.of R')) := ⟨p⟩
+    letI := Y.algebraOfOver R' ⊤
+    Submodule.span R' (Set.range g.appTop) = (⊤ : Submodule R' Γ(Y, ⊤)) := by
+  -- The local `Over` instances take `f` and `p` as the structure morphisms, so `H` is a cartesian
+  -- square for them. As `g ⁻¹ᵁ ⊤ = ⊤` by definition, `g.app ⊤` is `g.appTop`.
+  let : X.Over (Spec (.of R)) := ⟨f⟩
+  let : Y.Over (Spec (.of R')) := ⟨p⟩
+  let : Algebra R Γ(X, ⊤) := X.algebraOfOver R ⊤
+  let : Algebra R' Γ(Y, ⊤) := Y.algebraOfOver R' ⊤
+  let : Algebra Γ(X, ⊤) Γ(Y, ⊤) := g.appTop.hom.toAlgebra
+  let : Algebra R Γ(Y, ⊤) := (g.appTop.hom.comp (algebraMap R Γ(X, ⊤))).toAlgebra
+  have : IsScalarTower R Γ(X, ⊤) Γ(Y, ⊤) := .of_algebraMap_eq' (RingHom.algebraMap_toAlgebra _)
+  have : IsScalarTower R R' Γ(Y, ⊤) :=
+    Scheme.Modules.isScalarTower_baseRingToStructurePresheaf_app g ⊤ H.toCommSq
+  have h : Algebra.IsPushout R R' Γ(X, ⊤) Γ(Y, ⊤) :=
+    Scheme.algebraIsPushout_baseRingToStructurePresheaf_of_isAffineOpen H (isAffineOpen_top X)
+  -- The algebra map `Γ(X, ⊤) → Γ(Y, ⊤)` is `g.appTop`, by definition of the local instance.
+  exact h.out.span_range_eq_top
+
+/-- Let `Y` be an affine scheme over `R'` and `φ : A →ₐ[R] Γ(Y, ⊤)` a homomorphism of `R`-algebras
+which exhibits the global functions on `Y` as the base change of `A` along `R → R'`. Then the
+morphism `Y ⟶ Spec A` given by `φ` exhibits `Y` as the base change of `Spec A`. -/
+theorem isPullback_isoSpec_hom_SpecMap_of_isBaseChange {R R' : Type u} [CommRing R] [CommRing R']
+    [Algebra R R'] {Y : Scheme.{u}} [IsAffine Y] (p : Y ⟶ Spec (.of R')) :
+    letI : Y.Over (Spec (.of R')) := ⟨p⟩
+    letI := Y.algebraOfOver R' ⊤
+    letI := Algebra.compHom Γ(Y, ⊤) (algebraMap R R')
+    ∀ {A : Type u} [CommRing A] [Algebra R A] (φ : A →ₐ[R] Γ(Y, ⊤)),
+      haveI : IsScalarTower R R' Γ(Y, ⊤) := .of_algebraMap_eq' rfl
+      IsBaseChange R' φ.toLinearMap →
+      IsPullback (Y.isoSpec.hom ≫ Spec.map (CommRingCat.ofHom (φ : A →+* Γ(Y, ⊤)))) p
+        (Spec.algebraMap R A) (Spec.algebraMap R R') := by
+  let : Y.Over (Spec (.of R')) := ⟨p⟩
+  let : Algebra R' Γ(Y, ⊤) := Y.algebraOfOver R' ⊤
+  let : Algebra R Γ(Y, ⊤) := Algebra.compHom Γ(Y, ⊤) (algebraMap R R')
+  -- The `R`-algebra structure is by definition the one restricted along `R → R'`.
+  have : IsScalarTower R R' Γ(Y, ⊤) := .of_algebraMap_eq' rfl
+  intro A _ _ φ hφ
+  let : Algebra A Γ(Y, ⊤) := (φ : A →+* Γ(Y, ⊤)).toAlgebra
+  have : IsScalarTower R A Γ(Y, ⊤) := .of_algebraMap_eq' φ.comp_algebraMap.symm
+  -- The algebra map `A → Γ(Y, ⊤)` is `φ`, by definition of the local instance.
+  have : Algebra.IsPushout R R' A Γ(Y, ⊤) := ⟨hφ⟩
+  have := Algebra.IsPushout.symm this
+  have hp : Y.isoSpec.hom ≫ Spec.algebraMap R' Γ(Y, ⊤) = p := by
+    rw [Spec.algebraMap, Scheme.algebraMap_eq_baseRingToStructurePresheaf_app,
+      Scheme.baseRingToStructurePresheaf_app_top]
+    -- `Y.isoSpec.hom` is `Y.toSpecΓ`, and the local `Over` instance takes `p` as the structure
+    -- morphism of `Y`.
+    exact Y.toSpecΓ_SpecMap_baseRingToGlobalSections R'
+  exact (isPullback_SpecMap_of_isPushout _ _ _ _
+    (CommRingCat.isPushout_of_isPushout R A R' Γ(Y, ⊤))).of_iso Y.isoSpec.symm (Iso.refl _)
+    (Iso.refl _) (Iso.refl _) (by simp [RingHom.algebraMap_toAlgebra])
+    (by simp [← hp, Spec.algebraMap]) (by simp [Spec.algebraMap]) (by simp [Spec.algebraMap])
 
 /-- After base change from `R` to a localization `R'`, multiplying a global section by a
 denominator makes it the pullback of a global section of the original qcqs scheme. -/

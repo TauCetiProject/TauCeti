@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.ComplexShape.Signs
+public import TauCeti.Algebra.Homology.Monoidal.Tensor.Symmetry
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.SimplicialObject
 public import TauCeti.AlgebraicTopology.SimplicialSet.Shuffle
 
@@ -46,7 +48,11 @@ equivalences (`CategoryTheory.SimplicialObject.eilenbergZilberHomotopyEquiv`).
 * `CategoryTheory.SimplicialObject.ιTensorObj_shuffle_f`: the shuffle map in bidegree `(p, q)`,
   with the explicit values `CategoryTheory.SimplicialObject.ιTensorObj_shuffle_f_zero` in bidegree
   `(0, 0)` and `CategoryTheory.SimplicialObject.ιTensorObj_shuffle_f_one_one` in bidegree `(1, 1)`.
+* `CategoryTheory.SimplicialObject.ιTensorObj_shuffle_f_zero_left`,
+  `CategoryTheory.SimplicialObject.ιTensorObj_shuffle_f_zero_right`: the shuffle map in bidegrees
+  `(0, q)` and `(p, 0)`, where it is an iterated degeneracy of one factor.
 * `CategoryTheory.SimplicialObject.shuffle_naturality`: naturality in both simplicial objects.
+* `CategoryTheory.SimplicialObject.tensorBraiding_hom_comp_shuffle`: graded commutativity.
 
 ## References
 
@@ -103,6 +109,21 @@ lemma ιChainComplex_evalProdChains_f {p q n : ℕ} (x : ((Δ[p] : SSet.{0}) ⊗
   SSet.ιChainComplex_chainComplexDesc_f _ _ x
 
 variable (A B) in
+/-- `CategoryTheory.SimplicialObject.evalProdChains A B p q` on the summand of the simplex of
+`Δ[p] × Δ[q]` classified by the maps of standard simplices given by `f` and `g`. -/
+@[reassoc]
+lemma ιChainComplex_lift_map_evalProdChains_f {p q n : ℕ} (f : ⦋n⦌ ⟶ ⦋p⦌) (g : ⦋n⦌ ⟶ ⦋q⦌) :
+    ((Δ[p] : SSet.{0}) ⊗ Δ[q]).ιChainComplex (SSet.yonedaEquiv
+        (CartesianMonoidalCategory.lift (stdSimplex.map f) (stdSimplex.map g))) ≫
+          (evalProdChains A B p q).f n = A.map f.op ⊗ₘ B.map g.op := by
+  -- the components of the simplex classified by a pair of maps are those of the two maps
+  have h : SSet.yonedaEquiv (CartesianMonoidalCategory.lift (stdSimplex.{0}.map f)
+      (stdSimplex.map g)) = (SSet.yonedaEquiv (stdSimplex.map f),
+        SSet.yonedaEquiv (stdSimplex.map g)) := rfl
+  rw [ιChainComplex_evalProdChains_f, h, SSet.yonedaEquiv_map, SSet.yonedaEquiv_map,
+    Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+
+variable (A B) in
 /-- Applying simplicial operators to the standard simplices or to the coefficients gives the same
 map from the chains of `Δ[p] × Δ[q]` to the alternating face map complex of `A ⊗ B`. -/
 @[reassoc]
@@ -136,6 +157,24 @@ lemma evalProdChains_naturality {A' B' : SimplicialObject C} (f : A ⟶ A') (g :
     ιChainComplex_chainComplexFunctor_map_app_f_assoc, ιChainComplex_evalProdChains_f,
     alternatingFaceMapComplex_map_f, Monoidal.tensorHom_app, tensorHom_comp_tensorHom,
     tensorHom_comp_tensorHom, NatTrans.naturality, NatTrans.naturality]
+
+variable (A B) in
+/-- The swap of the factors, on the chains of `Δ[p] × Δ[q]` and on the values of the simplicial
+objects. -/
+@[reassoc]
+private lemma chainComplexMap_braiding_evalProdChains [BraidedCategory C] (p q : ℕ) :
+    chainComplexMap (β_ (Δ[p] : SSet.{0}) Δ[q]).hom (A _⦋p⦌ ⊗ B _⦋q⦌) ≫
+        ((chainComplexFunctor C).map (β_ (A _⦋p⦌) (B _⦋q⦌)).hom).app _ ≫
+          evalProdChains B A q p =
+      evalProdChains A B p q ≫ (alternatingFaceMapComplex C).map (β_ A B).hom := by
+  ext n x
+  -- the swap of simplicial sets exchanges the components of a simplex
+  have hx : (β_ (Δ[p] : SSet.{0}) Δ[q]).hom.app (op ⦋n⦌) x = (x.2, x.1) := rfl
+  rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, HomologicalComplex.comp_f,
+    ι_chainComplexMap_f_assoc, hx, ιChainComplex_chainComplexFunctor_map_app_f_assoc,
+    ιChainComplex_evalProdChains_f, ιChainComplex_evalProdChains_f_assoc,
+    alternatingFaceMapComplex_map_f]
+  exact (BraidedCategory.braiding_naturality _ _).symm
 
 end EvalProdChains
 
@@ -252,15 +291,35 @@ lemma shuffle_naturality {A' B' : SimplicialObject C} (f : A ⟶ A') (g : B ⟶ 
     ← tensorHom_comp_tensorHom_assoc, evalChains_tensorHom_evalChains_shuffle,
     shuffle_coefficient_naturality_assoc]
 
+/-- The shuffle product with a chain of degree zero on the left: in bidegree `(0, q)` the shuffle
+map applies the iterated degeneracy `A _⦋0⦌ ⟶ A _⦋q⦌` to the first factor. The morphism
+`f : ⦋q⦌ ⟶ ⦋0⦌` is unique. -/
+@[reassoc]
+lemma ιTensorObj_shuffle_f_zero_left {q : ℕ} (f : ⦋q⦌ ⟶ ⦋0⦌) :
+    ιTensorObj ((alternatingFaceMapComplex C).obj A) ((alternatingFaceMapComplex C).obj B)
+        0 q q (zero_add q) ≫ (shuffle A B).f q = A.map f.op ▷ B _⦋q⦌ := by
+  have h := ιChainComplex_lift_map_evalProdChains_f A B f (𝟙 ⦋q⦌)
+  rw [CategoryTheory.Functor.map_id, op_id, CategoryTheory.Functor.map_id, tensorHom_id] at h
+  rw [ιTensorObj_shuffle_f, shuffleChain_zero_left _ q _ (stdSimplex.map f), h]
+
+/-- The shuffle product with a chain of degree zero on the right: in bidegree `(p, 0)` the shuffle
+map applies the iterated degeneracy `B _⦋0⦌ ⟶ B _⦋p⦌` to the second factor. The morphism
+`f : ⦋p⦌ ⟶ ⦋0⦌` is unique. -/
+@[reassoc]
+lemma ιTensorObj_shuffle_f_zero_right {p : ℕ} (f : ⦋p⦌ ⟶ ⦋0⦌) :
+    ιTensorObj ((alternatingFaceMapComplex C).obj A) ((alternatingFaceMapComplex C).obj B)
+        p 0 p (add_zero p) ≫ (shuffle A B).f p = A _⦋p⦌ ◁ B.map f.op := by
+  have h := ιChainComplex_lift_map_evalProdChains_f A B (𝟙 ⦋p⦌) f
+  rw [CategoryTheory.Functor.map_id, op_id, CategoryTheory.Functor.map_id, id_tensorHom] at h
+  rw [ιTensorObj_shuffle_f, shuffleChain_zero_right _ p _ (stdSimplex.map f), h]
+
 /-- In bidegree `(0, 0)` the shuffle map is the identity of `A _⦋0⦌ ⊗ B _⦋0⦌`. -/
 @[reassoc (attr := simp)]
 lemma ιTensorObj_shuffle_f_zero :
     ιTensorObj ((alternatingFaceMapComplex C).obj A) ((alternatingFaceMapComplex C).obj B)
         0 0 0 rfl ≫ (shuffle A B).f 0 = 𝟙 (A _⦋0⦌ ⊗ B _⦋0⦌) := by
-  rw [ιTensorObj_shuffle_f,
-    shuffleChain_zero_zero _ _ (SSet.yonedaEquiv (𝟙 _), SSet.yonedaEquiv (𝟙 _)),
-    ιChainComplex_evalProdChains_f, stdSimplex.objEquiv_yonedaEquiv_id, op_id,
-    CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_id, id_tensorHom_id]
+  rw [ιTensorObj_shuffle_f_zero_left A B (𝟙 ⦋0⦌), op_id, CategoryTheory.Functor.map_id,
+    id_whiskerRight]
 
 /-- In bidegree `(1, 1)` the shuffle map is `s₁ ⊗ s₀ - s₀ ⊗ s₁`. -/
 @[reassoc]
@@ -282,5 +341,30 @@ lemma ιTensorObj_shuffle_f_one_one :
     ιChainComplex_evalProdChains_f]
   rw [hσ, hσ]
   simp only [SimplicialObject.σ]
+
+section Braiding
+
+variable [BraidedCategory C]
+
+/-- **The shuffle map is graded commutative**: the Koszul braiding `x ⊗ y ↦ (-1)^(p * q) y ⊗ x`
+followed by the shuffle map of `B` and `A` is the shuffle map of `A` and `B` followed by the
+degreewise braiding. This is an equality of chain maps, not only a chain homotopy. -/
+@[reassoc]
+lemma tensorBraiding_hom_comp_shuffle :
+    (tensorBraiding ((alternatingFaceMapComplex C).obj A)
+        ((alternatingFaceMapComplex C).obj B)).hom ≫ shuffle B A =
+      shuffle A B ≫ (alternatingFaceMapComplex C).map (β_ A B).hom := by
+  ext n : 1
+  refine mapBifunctor.hom_ext fun p q h ↦ ?_
+  have hβ := congrArg (·.f n) (chainComplexMap_braiding_evalProdChains A B p q)
+  have hs := shuffleChain_chainComplexMap_braiding (A _⦋p⦌ ⊗ B _⦋q⦌) p q n h
+  simp only [HomologicalComplex.comp_f] at hβ ⊢
+  rw [ιTensorObj_tensorBraiding_hom_f_assoc, ιTensorObj_shuffle_f_assoc, ← hβ, reassoc_of% hs]
+  simp only [Units.smul_def, ComplexShape.val_σ_down_ℕ, Preadditive.zsmul_comp, Category.assoc]
+  rw [ιTensorObj_shuffle_f, shuffleChain_chainComplexFunctor_map_app_f_assoc]
+  -- the terms of the alternating face map complexes are those of `A` and `B` by definition
+  rfl
+
+end Braiding
 
 end CategoryTheory.SimplicialObject

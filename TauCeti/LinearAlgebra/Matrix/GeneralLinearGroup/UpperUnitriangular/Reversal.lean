@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Group.Subgroup.Map
-public import TauCeti.LinearAlgebra.Matrix.Antitranspose
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Antitranspose
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.AbelianizedStabilizer
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.RegularCharacter
 public import TauCeti.LinearAlgebra.Pi.NegFunLeft
 import TauCeti.GroupTheory.GroupAction.ConjAct
 
@@ -53,13 +54,16 @@ conjugacy classes.
 
 * `TauCeti.UpperUnitriangularGroup.reversal`: the automorphism `τ` of `Uₘ(R)`, with entries
   `TauCeti.UpperUnitriangularGroup.coe_reversal_apply`, so that `τ(g)` is the antitranspose of
-  `g⁻¹` (`TauCeti.UpperUnitriangularGroup.coe_reversal_eq_antitranspose`); it is an involution
+  `g⁻¹` (`TauCeti.UpperUnitriangularGroup.coe_reversal_eq_antitranspose`,
+  `TauCeti.UpperUnitriangularGroup.antitranspose_coe`); it is an involution
   (`TauCeti.UpperUnitriangularGroup.reversal_reversal`).
 * `TauCeti.UpperUnitriangularGroup.reversal_transvection`: `τ(e_ij(t)) = e_{rev j, rev i}(-t)`.
 * `TauCeti.UpperUnitriangularGroup.map_reversal_superdiagonalSubgroup`: `τ` maps `U^r` onto
   itself, and `TauCeti.UpperUnitriangularGroup.superdiagonalReversal` is its restriction.
 * `TauCeti.UpperUnitriangularGroup.adjacentReversal` and
   `TauCeti.UpperUnitriangularGroup.adjacentHom_reversal`: the involution induced on `A`.
+* `TauCeti.UpperUnitriangularGroup.adjacentChar_reversal`: the effect of `τ` on the characters
+  `u ↦ ψ (∑ᵢ aᵢ uᵢ,ᵢ₊₁)`.
 * `TauCeti.UpperUnitriangularGroup.stabilizerReversal` and
   `TauCeti.UpperUnitriangularGroup.stabilizerHom_superdiagonalReversal`: the involution induced on
   `B`. Both are negated pullbacks along an involution of the coordinates
@@ -95,10 +99,10 @@ private theorem reindexGL_inverseTranspose_mem {g : GL (Fin m) R}
     (hg : g ∈ upperUnitriangularGroup (Fin m) R) :
     Fin.revPerm.reindexGL R (inverseTranspose g) ∈ upperUnitriangularGroup (Fin m) R := by
   have hinv := mem_iff.1 ((upperUnitriangularGroup (Fin m) R).inv_mem hg)
-  rw [mem_iff, isUpperUnitriangular_def]
-  simp only [Equiv.coe_reindexGL, coe_inverseTranspose, Fin.revPerm_symm, submatrix_apply,
-    transpose_apply, Fin.revPerm_apply]
-  exact ⟨fun i j hji ↦ hinv.isUpperTriangular (Fin.rev_lt_rev.2 hji), fun i ↦ hinv.apply_diag _⟩
+  rw [mem_iff]
+  convert hinv.antitranspose
+  ext i j
+  simp [Fin.revPerm_symm]
 
 /-- The reversed inverse transpose is an involution of `GLₘ(R)`: inverse transpose commutes with
 reindexing, and both are involutions. -/
@@ -140,6 +144,13 @@ theorem coe_reversal_eq_antitranspose (g : upperUnitriangularGroup (Fin m) R) :
   ext i j
   rw [coe_reversal_apply, antitranspose_apply]
 
+/-- On an upper-unitriangular matrix `u`, the antitranspose is the reversal of `u⁻¹`. -/
+theorem antitranspose_coe (u : upperUnitriangularGroup (Fin m) R) :
+    GeneralLinearGroup.antitranspose (u : GL (Fin m) R) = reversal R m u⁻¹ :=
+  Units.ext (by
+    rw [coe_reversal_eq_antitranspose, Subgroup.coe_inv, inv_inv,
+      GeneralLinearGroup.coe_antitranspose])
+
 /-- The reversal is an involution. -/
 @[simp]
 theorem reversal_reversal (g : upperUnitriangularGroup (Fin m) R) :
@@ -175,7 +186,8 @@ theorem reversal_mem_superdiagonalSubgroup_iff {r : ℕ} {g : upperUnitriangular
   rw [mem_superdiagonalSubgroup_iff]
   intro i j hij
   have := hinv j.rev i.rev (by simp only [Fin.val_rev]; omega)
-  rw [coe_reversal_apply, ← Subgroup.coe_inv, this, ← antitranspose_apply 1 i j, antitranspose_one]
+  rw [coe_reversal_apply, ← Subgroup.coe_inv, this, ← antitranspose_apply 1 i j,
+    Matrix.antitranspose_one]
 
 /-- The reversal maps each term `U^r` of the superdiagonal filtration onto itself. -/
 theorem map_reversal_superdiagonalSubgroup (r : ℕ) :
@@ -317,6 +329,16 @@ theorem adjacentHom_reversal (g : upperUnitriangularGroup (Fin (n + 1)) R) :
   rw [toAdd_adjacentHom_apply, coe_reversal_apply, Fin.rev_succ, Fin.rev_castSucc, toAdd_ofAdd,
     adjacentReversal_apply, ← Subgroup.coe_inv, ← toAdd_adjacentHom_apply, map_inv, toAdd_inv,
     Pi.neg_apply]
+
+/-- The character with coefficients `a`, evaluated at the reversal of `g`, is the character with the
+reversed coefficients, evaluated at `g⁻¹`. -/
+theorem adjacentChar_reversal {M : Type*} [Monoid M] (ψ : AddChar R M) (a : Fin n → R)
+    (g : upperUnitriangularGroup (Fin (n + 1)) R) :
+    adjacentChar ψ a (reversal R (n + 1) g) = adjacentChar ψ (a ∘ Fin.rev) g⁻¹ := by
+  rw [adjacentChar_apply, adjacentChar_apply]
+  congr 1
+  refine Fintype.sum_equiv Fin.revPerm _ _ fun i ↦ ?_
+  simp [Fin.rev_succ, Fin.rev_castSucc]
 
 /-- The coordinates of the reversal of `Q ∈ U^2` in the abelianized stabilizer are those of `Q`,
 reversed and negated. -/

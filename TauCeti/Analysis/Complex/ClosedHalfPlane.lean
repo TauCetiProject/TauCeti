@@ -20,7 +20,9 @@ the set of points at which the function is analytic, which is open by Mathlib's
 `isOpen_analyticAt`.
 
 Limits at points of the closed half-plane taken within the open half-plane are well defined, since
-the open half-plane accumulates at each of them (`TauCeti.nhdsWithin_setOfPred_lt_re_neBot`).
+the open half-plane accumulates at each of them (`TauCeti.nhdsWithin_setOfPred_lt_re_neBot`). In
+particular two functions that agree on the open half-plane agree at every point of the closed
+half-plane at which both are continuous within it (`TauCeti.eq_of_eqOn_lt_re`).
 -/
 
 public section
@@ -50,5 +52,17 @@ theorem exists_isOpen_differentiableOn_iff_analyticAt {F : ℂ → E} {σ : ℝ}
 theorem nhdsWithin_setOfPred_lt_re_neBot {σ : ℝ} {s : ℂ} (hs : σ ≤ s.re) :
     (𝓝[{z : ℂ | σ < z.re}] s).NeBot :=
   mem_closure_iff_nhdsWithin_neBot.1 (by simpa using hs)
+
+/-- Two functions agreeing on the open half-plane agree at any point of the closed half-plane
+where both are continuous within the closed half-plane. -/
+theorem eq_of_eqOn_lt_re {Y : Type*} [TopologicalSpace Y] [T2Space Y] {F G : ℂ → Y}
+    {σ : ℝ} {z : ℂ} (hz : σ ≤ z.re) (hF : ContinuousWithinAt F {w | σ ≤ w.re} z)
+    (hG : ContinuousWithinAt G {w | σ ≤ w.re} z) (h : Set.EqOn F G {w | σ < w.re}) :
+    F z = G z := by
+  have := nhdsWithin_setOfPred_lt_re_neBot hz
+  have hs : {w : ℂ | σ < w.re} ⊆ {w | σ ≤ w.re} :=
+    Set.ofPred_subset_ofPred.2 fun _ ↦ le_of_lt
+  exact tendsto_nhds_unique_of_eventuallyEq (hF.mono hs) (hG.mono hs)
+    (eventually_mem_nhdsWithin.mono fun _ hw ↦ h hw)
 
 end TauCeti

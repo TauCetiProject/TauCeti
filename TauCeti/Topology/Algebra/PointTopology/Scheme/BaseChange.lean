@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Scheme.OverPoints.BaseChange
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.FiberProduct
 import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.FiberProduct
@@ -17,8 +18,9 @@ a fibre product of `Y ⟶ Spec k ⟵ Spec K`, given as an `IsPullback` square wi
 `q : P ⟶ Y`. For a `K`-algebra `R`, the `R`-points of `P` over `Spec K` are the `R`-points of `Y`
 over `Spec k`: a point of `P` gives one of `Y` by composition with `q`, and a point of `Y` together
 with the structure morphism `Spec R ⟶ Spec K` gives one of `P`
-(`TauCeti.SchemePointTopology.pointsBaseChangeEquiv`). For instance the complex points of a scheme
-`Y` over `ℤ`, the morphisms `Spec ℂ ⟶ Y`, are the complex points of the complex scheme
+(`TauCeti.SchemePointTopology.pointsBaseChangeEquiv`, in
+`TauCeti.AlgebraicGeometry.Scheme.OverPoints.BaseChange`). For instance the complex points of a
+scheme `Y` over `ℤ`, the morphisms `Spec ℂ ⟶ Y`, are the complex points of the complex scheme
 `Spec ℂ × Y`.
 
 Over a local topological ring `R` with open units and continuous inversion on the units, this
@@ -45,11 +47,8 @@ corresponding family of points of `Y` is
 
 ## Main definitions
 
-* `TauCeti.SchemePointTopology.restrictBase`: an `R`-point over `Spec K` as an `R`-point over
-  `Spec k`.
-* `TauCeti.SchemePointTopology.pointsBaseChangeEquiv`: the `R`-points of the base change `P` of `Y`
-  to `Spec K` are the `R`-points of `Y`.
-* `TauCeti.SchemePointTopology.pointsBaseChangeHomeomorph`: the same bijection, as a homeomorphism.
+* `TauCeti.SchemePointTopology.pointsBaseChangeHomeomorph`: the bijection
+  `TauCeti.SchemePointTopology.pointsBaseChangeEquiv` as a homeomorphism.
 
 ## Main results
 
@@ -74,22 +73,6 @@ section RestrictBase
 variable {k K R : Type u} [CommRing k] [CommRing K] [CommRing R] [Algebra k K] [Algebra k R]
   [Algebra K R] [IsScalarTower k K R] {X : Scheme.{u}} (f : X ⟶ Spec (.of K))
 
-/-- An `R`-point of a scheme over `Spec K` is an `R`-point over `Spec k`, for the structure
-morphism followed by `Spec K ⟶ Spec k`. -/
-def restrictBase (x : Points (R := R) f) : Points (R := R) (f ≫ Spec.algebraMap k K) :=
-  ⟨x.val, by rw [← Category.assoc, x.property, Spec.algebraMap_comp_algebraMap]⟩
-
-/-- An `R`-point over `Spec K`, seen over `Spec k`, has the same underlying morphism. -/
-@[simp]
-theorem restrictBase_val (x : Points (R := R) f) :
-    (restrictBase (k := k) f x).val = x.val :=
-  (rfl)
-
-/-- Seeing points over `Spec K` as points over `Spec k` is injective. -/
-theorem restrictBase_injective : Function.Injective (restrictBase (k := k) (R := R) f) :=
-  fun x y h ↦ Subtype.ext <| by
-    rw [← restrictBase_val (k := k) f x, ← restrictBase_val (k := k) f y, h]
-
 variable [TopologicalSpace R] [ContinuousMul R] [IsLocalRing R] [IsOpenUnits R]
 
 /-- **Points over a smaller base.** The `R`-points of a scheme over `Spec K` carry the subspace
@@ -100,7 +83,8 @@ theorem isEmbedding_restrictBase : IsEmbedding (restrictBase (k := k) (R := R) f
   obtain ⟨U, hU, hx, -⟩ := exists_isAffineOpen_mem_and_subset (x := x.val (closedPoint R))
     (U := ⊤) trivial
   rw [nhds_eq_comap_sectionValue hU hx,
-    nhds_eq_comap_sectionValue (x := restrictBase (k := k) f x) hU hx, comap_comap]
+    nhds_eq_comap_sectionValue (x := restrictBase (k := k) f x) hU
+      (by rwa [restrictBase_val]), comap_comap]
   simp only [Function.comp_def, restrictBase_val]
 
 end RestrictBase
@@ -110,38 +94,6 @@ section BaseChange
 variable {k K R : Type u} [CommRing k] [CommRing K] [CommRing R] [Algebra k K] [Algebra k R]
   [Algebra K R] [IsScalarTower k K R] {Y P : Scheme.{u}} {g : Y ⟶ Spec (.of k)}
   {π : P ⟶ Spec (.of K)} {q : P ⟶ Y} (hP : IsPullback q π g (Spec.algebraMap k K))
-
-/-- **Points of a base change.** If `P` is the base change to `Spec K` of a scheme `Y` over
-`Spec k`, with projection `q : P ⟶ Y`, then the `R`-points of `P` over `Spec K` are the `R`-points
-of `Y` over `Spec k`, through composition with `q`, for every `K`-algebra `R`. The inverse pairs a
-point of `Y` with the structure morphism `Spec R ⟶ Spec K`. -/
-noncomputable def pointsBaseChangeEquiv : Points (R := R) π ≃ Points (R := R) g where
-  toFun x := ⟨x.val ≫ q, by
-    rw [Category.assoc, hP.w, ← Category.assoc, x.property, Spec.algebraMap_comp_algebraMap]⟩
-  invFun y := ⟨hP.lift y.val (Spec.algebraMap K R) (by
-    rw [y.property, Spec.algebraMap_comp_algebraMap]), hP.lift_snd _ _ _⟩
-  left_inv x := Subtype.ext (hP.hom_ext (hP.lift_fst _ _ _) (by rw [hP.lift_snd, x.property]))
-  right_inv y := Subtype.ext (hP.lift_fst _ _ _)
-
-/-- The point of `Y` of a point of the base change is its composite with the projection. -/
-@[simp]
-theorem pointsBaseChangeEquiv_apply_val (x : Points (R := R) π) :
-    (pointsBaseChangeEquiv hP x).val = x.val ≫ q :=
-  (rfl)
-
-/-- The point of the base change of a point `y` of `Y` is the morphism into the fibre product
-given by `y` and the structure morphism `Spec R ⟶ Spec K`. -/
-@[simp]
-theorem pointsBaseChangeEquiv_symm_apply_val (y : Points (R := R) g) :
-    ((pointsBaseChangeEquiv hP).symm y).val = hP.lift y.val (Spec.algebraMap K R) (by
-      rw [y.property, Spec.algebraMap_comp_algebraMap]) :=
-  (rfl)
-
-/-- The point of the base change of a point `y` of `Y`, composed with the projection `q : P ⟶ Y`,
-is `y`. -/
-theorem pointsBaseChangeEquiv_symm_apply_val_comp (y : Points (R := R) g) :
-    ((pointsBaseChangeEquiv hP).symm y).val ≫ q = y.val :=
-  hP.lift_fst _ _ _
 
 /-- A regular function `s` on an open `U` of `Y` takes at the point of `Y` of a point `x` of the
 base change the value of its pull-back to `q ⁻¹ U` at `x`. -/
@@ -157,11 +109,7 @@ inversion on the units, composition with the projection `P ⟶ Y` is continuous 
 @[continuity, fun_prop]
 theorem continuous_pointsBaseChangeEquiv [ContinuousMul R] :
     Continuous (pointsBaseChangeEquiv (R := R) hP) := by
-  have h : ⇑(pointsBaseChangeEquiv (R := R) hP) = map q hP.w ∘ restrictBase (k := k) π := by
-    funext x
-    exact Subtype.ext (by rw [Function.comp_apply, map_val, restrictBase_val,
-      pointsBaseChangeEquiv_apply_val])
-  rw [h]
+  rw [coe_pointsBaseChangeEquiv]
   exact (continuous_map q hP.w).comp (isEmbedding_restrictBase π).continuous
 
 variable [IsTopologicalRing R]

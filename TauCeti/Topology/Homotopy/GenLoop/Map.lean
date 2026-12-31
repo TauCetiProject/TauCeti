@@ -15,9 +15,11 @@ Mathlib defines the generalized loop space `Ω^ N X x`, the maps `I^N → X` sen
 to `x`. This file supplies the map induced by a based continuous map: postcomposition sends
 generalized loops based at `x` to generalized loops based at `y`; it respects identity and
 composition, constant maps, homotopies relative to the cube boundary, and concatenation and
-inversion in a cube direction. A generalized loop with values in a set is also a generalized loop
-in that set (`GenLoop.codRestrict`), and so are homotopies relative to the boundary with values in
-it (`GenLoop.homotopic_codRestrict`).
+inversion in a cube direction. A generalized loop based at `x` with values in a set `s` containing
+`x` is also a generalized loop in `s` (`GenLoop.codRestrict`), and a homotopy relative to the
+boundary with values in `s` makes two such loops homotopic in `s`
+(`GenLoop.homotopic_codRestrict`). The condition `x ∈ s` is a separate one: the cube boundary is
+empty when `N` is.
 -/
 
 public section
@@ -87,7 +89,8 @@ theorem map_homotopic {f g : Ω^ N X x} (h : _root_.GenLoop.Homotopic f g)
     _root_.GenLoop.Homotopic (map F hF f) (map F hF g) :=
   ContinuousMap.HomotopicRel.comp_continuousMap h F
 
-/-- A generalized loop with values in a set `s`, read as a generalized loop in `s`. -/
+/-- A generalized loop based at `x` with values in a set `s` containing `x`, read as a generalized
+loop in `s` based at `x`. -/
 def codRestrict {s : Set X} (hx : x ∈ s) (p : Ω^ N X x) (hp : ∀ t, p t ∈ s) :
     Ω^ N s ⟨x, hx⟩ :=
   ⟨p.val.codRestrict s hp,
@@ -114,8 +117,8 @@ theorem map_codRestrict {s : Set X} {t : Set Y} (g : C(X, Y)) (r : C(s, t))
   _root_.GenLoop.ext _ _ fun u ↦ Subtype.ext (by
     rw [map_apply, hr, coe_codRestrict_apply, coe_codRestrict_apply, map_apply])
 
-/-- Generalized loops homotopic relative to the cube boundary through a homotopy with values in a
-set `s` are homotopic in `s`. -/
+/-- Generalized loops based at `x` that are homotopic relative to the cube boundary through a
+homotopy with values in a set `s` containing `x` are homotopic in `s`. -/
 theorem homotopic_codRestrict {s : Set X} (hx : x ∈ s) {p p' : Ω^ N X x}
     (Φ : p.val.HomotopyRel p'.val (Cube.boundary N)) (hΦ : ∀ w, Φ w ∈ s) (hp : ∀ t, p t ∈ s)
     (hp' : ∀ t, p' t ∈ s) :

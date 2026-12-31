@@ -14,10 +14,10 @@ import TauCeti.RepresentationTheory.Symmetric.Specht.Pieri
 /-!
 # The character of the shuffle module at `q = 1`
 
-Let `U` be a module over the Hecke algebra `H_l = TypeAHeckeAlgebra K 1 l` at `q = 1`, given by
-`ρ : H_l →ₐ[K] Module.End K U`. At `q = 1` the Hecke algebra is the group algebra of the symmetric
-group, so `U` is a representation of `S_l` and the shuffle module `Sh_k(U)`
-(`TauCeti.TypeAHeckeAlgebra.shuffleRep k ρ`) is a representation of `S_(k+l)`
+Let `K` be a commutative ring and `U` a free `K`-module of any rank with an action
+`ρ : H_l →ₐ[K] Module.End K U` of `H_l = TypeAHeckeAlgebra K 1 l`. At `q = 1` the Hecke algebra
+is the group algebra of the symmetric group, so `U` is a representation of `S_l` and the shuffle
+module `Sh_k(U)` (`TauCeti.TypeAHeckeAlgebra.shuffleRep k ρ`) is a representation of `S_(k+l)`
 (`TauCeti.TypeAHeckeAlgebra.groupRepresentationEquiv`). By
 `TauCeti.TypeAHeckeAlgebra.shuffleGroupAlgebraOneEquiv`, `Sh_k(U)` is then the representation
 induced from `triv_k ⊠ U` along the block embedding `S_k × S_l → S_(k+l)`, so its character is the
@@ -62,12 +62,10 @@ namespace TauCeti.TypeAHeckeAlgebra
 
 open ClassFunction
 
-universe u
+section CommRing
 
-section Field
-
-variable {K : Type u} [Field K] (k : ℕ) {l : ℕ} {U : Type u} [AddCommGroup U] [Module K U]
-  [FiniteDimensional K U]
+variable {K : Type*} [CommRing K] (k : ℕ) {l : ℕ} {U : Type*} [AddCommGroup U] [Module K U]
+  [Module.Free K U]
 
 /-- **The character of the shuffle module at `q = 1`.** As a representation of `S_(k+l)`, the
 shuffle module `Sh_k(U)` of an `H_l`-module `U` at `q = 1` has the character
@@ -82,19 +80,19 @@ theorem ofCharacter_shuffleRep_one (ρ : TypeAHeckeAlgebra K 1 l →ₐ[K] Modul
   refine Subtype.ext (funext fun g => ?_)
   rw [ofCharacter_apply, ofCharacter_apply, char_iso (shuffleGroupAlgebraOneEquiv k ρ)]
 
-end Field
+end CommRing
 
 section Complex
 
-variable (k : ℕ) {l : ℕ} {U : Type} [AddCommGroup U] [Module ℂ U] [FiniteDimensional ℂ U]
+variable (k : ℕ) {l : ℕ}
 
 open scoped Classical in
 /-- **The Pieri multiplicities of the shuffle module at `q = 1`.** If an `H_l`-module `U` over `ℂ`
 at `q = 1` has the character of the Specht module `S^ν` as a representation of `S_l`, then the
 multiplicity `⟨χ^μ, χ_(Sh_k(U))⟩` of the Specht character `χ^μ` of a partition `μ` of `k + l` in
 the shuffle module is `1` when `μ / ν` is a horizontal strip and `0` otherwise. -/
-theorem characterPairing_spechtCharacter_shuffleRep_one {ν : l.Partition}
-    (ρ : TypeAHeckeAlgebra ℂ 1 l →ₐ[ℂ] Module.End ℂ U)
+theorem characterPairing_spechtCharacter_shuffleRep_one {U : Type*} [AddCommGroup U] [Module ℂ U]
+    {ν : l.Partition} (ρ : TypeAHeckeAlgebra ℂ 1 l →ₐ[ℂ] Module.End ℂ U)
     (hρ : ofCharacter (groupRepresentationEquiv (permCoxeterSystem l) inv_one.symm ρ) =
       ofCharacter (spechtModuleℂ ν).ρ)
     (μ : (k + l).Partition) :
@@ -104,6 +102,8 @@ theorem characterPairing_spechtCharacter_shuffleRep_one {ν : l.Partition}
       if (ofPartition μ).InterlacedBy (ofPartition ν) then 1 else 0 := by
   rw [ofCharacter_shuffleRep_one, hρ,
     Nat.Partition.characterPairing_inductionProduct_trivial_spechtCharacter]
+
+variable {U : Type} [AddCommGroup U] [Module ℂ U] [FiniteDimensional ℂ U]
 
 open scoped Classical in
 /-- **The parabolic Pieri rule for the shuffle module at `q = 1`.** If an `H_l`-module `U` over `ℂ`

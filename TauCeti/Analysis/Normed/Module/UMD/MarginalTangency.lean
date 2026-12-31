@@ -123,20 +123,9 @@ theorem CubeBound.eLpNorm_scalarTransform_predictable_le_of_tangent_martingaleOn
   have hT : scalarTransform v (fun j ↦ g (min j n)) n =ᵐ[μ] scalarTransform v g n :=
     scalarTransform_congr_ae v (fun j hj ↦ by rw [min_eq_left hj])
   rw [← eLpNorm_congr_ae hT, show f n = f (min n n) by rw [min_self]]
-  -- Glue the estimates on a partition into initially measurable sets of finite measure.
-  set A := disjointed (spanningSets (μ.trim (F.le 0)))
-  have hA (k : ℕ) : MeasurableSet[F 0] (A k) :=
-    MeasurableSet.disjointed (fun i ↦ measurableSet_spanningSets _ i) k
-  have hμ : μ = Measure.sum fun k ↦ μ.restrict (A k) := by
-    rw [← Measure.restrict_iUnion (disjoint_disjointed _) fun k ↦ F.le 0 _ (hA k),
-      iUnion_disjointed, iUnion_spanningSets, Measure.restrict_univ]
-  rw [hμ]
-  refine eLpNorm_sum_measure_le_mul_of_forall_le _ fun k ↦ ?_
-  have hAF (i : ℕ) : MeasurableSet[F i] (A k) := F.mono i.zero_le _ (hA k)
-  have : IsFiniteMeasure (μ.restrict (A k)) := by
-    rw [isFiniteMeasure_restrict, ← trim_measurableSet_eq (F.le 0) (hA k)]
-    exact ((measure_mono (disjointed_subset _ k)).trans_lt
-      (measure_spanningSets_lt_top _ k)).ne
+  refine eLpNorm_le_mul_of_forall_restrict_le (F.le 0) fun A hA hfin ↦ ?_
+  have hAF (i : ℕ) : MeasurableSet[F i] A := F.mono i.zero_le _ hA
+  have : IsFiniteMeasure (μ.restrict A) := isFiniteMeasure_restrict.mpr hfin
   exact eLpNorm_scalarTransform_le_of_isFiniteMeasure hC ((hf.min_const n).restrict hAF)
     ((hg.min_const n).restrict hAF) (fun j ↦ (htan' j).restrict (F.le j) (hAF j))
     (by rw [Nat.zero_min]; exact ae_restrict_of_ae hstart) hp hptop n v

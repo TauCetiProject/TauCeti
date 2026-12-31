@@ -29,7 +29,7 @@ in `WeakForm.PrincipalPart`. For holomorphic modular forms, the full strict-widt
 transport under `g Tʲ` is `ModularForm.qExpansionAt_mul_T_zpow`.
 
 If `Γ` contains `g Tʰ g⁻¹`, the translate has period `h` in any weight
-(`TauCeti.periodic_slash_comp_ofComplex_of_conj_T_pow_mem`). Its expansion at
+(`TauCeti.periodic_slash_of_conj_T_pow_mem`). Its expansion at
 period `2h` is a series in `q²`, so all odd Laurent coefficients vanish. The results provide
 the parity input for studying weakly holomorphic forms at irregular cusps without imposing a
 finite-index hypothesis.
@@ -131,9 +131,8 @@ theorem laurentQExpansion_coeff_slash_eq_zero_of_conj_T_pow_mem
     (hf : IsWeakForm Γ k f) (hΓ : g * ModularGroup.T ^ h * g⁻¹ ∈ Γ)
     {n : ℤ} (hn : ¬ Even n) :
     (laurentQExpansion (2 * (h : ℝ)) (f ∣[k] g)).coeff n = 0 := by
-  have hper := periodic_slash_comp_ofComplex_of_conj_T_pow_mem hf.slash_eq hΓ
-  have hexp := laurentQExpansion_pnat_mul hper
-    ((hf.slash g).meromorphicAt_cuspFunction hper) (2 : ℕ+)
+  have hexp := laurentQExpansion_pnat_mul (periodic_slash_of_conj_T_pow_mem hf.slash_eq hΓ)
+    (hf.meromorphicAt_cuspFunction_slash_of_conj_T_pow_mem hΓ) (2 : ℕ+)
   norm_num only [PNat.val_ofNat, Nat.cast_ofNat] at hexp
   rw [hexp]
   exact _root_.LaurentSeries.coeff_expand_of_not_dvd (2 : ℕ+) _

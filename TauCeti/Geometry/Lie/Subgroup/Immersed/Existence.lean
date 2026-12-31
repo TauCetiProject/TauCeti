@@ -62,6 +62,9 @@ presentation is modelled on Euclidean space, the model of the Frobenius leaf, in
   connected immersed Lie subgroup.
 * `TauCeti.Lie.ImmersedLieSubgroupData.eq_integralLeafSubgroup_of_range_lieMapToHom_eq`: every
   connected immersed Lie subgroup with differential range `S` is the integral leaf subgroup of `S`.
+* `TauCeti.Lie.ImmersedLieSubgroupData.contMDiff_of_toHom_comp`: connected immersed Lie subgroups
+  are weakly embedded, that is, for `n ≤ ∞` a `C^n` map into `G` with values in such a subgroup is
+  `C^n` into its intrinsic manifold structure.
 * `LieSubalgebra.lieSubalgebraOfSubgroup_integralLeafSubgroup`: the Lie algebra of the integral
   leaf subgroup of `S` is `S`.
 * `LieSubalgebra.integralLeafSubgroup_eq_closure_lieExp_image`: the integral leaf subgroup of `S`
@@ -79,7 +82,7 @@ presentation is modelled on Euclidean space, the model of the Frobenius leaf, in
 
 * J. M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Springer (2013), Theorem 19.26,
   pp. 506–507: the connected Lie subgroup of a Lie subalgebra as the leaf through the identity of
-  its left-invariant foliation.
+  its left-invariant foliation; and Theorem 19.25: Lie subgroups are weakly embedded.
 * A. Kirillov Jr., *An Introduction to Lie Groups and Lie Algebras*, Cambridge Studies in
   Advanced Mathematics 113 (2008), Theorem 3.40.
 -/
@@ -187,28 +190,28 @@ private theorem range_mfderiv_leafHom_one (S : LieSubalgebra ℝ (LeftInvariantD
 
 variable [SecondCountableTopology G]
 
-/-- A smooth map into `G` with values in the integral leaf subgroup lifts to a smooth map into
-the smooth leaf through the identity. -/
+/-- A `C^n` map into `G`, `n ≤ ∞`, with values in the integral leaf subgroup lifts to a `C^n` map
+into the smooth leaf through the identity. -/
 private theorem contMDiff_of_leafHom_comp {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     {A : Type*} [TopologicalSpace A] {J : ModelWithCorners ℝ F A}
     {P : Type*} [TopologicalSpace P] [ChartedSpace A P]
-    (S : LieSubalgebra ℝ (LeftInvariantDerivation I G)) {f : P → (integralLeaf S).carrier}
-    (hf : ContMDiff J I ∞ (leafHom S ∘ f)) :
-    ContMDiff J (𝓡 (finrank ℝ S)) ∞ f := by
+    (S : LieSubalgebra ℝ (LeftInvariantDerivation I G)) {n : ℕ∞ω} (hn : n ≤ ∞)
+    {f : P → (integralLeaf S).carrier} (hf : ContMDiff J I n (leafHom S ∘ f)) :
+    ContMDiff J (𝓡 (finrank ℝ S)) n f := by
   obtain ⟨h, ⟨hh, hcomp⟩, -⟩ :=
     (S.mulInvariantFoliation (I := I)).isInvolutiveDistribution.existsUnique_contMDiff_factor_leaf
       (m := ⊤) (r := ∞) le_top (by simp) (S.isContMDiffDistribution_mulInvariantFoliation (by simp))
-      (n := ∞) le_rfl hf
+      hn hf
       (by rintro _ ⟨p, rfl⟩; exact mem_range_self _)
   have hfh : f = h := funext fun p ↦ injective_integralLeaf S (congrFun hcomp p).symm
   exact hfh ▸ hh
 
 private instance (S : LieSubalgebra ℝ (LeftInvariantDerivation I G)) :
     LieGroup (𝓡 (finrank ℝ S)) ∞ (integralLeaf S).carrier where
-  contMDiff_mul := contMDiff_of_leafHom_comp S <| by
+  contMDiff_mul := contMDiff_of_leafHom_comp S le_rfl <| by
     simp only [comp_def, map_mul]
     exact ((contMDiff_leafHom S).comp contMDiff_fst).mul ((contMDiff_leafHom S).comp contMDiff_snd)
-  contMDiff_inv := contMDiff_of_leafHom_comp S <| by
+  contMDiff_inv := contMDiff_of_leafHom_comp S le_rfl <| by
     simp only [comp_def, map_inv]
     exact (contMDiff_leafHom S).inv
 
@@ -220,24 +223,20 @@ private theorem mem_of_forall_lieExp_smul_mem [T2Space G]
     (hX : ∀ t : ℝ, lieExp (t • X) ∈ S.integralLeafSubgroup (I := I)) : X ∈ S := by
   set e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
     (ContMDiffMul.isInteriorPoint (n := ∞) (by simp) 1)
-  set c : ℝ → G := fun t ↦ lieExp (t • X) with hc_def
+  set c : ℝ → G := fun t ↦ lieExp (t • X)
   let f : ℝ → (integralLeaf S).carrier := fun t ↦ (leafEquiv S).symm ⟨c t, hX t⟩
   have hfc : leafHom S ∘ f = c := funext fun t ↦ leafHom_leafEquiv_symm S ⟨c t, hX t⟩
-  have hc : ContMDiff 𝓘(ℝ, ℝ) I ∞ c := by
-    simpa only [oneParameterSubgroup_apply] using contMDiff_oneParameterSubgroup X
-  have hf : ContMDiff 𝓘(ℝ, ℝ) (𝓡 (finrank ℝ S)) ∞ f := contMDiff_of_leafHom_comp S (hfc ▸ hc)
+  have hc : ContMDiff 𝓘(ℝ, ℝ) I ∞ c := X.contMDiff_lieExp_smul
+  have hf : ContMDiff 𝓘(ℝ, ℝ) (𝓡 (finrank ℝ S)) ∞ f :=
+    contMDiff_of_leafHom_comp S le_rfl (hfc ▸ hc)
   have hf0 : f 0 = 1 := by
     apply injective_integralLeaf S
     rw [← coe_leafHom, map_one, ← comp_apply (f := leafHom S), hfc]
     exact (congrArg lieExp (zero_smul ℝ X)).trans lieExp_zero
   -- The initial velocity of `c` is the tangent vector of `X` at the identity.
   have hderiv : HasMFDerivAt 𝓘(ℝ, ℝ) I c 0 ((1 : ℝ →L[ℝ] ℝ).smulRight (e X)) := by
-    have hce : c = fun t : ℝ ↦ mulInvariantExp (I := I) (G := G)
-        (t • leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
-          BoundarylessManifold.isInteriorPoint X) := funext fun t ↦ by
-      simp only [hc_def, lieExp_eq_mulInvariantExp, map_smul]
-    rw [hce, leftInvariantDerivationLieEquivGroupLieAlgebra_apply]
-    exact hasMFDerivAt_mulInvariantExp_smul_zero _
+    rw [leftInvariantDerivationLieEquivGroupLieAlgebra_apply]
+    exact X.hasMFDerivAt_lieExp_smul_zero
   -- Through the lift, the same velocity is the image of a tangent vector of the leaf.
   have hcomp : HasMFDerivAt 𝓘(ℝ, ℝ) I c 0
       ((mfderiv (𝓡 (finrank ℝ S)) I (leafHom S) 1).comp
@@ -433,5 +432,38 @@ theorem eq_integralLeafSubgroup_of_range_lieMapToHom_eq {K : Subgroup G}
   let _ : T2Space G := I.t2Space_of_lieGroup ∞
   exact d.eq_of_range_lieMapToHom_eq S.integralLeafSubgroupData
     (h.trans S.range_lieMapToHom_integralLeafSubgroupData.symm)
+
+section WeaklyEmbedded
+
+attribute [local instance] ImmersedLieSubgroupData.group
+  ImmersedLieSubgroupData.topologicalSpace ImmersedLieSubgroupData.normedAddCommGroup
+  ImmersedLieSubgroupData.normedSpace ImmersedLieSubgroupData.finiteDimensional
+  ImmersedLieSubgroupData.modelTopology ImmersedLieSubgroupData.chartedSpace
+  ImmersedLieSubgroupData.lieGroup
+
+/-- **Connected immersed Lie subgroups are weakly embedded.** Let `d` present the connected immersed
+Lie subgroup `K` of a second-countable Lie group `G`. A map `f` into the source of `d` is `C^n`,
+`n ≤ ∞`, as soon as it is `C^n` as a map into `G`. No continuity of `f` for the intrinsic topology
+of `K` is assumed. -/
+theorem contMDiff_of_toHom_comp {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {A : Type*} [TopologicalSpace A] {J : ModelWithCorners ℝ F A}
+    {P : Type*} [TopologicalSpace P] [ChartedSpace A P] {K : Subgroup G}
+    (d : ImmersedLieSubgroupData I K) {n : ℕ∞ω} (hn : n ≤ ∞) {f : P → d.X}
+    (hf : ContMDiff J I n (d.toHom ∘ f)) : ContMDiff J d.I' n f := by
+  let _ : T2Space G := I.t2Space_of_lieGroup ∞
+  -- Compare `d` with the presentation of `K` by the integral leaf of its Lie algebra.
+  let S := d.lieMapToHom.range
+  let l := S.integralLeafSubgroupData (I := I)
+  have hS : d.lieMapToHom.range = l.lieMapToHom.range :=
+    S.range_lieMapToHom_integralLeafSubgroupData.symm
+  let φ := d.diffeomorphOfRangeEq l hS
+  have hφ (x : d.X) : l.toHom (φ x) = d.toHom x :=
+    (congrArg l.toHom (d.diffeomorphOfRangeEq_apply l hS x)).trans
+      (d.toHom_mulEquivOfEq_apply l _ x)
+  have hφf : ContMDiff J l.I' n (φ ∘ f) :=
+    LieSubalgebra.contMDiff_of_leafHom_comp S hn (f := φ ∘ f) (hf.congr fun p ↦ hφ (f p))
+  exact ((φ.symm.contMDiff.of_le hn).comp hφf).congr fun p ↦ (φ.symm_apply_apply (f p)).symm
+
+end WeaklyEmbedded
 
 end TauCeti.Lie.ImmersedLieSubgroupData

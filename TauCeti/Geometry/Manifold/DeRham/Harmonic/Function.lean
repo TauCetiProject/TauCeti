@@ -601,13 +601,8 @@ theorem toL2Form_greenOperatorZero_mem_graph_adjointComp_weakExtDeriv
           (compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M 0
             (harmonicProjectionZero o hl f))) ∈
       (L2Form.weakExtDeriv o hl').adjointComp.graph := by
-  have hΔ : compactlySupportedForms.hodgeLaplacian o hl
-      (compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M 0
-        (greenOperatorZero o hl f)) =
-      compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M 0
-        (f - harmonicProjectionZero o hl f) :=
-    Subtype.ext (by simp)
-  rw [← compactlySupportedForms.toL2Form_ofCompactSpace_sub, ← hΔ]
+  rw [← compactlySupportedForms.toL2Form_ofCompactSpace_sub, ← hodgeLaplacian_greenOperatorZero,
+    ← compactlySupportedForms.hodgeLaplacian_ofCompactSpace]
   exact L2Form.toL2Form_mem_graph_adjointComp_weakExtDeriv_zero o hl' hl _
 
 end L2

@@ -5,16 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Sobolev.Conformal.CauchyRiemann.LocalEstimate
 public import TauCeti.Geometry.Manifold.Flow.Periodic
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
 public import TauCeti.Geometry.Symplectic.ConleyZehnder
 public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.ConformalJet
 public import TauCeti.Geometry.Symplectic.Floer.EndLinearization.OrbitFrame.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev
+import TauCeti.Analysis.Sobolev.Conformal.CauchyRiemann.Fredholm
 import TauCeti.Geometry.Symplectic.Complex.ImInner.Propagator
 import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.AlongMap
 import TauCeti.Geometry.Symplectic.Floer.Plane.ConleyZehnder.AsymptoticLoop
 import TauCeti.Geometry.Symplectic.Floer.Plane.End.Frame
+import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Height
+import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.W1p
 
 /-!
 # The linearized Floer operator along a PSS plane in a manifold is Fredholm
@@ -41,6 +45,11 @@ grading of capped orbits in `TauCeti.Geometry.Symplectic.Floer.Plane.ConleyZehnd
 zeroth-order coefficient is continuous on the plane, so the coefficient field is bounded. The index
 theorem for Cauchy–Riemann operators on the plane with a nondegenerate asymptotic loop then applies.
 
+**The exponent.** The nonlinear theory takes place in `W^{1,q}` with `q > 2`. In the frame `D_u` is
+a Cauchy–Riemann operator for the constant complex structure `i`, so for every `2 ≤ q < ∞` it is
+Fredholm from `W^{1,q}` to `L^q`, for the norms of the cylindrical metric, with the same index, and
+it is onto there if and only if it is onto on `W^{1,2}`.
+
 ## Main results
 
 In the namespace `TauCeti.Floer.PSSPlane`:
@@ -50,6 +59,14 @@ In the namespace `TauCeti.Floer.PSSPlane`:
 * `isFredholm_jetOperator_floerFrameConformalJetCoeff`: the linearized Floer operator is Fredholm.
 * `isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq_finrank_add_endSign_mul`:
   its index is `n + ε CZ(P)`.
+* `isCauchyRiemannField_floerFrameConformalJetCoeff`: its coefficient field is a Cauchy–Riemann
+  field.
+* `isFredholm_jetOperator_W1p_floerFrameConformalJetCoeff_and_index_eq_H1`: the operator on
+  `W^{1,q}` is Fredholm of the index on `W^{1,2}`, for `2 ≤ q < ∞`.
+* `isFredholm_jetOperator_W1p_floerFrameConformalJetCoeff_and_index_eq_finrank_add_endSign_mul`:
+  the operator on `W^{1,q}` is Fredholm of index `n + ε CZ(P)`, for `2 ≤ q < ∞`.
+* `surjective_jetOperator_W1p_floerFrameConformalJetCoeff_iff`: it is onto on `W^{1,q}` if and only
+  if it is on `W^{1,2}`.
 
 ## References
 
@@ -168,6 +185,24 @@ theorem memLp_top_floerFrameConformalJetCoeff :
     (p.memLp_top_inv_sqrt_cylindricalWeight_smul_floerFrameCoeff hσ cov htor hH hHs hKH hJe hJₑ hJ
       hK hfl hx hus hχs hχJ hΘ hχe)
 
+/-- **The linearized Floer operator along a PSS plane is a Cauchy–Riemann operator.** In the
+situation of `memLp_top_floerFrameConformalJetCoeff`, the coefficient field on conformal jets of the
+linearized Floer operator along `u`, read in the complex frame `χ`, is a Cauchy–Riemann field for
+the cylindrical weight of the plane and the constant complex structure `i` of `F`. -/
+theorem isCauchyRiemannField_floerFrameConformalJetCoeff :
+    IsCauchyRiemannField univ cylindricalWeight
+      (fun _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
+      (σ.floerFrameConformalJetCoeff cov cylindricalWeight
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+        (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
+        (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u
+        fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z))) :=
+  isCauchyRiemannField_const
+    (AlmostComplexStructure.ofComplexModule F).toContinuousLinearMap_mul_self
+    (p.memLp_top_floerFrameConformalJetCoeff hσ cov htor hH hHs hKH hJe hJₑ hJ hK hfl hx hus hχs hχJ
+      hΘ hχe)
+    (.of_forall fun z b d ↦ by simp [floerFrameConformalJetCoeff_apply])
+
 variable (hnd : IsNondegenerateFixedPt I
   (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) 0 1) (x 0))
 include hnd
@@ -243,5 +278,86 @@ theorem isFredholm_jetOperator_floerFrameConformalJetCoeff :
     hσ cov htor hH hHs hKH hJe hJₑ hJ hK hfl hx hus hχs hχJ hΘ hχe hnd (propagatorPath hSc)
     (imInnerSymplecticForm_propagatorPath_apply hSc (hΘ.im_inner_trivializedCoeff_add_eq_zero hσ))
     (propagatorPath_apply hSc)).1
+
+variable {q : ℝ≥0∞} [Fact (1 ≤ q)] (hq : 2 ≤ q) (hqt : q ≠ ∞)
+include hq hqt
+
+/-- **The Fredholm index of a PSS plane does not depend on the exponent.** In the situation of
+`isFredholm_jetOperator_floerFrameConformalJetCoeff`, for every `2 ≤ q < ∞` the linearized operator
+`W^{1,q}(ℂ, F) → L^q(ℂ, F)` along `u` in the frame `χ`, for the norms of the cylindrical metric of
+the plane, is Fredholm, with the index of the operator `W^{1,2}(ℂ, F) → L²(ℂ, F)`. -/
+theorem isFredholm_jetOperator_W1p_floerFrameConformalJetCoeff_and_index_eq_H1 :
+    let D₂ := (jetOperator 2 (volume.restrict univ)
+        (σ.floerFrameConformalJetCoeff cov cylindricalWeight
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+          (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
+          (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u
+          fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z)))).comp
+      (H1 F univ cylindricalWeight).subtypeL
+    let D := (jetOperator q (areaMeasure univ cylindricalWeight)
+        (σ.floerFrameConformalJetCoeff cov cylindricalWeight
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+          (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
+          (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u
+          fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z)))).comp
+      (W1p F univ cylindricalWeight q).subtypeL
+    D.IsFredholm ∧ D.index = D₂.index :=
+  (p.isCauchyRiemannField_floerFrameConformalJetCoeff hσ cov htor hH hHs hKH hJe hJₑ hJ hK hfl hx
+    hus hχs hχJ hΘ hχe).isFredholm_and_index_eq_of_H1 hasBoundedGeometry_cylindricalWeight
+      isHeight_cylindricalHeight hq hqt
+      (p.isFredholm_jetOperator_floerFrameConformalJetCoeff hσ cov htor hH hHs hKH hJe hJₑ hJ hK hfl
+        hx hus hχs hχJ hΘ hχe hnd)
+
+/-- **The index of the linearized Floer operator along a PSS plane on `W^{1,q}`, in a frame.** Let
+the data, the solution `u` of the Floer equation, its nondegenerate asymptotic orbit `x`, the frame
+`χ` and the propagator `P` be as in
+`isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq_finrank_add_endSign_mul`. Then for
+every `2 ≤ q < ∞` the linearized operator `D_u : W^{1,q}(ℂ, F) → L^q(ℂ, F)` in the frame `χ`, for
+the norms of the cylindrical metric of the plane, is Fredholm of index `n + ε CZ(P)`, independently
+of `q`. -/
+theorem isFredholm_jetOperator_W1p_floerFrameConformalJetCoeff_and_index_eq_finrank_add_endSign_mul
+    {A B : F →L[ℝ] F} (P : Path A B)
+    (hPω : ∀ t v w, imInnerSymplecticForm F (P t v) (P t w) = imInnerSymplecticForm F v w)
+    (hP : ∀ t : unitInterval, P t = dysonSeriesLeft (trivializedCoeff Ψ fun _ ↦ 0) t) :
+    let D := (jetOperator q (areaMeasure univ cylindricalWeight)
+        (σ.floerFrameConformalJetCoeff cov cylindricalWeight
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+          (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
+          (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u
+          fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z)))).comp
+      (W1p F univ cylindricalWeight q).subtypeL
+    D.IsFredholm ∧ (D.index : ℝ) = Module.finrank ℂ F +
+      p.endSign * (imInnerSymplecticForm F).conleyZehnderIndex P hPω := by
+  obtain ⟨hF, hind⟩ := p.isFredholm_jetOperator_W1p_floerFrameConformalJetCoeff_and_index_eq_H1
+    hσ cov htor hH hHs hKH hJe hJₑ hJ hK hfl hx hus hχs hχJ hΘ hχe hnd hq hqt
+  refine ⟨hF, ?_⟩
+  rw [hind]
+  exact (p.isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq_finrank_add_endSign_mul
+    hσ cov htor hH hHs hKH hJe hJₑ hJ hK hfl hx hus hχs hχJ hΘ hχe hnd P hPω hP).2
+
+/-- **Regularity of a PSS plane does not depend on the exponent.** In the situation of
+`isFredholm_jetOperator_floerFrameConformalJetCoeff`, for every `2 ≤ q < ∞` the linearized operator
+`W^{1,q}(ℂ, F) → L^q(ℂ, F)` along `u` in the frame `χ` is onto if and only if the operator
+`W^{1,2}(ℂ, F) → L²(ℂ, F)` is. -/
+theorem surjective_jetOperator_W1p_floerFrameConformalJetCoeff_iff :
+    Surjective ((jetOperator q (areaMeasure univ cylindricalWeight)
+        (σ.floerFrameConformalJetCoeff cov cylindricalWeight
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+          (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
+          (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u
+          fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z)))).comp
+      (W1p F univ cylindricalWeight q).subtypeL) ↔
+    Surjective ((jetOperator 2 (volume.restrict univ)
+        (σ.floerFrameConformalJetCoeff cov cylindricalWeight
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+          (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
+          (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u
+          fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z)))).comp
+      (H1 F univ cylindricalWeight).subtypeL) :=
+  (p.isCauchyRiemannField_floerFrameConformalJetCoeff hσ cov htor hH hHs hKH hJe hJₑ hJ hK hfl hx
+    hus hχs hχJ hΘ hχe).surjective_iff_of_H1 hasBoundedGeometry_cylindricalWeight
+      isHeight_cylindricalHeight hq hqt
+      (p.isFredholm_jetOperator_floerFrameConformalJetCoeff hσ cov htor hH hHs hKH hJe hJₑ hJ hK hfl
+        hx hus hχs hχJ hΘ hχe hnd)
 
 end TauCeti.Floer.PSSPlane

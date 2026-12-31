@@ -7,9 +7,11 @@ module
 
 public import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.BaseChange
 public import TauCeti.AlgebraicGeometry.Grassmannian.Proper
+public import TauCeti.AlgebraicGeometry.Grassmannian.Smooth
 
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Basic
 import TauCeti.CategoryTheory.Limits.MorphismProperty
 
 /-!
@@ -49,6 +51,8 @@ proper.
 * `TauCeti.AlgebraicGeometry.flagSchemeForget_comp` and
   `IsBaseChange.flagSchemeHom_comp_flagSchemeForget` describe how forgetting steps commutes
   with composition and base change.
+* `TauCeti.AlgebraicGeometry.smooth_flagGrassmannianProduct_hom`: the product of the Grassmannians
+  of a finite projective module is smooth over the base.
 * `TauCeti.AlgebraicGeometry.isProper_transitionScheme_hom`: the transition schemes of a finite
   module are proper over the base.
 * `TauCeti.AlgebraicGeometry.isIso_flagSchemeForget`: forgetting along a surjective `e`, which only
@@ -298,6 +302,15 @@ instance isProper_flagGrassmannianProduct_hom [Module.Finite R M] :
   have := Over.isClosedUnderFiniteProducts @IsProper (X := Spec (.of R))
   exact (MorphismProperty.overObj @IsProper).prop_product fun i ↦
     inferInstanceAs (IsProper (toSpec R M (q i)))
+
+/-- The product of the Grassmannians of a finite projective module is smooth over the base. -/
+instance smooth_flagGrassmannianProduct_hom [Module.Finite R M] [Module.Projective R M] :
+    Smooth (flagGrassmannianProduct R M q).hom := by
+  rw [flagGrassmannianProduct_def]
+  -- As for `IsProper`, the closure instance is supplied by name.
+  have := Over.isClosedUnderFiniteProducts @Smooth (X := Spec (.of R))
+  exact (MorphismProperty.overObj @Smooth).prop_product fun i ↦
+    inferInstanceAs (Smooth (toSpec R M (q i)))
 
 /-- The transition scheme of a finite module is proper over the base: it is a closed subscheme of a
 finite product of proper Grassmannians. -/

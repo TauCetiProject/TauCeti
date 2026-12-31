@@ -42,6 +42,7 @@ The declarations are in the namespace `TauCeti.LevelCrossing`, to keep them apar
   derivative.
 * `TauCeti.LevelCrossing.upcrossings_mono`, `TauCeti.LevelCrossing.upcrossings_of_neg`: the set
   grows with `T` and is empty for `T < 0`.
+* `TauCeti.LevelCrossing.upcrossings_const`: a constant function has no upcrossings.
 
 ## References
 
@@ -90,6 +91,14 @@ theorem upcrossings_mono (g : ℝ → ℝ) (u : ℝ) (hT : T ≤ T') :
 @[simp]
 theorem upcrossings_of_neg (g : ℝ → ℝ) (u : ℝ) (hT : T < 0) : upcrossings g u T = ∅ :=
   subset_empty_iff.1 fun _ ht ↦ (Icc_eq_empty hT.not_ge).subset (mem_upcrossings.1 ht).1
+
+/-- A constant function has no upcrossings. -/
+@[simp]
+theorem upcrossings_const (c u T : ℝ) : upcrossings (fun _ ↦ c) u T = ∅ := by
+  refine subset_empty_iff.1 fun t ht ↦ ?_
+  obtain ⟨-, hc, ε, hε, hleft, -⟩ := mem_upcrossings.1 ht
+  obtain ⟨s, hs⟩ := exists_between (sub_lt_self t hε)
+  exact (hleft s hs).ne hc
 
 /-- A point of `[0, T]` on the level `u` at which `g` has a positive derivative is an upcrossing
 of `u`. -/
