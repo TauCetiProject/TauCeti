@@ -9,8 +9,6 @@ public import Mathlib.NumberTheory.LocalField.Basic
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import TauCeti.Algebra.Quaternion.Matching.Basic
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.OrbitalIntegral
-import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import Mathlib.Topology.Instances.RealVectorSpace
 import TauCeti.Algebra.Quaternion.CentralSimple
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 import TauCeti.NumberTheory.LocalField.DivisionAlgebra
@@ -20,6 +18,7 @@ import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.Quaternion.ModuleTopology
 import TauCeti.Topology.Instances.Matrix
+import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
 # Reduction of matching functions on `GL₂` to a single function
@@ -113,7 +112,8 @@ theorem exists_isLocallyConstant_eq_integral_orbitalMeasure (𝕜 : Type*) [Norm
   obtain ⟨Φ, h1, h2, h3, h4⟩ := exists_isLocallyConstant_eq_of_isMatching hD
     (μ.isLocallyConstant_integral_orbitalMeasure ν hf hZ) fun u v huv ↦ by
       obtain ⟨y, rfl⟩ := isConj_iff.1 huv
-      rw [μ.orbitalMeasure_conj_of_le_center ν (hZ.trans (Subgroup.center_le_centralizer {u})) hZ]
+      rw [μ.orbitalMeasure_conj_of_mem_centralizer ν (hZ.trans (Subgroup.center_le_centralizer {u}))
+        (Subgroup.mem_centralizer_iff.2 fun z hz ↦ (Subgroup.mem_center_iff.1 (hZ hz) y).symm)]
   refine ⟨Φ, h1, h2, h3, fun z c hz g ↦ ?_⟩
   obtain rfl | hc := eq_or_ne c 0
   · -- here `f = 0`, so `Φ` is invariant under multiplication by `2`
@@ -123,8 +123,7 @@ theorem exists_isLocallyConstant_eq_integral_orbitalMeasure (𝕜 : Type*) [Norm
       have h := h4 1 ((2 : ℝ) • ·) (smul_zero _) (smul_right_injective E two_ne_zero) (by simp) g
       simpa [two_smul] using h
     rw [hΦ, hΦ, smul_zero]
-  have : SMulCommClass ℝ 𝕜 E := ⟨fun r c x ↦ (map_real_smul
-    (DistribSMul.toAddMonoidHom E c) (continuous_const_smul c) r x).symm⟩
+  have := (ContinuousConstSMul.smulCommClass_real 𝕜 E).symm
   refine h4 z (c • ·) (smul_zero c) (smul_right_injective E hc) (fun u ↦ ?_) g
   have hcenter : Units.map (algebraMap K ℍ[K,c₁,c₂,c₃]).toMonoidHom z ∈ Subgroup.center _ :=
     Subgroup.mem_center_iff.2 fun _ ↦ Units.ext (Algebra.commutes _ _).symm
@@ -174,7 +173,7 @@ theorem exists_integral_orbitalMeasure_eq_of_isMatching {𝕜 : Type*} [RCLike �
   have key (g : GL (Fin 2) K) (μ' : Measure (GL (Fin 2) K)) {H : Subgroup (GL (Fin 2) K)}
       (ν' : Measure H) (hH : H ≤ Subgroup.centralizer {g}) :
       ∫ h, ζ h • Φ h ∂μ'.orbitalMeasure ν' hH = (∫ h, ζ h ∂μ'.orbitalMeasure ν' hH) • Φ g :=
-    μ'.integral_smul_eq_integral_smul_of_forall_conj_eq ν' hH ζ
+    μ'.integral_smul_const_orbitalMeasure_of_forall_conj_eq ν' hH ζ
       (fun x ↦ h2 _ _ (by simp)) (h1.isOpen_fiber (Φ g)).measurableSet
   refine ⟨fun g ↦ ζ g • Φ g, (hζ.prodMk h1).comp fun p ↦ p.1 • p.2,
     Function.support_smul_subset_left ζ Φ, fun u g hu μ' H ν' hH ↦ ?_,

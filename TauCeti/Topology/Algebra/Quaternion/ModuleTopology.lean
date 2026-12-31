@@ -11,15 +11,13 @@ public import Mathlib.Topology.Maps.Proper.Basic
 public import TauCeti.Algebra.Quaternion.Map
 public import TauCeti.Algebra.Quaternion.ReducedCharpoly
 public import TauCeti.Topology.Algebra.Module.ModuleTopology
+import TauCeti.Algebra.Quaternion.MulMatrix
 import TauCeti.Topology.Algebra.Algebra.Units
 import TauCeti.Topology.Algebra.Field
-import TauCeti.Topology.Algebra.Group.Strict
 import TauCeti.Topology.Algebra.Group.Units
-import TauCeti.Topology.Algebra.Group.Units.CompactQuotient
 import TauCeti.Topology.Algebra.Group.Units.Embedding
 import TauCeti.Topology.Algebra.Module.Baire
 import TauCeti.Topology.Algebra.QuadraticForm.Continuity
-import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 
 /-!
 # The module topology on quaternion algebras
@@ -218,25 +216,17 @@ variable {K : Type*} [Field K] [TopologicalSpace K] [IsTopologicalRing K] [Local
   [IsDomain ℍ[K,a,b,c]] {t : Kˣ}
 
 /-- **The reduced norm of a quaternion division algebra over a locally compact field is proper** on
-the groups of units. The field is required to contain a unit `t` with `t ^ n → 0`; then the scalar
-`t` generates a cocompact subgroup of the units of the quaternion algebra, on which the reduced norm
-is `t ^ n ↦ t ^ (2 * n)`. -/
+the groups of units. The field is required to contain a unit `t` with `t ^ n → 0`. The square of the
+reduced norm is the norm of the algebra, so this is a case of
+`IsModuleTopology.isProperMap_normUnits`. -/
 theorem isProperMap_units_map_normFormMonoidHom (ht : IsTopologicallyNilpotent (t : K)) :
     IsProperMap (Units.map (normFormMonoidHom a b c)) := by
   have := IsOpenUnits.t2Space K
-  let z : ℍ[K,a,b,c]ˣ := Units.map (algebraMap K ℍ[K,a,b,c]).toMonoidHom t
-  have : CompactSpace (ℍ[K,a,b,c]ˣ ⧸ (zpowersHom ℍ[K,a,b,c]ˣ z).range) := by
-    rw [Subgroup.range_zpowersHom]
-    exact IsModuleTopology.compactSpace_units_quotient_zpowers K ℍ[K,a,b,c] ht
-  refine MonoidHom.isProperMap_of_comp_of_compactSpace_quotient (j := zpowersHom _ z)
-    continuous_of_discreteTopology (continuous_units_map_normFormMonoidHom a b c) ?_
-  have ht2 : IsTopologicallyNilpotent ((t ^ 2 : Kˣ) : K) := by
-    simpa using ht.pow (n := 2) (by simp)
-  convert ((Units.isClosedEmbedding_zpow ht2).comp
-    Homeomorph.ofAdd.symm.isClosedEmbedding).isProperMap using 1
-  have hz : Units.map (normFormMonoidHom a b c) z = t ^ 2 := Units.ext (by simp [z])
-  ext n
-  simp [hz]
+  refine isProperMap_of_comp_of_t2 (continuous_units_map_normFormMonoidHom a b c)
+    (continuous_pow 2) ?_
+  convert IsModuleTopology.isProperMap_normUnits K ℍ[K,a,b,c] ht using 1
+  ext u
+  simp [Algebra.norm_quaternionAlgebra_apply]
 
 /-- On the units of a quaternion division algebra over a locally compact field `K` which contains a
 unit `t` with `t ^ n → 0`, the pair of the reduced trace and the reduced norm is a proper map to

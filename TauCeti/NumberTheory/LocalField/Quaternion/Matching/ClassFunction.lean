@@ -147,20 +147,11 @@ private theorem eq_of_trdNrd_eq_addMul {u : ℍ[K,c₁,c₂,c₃]ˣ} {a b : Kˣ}
   obtain ⟨ht, hn⟩ := Prod.ext_iff.1 h
   replace ht : reducedTrace c₁ c₂ c₃ u = a + b := ht
   replace hn : normForm c₁ c₂ c₃ (u : ℍ[K,c₁,c₂,c₃]) = a * b := by simpa using congrArg Units.val hn
-  have hu : (u : ℍ[K,c₁,c₂,c₃]) ∈ (algebraMap K ℍ[K,c₁,c₂,c₃]).range := by
-    by_contra hu
-    refine (irreducible_reducedCharpoly_iff.2 hu).not_isRoot_of_natDegree_ne_one
-      (by simp [natDegree_reducedCharpoly]) (x := (a : K)) ?_
-    simp [reducedCharpoly_def, ht, hn]
-    ring
-  obtain ⟨r, hr⟩ := hu
-  have h2r : 2 * r = a + b := by simpa [← hr] using ht
-  have hrr : r ^ 2 = a * b := by simpa [← hr] using hn
-  have hra : r = a := by
-    obtain h0 | h0 := mul_eq_zero.1 (show (r - a) * (r - b) = 0 by linear_combination r * h2r - hrr)
-    · linear_combination h0
-    · linear_combination h2r - h0
-  exact ⟨Units.ext (by linear_combination h2r - 2 * hra), Units.ext (by simp [← hr, hra])⟩
+  obtain ⟨hab, hu⟩ := reducedCharpoly_eq_X_sub_C_mul_X_sub_C_iff.1
+    (show reducedCharpoly c₁ c₂ c₃ (u : ℍ[K,c₁,c₂,c₃]) =
+      (.X - .C (a : K)) * (.X - .C (b : K)) by
+        rw [reducedCharpoly_def, ht, hn, Polynomial.C_add, Polynomial.C_mul]; ring)
+  exact ⟨Units.ext hab, Units.ext hu⟩
 
 /-- A class function on `Dˣ` and its extension to pairs of scalars define together a function of the
 characteristic polynomial. -/

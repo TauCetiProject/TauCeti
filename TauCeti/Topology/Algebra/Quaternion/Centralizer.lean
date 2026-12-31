@@ -8,12 +8,10 @@ module
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import TauCeti.Algebra.Quaternion.Matching.Basic
-import Mathlib.Topology.Instances.Matrix
 import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
 import TauCeti.Algebra.Group.Subgroup.Centralizer
 import TauCeti.Topology.Algebra.Algebra.Units
-import TauCeti.Topology.Algebra.Quaternion.ModuleTopology
-import TauCeti.Topology.Instances.Matrix
+import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
 # The centralizers of matching elements as topological groups
@@ -61,6 +59,7 @@ noncomputable def centralizerContinuousMulEquiv
         (TauCeti.mem_centralizer_singleton_iff_commute_val.1 hw))
       fun w ↦ by simpa using h.coe_centralizerMulEquiv hg w _
   continuous_invFun :=
+    have := IsModuleTopology.toContinuousAdd F ℍ[F,c₁,c₂,c₃]
     IsModuleTopology.continuous_subgroup_units_of_linearMap
       (S := (Subalgebra.centralizer F {(g : Matrix (Fin 2) (Fin 2) F)}).toSubmodule)
       (φ := (h.centralizerMulEquiv hg).symm.toMonoidHom)

@@ -42,11 +42,11 @@ the conjugacy class.
 
 If `H` is central, it centralizes every `γ`, and one can vary `γ` with `H` and the two measures
 fixed. The orbital integral of a function is then a class function of `γ`
-(`MeasureTheory.Measure.orbitalMeasure_conj_of_le_center`), translating `γ` by a central element
-translates the orbital measure (`MeasureTheory.Measure.orbitalMeasure_mul_of_mem_center`), and, if
-`G ⧸ H` is compact, the orbital integral of a locally constant function is locally constant in `γ`
-(`MeasureTheory.Measure.isLocallyConstant_integral_orbitalMeasure`). This is the case of the units
-of a quaternion division algebra over a local field, with its centre.
+(`MeasureTheory.Measure.orbitalMeasure_conj_of_mem_centralizer`), translating `γ` by a central
+element translates the orbital measure (`MeasureTheory.Measure.orbitalMeasure_mul_of_mem_center`),
+and, if `G ⧸ H` is compact, the orbital integral of a locally constant function is locally constant
+in `γ` (`MeasureTheory.Measure.isLocallyConstant_integral_orbitalMeasure`). This is the case of the
+units of a quaternion division algebra over a local field, with its centre.
 
 ## References
 
@@ -160,7 +160,7 @@ theorem ae_orbitalMeasure {p : G → Prop} (hp : MeasurableSet {z | p z})
 
 /-- **A function which is constant on the conjugacy class of `γ` factors out of the orbital
 integral at `γ`.** -/
-theorem integral_smul_eq_integral_smul_of_forall_conj_eq {𝕜 E : Type*} [RCLike 𝕜]
+theorem integral_smul_const_orbitalMeasure_of_forall_conj_eq {𝕜 E : Type*} [RCLike 𝕜]
     [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E] [CompleteSpace E] (ζ : G → 𝕜)
     {Φ : G → E}
     (hΦ : ∀ x : G, Φ (x⁻¹ * γ * x) = Φ γ) (hm : MeasurableSet {z | Φ z = Φ γ}) :
@@ -196,12 +196,10 @@ theorem isLocallyConstant_integral_orbitalMeasure [TopologicalSpace G] [IsTopolo
     ((QuotientGroup.isOpenQuotientMap_mk (N := H)).prodMap
       .id).isQuotientMap.isLocallyConstant_comp_iff.1
         (hf.comp_continuous (f := fun p : G × G ↦ p.1⁻¹ * p.2 * p.1) (by fun_prop))
-  refine (IsLocallyConstant.iff_exists_open _).2 fun γ₀ ↦ ?_
-  obtain ⟨V, hV, hγ₀, h⟩ := hF.exists_isOpen_forall_mem_eq isCompact_univ γ₀
-  refine ⟨V, hV, hγ₀, fun γ hγ ↦ ?_⟩
-  rw [integral_orbitalMeasure _ _ _ hf.continuous.aestronglyMeasurable,
-    integral_orbitalMeasure _ _ _ hf.continuous.aestronglyMeasurable]
-  exact integral_congr_ae (.of_forall fun x ↦ h γ hγ (x : G ⧸ H) (Set.mem_univ _))
+  have h := IsLocallyConstant.of_uncurry (f := fun γ q ↦ F (q, γ))
+    (hF.comp_continuous continuous_swap)
+  convert h.comp fun φ : G ⧸ H → E ↦ ∫ x, φ (x : G ⧸ H) ∂ν.cutoffMeasure μ using 2 with γ
+  exact integral_orbitalMeasure _ _ _ hf.continuous.aestronglyMeasurable
 
 /-- Orbital measure is additive in the ambient measure. -/
 @[simp]
@@ -262,14 +260,15 @@ theorem orbitalMeasure_conj [μ.IsMulLeftInvariant] (y : G) :
     (conj_smul_eq_of_le_centralizer (Subgroup.map_conj_le_centralizer hH y))
   simpa [orbitalMeasure_eq_map, e, Function.comp_def, mul_assoc] using hdist.map_eq.symm
 
-/-- **The orbital measures of conjugate elements agree** for a fixed central subgroup `H` and fixed
-measures. For a general `H`, see `MeasureTheory.Measure.orbitalMeasure_conj`. -/
-theorem orbitalMeasure_conj_of_le_center [μ.IsMulLeftInvariant] (hc : H ≤ Subgroup.center G)
-    (y : G) (hyH : H ≤ Subgroup.centralizer {y * γ * y⁻¹}) :
+/-- **Conjugating the representative by an element which centralizes `H` preserves the orbital
+measure**, for fixed `H` and fixed measures. For a central subgroup `H` this applies to every `y`.
+For an arbitrary `y`, see `MeasureTheory.Measure.orbitalMeasure_conj`. -/
+theorem orbitalMeasure_conj_of_mem_centralizer [μ.IsMulLeftInvariant] {y : G}
+    (hy : y ∈ Subgroup.centralizer (H : Set G)) (hyH : H ≤ Subgroup.centralizer {y * γ * y⁻¹}) :
     μ.orbitalMeasure ν hyH = μ.orbitalMeasure ν hH := by
   have htrans (h : H) (x : G) : y⁻¹ * (h • x) = h • (y⁻¹ * x) := by
     simp only [Subgroup.smul_def, smul_eq_mul, ← mul_assoc,
-      Subgroup.mem_center_iff.1 (hc h.property) y⁻¹]
+      Subgroup.mem_centralizer_iff.1 (inv_mem hy) h h.property]
   have hdist := identDistrib_cutoffMeasure_comp (ν := ν) (μ := μ) (MeasurePreserving.id ν)
     (measurePreserving_mul_left μ y⁻¹) htrans (F := fun x : G ↦ x⁻¹ * γ * x) (by fun_prop)
     (conj_smul_eq_of_le_centralizer hH)

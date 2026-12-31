@@ -42,6 +42,8 @@ field it is the minimal polynomial of every `x` that is not a scalar.
   non-scalar quaternion.
 * `QuaternionAlgebra.reducedCharpoly_eq_of_irreducible_of_aeval_eq_zero`: over a field, a monic
   irreducible quadratic polynomial is the reduced characteristic polynomial of each of its roots.
+* `QuaternionAlgebra.reducedCharpoly_eq_X_sub_C_mul_X_sub_C_iff`: in a quaternion division algebra,
+  only the scalars have a split reduced characteristic polynomial.
 * `QuaternionAlgebra.separable_reducedCharpoly_iff`: over a field, an irreducible reduced
   characteristic polynomial is separable exactly when `2 ≠ 0` or the reduced trace is nonzero.
 * `QuaternionAlgebra.isConj_iff_reducedCharpoly_eq`: two elements of a quaternion division algebra
@@ -203,6 +205,25 @@ theorem irreducible_reducedCharpoly_iff [IsDomain ℍ[F,c₁,c₂,c₃]] {x : �
     Irreducible (reducedCharpoly c₁ c₂ c₃ x) ↔ x ∉ (algebraMap F ℍ[F,c₁,c₂,c₃]).range :=
   ⟨notMem_range_algebraMap_of_irreducible_reducedCharpoly, fun hx ↦
     minpoly_eq_reducedCharpoly hx ▸ minpoly.irreducible (.of_finite F x)⟩
+
+/-- In a quaternion algebra without zero divisors, the reduced characteristic polynomial of `x` is
+`(X - a) * (X - b)` exactly when `a = b` and `x` is the scalar `a`. In the split algebra this fails
+for a diagonal matrix with two different eigenvalues. -/
+theorem reducedCharpoly_eq_X_sub_C_mul_X_sub_C_iff [IsDomain ℍ[F,c₁,c₂,c₃]] {x : ℍ[F,c₁,c₂,c₃]}
+    {a b : F} :
+    reducedCharpoly c₁ c₂ c₃ x = (X - C a) * (X - C b) ↔
+      a = b ∧ x = algebraMap F ℍ[F,c₁,c₂,c₃] a := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · obtain ⟨r, rfl⟩ : x ∈ (algebraMap F ℍ[F,c₁,c₂,c₃]).range := by
+      by_contra hx
+      exact (irreducible_reducedCharpoly_iff.2 hx).not_isRoot_of_natDegree_ne_one (by simp)
+        (x := a) (by simp [h])
+    rw [coe_algebraMap, reducedCharpoly_coe] at h
+    have ha : a = r := by simpa [sub_eq_zero] using congrArg (eval a) h
+    have hb : b = r := by simpa [sub_eq_zero] using congrArg (eval b) h
+    exact ⟨ha.trans hb.symm, by rw [ha]⟩
+  · rintro ⟨rfl, rfl⟩
+    rw [coe_algebraMap, reducedCharpoly_coe, sq]
 
 /-- An irreducible reduced characteristic polynomial is separable exactly when two is nonzero in `F`
 or the reduced trace of the quaternion is nonzero. -/
