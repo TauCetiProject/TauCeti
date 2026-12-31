@@ -99,8 +99,9 @@ vanishing at a basis of `V`; hence `dim Vⁿ` agrees with a polynomial in `n` of
   `e`, `H((f); e + s)` is the difference between the numbers of monomials of degrees `e + s` and
   `s`.
 * `MvPolynomial.IsHomogeneous.hilbertFunction_span_pair_add`: for relatively prime forms `f`, `g`
-  of degrees `m`, `n`, `H((f, g); m + n + s)` is given by inclusion–exclusion:
-  `M(m + n + s) − M(n + s) − M(m + s) + M(s)`, where `M` counts monomials of a given degree.
+  of degrees `m`, `n` in finitely many variables, inclusion–exclusion gives
+  `H((f, g); m + n + s) = M(m + n + s) − M(n + s) − M(m + s) + M(s)`,
+  where `M` counts monomials of a given degree.
 * `Ideal.hilbertPolynomial_eq_of_eventually_eq`: uniqueness of the Hilbert polynomial.
 * `Ideal.hilbertPolynomial_bot`: the Hilbert polynomial of `⊥` is `Polynomial.hilbertPoly 1 n`.
 * `Ideal.IsHomogeneous.exists_hilbertPolynomial`: existence of the Hilbert polynomial of a
