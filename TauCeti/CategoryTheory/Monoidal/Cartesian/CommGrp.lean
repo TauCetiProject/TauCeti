@@ -58,6 +58,8 @@ so `f + g` corresponds to the product of the underlying morphisms (`CommGrp.add_
 * `CategoryTheory.CommGrp.intCast_hom_hom_hom`: the integer `n` in the endomorphism ring of a
   commutative group object `A` is the `n`-th power of the identity of `A.X` for the group law on
   points, that is, multiplication by `n`.
+* `CategoryTheory.CommGrp.monoidHom_intCast_hom_hom_hom`: on points, it induces the `n`-th power
+  map.
 * `CategoryTheory.GrpObj.isMonHom_id_zpow`: multiplication by an integer on a commutative group
   object is a monoid homomorphism.
 * `CategoryTheory.Functor.map_id_zpow`: a monoidal functor takes the `n`-th power of the identity
@@ -194,6 +196,14 @@ multiplication by `n`: the `n`-th power of the identity of `A.X` for the group l
 theorem natCast_hom_hom_hom (A : CommGrp C) (n : ℕ) :
     (n : End A).asHom.hom.hom.hom = 𝟙 A.X ^ n := by
   rw [← Int.cast_natCast, intCast_hom_hom_hom, zpow_natCast]
+
+/-- On the points of a commutative group object `A` with values in `T`, multiplication by the
+integer `n` of the endomorphism ring of `A` induces the `n`-th power map. -/
+theorem monoidHom_intCast_hom_hom_hom (A : CommGrp C) (n : ℤ) (T : C) :
+    IsMonHom.monoidHom (n : End A).asHom.hom.hom.hom T = zpowGroupHom n := by
+  ext x
+  rw [IsMonHom.monoidHom_apply, intCast_hom_hom_hom, GrpObj.comp_zpow, Category.comp_id,
+    zpowGroupHom_apply]
 
 /-! ### Endomorphisms of a product -/
 

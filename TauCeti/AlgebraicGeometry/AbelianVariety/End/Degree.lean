@@ -20,7 +20,8 @@ import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Ample
 
 Let `A` be an abelian variety of dimension `g` over a field of any characteristic. Multiplication
 by an integer `n` on `A` has degree `|n|^{2g}`
-(`TauCeti.AlgebraicGeometry.AbelianVariety.deg_mulBy_of_dim_eq`), and for `n ≠ 0` the
+(`TauCeti.AlgebraicGeometry.AbelianVariety.deg_mulBy_of_dim_eq`). For `n ≠ 0` it is an isogeny of
+that degree (`TauCeti.AlgebraicGeometry.AbelianVariety.isogenyOfDegree_intCast_of_dim_eq`), and the
 scheme-theoretic `n`-torsion `A[n]`, including its nilpotents, has rank `|n|^{2g}` over the ground
 field (`TauCeti.AlgebraicGeometry.AbelianVariety.finrank_torsion_of_dim_eq`).
 
@@ -102,6 +103,15 @@ theorem deg_mulBy_of_dim_eq (A : AbelianVariety K) {g : ℕ} (hg : A.dim = g) (n
     mul_right_cancel₀ hpos.ne' (A.deg_mulBy_mul_eulerIntersectionNumber hg hsymm n)
   rw [pow_mul, ← Int.natAbs_pow_two, ← pow_mul] at hd
   exact_mod_cast hd
+
+/-- **Multiplication by `n ≠ 0` is an isogeny of degree `|n|^{2g}`**, as an endomorphism of the
+commutative group scheme of an abelian variety of dimension `g`. -/
+theorem isogenyOfDegree_intCast_of_dim_eq (A : AbelianVariety K) {g : ℕ} (hg : A.dim = g) {n : ℤ}
+    (hn : n ≠ 0) :
+    GroupScheme.IsogenyOfDegree (n : CategoryTheory.End (CommGrp.mk A.toOver)).asHom.hom
+      (n.natAbs ^ (2 * g)) := by
+  rw [← A.deg_mulBy_of_dim_eq hg, intCast_asHom_eq_mulBy_hom]
+  exact (isIsogeny_mulBy A hn).isogenyOfDegree_deg
 
 /-- **The rank of the torsion.** On an abelian variety of dimension `g` over a field `K` of any
 characteristic, the scheme-theoretic `n`-torsion `A[n]` of nonzero index `n` has rank `|n|^{2g}`

@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import TauCeti.AlgebraicGeometry.GroupScheme.FiniteFlat.Projection
 import TauCeti.AlgebraicGeometry.Descent.Immersion
 import TauCeti.AlgebraicGeometry.GroupScheme.Cokernel
+import TauCeti.AlgebraicGeometry.GroupScheme.Isogeny.Basic
 import TauCeti.AlgebraicGeometry.GroupScheme.Rank
 import TauCeti.AlgebraicGeometry.GroupScheme.TranslationQuotient
 import TauCeti.AlgebraicGeometry.GroupScheme.Unramified
@@ -103,8 +104,9 @@ theorem mono : Mono i :=
 theorem epi : Epi p := by
   have := h.flat
   have := h.surjective
-  have : Epi p.hom.hom.hom.left := Flat.epi_of_flat_of_surjective _
-  exact (toGrp S ⋙ Grp.forget _ ⋙ Over.forget S).epi_of_epi_map this
+  have hp : GroupScheme.IsIsogeny p.hom :=
+    (GroupScheme.isIsogeny_iff _).2 ⟨inferInstance, ‹_›, ‹_›⟩
+  exact (toGrp S).epi_of_epi_map hp.epi
 
 /-- Consecutive maps of a short exact sequence compose to zero. -/
 theorem hom_comp_hom_eq_zero : i.hom ≫ p.hom = 0 := by

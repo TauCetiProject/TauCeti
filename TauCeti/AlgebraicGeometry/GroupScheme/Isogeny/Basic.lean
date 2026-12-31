@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
+public import Mathlib.CategoryTheory.Monoidal.Cartesian.CommGrp_
 
 /-!
 # Isogenies of group schemes
@@ -103,6 +104,17 @@ theorem surjective {f : G ⟶ H} (hf : IsIsogeny f) : Surjective f.hom.hom.left 
 theorem comp {f : G ⟶ H} {g : H ⟶ K} (hf : IsIsogeny f) (hg : IsIsogeny g) :
     IsIsogeny (f ≫ g) :=
   (isogenies X).comp_mem f g hf hg
+
+/-- A group-scheme isogeny is an epimorphism of group schemes. -/
+theorem epi {f : G ⟶ H} (hf : IsIsogeny f) : Epi f :=
+  have := hf.flat
+  have := hf.surjective
+  (Grp.forget _ ⋙ Over.forget _).epi_of_epi_map (Flat.epi_of_flat_of_surjective f.hom.hom.left)
+
+/-- A homomorphism of commutative group schemes which is an isogeny is an epimorphism of commutative
+group schemes. -/
+theorem commGrp_epi {A B : CommGrp (Over X)} {f : A ⟶ B} (hf : IsIsogeny f.hom) : Epi f :=
+  (CommGrp.forget₂Grp _).epi_of_epi_map hf.epi
 
 end IsIsogeny
 

@@ -5,8 +5,11 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.AlgebraicGeometry.Fibers.Finite
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
+import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Affine
 
 /-!
@@ -15,12 +18,15 @@ import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Affine
 Let `f : X ⟶ Y` be a quasi-compact, locally quasi-finite morphism of schemes, for instance a finite
 one, and `Ω` a field. Only finitely many `Ω`-valued points of `X` lie above a given `Ω`-valued point
 of `Y`: they are the rational points of the fibre, which is a finite scheme over `Ω`. For a finite
-homomorphism of group schemes this says that its kernel has finitely many `Ω`-valued points.
+homomorphism of group schemes this says that its kernel has finitely many `Ω`-valued points. If `f`
+is finite and flat, there are at most as many of them as the rank of `f` at the given point of `Y`.
 
 ## Main results
 
 * `AlgebraicGeometry.Scheme.Hom.finite_comp_eq`: a quasi-compact, locally quasi-finite morphism has
   finitely many `Ω`-valued points above each `Ω`-valued point of the target.
+* `AlgebraicGeometry.Scheme.Hom.natCard_comp_eq_le_finrank`: for a finite flat morphism, their
+  number is at most the rank.
 * `CategoryTheory.Over.Hom.finite_rationalFiber`: the same for rational points of schemes over a
   field.
 -/
@@ -49,6 +55,29 @@ theorem AlgebraicGeometry.Scheme.Hom.finite_comp_eq {X Y : Scheme.{u}} (f : X �
   simpa only [F, Over.homMk_left, pullback.lift_fst] using
     congrArg (fun s : 𝟙_ (Over (Spec (.of Ω))) ⟶ Over.mk (pullback.snd f y) ↦
       s.left ≫ pullback.fst f y) h
+
+open TauCeti.AlgebraicGeometry in
+/-- **The number of field-valued points in a fibre of a finite flat morphism is at most the rank.**
+For a finite flat `f : X ⟶ Y`, a field `Ω` and `y : Spec Ω ⟶ Y`, at most as many
+`x : Spec Ω ⟶ X` satisfy `x ≫ f = y` as the rank of `f` at the image of `y`. -/
+theorem AlgebraicGeometry.Scheme.Hom.natCard_comp_eq_le_finrank {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [IsFinite f] [Flat f] {Ω : Type u} [Field Ω] (y : Spec (.of Ω) ⟶ Y) :
+    Nat.card {x : Spec (.of Ω) ⟶ X // x ≫ f = y} ≤ f.finrank (y default) := by
+  let pt : Spec (.of Ω) := IsLocalRing.closedPoint Ω
+  rw [Subsingleton.elim default pt]
+  -- send `x` to the point which it defines on the fibre `g` of `f` over `y`
+  let g := pullback.snd f y
+  let l (x : {x : Spec (.of Ω) ⟶ X // x ≫ f = y}) : Spec (.of Ω) ⟶ pullback f y :=
+    pullback.lift x.val (𝟙 _) (x.property.trans (Category.id_comp y).symm)
+  have hl (x) : l x ≫ g = 𝟙 _ := pullback.lift_snd _ _ _
+  have : Finite ↥(pullback f y) := Finite.of_finite_univ
+    ((g.finite_preimage_singleton pt).subset fun z _ ↦ Subsingleton.elim (g z) _)
+  refine (Nat.card_le_card_of_injective (fun x ↦ l x pt) fun a b h ↦ ?_).trans
+    ((g.natCard_le_finrank_of_field pt).trans_eq (f.finrank_pullback_snd y pt))
+  have := isIso_residueFieldMap_of_section (hl a) pt
+  have hab := hom_ext_of_isIso_residueFieldMap ((hl a).trans (hl b).symm) h
+  ext1
+  simpa only [l, pullback.lift_fst] using congrArg (· ≫ pullback.fst f y) hab
 
 /-- A quasi-compact, locally quasi-finite morphism of schemes over a field has finitely many
 rational lifts of a fixed rational point. -/

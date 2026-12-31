@@ -199,22 +199,31 @@ theorem finrank_ofKernel_structureMap :
   congrArg (fun X : Over S ↦ X.hom.finrank)
     (AlgebraicGeometry.FiniteFlatCommGroupScheme.ofKernel_toOver f)
 
+/-- Let `f : G ⟶ H` be a finite locally free homomorphism of group schemes over `S`, with `G`
+commutative. If the kernel of `f`, as a finite locally free commutative group scheme, is killed by
+`n`, then so is the kernel inclusion, as a point of `G` with values in the kernel. -/
+theorem kernel_ι_pow_eq_one_of_ofKernel {n : ℕ}
+    (h : (𝟙 (AlgebraicGeometry.FiniteFlatCommGroupScheme.ofKernel f).toOver) ^ n = 1) :
+    (kernel.ι f).hom.hom ^ n = 1 := by
+  -- transport the hypothesis from `ofKernel f` to `kernel f` along `grpMk_ofKernel`
+  have key : ∀ K : Grp (Over S),
+      Grp.mk (AlgebraicGeometry.FiniteFlatCommGroupScheme.ofKernel f).toOver = K →
+        (𝟙 K.X) ^ n = 1 := by
+    rintro _ rfl
+    exact h
+  have h' : (𝟙 (kernel f).X) ^ n = 1 :=
+    key _ (AlgebraicGeometry.FiniteFlatCommGroupScheme.grpMk_ofKernel f)
+  rw [← Category.id_comp (kernel.ι f).hom.hom, ← MonObj.pow_comp, h', MonObj.one_comp]
+
 /-- **The kernel of a homomorphism of degree `n` is killed by `n`.** Let `f : G ⟶ H` be a finite
 locally free homomorphism of group schemes over `S`, with `G` commutative, whose degree is `n` at
 every point of `S`. Then the kernel inclusion, as a point of `G` with values in the kernel, is
 killed by `n`. -/
 theorem kernel_ι_pow_eq_one {n : ℕ} (hn : ∀ s, degree f s = n) :
-    (kernel.ι f).hom.hom ^ n = 1 := by
-  -- transport Deligne's theorem from `ofKernel f` to `kernel f` along `grpMk_ofKernel`
-  have key : ∀ K : Grp (Over S),
-      Grp.mk (AlgebraicGeometry.FiniteFlatCommGroupScheme.ofKernel f).toOver = K →
-        (𝟙 K.X) ^ n = 1 := by
-    rintro _ rfl
-    exact (AlgebraicGeometry.FiniteFlatCommGroupScheme.ofKernel f).pow_eq_one_of_finrank
+    (kernel.ι f).hom.hom ^ n = 1 :=
+  kernel_ι_pow_eq_one_of_ofKernel f <|
+    (AlgebraicGeometry.FiniteFlatCommGroupScheme.ofKernel f).pow_eq_one_of_finrank
       (fun s ↦ by rw [finrank_ofKernel_structureMap, hn]) (𝟙 _)
-  have h : (𝟙 (kernel f).X) ^ n = 1 :=
-    key _ (AlgebraicGeometry.FiniteFlatCommGroupScheme.grpMk_ofKernel f)
-  rw [← Category.id_comp (kernel.ι f).hom.hom, ← MonObj.pow_comp, h, MonObj.one_comp]
 
 end Commutative
 
