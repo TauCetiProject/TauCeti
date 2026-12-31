@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.AutModulus
 public import TauCeti.RepresentationTheory.Smooth.Averaging
 public import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
+import TauCeti.GroupTheory.Coset.Card
 import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder.CompactOpenSubgroup
 import TauCeti.Topology.Algebra.Nonarchimedean.Basic
 
@@ -38,13 +39,16 @@ computation of the Jacquet module of a compactly induced representation.
   of `N`, acting on a representation of `G`.
 * `Representation.IsSupportedOver ρ H ev U f`: the function `n ↦ ev (ρ n f)` on `N` is supported on
   `(H ∩ N) U`.
-* `Representation.quotientVolume hH h₀ U`: the volume of `(H ∩ N) \ (H ∩ N) U`.
+* `Representation.quotientVolume hH h₀ hU`: the volume of `(H ∩ N) \ (H ∩ N) U`, for `U` of
+  invertible pro-order.
 * `Representation.relConjModulus hH h₀`: the character of `H` by which conjugation scales the
   volumes of `(H ∩ N) \ N`, the quotient of the moduli of conjugation on `N` and on `H ∩ N`.
 * `Representation.quotientIntegral`: the integral over `(H ∩ N) \ N`, as a linear map on `E`.
 
 ## Main results
 
+* `Representation.quotientVolume_congr`: the volume depends only on the set `(H ∩ N) U`, for `U` in
+  a fixed compact open subgroup.
 * `Representation.quotientIntegral_eq`: the formula for the integral on a compact open subgroup.
 * `Representation.quotientIntegral_apply`: the integral is invariant under `N`.
 * `Representation.quotientIntegral_apply_mem`: under `h ∈ H` the integral transforms by the action
@@ -65,6 +69,7 @@ computation of the Jacquet module of a compactly induced representation.
 public section
 
 open Set Function Topology TauCeti HaarMeasureWithValues
+open scoped Pointwise
 
 noncomputable section
 
@@ -93,51 +98,136 @@ theorem hasUnitProOrder_infTrace {U : CompactOpenSubgroup N}
     (hU : HasUnitProOrder A U.toSubgroup) : HasUnitProOrder A (infTrace hH U).toSubgroup :=
   hU.comap_compactOpenSubgroup _
 
-/-- **The volume of `(H ∩ N) \ (H ∩ N) U`**, for a compact open subgroup `U` of `N`: the quotient of
-the volumes of `U` in `N` and of `H ∩ U` in `H ∩ N`, for the Haar measures normalised by a fixed
-compact open subgroup `U₀` of `N` and by its trace on `H ∩ N`. -/
-def quotientVolume (U : CompactOpenSubgroup N) : A :=
-  normalized A U₀.toOpenSubgroup U₀.isCompact h₀ (U.toOpenSubgroup.toCompactOpens U.isCompact) *
-    Ring.inverse (normalized A (infTrace hH U₀).toOpenSubgroup (infTrace hH U₀).isCompact
+/-- The trace on `H ∩ N` of a compact open subgroup of invertible pro-order has unit volume. -/
+private theorem isUnit_normalized_infTrace {U : CompactOpenSubgroup N}
+    (hU : HasUnitProOrder A U.toSubgroup) :
+    IsUnit (normalized A (infTrace hH U₀).toOpenSubgroup (infTrace hH U₀).isCompact
       (hasUnitProOrder_infTrace hH h₀)
-      ((infTrace hH U).toOpenSubgroup.toCompactOpens (infTrace hH U).isCompact))
+      ((infTrace hH U).toOpenSubgroup.toCompactOpens (infTrace hH U).isCompact)) :=
+  (isUnit_normalized_apply_toCompactOpens_iff _ _ _ _).2 (hasUnitProOrder_infTrace hH hU)
 
-/-- The volume of `(H ∩ N) \ (H ∩ N) U` is a unit if `U` has invertible pro-order. -/
+/-- **The volume of `(H ∩ N) \ (H ∩ N) U`**, for a compact open subgroup `U` of `N` of invertible
+pro-order: the quotient of the volumes of `U` in `N` and of `H ∩ U` in `H ∩ N`, for the Haar
+measures normalised by a fixed compact open subgroup `U₀` of `N` and by its trace on `H ∩ N`.
+
+If `N` is exhausted by compact open subgroups, this depends only on the set `(H ∩ N) U`
+(`Representation.quotientVolume_congr`). In general it depends on `U`: if `N = G = GL₂(ℚ_p)`, `H` is
+a Borel subgroup and `A = ℚ`, then `H U = G` for all conjugates `U` of `GL₂(ℤ_p)`, but the volumes
+of `H ∩ U` differ by values of the modulus of `H`. -/
+def quotientVolume {U : CompactOpenSubgroup N} (hU : HasUnitProOrder A U.toSubgroup) : A :=
+  normalized A U₀.toOpenSubgroup U₀.isCompact h₀ (U.toOpenSubgroup.toCompactOpens U.isCompact) *
+    ((isUnit_normalized_infTrace hH h₀ hU).unit⁻¹ : Aˣ)
+
+/-- The volume of `(H ∩ N) \ (H ∩ N) U` times the volume of `H ∩ U` is the volume of `U`. -/
+theorem quotientVolume_mul_normalized_infTrace {U : CompactOpenSubgroup N}
+    (hU : HasUnitProOrder A U.toSubgroup) :
+    quotientVolume hH h₀ hU * normalized A (infTrace hH U₀).toOpenSubgroup
+        (infTrace hH U₀).isCompact (hasUnitProOrder_infTrace hH h₀)
+        ((infTrace hH U).toOpenSubgroup.toCompactOpens (infTrace hH U).isCompact) =
+      normalized A U₀.toOpenSubgroup U₀.isCompact h₀
+        (U.toOpenSubgroup.toCompactOpens U.isCompact) := by
+  rw [quotientVolume, mul_assoc, IsUnit.val_inv_mul, mul_one]
+
+/-- The volume of `(H ∩ N) \ (H ∩ N) U` is a unit. -/
 theorem isUnit_quotientVolume {U : CompactOpenSubgroup N} (hU : HasUnitProOrder A U.toSubgroup) :
-    IsUnit (quotientVolume hH h₀ U) :=
-  ((isUnit_normalized_apply_toCompactOpens_iff _ _ _ _).2 hU).mul
-    ((isUnit_normalized_apply_toCompactOpens_iff _ _ _ _).2
-      (hasUnitProOrder_infTrace hH hU)).ringInverse
+    IsUnit (quotientVolume hH h₀ hU) :=
+  ((isUnit_normalized_apply_toCompactOpens_iff _ _ _ _).2 hU).mul (Units.isUnit _)
+
+omit [IsTopologicalGroup G] [TotallyDisconnectedSpace G] in
+/-- The relative index of the traces of `U` and `U'` on `H ∩ N`, computed in `N`. -/
+private theorem relIndex_infTrace (U U' : CompactOpenSubgroup N) :
+    (infTrace hH U).toSubgroup.relIndex (infTrace hH U').toSubgroup =
+      U.toSubgroup.relIndex (H.subgroupOf N ⊓ U'.toSubgroup) := by
+  rw [CompactOpenSubgroup.toSubgroup_comap, CompactOpenSubgroup.toSubgroup_comap,
+    Subgroup.relIndex_comap, Subgroup.map_comap_eq, Subgroup.inclusion_range,
+    Subgroup.inf_subgroupOf_right]
+
+/-- For `U ≤ U'`, the volumes of `(H ∩ N) \ (H ∩ N) U'` and `(H ∩ N) \ (H ∩ N) U` satisfy
+`vol U' * [H ∩ U' : H ∩ U] = [U' : U] * vol U`. -/
+private theorem quotientVolume_mul_relIndex {U U' : CompactOpenSubgroup N} (h : U ≤ U')
+    (hU : HasUnitProOrder A U.toSubgroup) (hU' : HasUnitProOrder A U'.toSubgroup) :
+    quotientVolume hH h₀ hU' *
+        ((infTrace hH U).toSubgroup.relIndex (infTrace hH U').toSubgroup : A) =
+      (U.toSubgroup.relIndex U'.toSubgroup : A) * quotientVolume hH h₀ hU := by
+  refine (isUnit_normalized_infTrace hH h₀ hU).mul_right_cancel ?_
+  rw [mul_assoc, mul_assoc, quotientVolume_mul_normalized_infTrace, ← nsmul_eq_mul, ← nsmul_eq_mul,
+    ← apply_toCompactOpens_eq_relIndex_smul _ U'.isCompact U.isCompact h,
+    ← apply_toCompactOpens_eq_relIndex_smul _ (infTrace hH U').isCompact (infTrace hH U).isCompact
+      (U.comap_mono h _ _), quotientVolume_mul_normalized_infTrace]
 
 /-- For `U ≤ U'`, the volumes of `(H ∩ N) \ (H ∩ N) U'` and `(H ∩ N) \ (H ∩ N) U` differ by the
 factor `[H ∩ U' : H ∩ U] / [U' : U]`. -/
 private theorem quotientVolume_mul_index {U U' : CompactOpenSubgroup N} (h : U ≤ U')
-    (hU' : HasUnitProOrder A U'.toSubgroup) :
-    quotientVolume hH h₀ U' * (Ring.inverse ((U.toSubgroup.subgroupOf U'.toSubgroup).index : A) *
+    (hU : HasUnitProOrder A U.toSubgroup) (hU' : HasUnitProOrder A U'.toSubgroup) :
+    quotientVolume hH h₀ hU' * (Ring.inverse ((U.toSubgroup.subgroupOf U'.toSubgroup).index : A) *
       (U.toSubgroup.subgroupOf U'.toSubgroup).relIndex
-        ((H.subgroupOf N).subgroupOf U'.toSubgroup)) = quotientVolume hH h₀ U := by
+        ((H.subgroupOf N).subgroupOf U'.toSubgroup)) = quotientVolume hH h₀ hU := by
   have hidx : (infTrace hH U).toSubgroup.relIndex (infTrace hH U').toSubgroup =
       (U.toSubgroup.subgroupOf U'.toSubgroup).relIndex
         ((H.subgroupOf N).subgroupOf U'.toSubgroup) := by
-    rw [← Subgroup.inf_subgroupOf_right (H.subgroupOf N),
-      Subgroup.relIndex_subgroupOf inf_le_right, CompactOpenSubgroup.toSubgroup_comap,
-      CompactOpenSubgroup.toSubgroup_comap, Subgroup.relIndex_comap, Subgroup.map_comap_eq,
-      Subgroup.inclusion_range, Subgroup.inf_subgroupOf_right]
-  have h₁ : IsUnit ((U.toSubgroup.subgroupOf U'.toSubgroup).index : A) :=
+    rw [relIndex_infTrace, ← Subgroup.inf_subgroupOf_right (H.subgroupOf N),
+      Subgroup.relIndex_subgroupOf inf_le_right]
+  have h₁ : IsUnit (U.toSubgroup.relIndex U'.toSubgroup : A) :=
     hU'.isUnit_relIndex_openSubgroup U'.isCompact U.toOpenSubgroup
-  have h₂ : IsUnit ((infTrace hH U).toSubgroup.relIndex (infTrace hH U').toSubgroup : A) :=
-    (hasUnitProOrder_infTrace hH hU').isUnit_relIndex_openSubgroup (infTrace hH U').isCompact
-      (infTrace hH U).toOpenSubgroup
-  have alg (x y a b : A) (ha : IsUnit a) (hb : IsUnit b) :
-      a * x * (y * Ring.inverse b) * (Ring.inverse a * b) = x * y := by
-    linear_combination x * y * (Ring.inverse b * b * Ring.mul_inverse_cancel a ha +
-      Ring.inverse_mul_cancel b hb)
-  rw [← hidx, quotientVolume, quotientVolume,
-    apply_toCompactOpens_eq_relIndex_smul _ U'.isCompact U.isCompact h,
-    apply_toCompactOpens_eq_relIndex_smul _ (infTrace hH U').isCompact (infTrace hH U).isCompact
-      (U.comap_mono h _ _), nsmul_eq_mul, nsmul_eq_mul, Ring.mul_inverse_rev]
-  -- the relative index of `U` in `U'` is by definition the index of its trace on `U'`
-  exact alg _ _ _ _ h₁ h₂
+  rw [← hidx, mul_left_comm, quotientVolume_mul_relIndex hH h₀ h hU hU', ← Subgroup.relIndex,
+    Ring.inverse_mul_cancel_left _ _ h₁]
+
+omit [IsTopologicalGroup G] [TotallyDisconnectedSpace G] in
+/-- For `W ≤ U ≤ U'`, the set `U' ∩ (H ∩ N) U` consists of `[H ∩ U' : H ∩ U] [U : W]` left cosets
+of `W`. -/
+private theorem ncard_image_mk_inter_mul {W U U' : CompactOpenSubgroup N} (hW : W ≤ U)
+    (hU : U ≤ U') :
+    (((↑) : N → N ⧸ W.toSubgroup) '' (U' ∩ ((H.subgroupOf N : Set N) * (U : Set N)))).ncard =
+      (infTrace hH U).toSubgroup.relIndex (infTrace hH U').toSubgroup *
+        W.toSubgroup.relIndex U.toSubgroup := by
+  have e : (U' : Set N) ∩ ((H.subgroupOf N : Set N) * (U : Set N)) =
+      ((U'.toSubgroup ⊓ H.subgroupOf N : Subgroup N) : Set N) * (U.toSubgroup : Set N) :=
+    (Subgroup.inf_mul_assoc _ _ _ hU).symm
+  rw [e, Subgroup.ncard_image_mk_of_le (W := U.toSubgroup) ?_ hW,
+    ← QuotientGroup.preimage_image_mk_eq_mul, image_preimage_eq _ QuotientGroup.mk_surjective,
+    Subgroup.ncard_image_mk_eq_relIndex, relIndex_infTrace, inf_comm]
+  rintro _ ⟨m, hm, v, hv, rfl⟩ w hw
+  exact ⟨m, hm, v * w, mul_mem hv hw, (mul_assoc _ _ _).symm⟩
+
+/-- **The volume depends only on the subset of `(H ∩ N) \ N`.** If `(H ∩ N) U = (H ∩ N) U'`, and `U`
+and `U'` lie in a common compact open subgroup of `N`, then `(H ∩ N) \ (H ∩ N) U` has the same
+volume whether it is computed with `U` or with `U'`. -/
+theorem quotientVolume_congr {U U' U₁ : CompactOpenSubgroup N}
+    (hU : HasUnitProOrder A U.toSubgroup) (hU' : HasUnitProOrder A U'.toSubgroup)
+    (h : U ≤ U₁) (h' : U' ≤ U₁)
+    (hUU' : (H.subgroupOf N : Set N) * (U : Set N) = (H.subgroupOf N : Set N) * (U' : Set N)) :
+    quotientVolume hH h₀ hU = quotientVolume hH h₀ hU' := by
+  let T (V : CompactOpenSubgroup N) := (infTrace hH V).toSubgroup
+  obtain ⟨W, hWU, hWU'⟩ : ∃ W : CompactOpenSubgroup N, W ≤ U ∧ W ≤ U' :=
+    ⟨U ⊓ U', inf_le_left, inf_le_right⟩
+  have hW : HasUnitProOrder A W.toSubgroup :=
+    HasUnitProOrder.mono_openSubgroup (K := U.toOpenSubgroup) hU U.isCompact hWU
+  have hc : (T U).relIndex (T U₁) * W.toSubgroup.relIndex U.toSubgroup =
+      (T U').relIndex (T U₁) * W.toSubgroup.relIndex U'.toSubgroup := by
+    rw [← ncard_image_mk_inter_mul hH hWU h, ← ncard_image_mk_inter_mul hH hWU' h', hUU']
+  have ht {V : CompactOpenSubgroup N} (hWV : W ≤ V) (hV : V ≤ U₁) :
+      (T W).relIndex (T V) * (T V).relIndex (T U₁) = (T W).relIndex (T U₁) :=
+    Subgroup.relIndex_mul_relIndex _ _ _ (W.comap_mono hWV _ _) (V.comap_mono hV _ _)
+  have h0 (V : CompactOpenSubgroup N) : (T V).relIndex (T U₁) ≠ 0 :=
+    Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact (infTrace hH V).isOpen
+      (infTrace hH U₁).isCompact
+  have key : W.toSubgroup.relIndex U.toSubgroup * (T W).relIndex (T U') =
+      W.toSubgroup.relIndex U'.toSubgroup * (T W).relIndex (T U) := by
+    refine Nat.eq_of_mul_eq_mul_left (Nat.pos_of_ne_zero (mul_ne_zero (h0 U) (h0 U'))) ?_
+    linear_combination ((T W).relIndex (T U') * (T U').relIndex (T U₁)) * hc +
+      ((T U').relIndex (T U₁) * W.toSubgroup.relIndex U'.toSubgroup) *
+        ((ht hWU' h').trans (ht hWU h).symm)
+  have hu {V : CompactOpenSubgroup N} (hV : HasUnitProOrder A V.toSubgroup) :
+      IsUnit ((T W).relIndex (T V) : A) :=
+    (hasUnitProOrder_infTrace hH hV).isUnit_relIndex_openSubgroup (infTrace hH V).isCompact
+      (infTrace hH W).toOpenSubgroup
+  have keyA := congrArg (Nat.cast (R := A)) key
+  push_cast at keyA
+  refine ((hu hU).mul (hu hU')).mul_right_cancel ?_
+  linear_combination ((T W).relIndex (T U') : A) *
+      quotientVolume_mul_relIndex hH h₀ hWU hW hU -
+    ((T W).relIndex (T U) : A) * quotientVolume_mul_relIndex hH h₀ hWU' hW hU' +
+      quotientVolume hH h₀ hW * keyA
 
 end Volume
 
@@ -198,14 +288,17 @@ theorem relConjModulus_eq (hN : H ≤ Subgroup.normalizer (N : Set G))
   rw [relConjModulus, conjModulus_eq _ _ _ hU₁ h₁, conjModulus_eq _ _ _ hU₂ h₂]
 
 /-- The volumes of `(H ∩ N) \ (H ∩ N) U` scale by `relConjModulus` under conjugation of `U`. -/
-private theorem quotientVolume_conjAut_smul (h : H) (U : CompactOpenSubgroup N) :
-    quotientVolume hH h₀ (conjAut N h • U) = relConjModulus hH h₀ h * quotientVolume hH h₀ U := by
-  simp only [quotientVolume, infTrace_conjAut_smul]
+private theorem quotientVolume_conjAut_smul (h : H) {U : CompactOpenSubgroup N}
+    (hU : HasUnitProOrder A U.toSubgroup) (hU' : HasUnitProOrder A (conjAut N h • U).toSubgroup) :
+    quotientVolume hH h₀ hU' = relConjModulus hH h₀ h * quotientVolume hH h₀ hU := by
+  refine (isUnit_normalized_infTrace hH h₀ hU').mul_right_cancel
+    ((quotientVolume_mul_normalized_infTrace hH h₀ hU').trans ?_)
+  simp only [infTrace_conjAut_smul]
   rw [apply_smul_toCompactOpens U₀.isCompact h₀,
     apply_smul_toCompactOpens (infTrace hH U₀).isCompact (hasUnitProOrder_infTrace hH h₀),
-    Ring.mul_inverse_rev, Ring.inverse_unit, relConjModulus, _root_.mul_apply,
-    _root_.inv_apply, conjModulus_apply, conjModulus_apply, Units.val_mul]
-  ring
+    ← quotientVolume_mul_normalized_infTrace hH h₀ hU, relConjModulus, _root_.mul_apply,
+    _root_.inv_apply, conjModulus_apply, conjModulus_apply, Units.val_mul, mul_mul_mul_comm,
+    Units.inv_mul_cancel_right]
 
 /-- The relative conjugation modulus is trivial on the elements of `H ∩ N` that lie in a compact
 open subgroup of `N` of invertible pro-order. -/
@@ -219,7 +312,7 @@ theorem relConjModulus_apply_eq_one {U : CompactOpenSubgroup N}
       fun hx ↦ mul_mem (mul_mem (inv_mem hhU) hx) hhU⟩
     convert mul_mem (mul_mem hhU hx) (inv_mem hhU)
     exact Subtype.ext (by simp [mul_assoc])
-  have key := quotientVolume_conjAut_smul hH h₀ h U
+  have key := quotientVolume_conjAut_smul hH h₀ h hU (hs.symm ▸ hU)
   simp only [hs] at key
   exact Units.ext <| (isUnit_quotientVolume hH h₀ hU).mul_right_cancel
     (key.symm.trans (one_mul _).symm)
@@ -227,16 +320,20 @@ theorem relConjModulus_apply_eq_one {U : CompactOpenSubgroup N}
 /-- If `N ≤ H`, the space `(H ∩ N) \ N` is a point and the relative conjugation modulus is
 trivial. -/
 theorem relConjModulus_eq_one (hNH : N ≤ H) : relConjModulus hH h₀ = 1 := by
-  have hvol {U U' : CompactOpenSubgroup N} (h : U ≤ U') (hU' : HasUnitProOrder A U'.toSubgroup) :
-      quotientVolume hH h₀ U' = quotientVolume hH h₀ U := by
+  have hvol {U U' : CompactOpenSubgroup N} (h : U ≤ U') (hU : HasUnitProOrder A U.toSubgroup)
+      (hU' : HasUnitProOrder A U'.toSubgroup) :
+      quotientVolume hH h₀ hU' = quotientVolume hH h₀ hU := by
     have hidx : IsUnit ((U.toSubgroup.subgroupOf U'.toSubgroup).index : A) :=
       hU'.isUnit_relIndex_openSubgroup U'.isCompact U.toOpenSubgroup
-    rw [← quotientVolume_mul_index hH h₀ h hU', Subgroup.subgroupOf_eq_top.2 hNH,
+    rw [← quotientVolume_mul_index hH h₀ h hU hU', Subgroup.subgroupOf_eq_top.2 hNH,
       Subgroup.top_subgroupOf, Subgroup.relIndex_top_right, Ring.inverse_mul_cancel _ hidx, mul_one]
   refine MonoidHom.ext fun h ↦ Units.ext ?_
   have hU : HasUnitProOrder A (conjAut N h • U₀).toSubgroup := h₀.smul_compactOpenSubgroup _
+  have hinf : HasUnitProOrder A (conjAut N h • U₀ ⊓ U₀).toSubgroup :=
+    HasUnitProOrder.mono_openSubgroup (K := U₀.toOpenSubgroup) h₀ U₀.isCompact inf_le_right
   refine (isUnit_quotientVolume hH h₀ h₀).mul_right_cancel ?_
-  rw [← quotientVolume_conjAut_smul, hvol inf_le_left hU, ← hvol inf_le_right h₀,
+  rw [← quotientVolume_conjAut_smul hH h₀ h h₀ hU, hvol inf_le_left hinf hU,
+    ← hvol inf_le_right hinf h₀,
     _root_.one_apply, Units.val_one, one_mul]
 
 /-- The relative conjugation modulus is a smooth character. -/
@@ -428,27 +525,27 @@ include hN hev hp in
 private theorem quotientVolume_smul_eq {U U' : CompactOpenSubgroup N}
     (hU : HasUnitProOrder A U.toSubgroup) (hU' : HasUnitProOrder A U'.toSubgroup)
     {f : E} (hfU : IsSupportedOver ρ H ev U f) (hfU' : IsSupportedOver ρ H ev U' f) :
-    quotientVolume hH h₀ U' • p (ev (averageOver ρ U' hU' f)) =
-      quotientVolume hH h₀ U • p (ev (averageOver ρ U hU f)) := by
+    quotientVolume hH h₀ hU' • p (ev (averageOver ρ U' hU' f)) =
+      quotientVolume hH h₀ hU • p (ev (averageOver ρ U hU f)) := by
   obtain ⟨U₁, hU₁, h⟩ := hN (U ∪ U') (U.isCompact.union U'.isCompact)
   have key {U₂ : CompactOpenSubgroup N} (hU₂ : HasUnitProOrder A U₂.toSubgroup) (hle : U₂ ≤ U₁)
       (hfU₂ : IsSupportedOver ρ H ev U₂ f) :
-      quotientVolume hH h₀ U₁ • p (ev (averageOver ρ U₁ hU₁ f)) =
-        quotientVolume hH h₀ U₂ • p (ev (averageOver ρ U₂ hU₂ f)) := by
+      quotientVolume hH h₀ hU₁ • p (ev (averageOver ρ U₁ hU₁ f)) =
+        quotientVolume hH h₀ hU₂ • p (ev (averageOver ρ U₂ hU₂ f)) := by
     rw [map_averageOver_eq_smul hU₂ hU₁ hev p hle (fun m hm _ ↦ hp m hm) hfU₂, ← mul_smul,
-      quotientVolume_mul_index hH h₀ hle hU₁]
+      quotientVolume_mul_index hH h₀ hle hU₂ hU₁]
   rw [← key hU (fun _ hx ↦ h (.inl hx)) hfU, key hU' (fun _ hx ↦ h (.inr hx)) hfU']
 
 variable (ev p) in
 private def quotientIntegralFun (f : E) : W :=
   have h := exists_isSupportedOver ρ hN hf isCompact_empty f f
-  quotientVolume hH h₀ h.choose • p (ev (averageOver ρ h.choose h.choose_spec.1 f))
+  quotientVolume hH h₀ h.choose_spec.1 • p (ev (averageOver ρ h.choose h.choose_spec.1 f))
 
 include hev hp in
 private theorem quotientIntegralFun_eq {U : CompactOpenSubgroup N}
     (hU : HasUnitProOrder A U.toSubgroup) {f : E} (hfU : IsSupportedOver ρ H ev U f) :
     quotientIntegralFun ρ ev p hN hf hH h₀ f =
-      quotientVolume hH h₀ U • p (ev (averageOver ρ U hU f)) :=
+      quotientVolume hH h₀ hU • p (ev (averageOver ρ U hU f)) :=
   have h := exists_isSupportedOver ρ hN hf isCompact_empty f f
   quotientVolume_smul_eq ρ hN hev hp hH h₀ hU h.choose_spec.1 hfU h.choose_spec.2.2.1
 
@@ -478,7 +575,7 @@ def quotientIntegral : E →ₗ[A] W where
 `p (ev (e_U f))`. -/
 theorem quotientIntegral_eq {U : CompactOpenSubgroup N} (hU : HasUnitProOrder A U.toSubgroup)
     {f : E} (hfU : IsSupportedOver ρ H ev U f) : quotientIntegral ρ hN hf hev hp hH h₀ f =
-      quotientVolume hH h₀ U • p (ev (averageOver ρ U hU f)) :=
+      quotientVolume hH h₀ hU • p (ev (averageOver ρ U hU f)) :=
   quotientIntegralFun_eq ρ hN hf hev hp hH h₀ hU hfU
 
 /-- **The integral is invariant under `N`.** -/
@@ -507,8 +604,8 @@ theorem quotientIntegral_apply_mem [N.Normal] (h : H) (T : W →ₗ[A] W)
   have hU' : HasUnitProOrder A (conjAut N h • U).toSubgroup := hU.smul_compactOpenSubgroup _
   rw [quotientIntegral_eq ρ hN hf hev hp hH h₀ hU hfU,
     quotientIntegral_eq ρ hN hf hev hp hH h₀ hU' (hfU.conjAut_smul hev h),
-    averageOver_conjAut_smul ρ hU f h hU', hev, quotientVolume_conjAut_smul, map_smul, hT, mul_smul,
-    Units.smul_def]
+    averageOver_conjAut_smul ρ hU f h hU', hev, quotientVolume_conjAut_smul hH h₀ h hU hU',
+    map_smul, hT, mul_smul, Units.smul_def]
 
 /-- **Naturality of the integral.** Let `T : E → E'` be a map of representations of `G`, and let
 `a : V → V'` and `b : W → W'` be linear maps compatible with `T` through `ev` and `p`. Then the

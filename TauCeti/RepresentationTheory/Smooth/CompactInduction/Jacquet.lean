@@ -677,7 +677,7 @@ theorem cIndFunctorJacquetIso_hom_app_hom_hom_apply_mk (X : SmoothRep.{max v w} 
     (hf : ∀ n : N, f.val.val (n * ι l) ≠ 0 → ∃ u ∈ U, (n * (u : N)⁻¹ : G) ∈ H) :
     (((cIndFunctorJacquetIso hι hN hHι hex hH h₀).hom.app X).hom.hom
       (Coinvariants.mk (((cIndFunctor.{u, v, w} A H).obj X).obj.ρ.comp N.subtype) f)).val.val l =
-      quotientVolume hH h₀ U • Coinvariants.mk (((twist (relConjModulus hH h₀)
+      quotientVolume hH h₀ hU • Coinvariants.mk (((twist (relConjModulus hH h₀)
         (isSmoothCharacter_relConjModulus hH h₀)).obj X).obj.ρ.comp (N.subgroupOf H).subtype)
           ((averageOver ((cIndFunctor.{u, v, w} A H).obj X).obj.ρ U hU
             (((cIndFunctor.{u, v, w} A H).obj X).obj.ρ (ι l) f)).val.val 1) := by
@@ -688,7 +688,7 @@ theorem cIndFunctorJacquetIso_hom_app_hom_hom_apply_mk (X : SmoothRep.{max v w} 
     fun h ↦ hn ?_)).trans ?_
   · exact (evalOne_apply X n _).trans
       ((compactInduction_apply_apply (σ := X.obj.ρ) f (ι l) n).trans h)
-  · exact congrArg (fun v ↦ quotientVolume hH h₀ U • fiberMk N ι (relConjModulus hH h₀)
+  · exact congrArg (fun v ↦ quotientVolume hH h₀ hU • fiberMk N ι (relConjModulus hH h₀)
       (isSmoothCharacter_relConjModulus hH h₀) X v) (cIndEvalOne_hom_hom_apply X _)
 
 end TauCeti.SmoothRep
