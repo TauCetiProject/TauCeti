@@ -90,14 +90,10 @@ theorem existsUnique_comp_iff (hp : I.IsLeviQuotient p) {K : _root_.CommHopfAlgC
 that is compatible with the homomorphisms from `P`. -/
 theorem existsUnique_iso (hp : I.IsLeviQuotient p) {M' : FiniteTypeCommHopfAlgCat.{u, u} F}
     {p' : M'.obj ⟶ CommHopfAlgCat.quotient G.obj I} (hp' : I.IsLeviQuotient p') :
-    ∃! e : M.obj ≅ M'.obj, e.hom ≫ p' = p := by
-  have : Mono p := ConcreteCategory.mono_of_injective p hp.injective
-  have : Mono p' := ConcreteCategory.mono_of_injective p' hp'.injective
-  obtain ⟨ψ, hψ, -⟩ := (hp'.existsUnique_comp_iff p).mpr hp.kernelHopfIdeal_eq.le
-  obtain ⟨ψ', hψ', -⟩ := (hp.existsUnique_comp_iff p').mpr hp'.kernelHopfIdeal_eq.le
-  exact ⟨⟨ψ, ψ', by rw [← cancel_mono p, Category.assoc, hψ', hψ, Category.id_comp],
-    by rw [← cancel_mono p', Category.assoc, hψ, hψ', Category.id_comp]⟩, hψ,
-    fun e he ↦ Iso.ext ((cancel_mono p').mp (he.trans hψ.symm))⟩
+    ∃! e : M.obj ≅ M'.obj, e.hom ≫ p' = p :=
+  CommHopfAlgCat.existsUnique_iso_of_kernelHopfIdeal_eq_of_faithfullyFlat p p'
+    (p.faithfullyFlat_of_injective hp.injective) (p'.faithfullyFlat_of_injective hp'.injective)
+    (hp.kernelHopfIdeal_eq.trans hp'.kernelHopfIdeal_eq.symm)
 
 open FiniteTypeCommHopfAlgCat in
 /-- The target of a Levi quotient has trivial unipotent radical. -/
