@@ -150,11 +150,7 @@ theorem length_getD_robinsonSchenstedKnuth_fst (ws : List (α × β)) (i : ℕ) 
   | nil => simp
   | append_singleton ws w ih =>
     rw [robinsonSchenstedKnuth_append_singleton, length_getD_rowInsert,
-      getD_appendToRow _ (rowInsertIndex_le_length_snd ws w.2)]
-    split_ifs with h
-    · subst h
-      rw [length_append, length_singleton, ih]
-    · rw [Nat.add_zero, ih]
+      length_getD_appendToRow _ (rowInsertIndex_le_length_snd ws w.2), ih]
 
 /-- **The insertion tableau has the bottom letters as entries.** -/
 theorem flatten_robinsonSchenstedKnuth_fst_perm (ws : List (α × β)) :

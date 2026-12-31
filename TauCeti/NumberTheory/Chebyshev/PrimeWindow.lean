@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.SpecialFunctions.LogIntegral.Basic
 public import TauCeti.NumberTheory.Chebyshev.ResidueClass
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
 # Prime windows from progression estimates
@@ -14,16 +14,20 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 A uniform Siegel–Walfisz estimate for the von Mangoldt sum supplies primes in every reduced
 class in windows of any fixed positive logarithmic width, even as the modulus grows like a
 power of the logarithm of the left endpoint. Subtract the two endpoint estimates and remove
-the higher prime powers using the unrestricted Chebyshev bound.
+the higher prime powers using the unrestricted Chebyshev bound. The prime-counting form of
+Siegel–Walfisz also gives these windows directly, with an error bounded by a constant times
+`x / (φ(q) * (log x)^2)` for `q ≤ (log x)^A`
+(`Chebyshev.eventually_exists_prime_log_mem_Ioc_of_primeCountAP_error`).
 
 For the classical progression estimate, see Montgomery–Vaughan,
-*Multiplicative Number Theory I*, Corollary 11.19. The transfer below uses only the stated
-error bound, with one more logarithmic power of saving than the modulus exponent.
+*Multiplicative Number Theory I*, Corollary 11.19. The transfer from the von Mangoldt sum
+uses an error bound with one more logarithmic power of saving than the modulus exponent.
 -/
 
 public section
 
 open Filter Real Set
+open TauCeti.Real (logIntegral le_logIntegral_sub_logIntegral)
 open scoped Topology Chebyshev
 
 namespace Chebyshev
@@ -98,5 +102,61 @@ theorem eventually_exists_prime_log_mem_Ioc_of_psiAP_error (A : ℕ) {w C : ℝ}
   have hppos : 0 < (p : ℝ) := by exact_mod_cast hp.pos
   exact ⟨p, hp, hpa, (lt_log_iff_exp_lt hppos).mpr hpL,
     (log_le_iff_le_exp hppos).mpr (hpR.trans (exp_le_exp.mpr (by linarith)))⟩
+
+/-- A uniform progression estimate for the prime count with error at most a constant times
+`x / (φ(q) * (log x)^2)` implies a prime in every logarithmic window `(U, U + W]` of width
+`W ≥ w > 0` for large `U`, for every reduced class modulo any nonzero `q ≤ U^A`. -/
+theorem eventually_exists_prime_log_mem_Ioc_of_primeCountAP_error (A : ℕ) {w C : ℝ} (hw : 0 < w)
+    (hπ : ∀ᶠ x : ℝ in atTop, ∀ (q : ℕ) (a : (ZMod q)ˣ), q ≠ 0 → (q : ℝ) ≤ log x ^ A →
+      |(primeCountAP q a x : ℝ) - logIntegral x / q.totient| ≤ C * x / (q.totient * log x ^ 2)) :
+    ∀ᶠ U : ℝ in atTop, ∀ (q : ℕ) (a : (ZMod q)ˣ), q ≠ 0 → (q : ℝ) ≤ U ^ A →
+      ∀ W ≥ w, ∃ p : ℕ, p.Prime ∧ (p : ZMod q) = a ∧ log (p : ℝ) ∈ Ioc U (U + W) := by
+  have hwexp : 0 < 1 - exp (-w) := sub_pos.mpr (exp_lt_one_iff.mpr (neg_neg_of_pos hw))
+  have hshift : Tendsto (fun U : ℝ ↦ U + w) atTop atTop :=
+    tendsto_atTop_add_const_right _ _ tendsto_id
+  filter_upwards [tendsto_exp_atTop.eventually hπ, (tendsto_exp_atTop.comp hshift).eventually hπ,
+    eventually_ge_atTop w, eventually_gt_atTop (4 * |C| / (1 - exp (-w)))]
+    with U hL hR hUw hlarge
+  intro q a hq hsmall W hW
+  simp only [Function.comp_apply, log_exp] at hL hR
+  have hU := hw.trans_le hUw
+  have hx : exp U ≤ exp (U + w) := exp_le_exp.mpr (by linarith)
+  have ha : 1 < exp U := one_lt_exp_iff.mpr hU
+  have htot : 0 < (q.totient : ℝ) := by exact_mod_cast Nat.totient_pos.mpr (Nat.pos_of_ne_zero hq)
+  have hsmall' : (q : ℝ) ≤ (U + w) ^ A := hsmall.trans (by gcongr; linarith)
+  have hden : q.totient * U ^ 2 ≤ q.totient * (U + w) ^ 2 := by gcongr; linarith
+  have hleft := (hL q a hq hsmall).trans (div_le_div_of_nonneg_right
+    (mul_le_mul (le_abs_self C) hx (exp_pos _).le (abs_nonneg _)) (by positivity))
+  have hright := (hR q a hq hsmall').trans ((div_le_div_of_nonneg_right
+    (mul_le_mul_of_nonneg_right (le_abs_self C) (exp_pos _).le) (by positivity)).trans
+    (div_le_div_of_nonneg_left (by positivity) (by positivity) hden))
+  have hLi := le_logIntegral_sub_logIntegral ha (ha.trans_le hx)
+  rw [log_exp] at hLi
+  -- The factor `1 - exp (-w)` expresses the endpoint gap on the scale of the right endpoint.
+  have hmain : (1 - exp (-w)) / 2 * (exp (U + w) / (q.totient * U)) ≤
+      logIntegral (exp (U + w)) / q.totient - logIntegral (exp U) / q.totient := by
+    have hgap : exp (U + w) * (1 - exp (-w)) = exp (U + w) - exp U := by
+      rw [mul_sub, mul_one, ← exp_add, add_neg_cancel_right]
+    rw [← sub_div]
+    refine le_trans ?_ (div_le_div_of_nonneg_right hLi htot.le)
+    calc _ = (exp (U + w) - exp U) / ((2 * U) * q.totient) := by
+          rw [← hgap]
+          field_simp
+      _ ≤ _ := by
+        rw [div_div]
+        exact div_le_div_of_nonneg_left (sub_nonneg.mpr hx) (by positivity) (by gcongr; linarith)
+  have herr : 2 * (|C| * exp (U + w) / (q.totient * U ^ 2)) <
+      (1 - exp (-w)) / 2 * (exp (U + w) / (q.totient * U)) := by
+    calc 2 * (|C| * exp (U + w) / (q.totient * U ^ 2)) =
+        (2 * |C| / U) * (exp (U + w) / (q.totient * U)) := by field
+      _ < _ := mul_lt_mul_of_pos_right
+        ((div_lt_iff₀ hU).mpr (by linarith [(div_lt_iff₀ hwexp).mp hlarge])) (by positivity)
+  have hcount : (primeCountAP q a (exp U) : ℝ) < primeCountAP q a (exp (U + w)) := by
+    linarith only [hmain, herr, (le_abs_self _).trans hleft, (neg_abs_le _).trans'
+      (neg_le_neg hright)]
+  obtain ⟨p, hp, hpa, hpL, hpR⟩ := primeCountAP_lt_iff_exists_prime.mp (Nat.cast_lt.mp hcount)
+  have hppos : 0 < (p : ℝ) := by exact_mod_cast hp.pos
+  exact ⟨p, hp, hpa, (lt_log_iff_exp_lt hppos).mpr hpL,
+    ((log_le_iff_le_exp hppos).mpr hpR).trans (add_le_add_right hW U)⟩
 
 end Chebyshev

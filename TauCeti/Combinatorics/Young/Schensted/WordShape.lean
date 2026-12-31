@@ -9,6 +9,9 @@ public import TauCeti.Combinatorics.Young.Addable
 public import TauCeti.Combinatorics.Young.Schensted.KnuthEquiv
 public import TauCeti.Combinatorics.Young.Schensted.Shape
 
+import TauCeti.Data.List.Sort
+import TauCeti.Data.Multiset.Count.LE
+
 /-!
 # The shape of the insertion tableau of a word
 
@@ -17,7 +20,9 @@ The insertion tableau of a word over a linear order has a Young diagram as its s
 cell to it (`List.isAddable_wordShape`, `List.wordShape_append_singleton`). The insertion tableau
 of the subword formed by the letters in a lower set, for instance those below a bound, consists of
 the entries of the insertion tableau of the word in this set, which gives the row lengths of its
-shape (`List.rowLen_wordShape_filter`).
+shape (`List.rowLen_wordShape_filter`). The shapes of the subwords of the letters at most `a`, for
+all `a`, determine the word up to Knuth equivalence
+(`List.knuthEquiv_iff_forall_wordShape_filter_le_eq`).
 
 ## Main definitions
 
@@ -138,5 +143,19 @@ theorem rowLen_wordShape_filter {p : α → Bool} (hp : IsLowerSet {a | p a}) (w
     (w.filter p).wordShape.rowLen r = ((robinsonSchensted w).1.getD r []).countP p := by
   rw [rowLen_wordShape, robinsonSchensted_filter_fst hp,
     (isTableauRows_robinsonSchensted_fst w).getD_filter hp, countP_eq_length_filter]
+
+/-- **The shapes of the letters at most `a` determine a word up to Knuth equivalence**, as `a` runs
+through the alphabet. -/
+theorem knuthEquiv_iff_forall_wordShape_filter_le_eq {u w : List α} :
+    KnuthEquiv u w ↔ ∀ a, (u.filter (· ≤ a)).wordShape = (w.filter (· ≤ a)).wordShape := by
+  have hlower (a : α) : IsLowerSet {x | decide (x ≤ a) = true} := by
+    simpa only [decide_eq_true_eq, Set.Iic_def] using IsLowerSet.Iic a
+  refine ⟨fun h a => (h.filter (hlower a).ordConnected).wordShape_eq, fun h => ?_⟩
+  have hu := isTableauRows_robinsonSchensted_fst u
+  have hw := isTableauRows_robinsonSchensted_fst w
+  refine knuthEquiv_of_robinsonSchensted_fst_eq (eq_of_forall_getD_perm hu.nil_notMem hw.nil_notMem
+    hu.sortedLE hw.sortedLE fun r => Multiset.coe_eq_coe.mp (Multiset.ext_countP_le fun a => ?_))
+  simpa only [rowLen_wordShape_filter (hlower a), Multiset.coe_countP] using
+    congrArg (YoungDiagram.rowLen · r) (h a)
 
 end List

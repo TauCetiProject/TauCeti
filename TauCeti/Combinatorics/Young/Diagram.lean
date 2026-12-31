@@ -84,7 +84,8 @@ by `YoungDiagram.mem_iff_of_colLen_le_one` and counted by
 `YoungDiagram.card_eq_rowLen_of_colLen_le_one`.
 
 Finally, `YoungDiagram.cellContent` is the *content* `j - i` of the cell `(i, j)`, its column index
-minus its row index; transposition negates it (`YoungDiagram.cellContent_swap`), the product of
+minus its row index; transposition negates it (`YoungDiagram.cellContent_swap`), and so negates the
+sum of the contents of the cells (`YoungDiagram.sum_cellContent_transpose`), the product of
 `n + j - i` over the cells is the same whether the subtraction is truncated or not
 (`YoungDiagram.natCast_prod_cells_add_sub`), and `YoungDiagram.transposeCellsEquiv` identifies the
 cells of the transpose `μᵗ` with those of `μ` by the same swap of coordinates.  Deleting the first
@@ -655,6 +656,11 @@ theorem cellContent_mk (i j : ℕ) : cellContent (i, j) = j - i := (rfl)
 @[simp]
 theorem cellContent_swap (c : ℕ × ℕ) : cellContent c.swap = -cellContent c := by
   simp [cellContent_def]
+
+/-- Transposing a Young diagram negates the sum of the contents of its cells. -/
+theorem sum_cellContent_transpose (μ : YoungDiagram) :
+    ∑ c ∈ μ.transpose.cells, cellContent c = -∑ c ∈ μ.cells, cellContent c := by
+  simp only [sum_cells_transpose, cellContent_swap, Finset.sum_neg_distrib]
 
 /-- The product of `n + j - i` over the cells `(i, j)`, with subtraction in the natural numbers, is
 the product of `n` plus the content of the cell, taken in the ring. The factors agree when the

@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Monoid
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.WeightShift
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.HomogeneousCoordinates
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Inclusion
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Basic
@@ -318,22 +319,28 @@ variable (X s N) in
 /-- The **`d`-th term of the degree filtration** of the unipotent group of the grades: the
 isometries `g` of the graded Gram matrix for which `g - 1` raises the grade by at least `max d 1`.
 It is the unipotent group of the grades for `d ≤ 1` and decreases with `d`. -/
-def gradedUnipotentFiltration (d : ℤ) : Subgroup (unitaryGroupOf (gradedGram X s N)) where
-  carrier := {g | RaisesDegree (gradedGrade X s) (max d 1)
-    (((g : GL (X ⊕ Fin s) R) : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R) - 1)}
-  one_mem' := by simp
-  mul_mem' {g h} hg hh := by
-    simpa using RaisesDegree.mul_sub_one hg hh (by omega)
-  inv_mem' {g} hg := by
-    simpa [Matrix.coe_units_inv] using hg.inv_sub_one (by omega)
+def gradedUnipotentFiltration (d : ℤ) : Subgroup (unitaryGroupOf (gradedGram X s N)) :=
+  (weightShiftSubgroup (gradedGrade X s) (Set.Ici (max d 1))
+    ((IsUpperSet.Ici _).add_subset_of_subset_Ici (Set.Ici_subset_Ici.2 (by omega)))).comap
+      (unitaryGroupOf (gradedGram X s N)).subtype
+
+/-- The degree filtration is the preimage of the shift subgroup along the isometry inclusion. -/
+theorem gradedUnipotentFiltration_eq_comap (d : ℤ) :
+    gradedUnipotentFiltration X s N d =
+    (weightShiftSubgroup (gradedGrade X s) (Set.Ici (max d 1))
+      ((IsUpperSet.Ici _).add_subset_of_subset_Ici (Set.Ici_subset_Ici.2 (by omega)))).comap
+        (unitaryGroupOf (gradedGram X s N)).subtype :=
+  Subgroup.ext fun _ => Iff.rfl
 
 /-- An isometry `g` of the graded Gram matrix lies in the `d`-th term of the degree filtration
 exactly when `g - 1` raises the grade by at least `max d 1`. -/
 theorem mem_gradedUnipotentFiltration_iff_raisesDegree {d : ℤ}
     {g : unitaryGroupOf (gradedGram X s N)} :
     g ∈ gradedUnipotentFiltration X s N d ↔ RaisesDegree (gradedGrade X s) (max d 1)
-      (((g : GL (X ⊕ Fin s) R) : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R) - 1) :=
-  Iff.rfl
+      (((g : GL (X ⊕ Fin s) R) : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R) - 1) := by
+  rw [gradedUnipotentFiltration_eq_comap, Subgroup.mem_comap, Subgroup.subtype_apply,
+    mem_weightShiftSubgroup_iff_of_zero_notMem (by simp),
+    raisesDegree_iff_hasWeightShift]
 
 /-- An isometry `g` of the graded Gram matrix lies in the `d`-th term of the degree filtration
 exactly when it lies in the unipotent group of the grades and `g - 1` raises the grade by at
