@@ -23,7 +23,9 @@ The tensor product over `ℤ` gives arbitrary preadditive bimodules.
 Fixing either argument restricts a bimodule to a one-sided module. Currying the underlying
 two-variable functor assembles these slices into functors in the other argument. Conversely, an
 additive functor `Φ : C ⥤ ModCat D` assembles into the bimodule `ofLeftSlices Φ`, whose left
-slices are the values of `Φ`.
+slices are the values of `Φ`. The functor `ofLeftSlicesFunctor D C` assembles natural
+transformations of these diagrams into bimodule morphisms.
+
 The regular bimodule of `C` is its Hom bifunctor, with the two actions given by
 precomposition and postcomposition. The regular bimodule is the ambient object for
 two-sided ideals of `C`. Its slices are representable modules on `C` and on `Cᵒᵖ`, and
@@ -387,42 +389,48 @@ theorem leftSlicesOfLeftSlicesIso_inv_app (c : Cᵒᵖᵒᵖ) :
     (leftSlicesOfLeftSlicesIso Φ).inv.app c = (ofLeftSlicesSliceLeftIso Φ c.unop.unop).inv :=
   (rfl)
 
-variable {Φ} {Φ' : C ⥤ ModCat.{w} D} [Φ'.Additive]
+end OfLeftSlices
 
-/-- An isomorphism `Φ ≅ Φ'` gives an isomorphism `ofLeftSlices Φ ≅ ofLeftSlices Φ'` whose
-component at `(d, c)` is that of `Φ(c) ≅ Φ'(c)` at `d`. -/
-def ofLeftSlicesMapIso (α : Φ ≅ Φ') : ofLeftSlices Φ ≅ ofLeftSlices Φ' :=
-  ObjectProperty.isoMk _ (NatIso.ofComponents
-    (fun p ↦ ((ObjectProperty.ι _).mapIso (α.app p.unop.snd.unop)).app (op p.unop.fst))
-    (fun {p q} t ↦ Quiver.Hom.op_inj <| by
-      -- This is the naturality of the opposite components between the extensions to
-      -- `LinearTensor ℤ D Cᵒᵖ`, checked on the generating morphisms `h ⊗ 𝟙` and `𝟙 ⊗ g`.
-      refine (LinearTensor.naturality_of_tmul
-        (G := LinearTensor.lift ℤ (ofLeftSlicesBifunctor Φ'))
-        (G' := LinearTensor.lift ℤ (ofLeftSlicesBifunctor Φ))
-        (fun P ↦ ((α.hom.app P.snd.unop).hom.app (op P.fst)).op) ?_ ?_ t.unop).symm
+variable (D C) in
+/-- Assemble additive diagrams of left `D`-modules into `(D, C)`-bimodules. A natural
+transformation acts at `(d, c)` by its component at `c`, evaluated at `d`. -/
+-- Expose the object formula so `mapIso` composes directly with isomorphisms of `ofLeftSlices`.
+@[expose]
+def ofLeftSlicesFunctor : (C ⥤+ ModCat.{w} D) ⥤ Bimod.{w} D C where
+  obj Φ := ofLeftSlices Φ.obj
+  map {Φ Ψ} α := ObjectProperty.homMk (NatTrans.removeRightOp {
+    app P := ((α.hom.app P.snd.unop).hom.app (op P.fst)).op
+    naturality P Q t := by
+      -- Taking `rightOp` recovers the lifts defining `ofLeftSlices`, so we can compute
+      -- their actions on the generators `h ⊗ 𝟙` and `𝟙 ⊗ g`.
+      refine LinearTensor.naturality_of_tmul
+        (G := LinearTensor.lift ℤ (ofLeftSlicesBifunctor Ψ.obj))
+        (G' := LinearTensor.lift ℤ (ofLeftSlicesBifunctor Φ.obj))
+        (fun P ↦ ((α.hom.app P.snd.unop).hom.app (op P.fst)).op) ?_ ?_ t
       · intro d d' h c
         rw [LinearTensor.lift_map_tmul, LinearTensor.lift_map_tmul]
         simp only [ofLeftSlicesBifunctor, CategoryTheory.Functor.map_id, Category.comp_id]
-        -- After `unop`, this is the naturality of `α(c) : Φ(c) ⟶ Φ'(c)` in `d`.
         exact Quiver.Hom.unop_inj ((α.hom.app c.unop).hom.naturality h.op).symm
       · intro d c c' g
         rw [LinearTensor.lift_map_tmul, LinearTensor.lift_map_tmul]
         simp only [ofLeftSlicesBifunctor, CategoryTheory.Functor.map_id, NatTrans.id_app,
           Category.id_comp]
-        -- After `unop`, this is the naturality of `α` in `c`, evaluated at `d`.
         exact Quiver.Hom.unop_inj
-          (congrArg (fun f ↦ f.hom.app (op d)) (α.hom.naturality g.unop)).symm))
+          (congrArg (fun f ↦ f.hom.app (op d)) (α.hom.naturality g.unop)).symm })
+  map_id Φ := (rfl)
+  map_comp α β := (rfl)
 
 @[simp]
-theorem ofLeftSlicesMapIso_hom_hom_app (α : Φ ≅ Φ') (d : D) (c : C) :
-    (ofLeftSlicesMapIso α).hom.hom.app (op ⟨d, op c⟩) = (α.hom.app c).hom.app (op d) := (rfl)
+theorem ofLeftSlicesFunctor_obj (Φ : C ⥤+ ModCat.{w} D) :
+    (ofLeftSlicesFunctor D C).obj Φ = ofLeftSlices Φ.obj := (rfl)
 
 @[simp]
-theorem ofLeftSlicesMapIso_inv_hom_app (α : Φ ≅ Φ') (d : D) (c : C) :
-    (ofLeftSlicesMapIso α).inv.hom.app (op ⟨d, op c⟩) = (α.inv.app c).hom.app (op d) := (rfl)
+theorem ofLeftSlicesFunctor_map_hom_app {Φ Ψ : C ⥤+ ModCat.{w} D} (α : Φ ⟶ Ψ) (d : D) (c : C) :
+    ((ofLeftSlicesFunctor D C).map α).hom.app (op ⟨d, op c⟩) =
+      (α.hom.app c).hom.app (op d) := (rfl)
 
-end OfLeftSlices
+instance : (ofLeftSlicesFunctor.{w} D C).Additive where
+  map_add := rfl
 
 end Bimod
 
