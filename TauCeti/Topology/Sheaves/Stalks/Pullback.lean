@@ -30,6 +30,10 @@ section `s` under the unit is the germ of `s` at `f x`
 section of `f⁻¹ F` has the germ defined by a section of `F` form an open set
 (`TopCat.Sheaf.isOpen_setOf_germ_pullback_eq`). In particular the unit is a
 monomorphism if `f` is surjective (`TopCat.Sheaf.mono_pullbackPushforwardAdjunction_unit_app`).
+
+A morphism of sheaves on `Y` that is an isomorphism on the stalks at the points of `f(X)` becomes an
+isomorphism after inverse image along `f`
+(`TopCat.Sheaf.isIso_pullback_map_of_isIso_stalkFunctor_map`).
 -/
 
 public section
@@ -204,6 +208,15 @@ theorem stalkPullbackIso_hom_naturality (f : X ⟶ Y) {F G : Y.Sheaf A} (φ : F 
     ⟨congr(($((pullbackPushforwardAdjunction A f).unit.naturality φ)).hom)⟩
   exact ((h.map (stalkFunctor A (f x))).vert_comp
     ⟨stalkPushforward_naturality f ((pullback A f).map φ).hom x⟩).w
+
+/-- The inverse image along `f` of a morphism of sheaves is an isomorphism as soon as that morphism
+is an isomorphism on the stalks at the points of the image of `f`. -/
+theorem isIso_pullback_map_of_isIso_stalkFunctor_map (f : X ⟶ Y) {F G : Y.Sheaf A} (φ : F ⟶ G)
+    (h : ∀ x, IsIso ((stalkFunctor A (f x)).map φ.hom)) : IsIso ((pullback A f).map φ) := by
+  rw [isIso_iff_stalkFunctor_map_iso]
+  intro x
+  have := h x
+  exact IsIso.of_isIso_fac_left (stalkPullbackIso_hom_naturality A f φ x).symm
 
 /-- Taking the stalk at `x` of the inverse image along `f` is taking the stalk at `f x`: the
 isomorphisms `TopCat.Sheaf.stalkPullbackIso` as a natural isomorphism. -/

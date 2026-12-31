@@ -88,7 +88,8 @@ maps `Hⁿ_S(X; P) ⟶ Hⁿ(X; P)` and `Hⁿ_c(X; P) ⟶ Hⁿ(X; P)`. Throughout
 * `TauCeti.Topology.isIso_compactSupportCechCohomologyToCech_app`: on a compact Hausdorff space,
   `Hⁿ_c(X; P) ⟶ Hⁿ(X; P)` is an isomorphism for every presheaf vanishing on the empty set, and
   so for every sheaf (`TauCeti.Topology.isIso_compactSupportCechCohomologyToCech_app_sheaf`):
-  the whole space is the largest compact subset.
+  the whole space is the largest compact subset. For sheaves this is the natural isomorphism
+  `TauCeti.Topology.compactSupportCechCohomologySheafIso`.
 
 The condition that `P` vanish on the empty set cannot be dropped from
 `TauCeti.Topology.isIso_supportedSectionsι_top_app`,
@@ -667,6 +668,27 @@ theorem isIso_compactSupportCechCohomologyToCech_app_sheaf [CompactSpace X]
     IsIso ((compactSupportCechCohomologyToCech X A n).app F.obj) :=
   isIso_compactSupportCechCohomologyToCech_app n F.obj
     ((IsZero.iff_id_eq_zero _).2 (F.isTerminalOfEmpty.hom_ext _ _))
+
+variable (X A) in
+/-- On a compact space, the Čech cohomology of sheaves with compact supports is their Čech
+cohomology, naturally in the sheaf, by forgetting the supports. -/
+def compactSupportCechCohomologySheafIso [CompactSpace X] :
+    TopCat.Sheaf.forget A X ⋙ compactSupportCechCohomology X A n ≅
+      TopCat.Sheaf.forget A X ⋙ cechCohomology X A n :=
+  NatIso.ofComponents
+    -- the `IsIso` instance is passed by hand: its statement agrees with this component only up
+    -- to definitional unfolding of the sheaf wrappers, so instance search does not find it
+    (fun F ↦ @asIso _ _ _ _ ((compactSupportCechCohomologyToCech X A n).app F.obj)
+      (isIso_compactSupportCechCohomologyToCech_app_sheaf n F))
+    fun φ ↦ (compactSupportCechCohomologyToCech X A n).naturality φ.hom
+
+/-- The components of `TauCeti.Topology.compactSupportCechCohomologySheafIso` forget the
+supports. -/
+@[simp]
+theorem compactSupportCechCohomologySheafIso_hom_app [CompactSpace X] (F : TopCat.Sheaf A X) :
+    (compactSupportCechCohomologySheafIso X A n).hom.app F =
+      (compactSupportCechCohomologyToCech X A n).app F.obj :=
+  (rfl)
 
 end Cohomology
 
