@@ -35,7 +35,12 @@ differentiable and `Y` is continuous, the Young integral is the Riemann integral
 * `TauCeti.youngIntegral`: the Young integral `∫_s^t Y dX`; `TauCeti.youngIntegral_self`: it
   vanishes on degenerate intervals.
 * `TauCeti.youngIntegral_add` and `TauCeti.youngIntegral_smul`: linearity in the integrand
-  when the dyadic sums converge.
+  when the dyadic sums converge; `TauCeti.youngIntegral_sum_smul`: the form for finite linear
+  combinations.
+* `TauCeti.youngIntegral_const`: the Young integral of a constant integrand `A` is
+  `A (X t - X s)`.
+* `TauCeti.youngIntegral_congr`: for `s ≤ t`, the Young integral over `[s, t]` depends only on the
+  integrator on `[s, t]` and the integrand on `[s, t)`.
 * `TauCeti.tendsto_dyadicSum_youngIntegral`: the convergence needed for these linearity laws
   holds under Young’s Hölder hypotheses.
 * `TauCeti.norm_youngIncrement_defect_le`: the defect bound for Hölder paths.
@@ -109,6 +114,38 @@ theorem youngIntegral_smul {X : ℝ → E} {Y : ℝ → E →L[𝕜] F} {s t : �
     youngIntegral X (c • Y) s t = c • youngIntegral X Y s t := by
   simp only [youngIntegral_def] at hY ⊢
   simpa only [Pi.smul_def, smul_apply] using sewing_smul c hY
+
+/-- The Young integral of a finite linear combination of integrands is the linear combination of
+their Young integrals when the dyadic Riemann–Stieltjes sums of each integrand converge on the
+given endpoints. -/
+theorem youngIntegral_sum_smul {ι : Type*} (S : Finset ι) (c : ι → 𝕜) {X : ℝ → E}
+    {Y : ι → ℝ → E →L[𝕜] F} {s t : ℝ}
+    (hY : ∀ i ∈ S, Tendsto (dyadicSum (fun u v ↦ Y i u (X v - X u)) s t) atTop
+      (𝓝 (youngIntegral X (Y i) s t))) :
+    youngIntegral X (∑ i ∈ S, c i • Y i) s t = ∑ i ∈ S, c i • youngIntegral X (Y i) s t := by
+  simp only [youngIntegral_def] at hY ⊢
+  rw [← sewing_sum_smul S c hY]
+  congr 1
+  ext u v
+  simp only [Finset.sum_apply, Pi.smul_apply, sum_apply, smul_apply]
+
+/-- The Young integral of a constant integrand `A` is `A (X t - X s)`, for every path `X`. -/
+@[simp]
+theorem youngIntegral_const (X : ℝ → E) (A : E →L[𝕜] F) (s t : ℝ) :
+    youngIntegral X (fun _ ↦ A) s t = A (X t - X s) := by
+  simp only [youngIntegral_def, map_sub]
+  exact sewing_sub_apply (fun r ↦ A (X r)) s t
+
+/-- For `s ≤ t`, the Young integral over `[s, t]` depends only on the values of the integrator
+on `[s, t]` and of the integrand on `[s, t)`. -/
+theorem youngIntegral_congr {X X' : ℝ → E} {Y Y' : ℝ → E →L[𝕜] F} {s t : ℝ} (hst : s ≤ t)
+    (hX : EqOn X X' (Icc s t)) (hY : EqOn Y Y' (Ico s t)) :
+    youngIntegral X Y s t = youngIntegral X' Y' s t := by
+  simp only [youngIntegral_def]
+  refine sewing_congr hst fun u v hu huv hv ↦ ?_
+  rcases huv.eq_or_lt with rfl | hlt
+  · simp
+  rw [hY ⟨hu, hlt.trans_le hv⟩, hX ⟨hu, huv.trans hv⟩, hX ⟨hu.trans huv, hv⟩]
 
 /-- The defect of the Young increments of an `α`-Hölder `X` and a `β`-Hölder `Y` on `[a, b]` is
 at most `Cx Cy (t - s) ^ (α + β)`. -/
