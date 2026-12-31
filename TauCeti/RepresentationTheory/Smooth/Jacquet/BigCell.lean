@@ -53,7 +53,7 @@ vanishes and the sequence splits. If `M` is commutative, this holds over a field
 * `TauCeti.SmoothRep.shortExact_twistedBigCellHom_counit`,
   `TauCeti.SmoothRep.shortExact_normalizedBigCellHom_counit`: the exact sequences.
 * `TauCeti.SmoothRep.finrank_normalizedJacquetFunctor_normalizedParabolicInd_of_hasOpenBigCell`: if
-  `W` is free, then the rank of `r_P(i_P^G W)` is twice the rank of `W`.
+  `W` is free over a nontrivial ring, then the rank of `r_P(i_P^G W)` is twice the rank of `W`.
 * `TauCeti.SmoothRep.shortExact_normalizedBigCellHom_counit_smoothRep`: the exact sequence for a
   smooth character of `M`.
 * `TauCeti.SmoothRep.nonempty_splitting_normalizedBigCellHom_counit_smoothRep_of_isUnit_sub`,

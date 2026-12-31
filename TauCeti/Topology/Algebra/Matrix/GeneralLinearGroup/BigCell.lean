@@ -19,8 +19,8 @@ matrices of `GL₂(F)`, `N` the subgroup of upper unitriangular matrices and `w`
 complement of `B` is the open big cell `B w N`, and multiplication `B × N → B w N` is a
 homeomorphism, the topological version of the bijection `TauCeti.gl2BigCellEquiv`.
 
-Over a topological ring, the Weyl element normalizes the group of diagonal matrices, on which its
-conjugation exchanges the two entries.
+Over a commutative topological ring, the Weyl element normalizes the group of diagonal matrices, on
+which its conjugation exchanges the two entries.
 
 ## Main definitions
 

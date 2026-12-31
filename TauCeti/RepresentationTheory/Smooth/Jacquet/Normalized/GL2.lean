@@ -44,7 +44,8 @@ Over a field this is the condition `χ^w ≠ χ`. The sequence need not split if
   namespace `TauCeti.SmoothRep`: the module of `r_B(i_B W)` is `W × W` if `q` is a unit in `A`, for
   every unit `r`.
 * `TauCeti.SmoothRep.finrank_normalizedJacquetFunctorGL_normalizedParabolicIndGL_fin_two`: if `W` is
-  free, then the rank of `r_B(i_B W)` is twice the rank of `W`.
+  free over a nontrivial ring in which `q` is a unit, then the rank of `r_B(i_B W)` is twice the
+  rank of `W`.
 * `TauCeti.SmoothRep.shortExact_gl2NormalizedBigCellHom_counit_smoothRep`: the exact sequence for a
   smooth character of `T`.
 * `TauCeti.SmoothRep.nonempty_splitting_gl2NormalizedBigCellHom_counit_smoothRep_of_isUnit_sub`,

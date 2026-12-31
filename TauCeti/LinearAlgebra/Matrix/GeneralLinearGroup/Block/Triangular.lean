@@ -78,9 +78,10 @@ standard subgroups of `GL n R` cut out by entry conditions.
   stays block triangular for any ranking `b'` whose strict inequalities between indices with the
   same label are strict inequalities of `b`.
 * `TauCeti.diagGL_mem_leviSubgroup`: every invertible diagonal matrix lies in the Levi subgroup.
-* `TauCeti.leviSubgroup_eq_diagonalTorus_of_injective`,
-  `TauCeti.isMulCommutative_leviSubgroup_of_injective`: the Levi subgroup is the diagonal torus if
-  the labelling is injective, and so it is commutative.
+* `TauCeti.leviSubgroup_eq_range_diagonal_of_injective`,
+  `TauCeti.leviSubgroup_eq_diagonalTorus_of_injective`,
+  `TauCeti.isMulCommutative_leviSubgroup_of_injective`: the Levi subgroup is the group of
+  invertible diagonal matrices if the labelling is injective, and so it is commutative.
 * `TauCeti.eq_of_unitriangular_mul_levi_mul_unitriangular_eq`: the factors of a product of a block
   upper unitriangular, a block diagonal and a block lower unitriangular matrix are unique.
 * `TauCeti.leviSubgroup_const`, `TauCeti.parahoricSubgroup_const`: for a constant labelling the
@@ -420,15 +421,25 @@ theorem leviSubgroup_comp_of_injective {β : Type*} {e : α → β} (he : Functi
   ext g
   simp [he.ne_iff]
 
+/-- If the labelling is injective, then the Levi subgroup is the group of invertible diagonal
+matrices. -/
+theorem leviSubgroup_eq_range_diagonal_of_injective {τ : n → α} (hτ : Function.Injective τ)
+    (R : Type*) [CommRing R] :
+    leviSubgroup τ R = (GeneralLinearGroup.diagonal : (n → Rˣ) →* GL n R).range :=
+  Subgroup.ext fun g ↦ by
+    rw [MonoidHom.mem_range, ← Set.mem_range, mem_range_diagGL_iff]
+    simp [IsDiag, Pairwise, hτ.ne_iff]
+
 /-- If the labelling of `Fin n` is injective, then the Levi subgroup is the diagonal torus. -/
 theorem leviSubgroup_eq_diagonalTorus_of_injective {n : ℕ} {τ : Fin n → α}
     (hτ : Function.Injective τ) (R : Type*) [CommRing R] : leviSubgroup τ R = diagonalTorus R n :=
-  Subgroup.ext fun g ↦ by simp [IsDiag, Pairwise, hτ.ne_iff]
+  (leviSubgroup_eq_range_diagonal_of_injective hτ R).trans <| Subgroup.ext fun _ ↦
+    MonoidHom.mem_range.trans mem_diagonalTorus_iff_exists_diagGL.symm
 
-/-- If the labelling of `Fin n` is injective, then the Levi subgroup is commutative. -/
-theorem isMulCommutative_leviSubgroup_of_injective {n : ℕ} {τ : Fin n → α}
-    (hτ : Function.Injective τ) (R : Type*) [CommRing R] : IsMulCommutative (leviSubgroup τ R) := by
-  rw [leviSubgroup_eq_diagonalTorus_of_injective hτ]
+/-- If the labelling is injective, then the Levi subgroup is commutative. -/
+theorem isMulCommutative_leviSubgroup_of_injective {τ : n → α} (hτ : Function.Injective τ)
+    (R : Type*) [CommRing R] : IsMulCommutative (leviSubgroup τ R) := by
+  rw [leviSubgroup_eq_range_diagonal_of_injective hτ]
   infer_instance
 
 /-- The Levi subgroup for the labels in the opposite order is the same. -/

@@ -48,6 +48,8 @@ measure, so that the coefficients can be any commutative ring.
 * `TauCeti.SmoothRep.cellSection_apply_mul_mul_of_mem`,
   `TauCeti.SmoothRep.cellSection_apply_eq_zero`: the values of a cell section on and outside
   `P w U`.
+* `TauCeti.SmoothRep.isCompact_coindSupport_cellSection`: the support of `f_{U,x}` modulo `P` is
+  compact.
 * `TauCeti.SmoothRep.le_stabilizer_cellSection`: the elements of `U` fix `f_{U,x}`.
 * `TauCeti.SmoothRep.ρ_weyl_cellSection_apply_one`: the translate of `f_{U,x}` by `w` has the value
   `x` at `1`.
@@ -61,7 +63,9 @@ measure, so that the coefficients can be any commutative ring.
   that normalizes `N`, with `w m w⁻¹ ∈ P`.
 * `TauCeti.SmoothRep.coinvariantsMk_cellSection_eq_zero_iff`: the map `x ↦ [f_{U,x}]` is injective.
 * `TauCeti.SmoothRep.exists_coinvariantsMk_cellSection_eq`: its image contains the class of every
-  `f` with `f 1 = 0` and with compact support modulo `P`.
+  `f` with `f 1 = 0` and with compact support modulo `P`. For such an `f` the function
+  `n ↦ f (w * n)` has compact support, by
+  `TauCeti.SmoothRep.isCompact_setOf_apply_mul_ne_zero_of_hasOpenBigCell`.
 * `TauCeti.SmoothRep.nonempty_coinvariants_indFunctor_linearEquiv_prod_of_hasOpenBigCell`: if `N`
   acts trivially on `X` and `G ⧸ P` is compact, then `(Ind_P^G X)_N` is, as a module, the sum of two
   copies of `X`.
@@ -135,13 +139,13 @@ private theorem isLocallyConstant_cellFun (ho : IsOpen (U.subgroupOf N : Set N))
   simp only [Set.mem_range, Prod.exists, Subtype.exists, Set.mem_mul, SetLike.mem_coe,
     Set.exists_mem_image, exists_prop, mul_assoc]
 
-private theorem cellFun_mem_smoothVectors (ho : IsOpen (U.subgroupOf N : Set N))
+private theorem cellFun_mem_compactInduction (ho : IsOpen (U.subgroupOf N : Set N))
     (hc : IsCompact (U : Set G)) :
     (⟨cellFun X w U x, mem_coindV.2 <|
       X.obj.ρ.cosetExtension_mul_left P.subtype _ U _ (cosetCompatible_cellFun h hUN x)⟩ :
-        X.obj.ρ.coindV P.subtype) ∈ (X.obj.ρ.coind P.subtype).smoothVectors := by
+        X.obj.ρ.coindV P.subtype) ∈ X.obj.ρ.compactInduction := by
   have hl := isLocallyConstant_cellFun h hUN x ho hc
-  refine (mem_compactInduction_iff.1 <| mem_compactInduction_iff_isLocallyConstant.2 ⟨hl, ?_⟩).1
+  refine mem_compactInduction_iff_isLocallyConstant.2 ⟨hl, ?_⟩
   -- The support modulo `P` is a closed subset of the image of `U` under `u ↦ (w * u)⁻¹ P`.
   refine (hc.image (f := fun u ↦ (((w * u)⁻¹ : G) : G ⧸ P)) <| QuotientGroup.continuous_mk.comp
     (continuous_const_mul w).inv).of_isClosed_subset ?_ fun y hy ↦ ?_
@@ -177,17 +181,18 @@ theorem indFunctor_obj_ext_of_hasOpenBigCell [SeparatelyContinuousMul G]
   · obtain ⟨p, n, rfl⟩ := h.exists_eq_of_notMem hg
     rw [mul_assoc, hcov, hcov, hw n n.property]
 
-/-- If `f 1 = 0` and `f` has compact support modulo `P`, then the function `n ↦ f (w * n)` on `N`
-has compact support. -/
-private theorem isCompact_setOf_apply_ne_zero
-    {f : ((indFunctor.{u, v, w'} A P).obj X).obj} (hfc : IsCompact (coindSupport f.val))
-    (hf : f.val.val 1 = 0) : IsCompact {n : N | f.val.val (w * n) ≠ 0} := by
+/-- If a vector `f` of the coinduction from `P` has compact support modulo `P` and `f 1 = 0`, then
+the function `n ↦ f (w * n)` on `N` has compact support. -/
+theorem isCompact_setOf_apply_mul_ne_zero_of_hasOpenBigCell {W : Type*} [AddCommMonoid W]
+    [Module A W] {σ : Representation A P W} {f : σ.coindV P.subtype}
+    (hfc : IsCompact (coindSupport f)) (hf : f.val 1 = 0) :
+    IsCompact {n : N | f.val (w * n) ≠ 0} := by
   convert h.isOpenEmbedding_mk_inv.isInducing.isCompact_preimage' hfc fun q hq ↦ ?_ using 1
   · ext n
     exact coindSupport_mk_inv_mem_iff.symm
   · obtain ⟨g, rfl⟩ := (QuotientGroup.isOpenQuotientMap_mk_inv (K := P)).surjective q
-    have hgP : g ∉ P := fun hgP ↦ coindSupport_mk_inv_mem_iff.1 hq
-      (indFunctor_obj_apply_eq_zero_of_mem hf hgP)
+    have hgP : g ∉ P := fun hgP ↦ coindSupport_mk_inv_mem_iff.1 hq <| by
+      simpa [hf] using mem_coindV.1 f.property ⟨g, hgP⟩ 1
     obtain ⟨p, n, rfl⟩ := h.exists_eq_of_notMem hgP
     exact ⟨n, QuotientGroup.mk_inv_eq_mk_inv_iff.2 (by simp [mul_assoc])⟩
 
@@ -196,7 +201,8 @@ variable (hUN : U ≤ N) (ho : IsOpen (U.subgroupOf N : Set N)) (hc : IsCompact 
 /-- **The cell section** `f_{U,x}`, linear in `x`: the vector of `Ind_P^G X` supported on `P w U`
 with `f_{U,x} (w * u) = x` for `u` in the compact open subgroup `U` of `N`. -/
 noncomputable def cellSection : X.obj →ₗ[A] ((indFunctor.{u, v, w'} A P).obj X).obj where
-  toFun x := ⟨⟨cellFun X w U x, _⟩, cellFun_mem_smoothVectors h hUN x ho hc⟩
+  toFun x := ⟨⟨cellFun X w U x, _⟩,
+    (mem_compactInduction_iff.1 (cellFun_mem_compactInduction h hUN x ho hc)).1⟩
   map_add' x y := indFunctor_obj_ext fun g ↦
     X.obj.ρ.cosetExtension_add P.subtype _ U (fun _ ↦ x) (fun _ ↦ y) g
   map_smul' a x := indFunctor_obj_ext fun g ↦
@@ -242,6 +248,12 @@ theorem cellSection_apply_of_notMem {n : G} (hn : n ∈ N) (hnU : n ∉ U) :
     have hun := (h.mul_mul_inj (p' := 1) (n := ⟨u, hUN u.property⟩) (n' := ⟨n, hn⟩)).1
       (by simpa using hu)
     exact Subtype.mk_eq_mk.1 hun.2 ▸ u.property
+
+/-- The cell section `f_{U,x}` has compact support modulo `P`, so that it is a vector of the compact
+induction from `P`. -/
+theorem isCompact_coindSupport_cellSection :
+    IsCompact (coindSupport (cellSection h hUN ho hc x).val) :=
+  (mem_compactInduction_iff.1 (cellFun_mem_compactInduction h hUN x ho hc)).2
 
 /-- The elements of `U` fix the cell section `f_{U,x}`. -/
 theorem le_stabilizer_cellSection :
@@ -516,7 +528,8 @@ theorem coinvariantsMk_cellSection_eq_zero_iff (hUN : U ≤ N) (ho : IsOpen (U.s
 include hK hN hKo hKc hKA in
 /-- **The classes of cell sections exhaust the big cell**: if `N` is a directed union of compact
 open subgroups of invertible pro-order, then the class of every vector `f` with `f 1 = 0` and with
-compact support modulo `P` is the class of a cell section `f_{U,x}`, for each fixed `U`. -/
+compact support modulo `P` is the class of a cell section `f_{U,x}`, for each fixed `U`. Conversely,
+`f_{U,x}` is such a vector (`cellSection_apply_one`, `isCompact_coindSupport_cellSection`). -/
 theorem exists_coinvariantsMk_cellSection_eq (hUN : U ≤ N)
     (ho : IsOpen (U.subgroupOf N : Set N)) (hc : IsCompact (U : Set G))
     {f : ((indFunctor.{u, v, w'} A P).obj X).obj} (hfc : IsCompact (coindSupport f.val))
@@ -527,7 +540,8 @@ theorem exists_coinvariantsMk_cellSection_eq (hUN : U ≤ N)
   have (i : κ) : CompactSpace (K i) := isCompact_iff_compactSpace.1 (hKc i)
   -- Some `K l` contains `U` and the support of `n ↦ f (w * n)`.
   obtain ⟨l, hl⟩ := Subgroup.exists_subset_of_isCompact hK hN hKo
-    (hc.union ((isCompact_setOf_apply_ne_zero h hfc hf).image continuous_subtypeVal))
+    (hc.union ((isCompact_setOf_apply_mul_ne_zero_of_hasOpenBigCell h hfc hf).image
+      continuous_subtypeVal))
     (Set.union_subset hUN (Subtype.coe_image_subset _ _))
   have hUl : U ≤ K l := Set.subset_union_left.trans hl
   have hlN : K l ≤ N := hN ▸ le_iSup K l
