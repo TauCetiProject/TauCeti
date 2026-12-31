@@ -434,22 +434,12 @@ theorem isClassDL_of_integrable_biSup_eNorm (hX : IsStronglyProgressive ℱ X)
 has finite lower integral. This supremum need not be measurable. -/
 theorem _root_.MeasureTheory.IsStronglyProgressive.isClassD_of_lintegral_iSup_eNorm_lt_top
     (hX : IsStronglyProgressive ℱ X) (h : ∫⁻ ω, ⨆ t, ‖X t ω‖ₑ ∂μ < ∞) : IsClassD X ℱ μ := by
-  -- A measurable minorant `g` of the supremum with the same integral dominates almost surely every
-  -- measurable minorant, in particular the norm of the process at each stopping time.
-  obtain ⟨g, hg, hg_le, hg_eq⟩ := exists_measurable_le_lintegral_eq (μ := μ) fun ω ↦ ⨆ t, ‖X t ω‖ₑ
-  rw [hg_eq] at h
   have hm (τ : FiniteHorizonStoppingTime ℱ) : StronglyMeasurable (stoppedValue X τ.val) :=
     (stronglyMeasurable_stoppedValue_of_le hX τ.property.1 τ.property.2.choose_spec).mono (ℱ.le _)
-  refine isClassD_iff.2 <| uniformIntegrable_of_eNorm_le_of_integrable (G := g)
-    ⟨hg.aestronglyMeasurable, by simpa only [hasFiniteIntegral_def, eNorm_eq_self] using h⟩
-    (fun τ ↦ (hm τ).aestronglyMeasurable) fun τ ↦ ?_
-  have hmax : g =ᵐ[μ] fun ω ↦ max (g ω) ‖stoppedValue X τ.val ω‖ₑ :=
-    ae_eq_of_ae_le_of_lintegral_le (.of_forall fun _ ↦ le_max_left _ _) h.ne
-      (hg.max (hm τ).eNorm).aemeasurable <| hg_eq ▸ lintegral_mono fun ω ↦
-        max_le (hg_le ω) <| by
-          simpa only [stoppedValue] using le_iSup (fun t ↦ ‖X t ω‖ₑ) (τ.val ω).untopA
-  filter_upwards [hmax] with ω hω
-  exact hω ▸ le_max_right _ _
+  exact isClassD_iff.2 <| uniformIntegrable_of_eNorm_rpow_le_of_lintegral_lt_top le_rfl
+    ENNReal.one_ne_top (fun τ ↦ (hm τ).aestronglyMeasurable) h fun τ ↦ ae_of_all _ fun ω ↦ by
+      simpa only [ENNReal.toReal_one, ENNReal.rpow_one, stoppedValue] using
+        le_iSup (fun t ↦ ‖X t ω‖ₑ) (τ.val ω).untopA
 
 /-- A strongly progressive process is of class D if the supremum over all times of its extended norm
 is integrable. -/

@@ -54,7 +54,8 @@ indicator-restricted stopped stages suffice to establish any local property
 (`ProbabilityTheory.IsLocalizingSequence.locally_of_indicator`). In particular, a process
 constant in time, whose value `f` is strongly measurable with respect to the initial σ-algebra, has
 locally every property which holds for all the bounded processes `1_{‖f‖ ≤ n} f`
-(`ProbabilityTheory.locally_const_of_stronglyMeasurable`).
+(`ProbabilityTheory.locally_const_of_stronglyMeasurable`). Local properties of a process pass to the
+process constant in time equal to its initial value (`ProbabilityTheory.Locally.const_bot`).
 
 On a complete filtration, random times almost surely equal to `⊤` form a localizing sequence
 (`ProbabilityTheory.isLocalizingSequence_of_ae_eq_top`).
@@ -296,6 +297,15 @@ theorem Locally.mono_of_comp_min [(atTop : Filter ι).IsCountablyGenerated]
   convert hpq _ (h n) w using 1
   ext t ω
   rw [stopIndicator_apply, ite_eq_left hbot, hw t, WithTop.untopA, WithTop.untopD_coe]
+
+/-- If a process `X` has locally the property `p`, and the constant process `fun _ ↦ Y ⊥` has the
+property `q` for every `Y` with the property `p`, then the process constant in time equal to the
+initial value of `X` has locally the property `q`. -/
+theorem Locally.const_bot {p q : (ι → Ω → E) → Prop} (hX : Locally p ℱ X P)
+    (hpq : ∀ Y, p Y → q fun _ ↦ Y ⊥) : Locally q ℱ (fun _ ↦ X ⊥) P := by
+  obtain ⟨τ, hτ, h⟩ := locally_iff_stopIndicator.1 hX
+  refine locally_iff_stopIndicator.2 ⟨τ, hτ, fun n ↦ ?_⟩
+  simpa only [stopIndicator_const, stopIndicator_bot] using hpq _ (h n)
 
 /-- A process constant in time, whose value `f` is `ℱ ⊥`-strongly measurable, has locally every
 property which holds for the bounded processes `1_{‖f‖ ≤ n} f`. No integrability of `f` is

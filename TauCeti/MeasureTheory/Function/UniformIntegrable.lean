@@ -53,13 +53,13 @@ convergent sequence of their finite `Lᵖ` norms is bounded, and this bound upgr
 * `MeasureTheory.MemLp.uniformIntegrable_of_eNorm_le` — a family dominated almost everywhere
   in norm by one `Lᵖ` function is uniformly integrable, with a uniform `Lᵖ` bound;
 * `TauCeti.uniformIntegrable_of_eNorm_rpow_le_of_lintegral_lt_top` — domination of `p`-th powers
-  of norms by an integrable extended-real majorant gives uniform integrability and a uniform
-  `Lᵖ` bound;
+  of norms by an extended-real majorant with finite lower integral, which need not be measurable,
+  gives uniform integrability and a uniform `Lᵖ` bound;
 * `TauCeti.uniformIntegrable_of_eNorm_le_of_integrable` — a family dominated almost everywhere in
   norm by one integrable extended-real majorant is uniformly integrable, with a uniform `L¹` bound;
-* `TauCeti.uniformIntegrable_of_lintegral_iSup_eNorm_rpow_lt_top` — a countable family with
-  integrable supremum of its `p`-th powers of norms is uniformly integrable with a uniform
-  `Lᵖ` bound;
+* `TauCeti.uniformIntegrable_of_lintegral_iSup_eNorm_rpow_lt_top` — a family, countable or not,
+  for which the supremum of the `p`-th powers of norms has finite lower integral is uniformly
+  integrable with a uniform `Lᵖ` bound;
 * `MeasureTheory.UniformIntegrable.comp` — uniform integrability passes to reindexed families;
 * `MeasureTheory.UniformIntegrable.add` — the sum of two uniformly integrable families is
   uniformly integrable, with a uniform `Lᵖ` bound;
@@ -305,28 +305,39 @@ theorem uniformIntegrable_of_setIntegral_le {α ι : Type*} [MeasurableSpace α]
           (ae_restrict_of_ae (hnn i))).symm
     _ ≤ ε := (ENNReal.ofReal_le_ofReal (hC i)).trans (ENNReal.ofReal_toReal hε_top).le
 
-/-- A family whose `p`-th powers of norms are dominated almost everywhere by an integrable
-extended-real majorant is uniformly integrable with a uniform `Lᵖ` bound, for `1 ≤ p < ∞`.
-The measure need not be finite, and the index type may be arbitrary. -/
+/-- A family whose `p`-th powers of norms are dominated almost everywhere by an extended-real
+majorant with finite lower integral is uniformly integrable with a uniform `Lᵖ` bound, for
+`1 ≤ p < ∞`. The majorant need not be measurable, the measure need not be finite, and the index type
+may be arbitrary. -/
 theorem uniformIntegrable_of_eNorm_rpow_le_of_lintegral_lt_top {α β ι : Type*}
     [MeasurableSpace α] [NormedAddCommGroup β] {μ : Measure α} {p : ℝ≥0∞}
     {V : ι → α → β} {G : α → ℝ≥0∞} (hp : 1 ≤ p) (hp_top : p ≠ ∞)
-    (hV : ∀ i, AEStronglyMeasurable (V i) μ) (hG : AEMeasurable G μ)
-    (hfin : ∫⁻ x, G x ∂μ < ∞)
+    (hV : ∀ i, AEStronglyMeasurable (V i) μ) (hfin : ∫⁻ x, G x ∂μ < ∞)
     (hle : ∀ i, ∀ᵐ x ∂μ, ‖V i x‖ₑ ^ p.toReal ≤ G x) : UniformIntegrable V p μ := by
+  -- A measurable minorant `g` of `G` with the same integral dominates almost everywhere every
+  -- measurable minorant of `G`, in particular the `p`-th power of the norm of each `V i`.
+  obtain ⟨g, hg, hgG, hg_eq⟩ := exists_measurable_le_lintegral_eq (μ := μ) G
+  have hle_g (i : ι) : ∀ᵐ x ∂μ, ‖V i x‖ₑ ^ p.toReal ≤ g x := by
+    have hmax : g =ᵐ[μ] fun x ↦ max (g x) (‖V i x‖ₑ ^ p.toReal) :=
+      ae_eq_of_ae_le_of_lintegral_le (ae_of_all _ fun _ ↦ le_max_left _ _) (hg_eq ▸ hfin.ne)
+        (hg.aemeasurable.max ((hV i).eNorm.pow_const _)) <|
+        hg_eq ▸ lintegral_mono_ae ((hle i).mono fun x hx ↦ max_le (hgG x) hx)
+    filter_upwards [hmax] with x hx
+    exact hx ▸ le_max_right _ _
+  rw [hg_eq] at hfin
   have hp_zero : p ≠ 0 := ne_of_gt (lt_of_lt_of_le zero_lt_one hp)
   have hp_pos : 0 < p.toReal := ENNReal.toReal_pos hp_zero hp_top
-  have hfinite : ∀ᵐ x ∂μ, G x ^ p.toReal⁻¹ ≠ ∞ :=
-    (ae_lt_top' hG hfin.ne).mono fun x hx ↦
+  have hfinite : ∀ᵐ x ∂μ, g x ^ p.toReal⁻¹ ≠ ∞ :=
+    (ae_lt_top hg hfin.ne).mono fun x hx ↦
       ENNReal.rpow_ne_top_of_nonneg (inv_nonneg.2 hp_pos.le) hx.ne
-  have hD : MemLp (fun x ↦ (G x ^ p.toReal⁻¹).toReal) p μ := by
+  have hD : MemLp (fun x ↦ (g x ^ p.toReal⁻¹).toReal) p μ := by
     apply (memLp_iff_lintegral_rpow_eNorm_lt_top hp_zero hp_top
-      (hG.pow_const _).ennreal_toReal.aestronglyMeasurable).2
+      (hg.pow_const _).ennreal_toReal.aestronglyMeasurable).2
     exact lt_of_eq_of_lt (lintegral_congr_ae <| hfinite.mono fun x hx ↦ by
       simp only [Real.eNorm_toReal hx, ← ENNReal.rpow_mul, inv_mul_cancel₀ hp_pos.ne',
         ENNReal.rpow_one]) hfin
   exact hD.uniformIntegrable_of_eNorm_le hp hp_top hV fun i ↦ by
-    filter_upwards [hfinite, hle i] with x hx hi
+    filter_upwards [hfinite, hle_g i] with x hx hi
     rw [Real.eNorm_toReal hx]
     exact (ENNReal.le_rpow_inv_iff hp_pos).2 hi
 
@@ -338,21 +349,19 @@ theorem uniformIntegrable_of_eNorm_le_of_integrable {α β ι : Type*} [Measurab
     (hV : ∀ i, AEStronglyMeasurable (V i) μ) (hle : ∀ i, ∀ᵐ x ∂μ, ‖V i x‖ₑ ≤ G x) :
     UniformIntegrable V 1 μ :=
   uniformIntegrable_of_eNorm_rpow_le_of_lintegral_lt_top le_rfl ENNReal.one_ne_top hV
-    hG.aestronglyMeasurable.aemeasurable
     (by simpa only [hasFiniteIntegral_def, eNorm_eq_self] using hG.hasFiniteIntegral)
     (by simpa only [ENNReal.toReal_one, ENNReal.rpow_one] using hle)
 
-/-- A countable family is uniformly integrable in `Lᵖ`, with a uniform `Lᵖ` bound, if the
-supremum of the `p`-th powers of its norms has finite integral, for `1 ≤ p < ∞`.
-The measure need not be finite. -/
+/-- A family is uniformly integrable in `Lᵖ`, with a uniform `Lᵖ` bound, if the supremum of the
+`p`-th powers of its norms has finite lower integral, for `1 ≤ p < ∞`. The family need not be
+countable, so this supremum need not be measurable, and the measure need not be finite. -/
 theorem uniformIntegrable_of_lintegral_iSup_eNorm_rpow_lt_top {α β ι : Type*}
-    [MeasurableSpace α] [NormedAddCommGroup β] [Countable ι] {μ : Measure α} {p : ℝ≥0∞}
+    [MeasurableSpace α] [NormedAddCommGroup β] {μ : Measure α} {p : ℝ≥0∞}
     {V : ι → α → β} (hp : 1 ≤ p) (hp_top : p ≠ ∞)
     (hV : ∀ i, AEStronglyMeasurable (V i) μ)
-    (hfin : ∫⁻ x, ⨆ i, ‖V i x‖ₑ ^ p.toReal ∂μ < ∞) : UniformIntegrable V p μ := by
-  exact uniformIntegrable_of_eNorm_rpow_le_of_lintegral_lt_top hp hp_top hV
-    (AEMeasurable.iSup fun i ↦ (hV i).eNorm.pow_const _) hfin
-    fun i ↦ ae_of_all _ fun x ↦ le_iSup (fun j ↦ ‖V j x‖ₑ ^ p.toReal) i
+    (hfin : ∫⁻ x, ⨆ i, ‖V i x‖ₑ ^ p.toReal ∂μ < ∞) : UniformIntegrable V p μ :=
+  uniformIntegrable_of_eNorm_rpow_le_of_lintegral_lt_top hp hp_top hV hfin fun i ↦
+    ae_of_all _ fun x ↦ le_iSup (fun j ↦ ‖V j x‖ₑ ^ p.toReal) i
 
 variable {X Y : Type*} [PseudoMetricSpace Y]
 
