@@ -14,12 +14,14 @@ import TauCeti.AlgebraicGeometry.ResidueDegree
 /-!
 # Weil divisors along a modification
 
-Let `f : X ⟶ Y` be a modification with reduced source and normal, locally Noetherian, integral
-target. A prime divisor of `X` either is contracted by `f` or is the strict transform of its image,
-a prime divisor of `Y`. The *pushforward* `f_*` of Weil divisors sends the prime divisors of the
-first kind to zero and those of the second kind to their image, and the *strict transform* of Weil
-divisors extends that of prime divisors linearly. The strict transform is a section of `f_*`, and
-the kernel of `f_*` consists of the divisors all of whose components are contracted.
+Let `f : X ⟶ Y` be a modification with reduced source and integral target, and suppose that the
+local rings of `Y` at its points of codimension one are valuation rings, for instance that `Y` is
+normal and locally Noetherian. A prime divisor of `X` either is contracted by `f` or is the strict
+transform of its image, a prime divisor of `Y`. The *pushforward* `f_*` of Weil divisors sends the
+prime divisors of the first kind to zero and those of the second kind to their image, and the
+*strict transform* of Weil divisors extends that of prime divisors linearly. The strict transform is
+a section of `f_*`, and the kernel of `f_*` consists of the divisors all of whose components are
+contracted.
 
 If `f` is small, then no prime divisor is contracted, `f_*` and the strict transform are mutually
 inverse, and `X` and `Y` have the same Weil divisors.
@@ -78,8 +80,9 @@ variable {X Y Z : Scheme.{u}}
 
 section Reduced
 
-variable [IsReduced X] [IsIntegral Y] [IsNormalScheme Y]
-  [IsLocallyNoetherian Y] (f : X ⟶ Y) [IsModification f]
+variable [IsReduced X] [IsIntegral Y]
+  [∀ y : CodimensionOnePoint Y, ValuationRing (Y.presheaf.stalk (y : Y))]
+  (f : X ⟶ Y) [IsModification f]
 
 /-- The *pushforward* `f_* D` of a Weil divisor `D` along a modification `f : X ⟶ Y`: the
 coefficient of `f_* D` at a prime divisor of `Y` is that of `D` at its strict transform. Prime
@@ -213,14 +216,16 @@ theorem strictTransformWeilDivisor_id (D : SchemeWeilDivisor Y) :
 
 /-- Pushforward of Weil divisors along modifications is functorial. -/
 @[simp]
-theorem pushforwardWeilDivisor_comp [IsIntegral Z] [IsNormalScheme Z] [IsLocallyNoetherian Z]
+theorem pushforwardWeilDivisor_comp [IsIntegral Z]
+    [∀ z : CodimensionOnePoint Z, ValuationRing (Z.presheaf.stalk (z : Z))]
     (g : Y ⟶ Z) [IsModification g] (D : SchemeWeilDivisor X) :
     (f ≫ g).pushforwardWeilDivisor D = g.pushforwardWeilDivisor (f.pushforwardWeilDivisor D) :=
   WeilDivisor.ext fun z ↦ by simp
 
 /-- The strict transform of Weil divisors along modifications is functorial. -/
 @[simp]
-theorem strictTransformWeilDivisor_comp [IsIntegral Z] [IsNormalScheme Z] [IsLocallyNoetherian Z]
+theorem strictTransformWeilDivisor_comp [IsIntegral Z]
+    [∀ z : CodimensionOnePoint Z, ValuationRing (Z.presheaf.stalk (z : Z))]
     (g : Y ⟶ Z) [IsModification g] (D : SchemeWeilDivisor Z) :
     (f ≫ g).strictTransformWeilDivisor D =
       f.strictTransformWeilDivisor (g.strictTransformWeilDivisor D) := by
@@ -257,6 +262,23 @@ theorem weilDivisorEquivOfIsSmall_symm_apply (D : SchemeWeilDivisor Y) :
     f.weilDivisorEquivOfIsSmall.symm D = f.strictTransformWeilDivisor D := by
   simp [AddEquiv.symm_apply_eq]
 
+/-- Along a small modification, the pushforward of a prime divisor is its image. -/
+@[simp]
+theorem pushforwardWeilDivisor_ofPoint_of_isSmall (x : CodimensionOnePoint X) :
+    f.pushforwardWeilDivisor (.ofPoint x) = .ofPoint (f.codimensionOnePointEquivOfIsSmall x) := by
+  simpa using f.pushforwardWeilDivisor_ofPoint_strictTransformCodimensionOnePoint
+    (f.codimensionOnePointEquivOfIsSmall x)
+
+/-- Along a small modification, the coefficient of the strict transform of `D` at a prime divisor is
+the coefficient of `D` at its image. -/
+@[simp]
+theorem coeff_strictTransformWeilDivisor_of_isSmall (D : SchemeWeilDivisor Y)
+    (x : CodimensionOnePoint X) :
+    (f.strictTransformWeilDivisor D).coeff x =
+      D.coeff (f.codimensionOnePointEquivOfIsSmall x) := by
+  simpa using f.coeff_strictTransformWeilDivisor_strictTransformCodimensionOnePoint D
+    (f.codimensionOnePointEquivOfIsSmall x)
+
 /-- For a small modification the strict transform is inverse to the pushforward. -/
 @[simp]
 theorem strictTransformWeilDivisor_pushforwardWeilDivisor (D : SchemeWeilDivisor X) :
@@ -276,7 +298,8 @@ theorem toAlgebraicCycle_pushforwardWeilDivisor (D : SchemeWeilDivisor X) :
   -- The only point over `z` is its strict transform, and `f` has residue degree one there.
   · let x := f.strictTransformCodimensionOnePoint ⟨z, hz⟩
     have hx : f x = z := f.apply_strictTransformCodimensionOnePoint ⟨z, hz⟩
-    have hiso := f.mem_isoLocus_of_coheight_eq_one hz
+    have hiso : z ∈ f.isoLocus :=
+      f.mem_isoLocus_of_valuationRing (⟨z, hz⟩ : CodimensionOnePoint Y)
     have hfib : f ⁻¹' {z} = {(x : X)} :=
       (f.subsingleton_preimage_singleton_of_mem_isoLocus hiso).eq_singleton_of_mem hx
     have hdeg : AlgebraicCycle.mapCoeff f coheight coheight x = 1 := by
@@ -299,7 +322,8 @@ end Reduced
 
 section Principal
 
-variable [IsIntegral X] [IsNoetherian X] [IsIntegral Y] [IsNormalScheme Y] [IsNoetherian Y]
+variable [IsIntegral X] [IsNoetherian X] [IsIntegral Y] [IsNoetherian Y]
+  [∀ y : CodimensionOnePoint Y, ValuationRing (Y.presheaf.stalk (y : Y))]
   (f : X ⟶ Y) [IsModification f]
 
 open WeilDivisor.OrderSystem (ofScheme)
@@ -312,7 +336,7 @@ theorem pushforwardWeilDivisor_principalDivisor_functionFieldMap (g : Additive Y
       (ofScheme Y).principalDivisor g := by
   refine WeilDivisor.ext fun y ↦ ?_
   have := f.isIso_stalkMap_of_mem_isoLocus (x := (f.strictTransformCodimensionOnePoint y : X))
-    (by simpa using f.mem_isoLocus_of_coheight_eq_one y.property)
+    (by simpa using f.mem_isoLocus_of_valuationRing y)
   -- `f` preserves the order of vanishing at a point where its stalk map is an isomorphism.
   simp
 

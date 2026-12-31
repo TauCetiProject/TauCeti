@@ -287,18 +287,13 @@ theorem Scheme.Hom.finite_setOf_mem_exceptionalLocus_coheight_eq_one {X Y : Sche
   refine ((genericPoints.finite (X := f.exceptionalLocus)
     NoetherianSpace.finite_irreducibleComponents).image Subtype.val).subset ?_
   rintro x ⟨hx, h1⟩
-  refine ⟨⟨x, hx⟩, isMax_iff_mem_genericPoints.mp fun y hxy ↦ ?_, rfl⟩
-  by_contra hyx
-  -- A proper generization of `x` has codimension zero, so it is a generic point of `X`.
-  have hlt : x < (y : X) := lt_of_le_not_ge
-    (Scheme.le_iff_specializes.mpr (Specializes.map hxy continuous_subtypeVal))
-    fun h ↦ hyx (Topology.IsInducing.subtypeVal.specializes_iff.mp (Scheme.le_iff_specializes.mp h))
-  have h0 : coheight (y : X) = 0 := by
-    have h := coheight_add_one_le hlt
-    rw [h1] at h
-    exact nonpos_iff_eq_zero.mp
-      ((ENat.add_le_add_iff_right ENat.one_ne_top).mp (h.trans_eq (zero_add 1).symm))
-  exact f.mem_exceptionalLocus_iff.mp y.property
-    (hgen (isMax_iff_mem_genericPoints.mp (coheight_eq_zero.mp h0)))
+  -- The points of the exceptional locus have positive coheight, so `x` is maximal among them.
+  have hpos {y : X} (hy : y ∈ f.exceptionalLocus) : (1 : ℕ) ≤ coheight y :=
+    one_le_iff_pos.mpr <| coheight_pos.mpr fun h ↦
+      f.mem_exceptionalLocus_iff.mp hy (hgen (isMax_iff_mem_genericPoints.mp h))
+  have hmax := (coheight_eq_coe_iff_maximal_le_coheight (n := 1)).mp h1
+  exact ⟨⟨x, hx⟩, isMax_iff_mem_genericPoints.mp fun y hxy ↦ (subtype_specializes_iff _ _).mpr <|
+    Scheme.le_iff_specializes.mp <| hmax.le_of_ge (hpos y.property) <|
+      Scheme.le_iff_specializes.mpr ((subtype_specializes_iff _ _).mp hxy), rfl⟩
 
 end AlgebraicGeometry

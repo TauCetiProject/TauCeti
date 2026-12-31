@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.Morphisms.IsoLocus
 public import TauCeti.AlgebraicGeometry.Scheme.CodimensionOnePoint
+import TauCeti.AlgebraicGeometry.Fibers.GenericPoint
+import TauCeti.Topology.Sober
 
 /-!
 # Small morphisms and divisorial morphisms
@@ -17,7 +19,8 @@ centre of `f`, the complement of the largest open of `Y` over which `f` is an is
 morphism is *small* when every point of its exceptional locus has codimension at least two in `X`,
 and *divisorial* when its exceptional locus contains a point of codimension one, the generic point
 of a prime divisor. A small morphism is not divisorial, and small morphisms are stable under
-composition. No hypothesis on the morphisms is needed for this.
+composition. No hypothesis on the morphisms is needed for this. Conversely, if `f ≫ g` is small
+and `f` is surjective onto a reduced scheme, then `f` and `g` are small.
 
 For modifications, which are either small or divisorial when the source is locally Noetherian, see
 `TauCeti.AlgebraicGeometry.Morphisms.Modification.Small`.
@@ -33,8 +36,10 @@ For modifications, which are either small or divisorial when the source is local
   composite of small morphisms is small, and if `f ≫ g` is small with `f` surjective onto a reduced
   scheme, then `f` is small.
 * `TauCeti.AlgebraicGeometry.IsSmall.not_isDivisorial`: a small morphism is not divisorial.
-* `AlgebraicGeometry.Scheme.Hom.notMem_exceptionalLocus_of_isSmall`: a small morphism contracts no
-  prime divisor.
+* `AlgebraicGeometry.Scheme.Hom.isSmall_comp_iff`: for `f` surjective onto a reduced scheme, `f ≫ g`
+  is small exactly when `f` and `g` are.
+* `AlgebraicGeometry.Scheme.Hom.notMem_exceptionalLocus_of_isSmall`: the exceptional locus of a
+  small morphism contains no generic point of a prime divisor.
 
 ## References
 
@@ -116,7 +121,8 @@ theorem IsSmall.of_comp (f : X ⟶ Y) (g : Y ⟶ Z) [Surjective f] [IsReduced Y]
     rw [f.exceptionalLocus_comp g]
     exact Or.inl hx
 
-/-- The image of a prime divisor outside the exceptional locus of a morphism is a prime divisor. -/
+/-- If the generic point `x` of a prime divisor lies outside the exceptional locus of `f`, then its
+image `f x` has codimension one, so the closure of `f x` is a prime divisor. -/
 theorem CodimensionOnePoint.coheight_apply_eq_one {f : X ⟶ Y} {x : CodimensionOnePoint X}
     (hx : (x : X) ∉ f.exceptionalLocus) : coheight (f x) = 1 := by
   rw [f.mem_exceptionalLocus_iff, not_not] at hx
@@ -128,9 +134,51 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 open TauCeti.AlgebraicGeometry
 
-/-- No prime divisor lies in the exceptional locus of a small morphism. -/
-theorem notMem_exceptionalLocus_of_isSmall {X Y : Scheme.{u}} (f : X ⟶ Y) [IsSmall f]
+variable {X Y Z : Scheme.{u}}
+
+/-- The generic point of a prime divisor does not lie in the exceptional locus of a small
+morphism. -/
+theorem notMem_exceptionalLocus_of_isSmall (f : X ⟶ Y) [IsSmall f]
     (x : CodimensionOnePoint X) : (x : X) ∉ f.exceptionalLocus := fun hx ↦
   IsSmall.not_isDivisorial f ⟨x, hx, x.property⟩
+
+/-- **Smallness of a composite.** For `f : X ⟶ Y` surjective onto a reduced scheme, for instance a
+modification of a reduced scheme, and any `g : Y ⟶ Z`, the composite `f ≫ g` is small exactly when
+`f` and `g` are. -/
+theorem isSmall_comp_iff (f : X ⟶ Y) (g : Y ⟶ Z) [Surjective f] [IsReduced Y] :
+    IsSmall (f ≫ g) ↔ IsSmall f ∧ IsSmall g := by
+  refine ⟨fun _ ↦ ?_, fun ⟨_, _⟩ ↦ inferInstance⟩
+  have hf : IsSmall f := .of_comp f g
+  refine ⟨hf, ⟨fun y hy ↦ ?_⟩⟩
+  -- Let `x` be a generic point of the fibre over `y`. It is exceptional for `f ≫ g`.
+  obtain ⟨x₀, rfl⟩ := f.surjective y
+  obtain ⟨x, hx, -, hxy⟩ := f.exists_isFiberGenericPoint_specializes x₀
+  rw [← hxy] at hy ⊢
+  have hx2 := IsSmall.two_le_coheight (f ≫ g) x (f.exceptionalLocus_comp g ▸ .inr hy)
+  by_contra! hy1
+  have hy1 : coheight (f x) ≤ (1 : ℕ) := le_of_lt_add_one (hy1.trans_eq one_add_one_eq_two.symm)
+  suffices h : coheight x ≤ (1 : ℕ) by
+    have := hx2.trans h
+    norm_num at this
+  refine coheight_le_coe_iff.mpr fun z hz ↦ ?_
+  -- If `f x` has codimension at most one, a proper generization `z` of `x` has the same image as a
+  -- generic point `w` of `X`. As `f` is small, `w` is not exceptional, so that `w = z`.
+  have hzx := Scheme.le_iff_specializes.mp hz.le
+  have hfzx := hzx.map f.continuous
+  have hlt : f x < f z := lt_of_le_not_ge (Scheme.le_iff_specializes.mpr hfzx) fun h ↦
+    hz.ne' <| (f.isFiberGenericPoint_iff_forall_specializes x).mp hx z
+      (hfzx.antisymm (Scheme.le_iff_specializes.mp h)).eq hzx
+  have hmax : IsMax (f z) := by simpa using coheight_le_coe_iff.mp hy1 _ hlt
+  obtain ⟨w, -, hwz, hw⟩ := isClosed_univ.exists_maximal_specializes (Set.mem_univ z)
+  have hw0 : coheight w = 0 := coheight_eq_zero.mpr fun v hv ↦
+    (hw v trivial (Scheme.le_iff_specializes.mp hv)).le
+  have hfwz := hwz.map f.continuous
+  have hfw : f w = f z := (hfwz.antisymm
+    (Scheme.le_iff_specializes.mp (hmax (Scheme.le_iff_specializes.mpr hfwz)))).eq
+  have hwiso : f w ∈ f.isoLocus := by
+    by_contra h
+    simpa [hw0] using IsSmall.two_le_coheight f w (f.mem_exceptionalLocus_iff.mpr h)
+  have hwz' : w = z := f.injOn_preimage_isoLocus hwiso (by simpa [← hfw] using hwiso) hfw
+  simp [← hwz', hw0]
 
 end AlgebraicGeometry.Scheme.Hom

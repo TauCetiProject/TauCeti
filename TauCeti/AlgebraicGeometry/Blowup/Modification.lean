@@ -9,11 +9,14 @@ public import TauCeti.AlgebraicGeometry.Blowup.ExceptionalDivisor
 public import TauCeti.AlgebraicGeometry.Blowup.Restriction
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.SchematicDensity
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Centre
+public import TauCeti.AlgebraicGeometry.Morphisms.Small
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Dimension
 import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Integral
 import TauCeti.RingTheory.Polynomial.Nilpotent
+import TauCeti.Topology.Sober
 
 /-!
 # Blowups are modifications
@@ -32,6 +35,10 @@ of finite type on affines, so that the blowup is proper, the blowup is a modific
 On an irreducible scheme the interior condition says only that `V(I)` is not everything
 (`IdealSheafData.isModification_blowupToBase_of_irreducibleSpace`).
 
+If `X` is locally Noetherian and `V(I)` is nonempty of codimension at least two, the blowup is
+divisorial: the components of the exceptional divisor have codimension one, and they lie over
+points of codimension at least two (`IdealSheafData.isDivisorial_blowupToBase`).
+
 ## Main results
 
 * `AlgebraicGeometry.Scheme.IdealSheafData.witness_blowupToBase`: the complement of `V(I)` is a
@@ -40,6 +47,8 @@ On an irreducible scheme the interior condition says only that `V(I)` is not eve
   sheaf of finite type whose support has empty interior is a modification.
 * `AlgebraicGeometry.Scheme.IdealSheafData.centre_blowupToBase_subset`: its centre lies in the
   support of `I`.
+* `AlgebraicGeometry.Scheme.IdealSheafData.isDivisorial_blowupToBase`: the blowup of a locally
+  Noetherian scheme along a nonempty closed subscheme of codimension at least two is divisorial.
 * `AlgebraicGeometry.Scheme.IdealSheafData.isIntegral_blowup`: the blowup of an integral scheme
   along an ideal sheaf whose support is not everything is integral.
 * `AlgebraicGeometry.Scheme.isIntegral_blowup_ker_fromSpecResidueField`: in particular, so is the
@@ -102,6 +111,33 @@ theorem isModification_blowupToBase_of_irreducibleSpace [IrreducibleSpace X]
   refine Set.not_nonempty_iff_eq_empty.1 fun ⟨x, hx⟩ ↦ hI (SetLike.coe_injective ?_)
   simpa using I.support.isClosed.dense_iff.1
     ((isOpen_interior.dense ⟨x, hx⟩).mono interior_subset)
+
+/-- **Blowups in codimension at least two are divisorial.** The exceptional locus of the blowup of a
+locally Noetherian scheme along an ideal sheaf whose support is nonempty and consists of points of
+codimension at least two contains a point of codimension one, the generic point of a component of
+the exceptional divisor. In particular the blowup is not small. -/
+theorem isDivisorial_blowupToBase [IsLocallyNoetherian X] (hne : (I.support : Set X).Nonempty)
+    (hI : ∀ x ∈ I.support, 2 ≤ Order.coheight x) : IsDivisorial I.blowupToBase := by
+  -- The support contains no generic point of `X`, so its interior is empty.
+  have hint : interior (I.support : Set X) = ∅ := by
+    rw [interior_eq_empty_iff_dense_compl]
+    refine (dense_iff_closure_eq.mpr genericPoints.closure).mono fun ξ hξ hξI ↦ ?_
+    have hξ0 := Order.coheight_eq_zero.mpr (TauCeti.isMax_iff_mem_genericPoints.mpr hξ)
+    simpa [hξ0] using hI ξ hξI
+  have := IsModification.of_witness _ (witness_blowupToBase hint)
+  have : IsLocallyNoetherian I.blowup := LocallyOfFiniteType.isLocallyNoetherian I.blowupToBase
+  have hcomap (y : I.blowup) :
+      y ∈ (I.comap I.blowupToBase).support ↔ I.blowupToBase y ∈ I.support := by
+    rw [← SetLike.mem_coe, support_comap, Closeds.coe_preimage, Set.mem_preimage, SetLike.mem_coe]
+  -- Take the generic point `w` of a component of the exceptional divisor.
+  obtain ⟨x, hx⟩ := hne
+  obtain ⟨y, rfl⟩ := I.blowupToBase.surjective x
+  obtain ⟨w, hw, -⟩ :=
+    I.isEffectiveCartier_comap_blowupToBase.mem_support_iff_exists_codimensionOnePoint.mp
+      ((hcomap y).mpr hx)
+  refine ⟨w, ?_, w.property⟩
+  by_contra h
+  simpa [CodimensionOnePoint.coheight_apply_eq_one h] using hI _ ((hcomap w).mp hw)
 
 /-- **Blowups of integral schemes are integral.** The blowup of an integral scheme along an ideal
 sheaf whose support is not everything is integral. -/

@@ -7,18 +7,22 @@ module
 
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Small
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Composition
-public import TauCeti.AlgebraicGeometry.Scheme.CodimensionOnePoint
+import TauCeti.AlgebraicGeometry.Birational.Irreducible
 import TauCeti.AlgebraicGeometry.Morphisms.CodimensionOne.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Modification.Centre
 
 /-!
 # Prime divisors along a modification
 
-Let `f : X ⟶ Y` be a modification with reduced source and normal, locally Noetherian, integral
-target. It is an isomorphism over every point of codimension one of `Y`, so each prime divisor of
-`Y` is the image of exactly one prime divisor of `X`, its *strict transform*. Prime divisors are
-recorded by their generic points, the codimension-one points. The strict transforms are exactly the
-prime divisors of `X` that `f` does not contract, that is, those outside the exceptional locus,
-and equivalently those whose image again has codimension one.
+Let `f : X ⟶ Y` be a modification with reduced source and integral target, and suppose that the
+local rings of `Y` at its points of codimension one are valuation rings. For locally Noetherian `Y`
+this means that `Y` is regular in codimension one, and it holds when `Y` is moreover normal
+(`TauCeti.AlgebraicGeometry.IsNormalScheme.isDiscreteValuationRing_stalk`). Then `f` is an
+isomorphism over every point of codimension one of `Y`, so each prime divisor of `Y` is the image of
+exactly one prime divisor of `X`, its *strict transform*. Prime divisors are recorded by their
+generic points, the codimension-one points. The strict transforms are exactly the prime divisors of
+`X` that `f` does not contract, that is, those outside the exceptional locus, and equivalently those
+whose image again has codimension one.
 
 When `f` is small there are no contracted prime divisors, so that `f` and the strict transform are
 mutually inverse bijections between the prime divisors of `X` and those of `Y`.
@@ -53,8 +57,8 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.Hom
 
-variable {X Y Z : Scheme.{u}} [IsReduced X] [IsIntegral Y] [IsNormalScheme Y]
-  [IsLocallyNoetherian Y] (f : X ⟶ Y)
+variable {X Y Z : Scheme.{u}} [IsReduced X] [IsIntegral Y]
+  [∀ y : CodimensionOnePoint Y, ValuationRing (Y.presheaf.stalk (y : Y))] (f : X ⟶ Y)
 
 section Modification
 
@@ -67,7 +71,7 @@ noncomputable def strictTransformCodimensionOnePoint (y : CodimensionOnePoint Y)
   have h := (f.surjective y).choose_spec
   ⟨(f.surjective y).choose, by
     rw [← f.coheight_apply_of_mem_isoLocus (by
-      rw [h]; exact f.mem_isoLocus_of_coheight_eq_one y.property), h, y.property]⟩
+      rw [h]; exact f.mem_isoLocus_of_valuationRing y), h, y.property]⟩
 
 /-- The strict transform of `y` lies over `y`. -/
 @[simp]
@@ -81,7 +85,7 @@ over `y`. -/
 theorem strictTransformCodimensionOnePoint_eq_iff {y : CodimensionOnePoint Y}
     {x : CodimensionOnePoint X} : f.strictTransformCodimensionOnePoint y = x ↔ f x = y := by
   refine ⟨fun h ↦ h ▸ f.apply_strictTransformCodimensionOnePoint y, fun h ↦ Subtype.ext ?_⟩
-  have hy := f.mem_isoLocus_of_coheight_eq_one y.property
+  have hy := f.mem_isoLocus_of_valuationRing y
   exact f.injOn_preimage_isoLocus (by simpa using hy) (by simpa [h] using hy) (by simp [h])
 
 /-- Distinct prime divisors have distinct strict transforms. -/
@@ -92,12 +96,12 @@ theorem strictTransformCodimensionOnePoint_injective :
 /-- Strict transforms are not exceptional. -/
 theorem strictTransformCodimensionOnePoint_notMem_exceptionalLocus (y : CodimensionOnePoint Y) :
     (f.strictTransformCodimensionOnePoint y : X) ∉ f.exceptionalLocus := by
-  simpa using f.mem_isoLocus_of_coheight_eq_one y.property
+  simpa using f.mem_isoLocus_of_valuationRing y
 
 /-- The image of a prime divisor is a prime divisor exactly when it is not contracted. -/
 theorem coheight_apply_eq_one_iff_notMem_exceptionalLocus {x : CodimensionOnePoint X} :
     coheight (f x) = 1 ↔ (x : X) ∉ f.exceptionalLocus :=
-  ⟨fun h ↦ by simpa using f.mem_isoLocus_of_coheight_eq_one h,
+  ⟨fun h ↦ by simpa using f.mem_isoLocus_of_valuationRing (⟨f x, h⟩ : CodimensionOnePoint Y),
     CodimensionOnePoint.coheight_apply_eq_one⟩
 
 /-- **The strict transforms are the prime divisors that are not contracted.** -/
@@ -116,8 +120,9 @@ theorem image_closure_strictTransformCodimensionOnePoint (y : CodimensionOnePoin
 
 /-- **Strict transforms along a composite are iterated strict transforms.** -/
 @[simp]
-theorem strictTransformCodimensionOnePoint_comp [IsIntegral Z] [IsNormalScheme Z]
-    [IsLocallyNoetherian Z] (g : Y ⟶ Z) [IsModification g] (z : CodimensionOnePoint Z) :
+theorem strictTransformCodimensionOnePoint_comp [IsIntegral Z]
+    [∀ z : CodimensionOnePoint Z, ValuationRing (Z.presheaf.stalk (z : Z))]
+    (g : Y ⟶ Z) [IsModification g] (z : CodimensionOnePoint Z) :
     (f ≫ g).strictTransformCodimensionOnePoint z =
       f.strictTransformCodimensionOnePoint (g.strictTransformCodimensionOnePoint z) := by
   simp [strictTransformCodimensionOnePoint_eq_iff]
@@ -159,16 +164,24 @@ theorem codimensionOnePointEquivOfIsSmall_strictTransformCodimensionOnePoint [Is
     f.codimensionOnePointEquivOfIsSmall (f.strictTransformCodimensionOnePoint y) = y :=
   f.codimensionOnePointEquivOfIsSmall.apply_symm_apply y
 
-/-- **Small modifications and prime divisors.** A modification with reduced source of a normal,
-locally Noetherian, integral scheme is small exactly when every prime divisor of its source is the
-strict transform of a prime divisor of its target. -/
+/-- `codimensionOnePointEquivOfIsSmall f` followed by the strict transform is the identity. -/
+@[simp]
+theorem strictTransformCodimensionOnePoint_codimensionOnePointEquivOfIsSmall [IsSmall f]
+    (x : CodimensionOnePoint X) :
+    f.strictTransformCodimensionOnePoint (f.codimensionOnePointEquivOfIsSmall x) = x :=
+  f.codimensionOnePointEquivOfIsSmall.symm_apply_apply x
+
+/-- **Small modifications and prime divisors.** A modification with reduced source of an integral
+scheme whose local rings in codimension one are valuation rings is small exactly when every prime
+divisor of its source is the strict transform of a prime divisor of its target. -/
 theorem isSmall_iff_surjective_strictTransformCodimensionOnePoint :
     IsSmall f ↔ Function.Surjective f.strictTransformCodimensionOnePoint := by
   refine ⟨fun _ ↦ f.codimensionOnePointEquivOfIsSmall.symm.surjective, fun h ↦ ?_⟩
-  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian f
-  rw [isSmall_iff_not_isDivisorial]
-  rintro ⟨x, hx, hx1⟩
-  exact f.mem_range_strictTransformCodimensionOnePoint_iff.mp (h ⟨x, hx1⟩) hx
+  have := (IsModification.birational f).irreducibleSpace
+  have hne := (IsModification.dense_isoLocus f).nonempty.preimage f.surjective
+  exact ⟨fun x hx ↦ Scheme.two_le_coheight_of_notMem (U := f ⁻¹ᵁ f.isoLocus) hne
+    (fun z hz ↦ by simpa using f.mem_range_strictTransformCodimensionOnePoint_iff.mp (h ⟨z, hz⟩))
+    (f.mem_exceptionalLocus_iff.mp hx)⟩
 
 end Modification
 

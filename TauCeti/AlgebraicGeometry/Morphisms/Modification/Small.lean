@@ -22,8 +22,9 @@ The codimension is measured on the source. On the target the condition would be 
 of the centre of a modification with reduced source of a normal, locally Noetherian, integral scheme
 has codimension at least two (`AlgebraicGeometry.Scheme.Hom.two_le_coheight_of_mem_centre`).
 
-A composite of modifications of integral, locally Noetherian schemes is small exactly when both
-factors are. A small modification of a normal surface with reduced source is an isomorphism.
+A composite of modifications of reduced schemes is small exactly when both factors are
+(`AlgebraicGeometry.Scheme.Hom.isSmall_comp_iff`). A small modification of a normal surface with
+reduced source is an isomorphism.
 
 ## Main results
 
@@ -31,8 +32,6 @@ All in the namespace `AlgebraicGeometry.Scheme.Hom`.
 
 * `isSmall_iff_not_isDivisorial`: a modification with locally Noetherian source is small exactly
   when it is not divisorial.
-* `isSmall_comp_iff`: a composite of modifications of integral, locally Noetherian schemes is small
-  exactly when both factors are.
 * `isSmall_iff_isIso_of_topologicalKrullDim_le_two`: a modification of a normal integral scheme with
   reduced source of dimension at most two is small exactly when it is an isomorphism. When the
   target is locally Noetherian it is enough to bound its dimension
@@ -47,7 +46,7 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.Hom
 
-variable {X Y Z : Scheme.{u}}
+variable {X Y : Scheme.{u}}
 
 /-- **A modification is either small or divisorial.** A modification with locally Noetherian source
 is small exactly when its exceptional locus contains no prime divisor. -/
@@ -57,19 +56,6 @@ theorem isSmall_iff_not_isDivisorial [IsLocallyNoetherian X] (f : X ⟶ Y) [IsMo
   have h1 := f.one_le_coheight_of_mem_exceptionalLocus hx
   have hne : 1 ≠ coheight x := fun hx1 ↦ h ⟨x, hx, hx1.symm⟩
   simpa [one_add_one_eq_two] using add_one_le_of_lt (lt_of_le_of_ne h1 hne)
-
-/-- **Smallness of a composite.** For a modification `f : X ⟶ Y` onto a locally Noetherian integral
-scheme and any `g : Y ⟶ Z`, for instance a second modification, the composite
-`f ≫ g` is small exactly when `f` and `g` are. -/
-theorem isSmall_comp_iff (f : X ⟶ Y) (g : Y ⟶ Z) [IsIntegral Y] [IsLocallyNoetherian Y]
-    [IsModification f] :
-    IsSmall (f ≫ g) ↔ IsSmall f ∧ IsSmall g := by
-  refine ⟨fun _ ↦ ⟨.of_comp f g, ⟨fun y hy ↦ ?_⟩⟩, fun ⟨_, _⟩ ↦ inferInstance⟩
-  obtain ⟨x, rfl⟩ := f.surjective y
-  refine (IsSmall.two_le_coheight (f ≫ g) x ?_).trans
-    (f.coheight_le_coheight_apply_of_isModification x)
-  rw [f.exceptionalLocus_comp g]
-  exact Or.inr hy
 
 /-- **Small modifications with source of dimension at most two are isomorphisms.** A modification of
 a normal integral scheme whose source is reduced of dimension at most two is small exactly when it

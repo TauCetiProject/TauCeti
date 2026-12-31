@@ -8,7 +8,6 @@ module
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 public import TauCeti.AlgebraicGeometry.Morphisms.IsoLocus
-import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.Extension
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.IsoLocus
@@ -26,9 +25,13 @@ onto the closed subscheme of `Y` cut out by the pushforward ideal `I.map f`, whi
 
 For a universally closed `f`, for instance a proper contraction, these hypotheses hold as soon as
 the support of `I` is disjoint from the exceptional locus `f.exceptionalLocus`. Such images avoid
-the centre, and are disjoint from the images of the closed subschemes disjoint from `I`. For any
-`I` and a quasi-compact `f` that is surjective onto a reduced scheme, contracting the image of `I`
-afterwards contracts exactly `I` together with what `f` contracted.
+the centre, and are disjoint from the images of the closed subschemes disjoint from `I`.
+
+For any `I` and any quasi-compact `f`, a point of `X` outside the exceptional locus of `f` lies on
+the support of `I` exactly when its image lies on the support of `I.map f`. If moreover `f` is
+surjective onto a reduced scheme and the exceptional locus of `g : Y ⟶ Z` is the support of
+`I.map f`, then the exceptional locus of `f ≫ g` is the union of the support of `I` and the
+exceptional locus of `f`.
 
 ## Main results
 
@@ -42,13 +45,15 @@ afterwards contracts exactly `I` together with what `f` contracted.
 * `AlgebraicGeometry.Scheme.IdealSheafData.comap_map_of_disjoint_exceptionalLocus`: the same
   descent for a universally closed morphism and a closed subscheme disjoint from its exceptional
   locus.
+* `AlgebraicGeometry.Scheme.IdealSheafData.apply_mem_support_map_iff`: for a quasi-compact
+  morphism, a point outside the exceptional locus lies on the support of `I` exactly when its image
+  lies on the support of `I.map f`.
 * `AlgebraicGeometry.Scheme.IdealSheafData.disjoint_support_map_centre` and
   `AlgebraicGeometry.Scheme.IdealSheafData.disjoint_support_map`: such images avoid the centre,
   and are disjoint from the image of any closed subscheme disjoint from the given one.
 * `AlgebraicGeometry.Scheme.IdealSheafData.exceptionalLocus_comp_eq_support_union`: for a
-  quasi-compact morphism that is surjective onto a reduced scheme and any closed subscheme,
-  contracting its image afterwards contracts exactly that subscheme together with what was
-  contracted before.
+  quasi-compact `f` that is surjective onto a reduced scheme, if the exceptional locus of `g` is the
+  support of `I.map f`, then that of `f ≫ g` is the support of `I` together with that of `f`.
 * `AlgebraicGeometry.Scheme.Hom.comap_ker_fromSpecResidueField_of_mem_isoLocus`: the ideal of a
   closed point of `Y` lying in the iso locus pulls back to the ideal of the point over it.
 
@@ -108,46 +113,22 @@ theorem comap_map_of_disjoint_exceptionalLocus (I : X.IdealSheafData) (f : X ⟶
   I.comap_map_of_image_subset_isoLocus f (f.isClosedMap _ I.support.isClosed)
     (f.image_subset_isoLocus_iff.mpr hd)
 
-/-- For a universally closed `f`, the image of a closed subscheme disjoint from the exceptional
-locus is disjoint from the centre. -/
-theorem disjoint_support_map_centre (I : X.IdealSheafData) (f : X ⟶ Y) [UniversallyClosed f]
+/-- If a closed subscheme is disjoint from the exceptional locus of `f` and its image is closed, as
+for universally closed `f`, then its image is disjoint from the centre. -/
+theorem disjoint_support_map_centre (I : X.IdealSheafData) (f : X ⟶ Y)
+    (hclosed : IsClosed (f '' I.support))
     (hd : Disjoint (I.support : Set X) f.exceptionalLocus) :
     Disjoint ((I.map f).support : Set Y) f.centre := by
-  have hclosed := f.isClosedMap _ I.support.isClosed
   have h := f.image_subset_isoLocus_iff.mpr hd
   rw [I.coe_support_map_of_image_subset_isoLocus f hclosed h,
     ← Set.subset_compl_iff_disjoint_right, f.compl_centre]
   exact h
 
-/-- For a universally closed `f`, the images of two disjoint closed subschemes, one of which is
-disjoint from the exceptional locus, are disjoint. -/
-theorem disjoint_support_map (I J : X.IdealSheafData) (f : X ⟶ Y) [UniversallyClosed f]
-    (hI : Disjoint (I.support : Set X) f.exceptionalLocus)
-    (h : Disjoint (I.support : Set X) J.support) :
-    Disjoint ((I.map f).support : Set Y) (J.map f).support := by
-  have hI' := f.image_subset_isoLocus_iff.mpr hI
-  rw [I.coe_support_map_of_image_subset_isoLocus f (f.isClosedMap _ I.support.isClosed) hI',
-    support_map, Closeds.coe_closure, (f.isClosedMap _ J.support.isClosed).closure_eq]
-  -- A common point of the images lies in the iso locus, over which `f` is injective.
-  rw [Set.disjoint_left]
-  rintro _ ⟨x, hx, rfl⟩ ⟨y, hy, hyx⟩
-  have hfx : f x ∈ f.isoLocus := hI' ⟨x, hx, rfl⟩
-  exact Set.disjoint_left.mp h hx
-    (f.injOn_preimage_isoLocus (hyx ▸ hfx : f y ∈ f.isoLocus) hfx hyx ▸ hy)
-
-/-- **Successive contractions.** Let `f : X ⟶ Y` be quasi-compact and surjective onto a reduced
-scheme, and let `I` cut out a closed subscheme of `X`. If the exceptional locus of `g : Y ⟶ Z` is
-the support of `I.map f`, that is, `g` contracts exactly the closure of the image of `I`, then the
-composite `f ≫ g` contracts exactly `I` together with what `f` contracts. -/
-theorem exceptionalLocus_comp_eq_support_union (I : X.IdealSheafData) (f : X ⟶ Y)
-    [QuasiCompact f] [Surjective f] [IsReduced Y] {Z : Scheme.{u}} (g : Y ⟶ Z)
-    (hg : g.exceptionalLocus = (I.map f).support) :
-    (f ≫ g).exceptionalLocus = (I.support : Set X) ∪ f.exceptionalLocus := by
-  rw [f.exceptionalLocus_comp g, hg, Set.union_comm]
-  ext x
-  by_cases hx : x ∈ f.exceptionalLocus
-  · simp only [Set.mem_union, hx, or_true]
-  simp only [Set.mem_union, hx, or_false, Set.mem_preimage]
+/-- **Supports of images away from the exceptional locus.** For a quasi-compact `f`, a point `x`
+outside the exceptional locus lies on the closed subscheme cut out by `I` exactly when `f x` lies on
+its image. -/
+theorem apply_mem_support_map_iff (I : X.IdealSheafData) (f : X ⟶ Y) [QuasiCompact f] {x : X}
+    (hx : x ∉ f.exceptionalLocus) : f x ∈ (I.map f).support ↔ x ∈ I.support := by
   refine ⟨fun hfx ↦ ?_, fun h ↦ ?_⟩
   · rw [Scheme.Hom.mem_exceptionalLocus_iff, not_not] at hx
     by_contra hxI
@@ -160,6 +141,34 @@ theorem exceptionalLocus_comp_eq_support_union (I : X.IdealSheafData) (f : X ⟶
     exact Set.disjoint_left.mpr fun y hy ↦ (hV.le hy).2
   · rw [support_map]
     exact subset_closure ⟨x, h, rfl⟩
+
+/-- For a quasi-compact `f`, the images of two disjoint closed subschemes are disjoint if one of
+them is disjoint from the exceptional locus and has closed image, as for universally closed `f`. -/
+theorem disjoint_support_map (I J : X.IdealSheafData) (f : X ⟶ Y) [QuasiCompact f]
+    (hclosed : IsClosed (f '' I.support))
+    (hI : Disjoint (I.support : Set X) f.exceptionalLocus)
+    (h : Disjoint (I.support : Set X) J.support) :
+    Disjoint ((I.map f).support : Set Y) (J.map f).support := by
+  rw [I.coe_support_map_of_image_subset_isoLocus f hclosed (f.image_subset_isoLocus_iff.mpr hI),
+    Set.disjoint_left]
+  rintro _ ⟨x, hx, rfl⟩ hxJ
+  exact Set.disjoint_left.mp h hx
+    ((J.apply_mem_support_map_iff f (Set.disjoint_left.mp hI hx)).mp hxJ)
+
+/-- **The exceptional locus of a composite over a closed subscheme.** Let `f : X ⟶ Y` be
+quasi-compact and surjective onto a reduced scheme, and let `I` cut out a closed subscheme of `X`.
+If the exceptional locus of `g : Y ⟶ Z` is the support of `I.map f`, then the exceptional locus of
+`f ≫ g` is the union of the support of `I` and the exceptional locus of `f`. -/
+theorem exceptionalLocus_comp_eq_support_union (I : X.IdealSheafData) (f : X ⟶ Y)
+    [QuasiCompact f] [Surjective f] [IsReduced Y] {Z : Scheme.{u}} (g : Y ⟶ Z)
+    (hg : g.exceptionalLocus = (I.map f).support) :
+    (f ≫ g).exceptionalLocus = (I.support : Set X) ∪ f.exceptionalLocus := by
+  rw [f.exceptionalLocus_comp g, hg, Set.union_comm]
+  ext x
+  by_cases hx : x ∈ f.exceptionalLocus
+  · simp only [Set.mem_union, hx, or_true]
+  · simp only [Set.mem_union, hx, or_false, Set.mem_preimage]
+    exact I.apply_mem_support_map_iff f hx
 
 end AlgebraicGeometry.Scheme.IdealSheafData
 
