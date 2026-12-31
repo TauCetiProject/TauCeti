@@ -976,7 +976,8 @@ private theorem isRimHook_of_constructed_rowLen (hk : 0 < k) (hℓ : ∀ t, 0 < 
   · have ht0 : i0 ≤ i0 + t := Nat.le_add_right _ _
     have htk : i0 + (t : ℕ) < i0 + k := Nat.add_lt_add_left t.isLt _
     rw [hμ, hν, rimHookOuterRowLen_of_mem ht0 htk, rimHookInnerRowLen_of_mem ht0 htk,
-      Nat.add_sub_cancel_left, Nat.add_sub_cancel_left, show extendRowLen ℓ _ = _ from dite_eq_left t.isLt]
+      Nat.add_sub_cancel_left, Nat.add_sub_cancel_left,
+      show extendRowLen ℓ _ = _ from dite_eq_left t.isLt]
 
 end Construction
 
