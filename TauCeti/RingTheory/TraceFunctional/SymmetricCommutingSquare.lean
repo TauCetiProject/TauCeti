@@ -47,7 +47,9 @@ semisimple ring (`Subalgebra.exists_sum_mul_traceExpectation_mul_eq_of_le`).
 
 Nondegeneracy of the trace pairing on `A₀` forces it on the sides `A₁` and `B₀` of a commuting
 square (`Subalgebra.IsCommutingSquare.nondegenerate_left` and
-`Subalgebra.IsCommutingSquare.nondegenerate_right`), so the results below assume it on `A₀` only.
+`Subalgebra.IsCommutingSquare.nondegenerate_right`), so the results below assume it on `A₀` only,
+except `Subalgebra.IsCommutingSquare.sum_mul_traceExpectation_mul_eq`, which assumes it on `B₀`
+instead.
 For a tracial `τ`, a symmetric commuting square with `A₀` semisimple with nondegenerate trace
 pairing has a nondegenerate trace pairing on all of `A`: if `τ (x * y) = 0` for every `y`, then
 each `E_{A₁} (vᵢ x)` is orthogonal to `A₁`, so `x = ∑ᵢ uᵢ E_{A₁} (vᵢ x) = 0`.
@@ -107,10 +109,10 @@ variable {K A : Type*} [Field K] [Ring A] [Algebra K A] {A₀ A₁ B₀ : Subalg
   (hB : ∀ x ∈ B₀, (∀ y ∈ B₀, τ (x * y) = 0) → x = 0)
 
 include hB in
-/-- In a symmetric commuting square, a quasi-basis of `A₀ ⊆ B₀` is a quasi-basis of `A₁ ⊆ A`: if
-`A` is spanned by the products `b * a` with `b ∈ B₀` and `a ∈ A₁`, and `uᵢ, vᵢ` with `vᵢ ∈ B₀`
-satisfy `b = ∑ᵢ uᵢ E_{A₀} (vᵢ b)` for every `b ∈ B₀`, then `z = ∑ᵢ uᵢ E_{A₁} (vᵢ z)` for every
-`z : A`. -/
+/-- In a symmetric commuting square with nondegenerate trace pairing on `B₀`, a quasi-basis of
+`A₀ ⊆ B₀` is a quasi-basis of `A₁ ⊆ A`: if `A` is spanned by the products `b * a` with `b ∈ B₀`
+and `a ∈ A₁`, and `uᵢ, vᵢ` with `vᵢ ∈ B₀` satisfy `b = ∑ᵢ uᵢ E_{A₀} (vᵢ b)` for every `b ∈ B₀`,
+then `z = ∑ᵢ uᵢ E_{A₁} (vᵢ z)` for every `z : A`. -/
 theorem IsCommutingSquare.sum_mul_traceExpectation_mul_eq (h : IsCommutingSquare A₀ A₁ B₀ τ)
     (hspan : toSubmodule B₀ * toSubmodule A₁ = ⊤)
     {ι : Type*} [Fintype ι] {u v : ι → A} (hv : ∀ i, v i ∈ B₀)
@@ -129,8 +131,8 @@ variable [FiniteDimensional K A₁] [IsSemisimpleRing A₀] (hτ : ∀ a b, τ (
 
 omit [FiniteDimensional K A₁] in
 include h₀ hB in
-/-- A symmetric commuting square with `A₀` semisimple has a quasi-basis `uᵢ, vᵢ ∈ B₀` of
-`A₀ ⊆ B₀` that is also a quasi-basis of `A₁ ⊆ A`. -/
+/-- A symmetric commuting square with `A₀` semisimple and nondegenerate trace pairings on `A₀` and
+`B₀` has a quasi-basis `uᵢ, vᵢ ∈ B₀` of `A₀ ⊆ B₀` that is also a quasi-basis of `A₁ ⊆ A`. -/
 private theorem IsCommutingSquare.exists_sum_mul_traceExpectation_mul_eq (hAB : A₀ ≤ B₀)
     (h : IsCommutingSquare A₀ A₁ B₀ τ) (hspan : toSubmodule B₀ * toSubmodule A₁ = ⊤) :
     ∃ (n : ℕ) (u v : Fin n → A), (∀ i, u i ∈ B₀) ∧ (∀ i, v i ∈ B₀) ∧
@@ -225,7 +227,8 @@ theorem IsCommutingSquare.isMarkovTrace_horizontal_iff (hAB : A₀ ≤ B₀)
 /-! ### Propagation through the basic construction -/
 
 include h₀ hτ in
-/-- A symmetric commuting square has a quasi-basis `uᵢ, vᵢ ∈ A₁` of the expectation onto `B₀`. -/
+/-- For a tracial `τ`, a symmetric commuting square with `A₀` semisimple with nondegenerate trace
+pairing has a quasi-basis `uᵢ, vᵢ ∈ A₁` of the expectation onto `B₀`. -/
 private theorem IsCommutingSquare.exists_mem_sum_mul_traceExpectation_mul_eq (hAB : A₀ ≤ B₀)
     (h : IsCommutingSquare A₀ A₁ B₀ τ) (hspan : toSubmodule B₀ * toSubmodule A₁ = ⊤) :
     ∃ (n : ℕ) (u v : Fin n → A), (∀ i, u i ∈ A₁) ∧ (∀ i, v i ∈ A₁) ∧
