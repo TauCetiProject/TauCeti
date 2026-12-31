@@ -199,6 +199,7 @@ theorem bayesBinaryRisk_of_measure_true_eq_zero (μ ν : Measure X) (h : π {tru
     bayesBinaryRisk μ ν π = 0 := by
   simpa [h] using bayesBinaryRisk_le_min μ ν π
 
+@[simp, aesop (rule_sets := [finiteness]) safe apply]
 theorem bayesBinaryRisk_ne_top (μ ν : Measure X) [IsFiniteMeasure μ] (π : Measure Bool)
     [IsFiniteMeasure π] : bayesBinaryRisk μ ν π ≠ ∞ :=
   ne_top_of_le_ne_top (by finiteness) ((bayesBinaryRisk_le_min μ ν π).trans (min_le_left _ _))

@@ -68,6 +68,7 @@ theorem zeroOneLoss_eq_one_iff {θ z : Θ} : zeroOneLoss θ z = 1 ↔ θ ≠ z :
 theorem zeroOneLoss_comm (θ z : Θ) : zeroOneLoss θ z = zeroOneLoss z θ := by
   by_cases h : θ = z <;> simp [zeroOneLoss, h, Ne.symm]
 
+@[simp]
 theorem zeroOneLoss_le_one (θ z : Θ) : zeroOneLoss θ z ≤ 1 := by
   by_cases h : θ = z <;> simp [zeroOneLoss, h]
 
