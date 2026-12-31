@@ -609,8 +609,8 @@ private theorem ker_sub_dysonSeriesLeft_le_range_pow (hM : Continuous M)
   exact ⟨dysonSeriesLeft M (-(n * d)) x, by
     rw [← hiter, neg_add_cancel, dysonSeriesLeft_zero, one_apply_eq_self]⟩
 
-/-- On the generalised kernel of `Q`, the map `Q - Ψ(d)` is invertible, so that the kernel of `Q ^ n`
-lies in its range. -/
+/-- On the generalised kernel of `Q`, the map `Q - Ψ(d)` is invertible, so that the kernel of
+`Q ^ n` lies in its range. -/
 private theorem ker_pow_le_range_sub_dysonSeriesLeft (hM : Continuous M)
     (hMQ : ∀ t x, M (t + d) (Q x) = Q (M t x)) {n : ℕ}
     (hn : Disjoint (LinearMap.ker ((Q : Module.End ℝ X) ^ n))
