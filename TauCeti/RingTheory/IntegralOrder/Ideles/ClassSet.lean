@@ -50,7 +50,8 @@ embedding).
 * `TauCeti.OrderIdeles.locallyPrincipalLattices F Λ`: the locally principal full lattices, a set
   stable under left multiplication by `Bˣ`.
 * `TauCeti.OrderIdeles.quotientEquivLocallyPrincipal`: the bijection `α U_f(Λ) ↦ I(α)` between
-  `J_f(Λ) / U_f(Λ)` and the locally principal full lattices.
+  `J_f(Λ) / U_f(Λ)` and the locally principal full lattices. It is `Bˣ`-equivariant
+  (`TauCeti.OrderIdeles.quotientEquivLocallyPrincipal_principal_smul`).
 * `TauCeti.OrderIdeles.classSetEquiv`: the bijection between `Bˣ \ J_f(Λ) / U_f(Λ)` and the
   `Bˣ`-orbits of locally principal full lattices.
 
@@ -105,18 +106,8 @@ theorem IsLocallyPrincipal.units_smul {M : Submodule A B} (hM : IsLocallyPrincip
     (b : Bˣ) : IsLocallyPrincipal F Λ (b • M) := by
   intro v
   obtain ⟨β, hβ⟩ := hM v
-  -- The completion of `b M` is `(1 ⊗ b) M_v`, since `id ⊗ (b * ·)` is left multiplication by
-  -- `1 ⊗ b` on `𝒪_v ⊗[A] B`.
-  have hb : (b • M).baseChange (v.adicCompletionIntegers F) =
-      Units.map (Algebra.TensorProduct.includeRight :
-        B →ₐ[A] v.adicCompletionIntegers F ⊗[A] B).toMonoidHom b •
-          M.baseChange (v.adicCompletionIntegers F) := by
-    rw [Units.smul_def, Units.smul_def, pointwise_smul_def, Submodule.baseChange_map,
-      pointwise_smul_def]
-    congr 1
-    ext x
-    simp [Algebra.TensorProduct.tmul_mul_tmul]
-  exact ⟨_, by rw [hb, hβ, ← mul_smul]⟩
+  -- The completion of `b M` is `(1 ⊗ b) M_v = (1 ⊗ b) β_v Λ_v`.
+  exact ⟨_, by rw [baseChange_units_smul, hβ, ← mul_smul]⟩
 
 /-- **The lattice of a finite idele is locally principal**, with local generators the components
 of the idele. -/
@@ -137,7 +128,7 @@ theorem IsLocallyPrincipal.exists_lattice_eq (hΛ : IsOrder F Λ) {M : Submodule
     have ht := restrictScalars_span A F hs (M : Set B)
     rw [span_eq, IsFullLattice.span_eq_top, restrictScalars_top] at ht
     exact ⟨1, by rw [lattice_eq_top_of_isField hA, ht]⟩
-  refine exists_lattice_eq_of_baseChange_eq_smul hA hΛ.span_eq_top hM ?_
+  refine exists_lattice_eq_of_baseChange_eq_smul hA hM ?_
   -- `M` and `Λ` are both finitely generated and spanning, so each contains the other at almost
   -- every place.
   filter_upwards [eventually_baseChange_le (N := Λ.toSubmodule) (IsLattice.fg F M)
@@ -201,16 +192,14 @@ theorem rightOrder_lattice (hΛ : span F (Λ : Set B) = ⊤) (α : FiniteIdeles 
     mem_rightOrder_iff.2 fun _ hm ↦ mul_mem_lattice hm hx
   rw [← Subalgebra.mem_toSubmodule, ← lattice_one_of_span hΛ, mem_lattice_iff]
   intro v
-  -- Complete `I(α) O_r(I(α)) ≤ I(α)` at `v` and test it on the generator `α_v` of `I(α)_v`.
+  -- Complete `I(α) O_r(I(α)) ≤ I(α)` at `v`: the completed right order lies in the right order
+  -- `Λ_v` of the unit translate `I(α)_v = α_v Λ_v`.
   have h := baseChange_mono (v.adicCompletionIntegers F)
     (le_rightOrder_iff.mp (le_refl (lattice F Λ α).rightOrder))
-  rw [baseChange_mul, baseChange_lattice hΛ] at h
-  have hα : (α v : v.adicCompletionIntegers F ⊗[A] B) ∈
-      α v • (Λ.baseChange (v.adicCompletionIntegers F)).toSubmodule :=
-    (mem_pointwise_smul_iff_inv_smul_mem (g := α v)).mpr (by simp [Units.smul_def])
-  have hm := (mem_pointwise_smul_iff_inv_smul_mem (g := α v)).mp
-    (h (mul_mem_mul hα (tmul_mem_baseChange_of_mem 1 hx)))
-  simpa [Units.smul_def] using hm
+  rw [baseChange_mul, baseChange_lattice hΛ, ← Subalgebra.toSubmodule_baseChange,
+    ← le_rightOrder_iff, Units.smul_def, ← span_singleton_mul, rightOrder_span_singleton_mul,
+    Subalgebra.rightOrder_toSubmodule] at h
+  simpa using h (Subalgebra.tmul_mem_baseChange hx 1)
 
 /-! ### The class set -/
 
@@ -243,22 +232,34 @@ theorem coe_latticeLocallyPrincipal (hΛ : IsOrder F Λ) (α : FiniteIdeles F Λ
 of `Λ`. -/
 noncomputable def quotientEquivLocallyPrincipal (hΛ : IsOrder F Λ) :
     FiniteIdeles F Λ ⧸ unitIdeles F Λ ≃ locallyPrincipalLattices F Λ :=
-  .ofBijective
-    (Quotient.lift (latticeLocallyPrincipal hΛ) fun _ _ h ↦ Subtype.ext <|
-      (lattice_eq_lattice_iff hΛ.span_eq_top).2 (QuotientGroup.leftRel_apply.1 h))
-    ⟨by
-      rintro ⟨α⟩ ⟨β⟩ h
-      exact QuotientGroup.eq.2 ((lattice_eq_lattice_iff hΛ.span_eq_top).1 (congrArg Subtype.val h)),
-    fun ⟨M, hM⟩ ↦ by
-      obtain ⟨α, hα⟩ := (exists_lattice_eq_iff hΛ).2 hM
-      exact ⟨α, Subtype.ext hα⟩⟩
+  -- `α ↦ I(α)` is onto, and its fibres are the cosets of `U_f(Λ)`.
+  Setoid.surjectiveKerEqEquiv (QuotientGroup.leftRel (unitIdeles F Λ))
+    ⟨latticeLocallyPrincipal hΛ,
+      fun ⟨M, hM⟩ ↦ by
+        obtain ⟨α, hα⟩ := (exists_lattice_eq_iff hΛ).2 hM
+        exact ⟨α, Subtype.ext hα⟩,
+      Setoid.ext fun _ _ ↦ by
+        rw [Setoid.ker_def, Subtype.ext_iff, coe_latticeLocallyPrincipal,
+          coe_latticeLocallyPrincipal, lattice_eq_lattice_iff hΛ.span_eq_top,
+          QuotientGroup.leftRel_apply]⟩
 
 /-- The coset of `α` corresponds to `I(α)`. -/
 @[simp]
 theorem quotientEquivLocallyPrincipal_mk (hΛ : IsOrder F Λ) (α : FiniteIdeles F Λ) :
     quotientEquivLocallyPrincipal hΛ (α : FiniteIdeles F Λ ⧸ unitIdeles F Λ) =
       latticeLocallyPrincipal hΛ α :=
-  (rfl)
+  Setoid.surjectiveKerEqEquiv_apply_mk _ _ α
+
+/-- **Equivariance of `quotientEquivLocallyPrincipal`.** Translating a coset by the principal
+idele of a unit `b` of `B` multiplies its lattice by `b`. -/
+theorem quotientEquivLocallyPrincipal_principal_smul (hΛ : IsOrder F Λ) (b : Bˣ)
+    (q : FiniteIdeles F Λ ⧸ unitIdeles F Λ) :
+    quotientEquivLocallyPrincipal hΛ (principal F Λ hΛ.span_eq_top b • q) =
+      b • quotientEquivLocallyPrincipal hΛ q := by
+  induction q using QuotientGroup.induction_on with | H α => ?_
+  rw [MulAction.Quotient.smul_mk, quotientEquivLocallyPrincipal_mk,
+    quotientEquivLocallyPrincipal_mk]
+  exact Subtype.ext (lattice_principal_mul hΛ.span_eq_top b α)
 
 /-- **The class set of an order.** For an order `Λ`, the map `α ↦ I(α)` identifies the double
 coset space `Bˣ \ J_f(Λ) / U_f(Λ)` with the locally principal full lattices of `Λ` modulo left
@@ -270,9 +271,10 @@ noncomputable def classSetEquiv (hΛ : IsOrder F Λ) :
   let _ := principalMulAction hΛ.span_eq_top
   (doubleCosetRangeEquivOrbitRelQuotient (principal F Λ hΛ.span_eq_top)
     (principalMulAction_smul_mk hΛ.span_eq_top)).trans <|
-    MulAction.orbitRelQuotientCongr (.refl _) (quotientEquivLocallyPrincipal hΛ) <| by
-      rintro b ⟨α⟩
-      exact Subtype.ext (lattice_principal_mul hΛ.span_eq_top b α)
+    -- Applied to `b` and `q`, the local action `b • q` unfolds to `principal b • q`; the
+    -- unapplied lemma does not unify with the expected type.
+    MulAction.orbitRelQuotientCongr (.refl _) (quotientEquivLocallyPrincipal hΛ)
+      fun b q ↦ quotientEquivLocallyPrincipal_principal_smul hΛ b q
 
 /-- The class of `α` corresponds to the orbit of `I(α)`. This is not a `simp` lemma: `simp` rewrites
 the coerced range `(principal F Λ _).range` inside the type of the double coset quotient, so its
@@ -280,8 +282,10 @@ left-hand side is not in simp normal form. -/
 theorem classSetEquiv_mk (hΛ : IsOrder F Λ) (α : FiniteIdeles F Λ) :
     classSetEquiv hΛ (DoubleCoset.mk _ _ α) = ⟦latticeLocallyPrincipal hΛ α⟧ := by
   let _ := principalMulAction hΛ.span_eq_top
-  rw [classSetEquiv, Equiv.trans_apply, doubleCosetRangeEquivOrbitRelQuotient_mk,
-    MulAction.orbitRelQuotientCongr_mk, quotientEquivLocallyPrincipal_mk]
+  rw [classSetEquiv, Equiv.trans_apply, doubleCosetRangeEquivOrbitRelQuotient_mk]
+  -- `rw` cannot abstract `orbitRelQuotientCongr_mk` over the local action instance.
+  exact (MulAction.orbitRelQuotientCongr_mk _ _ _ _).trans
+    (congrArg _ (quotientEquivLocallyPrincipal_mk hΛ α))
 
 /-- Two finite ideles give lattices in the same `Bˣ`-orbit exactly when they lie in the same
 double coset `Bˣ α U_f(Λ)`. -/

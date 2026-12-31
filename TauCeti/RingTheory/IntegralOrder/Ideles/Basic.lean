@@ -259,11 +259,11 @@ theorem lattice_eq_lattice_iff (hΛ : span F (Λ : Set B) = ⊤) {α β : Finite
   · rw [← baseChange_lattice hΛ, ← baseChange_lattice hΛ, h]
   · simp only [lattice, h]
 
+omit [Algebra F B] [IsScalarTower A F B] in
 /-- **Gluing local generators.** Suppose `A` is not a field. If the completion of a submodule `M`
 of `B` is `β_v Λ_v` for a unit `β_v` of `B_v` at every `v`, and is `Λ_v` at almost every `v`, then
 `M` is the lattice `I(α)` of some finite idele `α`. -/
-theorem exists_lattice_eq_of_baseChange_eq_smul (hA : ¬IsField A)
-    (hΛ : span F (Λ : Set B) = ⊤) {M : Submodule A B}
+theorem exists_lattice_eq_of_baseChange_eq_smul (hA : ¬IsField A) {M : Submodule A B}
     (hM : ∀ v : HeightOneSpectrum A, ∃ β : (v.adicCompletionIntegers F ⊗[A] B)ˣ,
       M.baseChange (v.adicCompletionIntegers F) =
         β • Subalgebra.toSubmodule (Λ.baseChange (v.adicCompletionIntegers F)))
@@ -279,10 +279,10 @@ theorem exists_lattice_eq_of_baseChange_eq_smul (hA : ¬IsField A)
     rw [hβ] at hv
     simpa using (Subalgebra.smul_toSubmodule_eq_smul_toSubmodule_iff
       (s := 1) (t := β v)).mp ((one_smul _ _).trans hv.symm)
+  -- The glued lattice of `β` glues the completions of `M`, so it is `M`.
   refine ⟨.mk β hβu, ?_⟩
-  rw [eq_iff_forall_baseChange_adicCompletionIntegers_eq F hA]
-  intro v
-  rw [baseChange_lattice hΛ, hβ, RestrictedProduct.mk_apply]
+  simpa only [lattice, RestrictedProduct.mk_apply, hβ] using
+    glueCompletions_baseChange (K := F) hA M
 
 /-- **Principal change.** Left multiplication by a unit `b` of `B` carries `I(α)` onto
 `I(bα)`. -/

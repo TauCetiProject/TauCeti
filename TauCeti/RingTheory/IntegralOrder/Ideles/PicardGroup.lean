@@ -154,7 +154,7 @@ theorem toInvertibleSubmodule_surjective (hΛ : IsOrder F Λ) :
       inferInstanceAs (Subsingleton (@CommRing.Pic (Λ.baseChange S)
         (inferInstance : CommRing (Λ.baseChange S)).toCommSemiring))
     exact Λ.exists_baseChange_eq_smul_of_subsingleton_pic S I
-  obtain ⟨α, hα⟩ := exists_lattice_eq_of_baseChange_eq_smul hA hΛ.span_eq_top hgen
+  obtain ⟨α, hα⟩ := exists_lattice_eq_of_baseChange_eq_smul hA hgen
     (eventually_baseChange_eq_of_invertible hΛ I)
   refine ⟨α, Units.ext (restrictScalars_injective A _ _ ?_)⟩
   rw [restrictScalars_toInvertibleSubmodule, hα]
