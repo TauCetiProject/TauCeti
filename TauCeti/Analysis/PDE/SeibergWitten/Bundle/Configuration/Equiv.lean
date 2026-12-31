@@ -37,6 +37,9 @@ quotients.
   action.
 * `TauCeti.OrthonormalFrameLift.Equiv.isSolution_monopoleConfigurationEquiv_iff`: naturality of the
   Seiberg–Witten equations.
+* The lemmas `monopoleConfigurationEquiv_refl`, `monopoleConfigurationEquiv_symm`,
+  `monopoleConfigurationEquiv_trans` and their analogues for `monopoleSolutionsEquiv` and
+  `monopoleModuliEquiv`: functoriality in `φ`.
 
 ## References
 
@@ -129,6 +132,42 @@ theorem spinor_monopoleConfigurationEquiv_symm (c : t.MonopoleConfiguration o hQ
       (φ.associatedSectionEquiv S⁺ hφ).symm c.spinor :=
   (rfl)
 
+/-- The bijection of configurations induced by the identity equivalence is the identity. -/
+@[simp]
+theorem monopoleConfigurationEquiv_refl :
+    (Equiv.refl s).monopoleConfigurationEquiv (IB := IB) o hQ b ρ hρ contMDiff_fiberwiseMap_refl =
+      _root_.Equiv.refl _ := by
+  ext1 c
+  ext1
+  · simp
+  · ext x : 1
+    simp
+
+/-- The bijection of configurations induced by the inverse equivalence is the inverse bijection. -/
+theorem monopoleConfigurationEquiv_symm :
+    φ.symm.monopoleConfigurationEquiv o hQ b ρ hρ (φ.contMDiff_fiberwiseMap_symm hφ) =
+      (φ.monopoleConfigurationEquiv o hQ b ρ hρ hφ).symm := by
+  ext1 c
+  ext1
+  · simp [φ.detConnectionEquiv_symm hφ]
+  · ext x : 1
+    simp
+
+/-- The bijection of configurations induced by a composite equivalence is the composite of the
+bijections. -/
+theorem monopoleConfigurationEquiv_trans {u : SpinCStructure F E 4}
+    [ContMDiffFiberBundle ∞ SpinC u.P IB IC] (ψ : t.Equiv u)
+    (hψ : ContMDiff (IB.prod IC) (IB.prod IC) ∞
+      (fiberwiseMap (F := SpinC) (F' := SpinC) fun x ↦ ψ.toEquiv x)) :
+    (φ.trans ψ).monopoleConfigurationEquiv o hQ b ρ hρ (φ.contMDiff_fiberwiseMap_trans ψ hφ hψ) =
+      (φ.monopoleConfigurationEquiv o hQ b ρ hρ hφ).trans
+        (ψ.monopoleConfigurationEquiv o hQ b ρ hρ hψ) := by
+  ext1 c
+  ext1
+  · simp [φ.detConnectionEquiv_trans hφ ψ hψ]
+  · ext x : 1
+    simp
+
 /-- **The bijection of configurations commutes with gauge transformations.** -/
 theorem monopoleConfigurationEquiv_smul (u : C^∞⟮IB, B; 𝓡 1, Circle⟯)
     (c : s.MonopoleConfiguration o hQ b ρ hρ IB) :
@@ -186,7 +225,8 @@ theorem isSolution_monopoleConfigurationEquiv_iff
   refine and_congr (forall_congr' fun x ↦ ?_) (forall_congr' fun x ↦ ?_)
   · rw [connection_monopoleConfigurationEquiv, spinor_monopoleConfigurationEquiv,
       PrincipalBundle.Equiv.associatedSectionEquiv_apply,
-      φ.circleCurvature_detConnectionEquiv hφ c.connection, φ.selfDualPartForm_eq,
+      φ.circleCurvature_detConnectionEquiv hφ c.connection,
+      φ.selfDualPartForm_eq_associatedContinuousLinearEquiv,
       φ.quadraticTwoFormSelfDual_associatedContinuousLinearEquiv, EmbeddingLike.apply_eq_iff_eq]
   · have h := φ.halfSpinorDiracOperator_associatedContinuousLinearEquiv (hρ := hρ) hφ hs ht
       c.connection cov (rfl : (-1 : ℂ) = -1) hcov
@@ -222,6 +262,37 @@ theorem coe_monopoleSolutionsEquiv_symm
       (φ.monopoleConfigurationEquiv o hQ b ρ hρ hφ).symm c :=
   (rfl)
 
+/-- The bijection of solutions induced by the identity equivalence is the identity. -/
+@[simp]
+theorem monopoleSolutionsEquiv_refl :
+    (Equiv.refl s).monopoleSolutionsEquiv o hQ b ρ hρ contMDiff_fiberwiseMap_refl hs hs hcov η =
+      _root_.Equiv.refl _ := by
+  ext1 c
+  exact Subtype.ext (by simp)
+
+/-- The bijection of solutions induced by the inverse equivalence is the inverse bijection. -/
+theorem monopoleSolutionsEquiv_symm :
+    φ.symm.monopoleSolutionsEquiv o hQ b ρ hρ (φ.contMDiff_fiberwiseMap_symm hφ) ht hs hcov η =
+      (φ.monopoleSolutionsEquiv o hQ b ρ hρ hφ hs ht hcov η).symm := by
+  ext1 c
+  exact Subtype.ext (by simp [φ.monopoleConfigurationEquiv_symm hφ])
+
+/-- The bijection of solutions induced by a composite equivalence is the composite of the
+bijections. -/
+theorem monopoleSolutionsEquiv_trans
+    {u : SpinCStructure EB (fun x : B ↦ TangentSpace IB x) 4}
+    [ContMDiffFiberBundle ∞ SpinC u.P IB IC] (ψ : t.Equiv u)
+    (hψ : ContMDiff (IB.prod IC) (IB.prod IC) ∞
+      (fiberwiseMap (F := SpinC) (F' := SpinC) fun x ↦ ψ.toEquiv x))
+    (hu : ContMDiff (IB.prod IC) (IB.prod IO) ∞
+      (fiberwiseMap (F := SpinC) (F' := EuclideanOrthogonal) u.frameFiber)) :
+    (φ.trans ψ).monopoleSolutionsEquiv o hQ b ρ hρ (φ.contMDiff_fiberwiseMap_trans ψ hφ hψ)
+        hs hu hcov η =
+      (φ.monopoleSolutionsEquiv o hQ b ρ hρ hφ hs ht hcov η).trans
+        (ψ.monopoleSolutionsEquiv o hQ b ρ hρ hψ ht hu hcov η) := by
+  ext1 c
+  exact Subtype.ext (by simp [φ.monopoleConfigurationEquiv_trans hφ ψ hψ])
+
 /-- The bijection of solutions commutes with gauge transformations. -/
 theorem monopoleSolutionsEquiv_smul (u : C^∞⟮IB, B; 𝓡 1, Circle⟯)
     (c : SpinCStructure.monopoleSolutions o hQ b ρ hρ hs hcov η) :
@@ -254,6 +325,44 @@ theorem monopoleModuliEquiv_symm_mk
     (φ.monopoleModuliEquiv o hQ b ρ hρ hφ hs ht hcov η).symm (Quotient.mk _ c) =
       Quotient.mk _ ((φ.monopoleSolutionsEquiv o hQ b ρ hρ hφ hs ht hcov η).symm c) :=
   MulAction.orbitRelQuotientCongr_symm_mk _ _ _ c
+
+/-- The bijection of solution quotients induced by the identity equivalence is the identity. -/
+@[simp]
+theorem monopoleModuliEquiv_refl :
+    (Equiv.refl s).monopoleModuliEquiv o hQ b ρ hρ contMDiff_fiberwiseMap_refl hs hs hcov η =
+      _root_.Equiv.refl _ := by
+  ext1 m
+  obtain ⟨c, rfl⟩ := Quotient.exists_rep m
+  rw [monopoleModuliEquiv_mk, monopoleSolutionsEquiv_refl]
+  rfl
+
+/-- The bijection of solution quotients induced by the inverse equivalence is the inverse
+bijection. -/
+theorem monopoleModuliEquiv_symm :
+    φ.symm.monopoleModuliEquiv o hQ b ρ hρ (φ.contMDiff_fiberwiseMap_symm hφ) ht hs hcov η =
+      (φ.monopoleModuliEquiv o hQ b ρ hρ hφ hs ht hcov η).symm := by
+  ext1 m
+  obtain ⟨c, rfl⟩ := Quotient.exists_rep m
+  rw [monopoleModuliEquiv_mk, monopoleModuliEquiv_symm_mk, φ.monopoleSolutionsEquiv_symm hφ]
+
+/-- The bijection of solution quotients induced by a composite equivalence is the composite of the
+bijections. -/
+theorem monopoleModuliEquiv_trans
+    {u : SpinCStructure EB (fun x : B ↦ TangentSpace IB x) 4}
+    [ContMDiffFiberBundle ∞ SpinC u.P IB IC] (ψ : t.Equiv u)
+    (hψ : ContMDiff (IB.prod IC) (IB.prod IC) ∞
+      (fiberwiseMap (F := SpinC) (F' := SpinC) fun x ↦ ψ.toEquiv x))
+    (hu : ContMDiff (IB.prod IC) (IB.prod IO) ∞
+      (fiberwiseMap (F := SpinC) (F' := EuclideanOrthogonal) u.frameFiber)) :
+    (φ.trans ψ).monopoleModuliEquiv o hQ b ρ hρ (φ.contMDiff_fiberwiseMap_trans ψ hφ hψ)
+        hs hu hcov η =
+      (φ.monopoleModuliEquiv o hQ b ρ hρ hφ hs ht hcov η).trans
+        (ψ.monopoleModuliEquiv o hQ b ρ hρ hψ ht hu hcov η) := by
+  ext1 m
+  obtain ⟨c, rfl⟩ := Quotient.exists_rep m
+  rw [_root_.Equiv.trans_apply, monopoleModuliEquiv_mk, monopoleModuliEquiv_mk,
+    monopoleModuliEquiv_mk, φ.monopoleSolutionsEquiv_trans hφ hs ht hcov η ψ hψ hu,
+    _root_.Equiv.trans_apply]
 
 end Solutions
 

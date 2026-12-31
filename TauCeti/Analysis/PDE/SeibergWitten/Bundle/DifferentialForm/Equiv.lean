@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DifferentialForm.Abelian
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DifferentialForm.TwoVector
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SelfDualQuadraticTwoForm
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Equiv
+public import TauCeti.Geometry.Manifold.VectorBundle.OrthonormalFrame.LiftEquiv
 
 /-!
 # Equivalences of `Spinᶜ` structures on self-dual two-forms
@@ -33,12 +34,16 @@ target, for which the symbol of Taubes's deformation of `T` is complex linear, t
 
 ## Main results
 
-* `TauCeti.OrthonormalFrameLift.Equiv.selfDualPartForm_eq`: `η⁺` for `t` is `Φ η⁺`.
+* `TauCeti.OrthonormalFrameLift.Equiv.selfDualPartForm_eq_associatedContinuousLinearEquiv`: `η⁺`
+  for `t` is `Φ η⁺`.
 * `TauCeti.OrthonormalFrameLift.Equiv.quadraticTwoFormSelfDual_associatedContinuousLinearEquiv`:
   `q(Φ ψ) = Φ q(ψ)`.
-* `TauCeti.OrthonormalFrameLift.Equiv.abelianDeformationSection_eq`,
-  `TauCeti.OrthonormalFrameLift.Equiv.abelianDeformationTargetComplexStructure_apply`: the
-  operators `T` and the complex structures `J_S` correspond.
+* `TauCeti.OrthonormalFrameLift.Equiv.abelianDeformationSection_eq_abelianDeformationTargetEquiv`:
+  the operators `T` correspond.
+* `abelianDeformationTargetComplexStructure_abelianDeformationTargetEquiv`, in the same namespace:
+  the complex structures `J_S` correspond.
+* The lemmas `abelianDeformationTargetEquiv_refl`, `abelianDeformationTargetEquiv_symm` and
+  `abelianDeformationTargetEquiv_trans`: functoriality in `φ`.
 
 ## References
 
@@ -105,7 +110,8 @@ theorem selfDualTwoVector_associatedContinuousLinearEquiv [∀ x, FiniteDimensio
 
 /-- **Self-dual parts correspond**: the self-dual part of a two-form `η` on `E x` for `t` is the
 image under `Φ : Λ⁺_s ≃ Λ⁺_t` of its self-dual part for `s`. -/
-theorem selfDualPartForm_eq {x : X} [FiniteDimensional ℝ (E x)] (η : E x [⋀^Fin 2]→L[ℝ] ℝ) :
+theorem selfDualPartForm_eq_associatedContinuousLinearEquiv {x : X} [FiniteDimensional ℝ (E x)]
+    (η : E x [⋀^Fin 2]→L[ℝ] ℝ) :
     t.selfDualPartForm o hQ b x η =
       φ.associatedContinuousLinearEquiv ℝ Λ⁺ x (s.selfDualPartForm o hQ b x η) := by
   obtain ⟨p, α, h⟩ := AssociatedBundle.exists_mk
@@ -190,6 +196,60 @@ theorem abelianDeformationTargetEquiv_apply
       ((u x).1, φ.associatedContinuousLinearEquiv ℝ Λ⁺ x (u x).2) := by
   simp [abelianDeformationTargetEquiv]
 
+/-- The value of the inverse `(f, ω) ↦ (f, Φ⁻¹ ω)` at a point. -/
+@[simp]
+theorem abelianDeformationTargetEquiv_symm_apply
+    (u : Cₛ^∞⟮IB; ℝ × Λ⁺, Trivial B ℝ ×ᵇ t.selfDualTwoFormBundle o hQ b⟯) (x : B) :
+    (φ.abelianDeformationTargetEquiv o hQ b hφ).symm u x =
+      ((u x).1, (φ.associatedContinuousLinearEquiv ℝ Λ⁺ x).symm (u x).2) := by
+  simp [abelianDeformationTargetEquiv]
+
+/-- The function of `(f, Φ ω)` is `f`. -/
+@[simp]
+theorem fstLinearMap_abelianDeformationTargetEquiv
+    (u : Cₛ^∞⟮IB; ℝ × Λ⁺, Trivial B ℝ ×ᵇ s.selfDualTwoFormBundle o hQ b⟯) :
+    ContMDiffSection.fstLinearMap ℝ IB ℝ Λ⁺ ∞ (Trivial B ℝ) (t.selfDualTwoFormBundle o hQ b)
+        (φ.abelianDeformationTargetEquiv o hQ b hφ u) =
+      ContMDiffSection.fstLinearMap ℝ IB ℝ Λ⁺ ∞ (Trivial B ℝ) (s.selfDualTwoFormBundle o hQ b)
+        u := by
+  simp [abelianDeformationTargetEquiv]
+
+/-- The self-dual two-form of `(f, Φ ω)` is `Φ ω`. -/
+@[simp]
+theorem sndLinearMap_abelianDeformationTargetEquiv
+    (u : Cₛ^∞⟮IB; ℝ × Λ⁺, Trivial B ℝ ×ᵇ s.selfDualTwoFormBundle o hQ b⟯) :
+    ContMDiffSection.sndLinearMap ℝ IB ℝ Λ⁺ ∞ (Trivial B ℝ) (t.selfDualTwoFormBundle o hQ b)
+        (φ.abelianDeformationTargetEquiv o hQ b hφ u) =
+      φ.associatedSectionEquiv Λ⁺ hφ (ContMDiffSection.sndLinearMap ℝ IB ℝ Λ⁺ ∞ (Trivial B ℝ)
+        (s.selfDualTwoFormBundle o hQ b) u) := by
+  simp [abelianDeformationTargetEquiv]
+
+/-- The isomorphism of targets induced by the identity equivalence is the identity. -/
+@[simp]
+theorem abelianDeformationTargetEquiv_refl :
+    (Equiv.refl s).abelianDeformationTargetEquiv (IB := IB) o hQ b contMDiff_fiberwiseMap_refl =
+      LinearEquiv.refl _ _ := by
+  ext u x : 2
+  simp
+
+/-- The isomorphism of targets induced by the inverse equivalence is the inverse isomorphism. -/
+theorem abelianDeformationTargetEquiv_symm :
+    φ.symm.abelianDeformationTargetEquiv o hQ b (φ.contMDiff_fiberwiseMap_symm hφ) =
+      (φ.abelianDeformationTargetEquiv o hQ b hφ).symm := by
+  ext u x : 2
+  simp
+
+/-- The isomorphism of targets induced by a composite equivalence is the composite isomorphism. -/
+theorem abelianDeformationTargetEquiv_trans
+    {u : SpinCStructure EB (fun x : B ↦ TangentSpace IB x) 4} (ψ : t.Equiv u)
+    (hψ : ContMDiff (IB.prod IC) (IB.prod IC) ∞
+      (fiberwiseMap (F := SpinC) (F' := SpinC) fun x ↦ ψ.toEquiv x)) :
+    (φ.trans ψ).abelianDeformationTargetEquiv o hQ b (φ.contMDiff_fiberwiseMap_trans ψ hφ hψ) =
+      (φ.abelianDeformationTargetEquiv o hQ b hφ).trans
+        (ψ.abelianDeformationTargetEquiv o hQ b hψ) := by
+  ext w x : 2
+  simp
+
 variable [FiniteDimensional ℝ EB] [T2Space B]
   [IsContMDiffRiemannianBundle IB ∞ EB (fun x : B ↦ TangentSpace IB x)]
   [ContinuousFiberNorm EB (fun x : B ↦ TangentSpace IB x)]
@@ -214,13 +274,14 @@ local instance instIsContinuousRiemannianBundleTangentSpaceEquivForm :
 
 omit [T2Space B] in
 /-- **The abelian deformation operators correspond**: `T_t θ = (2 div θ♯, Φ d⁺θ)`. -/
-theorem abelianDeformationSection_eq (θ : Cₛ^∞⟮IB; EB [⋀^Fin 1]→L[ℝ] ℝ, Λ¹B⟯) :
+theorem abelianDeformationSection_eq_abelianDeformationTargetEquiv
+    (θ : Cₛ^∞⟮IB; EB [⋀^Fin 1]→L[ℝ] ℝ, Λ¹B⟯) :
     t.abelianDeformationSection o hQ b ht θ =
       φ.abelianDeformationTargetEquiv o hQ b hφ (s.abelianDeformationSection o hQ b hs θ) := by
   ext x : 1
   simp only [abelianDeformationTargetEquiv_apply, SpinCStructure.abelianDeformationSection_apply,
     SpinCStructure.selfDualDerivSection_apply, SpinCStructure.selfDualPartSection_apply,
-    φ.selfDualPartForm_eq]
+    φ.selfDualPartForm_eq_associatedContinuousLinearEquiv]
 
 variable [ContMDiffFiberBundle ∞ SpinC s.P IB IC] [ContMDiffFiberBundle ∞ SpinC t.P IB IC]
   {oB : Manifold.Orientation IB B (Fin (2 + 2))} {j : SmoothAlmostComplexStructure IB B}
@@ -231,7 +292,7 @@ variable [ContMDiffFiberBundle ∞ SpinC s.P IB IC] [ContMDiffFiberBundle ∞ Sp
   (hjo : j.IsCompatibleOrientation oB)
 
 /-- **The complex structures `J_S` correspond** under `(f, ω) ↦ (f, Φ ω)`. -/
-theorem abelianDeformationTargetComplexStructure_apply
+theorem abelianDeformationTargetComplexStructure_abelianDeformationTargetEquiv
     (w : Cₛ^∞⟮IB; ℝ × Λ⁺, Trivial B ℝ ×ᵇ s.selfDualTwoFormBundle o hQ b⟯) :
     t.abelianDeformationTargetComplexStructure o hQ b ht hto hjo
         (φ.abelianDeformationTargetEquiv o hQ b hφ w) =

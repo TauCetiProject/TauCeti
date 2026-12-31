@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Equiv
+public import TauCeti.Geometry.Manifold.VectorBundle.OrthonormalFrame.LiftEquiv
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Determinant
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Uniqueness
 
@@ -17,7 +18,7 @@ Let `φ : s ≃ t` be an equivalence of smooth `Spinᶜ` structures on a Riemann
 smooth equivalence `[p, z] ↦ [φ p, z]` of determinant circle bundles, and hence a bijection
 `A ↦ φ_* A` from the connections on the determinant line of `s` to those on the determinant line of
 `t` (`TauCeti.OrthonormalFrameLift.Equiv.detConnectionEquiv`). This bijection preserves the
-curvature and commutes with translation by one-forms on the base.
+curvature, is functorial in `φ` and commutes with translation by one-forms on the base.
 
 The equivalence `φ` covers the identity on orthonormal frames. So, for a connection form `A₀` on the
 orthonormal frame bundle, the `Spinᶜ` connection form of `t` built from `A₀` and `φ_* A` pulls back
@@ -34,6 +35,12 @@ determinant parts, which determine a `spinᶜ(n)`-valued form.
 
 * `TauCeti.OrthonormalFrameLift.Equiv.contMDiff_fiberwiseMap_detCircleBundle`: the induced
   equivalence of determinant circle bundles is smooth.
+* `TauCeti.OrthonormalFrameLift.Equiv.mpullback_detConnectionEquiv`,
+  `TauCeti.OrthonormalFrameLift.Equiv.eq_detConnectionEquiv_iff`: `φ_* A` is the unique connection
+  pulling back to `A` along `[p, z] ↦ [φ p, z]`.
+* `TauCeti.OrthonormalFrameLift.Equiv.detConnectionEquiv_refl`,
+  `TauCeti.OrthonormalFrameLift.Equiv.detConnectionEquiv_symm`,
+  `TauCeti.OrthonormalFrameLift.Equiv.detConnectionEquiv_trans`: functoriality.
 * `TauCeti.OrthonormalFrameLift.Equiv.mpullback_inl_detConnectionEquiv`: along `p ↦ [φ p, 1]`,
   `φ_* A` pulls back to the pullback of `A` along `p ↦ [p, 1]`.
 * `TauCeti.OrthonormalFrameLift.Equiv.circleCurvature_detConnectionEquiv`: `F_{φ_* A} = F_A`.
@@ -149,6 +156,55 @@ theorem detConnectionEquiv_def :
       φ.detCircleBundle.connectionFormsEquiv (φ.contMDiff_fiberwiseMap_detCircleBundle hφ) :=
   (rfl)
 
+/-- The inverse transport of a determinant connection is its pullback along the induced equivalence
+of determinant circle bundles. -/
+theorem coe_detConnectionEquiv_symm (A' : t.DetConnection IB) :
+    ((φ.detConnectionEquiv hφ).symm A').val =
+      SmoothForm.mpullback _ (φ.contMDiff_fiberwiseMap_detCircleBundle hφ) A'.val :=
+  φ.detCircleBundle.coe_connectionFormsEquiv_symm (φ.contMDiff_fiberwiseMap_detCircleBundle hφ) A'
+
+/-- **The transported determinant connection pulls back to the original one**: `[φ, id]^* (φ_* A)`
+is `A`. -/
+theorem mpullback_detConnectionEquiv (A : s.DetConnection IB) :
+    SmoothForm.mpullback _ (φ.contMDiff_fiberwiseMap_detCircleBundle hφ)
+      (φ.detConnectionEquiv hφ A).val = A.val :=
+  φ.detCircleBundle.mpullback_connectionFormsEquiv (φ.contMDiff_fiberwiseMap_detCircleBundle hφ) A
+
+/-- **Uniqueness of the transported determinant connection**: `φ_* A` is the only connection on the
+determinant line of `t` pulling back to `A`. -/
+theorem eq_detConnectionEquiv_iff {A : s.DetConnection IB} {A' : t.DetConnection IB} :
+    A' = φ.detConnectionEquiv hφ A ↔
+      SmoothForm.mpullback _ (φ.contMDiff_fiberwiseMap_detCircleBundle hφ) A'.val = A.val :=
+  φ.detCircleBundle.eq_connectionFormsEquiv_iff (φ.contMDiff_fiberwiseMap_detCircleBundle hφ)
+
+/-- Transport of determinant connections along the identity equivalence is the identity. -/
+@[simp]
+theorem detConnectionEquiv_refl :
+    (Equiv.refl s).detConnectionEquiv contMDiff_fiberwiseMap_refl =
+      _root_.Equiv.refl (s.DetConnection IB) := by
+  simp only [detConnectionEquiv_def, detCircleBundle, refl_toPrincipalBundleEquiv,
+    PrincipalBundle.Equiv.extend_refl, PrincipalBundle.Equiv.connectionFormsEquiv_refl]
+
+/-- Transport of determinant connections along the inverse equivalence is the inverse transport. -/
+theorem detConnectionEquiv_symm :
+    φ.symm.detConnectionEquiv (φ.contMDiff_fiberwiseMap_symm hφ) =
+      (φ.detConnectionEquiv hφ).symm := by
+  rw [detConnectionEquiv_def, detConnectionEquiv_def,
+    ← PrincipalBundle.Equiv.connectionFormsEquiv_symm]
+  simp only [detCircleBundle, symm_toPrincipalBundleEquiv, PrincipalBundle.Equiv.extend_symm]
+
+/-- Transport of determinant connections along a composite equivalence is the composite of the
+transports. -/
+theorem detConnectionEquiv_trans {u : SpinCStructure F E n}
+    [ContMDiffFiberBundle ∞ SpinC u.P IB IC(n)] (ψ : t.Equiv u)
+    (hψ : ContMDiff (IB.prod IC(n)) (IB.prod IC(n)) ∞
+      (fiberwiseMap (F := SpinC) (F' := SpinC) fun b ↦ ψ.toEquiv b)) :
+    (φ.trans ψ).detConnectionEquiv (φ.contMDiff_fiberwiseMap_trans ψ hφ hψ) =
+      (φ.detConnectionEquiv hφ).trans (ψ.detConnectionEquiv hψ) := by
+  rw [detConnectionEquiv_def, detConnectionEquiv_def, detConnectionEquiv_def,
+    ← PrincipalBundle.Equiv.connectionFormsEquiv_trans]
+  simp only [detCircleBundle, trans_toPrincipalBundleEquiv, PrincipalBundle.Equiv.extend_trans]
+
 /-- **The transported connection on the principal bundles**: the pullback of `φ_* A` along
 `p ↦ [φ p, 1]` is the pullback of `A` along `p ↦ [p, 1]`. -/
 theorem mpullback_inl_detConnectionEquiv (A : s.DetConnection IB) :
@@ -157,10 +213,7 @@ theorem mpullback_inl_detConnectionEquiv (A : s.DetConnection IB) :
           (φ.detConnectionEquiv hφ A).val) =
       SmoothForm.mpullback _ (contMDiff_fiberwiseMap_inl_spinCDetCircleBundle (R := s.P) n hQ)
         A.val := by
-  have h := φ.detCircleBundle.mpullback_connectionFormsEquiv
-    (φ.contMDiff_fiberwiseMap_detCircleBundle hφ) A
-  rw [← φ.detConnectionEquiv_def hφ] at h
-  conv_rhs => rw [← h]
+  conv_rhs => rw [← φ.mpullback_detConnectionEquiv hφ A]
   rw [SmoothForm.mpullback_mpullback, SmoothForm.mpullback_mpullback]
   refine SmoothForm.mpullback_congr _ _ ?_ _
   -- Both composites send `p` to `[φ p, 1]`.

@@ -38,6 +38,8 @@ they carry the complex structures of the variations and of the values for `s` to
 * `TauCeti.OrthonormalFrameLift.Equiv.variationEquiv_variationComplexStructure`,
   `TauCeti.OrthonormalFrameLift.Equiv.gaugeFixedTargetEquiv_gaugeFixedTargetComplexStructure`: the
   complex structures correspond.
+* The lemmas `variationEquiv_refl`, `variationEquiv_symm`, `variationEquiv_trans` and their
+  analogues for `gaugeFixedTargetEquiv`: functoriality in `φ`.
 
 ## References
 
@@ -124,6 +126,56 @@ theorem variationEquiv_apply (σ : Γ(Λ¹⊕W⁺)[s]) (x : B) :
       ((σ x).1, φ.associatedContinuousLinearEquiv ℝ S⁺ x (σ x).2) := by
   simp [variationEquiv]
 
+/-- The value of the inverse `(θ, χ) ↦ (θ, Φ⁻¹ χ)` at a point. -/
+@[simp]
+theorem variationEquiv_symm_apply (σ : Γ(Λ¹⊕W⁺)[t]) (x : B) :
+    (φ.variationEquiv o hQ b ρ hρ hφ).symm σ x =
+      ((σ x).1, (φ.associatedContinuousLinearEquiv ℝ S⁺ x).symm (σ x).2) := by
+  simp [variationEquiv]
+
+/-- The one-form of `(θ, Φ χ)` is `θ`. -/
+@[simp]
+theorem fstLinearMap_variationEquiv (σ : Γ(Λ¹⊕W⁺)[s]) :
+    ContMDiffSection.fstLinearMap ℝ IB (EB [⋀^Fin 1]→L[ℝ] ℝ) S⁺ ∞ Λ¹B
+        (t.halfSpinorBundle o hQ b ρ hρ 1) (φ.variationEquiv o hQ b ρ hρ hφ σ) =
+      ContMDiffSection.fstLinearMap ℝ IB (EB [⋀^Fin 1]→L[ℝ] ℝ) S⁺ ∞ Λ¹B
+        (s.halfSpinorBundle o hQ b ρ hρ 1) σ := by
+  simp [variationEquiv]
+
+/-- The spinor of `(θ, Φ χ)` is `Φ χ`. -/
+@[simp]
+theorem sndLinearMap_variationEquiv (σ : Γ(Λ¹⊕W⁺)[s]) :
+    ContMDiffSection.sndLinearMap ℝ IB (EB [⋀^Fin 1]→L[ℝ] ℝ) S⁺ ∞ Λ¹B
+        (t.halfSpinorBundle o hQ b ρ hρ 1) (φ.variationEquiv o hQ b ρ hρ hφ σ) =
+      φ.associatedSectionEquiv S⁺ hφ
+        (ContMDiffSection.sndLinearMap ℝ IB (EB [⋀^Fin 1]→L[ℝ] ℝ) S⁺ ∞ Λ¹B
+          (s.halfSpinorBundle o hQ b ρ hρ 1) σ) := by
+  simp [variationEquiv]
+
+/-- The identity equivalence acts on variations as the identity. -/
+@[simp]
+theorem variationEquiv_refl :
+    (Equiv.refl s).variationEquiv (IB := IB) o hQ b ρ hρ contMDiff_fiberwiseMap_refl =
+      LinearEquiv.refl _ _ := by
+  ext σ x : 2
+  simp
+
+/-- The inverse equivalence acts on variations by the inverse isomorphism. -/
+theorem variationEquiv_symm :
+    φ.symm.variationEquiv o hQ b ρ hρ (φ.contMDiff_fiberwiseMap_symm hφ) =
+      (φ.variationEquiv o hQ b ρ hρ hφ).symm := by
+  ext σ x : 2
+  simp
+
+/-- A composite equivalence acts on variations by the composite isomorphism. -/
+theorem variationEquiv_trans {u : SpinCStructure EB (fun x : B ↦ TangentSpace IB x) 4}
+    (ψ : t.Equiv u) (hψ : ContMDiff (IB.prod IC) (IB.prod IC) ∞
+      (fiberwiseMap (F := SpinC) (F' := SpinC) fun x ↦ ψ.toEquiv x)) :
+    (φ.trans ψ).variationEquiv o hQ b ρ hρ (φ.contMDiff_fiberwiseMap_trans ψ hφ hψ) =
+      (φ.variationEquiv o hQ b ρ hρ hφ).trans (ψ.variationEquiv o hQ b ρ hρ hψ) := by
+  ext σ x : 2
+  simp
+
 variable (o hQ b ρ hρ) in
 /-- **The action of a smooth equivalence of `Spinᶜ` structures on the values of the gauge-fixed
 linearization**: `(f, ω, χ) ↦ (f, Φ ω, Φ χ)`. -/
@@ -146,6 +198,65 @@ theorem gaugeFixedTargetEquiv_apply (w : Γ(ℝ⊕Λ⁺⊕W⁻)[s]) (x : B) :
       (((w x).1.1, φ.associatedContinuousLinearEquiv ℝ Λ⁺ x (w x).1.2),
         φ.associatedContinuousLinearEquiv ℝ S⁻ x (w x).2) := by
   simp [gaugeFixedTargetEquiv]
+
+/-- The value of the inverse `(f, ω, χ) ↦ (f, Φ⁻¹ ω, Φ⁻¹ χ)` at a point. -/
+@[simp]
+theorem gaugeFixedTargetEquiv_symm_apply (w : Γ(ℝ⊕Λ⁺⊕W⁻)[t]) (x : B) :
+    (φ.gaugeFixedTargetEquiv o hQ b ρ hρ hφ).symm w x =
+      (((w x).1.1, (φ.associatedContinuousLinearEquiv ℝ Λ⁺ x).symm (w x).1.2),
+        (φ.associatedContinuousLinearEquiv ℝ S⁻ x).symm (w x).2) := by
+  simp [gaugeFixedTargetEquiv]
+
+/-- The first component of `(f, Φ ω, Φ χ)` is the image of `(f, ω)`. -/
+@[simp]
+theorem fstLinearMap_gaugeFixedTargetEquiv (w : Γ(ℝ⊕Λ⁺⊕W⁻)[s]) :
+    ContMDiffSection.fstLinearMap ℝ IB (ℝ × Λ⁺) S⁻ ∞
+        (Trivial B ℝ ×ᵇ t.selfDualTwoFormBundle o hQ b) (t.halfSpinorBundle o hQ b ρ hρ (-1))
+        (φ.gaugeFixedTargetEquiv o hQ b ρ hρ hφ w) =
+      φ.abelianDeformationTargetEquiv o hQ b hφ
+        (ContMDiffSection.fstLinearMap ℝ IB (ℝ × Λ⁺) S⁻ ∞
+          (Trivial B ℝ ×ᵇ s.selfDualTwoFormBundle o hQ b) (s.halfSpinorBundle o hQ b ρ hρ (-1))
+          w) := by
+  simp [gaugeFixedTargetEquiv]
+
+/-- The spinor of `(f, Φ ω, Φ χ)` is `Φ χ`. -/
+@[simp]
+theorem sndLinearMap_gaugeFixedTargetEquiv (w : Γ(ℝ⊕Λ⁺⊕W⁻)[s]) :
+    ContMDiffSection.sndLinearMap ℝ IB (ℝ × Λ⁺) S⁻ ∞
+        (Trivial B ℝ ×ᵇ t.selfDualTwoFormBundle o hQ b) (t.halfSpinorBundle o hQ b ρ hρ (-1))
+        (φ.gaugeFixedTargetEquiv o hQ b ρ hρ hφ w) =
+      φ.associatedSectionEquiv S⁻ hφ
+        (ContMDiffSection.sndLinearMap ℝ IB (ℝ × Λ⁺) S⁻ ∞
+          (Trivial B ℝ ×ᵇ s.selfDualTwoFormBundle o hQ b) (s.halfSpinorBundle o hQ b ρ hρ (-1))
+          w) := by
+  simp [gaugeFixedTargetEquiv]
+
+/-- The identity equivalence acts on the values of the gauge-fixed linearization as the identity. -/
+@[simp]
+theorem gaugeFixedTargetEquiv_refl :
+    (Equiv.refl s).gaugeFixedTargetEquiv (IB := IB) o hQ b ρ hρ contMDiff_fiberwiseMap_refl =
+      LinearEquiv.refl _ _ := by
+  ext w x : 2
+  simp
+
+/-- The inverse equivalence acts on the values of the gauge-fixed linearization by the inverse
+isomorphism. -/
+theorem gaugeFixedTargetEquiv_symm :
+    φ.symm.gaugeFixedTargetEquiv o hQ b ρ hρ (φ.contMDiff_fiberwiseMap_symm hφ) =
+      (φ.gaugeFixedTargetEquiv o hQ b ρ hρ hφ).symm := by
+  ext w x : 2
+  simp
+
+/-- A composite equivalence acts on the values of the gauge-fixed linearization by the composite
+isomorphism. -/
+theorem gaugeFixedTargetEquiv_trans {u : SpinCStructure EB (fun x : B ↦ TangentSpace IB x) 4}
+    (ψ : t.Equiv u) (hψ : ContMDiff (IB.prod IC) (IB.prod IC) ∞
+      (fiberwiseMap (F := SpinC) (F' := SpinC) fun x ↦ ψ.toEquiv x)) :
+    (φ.trans ψ).gaugeFixedTargetEquiv o hQ b ρ hρ (φ.contMDiff_fiberwiseMap_trans ψ hφ hψ) =
+      (φ.gaugeFixedTargetEquiv o hQ b ρ hρ hφ).trans
+        (ψ.gaugeFixedTargetEquiv o hQ b ρ hρ hψ) := by
+  ext w x : 2
+  simp
 
 /-! ### The intertwining relations -/
 
@@ -207,9 +318,9 @@ theorem gaugeFixedLinearizationSection_variationEquiv (A : s.DetConnection IB)
     map_add, φ.gaugeFixedPotentialSection_variationEquiv hφ hs ht]
   congr 1
   refine ContMDiffSection.prod_ext (𝕜' := ℝ) ?_ ?_
-  · simp [variationEquiv, gaugeFixedTargetEquiv, φ.abelianDeformationSection_eq hφ hs ht]
-  · simp only [variationEquiv, gaugeFixedTargetEquiv, ContMDiffSection.sndLinearMap_blockLinearMap,
-      ContMDiffSection.sndLinearMap_prodCongr, LinearMap.zero_apply, zero_add]
+  · simp [φ.abelianDeformationSection_eq_abelianDeformationTargetEquiv hφ hs ht]
+  · simp only [ContMDiffSection.sndLinearMap_blockLinearMap, sndLinearMap_variationEquiv,
+      sndLinearMap_gaugeFixedTargetEquiv, LinearMap.zero_apply, zero_add]
     exact φ.halfSpinorDiracSection_associatedSectionEquiv hφ hs ht A _ rfl _ _
 
 /-! ### The complex structures -/
@@ -233,7 +344,7 @@ theorem variationEquiv_variationComplexStructure (σ : Γ(Λ¹⊕W⁺)[s]) :
       t.variationComplexStructure ρ hρ j (φ.variationEquiv o hQ b ρ hρ hφ σ) := by
   refine ContMDiffSection.prod_ext (𝕜' := ℝ) ?_ ?_
   · ext x : 1
-    simp [variationEquiv, ContMDiffSection.fstLinearMap_apply]
+    simp [ContMDiffSection.fstLinearMap_apply]
   · ext x : 1
     simp [ContMDiffSection.sndLinearMap_apply,
       PrincipalBundle.Equiv.associatedContinuousLinearEquiv_apply_eq ℝ ℂ]
@@ -248,11 +359,10 @@ theorem gaugeFixedTargetEquiv_gaugeFixedTargetComplexStructure (w : Γ(ℝ⊕Λ�
         (φ.gaugeFixedTargetEquiv o hQ b ρ hρ hφ w) := by
   ext x : 1
   rw [gaugeFixedTargetEquiv_apply, SpinCStructure.gaugeFixedTargetComplexStructure_apply_apply,
-    SpinCStructure.gaugeFixedTargetComplexStructure_apply_apply, gaugeFixedTargetEquiv_def,
-    ContMDiffSection.fstLinearMap_prodCongr,
-    φ.abelianDeformationTargetComplexStructure_apply hφ hs ht hso hto hjo,
-    abelianDeformationTargetEquiv_apply, ContMDiffSection.prodCongr_apply]
-  simp [PrincipalBundle.Equiv.associatedContinuousLinearEquiv_apply_eq ℝ ℂ,
-    ContMDiffSection.sndLinearMap_apply]
+    SpinCStructure.gaugeFixedTargetComplexStructure_apply_apply, gaugeFixedTargetEquiv_apply,
+    fstLinearMap_gaugeFixedTargetEquiv,
+    φ.abelianDeformationTargetComplexStructure_abelianDeformationTargetEquiv hφ hs ht hso hto hjo,
+    abelianDeformationTargetEquiv_apply]
+  simp [PrincipalBundle.Equiv.associatedContinuousLinearEquiv_apply_eq ℝ ℂ]
 
 end TauCeti.OrthonormalFrameLift.Equiv
