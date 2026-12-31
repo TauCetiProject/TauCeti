@@ -197,7 +197,7 @@ theorem label_reflectList_flatten_replicate {l : List V} (hl : l.Nodup) {i j : V
   | zero => simp
   | succ n ih =>
     simp only [List.replicate_succ, List.flatten_cons, reflectList_append, ih,
-      label_reflectList_of_nodup _ hl hij, if_pos hi, if_pos hj, List.rotate_rotate,
+      label_reflectList_of_nodup _ hl hij, ite_eq_left hi, ite_eq_left hj, List.rotate_rotate,
       Nat.mul_succ, Nat.add_comm]
 
 @[simp] theorem toQuiver_reflectList (l : List V) :
