@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.CoordinateChange.Chart
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Basic
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.SmulLeft
-public import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Schwartz
+public import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Schwartz.Basic
 import TauCeti.Algebra.GroupWithZero.Indicator
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart

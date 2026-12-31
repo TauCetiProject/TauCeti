@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Smoothing
-public import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.SchwartzCompression
+public import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Schwartz.Compression
 public import TauCeti.Geometry.Manifold.Sobolev.Completion
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.Basic

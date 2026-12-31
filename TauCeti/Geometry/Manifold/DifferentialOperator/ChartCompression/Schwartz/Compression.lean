@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.SchwartzSpace.ContMDiffMap
-public import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Schwartz
+public import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Schwartz.Basic
 
 /-!
 # Chart compressions as operators on Schwartz functions

@@ -43,8 +43,6 @@ interplay of the variables.
   (`TauCeti.WeakParameterSymbol.iteratedDerivSymbol_spatialDeriv`) and values
   `∂_{x_l} a(·, ·, r)` (`TauCeti.WeakParameterSymbol.toSymbol_spatialDeriv`,
   `TauCeti.WeakParameterSymbol.eval_spatialDeriv`).
-* `TauCeti.WeakParameterSymbol.hasDerivAt_mixedDeriv_iteratedDeriv_coefficient`: the parameter
-  derivatives `∂_r^j a` commute with all mixed derivatives `∂_x^α ∂_ξ^β` in the point.
 
 The derivatives are bundled as `ℂ`-linear maps, like `TauCeti.Symbol.frequencyDeriv` and
 `TauCeti.Symbol.spatialDeriv`. On compact sets of points, the derivatives of every order in the
@@ -419,79 +417,6 @@ theorem parameterDeriv_spatialDeriv (l : Fin n) (a : WeakParameterSymbol n R V W
   ext_of_mem fun p r hr ↦ by
     rw [← coefficient_toSymbol _ hr, ← coefficient_toSymbol _ hr]
     simp
-
-/-- Every mixed derivative `∂_x^α ∂_ξ^β a` of a weakly parameter-dependent symbol is the coefficient
-of a weakly parameter-dependent symbol, whose parameter derivative is `∂_x^α ∂_ξ^β ∂_r a`. -/
-private theorem exists_coefficient_eq_mixedDeriv (a : WeakParameterSymbol n R V W d m)
-    (α β : List (Fin n)) : ∃ (m' : ℝ) (c : WeakParameterSymbol n R V W d m'),
-      (∀ x ξ, ∀ r ∈ R, c.coefficient (x, ξ) r = mixedDeriv α β (a.coefficient · r) x ξ) ∧
-      ∀ x ξ, ∀ r ∈ R, (parameterDeriv c).coefficient (x, ξ) r =
-        mixedDeriv α β ((parameterDeriv a).coefficient · r) x ξ := by
-  suffices h : ∃ (m' : ℝ) (c : WeakParameterSymbol n R V W d m'),
-      (∀ x ξ, ∀ r ∈ R, c.coefficient (x, ξ) r =
-        coordinateDeriv β (fun η ↦ a.coefficient (x, η) r) ξ) ∧
-      ∀ x ξ, ∀ r ∈ R, (parameterDeriv c).coefficient (x, ξ) r =
-        coordinateDeriv β (fun η ↦ (parameterDeriv a).coefficient (x, η) r) ξ by
-    obtain ⟨m₀, c₀, h₁, h₂⟩ := h
-    induction α with
-    | nil => exact ⟨m₀, c₀, fun x ξ r hr ↦ by simp [mixedDeriv_def, h₁ x ξ r hr],
-        fun x ξ r hr ↦ by simp [mixedDeriv_def, h₂ x ξ r hr]⟩
-    | cons j α ih =>
-      obtain ⟨m', c, hc₁, hc₂⟩ := ih
-      refine ⟨m', spatialDeriv j c, fun x ξ r hr ↦ ?_, fun x ξ r hr ↦ ?_⟩
-      · rw [coefficient_spatialDeriv, coordinateDeriv_singleton, mixedDeriv_def,
-          coordinateDeriv_cons]
-        simp only [hc₁ _ _ r hr, mixedDeriv_def]
-      · rw [parameterDeriv_spatialDeriv, coefficient_spatialDeriv, coordinateDeriv_singleton,
-          mixedDeriv_def, coordinateDeriv_cons]
-        simp only [hc₂ _ _ r hr, mixedDeriv_def]
-  induction β with
-  | nil => exact ⟨m, a, fun _ _ _ _ ↦ by simp, fun _ _ _ _ ↦ by simp⟩
-  | cons j β ih =>
-    obtain ⟨m', c, hc₁, hc₂⟩ := ih
-    refine ⟨m' - 1, frequencyDeriv j c, fun x ξ r hr ↦ ?_, fun x ξ r hr ↦ ?_⟩
-    · rw [coefficient_frequencyDeriv, coordinateDeriv_singleton, coordinateDeriv_cons]
-      simp only [hc₁ _ _ r hr]
-    · rw [parameterDeriv_frequencyDeriv, coefficient_inclusion, coefficient_frequencyDeriv,
-        coordinateDeriv_singleton, coordinateDeriv_cons]
-      simp only [hc₂ _ _ r hr]
-
-/-- The parameter derivative of `∂_x^α ∂_ξ^β a` is `∂_x^α ∂_ξ^β ∂_r a`. -/
-private theorem hasDerivAt_mixedDeriv_coefficient (a : WeakParameterSymbol n R V W d m)
-    (α β : List (Fin n)) (x ξ : CoordinateSpace n) {r : ℂ} (hr : r ∈ R) :
-    HasDerivAt (fun r ↦ mixedDeriv α β (a.coefficient · r) x ξ)
-      (mixedDeriv α β ((parameterDeriv a).coefficient · r) x ξ) r := by
-  obtain ⟨m', c, h₁, h₂⟩ := a.exists_coefficient_eq_mixedDeriv α β
-  have h := ((c.differentiableOn_coefficient (x, ξ)).differentiableAt
-    (R.isOpen.mem_nhds hr)).hasDerivAt
-  rw [← coefficient_parameterDeriv c _ hr, h₂ x ξ r hr] at h
-  refine h.congr_of_eventuallyEq ?_
-  filter_upwards [R.isOpen.mem_nhds hr] with z hz using (h₁ x ξ z hz).symm
-
-/-- **Parameter derivatives commute with the derivatives in the position and the frequency.** For a
-weakly parameter-dependent symbol `a`, the function `r ↦ ∂_x^α ∂_ξ^β ∂_r^j a(x, ξ, r)` has the
-derivative `∂_x^α ∂_ξ^β ∂_r^{j + 1} a(x, ξ, r)`. -/
-theorem hasDerivAt_mixedDeriv_iteratedDeriv_coefficient (a : WeakParameterSymbol n R V W d m)
-    (j : ℕ) (α β : List (Fin n)) (x ξ : CoordinateSpace n) {r : ℂ} (hr : r ∈ R) :
-    HasDerivAt (fun r ↦ mixedDeriv α β (fun p ↦ iteratedDeriv j (a.coefficient p) r) x ξ)
-      (mixedDeriv α β (fun p ↦ iteratedDeriv (j + 1) (a.coefficient p) r) x ξ) r := by
-  induction j generalizing m with
-  | zero =>
-    have h := a.hasDerivAt_mixedDeriv_coefficient α β x ξ hr
-    simp only [coefficient_parameterDeriv a _ hr] at h
-    simpa only [iteratedDeriv_zero, zero_add, iteratedDeriv_one] using h
-  | succ j ih =>
-    have hs (k : ℕ) (p) {z : ℂ} (hz : z ∈ R) :
-        iteratedDeriv k ((parameterDeriv a).coefficient p) z =
-          iteratedDeriv (k + 1) (a.coefficient p) z := by
-      have h := congrArg (fun s ↦ s.coefficient p) (iteratedDerivSymbol_parameterDeriv a k hz)
-      rwa [coefficient_iteratedDerivSymbol, Symbol.coefficient_inclusion,
-        coefficient_iteratedDerivSymbol] at h
-    have h := ih (parameterDeriv a)
-    simp only [hs (j + 1) _ hr] at h
-    refine h.congr_of_eventuallyEq ?_
-    filter_upwards [R.isOpen.mem_nhds hr] with z hz
-    simp only [hs j _ hz]
 
 end WeakParameterSymbol
 

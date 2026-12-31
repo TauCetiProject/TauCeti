@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Deriv
+public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Continuity
 import Mathlib.Analysis.Complex.CauchyIntegral
 import TauCeti.Analysis.Calculus.IteratedDeriv.Indicator
 import TauCeti.Analysis.Holder.Interpolation.Segment

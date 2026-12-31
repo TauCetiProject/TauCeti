@@ -215,8 +215,10 @@ private theorem strongDeriv_pow_inverse (hP : UniformBdd R he ψ fun _ ↦ P)
       have hc := commute_of_inverse (hl r hrR) (hr r hrR)
       have h : ((k + 1 : ℕ) : ℂ) • (P * Q r ^ (k + 1 + 1)) =
           (k : ℂ) • (P * Q r ^ (k + 1)) * Q r + Q r ^ k * (P * Q r ^ 2) := by
-        rw [← mul_assoc (Q r ^ k), ← (hc.pow_right k).eq, mul_assoc P, ← pow_add, smul_mul_assoc,
-          mul_assoc P, ← pow_succ, Nat.cast_succ, add_smul, one_smul]
+        rw [← mul_assoc (Q r ^ k), ← (hc.pow_right k).eq]
+        simp only [mul_assoc, smul_mul_assoc, ← pow_succ, ← pow_add]
+        push_cast
+        module
       simp only [pow_succ _ k] at h ⊢
       exact h ▸ StrongDeriv.mul (hQ.pow k) ih (strongDeriv_inverse hQ hl hr) s u r hrR
   intro s u r hrR
@@ -270,7 +272,8 @@ private theorem UniformBdd.of_commute (hd : 0 < d) (hP : P ∈ classicalPseudodi
       have h1 := hD (toChartSobolevSpace he ψ _ (F r u))
       rw [hPx, LinearMap.rangeClosureMap_toRangeClosure] at h1
       simp only [LinearMap.norm_toRangeClosure] at h1
-      have h2 : P (F r u) = F r (P u) := congr($((hF r hr).eq) u)
+      have h2 : P (F r u) = F r (P u) := by
+        simpa only [mul_apply_eq_comp] using congr($((hF r hr).eq) u)
       rw [h2] at h1
       have hm₁ := norm_chartReading_le_of_le he ψ (le_max_left t' t₀) u
       have hm₂ := norm_chartReading_le_of_le he ψ (le_max_right t' t₀) u
@@ -316,7 +319,9 @@ private theorem mem_weakParameterPseudodifferentialOperators_of_eq_smul {δ m c 
   obtain ⟨D, hD⟩ := hE (t - ⌈t + s⌉₊)
   refine ⟨_, hw G hG hrG, C * |D|, fun r u ↦ ?_⟩
   have h : A 0 r u - (w r • G r) u = -A 0 r (G r u - (r : ℂ) • P (G r u) - u) := by
-    have h1 : Q r (G r u - (r : ℂ) • P (G r u)) = G r u := congr($(hl r r.property) (G r u))
+    have h1 : Q r (G r u - (r : ℂ) • P (G r u)) = G r u := by
+      simpa only [mul_apply_eq_comp, LinearMap.sub_apply, LinearMap.smul_apply,
+        one_apply_eq_self] using congr($(hl r r.property) (G r u))
     simp only [hA, LinearMap.smul_apply, map_sub _ _ u, h1, neg_sub]
   rw [h, map_neg, norm_neg, mul_assoc]
   refine (hC r r.property _).trans (mul_le_mul_of_nonneg_left ?_ hC0)
@@ -402,7 +407,10 @@ theorem mem_weakParameterPseudodifferentialOperators_of_mul_one_sub_smul_eq_one
     (A := fun j r ↦ (j.factorial : ℂ) • (P ^ j * Q r ^ (j + 1))) (fun r ↦ by simp)
     (fun j ↦ ((hPb.pow j).mul (hQb.pow (j + 1))).const_smul _) (fun j ↦ by
       have h := (strongDeriv_pow_inverse hPb hQb hl hr j (j + 1)).const_smul (j.factorial : ℂ)
-      simpa only [smul_smul, Nat.factorial_succ, Nat.cast_mul, mul_comm] using h)
+      have hj : (j.factorial : ℂ) * (j + 1 : ℕ) = ((j + 1).factorial : ℂ) := by
+        rw [Nat.factorial_succ, Nat.cast_mul, mul_comm]
+      simp only [smul_smul, hj] at h
+      exact h)
   simpa using this
 
 /-- **The exact resolvent has order `-d`.** Let `P` have a positive principal symbol of order
@@ -478,8 +486,8 @@ private theorem exists_pos_mul_norm_toL2_le (hc : c < 1)
     ⟨_, (Complex.nonneg_iff.1 hq).1, Complex.ext rfl (Complex.nonneg_iff.1 hq).2.symm⟩
   have h1 : ⟪ContMDiffMap.toL2 μ ((1 - r • P) v), V⟫_ℂ =
       ((‖V‖ ^ 2 : ℝ) : ℂ) - (starRingEnd ℂ) r * q := by
-    rw [LinearMap.sub_apply, one_apply_eq_self, LinearMap.smul_apply, map_sub, map_smul,
-      inner_sub_left, inner_smul_left, hqe, inner_self_eq_norm_sq_to_K]
+    simp only [LinearMap.sub_apply, one_apply_eq_self, LinearMap.smul_apply, map_sub,
+      map_smul, inner_sub_left, inner_smul_left, hqe]
     simp [V]
   -- The distance from `‖V‖²` to the sector bounds the inner product from below.
   have h2 := Complex.mul_add_norm_le_norm_ofReal_sub (t := ‖V‖ ^ 2)
@@ -517,7 +525,8 @@ private theorem mul_one_sub_smul_eq_one_of_nonneg (r : R) : Q r * (1 - (r : ℂ)
       exact nonpos_of_mul_nonpos_right h hk
   ext1 v
   refine hinj ?_
-  exact congr($(hQ r) ((1 - (r : ℂ) • P) v))
+  simpa only [mul_apply_eq_comp, one_apply_eq_self] using
+    congr($(hQ r) ((1 - (r : ℂ) • P) v))
 
 omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- For a nonnegative `P`, right inverses of `1 - r P` are uniformly bounded on `H⁰(M)`. -/
@@ -530,8 +539,9 @@ private theorem exists_norm_chartReading_zero_le_of_nonneg
   obtain ⟨k, hk, hkP⟩ := exists_pos_mul_norm_toL2_le (μ := μ) hc hnonneg
   refine ⟨|C| * (k⁻¹ * D), fun r u ↦ (hC _).trans ?_⟩
   have h := hkP r (hR r r.property) (Q r u)
-  rw [show (1 - (r : ℂ) • P) (Q r u) = u from congr($(hQ r) u), mul_comm, ← le_div_iff₀ hk,
-    div_eq_inv_mul] at h
+  have hQu : (1 - (r : ℂ) • P) (Q r u) = u := by
+    simpa only [mul_apply_eq_comp, one_apply_eq_self] using congr($(hQ r) u)
+  rw [hQu, mul_comm, ← le_div_iff₀ hk, div_eq_inv_mul] at h
   rw [mul_assoc, mul_assoc]
   exact mul_le_mul (le_abs_self C) (h.trans (mul_le_mul_of_nonneg_left (hD u) (by positivity)))
     (norm_nonneg _) (abs_nonneg C)

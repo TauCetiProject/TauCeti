@@ -94,9 +94,8 @@ theorem fderiv_apply_cutoffExponential_one (L : 𝓢(E, ℂ) →L[ℂ] X) (θ : 
     ((2 * π)⁻¹ • ξ)).hasFDerivAt.comp ξ ((hasFDerivAt_id ξ).const_smul (2 * π)⁻¹)).fderiv
   simp only [Function.comp_def] at h
   rw [h, ContinuousLinearMap.comp_apply, smul_apply, ContinuousLinearMap.id_apply, map_smul,
-    fderiv_schwartzConvolution_apply, SchwartzMap.lineDerivOp_fourierInv_eq,
-    FourierTransform.fourierInv_smul, FourierTransform.fourierInv_smul,
-    schwartzConvolution_smul_right, schwartzConvolution_smul_right, Pi.smul_apply, Pi.smul_apply,
+    fderiv_schwartzConvolution_apply, SchwartzMap.lineDerivOp_fourierInv_eq]
+  simp only [FourierTransform.fourierInv_smul, schwartzConvolution_smul_right, Pi.smul_apply,
     ← Complex.coe_smul, smul_smul]
   congr 1
   push_cast
