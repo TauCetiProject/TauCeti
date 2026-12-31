@@ -10,7 +10,7 @@ public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import TauCeti.RingTheory.Derivation.PBasis
 public import TauCeti.RingTheory.Kaehler.DualDerivation
-public import TauCeti.RingTheory.Kaehler.Frobenius.Basic
+public import TauCeti.RingTheory.Kaehler.Frobenius
 import Mathlib.Algebra.CharP.Algebra
 import TauCeti.Algebra.CharP.Lemmas
 
