@@ -37,6 +37,7 @@ theorem paddedPair_of_get?_eq_some [Zero K] [One K] {g : GenContFract K} {n : �
   simp [paddedPair_def, h]
 
 /-- At a terminated index the padded pair is `(0, 1)`. -/
+@[simp]
 theorem paddedPair_of_terminatedAt [Zero K] [One K] {g : GenContFract K} {n : ℕ}
     (h : g.TerminatedAt n) : g.paddedPair n = ⟨0, 1⟩ := by
   simp [paddedPair_def, terminatedAt_iff_s_none.1 h]

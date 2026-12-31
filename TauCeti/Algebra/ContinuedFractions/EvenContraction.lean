@@ -102,21 +102,6 @@ theorem evenContraction_s_get?_succ (g : GenContFract K) (k : ℕ) :
           (g.paddedPair (2 * k + 2)).a * (g.paddedPair (2 * k + 3)).b /
             (g.paddedPair (2 * k + 1)).b⟩ := (rfl)
 
-/-- The first pair of the even contraction. -/
-theorem evenContraction_s_get?_zero_of_get? {p₀ p₁ : Pair K} (h₀ : g.s.get? 0 = some p₀)
-    (h₁ : g.s.get? 1 = some p₁) :
-    g.evenContraction.s.get? 0 = some ⟨p₀.a * p₁.b, p₀.b * p₁.b + p₁.a⟩ := by
-  simp [paddedPair_of_get?_eq_some h₀, paddedPair_of_get?_eq_some h₁]
-
-/-- The pair of index `k + 1` of the even contraction. -/
-theorem evenContraction_s_get?_succ_of_get? {k : ℕ} {p₁ p₂ p₃ : Pair K}
-    (h₁ : g.s.get? (2 * k + 1) = some p₁) (h₂ : g.s.get? (2 * k + 2) = some p₂)
-    (h₃ : g.s.get? (2 * k + 3) = some p₃) :
-    g.evenContraction.s.get? (k + 1) =
-      some ⟨-(p₁.a * p₂.a * p₃.b / p₁.b), p₂.b * p₃.b + p₃.a + p₂.a * p₃.b / p₁.b⟩ := by
-  simp [paddedPair_of_get?_eq_some h₁, paddedPair_of_get?_eq_some h₂,
-    paddedPair_of_get?_eq_some h₃]
-
 /-- The even contraction never terminates. -/
 @[simp]
 theorem not_terminatedAt_evenContraction (g : GenContFract K) (n : ℕ) :
