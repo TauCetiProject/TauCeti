@@ -111,8 +111,8 @@ theorem exists_setIntegral_Ioc_eq_sub_of_norm_sub_le (hF : HasRNP F)
     exact StronglyMeasurable.limUnder hq
   refine ⟨_, hg.ite_norm_le 1, fun t ω ↦ ?_, fun ω s t hst ↦ ?_⟩
   · split_ifs with h <;> simp [h]
-  · refine hF.setIntegral_Ioc_eq_sub_of_tendsto_inv_smul_sub (hW_rc ω) (hAW ω) hS hS'
-      (fun u c hc hu ↦ ?_) hst
+  · refine hF.setIntegral_Ioc_eq_sub_of_tendsto_inv_smul_sub (hW_rc ω) (hAW ω) hS
+      (fun u hu ↦ hS' u (isMin_iff_eq_bot.not.1 hu)) (fun u c hc hu ↦ ?_) hst
     have h : limUnder atTop (q · u ω) = c := hu.limUnder_eq
     rw [h, ite_eq_left hc]
 

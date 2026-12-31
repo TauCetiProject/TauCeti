@@ -18,8 +18,8 @@ import TauCeti.Probability.Process.HittingTime.InverseClock
 # Differentiation from the left for Stieltjes measures
 
 Let `f` be a Stieltjes function on a time axis which is a conditionally complete linear order with a
-least element and a second-countable order topology, and let `h` be locally integrable for the
-Stieltjes measure `df`. For `df`-almost every time `t`, the averages of `h` over the intervals
+second-countable order topology, for instance `ℝ` or `ℝ≥0`, and let `h` be locally integrable for
+the Stieltjes measure `df`. For `df`-almost every time `t`, the averages of `h` over the intervals
 `(s, t]` converge to `h t` as `s` increases to `t`. The intervals lie on one side of `t` and `df`
 need not be doubling, so this is not an instance of the differentiation theorem for a Vitali family
 given by balls.
@@ -36,10 +36,11 @@ right-continuous, and let `g` have the locally integrable density `h` for `dv`, 
 immediate predecessor of `t`, if there is one, equals `h t`.
 
 The proof has two parts. At an atom of `df` the averages converge by continuity of measures. The
-other times are reached through the inverse `T x = inf {t | x < f t}` of the clock `f`. It maps
-Lebesgue measure, restricted to the levels `x ≥ f ⊥` that `f` exceeds at some time, to `df`. There
-the average of `h` over `(s, t]` is a difference quotient of the primitive of `h ∘ T` between `f s`
-and `f t`, and Lebesgue's differentiation theorem on the real line applies.
+other times are considered in an interval `(a, b]`, and reached through the inverse `T x = inf {t ≥
+a | x < f t}` of the clock `f`. It maps Lebesgue measure on the levels in `(f a, f b]` to the
+restriction of `df` to `(a, b]`. There the average of `h` over `(s, t]` is a difference quotient of
+the primitive of `h ∘ T` between `f s` and `f t`, and Lebesgue's differentiation theorem on the real
+line applies.
 
 ## Main results
 
@@ -60,95 +61,89 @@ open scoped ENNReal Topology
 
 namespace StieltjesFunction
 
-variable {R : Type*} [ConditionallyCompleteLinearOrder R] [OrderBot R] [TopologicalSpace R]
+variable {R : Type*} [ConditionallyCompleteLinearOrder R] [TopologicalSpace R]
   [OrderTopology R] [SecondCountableTopology R] [MeasurableSpace R] [BorelSpace R]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- The averages over `(s, t]` are difference quotients of a primitive of `h ∘ T` between the levels
-`f s` and `f t`. Here `H` is `h ∘ T` on the levels that `f` exceeds. -/
-private theorem setAverage_Ioc_eq_slope (f : StieltjesFunction R) {h : R → E}
-    (hh : AEStronglyMeasurable h f.toMeasure) {H : ℝ → E}
-    (hH : ∀ a b, IntervalIntegrable H volume a b)
-    (hHh : ∀ x, f ⊥ ≤ x → hittingAfter f (Ioi x) ⊥ ≠ ⊤ → H x = h (hittingAfter f (Ioi x) ⊥).untopA)
-    {s t : R} (hst : s ≤ t) :
+/-- For `a ≤ s ≤ t ≤ b`, the average over `(s, t]` is the difference quotient of a primitive of
+`h ∘ T` between the levels `f s` and `f t`. Here `T` is the inverse of `f` started at `a`, and `H`
+is `h ∘ T` on the levels in `(f a, f b]`. -/
+private theorem setAverage_Ioc_eq_slope [Nonempty R] (f : StieltjesFunction R) {h : R → E}
+    {a b : R} (hh : IntegrableOn h (Ioc a b) f.toMeasure) {H : ℝ → E} (hH : Integrable H)
+    (hHh : ∀ x ∈ Ioc (f a) (f b), H x = h (hittingAfter f (Ioi x) a).untopA)
+    {s t : R} (has : a ≤ s) (hst : s ≤ t) (htb : t ≤ b) :
     ⨍ u in Ioc s t, h u ∂f.toMeasure = slope (fun x ↦ ∫ y in (0 : ℝ)..x, H y) (f t) (f s) := by
-  have hcongr : ∫ x in Ioo (f s) (f t), h (hittingAfter f (Ioi x) ⊥).untopA =
-      ∫ x in Ioo (f s) (f t), H x := by
-    refine setIntegral_congr_fun measurableSet_Ioo fun x hx ↦ (hHh x ?_ ?_).symm
-    · exact (f.mono bot_le).trans hx.1.le
-    · exact ne_top_of_le_ne_top WithTop.coe_ne_top (hittingAfter_le_of_mem bot_le hx.2)
   have hint : ∫ u in Ioc s t, h u ∂f.toMeasure =
       (∫ y in (0 : ℝ)..f t, H y) - ∫ y in (0 : ℝ)..f s, H y := calc
     ∫ u in Ioc s t, h u ∂f.toMeasure
-      = ∫ x in Ioc (f s) (f t), h (hittingAfter f (Ioi x) ⊥).untopA :=
-        f.setIntegral_Ioc_toMeasure_eq_setIntegral_hittingAfter_Ioi hh.restrict
-    _ = ∫ x in Ioc (f s) (f t), H x := by
-        rw [integral_Ioc_eq_integral_Ioo, hcongr, ← integral_Ioc_eq_integral_Ioo]
+      = ∫ x in Ioc (f s) (f t), h (hittingAfter f (Ioi x) a).untopA :=
+        f.setIntegral_Ioc_toMeasure_eq_setIntegral_hittingAfter_Ioi has
+          (hh.mono_set (Ioc_subset_Ioc has htb)).1
+    _ = ∫ x in Ioc (f s) (f t), H x := setIntegral_congr_fun measurableSet_Ioc fun x hx ↦
+        (hHh x (Ioc_subset_Ioc (f.mono has) (f.mono htb) hx)).symm
     _ = ∫ x in (f s)..(f t), H x := (intervalIntegral.integral_of_le (f.mono hst)).symm
-    _ = _ := (intervalIntegral.integral_interval_sub_left (hH _ _) (hH _ _)).symm
+    _ = _ := (intervalIntegral.integral_interval_sub_left hH.intervalIntegrable
+        hH.intervalIntegrable).symm
   have hmass : f.toMeasure.real (Ioc s t) = f t - f s := by
     rw [measureReal_def, f.toMeasure_Ioc, ENNReal.toReal_ofReal (sub_nonneg.2 (f.mono hst))]
   rw [setAverage_eq, hint, hmass, slope_comm, slope_def_module]
 
 variable [CompleteSpace E]
 
-/-- Differentiation from the left for a globally integrable function. -/
-private theorem ae_tendsto_setAverage_Ioc_nhdsLT_of_integrable (f : StieltjesFunction R) {h : R → E}
-    (hh : Integrable h f.toMeasure) :
-    ∀ᵐ t ∂f.toMeasure,
+/-- Differentiation from the left on an interval `(a, b]` on which the function is integrable. -/
+private theorem ae_tendsto_setAverage_Ioc_nhdsLT_of_integrableOn (f : StieltjesFunction R)
+    {h : R → E} {a b : R} (hh : IntegrableOn h (Ioc a b) f.toMeasure) :
+    ∀ᵐ t ∂f.toMeasure, t ∈ Ioc a b →
       Tendsto (fun s ↦ ⨍ u in Ioc s t, h u ∂f.toMeasure) (𝓝[<] t) (𝓝 (h t)) := by
-  have hm := measurable_untopA_hittingAfter_Ioi f ⊥
-  set S : Set ℝ := {s | f ⊥ ≤ s ∧ hittingAfter f (Ioi s) ⊥ ≠ ⊤} with hS
-  have hSm : MeasurableSet S := measurableSet_Ici.inter
-    ((monotone_hittingAfter_Ioi f ⊥).measurable (measurableSet_singleton ⊤)).compl
-  set H : ℝ → E := S.indicator fun x ↦ h (hittingAfter f (Ioi x) ⊥).untopA
+  have : Nonempty R := ⟨a⟩
+  have hm := measurable_untopA_hittingAfter_Ioi f a
+  set H : ℝ → E := (Ioc (f a) (f b)).indicator fun x ↦ h (hittingAfter f (Ioi x) a).untopA
   have hH : Integrable H := by
-    rw [← f.map_hittingAfter_Ioi] at hh
-    exact (integrable_indicator_iff hSm).2 ((integrable_map_measure hh.1 hm.aemeasurable).1 hh)
-  have hHh (x : ℝ) (h1 : f ⊥ ≤ x) (h2 : hittingAfter f (Ioi x) ⊥ ≠ ⊤) :
-      H x = h (hittingAfter f (Ioi x) ⊥).untopA := indicator_of_mem (show x ∈ S from ⟨h1, h2⟩) _
+    have hh' := hh
+    rw [IntegrableOn, ← f.map_restrict_Ioc_hittingAfter_Ioi le_rfl] at hh'
+    exact (integrable_indicator_iff measurableSet_Ioc).2
+      ((integrable_map_measure hh'.1 hm.aemeasurable).1 hh')
+  have hHh (x : ℝ) (hx : x ∈ Ioc (f a) (f b)) : H x = h (hittingAfter f (Ioi x) a).untopA :=
+    indicator_of_mem hx _
   -- Outside countably many levels, `f` takes its value only once.
   have hC : ∀ᵐ x, ¬ ∃ s t, s ∈ univ ∧ t ∈ univ ∧ s < t ∧ f s = x ∧ f t = x :=
     measure_eq_zero_iff_ae_notMem.1
       ((f.mono.monotoneOn univ).countable_setOfPred_two_preimages.measure_zero volume)
   have hD := LocallyIntegrable.ae_hasDerivAt_integral hH.locallyIntegrable
-  filter_upwards [f.ae_apply_of_ae_volume (hD.and hC)] with t ht
+  filter_upwards [f.ae_apply_of_ae_volume a (hD.and hC)] with t ht hab
   by_cases h0 : f.toMeasure {t} = 0
-  · obtain ⟨⟨hd, hinj⟩, hT⟩ := ht h0
+  · obtain ⟨⟨hd, hinj⟩, hT⟩ := ht hab.1 h0
     have hlt {s : R} (hs : s < t) : f s < f t :=
       (f.mono hs.le).lt_of_ne fun he ↦ hinj ⟨s, t, mem_univ _, mem_univ _, hs, he, rfl⟩
     have hlim : Tendsto f (𝓝[<] t) (𝓝[≠] f t) := tendsto_nhdsWithin_iff.2
       ⟨f.tendsto_nhdsLT_of_toMeasure_singleton_eq_zero h0,
         eventually_mem_nhdsWithin.mono fun s hs ↦ (hlt hs).ne⟩
-    simp only [hHh _ (f.mono bot_le) (hT.trans_ne WithTop.coe_ne_top), hT, WithTop.untopD_coe] at hd
+    simp only [hHh _ ⟨hlt hab.1, f.mono hab.2⟩, hT, WithTop.untopD_coe] at hd
     refine ((hasDerivAt_iff_tendsto_slope.1 (hd 0)).comp hlim).congr' ?_
-    filter_upwards [self_mem_nhdsWithin] with s hs
-    exact (f.setAverage_Ioc_eq_slope hh.1 (fun a b ↦ hH.intervalIntegrable) hHh (le_of_lt hs)).symm
+    filter_upwards [Ioo_mem_nhdsLT hab.1] with s hs
+    exact (f.setAverage_Ioc_eq_slope hh hH hHh hs.1.le hs.2.le hab.2).symm
   · rw [← setAverage_singleton h h0 measure_singleton_lt_top.ne]
-    obtain rfl | hbt := eq_bot_or_bot_lt t
-    · simp
-    · exact hh.integrableOn.tendsto_setAverage_Ioc_nhdsLT hbt (by simp) h0
+    exact (hh.mono_set (Ioc_subset_Ioc_right hab.2)).tendsto_setAverage_Ioc_nhdsLT hab.1
+      (by simp) h0
 
 /-- **Differentiation from the left for Stieltjes measures.** If `h` is locally integrable for the
 Stieltjes measure of `f`, then for almost every time `t` the averages of `h` over the intervals
-`(s, t]` converge to `h t` as `s` increases to `t`. At a time without earlier times arbitrarily
-close to it the statement is void; see `MeasureTheory.ae_setAverage_Ioc_eq_of_covBy`. -/
+`(s, t]` converge to `h t` as `s` increases to `t`. The time axis need not have a least element. At
+a time without earlier times arbitrarily close to it the statement is void; see
+`MeasureTheory.ae_setAverage_Ioc_eq_of_covBy`. -/
 theorem ae_tendsto_setAverage_Ioc_nhdsLT (f : StieltjesFunction R) {h : R → E}
     (hh : LocallyIntegrable h f.toMeasure) :
     ∀ᵐ t ∂f.toMeasure,
       Tendsto (fun s ↦ ⨍ u in Ioc s t, h u ∂f.toMeasure) (𝓝[<] t) (𝓝 (h t)) := by
-  obtain ⟨b, -, hb⟩ := exists_seq_monotone_tendsto_atTop_atTop R
-  have key (n : ℕ) := f.ae_tendsto_setAverage_Ioc_nhdsLT_of_integrable
-    ((integrable_indicator_iff measurableSet_Icc).2
-      (hh.integrableOn_isCompact (isCompact_Icc (a := ⊥) (b := b n))))
-  filter_upwards [ae_all_iff.2 key] with t ht
-  obtain ⟨n, hn⟩ := (hb.eventually_ge_atTop t).exists
-  have h1 : (Icc ⊥ (b n)).indicator h t = h t := indicator_of_mem (by exact ⟨bot_le, hn⟩) _
-  refine h1 ▸ (ht n).congr fun s ↦ ?_
-  simp only [setAverage_eq]
-  congr 1
-  exact setIntegral_congr_fun measurableSet_Ioc fun u hu ↦
-    indicator_of_mem (by exact ⟨bot_le, hu.2.trans hn⟩) _
+  cases isEmpty_or_nonempty R
+  · exact .of_forall isEmptyElim
+  obtain ⟨a, b, -, hab⟩ := TauCeti.exists_monotone_Ioc_iUnion_eq_compl_botSet (R := R)
+  filter_upwards [ae_all_iff.2 fun n ↦ f.ae_tendsto_setAverage_Ioc_nhdsLT_of_integrableOn
+      ((hh.integrableOn_isCompact (isCompact_Icc (a := a n) (b := b n))).mono_set
+        Ioc_subset_Icc_self),
+    measure_eq_zero_iff_ae_notMem.1 f.toMeasure_botSet] with t ht hbot
+  obtain ⟨n, hn⟩ := mem_iUnion.1 (hab.ge hbot)
+  exact ht n hn
 
 end StieltjesFunction
 
@@ -186,7 +181,7 @@ private theorem setAverage_Ioc_eq_inv_smul_sub (hv : Monotone v) (hv_rc : IsRigh
 right-continuous. If `f` has a locally integrable density `h` for the Stieltjes measure of `v`, then
 at almost every time `t` the quotients `(v t - v s)⁻¹ • (f t - f s)` converge to `h t` as `s`
 increases to `t`. -/
-theorem ae_tendsto_inv_smul_sub_nhdsLT [OrderBot ι] [CompleteSpace F] (hv : Monotone v)
+theorem ae_tendsto_inv_smul_sub_nhdsLT [CompleteSpace F] (hv : Monotone v)
     (hv_rc : IsRightContinuous v) (hh : LocallyIntegrable h (stieltjesMeasureOfMono v))
     (hf : ∀ s t, s ≤ t → ∫ u in Ioc s t, h u ∂stieltjesMeasureOfMono v = f t - f s) :
     ∀ᵐ t ∂stieltjesMeasureOfMono v,
