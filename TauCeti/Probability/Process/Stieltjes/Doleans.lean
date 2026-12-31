@@ -58,8 +58,9 @@ increasing processes differ by a martingale, their Doléans measures agree on pr
 * `MeasureTheory.Measure.doleansMeasureOfMono_univ_eq_iSup`,
   `isFiniteMeasure_doleansMeasureOfMono_of_integral_le`: the total mass is the supremum of the
   expectations of `A t - A ⊥`, so the measure is finite if these are bounded.
-* `MeasureTheory.Measure.doleansMeasureOfMono_univ_eq_lintegral_eVariationOn`: the total mass is the
-  expected total variation of the paths, finite or not.
+* `MeasureTheory.Measure.doleansMeasureOfMono_univ_eq_lintegral_eVariationOn`: if the closed
+  intervals of `ι` are compact, the total mass is the expected total variation of the paths, finite
+  or not.
 * `MeasureTheory.Measure.trim_doleansMeasureOfMono_le_iff_setIntegral_le`: if `A` and `B` have
   nondecreasing right-continuous paths and integrable increments, the Doléans measure of `A` is at
   most the one of `B` on predictable sets if and only if `E[1_F (A t - A s)] ≤ E[1_F (B t - B s)]`
@@ -481,8 +482,9 @@ theorem doleansMeasureOfMono_univ_eq_iSup [OrderBot ι] :
     measurableSet_Iic .univ, setLIntegral_univ]
   simp only [(hA_mono _).stieltjesMeasureOfMono_Iic (hA_rc _)]
 
-/-- For an s-finite measure `P`, the total mass of the Doléans measure is the expected total
-variation of the paths, which may be infinite. The process need not be adapted. -/
+/-- If the closed intervals of `ι` are compact and `P` is s-finite, the total mass of the Doléans
+measure of a process with measurable values and nondecreasing right-continuous paths is the expected
+total variation of the paths, which may be infinite. The process need not be adapted. -/
 theorem doleansMeasureOfMono_univ_eq_lintegral_eVariationOn :
     P.doleansMeasureOfMono A univ = ∫⁻ ω, eVariationOn (A · ω) univ ∂P := by
   rw [doleansMeasureOfMono_apply (measurable_stieltjesMeasureOfMono hA hA_mono hA_rc) .univ]

@@ -193,15 +193,10 @@ theorem isPredictableCompensator_of_trim_doleansMeasureOfMono_eq
   have hC_int := hA_int.of_trim_doleansMeasureOfMono_eq h
     (fun t ↦ ((hA t).mono (𝓕.le t)).measurable) hA_mono hA_rc
     (fun t ↦ ((hC_adapted t).mono (𝓕.le t)).measurable) hC_mono hC_rc
-  -- `C` is a compensator of itself, hence locally integrable at every time.
-  have hCC : IsPredictableCompensator C C 𝓕 P := by
-    have h_sub : C - (fun _ ↦ C ⊥) = C := by
-      ext t ω
-      simp [hC_bot]
-    simpa only [h_sub] using hC.isPredictableCompensator_sub_bot hC_fv hC_int
   refine ⟨hC, hC_fv, hC_int, hC_bot, ?_⟩
   have hCA := locally_martingale_sub_of_trim_doleansMeasureOfMono_eq h.symm hC_adapted hC_mono
-    hC_rc hCC.locally_integrable hA hA_mono hA_rc
+    hC_rc (hC_int.locally_integrable_of_isStronglyPredictable hC (by simp [hC_bot])) hA hA_mono
+    hA_rc
   have hA_fv := hasFiniteVariation_of_monotone hA_mono hA_rc
   simpa only [neg_sub] using
     ((isLocalMartingale_iff_locally_martingale (hC_fv.sub hA_fv).isCadlag).2 hCA).neg

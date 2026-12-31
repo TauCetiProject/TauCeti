@@ -13,8 +13,11 @@ import TauCeti.Topology.EMetricSpace.VariationOnFromTo
 /-!
 # Stieltjes measures and variation
 
-Let `f` be a right-continuous function of locally bounded variation on a linear order, which may
-have gaps, with values in a pseudo-extended-metric space. Its cumulative variation
+Throughout, the order topology of the linear order is second-countable, its closed intervals are
+compact and it carries its Borel σ-algebra. The order may have gaps.
+
+Let `f` be a right-continuous function of locally bounded variation on this order, with values in a
+pseudo-extended-metric space. Its cumulative variation
 `|f| = variationOnFromTo f univ x₀` from a base point `x₀` is monotone and right-continuous, so it
 has a Stieltjes measure `d|f| = stieltjesMeasureOfMono |f|`. This file computes the mass of
 `(a, b]` for this measure, and shows that for `a ≤ b` it is at least the distance between `f a`
@@ -37,8 +40,9 @@ public section
 
 open MeasureTheory Set TauCeti
 
-/-- The total mass of the Stieltjes measure of a monotone right-continuous function `f` is the total
-variation of `f`. Both may be infinite. -/
+/-- On a linear order whose order topology is second-countable and whose closed intervals are
+compact, the total mass of the Stieltjes measure of a monotone right-continuous function `f` is the
+total variation of `f`. Both may be infinite. -/
 theorem Monotone.stieltjesMeasureOfMono_univ_eq_eVariationOn {R : Type*} [LinearOrder R]
     [TopologicalSpace R] [OrderTopology R] [MeasurableSpace R] [BorelSpace R]
     [SecondCountableTopology R] [CompactIccSpace R] {f : R → ℝ} (hf : Monotone f)

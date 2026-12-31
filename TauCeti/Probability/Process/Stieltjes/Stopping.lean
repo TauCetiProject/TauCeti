@@ -37,7 +37,7 @@ processes `1_{τ n > ⊥} A^{τ n}`.
   a localizing sequence do.
 * `TauCeti.HasLocallyIntegrableVariation.of_trim_doleansMeasureOfMono_eq`: if the Doléans measures
   of `A` and `B` agree on the predictable σ-algebra and `A` has locally integrable variation, then
-  so does `B`, provided that `P` is s-finite.
+  so does `B`, provided that `P` is s-finite and the closed intervals of `ι` are compact.
 
 ## Provenance
 
@@ -203,10 +203,11 @@ open ProbabilityTheory
 
 variable {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 
-/-- Let `P` be s-finite. Consider two processes with measurable values and nondecreasing
-right-continuous paths, whose Doléans measures agree on the predictable σ-algebra. If one of them
-has locally integrable variation, then so does the other. The processes need not be adapted. If `P`
-is not s-finite, then all Doléans measures are `0` and carry no information. -/
+/-- Let `P` be s-finite and let the closed intervals of `ι` be compact. Consider two processes with
+measurable values and nondecreasing right-continuous paths, whose Doléans measures agree on the
+predictable σ-algebra. If one of them has locally integrable variation, then so does the other. The
+processes need not be adapted. If `P` is not s-finite, then all Doléans measures are `0` and carry
+no information. -/
 theorem HasLocallyIntegrableVariation.of_trim_doleansMeasureOfMono_eq
     [OrderBot ι] [CompactIccSpace ι] [SFinite P] {𝓕 : Filtration ι mΩ}
     (hA_int : HasLocallyIntegrableVariation A 𝓕 P)
@@ -225,12 +226,9 @@ theorem HasLocallyIntegrableVariation.of_trim_doleansMeasureOfMono_eq
       (hX_rc : ∀ ω, IsRightContinuous (X · ω)) :
       ∫⁻ ω, eVariationOn (stopIndicator (τ n) X · ω) univ ∂P
         = (P.doleansMeasureOfMono (stopIndicator (τ n) X)).trim 𝓕.predictable_le_prod univ := by
-    -- Only the measurability of the values is needed, so `X` is seen as adapted to `⊤`.
-    have hX_top : StronglyAdapted (⊤ : Filtration ι mΩ) X := fun t ↦ (hX t).stronglyMeasurable
-    have hτ_top : IsStoppingTime (⊤ : Filtration ι mΩ) (τ n) := fun t ↦
-      𝓕.le t _ (hτ.isStoppingTime n t)
     rw [trim_measurableSet_eq _ .univ, Measure.doleansMeasureOfMono_univ_eq_lintegral_eVariationOn
-      (fun t ↦ (hX_top.stopIndicator hX_rc hτ_top t).measurable)
+      (fun t ↦ (stronglyMeasurable_stopIndicator (fun s ↦ (hX s).stronglyMeasurable) hX_rc
+        (hτ.isStoppingTime n) t).measurable)
       (fun ω ↦ (hX_mono ω).stopIndicator) fun ω ↦ (hX_rc ω).stopIndicator]
   have h_trim := (Measure.trim_doleansMeasureOfMono_eq_iff_stopIndicator hτ hA hA_mono hA_rc hB
     hB_mono hB_rc).1 h n

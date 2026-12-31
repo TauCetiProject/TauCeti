@@ -11,7 +11,6 @@ public import TauCeti.Probability.Martingale.Local.Basic
 public import TauCeti.Probability.Process.IntegrableVariation
 import TauCeti.Probability.Martingale.DoobMeyer.Discrete
 import TauCeti.Probability.Martingale.Local.Stability
-import TauCeti.Topology.EMetricSpace.BoundedVariation
 
 /-!
 # Compensators
@@ -42,14 +41,16 @@ compact intervals are treated together.
 * `ProbabilityTheory.IsPredictableCompensator.continuousLinearMap_comp`,
   `ProbabilityTheory.IsPredictableCompensator.add`,
   `ProbabilityTheory.IsPredictableCompensator.sub`: compensators of images by continuous linear
-  maps, of sums and of differences.
+  maps, of sums and of differences. For sums and differences, the filtration is σ-finite and the
+  order topology of the time index is second-countable.
 * `ProbabilityTheory.IsLocalMartingale.isPredictableCompensator_zero`: a local martingale has the
   compensator `0`.
 * `MeasureTheory.IsStronglyPredictable.isPredictableCompensator_sub_bot`: for a σ-finite filtration,
   a predictable process `A` with values in a Banach space, of finite variation and locally
   integrable variation, has the compensator `A - A ⊥`.
 * `LocallyBoundedVariationOn.isPredictableCompensator_deterministic`: the case of deterministic
-  processes with values in a Banach space, for a σ-finite filtration.
+  processes with values in a Banach space, for a σ-finite filtration and a time index whose order
+  topology is second-countable.
 * `MeasureTheory.StronglyAdapted.isPredictableCompensator_predictablePart`: in discrete time and for
   a σ-finite filtration, the predictable part of Doob's decomposition of an adapted integrable
   process with values in a Banach space is a compensator.
@@ -137,18 +138,10 @@ theorem isCadlag [CompleteSpace E] (hC : IsPredictableCompensator A C 𝓕 P) (�
   hC.hasFiniteVariation.isCadlag ω
 
 /-- A compensator is locally integrable at every time. -/
-theorem locally_integrable [SecondCountableTopology ι] (hC : IsPredictableCompensator A C 𝓕 P) :
-    Locally (fun Y ↦ ∀ t, Integrable (Y t) P) 𝓕 C P := by
-  obtain ⟨τ, hτ, h⟩ := hasLocallyIntegrableVariation_iff.1 hC.hasLocallyIntegrableVariation
-  refine locally_iff_stopIndicator.2 ⟨τ, hτ, fun n t ↦
-    ⟨((hC.stronglyAdapted.stopIndicator hC.hasFiniteVariation.isRightContinuous
-      (hτ.isStoppingTime n) t).mono (𝓕.le t)).aestronglyMeasurable, ?_⟩⟩
-  -- The stopped process vanishes at `⊥`, so its norm at `t` is at most its variation.
-  refine (lintegral_mono fun ω ↦ ?_).trans_lt (h n).lintegral_eVariationOn_lt_top
-  have h0 : stopIndicator (τ n) C ⊥ ω = 0 := by
-    simp [stopIndicator_bot, hC.bot_eq_zero]
-  simpa only [h0, edist_zero_right] using
-    eVariationOn.edist_le (stopIndicator (τ n) C · ω) (mem_univ t) (mem_univ ⊥)
+theorem locally_integrable (hC : IsPredictableCompensator A C 𝓕 P) :
+    Locally (fun Y ↦ ∀ t, Integrable (Y t) P) 𝓕 C P :=
+  hC.hasLocallyIntegrableVariation.locally_integrable_of_isStronglyPredictable
+    hC.isStronglyPredictable (by simp [hC.bot_eq_zero])
 
 end IsPredictableCompensator
 
@@ -266,7 +259,7 @@ protected theorem add [SigmaFiniteFiltration P 𝓕] (hC : IsPredictableCompensa
   hasFiniteVariation := hC.hasFiniteVariation.add hD.hasFiniteVariation
   hasLocallyIntegrableVariation :=
     hC.hasLocallyIntegrableVariation.add hD.hasLocallyIntegrableVariation
-      (fun t ↦ (hC.stronglyAdapted t).mono (𝓕.le t)) hC.hasFiniteVariation.isRightContinuous
+      fun t ↦ ((hC.stronglyAdapted t).mono (𝓕.le t)).aestronglyMeasurable
   bot_eq_zero := by
     rw [Pi.add_apply, hC.bot_eq_zero, hD.bot_eq_zero, add_zero]
   isLocalMartingale_sub := by
@@ -305,9 +298,10 @@ theorem _root_.MeasureTheory.IsStronglyPredictable.isPredictableCompensator_sub_
 
 section Examples
 
-/-- For a σ-finite filtration, a deterministic process `(t, ω) ↦ a t`, where `a` is a
-right-continuous function with values in a Banach space and with locally bounded variation, has the
-compensator `a - a ⊥`. In particular a compensator may jump. -/
+/-- For a σ-finite filtration and a time index whose order topology is second-countable, a
+deterministic process `(t, ω) ↦ a t`, where `a` is a right-continuous function with values in a
+Banach space and with locally bounded variation, has the compensator `a - a ⊥`. In particular a
+compensator may jump. -/
 theorem _root_.LocallyBoundedVariationOn.isPredictableCompensator_deterministic
     [SecondCountableTopology ι] [CompleteSpace E] [SigmaFiniteFiltration P 𝓕] {a : ι → E}
     (ha : LocallyBoundedVariationOn a univ) (ha_rc : IsRightContinuous a) :
@@ -333,20 +327,8 @@ theorem _root_.MeasureTheory.StronglyAdapted.isPredictableCompensator_predictabl
     (by simpa only [predictablePart_zero] using stronglyMeasurable_zero)
     stronglyAdapted_predictablePart
   hasFiniteVariation := hasFiniteVariation_of_locallyFiniteOrder _
-  hasLocallyIntegrableVariation := by
-    refine (hasFiniteVariation_of_locallyFiniteOrder _)
-      |>.hasLocallyIntegrableVariation_of_lintegral_eVariationOn_Iic_lt_top fun n ↦ ?_
-    have h_int (k : ℕ) := integrable_predictablePart (ℱ := 𝓕) hA_int k
-    -- The variation up to `n` is the sum of the norms of the first `n` increments.
-    have h_var (ω : Ω) : eVariationOn (predictablePart A 𝓕 P · ω) (Iic n) =
-        ∑ k ∈ Finset.range n, ‖(predictablePart A 𝓕 P k - predictablePart A 𝓕 P (k + 1)) ω‖ₑ := by
-      rw [← Icc_bot, bot_eq_zero, eVariationOn.Icc_eq_sum_edist_succ, ← Finset.range_eq_Ico]
-      refine Finset.sum_congr rfl fun k _ ↦ ?_
-      rw [edist_comm, eDist_eq_eNorm_sub, Order.succ_eq_add_one, Pi.sub_apply]
-    simp only [h_var]
-    rw [lintegral_finsetSum' _ fun k _ ↦
-      ((h_int k).sub (h_int (k + 1))).aestronglyMeasurable.eNorm]
-    exact ENNReal.sum_lt_top.2 fun k _ ↦ ((h_int k).sub (h_int (k + 1))).hasFiniteIntegral
+  hasLocallyIntegrableVariation :=
+    hasLocallyIntegrableVariation_of_integrable 𝓕 (integrable_predictablePart hA_int)
   bot_eq_zero := predictablePart_zero
   isLocalMartingale_sub := by
     rw [← eq_sub_of_add_eq (martingalePart_add_predictablePart 𝓕 P A)]

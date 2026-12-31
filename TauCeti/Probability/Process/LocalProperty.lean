@@ -70,7 +70,10 @@ adding these regularity requirements to any local property does not change local
 
 Stopping a strongly adapted process with right-continuous paths gives a strongly adapted process
 (`MeasureTheory.StronglyAdapted.stopIndicator`); for a stopping time with countable range no
-regularity is needed (`MeasureTheory.StronglyAdapted.stopIndicator_of_countable_range`). If the
+regularity is needed (`MeasureTheory.StronglyAdapted.stopIndicator_of_countable_range`). Without
+adaptedness, stopping a process with right-continuous paths preserves the strong measurability of
+its values (`MeasureTheory.stronglyMeasurable_stopIndicator`), and there is an almost everywhere
+version (`MeasureTheory.aestronglyMeasurable_stopIndicator`). If the
 paths are right-continuous and nondecreasing and the process is integrable at every time, then so
 is the stopped process
 (`MeasureTheory.StronglyAdapted.integrable_stopIndicator_of_monotone`), so these processes form a
@@ -753,6 +756,49 @@ theorem StronglyAdapted.stopIndicator_of_countable_range {E : Type*} [Topologica
   rw [stopIndicator_eq_indicator]
   exact (hX.stoppedProcess_of_countable_range hτ hc t).indicator
     (𝓕.mono bot_le _ (hτ.measurableSet_gt ⊥))
+
+/-- If `X` has strongly measurable values and right-continuous paths, then `stopIndicator τ X` has
+strongly measurable values, for every stopping time `τ`. The process need not be adapted. -/
+theorem stronglyMeasurable_stopIndicator {E : Type*} [TopologicalSpace E]
+    [PseudoMetrizableSpace E] [Zero E] {X : ι → Ω → E} (hX : ∀ t, StronglyMeasurable (X t))
+    (hX_rc : ∀ ω, _root_.IsRightContinuous (X · ω)) (hτ : IsStoppingTime 𝓕 τ) (t : ι) :
+    StronglyMeasurable (stopIndicator τ X t) := by
+  -- Every σ-algebra of the filtration `⊤` is `mΩ`, so `X` is adapted to it.
+  have h_top (s : ι) : mΩ ≤ (⊤ : Filtration ι mΩ) s := le_rfl
+  have hX_top : StronglyAdapted (⊤ : Filtration ι mΩ) X := fun s ↦ (hX s).mono (h_top s)
+  have hτ_top : IsStoppingTime (⊤ : Filtration ι mΩ) τ := fun s ↦ h_top s _ (𝓕.le s _ (hτ s))
+  exact (hX_top.stopIndicator hX_rc hτ_top t).mono (Filtration.le _ t)
+
+/-- If `X` has almost everywhere strongly measurable values and almost surely right-continuous
+paths, then `stopIndicator τ X` has almost everywhere strongly measurable values, for every stopping
+time `τ`. The process need not be adapted. -/
+theorem aestronglyMeasurable_stopIndicator {E : Type*} [TopologicalSpace E]
+    [PseudoMetrizableSpace E] [Zero E] {P : Measure Ω} {X : ι → Ω → E}
+    (hX : ∀ t, AEStronglyMeasurable (X t) P)
+    (hX_rc : ∀ᵐ ω ∂P, _root_.IsRightContinuous (X · ω)) (hτ : IsStoppingTime 𝓕 τ) (t : ι) :
+    AEStronglyMeasurable (stopIndicator τ X t) P := by
+  -- Every time is a limit from the right, in the wide sense, of times in the countable set `D`.
+  obtain ⟨D, -, hDc, hD⟩ := exists_countable_subset_mem_closure_inter_Ici (Set.univ : Set ι)
+  -- Replace by `0` the paths outside a measurable event `S` of full measure.
+  obtain ⟨S, hS, hS_meas, hS_prop⟩ :=
+    (hX_rc.and ((ae_ball_iff hDc).2 fun s _ ↦ (hX s).ae_eq_mk)).exists_measurable_mem
+  let Y : ι → Ω → E := fun s ↦ S.indicator (X s)
+  have hY_rc (ω : Ω) : _root_.IsRightContinuous (Y · ω) := by
+    by_cases hω : ω ∈ S
+    · simpa [Y, hω] using (hS_prop ω hω).1
+    · simp [Y, hω, continuous_const.isRightContinuous]
+  have hY (s : ι) : StronglyMeasurable (Y s) := by
+    obtain ⟨u, hu, hu_lim⟩ := mem_closure_iff_seq_limit.1 (hD s (Set.mem_univ s))
+    refine stronglyMeasurable_of_tendsto atTop (f := fun n ↦ Y (u n)) (fun n ↦ ?_)
+      (tendsto_pi_nhds.2 fun ω ↦ ?_)
+    · have h_eq : Y (u n) = S.indicator ((hX (u n)).mk (X (u n))) :=
+        Set.indicator_congr fun ω hω ↦ (hS_prop ω hω).2 _ (hu n).1
+      exact h_eq ▸ (hX (u n)).stronglyMeasurable_mk.indicator hS_meas
+    · exact (continuousWithinAt_Ioi_iff_Ici.1 (hY_rc ω s)).tendsto.comp
+        (tendsto_nhdsWithin_iff.2 ⟨hu_lim, .of_forall fun n ↦ (hu n).2⟩)
+  refine ⟨_, stronglyMeasurable_stopIndicator hY hY_rc hτ t, ?_⟩
+  filter_upwards [hS] with ω hω
+  exact stopIndicator_apply_congr rfl fun s _ ↦ (Set.indicator_of_mem hω (X s)).symm
 
 /-- Stopping an adapted process with nondecreasing right-continuous paths which is integrable at
 every time gives a process which is integrable at every time. -/
