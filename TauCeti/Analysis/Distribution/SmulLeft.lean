@@ -51,6 +51,8 @@ compactly supported distribution `g T` from `Ω` to the whole space.
 * `Distribution.cutoffCLM`: the distribution `φ ↦ T (g φ)` on `Ω'`, with
   `Distribution.cutoffCLM_apply`, `Distribution.dsupport_cutoffCLM_subset_inter` and
   `Distribution.complexPairing_cutoffCLM`.
+* `Distribution.mapLinearEquivField`: precomposition by a smooth inverse field of linear
+  equivalences, bundled as a continuous linear map on distributions.
 
 ## References
 
@@ -238,5 +240,43 @@ theorem complexPairing_cutoffCLM (T : 𝓓'^{n}(Ω, ℂ)) (ψ : 𝓓^{n}(Ω', �
     (TestFunction.cutoffCLM_apply hg hgΩ ψ)
 
 end Cutoff
+
+end Distribution
+
+namespace Distribution
+
+variable {E F G V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
+  [AddCommGroup V] [Module ℝ V] [TopologicalSpace V] [IsTopologicalAddGroup V]
+  [ContinuousConstSMul ℝ V] {Ω : Opens E} {n : ℕ∞}
+
+/-- Precompose a distribution on `F`-valued test functions with a smooth field of inverse
+linear equivalences, giving a distribution on `G`-valued test functions. -/
+def mapLinearEquivField (B : E → F ≃L[ℝ] G)
+    (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω) :
+    (𝓓^{n}(Ω, F) →L[ℝ] V) →L[ℝ] (𝓓^{n}(Ω, G) →L[ℝ] V) :=
+  ContinuousLinearMap.precomp V
+    (TestFunction.applyFieldCLM (fun x ↦ (B x).symm.toContinuousLinearMap) hB')
+
+/-- Evaluation of the transported distribution on a test function. -/
+@[simp] theorem mapLinearEquivField_apply (B : E → F ≃L[ℝ] G)
+    (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
+    (T : 𝓓^{n}(Ω, F) →L[ℝ] V) (φ : 𝓓^{n}(Ω, G)) :
+    mapLinearEquivField B hB' T φ =
+      T (TestFunction.applyFieldCLM (fun x ↦ (B x).symm.toContinuousLinearMap) hB' φ) := (rfl)
+
+/-- Transporting by a field and then its inverse recovers the original distribution. The hypothesis
+`hB` follows from smoothness of `B`, by `ContinuousLinearEquiv.symm_symm`. -/
+@[simp] theorem mapLinearEquivField_symm_mapLinearEquivField
+    (B : E → F ≃L[ℝ] G)
+    (hB : ContDiffOn ℝ n (fun x ↦ (B x).symm.symm.toContinuousLinearMap) Ω)
+    (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
+    (T : 𝓓^{n}(Ω, F) →L[ℝ] V) :
+    mapLinearEquivField (fun x ↦ (B x).symm) hB (mapLinearEquivField B hB' T) = T := by
+  ext φ
+  rw [mapLinearEquivField_apply, mapLinearEquivField_apply]
+  refine congrArg T ?_
+  ext x
+  simp
 
 end Distribution

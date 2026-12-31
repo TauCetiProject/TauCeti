@@ -7,6 +7,7 @@ module
 
 import Mathlib.Topology.Algebra.InfiniteSum.Order
 import Mathlib.Topology.Algebra.InfiniteSum.Real
+import Mathlib.Analysis.Normed.Module.Seminorm.Norm
 public import Mathlib.Analysis.Normed.Module.Seminorm.Basic
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.Basis.Defs
@@ -41,6 +42,19 @@ This file collects basic lemmas for `Seminorm` complementing Mathlib:
 -/
 
 public section
+
+/-- The comass on `F` obtained by pulling back the norm of `G` along a continuous linear
+map, `v ↦ ‖B v‖`. -/
+noncomputable def ContinuousLinearMap.comass {F G : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
+    (B : F →L[ℝ] G) : Seminorm ℝ F :=
+  (normSeminorm ℝ G).comp B.toLinearMap
+
+/-- The pullback comass evaluates to the norm of the image. -/
+@[simp] theorem ContinuousLinearMap.comass_apply {F G : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
+    (B : F →L[ℝ] G) (v : F) :
+    B.comass v = ‖B v‖ := (rfl)
 
 namespace Seminorm
 
