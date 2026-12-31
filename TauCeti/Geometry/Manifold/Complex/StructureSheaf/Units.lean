@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Sheaves.Functors
 public import TauCeti.CategoryTheory.Sites.Units
 public import TauCeti.Geometry.Manifold.Algebra.Units
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Basic
@@ -22,8 +21,6 @@ sheaf of abelian groups, so that its cohomology is available as `CategoryTheory.
 ## Main definitions
 
 * `TauCeti.holomorphicUnitsSheaf I X`: the sheaf `𝒪ˣ` of abelian groups.
-* `TauCeti.holomorphicStructureSheaf.unitOfForallNeZero`: the unit given by a nowhere vanishing
-  holomorphic function.
 * `TauCeti.holomorphicStructureSheaf.unitsLift I X U`: the group of holomorphic maps `U → ℂˣ` is
   `𝒪(U)ˣ`.
 * `TauCeti.holomorphicUnitsSheaf.comap`: the pullback `𝒪_Yˣ ⟶ f_* 𝒪_Xˣ` along a holomorphic map.
@@ -103,17 +100,6 @@ theorem val_inv_unit_apply (u : ((holomorphicStructureSheaf I X).obj.obj (op U))
   refine eq_inv_of_mul_eq_one_left ?_
   rw [← mul_apply, Units.inv_mul, one_apply]
 
-/-- A nowhere vanishing holomorphic function, as a unit of the ring of holomorphic functions. -/
-def unitOfForallNeZero (s : (holomorphicStructureSheaf I X).obj.obj (op U))
-    (hs : ∀ x, s x ≠ 0) : ((holomorphicStructureSheaf I X).obj.obj (op U))ˣ :=
-  ((isUnit_iff_forall_ne_zero s).2 hs).unit
-
-/-- The function underlying `unitOfForallNeZero s hs` is `s`. -/
-@[simp]
-theorem val_unitOfForallNeZero (s : (holomorphicStructureSheaf I X).obj.obj (op U))
-    (hs : ∀ x, s x ≠ 0) : (unitOfForallNeZero s hs).val = s :=
-  IsUnit.unit_spec _
-
 end holomorphicStructureSheaf
 
 namespace holomorphicUnitsSheaf
@@ -131,6 +117,12 @@ def comap : holomorphicUnitsSheaf J Y ⟶
     (TopCat.Sheaf.pushforward AddCommGrpCat (TopCat.ofHom ⟨f, hf.continuous⟩)).obj
       (holomorphicUnitsSheaf I X) :=
   (Sheaf.additiveUnitsFunctor _).map (homOfContMDiff I X f hf)
+
+/-- Over an open set `U` of `Y`, the morphism `comap hf` is precomposition with `f` on units. -/
+@[simp]
+theorem comap_app (U : (Opens (TopCat.of Y))ᵒᵖ) : (comap hf).hom.app U =
+    AddCommGrpCat.ofHom (Units.map (precomp I X f hf U).toMonoidHom).toAdditive :=
+  congrArg CommRingCat.additiveUnits.map (homOfContMDiff_app I X f hf U)
 
 /-- The pullback of a nowhere vanishing holomorphic function `g` takes the value `g (f x)` at
 `x`. -/

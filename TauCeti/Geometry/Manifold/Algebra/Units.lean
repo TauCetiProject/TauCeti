@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
 public import TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
-import Mathlib.Analysis.Calculus.ContDiff.Operations
 
 /-!
 # Units of the algebra of `C^n` functions
@@ -54,17 +53,13 @@ variable [CompleteSpace R]
 /-- The `C^n` maps from `M` to the Lie group `Rˣ` are the invertible elements of the algebra of
 `C^n` functions `M → R`. -/
 def unitsLift : C^n⟮I, M; 𝓘(𝕜, R), Rˣ⟯ ≃* (C^n⟮I, M; 𝓘(𝕜, R), R⟯)ˣ where
-  toFun g :=
-    { val := ⟨fun x ↦ g x, Units.contMDiff_val.comp g.contMDiff⟩
-      inv := ⟨fun x ↦ (g⁻¹) x, Units.contMDiff_val.comp (g⁻¹).contMDiff⟩
-      val_inv := ext fun x ↦ (g x).mul_inv
-      inv_val := ext fun x ↦ (g x).inv_mul }
+  toFun := (compLeftMonoidHom I M (Units.coeHom R) Units.contMDiff_val).toHomUnits
   invFun u := ⟨fun x ↦ evalUnitsHom x u,
     .of_comp_isOpenEmbedding Units.isOpenEmbedding_val
       (u.val.contMDiff.congr fun x ↦ coe_evalUnitsHom_apply x u)⟩
   left_inv _ := ext fun x ↦ Units.ext <| coe_evalUnitsHom_apply x _
   right_inv u := Units.ext <| ext fun x ↦ coe_evalUnitsHom_apply x u
-  map_mul' _ _ := Units.ext <| ext fun _ ↦ rfl
+  map_mul' := map_mul _
 
 /-- The `C^n` map `M → Rˣ` given by a unit takes the value of the unit at each point. -/
 @[simp]

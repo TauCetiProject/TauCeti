@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Basic
 public import TauCeti.Topology.Sheaves.LocallyConstant.Basic
-import Mathlib.Algebra.Category.Grp.EpiMono
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 
 /-!
@@ -42,33 +41,42 @@ public noncomputable section
 open CategoryTheory Opposite TopologicalSpace
 open scoped ContDiff Manifold
 
+universe u
+
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℂ E H)
-  (X : Type) [TopologicalSpace X] [ChartedSpace H X]
 
 /-- The holomorphic structure sheaf `𝒪` of `X` as a sheaf of abelian groups. -/
-abbrev holomorphicAddCommGrpSheaf : TopCat.Sheaf AddCommGrpCat (TopCat.of X) :=
-  (sheafCompose _ (forget₂ (ModuleCat ℂ) AddCommGrpCat)).obj (holomorphicStructureSheafModules I X)
+abbrev holomorphicAddCommGrpSheaf (X : Type u) [TopologicalSpace X] [ChartedSpace H X] :
+    TopCat.Sheaf AddCommGrpCat.{u} (TopCat.of X) :=
+  (sheafCompose _ (forget₂ (ModuleCat.{u} ℂ) AddCommGrpCat.{u})).obj
+    (holomorphicStructureSheafModules I X)
 
 namespace holomorphicAddCommGrpSheaf
 
 section Comap
 
-variable {I X}
-
-variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E']
+variable {I} {X : Type u} [TopologicalSpace X] [ChartedSpace H X]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E']
   {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℂ E' H'}
-  {Y : Type} [TopologicalSpace Y] [ChartedSpace H' Y] {f : X → Y} (hf : ContMDiff I J ω f)
+  {Y : Type u} [TopologicalSpace Y] [ChartedSpace H' Y] {f : X → Y} (hf : ContMDiff I J ω f)
 
 /-- Pullback of holomorphic functions along `f`, as a morphism `𝒪_Y ⟶ f_* 𝒪_X` of sheaves of abelian
 groups. -/
 def comap : holomorphicAddCommGrpSheaf J Y ⟶
-    (TopCat.Sheaf.pushforward AddCommGrpCat (TopCat.ofHom ⟨f, hf.continuous⟩)).obj
+    (TopCat.Sheaf.pushforward AddCommGrpCat.{u} (TopCat.ofHom ⟨f, hf.continuous⟩)).obj
       (holomorphicAddCommGrpSheaf I X) :=
   ⟨Functor.whiskerRight (holomorphicStructureSheafModules.homOfContMDiff I X f hf)
-    (forget₂ (ModuleCat ℂ) AddCommGrpCat)⟩
+    (forget₂ (ModuleCat.{u} ℂ) AddCommGrpCat.{u})⟩
+
+/-- Over an open set `U` of `Y`, the morphism `comap hf` is precomposition with `f`. -/
+@[simp]
+theorem comap_app (U : (Opens (TopCat.of Y))ᵒᵖ) : (comap hf).hom.app U = AddCommGrpCat.ofHom
+    (holomorphicStructureSheafModules.precompLinearMap I X f hf U).toAddMonoidHom :=
+  congrArg (forget₂ (ModuleCat.{u} ℂ) AddCommGrpCat.{u}).map
+    (holomorphicStructureSheafModules.homOfContMDiff_app I X f hf U)
 
 /-- The pullback of a holomorphic function `g` takes the value `g (f x)` at `x`. -/
 theorem comap_app_apply {U : Opens Y}
@@ -90,24 +98,28 @@ sheaf itself, by definition. -/
 @[simp]
 theorem comap_id : comap (contMDiff_id (I := I) (M := X)) = 𝟙 (holomorphicAddCommGrpSheaf I X) := by
   exact ObjectProperty.hom_ext _ <|
-    (congrArg (Functor.whiskerRight · (forget₂ (ModuleCat ℂ) AddCommGrpCat))
+    (congrArg (Functor.whiskerRight · (forget₂ (ModuleCat.{u} ℂ) AddCommGrpCat.{u}))
       (holomorphicStructureSheafModules.homOfContMDiff_id I X)).trans (Functor.whiskerRight_id' _)
 
 variable {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℂ E'']
   {H'' : Type*} [TopologicalSpace H''] {K : ModelWithCorners ℂ E'' H''}
-  {Z : Type} [TopologicalSpace Z] [ChartedSpace H'' Z] {g : Y → Z} (hg : ContMDiff J K ω g)
+  {Z : Type u} [TopologicalSpace Z] [ChartedSpace H'' Z] {g : Y → Z} (hg : ContMDiff J K ω g)
 
 /-- Pullback along `g ∘ f` is pullback along `g` followed by pullback along `f`. The direct image
 along `g ∘ f` is the direct image along `g` of that along `f`, by definition. -/
 theorem comap_comp_map_comap :
-    comap hg ≫ (TopCat.Sheaf.pushforward AddCommGrpCat (TopCat.ofHom ⟨g, hg.continuous⟩)).map
+    comap hg ≫ (TopCat.Sheaf.pushforward AddCommGrpCat.{u} (TopCat.ofHom ⟨g, hg.continuous⟩)).map
       (comap hf) = comap (hg.comp hf) := by
   exact ObjectProperty.hom_ext _ <|
-    ((congrArg (Functor.whiskerRight · (forget₂ (ModuleCat ℂ) AddCommGrpCat))
+    ((congrArg (Functor.whiskerRight · (forget₂ (ModuleCat.{u} ℂ) AddCommGrpCat.{u}))
       (holomorphicStructureSheafModules.homOfContMDiff_comp I X g hg f hf)).trans
         (Functor.whiskerRight_comp _ _ _)).symm
 
 end Comap
+
+section LocallyConstantHom
+
+variable (X : Type u) [TopologicalSpace X] [ChartedSpace H X]
 
 /-- A locally constant integer-valued function on `U`, as a holomorphic function. -/
 def ofLocallyConstantHom (U : Opens X) :
@@ -124,6 +136,10 @@ theorem ofLocallyConstantHom_apply_apply {U : Opens X} (n : LocallyConstant U �
     holomorphicStructureSheafModules.toFun I X (op U) (ofLocallyConstantHom I X U n) x = n x :=
   holomorphicStructureSheafModules.ofContMDiff_apply _ _ x
 
+end LocallyConstantHom
+
+variable (X : Type) [TopologicalSpace X] [ChartedSpace H X]
+
 /-- The inclusion `ℤ_X ⟶ 𝒪` of the locally constant integer-valued functions into the holomorphic
 functions. -/
 def ofLocallyConstant :
@@ -138,6 +154,12 @@ def ofLocallyConstant :
           refine Eq.trans ?_ (holomorphicStructureSheafModules.map_apply _ _ i
             (ofLocallyConstantHom I X U.unop n) x).symm
           exact (ofLocallyConstantHom_apply_apply n _).symm }
+
+/-- Over an open set `U`, the morphism `ofLocallyConstant I X` is `ofLocallyConstantHom I X U`. -/
+@[simp]
+theorem ofLocallyConstant_app (U : (Opens (TopCat.of X))ᵒᵖ) :
+    (ofLocallyConstant I X).hom.app U = AddCommGrpCat.ofHom (ofLocallyConstantHom I X U.unop) :=
+  (rfl)
 
 variable {I X} in
 /-- The value at `x` of the holomorphic function given by the locally constant function `n`. Not a
@@ -158,11 +180,8 @@ theorem ofLocallyConstant_app_injective (U : (Opens (TopCat.of X))ᵒᵖ) :
       (hx.trans (ofLocallyConstant_app_apply n x))
 
 /-- The inclusion `ℤ_X ⟶ 𝒪` is a monomorphism of sheaves. -/
-instance mono_ofLocallyConstant : Mono (ofLocallyConstant I X) := by
-  have (U : (Opens (TopCat.of X))ᵒᵖ) : Mono ((ofLocallyConstant I X).hom.app U) :=
-    (AddCommGrpCat.mono_iff_injective _).2 (ofLocallyConstant_app_injective U)
-  have : Mono (ofLocallyConstant I X).hom := NatTrans.mono_of_mono_app _
-  exact Sheaf.Hom.mono_of_presheaf_mono _ _ _
+instance mono_ofLocallyConstant : Mono (ofLocallyConstant I X) :=
+  Sheaf.mono_of_injective _ ofLocallyConstant_app_injective
 
 /-- **Exactness on stalks at `ℤ_X`.** A germ of a locally constant integer-valued function is
 determined by its germ as a holomorphic function. -/

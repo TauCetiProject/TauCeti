@@ -98,16 +98,15 @@ open holomorphicStructureSheaf
 
 /-- The homomorphism `𝒪(U) → 𝒪(U)ˣ`, `f ↦ exp(2πif)`, over an open set `U`. -/
 def expTwoPiIMulAddHom (U : Opens X) : (holomorphicStructureSheafModules I X).obj.obj (op U) →+
-    Additive ((holomorphicStructureSheaf I X).obj.obj (op U))ˣ where
-  toFun f := .ofMul <| unitOfForallNeZero
-    (ofContMDiff (fun x ↦ Complex.exp (2 * π * Complex.I * f x))
-      ((contDiff_const.mul contDiff_id).cexp.contMDiff.comp
-        (holomorphicStructureSheafModules.contMDiff f)))
-    fun x ↦ by rw [ofContMDiff_apply]; exact Complex.exp_ne_zero _
-  map_zero' := Additive.toMul.injective <| Units.ext <| ext fun x ↦ by
-    simp
-  map_add' f g := Additive.toMul.injective <| Units.ext <| ext fun x ↦ by
-    simp [mul_add, Complex.exp_add]
+    Additive ((holomorphicStructureSheaf I X).obj.obj (op U))ˣ :=
+  .mk' (fun f ↦ .ofMul <| unitsLift I X U ⟨fun x ↦ (expTwoPiIMulHom (f x)).toMul,
+      isLocalDiffeomorph_expTwoPiIMulHom.contMDiff.comp
+        (holomorphicStructureSheafModules.contMDiff f)⟩)
+    fun f g ↦ congrArg Additive.ofMul <|
+      (congrArg (unitsLift I X U) <| ContMDiffMap.ext fun x ↦
+        congrArg Additive.toMul <| (congrArg expTwoPiIMulHom
+          (holomorphicStructureSheafModules.add_apply f g x)).trans (map_add _ _ _)).trans
+      (map_mul _ _ _)
 
 variable {I X}
 
@@ -117,8 +116,8 @@ theorem expTwoPiIMulAddHom_apply_apply {U : Opens X}
     (f : (holomorphicStructureSheafModules I X).obj.obj (op U)) (x : U) :
     toFun I X (op U) (expTwoPiIMulAddHom I X U f).toMul.val x =
       Complex.exp (2 * π * Complex.I * f x) :=
-  (congrArg (fun s ↦ toFun I X (op U) s x) (val_unitOfForallNeZero _ _)).trans
-    (ofContMDiff_apply _ _ x)
+  (val_unitsLift_apply _ x).trans
+    (congrArg (fun u ↦ (u.toMul : ℂ)) (expTwoPiIMulHom_apply (f x)))
 
 variable (I X)
 
@@ -136,6 +135,12 @@ def expTwoPiIMul : holomorphicAddCommGrpSheaf I X ⟶ holomorphicUnitsSheaf I X 
           rw [expTwoPiIMulAddHom_apply_apply]
           exact congrArg (fun z ↦ Complex.exp (2 * π * Complex.I * z))
             (holomorphicStructureSheafModules.map_apply _ _ i f x) }
+
+/-- Over an open set `U`, the morphism `expTwoPiIMul I X` is `expTwoPiIMulAddHom I X U`. -/
+@[simp]
+theorem expTwoPiIMul_app (U : (Opens (TopCat.of X))ᵒᵖ) :
+    (expTwoPiIMul I X).hom.app U = AddCommGrpCat.ofHom (expTwoPiIMulAddHom I X U.unop) :=
+  (rfl)
 
 variable {I X}
 
@@ -239,6 +244,7 @@ theorem expTwoPiIMul_app_surjective {U : Opens X} [SimplyConnectedSpace U] :
 variable (I X)
 
 /-- The composite `ℤ_X ⟶ 𝒪 ⟶ 𝒪ˣ` is zero: `exp(2πin) = 1` for integers `n`. -/
+@[reassoc (attr := simp)]
 theorem ofLocallyConstant_comp_expTwoPiIMul : ofLocallyConstant I X ≫ expTwoPiIMul I X = 0 := by
   ext U : 3
   -- By definition, the component of the composite over `U` is the composite of the components.
@@ -293,12 +299,13 @@ theorem stalkFunctor_map_expTwoPiIMul_surjective (x : X) :
 
 section CompactSpace
 
-variable [I.Boundaryless] [IsManifold I 1 X]
+variable [I.Boundaryless]
 
 variable {I X} in
 /-- Every nowhere vanishing holomorphic function on a compact open set `U` is `exp(2πif)` for a
 holomorphic function `f` on `U`: it is locally constant by the maximum principle, and so is `f`. -/
-theorem expTwoPiIMul_app_surjective_of_compactSpace {U : Opens X} [CompactSpace U] :
+theorem expTwoPiIMul_app_surjective_of_compactSpace {U : Opens X} [IsManifold I 1 U]
+    [CompactSpace U] :
     Function.Surjective ((expTwoPiIMul I X).hom.app (op U)) := by
   intro t
   let g := (unitsLift I X U).symm t.toMul
@@ -314,7 +321,7 @@ theorem expTwoPiIMul_app_surjective_of_compactSpace {U : Opens X} [CompactSpace 
 
 /-- On a compact complex manifold the map `H¹(X, ℤ_X) → H¹(X, 𝒪)` of the exponential sequence is
 injective. -/
-theorem map_ofLocallyConstant_one_injective [CompactSpace X] :
+theorem map_ofLocallyConstant_one_injective [IsManifold I 1 X] [CompactSpace X] :
     Function.Injective (Sheaf.H.map (ofLocallyConstant I X) 1) := by
   refine (exponentialShortComplex_shortExact I X).sheafHMap_f_injective 0 1 rfl fun y ↦ ?_
   have : CompactSpace (⊤ : Opens X) := isCompact_iff_compactSpace.1 isCompact_univ

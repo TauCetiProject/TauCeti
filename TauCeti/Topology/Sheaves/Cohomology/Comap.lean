@@ -111,6 +111,7 @@ theorem cohomologyComap_δ {S : ShortComplex (Y.Sheaf AddCommGrpCat.{u})} (hS : 
 /-- **Functoriality of `cohomologyComap`: the identity.** Pulling back along the identity of `X`
 and `φ : G ⟶ F` is the map induced by `φ`. The direct image of `F` along `𝟙 X` is `F` itself, by
 definition (`TopCat.Sheaf.pushforward_obj_of_eq_id`), so `φ` is also a morphism to it. -/
+@[simp]
 theorem cohomologyComap_id {F G : X.Sheaf AddCommGrpCat.{u}} (φ : G ⟶ F) (n : ℕ)
     (x : CategoryTheory.Sheaf.H G n) :
     (𝟙 X : X ⟶ X).cohomologyComap (F := F) φ n x = CategoryTheory.Sheaf.H.map φ n x := by
