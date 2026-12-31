@@ -9,9 +9,9 @@ public import Mathlib.RingTheory.Ideal.Maps
 public import TauCeti.LinearAlgebra.Eigenspace.EquivariantBlock.Basic
 public import TauCeti.LinearAlgebra.End.QuotientSMulTop
 public import TauCeti.Order.Superfluous
+import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.Order.SupIndep
 import TauCeti.RingTheory.Finiteness.Action
-import TauCeti.RingTheory.Jacobson.TNilpotent
 
 /-!
 # Blocks of quotient modules
@@ -154,9 +154,13 @@ theorem maxGenCharSubmodule_quotientSMulTop_pow_ne_bot_iff {I : Ideal H} {n : �
       Submodule.map_top, Submodule.range_mkQ]
   have hpow : I ^ n • (⊤ : Submodule H (V ⧸ I ^ n • (⊤ : Submodule H V))) = ⊥ := by
     rw [← Submodule.range_mkQ, ← Submodule.map_top, ← Submodule.map_smul'', Submodule.mkQ_map_self]
-  exact maxGenCharSubmodule_ne_bot_iff_of_isSuperfluous_ker (Submodule.factor_surjective _)
-    (factor_quotientSMulTop_apply (Ideal.pow_le_self hn)) hspan
-    (hker ▸ TauCeti.isSuperfluous_smul_top_of_pow_smul_top_eq_bot hpow) χ
+  refine maxGenCharSubmodule_ne_bot_iff_of_isSuperfluous_ker (Submodule.factor_surjective _)
+    (factor_quotientSMulTop_apply (Ideal.pow_le_self hn)) hspan ?_ χ
+  -- Nakayama's lemma: a power of `I` kills the quotient, so the kernel is superfluous.
+  rw [hker, TauCeti.isSuperfluous_iff]
+  intro P hP
+  simpa only [hpow, sup_bot_eq] using
+    Submodule.sup_pow_smul_top_eq_top ((sup_comm P _).trans hP) n
 
 end Domain
 
@@ -199,7 +203,8 @@ theorem exists_fin_isInternal_maxGenCharSubmodule_quotientSMulTop
 /-- **A module with a nonzero map from `V` has a character.** Let `V` be finitely generated over the
 commutative ring `S`, and let the operators `ρ a` commute with each other. Let `g : V →ₗ[H] M` be a
 nonzero map to an `H`-module, let `J` be the annihilator of `M` in `S`, and let `S ⧸ J` have finite
-dimension over the algebraically closed field `K`. This holds if `M` has finite dimension, by
+dimension over the algebraically closed field `K`. This holds if `M` has finite dimension and the
+actions of `K` and `S` on `M` are compatible (`IsScalarTower K S M`), by
 `Module.isNoetherian_quotient_annihilator`. Then there is a character `χ` of `A` such that `M`
 receives a nonzero map from the block of `V ⧸ J V` for `χ`. If an element of `H` acts on `V` as
 `ρ a` and on `M` as a scalar, then the scalar is `χ a`. -/

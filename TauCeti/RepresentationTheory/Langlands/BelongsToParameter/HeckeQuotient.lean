@@ -20,10 +20,10 @@ be finitely generated over `S`, and let `J` be an ideal of finite codimension in
 can have infinite dimension, but `V ⧸ J V` has finite dimension.
 
 In the intended example, due to C. Xue, `V` is the space of all compactly supported automorphic
-functions of level `N` over a function field, and not only the space of cusp forms. The ring `S` is
-the spherical Hecke algebra at a place `u`. The finiteness of `V` over `S` and the action of the
-excursion operators on `V` come from the cohomology of stacks of shtukas. Here they are hypotheses
-or data.
+functions of a fixed level over a function field, and not only the space of cusp forms. The ring
+`S` is the spherical Hecke algebra at a place `u`. The finiteness of `V` over `S` and the action of
+the excursion operators on `V` come from the cohomology of stacks of shtukas. Here they are
+hypotheses or data.
 
 The quotient `V ⧸ J V` is the direct sum of the generalized character spaces for finitely many
 parameters. If `H` contains an element that acts on `V` as an excursion operator, such as a Hecke
@@ -43,7 +43,7 @@ semisimple homomorphisms from `Γ` to `GL_d(K)`.
   `TauCeti.GeneralLinear.exists_isSemisimpleRepresentation_maxGenCharSubmodule_linearMap_ne_zero`:
   an `H`-module that receives a nonzero map from `V`, and whose annihilator in `S` has finite
   codimension, has a parameter with the same Hecke eigenvalues. The condition on the annihilator
-  holds if the module has finite dimension.
+  holds if the module has finite dimension and the actions of `K` and `S` on it are compatible.
 
 If an element of `H` acts on `V` as an excursion operator, then it also acts on `V ⧸ J V` as an
 excursion operator (`AlgHom.smul_eq_quotientSMulTop_apply`). So the statement on its generalized
@@ -113,7 +113,8 @@ theorem exists_isInternal_maxGenCharSubmodule_quotientSMulTop [IsAlgClosed K] [M
 
 /-- **A module with a nonzero map from `V` has a parameter.** Let `V` be finitely generated over the
 commutative ring `S`, and let `g : V →ₗ[H] M` be a nonzero map to an `H`-module. Let the annihilator
-`J` of `M` in `S` have finite codimension. This holds if `M` has finite dimension, by
+`J` of `M` in `S` have finite codimension. This holds if `M` has finite dimension and the actions of
+`K` and `S` on `M` are compatible (`IsScalarTower K S M`), by
 `Module.isNoetherian_quotient_annihilator`. Suppose that each character of the invariant word
 algebra with a nonzero block in `V ⧸ J V` is the evaluation at a parameter. Then there is a
 parameter `c` such that `M` receives a nonzero map from the block of `V ⧸ J V` for `c`. If an
@@ -185,8 +186,8 @@ theorem exists_isInternal_maxGenCharSubmodule_quotientSMulTop [IsAlgClosed K] [C
 /-- **A module with a nonzero map from `V` has a semisimple parameter.** Let `K` be algebraically
 closed of characteristic zero, let `V` be finitely generated over the commutative ring `S`, and let
 `g : V →ₗ[H] M` be a nonzero map to an `H`-module. Let the annihilator `J` of `M` in `S` have finite
-codimension. This holds if `M` has finite dimension, by `Module.isNoetherian_quotient_annihilator`.
-Then there is a semisimple homomorphism `σ : Γ →* GL_d(K)` such that `M` receives a nonzero map from
+codimension. This holds if `M` has finite dimension and the actions of `K` and `S` on `M` are
+compatible (`IsScalarTower K S M`), by `Module.isNoetherian_quotient_annihilator`. Then there is a semisimple homomorphism `σ : Γ →* GL_d(K)` such that `M` receives a nonzero map from
 the block of `V ⧸ J V` for `σ`. If an element of `H` acts on `V` as an element `a` of the invariant
 word algebra, and on `M` as a scalar, then the scalar is the evaluation of `a` at `σ`. If `a` is the
 excursion operator of the trace at `γ`, then this is `tr (σ γ)`, by
