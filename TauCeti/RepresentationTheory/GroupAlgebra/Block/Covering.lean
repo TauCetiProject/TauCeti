@@ -164,7 +164,7 @@ section Finite
 variable {R : Type*} [CommRing R] [Finite N] {B : Subalgebra.center R R[G]}
   {b b' : Subalgebra.center R R[N]}
 
-/-- The orbit is finite because `G` acts through the finite group `MulAut N`. -/
+/-- An element of the centre of `R[N]` has finitely many conjugates under `G`, for `N` finite. -/
 private theorem finite_orbit (b : Subalgebra.center R R[N]) :
     (Set.range fun g ↦ conjCenter R R N g b).Finite :=
   (Set.finite_range fun σ : N ≃* N ↦ Subalgebra.centerCongr (domCongr R R σ) b).subset <|

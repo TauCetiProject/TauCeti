@@ -555,11 +555,10 @@ theorem exists_isAtom [FiniteDimensional k V] [Nontrivial V] (ρ : Representatio
   ⟨σ, hσ⟩
 
 /-- **A nonzero representation of a finite monoid has a minimal nonzero subrepresentation.**  The
-representation may be infinite-dimensional: the translates of a nonzero vector are finitely many,
-so they span a nonzero finite-dimensional subrepresentation, to which
-`Representation.exists_isAtom_le` applies.  The scalars need only be a division ring. -/
+representation may be infinite-dimensional, and the scalars need only be a division ring. -/
 theorem exists_isAtom_of_finite [Finite G] [Nontrivial V] (ρ : Representation k G V) :
     ∃ σ : Subrepresentation ρ, IsAtom σ := by
+  -- The finitely many translates of a nonzero vector span a finite-dimensional subrepresentation.
   obtain ⟨v, hv⟩ := exists_ne (0 : V)
   have : FiniteDimensional k (cyclicSubrepresentation ρ v).toSubmodule :=
     .of_fg (fg_cyclicSubrepresentation (Set.finite_range _))
