@@ -43,8 +43,8 @@ For the Hausdorff pseudometric on convex bodies, the Minkowski sum with a fixed 
 `1`-Lipschitz (`ConvexBody.lipschitzWith_add_right`, `ConvexBody.lipschitzWith_add_left`), and the
 image under a continuous linear map `f` is `‖f‖₊`-Lipschitz (`ConvexBody.lipschitzWith_map`). In a
 Hausdorff real seminormed space, a point outside a convex body `K` lies outside every body close to
-`K` (`ConvexBody.eventually_notMem_of_notMem`), and an interior point of `K` lies in every body
-close to `K` (`ConvexBody.eventually_mem_of_mem_interior`).
+`K` (`ConvexBody.eventually_notMem_of_notMem`), and an interior point of `K` is an interior point
+of every body close to `K` (`ConvexBody.eventually_mem_interior_of_mem_interior`).
 
 ## Main definitions
 
@@ -174,7 +174,8 @@ theorem closedUnitBall_def {E : Type*} [SeminormedAddCommGroup E] [NormedSpace �
 
 @[simp, norm_cast]
 theorem coe_closedUnitBall {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
-    [ProperSpace E] : (closedUnitBall E : Set E) = Metric.closedBall 0 1 := (rfl)
+    [ProperSpace E] : (closedUnitBall E : Set E) = Metric.closedBall 0 1 := by
+  rw [closedUnitBall_def, coe_closedBall]
 
 /-- Membership in `ConvexBody.closedUnitBall E` reduces to `‖x‖ ≤ 1`. -/
 @[simp]
@@ -196,14 +197,17 @@ theorem zero_mem_interior_closedUnitBall {E : Type*} [SeminormedAddCommGroup E] 
     [ProperSpace E] : 0 ∈ interior (closedUnitBall E : Set E) :=
   zero_mem_interior_of_coe_eq_closedBall coe_closedUnitBall
 
-/-- For a convex body `K` that is the closed unit ball and `t ≥ 0`, the dilate `t • K` is the
-closed ball of radius `t`. -/
+/-- In a real normed space, for a convex body `K` that is the closed unit ball and `t ≥ 0`, the
+dilate `t • K` is the closed ball of radius `t`. -/
 theorem mem_smul_iff_norm_le_of_coe_eq_closedBall {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] {K : ConvexBody E} (hK : (K : Set E) = Metric.closedBall 0 1) {t : ℝ}
     (ht : 0 ≤ t) {x : E} : x ∈ t • (K : Set E) ↔ ‖x‖ ≤ t := by
   rw [hK, smul_unitClosedBall_of_nonneg ht, mem_closedBall_zero_iff]
 
-/-- For `t ≥ 0`, the dilate `t • closedUnitBall E` is the closed ball of radius `t`. -/
+/-- In a real normed space, for `t ≥ 0`, the dilate `t • closedUnitBall E` is the closed ball of
+radius `t`. This is a `simp↓` lemma so that it applies before `ConvexBody.coe_closedUnitBall`
+rewrites the carrier. -/
+@[simp↓]
 theorem mem_smul_closedUnitBall {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [ProperSpace E] {t : ℝ} (ht : 0 ≤ t) {x : E} :
     x ∈ t • (closedUnitBall E : Set E) ↔ ‖x‖ ≤ t :=
@@ -252,10 +256,10 @@ theorem eventually_notMem_of_notMem {K : ConvexBody V} {x : V} (hx : x ∉ K) :
   rw [mem_ball, ← hausdorffDist_coe] at hL
   exact (infDist_le_hausdorffDist_of_mem hxL hausdorffEDist_ne_top).not_gt hL
 
-/-- An interior point of a convex body `K` lies in every convex body close enough to `K` in the
-Hausdorff metric. -/
-theorem eventually_mem_of_mem_interior {K : ConvexBody V} {x : V}
-    (hx : x ∈ interior (K : Set V)) : ∀ᶠ L in 𝓝 K, x ∈ L := by
+/-- An interior point of a convex body `K` is an interior point of every convex body close enough to
+`K` in the Hausdorff metric. -/
+theorem eventually_mem_interior_of_mem_interior {K : ConvexBody V} {x : V}
+    (hx : x ∈ interior (K : Set V)) : ∀ᶠ L : ConvexBody V in 𝓝 K, x ∈ interior (L : Set V) := by
   obtain ⟨ε, hε, hball⟩ := nhds_basis_closedBall.mem_iff.1 (mem_interior_iff_mem_nhds.1 hx)
   filter_upwards [ball_mem_nhds K (half_pos hε)] with L hL
   have hKL : hausdorffDist (K : Set V) L < ε / 2 := by
@@ -267,7 +271,7 @@ theorem eventually_mem_of_mem_interior {K : ConvexBody V} {x : V}
         obtain ⟨b, hb, hab⟩ := exists_dist_lt_of_hausdorffDist_lt ha hKL hausdorffEDist_ne_top
         exact ⟨b, hb, (dist_comm b a).trans_le hab.le⟩
   rw [L.convex.convexHull_eq, L.isClosed.closure_eq] at h
-  exact h (Metric.mem_closedBall_self (half_pos hε).le)
+  exact mem_interior_iff_mem_nhds.2 (mem_of_superset (closedBall_mem_nhds x (half_pos hε)) h)
 
 end Hausdorff
 

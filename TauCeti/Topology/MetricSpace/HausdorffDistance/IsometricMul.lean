@@ -5,10 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Pointwise.Set.Basic
-public import Mathlib.Algebra.Group.Subsemigroup.Defs
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
-public import Mathlib.Topology.MetricSpace.IsometricSMul
 
 import TauCeti.Topology.MetricSpace.HausdorffDistance.Image2
 
@@ -19,8 +16,8 @@ When left and right translations are isometries, as in every seminormed commutat
 extended distance from `x + y` to a Minkowski sum `s + t` is at most `infEDist x s + infEDist y t`,
 and the Hausdorff extended distance between Minkowski sums `s₁ + s₂` and `t₁ + t₂` is at most
 `hausdorffEDist s₁ t₁ + hausdorffEDist s₂ t₂`. These are cases of the bounds for maps that are
-`1`-Lipschitz in each variable, in `TauCeti.Topology.MetricSpace.HausdorffDistance.Image2`. Hence
-the distance to a set closed under addition is subadditive. All results are stated for a
+Lipschitz in each variable, in `TauCeti.Topology.MetricSpace.HausdorffDistance.Image2`, and so is
+the subadditivity of the distance to a set closed under addition. All results are stated for a
 multiplication, with additive versions.
 
 ## Main results
@@ -58,9 +55,10 @@ Minkowski sum `s + t` is at most the sum of the extended distances from `x` to `
 to `t`. -/]
 theorem infEDist_mul_mul_le (x y : E) (s t : Set E) :
     infEDist (x * y) (s * t) ≤ infEDist x s + infEDist y t := by
-  rw [← image2_mul]
-  exact infEDist_image2_le (fun b ↦ (isometry_mul_right b).lipschitzWith)
-    (fun a ↦ (isometry_mul_left a).lipschitzWith) x y s t
+  simpa only [image2_mul, ENNReal.coe_one, one_mul] using
+    infEDist_image2_le (f := (· * ·)) (s := s) (t := t)
+      (isometry_mul_right y).lipschitzWith.lipschitzOnWith
+      (fun a _ ↦ (isometry_mul_left a).lipschitzWith.lipschitzOnWith) one_ne_zero one_ne_zero
 
 /-- When left and right multiplications are isometries, the Hausdorff extended distance between
 pointwise products is at most the sum of the Hausdorff extended distances of the factors. -/
@@ -69,9 +67,10 @@ pointwise products is at most the sum of the Hausdorff extended distances of the
 Minkowski sums is at most the sum of the Hausdorff extended distances of the summands. -/]
 theorem hausdorffEDist_mul_mul_le (s₁ s₂ t₁ t₂ : Set E) :
     hausdorffEDist (s₁ * s₂) (t₁ * t₂) ≤ hausdorffEDist s₁ t₁ + hausdorffEDist s₂ t₂ := by
-  simp only [← image2_mul]
-  exact hausdorffEDist_image2_le (fun b ↦ (isometry_mul_right b).lipschitzWith)
-    (fun a ↦ (isometry_mul_left a).lipschitzWith) s₁ t₁ s₂ t₂
+  simpa only [image2_mul, ENNReal.coe_one, one_mul] using
+    hausdorffEDist_image2_le (f := (· * ·)) (s₁ := s₁) (t₁ := t₁) (s₂ := s₂) (t₂ := t₂)
+      (fun b _ ↦ (isometry_mul_right b).lipschitzWith.lipschitzOnWith)
+      (fun a _ ↦ (isometry_mul_left a).lipschitzWith.lipschitzOnWith) one_ne_zero one_ne_zero
 
 end Metric
 
@@ -85,8 +84,8 @@ theorem MulMemClass.infDist_mul_le {E T : Type*} [Mul E] [PseudoMetricSpace E]
     [IsIsometricSMul E E] [IsIsometricSMul Eᵐᵒᵖ E] [SetLike T E] [MulMemClass T E]
     (C : T) (x y : E) :
     infDist (x * y) (C : Set E) ≤ infDist x (C : Set E) + infDist y (C : Set E) := by
-  simp only [infDist]
-  refine ENNReal.toReal_le_add_of_top_imp_top
-    ((infEDist_anti (Set.mul_subset_iff.2 fun _ ha _ hb ↦ mul_mem ha hb)).trans
-      (infEDist_mul_mul_le x y C C)) ?_ ?_ <;>
-  simp only [infEDist_eq_top_iff, imp_self]
+  simpa only [NNReal.coe_one, one_mul] using
+    infDist_le_of_image2_subset (f := (· * ·)) (C := (C : Set E))
+      (image2_subset_iff.2 fun _ ha _ hb ↦ mul_mem ha hb)
+      (isometry_mul_right y).lipschitzWith.lipschitzOnWith
+      (fun a _ ↦ (isometry_mul_left a).lipschitzWith.lipschitzOnWith)

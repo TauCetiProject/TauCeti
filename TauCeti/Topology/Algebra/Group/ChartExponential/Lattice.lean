@@ -8,10 +8,10 @@ module
 public import Mathlib.Algebra.Module.ZLattice.Basic
 public import TauCeti.Topology.Algebra.Group.ChartExponential
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
-import TauCeti.Analysis.Normed.Module.FiniteDimension.LocallyCompact
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
 import TauCeti.Topology.Algebra.Group.Connected
 import TauCeti.Topology.Algebra.Module.CompactQuotient
+import TauCeti.Topology.Algebra.Module.FiniteDimension.LocallyCompact
 
 /-!
 # The kernel and the image of the exponential of a compact group with one chart
@@ -91,7 +91,7 @@ include hφ0 hψφ hφ hψ hm
 finite-dimensional**, for a chart `(φ, ψ)` as in `tendsto_nsmul_chartExp`. -/
 theorem finiteDimensional_of_chart : FiniteDimensional ℝ V := by
   have hψ0 : ψ 0 = 0 := by simpa only [hφ0] using hψφ.self_of_nhds
-  exact finiteDimensional_of_eventually_leftInverse hψ (by rwa [hψ0])
+  exact finiteDimensional_of_eventually_leftInverse ℝ hψ (by rwa [hψ0])
     (ChartExponential.eventually_φ_ψ hψ0 hm)
 
 /-- **The exponential of a compact commutative group with one chart is an open map**, for a chart

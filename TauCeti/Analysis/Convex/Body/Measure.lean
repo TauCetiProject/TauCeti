@@ -21,9 +21,9 @@ Let `μ` be an additive Haar measure on a finite-dimensional real normed space `
 `μ K` of a convex body `K` depends continuously on `K` for the Hausdorff metric
 (`ConvexBody.continuous_measure`, `ConvexBody.continuous_measureReal`). The indicator of a nearby
 convex body `L` agrees with that of `K` at every point off the frontier of `K`
-(`ConvexBody.eventually_mem_of_mem_interior`, `ConvexBody.eventually_notMem_of_notMem`), the
-frontier of a convex set is `μ`-null, and the bodies near `K` stay in a fixed compact
-neighbourhood of `K`, so dominated convergence applies.
+(`ConvexBody.eventually_mem_interior_of_mem_interior`,
+`ConvexBody.eventually_notMem_of_notMem`), the frontier of a convex set is `μ`-null, and the
+bodies near `K` stay in a fixed compact neighbourhood of `K`, so dominated convergence applies.
 
 Combined with the Lipschitz continuity of the Minkowski sum with a fixed body
 (`ConvexBody.lipschitzWith_add_right`), this makes `K ↦ μ (K + B)` continuous for every fixed
@@ -72,7 +72,8 @@ theorem continuous_measure : Continuous fun K : ConvexBody E ↦ μ K := by
     exact ENNReal.ofReal_le_ofReal hL.le
   · filter_upwards [K.convex.ae_mem_interior (μ := μ)] with x hx
     by_cases hxK : x ∈ K
-    · filter_upwards [eventually_mem_of_mem_interior (hx hxK)] with L hL using iff_of_true hL hxK
+    · filter_upwards [eventually_mem_interior_of_mem_interior (hx hxK)] with L hL using
+        iff_of_true (interior_subset hL) hxK
     · filter_upwards [eventually_notMem_of_notMem hxK] with L hL using iff_of_false hL hxK
 
 /-- The additive Haar measure of a convex body in a finite-dimensional real normed space, as a real

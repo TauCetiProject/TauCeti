@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
-public import Mathlib.Topology.Algebra.Module.Basic
 
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 
@@ -17,8 +16,9 @@ import Mathlib.Topology.Algebra.Module.FiniteDimension
 A Hausdorff topological vector space over a complete nontrivially normed field is
 finite-dimensional as soon as one of its points has a compact neighbourhood
 (`IsCompact.finiteDimensional_of_mem_nhds`). Mathlib has this for a locally compact space
-(`FiniteDimensional.of_locallyCompactSpace`) and, in a uniform space, for a totally bounded
-neighbourhood (`FiniteDimensional.of_totallyBounded_nhds`).
+(`FiniteDimensional.of_locallyCompactSpace`) and, when the topology comes from a uniformity making
+the space a uniform additive group, for a totally bounded neighbourhood of `0`
+(`FiniteDimensional.of_totallyBounded_nhds`).
 -/
 
 public section

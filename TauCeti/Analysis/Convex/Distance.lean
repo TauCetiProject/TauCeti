@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Normed.Module.Convex
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 
+import TauCeti.Topology.MetricSpace.HausdorffDistance
+
 /-!
 # Distance to a convex set
 
@@ -26,17 +28,8 @@ theorem Convex.convexOn_infDist {E : Type*} [SeminormedAddCommGroup E] [NormedSp
   rcases s.eq_empty_or_nonempty with rfl | hne
   · simpa using convexOn_const (s := (univ : Set E)) (0 : ℝ) convex_univ
   refine ⟨convex_univ, fun x _ y _ a b ha hb hab ↦ ?_⟩
-  apply le_of_forall_pos_le_add
-  intro ε hε
-  obtain ⟨u, hu, hxu⟩ := (infDist_lt_iff hne).1 (lt_add_of_pos_right (infDist x s) hε)
-  obtain ⟨v, hv, hyv⟩ := (infDist_lt_iff hne).1 (lt_add_of_pos_right (infDist y s) hε)
-  calc
-    infDist (a • x + b • y) s ≤ dist (a • x + b • y) (a • u + b • v) :=
-      infDist_le_dist_of_mem (hs hu hv ha hb hab)
-    _ ≤ a * dist x u + b * dist y v :=
-      (dist_add_add_le _ _ _ _).trans_eq (by
-        rw [dist_smul₀, dist_smul₀, Real.norm_of_nonneg ha, Real.norm_of_nonneg hb])
-    _ ≤ a * (infDist x s + ε) + b * (infDist y s + ε) := by gcongr
-    _ = a • infDist x s + b • infDist y s + ε := by
-      simp only [smul_eq_mul]
-      linear_combination ε * hab
+  simp only [smul_eq_mul]
+  refine le_mul_infDist_add_mul_infDist hne hne fun u hu v hv ↦ ?_
+  refine (infDist_le_dist_of_mem (hs hu hv ha hb hab)).trans
+    ((dist_add_add_le _ _ _ _).trans_eq ?_)
+  rw [dist_smul₀, dist_smul₀, Real.norm_of_nonneg ha, Real.norm_of_nonneg hb]
