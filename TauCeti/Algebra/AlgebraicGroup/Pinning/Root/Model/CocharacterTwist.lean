@@ -236,6 +236,8 @@ theorem cocharacterTwist_eq_cocharacterTwist_iff {y y' : Y}
     L.cocharacterTwist hy κ = L.cocharacterTwist hy' κ' ↔
       ∀ q, ∀ i ∈ b.support,
         κ q ^ P.toLinearMap (P.root i) y = κ' q ^ P.toLinearMap (P.root i) y' := by
+  have := Algebra.Smooth.flat k H
+  have := p.reductive.connectedSpace_baseChange (FractionRing k)
   rw [cocharacterTwist_eq_cocharacterTwist_iff_isCentralPoint]
   refine forall_congr' fun q ↦ ?_
   rw [M.cocharacterPoints_apply, M.cocharacterPoints_apply, ← map_div,

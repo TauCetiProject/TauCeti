@@ -12,11 +12,11 @@ public import TauCeti.RepresentationTheory.Langlands.LHom.Basic
 /-!
 # L-homomorphisms and actions twisted by a crossed cocycle
 
-Let `W` act on an affine group `G = Spec B` over `E` through `τ`, and let `a` be a continuous
-crossed cocycle of `W` with values in `G(E)`. In the twisted action `ρ`, an element `w` acts by
-`Ad(a(w)) ∘ w`. The map `(g, w) ↦ (g a(w), w)` from `G(E) ⋊ W` for `ρ` to `G(E) ⋊ W` for `τ` and its
-inverse are the point homomorphisms of two inverse L-homomorphisms, whose homomorphism of affine
-groups is the identity. As an isomorphism of L-groups the map is
+Let `W` act on an affine group `G = Spec B` over a topological ring `E` through `τ`, and let `a` be
+a continuous crossed cocycle of `W` with values in `G(E)`. In the twisted action `ρ`, an element `w`
+acts by `Ad(a(w)) ∘ w`. The map `(g, w) ↦ (g a(w), w)` from `G(E) ⋊ W` for `ρ` to `G(E) ⋊ W` for `τ`
+and its inverse are the point homomorphisms of two inverse L-homomorphisms, whose homomorphism of
+affine groups is the identity. As an isomorphism of L-groups the map is
 `TauCeti.Langlands.LGroup.cocycleTwistContinuousMulEquiv`
 (`TauCeti.Langlands.LHom.pointHom_ofCocycleTwist`).
 
@@ -88,7 +88,7 @@ it is `(g, w) ↦ (g a(w)⁻¹, w)`. -/
 def toCocycleTwist : LHom τ ρ where
   hom := 𝟙 B
   cocycle := ⟨fun w ↦ (a w)⁻¹, fun v w ↦ by
-    rw [hρ, pointsAction_cocycleTwist, mapCocycle_self]
+    rw [hρ, pointsAction_cocycleTwist_self]
     simpa only [CrossedCocycle.divEquiv_apply_apply, CrossedCocycle.one_apply, one_mul] using
       (a.divEquiv 1).apply_mul v w⟩
   continuous_cocycle := ha.inv

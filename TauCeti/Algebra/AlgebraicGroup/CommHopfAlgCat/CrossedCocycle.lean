@@ -35,7 +35,8 @@ the scheme of crossed cocycles. The file defines it on coordinate rings.
 
 * `cocycleTwist` defines the action on the coordinate ring.
 * `mapCocycle` extends the values of the cocycle from `R` to an `R`-algebra.
-* `pointsAction_cocycleTwist` computes the twisted action on points.
+* `pointsAction_cocycleTwist` computes the twisted action on points, and
+  `pointsAction_cocycleTwist_self` on the points over the base ring.
 * `map_mapCocycle` states that this extension is natural in the `R`-algebra.
 * `TauCeti.crossedCocycleFunctor.mapCocycle_pointsFunctor` states that it is the extension of the
   coefficients for the functor of points.
@@ -229,6 +230,13 @@ theorem pointsAction_cocycleTwist {H : _root_.CommHopfAlgCat.{u} R} (ρ : Θ →
   rw [pointsAction_apply_apply, pointsAction_apply_apply, pointsAction_apply_apply,
     cocycleTwist_apply, mul_inv_rev]
   simp
+
+/-- On the points over the base ring, the twisted action is the twist of the action by the cocycle
+itself. -/
+theorem pointsAction_cocycleTwist_self {H : _root_.CommHopfAlgCat.{u} R} (ρ : Θ →* Aut H)
+    (c : CrossedCocycle (pointsAction ρ R)) :
+    pointsAction (cocycleTwist ρ c) R = c.twistAction := by
+  rw [pointsAction_cocycleTwist, mapCocycle_self]
 
 end TauCeti.CommHopfAlgCat
 

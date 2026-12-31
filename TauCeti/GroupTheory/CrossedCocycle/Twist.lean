@@ -50,6 +50,8 @@ by conjugation by `c γ'` in the first coordinate.
   splitting attached to `c`.
 * `TauCeti.CrossedCocycle.twistAction_smul`: gauge by `h` conjugates the twisted action by `h`.
 * `TauCeti.CrossedCocycle.divEquiv_smul`: division by `c` commutes with gauge.
+* `TauCeti.CrossedCocycle.semidirectProductTwistEquiv_symm_apply_eq_mul`: the isomorphisms for two
+  crossed cocycles with the same twisted action differ by elements that centralize `H`.
 * `TauCeti.CrossedCocycle.twistAction_ofMonoidHom`: for a homomorphism with fixed values, the
   twisted action is `γ ↦ α γ * MulAut.conj (c γ)`.
 
@@ -240,6 +242,25 @@ theorem semidirectProductTwistEquiv_symm_right (c : CrossedCocycle α) {ψ : Γ 
     (hψ : ∀ γ, ψ γ = c.twistAction γ) (x : H ⋊[ψ] Γ) :
     ((c.semidirectProductTwistEquiv hψ).symm x).right = x.right := by
   simp [semidirectProductTwistEquiv, toGroupExtension_inl, toSplitting_apply]
+
+/-- **Two crossed cocycles with the same twisted action.** The inverse twisting isomorphism for `c'`
+is the one for `c` multiplied by the elements `c' γ / c γ`, which centralize `H`. -/
+theorem semidirectProductTwistEquiv_symm_apply_eq_mul (c c' : CrossedCocycle α)
+    {ψ : Γ →* MulAut H} (hψ : ∀ γ, ψ γ = c.twistAction γ) (hψ' : ∀ γ, ψ γ = c'.twistAction γ)
+    (x : H ⋊[ψ] Γ) :
+    (c'.semidirectProductTwistEquiv hψ').symm x =
+      inl (c' x.right / c x.right) * (c.semidirectProductTwistEquiv hψ).symm x := by
+  have h : c' x.right * ((c x.right)⁻¹ * (x.left * c x.right)) = x.left * c' x.right := by
+    -- Write `x.left` as a value of the action `ψ`, which is the twist by `c` and by `c'`.
+    obtain ⟨y, hy⟩ := (ψ x.right).surjective x.left
+    have hc : x.left = c x.right * α x.right y * (c x.right)⁻¹ := by
+      rw [← hy, hψ, twistAction_apply]
+    have hc' : x.left = c' x.right * α x.right y * (c' x.right)⁻¹ := by
+      rw [← hy, hψ', twistAction_apply]
+    nth_rw 1 [hc]
+    rw [hc']
+    group
+  ext <;> simp [div_eq_mul_inv, h, mul_assoc]
 
 /-- The twisting isomorphism is the identity on the normal subgroup `H`. -/
 @[simp]

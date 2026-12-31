@@ -11,12 +11,12 @@ public import TauCeti.RepresentationTheory.Langlands.LGroup.CocycleTwist
 /-!
 # The L-group of a pinned action twisted by `2ρ^∨`
 
-Let a topological group `W` act on a reductive group `G` over `k` by automorphisms that preserve a
-pinning, and let `κ : W → kˣ` be a continuous character. The twist of the action by `2ρ^∨(κ)`
-(`TauCeti.SplitMaximalTorus.RootModel.PinnedAction.twoWeylTwist`) has the same L-group as the pinned
-action: `(g, w) ↦ (g · 2ρ^∨(κ(w)), w)` is a group isomorphism and a homeomorphism. If one of the two
-L-groups is a topological group, for example if an open subgroup of `W` acts trivially through the
-pinned action, then so is the other.
+Let a topological group `W` act on a reductive group `G` over a topological ring `k` by
+automorphisms that preserve a pinning, and let `κ : W → kˣ` be a continuous character. The twist of
+the action by `2ρ^∨(κ)` (`TauCeti.SplitMaximalTorus.RootModel.PinnedAction.twoWeylTwist`) has the
+same L-group as the pinned action: `(g, w) ↦ (g · 2ρ^∨(κ(w)), w)` is a group isomorphism and a
+homeomorphism. If one of the two L-groups is a topological group, for example if an open subgroup of
+`W` acts trivially through the pinned action, then so is the other.
 
 In geometric Satake `G` is the dual group and `κ` is a square root of the cyclotomic character. The
 geometric action of the Weil group on `G` agrees with the pinned one on the torus, and it sends the
