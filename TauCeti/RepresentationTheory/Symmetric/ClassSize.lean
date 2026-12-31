@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Perm.Centralizer
 public import TauCeti.RepresentationTheory.Symmetric.Partitions
+import TauCeti.Algebra.Group.ConjFinite
 import TauCeti.Data.Nat.Cast.IsUnit
 
 /-!
@@ -31,6 +32,7 @@ characters of the symmetric group.  The last section reads the formula on a conj
 itself rather than on a fibre of the partition map, as
 `ConjClasses.card_carrier_mul_zPart`, and specializes it to the class attached to a partition,
 `card_carrier_partitionEquivConjClasses` being the form those orthogonality relations consume.
+With these class sizes `sum_partitionEquivConjClasses_symm_mk` groups a sum over `Sₙ` by cycle type.
 
 Mathlib counts permutations of a given *cycle type*, a multiset recording only the cycles of length
 at least two (`Equiv.Perm.nat_card_centralizer`, `Equiv.Perm.card_isConj_mul_eq`).  The translation
@@ -351,5 +353,16 @@ theorem card_carrier_partitionEquivConjClasses {n : ℕ} (ν : n.Partition) :
     Nat.card (partitionEquivConjClasses n ν).carrier = n ! / zPart ν :=
   (Nat.div_eq_of_eq_mul_left (zPart_pos ν)
     (card_carrier_partitionEquivConjClasses_mul_zPart ν).symm).symm
+
+/-- **A sum over `Sₙ` grouped by cycle type**: a function of the partition indexing the class of a
+permutation is summed over the partitions `ν` of `n` with the class sizes `n ! / zPart ν` as
+multiplicities. -/
+theorem sum_partitionEquivConjClasses_symm_mk {M : Type*} [AddCommMonoid M] {n : ℕ}
+    (f : n.Partition → M) :
+    ∑ σ : Equiv.Perm (Fin n), f ((partitionEquivConjClasses n).symm (ConjClasses.mk σ)) =
+      ∑ ν : n.Partition, (n ! / zPart ν) • f ν := by
+  rw [ConjClasses.sum_comp_mk fun C ↦ f ((partitionEquivConjClasses n).symm C),
+    ← (partitionEquivConjClasses n).sum_comp]
+  simp only [Equiv.symm_apply_apply, card_carrier_partitionEquivConjClasses]
 
 end TauCeti

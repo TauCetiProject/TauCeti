@@ -7,10 +7,12 @@ module
 
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.RCLike.Basic
+public import Mathlib.Topology.Perfect
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Comp
+import Mathlib.Analysis.Calculus.Deriv.Inverse
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.Deriv.Pow
@@ -69,6 +71,19 @@ This file collects general results about `iteratedDeriv`:
 public section
 
 open scoped ContDiff Topology
+
+/-- On a set without isolated points, every iterated derivative of a function vanishing
+on the set also vanishes there, even at points where differentiability fails. -/
+theorem Preperfect.iteratedDeriv_eqOn_zero {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {s : Set 𝕜} {f : 𝕜 → E}
+    (hs : Preperfect s) (hf : Set.EqOn f 0 s) (n : ℕ) : Set.EqOn (iteratedDeriv n f) 0 s := by
+  induction n with
+  | zero => simpa using hf
+  | succ n ih =>
+    intro x hx
+    rw [iteratedDeriv_succ]
+    exact deriv_zero_of_frequently_const (c := 0)
+      ((accPt_iff_frequently_nhdsNE.mp (hs x hx)).mono fun _ hy => ih hy)
 
 /-- If one of the functions in a chain of derivatives on a convex set vanishes identically and all
 earlier members vanish at one point, then the first one vanishes identically. -/
