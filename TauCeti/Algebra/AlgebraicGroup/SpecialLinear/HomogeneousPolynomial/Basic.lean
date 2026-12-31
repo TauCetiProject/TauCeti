@@ -197,24 +197,27 @@ noncomputable def restrictTwistedPolynomialComoduleIso (d : ℕ) (m : ℤ) :
       (coordinateMap_comp_twistedPolynomialCoalgHom R n d m)).app _
 
 -- The next two lemmas are `simp↓` because `simp` would otherwise first rewrite the carriers of the
--- two comodules in their left-hand sides (`FGComoduleCat.corestrict_obj_coe`).
+-- two comodules in their left-hand sides (`FGComoduleCat.corestrict_obj_coe`). As this lemma holds
+-- by definition, `p` is an element of both comodules.
 
 /-- On elements, `restrictTwistedPolynomialComoduleIso` is the identity. -/
 @[simp↓]
 theorem restrictTwistedPolynomialComoduleIso_hom_apply (d : ℕ) (m : ℤ)
     (p : (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) d).toSubmodule) :
     (restrictTwistedPolynomialComoduleIso R n d m).hom p = p :=
-  LinearMap.congr_fun (CoalgHom.corestrictCompIsoOfEq_hom_app_toLinearMap _ _
-    (coordinateMap_comp_twistedPolynomialCoalgHom R n d m)
-      (.of (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) d).toSubmodule)) p
+  (FGComoduleCat.hom_toLinearMap_apply _ _).symm.trans <| LinearMap.congr_fun
+    (CoalgHom.corestrictCompIsoOfEq_hom_app_toLinearMap _ _
+      (coordinateMap_comp_twistedPolynomialCoalgHom R n d m)
+        (.of (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) d).toSubmodule)) p
 
 /-- On elements, the inverse of `restrictTwistedPolynomialComoduleIso` is the identity. -/
 @[simp↓]
 theorem restrictTwistedPolynomialComoduleIso_inv_apply (d : ℕ) (m : ℤ)
     (p : (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) d).toSubmodule) :
     (restrictTwistedPolynomialComoduleIso R n d m).inv p = p :=
-  LinearMap.congr_fun (CoalgHom.corestrictCompIsoOfEq_inv_app_toLinearMap _ _
-    (coordinateMap_comp_twistedPolynomialCoalgHom R n d m)
-      (.of (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) d).toSubmodule)) p
+  (FGComoduleCat.hom_toLinearMap_apply _ _).symm.trans <| LinearMap.congr_fun
+    (CoalgHom.corestrictCompIsoOfEq_inv_app_toLinearMap _ _
+      (coordinateMap_comp_twistedPolynomialCoalgHom R n d m)
+        (.of (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) d).toSubmodule)) p
 
 end TauCeti.SpecialLinear

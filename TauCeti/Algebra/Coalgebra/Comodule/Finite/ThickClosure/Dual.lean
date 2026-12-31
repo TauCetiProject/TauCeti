@@ -232,8 +232,8 @@ theorem tensorThickHull_map_le_inverseImageDual {A : Type w} [CommRing A] {K : T
 thick tensor hull of `U` be closed under duals. If the comodules `Y i` are the images under `F` of
 finitely many comodules in the thick tensor hull of `U`, then the direct sum of the duals of the
 `Y i` lies in the thick tensor hull of the image of `U`. -/
-theorem _root_.CategoryTheory.Functor.tensorThickHull_map_of_iso_biproduct_dual {A : Type w} [CommRing A] {K : Type x}
-    [Semiring K] [HopfAlgebra A K]
+theorem _root_.CategoryTheory.Functor.tensorThickHull_map_of_iso_biproduct_dual {A : Type w}
+    [CommRing A] {K : Type x} [Semiring K] [HopfAlgebra A K]
     (F : FGComoduleCat.{u, v, u} R H ⥤ FGComoduleCat.{w, x, w} A K) [F.Monoidal]
     (hF : ∀ {X Y Z : FGComoduleCat.{u, v, u} R H} {f : X ⟶ Y} {g : Y ⟶ Z},
       IsLinearlySplitExact f g → IsLinearlySplitExact (F.map f) (F.map g))

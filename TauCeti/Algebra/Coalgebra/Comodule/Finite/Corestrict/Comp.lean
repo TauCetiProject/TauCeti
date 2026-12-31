@@ -134,6 +134,7 @@ theorem corestrictCompIsoOfEq_hom_app_toLinearMap (f : C →ₗc[R] D) (g : D �
     ((f.corestrictCompIsoOfEq g e).hom.app M).hom.toLinearMap = LinearMap.id := by
   simp only [corestrictCompIsoOfEq, Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app,
     toLinearMap_comp, corestrictCompIso_inv_app_toLinearMap, corestrictCongr_hom_app_toLinearMap]
+  -- Corestriction keeps the carrier, so both factors are the identity map of the carrier of `M`.
   exact LinearMap.comp_id _
 
 /-- The components of the inverse of `CoalgHom.corestrictCompIsoOfEq` are the identity linear
@@ -144,6 +145,7 @@ theorem corestrictCompIsoOfEq_inv_app_toLinearMap (f : C →ₗc[R] D) (g : D �
     ((f.corestrictCompIsoOfEq g e).inv.app M).hom.toLinearMap = LinearMap.id := by
   simp only [corestrictCompIsoOfEq, Iso.trans_inv, Iso.symm_inv, NatTrans.comp_app,
     toLinearMap_comp, corestrictCompIso_hom_app_toLinearMap, corestrictCongr_inv_app_toLinearMap]
+  -- Corestriction keeps the carrier, so both factors are the identity map of the carrier of `M`.
   exact LinearMap.comp_id _
 
 /-- Associativity coherence: the two isomorphisms from three successive corestrictions to

@@ -62,10 +62,11 @@ theorem homogeneousComoduleBaseChangeIso_hom_apply (d : ℕ)
     (homogeneousComoduleBaseChangeIso R A n d).hom z =
       MatrixMonoid.homogeneousSubcoalgebraBaseChangeEquiv R A (Fin n) d z := by
   have h : (restrictTwistedPolynomialComoduleIso R n d 0).symm.hom.hom.toLinearMap =
-      LinearMap.id := LinearMap.ext (restrictTwistedPolynomialComoduleIso_inv_apply R n d 0)
-  -- By `ConcreteCategory.comp_apply` and `FGComoduleCat.corestrict_map_apply`, which hold by
-  -- definition, the left side is the composite of the four maps applied to `z`. All of them but the
-  -- third are the identity.
+      LinearMap.id := LinearMap.ext fun p ↦ (FGComoduleCat.hom_toLinearMap_apply _ p).trans
+        (restrictTwistedPolynomialComoduleIso_inv_apply R n d 0 p)
+  -- By `ConcreteCategory.comp_apply`, `FGComoduleCat.corestrict_map_apply` and
+  -- `FGComoduleCat.hom_toLinearMap_apply`, which hold by definition, the left side is the composite
+  -- of the four maps applied to `z`. All of them but the third are the identity.
   refine (restrictTwistedPolynomialComoduleIso_hom_apply A n d 0 _).trans <|
     (GeneralLinear.twistedPolynomialComoduleBaseChangeIso_hom_apply R A n d 0 _).trans <|
       congrArg _ <| (LinearMap.congr_fun
