@@ -151,6 +151,9 @@ private theorem cochainValuesEquiv_eq_of_restrictScalars_eq {p : ℕ}
       (α ≫ ModuleCat.unitToRestrictScalars f)) ⟨1⟩
   rw [TauCeti.cochainValuesEquiv_apply, TauCeti.cochainValuesEquiv_apply]
   rw [← Category.assoc] at h₁
+  conv at h₁ =>
+    rhs
+    rw [ModuleCat.comp_apply]
   conv at h₂ =>
     rhs
     rw [ModuleCat.comp_apply, ModuleCat.comp_apply, ModuleCat.comp_apply,
@@ -209,6 +212,7 @@ theorem exists_cocycle_singularCohomologyRingCoefficientMap (p : ℕ)
     rw [restrictScalarsCohomologyMap_singularCohomologyRingCoefficientMap]
     have h := ConcreteCategory.congr_hom (X.map_homologyπ_restrictScalarsCohomologyMap f
       (ModuleCat.uliftUnitToRestrictScalars f) p) b
+    rw [ModuleCat.comp_apply, ModuleCat.comp_apply, ModuleCat.restrictScalars.map_apply] at h
     refine h.trans ((congrArg ((X.singularCochainComplex _ R _).homologyπ p) hb).trans ?_)
     exact (moduleCat_homologyMap_homologyπ c p (cyclesMap v p a)).symm.trans
       (congrArg (homologyMap c p) (moduleCat_homologyMap_homologyπ v p a).symm)
