@@ -89,21 +89,6 @@ theorem empty_mem {M : ZFSet.{u}} (X : Language.set.ElementarySubstructure M)
   X.mem_of_unique_realize_formula set.emptyFormula fun z ↦ by
     rw [hM.realize_emptyFormula, Matrix.cons_val_zero, Subtype.ext_iff]
 
-/-- Fixing two parameters `a, b ∈ A` in a definable ternary predicate `r z a b` yields a
-`Definable₁` set `{z | r z a b}`. -/
-private theorem definable₁_of_ternary {M : ZFSet.{u}} {A : Set M} {r : M → M → M → Prop}
-    (hr : A.Definable Language.set {w : Fin 3 → M | r (w 0) (w 1) (w 2)})
-    {a b : M} (ha : a ∈ A) (hb : b ∈ A) :
-    A.Definable₁ Language.set {z : M | r z a b} := by
-  rw [Set.Definable₁]
-  simp only [Set.mem_ofPred_eq]
-  refine Set.Definable.ofPred_const (L := Language.set)
-    (p := fun (v : Fin 1 → M) (x : M) ↦ r (v 0) x b) ?_ ha
-  refine Set.Definable.ofPred_const (L := Language.set)
-    (p := fun (v : Fin 1 ⊕ Unit → M) (y : M) ↦ r (v (Sum.inl 0)) (v (Sum.inr ())) y) ?_ hb
-  simpa using hr.preimage_comp
-    ![(Sum.inl (Sum.inl 0) : (Fin 1 ⊕ Unit) ⊕ Unit), Sum.inl (Sum.inr ()), Sum.inr ()]
-
 /-- Every elementary substructure of a transitive set `M` is closed under `insert` (for results
 remaining in `M`). -/
 theorem insert_mem {M : ZFSet.{u}} (X : Language.set.ElementarySubstructure M)
@@ -112,9 +97,8 @@ theorem insert_mem {M : ZFSet.{u}} (X : Language.set.ElementarySubstructure M)
     (⟨insert (a : ZFSet.{u}) (b : ZFSet.{u}), hab⟩ : M) ∈ X := by
   let D : Set M := {z : M | (z : ZFSet.{u}) = insert (a : ZFSet.{u}) (b : ZFSet.{u})}
   have hD : (X : Set M).Definable₁ Language.set D :=
-    definable₁_of_ternary
-      (r := fun z x y ↦ (z : ZFSet.{u}) = insert (x : ZFSet.{u}) (y : ZFSet.{u}))
-      (hM.definable_eq_insert (X : Set M) (1 : Fin 3) 2 0) ha hb
+    (hM.definable_eq_insert (X : Set M) (1 : Fin 3) 2 0).definable₁_preimage_cons
+      (c := ![a, b]) (Fin.forall_fin_two.2 ⟨ha, hb⟩)
   obtain ⟨z, hzD, hzX⟩ := X.meetsDefinable D ⟨⟨_, hab⟩, rfl⟩ hD
   exact (Subtype.ext hzD : z = ⟨_, hab⟩) ▸ hzX
 
@@ -152,9 +136,8 @@ theorem mem_of_isFunction_of_pair_mem {M : ZFSet.{u}}
     (hpair : ZFSet.pair (b : ZFSet.{u}) (y : ZFSet.{u}) ∈ (f : ZFSet.{u})) : y ∈ X := by
   let D : Set M := {z : M | ZFSet.pair (b : ZFSet.{u}) (z : ZFSet.{u}) ∈ (f : ZFSet.{u})}
   have hD : (X : Set M).Definable₁ Language.set D :=
-    definable₁_of_ternary
-      (r := fun z x g ↦ ZFSet.pair (x : ZFSet.{u}) (z : ZFSet.{u}) ∈ (g : ZFSet.{u}))
-      (hM.definable_pair_mem (X : Set M) (1 : Fin 3) 0 2) hb hf
+    (hM.definable_pair_mem (X : Set M) (1 : Fin 3) 0 2).definable₁_preimage_cons
+      (c := ![b, f]) (Fin.forall_fin_two.2 ⟨hb, hf⟩)
   obtain ⟨z, hzD, hzX⟩ := X.meetsDefinable D ⟨y, hpair⟩ hD
   exact Subtype.ext (hfun.eq_of_pair_mem hzD hpair) ▸ hzX
 

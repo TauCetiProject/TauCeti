@@ -42,7 +42,8 @@ formula `ψ` into the formula asserting that a variable is the least ordinal sat
   for the language of set theory.
 * `FirstOrder.Language.set.realize_isLeastOrdFormula`: the meaning of `isLeastOrdFormula` in any
   structure for the language of set theory.
-* `FirstOrder.Language.set.isDeltaZero_*`: each formula is `Δ₀`.
+* `FirstOrder.Language.set.isDeltaZero_*`: each formula is `Δ₀`, together with
+  `FirstOrder.Language.set.isDeltaZero_isLeastOrdFormula_iff`.
 * `ZFSet.realize_*`: their satisfaction in the universe of sets, together with
   `ZFSet.realize_isLeastOrdFormula`.
 * `ZFSet.IsTransitive.realize_*`: absoluteness of all nine formulas for a transitive set, together
@@ -175,6 +176,15 @@ def isLeastOrdFormula (ψ : Language.set.BoundedFormula α 1) :
     Language.set.BoundedFormula α 1 :=
   BoundedFormula.relabel (k := 0) (Sum.inr : Fin 1 → α ⊕ Fin 1) isOrdinalFormula ⊓ ψ ⊓
     (∼(ψ.liftAt 1 0)).allMem &0
+
+/-- `isLeastOrdFormula ψ` is `Δ₀` if and only if `ψ` is `Δ₀`. -/
+@[simp]
+theorem isDeltaZero_isLeastOrdFormula_iff {ψ : Language.set.BoundedFormula α 1} :
+    (isLeastOrdFormula ψ).IsDeltaZero ↔ ψ.IsDeltaZero := by
+  simp only [isLeastOrdFormula, isDeltaZero_inf_iff, isDeltaZero_allMem_iff,
+    isDeltaZero_not_iff]
+  exact ⟨fun h ↦ h.1.2,
+    fun h ↦ ⟨⟨isDeltaZero_isOrdinalFormula.relabel _, h⟩, h.liftAt (Nat.zero_le 1)⟩⟩
 
 /-- In any structure for the language of set theory, `isLeastOrdFormula ψ` holds of `xs` under
 parameters `v` exactly when `xs 0` satisfies `isOrdinalFormula`, `ψ` holds at `(v, xs)`, and no

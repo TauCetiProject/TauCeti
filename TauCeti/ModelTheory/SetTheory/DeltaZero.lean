@@ -44,7 +44,8 @@ occur.
   (`FirstOrder.Language.BoundedFormula.IsQF.isDeltaZero`), and the `Δ₀` formulas are closed under
   the propositional connectives, the bounded quantifiers, substitution of terms for free
   variables (`FirstOrder.Language.BoundedFormula.IsDeltaZero.subst`), relabelling of the free
-  variables (`FirstOrder.Language.BoundedFormula.IsDeltaZero.relabel`) and turning bound
+  variables (`FirstOrder.Language.BoundedFormula.IsDeltaZero.relabel`), shifting bound variables
+  (`FirstOrder.Language.BoundedFormula.IsDeltaZero.liftAt`), and turning bound
   positions into free variables (`FirstOrder.Language.BoundedFormula.IsDeltaZero.toFormula`), with
   the converse statements
   `FirstOrder.Language.BoundedFormula.isDeltaZero_imp_iff`,
@@ -253,6 +254,43 @@ theorem IsDeltaZero.relabel {β : Type*} {m : ℕ} (h : φ.IsDeltaZero) (g : α 
           omega
       · simp [relabelAux, Fin.ext_iff]
         omega
+
+/-- Shifting bound variables at or above `m ≤ n` preserves `Δ₀` formulas. -/
+theorem IsDeltaZero.liftAt {n' m : ℕ} (h : φ.IsDeltaZero) (hm : m ≤ n) :
+    (φ.liftAt n' m).IsDeltaZero := by
+  have hcast : ∀ {a b : ℕ} (hab : a = b) {ψ : Language.set.BoundedFormula α a},
+      ψ.IsDeltaZero → (ψ.castLE hab.le).IsDeltaZero := by
+    rintro a _ rfl ψ hψ
+    simpa using hψ
+  induction h with
+  | falsum => exact .falsum
+  | of_isAtomic h => exact .of_isAtomic h.liftAt
+  | imp _ _ ih₁ ih₂ => exact (ih₁ hm).imp (ih₂ hm)
+  | @allMem k φ t _ ih =>
+    let hle : k + 1 + n' ≤ k + n' + 1 := by rw [add_assoc, add_comm 1, add_assoc]
+    let t' : Language.set.Term (α ⊕ Fin (k + n' + 1)) :=
+      ((t.relabel (Sum.map id Fin.castSucc)).liftAt n' m).relabel (Sum.map id (Fin.castLE hle))
+    have hneq : t' ≠ Term.var (Sum.inr (Fin.last (k + n'))) := by
+      dsimp only [t']
+      rw [← Term.var_toVar t]
+      rcases t.toVar with a | i
+      · simp [Term.liftAt]
+      · simp only [Term.liftAt, Term.relabel, Sum.map_inr, ne_eq,
+          Term.var.injEq, Sum.inr.injEq, Fin.ext_iff]
+        split_ifs <;> simp <;> omega
+    have hmem :
+        ((mem.boundedFormula₂ (Term.var (Sum.inr (Fin.last k)))
+          (t.relabel (Sum.map id Fin.castSucc))).liftAt n' m).castLE hle =
+        mem.boundedFormula₂ (Term.var (Sum.inr (Fin.last (k + n')))) t' := by
+      simp only [BoundedFormula.liftAt, Relations.boundedFormula₂, Relations.boundedFormula,
+        mapTermRel, castLE, Function.comp_def]
+      refine congrArg (rel mem) (funext (Fin.forall_fin_two.2 ⟨?_, rfl⟩))
+      simp [Term.liftAt, Fin.ext_iff, not_lt.2 hm]
+    have hbody : ((φ.liftAt n' m).castLE hle).IsDeltaZero :=
+      hcast (by omega) (ih (hm.trans (Nat.le_succ k)))
+    have hres := hbody.all_mem_imp hneq
+    rw [← hmem] at hres
+    exact hres
 
 /-- Turning the bound positions of a `Δ₀` formula into free variables gives a `Δ₀` formula. -/
 theorem IsDeltaZero.toFormula (h : φ.IsDeltaZero) : φ.toFormula.IsDeltaZero := by
