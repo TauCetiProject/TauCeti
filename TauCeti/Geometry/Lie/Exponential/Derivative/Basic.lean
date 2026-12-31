@@ -39,6 +39,8 @@ calculation supplies reusable chain rules for functions along translated exponen
   around a fixed group element give a smooth two-parameter map.
 * `hasMFDerivAt_mulInvariantExp_smul_zero`: an exponential line has its generator as initial
   velocity.
+* `LeftInvariantDerivation.hasMFDerivAt_lieExp_smul_zero`: the one-parameter subgroup of a
+  left-invariant derivation has the tangent vector of that derivation as initial velocity.
 * `hasMFDerivAt_mulInvariantExp_zero`: the tangent-space exponential has derivative the identity
   at `0`.
 * `forall_mulInvariantExp_smul_eq_one_iff`: an exponential line is constant exactly when its
@@ -449,6 +451,19 @@ section LieExp
 
 variable [FiniteDimensional ℝ E] [LieGroup I ∞ G] [T2Space G]
   [BoundarylessManifold I G]
+
+/-- The one-parameter subgroup of `X` has initial velocity `X`, read in the tangent space at the
+identity. -/
+theorem LeftInvariantDerivation.hasMFDerivAt_lieExp_smul_zero (X : LeftInvariantDerivation I G) :
+    HasMFDerivAt 𝓘(ℝ, ℝ) I (fun t : ℝ ↦ lieExp (I := I) (t • X)) 0
+      ((1 : ℝ →L[ℝ] ℝ).smulRight (leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint X)) := by
+  have hfun : (fun t : ℝ ↦ lieExp (I := I) (t • X)) = fun t : ℝ ↦
+      mulInvariantExp (I := I) (G := G) (t • leftInvariantDerivationEquivGroupLieAlgebra (I := I)
+        (G := G) BoundarylessManifold.isInteriorPoint X) :=
+    funext fun t ↦ by rw [lieExp_eq_mulInvariantExp, map_smul]
+  rw [hfun]
+  exact hasMFDerivAt_mulInvariantExp_smul_zero _
 
 /-- The tangent-space exponential has derivative the identity at `0`. -/
 theorem hasMFDerivAt_mulInvariantExp_zero :

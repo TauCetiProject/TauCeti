@@ -41,7 +41,10 @@ section ProdMap
 variable {F' K' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜 F'] [TopologicalSpace K']
   {J' : ModelWithCorners 𝕜 F' K'} {N' : Type*} [TopologicalSpace N'] [ChartedSpace K' N']
 
-/-- The `C^n` map `(x, y) ↦ (f x, g y)` on `M × N`, for `C^n` maps `f` on `M` and `g` on `N`. -/
+/-- The `C^n` map `(x, y) ↦ (f x, g y)` on `M × N`, for `C^n` maps `f` on `M` and `g` on `N`. The
+body is exposed, so that the fibre at `(x, y)` of a bundle pulled back along `f.prodMap g` is by
+definition its fibre at `(f x, g y)`. -/
+@[expose]
 def prodMap (f : C^n⟮I, M; I', G⟯) (g : C^n⟮J, N; J', N'⟯) :
     C^n⟮I.prod J, M × N; I'.prod J', G × N'⟯ :=
   ⟨Prod.map f g, f.contMDiff.prodMap g.contMDiff⟩

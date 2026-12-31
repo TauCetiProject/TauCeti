@@ -166,9 +166,8 @@ theorem exists_classicalSymbol_forall_integral_comp_sectionChartSobolevQuantizat
                   ((ψ₁ i).contDiff.smul contDiff_const))).comp
                     (expansionRightNormalizedResolventParametrix (p i) (hp i) (a i) N)).eval
                       (-(τ : ℂ)⁻¹)))
-              (fun i ↦ (hasCompactSpatialSupport_eval _ (ψ₁ i).hasCompactSupport.isCompact
-                (fun _ hx ξ r ↦ coefficient_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport
-                  (ψ₁ i).contDiff _ hx ξ r) _).inclusion (by linarith)) r ∘L Q) =
+              (fun i ↦ ((hasCompactSpatialSupport_ofSymbol_ofSpatial_comp (ψ₁ i).contDiff
+                (ψ₁ i).hasCompactSupport _).eval _).inclusion (by linarith)) r ∘L Q) =
           P ∘L (sectionChartSobolevInclusion he' φ t' χ hχ b'
                 (by nlinarith : r - m' ≤ r - (0 - d * σ)) ∘L
               sectionChartSobolevQuantization he ψ t ρ hρ b he' φ t' χ hχ b' hc θ ψ₀ s ρ₀ hρ₀ s'
@@ -221,8 +220,8 @@ theorem exists_classicalSymbol_forall_integral_comp_sectionChartSobolevQuantizat
   have hmd0 : (0 + 0 : ℝ) - d ≤ m' := by linarith
   -- Move the integral through the chart quantization between the bundles.
   refine (WeakParameterSymbol.comp_sectionChartSobolevQuantization_balakrishnanIntegral_comp he ψ t
-    ρ hρ b he' φ t' χ hχ b' hc θ ψ₀ s ρ₀ hρ₀ s' χ₀ hχ₀ hR hσ0 hσ1 hdecay hm0 hmd0 K hBK r P
-    Q).symm.trans ?_
+    ρ hρ b he' φ t' χ hχ b' hc θ ψ₀ s ρ₀ hρ₀ s' χ₀ hχ₀ hR hσ0 hσ1 hdecay hm0 hmd0
+    (fun i ↦ hasCompactSpatialSupport_iff.2 ⟨K i, (K i).isCompact, hBK i⟩) r P Q).symm.trans ?_
   -- In each chart, the Balakrishnan integral of `ψ₁ᵢ Bₙ,ᵢ` is `qᵢ - gₙ,ᵢ`.
   congr 3
   exact funext fun i ↦ Symbol.ext (funext fun z ↦ by

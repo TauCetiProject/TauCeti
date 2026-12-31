@@ -42,6 +42,8 @@ with `endOfPoint M`.
   point action minus the identity is invariant under base change of points.
 * `TauCeti.Comodule.basePointsRepresentation_baseChangePointsMulEquiv`: for `R = K`, the
   base-valued action on `K ⊗[k] M` agrees with `endOfPoint M`.
+* `TauCeti.Comodule.basePointsRepresentation_pointsBaseChange`: the base change of a `k`-valued
+  point acts on `K ⊗[k] M` by the scalar extension of the original action.
 * `TauCeti.Comodule.smul_endOfPoint`: automorphisms of `K` over `k` act compatibly on points and
   on `K ⊗[k] M`.
 * `TauCeti.Comodule.iterate_endOfPoint_smul`: the iterates of the semilinear map `x ↦ b (σ x)` of
@@ -234,6 +236,16 @@ theorem basePointsRepresentation_baseChangePointsMulEquiv
   induction coact (R := k) (C := H) m with
   | add a b ha hb => simp_all only [TensorProduct.tmul_add, map_add, smul_add]
   | tmul n h => simp [TensorProduct.smul_tmul', smul_eq_mul, mul_comm]
+
+/-- The base change of a `k`-valued point `g` acts on the base-changed comodule `K ⊗[k] M` by the
+scalar extension of the action of `g` on `M`. -/
+@[simp]
+theorem basePointsRepresentation_pointsBaseChange (g : WithConv (H →ₐ[k] k)) :
+    letI := Comodule.baseChange (R := k) (H := H) (M := M) K
+    basePointsRepresentation (H := K ⊗[k] H) (K ⊗[k] M) (AlgHom.pointsBaseChange K g) =
+      (basePointsRepresentation (H := H) M g).baseChange K := by
+  rw [AlgHom.pointsBaseChange_def, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    basePointsRepresentation_baseChangePointsMulEquiv, endOfPoint_mapValue_algebraOfId]
 
 end HopfAlgebra
 

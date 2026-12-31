@@ -190,9 +190,8 @@ theorem positiveLaw_real_exists_hasFringe
       rintro x ⟨hx, hxE, y, -, hy⟩
       simpa using positive_nonempty_iff.1 ⟨y, hy.mem_positive hx (hb x hxE)⟩
     simp [this]
-  · have hne : (positiveLabelCount b m : ℝ) ≠ 0 := by
-      rw [← ncard_positive, Nat.cast_ne_zero]
-      exact ((Set.ncard_pos (Set.toFinite _)).2 (positive_nonempty_iff.2 hpos)).ne'
+  · have hne : (positiveLabelCount b m : ℝ) ≠ 0 :=
+      Nat.cast_ne_zero.2 (positiveLabelCount_pos_iff.2 hpos).ne'
     field_simp
     congr 1
     exact_mod_cast key

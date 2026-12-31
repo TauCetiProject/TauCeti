@@ -61,13 +61,14 @@ their finiteness for regular data and `deg x = n` are in
   `y` (`TauCeti.SymplecticForm.floerMatrix_mulVec_planeUnitChain_apply`). There are finitely many of
   them (`TauCeti.SymplecticForm.finite_brokenPlaneSpace`). So the unit chain is a cycle exactly when
   all these numbers are even
-  (`TauCeti.SymplecticForm.floerMatrix_mulVec_planeUnitChain_eq_zero_iff`). That they are even if
-  `B` satisfies the a priori bound above is a statement about the ends of the one-dimensional moduli
-  spaces, and is not proved here.
+  (`TauCeti.SymplecticForm.floerMatrix_mulVec_planeUnitChain_eq_zero_iff`). For the perturbation of
+  the negative PSS plane given by `H`, they are even if the planes and trajectories involved satisfy
+  an a priori bound (`TauCeti.SymplecticForm.even_natCard_brokenPlaneSpace`, in
+  `TauCeti.Geometry.Symplectic.Floer.Plane.UnitChain.Gluing`).
 
 The differential is `∂a = M *ᵥ a`, for the matrix `M` of `TauCeti.SymplecticForm.floerMatrix`, as
-for the pair-of-pants product in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Product`. It lowers
-the degree by one and lowers the action.
+for the pair-of-pants product in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Product.Basic`. It
+lowers the degree by one and lowers the action.
 
 ## References
 
@@ -313,6 +314,24 @@ variable
 
 include hω hKH hH hB hJeq hnd hKs hKt hJ hJc hreg hregEnd
 
+/-- **The plane of a once-broken plane of index one is rigid.** For regular data as in
+`TauCeti.SymplecticForm.finite_floerPlaneSpace_of_floerDegree_eq`, if `deg x + 1 = dim_ℂ F`, then
+the intermediate orbit of a once-broken plane with output `x` has degree `dim_ℂ F`: the degree
+increases along the trajectory, and the output of a regular plane has degree at most `dim_ℂ F`. -/
+theorem floerDegree_eq_finrank_of_brokenPlaneSpace {x : ω.periodicOrbitsIn H B}
+    (hx : floerDegree hHs x + 1 = Module.finrank ℂ F) (b : ω.BrokenPlaneSpace K J Je x) :
+    floerDegree hHs b.1.val = Module.finrank ℂ F := by
+  obtain ⟨hHt, hJe, hJp, hJec⟩ :=
+    contDiff_and_periodic_and_compatible_endData_negative hKH hH hJeq hKs hKt hJ hJc
+  have : Nonempty (ω.ConnectingModuliSpace H Je B x b.1.val) := ⟨b.2.1⟩
+  have h₁ := floerDegree_add_one_le (hH₂ := hHs) hω hH hJp hJec hL hnd hregEnd
+    (hHt.of_le (by simp)) (hJe.of_le (by simp)) b.1.property.symm
+  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
+  have h₂ := floerDegree_le_finrank_of_isFloerPlane_comp_neg (hHs := hHs) hω hKH hH hB hJeq hL
+    hnd hJc (hKs.of_le (hle (n := 4))) (hKt.of_le (hle (n := 4))) (hJ.of_le (hle (n := 3)))
+    (isFloerPlane_val b.2.2) (hreg _ _ (isFloerPlane_val b.2.2))
+  omega
+
 /-- For regular data and an orbit `x` of degree `n - 1`, the planes broken at an orbit `y ≠ x` are
 finite in number, and the product of the entry of the Floer matrix at `(x, y)` and the coefficient
 of the unit chain at `y` counts them. -/
@@ -335,16 +354,9 @@ private theorem finite_and_floerMatrix_mul_planeUnitChain {x y : ω.periodicOrbi
         planeUnitChain_apply_of_floerDegree_eq_finrank hy, Nat.card_prod, Nat.cast_mul]⟩
   · -- Otherwise there is no trajectory from `x` to `y` or no plane with output `y`.
     have : IsEmpty (ω.ConnectingModuliSpace H Je B x y ×
-        ω.floerPlaneSpace K J B fun t ↦ y.val (-t)) := by
-      refine ⟨fun p ↦ hy ?_⟩
-      have : Nonempty (ω.ConnectingModuliSpace H Je B x y) := ⟨p.1⟩
-      have h₁ := floerDegree_add_one_le (hH₂ := hHs) hω hH hJp hJec hL hnd hregEnd
-        (hHt.of_le (by simp)) (hJe.of_le (by simp)) hyx.symm
-      have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-      have h₂ := floerDegree_le_finrank_of_isFloerPlane_comp_neg (hHs := hHs) hω hKH hH hB hJeq hL
-        hnd hJc (hKs.of_le (hle (n := 4))) (hKt.of_le (hle (n := 4))) (hJ.of_le (hle (n := 3)))
-        (isFloerPlane_val p.2) (hreg _ _ (isFloerPlane_val p.2))
-      omega
+        ω.floerPlaneSpace K J B fun t ↦ y.val (-t)) :=
+      ⟨fun p ↦ hy (floerDegree_eq_finrank_of_brokenPlaneSpace hω hKH hH hB hJeq hL hnd hKs hKt hJ
+        hJc hreg hregEnd hx ⟨⟨y, hyx⟩, p⟩)⟩
     exact ⟨inferInstance, by
       rw [planeUnitChain_apply_of_floerDegree_ne_finrank hy, mul_zero, Nat.card_of_isEmpty,
         Nat.cast_zero]⟩
