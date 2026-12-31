@@ -20,8 +20,12 @@ inner ones. These are the planar pictures of the coevaluation and evaluation on 
 no pivotal structure is used.
 
 With respect to the nested pairings, the mate of the inverse splitting of a concatenation is the
-splitting of the reversed concatenation of the right dual words
-(`TauCeti.WindingWord.rightMate_evalAppendIso_inv`), and the nested pairings of a word with its
+splitting of the reversed concatenation of the corresponding dual words
+(`TauCeti.WindingWord.rightMate_evalAppendIso_inv` and
+`TauCeti.WindingWord.leftMate_evalAppendIso_inv`). The comparisons with the chosen duals
+respect these splittings (`TauCeti.WindingWord.evalRightDualIso_hom_evalAppendIso_hom` and
+`TauCeti.WindingWord.evalLeftDualIso_hom_evalAppendIso_hom`).
+The nested pairings of a word with its
 left dual word and of its left dual word with the right dual of that agree up to the identity
 `rightDual_leftDual` (`TauCeti.WindingWord.rightMate_leftDualExactPairing_id`).
 
@@ -415,6 +419,38 @@ theorem leftMate_evalAppendIso_inv (f : α → C) (A B : WindingWord α) :
   simp only [Category.assoc, eqToHom_trans, eqToHom_trans_assoc] at h
   rw [← cancel_epi (evalAppendIso f A B).hom, Iso.hom_inv_id]
   exact (eqToHom_comp_iff _ _ _).mp h.symm |>.trans (by simp)
+
+open ExactPairing in
+/-- Splitting the reversed boundary after taking a right dual agrees with taking the mate
+of the inverse splitting and reversing the two tensor factors. -/
+@[reassoc]
+theorem evalRightDualIso_hom_evalAppendIso_hom (f : α → C) (L M : WindingWord α) :
+    (evalRightDualIso f (L ++ M)).hom ≫
+        eqToHom (congrArg (eval f) (rightDual_append L M)) ≫
+        (evalAppendIso f M.rightDual L.rightDual).hom =
+      (evalAppendIso f L M).invᘁ ≫ (rightDualTensorIso _ _).hom ≫
+        ((evalRightDualIso f M).hom ⊗ₘ (evalRightDualIso f L).hom) := by
+  rw [← rightMate_evalAppendIso_inv, evalRightDualIso_eq_rightDualIso,
+    evalRightDualIso_eq_rightDualIso, evalRightDualIso_eq_rightDualIso,
+    rightAdjointMate_eq_rightMate, rightDualIso_hom_comp_rightMate HasRightDual.exact,
+    ← tensorIso_hom, ← rightDualIso_tensor, rightDualTensorIso, ← Iso.trans_hom,
+    rightDualIso_trans]
+
+open ExactPairing in
+/-- Splitting the reversed boundary after taking a left dual agrees with taking the mate
+of the inverse splitting and reversing the two tensor factors. -/
+@[reassoc]
+theorem evalLeftDualIso_hom_evalAppendIso_hom (f : α → C) (L M : WindingWord α) :
+    (evalLeftDualIso f (L ++ M)).hom ≫
+        eqToHom (congrArg (eval f) (leftDual_append L M)) ≫
+        (evalAppendIso f M.leftDual L.leftDual).hom =
+      (ᘁ(evalAppendIso f L M).inv) ≫ (leftDualTensorIso _ _).hom ≫
+        ((evalLeftDualIso f M).hom ⊗ₘ (evalLeftDualIso f L).hom) := by
+  rw [← leftMate_evalAppendIso_inv, evalLeftDualIso_eq_leftDualIso,
+    evalLeftDualIso_eq_leftDualIso, evalLeftDualIso_eq_leftDualIso,
+    leftAdjointMate_eq_leftMate, leftDualIso_hom_comp_leftMate HasLeftDual.exact,
+    ← tensorIso_hom, ← leftDualIso_tensor, leftDualTensorIso, ← Iso.trans_hom,
+    leftDualIso_trans]
 
 section DualPow
 

@@ -109,22 +109,6 @@ theorem evalRightDualIso_hom_naturality (e : ∀ a, f a ≅ g a) (L : WindingWor
     rightAdjointMate_eq_rightMate]
   exact ExactPairing.rightDualIso_hom_comp_rightMate _ _ _ _ _
 
-open ExactPairing in
-/-- Splitting the reversed boundary after taking a right dual agrees with taking the mate
-of the inverse splitting and reversing the two tensor factors. -/
-@[reassoc]
-theorem evalRightDualIso_hom_evalAppendIso_hom (f : α → C) (L M : WindingWord α) :
-    (evalRightDualIso f (L ++ M)).hom ≫
-        eqToHom (congrArg (eval f) (rightDual_append L M)) ≫
-        (evalAppendIso f M.rightDual L.rightDual).hom =
-      (evalAppendIso f L M).invᘁ ≫ (rightDualTensorIso _ _).hom ≫
-        ((evalRightDualIso f M).hom ⊗ₘ (evalRightDualIso f L).hom) := by
-  rw [← rightMate_evalAppendIso_inv, evalRightDualIso_eq_rightDualIso,
-    evalRightDualIso_eq_rightDualIso, evalRightDualIso_eq_rightDualIso,
-    rightAdjointMate_eq_rightMate, rightDualIso_hom_comp_rightMate HasRightDual.exact,
-    ← tensorIso_hom, ← rightDualIso_tensor, rightDualTensorIso, ← Iso.trans_hom,
-    rightDualIso_trans]
-
 /-- The comparison between the chosen left dual of an evaluated word and the evaluated left dual
 word is natural in the generators: on the chosen duals, isomorphisms act by the left adjoint mate
 of the inverse. -/
@@ -135,22 +119,6 @@ theorem evalLeftDualIso_hom_naturality (e : ∀ a, f a ≅ g a) (L : WindingWord
   rw [evalLeftDualIso_eq_leftDualIso, evalLeftDualIso_eq_leftDualIso, ← leftMate_evalIso_inv,
     leftAdjointMate_eq_leftMate]
   exact ExactPairing.leftDualIso_hom_comp_leftMate _ _ _ _ _
-
-open ExactPairing in
-/-- Splitting the reversed boundary after taking a left dual agrees with taking the mate
-of the inverse splitting and reversing the two tensor factors. -/
-@[reassoc]
-theorem evalLeftDualIso_hom_evalAppendIso_hom (f : α → C) (L M : WindingWord α) :
-    (evalLeftDualIso f (L ++ M)).hom ≫
-        eqToHom (congrArg (eval f) (leftDual_append L M)) ≫
-        (evalAppendIso f M.leftDual L.leftDual).hom =
-      (ᘁ(evalAppendIso f L M).inv) ≫ (leftDualTensorIso _ _).hom ≫
-        ((evalLeftDualIso f M).hom ⊗ₘ (evalLeftDualIso f L).hom) := by
-  rw [← leftMate_evalAppendIso_inv, evalLeftDualIso_eq_leftDualIso,
-    evalLeftDualIso_eq_leftDualIso, evalLeftDualIso_eq_leftDualIso,
-    leftAdjointMate_eq_leftMate, leftDualIso_hom_comp_leftMate HasLeftDual.exact,
-    ← tensorIso_hom, ← leftDualIso_tensor, leftDualTensorIso, ← Iso.trans_hom,
-    leftDualIso_trans]
 
 end WindingWord
 
