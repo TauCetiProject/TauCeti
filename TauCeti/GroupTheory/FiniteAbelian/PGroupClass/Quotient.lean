@@ -179,16 +179,18 @@ theorem nonempty_toGroup_addEquiv_pi_rowLen (p : ℕ) (A : FinAbPGroupClass) :
     simp only [Fin.equivSubtype_apply, rowLen_ofPartition, List.getD_eq_getElem _ _ i.isLt,
       Fin.getElem_fin])).toAddEquiv
 
-/-- A vertical strip gives a surjection of the representatives whose kernel is killed by
-`p`. Each cyclic factor loses at most one power of `p`. -/
-theorem exists_surjective_of_isVerticalStrip (p : ℕ)
-    (h : (ofPartition A.2).IsVerticalStrip (ofPartition B.2)) :
-    ∃ f : A.toGroup p →+ B.toGroup p, Function.Surjective f ∧ ∀ x ∈ f.ker, p • x = 0 := by
+/-- A containment of diagrams gives a surjection of the representatives, reducing each cyclic
+factor. When each row shrinks by at most `k`, its kernel is killed by `p ^ k`. -/
+theorem exists_surjective_of_le_of_rowLen_le_add (p : ℕ) {k : ℕ}
+    (h : ofPartition B.2 ≤ ofPartition A.2)
+    (hk : ∀ i, (ofPartition A.2).rowLen i ≤ (ofPartition B.2).rowLen i + k) :
+    ∃ f : A.toGroup p →+ B.toGroup p, Function.Surjective f ∧ ∀ x ∈ f.ker, p ^ k • x = 0 := by
   obtain ⟨e⟩ := nonempty_toGroup_addEquiv_pi_rowLen p A
   obtain ⟨d⟩ := nonempty_toGroup_addEquiv_pi_rowLen p B
   let a := (ofPartition A.2).rowLen
   let b := (ofPartition B.2).rowLen
-  have hd (i : ℕ) : p ^ b i ∣ p ^ a i := pow_dvd_pow _ (h.rowLen_le i)
+  have hba (i : ℕ) : b i ≤ a i := rowLen_le_of_le h i
+  have hd (i : ℕ) : p ^ b i ∣ p ^ a i := pow_dvd_pow _ (hba i)
   let g := AddMonoidHom.piMap fun i ↦ (ZMod.castHom (hd i) (ZMod (p ^ b i))).toAddMonoidHom
   have hg : Function.Surjective g :=
     Function.Surjective.piMap fun i ↦ ZMod.castHom_surjective (hd i)
@@ -202,14 +204,28 @@ theorem exists_surjective_of_isVerticalStrip (p : ℕ)
   rw [map_nsmul, map_zero]
   funext i
   rw [Pi.smul_apply, Pi.zero_apply, nsmul_eq_mul]
-  -- A multiple of p^(b i) is killed by p since a i ≤ b i + 1.
+  -- A multiple of `p ^ (b i)` is killed by `p ^ k` since `a i ≤ b i + k`.
   obtain ⟨c, hc⟩ := (ZMod.castHom_eq_zero_iff_natCast_dvd (p ^ b i)
-    (pow_sub_mul_pow p (h.rowLen_le i)) (e x i)).mp (by
+    (pow_sub_mul_pow p (hba i)) (e x i)).mp (by
       simpa only [g, AddMonoidHom.piMap_apply, RingHom.toAddMonoidHom_eq_coe,
         AddMonoidHom.coe_ofClass, Pi.zero_apply] using congrFun he i)
-  have hz : (p : ZMod (p ^ a i)) * ↑(p ^ b i) = 0 := by
-    rw [Nat.cast_pow, ← pow_succ']
-    exact ZMod.natCast_pow_eq_zero_of_le p (h.rowLen_le_succ i)
+  have hz : ((p ^ k : ℕ) : ZMod (p ^ a i)) * ↑(p ^ b i) = 0 := by
+    rw [← Nat.cast_mul, ← pow_add, add_comm, Nat.cast_pow]
+    exact ZMod.natCast_pow_eq_zero_of_le p (hk i)
   rw [hc, ← mul_assoc, hz, zero_mul]
+
+/-- A containment of diagrams gives a surjection of the representatives. -/
+theorem exists_surjective_of_le (p : ℕ) (h : ofPartition B.2 ≤ ofPartition A.2) :
+    ∃ f : A.toGroup p →+ B.toGroup p, Function.Surjective f :=
+  (exists_surjective_of_le_of_rowLen_le_add p (k := A.1) h fun i ↦
+    le_add_left ((rowLen_le_card _ i).trans_eq (card_ofPartition A.2))).imp fun _ hf ↦ hf.1
+
+/-- A vertical strip gives a surjection of the representatives whose kernel is killed by
+`p`. Each cyclic factor loses at most one power of `p`. -/
+theorem exists_surjective_of_isVerticalStrip (p : ℕ)
+    (h : (ofPartition A.2).IsVerticalStrip (ofPartition B.2)) :
+    ∃ f : A.toGroup p →+ B.toGroup p, Function.Surjective f ∧ ∀ x ∈ f.ker, p • x = 0 := by
+  simpa only [pow_one] using
+    exists_surjective_of_le_of_rowLen_le_add p (k := 1) h.le h.rowLen_le_succ
 
 end TauCeti.FinAbPGroupClass

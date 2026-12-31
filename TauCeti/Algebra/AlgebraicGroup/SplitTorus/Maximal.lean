@@ -414,12 +414,9 @@ noncomputable def baseChange (T : SplitMaximalTorus R H r) :
     intro k _ _ _
     let _ : Algebra R k := ((algebraMap S k).comp (algebraMap R S)).toAlgebra
     let _ : IsScalarTower R S k := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-    let e := FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := S) R k
-      ⟨H, (finiteTypeCommHopfAlgProperty_iff H).2 inferInstance⟩
-    rw [kerOfSurjective_baseChangeMap_comp, CommHopfAlgCat.baseChangeHopfIdeal_baseChangeHopfIdeal]
-    simpa only [e, FiniteTypeCommHopfAlgCat.toBialgHom,
-      FiniteTypeCommHopfAlgCat.baseChangeTowerIso_hom_hom] using
-      (T.isMaximalTorus_geometricFiber k).comapOfIso e
+    rw [kerOfSurjective_baseChangeMap_comp]
+    exact HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_baseChangeHopfIdeal_iff k |>.mpr
+      (T.isMaximalTorus_geometricFiber k)
 
 /-- The base-changed torus has the base-changed coordinate map. -/
 @[simp]

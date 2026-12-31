@@ -233,7 +233,8 @@ theorem contractibleLoopAction_of_isMIntegralCurve (hω : ω.IsNondegenerate)
     (hK : IsClosed {y | y ∈ U ∧ ρ y = ρ (γ t₀)}) {u : ℝ × ℝ → M} (hu : IsCap I u γ) :
     contractibleLoopAction ω.val (fun _ ↦ F) γ =
       ρ (γ t₀) * deriv φ (ρ (γ t₀)) - φ (ρ (γ t₀)) := by
-  rw [← hα, contractibleLoopAction_mextDeriv (α.isSmoothForm.of_le (by simp)) _ hu]
+  rw [← hα, contractibleLoopAction_mextDeriv (α.isSmoothForm.of_le (by simp)) _ hu,
+    exactLoopAction_def]
   exact hω.neg_pathIntegral_sub_integral_of_isMIntegralCurve hZ hU hρ hρZ hF hφ hγ ht₀ hK
 
 include hZ in

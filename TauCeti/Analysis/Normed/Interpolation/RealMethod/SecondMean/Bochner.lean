@@ -508,6 +508,23 @@ theorem lpToBochnerMeanSpace_eq_ofInter_iff (f : Lp (C.MeanSpace θ p₀ p₁) p
   exact C.ofLp_compLp_eq_sumSpaceEmbed_fstToSum_iff _ MeanSpace.toSum_injective _
     (fun x ↦ (MeanSpace.toSum_apply _).trans (MeanSpace.toSumₗ_ofInter x)) f u hv
 
+variable (C) in
+/-- A function represents an element of the intersection of the Bochner couple in the second
+mean space exactly when the two agree almost everywhere in the fibre sum. -/
+theorem lpToBochnerMeanSpace_eq_ofInter_iff_ae_eq
+    (f : Lp (C.MeanSpace θ p₀ p₁) p μ) (u : (C.bochnerCouple p₀ p₁ μ).inter) :
+    C.lpToBochnerMeanSpace hp hp_top f = MeanSpace.ofInter θ p₀ p₁ u ↔
+      ∀ᵐ ω ∂μ, MeanSpace.toSum (f ω) =
+        C.fstToSum ((C.bochnerCouple p₀ p₁ μ).interFst u ω) := by
+  rw [← MeanSpace.toSumₗ_injective.eq_iff,
+    ← (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed_injective.eq_iff,
+    sumSpaceEmbed_toSumₗ_lpToBochnerMeanSpace, MeanSpace.toSumₗ_ofInter,
+    sumSpaceEmbed_fstToSum, bochnerCouple_embed₀_apply, L1AddLinfty.ofLp_eq_ofLp_iff]
+  refine Filter.eventually_congr ?_
+  filter_upwards [MeanSpace.toSum.coeFn_compLp f,
+    C.fstToSum.coeFn_compLp ((C.bochnerCouple p₀ p₁ μ).interFst u)] with ω hf hu
+  rw [hf, hu]
+
 /-- Every element `u` of the intersection of the Bochner couple is the image of a function in
 `Lᵖ(μ; S(X₀, X₁))`: a strongly measurable representative `v` of `u` with values in `X₀ ∩ X₁` gives
 the function `s ↦ v s`, which lies in `Lᵖ` by the interpolation inequality on the intersection and
