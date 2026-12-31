@@ -25,6 +25,8 @@ pseudofunctor solved for `Scheme.Modules.pullbackComp`, in the form used to comp
 
 * `AlgebraicGeometry.Scheme.Modules.pullbackCompIsoOfEq`: the comparison `f^* g^* ≅ h^*` along a
   commutative triangle `f ≫ g = h`.
+* `Scheme.Modules.pullback_map_pullbackCompIsoOfEq_hom_app_comp_pullbackCompIsoOfEq_hom_app`:
+  the two ways of identifying `f^* g^* h^*` with the pullback along `f ≫ g ≫ h` agree.
 * `AlgebraicGeometry.Scheme.Modules.pullbackComp_id_left_hom_app`: the composition isomorphism for
   `𝟙 X ≫ f` is the identity comparison `Scheme.Modules.pullbackId`, transported along
   `𝟙 X ≫ f = f`.
@@ -84,6 +86,19 @@ lemma pullbackCompIsoOfEq_inv_app {X Y Z : Scheme.{u}} {f : X ⟶ Y} {g : Y ⟶ 
 lemma pullbackCompIsoOfEq_rfl {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) :
     pullbackCompIsoOfEq (rfl : f ≫ g = f ≫ g) = pullbackComp f g := by
   simp [pullbackCompIsoOfEq_def, pullbackCongr]
+
+/-- The two ways of identifying `f^* g^* h^* M` with the pullback of `M` along `f ≫ g ≫ h` agree. -/
+@[reassoc]
+lemma pullback_map_pullbackCompIsoOfEq_hom_app_comp_pullbackCompIsoOfEq_hom_app
+    {X Y Z W : Scheme.{u}} {f : X ⟶ Y} {g : Y ⟶ Z} {h : Z ⟶ W} {fg : X ⟶ Z} {gh : Y ⟶ W} {l : X ⟶ W}
+    (hfg : f ≫ g = fg) (hgh : g ≫ h = gh) (hl : f ≫ gh = l) (hl' : fg ≫ h = l) (M : W.Modules) :
+    (pullback f).map ((pullbackCompIsoOfEq hgh).hom.app M) ≫ (pullbackCompIsoOfEq hl).hom.app M =
+      (pullbackCompIsoOfEq hfg).hom.app ((pullback h).obj M) ≫
+        (pullbackCompIsoOfEq hl').hom.app M := by
+  subst hfg hgh hl
+  rw [pullbackCompIsoOfEq_rfl, pullbackCompIsoOfEq_rfl, pullbackCompIsoOfEq_rfl,
+    pullback_map_pullbackComp_hom_app_comp_pullbackComp_hom_app, pullbackCompIsoOfEq_hom_app]
+  simp only [pullbackCongr, eqToIso.hom, eqToHom_app]
 
 /-- The composition isomorphism of pullback for `𝟙 X ≫ f` is the identity comparison
 `pullbackId X` on the pullback along `f`, transported along `𝟙 X ≫ f = f`: the right unitality of

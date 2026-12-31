@@ -54,7 +54,9 @@ through the restricted identifications `pullbackDetIsoDeterminant`, which are na
 * `TauCeti.AlgebraicGeometry.LineBundleClass.mk_det_of_shortExact`: the class of `det F` in the
   Picard group is the product of the classes of `det E` and `det G`;
 * `TauCeti.AlgebraicGeometry.LineBundleClass.mk_det_toFiniteLocallyFree`: a line bundle `L`, viewed
-  as a finite locally free sheaf, has determinant class `[L]`.
+  as a finite locally free sheaf, has determinant class `[L]`;
+* `TauCeti.AlgebraicGeometry.LineBundleClass.mk_det_free`: a finite free sheaf has trivial
+  determinant.
 
 ## References
 
@@ -355,5 +357,19 @@ theorem mk_det_toFiniteLocallyFree (L : InvertibleSheaf X) :
     mk (det ((InvertibleSheaf.toFiniteLocallyFree X).obj L)) = mk L :=
   mk_eq_mk_iff.mpr
     ⟨(SheafOfModules.isInvertible X).ι.mapIso (InvertibleSheaf.detToFiniteLocallyFreeIso L)⟩
+
+/-- **The determinant of a free sheaf is trivial.** For a finite type `I`, the class of the
+determinant of the free sheaf on `I` is the trivial line-bundle class. -/
+@[simp]
+theorem mk_det_free (I : Type u) [Finite I] : mk (free X I).det = 1 := by
+  let r := Nat.card I
+  let e : ULift.{u} (Fin r) ≃ I := Equiv.ulift.trans (Finite.equivFin I).symm
+  have hfree : free X I ≅ (FixedRank.free X r).obj :=
+    ObjectProperty.isoMk _ (eqToIso (free_obj X I) ≪≫
+      (SheafOfModules.freeFunctor (R := X.ringCatSheaf)).mapIso e.symm.toIso ≪≫
+        eqToIso (by rw [FixedRank.free_obj, free_obj, SheafOfModules.freeFunctor_obj]))
+  rw [← mk_trivial, mk_eq_mk_iff]
+  exact ⟨(SheafOfModules.isInvertible X).ι.mapIso
+    (detCongr hfree ≪≫ detIsoDeterminant _ ≪≫ determinantFreeIso X r)⟩
 
 end TauCeti.AlgebraicGeometry.LineBundleClass

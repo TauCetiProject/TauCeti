@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
+public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
 # Sections of the pullback of `M~`
@@ -51,6 +52,13 @@ statements below install them with `letI`, as for `AlgebraicGeometry.Scheme.Hom.
   on an affine open the canonical map is the identification above.
 * `AlgebraicGeometry.Scheme.Hom.pullbackTildeSectionsEquiv_rTensor`: the identifications are
   compatible with restriction between affine opens.
+* `AlgebraicGeometry.Scheme.Hom.pullbackSectionsLE_equiv_cancelBaseChange_symm`: the
+  identification is the composite of the base changes `M ≅ Γ(M~, ⊤)` and
+  `Γ(X, U) ⊗ Γ(M~, ⊤) ≅ Γ(f^* M~, U)`.
+* `AlgebraicGeometry.Scheme.Hom.pullbackTildeSectionsEquiv_naturality`: the identifications are
+  natural in `M`.
+* `AlgebraicGeometry.Scheme.Hom.pullbackCompIsoOfEq_hom_app_pullbackTildeSectionsEquiv`: in terms
+  of the identifications, `g^* π^* M~ ≅ π'^* M~` sends the pullback of `a ⊗ m` to `g^* a ⊗ m`.
 -/
 
 public section
@@ -240,6 +248,20 @@ theorem pullbackTildeSectionsEquiv_toLinearMap {U : X.Opens} (hU : IsAffineOpen 
   ext m
   simp
 
+variable {M} in
+/-- `pullbackTildeSectionsEquiv` is natural in `M`: for `φ : M ⟶ N`, the pullback of `φ~` acts on
+sections over an affine open `U` through the base change of `φ` to `Γ(X, U)`. -/
+@[simp]
+theorem pullbackTildeSectionsEquiv_naturality {N : ModuleCat.{u} R} (φ : M ⟶ N) {U : X.Opens}
+    (hU : IsAffineOpen U) (x : letI := f.sectionsAlgebra U; Γ(X, U) ⊗[R] M) :
+    letI := f.sectionsAlgebra U
+    ((Modules.pullback f).map (tilde.map φ)).app U (f.pullbackTildeSectionsEquiv M hU x) =
+      f.pullbackTildeSectionsEquiv N hU (φ.hom.baseChange Γ(X, U) x) := by
+  let := f.sectionsAlgebra U
+  rw [← LinearEquiv.coe_toLinearMap, ← LinearEquiv.coe_toLinearMap,
+    pullbackTildeSectionsEquiv_toLinearMap, pullbackTildeSectionsEquiv_toLinearMap]
+  exact f.pullbackTildeToSections_naturality φ U x
+
 /-- `pullbackTildeSectionsEquiv` commutes with restriction to a smaller affine open. -/
 theorem pullbackTildeSectionsEquiv_rTensor {U V : X.Opens} (hU : IsAffineOpen U)
     (hV : IsAffineOpen V) (h : V ≤ U) (x : letI := f.sectionsAlgebra U; Γ(X, U) ⊗[R] M) :
@@ -253,5 +275,58 @@ theorem pullbackTildeSectionsEquiv_rTensor {U V : X.Opens} (hU : IsAffineOpen U)
   rw [← LinearEquiv.coe_toLinearMap, ← LinearEquiv.coe_toLinearMap,
     pullbackTildeSectionsEquiv_toLinearMap, pullbackTildeSectionsEquiv_toLinearMap,
     map_pullbackTildeToSections]
+
+/-- `pullbackTildeSectionsEquiv` is obtained in two steps: from the base change along
+`R → Γ(Spec R, ⊤)` which identifies `M` with the global sections of `M~`, and from the base change
+of sections along `f`. -/
+theorem pullbackSectionsLE_equiv_cancelBaseChange_symm {U : X.Opens} (hU : IsAffineOpen U)
+    (x : letI := f.sectionsAlgebra U; Γ(X, U) ⊗[R] M) :
+    letI := f.sectionsAlgebra U
+    letI := (f.appLE ⊤ U le_top).hom.toAlgebra
+    letI := Module.compHom Γ((Modules.pullback f).obj (tilde M), U) (f.appLE ⊤ U le_top).hom
+    haveI := IsScalarTower.of_compHom Γ(Spec R, ⊤) Γ(X, U) Γ((Modules.pullback f).obj (tilde M), U)
+    haveI : IsScalarTower R Γ(Spec R, ⊤) Γ(X, U) := .of_algebraMap_eq' (f.algebraMap_sections U)
+    (f.isBaseChange_pullbackSectionsLE_appLE (tilde M) (isAffineOpen_top _) hU le_top).equiv
+        (((isBaseChange_tildeToTop M).cancelBaseChange Γ(X, U) Γ(X, U)).symm x) =
+      f.pullbackTildeSectionsEquiv M hU x := by
+  let := f.sectionsAlgebra U
+  let := (f.appLE ⊤ U le_top).hom.toAlgebra
+  let := Module.compHom Γ((Modules.pullback f).obj (tilde M), U) (f.appLE ⊤ U le_top).hom
+  have := IsScalarTower.of_compHom Γ(Spec R, ⊤) Γ(X, U) Γ((Modules.pullback f).obj (tilde M), U)
+  have : IsScalarTower R Γ(Spec R, ⊤) Γ(X, U) := .of_algebraMap_eq' (f.algebraMap_sections U)
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a m =>
+    rw [IsBaseChange.cancelBaseChange_symm_tmul, IsBaseChange.equiv_tmul,
+      LinearMap.coe_toLinearMapOfCompHom, pullbackTildeSectionsEquiv_tmul,
+      pullbackTildeSections_apply]
+
+section Comp
+
+variable {Y : Scheme.{u}} (g : Y ⟶ X) {π : X ⟶ Spec R} {π' : Y ⟶ Spec R} (hπ : g ≫ π = π')
+
+/-- The canonical isomorphism `g^* π^* M~ ≅ π'^* M~` sends the pullback of a section `a ⊗ m` over an
+affine open `U` to the section `g^* a ⊗ m` over an affine open `V ≤ g⁻¹ U`. -/
+theorem pullbackCompIsoOfEq_hom_app_pullbackTildeSectionsEquiv {U : X.Opens} (hU : IsAffineOpen U)
+    {V : Y.Opens} (hV : IsAffineOpen V) (hVU : V ≤ g ⁻¹ᵁ U)
+    (x : letI := π.sectionsAlgebra U; Γ(X, U) ⊗[R] M) :
+    letI := π.sectionsAlgebra U
+    letI := π'.sectionsAlgebra V
+    ((Modules.pullbackCompIsoOfEq hπ).hom.app (tilde M)).app V
+        (g.pullbackSectionsLE _ U V hVU (π.pullbackTildeSectionsEquiv M hU x)) =
+      π'.pullbackTildeSectionsEquiv M hV
+        ((Scheme.Hom.appLEₐ g hπ hVU).toLinearMap.rTensor M x) := by
+  let := π.sectionsAlgebra U
+  let := π'.sectionsAlgebra V
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a m =>
+    rw [LinearMap.rTensor_tmul, pullbackTildeSectionsEquiv_tmul, pullbackTildeSectionsEquiv_tmul,
+      map_smulₛₗ, Modules.Hom.app_smul, pullbackTildeSections_apply, pullbackTildeSections_apply,
+      AlgHom.toLinearMap_apply, appLEₐ_apply]
+    exact congrArg (_ • ·) (Modules.pullbackCompIsoOfEq_hom_app_pullbackSectionsLE hπ (tilde M) ⊤ U
+      le_top V hVU _)
+
+end Comp
 
 end AlgebraicGeometry.Scheme.Hom
