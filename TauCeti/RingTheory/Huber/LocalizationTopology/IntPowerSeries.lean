@@ -24,8 +24,9 @@ morphisms, even if the target plus ring is unbounded.
 
 ## Main results
 
-* `TauCeti.Huber.powerBoundedSubring_eq_range_intPowerSeries_of_hasBasis`
-  identifies the power-bounded subring with the image of the integer power series ring.
+* `TauCeti.Huber.powerBoundedSubring_eq_range_powerSeries_of_hasBasis`
+  identifies the power-bounded subring with the image of the power series ring for any
+  reduced commutative coefficient ring and the corresponding away basis.
 * `TauCeti.Huber.Pair.exists_hom_intPowerSeries` constructs evaluation at a
   pseudouniformizer of a complete Hausdorff Huber pair for any source pair with this basis.
 * `TauCeti.Huber.Pair.hom_ext_intPowerSeries` shows that the image of `X` determines
@@ -45,22 +46,23 @@ open Filter Topology PowerSeries
 
 namespace TauCeti.Huber
 
-/-- Under the away neighborhood basis the power-bounded elements are precisely the
-image of the integer power series ring. -/
-theorem powerBoundedSubring_eq_range_intPowerSeries_of_hasBasis {L : Type*}
-    [CommRing L] [Algebra ℤ⟦X⟧ L] [IsLocalization.Away (X : ℤ⟦X⟧) L]
+/-- Under the away neighborhood basis, the power-bounded elements of the localization
+of the power series ring over a reduced commutative ring are exactly the image of that ring. -/
+theorem powerBoundedSubring_eq_range_powerSeries_of_hasBasis {R : Type*} [CommRing R]
+    [IsReduced R] {L : Type*} [CommRing L] [Algebra R⟦X⟧ L]
+    [IsLocalization.Away (X : R⟦X⟧) L]
     [TopologicalSpace L] [NonarchimedeanAddGroup L]
     (h : (𝓝 (0 : L)).HasBasis (fun _ : ℕ ↦ True)
-      fun n ↦ (awayNhd (X : ℤ⟦X⟧) L n : Set L)) :
-    powerBoundedSubring L = (algebraMap ℤ⟦X⟧ L).range := by
-  let i := algebraMap ℤ⟦X⟧ L
+      fun n ↦ (awayNhd (X : R⟦X⟧) L n : Set L)) :
+    powerBoundedSubring L = (algebraMap R⟦X⟧ L).range := by
+  let i := algebraMap R⟦X⟧ L
   have hi : Function.Injective i := IsLocalization.injective L
-    (Submonoid.powers_le.mpr (PowerSeries.X_mem_nonZeroDivisors ℤ))
+    (Submonoid.powers_le.mpr (PowerSeries.X_mem_nonZeroDivisors R))
   let j := RingEquiv.ofBijective i.rangeRestrict
     ⟨fun _ _ hij ↦ hi (congrArg Subtype.val hij), i.rangeRestrict_surjective⟩
-  let q := Ideal.quotientEquiv (Ideal.span {(X : ℤ⟦X⟧)}) (Ideal.span {j X}) j
+  let q := Ideal.quotientEquiv (Ideal.span {(X : R⟦X⟧)}) (Ideal.span {j X}) j
     (by rw [Ideal.map_span, Set.image_singleton, RingHom.coe_coe])
-  let r := q.symm.trans (PowerSeries.quotientSpanXAlgEquiv ℤ ℤ).toRingEquiv
+  let r := q.symm.trans (PowerSeries.quotientSpanXAlgEquiv R R).toRingEquiv
   have hp := isPseudoUniformizer_algebraMap_of_hasBasis h
   exact powerBoundedSubring_eq_of_isReduced_quotient (ϖ := j X)
       (isOpen_range_algebraMap_of_hasBasis h) (isBounded_range_algebraMap_of_hasBasis h)
@@ -116,7 +118,7 @@ theorem exists_hom_intPowerSeries [UniformSpace A] [IsTopologicalRing A]
     exact hn (Set.mul_mem_mul (Set.mem_singleton _) (ev g).property)
   · intro x hx
     have hplus := S.isRingOfIntegralElements.le_powerBoundedSubring.trans_eq
-      (powerBoundedSubring_eq_range_intPowerSeries_of_hasBasis h)
+      (powerBoundedSubring_eq_range_powerSeries_of_hasBasis (R := ℤ) h)
     obtain ⟨g, rfl⟩ := hplus hx
     rw [hf]
     exact hP (ev g).property
