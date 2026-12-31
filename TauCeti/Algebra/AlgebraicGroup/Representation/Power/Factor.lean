@@ -140,6 +140,8 @@ modules. -/
 theorem repFactorProjectivePullbackIso_hom_app_toLinearMap (f : I → J) (i : I)
     (V : (isProjective.{u, u, u} R H).FullSubcategory) :
     ((repFactorProjectivePullbackIso R H f i).hom.app V).hom.hom.toLinearMap = LinearMap.id :=
+  -- `repFactorProjectivePullbackIso` is an instance of `corestrictProjectiveCompIsoOfEq`, by
+  -- definition. This is also used in the next two proofs.
   BialgHom.corestrictProjectiveCompIsoOfEq_hom_app_toLinearMap _ _ _ V
 
 /-- The inverse of `repFactorProjectivePullbackIso` acts by the identity on the underlying
@@ -166,6 +168,8 @@ instance isEquivalence_repFactorProjective_unit : (repFactorProjective R H ()).I
       BialgHom.id R (tensorPower R H Unit) := by
     rw [← hom_comp, diagonalHom_def, iteratedTensorProductDesc_id_comp_includeFactor,
       TauCeti.CommHopfAlgCat.hom_id_eq_bialgHom_id]
+  -- By definition, `repFactorProjective` and `repRestrictProjective` are corestriction along
+  -- `includeFactor` and along `diagonalHom`.
   .mk' (repRestrictProjective (𝟙 H))
     (BialgHom.corestrictProjectiveCompIsoOfEq _ _ h₁ ≪≫ corestrictProjectiveBialgHomId R H).symm
     (BialgHom.corestrictProjectiveCompIsoOfEq _ _ h₂ ≪≫

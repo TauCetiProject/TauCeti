@@ -149,6 +149,7 @@ theorem repInflateProjectivePullbackIso_inv_app_toLinearMap (f : I → J) (M : P
 /-- The comparison `repInflateProjectivePullbackIso` is monoidal. -/
 instance isMonoidal_repInflateProjectivePullbackIso_hom (f : I → J) :
     NatTrans.IsMonoidal (repInflateProjectivePullbackIso R p f).hom :=
+  -- The comparison is the composite of these two isomorphisms, by its definition and `Iso.trans`.
   inferInstanceAs (NatTrans.IsMonoidal ((BialgHom.corestrictProjectiveCompIsoOfEq
         (iteratedTensorProductReindex R (fun _ : J ↦ K) f).hom
         (iteratedTensorProductMap R fun _ : J ↦ p).hom (hom_reindex_map R p f)).hom ≫

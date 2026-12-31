@@ -405,6 +405,8 @@ theorem repPullbackProjectiveComp_hom_app_hom (f : ι → κ) (g : κ → μ)
     (V : (isProjective.{u, u, u} R (tensorPower R H ι)).FullSubcategory) :
     ((repPullbackProjectiveComp R H f g).hom.app V).hom =
       (repPullbackComp R H f g).hom.app V.obj :=
+  -- `repPullbackProjectiveComp` is an instance of `corestrictProjectiveCompIsoOfEq`, by definition.
+  -- This is also used for the inverse and for the monoidality.
   hom_ext_toLinearMap <|
     (BialgHom.corestrictProjectiveCompIsoOfEq_hom_app_toLinearMap _ _
       (hom_reindex_comp R H f g) V).trans (repPullbackComp_hom_app_toLinearMap R H f g V.obj).symm

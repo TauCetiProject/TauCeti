@@ -71,6 +71,7 @@ private theorem exists_isUnit_ρ_mulSingle_pow_eq_one [DecidableEq I] (h𝔞 : I
     ∀ g ∈ Set.range fun p : I × K ↦ (Pi.mulSingle p.1 (φ p.2) : I → Γ),
       ∃ n : ℕ, IsUnit (n : End M.V) ∧ M.ρ g ^ n = 1 := by
   rintro _ ⟨⟨i, x⟩, rfl⟩
+  -- `MonoidHom.mulSingle` takes `φ x` to `Pi.mulSingle i (φ x)`, by definition.
   exact Action.exists_isUnit_ρ_pow_eq_one
     (φ := (MonoidHom.mulSingle (fun _ : I ↦ Γ) i).comp φ) h𝔞 h𝔞j hK (hφ i) x
 

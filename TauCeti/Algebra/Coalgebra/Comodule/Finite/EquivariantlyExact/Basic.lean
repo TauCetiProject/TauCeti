@@ -78,6 +78,7 @@ theorem IsEquivariantlyExact.exists_distTriang
     ∃ δ : F.obj ⟨Z, hZ⟩ ⟶ ((shiftFunctor C (1 : ℤ)).mapAction G).obj (F.obj ⟨X, hX⟩),
       Triangle.mk (F.map (X := ⟨X, hX⟩) (Y := ⟨Y, hY⟩) (ObjectProperty.homMk f)).hom
         (F.map (X := ⟨Y, hY⟩) (Y := ⟨Z, hZ⟩) (ObjectProperty.homMk g)).hom δ.hom ∈ distTriang C :=
+  -- The morphism under `ObjectProperty.homMk f` is `f`, by definition.
   hF _ _ h
 
 /-- Corestriction along a morphism of coalgebras, followed by an equivariantly exact functor, is
@@ -86,7 +87,8 @@ theorem IsEquivariantlyExact.corestrict {D' : Type v'} [AddCommMonoid D'] [Modul
     [Coalgebra R D'] {F : (isProjective.{u, v, w} R D).FullSubcategory ⥤ Action C G}
     (hF : IsEquivariantlyExact F) (φ : D' →ₗc[R] D) :
     IsEquivariantlyExact (φ.corestrictProjective ⋙ F) :=
-  fun _ _ _ f g h ↦
-    hF (φ.corestrictProjective.map f) (φ.corestrictProjective.map g) (h.corestrict φ)
+  fun _ _ _ f g h ↦ hF (φ.corestrictProjective.map f) (φ.corestrictProjective.map g) <| by
+    rw [CoalgHom.corestrictProjective_map_hom, CoalgHom.corestrictProjective_map_hom]
+    exact h.corestrict φ
 
 end TauCeti.FGComoduleCat

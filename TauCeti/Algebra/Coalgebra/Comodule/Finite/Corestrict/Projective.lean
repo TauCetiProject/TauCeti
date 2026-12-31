@@ -327,10 +327,10 @@ theorem corestrictProjectiveCompIsoOfEq_inv_app_toLinearMap (f : C →ₐc[R] D)
 /-- The comparison `corestrictProjectiveCompIsoOfEq` is monoidal. -/
 instance isMonoidal_corestrictProjectiveCompIsoOfEq_hom (f : C →ₐc[R] D) (g : D →ₐc[R] E)
     {k : C →ₐc[R] E} (h : g.comp f = k) :
-    NatTrans.IsMonoidal (f.corestrictProjectiveCompIsoOfEq g h).hom :=
+    NatTrans.IsMonoidal (f.corestrictProjectiveCompIsoOfEq g h).hom := by
   have := isMonoidal_corestrictProjectiveCongr_hom h
-  inferInstanceAs (NatTrans.IsMonoidal ((f.corestrictProjectiveCompIso g).inv ≫
-    (corestrictProjectiveCongr (congrArg BialgHom.toCoalgHom h)).hom))
+  rw [corestrictProjectiveCompIsoOfEq, Iso.trans_hom, Iso.symm_hom]
+  infer_instance
 
 end BialgHom
 
