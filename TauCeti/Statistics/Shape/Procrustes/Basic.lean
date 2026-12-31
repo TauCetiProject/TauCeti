@@ -97,9 +97,8 @@ theorem mul_of_mem_orthogonalGroup [DecidableEq m] (hZ : IsPreshape Z) {R : Matr
     rw [Finset.sum_comm]
     simp only [← Finset.sum_mul, hZ.sum_apply_eq_zero, zero_mul, Finset.sum_const_zero]
   sum_sum_sq_eq_one := by
-    simp_rw [← hZ.sum_sum_sq_eq_one, sq, ← trace_transpose_mul_eq_sum]
-    exact trace_transpose_mul_mul_right_of_mul_transpose_eq_one
-      ((mem_orthogonalGroup_iff m ℝ).1 hR) Z Z
+    rw [Z.sum_sum_sq_mul_of_mul_transpose_eq_one ((mem_orthogonalGroup_iff m ℝ).1 hR),
+      hZ.sum_sum_sq_eq_one]
 
 end IsPreshape
 

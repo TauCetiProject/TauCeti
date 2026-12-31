@@ -198,6 +198,14 @@ theorem trace_transpose_mul_mul_right_of_mul_transpose_eq_one [Fintype l] [Decid
   rw [transpose_mul, Matrix.mul_assoc, trace_mul_comm, Matrix.mul_assoc, Matrix.mul_assoc, hO,
     Matrix.mul_one]
 
+/-- Right multiplication by a matrix with orthonormal rows preserves the sum of the
+squared entries. -/
+theorem sum_sum_sq_mul_of_mul_transpose_eq_one [Fintype l] [DecidableEq n] [CommSemiring R]
+    (A : Matrix m n R) {O : Matrix n l R} (hO : O * Oᵀ = 1) :
+    ∑ i, ∑ j, (A * O) i j ^ 2 = ∑ i, ∑ j, A i j ^ 2 := by
+  simp_rw [sq, ← trace_transpose_mul_eq_sum]
+  exact trace_transpose_mul_mul_right_of_mul_transpose_eq_one hO A A
+
 /-- **The Procrustes identity.** For a matrix `Q` with orthonormal rows, `Q * Qᵀ = 1`, in particular
 for an orthogonal matrix, the sum of the squared entries of `B - A Q` is the sum for `B` plus the
 sum for `A` minus twice the trace of `Bᵀ A Q`. -/

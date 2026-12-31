@@ -280,8 +280,8 @@ theorem partialProcrustesDist_mul_left (Z₁ Z₂ : Matrix k m ℝ)
     (R : specialOrthogonalGroup m ℝ) :
     partialProcrustesDist (Z₁ * (R : Matrix m m ℝ)) Z₂ = partialProcrustesDist Z₁ Z₂ := by
   rw [partialProcrustesDist_eq_sqrt, partialProcrustesDist_eq_sqrt,
-    ← procrustesCos_self (Z₁ * (R : Matrix m m ℝ)), procrustesCos_mul_left,
-    procrustesCos_mul_right, procrustesCos_self, procrustesCos_mul_left]
+    Z₁.sum_sum_sq_mul_of_mul_transpose_eq_one
+      ((mem_orthogonalGroup_iff m ℝ).1 R.property.1), procrustesCos_mul_left]
 
 /-- Rotating the second configuration preserves the partial distance. -/
 @[simp]
@@ -448,8 +448,8 @@ theorem gpaObjective_eq (Z : ι → Matrix k m ℝ) (β : ι → ℝ) (R : ι �
   have hsize (i : ι) : ∑ a, ∑ b, X i a b ^ 2 = β i ^ 2 * ∑ a, ∑ b, Z i a b ^ 2 := by
     unfold X
     rw [sum_sum_smul_sq,
-      ← procrustesCos_self (Z i * (R i : Matrix m m ℝ)), procrustesCos_mul_left,
-      procrustesCos_mul_right, procrustesCos_self]
+      (Z i).sum_sum_sq_mul_of_mul_transpose_eq_one
+        ((mem_orthogonalGroup_iff m ℝ).1 (R i).property.1)]
   rw [gpaObjective_def]
   simp_rw [← hsize, sum_comm (s := (univ : Finset ι)), mul_sum, ← sum_sub_distrib]
   refine sum_congr rfl fun a _ ↦ sum_congr rfl fun b _ ↦ ?_
@@ -470,8 +470,8 @@ theorem gpaObjective_mul_right (Z : ι → Matrix k m ℝ) (β : ι → ℝ)
     (R : ι → specialOrthogonalGroup m ℝ) (Q : specialOrthogonalGroup m ℝ) :
     gpaObjective Z β (fun i ↦ R i * Q) = gpaObjective Z β R := by
   rw [gpaObjective_eq, gpaObjective_eq, gpaMean_mul_right,
-    ← procrustesCos_self (gpaMean Z β R * (Q : Matrix m m ℝ)), procrustesCos_mul_left,
-    procrustesCos_mul_right, procrustesCos_self]
+    (gpaMean Z β R).sum_sum_sq_mul_of_mul_transpose_eq_one
+      ((mem_orthogonalGroup_iff m ℝ).1 Q.property.1)]
 
 /-- For a pre-shape `μ`, some admissible scales and rotations have a mean of squared size at least
 `|ι|⁻¹ ∑ᵢ procrustesCos (Z i) μ ^ 2`. -/
