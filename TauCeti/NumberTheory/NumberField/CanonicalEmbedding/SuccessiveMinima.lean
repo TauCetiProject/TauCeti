@@ -203,18 +203,14 @@ theorem successiveMinimum_of_card_le [Fintype ι] (Λ : Submodule (𝓞 K) (ι �
 variable [NumberField K] [Fintype ι]
 
 omit [Fintype ι] in
-/-- **Bounded gauge sublevels of `Λ` are finite.** If the mixed image of `Λ` is discrete and `0`
-lies in the interior of `B`, only finitely many vectors of `Λ` have a mixed embedding of gauge at
-most `r` with respect to `B`. -/
-theorem finite_setOf_gauge_le [Finite ι] (Λ : Submodule (𝓞 K) (ι → K))
-    [DiscreteTopology Λ.mixedImage]
-    {B : ConvexBody (ι → mixedSpace K)} (hB : 0 ∈ interior (B : Set (ι → mixedSpace K))) (r : ℝ) :
-    {x : ι → K | x ∈ Λ ∧
-      gauge (B : Set (ι → mixedSpace K)) (fun j ↦ mixedEmbedding K (x j)) ≤ r}.Finite := by
-  classical
-  cases nonempty_fintype ι
-  refine ((ZLattice.finite_setOf_gauge_le Λ.mixedImage B.isCompact
-    (absorbent_nhds_zero (mem_interior_iff_mem_nhds.1 hB)) r).preimage
+/-- **Bounded gauge sublevels of `Λ` are finite.** If the mixed image of `Λ` is discrete and `B` is
+compact and absorbent, only finitely many vectors of `Λ` have a mixed embedding of gauge at most `r`
+with respect to `B`. The set `B` need not be convex. -/
+theorem finite_setOf_gauge_le (Λ : Submodule (𝓞 K) (ι → K))
+    [DiscreteTopology Λ.mixedImage] {B : Set (ι → mixedSpace K)} (hB : IsCompact B)
+    (hBa : Absorbent ℝ B) (r : ℝ) :
+    {x : ι → K | x ∈ Λ ∧ gauge B (fun j ↦ mixedEmbedding K (x j)) ≤ r}.Finite := by
+  refine ((ZLattice.finite_setOf_gauge_le Λ.mixedImage hB hBa r).preimage
     (f := fun x j ↦ mixedEmbedding K (x j)) ?_).subset ?_
   · exact fun x _ y _ h ↦ funext fun j ↦ mixedEmbedding_injective K (congrFun h j)
   · rintro x ⟨hx, hr⟩
@@ -270,8 +266,9 @@ private theorem exists_gauge_le_successiveMinimum
   set P : Set (Fin (l + 1) → ι → K) :=
     {x | (∀ k, x k ∈ Λ ∧ G (x k) ≤ m + 1) ∧ LinearIndependent K x}
   have hP : P.Finite :=
-    (Set.Finite.pi fun _ ↦ finite_setOf_gauge_le Λ hB (m + 1)).subset fun x hx ↦
-      Set.mem_univ_pi.2 hx.1
+    (Set.Finite.pi fun _ ↦ finite_setOf_gauge_le Λ B.isCompact
+      (absorbent_nhds_zero (mem_interior_iff_mem_nhds.1 hB)) (m + 1)).subset fun x hx ↦
+        Set.mem_univ_pi.2 hx.1
   set g : (Fin (l + 1) → ι → K) → ℝ := fun x ↦ Finset.univ.sup' Finset.univ_nonempty (G ∘ x)
   -- An admissible dilation `t ≤ m + 1` yields a candidate family of largest gauge at most `t`.
   have key : ∀ t ∈ S, t ≤ m + 1 → ∃ y ∈ P, g y ≤ t := by
