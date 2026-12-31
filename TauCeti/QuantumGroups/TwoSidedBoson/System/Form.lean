@@ -65,7 +65,7 @@ namespace TauCeti
 
 namespace BosonSystem
 
-open Finset Finsupp _root_.IsLocalRing TwoSidedBoson
+open Finset Finsupp _root_.IsLocalRing
 
 variable {I K V : Type*} [Field K] [AddCommGroup V] [Module K V] {S : BosonSystem I K V}
   {A : Type*} [CommRing A] [IsLocalRing A] [Algebra A K]
@@ -136,7 +136,7 @@ private theorem apply_dividedLeft {i : I} {z w : V} (hLz : (S.boson i).removeLef
     (prod_inv_sum_range_pow_two_mul_sub_one_mem (hpA i) n)
   refine ⟨a + 1, by simpa using ha, ?_⟩
   rw [map_add (algebraMap A K), map_one (algebraMap A K), h, sub_add_cancel]
-  exact apply_dividedLeft_dividedLeft (hl i) (hr i) hLz hLw hq.sub_inv_ne_zero n k
+  exact (S.boson i).apply_dividedLeft_dividedLeft (hl i) (hr i) hLz hLw hq.sub_inv_ne_zero n k
 
 /-- The step from `v` to `Fᵢ v` in the induction on the degree: to bound `φ (Fᵢ v) y`, it is enough
 to bound the values of `φ` on divided powers of vectors killed by `Lᵢ`, which are multiples of

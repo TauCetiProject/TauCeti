@@ -37,7 +37,7 @@ open Finset
 
 namespace TauCeti.TwoSidedBoson
 
-variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {p : K} {M : TwoSidedBoson p V}
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {p : K} (M : TwoSidedBoson p V)
 
 /-- **Different divided-power levels of the strings are orthogonal.** Let `φ` be a bilinear form for
 which left multiplication `l` and `c` times the left removal operator `L` are adjoint to each other,
