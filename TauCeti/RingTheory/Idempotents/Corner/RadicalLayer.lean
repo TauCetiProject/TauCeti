@@ -58,17 +58,19 @@ theorem mem_radicalLayerCorner {J : Ideal A} [J.IsTwoSided] {f g : A} {z : A ⧸
     z ∈ radicalLayerCorner k J f g ↔ ∃ x ∈ J, Ideal.Quotient.mk (J ^ 2) (f * x * g) = z := by
   simp [radicalLayerCorner]
 
-open Ideal.CotangentBimodule MulOpposite
+open MulOpposite
 
 /-- The corner consists of the images in `A/J²` of the first layer compressed by the
 classes of `f` on the left and `g` on the right. -/
 theorem mem_radicalLayerCorner_iff_exists_smul {J : Ideal A} [J.IsTwoSided] {f g : A}
     {z : A ⧸ J ^ 2} :
     z ∈ radicalLayerCorner k J f g ↔ ∃ x : J.CotangentBimodule,
-      toQuotientSquare J (Ideal.Quotient.mk J f • op (Ideal.Quotient.mk J g) • x) = z := by
+      J.cotangentBimoduleToQuotientSquare
+        (Ideal.Quotient.mk J f • op (Ideal.Quotient.mk J g) • x) = z := by
   rw [mem_radicalLayerCorner, (Submodule.Quotient.mk_surjective (J • ⊤ : Submodule A J)).exists]
-  simp only [Subtype.exists, exists_prop, toQuotientSquare_mk_smul, toQuotientSquare_op_mk_smul,
-    toQuotientSquare_mk, Ideal.Quotient.mk_eq_mk, map_mul, mul_assoc]
+  simp only [Subtype.exists, exists_prop, J.cotangentBimoduleToQuotientSquare_mk_smul,
+    J.cotangentBimoduleToQuotientSquare_op_mk_smul, J.cotangentBimoduleToQuotientSquare_mk,
+    Ideal.Quotient.mk_eq_mk, map_mul, mul_assoc]
 
 /-- Changing either lift by an element of `J` leaves the corner unchanged.
 Neither lift needs to be idempotent. -/
