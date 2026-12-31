@@ -50,6 +50,8 @@ All statements concern a network `N` on `Fin (m + 1)` whose graph is
   `TauCeti.ElectricalNetwork.hitBefore_eq_div_of_graph_eq_pathGraph_of_ge`: the equilibrium
   potentials of the lower and of the upper of two states.
 * `TauCeti.ElectricalNetwork.capacity_eq_inv_of_graph_eq_pathGraph`: the capacity between two sets.
+* `TauCeti.ElectricalNetwork.capacity_singleton_union_of_graph_le_pathGraph`: the capacities from a
+  state to a set below it and to a set above it add up.
 * `TauCeti.ElectricalNetwork.meanHittingTime_eq_sum_of_graph_eq_pathGraph_of_le` and
   `TauCeti.ElectricalNetwork.meanHittingTime_eq_sum_of_graph_eq_pathGraph_of_ge`: the mean hitting
   times upwards and downwards.
@@ -98,15 +100,20 @@ theorem sum_cond_mul_sub_of_graph_le_pathGraph (hN : N.graph ≤ pathGraph (m + 
     · rw [N.cond_eq_zero_of_not_adj hxy fun hadj => hy (mem_neighborFinset _ _ _ |>.2 (hN hadj)),
         zero_mul]
 
+/-- A walk along a path passes through every state between its ends. -/
+private theorem mem_support_of_graph_le_pathGraph (hN : N.graph ≤ pathGraph (m + 1))
+    (p : N.graph.Walk i j) {x : Fin (m + 1)} (hix : i ≤ x) (hxj : x ≤ j) : x ∈ p.support := by
+  -- `pathGraph (m + 1)` is by definition the Hasse diagram of `Fin (m + 1)`.
+  have hle : N.graph ≤ hasse (Fin (m + 1)) := hN
+  rw [← p.support_mapLe_eq_support hle]
+  exact (p.mapLe hle).mem_support_hasse_of_ge_of_le hix hxj
+
 /-- On a birth–death chain, resistances add up along the path. -/
 private theorem effResistance_add_of_graph_eq_pathGraph (hN : N.graph = pathGraph (m + 1))
     {x : Fin (m + 1)} (hix : i ≤ x) (hxj : x ≤ j) :
-    N.effResistance i j = N.effResistance i x + N.effResistance x j := by
-  -- `pathGraph (m + 1)` is by definition the Hasse diagram of `Fin (m + 1)`.
-  have hle : N.graph ≤ hasse (Fin (m + 1)) := hN.le
-  refine N.effResistance_eq_add_of_forall_mem_support fun p => ?_
-  rw [← p.support_mapLe_eq_support hle]
-  exact (p.mapLe hle).mem_support_hasse_of_ge_of_le hix hxj
+    N.effResistance i j = N.effResistance i x + N.effResistance x j :=
+  N.effResistance_eq_add_of_forall_mem_support fun p =>
+    mem_support_of_graph_le_pathGraph hN.le p hix hxj
 
 private theorem preconnected_of_graph_eq_pathGraph (hN : N.graph = pathGraph (m + 1)) :
     N.graph.Preconnected :=
@@ -221,6 +228,17 @@ theorem capacity_eq_inv_of_graph_eq_pathGraph (hN : N.graph = pathGraph (m + 1))
       filter_false_of_mem fun k _ h =>
         (((le_max_right _ _).trans h.1).trans_lt (h.2.trans_le (hB.2 hx))).false,
       sum_empty, zero_div]
+
+/-- **The capacity from a state to both sides of it**: on a network whose graph is contained in the
+path, `cap({i}, A ∪ B) = cap({i}, A) + cap({i}, B)` if `A` lies below `i` and `B` above `i`. On a
+birth–death chain `TauCeti.ElectricalNetwork.capacity_eq_inv_of_graph_eq_pathGraph` computes both
+terms. -/
+theorem capacity_singleton_union_of_graph_le_pathGraph (hN : N.graph ≤ pathGraph (m + 1))
+    {A B : Finset (Fin (m + 1))} (hA : ∀ a ∈ A, a < i) (hB : ∀ b ∈ B, i < b) :
+    N.capacity {i} (A ∪ B) = N.capacity {i} A + N.capacity {i} B :=
+  capacity_singleton_union_of_forall_mem_support (fun h => (hA i h).false)
+    (fun h => (hB i h).false) fun a ha b hb p =>
+      mem_support_of_graph_le_pathGraph hN p (hA a ha).le (hB b hb).le
 
 /-- **Mean hitting times of a birth–death chain, upwards**: for `i ≤ j`, the walk from `i` hits `j`
 in mean time `∑ k, (∑ x ≤ k, c x) / c(k, k + 1)`, the outer sum running over the edges between `i`
