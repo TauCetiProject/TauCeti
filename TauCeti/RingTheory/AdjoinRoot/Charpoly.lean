@@ -7,9 +7,11 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.RingTheory.AdjoinRoot
+public import Mathlib.RingTheory.Polynomial.ScaleRoots
 public import TauCeti.RingTheory.PowerBasis
 
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Smul
 import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.AdjoinRoot.Minpoly
 
@@ -33,6 +35,8 @@ is a unit, since the constant coefficient of the characteristic polynomial is `�
 
 * `AdjoinRoot.charpoly_lmul_root`: multiplication by the adjoined root of a monic `f` has
   characteristic polynomial `f`.
+* `AdjoinRoot.norm_algebraMap_sub_mul_root`: the norm of `u - vα` is the value at `u` of the
+  polynomial `f.scaleRoots v`, whose roots are `v` times those of `f`.
 * `AdjoinRoot.isUnit_root_charpoly`: the adjoined root of the characteristic polynomial of an
   invertible matrix is a unit.
 -/
@@ -52,6 +56,19 @@ theorem charpoly_lmul_root [Module.Free R (AdjoinRoot f)] [Module.Finite R (Adjo
     (hf : f.Monic) : (Algebra.lmul R (AdjoinRoot f) (root f)).charpoly = f := by
   rw [← powerBasis'_gen hf, PowerBasis.charpoly_lmul_gen, powerBasis'_gen,
     minpoly_root_of_monic hf]
+
+/-- For a monic polynomial `f` with adjoined root `α`, the norm of a linear element `u - vα` of
+`AdjoinRoot f` is the value at `u` of the polynomial `f.scaleRoots v`, whose roots are `v` times
+those of `f`. For `v = 1` this is `AdjoinRoot.norm_algebraMap_sub_root`. -/
+theorem norm_algebraMap_sub_mul_root (hf : f.Monic) (u v : R) :
+    Algebra.norm R (algebraMap R (AdjoinRoot f) u - algebraMap R (AdjoinRoot f) v * root f) =
+      (f.scaleRoots v).eval u := by
+  have := hf.free_adjoinRoot
+  have := hf.finite_adjoinRoot
+  conv_rhs => rw [← charpoly_lmul_root hf]
+  rw [← LinearMap.charpoly_smul_eq_scaleRoots, LinearMap.eval_charpoly, Algebra.norm_apply]
+  refine congrArg _ (LinearMap.ext fun a ↦ ?_)
+  simp [Algebra.smul_def, mul_assoc]
 
 /-- The root of the characteristic polynomial of an invertible matrix `h` is a unit of
 `AdjoinRoot h.charpoly`: its constant coefficient is `± det h`. -/

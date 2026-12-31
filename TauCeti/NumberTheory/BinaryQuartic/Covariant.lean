@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.BinaryQuartic.Action
 public import TauCeti.RingTheory.LocalRing.Hessian
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import TauCeti.NumberTheory.BinaryQuartic.Dehomogenize
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Ring
 
@@ -59,6 +61,7 @@ double root of the transformed quartic.
 * `TauCeti.BinaryQuartic.syzygy`: the syzygy `27 g₆² = g₄³ − 48 I g² g₄ − 64 J g³`.
 * `TauCeti.BinaryQuartic.eval_g₆_ne_zero`: without zero divisors, if `Δ(g) ≠ 0` then `g₆` does
   not vanish at the zeros of `g` in `ℙ¹`.
+* `TauCeti.BinaryQuartic.g₆_ne_zero`: without zero divisors, if `Δ(g) ≠ 0` then `g₆ ≠ 0`.
 
 ## References
 
@@ -309,5 +312,26 @@ theorem eval_g₆_ne_zero [NoZeroDivisors R] {f : BinaryQuartic R} (hf : f.disc 
   have hdisc : f'.disc = 0 := by simp [disc_def, h0, h1]
   rw [disc_subst] at hdisc
   exact hf ((mul_eq_zero.mp hdisc).resolve_left (pow_ne_zero _ hdet))
+
+/-- Over a ring without zero divisors, the sextic covariant of a binary quartic of nonzero
+discriminant is a nonzero form. -/
+theorem g₆_ne_zero [NoZeroDivisors R] {f : BinaryQuartic R} (hf : f.disc ≠ 0) : g₆ f ≠ 0 := by
+  have : Nontrivial R := ⟨_, _, hf⟩
+  have : IsDomain R := NoZeroDivisors.to_isDomain R
+  let L := AlgebraicClosure (FractionRing R)
+  let φ : R →+* L := (algebraMap (FractionRing R) L).comp (algebraMap R (FractionRing R))
+  have hφ : Function.Injective φ :=
+    (algebraMap (FractionRing R) L).injective.comp (IsFractionRing.injective R (FractionRing R))
+  have hfL : disc (φ ∘ f) ≠ 0 := by rwa [disc_comp, map_ne_zero_iff φ hφ]
+  -- Over the algebraically closed field `L` the form has a zero in `ℙ¹`, where `g₆` is nonzero.
+  obtain ⟨x, y, hxy, h⟩ : ∃ x y : L, (x ≠ 0 ∨ y ≠ 0) ∧ eval (φ ∘ f) x y = 0 := by
+    by_cases h0 : (φ ∘ f) 0 = 0
+    · exact ⟨1, 0, .inl one_ne_zero, by simpa [eval_def] using h0⟩
+    · obtain ⟨x, hx⟩ := IsAlgClosed.exists_root (dehomogenize (φ ∘ f))
+        (Polynomial.degree_ne_of_natDegree_ne
+          (by rw [natDegree_dehomogenize_eq_four h0]; exact four_ne_zero))
+      exact ⟨x, 1, .inr one_ne_zero, by rwa [Polynomial.IsRoot, eval_dehomogenize] at hx⟩
+  intro h6
+  exact eval_g₆_ne_zero hfL hxy h (by rw [g₆_comp, h6, map_zero, map_zero])
 
 end TauCeti.BinaryQuartic

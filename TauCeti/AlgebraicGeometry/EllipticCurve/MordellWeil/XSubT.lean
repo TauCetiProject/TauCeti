@@ -20,6 +20,7 @@ public import TauCeti.GroupTheory.QuotientGroup.PowMonoidHom
 public import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.Algebra.Group.PowMonoidHom
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Collinear
+import TauCeti.RingTheory.AdjoinRoot.Charpoly
 import TauCeti.RingTheory.Polynomial.Resultant.AdjoinRoot
 
 /-!
@@ -69,6 +70,8 @@ what makes the corrected element a unit. Both branches are packaged in `μX`, an
 * `WeierstrassCurve.Affine.discr_f` and `WeierstrassCurve.Affine.Δ_eq_sixteen_mul_discr_f`: the
   discriminant of the cubic `f`, and `Δ = 16 · disc f`.
 * `WeierstrassCurve.Affine.norm_mk_derivative_f`: the norm of `f'(T)` is `-disc f`.
+* `WeierstrassCurve.Affine.norm_algebraMap_sub_mul_root`: the norm of `u - vT` is
+  `u³ + a₂u²v + a₄uv² + a₆v³`.
 * `WeierstrassCurve.Affine.discr_f_eq_mul_sq_of_eval_eq_zero`: at a root `x` of `f`, `disc f` is the
   discriminant of the cofactor `f / (X - x)` times `(f' x)²`.
 * `WeierstrassCurve.Affine.aeval_fCofactor_eq_zero_of_ne`: at a root `x` of `f`, the cofactor
@@ -523,6 +526,19 @@ lemma norm_mk_derivative_f :
     (by rw [natDegree_f, derivative_f]; compute_degree),
     resultant_deriv (by rw [degree_f]; norm_num), W.monic_f.leadingCoeff, natDegree_f]
   norm_num
+
+/-- The norm of a linear element `u - vT` of `K[X] ⧸ (f)` is `f` homogenized to degree three and
+evaluated at `(u, v)`. This is `AdjoinRoot.norm_algebraMap_sub_mul_root` with the coefficients
+written out. -/
+lemma norm_algebraMap_sub_mul_root (u v : K) :
+    Algebra.norm K (algebraMap K W.A u - algebraMap K W.A v * AdjoinRoot.root W.f) =
+      u ^ 3 + W.a₂ * u ^ 2 * v + W.a₄ * u * v ^ 2 + W.a₆ * v ^ 3 := by
+  nontriviality K
+  rw [AdjoinRoot.norm_algebraMap_sub_mul_root W.monic_f, eval_eq_sum_range, natDegree_scaleRoots,
+    natDegree_f]
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, coeff_scaleRoots, natDegree_f]
+  simp [coeff_X, coeff_C, coeff_X_pow]
+  ring
 
 /-- In characteristic `≠ 2` normal form the discriminant of `W` is `16` times that of the cubic
 `f`. The two differ by a unit at a prime not above `2`, but not at a prime above `2`: there, if
