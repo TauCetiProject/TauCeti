@@ -64,7 +64,6 @@ namespace TauCeti
 section Valuation
 
 variable {K Γ₀ : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀)
-  [IsLocalRing v.integer]
 
 /-- **Membership in the Iwahori subgroup of `GL₂` over the ring of integers of a valuation**: the
 diagonal entries have valuation `1`, the upper right entry has valuation at most `1`, and the lower

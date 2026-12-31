@@ -520,7 +520,6 @@ end
 section Integer
 
 variable {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀)
-  [IsLocalRing v.integer]
 
 /-- The Iwahori subgroup of `GL_m(K)` over the ring of integers `v.integer` of a valuation is the
 one over its valuation subring, which has the same elements. -/
