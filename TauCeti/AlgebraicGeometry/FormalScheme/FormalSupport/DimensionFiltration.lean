@@ -95,9 +95,9 @@ theorem cohSupportedK0DimFiltration_le_iff {i : ℤ}
   rintro H' _ ⟨F, ⟨𝒦, h, hft, hi, hF⟩, rfl⟩
   exact H' 𝒦 h hft hi F.obj hF
 
-/-- **Modules with small support.** If `𝒥` is of finite type, the class of a coherent module formally
-supported on `Y` lies in `Fᵢ` if the module is also formally supported on a closed formal subscheme
-`V(𝒦)` of `X` of dimension at most `i`, for `𝒦` of finite type. It is not required that `V(𝒦)` be
+/-- **Modules with small support.** If `𝒥` and `𝒦` are of finite type, the class of a coherent
+module formally supported on `Y` lies in `Fᵢ` if the module is also formally supported on the closed
+formal subscheme `V(𝒦)` of `X`, of dimension at most `i`. It is not required that `V(𝒦)` be
 contained in `Y`. -/
 theorem of_mem_cohSupportedK0DimFiltration [𝒥.toSheafOfModules.IsFiniteType]
     [𝒦.toSheafOfModules.IsFiniteType] {i : ℤ} (hi : 𝒦.subschemeDim < ((i + 1).toNat : ℕ))
@@ -160,28 +160,19 @@ theorem mem_cohSupportedK0DimFiltration_iff_exists_mem_range [𝒥.toSheafOfModu
     obtain ⟨F, ⟨𝒦, h, hft, hi, hF⟩, rfl⟩ := hx
     exact ⟨𝒦, h, hft, hi, .of ⟨F.obj, hF⟩, AbelianK0.map_of _ _⟩
   | zero =>
-    exact ⟨⊤, le_top, inferInstance, subschemeDim_top (X := X) ▸ WithBot.bot_lt_coe _, zero_mem _⟩
+    exact ⟨⊤, le_top, inferInstance, subschemeDim_top (X := X) ▸ WithBot.bot_lt_natCast _, zero_mem _⟩
   | add x y _ _ hx hy =>
-    obtain ⟨𝒦₁, h₁, _, hi₁, hx⟩ := hx
-    obtain ⟨𝒦₂, h₂, _, hi₂, hy⟩ := hy
-    -- both classes come from the union of the two supports
-    have hle {𝒦 : X.IdealSheafData} (h : 𝒥 ≤ 𝒦) (h' : 𝒦₁ * 𝒦₂ ⊔ 𝒥 ≤ 𝒦) :
-        (AbelianK0.map (ObjectProperty.ιOfLE (cohSupported_anti h)) :
-          AbelianK0.{w'} 𝒦.cohSupported.FullSubcategory →+
-            AbelianK0.{w} 𝒥.cohSupported.FullSubcategory).range ≤
-        (AbelianK0.map (ObjectProperty.ιOfLE (cohSupported_anti le_sup_right)) :
-          AbelianK0.{w'} (𝒦₁ * 𝒦₂ ⊔ 𝒥).cohSupported.FullSubcategory →+
-            AbelianK0.{w} 𝒥.cohSupported.FullSubcategory).range := by
-      rw [AddMonoidHom.range_eq_map, ← AbelianK0.closure_range_of, AddMonoidHom.map_closure,
-        AddSubgroup.closure_le]
-      rintro _ ⟨_, ⟨F, rfl⟩, rfl⟩
-      refine ⟨.of ⟨F.obj, cohSupported_anti h' _ F.property⟩, ?_⟩
-      rw [AbelianK0.map_of, AbelianK0.map_of]
-      exact congrArg AbelianK0.of (ObjectProperty.FullSubcategory.ext (by simp))
+    obtain ⟨𝒦₁, h₁, _, hi₁, x, rfl⟩ := hx
+    obtain ⟨𝒦₂, h₂, _, hi₂, y, rfl⟩ := hy
+    have hle₁ : 𝒦₁ * 𝒦₂ ⊔ 𝒥 ≤ 𝒦₁ :=
+      sup_le (SheafOfModules.Submodule.mul_le_left (R := X.sheaf) _ _) h₁
+    have hle₂ : 𝒦₁ * 𝒦₂ ⊔ 𝒥 ≤ 𝒦₂ :=
+      sup_le (SheafOfModules.Submodule.mul_le_right (R := X.sheaf) _ _) h₂
     exact ⟨𝒦₁ * 𝒦₂ ⊔ 𝒥, le_sup_right, inferInstance,
-      (subschemeDim_mul_sup h₁ h₂).trans_lt (max_lt hi₁ hi₂), add_mem
-        (hle h₁ (sup_le (SheafOfModules.Submodule.mul_le_left (R := X.sheaf) _ _) h₁) hx)
-        (hle h₂ (sup_le (SheafOfModules.Submodule.mul_le_right (R := X.sheaf) _ _) h₂) hy)⟩
+      (subschemeDim_mul_sup h₁ h₂).trans_lt (max_lt hi₁ hi₂),
+      AbelianK0.map (ObjectProperty.ιOfLE (cohSupported_anti hle₁)) x +
+        AbelianK0.map (ObjectProperty.ιOfLE (cohSupported_anti hle₂)) y, by
+          rw [map_add, AbelianK0.map_ιOfLE_map_ιOfLE, AbelianK0.map_ιOfLE_map_ιOfLE]⟩
   | neg x _ hx =>
     obtain ⟨𝒦, h, hft, hi, hx⟩ := hx
     exact ⟨𝒦, h, hft, hi, neg_mem hx⟩

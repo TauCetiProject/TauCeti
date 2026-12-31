@@ -205,7 +205,7 @@ codimension at least `r`. -/
 theorem strictK0CodimFiltration_eq_bot {r : ℤ} (hr : X.dim < (r.toNat : ℕ)) :
     strictK0CodimFiltration 𝒥 r = ⊥ := by
   refine le_bot_iff.mp (strictK0CodimFiltration_le_iff.mpr fun 𝒦 h _ hr' E hE ↦ ?_)
-  obtain rfl : 𝒦 = ⊤ := eq_top_of_dim_lt_subschemeCodim (hr.trans_le (WithBot.coe_le_coe.mpr hr'))
+  obtain rfl : 𝒦 = ⊤ := eq_top_of_dim_lt_subschemeCodim (hr.trans_le (by exact_mod_cast hr'))
   rw [AddSubgroup.mem_bot, ← strictK0Enlarge_of.{u + 1, w} h ⟨E, hE⟩]
   exact (congrArg _ (Subsingleton.elim _ 0)).trans (map_zero _)
 

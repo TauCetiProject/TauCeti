@@ -89,8 +89,8 @@ many.
   same Krull dimension.
 * `TauCeti.ringKrullDim_quotient_inf`: the dimension of `R ⧸ (I ⊓ J)` is the maximum of the
   dimensions of `R ⧸ I` and `R ⧸ J`.
-* `TauCeti.coe_height_maximalIdeal_map_quotientMk`: for a proper ideal `J` of a local ring `R`, the
-  height of the maximal ideal of `R ⧸ J` is the dimension of `R ⧸ J`.
+* `TauCeti.height_map_quotientMk_maximalIdeal_eq_ringKrullDim`: for a proper ideal `J` of a local
+  ring `R`, the height of the maximal ideal of `R ⧸ J` is the dimension of `R ⧸ J`.
 * `TauCeti.ringKrullDim_le_add_one_of_forall_ringKrullDim_quotient_le`: if every quotient by a
   nonzero principal ideal has Krull dimension at most `n`, the ring has Krull dimension at most
   `n + 1`.
@@ -252,7 +252,7 @@ theorem ringKrullDim_quotient_inf (I J : Ideal R) :
 
 /-- For a proper ideal `J` of a local ring `R`, the height of the maximal ideal of `R ⧸ J`, written
 as the image of the maximal ideal of `R`, is the Krull dimension of `R ⧸ J`. -/
-theorem coe_height_maximalIdeal_map_quotientMk [IsLocalRing R] {J : Ideal R} (hJ : J ≠ ⊤) :
+theorem height_map_quotientMk_maximalIdeal_eq_ringKrullDim [IsLocalRing R] {J : Ideal R} (hJ : J ≠ ⊤) :
     (((IsLocalRing.maximalIdeal R).map (Ideal.Quotient.mk J)).height : WithBot ℕ∞) =
       ringKrullDim (R ⧸ J) := by
   have : Nontrivial (R ⧸ J) := Ideal.Quotient.nontrivial_iff.mpr hJ

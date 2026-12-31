@@ -21,7 +21,7 @@ of supports, for every integer `i`
 identifies the graded pieces `Gr^{d-i}` and `Grᵢ`
 (`TauCeti.FormalScheme.IdealSheafData.codimGrEquivDimGr`).
 
-One inclusion does not require regularity: the homology modules of a strict complex with support in
+One inclusion only requires that `𝒪_X` is coherent and `dim X ≤ d`: the homology modules of a strict complex with support in
 `Z` are formally supported on `Z`, and `dim Z ≤ i` if `Z` has codimension at least `d - i`. For the
 other inclusion, a coherent module formally supported on `Z` with `dim Z ≤ i` has a resolution by a
 strict complex with support in `Z`, and `Z` has codimension at least `d - i`, since `X` is regular.
@@ -37,7 +37,7 @@ steps are zero, and for `i ≥ d` both are the whole group if `𝒥` is of finit
 ## Main results
 
 * `map_homologyClass_strictK0CodimFiltration_le`: the homology class map sends `F^{d-i}` into
-  `Fᵢ`, also if `X` is not regular.
+  `Fᵢ` if `𝒪_X` is coherent and `dim X ≤ d`, also if `X` is not regular.
 * `map_homologyClass_strictK0CodimFiltration`: it maps `F^{d-i}` onto `Fᵢ` if `X` is regular.
 
 ## References
@@ -56,13 +56,13 @@ universe w w' u
 
 namespace TauCeti.FormalScheme.IdealSheafData
 
-variable {X : FormalScheme.{u}} [X.IsNoetherian] {𝒥 : X.IdealSheafData}
+variable {X : FormalScheme.{u}} {𝒥 : X.IdealSheafData}
   [EssentiallySmall.{w} 𝒥.strictComplexes.FullSubcategory]
   [EssentiallySmall.{w'} 𝒥.cohSupported.FullSubcategory] {d : ℕ}
 
-/-- On a noetherian formal scheme of pure dimension `d`, the homology class map sends
-`F^{d-i} K₀^Y(X)` into `Fᵢ K₀(Coh_Y(X))`, for every integer `i`. -/
-theorem map_homologyClass_strictK0CodimFiltration_le (hd : X.HasPureDim d)
+/-- On a formal scheme of dimension at most `d` with coherent structure sheaf, the homology class
+map sends `F^{d-i} K₀^Y(X)` into `Fᵢ K₀(Coh_Y(X))`, for every integer `i`. -/
+theorem map_homologyClass_strictK0CodimFiltration_le [X.sheaf.IsCoherentRing] (hd : X.dim ≤ d)
     (i : ℤ) : (strictK0CodimFiltration 𝒥 (d - i)).map (homologyClass.{w, w'} 𝒥) ≤
       cohSupportedK0DimFiltration 𝒥 i := by
   refine AddSubgroup.map_le_iff_le_comap.mpr
@@ -72,6 +72,8 @@ theorem map_homologyClass_strictK0CodimFiltration_le (hd : X.HasPureDim d)
   exact sum_mem fun n _ ↦ zsmul_mem (cohSupportedK0DimFiltration_le_iff.mp le_rfl 𝒦 h hft
     (subschemeDim_lt_of_toNat_sub_le_subschemeCodim hd hr) _ (cohSupported_homology hE n)) _
 
+variable [X.IsNoetherian]
+
 /-- **Codimension filtration versus dimension filtration.** Let `X` be a regular noetherian formal
 scheme of pure dimension `d` with the resolution property. The homology class isomorphism
 `K₀^Y(X) ≃+ K₀(Coh_Y(X))` maps `F^{d-i} K₀^Y(X)` onto `Fᵢ K₀(Coh_Y(X))`, for every integer `i`. -/
@@ -79,7 +81,7 @@ theorem map_homologyClass_strictK0CodimFiltration [X.IsRegular] [X.HasResolution
     (hd : X.HasPureDim d) (i : ℤ) :
     (strictK0CodimFiltration 𝒥 (d - i)).map (homologyClass.{w, w'} 𝒥) =
       cohSupportedK0DimFiltration 𝒥 i := by
-  refine (map_homologyClass_strictK0CodimFiltration_le hd i).antisymm
+  refine (map_homologyClass_strictK0CodimFiltration_le hd.dim_le i).antisymm
     (cohSupportedK0DimFiltration_le_iff.mpr fun 𝒦 h hft hi F hF ↦ ?_)
   obtain ⟨E, f, hE, hf⟩ := exists_strictComplexes_quasiIso_single hd.dim_lt_top hF
   refine ⟨.of ⟨E, strictComplexes_anti h E hE⟩, of_mem_strictK0CodimFiltration h
@@ -124,9 +126,10 @@ noncomputable def codimGrEquivDimGr :
   QuotientAddGroup.congr _ _ (codimFiltrationEquivDimFiltration hd i) <| by
     refine (AddSubgroup.map_equiv_eq_comap_symm _ _).trans (AddSubgroup.ext fun y ↦ ?_)
     obtain ⟨x, rfl⟩ := (codimFiltrationEquivDimFiltration hd i).surjective y
+    have hi : (d : ℤ) - (i - 1) = d - i + 1 := by omega
     rw [AddSubgroup.mem_comap, AddSubgroup.mem_addSubgroupOf, AddSubgroup.mem_addSubgroupOf,
       AddMonoidHom.coe_ofClass, AddEquiv.symm_apply_apply, coe_codimFiltrationEquivDimFiltration,
-      homologyClass_mem_cohSupportedK0DimFiltration_iff hd, sub_sub_eq_add_sub, add_sub_right_comm]
+      homologyClass_mem_cohSupportedK0DimFiltration_iff hd, hi]
 
 @[simp]
 theorem codimGrEquivDimGr_mk (x : strictK0CodimFiltration 𝒥 (d - i)) :

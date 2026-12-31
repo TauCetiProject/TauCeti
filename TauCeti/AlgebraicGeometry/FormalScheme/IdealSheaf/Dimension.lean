@@ -49,8 +49,8 @@ the closed point of `Spf ℤ_p⟦t⟧`, a formal scheme with only one point, the
 * `ringKrullDim_quotient_stalkIdeal_le_of_specializes`, `subschemeLocalCodim_le_of_specializes`: the
   behaviour of the dimensions of the local rings and of the local codimensions under specialisation.
 * `subschemeCodim_add_subschemeDim`: on a noetherian Cohen–Macaulay formal scheme of pure dimension
-  `d`, codimension and dimension of a nonempty closed formal subscheme add up to `d`. Without the
-  Cohen–Macaulay condition the sum is at most `d` (`subschemeCodim_add_subschemeDim_le`).
+  `d`, codimension and dimension of a nonempty closed formal subscheme add up to `d`. On every formal
+  scheme the sum is at most the dimension (`subschemeCodim_add_subschemeDim_le`).
 * `toNat_sub_le_subschemeCodim_iff`: the resulting translation between the conditions
   `codim ≥ d - i` and `dim ≤ i`, for all integers `i`.
 
@@ -137,7 +137,7 @@ theorem coe_subschemeLocalCodim_add_ringKrullDim {x : X}
         ringKrullDim (X.presheaf.stalk x ⧸ 𝒥.stalkIdeal (R := X.sheaf) x) =
       ringKrullDim (X.presheaf.stalk x) := by
   have hle := ringKrullDim_quotient_le (R := X.presheaf.stalk x) (𝒥.stalkIdeal (R := X.sheaf) x)
-  rw [← coe_height_maximalIdeal_map_quotientMk (R := X.presheaf.stalk x) hx,
+  rw [← height_map_quotientMk_maximalIdeal_eq_ringKrullDim (R := X.presheaf.stalk x) hx,
     ← maximalIdeal_height_eq_ringKrullDim (R := X.presheaf.stalk x)] at hle ⊢
   rw [subschemeLocalCodim_def]
   exact_mod_cast tsub_add_cancel_of_le (WithBot.coe_le_coe.mp hle)
@@ -167,8 +167,8 @@ theorem subschemeLocalCodim_le_of_ringKrullDim_le {x : X}
     𝒦.subschemeLocalCodim x ≤ 𝒥.subschemeLocalCodim x := by
   have hx' := stalkIdeal_ne_top_of_ringKrullDim_le hx h
   rw [subschemeLocalCodim_def, subschemeLocalCodim_def]
-  rw [← coe_height_maximalIdeal_map_quotientMk (R := X.presheaf.stalk x) hx,
-    ← coe_height_maximalIdeal_map_quotientMk (R := X.presheaf.stalk x) hx'] at h
+  rw [← height_map_quotientMk_maximalIdeal_eq_ringKrullDim (R := X.presheaf.stalk x) hx,
+    ← height_map_quotientMk_maximalIdeal_eq_ringKrullDim (R := X.presheaf.stalk x) hx'] at h
   exact tsub_le_tsub_left (WithBot.coe_le_coe.mp h) _
 
 /-! ### Dependence on the ideal sheaf -/
@@ -280,7 +280,7 @@ private theorem stalkIdeal_bot_ne_top (x : X) :
 /-- The local codimension of `V(0) = X` in `X` is zero. -/
 @[simp]
 theorem subschemeLocalCodim_bot (x : X) : (⊥ : X.IdealSheafData).subschemeLocalCodim x = 0 := by
-  have h := coe_height_maximalIdeal_map_quotientMk (R := X.presheaf.stalk x)
+  have h := height_map_quotientMk_maximalIdeal_eq_ringKrullDim (R := X.presheaf.stalk x)
     (stalkIdeal_bot_ne_top x)
   have e : (X.presheaf.stalk x ⧸ (⊥ : X.IdealSheafData).stalkIdeal (R := X.sheaf) x) ≃+*
       X.presheaf.stalk x :=
@@ -350,7 +350,7 @@ private theorem localCodim_le_subschemeLocalCodim {f : Z ⟶ X} {z : Z}
     (h : ringKrullDim (X.presheaf.stalk (f.hom.base z) ⧸
       𝒥.stalkIdeal (R := X.sheaf) (f.hom.base z)) ≤ ringKrullDim (Z.presheaf.stalk z)) :
     localCodim f z ≤ 𝒥.subschemeLocalCodim (f.hom.base z) := by
-  rw [← coe_height_maximalIdeal_map_quotientMk (R := X.presheaf.stalk (f.hom.base z)) hz,
+  rw [← height_map_quotientMk_maximalIdeal_eq_ringKrullDim (R := X.presheaf.stalk (f.hom.base z)) hz,
     ← maximalIdeal_height_eq_ringKrullDim] at h
   rw [localCodim_def, subschemeLocalCodim_def]
   exact tsub_le_tsub_left (WithBot.coe_le_coe.mp h) _
@@ -364,7 +364,7 @@ private theorem subschemeLocalCodim_eq_localCodim {f : Z ⟶ X} {z : Z}
     𝒥.subschemeLocalCodim (f.hom.base z) = localCodim f z :=
   (subschemeLocalCodim_def _ _).trans (localCodim_eq_sub
     (maximalIdeal_height_eq_ringKrullDim (R := X.presheaf.stalk (f.hom.base z))).symm
-    (h.symm.trans (coe_height_maximalIdeal_map_quotientMk
+    (h.symm.trans (height_map_quotientMk_maximalIdeal_eq_ringKrullDim
       (R := X.presheaf.stalk (f.hom.base z)) hz).symm)).symm
 
 /-- The local codimension defined by the ideal sheaf of a closed immersion `i` is that of `i`. -/
@@ -508,28 +508,54 @@ end Charts
 
 section Formula
 
-variable [X.IsNoetherian] {d : ℕ}
+variable {d : ℕ}
 
-/-- On a noetherian formal scheme of pure dimension `d`, the codimension and the dimension of a
-closed formal subscheme `V(𝒥)` add up to at most `d`. -/
-theorem subschemeCodim_add_subschemeDim_le (𝒥 : X.IdealSheafData) (hd : X.HasPureDim d) :
-    (𝒥.subschemeCodim : WithBot ℕ∞) + 𝒥.subschemeDim ≤ d := by
+/-- The codimension and the dimension of a closed formal subscheme `V(𝒥)` of `X` add up to at most
+the dimension of `X`. -/
+theorem subschemeCodim_add_subschemeDim_le (𝒥 : X.IdealSheafData) :
+    (𝒥.subschemeCodim : WithBot ℕ∞) + 𝒥.subschemeDim ≤ X.dim := by
   rw [subschemeDim_def, WithBot.add_iSup_enat]
   refine iSup_le fun x ↦ ?_
   by_cases hx : 𝒥.stalkIdeal (R := X.sheaf) x = ⊤
   · simp [ringKrullDim_quotient_stalkIdeal_eq_bot_iff.mpr hx]
-  -- compare with a closed point to which `x` specialises, and which lies on `V(𝒥)`
-  obtain ⟨y, hxy, hcl⟩ := exists_specializes_isClosed_singleton x
-  have hy := hxy.mem_closed (isClosed_setOf_stalkIdeal_ne_top (R := X.sheaf) (N := 𝒥)) hx
-  rw [← hd.ringKrullDim_stalk_eq y hcl, ← coe_subschemeLocalCodim_add_ringKrullDim hy]
-  exact add_le_add (WithBot.coe_le_coe.mpr (subschemeCodim_le_subschemeLocalCodim hy))
-    (ringKrullDim_quotient_stalkIdeal_le_of_specializes hxy)
+  · exact ((add_le_add (WithBot.coe_le_coe.mpr (subschemeCodim_le_subschemeLocalCodim hx))
+      le_rfl).trans_eq (coe_subschemeLocalCodim_add_ringKrullDim hx)).trans
+        (ringKrullDim_stalk_le_dim x)
+
+/-- A nonempty closed formal subscheme of a formal scheme of dimension at most `d` has finite
+codimension `m` and finite dimension `n`, with `m + n ≤ d`. -/
+theorem exists_subschemeCodim_eq_natCast_subschemeDim_eq_natCast (hd : X.dim ≤ d) (h𝒥 : 𝒥 ≠ ⊤) :
+    ∃ m n : ℕ, 𝒥.subschemeCodim = m ∧ 𝒥.subschemeDim = n ∧ m + n ≤ d := by
+  have h := 𝒥.subschemeCodim_add_subschemeDim_le.trans hd
+  have hdim := mt subschemeDim_eq_bot_iff.mp h𝒥
+  generalize 𝒥.subschemeCodim = c at h ⊢
+  generalize 𝒥.subschemeDim = e at h hdim ⊢
+  lift e to ℕ∞ using hdim
+  norm_cast at h
+  lift c to ℕ using (le_self_add.trans_lt (h.trans_lt (ENat.natCast_lt_top d))).ne
+  lift e to ℕ using (le_add_self.trans_lt (h.trans_lt (ENat.natCast_lt_top d))).ne
+  exact ⟨c, e, rfl, rfl, by exact_mod_cast h⟩
+
+/-- On a formal scheme of dimension at most `d`, a closed formal subscheme `V(𝒥)` of codimension at
+least `d - i` has dimension at most `i`. Here `i` is any integer. -/
+theorem subschemeDim_lt_of_toNat_sub_le_subschemeCodim (hd : X.dim ≤ d) {i : ℤ}
+    (hi : ((d - i).toNat : ℕ∞) ≤ 𝒥.subschemeCodim) :
+    𝒥.subschemeDim < ((i + 1).toNat : ℕ) := by
+  obtain rfl | h𝒥 := eq_or_ne 𝒥 ⊤
+  · exact subschemeDim_top.trans_lt (WithBot.bot_lt_natCast _)
+  obtain ⟨m, n, hm, hn, h⟩ := exists_subschemeCodim_eq_natCast_subschemeDim_eq_natCast hd h𝒥
+  rw [hm] at hi
+  rw [hn]
+  norm_cast at hi ⊢
+  omega
+
+variable [X.IsNoetherian]
 
 /-- **The codimension formula.** On a noetherian Cohen–Macaulay formal scheme of pure dimension `d`,
 the codimension and the dimension of a nonempty closed formal subscheme `V(𝒥)` add up to `d`. -/
 theorem subschemeCodim_add_subschemeDim [X.IsCohenMacaulay] (hd : X.HasPureDim d) (h𝒥 : 𝒥 ≠ ⊤) :
     (𝒥.subschemeCodim : WithBot ℕ∞) + 𝒥.subschemeDim = d := by
-  refine (𝒥.subschemeCodim_add_subschemeDim_le hd).antisymm ?_
+  refine (𝒥.subschemeCodim_add_subschemeDim_le.trans hd.dim_le).antisymm ?_
   -- the codimension is attained, and then also at a closed point
   obtain ⟨x₀, hx₀⟩ := not_forall.mp
     (mt (eq_top_iff_forall_stalkIdeal_eq_top (R := X.sheaf)).mpr h𝒥)
@@ -543,42 +569,18 @@ theorem subschemeCodim_add_subschemeDim [X.IsCohenMacaulay] (hd : X.HasPureDim d
   exact add_le_add (WithBot.coe_le_coe.mpr (subschemeLocalCodim_le_of_specializes hxy hx))
     (𝒥.ringKrullDim_quotient_stalkIdeal_le_subschemeDim y)
 
-/-- Two summands in `ℕ∞` and `WithBot ℕ∞` whose sum is bounded by a natural number are natural
-numbers, unless the second one is `⊥`. -/
-private theorem exists_eq_natCast_of_add_le {c : ℕ∞} {e : WithBot ℕ∞}
-    (h : (c : WithBot ℕ∞) + e ≤ d) (he : e ≠ ⊥) : ∃ m n : ℕ, c = m ∧ e = n := by
-  lift e to ℕ∞ using he
-  norm_cast at h
-  lift c to ℕ using (le_self_add.trans_lt (h.trans_lt (ENat.natCast_lt_top d))).ne
-  lift e to ℕ using (le_add_self.trans_lt (h.trans_lt (ENat.natCast_lt_top d))).ne
-  exact ⟨c, e, rfl, rfl⟩
-
-/-- On a noetherian formal scheme of pure dimension `d`, a closed formal subscheme `V(𝒥)` of
-codimension at least `d - i` has dimension at most `i`. Here `i` is any integer. -/
-theorem subschemeDim_lt_of_toNat_sub_le_subschemeCodim (hd : X.HasPureDim d) {i : ℤ}
-    (hi : ((d - i).toNat : ℕ∞) ≤ 𝒥.subschemeCodim) :
-    𝒥.subschemeDim < ((i + 1).toNat : ℕ) := by
-  have h := 𝒥.subschemeCodim_add_subschemeDim_le hd
-  obtain he | he := eq_or_ne 𝒥.subschemeDim ⊥
-  · exact he.trans_lt (WithBot.bot_lt_coe _)
-  obtain ⟨m, n, hm, hn⟩ := exists_eq_natCast_of_add_le h he
-  rw [hm, hn] at h
-  rw [hm] at hi
-  rw [hn]
-  norm_cast at h hi ⊢
-  omega
-
 /-- **Translation between dimension and codimension.** On a noetherian Cohen–Macaulay formal scheme
 of pure dimension `d`, a closed formal subscheme `V(𝒥)` has codimension at least `d - i` if and only
 if it has dimension at most `i`. Here `i` is any integer: for `i < 0` both conditions say that
 `V(𝒥)` is empty, and for `i ≥ d` both are void. -/
 theorem toNat_sub_le_subschemeCodim_iff [X.IsCohenMacaulay] (hd : X.HasPureDim d) (i : ℤ) :
     ((d - i).toNat : ℕ∞) ≤ 𝒥.subschemeCodim ↔ 𝒥.subschemeDim < ((i + 1).toNat : ℕ) := by
-  refine ⟨subschemeDim_lt_of_toNat_sub_le_subschemeCodim hd, fun hi ↦ ?_⟩
+  refine ⟨subschemeDim_lt_of_toNat_sub_le_subschemeCodim hd.dim_le, fun hi ↦ ?_⟩
   obtain rfl | h𝒥 := eq_or_ne 𝒥 ⊤
   · simp
   have h := subschemeCodim_add_subschemeDim hd h𝒥
-  obtain ⟨m, n, hm, hn⟩ := exists_eq_natCast_of_add_le h.le (mt subschemeDim_eq_bot_iff.mp h𝒥)
+  obtain ⟨m, n, hm, hn, -⟩ :=
+    exists_subschemeCodim_eq_natCast_subschemeDim_eq_natCast hd.dim_le h𝒥
   rw [hm, hn] at h
   rw [hn] at hi
   rw [hm]
