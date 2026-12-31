@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Smooth.Basic
 import TauCeti.RepresentationTheory.Coinvariants.Restriction
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.Stabilizer
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Cosets
 import TauCeti.Topology.LocallyConstant.Compact
 
 /-!

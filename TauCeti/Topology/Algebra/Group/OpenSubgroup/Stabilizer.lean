@@ -27,8 +27,6 @@ the inversion is continuous (`IsCompact.isOpen_stabilizer`).
 
 * `OpenSubgroup.isOpen_stabilizer_support_of_forall_mul_eq`: the support of a function that is
   invariant under left multiplication by an open subgroup has open stabilizer.
-* `OpenSubgroup.isLocallyConstant_mk_inv`: the function `g ↦ g⁻¹ K` with values in the cosets of an
-  open subgroup `K` is locally constant, as it is invariant under left multiplication by `K`.
 * `IsClopen.of_isOpen_stabilizer`: a set with open stabilizer is clopen.
 * `IsCompact.inv_of_isOpen_stabilizer`: the inverse of a compact set with open stabilizer is
   compact.
@@ -63,14 +61,6 @@ theorem OpenSubgroup.isOpen_stabilizer_support_of_forall_mul_eq (K : OpenSubgrou
   refine Subgroup.isOpen_mono (H₁ := K.toSubgroup) (fun u hu ↦ ?_) K.isOpen
   exact MulAction.mem_stabilizer_set.2 fun g ↦ by
     rw [mem_support, mem_support, smul_eq_mul, hf u hu]
-
-/-- For an open subgroup `K`, the function `g ↦ g⁻¹ K` is locally constant, even if the inversion is
-not continuous. -/
-@[to_additive /-- For an open additive subgroup `K`, the function `g ↦ -g + K` is locally constant,
-even if the negation map is not continuous. -/]
-theorem OpenSubgroup.isLocallyConstant_mk_inv (K : OpenSubgroup G) :
-    IsLocallyConstant fun g : G ↦ ((g⁻¹ : G) : G ⧸ K.toSubgroup) :=
-  K.isLocallyConstant_of_forall_mul_eq fun u hu g ↦ by simpa [QuotientGroup.eq] using hu
 
 /-- A set whose left translation stabilizer is open is clopen. -/
 @[to_additive IsClopen.of_isOpen_addStabilizer /-- A set whose left translation stabilizer is open

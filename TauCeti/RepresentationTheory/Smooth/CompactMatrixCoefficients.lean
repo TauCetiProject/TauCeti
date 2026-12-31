@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.Smooth.Dual.Basic
 import TauCeti.RepresentationTheory.Coinvariants.Restriction
 import TauCeti.RepresentationTheory.FinitelyGenerated
 import TauCeti.RepresentationTheory.Smooth.Dual.Biduality
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Cosets
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Stabilizer
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Support
 import TauCeti.Topology.Algebra.Group.Quotient.Compact

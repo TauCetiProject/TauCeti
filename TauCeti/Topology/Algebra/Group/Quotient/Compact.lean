@@ -87,8 +87,8 @@ instance isClosed_map_mk' {G : Type*} [Group G] [TopologicalSpace G] [IsTopologi
 
 /-- A subset of `G` is relatively compact exactly when its image in the coset space of the trivial
 subgroup is. -/
-@[to_additive /-- A subset of `G` is relatively compact exactly when its image in the coset space of
-the trivial additive subgroup is. -/]
+@[to_additive (attr := simp) /-- A subset of `G` is relatively compact exactly when its image in the
+coset space of the trivial additive subgroup is. -/]
 theorem isCompact_closure_image_mk_bot_iff {G : Type*} [Group G] [TopologicalSpace G]
     {S : Set G} :
     IsCompact (closure ((mk : G → G ⧸ (⊥ : Subgroup G)) '' S)) ↔ IsCompact (closure S) := by

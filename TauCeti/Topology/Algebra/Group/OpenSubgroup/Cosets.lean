@@ -5,18 +5,33 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.Group.Basic
+public import Mathlib.Topology.Algebra.OpenSubgroup
+public import Mathlib.Topology.LocallyConstant.Basic
 import Mathlib.Topology.Compactness.Compact
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
 /-!
-# Finite sets meeting cosets of open subgroups
+# Cosets of open subgroups
 
-In a compact group with separately continuous multiplication, a finite subset of
-any given dense set meets every right coset of each member of a finite collection
-of open subgroups. The subgroups need not be normal.
+Let `G` be a group with separately continuous multiplication. For an open subgroup `U`, the function
+`g ↦ g⁻¹ U` with values in the left cosets of `U` is locally constant, even if the inversion of `G`
+is not continuous (`OpenSubgroup.isLocallyConstant_mk_inv`, with an additive version).
+
+If `G` is compact, a finite subset of any given dense set meets every right coset of each member of
+a finite collection of open subgroups (`Dense.exists_finset_forall_mul_inv_mem`). The subgroups need
+not be normal.
 -/
 
 public section
+
+/-- For an open subgroup `U`, the function `g ↦ g⁻¹ U` is locally constant, even if the inversion is
+not continuous. -/
+@[to_additive /-- For an open additive subgroup `U`, the function `g ↦ -g + U` is locally constant,
+even if the negation map is not continuous. -/]
+theorem OpenSubgroup.isLocallyConstant_mk_inv {G : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] (U : OpenSubgroup G) :
+    IsLocallyConstant fun g : G ↦ ((g⁻¹ : G) : G ⧸ U.toSubgroup) :=
+  U.isLocallyConstant_of_forall_mul_eq fun u hu g ↦ by simpa [QuotientGroup.eq] using hu
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G] [CompactSpace G]
   {D : Set G}
