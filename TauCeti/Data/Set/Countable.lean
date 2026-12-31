@@ -105,8 +105,9 @@ theorem Finset.countable_range_sup {κ α : Type*} {Ω : Sort*} [SemilatticeSup 
 
 /-! ### Extending injective maps over a countable set -/
 
-/-- A map `g : α → β` injective on `T` has a left inverse `p : β → α ⊕ ℕ` on `T`, through
-`Sum.inl`, that is injective on `g '' T ∪ S` for any countable set `S`. -/
+/-- Given a countable set `S`, a map `g : α → β` injective on `T` has a left inverse
+`p : β → α ⊕ ℕ` on `T`, through `Sum.inl`, that is injective on `g '' T ∪ S`. The map `p` may
+depend on `S`. -/
 theorem Set.InjOn.exists_injOn_eq_inl {α β : Type*} {g : α → β} {T : Set α}
     (hg : T.InjOn g) {S : Set β} (hS : S.Countable) :
     ∃ p : β → α ⊕ ℕ, (g '' T ∪ S).InjOn p ∧ ∀ x ∈ T, p (g x) = Sum.inl x := by
