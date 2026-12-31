@@ -83,8 +83,9 @@ theorem X_pow_dvd_det_of_rank_map_coeff_le {K : Type*} [CommRing K] [IsDomain K]
       convert this using 1
       ext j i
       simp [Function.swap, j.property]
-    rw [← Fintype.card_subtype, linearIndependent_iff_card_eq_finrank_span.1 hsub]
+    rw [← Fintype.card_subtype, linearIndependent_iff_card_eq_finrank_span.1 hsub, Set.finrank]
     refine le_trans ?_ (hN k)
+    rw [← finrank_span_range_col]
     have := Module.Finite.span_of_finite K (Set.finite_range (N.map (coeff k)).col)
     exact Submodule.finrank_mono (Submodule.span_mono (Set.range_comp_subset_range _ _))
   have hsum := sum_range_div_le_sum_of_card_filter_le univ l hfib

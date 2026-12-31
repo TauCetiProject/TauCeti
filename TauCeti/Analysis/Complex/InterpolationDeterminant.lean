@@ -137,10 +137,9 @@ private theorem coeff_taylorSeries_pow_mul_iteratedDeriv {f : ℂ → ℂ} (hf :
   have hg : AnalyticAt ℂ (fun z ↦ iteratedDeriv σ f (ζ * z)) 0 :=
     hd'.comp_of_eq (analyticAt_const.mul analyticAt_id) rfl
   have hpow : AnalyticAt ℂ (fun z : ℂ ↦ z ^ σ) 0 := analyticAt_id.pow σ
-  rw [show (fun z ↦ z ^ σ * iteratedDeriv σ f (ζ * z)) =
-      (fun z : ℂ ↦ z ^ σ) * fun z ↦ iteratedDeriv σ f (ζ * z) from rfl,
-    taylorSeries_mul hpow hg, taylorSeries_pow_id, taylorSeries_comp_mul_left_zero hd,
-    PowerSeries.coeff_X_pow_mul']
+  have hmul := taylorSeries_mul hpow hg
+  simp only [Pi.mul_def] at hmul
+  rw [hmul, taylorSeries_pow_id, taylorSeries_comp_mul_left_zero hd, PowerSeries.coeff_X_pow_mul']
   split_ifs with hσ
   · rw [PowerSeries.coeff_rescale, hd.coeff_taylorSeries_eq_iteratedDeriv_div,
       iteratedDeriv_iteratedDeriv, Nat.sub_add_cancel hσ]
