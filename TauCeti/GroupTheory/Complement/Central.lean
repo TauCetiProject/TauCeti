@@ -10,8 +10,9 @@ public import TauCeti.GroupTheory.Complement.Gaschutz
 /-!
 # When crossed transfer of a projection is ordinary transfer
 
-For a local complement `K` of `N` in `H`, the left projection is multiplicative precisely
-when `K` centralizes `N` (`Subgroup.IsLocalComplement.leftProjection_mul_iff_le_centralizer`).
+Let `N` be normal in `H` and let `K` be a local complement of `N` in `H`. The left projection
+is multiplicative precisely when `K` centralizes `N`
+(`Subgroup.IsLocalComplement.leftProjection_mul_iff_le_centralizer`).
 Passing from `H` to `G` changes this test. For abelian normal `N` of order prime to the index
 of `H`, the crossed transfer of the projection is multiplicative exactly when all of `G`
 centralizes `N`.
