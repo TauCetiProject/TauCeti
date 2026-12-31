@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 public import TauCeti.Algebra.TotalMonoidAlgebra.Twist.Basic
-import Mathlib.Algebra.Module.Submodule.EqLocus
 
 /-!
 # Semi-invariant formal series
