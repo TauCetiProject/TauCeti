@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Smooth.Dual.SesquilinearForm
+public import TauCeti.RepresentationTheory.Smooth.Admissible.SesquilinearForm
 public import TauCeti.RepresentationTheory.Tensor.Restricted.Factor
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Separation

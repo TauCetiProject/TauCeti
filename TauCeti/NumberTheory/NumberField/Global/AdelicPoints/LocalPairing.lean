@@ -114,31 +114,24 @@ theorem isInvariantSesqForm_localPairing (hB : IsInvariantSesqForm τ B) :
 
 variable [∀ v : HeightOneSpectrum R, CompactSpace (v.adicCompletionIntegers K)]
 
-omit [DecidableEq (HeightOneSpectrum R)] [StarRing k] in
-variable (k) in
-/-- The local points have a compact open subgroup of invertible pro-order in `k`. -/
-private theorem exists_openSubgroup_isCompact [CharZero k] (v : HeightOneSpectrum R) :
-    ∃ J : OpenSubgroup (LocalPoints R K H v), IsCompact (J : Set (LocalPoints R K H v)) ∧
-      HasUnitProOrder k J :=
-  let ⟨J⟩ := nonempty_compactOpenSubgroup_localPoints (H := H) v
-  ⟨J.toOpenSubgroup, J.isCompact, J.isCompact.hasUnitProOrder_of_algebra ℚ⟩
+variable [CharZero k] [IsAlgClosed k] [IsAdmissible τ]
 
-variable [CharZero k] [IsAlgClosed k] [IsAdmissible τ] [τ.IsIrreducible]
-
-/-- **Uniqueness of the local pairing.** Let `τ` be an irreducible admissible representation of
-`G(𝔸_{K,f})` over an algebraically closed field of characteristic zero, let the `𝒪_v` be compact,
-and let `B` be an invariant form on `τ` which does not vanish at the reference vector. Then every
-invariant sesquilinear form on the local factor of `τ` at `v` is the local pairing times its value
-at the reference vector. In particular, the local pairing is the only one with the value `1`
-there. -/
+/-- **Uniqueness of the local pairing.** Let `τ` be an admissible representation of `G(𝔸_{K,f})`
+over an algebraically closed field of characteristic zero, let the `𝒪_v` be compact, and let `B` be
+an invariant form on `τ` which does not vanish at the reference vector. Then every invariant
+sesquilinear form on the local factor of `τ` at `v` is the local pairing times its value at the
+reference vector. In particular, the local pairing is the only one with the value `1` there. -/
 theorem eq_smul_localPairing (hB : IsInvariantSesqForm τ B)
     (h : B (factorizableVector τ) (factorizableVector τ) ≠ 0)
     {C : localFactorSpace τ v →ₗ⋆[k] localFactorSpace τ v →ₗ[k] k}
     (hC : IsInvariantSesqForm (localFactor τ v) C) :
     C = C (localFactorRef τ v) (localFactorRef τ v) • localPairing τ B v := by
+  have h0 : factorizableVector τ ≠ 0 := fun h0 ↦ h (by rw [h0, map_zero])
+  have := isIrreducible_localFactor_of_factorizableVector_ne_zero v h0
   have h1 := localPairing_localFactorRef v h
   obtain ⟨c, rfl⟩ := (isInvariantSesqForm_localPairing v hB).exists_eq_smul
-    (exists_openSubgroup_isCompact k v) (fun h0 ↦ by simp [h0] at h1) hC
+    (exists_openSubgroup_isCompact_and_hasUnitProOrder_localPoints k v)
+    (fun h0 ↦ by simp [h0] at h1) hC
   rw [LinearMap.smul_apply, LinearMap.smul_apply, h1, smul_eq_mul, mul_one]
 
 /-- **Factorization of an invariant form into local pairings.** Let `B` be an invariant sesquilinear
@@ -146,7 +139,7 @@ form on an irreducible admissible representation `τ` of `G(𝔸_{K,f})` over an
 field of characteristic zero, let the `𝒪_v` be compact, and let `u` be the image of the pure tensor
 of the reference vectors. If `B u u ≠ 0`, then on the images of pure tensors under Flath's
 factorization, `B` is `B u u` times the product of the local pairings. -/
-theorem apply_tensorEquiv_tprod_tprod (hB : IsInvariantSesqForm τ B)
+theorem apply_tensorEquiv_tprod_tprod [τ.IsIrreducible] (hB : IsInvariantSesqForm τ B)
     (h : B (factorizableVector τ) (factorizableVector τ) ≠ 0) {S : Set (HeightOneSpectrum R)}
     (M : SIntegerModel R K H S) (hS : S.Finite) {x y : ∀ v, localFactorSpace τ v}
     (hx : {v | x v ≠ localFactorRef τ v}.Finite) (hy : {v | y v ≠ localFactorRef τ v}.Finite) :
@@ -155,7 +148,8 @@ theorem apply_tensorEquiv_tprod_tprod (hB : IsInvariantSesqForm τ B)
       B (factorizableVector τ) (factorizableVector τ) * ∏ᶠ v, localPairing τ B v (x v) (y v) := by
   let e := (tensorEquiv τ M hS).toIntertwiningMap
   have h2 := ((M.isInvariantSesqForm_restrictedTensor_iff hS _).1
-    (hB.comp_compl₂ e e)).apply_tprod_mul_finprod (exists_openSubgroup_isCompact k)
+    (hB.comp_compl₂ e e)).apply_tprod_mul_finprod
+      (fun v ↦ exists_openSubgroup_isCompact_and_hasUnitProOrder_localPoints k v)
       (fun v ↦ isInvariantSesqForm_localPairing v hB)
       (.of_forall fun v ↦ localPairing_localFactorRef v h) hx hy
       (f' := localFactorRef τ) (g' := localFactorRef τ) (by simp) (by simp)
@@ -173,30 +167,31 @@ instance isPosDef_localPairing {𝕜 : Type*} [RCLike 𝕜] [Module 𝕜 U]
       ext; simp [LinearMap.domRestrict₁₂_apply]
     exact h ▸ .comp_compl₂ B (localFactorSpace τ v).subtype_injective
   by_cases h : factorizableVector τ = 0
-  · -- The space of the local factor is spanned by translates of `0`.
-    have h0 : localFactorSpace τ v = ⊥ := by
-      rw [localFactorSpace_eq_span, h, Submodule.span_eq_bot]
-      simp
-    exact ⟨⟨fun x y ↦ by simp [localPairing_apply, h]⟩, fun x hx ↦
-      absurd (Subtype.ext ((Submodule.eq_bot_iff _).1 h0 x x.property)) hx⟩
+  · -- The space of the local factor is zero.
+    have := Submodule.subsingleton_iff_eq_bot.2 ((localFactorSpace_eq_bot_iff τ v).2 h)
+    exact ⟨⟨fun x y ↦ by simp [localPairing_apply, h]⟩,
+      fun x hx ↦ absurd (Subsingleton.elim x 0) hx⟩
   rw [localPairing]
   open scoped ComplexOrder in
   exact .smul _ (RCLike.inv_pos.2 (LinearMap.IsPosDef.apply_self_pos h))
 
 /-- **Positive definite invariant forms on the local factors are unique up to a positive scalar.**
-Let `τ` be an irreducible admissible complex representation of `G(𝔸_{K,f})`, let the `𝒪_v` be
-compact, and let `B` be a positive definite invariant form on `τ`. Then every positive definite
-invariant form on the local factor of `τ` at `v` is a positive multiple of the local pairing of
-`B`. -/
+Let `τ` be an admissible complex representation of `G(𝔸_{K,f})`, let the `𝒪_v` be compact, and let
+`B` be a positive definite invariant form on `τ`. Then every positive definite invariant form on the
+local factor of `τ` at `v` is a positive multiple of the local pairing of `B`. -/
 theorem exists_pos_eq_smul_localPairing
     [∀ v : HeightOneSpectrum R, CompactSpace (v.adicCompletionIntegers K)] [Module ℂ U]
-    {τ : Representation ℂ (FiniteAdelicPoints R K H) U} [IsAdmissible τ] [τ.IsIrreducible]
+    {τ : Representation ℂ (FiniteAdelicPoints R K H) U} [IsAdmissible τ]
     {B : U →ₗ⋆[ℂ] U →ₗ[ℂ] ℂ} [B.IsPosDef] (hB : IsInvariantSesqForm τ B) (v : HeightOneSpectrum R)
     {C : localFactorSpace τ v →ₗ⋆[ℂ] localFactorSpace τ v →ₗ[ℂ] ℂ} [C.IsPosDef]
     (hC : IsInvariantSesqForm (localFactor τ v) C) :
-    ∃ c : ℝ, 0 < c ∧ C = (c : ℂ) • localPairing τ B v :=
-  (isInvariantSesqForm_localPairing v hB).exists_pos_eq_smul
-    ((exists_openSubgroup_isCompact ℂ v).imp fun _ ↦ And.left) hC
+    ∃ c : ℝ, 0 < c ∧ C = (c : ℂ) • localPairing τ B v := by
+  by_cases h : factorizableVector τ = 0
+  · have := Submodule.subsingleton_iff_eq_bot.2 ((localFactorSpace_eq_bot_iff τ v).2 h)
+    exact ⟨1, one_pos, Subsingleton.elim _ _⟩
+  · have := isIrreducible_localFactor_of_factorizableVector_ne_zero v h
+    exact (isInvariantSesqForm_localPairing v hB).exists_pos_eq_smul
+      ((exists_openSubgroup_isCompact_and_hasUnitProOrder_localPoints ℂ v).imp fun _ ↦ And.left) hC
 
 end AdelicPoints
 

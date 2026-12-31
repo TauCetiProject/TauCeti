@@ -232,6 +232,12 @@ theorem localFactorSpace_eq_span : localFactorSpace τ v = Submodule.span k
   rw [localFactorSpace, Representation.localFactor_def, toSubmodule_cyclicFactor_toProduct,
     ← factorizableVector]
 
+/-- The space of the local factor at `v` is zero exactly when the generating vector is. -/
+theorem localFactorSpace_eq_bot_iff : localFactorSpace τ v = ⊥ ↔ factorizableVector τ = 0 := by
+  rw [localFactorSpace_eq_span, Submodule.span_eq_bot]
+  refine ⟨fun h ↦ h _ ⟨1, by simp, by simp⟩, fun h ↦ ?_⟩
+  simp [h]
+
 variable {τ} in
 /-- If the vector `TauCeti.AdelicPoints.factorizableVector τ` is nonzero, then the local factors,
 which it generates, are irreducible. -/
