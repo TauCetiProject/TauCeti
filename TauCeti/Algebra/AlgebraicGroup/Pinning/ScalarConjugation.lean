@@ -1,0 +1,299 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Reindex
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.ScalarConjugation
+
+/-!
+# Conjugates of pinnings by automorphisms of the base
+
+Let `L` be an algebra over a commutative ring `k` and let `G` be a smooth affine group over `k`. An
+automorphism `σ` of `L` over `k` carries a pinning `P` of `G_L`, which need not be defined over `k`,
+to another one, the conjugate `P.scalarConj σ`. Its torus, its Borel subgroup and its simple root
+vectors are the conjugates of those of `P`.
+
+The pinning is stable under `σ` if the conjugate is a reindexing of `P`, that is if `σ` preserves
+the torus, the Borel subgroup and the set of simple root vectors. If `G` is a split group over `k`
+and `P` comes from a pinning over `k`, then the conjugate is `P` itself. For a quasi-split group,
+`σ` permutes the simple root vectors.
+
+## Main declarations
+
+* `TauCeti.SplitMaximalTorus.isSimpleRoot_scalarConj_iff`: the simple roots of a conjugate torus.
+* `TauCeti.SplitMaximalTorus.isSimpleRoot_scalarAction_iff`: the automorphisms of the base permute
+  the simple roots of a stable torus and a stable subgroup.
+* `TauCeti.Pinning.scalarConj`: the conjugate of a pinning, with root vectors
+  `TauCeti.Pinning.scalarConj_rootVector`.
+* `TauCeti.Pinning.scalarConj_one`, `TauCeti.Pinning.scalarConj_mul`: the action laws.
+* `TauCeti.Pinning.baseChange_scalarConj`: a pinning defined over `k` is fixed.
+* `TauCeti.Pinning.reindex_scalarConj`, `TauCeti.Pinning.comapOfIso_scalarConj`: compatibility with
+  reindexing and with transport along isomorphisms.
+* `TauCeti.Pinning.comapOfIso_symm_trans_scalarConjIso`: if a pinning is stable under `σ`, then the
+  automorphism of the split group which describes the action of `σ` is pinned.
+
+## References
+
+* B. Conrad, *Reductive Group Schemes* (2014), §5.1 and Chapter 7.
+-/
+
+public section
+
+open CategoryTheory
+open scoped TensorProduct
+
+namespace TauCeti
+
+universe u
+
+variable {k L : Type u} [CommRing k] [CommRing L] [Algebra k L] {H : CommHopfAlgCat.{u} k}
+  [Algebra.FiniteType k H] {r : ℕ}
+
+namespace SplitMaximalTorus
+
+variable [Module.Projective k (Bialgebra.CotangentSpace k H)]
+variable (σ : L ≃ₐ[k] L) (T : SplitMaximalTorus L (CommHopfAlgCat.baseChange (K := L) H) r)
+
+/-- The simple roots for the base change of a torus along an isomorphism `e : L → M`, read in
+`M ⊗[k] H`. -/
+private theorem isSimpleRoot_comapOfIso_baseChange_iff {M : Type u} [CommRing M] [Algebra k M]
+    [Algebra L M] [IsScalarTower k L M]
+    (T : SplitMaximalTorus L (CommHopfAlgCat.baseChange (K := L) H) r)
+    (B : HopfIdeal L (CommHopfAlgCat.baseChange (K := L) H)) (e : L ≃ₐ[k] M)
+    (he : ∀ x, algebraMap L M x = e x) (α : ULift.{u} (Fin r) →₀ ℤ) :
+    ((T.baseChange M).comapOfIso (CommHopfAlgCat.baseChangeTowerIso k M H).symm).IsSimpleRoot
+        (CommHopfAlgCat.mapBaseChangeHopfIdeal e B) α ↔ T.IsSimpleRoot B α := by
+  have : FaithfulSMul L M := (faithfulSMul_iff_algebraMap_injective L M).mpr fun x y h ↦
+    e.injective (by rwa [he, he] at h)
+  rw [CommHopfAlgCat.mapBaseChangeHopfIdeal_eq_comapOfSurjective_baseChangeTowerIso e he]
+  exact (isSimpleRoot_comapOfIso_iff _ _ (CommHopfAlgCat.baseChangeTowerIso k M H).symm α).trans
+    (T.isSimpleRoot_baseChange_iff M B α)
+
+/-- **The simple roots of a conjugate torus**, for the conjugate subgroup, have the same coordinates
+as those of the original torus. -/
+@[simp]
+theorem isSimpleRoot_scalarConj_iff (B : HopfIdeal L (CommHopfAlgCat.baseChange (K := L) H))
+    (α : ULift.{u} (Fin r) →₀ ℤ) :
+    (T.scalarConj σ).IsSimpleRoot (CommHopfAlgCat.mapBaseChangeHopfIdeal σ B) α ↔
+      T.IsSimpleRoot B α :=
+  @isSimpleRoot_comapOfIso_baseChange_iff k L _ _ _ H _ r _ L _ _ (σ : L →+* L).toAlgebra
+    (@IsScalarTower.of_algebraMap_eq k L L _ _ _ _ (σ : L →+* L).toAlgebra _
+      fun x ↦ (σ.commutes x).symm) T B σ (fun _ ↦ rfl) α
+
+section ScalarAction
+
+variable [Nontrivial L] {hT : ∀ σ : L ≃ₐ[k] L, ∃ φ, T.scalarConj σ = T.reindex φ}
+  {B : HopfIdeal L (CommHopfAlgCat.baseChange (K := L) H)}
+
+/-- **The automorphisms of the base permute the simple roots** of a stable torus and a stable
+subgroup, through their action on the characters. -/
+theorem isSimpleRoot_scalarAction_iff
+    (hB : CommHopfAlgCat.mapBaseChangeHopfIdeal σ B = B) (α : ULift.{u} (Fin r) →₀ ℤ) :
+    T.IsSimpleRoot B ((T.scalarAction hT σ).toAdd α) ↔ T.IsSimpleRoot B α := by
+  have h := T.isSimpleRoot_scalarConj_iff σ B α
+  rwa [hB, T.scalarConj_eq_reindex_scalarAction hT, isSimpleRoot_reindex_iff,
+    AddEquiv.symm_symm] at h
+
+/-- **The automorphisms of the base permute the root spaces** of a stable torus: the action of `σ`
+on the first factor of `L ⊗[k] Lie G` carries the vectors of weight `α` to those of weight
+`σ α`. -/
+theorem cotangentDualBaseChangeEquiv_smul_mem_adjointWeightSpace_scalarAction_iff
+    (α : ULift.{u} (Fin r) →₀ ℤ) {z : L ⊗[k] Module.Dual k (Bialgebra.CotangentSpace k H)} :
+    Derivation.cotangentDualBaseChangeEquiv k L H (σ • z) ∈
+        Derivation.adjointWeightSpace T.coordinateMap.hom
+          (Multiplicative.ofAdd ((T.scalarAction hT σ).toAdd α)) ↔
+      Derivation.cotangentDualBaseChangeEquiv k L H z ∈
+        Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd α) := by
+  have h := T.adjointWeightSpace_reindex (T.scalarAction hT σ).toAdd.symm α
+  rw [← T.scalarConj_eq_reindex_scalarAction hT, AddEquiv.symm_symm] at h
+  exact (SetLike.ext_iff.mp h _).symm.trans
+    (T.cotangentDualBaseChangeEquiv_smul_mem_adjointWeightSpace_scalarConj_iff σ)
+
+end ScalarAction
+
+end SplitMaximalTorus
+
+namespace Pinning
+
+variable [Algebra.Smooth k H]
+
+section Along
+
+variable [ConnectedSpace (PrimeSpectrum L)]
+variable {M : Type u} [CommRing M] [Algebra k M] [Algebra L M] [IsScalarTower k L M]
+  [ConnectedSpace (PrimeSpectrum M)]
+
+variable (k M) in
+/-- The base change along `L → M` of a pinning of `L ⊗[k] H`, read in `M ⊗[k] H`. -/
+private noncomputable def baseChangeAlong
+    (P : Pinning L (CommHopfAlgCat.baseChange (K := L) H) r) :
+    Pinning M (CommHopfAlgCat.baseChange (K := M) H) r :=
+  (P.baseChange M).comapOfIso (CommHopfAlgCat.baseChangeTowerIso k M H).symm
+
+private theorem baseChangeAlong_torus (P : Pinning L (CommHopfAlgCat.baseChange (K := L) H) r) :
+    (P.baseChangeAlong k M).torus =
+      (P.torus.baseChange M).comapOfIso (CommHopfAlgCat.baseChangeTowerIso k M H).symm := by
+  rw [baseChangeAlong, comapOfIso_torus, baseChange_torus]
+
+private theorem baseChangeAlong_borel
+    (P : Pinning L (CommHopfAlgCat.baseChange (K := L) H) r) (e : L ≃ₐ[k] M)
+    (he : ∀ x, algebraMap L M x = e x) :
+    (P.baseChangeAlong k M).borel = CommHopfAlgCat.mapBaseChangeHopfIdeal e P.borel := by
+  rw [CommHopfAlgCat.mapBaseChangeHopfIdeal_eq_comapOfSurjective_baseChangeTowerIso e he,
+    baseChangeAlong, comapOfIso_borel, baseChange_borel]
+  -- The two sides pull back along `(baseChangeTowerIso k M H).symm.hom` and
+  -- `(baseChangeTowerIso k M H).inv`, which agree by definition of `Iso.symm`.
+  rfl
+
+private theorem baseChangeAlong_rootVector
+    (P : Pinning L (CommHopfAlgCat.baseChange (K := L) H) r) (α)
+    (hP : P.torus.IsSimpleRoot P.borel α)
+    (hα : (P.baseChangeAlong k M).torus.IsSimpleRoot (P.baseChangeAlong k M).borel α)
+    (z : L ⊗[k] Module.Dual k (Bialgebra.CotangentSpace k H))
+    (hz : Derivation.cotangentDualBaseChangeEquiv k L H z = P.rootVector ⟨α, hP⟩) :
+    (P.baseChangeAlong k M).rootVector ⟨α, hα⟩ = Derivation.cotangentDualBaseChangeEquiv k M H
+      (TensorProduct.map (IsScalarTower.toAlgHom k L M).toLinearMap .id z) := by
+  refine (comapOfIso_rootVector (P.baseChange M) (CommHopfAlgCat.baseChangeTowerIso k M H).symm
+    ⟨α, hα⟩).trans ?_
+  rw [baseChange_rootVector, ← hz, Iso.symm_hom, CommHopfAlgCat.hom_baseChangeTowerIso_inv]
+  exact Derivation.dualCotangentMap_baseChangeTowerBialgEquiv_symm_cotangentDualBaseChangeEquiv z
+
+end Along
+
+variable [ConnectedSpace (PrimeSpectrum L)] (σ τ : L ≃ₐ[k] L)
+  (P : Pinning L (CommHopfAlgCat.baseChange (K := L) H) r)
+
+/-- **The conjugate of a pinning by an automorphism `σ` of the base.** It is the base change of the
+pinning along `σ : L → L`, read in the same group, which is defined over `k`. Its torus, its Borel
+subgroup and its root vectors are the conjugates of those of the pinning. -/
+noncomputable def scalarConj : Pinning L (CommHopfAlgCat.baseChange (K := L) H) r :=
+  @baseChangeAlong k L _ _ _ H _ r _ _ L _ _ (σ : L →+* L).toAlgebra
+    (@IsScalarTower.of_algebraMap_eq k L L _ _ _ _ (σ : L →+* L).toAlgebra _
+      fun x ↦ (σ.commutes x).symm) _ P
+
+/-- The torus of the conjugate pinning is the conjugate torus. -/
+@[simp]
+theorem scalarConj_torus : (P.scalarConj σ).torus = P.torus.scalarConj σ :=
+  @baseChangeAlong_torus k L _ _ _ H _ r _ _ L _ _ (σ : L →+* L).toAlgebra
+    (@IsScalarTower.of_algebraMap_eq k L L _ _ _ _ (σ : L →+* L).toAlgebra _
+      fun x ↦ (σ.commutes x).symm) _ P
+
+/-- The Borel subgroup of the conjugate pinning is the conjugate Borel subgroup. -/
+@[simp]
+theorem scalarConj_borel :
+    (P.scalarConj σ).borel = CommHopfAlgCat.mapBaseChangeHopfIdeal σ P.borel :=
+  @baseChangeAlong_borel k L _ _ _ H _ r _ _ L _ _ (σ : L →+* L).toAlgebra
+    (@IsScalarTower.of_algebraMap_eq k L L _ _ _ _ (σ : L →+* L).toAlgebra _
+      fun x ↦ (σ.commutes x).symm) _ P σ fun _ ↦ rfl
+
+/-- The simple roots of the conjugate pinning have the same coordinates as those of the pinning.
+The attribute is `simp↓` so that `simp` applies it before it rewrites the torus and the Borel
+subgroup. -/
+@[simp↓]
+theorem isSimpleRoot_scalarConj_iff (α : ULift.{u} (Fin r) →₀ ℤ) :
+    (P.scalarConj σ).torus.IsSimpleRoot (P.scalarConj σ).borel α ↔
+      P.torus.IsSimpleRoot P.borel α := by
+  rw [scalarConj_torus, scalarConj_borel, SplitMaximalTorus.isSimpleRoot_scalarConj_iff]
+
+/-- **The root vectors of the conjugate pinning** are the conjugates of the root vectors of the
+pinning, for the action of `σ` on the first factor of `L ⊗[k] Lie G`. -/
+theorem scalarConj_rootVector (α : {α // (P.scalarConj σ).torus.IsSimpleRoot
+      (P.scalarConj σ).borel α}) :
+    (P.scalarConj σ).rootVector α = Derivation.cotangentDualBaseChangeEquiv k L H
+      (σ • (Derivation.cotangentDualBaseChangeEquiv k L H).symm
+        (P.rootVector ⟨α.val, (P.isSimpleRoot_scalarConj_iff σ _).mp α.property⟩)) := by
+  rw [← ScalarAut.tensorProductMap_eq_smul]
+  exact @baseChangeAlong_rootVector k L _ _ _ H _ r _ _ L _ _ (σ : L →+* L).toAlgebra
+    (@IsScalarTower.of_algebraMap_eq k L L _ _ _ _ (σ : L →+* L).toAlgebra _
+      fun x ↦ (σ.commutes x).symm) _ P _ _ _ _ (LinearEquiv.apply_symm_apply _ _)
+
+/-- Conjugation by the identity does nothing. -/
+@[simp]
+theorem scalarConj_one : P.scalarConj (1 : L ≃ₐ[k] L) = P :=
+  ext_rootVector (by rw [scalarConj_torus, SplitMaximalTorus.scalarConj_one])
+    ((P.scalarConj_borel 1).trans (CommHopfAlgCat.mapBaseChangeHopfIdeal_refl _)) fun α _ _ ↦ by
+      rw [scalarConj_rootVector]
+      exact (congrArg (Derivation.cotangentDualBaseChangeEquiv k L H)
+        (one_smul (L ≃ₐ[k] L) _)).trans (LinearEquiv.apply_symm_apply _ _)
+
+/-- Conjugation by a product is successive conjugation. -/
+theorem scalarConj_mul : P.scalarConj (σ * τ) = (P.scalarConj τ).scalarConj σ :=
+  ext_rootVector (by simp only [scalarConj_torus, SplitMaximalTorus.scalarConj_mul])
+    (by
+      simp only [scalarConj_borel]
+      exact CommHopfAlgCat.mapBaseChangeHopfIdeal_trans τ σ _) fun α _ _ ↦ by
+      rw [scalarConj_rootVector, scalarConj_rootVector, scalarConj_rootVector,
+        LinearEquiv.symm_apply_apply, ScalarAut.mul_smul_tensor]
+
+/-- A pinning defined over `k` is fixed by conjugation. -/
+@[simp]
+theorem baseChange_scalarConj [ConnectedSpace (PrimeSpectrum k)] (P : Pinning k H r) :
+    (P.baseChange L).scalarConj σ = P.baseChange L :=
+  ext_rootVector (by simp) (by simp) fun α _ _ ↦ by
+    rw [scalarConj_rootVector, baseChange_rootVector, LinearEquiv.symm_apply_apply,
+      ScalarAut.smul_tmul, map_one]
+
+/-- Conjugation commutes with reindexing. -/
+theorem reindex_scalarConj (φ : (ULift.{u} (Fin r) →₀ ℤ) ≃+ (ULift.{u} (Fin r) →₀ ℤ)) :
+    (P.reindex φ).scalarConj σ = (P.scalarConj σ).reindex φ :=
+  ext_rootVector (by simp only [scalarConj_torus, reindex_torus,
+      SplitMaximalTorus.reindex_scalarConj])
+    (by simp only [scalarConj_borel, reindex_borel]) fun α _ _ ↦ by
+      rw [scalarConj_rootVector, reindex_rootVector, reindex_rootVector, scalarConj_rootVector]
+
+/-- Conjugation is compatible with transport along isomorphisms, which are conjugated too. -/
+theorem comapOfIso_scalarConj {H' : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H']
+    [Algebra.Smooth k H']
+    (e : CommHopfAlgCat.baseChange (K := L) H' ≅ CommHopfAlgCat.baseChange (K := L) H) :
+    (P.comapOfIso e).scalarConj σ =
+      (P.scalarConj σ).comapOfIso (CommHopfAlgCat.scalarConjIso σ e) := by
+  refine ext_rootVector (by simp only [scalarConj_torus, comapOfIso_torus,
+    SplitMaximalTorus.comapOfIso_scalarConj]) ?_ fun α h₁ h₂ ↦ ?_
+  · ext x
+    obtain ⟨y, rfl⟩ : ∃ y : L ⊗[k] H', σ • y = x := ⟨σ⁻¹ • x, ScalarAut.smul_inv_smul_tensor σ x⟩
+    rw [scalarConj_borel, comapOfIso_borel, comapOfIso_borel, scalarConj_borel,
+      HopfIdeal.mem_comapOfSurjective, CommHopfAlgCat.scalarConjIso_hom_hom,
+      BialgHom.scalarConj_apply, ScalarAut.inv_smul_smul_tensor,
+      ← ScalarAut.tensorProductMap_eq_smul, ← ScalarAut.tensorProductMap_eq_smul]
+    exact (CommHopfAlgCat.mem_mapBaseChangeHopfIdeal_map_iff σ _ y).trans
+      (HopfIdeal.mem_comapOfSurjective.trans
+        (CommHopfAlgCat.mem_mapBaseChangeHopfIdeal_map_iff σ _ _).symm)
+  · rw [scalarConj_rootVector, comapOfIso_rootVector, comapOfIso_rootVector, scalarConj_rootVector]
+    refine Bialgebra.dual_ext_cotangentMap_one_tmul fun y ↦ ?_
+    have h1 : (1 ⊗ₜ y : L ⊗[k] H') = σ • (1 ⊗ₜ y : L ⊗[k] H') := by
+      rw [ScalarAut.smul_tmul, map_one]
+    rw [Derivation.dualCotangentMap_apply_cotangentMap, CommHopfAlgCat.scalarConjIso_hom_hom]
+    nth_rw 1 [h1]
+    rw [Derivation.cotangentDualBaseChangeEquiv_smul_apply_cotangentMap_smul,
+      LinearEquiv.apply_symm_apply, Derivation.dualCotangentMap_apply_cotangentMap,
+      BialgHom.scalarConj_one_tmul,
+      Derivation.cotangentDualBaseChangeEquiv_smul_apply_cotangentMap_smul,
+      LinearEquiv.apply_symm_apply]
+
+/-- **The twisting automorphism of a stable pinning is pinned.** Let `e` be an isomorphism of
+coordinate algebras over `L` which matches a pinning `Q`, fixed by `σ`, with a pinning `P`, up to
+the lattice automorphism `ψ`. If the conjugate of `P` by `σ` is the reindexing of `P` by `φ`, then
+the automorphism `e⁻¹ ≫ σ • e` transports `Q` to one of its reindexings.
+
+For `Q` the base change of a pinning of a split group over `k`, these automorphisms are the values
+at `σ` of the cocycle which describes the group of `P` as a form of the split group. So the cocycle
+takes values in the pinned automorphisms. -/
+theorem comapOfIso_symm_trans_scalarConjIso {H' : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H']
+    [Algebra.Smooth k H'] {σ : L ≃ₐ[k] L}
+    {P : Pinning L (CommHopfAlgCat.baseChange (K := L) H) r}
+    {Q : Pinning L (CommHopfAlgCat.baseChange (K := L) H') r}
+    {e : CommHopfAlgCat.baseChange (K := L) H ≅ CommHopfAlgCat.baseChange (K := L) H'} {φ ψ}
+    (he : Q.comapOfIso e = P.reindex ψ) (hQ : Q.scalarConj σ = Q)
+    (hP : P.scalarConj σ = P.reindex φ) :
+    Q.comapOfIso (e.symm ≪≫ CommHopfAlgCat.scalarConjIso σ e) =
+      Q.reindex (ψ.symm.trans (φ.trans ψ)) := by
+  refine comapOfIso_trans_eq_reindex ?_ (comapOfIso_symm_eq_reindex he)
+  have h := Q.comapOfIso_scalarConj σ e
+  rwa [hQ, he, reindex_scalarConj, hP, reindex_reindex, eq_comm] at h
+
+end Pinning
+
+end TauCeti

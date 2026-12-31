@@ -22,7 +22,8 @@ change of a point with values in the ground ring commutes with the scalar automo
 (`TauCeti.AlgHom.pointsBaseChange_smul`). For points with values in the scalars, see
 `AlgEquiv.baseChangePointsMulEquiv_mapValue_smul`.
 
-For a composite of two isomorphisms after base change,
+The scalar conjugate of an isomorphism is `TauCeti.CommHopfAlgCat.scalarConjIso`, functorial in the
+isomorphism. For a composite of two isomorphisms after base change,
 `CategoryTheory.Iso.inv_comp_scalarConj_trans` computes the transport of scalar conjugation.
 
 If the ground field is the fixed field of the scalar automorphisms, for instance over a Galois
@@ -119,6 +120,82 @@ theorem _root_.CategoryTheory.Iso.inv_comp_scalarConj_trans
       BialgHom.scalarConj_comp]
   rw [h, Iso.trans_inv]
   simp only [Category.assoc, Iso.hom_inv_id_assoc]
+
+/-- **The conjugate of an isomorphism by a scalar automorphism.** For `e` defined over `L`, this is
+the isomorphism whose coordinate map is the scalar conjugate of that of `e`. -/
+noncomputable def scalarConjIso (σ : L ≃ₐ[k] L)
+    (e : baseChange (K := L) H ≅ baseChange (K := L) H') :
+    baseChange (K := L) H ≅ baseChange (K := L) H' where
+  hom := ofHom (e.hom.hom.scalarConj σ)
+  inv := ofHom (e.inv.hom.scalarConj σ)
+  hom_inv_id := by
+    apply _root_.CommHopfAlgCat.hom_ext
+    rw [_root_.CommHopfAlgCat.hom_comp, hom_ofHom, hom_ofHom, ← BialgHom.scalarConj_comp,
+      ← _root_.CommHopfAlgCat.hom_comp, e.hom_inv_id]
+    exact σ.scalarConj_bialgHom_id
+  inv_hom_id := by
+    apply _root_.CommHopfAlgCat.hom_ext
+    rw [_root_.CommHopfAlgCat.hom_comp, hom_ofHom, hom_ofHom, ← BialgHom.scalarConj_comp,
+      ← _root_.CommHopfAlgCat.hom_comp, e.inv_hom_id]
+    exact σ.scalarConj_bialgHom_id
+
+/-- The coordinate map of the conjugate isomorphism is the scalar conjugate. -/
+@[simp]
+theorem scalarConjIso_hom_hom (σ : L ≃ₐ[k] L)
+    (e : baseChange (K := L) H ≅ baseChange (K := L) H') :
+    (scalarConjIso σ e).hom.hom = e.hom.hom.scalarConj σ :=
+  (rfl)
+
+/-- The inverse coordinate map of the conjugate isomorphism is the scalar conjugate. -/
+@[simp]
+theorem scalarConjIso_inv_hom (σ : L ≃ₐ[k] L)
+    (e : baseChange (K := L) H ≅ baseChange (K := L) H') :
+    (scalarConjIso σ e).inv.hom = e.inv.hom.scalarConj σ :=
+  (rfl)
+
+/-- Conjugation by a scalar automorphism fixes the identity. -/
+@[simp]
+theorem scalarConjIso_refl (σ : L ≃ₐ[k] L) :
+    scalarConjIso σ (Iso.refl (baseChange (K := L) H)) = Iso.refl _ := by
+  ext1
+  apply _root_.CommHopfAlgCat.hom_ext
+  rw [scalarConjIso_hom_hom]
+  exact σ.scalarConj_bialgHom_id
+
+/-- Conjugation by a scalar automorphism is compatible with inverses. -/
+@[simp]
+theorem scalarConjIso_symm (σ : L ≃ₐ[k] L)
+    (e : baseChange (K := L) H ≅ baseChange (K := L) H') :
+    scalarConjIso σ e.symm = (scalarConjIso σ e).symm :=
+  (rfl)
+
+/-- Conjugation by a scalar automorphism is compatible with composition. -/
+@[simp]
+theorem scalarConjIso_trans (σ : L ≃ₐ[k] L)
+    (e : baseChange (K := L) H ≅ baseChange (K := L) H')
+    (f : baseChange (K := L) H' ≅ baseChange (K := L) H'') :
+    scalarConjIso σ (e ≪≫ f) = scalarConjIso σ e ≪≫ scalarConjIso σ f := by
+  ext1
+  apply _root_.CommHopfAlgCat.hom_ext
+  rw [Iso.trans_hom, _root_.CommHopfAlgCat.hom_comp]
+  simp only [scalarConjIso_hom_hom, Iso.trans_hom, _root_.CommHopfAlgCat.hom_comp,
+    BialgHom.scalarConj_comp]
+
+/-- Conjugation by the identity is the identity. -/
+@[simp]
+theorem scalarConjIso_one (e : baseChange (K := L) H ≅ baseChange (K := L) H') :
+    scalarConjIso (1 : L ≃ₐ[k] L) e = e := by
+  ext1
+  apply _root_.CommHopfAlgCat.hom_ext
+  rw [scalarConjIso_hom_hom, BialgHom.scalarConj_one]
+
+/-- Conjugation by a product of scalar automorphisms is successive conjugation. -/
+theorem scalarConjIso_mul (σ τ : L ≃ₐ[k] L)
+    (e : baseChange (K := L) H ≅ baseChange (K := L) H') :
+    scalarConjIso (σ * τ) e = scalarConjIso σ (scalarConjIso τ e) := by
+  ext1
+  apply _root_.CommHopfAlgCat.hom_ext
+  simp only [scalarConjIso_hom_hom, BialgHom.scalarConj_mul]
 
 end Geometric
 
