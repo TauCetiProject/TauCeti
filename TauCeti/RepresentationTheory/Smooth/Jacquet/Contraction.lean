@@ -440,7 +440,7 @@ noncomputable def doubleCosetIterateColimitEquiv :
         (K.comap (P.subtype.comp φ)).subtype) :=
   (ρ.jacquetMk N φ).iterateColimitEquiv (ρ.jacquetMk_surjective N φ) (ρ.ker_jacquetMk N φ) hK hdec
     hLK ha haN hL hexp hcon
-    (hK.isUnit_relIndex (K.isOpen_conjAct_smul_subgroupOf hKo (φ a : G))).unit
+    (hK.isUnit_index (K.isOpen_conjAct_smul_subgroupOf hKo (φ a : G))).unit
     (ρ.invariantsDoubleCosetOperator_eq_unit_smul K hK (K.isOpen_conjAct_smul_subgroupOf hKo _))
 
 /-- Along the canonical map from `V^K`, the equivalence
@@ -467,10 +467,10 @@ theorem relIndex_pow_smul_pow_apply_doubleCosetIterateColimitEquiv_mk (n : ℕ)
   have h := (ρ.jacquetMk N φ).pow_smul_pow_apply_iterateColimitEquiv_mk
     (T := ρ.invariantsDoubleCosetOperator K (φ a : G)) (ρ.jacquetMk_surjective N φ)
     (ρ.ker_jacquetMk N φ) hK hdec hLK ha haN hL hexp hcon
-    (hK.isUnit_relIndex (K.isOpen_conjAct_smul_subgroupOf hKo (φ a : G))).unit
+    (hK.isUnit_index (K.isOpen_conjAct_smul_subgroupOf hKo (φ a : G))).unit
     (ρ.invariantsDoubleCosetOperator_eq_unit_smul K hK (K.isOpen_conjAct_smul_subgroupOf hKo _)) n v
   rw [Units.smul_def, Units.val_pow_eq_pow_val, IsUnit.unit_spec, jacquetMk_apply] at h
-  rw [doubleCosetIterateColimitEquiv]
+  rw [doubleCosetIterateColimitEquiv, Subgroup.relIndex]
   exact h
 
 omit ha in
@@ -486,7 +486,7 @@ theorem jacquetMk_invariantsComap_domRestrict_bijective_of_isStable
       (⨅ n, LinearMap.range (ρ.invariantsDoubleCosetOperator K (φ a : G) ^ n))) :=
   (ρ.jacquetMk N φ).invariantsComap_domRestrict_bijective_of_isStable
     (ρ.jacquetMk_surjective N φ) (ρ.ker_jacquetMk N φ) hK hdec hLK ha haN hL hexp hcon
-    (hK.isUnit_relIndex (K.isOpen_conjAct_smul_subgroupOf hKo (φ a : G))).unit
+    (hK.isUnit_index (K.isOpen_conjAct_smul_subgroupOf hKo (φ a : G))).unit
     (ρ.invariantsDoubleCosetOperator_eq_unit_smul K hK (K.isOpen_conjAct_smul_subgroupOf hKo _)) h
 
 end Jacquet

@@ -331,13 +331,6 @@ theorem HasUnitProOrder.isUnit_index_openSubgroup (hU : HasUnitProOrder A U)
     (U' : OpenSubgroup U) : IsUnit (U'.toSubgroup.index : A) :=
   hU.isUnit_index U'.isOpen
 
-/-- For a compact subgroup `C` of invertible pro-order of a group `G` and a subgroup `H` of `G` such
-that `H ∩ C` is open in `C`, the index `[C : H ∩ C]` is invertible. -/
-theorem HasUnitProOrder.isUnit_relIndex {G : Type*} [Group G] [TopologicalSpace G]
-    [SeparatelyContinuousMul G] {H C : Subgroup G} [CompactSpace C] (hC : HasUnitProOrder A C)
-    (hH : IsOpen (H.subgroupOf C : Set C)) : IsUnit (H.relIndex C : A) :=
-  hC.isUnit_index hH
-
 /-- **Open-subgroup index criterion.** A compact group with separately continuous multiplication has
 invertible pro-order in `A` if and only if the index of every open subgroup is invertible in `A`. -/
 theorem hasUnitProOrder_iff_forall_openSubgroup_isUnit_index :

@@ -54,8 +54,7 @@ If `A` is artinian and `ρ` is admissible, then every endomorphism of `V^K` is s
 
 * `Representation.IntertwiningMap.isCompl_ker_iInf_range_invariantsDoubleCosetOperator_pow`: the
   decomposition of `V^K`.
-* `Representation.IntertwiningMap.invariantsComap_surjective_of_range_pow_succ_eq`,
-  `Representation.IntertwiningMap.invariantsComap_surjective_of_isStable`: Jacquet's lemma.
+* `Representation.IntertwiningMap.invariantsComap_surjective_of_range_pow_succ_eq`: Jacquet's lemma.
 * `Representation.IntertwiningMap.invariantsDoubleCosetOperator_stableRangeEquiv_symm_apply`: the
   operators `T_b` on canonical lifts.
 * `Representation.IntertwiningMap.iInf_range_invariantsDoubleCosetOperator_pow_eq_of_commute`:
@@ -96,7 +95,8 @@ intertwining map that kills the vectors `n v - v` with `n ∈ N`, and let the co
 `K`, of pro-order invertible in `A`, have an Iwahori factorization. Let `a` be a positive element
 with `a⁻¹ φ⁻¹(K) a ⊆ φ⁻¹(K)`, such that the powers of `φ(a)⁻¹` conjugate `K ∩ N'` into every
 neighbourhood of `1` and the decreasing chain of the ranges of the powers of `[K a K]` on `V^K`
-stops. Then `pr` maps `V^K` onto the vectors of `W` fixed by `φ⁻¹(K)`. -/
+stops, for instance because `[K a K]` is stable (`Module.End.IsStable.exists_range_pow_succ_eq`).
+Then `pr` maps `V^K` onto the vectors of `W` fixed by `φ⁻¹(K)`. -/
 theorem invariantsComap_surjective_of_range_pow_succ_eq (hsurj : Function.Surjective pr)
     (hN : Coinvariants.ker (ρ.comp N.subtype) ≤ LinearMap.ker pr.toLinearMap)
     (hK : TauCeti.HasUnitProOrder A K) (hKo : IsOpen (K : Set G))
@@ -111,20 +111,6 @@ theorem invariantsComap_surjective_of_range_pow_succ_eq (hsurj : Function.Surjec
       ⟨n, hn.2, h⟩)
     haK (fun l hl ↦ ((Subgroup.mem_positiveSubmonoid_iff.1 ha).2 l hl).1) hcon _
     (ρ.invariantsDoubleCosetOperator_eq_unit_smul K hK (K.isOpen_conjAct_smul_subgroupOf hKo _)) hT
-
-/-- **Jacquet's lemma for a stable operator**: the case of
-`Representation.IntertwiningMap.invariantsComap_surjective_of_range_pow_succ_eq` in which `[K a K]`
-is stable on `V^K`. -/
-theorem invariantsComap_surjective_of_isStable (hsurj : Function.Surjective pr)
-    (hN : Coinvariants.ker (ρ.comp N.subtype) ≤ LinearMap.ker pr.toLinearMap)
-    (hK : TauCeti.HasUnitProOrder A K) (hKo : IsOpen (K : Set G))
-    (hf : K.HasIwahoriFactorization N N' φ) (ha : a ∈ K.positiveSubmonoid N N' φ)
-    (hcon : ∀ U ∈ 𝓝 (1 : G), ∃ k : ℕ, ∀ n ∈ K ⊓ N', (φ a ^ k)⁻¹ * n * φ a ^ k ∈ U)
-    (haK : ∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ)
-    (hT : (ρ.invariantsDoubleCosetOperator K (φ a)).IsStable) :
-    Function.Surjective (pr.invariantsComap K) :=
-  pr.invariantsComap_surjective_of_range_pow_succ_eq hsurj hN hK hKo hf ha hcon haK
-    hT.exists_range_pow_succ_eq
 
 section Kernel
 
@@ -267,7 +253,7 @@ private theorem bijOn_invariantsDoubleCosetOperator_iInf_range_pow_of_surjective
     (fa := ((ConjAct.toConjAct (φ b) • K).relIndex K : A) • J.invariantsNormalizer hbK)
     (fun w ↦ (pr.invariantsDoubleCosetOperator_stableRangeEquiv_symm_apply hsurj hker hK hKo hf ha
       haK hT hb (fun m hm ↦ (Subgroup.mem_normalizer_iff''.1 hbK m).1 hm) hab (by simp)).symm)
-    ((hK.isUnit_relIndex (K.isOpen_conjAct_smul_subgroupOf hKo (φ b))).smul_bijective.comp
+    ((hK.isUnit_index (K.isOpen_conjAct_smul_subgroupOf hKo (φ b))).smul_bijective.comp
       (J.invariantsNormalizer_bijective hbK))
     (Subtype.val_injective.comp e.symm.injective)
   simpa only [e.symm.surjective.range_comp, Subtype.range_coe_subtype,

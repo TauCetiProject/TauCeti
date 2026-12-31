@@ -302,8 +302,8 @@ instance `C` compact open, by `Subgroup.isOpen_conjAct_smul_subgroupOf`), the do
 theorem invariantsDoubleCosetOperator_eq_unit_smul {t : G}
     (hopen : IsOpen ((ConjAct.toConjAct t • C).subgroupOf C : Set C)) :
     ρ.invariantsDoubleCosetOperator C t =
-      (hC.isUnit_relIndex hopen).unit • ρ.invariantsUOperator C hC t := by
-  simpa [Units.smul_def] using
+      (hC.isUnit_index hopen).unit • ρ.invariantsUOperator C hC t := by
+  simpa [Units.smul_def, Subgroup.relIndex] using
     ρ.invariantsDoubleCosetOperator_eq_relIndex_smul_invariantsUOperator C hC hopen
 
 end DoubleCoset
