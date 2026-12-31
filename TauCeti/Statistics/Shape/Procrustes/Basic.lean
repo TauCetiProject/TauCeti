@@ -240,6 +240,11 @@ theorem procrustesCos_smul_left {β : ℝ} (hβ : 0 ≤ β) (Z₁ Z₂ : Matrix 
   simp only [procrustesCos_def, Real.mul_iSup_of_nonneg hβ, Matrix.mul_smul, Matrix.smul_mul,
     trace_smul, smul_eq_mul]
 
+/-- Scaling the second configuration by a nonnegative factor scales the Procrustes cosine. -/
+theorem procrustesCos_smul_right {β : ℝ} (hβ : 0 ≤ β) (Z₁ Z₂ : Matrix k m ℝ) :
+    procrustesCos Z₁ (β • Z₂) = β * procrustesCos Z₁ Z₂ := by
+  rw [procrustesCos_comm, procrustesCos_smul_left hβ, procrustesCos_comm]
+
 /-- Twice the Procrustes cosine is at most the sum of the squared sizes. -/
 theorem two_mul_procrustesCos_le (Z₁ Z₂ : Matrix k m ℝ) :
     2 * procrustesCos Z₁ Z₂ ≤ ∑ i, ∑ j, Z₁ i j ^ 2 + ∑ i, ∑ j, Z₂ i j ^ 2 := by

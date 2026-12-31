@@ -203,6 +203,71 @@ theorem isLeast_fullProcrustesDist (Z₁ Z₂ : Matrix k m ℝ) :
     simpa only [Matrix.smul_mul] using (isLeast_partialProcrustesDist ((γ : ℝ) • Z₁) Z₂).2
       ⟨Q, rfl⟩
 
+/-- The partial Procrustes distance is nonnegative. -/
+theorem partialProcrustesDist_nonneg (Z₁ Z₂ : Matrix k m ℝ) :
+    0 ≤ partialProcrustesDist Z₁ Z₂ := by
+  rw [partialProcrustesDist_eq_sqrt]
+  exact Real.sqrt_nonneg _
+
+/-- The full Procrustes distance is nonnegative. -/
+theorem fullProcrustesDist_nonneg (Z₁ Z₂ : Matrix k m ℝ) :
+    0 ≤ fullProcrustesDist Z₁ Z₂ := by
+  rw [fullProcrustesDist_eq_sqrt]
+  exact Real.sqrt_nonneg _
+
+/-- The squared partial distance is the sum of squared sizes minus twice the cosine. -/
+theorem partialProcrustesDist_sq (Z₁ Z₂ : Matrix k m ℝ) :
+    partialProcrustesDist Z₁ Z₂ ^ 2 =
+      ∑ i, ∑ j, Z₁ i j ^ 2 + ∑ i, ∑ j, Z₂ i j ^ 2 - 2 * procrustesCos Z₁ Z₂ := by
+  rw [partialProcrustesDist_eq_sqrt, Real.sq_sqrt (sub_nonneg.mpr (two_mul_procrustesCos_le _ _))]
+
+/-- Joint nonnegative scaling scales the partial distance by the same factor. -/
+theorem partialProcrustesDist_smul_smul {β : ℝ} (hβ : 0 ≤ β) (Z₁ Z₂ : Matrix k m ℝ) :
+    partialProcrustesDist (β • Z₁) (β • Z₂) = β * partialProcrustesDist Z₁ Z₂ := by
+  rw [partialProcrustesDist_eq_sqrt, partialProcrustesDist_eq_sqrt, sum_sum_smul_sq,
+    sum_sum_smul_sq, procrustesCos_smul_left hβ, procrustesCos_smul_right hβ,
+    ← mul_assoc β β, ← sq, mul_left_comm 2 (β ^ 2), ← mul_add, ← mul_sub,
+    Real.sqrt_mul (sq_nonneg β), Real.sqrt_sq hβ]
+
+/-- Positive scaling of the fitted configuration preserves the full distance. -/
+theorem fullProcrustesDist_smul_left {β : ℝ} (hβ : 0 < β) (Z₁ Z₂ : Matrix k m ℝ) :
+    fullProcrustesDist (β • Z₁) Z₂ = fullProcrustesDist Z₁ Z₂ := by
+  rw [fullProcrustesDist_eq_sqrt, sum_sum_smul_sq,
+    procrustesCos_smul_left hβ.le, ← mul_zero β, ← mul_max_of_nonneg _ _ hβ.le, mul_pow,
+    fullProcrustesDist_eq_sqrt,
+    mul_div_mul_left _ _ (pow_ne_zero 2 hβ.ne')]
+
+/-- Nonnegative scaling of the target scales the full distance by the same factor. -/
+theorem fullProcrustesDist_smul_right {β : ℝ} (hβ : 0 ≤ β) (Z₁ Z₂ : Matrix k m ℝ) :
+    fullProcrustesDist Z₁ (β • Z₂) = β * fullProcrustesDist Z₁ Z₂ := by
+  rw [fullProcrustesDist_eq_sqrt, sum_sum_smul_sq,
+    procrustesCos_smul_right hβ, ← mul_zero β, ← mul_max_of_nonneg _ _ hβ, mul_pow,
+    fullProcrustesDist_eq_sqrt,
+    mul_div_assoc, ← mul_sub, Real.sqrt_mul (sq_nonneg β), Real.sqrt_sq hβ]
+
+/-- The partial distance from zero is the target size. -/
+@[simp]
+theorem partialProcrustesDist_zero_left (Z : Matrix k m ℝ) :
+    partialProcrustesDist 0 Z = √(∑ i, ∑ j, Z i j ^ 2) := by
+  simp [partialProcrustesDist_eq_sqrt]
+
+/-- The partial distance to zero is the size of the fitted configuration. -/
+@[simp]
+theorem partialProcrustesDist_zero_right (Z : Matrix k m ℝ) :
+    partialProcrustesDist Z 0 = √(∑ i, ∑ j, Z i j ^ 2) := by
+  rw [partialProcrustesDist_comm, partialProcrustesDist_zero_left]
+
+/-- The full distance from zero is the target size. -/
+@[simp]
+theorem fullProcrustesDist_zero_left (Z : Matrix k m ℝ) :
+    fullProcrustesDist 0 Z = √(∑ i, ∑ j, Z i j ^ 2) := by
+  simp [fullProcrustesDist_eq_sqrt]
+
+/-- A zero scale gives an exact fit to the zero target. -/
+@[simp]
+theorem fullProcrustesDist_zero_right (Z : Matrix k m ℝ) : fullProcrustesDist Z 0 = 0 := by
+  simp [fullProcrustesDist_eq_sqrt]
+
 /-- The partial distance from a configuration to itself is zero. -/
 @[simp]
 theorem partialProcrustesDist_self (Z : Matrix k m ℝ) : partialProcrustesDist Z Z = 0 := by
@@ -250,6 +315,12 @@ theorem fullProcrustesDist_mul_right (Z₁ Z₂ : Matrix k m ℝ)
 section Preshape
 
 variable {Z₁ Z₂ : Matrix k m ℝ}
+
+/-- The full distance is symmetric on pre-shapes in every dimension. -/
+theorem IsPreshape.fullProcrustesDist_comm (h₁ : IsPreshape Z₁) (h₂ : IsPreshape Z₂) :
+    fullProcrustesDist Z₁ Z₂ = fullProcrustesDist Z₂ Z₁ := by
+  rw [fullProcrustesDist_eq_sqrt, fullProcrustesDist_eq_sqrt, h₁.sum_sum_sq_eq_one,
+    h₂.sum_sum_sq_eq_one, procrustesCos_comm]
 
 /-- **Procrustes distances of pre-shapes.** For two pre-shapes with Procrustes cosine `cos ρ`, in
 every dimension except one, `cos ρ ≤ 1`, the full Procrustes distance is `(1 - cos² ρ)^(1/2)` and
@@ -326,6 +397,12 @@ theorem card_smul_gpaMean (Z : ι → Matrix k m ℝ) (β : ι → ℝ)
     (Fintype.card ι : ℝ) • gpaMean Z β R = ∑ i, β i • (Z i * (R i : Matrix m m ℝ)) := by
   exact (sum_eq_card_smul_finiteMean (R := ℝ) (fun i ↦ β i • (Z i * (R i : Matrix m m ℝ)))).symm
 
+/-- A common rotation of the fits rotates their mean by the same rotation. -/
+theorem gpaMean_mul_right (Z : ι → Matrix k m ℝ) (β : ι → ℝ)
+    (R : ι → specialOrthogonalGroup m ℝ) (Q : specialOrthogonalGroup m ℝ) :
+    gpaMean Z β (fun i ↦ R i * Q) = gpaMean Z β R * (Q : Matrix m m ℝ) := by
+  simp [gpaMean_def, Matrix.smul_mul, Matrix.sum_mul, Matrix.mul_assoc]
+
 end Mean
 
 /-- The generalized Procrustes objective `∑ᵢ ‖βᵢ Zᵢ Rᵢ - M‖²`, the sum of the squared distances
@@ -380,6 +457,21 @@ theorem gpaObjective_eq (Z : ι → Matrix k m ℝ) (β : ι → ℝ) (R : ι �
     ← card_mul_trace_gpaMean, ← hM, trace_transpose_mul_eq_sum]
   simp only [sum_const, card_univ, nsmul_eq_mul, ← sq]
   ring
+
+/-- The generalized Procrustes objective is nonnegative. -/
+theorem gpaObjective_nonneg (Z : ι → Matrix k m ℝ) (β : ι → ℝ)
+    (R : ι → specialOrthogonalGroup m ℝ) : 0 ≤ gpaObjective Z β R := by
+  rw [gpaObjective_def]
+  positivity
+
+/-- A common rotation of the fits preserves the generalized Procrustes objective. -/
+@[simp]
+theorem gpaObjective_mul_right (Z : ι → Matrix k m ℝ) (β : ι → ℝ)
+    (R : ι → specialOrthogonalGroup m ℝ) (Q : specialOrthogonalGroup m ℝ) :
+    gpaObjective Z β (fun i ↦ R i * Q) = gpaObjective Z β R := by
+  rw [gpaObjective_eq, gpaObjective_eq, gpaMean_mul_right,
+    ← procrustesCos_self (gpaMean Z β R * (Q : Matrix m m ℝ)), procrustesCos_mul_left,
+    procrustesCos_mul_right, procrustesCos_self]
 
 /-- For a pre-shape `μ`, some admissible scales and rotations have a mean of squared size at least
 `|ι|⁻¹ ∑ᵢ cos² ρ(Zᵢ, μ)`. -/
