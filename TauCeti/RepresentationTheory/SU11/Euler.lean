@@ -22,7 +22,9 @@ with nonzero upper-right entry exactly one parameter triple in that domain.
 `SU11.cosh_of_boost_mul_euler` reads the boost parameter of a product `b_{t₁} k_φ b_{t₂}` off
 its upper-left entry: `cosh t = cosh t₁ cosh t₂ + sinh t₁ sinh t₂ cos φ`. Transposition
 exchanges the outer angles, `g(α, t, γ)ᵀ = g(γ, t, α)` (`SU11.transpose_euler`). The rotations form
-the diagonal subgroup `SU11.diagonalSubgroup` of the elements with vanishing off-diagonal entry.
+the diagonal subgroup `SU11.diagonalSubgroup` of the elements with vanishing off-diagonal entry; it
+is compact (`SU11.isCompact_diagonalSubgroup`), and more generally the off-diagonal entry is bounded
+only on relatively compact sets (`SU11.isCompact_setOf_norm_entryB_le`).
 
 The order of the factors and the half-angle convention follow Vilenkin and Klimyk,
 *Representation of Lie Groups and Special Functions*, Vol. 1, §6.1.1, (10)–(12). The formula
@@ -286,6 +288,24 @@ theorem mem_diagonalSubgroup_iff {g : SU11} : g ∈ diagonalSubgroup ↔ g.entry
 
 theorem rotation_mem_diagonalSubgroup (α : ℝ) : rotation α ∈ diagonalSubgroup :=
   entryB_rotation α
+
+/-- The off-diagonal entry is a proper function on `SU(1,1)`: the elements whose off-diagonal entry
+has norm at most `R` form a compact set, a closed subset of the image of a box of Euler angles. -/
+theorem isCompact_setOf_norm_entryB_le (R : ℝ) : IsCompact {g : SU11 | ‖g.entryB‖ ≤ R} := by
+  refine .of_isClosed_subset (((isCompact_Icc (a := (0 : ℝ)) (b := 2 * π)).prod
+    ((isCompact_Icc (a := (0 : ℝ)) (b := 2 * arsinh R)).prod
+      (isCompact_Icc (a := -(2 * π)) (b := 2 * π)))).image continuous_euler)
+    (isClosed_le (by fun_prop) continuous_const) fun g hg ↦ ?_
+  obtain ⟨α, t, γ, hα, ht, hγ, rfl⟩ := exists_euler_eq g
+  rw [mem_ofPred_eq, norm_entryB_euler, abs_of_nonneg (sinh_nonneg_iff.2 (by positivity)),
+    ← arsinh_le_arsinh, arsinh_sinh] at hg
+  exact ⟨(α, t, γ), ⟨Ico_subset_Icc_self hα, ⟨ht, by linarith⟩, Ico_subset_Icc_self hγ⟩, rfl⟩
+
+/-- The diagonal subgroup of `SU(1,1)` is compact. -/
+theorem isCompact_diagonalSubgroup : IsCompact (diagonalSubgroup : Set SU11) := by
+  convert isCompact_setOf_norm_entryB_le 0 using 1
+  ext g
+  simp
 
 /-- The diagonal subgroup consists of the rotations. -/
 theorem mem_diagonalSubgroup_iff_exists_rotation {g : SU11} :
