@@ -10,7 +10,7 @@ public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.Algebra.Polynomial.BigOperators
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Character.Relabel
 public import TauCeti.GroupTheory.Perm.FiberSubgroup
-import TauCeti.Algebra.MvPolynomial.Laurent.Polynomial
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Character.Laurent
 import TauCeti.RingTheory.MvPolynomial.PermInvariant.Generators
 import TauCeti.RingTheory.Polynomial.Vieta
 
@@ -43,29 +43,6 @@ namespace TauCeti.SplitTorus
 
 variable {sigma κ : Type*} [Fintype sigma] [DecidableEq κ] {R : Type*} [CommRing R]
 
-omit [Fintype sigma] in
-private theorem toMultiplicativeAlgEquiv_algebraMap (p : MvPolynomial sigma R) :
-    AddMonoidAlgebra.toMultiplicativeAlgEquiv R R (sigma →₀ ℤ)
-        (algebraMap (MvPolynomial sigma R) (LaurentRing R sigma) p) =
-      MvPolynomial.aeval (fun i ↦ MonoidAlgebra.single
-        (Multiplicative.ofAdd (Finsupp.single i (1 : ℤ))) (1 : R)) p := by
-  rw [LaurentRing.algebraMap_eq_toLaurent]
-  refine (AlgHom.congr_fun (LaurentRing.comp_toLaurent
-    (AddMonoidAlgebra.toMultiplicativeAlgEquiv R R (sigma →₀ ℤ)).toAlgHom) p).trans ?_
-  simp [LaurentRing.X_def]
-
-private theorem toMultiplicativeAlgEquiv_laurentRenameEquiv (e : Equiv.Perm sigma)
-    (x : LaurentRing R sigma) :
-    AddMonoidAlgebra.toMultiplicativeAlgEquiv R R (sigma →₀ ℤ)
-        (laurentRenameEquiv R (LaurentRing R sigma) e x) =
-      MonoidAlgebra.domCongr R R (characterRelabel e)
-        (AddMonoidAlgebra.toMultiplicativeAlgEquiv R R (sigma →₀ ℤ) x) := by
-  rw [laurentRenameEquiv_laurentRing, LaurentRing.renameEquiv_apply]
-  induction x using AddMonoidAlgebra.induction_linear with
-  | zero => simp
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | single m r => simp [LaurentRing.rename_single, Finsupp.equivMapDomain_eq_mapDomain]
-
 /-- **Generators for the functions on a split torus symmetric in each block of coordinates.** Let
 `f` label the coordinates `t i` of a split torus. A function on the torus fixed by the relabellings
 of the characters along the permutations preserving `f` is a polynomial in the coefficients of the
@@ -96,8 +73,8 @@ theorem mem_adjoin_of_forall_domCongr_characterRelabel_eq (f : sigma → κ)
     simp only [map_prod, MvPolynomial.aeval_X, ← MonoidAlgebra.of_apply]
     rw [← map_prod, ← map_mul, ← ofAdd_sum, mul_inv_cancel, map_one]
   · rintro _ ⟨⟨k, j⟩, rfl⟩
-    rw [SetLike.mem_coe, Subalgebra.mem_comap, AlgEquiv.toAlgHom_apply, toMultiplicativeAlgEquiv_algebraMap,
-      MvPolynomial.aeval_rename]
+    rw [SetLike.mem_coe, Subalgebra.mem_comap, AlgEquiv.toAlgHom_apply,
+      toMultiplicativeAlgEquiv_algebraMap, MvPolynomial.aeval_rename]
     obtain hj | hj := le_or_gt j (Fintype.card {i // f i = k})
     · rw [MvPolynomial.aeval_esymm_eq_coeff_prod_X_sub_C _ hj]
       refine mul_mem (pow_mem (neg_mem (one_mem _)) _) (Algebra.subset_adjoin

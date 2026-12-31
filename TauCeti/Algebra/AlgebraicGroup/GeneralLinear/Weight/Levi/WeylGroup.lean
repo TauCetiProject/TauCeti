@@ -43,22 +43,6 @@ universe u
 
 variable {R : Type u} [CommRing R] {N : ℕ} (w : Fin N → ℤ)
 
-/-- Restriction from `GL_N` to the diagonal torus factors through the weight Levi. -/
-theorem weightLeviDiagonalCoordinateMap_hom_comp_mkQuotient :
-    (weightLeviDiagonalCoordinateMap R w).hom.comp
-        (CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra R N)
-          (weightLeviDefiningHopfIdeal R w)).hom =
-      (diagonalTorusCoordinateMap (R := R) (N := N)).hom := by
-  rw [← CommHopfAlgCat.hom_comp, weightLeviCoordinateMap_comp_weightLeviDiagonalCoordinateMap]
-
-/-- **The diagonal torus is a closed subgroup of every weight Levi.** -/
-theorem weightLeviDiagonalCoordinateMap_surjective :
-    Function.Surjective (weightLeviDiagonalCoordinateMap R w).hom := by
-  refine Function.Surjective.of_comp (g := (CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra R N)
-    (weightLeviDefiningHopfIdeal R w)).hom) ?_
-  rw [← BialgHom.coe_comp, weightLeviDiagonalCoordinateMap_hom_comp_mkQuotient]
-  exact diagonalTorusCoordinateMap_surjective R N
-
 variable [ConnectedSpace (PrimeSpectrum R)]
 
 /-- Over a connected base, **the Weyl group of the diagonal torus in the weight Levi of `w` consists
@@ -70,7 +54,7 @@ theorem mem_weylGroup_weightLeviDiagonalCoordinateMap_iff
       ∃ σ ∈ fiberSubgroup w,
         SplitTorus.characterRelabel (Equiv.ulift.{u}.symm.permCongr σ) = v := by
   have : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
-  rw [BialgHom.mem_weylGroup_iff_exists_mapDomain_conjugatesBy _ _
+  rw [BialgHom.mem_weylGroup_iff_exists_conjugatesBy_mapDomain _ _
     (CommHopfAlgCat.mkQuotient_surjective (coordinateHopfAlgebra R N)
       (weightLeviDefiningHopfIdeal R w)), weightLeviDiagonalCoordinateMap_hom_comp_mkQuotient]
   constructor

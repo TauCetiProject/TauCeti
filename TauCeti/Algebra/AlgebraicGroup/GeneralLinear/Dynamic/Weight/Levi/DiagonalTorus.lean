@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.ClosedImmersion
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Levi.Basic
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Levi.Points
 public import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive
 
 /-!
@@ -14,8 +15,9 @@ public import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive
 
 For a weight `w : Fin N → ℤ`, the weight Levi consists of the invertible matrices whose
 `(i,j)` entry vanishes when `w i ≠ w j`. If `w` is injective, these are precisely the diagonal
-matrices. This file identifies the corresponding coordinate Hopf algebra with that of the
-diagonal split torus.
+matrices. This file constructs the restriction of functions from a weight Levi to the diagonal
+torus, for every weight, and identifies the coordinate Hopf algebra of an injective-weight Levi with
+that of the diagonal split torus.
 
 ## Main declarations
 
@@ -23,6 +25,8 @@ diagonal split torus.
   Levi, for an arbitrary weight, to the diagonal torus. By
   `TauCeti.GeneralLinear.weightLeviCoordinateMap_comp_weightLeviDiagonalCoordinateMap` it is
   compatible with restriction from `GL_N`.
+* `TauCeti.GeneralLinear.weightLeviDiagonalCoordinateMap_surjective`: the diagonal torus is a closed
+  subgroup of every weight Levi.
 * `TauCeti.GeneralLinear.weightLeviDiagonalCoordinateIso`: the coordinate Hopf algebra of an
   injective-weight Levi is that of the diagonal split torus.
 * `TauCeti.GeneralLinear.isLinearlyReductive_leviDefiningHopfIdeal_weightCocharacter`: over a
@@ -68,6 +72,8 @@ noncomputable def weightLeviDiagonalCoordinateMap (w : Fin N → ℤ) :
     (diagonalTorusCoordinateMap (R := R) (N := N))
     (weightLeviDefiningHopfIdeal_le_ker_diagonalTorusCoordinateMap R w)
 
+/-- Restricting functions from `GL_N` to the weight Levi of `w` and then to the diagonal torus is
+restricting them from `GL_N` to the diagonal torus. -/
 @[simp]
 theorem weightLeviCoordinateMap_comp_weightLeviDiagonalCoordinateMap
     (w : Fin N → ℤ) :
@@ -76,6 +82,52 @@ theorem weightLeviCoordinateMap_comp_weightLeviDiagonalCoordinateMap
       weightLeviDiagonalCoordinateMap R w =
         diagonalTorusCoordinateMap (R := R) (N := N) := by
   exact CommHopfAlgCat.mkQuotient_comp_liftQuotient _ _ _
+
+section Restriction
+
+variable {R} (w : Fin N → ℤ)
+
+/-- Restriction from `GL_N` to the diagonal torus factors through the weight Levi. -/
+theorem weightLeviDiagonalCoordinateMap_hom_comp_mkQuotient :
+    (weightLeviDiagonalCoordinateMap R w).hom.comp
+        (CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra R N)
+          (weightLeviDefiningHopfIdeal R w)).hom =
+      (diagonalTorusCoordinateMap (R := R) (N := N)).hom := by
+  rw [← CommHopfAlgCat.hom_comp, weightLeviCoordinateMap_comp_weightLeviDiagonalCoordinateMap]
+
+/-- **The diagonal torus is a closed subgroup of every weight Levi.** -/
+theorem weightLeviDiagonalCoordinateMap_surjective :
+    Function.Surjective (weightLeviDiagonalCoordinateMap R w).hom := by
+  refine Function.Surjective.of_comp (g := (CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra R N)
+    (weightLeviDefiningHopfIdeal R w)).hom) ?_
+  rw [← BialgHom.coe_comp, weightLeviDiagonalCoordinateMap_hom_comp_mkQuotient]
+  exact diagonalTorusCoordinateMap_surjective R N
+
+/-- The generic matrix of the weight Levi restricts to the diagonal matrix of the coordinate
+characters of the torus. -/
+@[simp↓]
+theorem map_weightLeviGenericMatrix_weightLeviDiagonalCoordinateMap :
+    (weightLeviGenericMatrix R w).map (weightLeviDiagonalCoordinateMap R w).hom =
+      Matrix.diagonal fun i ↦ MonoidAlgebra.single
+        (Multiplicative.ofAdd (Finsupp.single (ULift.up i) 1)) 1 := by
+  rw [← map_genericMatrix_diagonalTorusCoordinateMap,
+    ← weightLeviDiagonalCoordinateMap_hom_comp_mkQuotient w, weightLeviGenericMatrix_def,
+    Matrix.map_map, BialgHom.coe_comp]
+
+/-- The matrix of a point of the diagonal torus, viewed in the weight Levi, is the diagonal matrix
+of its coordinates. -/
+theorem coe_weightLeviPointsMulEquiv_mapDomain_weightLeviDiagonalCoordinateMap
+    {A : Type*} [CommRing A] [Algebra R A]
+    (s : WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin N) →₀ ℤ)) →ₐ[R] A)) :
+    ((weightLeviPointsMulEquiv w ((weightLeviDiagonalCoordinateMap R w).hom.mapDomain s) :
+        GL (Fin N) A) : Matrix (Fin N) (Fin N) A) =
+      Matrix.diagonal fun i ↦ (SplitTorus.pointsMulEquiv s (ULift.up i) : A) := by
+  rw [← map_weightLeviGenericMatrix, BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.coe_comp,
+    ← Matrix.map_map, BialgHom.coe_toAlgHom,
+    map_weightLeviGenericMatrix_weightLeviDiagonalCoordinateMap, Matrix.diagonal_map (map_zero _)]
+  simp only [SplitTorus.pointsMulEquiv_apply_coe]
+
+end Restriction
 
 private theorem mapPointsFunctor_weightLeviDiagonalCoordinateMap_app
     (w : Fin N → ℤ) (A : CommAlgCat.{u} R)

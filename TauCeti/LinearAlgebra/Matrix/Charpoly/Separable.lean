@@ -29,8 +29,9 @@ entries of any such diagonalization are units (`Matrix.isUnit_of_mul_eq_mul_diag
 the diagonal entries of any diagonalization of a matrix with separable characteristic polynomial
 are distinct (`Matrix.injective_of_separable_of_mul_eq_mul_diagonal`). For a block-diagonal matrix
 the diagonalizing matrix can be chosen block diagonal
-(`Matrix.exists_forall_ne_mul_eq_mul_diagonal_of_separable`): the projections onto the blocks
-commute with the matrix, so each eigenvector lies in one block.
+(`Matrix.exists_forall_apply_eq_zero_and_mul_eq_mul_diagonal_of_separable`): the projections onto
+the blocks commute with the matrix, so each eigenvector lies in one block
+(`Matrix.eq_of_mul_eq_mul_diagonal_of_apply_ne_zero`).
 
 ## Main results
 
@@ -47,8 +48,11 @@ commute with the matrix, so each eigenvector lies in one block.
   unit diagonal entries.
 * `Matrix.injective_of_separable_of_mul_eq_mul_diagonal`: a diagonalization of a matrix with
   separable characteristic polynomial has distinct diagonal entries.
-* `Matrix.exists_forall_ne_mul_eq_mul_diagonal_of_separable`: a block-diagonal matrix with split
-  separable characteristic polynomial is conjugate to a diagonal matrix by a block-diagonal matrix.
+* `Matrix.eq_of_mul_eq_mul_diagonal_of_apply_ne_zero`: in a diagonalization of a block-diagonal
+  matrix with distinct eigenvalues, each eigenvector is supported in one block.
+* `Matrix.exists_forall_apply_eq_zero_and_mul_eq_mul_diagonal_of_separable`: a block-diagonal matrix
+  with split separable characteristic polynomial is conjugate to a diagonal matrix by a
+  block-diagonal matrix.
 * `Matrix.ne_scalar_of_separable_charpoly`: over a nontrivial commutative ring, a matrix of size
   at least two with separable characteristic polynomial is not scalar.
 -/
@@ -148,7 +152,7 @@ theorem injective_of_separable_of_mul_eq_mul_diagonal {R : Type*} [CommRing R] [
 
 /-- An eigenvector of a block-diagonal matrix, taken from a diagonalization with distinct
 eigenvalues, is supported in one block. -/
-private theorem eq_of_mul_eq_mul_diagonal_of_apply_ne_zero {F κ : Type*} [Field F]
+theorem eq_of_mul_eq_mul_diagonal_of_apply_ne_zero {F κ : Type*} [Field F]
     {M : Matrix ι ι F} {b : ι → κ} (hb : ∀ i j, b i ≠ b j → M i j = 0) {P : GL ι F} {d : ι → F}
     (hd : Function.Injective d) (hP : M * P = P * diagonal d) {i k j : ι} (hi : P i j ≠ 0)
     (hk : P k j ≠ 0) : b i = b k := by
@@ -176,7 +180,7 @@ private theorem eq_of_mul_eq_mul_diagonal_of_apply_ne_zero {F κ : Type*} [Field
 /-- **A block-diagonal matrix with split separable characteristic polynomial is conjugate to a
 diagonal matrix by a block-diagonal matrix.** Here the blocks are the fibres of a labelling `b` of
 the indices. -/
-theorem exists_forall_ne_mul_eq_mul_diagonal_of_separable {F κ : Type*} [Field F]
+theorem exists_forall_apply_eq_zero_and_mul_eq_mul_diagonal_of_separable {F κ : Type*} [Field F]
     (M : Matrix ι ι F) (hs : M.charpoly.Splits) (hM : M.charpoly.Separable) (b : ι → κ)
     (hb : ∀ i j, b i ≠ b j → M i j = 0) :
     ∃ (P : GL ι F) (d : ι → F), (∀ i j, b i ≠ b j → P i j = 0) ∧ M * P = P * diagonal d := by

@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Restriction
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Disc
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SmoothConnected
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Discriminant
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Separable
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.ClassFunction
@@ -44,7 +45,8 @@ of the characteristic polynomial and of the inverse of the determinant. So over 
 example over `ℤ`, the class functions of `GLₙ` are the Weyl-invariant functions on the diagonal
 torus (`TauCeti.GeneralLinear.classFunctionsEquivWeylInvariants`).
 
-From this the conjugation invariants of `GLₙ` are computed, for `n ≥ 1`: the coefficients
+Since a class function over a domain is determined on the diagonal torus, the conjugation invariants
+of `GLₙ` can also be computed explicitly, for `n ≥ 1`: the coefficients
 `c₀, …, c_{n-1}` of the characteristic polynomial of the generic matrix, with `c₀ = (-1)ⁿ det`
 inverted, are algebraically independent over every commutative ring
 (`TauCeti.GeneralLinear.charpolyCoeffAlgHom_injective`) and, over a domain, generate the
@@ -65,8 +67,9 @@ polynomial in those coefficients (`MvPolynomial.range_vietaAlgHom`).
 * `TauCeti.GeneralLinear.exists_eq_mul_diagonalPoint_mul_inv_of_separable`: a point with values
   in a field, whose characteristic polynomial splits and is separable, is conjugate to a diagonal
   point.
-* `TauCeti.GeneralLinear.discr_genericMatrix_ne_zero`: over a domain, the generic matrix of `GLₙ`
-  has nonzero discriminant.
+* `TauCeti.GeneralLinear.discr_genericMatrix_ne_zero`: over a nontrivial ring, the generic matrix of
+  `GLₙ` has nonzero discriminant, even on the diagonal torus
+  (`TauCeti.GeneralLinear.discr_map_genericMatrix_diagonalTorusCoordinateMap_ne_zero`).
 * `TauCeti.GeneralLinear.classFunctionsRestrict_diagonalTorusCoordinateMap_injective`: the
   Chevalley restriction map of `GLₙ` over a domain is injective.
 * `TauCeti.GeneralLinear.classFunctionsRestrict_diagonalTorusCoordinateMap_surjective`: the
@@ -86,7 +89,9 @@ polynomial in those coefficients (`MvPolynomial.range_vietaAlgHom`).
 
 ## References
 
-* G. Böckle, M. Harris, C. Khare, J. A. Thorne, arXiv:1609.03491v2, §3.
+* G. Böckle, M. Harris, C. Khare, J. A. Thorne, arXiv:1609.03491v2, §3 and
+  Proposition 8.3 (integral Chevalley restriction; surjectivity is proved here by explicit
+  generators instead of highest weights).
 * R. Steinberg, *Regular elements of semisimple algebraic groups*, Publ. Math. IHÉS **25** (1965),
   §6.
 -/
@@ -153,13 +158,31 @@ theorem classFunctionsRestrict_diagonalTorusCoordinateMap_surjective
       diagonalTorusCoordinateMap_ringInverse_det_genericMatrix R n⟩
   · refine ⟨_, HopfAlgebra.conjugationInvariants_eq_classFunctions R (coordinateHopfAlgebra R n) ▸
       charpoly_coeff_genericMatrix_mem_conjugationInvariants R n k, ?_⟩
-    rw [← Polynomial.coeff_map, ← Matrix.charpoly_map, AlgHom.coe_toRingHom,
-      BialgHom.coe_toAlgHom, map_genericMatrix_diagonalTorusCoordinateMap,
-      Matrix.charpoly_diagonal]
-    exact congrArg (fun q ↦ q.coeff k)
-      ((Equiv.subtypeUnivEquiv fun _ : Fin n ↦ (rfl : () = ())).prod_comp fun i ↦
-        X - C (MonoidAlgebra.single (Multiplicative.ofAdd
-          (Finsupp.single (ULift.up.{u} i) (1 : ℤ))) (1 : R))).symm
+    rw [RingHom.coe_coe, BialgHom.coe_toAlgHom, Matrix.map_charpoly_coeff,
+      map_genericMatrix_diagonalTorusCoordinateMap, Matrix.charpoly_diagonal]
+    refine congrArg (fun q : Polynomial (MonoidAlgebra R _) ↦ q.coeff k) (Eq.symm ?_)
+    refine Fintype.prod_equiv (Equiv.subtypeUnivEquiv fun _ : Fin n ↦ (rfl : () = ())) _ _ ?_
+    exact fun _ ↦ by rw [Equiv.subtypeUnivEquiv_apply]
+
+/-- **On the diagonal torus, the generic matrix of `GLₙ` has nonzero discriminant** over every
+nontrivial ring: over a residue field it is a diagonal matrix with distinct entries. -/
+theorem discr_map_genericMatrix_diagonalTorusCoordinateMap_ne_zero [Nontrivial R] :
+    ((genericMatrix R n).map (diagonalTorusCoordinateMap (R := R) (N := n)).hom).discr ≠ 0 := by
+  obtain ⟨m, hm⟩ := Ideal.exists_maximal R
+  refine ne_zero_of_map (f := MonoidAlgebra.mapRingHom _ (Ideal.Quotient.mk m)) ?_
+  rw [← Matrix.discr_map, map_genericMatrix_diagonalTorusCoordinateMap,
+    Matrix.diagonal_map (map_zero _), Matrix.discr_diagonal_ne_zero_iff]
+  intro i j hij
+  simp only [MonoidAlgebra.mapRingHom_single, map_one] at hij
+  simpa [Finsupp.single_left_inj] using MonoidAlgebra.single_left_injective one_ne_zero hij
+
+/-- **The generic matrix of `GLₙ` has nonzero discriminant** over every nontrivial ring, since it
+has nonzero discriminant on the diagonal torus. -/
+theorem discr_genericMatrix_ne_zero [Nontrivial R] : (genericMatrix R n).discr ≠ 0 := by
+  refine ne_zero_of_map (f := RingHomClass.toRingHom
+    (diagonalTorusCoordinateMap (R := R) (N := n)).hom) ?_
+  rw [← Matrix.discr_map, RingHom.coe_coe]
+  exact discr_map_genericMatrix_diagonalTorusCoordinateMap_ne_zero
 
 end Ring
 
@@ -167,44 +190,19 @@ section Domain
 
 variable {R : Type u} [CommRing R] [IsDomain R] {n : ℕ}
 
-/-- **The generic matrix of `GLₙ` has nonzero discriminant**: it specializes to a diagonal matrix
-with distinct entries over an algebraic closure of the fraction field of `R`. -/
-theorem discr_genericMatrix_ne_zero : (genericMatrix R n).discr ≠ 0 := by
-  let L := AlgebraicClosure (FractionRing R)
-  let e := Infinite.natEmbedding L
-  have he (i : Fin n) : e (i + 1) - e 0 ≠ 0 := sub_ne_zero.2 (fun h ↦ by simpa using e.injective h)
-  let t : Fin n → Lˣ := fun i ↦ Units.mk0 _ (he i)
-  intro h0
-  have h := congrArg (diagonalPoint (R := R) t).ofConv h0
-  rw [map_zero, ← AlgHom.coe_toRingHom, ← Matrix.discr_map] at h
-  refine (Matrix.discr_diagonal_ne_zero_iff (d := fun i ↦ (t i : L))).2 ?_ ?_
-  · intro i j hij
-    simp only [t, Units.val_mk0] at hij
-    simpa [Fin.val_inj] using e.injective (sub_left_injective hij)
-  · simpa [map_genericMatrix_diagonalPoint] using h
-
 /-- A class function of `GLₙ` over a domain vanishing at every diagonal point with values in an
 algebraic closure of the fraction field of `O(GLₙ)` vanishes. -/
 private theorem eq_zero_of_forall_diagonalPoint {f : coordinateHopfAlgebra R n}
     (hf : f ∈ HopfAlgebra.classFunctions R (coordinateHopfAlgebra R n))
     (h : ∀ t : Fin n → (AlgebraicClosure (FractionRing (coordinateHopfAlgebra R n)))ˣ,
       (diagonalPoint (R := R) t).ofConv f = 0) : f = 0 := by
-  let O := coordinateHopfAlgebra R n
-  let L := AlgebraicClosure (FractionRing O)
-  let x₀ : O →ₐ[R] L := IsScalarTower.toAlgHom R O L
-  have hx₀ : Function.Injective x₀ := by
-    simp only [x₀, IsScalarTower.coe_toAlgHom', IsScalarTower.algebraMap_eq O (FractionRing O) L,
-      RingHom.coe_comp]
-    exact (algebraMap (FractionRing O) L).injective.comp (IsFractionRing.injective O _)
-  -- The generic point `x₀` has separable characteristic polynomial, since the generic matrix has
-  -- nonzero discriminant and `x₀` is injective.
-  have hsep : ((genericMatrix R n).map x₀).charpoly.Separable :=
-    (Matrix.separable_charpoly_map_iff (f := x₀.toRingHom) hx₀).2 discr_genericMatrix_ne_zero
+  -- The generic matrix has nonzero discriminant, so it is enough to conjugate the points at which
+  -- its characteristic polynomial is separable.
+  refine HopfAlgebra.eq_zero_of_mem_classFunctions_of_discr_ne_zero
+    (discr_genericMatrix_ne_zero (R := R) (n := n)) hf fun x hx ↦ ?_
   obtain ⟨g, s, hconj⟩ :=
-    exists_eq_mul_diagonalPoint_mul_inv_of_separable (toConv x₀) (IsAlgClosed.splits _) hsep
-  have hval := HopfAlgebra.apply_mul_mul_inv_of_mem_classFunctions hf g (diagonalPoint s)
-  rw [← hconj, ofConv_toConv, h s] at hval
-  exact hx₀ (hval.trans (map_zero x₀).symm)
+    exists_eq_mul_diagonalPoint_mul_inv_of_separable x (IsAlgClosed.splits _) hx
+  exact ⟨g, diagonalPoint s, hconj, h s⟩
 
 /-- **A class function of `GLₙ` over a domain is determined by its restriction to the diagonal
 torus**: if the restriction vanishes, so does the class function. -/

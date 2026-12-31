@@ -21,11 +21,14 @@ involve the variables of a single block and are symmetric in them
 (`TauCeti.permInvariants_fiberSubgroup_eq_iSup`), hence by the elementary symmetric polynomials of
 the blocks (`TauCeti.permInvariants_fiberSubgroup_eq_adjoin_esymm`). For Laurent polynomials the
 inverse of the product of all the variables has to be added to the generators
-(`TauCeti.mem_adjoin_of_forall_laurentRenameEquiv_eq`). When `f` is constant these statements are
-the fundamental theorem of symmetric polynomials and its Laurent version.
+(`TauCeti.mem_adjoin_of_forall_laurentRenameEquiv_eq`). For constant `f` the last two statements
+are the generation part of the fundamental theorem of symmetric polynomials and its Laurent version.
 
-The proof does not divide by the order of the group, so it works over every commutative semiring of
-coefficients. The invariants are spanned by the orbit sums of monomials
+The generation by the symmetric polynomials of the blocks holds over every commutative semiring of
+coefficients, since the proof does not divide by the order of the group. The statements on
+elementary symmetric polynomials need a commutative ring.
+
+The invariants are spanned by the orbit sums of monomials
 (`TauCeti.MvPolynomial.span_range_orbitSum`). An orbit of exponent vectors is the product of the
 orbits of the restrictions of the exponent vector to the blocks, so the orbit sum is the product
 over the blocks of orbit sums in the variables of one block, which are symmetric. This is for
@@ -118,12 +121,12 @@ private theorem orbitSum_fiberSubgroup_eq_prod [Finite σ] [Fintype (Set.range f
   refine sum_nbij' (fun c k ↦ c.subtypeDomain (f · = k)) g ?_ ?_
     (fun c _ ↦ hg' c) (fun c _ ↦ funext (hg c)) ?_
   · intro c hc
-    simpa using permOrbitRel_fiberSubgroup_iff.1 (by simpa using hc)
+    simp only [Fintype.mem_piFinset, Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hc ⊢
+    exact fun k ↦ permOrbitRel_fiberSubgroup_iff.1 hc k k.property
   · intro c hc
-    have hc' : ∀ k : Set.range f, permOrbitRel ⊤ (d.subtypeDomain (f · = k)) (c k) := by
-      simpa only [Fintype.mem_piFinset, Set.Finite.mem_toFinset, Set.mem_ofPred_eq] using hc
-    simpa using permOrbitRel_fiberSubgroup_iff.2 fun k hk ↦ by
-      simpa only [hg c ⟨k, hk⟩] using hc' ⟨k, hk⟩
+    simp only [Fintype.mem_piFinset, Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hc ⊢
+    exact permOrbitRel_fiberSubgroup_iff.2 fun k hk ↦ by
+      simpa only [hg c ⟨k, hk⟩] using hc ⟨k, hk⟩
   · intro c _
     rw [← monomial_sum_one]
     exact congrArg (monomial · 1) (hg' c).symm
@@ -193,7 +196,7 @@ theorem permInvariants_fiberSubgroup_eq_iSup :
       refine le_iSup (fun k ↦ (symmetricSubalgebra {i // f i = k} R).map (rename Subtype.val)) (f i)
         ⟨rename g r, IsSymmetric.rename hr g, ?_⟩
       simp only [RingHom.coe_coe, rename_rename]
-      congr 2
+      exact congrArg (rename · r) (funext fun _ ↦ by simp [g])
     · have : IsEmpty {j : {j // j ∈ p.vars} // (f ∘ Subtype.val) j = k} :=
         ⟨fun j ↦ hk ⟨j, j.val.property, j.property⟩⟩
       rw [eq_C_of_isEmpty r, RingHom.coe_coe, RingHom.coe_coe, rename_C, rename_C]
@@ -204,11 +207,11 @@ theorem permInvariants_fiberSubgroup_eq_iSup :
 
 end Semiring
 
-variable [Fintype σ] [DecidableEq κ] [CommRing R]
+variable [CommRing R]
 
 /-- **The elementary symmetric polynomials of the blocks generate the polynomials symmetric in each
-block of variables.** -/
-theorem permInvariants_fiberSubgroup_eq_adjoin_esymm (f : σ → κ) :
+block of variables**, for finite blocks. -/
+theorem permInvariants_fiberSubgroup_eq_adjoin_esymm (f : σ → κ) [∀ k, Fintype {i // f i = k}] :
     permInvariants R (fiberSubgroup f) = Algebra.adjoin R
       (Set.range fun x : κ × ℕ ↦ rename Subtype.val (esymm {i // f i = x.1} R x.2)) := by
   rw [permInvariants_fiberSubgroup_eq_iSup]
@@ -218,7 +221,7 @@ theorem permInvariants_fiberSubgroup_eq_adjoin_esymm (f : σ → κ) :
   ext p
   simp
 
-variable {S : Type*} [CommRing S]
+variable [Fintype σ] [DecidableEq κ] {S : Type*} [CommRing S]
   [Algebra (MvPolynomial σ R) S] [Algebra R S] [IsScalarTower R (MvPolynomial σ R) S]
   [IsLocalization.Away (∏ i, X i : MvPolynomial σ R) S]
 

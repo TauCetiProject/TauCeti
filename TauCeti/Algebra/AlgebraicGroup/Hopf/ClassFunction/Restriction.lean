@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.WeylGroup
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Basic
+public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Disc
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Discriminant
 
 /-!
 # Restriction of class functions to a diagonalizable subgroup
@@ -29,6 +32,12 @@ Weyl group is realized by a rational point `g` normalizing `D(X)`, whose inverse
 restricts to `D(X)` as the automorphism of `R[X]` induced by `w`. Only rational normalizing points
 enter, as in the definition of `BialgHom.weylGroup`.
 
+For a group `G` with integral coordinate ring `H`, injectivity of the restriction map can be checked
+at the generic point (`TauCeti.HopfAlgebra.eq_zero_of_mem_classFunctions_of_discr_ne_zero`): given a
+matrix over `H` with nonzero discriminant, for example the generic matrix of a matrix group, a class
+function vanishes if every geometric point at which that matrix has separable characteristic
+polynomial is conjugate to a point where the function vanishes.
+
 ## Main declarations
 
 * `BialgHom.map_mem_weylInvariants`: the restriction of a class function to `D(X)` is Weyl
@@ -37,6 +46,8 @@ enter, as in the definition of `BialgHom.weylGroup`.
   character of `G` is fixed by the Weyl group.
 * `BialgHom.classFunctionsRestrict`: restriction as an algebra map from the class functions to
   the Weyl invariants.
+* `TauCeti.HopfAlgebra.eq_zero_of_mem_classFunctions_of_discr_ne_zero`: a criterion for a class
+  function to vanish, by conjugating the generic point.
 
 ## References
 
@@ -95,3 +106,31 @@ theorem val_comp_classFunctionsRestrict :
   AlgHom.ext fun _ ↦ coe_classFunctionsRestrict π hπ _
 
 end BialgHom
+
+open WithConv
+
+namespace TauCeti.HopfAlgebra
+
+variable {R H ι : Type*} [CommRing R] [CommRing H] [IsDomain H] [HopfAlgebra R H] [Fintype ι]
+  [DecidableEq ι]
+
+/-- **A class function vanishes if it vanishes on the regular semisimple conjugates.** Let `G` be an
+affine group scheme with integral coordinate ring `H`, and let `M` be a matrix over `H` with nonzero
+discriminant. Suppose that every geometric point `x` of `G` at which the characteristic polynomial
+of `M` is separable is conjugate to a point where the class function `f` vanishes. Then `f = 0`,
+because the generic point of `G` is such a point `x`. -/
+theorem eq_zero_of_mem_classFunctions_of_discr_ne_zero {M : Matrix ι ι H} (hM : M.discr ≠ 0)
+    {f : H} (hf : f ∈ classFunctions R H)
+    (h : ∀ x : WithConv (H →ₐ[R] AlgebraicClosure (FractionRing H)),
+      (M.map x.ofConv).charpoly.Separable → ∃ g y, x = g * y * g⁻¹ ∧ y.ofConv f = 0) : f = 0 := by
+  let L := AlgebraicClosure (FractionRing H)
+  have := FaithfulSMul.trans H (FractionRing H) L
+  have hinj : Function.Injective (algebraMap H L) := FaithfulSMul.algebraMap_injective H L
+  obtain ⟨g, y, hconj, hy⟩ := h (toConv (IsScalarTower.toAlgHom R H L)) <| by
+    rw [ofConv_toConv, IsScalarTower.coe_toAlgHom']
+    exact (Matrix.separable_charpoly_map_iff hinj).2 hM
+  refine hinj ?_
+  rw [map_zero, ← hy, ← apply_mul_mul_inv_of_mem_classFunctions hf g y, ← hconj, ofConv_toConv,
+    IsScalarTower.toAlgHom_apply]
+
+end TauCeti.HopfAlgebra

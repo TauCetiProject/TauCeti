@@ -163,7 +163,7 @@ theorem mem_weylGroup_iff_exists_conjugatesBy {w : MulAut X} :
 /-- **The Weyl group in a closed subgroup.** Let `D(X) → G' → G` be closed subgroups, `f` being the
 restriction of functions from `G` to `G'`. An automorphism of the characters is in the Weyl group of
 `D(X)` in `G'` exactly when it is induced by conjugation in `G` by a rational point of `G'`. -/
-theorem mem_weylGroup_iff_exists_mapDomain_conjugatesBy {H' : Type*} [CommRing H']
+theorem mem_weylGroup_iff_exists_conjugatesBy_mapDomain {H' : Type*} [CommRing H']
     [HopfAlgebra R H'] {f : H' →ₐc[R] H} (hf : Function.Surjective f) {w : MulAut X} :
     w ∈ weylGroup π hπ ↔
       ∃ g : WithConv (H →ₐ[R] R), (π.comp f).ConjugatesBy (f.mapDomain g) w.toMonoidHom := by

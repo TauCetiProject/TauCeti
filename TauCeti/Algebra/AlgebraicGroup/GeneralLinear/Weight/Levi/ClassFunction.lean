@@ -7,12 +7,10 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Levi.WeylGroup
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Restriction
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
-import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Conjugation.Invariants
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Conjugation.Chevalley
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.Determinant
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Levi.Geometry
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.QuotientIso
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Discriminant
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Separable
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
@@ -45,19 +43,21 @@ on `T` therefore vanishes at the generic point of `M`, hence is zero.
 
 ## Main declarations
 
-* `TauCeti.GeneralLinear.weightLeviGenericMatrix`: the generic matrix of `M`.
-* `TauCeti.GeneralLinear.weightLeviPointsMulEquiv`: the points of `M` are the block-diagonal
-  invertible matrices.
+* `exists_eq_mul_mapDomain_weightLeviDiagonalCoordinateMap_mul_inv_of_separable`, in the namespace
+  `TauCeti.GeneralLinear`: a point of `M` with split separable characteristic polynomial is
+  conjugate in `M` to a point of `T`.
 * `TauCeti.GeneralLinear.weylInvariants_weightLeviDiagonalCoordinateMap_eq_adjoin`: generators of
   the Weyl-invariant functions on `T`.
 * `TauCeti.GeneralLinear.classFunctionsRestrict_weightLeviDiagonalCoordinateMap_surjective`,
   `TauCeti.GeneralLinear.classFunctionsRestrict_weightLeviDiagonalCoordinateMap_injective`: the
   Chevalley restriction map of `M` is surjective, and over a domain injective.
 * `TauCeti.GeneralLinear.classFunctionsEquivWeylInvariantsWeightLevi`: the isomorphism over a
-domain.
+  domain.
 
 ## References
 
+* G. Böckle, M. Harris, C. Khare, J. A. Thorne, arXiv:1609.03491v2, Proposition 8.3, for the
+  integral statement; surjectivity is proved here by explicit generators instead of highest weights.
 * R. Steinberg, *Regular elements of semisimple algebraic groups*, Publ. Math. IHÉS **25** (1965),
   §6.
 * J. C. Jantzen, *Representations of Algebraic Groups*, 2nd ed. (2003), Part II, §1.8.
@@ -72,122 +72,39 @@ namespace TauCeti.GeneralLinear
 
 universe u
 
-variable (R : Type u) [CommRing R] {N : ℕ} (w : Fin N → ℤ)
-
-/-- The generic matrix of the weight Levi of `w`: the image of the generic matrix of `GL_N` in the
-coordinate ring of the Levi. -/
-noncomputable def weightLeviGenericMatrix :
-    Matrix (Fin N) (Fin N) (weightLeviCoordinateHopfAlgebra R w) :=
-  (genericMatrix R N).map (CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra R N)
-    (weightLeviDefiningHopfIdeal R w)).hom
-
-/-- The generic matrix of a weight Levi is the image of the generic matrix of `GL_N`. -/
-theorem weightLeviGenericMatrix_def :
-    weightLeviGenericMatrix R w = (genericMatrix R N).map (CommHopfAlgCat.mkQuotient
-      (coordinateHopfAlgebra R N) (weightLeviDefiningHopfIdeal R w)).hom := by
-  rw [weightLeviGenericMatrix]
-
-/-- The entries of the generic matrix of a weight Levi between different blocks vanish. -/
-theorem weightLeviGenericMatrix_apply_of_ne {i j : Fin N} (hij : w i ≠ w j) :
-    weightLeviGenericMatrix R w i j = 0 := by
-  rw [weightLeviGenericMatrix, Matrix.map_apply, genericMatrix_apply,
-    CommHopfAlgCat.mkQuotient_apply]
-  exact weightLeviQuotient_mk_genericMatrix_apply_of_ne R w hij
-
-variable {R}
-
-/-- The generic matrix of the weight Levi restricts to the diagonal matrix of the coordinate
-characters of the torus. -/
-theorem map_weightLeviGenericMatrix_weightLeviDiagonalCoordinateMap :
-    (weightLeviGenericMatrix R w).map (weightLeviDiagonalCoordinateMap R w).hom =
-      Matrix.diagonal fun i ↦ MonoidAlgebra.single
-        (Multiplicative.ofAdd (Finsupp.single (ULift.up i) 1)) 1 := by
-  rw [← map_genericMatrix_diagonalTorusCoordinateMap,
-    ← weightLeviDiagonalCoordinateMap_hom_comp_mkQuotient w, weightLeviGenericMatrix,
-    Matrix.map_map, BialgHom.coe_comp]
-
-section Points
-
-universe v
-
-variable {A : Type v} [CommRing A] [Algebra R A]
-
-/-- **The points of the weight Levi of `w` are the block-diagonal invertible matrices**: the
-`g ∈ GL_N(A)` with `g i j = 0` whenever `w i ≠ w j`. -/
-noncomputable def weightLeviPointsMulEquiv :
-    WithConv (weightLeviCoordinateHopfAlgebra R w →ₐ[R] A) ≃* leviSubgroup w A :=
-  CommHopfAlgCat.quotientPointsMulEquivOfMemIff (A := CommAlgCat.of R A) _ _ (pointsMulEquiv N) _
-    fun g ↦ (mem_weightLeviDefiningPointsSubgroup_iff_apply_eq_zero R w g).trans
-      (mem_leviSubgroup w).symm
-
-/-- The matrix of a point of the weight Levi is the matrix of its image in `GL_N`. -/
-@[simp]
-theorem coe_weightLeviPointsMulEquiv
-    (x : WithConv (weightLeviCoordinateHopfAlgebra R w →ₐ[R] A)) :
-    (weightLeviPointsMulEquiv w x : GL (Fin N) A) =
-      pointsMulEquiv N ((CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra R N)
-        (weightLeviDefiningHopfIdeal R w)).hom.mapDomain x) :=
-  CommHopfAlgCat.coe_quotientPointsMulEquivOfMemIff (A := CommAlgCat.of R A) ..
-
-/-- Evaluating the generic matrix of the weight Levi at a point gives the matrix of that point. -/
-theorem map_weightLeviGenericMatrix (x : WithConv (weightLeviCoordinateHopfAlgebra R w →ₐ[R] A)) :
-    (weightLeviGenericMatrix R w).map x.ofConv = (weightLeviPointsMulEquiv w x : GL (Fin N) A) := by
-  rw [coe_weightLeviPointsMulEquiv, pointsMulEquiv_apply, BialgHom.mapDomain_apply,
-    ← map_genericMatrix_eq_coe_pointToGeneralLinear, weightLeviGenericMatrix, Matrix.map_map,
-    ofConv_toConv, AlgHom.coe_comp, BialgHom.coe_toAlgHom]
-
-/-- The matrix of a point of the diagonal torus, viewed in the weight Levi, is the diagonal matrix
-of its coordinates. -/
-theorem coe_weightLeviPointsMulEquiv_mapDomain_weightLeviDiagonalCoordinateMap
-    (s : WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin N) →₀ ℤ)) →ₐ[R] A)) :
-    ((weightLeviPointsMulEquiv w ((weightLeviDiagonalCoordinateMap R w).hom.mapDomain s) :
-        GL (Fin N) A) : Matrix (Fin N) (Fin N) A) =
-      Matrix.diagonal fun i ↦ (SplitTorus.pointsMulEquiv s (ULift.up i) : A) := by
-  rw [← map_weightLeviGenericMatrix, BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.coe_comp,
-    ← Matrix.map_map, BialgHom.coe_toAlgHom,
-    map_weightLeviGenericMatrix_weightLeviDiagonalCoordinateMap, Matrix.diagonal_map (map_zero _)]
-  simp only [SplitTorus.pointsMulEquiv_apply_coe]
+variable {R : Type u} [CommRing R] {N : ℕ} (w : Fin N → ℤ)
 
 /-- **A point of a weight Levi with split separable characteristic polynomial is conjugate, inside
 the Levi, to a point of the diagonal torus.** -/
-theorem exists_eq_mul_weightLeviDiagonal_mul_inv_of_separable {L : Type*} [Field L] [Algebra R L]
-    (x : WithConv (weightLeviCoordinateHopfAlgebra R w →ₐ[R] L))
+theorem exists_eq_mul_mapDomain_weightLeviDiagonalCoordinateMap_mul_inv_of_separable
+    {L : Type*} [Field L] [Algebra R L] (x : WithConv (weightLeviCoordinateHopfAlgebra R w →ₐ[R] L))
     (hs : ((weightLeviGenericMatrix R w).map x.ofConv).charpoly.Splits)
     (hx : ((weightLeviGenericMatrix R w).map x.ofConv).charpoly.Separable) :
     ∃ g s, x = g * (weightLeviDiagonalCoordinateMap R w).hom.mapDomain s * g⁻¹ := by
   rw [map_weightLeviGenericMatrix] at hs hx
-  obtain ⟨P, d, hP, hPd⟩ := Matrix.exists_forall_ne_mul_eq_mul_diagonal_of_separable _ hs hx w
-    fun i j ↦ (mem_leviSubgroup w).mp (weightLeviPointsMulEquiv w x).prop i j
+  obtain ⟨P, d, hP, hPd⟩ :=
+    Matrix.exists_forall_apply_eq_zero_and_mul_eq_mul_diagonal_of_separable _ hs hx w
+      fun i j ↦ (mem_leviSubgroup w).mp (weightLeviPointsMulEquiv w x).prop i j
   have hd := Matrix.isUnit_of_mul_eq_mul_diagonal (Units.isUnit _) hPd
   refine ⟨(weightLeviPointsMulEquiv w).symm ⟨P, (mem_leviSubgroup w).mpr hP⟩,
     SplitTorus.pointsMulEquiv.symm fun i ↦ (hd i.down).unit,
     (weightLeviPointsMulEquiv w).injective (Subtype.ext (Units.ext ?_))⟩
-  rw [map_mul, map_mul, map_inv, MulEquiv.apply_symm_apply, Subgroup.coe_mul, Subgroup.coe_mul,
-    Subgroup.coe_inv, Units.val_mul, Units.val_mul,
-    coe_weightLeviPointsMulEquiv_mapDomain_weightLeviDiagonalCoordinateMap,
+  simp only [map_mul, map_inv, MulEquiv.apply_symm_apply, Subgroup.coe_mul, Subgroup.coe_inv,
+    Units.val_mul]
+  rw [coe_weightLeviPointsMulEquiv_mapDomain_weightLeviDiagonalCoordinateMap,
     MulEquiv.apply_symm_apply]
   simp only [IsUnit.unit_spec]
   rw [← hPd, mul_assoc, Units.mul_inv, mul_one]
 
-end Points
-
-/-- The generic matrix of a weight Levi has nonzero discriminant over every nontrivial ring: on the
-diagonal torus over a residue field it is a diagonal matrix with distinct entries. -/
+/-- The generic matrix of a weight Levi has nonzero discriminant over every nontrivial ring, since
+it has nonzero discriminant on the diagonal torus. -/
 theorem discr_weightLeviGenericMatrix_ne_zero [Nontrivial R] :
     (weightLeviGenericMatrix R w).discr ≠ 0 := by
-  obtain ⟨m, hm⟩ := Ideal.exists_maximal R
-  let φ := (MonoidAlgebra.mapRingHom (Multiplicative (ULift.{u} (Fin N) →₀ ℤ))
-    (Ideal.Quotient.mk m)).comp
-      (RingHomClass.toRingHom (weightLeviDiagonalCoordinateMap R w).hom)
-  have hφ : (weightLeviGenericMatrix R w).map φ = Matrix.diagonal fun i ↦ MonoidAlgebra.single
-      (Multiplicative.ofAdd (Finsupp.single (ULift.up i) 1)) 1 := by
-    have h := congrArg (·.map (MonoidAlgebra.mapRingHom _ (Ideal.Quotient.mk m)))
-      (map_weightLeviGenericMatrix_weightLeviDiagonalCoordinateMap (R := R) w)
-    simpa [Matrix.map_map, Matrix.diagonal_map, φ] using h
-  refine ne_zero_of_map (f := φ) ?_
-  rw [← Matrix.discr_map, hφ, Matrix.discr_diagonal_ne_zero_iff]
-  intro i j hij
-  simpa [Finsupp.single_left_inj] using MonoidAlgebra.single_left_injective one_ne_zero hij
+  refine ne_zero_of_map (f := RingHomClass.toRingHom (weightLeviDiagonalCoordinateMap R w).hom) ?_
+  rw [← Matrix.discr_map, RingHom.coe_coe,
+    map_weightLeviGenericMatrix_weightLeviDiagonalCoordinateMap,
+    ← map_genericMatrix_diagonalTorusCoordinateMap]
+  exact discr_map_genericMatrix_diagonalTorusCoordinateMap_ne_zero
 
 section Generators
 
@@ -205,21 +122,20 @@ theorem coeff_charpoly_toSquareBlock_weightLeviGenericMatrix_mem_classFunctions 
       y.ofConv (((weightLeviGenericMatrix R w).toSquareBlock w k).charpoly.coeff n) =
         (B (weightLeviPointsMulEquiv w y) :
           Matrix {i // w i = k} {i // w i = k} A).charpoly.coeff n := by
-    rw [← AlgHom.coe_toRingHom, ← Polynomial.coeff_map, ← Matrix.charpoly_map, AlgHom.coe_toRingHom,
-      ← Matrix.map_toSquareBlock, map_weightLeviGenericMatrix, MonoidHom.comp_apply,
-      BlockTriangularGroup.coe_diagBlock, Subgroup.coe_inclusion]
-  rw [hval, hval, map_mul, map_mul, map_inv, map_mul, map_mul, map_inv, Units.val_mul,
-    Units.val_mul, Matrix.coe_units_inv, Matrix.charpoly_units_conj]
+    rw [Matrix.map_charpoly_coeff, ← Matrix.map_toSquareBlock, map_weightLeviGenericMatrix,
+      MonoidHom.comp_apply, BlockTriangularGroup.coe_diagBlock, Subgroup.coe_inclusion]
+  simp only [hval, map_mul, map_inv, Units.val_mul, Matrix.coe_units_inv,
+    Matrix.charpoly_units_conj]
 
 /-- On the diagonal torus, the characteristic polynomial of the block of the generic matrix of
 weight `k` is the product of the `X - t i` over the coordinates `t i` with `w i = k`. -/
-theorem weightLeviDiagonalCoordinateMap_coeff_charpoly_toSquareBlock (k : ℤ) (n : ℕ) :
+theorem weightLeviDiagonalCoordinateMap_coeff_charpoly_toSquareBlock_weightLeviGenericMatrix
+    (k : ℤ) (n : ℕ) :
     (weightLeviDiagonalCoordinateMap R w).hom
         (((weightLeviGenericMatrix R w).toSquareBlock w k).charpoly.coeff n) =
       (∏ i : {i // w i = k}, (X - C (MonoidAlgebra.single (Multiplicative.ofAdd
         (Finsupp.single (ULift.up (i : Fin N)) (1 : ℤ))) (1 : R)))).coeff n := by
-  rw [← BialgHom.coe_toAlgHom, ← AlgHom.coe_toRingHom, ← Polynomial.coeff_map,
-    ← Matrix.charpoly_map, ← Matrix.map_toSquareBlock, AlgHom.coe_toRingHom, BialgHom.coe_toAlgHom,
+  rw [Matrix.map_charpoly_coeff, ← Matrix.map_toSquareBlock,
     map_weightLeviGenericMatrix_weightLeviDiagonalCoordinateMap, ← Matrix.charpoly_diagonal,
     Matrix.toSquareBlock_def, Matrix.toBlock_diagonal_self]
 
@@ -242,7 +158,7 @@ private theorem adjoin_le_map_classFunctions :
       ← weightLeviDiagonalCoordinateMap_hom_comp_mkQuotient w, BialgHom.comp_apply,
       RingHom.coe_coe, BialgHom.coe_toAlgHom]
   · exact ⟨_, coeff_charpoly_toSquareBlock_weightLeviGenericMatrix_mem_classFunctions w k n,
-      weightLeviDiagonalCoordinateMap_coeff_charpoly_toSquareBlock w k n⟩
+      weightLeviDiagonalCoordinateMap_coeff_charpoly_toSquareBlock_weightLeviGenericMatrix w k n⟩
 
 variable [ConnectedSpace (PrimeSpectrum R)]
 
@@ -287,22 +203,13 @@ theorem eq_zero_of_mem_classFunctions_of_weightLeviDiagonalCoordinateMap_eq_zero
     {f : weightLeviCoordinateHopfAlgebra R w}
     (hf : f ∈ HopfAlgebra.classFunctions R (weightLeviCoordinateHopfAlgebra R w))
     (h : (weightLeviDiagonalCoordinateMap R w).hom f = 0) : f = 0 := by
-  let O := weightLeviCoordinateHopfAlgebra R w
-  let L := AlgebraicClosure (FractionRing O)
-  let x₀ : O →ₐ[R] L := IsScalarTower.toAlgHom R O L
-  have hx₀ : Function.Injective x₀ := by
-    rw [IsScalarTower.coe_toAlgHom', IsScalarTower.algebraMap_eq O (FractionRing O) L]
-    exact (algebraMap (FractionRing O) L).injective.comp (IsFractionRing.injective O _)
-  have hsep : ((weightLeviGenericMatrix R w).map x₀).charpoly.Separable :=
-    (Matrix.separable_charpoly_map_iff (f := x₀.toRingHom) hx₀).2
-      (discr_weightLeviGenericMatrix_ne_zero w)
-  obtain ⟨g, s, hconj⟩ := exists_eq_mul_weightLeviDiagonal_mul_inv_of_separable w (toConv x₀)
-    (IsAlgClosed.splits _) hsep
-  have hval := HopfAlgebra.apply_mul_mul_inv_of_mem_classFunctions hf g
-    ((weightLeviDiagonalCoordinateMap R w).hom.mapDomain s)
-  rw [← hconj, ofConv_toConv, BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.comp_apply,
-    BialgHom.coe_toAlgHom, h, map_zero] at hval
-  exact hx₀ (hval.trans (map_zero x₀).symm)
+  refine HopfAlgebra.eq_zero_of_mem_classFunctions_of_discr_ne_zero
+    (discr_weightLeviGenericMatrix_ne_zero (R := R) w) hf fun x hx ↦ ?_
+  obtain ⟨g, s, hconj⟩ :=
+    exists_eq_mul_mapDomain_weightLeviDiagonalCoordinateMap_mul_inv_of_separable w x
+      (IsAlgClosed.splits _) hx
+  exact ⟨g, _, hconj, by rw [BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.comp_apply,
+    BialgHom.coe_toAlgHom, h, map_zero]⟩
 
 /-- **Chevalley restriction for a weight Levi of `GL_N` over a domain is injective.** -/
 theorem classFunctionsRestrict_weightLeviDiagonalCoordinateMap_injective :

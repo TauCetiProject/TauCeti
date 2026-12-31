@@ -1,0 +1,88 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Levi.Basic
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.QuotientIso
+
+/-!
+# The generic matrix and the points of a weight Levi
+
+Let `w : Fin N → ℤ` be a weight and let `M ⊆ GL_N` be its weight Levi, the group scheme of the
+invertible matrices whose entry `(i, j)` vanishes when `w i ≠ w j`. This file defines the generic
+matrix of `M`, with entries in the coordinate ring of `M`, and identifies the points of `M` with the
+block-diagonal invertible matrices. Evaluating the generic matrix at a point gives the matrix of
+that point.
+
+## Main declarations
+
+* `TauCeti.GeneralLinear.weightLeviGenericMatrix`: the generic matrix of `M`.
+* `TauCeti.GeneralLinear.weightLeviPointsMulEquiv`: the points of `M` are the block-diagonal
+  invertible matrices.
+* `TauCeti.GeneralLinear.map_weightLeviGenericMatrix`: the generic matrix at a point.
+
+## References
+
+* J. S. Milne, *Algebraic Groups* (2017), Chapter 13.
+-/
+
+public section
+
+open WithConv
+
+namespace TauCeti.GeneralLinear
+
+universe u v
+
+variable (R : Type u) [CommRing R] {N : ℕ} (w : Fin N → ℤ)
+
+/-- The generic matrix of the weight Levi of `w`: the image of the generic matrix of `GL_N` in the
+coordinate ring of the Levi. -/
+noncomputable def weightLeviGenericMatrix :
+    Matrix (Fin N) (Fin N) (weightLeviCoordinateHopfAlgebra R w) :=
+  (genericMatrix R N).map (CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra R N)
+    (weightLeviDefiningHopfIdeal R w)).hom
+
+/-- The generic matrix of a weight Levi is the image of the generic matrix of `GL_N`. -/
+theorem weightLeviGenericMatrix_def :
+    weightLeviGenericMatrix R w = (genericMatrix R N).map (CommHopfAlgCat.mkQuotient
+      (coordinateHopfAlgebra R N) (weightLeviDefiningHopfIdeal R w)).hom := by
+  rw [weightLeviGenericMatrix]
+
+/-- The entries of the generic matrix of a weight Levi between different blocks vanish. -/
+theorem weightLeviGenericMatrix_apply_of_ne {i j : Fin N} (hij : w i ≠ w j) :
+    weightLeviGenericMatrix R w i j = 0 := by
+  rw [weightLeviGenericMatrix, Matrix.map_apply, genericMatrix_apply,
+    CommHopfAlgCat.mkQuotient_apply]
+  exact weightLeviQuotient_mk_genericMatrix_apply_of_ne R w hij
+
+variable {R} {A : Type v} [CommRing A] [Algebra R A]
+
+/-- **The points of the weight Levi of `w` are the block-diagonal invertible matrices**: the
+`g ∈ GL_N(A)` with `g i j = 0` whenever `w i ≠ w j`. -/
+noncomputable def weightLeviPointsMulEquiv :
+    WithConv (weightLeviCoordinateHopfAlgebra R w →ₐ[R] A) ≃* leviSubgroup w A :=
+  CommHopfAlgCat.quotientPointsMulEquivOfMemIff (A := CommAlgCat.of R A) _ _ (pointsMulEquiv N) _
+    fun g ↦ (mem_weightLeviDefiningPointsSubgroup_iff_apply_eq_zero R w g).trans
+      (mem_leviSubgroup w).symm
+
+/-- The matrix of a point of the weight Levi is the matrix of its image in `GL_N`. -/
+@[simp]
+theorem coe_weightLeviPointsMulEquiv
+    (x : WithConv (weightLeviCoordinateHopfAlgebra R w →ₐ[R] A)) :
+    (weightLeviPointsMulEquiv w x : GL (Fin N) A) =
+      pointsMulEquiv N ((CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra R N)
+        (weightLeviDefiningHopfIdeal R w)).hom.mapDomain x) :=
+  CommHopfAlgCat.coe_quotientPointsMulEquivOfMemIff (A := CommAlgCat.of R A) ..
+
+/-- Evaluating the generic matrix of the weight Levi at a point gives the matrix of that point. -/
+theorem map_weightLeviGenericMatrix (x : WithConv (weightLeviCoordinateHopfAlgebra R w →ₐ[R] A)) :
+    (weightLeviGenericMatrix R w).map x.ofConv = (weightLeviPointsMulEquiv w x : GL (Fin N) A) := by
+  rw [coe_weightLeviPointsMulEquiv, pointsMulEquiv_apply, BialgHom.mapDomain_apply,
+    ← map_genericMatrix_eq_coe_pointToGeneralLinear, weightLeviGenericMatrix, Matrix.map_map,
+    ofConv_toConv, AlgHom.coe_comp, BialgHom.coe_toAlgHom]
+
+end TauCeti.GeneralLinear

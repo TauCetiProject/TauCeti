@@ -396,7 +396,8 @@ private theorem prod_subtype_uLift {M : Type*} [CommMonoid M] (f : Fin N → κ)
       ∏ i : {i : ULift.{u} (Fin N) // f i.down = k}, F i := by
   let e : {i : Fin N // f i = k} ≃ {i : ULift.{u} (Fin N) // f i.down = k} :=
     Equiv.ulift.symm.subtypeEquiv fun _ ↦ Iff.rfl
-  exact e.prod_comp fun i ↦ F i
+  -- `e` sends `i` to `ULift.up i` by definition.
+  exact Fintype.prod_equiv e _ _ fun _ ↦ rfl
 
 /-- **Generators for the functions on the diagonal torus of `GL_N` symmetric in each block of
 coordinates.** Let `f` label the coordinates `t i`. A function on the torus fixed by the
