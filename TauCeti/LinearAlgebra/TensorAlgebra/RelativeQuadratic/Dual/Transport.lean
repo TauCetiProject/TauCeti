@@ -35,20 +35,20 @@ variable {k : Type v} {S B V W : Type*} [CommRing k] [Ring S] [Ring B] [Algebra 
   [Module S V] [Module Sᵐᵒᵖ V] [Module B W] [Module Bᵐᵒᵖ W]
   [IsScalarTower k S V] [IsScalarTower k Sᵐᵒᵖ V] [SMulCommClass S Sᵐᵒᵖ V]
   [IsScalarTower k B W] [IsScalarTower k Bᵐᵒᵖ W] [SMulCommClass B Bᵐᵒᵖ W]
+  (R : Relations k S V) (Q : Relations k B W)
   (b : S ≃ₐ[k] B) (e : V ≃ₗ[k] W)
   (hl : ∀ (s : S) v, e (s • v) = b s • e v)
   (hr : ∀ (s : S) v, e (op s • v) = op (b s) • e v)
 
 local notation "D" => BimoduleRightDual
 
-local notation "d" => BimoduleRightDual.congrAlong b e hr
+local notation "d" => b.bimoduleRightDualCongr e.toAddEquiv hr
 local notation "C" => congrAlong b.toEquiv e e hr hl
 local notation "E" => congrAlong b.toEquiv d d
-  (BimoduleRightDual.congrAlong_op_smul b e hr hl) (BimoduleRightDual.congrAlong_smul b e hr)
+  (b.bimoduleRightDualCongr_op_smul e.toAddEquiv hr hl)
+  (b.bimoduleRightDualCongr_smul e.toAddEquiv hr)
 
-variable (R : Relations k S V) (Q : Relations k B W)
-
-/-- Transport identifies the kernels of restriction to the relation bimodules. -/
+/-- Transport identifies the right orthogonals of corresponding relation bimodules. -/
 theorem rightDualTransport_mem_orthogonal_iff (h : ∀ r, C r ∈ Q ↔ r ∈ R)
     (z : BalancedTensorProduct k S (D S V) (D S V)) :
     E z ∈ orthogonal Q ↔ z ∈ orthogonal R := by
@@ -57,36 +57,50 @@ theorem rightDualTransport_mem_orthogonal_iff (h : ∀ r, C r ∈ Q ↔ r ∈ R)
   constructor
   · intro hz r hr'
     apply b.injective
-    rw [← BimoduleRightDual.tensorMap_congrAlong b e e hr hl hr, hz _ ((h r).2 hr'), map_zero]
+    rw [← b.tensorMap_bimoduleRightDualCongr e e hr hl hr, hz _ ((h r).2 hr'), map_zero]
   · intro hz t ht
     obtain ⟨r, rfl⟩ := (C).surjective t
-    rw [BimoduleRightDual.tensorMap_congrAlong b e e hr hl hr, hz _ ((h r).1 ht), map_zero]
+    rw [b.tensorMap_bimoduleRightDualCongr e e hr hl hr, hz _ ((h r).1 ht), map_zero]
 
 /-- Isomorphism on right quadratic dual algebras induced by an isomorphism of presentations. -/
 def rightQuadraticDualTransport (h : ∀ r, C r ∈ Q ↔ r ∈ R) :
     rightQuadraticDual R ≃ₐ[k] rightQuadraticDual Q :=
-  congrBase _ _ b d (BimoduleRightDual.congrAlong_smul b e hr)
-    (BimoduleRightDual.congrAlong_op_smul b e hr hl)
-    (rightDualTransport_mem_orthogonal_iff b e hl hr R Q h)
+  congrBase _ _ b d (b.bimoduleRightDualCongr_smul e.toAddEquiv hr)
+    (b.bimoduleRightDualCongr_op_smul e.toAddEquiv hr hl)
+    (rightDualTransport_mem_orthogonal_iff R Q b e hl hr h)
 
 /-- Transport on the right quadratic dual applies the base isomorphism to a coefficient. -/
 @[simp]
 theorem rightQuadraticDualTransport_base (h : ∀ r, C r ∈ Q ↔ r ∈ R) (s : S) :
-    rightQuadraticDualTransport b e hl hr R Q h (base (orthogonal R) s) =
+    rightQuadraticDualTransport R Q b e hl hr h (base (orthogonal R) s) =
       base (orthogonal Q) (b s) :=
   congrBase_base (orthogonal R) (orthogonal Q) b d
-    (BimoduleRightDual.congrAlong_smul b e hr)
-    (BimoduleRightDual.congrAlong_op_smul b e hr hl)
-    (rightDualTransport_mem_orthogonal_iff b e hl hr R Q h) s
+    (b.bimoduleRightDualCongr_smul e.toAddEquiv hr)
+    (b.bimoduleRightDualCongr_op_smul e.toAddEquiv hr hl)
+    (rightDualTransport_mem_orthogonal_iff R Q b e hl hr h) s
 
 /-- Transport on the right quadratic dual maps a generator by transport of its functional. -/
 @[simp]
 theorem rightQuadraticDualTransport_ι (h : ∀ r, C r ∈ Q ↔ r ∈ R) (f : D S V) :
-    rightQuadraticDualTransport b e hl hr R Q h (ι (orthogonal R) f) =
+    rightQuadraticDualTransport R Q b e hl hr h (ι (orthogonal R) f) =
       ι (orthogonal Q) (d f) :=
   congrBase_ι (orthogonal R) (orthogonal Q) b d
-    (BimoduleRightDual.congrAlong_smul b e hr)
-    (BimoduleRightDual.congrAlong_op_smul b e hr hl)
-    (rightDualTransport_mem_orthogonal_iff b e hl hr R Q h) f
+    (b.bimoduleRightDualCongr_smul e.toAddEquiv hr)
+    (b.bimoduleRightDualCongr_op_smul e.toAddEquiv hr hl)
+    (rightDualTransport_mem_orthogonal_iff R Q b e hl hr h) f
+
+/-- Inverse transport on the right quadratic dual pulls back coefficients. -/
+@[simp]
+theorem rightQuadraticDualTransport_symm_base (h : ∀ r, C r ∈ Q ↔ r ∈ R) (t : B) :
+    (rightQuadraticDualTransport R Q b e hl hr h).symm (base (orthogonal Q) t) =
+      base (orthogonal R) (b.symm t) := by
+  rw [AlgEquiv.symm_apply_eq, rightQuadraticDualTransport_base, AlgEquiv.apply_symm_apply]
+
+/-- Inverse transport on generators uses the inverse equivalence of right duals. -/
+@[simp]
+theorem rightQuadraticDualTransport_symm_ι (h : ∀ r, C r ∈ Q ↔ r ∈ R) (g : D B W) :
+    (rightQuadraticDualTransport R Q b e hl hr h).symm (ι (orthogonal Q) g) =
+      ι (orthogonal R) ((d).symm g) := by
+  rw [AlgEquiv.symm_apply_eq, rightQuadraticDualTransport_ι, LinearEquiv.apply_symm_apply]
 
 end TauCeti.RelativeQuadraticAlgebra

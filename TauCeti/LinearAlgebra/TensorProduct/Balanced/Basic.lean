@@ -343,6 +343,13 @@ def map (f : M →ₗ[k] M') (g : N →ₗ[k] N')
     BalancedTensorProduct k A M N →ₗ[k] BalancedTensorProduct k A M' N' :=
   mapAlong id f g hf hg
 
+/-- Transport along the identity on the balancing ring is the ordinary balanced tensor map. -/
+@[simp]
+theorem mapAlong_id (f : M →ₗ[k] M') (g : N →ₗ[k] N')
+    (hf : ∀ (a : A) m, f (op a • m) = op a • f m)
+    (hg : ∀ (a : A) n, g (a • n) = a • g n) :
+    mapAlong id f g hf hg = map f g hf hg := (rfl)
+
 @[simp]
 theorem map_tmul (f : M →ₗ[k] M') (g : N →ₗ[k] N')
     (hf : ∀ (a : A) m, f (op a • m) = op a • f m)

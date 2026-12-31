@@ -103,20 +103,8 @@ def congrBase : RelativeQuadraticAlgebra R ≃ₐ[k] RelativeQuadraticAlgebra Q 
     exact (h (c.symm z)).1 ((c.apply_symm_apply z).symm ▸ hz)
   apply AlgEquiv.ofAlgHom (mapBase R Q b.toAlgHom e.toLinearMap hl hr hf)
     (mapBase Q R b.symm.toAlgHom e.symm.toLinearMap il ir hg)
-  · apply hom_ext Q <;> intro x
-    · rw [AlgHom.comp_apply, mapBase_base Q R b.symm.toAlgHom e.symm.toLinearMap il ir hg x,
-        mapBase_base R Q b.toAlgHom e.toLinearMap hl hr hf, AlgHom.id_apply]
-      simp
-    · rw [AlgHom.comp_apply, mapBase_ι Q R b.symm.toAlgHom e.symm.toLinearMap il ir hg x,
-        mapBase_ι R Q b.toAlgHom e.toLinearMap hl hr hf, AlgHom.id_apply]
-      simp
-  · apply hom_ext R <;> intro x
-    · rw [AlgHom.comp_apply, mapBase_base R Q b.toAlgHom e.toLinearMap hl hr hf x,
-        mapBase_base Q R b.symm.toAlgHom e.symm.toLinearMap il ir hg, AlgHom.id_apply]
-      simp
-    · rw [AlgHom.comp_apply, mapBase_ι R Q b.toAlgHom e.toLinearMap hl hr hf x,
-        mapBase_ι Q R b.symm.toAlgHom e.symm.toLinearMap il ir hg, AlgHom.id_apply]
-      simp
+  · apply hom_ext Q <;> intro x <;> simp
+  · apply hom_ext R <;> intro x <;> simp
 
 /-- The equivalence applies the specified algebra isomorphism to a coefficient. -/
 @[simp]
@@ -129,6 +117,18 @@ theorem congrBase_base (s : S) : congrBase R Q b e hl hr h (base R s) = base Q (
 theorem congrBase_ι (v : V) : congrBase R Q b e hl hr h (ι R v) = ι Q (e v) := by
   unfold congrBase
   apply mapBase_ι
+
+/-- The inverse equivalence applies the inverse algebra isomorphism to a coefficient. -/
+@[simp]
+theorem congrBase_symm_base (t : B) :
+    (congrBase R Q b e hl hr h).symm (base Q t) = base R (b.symm t) := by
+  rw [AlgEquiv.symm_apply_eq, congrBase_base, AlgEquiv.apply_symm_apply]
+
+/-- The inverse equivalence applies the inverse change of generators. -/
+@[simp]
+theorem congrBase_symm_ι (w : W) :
+    (congrBase R Q b e hl hr h).symm (ι Q w) = ι R (e.symm w) := by
+  rw [AlgEquiv.symm_apply_eq, congrBase_ι, LinearEquiv.apply_symm_apply]
 
 end ChangeBase
 
@@ -148,19 +148,10 @@ variable (f : V →ₗ[k] W) (hl : ∀ (s : S) v, f (s • v) = s • f v)
   (hr : ∀ (s : S) v, f (op s • v) = op s • f v)
   (h : ∀ z ∈ R, BalancedTensorProduct.map f f hr hl z ∈ Q)
 
-omit [IsScalarTower k S V] [IsScalarTower k Sᵐᵒᵖ V] [SMulCommClass S Sᵐᵒᵖ V]
-  [IsScalarTower k S W] [IsScalarTower k Sᵐᵒᵖ W] [SMulCommClass S Sᵐᵒᵖ W] in
-private theorem mapAlong_algHom_id :
-    BalancedTensorProduct.mapAlong (AlgHom.id k S) f f hr hl =
-      BalancedTensorProduct.map f f hr hl :=
-  BalancedTensorProduct.hom_ext fun v w ↦
-    (BalancedTensorProduct.mapAlong_tmul (AlgHom.id k S) f f hr hl v w).trans
-      (BalancedTensorProduct.map_tmul f f hr hl v w).symm
-
 /-- The quotient homomorphism induced by an equivariant change of generators. -/
 def mapGenerators : RelativeQuadraticAlgebra R →ₐ[k] RelativeQuadraticAlgebra Q :=
-  mapBase R Q (AlgHom.id k S) f hl hr fun z hz ↦
-    (DFunLike.congr_fun (mapAlong_algHom_id f hl hr) z).symm ▸ h z hz
+  mapBase R Q (AlgHom.id k S) f hl hr fun z hz ↦ by
+    simpa only [AlgHom.coe_id, BalancedTensorProduct.mapAlong_id] using h z hz
 
 /-- The induced homomorphism fixes the specified copy of the base. -/
 @[simp]
@@ -184,7 +175,8 @@ def congrGenerators : RelativeQuadraticAlgebra R ≃ₐ[k] RelativeQuadraticAlge
   let idAlg : S ≃ₐ[k] S := AlgEquiv.refl
   refine congrBase R Q idAlg e hl hr fun z ↦ ?_
   have he := (BalancedTensorProduct.congrAlong_apply idAlg.toEquiv e e hr hl z).trans
-    ((DFunLike.congr_fun (mapAlong_algHom_id e.toLinearMap hl hr) z).trans
+    ((DFunLike.congr_fun
+      (BalancedTensorProduct.mapAlong_id e.toLinearMap e.toLinearMap hr hl) z).trans
       (BalancedTensorProduct.congr_apply e e hr hl z).symm)
   exact he.symm ▸ h z
 
@@ -199,5 +191,17 @@ theorem congrGenerators_base (s : S) : congrGenerators R Q e hl hr h (base R s) 
 theorem congrGenerators_ι (v : V) : congrGenerators R Q e hl hr h (ι R v) = ι Q (e v) := by
   unfold congrGenerators
   exact congrBase_ι ..
+
+/-- The inverse change of generators fixes the base. -/
+@[simp]
+theorem congrGenerators_symm_base (s : S) :
+    (congrGenerators R Q e hl hr h).symm (base Q s) = base R s := by
+  rw [AlgEquiv.symm_apply_eq, congrGenerators_base]
+
+/-- The inverse change of generators acts by the inverse linear equivalence in degree one. -/
+@[simp]
+theorem congrGenerators_symm_ι (w : W) :
+    (congrGenerators R Q e hl hr h).symm (ι Q w) = ι R (e.symm w) := by
+  rw [AlgEquiv.symm_apply_eq, congrGenerators_ι, LinearEquiv.apply_symm_apply]
 
 end TauCeti.RelativeQuadraticAlgebra

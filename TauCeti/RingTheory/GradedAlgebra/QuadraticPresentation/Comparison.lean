@@ -42,36 +42,30 @@ variable {k S V A : Type*} [CommRing k] [Ring S] [Algebra k S]
   (h₁ : ∀ x, e x ∈ G.piece 1 ↔ x ∈ lengthPiece R 1)
 
 private def toCover : RelativeQuadraticAlgebra R →ₐ[k] G.quadraticCover := by
-  let j := G.quadraticCoverBase.comp (presentationBaseEquiv e h₀).toAlgHom
-  let f := G.quadraticCoverGenerator.comp (presentationGeneratorEquiv e h₁).toLinearMap
-  have hl (s : S) (v : V) : f (s • v) = j s * f v := by
-    simp [f, j, presentationGeneratorEquiv_smul e h₀ h₁, quadraticCoverGenerator,
-      quadraticCoverBase]
-  have hr (s : S) (v : V) : f (op s • v) = f v * j s := by
-    simp [f, j, presentationGeneratorEquiv_op_smul e h₀ h₁, quadraticCoverGenerator,
-      quadraticCoverBase]
-  refine lift R j f hl hr fun z hz ↦ ?_
-  let P := G.degreeTwoRelations
-  have hm : eval₂ j f hl hr = (eval₂ (base P) (ι P) (ι_smul P) (ι_op_smul P)).comp
+  let b := (presentationBaseEquiv e h₀).toAlgHom
+  let f := (presentationGeneratorEquiv e h₁).toLinearMap
+  have he : BalancedTensorProduct.mapAlong b f f (presentationGeneratorEquiv_op_smul e h₀ h₁)
+      (presentationGeneratorEquiv_smul e h₀ h₁) =
       (presentationSquareEquiv e h₀ h₁).toLinearMap :=
-    BalancedTensorProduct.hom_ext fun x y ↦ by simp [f, P, quadraticCoverGenerator]
-  rw [hm, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
-  exact eval₂_base_ι_eq_zero P ((presentationSquareEquiv_mem_degreeTwoRelations_iff
-    e h₀ h₁ z).2 hz)
+    BalancedTensorProduct.hom_ext fun x y ↦ by simp [f]
+  refine mapBase R G.degreeTwoRelations b f (presentationGeneratorEquiv_smul e h₀ h₁)
+    (presentationGeneratorEquiv_op_smul e h₀ h₁) fun z hz ↦ ?_
+  rw [he, LinearEquiv.coe_toLinearMap]
+  exact (presentationSquareEquiv_mem_degreeTwoRelations_iff e h₀ h₁ z).2 hz
 
 @[simp]
 private theorem toCover_base (s : S) :
     toCover e h₀ h₁ (base R s) =
       G.quadraticCoverBase (presentationBaseEquiv e h₀ s) := by
   unfold toCover
-  exact lift_base ..
+  exact mapBase_base ..
 
 @[simp]
 private theorem toCover_ι (v : V) :
     toCover e h₀ h₁ (ι R v) =
       G.quadraticCoverGenerator (presentationGeneratorEquiv e h₁ v) := by
   unfold toCover
-  exact lift_ι ..
+  exact mapBase_ι ..
 
 /-- Canonical evaluation, with values in the chosen presentation. -/
 def coverPresentationEquiv : G.quadraticCover ≃ₐ[k] RelativeQuadraticAlgebra R := by
