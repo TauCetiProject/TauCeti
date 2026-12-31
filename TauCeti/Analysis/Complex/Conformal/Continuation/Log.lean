@@ -74,20 +74,20 @@ private theorem isAnalyticContinuationAlong_logBranch_exp :
   let U := {v : ℂ | v / Complex.exp a ∈ Complex.slitPlane}
   have hU : IsOpen U :=
     Complex.isOpen_slitPlane.preimage (continuous_id.div_const (Complex.exp a))
-  have hLc : ContinuousOn (Complex.logBranch a) U := fun _ hv ↦
-    (Complex.analyticAt_logBranch hv).continuousAt.continuousWithinAt
-  have hEq : EqOn (Complex.exp ∘ Complex.logBranch a) id U := fun _ hv ↦
-    Complex.exp_logBranch a (fun h ↦ Complex.slitPlane_ne_zero hv (by simp [h]))
   have hnear : ∀ᶠ u in 𝓝 a, Complex.exp u ∈ U :=
     Complex.continuous_exp.continuousAt.eventually (hU.mem_nhds (hslit a))
-  have hcont : ContinuousAt (fun u : ℂ ↦ |(u - a).im|) a :=
-    (continuous_abs.comp Complex.continuous_im).continuousAt.comp
-      (continuousAt_id.sub continuousAt_const)
-  have hstrip : ∀ᶠ u in 𝓝 a, |(u - a).im| < Real.pi :=
-    hcont (Iio_mem_nhds (by simp [Real.pi_pos]))
-  filter_upwards [(hnear.and hstrip).filter_mono nhdsWithin_le_nhds] with u hu
-  have he := Complex.eventuallyEq_logBranch_comp hU hLc hEq hu.1
-  rw [Complex.logBranch_exp (abs_lt.mp hu.2).1 (abs_lt.mp hu.2).2.le] at he
+  -- Near `a` the branch based at `a` inverts the exponential: this is the germ lemma with
+  -- `L = id` and `g = Complex.exp`.
+  have hinv : ∀ᶠ u in 𝓝 a, Complex.logBranch a (Complex.exp u) = u :=
+    (Complex.eventuallyEq_logBranch_comp (L := id) (g := Complex.exp) continuousAt_id
+      (.of_forall fun _ ↦ rfl)).mono fun _ hu ↦ hu.symm
+  filter_upwards [(hnear.and hinv).filter_mono nhdsWithin_le_nhds] with u hu
+  have hEq : Complex.exp ∘ Complex.logBranch a =ᶠ[𝓝 (Complex.exp u)] id :=
+    (hU.eventually_mem hu.1).mono fun _ hv ↦
+      Complex.exp_logBranch a (fun h ↦ Complex.slitPlane_ne_zero hv (by simp [h]))
+  have he := Complex.eventuallyEq_logBranch_comp
+    (Complex.analyticAt_logBranch hu.1).continuousAt hEq
+  rw [hu.2] at he
   exact he.symm
 
 /-- **The local logarithms form a continuation.** Along `t ↦ exp (L t)` with `L` continuous on
