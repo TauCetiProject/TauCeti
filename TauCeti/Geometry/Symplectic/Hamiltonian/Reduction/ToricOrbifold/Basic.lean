@@ -229,10 +229,11 @@ in the algebraic dual of `𝔱`, is open. -/
 theorem isOpen_preimage_image_toLinearMap (h : σ.IsToricOrbifoldPresentation I π μ)
     {W : Set (StrongDual ℝ ET)} (hW : IsOpen W) :
     IsOpen (μ ⁻¹' (ContinuousLinearMap.toLinearMap '' W)) := by
-  -- Forgetting continuity is the inverse of `LinearMap.toContinuousLinearMap`.
-  have himage := (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := ET)
-    (F' := ℝ)).image_symm_eq_preimage W
-  exact (congrArg (μ ⁻¹' ·) himage) ▸ hW.preimage h.contMDiff_toContinuousLinearMap.continuous
+  -- The Lie algebra `GroupLieAlgebra IT T` is the model space `ET`, and forgetting continuity is
+  -- the inverse of `LinearMap.toContinuousLinearMap`.
+  change IsOpen (μ ⁻¹' (ContinuousLinearMap.toLinearMap '' W : Set (Dual ℝ ET)))
+  rw [← LinearMap.coe_toContinuousLinearMap_symm, LinearEquiv.image_symm_eq_preimage]
+  exact hW.preimage h.contMDiff_toContinuousLinearMap.continuous
 
 omit [LieGroup IT ∞ T] in
 /-- **The moment map equation of a toric orbifold presentation**, for the moment map read in the

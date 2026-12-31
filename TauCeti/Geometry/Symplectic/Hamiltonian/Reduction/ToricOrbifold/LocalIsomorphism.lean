@@ -52,8 +52,8 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsToricOrbifoldPres
 
 * `exists_isToricOrbifoldIsoOn_of_labeledPolytope_eq`: toric orbifolds with the same labelled moment
   polytope are locally isomorphic over the polytope.
-* `exists_isToricOrbifoldIsoOn_of_mulEquiv`: the same conclusion from an isomorphism of isotropy
-  groups over `T` and moment images with the same germ.
+* `exists_isToricOrbifoldIsoOn_of_continuousMulEquiv`: the same conclusion from an isomorphism of
+  isotropy groups over `T` and moment images with the same germ.
 * `exists_isToricOrbifoldIsoOn_of_isSliceAlong`: the same conclusion from slices along homomorphisms
   from a common compact group.
 * `exists_isToricOrbifoldIsoOn_of_partialDiffeomorph`: equivariant local isomorphisms between
@@ -259,9 +259,10 @@ theorem exists_isToricOrbifoldIsoOn_of_partialDiffeomorph
   have hW := hW₁.inter hW₂
   have hmem (ν : Dual ℝ (GroupLieAlgebra IT T)) :
       ν ∈ (ContinuousLinearMap.toLinearMap '' (W₁ ∩ W₂) : Set _) ↔
-        (LinearMap.toContinuousLinearMap ν : StrongDual ℝ ET) ∈ W₁ ∩ W₂ :=
-    Set.ext_iff.1 ((LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := ET)
-      (F' := ℝ)).image_symm_eq_preimage _) ν
+        (LinearMap.toContinuousLinearMap ν : StrongDual ℝ ET) ∈ W₁ ∩ W₂ := by
+    rw [← LinearMap.coe_toContinuousLinearMap_symm (𝕜 := ℝ) (E := ET) (F' := ℝ),
+      LinearEquiv.image_symm_eq_preimage]
+    exact Set.mem_preimage
   have hU₁ (x) (hx : μ₁ x ∈ (ContinuousLinearMap.toLinearMap '' (W₁ ∩ W₂) : Set _)) :=
     (hW₁x x).1 ((hmem _).1 hx).1
   obtain ⟨φ, hφ, hφχ⟩ := h₁.exists_isToricOrbifoldMapOn_apply_eq hΩ₁ hΩ₂ hχ₁ hχ₁o.injective hχ₂
@@ -398,7 +399,7 @@ moment value, near which the images of `μ₁` and `μ₂` agree, and let `θ` b
 from the stabilizer of `x₁` in `G₁` to that of `x₂` in `G₂`. Then there are an open neighbourhood
 `W` in `𝔱*` of the moment value and morphisms of toric orbifolds `φ : P₁ / K₁ → P₂ / K₂` and
 `ψ : P₂ / K₂ → P₁ / K₁` over `W` which are inverse to each other over `W`, with `φ [x₁] = [x₂]`. -/
-theorem exists_isToricOrbifoldIsoOn_of_mulEquiv
+theorem exists_isToricOrbifoldIsoOn_of_continuousMulEquiv
     (h₁ : σ₁.IsToricOrbifoldPresentation I₁ π₁ μ₁) (h₂ : σ₂.IsToricOrbifoldPresentation I₂ π₂ μ₂)
     {x₁ : P₁} {x₂ : P₂} (θ : stabilizer G₁ x₁ ≃ₜ* stabilizer G₂ x₂)
     (hθ : ∀ g, π₂ (θ g : G₂) = π₁ (g : G₁)) (hμ : μ₁ x₁ = μ₂ x₂)
@@ -487,7 +488,7 @@ theorem exists_isToricOrbifoldIsoOn_of_labeledPolytope_eq [T2Space T] {N ι : Ty
       φ (Quotient.mk _ x₁) = Quotient.mk _ x₂ := by
   obtain ⟨θ, hθ⟩ :=
     h₁.exists_continuousMulEquiv_stabilizer h₂ hi hT hS hΔ₁ hΔ₂ hm₁ hm₂ hμ
-  exact h₁.exists_isToricOrbifoldIsoOn_of_mulEquiv h₂ θ hθ hμ
+  exact h₁.exists_isToricOrbifoldIsoOn_of_continuousMulEquiv h₂ θ hθ hμ
     (.of_eq (hΔ₁.symm.trans hΔ₂))
 
 end TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation
