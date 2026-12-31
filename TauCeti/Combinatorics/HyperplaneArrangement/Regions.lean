@@ -10,11 +10,9 @@ public import Mathlib.Basic.Sign.Basic
 public import Mathlib.Topology.Connected.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import TauCeti.Combinatorics.HyperplaneArrangement.Basic
-import Mathlib.Analysis.Convex.PathConnected
 import Mathlib.Topology.Algebra.Module.LocallyConvex
 import Mathlib.Topology.Instances.Matrix
-import Mathlib.Topology.Instances.Sign
-import TauCeti.Analysis.Convex.Polyhedron.SignCell.Basic
+import TauCeti.Analysis.Convex.Polyhedron.SignCell.Component
 import TauCeti.Topology.Algebra.Module.Matrix
 
 /-!
@@ -142,20 +140,12 @@ theorem mem_connectedComponentIn_complement_iff {x y : d → ℝ} (hx : x ∈ A.
     y ∈ connectedComponentIn A.complement x ↔
       ∀ i, SignType.sign (A.normal i ⬝ᵥ y - A.offset i) =
         SignType.sign (A.normal i ⬝ᵥ x - A.offset i) := by
-  constructor
-  · intro hy i
-    exact isPreconnected_connectedComponentIn.sign_eq_of_continuousOn
-      (f := fun z ↦ A.normal i ⬝ᵥ z - A.offset i) (by fun_prop)
-      (fun z hz ↦ sub_ne_zero.2 (mem_complement.1 (connectedComponentIn_subset _ _ hz) i))
-      hy (mem_connectedComponentIn hx)
-  · -- The points on the same side as `x` of every hyperplane form a sign cell, which is convex.
-    intro h
-    refine (Convex.convex_signCell A.affineForm _).isPreconnected.subset_connectedComponentIn
-      (Convex.mem_signCell_sign _ x) (fun z hz ↦ mem_complement.2 fun i ↦ ?_)
-      (Convex.mem_signCell.2 fun i ↦ by simpa only [affineForm_apply] using h i)
-    rw [← sub_ne_zero, ← affineForm_apply, ← sign_ne_zero, Convex.mem_signCell.1 hz i,
-      sign_ne_zero, affineForm_apply]
-    exact sub_ne_zero.2 (mem_complement.1 hx i)
+  have h : A.complement = {z | ∀ i, A.affineForm i z ≠ 0} := by
+    ext z
+    simp only [mem_complement, affineForm_apply, sub_ne_zero, Set.mem_ofPred_eq]
+  rw [h] at hx ⊢
+  rw [Convex.connectedComponentIn_setOf_forall_ne_zero hx, Convex.mem_signCell]
+  simp only [affineForm_apply]
 
 /-- A region is convex. -/
 theorem convex_of_mem_regions {R : Set (d → ℝ)} (hR : R ∈ A.regions) : Convex ℝ R := by
