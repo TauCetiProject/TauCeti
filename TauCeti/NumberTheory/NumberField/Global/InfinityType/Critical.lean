@@ -41,6 +41,8 @@ type is the CM type induced from the negative support below.
   `TauCeti.GlobalNumberFields.AlgebraicInfinityType.derivIndex`,
   `TauCeti.GlobalNumberFields.AlgebraicInfinityType.dualIndex`: the indices `α = -μ` and
   `a = α - 1` on `Φ`, and `β = μ` on `ιΦ`.
+* `TauCeti.GlobalNumberFields.AlgebraicInfinityType.numeratorIndex μ Φ`: the multi-index
+  `μ(conj σ) - μ(σ)` on `Φ`, truncated at zero, which is `β + α` for `μ = β - α` critical for `Φ`.
 * `TauCeti.GlobalNumberFields.AlgebraicInfinityType.ofIndices Φ a β`: the critical type
   `β - (a + 1)` for `Φ`.
 * `TauCeti.GlobalNumberFields.AlgebraicInfinityType.criticalIndexEquiv Φ`: the critical types for
@@ -63,8 +65,9 @@ type is the CM type induced from the negative support below.
   support of a pulled-back critical type is induced from the negative support below.
 * `TauCeti.GlobalNumberFields.AlgebraicInfinityType.valueIndex_baseChange`,
   `TauCeti.GlobalNumberFields.AlgebraicInfinityType.derivIndex_baseChange`,
-  `TauCeti.GlobalNumberFields.AlgebraicInfinityType.dualIndex_baseChange`: the indices of a pulled
-  back type are those of the type below at the restricted embedding.
+  `TauCeti.GlobalNumberFields.AlgebraicInfinityType.dualIndex_baseChange`,
+  `TauCeti.GlobalNumberFields.AlgebraicInfinityType.numeratorIndex_baseChange`: the indices of a
+  pulled back type are those of the type below at the restricted embedding.
 
 ## References
 
@@ -211,6 +214,16 @@ theorem dualIndex_def (μ : AlgebraicInfinityType K) (Φ : CMType K) (σ : ↥(s
     μ.dualIndex Φ σ = (μ σ).toNat :=
   (rfl)
 
+/-- The multi-index `ν_σ = μ(conj σ) - μ(σ)` on `Φ`, truncated at zero. For `μ = β - α` critical for
+`Φ` it is `β + α`
+(`TauCeti.GlobalNumberFields.AlgebraicInfinityType.IsCriticalFor.numeratorIndex_eq`). -/
+def numeratorIndex (μ : AlgebraicInfinityType K) (Φ : CMType K) (σ : Φ) : ℕ :=
+  (μ (star σ.val) - μ σ.val).toNat
+
+theorem numeratorIndex_def (μ : AlgebraicInfinityType K) (Φ : CMType K) (σ : Φ) :
+    μ.numeratorIndex Φ σ = (μ (star σ.val) - μ σ.val).toNat :=
+  (rfl)
+
 namespace IsCriticalFor
 
 variable {μ : AlgebraicInfinityType K} {Φ : CMType K}
@@ -227,6 +240,13 @@ theorem apply_eq_dualIndex (h : μ.IsCriticalFor Φ) (σ : ↥(star Φ)) :
     μ σ = μ.dualIndex Φ σ := by
   have := h.apply_nonneg σ.property
   rw [dualIndex_def]
+  omega
+
+/-- For `μ = β - α` critical for `Φ`, the numerator index is `β + α`. -/
+theorem numeratorIndex_eq (h : μ.IsCriticalFor Φ) (σ : Φ) :
+    μ.numeratorIndex Φ σ = μ.dualIndex Φ ⟨star σ.val, by simp⟩ + μ.valueIndex Φ σ := by
+  rw [numeratorIndex_def, h.apply_eq_neg_valueIndex σ,
+    h.apply_eq_dualIndex ⟨star σ.val, by simp⟩]
   omega
 
 theorem valueIndex_pos (h : μ.IsCriticalFor Φ) (σ : Φ) : 0 < μ.valueIndex Φ σ := by
@@ -312,6 +332,12 @@ theorem derivIndex_ofIndices (Φ : CMType K) (a : Φ → ℕ) (β : ↥(star Φ)
 theorem dualIndex_ofIndices (Φ : CMType K) (a : Φ → ℕ) (β : ↥(star Φ) → ℕ) :
     (ofIndices Φ a β).dualIndex Φ = β :=
   funext fun σ ↦ by rw [dualIndex_def, ofIndices_apply_of_mem_star, Int.toNat_natCast]
+
+/-- The numerator index of `β - (a + 1)` is `β + (a + 1)`, with `β` read at the conjugate. -/
+@[simp]
+theorem numeratorIndex_ofIndices (Φ : CMType K) (a : Φ → ℕ) (β : ↥(star Φ) → ℕ) (σ : Φ) :
+    (ofIndices Φ a β).numeratorIndex Φ σ = β ⟨star σ.val, by simp⟩ + (a σ + 1) := by
+  rw [(isCriticalFor_ofIndices Φ a β).numeratorIndex_eq, dualIndex_ofIndices, valueIndex_ofIndices]
 
 /-- A type critical for `Φ` is recovered from its derivative and dual indices. -/
 theorem IsCriticalFor.ofIndices_derivIndex_dualIndex {μ : AlgebraicInfinityType K}
@@ -434,6 +460,16 @@ theorem dualIndex_baseChange (τ : ↥(star (Φ.induced (algebraMap K L)))) :
         rw [← CMType.mem_induced, ← CMType.star_induced]
         exact τ.property⟩ := by
   rw [dualIndex_def, dualIndex_def, baseChange_apply]
+
+/-- The numerator index of a pulled-back type at an embedding of `L` is the numerator index below at
+its restriction to `K`. -/
+@[simp]
+theorem numeratorIndex_baseChange (τ : Φ.induced (algebraMap K L)) :
+    (baseChange L μ).numeratorIndex (Φ.induced (algebraMap K L)) τ =
+      μ.numeratorIndex Φ
+        ⟨(τ : L →+* ℂ).comp (algebraMap K L), CMType.mem_induced.1 τ.property⟩ := by
+  rw [numeratorIndex_def, numeratorIndex_def, baseChange_apply, baseChange_apply,
+    RingHom.star_comp_right]
 
 end BaseChangeIndex
 
