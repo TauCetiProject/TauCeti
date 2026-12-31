@@ -396,12 +396,17 @@ open Real
 /-- **From a weighted primitive to Cesàro means.** Let `f` and `u ^ β f(u)` be integrable on
 `[0, 1]`. If `∫₀^t u ^ β f(u) du / t ^ (β + 1) → A` as `t → ∞`, then the Cesàro means
 `T⁻¹ ∫₀^T f` tend to `(β + 1) A`. -/
-theorem tendsto_average_of_tendsto_inv_smul_intervalIntegral_rpow_smul [CompleteSpace E]
+theorem tendsto_average_of_tendsto_inv_smul_intervalIntegral_rpow_smul
     {f : ℝ → E} {β : ℝ} {A : E}
     (hf : IntervalIntegrable f volume 0 1)
     (hg : IntervalIntegrable (fun u ↦ u ^ β • f u) volume 0 1)
     (h : Tendsto (fun t ↦ (t ^ (β + 1))⁻¹ • ∫ u in (0 : ℝ)..t, u ^ β • f u) atTop (𝓝 A)) :
     Tendsto (fun T ↦ T⁻¹ • ∫ t in (0 : ℝ)..T, f t) atTop (𝓝 ((β + 1) • A)) := by
+  by_cases hE : CompleteSpace E
+  swap
+  · simp only [intervalIntegral, integral_of_not_completeSpace hE, sub_zero, smul_zero] at h ⊢
+    rw [tendsto_nhds_unique h tendsto_const_nhds, smul_zero]
+    exact tendsto_const_nhds
   by_cases! hgi : ∀ T, 1 ≤ T → IntervalIntegrable (fun u ↦ u ^ β • f u) volume 1 T
   swap
   · -- Otherwise both primitives vanish near `∞`, and `A = 0`.

@@ -402,11 +402,12 @@ theorem integral_mul_deriv_eq_deriv_mul_of_ae_hasDerivAt
     ((hg.intervalIntegrable_of_ae_hasDerivAt hgg').continuousOn_mul hf.continuousOn)] at h
   exact eq_sub_of_add_eq' h
 
-/-- Integration by parts for an absolutely continuous real weight and a Banach-valued
+/-- Integration by parts for an absolutely continuous scalar weight and a Banach-valued
 absolutely continuous function, with derivatives supplied almost everywhere. -/
 theorem integral_smul_deriv_eq_deriv_smul_of_ae_hasDerivAt
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    {f f' : ℝ → ℝ} {g g' : ℝ → E}
+    {𝕜 : Type*} [RCLike 𝕜]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E] [CompleteSpace E]
+    {f f' : ℝ → 𝕜} {g g' : ℝ → E}
     (hf : AbsolutelyContinuousOnInterval f a b)
     (hg : AbsolutelyContinuousOnInterval g a b)
     (hff' : ∀ᵐ t, t ∈ uIoc a b → HasDerivAt f (f' t) t)
@@ -562,12 +563,15 @@ open Real
 `T`, and let `u ^ β f(u)` be integrable between `c` and `T`. With `G(s) = ∫_c^s u ^ β f(u) du`,
 `∫ₐ^T f = T ^ (-β) G(T) - a ^ (-β) G(a) + β ∫ₐ^T s ^ (-β - 1) G(s) ds`. -/
 theorem intervalIntegral_eq_rpow_neg_smul_sub_add {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [CompleteSpace E] {f : ℝ → E} {β a c T : ℝ} (ha : 0 < a)
+    [NormedSpace ℝ E] {f : ℝ → E} {β a c T : ℝ} (ha : 0 < a)
     (hT : 0 < T) (hac : a ∈ uIcc c T)
     (hf : IntervalIntegrable (fun u ↦ u ^ β • f u) volume c T) :
     ∫ u in a..T, f u = T ^ (-β) • (∫ u in c..T, u ^ β • f u) -
       a ^ (-β) • (∫ u in c..a, u ^ β • f u) +
       β • ∫ s in a..T, s ^ (-β - 1) • ∫ u in c..s, u ^ β • f u := by
+  by_cases hE : CompleteSpace E
+  swap
+  · simp [intervalIntegral, integral_of_not_completeSpace hE]
   have hpos (x : ℝ) (hx : x ∈ uIcc a T) : 0 < x := (lt_min ha hT).trans_le hx.1
   have hsub : uIcc a T ⊆ uIcc c T := uIcc_subset_uIcc hac right_mem_uIcc
   have hφ : AbsolutelyContinuousOnInterval (fun x : ℝ ↦ x ^ (-β)) a T :=
