@@ -36,6 +36,8 @@ semisimple category, the dimension `d_i` of every simple class is nonzero
   the duality matrix, the T-matrix and the dimensions of the simple classes;
 * `TauCeti.dualMatrix_sq`, `TauCeti.inv_dualMatrix`: charge conjugation is its own inverse;
 * `TauCeti.thetaMatrix`, `TauCeti.inv_tMatrix`: the forward twist matrix is the inverse of `T`;
+* `TauCeti.twist_hom_app_eq_smul_id`, `TauCeti.twist_inv_app_eq_smul_id`: the twist and its
+  inverse act on a chosen simple representative as the scalars `Θ_ii` and `T_ii`;
 * `TauCeti.simpleDim_classOf_unit`, `TauCeti.simpleDim_ne_zero`: the unit has dimension `1`, and
   every simple class of a finite semisimple pivotal category has nonzero dimension;
 * `CategoryTheory.Iso.sMatrix_eq_of_iso`, `CategoryTheory.Iso.simpleDim_eq_of_iso`: independence of
@@ -239,6 +241,19 @@ theorem thetaMatrix_apply (i j : SimpleClasses C) :
     thetaMatrix k C i j = 0 := by
   rw [thetaMatrix_apply, ite_eq_right h]
 
+/-- The twist of a chosen simple representative is the scalar `Θ_ii`:
+`θ_{S_i} = Θ_ii • 𝟙 S_i`. This turns a categorical twist into a matrix entry, and is the
+elimination lemma behind every computation that reads `Θ` off the balanced structure. -/
+theorem twist_hom_app_eq_smul_id (i : SimpleClasses C) :
+    (balancedOfBraidedPivotal C).twist.hom.app i.repr = thetaMatrix k C i i • 𝟙 i.repr := by
+  rw [thetaMatrix_apply_eq, endAlgEquivOfSimple_smul_id]
+
+/-- The inverse twist of a chosen simple representative is the scalar `T_ii`:
+`θ_{S_i}⁻¹ = T_ii • 𝟙 S_i`, the `T`-matrix counterpart of `twist_hom_app_eq_smul_id`. -/
+theorem twist_inv_app_eq_smul_id (i : SimpleClasses C) :
+    (balancedOfBraidedPivotal C).twist.inv.app i.repr = tMatrix k C i i • 𝟙 i.repr := by
+  rw [tMatrix_apply_eq, endAlgEquivOfSimple_smul_id]
+
 /-- The diagonal twist scalar can be computed on any representative of the simple class. -/
 theorem _root_.CategoryTheory.Iso.thetaMatrix_eq_of_iso {i : SimpleClasses C} {X : C}
     [Simple X] [FiniteDimensional k (X ⟶ X)] (e : i.repr ≅ X) :
@@ -267,6 +282,13 @@ theorem thetaMatrix_eq_diagonal [DecidableEq (SimpleClasses C)] :
     rw [thetaMatrix_apply_eq, Matrix.diagonal_apply_eq]
   · rw [thetaMatrix_apply_ne h, Matrix.diagonal_apply_ne _ h]
 
+/-- A forward twist entry cancels the corresponding inverse-twist entry. -/
+-- The diagonal simp rules unfold the entries first; use this cancellation explicitly with `rw`.
+theorem thetaMatrix_apply_self_mul_tMatrix_apply_self (i : SimpleClasses C) :
+    thetaMatrix k C i i * tMatrix k C i i = 1 := by
+  rw [thetaMatrix_apply_eq, tMatrix_apply_eq, ← map_mul, ← End.of_comp]
+  simp
+
 variable [Fintype (SimpleClasses C)] [DecidableEq (SimpleClasses C)]
 
 /-- The forward twist cancels the inverse twist on every simple summand. -/
@@ -275,8 +297,7 @@ variable [Fintype (SimpleClasses C)] [DecidableEq (SimpleClasses C)]
   rw [thetaMatrix_eq_diagonal, Matrix.diagonal_mul, Matrix.one_apply]
   by_cases h : i = j
   · subst j
-    rw [tMatrix_apply_eq, ← map_mul, ← End.of_comp]
-    simp only [Iso.inv_hom_id_app, Functor.id_obj, End.of_id, map_one, ite_true]
+    rw [← thetaMatrix_apply_eq, thetaMatrix_apply_self_mul_tMatrix_apply_self, ite_eq_left rfl]
   · rw [tMatrix_apply_ne C h, mul_zero, ite_eq_right h]
 
 /-- The inverse twist also cancels the forward twist. -/
