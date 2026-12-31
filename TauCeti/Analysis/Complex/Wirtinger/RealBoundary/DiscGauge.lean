@@ -191,14 +191,14 @@ theorem hasWeakFDerivOn_pairValue (u : RealTracePair p) :
     smul_eq_mul, mul_comm I] using hR.add hI
 
 private def gaugeComponentL (t : ℝ) : W1p volume D p →L[ℝ] W1p volume D p :=
-  W1p.contDiffSMulL (weight t) (contDiff_weight t) (weightBound_nonneg t) (abs_weight_le t)
+  W1p.contDiffSMulL (weight t) (contDiff_weight t) (abs_weight_le t)
     (norm_gradient_weight_le t)
 
 private theorem gaugeComponent_mem (t : ℝ) {u : W1p volume D p}
     (hu : u ∈ w1p0Submodule volume D p) :
     gaugeComponentL t u ∈ w1p0Submodule volume D p := by
   rw [gaugeComponentL, W1p.contDiffSMulL_apply]
-  exact W1p.contDiffSMul_mem_w1p0Submodule (contDiff_weight t) (weightBound_nonneg t)
+  exact W1p.contDiffSMul_mem_w1p0Submodule (contDiff_weight t)
     (abs_weight_le t) (norm_gradient_weight_le t) hu
 
 private def gaugeL (t : ℝ) : RealTracePair p →L[ℝ] RealTracePair p :=
@@ -217,7 +217,7 @@ private theorem coe_gaugeL_snd (t : ℝ) (u : RealTracePair p) :
 private theorem value_gaugeComponentL (t : ℝ) (u : W1p volume D p) :
     W1p.value (gaugeComponentL t u) =ᵐ[volume.restrict D] fun z ↦ weight t z * W1p.value u z := by
   rw [gaugeComponentL, W1p.contDiffSMulL_apply]
-  exact W1p.value_contDiffSMul_ae (contDiff_weight t) (weightBound_nonneg t) (abs_weight_le t)
+  exact W1p.value_contDiffSMul_ae (contDiff_weight t) (abs_weight_le t)
     (norm_gradient_weight_le t) u
 
 private theorem gaugeComponentL_neg_apply (t : ℝ) (u : W1p volume D p) :

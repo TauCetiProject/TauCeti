@@ -1,0 +1,43 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.CategoryTheory.Limits.Shapes.Biproducts
+import TauCeti.CategoryTheory.Limits.Shapes.Products
+
+/-!
+# Invertible biproduct projections
+
+A summand accounts for the whole biproduct precisely when every other summand is zero.
+For a bicone it suffices that the projections exhibit a product. No colimit property
+or choice of biproducts is required.
+-/
+
+public section
+
+namespace CategoryTheory.Limits.IsLimit
+
+variable {C J : Type*} [Category* C] [HasZeroMorphisms C] {f : J → C} {b : Bicone f}
+
+/-- A projection is invertible exactly when all the other summands vanish. -/
+theorem isIso_π_iff (hb : IsLimit b.toCone) (i : J) :
+    IsIso (b.π i) ↔ ∀ j, j ≠ i → IsZero (f j) := by
+  constructor
+  · intro h j hji
+    have hj : b.ι j = 0 := by
+      rw [← cancel_mono (b.π i), bicone_ι_π_ne b hji, zero_comp]
+    rw [IsZero.iff_id_eq_zero, ← bicone_ι_π_self b j, hj, zero_comp]
+  · intro h
+    exact Fan.IsLimit.isIso_proj_of_isTerminal hb i fun j hj ↦ (h j hj).isTerminal
+
+/-- An inclusion is invertible exactly when all the other summands vanish. -/
+theorem isIso_ι_iff (hb : IsLimit b.toCone) (i : J) :
+    IsIso (b.ι i) ↔ ∀ j, j ≠ i → IsZero (f j) := by
+  rw [← hb.isIso_π_iff i]
+  exact ⟨fun _ ↦ isIso_of_hom_comp_eq_id _ (bicone_ι_π_self b i),
+    fun _ ↦ isIso_of_comp_hom_eq_id _ (bicone_ι_π_self b i)⟩
+
+end CategoryTheory.Limits.IsLimit

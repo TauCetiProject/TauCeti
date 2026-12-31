@@ -198,23 +198,9 @@ theorem norm_dyadicBlockLp_le_of_mul_eq {c : (d → ℤ) → ℂ} (σ : 𝓢(Euc
     (f : Lp ℂ p (volume : Measure (UnitAddTorus d)))
     (h : ∀ n, (ψ j (latticePoint n) : ℂ) * c n = σ (latticePoint n) * mFourierCoeff f n) :
     ‖dyadicBlockLp hψ p j c‖ ≤ (∫ x, ‖𝓕⁻ (σ : EuclideanSpace ℝ d → ℂ) x‖) * ‖f‖ := by
-  -- `ψⱼ` vanishes outside a finite set of frequencies `S`, on which the block is a finite sum.
-  set S := (hψ.finite_setOf_apply_latticePoint_ne_zero j).toFinset
-  have hS := apply_eq_zero_of_notMem hψ j
-  have heq : (fun x ↦ ∑ n ∈ S, (ψ j (latticePoint n) : ℂ) * c n * mFourier n x) =
-      fun x ↦ ∑' n : d → ℤ, σ (latticePoint n) * mFourierCoeff f n * mFourier n x := by
-    funext x
-    rw [tsum_eq_sum fun n hn ↦ by rw [← h n, hS n hn, Complex.ofReal_zero, zero_mul, zero_mul]]
-    exact Finset.sum_congr rfl fun n _ ↦ by rw [h n]
-  have hb := eLpNorm_tsum_mul_mFourierCoeff_mul_mFourier_le σ Fact.out (Lp.memLp f)
-  rw [← heq, ← eLpNorm_congr_ae (coeFn_dyadicBlockLp (p := p) hψ hS c)] at hb
-  rw [Lp.norm_def, Lp.norm_def]
-  calc (eLpNorm (dyadicBlockLp hψ p j c) p volume).toReal
-      ≤ (ENNReal.ofReal (∫ x, ‖𝓕⁻ (σ : EuclideanSpace ℝ d → ℂ) x‖) *
-          eLpNorm f p volume).toReal :=
-        ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (Lp.eLpNorm_ne_top f)) hb
-    _ = _ := by
-        rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (integral_nonneg fun _ ↦ norm_nonneg _)]
+  obtain ⟨g, hg, hgn⟩ := σ.exists_mFourierCoeff_eq_mul_and_norm_le f
+  rwa [eq_of_mFourierCoeff_eq (f := dyadicBlockLp hψ p j c) (g := g) <| funext fun n ↦ by
+    rw [mFourierCoeff_dyadicBlockLp, h, hg]]
 
 /-- **The blocks of a dyadic family are bounded on `Lᵖ(𝕋ᵈ)`.** There is `C ≥ 0`, depending only on
 the family, such that for every `1 ≤ p ≤ ∞`, every `j` and every `f ∈ Lᵖ(𝕋ᵈ)`, the block of the

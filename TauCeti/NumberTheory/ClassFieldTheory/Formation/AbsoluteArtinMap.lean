@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Formation.ArtinMap
 public import TauCeti.NumberTheory.ClassFieldTheory.Formation.AbelianLayer
 public import TauCeti.Topology.Algebra.Group.OpenNormalSubgroup
 public import TauCeti.Topology.Algebra.Group.Profinite.Limit
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Descent
 
 /-!
 # The absolute Artin map of a class formation
@@ -103,7 +104,7 @@ def abelianizationRestrict (V : OpenNormalSubgroup G) :
       (Group.Abelianization.of.comp
         ((galOfOpenNormalEquiv V).symm.toMonoidHom.comp (QuotientGroup.mk' V.toSubgroup))) <| by
       -- The kernel contains `V`, so it is open, hence closed; it contains every commutator.
-      refine Subgroup.topologicalClosure_minimal _ (Group.Abelianization.commutator_le_ker _) ?_
+      refine MonoidHom.topologicalClosure_commutator_le_ker_of_isClosed _ ?_
       refine Subgroup.isClosed_of_isOpen _ (Subgroup.isOpen_mono (fun g hg ↦ ?_) V.isOpen)
       rw [MonoidHom.mem_ker, MonoidHom.comp_apply, MonoidHom.comp_apply,
         QuotientGroup.mk'_apply, (QuotientGroup.eq_one_iff g).mpr hg, map_one, map_one]

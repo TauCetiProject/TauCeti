@@ -29,6 +29,8 @@ algebra of the torus, and the differential of a character `χ` takes the value
   rows of the Cartan matrix.
 * `RootPairing.Base.cartanDifferential_smul`: the differential commutes with every action on the
   coefficients that commutes with the scalars.
+* `RootPairing.Base.cartanDifferential_smul_right`: the differential of the family `cᵢ f` is
+  `dχ(H) f`.
 -/
 
 public section
@@ -70,5 +72,13 @@ theorem cartanDifferential_smul {G : Type*} [Monoid G] [DistribMulAction G A] [S
   ext
   simp only [cartanDifferential_apply, Finset.smul_sum, Pi.smul_apply, LinearMap.smul_apply]
   exact Finset.sum_congr rfl fun _ _ ↦ smul_comm _ u _
+
+/-- The differential of the multiples `cᵢ f` of one element `f` by scalars `cᵢ` is
+`∑ᵢ ⟨χ, αᵢ^∨⟩ cᵢ f = dχ(H) f`, where `H = ∑ᵢ cᵢ ⊗ αᵢ^∨`. -/
+@[simp]
+theorem cartanDifferential_smul_right {S : Type*} [Ring S] [Module R S] [Module S A]
+    [IsScalarTower R S A] (c : b.support → S) (f : A) (χ : M) :
+    b.cartanDifferential (fun i ↦ c i • f) χ = b.cartanDifferential c χ • f := by
+  simp only [cartanDifferential_apply, Finset.sum_smul, smul_assoc]
 
 end RootPairing.Base
