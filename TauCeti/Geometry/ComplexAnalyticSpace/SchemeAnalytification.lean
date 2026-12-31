@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.ComplexAnalyticSpace.Analytification
 public import TauCeti.Geometry.ComplexAnalyticSpace.Affine.UniversalProperty
 public import TauCeti.Geometry.ComplexAnalyticSpace.ComplexPoint
-public import TauCeti.AlgebraicGeometry.Pullback.Carrier
+public import TauCeti.AlgebraicGeometry.Pullback.OpenImmersion
 
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
