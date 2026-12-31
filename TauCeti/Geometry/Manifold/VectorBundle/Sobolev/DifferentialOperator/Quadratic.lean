@@ -111,8 +111,9 @@ theorem quadraticLinearization_mem_differentialOperators
     (Q : Cₛ^∞⟮I; F →L[ℝ] F →L[ℝ] G, fun x ↦ V x →L[ℝ] V x →L[ℝ] W x⟯) (u : Cₛ^∞⟮I; F, V⟯)
     {m : ℕ} (hL : L ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; G, W⟯ m) :
     quadraticLinearization L Q u ∈
-      differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; G, W⟯ m :=
-  sub_mem hL (differentialOperators_mono (Nat.zero_le m)
+      differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; G, W⟯ m := by
+  rw [quadraticLinearization]
+  exact sub_mem hL (differentialOperators_mono (Nat.zero_le m)
     (LinearMap.restrictScalars_mem_differentialOperators_zero _))
 
 end Linearization
@@ -147,7 +148,9 @@ theorem IsSectionElliptic.quadraticLinearization {n : ℕ}
     ((Q.clmApply u).clmApplyLinearMap + (Q.flip.clmApply u).clmApplyLinearMap))
   convert hLe.add (Q := ⟨_, differentialOperators_mono (Nat.zero_le _) h₀⟩)
     (differentialOperators_mono (Nat.zero_le m) h₀) using 1
-  exact Subtype.ext (sub_eq_add_neg _ _)
+  rw [Subtype.ext_iff, Submodule.coe_add]
+  simp only [TauCeti.quadraticLinearization]
+  exact sub_eq_add_neg _ _
 
 end Elliptic
 
