@@ -166,6 +166,25 @@ theorem normalFluxJump_eq_of_neighborFacet_eq_some {i j : Fin M.numCells} {a b :
   rw [PiLp.neg_apply, C_neg]
   ring
 
+/-- The flux jump is additive in the piecewise polynomial. -/
+theorem normalFluxJump_add (w : Fin M.numCells → MvPolynomial (Fin d) ℝ) (i : Fin M.numCells)
+    (a : Fin (d + 1)) :
+    M.normalFluxJump D (q + w) i a = M.normalFluxJump D q i a + M.normalFluxJump D w i a := by
+  simp only [normalFluxJump_def]
+  cases M.neighbor i a with
+  | none => simp
+  | some j =>
+    simp only [Option.elim_some, Pi.add_apply, map_add, Matrix.mulVec_add,
+      ← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun l _ ↦ by ring
+
+/-- The flux jump changes sign with the piecewise polynomial. -/
+@[simp]
+theorem normalFluxJump_neg (i : Fin M.numCells) (a : Fin (d + 1)) :
+    M.normalFluxJump D (-q) i a = -M.normalFluxJump D q i a := by
+  rw [eq_neg_iff_add_eq_zero, ← normalFluxJump_add, neg_add_cancel, normalFluxJump_def]
+  cases M.neighbor i a <;> simp
+
 /-- The flux jumps of a piecewise polynomial of degree at most `k + 1` have degree at most `k`. -/
 theorem totalDegree_normalFluxJump_le {k : ℕ} (hq : ∀ i, (q i).totalDegree ≤ k + 1)
     (i : Fin M.numCells) (a : Fin (d + 1)) : (M.normalFluxJump D q i a).totalDegree ≤ k := by
@@ -198,6 +217,14 @@ theorem residualIndicatorSq_def (f : EuclideanSpace ℝ (Fin d) → ℝ) (i : Fi
         (M.cell i).cellSize * ∑ a, ∫ x in ((M.cell i).faceOpposite a).closedInterior,
           polynomialEvalₗ (Fin d) (M.normalFluxJump D q i a) x ^ 2 ∂μHE[d - 1] :=
   (rfl)
+
+/-- The squared indicator does not change if both the load and the piecewise polynomial change
+sign. -/
+@[simp]
+theorem residualIndicatorSq_neg (f : EuclideanSpace ℝ (Fin d) → ℝ) (i : Fin M.numCells) :
+    M.residualIndicatorSq D (-q) (-f) i = M.residualIndicatorSq D q f i := by
+  simp only [residualIndicatorSq_def, normalFluxJump_neg, Pi.neg_apply, map_neg, Matrix.mulVec_neg,
+    ← neg_add, neg_sq]
 
 /-- The squared indicator is nonnegative. -/
 theorem residualIndicatorSq_nonneg (f : EuclideanSpace ℝ (Fin d) → ℝ) (i : Fin M.numCells) :
