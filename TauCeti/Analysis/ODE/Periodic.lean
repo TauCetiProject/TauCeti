@@ -60,10 +60,10 @@ estimate which shows that loops near the orbit are controlled by their defect fr
 equation.
 
 So for `d > 0` and `ε ≠ 0` the kernel and cokernel of `d/dt - M` on twisted loops are those of the
-finite complex `ε - P : X → X`, for an arbitrary continuous periodic coefficient `M`. When moreover
-`X` is finite-dimensional, the kernel and cokernel of `L` have the same dimension
-(`TauCeti.finrank_ker_twistedLinearOperator_eq_finrank_quotient_range`), and `L` is surjective
-exactly when it is injective, exactly when `det (ε - P) ≠ 0`
+finite complex `ε - P : X → X`, for an arbitrary continuous periodic coefficient `M`. When `X` is
+finite-dimensional, for `d ≠ 0` and every `ε`, the kernel and cokernel of `L` have the same
+dimension (`TauCeti.finrank_ker_twistedLinearOperator_eq_finrank_quotient_range`), and `L` is
+surjective exactly when it is injective, exactly when `det (ε - P) ≠ 0`
 (`TauCeti.range_monodromyLinearOperator_eq_top_iff_det_ne_zero`): the Fredholm alternative for
 periodic linear equations. For the normal operator `∂s + J₀ ∂t + S(t)` of an orbit torus, the
 operators `∂t - J₀ S(t)` on loops twisted by the sign characters of the orbit are of this form, with
@@ -112,7 +112,7 @@ orbit is the `n`-th power of its return map.
 * `TauCeti.quotientRangeTwistedLinearOperatorEquiv`: `coker L ≃ coker (ε - Ψ(d))` for `d > 0`
   and `ε ≠ 0`.
 * `TauCeti.finrank_ker_twistedLinearOperator_eq_finrank_quotient_range`: in finite dimension, for
-  `d > 0` and `ε ≠ 0`, `L` has index zero.
+  `d ≠ 0`, `L` has index zero.
 * `TauCeti.exists_forall_integral_norm_sq_le_mul_integral_norm_sq`: the `L²` estimate for twisted
   solutions when `ε - Ψ(d)` is invertible.
 * `TauCeti.dysonSeriesLeft_coverPullback`: the return map of a loop traversed `n` times is
@@ -410,24 +410,14 @@ instance finiteDimensional_quotient_range_twistedLinearOperator (hM : Continuous
   finiteDimensional_quotient_range_monodromyLinearOperator hM _
 
 omit [CompleteSpace X] in
-/-- **Index zero.** In finite dimension, for `d > 0`, the kernel and the cokernel of
+/-- **Index zero.** In finite dimension, for `d ≠ 0`, the kernel and the cokernel of
 `L = d/dt - M` on maps twisted by `ε` have the same dimension. -/
 theorem finrank_ker_twistedLinearOperator_eq_finrank_quotient_range (hM : Continuous M)
-    (hper : Function.Periodic M d) (hd : 0 < d) :
+    (hper : Function.Periodic M d) (hd : d ≠ 0) :
     Module.finrank ℝ (LinearMap.ker (twistedLinearOperator hM hper ε)) =
       Module.finrank ℝ
-        (twistedContinuous X d ε ⧸ LinearMap.range (twistedLinearOperator hM hper ε)) := by
-  obtain rfl | hε := eq_or_ne ε 0
-  · -- A map twisted by `0` vanishes.
-    have : Subsingleton (twistedContinuous X d (0 : ℝ)) :=
-      subsingleton_of_forall_eq 0 fun f ↦ Subtype.ext <| funext fun t ↦ by
-        simpa using (mem_twistedContinuous.1 f.property).2 (t - d)
-    have : Subsingleton (twistedContDiff X d (0 : ℝ)) :=
-      subsingleton_of_forall_eq 0 fun w ↦ Subtype.ext <| funext fun t ↦ by
-        simpa using (mem_twistedContDiff.1 w.property).2 (t - d)
-    simp only [Module.finrank_zero_of_subsingleton]
-  · exact finrank_ker_monodromyLinearOperator_eq_finrank_quotient_range hM _ hd
-      (isUnit_iff_ne_zero.2 hε).smul_bijective
+        (twistedContinuous X d ε ⧸ LinearMap.range (twistedLinearOperator hM hper ε)) :=
+  finrank_ker_monodromyLinearOperator_eq_finrank_quotient_range hM _ hd
 
 end FiniteDimensional
 
