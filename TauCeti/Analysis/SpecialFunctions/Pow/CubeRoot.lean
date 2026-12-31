@@ -78,10 +78,6 @@ noncomputable def cubeEquiv : ℝ ≃ ℝ where
 theorem cubeEquiv_apply (x : ℝ) : cubeEquiv x = x ^ 3 :=
   (rfl)
 
-/-- `cubeEquiv` maps `0` to `0`. -/
-theorem cubeEquiv_zero : cubeEquiv 0 = 0 := by
-  simp
-
 /-- Evaluating `cubeEquiv.symm` at `y` returns the real cube root `cubeRoot y`. -/
 @[simp]
 theorem cubeEquiv_symm_apply (y : ℝ) : cubeEquiv.symm y = cubeRoot y :=
