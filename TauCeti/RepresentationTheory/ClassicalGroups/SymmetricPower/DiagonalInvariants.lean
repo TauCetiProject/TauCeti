@@ -29,7 +29,7 @@ open scoped TensorProduct Nat
 
 namespace TauCeti
 
-variable {R : Type} [CommRing R] {m n d : ℕ}
+variable {R : Type*} [CommRing R] {m n d : ℕ}
 
 /-- Degree-`d` forms on `m × n` matrices are the diagonal permutation invariants in the product
 of the two standard tensor powers, equivariantly for the two general linear groups. -/
