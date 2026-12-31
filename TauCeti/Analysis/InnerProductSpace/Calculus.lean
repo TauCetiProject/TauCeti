@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Gradient.Basic
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
@@ -16,6 +17,7 @@ public import Mathlib.Analysis.Normed.Module.Ball.Homeomorph
 public import Mathlib.Analysis.Normed.Module.ContinuousInverse
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.RestrictScalars
 import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
@@ -76,6 +78,9 @@ identity from which the second derivative of an isometry between two metrics is 
 
 * `TauCeti.fderiv_inner_const_left`: the derivative of `y ↦ ⟪v, y⟫` is the constant map
   `innerSL 𝕜 v`.
+* `DifferentiableAt.hasDerivAt_norm_sq_smul`: the squared norm derivative along a real ray.
+* `TauCeti.iteratedDeriv_inner_const_left`: the iterated derivatives of `t ↦ ⟪v, u t⟫` are
+  `⟪v, u⁽ʲ⁾(t)⟫`.
 * `TauCeti.norm_fderiv_norm_sq`: the derivative of the squared norm at `x` has norm `2 ‖x‖`.
 * `TauCeti.preimage_norm_sq_singleton`: the level set of the squared norm through `x` is the
   sphere of radius `‖x‖` centred at `0`.
@@ -129,6 +134,20 @@ public section
 
 open scoped InnerProductSpace ComplexConjugate RealInnerProductSpace InnerProduct
 
+/-- The derivative of the squared norm of a scalar-valued function along a real ray. -/
+theorem DifferentiableAt.hasDerivAt_norm_sq_smul {𝕜 E : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E] [IsScalarTower ℝ 𝕜 E]
+    {f : E → 𝕜} {v : E} {t : ℝ} (hf : DifferentiableAt 𝕜 f (t • v)) :
+    HasDerivAt (fun s : ℝ ↦ ‖f (s • v)‖ ^ 2)
+      (2 * RCLike.re (conj (f (t • v)) * fderiv 𝕜 f (t • v) v)) t := by
+  have hd : HasDerivAt (fun s : ℝ ↦ f (s • v)) (fderiv 𝕜 f (t • v) v) t := by
+    have h1 : HasDerivAt (fun s : ℝ ↦ s • v) v t := by
+      simpa using (hasDerivAt_id t).smul_const v
+    simpa only [Function.comp_def, ContinuousLinearMap.coe_restrictScalars'] using
+      (hf.hasFDerivAt.restrictScalars ℝ).comp_hasDerivAt t h1
+  convert hd.norm_sq using 2
+  rw [real_inner_eq_re_inner 𝕜, RCLike.inner_apply, mul_comm]
+
 variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℂ X]
 
 /-- The inner product of an antiholomorphic and a holomorphic family is holomorphic: if `f` has
@@ -154,6 +173,15 @@ theorem TauCeti.fderiv_inner_const_left {𝕜 F : Type*} [RCLike 𝕜] [NormedAd
     fderiv 𝕜 (fun y : F ↦ ⟪v, y⟫_𝕜) = fun _ ↦ innerSL 𝕜 v := by
   rw [← coe_innerSL_apply]
   exact funext fun _ ↦ (innerSL 𝕜 v).fderiv
+
+/-- The iterated derivatives of a coordinate `⟪v, u⟫` of a curve `u` that is `C^n` at `t` are
+the coordinates of its iterated derivatives at `t`, up to order `n`. -/
+theorem TauCeti.iteratedDeriv_inner_const_left {𝕜 F : Type*} [RCLike 𝕜] [NormedAddCommGroup F]
+    [InnerProductSpace 𝕜 F] {n : WithTop ℕ∞} {u : 𝕜 → F} {t : 𝕜} (hu : ContDiffAt 𝕜 n u t)
+    (v : F) {j : ℕ} (hj : j ≤ n) :
+    iteratedDeriv j (fun s ↦ ⟪v, u s⟫_𝕜) t = ⟪v, iteratedDeriv j u t⟫_𝕜 := by
+  simpa only [Function.comp_def, innerSL_apply_apply] using
+    (innerSL 𝕜 v).iteratedDeriv_comp_left hu hj
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 

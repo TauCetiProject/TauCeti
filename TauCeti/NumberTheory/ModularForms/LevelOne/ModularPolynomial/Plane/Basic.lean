@@ -12,7 +12,7 @@ public import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.BaseAlgebra
 public import TauCeti.NumberTheory.ModularForms.Degeneracy
 public import TauCeti.NumberTheory.ModularForms.LevelOne.ModularPolynomial.FunctionField
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
-import TauCeti.RingTheory.Ideal.Quotient.KerEquiv
+import TauCeti.RingTheory.Ideal.Quotient.Ker.Equiv
 
 /-!
 # The plane model of the modular equation

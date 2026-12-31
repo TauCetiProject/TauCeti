@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Product
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Basic
 
 import Mathlib.GroupTheory.GroupAction.Basic
+import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.WeilRestriction.Coordinate
 import TauCeti.Algebra.AlgebraicGroup.Product
 import TauCeti.Algebra.GroupAction.Prod
 import TauCeti.GroupTheory.GroupAction.Hom
@@ -22,6 +23,9 @@ homomorphisms from the Deligne torus. The orbit quotient indexes these classes, 
 orbit itself consists of the homomorphisms in the class. An algebraic group homomorphism
 induces a map of classes and a map on their members. For a rational group homomorphism
 these constructions apply to its scalar extension to the reals.
+
+Two homomorphisms are conjugate exactly when one real point conjugates their values at all real
+points of the Deligne torus (`TauCeti.ShimuraData.ConjugacyClass.mem_orbit_iff_mapDomain`).
 
 A conjugacy class of homomorphisms to a product group is the same as a pair of conjugacy classes
 of homomorphisms to the factors (`TauCeti.ShimuraData.ConjugacyClass.prodEquiv`).
@@ -61,6 +65,39 @@ theorem orbit_ofHom (h : H ⟶ CommHopfAlgCat.of ℝ DeligneTorus.S) :
 theorem mem_orbit_iff {h : H ⟶ CommHopfAlgCat.of ℝ DeligneTorus.S} {X : ConjugacyClass H} :
     h ∈ X.orbit ↔ ofHom h = X :=
   MulAction.orbitRel.Quotient.mem_orbit
+
+/-- Two homomorphisms define the same class exactly when a real point conjugates one to the
+other. -/
+theorem ofHom_eq_ofHom_iff {h h' : H ⟶ CommHopfAlgCat.of ℝ DeligneTorus.S} :
+    ofHom h = ofHom h' ↔
+      ∃ g : HopfAlgebra.points (R := ℝ) (H := H) (CommAlgCat.of ℝ ℝ), g • h' = h := by
+  rw [← mem_orbit_iff, orbit_ofHom, MulAction.mem_orbit_iff]
+
+/-- Conjugating a member of a conjugacy class by `g` conjugates its values at real points
+by `g`. -/
+theorem mapDomain_coe_smul {X : ConjugacyClass H}
+    (g : HopfAlgebra.points (R := ℝ) (H := H) (CommAlgCat.of ℝ ℝ)) (h : X.orbit)
+    (s : WithConv (DeligneTorus.S →ₐ[ℝ] ℝ)) :
+    BialgHom.mapDomain (g • h).val.hom s = g * BialgHom.mapDomain h.val.hom s * g⁻¹ := by
+  rw [MulAction.orbitRel.Quotient.orbit.coe_smul]
+  have hs := CommHopfAlgCat.Hom.mapDomain_smul_apply h.val g (CommAlgCat.of ℝ ℝ) s
+  rwa [HopfAlgebra.extendPoint_self] at hs
+
+/-- **Conjugacy can be tested on real points**: given a member `h` of a class, a homomorphism `h'`
+belongs to the class exactly when one real point conjugates the values of `h` at all real points of
+the Deligne torus to those of `h'`. -/
+theorem mem_orbit_iff_mapDomain {X : ConjugacyClass H} (h : X.orbit)
+    {h' : H ⟶ CommHopfAlgCat.of ℝ DeligneTorus.S} :
+    h' ∈ X.orbit ↔ ∃ g : HopfAlgebra.points (R := ℝ) (H := H) (CommAlgCat.of ℝ ℝ),
+      ∀ s : WithConv (DeligneTorus.S →ₐ[ℝ] ℝ),
+        BialgHom.mapDomain h'.hom s = g * BialgHom.mapDomain h.val.hom s * g⁻¹ := by
+  refine ⟨fun hh ↦ ?_, fun ⟨g, hg⟩ ↦ ?_⟩
+  · obtain ⟨g, hg⟩ := MulAction.exists_smul_eq
+      (HopfAlgebra.points (R := ℝ) (H := H) (CommAlgCat.of ℝ ℝ)) h ⟨h', hh⟩
+    exact ⟨g, fun s ↦ by rw [← mapDomain_coe_smul, hg]⟩
+  · rw [CommHopfAlgCat.hom_ext (Algebra.WeilRestriction.bialgHom_ext_of_forall_mapDomain_eq
+      fun s ↦ (hg s).trans (mapDomain_coe_smul g h s).symm)]
+    exact (g • h).property
 
 /-- The stabilizer of a member of a conjugacy class is its stabilizer among all homomorphisms, that
 is, the centralizer of the homomorphism in the real points. -/

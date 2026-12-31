@@ -41,8 +41,8 @@ of small radius, so the inner radius is positive for every threshold `η > 0`
 (`MeasureTheory.innerConcentrationRadius_pos`). Dually, `f ∈ Lᵖ` has small `Lᵖ` mass outside large
 balls, so the outer radius is finite (`MeasureTheory.outerConcentrationRadius_lt_top`). For an
 additive Haar measure in dimension `n` and an exponent `p`, the dilation `x ↦ a f (c x)` with
-`|a| = c ^ (n / p)` preserves the `Lᵖ` mass of corresponding balls, so it divides both radii by `c`
-(`MeasureTheory.Measure.innerConcentrationRadius_smul_comp_smul`,
+`c ≠ 0` and `|a| = |c| ^ (n / p)` preserves the `Lᵖ` mass of corresponding balls, so it divides both
+radii by `|c|` (`MeasureTheory.Measure.innerConcentrationRadius_smul_comp_smul`,
 `MeasureTheory.Measure.outerConcentrationRadius_smul_comp_smul`). For a translation-invariant
 measure, translations preserve both radii (`MeasureTheory.innerConcentrationRadius_comp_add_right`,
 `MeasureTheory.outerConcentrationRadius_comp_add_right`).
@@ -173,6 +173,18 @@ theorem outerConcentrationRadius_congr_ae (h : f =ᵐ[μ] g) :
     eLpNorm_congr_ae (ae_restrict_of_ae h)
   simp only [outerConcentrationRadius, hfg]
 
+/-- The inner concentration radius on a smaller set is larger. -/
+theorem innerConcentrationRadius_anti_set {t : Set α} (hst : s ⊆ t) :
+    innerConcentrationRadius f p η t μ ≤ innerConcentrationRadius f p η s μ :=
+  iSup₂_mono fun _ _ ↦ iSup_le fun h ↦ le_iSup_of_le (fun x hx ↦ (eLpNorm_mono_measure f
+    (Measure.restrict_mono_set μ (inter_subset_inter_right _ hst))).trans (h x (hst hx))) le_rfl
+
+/-- The outer concentration radius for a smaller measure is smaller. -/
+theorem outerConcentrationRadius_mono_measure {ν : Measure α} (h : μ ≤ ν) :
+    outerConcentrationRadius f p η μ ≤ outerConcentrationRadius f p η ν :=
+  iInf₂_mono fun _ _ ↦ le_iInf fun ⟨x, hx⟩ ↦
+    iInf_le_of_le ⟨x, (eLpNorm_mono_measure f (Measure.restrict_mono_measure h _)).trans hx⟩ le_rfl
+
 /-- If the whole `Lᵖ(s)` norm of `f` is at most `η`, every radius works, and the inner
 concentration radius is `∞`. -/
 theorem innerConcentrationRadius_eq_top (h : eLpNorm f p (μ.restrict s) ≤ η) :
@@ -198,6 +210,26 @@ theorem outerConcentrationRadius_lt_top [OpensMeasurableSpace α] [Nonempty α] 
   exact (outerConcentrationRadius_le_ofReal _ hr.le).trans_lt ENNReal.ofReal_lt_top
 
 end Definitions
+
+section Indicator
+
+variable {α ε : Type*} [PseudoMetricSpace α] {m : MeasurableSpace α} [TopologicalSpace ε]
+  [ESeminormedAddMonoid ε] {p η : ℝ≥0∞} {s : Set α} {μ : Measure α}
+
+/-- The outer concentration radius for the restriction of the measure to `s` is that of the
+extension of `f` by zero outside `s`. -/
+theorem outerConcentrationRadius_restrict (f : α → ε) (hs : NullMeasurableSet s μ) :
+    outerConcentrationRadius f p η (μ.restrict s) =
+      outerConcentrationRadius (s.indicator f) p η μ := by
+  have h (x : α) (r : ℝ) : eLpNorm f p ((μ.restrict s).restrict (ball x r)ᶜ) =
+      eLpNorm (s.indicator f) p (μ.restrict (ball x r)ᶜ) := by
+    have hs' : NullMeasurableSet s (μ.restrict (ball x r)ᶜ) :=
+      hs.mono_ac Measure.restrict_le_self.absolutelyContinuous
+    rw [eLpNorm_indicator_eq_eLpNorm_restrict hs', Measure.restrict_restrict₀ hs',
+      Measure.restrict_restrict₀' hs, inter_comm]
+  simp_rw [outerConcentrationRadius_def, h]
+
+end Indicator
 
 section Attainment
 
@@ -306,42 +338,38 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {p : ℝ≥0∞} {a c : ℝ}
 
-/-- **Dilation of the inner concentration radius.** In dimension `n`, for `c > 0` and
-`|a| = c ^ (n / p)`, the dilate `x ↦ a f (c x)` on `c⁻¹ s` has inner concentration radius `c⁻¹`
+/-- **Dilation of the inner concentration radius.** In dimension `n`, for `c ≠ 0` and
+`|a| = |c| ^ (n / p)`, the dilate `x ↦ a f (c x)` on `c⁻¹ s` has inner concentration radius `|c|⁻¹`
 times that of `f` on `s`. -/
-theorem innerConcentrationRadius_smul_comp_smul (f : E → F) (hc : 0 < c)
-    (ha : |a| = c ^ ((finrank ℝ E : ℝ) / p.toReal)) (η : ℝ≥0∞) (s : Set E) :
+theorem innerConcentrationRadius_smul_comp_smul (f : E → F) (hc : c ≠ 0)
+    (ha : |a| = |c| ^ ((finrank ℝ E : ℝ) / p.toReal)) (η : ℝ≥0∞) (s : Set E) :
     innerConcentrationRadius (fun x ↦ a • f (c • x)) p η ((c • ·) ⁻¹' s) μ =
-      ENNReal.ofReal c⁻¹ * innerConcentrationRadius f p η s μ := by
-  have ha' : |a| = |c| ^ ((finrank ℝ E : ℝ) / p.toReal) := by rwa [abs_of_pos hc]
+      ENNReal.ofReal |c|⁻¹ * innerConcentrationRadius f p η s μ := by
   rw [innerConcentrationRadius_def, innerConcentrationRadius_def]
-  refine ENNReal.iSup_ofReal_eq_ofReal_inv_mul hc fun r _ ↦ ?_
-  have hball (x : E) : (c • ·) ⁻¹' ball (c • x) (c * r) = ball x r := by
-    simpa [Real.norm_of_nonneg hc.le] using
-      TauCeti.preimage_smul_ball_smul_norm x (norm_pos_iff.2 hc.ne') r
-  have hset (x : E) : ball x r ∩ (c • ·) ⁻¹' s = (c • ·) ⁻¹' (ball (c • x) (c * r) ∩ s) := by
+  refine ENNReal.iSup_ofReal_eq_ofReal_inv_mul (abs_pos.2 hc) fun r _ ↦ ?_
+  have hball (x : E) : (c • ·) ⁻¹' ball (c • x) (|c| * r) = ball x r := by
+    simpa using TauCeti.preimage_smul_ball_smul_norm x (norm_pos_iff.2 hc) r
+  have hset (x : E) : ball x r ∩ (c • ·) ⁻¹' s = (c • ·) ⁻¹' (ball (c • x) (|c| * r) ∩ s) := by
     rw [preimage_inter, hball]
-  simp_rw [hset, eLpNorm_smul_comp_smul_restrict_preimage μ f hc.ne' ha']
-  exact ((MulAction.surjective₀ hc.ne').forall
-    (p := fun y : E ↦ y ∈ s → eLpNorm f p (μ.restrict (ball y (c * r) ∩ s)) ≤ η)).symm
+  simp_rw [hset, eLpNorm_smul_comp_smul_restrict_preimage μ f hc ha]
+  exact ((MulAction.surjective₀ hc).forall
+    (p := fun y : E ↦ y ∈ s → eLpNorm f p (μ.restrict (ball y (|c| * r) ∩ s)) ≤ η)).symm
 
-/-- **Dilation of the outer concentration radius.** In dimension `n`, for `c > 0` and
-`|a| = c ^ (n / p)`, the dilate `x ↦ a f (c x)` has outer concentration radius `c⁻¹` times that of
-`f`. -/
-theorem outerConcentrationRadius_smul_comp_smul (f : E → F) (hc : 0 < c)
-    (ha : |a| = c ^ ((finrank ℝ E : ℝ) / p.toReal)) (η : ℝ≥0∞) :
+/-- **Dilation of the outer concentration radius.** In dimension `n`, for `c ≠ 0` and
+`|a| = |c| ^ (n / p)`, the dilate `x ↦ a f (c x)` has outer concentration radius `|c|⁻¹` times that
+of `f`. -/
+theorem outerConcentrationRadius_smul_comp_smul (f : E → F) (hc : c ≠ 0)
+    (ha : |a| = |c| ^ ((finrank ℝ E : ℝ) / p.toReal)) (η : ℝ≥0∞) :
     outerConcentrationRadius (fun x ↦ a • f (c • x)) p η μ =
-      ENNReal.ofReal c⁻¹ * outerConcentrationRadius f p η μ := by
-  have ha' : |a| = |c| ^ ((finrank ℝ E : ℝ) / p.toReal) := by rwa [abs_of_pos hc]
+      ENNReal.ofReal |c|⁻¹ * outerConcentrationRadius f p η μ := by
   rw [outerConcentrationRadius_def, outerConcentrationRadius_def]
-  refine ENNReal.iInf_ofReal_eq_ofReal_inv_mul hc fun r _ ↦ ?_
-  have hball (x : E) : (c • ·) ⁻¹' ball (c • x) (c * r) = ball x r := by
-    simpa [Real.norm_of_nonneg hc.le] using
-      TauCeti.preimage_smul_ball_smul_norm x (norm_pos_iff.2 hc.ne') r
-  have hset (x : E) : (ball x r)ᶜ = (c • ·) ⁻¹' (ball (c • x) (c * r))ᶜ := by
+  refine ENNReal.iInf_ofReal_eq_ofReal_inv_mul (abs_pos.2 hc) fun r _ ↦ ?_
+  have hball (x : E) : (c • ·) ⁻¹' ball (c • x) (|c| * r) = ball x r := by
+    simpa using TauCeti.preimage_smul_ball_smul_norm x (norm_pos_iff.2 hc) r
+  have hset (x : E) : (ball x r)ᶜ = (c • ·) ⁻¹' (ball (c • x) (|c| * r))ᶜ := by
     rw [preimage_compl, hball]
-  simp_rw [hset, eLpNorm_smul_comp_smul_restrict_preimage μ f hc.ne' ha']
-  exact ((MulAction.surjective₀ hc.ne').exists
-    (p := fun y : E ↦ eLpNorm f p (μ.restrict (ball y (c * r))ᶜ) ≤ η)).symm
+  simp_rw [hset, eLpNorm_smul_comp_smul_restrict_preimage μ f hc ha]
+  exact ((MulAction.surjective₀ hc).exists
+    (p := fun y : E ↦ eLpNorm f p (μ.restrict (ball y (|c| * r))ᶜ) ≤ η)).symm
 
 end MeasureTheory.Measure

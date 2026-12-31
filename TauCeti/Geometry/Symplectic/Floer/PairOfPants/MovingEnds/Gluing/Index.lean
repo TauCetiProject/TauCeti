@@ -182,7 +182,6 @@ theorem exists_forall_ge_finiteDimensional_and_finrank_ker_movingEndGluing_eq
           finrank ℝ
             (((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).coprod
               ι₂).ker := by
-  obtain ⟨τ, hτ⟩ := exists_forall_norm_transferCoeff_movingEndFarCutoff_le (V := V) ha hsep hout e
   set Φ := movingEndBandChart c a e fun i _ ↦ ha i
   have hc : Φ.chart = movingEndChart c a e := movingEndBandChart_chart e _
   have hb (z : ℝ × ℝ) : (Φ.bandCoord z).1 = movingEndCoord c a e z :=
@@ -192,7 +191,7 @@ theorem exists_forall_ge_finiteDimensional_and_finrank_ker_movingEndGluing_eq
       (measurable_movingEndsWeight c) (by rw [hc]; exact contDiff_movingEndChart c a e)
       (fun _ hKU hK ↦ exists_forall_le_fst_movingEndBandChart_chart_notMem e _ hKU hK)
       (coe_movingEndFarTransfer ha hsep hout e)
-      (memLp_transferCoeff_movingEndFarCutoff ha hsep hout e) hτ
+      (memLp_transferCoeff_movingEndFarCutoff ha hsep hout e)
       (fun _ hζ ↦ transferCoeff_movingEndFarCutoff_of_four_le _ _ hζ)
       (fun _ hζ ↦ by rw [hc]; exact one_le_movingEndBandChart_scale_mul_sqrt e _ (by linarith))
       hM hN (by rwa [hc]) hNG (by simpa only [hb] using hι₁) hι₂ hQ₁ hQ₂ B
@@ -261,7 +260,6 @@ theorem exists_forall_ge_forall_endGluingKerMap_bijective_of_movingEnds
         ‖Q‖ ≤ C → Function.Bijective
           ((movingEndBandChart c a e fun i _ ↦ ha i).endGluingKerMap
             (movingEndFarTransfer ha hsep hout e) M N hQ) := by
-  obtain ⟨τ, hτ⟩ := exists_forall_norm_transferCoeff_movingEndFarCutoff_le (V := V) ha hsep hout e
   set Φ := movingEndBandChart c a e fun i _ ↦ ha i
   have hc : Φ.chart = movingEndChart c a e := movingEndBandChart_chart e _
   have hb (z : ℝ × ℝ) : (Φ.bandCoord z).1 = movingEndCoord c a e z :=
@@ -271,7 +269,7 @@ theorem exists_forall_ge_forall_endGluingKerMap_bijective_of_movingEnds
       (measurable_movingEndsWeight c) (by rw [hc]; exact contDiff_movingEndChart c a e)
       (fun _ hKU hK ↦ exists_forall_le_fst_movingEndBandChart_chart_notMem e _ hKU hK)
       (coe_movingEndFarTransfer ha hsep hout e)
-      (memLp_transferCoeff_movingEndFarCutoff ha hsep hout e) hτ
+      (memLp_transferCoeff_movingEndFarCutoff ha hsep hout e)
       (fun _ hζ ↦ transferCoeff_movingEndFarCutoff_of_four_le _ _ hζ)
       (fun _ hζ ↦ by rw [hc]; exact one_le_movingEndBandChart_scale_mul_sqrt e _ (by linarith))
       hM hN (by rwa [hc]) hNG
@@ -348,7 +346,6 @@ theorem exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective_of_mo
               (ConformalBandChart.endPreglue (S₁ := Unit) (S₂ := Unit)
                 (movingEndFarTransfer ha hsep hout e) R
                 (((k.1 : _), ()), ((k.2 : _), ()))).1 := by
-  obtain ⟨τ, hτ⟩ := exists_forall_norm_transferCoeff_movingEndFarCutoff_le (V := V) ha hsep hout e
   set Φ := movingEndBandChart c a e fun i _ ↦ ha i
   have hc : Φ.chart = movingEndChart c a e := movingEndBandChart_chart e _
   have hb (z : ℝ × ℝ) : (Φ.bandCoord z).1 = movingEndCoord c a e z :=
@@ -358,7 +355,7 @@ theorem exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective_of_mo
       (measurable_movingEndsWeight c) (by rw [hc]; exact contDiff_movingEndChart c a e)
       (fun _ hKU hK ↦ exists_forall_le_fst_movingEndBandChart_chart_notMem e _ hKU hK)
       (coe_movingEndFarTransfer ha hsep hout e)
-      (memLp_transferCoeff_movingEndFarCutoff ha hsep hout e) hτ
+      (memLp_transferCoeff_movingEndFarCutoff ha hsep hout e)
       (fun _ hζ ↦ transferCoeff_movingEndFarCutoff_of_four_le _ _ hζ)
       (fun _ hζ ↦ by rw [hc]; exact one_le_movingEndBandChart_scale_mul_sqrt e _ (by linarith))
       hM hN (by rwa [hc]) hNG hQ₁ hQ₂ B C
@@ -421,7 +418,6 @@ theorem exists_forall_ge_isFredholm_and_index_jetOperator_movingEndGluing_eq
             (ConformalSobolev.H1 V {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}
             (movingEndsWeight c)).subtypeL).index +
         ((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).index := by
-  obtain ⟨τ, hτ⟩ := exists_forall_norm_transferCoeff_movingEndFarCutoff_le (V := V) ha hsep hout e
   set Φ := movingEndBandChart c a e fun i _ ↦ ha i
   have hc : Φ.chart = movingEndChart c a e := movingEndBandChart_chart e _
   have hb (z : ℝ × ℝ) : (Φ.bandCoord z).1 = movingEndCoord c a e z :=
@@ -431,7 +427,7 @@ theorem exists_forall_ge_isFredholm_and_index_jetOperator_movingEndGluing_eq
       (measurable_movingEndsWeight c) (by rw [hc]; exact contDiff_movingEndChart c a e)
       (fun _ hKU hK ↦ exists_forall_le_fst_movingEndBandChart_chart_notMem e _ hKU hK)
       (coe_movingEndFarTransfer ha hsep hout e)
-      (memLp_transferCoeff_movingEndFarCutoff ha hsep hout e) hτ
+      (memLp_transferCoeff_movingEndFarCutoff ha hsep hout e)
       (fun _ hζ ↦ transferCoeff_movingEndFarCutoff_of_four_le _ _ hζ)
       (fun _ hζ ↦ by rw [hc]; exact one_le_movingEndBandChart_scale_mul_sqrt e _ (by linarith))
       hM hN (by rwa [hc]) hNG hD hDN B

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Velu.HeckeSum
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Velu.HeckeSum.Basic
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.ExactOrder
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.GroupTheory.Perm.Cycle.Type
