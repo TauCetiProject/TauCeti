@@ -16,6 +16,7 @@ finite adele ring `𝔸_f`. The finite adeles are those of any Dedekind domain `
 
 ## Main definitions
 
+* `NumberField.InfiniteAdeleRing.ratEquiv`: the isomorphism `ℚ_∞ ≃ ℝ` of topological `ℚ`-algebras.
 * `NumberField.AdeleRing.ratRealComponent`: the real component `𝔸 → ℝ` for `ℚ`.
 * `NumberField.AdeleRing.ratEquiv`: the ring isomorphism `𝔸 ≃ ℝ × 𝔸_f` for `ℚ`.
 
@@ -29,6 +30,29 @@ finite adele ring `𝔸_f`. The finite adeles are those of any Dedekind domain `
 public noncomputable section
 
 open IsDedekindDomain
+
+namespace NumberField.InfiniteAdeleRing
+
+/-- The infinite adele ring of `ℚ` is `ℝ`, because the only infinite place of `ℚ` is real. -/
+def ratEquiv : InfiniteAdeleRing ℚ ≃A[ℚ] ℝ :=
+  let e : InfiniteAdeleRing ℚ ≃+* ℝ :=
+    (RingEquiv.piUnique fun w : InfinitePlace ℚ ↦ w.Completion).trans
+      (InfinitePlace.Completion.ringEquivRealOfIsReal Rat.isReal_infinitePlace)
+  let h : InfiniteAdeleRing ℚ ≃ₜ ℝ :=
+    (Homeomorph.piUnique fun w : InfinitePlace ℚ ↦ w.Completion).trans
+      (InfinitePlace.Completion.isometryEquivRealOfIsReal Rat.isReal_infinitePlace).toHomeomorph
+  { toAlgEquiv := AlgEquiv.ofCommutes (R := ℚ) (e := e) (RingHom.map_rat_algebraMap e.toRingHom)
+    continuous_toFun := h.continuous
+    continuous_invFun := h.symm.continuous }
+
+/-- The isomorphism `ℚ_∞ ≃ ℝ` is the real completion embedding at the infinite place. -/
+@[simp]
+theorem ratEquiv_apply (a : InfiniteAdeleRing ℚ) :
+    ratEquiv a = InfinitePlace.Completion.extensionEmbeddingOfIsReal Rat.isReal_infinitePlace
+      (a Rat.infinitePlace) :=
+  (rfl)
+
+end NumberField.InfiniteAdeleRing
 
 namespace NumberField.AdeleRing
 

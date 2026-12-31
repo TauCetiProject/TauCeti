@@ -30,6 +30,8 @@ invariant under `Γ` is finite under translation by `D`.
 
 ## Main results
 
+* `TauCeti.adelicSmoothFunctions.rightTranslate_mulInvariantExp_eq_sum`: a finite family of
+  functions on which `X` acts through a matrix `Q` is translated by `exp X` through `exp Q`.
 * `TauCeti.adelicSmoothFunctions.rightTranslate_mem_of_derivedAction_mem`: a finite-dimensional
   space of functions stable under `𝔤` and `K` is stable under `G`.
 * `TauCeti.adelicSmoothFunctions.isGFinite_finiteRightTranslate_of_mem_leftInvariant`: for
@@ -59,6 +61,28 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance] instLieGroupOne ContMDiffMul.boundarylessManifold
 
+/-- **Integration of a linear system of functions.** If right differentiation along `X` acts on a
+finite family of functions through a matrix `Q`, then right translation by `exp X` acts on it
+through the matrix `exp Q`. -/
+theorem rightTranslate_mulInvariantExp_eq_sum [CompleteSpace E] {X : GroupLieAlgebra I G}
+    {ι : Type*} [Fintype ι] [DecidableEq ι] {b : ι → adelicSmoothFunctions I G D}
+    {Q : Matrix ι ι ℂ} (hQ : ∀ i, derivedAction I G D (1 ⊗ₜ[ℝ] X) (b i) = ∑ k, Q i k • b k)
+    (i : ι) :
+    let _ : T2Space G := I.t2Space_of_lieGroup ∞
+    rightTranslate I G D (mulInvariantExp (I := I) (G := G) X, 1) (b i) =
+      ∑ k, NormedSpace.exp Q i k • b k := by
+  let _ : T2Space G := I.t2Space_of_lieGroup ∞
+  refine Subtype.ext (funext fun ⟨x, t⟩ ↦ ?_)
+  -- The values along `x exp(s X)` solve the linear system with matrix `Q`. The uniqueness theorem
+  -- is stated for square matrices, so every column of `P` is the vector of these values, and any
+  -- column of the solution gives them back.
+  have h := Matrix.eq_exp_smul_mul_of_hasDerivWithinAt (Q := Q)
+    (P := fun s ↦ .of fun i _ ↦
+      (b i).val (x * mulInvariantExp (I := I) (G := G) (s • X), t))
+    (fun s _ i _ ↦ ((hasDerivAt_apply_mul_mulInvariantExp_smul X (b i) x t s).congr_deriv
+      (by simp [hQ, Matrix.mul_apply])).hasDerivWithinAt) zero_le_one
+  simpa [Matrix.mul_apply, mulInvariantExp_zero] using congrFun (congrFun h i) i
+
 /-- **Integration of a finite-dimensional space of functions.** If `S` is finite-dimensional and
 stable under right differentiation along `X`, then it is stable under right translation by
 `exp X`. -/
@@ -76,22 +100,11 @@ theorem rightTranslate_mulInvariantExp_mem [CompleteSpace E] {X : GroupLieAlgebr
   let Q := (b.toMatrix fun i ↦ T (b i)).transpose
   have hQ (i) : derivedAction I G D (1 ⊗ₜ[ℝ] X) (b i) = ∑ k, Q i k • (b k).val := by
     simpa [Q, T] using (b.sum_toMatrix_smul_map S.subtype (fun i ↦ T (b i)) i).symm
-  have hexp (i) : rightTranslate I G D (mulInvariantExp (I := I) (G := G) X, 1) (b i).val =
-      ∑ k, NormedSpace.exp Q i k • (b k).val := by
-    refine Subtype.ext (funext fun ⟨x, t⟩ ↦ ?_)
-    -- The values along `x exp(s X)` solve the linear system with matrix `Q`. The uniqueness theorem
-    -- is stated for square matrices, so every column of `P` is the vector of these values, and any
-    -- column of the solution gives them back.
-    have h := Matrix.eq_exp_smul_mul_of_hasDerivWithinAt (Q := Q)
-      (P := fun s ↦ .of fun i _ ↦
-        (b i).val.val (x * mulInvariantExp (I := I) (G := G) (s • X), t))
-      (fun s _ i _ ↦ ((hasDerivAt_apply_mul_mulInvariantExp_smul X (b i).val x t s).congr_deriv
-        (by simp [hQ, Matrix.mul_apply])).hasDerivWithinAt) zero_le_one
-    simpa [Matrix.mul_apply, mulInvariantExp_zero] using congrFun (congrFun h i) i
   suffices S ≤ S.comap (rightTranslate I G D (mulInvariantExp (I := I) (G := G) X, 1)) from this hf
   conv_lhs => rw [← b.span_range_coe]
   refine Submodule.span_le.2 (Set.range_subset_iff.2 fun i ↦ ?_)
-  rw [SetLike.mem_coe, Submodule.mem_comap, hexp]
+  rw [SetLike.mem_coe, Submodule.mem_comap,
+    rightTranslate_mulInvariantExp_eq_sum (b := fun i ↦ (b i).val) hQ]
   exact Submodule.sum_mem _ fun k _ ↦ S.smul_mem _ (b k).property
 
 /-- **A finite-dimensional space of functions stable under `𝔤` and `K` is stable under `G`**, if
