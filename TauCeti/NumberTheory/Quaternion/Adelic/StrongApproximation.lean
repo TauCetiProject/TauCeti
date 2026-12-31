@@ -22,6 +22,7 @@ import TauCeti.NumberTheory.Quaternion.Ramification.Adelic
 import TauCeti.RingTheory.DedekindDomain.SelmerGroup
 import TauCeti.Topology.Algebra.Algebra.Nilpotent
 import TauCeti.Topology.Algebra.Group.Cocompact
+import TauCeti.Topology.Algebra.Group.DenseRange
 import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.Quaternion.ReducedTrace
 
