@@ -364,6 +364,8 @@ finite projective modules. The body is exposed for the dependent projection form
   let i : BaseChangeIdentifiedFiniteProjectiveModules a₁ b₁ ⥤
       Inserter.IsoInserter (ModuleCat.extendScalars a₁) (ModuleCat.extendScalars b₁) :=
     ObjectProperty.ιOfLE (fun _ h ↦ (baseChangeIdentifiedFiniteProjectiveModules_iff.mp h).2)
+  -- In `baseChange`, projecting through `ObjectProperty.lift` recovers the iso-inserter map.
+  -- The morphism `i.map α` for `ιOfLE` has underlying module map `α.hom.hom` by definition.
   exact Inserter.IsoInserter.map_map_hom_hom
     (ModuleCat.extendScalars f) (ModuleCat.extendScalars g)
     (ModuleCat.extendScalarsSquareIso f a₂ a₁ g ha).symm
@@ -424,6 +426,8 @@ along the second square. -/
       (ModuleCat.extendScalarsSquareIso f b₂ b₁ g hb).inv.app M.obj.obj
         ((1 : L') ⊗ₜ[L,g] M.identification.hom ((1 : L) ⊗ₜ[A,a₁] m)) := by
   rw [baseChangeIdentification_hom]
+  -- Evaluate the two composites on the pure tensor before applying the square formulas.
+  erw [ModuleCat.comp_apply, ModuleCat.comp_apply]
   refine congrArg ((ModuleCat.extendScalarsSquareIso f b₂ b₁ g hb).inv.app M.obj.obj) ?_
   refine (congrArg ((ModuleCat.extendScalars g).map M.identification.hom)
     (ModuleCat.extendScalarsSquareIso_hom_app_tmul f a₂ a₁ g ha M.obj.obj 1 m)).trans ?_
@@ -433,25 +437,33 @@ along the second square. -/
 def baseChangeCompForgetIso :
     baseChange f g ha hb ⋙ forget a₂ b₂ ≅
       forget a₁ b₁ ⋙ ModuleCat.extendScalars f :=
-  let i : BaseChangeIdentifiedFiniteProjectiveModules a₁ b₁ ⥤
-      Inserter.IsoInserter (ModuleCat.extendScalars a₁) (ModuleCat.extendScalars b₁) :=
-    ObjectProperty.ιOfLE (fun _ h ↦ (baseChangeIdentifiedFiniteProjectiveModules_iff.mp h).2)
-  eqToIso (congrArg (i ⋙ ·) (Inserter.IsoInserter.map_comp_forget
-    (ModuleCat.extendScalars f) (ModuleCat.extendScalars g)
-    (ModuleCat.extendScalarsSquareIso f a₂ a₁ g ha).symm
-    (ModuleCat.extendScalarsSquareIso f b₂ b₁ g hb).symm))
+  -- Restrict the comparison of `IsoInserter.map_comp_forget` to finite projective modules.
+  -- The lift and inclusions preserve the underlying module by definition. Unfolding
+  -- `baseChange` and both forgetful functors gives the same extended module at `M`.
+  NatIso.ofComponents (fun M ↦ Iso.refl ((ModuleCat.extendScalars f).obj M.obj.obj))
+    fun α ↦ by
+      simp only [Functor.comp_map, forget_map, Iso.refl_hom]
+      -- The lift preserves the underlying objects by definition, so the two identity
+      -- laws apply to the projected map and to its extension of scalars, respectively.
+      exact (Category.comp_id ((baseChange f g ha hb).map α).hom.hom).trans
+        ((baseChange_map_hom_hom f g ha hb α).trans
+          (Category.id_comp ((ModuleCat.extendScalars f).map α.hom.hom)).symm)
 
 /-- The components of `baseChangeCompForgetIso` are identities. -/
 @[simp] theorem baseChangeCompForgetIso_hom_app
     (M : BaseChangeIdentifiedFiniteProjectiveModules a₁ b₁) :
     (baseChangeCompForgetIso f g ha hb).hom.app M =
-      𝟙 ((ModuleCat.extendScalars f).obj M.obj.obj) := (rfl)
+      𝟙 ((ModuleCat.extendScalars f).obj M.obj.obj) := by
+  -- By construction, `NatIso.ofComponents` takes the forward map of `Iso.refl` at `M`.
+  exact Iso.refl_hom ((ModuleCat.extendScalars f).obj M.obj.obj)
 
 /-- The inverse components of `baseChangeCompForgetIso` are identities. -/
 @[simp] theorem baseChangeCompForgetIso_inv_app
     (M : BaseChangeIdentifiedFiniteProjectiveModules a₁ b₁) :
     (baseChangeCompForgetIso f g ha hb).inv.app M =
-      𝟙 ((ModuleCat.extendScalars f).obj M.obj.obj) := (rfl)
+      𝟙 ((ModuleCat.extendScalars f).obj M.obj.obj) := by
+  -- By construction, `NatIso.ofComponents` takes the inverse map of `Iso.refl` at `M`.
+  exact Iso.refl_inv ((ModuleCat.extendScalars f).obj M.obj.obj)
 
 /-- Base change along two commuting squares preserves the unit and tensor products. -/
 instance baseChangeMonoidal : (baseChange f g ha hb).Monoidal := by

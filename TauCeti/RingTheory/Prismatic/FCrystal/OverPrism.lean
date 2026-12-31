@@ -300,6 +300,8 @@ def isoMkOfFrobenius (e : M.carrier ≅ N.carrier)
       Functor.LaxMonoidal.μ (ModuleCat.extendScalars (algebraMap A L)) M.carrier N.carrier
         (M.frobenius m ⊗ₜ N.frobenius n) := by
   rw [frobenius_apply (M ⊗ N), frobenius_apply M, frobenius_apply N]
+  -- The tensor product in `OverPrism` is the tensor product of identified modules
+  -- for the two maps `(algebraMap A L).comp φ` and `algebraMap A L` by definition.
   exact tensor_identification_hom_one_tmul M N m n
 
 /-- The Frobenius of the monoidal unit sends `a` to `1 ⊗ φ a`. -/
@@ -309,10 +311,12 @@ def isoMkOfFrobenius (e : M.carrier ≅ N.carrier)
   refine (frobenius_apply (𝟙_ (OverPrism φ L)) a).trans ?_
   refine (tensorUnit_identification_hom_one_tmul ((algebraMap A L).comp φ)
     (algebraMap A L) a).trans ?_
-  rw [ModuleCat.ExtendScalars.oneTmul_apply]
+  rw [RingHom.comp_apply, ModuleCat.ExtendScalars.oneTmul_apply]
   refine (ModuleCat.ExtendScalars.one_tmul_smul (algebraMap A L) (ModuleCat.of A A)
     (φ a) (1 : A)).symm.trans ?_
-  exact congrArg (fun x : A ↦ (1 : L) ⊗ₜ[A,algebraMap A L] x) (mul_one (φ a))
+  -- The scalar action on the underlying module of the unit is multiplication in `A`.
+  exact congrArg (fun x : A ↦ (1 : L) ⊗ₜ[A,algebraMap A L] x)
+    ((smul_eq_mul (φ a) (1 : A)).trans (mul_one (φ a)))
 
 /-! ### The rank-one F-crystals -/
 

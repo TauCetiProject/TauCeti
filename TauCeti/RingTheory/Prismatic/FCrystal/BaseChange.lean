@@ -110,6 +110,8 @@ theorem baseChange_frobenius_one_tmul (M : OverPrism φ L) (m : M.carrier) :
   refine (DFunLike.congr_fun (congrArg (fun e ↦ ConcreteCategory.hom e.hom)
     (baseChange_obj_identification f g (RingHom.comp_intertwines hf.symm hg) hg M)) _).trans ?_
   rw [frobenius_apply M]
+  -- Unfolding the prism abbreviation gives the two squares of the general transport.
+  -- Its underlying module `M.obj.obj` is `M.carrier` by definition.
   exact baseChangeIdentification_hom_one_tmul f g
     (RingHom.comp_intertwines hf.symm hg) hg M m
 

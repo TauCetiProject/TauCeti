@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Dynamics.Ergodic.Action.ComponentKernel.Equivariance
 public import TauCeti.Geometry.Lie.Subgroup.LinearTangent.Basic
-public import TauCeti.MeasureTheory.Group.TranslationStabilizer
+public import TauCeti.MeasureTheory.Group.Translation.Stabilizer
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.ContractingSubgroup
 import TauCeti.Dynamics.Ergodic.Conservative
 import TauCeti.Dynamics.Ergodic.Action.Map
