@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SchwartzBru
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Theta.Basic
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Shift
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Haar
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Poisson.Pi
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SchwartzBruhat.LatticeSum
 import TauCeti.Topology.Algebra.Module.Equiv.SMul
 
@@ -41,6 +42,9 @@ absolutely for `σ > #ι` (`integrable_mul_adelePiTheta`).
 * `TauCeti.GlobalNumberFields.exists_forall_tsum_norm_comp_smul_algebraMap_le`: the bound above.
 * `TauCeti.GlobalNumberFields.adelePiTheta_add`: `θ_{f + g} = θ_f + θ_g` for `f, g ∈ S(𝔸^ι)`.
 * `TauCeti.GlobalNumberFields.continuous_adelePiTheta`: `θ_f` is continuous for `f ∈ S(𝔸^ι)`.
+* `TauCeti.GlobalNumberFields.tsum_comp_smul_algebraMap`: dilated Poisson summation on `𝔸^ι`.
+* `TauCeti.GlobalNumberFields.adelePiTheta_riemannRoch`: the Riemann–Roch theorem, which relates
+  `θ_f (c)` and `θ_{𝓕 f} (c⁻¹)`.
 * `TauCeti.GlobalNumberFields.integrable_mul_adelePiTheta`: absolute convergence of the Mellin
   integral of `θ_f`.
 
@@ -106,6 +110,13 @@ theorem adelePiTheta_zero : adelePiTheta K (fun _ : ι → 𝔸[K] ↦ (0 : ℂ)
   induction c using QuotientGroup.induction_on with
   | H a => simp
 
+/-- For empty `ι` the theta function is `0`, since `K^ι ∖ {0}` is empty. -/
+theorem adelePiTheta_of_isEmpty [IsEmpty ι] (f : (ι → 𝔸[K]) → ℂ) : adelePiTheta K f = 0 := by
+  have : IsEmpty {ξ : ι → K // ξ ≠ 0} := ⟨fun ξ ↦ ξ.property (Subsingleton.elim _ _)⟩
+  ext c
+  induction c using QuotientGroup.induction_on with
+  | H a => simp
+
 /-- The theta function is homogeneous: `θ_{r f} = r θ_f`. -/
 theorem adelePiTheta_const_mul (r : ℂ) (f : (ι → 𝔸[K]) → ℂ) (c : IdeleClassGroup (𝓞 K) K) :
     adelePiTheta K (fun x ↦ r * f x) c = r * adelePiTheta K f c := by
@@ -119,6 +130,19 @@ theorem adelePiTheta_comp_smul (f : (ι → 𝔸[K]) → ℂ) (z : IdeleGroup (�
     adelePiTheta K (fun x ↦ f (z • x)) c = adelePiTheta K f (z * c) := by
   induction c using QuotientGroup.induction_on with
   | H a => simp only [← QuotientGroup.mk_mul, adelePiTheta_mk, mul_smul]
+
+/-- The theta functions of `f` and of `x ↦ f (-x)` agree. -/
+theorem adelePiTheta_comp_neg (f : (ι → 𝔸[K]) → ℂ) :
+    adelePiTheta K (fun x ↦ f (-x)) = adelePiTheta K f := by
+  ext c
+  induction c using QuotientGroup.induction_on with
+  | H a =>
+    let e : {ξ : ι → K // ξ ≠ 0} ≃ {ξ : ι → K // ξ ≠ 0} :=
+      (Equiv.neg (ι → K)).subtypeEquiv fun ξ ↦ (neg_ne_zero (a := ξ)).symm
+    rw [adelePiTheta_mk, adelePiTheta_mk, ← e.tsum_eq]
+    refine tsum_congr fun ξ ↦ congrArg f (funext fun i ↦ ?_)
+    have he : (e ξ).val = -ξ.val := congrArg Subtype.val (Equiv.subtypeEquiv_apply _ _ ξ)
+    simp [he, Units.smul_def]
 
 /-- For a type `ι` with one element, the theta function on `𝔸^ι` is the theta function
 `adelicTheta` on `𝔸`. -/
@@ -249,6 +273,47 @@ theorem adelePiTheta_add {f g : (ι → 𝔸[K]) → ℂ} (hf : f ∈ adelePiSch
   | H a =>
     simp only [Pi.add_apply, adelePiTheta_mk]
     exact (summable_comp_smul_algebraMap hf a).tsum_add (summable_comp_smul_algebraMap hg a)
+
+/-- For `f ∈ S(𝔸^ι)` and an idele `a`, `∑_{ξ ∈ K^ι} f (a ξ) = f (0) + θ_f (a)`. -/
+theorem tsum_comp_smul_algebraMap_eq_add_adelePiTheta {f : (ι → 𝔸[K]) → ℂ}
+    (hf : f ∈ adelePiSchwartzBruhat K ι) (a : IdeleGroup (𝓞 K) K) :
+    ∑' ξ : ι → K, f (a • fun i ↦ algebraMap K 𝔸[K] (ξ i)) = f 0 + adelePiTheta K f a := by
+  have hs : Summable fun ξ : ι → K ↦ f (a • fun i ↦ algebraMap K 𝔸[K] (ξ i)) :=
+    ((Set.finite_singleton 0).summable_compl_iff (s := {(0 : ι → K)})).1
+      (summable_comp_smul_algebraMap hf a)
+  have h0 : (a • fun _ : ι ↦ algebraMap K 𝔸[K] 0) = 0 := by
+    ext1 i
+    simp
+  rw [← hs.tsum_subtype_add_tsum_subtype_compl {(0 : ι → K)}, adelePiTheta_mk,
+    tsum_singleton (0 : ι → K) fun ξ ↦ f (a • fun i ↦ algebraMap K 𝔸[K] (ξ i))]
+  simp only [Pi.zero_apply, h0]
+  -- `K^ι ∖ {0}` is the complement of `{0}` by definition
+  rfl
+
+/-- **Dilated Poisson summation on `𝔸_K^ι`.** For `f ∈ S(𝔸^ι)`, its self-dual transform `𝓕 f` and
+an idele `a`, `∑_{ξ ∈ K^ι} f (a ξ) = |a| ^ (-#ι) ∑_{ξ ∈ K^ι} 𝓕 f (a⁻¹ ξ)`. -/
+theorem tsum_comp_smul_algebraMap {f : (ι → 𝔸[K]) → ℂ} (hf : f ∈ adelePiSchwartzBruhat K ι)
+    (a : IdeleGroup (𝓞 K) K) :
+    ∑' ξ : ι → K, f (a • fun i ↦ algebraMap K 𝔸[K] (ξ i)) =
+      ((((ideleNorm a : ℝ≥0) : ℝ) : ℂ) ^ Fintype.card ι)⁻¹ *
+        ∑' ξ : ι → K, adelePiFourier K ι f (a⁻¹ • fun i ↦ algebraMap K 𝔸[K] (ξ i)) := by
+  have ha : (fun x ↦ f (a • x)) ∈ adelePiSchwartzBruhat K ι :=
+    comp_linearEquiv_mem_adelePiSchwartzBruhat (LinearEquiv.smulOfUnit a) hf
+  rw [← tsum_adelePiFourier_algebraMap ha, ← tsum_mul_left]
+  simp only [adelePiFourier_comp_smul, Complex.real_smul, Complex.ofReal_inv, Complex.ofReal_pow]
+
+/-- **The Riemann–Roch theorem for theta functions on `𝔸_K^ι`.** For `f ∈ S(𝔸^ι)`, its self-dual
+transform `𝓕 f` and an idele class `c`,
+`θ_f (c) = ‖c‖ ^ (-#ι) (𝓕 f (0) + θ_{𝓕 f} (c⁻¹)) - f (0)`. -/
+theorem adelePiTheta_riemannRoch {f : (ι → 𝔸[K]) → ℂ} (hf : f ∈ adelePiSchwartzBruhat K ι)
+    (c : IdeleClassGroup (𝓞 K) K) :
+    adelePiTheta K f c = ((((ideleClassNorm c : ℝ≥0) : ℝ) : ℂ) ^ Fintype.card ι)⁻¹ *
+      (adelePiFourier K ι f 0 + adelePiTheta K (adelePiFourier K ι f) c⁻¹) - f 0 := by
+  induction c using QuotientGroup.induction_on with
+  | H a =>
+    rw [ideleClassNorm_mk, ← QuotientGroup.mk_inv, ← tsum_comp_smul_algebraMap_eq_add_adelePiTheta
+      (adelePiFourier_mem_adelePiSchwartzBruhat hf), ← tsum_comp_smul_algebraMap hf,
+      tsum_comp_smul_algebraMap_eq_add_adelePiTheta hf, add_sub_cancel_left]
 
 /-- A continuous function on `𝔸^ι` which is dominated by a Schwartz–Bruhat function has a continuous
 theta function. -/

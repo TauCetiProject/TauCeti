@@ -20,6 +20,8 @@ the two facts in the form in which they are used for functions on `GL_ι(K) \ GL
 * `Matrix.GeneralLinearGroup.ideleNorm_det_map`: `|det γ| = 1` for `γ ∈ GL_ι(K)`.
 * `Matrix.GeneralLinearGroup.ideleNorm_det_mul_cpow`: `|det (g h)| ^ s = |det g| ^ s |det h| ^ s`
   for a complex exponent `s`.
+* `Matrix.GeneralLinearGroup.ideleNorm_det_scalar_cpow`: `|det z| ^ s = |z| ^ (n s)` for an idele
+  `z`, read as a scalar matrix of size `n`.
 -/
 
 public section
@@ -48,5 +50,13 @@ theorem ideleNorm_det_mul_cpow (g h : GL ι 𝔸[K]) (s : ℂ) :
       (((ideleNorm (det g) : ℝ≥0) : ℝ) : ℂ) ^ s * (((ideleNorm (det h) : ℝ≥0) : ℝ) : ℂ) ^ s := by
   rw [map_mul, map_mul, Units.val_mul, NNReal.coe_mul, Complex.ofReal_mul,
     Complex.ofReal_mul_cpow (NNReal.coe_nonneg _)]
+
+/-- For the scalar matrix of an idele `z`, `|det z| ^ s = |z| ^ (n s)` with `n = #ι`. -/
+theorem ideleNorm_det_scalar_cpow (z : IdeleGroup (𝓞 K) K) (s : ℂ) :
+    (((ideleNorm (det (scalar ι z)) : ℝ≥0) : ℝ) : ℂ) ^ s =
+      (((ideleNorm z : ℝ≥0) : ℝ) : ℂ) ^ (Fintype.card ι * s) := by
+  rw [det_scalar, map_pow, Units.val_pow_eq_pow_val, NNReal.coe_pow, Complex.ofReal_pow,
+    Complex.cpow_nat_mul'] <;>
+  simp [Complex.arg_ofReal_of_nonneg, Real.pi_pos, Real.pi_pos.le]
 
 end Matrix.GeneralLinearGroup
