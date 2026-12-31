@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Basic.Complex.Basic
 public import TauCeti.AlgebraicTopology.Cohomology.BaseChange
 public import TauCeti.AlgebraicTopology.Cohomology.Cup.Ring
 import TauCeti.Algebra.Homology.ModuleCat.Basic
@@ -33,7 +34,16 @@ of a complex vector bundle with Stiefel–Whitney classes.
 * `TopCat.singularCohomologyRingCoefficientHom_singularCohomologyAlgHom`: it commutes with
   pullbacks.
 
+* Complex conjugation on complex singular cohomology is the semilinear map
+  `TopCat.singularCohomologyRingCoefficientMap (starRingEnd ℂ)`. Its scalar law is
+  `map_smulₛₗ` and its compatibility with pullback is
+  `TopCat.singularCohomologyRingCoefficientMap_naturality`. It is an involution and fixes
+  classes from real coefficients.
+
 ## References
+
+* [HodgeConjecture, Filtration.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/8e2c6e031559b77a70734c30de60f6df95fc7eba/HodgeConjecture/Definitions/AlgebraicGeometry/Hodge/Filtration.lean#L857-L879),
+  by the HodgeConjecture contributors, for conjugation on constant complex coefficients.
 
 * A. Hatcher, [*Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/AT/AT.pdf),
   Section 3.2 (the cup product with coefficients in a ring).
@@ -227,5 +237,48 @@ theorem singularCohomologyRingCoefficientHom_singularCohomologyAlgHom {X Y : Top
   | of n a =>
     simp only [singularCohomologyAlgHom_of, singularCohomologyRingCoefficientHom_of,
       singularCohomologyRingCoefficientMap_naturality]
+
+end TopCat
+
+/-! ## Complex conjugation
+
+The coefficient involution is the change of coefficients along `starRingEnd ℂ`. It is
+conjugate-linear for the existing complex module structure. The cocycle description shows
+that it squares to the identity and fixes classes coming from real coefficients. -/
+
+namespace TopCat
+
+/-- Complex conjugation on singular cohomology is an involution. -/
+@[simp]
+theorem singularCohomologyRingCoefficientMap_conj_conj (X : TopCat.{0}) (n : ℕ)
+    (a : X.singularCohomology (𝟙_ (ModuleCat ℂ)) ℂ (𝟙_ (ModuleCat ℂ)) n) :
+    X.singularCohomologyRingCoefficientMap (starRingEnd ℂ) n
+        (X.singularCohomologyRingCoefficientMap (starRingEnd ℂ) n a) = a := by
+  obtain ⟨a, rfl⟩ := HomologicalComplex.moduleCat_homologyπ_surjective _ _ a
+  obtain ⟨b, hb, hb'⟩ := X.exists_cocycle_singularCohomologyRingCoefficientMap (starRingEnd ℂ) n a
+  obtain ⟨c, hc, hc'⟩ := X.exists_cocycle_singularCohomologyRingCoefficientMap (starRingEnd ℂ) n b
+  have h : c = a := by
+    apply singularCocycle_ext
+    intro σ
+    rw [hc, hb]
+    simp only [starRingEnd_apply, star_star]
+  rw [← hb', ← hc', h]
+
+/-- Complex conjugation fixes classes obtained from real coefficients. -/
+@[simp]
+theorem singularCohomologyRingCoefficientMap_conj_ofReal (X : TopCat.{0}) (n : ℕ)
+    (a : X.singularCohomology (𝟙_ (ModuleCat ℝ)) ℝ (𝟙_ (ModuleCat ℝ)) n) :
+    X.singularCohomologyRingCoefficientMap (starRingEnd ℂ) n
+        (X.singularCohomologyRingCoefficientMap Complex.ofRealHom n a) =
+      X.singularCohomologyRingCoefficientMap Complex.ofRealHom n a := by
+  obtain ⟨a, rfl⟩ := HomologicalComplex.moduleCat_homologyπ_surjective _ _ a
+  obtain ⟨b, hb, hb'⟩ := X.exists_cocycle_singularCohomologyRingCoefficientMap Complex.ofRealHom n a
+  obtain ⟨c, hc, hc'⟩ := X.exists_cocycle_singularCohomologyRingCoefficientMap (starRingEnd ℂ) n b
+  have h : c = b := by
+    apply singularCocycle_ext
+    intro σ
+    rw [hc, hb]
+    exact Complex.conj_ofReal _
+  rw [← hb', ← hc', h]
 
 end TopCat
