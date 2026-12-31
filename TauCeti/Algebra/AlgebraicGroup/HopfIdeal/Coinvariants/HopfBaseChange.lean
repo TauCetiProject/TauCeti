@@ -23,7 +23,8 @@ The comparison is stated for a flat extension `k → K` of commutative rings, un
 hypotheses that make the coinvariants over `k` a Hopf algebra
 (`TauCeti.CommHopfAlgCat.coinvariants`). Over fields these hypotheses hold automatically. If the
 sequence `1 → N → G → G ⧸ N → 1` is exact, the extension need not be flat
-(`TauCeti.CommHopfAlgCat.IsShortExact.coinvariantsBaseChangeIso`).
+(`TauCeti.CommHopfAlgCat.IsShortExact.coinvariantsBaseChangeIso`, for any exact sequence
+`1 → N → G → Q → 1`).
 
 Consequently, the assertion that the quotient projection has kernel exactly `N` is preserved
 and reflected by every field extension. This allows the exact-kernel theorem for a normal
@@ -187,63 +188,64 @@ section Exact
 
 open _root_.CommHopfAlgCat _root_.CommHopfAlgCat.Hom
 
-variable {R : Type u} [CommRing R] {H : _root_.CommHopfAlgCat.{v} R} {I : HopfIdeal R H}
-  [Module.Flat R H] [Module.Flat R (H ⧸ Subalgebra.toSubmodule I.coinvariants)] {hI : I.IsNormal}
+variable {R : Type u} [CommRing R] {Q H : _root_.CommHopfAlgCat.{v} R} {I : HopfIdeal R H}
+  {p : Q ⟶ H}
 
 namespace IsShortExact
 
-variable (h : IsShortExact (coinvariantsι hI) (mkQuotient H I)) (S : Type w) [CommRing S]
-  [Algebra R S]
+variable (h : IsShortExact p (mkQuotient H I)) (S : Type w) [CommRing S] [Algebra R S]
 
 include h
 
-/-- If `1 → N → G → G ⧸ N → 1` is exact, then the kernel of `G_S → (G ⧸ N)_S` is `N_S`. -/
-theorem kernelHopfIdeal_baseChangeMap_coinvariantsι :
-    kernelHopfIdeal (baseChangeMap (K := S) (coinvariantsι hI)) =
-      baseChangeHopfIdeal (K := S) I := by
+/-- If `1 → N → G → Q → 1` is exact, then the kernel of `G_S → Q_S` is `N_S`, for every extension of
+scalars `R → S`. -/
+theorem kernelHopfIdeal_baseChangeMap :
+    kernelHopfIdeal (baseChangeMap (K := S) p) = baseChangeHopfIdeal (K := S) I := by
   rw [← baseChangeHopfIdeal_kernelHopfIdeal, ← h.kerOfSurjective_eq_kernelHopfIdeal]
   simp only [hom_mkQuotient, HopfIdeal.kerOfSurjective_mkBialgHom]
 
-/-- If `1 → N → G → G ⧸ N → 1` is exact, then `G_S` is faithfully flat over `G_S ⧸ N_S`, for every
-extension of scalars `R → S`. -/
+/-- If `1 → N → G → Q → 1` is exact, then the functions on `G_S` are faithfully flat over those
+invariant under `N_S`, for every extension of scalars `R → S`. -/
 theorem faithfullyFlat_coinvariants_baseChangeHopfIdeal :
     Module.FaithfullyFlat (baseChangeHopfIdeal (K := S) I).coinvariants
       (CommHopfAlgCat.baseChange (K := S) H) :=
-  (baseChangeMap (K := S) (coinvariantsι hI)).faithfullyFlat_coinvariants_of_kernelHopfIdeal_eq
-    (h.baseChange S).faithfullyFlat (h.kernelHopfIdeal_baseChangeMap_coinvariantsι S)
+  (baseChangeMap (K := S) p).faithfullyFlat_coinvariants_of_kernelHopfIdeal_eq
+    (h.baseChange S).faithfullyFlat (h.kernelHopfIdeal_baseChangeMap S)
 
-/-- **An exact quotient commutes with every base change**: if `1 → N → G → G ⧸ N → 1` is exact, then
-`(G ⧸ N)_S ≅ G_S ⧸ N_S` for every `R`-algebra `S`, flat or not. The sequence is exact for instance
-if `N` is finite locally free (`isShortExact_coinvariantsι_mkQuotient_of_finite`). -/
+variable [Module.Flat R H] (hI : I.IsNormal)
+
+/-- **An exact quotient commutes with every base change**: if `1 → N → G → Q → 1` is exact, then
+`Q_S ≅ G_S ⧸ N_S` for every `R`-algebra `S`, flat or not. For `Q = G ⧸ N` this says that
+`(G ⧸ N)_S ≅ G_S ⧸ N_S`; the sequence is then exact for instance if `N` is finite locally free
+(`isShortExact_coinvariantsι_mkQuotient_of_finite`). -/
 def coinvariantsBaseChangeIso :
     haveI := h.faithfullyFlat_coinvariants_baseChangeHopfIdeal S
-    CommHopfAlgCat.baseChange (K := S) (coinvariants hI) ≅
+    CommHopfAlgCat.baseChange (K := S) Q ≅
       coinvariants (isNormal_baseChangeHopfIdeal (K := S) hI) :=
   haveI := h.faithfullyFlat_coinvariants_baseChangeHopfIdeal S
   haveI hbij := bijective_liftCoinvariants_of_faithfullyFlat
-    (isNormal_baseChangeHopfIdeal (K := S) hI) (baseChangeMap (K := S) (coinvariantsι hI))
-    (h.baseChange S).faithfullyFlat (h.kernelHopfIdeal_baseChangeMap_coinvariantsι S)
+    (isNormal_baseChangeHopfIdeal (K := S) hI) (baseChangeMap (K := S) p)
+    (h.baseChange S).faithfullyFlat (h.kernelHopfIdeal_baseChangeMap S)
   haveI := (isIsogeny_of_bijective _ hbij).isIso_iff_surjective.mpr hbij.surjective
-  asIso (liftCoinvariants (isNormal_baseChangeHopfIdeal (K := S) hI)
-    (baseChangeMap (K := S) (coinvariantsι hI))
-    (h.kernelHopfIdeal_baseChangeMap_coinvariantsι S).le)
+  asIso (liftCoinvariants (isNormal_baseChangeHopfIdeal (K := S) hI) (baseChangeMap (K := S) p)
+    (h.kernelHopfIdeal_baseChangeMap S).le)
 
-/-- The isomorphism `(G ⧸ N)_S ≅ G_S ⧸ N_S` is compatible with the projections from `G_S`. -/
+/-- The isomorphism `Q_S ≅ G_S ⧸ N_S` is compatible with the projections from `G_S`. -/
 @[reassoc (attr := simp)]
 theorem coinvariantsBaseChangeIso_hom_comp_coinvariantsι :
     haveI := h.faithfullyFlat_coinvariants_baseChangeHopfIdeal S
-    (h.coinvariantsBaseChangeIso S).hom ≫
+    (h.coinvariantsBaseChangeIso S hI).hom ≫
         coinvariantsι (isNormal_baseChangeHopfIdeal (K := S) hI) =
-      baseChangeMap (K := S) (coinvariantsι hI) :=
+      baseChangeMap (K := S) p :=
   haveI := h.faithfullyFlat_coinvariants_baseChangeHopfIdeal S
   liftCoinvariants_comp_coinvariantsι (isNormal_baseChangeHopfIdeal (K := S) hI) _ _
 
-/-- The inverse of the isomorphism `(G ⧸ N)_S ≅ G_S ⧸ N_S` is compatible with the projections from
+/-- The inverse of the isomorphism `Q_S ≅ G_S ⧸ N_S` is compatible with the projections from
 `G_S`. -/
 @[reassoc (attr := simp)]
 theorem coinvariantsBaseChangeIso_inv_comp_baseChangeMap :
     haveI := h.faithfullyFlat_coinvariants_baseChangeHopfIdeal S
-    (h.coinvariantsBaseChangeIso S).inv ≫ baseChangeMap (K := S) (coinvariantsι hI) =
+    (h.coinvariantsBaseChangeIso S hI).inv ≫ baseChangeMap (K := S) p =
       coinvariantsι (isNormal_baseChangeHopfIdeal (K := S) hI) := by
   rw [Iso.inv_comp_eq, coinvariantsBaseChangeIso_hom_comp_coinvariantsι]
 

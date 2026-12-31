@@ -168,7 +168,7 @@ noncomputable def torusLatticeKernelQuotientBaseChangeIso :
     haveI := D.faithfullyFlat_coinvariants_baseChangeHopfIdeal_torusLatticeKernel h S
     CommHopfAlgCat.baseChange (K := S) (CommHopfAlgCat.coinvariants h) ≅
       CommHopfAlgCat.coinvariants (CommHopfAlgCat.isNormal_baseChangeHopfIdeal (K := S) h) :=
-  (D.isShortExact_coinvariantsι_mkQuotient_torusLatticeKernel h).coinvariantsBaseChangeIso S
+  (D.isShortExact_coinvariantsι_mkQuotient_torusLatticeKernel h).coinvariantsBaseChangeIso S h
 
 /-- The isomorphism `torusLatticeKernelQuotientBaseChangeIso` is compatible with the projections
 from the base change of `G_D`. -/
@@ -180,7 +180,7 @@ theorem torusLatticeKernelQuotientBaseChangeIso_hom_comp_coinvariantsι :
           (CommHopfAlgCat.isNormal_baseChangeHopfIdeal (K := S) h) =
       CommHopfAlgCat.baseChangeMap (K := S) (CommHopfAlgCat.coinvariantsι h) :=
   (D.isShortExact_coinvariantsι_mkQuotient_torusLatticeKernel h
-    ).coinvariantsBaseChangeIso_hom_comp_coinvariantsι S
+    ).coinvariantsBaseChangeIso_hom_comp_coinvariantsι S h
 
 /-- The inverse of `torusLatticeKernelQuotientBaseChangeIso` is compatible with the projections from
 the base change of `G_D`. -/
@@ -192,7 +192,7 @@ theorem torusLatticeKernelQuotientBaseChangeIso_inv_comp_baseChangeMap :
       CommHopfAlgCat.coinvariantsι
         (CommHopfAlgCat.isNormal_baseChangeHopfIdeal (K := S) h) :=
   (D.isShortExact_coinvariantsι_mkQuotient_torusLatticeKernel h
-    ).coinvariantsBaseChangeIso_inv_comp_baseChangeMap S
+    ).coinvariantsBaseChangeIso_inv_comp_baseChangeMap S h
 
 end BaseChange
 

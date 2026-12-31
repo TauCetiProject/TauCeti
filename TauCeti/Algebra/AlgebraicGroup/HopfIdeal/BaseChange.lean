@@ -178,9 +178,16 @@ theorem baseChangeHopfIdeal_kerOfSurjective {L : Type*} [Ring L] [HopfAlgebra k 
   ext y
   rw [← HopfIdeal.mem_toIdeal, ← HopfIdeal.mem_toIdeal, baseChangeHopfIdeal_toIdeal,
     HopfIdeal.kerOfSurjective_toIdeal]
-  have h := SetLike.ext_iff.mp (Algebra.TensorProduct.lTensor_ker (A := K) π.toAlgHom hπ) y
-  exact h.symm.trans
-    (HopfIdeal.mem_kerOfSurjective (Bialgebra.TensorProduct.map (.id K K) π) _).symm
+  -- The coordinate map `id ⊗ π` is the same as a map of bialgebras and as a map of algebras.
+  have hmap (z : K ⊗[k] H) : Bialgebra.TensorProduct.map (.id K K) π z =
+      Algebra.TensorProduct.map (.id k K) π.toAlgHom z :=
+    DFunLike.congr_fun (Bialgebra.TensorProduct.map_toAlgHom (.id K K) π) z
+  have hker (z : K ⊗[k] H) : z ∈ (RingHom.ker (π.toAlgHom : H →+* L)).map
+      Algebra.TensorProduct.includeRightRingHom ↔
+        Bialgebra.TensorProduct.map (.id K K) π z = 0 := by
+    rw [← Algebra.TensorProduct.lTensor_ker π.toAlgHom hπ, hmap, RingHom.mem_ker, RingHom.coe_coe]
+  -- `rw` does not see through the carrier `baseChange H` of `K ⊗ H`, so the lemma is applied.
+  exact (hker y).trans (HopfIdeal.mem_kerOfSurjective _ _).symm
 
 /-- Extending an ideal along an affine-group coordinate map commutes with base change. -/
 theorem baseChangeHopfIdeal_map {R : Type u} [CommRing R] {H K : _root_.CommHopfAlgCat.{v} R}

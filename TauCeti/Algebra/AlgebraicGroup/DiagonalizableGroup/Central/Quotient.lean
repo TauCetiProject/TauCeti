@@ -152,6 +152,8 @@ theorem mem_range_of_isNormal_diagonalizableKernel [Nontrivial R]
     have ha : a ∈ CommHopfAlgCat.quotientPointsSubgroup
         (_root_.CommHopfAlgCat.of R (SymmetricAlgebra R R))
         ((π.diagonalizableKernel hπ p).map x) A := by
+      -- `CommHopfAlgCat.mem_quotientPointsSubgroup_map_iff` is the same statement for a morphism
+      -- of `CommHopfAlgCat`, so it needs `R` and `H` in one universe.
       rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker, HopfIdeal.map_toIdeal,
         Ideal.map_le_iff_le_comap]
       intro y hy

@@ -162,9 +162,10 @@ theorem baseChangeHopfIdeal_kerOfSurjective_monoidAlgebraBaseChange {R H X : Typ
         (monoidAlgebraBaseChange_surjective S hπ) := by
   rw [CommHopfAlgCat.baseChangeHopfIdeal_kerOfSurjective]
   ext y
+  -- `rw` does not see through the carrier `baseChange H` of `S ⊗ H`, so the lemma is applied.
   refine (HopfIdeal.mem_kerOfSurjective (Bialgebra.TensorProduct.map (.id S S) π) _).trans ?_
-  rw [HopfIdeal.mem_kerOfSurjective, monoidAlgebraBaseChange_def, comp_apply]
-  exact (EmbeddingLike.map_eq_zero_iff
-    (f := MonoidAlgebra.scalarTensorBialgEquiv R S (G := X))).symm
+  rw [HopfIdeal.mem_kerOfSurjective, monoidAlgebraBaseChange_def, comp_apply,
+    BialgEquiv.coe_toBialgHom,
+    EmbeddingLike.map_eq_zero_iff (f := MonoidAlgebra.scalarTensorBialgEquiv R S (G := X))]
 
 end BialgHom
