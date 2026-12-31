@@ -129,6 +129,30 @@ private theorem pullback_subschemeι_comap_ker_inf_ker_eq_one [IsClosedImmersion
   · rw [pullback_comp, Scheme.IdealSheafData.inclusion_subschemeι, hface sB hcB, pullback_one]
 
 include H hsX hsXb hsB hsBx hx₀ in
+/-- Let `Q = P ×_S T` and let `I` be the ideal of the union of the two faces of `Q`. If `V(I)` is
+flat over `T`, then the pullback of `I` to the fibre of `Q` along `φ : Spec K ⟶ T` has no first
+cohomology. -/
+private theorem subsingleton_cohomology_one_pullback_ker_inf_ker [IsProper f]
+    [GeometricallyIntegral f] [IsProper b] [GeometricallyIntegral b] [IsClosedImmersion sX]
+    [IsClosedImmersion sB] {T Q : Scheme.{u}} {t : T ⟶ S} {q : Q ⟶ P} {r : Q ⟶ T}
+    (HQ : IsPullback q r (pX ≫ f) t) [Flat (((sX.ker ⊓ sB.ker).comap q).subschemeι ≫ r)]
+    {K : Type u} [Field K] (φ : Spec (.of K) ⟶ T) :
+    Subsingleton (Scheme.Modules.Cohomology ((Scheme.Modules.pullback
+      (Limits.pullback.fst r φ)).obj ((sX.ker ⊓ sB.ker).comap q).sheaf) 1) := by
+  -- Since `V(I)` is flat over `T`, the pullback of `I` to the fibre is an ideal sheaf.
+  have := ((sX.ker ⊓ sB.ker).comap q).isIso_pullbackSheafHom_of_isPullback
+    (IsPullback.of_hasPullback r φ)
+  refine (Scheme.Modules.subsingleton_cohomology_congr
+    (asIso (((sX.ker ⊓ sB.ker).comap q).pullbackSheafHom (Limits.pullback.fst r φ))) 1).2 ?_
+  rw [← Scheme.IdealSheafData.comap_comp]
+  have := (Limits.pullback.snd f
+    (φ ≫ t)).isIso_appTop_of_geometricallyReduced_of_geometricallyConnected
+  have := (Limits.pullback.snd b
+    (φ ≫ t)).isIso_appTop_of_geometricallyReduced_of_geometricallyConnected
+  exact H.subsingleton_cohomology_one_comap_ker_inf_ker hsX hsXb hsB hsBx hx₀
+    ((IsPullback.of_hasPullback r φ).paste_horiz HQ)
+
+include H hsX hsXb hsB hsBx hx₀ in
 /-- **The theorem of the cube over a Noetherian affine base.** Here `P = X ×_S B` and
 `Q = P ×_S Spec R`. A class on `Q` that is trivial on the faces `X ×_S {b₀} ×_S Spec R` and
 `{x₀} ×_S B ×_S Spec R` and on the fibres over the closed points of `Spec R` is trivial. -/
@@ -170,13 +194,7 @@ private theorem eq_one_of_slices_of_isNoetherianRing [IsProper f] [Flat f]
       Spec.map_algebraMap_residueField_closedPoint ⟨m, inferInstance⟩
     rw [this]
     exact (PrimeSpectrum.isClosed_singleton_iff_isMaximal _).2 ‹_›
-  · -- Since `V(I)` is flat over `Spec R`, the pullback of `I` to the fibre is an ideal sheaf.
-    have := ((sX.ker ⊓ sB.ker).comap q).isIso_pullbackSheafHom_of_isPullback
-      (IsPullback.of_hasPullback r (φ m))
-    refine (Scheme.Modules.subsingleton_cohomology_congr
-      (asIso (((sX.ker ⊓ sB.ker).comap q).pullbackSheafHom (Limits.pullback.fst r (φ m)))) 1).2 ?_
-    rw [← Scheme.IdealSheafData.comap_comp]
-    exact H.subsingleton_cohomology_one_comap_ker_inf_ker hsX hsXb hsB hsBx hx₀ (Hm m)
+  · exact subsingleton_cohomology_one_pullback_ker_inf_ker H hsX hsXb hsB hsBx hx₀ HQ (φ m)
   · have : IsIntegral (Limits.pullback r (φ m)) :=
       GeometricallyIntegral.isIntegral_of_subsingleton (Limits.pullback.snd r (φ m))
     -- `Q ↘ Spec R` is `r` by the local `Over` instance above.

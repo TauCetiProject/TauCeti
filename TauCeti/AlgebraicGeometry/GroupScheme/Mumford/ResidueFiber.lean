@@ -21,10 +21,11 @@ import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 Triviality of the normalized Mumford class at a field-valued point depends only on its
 image. For a proper flat monoid scheme with geometrically integral fibres, the locus
 of residue points where the Mumford class is trivial is closed on a locally Noetherian
-test scheme. Over a field, triviality of the Mumford class is detected after any
-nonempty base change, such as passing to an algebraic closure, and, for a proper geometrically
-integral monoid scheme `G`, by triviality on the fibres of the first projection `G ×_K G ⟶ G`
-over a dense set of points (the seesaw principle).
+test scheme. If the base is locally Noetherian, the Mumford class is trivial on an arbitrary test
+scheme as soon as it is trivial at one residue point of each connected component. Over a field,
+triviality of the Mumford class is detected after any nonempty base change, such as passing to an
+algebraic closure, and, for a proper geometrically integral monoid scheme `G`, by triviality on the
+fibres of the first projection `G ×_K G ⟶ G` over a dense set of points (the seesaw principle).
 -/
 
 public section
@@ -161,15 +162,14 @@ section Families
 open MonoidalCategory CartesianMonoidalCategory
 open scoped CategoryTheory.MonObj
 
-variable {K : Type u} [Field K] {G : Over (Spec (.of K))} [MonObj G] [IsProper G.hom]
-  [GeometricallyIntegral G.hom]
-
-/-- Over a field, the Mumford class of a line bundle on a base-changed proper geometrically
-integral monoid scheme is trivial if it is trivial on every residue fibre of the test scheme.
-The test scheme may be disconnected or nonreduced. -/
-theorem mumfordClass_eq_one_of_forall_residueFiber {T : Over (Spec (.of K))}
+/-- Let `G` be a proper, flat and geometrically integral monoid scheme over a locally Noetherian
+scheme `S`. The Mumford class of a line bundle on the base change of `G` to a scheme `T` over `S` is
+trivial if, for every connected component of `T`, it is trivial on the residue fibre at one of its
+points. The test scheme may be disconnected, nonreduced or not locally Noetherian. -/
+theorem mumfordClass_eq_one_of_forall_exists_residueFiber [IsLocallyNoetherian S] [IsProper G.hom]
+    [Flat G.hom] [GeometricallyIntegral G.hom] {T : Over S}
     (c : LineBundleClass (pullback T.hom G.hom))
-    (hc : ∀ t : T.left,
+    (hc : ∀ s : T.left, ∃ t ∈ connectedComponent s,
       mumfordClass (Over.mk (pullback.fst (T.left.fromSpecResidueField t ≫ T.hom) G.hom))
         (LineBundleClass.pullback (fiberToBaseChange G.hom (T.left.fromSpecResidueField t)) c) =
         1) : mumfordClass (Over.mk (pullback.fst T.hom G.hom)) c = 1 := by
@@ -204,8 +204,8 @@ theorem mumfordClass_eq_one_of_forall_residueFiber {T : Over (Spec (.of K))}
     (by simp [sX]) (by simp [sB]) (by simp [sB]) HQ (mumfordClass P c)
     (hface hX (pullback_lift_id_unit_mumfordClass P c))
     (hface hB (pullback_lift_unit_id_mumfordClass P c)) ?_
-  exact fun t ↦ ⟨t, mem_connectedComponent,
-    (mumfordClass_residueFiber_eq_one_iff (G := G) t c).mp (hc t)⟩
+  exact fun s ↦ (hc s).imp fun t ht ↦
+    ⟨ht.1, (mumfordClass_residueFiber_eq_one_iff (G := G) t c).mp ht.2⟩
 
 end Families
 

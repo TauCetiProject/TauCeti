@@ -16,7 +16,8 @@ import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 For a universally closed, quasi-separated monoid scheme locally of finite type with geometrically
 integral fibres, a rigidified class belongs to the translation-invariant subgroup if its
 normalized Mumford class is trivial on every residue fibre. At a field-valued point the
-criterion is triviality of the Mumford class over that field.
+criterion is triviality of the Mumford class over that field. For a proper flat monoid scheme over
+a locally Noetherian base it is triviality of the Mumford class on the whole family.
 -/
 
 public section
@@ -56,17 +57,18 @@ theorem mem_rigidifiedPicardZeroSubgroup_iff_residueFiber [UniversallyClosed G.h
     rw [mumfordClass_fiber_eq_one_iff (G := G) b c]
     exact (mumfordClass_residueFiber_eq_one_iff (G := G) _ c).mp (ha _)
 
-/-- For a proper geometrically integral monoid scheme over a field, the condition defining
-`Pic⁰` on a test scheme is equivalent to triviality of the Mumford class on the whole family. -/
-theorem mem_rigidifiedPicardZeroSubgroup_iff_mumfordClass_eq_one {K : Type u} [Field K]
-    {A : Over (Spec (.of K))} [MonObj A] [IsProper A.hom] [GeometricallyIntegral A.hom]
-    {T : Over (Spec (.of K))} {a : RigidifiedLineBundleClass
-      (baseChangeSection A.hom η[A].left (η[A].w.trans Over.tensorUnit_hom) T)} :
-    a ∈ rigidifiedPicardZeroSubgroup A T ↔
-      mumfordClass (Over.mk (pullback.fst T.hom A.hom)) a.toLineBundleClass = 1 :=
-  ⟨fun ha ↦ mumfordClass_eq_one_of_forall_residueFiber (G := A) a.toLineBundleClass
-      (mem_rigidifiedPicardZeroSubgroup_iff_residueFiber.mp ha),
-    mem_rigidifiedPicardZeroSubgroup_of_mumfordClass_eq_one A⟩
+/-- For a proper, flat and geometrically integral monoid scheme over a locally Noetherian scheme,
+the condition defining `Pic⁰` on a test scheme is equivalent to triviality of the Mumford class on
+the whole family. -/
+theorem mem_rigidifiedPicardZeroSubgroup_iff_mumfordClass_eq_one [IsLocallyNoetherian S]
+    [IsProper G.hom] [Flat G.hom] [GeometricallyIntegral G.hom] {T : Over S}
+    {a : RigidifiedLineBundleClass
+      (baseChangeSection G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) T)} :
+    a ∈ rigidifiedPicardZeroSubgroup G T ↔
+      mumfordClass (Over.mk (pullback.fst T.hom G.hom)) a.toLineBundleClass = 1 :=
+  ⟨fun ha ↦ mumfordClass_eq_one_of_forall_exists_residueFiber (G := G) a.toLineBundleClass
+      fun t ↦ ⟨t, mem_connectedComponent, mem_rigidifiedPicardZeroSubgroup_iff_residueFiber.mp ha t⟩,
+    mem_rigidifiedPicardZeroSubgroup_of_mumfordClass_eq_one G⟩
 
 /-- The field-valued points of the translation-invariant rigidified Picard functor are the
 rigidified classes with trivial Mumford class on that field's fibre, when this fibre is

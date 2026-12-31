@@ -7,8 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.Pullback
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Module
-public import Mathlib.AlgebraicGeometry.Geometrically.Connected
-public import Mathlib.AlgebraicGeometry.Geometrically.Reduced
+public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 import TauCeti.AlgebraicGeometry.Cohomology.Pullback.IdealSheaf
 import TauCeti.AlgebraicGeometry.Cohomology.Pullback.Slices
 import TauCeti.AlgebraicGeometry.IdealSheaf.Flat
@@ -26,16 +25,16 @@ import Mathlib.Algebra.Field.Equiv
 /-!
 # The ideal of the two slices of a product has no first cohomology on fibres
 
-Let `X` and `B` be proper over a scheme `S`, with geometrically reduced and geometrically connected
-fibres and with sections `x₀` and `b₀`, and let `I` be the ideal sheaf on `P = X ×_S B` of the union
-of the two slices `X × {b₀}` and `{x₀} × B`. For every morphism `Spec K ⟶ S` from the spectrum of a
-field, the inverse image `I_K` of `I` in `P_K = P ×_S Spec K` satisfies `H¹(P_K, I_K) = 0`
-(`CategoryTheory.IsPullback.subsingleton_cohomology_one_comap_ker_inf_ker`). For `S = Spec K` this
-is the vanishing of `H¹(P, I)`, which holds as soon as `X` is quasi-compact and quasi-separated and
-`X` and `B` have only constant global functions
-(`CategoryTheory.IsPullback.subsingleton_cohomology_one_ker_inf_ker`). Over `S`, instead of
-properness, it is enough that `X` and `B` are universally closed, that `X` is quasi-separated and
-that the slices are closed immersions; the last condition is automatic over a field.
+Let `X` and `B` be schemes over a scheme `S`, with sections `x₀` and `b₀`, such that the two slices
+`X × {b₀}` and `{x₀} × B` of `P = X ×_S B` are closed immersions, and let `I` be the ideal sheaf on
+`P` of their union. Let `Spec K ⟶ S` be a morphism from the spectrum of a field such that the fibre
+`X_K` is quasi-compact and quasi-separated and the fibres `X_K` and `B_K` have only constant global
+functions. Then the inverse image `I_K` of `I` in `P_K = P ×_S Spec K` satisfies `H¹(P_K, I_K) = 0`
+(`CategoryTheory.IsPullback.subsingleton_cohomology_one_comap_ker_inf_ker`). For `X` and `B` proper
+over `S` with geometrically reduced and geometrically connected fibres this applies to every `K`;
+in general nothing is asked of the other fibres. For `S = Spec K` it is the vanishing of `H¹(P, I)`
+(`CategoryTheory.IsPullback.subsingleton_cohomology_one_ker_inf_ker`), where the slices are
+automatically closed immersions.
 
 The two slices meet in a copy of `S`, which is flat over `S`, so the formation of `I` commutes with
 base change (`AlgebraicGeometry.Scheme.IdealSheafData.comap_inf_of_isPullback`), and we may assume
@@ -122,20 +121,20 @@ theorem subsingleton_cohomology_one_ker_inf_ker {X B P : Scheme.{u}} {pX : P ⟶
     (Scheme.IdealSheafData.cohomologyPullback_cohomologyMap_sheafι_eq_zero _ sB inf_le_right 1 c)
 
 /-- **The ideal of the union of the two slices of a product has no first cohomology on the fibres.**
-Let `X` and `B` be universally closed over a scheme `S`, with geometrically reduced and
-geometrically connected fibres and with sections `x₀` and `b₀`, let `X` be quasi-separated over `S`,
-and let `P = X ×_S B`. Suppose that the slices `sX : x ↦ (x, b₀)` and `sB : b ↦ (x₀, b)` are closed
-immersions, as they are if `X` and `B` are proper over `S`, and let `I` be the ideal of their union.
-If `Z` is the base change of `P` along a morphism `Spec K ⟶ S` from the spectrum of a field, then
+Let `X` and `B` be schemes over a scheme `S` with sections `x₀` and `b₀`, and let `P = X ×_S B`.
+Suppose that the slices `sX : x ↦ (x, b₀)` and `sB : b ↦ (x₀, b)` are closed immersions, as they are
+if `X` and `B` are separated over `S`, and let `I` be the ideal of their union. Let `Spec K ⟶ S` be
+a morphism from the spectrum of a field such that the fibre of `X` is quasi-compact and
+quasi-separated and the fibres of `X` and `B` have only constant global functions, for instance
+proper, geometrically reduced and geometrically connected fibres. If `Z` is the fibre of `P`, then
 `H¹(Z, I_Z) = 0` for the inverse image `I_Z` of `I`. -/
 theorem subsingleton_cohomology_one_comap_ker_inf_ker {S X B P : Scheme.{u}} {pX : P ⟶ X}
     {π : P ⟶ B} {f : X ⟶ S} {b : B ⟶ S} (H : IsPullback pX π f b)
-    [QuasiSeparated f] [UniversallyClosed f] [GeometricallyReduced f] [GeometricallyConnected f]
-    [UniversallyClosed b] [GeometricallyReduced b] [GeometricallyConnected b]
     {sX : X ⟶ P} [IsClosedImmersion sX] (hsX : sX ≫ pX = 𝟙 X) {b₀ : S ⟶ B}
     (hsXb : sX ≫ π = f ≫ b₀) {sB : B ⟶ P} [IsClosedImmersion sB] (hsB : sB ≫ π = 𝟙 B)
     {x₀ : S ⟶ X} (hsBx : sB ≫ pX = b ≫ x₀) (hx₀ : x₀ ≫ f = 𝟙 _)
-    {t : Spec (.of K) ⟶ S} {Z : Scheme.{u}} {g : Z ⟶ P}
+    {t : Spec (.of K) ⟶ S} [QuasiCompact (pullback.snd f t)] [QuasiSeparated (pullback.snd f t)]
+    [IsIso (pullback.snd f t).appTop] [IsIso (pullback.snd b t).appTop] {Z : Scheme.{u}} {g : Z ⟶ P}
     {z : Z ⟶ Spec (.of K)} (HZ : IsPullback g z (pX ≫ f) t) :
     Subsingleton (Cohomology ((sX.ker ⊓ sB.ker).comap g).sheaf 1) := by
   have := epi_of_epi_fac hx₀
@@ -161,8 +160,6 @@ theorem subsingleton_cohomology_one_comap_ker_inf_ker {S X B P : Scheme.{u}} {pX
       (IsPullback.of_hasPullback b t)).flip
     rw [pullback.lift_fst, ← pullback.condition]
     exact HZ.pullback_lift.flip.paste_horiz H.flip
-  have := (pullback.snd f t).isIso_appTop_of_geometricallyReduced_of_geometricallyConnected
-  have := (pullback.snd b t).isIso_appTop_of_geometricallyReduced_of_geometricallyConnected
   refine HP.subsingleton_cohomology_one_ker_inf_ker
     (x₀ := pullback.lift (t ≫ x₀) (𝟙 _) (by simp [hx₀]))
     (b₀ := pullback.lift (t ≫ b₀) (𝟙 _) (by simp [hb₀])) ?_ ?_ ?_ ?_
