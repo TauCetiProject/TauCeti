@@ -7,6 +7,8 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatDescent
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
+public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Flat
+public import TauCeti.AlgebraicGeometry.AlgebraicSpace.EtaleLocal.Descent
 public import TauCeti.AlgebraicGeometry.Stack.Representable.EssImage
 public import TauCeti.CategoryTheory.Sites.Descent.LocallyEssSurj
 import TauCeti.AlgebraicGeometry.Descent.QuasiFinite.Representable
@@ -42,6 +44,70 @@ public section
 
 open CategoryTheory Bicategory Limits Opposite
 open scoped Pseudofunctor.StrongTrans
+
+namespace TauCeti.AlgebraicGeometry
+
+open _root_.AlgebraicGeometry
+
+universe u
+
+namespace StackInGroupoids.Hom
+
+variable {X Y : StackInGroupoids.{u}}
+
+/-- A morphism of stacks has the property P after fpqc test covers if, for every scheme-valued test
+object and every algebraic-space presentation of its pullback, some fpqc cover of the test scheme
+makes the induced morphism of presheaves satisfy P. -/
+def HasRepresentablePropertyOnFpqcTestCover (P : MorphismProperty SchemePresheaf.{u})
+    (f : Hom X Y) : Prop :=
+  ∀ ⦃T : Scheme.{u}⦄ (y : Hom (ofScheme T) Y)
+    ⦃F : Sheaf Scheme.fppfTopology.{u} (Type u)⦄
+    (φ : (ofSheaf F).toSchPseudofunctor ⟶ Stack.twoFiberProduct.{u + 1, u} y f)
+    (α : F ⟶ Scheme.fppfTopology.yoneda.obj T),
+    (∀ S, (φ.app S).toFunctor.IsEquivalence) →
+      φ ≫ Stack.twoFiberProduct.fst.{u + 1, u} y f = ofSheafMap α →
+        ∃ (T' : Scheme.{u}) (q : T' ⟶ T), IsFpqcCover q ∧
+          P (pullback.snd α.hom (yoneda.map q))
+
+end StackInGroupoids.Hom
+
+namespace RepresentableProperty
+
+variable {X Y : StackInGroupoids.{u}} {f : StackInGroupoids.Hom X Y}
+
+/-- Fpqc locality of a representable property. Let Q be étale local on the source and target,
+stable under postcomposition with open immersions, and satisfy fpqc descent. If f is representable
+by algebraic spaces and every presentation of every scheme-valued base change has
+Spaces.EtaleLocal Q after some fpqc cover of its test scheme, then f has the representable property
+Spaces.EtaleLocal Q.
+
+For Q = Flat, the conclusion is `RepresentableProperty Spaces.FlatSpace f`, the Tau Ceti
+stack-library form of the fpqc test-cover criterion in
+GromovWitten/AlgebraicGeometry/Stacks/FlatDescent.lean at source revision
+f27f369076556f42df6f09bb02cdd802fc0bfa2f. -/
+theorem of_fpqcTestCover {Q : MorphismProperty Scheme.{u}}
+    [Q.IsLocalAtSource Scheme.etalePrecoverage] [Q.IsLocalAtTarget Scheme.etalePrecoverage]
+    [Q.RespectsRight @IsOpenImmersion]
+    [Q.DescendsAlong (@Surjective ⊓ @Flat ⊓ @QuasiCompact)]
+    (hrep : IsRepresentableBySpaces f)
+    (hcover : f.HasRepresentablePropertyOnFpqcTestCover (Spaces.EtaleLocal Q)) :
+    RepresentableProperty (Spaces.EtaleLocal Q) f := by
+  rw [representableProperty_iff]
+  refine ⟨hrep, fun T y F φ α hφ hα ↦ ?_⟩
+  obtain ⟨T', q, hq, hflat⟩ := hcover y φ α hφ hα
+  have hF : Spaces.IsAlgebraicSpace F.obj := by
+    have hP : IsRepresentableBySpace (StackInGroupoids.ofSheaf F).toSchPseudofunctor :=
+      (isRepresentableBySpace_iff_of_isEquivalence φ).2
+        ((isRepresentableBySpaces_iff f).1 hrep y)
+    rw [← isRepresentableBySpace_ofPresheaf_iff, ← StackInGroupoids.ofSheaf_toSchPseudofunctor]
+    exact hP
+  exact @Spaces.EtaleLocal.of_isPullback_yoneda_of_fpqc Q _ _ _ _ T T' q hq _ _ _ _ _
+    (.of_hasPullback α.hom (yoneda.map q))
+    hF.exists_etaleAtlas hflat
+
+end RepresentableProperty
+
+end TauCeti.AlgebraicGeometry
 
 namespace TauCeti.AlgebraicGeometry.StackInGroupoids.twoFiberProduct
 
