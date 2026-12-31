@@ -73,11 +73,6 @@ theorem matrixConnection_zero (y : ι → M) :
   ext i
   simp [matrixConnection_apply]
 
-/-- For the zero matrix on vectors in `B`, the connection operator is entrywise differentiation. -/
-theorem matrixConnection_zero_eq (y : ι → B) :
-    D.matrixConnection (0 : Matrix ι ι B) y = D ∘ y := by
-  rw [matrixConnection_eq, Matrix.zero_mulVec, add_zero]
-
 /-- Adding a matrix to a connection adds its left action on vectors. -/
 theorem matrixConnection_add_matrix (A A' : Matrix ι ι B) (y : ι → M) :
     D.matrixConnection (A + A') y =
