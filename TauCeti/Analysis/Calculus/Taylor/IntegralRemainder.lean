@@ -30,9 +30,9 @@ For a natural number `m`, a base point `a`, coefficients `d : ℕ → ℝ` and a
 $$x \mapsto \sum_{j < m} d_j \frac{(x - a)^j}{j!}
   + \int_a^x \frac{(x - s)^{m-1}}{(m-1)!} u(s)\,ds.$$
 When `u` is the `m`-th derivative of a function `f` of class `C^m` and `d_j = f^{(j)}(a)`, this is
-Taylor's formula with integral remainder. For integrable `u` it describes the functions whose
-derivative of order `m - 1` is absolutely continuous, with `m`-th derivative `u` almost
-everywhere; with `u ∈ Lᵖ[a, b]` these are the Sobolev functions `W^{m,p}[a, b]`. Statements
+Taylor's formula with integral remainder. For `m ≥ 1` and integrable `u` it describes the
+functions whose derivative of order `m - 1` is absolutely continuous, with `m`-th derivative `u`
+almost everywhere; with `u ∈ Lᵖ[a, b]` these are the Sobolev functions `W^{m,p}[a, b]`. Statements
 about such functions on an interval can therefore be phrased through the data `(d, u)`, without
 weak derivatives, as in the Jackson estimates of spline approximation.
 
@@ -70,8 +70,9 @@ The estimate is the elementary one-dimensional form of the Bramble–Hilbert lem
 * `TauCeti.taylorRep_eq_taylorRep`: change of base point.
 * `TauCeti.hasDerivAt_taylorRep`, `TauCeti.eqOn_iteratedDeriv_taylorRep`,
   `TauCeti.iteratedDeriv_taylorRep`: derivatives of the representation.
-* `TauCeti.ae_mem_Ioo_hasDerivAt_iteratedDeriv_taylorRep`,
-  `TauCeti.ae_hasDerivAt_iteratedDeriv_taylorRep`: the `m`-th derivative is `u` almost everywhere.
+* `TauCeti.ae_hasDerivAt_iteratedDeriv_taylorRep_of_integrableOn`,
+  `TauCeti.ae_hasDerivAt_iteratedDeriv_taylorRep`: the derivative of order `m - 1` has derivative
+  `u` almost everywhere (for `m ≥ 1`, the `m`-th derivative is `u`).
 * `TauCeti.abs_taylorRep_sub_sum_le`, `TauCeti.abs_taylorRep_sub_sum_le_of_mem_Icc`: pointwise
   and uniform bounds on the integral remainder.
 * `TauCeti.eLpNorm_taylorRep_sub_sum_le`: the `Lᵖ` bound on the integral remainder.
@@ -388,9 +389,10 @@ theorem iteratedDeriv_taylorRep {r m : ℕ} (hrm : r < m) (a : ℝ) (d : ℕ →
   · constructor <;> linarith [min_le_left a x, le_max_left a x]
   · constructor <;> linarith [min_le_right a x, le_max_right a x]
 
-/-- **The `m`-th derivative of the representation is `u` on an interval.** If `u` is integrable
-on `[b, c]` and `a ∈ [b, c]`, then at almost every `x ∈ (b, c)` the derivative of order `m - 1`
-of `taylorRep m a d u` has derivative `u x`. -/
+/-- **The derivative of order `m - 1` of the representation has derivative `u` on an
+interval.** If `u` is integrable on `[b, c]` and `a ∈ [b, c]`, then at almost every `x ∈ (b, c)`
+the derivative of order `m - 1` of `taylorRep m a d u` has derivative `u x` (for `m ≥ 1`, the
+`m`-th derivative is `u`). -/
 theorem ae_hasDerivAt_iteratedDeriv_taylorRep_of_integrableOn {m : ℕ} {a b c : ℝ} (d : ℕ → ℝ)
     {u : ℝ → ℝ} (hu : IntegrableOn u (Icc b c)) (ha : a ∈ Icc b c) :
     ∀ᵐ x, x ∈ Ioo b c → HasDerivAt (iteratedDeriv (m - 1) (taylorRep m a d u)) (u x) x := by
@@ -410,8 +412,9 @@ theorem ae_hasDerivAt_iteratedDeriv_taylorRep_of_integrableOn {m : ℕ} {a b c :
   exact ((hx (Ioo_subset_Icc_self hxbc) a ha).const_add e).congr_of_eventuallyEq
     (hev.eventuallyEq_of_mem (Ioo_mem_nhds hxbc.1 hxbc.2))
 
-/-- **The `m`-th derivative of the representation is `u`.** For locally integrable `u`, the
-derivative of order `m - 1` of `taylorRep m a d u` has derivative `u x` at almost every `x`. -/
+/-- **The derivative of order `m - 1` of the representation has derivative `u`.** For locally
+integrable `u`, the derivative of order `m - 1` of `taylorRep m a d u` has derivative `u x` at
+almost every `x` (for `m ≥ 1`, the `m`-th derivative is `u`). -/
 theorem ae_hasDerivAt_iteratedDeriv_taylorRep {m : ℕ} (a : ℝ) (d : ℕ → ℝ) {u : ℝ → ℝ}
     (hu : LocallyIntegrable u volume) :
     ∀ᵐ x, HasDerivAt (iteratedDeriv (m - 1) (taylorRep m a d u)) (u x) x := by
