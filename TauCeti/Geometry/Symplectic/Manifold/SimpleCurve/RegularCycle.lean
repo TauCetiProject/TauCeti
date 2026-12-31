@@ -23,8 +23,9 @@ with its intersection form and its canonical class `κ`
 pseudoholomorphic curves with multiplicities, some of them possibly constant, multiply covered or
 with the same image, has a cycle of simple images `TauCeti.simpleImageCycle` in the same class. This
 file applies the structure theorems for canonical and good cycles to that cycle, when its images are
-images of immersions. The main result is that a class `A` such that both `A` and `κ - A` are
-represented by such families is good; so a bad class has no conjugate pair of cycles.
+regular immersed images: images of immersions of nonnegative index. The main result is that a class
+`A` such that both `A` and `κ - A` are represented by families whose images are regular immersed
+images is good; so a bad class has no conjugate pair of such cycles.
 
 * **Regular immersed images.** `TauCeti.regularImmersedImages J G' hE` is the set of images of
   simple closed pseudoholomorphic immersions `u : S → X`, possibly with double points, whose index
@@ -38,8 +39,8 @@ represented by such families is good; so a bad class has no conjugate pair of cy
   are disjoint
   (`TauCeti.SimplePseudoholomorphicCurve.intersectionForm_homologyClass_eq_zero_iff_of_range_ne`),
   so distinct regular immersed images do too
-  (`TauCeti.apply_simpleCurveClass_eq_zero_iff_of_mem_regularImmersedImages`), and those of negative
-  square are exceptional spheres
+  (`TauCeti.intersectionForm_simpleCurveClass_eq_zero_iff_of_mem_regularImmersedImages`), and those
+  of negative square are exceptional spheres
   (`TauCeti.mem_exceptionalImages_of_mem_regularImmersedImages_of_apply_self_neg`).
 * **The canonical class.** Let `l` be a positive cycle of regular immersed images in the class `κ`,
   and `a ≤ l` a subcycle, of class `e`. The images of `a` are embedded and pairwise disjoint
@@ -49,8 +50,9 @@ represented by such families is good; so a bad class has no conjugate pair of cy
   exceptional sphere `T` of `X` occurs in `l` exactly once
   (`TauCeti.apply_eq_one_of_mem_exceptionalImages_of_linearCombination_simpleCurveClass_eq`), and
   `e · [T] = -a T` is `0` or `-1`
-  (`TauCeti.apply_embeddedCurveClass_eq_neg_of_le_of_linearCombination_simpleCurveClass_eq`). In
-  particular `e` is good, and `κ · e = e · e`.
+  (`TauCeti.intersectionForm_linearCombination_embeddedCurveClass_eq_neg_of_le`). In particular `e`
+  is good (`TauCeti.isGoodClass_of_le_of_linearCombination_simpleCurveClass_eq`), and
+  `κ · e = e · e` (`TauCeti.intersectionForm_canonicalClass_eq_intersectionForm_self_of_le`).
 * **Conjugate pairs.** If two families of closed curves represent `A` and `κ - A`, their cycles of
   images add up to such an `l`. So `A` is good
   (`TauCeti.isGoodClass_of_sum_add_sum_eq_canonicalClass`), and the cycle of the first family is a
@@ -209,6 +211,18 @@ theorem exceptionalImages_subset_regularImmersedImages :
   rw [embeddedCurveClass_range] at hκ hsq
   exact C.range_mem_regularImmersedImages_iff.2 (hκ.trans hsq.symm).le
 
+/-- A class is good once it pairs to at least `-1` with every regular immersed image of negative
+square, as exceptional spheres are such images. -/
+private theorem isGoodClass_of_forall_neg_one_le {e : secondHomology X}
+    (h : ∀ T ∈ regularImmersedImages J G' hE,
+      BJ (simpleCurveClass J T) (simpleCurveClass J T) < 0 → -1 ≤ BJ e (simpleCurveClass J T)) :
+    IsGoodClass J BJ e := by
+  refine isGoodClass_iff.2 fun T hT ↦ ?_
+  have hsq := apply_self_eq_neg_one_of_mem_exceptionalImages hT
+  rw [← simpleCurveClass_eq_embeddedCurveClass
+    (isEmbeddedPseudoholomorphicImage_of_mem_exceptionalImages hT)] at hsq ⊢
+  exact h T (exceptionalImages_subset_regularImmersedImages hT) (by rw [hsq]; norm_num)
+
 /-- An embedded image orthogonal to itself and to the canonical class is a square-zero torus. -/
 private theorem mem_squareZeroTorusImages_of_apply_eq_zero
     (hT : IsEmbeddedPseudoholomorphicImage J T)
@@ -254,7 +268,7 @@ end SimplePseudoholomorphicCurve
 
 /-- **Distinct regular immersed images meet nonnegatively**, by
 `TauCeti.SimplePseudoholomorphicCurve.intersectionForm_homologyClass_nonneg_of_range_ne`. -/
-theorem apply_simpleCurveClass_nonneg_of_mem_regularImmersedImages
+theorem intersectionForm_simpleCurveClass_nonneg_of_mem_regularImmersedImages
     (hT : T ∈ regularImmersedImages J G' hE) (hT' : T' ∈ regularImmersedImages J G' hE)
     (hne : T ≠ T') : 0 ≤ BJ (simpleCurveClass J T) (simpleCurveClass J T') := by
   obtain ⟨C, rfl, hC, -⟩ := mem_regularImmersedImages.1 hT
@@ -265,7 +279,7 @@ theorem apply_simpleCurveClass_nonneg_of_mem_regularImmersedImages
 /-- **Distinct regular immersed images are disjoint exactly when their classes have intersection
 number zero**, by
 `TauCeti.SimplePseudoholomorphicCurve.intersectionForm_homologyClass_eq_zero_iff_of_range_ne`. -/
-theorem apply_simpleCurveClass_eq_zero_iff_of_mem_regularImmersedImages
+theorem intersectionForm_simpleCurveClass_eq_zero_iff_of_mem_regularImmersedImages
     (hT : T ∈ regularImmersedImages J G' hE) (hT' : T' ∈ regularImmersedImages J G' hE)
     (hne : T ≠ T') :
     BJ (simpleCurveClass J T) (simpleCurveClass J T') = 0 ↔ Disjoint T T' := by
@@ -325,7 +339,7 @@ theorem isCanonicalCycle_of_linearCombination_simpleCurveClass_eq :
       (fun T ↦ l T) := by
   obtain ⟨g, δ, h⟩ := exists_forall_isRegularSimpleCurve J G' hE
   exact isCanonicalCycle_of_linearCombination_eq
-    (fun _ hc _ hd ↦ apply_simpleCurveClass_nonneg_of_mem_regularImmersedImages hc hd)
+    (fun _ hc _ hd ↦ intersectionForm_simpleCurveClass_nonneg_of_mem_regularImmersedImages hc hd)
     (fun T hT ↦ (h T hT).1) hs hl
 
 /-- **Subcycles of a canonical cycle are configurations of disjoint embedded curves.** Let `l` be a
@@ -337,10 +351,10 @@ theorem mem_embeddedCurveConfigurations_of_le_of_linearCombination_simpleCurveCl
     a ∈ embeddedCurveConfigurations J (Finsupp.linearCombination ℕ (simpleCurveClass J) a) := by
   obtain ⟨g, δ, h⟩ := exists_forall_isRegularSimpleCurve J G' hE
   have hmem := mem_compatibleConfigurations_of_le_of_linearCombination_eq (r := Disjoint)
-    (fun _ hc _ hd ↦ apply_simpleCurveClass_nonneg_of_mem_regularImmersedImages hc hd)
+    (fun _ hc _ hd ↦ intersectionForm_simpleCurveClass_nonneg_of_mem_regularImmersedImages hc hd)
     (fun T hT ↦ (h T hT).1) hs hl (HomologicalOrientation.isSymm_intersectionForm _ hE rfl)
     (fun _ hc _ hd hcd ↦
-      (apply_simpleCurveClass_eq_zero_iff_of_mem_regularImmersedImages hc hd hcd).1) ha
+      (intersectionForm_simpleCurveClass_eq_zero_iff_of_mem_regularImmersedImages hc hd hcd).1) ha
   obtain ⟨hsub, hdisj, -⟩ := mem_compatibleConfigurations.1 hmem
   exact mem_embeddedCurveConfigurations_linearCombination_simpleCurveClass
     (fun T hT ↦ (h T (hsub hT).1).2.1.1 (hsub hT).2) hdisj
@@ -367,30 +381,26 @@ theorem apply_eq_one_of_mem_exceptionalImages_of_linearCombination_simpleCurveCl
     (hT : T ∈ exceptionalImages J BJ) : l T = 1 := by
   have hB := HomologicalOrientation.isSymm_intersectionForm
     ((J.orientation hE).toHomologicalOrientation hE) hE rfl
+  have hemb := (mem_embeddedCurveConfigurations.1
+    (mem_embeddedCurveConfigurations_of_le_of_linearCombination_simpleCurveClass_eq hs hl le_rfl)).1
   have hcan := isCanonicalCycle_of_linearCombination_simpleCurveClass_eq hs hl
-  have hTr := exceptionalImages_subset_regularImmersedImages (G' := G') hT
-  have hcl := simpleCurveClass_eq_embeddedCurveClass
-    (isEmbeddedPseudoholomorphicImage_of_mem_exceptionalImages hT)
-  have hκ := J.intersectionForm_canonicalClass_eq_neg_one_of_mem_exceptionalImages G' hE hT
-  have hsq := apply_self_eq_neg_one_of_mem_exceptionalImages hT
-  rw [← hcl] at hκ hsq
-  have hpos (T' : l.support) (hne : (T' : Set X) ≠ T) :=
-    apply_simpleCurveClass_nonneg_of_mem_regularImmersedImages (hs T'.property) hTr hne
-  -- Some component has the class of `T`; it is `T`, as other components meet `T` nonnegatively.
-  obtain ⟨T', hT'⟩ := hcan.exists_eq_of_apply_canonical_neg (by rw [hκ]; norm_num) fun T' ↦ by
-    by_cases hne : (T' : Set X) = T
-    · exact .inl (by rw [hne])
-    · exact .inr (hpos T' hne)
-  obtain rfl : (T' : Set X) = T := by
-    by_contra hne
-    have := hpos T' hne
-    rw [hT', hsq] at this
-    norm_num at this
-  exact hcan.mult_eq_one_of_apply_self_neg hB (i := T') (by rw [hsq]; norm_num)
+  rw [show (fun T : l.support ↦ simpleCurveClass J T) = embeddedCurveClass J ∘ Subtype.val from
+    funext fun T ↦ simpleCurveClass_eq_embeddedCurveClass (hemb T T.property)] at hcan
+  have hpos (T' : l.support) (hne : (T' : Set X) ≠ T) :
+      0 ≤ BJ (embeddedCurveClass J T') (embeddedCurveClass J T) := by
+    rw [← simpleCurveClass_eq_embeddedCurveClass (hemb T' T'.property),
+      ← simpleCurveClass_eq_embeddedCurveClass
+        (isEmbeddedPseudoholomorphicImage_of_mem_exceptionalImages hT)]
+    exact intersectionForm_simpleCurveClass_nonneg_of_mem_regularImmersedImages (hs T'.property)
+      (exceptionalImages_subset_regularImmersedImages hT) hne
+  obtain ⟨T', rfl⟩ := hcan.exists_eq_of_mem_exceptionalImages hpos hT
+    (by rw [J.intersectionForm_canonicalClass_eq_neg_one_of_mem_exceptionalImages G' hE hT,
+      apply_self_eq_neg_one_of_mem_exceptionalImages hT]; norm_num)
+  exact hcan.mult_eq_one_of_mem_exceptionalImages hB hT
 
 /-- **The class of a subcycle of a canonical cycle is `-a T` on an exceptional sphere `T`**, for the
 multiplicity `a T` of `T` in the subcycle `a`, which is `0` or `1`. -/
-theorem apply_embeddedCurveClass_eq_neg_of_le_of_linearCombination_simpleCurveClass_eq
+theorem intersectionForm_linearCombination_embeddedCurveClass_eq_neg_of_le
     (ha : a ≤ l) (hT : T ∈ exceptionalImages J BJ) :
     BJ (Finsupp.linearCombination ℕ (simpleCurveClass J) a) (embeddedCurveClass J T) = -a T := by
   have hB := HomologicalOrientation.isSymm_intersectionForm
@@ -408,22 +418,23 @@ theorem apply_embeddedCurveClass_eq_neg_of_le_of_linearCombination_simpleCurveCl
 /-- **The class of every subcycle of a canonical cycle is good.** -/
 theorem isGoodClass_of_le_of_linearCombination_simpleCurveClass_eq (ha : a ≤ l) :
     IsGoodClass J BJ (Finsupp.linearCombination ℕ (simpleCurveClass J) a) := by
-  refine isGoodClass_iff.2 fun T hT ↦ ?_
-  rw [apply_embeddedCurveClass_eq_neg_of_le_of_linearCombination_simpleCurveClass_eq hs hl ha hT]
-  have h := ha T
-  rw [apply_eq_one_of_mem_exceptionalImages_of_linearCombination_simpleCurveClass_eq hs hl hT] at h
-  exact neg_le_neg (by exact_mod_cast h)
+  obtain ⟨g, δ, h⟩ := exists_forall_isRegularSimpleCurve J G' hE
+  exact isGoodClass_of_forall_neg_one_le fun T hT hneg ↦
+    neg_one_le_apply_of_le_of_linearCombination_eq
+      (fun _ hc _ hd ↦ intersectionForm_simpleCurveClass_nonneg_of_mem_regularImmersedImages hc hd)
+      (fun T hT ↦ (h T hT).1) hs hl (HomologicalOrientation.isSymm_intersectionForm _ hE rfl) ha hT
+      hneg
 
 /-- **The class `e` of every subcycle of a canonical cycle has virtual dimension zero**:
 `κ · e = e · e`. -/
-theorem apply_canonicalClass_eq_apply_self_of_le_of_linearCombination_simpleCurveClass_eq
+theorem intersectionForm_canonicalClass_eq_intersectionForm_self_of_le
     (ha : a ≤ l) :
     BJ (J.canonicalClass G' hE) (Finsupp.linearCombination ℕ (simpleCurveClass J) a) =
       BJ (Finsupp.linearCombination ℕ (simpleCurveClass J) a)
         (Finsupp.linearCombination ℕ (simpleCurveClass J) a) := by
   obtain ⟨g, δ, h⟩ := exists_forall_isRegularSimpleCurve J G' hE
   exact apply_canonical_eq_apply_self_of_le_of_linearCombination_eq
-    (fun _ hc _ hd ↦ apply_simpleCurveClass_nonneg_of_mem_regularImmersedImages hc hd)
+    (fun _ hc _ hd ↦ intersectionForm_simpleCurveClass_nonneg_of_mem_regularImmersedImages hc hd)
     (fun T hT ↦ (h T hT).1) hs hl (HomologicalOrientation.isSymm_intersectionForm _ hE rfl) ha
 
 end CanonicalClass
@@ -468,10 +479,14 @@ may be constant or multiply covered, and curves of the same or of different fami
 same image, but the images of the nonconstant ones of nonzero multiplicity are regular immersed
 images. Then `A` is good. -/
 theorem isGoodClass_of_sum_add_sum_eq_canonicalClass : IsGoodClass J BJ A := by
-  obtain ⟨hs, hl⟩ :=
-    support_add_subset_and_linearCombination_add_eq hu hJu hregu hv hJv hregv hA hκ
-  have h := isGoodClass_of_le_of_linearCombination_simpleCurveClass_eq hs hl le_self_add
-  rwa [linearCombination_simpleCurveClass_simpleImageCycle hu hJu, hA] at h
+  obtain ⟨g, δ, h⟩ := exists_forall_isRegularSimpleCurve J G' hE
+  rw [← hA, ← linearCombination_simpleCurveClass_simpleImageCycle hu hJu]
+  exact isGoodClass_of_forall_neg_one_le fun T hT hneg ↦
+    neg_one_le_apply_of_linearCombination_add_eq
+      (fun _ hc _ hd ↦ intersectionForm_simpleCurveClass_nonneg_of_mem_regularImmersedImages hc hd)
+      (fun T hT ↦ (h T hT).1) (HomologicalOrientation.isSymm_intersectionForm _ hE rfl) hregu
+      hregv (by rw [linearCombination_simpleCurveClass_simpleImageCycle hu hJu,
+        linearCombination_simpleCurveClass_simpleImageCycle hv hJv, hA, hκ]) hT hneg
 
 /-- **Each cycle of a conjugate pair is a configuration of disjoint embedded curves.** Under the
 hypotheses of `TauCeti.isGoodClass_of_sum_add_sum_eq_canonicalClass`, the images of the nonconstant
@@ -486,11 +501,11 @@ theorem simpleImageCycle_mem_embeddedCurveConfigurations_of_sum_add_sum_eq_canon
   rwa [linearCombination_simpleCurveClass_simpleImageCycle hu hJu, hA] at h
 
 /-- **A class with a conjugate pair of cycles has virtual dimension zero**: `κ · A = A · A`. -/
-theorem apply_canonicalClass_eq_apply_self_of_sum_add_sum_eq_canonicalClass :
+theorem intersectionForm_canonicalClass_eq_intersectionForm_self_of_sum_add_sum_eq_canonicalClass :
     BJ (J.canonicalClass G' hE) A = BJ A A := by
   obtain ⟨hs, hl⟩ :=
     support_add_subset_and_linearCombination_add_eq hu hJu hregu hv hJv hregv hA hκ
-  have h := apply_canonicalClass_eq_apply_self_of_le_of_linearCombination_simpleCurveClass_eq hs hl
+  have h := intersectionForm_canonicalClass_eq_intersectionForm_self_of_le hs hl
     le_self_add
   rwa [linearCombination_simpleCurveClass_simpleImageCycle hu hJu, hA] at h
 
@@ -564,7 +579,8 @@ theorem isGoodCycle_and_forall_isEmbeddedPseudoholomorphicImage_of_isGoodClass
   obtain ⟨g, δ, h⟩ := exists_forall_isRegularSimpleCurve J G' hE
   obtain ⟨hpts, hneg⟩ := forall_card_le_and_forall_neg_one_le h hs hind hA
   have hgood := isGoodCycle_of_linearCombination_eq (s := ↑l.support) (B := BJ) (g := g) (δ := δ)
-    (fun _ hc _ hd ↦ apply_simpleCurveClass_nonneg_of_mem_regularImmersedImages (hs hc) (hs hd))
+    (fun _ hc _ hd ↦
+      intersectionForm_simpleCurveClass_nonneg_of_mem_regularImmersedImages (hs hc) (hs hd))
     (fun T hT ↦ (h T (hs hT)).1) hpts hneg subset_rfl hl (by simpa using hcov) hdim
   have hδ : (fun T : l.support ↦ δ T) = 0 := funext hgood.singularity_eq_zero
   rw [hδ] at hgood
@@ -590,11 +606,13 @@ theorem mem_pointConfigurations_of_isGoodClass
   obtain ⟨hpts, hneg⟩ := forall_card_le_and_forall_neg_one_le h hs hind hA
   have hmem := mem_pointConfigurations_of_linearCombination_eq (s := ↑l.support) (B := BJ)
     (g := g) (δ := δ)
-    (fun _ hc _ hd ↦ apply_simpleCurveClass_nonneg_of_mem_regularImmersedImages (hs hc) (hs hd))
+    (fun _ hc _ hd ↦
+      intersectionForm_simpleCurveClass_nonneg_of_mem_regularImmersedImages (hs hc) (hs hd))
     (fun T hT ↦ (h T (hs hT)).1) hpts hneg subset_rfl hl (by simpa using hcov) hdim
     (HomologicalOrientation.isSymm_intersectionForm _ hE rfl) (r := Disjoint)
     fun _ hc _ hd hcd ↦
-      (apply_simpleCurveClass_eq_zero_iff_of_mem_regularImmersedImages (hs hc) (hs hd) hcd).1
+      (intersectionForm_simpleCurveClass_eq_zero_iff_of_mem_regularImmersedImages (hs hc) (hs hd)
+        hcd).1
   have hδ (T : Set X) (hT : T ∈ l.support) := (h T (hs hT)).2.1
   refine (mem_pointConfigurations_congr (fun T hT ↦ ?_) fun T hT ↦ ?_).2 hmem
   · exact (simpleCurveClass_eq_embeddedCurveClass ((hδ T hT).1
