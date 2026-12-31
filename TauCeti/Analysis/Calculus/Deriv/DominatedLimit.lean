@@ -13,11 +13,13 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 /-!
 # Derivatives of limits under dominated convergence of the derivatives
 
-Let `f i : ℝ → F` be curves in a normed space, differentiable near `t` with derivatives `f' i`, and
-converging pointwise to `y` near `t` along a countably generated filter. If the derivatives are
-bounded near `t`, uniformly in `i`, and converge pointwise near `t` to a function `g` that is
-continuous at `t`, then `y` is differentiable at `t` with derivative `g t`
-(`TauCeti.hasDerivAt_of_tendsto_of_norm_le`).
+Let `f i : ℝ → F` be curves in a normed space, and let `l` be a nontrivial countably generated
+filter on the indices. Suppose that on one common neighborhood of `t`, for eventually all `i` along
+`l`, the curve `f i` has derivative `f' i`, bounded by one constant `B`. If near `t` the curves
+converge pointwise along `l` to `y`, and the derivatives to a function `g` that is continuous at
+`t`, then `y` is differentiable at `t` with derivative `g t`
+(`Filter.Eventually.hasDerivAt_of_norm_le_of_tendsto`). For filters that are not countably generated
+this is false.
 
 In a Banach space each curve is the integral of its derivative, `f i s - f i t = ∫ₜˢ f' i`. By
 dominated convergence these integrals converge to `∫ₜˢ g`, so `y s - y t = ∫ₜˢ g`, and the
@@ -39,7 +41,7 @@ namespace TauCeti
 variable {ι F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {l : Filter ι} [l.NeBot]
   {f f' : ι → ℝ → F} {y g : ℝ → F}
 
-private theorem hasDerivAt_of_tendsto_of_norm_le_aux [CompleteSpace F] [l.IsCountablyGenerated]
+private theorem hasDerivAt_of_norm_le_of_tendsto_aux [CompleteSpace F] [l.IsCountablyGenerated]
     {t B : ℝ} (hf : ∀ᶠ p in l ×ˢ 𝓝 t, HasDerivAt (f p.1) (f' p.1 p.2) p.2)
     (hbound : ∀ᶠ p in l ×ˢ 𝓝 t, ‖f' p.1 p.2‖ ≤ B)
     (hfy : ∀ᶠ s in 𝓝 t, Tendsto (f · s) l (𝓝 (y s)))
@@ -79,11 +81,12 @@ private theorem hasDerivAt_of_tendsto_of_norm_le_aux [CompleteSpace F] [l.IsCoun
     (y t)).congr_of_eventuallyEq <| eventually_of_mem (Metric.ball_mem_nhds t hε) fun s hs ↦
       eq_add_of_sub_eq' (hint hs)
 
-/-- **A pointwise limit of curves whose derivatives converge boundedly.** Let `f i` be curves that
-have derivatives `f' i` near `t`, bounded by a constant, and that converge pointwise to `y` near
-`t`. If the derivatives converge pointwise near `t` to a function `g` that is continuous at `t`,
-then `y` has derivative `g t` at `t`. -/
-theorem hasDerivAt_of_tendsto_of_norm_le [l.IsCountablyGenerated] {t B : ℝ}
+/-- **A pointwise limit of curves whose derivatives converge boundedly.** Let `l` be a
+nontrivial countably generated filter. Suppose that on one common neighborhood of `t`, for
+eventually all `i` along `l`, the curve `f i` has derivative `f' i`, bounded by one constant `B`. If
+at every point near `t` the curves converge along `l` to `y` and the derivatives to `g`, and `g` is
+continuous at `t`, then `y` has derivative `g t` at `t`. -/
+theorem _root_.Filter.Eventually.hasDerivAt_of_norm_le_of_tendsto [l.IsCountablyGenerated] {t B : ℝ}
     (hf : ∀ᶠ p in l ×ˢ 𝓝 t, HasDerivAt (f p.1) (f' p.1 p.2) p.2)
     (hbound : ∀ᶠ p in l ×ˢ 𝓝 t, ‖f' p.1 p.2‖ ≤ B)
     (hfy : ∀ᶠ s in 𝓝 t, Tendsto (f · s) l (𝓝 (y s)))
@@ -91,7 +94,7 @@ theorem hasDerivAt_of_tendsto_of_norm_le [l.IsCountablyGenerated] {t B : ℝ}
     HasDerivAt y (g t) t := by
   -- Embed `F` isometrically in its completion.
   let L : F →ₗᵢ[ℝ] UniformSpace.Completion F := UniformSpace.Completion.toComplₗᵢ
-  have h := hasDerivAt_of_tendsto_of_norm_le_aux (f := fun i s ↦ L (f i s))
+  have h := hasDerivAt_of_norm_le_of_tendsto_aux (f := fun i s ↦ L (f i s))
     (f' := fun i s ↦ L (f' i s)) (y := fun s ↦ L (y s)) (g := fun s ↦ L (g s))
     (hf.mono fun p hp ↦ L.toContinuousLinearMap.hasFDerivAt.comp_hasDerivAt p.2 hp)
     (hbound.mono fun p hp ↦ (L.norm_map _).trans_le hp)

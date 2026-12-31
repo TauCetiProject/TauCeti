@@ -57,9 +57,9 @@ Arzelà–Ascoli theorem for periodic loops
 (`TauCeti.exists_strictMono_tendstoUniformly_of_periodic_of_norm_deriv_le`) gives a subsequence
 converging uniformly to a periodic loop `y` in the closed set `e(K)`. The integral equations
 `e (γ n t) - e (γ n 0) = ∫₀ᵗ G (a n, τ, γ n τ) dτ` pass to the limit by dominated convergence,
-since the integrands converge pointwise (`TauCeti.hasDerivAt_of_tendsto_of_norm_le`). So `y` solves
-the pushforward of `X a₀` along `e`, and since `d e` is injective, `y = e ∘ γ₀` for a periodic
-solution `γ₀` of `X a₀` in `K` (`TauCeti.exists_mem_periodicSolutions_comp_eq`).
+since the integrands converge pointwise (`Filter.Eventually.hasDerivAt_of_norm_le_of_tendsto`). So
+`y` solves the pushforward of `X a₀` along `e`, and since `d e` is injective, `y = e ∘ γ₀` for a
+periodic solution `γ₀` of `X a₀` in `K` (`TauCeti.exists_mem_periodicSolutions_comp_eq`).
 
 For contractibility, the loops converge in the mapping space `C(ℝ ⧸ ℤ, M)`, measured through the
 closed embedding `e` of `K` (`IsCompact.tendsto_of_tendstoLocallyUniformly_comp`). If `M` is locally
@@ -157,8 +157,9 @@ theorem exists_strictMono_mem_periodicSolutions_tendstoUniformly
     obtain ⟨B, hB⟩ := hbound (|t| + 1)
     have hnear : ∀ᶠ τ in 𝓝 t, τ ∈ Icc (-(|t| + 1)) (|t| + 1) :=
       Icc_mem_nhds (by linarith [neg_abs_le t]) (by linarith [le_abs_self t])
-    exact hasDerivAt_of_tendsto_of_norm_le (f' := fun n τ ↦ G (a (ψ n), τ, γ (ψ n) τ))
-      (g := fun τ ↦ Y τ (y τ)) (.of_forall fun p ↦ hy (ψ p.1) p.2)
+    exact Filter.Eventually.hasDerivAt_of_norm_le_of_tendsto
+      (f' := fun n τ ↦ G (a (ψ n), τ, γ (ψ n) τ)) (g := fun τ ↦ Y τ (y τ))
+      (.of_forall fun p ↦ hy (ψ p.1) p.2)
       ((hnear.prod_inr atTop).mono fun p hp ↦ hB _ p.2 hp _ (hγK _ p.2))
       (.of_forall hconv.tendsto_at)
       (.of_forall fun τ ↦ hG.continuousAt.tendsto.comp ((ha.comp hψ.tendsto_atTop).prodMk_nhds
