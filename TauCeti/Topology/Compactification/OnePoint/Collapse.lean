@@ -35,8 +35,15 @@ source of homotopies between collapse maps.
   range of `e` back into the range of another injection; reparametrization of the domain
   (`TauCeti.onePointCollapse_comp`) and transport along a bijection of `M`
   (`TauCeti.onePointCollapse_equiv_comp`) are special cases.
+* `TauCeti.onePointCollapse_coe_comp_coe`: the collapse of `OnePoint M` along `(↑) ∘ e` restricts on
+  `M` to the collapse along `e`.
+* `TauCeti.onePointCollapse_coe_id`, `TauCeti.onePointCollapse_comp_onePointCollapse`: the collapse
+  of a one-point compactification along its own points is the identity, and collapses compose.
 * `TauCeti.continuous_onePointCollapse`: continuity for an open embedding `e` into a Hausdorff
   space and a proper map `g`.
+* `TauCeti.continuous_onePointCollapse_coe_comp`: continuity of the collapse of `OnePoint M` along
+  `(↑) ∘ e`, for an open embedding `e` into a Hausdorff space `M` and a proper map `g`, with no
+  local compactness of `M`.
 * `TauCeti.continuous_onePointCollapse_slice`: continuity of a family of collapses.
 
 ## References
@@ -156,6 +163,42 @@ theorem onePointCollapse_equiv_comp {M' : Type*} (he : Injective e) (ψ : M ≃ 
     (funext fun x ↦ ψ.symm_apply_apply (e x))
     fun m ⟨x, hx⟩ ↦ ⟨x, by rw [comp_apply, hx, ψ.apply_symm_apply]⟩).symm
 
+/-- The collapse of the one-point compactification of `M` along `(↑) ∘ e` sends `∞` to `∞`. -/
+theorem onePointCollapse_coe_comp_infty (e : X → M) (g : X → V) :
+    onePointCollapse (((↑) : M → OnePoint M) ∘ e) g ∞ = ∞ :=
+  onePointCollapse_of_notMem_range fun ⟨x, hx⟩ ↦ coe_ne_infty (e x) hx
+
+/-- The collapse of the one-point compactification of `M` along `(↑) ∘ e` restricts on `M` to the
+collapse along `e`. -/
+@[simp]
+theorem onePointCollapse_coe_comp_coe (e : X → M) (g : X → V) (m : M) :
+    onePointCollapse (((↑) : M → OnePoint M) ∘ e) g m = onePointCollapse e g m := by
+  classical
+  simp only [onePointCollapse, extend_def, comp_apply, coe_eq_coe]
+
+/-- **Collapses compose.** For injections `e : X → M` and `e₂ : M → W`, collapsing `OnePoint W`
+onto `OnePoint M` along `(↑) ∘ e₂` and then onto `OnePoint X` along `(↑) ∘ e` is collapsing along
+`(↑) ∘ e₂ ∘ e`. -/
+theorem onePointCollapse_comp_onePointCollapse {e₂ : M → W} (he₂ : Injective e₂)
+    (he : Injective e) :
+    onePointCollapse (((↑) : M → OnePoint M) ∘ e) id ∘
+        onePointCollapse (((↑) : W → OnePoint W) ∘ e₂) id =
+      onePointCollapse (((↑) : W → OnePoint W) ∘ e₂ ∘ e) id := by
+  have h₂ : Injective (((↑) : W → OnePoint W) ∘ e₂) := coe_injective.comp he₂
+  refine onePointCollapse_comp_of_comp_eq (coe_injective.comp he) (h₂.comp he) ?_ ?_
+  · exact funext fun x ↦ onePointCollapse_apply h₂ id (e x)
+  · rintro m ⟨x, hx⟩
+    obtain ⟨y, hy, hym⟩ := (onePointCollapse_eq_coe_iff h₂).1 hx.symm
+    exact ⟨x, by rw [← hym, comp_apply, ← hy, id_eq]⟩
+
+/-- The collapse of `OnePoint X` along its own points and the identity is the identity. -/
+@[simp]
+theorem onePointCollapse_coe_id : onePointCollapse ((↑) : X → OnePoint X) id = id := by
+  ext1 m
+  induction m using OnePoint.rec with
+  | infty => exact onePointCollapse_of_notMem_range fun ⟨x, hx⟩ ↦ coe_ne_infty x hx
+  | coe x => exact onePointCollapse_apply coe_injective id x
+
 /-- The collapse along the slices `x ↦ e (t, x)` of a map `e : T × X → M`, as a function of
 `(t, m)`, is the collapse of `T × M` along `(t, x) ↦ (t, e (t, x))`. -/
 theorem onePointCollapse_slice_eq {T : Type*} {e : T × X → M} {g : T × X → V}
@@ -176,20 +219,35 @@ theorem onePointCollapse_slice_eq {T : Type*} {e : T × X → M} {g : T × X →
 
 variable [TopologicalSpace X] [TopologicalSpace M] [TopologicalSpace V]
 
+/-- **Continuity of the collapse of a one-point compactification.** For an open embedding
+`e : X → M` into a Hausdorff space and a proper map `g`, the collapse of `OnePoint M` onto
+`OnePoint V` along `(↑) ∘ e` and `g` is continuous. Unlike `TauCeti.continuous_onePointCollapse`
+applied to `OnePoint M`, this needs no local compactness of `M`. -/
+theorem continuous_onePointCollapse_coe_comp [T2Space M] (he : IsOpenEmbedding e)
+    (hg : IsProperMap g) :
+    Continuous (onePointCollapse (((↑) : M → OnePoint M) ∘ e) g) := by
+  -- The complement of the preimage of a neighbourhood of `∞` is the image of a compact subset of
+  -- `M`, which is closed in `M`.
+  have hinj : Injective (((↑) : M → OnePoint M) ∘ e) := coe_injective.comp he.injective
+  refine continuous_def.2 fun s hs ↦ ?_
+  by_cases hinf : ∞ ∈ s
+  · have hK : IsCompact (g ⁻¹' ((↑) ⁻¹' s : Set V)ᶜ) :=
+      hg.isCompact_preimage ((isOpen_iff_of_mem' hinf).1 hs).1
+    have hc : (onePointCollapse (((↑) : M → OnePoint M) ∘ e) g ⁻¹' s)ᶜ =
+        ((↑) : M → OnePoint M) '' (e '' (g ⁻¹' ((↑) ⁻¹' s : Set V)ᶜ)) := by
+      rw [← preimage_compl, preimage_onePointCollapse hinj (by simpa), preimage_compl, image_comp]
+    rw [← isClosed_compl_iff, hc, isClosed_image_coe]
+    exact ⟨(hK.image he.continuous).isClosed, hK.image he.continuous⟩
+  · rw [preimage_onePointCollapse hinj hinf]
+    exact (isOpenMap_coe.comp he.isOpenMap) _
+      (((isOpen_iff_of_notMem hinf).1 hs).preimage hg.continuous)
+
 /-- **Continuity of the collapse.** For an open embedding `e` into a Hausdorff space and a proper
 map `g`, the collapse of `M` onto `OnePoint V` along `e` and `g` is continuous. -/
 theorem continuous_onePointCollapse [T2Space M] (he : IsOpenEmbedding e) (hg : IsProperMap g) :
-    Continuous (onePointCollapse e g) := by
-  refine continuous_def.2 fun s hs ↦ ?_
-  by_cases hinf : ∞ ∈ s
-  · -- The complement of the preimage is the image of a compact set, hence closed.
-    have hc : (onePointCollapse e g ⁻¹' s)ᶜ = e '' (g ⁻¹' ((↑) ⁻¹' s : Set V)ᶜ) := by
-      rw [← preimage_compl, preimage_onePointCollapse he.injective (by simpa), preimage_compl]
-    rw [← isClosed_compl_iff, hc]
-    exact ((hg.isCompact_preimage ((isOpen_iff_of_mem' hinf).1 hs).1).image
-      he.continuous).isClosed
-  · rw [preimage_onePointCollapse he.injective hinf]
-    exact he.isOpenMap _ (((isOpen_iff_of_notMem hinf).1 hs).preimage hg.continuous)
+    Continuous (onePointCollapse e g) :=
+  ((continuous_onePointCollapse_coe_comp he hg).comp continuous_coe).congr
+    (onePointCollapse_coe_comp_coe e g)
 
 /-- **Continuity of a family of collapses.** If `(t, x) ↦ (t, e (t, x))` is an open embedding of
 `T × X` into the Hausdorff space `T × M` and `g` is proper, then the collapses along the slices
