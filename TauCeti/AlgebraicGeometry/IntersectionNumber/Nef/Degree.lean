@@ -15,10 +15,10 @@ import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 /-!
 # The degree of a nef class
 
-Nefness of a line-bundle class on a scheme `X` over a field is tested on the integral curves in `X`.
-If `X` is proper of dimension at most one, possibly reducible or nonreduced, the component formula
-writes the degree of the class as a sum of its degrees on the one-dimensional components of `X` with
-nonnegative weights. So a nef class has nonnegative degree on `X`.
+Nefness of a line-bundle class on a proper scheme `X` over a field is tested on the integral closed
+curves in `X`. If `X` has dimension at most one, possibly reducible or nonreduced, the component
+formula writes the degree of the class as a sum of its degrees on the one-dimensional components of
+`X` with nonnegative weights. So a nef class has nonnegative degree on `X`.
 
 ## Main results
 

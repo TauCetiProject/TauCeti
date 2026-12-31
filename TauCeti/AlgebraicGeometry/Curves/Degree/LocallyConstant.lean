@@ -12,6 +12,7 @@ public import Mathlib.AlgebraicGeometry.Noetherian
 public import TauCeti.AlgebraicGeometry.LineBundle.Degree
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
+import TauCeti.AlgebraicGeometry.Fibers.BaseChange
 import TauCeti.AlgebraicGeometry.LineBundle.BaseChange
 import TauCeti.AlgebraicGeometry.VectorBundle.FiberDegree
 
@@ -68,12 +69,9 @@ theorem isLocallyConstant_eulerDegree_pullback_fiberι {X S : Scheme.{u}} (f : X
     ((InvertibleSheaf.toFixedRankOne X).obj L) using 1
   funext s
   let := f.fiberOverSpecResidueField s
-  rw [pullback_mk, eulerDegree_mk, InvertibleSheaf.eulerDegree_def,
-    FiniteLocallyFreeSheaf.FixedRank.fiberDegree_def,
-    FiniteLocallyFreeSheaf.FixedRank.vectorBundleDegree_def,
-    FiniteLocallyFreeSheaf.FixedRank.pullback_obj_obj, FiniteLocallyFreeSheaf.pullback_obj_obj,
-    InvertibleSheaf.toFixedRankOne_obj_obj, ObjectProperty.ιOfLE_obj_obj,
-    InvertibleSheaf.pullback_obj_obj, Nat.cast_one, one_mul]
+  rw [pullback_mk, eulerDegree_mk, FiniteLocallyFreeSheaf.FixedRank.fiberDegree_def,
+    ← FiniteLocallyFreeSheaf.FixedRank.vectorBundleDegree_toFixedRankOne_obj]
+  exact FiniteLocallyFreeSheaf.FixedRank.vectorBundleDegree_congr _ (eqToIso (by simp))
 
 /-- **The degree is locally constant in a family of curves over an affine base.** For a proper flat
 scheme `X` of relative dimension at most one over a Noetherian ring `R` and a line-bundle class `a`
@@ -106,10 +104,6 @@ theorem eulerDegree_pullback_eq_of_isPullback {X S : Scheme.{u}} {f : X ⟶ S}
     {x : Spec (.of K) ⟶ S} {x' : Spec (.of K') ⟶ S}
     (H : IsPullback g (Y ↘ Spec (.of K)) f x) (H' : IsPullback g' (Y' ↘ Spec (.of K')) f x') :
     eulerDegree K (pullback g a) = eulerDegree K' (pullback g' a) := by
-  have (s : S) : QuasiSeparatedSpace (f.fiber s) :=
-    have : QuasiSeparated (f.fiberToSpecResidueField s) :=
-      inferInstanceAs (QuasiSeparated (Limits.pullback.snd f (S.fromSpecResidueField s)))
-    quasiSeparatedSpace_of_quasiSeparated (f.fiberToSpecResidueField s)
   rw [H.eulerDegree_pullback_eq_eulerDegree_pullback_fiberι rfl,
     H'.eulerDegree_pullback_eq_eulerDegree_pullback_fiberι rfl]
   exact (isLocallyConstant_eulerDegree_pullback_fiberι f a).apply_eq_of_preconnectedSpace _ _

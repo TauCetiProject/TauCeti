@@ -17,6 +17,7 @@ import TauCeti.AlgebraicGeometry.Scheme.Spectral
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
 import TauCeti.RingTheory.DiscreteValuationRing.Domination
 import TauCeti.RingTheory.Valuation.Dominates
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # Realizing specializations by valuation subrings
@@ -33,8 +34,9 @@ condition.
 ## Main results
 
 * `AlgebraicGeometry.Scheme.exists_specMap_subtype_comp_eq`: if a map from the local ring at `x` to
-  a field `K` corestricts to a local homomorphism to a given valuation subring `V` of `K`, the
-  `K`-point it defines extends to `Spec V`, with the closed point mapping to `x`.
+  a commutative ring `K` corestricts to a local homomorphism to a given local subring `V` of `K`,
+  for instance a valuation subring of a field, the `K`-point it defines extends to `Spec V`, with
+  the closed point mapping to `x`.
 * `AlgebraicGeometry.Scheme.Hom.specializes_iff_exists_valuationSubring`: a specialization of
   a field-valued point is exactly a centre of an extension to a valuation subring of the field.
 * `Specializes.exists_isDiscreteValuationRing`: a specialization of distinct points of a scheme,
@@ -62,13 +64,14 @@ universe u
 
 namespace AlgebraicGeometry.Scheme
 
-variable {X : Scheme.{u}} {K : Type u} [Field K]
+variable {X : Scheme.{u}}
 
-/-- A map `ψ` from the local ring of `X` at `x` to `K` that corestricts to a local homomorphism to a
-valuation subring `V` of `K` gives a morphism `Spec V ⟶ X` which extends the `K`-point of `X`
-defined by `ψ` and sends the closed point to `x`. -/
-theorem exists_specMap_subtype_comp_eq {x : X} (ψ : X.presheaf.stalk x ⟶ .of K)
-    {V : ValuationSubring K} (hV : ∀ a, ψ.hom a ∈ V)
+/-- Let `V` be a local subring of a commutative ring `K`, for instance a valuation subring of a
+field. A map `ψ` from the local ring of `X` at `x` to `K` that corestricts to a local homomorphism
+to `V` gives a morphism `Spec V ⟶ X` which extends the `K`-point of `X` defined by `ψ` and sends the
+closed point to `x`. -/
+theorem exists_specMap_subtype_comp_eq {K : Type u} [CommRing K] {x : X}
+    (ψ : X.presheaf.stalk x ⟶ .of K) {V : Subring K} [IsLocalRing V] (hV : ∀ a, ψ.hom a ∈ V)
     (hlocal : IsLocalHom (ψ.hom.codRestrict V hV)) :
     ∃ g : Spec (.of V) ⟶ X,
       Spec.map (CommRingCat.ofHom V.subtype) ≫ g = Spec.map ψ ≫ X.fromSpecStalk x ∧
@@ -80,13 +83,15 @@ theorem exists_specMap_subtype_comp_eq {x : X} (ψ : X.presheaf.stalk x ⟶ .of 
   have hcomp : CommRingCat.ofHom φ ≫ CommRingCat.ofHom V.subtype = ψ := by
     refine CommRingCat.hom_ext (RingHom.ext fun a ↦ ?_)
     rw [CommRingCat.hom_comp, RingHom.comp_apply, CommRingCat.hom_ofHom,
-      CommRingCat.hom_ofHom, ValuationSubring.subtype_apply]
+      CommRingCat.hom_ofHom, Subring.subtype_apply]
     exact RingHom.codRestrict_apply ψ.hom V hV a
   refine ⟨Spec.map (CommRingCat.ofHom φ) ≫ X.fromSpecStalk x, ?_, ?_⟩
   · rw [← Spec.map_comp_assoc, hcomp]
   · rw [Hom.comp_apply (Spec.map (CommRingCat.ofHom φ)) (X.fromSpecStalk x)
         (closedPoint (CommRingCat.of V)),
       Spec_closedPoint (f := CommRingCat.ofHom φ), fromSpecStalk_closedPoint]
+
+variable {K : Type u} [Field K]
 
 /-- A point specializes from the image of a `K`-point if and only if it is the image of the
 closed point of an extension to the spectrum of a valuation subring of `K`. -/
@@ -100,7 +105,7 @@ theorem Hom.specializes_iff_exists_valuationSubring (f : Spec (.of K) ⟶ X) {x 
     let ψ : X.presheaf.stalk x ⟶ CommRingCat.of K :=
       X.presheaf.stalkSpecializes h ≫ stalkClosedPointTo f
     obtain ⟨V, hV, hlocal⟩ := IsLocalRing.exists_factor_valuationRing ψ.hom
-    obtain ⟨g, hg, hx⟩ := exists_specMap_subtype_comp_eq ψ hV hlocal
+    obtain ⟨g, hg, hx⟩ := exists_specMap_subtype_comp_eq (V := V.toSubring) ψ hV hlocal
     exact ⟨V, g, hg.trans (SpecMap_stalkSpecializes_stalkClosedPointTo_fromSpecStalk f h), hx⟩
   · rintro ⟨V, g, hg, hx⟩
     rw [← hg, ← hx]
@@ -149,7 +154,7 @@ theorem _root_.Specializes.exists_isDiscreteValuationRing {s x : X}
       mt (TauCeti.AlgebraicGeometry.Scheme.comap_stalkSpecializes_maximalIdeal_eq_iff h).mp hx
   obtain ⟨hmem, hlocal⟩ :=
     ValuationSubring.dominates_iff_exists_isLocalHom_codRestrict.mp hV.dominates
-  obtain ⟨g, hg, hgx⟩ := exists_specMap_subtype_comp_eq
+  obtain ⟨g, hg, hgx⟩ := exists_specMap_subtype_comp_eq (V := V.toSubring)
     (X.presheaf.stalkSpecializes h ≫ X.residue s ≫ ι) hmem hlocal
   refine ⟨V, g, hdvr, hg.trans ?_, hgx⟩
   rw [Spec.map_comp, Spec.map_comp, Category.assoc, Category.assoc,

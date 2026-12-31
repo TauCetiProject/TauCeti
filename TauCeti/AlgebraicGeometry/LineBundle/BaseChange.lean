@@ -44,8 +44,6 @@ equals the degree on the corresponding fibre of the pulled-back line bundle.
 * `CategoryTheory.IsPullback.eulerDegree_pullback_eq_eulerDegree_pullback_fiberι`: a line-bundle
   class on `X` has the same degree on the fibre of `X ⟶ S` at a field-valued point of `S` and on
   the scheme-theoretic fibre over the image of that point.
-* `CategoryTheory.IsPullback.eulerDegree_pullback_eq_residueFiber`: the same over `Spec R`, with the
-  residue fibre at the image prime.
 
 ## References
 
@@ -243,29 +241,5 @@ theorem eulerDegree_pullback_eq_eulerDegree_pullback_fiberι {K : Type u} [Field
   rw [← LineBundleClass.pullback_comp]
   exact LineBundleClass.eulerDegree_pullback
     (k := S.residueField (x (IsLocalRing.closedPoint K))) hl _
-
-/-- **Degree at a field-valued point of an affine base.** Let `X` be a scheme over `Spec R` and `Y`
-its base change along a point `x : Spec K ⟶ Spec R` with values in a field, with image the prime
-`p`, and suppose that the fibre of `X` over `p` is quasi-compact and quasi-separated. For a
-line-bundle class on `X`, its pullbacks to `Y` and to the residue fibre `X ×_R κ(p)` have the same
-degree. -/
-theorem eulerDegree_pullback_eq_residueFiber {R K : Type u} [CommRing R] [Field K]
-    {X Y : Scheme.{u}} [X.Over (Spec (.of R))] [Y.Over (Spec (.of K))]
-    {g : Y ⟶ X} {x : Spec (.of K) ⟶ Spec (.of R)}
-    [CompactSpace ((X ↘ Spec (.of R)).fiber (x (IsLocalRing.closedPoint K)))]
-    [QuasiSeparatedSpace ((X ↘ Spec (.of R)).fiber (x (IsLocalRing.closedPoint K)))]
-    (H : IsPullback g (Y ↘ Spec (.of K)) (X ↘ Spec (.of R)) x) (a : LineBundleClass X) :
-    let p : PrimeSpectrum R := x (IsLocalRing.closedPoint K)
-    (a.pullback g).eulerDegree K = (a.pullback (pullback.fst (X ↘ Spec (.of R))
-      (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))))).eulerDegree
-        p.asIdeal.ResidueField := by
-  intro p
-  have hp : PrimeSpectrum.comap (algebraMap R p.asIdeal.ResidueField)
-      (IsLocalRing.closedPoint p.asIdeal.ResidueField) = p :=
-    PrimeSpectrum.ext <| (congrArg (Ideal.comap _) IsLocalRing.maximalIdeal_eq_bot).trans
-      p.asIdeal.ker_algebraMap_residueField
-  exact (H.eulerDegree_pullback_eq_eulerDegree_pullback_fiberι rfl a).trans
-    ((IsPullback.of_hasPullback (X ↘ Spec (.of R)) (Spec.algebraMap R p.asIdeal.ResidueField)
-      ).eulerDegree_pullback_eq_eulerDegree_pullback_fiberι hp a).symm
 
 end CategoryTheory.IsPullback
