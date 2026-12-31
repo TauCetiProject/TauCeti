@@ -9,12 +9,11 @@ public import Mathlib.Algebra.Polynomial.Basic
 public import TauCeti.Combinatorics.NoncrossingPartition.Catalan
 import Mathlib.Algebra.Polynomial.Coeff
 import TauCeti.Algebra.BigOperators.Finset.Range
-import Mathlib.Data.Nat.Choose.Basic
+import TauCeti.Data.Nat.Choose.IntIndex
 import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Positivity
-import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
 
 /-!
 # Narayana numbers: noncrossing partitions counted by their number of parts
@@ -67,34 +66,34 @@ open Finset
 
 namespace TauCeti.NoncrossingPartition
 
+open Nat (binom binom_def binom_of_neg binom_natCast binom_succ add_one_mul_binom)
+
 variable {α : Type*} [LinearOrder α] {s : Finset α}
 
 /-- The polynomial variable `t` marking the parts of a partition. -/
 local notation "τ" => (Polynomial.X : Polynomial ℚ)
 
-/-! ### Rational binomial coefficients with an integer lower index -/
-
-/-- The binomial coefficient `C(n, r)` as a rational number, for an integer `r`; it is `0` for
-negative `r`. -/
-local notation "bin" => gaussianBinomialInt (1 : ℚ)
-
 /-- The algebraic identity behind the recurrence for the coefficients of the powers of the
 generating series. -/
 private theorem key_identity (n : ℕ) (hn : 1 ≤ n) (K : ℕ) (M : ℤ) :
-    (K : ℚ) / (n + 1) * bin (n + 1) M * bin (n + 1) (M - K) =
-      ((K : ℚ) - 1) / n * bin n (M - 1) * bin n (M - K) + K / n * bin n M * bin n (M - K) +
-        K / n * bin n (M - 1) * bin n (M - K - 1) + (K + 1) / n * bin n M * bin n (M - K - 1) := by
+    (K : ℚ) / (n + 1) * binom (n + 1) M * binom (n + 1) (M - K) =
+      ((K : ℚ) - 1) / n * binom n (M - 1) * binom n (M - K) + K / n * binom n M * binom n (M - K) +
+        K / n * binom n (M - 1) * binom n (M - K - 1) +
+        (K + 1) / n * binom n M * binom n (M - K - 1) := by
   have hn0 : (n : ℚ) ≠ 0 := by positivity
   have hn1 : (n : ℚ) + 1 ≠ 0 := by positivity
-  have R1 := mul_gaussianBinomialInt_one (R := ℚ) n M
-  have R2 := mul_gaussianBinomialInt_one (R := ℚ) n (M - K)
-  push_cast at R2
-  simp only [gaussianBinomialInt_succ, one_pow, one_mul]
-  have hD : (n : ℚ) * K * (bin n M + bin n (M - 1)) * (bin n (M - K) + bin n (M - K - 1)) =
-      (n + 1) * ((K - 1) * bin n (M - 1) * bin n (M - K) + K * bin n M * bin n (M - K) +
-        K * bin n (M - 1) * bin n (M - K - 1) + (K + 1) * bin n M * bin n (M - K - 1)) := by
-    linear_combination (-bin n (M - K) - bin n (M - K - 1)) * R1 +
-      (bin n M + bin n (M - 1)) * R2
+  have R1 := add_one_mul_binom (R := ℚ) n (M - 1)
+  have R2 := add_one_mul_binom (R := ℚ) n (M - K - 1)
+  rw [sub_add_cancel] at R1
+  rw [sub_add_cancel] at R2
+  push_cast at R1 R2
+  rw [binom_succ n M, binom_succ n (M - K)]
+  push_cast
+  have hD : (n : ℚ) * K * (binom n M + binom n (M - 1)) * (binom n (M - K) + binom n (M - K - 1)) =
+      (n + 1) * ((K - 1) * binom n (M - 1) * binom n (M - K) + K * binom n M * binom n (M - K) +
+        K * binom n (M - 1) * binom n (M - K - 1) + (K + 1) * binom n M * binom n (M - K - 1)) := by
+    linear_combination (-(binom n (M - K) : ℚ) - binom n (M - K - 1)) * R1 +
+      ((binom n M : ℚ) + binom n (M - 1)) * R2
   field_simp
   linear_combination hD
 
@@ -254,7 +253,7 @@ private theorem coeff_succ_pow (k n : ℕ) :
 /-- The closed form of the coefficients of the powers of the generating series: for `n ≥ 1`,
 `[z ^ n t ^ m] A ^ k = (k / n) C(n, m) C(n, m - k)`. -/
 private theorem coeff_coeff_pow {n : ℕ} (hn : 1 ≤ n) (k m : ℕ) :
-    (PowerSeries.coeff n (𝔸 ^ k)).coeff m = (k : ℚ) / n * bin n m * bin n ((m : ℤ) - k) := by
+    (PowerSeries.coeff n (𝔸 ^ k)).coeff m = (k : ℚ) / n * binom n m * binom n ((m : ℤ) - k) := by
   induction n, hn using Nat.le_induction generalizing k m with
   | base =>
     cases k with
@@ -264,16 +263,16 @@ private theorem coeff_coeff_pow {n : ℕ} (hn : 1 ≤ n) (k m : ℕ) :
       cases k with
       | zero =>
         rcases m with _ | _ | m
-        · simp
-        · simp
-        · simp [Polynomial.coeff_X]
+        · simp [binom_of_neg]
+        · simp [binom_def]
+        · simp [Polynomial.coeff_X, binom_def, Nat.choose_eq_zero_of_lt]
       | succ k =>
-        have hR : ((k + 1 + 1 : ℕ) : ℚ) / ((1 : ℕ) : ℚ) * bin 1 m *
-            bin 1 ((m : ℤ) - ((k + 1 + 1 : ℕ) : ℤ)) = 0 := by
+        have hR : ((k + 1 + 1 : ℕ) : ℚ) / ((1 : ℕ) : ℚ) * binom 1 m *
+            binom 1 ((m : ℤ) - ((k + 1 + 1 : ℕ) : ℤ)) = 0 := by
           rcases lt_or_ge m 2 with hm | hm
-          · rw [gaussianBinomialInt_of_neg _ 1 (by omega : (m : ℤ) - ((k + 1 + 1 : ℕ) : ℤ) < 0)]
+          · rw [binom_of_neg 1 (by omega : (m : ℤ) - ((k + 1 + 1 : ℕ) : ℤ) < 0)]
             simp
-          · rw [gaussianBinomialInt_eq_zero_of_lt _ (by omega : (1 : ℤ) < m)]
+          · rw [binom_natCast, Nat.choose_eq_zero_of_lt (by omega)]
             simp
         refine Eq.trans ?_ hR.symm
         simp
@@ -283,8 +282,8 @@ private theorem coeff_coeff_pow {n : ℕ} (hn : 1 ≤ n) (k m : ℕ) :
     | succ k =>
       rw [coeff_succ_pow, Polynomial.coeff_add, Polynomial.coeff_add, Polynomial.coeff_add]
       rcases m with _ | m
-      · have h0 : ∀ (j i : ℕ), bin j (((0 : ℕ) : ℤ) - ((i + 1 : ℕ) : ℤ)) = 0 := fun j i =>
-          gaussianBinomialInt_of_neg _ _ (by omega)
+      · have h0 : ∀ (j i : ℕ), binom j (((0 : ℕ) : ℤ) - ((i + 1 : ℕ) : ℤ)) = 0 := fun j i =>
+          binom_of_neg _ (by omega)
         rw [Polynomial.coeff_X_mul_zero, Polynomial.coeff_X_mul_zero, ih (k + 1) 0, ih (k + 2) 0,
           h0, h0, h0]
         simp
@@ -324,7 +323,7 @@ theorem card_mul_card_parts_eq (s : Finset α) (j : ℕ) :
     rw [pow_one, coeff_narayanaSeries, ite_eq_right hn.ne', ← blockPoly_eq_narayanaPoly,
       coeff_blockPoly] at h
     have e : ((j + 1 : ℕ) : ℤ) - ((1 : ℕ) : ℤ) = (j : ℕ) := by push_cast; ring
-    simp only [e, gaussianBinomialInt_natCast, gaussianBinomial_one] at h
+    rw [e, binom_natCast, binom_natCast] at h
     have hn' : (#s : ℚ) ≠ 0 := by positivity
     have h' : ((#s * #{P : NoncrossingPartition s | #P.val.parts = j + 1} : ℕ) : ℚ) =
         (((#s).choose (j + 1) * (#s).choose j : ℕ) : ℚ) := by

@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 import Mathlib.Algebra.Polynomial.Laurent
 import Mathlib.Data.Int.Interval
-import TauCeti.Data.Nat.Choose.Cast
+public import TauCeti.Data.Nat.Choose.IntIndex
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.LinearCombination
 public import TauCeti.Algebra.Ring.QPochhammer.Basic
@@ -879,19 +879,14 @@ theorem hasFiniteSupport_gaussianBinomialInt (t : R) (n : ℕ) :
 
 end IntegerIndex
 
-/-- At parameter one, consecutive integer indices satisfy `k C(n, k) = (n - k + 1) C(n, k - 1)`. -/
-theorem mul_gaussianBinomialInt_one {R : Type*} [Ring R] (n : ℕ) (k : ℤ) :
-    (k : R) * gaussianBinomialInt (1 : R) n k =
-      (n - (k : R) + 1) * gaussianBinomialInt (1 : R) n (k - 1) := by
+/-- At parameter one, the Gaussian coefficient with integer lower index is the cast of
+`Nat.binom`. -/
+theorem _root_.Nat.gaussianBinomialInt_one {R : Type*} [Semiring R] (n : ℕ) (k : ℤ) :
+    gaussianBinomialInt (1 : R) n k = n.binom k := by
   obtain hk | hk := lt_or_ge k 0
-  · simp [hk, show k - 1 < 0 by omega]
+  · rw [gaussianBinomialInt_of_neg _ _ hk, Nat.binom_of_neg _ hk, Nat.cast_zero]
   lift k to ℕ using hk
-  obtain _ | m := k
-  · simp
-  rw [show ((m + 1 : ℕ) : ℤ) - 1 = m by omega, gaussianBinomialInt_natCast,
-    gaussianBinomialInt_natCast, gaussianBinomial_one, gaussianBinomial_one]
-  push_cast
-  rw [← Nat.cast_choose_mul_sub, ← sub_sub, sub_add_cancel, (Nat.cast_commute _ _).eq]
+  rw [gaussianBinomialInt_natCast, gaussianBinomial_one, Nat.binom_natCast]
 
 section Bounds
 

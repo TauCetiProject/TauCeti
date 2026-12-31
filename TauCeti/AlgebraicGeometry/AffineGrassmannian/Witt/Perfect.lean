@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Subfunctor.Basic
-public import TauCeti.Algebra.Category.CommAlgCat.Perfect
+public import TauCeti.Algebra.Category.CommAlgCat.Perfect.RestrictScalars
 public import TauCeti.Algebra.Category.Ring.Perfect
 public import TauCeti.Algebra.Module.ProjectiveLattice.Determinant
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.FunctorOfLattices
@@ -31,7 +31,8 @@ Scholze.
 * `TauCeti.AffineGrassmannian.perfectAlgebraWittLatticeFunctor p n k`: the same functor on perfect
   `k`-algebras with `p = 0`, for a commutative ring `k`.
 * `TauCeti.AffineGrassmannian.perfectAlgebraWittLatticeFunctor_map_apply`: maps of `k`-algebras act
-  by base change.
+  by base change, in particular structure maps
+  (`TauCeti.AffineGrassmannian.perfectAlgebraWittLatticeFunctor_map_perfectStructureMap`).
 * `TauCeti.AffineGrassmannian.determinantWittLatticeSubfunctor p n N`: the lattices of determinant
   `p ^ N`.
 
@@ -125,10 +126,7 @@ The value at `S` unfolds to the type of `W(S)`-lattices in `W(S)[1/p]ⁿ`; give 
 explicitly to use the lattice structure on them. -/
 noncomputable abbrev perfectAlgebraWittLatticeFunctor :
     (CommAlgCat.isPerfectFpAlgebra.{u} (R := k) p).FullSubcategory ⥤ Type u :=
-  ObjectProperty.lift (isPerfectFpAlgebra.{u} p)
-    (ObjectProperty.ι _ ⋙ forget₂ (CommAlgCat.{u} k) CommRingCat.{u})
-    (fun S ↦ isPerfectFpAlgebra_iff.mpr (CommAlgCat.isPerfectFpAlgebra_iff.mp S.property)) ⋙
-      perfectWittLatticeFunctor p n
+  CommAlgCat.perfectForgetToRing p k ⋙ perfectWittLatticeFunctor p n
 
 variable {p n k}
 
@@ -141,5 +139,18 @@ theorem perfectAlgebraWittLatticeFunctor_map_apply
     (perfectAlgebraWittLatticeFunctor p n k).map f Λ =
       Λ.awayNatCastBaseChange (WittVector.map (f.hom.hom : S.obj →+* T.obj)) :=
   (rfl)
+
+/-- The structure map `S → T` of a perfect algebra `T` over a perfect `k`-algebra `S` acts on Witt
+vector lattices by base change along `W(S) → W(T)`. -/
+theorem perfectAlgebraWittLatticeFunctor_map_perfectStructureMap
+    {S : (CommAlgCat.isPerfectFpAlgebra.{u} (R := k) p).FullSubcategory}
+    (T : (CommAlgCat.isPerfectFpAlgebra.{u} (R := S.obj) p).FullSubcategory)
+    (Λ : ProjectiveLattice (WittVector p S.obj) (Localization.Away (p : WittVector p S.obj))
+      (Fin n → Localization.Away (p : WittVector p S.obj))) :
+    (perfectAlgebraWittLatticeFunctor p n k).map (CommAlgCat.perfectStructureMap T) Λ =
+      Λ.awayNatCastBaseChange (WittVector.map (algebraMap S.obj T.obj)) :=
+  -- By definition, the restriction of scalars of `T` to `k` has the same underlying ring as `T`.
+  congrArg (fun f : S.obj →+* T.obj ↦ Λ.awayNatCastBaseChange (WittVector.map f))
+    (RingHom.ext (CommAlgCat.perfectStructureMap_hom_hom_apply T))
 
 end TauCeti.AffineGrassmannian

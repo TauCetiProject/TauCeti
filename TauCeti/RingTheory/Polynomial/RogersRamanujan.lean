@@ -304,8 +304,7 @@ private theorem altSum_add_two (t : R) (a : ℕ) (e : ℤ → ℕ)
     linear_combination -altSum_term_sub t a e he n h
   have hsum := sum_smul_finsum_eq_zero_of_telescoping hterm hfin hD
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, smul_eq_mul, c] at hsum
-  change t ^ (n + 1 + a) * altSum t a e n + 1 * altSum t a e (n + 1) +
-    -1 * altSum t a e (n + 2) = 0 at hsum
+  simp only [f, altSum, Nat.add_zero] at hsum ⊢
   linear_combination -hsum
 
 /-- For odd `c` with `0 ≤ c ≤ 5`, `e h = h (5h + c) / 2` is a natural number with

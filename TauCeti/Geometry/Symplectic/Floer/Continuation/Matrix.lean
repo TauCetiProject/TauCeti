@@ -58,7 +58,10 @@ trajectories in `B` for the data of the two ends, are surjective.
 * **Degree.** A cylinder does not lower the degree
   (`TauCeti.SymplecticForm.floerDegree_le_of_nonempty_connectingCylinderSet`). This holds for data
   `(J, K_s, K_t)`, and needs regularity only for the cylinders and nondegeneracy only for the two
-  orbits that the cylinder joins.
+  orbits that the cylinder joins. If `J` has period one in `t` as well, the linearized operator of a
+  regular cylinder on `W^{1,q}`, for `2 ≤ q < ∞`, is Fredholm and onto with index the difference of
+  the degrees (`TauCeti.SymplecticForm.`
+  `isFredholm_floerSobolevOperator_and_surjective_and_index_eq_of_mem_connectingCylinderSet`).
 * **Constant homotopy.** For data `(J_t, 0, H_t)` that do not depend on `s`, the matrix is the
   identity (`TauCeti.SymplecticForm.continuationMatrix_comp_snd_eq_one`): a nonstationary Floer
   trajectory raises the index, so only the stationary cylinders over the orbits are counted. Here
@@ -75,7 +78,8 @@ above (`ω = Im ⟪·, ·⟫`, nondegenerate orbits and regular data), for data 
 cylindrical near the ends, the matrix commutes with the Floer differentials exactly when certain
 numbers of once-broken cylinders are even
 (`floerMatrix_mul_continuationMatrix_eq_iff`, in the namespace `TauCeti.SymplecticForm`). Their
-evenness, for which the bound is needed, is not proved.
+evenness, for which an a priori bound is needed, is proved in
+`TauCeti.Geometry.Symplectic.Floer.Continuation.Gluing.ChainMap`.
 
 ## References
 
@@ -414,14 +418,56 @@ theorem floerDegree_le_of_nonempty_connectingCylinderSet
     hKsper hKtper hHm hHp hB hJc hLm hLp (periodicOrbitsIn.hasDerivAt x)
     (periodicOrbitsIn.hasDerivAt y) hx hy hu hum hup (hreg E u hu))
 
+/-- **The linearized operator of a regular continuation cylinder on `W^{1,q}`.** Let
+`ω = Im ⟪·, ·⟫`. Let the Floer data `(J, K_s, K_t)` be smooth and cylindrical near the ends, of
+period one in `t`, with `J` compatible with `ω`, and let the suspended vector fields of `H₋` and
+`H₊` be globally Lipschitz. Let `u` be a Floer cylinder in the compact set `B` from the
+nondegenerate orbit `x` of `H₋` to the nondegenerate orbit `y` of `H₊` whose linearized operator on
+`W^{1,2}` is onto. Then for every `2 ≤ q < ∞` its linearized operator on `W^{1,q}` is Fredholm and
+onto, and its index is `deg y - deg x`. -/
+theorem isFredholm_floerSobolevOperator_and_surjective_and_index_eq_of_mem_connectingCylinderSet
+    {J : ℝ × ℝ → F → AlmostComplexStructure F} {Ks Kt : ℝ × ℝ → F → ℝ}
+    {Jm Jp : ℝ → F → AlmostComplexStructure F} {Hm Hp : ℝ → F → ℝ} {R : ℝ} {u₀ : ℝ × ℝ → F}
+    (hω : ∀ v w, ω v w = (inner ℂ v w).im)
+    (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u₀)
+    (hKs : ContDiff ℝ (⊤ : ℕ∞) (uncurry Ks)) (hKt : ContDiff ℝ (⊤ : ℕ∞) (uncurry Kt))
+    (hJ : ContDiff ℝ (⊤ : ℕ∞)
+      fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hKsper : ∀ s t, Ks (s, t + 1) = Ks (s, t)) (hKtper : ∀ s t, Kt (s, t + 1) = Kt (s, t))
+    (hJper : ∀ s t, J (s, t + 1) = J (s, t)) (hB : IsCompact B) (hJc : ∀ z x, ω.Compatible (J z x))
+    {Lm Lp : ℝ≥0} (hLm : LipschitzWith Lm (ω.timeDependentHamiltonianSuspension Hm))
+    (hLp : LipschitzWith Lp (ω.timeDependentHamiltonianSuspension Hp))
+    {hHm : ContDiff ℝ 2 (uncurry Hm)} {hHp : ContDiff ℝ 2 (uncurry Hp)}
+    {x : ω.periodicOrbitsIn Hm B} {y : ω.periodicOrbitsIn Hp B}
+    (hx : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hm hLm 0 1) (x.val 0))
+    (hy : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hp hLp 0 1) (y.val 0))
+    {u : ℝ × ℝ → F} (hu : u ∈ ω.connectingCylinderSet J Ks Kt B x y)
+    (hs : Surjective (ω.floerSobolevOperator 2
+      (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u))
+    {q : ENNReal} [Fact (1 ≤ q)] (hq : 2 ≤ q) (hqt : q ≠ ⊤) :
+    (ω.floerSobolevOperator q (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt
+        u).IsFredholm ∧
+      Surjective (ω.floerSobolevOperator q
+        (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u) ∧
+      (ω.floerSobolevOperator q (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt
+        u).index = floerDegree hHp y - floerDegree hHm x := by
+  obtain ⟨⟨E, hE⟩, hm, hp⟩ := mem_connectingCylinderSet.1 hu
+  obtain ⟨hF, hi, hiff⟩ :=
+    isFredholm_and_index_eq_orbitConleyZehnderIndex_sub_and_surjective_iff_of_two_le hω hcyl hKs
+      hKt hJ hKsper hKtper hJper hHm hHp hB hJc hLm hLp (periodicOrbitsIn.hasDerivAt x)
+      (periodicOrbitsIn.hasDerivAt y) hx hy hE hm hp hq hqt
+  refine ⟨hF, hiff.1 hs, ?_⟩
+  rw [← intCast_floerDegree hHp hLp y hy, ← intCast_floerDegree hHm hLm x hx] at hi
+  exact_mod_cast hi
+
 section Constant
 
 variable {J : ℝ → F → AlmostComplexStructure F} {H : ℝ → F → ℝ}
   [DecidableEq (ω.periodicOrbitsIn H B)]
   (hω : ∀ v w, ω v w = (inner ℂ v w).im) (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H))
   (hHper : Periodic H 1)
-  (hJ : ContDiff ℝ (⊤ : ℕ∞) fun p : ℝ × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
-  (hJper : Periodic J 1) (hB : IsCompact B) (hJc : ∀ t x, ω.Compatible (J t x)) {L : ℝ≥0}
+  (hJ : ContDiff ℝ 2 fun p : ℝ × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+  (hJper : Periodic J 1) (hJc : ∀ t x, ω.Compatible (J t x)) {L : ℝ≥0}
   (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
   (hnd : ∀ y : ℝ → F, Periodic y 1 →
     (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) → (∀ t, y t ∈ B) →
@@ -429,14 +475,14 @@ variable {J : ℝ → F → AlmostComplexStructure F} {H : ℝ → F → ℝ}
   (hreg : ∀ y₀ y₁ v, ω.IsConnectingTrajectory H J B y₀ y₁ v →
     (∃ s t, v (s, t) ≠ v (0, t)) → Surjective (ω.floerSobolevOperator 2
       (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2) v))
-include hω hH hHper hJ hJper hB hJc hL hnd hreg
+include hω hH hHper hJ hJper hJc hL hnd hreg
 
 /-- **The continuation map of a constant homotopy is the identity.** Let `ω = Im ⟪·, ·⟫`. Let `H`
-and `J` be smooth and of period one in time, with `J` compatible with `ω` and the suspended vector
-field of `H` globally Lipschitz, and let the one-periodic orbits of `H` in the compact set `B` be
-nondegenerate. Suppose that the linearized operator on `W^{1,2}` of every nonstationary connecting
-trajectory in `B` is surjective. Then the continuation matrix of the data `(J_t, 0, H_t)`, which do
-not depend on `s`, is the identity matrix. -/
+be smooth and `J` jointly `C²`, both of period one in time, with `J` compatible with `ω` and the
+suspended vector field of `H` globally Lipschitz, and let the one-periodic orbits of `H` in the set
+`B` be nondegenerate. Suppose that the linearized operator on `W^{1,2}` of every nonstationary
+connecting trajectory in `B` is surjective. Then the continuation matrix of the data
+`(J_t, 0, H_t)`, which do not depend on `s`, is the identity matrix. -/
 theorem continuationMatrix_comp_snd_eq_one {hH₀ hH₁ : ContDiff ℝ 2 (uncurry H)} :
     ω.continuationMatrix (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z ↦ H z.2) hH₀ hH₁ B = 1 := by
   have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
@@ -449,7 +495,7 @@ theorem continuationMatrix_comp_snd_eq_one {hH₀ hH₁ : ContDiff ℝ 2 (uncurr
       (hu : ω.IsConnectingTrajectory H J B x y u) (s t : ℝ) : u (s, t) = u (0, t) := by
     by_contra hne
     exact (lt_add_one _).not_ge ((hu.orbitConleyZehnderIndex_add_one_le ⟨s, t, hne⟩ hω
-      (hH.of_le (hle (n := 3))) hHper (hJ.of_le (hle (n := 2))) hJper hB hJc hL
+      (hH.of_le (hle (n := 3))) hHper hJ hJper hJc hL
       (periodicOrbitsIn.hasDerivAt x) (hndw x) (periodicOrbitsIn.hasDerivAt y) (hndw y)
       (hreg _ _ u hu ⟨s, t, hne⟩)).trans_eq hxy.symm)
   ext x y
@@ -487,7 +533,7 @@ theorem continuationMatrix_continuationHomotopy_self {J₀ : AlmostComplexStruct
       (continuationHomotopy H H) hH₀ hH₁ B = 1 := by
   rw [continuationHomotopy_self, show continuationAlmostComplex h₀ J J hJ₀ hJ₁ = fun z ↦ J z.2 from
     funext fun z ↦ funext (continuationAlmostComplex_self h₀ z)]
-  exact continuationMatrix_comp_snd_eq_one hω hH hHper hJ hJper hB hJc hL hnd hreg
+  exact continuationMatrix_comp_snd_eq_one hω hH hHper hJ hJper hJc hL hnd hreg
 
 end Constant
 

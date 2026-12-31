@@ -50,19 +50,19 @@ This file puts the two together.
   classes of the trajectory spaces exists; this is packaged with the quasi-isomorphism for every
   chain system with the signs in
   `exists_twistingChainSystem_and_forall_exists_coefficientDifferential_eq_circleCos_prod_circleCos`.
-  Over a commutative ring whose only unit is `1`, such as `ZMod 2`, the fibration theorem holds
-  over every compact boundaryless manifold, the torus included, with no hypothesis on cell chains,
-  for every twisting chain system representing the fundamental classes of the trajectory spaces
+  Over every commutative ring the fibration theorem holds over every compact boundaryless manifold,
+  the torus included, for every twisting chain system extending to the Latour cells
   (`IsMorseSmale.exists_cellChainSystem_forall_exists_coefficientDifferential_eq`, in
-  `TauCeti.Geometry.Manifold.Morse.DG.CriticalLevel.Representing`); such a system exists by
-  `IsMorseSmale.exists_representsFundamentalClasses`.
+  `TauCeti.Geometry.Manifold.Morse.DG.Fibration.Representing`); such a system exists by
+  `IsMorseSmale.exists_representsFundamentalClasses_and_extendsToLatourCells`.
 
 Over the integers the twisting chain systems with the signs exist on the torus as well
-(`IsMorseSmale.exists_twistingChainSystem_zeroEquiv_chain_eq_trajectorySign`), but integral
-representing cell chain systems on its Latour cells are not constructed here, so over `ℤ` the
-cell chain system remains a hypothesis. The levels `c` on which the torus theorems record the
-trajectories exist for every Morse function on a compact manifold (`TauCeti.IsMorse.exists_levels`),
-and the circle factors above take theirs from there.
+(`IsMorseSmale.exists_twistingChainSystem_zeroEquiv_chain_eq_trajectorySign`). The integral cell
+chains of the general construction above are not matched to these sign-prescribed systems: it is
+not shown here that a system with the signs extends to the Latour cells, so for the torus theorems
+with prescribed signs over `ℤ` the cell chain system remains a hypothesis. The levels `c` on which
+the torus theorems record the trajectories exist for every Morse function on a compact manifold
+(`TauCeti.IsMorse.exists_levels`), and the circle factors above take theirs from there.
 
 The lemmas named without namespace above are in the namespace `TauCeti.IsAdaptedPseudoGradient`.
 The finiteness of the critical points of the separated sum of two cosines is the instance

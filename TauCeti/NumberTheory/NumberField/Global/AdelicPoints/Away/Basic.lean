@@ -50,6 +50,14 @@ places is `TauCeti.AdelicPoints.prodContinuousMulEquiv`.
   of diagonals.
 * `TauCeti.AdelicPoints.isOpenQuotientMap_finiteAwayProjection`: for every `S`, finite or not, the
   projection `G(𝔸_{K,f}) → G(𝔸_{K,f}^S)` is an open quotient map.
+* `TauCeti.AdelicPoints.exists_finiteLocalProjection_eq_and_forall_ne`,
+  `TauCeti.AdelicPoints.finiteLocalProjection_surjective`: every point of `G(K_v)` is the component
+  at `v` of a finite adelic point, which can be chosen trivial at the other places.
+* `TauCeti.AdelicPoints.tendsto_cofinite_nhds_one`,
+  `TauCeti.AdelicPoints.eventually_forall_mem_of_mem_nhds_one`: points supported at one place `v`
+  and integral there tend to `1` as `v` leaves every finite set. Hence, at almost all places `v`, a
+  neighbourhood of `1` in `G(𝔸_{K,f})` contains the points supported at `v` whose component at `v`
+  lies in a given set `P_v`, if every `h ∈ H` is integral on `P_v` for almost all `v`.
 * `TauCeti.AdelicPoints.finiteAwayProjection_empty_bijective`,
   `TauCeti.AdelicPoints.awayProjection_empty_bijective`: splitting off no places.
 
@@ -62,7 +70,7 @@ places is `TauCeti.AdelicPoints.prodContinuousMulEquiv`.
 public section
 noncomputable section
 
-open IsDedekindDomain HeightOneSpectrum NumberField WithConv
+open Filter IsDedekindDomain HeightOneSpectrum NumberField Topology WithConv
 
 namespace TauCeti.AdelicPoints
 
@@ -243,6 +251,96 @@ theorem awayContinuousMulEquiv_diagonal (g : WithConv (H →ₐ[K] K)) :
       (fun v : S ↦ AlgHom.mapValue (Algebra.ofId K (v.val.adicCompletion K)) g,
         awayDiagonal R K H S g) := by
   ext v : 2 <;> simp
+
+/-! ### Finite adelic points supported at one place -/
+
+/-- Every local point is the component at `v` of a finite adelic point whose other components are
+trivial. -/
+theorem exists_finiteLocalProjection_eq_and_forall_ne (v : HeightOneSpectrum R)
+    (g : LocalPoints R K H v) :
+    ∃ x : FiniteAdelicPoints R K H, finiteLocalProjection R K H v x = g ∧
+      ∀ w ≠ v, finiteLocalProjection R K H w x = 1 := by
+  classical
+  let p : (∀ w : ({v} : Set (HeightOneSpectrum R)), LocalPoints R K H w.val) ×
+    FiniteAwayPoints R K H {v} := (Pi.mulSingle ⟨v, rfl⟩ g, 1)
+  refine ⟨(finiteAwayContinuousMulEquiv R K H (Set.finite_singleton v)).symm p, ?_, fun w hw ↦ ?_⟩
+  · rw [← finiteAwayContinuousMulEquiv_apply_fst (Set.finite_singleton v) _ ⟨v, rfl⟩,
+      ContinuousMulEquiv.apply_symm_apply]
+    exact Pi.mulSingle_eq_same (M := fun w : ({v} : Set (HeightOneSpectrum R)) ↦
+      LocalPoints R K H w.val) ⟨v, rfl⟩ g
+  · refine WithConv.ext (AlgHom.ext fun h ↦ ?_)
+    rw [finiteLocalProjection_apply_apply,
+      finiteAwayContinuousMulEquiv_symm_apply_apply_of_notMem (hv := by simpa using hw)]
+    simp [p, AlgHom.convOne_apply, HeightOneSpectrum.algebraMap_adicCompletion]
+
+/-- The projection `G(𝔸_{K,f}) → G(K_v)` is surjective. -/
+theorem finiteLocalProjection_surjective (v : HeightOneSpectrum R) :
+    Function.Surjective (finiteLocalProjection R K H v) := fun g ↦
+  (exists_finiteLocalProjection_eq_and_forall_ne v g).imp fun _ ↦ And.left
+
+open scoped PointTopology in
+/-- Finite adelic points `x_v`, one for each finite place `v`, with `x_v` supported at `v`, tend to
+`1` as `v` leaves every finite set of places, if for every `h ∈ H` the value of `x_v` at `h` is
+integral at `v` for almost all `v`. -/
+theorem tendsto_cofinite_nhds_one {x : HeightOneSpectrum R → FiniteAdelicPoints R K H}
+    (hx : ∀ v, ∀ w ≠ v, finiteLocalProjection R K H w (x v) = 1)
+    (hint : ∀ h : H, ∀ᶠ v in cofinite,
+      finiteLocalProjection R K H v (x v) h ∈ v.adicCompletionIntegers K) :
+    Tendsto x cofinite (𝓝 1) := by
+  classical
+  refine ((PointTopology.isEmbedding_coeFn (k := K) (A := H) (R := FiniteAdeleRing R K)).comp
+    PointTopology.isHomeomorph_ofConv.isEmbedding).isInducing.tendsto_nhds_iff.2
+      (tendsto_pi_nhds.2 fun h ↦ ?_)
+  let a : FiniteAdeleRing R K := (1 : FiniteAdelicPoints R K H) h
+  -- The value of `x_v` at `h` differs from the constant `a` at the place `v` only. For almost all
+  -- `v` it is `a - 1 + b_v`, where `b_v` is the integer `d v` at `v` and `1` at the other places.
+  let d (v : HeightOneSpectrum R) : v.adicCompletionIntegers K :=
+    if hv : x v h v - a v + 1 ∈ v.adicCompletionIntegers K then ⟨_, hv⟩ else 1
+  have ht : Tendsto (fun v ↦ a - 1 + FiniteAdeleRing.ofAdicCompletion K v (d v)) cofinite
+      (𝓝 a) := by
+    simpa using (FiniteAdeleRing.tendsto_ofAdicCompletion_cofinite
+      fun v ↦ (d v).property).const_add (a - 1)
+  refine ht.congr' ?_
+  filter_upwards [hint h, a.cofinite_mem_adicCompletionIntegers] with v hv ha
+  rw [finiteLocalProjection_apply_apply] at hv
+  refine FiniteAdeleRing.ext K fun w ↦ ?_
+  obtain rfl | hw := eq_or_ne w v
+  · simp [d, add_mem (sub_mem hv ha) (one_mem _)]
+  · have hxw : x v h w = a w := by
+      rw [← finiteLocalProjection_apply_apply, hx v w hw, ← map_one (finiteLocalProjection R K H w),
+        finiteLocalProjection_apply_apply]
+    simp [hw, hxw]
+
+/-- **Neighbourhoods of `1` contain the integral points supported at almost every place.** Let `P_v`
+be a set of points of `G(K_v)` for every finite place `v`, such that every `h ∈ H` takes integral
+values on `P_v` for almost all `v`. Then a neighbourhood `W` of `1` in `G(𝔸_{K,f})` contains, for
+almost all `v`, every point supported at `v` whose component at `v` lies in `P_v`. -/
+theorem eventually_forall_mem_of_mem_nhds_one {P : ∀ v, Set (LocalPoints R K H v)}
+    (hP : ∀ h : H, ∀ᶠ v in cofinite,
+      Set.MapsTo (fun g : LocalPoints R K H v ↦ g h) (P v) (v.adicCompletionIntegers K))
+    {W : Set (FiniteAdelicPoints R K H)} (hW : W ∈ 𝓝 1) :
+    ∀ᶠ v in cofinite, ∀ x : FiniteAdelicPoints R K H,
+      (∀ w ≠ v, finiteLocalProjection R K H w x = 1) →
+        finiteLocalProjection R K H v x ∈ P v → x ∈ W := by
+  -- Choose a counterexample `y v` at every place where there is one; these points tend to `1`.
+  have h (v : HeightOneSpectrum R) : ∃ y : FiniteAdelicPoints R K H,
+      (∀ w ≠ v, finiteLocalProjection R K H w y = 1) ∧
+        (y = 1 ∨ finiteLocalProjection R K H v y ∈ P v) ∧
+        (y ∈ W → ∀ x : FiniteAdelicPoints R K H, (∀ w ≠ v, finiteLocalProjection R K H w x = 1) →
+          finiteLocalProjection R K H v x ∈ P v → x ∈ W) := by
+    by_cases hv : ∀ x : FiniteAdelicPoints R K H, (∀ w ≠ v, finiteLocalProjection R K H w x = 1) →
+        finiteLocalProjection R K H v x ∈ P v → x ∈ W
+    · exact ⟨1, by simp, .inl rfl, fun _ ↦ hv⟩
+    · push Not at hv
+      obtain ⟨y, hy, hyP, hyW⟩ := hv
+      exact ⟨y, hy, .inr hyP, fun h ↦ absurd h hyW⟩
+  choose y hy hyP hyW using h
+  refine ((tendsto_cofinite_nhds_one hy fun h ↦ ?_).eventually hW).mono hyW
+  filter_upwards [hP h, ((1 : FiniteAdelicPoints R K H) h).cofinite_mem_adicCompletionIntegers]
+    with v hv h1
+  obtain h | h := hyP v
+  · rwa [h, finiteLocalProjection_apply_apply]
+  · exact hv h
 
 /-! ### The projection away from a set of places -/
 

@@ -293,11 +293,9 @@ theorem finrank_adjoin_range_eq_pow_of_finrank_adjoin_insert_eq (hq : q ≠ 0) {
     (hdeg : finrank K (adjoin K (insert β₀ (Set.range β))) = q ^ (Fintype.card ι + 1)) :
     finrank K (adjoin K (Set.range β)) = q ^ Fintype.card ι := by
   set K' := adjoin K (Set.range β)
-  have hroot : aeval β₀ (X ^ q - C (algebraMap K K' a₀)) = 0 := by
-    simp [← hβ₀, ← IsScalarTower.algebraMap_apply]
   have hdeg₀ : finrank K' K'⟮β₀⟯ ≤ q :=
-    (TauCeti.IntermediateField.finrank_adjoin_simple_le_natDegree
-      (X_pow_sub_C_ne_zero (Nat.pos_of_ne_zero hq) _) hroot).trans (natDegree_X_pow_sub_C _).le
+    TauCeti.IntermediateField.finrank_adjoin_simple_le_of_pow_eq hq (a := algebraMap K K' a₀)
+      (by rw [← hβ₀, ← IsScalarTower.algebraMap_apply])
   -- Both factors of `q ^ (n + 1) = [K' : K] [K'(β₀) : K']` reach their upper bounds.
   refine le_antisymm (finrank_adjoin_range_le_pow hq hβ) ?_
   by_contra! hlt

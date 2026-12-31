@@ -10,11 +10,9 @@ public import TauCeti.AlgebraicGeometry.LineBundle.RelativelyAmple
 public import TauCeti.AlgebraicGeometry.LineBundle.Semiample.Relative
 public import TauCeti.AlgebraicGeometry.Morphisms.Contraction.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Proper.Basic
-import TauCeti.AlgebraicGeometry.Fibers.Composition
-import TauCeti.AlgebraicGeometry.IntersectionNumber.Ample
+import TauCeti.AlgebraicGeometry.IntersectionNumber.RelativelyAmple
 import TauCeti.AlgebraicGeometry.IntersectionNumber.Nef.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Relative
-import TauCeti.AlgebraicGeometry.LineBundle.RelativelyAmple.AmpleLocus
 import TauCeti.AlgebraicGeometry.ProjectiveBundle.Projection
 import TauCeti.AlgebraicGeometry.ProjectiveBundle.TwistingSheaf
 import TauCeti.AlgebraicGeometry.Rigidity.Contraction
@@ -42,7 +40,12 @@ The proof uses rigidity of contractions. A relatively globally generated represe
 is coherent, so `𝒪(1)` is relatively ample for the projective bundle over `Z`, hence ample on its
 fibres. A curve `C` in a fibre of `f` along which `φ` is not constant would therefore have
 `deg (L|_C) > 0`, contradicting numerical triviality
-(`LineBundleClass.RelNumericallyTrivial.subsingleton_range_of_isRelativelyAmple`). So `φ`
+(`LineBundleClass.RelNumericallyTrivial.subsingleton_range_of_isRelativelyAmple`). This holds curve
+by curve: for a morphism `φ : X ⟶ P` over `Z` and a relatively ample class `b` on `P`, the degree
+of `φ^* b` on an integral curve in a fibre of `f` is zero when `φ` maps the curve to a point and
+positive otherwise
+(`LineBundleClass.intersectionNumber_pullback_eq_zero_iff_of_isRelativelyAmple`,
+`LineBundleClass.intersectionNumber_pullback_pos_of_not_subsingleton_range`). So `φ`
 contracts the curves in the fibres of `f`, and rigidity
 (`AlgebraicGeometry.Scheme.Hom.existsUnique_comp_eq_of_isContraction`) factors it as `h ∘ f` for
 some `h : Z ⟶ P(f_* L)`. Then `aⁿ = f^* (h^* 𝒪(1))`.
@@ -77,34 +80,11 @@ theorem RelNumericallyTrivial.subsingleton_range_of_isRelativelyAmple {P : Schem
     (h : RelNumericallyTrivial f (LineBundleClass.pullback φ b)) (z : Z) (C : Scheme.{u})
     [IsIntegral C] (i : C ⟶ f.fiber z) [IsClosedImmersion i] (hC : topologicalKrullDim C = 1) :
     (Set.range (i ≫ f.fiberι z ≫ φ)).Subsingleton := by
-  subst hφ
-  let κ := Z.residueField z
-  -- The curve `C` and the fibre of `q` over `z` are schemes over `κ(z)`.
-  let : C.Over (Spec (.of κ)) := ⟨i ≫ (φ ≫ q).fiberToSpecResidueField z⟩
-  have : IsProper (C ↘ Spec (.of κ)) :=
-    inferInstanceAs (IsProper (i ≫ (φ ≫ q).fiberToSpecResidueField z))
-  have : C.IsCurveOver κ := ⟨hC⟩
-  let : (q.fiber z).Over (Spec (.of κ)) := ⟨q.fiberToSpecResidueField z⟩
-  -- The curve maps into the fibre of `q` over `z` through the induced map of fibres.
-  let j := i ≫ φ.fiberCompMap q z
-  have : j.IsOver (Spec (.of κ)) :=
-    ⟨by
-      rw [Category.assoc]
-      exact congrArg (i ≫ ·) (φ.fiberCompMap_fiberToSpecResidueField q z)⟩
-  have hj : j ≫ q.fiberι z = i ≫ (φ ≫ q).fiberι z ≫ φ := by
-    simp only [j, Category.assoc, Scheme.Hom.fiberCompMap_fiberι]
-  rw [← hj, Scheme.Hom.comp_base, TopCat.coe_comp, Set.range_comp]
-  apply Set.Subsingleton.image
-  by_contra hns
-  have hi : ¬ Subsingleton j.image := fun _ ↦ hns <| by
-    rw [← j.toImage_imageι, Scheme.Hom.comp_base, TopCat.coe_comp, Set.range_comp]
-    exact (Set.subsingleton_of_subsingleton).image _
-  -- The class `b` is ample on the fibre of `q`, so its degree along `j` is positive.
-  have hpos := (hb.isAmple_pullback_fiberι z).intersectionNumber_pos_of_not_subsingleton_image
-    (k := κ) j hi
-  rw [intersectionNumber_pullback, hj, ← Category.assoc, ← intersectionNumber_pullback,
-    ← intersectionNumber_pullback] at hpos
-  exact hpos.ne' ((((relNumericallyTrivial_iff _ _).mp h) z).intersectionNumber_eq_zero i rfl hC)
+  let : C.Over (Spec (.of (Z.residueField z))) := ⟨i ≫ f.fiberToSpecResidueField z⟩
+  have : IsProper (C ↘ Spec (.of (Z.residueField z))) :=
+    inferInstanceAs (IsProper (i ≫ f.fiberToSpecResidueField z))
+  exact (intersectionNumber_pullback_eq_zero_iff_of_isRelativelyAmple hφ hb i rfl hC).mp
+    ((((relNumericallyTrivial_iff _ _).mp h) z).intersectionNumber_eq_zero i rfl hC)
 
 /-- **Relatively globally generated, relatively numerically trivial classes descend along a
 contraction.** Let `f : X ⟶ Z` be a contraction onto a Noetherian scheme. If a line-bundle class

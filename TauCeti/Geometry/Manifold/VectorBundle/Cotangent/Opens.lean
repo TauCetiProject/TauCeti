@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Map
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Scalar
@@ -19,8 +20,16 @@ For an open subset `U` of a manifold `M`, the differential of its inclusion iden
 its tangent spaces with the ambient tangent spaces. Dualizing gives the canonical inclusion
 `CotangentBundle.openInclusion : T*U → T*M`. It identifies `T*U` diffeomorphically with the
 open inverse image of `U` under the cotangent projection (`CotangentBundle.restrictOpen`).
+It is the cotangent map of the inclusion `U → M` (`CotangentBundle.openInclusion_eq_cotangentMap`).
 The pairing formula uses the differential of the base inclusion, so it does not depend on
 unfolding the model-space implementation of tangent spaces.
+
+The inclusion preserves and reflects the vanishing of covectors
+(`CotangentBundle.openInclusion_snd_eq_zero_iff`). So the part over `U` of a closed cone of nonzero
+covectors of `M` is a closed cone of nonzero covectors of `U`
+(`CotangentBundle.isOpen_zeroSectionCompl_diff_preimage_openInclusion`,
+`CotangentBundle.smul_mem_preimage_openInclusion`,
+`CotangentBundle.snd_ne_zero_of_mem_preimage_openInclusion`).
 
 Conjugating by `CotangentBundle.restrictOpen` (through `Diffeomorph.diffCongr`) transports the
 fibre dilation of `T*U` by a nowhere-zero function `a` on `U` to the fibre dilation
@@ -81,6 +90,13 @@ theorem openInclusion_snd_apply_mfderiv (U : Opens M) (z : CotangentBundle I U)
   rw [openInclusion_snd_apply, Manifold.mfderiv_subtype_val]
   exact congrArg z.snd ((Manifold.tangentSpaceOpenEquiv (I := I) z.proj).symm_apply_apply v)
 
+/-- The cotangent inclusion is the cotangent map of the inclusion of the open base. -/
+theorem openInclusion_eq_cotangentMap (U : Opens M) :
+    openInclusion U = cotangentMap I I (Subtype.val : U → M) :=
+  funext fun z ↦ by
+    rw [openInclusion_def, cotangentMap_apply, Manifold.mfderiv_subtype_val,
+      ContinuousLinearMap.inverse_equiv]
+
 /-- The cotangent inclusion is homogeneous on the fibres. -/
 theorem openInclusion_mk_smul (U : Opens M) (c : 𝕜) (z : CotangentBundle I U) :
     openInclusion U (TotalSpace.mk z.proj (c • z.snd)) =
@@ -103,6 +119,12 @@ theorem openInclusion_snd_eq_zero_iff (U : Opens M) {z : CotangentBundle I U} :
   · rw [← openInclusion_snd_apply_mfderiv, h]
     rfl
   · exact (openInclusion_snd_apply U z v).trans (by rw [h]; rfl)
+
+/-- The part over `U` of a set of nonzero covectors consists of nonzero covectors. -/
+theorem snd_ne_zero_of_mem_preimage_openInclusion {U : Opens M} {Γ : Set (CotangentBundle I M)}
+    (hΓ0 : ∀ p ∈ Γ, p.snd ≠ 0) :
+    ∀ p ∈ openInclusion U ⁻¹' Γ, p.snd ≠ 0 :=
+  fun _ hp ↦ (openInclusion_snd_eq_zero_iff U).not.1 (hΓ0 _ hp)
 
 variable [IsManifold I 1 M]
 

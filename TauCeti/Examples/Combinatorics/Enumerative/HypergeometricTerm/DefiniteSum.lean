@@ -70,9 +70,11 @@ example (n : ℕ) :
     (fun k ↦ by
       simp only [Nat.reduceAdd, Fin.sum_univ_two, Fin.val_zero, Fin.val_one, add_zero,
         Matrix.cons_val_zero, Matrix.cons_val_one, eval_add, eval_mul, eval_neg, eval_ofNat,
-        eval_one, eval_X, gaussianBinomialInt_succ, one_pow, one_mul, add_sub_cancel_right]
-      linear_combination (2 * binom n (k - 1) - 2 * binom n k) *
-        mul_gaussianBinomialInt_one (R := ℤ) n k)
+        eval_one, eval_X, add_sub_cancel_right, Nat.gaussianBinomialInt_one, Nat.binom_succ,
+        Nat.cast_add]
+      have hstep := n.add_one_mul_binom (R := ℤ) (k - 1)
+      simp only [Int.cast_id, sub_add_cancel] at hstep
+      linear_combination (2 * (n.binom (k - 1) : ℤ) - 2 * n.binom k) * hstep)
     (fun j _ ↦ hsupp _)
     (Function.HasFiniteSupport.fun_mul_right (fun k : ℤ ↦ -(3 * (n : ℤ) - 2 * k + 3))
       ((hsupp n).fun_comp_of_injective (sub_left_injective (b := (1 : ℤ)))))
