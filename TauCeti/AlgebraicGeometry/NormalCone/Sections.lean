@@ -392,15 +392,6 @@ private theorem comp_assoc_of_eq {𝒞 : Type*} [Category* 𝒞] {A₁ A₂ A₃
     a ≫ (b ≫ c ≫ d ≫ q) ≫ r = a ≫ b ≫ (c ≫ d) ≫ q' ≫ r' := by
   simp [h]
 
-omit [IsImmersion i] [QuasiCompact i] in
-private theorem eqToHom_app_pullbackSectionsLE_sectionMk {K K' : Y.IdealSheafData} (h : K = K')
-    {W : Y.Opens} {V : X.Opens} (hV : V ≤ i ⁻¹ᵁ W) {a : Γ(Y, W)} (ha : a ∈ K.sections W) :
-    (eqToHom (congrArg (fun K ↦ (Scheme.Modules.pullback i).obj K.sheaf) h)).app V
-        (i.pullbackSectionsLE K.sheaf W V hV (K.sectionMk a ha)) =
-      i.pullbackSectionsLE K'.sheaf W V hV (K'.sectionMk a (h ▸ ha)) := by
-  subst h
-  exact ConcreteCategory.congr_hom (Scheme.Modules.Hom.id_app _) _
-
 /-- For a quasi-compact immersion `i`, the comparison `i^* (ker i) ≅ I/I²` sends the pullback of a
 section `f` of the ideal sheaf `ker i` to the class of `f`. -/
 theorem conormalObjIsoPullbackKer_inv_app_pullbackSectionsLE (W : Y.Opens) (V : X.Opens)
