@@ -147,18 +147,6 @@ private theorem posConvolution_resolvent_ae {α T : ℝ} (hα : 0 ≤ α) (c : �
   rw [h₂, h₃, hcomm, ← h₁, posConvolution_congr_ae _ .rfl hrk ht.2]
   exact ⟨rfl, rfl⟩
 
-/-- There is at most one point `t` at which the integral defining `I^α v(t)` converges and to the
-right of which there is no rational `q` with `v` integrable on `(0, q]`. -/
-private theorem subsingleton_intervalIntegrable (α : ℝ) (v : ℝ → E) :
-    {t : ℝ | (¬∃ q : ℚ, t < q ∧ IntegrableOn v (Ioc 0 (q : ℝ))) ∧
-      IntervalIntegrable (fun s ↦ (t - s) ^ (α - 1) • v s) volume 0 t}.Subsingleton := by
-  have hle {t₁ t₂ : ℝ} (h₁ : ¬∃ q : ℚ, t₁ < q ∧ IntegrableOn v (Ioc 0 (q : ℝ)))
-      (h₂ : IntervalIntegrable (fun s ↦ (t₂ - s) ^ (α - 1) • v s) volume 0 t₂) : t₂ ≤ t₁ := by
-    by_contra! hlt
-    obtain ⟨q, hq₁, hq₂⟩ := exists_rat_btwn hlt
-    exact h₁ ⟨q, hq₁, h₂.integrableOn_of_rpow_sub_smul hq₂⟩
-  exact fun t₁ h₁ t₂ h₂ ↦ (hle h₂.1 h₁.2).antisymm (hle h₁.1 h₂.2)
-
 /-- Every almost-everywhere solution on `(0, T]` is integrable and agrees almost everywhere
 there with `f + f * r`. -/
 private theorem integrableOn_and_ae_eq {α T : ℝ} (hα : 0 ≤ α) (c : ℂ) {f v : ℝ → E}
@@ -199,7 +187,9 @@ private theorem integrableOn_and_ae_eq {α T : ℝ} (hα : 0 ≤ α) (c : ℂ) {
   refine (Integrable.piecewise hW.ordConnected.measurableSet.nullMeasurableSet hu.integrableOn
     hf.integrableOn).congr ?_
   filter_upwards [ae_restrict_of_ae (ae_all_iff.2 hleft), h, ae_restrict_mem measurableSet_Ioc,
-    ae_restrict_of_ae ((subsingleton_intervalIntegrable α v).countable.ae_notMem volume)]
+    ae_restrict_of_ae
+      ((subsingleton_intervalIntegrable_rpow_sub_smul volume 0 (α - 1) v).countable.ae_notMem
+        volume)]
     with t h₁ h₂ htT htP
   by_cases ht : t ∈ W
   · rw [piecewise_eq_of_mem _ _ _ ht]

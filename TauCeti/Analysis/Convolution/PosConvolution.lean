@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Convolution
 import Mathlib.Analysis.Real.Cardinality
+import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Measure.Decomposition.Atomic
@@ -126,26 +127,59 @@ theorem posConvolution_congr_ae (L : E →L[ℝ] E' →L[ℝ] F)
     convolution_congr L ((ae_eq_restrict_iff_indicator_ae_eq measurableSet_Ioc).1 hf)
       ((ae_eq_restrict_iff_indicator_ae_eq measurableSet_Ioc).1 hg)]
 
-variable {ν : Measure ℝ} [SFinite ν]
+variable {ν : Measure ℝ}
+
+/-- Restrict the inner measure to a σ-finite set carrying the first factor. Fubini then
+gives both integrability of the integral and almost-everywhere integrability of its slices. -/
+private theorem IntegrableOn.posConvolution_and_ae_integrableOn
+    (hf : IntegrableOn f (Ioc 0 T) ν) (hg : IntegrableOn g (Ioc 0 T) μ)
+    (L : E →L[ℝ] E' →L[ℝ] F) :
+    IntegrableOn (posConvolution f g L ν) (Ioc 0 T) μ ∧
+      ∀ᵐ x ∂μ.restrict (Ioc 0 T), IntegrableOn (fun t ↦ L (f t) (g (x - t))) (Ioc 0 x) ν := by
+  have hfi := hf.integrable_indicator measurableSet_Ioc
+  obtain ⟨s, hs, hzero, hσ⟩ := hfi.aefinStronglyMeasurable.exists_set_sigmaFinite
+  have hp := (hfi.integrableOn (s := s)).convolution_integrand L
+    (hg.integrable_indicator measurableSet_Ioc)
+  have hz {x : ℝ} (hx : x ≤ T) :
+      ∀ᵐ t ∂ν.restrict (Ioc 0 x), t ∉ s → L (f t) (g (x - t)) = 0 := by
+    filter_upwards [ae_restrict_mem measurableSet_Ioc,
+      ae_restrict_of_ae ((ae_restrict_iff' hs.compl).1 hzero)] with t ht ht0 hts
+    have h := ht0 hts
+    rw [indicator_of_mem (Ioc_subset_Ioc_right hx ht), Pi.zero_apply] at h
+    simp [h]
+  have hν := Measure.ae_measure_singleton_eq_zero (ν.restrict s) (μ := μ)
+  constructor
+  · refine hp.integral_prod_left.integrableOn.congr ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioc, ae_restrict_of_ae hν] with x hx h
+    change ((Ioc 0 T).indicator f ⋆[L, ν.restrict s] (Ioc 0 T).indicator g) x = _
+    rw [← posConvolution_eq_convolution_indicator_Ioc f g L _ hx.2 h,
+      posConvolution_of_pos _ _ _ _ hx.1, posConvolution_of_pos _ _ _ _ hx.1,
+      intervalIntegral.integral_of_le hx.1.le, intervalIntegral.integral_of_le hx.1.le,
+      Measure.restrict_comm measurableSet_Ioc]
+    exact setIntegral_eq_integral_of_ae_compl_eq_zero (hz hx.2)
+  · filter_upwards [ae_restrict_mem measurableSet_Ioc, ae_restrict_of_ae hν,
+      ae_restrict_of_ae hp.prod_right_ae] with x hx h hi
+    apply IntegrableOn.integrable_of_ae_notMem_eq_zero (s := s) _ (hz hx.2)
+    rw [IntegrableOn, Measure.restrict_comm hs, ← Measure.restrict_congr_set (Ioo_ae_eq_Ioc' h)]
+    refine hi.integrableOn.congr_fun (fun t ht ↦ ?_) measurableSet_Ioo
+    simp only [indicator_of_mem (show t ∈ Ioc 0 T from ⟨ht.1, ht.2.le.trans hx.2⟩),
+      indicator_of_mem (show x - t ∈ Ioc 0 T from
+        ⟨sub_pos.mpr ht.2, (sub_le_self x ht.1.le).trans hx.2⟩)]
 
 /-- The forward convolution of two functions that are integrable on `(0, T]` is integrable on
 `(0, T]`. -/
 theorem IntegrableOn.posConvolution
     (hf : IntegrableOn f (Ioc 0 T) ν) (hg : IntegrableOn g (Ioc 0 T) μ)
-    (L : E →L[ℝ] E' →L[ℝ] F) : IntegrableOn (posConvolution f g L ν) (Ioc 0 T) μ := by
-  refine ((hf.integrable_indicator measurableSet_Ioc).convolution_integrand L
-    (hg.integrable_indicator measurableSet_Ioc)).integral_prod_left.integrableOn.congr ?_
-  filter_upwards [ae_restrict_mem measurableSet_Ioc,
-    ae_restrict_of_ae (Measure.ae_measure_singleton_eq_zero ν)] with x hx hν
-  exact (posConvolution_eq_convolution_indicator_Ioc f g L ν hx.2 hν).symm
+    (L : E →L[ℝ] E' →L[ℝ] F) : IntegrableOn (posConvolution f g L ν) (Ioc 0 T) μ :=
+  (hf.posConvolution_and_ae_integrableOn hg L).1
 
-private theorem ae_convolutionExistsAt_indicator_Ioc (L : E →L[ℝ] E' →L[ℝ] F)
-    (hf : IntegrableOn f (Ioc 0 T) ν)
-    (hg : IntegrableOn g (Ioc 0 T) μ) :
-    ∀ᵐ x ∂μ.restrict (Ioc 0 T),
-      ConvolutionExistsAt ((Ioc 0 T).indicator f) ((Ioc 0 T).indicator g) x L ν :=
-  ae_restrict_of_ae (((integrable_indicator_iff measurableSet_Ioc).2 hf).ae_convolution_exists L
-    ((integrable_indicator_iff measurableSet_Ioc).2 hg))
+/-- The integrand of the forward convolution is integrable on `(0, x]` for almost every
+`x ∈ (0, T]`, even when the inner measure is not s-finite. -/
+theorem IntegrableOn.ae_integrableOn_posConvolution_integrand
+    (hf : IntegrableOn f (Ioc 0 T) ν) (hg : IntegrableOn g (Ioc 0 T) μ)
+    (L : E →L[ℝ] E' →L[ℝ] F) :
+    ∀ᵐ x ∂μ.restrict (Ioc 0 T), IntegrableOn (fun t ↦ L (f t) (g (x - t))) (Ioc 0 x) ν :=
+  (hf.posConvolution_and_ae_integrableOn hg L).2
 
 /-- The forward convolution of functions that are integrable on `(0, T]` is additive in the first
 function, almost everywhere on `(0, T]`. -/
@@ -154,11 +188,12 @@ theorem posConvolution_add_left_ae (L : E →L[ℝ] E' →L[ℝ] F)
     (hg : IntegrableOn g (Ioc 0 T) μ) :
     ∀ᵐ x ∂μ.restrict (Ioc 0 T), posConvolution (fun t ↦ f t + f' t) g L ν x =
       posConvolution f g L ν x + posConvolution f' g L ν x := by
-  filter_upwards [ae_convolutionExistsAt_indicator_Ioc L hf hg,
-    ae_convolutionExistsAt_indicator_Ioc L hf' hg, ae_restrict_mem measurableSet_Ioc,
-    ae_restrict_of_ae (Measure.ae_measure_singleton_eq_zero ν)] with x h h' hx hν
-  simp only [posConvolution_eq_convolution_indicator_Ioc _ _ L ν hx.2 hν]
-  rw [← h.add_distrib h', ← indicator_add', Pi.add_def]
+  filter_upwards [hf.ae_integrableOn_posConvolution_integrand hg L,
+    hf'.ae_integrableOn_posConvolution_integrand hg L, ae_restrict_mem measurableSet_Ioc]
+    with x h h' hx
+  simp only [posConvolution_of_pos _ _ _ _ hx.1, intervalIntegral.integral_of_le hx.1.le,
+    L.map_add₂]
+  exact integral_add h h'
 
 /-- The forward convolution of functions that are integrable on `(0, T]` is additive in the second
 function, almost everywhere on `(0, T]`. -/
@@ -167,11 +202,12 @@ theorem posConvolution_add_right_ae (L : E →L[ℝ] E' →L[ℝ] F)
     (hg' : IntegrableOn g' (Ioc 0 T) μ) :
     ∀ᵐ x ∂μ.restrict (Ioc 0 T), posConvolution f (fun t ↦ g t + g' t) L ν x =
       posConvolution f g L ν x + posConvolution f g' L ν x := by
-  filter_upwards [ae_convolutionExistsAt_indicator_Ioc L hf hg,
-    ae_convolutionExistsAt_indicator_Ioc L hf hg', ae_restrict_mem measurableSet_Ioc,
-    ae_restrict_of_ae (Measure.ae_measure_singleton_eq_zero ν)] with x h h' hx hν
-  simp only [posConvolution_eq_convolution_indicator_Ioc _ _ L ν hx.2 hν]
-  rw [← h.distrib_add h', ← indicator_add', Pi.add_def]
+  filter_upwards [hf.ae_integrableOn_posConvolution_integrand hg L,
+    hf.ae_integrableOn_posConvolution_integrand hg' L, ae_restrict_mem measurableSet_Ioc]
+    with x h h' hx
+  simp only [posConvolution_of_pos _ _ _ _ hx.1, intervalIntegral.integral_of_le hx.1.le,
+    map_add]
+  exact integral_add h h'
 
 /-- **Associativity of the forward convolution on a bounded interval**: for functions that are
 integrable on `(0, T]`, `(f ⋆ g) ⋆ k = f ⋆ (g ⋆ k)` almost everywhere on `(0, T]`, for bilinear

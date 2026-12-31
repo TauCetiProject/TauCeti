@@ -379,6 +379,18 @@ theorem _root_.IntervalIntegrable.integrableOn_of_rpow_sub_smul
   simp only [smul_smul]
   rw [← Real.rpow_add hts, neg_add_cancel, Real.rpow_zero, one_smul]
 
+/-- At most one endpoint admits a power-weighted interval integral but has no larger
+rational endpoint up to which the unweighted function is integrable. -/
+theorem subsingleton_intervalIntegrable_rpow_sub_smul (μ : Measure ℝ) (a α : ℝ) (v : ℝ → E) :
+    {t : ℝ | (¬∃ q : ℚ, t < q ∧ IntegrableOn v (Ioc a (q : ℝ)) μ) ∧
+      IntervalIntegrable (fun s ↦ (t - s) ^ α • v s) μ a t}.Subsingleton := by
+  have hle {t₁ t₂ : ℝ} (h₁ : ¬∃ q : ℚ, t₁ < q ∧ IntegrableOn v (Ioc a (q : ℝ)) μ)
+      (h₂ : IntervalIntegrable (fun s ↦ (t₂ - s) ^ α • v s) μ a t₂) : t₂ ≤ t₁ := by
+    by_contra! hlt
+    obtain ⟨q, hq₁, hq₂⟩ := exists_rat_btwn hlt
+    exact h₁ ⟨q, hq₁, h₂.integrableOn_of_rpow_sub_smul hq₂⟩
+  exact fun t₁ h₁ t₂ h₂ ↦ (hle h₂.1 h₁.2).antisymm (hle h₁.1 h₂.2)
+
 /-- A kernel `(x - t)^(μ - 1)` against a function integrable near `0` and continuous up to `x`. -/
 theorem intervalIntegrable_rpow_sub_smul {h : ℝ → E} {μ x c : ℝ} (hμ : 0 < μ)
     (hc : 0 < c) (hcx : c < x) (h₀ : IntegrableOn h (Ioc 0 c)) (h₁ : ContinuousOn h (Icc c x)) :
