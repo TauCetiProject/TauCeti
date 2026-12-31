@@ -45,6 +45,8 @@ follows a relation letter is the only context this action depends on.
 * `FirstOrder.Language.BoundedFormula.code_mapTermRel`: the code of a formula mapped along a map of
   terms raising the number of bound variables by `d` is `TauCeti.FormulaCode.mapTerms` applied to
   its code.
+* `FirstOrder.Language.BoundedFormula.boundedCode_mapTermRel_of_encode_eq`: a zero-shift map of
+  terms preserving term codes preserves `boundedCode`.
 * `FirstOrder.Language.BoundedFormula.code_subst`, `code_liftAt`, `code_relabel`, and
   `FirstOrder.Language.Formula.code_relabel`: the codes of substituted, lifted and relabelled
   formulas.
@@ -495,6 +497,34 @@ theorem code_mapTermRel {g : ℕ → ℕ} (d : ℕ) (hg : ∀ k, g k = k + d)
     (φ.mapTermRel ft (fun _ => id) h).code =
       FormulaCode.mapTerms (fun t => ⟨g t.1, ft t.1 t.2⟩) d φ.code := by
   simp [FormulaCode.mapTerms_def, listEncode_mapTermRel d hg ft h hh, code_def, hg]
+
+/-- Mapping the terms of a bounded formula along a zero-shift map that preserves the codes of
+terms and keeps relation symbols and list encodings under `h` preserves `boundedCode`. -/
+theorem boundedCode_mapTermRel_of_encode_eq {g : ℕ → ℕ} (hg : ∀ k, g k = k)
+    (ft : ∀ k, L.Term (α ⊕ Fin k) → L.Term (β ⊕ Fin (g k)))
+    (h : ∀ k, L.BoundedFormula β (g (k + 1)) → L.BoundedFormula β (g k + 1))
+    (hh : ∀ k ψ, (h k ψ).listEncode = ψ.listEncode)
+    (hft : ∀ k (t : L.Term (α ⊕ Fin k)), encode (ft k t) = encode t)
+    {n : ℕ} (φ : L.BoundedFormula α n) :
+    (φ.mapTermRel ft (fun _ => id) h).boundedCode = φ.boundedCode := by
+  have h1 := listEncode_mapTermRel 0 (fun k => by rw [hg k, Nat.add_zero]) ft h hh φ
+  have h2 : φ.listEncode = mapListEncode (fun t => ⟨t.1, t.2⟩) 0 φ.listEncode := by
+    simpa [mapTermRel_id_id_id] using
+      listEncode_mapTermRel (g := id) 0 (fun _ => rfl) (fun _ => id) (fun _ => id)
+        (fun _ _ => rfl) φ
+  rw [boundedCode_def, boundedCode_def, h1]
+  conv_rhs => rw [h2]
+  rw [mapListEncode, mapListEncode,
+    ← encode_list_map_encode ((flagAfterRel φ.listEncode).map
+      (mapLetter (fun t => ⟨g t.1, ft t.1 t.2⟩) 0)),
+    ← encode_list_map_encode ((flagAfterRel φ.listEncode).map
+      (mapLetter (fun t => ⟨t.1, t.2⟩) 0)),
+    List.map_map, List.map_map]
+  refine congrArg encode (List.map_congr_left fun p _ => ?_)
+  rcases p with ⟨⟨k, t⟩ | R | k, b⟩
+  · simp [mapLetter, hg k, hft k t]
+  · simp [mapLetter]
+  · simp [mapLetter]
 
 /-- The code of a substituted formula. -/
 theorem code_subst {n : ℕ} (φ : L.BoundedFormula α n) (f : α → L.Term β) :

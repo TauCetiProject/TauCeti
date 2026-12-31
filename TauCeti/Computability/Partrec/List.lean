@@ -13,10 +13,10 @@ public import Mathlib.Computability.Partrec
 Mathlib proves that folding, mapping and flat-mapping over lists are primitive recursive
 (`Primrec.list_foldl`, `Primrec.list_map`, `Primrec.list_flatMap`), but for computable functions
 it provides only a few fixed list operations. This file proves the computable counterparts: left
-and right folds with a computable step are computable, and so are case analysis on a list, mapping
-a computable function over a computably given list, concatenating the images of a computable
-list-valued function, and testing a computable Boolean predicate on every entry. The statements have
-the same shape as the primitive recursive ones, uniformly in a parameter.
+and right folds with a computable step are computable, and so are mapping a computable function over
+a computably given list, concatenating the images of a computable list-valued function, and testing
+a computable Boolean predicate on every entry. The statements have the same shape as the primitive
+recursive ones, uniformly in a parameter.
 -/
 
 public section
@@ -74,13 +74,5 @@ theorem list_all {f : α → List β} {p : α → β → Bool} (hf : Computable 
   (list_foldr hf (const true)
     (Primrec.and.to_comp.comp (hp.comp fst (fst.comp snd)) (snd.comp snd)).to₂).of_eq
     fun a => by dsimp; induction f a <;> simp [*]
-
-/-- Case analysis on a computably given list is computable. -/
-theorem list_casesOn {f : α → List β} {g : α → σ} {h : α → β × List β → σ}
-    (hf : Computable f) (hg : Computable g) (hh : Computable₂ h) :
-    @Computable _ σ _ _ fun a => List.casesOn (f a) (g a) fun b l => h a (b, l) :=
-  (option_casesOn (list_getElem?.comp hf (const 0)) hg
-    (hh.comp fst (pair snd (Primrec.list_tail.to_comp.comp (hf.comp fst)))).to₂).of_eq
-    fun a => by cases hf : f a <;> simp [hf]
 
 end Computable

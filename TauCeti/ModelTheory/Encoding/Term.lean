@@ -26,6 +26,13 @@ are primitively encoded and the arity of a function symbol is primitive recursiv
 * `FirstOrder.Language.Term.instPrimcodable`: the `Primcodable` structure on `L.Term α`. Its
   encoding and decoding functions are those of Mathlib's `Encodable (L.Term α)` instance; only
   the proof that they are primitive recursive is new.
+* `FirstOrder.Language.Term.decodeStep`,
+  `FirstOrder.Language.Term.primrec₂_decodeStep`,
+  `FirstOrder.Language.Term.primrec_foldr_decodeStep`,
+  `FirstOrder.Language.Term.computable₂_decodeStep`,
+  `FirstOrder.Language.Term.computable_foldr_decodeStep`: the stack step of `listDecode` on
+  spellings and its primitive-recursiveness and computability under primitive-recursive,
+  respectively computable, function-symbol arity.
 * `FirstOrder.Language.Term.primrec_listEncode`, `FirstOrder.Language.Term.primrec_listDecode`:
   spelling a term, and reading a list of symbols as a list of terms with `listDecode`, are
   primitive recursive.
@@ -262,30 +269,68 @@ theorem encode_listEncode_relabel_encode (t : L.Term α) :
 
 end Encodable
 
-variable [Primcodable α] [Primcodable (Σ i, L.Functions i)] [L.PrimrecFunctionArity]
+variable [Primcodable α] [Primcodable (Σ i, L.Functions i)]
 
-private theorem primrec₂_decodeStep :
-    Primrec₂ (decodeStep :
-      (α ⊕ Σ i, L.Functions i) → _ → List (List (α ⊕ Σ i, L.Functions i))) := by
-  have harity := PrimrecFunctionArity.primrec_fst (L := L)
-  have hvar : Primrec₂ fun (p : (α ⊕ Σ i, L.Functions i) × List (List (α ⊕ Σ i, L.Functions i)))
-      (a : α) => [Sum.inl a] :: p.2 :=
+private theorem primrec_decodeStep_aux :
+    Primrec fun p : ((α ⊕ Σ i, L.Functions i) × List (List (α ⊕ Σ i, L.Functions i))) × ℕ =>
+      p.1.1.elim (fun a => [Sum.inl a] :: p.1.2) fun F =>
+        if p.2 ≤ p.1.2.length then (Sum.inr F :: (p.1.2.take p.2).flatten) :: p.1.2.drop p.2
+        else [] := by
+  have hvar : Primrec₂ fun
+      (p : ((α ⊕ Σ i, L.Functions i) × List (List (α ⊕ Σ i, L.Functions i))) × ℕ) (a : α) =>
+      [Sum.inl a] :: p.1.2 :=
     Primrec.list_cons.comp (Primrec.list_cons.comp (Primrec.sumInl.comp .snd) (.const []))
-      (Primrec.snd.comp .fst)
-  have hfunc : Primrec₂ fun (p : (α ⊕ Σ i, L.Functions i) × List (List (α ⊕ Σ i, L.Functions i)))
+      (Primrec.snd.comp (Primrec.fst.comp .fst))
+  have hfunc : Primrec₂ fun
+      (p : ((α ⊕ Σ i, L.Functions i) × List (List (α ⊕ Σ i, L.Functions i))) × ℕ)
       (F : Σ i, L.Functions i) =>
-        if F.1 ≤ p.2.length then (Sum.inr F :: (p.2.take F.1).flatten) :: p.2.drop F.1 else [] :=
-    Primrec.ite (Primrec.nat_le.comp (harity.comp .snd)
-        (Primrec.list_length.comp (Primrec.snd.comp .fst)))
+        if p.2 ≤ p.1.2.length then (Sum.inr F :: (p.1.2.take p.2).flatten) :: p.1.2.drop p.2
+        else [] :=
+    Primrec.ite (Primrec.nat_le.comp (Primrec.snd.comp .fst)
+        (Primrec.list_length.comp (Primrec.snd.comp (Primrec.fst.comp .fst))))
       (Primrec.list_cons.comp
         (Primrec.list_cons.comp (Primrec.sumInr.comp .snd)
           (Primrec.list_flatten.comp
-            (Primrec.list_take.comp (harity.comp .snd) (Primrec.snd.comp .fst))))
-        (Primrec.list_drop.comp (harity.comp .snd) (Primrec.snd.comp .fst)))
+            (Primrec.list_take.comp (Primrec.snd.comp .fst)
+              (Primrec.snd.comp (Primrec.fst.comp .fst)))))
+        (Primrec.list_drop.comp (Primrec.snd.comp .fst)
+          (Primrec.snd.comp (Primrec.fst.comp .fst))))
       (.const [])
-  exact (Primrec.sumCasesOn .fst hvar hfunc).of_eq fun p => by rcases p with ⟨_ | _, _⟩ <;> rfl
+  exact (Primrec.sumCasesOn (Primrec.fst.comp .fst) hvar hfunc).of_eq fun p => by
+    rcases p with ⟨⟨_ | _, _⟩, _⟩ <;> rfl
 
-private theorem primrec_foldr_decodeStep :
+/-- One step of decoding on spellings is computable when function-symbol arity is computable. -/
+theorem computable₂_decodeStep (hfun : Computable (Sigma.fst : (Σ i, L.Functions i) → ℕ)) :
+    Computable₂ (decodeStep :
+      (α ⊕ Σ i, L.Functions i) → _ → List (List (α ⊕ Σ i, L.Functions i))) :=
+  (primrec_decodeStep_aux.to_comp.comp
+    (.pair .id (Computable.sumCasesOn .fst ((Computable.const 0).comp .snd).to₂
+      (hfun.comp .snd).to₂))).of_eq
+    fun p => by rcases p with ⟨_ | _, _⟩ <;> rfl
+
+/-- Running `decodeStep` over a list of variables and function symbols is computable when
+function-symbol arity is computable. -/
+theorem computable_foldr_decodeStep (hfun : Computable (Sigma.fst : (Σ i, L.Functions i) → ℕ)) :
+    Computable fun l : List (α ⊕ Σ i, L.Functions i) => l.foldr decodeStep [] :=
+  Computable.list_foldr .id (.const [])
+    ((computable₂_decodeStep hfun).comp (Computable.fst.comp .snd)
+      (Computable.snd.comp .snd)).to₂
+
+variable [L.PrimrecFunctionArity]
+
+/-- One step of decoding on spellings is primitive recursive when function-symbol arity is
+primitive recursive. -/
+theorem primrec₂_decodeStep :
+    Primrec₂ (decodeStep :
+      (α ⊕ Σ i, L.Functions i) → _ → List (List (α ⊕ Σ i, L.Functions i))) :=
+  (primrec_decodeStep_aux.comp
+    (.pair .id (Primrec.sumCasesOn .fst ((Primrec.const 0).comp .snd).to₂
+      ((PrimrecFunctionArity.primrec_fst (L := L)).comp .snd).to₂))).of_eq
+    fun p => by rcases p with ⟨_ | _, _⟩ <;> rfl
+
+/-- Running `decodeStep` over a list of variables and function symbols is primitive recursive when
+function-symbol arity is primitive recursive. -/
+theorem primrec_foldr_decodeStep :
     Primrec fun l : List (α ⊕ Σ i, L.Functions i) => l.foldr decodeStep [] :=
   Primrec.list_foldr .id (.const []) (primrec₂_decodeStep.comp (Primrec.fst.comp .snd)
     (Primrec.snd.comp .snd)).to₂

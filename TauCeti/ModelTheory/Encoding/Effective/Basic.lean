@@ -11,6 +11,7 @@ public import TauCeti.ModelTheory.Encoding.BoundedFormula
 import Mathlib.ModelTheory.Graph
 import TauCeti.Logic.Encodable.Basic
 import TauCeti.Logic.Equiv.List
+import TauCeti.ModelTheory.Encoding.Substitution
 import TauCeti.ModelTheory.Encoding.Term
 import TauCeti.ModelTheory.Syntax
 
@@ -85,34 +86,12 @@ theorem boundedCode_bot_inj {m n : ℕ} :
 `boundedCode`. -/
 theorem boundedCode_relabel [Encodable β] {g : α → β}
     (hg : ∀ a, encode (g a) = encode a) {k : ℕ} (φ : L.BoundedFormula α k) :
-    (φ.relabel (Sum.inl ∘ g : α → β ⊕ Fin 0)).boundedCode = φ.boundedCode := by
-  let g' : α → β ⊕ Fin 0 := Sum.inl ∘ g
-  have hterm : ∀ {k' : ℕ} (t : L.Term (α ⊕ Fin k')),
-      encode (t.relabel (relabelAux g' k')) = encode t :=
-    fun t => Term.encode_relabel (fun y => by rcases y with a | i <;> simp [g', relabelAux, hg]) t
-  have hcode : ∀ {k' : ℕ} (ψ : L.BoundedFormula α k'),
-      (ψ.relabel g').listEncode.map encode = ψ.listEncode.map encode := by
-    intro k' ψ
-    induction ψ with
-    | falsum => simp [relabel_falsum, listEncode]
-    | equal t₁ t₂ =>
-      simp only [BoundedFormula.relabel, mapTermRel, listEncode, List.map_cons, List.map_nil,
-        TauCeti.FormulaCode.encode_inl_letter, Nat.zero_add, hterm]
-    | rel R ts =>
-      simp only [BoundedFormula.relabel, mapTermRel, listEncode, List.cons_append, List.nil_append,
-        List.map_cons, List.map_map, Function.comp_def, id_eq,
-        TauCeti.FormulaCode.encode_inr_inl_letter, TauCeti.FormulaCode.encode_inr_inr_letter,
-        TauCeti.FormulaCode.encode_inl_letter, Nat.zero_add, hterm]
-    | imp ψ₁ ψ₂ ih₁ ih₂ =>
-      simp only [relabel_imp, listEncode, List.cons_append, List.map_cons, List.map_append,
-        TauCeti.FormulaCode.encode_inr_inr_letter, ih₁, ih₂]
-    | all ψ ih =>
-      simp only [relabel_all, listEncode, List.map_cons,
-        TauCeti.FormulaCode.encode_inr_inr_letter, ih]
-  rw [boundedCode_def, boundedCode_def,
-    ← encode_list_map_encode (φ.relabel g').listEncode,
-    ← encode_list_map_encode φ.listEncode]
-  exact congrArg encode (hcode φ)
+    (φ.relabel (Sum.inl ∘ g : α → β ⊕ Fin 0)).boundedCode = φ.boundedCode :=
+  boundedCode_mapTermRel_of_encode_eq (fun _ => Nat.zero_add _) _ _
+    (fun _ ψ => listEncode_castLE_of_eq (by omega) ψ)
+    (fun _ t => Term.encode_relabel
+      (fun y => by rcases y with a | i <;> simp [relabelAux, hg]) t)
+    φ
 
 end BoundedFormula
 
@@ -242,6 +221,86 @@ theorem args_def (c : ℕ) :
 
 section Correctness
 
+/-- `tag` returns `0` on `BoundedFormulaCode.mkBot n`. -/
+@[simp]
+theorem tag_mkBot (n : ℕ) : BoundedFormulaCode.tag (BoundedFormulaCode.mkBot n) = 0 := by
+  rw [tag_def, mkBot_def, ofNat_encode_list]
+  simp only [List.map_cons, encode_nat, List.head?_cons, Option.getD_some]
+  rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega),
+    ite_eq_right (by omega)]
+
+/-- `args` returns `[]` on `BoundedFormulaCode.mkBot n`. -/
+@[simp]
+theorem args_mkBot (n : ℕ) : BoundedFormulaCode.args (BoundedFormulaCode.mkBot n) = [] := by
+  rw [args_def, mkBot_def, ofNat_encode_list]
+  simp only [List.map_cons, encode_nat, List.head?_cons, Option.getD_some]
+  rw [ite_eq_right (by omega), ite_eq_right (by omega)]
+
+/-- `tag` returns `1` on `BoundedFormulaCode.mkEq p`. -/
+@[simp]
+theorem tag_mkEq (p : ℕ × ℕ × ℕ) : BoundedFormulaCode.tag (BoundedFormulaCode.mkEq p) = 1 := by
+  rw [tag_def, mkEq_def, ofNat_encode_list]
+  simp only [List.map_cons, encode_nat, List.head?_cons, Option.getD_some]
+  rw [ite_eq_left (by omega)]
+
+/-- `args` recovers the two term codes from `BoundedFormulaCode.mkEq p`. -/
+@[simp]
+theorem args_mkEq (p : ℕ × ℕ × ℕ) :
+    BoundedFormulaCode.args (BoundedFormulaCode.mkEq p) = [p.2.1, p.2.2] := by
+  rw [args_def, mkEq_def, ofNat_encode_list]
+  simp only [List.map_cons, List.map_nil, encode_nat, List.head?_cons, Option.getD_some,
+    List.getElem?_cons_succ, List.getElem?_cons_zero]
+  rw [ite_eq_left (by omega)]
+  simp only [Nat.mul_div_cancel_left _ (by omega : 0 < 2), Nat.unpair_pair]
+
+/-- `tag` returns `2` on `BoundedFormulaCode.mkRel p`. -/
+@[simp]
+theorem tag_mkRel (p : ℕ × ℕ × List ℕ) :
+    BoundedFormulaCode.tag (BoundedFormulaCode.mkRel p) = 2 := by
+  rw [tag_def, mkRel_def, ofNat_encode_list]
+  simp only [List.map_cons, encode_nat, List.head?_cons, Option.getD_some]
+  rw [ite_eq_right (by omega), ite_eq_left (by omega)]
+
+/-- `args` recovers the term codes from `BoundedFormulaCode.mkRel p`. -/
+@[simp]
+theorem args_mkRel (p : ℕ × ℕ × List ℕ) :
+    BoundedFormulaCode.args (BoundedFormulaCode.mkRel p) = p.2.2 := by
+  rw [args_def, mkRel_def, ofNat_encode_list]
+  simp only [List.map_cons, encode_nat, List.head?_cons, Option.getD_some, List.tail_cons,
+    List.map_map]
+  rw [ite_eq_right (by omega), ite_eq_left (by omega)]
+  simp [Function.comp_def, Nat.mul_div_cancel_left _ (by omega : 0 < 2)]
+
+/-- `tag` returns `3` on `BoundedFormulaCode.mkImp c₁ c₂`. -/
+@[simp]
+theorem tag_mkImp (c₁ c₂ : ℕ) :
+    BoundedFormulaCode.tag (BoundedFormulaCode.mkImp c₁ c₂) = 3 := by
+  rw [tag_def, mkImp_def, ofNat_encode_list]
+  simp only [List.map_cons, encode_nat, List.head?_cons, Option.getD_some]
+  decide
+
+/-- `args` returns `[]` on `BoundedFormulaCode.mkImp c₁ c₂`. -/
+@[simp]
+theorem args_mkImp (c₁ c₂ : ℕ) :
+    BoundedFormulaCode.args (BoundedFormulaCode.mkImp c₁ c₂) = [] := by
+  rw [args_def, mkImp_def, ofNat_encode_list]
+  simp only [List.map_cons, encode_nat, List.head?_cons, Option.getD_some]
+  rw [ite_eq_right (by omega), ite_eq_right (by omega)]
+
+/-- `tag` returns `4` on `BoundedFormulaCode.mkAll c`. -/
+@[simp]
+theorem tag_mkAll (c : ℕ) : BoundedFormulaCode.tag (BoundedFormulaCode.mkAll c) = 4 := by
+  rw [tag_def, mkAll_def, ofNat_encode_list]
+  simp only [List.map_cons, encode_nat, List.head?_cons, Option.getD_some]
+  decide
+
+/-- `args` returns `[]` on `BoundedFormulaCode.mkAll c`. -/
+@[simp]
+theorem args_mkAll (c : ℕ) : BoundedFormulaCode.args (BoundedFormulaCode.mkAll c) = [] := by
+  rw [args_def, mkAll_def, ofNat_encode_list]
+  simp only [List.map_cons, encode_nat, List.head?_cons, Option.getD_some]
+  rw [ite_eq_right (by omega), ite_eq_right (by omega)]
+
 variable {L : Language.{u, v}} [Encodable (Σ l, L.Relations l)]
 
 /-- `mkBot` builds the code of `⊥`. -/
@@ -254,20 +313,13 @@ theorem mkBot_eq_boundedCode {α : Type*} [Encodable α] [Encodable (Σ l, L.Fun
 @[simp]
 theorem tag_boundedCode_bot {α : Type*} [Encodable α] [Encodable (Σ l, L.Functions l)] (n : ℕ) :
     BoundedFormulaCode.tag (⊥ : L.BoundedFormula α n).boundedCode = 0 := by
-  rw [tag_def, BoundedFormula.boundedCode_def, ofNat_encode_list]
-  simp only [BoundedFormula.listEncode, List.map_cons, List.head?_cons, Option.getD_some,
-    FormulaCode.encode_inr_inr_letter]
-  rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega),
-    ite_eq_right (by omega)]
+  rw [← mkBot_eq_boundedCode, tag_mkBot]
 
 /-- `args` returns `[]` on `⊥`. -/
 @[simp]
 theorem args_boundedCode_bot {α : Type*} [Encodable α] [Encodable (Σ l, L.Functions l)] (n : ℕ) :
     BoundedFormulaCode.args (⊥ : L.BoundedFormula α n).boundedCode = [] := by
-  rw [args_def, BoundedFormula.boundedCode_def, ofNat_encode_list]
-  simp only [BoundedFormula.listEncode, List.map_cons, List.head?_cons, Option.getD_some,
-    FormulaCode.encode_inr_inr_letter]
-  rw [ite_eq_right (by omega), ite_eq_right (by omega)]
+  rw [← mkBot_eq_boundedCode, args_mkBot]
 
 /-- `mkEq` builds the code of an equality atom. -/
 @[simp]
@@ -284,22 +336,14 @@ theorem mkEq_eq_boundedCode {α : Type*} [Encodable α] [Encodable (Σ l, L.Func
 theorem tag_boundedCode_bdEqual {α : Type*} [Encodable α] [Encodable (Σ l, L.Functions l)] {n : ℕ}
     (t₁ t₂ : L.Term (α ⊕ Fin n)) :
     BoundedFormulaCode.tag (t₁.bdEqual t₂).boundedCode = 1 := by
-  rw [tag_def, BoundedFormula.boundedCode_def, ofNat_encode_list]
-  simp only [Term.bdEqual, BoundedFormula.listEncode, List.map_cons, List.head?_cons,
-    Option.getD_some, FormulaCode.encode_inl_letter]
-  rw [ite_eq_left (by omega)]
+  rw [← mkEq_eq_boundedCode, tag_mkEq]
 
 /-- `args` recovers the codes of the two terms of an equality atom. -/
 @[simp]
 theorem args_boundedCode_bdEqual {α : Type*} [Encodable α] [Encodable (Σ l, L.Functions l)] {n : ℕ}
     (t₁ t₂ : L.Term (α ⊕ Fin n)) :
     BoundedFormulaCode.args (t₁.bdEqual t₂).boundedCode = [encode t₁, encode t₂] := by
-  rw [args_def, BoundedFormula.boundedCode_def, ofNat_encode_list]
-  simp only [Term.bdEqual, BoundedFormula.listEncode, List.map_cons, List.map_nil,
-    List.head?_cons, Option.getD_some, List.getElem?_cons_succ, List.getElem?_cons_zero,
-    FormulaCode.encode_inl_letter]
-  rw [ite_eq_left (by omega)]
-  simp only [Nat.mul_div_cancel_left _ (by omega : 0 < 2), Nat.unpair_pair]
+  rw [← mkEq_eq_boundedCode, args_mkEq]
 
 /-- `mkRel` builds the code of a relation atom. -/
 @[simp]
@@ -317,24 +361,14 @@ theorem mkRel_eq_boundedCode {α : Type*} [Encodable α] [Encodable (Σ l, L.Fun
 theorem tag_boundedCode_rel {α : Type*} [Encodable α] [Encodable (Σ l, L.Functions l)] {n l : ℕ}
     (R : L.Relations l) (ts : Fin l → L.Term (α ⊕ Fin n)) :
     BoundedFormulaCode.tag (rel R ts).boundedCode = 2 := by
-  rw [tag_def, BoundedFormula.boundedCode_def, ofNat_encode_list]
-  simp only [BoundedFormula.listEncode, List.cons_append, List.nil_append, List.map_cons,
-    List.head?_cons, Option.getD_some, FormulaCode.encode_inr_inl_letter]
-  rw [ite_eq_right (by omega), ite_eq_left (by omega)]
+  rw [← mkRel_eq_boundedCode, tag_mkRel]
 
 /-- `args` recovers the term codes of a relation atom. -/
 @[simp]
 theorem args_boundedCode_rel {α : Type*} [Encodable α] [Encodable (Σ l, L.Functions l)] {n l : ℕ}
     (R : L.Relations l) (ts : Fin l → L.Term (α ⊕ Fin n)) :
     BoundedFormulaCode.args (rel R ts).boundedCode = List.ofFn fun i => encode (ts i) := by
-  rw [args_def, BoundedFormula.boundedCode_def, ofNat_encode_list]
-  simp only [BoundedFormula.listEncode, List.cons_append, List.nil_append, List.map_cons,
-    List.head?_cons, Option.getD_some, List.tail_cons, FormulaCode.encode_inr_inl_letter,
-    List.map_map, List.ofFn_eq_map]
-  rw [ite_eq_right (by omega), ite_eq_left (by omega)]
-  congr 1; funext i
-  simp only [Function.comp_apply, FormulaCode.encode_inl_letter,
-    Nat.mul_div_cancel_left _ (by omega : 0 < 2), Nat.unpair_pair]
+  rw [← mkRel_eq_boundedCode, args_mkRel]
 
 /-- `mkImp` builds the code of an implication. -/
 @[simp]
@@ -349,20 +383,14 @@ theorem mkImp_eq_boundedCode {α : Type*} [Encodable α] [Encodable (Σ l, L.Fun
 theorem tag_boundedCode_imp {α : Type*} [Encodable α] [Encodable (Σ l, L.Functions l)] {n : ℕ}
     (φ₁ φ₂ : L.BoundedFormula α n) :
     BoundedFormulaCode.tag (φ₁.imp φ₂).boundedCode = 3 := by
-  rw [tag_def, BoundedFormula.boundedCode_def, ofNat_encode_list]
-  simp only [BoundedFormula.listEncode, List.cons_append, List.map_cons, List.head?_cons,
-    Option.getD_some, FormulaCode.encode_inr_inr_letter]
-  decide
+  rw [← mkImp_eq_boundedCode, tag_mkImp]
 
 /-- `args` returns `[]` on an implication. -/
 @[simp]
 theorem args_boundedCode_imp {α : Type*} [Encodable α] [Encodable (Σ l, L.Functions l)] {n : ℕ}
     (φ₁ φ₂ : L.BoundedFormula α n) :
     BoundedFormulaCode.args (φ₁.imp φ₂).boundedCode = [] := by
-  rw [args_def, BoundedFormula.boundedCode_def, ofNat_encode_list]
-  simp only [BoundedFormula.listEncode, List.cons_append, List.map_cons, List.head?_cons,
-    Option.getD_some, FormulaCode.encode_inr_inr_letter]
-  rw [ite_eq_right (by omega), ite_eq_right (by omega)]
+  rw [← mkImp_eq_boundedCode, args_mkImp]
 
 /-- `mkAll` builds the code of a universally quantified formula. -/
 @[simp]
@@ -377,20 +405,14 @@ theorem mkAll_eq_boundedCode {α : Type*} [Encodable α] [Encodable (Σ l, L.Fun
 theorem tag_boundedCode_all {α : Type*} [Encodable α] [Encodable (Σ l, L.Functions l)] {n : ℕ}
     (ψ : L.BoundedFormula α (n + 1)) :
     BoundedFormulaCode.tag ψ.all.boundedCode = 4 := by
-  rw [tag_def, BoundedFormula.boundedCode_def, ofNat_encode_list]
-  simp only [BoundedFormula.listEncode, List.map_cons, List.head?_cons, Option.getD_some,
-    FormulaCode.encode_inr_inr_letter]
-  decide
+  rw [← mkAll_eq_boundedCode, tag_mkAll]
 
 /-- `args` returns `[]` on a universally quantified formula. -/
 @[simp]
 theorem args_boundedCode_all {α : Type*} [Encodable α] [Encodable (Σ l, L.Functions l)] {n : ℕ}
     (ψ : L.BoundedFormula α (n + 1)) :
     BoundedFormulaCode.args ψ.all.boundedCode = [] := by
-  rw [args_def, BoundedFormula.boundedCode_def, ofNat_encode_list]
-  simp only [BoundedFormula.listEncode, List.map_cons, List.head?_cons, Option.getD_some,
-    FormulaCode.encode_inr_inr_letter]
-  rw [ite_eq_right (by omega), ite_eq_right (by omega)]
+  rw [← mkAll_eq_boundedCode, args_mkAll]
 
 end Correctness
 
