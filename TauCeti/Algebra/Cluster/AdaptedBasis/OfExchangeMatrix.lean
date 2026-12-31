@@ -393,15 +393,21 @@ theorem fzToLattice_exchangeMatrix_of_notMem_of_notMem {i j : I} (hi : i ∉ U) 
     B.fzToLattice.exchangeMatrix i j = 0 := by
   rw [fzToLattice_exchangeMatrix_apply, B.latticeForm_apply_of_notMem_of_notMem hi hj, zero_mul]
 
-/-- The round trip through the lattice presentation recovers the matrix of the extended exchange
-matrix; its symmetrizer is recovered only up to division by its greatest common divisor
-(`latticeToFZ_fzToLattice_symmetrizer`). -/
-@[simp]
-theorem latticeToFZ_fzToLattice_matrix : B.fzToLattice.latticeToFZ.matrix = B.matrix := by
-  ext i k
+/-- The round trip through the lattice presentation recovers each entry of the matrix of the
+extended exchange matrix. It is a `simp↓` lemma so that it fires before the general
+`SkewLatticeDatum.AdaptedBasis.latticeToFZ_matrix`. -/
+@[simp↓]
+theorem latticeToFZ_fzToLattice_matrix_apply (i : I) (k : {i // i ∈ U}) :
+    B.fzToLattice.latticeToFZ.matrix i k = B.matrix i k := by
   apply Int.cast_injective (α := ℚ)
   rw [SkewLatticeDatum.AdaptedBasis.intCast_latticeToFZ_matrix,
     B.fzToLattice_exchangeMatrix_of_mem k.property, Subtype.coe_eta]
+
+/-- The round trip through the lattice presentation recovers the matrix of the extended exchange
+matrix; its symmetrizer is recovered only up to division by its greatest common divisor
+(`latticeToFZ_fzToLattice_symmetrizer`). -/
+theorem latticeToFZ_fzToLattice_matrix : B.fzToLattice.latticeToFZ.matrix = B.matrix :=
+  Matrix.ext B.latticeToFZ_fzToLattice_matrix_apply
 
 /-- With a nonempty mutable set, the least common multiple of the mutable weights of the lattice
 presentation is `L / gcd(s)`, the least common multiple of the symmetrizer divided by its greatest
