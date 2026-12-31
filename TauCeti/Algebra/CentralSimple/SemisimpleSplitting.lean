@@ -33,6 +33,8 @@ all the embeddings because `V` is free over `F`.
 ## Main results
 
 * `TauCeti.Algebra.exists_algEquiv_pi_matrix`: the splitting of `L ⊗[K] B`.
+* `TauCeti.Algebra.isFiniteSplit_tensorProduct_of_injective_pi`: such a splitting of `L ⊗[K] B`
+  forces `L` to split `F / K`.
 * `TauCeti.Algebra.exists_linearEquiv_pi_tensorProduct`: the coordinates on `L ⊗[K] V`, for a
   `B`-module `V`.
 
@@ -115,14 +117,16 @@ theorem exists_algEquiv_pi_matrix [Algebra.IsFiniteSplit L (L ⊗[K] F)]
   rw [Module.finrank_baseChange, ← Module.finrank_mul_finrank K F B, hB, ← hcard]
   simp [Module.finrank_pi_fintype, Module.finrank_matrix, sq]
 
-/-- If `L ⊗[K] B` embeds into a product of matrix algebras indexed by the `K`-embeddings `F → L`,
-with `F` acting on the factor of `σ` through `σ`, then the embeddings separate the elements of
-`L ⊗[K] F`. -/
-theorem injective_pi_liftEquivRight [Nontrivial B] {n : ℕ}
-    {Φ : L ⊗[K] B →ₐ[L] ((F →ₐ[K] L) → Matrix (Fin n) (Fin n) L)} (hinj : Function.Injective Φ)
+/-- If `L ⊗[K] B` embeds into a product of `L`-algebras indexed by the `K`-embeddings `F → L`, for
+instance of matrix algebras, with `F` acting on the factor of `σ` through `σ`, then `L` splits the
+extension `F / K`. -/
+theorem isFiniteSplit_tensorProduct_of_injective_pi [Nontrivial B] [Finite (F →ₐ[K] L)]
+    {C : (F →ₐ[K] L) → Type*} [∀ σ, Semiring (C σ)] [∀ σ, Algebra L (C σ)]
+    {Φ : L ⊗[K] B →ₐ[L] ∀ σ, C σ} (hinj : Function.Injective Φ)
     (hΦ : ∀ x c σ, Φ (x ⊗ₜ algebraMap F B c) σ = (x * σ c) • 1) :
-    Function.Injective
-      (AlgHom.pi fun σ : F →ₐ[K] L ↦ Algebra.TensorProduct.liftEquivRight K L F L σ) := by
+    Algebra.IsFiniteSplit L (L ⊗[K] F) := by
+  refine .of_injective
+    (AlgHom.pi fun σ : F →ₐ[K] L ↦ Algebra.TensorProduct.liftEquivRight K L F L σ) ?_
   let f : L ⊗[K] F →ₗ[L] L ⊗[K] B := (IsScalarTower.toAlgHom K F B).toLinearMap.baseChange L
   have hf : Function.Injective f :=
     Module.Flat.lTensor_preserves_injective_linearMap (M := L)
@@ -156,7 +160,7 @@ theorem exists_linearEquiv_pi_tensorProduct {n : ℕ}
   have : Module.Finite K F := .left K F V
   have : Module.Finite F V := .right K F V
   have : Algebra.IsFiniteSplit L (L ⊗[K] F) :=
-    .of_injective _ (injective_pi_liftEquivRight (Φ := Φ.toAlgHom) Φ.injective hΦ)
+    isFiniteSplit_tensorProduct_of_injective_pi (Φ := Φ.toAlgHom) Φ.injective hΦ
   let θ : L ⊗[K] B →ₐ[L] Module.End L (L ⊗[K] V) :=
     (Module.endTensorEndAlgHom (R := K) (S := L) (A := L) (M := L) (N := V)).comp
     (Algebra.TensorProduct.map (Algebra.lsmul L L L) (Algebra.lsmul K K V))

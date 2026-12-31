@@ -49,10 +49,10 @@ Grassmannians
 (`TauCeti.AlgebraicGeometry.NaiveModelDatum.IsSplit.isPullback_flagGrassmannianProduct`). For `R` a
 discrete valuation ring and `K` its fraction field, this is the generic fibre.
 
-The naive local model datum of an EL datum satisfies `IsSplit` after base change to a field which
-splits the algebra of the EL datum
-(`TauCeti.ELDatum.exists_isSplit_naiveModelDatum_standard` in
-`TauCeti.AlgebraicGeometry.LocalModel.Naive.Splitting`).
+Split data arise from the standard systems of modules of an EL datum `(B, V, O_B, 𝓛)`, after base
+change to a field `L` which splits `B`: see
+`TauCeti.ELDatum.exists_isSplit_naiveModelDatum_standard`, whose hypotheses include that the
+prescribed determinant polynomial is that of a finite module over `L ⊗ B`.
 
 The points of a split datum with duality conditions are described in the same way
 (`TauCeti.AlgebraicGeometry.NaiveModelDatum.IsSplit.pointsEquiv`). The resulting scheme is treated

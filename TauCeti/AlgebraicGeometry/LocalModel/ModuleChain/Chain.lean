@@ -175,26 +175,28 @@ variable {R L : Type*} [CommRing R] [Algebra O R] [CommRing L] [Algebra O L] [Al
   [Algebra R L] [IsScalarTower O K L] [IsScalarTower O R L]
 
 variable (L) in
-/-- **The standard system over an extension of `K`.** If the lattice `Λ` is free, the extension of
-the module `R ⊗ Λ` of the standard system over `R` to an `R`-algebra `L` over `K` is `L ⊗ V`. -/
-noncomputable def standardBaseChangeEquiv (Λ : D.Lattice) [Module.Free O Λ.toSubmodule] :
+/-- **The standard system over an extension of `K`.** If `V` is the scalar extension of the lattice
+`Λ`, for instance if `Λ` is free (`Submodule.isBaseChange_subtype`), the extension of the module
+`R ⊗ Λ` of the standard system over `R` to an `R`-algebra `L` over `K` is `L ⊗ V`. -/
+noncomputable def standardBaseChangeEquiv (Λ : D.Lattice)
+    (hΛ : IsBaseChange K Λ.toSubmodule.subtype) :
     L ⊗[R] (D.standard R).obj Λ ≃ₗ[L] L ⊗[K] V :=
-  Λ.toSubmodule.baseChangeBaseChangeEquiv K R L
+  Λ.toSubmodule.baseChangeBaseChangeEquiv R L hΛ
 
 /-- The isomorphism `L ⊗ (R ⊗ Λ) ≃ L ⊗ V` sends `x ⊗ (r ⊗ v)` to `r x ⊗ v`. -/
 @[simp]
-theorem standardBaseChangeEquiv_tmul (Λ : D.Lattice) [Module.Free O Λ.toSubmodule] (x : L) (r : R)
-    (v : Λ.toSubmodule) :
-    D.standardBaseChangeEquiv L Λ (x ⊗ₜ[R] (r ⊗ₜ[O] v : R ⊗[O] Λ.toSubmodule)) =
+theorem standardBaseChangeEquiv_tmul (Λ : D.Lattice)
+    (hΛ : IsBaseChange K Λ.toSubmodule.subtype) (x : L) (r : R) (v : Λ.toSubmodule) :
+    D.standardBaseChangeEquiv L Λ hΛ (x ⊗ₜ[R] (r ⊗ₜ[O] v : R ⊗[O] Λ.toSubmodule)) =
       (r • x) ⊗ₜ[K] (v : V) :=
   Submodule.baseChangeBaseChangeEquiv_tmul ..
 
 /-- The inverse of the isomorphism `L ⊗ (R ⊗ Λ) ≃ L ⊗ V` sends `x ⊗ v`, for `v` in `Λ`, to
 `x ⊗ (1 ⊗ v)`. -/
 @[simp]
-theorem standardBaseChangeEquiv_symm_tmul_coe (Λ : D.Lattice) [Module.Free O Λ.toSubmodule] (x : L)
-    (v : Λ.toSubmodule) :
-    (D.standardBaseChangeEquiv (R := R) L Λ).symm (x ⊗ₜ[K] (v : V)) =
+theorem standardBaseChangeEquiv_symm_tmul_coe (Λ : D.Lattice)
+    (hΛ : IsBaseChange K Λ.toSubmodule.subtype) (x : L) (v : Λ.toSubmodule) :
+    (D.standardBaseChangeEquiv (R := R) L Λ hΛ).symm (x ⊗ₜ[K] (v : V)) =
       x ⊗ₜ[R] (1 ⊗ₜ[O] v : R ⊗[O] Λ.toSubmodule) :=
   Submodule.baseChangeBaseChangeEquiv_symm_tmul_coe ..
 
@@ -202,23 +204,24 @@ variable [IsScalarTower K B V]
 
 /-- Over an extension of `K`, the maps of the standard system lying over `b` become multiplication
 by `b` on `L ⊗ V`. In particular they become isomorphisms. -/
-theorem standardBaseChangeEquiv_map (b : D.normalizer) {Λ Λ' : D.Lattice}
-    [Module.Free O Λ.toSubmodule] [Module.Free O Λ'.toSubmodule] (h : b • Λ ≤ Λ')
-    (x : L ⊗[R] (D.standard R).obj Λ) :
-    D.standardBaseChangeEquiv L Λ' (((D.standard R).map b h).baseChange L x) =
-      (Algebra.lsmul K K V ((b : Bˣ) : B)).baseChange L (D.standardBaseChangeEquiv L Λ x) := by
+theorem standardBaseChangeEquiv_map {Λ Λ' : D.Lattice}
+    (hΛ : IsBaseChange K Λ.toSubmodule.subtype) (hΛ' : IsBaseChange K Λ'.toSubmodule.subtype)
+    (b : D.normalizer) (h : b • Λ ≤ Λ') (x : L ⊗[R] (D.standard R).obj Λ) :
+    D.standardBaseChangeEquiv L Λ' hΛ' (((D.standard R).map b h).baseChange L x) =
+      (Algebra.lsmul K K V ((b : Bˣ) : B)).baseChange L (D.standardBaseChangeEquiv L Λ hΛ x) := by
   rw [PeriodicSystem.baseChange_map]
-  exact Submodule.baseChangeBaseChangeEquiv_baseChange (D.latticeSystem.map b h)
+  exact Submodule.baseChangeBaseChangeEquiv_baseChange hΛ hΛ' (D.latticeSystem.map b h)
     (Algebra.lsmul K K V ((b : Bˣ) : B)) (D.coe_latticeSystem_map b h) x
 
 /-- Over an extension of `K`, the action of `O_B` on the standard system becomes its action on
 `L ⊗ V` through `B`. -/
-theorem standardBaseChangeEquiv_action {Λ : D.Lattice} [Module.Free O Λ.toSubmodule]
-    (a : D.order) (x : L ⊗[R] (D.standard R).obj Λ) :
-    D.standardBaseChangeEquiv L Λ (((D.standard R).action Λ a).baseChange L x) =
-      (Algebra.lsmul K K V (a : B)).baseChange L (D.standardBaseChangeEquiv L Λ x) := by
+theorem standardBaseChangeEquiv_action {Λ : D.Lattice}
+    (hΛ : IsBaseChange K Λ.toSubmodule.subtype) (a : D.order)
+    (x : L ⊗[R] (D.standard R).obj Λ) :
+    D.standardBaseChangeEquiv L Λ hΛ (((D.standard R).action Λ a).baseChange L x) =
+      (Algebra.lsmul K K V (a : B)).baseChange L (D.standardBaseChangeEquiv L Λ hΛ x) := by
   rw [PeriodicSystem.baseChange_action]
-  exact Submodule.baseChangeBaseChangeEquiv_baseChange (D.latticeSystem.action Λ a)
+  exact Submodule.baseChangeBaseChangeEquiv_baseChange hΛ hΛ (D.latticeSystem.action Λ a)
     (Algebra.lsmul K K V (a : B)) (D.coe_latticeSystem_action Λ a) x
 
 end BaseChange

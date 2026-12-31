@@ -145,19 +145,17 @@ theorem projectiveDetPoly_lsmul_pi_matrix {d : ι → ℕ}
   simp [Matrix.sum_apply]
 
 /-- **The determinant polynomial in coordinates.** Let `N` be a module with coordinates
-`∏ i, (R ^ d i) ^ m i` in which the family `φ` acts as elements `ρ k` of `∏ i, M_{m i}(R)`. The
-determinant polynomial of `φ` is `∏ i, det (∑ k, X k • ρ k i) ^ d i`. -/
-theorem projectiveDetPoly_eq_prod_of_linearEquiv_pi_matrix {R N ι κ : Type*} [CommRing R]
-    [AddCommGroup N] [Module R N] [Module.Finite R N] [Module.Projective R N] [Fintype ι]
-    [Fintype κ] {m : ι → Type*} [∀ i, Fintype (m i)] [∀ i, DecidableEq (m i)] {d : ι → ℕ}
-    (E : N ≃ₗ[R] ∀ i, m i → Fin (d i) → R) {φ : κ → Module.End R N}
-    {ρ : κ → ∀ i, Matrix (m i) (m i) R} (h : ∀ k x, E (φ k x) = ρ k • E x) :
+`∏ i, Q i ^ m i`, for finite projective modules `Q i` of constant ranks `d i`, in which the family
+`φ` acts as elements `ρ k` of `∏ i, M_{m i}(A)`. The determinant polynomial of `φ` is
+`∏ i, det (∑ k, X k • ρ k i) ^ d i`. -/
+theorem projectiveDetPoly_eq_prod_of_linearEquiv_pi_matrix {N : Type*} [AddCommGroup N] [Module A N]
+    [Module.Finite A N] [Module.Projective A N] {d : ι → ℕ}
+    (hd : ∀ i p, rankAtStalk (R := A) (Q i) p = d i) (E : N ≃ₗ[A] ∀ i, m i → Q i)
+    {φ : κ → Module.End A N} {ρ : κ → ∀ i, Matrix (m i) (m i) A}
+    (h : ∀ k x, E (φ k x) = ρ k • E x) :
     projectiveDetPoly φ =
-      ∏ i, (∑ k, (X k : MvPolynomial κ R) • (ρ k i).map C).det ^ d i := by
-  have hd (i : ι) (p : PrimeSpectrum R) : Module.rankAtStalk (R := R) (Fin (d i) → R) p = d i := by
-    have := p.nontrivial
-    simp [Module.rankAtStalk_eq_finrank_of_free]
-  rw [projectiveDetPoly_congr E (ψ := fun k ↦ Algebra.lsmul R R (∀ i, m i → Fin (d i) → R) (ρ k)) h]
+      ∏ i, (∑ k, (X k : MvPolynomial κ A) • (ρ k i).map C).det ^ d i := by
+  rw [projectiveDetPoly_congr E (ψ := fun k ↦ Algebra.lsmul A A (∀ i, m i → Q i) (ρ k)) h]
   have h' := projectiveDetPoly_lsmul_pi_matrix ρ hd
   simp only [Algebra.algebraMap_self, MvPolynomial.map_id, RingHom.coe_id, Matrix.map_id] at h'
   exact h'

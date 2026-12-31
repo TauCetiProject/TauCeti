@@ -166,6 +166,7 @@ noncomputable def naiveModelHomEquiv :
       fun N ↦ (isPoint_naiveModelDatum_iff c N).symm).symm
 
 /-- In the coordinates `c i`, the bijection `naiveModelHomEquiv` is `NaiveModelDatum.homEquiv`. -/
+@[simp]
 theorem grassmannianCongr_naiveModelHomEquiv
     (f : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶
       (P.naiveModelDatum Λ c b d p).scheme) (i : Fin n) :
@@ -177,6 +178,16 @@ theorem grassmannianCongr_naiveModelHomEquiv
   -- What remains is the value of `Equiv.subtypeEquiv` (`Equiv.subtypeEquiv_apply`). It does not
   -- rewrite, since the rank of the datum is `d` only by definition.
   rfl
+
+/-- In the coordinates `c i`, the point of the naive local model which `naiveModelHomEquiv` attaches
+to a family `N` of submodules of the modules `A ⊗ P.obj (Λ i)` is the transport of `N`. -/
+@[simp]
+theorem homEquiv_naiveModelHomEquiv_symm
+    (N : {N : ∀ i, G(d, A ⊗[R] P.obj (Λ i); A) // P.IsNaivePoint Λ b p N}) (i : Fin n) :
+    (NaiveModelDatum.homEquiv (D := P.naiveModelDatum Λ c b d p)
+        ((naiveModelHomEquiv c).symm N)).val i =
+      ((c i).baseChange R A _ _).grassmannianCongr (N.val i) := by
+  rw [← grassmannianCongr_naiveModelHomEquiv, Equiv.apply_symm_apply]
 
 /-- **Naturality.** Precomposition by an affine algebra map base changes each of the submodules
 which correspond to an affine point of the naive local model. -/

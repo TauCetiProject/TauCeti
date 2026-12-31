@@ -57,7 +57,7 @@ section MultiplicitySpace
 variable [Ring R]
 
 /-- The matrix units commute with the scalars of the base ring. -/
-theorem piSingle_single_smul_smul {X : Type*} [AddCommGroup X] [Module R X]
+theorem piSingle_single_smul_comm {X : Type*} [AddCommGroup X] [Module R X]
     [Module (∀ i, Matrix (m i) (m i) R) X] [IsScalarTower R (∀ i, Matrix (m i) (m i) R) X] (i : ι)
     (a b : m i) (r : R) (x : X) :
     (Pi.single i (single a b (1 : R)) : ∀ i, Matrix (m i) (m i) R) • r • x =
@@ -84,7 +84,7 @@ def multiplicitySpace (i : ι) : Submodule R (m i → X) where
     split_ifs <;> simp
   zero_mem' := by simp
   smul_mem' r w hw a b c := by
-    rw [Pi.smul_apply, piSingle_single_smul_smul, hw a b c]
+    rw [Pi.smul_apply, piSingle_single_smul_comm, hw a b c]
     split_ifs <;> simp
 
 variable {R m X}

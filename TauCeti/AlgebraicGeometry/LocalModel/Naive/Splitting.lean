@@ -27,10 +27,10 @@ reflex field.
 The naive local model over `R` is the one of the standard system `Λ ↦ R ⊗ Λ`
 (`TauCeti.ELDatum.PeriodicSystem.naiveModelDatum`), with the determinant polynomial of a finite
 module `V₁` over `L ⊗ B`, the weight space of the minuscule cocharacter. It is taken for a finite
-family of lattices `Λ i`, which are free over `O`, and for a finite family of elements `b k` which
-generate `O_B` as an `O`-module. This file proves that its fibre over `L` is smooth and, if there is
-at least one lattice `Λ i` and `B` is not zero, that it is a product of Grassmannians indexed by the
-embeddings `σ`. Without lattices the model is the base.
+family of lattices `Λ i` with `V = K ⊗ Λ i`, such as free ones, and for a finite family of elements
+`b k` which generate `O_B` as an `O`-module. This file proves that its fibre over `L` is smooth and,
+if there is at least one lattice `Λ i` and `B` is not zero, that it is a product of Grassmannians
+indexed by the embeddings `σ`. Without lattices the model is the base.
 
 * Over `L` all the modules `R ⊗ Λ` become `L ⊗ V`, on which the maps of the system are
   multiplication by units of `B`.
@@ -129,8 +129,9 @@ variable {F : Type*} [Field F] [Algebra K F] [Algebra F B] [IsScalarTower K F B]
 
 /-- **The naive local model datum of an EL datum becomes split over a splitting field.** Suppose
 that the field `L` splits the extension `F / K` and the `F`-algebra `B` along every embedding
-`σ : F → L`. Let the lattices `Λ i` be free over `O`, let the `b k` generate `O_B` as an
-`O`-module, and let the image of `p` in `L` be the determinant polynomial of a finite
+`σ : F → L`. Let `V` be the scalar extension of each of the lattices `Λ i`, for instance let them be
+free over `O` (`Submodule.isBaseChange_subtype`). Let the `b k` generate `O_B` as an `O`-module, and
+let the image of `p` in `L` be the determinant polynomial of a finite
 representation `θ` of `L ⊗ B` on `V₁`.
 
 Then the base change to `L` of the datum of the standard system, with quotients of rank `dim V₁`,
@@ -138,7 +139,7 @@ is split. The multiplicity space is `L ^ r` with `deg B * r = dim_F V`, and `deg
 `d j` is the dimension of the subspace of `V₁` on which `F` acts through the `j`th embedding. -/
 theorem exists_isSplit_naiveModelDatum_standard
     (hB : ∀ σ : F →ₐ[K] L, let _ := σ.toRingHom.toAlgebra; Algebra.IsSplittingField F B L)
-    (Λ : Fin n → D.Lattice) [∀ i, Module.Free O (Λ i).toSubmodule]
+    (Λ : Fin n → D.Lattice) (hΛ : ∀ i, IsBaseChange K (Λ i).toSubmodule.subtype)
     (c : ∀ i, (D.standard R).obj (Λ i) ≃ₗ[R] M) {b : κ → D.order}
     (hb : Submodule.span O (Set.range b) = ⊤) (θ : L ⊗[K] B →ₐ[L] Module.End L V₁)
     {p : MvPolynomial κ R}
@@ -191,12 +192,13 @@ theorem exists_isSplit_naiveModelDatum_standard
   rw [hrank]
   refine ⟨r, d ∘ ε, _, _, hr, fun j ↦ by simpa using hd (ε j),
     PeriodicSystem.isSplit_baseChange_naiveModelDatum c
-      (q := fun i ↦ D.standardBaseChangeEquiv L (Λ i) ≪≫ₗ E') hspan
+      (q := fun i ↦ D.standardBaseChangeEquiv L (Λ i) (hΛ i) ≪≫ₗ E') hspan
       (fun i k x ↦ by
         simp only [LinearEquiv.trans_apply, D.standardBaseChangeEquiv_action, hE'])
       (fun g i j h ↦ ⟨Units.map ψ g, fun x ↦ by
-        simp only [hψ, LinearEquiv.trans_apply, D.standardBaseChangeEquiv_map, hE']⟩) ?_⟩
-  refine hp.trans ((LinearMap.projectiveDetPoly_eq_prod_of_linearEquiv_pi_matrix E₁
+        simp only [hψ, LinearEquiv.trans_apply, D.standardBaseChangeEquiv_map (hΛ i) (hΛ j), hE']⟩) ?_⟩
+  refine hp.trans ((LinearMap.projectiveDetPoly_eq_prod_of_linearEquiv_pi_matrix
+    (d := d) (fun σ q ↦ by simp) E₁
     (ρ := fun k ↦ Φ (1 ⊗ₜ (b k : B))) fun k x ↦ hE₁ _ x).trans ?_)
   simp only [hΨ]
   exact (ε.prod_comp fun σ ↦ (∑ k, (MvPolynomial.X k : MvPolynomial κ L) •
@@ -208,7 +210,7 @@ zero, the fibre product of the naive local model with `Spec L` over `Spec R` is 
 embeddings of `F` in `L` of the Grassmannians of quotients of `L ^ r` of rank `d j`. -/
 theorem exists_isPullback_naiveModelDatum_standard [NeZero n] [Nontrivial B]
     (hB : ∀ σ : F →ₐ[K] L, let _ := σ.toRingHom.toAlgebra; Algebra.IsSplittingField F B L)
-    (Λ : Fin n → D.Lattice) [∀ i, Module.Free O (Λ i).toSubmodule]
+    (Λ : Fin n → D.Lattice) (hΛ : ∀ i, IsBaseChange K (Λ i).toSubmodule.subtype)
     (c : ∀ i, (D.standard R).obj (Λ i) ≃ₗ[R] M) {b : κ → D.order}
     (hb : Submodule.span O (Set.range b) = ⊤) (θ : L ⊗[K] B →ₐ[L] Module.End L V₁)
     {p : MvPolynomial κ R}
@@ -224,7 +226,7 @@ theorem exists_isPullback_naiveModelDatum_standard [NeZero n] [Nontrivial B]
         ((D.standard R).naiveModelDatum Λ c b (Module.finrank L V₁) p).scheme.hom
         (Spec.algebraMap R L) := by
   obtain ⟨r, d, e, ρ, hr, hd, h⟩ :=
-    D.exists_isSplit_naiveModelDatum_standard hB Λ c hb θ hp ε
+    D.exists_isSplit_naiveModelDatum_standard hB Λ hΛ c hb θ hp ε
   obtain ⟨Φ, -⟩ := Algebra.exists_algEquiv_pi_matrix (K := K) hB
   obtain ⟨-, hdeg⟩ := exists_ne_zero_of_algEquiv_pi_matrix Φ
   have : NeZero (Algebra.deg F B) := ⟨hdeg⟩
@@ -235,7 +237,7 @@ theorem exists_isPullback_naiveModelDatum_standard [NeZero n] [Nontrivial B]
 smooth. The naive local model itself need not be smooth or flat over `R`. -/
 theorem smooth_pullback_snd_naiveModelDatum_standard
     (hB : ∀ σ : F →ₐ[K] L, let _ := σ.toRingHom.toAlgebra; Algebra.IsSplittingField F B L)
-    (Λ : Fin n → D.Lattice) [∀ i, Module.Free O (Λ i).toSubmodule]
+    (Λ : Fin n → D.Lattice) (hΛ : ∀ i, IsBaseChange K (Λ i).toSubmodule.subtype)
     (c : ∀ i, (D.standard R).obj (Λ i) ≃ₗ[R] M) {b : κ → D.order}
     (hb : Submodule.span O (Set.range b) = ⊤) (θ : L ⊗[K] B →ₐ[L] Module.End L V₁)
     {p : MvPolynomial κ R}
@@ -244,7 +246,7 @@ theorem smooth_pullback_snd_naiveModelDatum_standard
       ((D.standard R).naiveModelDatum Λ c b (Module.finrank L V₁) p).scheme.hom
       (Spec.algebraMap R L)) := by
   have := Algebra.IsFiniteSplit.finite_algHom K L F
-  obtain ⟨r, d, e, ρ, -, -, h⟩ := D.exists_isSplit_naiveModelDatum_standard hB Λ c hb θ hp
+  obtain ⟨r, d, e, ρ, -, -, h⟩ := D.exists_isSplit_naiveModelDatum_standard hB Λ hΛ c hb θ hp
     (Finite.equivFin (F →ₐ[K] L)).symm
   exact h.smooth_pullback_snd
 
