@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Erf.Iterated
 import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.Complex.Sector.RealPart
 import TauCeti.Analysis.Complex.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Bounds
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Erfc
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.LargeArgument
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.RemainderBounds
@@ -47,6 +48,9 @@ so the partial sums are alternately upper and lower bounds.
   remainder.
 * `TauCeti.isEquivalent_iteratedErfc`: the leading behaviour of `iⁿ erfc` in the sector.
 * `TauCeti.Complex.isBigO_erfc_sub_sum`: the expansion of `erfc` in the sector, with its remainder.
+* `TauCeti.Complex.isBigO_mul_faddeeva_I_mul_sub_sum`: the expansion in the closed right half-plane,
+  for the Faddeeva function `w(iz) = e^{z²} erfc z`.
+* `TauCeti.Complex.isBigO_log_mul_faddeeva_add`: `log (√π z w(iz)) = −1/(2z²) + O(|z|⁻⁴)` there.
 * `TauCeti.Complex.isBigO_erfc_sub_two_sub_sum`: the expansion of `erfc` in the opposite sector.
 * `TauCeti.Real.isBigO_erfc_sub_sum`: the expansion of `erfc` as `x → +∞` along the real axis.
 * `TauCeti.Complex.norm_erfc_sub_sum_le`: the remainder for `erfc`, `|arg z| ≤ π/4`.
@@ -144,6 +148,47 @@ theorem Complex.isBigO_erfc_sub_sum {δ : ℝ} (hδ : 0 < δ) (N : ℕ) :
       pow_mul (2 : ℂ), show (2 : ℂ) ^ 2 = 4 by norm_num]
     simp only [Nat.factorial_zero, Nat.cast_one, one_mul]
     field_simp
+
+/-- The expansion of `√π z w(iz) = √π z e^{z²} erfc z` as `z → ∞` in the closed right
+half-plane (DLMF 7.12.1). -/
+theorem Complex.isBigO_mul_faddeeva_I_mul_sub_sum (N : ℕ) :
+    (fun z : ℂ => √π * z * faddeeva (I * z) -
+        ∑ m ∈ range N, (-1) ^ m * (ascPochhammer ℂ m).eval (1 / 2) / z ^ (2 * m))
+      =O[cobounded ℂ ⊓ 𝓟 {z | 0 ≤ z.re}] fun z => (‖z‖ ^ (2 * N))⁻¹ := by
+  have hset : {z : ℂ | |arg z| ≤ 3 * π / 4 - π / 4} = {z | 0 ≤ z.re} := by
+    ext z
+    rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, ← abs_arg_le_pi_div_two_iff]
+    ring_nf
+  have h := Complex.isBigO_erfc_sub_sum (δ := π / 4) (by positivity) N
+  rw [hset] at h
+  refine h.congr (fun z => by rw [faddeeva_I_mul, ← mul_assoc]) fun z => ?_
+  rw [Real.rpow_neg (norm_nonneg z)]
+  norm_cast
+
+/-- `√π z w(iz) → 1` as `z → ∞` in the closed right half-plane. -/
+theorem Complex.tendsto_mul_faddeeva_I_mul_cobounded :
+    Tendsto (fun z : ℂ => √π * z * faddeeva (I * z)) (cobounded ℂ ⊓ 𝓟 {z | 0 ≤ z.re}) (𝓝 1) := by
+  have h := (Complex.isBigO_mul_faddeeva_I_mul_sub_sum 1).trans_tendsto (tendsto_inv_atTop_zero.comp
+    ((tendsto_pow_atTop (by norm_num)).comp (tendsto_norm_cobounded_atTop.mono_left inf_le_left)))
+  simpa using h.add_const 1
+
+/-- `log (√π z e^{z²} erfc z) = −1/(2z²) + O(|z|⁻⁴)` in the closed right half-plane. -/
+theorem Complex.isBigO_log_mul_faddeeva_add :
+    (fun z : ℂ => Complex.log (√π * z * faddeeva (I * z)) + 1 / (2 * z ^ 2))
+      =O[cobounded ℂ ⊓ 𝓟 {z | 0 ≤ z.re}] fun z => (‖z‖ ^ 4)⁻¹ := by
+  set l := cobounded ℂ ⊓ 𝓟 {z : ℂ | 0 ≤ z.re}
+  set u : ℂ → ℂ := fun z => √π * z * faddeeva (I * z) - 1 with hu
+  have h2 : (fun z => u z + 1 / (2 * z ^ 2)) =O[l] fun z => (‖z‖ ^ 4)⁻¹ :=
+    (Complex.isBigO_mul_faddeeva_I_mul_sub_sum 2).congr_left fun z => by
+      simp [hu, sum_range_succ]
+      ring
+  have h1 : u =O[l] fun z => (‖z‖ ^ 2)⁻¹ := by
+    simpa [hu, l] using Complex.isBigO_mul_faddeeva_I_mul_sub_sum 1
+  have hlog : (fun z => Complex.log (√π * z * faddeeva (I * z)) - u z) =O[l]
+      fun z => (‖z‖ ^ 4)⁻¹ :=
+    (Complex.isBigO_log_sub_sub_one_sq Complex.tendsto_mul_faddeeva_I_mul_cobounded
+      h1).congr_right fun z => by rw [inv_pow, ← pow_mul]
+  exact (hlog.add h2).congr_left fun z => by ring
 
 /-- **The expansion of `erfc` in the left sector** (DLMF 7.12.1 for `erfc (−z)`): for every `δ > 0`
 and every `N`, as `z → ∞` in `|arg (−z)| ≤ 3π/4 − δ`,

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.Examples
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.NearestPoint
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.InnerProductSpace.Normalize
 import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
 
@@ -110,10 +111,8 @@ theorem matrixNearestPoint_eq_div_norm_of_forall_mem
 /-- **`π_{U(1)} (1 + i) = (1 + i) / √2`.** -/
 example (G : ClosedSubgroup (Matrix.unitaryGroup (Fin 1) ℂ)) (hG : ∀ g, g ∈ G) :
     G.matrixNearestPoint !![1 + Complex.I] = !![(1 + Complex.I) / √2] := by
-  have h : ‖1 + Complex.I‖ = √2 := by
-    rw [Complex.norm_def, Complex.normSq_apply]
-    norm_num
-  rw [matrixNearestPoint_eq_div_norm_of_forall_mem G hG (by simp [Complex.ext_iff]), h]
+  rw [matrixNearestPoint_eq_div_norm_of_forall_mem G hG (by simp [Complex.ext_iff]),
+    Complex.norm_one_add_I]
 
 /-- **The derivative of `π_{U(1)}` at `1`** is `a + ib ↦ ib`, the projection onto `𝔤 = iℝ`. -/
 example (G : ClosedSubgroup (Matrix.unitaryGroup (Fin 1) ℂ)) (hG : ∀ g, g ∈ G) (a b : ℝ) :

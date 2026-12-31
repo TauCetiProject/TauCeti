@@ -92,6 +92,8 @@ singularity of `log (1 - t z)` along a real ray into `|log |t - Re(z⁻¹)||`.
   `z (log (z + c) - log z) → c` as `z → ∞`.
 * `Complex.tendsto_log_add_sub_log`: the unscaled logarithm difference tends to zero
   on those sectors.
+* `Complex.isBigO_log_of_isBigO_sub_one`, `Complex.isBigO_log_sub_sub_one_sq`: if `v → 1` and
+  `v - 1 = O(r)`, then `log v = O(r)` and `log v = v - 1 + O(r ^ 2)`.
 -/
 
 public section
@@ -438,5 +440,25 @@ theorem tendsto_log_add_sub_log (c : ℂ) {δ : ℝ} (hδ : 0 < δ) :
     (f := fun z : ℂ => z)
   · simpa only [smul_eq_mul] using (tendsto_mul_log_add_sub_log c hδ).norm.isBoundedUnder_le
   · exact tendsto_id.mono_left inf_le_left
+
+open Filter Topology Asymptotics in
+/-- If `v → 1`, then a bound for `v - 1` is a bound for `log v`. -/
+theorem isBigO_log_of_isBigO_sub_one {α F : Type*} [Norm F] {l : Filter α} {v : α → ℂ}
+    {r : α → F} (hv1 : Tendsto v l (𝓝 1)) (hv : (fun x ↦ v x - 1) =O[l] r) :
+    (fun x ↦ log (v x)) =O[l] r := by
+  have h := (hasDerivAt_log one_mem_slitPlane).isBigO_sub.comp_tendsto hv1
+  simp only [Function.comp_def, log_one, sub_zero] at h
+  exact h.trans hv
+
+open Filter Topology Asymptotics in
+/-- If `v → 1` and `v - 1 = O(r)`, then `log v = v - 1 + O(r ^ 2)`. -/
+theorem isBigO_log_sub_sub_one_sq {α R : Type*} [NormedRing R] [NormMulClass R]
+    {l : Filter α} {v : α → ℂ} {r : α → R} (hv1 : Tendsto v l (𝓝 1))
+    (hv : (fun x ↦ v x - 1) =O[l] r) :
+    (fun x ↦ log (v x) - (v x - 1)) =O[l] fun x ↦ r x ^ 2 := by
+  have h0 : Tendsto (fun x ↦ v x - 1) l (𝓝 0) := by simpa using hv1.sub_const 1
+  have hsq : (fun x ↦ (v x - 1) ^ 2) =O[l] fun x ↦ r x ^ 2 := by
+    simpa only [sq] using hv.mul hv
+  exact ((log_sub_self_isBigO.comp_tendsto h0).trans hsq).congr_left fun x ↦ by simp
 
 end Complex

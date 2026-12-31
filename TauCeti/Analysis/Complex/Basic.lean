@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.Semireal.Defs
+public import Mathlib.Analysis.Asymptotics.Basic
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
@@ -160,6 +161,9 @@ are the `a + r * (b - a)` with `r` real (`Complex.mem_affineSpan_pair_iff`).
 On the closed right half-plane `0 ≤ z.re`, `1 + z` has real part and norm at least `1`
 (`Complex.one_le_re_one_add`, `Complex.one_le_norm_one_add`). More generally, on the closed
 half-plane `-η ≤ z.re`, `1 + z` has norm at least `1 - η` (`Complex.one_sub_le_norm_one_add`).
+Since `v ^ 2 - 1 = (v - 1) (1 + v)`, a bound `v ^ 2 - 1 = O(r)` for a function `v` with values in
+the closed right half-plane gives `v - 1 = O(r)`
+(`Complex.isBigO_sub_one_of_isBigO_sq_sub_one`).
 For real `t ≥ 0` and `β ≠ 0` with `0 ≤ β.re`, shifting both terms of a quotient gives
 `‖(α + t) / (β + t)‖ ≤ ‖α / β‖ + 1` (`Complex.norm_add_ofReal_div_add_ofReal_le`).
 
@@ -630,6 +634,12 @@ theorem tendsto_ofReal_nhdsGT_nhdsNE (a : ℝ) :
 theorem one_add_I_sq : (1 + I) ^ 2 = 2 * I := by
   linear_combination I_sq
 
+/-- The modulus of `1 + i`. -/
+@[simp]
+theorem norm_one_add_I : ‖1 + I‖ = √2 := by
+  rw [norm_def, normSq_apply]
+  norm_num
+
 /-- The square of `1 - i`. -/
 theorem one_sub_I_sq : (1 - I) ^ 2 = -(2 * I) := by
   linear_combination I_sq
@@ -1058,6 +1068,15 @@ theorem one_le_re_one_add {z : ℂ} (hz : 0 ≤ z.re) : 1 ≤ (1 + z).re := by
 /-- For `z` in the closed right half-plane (`0 ≤ z.re`), `1 + z` has norm at least `1`. -/
 theorem one_le_norm_one_add {z : ℂ} (hz : 0 ≤ z.re) : 1 ≤ ‖1 + z‖ :=
   (one_le_re_one_add hz).trans (re_le_norm _)
+
+open Filter Asymptotics in
+/-- In the closed right half-plane, a bound for `v ^ 2 - 1` is a bound for `v - 1`. -/
+theorem isBigO_sub_one_of_isBigO_sq_sub_one {α F : Type*} [Norm F] {l : Filter α} {v : α → ℂ}
+    {r : α → F} (hre : ∀ᶠ x in l, 0 ≤ (v x).re) (hv : (fun x ↦ v x ^ 2 - 1) =O[l] r) :
+    (fun x ↦ v x - 1) =O[l] r := by
+  refine (IsBigO.of_bound' (hre.mono fun x hx ↦ ?_)).trans hv
+  rw [show v x ^ 2 - 1 = (v x - 1) * (1 + v x) by ring, norm_mul]
+  exact le_mul_of_one_le_right (norm_nonneg _) (one_le_norm_one_add hx)
 
 /-- On the closed half-plane `-η ≤ z.re`, `1 + z` has norm at least `1 - η`. -/
 theorem one_sub_le_norm_one_add {η : ℝ} {z : ℂ} (hz : -η ≤ z.re) : 1 - η ≤ ‖1 + z‖ :=
