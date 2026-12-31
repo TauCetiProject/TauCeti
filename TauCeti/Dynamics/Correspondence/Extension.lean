@@ -13,6 +13,7 @@ public import TauCeti.Dynamics.Correspondence
 import Mathlib.Algebra.BigOperators.Group.List.Basic
 import Mathlib.Data.List.Fold
 import Mathlib.Data.List.Perm.Basic
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Logic.Function.DependsOn
 
 /-!
@@ -192,7 +193,7 @@ theorem list_prod_apply_eq_smul_of_foldl_image_subset (R : ι → SetRel X X) (w
         rw [map_smul, Pi.smul_apply, hg i (by simp) x (hb hx)]
       _ = _ := by rw [smul_smul, mul_comm]
 
-/-- A simultaneous eigenfunction for commuting local operators with unit eigenvalues
+/-- A simultaneous eigenfunction for commuting local operators with invertible eigenvalues
 extends uniquely on a region covered by stable sets that can each be carried into the
 original stable set. The covering words can vary across the region. -/
 theorem exists_eigenfunction_extension_of_foldl_image_subset (R : ι → SetRel X X)
@@ -238,7 +239,7 @@ variable {K : Type*} [CommSemiring K] [∀ x, AddCommMonoid (V x)] [∀ x, Modul
 /-- Suppose every step weakly increases every degree and the gain in `d i` under `i`
 is positive on `(c i, b i]`. Assume compactness of the step spaces and lower
 semicontinuity of the gains over closed bands `[a, b i]` with `c i < a`.
-A simultaneous eigenfunction for commuting local operators with unit eigenvalues
+A simultaneous eigenfunction for commuting local operators with invertible eigenvalues
 on a stable set containing the box `d i ≥ b i` extends uniquely to the region
 `d i > c i` for all `i`. A single normalized product computes the extension on
 each closed box with lower bounds strictly above the walls. -/

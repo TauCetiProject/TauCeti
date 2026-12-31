@@ -200,20 +200,6 @@ theorem exists_foldl_image_subset_of_isCompact [Finite ι]
 
 end OrderedGroup
 
-/-- A nondecreasing step that can fix only integral values strictly increases a
-coordinate lying between consecutive integers. -/
-theorem lt_of_eq_imp_intCast_of_mem_Ioo [AddCommGroupWithOne A] [PartialOrder A]
-    [AddLeftMono A] {x y : A} {m : ℤ} (h : x ≤ y) (hrigid : x = y → ∃ k : ℤ, x = k)
-    (hx : x ∈ Ioo ((m : A) - 1) m) : x < y := by
-  refine h.lt_of_ne fun heq ↦ ?_
-  obtain ⟨k, hk⟩ := hrigid heq
-  have hgap : (m : A) - x ∈ Ioo 0 1 :=
-    ⟨sub_pos.mpr hx.2, sub_lt_comm.mp hx.1⟩
-  have h01 := hgap.1.trans hgap.2
-  let : ZeroLEOneClass A := ⟨h01.le⟩
-  let : NeZero (1 : A) := ⟨h01.ne'⟩
-  exact ne_intCast_of_mem_Ioo_zero_one hgap (m - k) (by rw [hk, Int.cast_sub])
-
 /-- Uniform progress between consecutive integral walls. Let the coordinates take values
 in an Archimedean linearly ordered additive group with one. Suppose each correspondence
 `i` in a finite family weakly increases `d i`, with equality possible only at integers,
