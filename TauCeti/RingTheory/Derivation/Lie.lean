@@ -137,12 +137,26 @@ theorem Compatible.smul_snd (r : R) (P : Derivation.couple k R S) :
     (Compatible.smul r P).val.2 = r • P.val.2 :=
   (rfl)
 
+section
+
+variable {T : Type*} [CommRing T] [Algebra k T] [Algebra R T] [Algebra S T]
+  [IsScalarTower R S T] [IsScalarTower k R T]
+
+/-- Compatible lifts of the same base derivation to `S` and to `T` agree on the image of `R` in
+`T`. -/
+theorem Compatible.algebraMap_apply_algebraMap_eq (P : Derivation.couple k R S)
+    (Q : Derivation.couple k R T) (h : P.val.2 = Q.val.2) (r : R) :
+    algebraMap S T (P.val.1 (algebraMap R S r)) = Q.val.1 (algebraMap R T r) := by
+  have hP : P.val.1 (algebraMap R S r) = algebraMap R S (P.val.2 r) := Compatible.apply P r
+  have hQ : Q.val.1 (algebraMap R T r) = algebraMap R T (Q.val.2 r) := Compatible.apply Q r
+  rw [hP, hQ, ← IsScalarTower.algebraMap_apply R S T, h]
+
+end
+
 /-- Two compatible lifts of the same base derivation agree on `algebraMap R S`. -/
 theorem Compatible.apply_algebraMap_eq (P Q : Derivation.couple k R S) (h : P.val.2 = Q.val.2)
     (r : R) : P.val.1 (algebraMap R S r) = Q.val.1 (algebraMap R S r) := by
-  have hP : P.val.1 (algebraMap R S r) = algebraMap R S (P.val.2 r) := Compatible.apply P r
-  have hQ : Q.val.1 (algebraMap R S r) = algebraMap R S (Q.val.2 r) := Compatible.apply Q r
-  rw [hP, hQ, h]
+  simpa using Compatible.algebraMap_apply_algebraMap_eq (T := S) P Q h r
 
 /-- The difference of two compatible lifts of the same base derivation is a relative
 `R`-derivation of `S`. -/
@@ -176,15 +190,6 @@ variable {k R S T : Type*} [CommRing k] [CommRing R] [CommRing S] [CommRing T]
   [Algebra k S] [Algebra R S] [Algebra k T] [Algebra R T] [Algebra S T] [IsScalarTower R S T]
 
 variable [Algebra k R] [IsScalarTower k R S] [IsScalarTower k R T]
-
-/-- Compatible lifts of the same base derivation to `S` and to `T` agree on the image of `R` in
-`T`. -/
-theorem Compatible.algebraMap_apply_algebraMap_eq (P : Derivation.couple k R S)
-    (Q : Derivation.couple k R T) (h : P.val.2 = Q.val.2) (r : R) :
-    algebraMap S T (P.val.1 (algebraMap R S r)) = Q.val.1 (algebraMap R T r) := by
-  have hP : P.val.1 (algebraMap R S r) = algebraMap R S (P.val.2 r) := Compatible.apply P r
-  have hQ : Q.val.1 (algebraMap R T r) = algebraMap R T (Q.val.2 r) := Compatible.apply Q r
-  rw [hP, hQ, ← IsScalarTower.algebraMap_apply R S T, h]
 
 /-- For a tower `k → R → S → T` and compatible lifts `P : Derivation.couple k R S`,
 `Q : Derivation.couple k R T` of the same base derivation (`P.val.2 = Q.val.2`), the discrepancy

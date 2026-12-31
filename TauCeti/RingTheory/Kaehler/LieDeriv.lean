@@ -53,6 +53,9 @@ Lie derivatives. This is a representation of the Lie algebra `L`
 
 ## Main results
 
+* `AlgHom.D_apply_algebraMap_eq_zero_of_commute` and
+  `Derivation.D_apply_algebraMap_eq_zero_of_discrepancy` transport the lift condition
+  along an algebra map or a discrepancy derivation.
 * `Derivation.kaehlerLieDeriv_D`, `Derivation.kaehlerLieDeriv_smul`: action on exact differentials
   and `S`-scalar Leibniz rule.
 * `Derivation.exists_apply_D_eq_iff`: exact criterion for a `k`-linear endomorphism `L` of
@@ -249,6 +252,33 @@ theorem D_algebraMap_eq_zero_of_sub_eq {P Q : Derivation k S S} {ε : Derivation
     KaehlerDifferential.D R S (Q (algebraMap R S r)) = 0 := by
   rw [← sub_sub_cancel (P _) (Q _), hε, ε.map_algebraMap, sub_zero]
   exact hP r
+
+section
+
+variable {kS kT T : Type*} [CommRing kS] [CommRing kT] [CommRing T] [Algebra kS S]
+  [Algebra kT T] [Algebra R T] [Algebra S T] [IsScalarTower R S T]
+
+omit [Algebra S T] [IsScalarTower R S T] in
+/-- Agreement on the base transports the Kähler lift condition to the target. -/
+theorem _root_.AlgHom.D_apply_algebraMap_eq_zero_of_commute (f : S →ₐ[R] T)
+    {P : Derivation kS S S} {Q : Derivation kT T T}
+    (hS : ∀ r : R, KaehlerDifferential.D R S (P (algebraMap R S r)) = 0)
+    (h : ∀ r, f (P (algebraMap R S r)) = Q (algebraMap R T r)) (r : R) :
+    KaehlerDifferential.D R T (Q (algebraMap R T r)) = 0 := by
+  rw [← h, ← KaehlerDifferential.mapSemilinear_D, hS, map_zero]
+
+/-- The discrepancy vanishes on the base, so the target has a Kähler lift. -/
+theorem D_apply_algebraMap_eq_zero_of_discrepancy {δS : Derivation kS S S} {δT : Derivation kT T T}
+    (hS : ∀ r : R, KaehlerDifferential.D R S (δS (algebraMap R S r)) = 0)
+    {Δ : Derivation R S T} (hΔ : ∀ s : S, Δ s = algebraMap S T (δS s) - δT (algebraMap S T s))
+    (r : R) : KaehlerDifferential.D R T (δT (algebraMap R T r)) = 0 := by
+  refine (IsScalarTower.toAlgHom R S T).D_apply_algebraMap_eq_zero_of_commute
+    (Q := δT) hS (fun a ↦ ?_) r
+  have e := hΔ (algebraMap R S a)
+  rw [Derivation.map_algebraMap, ← IsScalarTower.algebraMap_apply] at e
+  exact sub_eq_zero.mp e.symm
+
+end
 
 /-- If each `δ i : Derivation k S S` for `i ∈ t` satisfies the lift condition for `Ω[S⁄R]`, so
 does `∑ i ∈ t, δ i`. -/

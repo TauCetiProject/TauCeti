@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 
 /-!
-# Exchanging an interval integral with an integral of a continuous function
+# Exchanging an interval integral with a Bochner integral
 
 Mathlib's `MeasureTheory.intervalIntegral_integral_swap` exchanges an interval integral with a
 Bochner integral of a jointly integrable function. For a jointly continuous integrand that vanishes
@@ -60,3 +59,42 @@ theorem integral_smul_intervalIntegral_swap {𝕜 : Type*} [NormedField 𝕜] [N
     smul_comm _ _ _)
 
 end TauCeti
+
+namespace MeasureTheory.AEStronglyMeasurable
+
+open Set
+
+variable {X E : Type*} [MeasurableSpace X] {ν : Measure X} [SFinite ν]
+  [NormedAddCommGroup E] {B : ℝ}
+  [NormedSpace ℝ E]
+
+variable {μ : Measure ℝ} {v : ℝ → X → E} {a t : ℝ}
+  [IsFiniteMeasure (μ.restrict (Ioc a t))]
+  (hv : AEStronglyMeasurable (Function.uncurry v) ((μ.restrict (Ioc a t)).prod ν))
+  (hB : ∀ᵐ z ∂((μ.restrict (Ioc a t)).prod ν), ‖v z.1 z.2‖ ≤ B)
+
+include hv hB
+
+/-- Exchange the time and space integrals over `(s, t]` for an integrable weight and a
+function that is measurable and essentially bounded on `(a, t] × X`. -/
+theorem intervalIntegral_sub_intervalIntegral_eq_integral_smul_setIntegral
+    {𝕜 : Type*} [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] [SMulCommClass ℝ 𝕜 E]
+    {k : X → 𝕜} (hk : Integrable k ν) {s : ℝ} (hs : a ≤ s) (hst : s ≤ t) :
+    (∫ τ in a..t, (∫ x, k x • v τ x ∂ν) ∂μ) - ∫ τ in a..s, (∫ x, k x • v τ x ∂ν) ∂μ =
+      ∫ x, k x • (∫ τ in Ioc s t, v τ x ∂μ) ∂ν := by
+  have hi := hv.integrable_smul_prod hB hk
+  have hint : IntegrableOn (fun τ ↦ ∫ x, k x • v τ x ∂ν) (Ioc a t) μ :=
+    hi.integral_prod_left
+  rw [intervalIntegral.integral_interval_sub_left
+    ((intervalIntegrable_iff_integrableOn_Ioc_of_le (hs.trans hst)).2 hint)
+    ((intervalIntegrable_iff_integrableOn_Ioc_of_le hs).2
+      (hint.mono_set (Ioc_subset_Ioc le_rfl hst))),
+    intervalIntegral.integral_of_le hst]
+  have hle := Measure.restrict_mono (Ioc_subset_Ioc_left (b := t) hs) (le_refl μ)
+  have := isFiniteMeasure_of_le _ hle
+  refine (integral_integral_swap (hi.mono_measure (Measure.prod_mono hle le_rfl))).trans ?_
+  refine integral_congr_ae ?_
+  filter_upwards [hv.ae_integrable_prodMk_right hB] with x hx
+  exact (hx.mono_measure hle).integral_smul (k x)
+
+end MeasureTheory.AEStronglyMeasurable

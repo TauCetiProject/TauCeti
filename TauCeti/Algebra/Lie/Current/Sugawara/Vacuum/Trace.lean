@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Current.Vacuum.Center
+public import TauCeti.Algebra.Lie.Current.Vacuum.Symbol
 public import TauCeti.Algebra.Lie.Current.Vacuum.VectorField
 public import TauCeti.LinearAlgebra.Matrix.Manin
 import TauCeti.Algebra.Lie.GeneralLinear.Basic
@@ -76,6 +76,9 @@ acting on a module.
   `S₂ = φ(1)₋₂ |0⟩ + ∑ᵢⱼ φ(Eᵢⱼ)₋₁ φ(Eⱼᵢ)₋₁ |0⟩`.
 * `TauCeti.CurrentAlgebra.traceSugawaraVacuum_mem_eigenspace_vacuumDegreeOperator`: `Sₘ` has
   conformal weight `m`.
+* `TauCeti.CurrentAlgebra.hasVacuumSymbol_traceSugawaraVacuum`: over a field, the symbol of `Sₘ` in
+  degree `m` is the trace of the `m`-th power of the matrix of the `φ(Eᵢⱼ)` over `S(L)`, evaluated
+  at the origin of the arcs of `L*`.
 * `TauCeti.CurrentAlgebra.ncoeff_zero_currentField_traceSugawaraVacuum_eq_zero`: the zeroth modes
   kill `Sₘ`, at every level.
 * `TauCeti.CurrentAlgebra.ncoeff_currentField_traceSugawaraVacuum_eq_zero`: all nonnegative modes
@@ -610,5 +613,56 @@ theorem traceSugawaraVacuum_mem_eigenspace_vacuumDegreeOperator (m : ℕ) :
           (ih k j)
 
 end Affine
+
+/-! ### Symbols of the trace states -/
+
+section Symbol
+
+open HasseSchmidtAlgebra
+
+variable {K L n : Type*} [Field K] [LieRing L] [LieAlgebra K L] [Fintype n] [DecidableEq n]
+  {Φ : LinearMap.BilinForm K L} {hΦ : Φ.lieInvariant L} {hΦs : Φ.IsSymm} {a : K}
+  (φ : Matrix n n K →ₗ⁅K⁆ L)
+
+/-- **Symbols of the powers of `T + E₋₁`.** The entries of `(T + E₋₁) ^ m`, applied to the vacuum,
+have as symbols in degree `m` the entries of the `m`-th power of the matrix of the `φ(Eᵢⱼ)` over
+`S(L)`, evaluated at the origin of the arcs of `L*`. The translation operator does not contribute,
+since it preserves the filtration degree. -/
+theorem hasVacuumSymbol_translationCurrentMatrix_pow_apply_vacuum (m : ℕ) (i j : n) :
+    HasVacuumSymbol Φ hΦ hΦs a m
+      ((translationCurrentMatrix Φ hΦ hΦs a φ ^ m) i j (vacuum Φ hΦ hΦs a))
+      (jetCoord K ⊤ ((of (fun k l ↦ SymmetricAlgebra.ι K L (φ (single k l 1))) ^ m) i j) 0) := by
+  induction m generalizing i with
+  | zero =>
+    obtain rfl | hij := eq_or_ne i j
+    · simpa using HasVacuumSymbol.vacuum Φ hΦ hΦs a
+    · simp [hij]
+  | succ m ih =>
+    rw [pow_succ', pow_succ', Matrix.mul_apply, Matrix.mul_apply, LinearMap.sum_apply,
+      ← universalDerivation_apply, map_sum]
+    refine .sum _ fun k _ ↦ ?_
+    have hT : HasVacuumSymbol Φ hΦ hΦs a (m + 1)
+        ((if i = k then vacuumTranslation Φ hΦ hΦs a else 0)
+          ((translationCurrentMatrix Φ hΦ hΦs a φ ^ m) k j (vacuum Φ hΦ hΦs a))) 0 := by
+      split_ifs
+      · exact (ih k).translation.of_lt m.lt_succ_self
+      · exact .zero Φ hΦ hΦs a _
+    have hJ := (ih k).envelopingι_smul (φ (single i k 1)) (m := -1) (by norm_num)
+    rw [add_comm] at hJ
+    convert hT.add hJ using 1
+    · simp [translationCurrentMatrix_apply, envelopingAction_apply]
+    · simp
+
+/-- **The symbol of the trace state `Sₘ`** in degree `m` is the trace of the `m`-th power of the
+matrix of the `φ(Eᵢⱼ)` over `S(L)`, evaluated at the origin of the arcs of `L*`, at every level. -/
+theorem hasVacuumSymbol_traceSugawaraVacuum (m : ℕ) :
+    HasVacuumSymbol Φ hΦ hΦs a m (traceSugawaraVacuum Φ hΦ hΦs a φ m)
+      (jetCoord K ⊤ (of (fun k l ↦ SymmetricAlgebra.ι K L (φ (single k l 1))) ^ m).trace 0) := by
+  rw [traceSugawaraVacuum_def, trace, trace, LinearMap.sum_apply, ← universalDerivation_apply,
+    map_sum]
+  simp only [diag_apply, universalDerivation_apply]
+  exact .sum _ fun i _ ↦ hasVacuumSymbol_translationCurrentMatrix_pow_apply_vacuum φ m i i
+
+end Symbol
 
 end TauCeti.CurrentAlgebra

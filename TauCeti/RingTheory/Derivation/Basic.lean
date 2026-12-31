@@ -579,7 +579,8 @@ end SubRelative
 
 section PullbackDiscrepancy
 
-variable {kS kT R S T : Type*} [CommRing kS] [CommRing kT] [CommRing R] [CommRing S] [CommRing T]
+variable {kS kT R S T : Type*} [CommSemiring kS] [CommSemiring kT] [CommSemiring R]
+  [CommRing S] [CommRing T]
   [Algebra kS S] [Algebra R S] [Algebra kT T] [Algebra R T] [Algebra S T] [IsScalarTower R S T]
 
 /-- For a tower `R → S → T` and derivations `δS` of `S` and `δT` of `T` that agree on the image

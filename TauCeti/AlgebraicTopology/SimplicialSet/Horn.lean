@@ -39,9 +39,13 @@ face `j` to its image under `f j` (`SSet.horn.IsCompatible.desc_app_ι_app`), an
 to a simplex `σ`, the faces of `σ` are the members of `f`
 (`SSet.horn.IsCompatible.δ_yonedaEquiv_of_desc_eq`). A family of simplices whose faces other than
 the `0`th are constant at a vertex is compatible on the horn `Λ[n + 2, 0]`
-(`SSet.horn.IsCompatible.of_δ_succ`). An edge of a face of a horn is an edge of the horn
-(`SSet.horn.ι_app_edge`); in particular the initial edges of `Λ[2, 0]` and `Λ[3, 0]` are edges
-of their last faces (`SSet.horn.edge_two_zero_eq_ι_app`, `SSet.horn.edge_three_zero_eq_ι_app`).
+(`SSet.horn.IsCompatible.of_δ_succ`). More generally, a family is compatible when the faces of
+its members are given by a symmetric function of the two omitted vertices
+(`SSet.horn.IsCompatible.of_δ_eq`), and then the faces of the remaining face of a filler are given
+by the same function (`SSet.stdSimplex.δ_comp_δ_comp_eq_of_forall_ne`). An edge of a face of a horn
+is an edge of the horn (`SSet.horn.ι_app_edge`); in particular the initial edges of `Λ[2, 0]` and
+`Λ[3, 0]` are edges of their last faces (`SSet.horn.edge_two_zero_eq_ι_app`,
+`SSet.horn.edge_three_zero_eq_ι_app`).
 The two targets of the span `Λ[2, 0]` and the two sources of the cospan `Λ[2, 2]` include into
 these horns through `SSet.horn₂₀.ιTargets` and `SSet.horn₂₂.ιSources`, which horn reversal
 exchanges (`SSet.horn₂₂.ιSources_comp_opIso_inv`). The first source of `Λ[2, 2]`, Mathlib's vertex
@@ -126,6 +130,43 @@ lemma horn.IsCompatible.of_δ_succ {n : ℕ} {x : X _⦋0⦌}
   · rw [Fin.pred_eq_iff_eq_succ] at h
     subst h
     exact hj (Fin.ext (by simpa [Fin.lt_def] using hjk))
+
+/-- A family of `(n + 1)`-simplices indexed by the faces `j ≠ i` of `Δ[n + 2]` is compatible on the
+horn `Λ[n + 2, i]` when the faces of its members are the values of a symmetric function `G` of pairs
+of vertices of `Δ[n + 2]`: the face `l` of the member `j` omits the vertices `j` and
+`j.succAbove l`, and is `G j (j.succAbove l)`. -/
+lemma horn.IsCompatible.of_δ_eq {n : ℕ} {i : Fin (n + 3)}
+    {f : ∀ j : Fin (n + 3), j ≠ i → (Δ[n + 1] ⟶ X)} (G : Fin (n + 3) → Fin (n + 3) → (Δ[n] ⟶ X))
+    (hG : ∀ a b, G a b = G b a)
+    (hf : ∀ j hj (l : Fin (n + 2)), stdSimplex.δ l ≫ f j hj = G j (j.succAbove l)) :
+    horn.IsCompatible f := by
+  rw [horn.isCompatible_iff]
+  intro j k hj hk hjk
+  rw [hf, hf, Fin.succAbove_pred_of_lt _ _ hjk, Fin.succAbove_castPred_of_lt _ _ hjk, hG]
+
+/-- Let `G` be a symmetric function of pairs of vertices of `Δ[n + 2]`, and `φ` an
+`(n + 2)`-simplex such that for every `j ≠ i` the face `l` of the face `j` of `φ` is
+`G j (j.succAbove l)`. Then the faces of the face `i` of `φ` are given by `G` as well. This
+computes the remaining face of a filler of a horn whose faces are described as in
+`SSet.horn.IsCompatible.of_δ_eq`. -/
+lemma stdSimplex.δ_comp_δ_comp_eq_of_forall_ne {n : ℕ} (φ : Δ[n + 2] ⟶ X)
+    (G : Fin (n + 3) → Fin (n + 3) → (Δ[n] ⟶ X)) (hG : ∀ a b, G a b = G b a) (i : Fin (n + 3))
+    (hφ : ∀ j, j ≠ i → ∀ l : Fin (n + 2),
+      stdSimplex.δ l ≫ stdSimplex.δ j ≫ φ = G j (j.succAbove l))
+    (l : Fin (n + 2)) :
+    stdSimplex.δ l ≫ stdSimplex.δ i ≫ φ = G i (i.succAbove l) := by
+  rcases lt_or_ge l.castSucc i with h | h
+  · obtain ⟨i, rfl⟩ := Fin.eq_succ_of_ne_zero (Fin.ne_zero_of_lt h)
+    have hl : l ≤ i := Fin.castSucc_lt_succ_iff.1 h
+    rw [Fin.succAbove_of_castSucc_lt _ _ h, ← Category.assoc, stdSimplex.δ_comp_δ hl,
+      Category.assoc, hφ _ (Fin.ne_of_lt h), hG,
+      Fin.succAbove_of_le_castSucc _ _ (Fin.castSucc_le_castSucc_iff.2 hl)]
+  · obtain ⟨i, rfl⟩ :=
+      Fin.eq_castSucc_of_ne_last (Fin.ne_last_of_lt (h.trans_lt (Fin.castSucc_lt_last l)))
+    have hl : i ≤ l := Fin.castSucc_le_castSucc_iff.1 h
+    rw [Fin.succAbove_of_le_castSucc _ _ h, ← Category.assoc, ← stdSimplex.δ_comp_δ hl,
+      Category.assoc, hφ _ (Fin.ne_of_gt (Fin.castSucc_lt_succ_iff.2 hl)), hG,
+      Fin.succAbove_of_castSucc_lt _ _ (Fin.castSucc_lt_succ_iff.2 hl)]
 
 /-- A map `p` has the right lifting property with respect to the horn inclusion
 `Λ[n + 1, i] ⟶ Δ[n + 1]` exactly when every compatible family of faces in the source of `p`,

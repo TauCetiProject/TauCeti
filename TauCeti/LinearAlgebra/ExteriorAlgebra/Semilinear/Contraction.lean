@@ -209,11 +209,7 @@ for all `m`. -/
 theorem semilinearContraction_eq_zero_of_fst_eq_zero (φ : M →ₛₗ[a] R' × M')
     (hφ : ∀ m, (φ m).fst = 0) (x : ExteriorAlgebra R M) :
     semilinearContraction φ x = 0 := by
-  induction x using ExteriorAlgebra.induction with
-  | algebraMap r => simp
-  | ι m => simp [hφ m]
-  | add x y hx hy => simp [hx, hy]
-  | mul x y hx hy => simp [semilinearContraction_mul, hx, hy]
+  simpa using semilinearContraction_smul 0 φ φ (fun m ↦ by simp [hφ m]) (fun _ ↦ rfl) x
 
 /-- Semilinear contraction along `LinearMap.inr R' R' M' ∘ₛₗ f` vanishes identically. -/
 @[simp]

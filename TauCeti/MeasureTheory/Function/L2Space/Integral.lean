@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -57,19 +58,16 @@ namespace TauCeti
 theorem memLp_two_of_bounds {f : α → ℝ} {A M : ℝ} (hM0 : 0 ≤ M) (hf : Integrable f μ)
     (hA : ∫ y, ‖f y‖ ∂μ ≤ A) (hM : ∀ᵐ y ∂μ, ‖f y‖ ≤ M) :
     ∃ hm : MemLp f 2 μ, ‖hm.toLp f‖ ≤ √(M * A) := by
-  have hle : ∀ᵐ y ∂μ, ‖f y * f y‖ ≤ M * ‖f y‖ := hM.mono fun y hy ↦ by
-    rw [norm_mul]; exact mul_le_mul_of_nonneg_right hy (norm_nonneg _)
-  have hsq : Integrable (fun y ↦ f y * f y) μ :=
-    (hf.norm.const_mul M).mono' (hf.aestronglyMeasurable.mul hf.aestronglyMeasurable) hle
-  have hm : MemLp f 2 μ :=
-    (memLp_two_iff_integrable_sq hf.aestronglyMeasurable).2 (by simpa [sq] using hsq)
-  refine ⟨hm, (le_abs_self _).trans (Real.abs_le_sqrt ?_)⟩
-  rw [← real_inner_self_eq_norm_sq, L2.inner_eq_integral_mul hm.coeFn_toLp]
-  calc ∫ x, hm.toLp f x * f x ∂μ = ∫ x, f x * f x ∂μ :=
-        integral_congr_ae (hm.coeFn_toLp.mono fun x hx ↦ by simp only [hx])
-    _ ≤ ∫ x, M * ‖f x‖ ∂μ := integral_mono_ae hsq (hf.norm.const_mul M)
-        (hle.mono fun y hy ↦ (Real.le_norm_self _).trans hy)
-    _ ≤ M * A := by rw [integral_const_mul]; exact mul_le_mul_of_nonneg_left hA hM0
+  have hM' : ∀ᵐ y ∂μ, ‖f y‖ₑ ≤ ENNReal.ofReal M := hM.mono fun y hy ↦ by
+    rw [← ofReal_norm]; exact ENNReal.ofReal_le_ofReal hy
+  refine ⟨hf.1.memLp_two_of_ae_enorm_le_of_lintegral_ne_top hM' ENNReal.ofReal_ne_top
+    hf.hasFiniteIntegral.ne, (le_abs_self _).trans (Real.abs_le_sqrt ?_)⟩
+  have h := hf.1.eLpNorm_two_sq_le_mul_lintegral_of_ae_enorm_le hM'
+  rw [← ofReal_integral_norm_eq_lintegral_eNorm hf, ← ENNReal.ofReal_mul hM0] at h
+  rw [Lp.norm_toLp, ← ENNReal.toReal_pow]
+  calc (eLpNorm f 2 μ ^ 2).toReal ≤ M * ∫ y, ‖f y‖ ∂μ :=
+        ENNReal.toReal_le_of_le_ofReal (mul_nonneg hM0 (integral_nonneg fun _ ↦ norm_nonneg _)) h
+    _ ≤ M * A := mul_le_mul_of_nonneg_left hA hM0
 
 /-- A bounded function on a set of finite measure, extended by zero, is in `L²`. -/
 theorem memLp_two_indicator {g : α → ℝ} {s : Set α} (hs : MeasurableSet s) (hμs : μ s < ∞)
