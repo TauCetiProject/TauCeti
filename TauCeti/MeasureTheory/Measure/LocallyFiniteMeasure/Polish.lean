@@ -499,7 +499,7 @@ instance : IsCompletelyMetrizableSpace (LocallyFiniteMeasure S) := by
 
 /-- **The space of locally finite measures is Polish** in the vague topology, on a locally compact
 second countable Hausdorff space `S` with its Borel σ-algebra [Kallenberg, Lemma 4.5]. -/
-instance polishSpace_locallyFiniteMeasure : PolishSpace (LocallyFiniteMeasure S) :=
+instance instPolishSpace : PolishSpace (LocallyFiniteMeasure S) :=
   inferInstance
 
 end TauCeti.LocallyFiniteMeasure
