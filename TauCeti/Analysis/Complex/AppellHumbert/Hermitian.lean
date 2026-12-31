@@ -18,8 +18,11 @@ import TauCeti.LinearAlgebra.BilinearForm.Semicharacter
 An Appell–Humbert datum `(B, χ)` for a subgroup `L` of a complex normed space `V` is *Hermitian*
 (`TauCeti.AppellHumbertData.IsHermitian`) if `conj (B (u, v)) = B (v, u)`, that is, if
 `B (u, v) = π H (v, u)` for a Hermitian form `H`. These are the data `(H, χ)` of the classical
-Appell–Humbert theorem. A Hermitian datum is determined by its Riemann form `E = Im H` and its
-semicharacter (`TauCeti.AppellHumbertData.IsHermitian.ext`).
+Appell–Humbert theorem: `H` is `TauCeti.AppellHumbertData.IsHermitian.hermitianForm`, and the datum
+is `TauCeti.AppellHumbertData.ofHermitian` of `H` and `χ`
+(`TauCeti.AppellHumbertData.IsHermitian.ofHermitian_hermitianForm`). A Hermitian datum is determined
+by its Riemann form `E = Im H` and its semicharacter
+(`TauCeti.AppellHumbertData.IsHermitian.ext`).
 
 Every datum `D` has a Hermitian datum `D.toHermitian` with the same Riemann form and the same
 semicharacter, whose form is the Hermitian part of the form of `D`. The factors of automorphy of `D`
@@ -37,6 +40,8 @@ form of a Hermitian datum (`TauCeti.AppellHumbertData.exists_isHermitian_riemann
 
 * `TauCeti.AppellHumbertData.IsHermitian`, `TauCeti.AppellHumbertData.hermitianAddSubgroup`: the
   Hermitian data, and the subgroup they form.
+* `TauCeti.AppellHumbertData.IsHermitian.hermitianForm`: the Hermitian form `H` of a Hermitian
+  datum.
 * `TauCeti.AppellHumbertData.toHermitian`: the Hermitian datum of an Appell–Humbert datum.
 * `TauCeti.AppellHumbertData.ofRiemannForm`: the Hermitian datum of a real alternating form
   invariant under multiplication by `i` and a semicharacter.
@@ -90,6 +95,46 @@ theorem isHermitian_ofHermitian (H : V →L[ℂ] V →L⋆[ℂ] ℂ) (hH : ∀ u
     (hα : ∀ (l m : L) (n : ℤ), (H l m).im = n → (α (l + m) : ℂ) = (-1) ^ n * α l * α m) :
     (ofHermitian H hH h_int α hα).IsHermitian := fun u v ↦ by
   rw [form_ofHermitian_apply, form_ofHermitian_apply, map_mul, conj_ofReal, hH]
+
+/-- The Hermitian form `H (u, v) = π⁻¹ B (v, u)` of a Hermitian datum: complex linear in the first
+variable and conjugate linear in the second. The datum is that of `H` and its semicharacter
+(`TauCeti.AppellHumbertData.IsHermitian.ofHermitian_hermitianForm`). -/
+noncomputable def IsHermitian.hermitianForm (hD : D.IsHermitian) : V →L[ℂ] V →L⋆[ℂ] ℂ :=
+  ContinuousLinearMap.flip
+    { toFun u := (π : ℂ)⁻¹ • D.form u
+      map_add' u v := by rw [map_add, smul_add]
+      map_smul' c u := by
+        ext v
+        simp only [← hD.hermitianPart_eq, _root_.smul_apply, hermitianPart_smul_apply, smul_eq_mul]
+        ring
+      cont := by fun_prop }
+
+/-- The defining formula `H (u, v) = π⁻¹ B (v, u)` of the Hermitian form of a Hermitian datum. -/
+theorem IsHermitian.hermitianForm_apply (hD : D.IsHermitian) (u v : V) :
+    hD.hermitianForm u v = (π : ℂ)⁻¹ * D.form v u := (rfl)
+
+/-- The Hermitian form of a Hermitian datum is Hermitian. -/
+theorem IsHermitian.conj_hermitianForm_apply (hD : D.IsHermitian) (u v : V) :
+    conj (hD.hermitianForm u v) = hD.hermitianForm v u := by
+  rw [hermitianForm_apply, hermitianForm_apply, map_mul, hD.conj_form_apply, map_inv₀, conj_ofReal]
+
+/-- The imaginary part of the Hermitian form of a Hermitian datum is its Riemann form. -/
+@[simp]
+theorem IsHermitian.im_hermitianForm_apply (hD : D.IsHermitian) (u v : V) :
+    (hD.hermitianForm u v).im = D.riemannForm u v := by
+  rw [hermitianForm_apply, ← hD.hermitianPart_eq, ← ofReal_inv, im_ofReal_mul,
+    im_hermitianPart_apply, D.riemannForm_swap]
+  field_simp
+
+/-- **A Hermitian datum is the datum of its Hermitian form and its semicharacter.** -/
+theorem IsHermitian.ofHermitian_hermitianForm (hD : D.IsHermitian) :
+    ofHermitian hD.hermitianForm hD.conj_hermitianForm_apply
+      (fun l m ↦ by simpa using D.exists_riemannForm_eq_intCast l m) D.semichar
+      (fun l m _ hn ↦ D.semichar_add_eq_neg_one_zpow_mul l m (by simpa using hn)) = D := by
+  refine AppellHumbertData.ext ?_ (semichar_ofHermitian ..)
+  ext u v
+  rw [form_ofHermitian_apply, hermitianForm_apply,
+    mul_inv_cancel_left₀ (ofReal_ne_zero.2 Real.pi_ne_zero)]
 
 /-- The form of a Hermitian datum is determined by its Riemann form `E`, as
 `B (u, v) = π (E (i u, v) - i E (u, v))`. -/

@@ -85,7 +85,7 @@ private theorem convolution_add_sub_eq (hρ : Continuous ρ) (hρs : HasCompactS
     (hh : Continuous h) (hc : Differentiable ℂ c) {l : V} (hhc : ∀ z, h (z + l) - h z = c z)
     (z : V) : (ρ ⋆[.lsmul ℝ ℝ, μ] h) (z + l) - (ρ ⋆[.lsmul ℝ ℝ, μ] h) z = c z := by
   have hi {g : V → W} (hg : Continuous g) : Integrable (fun t ↦ ρ t • g (z - t)) μ :=
-    Continuous.integrable_of_hasCompactSupport (by fun_prop) hρs.smul_right
+    hρs.convolutionExists_left (.lsmul ℝ ℝ) hρ hg.locallyIntegrable z
   have hcρ := hc.convolution_lsmul_eq_smul μ hρ hρs hρc z
   rw [hρ₁, one_smul, convolution_lsmul] at hcρ
   rw [← hcρ, convolution_lsmul, convolution_lsmul, sub_eq_iff_eq_add', ← integral_add (hi hh)
@@ -107,8 +107,8 @@ private theorem contDiff_and_convolution_complexAntilinearPartL (hρ : ContDiff 
     simpa only [funext hρh, add_sub_cancel_right] using h₁.sub (contDiff_const (c := m))
   refine ⟨hh₁, funext fun z ↦ ?_⟩
   have hi : Integrable (fun t ↦ ρ t • fderiv ℝ h (z - t)) μ :=
-    Continuous.integrable_of_hasCompactSupport (hρ.continuous.smul <|
-      (hh₁.continuous_fderiv one_ne_zero).comp (continuous_const.sub continuous_id)) hρs.smul_right
+    hρs.convolutionExists_left (.lsmul ℝ ℝ) hρ.continuous
+      (hh₁.continuous_fderiv one_ne_zero).locallyIntegrable z
   -- The derivative of the convolution falls on `h`.
   have hfd : ∫ t, ρ t • fderiv ℝ h (z - t) ∂μ = fderiv ℝ h z := by
     have h₁ := hρs.hasFDerivAt_convolution_right_of_integrable (.lsmul ℝ ℝ)
@@ -162,8 +162,7 @@ private theorem exists_contDiff_complexAntilinearPartL_eq (hc : ∀ l, Different
   -- Convolution with `ρ` adds the constant `m` to `h = φ + p`.
   have hρh (z : V) : (ρ ⋆[.lsmul ℝ ℝ, μ] (φ + p)) z = (φ + p) z + m := by
     have hi {g : V → W} (hg : Continuous g) : ConvolutionExistsAt ρ g z (.lsmul ℝ ℝ) μ :=
-      Continuous.integrable_of_hasCompactSupport (by simp only [lsmul_apply]; fun_prop)
-        hρs.smul_right
+      hρs.convolutionExists_left _ hρ.continuous hg.locallyIntegrable z
     have h := congrFun hpq z
     rw [(hi hφ).distrib_add (hi hp), Pi.add_apply]
     simp only [Pi.sub_apply] at h

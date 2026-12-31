@@ -8,19 +8,21 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Convolution
-import Mathlib.Analysis.Complex.MeanValue
 import Mathlib.Analysis.InnerProductSpace.PiL2
+import Mathlib.Analysis.Normed.Lp.MeasurableSpace
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Calculus.BumpFunction.Radial
-import TauCeti.MeasureTheory.Measure.Haar.ComplexRotation
+import TauCeti.Analysis.Complex.CircleInvariantWeight
 
 /-!
 # Convolution of entire functions with circle-invariant kernels
 
 Let `V` be a finite-dimensional complex normed space and `ρ` a continuous real function on `V` with
 compact support and `ρ (c x) = ρ x` for all complex `c` of modulus one. By the mean value property
-on the circles `{x - c t : |c| = 1}`, convolution with `ρ` multiplies every entire function by the
-constant `∫ ρ`: a circle-invariant probability density reproduces entire functions. This file proves
-this and constructs smooth densities of this kind that are positive on a given compact set.
+for such weights (`Differentiable.integral_smul_eq_smul_apply_zero`), convolution with `ρ`
+multiplies every entire function by the constant `∫ ρ`: a circle-invariant probability density
+reproduces entire functions. This file proves this and constructs smooth densities of this kind that
+are positive on a given compact set.
 
 ## Main results
 
@@ -32,7 +34,7 @@ this and constructs smooth densities of this kind that are positive on a given c
 public section
 
 open Function MeasureTheory Metric Set
-open scoped Convolution ContDiff Real
+open scoped Convolution ContDiff
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
   [MeasurableSpace V] [BorelSpace V] (μ : Measure V) [μ.IsAddHaarMeasure]
@@ -46,34 +48,10 @@ theorem Differentiable.convolution_lsmul_eq_smul {W : Type*} [NormedAddCommGroup
     (hρc : ∀ (c : ℂ) (x : V), ‖c‖ = 1 → ρ (c • x) = ρ x) (x : V) :
     (ρ ⋆[.lsmul ℝ ℝ, μ] g) x = (∫ y, ρ y ∂μ) • g x := by
   have : ProperSpace V := FiniteDimensional.proper ℂ V
-  have hgc := hg.continuous
-  have hint : Integrable (uncurry fun (θ : ℝ) (t : V) ↦ ρ t • g (x - circleMap 0 1 θ • t))
-      ((volume.restrict (uIoc 0 (2 * π))).prod μ) := by
-    have hc : Continuous (uncurry fun (θ : ℝ) (t : V) ↦ ρ t • g (x - circleMap 0 1 θ • t)) := by
-      fun_prop
-    rw [← Measure.restrict_univ (μ := μ), Measure.prod_restrict]
-    have hK : IsCompact (uIcc 0 (2 * π) ×ˢ tsupport ρ) := isCompact_uIcc.prod hρs
-    refine ((hc.continuousOn.integrableOn_compact hK).mono_set
-      (prod_mono uIoc_subset_uIcc subset_rfl)).of_forall_sdiff_eq_zero
-        (measurableSet_uIoc.prod .univ) fun y hy ↦ ?_
-    simp only [uncurry, image_eq_zero_of_notMem_tsupport
-      fun h ↦ hy.2 ⟨hy.1.1, h⟩, zero_smul]
-  -- Rotating the variable of integration does not change the convolution.
-  have hrot (θ : ℝ) : ∫ t, ρ t • g (x - circleMap 0 1 θ • t) ∂μ = ∫ t, ρ t • g (x - t) ∂μ := by
-    have hθ : ‖circleMap 0 1 θ‖ = 1 := by simp
-    rw [← μ.integral_comp_smul_of_norm_eq_one hθ fun t ↦ ρ t • g (x - t)]
-    simp only [hρc _ _ hθ]
-  -- The mean value property on the circle through `x - t`.
-  have hmean (t : V) : ∫ θ in (0 : ℝ)..2 * π, g (x - circleMap 0 1 θ • t) = (2 * π) • g x := by
-    have hd : Differentiable ℂ fun c : ℂ ↦ g (x - c • t) := by fun_prop
-    have h := hd.diffContOnCl.circleAverage (c := 0) (R := 1)
-    rw [Real.circleAverage_def, inv_smul_eq_iff₀ Real.two_pi_pos.ne'] at h
-    simpa using h
-  have hswap := intervalIntegral_integral_swap hint
-  simp only [hrot, intervalIntegral.integral_const, sub_zero, intervalIntegral.integral_smul,
-    hmean, smul_comm _ (2 * π), integral_smul, integral_smul_const] at hswap
-  rw [convolution_lsmul]
-  exact smul_right_injective W Real.two_pi_pos.ne' hswap
+  have hi : Integrable (fun t ↦ ρ t • g (x - t)) μ :=
+    hρs.convolutionExists_left (.lsmul ℝ ℝ) hρ hg.continuous.locallyIntegrable x
+  have hd : Differentiable ℂ fun t ↦ g (x - t) := by fun_prop
+  rw [convolution_lsmul, hd.integral_smul_eq_smul_apply_zero hρc hi, sub_zero]
 
 /-- **Smooth circle-invariant mollifiers.** On a finite-dimensional complex normed space there is,
 for every compact set `K`, a smooth nonnegative function `ρ` of compact support and integral `1`,

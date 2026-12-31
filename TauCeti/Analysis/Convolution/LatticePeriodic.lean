@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.ZLattice.Basic
 public import Mathlib.Analysis.Convolution
 import Mathlib.MeasureTheory.Group.Integral
+import Mathlib.MeasureTheory.Integral.Average
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Haar.Unique
@@ -81,28 +82,6 @@ theorem setIntegral_convolution_eq [CompleteSpace W] (hρ : Continuous ρ)
         hper a a.property x) (-t)
   simp only [integral_smul, sub_eq_add_neg, h]
 
-/-- Subtracting its mean value from a continuous function gives a function with integral zero over
-the fundamental domain. -/
-private theorem setIntegral_sub_mean_eq_zero [CompleteSpace W] (hp : Continuous p) :
-    ∫ x in fundamentalDomain b, (p x - (μ.real (fundamentalDomain b))⁻¹ •
-      ∫ y in fundamentalDomain b, p y ∂μ) ∂μ = 0 := by
-  have : FiniteDimensional ℝ V := b.finiteDimensional_of_finite
-  have hFfin : μ (fundamentalDomain b) ≠ ⊤ := (fundamentalDomain_isBounded b).measure_lt_top.ne
-  have hi : IntegrableOn p (fundamentalDomain b) μ := (hp.continuousOn.integrableOn_compact
-    (fundamentalDomain_isBounded b).isCompact_closure).mono_set subset_closure
-  rw [integral_sub hi (integrableOn_const hFfin), setIntegral_const, smul_smul,
-    mul_inv_cancel₀, one_smul, sub_self]
-  exact (measureReal_ne_zero_iff hFfin).2 (measure_fundamentalDomain_ne_zero b)
-
-omit [NormedSpace ℝ V] in
-/-- The integrand of the convolution of a continuous kernel of compact support with a continuous
-function is integrable. -/
-private theorem integrable_sub_smul (hρ : Continuous ρ)
-    (hρs : HasCompactSupport ρ) (hp : Continuous p) (x : V) :
-    Integrable (fun y ↦ ρ (x - y) • p y) μ :=
-  Continuous.integrable_of_hasCompactSupport (by fun_prop)
-    ((hρs.comp_homeomorph (Homeomorph.subLeft x)).smul_right)
-
 section Contraction
 
 variable {ε : ℝ} (hρ : Continuous ρ) (hρs : HasCompactSupport ρ) (hρ₀ : ∀ x, 0 ≤ ρ x)
@@ -142,7 +121,8 @@ theorem norm_convolution_le_of_setIntegral_eq_zero (hp : Continuous p)
   set F := fundamentalDomain b
   have hF : MeasurableSet F := fundamentalDomain_measurableSet b
   have hFfin : μ F ≠ ⊤ := (fundamentalDomain_isBounded b).measure_lt_top.ne
-  have hi := integrable_sub_smul (μ := μ) hρ hρs hp x
+  have hi : Integrable (fun y ↦ ρ (x - y) • p y) μ :=
+    (hρs.convolutionExists_left (.lsmul ℝ ℝ) hρ hp.locallyIntegrable x).integrable_swap
   have hiF : Integrable (F.indicator fun y ↦ ε • p y) μ :=
     (integrable_indicator_iff hF).2 <| (hp.continuousOn.integrableOn_compact
       (fundamentalDomain_isBounded b).isCompact_closure).mono_set subset_closure |>.smul ε
@@ -215,18 +195,20 @@ theorem eq_of_convolution_eq_self (hp : Continuous p)
     p x = p y := by
   have : FiniteDimensional ℝ V := b.finiteDimensional_of_finite
   -- Subtract the mean value `m`.
-  let m : W := (μ.real (fundamentalDomain b))⁻¹ • ∫ x in fundamentalDomain b, p x ∂μ
+  let m : W := ⨍ x in fundamentalDomain b, p x ∂μ
   have hq : Continuous fun x ↦ p x - m := by fun_prop
   have hqper (a : V) (ha : a ∈ span ℤ (range b)) : Periodic (fun x ↦ p x - m) a :=
     fun x ↦ by simp only [hper a ha x]
-  have hq₀ : ∫ x in fundamentalDomain b, (p x - m) ∂μ = 0 := setIntegral_sub_mean_eq_zero b hp
+  have hq₀ : ∫ x in fundamentalDomain b, (p x - m) ∂μ = 0 :=
+    setAverage_sub_setAverage (fundamentalDomain_isBounded b).measure_lt_top.ne p
   have hqρ : ρ ⋆[.lsmul ℝ ℝ, μ] (fun x ↦ p x - m) = fun x ↦ p x - m := by
     ext z
     have hz := congrFun h z
     rw [convolution_lsmul_swap] at hz ⊢
     simp only [smul_sub]
-    rw [integral_sub (integrable_sub_smul hρ hρs hp z)
-      (integrable_sub_smul hρ hρs continuous_const z), hz, integral_smul_const,
+    have hi {f : V → W} (hf : Continuous f) : Integrable (fun y ↦ ρ (z - y) • f y) μ :=
+      (hρs.convolutionExists_left (.lsmul ℝ ℝ) hρ hf.locallyIntegrable z).integrable_swap
+    rw [integral_sub (hi hp) (hi continuous_const), hz, integral_smul_const,
       integral_sub_left_eq_self ρ μ z, hρ₁, one_smul]
   obtain ⟨C, hC⟩ := exists_norm_le_of_periodic b hq hqper
   have hlim : Filter.Tendsto (fun n : ℕ ↦ (1 - ε * μ.real (fundamentalDomain b)) ^ n * C)
@@ -260,7 +242,8 @@ theorem exists_sub_convolution_eq {q : V → W} (hq : Continuous q)
   have hfs (x : V) : Summable (f · x) := .of_norm_bounded hsum fun n ↦ (hf n).2.2.2 x
   refine ⟨fun x ↦ ∑' n, f n x, continuous_tsum (fun n ↦ (hf n).1) hsum fun n ↦ (hf n).2.2.2,
     fun a ha x ↦ tsum_congr fun n ↦ (hf n).2.1 a ha x, funext fun x ↦ ?_⟩
-  have hi (n : ℕ) := integrable_sub_smul (μ := μ) hρ hρs (hf n).1 x
+  have hi (n : ℕ) : Integrable (fun y ↦ ρ (x - y) • f n y) μ :=
+    (hρs.convolutionExists_left (.lsmul ℝ ℝ) hρ (hf n).1.locallyIntegrable x).integrable_swap
   have hiρ : Integrable (fun y ↦ ρ (x - y)) μ :=
     (hρ.integrable_of_hasCompactSupport hρs).comp_sub_left x
   -- Convolution with `ρ` commutes with the sum, and shifts it by one.
@@ -290,8 +273,10 @@ theorem exists_sub_convolution_eq_sub_const {q : V → W} (hq : Continuous q)
     (hqper : ∀ a ∈ span ℤ (range b), Periodic q a) :
     ∃ (p : V → W) (m : W), Continuous p ∧ (∀ a ∈ span ℤ (range b), Periodic p a) ∧
       p - ρ ⋆[.lsmul ℝ ℝ, μ] p = fun x ↦ q x - m := by
+  have : FiniteDimensional ℝ V := b.finiteDimensional_of_finite
   obtain ⟨p, hp⟩ := exists_sub_convolution_eq b hρ hρs hρ₀ hρ₁ hρε hε (hq.sub continuous_const)
-    (fun a ha x ↦ congrArg (· - _) (hqper a ha x)) (setIntegral_sub_mean_eq_zero (μ := μ) b hq)
+    (fun a ha x ↦ congrArg (· - _) (hqper a ha x))
+    (setAverage_sub_setAverage (μ := μ) (fundamentalDomain_isBounded b).measure_lt_top.ne q)
   exact ⟨p, _, hp⟩
 
 end Contraction

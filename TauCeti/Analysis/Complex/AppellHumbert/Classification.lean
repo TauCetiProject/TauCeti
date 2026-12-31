@@ -248,7 +248,10 @@ variable [FiniteDimensional ℂ V] [DiscreteTopology L] [IsZLattice ℝ L]
 /-- **The Appell–Humbert theorem for factors of automorphy.** Let `L` be a full lattice in a
 finite-dimensional complex vector space `V`. Every holomorphic factor of automorphy `J` of `L` with
 values in `ℂˣ` is the factor `χ (l) exp (π H (z, l) + π H (l, l) / 2)` of a unique Hermitian
-Appell–Humbert datum `(H, χ)`, up to a holomorphic change of frame. -/
+Appell–Humbert datum `(H, χ)`, up to a holomorphic change of frame. The form `H` is
+`TauCeti.AppellHumbertData.IsHermitian.hermitianForm`, and
+`TauCeti.AppellHumbertData.IsHermitian.ofHermitian_hermitianForm` with
+`TauCeti.AppellHumbertData.factor_ofHermitian` gives the formula for the factor. -/
 theorem AutomorphicBundles.AutomorphyFactor.existsUnique_isHermitian_and_eq_changeFrame
     {J : AutomorphyFactor (Multiplicative L) V ℂˣ}
     (hJ : ∀ g, Differentiable ℂ fun z ↦ (J g z : ℂ)) :
