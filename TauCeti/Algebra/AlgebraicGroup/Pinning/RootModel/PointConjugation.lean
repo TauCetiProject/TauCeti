@@ -8,7 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.InnerConjugation
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.PointConjugation
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.RootModel.PinnedAction
-import TauCeti.Algebra.AlgebraicGroup.Pinning.Uniqueness
+import TauCeti.Algebra.AlgebraicGroup.BaseChange.CentralPoint
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.FiniteType
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.AdjointWeight
 
 /-!
 # Conjugation by torus points in a root model
@@ -19,20 +21,14 @@ the torus. This file states the results on conjugation by a torus point
 (`TauCeti.Pinning.comapOfIso_innerConjugationIso`) in terms of the root datum: conjugation by `t`
 preserves the Borel subgroup and multiplies the simple root vector `X_i` by `t(α_i)`.
 
-Over a domain of characteristic zero, homomorphisms out of `G` are determined by their restrictions
-to the torus and by the images of the simple root vectors. So an action on `G` is determined by its
-effect on the torus and on the simple root vectors, and a torus point is central in `G` exactly when
-all simple roots are trivial at it.
+Over a domain, a torus point is central in `G` exactly when all simple roots are trivial at it.
 
 ## Main results
 
 * `TauCeti.SplitMaximalTorus.RootModel.dualCotangentMap_innerConjugationIso_simpleRootVector`:
   conjugation by `t` multiplies the simple root vector `X_i` by `t(α_i)`.
-* `TauCeti.SplitMaximalTorus.RootModel.isCentralPoint_torusPoints_iff_forall_mem_support`: the point `t` of the torus
-  is central exactly when `t(α_i) = 1` for every simple root `α_i`.
-* `TauCeti.SplitMaximalTorus.RootModel.hom_ext` and
-  `TauCeti.SplitMaximalTorus.RootModel.action_ext`: homomorphisms and actions are determined on the
-  universal point of the torus and on the simple root vectors.
+* `TauCeti.SplitMaximalTorus.RootModel.isCentralPoint_torusPoints_iff_forall_mem_support`: the
+  point `t` of the torus is central exactly when `t(α_i) = 1` for every simple root `α_i`.
 
 ## References
 
@@ -69,8 +65,16 @@ theorem dualCotangentMap_innerConjugationIso_simpleRootVector (t : Multiplicativ
     ((p.isSimpleRoot_rescale_iff _ _).mpr hi)
   rw [Pinning.comapOfIso_rootVector, Pinning.rescale_rootVector] at h
   rw [torusPoints_eq_mapDomain, simpleRootVector_eq_rootVector, h,
-    ← DiagonalizableGroup.pointsMulEquiv_apply, M.pointsMulEquiv_torusPointsMulEquiv,
-    LinearEquiv.symm_apply_apply]
+    charOfPoint_torusPointsMulEquiv_characterEquiv]
+
+/-- Conjugation by the point `y(u)` of a cocharacter `y` multiplies the simple root vector `X_i` by
+`u ^ ⟨α_i, y⟩`. -/
+theorem dualCotangentMap_innerConjugationIso_cocharacterPoints_simpleRootVector (y : Y) (u : kˣ)
+    (i : b.support) :
+    Derivation.dualCotangentMap (H.innerConjugationIso (M.cocharacterPoints y u)).hom.hom
+        (M.simpleRootVector i) = (u ^ P.toLinearMap (P.root i) y) • M.simpleRootVector i := by
+  rw [cocharacterPoints_apply, dualCotangentMap_innerConjugationIso_simpleRootVector,
+    RootPairing.cocharacterHom_apply, toAdd_ofAdd]
 
 /-- Conjugation by a point `t` of the torus fixes the pinning exactly when `t(α_i) = 1` for every
 simple root `α_i`. -/
@@ -78,16 +82,12 @@ theorem comapOfIso_innerConjugationIso_torusPoints_eq_self_iff (t : Multiplicati
     p.comapOfIso (H.innerConjugationIso (M.torusPoints t)) = p ↔
       ∀ i ∈ b.support, t (.ofAdd (P.root i)) = 1 := by
   rw [torusPoints_eq_mapDomain, p.comapOfIso_innerConjugationIso_eq_self_iff]
-  have h (x : X) : DiagonalizableGroup.charOfPoint (M.torusPointsMulEquiv t).ofConv
-      (.ofAdd (M.characterEquiv x)) = t (.ofAdd x) := by
-    rw [← DiagonalizableGroup.pointsMulEquiv_apply, M.pointsMulEquiv_torusPointsMulEquiv,
-      LinearEquiv.symm_apply_apply]
   simp only [M.isSimpleRoot_iff]
   constructor
   · intro ht i hi
-    rw [← h, ht _ ⟨i, hi, rfl⟩]
+    rw [← M.charOfPoint_torusPointsMulEquiv_characterEquiv, ht _ ⟨i, hi, rfl⟩]
   · rintro ht _ ⟨i, hi, rfl⟩
-    rw [h, ht i hi]
+    rw [charOfPoint_torusPointsMulEquiv_characterEquiv, ht i hi]
 
 /-- Conjugation by a point of the torus preserves the Borel subgroup. -/
 theorem innerConjugationIso_torusPoints_mem_borel_iff (t : Multiplicative X →* kˣ) (f : H) :
@@ -107,56 +107,45 @@ theorem apply_root_eq_one_of_isCentralPoint {t : Multiplicative X →* kˣ}
 
 end Connected
 
-section CharZero
+section IsDomain
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
-  {k : Type u} [CommRing k] [IsDomain k] [CharZero k] {H : _root_.CommHopfAlgCat.{u} k}
+  {k : Type u} [CommRing k] [IsDomain k] {H : _root_.CommHopfAlgCat.{u} k}
   [Algebra.FiniteType k H] [Algebra.Smooth k H] {r : ℕ}
   {P : RootDatum ι X Y} {b : P.Base} {p : Pinning k H r} (M : p.torus.RootModel p.borel b)
 
 /-- **A point `t` of the torus is central exactly when `t(α_i) = 1` for every simple root
-`α_i`.** For a connected group over a field, in any characteristic,
-`TauCeti.SplitMaximalTorus.RootModel.isCentralPoint_torusPoints_iff` is the criterion with all
-roots. -/
+`α_i`.** For points over an algebra over a field, and with all roots, this is
+`TauCeti.SplitMaximalTorus.RootModel.isCentralPoint_torusPoints_iff`. -/
 theorem isCentralPoint_torusPoints_iff_forall_mem_support (t : Multiplicative X →* kˣ) :
     HopfAlgebra.IsCentralPoint (M.torusPoints t) ↔ ∀ i ∈ b.support, t (.ofAdd (P.root i)) = 1 := by
-  rw [← _root_.CommHopfAlgCat.innerConjugationIso_eq_refl_iff, ← p.comapOfIso_eq_self_iff,
-    comapOfIso_innerConjugationIso_torusPoints_eq_self_iff]
+  refine ⟨fun ht _ hi ↦ M.apply_root_eq_one_of_isCentralPoint ht hi, fun ht ↦ ?_⟩
+  -- Centrality can be tested over the fraction field, where it is a condition on the roots.
+  let K := FractionRing k
+  have := Algebra.Smooth.flat k H
+  have := (p.reductive.baseChange K).reductiveCommHopfAlgProperty.geometricallyConnected
+    |>.connectedSpace
+  let s : WithConv (MonoidAlgebra K (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) →ₐ[K] K) :=
+    DiagonalizableGroup.pointsMulEquiv.symm ((Units.map (algebraMap k K).toMonoidHom).comp
+      (DiagonalizableGroup.pointsMulEquiv (M.torusPointsMulEquiv t)))
+  have hs : AlgHom.pointsBaseChange K (M.torusPoints t) =
+      BialgHom.mapDomain (p.torus.baseChange K).coordinateMap.hom s := by
+    have h : (s.ofConv.restrictScalars k).comp (MonoidAlgebra.mapAlgHom _ (Algebra.ofId k K)) =
+        (Algebra.ofId k K).comp (M.torusPointsMulEquiv t).ofConv :=
+      MonoidAlgebra.algHom_ext (fun χ ↦ by simp [s]) (Subsingleton.elim _ _)
+    refine ofConv_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun f ↦ ?_))
+    simpa using (DFunLike.congr_fun h (p.torus.coordinateMap.hom f)).symm
+  rw [← HopfAlgebra.isCentralPoint_pointsBaseChange_iff (K := K), hs]
+  refine (BialgHom.isCentralPoint_mapDomain_iff _).mpr fun x hx ↦ ?_
+  rw [nontrivialAdjointWeights_baseChange, M.mem_nontrivialAdjointWeights_iff] at hx
+  obtain ⟨i, rfl⟩ := hx
+  -- The simple roots generate the root lattice.
+  have h : Submodule.span ℤ (P.root '' b.support) ≤
+      LinearMap.ker (MonoidHom.toAdditiveRight t).toIntLinearMap :=
+    Submodule.span_le.mpr (Set.image_subset_iff.mpr ht)
+  have hi : t (.ofAdd (P.root i)) = 1 := h (b.root_mem_span_int i)
+  simp [s, M.charOfPoint_torusPointsMulEquiv_characterEquiv, hi]
 
-/-- A homomorphism from the pinned group is determined by the image of the universal point of the
-torus and by the images of the simple root vectors. No condition is needed on the target. -/
-theorem hom_ext {L : _root_.CommHopfAlgCat.{u} k} {f g : L ⟶ H}
-    (htorus : BialgHom.mapDomain f.hom
-        (M.torusPoints (MonoidAlgebra.of k (Multiplicative X)).toHomUnits) =
-      BialgHom.mapDomain g.hom
-        (M.torusPoints (MonoidAlgebra.of k (Multiplicative X)).toHomUnits))
-    (hroot : ∀ i, Derivation.dualCotangentMap f.hom (M.simpleRootVector i) =
-      Derivation.dualCotangentMap g.hom (M.simpleRootVector i)) : f = g := by
-  refine p.hom_ext ?_ ?_
-  · refine _root_.CommHopfAlgCat.hom_ext (BialgHom.ext fun x ↦
-      M.torusPointsMulEquiv_universal_injective ?_)
-    have hx := DFunLike.congr_fun (congrArg ofConv htorus) x
-    rwa [BialgHom.mapDomain_apply_apply, BialgHom.mapDomain_apply_apply, torusPoints_apply,
-      torusPoints_apply, ← _root_.CommHopfAlgCat.comp_apply,
-      ← _root_.CommHopfAlgCat.comp_apply] at hx
-  · rintro ⟨α, hα⟩
-    obtain ⟨i, hi, rfl⟩ := (M.isSimpleRoot_iff α).mp hα
-    simpa only [simpleRootVector_eq_rootVector] using hroot ⟨i, hi⟩
-
-/-- An action on the pinned group is determined by the action on the universal point of the torus
-and on the simple root vectors. -/
-theorem action_ext {Q : Type*} [Monoid Q] {ρ ρ' : Q →* Aut H}
-    (htorus : ∀ q, CommHopfAlgCat.pointsAction ρ _ q
-        (M.torusPoints (MonoidAlgebra.of k (Multiplicative X)).toHomUnits) =
-      CommHopfAlgCat.pointsAction ρ' _ q
-        (M.torusPoints (MonoidAlgebra.of k (Multiplicative X)).toHomUnits))
-    (hroot : ∀ q i, Derivation.dualCotangentMap (ρ q).asIso.inv.hom (M.simpleRootVector i) =
-      Derivation.dualCotangentMap (ρ' q).asIso.inv.hom (M.simpleRootVector i)) : ρ = ρ' := by
-  refine MonoidHom.ext fun q ↦ Aut.ext (Iso.ext_inv (M.hom_ext ?_ (hroot q)))
-  have h := htorus q
-  rwa [CommHopfAlgCat.pointsAction_apply, CommHopfAlgCat.pointsAction_apply, Aut.inv_asIso,
-    Aut.inv_asIso, Iso.symm_hom, Iso.symm_hom] at h
-
-end CharZero
+end IsDomain
 
 end TauCeti.SplitMaximalTorus.RootModel

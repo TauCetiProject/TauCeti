@@ -185,11 +185,14 @@ theorem pairing_ofAdd_smul_twoWeylCocharacter_of_mem_basedAut {g : P.Aut} (hg : 
   rw [pairing_ofAdd_twoWeylCocharacter_eq_posCorootSum,
     pairing_ofAdd_twoWeylCocharacter_eq_posCorootSum, Base.posCorootSum_smul_of_mem_basedAut hg]
 
-/-- **Every simple root pairs to `2` with the sum `2ρ^∨` of the positive coroots.** -/
+/-- **Every simple root pairs to `2` with the sum `2ρ^∨` of the positive coroots.** This is
+`TauCeti.coroot'_twoWeylVector` for the dual root datum. -/
 theorem toLinearMap_root_twoWeylVector_flip {i : ι} (hi : i ∈ b.support) :
     P.toLinearMap (P.root i) (twoWeylVector P.flip b.flip) = 2 := by
-  rw [← pairing_ofAdd_twoWeylCocharacter, pairing_ofAdd_root_twoWeylCocharacter,
-    Base.height_one_of_mem_support hi, mul_one]
+  have := b.isReduced
+  have := P.flip_isReduced
+  -- The pairing of `P.root i` in `P` is the coroot functional of the index `i` in `P.flip`.
+  exact coroot'_twoWeylVector P.flip b.flip hi
 
 /-- **On points, a root composed with `2ρ^∨` is the power map with exponent `2 ht(α)`.** For every
 `R`-algebra `A`, the cocharacter `2ρ^∨` sends a unit `u` to a point of `D(M)` on which the root

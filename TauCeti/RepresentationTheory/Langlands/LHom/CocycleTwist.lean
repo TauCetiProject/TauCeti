@@ -164,29 +164,32 @@ variable [IsTopologicalSemiring E] {τ ρ : W →* Aut B} (a : CrossedCocycle (p
 map `(g, w) ↦ (g a(w), w)` is a group isomorphism and a homeomorphism from the L-group of `ρ` to the
 L-group of the original action. -/
 def cocycleTwistContinuousMulEquiv : LGroup ρ E ≃ₜ* LGroup τ E where
-  toFun := (LHom.ofCocycleTwist a hρ ha).pointHom
-  invFun := (LHom.toCocycleTwist a hρ ha).pointHom
-  left_inv := DFunLike.congr_fun <| (LHom.pointHom_comp _ _).symm.trans <|
-    (congrArg LHom.pointHom (LHom.toCocycleTwist_comp_ofCocycleTwist a hρ ha)).trans
-      LHom.pointHom_id
-  right_inv := DFunLike.congr_fun <| (LHom.pointHom_comp _ _).symm.trans <|
-    (congrArg LHom.pointHom (LHom.ofCocycleTwist_comp_toCocycleTwist a hρ ha)).trans
-      LHom.pointHom_id
-  map_mul' := map_mul (LHom.ofCocycleTwist a hρ ha).pointHom
-  continuous_toFun := (LHom.ofCocycleTwist a hρ ha).pointHom.continuous
-  continuous_invFun := (LHom.toCocycleTwist a hρ ha).pointHom.continuous
+  toMulEquiv := (a.semidirectProductTwistEquiv (ψ := pointsAction ρ E) fun w ↦ by
+    rw [hρ, pointsAction_cocycleTwist, mapCocycle_self]).symm
+  continuous_toFun := (LHom.ofCocycleTwist a hρ ha).pointHom.continuous.congr fun _ ↦
+    SemidirectProduct.ext (by simp) (by simp)
+  continuous_invFun := (LHom.toCocycleTwist a hρ ha).pointHom.continuous.congr fun _ ↦
+    SemidirectProduct.ext (by simp) (by simp)
+
+/-- As an isomorphism of abstract groups, `(g, w) ↦ (g a(w), w)` is the inverse of the isomorphism
+of semidirect products attached to the crossed cocycle `a`. -/
+theorem cocycleTwistContinuousMulEquiv_toMulEquiv :
+    (cocycleTwistContinuousMulEquiv a hρ ha).toMulEquiv =
+      (a.semidirectProductTwistEquiv (ψ := pointsAction ρ E) fun w ↦ by
+        rw [hρ, pointsAction_cocycleTwist, mapCocycle_self]).symm :=
+  (rfl)
 
 @[simp]
 theorem cocycleTwistContinuousMulEquiv_apply (x : LGroup ρ E) :
-    cocycleTwistContinuousMulEquiv a hρ ha x = ⟨x.left * a x.right, x.right⟩ := by
-  refine ((LHom.ofCocycleTwist a hρ ha).pointHom_apply x).trans ?_
-  simp
+    cocycleTwistContinuousMulEquiv a hρ ha x = ⟨x.left * a x.right, x.right⟩ :=
+  SemidirectProduct.ext (CrossedCocycle.semidirectProductTwistEquiv_symm_left ..)
+    (CrossedCocycle.semidirectProductTwistEquiv_symm_right ..)
 
 @[simp]
 theorem cocycleTwistContinuousMulEquiv_symm_apply (x : LGroup τ E) :
-    (cocycleTwistContinuousMulEquiv a hρ ha).symm x = ⟨x.left * (a x.right)⁻¹, x.right⟩ := by
-  refine ((LHom.toCocycleTwist a hρ ha).pointHom_apply x).trans ?_
-  simp
+    (cocycleTwistContinuousMulEquiv a hρ ha).symm x = ⟨x.left * (a x.right)⁻¹, x.right⟩ :=
+  SemidirectProduct.ext (CrossedCocycle.semidirectProductTwistEquiv_left ..)
+    (CrossedCocycle.semidirectProductTwistEquiv_right ..)
 
 include hρ ha in
 /-- The L-group of an action twisted by a continuous crossed cocycle is a topological group exactly

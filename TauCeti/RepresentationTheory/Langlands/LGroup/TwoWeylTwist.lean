@@ -53,40 +53,28 @@ noncomputable section
 
 open CategoryTheory WithConv SemidirectProduct TauCeti.CommHopfAlgCat RootPairing
 
+namespace TauCeti.Langlands.LGroup
+
+open TauCeti.SplitMaximalTorus.RootModel
+
 universe u
 
 section Connected
 
-variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
+variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [Finite ι]
   {k : Type u} [CommRing k] [ConnectedSpace (PrimeSpectrum k)] {H : _root_.CommHopfAlgCat.{u} k}
   [Algebra.FiniteType k H] [Algebra.Smooth k H] {r : ℕ}
   {P : RootDatum ι X Y} {b : P.Base} {p : TauCeti.Pinning k H r}
   {M : p.torus.RootModel p.borel b} {W : Type*} [Group W] [TopologicalSpace W]
   {a : W →* b.basedAut} [TopologicalSpace k] [IsTopologicalSemiring k]
-
-namespace TauCeti.SplitMaximalTorus.RootModel.PinnedAction
-
-/-- The crossed cocycle `w ↦ y(κ w)` is continuous if `κ` is. -/
-theorem continuous_cocharacterCocycle (L : M.PinnedAction a) {y : Y}
-    (hy : ∀ w x, P.toLinearMap ((a w : P.Aut) • x) y = P.toLinearMap x y) {κ : W →* kˣ}
-    (hκ : Continuous κ) : Continuous (L.cocharacterCocycle hy κ) :=
-  ((M.continuous_cocharacterPoints y).comp hκ).congr fun w ↦
-    (L.cocharacterCocycle_apply hy κ w).symm
-
-end TauCeti.SplitMaximalTorus.RootModel.PinnedAction
-
-namespace TauCeti.Langlands.LGroup
-
-open TauCeti.SplitMaximalTorus.RootModel
-
-variable [Finite ι] (L : M.PinnedAction a) {ρ : W →* Aut H}
+  (L : M.PinnedAction a) {ρ : W →* Aut H}
 
 /-- **The L-group of the twist by `2ρ^∨(κ)`.** The map `(g, w) ↦ (g · 2ρ^∨(κ(w)), w)` is an
 isomorphism of groups and a homeomorphism from the L-group of the twisted action `ρ` to the L-group
 of the pinned action. -/
 def twoWeylTwistContinuousMulEquiv {κ : W →* kˣ} (hρ : ρ = L.twoWeylTwist κ)
     (hκ : Continuous κ) : LGroup ρ k ≃ₜ* LGroup L.coordinate k :=
-  cocycleTwistContinuousMulEquiv (L.twoWeylCocycle κ) (hρ.trans (L.cocharacterTwist_def _ κ))
+  cocycleTwistContinuousMulEquiv _ (hρ.trans (L.cocharacterTwist_def _ κ))
     (L.continuous_cocharacterCocycle _ hκ)
 
 @[simp]
@@ -111,13 +99,13 @@ that acts trivially through the pinned action (`TauCeti.Langlands.LGroup.isTopol
 theorem isTopologicalGroup_iff_of_twoWeylTwist {κ : W →* kˣ} (hρ : ρ = L.twoWeylTwist κ)
     (hκ : Continuous κ) :
     IsTopologicalGroup (LGroup ρ k) ↔ IsTopologicalGroup (LGroup L.coordinate k) :=
-  isTopologicalGroup_iff_of_cocycleTwist (L.twoWeylCocycle κ)
+  isTopologicalGroup_iff_of_cocycleTwist _
     (hρ.trans (L.cocharacterTwist_def _ κ)) (L.continuous_cocharacterCocycle _ hκ)
 
 /-- **Change of the square root.** If the twists by `2ρ^∨(κ)` and `2ρ^∨(κ')` are the same action,
 then the isomorphism for `κ'` is the isomorphism for `κ` multiplied by the points
-`2ρ^∨(κ'(w) / κ(w))`, which are central in `G`. Over a domain of characteristic zero the twists are
-the same if `κ ^ 2 = κ' ^ 2`
+`2ρ^∨(κ'(w) / κ(w))`, which are central in `G`. Over a domain the twists are the same if
+`κ ^ 2 = κ' ^ 2`
 (`TauCeti.SplitMaximalTorus.RootModel.PinnedAction.twoWeylTwist_eq_of_sq_eq`). -/
 theorem twoWeylTwistContinuousMulEquiv_apply_eq_mul {κ κ' : W →* kˣ} (hρ : ρ = L.twoWeylTwist κ)
     (hκ : Continuous κ) (hρ' : ρ = L.twoWeylTwist κ') (hκ' : Continuous κ')
@@ -133,13 +121,7 @@ theorem twoWeylTwistContinuousMulEquiv_apply_eq_mul {κ κ' : W →* kˣ} (hρ :
   rw [SemidirectProduct.mul_left, left_inl, right_inl, map_one, MulAut.one_apply, ← mul_assoc,
     (hc.commute x.left).eq, mul_assoc, ← map_mul, div_mul_cancel]
 
-end TauCeti.Langlands.LGroup
-
 end Connected
-
-namespace TauCeti.Langlands.LGroup
-
-open TauCeti.SplitMaximalTorus.RootModel
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [Finite ι]
   {k : Type u} [CommRing k] [IsDomain k] [CharZero k] {H : _root_.CommHopfAlgCat.{u} k}

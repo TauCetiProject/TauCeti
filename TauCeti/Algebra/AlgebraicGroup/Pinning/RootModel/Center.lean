@@ -171,10 +171,9 @@ over a `k`-algebra is central exactly when every root takes the value `1` at it.
 theorem isCentralPoint_torusPoints_iff [ConnectedSpace (PrimeSpectrum H)] {A : Type*} [CommRing A]
     [Algebra k A] (t : Multiplicative X →* Aˣ) :
     HopfAlgebra.IsCentralPoint (M.torusPoints t) ↔ ∀ i, t (.ofAdd (P.root i)) = 1 := by
-  rw [torusPoints_eq_mapDomain, BialgHom.isCentralPoint_mapDomain_iff, ← M.range_root_eq, Set.forall_mem_range]
-  refine forall_congr' fun i ↦ ?_
-  rw [← DiagonalizableGroup.pointsMulEquiv_apply, M.pointsMulEquiv_torusPointsMulEquiv,
-    LinearEquiv.symm_apply_apply]
+  rw [torusPoints_eq_mapDomain, BialgHom.isCentralPoint_mapDomain_iff, ← M.range_root_eq,
+    Set.forall_mem_range]
+  exact forall_congr' fun i ↦ by rw [charOfPoint_torusPointsMulEquiv_characterEquiv]
 
 /-- In a connected group, the point of the split maximal torus given by a homomorphism
 `X ⧸ ℤΦ → Aˣ` is central. If the torus contains the centre, every central point has this form: see

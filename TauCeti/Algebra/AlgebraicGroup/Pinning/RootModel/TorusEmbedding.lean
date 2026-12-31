@@ -58,6 +58,13 @@ theorem pointsMulEquiv_torusPointsMulEquiv (t : Multiplicative X →* Rˣ)
   -- The inverse multiplicative equivalence applies the inverse lattice map under `ofAdd`.
   rfl
 
+/-- The point of `t` takes the value `t x` at the character of the weight `x`. -/
+theorem charOfPoint_torusPointsMulEquiv_characterEquiv (t : Multiplicative X →* Rˣ) (x : X) :
+    DiagonalizableGroup.charOfPoint (M.torusPointsMulEquiv t).ofConv
+      (.ofAdd (M.characterEquiv x)) = t (.ofAdd x) := by
+  rw [← DiagonalizableGroup.pointsMulEquiv_apply, pointsMulEquiv_torusPointsMulEquiv,
+    LinearEquiv.symm_apply_apply]
+
 /-- The value of the point of `t` on a character in the split coordinates. -/
 @[simp]
 theorem torusPointsMulEquiv_apply_single (t : Multiplicative X →* Rˣ)
