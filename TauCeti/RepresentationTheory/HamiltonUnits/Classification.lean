@@ -42,6 +42,7 @@ open scoped TensorProduct
 namespace TauCeti
 
 /-- **`Symⁿ ⊗ Nrdˢ` determines `n` and `s`.** -/
+@[simp]
 theorem nonempty_equiv_hamiltonSymPower_iff {n n' : ℕ} {s s' : ℂ} :
     Nonempty ((hamiltonSymPower n s).Equiv (hamiltonSymPower n' s')) ↔ n = n' ∧ s = s' := by
   refine ⟨fun ⟨e⟩ ↦ ?_, by rintro ⟨rfl, rfl⟩; exact ⟨.refl _⟩⟩

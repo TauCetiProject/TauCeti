@@ -105,7 +105,8 @@ theorem hasSum_discreteSeriesGKModule_neg_integral_character_hamiltonSymPower (h
   · rw [mul_neg, ← intervalIntegral.integral_const_mul]
     refine congrArg _ (intervalIntegral.integral_congr_ae ?_)
     filter_upwards [Real.ae_sin_ne 0] with θ hθ hab
-    obtain ⟨hnorm, hre⟩ := (hq θ hab).norm_eq_and_re_eq hr
+    obtain ⟨hnorm, hre⟩ :=
+      (QuaternionAlgebra.isMatching_smul_orthogonalRotation_iff hr).1 (hq θ hab)
     rw [character_hamiltonSymPower_eq_sin_div_sin _ _ (hnorm ▸ hre) hθ, hnorm, Nat.cast_sub hk,
       Nat.cast_sub hk, Nat.cast_ofNat, Nat.cast_ofNat, mul_left_comm]
     ring_nf
