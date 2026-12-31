@@ -34,13 +34,16 @@ variation of `U` for `U` open (`TauCeti.grassmannBundle.firstVariationMeasure_ap
 stationary exactly when `‖δV‖ = 0` (`TauCeti.grassmannBundle.firstVariationMeasure_eq_zero_iff`).
 
 For every varifold `V`, and `M` only `C²`, `‖δV‖(U)` is at most the total first variation of `U` for
-`U` open (`TauCeti.grassmannBundle.firstVariationMeasure_le_firstVariationMass`). Moreover
-`spt ‖δV‖ ⊆ spt ‖V‖` (`TauCeti.grassmannBundle.support_firstVariationMeasure_subset`),
-`‖δ(V₁ + V₂)‖ ≤ ‖δV₁‖ + ‖δV₂‖` (`TauCeti.grassmannBundle.firstVariationMeasure_add_le`),
-`‖δ(cV)‖ = c ‖δV‖` (`TauCeti.grassmannBundle.firstVariationMeasure_smul`), and `‖δV‖ ≤ μ` when `μ`
-is outer regular and `|δV(X)| ≤ ∫ |X| dμ` for every `X`
+`U` open (`TauCeti.grassmannBundle.firstVariationMeasure_le_firstVariationMass`),
+`spt ‖δV‖ ⊆ spt ‖V‖` (`TauCeti.grassmannBundle.support_firstVariationMeasure_subset`), and
+`‖δV‖ ≤ μ` when `μ` is outer regular and `|δV(X)| ≤ ∫ |X| dμ` for every `X`
 (`TauCeti.grassmannBundle.firstVariationMeasure_le`); for `μ = Λ ‖V‖` this is
 `TauCeti.grassmannBundle.firstVariationMeasure_le_smul`.
+
+For `M` as in the first paragraph and varifolds finite on compact sets, `‖δ(cV)‖ = c ‖δV‖` for
+`c ≥ 0` (`TauCeti.grassmannBundle.firstVariationMeasure_smul`), and
+`‖δ(V₁ + V₂)‖ ≤ ‖δV₁‖ + ‖δV₂‖` if at least one of `V₁` and `V₂` has locally bounded first variation
+(`TauCeti.grassmannBundle.firstVariationMeasure_add_le`).
 
 Measurability of vector fields is that of sections of the tangent bundle,
 `TauCeti.AEStronglyMeasurableSection`: the coordinates in each bundle chart are measurable. By
