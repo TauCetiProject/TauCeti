@@ -168,7 +168,8 @@ def toHecke (hz : algebraMap GenericRing S GenericRing.z = (q : S) - ↑q⁻¹) 
     BMWAlgebra S n →ₐ[S] TypeAHeckeAlgebra S q n :=
   lift _ _ (toHecke_isLiftable q hz)
 
-/-- When `z = q - q⁻¹`, the Hecke quotient map sends each crossing to the corresponding Hecke generator. Here `q ∈ Sˣ`
+/-- When `z = q - q⁻¹`, the Hecke quotient map sends each crossing to the corresponding Hecke
+generator. Here `q ∈ Sˣ`
 and `hz` says that the image in `S` of `GenericRing.z` is `q - q⁻¹`; `S` is a commutative
 `Λ`-algebra and `n` is the number of strands. The index `i : Fin (n - 1)` runs over the pairs of
 consecutive strands. -/
@@ -177,7 +178,8 @@ theorem toHecke_g (hz : algebraMap GenericRing S GenericRing.z = (q : S) - ↑q�
     (i : Fin (n - 1)) : toHecke q hz (g i) = TypeAHeckeAlgebra.T q i :=
   (lift_g _ _ _ i).trans (TypeAHeckeAlgebra.val_unitT i)
 
-/-- When `z = q - q⁻¹`, the Hecke quotient map sends each cap-cup to zero. Here `q ∈ Sˣ` and `hz` says that the image in
+/-- When `z = q - q⁻¹`, the Hecke quotient map sends each cap-cup to zero. Here `q ∈ Sˣ` and `hz`
+says that the image in
 `S` of `GenericRing.z` is `q - q⁻¹`; `S` is a commutative `Λ`-algebra and `n` is the number of
 strands. The index `i : Fin (n - 1)` runs over the pairs of consecutive strands. -/
 @[simp]
@@ -185,7 +187,8 @@ theorem toHecke_e (hz : algebraMap GenericRing S GenericRing.z = (q : S) - ↑q�
     (i : Fin (n - 1)) : toHecke q hz (e i) = 0 :=
   lift_e _ _ _ i
 
-/-- When `z = q - q⁻¹`, the Hecke quotient map sends the inverse of a crossing to the inverse of the corresponding Hecke
+/-- When `z = q - q⁻¹`, the Hecke quotient map sends the inverse of a crossing to the inverse of
+the corresponding Hecke
 generator. Here `q ∈ Sˣ` and `hz` says that the image in `S` of `GenericRing.z` is `q - q⁻¹`; `S` is
 a commutative `Λ`-algebra and `n` is the number of strands. The index `i : Fin (n - 1)` runs over
 the pairs of consecutive strands. -/
@@ -196,7 +199,8 @@ theorem toHecke_inv_unitG (hz : algebraMap GenericRing S GenericRing.z = (q : S)
       ↑(TypeAHeckeAlgebra.unitT (R := S) (n := n) q i)⁻¹ :=
   lift_inv_unitG _ _ _ i
 
-/-- When `z = q - q⁻¹`, **The Hecke quotient map is surjective**: the Hecke generators generate `H_n(q)`. Here `q ∈ Sˣ`
+/-- When `z = q - q⁻¹`, **The Hecke quotient map is surjective**: the Hecke generators generate
+`H_n(q)`. Here `q ∈ Sˣ`
 and `hz` says that the image in `S` of `GenericRing.z` is `q - q⁻¹`; `S` is a commutative
 `Λ`-algebra and `n` is the number of strands. -/
 theorem toHecke_surjective (hz : algebraMap GenericRing S GenericRing.z = (q : S) - ↑q⁻¹) :
@@ -208,14 +212,16 @@ theorem toHecke_surjective (hz : algebraMap GenericRing S GenericRing.z = (q : S
   rintro _ ⟨i, rfl⟩
   exact ⟨g i, toHecke_g q hz i⟩
 
-/-- When `z = q - q⁻¹`, the ideal of cap-cups is contained in the kernel of the Hecke quotient map. -/
+/-- When `z = q - q⁻¹`, the ideal of cap-cups is contained in the kernel of the Hecke quotient map.
+-/
 private theorem heckeIdeal_le_ker_toHecke
     (hz : algebraMap GenericRing S GenericRing.z = (q : S) - ↑q⁻¹) :
     heckeIdeal S n ≤ ker (toHecke (n := n) q hz) := by
   rw [heckeIdeal_le_iff]
   exact fun i ↦ (mem_ker _).2 (toHecke_e q hz i)
 
-/-- When `z = q - q⁻¹`, the congruence of the ideal of cap-cups is contained in the kernel congruence of the Hecke
+/-- When `z = q - q⁻¹`, the congruence of the ideal of cap-cups is contained in the kernel
+congruence of the Hecke
 quotient map. -/
 private theorem heckeIdeal_ringCon_le_ker
     (hz : algebraMap GenericRing S GenericRing.z = (q : S) - ↑q⁻¹) :
@@ -224,7 +230,8 @@ private theorem heckeIdeal_ringCon_le_ker
     rw [RingCon.ker_apply, ← sub_eq_zero, ← map_sub]
     exact (mem_ker _).1 <| heckeIdeal_le_ker_toHecke q hz <| (rel_iff _ _ _).1 hxy
 
-/-- When `z = q - q⁻¹`, the images of the crossings in the quotient by the ideal of cap-cups satisfy the Hecke
+/-- When `z = q - q⁻¹`, the images of the crossings in the quotient by the ideal of cap-cups
+satisfy the Hecke
 quadratic relation. Here `q ∈ Sˣ` and `hz` says that the image in `S` of `GenericRing.z` is `q -
 q⁻¹`; `S` is a commutative `Λ`-algebra and `n` is the number of strands. The index `i : Fin (n - 1)`
 runs over the pairs of consecutive strands. -/
@@ -236,7 +243,8 @@ private theorem heckeIdeal_mk_g_mul_self
   rw [← map_mul, g_mul_self, map_sub, map_add, map_one, map_smul, map_smul]
   simp only [RingCon.mkₐ_apply, heckeIdeal_mk_e_eq_zero, smul_zero, sub_zero, ← hz, add_comm]
 
-/-- When `z = q - q⁻¹`, the inverse of the Hecke quotient, from `H_n(q)` to the quotient of `BW_n(S)` by the ideal of
+/-- When `z = q - q⁻¹`, the inverse of the Hecke quotient, from `H_n(q)` to the quotient of
+`BW_n(S)` by the ideal of
 cap-cups. Here `q ∈ Sˣ` and `hz` says that the image in `S` of `GenericRing.z` is `q - q⁻¹`; `S` is
 a commutative `Λ`-algebra and `n` is the number of strands. This supplies the inverse direction of
 the isomorphism. -/
@@ -247,7 +255,8 @@ private def heckeToQuotient (hz : algebraMap GenericRing S GenericRing.z = (q : 
     (fun h ↦ by simp only [← map_mul, g_braid (.inl h)])
     (fun h ↦ by simp only [← map_mul, (commute_g_g (.inl h)).eq])
 
-/-- When `z = q - q⁻¹`, the inverse map sends each Hecke generator to the class of the corresponding crossing. Here `q ∈
+/-- When `z = q - q⁻¹`, the inverse map sends each Hecke generator to the class of the
+corresponding crossing. Here `q ∈
 Sˣ` and `hz` says that the image in `S` of `GenericRing.z` is `q - q⁻¹`; `S` is a commutative
 `Λ`-algebra and `n` is the number of strands. The index `i : Fin (n - 1)` runs over the pairs of
 consecutive strands. -/
@@ -258,14 +267,16 @@ private theorem heckeToQuotient_T (hz : algebraMap GenericRing S GenericRing.z =
       (heckeIdeal S n).ringCon.mkₐ S (g i) :=
   TypeAHeckeAlgebra.lift_T _ _ _ _ i
 
-/-- When `z = q - q⁻¹`, the Hecke quotient map, descended to the quotient by the ideal of cap-cups. Here `q ∈ Sˣ` and
+/-- When `z = q - q⁻¹`, the Hecke quotient map, descended to the quotient by the ideal of cap-cups.
+Here `q ∈ Sˣ` and
 `hz` says that the image in `S` of `GenericRing.z` is `q - q⁻¹`; `S` is a commutative `Λ`-algebra
 and `n` is the number of strands. This supplies the forward direction of the isomorphism. -/
 private def quotientToHecke (hz : algebraMap GenericRing S GenericRing.z = (q : S) - ↑q⁻¹) :
     (heckeIdeal S n).ringCon.Quotient →ₐ[S] TypeAHeckeAlgebra S q n :=
   (heckeIdeal S n).ringCon.liftₐ (toHecke q hz) (heckeIdeal_ringCon_le_ker q hz)
 
-/-- When `z = q - q⁻¹`, the descended map sends the class of an element to its image under `toHecke`. Here `q ∈ Sˣ` and
+/-- When `z = q - q⁻¹`, the descended map sends the class of an element to its image under
+`toHecke`. Here `q ∈ Sˣ` and
 `hz` says that the image in `S` of `GenericRing.z` is `q - q⁻¹`; `S` is a commutative `Λ`-algebra
 and `n` is the number of strands. The element `x` represents its class in the quotient. -/
 @[simp]
@@ -275,7 +286,8 @@ private theorem quotientToHecke_mk (hz : algebraMap GenericRing S GenericRing.z 
       toHecke q hz x :=
   RingCon.liftₐ_mk _ _ _ x
 
-/-- **When `z = q - q⁻¹`, the quotient of `BW_n(S)` by the ideal of cap-cups is the type-A Hecke algebra.** Here `q ∈
+/-- **When `z = q - q⁻¹`, the quotient of `BW_n(S)` by the ideal of cap-cups is the type-A Hecke
+algebra.** Here `q ∈
 Sˣ` and `hz` says that the image in `S` of `GenericRing.z` is `q - q⁻¹`; `S` is a commutative
 `Λ`-algebra and `n` is the number of strands. The isomorphism identifies the two algebras. -/
 def quotientHeckeIdealEquiv
@@ -294,7 +306,8 @@ def quotientHeckeIdealEquiv
       fun i ↦ by
         simp only [AlgHom.comp_apply, RingCon.mkₐ_apply, heckeIdeal_mk_e_eq_zero, map_zero])
 
-/-- When `z = q - q⁻¹`, the isomorphism sends the class of an element to its image under `toHecke`. Here `q ∈ Sˣ` and
+/-- When `z = q - q⁻¹`, the isomorphism sends the class of an element to its image under `toHecke`.
+Here `q ∈ Sˣ` and
 `hz` says that the image in `S` of `GenericRing.z` is `q - q⁻¹`; `S` is a commutative `Λ`-algebra
 and `n` is the number of strands. The element `x` represents its class in the quotient. -/
 @[simp]
@@ -304,7 +317,8 @@ theorem quotientHeckeIdealEquiv_mk
       toHecke q hz x :=
   quotientToHecke_mk q hz x
 
-/-- When `z = q - q⁻¹`, the inverse isomorphism sends each Hecke generator to the class of the corresponding crossing.
+/-- When `z = q - q⁻¹`, the inverse isomorphism sends each Hecke generator to the class of the
+corresponding crossing.
 Here `q ∈ Sˣ` and `hz` says that the image in `S` of `GenericRing.z` is `q - q⁻¹`; `S` is a
 commutative `Λ`-algebra and `n` is the number of strands. The index `i : Fin (n - 1)` runs over the
 pairs of consecutive strands. -/
@@ -315,7 +329,8 @@ theorem quotientHeckeIdealEquiv_symm_T
       (heckeIdeal S n).ringCon.mkₐ S (g i) :=
   heckeToQuotient_T q hz i
 
-/-- **When `z = q - q⁻¹`, the kernel of the Hecke quotient map is the ideal of cap-cups.** Here `q ∈ Sˣ` and `hz` says
+/-- **When `z = q - q⁻¹`, the kernel of the Hecke quotient map is the ideal of cap-cups.** Here `q
+∈ Sˣ` and `hz` says
 that the image in `S` of `GenericRing.z` is `q - q⁻¹`; `S` is a commutative `Λ`-algebra and `n` is
 the number of strands. This characterizes membership of the element `x`. -/
 theorem mem_heckeIdeal_iff
@@ -327,7 +342,8 @@ theorem mem_heckeIdeal_iff
   rw [quotientHeckeIdealEquiv_mk, hx, map_zero]
 
 /-- When `z = q - q⁻¹`, the kernel of the Hecke quotient map, as a two-sided ideal, is the ideal of
-cap-cups. Here `q ∈ Sˣ` and `hz` says that the image in `S` of `GenericRing.z` is `q - q⁻¹`; `S` is a
+cap-cups. Here `q ∈ Sˣ` and `hz` says that the image in `S` of `GenericRing.z` is `q - q⁻¹`; `S` is
+a
 commutative `Λ`-algebra and `n` is the number of strands. -/
 theorem ker_toHecke (hz : algebraMap GenericRing S GenericRing.z = (q : S) - ↑q⁻¹) :
     ker (toHecke (n := n) q hz) = heckeIdeal S n :=
