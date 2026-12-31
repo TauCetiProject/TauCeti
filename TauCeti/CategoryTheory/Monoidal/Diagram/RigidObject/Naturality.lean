@@ -109,6 +109,22 @@ theorem evalRightDualIso_hom_naturality (e : ∀ a, f a ≅ g a) (L : WindingWor
     rightAdjointMate_eq_rightMate]
   exact ExactPairing.rightDualIso_hom_comp_rightMate _ _ _ _ _
 
+open ExactPairing in
+/-- Splitting the reversed boundary after taking a right dual agrees with taking the mate
+of the inverse splitting and reversing the two tensor factors. -/
+@[reassoc]
+theorem evalRightDualIso_hom_evalAppendIso_hom (f : α → C) (L M : WindingWord α) :
+    (evalRightDualIso f (L ++ M)).hom ≫
+        eqToHom (congrArg (eval f) (rightDual_append L M)) ≫
+        (evalAppendIso f M.rightDual L.rightDual).hom =
+      (evalAppendIso f L M).invᘁ ≫ (rightDualTensorIso _ _).hom ≫
+        ((evalRightDualIso f M).hom ⊗ₘ (evalRightDualIso f L).hom) := by
+  rw [← rightMate_evalAppendIso_inv, evalRightDualIso_eq_rightDualIso,
+    evalRightDualIso_eq_rightDualIso, evalRightDualIso_eq_rightDualIso,
+    rightAdjointMate_eq_rightMate, rightDualIso_hom_comp_rightMate HasRightDual.exact,
+    ← tensorIso_hom, ← rightDualIso_tensor, rightDualTensorIso, ← Iso.trans_hom,
+    rightDualIso_trans]
+
 /-- The comparison between the chosen left dual of an evaluated word and the evaluated left dual
 word is natural in the generators: on the chosen duals, isomorphisms act by the left adjoint mate
 of the inverse. -/
