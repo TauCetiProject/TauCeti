@@ -27,7 +27,7 @@ point of these unit vectors is the required normal.
 
 ## Main results
 
-* `TauCeti.exists_ne_zero_mem_limitingNormalCone_of_extremal`: the extremal principle.
+* `IsLocallyClosedAt.exists_ne_zero_mem_limitingNormalCone_of_extremal`: the extremal principle.
 
 ## References
 
@@ -108,7 +108,8 @@ a common point `x`. If there are arbitrarily small `a` for which `C - a` and `D`
 point in the neighbourhood `U` of `x`, then some `v ≠ 0` is a limiting normal to `C` at `x` with
 `-v` a limiting normal to `D` at `x`. The translations are given as values `a k` tending to `0`
 along a filter; it is enough that the condition holds for frequently many `k`. -/
-theorem exists_ne_zero_mem_limitingNormalCone_of_extremal {ι : Type*} {l : Filter ι} {C D : Set E}
+theorem _root_.IsLocallyClosedAt.exists_ne_zero_mem_limitingNormalCone_of_extremal
+    {ι : Type*} {l : Filter ι} {C D : Set E}
     {x : E} (hC : IsLocallyClosedAt C x) (hD : IsLocallyClosedAt D x)
     (hx : x ∈ C ∩ D) {U : Set E} (hU : U ∈ 𝓝 x) {a : ι → E} (ha : Tendsto a l (𝓝 0))
     (hsep : ∃ᶠ k in l, (fun c ↦ c - a k) '' C ∩ D ∩ U = ∅) :
