@@ -44,6 +44,8 @@ equality, by Pythagoras, when `e` is a unit vector.
   `TauCeti.enorm_eq_iSup_enorm_real_inner`: `‖x‖ₑ = ⨆ ‖f‖ ≤ 1, ‖⟪f, x⟫‖ₑ`.
 * `TauCeti.norm_sub_inner_smul_sq`: `‖x - ⟪e, x⟫ e‖² = ‖x‖² - ‖⟪e, x⟫‖²` for `‖e‖ = 1`, over `ℝ`
   or `ℂ`.
+* `TauCeti.norm_add_sq_eq_norm_one_add_inner_sq_add`:
+  `‖e + w‖² = ‖1 + ⟪e, w⟫‖² + (‖w‖² - ‖⟪e, w⟫‖²)` for `‖e‖ = 1`, over `ℝ` or `ℂ`.
 * `TauCeti.inner_sq_add_norm_sub_sq_eq_norm_sq`: `⟪d, e⟫² + ‖d - ⟪d, e⟫ e‖² = ‖d‖²` for `‖e‖ = 1`.
 * `TauCeti.inner_sq_add_norm_sub_sq_le`: `⟪d, e⟫² + ‖d - ⟪d, e⟫ e‖² ≤ ‖d‖²` for `‖e‖ ≤ 1`.
 * `TauCeti.norm_sub_inner_smul_le`: in particular `‖d - ⟪d, e⟫ e‖ ≤ ‖d‖` for `‖e‖ ≤ 1`.
@@ -172,6 +174,15 @@ theorem norm_sub_inner_smul_sq {F : Type*} [SeminormedAddCommGroup F] [InnerProd
     rw [inner_smul_right, ← inner_conj_symm x e, RCLike.mul_conj, RCLike.ofReal_pow]
   rw [norm_sub_sq (𝕜 := 𝕜), h, norm_smul, he, RCLike.ofReal_re]
   ring
+
+/-- **Pythagoras for a translate of a unit vector**, over `ℝ` or `ℂ`: the component of `e + w` along
+the unit vector `e` is `1 + ⟪e, w⟫`, and the squared norm of the remainder is
+`‖w‖² - ‖⟪e, w⟫‖²`. -/
+theorem norm_add_sq_eq_norm_one_add_inner_sq_add {F : Type*} [SeminormedAddCommGroup F]
+    [InnerProductSpace 𝕜 F] {e : F} (he : ‖e‖ = 1) (w : F) :
+    ‖e + w‖ ^ 2 = ‖1 + ⟪e, w⟫_𝕜‖ ^ 2 + (‖w‖ ^ 2 - ‖⟪e, w⟫_𝕜‖ ^ 2) := by
+  rw [@norm_add_sq 𝕜, @norm_add_sq 𝕜 𝕜, he]
+  simp
 
 /-- **Pythagoras along a unit vector.** For `‖e‖ = 1`, the component `⟪d, e⟫` of `d` along `e`
 and the remainder `d - ⟪d, e⟫ e` satisfy `⟪d, e⟫² + ‖d - ⟪d, e⟫ e‖² = ‖d‖²`. -/
