@@ -271,7 +271,8 @@ theorem genericSpecialization_toralBinomial_pow (d : ℕ) (y : Y) (c : ℤ)
             (isGenericQuantumParameter_laurentParameter Qv) hd y c m
     exact smul_right_injective _ ha (hU.trans hA.symm)
 
-/-- Specialization sends the shifted binomial at `q^d` and `K_(d y)` to its integral image. -/
+/-- The toral binomial `[K_(d y); c choose n]` in `q^d` formed in `U_q` maps to the specialized
+binomial `1 ⊗ [K_(d y); c choose n]` in `U_K`, whose second factor is formed in `v^d`. -/
 @[simp]
 theorem genericSpecialization_toralBinomial_pow_smul (d : ℕ) (y : Y) (c : ℤ) (n : ℕ) :
     genericSpecialization D K hq
