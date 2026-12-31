@@ -40,6 +40,8 @@ Wirtinger derivative.
   by a constant scalar, such as a real or complex number, with no differentiability hypothesis.
 * `TauCeti.SmoothAlmostComplexStructure.dbarFunction_smul`: the Leibniz rule
   `∂bar (f σ) = f ∂bar σ + (∂bar f) ⊗ σ` for a complex valued function `f`.
+* `TauCeti.SmoothAlmostComplexStructure.dbarFunction_clm_apply₂`: the Leibniz rule
+  `∂bar (B(f, g)) = B(∂bar f, g) + B(f, ∂bar g)` for a complex bilinear map `B`.
 * `TauCeti.SmoothAlmostComplexStructure.contMDiffCovariantDerivativeOn_dbarFunction`: it is
   smooth, sending `C^(n + 1)` functions to `C^n` one-forms.
 * `TauCeti.SmoothAlmostComplexStructure.dbarFunction_eq_zero_iff`,
@@ -55,6 +57,7 @@ Wirtinger derivative.
   `TauCeti.SmoothAlmostComplexStructure.delFunction_apply_almostComplex`: `dσ = ∂ σ + ∂bar σ`, and
   `∂ σ` is a `(1,0)`-form.
 * `TauCeti.SmoothAlmostComplexStructure.delFunction_smul`: the Leibniz rule for `∂`.
+* `TauCeti.SmoothAlmostComplexStructure.delFunction_conj`: `∂ (conj f) = conj (∂bar f)`.
 * `TauCeti.SmoothAlmostComplexStructure.isComplexLinearOperator_delFunction`,
   `TauCeti.SmoothAlmostComplexStructure.contMDiffCovariantDerivativeOn_delFunction`: `∂` is a
   complex linear operator, and it is smooth.
@@ -234,6 +237,28 @@ theorem dbarFunction_smul {f : M → ℂ} {σ : M → F} {x : M}
     zeroOnePart_complex_smul, add_right_inj]
   ext v
   simp only [zeroOnePart_apply, ContinuousLinearMap.smulRight_apply, add_smul, smul_assoc]
+
+/-- The Leibniz rule for `∂bar` and a continuous complex bilinear map `B`:
+`∂bar (B(f, g)) = B(∂bar f, g) + B(f, ∂bar g)`, at a point where `f` and `g` are differentiable. -/
+theorem dbarFunction_clm_apply₂ {F₁ F₂ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℂ F₁]
+    [NormedAddCommGroup F₂] [NormedSpace ℂ F₂] (B : F₁ →L[ℂ] F₂ →L[ℂ] F) {f : M → F₁} {g : M → F₂}
+    {x : M} (hf : MDifferentiableAt I 𝓘(ℝ, F₁) f x) (hg : MDifferentiableAt I 𝓘(ℝ, F₂) g x)
+    (v : TangentSpace I x) :
+    j.dbarFunction (fun z ↦ B (f z) (g z)) x v =
+      B (j.dbarFunction f x v) (g x) + B (f x) (j.dbarFunction g x v) := by
+  -- Read `B` as a real bilinear map, for which the differential has the product rule.
+  let b : F₁ →L[ℝ] F₂ →L[ℝ] F := B.bilinearRestrictScalars ℝ ℝ
+  have hbf : MDifferentiableAt I 𝓘(ℝ, F₂ →L[ℝ] F) (b ∘ f) x :=
+    b.mdifferentiableAt.comp x hf
+  have hd (w : TangentSpace I x) : mvfderiv I (fun z ↦ B (f z) (g z)) x w =
+      B (mvfderiv I f x w) (g x) + B (f x) (mvfderiv I g x w) := by
+    have h := mvfderiv_clm_apply hbf hg w
+    rw [b.mvfderiv_comp_apply hf w] at h
+    simpa [b] using h
+  rw [dbarFunction_apply, dbarFunction_apply, dbarFunction_apply, hd, hd,
+    LinearMapClass.map_smul_of_tower B, LinearMapClass.map_smul_of_tower (B (f x))]
+  simp only [map_add, map_smul, smul_apply, add_apply, smul_add]
+  abel
 
 /-- `∂bar` on functions is the `(0,1)`-part of the canonical connection of the trivial bundle. -/
 theorem dbarFunction_eq_zeroOnePart_trivial :
@@ -428,6 +453,17 @@ theorem delFunction_smul {f : M → ℂ} {σ : M → F} {x : M}
   simp only [delFunction, add_apply, sub_apply, smul_apply, ContinuousLinearMap.smulRight_apply,
     smul_sub, sub_smul]
   abel
+
+/-- Conjugation exchanges `∂` and `∂bar`: `∂ (conj f) = conj (∂bar f)` for a complex valued function
+`f`, at a point where `f` is differentiable. -/
+theorem delFunction_conj {f : M → ℂ} {x : M} (hf : MDifferentiableAt I 𝓘(ℝ, ℂ) f x)
+    (v : TangentSpace I x) :
+    j.delFunction (fun z ↦ starRingEnd ℂ (f z)) x v = starRingEnd ℂ (j.dbarFunction f x v) := by
+  have hd (w : TangentSpace I x) : mvfderiv I (fun z ↦ starRingEnd ℂ (f z)) x w =
+      starRingEnd ℂ (mvfderiv I f x w) :=
+    Complex.conjCLE.toContinuousLinearMap.mvfderiv_comp_apply hf w
+  rw [delFunction_apply, dbarFunction_apply, hd, hd]
+  simp [sub_eq_add_neg, Complex.conj_ofNat]
 
 /-- `∂ σ` is a `(1,0)`-form: it is complex linear, `∂ σ (j v) = i • ∂ σ (v)`. -/
 @[simp]

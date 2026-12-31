@@ -51,7 +51,7 @@ bundle structure on the complex tensor product.
   complex bundles over a real base is a `C^n` vector bundle.
 * `ContMDiffWithinAt.tmul_section_complex`, `ContMDiffAt.tmul_section_complex`,
   `ContMDiffOn.tmul_section_complex`, `ContMDiff.tmul_section_complex`: pure tensors of `C^n`
-  sections are `C^n`.
+  sections are `C^n`. `MDifferentiableAt.tmul_section_complex` is the version for differentiability.
 
 ## References
 
@@ -225,6 +225,25 @@ theorem ContMDiffAt.tmul_section_complex
     ContMDiffAt IM (IB.prod 𝓘(ℝ, PF)) n
       (fun m ↦ TotalSpace.mk' PF (E := TE) (b m) (v m ⊗ₜ[ℂ] w m)) x :=
   ContMDiffWithinAt.tmul_section_complex hv hw
+
+/-- The pointwise pure tensor of two sections of complex bundles over a real base that are
+differentiable at `x` is differentiable at `x`. -/
+theorem MDifferentiableAt.tmul_section_complex {v : ∀ x, E₁ x} {w : ∀ x, E₂ x} {x : B}
+    (hv : MDifferentiableAt IB (IB.prod 𝓘(ℝ, F₁)) (fun y ↦ TotalSpace.mk' F₁ y (v y)) x)
+    (hw : MDifferentiableAt IB (IB.prod 𝓘(ℝ, F₂)) (fun y ↦ TotalSpace.mk' F₂ y (w y)) x) :
+    MDifferentiableAt IB (IB.prod 𝓘(ℝ, PF))
+      (fun y ↦ TotalSpace.mk' PF (E := TE) y (v y ⊗ₜ[ℂ] w y)) x := by
+  rw [mdifferentiableAt_totalSpace_iff] at hv hw ⊢
+  refine ⟨hv.1, ?_⟩
+  -- Near `x` the coordinates of `v ⊗ w` are the pure tensors of the coordinates of `v` and `w`.
+  let T : F₁ →L[ℝ] F₂ →L[ℝ] PF :=
+    (TauCeti.ProjectiveTensor.tmulL ℂ F₁ F₂).bilinearRestrictScalars ℝ ℝ
+  refine ((T.mdifferentiableAt.comp x hv.2).clm_apply hw.2).congr_of_eventuallyEq ?_
+  filter_upwards [(trivializationAt F₁ E₁ x).open_baseSet.mem_nhds
+      (mem_baseSet_trivializationAt F₁ E₁ x), (trivializationAt F₂ E₂ x).open_baseSet.mem_nhds
+      (mem_baseSet_trivializationAt F₂ E₂ x)] with y hy₁ hy₂
+  simp [T, TauCeti.tensorProduct_trivializationAt_apply,
+    TensorProduct.inCoordinates_tmul_of_mem hy₁ hy₂]
 
 /-- The pointwise pure tensor of two sections along `b` of complex bundles over a real base that
 are `C^n` on `s` is `C^n` on `s`. -/

@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Hom
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Flat
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 /-!
@@ -27,6 +28,10 @@ No metric or torsion assumption is needed.
 A parallel homomorphism field has vanishing curvature term, so it intertwines the curvatures,
 `Rᵂ(u, v) (A w) = A (Rⱽ(u, v) w)` (`CovariantDerivative.curvatureTensor_clm_apply_of_hom_eq_zero`).
 For instance a parallel complex structure `J` on `V` commutes with the curvature of `V`.
+
+If the connections on bundles `V`, `W` and `U` satisfy the product rule for a field of bilinear maps
+`V x × W x → U x`, such as the tensor product, then so do their curvatures
+(`CovariantDerivative.curvatureTensor_clm_apply₂_of_leibniz`).
 
 ## References
 
@@ -139,5 +144,41 @@ theorem curvatureTensor_clm_apply_of_hom_eq_zero {U : Set M} (hU : IsOpen U) {x 
     covW.curvatureTensor x u v (A x w) = A x (covV.curvatureTensor x u v w) := by
   have h := (covV.hom covW).curvatureTensor_apply_eq_zero_of_cov_eq_zero hU hx hA hpar u v
   rw [← sub_eq_zero, ← curvatureTensor_hom_apply, h, zero_apply]
+
+/-- **Curvature and parallel products.** Let `m x : V x × W x → U x` be bilinear maps which send
+pairs of smooth sections to smooth sections, and for which the connections satisfy the product rule
+`∇ (m(s, t)) = m(∇s, t) + m(s, ∇t)`. Then the curvatures satisfy it as well:
+`Rᵁ(u, v) (m(a, b)) = m(Rⱽ(u, v) a, b) + m(a, Rᵂ(u, v) b)`. -/
+theorem curvatureTensor_clm_apply₂_of_leibniz {G' : Type*} [NormedAddCommGroup G']
+    [NormedSpace ℝ G'] [FiniteDimensional ℝ G'] {U : M → Type*} [TopologicalSpace (TotalSpace G' U)]
+    [∀ x, AddCommGroup (U x)] [∀ x, Module ℝ (U x)] [∀ x, TopologicalSpace (U x)]
+    [∀ x, IsTopologicalAddGroup (U x)] [∀ x, ContinuousSMul ℝ (U x)] [FiberBundle G' U]
+    [VectorBundle ℝ G' U] [ContMDiffVectorBundle ∞ G' U I] (covU : CovariantDerivative I G' U)
+    [ContMDiffCovariantDerivative covU ∞] {m : Π x : M, V x →L[ℝ] W x →L[ℝ] U x}
+    (hm : ∀ ⦃s : Π x : M, V x⦄ ⦃t : Π x : M, W x⦄, CMDiff ∞ (T% s) → CMDiff ∞ (T% t) →
+      CMDiff ∞ (T% fun y ↦ m y (s y) (t y)))
+    (hleib : ∀ ⦃s : Π x : M, V x⦄ ⦃t : Π x : M, W x⦄ ⦃x : M⦄, MDiffAt (T% s) x →
+      MDiffAt (T% t) x → ∀ v : TangentSpace I x, covU (fun y ↦ m y (s y) (t y)) x v =
+        m x (covV s x v) (t x) + m x (s x) (covW t x v))
+    (x : M) (u v : TangentSpace I x) (a : V x) (b : W x) :
+    covU.curvatureTensor x u v (m x a b) =
+      m x (covV.curvatureTensor x u v a) b + m x a (covW.curvatureTensor x u v b) := by
+  have : ContMDiffVectorBundle 1 F V I := .of_le (n := ∞) (by simp)
+  have : ContMDiffVectorBundle 1 G W I := .of_le (n := ∞) (by simp)
+  have hm : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] G →L[ℝ] G')) ∞ (fun y ↦
+      TotalSpace.mk' (F →L[ℝ] G →L[ℝ] G') (E := fun z ↦ V z →L[ℝ] W z →L[ℝ] U z) y (m y)) :=
+    (TauCeti.Manifold.contMDiff_hom_iff _).2 fun _ hs ↦
+      (TauCeti.Manifold.contMDiff_hom_iff _).2 fun _ ht ↦ hm hs ht
+  have hpar (y : M) : covV.hom (covW.hom covU) m y = 0 := by
+    ext w a b
+    have hs := mdifferentiableAt_extend I F a
+    have ht := mdifferentiableAt_extend I G b
+    have h := hom_hom_apply covV covW covU (hm.mdifferentiableAt (by simp)) hs ht w
+    rw [hleib hs ht, add_sub_cancel_left, sub_self] at h
+    simpa using h
+  have h := congrArg (fun L : W x →L[ℝ] U x ↦ L b)
+    (curvatureTensor_clm_apply_of_hom_eq_zero covV (covW.hom covU) isOpen_univ (Set.mem_univ x)
+      hm.contMDiffOn (fun y _ ↦ hpar y) u v a)
+  rwa [curvatureTensor_hom_apply, sub_eq_iff_eq_add] at h
 
 end CovariantDerivative
