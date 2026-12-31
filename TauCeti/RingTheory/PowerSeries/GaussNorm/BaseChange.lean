@@ -25,10 +25,11 @@ namespace PowerSeries
 
 variable {F L : Type*} {r : ℝ}
 
-/-- A norm-preserving ring homomorphism preserves and reflects Gauss bounds. -/
-theorem hasGaussNorm_map_iff {R S : Type*} [SeminormedRing R] [SeminormedRing S]
-    (f : R⟦X⟧) (φ : R →+* S) (hφ : ∀ a, ‖φ a‖ = ‖a‖) :
-    (map φ f).HasGaussNorm norm r ↔ f.HasGaussNorm norm r := by
+/-- A coefficient map preserving the values used in Gauss bounds preserves and reflects
+those bounds. -/
+theorem hasGaussNorm_map_iff {R S : Type*} [Semiring R] [Semiring S]
+    (f : R⟦X⟧) (φ : R →+* S) {v : R → ℝ} {w : S → ℝ} (hφ : ∀ a, w (φ a) = v a) :
+    (map φ f).HasGaussNorm w r ↔ f.HasGaussNorm v r := by
   simp only [HasGaussNorm, coeff_map, hφ]
 
 /-- An isometric scalar map preserves and reflects Gauss bounds. -/

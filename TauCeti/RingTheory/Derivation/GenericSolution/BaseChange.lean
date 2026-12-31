@@ -102,29 +102,57 @@ theorem genericSolutionsBaseChange_tmul_tmul (c : L) (f : genericSolutions S D) 
   rw [← genericSolutionsBaseChange_tmul_one_tmul, ← smul_eq_mul, ← LinearMap.map_smulₛₗ,
     smul_tmul', smul_eq_mul, mul_one]
 
-variable [Module.Finite F V] [Module.Projective F V]
-
-/-- Flat scalar extension of solutions is injective even with a restriction on their values. -/
-theorem genericSolutionsBaseChange_injective [Module.Flat F L] :
+/-- Flat scalar extension of solutions of a finite module is injective even with a
+restriction on their values. -/
+theorem genericSolutionsBaseChange_injective [Module.Finite F V] [Module.Flat F L] :
     Function.Injective (hD.genericSolutionsBaseChange L S) := by
-  simp only [genericSolutionsBaseChange, ← Module.Dual.baseChangeEvaluationEquiv_toLinearMap,
-    LinearMap.coe_comp, LinearEquiv.coe_toLinearMap]
-  refine Subtype.val_injective.comp (LinearEquiv.injective _ |>.comp
-    (LinearEquiv.injective _ |>.comp ?_))
+  -- Pull back along a finite free cover, where evaluation is an equivalence.
+  have heval : Function.Injective
+      (Module.Dual.baseChangeEvaluation (R := F) (M := V) (A := L)) := by
+    obtain ⟨n, q, hq⟩ := Module.Finite.exists_fin' F V
+    apply Function.Injective.of_comp (f := (q.baseChange L).dualMap)
+    rw [← LinearMap.coe_comp, ← q.baseChangeEvaluation_comp_baseChange_dualMap,
+      ← Module.Dual.baseChangeEvaluationEquiv_toLinearMap, LinearMap.coe_comp,
+      LinearMap.baseChange_eq_lTensor]
+    exact Module.Dual.baseChangeEvaluationEquiv.injective.comp
+      (Module.Flat.lTensor_preserves_injective_linearMap _
+        (LinearMap.dualMap_injective_of_surjective hq))
+  simp only [genericSolutionsBaseChange, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap]
+  refine Subtype.val_injective.comp (LinearEquiv.injective _ |>.comp (heval.comp ?_))
   rw [LinearMap.baseChange_eq_lTensor]
   exact Module.Flat.lTensor_preserves_injective_linearMap _ initialValue_domRestrict_injective
 
-/-- Every formal solution after scalar extension comes from the tensor product of the
-original formal solutions. -/
-theorem range_genericSolutionsBaseChange_top :
+private theorem range_genericSolutionsBaseChange_top_of_surjective
+    (hsurj : Function.Surjective (dualTensorHom F V L)) :
     LinearMap.range (hD.genericSolutionsBaseChange L ⊤) =
       genericSolutions ⊤ (hD.baseChangeMap L) := by
+  have heval : LinearMap.range
+      (Module.Dual.baseChangeEvaluation (R := F) (M := V) (A := L)) = ⊤ := by
+    apply LinearMap.range_eq_top.2
+    intro f
+    obtain ⟨x, rfl⟩ := ((LinearMap.liftBaseChangeEquiv L).surjective.comp hsurj) f
+    refine ⟨TensorProduct.comm F _ _ x, ?_⟩
+    simp only [Function.comp_apply]
+    induction x using TensorProduct.inductionOn with
+    | add x y hx hy => simp only [map_add, hx, hy]
+    | tmul φ a =>
+      apply LinearMap.ext_one_tmul
+      intro v
+      simp [Algebra.smul_def, mul_comm]
   have hinit : initialValue.domRestrict (genericSolutions (⊤ : Submodule F F⟦X⟧) D) =
       hD.formalSolutionsEquivDual.toLinearMap :=
     LinearMap.ext fun f ↦ (hD.formalSolutionsEquivDual_apply f).symm
-  simp only [genericSolutionsBaseChange, hinit, ← Module.Dual.baseChangeEvaluationEquiv_toLinearMap,
-    LinearMap.range_comp, LinearMap.range_baseChange,
-    Submodule.baseChange_top, Submodule.map_top, LinearEquiv.range, Submodule.range_subtype]
+  simp only [genericSolutionsBaseChange, hinit, LinearMap.range_comp, LinearMap.range_baseChange,
+    Submodule.baseChange_top, Submodule.map_top, LinearEquiv.range, heval, Submodule.range_subtype]
+
+variable [Module.Finite F V]
+
+/-- Every formal solution of a finite projective module after scalar extension comes from
+the tensor product of the original formal solutions. -/
+theorem range_genericSolutionsBaseChange_top [Module.Projective F V] :
+    LinearMap.range (hD.genericSolutionsBaseChange L ⊤) =
+      genericSolutions ⊤ (hD.baseChangeMap L) :=
+  hD.range_genericSolutionsBaseChange_top_of_surjective dualTensorHom_bijective.surjective
 
 /-- A criterion for scalar extension to identify two spaces of generic solutions when
 `L` is free as an `F`-module.
@@ -150,7 +178,8 @@ theorem range_genericSolutionsBaseChange [Module.Free F L]
         exact T.smul_mem c (hup a _ (mem_genericSolutions.1 f.property w).1)
   intro f hf
   have htop := (mem_genericSolutions_iff_top.1 hf).1
-  rw [← hD.range_genericSolutionsBaseChange_top] at htop
+  rw [← hD.range_genericSolutionsBaseChange_top_of_surjective
+    dualTensorHom_bijective_of_finite_left_projective_right.surjective] at htop
   obtain ⟨x, rfl⟩ := htop
   let b := Module.Free.chooseBasis F L
   obtain ⟨g, hx⟩ := TensorProduct.eq_repr_basis_left b x
