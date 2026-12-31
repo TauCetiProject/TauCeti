@@ -92,8 +92,8 @@ theorem continuous_apply_prod_trivial : Continuous fun p : G × V ↦ trivial R 
 strongly continuous representation. -/
 theorem continuous_restrict_apply {H : Type*} [Monoid H] [TopologicalSpace H] {φ : H →* G}
     (hπ : ∀ v, Continuous fun g ↦ π g v) (hφ : Continuous φ) (v : V) :
-    Continuous fun h ↦ π.restrict φ h v :=
-  (hπ v).comp hφ
+    Continuous fun h ↦ π.restrict φ h v := by
+  simpa only [restrict_apply_apply] using (hπ v).comp' hφ
 
 /-- Restricting a strongly continuous representation to an invariant submodule gives a strongly
 continuous representation. -/

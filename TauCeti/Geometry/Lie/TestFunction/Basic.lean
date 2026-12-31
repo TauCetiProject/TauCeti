@@ -219,7 +219,7 @@ theorem coe_toCompactlySupportedContinuousMap (a : LieTestFunction I G) :
 /-- A test function is determined by the compactly supported continuous function it defines. -/
 theorem toCompactlySupportedContinuousMap_injective :
     Injective (toCompactlySupportedContinuousMap I G) :=
-  fun _ _ h ↦ ext fun x ↦ congr($h x)
+  fun _ _ h ↦ ext fun x ↦ by simpa using congr($h x)
 
 end Module
 

@@ -36,14 +36,13 @@ both measures are left invariant and `Gf` is Hausdorff, it turns convolution int
 normalized indicator `e_J` of a compact open subgroup `J` of `Gf` is not an adelic test function if
 `G` has positive dimension, but `e_J * F` and `F * e_J` are. If `m` is left invariant and `Gf` is
 Hausdorff, they act by `π(e_J) ∘ π(F)` and `π(F) ∘ π(e_J)`, where `π(e_J)` is the projection onto
-the `J`-fixed vectors. The vector `π(F) v` is smooth for `G` if `μ` is left invariant and `G` is
-Hausdorff and locally compact. If `G` is finite dimensional, `Gf` is locally profinite, `m` is a
-Haar measure and `μ` is positive on nonempty open sets, then every `v` is a limit of vectors
-`π(F) v`.
+the `J`-fixed vectors. The vector `π(F) v` is smooth for `G` if `μ` is left invariant. If `G` is
+finite dimensional, `Gf` is locally profinite, `m` is a Haar measure and `μ` is positive on nonempty
+open sets, then every `v` is a limit of vectors `π(F) v`.
 
 Without the assumption that the measures are s-finite, `π(F) v` is fixed by an open subgroup of `Gf`
-if `m` is left invariant. If `G` is finite dimensional and Hausdorff and `Gf` is locally profinite,
-then the vectors that are smooth for `G` and fixed by some compact open subgroup of `Gf` are dense.
+if `m` is left invariant. If `G` is finite dimensional and `Gf` is locally profinite, then the
+vectors that are smooth for `G` and fixed by some compact open subgroup of `Gf` are dense.
 
 ## Main definitions
 
@@ -66,7 +65,7 @@ subgroups of `Gf`, and in the density theorem, which mentions no measure.
 * `ContRepresentation.IsUnitary.adjoint_adelicIntegratedOperator`: `π(F)† = π(F^*)` for a unitary
   representation and inversion-invariant measures.
 * `ContRepresentation.isLieSmoothVector_adelicIntegratedOperator`: `π(F) v` is smooth for `G` if `μ`
-  is left invariant and `G` is Hausdorff and locally compact.
+  is left invariant.
 * `ContRepresentation.adelicIntegratedOperator_mem_invariants`: `π(F) v` is fixed by a subgroup `J`
   of `Gf` if `m` is left invariant and `F` is invariant under left translation by `J`. By
   `ContRepresentation.exists_openSubgroup_adelicIntegratedOperator_mem_invariants` some open
@@ -76,7 +75,7 @@ subgroups of `Gf`, and in the density theorem, which mentions no measure.
   positive on nonempty open sets.
 * `ContRepresentation.dense_setOf_isLieSmoothVector_and_exists_mem_invariants`: the vectors that are
   smooth for `G` and fixed by a compact open subgroup of `Gf` are dense if `G` is finite dimensional
-  and Hausdorff and `Gf` is locally profinite.
+  and `Gf` is locally profinite.
 
 ## References
 
@@ -263,9 +262,8 @@ theorem IsUnitary.adjoint_adelicIntegratedOperator [LieGroup I ∞ G] [Continuou
 
 /-- **Smoothing in the archimedean variable.** For a left-invariant measure `μ`, the vector `π(F) v`
 is smooth for the action of `G`. -/
-theorem isLieSmoothVector_adelicIntegratedOperator [LieGroup I ∞ G] [T2Space G]
-    [LocallyCompactSpace G] [MeasurableMul G] [SFinite μ] [SFinite m] [μ.IsMulLeftInvariant]
-    (F : AdelicTestFunction I G Gf) (v : V) :
+theorem isLieSmoothVector_adelicIntegratedOperator [LieGroup I ∞ G] [MeasurableMul G]
+    [SFinite μ] [SFinite m] [μ.IsMulLeftInvariant] (F : AdelicTestFunction I G Gf) (v : V) :
     IsLieSmoothVector I (π.restrict (.inl G Gf)) (adelicIntegratedOperator π hπ μ m F v) := by
   rw [← mem_lieSmoothVectors]
   induction F using TensorProduct.inductionOn with
@@ -329,12 +327,12 @@ theorem mem_closure_range_adelicIntegratedOperator [FiniteDimensional ℝ E] [Li
   exact (dist_triangle _ _ _).trans_lt ((add_lt_add hU h).trans_eq (add_halves ε))
 
 omit [MeasurableSpace G] [OpensMeasurableSpace G] in
-/-- **Smooth vectors of finite level are dense**: if `G` is finite dimensional and Hausdorff and
-`Gf` is locally profinite, the vectors that are smooth for `G` and fixed by some compact open
-subgroup of `Gf` are dense. -/
+/-- **Smooth vectors of finite level are dense**: if `G` is finite dimensional and `Gf` is locally
+profinite, the vectors that are smooth for `G` and fixed by some compact open subgroup of `Gf` are
+dense. -/
 theorem dense_setOf_isLieSmoothVector_and_exists_mem_invariants [FiniteDimensional ℝ E]
-    [LieGroup I ∞ G] [T2Space G] {Gf : Type*} [TopologicalSpace Gf] [Group Gf]
-    [NonarchimedeanGroup Gf] [WeaklyLocallyCompactSpace Gf] (π : ContRepresentation ℂ (G × Gf) V)
+    [LieGroup I ∞ G] {Gf : Type*} [TopologicalSpace Gf] [Group Gf] [NonarchimedeanGroup Gf]
+    [WeaklyLocallyCompactSpace Gf] (π : ContRepresentation ℂ (G × Gf) V)
     (hπ : ∀ v, Continuous fun p ↦ π p v) :
     Dense {v : V | IsLieSmoothVector I (π.restrict (.inl G Gf)) v ∧
       ∃ J : OpenSubgroup Gf, IsCompact (J : Set Gf) ∧

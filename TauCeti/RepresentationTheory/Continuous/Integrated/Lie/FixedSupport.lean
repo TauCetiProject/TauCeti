@@ -103,6 +103,7 @@ their LF topology to the bounded operators with the norm topology. -/
 theorem continuous_lieIntegratedOperator :
     Continuous (lieIntegratedOperator (I := I) π hπ μ) :=
   (continuous_iff_continuous_comp _).2 fun C ↦
-    (lieIntegratedOperatorCLM π hπ μ C.isCompact).continuous
+    (lieIntegratedOperatorCLM π hπ μ C.isCompact).continuous.congr fun a ↦
+      lieIntegratedOperatorCLM_apply π hπ μ C.isCompact a
 
 end ContRepresentation

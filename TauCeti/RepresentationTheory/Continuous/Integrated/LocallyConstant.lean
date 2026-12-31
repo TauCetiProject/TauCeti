@@ -12,7 +12,7 @@ public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.RCLike
 public import TauCeti.RepresentationTheory.Continuous.Integrated.CompactSupport
 public import TauCeti.Topology.LocallyConstant.CompactSupport.ContinuousMap
 import Mathlib.Analysis.Convex.Integral
-import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.RepresentationTheory.Continuous.Invariants
 
 /-!
@@ -243,13 +243,18 @@ theorem IsUnitary.locallyConstantIntegratedOperator_normalizedIndicator
   rw [mem_invariants_restrict] at hw
   have hinner : ∀ g ∈ (J : Set G), inner 𝕜 w (π g v) = inner 𝕜 w v := fun g hg ↦ by
     conv_lhs => rw [← hw g hg, hu.inner_map_map]
-  rw [inner_sub_left, sub_eq_zero, ← inner_conj_symm, ← inner_conj_symm _ w,
-    locallyConstantIntegratedOperator_normalizedIndicator_apply, setAverage_eq,
-    inner_smul_right_eq_smul,
-    ← integral_inner ((hπ v).continuousOn.integrableOn_compact' hJ J.isOpen.measurableSet),
-    setIntegral_congr_fun J.isOpen.measurableSet hinner, ← setAverage_eq,
-    setAverage_const (J.coe_toCompactOpens hJ ▸
-      HaarMeasureWithValues.measure_ne_zero_of_isUnit_ofMeasureRCLike h) hJ.measure_lt_top.ne]
+  have hw' : inner 𝕜 w (locallyConstantIntegratedOperator π hπ m
+      (HeckeAlgebra.normalizedIndicator _ J hJ h).toCompactlySupported v) = inner 𝕜 w v := calc
+    _ = inner 𝕜 w (⨍ g in J, π g v ∂m) := by
+      rw [locallyConstantIntegratedOperator_normalizedIndicator_apply]
+    _ = ⨍ g in J, inner 𝕜 w (π g v) ∂m := by
+      simpa only [innerSL_apply_apply] using ((innerSL 𝕜 w).average_comp_comm
+        ((hπ v).continuousOn.integrableOn_compact' hJ J.isOpen.measurableSet)).symm
+    _ = ⨍ _ in J, inner 𝕜 w v ∂m :=
+      setAverage_congr_fun J.isOpen.measurableSet (.of_forall hinner)
+    _ = inner 𝕜 w v := setAverage_const (J.coe_toCompactOpens hJ ▸
+      HaarMeasureWithValues.measure_ne_zero_of_isUnit_ofMeasureRCLike h) hJ.measure_lt_top.ne _
+  rw [inner_eq_zero_symm, inner_sub_right, hw', sub_self]
 
 end Unitary
 

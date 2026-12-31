@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Continuous.Basic
 public import TauCeti.Geometry.Lie.TestFunction.ApproximateIdentity
+public import TauCeti.Geometry.Lie.TestFunction.Convolution.Basic
 public import TauCeti.RepresentationTheory.Continuous.Integrated.CompactSupport
 
 /-!
@@ -21,8 +22,9 @@ A test function `a ∈ C_c^∞(G)` acts on `V` by the **integrated operator**
 a bounded operator, linear in `a`. By `ContRepresentation.exists_norm_le_of_isCompact` (the
 Banach–Steinhaus theorem) the operators `π y` are uniformly bounded on the compact support of `a`,
 which bounds `π(a)`. For a left-invariant measure `π g ∘ π(a) = π(L_g a)`, where
-`L_g a = a (g⁻¹ * ·)` is left translation, and along the smooth approximate identities `u_U` of
-`TauCeti/Geometry/Lie/TestFunction/ApproximateIdentity.lean`, `π(u_U) v → v` for every `v`.
+`L_g a = a (g⁻¹ * ·)` is left translation, and `π(a * b) = π(a) ∘ π(b)`. Along the smooth
+approximate identities `u_U` of `TauCeti/Geometry/Lie/TestFunction/ApproximateIdentity.lean`,
+`π(u_U) v → v` for every `v`.
 
 This is the operator of Gårding's smoothing argument, which shows that each `π(a) v` is a smooth
 vector and hence that the smooth vectors are dense.
@@ -39,6 +41,10 @@ vector and hence that the smooth vectors are dense.
   on the support of `a`.
 * `ContRepresentation.apply_lieIntegratedOperator`: `π g (π(a) v) = π(L_g a) v` for a
   left-invariant measure.
+* `ContRepresentation.lieIntegratedOperator_convolution`: `π(a * b) = π(a) ∘ π(b)` for a
+  left-invariant measure.
+* `ContRepresentation.IsUnitary.adjoint_lieIntegratedOperator`: `π(a)† = π(a^*)` for a unitary
+  representation and an inversion-invariant measure.
 * `ContRepresentation.tendsto_lieIntegratedOperator_smoothApproximateIdentity`:
   `π(u_U) v → v` as `U` shrinks to the identity.
 
@@ -113,12 +119,30 @@ variable [LieGroup I ∞ G] [MeasurableMul G] [μ.IsMulLeftInvariant]
 theorem apply_lieIntegratedOperator (g : G) (a : LieTestFunction I G) (v : V) :
     π g (lieIntegratedOperator π hπ μ a v) =
       lieIntegratedOperator π hπ μ (LieTestFunction.leftTranslate g a) v := by
-  have h := comp_integratedOperatorCc π hπ μ (measurePreserving_mul_left μ g)
-    (f := LieTestFunction.toCompactlySupportedContinuousMap I G a)
-    (f' := LieTestFunction.toCompactlySupportedContinuousMap I G
-      (LieTestFunction.leftTranslate g a))
-    fun y ↦ by simp [LieTestFunction.leftTranslate_apply]
-  exact congr($h v)
+  simp only [lieIntegratedOperator_eq_integratedOperatorCc]
+  rw [← ContinuousLinearMap.comp_apply,
+    comp_integratedOperatorCc π hπ μ (measurePreserving_mul_left μ g) fun y ↦ ?_]
+  simp [LieTestFunction.leftTranslate_apply]
+
+/-- **Convolution acts by composition**: `π(a * b) = π(a) ∘ π(b)` for a left-invariant measure. -/
+theorem lieIntegratedOperator_convolution (a b : LieTestFunction I G) :
+    lieIntegratedOperator π hπ μ (LieTestFunction.convolution μ a b) =
+      lieIntegratedOperator π hπ μ a ∘L lieIntegratedOperator π hπ μ b := by
+  have := topologicalGroup_of_lieGroup I ∞ (G := G)
+  simp only [lieIntegratedOperator_eq_integratedOperatorCc]
+  exact integratedOperatorCc_eq_comp_of_mconvolution π hπ μ fun g ↦ by simp [mconvolution_def]
+
+omit [MeasurableMul G] [μ.IsMulLeftInvariant] in
+/-- **The adjoint of an integrated operator.** For a unitary representation and an
+inversion-invariant measure, `π(a)† = π(a^*)` with `a^* g = conj (a g⁻¹)`. -/
+theorem IsUnitary.adjoint_lieIntegratedOperator [MeasurableInv G] [μ.IsInvInvariant] {W : Type*}
+    [NormedAddCommGroup W] [InnerProductSpace ℂ W] [CompleteSpace W]
+    {σ : ContRepresentation ℂ G W} (hu : IsUnitary σ) (hσ : ∀ w, Continuous fun g ↦ σ g w)
+    (a : LieTestFunction I G) :
+    ContinuousLinearMap.adjoint (lieIntegratedOperator σ hσ μ a) =
+      lieIntegratedOperator σ hσ μ (LieTestFunction.involution a) := by
+  simp only [lieIntegratedOperator_eq_integratedOperatorCc]
+  exact hu.adjoint_integratedOperatorCc μ hσ fun g ↦ by simp
 
 end ContRepresentation
 

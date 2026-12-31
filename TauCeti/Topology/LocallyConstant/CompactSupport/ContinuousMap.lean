@@ -56,6 +56,6 @@ theorem coe_toCompactlySupportedContinuousMap (f : compactlySupported R X M) :
 compact support that it defines. -/
 theorem toCompactlySupportedContinuousMap_injective :
     Injective (toCompactlySupportedContinuousMap R X M) :=
-  fun _ _ h ↦ compactlySupported.ext fun x ↦ congr($h x)
+  fun _ _ h ↦ compactlySupported.ext fun x ↦ by simpa using congr($h x)
 
 end LocallyConstant.compactlySupported
