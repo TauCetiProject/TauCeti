@@ -53,7 +53,8 @@ Finally `M` embeds in `M ⊠ ℚ_p` by `ι(z) = (φⁿ z)ₙ`, whose image is `M
   residue balls `U, V`.
 * `TauCeti.MirabolicPhiPsiModule.resBall_eq_sum`: subdivision of a ball into the `pⁿ` balls
   of depth `n` more that it contains; `TauCeti.MirabolicPhiPsiModule.sum_resBall`: the balls of
-  depth `n` partition the identity.
+  depth `n` partition the identity, so linear maps out of `M` can be compared ball by ball
+  (`TauCeti.MirabolicPhiPsiModule.linearMap_ext_resBall`).
 * `TauCeti.MirabolicPhiPsiModule.ρ_resBall_apply`: `g Res_U = Res_{g U} g` for `g ∈ P(ℤ_p)`.
 * `TauCeti.MirabolicPhiPsiModule.sum_Ico_resBall_one`: `Res_{ℤ_pˣ} = id - φ ψ`, and
   `TauCeti.MirabolicPhiPsiModule.range_sum_Ico_resBall_one`: its image is `ker ψ`.
@@ -204,6 +205,13 @@ theorem resBall_one_zero : D.resBall 1 0 = D.φ ∘ₗ D.ψ := by
   ext z
   simp [resBall_apply]
 
+/-- If `φ`, `ψ` and the action of `P(ℤ_p)` are continuous, so is restriction to a residue
+ball. -/
+theorem continuous_resBall [TopologicalSpace M] (hφ : Continuous D.φ) (hψ : Continuous D.ψ)
+    (hρ : ∀ h, Continuous (D.ρ h)) (n : ℕ) (a : ℤ_[p]) : Continuous (D.resBall n a) := by
+  simp only [resBall, LinearMap.coe_comp, FunLike.coe_pow_eq_iterate]
+  exact (hρ _).comp ((hφ.iterate n).comp ((hψ.iterate n).comp (hρ _)))
+
 /-- **Independence of the representative**: `Res_{a + pⁿℤ_p}` only depends on `a` modulo
 `pⁿ`. -/
 theorem resBall_eq_resBall {n : ℕ} {a b : ℤ_[p]}
@@ -313,6 +321,15 @@ theorem resBall_comp_resBall_of_ge {m n : ℕ} (hmn : m ≤ n) (a b : ℤ_[p]) :
 theorem sum_resBall (n : ℕ) :
     ∑ i ∈ Finset.range (p ^ n), D.resBall n (i : ℤ_[p]) = LinearMap.id := by
   simpa using (D.resBall_eq_sum 0 n 0).symm
+
+/-- Two linear maps out of a `(P(ℤ_p), φ, ψ)`-module are equal as soon as they agree on the images
+of the restrictions to the residue balls of some depth. -/
+theorem linearMap_ext_resBall {N : Type*} [AddCommMonoid N] [Module R N] (n : ℕ)
+    {f g : M →ₗ[R] N}
+    (h : ∀ a z, f (D.resBall n a z) = g (D.resBall n a z)) : f = g := by
+  ext z
+  rw [← LinearMap.id_apply (R := R) z, ← D.sum_resBall n, LinearMap.sum_apply, map_sum, map_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ h i z
 
 /-- **`g Res_U = Res_{g U} g`** for `g ∈ P(ℤ_p)` and a residue ball `U = c + pⁿℤ_p`, whose
 image under `x ↦ g • x` is the ball `g • c + pⁿℤ_p`. -/

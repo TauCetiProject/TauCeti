@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.ConstMulAction
 public import Mathlib.Topology.Algebra.Ring.Basic
 public import Mathlib.Topology.ContinuousMap.Basic
 public import TauCeti.GroupTheory.SpecificGroups.Affine.Basic
@@ -18,6 +19,8 @@ acts on `F` by the continuous map `x ↦ b + a x`.
 ## Main definitions
 
 * `TauCeti.AffineGroup.toContinuousMap`: the affine map `x ↦ b + a x` of a topological ring.
+* `TauCeti.AffineGroup.instContinuousConstSMul`: the affine group acts on a topological ring by
+  continuous maps.
 -/
 
 public section
@@ -37,5 +40,10 @@ def toContinuousMap (g : AffineGroup F) : C(F, F) where
 @[simp]
 theorem toContinuousMap_apply (g : AffineGroup F) (x : F) : g.toContinuousMap x = g • x :=
   (rfl)
+
+/-- The affine group of a topological ring acts on it by continuous maps, hence by
+homeomorphisms. -/
+instance instContinuousConstSMul : ContinuousConstSMul (AffineGroup F) F :=
+  ⟨fun g ↦ g.toContinuousMap.continuous⟩
 
 end TauCeti.AffineGroup
