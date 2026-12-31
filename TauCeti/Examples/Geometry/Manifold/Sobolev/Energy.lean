@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Normed.Module.Ball.Opens
 public import TauCeti.Geometry.Manifold.Sobolev.Colocal.Energy.Inhomogeneous
 import TauCeti.Examples.Geometry.Manifold.Sobolev.Colocal
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.Measure.Atlas
+import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Sobolev.Colocal.Energy.Function
+import TauCeti.Topology.LocallyConstant.Sign
 
 /-!
 # Examples for the energy classes of measurable maps
@@ -81,12 +84,9 @@ theorem not_memHomogeneousW1pLocM_inv {p : ℝ≥0∞} (hp : 1 ≤ p) :
 
 /-! ### A map into the punctured line -/
 
-/-- The punctured line `ℝ ∖ {0}`, as an open subset of `ℝ`. -/
-abbrev puncturedLine : Opens ℝ := ⟨{0}ᶜ, isOpen_compl_singleton⟩
-
 /-- The map `u : ℝ → ℝ ∖ {0}` with `u x = x` for `x ≠ 0` and `u 0 = 1`. -/
-noncomputable def jumpMap (x : ℝ) : puncturedLine :=
-  if h : x = 0 then ⟨1, one_ne_zero⟩ else ⟨x, h⟩
+noncomputable def jumpMap (x : ℝ) : puncturedSpace ℝ :=
+  if h : x = 0 then ⟨1, mem_puncturedSpace.2 one_ne_zero⟩ else ⟨x, mem_puncturedSpace.2 h⟩
 
 /-- Away from the origin, `TauCeti.Examples.jumpMap` is the identity. -/
 theorem coe_jumpMap_of_ne_zero {x : ℝ} (hx : x ≠ 0) : (jumpMap x : ℝ) = x := by
@@ -97,8 +97,8 @@ theorem coe_jumpMap_of_ne_zero {x : ℝ} (hx : x ≠ 0) : (jumpMap x : ℝ) = x 
 theorem coe_jumpMap_zero : (jumpMap 0 : ℝ) = 1 := by simp [jumpMap]
 
 private theorem measurable_jumpMap : Measurable jumpMap := by
-  refine (MeasurableEmbedding.subtypeVal (s := ((puncturedLine : Opens ℝ) : Set ℝ))
-    puncturedLine.isOpen.measurableSet).measurable_comp_iff.1 ?_
+  refine (MeasurableEmbedding.subtypeVal (s := (puncturedSpace ℝ : Set ℝ))
+    (puncturedSpace ℝ).isOpen.measurableSet).measurable_comp_iff.1 ?_
   have : (Subtype.val ∘ jumpMap) = fun x : ℝ ↦ if x = 0 then 1 else x := by
     funext x
     by_cases hx : x = 0
@@ -140,10 +140,10 @@ theorem hasColocalWeakMFDeriv_jumpMap :
 for the norm of `ℝ` on the tangent spaces of `ℝ` and of `ℝ ∖ {0}`. -/
 theorem memHomogeneousW1pLocM_jumpMap (p : ℝ≥0∞) :
     MemHomogeneousW1pLocM 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) p (fun _ ↦ normSeminorm ℝ ℝ)
-      (fun _ : puncturedLine ↦ normSeminorm ℝ ℝ) jumpMap := by
+      (fun _ : puncturedSpace ℝ ↦ normSeminorm ℝ ℝ) jumpMap := by
   refine memHomogeneousW1pLocM_iff.2 ⟨_, hasColocalWeakMFDeriv_jumpMap, ?_⟩
   have h1 : mfderivNorm (I := 𝓘(ℝ, ℝ)) (J := 𝓘(ℝ, ℝ)) (fun _ ↦ normSeminorm ℝ ℝ)
-      (fun _ : puncturedLine ↦ normSeminorm ℝ ℝ) jumpMap (fun _ ↦ ContinuousLinearMap.id ℝ ℝ) =
+      (fun _ : puncturedSpace ℝ ↦ normSeminorm ℝ ℝ) jumpMap (fun _ ↦ ContinuousLinearMap.id ℝ ℝ) =
         fun _ ↦ 1 :=
     funext fun x ↦ mfderivNorm_eq_one (fun _ ↦ rfl)
       ⟨(1 : ℝ), (norm_ne_zero_iff (E := ℝ)).2 one_ne_zero⟩
@@ -151,31 +151,27 @@ theorem memHomogeneousW1pLocM_jumpMap (p : ℝ≥0∞) :
   exact memLpLocM_const 1
 
 /-- The sign function on `ℝ ∖ {0}` is locally constant. -/
-private theorem sign_eventuallyEq (y : puncturedLine) :
-    (fun z : puncturedLine ↦ (SignType.sign (z : ℝ) : ℝ)) =ᶠ[𝓝 y]
-      fun _ ↦ (SignType.sign (y : ℝ) : ℝ) := by
-  have h : ∀ᶠ t in 𝓝 (y : ℝ), SignType.sign t = SignType.sign (y : ℝ) :=
-    (continuousAt_sign_of_ne_zero y.property).eventually_mem
-      ((isOpen_discrete {SignType.sign (y : ℝ)}).mem_nhds rfl)
-  exact (continuous_subtypeVal.continuousAt.eventually h).mono fun z hz ↦
-    congrArg (fun s : SignType ↦ (s : ℝ)) hz
+private theorem isLocallyConstant_sign_puncturedSpace :
+    IsLocallyConstant fun y : puncturedSpace ℝ ↦ (SignType.sign (y : ℝ) : ℝ) :=
+  (continuous_subtypeVal.isLocallyConstant_sign fun y ↦ mem_puncturedSpace.1 y.property).comp
+    fun s : SignType ↦ (s : ℝ)
 
 /-- The sign function on `ℝ ∖ {0}` is `C¹`. -/
-theorem contMDiff_sign_puncturedLine :
-    ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) 1 fun y : puncturedLine ↦ (SignType.sign (y : ℝ) : ℝ) :=
-  fun y ↦ contMDiffAt_const.congr_of_eventuallyEq (sign_eventuallyEq y)
+theorem contMDiff_sign_puncturedSpace :
+    ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) 1 fun y : puncturedSpace ℝ ↦ (SignType.sign (y : ℝ) : ℝ) :=
+  isLocallyConstant_sign_puncturedSpace.contMDiff
 
 /-- The differential of the sign function on `ℝ ∖ {0}` is zero. -/
-theorem mfderiv_sign_puncturedLine (y : puncturedLine) :
-    mfderiv 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) (fun y : puncturedLine ↦ (SignType.sign (y : ℝ) : ℝ)) y = 0 :=
-  ((hasMFDerivAt_const _ y).congr_of_eventuallyEq (sign_eventuallyEq y)).mfderiv
+theorem mvfderiv_sign_puncturedSpace (y : puncturedSpace ℝ) :
+    mvfderiv 𝓘(ℝ, ℝ) (fun y : puncturedSpace ℝ ↦ (SignType.sign (y : ℝ) : ℝ)) y = 0 :=
+  isLocallyConstant_sign_puncturedSpace.mvfderiv_eq_zero y
 
 /-- **A bounded differential does not suffice in the chain rule.** The composition of
 `TauCeti.Examples.jumpMap` with the sign function on `ℝ ∖ {0}`, a `C¹` function with differential
 zero, is not colocally weakly differentiable. -/
 theorem not_isColocallyWeaklyDifferentiable_sign_comp_jumpMap :
     ¬ IsColocallyWeaklyDifferentiable 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ)
-      ((fun y : puncturedLine ↦ (SignType.sign (y : ℝ) : ℝ)) ∘ jumpMap) := by
+      ((fun y : puncturedSpace ℝ ↦ (SignType.sign (y : ℝ) : ℝ)) ∘ jumpMap) := by
   refine fun h ↦ not_isColocallyWeaklyDifferentiable_sign (h.congr_ae ?_)
   rw [EventuallyEq, Manifold.ae_modelWithCornersSelf volume]
   have hne : ∀ᵐ x : ℝ, x ≠ 0 := by simp [ae_iff]

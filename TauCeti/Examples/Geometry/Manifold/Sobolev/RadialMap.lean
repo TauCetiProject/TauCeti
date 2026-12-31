@@ -153,30 +153,18 @@ theorem not_exists_continuous_ae_eq_sphereDirection (v₀ : sphere (0 : E) 1) :
     ¬ ∃ g : E → sphere (0 : E) 1, Continuous g ∧ g =ᵐ[volume] sphereDirection v₀ := by
   rintro ⟨g, hg, hgr⟩
   have : Nontrivial E := ⟨v₀, 0, ne_zero_of_mem_unit_sphere v₀⟩
-  have hcont : ContinuousOn (fun x : E ↦ ‖x‖⁻¹ • x) {0}ᶜ := by
-    exact ContinuousOn.smul (continuousOn_id.norm.inv₀ fun x hx ↦ norm_ne_zero_iff.2 hx)
-      continuousOn_id
-  have heq : EqOn (fun x ↦ (g x : E)) (fun x ↦ ‖x‖⁻¹ • x) {0}ᶜ := by
-    refine Measure.eqOn_open_of_ae_eq (μ := volume) ?_ isOpen_compl_singleton
-      (continuous_subtypeVal.comp hg).continuousOn hcont
-    filter_upwards [ae_restrict_of_ae hgr, ae_restrict_mem isOpen_compl_singleton.measurableSet]
-      with x hx hx0
-    rw [hx, coe_sphereDirection_of_ne_zero v₀ hx0, NormedSpace.normalize]
+  have heq : EqOn g (sphereDirection v₀) {0}ᶜ :=
+    Measure.eqOn_open_of_ae_eq (ae_restrict_of_ae hgr) isOpen_compl_singleton hg.continuousOn
+      fun x hx ↦ (continuousAt_sphereDirection v₀ hx).continuousWithinAt
   -- The limits at the origin along the rays through `v₀` and `-v₀` are `v₀` and `-v₀`.
-  have hray (w : E) (hw : ‖w‖ = 1) : (g 0 : E) = w := by
-    have hlim : Tendsto (fun t : ℝ ↦ (g (t • w) : E)) (𝓝[>] 0) (𝓝 (g 0)) := by
-      have : Continuous fun t : ℝ ↦ (g (t • w) : E) := by fun_prop
+  have hray (w : sphere (0 : E) 1) : g 0 = w := by
+    have hlim : Tendsto (fun t : ℝ ↦ g (t • (w : E))) (𝓝[>] 0) (𝓝 (g 0)) := by
+      have : Continuous fun t : ℝ ↦ g (t • (w : E)) := by fun_prop
       simpa using (this.tendsto 0).mono_left nhdsWithin_le_nhds
     refine tendsto_nhds_unique hlim (tendsto_const_nhds.congr' ?_)
     filter_upwards [self_mem_nhdsWithin] with t ht
-    have ht0 : (0 : ℝ) < t := ht
-    have hw0 : w ≠ 0 := norm_ne_zero_iff.1 (hw ▸ one_ne_zero)
-    refine ((heq (smul_ne_zero ht0.ne' hw0 : t • w ∈ ({0}ᶜ : Set E))).trans ?_).symm
-    simp only [norm_smul, hw, mul_one, Real.norm_of_nonneg ht0.le, smul_smul]
-    rw [inv_mul_cancel₀ ht0.ne', one_smul]
-  have h := (hray v₀ (norm_eq_of_mem_sphere v₀)).symm.trans
-    (hray (-v₀) (by rw [norm_neg, norm_eq_of_mem_sphere v₀]))
-  rw [eq_neg_iff_add_eq_zero, ← two_smul ℝ, smul_eq_zero] at h
-  exact ne_zero_of_mem_unit_sphere v₀ (h.resolve_left two_ne_zero)
+    rw [heq (smul_ne_zero (ne_of_gt ht) (ne_zero_of_mem_unit_sphere w)),
+      sphereDirection_smul_of_pos v₀ ht w]
+  exact ne_neg_of_mem_unit_sphere ℝ v₀ ((hray v₀).symm.trans (hray (-v₀)))
 
 end TauCeti.Examples
