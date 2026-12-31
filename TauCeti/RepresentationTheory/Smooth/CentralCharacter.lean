@@ -9,7 +9,6 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.RepresentationTheory.CentralCharacter
 public import TauCeti.RepresentationTheory.Smooth.Basic
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
-import TauCeti.RepresentationTheory.Irreducible.PairwiseCommute
 import TauCeti.RepresentationTheory.Smooth.Character
 import TauCeti.RepresentationTheory.Smooth.Schur
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
@@ -39,10 +38,6 @@ admissibility is assumed.
   the same for a separable group with separately continuous multiplication.
 * `Representation.IsIrreducible.existsUnique_centralCharacter_of_isSmooth`: the case of the centre
   itself.
-* `Representation.IsIrreducible.finrank_eq_one_of_pairwise_commute_of_isSmooth`: an irreducible
-  smooth representation by commuting operators is a line.
-* `Representation.IsIrreducible.finrank_eq_one_of_isMulCommutative_of_isSmooth`: the irreducible
-  smooth representations of a commutative group are lines.
 
 ## References
 
@@ -116,25 +111,5 @@ theorem IsIrreducible.existsUnique_centralCharacter_of_isSmooth
   simpa only [ContinuousMonoidHom.subgroupSubtype_apply] using
     existsUnique_character_of_forall_mem_center_of_isSmooth (ρ := ρ) hG
       (ContinuousMonoidHom.subgroupSubtype (Subgroup.center G)) fun z ↦ z.property
-
-/-- **An irreducible smooth representation by commuting operators is a line**, if every open
-subgroup has countable index and the coefficients are an uncountable algebraically closed field. The
-group itself need not be commutative. -/
-theorem IsIrreducible.finrank_eq_one_of_pairwise_commute_of_isSmooth (ρ : Representation k G V)
-    [hρ : ρ.IsIrreducible] [ρ.IsSmooth]
-    (hG : ∀ U : Subgroup G, IsOpen (U : Set G) → Countable (G ⧸ U))
-    (hc : Pairwise fun g g' : G ↦ Commute (ρ g) (ρ g')) : Module.finrank k V = 1 :=
-  hρ.finrank_eq_one_of_pairwise_commute_of_algebraMap_intertwiningMap_surjective
-    (algebraMap_intertwiningMap_bijective_of_isSmooth hG).surjective hc
-
-/-- **The irreducible smooth representations of a commutative group are lines**, if every open
-subgroup has countable index and the coefficients are an uncountable algebraically closed
-field. -/
-theorem IsIrreducible.finrank_eq_one_of_isMulCommutative_of_isSmooth (ρ : Representation k G V)
-    [ρ.IsIrreducible] [ρ.IsSmooth] [IsMulCommutative G]
-    (hG : ∀ U : Subgroup G, IsOpen (U : Set G) → Countable (G ⧸ U)) :
-    Module.finrank k V = 1 :=
-  finrank_eq_one_of_isMulCommutative_of_algebraMap_intertwiningMap_surjective
-    (algebraMap_intertwiningMap_bijective_of_isSmooth (ρ := ρ) hG).surjective
 
 end Representation

@@ -397,7 +397,7 @@ theorem HasUnitProOrder.of_subgroup_of_isUnit_index {H : Subgroup U} (hH : HasUn
   exact hcard_img.mul hind_img
 
 /-- If two subgroups `H` and `K` of `U` have invertible pro-order in `A` and `H` normalizes `K`,
-then the subgroup `H ⊔ K` has invertible pro-order in `A`. Neither subgroup need be open or compact. -/
+then so does the subgroup `H ⊔ K`. Neither subgroup need be open or compact. -/
 theorem HasUnitProOrder.sup {H K : Subgroup U} (hH : HasUnitProOrder A H)
     (hK : HasUnitProOrder A K) (hHK : H ≤ Subgroup.normalizer K) :
     HasUnitProOrder A (H ⊔ K : Subgroup U) := by

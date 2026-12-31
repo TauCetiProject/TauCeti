@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 public import TauCeti.Analysis.Complex.Cardinality
 public import TauCeti.RepresentationTheory.Smooth.CentralCharacter
+public import TauCeti.RepresentationTheory.Smooth.Schur
 
 /-!
 # Examples of central characters

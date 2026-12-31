@@ -17,8 +17,8 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stability.SpecialLinear
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.FinTwo
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.NumberTheory.LocalField.Uniformizer
-import TauCeti.RepresentationTheory.Smooth.CentralCharacter
 import TauCeti.RepresentationTheory.Smooth.Coinvariants.Separation
+import TauCeti.RepresentationTheory.Smooth.Schur
 import TauCeti.RepresentationTheory.Whittaker.LocalField
 import TauCeti.Topology.Algebra.AddChar
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Elementary

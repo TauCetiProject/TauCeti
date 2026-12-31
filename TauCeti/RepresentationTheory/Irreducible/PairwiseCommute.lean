@@ -37,6 +37,8 @@ The result cannot sit next to `Representation.lineSubrepresentation` in
 * `IsIrreducible.finrank_eq_one_of_pairwise_commute_of_algebraMap_intertwiningMap_surjective`: an
   irreducible representation whose operators commute and whose intertwining endomorphisms are
   scalars is a line, whatever its dimension.
+* `IsIrreducible.finrank_eq_one_of_isMulCommutative_of_algebraMap_intertwiningMap_surjective`: in
+  particular, so is an irreducible representation of a commutative monoid with scalar endomorphisms.
 * `Representation.IsIrreducible.exists_nonempty_equiv_ofLinearCharacter_of_pow_eq_one`: an
   irreducible representation of a group by commuting operators `ρ g` with `ρ g ^ n = 1` is a linear
   character when `k` contains a primitive `n`-th root of unity. It need not be assumed
@@ -79,6 +81,15 @@ theorem IsIrreducible.finrank_eq_one_of_pairwise_commute_of_algebraMap_intertwin
     · rfl
     · simpa using LinearMap.congr_fun (hc hg).eq w)
   exact ⟨c, by simpa [IntertwiningMap.algebraMap_apply] using (DFunLike.congr_fun hgc v).symm⟩
+
+omit [FiniteDimensional k V] in
+/-- **Irreducible representations of commutative monoids are lines**, if their endomorphisms are the
+scalars. -/
+theorem IsIrreducible.finrank_eq_one_of_isMulCommutative_of_algebraMap_intertwiningMap_surjective
+    [IsMulCommutative G] (hρ : ρ.IsIrreducible)
+    (h : Function.Surjective (algebraMap k (IntertwiningMap ρ ρ))) : finrank k V = 1 :=
+  hρ.finrank_eq_one_of_pairwise_commute_of_algebraMap_intertwiningMap_surjective h
+    fun g g' _ ↦ ((commute_iff_eq g g').2 (mul_comm' g g')).map ρ
 
 omit [FiniteDimensional k V] in
 /-- **An irreducible representation by commuting operators of exponent `n` is a linear character**,
