@@ -206,6 +206,12 @@ point is one.
 
 public section
 
+/-- The complex denominator `x² - 1` does not vanish on the real ray `x > 1`. -/
+theorem Complex.ofReal_sq_sub_one_ne_zero_of_one_lt {x : ℝ} (hx : 1 < x) :
+    (x : ℂ) ^ 2 - 1 ≠ 0 := by
+  have h : 1 < x ^ 2 := by nlinarith
+  exact_mod_cast sub_ne_zero.mpr h.ne'
+
 open scoped ComplexConjugate
 
 /-- A point in a ball has imaginary part whose absolute value is greater than the absolute

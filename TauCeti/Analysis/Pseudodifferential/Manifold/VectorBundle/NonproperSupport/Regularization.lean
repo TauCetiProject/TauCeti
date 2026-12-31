@@ -26,7 +26,9 @@ For a measure on `M` with a smooth nonvanishing density in every chart, the loca
 operators are the integral operators with smooth kernels
 (`mem_testSectionSmoothingPseudodifferentialOperators_iff_exists_forall_apply_eq_integral`, in
 `TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.NonproperSupport.SmoothKernel`). The
-proofs here do not use the kernel, and the formula for `A T` in terms of it is not proved here.
+proofs here do not use the kernel. The formula for `A T` in terms of it is
+`TauCeti.apply_testSectionSmoothingExtension_eq_kernelDualDensity`, in
+`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.NonproperSupport.KernelFormula`.
 
 Every classical pseudodifferential operator `A`, without proper support, is a properly supported one
 `P` plus a locally smoothing operator
