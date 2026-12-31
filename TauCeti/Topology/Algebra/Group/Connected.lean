@@ -28,7 +28,7 @@ a connected group with open range is onto it, and the quotient of `G` by it is t
 Thus a group whose quotient by its identity component is compact is an extension of a profinite
 group by a connected one, and a compact, locally connected group has finitely many components.
 A group with a totally disconnected open subgroup is totally disconnected.
-Fifteen of these results also have additive versions, for the identity component
+Sixteen of these results also have additive versions, for the identity component
 `AddSubgroup.connectedComponentOfZero` of an additive topological group:
 `Subgroup.coe_connectedComponentOfOne`, `Subgroup.mem_connectedComponentOfOne_iff`,
 `Subgroup.connectedComponentOfOne_le_of_isOpen`, `Subgroup.totallyDisconnectedSpace_of_isOpen`,
@@ -37,7 +37,8 @@ Fifteen of these results also have additive versions, for the identity component
 `Subgroup.smul_connectedComponentOfOne`, `Subgroup.connectedComponentOfOne_eq_bot`,
 `Subgroup.connectedSpace_connectedComponentOfOne`, `Subgroup.compactSpace_connectedComponentOfOne`,
 `Subgroup.locallyCompactSpace_connectedComponentOfOne`,
-`Subgroup.finite_quotient_connectedComponentOfOne`, `Subgroup.map_connectedComponentOfOne_le` and
+`Subgroup.finite_quotient_connectedComponentOfOne`, `Subgroup.map_connectedComponentOfOne_le`,
+`Subgroup.map_connectedComponentOfOne_eq_of_isOpenMap` and
 `MonoidHom.range_eq_connectedComponentOfOne`.
 Finally, the image of a path connected subgroup under a continuous homomorphism is path connected.
 
@@ -91,6 +92,8 @@ Finally, the image of a path connected subgroup under a continuous homomorphism 
   identity component consists of the elements joined to `1` by a path.
 * `Subgroup.map_connectedComponentOfOne_le`: a continuous homomorphism maps the identity
   component into the identity component.
+* `Subgroup.map_connectedComponentOfOne_eq_of_isOpenMap`: a continuous open homomorphism from a
+  locally connected group maps the identity component onto the identity component.
 * `ContinuousMonoidHom.mem_connectedComponentOfOne`: a continuous homomorphism from a
   preconnected monoid takes values in the identity component.
 * `MonoidHom.range_eq_connectedComponentOfOne` and
@@ -571,6 +574,19 @@ theorem _root_.Subgroup.map_connectedComponentOfOne_le {G' : Type*} [Group G']
   rintro _ ⟨g, hg, rfl⟩
   have h := hf.mapsTo_connectedComponent 1 hg
   rwa [map_one] at h
+
+/-- A continuous open homomorphism from a locally connected group maps the identity component onto
+the identity component. -/
+@[to_additive /-- A continuous open homomorphism from a locally connected additive group maps the
+identity component onto the identity component. -/]
+theorem _root_.Subgroup.map_connectedComponentOfOne_eq_of_isOpenMap [LocallyConnectedSpace G]
+    {G' : Type*} [Group G'] [TopologicalSpace G'] [IsTopologicalGroup G'] {f : G →* G'}
+    (hf : Continuous f) (ho : IsOpenMap f) :
+    (Subgroup.connectedComponentOfOne G).map f = Subgroup.connectedComponentOfOne G' :=
+  le_antisymm (Subgroup.map_connectedComponentOfOne_le hf) <|
+    Subgroup.connectedComponentOfOne_le_of_isOpen <| by
+      rw [Subgroup.coe_map]
+      exact ho _ isOpen_connectedComponent
 
 /-- A continuous monoid homomorphism from a preconnected monoid to a topological group takes
 values in the identity component `Subgroup.connectedComponentOfOne`. -/
