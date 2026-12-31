@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.RandomSums.CoefficientLaw
+import TauCeti.Analysis.RCLike.Extend
+import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
-# Linear combinations of standard Gaussian coefficients
+# Standard Gaussian coefficients as Gaussian measures, and their linear combinations
 
 Over either real or complex scalars, a linear combination of independent standard Gaussian
 coefficients has the law of a single coefficient scaled by the Euclidean norm of its weights.
@@ -16,6 +18,12 @@ This law identity allows Gaussian arrays to be summed along either coordinate be
 random norms. The proof uses the real Gaussian linear-form law
 `TauCeti.Probability.map_dotProduct_pi_gaussianReal` and the real-projection characterization
 of `MeasureTheory.Measure.IsStandardGaussianLaw`.
+
+A standard Gaussian law on either scalar field is also a Gaussian measure on that field regarded as
+a real Banach space (`MeasureTheory.Measure.IsStandardGaussianLaw.isGaussian`), and a finite family
+of independent standard Gaussian coefficients is centred
+(`MeasureTheory.Measure.IsStandardGaussianLaw.integral_id_pi_eq_zero`), so results on centred
+Gaussian measures apply to real and circular coefficients alike.
 
 ## References
 
@@ -70,5 +78,23 @@ theorem IsStandardGaussianLaw.map_sum_mul_pi {κ : Type*} [Fintype κ]
     push_cast
     rw [norm_mul, mul_pow, hc, EuclideanSpace.norm_sq_eq]
     simp [norm_mul, mul_pow, Finset.mul_sum]
+
+omit [BorelSpace 𝕜] in
+/-- A standard Gaussian law is a Gaussian measure on the scalar field, regarded as a real Banach
+space. The σ-algebra need only contain the open sets. -/
+theorem IsStandardGaussianLaw.isGaussian [OpensMeasurableSpace 𝕜] {ν : Measure 𝕜}
+    (hν : IsStandardGaussianLaw ν) : IsGaussian ν := by
+  refine isGaussian_of_map_eq_gaussianReal fun L ↦ ?_
+  -- Every real functional on `𝕜` is `z ↦ re (a * z)` for some scalar `a`.
+  rw [← funext (StrongDual.re_extendRCLike_one_mul L)]
+  exact ⟨0, _, isStandardGaussianLaw_iff.1 hν _⟩
+
+/-- A finite family of independent standard Gaussian coefficients is centred: the product law has
+mean zero. -/
+theorem IsStandardGaussianLaw.integral_id_pi_eq_zero {ι : Type*} [Fintype ι] {ν : Measure 𝕜}
+    (hν : IsStandardGaussianLaw ν) : (Measure.pi fun _ : ι ↦ ν)[id] = 0 := by
+  have := hν.isProbabilityMeasure
+  have := hν.symmetricLaw.isNegInvariant
+  exact integral_eq_zero_of_odd (.of_forall fun _ ↦ rfl)
 
 end MeasureTheory.Measure

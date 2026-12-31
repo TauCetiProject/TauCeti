@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.
 public import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Basic
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.Algebra.Group.Subgroup.FiniteRange
-public import TauCeti.RepresentationTheory.Langlands.LGroup.Coefficients
+public import TauCeti.RepresentationTheory.Langlands.LGroup.Coefficients.Basic
 import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.LocallyConstant
 import TauCeti.Algebra.AlgebraicGroup.Representation.FiniteOrder
 import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Naturality
@@ -403,10 +403,7 @@ theorem isSemisimple_map_iff_of_surjective (hφ : Function.Surjective φ.hom) {x
     IsSemisimple (LGroup.map φ f h K x) ↔ IsSemisimple x := by
   have hw := pow_orderOf_eq_one (σ' (f x.right))
   -- A power of `w` that acts trivially on `G'` acts trivially on its closed subgroup `G`.
-  have hσ : σ x.right ^ orderOf (σ' (f x.right)) = 1 := by
-    have : Epi φ := ConcreteCategory.epi_of_surjective φ hφ
-    rw [← map_pow]
-    exact map_eq_one_of_epi φ (h _) (by rw [map_pow, map_pow, hw])
+  have hσ := pow_apply_eq_one_of_surjective φ f h hφ hw
   rw [isSemisimple_map_iff_twistedNorm h hσ' hw, BialgHom.mapDomain_apply,
     isSemisimplePoint_mapDomain_iff_of_surjective _ hφ, isSemisimple_iff_twistedNorm hσ' hσ]
 
