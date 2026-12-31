@@ -9,6 +9,8 @@ public import TauCeti.Analysis.InnerProductSpace.RelativeEigenvalues.Basic
 import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.LinearAlgebra.SesquilinearForm.Star
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
+public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
+import TauCeti.LinearAlgebra.BilinearMap.Gram.Congruence
 import TauCeti.LinearAlgebra.Dimension.CardEqFinrank
 
 /-!
@@ -46,6 +48,8 @@ not of type (1,1) still has a meaning; the results take sesquilinear forms.
   vector forces `h` to be positive definite Hermitian and `a` to be Hermitian.
 * `TauCeti.IsRelEigenvalueVector.forall_pos_iff`: an eigenvalue vector has positive entries
   exactly when `a` is positive definite.
+* `TauCeti.IsRelEigenvalueVector.det_toMatrix₂`: in any basis, `det a = (∏ᵢ μᵢ)·det h` for the
+  matrices of `a` and `h`.
 * `TauCeti.IsRelEigenvalueVector.exists_perm_eq` and
   `TauCeti.IsRelEigenvalueVector.isRelEigenvalueVector_iff_exists_perm`: any two eigenvalue vectors
   are reorderings of each other, and the eigenvalue vectors are exactly the reorderings of one of
@@ -228,6 +232,33 @@ theorem IsRelEigenvalueVector.forall_pos_iff [FiniteDimensional 𝕜 E]
       (by simpa using hv)
   · have h0 : bs i ≠ 0 := bs.ne_zero i
     simpa [(hb i i).2] using hpos (bs i) h0
+
+/-- **The determinant of a form relative to a reference form.** If `μ` is an eigenvalue vector of
+`a` relative to `h`, then in every basis `b` of `E` the determinants of the matrices of `a` and `h`
+satisfy `det [a]_b = (∏ᵢ μᵢ)·det [h]_b`. -/
+theorem IsRelEigenvalueVector.det_toMatrix₂ {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {μ : Fin (finrank 𝕜 E) → ℝ} (hμ : IsRelEigenvalueVector (h · ·) (a · ·) μ)
+    (b : Module.Basis ι 𝕜 E) :
+    (LinearMap.toMatrix₂ b b a).det = (∏ i, (μ i : 𝕜)) * (LinearMap.toMatrix₂ b b h).det := by
+  have := Module.Finite.of_basis b
+  obtain ⟨bs, hb⟩ := hμ.exists_basis
+  let e : Fin (finrank 𝕜 E) ≃ ι := bs.indexEquiv b
+  -- In the diagonalizing basis, reindexed by `ι`, both determinants are products of diagonals.
+  have hh : LinearMap.toMatrix₂ (bs.reindex e) (bs.reindex e) h = 1 := by
+    ext i j
+    rw [LinearMap.toMatrix₂_apply, Module.Basis.reindex_apply, Module.Basis.reindex_apply,
+      (hb _ _).1, Matrix.one_apply]
+    simp
+  have ha : LinearMap.toMatrix₂ (bs.reindex e) (bs.reindex e) a =
+      Matrix.diagonal fun i ↦ (μ (e.symm i) : 𝕜) := by
+    ext i j
+    rw [LinearMap.toMatrix₂_apply, Module.Basis.reindex_apply, Module.Basis.reindex_apply,
+      (hb _ _).2, Matrix.diagonal_apply]
+    simp
+  rw [LinearMap.det_toMatrix₂_basis_change a (bs.reindex e) b,
+    LinearMap.det_toMatrix₂_basis_change h (bs.reindex e) b, hh, ha, Matrix.det_one,
+    Matrix.det_diagonal, Equiv.prod_comp e.symm fun i ↦ (μ i : 𝕜)]
+  ring
 
 /-- **An eigenvalue vector forces a Hermitian reference form.** -/
 theorem IsRelEigenvalueVector.isSymm_left [FiniteDimensional 𝕜 E] {μ : Fin (finrank 𝕜 E) → ℝ}

@@ -37,6 +37,7 @@ expression is alternating for every `u`, and it is `2·Im L_u(x)(v, w)` as soon 
   of type (1,1).
 * `TauCeti.mk_ddbarForm_apply_eq_two_mul_manifoldLeviForm`: the Hermitian form
   `(i∂∂bar u)(v, J w) + i·(i∂∂bar u)(v, w)` of `i∂∂bar u` is `2·L_u`.
+* `TauCeti.ddbarForm_comp_apply`: `f^*(i∂∂bar u) = i∂∂bar (u ∘ f)` for a holomorphic map `f`.
 * `TauCeti.ddbarForm_apply_of_mem_maximalAtlas`: `i∂∂bar u` may be computed in any holomorphic
   chart.
 * `TauCeti.isSmoothForm_ddbarForm`: for `C²` `u`, the form `i∂∂bar u` is continuous.
@@ -158,6 +159,22 @@ theorem ddbarForm_smul (a : ℝ) (u : M → ℝ) : ddbarForm E (a • u) = a •
   rw [Pi.smul_apply, ddbarForm_def, ddbarForm_def, Pi.smul_comp, imLeviFormCLM_smul]
   exact map_smul _ _ _
 
+/-! ### Pullback along holomorphic maps -/
+
+/-- **The holomorphic pullback rule** `f^*(i∂∂bar u) = i∂∂bar (u ∘ f)`, for `f` complex `C²` at `x`
+and `u` real `C²` at `f x`. -/
+theorem ddbarForm_comp_apply {F N : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
+    [TopologicalSpace N] [ChartedSpace F N] {f : M → N} {u : N → ℝ}
+    (hu : ContMDiffAt 𝓘(ℝ, F) 𝓘(ℝ) 2 u (f x)) (hf : ContMDiffAt 𝓘(ℂ, E) 𝓘(ℂ, F) 2 f x)
+    (v w : E) :
+    ddbarForm E (u ∘ f) x ![v, w] =
+      ddbarForm F u (f x) ![mfderiv 𝓘(ℝ, E) 𝓘(ℝ, F) f x v, mfderiv 𝓘(ℝ, E) 𝓘(ℝ, F) f x w] := by
+  have hd := (hf.mdifferentiableAt two_ne_zero).mfderiv_modelWithCornersSelf_restrictScalars_apply ℝ
+  refine ((ddbarForm_apply_vecCons (u ∘ f) x v w).trans ?_).trans
+    (congrArg₂ (fun a b : F ↦ ddbarForm F u (f x) ![a, b]) (hd v) (hd w)).symm
+  rw [manifoldLeviForm_comp_apply hu hf, manifoldLeviForm_comp_apply hu hf]
+  exact (ddbarForm_apply_vecCons u (f x) _ _).symm
+
 /-! ### Charts and continuity -/
 
 section Chart
@@ -234,6 +251,23 @@ theorem isSmoothForm_ddbarForm [IsManifold 𝓘(ℂ, E) 2 M] (hu : ContMDiff �
 end Chart
 
 /-! ### On a complex vector space -/
+
+/-- On the model space, `i∂∂bar u` is the alternation of the imaginary part of the Levi form, as a
+form at `z`. -/
+theorem ddbarForm_modelSpace (u : E → ℝ) (z : E) :
+    ddbarForm E u z =
+      ContinuousAlternatingMap.alternatizeBilinCLM ℝ E ℝ (imLeviFormCLM u z) := by
+  refine (ddbarForm_def u z).trans ?_
+  -- The preferred chart of the model space is the identity.
+  simp only [chartAt_self_eq, OpenPartialHomeomorph.refl_symm, OpenPartialHomeomorph.refl_apply,
+    CompTriple.comp_eq, id_eq]
+  rfl
+
+/-- The form `i∂∂bar u` at `x` is `i∂∂bar` of the coordinate expression of `u` in the preferred
+chart at `x`. -/
+theorem ddbarForm_comp_chartAt_symm (u : M → ℝ) (x : M) :
+    ddbarForm E (u ∘ (chartAt E x).symm) (chartAt E x x) = ddbarForm E u x :=
+  (ddbarForm_modelSpace _ _).trans (ddbarForm_def u x).symm
 
 /-- On the model space, `i∂∂bar u` is the alternation of the imaginary part of the Levi form. -/
 theorem ddbarForm_modelSpace_apply (u : E → ℝ) (z v w : E) :
