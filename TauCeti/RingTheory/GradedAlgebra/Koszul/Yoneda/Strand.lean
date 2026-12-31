@@ -77,7 +77,8 @@ theorem wordInclusion_succ_eq (n : ℕ) :
 theorem wordInclusion_succ (n : ℕ) (x : (T (n + 1)).generators G) :
     wordInclusion G h (n + 1) x =
       rTensor k V (wordInclusion G h n) (lastLetter G h n x) := by
-  rw [wordInclusion_succ_eq, LinearMap.comp_apply, rTensorRight_apply]
+  rw [wordInclusion_succ_eq]
+  exact rTensorRight_apply k V S₀ᵐᵒᵖ (wordInclusion G h n) (lastLetter G h n x)
 
 /-- Splitting off successive last letters gives a faithful tensor coordinate system. -/
 theorem wordInclusion_injective (n : ℕ) : Function.Injective (wordInclusion G h n) := by
@@ -130,18 +131,21 @@ theorem range_wordInclusion : ∀ n, ((wordInclusion G h n).restrictScalars k).r
     quadraticStrand G B n
   | 0 => by
     rw [quadraticStrand_zero]
-    exact LinearMap.range_eq_top.2 fun z => ⟨z, by rw [LinearMap.restrictScalars_apply,
-      wordInclusion_zero]⟩
+    exact LinearMap.range_eq_top.2 fun z => ⟨z,
+      (LinearMap.restrictScalars_apply k (wordInclusion G h 0) z).trans (wordInclusion_zero G h z)⟩
   | 1 => by
     rw [quadraticStrand_one]
     exact LinearMap.range_eq_top.2 (fun z => wordInclusion_one_surjective G h z)
   | n + 2 => by
-    let f := rTensor k V (wordInclusion G h (n + 1))
+    let f : BalancedTensorProduct k S₀ ((T (n + 1)).generators G) V →ₗ[k]
+        BalancedTensorProduct k S₀ (word G B (n + 1)).space V :=
+      rTensor k V (wordInclusion G h (n + 1))
     have hc : (wordInclusion G h (n + 2)).restrictScalars k =
         f.comp ((lastLetter G h (n + 1)).restrictScalars k) := by
       apply LinearMap.ext
       intro x
-      simp only [f, LinearMap.restrictScalars_apply, wordInclusion_succ, LinearMap.comp_apply]
+      -- Both restrictions retain the pointwise formula for the last-letter map.
+      exact wordInclusion_succ G h (n + 1) x
     have hr : ((lastLetter G h (n + 1)).restrictScalars k).range =
         (lastFace G (word G B n).space).ker.comap f :=
       Submodule.ext fun x => (mem_lastFace_ker_iff G h n x).symm
