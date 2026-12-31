@@ -61,7 +61,9 @@ closed subset of `X × (ℕ → ℕ)` onto any topological space `X` has the Bai
 
 * Y. N. Moschovakis, *Descriptive Set Theory*, 2nd edition, AMS, 2009, 2H.4 and 2H.5.
 * A. S. Kechris, *Classical Descriptive Set Theory*, Graduate Texts in Mathematics 156, Springer,
-  1995, Sections 8.C, 8.H, and 29.E.
+  1995: Theorem 8.29 (Section 8.G) for the open set `U(sᶜ)`, which is `s.meagreOpen`; Theorem 29.11
+  (Section 29.C) for its use in covering `s` by a set with the Baire property; Corollary 29.14
+  (Section 29.C) for Nikodym's theorem.
 -/
 
 public section
