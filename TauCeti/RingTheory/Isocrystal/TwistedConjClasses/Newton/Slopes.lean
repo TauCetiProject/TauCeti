@@ -13,6 +13,7 @@ import TauCeti.Data.Matrix.ExtendByZero
 import TauCeti.LinearAlgebra.ExtendByZero
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Semilinear
 import TauCeti.Logic.Function.Extend
+import TauCeti.RingTheory.Isocrystal.DecentBasis.BaseChange
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Classification
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Realization
 import TauCeti.RingTheory.Isocrystal.SlopeSpace.Basic

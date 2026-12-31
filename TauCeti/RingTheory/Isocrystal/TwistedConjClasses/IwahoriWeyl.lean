@@ -89,11 +89,9 @@ theorem hasNewtonSlopes_mk_iwahoriWeylLift_of_forall_eq (hu : (u : L) = π) (hπ
       rw [hν] at h
       push_cast
       linarith [hy i]
-  have hr : w.right ^ orderOf w.right = 1 := pow_orderOf_eq_one _
   have hr0 : orderOf w.right ≠ 0 := (orderOf_pos _).ne'
   have hw : (w ^ orderOf w.right).right = 1 := by
-    simpa only [SemidirectProduct.rightHom_eq_right, hr] using
-      map_pow SemidirectProduct.rightHom w (orderOf w.right)
+    rw [SemidirectProduct.pow_right, pow_orderOf_eq_one]
   have h := hasNewtonSlopes_mk_iwahoriWeylLift_of_pow_eq_inl hu hπ hr0
     (x := (w ^ orderOf w.right).left) (w := w) (SemidirectProduct.ext rfl hw)
   convert h using 2 with i
