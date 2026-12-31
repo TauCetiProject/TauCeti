@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 import Mathlib.Analysis.MeanInequalitiesPow
+import TauCeti.Analysis.Normed.Unbundled.RingSeminorm
 
 /-!
 # Powers of a ring seminorm
@@ -59,9 +60,8 @@ end RingSeminorm
 
 /-- The powers of a power-multiplicative ring seminorm are power-multiplicative. -/
 theorem IsPowMul.ringSeminormRpow {R : Type*} [NonUnitalRing R] [Pow R ℕ] {f : RingSeminorm R}
-    (hf : IsPowMul f) {p : ℝ} (hp : p ∈ Set.Ioc 0 1) : IsPowMul (f.rpow hp) := fun a n hn ↦ by
-  rw [RingSeminorm.rpow_apply, RingSeminorm.rpow_apply, hf a hn,
-    Real.rpow_pow_comm (apply_nonneg f a)]
+    (hf : IsPowMul f) {p : ℝ} (hp : p ∈ Set.Ioc 0 1) : IsPowMul (f.rpow hp) := by
+  simpa only [← RingSeminorm.rpow_apply f hp] using hf.rpow (apply_nonneg f) p
 
 namespace RingSeminorm
 

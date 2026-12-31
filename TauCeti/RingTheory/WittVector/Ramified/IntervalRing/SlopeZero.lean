@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Localization.Away.Basic
+public import TauCeti.Algebra.Algebra.Hom.Ker
 public import TauCeti.RingTheory.LocalRing.ResidueField.FrobeniusFixed
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.FrobeniusEigenspace
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.StandardCohomology
@@ -138,7 +139,7 @@ local notation "mono" hrs:max =>
 
 /-- The subalgebra of solutions of `a ^ q = a` in `A`. -/
 local notation "A₀" => frobeniusFixedSubalgebra (O := O) (A := A)
-  (maximalIdeal_le_ker_algebraMap_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ)
+  (Ideal.le_ker_of_le_span_singleton (le_of_eq Fact.out) hπ)
 
 /-! ### The ring of Frobenius invariants -/
 
@@ -415,8 +416,7 @@ theorem mem_range_toFrobeniusInvariants_iff {b : frobeniusInvariants hpow hπ hc
   have hb' := intervalRingRestrict_mem_frobeniusEigenspace
     (mem_frobeniusInvariants_iff_mem_frobeniusEigenspace.1 b.property) le_rfl le_rfl hrs
   obtain ⟨x, hx⟩ := exists_toFrobeniusInvariants_eq
-    (hpow.exists_mem_frobeniusFixedSubalgebra_apply_sub_le
-      (hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ) _ hf)
+    (hpow.exists_mem_frobeniusFixedSubalgebra_apply_sub_le (map_add_le_add f) _ hf)
     (b := ⟨_, mem_frobeniusInvariants_iff_mem_frobeniusEigenspace.2 hb'⟩)
     ((norm_intervalRingRestrict_le ..).trans hb)
   refine ⟨x, Subtype.ext (intervalRingRestrict_injective le_rfl (≤q*hr) (mono hrs) ?_)⟩
@@ -448,7 +448,7 @@ theorem isLocalizationAway_frobeniusInvariants :
   · obtain ⟨n, x, hx⟩ := exists_algebraMap_self_pow_mul_eq_toFrobeniusInvariants hf b
     exact ⟨n, x, by rw [hT, hT, AlgHom.commutes, mul_comm b, hx]⟩
   · rw [hT, hT] at h
-    rw [toFrobeniusInvariants_injective (fun _ _ ↦ hf.eq_of_apply_eq_zero) h]
+    rw [toFrobeniusInvariants_injective (fun _ _ ha ↦ hf.eq_of_apply_nonpos ha.le) h]
 
 /-- **`H⁰` in slope zero over a connected base.** Suppose moreover that `O` is `π`-adically complete
 and that the spectrum of `A` is connected. Then the ring of Frobenius invariants is `O[1/π]`. -/

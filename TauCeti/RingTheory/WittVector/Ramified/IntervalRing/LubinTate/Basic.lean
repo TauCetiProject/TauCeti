@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.TeichmullerMonomial
 
 import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
+import TauCeti.Algebra.Algebra.Hom.Ker
 import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Ring.PowerRecursion
@@ -346,7 +347,7 @@ theorem _root_.IsPowMul.exists_norm_teichmullerSeries_add_sub_sub_le {m : ℝ} (
   refine IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg
     (le_max_of_le_left (zpow_nonneg hc.1.le J)) fun i ↦ ?_
   rw [IsLocalRing.zpow_powMulEquiv_add (R := O)
-    (maximalIdeal_le_ker_algebraMap_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ)]
+    (Ideal.le_ker_of_le_span_singleton (le_of_eq Fact.out) hπ)]
   refine norm_teichmullerMonomial_add_sub_sub_le_of_forall i _ _ fun k hk ρ hρ ↦ ?_
   have hT := norm_teichmullerMonomial_le_norm_teichmullerSeries (hpow := hpow) (hπ := hπ) (hc := hc)
     (hr := hr) (hs := hs) hb1 (i + k)

@@ -205,7 +205,7 @@ theorem norm_teichmullerMonomial_pow_sub_self (hrs : r ≤ s) (i : ℤ) {a : A} 
   have hna := hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ
   have hq : 1 < q := Finite.one_lt_card
   have hrqs : r ≤ q * s := hrs.trans (le_mul_of_one_le_left hs.le (Nat.one_le_cast.2 hq.le))
-  have hsub := hpow.apply_pow_sub_self hna hq ha
+  have hsub := hpow.apply_pow_sub_self hna (map_zero f).ge (map_neg_eq_map f) hq ha
   rcases ha.lt_or_gt with h | h
   · rw [max_eq_right (pow_le_of_le_one (apply_nonneg f a) h.le (Nat.ne_zero_of_lt hq))] at hsub
     rw [norm_teichmullerMonomial_eq_of_le_one hrs i (hsub.trans_le h.le),

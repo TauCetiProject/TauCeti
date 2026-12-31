@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
+public import TauCeti.Algebra.Algebra.Hom.Ker
 public import TauCeti.Algebra.Order.Ring.IsPowMul
 public import TauCeti.FieldTheory.Finite.Frobenius
 public import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
@@ -61,7 +62,7 @@ variable [CommSemiring A] [Algebra O A]
 /-- **The Frobenius `a ↦ a ^ q`** of an algebra `A` over a local ring `O`, whose residue field is
 finite with `q` elements and whose maximal ideal vanishes in `A`, as a map of `O`-algebras. If the
 maximal ideal is given by a generator, see
-`TauCeti.maximalIdeal_le_ker_algebraMap_of_algebraMap_eq_zero`. -/
+`Ideal.le_ker_of_le_span_singleton`. -/
 def frobeniusAlgHom (h : maximalIdeal O ≤ RingHom.ker (algebraMap O A)) : A →ₐ[O] A where
   __ := powMonoidHom q
   map_zero' := zero_pow Nat.card_pos.ne'
@@ -110,7 +111,7 @@ variable {A' : Type*} [CommSemiring A'] [Algebra O A']
 in the target because it vanishes in the source. -/
 theorem map_mem_frobeniusFixedSubalgebra (g : A →ₐ[O] A') {a : A}
     (ha : a ∈ frobeniusFixedSubalgebra h) :
-    g a ∈ frobeniusFixedSubalgebra (TauCeti.maximalIdeal_le_ker_algebraMap_of_algHom h g) := by
+    g a ∈ frobeniusFixedSubalgebra (h.trans g.ker_algebraMap_le_ker_algebraMap) := by
   rw [mem_frobeniusFixedSubalgebra] at ha ⊢
   rw [← map_pow, ha]
 
@@ -118,7 +119,7 @@ theorem map_mem_frobeniusFixedSubalgebra (g : A →ₐ[O] A') {a : A}
 `O`-algebras. -/
 def frobeniusFixedSubalgebraMap (g : A →ₐ[O] A') :
     frobeniusFixedSubalgebra h →ₐ[O]
-      frobeniusFixedSubalgebra (TauCeti.maximalIdeal_le_ker_algebraMap_of_algHom h g) :=
+      frobeniusFixedSubalgebra (h.trans g.ker_algebraMap_le_ker_algebraMap) :=
   (g.comp (frobeniusFixedSubalgebra h).val).codRestrict _ fun a ↦
     map_mem_frobeniusFixedSubalgebra g a.property
 

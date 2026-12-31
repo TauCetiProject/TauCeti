@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Valuation.Basic
 import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.Tactic.FieldSimp
 import TauCeti.Algebra.Order.GroupWithZero.Pow
+import TauCeti.Algebra.Order.Ring.IsPowMul
 import TauCeti.RingTheory.Valuation.Basic
 
 /-!
@@ -112,26 +113,14 @@ from one. -/
 /-- If `1 < q` and `v t < 1`, then `t ^ q - t` has the value of `t`. -/
 theorem map_pow_sub_self_of_lt_one (v : Valuation R Γ₀) {q : ℕ} (hq : 1 < q) {t : R}
     (ht : v t < 1) : v (t ^ q - t) = v t := by
-  -- `t ^ q - t = (t ^ (q - 1) - 1) * t`, where `t ^ (q - 1) - 1` has value `1`.
-  have h1 : v (t ^ (q - 1) - 1) = 1 := by
-    refine (v.map_sub_eq_of_lt_right ?_).trans v.map_one
-    rw [map_pow, map_one]
-    exact pow_lt_one₀ zero_le ht (by omega)
-  have hfac : t ^ q - t = (t ^ (q - 1) - 1) * t := by
-    rw [sub_mul, ← pow_succ, Nat.sub_add_cancel hq.le, one_mul]
-  rw [hfac, map_mul, h1, one_mul]
+  rw [(MulHomClass.isPowMul v).apply_pow_sub_self v.map_add zero_le v.map_neg hq ht.ne,
+    max_eq_right (pow_le_of_le_one zero_le ht.le (Nat.ne_zero_of_lt hq))]
 
 /-- If `1 < q` and `1 < v x`, then `x ^ q - x` has the value `v x ^ q`. -/
 theorem map_pow_sub_self_of_one_lt (v : Valuation R Γ₀) {x : R} {q : ℕ} (hq : 1 < q)
     (hx : 1 < v x) : v (x ^ q - x) = v x ^ q := by
-  -- `x ^ q - x = (x ^ (q - 1) - 1) * x`, where `x ^ (q - 1) - 1` has value `v x ^ (q - 1)`.
-  have h1 : v (x ^ (q - 1) - 1) = v x ^ (q - 1) := by
-    refine (v.map_sub_eq_of_lt_left ?_).trans (map_pow v x _)
-    rw [map_pow, map_one]
-    exact one_lt_pow hx (by omega)
-  have hfac : x ^ q - x = (x ^ (q - 1) - 1) * x := by
-    rw [sub_mul, ← pow_succ, Nat.sub_add_cancel hq.le, one_mul]
-  rw [hfac, map_mul, h1, ← pow_succ, Nat.sub_add_cancel hq.le]
+  rw [(MulHomClass.isPowMul v).apply_pow_sub_self v.map_add zero_le v.map_neg hq hx.ne',
+    max_eq_left (le_self_pow₀ hx.le (Nat.ne_zero_of_lt hq))]
 
 end Ring
 

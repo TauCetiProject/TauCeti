@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.FrobeniusEigen
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.LubinTate.Basic
 
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import TauCeti.Algebra.Algebra.Hom.Ker
 import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Group.Rounding
 import TauCeti.Analysis.Normed.Group.Ultra
@@ -243,7 +244,8 @@ private theorem exists_norm_teichmullerMonomial_sub_le {M : ℝ} (hM : 0 < M) {d
     ∃ x, f x < 1 ∧ ∀ n, ‖t[hr, hr] n (d n - (ψ ^ (-n)) x)‖ ≤ c ^ (1 / q : ℝ) * M := by
   have hc0 := hc.1
   have hq : 2 ≤ q := Finite.one_lt_card
-  have hle := maximalIdeal_le_ker_algebraMap_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ
+  have hle : maximalIdeal O ≤ RingHom.ker (algebraMap O A) :=
+    Ideal.le_ker_of_le_span_singleton (le_of_eq Fact.out) hπ
   have hadd (y z : A) : f (y + z) ^ r ≤ max (f y ^ r) (f z ^ r) :=
     (hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ).rpow (apply_nonneg f)
       hr.le y z
@@ -485,7 +487,7 @@ theorem bijOn_teichmullerSeries
     Set.BijOn Θ[hr, q*(hr.trans_le hrs)] {a | f a < 1}
       (frobeniusEigenspace hpow hπ hc hr hrs π) := by
   exact ⟨fun a _ ↦ teichmullerSeries_mem_frobeniusEigenspace a,
-    teichmullerSeries_injOn fun _ ↦ hf.eq_of_apply_eq_zero, surjOn_teichmullerSeries hf⟩
+    teichmullerSeries_injOn fun _ ha ↦ hf.eq_of_apply_nonpos ha.le, surjOn_teichmullerSeries hf⟩
 
 variable (hpow hπ hc hr hrs) in
 /-- The bijection of `TauCeti.RamifiedWittVector.bijOn_teichmullerSeries` as an equivalence between

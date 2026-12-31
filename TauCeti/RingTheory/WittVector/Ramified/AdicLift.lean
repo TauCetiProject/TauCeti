@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.AdicCompletion.Basic
 public import TauCeti.RingTheory.WittVector.Ramified.Teichmuller
 
 import Mathlib.FieldTheory.Finite.Basic
+import TauCeti.Algebra.Algebra.Hom.Ker
 import TauCeti.RingTheory.AdicCompletion.Principal
 import TauCeti.RingTheory.AdicCompletion.RingHom
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
@@ -172,9 +173,9 @@ private theorem exists_adicLift [PerfectRing A q] [IsAdicComplete (Ideal.span {a
     have : Nontrivial A := φ.toRingHom.domain_nontrivial
     have hO : maximalIdeal O = Ideal.span {π} := Fact.out
     have : CharP A p := charP_of_maximalIdeal_le_ker (f := algebraMap O A)
-      (maximalIdeal_le_ker_algebraMap_of_algebraMap_eq_zero hO.le hπ) p
+      (Ideal.le_ker_of_le_span_singleton hO.le hπ) p
     have : CharP (R ⧸ 𝔭) p := charP_of_maximalIdeal_le_ker (f := algebraMap O (R ⧸ 𝔭))
-      (maximalIdeal_le_ker_algebraMap_of_algebraMap_eq_zero hO.le
+      (Ideal.le_ker_of_le_span_singleton hO.le
         (by simp [← Ideal.Quotient.mk_algebraMap])) p
     have : PerfectRing A p := .of_dvd (n := q) (hq ▸ dvd_pow_self p f.ne_zero)
     exact exists_adicLift_of_prime (p := p) (f := f) hπ φ

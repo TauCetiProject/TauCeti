@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Algebra.Hom.Ker
 public import TauCeti.Analysis.Normed.Unbundled.RingSeminorm.Rpow
 public import TauCeti.RingTheory.LocalRing.ResidueField.FrobeniusFixed
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Boundary
@@ -100,7 +101,7 @@ local notation "t⟮" n "⟯" =>
 
 /-- The `qⁿ`-th power map of `A` as a map of `O`-algebras. -/
 local notation "ψ⟮" n "⟯" => frobeniusAlgHom (O := O) (A := A)
-  (maximalIdeal_le_ker_algebraMap_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ) ^ n
+  (Ideal.le_ker_of_le_span_singleton (le_of_eq Fact.out) hπ) ^ n
 
 /-! ### The isometric map -/
 

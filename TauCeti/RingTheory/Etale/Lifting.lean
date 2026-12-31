@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.RingHom.Etale
 import Mathlib.FieldTheory.Finite.Basic
+import TauCeti.Algebra.Algebra.Hom.Ker
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.Ideal.Quotient.Frobenius
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
@@ -127,7 +128,7 @@ theorem existsUnique_lift_of_perfectRing {O A B C : Type*} [CommRing O] [IsLocal
     (hB : maximalIdeal O ≤ RingHom.ker (algebraMap O B)) (π : B →ₐ[O] C)
     (hπ : Function.Surjective π) (hI : IsNilpotent (RingHom.ker (π : B →+* C))) (s : A →ₐ[O] C) :
     ∃! φ : A →ₐ[O] B, π.comp φ = s := by
-  have hC := maximalIdeal_le_ker_algebraMap_of_algHom hB π
+  have hC := hB.trans π.ker_algebraMap_le_ker_algebraMap
   -- The three algebras are algebras over the residue field, and `O`-algebra maps between them are
   -- maps over the residue field.
   let := (residueFieldLift (algebraMap O A) hA).toAlgebra
