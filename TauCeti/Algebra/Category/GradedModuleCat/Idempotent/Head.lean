@@ -400,10 +400,14 @@ def leftAugmentationEndEquiv : (G.piece 0)ᵐᵒᵖ ≃+*
     (G.leftAugmentationEndEquiv hneg s).asHom.hom
       (gradeZeroEquivGradedPositiveMulQuotientOne hneg x) =
         gradeZeroEquivGradedPositiveMulQuotientOne hneg (x * s.unop) := by
-  simp only [leftAugmentationEndEquiv, RingEquiv.trans_apply,
-    GradedModuleCat.endEquivGradeZero_symm_apply, LinearEquiv.conjRingEquiv_apply_apply,
-    LinearEquiv.symm_apply_apply, RingEquiv.moduleEndSelf_apply, DistribSMul.toLinearMap_apply,
-    MulOpposite.smul_eq_mul_unop]
+  let e := gradeZeroEquivGradedPositiveMulQuotientOne hneg
+  refine (GradedModuleCat.endEquivGradeZero_symm_apply _
+    (fun _ hp => gradedPositiveMulQuotient_piece_eq_bot
+      hneg IsIdempotentElem.one (SetLike.one_mem_graded G.piece) hp)
+    (e.conjRingEquiv (RingEquiv.moduleEndSelf (SetLike.GradeZero.subalgebra G.piece) s))
+    (e x)).trans ?_
+  rw [LinearEquiv.conjRingEquiv_apply_apply, e.symm_apply_apply,
+    RingEquiv.moduleEndSelf_apply, DistribSMul.toLinearMap_apply, MulOpposite.smul_eq_mul_unop]
 
 end InternalGrading
 
