@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Lie.Adjoint.Representation.Complexification
 public import TauCeti.RepresentationTheory.Compact.HeckeAlgebra.Action
 public import TauCeti.RepresentationTheory.GKModule.Compatible
 public import TauCeti.RepresentationTheory.GKModule.Hom
+public import TauCeti.RepresentationTheory.GKModule.Irreducible.Basic
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Archimedean.LocalUnit
 import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.RingTheory.Idempotented.LeftAction
@@ -35,6 +36,8 @@ restriction to `K` of a function `g ↦ (δ_g * T) F`, which is smooth on `G`.
 * `TauCeti.archimedeanHeckeAlgebra.GKCarrier`: a nondegenerate module, as a carrier for the actions
   of `𝔤_ℂ` and `K`.
 * `TauCeti.archimedeanHeckeAlgebra.gkModule`: the `(𝔤, K)`-module of a nondegenerate module.
+* `TauCeti.archimedeanHeckeAlgebra.gkSubmodule`: a submodule over `H(𝔤, K)`, as a
+  `(𝔤, K)`-submodule.
 * `TauCeti.archimedeanHeckeAlgebra.gkModuleMap`: the morphism of `(𝔤, K)`-modules of a linear map
   over `H(𝔤, K)`.
 
@@ -45,6 +48,8 @@ restriction to `K` of a function `g ↦ (δ_g * T) F`, which is smooth on `G`.
 * `TauCeti.archimedeanHeckeAlgebra.isCompatible_gkModule`: the `(𝔤, K)`-module is compatible.
 * `TauCeti.archimedeanHeckeAlgebra.heckeAction_gkModule`: the Hecke algebra of `K` acts through
   `H(𝔤, K)`.
+* `TauCeti.archimedeanHeckeAlgebra.isSimpleModule_of_isIrreducible_gkModule`: a nondegenerate module
+  is simple if its `(𝔤, K)`-module is irreducible.
 
 ## References
 
@@ -418,6 +423,57 @@ theorem heckeAction_gkModule [IsTopologicalGroup G] [MeasurableSpace K] [BorelSp
   rw [Unitization.inr_mul, mul_smul, hT, NonUnitalSubalgebra.coe_mul, coe_ofCompact,
     CompactlySupportedDistribution.mul_apply, haarDensity_apply] at hS
   simpa [hF] using hS
+
+/-! ### Submodules -/
+
+variable {hM} in
+/-- A submodule over `H(𝔤, K)` is stable under the left multipliers of `H(𝔤, K)`: a vector `v` is
+`T v` for some `T`, so `u v = (u * T) v`. -/
+private theorem multiplierAction_mem
+    (N : Submodule (Unitization ℂ (archimedeanHeckeAlgebra I K)) (GKCarrier hM))
+    (u : (archimedeanHeckeAlgebra I K).toSubmodule.leftOrder) {v : GKCarrier hM} (hv : v ∈ N) :
+    multiplierAction hM u v ∈ N := by
+  obtain ⟨T, -, hT⟩ := isNondegenerate_iff.1 (isNondegenerate_gkCarrier hM) v
+  rw [← hT, multiplierAction_smul]
+  exact N.smul_mem _ hv
+
+variable {hM} in
+/-- **A submodule over `H(𝔤, K)` is a `(𝔤, K)`-submodule.** -/
+def gkSubmodule (N : Submodule (Unitization ℂ (archimedeanHeckeAlgebra I K)) (GKCarrier hM)) :
+    GKSubmodule (gkModule hM) where
+  toLieSubmodule :=
+    { N.restrictScalars ℂ with
+      lie_mem {x v} hv := by
+        rw [lie_eq]
+        exact multiplierAction_mem N _ hv }
+  apply_mem k v hv := by
+    rw [gkModule_ρ_apply]
+    exact multiplierAction_mem N _ hv
+
+variable {hM} in
+@[simp]
+theorem mem_gkSubmodule {v : GKCarrier hM}
+    {N : Submodule (Unitization ℂ (archimedeanHeckeAlgebra I K)) (GKCarrier hM)} :
+    v ∈ gkSubmodule N ↔ v ∈ N :=
+  Iff.rfl
+
+variable {hM} in
+theorem gkSubmodule_injective : Function.Injective (gkSubmodule (hM := hM)) := fun N N' h ↦
+  Submodule.ext fun v ↦ by rw [← mem_gkSubmodule, h, mem_gkSubmodule]
+
+/-- **A nondegenerate module is simple if its `(𝔤, K)`-module is irreducible**, since its submodules
+are `(𝔤, K)`-submodules. -/
+theorem isSimpleModule_of_isIrreducible_gkModule (h : (gkModule hM).IsIrreducible) :
+    IsSimpleModule (Unitization ℂ (archimedeanHeckeAlgebra I K)) M := by
+  have : Nontrivial (GKCarrier hM) := h.nontrivial
+  have : IsSimpleModule (Unitization ℂ (archimedeanHeckeAlgebra I K)) (GKCarrier hM) :=
+    { eq_bot_or_eq_top N := by
+        refine (h.eq_bot_or_eq_top (gkSubmodule N)).imp (fun h0 ↦ ?_) fun h1 ↦ ?_
+        · refine gkSubmodule_injective (h0.trans (GKSubmodule.ext fun v ↦ ?_))
+          rw [GKSubmodule.mem_bot, mem_gkSubmodule, Submodule.mem_bot]
+        · refine gkSubmodule_injective (h1.trans (GKSubmodule.ext fun v ↦ ?_))
+          simp }
+  exact .congr (toGKCarrier hM)
 
 /-! ### Functoriality -/
 

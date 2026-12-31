@@ -8,9 +8,13 @@ module
 public import Mathlib.Algebra.Algebra.Tower
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Basic
 public import TauCeti.RingTheory.Idempotented.Basic
+public import TauCeti.RingTheory.Idempotents.TensorProduct
+import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 
 /-!
-# The multiplication map `H ⊗_H M → M` of a nondegenerate module
+# Tensor products and idempotented algebras
+
+## The multiplication map `H ⊗_H M → M` of a nondegenerate module
 
 Let `A` be a commutative ring, `H` a nonunital `A`-algebra and `M` a module over the unitization
 `A ⊕ H` (a left `H`-module) whose `A`-module structure is the restriction of scalars. The tensor
@@ -30,6 +34,12 @@ inverse sends `m` to `e ⊗ m` for any `e : H` with `e m = m`
 `h h' ⊗ m - h ⊗ h' m` are needed for this: in `H ⊗_A M` itself, `e ⊗ m` can depend on the local
 unit `e`.
 
+## The tensor product of two idempotented algebras
+
+Finitely many elements of `H ⊗_A H'` involve finitely many elements of `H` and of `H'`. If `e` and
+`f` are local units of these, then `e ⊗ f` is a local unit of the given elements. So `H ⊗_A H'` is
+idempotented if `H` and `H'` are.
+
 ## Main definitions
 
 * `TauCeti.TensorOverSelf A H M`: the tensor product `H ⊗_H M`.
@@ -44,6 +54,8 @@ unit `e`.
 * `TauCeti.TensorOverSelf.mulMap_bijective`: it is bijective for nondegenerate `M`.
 * `TauCeti.TensorOverSelf.mulLinearEquiv_symm_apply`: its inverse is `m ↦ e ⊗ m` for any local unit
   `e` of `m`.
+* `TauCeti.exists_finset_forall_tmul_mul_eq_self`: local units of `H ⊗_A H'` of the form `e ⊗ f`.
+* `TauCeti.isIdempotented_tensorProduct`: `H ⊗_A H'` is idempotented if `H` and `H'` are.
 
 ## References
 
@@ -189,5 +201,42 @@ theorem mulLinearEquiv_symm_apply (hM : IsNondegenerate A H M) {e : H} {m : M}
   (mulLinearEquiv hM).symm_apply_eq.2 (by rw [mulLinearEquiv_apply, mulMap_tmul, he])
 
 end TensorOverSelf
+
+/-! ### The tensor product of two idempotented algebras -/
+
+section Algebra
+
+variable {A H H' : Type*} [CommSemiring A] [NonUnitalSemiring H] [Module A H]
+  [IsScalarTower A H H] [SMulCommClass A H H] [NonUnitalSemiring H'] [Module A H']
+  [IsScalarTower A H' H'] [SMulCommClass A H' H']
+
+/-- **Local units of a tensor product.** For finitely many elements `t` of `H ⊗ H'` there are finite
+subsets `u` of `H` and `v` of `H'` such that `e ⊗ f` is a two-sided local unit of all `t` as soon as
+`e` is one of the elements of `u` and `f` of those of `v`. -/
+theorem exists_finset_forall_tmul_mul_eq_self (s : Finset (H ⊗[A] H')) :
+    ∃ (u : Finset H) (v : Finset H'), ∀ (e : H) (f : H'), (∀ x ∈ u, e * x = x ∧ x * e = x) →
+      (∀ y ∈ v, f * y = y ∧ y * f = y) →
+        ∀ t ∈ s, (e ⊗ₜ[A] f) * t = t ∧ t * (e ⊗ₜ[A] f) = t := by
+  classical
+  choose F hF using TensorProduct.exists_finset (R := A) (M := H) (N := H')
+  refine ⟨s.biUnion fun t ↦ (F t).image Prod.fst, s.biUnion fun t ↦ (F t).image Prod.snd,
+    fun e f he hf t ht ↦ ?_⟩
+  have h (p) (hp : p ∈ F t) : (e * p.1 = p.1 ∧ p.1 * e = p.1) ∧ f * p.2 = p.2 ∧ p.2 * f = p.2 :=
+    ⟨he _ (Finset.mem_biUnion.2 ⟨t, ht, Finset.mem_image_of_mem _ hp⟩),
+      hf _ (Finset.mem_biUnion.2 ⟨t, ht, Finset.mem_image_of_mem _ hp⟩)⟩
+  rw [hF t, Finset.mul_sum, Finset.sum_mul]
+  constructor <;> refine Finset.sum_congr rfl fun p hp ↦ ?_ <;>
+    simp [Algebra.TensorProduct.tmul_mul_tmul, h p hp]
+
+/-- **The tensor product of two idempotented algebras is idempotented.** -/
+instance isIdempotented_tensorProduct [IsIdempotented H] [IsIdempotented H'] :
+    IsIdempotented (H ⊗[A] H') where
+  exists_isIdempotentElem s := by
+    obtain ⟨u, v, h⟩ := exists_finset_forall_tmul_mul_eq_self s
+    obtain ⟨e, he, heu⟩ := IsIdempotented.exists_isIdempotentElem u
+    obtain ⟨f, hf, hfv⟩ := IsIdempotented.exists_isIdempotentElem v
+    exact ⟨e ⊗ₜ f, he.tmul hf, h e f heu hfv⟩
+
+end Algebra
 
 end TauCeti
