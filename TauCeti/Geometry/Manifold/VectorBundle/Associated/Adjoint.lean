@@ -190,8 +190,13 @@ theorem norm_lie_le {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   have hn (Z : E) : ‖mk G p (AdjointModule.of (I := I) (G := G) Z)‖ = ‖Z‖ := by
     rw [norm_mk, AdjointModule.norm_of]
   rw [lie_mk, ← AdjointModule.of_lie, ← GroupLieAlgebra.bracketCLM_apply]
-  exact (hn _).trans_le (((GroupLieAlgebra.bracketCLM I G).le_opNorm₂ X Y).trans_eq
-    (congrArg₂ (‖GroupLieAlgebra.bracketCLM I G‖ * · * ·) (hn X).symm (hn Y).symm))
+  -- `X` and `Y` have type `GroupLieAlgebra I G`, which is by definition the model space `E`; `hn`
+  -- and `le_opNorm₂` are stated for the norm of `E`.
+  calc
+    _ = ‖GroupLieAlgebra.bracketCLM I G X Y‖ := hn _
+    _ ≤ ‖GroupLieAlgebra.bracketCLM I G‖ * ‖(show E from X)‖ * ‖(show E from Y)‖ :=
+      (GroupLieAlgebra.bracketCLM I G).le_opNorm₂ X Y
+    _ = _ := congrArg₂ (‖GroupLieAlgebra.bracketCLM I G‖ * · * ·) (hn X).symm (hn Y).symm
 
 end AdjointBundle
 

@@ -65,6 +65,8 @@ In the namespace `TauCeti.AssociatedBundle`:
   `d_Θ^* (d_{Θ + η} ξ) = 0`.
 * `exists_forall_exists_smoothFormalAdjoint_add_eq_zero_and_gaugePullback_eq`: the linearized
   Coulomb gauge exists and can be chosen equivariantly.
+* `linearizedSliceToCohomology_gaugePullback`: the map `W_η → H¹_{Θ + η}` commutes with the gauge
+  transformations which fix `Θ` and `Θ + η`.
 * `exists_forall_linearizedSliceToCohomology_eq_zero_iff`: the kernel of `W_η → H¹_{Θ + η}`.
 * `exists_forall_linearizedSliceToCohomology_surjective`: this map is surjective.
 * `exists_forall_linearizedSliceToCohomology_eq_zero_iff_and_surjective`: for compact `G`, the
@@ -268,6 +270,21 @@ theorem linearizedSliceToCohomology_apply (a : linearizedSlice hβ hΘ covT η) 
         ⟨a, LinearMap.mem_ker.2 ((mem_linearizedSlice_iff hβ hΘ covT).1 a.property).2⟩ :=
   (rfl)
 
+/-- **The map from the linearized slice to the first cohomology is equivariant**: for `u` in the
+stabilizers of `Θ` and of `Θ + η`, the class of `Φ_{u⁻¹}^* a` is `u · [a]`, for the action
+`TauCeti.PrincipalBundle.adCohomologyOne.stabilizerRep` of the stabilizer of `Θ + η` on
+`H¹_{Θ + η}`. -/
+theorem linearizedSliceToCohomology_gaugePullback {u : gaugeGroup G P IB IG}
+    (hu : u ∈ gaugeStabilizer Θ) (hu' : u ∈ gaugeStabilizer (Θ + η.val))
+    (a : linearizedSlice hβ hΘ covT η) :
+    linearizedSliceToCohomology hβ hΘ covT η ⟨gaugePullback u⁻¹ a.val,
+        gaugePullback_mem_linearizedSlice hβ hΘ covT (inv_mem hu) (inv_mem hu') a.property⟩ =
+      adCohomologyOne.stabilizerRep hβ
+        (hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η.property)) ⟨u, hu'⟩
+          (linearizedSliceToCohomology hβ hΘ covT η a) := by
+  rw [linearizedSliceToCohomology_apply, linearizedSliceToCohomology_apply,
+    adCohomologyOne.stabilizerRep_mk]
+
 /-- Let `Θ + η` have central curvature. If `d_{Θ + η} b = 0` and `d_Θ^* (b + d_{Θ + η} ξ) = 0`, then
 `b + d_{Θ + η} ξ` is an element of the linearized slice at `η` with the class of `b`. -/
 private theorem exists_linearizedSliceToCohomology_add_adCovariantDeriv_eq_mk
@@ -469,12 +486,14 @@ theorem exists_forall_exists_smoothFormalAdjoint_add_eq_zero_and_gaugePullback_e
     (Submodule.disjoint_def.1 hcompl.disjoint _ ?_ ?_))
   · rw [← LinearEquiv.coe_toLinearMap, LinearMap.map_sub]
     exact sub_mem (gaugePullback_mem_range_smoothRoughLaplacian _ hβ hΘ hu hr) hr
-  · rw [LinearMap.mem_ker, smoothCovariantDerivative_adTensorialZeroFormsEquivSection hβ hΘ,
-      LinearEquiv.map_eq_zero_iff, ← h₁ η (norm_apply_le_of_le (min_le_left _ _) hη) hcη,
-      LinearMap.map_sub, ← gaugePullback_adCovariantDeriv_of_mem_gaugeStabilizer hβ _ hu',
-      ← add_sub_add_left_eq_sub _ _ a]
-    nth_rw 1 [← hua]
-    rw [← LinearMap.map_add]
+  · have hA := hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η.property)
+    -- `Φ_u^*` fixes `a` and commutes with `d_{Θ + η}`.
+    have hsub : adCovariantDeriv hβ hA (gaugePullback u ξ - ξ) =
+        gaugePullback u (a + adCovariantDeriv hβ hA ξ) - (a + adCovariantDeriv hβ hA ξ) := by
+      rw [LinearMap.map_sub, LinearMap.map_add, hua,
+        gaugePullback_adCovariantDeriv_of_mem_gaugeStabilizer hβ hA hu', add_sub_add_left_eq_sub]
+    rw [LinearMap.mem_ker, smoothCovariantDerivative_adTensorialZeroFormsEquivSection hβ hΘ,
+      LinearEquiv.map_eq_zero_iff, ← h₁ η (norm_apply_le_of_le (min_le_left _ _) hη) hcη, hsub]
     exact K.sub_mem
       ((smoothFormalAdjoint_gaugePullback_eq_zero_iff_of_mem_gaugeStabilizer _ hΘ hu _).2 hξ) hξ
 
