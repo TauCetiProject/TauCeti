@@ -10,7 +10,6 @@ public import Mathlib.Analysis.Convex.Measure
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.Algebra.Module.ZLattice.Dual
-public import TauCeti.MeasureTheory.Group.FundamentalDomain
 public import TauCeti.LinearAlgebra.Matrix.BilinearForm
 
 import Mathlib.LinearAlgebra.FreeModule.Finite.CardQuotient
@@ -199,29 +198,13 @@ theorem _root_.ZLattice.covolume_le_covolume_of_le {L₁ L₂ : Submodule ℤ E}
     ZLattice.covolume L₂ μ ≤ ZLattice.covolume L₁ μ := by
   have : IsZLattice ℝ L₂ :=
     ⟨eq_top_iff.2 (IsZLattice.span_top (K := ℝ) (L := L₁) ▸ span_mono h)⟩
-  -- A fundamental parallelepiped of `L₂` is disjoint from its translates by the nonzero vectors
-  -- of `L₁`, so it is no larger than a fundamental domain of `L₁`.
-  let b₂ := (Free.chooseBasis ℤ L₂).ofZLatticeBasis ℝ L₂
-  have h₁ := ZLattice.isAddFundamentalDomain (Free.chooseBasis ℤ L₁) μ
-  rw [ZLattice.covolume_eq_measure_fundamentalDomain L₁ μ h₁,
-    ZLattice.covolume_eq_measure_fundamentalDomain L₂ μ
-      (ZLattice.isAddFundamentalDomain (Free.chooseBasis ℤ L₂) μ), measureReal_def,
-    measureReal_def]
-  refine ENNReal.toReal_mono (ZSpan.fundamentalDomain_isBounded _).measure_lt_top.ne ?_
-  have : MeasurableVAdd L₁ E := (inferInstance : MeasurableVAdd L₁.toAddSubgroup E)
-  refine h₁.measure_le_of_aedisjoint_vadd
-    (ZSpan.fundamentalDomain_measurableSet b₂).nullMeasurableSet
-    fun g hg ↦ Disjoint.aedisjoint <| Set.disjoint_left.2 ?_
-  rintro _ ⟨x, hx, rfl⟩ hgx
-  -- Both `0` and `g`, viewed in the `ℤ`-span of `b₂`, translate `x` into the parallelepiped.
-  have hg₂ : (g : E) ∈ span ℤ (Set.range b₂) := by
-    rw [Basis.ofZLatticeBasis_span]
-    exact h g.property
-  have hx₀ : (0 : span ℤ (Set.range b₂)) +ᵥ x ∈ ZSpan.fundamentalDomain b₂ := by
-    rwa [zero_vadd]
-  have hg₀ := (ZSpan.exist_unique_vadd_mem_fundamentalDomain b₂ x).unique
-    (y₁ := ⟨g, hg₂⟩) hgx hx₀
-  exact hg (Subtype.ext (congrArg Subtype.val hg₀ :))
+  have h₁ := ZLattice.covolume_eq_relIndex_mul_covolume h μ
+  -- The index is nonzero because the covolume of `L₁` is positive.
+  have h₀ : L₁.toAddSubgroup.relIndex L₂.toAddSubgroup ≠ 0 := fun h₀ ↦
+    (ZLattice.covolume_pos L₁ μ).ne' (by rw [h₁, h₀, Nat.cast_zero, zero_mul])
+  rw [h₁]
+  exact le_mul_of_one_le_left (ZLattice.covolume_pos L₂ μ).le
+    (Nat.one_le_cast.2 (Nat.one_le_iff_ne_zero.2 h₀))
 
 omit [FiniteDimensional ℝ E] in
 /-- If a finite real basis `b` of `E` consists of vectors of a discrete `ℤ`-submodule `L`, then the

@@ -65,8 +65,9 @@ theorem IsIsogeny.faltingsForm_map {f : A ⟶ B} (hf : IsIsogeny f) {n : ℕ}
       rw [Function.comp_apply, Function.comp_apply, LinearEquiv.eq_symm_apply,
         toAbelianVarietyTangentSpaceEquiv_linearLift]
     rw [h]
-    exact (LinearEquiv.bijective _).comp ((hf'.tangentSpaceMap_bijective
-      (Nat.cast_ne_zero.2 (AbelianVariety.deg_pos hf').ne')).comp (LinearEquiv.bijective _))
+    have hd := AbelianVariety.tangentSpaceMap_bijective_of_natCast_deg_ne_zero (K := ℂ)
+      (Nat.cast_ne_zero.2 (AbelianVariety.deg_pos hf').ne')
+    exact (LinearEquiv.bijective _).comp (hd.comp (LinearEquiv.bijective _))
   let F := LinearEquiv.ofBijective _ hbij
   have hpull (x : ⋀[ℂ]^n B.toAbelianVariety.CotangentSpace) :
       uniformizationFormEquiv hA n
@@ -86,6 +87,7 @@ theorem IsIsogeny.faltingsForm_map {f : A ⟶ B} (hf : IsIsogeny f) {n : ℕ}
     hF, hf.relIndex_periodLattice_eq_deg]
 
 /-- **Isomorphisms preserve the Faltings metric.** -/
+@[simp]
 theorem faltingsForm_map_of_isIso (f : A ⟶ B) [IsIso f] {n : ℕ}
     (α β : ⋀[ℂ]^n B.toAbelianVariety.CotangentSpace) :
     A.faltingsForm n (map n (AbelianVariety.cotangentSpaceMap (toAbelianVarietyHom f)) α)

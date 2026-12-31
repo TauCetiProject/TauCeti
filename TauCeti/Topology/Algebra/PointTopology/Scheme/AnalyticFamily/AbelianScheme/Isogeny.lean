@@ -65,11 +65,14 @@ theorem IsIsogeny.natCard_ker_mapMonoidHom_eq_deg {f : A ⟶ B} (hf : IsIsogeny 
   rw [← hf'.natCard_ker_eq_deg ℂ]
   refine (Nat.card_congr (Equiv.subtypeEquiv
     (Additive.ofMul.trans ((A.pointsEquiv ℂ).toEquiv.trans Additive.toMul)) fun P ↦ ?_)).symm
-  rw [MonoidHom.mem_ker, MonoidHom.mem_ker, IsMonHom.monoidHom_apply, Equiv.trans_apply,
-    Equiv.trans_apply, AddEquiv.toEquiv_eq_coe, AddEquiv.coe_toEquiv,
-    ← ofMul_eq_zero (x := mapMonoidHom _ _), ← MonoidHom.toAdditive_apply_apply,
-    ← pointsEquiv_mapHom, EmbeddingLike.map_eq_zero_iff, ← toMul_eq_one,
-    AbelianVariety.Points.toMul_mapHom, toMul_ofMul]
+  -- The identification of the points is natural in `f`, so it matches the two kernels.
+  have key : AbelianVariety.Points.mapHom ℂ (toAbelianVarietyHom f) (.ofMul P) = 0 ↔
+      (mapMonoidHom (R := ℂ) (toOverHom f)).toAdditive (A.pointsEquiv ℂ (.ofMul P)) = 0 := by
+    rw [← pointsEquiv_mapHom, EmbeddingLike.map_eq_zero_iff (f := B.pointsEquiv ℂ)]
+  rw [← toMul_eq_one, AbelianVariety.Points.toMul_mapHom, toMul_ofMul,
+    MonoidHom.toAdditive_apply_apply, ofMul_eq_zero] at key
+  simpa only [MonoidHom.mem_ker, IsMonHom.monoidHom_apply, Equiv.trans_apply,
+    AddEquiv.toEquiv_eq_coe, AddEquiv.coe_toEquiv] using key
 
 /-- **The index of the period lattices under an isogeny is its degree**: the period lattice of `A`
 has index `deg f` in the preimage of the period lattice of `B` under the `ℂ`-linear lift of `f` to
@@ -81,15 +84,13 @@ theorem IsIsogeny.relIndex_periodLattice_eq_deg {f : A ⟶ B} (hf : IsIsogeny f)
       AbelianVariety.deg (toAbelianVarietyHom f) := by
   have h : (B.periodLattice.comap ((A.isUniformization_uniformization.linearLift
       B.isUniformization_uniformization (toOverHom f)).restrictScalars ℤ)).toAddSubgroup =
-      (mapMonoidHom (R := ℂ) (toOverHom f)).toAdditive.ker.comap A.uniformization := by
+      B.uniformization.ker.comap (A.isUniformization_uniformization.linearLift
+        B.isUniformization_uniformization (toOverHom f)).toAddMonoidHom := by
     ext v
     rw [Submodule.mem_toAddSubgroup, Submodule.mem_comap, LinearMap.restrictScalars_apply,
-      mem_periodLattice_iff, IsUniformization.apply_linearLift, AddSubgroup.mem_comap,
-      AddMonoidHom.mem_ker, MonoidHom.toAdditive_apply_apply, mapMonoidHom_apply]
-  rw [h, AddSubgroup.toIntSubmodule_toAddSubgroup, AddSubgroup.relIndex_ker,
-    AddSubgroup.map_comap_eq_self_of_surjective A.isUniformization_uniformization.surjective,
-    ← hf.natCard_ker_mapMonoidHom_eq_deg]
-  exact Nat.card_congr (Additive.toMul.subtypeEquiv fun x ↦ by
-    rw [AddMonoidHom.mem_ker, MonoidHom.mem_ker, MonoidHom.toAdditive_apply_apply, ofMul_eq_zero])
+      mem_periodLattice_iff, AddSubgroup.mem_comap, LinearMap.toAddMonoidHom_coe,
+      AddMonoidHom.mem_ker]
+  rw [h, AddSubgroup.toIntSubmodule_toAddSubgroup, IsUniformization.relIndex_ker_linearLift,
+    hf.natCard_ker_mapMonoidHom_eq_deg]
 
 end TauCeti.AlgebraicGeometry.AbelianScheme

@@ -10,8 +10,8 @@ public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Determinant
 public import TauCeti.LinearAlgebra.Alternating.RestrictScalars
 public import Mathlib.LinearAlgebra.Alternating.DomCoprod
-import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.LinearAlgebra.Alternating.DomCoprod
+import TauCeti.LinearAlgebra.Matrix.Determinant.FromBlocks
 
 /-!
 # The form `α ∧ conj β` for top-degree complex forms
@@ -34,6 +34,9 @@ coordinates differ by `(-1)^{g(g-1)/2}`.
 
 ## Main results
 
+* `AlternatingMap.wedgeConj_add_left`, `AlternatingMap.wedgeConj_smul_left`,
+  `AlternatingMap.wedgeConj_add_right`, `AlternatingMap.wedgeConj_smul_right`: the form
+  `α ∧ conj β` is `ℂ`-linear in `α` and conjugate-linear in `β`.
 * `AlternatingMap.wedgeConj_apply`: its value on `2g` vectors.
 * `AlternatingMap.wedgeConj_apply_basis`: its value on a complex basis `eᵢ` followed by the `i eᵢ`.
 -/
@@ -71,12 +74,61 @@ theorem wedgeConj_compLinearMap {W : Type*} [AddCommGroup W] [Module ℂ W]
   induction σ using Quotient.inductionOn with | h σ
   simp [domCoprod.summand_mk'', Function.comp_def]
 
-/-- The determinant of the change of coordinates from `(x, y)` to `(x + iy, x - iy)`. -/
-private theorem det_fromBlocks_one_I :
-    (fromBlocks (1 : Matrix ι ι ℂ) (Complex.I • 1 : Matrix ι ι ℂ) 1 (-(Complex.I • 1))).det =
-      (-2 * Complex.I) ^ Fintype.card ι := by
-  rw [det_fromBlocks_one₁₁, one_mul, ← neg_add', ← two_smul ℂ, smul_smul, ← neg_smul, det_smul,
-    det_one, mul_one, neg_mul]
+/-- The value of `α ∧ conj β` as a sum over shuffles. -/
+private theorem wedgeConj_apply_eq_sum (α β : V [⋀^ι]→ₗ[ℂ] ℂ) (w : ι ⊕ ι → V) :
+    wedgeConj α β w = ∑ σ : Equiv.Perm.ModSumCongr ι ι, LinearMap.mul' ℝ ℂ
+      (domCoprod.summand (α.restrictScalars ℝ)
+        (Complex.conjAe.toLinearMap.compAlternatingMap (β.restrictScalars ℝ)) σ w) := by
+  rw [wedgeConj_def, LinearMap.compAlternatingMap_apply, domCoprod_apply, _root_.sum_apply,
+    map_sum]
+
+/-- The form `α ∧ conj β` is additive in `α`. -/
+@[simp]
+theorem wedgeConj_add_left (α α' β : V [⋀^ι]→ₗ[ℂ] ℂ) :
+    wedgeConj (α + α') β = wedgeConj α β + wedgeConj α' β := by
+  ext w
+  simp only [_root_.add_apply, wedgeConj_apply_eq_sum, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun σ _ ↦ ?_
+  induction σ using Quotient.inductionOn with | h σ
+  simp [domCoprod.summand_mk'', add_mul]
+
+/-- The form `α ∧ conj β` is additive in `β`. -/
+@[simp]
+theorem wedgeConj_add_right (α β β' : V [⋀^ι]→ₗ[ℂ] ℂ) :
+    wedgeConj α (β + β') = wedgeConj α β + wedgeConj α β' := by
+  ext w
+  simp only [_root_.add_apply, wedgeConj_apply_eq_sum, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun σ _ ↦ ?_
+  induction σ using Quotient.inductionOn with | h σ
+  simp [domCoprod.summand_mk'', mul_add]
+
+/-- The form `α ∧ conj β` is `ℂ`-homogeneous in `α`. -/
+@[simp]
+theorem wedgeConj_smul_left (c : ℂ) (α β : V [⋀^ι]→ₗ[ℂ] ℂ) :
+    wedgeConj (c • α) β = c • wedgeConj α β := by
+  ext w
+  simp only [_root_.smul_apply, wedgeConj_apply_eq_sum, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun σ _ ↦ ?_
+  induction σ using Quotient.inductionOn with | h σ
+  simp [domCoprod.summand_mk'', mul_assoc, mul_smul_comm]
+
+/-- The form `α ∧ conj β` is conjugate-homogeneous in `β`. -/
+@[simp]
+theorem wedgeConj_smul_right (c : ℂ) (α β : V [⋀^ι]→ₗ[ℂ] ℂ) :
+    wedgeConj α (c • β) = conj c • wedgeConj α β := by
+  ext w
+  simp only [_root_.smul_apply, wedgeConj_apply_eq_sum, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun σ _ ↦ ?_
+  induction σ using Quotient.inductionOn with | h σ
+  simp [domCoprod.summand_mk'', mul_left_comm, mul_smul_comm]
+
+@[simp]
+theorem wedgeConj_zero_left (β : V [⋀^ι]→ₗ[ℂ] ℂ) : wedgeConj 0 β = 0 := by
+  simpa using wedgeConj_smul_left 0 0 β
+
+@[simp]
+theorem wedgeConj_zero_right (α : V [⋀^ι]→ₗ[ℂ] ℂ) : wedgeConj α 0 = 0 := by
+  simpa using wedgeConj_smul_right 0 α 0
 
 /-- **The form `α ∧ conj β` in coordinates.** For a basis `b` of `V`, with coordinates
 `z = x + i y`, the form `α ∧ conj β` takes on the vectors `w k` the value
@@ -91,26 +143,31 @@ theorem wedgeConj_apply (b : Basis ι ℂ V) (α β : V [⋀^ι]→ₗ[ℂ] ℂ)
   let Y : Matrix ι (ι ⊕ ι) ℝ := of fun i k ↦ (b.repr (w k) i).im
   have hα (γ : V [⋀^ι]→ₗ[ℂ] ℂ) (v : ι → V) :
       γ v = γ b * (Pi.basisFun ℂ ι).det fun i ↦ b.equivFun (v i) := by
+    have hv : b.toMatrix v = (Pi.basisFun ℂ ι).toMatrix fun i ↦ b.equivFun (v i) := by
+      ext i j
+      simp [Basis.toMatrix_apply]
     conv_lhs => rw [γ.eq_smul_basis_det b]
-    rw [smul_apply, smul_eq_mul, Basis.det_apply, Basis.det_apply]
-    congr 2
+    rw [smul_apply, smul_eq_mul, Basis.det_apply, Basis.det_apply, hv]
   -- Every shuffle summand is that of the determinants of the coordinates and their conjugates.
   have h1 : wedgeConj α β w = α b * conj (β b) * (fromRows P (P.map conj)).det := by
-    rw [← mul'_domCoprod_det_fst_snd, wedgeConj_def]
-    simp only [LinearMap.compAlternatingMap_apply, domCoprod_apply, _root_.sum_apply, map_sum,
-      Finset.mul_sum]
+    rw [← mul'_domCoprod_det_fst_snd, wedgeConj_apply_eq_sum]
+    simp only [domCoprod_apply, _root_.sum_apply, map_sum, Finset.mul_sum]
     refine Finset.sum_congr rfl fun σ _ ↦ ?_
     induction σ using Quotient.inductionOn with | h σ
     have hd (v : ι → V) : (Pi.basisFun ℂ ι).det (fun i j ↦ conj (b.repr (v i) j)) =
         conj ((Pi.basisFun ℂ ι).det fun i ↦ b.equivFun (v i)) := by
       rw [Basis.det_apply, Basis.det_apply, RingHom.map_det]
-      congr 1
+      refine congrArg Matrix.det (Matrix.ext fun i j ↦ ?_)
+      simp [Basis.toMatrix_apply]
     have hσ : (Pi.basisFun ℂ ι).det (fun i ↦ (P.map conj).col (σ (Sum.inr i))) =
-        conj ((Pi.basisFun ℂ ι).det fun i ↦ b.equivFun (w (σ (Sum.inr i)))) :=
-      hd fun i ↦ w (σ (Sum.inr i))
+        conj ((Pi.basisFun ℂ ι).det fun i ↦ b.equivFun (w (σ (Sum.inr i)))) := by
+      rw [← hd]
+      refine congrArg _ (funext₂ fun i j ↦ ?_)
+      simp only [P, col_apply, map_apply, of_apply]
     have hσ' : (Pi.basisFun ℂ ι).det (fun i ↦ P.col (σ (Sum.inl i))) =
-        (Pi.basisFun ℂ ι).det fun i ↦ b.equivFun (w (σ (Sum.inl i))) :=
-      congrArg _ (funext fun i ↦ funext fun j ↦ (congrFun (b.equivFun_apply _) j).symm)
+        (Pi.basisFun ℂ ι).det fun i ↦ b.equivFun (w (σ (Sum.inl i))) := by
+      refine congrArg _ (funext₂ fun i j ↦ ?_)
+      simp only [P, col_apply, of_apply, Basis.equivFun_apply]
     simp only [domCoprod.summand_mk'', _root_.smul_apply, MultilinearMap.domDomCongr_apply,
       MultilinearMap.domCoprod_apply, coe_multilinearMap, LinearMap.compAlternatingMap_apply,
       restrictScalars_apply, Units.smul_def, map_zsmul, LinearMap.mul'_apply, compLinearMap_apply,
@@ -120,13 +177,14 @@ theorem wedgeConj_apply (b : Basis ι ℂ V) (α β : V [⋀^ι]→ₗ[ℂ] ℂ)
     ring
   -- The rows `x + iy` and `x - iy` are combinations of the rows `x` and `y`.
   have h2 : fromRows P (P.map conj) =
-      fromBlocks (1 : Matrix ι ι ℂ) (Complex.I • 1 : Matrix ι ι ℂ) 1 (-(Complex.I • 1)) *
+      fromBlocks (1 : Matrix ι ι ℂ) (Complex.I • 1) 1 (-Complex.I • 1) *
         (fromRows X Y).map Complex.ofReal := by
     rw [fromRows_map, fromBlocks_mul_fromRows]
     ext (i | i) k <;> apply Complex.ext <;> simp [P, X, Y]
   have h3 : ((fromRows X Y).map Complex.ofReal).det = ((fromRows X Y).det : ℝ) :=
     (RingHom.map_det Complex.ofRealHom _).symm
-  rw [h1, h2, det_mul, det_fromBlocks_one_I, h3]
+  rw [h1, h2, det_mul, det_fromBlocks_one_smul_one_one_smul_one, h3,
+    show -Complex.I - Complex.I = -2 * Complex.I by ring]
   dsimp only [X, Y]
   ring
 

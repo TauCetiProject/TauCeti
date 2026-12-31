@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Annihilator
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.FundamentalDomain
+import TauCeti.MeasureTheory.Group.FundamentalDomain
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
 import TauCeti.Topology.Instances.Matrix.Prod
 

@@ -78,7 +78,8 @@ nonzero integer `m`.
   uniformised group schemes lifts to a unique `ℂ`-linear map between the uniformising spaces
   (`apply_linearLift`, `eq_linearLift`). It is functorial in `g` (`linearLift_id`,
   `linearLift_comp`) and maps the kernel of the first uniformisation into that of the second
-  (`linearLift_mem_ker`), so it restricts to a map of kernels
+  (`linearLift_mem_ker`), with index the order of the kernel of `g` on points
+  (`relIndex_ker_linearLift`), so it restricts to a map of kernels
   (`TauCeti.SchemePointTopology.IsUniformization.latticeMap`, with `latticeMap_id` and
   `latticeMap_comp`). Both are additive in `g` (`linearLift_mul`, `latticeMap_mul`), the inversion
   of a commutative `A` gives `-1` (`linearLift_inv`, `latticeMap_inv`), and the map of kernels
@@ -402,6 +403,23 @@ theorem linearLift_mem_ker (h : IsUniformization e) (h' : IsUniformization e') (
     [IsMonHom g] {v : V} (hv : v ∈ e.ker) : h.linearLift h' g v ∈ e'.ker := by
   rw [AddMonoidHom.mem_ker] at hv ⊢
   rw [apply_linearLift, hv, toMul_zero, ← mapMonoidHom_apply, map_one, ofMul_one]
+
+/-- **The index of the kernels under the linear lift of a homomorphism `g`** is the order of the
+kernel of `g` on points: the kernel of the first uniformisation has this index in the preimage of
+the kernel of the second. Both sides are zero if the kernel of `g` on points is infinite. -/
+theorem relIndex_ker_linearLift (h : IsUniformization e) (h' : IsUniformization e') (g : A ⟶ B)
+    [IsMonHom g] :
+    e.ker.relIndex (e'.ker.comap (h.linearLift h' g).toAddMonoidHom) =
+      Nat.card (mapMonoidHom (R := R) g).ker := by
+  have hker : e'.ker.comap (h.linearLift h' g).toAddMonoidHom =
+      (mapMonoidHom (R := R) g).toAdditive.ker.comap e := by
+    ext v
+    rw [AddSubgroup.mem_comap, AddMonoidHom.mem_ker, LinearMap.toAddMonoidHom_coe,
+      apply_linearLift, AddSubgroup.mem_comap, AddMonoidHom.mem_ker,
+      MonoidHom.toAdditive_apply_apply, mapMonoidHom_apply]
+  rw [hker, AddSubgroup.relIndex_ker, AddSubgroup.map_comap_eq_self_of_surjective h.surjective]
+  exact Nat.card_congr (Additive.toMul.subtypeEquiv fun x ↦ by
+    rw [AddMonoidHom.mem_ker, MonoidHom.mem_ker, MonoidHom.toAdditive_apply_apply, ofMul_eq_zero])
 
 /-- The map of kernels induced by a homomorphism `g : A ⟶ B` of uniformised group schemes: the
 restriction of its linear lift. -/

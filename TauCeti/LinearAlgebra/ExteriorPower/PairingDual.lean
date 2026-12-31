@@ -52,7 +52,8 @@ wedges of basis vectors are such pairings.
 * `IsBaseChange.exteriorPowerDualEquiv`: the isomorphism `⋀ⁿ (N^*) ≃ₗ[S] (⋀ⁿ M →ₗ[R] S)` for an
   extension of scalars `N` of `M` to `S`.
 * `exteriorPower.toDualAlternatingEquiv`: `⋀ⁿ M` is equivalent to the alternating forms of degree
-  `n` on the dual of a finite projective module `M`.
+  `n` on the dual of a finite projective module `M`, naturally in `M`
+  (`exteriorPower.toDualAlternatingEquiv_map`).
 * `exteriorPower.pairingDual_zero`, `exteriorPower.pairingDual_one`: the pairing in degrees zero
   and one.
 * `exteriorPower.tensor_eq_zero_of_forall_tensorComponent_pairingDual_ιMulti`: for projective
@@ -181,8 +182,21 @@ theorem toDualAlternatingEquiv_ιMulti_apply [Module.Finite R M] [Module.Project
     toDualAlternatingEquiv (ιMulti R n v) φ = (Matrix.of fun i j ↦ φ j (v i)).det := by
   rw [toDualAlternatingEquiv_apply, pairingDual_ιMulti_ιMulti]
 
+/-- **Naturality of `toDualAlternatingEquiv`**: for `f : M →ₗ[R] N`, the alternating form
+corresponding to `⋀ⁿ f ω` is the composite of the form corresponding to `ω` with the dual map of
+`f`. -/
+theorem toDualAlternatingEquiv_map [Module.Finite R M] [Module.Projective R M] [Module.Finite R N]
+    [Module.Projective R N] {n : ℕ} (f : M →ₗ[R] N) (ω : ⋀[R]^n M) :
+    toDualAlternatingEquiv (map n f ω) =
+      (toDualAlternatingEquiv ω).compLinearMap f.dualMap := by
+  ext φ
+  have h := LinearMap.congr_fun₂ (pairingDual_comp_map_dualMap n f) (ιMulti R n φ) ω
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.dualMap_apply, map_apply_ιMulti] at h
+  rw [AlternatingMap.compLinearMap_apply, toDualAlternatingEquiv_apply,
+    toDualAlternatingEquiv_apply, ← h, Function.comp_def]
+
 /-- Evaluating the alternating form corresponding to a bivector on two dual vectors. -/
-@[simp]
+-- Not `@[simp]`: on `ιMulti R 2 v` it would compete with `toDualAlternatingEquiv_ιMulti_apply`.
 theorem toDualAlternatingEquiv_apply_eq_toDualBilin [Module.Finite R M] [Module.Projective R M]
     (ω : ⋀[R]^2 M) (v : Fin 2 → Module.Dual R M) :
     toDualAlternatingEquiv ω v = toDualBilin ω (v 0) (v 1) := by

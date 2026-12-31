@@ -40,7 +40,7 @@ example (hA : A.relativeDimension (IsLocalRing.closedPoint ℂ) = 0) :
     A.faltingsForm 0 (ιMulti ℂ 0 Fin.elim0) (ιMulti ℂ 0 Fin.elim0) = 1 := by
   have : Subsingleton A.toAbelianVariety.TangentSpace :=
     Module.finrank_zero_iff.1 (A.finrank_tangentSpace_toAbelianVariety.trans hA)
-  rw [AbelianScheme.faltingsForm_self_eq_abs_det (Basis.empty _) (Basis.empty _)]
+  rw [AbelianScheme.faltingsForm_self_eq_normSq_mul_abs_det (Basis.empty _) (Basis.empty _)]
   simp
 
 end TauCeti.Examples.AbelianScheme

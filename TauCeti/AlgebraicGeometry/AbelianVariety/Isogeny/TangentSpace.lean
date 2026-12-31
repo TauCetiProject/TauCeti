@@ -34,8 +34,8 @@ instead on an ample line bundle and the theorem of the cube (`AbelianVariety.isI
   differential at the identity is finite.
 * `AbelianVariety.isIsogeny_of_injective_tangentSpaceMap`: such a homomorphism is an isogeny if
   the target has dimension at most that of the source.
-* `AbelianVariety.IsIsogeny.tangentSpaceMap_bijective`: the differential of an isogeny whose degree
-  is invertible in `K` is bijective.
+* `AbelianVariety.tangentSpaceMap_bijective_of_natCast_deg_ne_zero`: the differential of an isogeny
+  whose degree is invertible in `K` is bijective.
 
 ## References
 
@@ -82,9 +82,13 @@ theorem isIsogeny_of_injective_tangentSpaceMap (f : A ⟶ B)
 
 /-- **The differential of an isogeny of invertible degree is bijective.** An isogeny `f` has a
 quasi-inverse `g` for which `f ≫ g` and `g ≫ f` are multiplication by `deg f`, so the differentials
-of `f` and `g` are inverse to each other up to the scalar `deg f`. -/
-theorem IsIsogeny.tangentSpaceMap_bijective {f : A ⟶ B} (hf : IsIsogeny f)
-    (hd : (deg f : K) ≠ 0) : Function.Bijective (tangentSpaceMap f) := by
+of `f` and `g` are inverse to each other up to the scalar `deg f`. A homomorphism that is not an
+isogeny has degree zero, so the hypothesis on the degree makes `f` an isogeny. -/
+theorem tangentSpaceMap_bijective_of_natCast_deg_ne_zero {f : A ⟶ B} (hd : (deg f : K) ≠ 0) :
+    Function.Bijective (tangentSpaceMap f) := by
+  have hf : IsIsogeny f := by
+    by_contra h
+    exact hd (by rw [(deg_eq_zero_iff f).2 h, Nat.cast_zero])
   obtain ⟨g, h₁, h₂⟩ := hf.exists_comp_eq_mulBy_deg
   have h₁' (v : A.TangentSpace) : tangentSpaceMap g (tangentSpaceMap f v) = (deg f : K) • v := by
     rw [← tangentSpaceMap_comp_apply, h₁, tangentSpaceMap_mulBy_apply, natCast_zsmul,

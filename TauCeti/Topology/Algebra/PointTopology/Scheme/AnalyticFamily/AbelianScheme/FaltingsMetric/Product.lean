@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianScheme.Product
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.AbelianScheme.FaltingsMetric.Basic
-import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.AbelianScheme.Lattice.Product
 
 /-!
@@ -41,13 +40,6 @@ open TauCeti.SchemePointTopology
 
 variable {A B : AbelianScheme (Spec (.of ℂ))}
 
-/-- The exterior powers of the cotangent space vanish above the relative dimension. -/
-private theorem eq_zero_of_relativeDimension_lt {n : ℕ}
-    (hn : A.relativeDimension (IsLocalRing.closedPoint ℂ) < n)
-    (α : ⋀[ℂ]^n A.toAbelianVariety.CotangentSpace) : α = 0 :=
-  eq_zero_of_finrank_lt n (by
-    rwa [AbelianVariety.finrank_cotangentSpace, finrank_tangentSpace_toAbelianVariety]) α
-
 /-- In degrees other than the relative dimensions, both sides of the product formula are zero. -/
 private theorem faltingsForm_prod_of_ne {m n : ℕ}
     (hmn : ¬(A.relativeDimension (IsLocalRing.closedPoint ℂ) = m ∧
@@ -69,9 +61,11 @@ private theorem faltingsForm_prod_of_ne {m n : ℕ}
   · have hd := (relativeDimension_prod A B _).symm.trans hs
     -- One of the two degrees exceeds the relative dimension, so one of the factors is zero.
     rcases lt_or_ge (A.relativeDimension (IsLocalRing.closedPoint ℂ)) m with h | h
-    · rw [eq_zero_of_relativeDimension_lt h α, map_zero, map_zero, LinearMap.zero_apply, map_zero,
-        LinearMap.zero_apply]
-    · rw [eq_zero_of_relativeDimension_lt (by omega) β, map_zero, map_zero, map_zero,
+    · rw [AbelianVariety.exteriorPower_cotangentSpace_eq_zero_of_finrank_lt
+        (by rwa [finrank_tangentSpace_toAbelianVariety]) α, map_zero, map_zero,
+        LinearMap.zero_apply, map_zero, LinearMap.zero_apply]
+    · rw [AbelianVariety.exteriorPower_cotangentSpace_eq_zero_of_finrank_lt
+        (by rw [finrank_tangentSpace_toAbelianVariety]; omega) β, map_zero, map_zero, map_zero,
         LinearMap.zero_apply]
   · simp [faltingsForm_eq_zero hs]
 

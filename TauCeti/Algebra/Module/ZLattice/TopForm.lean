@@ -16,6 +16,7 @@ import TauCeti.Algebra.Module.ZLattice.ChangeOfVariables
 import TauCeti.Algebra.Module.ZLattice.Covolume
 import TauCeti.Algebra.Module.ZLattice.PeriodMatrix
 import TauCeti.Algebra.Module.ZLattice.Prod.Covolume
+import TauCeti.Algebra.Module.ZLattice.Rank
 
 /-!
 # The hermitian form of a lattice on top-degree forms
@@ -42,7 +43,8 @@ comes from `|dz ∧ conj dz| = 2 dx dy`.
 
 * `ZLattice.topFormInner_apply`: the formula in any basis.
 * `ZLattice.topFormInner_self_pos`: the form is positive definite.
-* `ZLattice.topFormInner_self_eq_norm_wedgeConj`: `⟨α, α⟩ = 2⁻ᵍ |(α ∧ conj α)(λ₁, …, λ₂g)|`.
+* `ZLattice.topFormInner_self_eq_inv_two_pow_mul_norm_wedgeConj`:
+  `⟨α, α⟩ = 2⁻ᵍ |(α ∧ conj α)(λ₁, …, λ₂g)|`.
 * `ZLattice.topFormInner_compLinearMap`: for a linear isomorphism `F : V → V'` with `F Λ ⊆ Λ'`, the
   pullback along `F` multiplies the hermitian form by the index of `F Λ` in `Λ'`.
 * `ZLattice.topFormInner_prod`: the hermitian form of a product of lattices.
@@ -123,8 +125,9 @@ coordinates `x k + i y k` in the basis `b`, the covolume of `Λ` in these coordi
 value of the determinant with rows `x` and `y`. -/
 theorem basisCovolume_eq_abs_det [DecidableEq ι] (l : Basis (ι ⊕ ι) ℤ Λ) :
     basisCovolume Λ b = |(fromRows (of fun i k ↦ (b.repr (l k : V) i).re)
-      (of fun i k ↦ (b.repr (l k : V) i).im)).det| :=
-  covolume_eq_abs_det_fromRows_re_im _ (of fun i k ↦ b.repr (l k : V) i)
+      (of fun i k ↦ (b.repr (l k : V) i).im)).det| := by
+  rw [basisCovolume_def]
+  exact covolume_eq_abs_det_fromRows_re_im _ (of fun i k ↦ b.repr (l k : V) i)
     (l.ofZLatticeComap ℝ Λ
       (b.equivFun.symm.restrictScalars ℝ).toContinuousLinearEquiv.toLinearEquiv) fun i k ↦
       (congrFun (l.ofZLatticeComap_apply ℝ Λ _ k) i).trans (by simp)
@@ -143,6 +146,7 @@ theorem basisCovolume_eq_abs_det_im [DecidableEq ι] (l : Basis (ι ⊕ ι) ℤ 
   congr 3 <;> ext i k <;> simp [h]
 
 /-- The covolume does not depend on the indexing of the basis. -/
+@[simp]
 theorem basisCovolume_reindex (e : ι ≃ κ) : basisCovolume Λ (b.reindex e) = basisCovolume Λ b := by
   let E : (ι → ℂ) ≃L[ℝ] (κ → ℂ) := ContinuousLinearEquiv.piCongrLeft ℝ (fun _ ↦ ℂ) e
   have hE : MeasurePreserving E volume volume :=
@@ -167,6 +171,8 @@ theorem basisCovolume_prod (Λ' : Submodule ℤ V') [DiscreteTopology Λ'] [IsZL
     ← covolume_comap _ _ volume hE]
   congr 1
   ext x
+  -- Mathlib has no evaluation lemma for `ContinuousLinearEquiv.sumPiEquivProdPi`; the coordinates
+  -- of its values are those of `x` by definition.
   have h₁ (i : ι) : (E x).1 i = x (.inl i) := rfl
   have h₂ (i : ι') : (E x).2 i = x (.inr i) := rfl
   simp [ZLattice.comap, Basis.equivFun_symm_apply, h₁, h₂, Prod.fst_sum, Prod.snd_sum]
@@ -197,6 +203,15 @@ theorem topFormInner_of_isEmpty (Λ : Submodule ℤ V) (h : IsEmpty (Basis ι �
     topFormInner ι Λ = 0 :=
   dite_eq_right (not_nonempty_iff.2 h)
 
+/-- **The hermitian form is hermitian.** -/
+theorem isSymm_topFormInner (Λ : Submodule ℤ V) : (topFormInner ι Λ).IsSymm := by
+  refine ⟨fun α β ↦ ?_⟩
+  by_cases h : Nonempty (Basis ι ℂ V)
+  · simp only [topFormInner, h, ↓reduceDIte, LinearMap.mk₂'ₛₗ_apply, map_mul, Complex.conj_conj,
+      Complex.conj_ofReal]
+    ring
+  · simp [topFormInner_of_isEmpty Λ (not_nonempty_iff.1 h)]
+
 section Lattice
 
 variable (Λ : Submodule ℤ V) [DiscreteTopology Λ] [IsZLattice ℝ Λ] (b : Basis ι ℂ V)
@@ -222,15 +237,6 @@ theorem topFormInner_self (α : V [⋀^ι]→ₗ[ℂ] ℂ) :
     topFormInner ι Λ α α = ((Complex.normSq (α b) * basisCovolume Λ b : ℝ) : ℂ) := by
   rw [topFormInner_apply Λ b, Complex.ofReal_mul, Complex.normSq_eq_conj_mul_self]
 
-/-- **The hermitian form is hermitian.** -/
-theorem isSymm_topFormInner : (topFormInner ι Λ).IsSymm := by
-  refine ⟨fun α β ↦ ?_⟩
-  by_cases h : Nonempty (Basis ι ℂ V)
-  · obtain ⟨b⟩ := h
-    simp only [topFormInner_apply Λ b, map_mul, Complex.conj_conj, Complex.conj_ofReal]
-    ring
-  · simp [topFormInner_of_isEmpty Λ (not_nonempty_iff.1 h)]
-
 include b in
 /-- **The hermitian form is positive definite** on top-degree forms. -/
 theorem topFormInner_self_pos {α : V [⋀^ι]→ₗ[ℂ] ℂ} (hα : α ≠ 0) :
@@ -240,13 +246,22 @@ theorem topFormInner_self_pos {α : V [⋀^ι]→ₗ[ℂ] ℂ} (hα : α ≠ 0) 
   rw [topFormInner_self Λ b, Complex.ofReal_re]
   exact mul_pos (Complex.normSq_pos.2 h) (basisCovolume_pos Λ b)
 
-include b in
 /-- **The hermitian form and `α ∧ conj α`.** For a `ℤ`-basis `l` of `Λ`, the squared norm of `α` is
 `2⁻ᵍ` times `|(α ∧ conj α)(l)|`, the volume of `V / Λ` for the invariant form `α ∧ conj α`. -/
-theorem topFormInner_self_eq_norm_wedgeConj [DecidableEq ι] (l : Basis (ι ⊕ ι) ℤ Λ)
+theorem topFormInner_self_eq_inv_two_pow_mul_norm_wedgeConj [DecidableEq ι] (l : Basis (ι ⊕ ι) ℤ Λ)
     (α : V [⋀^ι]→ₗ[ℂ] ℂ) :
     topFormInner ι Λ α α =
       (((2 : ℝ) ^ Fintype.card ι)⁻¹ * ‖α.wedgeConj α fun k ↦ (l k : V)‖ : ℝ) := by
+  -- The rank of `Λ` is the real dimension of `V`, so `V` has a complex basis indexed by `ι`.
+  have : FiniteDimensional ℝ V := by
+    obtain ⟨s, hs⟩ := Module.Finite.iff_fg.1 (Module.Finite.of_basis l)
+    exact ⟨s, by rw [← Submodule.span_span_of_tower ℤ ℝ, hs, IsZLattice.span_top]⟩
+  have : FiniteDimensional ℂ V := .of_restrictScalars_finite ℝ ℂ V
+  have hV : finrank ℂ V = Fintype.card ι := by
+    have h := finrank_eq_card_basis l
+    rw [TauCeti.ZLattice.finrank_eq_two_mul_finrank_complex, Fintype.card_sum] at h
+    omega
+  let b : Basis ι ℂ V := (finBasisOfFinrankEq ℂ V hV).reindex (Fintype.equivFin ι).symm
   rw [topFormInner_self Λ b, α.wedgeConj_apply b, basisCovolume_eq_abs_det Λ b l]
   congr 1
   rw [Complex.mul_conj, norm_mul, norm_mul, norm_pow, Complex.norm_real, Complex.norm_real,
