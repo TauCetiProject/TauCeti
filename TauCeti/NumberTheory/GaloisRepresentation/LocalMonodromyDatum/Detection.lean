@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.GaloisRepresentation.LocalMonodromyDatum.Puri
 public import TauCeti.NumberTheory.GaloisRepresentation.LocalMonodromyDatum.Restriction
 public import TauCeti.NumberTheory.GaloisRepresentation.LocalMonodromyDatum.Standard
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
-import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.NumberTheory.GaloisRepresentation.GrothendieckMonodromy
 import TauCeti.NumberTheory.GaloisRepresentation.LocalMonodromyDatum.Frobenius
 import TauCeti.NumberTheory.LocalField.Tame.RootTower
@@ -60,6 +59,9 @@ homomorphism is not admissible.
 * `TauCeti.LocalMonodromyDatum.isAdmissible_mapOfAlgebra`,
   `TauCeti.LocalMonodromyDatum.isAdmissible_mapOfAlgebra_of_isPurelyInseparable`: the map
   `G_L → G_K` is admissible for `L/K` of finite separable degree.
+* `TauCeti.LocalMonodromyDatum.residueRange_eq_top_of_rootTower`: a homomorphism whose image
+  contains the subgroup fixing an `a`-power root tower of a uniformizer meets every coset of
+  inertia, for every `a`.
 * `TauCeti.LocalMonodromyDatum.isAdmissible_standard_of_rootTower`,
   `TauCeti.LocalMonodromyDatum.residueIndex_eq_one_of_rootTower`,
   `TauCeti.LocalMonodromyDatum.range_comap_standard_tame_of_rootTower`: admissibility, residue index
@@ -68,8 +70,8 @@ homomorphism is not admissible.
   `TauCeti.LocalMonodromyDatum.residueIndex_mapOfAlgebra_eq_one_of_adjoin_eq_top`,
   `TauCeti.LocalMonodromyDatum.range_comap_standard_mapOfAlgebra_tame_of_adjoin_eq_top`: the same
   for the map `G_L → G_K` with `L = K(π^{1/a^∞})`.
-* `TauCeti.LocalMonodromyDatum.not_isAdmissible_standard_of_forall_apply_eq`: a homomorphism whose
-  image fixes an `ℓ`-power root tower is not admissible, and
+* `TauCeti.LocalMonodromyDatum.not_isAdmissible_standard_of_forall_apply_eq`: a homomorphism such
+  that the inertia in its image fixes an `ℓ`-power root tower is not admissible, and
   `TauCeti.LocalMonodromyDatum.IsMonodromyOperator.exists_isOpen_apply_eq_one_of_forall_apply_eq`:
   an open subgroup of the inertia that remains acts trivially.
 
@@ -200,9 +202,10 @@ section RootTower
 variable {G : Type v} [Group G] [TopologicalSpace G] {φ : G →ₜ* Field.absoluteGaloisGroup K}
   {π : Kˣ} {a : ℕ} {x : ℕ → AlgebraicClosure K}
 
-/-- If the image of `φ` contains the automorphisms fixing an `a`-power root tower of a uniformizer,
-with `a` prime to `ℓ`, it meets every coset of inertia. -/
-private theorem residueRange_eq_top_of_rootTower (hπ : IsUniformizer K π) (ha : a.Coprime ℓ)
+/-- **Root towers of a uniformizer have full residue image**: if the image of `φ` contains every
+automorphism that fixes an `a`-power root tower of a uniformizer, it meets every coset of inertia.
+There is no condition on `a`, so this includes `a = ℓ`, for which `φ` need not be admissible. -/
+theorem residueRange_eq_top_of_rootTower (hπ : IsUniformizer K π)
     (hx0 : x 0 = algebraMap K (AlgebraicClosure K) π) (hx : ∀ n, x (n + 1) ^ a = x n)
     (hφ : ∀ g : Gal(AlgebraicClosure K/K), (∀ n, g (x n) = x n) → g ∈ Set.range φ) :
     (standard K hℓ T).residueRange φ = ⊤ := by
@@ -210,9 +213,8 @@ private theorem residueRange_eq_top_of_rootTower (hπ : IsUniformizer K π) (ha 
   induction y using QuotientGroup.induction_on with | H g => ?_
   -- Some `τ` in inertia moves the tower as `g` does, so `τ⁻¹ g` fixes the tower.
   let g' : Gal(AlgebraicClosure K/K) := g
-  obtain ⟨τ, hτ, -, h⟩ := exists_inertiaPadicTameCharacter_eq_and_forall_apply_eq hℓ hπ ha hx0 hx
-    (x' := fun n ↦ g' (x n)) (by rw [hx0, AlgEquiv.commutes])
-    (fun n ↦ by rw [← map_pow, hx]) (inertiaSubgroup K).one_mem
+  obtain ⟨τ, hτ, h⟩ := exists_mem_inertiaSubgroup_forall_apply_eq hπ hx0 hx
+    (x' := fun n ↦ g' (x n)) (by rw [hx0, AlgEquiv.commutes]) (fun n ↦ by rw [← map_pow, hx])
   obtain ⟨k, hk⟩ := hφ (τ⁻¹ * g') fun n ↦ by
     rw [AlgEquiv.mul_apply, ← h, ← AlgEquiv.mul_apply, inv_mul_cancel, AlgEquiv.one_apply]
   -- `Field.absoluteGaloisGroup K` is `Gal(AlgebraicClosure K/K)` by definition.
@@ -222,11 +224,13 @@ private theorem residueRange_eq_top_of_rootTower (hπ : IsUniformizer K π) (ha 
   simpa [hk', mul_assoc] using (standard K hℓ T).normal_inertia.conj_mem τ'
     ((standard_inertia K hℓ T).ge hτ) g⁻¹
 
-/-- If the image of `φ` contains the automorphisms fixing an `a`-power root tower of a uniformizer,
-with `a` prime to `ℓ`, then the tame character has the same values on `φ⁻¹(I_K)` as on `I_K`. -/
+/-- If the image of `φ` contains the elements of inertia that fix an `a`-power root tower of a
+uniformizer, with `a` prime to `ℓ`, then the tame character has the same values on `φ⁻¹(I_K)` as on
+`I_K`. -/
 private theorem exists_tame_eq_of_rootTower (hπ : IsUniformizer K π) (ha : a.Coprime ℓ)
     (hx0 : x 0 = algebraMap K (AlgebraicClosure K) π) (hx : ∀ n, x (n + 1) ^ a = x n)
-    (hφ : ∀ g : Gal(AlgebraicClosure K/K), (∀ n, g (x n) = x n) → g ∈ Set.range φ)
+    (hφ : ∀ g : Gal(AlgebraicClosure K/K), g ∈ inertiaSubgroup K → (∀ n, g (x n) = x n) →
+      g ∈ Set.range φ)
     (σ : (standard K hℓ T).inertia) :
     ∃ (k : G) (hk : φ k ∈ (standard K hℓ T).inertia),
       (standard K hℓ T).tame ⟨φ k, hk⟩ = (standard K hℓ T).tame σ := by
@@ -234,7 +238,7 @@ private theorem exists_tame_eq_of_rootTower (hπ : IsUniformizer K π) (ha : a.C
   have hσ' := (standard_inertia K hℓ T).le hσ
   obtain ⟨τ, hτ, hτσ, h⟩ :=
     exists_inertiaPadicTameCharacter_eq_and_forall_apply_eq hℓ hπ ha hx0 hx hx0 hx hσ'
-  obtain ⟨k, rfl⟩ := hφ τ h
+  obtain ⟨k, rfl⟩ := hφ τ hτ h
   refine ⟨k, (standard_inertia K hℓ T).ge hτ, Multiplicative.toAdd.injective ?_⟩
   rw [toAdd_standard_tame, toAdd_standard_tame, toAdd_inertiaTameCoordinate,
     toAdd_inertiaTameCoordinate, hτσ]
@@ -248,29 +252,32 @@ theorem isAdmissible_standard_of_rootTower (hπ : IsUniformizer K π) (ha : a.Co
     (hφ : ∀ g : Gal(AlgebraicClosure K/K), (∀ n, g (x n) = x n) → g ∈ Set.range φ) :
     (standard K hℓ T).IsAdmissible φ where
   isOpen_residueRange := by
-    rw [residueRange_eq_top_of_rootTower hπ ha hx0 hx hφ]
+    rw [residueRange_eq_top_of_rootTower hπ hx0 hx hφ]
     exact isOpen_univ
   exists_tame_ne_one := by
     obtain ⟨σ, hσ⟩ := (standard K hℓ T).exists_toAdd_tame_ne_zero
-    obtain ⟨k, hk, h⟩ := exists_tame_eq_of_rootTower hπ ha hx0 hx hφ σ
+    obtain ⟨k, hk, h⟩ := exists_tame_eq_of_rootTower hπ ha hx0 hx (fun g _ ↦ hφ g) σ
     exact ⟨k, hk, fun h1 ↦ hσ (by rw [← h, h1, toAdd_one])⟩
 
-/-- **Root towers of a uniformizer have residue index `1`**, for `a`-power root towers with `a`
-prime to `ℓ`: the restriction of the standard datum has the same `q`. -/
+/-- **Root towers of a uniformizer have residue index `1`**: if `φ` is admissible and its image
+contains every automorphism that fixes an `a`-power root tower of a uniformizer, the restriction of
+the standard datum has the same `q`. -/
 theorem residueIndex_eq_one_of_rootTower [CompactSpace G] (hπ : IsUniformizer K π)
-    (ha : a.Coprime ℓ) (hx0 : x 0 = algebraMap K (AlgebraicClosure K) π)
-    (hx : ∀ n, x (n + 1) ^ a = x n)
+    (hx0 : x 0 = algebraMap K (AlgebraicClosure K) π) (hx : ∀ n, x (n + 1) ^ a = x n)
     (hφ : ∀ g : Gal(AlgebraicClosure K/K), (∀ n, g (x n) = x n) → g ∈ Set.range φ)
     (h : (standard K hℓ T).IsAdmissible φ) : h.residueIndex = 1 := by
-  rw [h.residueIndex_eq_one_iff, residueRange_eq_top_of_rootTower hπ ha hx0 hx hφ]
+  rw [h.residueIndex_eq_one_iff, residueRange_eq_top_of_rootTower hπ hx0 hx hφ]
   exact Subgroup.mem_top _
 
-/-- **The tame character on a root tower of a uniformizer**, for an `a`-power root tower with `a`
-prime to `ℓ`, has the same values on the inertia of the restricted datum as on `I_K`. -/
+/-- **The tame character on a root tower of a uniformizer**: if `φ` is admissible and its image
+contains the elements of inertia that fix an `a`-power root tower of a uniformizer, with `a` prime
+to `ℓ`, the tame character has the same values on the inertia of the restricted datum as on
+`I_K`. -/
 theorem range_comap_standard_tame_of_rootTower [IsTopologicalGroup G] [CompactSpace G] [T2Space G]
     [TotallyDisconnectedSpace G] (hπ : IsUniformizer K π) (ha : a.Coprime ℓ)
     (hx0 : x 0 = algebraMap K (AlgebraicClosure K) π) (hx : ∀ n, x (n + 1) ^ a = x n)
-    (hφ : ∀ g : Gal(AlgebraicClosure K/K), (∀ n, g (x n) = x n) → g ∈ Set.range φ)
+    (hφ : ∀ g : Gal(AlgebraicClosure K/K), g ∈ inertiaSubgroup K → (∀ n, g (x n) = x n) →
+      g ∈ Set.range φ)
     (h : (standard K hℓ T).IsAdmissible φ) :
     Set.range ((standard K hℓ T).comap φ h).tame = Set.range (standard K hℓ T).tame := by
   refine Set.Subset.antisymm ?_ ?_
@@ -280,36 +287,41 @@ theorem range_comap_standard_tame_of_rootTower [IsTopologicalGroup G] [CompactSp
     obtain ⟨k, hk, hkσ⟩ := exists_tame_eq_of_rootTower hπ ha hx0 hx hφ σ
     exact ⟨⟨k, (comap_inertia _ φ h).ge hk⟩, (comap_tame_apply _ φ h k _).trans hkσ⟩
 
-/-- If the image of `φ` fixes an `ℓ`-power root tower of a uniformizer, the tame character vanishes
-on `φ⁻¹(I_K)`. -/
+/-- If the elements of inertia in the image of `φ` fix an `ℓ ^ n`-th root of a uniformizer for every
+`n`, the tame character vanishes on `φ⁻¹(I_K)`. -/
 private theorem tame_eq_one_of_forall_apply_eq (hπ : IsUniformizer K π)
-    (hx0 : x 0 = algebraMap K (AlgebraicClosure K) π) (hx : ∀ n, x (n + 1) ^ ℓ = x n)
-    (hφ : ∀ k n, DFunLike.coe (F := Gal(AlgebraicClosure K/K)) (φ k) (x n) = x n) (k : G)
+    (hx : ∀ n, x n ^ ℓ ^ n = algebraMap K (AlgebraicClosure K) π)
+    (hφ : ∀ k, φ k ∈ (standard K hℓ T).inertia → ∀ n,
+      DFunLike.coe (F := Gal(AlgebraicClosure K/K)) (φ k) (x n) = x n) (k : G)
     (hk : φ k ∈ (standard K hℓ T).inertia) : (standard K hℓ T).tame ⟨φ k, hk⟩ = 1 := by
   refine Multiplicative.toAdd.injective ?_
   rw [toAdd_standard_tame, toAdd_inertiaTameCoordinate,
-    (inertiaPadicTameCharacter_eq_one_iff_forall_apply_eq hπ hx0 hx _).2 (hφ k)]
+    (inertiaPadicTameCharacter_eq_one_iff_forall_apply_eq hπ hx _).2 (hφ k hk)]
   simp
 
 /-- **The `ℓ`-power root tower is not admissible.** The tame character vanishes on every element of
-inertia that fixes an `ℓ`-power root tower of a uniformizer, so a homomorphism whose image fixes the
-tower is not admissible for the standard datum. -/
+inertia that fixes an `ℓ`-power root tower of a uniformizer, so a homomorphism `φ` is not admissible
+for the standard datum if the elements of inertia in its image fix the tower. More generally, `x n`
+can be any `ℓ ^ n`-th root of the uniformizer. -/
 theorem not_isAdmissible_standard_of_forall_apply_eq (hπ : IsUniformizer K π)
-    (hx0 : x 0 = algebraMap K (AlgebraicClosure K) π) (hx : ∀ n, x (n + 1) ^ ℓ = x n)
-    (hφ : ∀ k n, DFunLike.coe (F := Gal(AlgebraicClosure K/K)) (φ k) (x n) = x n) :
+    (hx : ∀ n, x n ^ ℓ ^ n = algebraMap K (AlgebraicClosure K) π)
+    (hφ : ∀ k, φ k ∈ (standard K hℓ T).inertia → ∀ n,
+      DFunLike.coe (F := Gal(AlgebraicClosure K/K)) (φ k) (x n) = x n) :
     ¬ (standard K hℓ T).IsAdmissible φ :=
-  fun ⟨_, k, hk, hne⟩ ↦ hne (tame_eq_one_of_forall_apply_eq hπ hx0 hx hφ k hk)
+  fun ⟨_, k, hk, hne⟩ ↦ hne (tame_eq_one_of_forall_apply_eq hπ hx hφ k hk)
 
 /-- **The `ℓ`-power root tower does not see the monodromy.** Let `ρ` be a representation of `G_K`
-with a monodromy operator for the standard datum. If the image of `φ` fixes an `ℓ`-power root tower
-of a uniformizer, then an open subgroup of `φ⁻¹(I_K)` acts trivially through `ρ ∘ φ`, whatever the
-monodromy operator of `ρ` is. -/
+with a monodromy operator for the standard datum. If the elements of inertia in the image of `φ` fix
+an `ℓ`-power root tower of a uniformizer, or more generally an `ℓ ^ n`-th root for every `n`, then
+an open subgroup of `φ⁻¹(I_K)` acts trivially through `ρ ∘ φ`, whatever the monodromy operator of
+`ρ` is. -/
 theorem IsMonodromyOperator.exists_isOpen_apply_eq_one_of_forall_apply_eq {E V : Type*} [Field E]
     [Algebra ℚ_[ℓ] E] [AddCommGroup V] [Module E V] [Module ℚ V]
     {ρ : Representation E (Field.absoluteGaloisGroup K) V} {N : End E V}
     (h : (standard K hℓ T).IsMonodromyOperator ρ N) (hπ : IsUniformizer K π)
-    (hx0 : x 0 = algebraMap K (AlgebraicClosure K) π) (hx : ∀ n, x (n + 1) ^ ℓ = x n)
-    (hφ : ∀ k n, DFunLike.coe (F := Gal(AlgebraicClosure K/K)) (φ k) (x n) = x n) :
+    (hx : ∀ n, x n ^ ℓ ^ n = algebraMap K (AlgebraicClosure K) π)
+    (hφ : ∀ k, φ k ∈ (standard K hℓ T).inertia → ∀ n,
+      DFunLike.coe (F := Gal(AlgebraicClosure K/K)) (φ k) (x n) = x n) :
     ∃ U : Subgroup ((standard K hℓ T).inertia.comap (φ : G →* Field.absoluteGaloisGroup K)),
       IsOpen (U : Set ((standard K hℓ T).inertia.comap (φ : G →* Field.absoluteGaloisGroup K))) ∧
         ∀ k ∈ U, ρ (φ k) = 1 := by
@@ -319,7 +331,7 @@ theorem IsMonodromyOperator.exists_isOpen_apply_eq_one_of_forall_apply_eq {E V :
   have hfk : (f k : Field.absoluteGaloisGroup K) = φ k := φ.subgroupComap_apply_coe _ k
   have hk' : φ k ∈ (standard K hℓ T).inertia := hfk ▸ (f k).property
   have ht : (standard K hℓ T).tame (f k) = 1 :=
-    (congrArg _ (Subtype.ext hfk)).trans (tame_eq_one_of_forall_apply_eq hπ hx0 hx hφ k hk')
+    (congrArg _ (Subtype.ext hfk)).trans (tame_eq_one_of_forall_apply_eq hπ hx hφ k hk')
   rw [← hfk, hρ (f k) hk, ht, toAdd_one, map_zero, zero_smul, IsNilpotent.exp_zero]
 
 end RootTower
@@ -364,27 +376,6 @@ theorem isAdmissible_mapOfAlgebra_of_isPurelyInseparable
     exact mul_ne_zero (NeZero.ne _) (NeZero.ne _)⟩
   exact isAdmissible_mapOfAlgebra D
 
-/-- If `L/K` is generated by an `a`-power root tower of `π`, with `a ≠ 0`, then the image of `G_L`
-in `G_K` contains every automorphism that fixes an `a`-power root tower of `π` in `Kᵃˡᵍ`. -/
-private theorem exists_rootTower_forall_mem_range_mapOfAlgebra {π : K} {a : ℕ} {y : ℕ → L}
-    (ha : a ≠ 0) (hy0 : y 0 = algebraMap K L π) (hy : ∀ n, y (n + 1) ^ a = y n)
-    (htop : IntermediateField.adjoin K (Set.range y) = ⊤) :
-    ∃ x : ℕ → AlgebraicClosure K, x 0 = algebraMap K (AlgebraicClosure K) π ∧
-      (∀ n, x (n + 1) ^ a = x n) ∧ ∀ g : Gal(AlgebraicClosure K/K), (∀ n, g (x n) = x n) →
-        g ∈ Set.range (Field.absoluteGaloisGroup.mapOfAlgebra K L) := by
-  have hint (n : ℕ) : IsIntegral K (y n) := by
-    induction n with
-    | zero => exact hy0 ▸ isIntegral_algebraMap
-    | succ n ih => exact .of_pow (Nat.pos_of_ne_zero ha) (hy n ▸ ih)
-  have : Algebra.IsAlgebraic K L :=
-    IntermediateField.isAlgebraic_of_adjoin_eq_top htop (Set.forall_mem_range.2 hint)
-  refine ⟨fun n ↦ (algebraicClosureAlgEquiv K L).symm (algebraMap L (AlgebraicClosure L) (y n)),
-    ?_, fun n ↦ ?_, fun g hg ↦ ?_⟩
-  · simp only [hy0, ← IsScalarTower.algebraMap_apply, AlgEquiv.commutes]
-  · simp only [← map_pow, hy]
-  · exact (mem_range_absoluteGaloisGroup_mapOfAlgebra_iff_of_adjoin_eq_top K L htop).2
-      (Set.forall_mem_range.2 hg)
-
 section RootTower
 
 open _root_.ValuativeRel
@@ -401,21 +392,19 @@ theorem isAdmissible_standard_mapOfAlgebra_of_adjoin_eq_top (hπ : IsUniformizer
     (htop : IntermediateField.adjoin K (Set.range y) = ⊤) :
     (standard K hℓ T).IsAdmissible (Field.absoluteGaloisGroup.mapOfAlgebra K L) :=
   have ⟨_, hx0, hx, h⟩ :=
-    exists_rootTower_forall_mem_range_mapOfAlgebra
-      (Nat.Coprime.ne_zero_of_ne_one ha.symm (Fact.out : ℓ.Prime).ne_one) hy0 hy htop
-  isAdmissible_standard_of_rootTower hπ ha hx0 hx h
+    exists_rootTower_forall_mem_range_absoluteGaloisGroup_mapOfAlgebra_iff hy0 hy htop
+  isAdmissible_standard_of_rootTower hπ ha hx0 hx fun g ↦ (h g).2
 
-/-- **The tower `L = K(π^{1/a^∞})` has residue index `1`**, for `π` a uniformizer and `a` prime to
-`ℓ`. -/
+/-- **The tower `L = K(π^{1/a^∞})` has residue index `1`**, for `π` a uniformizer, whenever the
+map `G_L → G_K` is admissible. -/
 theorem residueIndex_mapOfAlgebra_eq_one_of_adjoin_eq_top (hπ : IsUniformizer K π)
-    (ha : a.Coprime ℓ) (hy0 : y 0 = algebraMap K L π) (hy : ∀ n, y (n + 1) ^ a = y n)
+    (hy0 : y 0 = algebraMap K L π) (hy : ∀ n, y (n + 1) ^ a = y n)
     (htop : IntermediateField.adjoin K (Set.range y) = ⊤)
     (h : (standard K hℓ T).IsAdmissible (Field.absoluteGaloisGroup.mapOfAlgebra K L)) :
     h.residueIndex = 1 :=
   have ⟨_, hx0, hx, hL⟩ :=
-    exists_rootTower_forall_mem_range_mapOfAlgebra
-      (Nat.Coprime.ne_zero_of_ne_one ha.symm (Fact.out : ℓ.Prime).ne_one) hy0 hy htop
-  residueIndex_eq_one_of_rootTower hπ ha hx0 hx hL h
+    exists_rootTower_forall_mem_range_absoluteGaloisGroup_mapOfAlgebra_iff hy0 hy htop
+  residueIndex_eq_one_of_rootTower hπ hx0 hx (fun g ↦ (hL g).2) h
 
 /-- **The tame character on the tower `L = K(π^{1/a^∞})`**, for `π` a uniformizer and `a` prime to
 `ℓ`, has the same values on the inertia of the restricted datum on `G_L` as on `I_K`. -/
@@ -426,9 +415,8 @@ theorem range_comap_standard_mapOfAlgebra_tame_of_adjoin_eq_top (hπ : IsUniform
     Set.range ((standard K hℓ T).comap (Field.absoluteGaloisGroup.mapOfAlgebra K L) h).tame =
       Set.range (standard K hℓ T).tame :=
   have ⟨_, hx0, hx, hL⟩ :=
-    exists_rootTower_forall_mem_range_mapOfAlgebra
-      (Nat.Coprime.ne_zero_of_ne_one ha.symm (Fact.out : ℓ.Prime).ne_one) hy0 hy htop
-  range_comap_standard_tame_of_rootTower hπ ha hx0 hx hL h
+    exists_rootTower_forall_mem_range_absoluteGaloisGroup_mapOfAlgebra_iff hy0 hy htop
+  range_comap_standard_tame_of_rootTower hπ ha hx0 hx (fun g _ ↦ (hL g).2) h
 
 end RootTower
 
