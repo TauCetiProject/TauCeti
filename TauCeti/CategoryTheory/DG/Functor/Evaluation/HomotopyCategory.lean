@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.DG.CochainComplex.HomotopyCategory
+public import TauCeti.CategoryTheory.DG.Functor.CycleChainMap
 public import TauCeti.CategoryTheory.DG.Functor.Evaluation
 
 /-!
@@ -51,9 +51,7 @@ def evaluationChainMap (X : C)
     {M N : DGFunctor R C (CochainComplex A ℤ)}
     (f : DGHom R 0 M N) (hf : f ∈ dgCycles R M N) :
     M.toEnrichedFunctor.obj X ⟶ N.toEnrichedFunctor.obj X :=
-  (cochainHomLinearEquivDGCycles R _ _).symm <|
-    ⟨(DGFunctor.evaluation R X).dgMap 0 f,
-      (DGFunctor.evaluation R X).dgMap_mem_dgCycles hf⟩
+  (DGFunctor.evaluation R X).cycleChainMap ⟨f, hf⟩
 
 /-- The cochain of the evaluated chain map is the homogeneous component of the
 DG natural transformation. -/
@@ -62,9 +60,8 @@ theorem ofHom_evaluationChainMap (X : C)
     {M N : DGFunctor R C (CochainComplex A ℤ)}
     (f : DGHom R 0 M N) (hf : f ∈ dgCycles R M N) :
     CochainComplex.HomComplex.Cochain.ofHom (evaluationChainMap R X f hf) =
-      DGFunctor.dgApp R 0 X f := by
-  refine (cochainHomLinearEquivDGCycles_apply_coe R _).symm.trans ?_
-  exact (congrArg Subtype.val (LinearEquiv.apply_symm_apply _ _)).trans
+      DGFunctor.dgApp R 0 X f :=
+  ((DGFunctor.evaluation R X).ofHom_cycleChainMap ⟨f, hf⟩).trans
     (DGFunctor.evaluation_dgMap R X f)
 
 open CochainComplex.HomComplex in
@@ -77,16 +74,13 @@ theorem evaluationChainMap_f (X : C)
       (dgApp R 0 X f : Cochain _ _ 0).v n n (add_zero n) := by
   rw [← ofHom_evaluationChainMap R X f hf, Cochain.ofHom_v]
 
-open CochainComplex.HomComplex in
 /-- Evaluating a DG identity gives the identity chain map. -/
 @[simp↓]
 theorem evaluationChainMap_id (X : C) (M : DGFunctor R C (CochainComplex A ℤ)) :
     evaluationChainMap R X (dgId R M) ((mem_dgCycles R).mpr (dgDifferential_dgId R M)) =
-      𝟙 (M.toEnrichedFunctor.obj X) := by
-  apply Cochain.ofHom_injective
-  rw [ofHom_evaluationChainMap, dgApp_dgId, dgId_linearHomComplex]
+      𝟙 (M.toEnrichedFunctor.obj X) :=
+  (DGFunctor.evaluation R X).cycleChainMap_id M
 
-open CochainComplex.HomComplex in
 /-- Evaluation of closed degree-zero transformations preserves composition of chain maps. -/
 @[simp]
 theorem evaluationChainMap_comp (X : C)
@@ -94,38 +88,30 @@ theorem evaluationChainMap_comp (X : C)
     (f : DGHom R 0 M N) (hf : f ∈ dgCycles R M N)
     (g : DGHom R 0 N P) (hg : g ∈ dgCycles R N P) :
     evaluationChainMap R X (dgCompZero R f g) (dgCompZero_mem_dgCycles R hf hg) =
-      evaluationChainMap R X f hf ≫ evaluationChainMap R X g hg := by
-  apply Cochain.ofHom_injective
-  rw [← dgCompZero_ofHom R]
-  simp only [ofHom_evaluationChainMap, dgCompZero_def, dgApp_dgComp]
+      evaluationChainMap R X f hf ≫ evaluationChainMap R X g hg :=
+  (DGFunctor.evaluation R X).cycleChainMap_comp f g hf hg
 
-open CochainComplex.HomComplex in
 /-- Evaluating the zero DG transformation gives the zero chain map. -/
 @[simp]
 theorem evaluationChainMap_zero (X : C) (M N : DGFunctor R C (CochainComplex A ℤ)) :
-    evaluationChainMap R X (0 : DGHom R 0 M N) (dgCycles R M N).zero_mem = 0 := by
-  apply Cochain.ofHom_injective
-  simp only [ofHom_evaluationChainMap, Cochain.ofHom_zero, map_zero]
+    evaluationChainMap R X (0 : DGHom R 0 M N) (dgCycles R M N).zero_mem = 0 :=
+  (DGFunctor.evaluation R X).cycleChainMap_zero (X := M) (Y := N)
 
-open CochainComplex.HomComplex in
 /-- Evaluation of closed degree-zero DG transformations preserves addition. -/
 @[simp]
 theorem evaluationChainMap_add (X : C) {M N : DGFunctor R C (CochainComplex A ℤ)}
     (f g : DGHom R 0 M N) (hf : f ∈ dgCycles R M N) (hg : g ∈ dgCycles R M N) :
     evaluationChainMap R X (f + g) ((dgCycles R M N).add_mem hf hg) =
-      evaluationChainMap R X f hf + evaluationChainMap R X g hg := by
-  apply Cochain.ofHom_injective
-  simp only [Cochain.ofHom_add, ofHom_evaluationChainMap, map_add]
+      evaluationChainMap R X f hf + evaluationChainMap R X g hg :=
+  (DGFunctor.evaluation R X).cycleChainMap_add ⟨f, hf⟩ ⟨g, hg⟩
 
-open CochainComplex.HomComplex in
 /-- Evaluation of closed degree-zero DG transformations preserves scalar multiplication. -/
 @[simp]
 theorem evaluationChainMap_smul (X : C) {M N : DGFunctor R C (CochainComplex A ℤ)}
     (r : R) (f : DGHom R 0 M N) (hf : f ∈ dgCycles R M N) :
     evaluationChainMap R X (r • f) ((dgCycles R M N).smul_mem r hf) =
-      r • evaluationChainMap R X f hf := by
-  apply Cochain.ofHom_injective
-  simp only [Cochain.ofHom_smul, ofHom_evaluationChainMap, map_smul]
+      r • evaluationChainMap R X f hf :=
+  (DGFunctor.evaluation R X).cycleChainMap_smul r ⟨f, hf⟩
 
 /-- On a DG functor viewed in the homotopy category, evaluation is its value at the chosen object
 viewed as a cochain complex up to homotopy. -/
