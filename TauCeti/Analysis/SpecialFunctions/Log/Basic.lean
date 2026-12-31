@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Topology.Algebra.Algebra
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 
 /-!
@@ -27,7 +28,8 @@ public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 * `NNReal.log_units_mul`: the logarithm of a product of units of `ℝ≥0` is the sum of the
   logarithms.
 * `NNReal.logUnitsHom`: the logarithm as a continuous homomorphism from the units of `ℝ≥0` to the
-  additive group of `ℝ`, with trivial kernel (`NNReal.logUnitsHom_eq_one_iff`).
+  additive group of a topological `ℝ`-algebra, for example `ℝ` or `ℂ`, with trivial kernel
+  (`NNReal.logUnitsHom_eq_one_iff`).
 * `TauCeti.one_le_mul_abs_log_div_of_le_abs_sub`: a lower bound on `|log (x / y)|` when
   positive `x` and `y` are separated by at least `d > 0`.
 * `Real.inv_natCast_add_one_le_abs_log_sub_log`: a lower bound on spacing between logarithms
@@ -161,25 +163,31 @@ theorem NNReal.log_units_mul (u v : ℝ≥0ˣ) :
   rw [Units.val_mul, NNReal.coe_mul, Real.log_mul (by simp) (by simp)]
 
 open scoped NNReal in
-/-- **The logarithm as a continuous homomorphism** `ℝ≥0ˣ → ℝ`, from the multiplicative group of
-positive real numbers to the additive group of real numbers. -/
-noncomputable def NNReal.logUnitsHom : ℝ≥0ˣ →ₜ* Multiplicative ℝ where
-  toFun u := .ofAdd (Real.log (u : ℝ≥0))
+/-- **The logarithm as a continuous homomorphism** `ℝ≥0ˣ → E`, from the multiplicative group of
+positive real numbers to the additive group of a topological `ℝ`-algebra `E`, for example `ℝ` or
+`ℂ`. -/
+noncomputable def NNReal.logUnitsHom (E : Type*) [Semiring E] [Algebra ℝ E] [TopologicalSpace E]
+    [ContinuousSMul ℝ E] : ℝ≥0ˣ →ₜ* Multiplicative E where
+  toFun u := .ofAdd (algebraMap ℝ E (Real.log (u : ℝ≥0)))
   map_one' := by simp
-  map_mul' u v := by rw [NNReal.log_units_mul, ofAdd_add]
-  continuous_toFun := continuous_ofAdd.comp <|
+  map_mul' u v := by rw [NNReal.log_units_mul, map_add, ofAdd_add]
+  continuous_toFun := continuous_ofAdd.comp <| (continuous_algebraMap ℝ E).comp <|
     (NNReal.continuous_coe.comp Units.continuous_val).log fun u ↦ by simp
 
 open scoped NNReal in
 @[simp]
-theorem NNReal.logUnitsHom_apply (u : ℝ≥0ˣ) :
-    NNReal.logUnitsHom u = .ofAdd (Real.log (u : ℝ≥0)) :=
+theorem NNReal.logUnitsHom_apply {E : Type*} [Semiring E] [Algebra ℝ E] [TopologicalSpace E]
+    [ContinuousSMul ℝ E] (u : ℝ≥0ˣ) :
+    NNReal.logUnitsHom E u = .ofAdd (algebraMap ℝ E (Real.log (u : ℝ≥0))) :=
   (rfl)
 
 open scoped NNReal in
 /-- The logarithm of a unit of `ℝ≥0` vanishes only at `1`. -/
-theorem NNReal.logUnitsHom_eq_one_iff {u : ℝ≥0ˣ} : NNReal.logUnitsHom u = 1 ↔ u = 1 := by
-  rw [NNReal.logUnitsHom_apply, ofAdd_eq_one, Real.log_eq_zero, or_iff_right (by simp),
+theorem NNReal.logUnitsHom_eq_one_iff {E : Type*} [Semiring E] [Nontrivial E] [Algebra ℝ E]
+    [TopologicalSpace E] [ContinuousSMul ℝ E] {u : ℝ≥0ˣ} :
+    NNReal.logUnitsHom E u = 1 ↔ u = 1 := by
+  rw [NNReal.logUnitsHom_apply, ofAdd_eq_one, map_eq_zero, Real.log_eq_zero,
+    or_iff_right (by simp),
     or_iff_left (by linarith [NNReal.coe_nonneg (u : ℝ≥0)]), NNReal.coe_eq_one, Units.val_eq_one]
 
 namespace TauCeti

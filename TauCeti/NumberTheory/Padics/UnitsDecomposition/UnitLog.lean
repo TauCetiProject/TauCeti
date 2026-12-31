@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.Padics.UnitsDecomposition.Logarithm
 import TauCeti.Analysis.Normed.Algebra.Logarithm.Basic
 import TauCeti.NumberTheory.Padics.Exp.Disc
 import TauCeti.NumberTheory.Padics.UnitsDecomposition.Quotient
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.TypeTags
 
 /-!
 # The logarithm of a `p`-adic unit
@@ -39,6 +40,9 @@ so its restriction to units agrees with `padicUnitLog`.
 * `TauCeti.localIwasawaLog_eq_padicUnitLog`: agreement with the Iwasawa logarithm on units.
 * `TauCeti.padicUnitLogHom p`: the same map as a continuous homomorphism
   `ℤ_pˣ →ₜ* Multiplicative ℚ_p`, from the multiplicative to the additive group.
+* `TauCeti.padicUnitLogHomBaseChange p E`: the same map with values in a topological
+  `ℚ_p`-algebra `E`; its kernel is the group of roots of unity
+  (`TauCeti.padicUnitLogHomBaseChange_eq_one_iff`).
 * `TauCeti.padicUnitLog_eq_zero_iff`: the logarithm vanishes exactly on the roots of unity.
 * `TauCeti.padicUnitLog_eq_log`: on `1 + qℤ_p` the unit logarithm is the logarithm series
   itself; for odd `p` this is every `x ≡ 1 mod p` (`TauCeti.padicUnitLog_eq_log_of_ne_two`).
@@ -203,6 +207,33 @@ theorem padicUnitLog_eq_zero_iff {x : ℤ_[p]ˣ} : padicUnitLog p x = 0 ↔ IsOf
   rw [padicUnitLog_eq_mul_padicIntUnitsEquivZModUnitsProd_snd, mul_eq_zero,
     or_iff_right pow_padicUnitsDepth_ne_zero, PadicInt.coe_eq_zero, toAdd_eq_zero,
     ← mem_torsion_padicIntUnits_iff, CommGroup.mem_torsion]
+
+section BaseChange
+
+variable (E : Type*) [Semiring E] [Algebra ℚ_[p] E] [TopologicalSpace E] [ContinuousSMul ℚ_[p] E]
+
+variable (p) in
+/-- **The unit logarithm with values in a `ℚ_p`-algebra.** For a topological `ℚ_p`-algebra `E`, for
+example an algebraic closure of `ℚ_p`, this is the continuous homomorphism `ℤ_pˣ → E` from the
+multiplicative group of units to the additive group of `E` that is the unit logarithm followed by
+`ℚ_p → E`. -/
+noncomputable def padicUnitLogHomBaseChange : ℤ_[p]ˣ →ₜ* Multiplicative E :=
+  (algebraMapCLM ℚ_[p] E).toContinuousAddMonoidHom.toMultiplicative.comp (padicUnitLogHom p)
+
+variable {E}
+
+@[simp]
+theorem padicUnitLogHomBaseChange_apply (x : ℤ_[p]ˣ) :
+    padicUnitLogHomBaseChange p E x = .ofAdd (algebraMap ℚ_[p] E (padicUnitLog p x)) := by
+  simp [padicUnitLogHomBaseChange]
+
+/-- The unit logarithm with values in a nontrivial `ℚ_p`-algebra vanishes exactly on the roots of
+unity. -/
+theorem padicUnitLogHomBaseChange_eq_one_iff [Nontrivial E] {x : ℤ_[p]ˣ} :
+    padicUnitLogHomBaseChange p E x = 1 ↔ IsOfFinOrder x := by
+  rw [padicUnitLogHomBaseChange_apply, ofAdd_eq_one, map_eq_zero, padicUnitLog_eq_zero_iff]
+
+end BaseChange
 
 variable (p) in
 @[simp]

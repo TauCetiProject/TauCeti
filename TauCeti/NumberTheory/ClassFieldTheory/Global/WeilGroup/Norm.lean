@@ -36,6 +36,7 @@ Frobenius elements. In the geometric normalization `c ∈ C_K` corresponds to el
 All in the namespace `TauCeti.ClassFieldTheory`:
 
 * `relativeGlobalWeilAbsNorm K L`: the norm `‖·‖ : W_{L/K} →* ℝ>0`.
+* `continuousRelativeGlobalWeilAbsNorm K L`: the norm as a continuous homomorphism.
 * `relativeGlobalWeilNormPow K L s`: the norm quasicharacter `‖·‖ ^ s : W_{L/K} →ₜ* ℂˣ`.
 
 ## Main results
@@ -114,6 +115,17 @@ variable (K L) in
 theorem continuous_relativeGlobalWeilAbsNorm : Continuous (relativeGlobalWeilAbsNorm K L) :=
   (continuous_relativeGlobalWeilGroup_iff _).2 <|
     (continuous_ideleClassNorm (K := L)).inv.congr fun c ↦ (relativeGlobalWeilAbsNorm_inl c).symm
+
+variable (K L) in
+/-- The norm of the relative global Weil group, as a continuous homomorphism. -/
+def continuousRelativeGlobalWeilAbsNorm : RelativeGlobalWeilGroup K L →ₜ* ℝ≥0ˣ :=
+  ⟨relativeGlobalWeilAbsNorm K L, continuous_relativeGlobalWeilAbsNorm K L⟩
+
+/-- The bundled continuous norm takes the values of the norm. -/
+@[simp]
+theorem continuousRelativeGlobalWeilAbsNorm_apply (w : RelativeGlobalWeilGroup K L) :
+    continuousRelativeGlobalWeilAbsNorm K L w = relativeGlobalWeilAbsNorm K L w :=
+  (rfl)
 
 /-- The `[L:K]`-th power of the norm of `w` is the inverse of the idele class norm of the transfer
 of `w`. -/

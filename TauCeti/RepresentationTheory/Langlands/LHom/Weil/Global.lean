@@ -5,40 +5,38 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
-public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Norm
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Reciprocity
-public import TauCeti.RepresentationTheory.Langlands.LHom.ConjClass
-import TauCeti.Analysis.SpecialFunctions.Log.Basic
-import TauCeti.RepresentationTheory.Langlands.LHom.Unipotent
-import TauCeti.Topology.Algebra.ContinuousMonoidHom.TypeTags
+public import TauCeti.RepresentationTheory.Langlands.LHom.Unipotent
 
 /-!
 # An L-homomorphism over the Weil group of a number field that is not admissible
 
-Let `K` be a number field with global Weil group `W_K`, and let `W_K` act trivially on `GL₂`. Then
-`(g, w) ↦ (!![1, log ‖w‖; 0, 1], w)` is the point homomorphism of an L-homomorphism with complex
-coefficients. A class over `w` has a semisimple image only if `‖w‖ = 1`. If the class of `w` in the
-idele class group of `K` is that of a uniformizer at a finite place `v`, then `‖w‖ = N(v) ≠ 1`. So
-the images are not semisimple at any finite place, and the L-homomorphism is not admissible.
+Let `K` be a number field with global Weil group `W_K`, let `𝔾ₐ → G` be a closed immersion over `ℂ`,
+for example the root group of `GL₂`, and let `W_K` act trivially on `G`. The logarithm of the norm
+of `W_K` gives an L-homomorphism `TauCeti.Langlands.LHom.ofUnipotent` with complex coefficients. For
+`G = GL₂` its point homomorphism is `(g, w) ↦ (!![1, log ‖w‖; 0, 1], w)`, by
+`TauCeti.Langlands.LHom.pointsMulEquiv_ofUnipotent_cocycle`. A class over `w` has a semisimple image
+only if `‖w‖ = 1`. If the class of `w` in the idele class group of `K` is that of a uniformizer at a
+finite place `v`, then `‖w‖ = N(v) ≠ 1`. So the images are not semisimple at any finite place, and
+the L-homomorphism is not admissible.
 
 The Satake parameters of an automorphic representation are semisimple. So no automorphic
 representation of `GL₂` can have the parameters that this L-homomorphism predicts for the lift of
 the trivial representation of the trivial group, at any finite place. This is why the principle of
 functoriality is formulated for admissible L-homomorphisms.
 
-The norm of `W_K` is the norm of any relative Weil group `W_{L/K}`. The first theorem is stated for
-an arbitrary group with a homomorphism to `W_{L/K}`, so it applies to `W_{L/K}` as well as to `W_K`.
+The norm of `W_K` is the norm of any relative Weil group `W_{L/K}`. The theorems are stated for a
+group `W` with a continuous homomorphism `p : W → W_{L/K}`, so they apply to `W_{L/K}` itself and,
+with `p = AlgHom.globalWeilToRelative ι`, to `W_K`. The coefficients can be any topological field
+over `ℝ`.
 
 ## Main results
 
-* `TauCeti.Langlands.LHom.exists_isSemisimple_mapConjClass_iff_relativeGlobalWeilAbsNorm`: the
-  L-homomorphism `w ↦ !![1, log ‖w‖; 0, 1]`, the classes with semisimple image, and the criterion
-  for admissibility, over a group that maps to `W_{L/K}`.
-* `TauCeti.Langlands.LHom.exists_not_isAdmissible_globalWeilGroup`: over `W_K` it is not admissible,
-  and its values at the elements over a uniformizer are not semisimple, for every finite place.
+* `TauCeti.Langlands.LHom.not_isAdmissible_ofUnipotent_relativeGlobalWeilAbsNorm`: if `p` is
+  surjective, the L-homomorphism of `log ‖p ·‖` is not admissible.
+* `TauCeti.Langlands.LHom.not_isSemisimple_mapConjClass_ofUnipotent_relativeGlobalWeilAbsNorm`: it
+  maps no class over a uniformizer at a finite place to a semisimple class.
 
 ## References
 
@@ -51,73 +49,54 @@ an arbitrary group with a homomorphism to `W_{L/K}`, so it applies to `W_{L/K}` 
 public section
 
 open CategoryTheory IsDedekindDomain NumberField SemidirectProduct TauCeti.ClassFieldTheory
-  TauCeti.GlobalNumberFields
+  TauCeti.CommHopfAlgCat TauCeti.GlobalNumberFields
 open scoped NNReal
 
 namespace TauCeti.Langlands.LHom
 
+universe u
+
 variable {K L : Type} [Field K] [NumberField K] [Field L] [NumberField L] [Algebra K L]
-  [IsGalois K L] {A : _root_.CommHopfAlgCat ℂ}
+  [IsGalois K L] {E : Type u} [Field E] [TopologicalSpace E] [IsTopologicalSemiring E]
+  [Algebra ℝ E] [ContinuousSMul ℝ E] {A B : _root_.CommHopfAlgCat.{u} E}
+  {φ : B ⟶ AdditiveGroup.coordinateHopfAlgebra E} {W : Type*} [Group W] [TopologicalSpace W]
+  (σ : W →* Aut A) {τ : W →* Aut B} [Finite τ.range] (hτ : τ = 1)
+  (hφ : Function.Surjective φ.hom) (p : W →ₜ* RelativeGlobalWeilGroup K L)
 
-/-- **The L-homomorphism of the logarithm of the norm.** Let `W` be a topological group with a
-continuous homomorphism `p` to the relative Weil group `W_{L/K}` of number fields, and let `W` act
-trivially on `GL₂`. For every source there is an L-homomorphism to the L-group of `GL₂` with crossed
-cocycle `w ↦ !![1, log ‖p w‖; 0, 1]`. It maps a class over `w` to a semisimple class exactly when
-`‖p w‖ = 1`, and it is admissible exactly when `‖p w‖ = 1` for all `w`. -/
-theorem exists_isSemisimple_mapConjClass_iff_relativeGlobalWeilAbsNorm {W : Type*} [Group W]
-    [TopologicalSpace W] (p : W →ₜ* RelativeGlobalWeilGroup K L) (σ : W →* Aut A)
-    {τ : W →* Aut (GeneralLinear.coordinateHopfAlgebra ℂ 2)} [Finite τ.range] (hτ : τ = 1) :
-    ∃ φ : LHom σ τ,
-      (∀ w, GeneralLinear.pointsMulEquiv 2 (φ.cocycle w) = transvectionUnit (zero_ne_one' (Fin 2))
-        (Real.log (relativeGlobalWeilAbsNorm K L (p w) : ℝ≥0) : ℂ)) ∧
-      (∀ c, (φ.mapConjClass c).IsSemisimple ↔ relativeGlobalWeilAbsNorm K L (p c.right) = 1) ∧
-      (φ.IsAdmissible ↔ ∀ w, relativeGlobalWeilAbsNorm K L (p w) = 1) := by
-  let ν : W →ₜ* Multiplicative ℂ :=
-    Complex.ofRealCLM.toContinuousAddMonoidHom.toMultiplicative.comp <| NNReal.logUnitsHom.comp <|
-      .comp ⟨relativeGlobalWeilAbsNorm K L, continuous_relativeGlobalWeilAbsNorm K L⟩ p
-  have hν (w : W) : ν w = .ofAdd (Real.log (relativeGlobalWeilAbsNorm K L (p w) : ℝ≥0) : ℂ) := by
-    simp [ν]
-  have hν' (w : W) : ν w = 1 ↔ relativeGlobalWeilAbsNorm K L (p w) = 1 := by
-    rw [hν, ofAdd_eq_one, Complex.ofReal_eq_zero, ← ofAdd_eq_one, ← NNReal.logUnitsHom_apply,
-      NNReal.logUnitsHom_eq_one_iff]
-  have hf := GeneralLinear.rootSubgroupCoordinateMap_surjective (R := ℂ) (zero_ne_one' (Fin 2))
-  refine ⟨ofUnipotent σ hτ (GeneralLinear.rootSubgroupCoordinateMap (zero_ne_one' (Fin 2))) ν,
-    fun w ↦ ?_, fun c ↦ ?_, ?_⟩
-  · rw [ofUnipotent_cocycle, LGroup.pointsMulEquiv_unipotentCocycle, MonoidHom.coe_ofClass, hν,
-      toAdd_ofAdd]
-  · rw [isSemisimple_mapConjClass_ofUnipotent_iff σ hτ hf, hν']
-  · simp_rw [isAdmissible_ofUnipotent_iff σ hτ hf, hν']
+include hφ
 
-/-- **L-homomorphisms over the Weil group of a number field need not be admissible.** Let the global
-Weil group `W_K` act trivially on `GL₂`. For every source there is an L-homomorphism to the L-group
-of `GL₂` with crossed cocycle `w ↦ !![1, log ‖w‖; 0, 1]`, and it is not admissible. Here `‖w‖` is
-the norm of the image of `w` in `W_{L/K}`, for any embedding `ι` of a finite Galois extension `L/K`
-in the separable closure. The failure occurs at every finite place `v` of `K`: if `w` is over the
-class of a uniformizer at `v` in the idele class group of `K`, then no class over `w` has a
-semisimple image. -/
-theorem exists_not_isAdmissible_globalWeilGroup (ι : L →ₐ[K] SeparableClosure K)
-    (σ : GlobalWeilGroup K →* Aut A)
-    {τ : GlobalWeilGroup K →* Aut (GeneralLinear.coordinateHopfAlgebra ℂ 2)} [Finite τ.range]
-    (hτ : τ = 1) :
-    ∃ φ : LHom σ τ, ¬ φ.IsAdmissible ∧
-      (∀ w, GeneralLinear.pointsMulEquiv 2 (φ.cocycle w) = transvectionUnit (zero_ne_one' (Fin 2))
-        (Real.log (relativeGlobalWeilAbsNorm K L (ι.globalWeilToRelative w) : ℝ≥0) : ℂ)) ∧
-      ∀ (v : HeightOneSpectrum (𝓞 K)) (ϖ : (v.adicCompletion K)ˣ),
-        Valued.v (ϖ : v.adicCompletion K) = WithZero.exp (-1) → ∀ c : LGroup.ConjClass σ ℂ,
-          relativeGlobalWeilToIdeleClass K L (ι.globalWeilToRelative c.right) =
-            IdeleClassGroup.ofAdicCompletion (𝓞 K) K v ϖ → ¬ (φ.mapConjClass c).IsSemisimple := by
-  obtain ⟨φ, hφ, hs, ha⟩ := exists_isSemisimple_mapConjClass_iff_relativeGlobalWeilAbsNorm
-    ι.globalWeilToRelative σ hτ
-  refine ⟨φ, fun h ↦ ?_, hφ, fun v ϖ hϖ c hc h ↦ ?_⟩
-  · -- The norm is surjective, so it has values different from `1`.
-    obtain ⟨u, hu⟩ := exists_ne (1 : ℝ≥0ˣ)
-    obtain ⟨w, rfl⟩ := (relativeGlobalWeilAbsNorm_surjective K L).comp
-      ι.isOpenQuotientMap_globalWeilToRelative.surjective u
-    exact hu (ha.1 h w)
-  · have hv := coe_relativeGlobalWeilAbsNorm_of_transfer_eq_ofAdicCompletion v hϖ
-      ((ideleClassExtension_relativeGlobalWeilToIdeleClass _).symm.trans (congrArg _ hc))
-    rw [(hs c).1 h, Units.val_one, NNReal.coe_one, eq_comm, Nat.cast_eq_one,
-      Ideal.absNorm_eq_one_iff] at hv
-    exact v.isPrime.ne_top hv
+/-- **L-homomorphisms over the Weil group of a number field need not be admissible.** Let `p` be a
+continuous surjective homomorphism from `W` to the relative Weil group `W_{L/K}` of number fields,
+for example the projection of the global Weil group `W_K`. The L-homomorphism of `ν = log ‖p ·‖` and
+a closed immersion `𝔾ₐ → G` is not admissible. -/
+theorem not_isAdmissible_ofUnipotent_relativeGlobalWeilAbsNorm [CharZero E]
+    (hp : Function.Surjective p) : ¬ (ofUnipotent σ hτ φ ((NNReal.logUnitsHom E).comp
+      ((continuousRelativeGlobalWeilAbsNorm K L).comp p))).IsAdmissible := by
+  rw [isAdmissible_ofUnipotent_logUnitsHom_iff σ hτ hφ]
+  intro h
+  -- The norm is surjective, so it has values different from `1`.
+  obtain ⟨u, hu⟩ := exists_ne (1 : ℝ≥0ˣ)
+  obtain ⟨w, rfl⟩ := (relativeGlobalWeilAbsNorm_surjective K L).comp hp u
+  exact hu (by simpa using h w)
+
+/-- **The failure at every finite place.** Let `p` be a continuous homomorphism from `W` to the
+relative Weil group `W_{L/K}` of number fields, and let `c` be a class over an element `w` of `W`
+such that `p w` is over the class of a uniformizer at a finite place `v` in the idele class group of
+`K`. The L-homomorphism of `ν = log ‖p ·‖` and a closed immersion `𝔾ₐ → G` does not map `c` to a
+semisimple class. -/
+theorem not_isSemisimple_mapConjClass_ofUnipotent_relativeGlobalWeilAbsNorm
+    (v : HeightOneSpectrum (𝓞 K)) {ϖ : (v.adicCompletion K)ˣ}
+    (hϖ : Valued.v (ϖ : v.adicCompletion K) = WithZero.exp (-1)) {c : LGroup.ConjClass σ E}
+    (hc : relativeGlobalWeilToIdeleClass K L (p c.right) =
+      IdeleClassGroup.ofAdicCompletion (𝓞 K) K v ϖ) :
+    ¬ ((ofUnipotent σ hτ φ ((NNReal.logUnitsHom E).comp
+      ((continuousRelativeGlobalWeilAbsNorm K L).comp p))).mapConjClass c).IsSemisimple := by
+  rw [isSemisimple_mapConjClass_ofUnipotent_logUnitsHom_iff σ hτ hφ,
+    ContinuousMonoidHom.comp_toFun, continuousRelativeGlobalWeilAbsNorm_apply]
+  intro h
+  have hv := coe_relativeGlobalWeilAbsNorm_of_transfer_eq_ofAdicCompletion v hϖ
+    ((ideleClassExtension_relativeGlobalWeilToIdeleClass _).symm.trans (congrArg _ hc))
+  rw [h, Units.val_one, NNReal.coe_one, eq_comm, Nat.cast_eq_one, Ideal.absNorm_eq_one_iff] at hv
+  exact v.isPrime.ne_top hv
 
 end TauCeti.Langlands.LHom

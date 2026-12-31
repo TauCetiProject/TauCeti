@@ -18,6 +18,7 @@ import TauCeti.RepresentationTheory.Langlands.LHom.Diagonalizable
 import TauCeti.RepresentationTheory.Langlands.LHom.MultiplicativeGroup
 import TauCeti.RepresentationTheory.Langlands.LHom.Profinite
 import TauCeti.RepresentationTheory.Langlands.LHom.Unipotent.Padic
+import TauCeti.RepresentationTheory.Langlands.LHom.Weil.Global
 import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.Nonarchimedean
 
 /-!
@@ -42,9 +43,11 @@ Checks for the L-homomorphisms `(f, a)` between L-groups over a topological grou
 * Inflation from the absolute Galois group of a nonarchimedean local field or a number field to its
   Weil group is injective on L-homomorphisms, and the inflations of L-homomorphisms with complex
   coefficients are admissible.
-* With coefficients in the algebraic closure of `ℚ_[p]`, an L-homomorphism over the absolute Galois
-  group of `ℚ` need not be admissible: the logarithm of the cyclotomic character gives one that is
-  not.
+* Over the Weil group of a number field, the L-homomorphism `w ↦ (!![1, log ‖w‖; 0, 1], w)` with
+  complex coefficients is not admissible.
+* With coefficients in the algebraic closure of `ℚ_[p]`, the L-homomorphism
+  `w ↦ (!![1, log χ(w); 0, 1], w)` over the absolute Galois group of `ℚ` is not admissible, where
+  `χ` is the cyclotomic character.
 
 ## References
 
@@ -114,6 +117,16 @@ example (K : Type) [Field K] [NumberField K] (σ : AbsoluteGaloisGroup K →* Au
     Function.Injective fun φ : LHom σ τ ↦ φ.comap (ClassFieldTheory.globalWeilToAbsolute K) :=
   comap_injective (ClassFieldTheory.denseRange_globalWeilToAbsolute K)
 
+/-- With complex coefficients, inflations to the Weil group of a nonarchimedean local field are
+admissible. -/
+example (K : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+    {A B : _root_.CommHopfAlgCat ℂ} [Algebra.FiniteType ℂ B]
+    {σ : Field.absoluteGaloisGroup K →* Aut A} {τ : Field.absoluteGaloisGroup K →* Aut B}
+    [Finite τ.range] [Finite (τ.comp (ClassFieldTheory.weilToAbsolute K)).range] (φ : LHom σ τ) :
+    (φ.comap ⟨ClassFieldTheory.weilToAbsolute K,
+      ClassFieldTheory.continuous_weilToAbsolute K⟩).IsAdmissible :=
+  (isAdmissible_of_compactSpace φ).comap
+
 /-- With complex coefficients, inflations to the Weil group of a number field are admissible. -/
 example (K : Type) [Field K] [NumberField K] {A B : _root_.CommHopfAlgCat ℂ}
     [Algebra.FiniteType ℂ B] {σ : AbsoluteGaloisGroup K →* Aut A}
@@ -123,15 +136,51 @@ example (K : Type) [Field K] [NumberField K] {A B : _root_.CommHopfAlgCat ℂ}
     (φ : LHom σ τ) : (φ.comap (ClassFieldTheory.globalWeilToAbsolute K)).IsAdmissible :=
   (isAdmissible_of_compactSpace φ).comap
 
-/-- With coefficients in the algebraic closure of `ℚ_[p]`, L-homomorphisms over the absolute Galois
-group of `ℚ` need not be admissible. -/
+end Inflation
+
+section Unipotent
+
+open scoped NNReal
+
+/-- **The logarithm of the norm.** Over the Weil group of a number field, the L-homomorphism with
+complex coefficients and crossed cocycle `w ↦ !![1, log ‖w‖; 0, 1]` is not admissible. -/
+example (K : Type) [Field K] [NumberField K] :
+    ∃ φ : LHom (1 : ClassFieldTheory.GlobalWeilGroup K →* Aut (of ℂ ℂ))
+        (1 : ClassFieldTheory.GlobalWeilGroup K →* Aut (GeneralLinear.coordinateHopfAlgebra ℂ 2)),
+      (∀ w, (GeneralLinear.pointsMulEquiv 2 (φ.cocycle w) : Matrix (Fin 2) (Fin 2) ℂ) =
+        !![1, (Real.log (ClassFieldTheory.relativeGlobalWeilAbsNorm K K
+          ((Algebra.ofId K (SeparableClosure K)).globalWeilToRelative w) : ℝ≥0) : ℂ); 0, 1]) ∧
+      ¬ φ.IsAdmissible := by
+  refine ⟨ofUnipotent 1 rfl (GeneralLinear.rootSubgroupCoordinateMap (zero_ne_one' (Fin 2)))
+    ((NNReal.logUnitsHom ℂ).comp ((ClassFieldTheory.continuousRelativeGlobalWeilAbsNorm K K).comp
+      (Algebra.ofId K (SeparableClosure K)).globalWeilToRelative)), fun w ↦ ?_,
+    not_isAdmissible_ofUnipotent_relativeGlobalWeilAbsNorm 1 rfl
+      (GeneralLinear.rootSubgroupCoordinateMap_surjective _) _
+      (AlgHom.isOpenQuotientMap_globalWeilToRelative _).surjective⟩
+  rw [pointsMulEquiv_ofUnipotent_cocycle]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [Matrix.transvection]
+
+/-- **The logarithm of the cyclotomic character.** With coefficients in the algebraic closure of
+`ℚ_[p]`, the L-homomorphism over the absolute Galois group of `ℚ` with crossed cocycle
+`w ↦ !![1, log χ(w); 0, 1]` is not admissible. -/
 example (p : ℕ) [Fact p.Prime] :
     ∃ φ : LHom (1 : Field.absoluteGaloisGroup ℚ →* Aut (of (PadicAlgCl p) (PadicAlgCl p)))
         (1 : Field.absoluteGaloisGroup ℚ →*
-          Aut (GeneralLinear.coordinateHopfAlgebra (PadicAlgCl p) 2)), ¬ φ.IsAdmissible :=
-  (exists_not_isAdmissible_padic p _ rfl).imp fun _ h ↦ h.1
+          Aut (GeneralLinear.coordinateHopfAlgebra (PadicAlgCl p) 2)),
+      (∀ w, (GeneralLinear.pointsMulEquiv 2 (φ.cocycle w) :
+          Matrix (Fin 2) (Fin 2) (PadicAlgCl p)) =
+        !![1, algebraMap ℚ_[p] _ (padicUnitLog p (localCyclotomicCharacter p ℚ w)); 0, 1]) ∧
+      ¬ φ.IsAdmissible := by
+  refine ⟨ofUnipotent 1 rfl (GeneralLinear.rootSubgroupCoordinateMap (zero_ne_one' (Fin 2)))
+    ((padicUnitLogHomBaseChange p _).comp (continuousLocalCyclotomicCharacter p ℚ)), fun w ↦ ?_,
+    not_isAdmissible_ofUnipotent_localCyclotomicCharacter 1 rfl
+      (GeneralLinear.rootSubgroupCoordinateMap_surjective _)⟩
+  rw [pointsMulEquiv_ofUnipotent_cocycle]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [Matrix.transvection]
 
-end Inflation
+end Unipotent
 
 section CharTwo
 

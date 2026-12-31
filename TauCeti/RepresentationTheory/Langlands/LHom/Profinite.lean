@@ -21,8 +21,8 @@ By `TauCeti.Langlands.LHom.IsAdmissible.comap` the pull-back along a continuous 
 group this is the inflation of an L-homomorphism of Galois forms. An L-homomorphism over the Weil
 group itself need not be admissible, and neither need one over the Galois group with `p`-adic
 coefficients: see `TauCeti.Langlands.LHom.exists_not_isAdmissible_weilGroup`,
-`TauCeti.Langlands.LHom.exists_not_isAdmissible_globalWeilGroup` and
-`TauCeti.Langlands.LHom.exists_not_isAdmissible_padic`.
+`TauCeti.Langlands.LHom.not_isAdmissible_ofUnipotent_relativeGlobalWeilAbsNorm` and
+`TauCeti.Langlands.LHom.not_isAdmissible_ofUnipotent_localCyclotomicCharacter`.
 
 ## Main results
 
