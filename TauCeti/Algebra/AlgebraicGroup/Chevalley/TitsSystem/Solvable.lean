@@ -56,7 +56,7 @@ theorem eq_borelSubgroup_of_isSolvable_of_le (hK : 4 ≤ ENat.card K) {P : Subgr
   have hE : E = ⊤ := D.extendedElementarySubgroup_eq_top K
   have hB : (D.titsSystem K).subgroupB ≤ P.subgroupOf E := by
     rw [titsSystem_subgroupB]
-    exact Subgroup.comap_mono h
+    exact Subgroup.subgroupOf_mono _ h
   -- No Bruhat cell of a simple reflection is contained in `P`.
   have hsimple : {s : (D.titsSystem K).simple | (D.titsSystem K).bruhatCell s ⊆
       (P.subgroupOf E : Set E)} = ∅ := by

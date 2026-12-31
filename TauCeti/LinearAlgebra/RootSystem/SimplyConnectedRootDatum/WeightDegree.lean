@@ -37,8 +37,8 @@ unitriangular matrices, the triangular input to the Borel component of a pinning
   a root has positive, respectively negative, degree exactly when it is positive, respectively
   negative; `TauCeti.DynkinType.neg_weightDegree_root_pos_iff` restates the second for the
   negated degree.
-* `TauCeti.DynkinType.exists_forall_pos_imp_pos_and_neg`: if a degree is not positive on a root, some
-  degree is negative on it and still positive on the roots on which the given one is.
+* `TauCeti.DynkinType.exists_forall_pos_imp_pos_and_neg`: if a degree is not positive on a root,
+  some degree is negative on it and still positive on the roots on which the given one is.
 * `TauCeti.DynkinType.weightDegree_cartanMatrix_row`: every simple-root Cartan row has degree one.
 
 ## References
