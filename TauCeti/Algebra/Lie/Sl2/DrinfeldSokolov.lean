@@ -150,17 +150,25 @@ theorem sliceConnection_def (f : V) (p : ν → V) (q : ν → B) :
     sliceConnection f p q = 1 ⊗ₜ[K] f + ∑ j, q j ⊗ₜ p j :=
   (rfl)
 
+/-- The connections in the slice are natural in the coefficient algebra. -/
+@[simp]
+theorem rTensor_sliceConnection {B' : Type*} [Semiring B'] [Algebra K B'] (g : B →ₐ[K] B') (f : V)
+    (p : ν → V) (q : ν → B) : g.toLinearMap.rTensor V (sliceConnection f p q) =
+      sliceConnection f p fun j ↦ g (q j) := by
+  simp [sliceConnection]
+
 section Lie
 
 variable {K 𝔤 ν : Type*} [CommRing K] [LieRing 𝔤] [LieAlgebra K 𝔤] [Fintype ν]
   {B B' : Type*} [CommRing B] [Algebra K B] [CommRing B'] [Algebra K B']
 
-/-- The connections in the slice are natural in the coefficient algebra. -/
+/-- The connections in the slice of a Lie algebra are natural in the coefficient algebra, in terms
+of the extension of Lie algebras. -/
 @[simp]
 theorem map_sliceConnection (g : B →ₐ[K] B') (f : 𝔤) (p : ν → 𝔤) (q : ν → B) :
     ExtendScalars.map g LieHom.id (sliceConnection f p q : B ⊗[K] 𝔤) =
       (sliceConnection f p fun j ↦ g (q j) : B' ⊗[K] 𝔤) := by
-  simp [sliceConnection]
+  rw [ExtendScalars.map_lieHomId_eq_rTensor, rTensor_sliceConnection]
 
 end Lie
 
