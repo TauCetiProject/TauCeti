@@ -7,19 +7,16 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Matching
 public import TauCeti.Combinatorics.Enumerative.PerfectMatching
+public import TauCeti.Combinatorics.SimpleGraph.OfPerm
 
 /-!
 # Perfect matchings as simple graphs
 
-A perfect matching `D` of `α`, a fixed-point-free involution, determines the simple graph
-`TauCeti.PerfectMatching.toSimpleGraph D` on `α` whose edges are its arcs. The whole graph is a
-perfect matching of itself in Mathlib's sense, which makes Mathlib's theory of matchings, such as
+A perfect matching `D` of `α` is a fixed-point-free involution, and the edges of its graph
+`Equiv.Perm.toSimpleGraph D.val` as a permutation are its arcs. The whole graph is a perfect
+matching of itself in Mathlib's sense, which makes Mathlib's theory of matchings, such as
 `SimpleGraph.Subgraph.IsPerfectMatching.symmDiff_isCycles`, available for Tau Ceti's perfect
 matchings.
-
-## Main definitions
-
-* `TauCeti.PerfectMatching.toSimpleGraph D`: the graph of the arcs of `D`.
 
 ## Main results
 
@@ -36,17 +33,12 @@ variable {α : Type*}
 
 namespace PerfectMatching
 
-/-- The graph of the arcs of a perfect matching `D` of `α`: each point is adjacent to its partner
-in `D`. -/
-def toSimpleGraph (D : PerfectMatching α) : SimpleGraph α :=
-  SimpleGraph.fromRel fun y z ↦ D.val y = z
-
 variable {D : PerfectMatching α} {y z : α}
 
-/-- In the graph of the arcs of `D`, a point is adjacent exactly to its partner. -/
-@[simp]
-theorem toSimpleGraph_adj : D.toSimpleGraph.Adj y z ↔ z = D.val y := by
-  rw [toSimpleGraph, SimpleGraph.fromRel_adj]
+/-- In the graph of the arcs of `D`, a point is adjacent exactly to its partner. This is
+`Equiv.Perm.toSimpleGraph_adj` for a fixed-point-free involution. -/
+theorem toSimpleGraph_adj : D.val.toSimpleGraph.Adj y z ↔ z = D.val y := by
+  rw [Equiv.Perm.toSimpleGraph_adj]
   constructor
   · rintro ⟨-, h | h⟩
     · exact h.symm
@@ -56,7 +48,7 @@ theorem toSimpleGraph_adj : D.toSimpleGraph.Adj y z ↔ z = D.val y := by
 
 /-- The graph of the arcs of `D` is a perfect matching of itself in Mathlib's sense. -/
 theorem isPerfectMatching_top_toSimpleGraph (D : PerfectMatching α) :
-    (⊤ : D.toSimpleGraph.Subgraph).IsPerfectMatching :=
+    (⊤ : D.val.toSimpleGraph.Subgraph).IsPerfectMatching :=
   SimpleGraph.Subgraph.isPerfectMatching_iff.2 fun y ↦
     ⟨D.val y, SimpleGraph.Subgraph.top_adj.2 (toSimpleGraph_adj.2 rfl),
       fun _ h ↦ toSimpleGraph_adj.1 (SimpleGraph.Subgraph.top_adj.1 h)⟩

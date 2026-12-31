@@ -120,12 +120,6 @@ theorem circleGraph_comm (D E : PerfectMatching α) : circleGraph D E = circleGr
   ext x y
   simp only [circleGraph_adj, or_comm]
 
-/-- Relabelling the points along `e` relabels the circle graph. Since `circleGraph_adj` is a simp
-lemma, `simp` proves this by itself. -/
-theorem circleGraph_congr_adj_apply_apply (e : α ≃ β) :
-    (circleGraph (congr e D) (congr e E)).Adj (e x) (e y) ↔ (circleGraph D E).Adj x y := by
-  simp [circleGraph_adj, e.injective.eq_iff]
-
 /-- **The circles are the alternating cycles.** Two points lie on the same component of the circle
 graph exactly when they lie on the same alternating cycle of `D` and `E`. -/
 theorem reachable_circleGraph_iff :
@@ -352,7 +346,7 @@ private theorem apply_ne_of_circleGraph_adj {z : α} (hne : D.val y ≠ E.val y)
 /-- The circle graph with the common arcs of `D` and `E` deleted: the symmetric difference of the
 graphs of their arcs. -/
 private def noncommonGraph (D E : PerfectMatching α) : SimpleGraph α :=
-  symmDiff D.toSimpleGraph E.toSimpleGraph
+  symmDiff D.val.toSimpleGraph E.val.toSimpleGraph
 
 private theorem noncommonGraph_adj {z : α} :
     (noncommonGraph D E).Adj y z ↔ D.val y ≠ E.val y ∧ (circleGraph D E).Adj y z := by
