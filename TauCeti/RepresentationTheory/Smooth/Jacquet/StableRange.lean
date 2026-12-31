@@ -334,7 +334,7 @@ end IntertwiningMap
 representation of `G`, let `φ : M → G` be a continuous homomorphism, and let `pr : V → W` be a
 surjective intertwining map that kills the vectors `n v - v` with `n ∈ N`. Suppose that every
 compact open subgroup of `M` contains `φ⁻¹(K)` for some compact open subgroup `K` of `G`, of
-pro-order invertible in `A`, that factors as `N φ(φ⁻¹(K)) L` for a set `L`, where for some `a` in
+pro-order invertible in `A`, such that `K ⊆ N φ(φ⁻¹(K)) L` for a set `L`, where for some `a` in
 `M` the element `a⁻¹` conjugates `φ⁻¹(K)` into itself and `L` into `K`, and the powers of `φ(a)⁻¹`
 conjugate `L` into every neighbourhood of `1`. Then `W` is an admissible representation of `M`. For
 an Iwahori factorization `L` is `K ∩ N'`, and `a` is positive. -/

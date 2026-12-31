@@ -30,8 +30,8 @@ coset operators `[K φ(a) K]`, for which `K` need not be compact, are in
   positive `a` with `a K_M a⁻¹ ⊆ K_M`.
 * `Representation.eventually_exists_invariantsUOperator_pow_apply_eq_of_mem_positiveSubmonoid`: for
   positive `a` with `a K_M a⁻¹ ⊆ K_M` such that the powers of `φ(a)⁻¹` contract `K ∩ N'` uniformly
-  to the identity, every vector `v` and all large `k`, the average of `ρ(φ(a) ^ k) v` over `K` lies
-  in the range of a given power of `U_a`.
+  to the identity, every vector `v` and all large `k` (depending on `v`), the average of
+  `ρ(φ(a) ^ k) v` over `K` lies in the range of a given power of `U_a`.
 * `Representation.invariantsUOperator_smoothDual_pow_apply_eq_zero_of_mem_positiveSubmonoid`: for
   positive `a` with `a K_M a⁻¹ ⊆ K_M`, a `K`-invariant smooth linear form `l` is killed by the
   `k`-th power of the operator of `φ(a)⁻¹` on the smooth dual if `l ∘ ρ(φ(a) ^ k)` vanishes on
@@ -112,8 +112,8 @@ theorem invariantsUOperator_pow_of_forall_mul_mul_inv_mem (hK : TauCeti.HasUnitP
 conjugates `φ⁻¹(K)` into itself, such that the powers of `φ(a)⁻¹` contract `K ∩ N'` uniformly to the
 identity, for instance a strictly positive element
 (`Subgroup.IsStrictlyPositive.eventually_forall_inv_pow_mul_mul_mem`). For every vector `v` and all
-large `k`, the average of `ρ (φ(a) ^ k) v` over `K` lies in the range of any given power of
-`U = e_K ∘ ρ(φ a)` on `V^K`. -/
+large `k` (depending on `v`), the average of `ρ (φ(a) ^ k) v` over `K` lies in the range of any
+given power of `U = e_K ∘ ρ(φ a)` on `V^K`. -/
 theorem eventually_exists_invariantsUOperator_pow_apply_eq_of_mem_positiveSubmonoid
     (hK : TauCeti.HasUnitProOrder A K)
     (hdec : ∀ c ∈ K, ∃ n ∈ K ⊓ N, ∃ m ∈ K.comap φ, ∃ n' ∈ K ⊓ N', c = n * φ m * n')

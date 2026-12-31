@@ -63,9 +63,9 @@ Bernstein's notes onto `V^U`.
 * `Representation.map_apply_smoothAverage_of_factor`: for a `C`-invariant linear map `φ`, `e_C`
   drops out of `φ (ρ t (e_C v))` whenever every `c ∈ C` factors as `a * b` with `t a t⁻¹ ∈ C` and
   `ρ b v = v`.
-* `Representation.map_smoothAverage_apply_of_exists_eq_mul`: for a compact subgroup `C` that factors
-  as `N φ(φ⁻¹(C)) L`, a linear map that kills the vectors `ρ n y - y`, `n ∈ N`, takes the same value
-  at `v` and at `e_C v` if `L` fixes `v` and `φ⁻¹(C)` does not change its value at `v`.
+* `Representation.map_smoothAverage_apply_of_exists_eq_mul`: for a compact subgroup
+  `C ⊆ N φ(φ⁻¹(C)) L`, a linear map that kills the vectors `ρ n y - y`, `n ∈ N`, takes the same
+  value at `v` and at `e_C v` if `L` fixes `v` and `φ⁻¹(C)` does not change its value at `v`.
 * `Representation.exists_openSubgroup_forall_apply_eq_self_of_mem_smoothVectors`: a smooth vector is
   fixed by a compact open subgroup of invertible pro-order, as soon as one such subgroup exists.
 * `Representation.isSelfAdjoint_smoothAverage`: `e_K` is self-adjoint
@@ -458,8 +458,8 @@ theorem map_apply_smoothAverage_of_factor {G W' : Type*} [Group G] [TopologicalS
     _ = φ (ρ (t * a * t⁻¹) (ρ t v)) := by simp [hmul, map_mul, hb]
     _ = (φ ∘ₗ ρ t) v := hφ _ ha (ρ t v)
 
-/-- Let `ρ` be smooth on the compact subgroup `C`, let `C` factor as `N φ(φ⁻¹(C)) L`, and let `f` be
-a linear map that kills the vectors `ρ n y - y` with `n ∈ N`. If `f (ρ (φ m) v) = f v` for
+/-- Let `ρ` be smooth on the compact subgroup `C`, let `C ⊆ N φ(φ⁻¹(C)) L`, and let `f` be a
+linear map that kills the vectors `ρ n y - y` with `n ∈ N`. If `f (ρ (φ m) v) = f v` for
 `m ∈ φ⁻¹(C)` and `L` fixes `v`, then averaging `v` over `C` does not change the value of `f`. -/
 theorem map_smoothAverage_apply_of_exists_eq_mul {G M W' : Type*} [Group G] [TopologicalSpace G]
     [SeparatelyContinuousMul G] [Group M] [AddCommMonoid W'] [Module A W']

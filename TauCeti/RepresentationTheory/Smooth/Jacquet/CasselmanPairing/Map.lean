@@ -32,11 +32,11 @@ neighbourhood of the identity contains a compact open subgroup `K` whose pro-ord
 `A` and which is a contracting level (`Subgroup.IsContractingLevel`).
 
 A smooth linear form `l` on `V` need not vanish on `V(N)`, so it does not descend to `W`. But there
-is exactly one smooth linear form `μ` on `W` with `μ (a ^ k (pr v)) = l (φ(a) ^ k v)` for every
-`v` and all large `k`. To construct it, take such a contracting level `K` that fixes `l`. The
-projection maps the stable range of `U = e_K ∘ ρ(φ a)` on `V^K` bijectively onto the vectors of `W`
-fixed by `φ⁻¹(K)`; the inverse is Casselman's canonical lifting. Then `μ` is the projection of `W`
-onto these vectors, followed by the lifting and by `l`.
+is exactly one smooth linear form `μ` on `W` with `μ (a ^ k (pr v)) = l (φ(a) ^ k v)` for every `v`
+and all large `k` (depending on `v`). To construct it, take such a contracting level `K` that fixes
+`l`. The projection maps the stable range of `U = e_K ∘ ρ(φ a)` on `V^K` bijectively onto the
+vectors of `W` fixed by `φ⁻¹(K)`; the inverse is Casselman's canonical lifting. Then `μ` is the
+projection of `W` onto these vectors, followed by the lifting and by `l`.
 
 The map `l ↦ μ` is a surjection from `V^∨` to `W^∨` that commutes with `M`. Let `pr' : V^∨ → W'` be
 an intertwining map of representations of `M` with kernel `V^∨(N')`, for instance the projection
@@ -55,7 +55,7 @@ of `V^∨` along `N'` with the smooth dual of `V_N`.
 * `Representation.IntertwiningMap.dual_ext_of_forall_exists_openSubgroup`: a linear form on `W` is
   determined by its values at `a ^ k (pr v)` for large `k`. This holds over noetherian rings, and in
   place of contracting levels it needs only arbitrarily small compact open subgroups
-  `K = N φ(φ⁻¹(K)) L` of invertible pro-order such that `a⁻¹` conjugates `φ⁻¹(K)` into itself and
+  `K ⊆ N φ(φ⁻¹(K)) L` of invertible pro-order such that `a⁻¹` conjugates `φ⁻¹(K)` into itself and
   `φ(a)⁻¹` conjugates `L` into `K`.
 * `Representation.IntertwiningMap.dual_ext_of_eventually_apply_eq`: the case of a central element
   `a` with cofinally many contracting levels.
@@ -87,9 +87,9 @@ variable {A G M V W W' : Type*} [CommRing A] [Group G] [Group M] [AddCommGroup V
   [AddCommGroup W] [Module A W] [AddCommGroup W'] [Module A W'] {ρ : Representation A G V}
   {φ : M →* G} {J : Representation A M W} [TopologicalSpace G] {N N' : Subgroup G} {a : M}
 
-/-- Let `K` factor as `(K ∩ N) φ(φ⁻¹(K)) (K ∩ N')`, and let `a` be strictly positive. For large `k`,
-averaging `ρ (φ(a) ^ k) v` over `K` does not change the value of `f ∘ pr`, if the linear map `f` on
-`W` is invariant under `φ⁻¹(K)`. -/
+/-- Let `K` factor as `(K ∩ N) φ(φ⁻¹(K)) (K ∩ N')`, and let `a` be strictly positive. Let the
+linear map `f` on `W` be invariant under `φ⁻¹(K)`. For each `v` and all large `k` (depending on
+`v`), averaging `ρ (φ(a) ^ k) v` over `K` does not change the value of `f ∘ pr`. -/
 private theorem eventually_apply_uOperator_pow_apply_eq [SeparatelyContinuousMul G] [IsSmooth ρ]
     (pr : IntertwiningMap (ρ.comp φ) J)
     (hN : Coinvariants.ker (ρ.comp N.subtype) ≤ LinearMap.ker pr.toLinearMap)
@@ -159,8 +159,8 @@ that factors as `(K ∩ N) φ(φ⁻¹(K)) (K ∩ N')`, such that `φ⁻¹(K)` is
 `K` and `φ⁻¹(K)` are invertible. Let `a` be a strictly positive element that normalizes `φ⁻¹(K)`,
 let `U = e_K ∘ ρ(φ a)` be stable on `V^K`, and let the range of `U ^ c` be the intersection of the
 ranges of all powers of `U`. For a linear form `l` fixed by `K` there is a smooth linear form on `W`
-whose value at `a ^ k (pr v)` is `l (φ(a) ^ k v)` for every `v` and all large `k`, and whose value
-at `pr y` is `l y` for every `y` in the range of `U ^ c`. -/
+whose value at `a ^ k (pr v)` is `l (φ(a) ^ k v)` for every `v` and all large `k` (depending on
+`v`), and whose value at `pr y` is `l y` for every `y` in the range of `U ^ c`. -/
 theorem exists_smoothDual_of_isStrictlyPositive (pr : IntertwiningMap (ρ.comp φ) J)
     (hsurj : Function.Surjective pr)
     (hker : LinearMap.ker pr.toLinearMap = Coinvariants.ker (ρ.comp N.subtype))
@@ -201,9 +201,9 @@ variable [SeparatelyContinuousMul G] [TopologicalSpace M] [SeparatelyContinuousM
 omit [TopologicalSpace M] [SeparatelyContinuousMul M] in
 /-- **Linear forms on the Jacquet module are determined by their asymptotic values.** Let `ρ` be an
 admissible representation over a noetherian ring. Suppose that there are arbitrarily small compact
-open subgroups `K` of invertible pro-order that factor as `N φ(φ⁻¹(K)) L` for some set `L`, such
-that `a⁻¹` conjugates `φ⁻¹(K)` into itself and `φ(a)⁻¹` conjugates `L` into `K`. Two linear forms on
-`W` that agree at `a ^ k (pr v)`, for every `v` and all large `k`, are equal. -/
+open subgroups `K` of invertible pro-order with `K ⊆ N φ(φ⁻¹(K)) L` for some set `L`, such that
+`a⁻¹` conjugates `φ⁻¹(K)` into itself and `φ(a)⁻¹` conjugates `L` into `K`. Two linear forms on `W`
+that agree at `a ^ k (pr v)`, for every `v` and all large `k` (depending on `v`), are equal. -/
 theorem dual_ext_of_forall_exists_openSubgroup [IsNoetherianRing A] [IsAdmissible ρ]
     (pr : IntertwiningMap (ρ.comp φ) J) (hsurj : Function.Surjective pr)
     (hN : Coinvariants.ker (ρ.comp N.subtype) ≤ LinearMap.ker pr.toLinearMap)
@@ -288,7 +288,7 @@ private theorem exists_forall_exists_smoothDual (K : OpenSubgroup G) [CompactSpa
 
 include hsurj hker hφ ha hl in
 /-- For every smooth linear form `l` on `V` there is a smooth linear form on `W` whose value at
-`a ^ k (pr v)` is `l (φ(a) ^ k v)` for every `v` and all large `k`. -/
+`a ^ k (pr v)` is `l (φ(a) ^ k v)` for every `v` and all large `k` (depending on `v`). -/
 private theorem exists_smoothDual_forall_eventually_apply_eq
     (l : ρ.dual.smoothVectors.toSubmodule) :
     ∃ μ : J.dual.smoothVectors.toSubmodule, ∀ v, ∀ᶠ k : ℕ in atTop,
@@ -313,7 +313,8 @@ private theorem choose_eq_of_forall_eventually {l : ρ.dual.smoothVectors.toSubm
     rw [h₁, h₂])
 
 /-- **Casselman's map** `V^∨ → W^∨`. It sends a smooth linear form `l` to the unique smooth linear
-form on `W` whose value at `a ^ k (pr v)` is `l (φ(a) ^ k v)` for every `v` and all large `k`. -/
+form on `W` whose value at `a ^ k (pr v)` is `l (φ(a) ^ k v)` for every `v` and all large `k`
+(depending on `v`). -/
 noncomputable def casselmanMap : IntertwiningMap (ρ.smoothDual.comp φ) J.smoothDual where
   toFun l := (pr.exists_smoothDual_forall_eventually_apply_eq hsurj hker hφ ha hl l).choose
   map_add' l l' := by
@@ -348,7 +349,7 @@ theorem eventually_casselmanMap_apply_eq (l : ρ.dual.smoothVectors.toSubmodule)
   (pr.exists_smoothDual_forall_eventually_apply_eq hsurj hker hφ ha hl l).choose_spec v
 
 /-- A smooth linear form on `W` whose value at `a ^ k (pr v)` is `l (φ(a) ^ k v)`, for every `v` and
-all large `k`, is the value of `casselmanMap` at `l`. -/
+all large `k` (depending on `v`), is the value of `casselmanMap` at `l`. -/
 theorem casselmanMap_apply_eq_of_forall_eventually {l : ρ.dual.smoothVectors.toSubmodule}
     {μ : J.dual.smoothVectors.toSubmodule}
     (h : ∀ v, ∀ᶠ k : ℕ in atTop,

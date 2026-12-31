@@ -22,10 +22,10 @@ models of the Jacquet modules `V_N` and `(V^∨)_{N'}`, that is, surjective inte
 representations of `M` with kernels `V(N)` and `V^∨(N')`.
 
 There is a unique pairing between `W` and `W'` with `⟨a ^ k (pr v), pr' l⟩ = l (φ(a) ^ k v)` for all
-`v`, `l` and all large `k`. It is invariant under `M`, and it identifies `W'` with the smooth dual
-of `W`. It is nondegenerate when linear forms separate the points of `W`, for instance when `W` is
-projective, and so always over a field. So the asymptotic behaviour of the matrix coefficients of
-`V` is that of matrix coefficients of `V_N`.
+`v`, `l` and all large `k` (depending on `v` and `l`). It is invariant under `M`, and it identifies
+`W'` with the smooth dual of `W`. It is nondegenerate when linear forms separate the points of `W`,
+for instance when `W` is projective, and so always over a field. So the asymptotic behaviour of the
+matrix coefficients of `V` is that of matrix coefficients of `V_N`.
 
 ## Main definitions
 
@@ -112,7 +112,8 @@ theorem casselmanEquiv_eq_casselmanEquiv {a' : M} (ha' : a' ∈ Subgroup.center 
   simp only [casselmanEquiv, pr.casselmanMap_eq_casselmanMap hsurj hker hφ ha hl ha' hl']
 
 /-- **Casselman's pairing** between the Jacquet modules `W = V_N` and `W' = (V^∨)_{N'}`: the unique
-pairing whose value at `a ^ k (pr v)` and `pr' l` is `l (φ(a) ^ k v)` for all large `k`. -/
+pairing whose value at `a ^ k (pr v)` and `pr' l` is `l (φ(a) ^ k v)` for all `v` and `l` and all
+large `k` (depending on `v` and `l`). -/
 noncomputable def casselmanPairing : W →ₗ[A] W' →ₗ[A] A :=
   (J.dual.smoothVectors.toSubmodule.subtype ∘ₗ
     (pr.casselmanEquiv hsurj hker hφ ha hl hN' pr' hker' hsurj').toIntertwiningMap.toLinearMap).flip

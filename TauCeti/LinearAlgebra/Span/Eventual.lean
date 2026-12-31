@@ -12,10 +12,11 @@ public import Mathlib.RingTheory.Finiteness.Defs
 /-!
 # Eventual equalities of linear maps at finitely many vectors
 
-`Filter.eventually_forall_apply_eq_of_subset_span` extracts a common filter event
-for a finite set of vectors by choosing finitely many generators for their expressions.
+`Filter.eventually_forall_apply_eq_of_subset_span` extracts a common filter event for a finite set
+of vectors by choosing finitely many generators for their expressions.
 `Module.Finite.eventually_linearMap_eq` does the same for two families of linear maps out of a
-finitely generated module: if they eventually agree at each vector, they are eventually equal.
+finitely generated module: if for each vector they eventually agree at it, they are eventually
+equal.
 
 ## Provenance
 
@@ -41,8 +42,8 @@ theorem Filter.eventually_forall_apply_eq_of_subset_span
   exact LinearMap.eqOn_span (f := β) (g := LinearMap.id)
     (fun d hd ↦ (hβ d (hU hd)).trans (hg d hd)) (hTU ht)
 
-/-- Two families of linear maps out of a finitely generated module that eventually agree at every
-vector are eventually equal. -/
+/-- Two families of linear maps out of a finitely generated module are eventually equal if for each
+vector they eventually agree at it. -/
 theorem Module.Finite.eventually_linearMap_eq {R S M P ι : Type*} [Semiring R] [Semiring S]
     {σ : R →+* S} [AddCommMonoid M] [Module R M] [Module.Finite R M] [AddCommMonoid P] [Module S P]
     {l : Filter ι} {F F' : ι → M →ₛₗ[σ] P} (h : ∀ x, ∀ᶠ i in l, F i x = F' i x) :

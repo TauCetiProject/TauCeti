@@ -61,9 +61,9 @@ they apply to every model of the Jacquet module.
   the kernel of `pr` on `V^K`.
 * `Representation.IntertwiningMap.exists_apply_eq_apply_pow_apply`: the image of `V^K` under `pr`.
 * `Representation.IntertwiningMap.eventually_apply_uOperator_apply_eq`: if the conjugates
-  `φ(t i)⁻¹ L φ(t i)` shrink to the identity, for instance for the powers of `a`, then eventually a
-  `φ⁻¹(K)`-invariant linear map on `V_N` has the same value at `pr (e_K (ρ(φ(t i)) v))` as at
-  `t i (pr v)`, for every `v` in `V`.
+  `φ(t i)⁻¹ L φ(t i)` shrink to the identity, for instance for the powers of `a`, then for each
+  `v ∈ V` eventually a given `φ⁻¹(K)`-invariant linear map on `V_N` has the same value at
+  `pr (e_K (ρ(φ(t i)) v))` as at `t i (pr v)`.
 * `Representation.IntertwiningMap.ker_invariantsComap_eq_iSup_ker_pow_of_eq_smul`,
   `Representation.IntertwiningMap.invariantsComap_surjective_of_eq_smul`,
   `Representation.IntertwiningMap.invariantsComap_domRestrict_bijective_of_isStable`: for a unit
@@ -130,9 +130,9 @@ namespace IntertwiningMap
 
 variable (pr : IntertwiningMap (ρ.comp φ) J)
 
-/-- Let `K` factor as `N φ(φ⁻¹(K)) L`, let `a⁻¹` conjugate `φ⁻¹(K)` into itself, and let `pr` kill
-the vectors `n v - v` with `n ∈ N`. If `v` is fixed by `φ(a)⁻¹ L φ(a)` and `pr v` is fixed by
-`φ⁻¹(K)`, then `pr (e_K (ρ (φ a) v)) = J a (pr v)`. -/
+/-- Let `K ⊆ N φ(φ⁻¹(K)) L`, let `a⁻¹` conjugate `φ⁻¹(K)` into itself, and let `pr` kill the vectors
+`n v - v` with `n ∈ N`. If `v` is fixed by `φ(a)⁻¹ L φ(a)` and `pr v` is fixed by `φ⁻¹(K)`, then
+`pr (e_K (ρ (φ a) v)) = J a (pr v)`. -/
 theorem map_uOperator_apply_of_forall_apply_eq
     (hN : Coinvariants.ker (ρ.comp N.subtype) ≤ LinearMap.ker pr.toLinearMap)
     (hK : TauCeti.HasUnitProOrder A K)
@@ -153,9 +153,9 @@ theorem map_uOperator_apply_of_forall_apply_eq
           simp only [map_mul, mul_apply_eq_comp, self_inv_apply]
       _ = ρ (φ a) v := by rw [hL l hl]
 
-/-- Let `K` factor as `N φ(φ⁻¹(K)) L`, let `a⁻¹` conjugate `φ⁻¹(K)` into itself, let `φ(a)⁻¹`
-conjugate `L` into `K`, and let `pr` kill the vectors `n v - v` with `n ∈ N`. Then `pr` intertwines
-the operator `U = e_K ∘ ρ(φ a)` on `V^K` with `J a`. -/
+/-- Let `K ⊆ N φ(φ⁻¹(K)) L`, let `a⁻¹` conjugate `φ⁻¹(K)` into itself, let `φ(a)⁻¹` conjugate `L`
+into `K`, and let `pr` kill the vectors `n v - v` with `n ∈ N`. Then `pr` intertwines the operator
+`U = e_K ∘ ρ(φ a)` on `V^K` with `J a`. -/
 theorem map_uOperator_apply
     (hN : Coinvariants.ker (ρ.comp N.subtype) ≤ LinearMap.ker pr.toLinearMap)
     (hK : TauCeti.HasUnitProOrder A K)
@@ -183,11 +183,11 @@ theorem map_invariantsUOperator_pow_apply
   simpa only [LinearMap.comp_apply, Submodule.subtype_apply, toLinearMap_apply, map_pow] using
     (Module.End.pow_apply_of_comp_eq h k x).symm
 
-/-- Let `K` factor as `N φ(φ⁻¹(K)) L`, let `t i` be elements of `M` such that the conjugates
+/-- Let `K ⊆ N φ(φ⁻¹(K)) L`, let `t i` be elements of `M` such that the conjugates
 `φ(t i)⁻¹ L φ(t i)` shrink to the identity, for instance the powers of an element whose inverse
 contracts `L` uniformly, let `pr` kill the vectors `n v - v` with `n ∈ N`, and let `f` be a linear
-map on `W` that is invariant under `φ⁻¹(K)`. Then eventually averaging `ρ(φ(t i)) v` over `K` does
-not change the value of `f ∘ pr`. -/
+map on `W` that is invariant under `φ⁻¹(K)`. Then for each `v ∈ V`, eventually averaging
+`ρ(φ(t i)) v` over `K` does not change the value of `f ∘ pr`. -/
 theorem eventually_apply_uOperator_apply_eq {X ι : Type*} [AddCommMonoid X] [Module A X]
     {l : Filter ι} {t : ι → M}
     (hN : Coinvariants.ker (ρ.comp N.subtype) ≤ LinearMap.ker pr.toLinearMap)
@@ -247,9 +247,9 @@ theorem apply_eq_zero_iff_exists_invariantsUOperator_pow_apply_eq_zero
     exact (J.apply_bijective (a ^ k)).1 (h.symm.trans (map_zero _).symm)
 
 /-- **The image of the projection on `V^K`.** Let `pr` be surjective and kill the vectors `n v - v`
-with `n ∈ N`, let `K` factor as `N φ(φ⁻¹(K)) L`, let `a⁻¹` conjugate `φ⁻¹(K)` into itself, and let
-every neighbourhood of `1` contain `φ(a)⁻ᵏ L φ(a)ᵏ` for some `k`. Then for every `w` fixed by
-`φ⁻¹(K)` some `J (a ^ k) w` is the image of a vector of `V^K`. -/
+with `n ∈ N`, let `K ⊆ N φ(φ⁻¹(K)) L`, let `a⁻¹` conjugate `φ⁻¹(K)` into itself, and let every
+neighbourhood of `1` contain `φ(a)⁻ᵏ L φ(a)ᵏ` for some `k`. Then for every `w` fixed by `φ⁻¹(K)`
+some `J (a ^ k) w` is the image of a vector of `V^K`. -/
 theorem exists_apply_eq_apply_pow_apply
     (hsurj : Function.Surjective pr)
     (hN : Coinvariants.ker (ρ.comp N.subtype) ≤ LinearMap.ker pr.toLinearMap)
@@ -310,8 +310,8 @@ theorem ker_invariantsComap_eq_iSup_ker_pow_of_eq_smul
   simp only [hT, smul_pow, LinearMap.mem_ker, LinearMap.smul_apply, (hc.pow _).smul_eq_zero]
 
 /-- **Surjectivity of the projection on `V^K`.** Let `ρ` be smooth and `K` compact, of pro-order
-invertible in `A`. Let `pr` be surjective and kill the vectors `n v - v` with `n ∈ N`, let `K`
-factor as `N φ(φ⁻¹(K)) L`, let `a⁻¹` conjugate `φ⁻¹(K)` into itself and `L` into `K`, and let every
+invertible in `A`. Let `pr` be surjective and kill the vectors `n v - v` with `n ∈ N`, let
+`K ⊆ N φ(φ⁻¹(K)) L`, let `a⁻¹` conjugate `φ⁻¹(K)` into itself and `L` into `K`, and let every
 neighbourhood of `1` contain `φ(a)⁻ᵏ L φ(a)ᵏ` for some `k`. If the decreasing chain of the ranges of
 the powers of a unit multiple `T` of `U = e_K ∘ ρ(φ a)` stops, then `pr` maps `V^K` onto the vectors
 of `W` fixed by `φ⁻¹(K)`. -/
