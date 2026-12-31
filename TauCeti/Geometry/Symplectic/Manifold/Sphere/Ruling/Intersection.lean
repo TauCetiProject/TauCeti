@@ -9,10 +9,9 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Prod.
 public import TauCeti.Geometry.Symplectic.Manifold.Sphere.Ruling.Regularity
 import TauCeti.AlgebraicTopology.Cohomology.Sphere.SelfProduct.IntersectionForm
 import TauCeti.AlgebraicTopology.Sphere.SimplyConnected
-import TauCeti.Geometry.Manifold.Degree.Homological
+import TauCeti.Analysis.Complex.RiemannSurface.MappingDegree
 import TauCeti.Geometry.Manifold.Instances.OnePoint.Degree
 import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Multiplicity
-import TauCeti.Topology.Homotopy.Product
 
 /-!
 # Spheres of the two ruling classes of `S² × S²` meet once, transversally
@@ -23,12 +22,11 @@ pseudoholomorphic spheres: for every almost complex structure `J` on `S² × S²
 `J`-holomorphic sphere of bidegree `(1, 0)` and one of bidegree `(0, 1)` meet in exactly one point,
 and transversally.
 
-**The intersection number.** Let `u, v : S² → S² × S²` be `C¹` maps such that the second component
-of `u` and the first component of `v` have degree zero. These components are null-homotopic by
-Hopf's theorem, so `u` factors up to homotopy through a slice `S² × pt` and `v` through a slice
-`pt × S²`. Hence `u_*[S²] = deg (pr₁ ∘ u) A` and `v_*[S²] = deg (pr₂ ∘ v) B`, and
-`u_*[S²] · v_*[S²] = deg (pr₁ ∘ u) deg (pr₂ ∘ v)`
-(`ContMDiff.intersectionForm_prod_mapFundamentalClass_eq_degree_mul_degree`).
+**The intersection number.** For maps `u, v : S² → S² × S²`,
+`u_*[S²] · v_*[S²] = deg (pr₁ ∘ u) deg (pr₂ ∘ v) + deg (pr₂ ∘ u) deg (pr₁ ∘ v)`
+(`TauCeti.HomologicalOrientation.intersectionForm_prod_mapFundamentalClass_eq`), which is `1` for
+spheres of bidegrees `(1, 0)` and `(0, 1)`. For smooth maps these degrees are the mapping degrees
+(`ContMDiff.degree_complexHomologicalOrientation_eq_degree`) which define the bidegree.
 
 **Positivity.** The number of common points of two distinct embedded pseudoholomorphic curves, with
 multiplicities, is their intersection number, up to a sign depending on the orientation. So two
@@ -39,8 +37,6 @@ so that the statements are symmetric in the two rulings.
 
 ## Main results
 
-* `ContMDiff.intersectionForm_prod_mapFundamentalClass_eq_degree_mul_degree`: the intersection
-  number of a sphere in a multiple of `A` and a sphere in a multiple of `B`.
 * `TauCeti.existsUnique_mem_range_inter_range_of_mk_mem_bidegreeMarkedSphereModuli`: embedded
   spheres of the two ruling classes have exactly one common point.
 * `TauCeti.isCompl_range_mfderiv_of_mk_mem_bidegreeMarkedSphereModuli`: they are transverse there.
@@ -84,63 +80,6 @@ local notation "oS" => (Manifold.Orientation.reindex
 
 /-- The homological orientation of the Riemann sphere as a complex manifold. -/
 local notation "hoS" => complexHomologicalOrientation (OnePoint ℂ)
-
-/-! ### The intersection number -/
-
-/-- The homological degree of a `C¹` self-map of the Riemann sphere is its mapping degree. -/
-private theorem degree_complexHomologicalOrientation_onePoint {f : C(OnePoint ℂ, OnePoint ℂ)}
-    (hf : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) 1 f) :
-    (hoS).degree hoS Complex.finrank_real_complex f = degree oS oS f := by
-  rw [complexHomologicalOrientation_def]
-  exact Manifold.Orientation.degree_toHomologicalOrientation_eq_degree
-    Complex.finrank_real_complex _ _ hf f.continuous.isProperMap
-
-open HomologicalOrientation in
-/-- **The intersection number of spheres in multiples of the two ruling classes.** Let `u` and `v`
-be `C¹` maps `S² → S² × S²` such that the second component of `u` and the first component of `v`
-have degree `0`. Then `u_*[S²] · v_*[S²] = deg (pr₁ ∘ u) deg (pr₂ ∘ v)` for the product of the
-complex orientations of the two factors. -/
-theorem _root_.ContMDiff.intersectionForm_prod_mapFundamentalClass_eq_degree_mul_degree
-    {u v : C(OnePoint ℂ, OnePoint ℂ × OnePoint ℂ)}
-    (hu : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 1 u)
-    (hv : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 1 v)
-    (hu0 : degree oS oS (Prod.snd ∘ u) = 0) (hv0 : degree oS oS (Prod.fst ∘ v) = 0) :
-    (HomologicalOrientation.prod Complex.finrank_real_complex hoS hoS).intersectionForm
-        finrank_real_complex_prod rfl
-      ((hoS).mapFundamentalClass Complex.finrank_real_complex u)
-      ((hoS).mapFundamentalClass Complex.finrank_real_complex v) =
-      degree oS oS (Prod.fst ∘ u) * degree oS oS (Prod.snd ∘ v) := by
-  let e : OnePoint ℂ ≃ₜ TopCat.sphere.{0} 2 :=
-    (onePointEquivSphereOfFinrankEq (ι := Fin (2 + 1)) (V := ℂ) (by simp)).trans
-      Homeomorph.ulift.symm
-  have h₁ : (hoS).mapFundamentalClass Complex.finrank_real_complex u =
-      degree oS oS (Prod.fst ∘ u) • (hoS).mapFundamentalClass Complex.finrank_real_complex
-        ((ContinuousMap.id (OnePoint ℂ)).prodMk (ContinuousMap.const _ OnePoint.infty)) := by
-    have hn := (ContMDiff.degree_onePoint_eq_zero_iff_nullhomotopic
-      (u := ContinuousMap.snd.comp u) (contMDiff_snd.comp hu)).1 hu0
-    rw [(hoS).mapFundamentalClass_eq_of_homotopic _ (hn.homotopic_prodMk_const OnePoint.infty)]
-    refine ((hoS).mapFundamentalClass_comp_eq_degree_smul hoS Complex.finrank_real_complex
-      Complex.finrank_real_complex ((ContinuousMap.id (OnePoint ℂ)).prodMk
-        (ContinuousMap.const _ OnePoint.infty)) (ContinuousMap.fst.comp u)).trans ?_
-    rw [degree_complexHomologicalOrientation_onePoint (contMDiff_fst.comp hu)]
-    rfl
-  have h₂ : (hoS).mapFundamentalClass Complex.finrank_real_complex v =
-      degree oS oS (Prod.snd ∘ v) • (hoS).mapFundamentalClass Complex.finrank_real_complex
-        ((ContinuousMap.const _ OnePoint.infty).prodMk (ContinuousMap.id (OnePoint ℂ))) := by
-    have hn := (ContMDiff.degree_onePoint_eq_zero_iff_nullhomotopic
-      (u := ContinuousMap.fst.comp v) (contMDiff_fst.comp hv)).1 hv0
-    rw [(hoS).mapFundamentalClass_eq_of_homotopic _ (hn.homotopic_const_prodMk OnePoint.infty)]
-    refine ((hoS).mapFundamentalClass_comp_eq_degree_smul hoS Complex.finrank_real_complex
-      Complex.finrank_real_complex ((ContinuousMap.const _ OnePoint.infty).prodMk
-        (ContinuousMap.id (OnePoint ℂ))) (ContinuousMap.snd.comp v)).trans ?_
-    rw [degree_complexHomologicalOrientation_onePoint (contMDiff_snd.comp hv)]
-    rfl
-  have h := intersectionForm_prod_mapFundamentalClass_prodMk_const_const_prodMk hoS hoS
-    Complex.finrank_real_complex Complex.finrank_real_complex e e OnePoint.infty
-      OnePoint.infty
-  rw [h₁, h₂]
-  simp only [map_zsmul, LinearMap.smul_apply, h, smul_eq_mul, mul_one]
-  exact mul_comm _ _
 
 /-! ### Embedded spheres of the two ruling classes -/
 
@@ -186,12 +125,27 @@ private theorem range_ne_and_abs_intersectionForm_homologyClass_eq_one
       ContinuousMap.ext fun x ↦ (congrFun C.coe_toContinuousMap x).trans (congrFun hfu x)
     have hDv : D.toContinuousMap = v.toContinuousMap :=
       ContinuousMap.ext fun x ↦ (congrFun D.coe_toContinuousMap x).trans (congrFun hgv x)
+    let e : OnePoint ℂ ≃ₜ TopCat.sphere.{0} 2 :=
+      (onePointEquivSphereOfFinrankEq (ι := Fin (2 + 1)) (V := ℂ) (by simp)).trans
+        Homeomorph.ulift.symm
+    -- The homological degrees of the components are their mapping degrees.
+    have hd (g : C(OnePoint ℂ, OnePoint ℂ)) (hg : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) 1 g) :
+        (hoS).degree hoS Complex.finrank_real_complex g = degree oS oS g :=
+      hg.degree_complexHomologicalOrientation_eq_degree g.continuous.isProperMap
+    have hus' : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 1 u := hus.of_le (by simp)
+    have hvs' : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 1 v := hvs.of_le (by simp)
     rw [EmbeddedPseudoholomorphicCurve.homologyClass_def,
       EmbeddedPseudoholomorphicCurve.homologyClass_def, hCu, hDv]
-    refine (congrArg abs (ContMDiff.intersectionForm_prod_mapFundamentalClass_eq_degree_mul_degree
-      (u := u.toContinuousMap) (v := v.toContinuousMap) (hus.of_le (by simp))
-      (hvs.of_le (by simp)) hu₂ hv₁)).trans ?_
-    exact (congrArg abs (congrArg₂ (· * ·) hu₁ hv₂)).trans (by norm_num)
+    refine (congrArg abs (HomologicalOrientation.intersectionForm_prod_mapFundamentalClass_eq hoS
+      hoS Complex.finrank_real_complex Complex.finrank_real_complex e e hoS hoS
+      Complex.finrank_real_complex Complex.finrank_real_complex u.toContinuousMap
+      v.toContinuousMap)).trans ?_
+    rw [hd _ (contMDiff_fst.comp hus'), hd _ (contMDiff_snd.comp hvs'),
+      hd _ (contMDiff_snd.comp hus'), hd _ (contMDiff_fst.comp hvs')]
+    simp only [ContinuousMap.coe_comp, ContinuousMap.fst_apply, ContinuousMap.snd_apply,
+      NonconstantMap.coe_toContinuousMap]
+    rw [hu₁, hu₂, hv₁, hv₂]
+    norm_num
 
 open EmbeddedPseudoholomorphicCurve in
 /-- Embedded spheres of bidegrees `(1, 0)` and `(0, 1)` meet in one point, transversally. -/

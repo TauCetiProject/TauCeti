@@ -29,9 +29,12 @@ these two bidegrees are embedded. Then through each point passes exactly one sph
 (`TauCeti.isPartition_setOf_range_mk_mem_bidegreeMarkedSphereModuli`). This file proves that the two
 partitions are smooth transverse rulings
 (`TauCeti.exists_isTransverseRulingPair_of_mk_mem_bidegreeMarkedSphereModuli`): there are smooth
-submersions `p` and `q` from `S² × S²` onto `S²` whose fibres are the spheres of bidegree `(1, 0)`
-and `(0, 1)`. So the map that sends `(s, t)` to the intersection point of the sphere of bidegree
-`(1, 0)` through `v t` and the sphere of bidegree `(0, 1)` through `u s` is a diffeomorphism
+submersions `p` and `q` from `S² × S²` onto `S²` such that every sphere of bidegree `(1, 0)`
+parametrizes a fibre of `p`, and every sphere of bidegree `(0, 1)` a fibre of `q`. Since a sphere of
+each class passes through every point (`TauCeti.exists_mk_mem_bidegreeMarkedSphereModuli_apply_eq`),
+every fibre arises in this way. So the map that sends `(s, t)` to the intersection point of the
+sphere of bidegree `(1, 0)` through `v t` and the sphere of bidegree `(0, 1)` through `u s` is a
+diffeomorphism
 (`TauCeti.exists_diffeomorph_range_inter_range_eq_singleton_of_mk_mem`), and every closed form that
 tames `J` is symplectomorphic to a split form
 (`TauCeti.exists_diffeomorph_mpullback_eq_prod_smul_fubiniStudyForm_of_mk_mem`).
@@ -57,7 +60,7 @@ the rulings on a parameter of `J` is not treated.
 ## Main results
 
 * `TauCeti.exists_isTransverseRulingPair_of_mk_mem_bidegreeMarkedSphereModuli`: the spheres of the
-  two ruling classes are the leaves of two smooth transverse rulings.
+  two ruling classes parametrize the leaves of two smooth transverse rulings.
 * `TauCeti.exists_diffeomorph_range_inter_range_eq_singleton_of_mk_mem`: the diffeomorphism of
   `S² × S²` by intersections of the leaves.
 * `TauCeti.exists_diffeomorph_mpullback_eq_prod_smul_fubiniStudyForm_of_mk_mem`: closed forms that
@@ -112,52 +115,6 @@ variable {J : SmoothAlmostComplexStructure (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 
   {m n : ℤ} {u v : NonconstantMap (OnePoint ℂ) (OnePoint ℂ × OnePoint ℂ)} {z w : OnePoint ℂ}
 
 /-! ### Smooth families of ruling spheres -/
-
-/-- If a function `k` vanishes along `v` and is regular at `v t = x`, then its derivative is onto on
-every complement of the tangent space of `v` at `x`. -/
-private theorem exists_mvfderiv_mfderiv_eq_of_isCompl {k : OnePoint ℂ × OnePoint ℂ → ℂ}
-    {f g : OnePoint ℂ → OnePoint ℂ × OnePoint ℂ} {s t : OnePoint ℂ} (hst : f s = g t)
-    (hk : MDifferentiableAt I₂ 𝓘(ℝ, ℂ) k (g t)) (hg : MDifferentiableAt 𝓘(ℝ, ℂ) I₂ g t)
-    (hkr : IsRegularPoint I₂ 𝓘(ℝ, ℂ) k (g t)) (hkg : ∀ᶠ t' in 𝓝 t, (k ∘ g) t' = 0)
-    (hc : IsCompl ((mfderiv 𝓘(ℝ, ℂ) I₂ f s).range : Submodule ℝ (ℂ × ℂ))
-      ((mfderiv 𝓘(ℝ, ℂ) I₂ g t).range : Submodule ℝ (ℂ × ℂ))) (c : ℂ) :
-    ∃ a, mvfderiv I₂ k (f s) (mfderiv 𝓘(ℝ, ℂ) I₂ f s a) = c := by
-  obtain ⟨b, hb⟩ := (isRegularPoint_iff.1 hkr) c
-  obtain ⟨_, ⟨a, rfl⟩, _, ⟨a', rfl⟩, hab⟩ :=
-    Submodule.mem_sup.1 (hc.sup_eq_top.ge (Submodule.mem_top (x := (b : ℂ × ℂ))))
-  -- `dk` vanishes on the tangent space of `g`, since `k ∘ g = 0` near `t`.
-  have h0 : mfderiv I₂ 𝓘(ℝ, ℂ) k (g t) (mfderiv 𝓘(ℝ, ℂ) I₂ g t a') = 0 := by
-    have h := (mfderiv_comp t hk hg).symm.trans
-      ((Filter.EventuallyEq.mfderiv_eq (f₁ := fun _ ↦ (0 : ℂ)) (Filter.EventuallyEq.symm hkg)
-        ).symm.trans mfderiv_const)
-    exact DFunLike.congr_fun h a'
-  refine ⟨a, ?_⟩
-  rw [hst]
-  refine Eq.trans ?_ hb
-  rw [← hab]
-  exact ((map_add (mfderiv I₂ 𝓘(ℝ, ℂ) k (g t)) _ _).trans
-    ((congrArg (_ + ·) h0).trans (add_zero _))).symm
-
-/-- The smooth `J`-holomorphic maps near a sphere of bidegree `(m, n)` are nonconstant and of the
-same bidegree. -/
-private theorem eventually_exists_mk_mem
-    (hu : Quotient.mk _ (u, z) ∈ bidegreeMarkedSphereModuli J m n) :
-    ∀ᶠ f : C(OnePoint ℂ, OnePoint ℂ × OnePoint ℂ) in 𝓝 u.toContinuousMap,
-      ContMDiff 𝓘(ℝ, ℂ) I₂ ∞ f →
-        IsPseudoholomorphic (ofComplexManifold ℂ (OnePoint ℂ)) J f →
-          ∃ f' : NonconstantMap (OnePoint ℂ) (OnePoint ℂ × OnePoint ℂ), f'.toContinuousMap = f ∧
-            Quotient.mk _ (f', z) ∈ bidegreeMarkedSphereModuli J m n := by
-  have hc : Continuous fun f : NonconstantMap (OnePoint ℂ) (OnePoint ℂ × OnePoint ℂ) ↦
-      (Quotient.mk _ (f, z) :
-        MarkedUnparametrizedMap PSL(2, ℂ) (OnePoint ℂ) (OnePoint ℂ × OnePoint ℂ)) :=
-    continuous_quotient_mk'.comp (.prodMk_left z)
-  have hW := hc.tendsto u ((isLocallyConstant_markedSphereBidegree.isOpen_fiber (m, n)).mem_nhds
-    (markedSphereBidegree_eq_of_mem hu))
-  filter_upwards [NonconstantMap.isOpenEmbedding_toContinuousMap.image_mem_nhds.2 hW]
-  rintro _ ⟨f, hfd, rfl⟩ hfs hfh
-  have hd := (markedSphereBidegree_mk_of_contMDiff hfs z).symm.trans hfd
-  exact ⟨f, rfl, mk_mem_bidegreeMarkedSphereModuli_iff.2
-    ⟨hfs, hfh, congrArg Prod.fst hd, congrArg Prod.snd hd⟩⟩
 
 /-- `f^*(T(S² × S²), J)` as a real vector bundle, by restriction of scalars. -/
 local instance instVectorBundleRealPullbackRulingSmooth
@@ -247,29 +204,22 @@ private theorem exists_contMDiffAt_mk_mem (hmn : m * n = 0) {y y' : OnePoint ℂ
     rw [prod_pure_pure] at h
     exact tendsto_nhds_unique (tendsto_pure_nhds _ _) h
   · have hs := extChartAt_source_mem_nhds (I := I₂) (u y)
-    filter_upwards [hτ.eventually hV, hs, hτ.eventually (hlim.eventually
-      (eventually_exists_mk_mem hu)), ((hVu y).comp (hτ.prodMk tendsto_const_nhds)).eventually hs]
-      with x hx hxs hxm hxs'
-    obtain ⟨f', hf', hm'⟩ := hxm (V (τ x)).contMDiff hx.1
-    exact ⟨(extChartAt I₂ (u y)).injOn hxs' hxs hx.2.1, hx.2.2, f', congrArg DFunLike.coe hf', hm'⟩
+    filter_upwards [hτ.eventually hV, hs, hτ.eventually (hlim.eventually_mem
+      (NonconstantMap.isOpenEmbedding_toContinuousMap.image_mem_nhds.2
+        (eventually_mk_mem_bidegreeMarkedSphereModuli hu))),
+      ((hVu y).comp (hτ.prodMk tendsto_const_nhds)).eventually hs] with x hx hxs hxm hxs'
+    obtain ⟨f', hf'm, hf'⟩ := hxm
+    have hfV : ⇑f' = V (τ x) := congrArg DFunLike.coe hf'
+    refine ⟨(extChartAt I₂ (u y)).injOn hxs' hxs hx.2.1, hx.2.2, f', hfV, hf'm ?_ ?_⟩
+    · rw [hfV]
+      exact (V (τ x)).contMDiff
+    · rw [hfV]
+      exact hx.1
 
 /-! ### The label of a leaf
 
 In this section `v` is a sphere of one ruling class, and `p x` is the parameter of the point at
 which the sphere of the other ruling class through `x` meets `v`. -/
-
-/-- A plane in `ℂ × ℂ` in the kernel of a surjection onto `ℂ` is the kernel, by dimension. -/
-private theorem range_eq_ker_of_injective_of_surjective {L : ℂ →L[ℝ] ℂ × ℂ} {M : ℂ × ℂ →L[ℝ] ℂ}
-    (hL : Injective L) (hM : Surjective M) (h : ∀ a, M (L a) = 0) : L.range = M.ker := by
-  refine Submodule.eq_of_le_of_finrank_eq ?_ ?_
-  · rintro _ ⟨a, rfl⟩
-    exact LinearMap.mem_ker.2 (h a)
-  · have h₁ := LinearMap.finrank_range_of_inj (f := L.toLinearMap) hL
-    have h₂ := M.toLinearMap.finrank_range_add_finrank_ker
-    rw [LinearMap.range_eq_top.2 hM, finrank_top, finrank_real_complex_prod,
-      Complex.finrank_real_complex] at h₂
-    rw [Complex.finrank_real_complex] at h₁
-    exact h₁.trans (by omega)
 
 /-- The function `p` assigns to `x` the parameter of a point of `v` which lies on a `J`-holomorphic
 sphere of bidegree `(m, n)` through `x`. -/
@@ -346,27 +296,24 @@ private theorem IsLeafLabel.contMDiffAt_of_notMem_range (hp : IsLeafLabel J m n 
   obtain ⟨hvs, -⟩ := mk_mem_bidegreeMarkedSphereModuli_iff.1 hv
   have hve := hemb' _ _ hv
   -- A local defining function `k` of `v`. Its derivative is onto on the tangent plane of `u`.
-  obtain ⟨S, hS, hx₁, k, hk, hkv, hkr⟩ := SmoothEmbedding.exists_contMDiffOn_eq_zero
-    (⟨⟨v, hvs⟩, hve⟩ : SmoothEmbedding 𝓘(ℝ, ℂ) I₂ ∞ (OnePoint ℂ) (OnePoint ℂ × OnePoint ℂ))
-    (P := ℂ) (by simp) (by rw [finrank_real_complex_prod, Complex.finrank_real_complex])
-    (p (u y))
-  change v (p (u y)) ∈ S at hx₁
-  have hk0 : ∀ᶠ t in 𝓝 (p (u y)), (k ∘ v) t = 0 :=
+  obtain ⟨S, hS, hx₁, k, hk, hkv, hkr⟩ :=
+    (SmoothEmbedding.ofIsSmoothEmbedding v hve).exists_contMDiffOn_eq_zero (P := ℂ) (by simp)
+      (by rw [finrank_real_complex_prod, Complex.finrank_real_complex]) (p (u y))
+  simp only [SmoothEmbedding.coe_ofIsSmoothEmbedding, SmoothEmbedding.ofIsSmoothEmbedding_apply]
+    at hx₁ hkv
+  have hk0 : ∀ᶠ t in 𝓝 (p (u y)), k (v t) = 0 :=
     (hvs.continuous.continuousAt.eventually (hS.mem_nhds hx₁)).mono fun t ht ↦
       (hkv _ ht).1 (mem_range_self t)
   have hkS := hk.contMDiffAt (hS.mem_nhds hx₁)
   obtain ⟨V, hV, hV₀, hVev⟩ := exists_contMDiffAt_mk_mem hmn hy hu (hemb _ _ hu)
-    (by rw [hy']; exact hkS) (exists_mvfderiv_mfderiv_eq_of_isCompl hy'
-      (hkS.mdifferentiableAt (by simp)) (hvs.mdifferentiableAt (by simp)) (hkr _ hx₁) hk0
+    (by rw [hy']; exact hkS) ((hkr _ hx₁).surjective_mfderiv_comp_mfderiv hk0 hy'
       (isCompl_range_mfderiv_of_mk_mem_bidegreeMarkedSphereModuli hmn hadd hu hv (hemb _ _ hu) hve
-        hy'))
+        hy').sup_eq_top)
   -- The sphere `V x` through `x` meets `v` at the point `V x y'`, since `k` vanishes there.
   have hpV : ∀ᶠ x in 𝓝 (u y), v (p x) = V x y' := by
     filter_upwards [hVev, hV.continuousAt.eventually (hS.mem_nhds (by
-    change V (u y) y' ∈ S; rwa [hV₀, hy']))]
-      with x ⟨hx, hkx, f, hf, hfm⟩ hxS
+      simpa only [hV₀, hy'] using hx₁))] with x ⟨hx, hkx, f, hf, hfm⟩ hxS
     obtain ⟨t, ht⟩ := (hkv _ hxS).2 (by rw [hkx, hy']; exact hk0.self_of_nhds)
-    change v t = V x y' at ht
     rw [hp.eq_of_mem_range hmn hadd hemb hemb' hv hfm ⟨y, by rw [hf, hx]⟩ (t := t)
       ⟨y', by rw [hf, ht]⟩, ht]
   -- So `p` is the composite of `x ↦ V x y'` with a local smooth left inverse of `v`.
@@ -441,15 +388,10 @@ private theorem IsLeafLabel.surjective_mfderiv (hp : IsLeafLabel J m n v p)
   have hx : (v₂ ∘ p₂ ∘ v) (p (v₂ w₂)) = v₂ w₂ := by
     obtain ⟨u, z, hu, hz, hx⟩ := hp.exists_mem (v₂ w₂)
     exact congrArg v₂ (hp₂.eq_of_mem_range hmn hadd hemb hemb' hv₂ hu hx ⟨z, hz⟩)
-  have hd := mfderiv_comp (p (v₂ w₂))
-    ((hp.contMDiff hmn hadd hemb hemb' hv hcov').mdifferentiable (by simp) _)
-    (hσ.mdifferentiable (by simp) _)
-  rw [hid, mfderiv_id] at hd
-  intro c
-  have h : mfderiv I₂ 𝓘(ℝ, ℂ) p ((v₂ ∘ p₂ ∘ v) (p (v₂ w₂)))
-      (mfderiv 𝓘(ℝ, ℂ) I₂ (v₂ ∘ p₂ ∘ v) (p (v₂ w₂)) c) = c := (DFunLike.congr_fun hd c).symm
   rw [← hx]
-  exact ⟨_, h⟩
+  exact isRegularPoint_iff.1 (isRegularPoint_of_comp_eventuallyEq_id
+    ((hp.contMDiff hmn hadd hemb hemb' hv hcov').mdifferentiable (by simp) _)
+    (hσ.mdifferentiable (by simp) _) (.of_eq hid))
 
 /-- **The ruling spheres are the fibres of the label**, with tangent planes the kernels of its
 derivative. -/
@@ -473,14 +415,10 @@ private theorem IsLeafLabel.isLeafParametrization (hp : IsLeafLabel J m n v p)
     rw [← range_eq_range_of_mk_mem_bidegreeMarkedSphereModuli hmn hu' hu (hemb _ _ hu')
       (hemb _ _ hu) ⟨_, hx', hp.apply_mem_range hmn hemb hu (mem_range_self s)⟩]
     exact mem_range_self z'
-  · -- The tangent plane lies in the kernel, and both have dimension two.
-    have hd := mfderiv_comp t
-      ((hp.contMDiff hmn hadd hemb hemb' hv hcov').mdifferentiable (by simp) _)
-      (hus.mdifferentiable (by simp) t)
-    rw [show p ∘ u = fun _ ↦ p (u s) from funext hconst, mfderiv_const] at hd
-    exact range_eq_ker_of_injective_of_surjective (hinj t)
-      (hp.surjective_mfderiv hmn hadd hemb hemb' hv hcov' (u t))
-      fun a ↦ (DFunLike.congr_fun hd a).symm
+  · -- The sphere lies in the fibre of the regular point `u t`, and both have dimension two.
+    exact (isRegularPoint_iff.2 (hp.surjective_mfderiv hmn hadd hemb hemb' hv hcov' (u t))
+      ).range_mfderiv_eq_ker_mfderiv (.of_forall hconst) (hinj t)
+        (by rw [finrank_real_complex_prod, Complex.finrank_real_complex])
 
 /-- The labels of the two ruling classes on a sphere of the other class form a pair of transverse
 rulings. -/
@@ -538,20 +476,6 @@ end Label
 
 /-! ### The two rulings -/
 
-/-- A sphere of a ruling class passes through every point, once one of them exists. -/
-private theorem exists_mk_mem_apply_eq (hmn : m * n = 0) (hadd : m + n = 1)
-    (hemb : ∀ (u : NonconstantMap (OnePoint ℂ) (OnePoint ℂ × OnePoint ℂ)) (z : OnePoint ℂ),
-      Quotient.mk _ (u, z) ∈ bidegreeMarkedSphereModuli J m n →
-        Manifold.IsSmoothEmbedding 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ u) {a : ℝ}
-    (hJ : ((a • OnePoint.fubiniStudyForm).prod (a • OnePoint.fubiniStudyForm)).Tames J)
-    (hu : Quotient.mk _ (u, z) ∈ bidegreeMarkedSphereModuli J m n) (x : OnePoint ℂ × OnePoint ℂ) :
-    ∃ (u : NonconstantMap (OnePoint ℂ) (OnePoint ℂ × OnePoint ℂ)) (z : OnePoint ℂ),
-      Quotient.mk _ (u, z) ∈ bidegreeMarkedSphereModuli J m n ∧ u z = x := by
-  obtain ⟨⟨y, hy⟩, hyx⟩ := (isHomeomorph_domRestrict_eval_bidegreeMarkedSphereModuli hmn hemb hJ
-    hadd ⟨_, hu⟩).surjective x
-  induction y using Quotient.inductionOn with | h y =>
-  exact ⟨y.1, y.2, hy, (MarkedUnparametrizedMap.eval_mk y.1 y.2).symm.trans hyx⟩
-
 section Rulings
 
 variable {a : ℝ}
@@ -574,8 +498,9 @@ and `(0, 1)`, and suppose that all `J`-holomorphic spheres of these two bidegree
 there is a pair of transverse rulings `q, p : S² × S² → S²` such that
 
 * `q` is inverse to `u` along `u`, and `p` is inverse to `v` along `v`;
-* the `J`-holomorphic spheres of bidegree `(1, 0)` are the leaves of `p`, and those of bidegree
-  `(0, 1)` are the leaves of `q`;
+* every `J`-holomorphic sphere of bidegree `(1, 0)` parametrizes a leaf of `p`, and every one of
+  bidegree `(0, 1)` a leaf of `q` (every leaf arises in this way, since a sphere of each class
+  passes through every point by `TauCeti.exists_mk_mem_bidegreeMarkedSphereModuli_apply_eq`);
 * the leaves of both rulings are `J`-complex. -/
 theorem exists_isTransverseRulingPair_of_mk_mem_bidegreeMarkedSphereModuli :
     ∃ q p : OnePoint ℂ × OnePoint ℂ → OnePoint ℂ,
@@ -592,8 +517,8 @@ theorem exists_isTransverseRulingPair_of_mk_mem_bidegreeMarkedSphereModuli :
   have h₂ : (1 : ℤ) + 0 = 1 := add_zero 1
   have h₁' : (0 : ℤ) * 1 = 0 := zero_mul 1
   have h₂' : (0 : ℤ) + 1 = 1 := zero_add 1
-  have hcov := exists_mk_mem_apply_eq h₁ h₂ hemb hJ hu
-  have hcov' := exists_mk_mem_apply_eq h₁' h₂' hemb' hJ hv
+  have hcov := exists_mk_mem_bidegreeMarkedSphereModuli_apply_eq h₁ hemb hJ h₂ ⟨_, hu⟩
+  have hcov' := exists_mk_mem_bidegreeMarkedSphereModuli_apply_eq h₁' hemb' hJ h₂' ⟨_, hv⟩
   obtain ⟨p, hp⟩ := exists_isLeafLabel h₁ h₂ hemb hemb' hcov hv
   obtain ⟨q, hq⟩ := exists_isLeafLabel h₁' h₂' hemb' hemb hcov' hu
   refine ⟨q, p, hp.isTransverseRulingPair h₁ h₂ hemb hemb' hv hcov' hu hcov hq, fun s ↦ ?_,

@@ -50,7 +50,7 @@ neighbourhood of `u(M)`
 * `TauCeti.SobolevSection.hasStrictFDerivAt_comp_expChart_apply`: the derivative at `ξ = 0` of
   `f (exp_u ξ (x))` is `ξ ↦ df (ξ x)`.
 * `TauCeti.SobolevSection.contMDiffAt_expChart_apply`: the value `exp_u ξ (x)` is a smooth function
-  of `ξ` at `ξ = 0`.
+  of `ξ` wherever `ξ x` lies in the domain of the exponential map, in particular at `ξ = 0`.
 * `TauCeti.SobolevSection.expChart_ofExponentLEL`,
   `TauCeti.SobolevSection.ofExponentLEL_mem_expChart_source_iff`: it commutes with lowering the
   exponent `p`.
@@ -234,19 +234,19 @@ theorem hasStrictFDerivAt_comp_expChart_apply {G : Type*} [NormedAddCommGroup G]
   rw [hfun]
   exact h1
 
-/-- **The value of the exponential chart at a point is smooth in the section** at the zero section:
-for every `x`, the map `ξ ↦ exp_u ξ (x)` from `W^{1,p}(u^* TN)` to `N` is smooth at `ξ = 0`. -/
-theorem contMDiffAt_expChart_apply (x : M) :
+/-- **The value of the exponential chart at a point is smooth in the section.** For every `x`, the
+map `ξ ↦ exp_u ξ (x)` from `W^{1,p}(u^* TN)` to `N` is smooth at every `ξ₀` whose value at `x` lies
+in the domain of the exponential map at `u x`, in particular at `ξ₀ = 0`. -/
+theorem contMDiffAt_expChart_apply (x : M) {ξ₀ : SobolevSection A volume p 1}
+    (hξ₀ : toSection ξ₀ x ∈ Manifold.expDomain J N (u x)) :
     ContMDiffAt 𝓘(ℝ, SobolevSection A volume p 1) J ∞
-      (fun ξ : SobolevSection A volume p 1 ↦ expChart hu h hU hr ξ x) 0 := by
-  have h0 : evalL (A := A) h x (0 : SobolevSection A volume p 1) = 0 := map_zero _
+      (fun ξ : SobolevSection A volume p 1 ↦ expChart hu h hU hr ξ x) ξ₀ := by
   have he : ContMDiffAt 𝓘(ℝ, TangentSpace J (u x)) J ∞ (Manifold.riemannianExp J N (u x))
-      (evalL (A := A) h x (0 : SobolevSection A volume p 1)) := by
-    rw [h0]
-    exact Manifold.contMDiffAt_riemannianExp (Manifold.zero_mem_expDomain _)
-  refine (he.comp (0 : SobolevSection A volume p 1)
-    (evalL (A := A) h x).contDiff.contMDiff.contMDiffAt).congr_of_eventuallyEq
-      (.of_forall fun ξ ↦ ?_)
+      (evalL (A := A) h x ξ₀) := by
+    rw [evalL_apply]
+    exact Manifold.contMDiffAt_riemannianExp hξ₀
+  refine (he.comp ξ₀ (evalL (A := A) h x).contDiff.contMDiff.contMDiffAt).congr_of_eventuallyEq
+    (.of_forall fun ξ ↦ ?_)
   exact (expChart_apply hu h hU hr ξ x).trans
     (congrArg (Manifold.riemannianExp J N (u x)) (evalL_apply h x ξ).symm)
 

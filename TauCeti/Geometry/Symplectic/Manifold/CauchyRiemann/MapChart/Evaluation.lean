@@ -146,7 +146,9 @@ private theorem contDiffAt_and_fderiv_comp_expChart_apply [IsManifold 𝓘(ℝ, 
   have he0 : e 0 x = u x := congrFun (expChart_zero u.contMDiff hc hU hr) x
   refine ⟨contMDiffAt_iff_contDiffAt.1 (ContMDiffAt.comp (I' := I') (g := h)
     (f := fun ξ ↦ e ξ x) 0 (by rwa [he0])
-    ((contMDiffAt_expChart_apply u.contMDiff hc hU hr x).of_le (by simp))), fun ξ ↦ ?_⟩
+    ((contMDiffAt_expChart_apply u.contMDiff hc hU hr x (by
+      rw [toSection_zero hc, Pi.zero_apply]
+      exact Manifold.zero_mem_expDomain (I := I') _)).of_le (by simp))), fun ξ ↦ ?_⟩
   have hd := hasStrictFDerivAt_comp_expChart_apply (A := A)
     (u := ⟨u, u.contMDiff.continuous⟩) u.contMDiff hc hU hr (x := x) (hh.of_le hn)
   rw [hd.hasFDerivAt.fderiv]
@@ -279,7 +281,9 @@ theorem exists_contMDiffAt_isPseudoholomorphic_apply_eq_apply_eq
       (g := fun ξ ↦ e ξ x) (f := g) _ ?_ hg.contMDiffAt) (hV.mono fun τ hτ ↦ congrFun hτ x)
     rw [hg0]
     exact (contMDiffAt_expChart_apply (u := ⟨u, u.contMDiff.continuous⟩) u.contMDiff
-      (.of_finrank_lt hp) hU hr x).of_le (by simp)
+      (.of_finrank_lt hp) hU hr x (by
+        rw [toSection_zero (A := A) (.of_finrank_lt hp), Pi.zero_apply]
+        exact Manifold.zero_mem_expDomain (I := I') _)).of_le (by simp)
   · refine ((tendsto_expChart (u := ⟨u, u.contMDiff.continuous⟩) u.contMDiff hU hr hp huU x).comp
       ((hgt.mono_right nhdsWithin_le_nhds).prodMap tendsto_id)).congr' ?_
     filter_upwards [tendsto_fst.eventually hV] with q hq
