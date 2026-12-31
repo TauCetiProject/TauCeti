@@ -39,7 +39,8 @@ def positiveIsometryGroup : Subgroup (s.lattice ≃ₗ[ℤ] s.lattice) :=
 theorem mem_positiveIsometryGroup_iff {g : s.lattice ≃ₗ[ℤ] s.lattice} :
     g ∈ s.positiveIsometryGroup ↔
       g ∈ (B.restrict s.lattice).isometryGroup ∧ 0 < B (g s.latticeDelta) s.δ := by
-  erw [positiveIsometryGroup, BilinForm.mem_positiveIsometryGroup_iff]
+  unfold positiveIsometryGroup
+  refine (BilinForm.mem_positiveIsometryGroup_iff _ _ _).trans ?_
   simp only [restrict_apply, domRestrict_apply, coe_latticeDelta]
 
 variable {s} {g : s.lattice ≃ₗ[ℤ] s.lattice}
@@ -76,8 +77,9 @@ theorem three_le_apply_latticeDelta_f (hg : g ∈ s.positiveIsometryGroup) (i : 
       hi (by simpa using hp) (x := s.latticeF i) (by simp) (by simp)
   have h := s.three_le_apply_δ (g⁻¹ (s.latticeF i)).property h0 hpos
   have he : B (g s.latticeDelta) (s.f i) = B (g⁻¹ (s.latticeF i)) s.δ := by
-    simpa using (mem_isometryGroup_iff.mp hi (g s.latticeDelta) (s.latticeF i)).symm.trans
-      (s.isSymm_restrict_lattice.eq _ _)
+    have hg' := (s.mem_positiveIsometryGroup_iff.mp hg).1
+    simpa using ((apply_symm_apply_of_mem_isometryGroup hg' (s.latticeF i) s.latticeDelta).trans
+      (s.isSymm_restrict_lattice.eq _ _)).symm
   rwa [he]
 
 end LinearMap.BilinForm.IsotropicTenSequence

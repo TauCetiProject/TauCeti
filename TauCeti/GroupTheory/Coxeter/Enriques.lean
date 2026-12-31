@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.BilinearForm.Enriques.PositiveIsometryGroup
 public import TauCeti.LinearAlgebra.BilinearForm.Enriques.T237
 import TauCeti.Algebra.Order.BigOperators.NoetherInequality
 import TauCeti.LinearAlgebra.BilinearForm.ReflectionReduction
+import TauCeti.LinearAlgebra.Matrix.BilinearForm
 
 /-!
 # The positive orthogonal group of the Enriques lattice
@@ -100,7 +101,8 @@ theorem t237Action_simple_apply (i : Fin 10) (x : s.lattice) :
       x + B x (s.t237Root i) • s.t237Root i := by
   let f := (B.restrict s.lattice).flip (s.t237Root i)
   suffices (s.t237Action (t237Diagram.simple i)).toLinearMap =
-      LinearMap.id + f.smulRight (s.t237Root i) from LinearMap.congr_fun this x
+      LinearMap.id + f.smulRight (s.t237Root i) from by
+    simpa [f] using LinearMap.congr_fun this x
   refine s.t237Basis.ext fun j ↦ ?_
   rw [LinearEquiv.coe_toLinearMap, t237Action_apply, ← CoxeterMatrix.toCoxeterSystem_simple,
     CoxeterSystem.reflectionRepresentationOfBasis_simple_basis,
@@ -113,7 +115,7 @@ theorem apply_t237Action_t237Action (w : t237Diagram.Group) (x y : s.lattice) :
     B (s.t237Action w x) (s.t237Action w y) = B x y := by
   have he : B.restrict s.lattice = -Matrix.toBilin s.t237Basis t237Diagram.integralGramMatrix := by
     refine LinearMap.BilinForm.ext_basis s.t237Basis fun i j ↦ ?_
-    simp [-t237Basis_apply, Finsupp.single_apply]
+    simp only [LinearMap.neg_apply, Matrix.toBilin_apply_basis]
     simp [apply_t237Root_t237Root, integralGramMatrix_t237Diagram]
   have hf (u v : s.lattice) :
       B u v = -Matrix.toBilin s.t237Basis t237Diagram.integralGramMatrix u v := by

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.BilinearForm.HodgeIndex
-public import TauCeti.LinearAlgebra.BilinearForm.Isometry
+public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup
 
 /-!
 # Isometries preserving a positive cone
@@ -32,7 +32,7 @@ theorem apply_pos_of_mem_isometryGroup (hB : B.IsSymm) (hh : 0 < B h h)
   have hy : 0 < B (g.symm h) (g.symm h) := by
     rwa [← mem_isometryGroup_iff.mp hg, g.apply_symm_apply]
   have hyh : 0 < B (g.symm h) h := by
-    rwa [apply_symm_eq_apply_of_mem_isometryGroup hB hg]
+    rwa [apply_symm_apply_of_mem_isometryGroup hg, hB.eq]
   rw [← g.apply_symm_apply h, mem_isometryGroup_iff.mp hg]
   exact apply_pos_of_apply_self_pos hB hh hneg hx hy hxh hyh
 
@@ -47,7 +47,8 @@ def positiveIsometryGroup (B : LinearMap.BilinForm R M) (h : M) (hB : B.IsSymm)
       (by rw [mem_isometryGroup_iff.mp hf]; exact hh.le) hq⟩
   inv_mem' := by
     rintro g ⟨hg, hp⟩
-    exact ⟨inv_mem hg, (apply_symm_eq_apply_of_mem_isometryGroup hB hg h).symm ▸ hp⟩
+    refine ⟨inv_mem hg, ?_⟩
+    rwa [LinearEquiv.coe_inv, apply_symm_apply_of_mem_isometryGroup hg, hB.eq]
 
 /-- Membership is determined by preservation of the form and the height of the image of `h`. -/
 theorem mem_positiveIsometryGroup_iff (hB : B.IsSymm) (hh : 0 < B h h)
