@@ -204,8 +204,7 @@ theorem exists_inl_conj_eq_iff {A A' : GL n K} (hA : (A : Matrix n n K).IsSymm)
     simpa [hg, Iff.comm] using h
   · intro halt
     have hnd (M : GL n K) : (toBilin' (M : Matrix n n K)).Nondegenerate :=
-      LinearMap.BilinForm.nondegenerate_toBilin'_of_det_ne_zero' _
-        (M.isUnit.map detMonoidHom).ne_zero
+      LinearMap.BilinForm.nondegenerate_toBilin'_of_det_ne_zero' _ M.det_ne_zero
     exact (exists_inl_conj_eq_iff_equivalent A A' m).mpr <|
       (isSymm_toBilin'_iff_isSymm.mpr hA).equivalent_of_finrank_eq_of_isAlt_iff
         (isSymm_toBilin'_iff_isSymm.mpr hA') hsq (hnd A) (hnd A') rfl halt
