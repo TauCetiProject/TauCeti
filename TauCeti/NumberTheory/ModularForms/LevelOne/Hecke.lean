@@ -51,7 +51,7 @@ of the representatives. The `d` representatives with the same diagonal `(a, d)` 
 multiplies it by `a^(k-1)`. Summing over the factor pairs `ad = n` gives the formula. In
 particular `a₁(Tₙ f) = aₙ(f)` and `a₀(Tₙ f) = (∑_{d ∣ n} d^(k-1)) a₀(f)`. The formula has the
 shape of the level-`N` formula
-`HeckeRing.GL2.qExpansion_coeff_heckeRingHomCharSpace_heckeTCompositeGamma0_of_ne_zero` for the
+`HeckeRing.GL2.qExpansion_coeff_heckeRingHomCharSpace_heckeTCompositeGamma0` for the
 Hecke-ring element `HeckeRing.GL2.heckeTCompositeGamma0 N n`, with trivial character; no
 comparison of the two operators is made here.
 

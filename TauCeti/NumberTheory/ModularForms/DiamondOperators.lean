@@ -738,6 +738,16 @@ theorem diamondOp_coe_cuspForm (k : ℤ) (d : (ZMod N)ˣ)
   rw [coe_diamondOp k d g hg, ModularFormClass.coe_modularForm,
     ModularFormClass.coe_modularForm, coe_diamondOpCusp k d g hg]
 
+/-- The natural-number diamond operators commute with the coercion `S_k(Γ) → M_k(Γ)`. -/
+@[simp]
+theorem diamondOpNat_coe_cuspForm (k : ℤ) (n : ℕ) (f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k) :
+    diamondOpNat k n (f : ModularForm ((Gamma1 N).map (mapGL ℝ)) k) =
+      (diamondOpCuspNat k n f : ModularForm ((Gamma1 N).map (mapGL ℝ)) k) := by
+  by_cases h : n.Coprime N
+  · rw [diamondOpNat_of_coprime k h, diamondOpCuspNat_of_coprime k h, diamondOp_coe_cuspForm]
+  · rw [diamondOpNat_of_not_coprime k h, diamondOpCuspNat_of_not_coprime k h,
+      LinearMap.zero_apply, LinearMap.zero_apply, ← CuspForm.toModularFormₗ_eq_coe, map_zero]
+
 /-- **A cusp form is a `χ`-form exactly when the modular form underlying it is.** Membership in
 either character space is the same family of diamond eigenvalue equations, and the coercion is
 pointwise, so the two conditions transport across it.

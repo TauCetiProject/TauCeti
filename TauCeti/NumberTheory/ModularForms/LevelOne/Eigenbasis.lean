@@ -30,11 +30,10 @@ so every form has trivial nebentypus. Transporting the Atkin–Lehner–Miyake�
 `HeckeRing.GL2.Newform.basis 1 k` along this group equality equips `CuspForm 𝒮ℒ k` with a canonical
 basis `levelOneNewformBasis k` indexed by `Newform 1 k`.
 
-Because the level-one Hecke operators `heckeTLevelOne` and `heckeTCuspLevelOne` share the positive
-Fourier-coefficient divisor-sum formula with the composite Hecke-ring elements
+Because the level-one Hecke operators `heckeTLevelOne` and `heckeTCuspLevelOne` share the
+divisor-sum formula for Fourier coefficients with the composite Hecke-ring elements
 `heckeTCompositeGamma0 1 n` acting at trivial character, the two actions agree across
-`modularFormGamma1OneEquiv` (for `k ≠ 0`) and `cuspFormGamma1OneEquiv` (at every weight). From this
-comparison we obtain:
+`modularFormGamma1OneEquiv` and `cuspFormGamma1OneEquiv`. From this comparison we obtain:
 
 * commutativity of the level-one Hecke operators `heckeTCuspLevelOne` and `heckeTLevelOne`;
 * simultaneous diagonalization of `heckeTCuspLevelOne k n` on `levelOneNewformBasis k`, with
@@ -196,20 +195,20 @@ theorem heckeTCuspLevelOne_cuspFormGamma1OneEquiv (k : ℤ) (n : ℕ) [NeZero n]
   rw [DirichletCharacter.level_one (MulChar.ofUnitHom 1),
     MulChar.one_apply (isUnit_of_subsingleton _), one_mul]
 
-/-- **Compatibility of `heckeTLevelOne` with the composite `Γ₀(1)` Hecke action** at nonzero weight:
-both operators have the same positive Fourier coefficients, which determine a modular form when
-`k ≠ 0`. -/
-theorem heckeTLevelOne_modularFormGamma1OneEquiv {k : ℤ} (hk : k ≠ 0) (n : ℕ) [NeZero n]
+/-- **Compatibility of `heckeTLevelOne` with the composite `Γ₀(1)` Hecke action**: both operators
+have the same Fourier coefficients. -/
+theorem heckeTLevelOne_modularFormGamma1OneEquiv (k : ℤ) (n : ℕ) [NeZero n]
     (F : ModularForm ((Gamma1 1).map (mapGL ℝ)) k) :
     heckeTLevelOne k n (modularFormGamma1OneEquiv k F) =
       modularFormGamma1OneEquiv k
         (heckeRingHomCharSpace k (1 : (ZMod 1)ˣ →* ℂˣ) (heckeTCompositeGamma0 1 n)
           ⟨F, F.mem_modFormCharSpace_one_level_one⟩) := by
-  apply TauCeti.ModularForm.eq_of_forall_pos_qExpansion_coeff_eq one_pos one_mem_strictPeriods_SL hk
-  intro m hm
+  apply _root_.ModularForm.qExpansion_injective one_pos one_mem_strictPeriods_SL
+  ext m
+  dsimp only
   rw [qExpansion_coeff_heckeTLevelOne, _root_.ModularForm.coe_modularFormGamma1OneEquiv_apply,
     _root_.ModularForm.coe_modularFormGamma1OneEquiv_apply,
-    qExpansion_coeff_heckeRingHomCharSpace_heckeTCompositeGamma0_of_ne_zero (NeZero.ne n) _ hm.ne']
+    qExpansion_coeff_heckeRingHomCharSpace_heckeTCompositeGamma0 (NeZero.ne n)]
   refine Finset.sum_congr rfl fun d _ ↦ ?_
   rw [DirichletCharacter.level_one (MulChar.ofUnitHom 1),
     MulChar.one_apply (isUnit_of_subsingleton _), one_mul]
@@ -241,32 +240,18 @@ theorem commute_heckeTCuspLevelOne (k : ℤ) (m n : ℕ) [NeZero m] [NeZero n] :
 theorem commute_heckeTLevelOne (k : ℤ) (m n : ℕ) [NeZero m] [NeZero n] :
     Commute (heckeTLevelOne k m) (heckeTLevelOne k n) := by
   rw [commute_iff_eq]
-  rcases eq_or_ne k 0 with rfl | hk
-  · -- At weight `0` every level-one modular form is constant, so its positive `q`-coefficients
-    -- vanish and `Tₙ` acts by multiplying the constant term by `∑_{d ∣ n} d⁻¹`.
-    apply LinearMap.ext fun f ↦ _root_.ModularForm.qExpansion_injective one_pos
-      one_mem_strictPeriods_SL ?_
-    ext j
-    rcases eq_or_ne j 0 with rfl | hj
-    · simp only [mul_apply_eq_comp, qExpansion_coeff_zero_heckeTLevelOne]
-      ring
-    · have hzero (g : ModularForm 𝒮ℒ 0) : (qExpansion 1 g).coeff j = 0 := by
-        by_contra hne
-        exact TauCeti.ModularForm.weight_ne_zero_of_pos_qExpansion_coeff_ne_zero one_pos
-          one_mem_strictPeriods_SL (Nat.pos_of_ne_zero hj) hne rfl
-      rw [hzero, hzero]
-  · ext f z
-    obtain ⟨F, rfl⟩ := (modularFormGamma1OneEquiv k).surjective f
-    have hcomm := congrArg
-       (fun T ↦ ((heckeRingHomCharSpace k (1 : (ZMod 1)ˣ →* ℂˣ) T
-        ⟨F, F.mem_modFormCharSpace_one_level_one⟩ : modFormCharSpace k _) :
-          ModularForm ((Gamma1 1).map (mapGL ℝ)) k))
-      (heckeTCompositeGamma0_level_one_comm m n)
-    simp only [map_mul, mul_apply_eq_comp] at hcomm
-    rw [mul_apply_eq_comp, mul_apply_eq_comp, heckeTLevelOne_modularFormGamma1OneEquiv hk,
-      heckeTLevelOne_modularFormGamma1OneEquiv hk, heckeTLevelOne_modularFormGamma1OneEquiv hk,
-      heckeTLevelOne_modularFormGamma1OneEquiv hk]
-    exact congrArg (fun G ↦ modularFormGamma1OneEquiv k G z) hcomm
+  ext f z
+  obtain ⟨F, rfl⟩ := (modularFormGamma1OneEquiv k).surjective f
+  have hcomm := congrArg
+    (fun T ↦ ((heckeRingHomCharSpace k (1 : (ZMod 1)ˣ →* ℂˣ) T
+      ⟨F, F.mem_modFormCharSpace_one_level_one⟩ : modFormCharSpace k _) :
+        ModularForm ((Gamma1 1).map (mapGL ℝ)) k))
+    (heckeTCompositeGamma0_level_one_comm m n)
+  simp only [map_mul, mul_apply_eq_comp] at hcomm
+  rw [mul_apply_eq_comp, mul_apply_eq_comp, heckeTLevelOne_modularFormGamma1OneEquiv,
+    heckeTLevelOne_modularFormGamma1OneEquiv, heckeTLevelOne_modularFormGamma1OneEquiv,
+    heckeTLevelOne_modularFormGamma1OneEquiv]
+  exact congrArg (fun G ↦ modularFormGamma1OneEquiv k G z) hcomm
 
 /-! ### The newform eigenbasis of `CuspForm 𝒮ℒ k` -/
 
@@ -583,7 +568,7 @@ theorem heckeTLevelOne_E {k : ℕ} (hk : 3 ≤ k) (n : ℕ) [NeZero n] :
   have heig := heckeRingHomCharSpace_heckeTCompositeGamma0_eq_smul_of_coeff (by omega) n F hpos
   have hG : modularFormGamma1OneEquiv k G = c⁻¹ • ModularForm.E hk := by
     simp [G]
-  have hTG := heckeTLevelOne_modularFormGamma1OneEquiv (k := (k : ℤ)) (by omega) n G
+  have hTG := heckeTLevelOne_modularFormGamma1OneEquiv (k : ℤ) n G
   dsimp only [F] at heig
   rw [hG, map_smul, heig, Submodule.coe_smul, map_smul, hG] at hTG
   exact smul_right_injective _ (inv_ne_zero hc0) (hTG.trans (smul_comm _ _ _))

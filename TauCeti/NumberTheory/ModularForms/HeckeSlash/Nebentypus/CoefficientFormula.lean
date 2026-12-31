@@ -7,12 +7,13 @@ module
 
 public import Mathlib.NumberTheory.DirichletCharacter.Basic
 public import TauCeti.NumberTheory.ModularForms.HeckeSlash.Nebentypus.Composite
+import TauCeti.NumberTheory.Divisors
 
 /-!
 # Fourier coefficients of composite Hecke operators
 
-For every nonzero index `n`, each positive Fourier coefficient of the action of the composite
-Hecke-ring element `T_n` on `M_k(N, χ)` has the classical divisor-sum formula
+For every nonzero index `n`, each Fourier coefficient of the action of the composite Hecke-ring
+element `T_n` on `M_k(N, χ)` has the classical divisor-sum formula
 
 `a_m(T_n F) = ∑ d ∣ gcd(m,n), χ(d) d^{k−1} a_{mn/d²}(F)`.
 
@@ -22,10 +23,15 @@ nothing: its scalar generator `S_d` vanishes (`heckeTScalarGamma0_of_not_coprime
 `χ(d)`. The sum therefore runs over *all* divisors of `gcd(m, n)`, and no hypothesis relates `n`
 to the level.
 
+The constant term is included: `gcd(0, n) = n`, so the formula says
+`a_0(T_n F) = (∑ d ∣ n, χ(d) d^{k−1}) a_0(F)`. The positive coefficients come from the product
+`T_m T_n` in the Hecke ring, and the constant term from the recurrence at prime powers and
+multiplicativity in `n`.
+
 ## Main results
 
-* `HeckeRing.GL2.qExpansion_coeff_heckeRingHomCharSpace_heckeTCompositeGamma0_of_ne_zero`: the
-  divisor-sum formula at positive indices on `M_k(N, χ)`.
+* `HeckeRing.GL2.qExpansion_coeff_heckeRingHomCharSpace_heckeTCompositeGamma0`: the divisor-sum
+  formula on `M_k(N, χ)`.
 * `HeckeRing.GL2.qExpansion_coeff_heckeRingHomCuspCharSpace_heckeTCompositeGamma0`: its
   cusp-form specialization.
 
@@ -76,14 +82,8 @@ private theorem qExpansion_coeff_one_heckeRingHomCharSpace_heckeTScalarGamma0_mu
         (TauCeti.one_mem_strictPeriods_Gamma1_map _), map_zero, map_zero,
       MulChar.map_nonunit _ hunit, zero_mul, zero_mul]
 
-/-- **The divisor-sum formula for the composite Hecke action on `M_k(N, χ)`.** If `n` is
-nonzero, then
-
-`a_m(T_n F) = ∑ d ∣ gcd(m,n), χ(d) d^{k−1} a_{mn/d²}(F)`.
-
-Here `χ(d)` is Mathlib's zero-extension `MulChar.ofUnitHom χ`, which vanishes at a divisor
-sharing a factor with `N`; such divisors contribute nothing to the sum. -/
-theorem qExpansion_coeff_heckeRingHomCharSpace_heckeTCompositeGamma0_of_ne_zero {n : ℕ}
+/-- The divisor-sum formula at positive indices. -/
+private theorem qExpansion_coeff_heckeRingHomCharSpace_heckeTCompositeGamma0_of_ne_zero {n : ℕ}
     (hn : n ≠ 0) (F : modFormCharSpace k χ) {m : ℕ} (hm : m ≠ 0) :
     (qExpansion 1 (heckeRingHomCharSpace k χ (heckeTCompositeGamma0 N n) F :
         ModularForm ((Gamma1 N).map (mapGL ℝ)) k)).coeff m =
@@ -109,6 +109,97 @@ theorem qExpansion_coeff_heckeRingHomCharSpace_heckeTCompositeGamma0_of_ne_zero 
   rw [hk, zpow_add_one₀ (Nat.cast_ne_zero.mpr hd_pos.ne'), nsmul_eq_mul]
   ring
 
+/-- The constant term of `T_p F` at a prime `p`. -/
+private theorem qExpansion_coeff_zero_heckeRingHomCharSpace_heckeTGeneratorGamma0 {p : ℕ}
+    (hp : p.Prime) (F : modFormCharSpace k χ) :
+    (qExpansion 1 (heckeRingHomCharSpace k χ (heckeTGeneratorGamma0 N p) F :
+        ModularForm ((Gamma1 N).map (mapGL ℝ)) k)).coeff 0 =
+      (1 + (MulChar.ofUnitHom χ : DirichletCharacter ℂ N) p * (p : ℂ) ^ (k - 1)) *
+        (qExpansion 1 (F : ModularForm ((Gamma1 N).map (mapGL ℝ)) k)).coeff 0 := by
+  by_cases hpN : p.Coprime N
+  · have h := qExpansion_coeff_prime_pow_succ_mul_heckeRingHomCharSpace_heckeTGeneratorGamma0 hp hpN
+      F 0 0
+    simp only [mul_zero] at h
+    rw [h, ← ZMod.coe_unitOfCoprime p hpN, MulChar.ofUnitHom_coe]
+    ring
+  · have hdvd : p ∣ N := hp.dvd_iff_not_coprime.mpr hpN
+    have h := qExpansion_coeff_heckeRingHomCharSpace_heckeTGeneratorRecGamma0_of_dvd_level hp hdvd
+      F 0 1
+    rw [heckeTGeneratorRecGamma0_one, mul_zero] at h
+    rw [h, MulChar.map_nonunit _ (mt (ZMod.isUnit_iff_coprime p N).mp hpN), zero_mul, add_zero,
+      one_mul]
+
+/-- The constant term of `T_{p^r} F` at a prime `p`. -/
+private theorem qExpansion_coeff_zero_heckeRingHomCharSpace_heckeTGeneratorRecGamma0 {p : ℕ}
+    (hp : p.Prime) (F : modFormCharSpace k χ) (r : ℕ) :
+    (qExpansion 1 (heckeRingHomCharSpace k χ (heckeTGeneratorRecGamma0 N p r) F :
+        ModularForm ((Gamma1 N).map (mapGL ℝ)) k)).coeff 0 =
+      (∑ i ∈ Finset.range (r + 1),
+        ((MulChar.ofUnitHom χ : DirichletCharacter ℂ N) p * (p : ℂ) ^ (k - 1)) ^ i) *
+        (qExpansion 1 (F : ModularForm ((Gamma1 N).map (mapGL ℝ)) k)).coeff 0 := by
+  by_cases hpN : p.Coprime N
+  · induction r using Nat.twoStepInduction with
+    | zero => simp
+    | one =>
+      rw [heckeTGeneratorRecGamma0_one,
+        qExpansion_coeff_zero_heckeRingHomCharSpace_heckeTGeneratorGamma0 hp]
+      simp [Finset.sum_range_succ]
+    | more r h0 h1 =>
+      rw [heckeRingHomCharSpace_heckeTGeneratorRecGamma0_succ_succ_apply k χ hpN,
+        ← TauCeti.ModularForm.qExpansionLinearMap_apply one_pos
+          (TauCeti.one_mem_strictPeriods_Gamma1_map _), Submodule.coe_sub, Submodule.coe_smul,
+        map_sub, map_smul]
+      simp only [map_sub, map_smul, TauCeti.ModularForm.qExpansionLinearMap_apply]
+      rw [qExpansion_coeff_zero_heckeRingHomCharSpace_heckeTGeneratorGamma0 hp, h0, h1,
+        ← MulChar.ofUnitHom_coe, ZMod.coe_unitOfCoprime]
+      simp only [Finset.sum_range_succ, smul_eq_mul]
+      ring
+  · have hdvd : p ∣ N := hp.dvd_iff_not_coprime.mpr hpN
+    rw [qExpansion_coeff_heckeRingHomCharSpace_heckeTGeneratorRecGamma0_of_dvd_level hp hdvd,
+      mul_zero, MulChar.map_nonunit _ (mt (ZMod.isUnit_iff_coprime p N).mp hpN)]
+    simp [Finset.sum_range_succ']
+
+/-- The constant term of `T_n F`. -/
+private theorem qExpansion_coeff_zero_heckeRingHomCharSpace_heckeTCompositeGamma0 {n : ℕ}
+    (hn : n ≠ 0) (F : modFormCharSpace k χ) :
+    (qExpansion 1 (heckeRingHomCharSpace k χ (heckeTCompositeGamma0 N n) F :
+        ModularForm ((Gamma1 N).map (mapGL ℝ)) k)).coeff 0 =
+      (∑ d ∈ n.divisors, (MulChar.ofUnitHom χ : DirichletCharacter ℂ N) d * (d : ℂ) ^ (k - 1)) *
+        (qExpansion 1 (F : ModularForm ((Gamma1 N).map (mapGL ℝ)) k)).coeff 0 := by
+  induction n using Nat.recOnPosPrimePosCoprime generalizing F with
+  | zero => exact absurd rfl hn
+  | one => simp
+  | prime_pow p r hp _ =>
+    rw [heckeTCompositeGamma0_prime_pow N hp,
+      qExpansion_coeff_zero_heckeRingHomCharSpace_heckeTGeneratorRecGamma0 hp,
+      Nat.sum_divisors_prime_pow hp]
+    simp only [Nat.cast_pow, map_pow, mul_pow]
+    simp only [← zpow_natCast, ← zpow_mul, mul_comm (k - 1)]
+  | coprime a b ha hb hab iha ihb =>
+    rw [heckeTCompositeGamma0_mul_of_coprime N hab, map_mul, mul_apply_eq_comp,
+      iha (by omega), ihb (by omega), ← mul_assoc, hab.sum_divisors_mul_eq_mul fun d _ e _ ↦ ?_]
+    simp only [Nat.cast_mul, map_mul, mul_zpow, mul_mul_mul_comm]
+
+/-- **The divisor-sum formula for the composite Hecke action on `M_k(N, χ)`.** If `n` is
+nonzero, then for every `m`
+
+`a_m(T_n F) = ∑ d ∣ gcd(m,n), χ(d) d^{k−1} a_{mn/d²}(F)`.
+
+Here `χ(d)` is Mathlib's zero-extension `MulChar.ofUnitHom χ`, which vanishes at a divisor
+sharing a factor with `N`; such divisors contribute nothing to the sum. -/
+theorem qExpansion_coeff_heckeRingHomCharSpace_heckeTCompositeGamma0 {n : ℕ}
+    (hn : n ≠ 0) (F : modFormCharSpace k χ) (m : ℕ) :
+    (qExpansion 1 (heckeRingHomCharSpace k χ (heckeTCompositeGamma0 N n) F :
+        ModularForm ((Gamma1 N).map (mapGL ℝ)) k)).coeff m =
+      ∑ d ∈ (Nat.gcd m n).divisors,
+        (MulChar.ofUnitHom χ : DirichletCharacter ℂ N) d * (d : ℂ) ^ (k - 1) *
+          (qExpansion 1 (F : ModularForm ((Gamma1 N).map (mapGL ℝ)) k)).coeff
+            (m * n / d ^ 2) := by
+  obtain rfl | hm := eq_or_ne m 0
+  · simp only [qExpansion_coeff_zero_heckeRingHomCharSpace_heckeTCompositeGamma0 hn,
+      Finset.sum_mul, Nat.gcd_zero_left, zero_mul, Nat.zero_div]
+  · exact qExpansion_coeff_heckeRingHomCharSpace_heckeTCompositeGamma0_of_ne_zero hn F hm
+
 /-- **The divisor-sum formula on `S_k(N, χ)`.** This is the modular-form formula transported
 along the inclusion `cuspToModFormCharSpace`. -/
 theorem qExpansion_coeff_heckeRingHomCuspCharSpace_heckeTCompositeGamma0 {n : ℕ}
@@ -119,21 +210,11 @@ theorem qExpansion_coeff_heckeRingHomCuspCharSpace_heckeTCompositeGamma0 {n : �
         (MulChar.ofUnitHom χ : DirichletCharacter ℂ N) d * (d : ℂ) ^ (k - 1) *
           (qExpansion 1 (F : CuspForm ((Gamma1 N).map (mapGL ℝ)) k)).coeff
             (m * n / d ^ 2) := by
-  by_cases hm : m = 0
-  · subst m
-    rw [CuspFormClass.qExpansion_coeff_zero _ one_pos
-      (TauCeti.one_mem_strictPeriods_Gamma1_map _)]
-    symm
-    apply Finset.sum_eq_zero
-    intro d _
-    rw [zero_mul, Nat.zero_div, CuspFormClass.qExpansion_coeff_zero _ one_pos
-      (TauCeti.one_mem_strictPeriods_Gamma1_map _), mul_zero]
-  · have h := qExpansion_coeff_heckeRingHomCharSpace_heckeTCompositeGamma0_of_ne_zero hn
-      (cuspToModFormCharSpace k χ F) hm
-    rw [heckeRingHomCharSpace_apply,
-      ← cuspToModFormCharSpace_twistedHeckeSlashCuspFormCharLinearMap,
-      ← heckeRingHomCuspCharSpace_apply] at h
-    simp only [coe_cuspToModFormCharSpace, ModularFormClass.coe_modularForm] at h
-    exact h
+  have h := qExpansion_coeff_heckeRingHomCharSpace_heckeTCompositeGamma0 hn
+    (cuspToModFormCharSpace k χ F) m
+  rw [heckeRingHomCharSpace_apply,
+    ← cuspToModFormCharSpace_twistedHeckeSlashCuspFormCharLinearMap,
+    ← heckeRingHomCuspCharSpace_apply] at h
+  simpa only [coe_cuspToModFormCharSpace, ModularFormClass.coe_modularForm] using h
 
 end HeckeRing.GL2
