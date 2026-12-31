@@ -32,8 +32,8 @@ the maps that come with it:
 * `AlgebraicGeometry.SheafedSpace.pushforwardSheafRestrict`: the restriction of functions from
   `q⁻¹ U` to an open `V ⊆ q⁻¹ U`.
 * `AlgebraicGeometry.SheafedSpace.pushforwardRingedSpace`: the space `Z` with the sheaf of rings
-  `q_* 𝒪_X`, for ringed spaces. The basic open of `s` on it is the largest open `V` of `Z` such that
-  the function `s` is invertible on `q⁻¹ V`.
+  `q_* 𝒪_X`, for ringed spaces. The basic open on it of a section `s` over `U` is the largest open
+  `V ⊆ U` such that the function `s` is invertible on `q⁻¹ V`.
 
 ## Main results
 
@@ -125,7 +125,9 @@ theorem pushforwardSheafRestrict_apply {U : Opens Z} {V : Opens X}
 
 variable {q}
 
-@[simp]
+/-- The restriction to `q⁻¹ U` of a section `s` of `q_* 𝒪_X` over `U` is `s`, regarded as a function
+on `q⁻¹ U`. This is not a `simp` lemma: `pushforwardSheafRestrict q le_rfl s` is the form in which
+statements about functions on `X`, such as those on basic opens below, refer to `s`. -/
 theorem pushforwardSheafRestrict_le_rfl {U : Opens Z} (s : (pushforwardSheaf q).obj.obj (op U)) :
     pushforwardSheafRestrict q le_rfl s = s :=
   -- this is the restriction map of `𝒪_X` along the identity of `q⁻¹ U`

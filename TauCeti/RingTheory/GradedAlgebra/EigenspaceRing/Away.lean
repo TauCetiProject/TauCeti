@@ -44,6 +44,9 @@ nilpotent both sides are zero (`HomogeneousLocalization.subsingleton`).
 * `TauCeti.eigenspaceRingAwayLift_awayMap`: compatibility with the overlap maps
   `P_(f) → P_(fg)`.
 * `TauCeti.eigenspaceRingAwayLift_map`: compatibility with homomorphisms `(B, φ) → (C, ρ)`.
+* `TauCeti.map_eigenspaceRingAwayToFixed`, `TauCeti.eigenspaceRingAwayToFixed_awayMap`:
+  compatibility of `TauCeti.eigenspaceRingAwayToFixed` with homomorphisms `L → L'` and with the
+  overlap maps.
 * `TauCeti.mem_powEigenspace_iff_of_away`: the description of `B[1/f]^{φ = πᵐ}`.
 
 For the powers of `f`, `HomogeneousLocalization.awayMap_pow_bijective` identifies `P_(f)` with
@@ -244,6 +247,26 @@ theorem eigenspaceRingAwayToFixed_algebraMap_eq_iff
       (e s : L) = algebraMap B L (((a : φ.eigenspaceRing π) : B[X]).coeff 0) := by
   rw [← e.injective.eq_iff, apply_eigenspaceRingAwayToFixed, Subtype.ext_iff,
     coe_eigenspaceRingAwayLift_algebraMap, eq_comm]
+
+/-- **Change of target.** Let `ψ : L → L'` be a homomorphism of rings over `B` and let `σ : S → S'`
+be the homomorphism corresponding to it under isomorphisms `S ≃ L^{φ' = 1}` and `S' ≃ L'^{φ'' = 1}`.
+Then `P_(f) → S` followed by `σ` is `P_(f) → S'`. In the applications `σ` is the restriction of
+functions to a smaller open. -/
+theorem map_eigenspaceRingAwayToFixed {L' S' : Type*} [CommRing L'] [Algebra B L'] [Algebra E L']
+    [IsScalarTower E B L'] [CommRing S'] {φ'' : L' →ₐ[E] L'}
+    (e' : S' ≃+* AlgHom.equalizer φ'' (AlgHom.id E L'))
+    (hφ' : ∀ b, φ' (algebraMap B L b) = algebraMap B L (φ b))
+    (hφ'' : ∀ b, φ'' (algebraMap B L' b) = algebraMap B L' (φ b)) (ψ : L →+* L')
+    (hψ : ∀ b, ψ (algebraMap B L b) = algebraMap B L' b) (σ : S →+* S')
+    (hσ : ∀ s, (e' (σ s) : L') = ψ (e s))
+    (hf : f ∈ φ.eigenspaceRingGrade π d) (hu : IsUnit (algebraMap B L ((f : B[X]).coeff d)))
+    (z : Away (φ.eigenspaceRingGrade π) f) :
+    σ (eigenspaceRingAwayToFixed e hφ' hf hu z) =
+      eigenspaceRingAwayToFixed e' hφ'' hf (by simpa only [hψ] using hu.map ψ) z := by
+  refine e'.injective (Subtype.ext ?_)
+  rw [hσ, apply_eigenspaceRingAwayToFixed, apply_eigenspaceRingAwayToFixed,
+    coe_eigenspaceRingAwayLift, coe_eigenspaceRingAwayLift]
+  exact coeffSubalgebra.map_awayLift { ψ with commutes' := hψ } hf hu z
 
 /-- **Overlaps.** For a product `x = f * g` that is invertible in `L`, the homomorphisms
 `TauCeti.eigenspaceRingAwayToFixed` for `f` and `x` are compatible with the overlap map

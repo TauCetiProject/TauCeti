@@ -202,11 +202,14 @@ theorem spaXPresheaf_map_sectionRingAwayToSections (h : V ≤ U)
     (z : Away (sectionRingGrade P hI) f) :
     ((spaXPresheaf P hI).map (homOfLE h).op).hom.val (sectionRingAwayToSections hf hu z) =
       sectionRingAwayToSections hf hv z := by
-  obtain ⟨n, x, hx, rfl⟩ := Away.mk_surjective _ hf z
-  refine ((sectionRingAwayToSections_mk_eq_iff hf hv hx).mpr ?_).symm
-  simpa only [map_mul, map_pow, restrictSections_restrictSections, ← spaXPresheafι_map, ← op_comp,
-    homOfLE_comp] using congrArg (restrictSections P hI (homOfLE h).op)
-      ((sectionRingAwayToSections_mk_eq_iff hf hu hx).mp rfl)
+  let := (restrictSections P hI (homOfLE le_top : U ⟶ ⊤).op).toAlgebra
+  let := (restrictSections P hI (homOfLE le_top : V ⟶ ⊤).op).toAlgebra
+  refine map_eigenspaceRingAwayToFixed (fixedSectionsEquiv P hI (op U))
+    (fixedSectionsEquiv P hI (op V)) _ _ (restrictSections P hI (homOfLE h).op) (fun s ↦ ?_)
+    ((spaXPresheaf P hI).map (homOfLE h).op).hom.val (fun t ↦ ?_) hf _ z
+  · rw [RingHom.algebraMap_toAlgebra, RingHom.algebraMap_toAlgebra,
+      restrictSections_restrictSections, ← op_comp, homOfLE_comp]
+  · rw [coe_fixedSectionsEquiv_apply, coe_fixedSectionsEquiv_apply, spaXPresheafι_map]
 
 /-- The homomorphisms `P_(f) → 𝒪_𝒳(U)` are compatible with the overlap maps `P_(f) → P_(x)`, for
 a product `x = f * g`. -/

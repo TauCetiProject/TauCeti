@@ -140,6 +140,12 @@ theorem restrict_of {U V : Cᵒᵖ} (i : U ⟶ V) (s : B.obj.obj U) :
     restrict ι hT i (of ι hT U s) = of ι hT V (B.obj.map i s) :=
   (rfl)
 
+/-- Restriction from `U` to `V` followed by restriction to `W` is restriction from `U` to `W`. -/
+theorem restrict_restrict {U V W : Cᵒᵖ} (i : U ⟶ V) (j : V ⟶ W) (s : SectionAlgebra ι hT U) :
+    restrict ι hT j (restrict ι hT i s) = restrict ι hT (i ≫ j) s := by
+  obtain ⟨s, rfl⟩ := (of ι hT U).surjective s
+  simp only [restrict_of, Functor.map_comp, CommRingCat.comp_apply]
+
 /-- The ring `B(U)` as an algebra over the ring `B(T)` of global sections, through restriction. It
 is not a global instance, as for `U = T` it is not by definition the algebra structure of a ring
 over itself. -/
@@ -268,6 +274,10 @@ theorem coeff_smul (n : ℕ) (r : A.obj.obj (op T)) (f : eigensectionRing hφ hT
 theorem coeff_zero_algebraMap (r : A.obj.obj (op T)) :
     coeff 0 (algebraMap _ (eigensectionRing hφ hT a) r) = ι.hom.app (op T) r := by
   simp [coeff, Polynomial.algebraMap_apply, SectionAlgebra.algebraMap_apply]
+
+@[simp]
+theorem coeff_zero_one : coeff 0 (1 : eigensectionRing hφ hT a) = 1 := by
+  simp [coeff]
 
 /-- Elements are equal if all their coefficients are. -/
 theorem ext_coeff {f g : eigensectionRing hφ hT a} (h : ∀ n, coeff n f = coeff n g) : f = g :=
@@ -459,13 +469,13 @@ theorem map_eigensectionRingAwayToSections (i : V ⟶ U)
     (z : Away (eigensectionRingGrade hfix.comp_eq hT a) f) :
     A.obj.map i.op (eigensectionRingAwayToSections hfix hf hu z) =
       eigensectionRingAwayToSections hfix hf hv z := by
-  obtain ⟨n, x, hx, rfl⟩ := Away.mk_surjective _ hf z
-  refine ((eigensectionRingAwayToSections_mk_eq_iff hfix hf hv hx).mpr ?_).symm
-  have hi (s : B.obj.obj (op T)) :
-      B.obj.map (hT.from V).op s = B.obj.map i.op (B.obj.map (hT.from U).op s) := by
-    rw [← CommRingCat.comp_apply, ← Functor.map_comp, ← op_comp, hT.hom_ext (i ≫ _) (hT.from V)]
-  rw [hi, hi, NatTrans.naturality_apply, ← map_pow, ← map_mul,
-    hom_app_eigensectionRingAwayToSections_mk_mul_pow]
+  refine map_eigenspaceRingAwayToFixed (hfix.sectionsEquiv hT (op U)) (hfix.sectionsEquiv hT (op V))
+    _ _ (SectionAlgebra.restrict ι hT i.op).toRingHom (fun s ↦ ?_) (A.obj.map i.op).hom (fun r ↦ ?_)
+    hf _ z
+  · rw [SectionAlgebra.algebraMap_restrictionAlgebra, SectionAlgebra.algebraMap_restrictionAlgebra,
+      AlgHom.toRingHom_eq_coe, RingHom.coe_coe, SectionAlgebra.restrict_restrict, ← op_comp,
+      hT.hom_ext (i ≫ _) (hT.from V)]
+  · simp [NatTrans.naturality_apply]
 
 /-- The chart homomorphisms are compatible with the overlap maps `P_(f) → P_(x)`, for a product
 `x = f * g`. -/
