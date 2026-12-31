@@ -66,6 +66,9 @@ uniform and its power-bounded elements form the unit ball.
 * `TauCeti.RamifiedWittVector.norm_algebraMap_self_mul_intervalRing`: `‖π x‖ = c ‖x‖`;
   `TauCeti.RamifiedWittVector.norm_intervalRingUniformizer_zpow_mul`: `‖π ^ n x‖ = c ^ n ‖x‖` for
   integers `n`.
+* `TauCeti.RamifiedWittVector.norm_self_smul_pi_intervalRing`: `‖π v‖ = c ‖v‖`, and
+  `TauCeti.RamifiedWittVector.norm_smul_pi_intervalRing_le`: `‖a v‖ ≤ ‖v‖` for `a : O`, for the
+  maximum norm of a vector `v` over `B_[r,s]`.
 * `TauCeti.RamifiedWittVector.norm_verschiebung_pow_teichmuller_intervalRing`: the norm of
   `V ^ n [a]`.
 * `TauCeti.RamifiedWittVector.isPseudoUniformizer_algebraMap_self_intervalRing`,
@@ -96,6 +99,7 @@ public section
 namespace TauCeti.RamifiedWittVector
 
 open _root_.IsLocalRing UniformSpace TauCeti.Huber
+open scoped NNReal
 
 variable {O : Type*} [CommRing O] [IsLocalRing O] {π : O} {A : Type*}
   [Finite (ResidueField O)] [Fact (maximalIdeal O = Ideal.span {π})]
@@ -289,6 +293,27 @@ theorem norm_algebraMap_self_pow_mul_intervalRing (n : ℕ) (x : B) :
     ‖algebraMap O B π ^ n * x‖ = c ^ n * ‖x‖ :=
   RingSeminorm.map_pow_mul_of_forall_map_mul_eq (p := normRingSeminorm B)
     (norm_algebraMap_self_mul_intervalRing hpow hπ hc hr hs) n x
+
+variable {hpow hπ hc hr hs} in
+/-- Multiplication by `π` multiplies the maximum norm of a vector over `B_[r,s]` by `c`. -/
+@[simp]
+theorem norm_self_smul_pi_intervalRing {κ : Type*} [Fintype κ] (v : κ → B) :
+    ‖π • v‖ = c * ‖v‖ := by
+  lift c to ℝ≥0 using hc.1.le
+  have h (k : κ) : ‖(π • v) k‖₊ = c * ‖v k‖₊ := NNReal.eq <| by
+    simp [Algebra.smul_def, norm_algebraMap_self_mul_intervalRing]
+  rw [← coe_nnNorm, ← coe_nnNorm, Pi.nnNorm_def, Pi.nnNorm_def, ← NNReal.coe_mul,
+    NNReal.mul_finset_sup]
+  simp only [h]
+
+variable {hpow hπ hc hr hs} in
+/-- Scalars in `O` do not increase the maximum norm of a vector over `B_[r,s]`. -/
+theorem norm_smul_pi_intervalRing_le {κ : Type*} [Fintype κ] (a : O) (v : κ → B) :
+    ‖a • v‖ ≤ ‖v‖ :=
+  (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun k ↦ by
+    rw [Pi.smul_apply, Algebra.smul_def]
+    exact (norm_mul_le _ _).trans ((mul_le_of_le_one_left (norm_nonneg _)
+      (norm_algebraMap_intervalRing_le_one a)).trans (norm_le_pi_norm _ k))
 
 /-- Continuous ring homomorphisms out of `B_[r,s]` are determined by their values on bounded
 vectors. -/

@@ -366,7 +366,7 @@ theorem exists_mulVec_of_comp_eq_id {n : Type*} [Fintype n] (M : FrobeniusModule
       ∀ m, σ ∘ i m = V *ᵥ i (M.frobenius m) := by
   have hmat {τ : R →+* R} (T : (n → R) →ₛₗ[τ] (n → R)) :
       ∃ U : Matrix n n R, ∀ v, T v = U *ᵥ (τ ∘ v) :=
-    ⟨_, fun v ↦ by rw [← mulVecSemilinear_apply, mulVecSemilinear_toMatrix_basisFun T]⟩
+    ⟨_, fun v ↦ by rw [← mulVecSemilinear_apply, T.mulVecSemilinear_toMatrix_basisFun]⟩
   obtain ⟨U, hU⟩ := hmat (i ∘ₛₗ M.frobenius ∘ₛₗ p)
   let g : M.carrier →ₛₗ[σ] (n → R) := σ.toSemilinearMap.compLeftSemilinear n ∘ₛₗ i
   let G : (ModuleCat.extendScalars σ).obj M.carrier →ₗ[R] (n → R) :=

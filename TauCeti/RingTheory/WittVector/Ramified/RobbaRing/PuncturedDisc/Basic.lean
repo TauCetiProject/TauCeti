@@ -54,7 +54,10 @@ converge on a punctured disc: there is no variable here.
 * `TauCeti.RamifiedWittVector.puncturedDiscToInterval_injective`: restriction to a single annulus is
   injective.
 * `TauCeti.RamifiedWittVector.norm_puncturedDiscToInterval_eq_max`: the norm on an annulus is the
-  maximum of the norms on the two boundary circles.
+  maximum of the norms on the two boundary circles;
+  `TauCeti.RamifiedWittVector.norm_puncturedDiscToInterval_comp_eq_max` is the version for vectors.
+* `TauCeti.RamifiedWittVector.norm_puncturedDiscToInterval_comp_le`: the maximum norm of a vector on
+  an annulus bounds the one on a smaller annulus.
 * `TauCeti.RamifiedWittVector.isUnit_puncturedPeriodDiscRing_iff`: a function is invertible if and
   only if its restrictions to the annuli with exponents in `[s, r]` are.
 * `TauCeti.RamifiedWittVector.hasBasis_nhds_zero_puncturedPeriodDiscRing`: the norms of the
@@ -238,6 +241,30 @@ theorem norm_puncturedDiscToInterval_eq_max {s t : ℝ} (hs : 0 < s) (hst : s �
         ‖puncturedDiscToInterval (hs.trans_le hst) le_rfl htr x‖ := by
   rw [norm_eq_max_norm_intervalRingRestrict le_rfl hst hst le_rfl]
   simp only [intervalRingRestrict_puncturedDiscToInterval]
+
+/-- The maximum norm of a vector of functions on an annulus is the maximum of its norms on the two
+boundary circles. -/
+theorem norm_puncturedDiscToInterval_comp_eq_max {κ : Type*} [Fintype κ] (hs : 0 < s) (hst : s ≤ t)
+    (htr : t ≤ r) (y : κ → D r) :
+    ‖puncturedDiscToInterval hs hst htr ∘ y‖ =
+      max ‖puncturedDiscToInterval hs le_rfl (hst.trans htr) ∘ y‖
+        ‖puncturedDiscToInterval (hs.trans_le hst) le_rfl htr ∘ y‖ := by
+  refine eq_of_forall_ge_iff fun C ↦ ?_
+  rcases lt_or_ge C 0 with hC | hC
+  · exact ⟨fun h ↦ absurd (h.trans_lt hC) (norm_nonneg _).not_gt,
+      fun h ↦ absurd ((le_max_left _ _).trans_lt (h.trans_lt hC)) (norm_nonneg _).not_gt⟩
+  · simp only [max_le_iff, pi_norm_le_iff_of_nonneg hC, Function.comp_apply,
+      norm_puncturedDiscToInterval_eq_max hs hst htr, forall_and]
+
+/-- The maximum norm of a vector of functions on an annulus bounds its norm on every smaller
+annulus. -/
+theorem norm_puncturedDiscToInterval_comp_le {κ : Type*} [Fintype κ] (hs : 0 < s) (hst : s ≤ t)
+    (htr : t ≤ r) (h₁ : s ≤ s') (h₁₂ : s' ≤ t') (h₂ : t' ≤ t) (y : κ → D r) :
+    ‖puncturedDiscToInterval (hs.trans_le h₁) h₁₂ (h₂.trans htr) ∘ y‖ ≤
+      ‖puncturedDiscToInterval hs hst htr ∘ y‖ := by
+  refine (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun k ↦ le_trans ?_ (norm_le_pi_norm _ k)
+  rw [Function.comp_apply, ← intervalRingRestrict_puncturedDiscToInterval hs hst htr h₁ h₁₂ h₂]
+  exact norm_intervalRingRestrict_le ..
 
 /-- **The universal property of `B_(0,r]`**: compatible ring homomorphisms to the rings `B_[s,r]`
 come from a ring homomorphism to `B_(0,r]`. -/

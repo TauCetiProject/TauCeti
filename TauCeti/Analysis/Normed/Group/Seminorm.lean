@@ -63,12 +63,12 @@ end TauCeti
 
 /-- A closed embedding `ρ` of a topological group into a complete ultrametric normed group pulls
 back every positive power of the norm to a complete ultrametric norm that defines the topology. -/
-theorem Topology.IsClosedEmbedding.exists_addGroupNorm_eq_norm_rpow {G V : Type*} [AddCommGroup G]
-    [t : TopologicalSpace G] [NormedAddCommGroup V] [IsUltrametricDist V] [CompleteSpace V]
+theorem Topology.IsClosedEmbedding.exists_addGroupNorm_eq_norm_rpow {G V : Type*} [AddGroup G]
+    [t : TopologicalSpace G] [NormedAddGroup V] [IsUltrametricDist V] [CompleteSpace V]
     {ρ : G →+ V} (hρ : IsClosedEmbedding ρ) {α : ℝ} (hα : 0 < α) :
     ∃ N : AddGroupNorm G, (∀ x, N x = ‖ρ x‖ ^ α) ∧ (∀ x y, N (x + y) ≤ max (N x) (N y)) ∧
-      N.toNormedAddCommGroup.toUniformSpace.toTopologicalSpace = t ∧
-        @CompleteSpace G N.toNormedAddCommGroup.toUniformSpace := by
+      N.toNormedAddGroup.toUniformSpace.toTopologicalSpace = t ∧
+        @CompleteSpace G N.toNormedAddGroup.toUniformSpace := by
   have hmax (x y : G) : ‖ρ (x + y)‖ ^ α ≤ max (‖ρ x‖ ^ α) (‖ρ y‖ ^ α) := by
     rw [map_add, ← (Real.monotoneOn_rpow_Ici_of_exponent_nonneg hα.le).map_max
       (norm_nonneg (ρ x)) (norm_nonneg (ρ y))]
@@ -81,11 +81,11 @@ theorem Topology.IsClosedEmbedding.exists_addGroupNorm_eq_norm_rpow {G V : Type*
       eq_zero_of_map_eq_zero' x hx := hρ.injective <| by
         simpa using (Real.rpow_eq_zero (norm_nonneg _) hα.ne').1 hx },
     fun _ ↦ rfl⟩
-  let _ := N.toNormedAddCommGroup
-  -- The norm of `N.toNormedAddCommGroup` is `N` by definition.
+  let _ := N.toNormedAddGroup
+  -- The norm of `N.toNormedAddGroup` is `N` by definition.
   have hnorm (x : G) : ‖x‖ = ‖ρ x‖ ^ α := hN x
   have hdist (x y : G) : dist x y = dist (ρ x) (ρ y) ^ α := by
-    rw [dist_eq_norm, dist_eq_norm, ← map_sub, hnorm]
+    rw [dist_eq_norm_neg_add, dist_eq_norm_neg_add, ← map_neg, ← map_add, hnorm]
   have hu : IsUniformInducing ρ := by
     refine Metric.isUniformInducing_iff.2 ⟨Metric.uniformContinuous_iff.2 fun ε hε ↦
       ⟨ε ^ α, Real.rpow_pos_of_pos hε α, fun x y h ↦ ?_⟩,

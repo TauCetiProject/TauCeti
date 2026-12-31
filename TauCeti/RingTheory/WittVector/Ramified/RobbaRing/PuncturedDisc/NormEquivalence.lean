@@ -18,8 +18,9 @@ import TauCeti.Topology.MetricSpace.Ultra.Completion
 Let `B_(0,r]` be the ring of functions on the punctured relative period disc with exponents in
 `(0, r]` (`TauCeti.RamifiedWittVector.PuncturedPeriodDiscRing`). It is a Fréchet ring: its topology
 is defined by the norms on the annuli with exponents in `[s, t]`, for `0 < s ≤ t ≤ r`, and these
-norms are not equivalent. Let `ρ` and `φ` be the restriction and the Frobenius from `B_(0,q r]` to
-`B_(0,r]`, and consider the vectors `y` over `B_(0,q r]` that satisfy a pair of equations
+norms need not be equivalent. Let `ρ` and `φ` be the restriction and the Frobenius from
+`B_(0,q r]` to `B_(0,r]`, and consider the vectors `y` over `B_(0,q r]` that satisfy a pair of
+equations
 
 ```text
 ρ(y) = M φ(y),    φ(y) = N ρ(y)
@@ -41,8 +42,10 @@ between.
   times a vector on an annulus.
 * `TauCeti.RamifiedWittVector.exists_forall_norm_puncturedDiscToInterval_le`: the norms for two
   annuli are equivalent on the solutions.
-* `TauCeti.RamifiedWittVector.isClosedEmbedding_puncturedDiscToInterval_comp`: restriction to an
-  annulus is a closed embedding on a closed subgroup of solutions.
+* `TauCeti.RamifiedWittVector.isClosed_setOf_puncturedDiscRestrict_comp_eq_mulVec`: the solutions of
+  the first equation form a closed set.
+* `Topology.IsClosedEmbedding.puncturedDiscToInterval_comp`: restriction to an annulus is a closed
+  embedding on a closed subgroup of solutions.
 
 ## References
 
@@ -68,10 +71,6 @@ local notation "q" => Nat.card (ResidueField O)
 /-- The ring of functions on the punctured disc. -/
 local notation "D" => PuncturedPeriodDiscRing hpow hπ hc
 
-private theorem q_pos : (0 : ℝ) < q := Nat.cast_pos.2 Nat.card_pos
-
-private theorem one_lt_q : (1 : ℝ) < q := Nat.one_lt_cast.2 Finite.one_lt_card
-
 variable {κ : Type*} [Fintype κ]
 
 /-- The norm of `M v` on an annulus is at most the product of the norms of `M` and `v`. -/
@@ -86,36 +85,47 @@ theorem norm_puncturedDiscToInterval_comp_mulVec_le {κ' : Type*} [Fintype κ'] 
   rw [h]
   exact elementwise_norm_mulVec_le_of_isUltrametricDist _ _
 
-private theorem norm_comp_eq_max {s t : ℝ} (hs : 0 < s) (hst : s ≤ t) (htr : t ≤ r)
-    (y : κ → D r) :
-    ‖puncturedDiscToInterval hs hst htr ∘ y‖ =
-      max ‖puncturedDiscToInterval hs le_rfl (hst.trans htr) ∘ y‖
-        ‖puncturedDiscToInterval (hs.trans_le hst) le_rfl htr ∘ y‖ := by
-  refine eq_of_forall_ge_iff fun C ↦ ?_
-  rcases lt_or_ge C 0 with hC | hC
-  · exact ⟨fun h ↦ absurd (h.trans_lt hC) (norm_nonneg _).not_gt,
-      fun h ↦ absurd ((le_max_left _ _).trans_lt (h.trans_lt hC)) (norm_nonneg _).not_gt⟩
-  · simp only [max_le_iff, pi_norm_le_iff_of_nonneg hC, Function.comp_apply,
-      norm_puncturedDiscToInterval_eq_max hs hst htr, forall_and]
+private theorem comp_restrict {κ' : Type*} (h : r ≤ q * r) {s t : ℝ} (hs : 0 < s) (hst : s ≤ t)
+    (htr : t ≤ r) (y : κ' → D (q * r)) :
+    puncturedDiscToInterval hs hst htr ∘ puncturedDiscRestrict hpow hπ hc h ∘ y =
+      puncturedDiscToInterval hs hst (htr.trans h) ∘ y :=
+  funext fun k ↦ by simp
 
-/-- The norm on a circle inside an annulus is at most the norms on the boundary circles. -/
-private theorem norm_comp_le_max {u v w : ℝ} (hu : 0 < u) (huw : u ≤ w) (hwv : w ≤ v) (hvr : v ≤ r)
-    (y : κ → D r) :
-    ‖puncturedDiscToInterval (hu.trans_le huw) le_rfl (hwv.trans hvr) ∘ y‖ ≤
-      max ‖puncturedDiscToInterval hu le_rfl (huw.trans (hwv.trans hvr)) ∘ y‖
-        ‖puncturedDiscToInterval (hu.trans_le (huw.trans hwv)) le_rfl hvr ∘ y‖ := by
-  rw [← norm_comp_eq_max hu (huw.trans hwv) hvr]
-  refine (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun k ↦ le_trans ?_ (norm_le_pi_norm _ k)
-  rw [Function.comp_apply, ← intervalRingRestrict_puncturedDiscToInterval hu (huw.trans hwv) hvr
-    huw le_rfl hwv]
-  exact norm_intervalRingRestrict_le ..
+/-- The equation `ρ(y) = M φ(y)` bounds the norm of `y` on the annulus with exponents in `[s, t]` by
+the norm on the one with exponents in `[q s, q t]`. -/
+private theorem norm_le_of_restrict_eq (h : r ≤ q * r) {M : Matrix κ κ (D r)} {y : κ → D (q * r)}
+    (hy : puncturedDiscRestrict hpow hπ hc h ∘ y = M *ᵥ (puncturedDiscFrobenius hpow hπ hc r ∘ y))
+    {s t : ℝ} (hs : 0 < s) (hst : s ≤ t) (htr : t ≤ r) :
+    ‖puncturedDiscToInterval hs hst (htr.trans h) ∘ y‖ ≤
+      ‖M.map (puncturedDiscToInterval hs hst htr)‖ *
+        ‖puncturedDiscToInterval (mul_pos (Nat.cast_pos.2 Nat.card_pos) hs)
+          (mul_le_mul_of_nonneg_left hst (Nat.cast_nonneg _))
+          (mul_le_mul_of_nonneg_left htr (Nat.cast_nonneg _)) ∘ y‖ := by
+  rw [← comp_restrict h, hy, ← norm_puncturedDiscToInterval_comp_puncturedDiscFrobenius_comp]
+  exact norm_puncturedDiscToInterval_comp_mulVec_le ..
 
-private theorem norm_comp_frobenius {u : ℝ} (hu : 0 < u) (hur : u ≤ r) (y : κ → D (q * r)) :
-    ‖puncturedDiscToInterval hu le_rfl hur ∘ puncturedDiscFrobenius hpow hπ hc r ∘ y‖ =
-      ‖puncturedDiscToInterval (mul_pos q_pos hu) le_rfl
-        (mul_le_mul_of_nonneg_left hur q_pos.le) ∘ y‖ := by
-  simp only [Pi.norm_def, Function.comp_apply, puncturedDiscToInterval_puncturedDiscFrobenius]
-  exact congrArg _ (Finset.sup_congr rfl fun k _ ↦ NNReal.eq (norm_intervalRingFrobenius _))
+/-- The equation `φ(y) = N ρ(y)` bounds the norm of `y` on the annulus with exponents in
+`[q s, q t]` by the norm on the one with exponents in `[s, t]`. -/
+private theorem norm_le_of_frobenius_eq (h : r ≤ q * r) {N : Matrix κ κ (D r)} {y : κ → D (q * r)}
+    (hy : puncturedDiscFrobenius hpow hπ hc r ∘ y = N *ᵥ (puncturedDiscRestrict hpow hπ hc h ∘ y))
+    {s t : ℝ} (hs : 0 < s) (hst : s ≤ t) (htr : t ≤ r) :
+    ‖puncturedDiscToInterval (mul_pos (Nat.cast_pos.2 Nat.card_pos) hs)
+        (mul_le_mul_of_nonneg_left hst (Nat.cast_nonneg _))
+        (mul_le_mul_of_nonneg_left htr (Nat.cast_nonneg _)) ∘ y‖ ≤
+      ‖N.map (puncturedDiscToInterval hs hst htr)‖ *
+        ‖puncturedDiscToInterval hs hst (htr.trans h) ∘ y‖ := by
+  rw [← norm_puncturedDiscToInterval_comp_puncturedDiscFrobenius_comp hs hst htr, hy,
+    ← comp_restrict h hs hst htr]
+  exact norm_puncturedDiscToInterval_comp_mulVec_le ..
+
+/-- Bounds for the norms on the two boundary circles give a bound for the norm on the annulus. -/
+private theorem norm_le_max_mul {s t : ℝ} (hs : 0 < s) (hst : s ≤ t) (htr : t ≤ r) {y : κ → D r}
+    {B C C' : ℝ} (hB : 0 ≤ B)
+    (hC : ‖puncturedDiscToInterval hs le_rfl (hst.trans htr) ∘ y‖ ≤ C * B)
+    (hC' : ‖puncturedDiscToInterval (hs.trans_le hst) le_rfl htr ∘ y‖ ≤ C' * B) :
+    ‖puncturedDiscToInterval hs hst htr ∘ y‖ ≤ max C C' * B := by
+  rw [norm_puncturedDiscToInterval_comp_eq_max, max_mul_of_nonneg _ _ hB]
+  exact max_le_max hC hC'
 
 /-- **The norms on all annuli are equivalent on the solutions of a Frobenius equation.** Let `ρ` and
 `φ` be the restriction and the Frobenius `B_(0,q r] → B_(0,r]`. For given matrices `M` and `N` over
@@ -132,63 +142,64 @@ theorem exists_forall_norm_puncturedDiscToInterval_le (h : r ≤ q * r) (M N : M
         N *ᵥ (puncturedDiscRestrict hpow hπ hc h ∘ y) →
       ‖puncturedDiscToInterval hs' hst' htr' ∘ y‖ ≤
         C * ‖puncturedDiscToInterval hs hst htr ∘ y‖ := by
-  have hq : (0 : ℝ) < q := q_pos
+  have hq : (0 : ℝ) < q := Nat.cast_pos.2 Nat.card_pos
   let S : Set (κ → D (q * r)) := {y | puncturedDiscRestrict hpow hπ hc h ∘ y =
     M *ᵥ (puncturedDiscFrobenius hpow hπ hc r ∘ y) ∧ puncturedDiscFrobenius hpow hπ hc r ∘ y =
       N *ᵥ (puncturedDiscRestrict hpow hπ hc h ∘ y)}
   -- `P u`: the norm on the circle with exponent `u` is bounded by the given one.
   let P (u : ℝ) : Prop := ∀ (hu : 0 < u) (hur : u ≤ q * r), ∃ C, ∀ y ∈ S,
     ‖puncturedDiscToInterval hu le_rfl hur ∘ y‖ ≤ C * ‖puncturedDiscToInterval hs hst htr ∘ y‖
-  have hrestrict {u : ℝ} (hu : 0 < u) (hur : u ≤ r) (y : κ → D (q * r)) :
-      puncturedDiscToInterval hu le_rfl hur ∘ puncturedDiscRestrict hpow hπ hc h ∘ y =
-        puncturedDiscToInterval hu le_rfl (hur.trans h) ∘ y :=
-    funext fun k ↦ by simp
   -- The first equation bounds the circle `u / q` by the circle `u`, the second one conversely.
-  have down (u : ℝ) (_ : 0 < u) (hur : u ≤ q * r) (hP : P u) : P (u / q) := fun hu' _ ↦ by
-    have hur' : u / q ≤ r := (div_le_iff₀' hq).2 hur
-    rw [← mul_div_cancel₀ u hq.ne'] at hP
-    obtain ⟨C, hC⟩ := hP (mul_pos hq hu') (mul_le_mul_of_nonneg_left hur' hq.le)
-    refine ⟨‖M.map (puncturedDiscToInterval hu' le_rfl hur')‖ * C, fun y hy ↦ ?_⟩
-    rw [← hrestrict hu' hur', hy.1, mul_assoc]
-    refine (norm_puncturedDiscToInterval_comp_mulVec_le ..).trans
-      (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
-    exact (norm_comp_frobenius ..).trans_le (hC y hy)
-  have up (u : ℝ) (hu : 0 < u) (hur : u ≤ q * r) (hP : P (u / q)) : P u := by
-    have hu' : 0 < u / q := div_pos hu hq
-    have hur' : u / q ≤ r := (div_le_iff₀' hq).2 hur
-    obtain ⟨C, hC⟩ := hP hu' (hur'.trans h)
-    rw [← mul_div_cancel₀ u hq.ne']
-    refine fun _ _ ↦ ⟨‖N.map (puncturedDiscToInterval hu' le_rfl hur')‖ * C, fun y hy ↦ ?_⟩
-    rw [← norm_comp_frobenius hu' hur', hy.2, mul_assoc]
-    refine (norm_puncturedDiscToInterval_comp_mulVec_le ..).trans
-      (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
-    rw [hrestrict]
-    exact hC y hy
+  have hdiv (u : ℝ) (hu : u ∈ Ioc 0 (q * r)) : P (u / q) ↔ P u := by
+    have hu' : 0 < u / q := div_pos hu.1 hq
+    have hur' : u / q ≤ r := (div_le_iff₀' hq).2 hu.2
+    nth_rw 2 [← mul_div_cancel₀ u hq.ne']
+    refine ⟨fun hP _ _ ↦ ?_, fun hP _ _ ↦ ?_⟩
+    · obtain ⟨C, hC⟩ := hP hu' (hur'.trans h)
+      refine ⟨‖N.map (puncturedDiscToInterval hu' le_rfl hur')‖ * C, fun y hy ↦ ?_⟩
+      rw [mul_assoc]
+      exact (norm_le_of_frobenius_eq h hy.2 hu' le_rfl hur').trans
+        (mul_le_mul_of_nonneg_left (hC y hy) (norm_nonneg _))
+    · obtain ⟨C, hC⟩ := hP (mul_pos hq hu') (mul_le_mul_of_nonneg_left hur' hq.le)
+      refine ⟨‖M.map (puncturedDiscToInterval hu' le_rfl hur')‖ * C, fun y hy ↦ ?_⟩
+      rw [mul_assoc]
+      exact (norm_le_of_restrict_eq h hy.1 hu' le_rfl hur').trans
+        (mul_le_mul_of_nonneg_left (hC y hy) (norm_nonneg _))
   have hconn : (Ioc 0 (q * r) ∩ {u | P u}).OrdConnected := by
     refine ⟨fun u ⟨⟨hu, _⟩, hPu⟩ v ⟨⟨_, hv⟩, hPv⟩ w ⟨huw, hwv⟩ ↦
       ⟨⟨hu.trans_le huw, hwv.trans hv⟩, fun _ _ ↦ ?_⟩⟩
     obtain ⟨C, hC⟩ := hPu hu (huw.trans (hwv.trans hv))
     obtain ⟨C', hC'⟩ := hPv (hu.trans_le (huw.trans hwv)) hv
-    refine ⟨max C C', fun y hy ↦ (norm_comp_le_max hu huw hwv hv y).trans ?_⟩
-    rw [max_mul_of_nonneg _ _ (norm_nonneg _)]
-    exact max_le_max (hC y hy) (hC' y hy)
+    exact ⟨max C C', fun y hy ↦
+      (norm_puncturedDiscToInterval_comp_le hu (huw.trans hwv) hv huw le_rfl hwv y).trans
+        (norm_le_max_mul _ _ _ (norm_nonneg _) (hC y hy) (hC' y hy))⟩
   have hPt : P t := fun _ _ ↦ ⟨1, fun y _ ↦ by
-    rw [one_mul, norm_comp_eq_max hs hst htr]
-    exact le_max_right _ _⟩
-  have hall := forall_mem_Ioc_of_div_iff one_lt_q ⟨hs.trans_le hst, htr⟩ hPt
-    (fun u hu ↦ ⟨up u hu.1 hu.2, down u hu.1 hu.2⟩) hconn
+    rw [one_mul]
+    exact norm_puncturedDiscToInterval_comp_le hs hst htr hst le_rfl le_rfl y⟩
+  have hall := forall_mem_Ioc_of_div_iff (Nat.one_lt_cast.2 Finite.one_lt_card)
+    ⟨hs.trans_le hst, htr⟩ hPt hdiv hconn
   obtain ⟨C, hC⟩ := hall _ ⟨hs', hst'.trans htr'⟩ hs' (hst'.trans htr')
   obtain ⟨C', hC'⟩ := hall _ ⟨hs'.trans_le hst', htr'⟩ (hs'.trans_le hst') htr'
-  refine ⟨max C C', fun y h₁ h₂ ↦ ?_⟩
-  rw [norm_comp_eq_max, max_mul_of_nonneg _ _ (norm_nonneg _)]
-  exact max_le_max (hC y ⟨h₁, h₂⟩) (hC' y ⟨h₁, h₂⟩)
+  exact ⟨max C C', fun y h₁ h₂ ↦
+    norm_le_max_mul _ _ _ (norm_nonneg _) (hC y ⟨h₁, h₂⟩) (hC' y ⟨h₁, h₂⟩)⟩
+
+/-- The vectors `y` over `B_(0,q r]` that satisfy the equation `ρ(y) = M φ(y)` over `B_(0,r]`, for
+the restriction `ρ` and the Frobenius `φ`, form a closed set. -/
+theorem isClosed_setOf_puncturedDiscRestrict_comp_eq_mulVec (h : r ≤ q * r)
+    (M : Matrix κ κ (D r)) :
+    IsClosed {y : κ → D (q * r) | puncturedDiscRestrict hpow hπ hc h ∘ y =
+      M *ᵥ (puncturedDiscFrobenius hpow hπ hc r ∘ y)} :=
+  isClosed_eq
+    (continuous_pi fun k ↦ (continuous_puncturedDiscRestrict _).comp (continuous_apply k))
+    (continuous_const.matrix_mulVec
+      (continuous_pi fun k ↦ continuous_puncturedDiscFrobenius.comp (continuous_apply k)))
 
 /-- **Closed groups of solutions of a Frobenius equation embed into the functions on one annulus.**
 Let `ρ` and `φ` be the restriction and the Frobenius `B_(0,q r] → B_(0,r]`, and let `G` be a closed
 subgroup of a finite power of `B_(0,q r]`, given by a closed embedding `g`. If `ρ(y) = M φ(y)` and
 `φ(y) = N ρ(y)` for all `y` in `G`, for two matrices `M` and `N` over `B_(0,r]`, then restriction to
 any annulus with exponents in `(0, q r]` is still a closed embedding of `G`. -/
-theorem isClosedEmbedding_puncturedDiscToInterval_comp {G : Type*} [AddCommGroup G]
+theorem _root_.Topology.IsClosedEmbedding.puncturedDiscToInterval_comp {G : Type*} [AddCommGroup G]
     [TopologicalSpace G] {g : G →+ (κ → D (q * r))}
     (hg : IsClosedEmbedding g) (h : r ≤ q * r) {M N : Matrix κ κ (D r)}
     (hM : ∀ x, puncturedDiscRestrict hpow hπ hc h ∘ g x =

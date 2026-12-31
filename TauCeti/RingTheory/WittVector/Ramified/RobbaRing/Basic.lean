@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Colimit.DirectLimit
 public import TauCeti.RingTheory.WittVector.Ramified.RobbaRing.PuncturedDisc.Map
-import TauCeti.Algebra.Order.Archimedean.Basic
+import TauCeti.Algebra.Order.Archimedean.Dilation
 
 /-!
 # The relative Robba ring
@@ -311,11 +311,11 @@ theorem frobeniusEquiv_algebraMap (x : Wᵇ) :
   (frobeniusEquiv_apply _).trans (frobeniusRingHom_algebraMap x)
 
 /-- The Frobenius of `ℛ` fixes the image of the localization `O[1/π]`, for instance the
-nonarchimedean local field with ring of integers `O`. This is stated for the Frobenius as a ring
-homomorphism, which is the form used for the coefficients of Frobenius modules over `ℛ`. -/
+nonarchimedean local field with ring of integers `O`. -/
+@[simp]
 theorem frobeniusEquiv_awayLift {E : Type*} [CommRing E] [Algebra O E] [IsLocalization.Away π E]
     (a : E) :
-    (frobeniusEquiv hpow hπ hc : R →+* R) (IsLocalization.Away.lift π isUnit_algebraMap_self a) =
+    frobeniusEquiv hpow hπ hc (IsLocalization.Away.lift π isUnit_algebraMap_self a) =
       IsLocalization.Away.lift π isUnit_algebraMap_self a :=
   RingHom.congr_fun (IsLocalization.ringHom_ext (.powers π) (RingHom.ext fun x ↦ by simp) :
     (frobeniusEquiv hpow hπ hc : R →+* R).comp (IsLocalization.Away.lift π isUnit_algebraMap_self) =
@@ -342,20 +342,19 @@ theorem exists_of_comp_eq_of_frobeniusEquiv_comp_eq_mulVec {κ : Type*} [Fintype
     refine (RingHom.map_mulVec (of hpow hπ hc hu).toRingHom _ y k).trans ?_
     congr 1
     exact Matrix.ext fun i j ↦ of_puncturedDiscRestrict ..
-  have iter (n : ℕ) : P (q * r / q ^ n) → P (q * r) := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      intro h
-      refine ih ?_
-      have := step ?_ h
-      · rwa [pow_succ', mul_div_mul_left _ _ hq₀.ne', ← mul_div_assoc] at this
-      · rw [pow_succ', mul_div_mul_left _ _ hq₀.ne']
-        exact div_le_self hr.le (one_le_pow₀ hq.le)
+  have mono {u u' : ℝ} (hu : 0 < u) (h : u ≤ u') : P u' → P u := by
+    rintro ⟨_, y, rfl⟩
+    exact ⟨hu, puncturedDiscRestrict hpow hπ hc h ∘ y, funext fun k ↦ by simp⟩
+  have hqr : 0 < q * r := mul_pos hq₀ hr
   obtain ⟨s, hs, y, hy⟩ := exists_lift v
-  obtain ⟨n, hn⟩ := exists_div_pow_lt (q * r) hq hs
-  obtain ⟨_, z, hz⟩ := iter n ⟨div_pos (mul_pos hq₀ hr) (pow_pos hq₀ n),
-    puncturedDiscRestrict hpow hπ hc hn.le ∘ y, funext fun k ↦ by simp [hy]⟩
+  have hs' : 0 < min s (q * r) := lt_min hs hqr
+  -- So `P` is invariant under `u ↦ u / q` and spreads from a small exponent to `(0, q r]`.
+  obtain ⟨_, z, hz⟩ := forall_mem_Ioc_of_div_iff hq ⟨hs', min_le_right _ _⟩
+    (mono hs' (min_le_left _ _) ⟨hs, y, funext hy⟩)
+    (fun u hu ↦ ⟨fun h ↦ mul_div_cancel₀ u hq₀.ne' ▸ step ((div_le_iff₀' hq₀).2 hu.2) h,
+      mono (div_pos hu.1 hq₀) (div_le_self hu.1.le hq.le)⟩)
+    ⟨fun a ha b hb w hw ↦ have hw₀ := ha.1.1.trans_le hw.1
+      ⟨⟨hw₀, hw.2.trans hb.1.2⟩, mono hw₀ hw.2 hb.2⟩⟩ (q * r) ⟨hqr, le_rfl⟩
   exact ⟨z, hz⟩
 
 /-! ### Functoriality in the coefficient algebra -/

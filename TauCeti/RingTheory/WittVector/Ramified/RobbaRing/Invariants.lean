@@ -11,8 +11,7 @@ public import TauCeti.RingTheory.WittVector.Ramified.RobbaRing.Basic
 
 import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Basic
 import TauCeti.Analysis.Normed.Group.Seminorm
-import TauCeti.Analysis.Normed.Ring.UnitBall
-import TauCeti.RingTheory.Localization.Away.Units
+import TauCeti.Analysis.Normed.Module.Localization
 import TauCeti.RingTheory.WittVector.Ramified.RobbaRing.PuncturedDisc.NormEquivalence
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 import Mathlib.Analysis.SpecialFunctions.Log.Base
@@ -23,10 +22,11 @@ import Mathlib.Topology.MetricSpace.Ultra.Pi
 
 Let `ℛ` be the relative Robba ring of an `O`-algebra `A` in which `π = 0`, with its Frobenius `φ`,
 and let `M` be a finite projective Frobenius module over `ℛ`. For an integer `n`, the *twisted
-invariants* of `M` are the vectors `Γ_n(M) = ker (F - πⁿ)`. They are a module over every ring `K`
-with a map to `ℛ` whose image is fixed by `φ`, for instance over `O` and over `E = O[1/π]`
-(`TauCeti.RamifiedWittVector.ExtendedRobbaRing.frobeniusEquiv_awayLift`). This file gives `Γ_n(M)`
-its canonical topology and shows that it is a Banach space over `E`.
+invariants* of `M` are the vectors `Γ_n(M) = ker (F - πⁿ)`. They are a module over every commutative
+ring `K` with a map to `ℛ` whose image is fixed by `φ`, for instance over `O` and, for the canonical
+map, over `E = O[1/π]` (`TauCeti.RamifiedWittVector.ExtendedRobbaRing.frobeniusEquiv_awayLift`).
+This file gives `Γ_n(M)` its canonical topology. If `E` is a normed field with `‖a‖ ≤ 1` for `a` in
+`O` and `‖π‖ < 1`, then `Γ_n(M)` is a Banach space over `E`.
 
 The vectors in `Γ_n(M)` are the vectors fixed by the Frobenius of the twist of `M` by `π⁻ⁿ`, so it
 suffices to treat the fixed vectors `M^{F = 1}`. Write `M` as a direct summand of `ℛ^κ`. The
@@ -37,7 +37,7 @@ vectors extend to the disc with exponents in `(0, q r]`, and the first equation 
 subgroup of the vectors of functions on this disc. On this subgroup the norms for all annuli are
 equivalent, by `TauCeti.RamifiedWittVector.exists_forall_norm_puncturedDiscToInterval_le`. So
 restriction to one annulus is a closed embedding of the subgroup, by
-`TauCeti.RamifiedWittVector.isClosedEmbedding_puncturedDiscToInterval_comp`.
+`Topology.IsClosedEmbedding.puncturedDiscToInterval_comp`.
 
 The constants in the equivalences of norms depend on `n`.
 
@@ -60,10 +60,11 @@ The constants in the equivalences of norms depend on `n`.
   vectors in two presentations are defined on a common punctured disc, and for any two annuli in
   this disc the norm of the second coordinates on one annulus is at most a constant multiple of the
   norm of the first coordinates on the other.
-* `TauCeti.RamifiedWittVector.continuous_of_fixedVectorsι_apply_eq`: maps of fixed vectors induced
-  by `ℛ`-linear maps are continuous.
+* `LinearMap.continuous_of_fixedVectorsι_apply_eq`: maps of fixed vectors induced by `ℛ`-linear maps
+  are continuous.
 * `TauCeti.RamifiedWittVector.exists_addGroupNorm_fixedVectors`: the topology is defined by a
-  complete ultrametric norm that is homogeneous over `E`.
+  complete ultrametric norm that is homogeneous over `E = O[1/π]`, if `E` is a normed field with
+  `‖a‖ ≤ 1` for `a` in `O` and `‖π‖ < 1`, acting through the canonical map to `ℛ`.
 * `TauCeti.RamifiedWittVector.mem_range_twistedInvariantsι_iff`: the image of `Γ_n(M)` in `M` is the
   eigenspace of the Frobenius for `πⁿ`.
 * `TauCeti.RamifiedWittVector.continuous_twistedInvariantsFunctor_map`: morphisms of Frobenius
@@ -110,12 +111,6 @@ variable {K : Type v} [CommRing K] (e : K →+* ExtendedRobbaRing hpow hπ hc)
 
 variable {κ κ' : Type*}
 
-private theorem q_mul_pos {r : ℝ} (hr : 0 < r) : 0 < q * r :=
-  mul_pos (Nat.cast_pos.2 Nat.card_pos) hr
-
-private theorem le_q_mul {r : ℝ} (hr : 0 < r) : r ≤ q * r :=
-  le_mul_of_one_le_left hr.le (Nat.one_le_cast.2 Nat.card_pos)
-
 private theorem of_comp_injective {r : ℝ} (hr : 0 < r) :
     Function.Injective fun y : κ → D r ↦ of hpow hπ hc hr ∘ y :=
   (of_injective hr).comp_left
@@ -127,7 +122,7 @@ private theorem of_comp_restrict {r r' : ℝ} (hr : 0 < r) (h : r ≤ r') (y : �
 
 private theorem of_comp_frobenius {r : ℝ} (hr : 0 < r) (y : κ → D (q * r)) :
     of hpow hπ hc hr ∘ puncturedDiscFrobenius hpow hπ hc r ∘ y =
-      φ ∘ of hpow hπ hc (q_mul_pos hr) ∘ y :=
+      φ ∘ of hpow hπ hc (mul_pos (Nat.cast_pos.2 Nat.card_pos) hr) ∘ y :=
   funext fun k ↦ (ExtendedRobbaRing.frobeniusEquiv_of hr (y k)).symm
 
 variable [Fintype κ]
@@ -135,15 +130,6 @@ variable [Fintype κ]
 private theorem of_comp_mulVec {r : ℝ} (hr : 0 < r) (U : Matrix κ' κ (D r)) (y : κ → D r) :
     of hpow hπ hc hr ∘ (U *ᵥ y) = U.map (of hpow hπ hc hr) *ᵥ (of hpow hπ hc hr ∘ y) :=
   funext fun k ↦ RingHom.map_mulVec (of hpow hπ hc hr).toRingHom U y k
-
-/-- The solutions over `B_(0,q r]` of the equation `z = U φ(z)` over `B_(0,r]` form a closed set. -/
-private theorem isClosed_setOf_restrict_eq {r : ℝ} (hr : 0 < r) (U : Matrix κ κ (D r)) :
-    IsClosed {z : κ → D (q * r) | puncturedDiscRestrict hpow hπ hc (le_q_mul hr) ∘ z =
-      U *ᵥ (puncturedDiscFrobenius hpow hπ hc r ∘ z)} :=
-  isClosed_eq
-    (continuous_pi fun k ↦ (continuous_puncturedDiscRestrict _).comp (continuous_apply k))
-    (continuous_const.matrix_mulVec
-      (continuous_pi fun k ↦ continuous_puncturedDiscFrobenius.comp (continuous_apply k)))
 
 /-! ### Coordinates of fixed vectors -/
 
@@ -153,17 +139,18 @@ private structure Coordinates (M : FrobeniusModuleCat φ) (i : M.carrier →ₗ[
   /-- The matrices are defined on the punctured disc with exponents in `(0, r]`. -/
   r : ℝ
   hr : 0 < r
+  hr' : r ≤ q * r
   /-- The matrix of the Frobenius. -/
   U : Matrix κ κ (D r)
   /-- The Frobenius twist of the matrix of the inverse of the Frobenius. -/
   V : Matrix κ κ (D r)
   /-- The coordinates are defined on the larger disc with exponents in `(0, q r]`. -/
   y : (fixedVectors e he).obj M →+ (κ → D (q * r))
-  of_y : ∀ x, of hpow hπ hc (q_mul_pos hr) ∘ y x = i (M.fixedVectorsι e he x)
-  hU : ∀ x, puncturedDiscRestrict hpow hπ hc (le_q_mul hr) ∘ y x =
+  of_y : ∀ x, of hpow hπ hc (hr.trans_le hr') ∘ y x = i (M.fixedVectorsι e he x)
+  hU : ∀ x, puncturedDiscRestrict hpow hπ hc hr' ∘ y x =
     U *ᵥ (puncturedDiscFrobenius hpow hπ hc r ∘ y x)
   hV : ∀ x, puncturedDiscFrobenius hpow hπ hc r ∘ y x =
-    V *ᵥ (puncturedDiscRestrict hpow hπ hc (le_q_mul hr) ∘ y x)
+    V *ᵥ (puncturedDiscRestrict hpow hπ hc hr' ∘ y x)
   isClosed_range : IsClosed (Set.range y)
 
 section Coordinates
@@ -178,6 +165,7 @@ private theorem nonempty_coordinates (hp : p ∘ₗ i = .id) : Nonempty (Coordin
   obtain ⟨U₀, V₀, hU₀, hV₀⟩ := M.exists_mulVec_of_comp_eq_id hp
   obtain ⟨r, hr, w, hw⟩ := ExtendedRobbaRing.exists_lift
     (Sum.elim (fun a : κ × κ ↦ U₀ a.1 a.2) (fun a : κ × κ ↦ V₀ a.1 a.2))
+  have hr' : r ≤ q * r := le_mul_of_one_le_left hr.le (Nat.one_le_cast.2 Nat.card_pos)
   let U : Matrix κ κ (D r) := .of fun j k ↦ w (.inl (j, k))
   let V : Matrix κ κ (D r) := .of fun j k ↦ w (.inr (j, k))
   have hU : U.map (of hpow hπ hc hr) = U₀ := Matrix.ext fun j k ↦ hw (.inl (j, k))
@@ -189,13 +177,13 @@ private theorem nonempty_coordinates (hp : p ∘ₗ i = .id) : Nonempty (Coordin
   choose y hy using fun x : (fixedVectors e he).obj M ↦
     ExtendedRobbaRing.exists_of_comp_eq_of_frobeniusEquiv_comp_eq_mulVec hr V
       (v := i (M.fixedVectorsι e he x)) (by rw [hV]; exact hV' x)
-  have hy' (x) (z : κ → D (q * r)) (hz : of hpow hπ hc (q_mul_pos hr) ∘ z =
+  have hy' (x) (z : κ → D (q * r)) (hz : of hpow hπ hc (hr.trans_le hr') ∘ z =
       i (M.fixedVectorsι e he x)) : y x = z := of_comp_injective _ ((hy x).trans hz.symm)
-  have hyU (x) : puncturedDiscRestrict hpow hπ hc (le_q_mul hr) ∘ y x =
+  have hyU (x) : puncturedDiscRestrict hpow hπ hc hr' ∘ y x =
       U *ᵥ (puncturedDiscFrobenius hpow hπ hc r ∘ y x) := by
     refine of_comp_injective hr ?_
     simp only [of_comp_mulVec, of_comp_restrict, of_comp_frobenius, hy, hU, ← hU₀, hpi, hF]
-  refine ⟨⟨r, hr, U, V, AddMonoidHom.mk' y fun a b ↦ hy' _ _ ?_, by simpa using hy,
+  refine ⟨⟨r, hr, hr', U, V, AddMonoidHom.mk' y fun a b ↦ hy' _ _ ?_, by simpa using hy,
     by simpa using hyU, fun x ↦ ?_, ?_⟩⟩
   · rw [map_add, map_add, ← hy, ← hy]
     exact funext fun k ↦ map_add _ _ _
@@ -204,20 +192,20 @@ private theorem nonempty_coordinates (hp : p ∘ₗ i = .id) : Nonempty (Coordin
     exact hV' x
   · -- The coordinates are the solutions of the first equation: a solution `z` is the coordinate
     -- vector of the fixed vector `p z`.
-    have : Set.range y = {z | puncturedDiscRestrict hpow hπ hc (le_q_mul hr) ∘ z =
+    have : Set.range y = {z | puncturedDiscRestrict hpow hπ hc hr' ∘ z =
         U *ᵥ (puncturedDiscFrobenius hpow hπ hc r ∘ z)} := by
       refine Set.Subset.antisymm ?_ fun z hz ↦ ?_
       · rintro _ ⟨x, rfl⟩
         exact hyU x
       · have h := congrArg (of hpow hπ hc hr ∘ ·) (Set.mem_ofPred.1 hz)
         simp only [of_comp_mulVec, of_comp_restrict, of_comp_frobenius, hU, ← hU₀] at h
-        have hfix : M.frobenius (p (of hpow hπ hc (q_mul_pos hr) ∘ z)) =
-            p (of hpow hπ hc (q_mul_pos hr) ∘ z) := by
+        have hfix : M.frobenius (p (of hpow hπ hc (hr.trans_le hr') ∘ z)) =
+            p (of hpow hπ hc (hr.trans_le hr') ∘ z) := by
           rw [← hpi (M.frobenius _), ← h]
         obtain ⟨x, hx⟩ := (M.mem_range_fixedVectorsι_iff e he).2 hfix
         exact ⟨x, hy' x z (by rw [hx, ← hfix]; exact h)⟩
     rw [AddMonoidHom.mk'_apply, this]
-    exact isClosed_setOf_restrict_eq hr U
+    exact isClosed_setOf_puncturedDiscRestrict_comp_eq_mulVec hr' U
 
 variable {e he}
 
@@ -231,7 +219,7 @@ private theorem Coordinates.exists_mulVec_eq (C : Coordinates e he M i) (hp : p 
   classical
   obtain ⟨r, hr, w, hw⟩ := ExtendedRobbaRing.exists_lift
     fun a : κ' × κ ↦ LinearMap.toMatrix' (j ∘ₗ p) a.1 a.2
-  have hr' : 0 < min r (min R (q * C.r)) := lt_min hr (lt_min hR (q_mul_pos C.hr))
+  have hr' : 0 < min r (min R (q * C.r)) := lt_min hr (lt_min hR (C.hr.trans_le C.hr'))
   refine ⟨_, hr', (min_le_right _ _).trans (min_le_left _ _),
     (min_le_right _ _).trans (min_le_right _ _), .of fun k l ↦
       puncturedDiscRestrict hpow hπ hc (min_le_left _ _) (w (k, l)), fun x ↦ ?_⟩
@@ -247,10 +235,10 @@ private theorem Coordinates.isClosedEmbedding [τ : TopologicalSpace ((fixedVect
     (C : Coordinates e he M i) (hp : p ∘ₗ i = .id) (hτ : τ = .induced C.y inferInstance)
     {s t : ℝ} (hs : 0 < s) (hst : s ≤ t) (htr : t ≤ q * C.r) :
     IsClosedEmbedding fun x ↦ puncturedDiscToInterval hs hst htr ∘ C.y x := by
-  refine isClosedEmbedding_puncturedDiscToInterval_comp ⟨⟨⟨hτ⟩, fun x x' h ↦ ?_⟩, C.isClosed_range⟩
-    (le_q_mul C.hr) C.hU C.hV hs hst htr
   have hi : Function.Injective i := Function.LeftInverse.injective (LinearMap.congr_fun hp)
-  exact M.fixedVectorsι_injective e he (hi (by rw [← C.of_y, ← C.of_y, h]))
+  have hy : IsClosedEmbedding C.y := ⟨⟨⟨hτ⟩, fun x x' h ↦
+    M.fixedVectorsι_injective e he (hi (by rw [← C.of_y, ← C.of_y, h]))⟩, C.isClosed_range⟩
+  exact hy.puncturedDiscToInterval_comp C.hr' C.hU C.hV hs hst htr
 
 variable {K' : Type*} [CommRing K'] {e' : K' →+* ExtendedRobbaRing hpow hπ hc}
   {he' : ∀ a, RingHomClass.toRingHom (ExtendedRobbaRing.frobeniusEquiv hpow hπ hc) (e' a) = e' a}
@@ -270,7 +258,7 @@ private theorem Coordinates.continuous [t : TopologicalSpace ((fixedVectors e he
     {g : (fixedVectors e he).obj M → (fixedVectors e' he').obj M'}
     (hg : ∀ x, M'.fixedVectorsι e' he' (g x) = l (M.fixedVectorsι e he x)) : Continuous g := by
   obtain ⟨r, hr, hr', h, T, hT⟩ := C.exists_mulVec_eq hp (i' ∘ₗ l)
-    (R := q * C'.r) (q_mul_pos C'.hr)
+    (R := q * C'.r) (C'.hr.trans_le C'.hr')
   have hy (x) : puncturedDiscRestrict hpow hπ hc hr' ∘ C'.y (g x) =
       T *ᵥ (puncturedDiscRestrict hpow hπ hc h ∘ C.y x) :=
     of_comp_injective hr <| by
@@ -343,13 +331,13 @@ instance : IsTopologicalAddGroup ((fixedVectors e he).obj M) :=
 instance : T2Space ((fixedVectors e he).obj M) :=
   let C := chosenCoordinates e he M
   (C.isClosedEmbedding (chosen_comp_eq_id M) rfl C.hr le_rfl
-    (le_q_mul C.hr)).isEmbedding.t2Space
+    C.hr').isEmbedding.t2Space
 
 /-- **Linear maps act continuously on fixed vectors.** A map between the fixed vectors of two finite
 projective Frobenius modules is continuous if it is induced by an `ℛ`-linear map `l`. The two
 modules of fixed vectors can be over different coefficient rings, and `l` need not commute with the
 Frobenius. -/
-theorem continuous_of_fixedVectorsι_apply_eq {K' : Type*} [CommRing K']
+theorem _root_.LinearMap.continuous_of_fixedVectorsι_apply_eq {K' : Type*} [CommRing K']
     {e' : K' →+* ExtendedRobbaRing hpow hπ hc}
     {he' : ∀ a, RingHomClass.toRingHom (ExtendedRobbaRing.frobeniusEquiv hpow hπ hc) (e' a) = e' a}
     {M' : FrobeniusModuleCat φ} [Module.Finite ℛ M'.carrier] [Module.Projective ℛ M'.carrier]
@@ -362,12 +350,13 @@ theorem continuous_of_fixedVectorsι_apply_eq {K' : Type*} [CommRing K']
 @[fun_prop]
 theorem continuous_fixedVectors_map {M' : FrobeniusModuleCat φ} [Module.Finite ℛ M'.carrier]
     [Module.Projective ℛ M'.carrier] (g : M ⟶ M') : Continuous ((fixedVectors e he).map g) :=
-  continuous_of_fixedVectorsι_apply_eq g.hom.f.hom (fixedVectorsι_map e he g)
+  g.hom.f.hom.continuous_of_fixedVectorsι_apply_eq (fixedVectorsι_map e he g)
 
 instance : ContinuousConstSMul K ((fixedVectors e he).obj M) :=
-  ⟨fun a ↦ continuous_of_fixedVectorsι_apply_eq (LinearMap.lsmul ℛ M.carrier (e a)) fun x ↦
+  ⟨fun a ↦ (LinearMap.lsmul ℛ M.carrier (e a)).continuous_of_fixedVectorsι_apply_eq fun x ↦
     (M.fixedVectorsι e he).map_smulₛₗ a x⟩
 
+variable (e he) in
 omit [Fintype κ] in
 /-- **The topology of the fixed vectors is given by a single annulus.** Let `i : M → ℛ^κ` be the
 inclusion of a direct summand. The coordinates of the fixed vectors of `M` are defined on a common
@@ -381,7 +370,7 @@ theorem exists_isClosedEmbedding_fixedVectors [Finite κ] {i : M.carrier →ₗ[
           IsClosedEmbedding fun x ↦ puncturedDiscToInterval hs hst htr ∘ y x :=
   let _ := Fintype.ofFinite κ
   let ⟨C⟩ := nonempty_coordinates e he hp
-  ⟨_, q_mul_pos C.hr, C.y, C.of_y, C.isClosedEmbedding hp (C.topology_eq hp)⟩
+  ⟨_, C.hr.trans_le C.hr', C.y, C.of_y, C.isClosedEmbedding hp (C.topology_eq hp)⟩
 
 variable (e he) in
 omit [Module.Finite ℛ M.carrier] [Module.Projective ℛ M.carrier] in
@@ -413,7 +402,7 @@ theorem exists_forall_norm_fixedVectors_le [Fintype κ'] {i : M.carrier →ₗ[�
   have hy' (x) : y' x = T *ᵥ y x := by simp [y']
   refine ⟨r, hr, y, y', fun x ↦ by rw [hy, of_comp_restrict, C.of_y],
     fun x ↦ by rw [hy', hy, hT], fun hs hst htr hs' hst' htr' ↦ ?_⟩
-  obtain ⟨B, hB⟩ := exists_forall_norm_puncturedDiscToInterval_le (le_q_mul C.hr) C.U C.V hs hst
+  obtain ⟨B, hB⟩ := exists_forall_norm_puncturedDiscToInterval_le C.hr' C.U C.V hs hst
     (htr.trans h) hs' hst' (htr'.trans h)
   refine ⟨‖T.map (puncturedDiscToInterval hs' hst' htr')‖ * B, fun x ↦ ?_⟩
   have hres {s t : ℝ} (hs : 0 < s) (hst : s ≤ t) (htr : t ≤ r) :
@@ -432,28 +421,6 @@ end Topology
 section Banach
 
 variable {E : Type v} [NormedField E] [Algebra O E] [IsLocalization.Away π E]
-
-/-- Multiplication by `π` scales the maximum norm of a vector of functions on a circle by `c`. -/
-private theorem norm_smul_comp {r : ℝ} (hr : 0 < r) (v : κ → IntervalRing hpow hπ hc hr hr) :
-    ‖π • v‖ = c * ‖v‖ := by
-  have h (k : κ) : ‖(π • v) k‖ = c * ‖v k‖ := by
-    rw [Pi.smul_apply, Algebra.smul_def, norm_algebraMap_self_mul_intervalRing]
-  refine le_antisymm ((pi_norm_le_iff_of_nonneg (mul_nonneg hc.1.le (norm_nonneg _))).2
-    fun k ↦ ?_) ?_
-  · rw [h]
-    exact mul_le_mul_of_nonneg_left (norm_le_pi_norm _ k) hc.1.le
-  · rw [← le_div_iff₀' hc.1]
-    refine (pi_norm_le_iff_of_nonneg (div_nonneg (norm_nonneg _) hc.1.le)).2 fun k ↦ ?_
-    rw [le_div_iff₀' hc.1, ← h]
-    exact norm_le_pi_norm _ k
-
-/-- Scalars in `O` do not increase the maximum norm of a vector of functions on a circle. -/
-private theorem norm_smul_comp_le {r : ℝ} (hr : 0 < r) (a : O)
-    (v : κ → IntervalRing hpow hπ hc hr hr) : ‖a • v‖ ≤ ‖v‖ :=
-  (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun k ↦ by
-    rw [Pi.smul_apply, Algebra.smul_def]
-    exact (norm_mul_le _ _).trans ((mul_le_of_le_one_left (norm_nonneg _)
-      (norm_algebraMap_intervalRing_le_one a)).trans (norm_le_pi_norm _ k))
 
 variable {e : E →+* ExtendedRobbaRing hpow hπ hc}
   {he : ∀ a, RingHomClass.toRingHom (ExtendedRobbaRing.frobeniusEquiv hpow hπ hc) (e a) = e a}
@@ -478,6 +445,8 @@ private theorem coordinates_algebraMap_smul
   ext k
   simp [Algebra.smul_def]
 
+variable (e he)
+
 omit [IsLocalization.Away π E] in
 /-- Restricting coordinates to a small circle is an `O`-linear closed embedding of the fixed
 vectors. -/
@@ -487,7 +456,7 @@ private theorem exists_isClosedEmbedding_forall_algebraMap_smul
       (ρ : (fixedVectors e he).obj M →+ (Fin n → IntervalRing hpow hπ hc hr hr)),
       IsClosedEmbedding ρ ∧ ∀ (a : O) x, ρ (algebraMap O E a • x) = a • ρ x := by
   obtain ⟨n, i, p, hp⟩ := exists_presentation M
-  obtain ⟨r, hr, y, hy, hemb⟩ := exists_isClosedEmbedding_fixedVectors (e := e) (he := he) hp
+  obtain ⟨r, hr, y, hy, hemb⟩ := exists_isClosedEmbedding_fixedVectors e he hp
   let ρ : (fixedVectors e he).obj M →+ (Fin n → IntervalRing hpow hπ hc hr hr) :=
     ((puncturedDiscToInterval hr le_rfl le_rfl).toLinearMap.toAddMonoidHom.compLeft (Fin n)).comp y
   have hρ : ⇑ρ = fun x ↦ puncturedDiscToInterval hr le_rfl le_rfl ∘ y x := by
@@ -512,7 +481,7 @@ theorem exists_addGroupNorm_fixedVectors
             instTopologicalSpaceFixedVectors e he M ∧
           @CompleteSpace _ N.toNormedAddCommGroup.toUniformSpace := by
   obtain ⟨n, r, hr, ρ, hρ, hsmul⟩ :=
-    exists_isClosedEmbedding_forall_algebraMap_smul (he := he) M heO
+    exists_isClosedEmbedding_forall_algebraMap_smul e he M heO
   -- The norm of an annulus scales by `c` under `π`, so a power of it scales by `‖π‖`.
   have hπE : 0 < ‖algebraMap O E π‖ :=
     norm_pos_iff.2 (IsLocalization.Away.algebraMap_isUnit π).ne_zero
@@ -520,45 +489,23 @@ theorem exists_addGroupNorm_fixedVectors
   obtain ⟨N, hN, hmax, htop, hcomplete⟩ := hρ.exists_addGroupNorm_eq_norm_rpow hα
   have hNO (a : O) (x) : N (algebraMap O E a • x) ≤ N x := by
     rw [hN, hN, hsmul]
-    exact Real.rpow_le_rpow (norm_nonneg _) (norm_smul_comp_le hr a _) hα.le
-  -- The scalars for which `N` is homogeneous form a group. It contains the units of `O` and `π`.
-  let H : Subgroup Eˣ :=
-    { carrier := {a | ∀ x, N (a • x) = ‖(a : E)‖ * N x}
-      one_mem' x := by simp
-      mul_mem' {a b} ha hb x := by rw [mul_smul, ha, hb, Units.val_mul, norm_mul, mul_assoc]
-      inv_mem' {a} ha x := by
-        rw [Units.val_inv_eq_inv_val, norm_inv,
-          eq_inv_mul_iff_mul_eq₀ (norm_ne_zero_iff.2 a.ne_zero), ← ha, smul_inv_smul] }
-  have hunit (u : Oˣ) : Units.map (algebraMap O E).toMonoidHom u ∈ H := fun x ↦ by
-    have hu : ‖algebraMap O E u‖ = 1 := norm_map_eq_one_of_isUnit hE u.isUnit
-    have hcoe : (Units.map (algebraMap O E).toMonoidHom u : E) = algebraMap O E u := by simp
-    rw [Units.smul_def, hcoe, hu, one_mul]
-    refine (hNO u x).antisymm ?_
-    simpa only [smul_smul, ← map_mul, Units.inv_mul, map_one, one_smul] using
-      hNO ↑u⁻¹ (algebraMap O E u • x)
-  have huniformizer : (IsLocalization.Away.algebraMap_isUnit (S := E) π).unit ∈ H := fun x ↦ by
-    rw [Units.smul_def, IsUnit.unit_spec, hN, hN, hsmul, norm_smul_comp,
+    exact Real.rpow_le_rpow (norm_nonneg _) (norm_smul_pi_intervalRing_le a _) hα.le
+  have hNπ (x) : N (algebraMap O E π • x) = ‖algebraMap O E π‖ * N x := by
+    rw [hN, hN, hsmul, norm_self_smul_pi_intervalRing,
       Real.mul_rpow hc.1.le (norm_nonneg _), Real.rpow_logb hc.1 hc.2.ne hπE]
-  refine ⟨N, hmax, fun a x ↦ ?_, htop, hcomplete⟩
-  rcases eq_or_ne a 0 with rfl | ha
-  · simp
   have hreg : π ∈ nonZeroDivisors O := Fact.out
   have hprime : Prime π := (Ideal.span_singleton_prime (nonZeroDivisors.ne_zero hreg)).1
     ((Fact.out : maximalIdeal O = Ideal.span {π}) ▸ inferInstance)
-  obtain ⟨u, k, h⟩ := IsLocalization.Away.exists_unit_mul_zpow_of_prime π hprime
-    (isRegular_iff_mem_nonZeroDivisors.2 hreg).left (Units.mk0 a ha)
-  have ha' : Units.mk0 a ha ∈ H := by
-    rw [h]
-    exact H.mul_mem (hunit u) (H.zpow_mem huniformizer k)
-  have hax : N (Units.mk0 a ha • x) = ‖(Units.mk0 a ha : E)‖ * N x := ha' x
-  rwa [Units.smul_def, Units.val_mk0] at hax
+  exact ⟨N, hmax, IsLocalization.Away.map_smul_eq_norm_mul_of_prime π hprime
+    (isRegular_iff_mem_nonZeroDivisors.2 hreg).left hE (map_zero N) hNO hNπ, htop, hcomplete⟩
 
-/-- The fixed vectors form a topological vector space over the normed field `E = O[1/π]`. -/
+/-- The fixed vectors form a topological vector space over the normed field `E = O[1/π]` if
+`‖a‖ ≤ 1` for `a` in `O` and `e` is the canonical map. The case `‖π‖ = 1` is included. -/
 theorem continuousSMul_fixedVectors
     (heO : ∀ a, e (algebraMap O E a) = algebraMap O (ExtendedRobbaRing hpow hπ hc) a)
     (hE : ∀ a : O, ‖algebraMap O E a‖ ≤ 1) : ContinuousSMul E ((fixedVectors e he).obj M) := by
   rcases (hE π).lt_or_eq with hE' | hE'
-  · obtain ⟨N, -, hN, htop, -⟩ := exists_addGroupNorm_fixedVectors (he := he) M heO hE hE'
+  · obtain ⟨N, -, hN, htop, -⟩ := exists_addGroupNorm_fixedVectors e he M heO hE hE'
     rw [← htop]
     let _ := N.toNormedAddCommGroup
     let _ : NormedSpace E ((fixedVectors e he).obj M) := { norm_smul_le a x := (hN a x).le }
@@ -625,6 +572,7 @@ theorem twistedInvariantsι_twistedInvariantsLift {P : Type*} [AddCommGroup P] [
   fixedVectorsι_fixedVectorsLift he _ _ x
 
 /-- The invariants `Γ_0(M)` are the Frobenius-fixed vectors of `M`. -/
+@[simp]
 theorem twistedInvariants_zero : twistedInvariants e he M 0 = (fixedVectors e he).obj M := by
   rw [twistedInvariants, zpow_zero, inv_one, twist_one]
 
@@ -656,7 +604,7 @@ theorem continuous_twistedInvariantsFunctor_map [Module.Finite ℛ M.carrier]
     [Module.Projective ℛ M.carrier] [Module.Finite ℛ M'.carrier] [Module.Projective ℛ M'.carrier] :
     Continuous (X := twistedInvariants e he M n) (Y := twistedInvariants e he M' n)
       ((twistedInvariantsFunctor e he n).map g) :=
-  continuous_of_fixedVectorsι_apply_eq (M := M.twist _) (M' := M'.twist _) g.hom.f.hom
+  LinearMap.continuous_of_fixedVectorsι_apply_eq (M := M.twist _) (M' := M'.twist _) g.hom.f.hom
     (twistedInvariantsι_map e he n g)
 
 end Twisted
