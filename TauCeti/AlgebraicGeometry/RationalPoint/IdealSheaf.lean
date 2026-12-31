@@ -8,9 +8,12 @@ module
 public import TauCeti.AlgebraicGeometry.RationalPoint.Degree
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Invertible
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Section
+public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.ZeroLocus
 public import TauCeti.AlgebraicGeometry.Curves.Degree.Basic
 import TauCeti.AlgebraicGeometry.Curves.Smooth.Basic
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Characterization
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Pullback
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 
 /-!
@@ -25,6 +28,10 @@ For a rational point on a proper curve, the ideal line bundle has Euler-characte
 `-1`. Its dual is the degree-one line bundle used by the Abel map. The sheaf comparison needs
 only a closed immersion from a field spectrum and dimension at most one; the degree calculation
 additionally uses a section of the structure morphism and finite-dimensional `H¹(X, 𝒪_X)`.
+
+The line bundle `𝒪_X(x)` of a rational point commutes with base change along an extension of
+fields: its pullback is the line bundle of the base-changed point
+(`TauCeti.AlgebraicGeometry.SchemeWeilDivisor.pullback_toLineBundleClass_ofPoint`).
 
 ## References
 
@@ -144,6 +151,19 @@ lemma kerSheafIsoNegPoint_hom_ι :
   SchemeWeilDivisor.sheafLift_ι _ _ _
 
 include hx hX in
+omit [IsLocallyNoetherian X] in
+/-- The ideal line-bundle class of a closed field-valued point is the class of its negative
+point divisor. This identifies the ideal-sheaf and Weil-divisor presentations in the Picard
+group. -/
+theorem toLineBundleClass_neg_ofPoint_eq_mk [IsNoetherian X]
+    (hI : s.ker.IsEffectiveCartier) :
+    SchemeWeilDivisor.toLineBundleClass hX (-WeilDivisor.ofPoint x) =
+      LineBundleClass.mk hI.toInvertibleSheaf := by
+  apply (SchemeWeilDivisor.toLineBundleClass_eq_mk_iff hX).mpr
+  exact ⟨eqToIso (SchemeWeilDivisor.toInvertibleSheaf_obj hX _) ≪≫
+    (kerSheafIsoNegPoint s hx hX).symm ≪≫ eqToIso hI.toInvertibleSheaf_obj.symm⟩
+
+include hx hX in
 /-- The ideal line bundle of a rational point on a proper regular integral curve has
 Euler-characteristic degree `-1`. -/
 theorem eulerDegree_ker [X.Over (Spec (.of k))] [IsProper (X ↘ Spec (.of k))]
@@ -177,10 +197,7 @@ theorem eulerDegree_ker_of_smooth :
   have := AlgebraicGeometry.Scheme.Hom.isClosedImmersion_of_comp_eq_id s hs
   have hdim := hcurve.topologicalKrullDim_eq_one
   have := finiteDimensional_cohomology_one_trivial_of_isProper k hdim
-  have hcodim : coheight (s (IsLocalRing.closedPoint k)) = 1 :=
-    coheight_eq_of_isClosed_of_smoothOfRelativeDimension (X ↘ Spec (.of k))
-      (isClosed_singleton_of_section hs)
-  exact eulerDegree_ker s (x := ⟨_, hcodim⟩) rfl
+  exact eulerDegree_ker s (Scheme.IsCurveOver.coe_codimensionOnePointOfSection k hs)
     (fun y ↦ by exact_mod_cast (TauCeti.coheight_le_topologicalKrullDim y).trans hdim.le)
     hs (isRelativeEffectiveCartier_ker_of_smoothOfRelativeDimension s hs).isEffectiveCartier
 
@@ -201,3 +218,50 @@ theorem eulerDegree_dual_ker_of_smooth :
   simpa only [a, LineBundleClass.inv_mk, LineBundleClass.eulerDegree_mk] using hinv
 
 end AlgebraicGeometry.Scheme.Hom
+
+namespace TauCeti.AlgebraicGeometry.SchemeWeilDivisor
+
+/-- **The line bundle of a rational point commutes with base change.** Let `X` be an integral
+Noetherian scheme of dimension at most one whose local rings at codimension-one points are discrete
+valuation rings, `x` the point of a section of `p : X ⟶ Spec k`, and `Y` a base change of `X` along
+`t : Spec K ⟶ Spec k`, with projection `g : Y ⟶ X`, satisfying the same hypotheses. If `y` is a
+point of `Y` over `x`, then the pullback of the class of `𝒪_X(x)` is the class of `𝒪_Y(y)`. -/
+theorem pullback_toLineBundleClass_ofPoint {k K : Type u} [Field k] [Field K]
+    {X Y : Scheme.{u}} [IsIntegral X] [AlgebraicGeometry.IsNoetherian X]
+    [IsIntegral Y] [AlgebraicGeometry.IsNoetherian Y]
+    [∀ z : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (z : X))]
+    [∀ z : CodimensionOnePoint Y, IsDiscreteValuationRing (Y.presheaf.stalk (z : Y))]
+    (hX : ∀ z : X, coheight z ≤ 1) (hY : ∀ z : Y, coheight z ≤ 1)
+    {p : X ⟶ Spec (.of k)} {q : Y ⟶ Spec (.of K)} {t : Spec (.of K) ⟶ Spec (.of k)} {g : Y ⟶ X}
+    (H : IsPullback g q p t) {s : Spec (.of k) ⟶ X} (hs : s ≫ p = 𝟙 _)
+    {x : CodimensionOnePoint X} {y : CodimensionOnePoint Y}
+    (hx : (x : X) = s (IsLocalRing.closedPoint k)) (hy : g y = x) :
+    LineBundleClass.pullback g (toLineBundleClass hX (WeilDivisor.ofPoint x)) =
+      toLineBundleClass hY (WeilDivisor.ofPoint y) := by
+  -- The base change `s'` of the section `s` passes through `y`, the only point over `x`.
+  have hw : (t ≫ s) ≫ p = 𝟙 _ ≫ t := by rw [Category.assoc, hs, Category.comp_id, Category.id_comp]
+  let s' : Spec (.of K) ⟶ Y := H.lift (t ≫ s) (𝟙 _) hw
+  have hs' : s' ≫ q = 𝟙 _ := H.lift_snd _ _ _
+  have hg : s' ≫ g = t ≫ s := H.lift_fst _ _ _
+  obtain ⟨z, -, hz⟩ := Scheme.exists_preimage_of_isPullback
+    (H.of_sections hs hs' hg).flip (IsLocalRing.closedPoint k) (y : Y) (hy.trans hx).symm
+  have hy' : (y : Y) = s' (IsLocalRing.closedPoint K) :=
+    hz.symm.trans (congrArg s' (Subsingleton.elim z _))
+  have := _root_.AlgebraicGeometry.isClosedImmersion_of_comp_eq_id p s hs
+  have := _root_.AlgebraicGeometry.isClosedImmersion_of_comp_eq_id q s' hs'
+  have hker := H.ker_eq_comap_of_comp_eq_id hs hs' hg
+  -- The ideal sheaf of `s` is isomorphic to `𝒪_X(-x)`, so it is invertible.
+  have hI : s.ker.IsEffectiveCartier := by
+    have := (SheafOfModules.isInvertible X).prop_of_iso (s.kerSheafIsoNegPoint hx hX).symm
+      (toInvertibleSheaf_obj hX _ ▸ (toInvertibleSheaf hX (-WeilDivisor.ofPoint x)).property)
+    exact s.ker.isEffectiveCartier_of_isInvertible_sheaf
+  have : Flat g := MorphismProperty.of_isPullback H.flip inferInstance
+  have hJ : s'.ker.IsEffectiveCartier := hker ▸ hI.comap g
+  -- Compare the inverse classes, which are those of the ideal sheaves of the two sections.
+  rw [← inv_inj, ← LineBundleClass.pullback_inv, ← toLineBundleClass_neg, ← toLineBundleClass_neg,
+    s.toLineBundleClass_neg_ofPoint_eq_mk hx hX hI,
+    s'.toLineBundleClass_neg_ofPoint_eq_mk hy' hY hJ,
+    hI.pullback_mk_toInvertibleSheaf (hI.comap g)]
+  simp only [hker]
+
+end TauCeti.AlgebraicGeometry.SchemeWeilDivisor

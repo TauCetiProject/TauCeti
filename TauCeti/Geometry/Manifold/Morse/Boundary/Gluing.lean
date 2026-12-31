@@ -172,7 +172,7 @@ private theorem exists_isSliceChart_stableSet_inter_level
   have hVT : V ≤ T := Submodule.span_mono (mtangentConeAt_mono inter_subset_right _)
   have hVU : V ≤ U := Submodule.span_mono (mtangentConeAt_mono inter_subset_left _)
   have hVK : V ⊔ K = ⊤ :=
-    hX.span_mtangentConeAt_unstableSet_inter_stableSet_sup_ker_eq_top hqr' ha₂
+    hX.span_mtangentConeAt_unstableSet_inter_stableSet_sup_ker_eq_top ha₂
   refine top_unique (htr.symm.le.trans (sup_le le_sup_right ?_))
   calc
     T = (V ⊔ K) ⊓ T := by rw [hVK, top_inf_eq]

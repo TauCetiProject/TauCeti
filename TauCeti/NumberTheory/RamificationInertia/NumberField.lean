@@ -26,6 +26,8 @@ ideal `v` stays prime in `F`.
 
 * `Ideal.ramificationIdx_le_finrank_of_numberField`: for a prime `𝔔` of `𝓞 F` in an extension
   `F / K` of number fields, `e(𝔔 / 𝓞 K) ≤ [F : K]`.
+* `Ideal.ramificationIdx_eq_finrank_iff_tower_of_numberField`: total ramification in a finite
+  tower is equivalent to total ramification in both steps.
 * `Ideal.finrank_eq_one_of_ramificationIdx_eq_finrank`: in a tower `K ≤ E ≤ B`, a
   prime of `𝓞 B` with `e(𝔔 / 𝓞 E) = [B : K]` — the full tower degree, not merely `[B : E]` —
   forces `[E : K] = 1`.
@@ -44,8 +46,8 @@ namespace TauCeti.NumberField
 
 variable {K : Type*} [Field K]
 
--- Source. Both declarations are recovered from the retired PR #5538, at commit
--- 70421db267d9bd6252256f873d27e99e739a931c.
+-- ramificationIdx_le_finrank_of_numberField and finrank_eq_one_of_ramificationIdx_eq_finrank
+-- are recovered from the retired PR #5538, at commit 70421db267d9bd6252256f873d27e99e739a931c.
 
 /-- **A relative ramification index is at most the degree of the extension.** For a prime `𝔔` of
 `𝓞 F` in an extension `F / K` of number fields, `e(𝔔 / 𝓞 K) ≤ [F : K]`.
@@ -61,6 +63,24 @@ theorem _root_.Ideal.ramificationIdx_le_finrank_of_numberField {F : Type*} [Fiel
   -- The fundamental identity `∑ eᵢ fᵢ = [F : K]` bounds each `eᵢ`, and `[𝓞 F : 𝓞 K] = [F : K]`.
   exact (TauCeti.RamificationInertia.ramificationIdx_le_finrank (𝓞 K) 𝔔).trans_eq
     (IsFractionRing.finrank_eq (𝓞 K) K (𝓞 F) F).symm
+
+/-- Total ramification in a finite tower is equivalent to total ramification in both steps,
+at the given prime and its contraction. The intermediate extensions need not be Galois. -/
+theorem _root_.Ideal.ramificationIdx_eq_finrank_iff_tower_of_numberField {E B : Type*}
+    [Field E] [Field B] [NumberField B] [Algebra K E] [Algebra E B] [Algebra K B]
+    [IsScalarTower K E B]
+    (Q : Ideal (𝓞 B)) [Q.IsPrime] :
+    Q.ramificationIdx (𝓞 K) = Module.finrank K B ↔
+      (Q.under (𝓞 E)).ramificationIdx (𝓞 K) = Module.finrank K E ∧
+        Q.ramificationIdx (𝓞 E) = Module.finrank E B := by
+  have : CharZero E := (algebraMap E B).charZero
+  have : NumberField E := NumberField.of_tower ℚ B E
+  have : CharZero K := (algebraMap K B).charZero
+  have : NumberField K := NumberField.of_tower ℚ B K
+  simpa only [IsFractionRing.finrank_eq (𝓞 K) K (𝓞 B) B,
+    IsFractionRing.finrank_eq (𝓞 K) K (𝓞 E) E,
+    IsFractionRing.finrank_eq (𝓞 E) E (𝓞 B) B] using
+    (Q.ramificationIdx_eq_finrank_iff_tower (R := 𝓞 K) (S := 𝓞 E))
 
 /-- **A relative ramification index equal to the full tower degree leaves no room for an
 intermediate field.** In a tower `K ≤ E ≤ B`, a prime `𝔔` of `𝓞 B` with

@@ -13,7 +13,7 @@ public import TauCeti.AlgebraicGeometry.PicardFunctor.Rigidified.Sheaf
 import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
 import TauCeti.AlgebraicGeometry.Curves.SeparablePoint
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
-import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Fppf.ComponentBaseChange
+import TauCeti.AlgebraicGeometry.PicardFunctor.ComponentTorsor.BaseChange
 
 /-!
 # Infinitesimal lifting for the Picard scheme of a curve
@@ -88,16 +88,8 @@ theorem relativePicardDegreeFppfSheaf_map_surjective_of_curve (hs : s ≫ f = �
   have := isThickening_of_isNilpotent_ker i.left h
   intro σ
   obtain ⟨τ, hτ⟩ := relativePicardFppfSheaf_map_surjective_of_curve C hs i h σ.val
-  have hdeg : τ ∈ (relativePicardDegreeFppfSubfunctor f d).obj (op T') := by
-    rw [mem_relativePicardDegreeFppfSubfunctor_obj_iff_degree_eq]
-    intro t
-    obtain ⟨x, rfl⟩ := i.left.surjective t
-    calc
-      _ = relativePicardFppfSheafDegree f ((relativePicardFppfSheaf f).obj.map i.op τ) x :=
-        (relativePicardFppfSheafDegree_map f i.op τ x).symm
-      _ = d := by
-        rw [hτ]
-        exact (mem_relativePicardDegreeFppfSubfunctor_obj_iff_degree_eq f σ.val).mp σ.property x
+  have hdeg := (relativePicardFppfSheaf_map_mem_relativePicardDegreeFppfSubfunctor_iff
+    f i d τ).mp (by rw [hτ]; exact σ.property)
   exact ⟨⟨τ, hdeg⟩, Subtype.ext hτ⟩
 
 end Curve
@@ -225,7 +217,7 @@ theorem smooth_picardComponent_zero_of_geometricallyConnected [GeometricallyConn
   have : ConnectedSpace ↥(pullback g f) :=
     GeometricallyConnected.connectedSpace_of_subsingleton (f := pullback.fst g f)
   -- The degree-zero component of the base change is the base change of `Pic⁰`.
-  let e := picardComponentZeroBaseChangeIso f g
+  let e := picardComponentBaseChangeIso f g 0
   have : LocallyOfFinitePresentation (picardComponent (pullback.fst g f) 0).hom := by
     rw [← Over.w e.hom]
     simp only [Over.pullback_obj_hom]

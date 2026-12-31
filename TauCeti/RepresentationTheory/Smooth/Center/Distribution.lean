@@ -45,7 +45,8 @@ For a locally profinite group the realization is **faithful**
 `U` compact open, detect the smooth centre, and `A[G ⧸ U]` embeds into the test functions, the
 coset `g U` going to its indicator `1_{gU}` (`TauCeti.cosetIndicator`). So `Z(G, A)` is
 identified with an `A`-submodule of the conjugation invariant, essentially compact distributions
-on `G`.
+on `G`; `TauCeti.RepresentationTheory.Smooth.Center.EssentiallyCompact` shows that it is all of
+them.
 
 On a smooth representation `V` with Haar measure `μ`, central convolution is compatible with the
 integrated action of test functions, `(z * f) · v = z_V (f · v)`
@@ -73,6 +74,8 @@ representation where `z` acts by a scalar `z_π`, the operator of `z * f` is `z_
 * `TauCeti.SmoothCenter.convolution_injective`, `TauCeti.SmoothCenter.toDistribution_injective`:
   for a locally profinite group, `z` is determined by its central convolution, and by its
   distribution.
+* `TauCeti.SmoothCenter.eq_zero_of_convolution_apply_one_eq_zero`: vanishing of every
+  convolution at the identity forces the central element to be zero.
 * `TauCeti.SmoothCenter.integratedAction_convolution_eq_app`: `(z * f) · v = z_V (f · v)`.
 
 ## References
@@ -106,22 +109,14 @@ variable [IsTopologicalGroup G]
 smooth representation `C_c^∞(G, A)` of `G` by left translation; this action `f ↦ z * f` is an
 `A`-algebra homomorphism `Z(G, A) → End_A(C_c^∞(G, A))`. -/
 def convolution :
-    SmoothCenter.{max u v} A G →ₐ[A] Module.End A (compactlySupported A G A) where
-  toFun z := (z.app (SmoothRep.of (compactlySupportedRep A G G A))).hom.hom.toLinearMap
-  map_one' := LinearMap.ext fun _ ↦ by simp
-  map_mul' z z' := LinearMap.ext fun f ↦ by
-    simpa using congr(($(CatCenter.mul_app' z z'
-      (SmoothRep.of (compactlySupportedRep A G G A)))).hom.hom f)
-  map_zero' := LinearMap.ext fun _ ↦ by simp
-  map_add' z z' := LinearMap.ext fun f ↦ by
-    simp [← ObjectProperty.ι_map, Functor.map_add, Rep.add_hom]
-  commutes' a := LinearMap.ext fun f ↦ by
-    simpa using algebraMap_app_hom_hom_apply a (SmoothRep.of (compactlySupportedRep A G G A)) f
+    SmoothCenter.{max u v} A G →ₐ[A] Module.End A (compactlySupported A G A) :=
+  (SmoothRep.of (compactlySupportedRep A G G A)).centerActionHom
 
 /-- Central convolution by `z` is the action of `z` on the left translation representation. -/
 theorem convolution_apply (z : SmoothCenter.{max u v} A G) (f : compactlySupported A G A) :
-    convolution z f = (z.app (SmoothRep.of (compactlySupportedRep A G G A))).hom.hom f :=
-  (rfl)
+    convolution z f = (z.app (SmoothRep.of (compactlySupportedRep A G G A))).hom.hom f := by
+  unfold convolution
+  exact SmoothRep.centerActionHom_apply _ _ _
 
 /-- **Central convolution commutes with maps of representations.** For a map of representations
 `ψ` from the test functions to a smooth representation `V`, `ψ (z * f) = z_V (ψ f)`. -/
@@ -136,18 +131,20 @@ theorem map_convolution (z : SmoothCenter.{max u v} A G) (V : SmoothRep.{max u v
 theorem convolution_compactlySupportedRep (z : SmoothCenter.{max u v} A G) (g : G)
     (f : compactlySupported A G A) :
     convolution z (compactlySupportedRep A G G A g f) =
-      compactlySupportedRep A G G A g (convolution z f) :=
-  IntertwiningMap.isIntertwining _ _ (z.app (SmoothRep.of (compactlySupportedRep A G G A))).hom.hom
-    g f
+      compactlySupportedRep A G G A g (convolution z f) := by
+  rw [convolution_apply, convolution_apply]
+  exact IntertwiningMap.isIntertwining _ _
+    (z.app (SmoothRep.of (compactlySupportedRep A G G A))).hom.hom g f
 
 /-- **Central convolution commutes with right translation**: `z * (f(· g)) = (z * f)(· g)`. -/
 theorem convolution_compactlySupportedRightRep (z : SmoothCenter.{max u v} A G) (g : G)
     (f : compactlySupported A G A) :
     convolution z (compactlySupportedRightRep A G A g f) =
-      compactlySupportedRightRep A G A g (convolution z f) :=
+      compactlySupportedRightRep A G A g (convolution z f) := by
+  rw [convolution_apply z (compactlySupportedRightRep A G A g f)]
   -- Right translation commutes with left translation, so it is an endomorphism of the left
   -- translation representation, and `z` commutes with it by naturality.
-  (map_convolution z (SmoothRep.of (compactlySupportedRep A G G A))
+  exact (map_convolution z (SmoothRep.of (compactlySupportedRep A G G A))
     ((compactlySupportedRightRep A G A g).intertwiningMap_of_isIntertwiningMap _ _ fun h f ↦
       compactlySupportedRightRep_compactlySupportedRep g h f) f).symm
 
@@ -299,6 +296,14 @@ theorem toDistribution_injective : Function.Injective (toDistribution (A := A) (
     simp
   rw [convolution_apply_eq_toDistribution z f x hk, convolution_apply_eq_toDistribution z' f x hk,
     h]
+
+/-- A central element whose entire convolution image vanishes at the identity is zero. -/
+theorem eq_zero_of_convolution_apply_one_eq_zero {z : SmoothCenter.{max u v} A G}
+    (h : ∀ f, (convolution z f : LocallyConstant G A) 1 = 0) : z = 0 := by
+  apply toDistribution_injective
+  rw [map_zero]
+  exact LocallyConstantDistribution.ext fun f ↦ by
+    rw [toDistribution_apply, LocallyConstantDistribution.zero_apply, h]
 
 end Faithful
 

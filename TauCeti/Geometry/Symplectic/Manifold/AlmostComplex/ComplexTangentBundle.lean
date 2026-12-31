@@ -9,8 +9,8 @@ public import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ContMDiff
 public import TauCeti.Topology.VectorBundle.Complex.Structure
 public import TauCeti.Topology.VectorBundle.Contractible
+public import TauCeti.Topology.VectorBundle.Pullback.Hom
 import TauCeti.Topology.Algebra.Module.ComplexSmulI
-import TauCeti.Topology.Algebra.Module.Equiv.RestrictScalars
 
 /-!
 # The tangent bundle of an almost complex manifold as a complex vector bundle
@@ -43,6 +43,13 @@ continuous family of complex automorphisms of `G`
 (`TauCeti.SmoothAlmostComplexStructure.exists_continuous_complex_frame_change`), and so do two
 frames complex linear for the same family of complex structures, which may depend on a parameter
 and not only on the point (`TauCeti.exists_continuous_complex_frame_change_of_intertwine`).
+
+More generally, complex structures `K y` on the tangent spaces along a continuous map `g`, forming
+a continuous map into the endomorphism bundle, are a continuous complex structure on the pullback
+`g^* TM` (`TauCeti.pullbackContinuousComplexStructure`), and continuous frames of the resulting
+complex vector bundle are continuous frames of the tangent spaces along `g` complex linear for `K`
+(`TauCeti.exists_continuous_frame_of_pullbackContinuousComplexStructure`). This is how frames
+of complex vector bundles over a cylinder or a pair of pants give frames along maps of them.
 
 For a symplectic manifold with a compatible almost complex structure this is the complex vector
 bundle `(TM, J)` whose first Chern class is the first Chern class of `M`; its pairing with spheres
@@ -146,17 +153,17 @@ theorem totalSpaceHomeomorph_mk_complexFrame (J : ContMDiffAlmostComplexStructur
   rw [Bundle.ContinuousComplexStructure.totalSpaceHomeomorph_apply, complexFrame_apply,
     ContinuousLinearEquiv.apply_symm_apply]
 
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℂ G] in
 /-- Complex frames take the same value in the total space of `(TM, J)` wherever the real frames
 they come from take the same value in the tangent bundle. -/
 theorem mk_complexFrame_eq_mk_complexFrame (J : ContMDiffAlmostComplexStructure I n M)
-    [Fact (Module.finrank ℝ E = 2 * Module.finrank ℂ G)] {b b' : M}
-    {χ : G ≃L[ℝ] TangentSpace I b} {χ' : G ≃L[ℝ] TangentSpace I b'}
+    {b b' : M} {χ : G ≃L[ℝ] TangentSpace I b} {χ' : G ≃L[ℝ] TangentSpace I b'}
     (hχ : ∀ v, χ (Complex.I • v) = J b (χ v)) (hχ' : ∀ v, χ' (Complex.I • v) = J b' (χ' v))
     {v v' : G} (h : (⟨b, χ v⟩ : TangentBundle I M) = ⟨b', χ' v'⟩) :
     TotalSpace.mk' G b (J.complexFrame χ hχ v) =
       TotalSpace.mk' G b' (J.complexFrame χ' hχ' v') := by
-  refine (J.toContinuousComplexStructure.totalSpaceHomeomorph G).injective ?_
-  rw [totalSpaceHomeomorph_mk_complexFrame, totalSpaceHomeomorph_mk_complexFrame, h]
+  obtain rfl : b = b' := congrArg TotalSpace.proj h
+  rw [complexFrame_apply, complexFrame_apply, TotalSpace.mk_inj.1 h]
 
 /-- A family of complex frames along a map `f` is continuous into the total space of `(TM, J)`
 when the real frames it comes from are continuous into the tangent bundle. -/
@@ -224,17 +231,11 @@ theorem exists_continuous_frame (J : ContMDiffAlmostComplexStructure I n M)
       ∀ y v, φ y (Complex.I • v) = J (f y) (φ y v) := by
   have : CompleteSpace G := FiniteDimensional.completeSpace ℂ G
   -- A frame of the complex vector bundle `(TM, J)` along `f`, read as real frames of `TM`.
-  set Jc := J.toContinuousComplexStructure
-  obtain ⟨ψ, hψ⟩ := _root_.TauCeti.exists_continuous_frame (𝕜 := ℂ) (F := G) (E := Jc.Fiber) hf
-  let φ : ∀ y, G ≃L[ℝ] TangentSpace I (f y) := fun y ↦
-    ((ψ y).restrictScalars' ℝ).trans (Jc.fiberEquiv (f y))
-  have hφ (y : Y) (v : G) : φ y v = Jc.fiberEquiv (f y) (ψ y v) := by
-    simp only [φ, ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.coe_restrictScalars']
-  refine ⟨φ, ((Jc.totalSpaceHomeomorph G).continuous.comp hψ).congr fun q ↦ ?_, fun y v ↦ ?_⟩
-  · simp only [Function.comp_apply, Bundle.ContinuousComplexStructure.totalSpaceHomeomorph_apply,
-      hφ]
-  · rw [hφ, hφ, map_smul, Bundle.ContinuousComplexStructure.fiberEquiv_I_smul]
-    exact J.toContinuousComplexStructure_apply (f y) _
+  obtain ⟨ψ, hψ⟩ := _root_.TauCeti.exists_continuous_frame (𝕜 := ℂ) (F := G)
+    (E := J.toContinuousComplexStructure.Fiber) hf
+  obtain ⟨φ, hφ, hφJ, -⟩ :=
+    J.toContinuousComplexStructure.exists_continuous_frame_of_fiber_frame G hψ
+  exact ⟨φ, hφ, fun y v ↦ (hφJ y v).trans (J.toContinuousComplexStructure_apply (f y) _)⟩
 
 end Frame
 
@@ -307,5 +308,66 @@ theorem exists_continuous_complex_frame_change (J : SmoothAlmostComplexStructure
   exists_continuous_complex_frame_change_of_intertwine (K := fun y ↦ J (f y)) hφ hφ' hφJ hφJ'
 
 end SmoothAlmostComplexStructure
+
+end TauCeti
+
+namespace TauCeti
+
+section Pullback
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  [IsManifold I 1 M] {Y : Type*} [TopologicalSpace Y]
+
+/-- **Complex structures along a map as a complex structure on the pullback.** Complex structures
+`K y` on the tangent spaces along a continuous map `g`, forming a continuous map into the
+endomorphism bundle, as a continuous complex structure on the pullback bundle `g^* TM`. -/
+def pullbackContinuousComplexStructure (g : C(Y, M))
+    (K : ∀ y, AlmostComplexStructure (TangentSpace I (g y)))
+    (hK : Continuous fun y ↦ TotalSpace.mk' (E →L[ℝ] E)
+      (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) (g y)
+        (K y).toLinearMap.toContinuousLinearMap) :
+    Bundle.ContinuousComplexStructure E ((g : Y → M) *ᵖ (TangentSpace I)) where
+  toFun y := (K y).toLinearMap.toContinuousLinearMap
+  comp_self y := ContinuousLinearMap.ext fun v ↦ (K y).apply_apply v
+  continuous := (Bundle.Pullback.continuous_hom_section_iff g _).2 hK
+
+/-- The complex structure `TauCeti.pullbackContinuousComplexStructure g K hK` is `K y` at `y`. -/
+@[simp]
+theorem pullbackContinuousComplexStructure_apply (g : C(Y, M))
+    (K : ∀ y, AlmostComplexStructure (TangentSpace I (g y)))
+    (hK : Continuous fun y ↦ TotalSpace.mk' (E →L[ℝ] E)
+      (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) (g y)
+        (K y).toLinearMap.toContinuousLinearMap) (y : Y)
+    (v : ((g : Y → M) *ᵖ (TangentSpace I)) y) :
+    pullbackContinuousComplexStructure g K hK y v = K y v :=
+  (rfl)
+
+open Module in
+/-- **Frames along a map from frames of the pullback.** Let `K y` be complex structures on the
+tangent spaces along a continuous map `g`, forming a continuous map into the endomorphism bundle,
+and let `G` be a complex normed space of half the real dimension of `M`. A continuous frame `φ` of
+the complex vector bundle `(g^* TM, K)` gives a frame `χ` of the tangent spaces along `g`,
+continuous into the tangent bundle and complex linear for `K`, which is `φ` read in `TM`. -/
+theorem exists_continuous_frame_of_pullbackContinuousComplexStructure {G : Type*}
+    [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
+    [Fact (finrank ℝ E = 2 * finrank ℂ G)] {g : C(Y, M)}
+    {K : ∀ y, AlmostComplexStructure (TangentSpace I (g y))}
+    {hK : Continuous fun y ↦ TotalSpace.mk' (E →L[ℝ] E)
+      (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) (g y)
+        (K y).toLinearMap.toContinuousLinearMap}
+    {φ : ∀ y, G ≃L[ℂ] (pullbackContinuousComplexStructure g K hK).Fiber y}
+    (hφ : Continuous fun q : Y × G ↦ TotalSpace.mk' G q.1 (φ q.1 q.2)) :
+    ∃ χ : ∀ y, G ≃L[ℝ] TangentSpace I (g y),
+      Continuous (fun q : Y × G ↦ (⟨g q.1, χ q.1 q.2⟩ : TangentBundle I M)) ∧
+      (∀ y v, χ y (Complex.I • v) = K y (χ y v)) ∧
+      ∀ y v, χ y v = (pullbackContinuousComplexStructure g K hK).fiberEquiv y (φ y v) := by
+  obtain ⟨χ, hχ, hχK, hχφ⟩ :=
+    (pullbackContinuousComplexStructure g K hK).exists_continuous_frame_of_fiber_frame G
+      (g := id) hφ
+  exact ⟨χ, ((Pullback.continuous_lift E (TangentSpace I) (g : Y → M)).comp hχ).congr
+    fun q ↦ Pullback.lift_mk _ _ _, hχK, hχφ⟩
+
+end Pullback
 
 end TauCeti

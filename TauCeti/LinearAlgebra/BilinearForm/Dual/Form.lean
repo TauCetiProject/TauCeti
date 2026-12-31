@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.LinearAlgebra.Dual.BaseChange
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.BaseChange
+import TauCeti.LinearAlgebra.Matrix.BilinearForm
 
 /-!
 # The dual of a bilinear form
@@ -44,6 +45,10 @@ value `1/2`, so it is not integral; here `e = 2`, and `2 E^∨ = E₀^∨` is pr
 * `LinearMap.BilinForm.dualForm_toDual_toDual`: `Q^∨(Q♭ x, Q♭ y) = Q(x, y)`.
 * `LinearMap.BilinForm.dualForm_comp_comp`: a map preserving `Q` preserves `Q^∨` on pulled-back
   covectors.
+* `LinearMap.BilinForm.toDual_symm_dualBasis`: `Q♭⁻¹` carries the dual basis of `b` to the
+  `Q`-dual basis of `b`.
+* `LinearMap.BilinForm.toMatrix_dualBasis_dualForm`: in the dual basis, the Gram matrix of `Q^∨`
+  is the inverse transpose of that of `Q`.
 * `LinearMap.BilinForm.comp_scaledDualPreimage`: `Q` pulls back along `η ↦ y_η` to `a` times
   the integral form `a Q^∨`.
 * `LinearMap.BilinForm.algebraMap_scaledDualForm`: `a Q^∨` restricts to the integral form.
@@ -134,6 +139,20 @@ theorem dualForm_comp_comp {f : V →ₗ[K] V} (hf : Q.IsOrthogonal f) (ξ η : 
   obtain ⟨w, rfl⟩ := ((Q.toDual hQ).surjective.comp hsurj) η
   rw [Function.comp_apply, key, dualForm_apply_toDual_right, dualForm_apply_toDual_right,
     LinearMap.comp_apply]
+
+/-- `Q♭⁻¹` carries the dual basis of `b` in `Module.Dual K V` to the `Q`-dual basis of `b` in `V`,
+that is `Q♭⁻¹ bᵢ^* = Q.dualBasis hQ b i`. -/
+theorem toDual_symm_dualBasis {ι : Type*} [Finite ι] [DecidableEq ι] (b : Basis ι K V) (i : ι) :
+    (Q.toDual hQ).symm (b.dualBasis i) = Q.dualBasis hQ b i := by
+  rw [dualBasis, Basis.map_apply]
+
+/-- The Gram matrix of the dual form in the dual basis is the inverse transpose of the Gram matrix
+of the form. -/
+theorem toMatrix_dualBasis_dualForm {ι : Type*} [Fintype ι] [DecidableEq ι] (b : Basis ι K V) :
+    toMatrix b.dualBasis (Q.dualForm hQ) = (toMatrix b Q).transpose⁻¹ := by
+  rw [← toMatrix_dualBasis Q hQ b]
+  ext i j
+  rw [toMatrix_apply, toMatrix_apply, dualForm_apply, toDual_symm_dualBasis, toDual_symm_dualBasis]
 
 end Field
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.ObjectProperty.EpiMono
 public import TauCeti.CategoryTheory.Exact.AdmissibleBaseChange
 public import TauCeti.CategoryTheory.Exact.QConstruction
 
@@ -59,6 +60,15 @@ conflation-exact functors induces a natural isomorphism of the induced functors.
   objects, on inflations and on reversed deflations are equal.
 * `TauCeti.ExactStructure.QConstruction.map_id` and
   `TauCeti.ExactStructure.QConstruction.map_comp`: the induced functors are strictly functorial.
+* `TauCeti.ExactStructure.QConstruction.faithful_map`: a faithful conflation-exact functor induces
+  a faithful functor.
+* `TauCeti.ExactStructure.QConstruction.exists_homMk_map_eq`: if `F` is fully faithful, preserves
+  and reflects conflations, and its essential image is closed under admissible subobjects, then
+  every Q-morphism from `F X` to an object `Y` of the essential image is given by a span
+  `F X ↞ F M ↣ Y`.
+* `TauCeti.ExactStructure.QConstruction.full_map_of_isClosedUnderSubobjects`: a fully faithful exact
+  functor between abelian categories whose essential image is closed under subobjects induces a full
+  functor.
 
 ## Implementation notes
 
@@ -139,9 +149,9 @@ variable (F : FunctorData E D)
 identity. The relation of the bicartesian square with sides `e`, `e`, `𝟙` and `𝟙` forces this. -/
 @[reassoc (attr := simp)]
 theorem mapDeflation_comp_mapInflation_of_isIso {X Y : C} (e : X ⟶ Y) [IsIso e] :
-    F.mapDeflation e (E.deflations.of_isIso e) ≫ F.mapInflation e (E.inflations.of_isIso e) =
+    F.mapDeflation e (E.isDeflation_of_isIso e) ≫ F.mapInflation e (E.isInflation_of_isIso e) =
       𝟙 (F.obj Y) := by
-  rw [← F.mapInflation_comp_mapDeflation (E.deflations.of_isIso e) (E.inflations.of_isIso e)
+  rw [← F.mapInflation_comp_mapDeflation (E.isDeflation_of_isIso e) (E.isInflation_of_isIso e)
     (E.isInflation_id Y) (E.isDeflation_id Y)
     (.of_isPullback_isPushout (.of_horiz_isIso ⟨rfl⟩) (.of_horiz_isIso ⟨rfl⟩)),
     F.mapInflation_id, F.mapDeflation_id, Category.comp_id]
@@ -150,10 +160,10 @@ theorem mapDeflation_comp_mapInflation_of_isIso {X Y : C} (e : X ⟶ Y) [IsIso e
 identity. The relation of the bicartesian square with sides `𝟙`, `𝟙`, `e` and `e` forces this. -/
 @[reassoc (attr := simp)]
 theorem mapInflation_comp_mapDeflation_of_isIso {X Y : C} (e : X ⟶ Y) [IsIso e] :
-    F.mapInflation e (E.inflations.of_isIso e) ≫ F.mapDeflation e (E.deflations.of_isIso e) =
+    F.mapInflation e (E.isInflation_of_isIso e) ≫ F.mapDeflation e (E.isDeflation_of_isIso e) =
       𝟙 (F.obj X) := by
   rw [F.mapInflation_comp_mapDeflation (E.isDeflation_id X) (E.isInflation_id X)
-    (E.inflations.of_isIso e) (E.deflations.of_isIso e)
+    (E.isInflation_of_isIso e) (E.isDeflation_of_isIso e)
     (.of_isPullback_isPushout (.of_horiz_isIso ⟨rfl⟩) (.of_horiz_isIso ⟨rfl⟩)),
     F.mapInflation_id, F.mapDeflation_id, Category.comp_id]
 
@@ -168,8 +178,8 @@ inflation leg `i`, to `F.mapDeflation p ≫ F.mapInflation i`. -/
     (fun _ p hp i hi => F.mapDeflation p hp ≫ F.mapInflation i hi)
     fun _ _ e _ _ _ _ _ hp' _ hi' hpe hie => by
       subst hpe hie
-      rw [F.mapDeflation_comp _ _ (E.deflations.of_isIso _) hp',
-        F.mapInflation_comp _ _ (E.inflations.of_isIso _) hi', Category.assoc,
+      rw [F.mapDeflation_comp _ _ (E.isDeflation_of_isIso _) hp',
+        F.mapInflation_comp _ _ (E.isInflation_of_isIso _) hi', Category.assoc,
         F.mapDeflation_comp_mapInflation_of_isIso_assoc]
   -- `homLift` reads a morphism `Z ⟶ W` as one `mk E Z.obj ⟶ mk E W.obj`. These objects are `Z`
   -- and `W` only up to unfolding `mk` and `obj`, so the spans and composites below are taken
@@ -356,14 +366,14 @@ noncomputable def mapZeroObject : (map hF).obj (mk E 0) ≅ mk E' 0 :=
 `F.mapZeroObject.hom`. -/
 @[simp]
 theorem mapZeroObject_hom :
-    (mapZeroObject hF).hom = ofInflation F.mapZeroObject.hom (E'.inflations.of_isIso _) :=
+    (mapZeroObject hF).hom = ofInflation F.mapZeroObject.hom (E'.isInflation_of_isIso _) :=
   ofIso_hom _
 
 /-- The inverse of `mapZeroObject hF` is the Q-morphism of the inflation
 `F.mapZeroObject.inv`. -/
 @[simp]
 theorem mapZeroObject_inv :
-    (mapZeroObject hF).inv = ofInflation F.mapZeroObject.inv (E'.inflations.of_isIso _) :=
+    (mapZeroObject hF).inv = ofInflation F.mapZeroObject.inv (E'.isInflation_of_isIso _) :=
   ofIso_inv _
 
 variable (E) in
@@ -380,6 +390,67 @@ theorem map_comp {K : Type u''} [Category.{v''} K] [Preadditive K] [HasZeroObjec
     (hG : E'.IsConflationExact E'' G) : map (hF.comp hG) = map hF ⋙ map hG :=
   Functor.ext_of_iso (mkNatIso (fun X => Iso.refl (mk E'' (G.obj (F.obj X)))) (by simp) (by simp))
     (fun _ => rfl) fun _ => rfl
+
+/-- If `F ⋙ G = H`, then the functor induced by `H` is the composite of those induced by `F` and
+`G`. This form of `map_comp` applies when `H` is not literally a composite. -/
+theorem map_eq_map_comp_map {K : Type u''} [Category.{v''} K] [Preadditive K] [HasZeroObject K]
+    [HasBinaryBiproducts K] {E'' : ExactStructure K} {G : D ⥤ K} [G.Additive] {H : C ⥤ K}
+    [H.Additive] (h : F ⋙ G = H) (hG : E'.IsConflationExact E'' G)
+    (hH : E.IsConflationExact E'' H) : map hH = map hF ⋙ map hG := by
+  subst h
+  exact map_comp hF hG
+
+/-- A faithful conflation-exact functor induces a faithful functor on Q-constructions. -/
+instance faithful_map [F.Faithful] : (map hF).Faithful where
+  map_injective {X Y f g} h := by
+    obtain ⟨M, p, hp, i, hi, rfl⟩ := homMk_surjective (X := X.obj) (Y := Y.obj) f
+    obtain ⟨N, q, hq, j, hj, rfl⟩ := homMk_surjective (X := X.obj) (Y := Y.obj) g
+    obtain ⟨e, h₁, h₂⟩ := homMk_eq_homMk_iff.1
+      ((map_map_homMk hF p hp i hi).symm.trans (h.trans (map_map_homMk hF q hq j hj)))
+    obtain ⟨u, hu, hui⟩ := hF.exists_map_eq_of_comp_map_eq hj h₂
+    obtain ⟨v, -, hvj⟩ := hF.exists_map_eq_of_comp_map_eq (i := j) hi (e := e.inv) (by simp [← h₂])
+    have := hi.mono
+    have := hj.mono
+    exact homMk_eq_homMk_iff.2 ⟨⟨u, v, (cancel_mono i).1 (by simp [hvj, hui]),
+      (cancel_mono j).1 (by simp [hvj, hui])⟩, F.map_injective (by simp [hu, h₁]), hui⟩
+
+/-- Let `F` be a fully faithful functor which preserves and reflects conflations, and whose
+essential image is closed under admissible subobjects. Then every Q-morphism `F X ⟶ Y` to an object
+`Y` of the essential image is represented by a span `F X ↞ F M ↣ Y` whose deflation is the image of
+a deflation `M ↠ X`. -/
+theorem exists_homMk_map_eq [F.Full] [F.Faithful] (hF' : E.ReflectsConflations E' F)
+    (hsub : ∀ {S : ShortComplex D}, E'.Conflation S → F.essImage S.X₂ → F.essImage S.X₁)
+    {X : C} {Y : D} (hY : F.essImage Y) (f : mk E' (F.obj X) ⟶ mk E' Y) :
+    ∃ (M : C) (p : M ⟶ X) (hp : E.IsDeflation p) (i : F.obj M ⟶ Y) (hi : E'.IsInflation i),
+      homMk (F.map p) (hF.map_isDeflation hp) i hi = f := by
+  obtain ⟨M, p, hp, i, hi, rfl⟩ := homMk_surjective f
+  obtain ⟨Z, q, w, hS⟩ := (ConflationClass.isInflation_iff E'.toConflationClass _).1 hi
+  obtain ⟨M', ⟨e⟩⟩ := hsub hS hY
+  have hp' : E'.IsDeflation (F.map (F.preimage (e.hom ≫ p))) := by
+    rw [F.map_preimage]
+    exact E'.isDeflation_comp _ _ (E'.isDeflation_of_isIso _) hp
+  exact ⟨M', F.preimage (e.hom ≫ p),
+    hF'.isDeflation_of_isDeflation_map hp' fun _ hS ↦ hsub hS (F.obj_mem_essImage _), e.hom ≫ i,
+    E'.isInflation_comp _ _ (E'.isInflation_of_isIso _) hi, homMk_eq_homMk_iff.2 ⟨e, by simp, rfl⟩⟩
+
+/-- A fully faithful exact functor between abelian categories whose essential image is closed under
+subobjects induces a full functor on Q-constructions. -/
+instance full_map_of_isClosedUnderSubobjects {A : Type u} [Category.{v} A] [Abelian A]
+    {B : Type u'} [Category.{v'} B] [Abelian B] {F : B ⥤ A} [F.Additive]
+    (hF : (abelian B).IsConflationExact (abelian A) F)
+    [F.Full] [F.Faithful] [F.essImage.IsClosedUnderSubobjects] : (map hF).Full where
+  map_surjective {X Y} f := by
+    obtain ⟨X, rfl⟩ := mk_surjective _ X
+    obtain ⟨Y, rfl⟩ := mk_surjective _ Y
+    -- By `map_obj_mk`, which is `rfl`, `f` is a Q-morphism from `F X` to `F Y`.
+    obtain ⟨M, p, hp, i, hi, rfl⟩ := exists_homMk_map_eq (X := X) (Y := F.obj Y) hF
+      (reflectsConflations_abelian_of_faithful F)
+      (fun hS ↦ F.essImage.prop_X₁_of_shortExact ((abelian_conflation _).1 hS))
+      (F.obj_mem_essImage Y) f
+    have := (abelian_isInflation_iff i).1 hi
+    have : Mono (F.preimage i) := F.mono_of_mono_map (by rwa [F.map_preimage])
+    exact ⟨homMk p hp (F.preimage i) ((abelian_isInflation_iff _).2 this),
+      (map_map_homMk hF p hp _ _).trans (homMk_eq_homMk_iff.2 ⟨Iso.refl _, by simp, by simp⟩)⟩
 
 variable {G : C ⥤ D} [G.Additive] (hG : E.IsConflationExact E' G) (e : F ≅ G)
 
@@ -408,7 +479,7 @@ noncomputable def mapNatIso : map hF ≅ map hG :=
 @[simp]
 theorem mapNatIso_hom_app_mk (X : C) :
     (mapNatIso hF hG e).hom.app (mk E X) =
-      ofInflation (e.hom.app X) (E'.inflations.of_isIso _) :=
+      ofInflation (e.hom.app X) (E'.isInflation_of_isIso _) :=
   ofIso_hom _
 
 /-- The inverse component of `mapNatIso hF hG e` at `mk E X` is the Q-morphism of the inflation
@@ -416,7 +487,7 @@ theorem mapNatIso_hom_app_mk (X : C) :
 @[simp]
 theorem mapNatIso_inv_app_mk (X : C) :
     (mapNatIso hF hG e).inv.app (mk E X) =
-      ofInflation (e.inv.app X) (E'.inflations.of_isIso _) :=
+      ofInflation (e.inv.app X) (E'.isInflation_of_isIso _) :=
   ofIso_inv _
 
 end Map

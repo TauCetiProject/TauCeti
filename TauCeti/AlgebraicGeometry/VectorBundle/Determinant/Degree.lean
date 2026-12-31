@@ -7,14 +7,15 @@ module
 
 public import TauCeti.AlgebraicGeometry.VectorBundle.Degree
 public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.Basic
-import TauCeti.AlgebraicGeometry.IdealSheaf.TensorSequence
+import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.Pullback
 import TauCeti.AlgebraicGeometry.VectorBundle.ExteriorPower.Length
 
 /-!
 # The degree of the determinant of a vector bundle on a curve
 
-On a proper integral curve `X` over a field `k`, possibly singular, the degree of a vector bundle
-`E` of constant rank `r` is the degree of its determinant `det E = ⋀ʳ E`:
+On a proper scheme `X` of dimension at most one over a field `k`, possibly singular, reducible or
+nonreduced, the degree of a vector bundle `E` of constant rank `r` is the degree of its determinant
+`det E = ⋀ʳ E`:
 
   `deg E = deg det E`
 
@@ -22,7 +23,11 @@ On a proper integral curve `X` over a field `k`, possibly singular, the degree o
 `FiniteLocallyFreeSheaf.FixedRank.vectorBundleDegree` and the degree of the line bundle `det E` is
 `InvertibleSheaf.eulerDegree`.
 
-The proof compares both sides along monomorphisms. A monomorphism `φ : E ⟶ F` of vector bundles of
+The determinant commutes with restriction to a closed subscheme
+(`FiniteLocallyFreeSheaf.pullbackDeterminantIso`), and degrees on `X` are determined on its integral
+closed curves (`FiniteLocallyFreeSheaf.FixedRank.vectorBundleDegree_eq_mul_of_forall_isCurveOver`),
+so it suffices to treat a proper integral curve `X`. There the proof compares both sides along
+monomorphisms. A monomorphism `φ : E ⟶ F` of vector bundles of
 the same rank on a Noetherian integral scheme of dimension at most one is an isomorphism at the
 generic point, so its cokernel is supported on finitely many points
 (`FiniteLocallyFreeSheaf.finite_setOf_nontrivial_stalk_cokernel`). Its top exterior power
@@ -34,12 +39,10 @@ So both `deg` and `deg ∘ det` increase by `χ(X, F ⧸ E)` along `φ`
 (`FiniteLocallyFreeSheaf.FixedRank.eulerDegree_determinant_obj_eq_add_eulerCharBelow_cokernel`),
 and their difference `deg det E - deg E` is the same for `E` and `F`.
 
-For an effective Cartier divisor `D` the inclusion `E(-D) ⟶ E` is such a monomorphism. Writing a
-line bundle `L` as `𝒪_X(D₁ - D₂)` with `D₁` and `D₂` effective, the twists `(E ⊗ L)(-D₁)` and
-`E(-D₂)` are isomorphic, so `deg det - deg` takes the same value on `E` and on `E ⊗ L`. Finally some
-twist `E ⊗ L` contains the trivial bundle `𝒪_X^r`
-(`FiniteLocallyFreeSheaf.FixedRank.exists_mono_free_twist_finite_support`), on which both degrees
-vanish.
+An invariant of vector bundles of constant rank on such a curve that is unchanged along
+monomorphisms takes the value of the trivial bundle everywhere
+(`FiniteLocallyFreeSheaf.FixedRank.apply_eq_apply_free_of_forall_mono`), and both degrees vanish on
+the trivial bundle `𝒪_X^r`.
 
 ## Main declarations
 
@@ -47,18 +50,20 @@ vanish.
   on a proper integral curve, `deg det F = deg det E + χ(X, F ⧸ E)` for a monomorphism `E ⟶ F` of
   vector bundles of constant rank `r`;
 * `FiniteLocallyFreeSheaf.FixedRank.vectorBundleDegree_eq_eulerDegree_determinant_obj`:
-  `deg E = deg det E` on a proper integral curve.
+  `deg E = deg det E` on a proper integral curve;
+* `FixedRank.vectorBundleDegree_eq_eulerDegree_determinant_obj_of_topologicalKrullDim_le_one`:
+  `deg E = deg det E` on a proper scheme of dimension at most one.
 
 ## References
 
-* [The Stacks Project, Lemma 33.44.8, Tag 0DJ5](https://stacks.math.columbia.edu/tag/0DJ5): the
+* [The Stacks Project, Lemma 33.44.9, Tag 0DJ5](https://stacks.math.columbia.edu/tag/0DJ5): the
   degree of a vector bundle is the degree of its determinant.
 * W. Fulton, *Intersection Theory*, Appendix A.2 (cokernel length and determinant).
 -/
 
 public section
 
-open CategoryTheory Limits MonoidalCategory AlgebraicGeometry Scheme.Modules
+open CategoryTheory Limits AlgebraicGeometry Scheme.Modules
 
 namespace TauCeti
 
@@ -101,8 +106,8 @@ theorem eulerDegree_determinant_obj_eq_add_eulerCharBelow_cokernel [X.IsCurveOve
   have h₂ : ((InvertibleSheaf.toFixedRankOne X).obj ((determinant X r).obj F)).obj.obj =
       ((determinant X r).obj F).obj := by
     rw [InvertibleSheaf.toFixedRankOne_obj_obj, ObjectProperty.ιOfLE_obj_obj]
-  have h := vectorBundleDegree_eq_add_eulerCharBelow_of_shortExact_of_isCurveOver k
-    (TauCeti.cokernelSequence_shortExact
+  have h := vectorBundleDegree_eq_add_eulerCharBelow_of_shortExact_of_topologicalKrullDim_le_one k
+    (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le (TauCeti.cokernelSequence_shortExact
       (eqToHom h₁ ≫ ((determinant X r).map φ).hom ≫ eqToHom h₂.symm))
   rw [vectorBundleDegree_toFixedRankOne_obj, vectorBundleDegree_toFixedRankOne_obj, hcongr,
     determinant_map_hom] at h
@@ -110,7 +115,7 @@ theorem eulerDegree_determinant_obj_eq_add_eulerCharBelow_cokernel [X.IsCurveOve
   have hχ := eulerCharBelow_cokernel_exteriorPower_top k
     (Scheme.IsCurveOver.coheight_le_one (k := k)) φ.hom E.rank_apply F.rank_apply
     (finite_setOf_nontrivial_stalk_cokernel (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le
-      φ.hom ((E.rank_apply _).trans (F.rank_apply _).symm)) 1
+      φ.hom fun x _ ↦ (E.rank_apply x).trans (F.rank_apply x).symm) 1
   rw [FiniteLocallyFreeSheaf.exteriorPower_map_hom] at hχ
   rw [h]
   exact congrArg _ ((hcongr _ _ _).trans ((hcongr _ _ _).symm.trans hχ))
@@ -122,45 +127,10 @@ private theorem eulerDegree_determinant_obj_sub_vectorBundleDegree_of_mono [X.Is
     ((determinant X r).obj F).eulerDegree k - vectorBundleDegree k F =
       ((determinant X r).obj E).eulerDegree k - vectorBundleDegree k E := by
   rw [eulerDegree_determinant_obj_eq_add_eulerCharBelow_cokernel k φ,
-    vectorBundleDegree_eq_add_eulerCharBelow_of_shortExact_of_isCurveOver k
+    vectorBundleDegree_eq_add_eulerCharBelow_of_shortExact_of_topologicalKrullDim_le_one k
+      (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le
       (TauCeti.cokernelSequence_shortExact φ.hom.hom)]
   ring
-
-/-- On a proper integral curve, `deg det E - deg E` is unchanged by twisting `E` with a line bundle
-`L`. Writing `[L] = [𝒪_X(D₁)] [𝒪_X(D₂)]⁻¹` with `D₁` and `D₂` effective, the twists
-`(E ⊗ L)(-D₁)` and `E(-D₂)` are isomorphic, and they are subsheaves of `E ⊗ L` and of `E`. -/
-private theorem eulerDegree_determinant_obj_sub_vectorBundleDegree_twist [X.IsCurveOver k]
-    (E : FixedRank X r) (L : InvertibleSheaf X) :
-    ((determinant X r).obj (E.twist L)).eulerDegree k - vectorBundleDegree k (E.twist L) =
-      ((determinant X r).obj E).eulerDegree k - vectorBundleDegree k E := by
-  have : IsNoetherian X := Scheme.IsCurveOver.isNoetherian k X
-  -- The difference is unchanged along the inclusions `F(-D) ⟶ F` for effective Cartier divisors.
-  have htwist (F : FixedRank X r) {I : X.IdealSheafData} (hI : I.IsEffectiveCartier) :
-      ((determinant X r).obj F).eulerDegree k - vectorBundleDegree k F =
-        ((determinant X r).obj (F.twist hI.toInvertibleSheaf)).eulerDegree k -
-          vectorBundleDegree k (F.twist hI.toInvertibleSheaf) := by
-    have h : (F.twist hI.toInvertibleSheaf).obj.obj = F.obj.obj ⊗ I.sheaf := by
-      rw [twist_obj_obj, Scheme.IdealSheafData.IsEffectiveCartier.toInvertibleSheaf_obj]
-    -- The inclusion `F(-D) = F ⊗ I ⟶ F`.
-    let ι : (F.twist hI.toInvertibleSheaf).obj.obj ⟶ F.obj.obj :=
-      eqToHom h ≫ I.tensorSheafι F.obj.obj
-    have : Mono (ObjectProperty.homMk (ObjectProperty.homMk ι) :
-        F.twist hI.toInvertibleSheaf ⟶ F).hom.hom := by
-      rw [ObjectProperty.homMk_hom, ObjectProperty.homMk_hom]
-      infer_instance
-    exact eulerDegree_determinant_obj_sub_vectorBundleDegree_of_mono k
-      (ObjectProperty.homMk (ObjectProperty.homMk ι))
-  obtain ⟨D₁, D₂, hD₁, hD₂, hD⟩ :=
-    Scheme.CartierDivisor.exists_isEffective_toLineBundleClass_mul_inv_eq
-      (Scheme.IsCurveOver.coheight_le_one (k := k)) (LineBundleClass.mk L)
-  -- `(E ⊗ L)(-D₁) ≅ E(-D₂)`.
-  obtain ⟨e⟩ := nonempty_twist_twist_iso_twist hD₁ hD₂ hD E
-  have : IsIso e.hom.hom.hom := by
-    rw [← ObjectProperty.ι_map, ← ObjectProperty.ι_map]
-    infer_instance
-  linear_combination htwist (E.twist L) hD₁.isEffectiveCartier_sectionsIdealSheaf -
-    eulerDegree_determinant_obj_sub_vectorBundleDegree_of_mono k e.hom -
-      htwist E hD₂.isEffectiveCartier_sectionsIdealSheaf
 
 /-- **The degree of a vector bundle is the degree of its determinant** (Stacks, Lemma 0DJ5). On a
 proper integral curve over `k`, possibly singular, a vector bundle `E` of constant rank `r` and its
@@ -168,19 +138,30 @@ determinant `det E = ⋀ʳ E` have the same degree. -/
 theorem vectorBundleDegree_eq_eulerDegree_determinant_obj [X.IsCurveOver k] (E : FixedRank X r) :
     vectorBundleDegree k E = ((determinant X r).obj E).eulerDegree k := by
   have : IsNoetherian X := Scheme.IsCurveOver.isNoetherian k X
-  -- Some twist `E ⊗ L` contains `𝒪_X^r`, on which both degrees vanish.
-  obtain ⟨L, ψ, _, -⟩ :=
-    E.exists_mono_free_twist_finite_support (Scheme.IsCurveOver.coheight_le_one (k := k))
-  have : Mono (ObjectProperty.homMk (ObjectProperty.homMk ψ) : free X r ⟶ E.twist L).hom.hom := by
-    rw [ObjectProperty.homMk_hom, ObjectProperty.homMk_hom]
-    infer_instance
-  have h := eulerDegree_determinant_obj_sub_vectorBundleDegree_of_mono k
-    (ObjectProperty.homMk (ObjectProperty.homMk ψ) : free X r ⟶ E.twist L)
+  -- `deg det - deg` is unchanged along monomorphisms, so it takes its value `0` on `𝒪_X^r`.
+  have h := apply_eq_apply_free_of_forall_mono (Scheme.IsCurveOver.coheight_le_one (k := k))
+    (fun E ↦ ((determinant X r).obj E).eulerDegree k - vectorBundleDegree k E)
+    (fun _ _ φ _ ↦ (eulerDegree_determinant_obj_sub_vectorBundleDegree_of_mono k φ).symm) E
   rw [vectorBundleDegree_free, InvertibleSheaf.eulerDegree_congr k
     ((InvertibleSheaf.toFiniteLocallyFree X ⋙ (Scheme.Modules.isFiniteLocallyFree X).ι).mapIso
-      (determinantFreeIso X r)), InvertibleSheaf.eulerDegree_trivial, sub_zero,
-    eulerDegree_determinant_obj_sub_vectorBundleDegree_twist] at h
+      (determinantFreeIso X r)), InvertibleSheaf.eulerDegree_trivial, sub_zero] at h
   linear_combination -h
+
+/-- **The degree of a vector bundle is the degree of its determinant** (Stacks, Lemma 0DJ5). On a
+proper scheme `X` of dimension at most one over `k`, possibly reducible or nonreduced, a vector
+bundle `E` of constant rank `r` and its determinant `det E = ⋀ʳ E` have the same degree. -/
+theorem vectorBundleDegree_eq_eulerDegree_determinant_obj_of_topologicalKrullDim_le_one
+    [IsProper (X ↘ Spec (.of k))] (hX : topologicalKrullDim X ≤ 1) (E : FixedRank X r) :
+    vectorBundleDegree k E = ((determinant X r).obj E).eulerDegree k := by
+  rw [← vectorBundleDegree_toFixedRankOne_obj]
+  refine (vectorBundleDegree_eq_mul_of_forall_isCurveOver k hX E _ 1 fun C _ _ i _ _ ↦ ?_).trans
+    (one_mul _)
+  rw [one_mul, vectorBundleDegree_eq_eulerDegree_determinant_obj k ((pullback i).obj E),
+    ← vectorBundleDegree_toFixedRankOne_obj]
+  -- `det (i^* E) ≅ i^* (det E)`.
+  exact vectorBundleDegree_congr k
+    (((SheafOfModules.isInvertible C).ι.mapIso ((pullbackDeterminantIso i r).app E)).symm ≪≫
+      eqToIso (by simp))
 
 end FixedRank
 

@@ -49,6 +49,9 @@ automorphism carries it there, and on points that is conjugation by the change-o
 * `TauCeti.GeneralLinear.pointsMulEquiv_toConv_comp_pointConjugationAlgHom`: on algebra-valued
   points, `HopfAlgebra.pointConjugationAlgHom` at the point of `P` is likewise conjugation by the
   base-changed matrix.
+* `TauCeti.GeneralLinear.map_genericMatrix_comp_pointConjugationAlgHom` and
+  `TauCeti.GeneralLinear.map_genericMatrix_comp_conjCoordinateIso`: the same two statements for
+  the image of the generic matrix.
 * `TauCeti.GeneralLinear.conjCoordinateIso_inv`: conjugation by the inverse matrix is the inverse
   coordinate automorphism.
 
@@ -153,6 +156,33 @@ theorem pointsMulEquiv_toConv_comp_pointConjugationAlgHom
         (Matrix.GeneralLinearGroup.map (algebraMap R A) P)⁻¹ := by
   rw [HopfAlgebra.comp_pointConjugationAlgHom, map_mul, map_mul, map_inv,
     pointsMulEquiv_mapValue, MulEquiv.apply_symm_apply, Algebra.toRingHom_ofId]
+
+/-- **Point conjugation on the generic matrix.** An algebra map `φ` out of `O(GLₙ)`, precomposed
+with `HopfAlgebra.pointConjugationAlgHom` at the point of `P`, sends the generic matrix to the
+conjugate by the image of `P` of its image under `φ`. -/
+theorem map_genericMatrix_comp_pointConjugationAlgHom
+    (P : Matrix.GeneralLinearGroup (Fin n) R) {A : Type v} [CommRing A] [Algebra R A]
+    (φ : coordinateHopfAlgebra R n →ₐ[R] A) :
+    (genericMatrix R n).map (φ.comp (HopfAlgebra.pointConjugationAlgHom
+        ((pointsMulEquiv (R := R) (A := R) n).symm P))) =
+      (Matrix.GeneralLinearGroup.map (algebraMap R A) P).val * (genericMatrix R n).map φ *
+        (Matrix.GeneralLinearGroup.map (algebraMap R A) P)⁻¹.val := by
+  have h := congrArg Units.val (pointsMulEquiv_toConv_comp_pointConjugationAlgHom P A (toConv φ))
+  rwa [pointsMulEquiv_apply, pointsMulEquiv_apply, Units.val_mul, Units.val_mul,
+    ← map_genericMatrix_eq_coe_pointToGeneralLinear,
+    ← map_genericMatrix_eq_coe_pointToGeneralLinear] at h
+
+/-- **Conjugation by `P` on the generic matrix.** An algebra map `φ` out of `O(GLₙ)`, precomposed
+with the coordinate automorphism of conjugation by `P`, sends the generic matrix to the conjugate
+by the image of `P` of its image under `φ`. -/
+theorem map_genericMatrix_comp_conjCoordinateIso
+    (P : Matrix.GeneralLinearGroup (Fin n) R) {A : Type v} [CommRing A] [Algebra R A]
+    (φ : coordinateHopfAlgebra R n →ₐ[R] A) :
+    (genericMatrix R n).map (φ.comp ((conjCoordinateIso P).hom.hom :
+        coordinateHopfAlgebra R n →ₐ[R] coordinateHopfAlgebra R n)) =
+      (Matrix.GeneralLinearGroup.map (algebraMap R A) P).val * (genericMatrix R n).map φ *
+        (Matrix.GeneralLinearGroup.map (algebraMap R A) P)⁻¹.val := by
+  rw [← map_genericMatrix_comp_pointConjugationAlgHom, ← conjCoordinateIso_hom_toAlgHom]
 
 /-- Conjugation by the inverse matrix is the inverse coordinate automorphism. -/
 @[simp]

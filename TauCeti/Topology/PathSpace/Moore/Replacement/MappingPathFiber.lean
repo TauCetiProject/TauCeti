@@ -23,7 +23,7 @@ of Moore paths with paths on the unit interval (`TauCeti.MoorePath.toUnitPath`,
 
 The Moore loops at `b` act strictly on `F'`, by `(e, γ) · ω = (e, γ · ω)`
 (`TauCeti.MooreReplacement.Fiber.act`), and the loops on the unit interval at `b` act on the
-mapping-path fibre by concatenation (`TauCeti.MappingPathFiber.transLoop`), which is an action only
+mapping-path fibre by concatenation (`TauCeti.MappingPathFiber.transPath`), which is an action only
 up to homotopy. Under the comparison maps, together with the comparison of the two loop spaces
 (`TauCeti.MooreLoopSpace.toPath`, `Path.toMooreLoop`), the two actions correspond up to specified
 homotopies, continuous in the point of the fibre and the loop and fixing the point of `E`
@@ -209,13 +209,13 @@ theorem toMappingPathFiberAct_apply (x : Fiber p b) (ω : MooreLoopSpace B b) :
 /-- The comparison followed by concatenation: `(x, ω)` goes to the comparison of `x`, followed by
 the loop `ω.toPath` on the unit interval. -/
 def transLoopToMappingPathFiber : C(Fiber p b × MooreLoopSpace B b, MappingPathFiber p b) :=
-  (MappingPathFiber.transLoop p b).comp
+  (MappingPathFiber.transPath p b b).comp
     ((toMappingPathFiber p b).prodMap ⟨MooreLoopSpace.toPath, MooreLoopSpace.continuous_toPath⟩)
 
 @[simp]
 theorem transLoopToMappingPathFiber_apply (x : Fiber p b) (ω : MooreLoopSpace B b) :
     transLoopToMappingPathFiber p b (x, ω) =
-      MappingPathFiber.transLoop p b (toMappingPathFiber p b x, ω.toPath) :=
+      MappingPathFiber.transPath p b b (toMappingPathFiber p b x, ω.toPath) :=
   (rfl)
 
 /-- **The comparison intertwines the Moore action with concatenation, up to homotopy**: the
@@ -241,10 +241,10 @@ def toMappingPathFiberActHomotopy :
     apply Subtype.ext
     rw [transLoopToMappingPathFiber_apply]
     refine Prod.ext ?_ ?_
-    · rw [MappingPathFiber.transLoop_val_fst, toMappingPathFiber_val]
+    · rw [MappingPathFiber.transPath_val_fst, toMappingPathFiber_val]
     · dsimp only
       rw [ContinuousMap.Homotopy.apply_zero, MoorePath.transToUnitPath_apply,
-        MappingPathFiber.transLoop_val_snd]
+        MappingPathFiber.transPath_val_snd]
       -- Both sides concatenate paths with the same underlying maps.
       ext s
       simp only [Path.coe_toContinuousMap, Path.trans_apply, MappingPathFiber.coe_toPath,
@@ -276,12 +276,12 @@ theorem toMappingPathFiberActHomotopy_val_snd (τ : I) (x : Fiber p b) (ω : Moo
 /-- Concatenation followed by the comparison: `(y, ℓ) ↦ ofMappingPathFiber (y.trans ℓ)`, whose
 Moore path has length one. -/
 def ofMappingPathFiberTransLoop : C(MappingPathFiber p b × Path b b, Fiber p b) :=
-  (ofMappingPathFiber p b).comp (MappingPathFiber.transLoop p b)
+  (ofMappingPathFiber p b).comp (MappingPathFiber.transPath p b b)
 
 @[simp]
 theorem ofMappingPathFiberTransLoop_apply (y : MappingPathFiber p b) (ℓ : Path b b) :
     ofMappingPathFiberTransLoop p b (y, ℓ) =
-      ofMappingPathFiber p b (MappingPathFiber.transLoop p b (y, ℓ)) :=
+      ofMappingPathFiber p b (MappingPathFiber.transPath p b b (y, ℓ)) :=
   (rfl)
 
 /-- The comparison followed by the Moore action:
@@ -315,9 +315,9 @@ def actOfMappingPathFiberHomotopy :
     -- The start `p y` of the path varies with `y`, so continuity is read off the formula of
     -- `Path.transMoorePathHomotopy`, the Moore path of `y.trans ℓ` rescaled to length `1 + τ`.
     simp only [Path.transMoorePathHomotopy_apply, Path.toMoorePath_eq_ofUnitPath,
-      ← MappingPathFiber.transLoop_val_snd]
+      ← MappingPathFiber.transPath_val_snd]
     exact (MoorePath.continuous_ofUnitPath.comp (continuous_subtypeVal.snd.comp
-      ((MappingPathFiber.transLoop p b).continuous.comp continuous_snd))).moorePath_rescale
+      ((MappingPathFiber.transPath p b b).continuous.comp continuous_snd))).moorePath_rescale
       (continuous_const.add (toNNReal_continuous.comp continuous_fst))
       fun _ ↦ (add_pos_of_pos_of_nonneg one_pos zero_le).ne'
   map_zero_left := by
@@ -326,9 +326,9 @@ def actOfMappingPathFiberHomotopy :
     rw [← val_eq_subtypeVal (ofMappingPathFiberTransLoop p b (y, ℓ)),
       ofMappingPathFiberTransLoop_apply]
     refine MooreReplacement.ext ((point_mk _ _ _).trans ?_) ((path_mk _ _ _).trans ?_)
-    · rw [point_ofMappingPathFiber, MappingPathFiber.transLoop_val_fst]
+    · rw [point_ofMappingPathFiber, MappingPathFiber.transPath_val_fst]
     · rw [ContinuousMap.Homotopy.apply_zero, Path.moorePathTrans_apply, path_ofMappingPathFiber,
-        MappingPathFiber.transLoop_val_snd, Path.toMoorePath_eq_ofUnitPath]
+        MappingPathFiber.transPath_val_snd, Path.toMoorePath_eq_ofUnitPath]
   map_one_left := by
     rintro ⟨y, ℓ⟩
     apply Subtype.ext

@@ -69,6 +69,7 @@ invariants of its conjugate through the resulting map in degree two.
   a norm-zero element to the class of its image (`TauCeti.TateCohomology.mapKerNorm`).
 * `TauCeti.TateCohomology.H0π_comp_tateCohomologyFunctor_map`: in degree zero, Mathlib's
   coefficient functoriality sends the class of an invariant to the class of its image.
+  `TauCeti.TateCohomology.HNegOneπ_comp_tateCohomologyFunctor_map` is the statement in degree `-1`.
 * `TauCeti.TateCohomology.tateCohomologyFunctor_map_comp_map` and
   `TauCeti.TateCohomology.δ_comp_map`: the construction is natural in the coefficients and commutes
   with the connecting maps of short exact sequences;
@@ -575,6 +576,15 @@ theorem H0π_comp_tateCohomologyFunctor_map {M N : Rep R G} (f : M ⟶ N) :
   rw [map_refl] at h
   exact h
 
+/-- In degree `-1`, the map induced by a morphism `f` of representations of one finite group sends
+the class of a norm-zero element to the class of its image. -/
+@[reassoc (attr := simp), elementwise (attr := simp)]
+theorem HNegOneπ_comp_tateCohomologyFunctor_map {M N : Rep R G} (f : M ⟶ N) :
+    HNegOneπ M ≫ (tateCohomologyFunctor (-1)).map f =
+      ModuleCat.ofHom (mapKerNorm (e := MulEquiv.refl G) f) ≫ HNegOneπ N := by
+  rw [← map_refl]
+  exact HNegOneπ_comp_map (e := MulEquiv.refl G) f
+
 /-! ### Connecting maps -/
 
 /-- **Tate cohomology commutes with the connecting maps.** Morphisms from the terms of a short
@@ -686,6 +696,21 @@ theorem map_inner (g : G) (M : Rep R G) (n : ℤ) :
       using (naturality (Rep.dimensionShiftDownSES_shortExact M) (k - 1)).symm
 
 end Inner
+
+/-- A morphism `f` of representations of a finite group sends the Tate class of `x` to the
+Tate class of `c` exactly when it sends `x` to `c` in ordinary group cohomology. -/
+theorem map_isoGroupCohomology_inv_app_eq_iff [Fintype G] {X Y : Rep R G} (f : X ⟶ Y)
+    (n : ℕ) [NeZero n] (x : groupCohomology X n) (c : groupCohomology Y n) :
+    ((tateCohomologyFunctor (n : ℤ)).map f).hom
+          ((_root_.TateCohomology.isoGroupCohomology n).inv.app X x) =
+        (_root_.TateCohomology.isoGroupCohomology n).inv.app Y c ↔
+      groupCohomology.map (MonoidHom.id _) f n x = c := by
+  let e := _root_.TateCohomology.isoGroupCohomology (R := R) (G := G) n
+  have h : ((tateCohomologyFunctor (n : ℤ)).map f).hom (e.inv.app X x) =
+      e.inv.app Y (groupCohomology.map (MonoidHom.id _) f n x) :=
+    (e.inv.naturality_apply f x).symm
+  rw [h]
+  exact (e.app Y).symm.toLinearEquiv.injective.eq_iff
 
 end TateCohomology
 

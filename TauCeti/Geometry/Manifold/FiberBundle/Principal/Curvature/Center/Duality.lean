@@ -7,10 +7,12 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Center.Integration
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.Pointwise
-import TauCeti.Geometry.Lie.Subgroup.Center
+import TauCeti.Geometry.Lie.Adjoint.InvariantForm
 import TauCeti.Geometry.Manifold.ContMDiff.Parametrization
 import TauCeti.Geometry.Manifold.DeRham.Integration.Localization
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.AdPairing.LocalFrame
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.AdPairing.Nondegenerate
+import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 
 /-!
 # Top-degree duality for the central local system `𝔷_P`
@@ -37,7 +39,7 @@ The proof is a representation theorem: **every linear functional `λ` on the ten
 vanishing on the exact central forms is, on the central forms, integration against a parallel
 section of `𝔷_P`** (`TauCeti.PrincipalBundle.exists_mem_adCenterClosedForms_forall_apply_eq`). It
 follows the argument for the adjoint bundle of a flat connection
-(`TauCeti.PrincipalBundle.adCohomologyTwo.exists_mem_ker_forall_apply_mk_eq`), with local frames of
+(`TauCeti.PrincipalBundle.exists_adCovariantDeriv_eq_forall_apply_eq`), with local frames of
 `𝔷_P` that are locally constant in place of parallel frames. The steps that do not depend on how
 the frames are obtained are shared with it
 (`TauCeti.Geometry.Manifold.FiberBundle.Principal.AdPairing.LocalFrame`).
@@ -46,8 +48,9 @@ the frames are obtained are shared with it
   model space, with a frame `v ↦ ζ_v` of `𝔷_P` over `U`: over each point `x` above `U`,
   `ζ_v(x) = Ad(g) (p_𝔷 v)` for some `g ∈ K`. It is read off a local section `s` of `P`, as the
   central parts of the sections with `ζ_v(s b · g) = Ad(g⁻¹) v`. The identity component of `K`
-  acts trivially on the centre and `K` has finitely many components, so the adjoint orbit of a
-  central vector is finite, and `ζ_v` is locally constant over `U`, hence closed there.
+  acts trivially on the centre, so `ζ_v` is locally constant over `U`
+  (`TauCeti.PrincipalBundle.eventually_apply_eq_of_apply_op_smul_preferredSection`), hence closed
+  there.
 * **Local exactness.** For a real top form `f` supported in `U`, `d((π^* b) ζ_v) = (π^* db) ζ_v`
   when `b` is supported in `U` (`TauCeti.PrincipalBundle.mextDerivₗ_coe_baseFormSMul`), so
   `(π^* f) ζ_v` is exact central as soon as `∫_B f = 0`. So `λ((π^* f) ζ_v) = (∫_B f) κ(w, v)` for
@@ -67,13 +70,16 @@ the frames are obtained are shared with it
 * `TauCeti.PrincipalBundle.mem_adCenterExactForms_iff_forall_integralTopFormₗ_adPairing_eq_zero`:
   a top form with central values is exact central exactly when it pairs to zero with
   `H⁰(B; 𝔷_P)`.
+* `TauCeti.PrincipalBundle.mem_adCenterClosedForms_of_finrank_le`: a tensorial form with central
+  values, of degree at least the dimension of the base, is a closed central form.
 
 ## References
 
 * R. Bott and L. W. Tu, *Differential Forms in Algebraic Topology*, GTM 82, §§5 and 7 (Poincaré
   duality in top degree, and cohomology with values in a flat bundle).
-* J. Huebschmann, *Symplectic and Poisson structures of certain moduli spaces I*, Duke Math. J. 80
-  (1995), 737–756, §1.2 (the central part of the curvature and the pairing of `H²` with `H⁰`).
+* J. Huebschmann, *The singularities of Yang–Mills connections for bundles on a surface. I. The
+  local model*, Math. Z. 220 (1995), 595–609, arXiv:dg-ga/9411006, §1.2, (1.2.3) (the central
+  part of the curvature and the pairing of `H²` with `H⁰`).
 -/
 
 public section
@@ -127,8 +133,7 @@ private structure CentralChart where
 omit [CompactSpace B] in
 /-- **Central charts exist.** Every point of the base has central charts inside any of its
 neighbourhoods. The frame is read off the preferred local section `s` of `P`: the sections with
-`ζ_v(s b · g) = Ad(g⁻¹) (p_𝔷 v)` take values in the adjoint orbit of `p_𝔷 v`, which is finite, so
-they are locally constant. -/
+`ζ_v(s b · g) = Ad(g⁻¹) (p_𝔷 v)`, which are locally constant as `p_𝔷 v` is central. -/
 private theorem exists_centralChart [T2Space B] (b₀ : B) {N : Set B} (hN : N ∈ 𝓝 b₀) :
     ∃ C : CentralChart G IB IG P, b₀ ∈ C.U ∧ (C.U : Set B) ⊆ N := by
   -- Sections `ζ_v` of `ad P` with `ζ_v(s b · g) = Ad(g⁻¹) v` for `b` in an open set `U₀`.
@@ -141,7 +146,8 @@ private theorem exists_centralChart [T2Space B] (b₀ : B) {N : Set B} (hN : N �
   have hZ (x : ManifoldTotalSpace G P) (hx : proj G P x ∈ U₀) : ∃ g : G, ∀ v,
       (Z v : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 =
         Lie.adjointContinuousLinearMap (I := IG) g (Lie.centerProjection IG G v) := by
-    obtain ⟨g, hg⟩ := exists_op_smul_eq_of_proj_eq (proj_preferredSection (hU₀V hx))
+    obtain ⟨g, hg⟩ :=
+      ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq G (proj_preferredSection (hU₀V hx))
     refine ⟨g⁻¹, fun v ↦ ?_⟩
     rw [LinearMap.comp_apply, adCenterProjection_val_apply, ← hg, hZ₀ v _ hx g]
     exact Lie.centerProjection_adjointContinuousLinearMap (I := IG) g⁻¹ v
@@ -152,26 +158,11 @@ private theorem exists_centralChart [T2Space B] (b₀ : B) {N : Set B} (hN : N �
   refine ⟨⟨W, (toEuclidean (E := EB)).toDiffeomorph.trans Ψ.symm, Z,
     fun v ↦ adCenterProjection_adCenterProjection _, fun x hx ↦ hZ x (hWU hx).1,
     fun v x hx ↦ ?_⟩, hb₀W, fun b hb ↦ interior_subset (hWU hb).2⟩
-  -- Near `x` the values of `ζ_v` lie in the finite adjoint orbit `S` of `p_𝔷 v`, and they are
-  -- continuous, so they stay off the closed set `S ∖ {ζ_v(x)}`.
-  let _ : IsTopologicalGroup G := topologicalGroup_of_lieGroup IG ∞
-  have : T2Space G := IG.t2Space_of_lieGroup (G := G) ∞
-  have : LocallyConnectedSpace HG := IG.toHomeomorph.locallyConnectedSpace
-  have : LocallyConnectedSpace G := ChartedSpace.locallyConnectedSpace HG G
-  set f : ManifoldTotalSpace G P → EG := fun y ↦
-    (Z v : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val y 0
-  have hS := Lie.finite_range_adjointContinuousLinearMap_apply_of_mem_center (I := IG)
-    (Lie.centerProjection_apply_mem_center (I := IG) (G := G) v)
-  have ho : IsOpen (Set.range (fun g : G ↦ Lie.adjointContinuousLinearMap (I := IG) g
-      (Lie.centerProjection IG G v)) \ {f x})ᶜ :=
-    (hS.subset sdiff_subset).isClosed.isOpen_compl
-  filter_upwards [(hU₀.preimage (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG).continuous).mem_nhds
-    (hWU hx).1, (SmoothForm.contMDiff_apply_zero (Z v : SmoothForm (IB.prod IG)
-      (ManifoldTotalSpace G P) EG 0)).continuous.continuousAt.preimage_mem_nhds
-        (ho.mem_nhds fun h ↦ h.2 rfl)] with y hy hy'
-  obtain ⟨g, hg⟩ := hZ y hy
-  by_contra hne
-  exact hy' ⟨⟨g, (hg v).symm⟩, hne⟩
+  -- The central vector `p_𝔷 v` has a locally constant frame section.
+  refine eventually_apply_eq_of_apply_op_smul_preferredSection (EG := EG) b₀ hU₀ hU₀V
+    (Lie.centerProjection_apply_mem_center (I := IG) (G := G) v) (fun b hb g ↦ ?_) (hWU hx).1
+  rw [LinearMap.comp_apply, adCenterProjection_val_apply, hZ₀ v b hb g]
+  exact Lie.centerProjection_adjointContinuousLinearMap (I := IG) g⁻¹ v
 
 omit [FiniteDimensional ℝ EB] [PrincipalBundle G P] [CompactSpace B] [IB.Boundaryless]
   [IG.Boundaryless] in
@@ -183,6 +174,88 @@ private theorem CentralChart.mextDeriv_eq_zero (C : CentralChart G IB IG P) (v :
   have h := mextDeriv_ofFunction_eq_zero_of_eventuallyEq_const (I := IB.prod IG)
     (C.eventually_eq v x hx)
   rwa [← RoughForm.eq_ofFunction] at h
+
+/-- **Finitely many central charts cover a compact base**, with a subordinate smooth partition of
+unity. -/
+private theorem exists_centralChart_cover [T2Space B] :
+    ∃ (t : Finset B) (C : t → CentralChart G IB IG P) (ρ : SmoothPartitionOfUnity t IB B),
+      (∀ i, ((C i).U : Set B).Nonempty) ∧ (∀ b, ∃ i, b ∈ (C i).U) ∧
+        ρ.IsSubordinate fun i ↦ ((C i).U : Set B) := by
+  have hC (b : B) : ∃ C : CentralChart G IB IG P, b ∈ C.U :=
+    (exists_centralChart b univ_mem).imp fun _ h ↦ h.1
+  choose C hbC using hC
+  obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover (fun b ↦ ((C b).U : Set B))
+    (fun b ↦ (C b).U.isOpen) (fun b _ ↦ mem_iUnion.2 ⟨b, hbC b⟩)
+  have hcover (b : B) : ∃ i : t, b ∈ (C i).U := by
+    obtain ⟨i, hi, hbi⟩ := mem_iUnion₂.1 (ht (mem_univ b))
+    exact ⟨⟨i, hi⟩, hbi⟩
+  obtain ⟨ρ, hρ⟩ := SmoothPartitionOfUnity.exists_isSubordinate (I := IB) isClosed_univ
+    (fun i : t ↦ ((C i).U : Set B)) (fun i ↦ (C i).U.isOpen)
+    (fun b _ ↦ mem_iUnion.2 (hcover b))
+  exact ⟨t, fun i ↦ C i, ρ, fun i ↦ ⟨i, hbC i⟩, hcover, hρ⟩
+
+omit [FiniteDimensional ℝ EB] [PrincipalBundle G P] [CompactSpace B] [IB.Boundaryless]
+  [IG.Boundaryless] in
+include hκ in
+/-- **Expansion of a central form in a central frame.** Over a central chart, a tensorial form `c`
+with central values is `c = Σ_j κ(c, ζ_{e'_j}) ζ_{e_j}`, for a basis `e_j` of the Lie algebra with
+`κ`-dual basis `e'_j`. -/
+private theorem CentralChart.sum_apply_smul_eq (C : CentralChart G IB IG P)
+    (hκs : ∀ u v, κ u v = κ v u) (hN : κ.toBilinForm.Nondegenerate) {m : Type*} [Fintype m]
+    [DecidableEq m] (e : Basis m ℝ EG) {k : ℕ} {c : adTensorialForms G P IB IG k}
+    (hc : adCenterProjection G P IB IG k c = c) {x : ManifoldTotalSpace G P}
+    (hx : proj G P x ∈ C.U) (v : Fin k → TangentSpace (IB.prod IG) x) :
+    ∑ j, κ ((c : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k).val x v)
+        ((C.Z (κ.toBilinForm.dualBasis hN e j) :
+          SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0) •
+      (C.Z (e j) : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 =
+      (c : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k).val x v := by
+  obtain ⟨g, hg⟩ := C.frame x hx
+  simp only [hg]
+  exact Lie.sum_apply_adjointContinuousLinearMap_centerProjection_dualBasis_smul_eq hκ hκs hN _ g
+    (adCenterProjection_eq_self_iff.1 hc x v)
+
+omit [CompactSpace B] in
+/-- **Central top forms are closed.** If the dimension of the base `B` is at most `k`, then every
+tensorial `k`-form `η` with central values is a closed central form. -/
+theorem mem_adCenterClosedForms_of_finrank_le [T2Space B] {k : ℕ} (hB : finrank ℝ EB ≤ k)
+    {η : adTensorialForms G P IB IG k} (hη : adCenterProjection G P IB IG k η = η) :
+    η ∈ adCenterClosedForms G P IB IG k := by
+  obtain ⟨κ, hκs, -, hκ', hκ⟩ :=
+    Lie.exists_isSymm_posDef_separatingLeft_adjoint_invariant (I := IG) (G := G)
+  have hN : κ.toBilinForm.Nondegenerate := .ofSeparatingLeft hκ'
+  refine mem_adCenterClosedForms.2 ⟨hη, SmoothBundleForm.ext fun x v ↦ ?_⟩
+  -- A central chart `C` at the base point of `x`, and a cutoff `ρ` in it, equal to `1` near there.
+  obtain ⟨C, hxC, -⟩ :=
+    exists_centralChart (G := G) (P := P) (IB := IB) (IG := IG) (proj G P x) univ_mem
+  obtain ⟨ρ, hρ1, hρC⟩ : ∃ ρ : C^∞⟮IB, B; 𝓘(ℝ), ℝ⟯,
+      (∀ᶠ b in 𝓝 (proj G P x), ρ b = 1) ∧ tsupport ρ ⊆ C.U := by
+    obtain ⟨ρ, hρ, hρ1, -, hρC, -⟩ :=
+      isCompact_singleton.exists_contMDiff_one_nhds_tsupport_subset IB C.U.isOpen
+        (singleton_subset_iff.2 hxC)
+    exact ⟨⟨ρ, hρ⟩, by rwa [nhdsSet_singleton] at hρ1, hρC⟩
+  -- Near `x`, `η` is a sum of products `(π^* f) ζ` of real `k`-forms `f` on the base, which are
+  -- closed by degree, with locally constant sections `ζ` of `𝔷_P`.
+  set e := finBasis ℝ EG
+  set η' : adTensorialForms G P IB IG k := ∑ j, baseFormSMul (SmoothForm.funSMulₗ ρ
+    (adPairing κ hκ η (C.Z (κ.toBilinForm.dualBasis hN e j)))) (C.Z (e j))
+  have hη' : mextDerivₗ (IB.prod IG) k
+      (η' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k) = 0 := by
+    simp only [η', Submodule.coe_sum, map_sum]
+    refine Finset.sum_eq_zero fun j _ ↦ ?_
+    rw [mextDerivₗ_coe_baseFormSMul _ _ fun y hy ↦ C.mextDeriv_eq_zero _
+        (hρC (SmoothForm.tsupport_funSMulₗ_subset_left _ _ hy)),
+      LinearMap.mem_ker.1 (mem_ker_mextDerivₗ_of_finrank_le hB _), ← baseFormSMulₗ_apply,
+      map_zero, LinearMap.zero_apply, Submodule.coe_zero]
+  have hηη' : ∀ᶠ y in 𝓝 x, (η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k).val y =
+      (η' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k).val y := by
+    have hπ := (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG).continuous.continuousAt (x := x)
+    filter_upwards [hπ.eventually hρ1] with y hy
+    refine ContinuousAlternatingMap.ext fun w ↦ ?_
+    refine Eq.symm ((sum_baseFormSMul_funSMulₗ_adPairing_apply hκ ρ C.Z e _ η y w
+      fun h ↦ C.sum_apply_smul_eq hκ hκs hN e hη (hρC (subset_tsupport _ h)) w).trans ?_)
+    exact (congrArg (· • _) hy).trans (one_smul ℝ _)
+  rw [mextDerivₗ_apply, mextDeriv_congr_of_eventuallyEq hηη', ← mextDerivₗ_apply, hη']
 
 /-! ### Local exactness -/
 
@@ -265,31 +338,59 @@ private theorem CentralChart.apply_eq_apply [T2Space B] {n : ℕ}
 
 omit [FiniteDimensional ℝ EB] [CompactSpace B] [IB.Boundaryless] [IG.Boundaryless] in
 /-- **Gluing.** Frame sections `ζ^i_{w_i}` of central charts covering the base, which agree on the
-overlaps, glue through a subordinate partition of unity to a parallel section of `𝔷_P` equal to
-`ζ^i_{w_i}` over each chart. -/
-private theorem exists_mem_adCenterClosedForms_forall_apply_eq_of_compat {ι : Type*} [Finite ι]
+overlaps, glue through a subordinate partition of unity to a parallel section `Σ_i ρ_i ζ^i_{w_i}`
+of `𝔷_P`. -/
+private theorem sum_baseFormSMul_mem_adCenterClosedForms {ι : Type*} [Fintype ι]
     (C : ι → CentralChart G IB IG P) (hcover : ∀ b, ∃ i, b ∈ (C i).U)
     (ρ : SmoothPartitionOfUnity ι IB B) (hρ : ρ.IsSubordinate fun i ↦ ((C i).U : Set B))
     (w : ι → EG)
     (hcompat : ∀ i j x, proj G P x ∈ (C i).U → proj G P x ∈ (C j).U →
       ((C i).Z (w i) : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 =
         ((C j).Z (w j) : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0) :
-    ∃ ξ ∈ adCenterClosedForms G P IB IG 0, ∀ i x, proj G P x ∈ (C i).U →
-      (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 =
-        ((C i).Z (w i) : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 := by
-  have := Fintype.ofFinite ι
-  -- Near every point over a chart, the glued section `Σ_i ρ_i ζ^i_{w_i}` is the frame section.
-  have hev {i : ι} {x : ManifoldTotalSpace G P} (hx : proj G P x ∈ (C i).U) :=
-    eventually_sum_baseFormSMul_ofFunction_val_eq ρ hρ (fun i ↦ (C i).Z (w i)) hcompat
-      (C i).U.isOpen hx
-  refine ⟨_, mem_adCenterClosedForms.2 ⟨?_, ?_⟩,
-    fun i x hx ↦ DFunLike.congr_fun (hev hx).self_of_nhds 0⟩
+    ∑ i, baseFormSMul (SmoothForm.ofFunction (ρ i)) ((C i).Z (w i)) ∈
+      adCenterClosedForms G P IB IG 0 := by
+  refine mem_adCenterClosedForms.2 ⟨?_, ?_⟩
   · simp only [map_sum, adCenterProjection_baseFormSMul, CentralChart.central]
   refine SmoothBundleForm.ext fun x v ↦ ?_
   obtain ⟨i, hi⟩ := hcover (proj G P x)
   -- Near `x` the glued section is `ζ^i_{w_i}`, which is closed at `x`.
-  rw [mextDerivₗ_apply, mextDeriv_congr_of_eventuallyEq (hev hi),
+  rw [mextDerivₗ_apply, mextDeriv_congr_of_eventuallyEq
+      (eventually_sum_baseFormSMul_ofFunction_val_eq ρ hρ (fun i ↦ (C i).Z (w i)) hcompat
+        (C i).U.isOpen hi),
     (C i).mextDeriv_eq_zero (w i) hi, SmoothBundleForm.val_zero_apply, zero_apply]
+
+/-- **The local form of a functional as an integral.** Over a central chart, a functional with
+`λ((π^* f) ζ_v) = (∫_B f) κ(w, v)` is `λ((π^* f) ζ_v) = ∫_B κ((π^* f) ζ_v, ζ_w)`: the frame sections
+of `v` and of its central part `p_𝔷 v` agree over the chart, and
+`κ(ζ_v, ζ_w) = κ(p_𝔷 v, p_𝔷 w) = κ(w, p_𝔷 v)` there. -/
+private theorem CentralChart.apply_eq_integralTopFormₗ {n : ℕ}
+    (o : Manifold.Orientation IB B (Fin (n + 1))) (hκs : ∀ u v, κ u v = κ v u)
+    (C : CentralChart G IB IG P) (l : Module.Dual ℝ (adTensorialForms G P IB IG (n + 1))) {w : EG}
+    (hw : ∀ (v : EG) (f : SmoothForm IB B ℝ (n + 1)),
+      tsupport (α := EB [⋀^Fin (n + 1)]→L[ℝ] ℝ) f.val ⊆ C.U →
+        l (baseFormSMul f (C.Z v)) = integralTopForm o f.val * κ w v)
+    (v : EG) {f : SmoothForm IB B ℝ (n + 1)}
+    (hf : tsupport (α := EB [⋀^Fin (n + 1)]→L[ℝ] ℝ) f.val ⊆ C.U) :
+    l (baseFormSMul f (C.Z v)) =
+      SmoothForm.integralTopFormₗ o (adPairing κ hκ (baseFormSMul f (C.Z v)) (C.Z w)) := by
+  have hZ (u : EG) (x : ManifoldTotalSpace G P) (hx : proj G P x ∈ C.U) :
+      (C.Z (Lie.centerProjection IG G u) :
+        SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 =
+      (C.Z u : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 := by
+    obtain ⟨g, hg⟩ := C.frame x hx
+    exact (hg _).trans ((congrArg (Lie.adjointContinuousLinearMap (I := IG) g)
+      (Lie.centerProjection_centerProjection u)).trans (hg u).symm)
+  set v' : EG := Lie.centerProjection IG G v
+  have hv : baseFormSMul f (C.Z v) = baseFormSMul f (C.Z v') :=
+    baseFormSMul_congr_right f fun x hx ↦ (hZ v x (hf hx)).symm
+  rw [hv, hw _ f hf,
+    adPairing_baseFormSMul_left_eq_smul (hκ := hκ) f _ _ (a := κ w v') fun x hx ↦ ?_, map_smul,
+    SmoothForm.integralTopFormₗ_apply, smul_eq_mul, mul_comm]
+  obtain ⟨g, hg⟩ := C.frame x (hf hx)
+  rw [hZ v x (hf hx), hg, hg]
+  refine (hκ g _ _).trans ((hκs _ _).trans ?_)
+  exact Lie.apply_centerProjection_left_of_mem_center hκ w
+    (Lie.centerProjection_apply_mem_center v)
 
 /-! ### The representation theorem -/
 
@@ -306,34 +407,22 @@ theorem exists_mem_adCenterClosedForms_forall_apply_eq [T2Space B] {n : ℕ}
     ∃ ξ ∈ adCenterClosedForms G P IB IG 0, ∀ c : adTensorialForms G P IB IG (n + 1),
       adCenterProjection G P IB IG (n + 1) c = c →
         l c = SmoothForm.integralTopFormₗ o (adPairing κ hκ c ξ) := by
-  -- Finitely many central charts cover the base; a subordinate partition of unity.
-  have hC (b : B) : ∃ C : CentralChart G IB IG P, b ∈ C.U :=
-    (exists_centralChart b univ_mem).imp fun _ h ↦ h.1
-  choose C hbC using hC
-  obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover (fun b ↦ ((C b).U : Set B))
-    (fun b ↦ (C b).U.isOpen) (fun b _ ↦ mem_iUnion.2 ⟨b, hbC b⟩)
-  have hcover (b : B) : ∃ i : t, b ∈ (C i).U := by
-    obtain ⟨i, hi, hbi⟩ := mem_iUnion₂.1 (ht (mem_univ b))
-    exact ⟨⟨i, hi⟩, hbi⟩
-  obtain ⟨ρ, hρ⟩ := SmoothPartitionOfUnity.exists_isSubordinate (I := IB) isClosed_univ
-    (fun i : t ↦ ((C i).U : Set B)) (fun i ↦ (C i).U.isOpen)
-    (fun b _ ↦ mem_iUnion.2 (hcover b))
+  obtain ⟨t, C, ρ, hne, hcover, hρ⟩ :=
+    exists_centralChart_cover (G := G) (P := P) (IB := IB) (IG := IG)
   -- The local forms of `l`, and the parallel section they glue to.
   choose w hw using fun i : t ↦ exists_forall_apply_baseFormSMul_eq o hκ' (C i).U.isOpen
-    ⟨i, hbC i⟩ (C i).Z l fun v f hfU h0 ↦
+    (hne i) (C i).Z l fun v f hfU h0 ↦
       hl _ ((C i).baseFormSMul_mem_adCenterExactForms o v hfU h0)
-  obtain ⟨ξ, hξ, hξU⟩ := exists_mem_adCenterClosedForms_forall_apply_eq_of_compat
-    (fun i : t ↦ C i) hcover ρ hρ w
-    fun i j x hi hj ↦ (C i).apply_eq_apply hκ o hκs hκ' (C j) l (hw i) (hw j) hi hj
-  refine ⟨ξ, hξ, fun c hc ↦ ?_⟩
+  refine ⟨_, sum_baseFormSMul_mem_adCenterClosedForms C hcover ρ hρ w
+    fun i j x hi hj ↦ (C i).apply_eq_apply hκ o hκs hκ' (C j) l (hw i) (hw j) hi hj,
+    fun c hc ↦ ?_⟩
   -- Over each chart `c` expands in the central frame, with a basis and its `κ`-dual basis.
   have hN : κ.toBilinForm.Nondegenerate := .ofSeparatingLeft hκ'
-  refine apply_eq_integralTopFormₗ_adPairing hκ o ρ hρ (fun i : t ↦ (C i).Z) hN
-    (Module.finBasis ℝ EG) w hξU l hw c fun i x hx v ↦ ?_
-  obtain ⟨g, hg⟩ := (C i).frame x hx
-  simp only [hg]
-  exact Lie.sum_apply_adjointContinuousLinearMap_centerProjection_dualBasis_smul_eq hκ hκs hN _ g
-    (adCenterProjection_eq_self_iff.1 hc x v)
+  set e := Module.finBasis ℝ EG
+  refine apply_eq_integralTopFormₗ_adPairing hκ o ρ hρ (fun i : t ↦ (C i).Z) e
+    (κ.toBilinForm.dualBasis hN e) _ l
+    (fun i v f hf ↦ CentralChart.apply_eq_integralTopFormₗ hκ o hκs (C i) l (hw i) v hf) c
+    fun i x hx v ↦ (C i).sum_apply_smul_eq hκ hκs hN e hc hx v
 
 /-- **Top-degree duality for the central local system.** On a closed oriented manifold `B` of
 dimension `n + 1`, for a symmetric nondegenerate invariant `κ`, a tensorial `(n + 1)`-form `η` with

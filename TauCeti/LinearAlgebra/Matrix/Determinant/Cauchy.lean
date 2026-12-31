@@ -7,6 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 
+import Mathlib.RingTheory.Localization.FractionRing
+import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.Tactic.FieldSimp
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.GaussianElimination
@@ -20,13 +22,16 @@ matrix `of fun i j ↦ (a i + b j)⁻¹` has the determinant
 
 ## Main results
 
-Each result below has the hypothesis `a i + b j ≠ 0` for all `i` and `j`.
+The results on `(a i + b j)⁻¹` have the hypothesis `a i + b j ≠ 0` for all `i` and `j`.
 
 * `Matrix.det_cauchy_succ`: the determinant of the Cauchy matrix of `a b : Fin (n + 1) → K` is
   `(a 0 + b 0)⁻¹ * (∏ i, (a i.succ - a 0) / (a i.succ + b 0)) *
   (∏ j, (b j.succ - b 0) / (a 0 + b j.succ))` times the determinant of the Cauchy matrix of
   `fun i ↦ a i.succ` and `fun j ↦ b j.succ`.
 * `Matrix.det_cauchy`: Cauchy's determinant formula.
+* `Matrix.det_prod_erase_one_sub_mul`: Cauchy's determinant without denominators, over a
+  commutative ring: the determinant of `of fun i k ↦ ∏ j ≠ k, (1 - x i * y j)` is
+  `∏ i < j, (x j - x i) * (y j - y i)`.
 * `Matrix.det_cauchy_ne_zero_iff`: over any finite index type, the determinant is not zero if and
   only if `a` and `b` are injective.
 * `Matrix.det_cauchy_eq_zero_iff`: over any finite index type, the determinant is zero if and only
@@ -98,6 +103,86 @@ theorem det_cauchy {K : Type*} [Field K] {n : ℕ} (a b : Fin n → K)
     simp only [Fin.prod_univ_succ, Fin.prod_Ioi_zero, Fin.prod_Ioi_succ, prod_mul_distrib,
       prod_inv_distrib, div_eq_mul_inv, mul_inv]
     ring
+
+/-- The generic case of `Matrix.det_prod_erase_one_sub_mul`, where Cauchy's formula applies to the
+families `(x i)⁻¹` and `-y j`. -/
+private theorem det_prod_erase_one_sub_mul_of_ne_zero {K : Type*} [Field K] {n : ℕ}
+    {x y : Fin n → K} (hx : ∀ i, x i ≠ 0) (hxy : ∀ i j, 1 - x i * y j ≠ 0) :
+    (of fun i k ↦ ∏ j ∈ univ.erase k, (1 - x i * y j)).det =
+      ∏ i, ∏ j ∈ Ioi i, (x j - x i) * (y j - y i) := by
+  have hadd (i j) : (x i)⁻¹ + -y j = (x i)⁻¹ * (1 - x i * y j) := by
+    field_simp [hx i]
+    ring
+  have hM : (of fun i k ↦ ∏ j ∈ univ.erase k, (1 - x i * y j)) =
+      of fun i k ↦ ((x i)⁻¹ * ∏ j, (1 - x i * y j)) *
+        (of fun i j ↦ ((x i)⁻¹ + -y j)⁻¹) i k := by
+    ext i k
+    rw [of_apply, of_apply, of_apply, hadd, ← mul_prod_erase univ _ (mem_univ k)]
+    field_simp [hx i, hxy i k]
+  -- each `x i` occurs in `n - 1` of the pairs `i < j`
+  have hnum : ∏ i, ∏ j ∈ Ioi i, ((x j)⁻¹ - (x i)⁻¹) * (-y j - -y i) =
+      (∏ i, (x i)⁻¹ ^ (n - 1)) * ∏ i, ∏ j ∈ Ioi i, (x j - x i) * (y j - y i) := by
+    have h : ∏ i, ∏ j ∈ Ioi i, (x j)⁻¹ * (x i)⁻¹ = ∏ i, (x i)⁻¹ ^ (n - 1) := by
+      rw [prod_prod_Ioi_mul_eq_prod_prod_off_diag (fun j _ ↦ (x j)⁻¹), prod_comm' (t' := univ)
+        (s' := fun j ↦ {j}ᶜ) (by simp [eq_comm])]
+      simp [card_compl]
+    rw [← h, ← prod_mul_distrib]
+    refine prod_congr rfl fun i _ ↦ ?_
+    rw [← prod_mul_distrib]
+    refine prod_congr rfl fun j _ ↦ ?_
+    field_simp [hx i, hx j]
+    ring
+  have hden : ∏ i, ∏ j, ((x i)⁻¹ + -y j) =
+      (∏ i, (x i)⁻¹) * (∏ i, (x i)⁻¹ ^ (n - 1)) * ∏ i, ∏ j, (1 - x i * y j) := by
+    rw [← prod_mul_distrib, ← prod_mul_distrib]
+    refine prod_congr rfl fun i _ ↦ ?_
+    simp only [hadd, prod_mul_distrib, prod_const, card_univ, Fintype.card_fin]
+    rw [← pow_succ', Nat.sub_add_cancel i.pos]
+  have hx₁ : ∏ i, (x i)⁻¹ ≠ 0 := prod_ne_zero_iff.2 fun i _ ↦ inv_ne_zero (hx i)
+  have hx₂ : ∏ i, (x i)⁻¹ ^ (n - 1) ≠ 0 :=
+    prod_ne_zero_iff.2 fun i _ ↦ pow_ne_zero _ (inv_ne_zero (hx i))
+  have hxy' : ∏ i, ∏ j, (1 - x i * y j) ≠ 0 :=
+    prod_ne_zero_iff.2 fun i _ ↦ prod_ne_zero_iff.2 fun j _ ↦ hxy i j
+  rw [hM, det_mul_column, det_cauchy _ _ fun i j ↦ by
+    rw [hadd]; exact mul_ne_zero (inv_ne_zero (hx i)) (hxy i j), hnum, hden, prod_mul_distrib,
+    mul_div_assoc', div_eq_iff (mul_ne_zero (mul_ne_zero hx₁ hx₂) hxy')]
+  ring
+
+/-- **Cauchy's determinant without denominators**: over a commutative ring, the determinant of
+`of fun i k ↦ ∏ j ≠ k, (1 - x i * y j)` is `∏ i < j, (x j - x i) * (y j - y i)`. When every
+`1 - x i * y j` is invertible, this is Cauchy's determinant of the matrix `(1 - x i * y j)⁻¹`, with
+the `i`-th row multiplied by `∏ j, (1 - x i * y j)`. -/
+theorem det_prod_erase_one_sub_mul {R : Type*} [CommRing R] {n : ℕ} (x y : Fin n → R) :
+    (of fun i k ↦ ∏ j ∈ univ.erase k, (1 - x i * y j)).det =
+      ∏ i, ∏ j ∈ Ioi i, (x j - x i) * (y j - y i) := by
+  -- it is enough to prove the formula for indeterminates, in the field of rational functions
+  let P := MvPolynomial (Fin n ⊕ Fin n) ℤ
+  have hinj := IsFractionRing.injective P (FractionRing P)
+  have key : (of fun i k ↦ ∏ j ∈ univ.erase k,
+      (1 - MvPolynomial.X (.inl i) * MvPolynomial.X (.inr j) : P)).det =
+      ∏ i, ∏ j ∈ Ioi i, ((MvPolynomial.X (.inl j) - MvPolynomial.X (.inl i)) *
+        (MvPolynomial.X (.inr j) - MvPolynomial.X (.inr i)) : P) := by
+    have hxy (i j : Fin n) : (1 - MvPolynomial.X (.inl i) * MvPolynomial.X (.inr j) : P) ≠ 0 :=
+      fun h ↦ by simpa using congrArg MvPolynomial.constantCoeff h
+    have h := det_prod_erase_one_sub_mul_of_ne_zero
+      (x := fun i : Fin n ↦ algebraMap P (FractionRing P) (MvPolynomial.X (.inl i)))
+      (y := fun i : Fin n ↦ algebraMap P (FractionRing P) (MvPolynomial.X (.inr i)))
+      (fun i ↦ (map_ne_zero_iff _ hinj).2 (MvPolynomial.X_ne_zero _))
+      fun i j ↦ by simpa using (map_ne_zero_iff _ hinj).2 (hxy i j)
+    apply hinj
+    rw [RingHom.map_det, RingHom.mapMatrix_apply]
+    simp only [map_prod, map_mul, map_sub]
+    rw [← h]
+    congr 1
+    ext i k
+    simp
+  have h := congrArg (MvPolynomial.aeval (Sum.elim x y)) key
+  rw [AlgHom.map_det, AlgHom.mapMatrix_apply] at h
+  simp only [map_prod, map_mul, map_sub, MvPolynomial.aeval_X, Sum.elim_inl, Sum.elim_inr] at h
+  rw [← h]
+  congr 1
+  ext i k
+  simp
 
 /-- If `a i + b j ≠ 0` for all `i` and `j`, then the determinant of the Cauchy matrix
 `of fun i j ↦ (a i + b j)⁻¹` is not zero if and only if `a` and `b` are injective. -/

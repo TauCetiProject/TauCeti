@@ -54,6 +54,10 @@ minimal and `𝔭 = 0` (`Subgroup.minimalVectors_eq_univ_of_forall_norm_apply_eq
 * `Subgroup.norm_le_norm_apply_of_mem_minimalVectors`: for a group with a polar decomposition on a
   finite-dimensional space, a minimal vector has least norm in its orbit.
 * `Subgroup.minimalVectors_eq_normMinimizers`: hence the minimal vectors are the norm minimizers.
+* `Subgroup.norm_le_of_mem_minimalVectors_of_mem_closure_orbit`: under the same hypotheses a minimal
+  vector has least norm in the closure of its orbit.
+* `Subgroup.exists_mem_closure_orbit_mem_minimalVectors_forall_norm_le`: on a finite-dimensional
+  space the closure of every orbit, of any subgroup, contains a minimal vector of least norm.
 
 ## References
 
@@ -223,6 +227,30 @@ theorem minimalVectors_eq_normMinimizers [FiniteDimensional ℝ V]
     G.minimalVectors = {v | ∀ g ∈ G, ‖v‖ ≤ ‖(g : V →L[ℝ] V) v‖} :=
   Set.ext fun _ ↦ ⟨fun hv _ hg ↦ norm_le_norm_apply_of_mem_minimalVectors hG hv hg,
     mem_minimalVectors_of_forall_norm_le⟩
+
+/-- **A minimal vector has least norm in the closure of its orbit**, for a subgroup of `GL(V)` with
+a polar decomposition on a finite-dimensional space. -/
+theorem norm_le_of_mem_minimalVectors_of_mem_closure_orbit [FiniteDimensional ℝ V]
+    (hG : G.HasPolarDecomposition) (hv : v ∈ G.minimalVectors) {w : V}
+    (hw : w ∈ _root_.closure (MulAction.orbit G v)) : ‖v‖ ≤ ‖w‖ := by
+  refine closure_minimal (t := {w | ‖v‖ ≤ ‖w‖}) ?_ (isClosed_le continuous_const continuous_norm) hw
+  rintro _ ⟨g, rfl⟩
+  exact norm_le_norm_apply_of_mem_minimalVectors hG hv g.property
+
+variable (G) in
+/-- **The closure of every orbit contains a minimal vector of least norm.** This holds for every
+subgroup of `GL(V)` on a finite-dimensional space. -/
+theorem exists_mem_closure_orbit_mem_minimalVectors_forall_norm_le [FiniteDimensional ℝ V] (v : V) :
+    ∃ w ∈ _root_.closure (MulAction.orbit G v), w ∈ G.minimalVectors ∧
+      ∀ z ∈ _root_.closure (MulAction.orbit G v), ‖w‖ ≤ ‖z‖ := by
+  obtain ⟨w, hw, hwmin⟩ := isClosed_closure.exists_infDist_eq_dist
+    (s := _root_.closure (MulAction.orbit G v))
+    ⟨v, _root_.subset_closure (MulAction.mem_orbit_self v)⟩ 0
+  have hle (z) (hz : z ∈ _root_.closure (MulAction.orbit G v)) : ‖w‖ ≤ ‖z‖ := by
+    simpa [hwmin] using Metric.infDist_le_dist_of_mem (x := 0) hz
+  refine ⟨w, hw, mem_minimalVectors_of_forall_norm_le fun g hg ↦ hle _ ?_, hle⟩
+  refine map_mem_closure (g : V →L[ℝ] V).continuous hw fun z hz ↦ ?_
+  exact MulAction.mem_orbit_of_mem_orbit (⟨g, hg⟩ : G) hz
 
 /-- For a group of isometries every vector is minimal. -/
 theorem minimalVectors_eq_univ_of_forall_norm_apply_eq

@@ -33,6 +33,8 @@ approximants converge to `t` as `n → ∞`.
   `TauCeti.edist_approxDyadicNNRat_le`, `TauCeti.tendsto_approxDyadicNNRat`, and
   `TauCeti.tendsto_approxDyadicNNRat_apply_of_continuousAt`: bracketing, error bounds, and
   convergence of `approxDyadicNNRat n t` to `t` and through functions continuous at `t` on `Iic T`.
+* `TauCeti.denseRange_dyadicNNRat`: the dyadic nonnegative rationals of all levels are dense in
+  `ℝ≥0`.
 -/
 
 public section
@@ -174,6 +176,12 @@ theorem tendsto_approxDyadicNNRat (t : ℝ≥0) :
       (tendsto_pow_atTop_atTop_of_one_lt (by norm_num : (1 : ℝ) < 2)) using 1
   ext n
   simp [approxDyadicNNRat_def]
+
+/-- The dyadic nonnegative rationals of all levels are dense in `ℝ≥0`. -/
+theorem denseRange_dyadicNNRat :
+    DenseRange fun p : ℕ × ℕ ↦ (dyadicNNRat p.1 p.2 : ℝ≥0) := fun t ↦
+  mem_closure_of_tendsto (tendsto_approxDyadicNNRat t) <|
+    .of_forall fun n ↦ ⟨(n, _), by rw [approxDyadicNNRat_def]⟩
 
 /-- If `g : Iic T → E` is continuous at `t` and agrees with `f : ℚ≥0 → E` on dyadic rationals in
 `[0, T]`, then `f (approxDyadicNNRat n t.1)` converges to `g t`. -/

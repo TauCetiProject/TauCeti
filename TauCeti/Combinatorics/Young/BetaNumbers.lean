@@ -95,6 +95,14 @@ theorem betaNumber_lt_betaNumber (μ : YoungDiagram) (hij : i < j) (hj : j < r) 
 -- what makes `grind` derive `βᵢ ≠ βⱼ` and `βᵢ - βⱼ ≠ 0` on its own.
 grind_pattern betaNumber_lt_betaNumber => μ.betaNumber r i, μ.betaNumber r j
 
+/-- The beta-numbers of a diagram relative to any `r` are weakly decreasing over all rows,
+including those beyond the bound. -/
+theorem antitone_betaNumber (μ : YoungDiagram) (r : ℕ) : Antitone (μ.betaNumber r) := by
+  intro i j hij
+  have := μ.rowLen_anti i j hij
+  simp only [betaNumber_def]
+  omega
+
 /-- The beta-numbers of the rows inside the bound strictly decrease. -/
 theorem strictAntiOn_betaNumber (μ : YoungDiagram) (r : ℕ) :
     StrictAntiOn (μ.betaNumber r) (Set.Iio r) :=
@@ -170,6 +178,16 @@ theorem betaSet_def (μ : YoungDiagram) (r : ℕ) :
 /-- Even the padding rows contribute distinct beads. -/
 @[simp] theorem card_betaSet (μ : YoungDiagram) (r : ℕ) : (μ.betaSet r).card = r := by
   simp [betaSet, card_image_of_injective _ (μ.strictAnti_betaNumber r).injective]
+
+/-- The beads of the empty diagram fill the first `r` positions. -/
+@[simp] theorem betaSet_bot (r : ℕ) : (⊥ : YoungDiagram).betaSet r = range r := by
+  ext x
+  simp only [mem_betaSet, betaNumber_bot, mem_range]
+  constructor
+  · rintro ⟨i, rfl⟩
+    omega
+  · intro hx
+    exact ⟨⟨r - 1 - x, by omega⟩, by simp only; omega⟩
 
 /-- Sorting the occupied positions in increasing order reads the first `r` rows in reverse. -/
 @[simp] theorem orderEmbOfFin_betaSet (μ : YoungDiagram) (r : ℕ) (i : Fin r) :

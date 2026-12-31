@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.HighestWeight
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.HighestWeight.Basic
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.WeightIdeal
 import TauCeti.RingTheory.Ideal.Quotient.Defs
 
 /-!
@@ -37,11 +38,14 @@ every weight `λ` and every `q`.
 ## Main results
 
 * `TauCeti.QuantizedEnvelopingAlgebra.negativeHalf_mem_span_vermaRelations_iff`: for `q ≠ 0` the
-  negative half embeds into `M(λ)`.
+  negative half embeds into `M(λ)`, and so does the negative part `U_A⁻` of the integral form
+  (`mem_span_vermaRelations_iff_of_mem_integralFormNegative`).
 * `TauCeti.QuantizedEnvelopingAlgebra.vermaVector_ne_zero`: the highest vector of `M(λ)` is nonzero,
   for `q ≠ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.VermaModule.finrank_weightSpace`:
   `dim M(λ)_(λ - γ) = dim f_γ` for generic `q`.
+* `TauCeti.QuantizedEnvelopingAlgebra.VermaModule.weightSpace_self`: `M(λ)_λ = K m_λ` for
+  generic `q`.
 
 ## References
 
@@ -103,10 +107,8 @@ variable {lam : X}
 weight `λ`. -/
 theorem mk_one_mem_weightSpace (hI : vermaRelations D q lam ⊆ I) :
     (Submodule.Quotient.mk 1 : _ ⧸ I) ∈ weightSpace D q (_ ⧸ I) lam :=
-  mem_weightSpace.mpr fun y => by
-    rw [← sub_eq_zero, ← algebraMap_smul (QuantizedEnvelopingAlgebra D q) (q ^ D.pairing lam y),
-      ← sub_smul, ← Submodule.Quotient.mk_eq_smul_mk_one, Submodule.Quotient.mk_eq_zero]
-    exact hI (Or.inl ⟨y, rfl⟩)
+  mk_one_mem_weightSpace_iff.2 (weightLeftIdeal_le_iff.2 fun y =>
+    hI (k_sub_mem_vermaRelations D q lam y))
 
 /-- If the left ideal `I` contains the Verma relations, every `Eᵢ` kills the class of `1` in
 `U ⧸ I`. -/
@@ -208,34 +210,21 @@ end VermaModule
 /-! ### The projection onto the negative half -/
 
 variable (D q) in
-/-- The character `K[Y] → K`, `e_y ↦ q^⟨λ, y⟩`. -/
-private noncomputable def torusEval (hq : q ≠ 0) (lam : X) : AddMonoidAlgebra K Y →ₐ[K] K :=
-  AddMonoidAlgebra.lift K K Y
-    { toFun := fun y => q ^ D.pairing lam y.toAdd
-      map_one' := by simp
-      map_mul' := fun a b => by simp [zpow_add₀ hq] }
-
-variable (D q) in
-/-- The projection `U → f`, `x⁻ K_w z⁺ ↦ q^⟨λ, w⟩ ε(z) x`, read off the triangular decomposition. It
-vanishes on the left ideal defining `M(λ)` and is a left inverse of `x ↦ x⁻`. -/
+/-- The projection `U → f`, `x⁻ K_w z⁺ ↦ q^⟨λ, w⟩ ε(z) x`: the coordinates in `f ⊗ f` modulo the
+left ideal of the weight `λ`, followed by the augmentation of the second factor. It vanishes on the
+left ideal defining `M(λ)` and is a left inverse of `x ↦ x⁻`. -/
 noncomputable def highestProj (hq : q ≠ 0) (lam : X) : QuantizedEnvelopingAlgebra D q →ₗ[K] H :=
-  (TensorProduct.rid K H).toLinearMap ∘ₗ
-    LinearMap.lTensor H (LinearMap.mul' K K ∘ₗ
-      TensorProduct.map (torusEval D q hq lam).toLinearMap (halfAugmentation _ _).toLinearMap) ∘ₗ
-    (triangularEquiv hq).symm.toLinearMap
+  (TensorProduct.rid K H).toLinearMap ∘ₗ (halfAugmentation _ _).toLinearMap.lTensor H ∘ₗ
+    weightCoordinates D hq lam
 
 variable (D q) in
 /-- The value of `highestProj` on a triangular monomial. -/
 theorem highestProj_mon (hq : q ≠ 0) (lam : X) (x : H) (w : Y) (z : H) :
     highestProj D q hq lam (negativeHalf D q x * (k D q w * positiveHalf D q z)) =
       (q ^ D.pairing lam w * halfAugmentation _ _ z) • x := by
-  have h : negativeHalf D q x * (k D q w * positiveHalf D q z) =
-      triangularEquiv hq (x ⊗ₜ (AddMonoidAlgebra.single w 1 ⊗ₜ z)) := by
-    simp [triangularEquiv_apply]
-  rw [h, highestProj]
-  simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.symm_apply_apply]
-  simp [torusEval]
+  simp only [highestProj, LinearMap.comp_apply, weightCoordinates_mul, map_smul,
+    LinearMap.lTensor_tmul, AlgHom.toLinearMap_apply, halfAugmentation_halfScale,
+    LinearEquiv.coe_toLinearMap, TensorProduct.rid_tmul, smul_smul]
 
 /-- `highestProj` is a left inverse of `x ↦ x⁻`. -/
 @[simp]
@@ -247,18 +236,7 @@ theorem highestProj_negativeHalf (hq : q ≠ 0) (x : H) :
 @[simp]
 theorem highestProj_mul_k (hq : q ≠ 0) (y : Y) (a : QuantizedEnvelopingAlgebra D q) :
     highestProj D q hq lam (a * k D q y) = q ^ D.pairing lam y • highestProj D q hq lam a := by
-  induction a using triangular_induction hq with
-  | zero => simp
-  | add a b ha hb => rw [add_mul, map_add, ha, hb, map_add, smul_add]
-  | smul c a ha => rw [smul_mul_assoc, map_smul, ha, map_smul, smul_comm]
-  | mon x w z =>
-    have hz : positiveHalf D q z * k D q y = k D q y * positiveHalf D q
-        (halfScale _ _ (fun i => q ^ D.pairing (D.root i) (-y)) z) := by
-      rw [← k_mul_positiveHalf_mul_k_neg, neg_neg, ← mul_assoc, ← mul_assoc, k_mul_k,
-        add_neg_cancel, k_zero, one_mul]
-    rw [mul_assoc, mul_assoc, hz, ← mul_assoc (k D q w), k_mul_k, highestProj_mon,
-      highestProj_mon, halfAugmentation_halfScale, smul_smul, map_add, zpow_add₀ hq]
-    ring_nf
+  simp only [highestProj, LinearMap.comp_apply, weightCoordinates_mul_k, map_smul]
 
 /-- `highestProj` kills the left ideal generated by the `Eᵢ`. -/
 @[simp]
@@ -297,6 +275,23 @@ theorem negativeHalf_mem_span_vermaRelations_iff (hq : q ≠ 0) (x : H) :
   have h0 := highestProj_mul_eq_zero (lam := lam) hq h 1
   rwa [one_mul, highestProj_negativeHalf] at h0
 
+open scoped LaurentPolynomial in
+/-- The negative part `U_A⁻` of the integral form embeds into the Verma module over a field `K` with
+an algebra structure over `ℤ[v, v⁻¹]`: an element of `U_A⁻` lies in the left ideal of the Verma
+relations only when it is zero. -/
+theorem mem_span_vermaRelations_iff_of_mem_integralFormNegative [Algebra ℤ[T;T⁻¹] K]
+    {x : QuantizedEnvelopingAlgebra D (laurentParameter K)} (hx : x ∈ integralFormNegative D K) :
+    x ∈ Submodule.span (QuantizedEnvelopingAlgebra D (laurentParameter K))
+        (vermaRelations D (laurentParameter K) lam) ↔ x = 0 := by
+  have hle : integralFormNegative D K ≤
+      (negativeHalf D (laurentParameter K)).range.restrictScalars ℤ[T;T⁻¹] := by
+    rw [range_negativeHalf]
+    exact integralFormNegative_le_adjoin_f D K
+  obtain ⟨z, rfl⟩ := hle hx
+  refine ⟨fun h => ?_, fun h => h ▸ zero_mem _⟩
+  exact (congrArg _ ((negativeHalf_mem_span_vermaRelations_iff
+    (laurentParameter_ne_zero K) z).mp h)).trans (map_zero (negativeHalf D (laurentParameter K)))
+
 namespace VermaModule
 
 /-- **`M(λ)` is free of rank one over `U⁻`**: `f ≃ M(λ)`, `x ↦ x⁻ m_λ`, for `q ≠ 0`. -/
@@ -315,7 +310,7 @@ theorem negativeHalfEquiv_apply (hq : q ≠ 0) (x : H) :
 
 /-- **The weight multiplicities of `M(λ)`**: `dim M(λ)_(λ - γ) = dim f_γ` for generic `q`. -/
 theorem finrank_weightSpace (hq : IsGenericQuantumParameter q) {γ : ι →₀ ℕ}
-    (h : mu + Finsupp.linearCombination ℕ D.root γ = lam) :
+    (h : mu + D.degreeWeight γ = lam) :
     finrank K (weightSpace D q (VermaModule D q lam) mu) = finrank K (𝒢 γ) := by
   rw [weightSpace_eq_map_negativeHalfSmul hq vermaVector_mem_weightSpace e_smul_vermaVector
     span_vermaVector h]
@@ -325,6 +320,12 @@ theorem finrank_weightSpace (hq : IsGenericQuantumParameter q) {γ : ι →₀ �
       rw [LinearEquiv.coe_toLinearMap, negativeHalfEquiv_apply, negativeHalfSmul_apply]
   rw [h']
   exact (negativeHalfEquiv hq.ne_zero lam).finrank_map_eq (𝒢 γ)
+
+/-- For generic `q` the highest weight space of `M(λ)` is the line `K m_λ`. -/
+theorem weightSpace_self (hq : IsGenericQuantumParameter q) :
+    weightSpace D q (VermaModule D q lam) lam = K ∙ vermaVector D q lam :=
+  weightSpace_self_of_span_singleton_eq_top hq vermaVector_mem_weightSpace e_smul_vermaVector
+    span_vermaVector
 
 end VermaModule
 

@@ -39,11 +39,16 @@ because `|z| = 1` on the circle.
 
 ## Main statements
 
-* `TauCeti.polyInner_X_mul_X_mul`: `⟨z p, z q⟩ = ⟨p, q⟩`.
+* `TauCeti.polyInner_X_mul_X_mul` and `TauCeti.polyInner_X_pow_mul_X_pow_mul`:
+  `⟨z p, z q⟩ = ⟨p, q⟩` and `⟨zᵏ p, zᵏ q⟩ = ⟨p, q⟩`.
 * `TauCeti.polyInner_reversedPoly_reversedPoly`: `⟨p*, q*⟩ = ⟨q, p⟩` for polynomials of degree at
   most `n`.
 * `TauCeti.monicOP_succ` and `TauCeti.reversedPoly_monicOP_succ`: the Szegő recursion
   `Φₙ₊₁ = z Φₙ - conj αₙ Φₙ*` and its reversed form `Φₙ₊₁* = Φₙ* - αₙ z Φₙ`.
+* `TauCeti.monicOP_succ_of_forall_degree_lt`: the Szegő recursion at the index `n`, for a measure
+  that need only be nontrivial for the polynomials of degree less than `n`; the reversed recursion
+  `TauCeti.reversedPoly_monicOP_succ_of_forall_degree_lt` and the norm recursion
+  `TauCeti.polyInner_monicOP_succ_self_of_forall_degree_lt` hold under the same assumption.
 * `TauCeti.polyInner_monicOP_succ_self`: `‖Φₙ₊₁‖² = (1 - |αₙ|²) ‖Φₙ‖²`.
 * `TauCeti.norm_verblunsky_lt_one`: the Verblunsky coefficients lie in the open unit disc.
 * `TauCeti.polyInner_monicOP_self`: `‖Φₙ‖² = μ(circle) ∏_{j<n} (1 - |αⱼ|²)`.
@@ -84,6 +89,14 @@ circle. -/
 theorem polyInner_X_mul_X_mul (μ : Measure Circle) (p q : ℂ[X]) :
     polyInner μ (X * p) (X * q) = polyInner μ p q := by
   simp only [polyInner_def, eval_mul, eval_X, Circle.conj_coe_mul_mul_coe_mul]
+
+/-- Multiplication by `zᵏ` preserves the inner product of `L²(μ)`. -/
+@[simp]
+theorem polyInner_X_pow_mul_X_pow_mul (μ : Measure Circle) (k : ℕ) (p q : ℂ[X]) :
+    polyInner μ (X ^ k * p) (X ^ k * q) = polyInner μ p q := by
+  induction k with
+  | zero => simp
+  | succ k ih => rw [pow_succ', mul_assoc, mul_assoc, polyInner_X_mul_X_mul, ih]
 
 /-- The reversal of degree `n` is antiunitary on the polynomials of degree at most `n`:
 `⟨p*, q*⟩ = ⟨q, p⟩`. -/
@@ -129,11 +142,24 @@ theorem polyInner_X_pow_reversedPoly_monicOP_eq_zero {n k : ℕ} (hk₀ : 0 < k)
       (natDegree_monicOP μ n).le,
     ← polyInner_conj_symm, (monicOP_monic_and_orthogonal μ n).2.2 _ (by omega), map_zero]
 
-/-- The Szegő recursion for a nontrivial finite measure, with the coefficient written as the
-constant coefficient of `Φₙ₊₁`. -/
-private theorem monicOP_succ_of_isFiniteMeasure [IsFiniteMeasure μ] (hμ : IsNontrivial μ)
-    (n : ℕ) : monicOP μ (n + 1) =
-      X * monicOP μ n + C ((monicOP μ (n + 1)).coeff 0) * reversedPoly n (monicOP μ n) := by
+/-- For a measure of infinite mass the Szegő recursion reads `Xⁿ⁺¹ = X Xⁿ`. -/
+private theorem monicOP_succ_of_not_isFiniteMeasure (hfin : ¬IsFiniteMeasure μ) (n : ℕ) :
+    monicOP μ (n + 1) =
+      X * monicOP μ n - C (conj (verblunsky μ n)) * reversedPoly n (monicOP μ n) := by
+  simp [verblunsky_eq_zero_of_not_isFiniteMeasure hfin,
+    monicOP_eq_X_pow_of_not_isFiniteMeasure hfin, pow_succ']
+
+/-- **The Szegő recursion at one index.** If no nonzero polynomial of degree less than `n` has
+norm `0` in `L²(μ)`, then `Φₙ₊₁ = z Φₙ - conj αₙ Φₙ*`. This includes measures carried by finitely
+many points, as long as `n` is at most the number of points. -/
+theorem monicOP_succ_of_forall_degree_lt {n : ℕ}
+    (hμ : ∀ p : ℂ[X], p.degree < n → polyInner μ p p = 0 → p = 0) :
+    monicOP μ (n + 1) =
+      X * monicOP μ n - C (conj (verblunsky μ n)) * reversedPoly n (monicOP μ n) := by
+  by_cases hfin : IsFiniteMeasure μ
+  swap
+  · exact monicOP_succ_of_not_isFiniteMeasure hfin n
+  rw [sub_eq_add_neg, ← neg_mul, ← C_neg, ← coeff_zero_monicOP_succ]
   set Φ := monicOP μ n with hΦ
   set Ψ := monicOP μ (n + 1)
   set R := Ψ - X * Φ - C (Ψ.coeff 0) * reversedPoly n Φ with hR
@@ -165,7 +191,7 @@ private theorem monicOP_succ_of_isFiniteMeasure [IsFiniteMeasure μ] (hμ : IsNo
       polyInner_X_pow_reversedPoly_monicOP_eq_zero (Nat.succ_pos k) hk
     rw [← polyInner_X_mul_X_mul, ← pow_succ', ← hS]
     simp only [hR, polyInner_sub_right, polyInner_C_mul_right, hΨ, hXΦ, hΦ', mul_zero, sub_zero]
-  have hS0 : S = 0 := hμ.polyInner_self_eq_zero_iff.1 (polyInner_eq_zero_of_degree_lt horth hSdeg)
+  have hS0 : S = 0 := hμ S hSdeg (polyInner_eq_zero_of_degree_lt horth hSdeg)
   rw [hS0, mul_zero, hR, sub_sub, sub_eq_zero] at hS
   exact hS
 
@@ -175,24 +201,36 @@ theorem monicOP_succ (hμ : IsNontrivial μ) (n : ℕ) :
     monicOP μ (n + 1) =
       X * monicOP μ n - C (conj (verblunsky μ n)) * reversedPoly n (monicOP μ n) := by
   by_cases hfin : IsFiniteMeasure μ
-  · rw [sub_eq_add_neg, ← neg_mul, ← C_neg, ← coeff_zero_monicOP_succ]
-    exact monicOP_succ_of_isFiniteMeasure hμ n
-  · simp [verblunsky_eq_zero_of_not_isFiniteMeasure hfin,
-      monicOP_eq_X_pow_of_not_isFiniteMeasure hfin, pow_succ']
+  · exact monicOP_succ_of_forall_degree_lt fun _ _ ↦ hμ.polyInner_self_eq_zero_iff.1
+  · exact monicOP_succ_of_not_isFiniteMeasure hfin n
+
+/-- **The reversed Szegő recursion at one index.** If no nonzero polynomial of degree less than `n`
+has norm `0` in `L²(μ)`, then `Φₙ₊₁* = Φₙ* - αₙ z Φₙ`. -/
+theorem reversedPoly_monicOP_succ_of_forall_degree_lt {n : ℕ}
+    (hμ : ∀ p : ℂ[X], p.degree < n → polyInner μ p p = 0 → p = 0) :
+    reversedPoly (n + 1) (monicOP μ (n + 1)) =
+      reversedPoly n (monicOP μ n) - C (verblunsky μ n) * X * monicOP μ n := by
+  have hn := (natDegree_monicOP μ n).le
+  rw [monicOP_succ_of_forall_degree_lt hμ, reversedPoly_sub, reversedPoly_succ_X_mul hn,
+    reversedPoly_C_mul, Complex.conj_conj, reversedPoly_succ_reversedPoly hn, mul_assoc]
 
 /-- **The reversed Szegő recursion.** For a nontrivial measure on the unit circle,
 `Φₙ₊₁* = Φₙ* - αₙ z Φₙ`. -/
 theorem reversedPoly_monicOP_succ (hμ : IsNontrivial μ) (n : ℕ) :
     reversedPoly (n + 1) (monicOP μ (n + 1)) =
       reversedPoly n (monicOP μ n) - C (verblunsky μ n) * X * monicOP μ n := by
-  have hn := (natDegree_monicOP μ n).le
-  rw [monicOP_succ hμ, reversedPoly_sub, reversedPoly_succ_X_mul hn, reversedPoly_C_mul,
-    Complex.conj_conj, reversedPoly_succ_reversedPoly hn, mul_assoc]
+  by_cases hfin : IsFiniteMeasure μ
+  · exact reversedPoly_monicOP_succ_of_forall_degree_lt fun _ _ ↦
+      hμ.polyInner_self_eq_zero_iff.1
+  · simp [monicOP_eq_X_pow_of_not_isFiniteMeasure hfin,
+      verblunsky_eq_zero_of_not_isFiniteMeasure hfin, reversedPoly_X_pow le_rfl]
 
 /-! ## Norms and the Verblunsky coefficients -/
 
-/-- For a nontrivial measure on the unit circle, `‖Φₙ₊₁‖² = (1 - |αₙ|²) ‖Φₙ‖²` in `L²(μ)`. -/
-theorem polyInner_monicOP_succ_self (hμ : IsNontrivial μ) (n : ℕ) :
+/-- If no nonzero polynomial of degree less than `n` has norm `0` in `L²(μ)`, then
+`‖Φₙ₊₁‖² = (1 - |αₙ|²) ‖Φₙ‖²`. -/
+theorem polyInner_monicOP_succ_self_of_forall_degree_lt {n : ℕ}
+    (hμ : ∀ p : ℂ[X], p.degree < n → polyInner μ p p = 0 → p = 0) :
     polyInner μ (monicOP μ (n + 1)) (monicOP μ (n + 1)) =
       ((1 - ‖verblunsky μ n‖ ^ 2 : ℝ) : ℂ) * polyInner μ (monicOP μ n) (monicOP μ n) := by
   by_cases hfin : IsFiniteMeasure μ
@@ -204,7 +242,7 @@ theorem polyInner_monicOP_succ_self (hμ : IsNontrivial μ) (n : ℕ) :
   have hn : Φ.natDegree ≤ n := (natDegree_monicOP μ n).le
   -- `z Φₙ = Φₙ₊₁ + conj αₙ Φₙ*`, where `Φₙ*` has degree at most `n`, so it is orthogonal to `Φₙ₊₁`.
   have hrec : X * Φ = Ψ + C (conj (verblunsky μ n)) * reversedPoly n Φ := by
-    rw [hΨ, monicOP_succ hμ n, sub_add_cancel]
+    rw [hΨ, monicOP_succ_of_forall_degree_lt hμ, sub_add_cancel]
   have h₁ : polyInner μ (reversedPoly n Φ) Ψ = 0 :=
     polyInner_monicOP_eq_zero_of_degree_lt <| (degree_le_of_natDegree_le
       (natDegree_reversedPoly_le hn)).trans_lt (by exact_mod_cast n.lt_succ_self)
@@ -217,6 +255,16 @@ theorem polyInner_monicOP_succ_self (hμ : IsNontrivial μ) (n : ℕ) :
     rw [Complex.mul_conj', Complex.ofReal_pow]
   push_cast at hα ⊢
   linear_combination key - polyInner μ Φ Φ * hα
+
+/-- For a nontrivial measure on the unit circle, `‖Φₙ₊₁‖² = (1 - |αₙ|²) ‖Φₙ‖²` in `L²(μ)`. -/
+theorem polyInner_monicOP_succ_self (hμ : IsNontrivial μ) (n : ℕ) :
+    polyInner μ (monicOP μ (n + 1)) (monicOP μ (n + 1)) =
+      ((1 - ‖verblunsky μ n‖ ^ 2 : ℝ) : ℂ) * polyInner μ (monicOP μ n) (monicOP μ n) := by
+  by_cases hfin : IsFiniteMeasure μ
+  · exact polyInner_monicOP_succ_self_of_forall_degree_lt fun _ _ ↦
+      hμ.polyInner_self_eq_zero_iff.1
+  · simp [monicOP_eq_X_pow_of_not_isFiniteMeasure hfin,
+      polyInner_X_pow_X_pow_eq_zero_of_not_isFiniteMeasure hfin]
 
 /-- **The Verblunsky coefficients lie in the open unit disc** for a nontrivial measure on the
 unit circle. -/

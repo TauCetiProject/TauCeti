@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.PowerSeries.Catalan
 public import TauCeti.RingTheory.PowerSeries.Lagrange.Solution
 public import TauCeti.RingTheory.PowerSeries.PowOf
 import TauCeti.Data.Nat.Choose.Dvd
+import TauCeti.RingTheory.PowerSeries.Lagrange.Binomial
 import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!
@@ -159,21 +160,6 @@ theorem fussCatalanSeries_two : fussCatalanSeries ℕ 2 = catalanSeries := by
 
 end Semiring
 
-/-- If `f = X (1 + f) ^ s`, then `n [Xⁿ] (1 + f) ^ r = r C(s n + r - 1, n - 1)` for `n ≥ 1`. -/
-private theorem natCast_mul_coeff_binomialPow_one_add_lagrangeSolution {R A : Type*} [CommRing R]
-    [BinomialRing R] [CommRing A] [Algebra R A] (s : ℕ) (r : R) {n : ℕ} (hn : 1 ≤ n) :
-    (n : A) * coeff n ((1 + lagrangeSolution ((1 + X : A⟦X⟧) ^ s)).binomialPow r) =
-      algebraMap R A (r * Ring.choose ((s * n : ℕ) + r - 1) (n - 1)) := by
-  rw [binomialPow_def, add_sub_cancel_left, natCast_mul_coeff_subst_lagrangeSolution _ _ hn,
-    derivative_binomialSeries, smul_mul_assoc]
-  have hprod : binomialSeries A (r - 1) * ((1 + X) ^ s) ^ n =
-      binomialSeries A (((s * n : ℕ) : R) + r - 1) := by
-    rw [← pow_mul, ← binomialSeries_nat (R := R), ← binomialSeries_add]
-    congr 1
-    ring
-  rw [hprod, coeff_smul, binomialSeries_coeff, smul_smul]
-  simp only [Algebra.smul_def, mul_one]
-
 /-- The Fuss–Catalan series is `1 + f`, where `f` is the solution of `f = X (1 + f) ^ s`. -/
 theorem fussCatalanSeries_eq_one_add_lagrangeSolution (R : Type*) [CommRing R] (s : ℕ) :
     fussCatalanSeries R s = 1 + lagrangeSolution ((1 + X) ^ s) := by
@@ -184,10 +170,11 @@ theorem fussCatalanSeries_eq_one_add_lagrangeSolution (R : Type*) [CommRing R] (
   cases n with
   | zero => simp
   | succ n =>
-    have h := natCast_mul_coeff_binomialPow_one_add_lagrangeSolution (A := ℤ) s (1 : ℤ)
-      n.succ_pos
-    rw [binomialPow_one (by simp), add_sub_cancel_right, Ring.choose_natCast, Nat.succ_sub_one,
-      Nat.succ_eq_add_one, ← add_one_mul_fussCatalan_add_one] at h
+    have h := natCast_mul_coeff_binomialPow_one_add_lagrangeSolution_binomialSeries (A := ℤ)
+      (s : ℤ) 1 n.succ_pos
+    rw [binomialSeries_nat, binomialPow_one (by simp), add_sub_cancel_right, ← Nat.cast_mul,
+      Ring.choose_natCast, Nat.succ_sub_one, Nat.succ_eq_add_one, mul_comm (n + 1) s,
+      ← add_one_mul_fussCatalan_add_one] at h
     refine mul_left_cancel₀ (Nat.cast_ne_zero.mpr n.succ_ne_zero) ((?_ : _ = _).trans h.symm)
     simp
 
@@ -197,9 +184,9 @@ theorem fussCatalanSeries_eq (R : Type*) [Semiring R] (s : ℕ) :
     fussCatalanSeries R s = 1 + X * fussCatalanSeries R s ^ s := by
   -- The identity over `ℤ` gives it over `ℕ`, and hence over every semiring.
   have hℤ : fussCatalanSeries ℤ s = 1 + X * fussCatalanSeries ℤ s ^ s := by
-    have hf := HasSubst.lagrangeSolution ((1 + X : ℤ⟦X⟧) ^ s)
-    rw [fussCatalanSeries_eq_one_add_lagrangeSolution]
-    conv_lhs => rw [lagrangeSolution_eq, subst_pow hf, subst_add hf, subst_one, subst_X hf]
+    have h := one_add_lagrangeSolution_binomialSeries_eq (A := ℤ) (s : ℤ)
+    rwa [binomialPow_natCast (by simp), binomialSeries_nat,
+      ← fussCatalanSeries_eq_one_add_lagrangeSolution] at h
   have hℕ : fussCatalanSeries ℕ s = 1 + X * fussCatalanSeries ℕ s ^ s :=
     map_injective (Nat.castRingHom ℤ) Nat.cast_injective (by simpa using hℤ)
   simpa using congrArg (map (Nat.castRingHom R)) hℕ
@@ -228,8 +215,9 @@ theorem natCast_mul_coeff_binomialPow_fussCatalanSeries {R A : Type*} [CommRing 
     [BinomialRing R] [CommRing A] [Algebra R A] (s : ℕ) (r : R) {n : ℕ} (hn : 1 ≤ n) :
     (n : A) * coeff n ((fussCatalanSeries A s).binomialPow r) =
       algebraMap R A (r * Ring.choose ((s * n : ℕ) + r - 1) (n - 1)) := by
-  rw [fussCatalanSeries_eq_one_add_lagrangeSolution,
-    natCast_mul_coeff_binomialPow_one_add_lagrangeSolution s r hn]
+  rw [fussCatalanSeries_eq_one_add_lagrangeSolution, ← binomialSeries_nat (R := R),
+    natCast_mul_coeff_binomialPow_one_add_lagrangeSolution_binomialSeries _ r hn, Nat.cast_mul,
+    mul_comm (n : R)]
 
 section RatAlgebra
 

@@ -13,7 +13,8 @@ import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.RingTheory.Nilpotent.Defs
 import Mathlib.RingTheory.Polynomial.Quotient
 import Mathlib.Tactic.Module
-import TauCeti.Algebra.Ring.GeomSum
+import TauCeti.Algebra.Ring.TruncatedBinomial
+import TauCeti.RingTheory.Ideal.Quotient.Defs
 
 /-!
 # The prime `p` divides `(x - 1) ^ p ^ k` when `x ^ p ^ k = 1`
@@ -28,6 +29,11 @@ ring is needed.
 This is the integral shadow of the freshman's dream `(x - y) ^ p ^ k = x ^ p ^ k - y ^ p ^ k` in
 characteristic `p`. It is what makes the group-like elements `g - 1`, for `g` of `p`-power order
 in a group algebra over the `p`-adic integers, topologically nilpotent.
+
+For every prime `p`, the same divisibility gives the second-order expansion
+`(1 + x) ^ p = 1 + p x + x ^ p + p x ^ 2 w`, which separates the linear and top-degree terms from
+a remainder divisible by `p x ^ 2`. This is the computation of `p`-th powers of principal units in
+a local field.
 
 For a prime `p > 3` the binomial coefficients `C(p, 2)` and `C(p, 3)` are both divisible by `p`, so
 the third-order expansion of `(1 + x) ^ p` gives `(1 + x) ^ p ≡ 1 + p x` modulo `c p²` whenever
@@ -45,6 +51,8 @@ nilpotent, this shows that the powers `x ^ (p ^ n * (q - 1))` eventually equal `
 * `Nat.Prime.dvd_sub_pow_iff_dvd_pow_sub_pow`: for commuting `x` and `y`,
   `(p : A) ∣ (x - y) ^ p ^ k ↔ (p : A) ∣ x ^ p ^ k - y ^ p ^ k`.
 * `Nat.Prime.dvd_sub_one_pow_of_pow_eq_one`: `(p : A) ∣ (x - 1) ^ p ^ k` when `x ^ p ^ k = 1`.
+* `TauCeti.exists_one_add_pow_prime_eq`: for a prime `p`,
+  `(1 + x) ^ p = 1 + p x + x ^ p + p x ^ 2 w` for some `w`.
 * `TauCeti.exists_one_add_pow_prime_eq_of_sq_eq_nsmul`: for a prime `p > 3`, if
   `x ^ 2 = (c p) • y` then `(1 + x) ^ p = 1 + p • x + (c p²) • w` for some `w`.
 * `TauCeti.exists_one_add_prime_pow_succ_nsmul_pow_eq`: for a prime `p`, unless `p = 2` and
@@ -79,6 +87,25 @@ theorem Nat.Prime.dvd_sub_one_pow_of_pow_eq_one (hp : p.Prime) {x : A} {k : ℕ}
 
 namespace TauCeti
 
+/-- **The second-order expansion of `(1 + x) ^ p`.** For a prime `p`,
+`(1 + x) ^ p = 1 + p x + x ^ p + p x ^ 2 w` for some `w`: every binomial coefficient `C(p, k)` with
+`0 < k < p` is divisible by `p`, and the terms with `2 ≤ k < p` carry `x ^ 2`. -/
+theorem exists_one_add_pow_prime_eq {A : Type*} [Semiring A] (hp : p.Prime) (x : A) :
+    ∃ w, (1 + x) ^ p = 1 + p * x + x ^ p + p * x ^ 2 * w := by
+  have hsum : ∑ k ∈ (Finset.Ioo 0 p).erase 1, x ^ (k - 1) * ((p.choose k / p : ℕ) : A) =
+      x * ∑ k ∈ (Finset.Ioo 0 p).erase 1, x ^ (k - 2) * ((p.choose k / p : ℕ) : A) := by
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun k hk ↦ ?_
+    simp only [Finset.mem_erase, Finset.mem_Ioo] at hk
+    rw [show k - 1 = k - 2 + 1 by omega, pow_succ', mul_assoc]
+  refine ⟨∑ k ∈ (Finset.Ioo 0 p).erase 1, x ^ (k - 2) * ((p.choose k / p : ℕ) : A), ?_⟩
+  rw [add_comm 1 x, (Commute.one_right x).add_pow_prime_eq hp,
+    ← Finset.add_sum_erase _ _ (by simp [hp.one_lt] : 1 ∈ Finset.Ioo 0 p)]
+  simp only [one_pow, mul_one, Nat.choose_one_right, Nat.div_self hp.pos, Nat.sub_self, pow_zero,
+    Nat.cast_one]
+  rw [hsum, mul_add, mul_one, sq, ← mul_assoc, ← mul_assoc]
+  abel
+
 /-- **The `p`-th power of a perturbation of `1`.** If `x ^ 2 = (c p) • y` in a ring and `p > 3`
 is prime, then `(1 + x) ^ p = 1 + p • x + (c p²) • w` for some `w`: in the third-order binomial
 expansion the coefficients `C(p, 2)` and `C(p, 3)` are divisible by `p`, and `x ^ 4` is divisible
@@ -86,10 +113,15 @@ by `(c p) ^ 2`. -/
 theorem exists_one_add_pow_prime_eq_of_sq_eq_nsmul (hp : p.Prime) (hp3 : 3 < p) {c : ℕ}
     {x y : A} (hxy : x ^ 2 = (c * p) • y) :
     ∃ w, (1 + x) ^ p = 1 + p • x + (c * p ^ 2) • w := by
-  obtain ⟨v, hv⟩ := exists_one_add_pow_eq_add_pow_four_mul x p
+  have hv := (Commute.one_right x).add_pow_eq_sum_add_pow_mul 4 p
+  rw [add_comm x, Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_succ,
+    Finset.sum_range_one] at hv
+  simp only [one_pow, mul_one, ← Nat.cast_comm, Nat.choose_zero_right, Nat.choose_one_right,
+    pow_zero, pow_one, Nat.cast_one] at hv
   obtain ⟨m₂, hm₂⟩ := hp.dvd_choose_self (k := 2) two_ne_zero (by omega)
   obtain ⟨m₃, hm₃⟩ := hp.dvd_choose_self (k := 3) three_ne_zero hp3
-  refine ⟨m₂ • y + m₃ • (x * y) + c • (y * y * v), ?_⟩
+  refine ⟨m₂ • y + m₃ • (x * y) +
+    c • (y * y * ∑ i ∈ Finset.Ico 4 (p + 1), (p.choose i : A) * x ^ (i - 4)), ?_⟩
   have h3 : x ^ 3 = (c * p) • (x * y) := by rw [pow_succ', hxy, mul_smul_comm]
   have h4 : x ^ 4 = ((c * p) * (c * p)) • (y * y) := by
     rw [show 4 = 2 + 2 from rfl, pow_add, hxy, smul_mul_smul_comm]
@@ -135,9 +167,8 @@ theorem exists_one_add_pow_pow_eq {R : Type*} [CommRing R] {p : ℕ} (hp : (p : 
   | zero => exact ⟨1, by simp⟩
   | succ j ih =>
     obtain ⟨y, hy⟩ := ih
-    obtain ⟨v, -, hv, -⟩ := exists_one_add_pow_eq_and_geom_sum_eq (a ^ 2 ^ j * y) p
-    refine ⟨y ^ 2 * v, ?_⟩
-    rw [pow_succ, pow_mul, hy, hv, hp, zero_mul, add_zero]
+    refine ⟨y ^ 2 * ∑ i ∈ Finset.Ico 2 (p + 1), (p.choose i : R) * (a ^ 2 ^ j * y) ^ (i - 2), ?_⟩
+    rw [pow_succ, pow_mul, hy, one_add_pow_eq_one_add_mul_add_sq_mul, hp, zero_mul, add_zero]
     ring
 
 /-- If `(p : A) = 0` in a ring `A`, where `p` need not be prime (and may be `0`), then
@@ -148,9 +179,7 @@ theorem exists_one_add_pow_eq_one_of_natCast_eq_zero {A : Type*} [Ring A] {p : �
   obtain ⟨m, hm⟩ := hN
   -- The identity holds in `ℤ[X] ⧸ (p)`, which maps to `A` by sending `X` to `N`.
   let I : Ideal (Polynomial ℤ) := Ideal.span {(p : Polynomial ℤ)}
-  have hpI : (p : Polynomial ℤ ⧸ I) = 0 := by
-    rw [← map_natCast (Ideal.Quotient.mk I), Ideal.Quotient.eq_zero_iff_mem]
-    exact Ideal.subset_span rfl
+  have hpI : (p : Polynomial ℤ ⧸ I) = 0 := Ideal.Quotient.natCast_singleton_self p
   obtain ⟨y, hy⟩ := exists_one_add_pow_pow_eq hpI (Ideal.Quotient.mk I Polynomial.X) m
   let Φ : (Polynomial ℤ ⧸ I) →ₐ[ℤ] A := Ideal.Quotient.liftₐ I (Polynomial.aeval N) (by
     intro f hf

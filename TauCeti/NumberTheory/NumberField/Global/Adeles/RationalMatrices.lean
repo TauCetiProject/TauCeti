@@ -7,7 +7,10 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Annihilator
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.FundamentalDomain
+import TauCeti.Data.Matrix.Countable
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
+import TauCeti.Topology.Instances.Matrix.Prod
 
 /-!
 # Rational matrices in adelic matrices
@@ -22,6 +25,7 @@ and `K^ι`:
   domain for `M_{m×n}(K)`, whose measure for the product of the measures on `𝔸` is the
   `(#m #n)`-th power of that of `F × Ô`, so it is one for the self-dual normalization of `Ô`;
 * a compact set of adelic matrices contains only finitely many rational matrices;
+* the group `GLₘ(K)` is discrete in `GLₘ(𝔸)`;
 * for the trace pairing, `ψ (tr (a x)) = 1` for every rational `n × m` matrix `a` exactly when
   `x` is rational, and for every adelic `a` exactly when `x = 0`; so `a ↦ (x ↦ ψ (tr (a x)))` is
   injective on rational matrices.
@@ -43,6 +47,8 @@ and `K^ι`:
   domain of `M_{m×n}(K)` in `M_{m×n}(𝔸)`.
 * `TauCeti.GlobalNumberFields.finite_setOf_map_mem_of_isCompact`: finitely many rational matrices
   in a compact set.
+* `TauCeti.GlobalNumberFields.finite_setOf_map_mem_of_isCompact_prod`: the same, for compact sets
+  of archimedean and finite-adelic components.
 * `TauCeti.GlobalNumberFields.forall_adeleAddChar_trace_map_mul_eq_one_iff`,
   `TauCeti.GlobalNumberFields.forall_adeleAddChar_trace_mul_eq_one_iff`,
   `TauCeti.GlobalNumberFields.adeleAddChar_trace_map_mul_injective`: self-duality of
@@ -83,6 +89,12 @@ theorem mem_principalMatrixSubgroup {M : Matrix m n 𝔸[K]} :
     M ∈ principalMatrixSubgroup K m n ↔ ∃ T : Matrix m n K, T.map (algebraMap K 𝔸[K]) = M :=
   (Iff.rfl)
 
+/-- For finite index types, there are countably many rational matrices. -/
+instance countable_principalMatrixSubgroup [Finite m] [Finite n] :
+    Countable (principalMatrixSubgroup K m n) :=
+  ((Set.countable_range fun T : Matrix m n K ↦ T.map (algebraMap K 𝔸[K])).mono
+    fun _ h ↦ (mem_principalMatrixSubgroup K).1 h).to_subtype
+
 /-- The matrices `(q, q)` with `q ∈ M_{ι × κ}(K)`, embedded in the adelic matrices given by their
 archimedean and finite components. -/
 def principalMatrixProdSubgroup (ι κ : Type*) :
@@ -98,6 +110,12 @@ theorem mem_principalMatrixProdSubgroup {ι κ : Type*}
     M ∈ principalMatrixProdSubgroup K ι κ ↔
       ∃ q : Matrix ι κ K, (q.map (algebraMap K _), q.map (algebraMap K _)) = M :=
   Iff.rfl
+
+/-- The group `GLₙ(K)` is discrete in `GLₙ(𝔸)`. -/
+instance discreteTopology_range_generalLinearGroupMap [Fintype m] [DecidableEq m] :
+    DiscreteTopology (GeneralLinearGroup.map (n := m) (algebraMap K 𝔸[K])).range :=
+  (algebraMap K 𝔸[K]).discreteTopology_range_generalLinearGroup_map <|
+    .of_subset (discreteTopology_principalSubgroup K) (Set.range_subset_iff.2 fun ξ ↦ ⟨ξ, rfl⟩)
 
 /-! ### The fundamental domain -/
 
@@ -181,6 +199,18 @@ theorem finite_setOf_map_mem_of_isCompact [Finite m] [Finite n] {s : Set (Matrix
     -- the `(i, j)` entry of `x.map (algebraMap K 𝔸[K])` is `algebraMap K 𝔸[K] (x i j)`
     fun _ hx _ _ ↦ ⟨_, hx, rfl⟩
 
+/-- **Finitely many rational matrices lie in a compact set, by components.** The rational
+matrices whose archimedean image lies in a compact `D₁` and whose finite-adelic image lies in a
+compact `D₂` form a finite set. -/
+theorem finite_setOf_map_mem_of_isCompact_prod [Finite m] [Finite n]
+    {D₁ : Set (Matrix m n (InfiniteAdeleRing K))} {D₂ : Set (Matrix m n 𝔸ᶠ[K])}
+    (hD₁ : IsCompact D₁) (hD₂ : IsCompact D₂) :
+    {x : Matrix m n K | x.map (algebraMap K (InfiniteAdeleRing K)) ∈ D₁ ∧
+      x.map (algebraMap K 𝔸ᶠ[K]) ∈ D₂}.Finite :=
+  (finite_setOf_map_mem_of_isCompact
+    ((hD₁.prod hD₂).image (Matrix.prodHomeomorph m n _ _).symm.continuous)).subset
+      fun _ hx ↦ ⟨(_, _), hx, Matrix.ext fun _ _ ↦ Prod.ext (by simp) (by simp)⟩
+
 /-! ### Self-duality for the trace pairing -/
 
 /-- **`M_{m×n}(K)` is its own annihilator for the trace pairing**: an adelic `m × n` matrix `x`
@@ -258,6 +288,29 @@ theorem matrixProdTracePairing_apply (R : Matrix n m K)
     matrixProdTracePairing R x =
       ((R.map (algebraMap K _) * x.1).trace, (R.map (algebraMap K _) * x.2).trace) :=
   (rfl)
+
+/-- The pairing with a multiple `c R` of `R`, for `c ∈ K`, is `c` times the pairing with `R`. -/
+theorem matrixProdTracePairing_smul (c : K) (R : Matrix n m K)
+    (x : Matrix m n (InfiniteAdeleRing K) × Matrix m n 𝔸ᶠ[K]) :
+    matrixProdTracePairing (c • R) x = algebraMap K 𝔸[K] c * matrixProdTracePairing R x := by
+  refine Prod.ext ?_ ?_ <;>
+  simp [AdeleRing.fst_mul, AdeleRing.snd_mul, AdeleRing.algebraMap_fst_def,
+    AdeleRing.algebraMap_snd_def, Matrix.map_smul' _ _ _ (map_mul _), Algebra.smul_def]
+
+/-- The pairing of `R` with `S x`, for a rational matrix `S`, is the pairing of `R S` with `x`. -/
+theorem matrixProdTracePairing_map_mul {l : Type*} [Fintype l] (R : Matrix n m K)
+    (S : Matrix m l K) (x : Matrix l n (InfiniteAdeleRing K) × Matrix l n 𝔸ᶠ[K]) :
+    matrixProdTracePairing R (S.map (algebraMap K _) * x.1, S.map (algebraMap K _) * x.2) =
+      matrixProdTracePairing (R * S) x := by
+  simp only [matrixProdTracePairing_apply, Matrix.map_mul, Matrix.mul_assoc]
+
+/-- The pairing of `R` with `x S`, for a rational matrix `S`, is the pairing of `S R` with `x`. -/
+theorem matrixProdTracePairing_mul_map {l : Type*} [Fintype l] (R : Matrix n m K)
+    (S : Matrix l n K) (x : Matrix m l (InfiniteAdeleRing K) × Matrix m l 𝔸ᶠ[K]) :
+    matrixProdTracePairing R (x.1 * S.map (algebraMap K _), x.2 * S.map (algebraMap K _)) =
+      matrixProdTracePairing (S * R) x := by
+  simp only [matrixProdTracePairing_apply, Matrix.map_mul, Matrix.mul_assoc,
+    Matrix.trace_mul_comm (S.map _)]
 
 /-- The pairing with a fixed rational matrix is continuous. -/
 @[fun_prop]

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.EnergyForm.HyperplaneReflection
 public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Basic
+import TauCeti.Data.ENNReal.Inv
 
 /-!
 # Hölder continuity of the gradient up to a flat boundary
@@ -80,16 +81,16 @@ namespace PDE
 variable {n : ℕ}
 
 /-- **Hölder continuity of the gradient up to a flat boundary.** Let `0 < β < 1` with `β ≤ α`,
-`2 ≤ q` and `β ≤ 1 - (n + 1) / q`. There is a constant `C`, depending only on `n`, `α`, `β`, `q`,
-`λ`, `Λ` and `M`, such that the following holds. Let `H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0`, let `ρ`
-be the reflection in the hyperplane `∂H`, with linear part `T`, and let `U` be open with
+`0 < q ≤ ∞` and `β ≤ 1 - (n + 1) / q`. There is a constant `C`, depending only on `n`, `α`, `β`,
+`q`, `λ`, `Λ` and `M`, such that the following holds. Let `H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0`, let
+`ρ` be the reflection in the hyperplane `∂H`, with linear part `T`, and let `U` be open with
 `ρ U ⊆ U`. Let `a` be measurable on `U ∩ H`, uniformly elliptic with constants `λ, Λ` on `U` and
 invariant under the reflection, `a(ρ x) = T a(x) T` on `U`, and let `f ∈ L²(U ∩ H) ∩ L^q(U ∩ H)`.
 Let `u ∈ H¹(U)` vanish on `U ∖ H` and let its restriction to `U ∩ H` be a weak solution of
 `-∂ᵢ(aⁱʲ ∂ⱼu) = f`, that is `a(u, v) = ∫_{U ∩ H} f v` for every `v ∈ H¹₀(U ∩ H)`. If the open
 `R`-thickening of a set `S` lies in `U` and `a` is `α`-Hölder there with constant `K_a`, where
-`K_a R^α ≤ M`, then the precise representative of the gradient of the odd reflection
-`w = u - u ∘ ρ` is `β`-Hölder on `S`, with constant
+`K_a R^α ≤ M`, then the precise representative of the gradient of the odd reflection `w = u - u ∘ ρ`
+is `β`-Hölder on `S`, with constant
 
 `C (R^(1 - (n + 1)/q - β) ‖f‖_{L^q(U ∩ H)} + R^(-(n + 1)/2 - β) ‖∇w‖_{L²(U)})`.
 
@@ -100,7 +101,7 @@ which `u` vanishes.
 -/
 theorem
     exists_holderOnWith_preciseRepresentative_gradient_sub_compHyperplaneReflectionL_of_holderOnWith
-    {α β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1) (hβα : β ≤ α) {q : ℝ≥0∞} (hq : 2 ≤ q)
+    {α β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1) (hβα : β ≤ α) {q : ℝ≥0∞} (hq : q ≠ 0)
     (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal) {lam Lam M : ℝ} :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {U H : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
       {ν : EuclideanSpace ℝ (Fin (n + 1))} {c₀ : ℝ}
@@ -151,8 +152,9 @@ theorem
     refine ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofNat_ne_top hfq.eLpNorm_ne_top)
       ((eLpNorm_mono_measure _ (Measure.restrict_mono hRS le_rfl)).trans ?_)
     rw [hgdef]
-    exact (eLpNorm_indicator_sub_indicator_comp_hyperplaneReflection_le (one_le_two.trans hq)
-      H.isOpen.measurableSet U.isOpen.measurableSet hU).trans_eq (two_mul _).symm
+    exact (eLpNorm_indicator_sub_indicator_comp_hyperplaneReflection_le
+      (le_add_self.trans (ENNReal.natCast_add_one_lt_of_le_one_sub_div n (NNReal.coe_pos.2 hβ) hq
+        hβq).le) H.isOpen.measurableSet U.isOpen.measurableSet hU).trans_eq (two_mul _).symm
   -- The odd reflection `w = u - u ∘ ρ` solves `-∂ᵢ(aⁱʲ ∂ⱼw) = g` on `U`.
   have hw : ∀ φ : 𝓓(U, ℝ), energyFormH1 a 0 0
       (u - W1p.compHyperplaneReflectionL ENNReal.ofNat_ne_top ν c₀ hU u)
@@ -181,13 +183,13 @@ theorem
   gcongr
 
 /-- **Hölder continuity of the gradient up to a flat boundary for Poisson's equation.** Let
-`0 < β < 1`, `2 ≤ q` and `β ≤ 1 - (n + 1) / q`. There is a constant `C`, depending only on `n`,
-`β` and `q`, such that the following holds. Let `H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0`, let `ρ` be
-the reflection in the hyperplane `∂H` and let `U` be open with `ρ U ⊆ U`. Let
+`0 < β < 1`, `0 < q ≤ ∞` and `β ≤ 1 - (n + 1) / q`. There is a constant `C`, depending only on `n`,
+`β` and `q`, such that the following holds. Let `H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0`, let `ρ` be the
+reflection in the hyperplane `∂H` and let `U` be open with `ρ U ⊆ U`. Let
 `f ∈ L²(U ∩ H) ∩ L^q(U ∩ H)`, and let `u ∈ H¹(U)` vanish on `U ∖ H` and let its restriction to
 `U ∩ H` be a weak solution of `-Δu = f`. If the open `R`-thickening of a set `S` lies in `U`, then
-the precise representative of the gradient of the odd reflection `w = u - u ∘ ρ`, which agrees
-with `∇u` almost everywhere on `U ∩ H`, is `β`-Hölder on `S`, with constant
+the precise representative of the gradient of the odd reflection `w = u - u ∘ ρ`, which agrees with
+`∇u` almost everywhere on `U ∩ H`, is `β`-Hölder on `S`, with constant
 
 `C (R^(1 - (n + 1)/q - β) ‖f‖_{L^q(U ∩ H)} + R^(-(n + 1)/2 - β) ‖∇w‖_{L²(U)})`.
 
@@ -195,7 +197,7 @@ This is the case `a = 1` of
 `exists_holderOnWith_preciseRepresentative_gradient_sub_compHyperplaneReflectionL_of_holderOnWith`:
 the identity matrix is invariant under every reflection. -/
 theorem exists_holderOnWith_preciseRepresentative_gradient_sub_compHyperplaneReflectionL
-    {β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1) {q : ℝ≥0∞} (hq : 2 ≤ q)
+    {β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1) {q : ℝ≥0∞} (hq : q ≠ 0)
     (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {U H : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
       {ν : EuclideanSpace ℝ (Fin (n + 1))} {c₀ : ℝ}

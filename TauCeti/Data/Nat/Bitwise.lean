@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Nat.Bitwise
 public import Mathlib.Data.Set.Operations
 public import Mathlib.Order.Interval.Set.Defs
+import Mathlib.Data.List.Nodup
 
 /-!
 # Bits of a bitwise operation accumulated over a list
@@ -17,9 +18,14 @@ is, can be read bit by bit: `Nat.testBit_foldl_or` says that a bit of the inclus
 initial value and the terms `f i`, for `i` in a list, is set exactly when it is set in the initial
 value or in one of the terms.
 
+The list of the set bits of `x` below `a + b` splits into those below `a` and the set bits below `b`
+of `x >>> a`, each increased by `a` (`Nat.filter_testBit_range_add`).
+
 `Nat.setBits?` accumulates the mask of the bits named by a list of natural numbers and fails when
 a bit is named twice, so that evaluating it tests in one pass whether the list has a repeated
-entry (`Nat.setBits?_eq_some_iff`, `Nat.testBit_of_setBits?_eq_some`).
+entry (`Nat.setBits?_eq_some_iff`, `Nat.testBit_of_setBits?_eq_some`). Run on the values of a map
+at the numbers below `N`, it certifies that the map is injective there
+(`Nat.injOn_of_setBits?_isSome`).
 
 A map `f : ℕ → ℕ` that commutes with exclusive or is determined by its values at the powers of
 two. If it sends `2 ^ i` to `2 ^ σ i` for every `i < n`, with `σ` injective on these `i`, then it
@@ -65,6 +71,20 @@ theorem testBit_foldl_or (f : α → ℕ) (l : List α) (a p : ℕ) :
   | nil => simp
   | cons x l ih => rw [List.foldl_cons, ih, testBit_or, List.any_cons, Bool.or_assoc]
 
+/-- **The set bits of `x` below `a + b`** are the set bits of `x` below `a`, followed by the set
+bits below `b` of `x >>> a`, each increased by `a`. -/
+theorem filter_testBit_range_add (x a b : ℕ) :
+    (List.range (a + b)).filter x.testBit =
+      (List.range a).filter (x % 2 ^ a).testBit ++
+        ((List.range b).filter (x >>> a).testBit).map (a + ·) := by
+  rw [List.range_add, List.filter_append, List.filter_map]
+  congr 1
+  · refine List.filter_congr fun i hi ↦ ?_
+    simp [testBit_mod_two_pow, List.mem_range.mp hi]
+  · congr 2
+    funext i
+    simp
+
 /-! ### Setting the bits named by a list -/
 
 /-- **The mask `m` with the bits named by the list `l` set**, or `none` if one of them is set
@@ -107,6 +127,15 @@ theorem testBit_of_setBits?_eq_some {m m' : ℕ} {l : List ℕ} (h : m.setBits? 
     (p : ℕ) : m'.testBit p = (m.testBit p || decide (p ∈ l)) := by
   rw [(setBits?_eq_some_iff.mp h).2.2, testBit_foldl_or]
   simp [one_shiftLeft, testBit_two_pow, List.any_eq]
+
+/-- **A one-pass certificate of injectivity.** If `Nat.setBits?` succeeds on the values of `f` at
+`0, …, N - 1`, then `f` is injective on the numbers below `N`. -/
+theorem injOn_of_setBits?_isSome {m N : ℕ} {f : ℕ → ℕ}
+    (h : (m.setBits? ((List.range N).map f)).isSome) : Set.InjOn f (Set.Iio N) := by
+  obtain ⟨m', hm'⟩ := Option.isSome_iff_exists.mp h
+  intro x hx y hy hxy
+  exact List.inj_on_of_nodup_map (setBits?_eq_some_iff.mp hm').1 (List.mem_range.mpr hx)
+    (List.mem_range.mpr hy) hxy
 
 /-! ### Maps that commute with exclusive or -/
 

@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.CommRing
-public import Mathlib.RingTheory.Ideal.Operations
+public import Mathlib.RingTheory.Ideal.Maps
+import Mathlib.Algebra.GroupWithZero.Units.Lemmas
+import Mathlib.Tactic.DeriveFintype
+import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -58,6 +61,15 @@ chart ideal, so the zero locus of the chart is the union of the two components.
 * `TauCeti.GaugeChart.componentIdeal21`, `TauCeti.GaugeChart.componentIdeal30`: the chart ideal
   plus one factor of `G₅`.
 
+## Main results
+
+* `TauCeti.GaugeChart.componentIdeal21_mul_componentIdeal30_le`: the product of the two component
+  ideals lies in the chart ideal.
+* `TauCeti.GaugeChart.map_ideal`, `TauCeti.GaugeChart.map_componentIdeal21`,
+  `TauCeti.GaugeChart.map_componentIdeal30`: a local homomorphism `f` of coefficient rings carries
+  the chart ideal and the component ideals with constants `a` and `p` to those with constants
+  `f a` and `f p`.
+
 ## References
 
 * [BHHMS23] C. Breuil, F. Herzig, Y. Hu, S. Morra, B. Schraen, *Gelfand–Kirillov dimension and
@@ -84,7 +96,7 @@ inductive Param
   | x
   /-- The second ratio parameter. -/
   | y
-  deriving DecidableEq
+  deriving DecidableEq, Fintype
 
 /-- The three admissible shapes of a residual Kisin module at one embedding: the Iwahori double
 cosets of `diag(v², v)`, of `[[0, v], [v², 0]]` and of `diag(v, v²)`. -/
@@ -170,6 +182,14 @@ theorem isUnit_one_sub_middleCoeff (a : O) (h2 : IsUnit (2 : O)) :
   · rw [one_sub_middleCoeff ha]
     exact h2.neg.mul ha.ringInverse
   · simp [middleCoeff_def, Ring.inverse_non_unit _ ha]
+
+/-- `middleCoeff a` is a unit when `a`, `a - 1`, `a - 2` and `a + 1` are. -/
+theorem isUnit_middleCoeff {a : O} (ha : IsUnit (a * (a - 1) * (a - 2) * (a + 1))) :
+    IsUnit (middleCoeff a) := by
+  obtain ⟨⟨⟨h₀, h₁⟩, h₂⟩, h₃⟩ :
+      ((IsUnit a ∧ IsUnit (a - 1)) ∧ IsUnit (a - 2)) ∧ IsUnit (a + 1) := by
+    simpa only [IsUnit.mul_iff] using ha
+  exact middleCoeff_def a ▸ (h₀.mul h₁).mul (h₂.mul h₃).ringInverse
 
 @[simp] theorem factor21_t21 (a p : O) :
     factor21 .t21 a p = (X .u * X .x : MvPolynomial Param O) := (rfl)
@@ -262,5 +282,59 @@ theorem componentIdeal21_mul_componentIdeal30_le (w : Shape) (a p : O) :
   rw [Ideal.span_singleton_mul_span_singleton, Ideal.span_le, Set.singleton_subset_iff,
     ← equations_four]
   exact equations_mem_ideal w a p 4
+
+/-! ### Change of coefficients
+
+A local homomorphism `f : O →+* O'`, such as the inclusion of the integers of a finite extension
+of `p`-adic fields, commutes with `Ring.inverse`. So it sends the equations, the chart ideal and
+the component ideals of the chart with constant `a` to those with constant `f a`. -/
+
+section Map
+
+variable {O' : Type*} [CommRing O'] (f : O →+* O')
+
+@[simp] theorem map_factor21 (w : Shape) (a p : O) :
+    MvPolynomial.map f (factor21 w a p) = factor21 w (f a) (f p) := by
+  cases w <;> simp
+
+variable [IsLocalHom f]
+
+@[simp] theorem map_middleCoeff (a : O) : f (middleCoeff a) = middleCoeff (f a) := by
+  simp [middleCoeff_def, map_ringInverse, map_ofNat]
+
+@[simp] theorem map_factor30 (w : Shape) (a p : O) :
+    MvPolynomial.map f (factor30 w a p) = factor30 w (f a) (f p) := by
+  cases w <;> simp [map_ofNat]
+
+@[simp] theorem map_equations (w : Shape) (a p : O) (i : Fin 5) :
+    MvPolynomial.map f (equations w a p i) = equations w (f a) (f p) i := by
+  cases w <;> fin_cases i <;>
+    simp [equations_t21, equations_wt21, equations_t12, map_ringInverse, map_ofNat]
+
+/-- Along a local homomorphism `f`, the chart ideal with constant `a` extends to the chart ideal
+with constant `f a`. -/
+@[simp]
+theorem map_ideal (w : Shape) (a p : O) :
+    Ideal.map (MvPolynomial.map f) (ideal w a p) = ideal w (f a) (f p) := by
+  rw [ideal_def, ideal_def, Ideal.map_span, ← Set.range_comp]
+  simp [Function.comp_def]
+
+/-- Along a local homomorphism `f`, the `(2,1)` component ideal with constants `a`, `p` extends to
+the one with constants `f a`, `f p`. -/
+@[simp]
+theorem map_componentIdeal21 (w : Shape) (a p : O) :
+    Ideal.map (MvPolynomial.map f) (componentIdeal21 w a p) = componentIdeal21 w (f a) (f p) := by
+  rw [componentIdeal21_def, componentIdeal21_def, Ideal.map_sup, map_ideal, Ideal.map_span,
+    Set.image_singleton, map_factor21]
+
+/-- Along a local homomorphism `f`, the `(3,0)` component ideal with constants `a`, `p` extends to
+the one with constants `f a`, `f p`. -/
+@[simp]
+theorem map_componentIdeal30 (w : Shape) (a p : O) :
+    Ideal.map (MvPolynomial.map f) (componentIdeal30 w a p) = componentIdeal30 w (f a) (f p) := by
+  rw [componentIdeal30_def, componentIdeal30_def, Ideal.map_sup, map_ideal, Ideal.map_span,
+    Set.image_singleton, map_factor30]
+
+end Map
 
 end TauCeti.GaugeChart

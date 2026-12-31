@@ -29,6 +29,8 @@ nonzero power series with `constantCoeff y = 0`. Every element of the substituti
 * `PowerSeries.substReducedOrder_mul`: reduced orders add under products.
 * `PowerSeries.substReducedOrder_subst`: for `T ∈ 𝒪⟦y⟧` with `T(0) = 0`, the reduced order of
   `g (T)` is the reduced order of `T` times the order of the reduction of `g`.
+* `PowerSeries.substReducedOrder_aeval_le`: for a polynomial `P` over `𝒪` whose coefficient of
+  degree `i` is a unit, the reduced order of `P (T)` is at most that of `T` times `i`.
 * `PowerSeries.substReducedOrder_rescale`: if `y (a X) ∈ 𝒪⟦y⟧`, the reduced order of `f (a X)` is
   that of `f` times that of `y (a X)`.
 * `PowerSeries.substReducedOrder_eq_of_coeff_eq_unit`: if `coeff 1 y` is a unit of `𝒪`, `f ∈ 𝒪⟦y⟧`
@@ -38,6 +40,7 @@ nonzero power series with `constantCoeff y = 0`. Every element of the substituti
 
 Adapted from `New.CMLattice.reducedOrder`, `New.CMLattice.reducedOrder_subst_translatedY`,
 `New.CMLattice.reducedOrder_mul`, `New.CMLattice.reducedOrder_subst`,
+`New.CMLattice.reducedOrder_aeval_translatedX_le`,
 `New.CMLattice.reducedOrder_eq_of_norm_coeff_eq_one` and `New.CMLattice.reducedOrder_rescale` in
 `src/Lib/CM/FormalGroup/InseparableDegree.lean` of leanprover-community/riemann-hypothesis
 (commit `bc0e48a9c6`, Apache 2.0, Copyright 2026 Anthropic, PBC), which descends from grh-lean
@@ -104,6 +107,23 @@ theorem substReducedOrder_subst (hy₀ : constantCoeff y = 0) (hy : y ≠ 0) {T 
   rw [← subst_comp_subst_apply huK (HasSubst.of_constantCoeff_zero' hy₀), ← hmap,
     substReducedOrder_map_subtype_subst hy₀ hy, substReducedOrder_map_subtype_subst hy₀ hy, hres,
     order_subst (by rw [constantCoeff_map, hu₀, map_zero])]
+
+/-- For `T ∈ 𝒪⟦y⟧` without constant term and a polynomial `P` with coefficients in `𝒪` whose
+coefficient of degree `i` is a unit of `𝒪`, the reduced order of `P (T)` is at most the reduced
+order of `T` times `i`. -/
+theorem substReducedOrder_aeval_le (hy₀ : constantCoeff y = 0) (hy : y ≠ 0) {T : K⟦X⟧}
+    (hT : T ∈ substSubring 𝒪 y hy₀) (hT₀ : constantCoeff T = 0) {P : Polynomial K}
+    (hP : ∀ j, P.coeff j ∈ 𝒪) {i : ℕ} (hi : IsUnit (⟨P.coeff i, hP i⟩ : 𝒪)) :
+    substReducedOrder 𝒪 y (Polynomial.aeval T P) ≤ substReducedOrder 𝒪 y T * i := by
+  have hP' (j : ℕ) : coeff j (P : K⟦X⟧) ∈ 𝒪 := by simpa using hP j
+  rw [← subst_coe (HasSubst.of_constantCoeff_zero' hT₀), ← map_toSubring (P : K⟦X⟧) 𝒪 hP',
+    substReducedOrder_subst hy₀ hy hT hT₀]
+  gcongr
+  refine order_le i ?_
+  have h_coeff : coeff i ((P : K⟦X⟧).toSubring 𝒪 hP') = ⟨P.coeff i, hP i⟩ :=
+    Subtype.ext (by simp)
+  rw [coeff_map, h_coeff]
+  exact (hi.map (IsLocalRing.residue 𝒪)).ne_zero
 
 /-- If `y (a X) ∈ 𝒪⟦y⟧`, then for `f ∈ 𝒪⟦y⟧` the reduced order of `f (a X)` is the reduced order
 of `f` times that of `y (a X)`. -/

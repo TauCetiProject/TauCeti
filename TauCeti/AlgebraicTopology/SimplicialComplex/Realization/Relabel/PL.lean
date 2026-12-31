@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Relabel.Coordinates
-public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.PL
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.PL.Basic
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.FacePoints
 
 /-!
 # Descending PL maps through vertex relabelings
@@ -238,6 +239,27 @@ theorem PLHomeomorphic.exists_homeomorph_realization
       rw [← hu (u.symm y), u.apply_symm_apply]
     rw [← hy, heinv]
     rfl
+
+/-- A homeomorphism of full realizations with PL coordinate formulas in both directions is a
+`PLHomeomorphic` relation between the underlying precomplexes: the converse of
+`PLHomeomorphic.exists_homeomorph_realization`. The realizations are identified with the
+polyhedra in the top complexes by the identity relabeling, which keeps barycentric coordinates. -/
+theorem PLHomeomorphic.of_homeomorph_realization {γ δ : Type*}
+    {C : AbstractSimplicialComplex γ} {D : AbstractSimplicialComplex δ}
+    (e : Realization C ≃ₜ Realization D) (f : (γ → ℝ) → (δ → ℝ)) (g : (δ → ℝ) → (γ → ℝ))
+    (hf : IsPLOn f (range fun x : Realization C => (x.val : γ → ℝ)))
+    (hg : IsPLOn g (range fun y : Realization D => (y.val : δ → ℝ)))
+    (he : ∀ x, f (x.val : γ → ℝ) = (e x).val) (heinv : ∀ y, g (y.val : δ → ℝ) = (e.symm y).val) :
+    PLHomeomorphic C.toPreAbstractSimplicialComplex D.toPreAbstractSimplicialComplex := by
+  rw [← AbstractSimplicialComplex.realizedCoords_toPreAbstractSimplicialComplex] at hf hg
+  refine PLHomeomorphic.intro
+    ((C.realizationHomeomorphFacePoints.symm.trans e).trans
+      D.realizationHomeomorphFacePoints) f g hf hg (fun x => ?_) (fun y => ?_)
+  · rw [Homeomorph.trans_apply, Homeomorph.trans_apply, realizationHomeomorphFacePoints_val,
+      ← he, realizationHomeomorphFacePoints_symm_val]
+  · rw [Homeomorph.symm_trans_apply, Homeomorph.symm_trans_apply, Homeomorph.symm_symm,
+      realizationHomeomorphFacePoints_val, ← heinv,
+      realizationHomeomorphFacePoints_symm_val]
 
 /-! ### Simplicial isomorphisms -/
 

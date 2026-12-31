@@ -43,6 +43,9 @@ every nonzero root has norm `b ^ m`.
 
 ## Main results
 
+* `Polynomial.map_sub_newtonSlopes_reverse_of_aroots_map_div`: if `P` splits over a field
+  in which its coefficient ring embeds, its roots there are stable under `α ↦ q / α` and `v q` is
+  finite, the slopes of `reverse P` are stable under `s ↦ v q - s`.
 * `Polynomial.newtonSlopes_multiset_prod_X_sub_C`: the finite slopes of `∏ (X - α)` are the
   negated valuations of the nonzero `α`.
 * `Polynomial.newtonSlopes_eq_map_roots`: the finite slopes of a split polynomial are the
@@ -62,6 +65,10 @@ every nonzero root has norm `b ^ m`.
   `Polynomial.card_filter_roots_addValuation_eq`: the left endpoint, the right endpoint and
   the width of the finite face of slope `σ` count the roots `α` with `-σ < v α`, with
   `-σ ≤ v α` and with `v α = -σ`.
+* `Polynomial.isLeast_card_filter_roots_lt_addValuation` and
+  `Polynomial.isGreatest_card_filter_roots_le_addValuation`: if `f` splits and the line `c + σ n`
+  supports the coefficient heights and meets at least one of them, the least and the largest index
+  at which it meets them are the numbers of roots `α` with `-σ < v α` and with `-σ ≤ v α`.
 * `Polynomial.norm_le_rpow_of_forall_mem_newtonSlopes_eq` and
   `Polynomial.norm_eq_rpow_of_forall_mem_newtonSlopes_eq`: over a normed field with norm
   `b ^ (-v x)`, every root of a nonzero pure polynomial of slope `m` in any normed field extension
@@ -139,6 +146,63 @@ theorem addValuation_eq_neg_of_forall_mem_newtonSlopes_eq {K L : Type*} [Ring K]
   have hmem := neg_untop₀_mem_newtonSlopes_of_isRoot hw hf hα hroot
   rw [newtonSlopes_map f v φ hφ] at hmem
   rw [← WithTop.coe_untop₀_of_ne_top (mt (hw α) hα), ← hq _ hmem, neg_neg]
+
+/-- The case of nonzero constant term of `map_sub_newtonSlopes_reverse_of_aroots_map_div`. -/
+private theorem map_sub_newtonSlopes_reverse_of_coeff_zero_ne_zero {K : Type*} [Field K]
+    [Algebra R K] [FaithfulSMul R K] {q : R} {P : R[X]} {c : ℝ}
+    (hs : (P.map (algebraMap R K)).Splits) (h0 : P.coeff 0 ≠ 0)
+    (hP : (P.aroots K).map (algebraMap R K q / ·) = P.aroots K) (hc : v q = c) :
+    (P.reverse.newtonSlopes v).map (c - ·) = P.reverse.newtonSlopes v := by
+  have hpow (n : ℕ) : v (q ^ n) ≠ ⊤ := by
+    rw [v.map_pow, hc, ← WithTop.coe_nsmul]
+    exact WithTop.coe_ne_top
+  by_cases htop : P.newtonPolygon v = ⊤
+  · have hzero : P.newtonSlopes v = 0 := by
+      rw [newtonSlopes_congr (g := (0 : R[X])) (w := v) (by simp [htop]), newtonSlopes_zero]
+    simp [newtonSlopes_reverse, hzero]
+  have hrev : P.reverse.newtonPolygon v ≠ ⊤ := fun hr => htop <|
+    (newtonPolygon_eq_top_iff _ _).2 fun n => by
+      simpa [coeff_reverse] using (newtonPolygon_eq_top_iff _ _).1 hr (revAt P.natDegree n)
+  have hcomp : (P.comp (C q * X)).newtonPolygon v ≠ ⊤ := fun hr => htop <|
+    (newtonPolygon_eq_top_iff _ _).2 fun n => by
+      simpa only [comp_C_mul_X_coeff, v.map_mul, WithTop.add_eq_top, hpow n, or_false] using
+        (newtonPolygon_eq_top_iff _ _).1 hr n
+  have hslopes : P.reverse.newtonSlopes v = (P.newtonSlopes v).map (· + c) := by
+    -- the squared equation also serves when `v (P.coeff 0)` is infinite
+    have h2 := congrArg (·.newtonSlopes v)
+      (C_pow_natDegree_mul_reverse_sq_of_aroots_map_div hs h0 hP)
+    simp only [sq, newtonSlopes_C_mul _ v (hpow P.natDegree),
+      newtonSlopes_mul _ _ v hrev hrev, newtonSlopes_mul _ _ v hcomp hcomp, ← two_nsmul,
+      newtonSlopes_comp_C_mul_X _ v (hc ▸ WithTop.coe_ne_top), hc, WithTop.untop₀_coe] at h2
+    exact nsmul_right_injective two_ne_zero h2
+  conv_rhs => rw [hslopes]
+  rw [newtonSlopes_reverse, Multiset.map_map]
+  exact Multiset.map_congr rfl fun s _ => by simp [add_comm]
+
+/-- **Symmetry of the slopes from the stability of the roots.** Let `P` be a polynomial over `R`
+that splits over a field `K` in which `R` embeds, let its roots in `K` be stable under
+`α ↦ q / α`, and let `v q = c` be finite. Then the Newton slopes of `reverse P` are stable under
+`s ↦ c - s`, with multiplicities. -/
+theorem map_sub_newtonSlopes_reverse_of_aroots_map_div {K : Type*} [Field K] [Algebra R K]
+    [FaithfulSMul R K] {q : R} {P : R[X]} {c : ℝ}
+    (hs : (P.map (algebraMap R K)).Splits)
+    (hP : (P.aroots K).map (algebraMap R K q / ·) = P.aroots K) (hc : v q = c) :
+    (P.reverse.newtonSlopes v).map (c - ·) = P.reverse.newtonSlopes v := by
+  have hinj := FaithfulSMul.algebraMap_injective R K
+  have := hinj.isDomain
+  rcases eq_or_ne P 0 with rfl | hP0
+  · simp
+  -- a power of `X` changes neither the reverse nor the stability of the roots
+  obtain ⟨Q, hPQ, hQ⟩ := exists_eq_pow_rootMultiplicity_mul_and_not_dvd P hP0 0
+  rw [C_0, sub_zero] at hPQ hQ
+  rw [hPQ] at hP0 hs hP ⊢
+  simp only [aroots_mul hP0, aroots_X_pow, Multiset.map_add, Multiset.map_nsmul,
+    Multiset.map_singleton, div_zero] at hP
+  rw [reverse_X_pow_mul]
+  exact map_sub_newtonSlopes_reverse_of_coeff_zero_ne_zero
+    (hs.of_dvd (Polynomial.map_ne_zero_iff hinj |>.2 hP0)
+      (map_dvd _ (dvd_mul_left _ _)))
+    (mt X_dvd_iff.2 hQ) (add_left_cancel hP) hc
 
 variable [IsDomain R]
 
@@ -236,6 +300,34 @@ theorem card_filter_roots_addValuation_eq (hv : ∀ x, v x = ⊤ → x = 0) {f :
     rw [h, WithTop.untop₀_coe, neg_neg]
   · rintro ⟨hα, h⟩
     rw [← WithTop.coe_untop₀_of_ne_top (mt (hv α) hα), h, neg_neg]
+
+/-- **Counting roots strictly beyond a supporting line of the coefficient heights.** Suppose only
+zero has infinite valuation and `f = ∑ aₙ Xⁿ` splits. If `c + σ n ≤ v aₙ` for every `n`, with
+equality for at least one `n`, then the least `n` with equality is the number of roots `α` with
+`-σ < v α`, counted with multiplicity and including the root zero. This is
+`Polynomial.card_filter_roots_lt_addValuation` with the left endpoint of the face read off the
+coefficients of `f` instead of its Newton polygon. -/
+theorem isLeast_card_filter_roots_lt_addValuation (hv : ∀ x, v x = ⊤ → x = 0) {f : R[X]}
+    (hf : f.Splits) {σ c : ℝ} (hc : IsSupportingLine (fun n => v (f.coeff n)) σ c)
+    (hne : (supportingFace (fun n => v (f.coeff n)) σ c).Nonempty) :
+    IsLeast (supportingFace (fun n => v (f.coeff n)) σ c)
+      (f.roots.filter fun α => ((-σ : ℝ) : WithTop ℝ) < v α).card := by
+  obtain ⟨l, u, hface, hl, -⟩ := exists_isFiniteFace_newtonPolygon_isLeast_isGreatest hc hne
+  rwa [card_filter_roots_lt_addValuation hv hf hface]
+
+/-- **Counting roots at a supporting line of the coefficient heights.** Suppose only zero has
+infinite valuation and `f = ∑ aₙ Xⁿ` splits. If `c + σ n ≤ v aₙ` for every `n`, with equality for
+at least one `n`, then the largest `n` with equality is the number of roots `α` with `-σ ≤ v α`,
+counted with multiplicity and including the root zero. This is
+`Polynomial.card_filter_roots_le_addValuation` with the right endpoint of the face read off the
+coefficients of `f` instead of its Newton polygon. -/
+theorem isGreatest_card_filter_roots_le_addValuation (hv : ∀ x, v x = ⊤ → x = 0) {f : R[X]}
+    (hf : f.Splits) {σ c : ℝ} (hc : IsSupportingLine (fun n => v (f.coeff n)) σ c)
+    (hne : (supportingFace (fun n => v (f.coeff n)) σ c).Nonempty) :
+    IsGreatest (supportingFace (fun n => v (f.coeff n)) σ c)
+      (f.roots.filter fun α => ((-σ : ℝ) : WithTop ℝ) ≤ v α).card := by
+  obtain ⟨l, u, hface, -, hu⟩ := exists_isFiniteFace_newtonPolygon_isLeast_isGreatest hc hne
+  rwa [card_filter_roots_le_addValuation hv hf hface]
 
 end AddValuation
 

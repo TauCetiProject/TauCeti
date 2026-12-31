@@ -12,7 +12,7 @@ public import Mathlib.Algebra.CharZero.Infinite
 public import Mathlib.NumberTheory.ArithmeticFunction.Zeta
 public import Mathlib.NumberTheory.NumberField.DedekindZeta
 import TauCeti.NumberTheory.LSeries.Conjugate
-import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 
 /-!
 # The trivial ideal weight and Dedekind zeta coefficients
@@ -25,15 +25,19 @@ two coefficient systems define the same series.
 The natural-valued coefficients also show that the totalized series is real at every real
 argument (`TauCeti.dedekindZeta_ofReal_re`), whether or not it converges.
 
+Transporting the trivial weight along a field isomorphism preserves these counts, including
+the zero ideal (`RingEquiv.dedekindZetaCoeff_eq`). Thus the Dirichlet series agree as
+functions (`RingEquiv.dedekindZeta_eq`).
+
 Since `1 * 1 = 1` pointwise, the same identification shows that regrouping has no
 pointwise-product formula as soon as some norm is attained by two ideals
 (`TauCeti.not_forall_normCoeff_mul_eq_pmul`): the coefficient of the product is the ideal count,
 not its square. `ℚ(i)`, with its two ideals of norm `5`, is such a field.
 
 For the rational field the ring of integers is isomorphic to `ℤ`, so every ideal is spanned by its
-absolute norm (`Rat.RingOfIntegers.ideal_span_absNorm_eq_self`, obtained from
+absolute norm (`Rat.IsIntegralClosure.ideal_span_absNorm_eq_self`, obtained from
 `Int.ideal_span_absNorm_eq_self` through the isomorphism). Hence the absolute norm is injective on
-ideals (`Rat.RingOfIntegers.absNorm_injective`) and there is exactly one ideal of each positive
+ideals (`Rat.IsIntegralClosure.absNorm_injective`) and there is exactly one ideal of each positive
 norm.  Thus the trivial ideal weight over `ℚ` regroups to the constant coefficient
 `1` at every positive index, so `dedekindZeta ℚ` is `LSeries 1` (`TauCeti.dedekindZeta_rat`) and
 its residue at `s = 1` is `1` (`TauCeti.dedekindZeta_residue_rat`).
@@ -130,6 +134,28 @@ theorem normCoeff_one_apply (n : ℕ) :
   · rw [ite_eq_right hn, normCoeff_eq_sum_absNormFiber]
     simp [card_absNormFiber_eq_dedekindZetaCoeff K hn]
 
+section
+
+variable {K} {F : Type*} [Field F] [NumberField F]
+
+/-- A field isomorphism preserves the number of integral ideals of each absolute norm.
+The zero ideal contributes at norm zero, unlike the arithmetic function `normCoeff`. -/
+theorem _root_.RingEquiv.dedekindZetaCoeff_eq (e : K ≃+* F) (n : ℕ) :
+    dedekindZetaCoeff K n = dedekindZetaCoeff F n := by
+  by_cases hn : n = 0
+  · rw [hn, dedekindZetaCoeff_zero, dedekindZetaCoeff_zero]
+  have h := normCoeff_map K e 1 n
+  simp only [map_one, normCoeff_one_apply, ite_eq_right hn] at h
+  exact_mod_cast h.symm
+
+/-- Isomorphic number fields have identical Dedekind zeta series. -/
+theorem _root_.RingEquiv.dedekindZeta_eq (e : K ≃+* F) :
+    NumberField.dedekindZeta K = NumberField.dedekindZeta F := by
+  funext s
+  simp only [dedekindZeta_eq_LSeries_dedekindZetaCoeff, e.dedekindZetaCoeff_eq]
+
+end
+
 /-- The number of nonzero ideals of norm at most `x` is the partial sum of the coefficients
 `dedekindZetaCoeff K n` over `1 ≤ n ≤ x`. -/
 theorem card_idealsLE_eq_sum_Icc_dedekindZetaCoeff (x : ℝ) :
@@ -178,7 +204,8 @@ theorem not_forall_normCoeff_mul_eq_pmul {n : ℕ} (hn : 1 < dedekindZetaCoeff K
 
 private theorem rat_normFiber_subsingleton (n : ℕ) :
     Subsingleton {I : Ideal (𝓞 ℚ) // Ideal.absNorm I = n} :=
-  ⟨fun I J ↦ Subtype.ext <| Rat.RingOfIntegers.absNorm_injective (I.property.trans J.property.symm)⟩
+  ⟨fun I J ↦ Subtype.ext <|
+    Rat.IsIntegralClosure.absNorm_injective (I.property.trans J.property.symm)⟩
 
 private theorem rat_normFiber_nonempty (n : ℕ) :
     Nonempty {I : Ideal (𝓞 ℚ) // Ideal.absNorm I = n} := by

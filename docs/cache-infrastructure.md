@@ -127,17 +127,13 @@ the build job.
 ## Contributors
 
 The read endpoints above are anonymous and are not secrets, so `scripts/lake-cache-get.sh` defaults
-to them and a contributor needs no configuration:
+to them and contributors need no credentials. Follow the
+[README Building instructions](../README.md#building) for the local Lake cache environment settings
+and build commands.
 
-```bash
-bash scripts/lake-cache-get.sh .
-```
-
-This is the second half of a working local build and the README documents it as such. Skipping it
-does not fail anything; it compiles the whole library from source instead, which is why its absence
-went unnoticed for as long as it did. CI keeps passing the endpoints explicitly from the
-`LAKE_CACHE_*_PUBLIC` repo variables and reaches the script only when those are set, so the defaults
-never decide what CI does.
+Skipping this fetch can require compiling the whole library from source. CI keeps passing the
+endpoints explicitly from the `LAKE_CACHE_*_PUBLIC` repo variables and reaches the script only
+when those are set, so the defaults never decide what CI does.
 
 Anything else reading this cache, including the worker exemplar in
 [`TauCetiProject/TauCetiWorker`](https://github.com/TauCetiProject/TauCetiWorker), must use the custom domain rather
@@ -375,12 +371,3 @@ Analytics says how much of the 27M is still reaching the bucket.
   has already recovered from.
 - https://github.com/leanprover/lean4/pull/14651, merged: `lake cache get` exit status was
   unreliable. Ships in v4.34.0, not backported to v4.33.0.
-- Bulk extraction: the sandboxed PR build runs TauCetiTools' `bulk-unpack-cache.py` before
-  `lake build`, unpacking every cached module archive with one `leantar` process, because stock Lake
-  starts one per module. It falls back to stock restoration when the cache does not have the layout
-  it supports. Main-push builds in `ci.yml` do not; they use stock restoration.
-  https://github.com/leanprover/lean4/pull/16418, merged in v4.37.0-rc1: process spawning through
-  libuv (`posix_spawn`) instead of a full `fork()` of Lake, the change expected to make bulk
-  extraction unnecessary once measured on the pinned toolchain.
-  https://github.com/leanprover/lean4/pull/15868, open: native bulk unpacking in Lake, which the
-  workaround originally waited for.

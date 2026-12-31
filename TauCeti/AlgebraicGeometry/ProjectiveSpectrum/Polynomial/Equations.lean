@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Noetherian.Defs
 import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Basic
 import Mathlib.RingTheory.Polynomial.Basic
 import TauCeti.RingTheory.MvPolynomial.HomogeneousLocalization
+import TauCeti.RingTheory.MvPolynomial.Ideal.IrrelevantSaturated
 
 /-!
 # Projective equations in a single degree
@@ -25,7 +26,8 @@ Choose finitely many homogeneous generators. On a standard chart, multiply each 
 by a power of the nonvanishing coordinate to reach the chosen degree. Primality then
 recovers the original generator. Over a field in finitely many variables, the resulting
 finite-dimensional space of equations can be used to detect projective transformations
-preserving a projective variety.
+preserving a projective variety. These equations form the submodule
+`Set.vanishingForms` of the forms of that degree.
 
 This is the fixed-degree equations step in M. Rosenlicht, *Automorphisms of function
 fields*, Trans. Amer. Math. Soc. 79 (1955), Section 2, second lemma.
@@ -61,21 +63,18 @@ theorem exists_forall_le_iff_homogeneous_mem (I : Ideal (MvPolynomial σ R))
   refine ⟨Finset.univ.sup fun f : s ↦ d f f.property, fun n hn x ↦ ⟨?_, ?_⟩⟩
   · exact fun h f hf _ ↦ h hf
   · intro h
-    rw [hS, hspan, Ideal.span_le]
-    intro f hf
-    have hdn : d f hf ≤ n :=
-      (Finset.le_sup (f := fun g : s ↦ d g g.property) (Finset.mem_univ ⟨f, hf⟩)).trans hn
     obtain ⟨i, hi⟩ := TopologicalSpace.Opens.mem_iSup.mp
       ((AlgebraicGeometry.Proj.iSup_basicOpen_eq_top (homogeneousSubmodule σ R) X
         (irrelevant_eq_span_X σ R).le).ge (TopologicalSpace.Opens.mem_top x))
-    have hfI : f ∈ I := by
-      rw [hS, hspan]
-      exact Ideal.subset_span hf
-    have hmul := h (X i ^ (n - d f hf) * f) (I.mul_mem_left _ hfI)
-      (by simpa only [one_mul, Nat.sub_add_cancel hdn] using
-        (isHomogeneous_X R i).pow (n - d f hf) |>.mul (hd f hf))
-    exact (x.isPrime.mem_or_mem hmul).resolve_left fun hp ↦
-      hi (x.isPrime.mem_of_pow_mem _ hp)
+    refine le_of_forall_isHomogeneous_mem ?_
+      (isIrrelevantSaturated_of_X_mul_mem i fun _ hp ↦
+        (x.isPrime.mem_or_mem hp).resolve_left hi) hn h
+    refine le_antisymm ?_ (span_le.mpr fun _ hp ↦ hp.1)
+    conv_lhs => rw [hS, hspan]
+    refine span_le.mpr fun f hf ↦ subset_span ⟨?_, d f hf, ?_, hd f hf⟩
+    · rw [hS, hspan]
+      exact subset_span hf
+    · exact Finset.le_sup (f := fun g : s ↦ d g g.property) (Finset.mem_univ ⟨f, hf⟩)
 
 /-- In all sufficiently large degrees, the forms of that degree in a finitely generated
 homogeneous ideal cut out exactly its projective zero locus. No radicality or saturation
@@ -108,3 +107,34 @@ theorem IsClosed.exists_forall_projectiveSpectrum_zeroLocus_eq {R σ : Type*} [C
     I.isHomogeneous (IsNoetherian.noetherian I.toIdeal)
   refine ⟨N, fun n hn ↦ (hN n hn).trans ?_⟩
   exact (ProjectiveSpectrum.zeroLocus_vanishingIdeal_eq_closure _ Z).trans hZ.closure_eq
+
+namespace Set
+
+open ProjectiveSpectrum
+
+variable {R σ : Type*} [CommRing R]
+
+/-- The submodule of degree-`n` forms vanishing on a subset of polynomial projective space. -/
+noncomputable def vanishingForms (Z : Set (ProjectiveSpectrum (homogeneousSubmodule σ R))) (n : ℕ) :
+    Submodule R (homogeneousSubmodule σ R n) :=
+  ((vanishingIdeal Z).toIdeal.restrictScalars R).submoduleOf (homogeneousSubmodule σ R n)
+
+/-- A form belongs to the equation submodule exactly when it vanishes at every point. -/
+@[simp]
+theorem mem_vanishingForms (Z : Set (ProjectiveSpectrum (homogeneousSubmodule σ R)))
+    (n : ℕ) (p : homogeneousSubmodule σ R n) :
+    p ∈ vanishingForms Z n ↔ (p : MvPolynomial σ R) ∈ vanishingIdeal Z := (Iff.rfl)
+
+/-- The underlying polynomials of the equation submodule are precisely the homogeneous
+polynomials of the specified degree in the vanishing ideal. -/
+theorem image_subtype_vanishingForms
+    (Z : Set (ProjectiveSpectrum (homogeneousSubmodule σ R))) (n : ℕ) :
+    Subtype.val '' (vanishingForms Z n : Set (homogeneousSubmodule σ R n)) =
+      {p ∈ vanishingIdeal Z | p.IsHomogeneous n} := by
+  have h := congrArg ((↑) : Submodule R (MvPolynomial σ R) → Set (MvPolynomial σ R))
+    (Submodule.map_subtype_submoduleOf
+      ((vanishingIdeal Z).toIdeal.restrictScalars R) (homogeneousSubmodule σ R n))
+  rw [Submodule.map_coe, Submodule.coe_inf] at h
+  exact h
+
+end Set

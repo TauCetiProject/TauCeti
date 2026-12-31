@@ -8,10 +8,10 @@ module
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import TauCeti.RingTheory.PowerSeries.Subst.Subring
 import Mathlib.Algebra.Module.Rat
-import TauCeti.RingTheory.PowerSeries.AutonomousODE
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Cubic.Basic
 import TauCeti.RingTheory.PowerSeries.Derivative
+import TauCeti.RingTheory.PowerSeries.DifferentialEquation
 import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!

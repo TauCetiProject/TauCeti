@@ -10,6 +10,9 @@ public import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 public import Mathlib.RingTheory.TensorProduct.IncludeLeftSubRight
 
+import TauCeti.LinearAlgebra.TensorProduct.Tower
+import TauCeti.RingTheory.TensorProduct.Maps
+
 /-!
 # Degree-one exactness of the Amitsur complex
 
@@ -25,7 +28,13 @@ descent cocycle is a coboundary. This is the module-theoretic input for triviali
 vector-group torsors over affine schemes. The ambiguity of a primitive is exactly an
 element `1 ⊗ m`, by `TauCeti.Amitsur.d₀_eq_d₀_iff` and degree-zero exactness.
 The scalar version `TauCeti.Amitsur.exists_includeLeftSubRight_eq` removes the trailing
-tensor unit and writes the cocycle equation directly in the tensor cube.
+tensor unit and writes the cocycle equation directly in the tensor cube. In
+`TauCeti.Amitsur.exists_tmul_one_sub_one_tmul_eq` it is written as `c₁₂ + c₂₃ = c₁₃`, with the
+algebra maps out of `S ⊗[R] S` which also express the condition on unit cocycles.
+
+Degree-zero exactness is also stated for vectors of `B ⊗[k] M`, where `A → B` is a faithfully flat
+map of algebras over a base ring `k` and `M` is a `k`-module, in
+`Module.FaithfullyFlat.existsUnique_rTensor_eq`.
 
 The contracting homotopy after tensoring with `S` multiplies the first two factors,
 as in the degree-zero proof originally in `TauCeti.RingTheory.Flat.EffectiveDescent`.
@@ -128,6 +137,38 @@ theorem Module.FaithfullyFlat.exact_mk_one_lTensor_sub_mk_one [Module.Faithfully
       LinearMap.id_apply] at hk
     exact sub_eq_zero.mp hk.symm
 
+/-- **Descent of vectors.** Let `A → B` be a faithfully flat map of `k`-algebras and `M` a
+`k`-module. A vector of `B ⊗[k] M` whose two images in `(B ⊗[A] B) ⊗[k] M` agree comes from a unique
+vector of `A ⊗[k] M`. -/
+theorem Module.FaithfullyFlat.existsUnique_rTensor_eq {k A : Type*} (B M : Type*) [CommRing k]
+    [CommRing A] [CommRing B] [Algebra k A] [Algebra k B] [Algebra A B] [IsScalarTower k A B]
+    [AddCommGroup M] [Module k M] [Module.FaithfullyFlat A B] {x : B ⊗[k] M}
+    (hx : ((Algebra.TensorProduct.includeLeft : B →ₐ[A] B ⊗[A] B).restrictScalars
+        k).toLinearMap.rTensor M x =
+      ((Algebra.TensorProduct.includeRight : B →ₐ[A] B ⊗[A] B).restrictScalars
+        k).toLinearMap.rTensor M x) :
+    ∃! y : A ⊗[k] M, (IsScalarTower.toAlgHom k A B).toLinearMap.rTensor M y = x := by
+  -- Under `B ⊗[k] M ≃ B ⊗[A] (A ⊗[k] M)` this is Amitsur exactness for the `A`-module `A ⊗[k] M`.
+  let e := (AlgebraTensorModule.cancelBaseChange k A B B M).restrictScalars A
+  have he (y : A ⊗[k] M) :
+      e (1 ⊗ₜ y) = (IsScalarTower.toAlgHom k A B).toLinearMap.rTensor M y :=
+    (AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor 1 y).trans (one_smul B _)
+  let ψ : (B ⊗[A] B) ⊗[k] M →ₗ[A] B ⊗[A] (B ⊗[A] (A ⊗[k] M)) :=
+    e.symm.toLinearMap.lTensor B ∘ₗ (AlgebraTensorModule.assoc k A A B B M).toLinearMap
+  have hψ (z : B ⊗[k] M) : TauCeti.Amitsur.d₀ B (A ⊗[k] M) (e.symm z) =
+      ψ (((Algebra.TensorProduct.includeLeft : B →ₐ[A] B ⊗[A] B).restrictScalars
+          k).toLinearMap.rTensor M z) -
+        ψ (((Algebra.TensorProduct.includeRight : B →ₐ[A] B ⊗[A] B).restrictScalars
+          k).toLinearMap.rTensor M z) := by
+    induction z using TensorProduct.inductionOn with
+    | tmul b m => simp [ψ, e]
+    | add y z hy hz => simp only [map_add, hy, hz, add_sub_add_comm]
+  obtain ⟨y, hy⟩ := (Module.FaithfullyFlat.exact_mk_one_lTensor_sub_mk_one B (A ⊗[k] M)
+    (e.symm x)).mp (by rw [hψ, hx, sub_self])
+  refine ⟨y, (he y).symm.trans (e.eq_symm_apply.mp hy), fun z hz ↦ ?_⟩
+  exact Module.FaithfullyFlat.tensorProduct_mk_injective (A := A) (B := B) (A ⊗[k] M)
+    ((e.eq_symm_apply.mpr ((he z).trans hz)).trans hy.symm)
+
 namespace TauCeti.Amitsur
 
 /-- Over a faithfully flat algebra, every degree-one Amitsur cocycle is a coboundary. -/
@@ -194,5 +235,18 @@ theorem exists_includeLeftSubRight_eq [Module.FaithfullyFlat R S] (c : S ⊗[R] 
     | add x y hx hy => simp only [map_add, hx, hy]
   obtain ⟨x, hx⟩ := (exact_d₀_d₁ S R (e c)).mp hcycle
   exact ⟨TensorProduct.rid R S x, e.injective ((key₀ x).trans hx)⟩
+
+/-- **Additive cocycles are coboundaries.** Let `S` be a faithfully flat `R`-algebra and `c` an
+element of `S ⊗[R] S` with `c₁₂ + c₂₃ = c₁₃` in `S ⊗[R] (S ⊗[R] S)`. Then `c = b ⊗ 1 - 1 ⊗ b` for
+some `b` in `S`. -/
+theorem exists_tmul_one_sub_one_tmul_eq [Module.FaithfullyFlat R S] {c : S ⊗[R] S}
+    (h : Algebra.TensorProduct.map (.id R S)
+          (Algebra.TensorProduct.includeLeft : S →ₐ[R] S ⊗[R] S) c + 1 ⊗ₜ c =
+      Algebra.TensorProduct.map (.id R S)
+        (Algebra.TensorProduct.includeRight : S →ₐ[R] S ⊗[R] S) c) :
+    ∃ b : S, b ⊗ₜ 1 - 1 ⊗ₜ b = c :=
+  exists_includeLeftSubRight_eq c (by
+    rw [AlgHom.lTensor_toLinearMap_apply, AlgHom.lTensor_toLinearMap_apply, ← h,
+      sub_add_cancel_left, neg_add_cancel])
 
 end TauCeti.Amitsur

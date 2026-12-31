@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Character
-public import TauCeti.NumberTheory.ClassFieldTheory.Global.AdmissibleModulus.Reciprocity
+public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RayClassField
 public import TauCeti.NumberTheory.ClassFieldTheory.GlobalExistence.NormLimitation
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Decomposition
 public import TauCeti.NumberTheory.NumberField.Global.Cyclotomic.RayClass
@@ -21,7 +21,7 @@ import TauCeti.NumberTheory.Chebotarev.RamifiedPrimes
 import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RaySubgroup
 import TauCeti.NumberTheory.ClassFieldTheory.Global.AdmissibleModulus.Ramification
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Image
-import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 
 /-!
 # The norm group of `ℚ(ζ_n)/ℚ` and the Kronecker–Weber theorem
@@ -34,7 +34,8 @@ prime `p ∤ n` to the automorphism `ζ_n ↦ ζ_n ^ p`. Consequently the idele-
 `N_{F/ℚ}(C_F)` is the ray subgroup of `(n)·∞` (`range_ideleClassNormMap_eq_raySubgroup_ratModulus`),
 the modulus `(n)·∞` is admissible for `F/ℚ` (`isAdmissibleModulus_ratModulus`), and the
 ray-class Artin map of `F/ℚ` at `(n)·∞` is `ratModulusEquivGal n F`
-(`rayClassArtinMap_ratModulus`).
+(`rayClassArtinMap_ratModulus`). For `n ≠ 0` the norm group identifies the ray class field of
+`(n)·∞` inside the separable closure with `ℚ⟮ζ⟯` for any primitive `n`-th root `ζ`.
 
 The comparison is made through the conductor: the global Artin map of `F/ℚ` factors through the
 ray class group of some admissible modulus `(N)·∞` with `n ∣ N`, and on the ray classes of primes
@@ -79,6 +80,9 @@ Galois-stable subgroup of `A[l]`.
   `ℚ(ζ_n)/ℚ`.
 * `TauCeti.ClassFieldTheory.rayClassArtinMap_ratModulus`: the ray-class Artin map of `ℚ(ζ_n)/ℚ`
   at `(n)·∞` is `ratModulusEquivGal`.
+* `IsPrimitiveRoot.rayClassField_ratModulus_eq_adjoin` and
+  `TauCeti.ClassFieldTheory.isCyclotomicExtension_rayClassField_ratModulus` identify the ray
+  class field of `(n)·∞` with the full cyclotomic field for `n ≠ 0`.
 * `TauCeti.ClassFieldTheory.nonempty_algHom_iff_abelianConductor_dvd_ratModulus`: a finite abelian
   extension `E/ℚ` embeds in `ℚ(ζ_n)` exactly when its conductor divides `(n)·∞`.
 * `TauCeti.ClassFieldTheory.nonempty_algHom_iff_absNorm_abelianConductor_finitePart_dvd` and
@@ -177,6 +181,25 @@ theorem rayClassArtinMap_ratModulus [IsAbelianGalois ℚ F]
   rw [rayClassArtinMap_eq_ratModulusEquivGal_classMap n F _ (Modulus.dvd_refl _),
     classMap_refl_apply]
 
+open _root_.IntermediateField in
+/-- For a primitive `N`-th root `ζ` with `N ≠ 0`, the ray class field of `(N)·∞` is `ℚ⟮ζ⟯`. -/
+theorem _root_.IsPrimitiveRoot.rayClassField_ratModulus_eq_adjoin {N : ℕ} [NeZero N]
+    {ζ : SeparableClosure ℚ} (hζ : IsPrimitiveRoot ζ N) :
+    rayClassField (ratModulus N (NeZero.ne N)) = ℚ⟮ζ⟯ := by
+  have := hζ.intermediateField_adjoin_isCyclotomicExtension ℚ
+  have : NumberField ℚ⟮ζ⟯ := IsCyclotomicExtension.numberField {N} ℚ _
+  have := IsCyclotomicExtension.isAbelianGalois {N} ℚ ℚ⟮ζ⟯
+  symm
+  rw [← fieldRange_val ℚ⟮ζ⟯, fieldRange_eq_rayClassField_iff]
+  exact range_ideleClassNormMap_eq_raySubgroup_ratModulus N _
+
+/-- For `N ≠ 0`, the ray class field of `(N)·∞` is cyclotomic of level `N`. -/
+instance isCyclotomicExtension_rayClassField_ratModulus (N : ℕ) [NeZero N] :
+    IsCyclotomicExtension {N} ℚ (rayClassField (ratModulus N (NeZero.ne N))) := by
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot (SeparableClosure ℚ) N
+  exact (IntermediateField.isCyclotomicExtension_singleton_iff_eq_adjoin N ℚ _ _ hζ).mpr
+    hζ.rayClassField_ratModulus_eq_adjoin
+
 end Cyclotomic
 
 /-! ### The cyclotomic fields containing an abelian extension -/
@@ -269,7 +292,7 @@ theorem exists_ker_localModularCyclotomicCharacter_le_ker_of_inertiaGroup_le {A 
   have hclosed := Subgroup.isClosed_of_isOpen _ hψ
   let E := fixedField ψ.ker
   have hfix : E.fixingSubgroup = ψ.ker := InfiniteGalois.fixingSubgroup_fixedField ⟨ψ.ker, hclosed⟩
-  have : IsAbelianGalois ℚ E := isAbelianGalois_fixedField_ker ψ hclosed
+  have : IsAbelianGalois ℚ E := isAbelianGalois_fixedField_ker ψ
   have : FiniteDimensional ℚ E :=
     (InfiniteGalois.isOpen_iff_finite E).mp (by rw [hfix]; exact hψ)
   have : NumberField E := { }
@@ -310,7 +333,7 @@ theorem exists_ker_localModularCyclotomicCharacter_pow_le_ker_of_inertiaGroup_le
     ψ hψ {v | Ideal.absNorm v.asIdeal = l} hram
   obtain ⟨a, rfl⟩ : ∃ a, n = l ^ a := ⟨_, Nat.eq_prime_pow_of_unique_prime_dvd (NeZero.ne n)
     fun {p} hp hpn ↦ by
-      obtain ⟨v, hv⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq hp
+      obtain ⟨v, hv⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq (𝓞 ℚ) hp
       rw [← hv]
       exact hnS v (hv ▸ hpn)⟩
   exact ⟨a, hn⟩

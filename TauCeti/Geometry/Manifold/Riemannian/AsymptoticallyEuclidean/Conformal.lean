@@ -105,7 +105,7 @@ private theorem coordinateFluxIntegrand_mul_sub_eq {w : EuclideanSpace ℝ (Fin 
   have hx' : 0 < ‖x‖ := norm_pos_iff.2 hx
   -- The radial derivative of `|x| ^ (2 - n)` is `(2 - n) |x| ^ (1 - n)`.
   have hP : fderiv ℝ (fun y ↦ ‖y‖ ^ (2 - n : ℝ)) x x / ‖x‖ = (2 - n) * ‖x‖ ^ (1 - n : ℝ) := by
-    rw [fderiv_norm_rpow_of_ne _ hx, smul_apply, innerSL_apply_apply, real_inner_self_eq_norm_sq,
+    rw [TauCeti.fderiv_norm_rpow, smul_apply, innerSL_apply_apply, real_inner_self_eq_norm_sq,
       smul_eq_mul, div_eq_iff hx'.ne', mul_assoc, mul_assoc, ← Real.rpow_natCast,
       ← Real.rpow_add hx', ← Real.rpow_add_one hx'.ne']
     ring_nf

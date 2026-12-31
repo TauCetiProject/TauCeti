@@ -9,6 +9,8 @@ public import Mathlib.Analysis.InnerProductSpace.Completion
 public import Mathlib.Topology.Algebra.LinearMapCompletion
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ClosedForm.Basic
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjointMaximal
+import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 
 /-!
 # The Friedrichs extension by form completion
@@ -16,7 +18,7 @@ import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 Let `S` be a densely defined symmetric partial linear operator on a Hilbert space `E` over
 `𝕜` (`[RCLike 𝕜]`) with lower bound `γ : ℝ`, that is `γ * ‖x‖ ^ 2 ≤ re ⟪S x, x⟫_𝕜` on its domain
 (`LinearPMap.IsSymmetricBoundedBelow S γ`). This file constructs the **Friedrichs extension** of
-`S` by completing its form (Teschl, Theorem 2.12 through Lemma 2.10; Kato, Chapter VI,
+`S` by completing its form (Teschl, Theorem 2.13 through Lemma 2.11; Kato, Chapter VI,
 Theorem 2.11).
 
 The domain of `S` carries the positive definite form
@@ -42,16 +44,19 @@ The construction works uniformly over `[RCLike 𝕜]`, so the real case needs no
   `LinearPMap.friedrichsForm_toFriedrichsSpace_left` and `_right` (it extends `⟪S x, y⟫_𝕜`).
 * `LinearPMap.friedrichsExtension`: the Friedrichs extension, with
   `LinearPMap.mem_graph_friedrichsExtension_iff`, `LinearPMap.isSelfAdjoint_friedrichsExtension`,
-  `LinearPMap.le_friedrichsExtension`,
+  `LinearPMap.le_friedrichsExtension`, `LinearPMap.friedrichsExtension_le_adjoint`,
   `LinearPMap.mul_norm_sq_le_re_inner_friedrichsExtension` and the uniqueness statement
-  `LinearPMap.eq_friedrichsExtension_of_isSelfAdjoint`.
+  `LinearPMap.eq_friedrichsExtension_of_isSelfAdjoint`; it is the closure of `S` when that closure
+  is self-adjoint (`LinearPMap.friedrichsExtension_eq_closure`).
+* `LinearPMap.exists_seq_tendsto_inner_friedrichsExtension`: vectors of its domain are limits of
+  vectors of the domain of `S`, together with the values of the quadratic forms.
 * `LinearPMap.exists_isSelfAdjoint_extension_of_isSymmetricBoundedBelow`: every densely defined
   symmetric operator with lower bound `γ` has a self-adjoint extension with lower bound `γ`.
 
 ## References
 
 * G. Teschl, *Mathematical Methods in Quantum Mechanics*, 2nd ed., AMS (2014), §2.3,
-  Lemma 2.10 and Theorem 2.12.
+  the estimate (2.48), Lemma 2.11 and Theorem 2.13.
 * T. Kato, *Perturbation Theory for Linear Operators*, Springer (1995), Chapter VI, §2.3,
   Theorem 2.11.
 -/
@@ -60,7 +65,8 @@ public section
 
 noncomputable section
 
-open scoped InnerProductSpace
+open Filter
+open scoped InnerProductSpace Topology
 
 namespace LinearPMap
 
@@ -342,7 +348,7 @@ theorem inner_toFriedrichsSpace_right (u : FriedrichsSpace S γ hS) (x : S.domai
     rw [coe_eq_toFriedrichsSpace_toDomain]
     simp [inner_add_right, inner_smul_right, hS.isFormalAdjoint y.toDomain x]
 
-/-- **Closability of the form of `S`** (Teschl, Lemma 2.10): the inclusion of the form completion
+/-- **Closability of the form of `S`** (Teschl, (2.48)): the inclusion of the form completion
 into `E` is injective. -/
 theorem friedrichsInclusion_injective : Function.Injective (friedrichsInclusion hS) := by
   refine (injective_iff_map_eq_zero _).mpr fun u hu => ?_
@@ -479,12 +485,24 @@ theorem isSelfAdjoint_friedrichsExtension (hdense : Dense (S.domain : Set E)) :
 /-- The Friedrichs extension extends `S`. -/
 theorem le_friedrichsExtension (hdense : Dense (S.domain : Set E)) :
     S ≤ friedrichsExtension hS hdense := by
-  refine le_of_le_graph fun p hp => ?_
-  obtain ⟨x, hx, hSx⟩ := (mem_graph_iff S).mp hp
-  rw [← Prod.mk.eta (p := p), ← hx, ← hSx]
-  exact (mem_graph_friedrichsExtension_iff hS hdense).mpr
-    ⟨toFriedrichsSpace hS x, friedrichsInclusion_toFriedrichsSpace hS x,
-      friedrichsForm_toFriedrichsSpace_left hS x⟩
+  rw [friedrichsExtension_eq_closedFormOperator, ContinuousLinearMap.le_closedFormOperator_iff]
+  exact fun x => ⟨toFriedrichsSpace hS x, friedrichsInclusion_toFriedrichsSpace hS x,
+    friedrichsForm_toFriedrichsSpace_left hS x⟩
+
+/-- The Friedrichs extension is contained in the adjoint of `S`. -/
+theorem friedrichsExtension_le_adjoint (hdense : Dense (S.domain : Set E)) :
+    friedrichsExtension hS hdense ≤ S.adjoint :=
+  (isSelfAdjoint_def.1 (isSelfAdjoint_friedrichsExtension hS hdense)).ge.trans
+    (adjoint_anti (le_friedrichsExtension hS hdense) hdense)
+
+/-- If the closure of `S` is self-adjoint, that is, if `S` is essentially self-adjoint, then it is
+the Friedrichs extension of `S`. -/
+theorem friedrichsExtension_eq_closure (hdense : Dense (S.domain : Set E))
+    (h : IsSelfAdjoint S.closure) : friedrichsExtension hS hdense = S.closure := by
+  have hF := isSelfAdjoint_friedrichsExtension hS hdense
+  have hle := hF.isClosed.isClosable.closure_mono (le_friedrichsExtension hS hdense)
+  rw [hF.isClosed.closure_eq] at hle
+  exact (eq_of_le_of_isSelfAdjoint h hF hle).symm
 
 /-- **Uniqueness of the Friedrichs extension** (Kato, Chapter VI, Theorem 2.11). A self-adjoint
 extension of `S` whose domain lies in the image of the form completion is the Friedrichs
@@ -511,7 +529,27 @@ theorem mul_norm_sq_le_re_inner_friedrichsExtension (hdense : Dense (S.domain : 
   ContinuousLinearMap.mul_norm_sq_le_re_inner_closedFormOperator _ _ _ _
     (mul_norm_sq_le_re_friedrichsForm hS) x
 
-/-- **Existence of the Friedrichs extension** (Teschl, Theorem 2.12). A densely defined symmetric
+/-- **Approximation in the form norm.** Every vector `x` of the domain of the Friedrichs extension
+`T` of `S` is the limit of a sequence `x_n` in the domain of `S` whose quadratic forms
+`⟪S x_n, x_n⟫` converge to `⟪T x, x⟫`. The images `S x_n` need not converge. -/
+theorem exists_seq_tendsto_inner_friedrichsExtension (hdense : Dense (S.domain : Set E))
+    (x : (friedrichsExtension hS hdense).domain) :
+    ∃ y : ℕ → S.domain, Tendsto (fun n => (y n : E)) atTop (𝓝 x) ∧
+      Tendsto (fun n => ⟪S (y n), (y n : E)⟫_𝕜) atTop
+        (𝓝 ⟪friedrichsExtension hS hdense x, (x : E)⟫_𝕜) := by
+  obtain ⟨u, hu, -⟩ := (mem_domain_friedrichsExtension_iff hS hdense).mp x.property
+  obtain ⟨w, hw, hwu⟩ := mem_closure_iff_seq_limit.mp (denseRange_toFriedrichsSpace hS u)
+  choose y hy using hw
+  have hyu : Tendsto (fun n => toFriedrichsSpace hS (y n)) atTop (𝓝 u) := by simpa only [hy]
+  refine ⟨y, ?_, ?_⟩
+  · simpa only [Function.comp_def, friedrichsInclusion_toFriedrichsSpace, hu] using
+      ((friedrichsInclusion hS).continuous.tendsto u).comp hyu
+  · have hform : Continuous fun v => friedrichsForm hS v v := by fun_prop
+    rw [← hu, inner_friedrichsExtension hS hdense hu]
+    simpa only [Function.comp_def, friedrichsForm_toFriedrichsSpace_left,
+      friedrichsInclusion_toFriedrichsSpace] using (hform.tendsto u).comp hyu
+
+/-- **Existence of the Friedrichs extension** (Teschl, Theorem 2.13). A densely defined symmetric
 partial operator with lower bound `γ` on a Hilbert space has a self-adjoint extension with the same
 lower bound. -/
 theorem exists_isSelfAdjoint_extension_of_isSymmetricBoundedBelow

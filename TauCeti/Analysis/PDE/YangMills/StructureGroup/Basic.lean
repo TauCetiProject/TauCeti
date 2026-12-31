@@ -15,6 +15,7 @@ public import TauCeti.Algebra.Lie.BracketNorm
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.Matrix
 public import TauCeti.LinearAlgebra.BilinearForm.Prod
 public import TauCeti.LinearAlgebra.QuadraticForm.PosDef
+import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
 
 /-!
 # Compact matrix structure groups
@@ -201,6 +202,11 @@ theorem NormedLieAlgebra.toMatrixLieAlgebra_injective :
 instance : CoeOut S.NormedLieAlgebra (Matrix n n ℂ) where
   coe X := (X.toMatrixLieAlgebra : Matrix n n ℂ)
 
+/-- An element of `S.NormedLieAlgebra` is determined by its underlying matrix. -/
+theorem NormedLieAlgebra.coe_injective :
+    Function.Injective fun X : S.NormedLieAlgebra => (X : Matrix n n ℂ) :=
+  Subtype.val_injective.comp (NormedLieAlgebra.toMatrixLieAlgebra_injective S)
+
 /-- The underlying equivalence between `S.NormedLieAlgebra` and `S.group.matrixLieAlgebra`. -/
 @[expose]
 def NormedLieAlgebra.equiv : S.NormedLieAlgebra ≃ S.group.matrixLieAlgebra where
@@ -270,8 +276,22 @@ instance : NormedAddCommGroup S.NormedLieAlgebra :=
 instance : InnerProductSpace ℝ S.NormedLieAlgebra :=
   InnerProductSpace.ofCore (NormedLieAlgebra.innerProductSpaceCore S).toCore
 
+/-- A shortcut to the normed space structure, needed to find the normed space structure on nested
+spaces of continuous linear maps such as `E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra`. -/
+instance instNormedSpaceNormedLieAlgebra : NormedSpace ℝ S.NormedLieAlgebra :=
+  InnerProductSpace.toNormedSpace
+
 instance : FiniteDimensional ℝ S.NormedLieAlgebra :=
   Module.Finite.equiv (lieEquivMatrixLieAlgebra S).symm.toLinearEquiv
+
+/-- The Lie algebra of a finite, or countable, structure group is trivial. -/
+theorem subsingleton_normedLieAlgebra_of_countable
+    (hS : (S.group : Set (Matrix.unitaryGroup n ℂ)).Countable) :
+    Subsingleton S.NormedLieAlgebra := by
+  have : Subsingleton S.group.matrixLieAlgebra := by
+    rw [ClosedSubgroup.matrixLieAlgebra_eq_bot_of_countable hS]
+    exact LieSubalgebra.subsingleton_bot
+  exact (NormedLieAlgebra.toMatrixLieAlgebra_injective (S := S)).subsingleton
 
 /-- The real inner product on `S.NormedLieAlgebra` is `S.innerForm`. -/
 @[simp] theorem real_inner_eq_innerForm (X Y : S.NormedLieAlgebra) :
@@ -325,6 +345,10 @@ theorem inner_ad_left (X Y Z : S.NormedLieAlgebra) :
       -LieAlgebra.ad ℝ S.NormedLieAlgebra X := by
   symm; rw [LinearMap.eq_adjoint_iff]; intro Y Z
   simp only [LinearMap.neg_apply, inner_neg_left, S.inner_ad_left, neg_neg]
+
+/-- The bracket with `X` is orthogonal to its argument: `⟪⁅X, Y⁆, Y⟫ = 0`. -/
+theorem inner_lie_self_right (X Y : S.NormedLieAlgebra) : ⟪⁅X, Y⁆, Y⟫ = 0 := by
+  simpa only [LieAlgebra.ad_apply] using inner_apply_self_eq_zero_of_skew (S.inner_ad_left X) Y
 
 end NormedLieAlgebra
 

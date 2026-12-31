@@ -39,6 +39,8 @@ equivalences puts the two reindexed lifts in the same bicategory, where they can
   equivariant equivalences;
 * `TauCeti.EquivariantGroupoidLift.mapActionsTransportIso`: the intertwining
   `φ_p ⋙ E'_g ≅ E_g ⋙ φ_q` of the transport functors;
+* `TauCeti.EquivariantGroupoidLift.mapActionsCompHom`: the comparison of following by `φ` and then
+  by `χ` with following by `ω p ≅ φ p ≫ χ p`;
 * `TauCeti.EquivariantGroupoidLift.mapActionsPseudofunctor`: the induced pseudofunctor between
   the bicategories of lifts;
 * `TauCeti.EquivariantGroupoidLift.mapActionsUnitEquiv`,
@@ -82,7 +84,6 @@ the fiber comparison of `L` followed by `φ p : actions p ⟶ actions' p`. -/
   isEquivalence_comparison p := by
     have := L.isEquivalence_comparison p
     have := hφ p
-    rw [Pseudofunctor.StrongTrans.comp_app, Cat.Hom.comp_toFunctor]
     infer_instance
 
 variable (L : EquivariantGroupoidLift Γ actions) (φ : ∀ p, actions p ⟶ actions' p)
@@ -198,6 +199,26 @@ lemma mapActions_fiberIso_inv_as_app (f : L.Hom L') (p : Γ)
       (f.fiberIso p).inv.as.app a ▷ (φ p).app a ≫ (α_ _ _ _).hom :=
   (rfl)
 
+/-- The fiber isomorphisms of `f.mapActions φ hφ`, on objects, are the images of those of `f` under
+the components of `φ`. -/
+lemma mapActions_fiberFunctorIso_hom_app (f : L.Hom L') (p : Γ) (Y : L.jointFiber p) :
+    ((f.mapActions φ hφ).fiberFunctorIso p).hom.app Y =
+      ((φ p).app ⟨SingleObj.star H⟩).toFunctor.map ((f.fiberFunctorIso p).hom.app Y) := by
+  refine ((f.mapActions φ hφ).fiberFunctorIso_hom_app p Y).trans ?_
+  rw [mapActions_fiberIso_hom_as_app, fiberFunctorIso_hom_app]
+  -- The associator of `Cat` has identity components.
+  exact Category.id_comp _
+
+/-- The inverse fiber isomorphisms of `f.mapActions φ hφ`, on objects, are the images of those of
+`f` under the components of `φ`. -/
+lemma mapActions_fiberFunctorIso_inv_app (f : L.Hom L') (p : Γ) (Y : L.jointFiber p) :
+    ((f.mapActions φ hφ).fiberFunctorIso p).inv.app Y =
+      ((φ p).app ⟨SingleObj.star H⟩).toFunctor.map ((f.fiberFunctorIso p).inv.app Y) := by
+  refine ((f.mapActions φ hφ).fiberFunctorIso_inv_app p Y).trans ?_
+  rw [mapActions_fiberIso_inv_as_app, fiberFunctorIso_inv_app]
+  -- As for `mapActions_fiberFunctorIso_hom_app`.
+  exact Category.comp_id _
+
 /-- A compatible modification of morphisms of lifts of `actions` remains compatible after
 following the fiber comparisons by `φ`. -/
 noncomputable def Hom₂.mapActions {f f' : L.Hom L'} (Θ : f ⟶ f') :
@@ -265,6 +286,71 @@ lifts. It does not change joint pseudofunctors, joint transformations or joint m
   map₂_left_unitor _ := Subsingleton.elim _ _
   map₂_right_unitor _ := Subsingleton.elim _ _
 
+section Comp
+
+variable {actions'' : Γ → LocallyDiscrete (SingleObj H) ⥤ᵖ Cat.{v, w}}
+  (χ : ∀ p, actions' p ⟶ actions'' p)
+  (hχ : ∀ p, ((χ p).app ⟨SingleObj.star H⟩).toFunctor.IsEquivalence)
+  (ω : ∀ p, actions p ⟶ actions'' p)
+  (hω : ∀ p, ((ω p).app ⟨SingleObj.star H⟩).toFunctor.IsEquivalence) (θ : ∀ p, ω p ≅ φ p ≫ χ p)
+
+/-- For isomorphisms `ω p ≅ φ p ≫ χ p`, following the fiber comparisons of `L` by `φ` and then by
+`χ` agrees with following them by `ω`: the morphism of lifts with identity joint transformation
+whose fiber isomorphisms are given by `θ` and the associators. -/
+-- Exposed so that the joint transformation is definitionally `𝟙 L.joint`, which the component
+-- lemmas below require.
+@[expose] noncomputable def mapActionsCompHom :
+    ((L.mapActions φ hφ).mapActions χ hχ).Hom (L.mapActions ω hω) :=
+  .ofComparisonIso L.joint _ _ fun p ↦
+    whiskerLeftIso (B := LocallyDiscrete (SingleObj H) ⥤ᵖ Cat.{v, w}) (L.comparison p) (θ p) ≪≫
+      (associator (B := LocallyDiscrete (SingleObj H) ⥤ᵖ Cat.{v, w})
+        (L.comparison p) (φ p) (χ p)).symm
+
+@[simp]
+lemma mapActionsCompHom_joint : (L.mapActionsCompHom φ hφ χ hχ ω hω θ).joint = 𝟙 L.joint :=
+  (rfl)
+
+@[simp]
+lemma mapActionsCompHom_fiberIso_hom_as_app (p : Γ) (a : LocallyDiscrete (SingleObj H)) :
+    ((L.mapActionsCompHom φ hφ χ hχ ω hω θ).fiberIso p).hom.as.app a =
+      (λ_ _).hom ≫ (L.comparison p).app a ◁ (θ p).hom.as.app a ≫
+        (α_ ((L.comparison p).app a) ((φ p).app a) ((χ p).app a)).inv :=
+  -- The components of composites and whiskerings of modifications, and of associators and unitors
+  -- of strong transformations, are those in the statement by definition. The simp lemmas for them
+  -- do not apply, since the isomorphism is typed against the fiber comparisons of the lifts
+  -- obtained by `mapActions`, which are composites only after unfolding.
+  Hom.ofComparisonIso_fiberIso_hom_as_app _ _ _ _ p a
+
+@[simp]
+lemma mapActionsCompHom_fiberIso_inv_as_app (p : Γ) (a : LocallyDiscrete (SingleObj H)) :
+    ((L.mapActionsCompHom φ hφ χ hχ ω hω θ).fiberIso p).inv.as.app a =
+      ((α_ ((L.comparison p).app a) ((φ p).app a) ((χ p).app a)).hom ≫
+        (L.comparison p).app a ◁ (θ p).inv.as.app a) ≫ (λ_ _).inv :=
+  -- As for `mapActionsCompHom_fiberIso_hom_as_app`.
+  Hom.ofComparisonIso_fiberIso_inv_as_app _ _ _ _ p a
+
+lemma mapActionsCompHom_fiberFunctorIso_hom_app (p : Γ) (Y : L.jointFiber p) :
+    ((L.mapActionsCompHom φ hφ χ hχ ω hω θ).fiberFunctorIso p).hom.app Y =
+      ((θ p).hom.as.app ⟨SingleObj.star H⟩).toNatTrans.app
+        ((L.fiberEquivalence p).functor.obj Y) := by
+  refine (Hom.ofComparisonIso_fiberFunctorIso_hom_app L.joint
+    ((L.mapActions φ hφ).mapActions χ hχ).isEquivalence_comparison
+    (L.mapActions ω hω).isEquivalence_comparison _ p Y).trans ?_
+  -- The associator of `Cat` has identity components.
+  exact Category.comp_id _
+
+lemma mapActionsCompHom_fiberFunctorIso_inv_app (p : Γ) (Y : L.jointFiber p) :
+    ((L.mapActionsCompHom φ hφ χ hχ ω hω θ).fiberFunctorIso p).inv.app Y =
+      ((θ p).inv.as.app ⟨SingleObj.star H⟩).toNatTrans.app
+        ((L.fiberEquivalence p).functor.obj Y) := by
+  refine (Hom.ofComparisonIso_fiberFunctorIso_inv_app L.joint
+    ((L.mapActions φ hφ).mapActions χ hχ).isEquivalence_comparison
+    (L.mapActions ω hω).isEquivalence_comparison _ p Y).trans ?_
+  -- As for `mapActionsCompHom_fiberFunctorIso_hom_app`.
+  exact Category.id_comp _
+
+end Comp
+
 section Unit
 
 variable (ψ : ∀ p, actions' p ⟶ actions p)
@@ -276,17 +362,13 @@ identity. -/
 -- Exposed so that the joint transformation is definitionally `𝟙 L.joint`, which the statement of
 -- `mapActionsUnitHom_fiberIso_hom_as_app` requires.
 @[expose] noncomputable def mapActionsUnitHom (θ : ∀ p, 𝟙 (actions p) ≅ φ p ≫ ψ p) :
-    L.Hom ((L.mapActions φ hφ).mapActions ψ hψ) where
-  joint := 𝟙 L.joint
-  fiberIso p :=
-    whiskerLeftIso (B := LocallyDiscrete (SingleObj H) ⥤ᵖ Cat.{v, w})
-        ((Prod.sectR p (SingleObj H)).toPseudofunctor.whiskerLeft (𝟙 L.joint))
-        (associator (B := LocallyDiscrete (SingleObj H) ⥤ᵖ Cat.{v, w})
-            (L.comparison p) (φ p) (ψ p) ≪≫
-          whiskerLeftIso (B := LocallyDiscrete (SingleObj H) ⥤ᵖ Cat.{v, w}) (L.comparison p)
-            (θ p).symm ≪≫ rightUnitor (B := LocallyDiscrete (SingleObj H) ⥤ᵖ Cat.{v, w})
-            (L.comparison p)) ≪≫
-      (Hom.id L).fiberIso p
+    L.Hom ((L.mapActions φ hφ).mapActions ψ hψ) :=
+  .ofComparisonIso L.joint _ _ fun p ↦
+    associator (B := LocallyDiscrete (SingleObj H) ⥤ᵖ Cat.{v, w})
+        (L.comparison p) (φ p) (ψ p) ≪≫
+      whiskerLeftIso (B := LocallyDiscrete (SingleObj H) ⥤ᵖ Cat.{v, w}) (L.comparison p)
+        (θ p).symm ≪≫ rightUnitor (B := LocallyDiscrete (SingleObj H) ⥤ᵖ Cat.{v, w})
+        (L.comparison p)
 
 @[simp]
 lemma mapActionsUnitHom_joint (θ : ∀ p, 𝟙 (actions p) ≅ φ p ≫ ψ p) :
@@ -298,15 +380,9 @@ lemma mapActionsUnitHom_fiberIso_hom_as_app (θ : ∀ p, 𝟙 (actions p) ≅ φ
     (a : LocallyDiscrete (SingleObj H)) :
     ((L.mapActionsUnitHom φ hφ ψ hψ θ).fiberIso p).hom.as.app a =
       (λ_ _).hom ≫ (α_ ((L.comparison p).app a) ((φ p).app a) ((ψ p).app a)).hom ≫
-        (L.comparison p).app a ◁ (θ p).inv.as.app a ≫ (ρ_ ((L.comparison p).app a)).hom := by
-  -- The fiber isomorphism is typed against the comparison of the iterated `mapActions`; restate
-  -- it against `(c ≫ φ) ≫ ψ`, where the simp lemmas for its components apply.
-  change ((Prod.sectR p (SingleObj H)).toPseudofunctor.whiskerLeft (Hom.id L).joint ◁ᵢ
-      (α_ (L.comparison p) (φ p) (ψ p) ≪≫ L.comparison p ◁ᵢ (θ p).symm ≪≫
-        ρ_ (L.comparison p)) ≪≫ (Hom.id L).fiberIso p).hom.as.app a = _
-  simp only [Iso.trans_hom, homCategory_comp_as_app, Hom.id_fiberIso_hom_as_app,
-    whiskerLeftIso_hom, whiskerLeft_as_app]
-  exact leftUnitor_naturality _
+        (L.comparison p).app a ◁ (θ p).inv.as.app a ≫ (ρ_ ((L.comparison p).app a)).hom :=
+  -- As for `mapActionsCompHom_fiberIso_hom_as_app`.
+  Hom.ofComparisonIso_fiberIso_hom_as_app _ _ _ _ p a
 
 /-- For isomorphisms `ψ p ≫ φ p ≅ 𝟙`, the morphism to a lift `L` of `actions'` from the lift
 obtained by following its fiber comparisons by `ψ` and then by `φ`. Its joint transformation is
@@ -315,15 +391,13 @@ the identity. -/
 -- `mapActionsCounitHom_fiberIso_hom_as_app` requires.
 @[expose] noncomputable def mapActionsCounitHom (L : EquivariantGroupoidLift Γ actions')
     (θ : ∀ p, ψ p ≫ φ p ≅ 𝟙 (actions' p)) :
-    ((L.mapActions ψ hψ).mapActions φ hφ).Hom L where
-  joint := 𝟙 L.joint
-  fiberIso p :=
-    (Hom.id L).fiberIso p ≪≫
-      (associator (B := LocallyDiscrete (SingleObj H) ⥤ᵖ Cat.{v, w})
-          (L.comparison p) (ψ p) (φ p) ≪≫
-        whiskerLeftIso (B := LocallyDiscrete (SingleObj H) ⥤ᵖ Cat.{v, w}) (L.comparison p)
-          (θ p) ≪≫ rightUnitor (B := LocallyDiscrete (SingleObj H) ⥤ᵖ Cat.{v, w})
-          (L.comparison p)).symm
+    ((L.mapActions ψ hψ).mapActions φ hφ).Hom L :=
+  .ofComparisonIso L.joint _ _ fun p ↦
+    (associator (B := LocallyDiscrete (SingleObj H) ⥤ᵖ Cat.{v, w})
+        (L.comparison p) (ψ p) (φ p) ≪≫
+      whiskerLeftIso (B := LocallyDiscrete (SingleObj H) ⥤ᵖ Cat.{v, w}) (L.comparison p)
+        (θ p) ≪≫ rightUnitor (B := LocallyDiscrete (SingleObj H) ⥤ᵖ Cat.{v, w})
+        (L.comparison p)).symm
 
 @[simp]
 lemma mapActionsCounitHom_joint (L : EquivariantGroupoidLift Γ actions')
@@ -338,13 +412,11 @@ lemma mapActionsCounitHom_fiberIso_hom_as_app (L : EquivariantGroupoidLift Γ ac
       (λ_ _).hom ≫ (ρ_ ((L.comparison p).app a)).inv ≫
         (L.comparison p).app a ◁ (θ p).inv.as.app a ≫
           (α_ ((L.comparison p).app a) ((ψ p).app a) ((φ p).app a)).inv := by
-  -- The fiber isomorphism is typed against the comparison of the iterated `mapActions`; restate
-  -- it against `(c ≫ ψ) ≫ φ`, where the simp lemmas for its components apply.
-  change ((Hom.id L).fiberIso p ≪≫ (α_ (L.comparison p) (ψ p) (φ p) ≪≫
-      L.comparison p ◁ᵢ θ p ≪≫ ρ_ (L.comparison p)).symm).hom.as.app a = _
+  refine (Hom.ofComparisonIso_fiberIso_hom_as_app _ _ _ _ p a).trans ?_
   simp only [Iso.trans_symm, Iso.trans_assoc, Iso.trans_hom, Iso.symm_hom, whiskerLeftIso_inv,
     homCategory_comp_as_app, rightUnitor_inv_as_app, whiskerLeft_as_app, associator_inv_as_app]
-  exact congrArg (· ≫ _) (Hom.id_fiberIso_hom_as_app L p a)
+  -- Both sides now agree up to unfolding the joint pseudofunctor of `mapActions`.
+  rfl
 
 /-- The coherence condition on the naturality isomorphisms of `mapActionsUnit`, in an arbitrary
 bicategory: `F` is the component of a joint transformation, `mf` its fiber isomorphism, and `t`

@@ -36,7 +36,9 @@ tensoring a `B`-linear map over `B` with the `B`-module `B ⊗[R] P` becomes ten
 underlying `R`-linear map with `P` (`TensorProduct.cancelBaseChangeLeft_lTensor`), so the two are
 injective together (`LinearMap.injective_lTensor_iff_injective_lTensor_restrictScalars`). When
 `P` is an `R`-algebra, the first is extension of scalars along `B → B ⊗[R] P`; for `P = κ(p)`,
-this compares base change to the fibre ring `B ⊗[R] κ(p)` with base change to `κ(p)`.
+this compares base change to the fibre ring `B ⊗[R] κ(p)` with base change to `κ(p)`. With the
+module `B ⊗[R] P` on the right, `TensorProduct.AlgebraTensorModule.cancelBaseChange` gives the
+same injectivity comparison (`LinearMap.injective_rTensor_iff_injective_rTensor_restrictScalars`).
 
 ## Main declarations
 
@@ -67,6 +69,8 @@ this compares base change to the fibre ring `B ⊗[R] κ(p)` with base change to
   two coefficients into a tensor distributes the scalar extension by their product.
 * `TensorProduct.AlgebraTensorModule.comm_distribBaseChange`: distributing a scalar extension over
   a tensor product commutes with swapping the factors.
+* `LinearEquiv.tensorProductCongrOfBaseChange`: the tensor product of equivalences of
+  scalar-extended modules, transported to scalar extensions of the coefficient tensor products.
 * `TensorProduct.congrIntModule`: `A`-linear equivalence between tensor products `A ⊗[ℤ] M`
   built from any two `ℤ`-module structures on a commutative ring `A`.
 * `LinearMap.baseChangeₛₗ`: a `σ`-semilinear map `M → M'` and a ring homomorphism `τ : A → B`
@@ -417,6 +421,35 @@ theorem cancelBaseChange_rTensor (f : N →ₗ[B] N') (z : N ⊗[B] (B ⊗[R] P)
     | add d e hd he => simp only [TensorProduct.tmul_add, map_add, hd, he]
     | tmul b p => simp
 
+/-- Tensor cancellation `T ⊗[B] (B ⊗[R] P) ≃ T ⊗[R] P`, linear over the commutative `B`-algebra
+`T`, is natural in `T`: the `AlgHom` form of
+`TensorProduct.AlgebraTensorModule.cancelBaseChange_rTensor`. -/
+theorem cancelBaseChange_rTensor_algHom {T T' : Type*} [CommSemiring T] [Algebra R T]
+    [Algebra B T] [IsScalarTower R B T] [CommSemiring T'] [Algebra R T'] [Algebra B T']
+    [IsScalarTower R B T'] (φ : T →ₐ[B] T') (z : T ⊗[B] (B ⊗[R] P)) :
+    cancelBaseChange R B T' T' P (φ.toLinearMap.rTensor (B ⊗[R] P) z) =
+      (φ.restrictScalars R).toLinearMap.rTensor P (cancelBaseChange R B T T P z) :=
+  cancelBaseChange_rTensor φ.toLinearMap z
+
+/-- Tensor cancellation is transitive along a tower `R → B → T`: cancelling
+`U ⊗[T] (T ⊗[B] (B ⊗[R] P)) ≃ U ⊗[B] (B ⊗[R] P) ≃ U ⊗[R] P` in two steps is cancelling
+`T ⊗[B] (B ⊗[R] P) ≃ T ⊗[R] P` under `U ⊗[T] -`, followed by `U ⊗[T] (T ⊗[R] P) ≃ U ⊗[R] P`. -/
+theorem cancelBaseChange_cancelBaseChange {T U : Type*} [CommSemiring T] [Algebra R T]
+    [Algebra B T] [IsScalarTower R B T] [Semiring U] [Algebra R U] [Algebra B U] [Algebra T U]
+    [IsScalarTower R B U] [IsScalarTower B T U] [IsScalarTower R T U]
+    (x : U ⊗[T] (T ⊗[B] (B ⊗[R] P))) :
+    cancelBaseChange R B U U P (cancelBaseChange B T U U (B ⊗[R] P) x) =
+      cancelBaseChange R T U U P ((cancelBaseChange R B T T P).toLinearMap.baseChange U x) := by
+  induction x using TensorProduct.inductionOn with
+  | add y z hy hz => simp only [map_add, hy, hz]
+  | tmul u y =>
+    induction y using TensorProduct.inductionOn with
+    | add y z hy hz => simp only [tmul_add, map_add, hy, hz]
+    | tmul t y =>
+      induction y using TensorProduct.inductionOn with
+      | add y z hy hz => simp only [tmul_add, map_add, hy, hz]
+      | tmul b p => simp [smul_assoc]
+
 end AlgebraTensorModule
 
 end TensorProduct
@@ -439,6 +472,17 @@ theorem injective_lTensor_iff_injective_lTensor_restrictScalars (f : N →ₗ[B]
     ext z
     simp [cancelBaseChangeLeft_lTensor]
   rw [this, EquivLike.comp_injective, EquivLike.injective_comp]
+
+/-- Tensoring a `B`-linear map over `B` on the right with `B ⊗[R] P` gives an injective map
+exactly when tensoring its underlying `R`-linear map on the right with `P` does. -/
+theorem injective_rTensor_iff_injective_rTensor_restrictScalars (f : N →ₗ[B] N') :
+    Function.Injective (f.rTensor (B ⊗[R] P)) ↔
+      Function.Injective ((f.restrictScalars R).rTensor P) := by
+  have h : AlgebraTensorModule.cancelBaseChange R B B N' P ∘ f.rTensor (B ⊗[R] P) =
+      (f.restrictScalars R).rTensor P ∘ AlgebraTensorModule.cancelBaseChange R B B N P :=
+    funext (AlgebraTensorModule.cancelBaseChange_rTensor f)
+  rw [← EquivLike.comp_injective _ (AlgebraTensorModule.cancelBaseChange R B B N' P), h,
+    EquivLike.injective_comp]
 
 /-- If a surjective linear map has codomain flat over the base ring `R`, then extending scalars
 from `B` to `B ⊗[R] S` preserves injectivity of its kernel inclusion. -/
@@ -787,5 +831,31 @@ underlying semilinear map. -/
 theorem coe_baseChangeₛₗ :
     (baseChangeₛₗ f h : A ⊗[R] M →ₛₗ[τ] B ⊗[S] M') = (f : M →ₛₗ[σ] M').baseChangeₛₗ h :=
   (rfl)
+
+end LinearEquiv
+
+namespace LinearEquiv
+
+open TensorProduct.AlgebraTensorModule
+
+variable {R S M N M' N' : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
+  [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+  [AddCommMonoid M'] [Module R M'] [AddCommMonoid N'] [Module R N']
+
+/-- The tensor product of two equivalences of scalar extensions, transported to the scalar
+extensions of the tensor products of the coefficient modules. -/
+def tensorProductCongrOfBaseChange (e : S ⊗[R] M ≃ₗ[S] S ⊗[R] N)
+    (f : S ⊗[R] M' ≃ₗ[S] S ⊗[R] N') : S ⊗[R] (M ⊗[R] M') ≃ₗ[S] S ⊗[R] (N ⊗[R] N') :=
+  ((distribBaseChange R S M M').trans (TensorProduct.congr e f)).trans
+    (distribBaseChange R S N N').symm
+
+/-- Under distributivity of scalar extension, the transported tensor comparison acts by
+the tensor product of the two equivalences. -/
+@[simp]
+theorem distribBaseChange_tensorProductCongrOfBaseChange_apply (e : S ⊗[R] M ≃ₗ[S] S ⊗[R] N)
+    (f : S ⊗[R] M' ≃ₗ[S] S ⊗[R] N') (x : S ⊗[R] (M ⊗[R] M')) :
+    distribBaseChange R S N N' (e.tensorProductCongrOfBaseChange f x) =
+      TensorProduct.congr e f (distribBaseChange R S M M' x) := by
+  simp [tensorProductCongrOfBaseChange]
 
 end LinearEquiv

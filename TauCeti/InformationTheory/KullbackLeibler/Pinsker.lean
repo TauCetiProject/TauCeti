@@ -8,6 +8,7 @@ module
 public import TauCeti.InformationTheory.KullbackLeibler.Variational
 public import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import Mathlib.Probability.Moments.SubGaussian
+import TauCeti.MeasureTheory.Measure.TotalVariation.Integral
 
 /-!
 # Pinsker's inequality
@@ -28,6 +29,9 @@ they control the absolute difference in both directions.
 These bounds turn small relative entropy into uniform control of probabilities of measurable
 events and of the total-variation distance. In real form, `tvDist_div_two_le_sqrt_of_klDiv_le`
 states that `klDiv μ ν ≤ a` gives `tvDist μ ν / 2 ≤ √(a / 2)` for probability measures.
+Combined with the control of integrals by total variation, it bounds the difference of the means
+of a function bounded in norm by `C`: `norm_integral_sub_integral_le_mul_sqrt_of_klDiv_le` gives
+`‖∫ f dμ - ∫ f dν‖ ≤ C * √(2 * a)`.
 -/
 
 public section
@@ -168,5 +172,24 @@ theorem tvDist_div_two_le_sqrt_of_klDiv_le [IsProbabilityMeasure μ] [IsProbabil
       ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat]
     exact ENNReal.toReal_mono (by finiteness) hP
   exact (le_abs_self _).trans (Real.abs_le_sqrt (by nlinarith))
+
+/-- **Pinsker's inequality for means.** For probability measures with `klDiv μ ν ≤ a` and a
+function bounded in norm by `C` almost everywhere for `ν`, the integrals differ by at most
+`C * √(2 * a)`. When the relative entropy is finite, `a = (klDiv μ ν).toReal` gives the
+classical bound `‖E_μ f - E_ν f‖ ≤ C √(2 klDiv μ ν)`. -/
+theorem norm_integral_sub_integral_le_mul_sqrt_of_klDiv_le [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : α → E}
+    {C a : ℝ} (hf : AEStronglyMeasurable f ν) (hC : ∀ᵐ x ∂ν, ‖f x‖ ≤ C)
+    (h : klDiv μ ν ≤ ENNReal.ofReal a) :
+    ‖∫ x, f x ∂μ - ∫ x, f x ∂ν‖ ≤ C * √(2 * a) := by
+  have hμν : μ ≪ ν := (klDiv_ne_top_iff.1 (ne_top_of_le_ne_top ENNReal.ofReal_ne_top h)).1
+  obtain ⟨x, hx⟩ := hC.exists
+  have hTV := tvDist_div_two_le_sqrt_of_klDiv_le h
+  calc ‖∫ x, f x ∂μ - ∫ x, f x ∂ν‖ ≤ C * tvDist μ ν :=
+        norm_integral_sub_integral_le_mul_tvDist (hf.mono_ac hμν) hf (hμν.ae_le hC) hC
+    _ ≤ C * (2 * √(a / 2)) := by gcongr; exacts [(norm_nonneg _).trans hx, by linarith]
+    _ = C * √(2 * a) := by
+        rw [show 2 * a = 2 ^ 2 * (a / 2) by ring, Real.sqrt_mul (by norm_num),
+          Real.sqrt_sq (by norm_num)]
 
 end TauCeti

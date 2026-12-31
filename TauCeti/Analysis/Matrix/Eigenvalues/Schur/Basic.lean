@@ -7,11 +7,9 @@ module
 
 public import TauCeti.Analysis.Matrix.UnitaryGroup.Torus
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.Analysis.Normed.Module.Normalize
-import Mathlib.LinearAlgebra.Eigenspace.Charpoly
-import TauCeti.Analysis.InnerProductSpace.Orthonormal.Extension
+import TauCeti.Analysis.Matrix.Eigenvalues.Schur.Block
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
 import TauCeti.LinearAlgebra.Matrix.Triangular.Intertwining
-import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import TauCeti.RingTheory.Polynomial.RootEnumeration
 import TauCeti.RingTheory.Polynomial.Vieta
 
@@ -29,12 +27,14 @@ split characteristic polynomial.
 The same holds for an operator `T` on a finite-dimensional inner product space: its matrix in
 some orthonormal basis is upper triangular with a prescribed diagonal `d` exactly when the
 characteristic polynomial of `T` factors as `∏ i, (X - C (d i))` over the scalar field
-(`LinearMap.exists_orthonormalBasis_isUpperTriangular_diag_iff`). The triangularizing basis is
-obtained by applying `Matrix.exists_unitary_isUpperTriangular_diag_iff` to the matrix of `T` in a
-reference orthonormal basis and transporting that basis along the unitary matrix, viewed as a
-linear isometry via `Matrix.UnitaryGroup.toLinearIsometryEquiv`. Over `ℂ` the characteristic
+(`LinearMap.exists_orthonormalBasis_isUpperTriangular_diag_iff`). Over `ℂ` the characteristic
 polynomial always splits, so every enumeration of its roots with multiplicity occurs
 (`LinearMap.exists_orthonormalBasis_isUpperTriangular_diag`).
+
+Both statements are the case of blocks of order one of the block triangularization with prescribed
+characteristic polynomials of the blocks
+(`Matrix.exists_unitary_blockTriangular_charpoly_iff`,
+`LinearMap.exists_orthonormalBasis_blockTriangular_charpoly_iff`).
 
 ## References
 
@@ -54,123 +54,6 @@ section Ordered
 
 variable {𝕜 : Type*} [RCLike 𝕜]
 
-private theorem exists_unitary_schur_first_column {n : ℕ}
-    (A : Matrix (Fin (n + 1)) (Fin (n + 1)) 𝕜) {z : 𝕜} (hz : A.charpoly.IsRoot z) :
-    ∃ U : unitaryGroup (Fin (n + 1)) 𝕜,
-      ∀ i : Fin (n + 1),
-        (star U.val * A * U.val : Matrix (Fin (n + 1)) (Fin (n + 1)) 𝕜) i 0 =
-          if i = 0 then z else 0 := by
-  let std := EuclideanSpace.basisFun (Fin (n + 1)) 𝕜
-  let T : Module.End 𝕜 (EuclideanSpace 𝕜 (Fin (n + 1))) := A.toEuclideanLin
-  have hA : LinearMap.toMatrix std.toBasis std.toBasis T = A := by
-    dsimp only [T, std]
-    rw [toEuclideanLin_eq_toLin_orthonormal, LinearMap.toMatrix_toLin]
-  have heig : T.HasEigenvalue z := by
-    rw [hasEigenvalue_iff_isRoot_charpoly, ← LinearMap.charpoly_toMatrix _ std.toBasis, hA]
-    exact hz
-  obtain ⟨v, hv⟩ := heig.exists_hasEigenvector
-  have hTw : T (NormedSpace.normalize v) = z • NormedSpace.normalize v := by
-    simpa only [NormedSpace.normalize, LinearMap.restrictScalars_apply, hv.apply_eq_smul,
-      smul_comm (‖v‖⁻¹ : ℝ) z v] using (T.restrictScalars ℝ).map_smul ‖v‖⁻¹ v
-  obtain ⟨b, hb⟩ := TauCeti.exists_orthonormalBasis_fin_apply_zero_eq
-    (by rw [finrank_euclideanSpace, Fintype.card_fin]) (NormedSpace.norm_normalize hv.2)
-  let U : unitaryGroup (Fin (n + 1)) 𝕜 :=
-    ⟨std.toBasis.toMatrix b.toBasis, std.toMatrix_orthonormalBasis_mem_unitary b⟩
-  have hstar : star U.val = b.toBasis.toMatrix std.toBasis :=
-    left_inv_eq_right_inv (Unitary.coe_star_mul_self U)
-      (std.toBasis.toMatrix_mul_toMatrix_flip b.toBasis)
-  have hmatrix : star U.val * A * U.val = LinearMap.toMatrix b.toBasis b.toBasis T := by
-    rw [hstar, ← hA]
-    exact basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix
-      b.toBasis std.toBasis b.toBasis std.toBasis T
-  refine ⟨U, fun i ↦ ?_⟩
-  have hTb : T (b.toBasis 0) = z • b.toBasis 0 := by
-    simpa only [OrthonormalBasis.coe_toBasis, hb] using hTw
-  rw [hmatrix, LinearMap.toMatrix_apply, hTb, map_smul, Module.Basis.repr_self]
-  simp [Finsupp.single_apply]
-
-private theorem exists_unitary_initial_schur_block {n : ℕ}
-    (A : Matrix (Fin (n + 1)) (Fin (n + 1)) 𝕜) (d : Fin (n + 1) → 𝕜)
-    (hd : A.charpoly = ∏ i, (X - C (d i))) :
-    let e : Fin 1 ⊕ Fin n ≃ Fin (n + 1) := finSumFinEquiv.trans (finCongr (Nat.add_comm 1 n))
-    ∃ (U : unitaryGroup (Fin (n + 1)) 𝕜) (F : Matrix (Fin 1) (Fin n) 𝕜)
-      (D : Matrix (Fin n) (Fin n) 𝕜),
-      (star U.val * A * U.val).submatrix e e =
-        fromBlocks (diagonal fun _ : Fin 1 ↦ d 0) F 0 D ∧
-      D.charpoly = ∏ i : Fin n, (X - C (d i.succ)) := by
-  have hz : A.charpoly.IsRoot (d 0) := by
-    simp [Polynomial.IsRoot, hd, Fin.prod_univ_succ]
-  obtain ⟨U, hcol⟩ := exists_unitary_schur_first_column A hz
-  let B := star U.val * A * U.val
-  let e : Fin 1 ⊕ Fin n ≃ Fin (n + 1) := finSumFinEquiv.trans (finCongr (Nat.add_comm 1 n))
-  have he₀ (i : Fin 1) : e (Sum.inl i) = 0 := by
-    apply Fin.ext
-    simp [e, Fin.eq_zero i]
-  let D := (B.submatrix e e).toBlocks₂₂
-  let F := (B.submatrix e e).toBlocks₁₂
-  have hB : B.submatrix e e = fromBlocks (diagonal fun _ : Fin 1 ↦ d 0) F 0 D := by
-    ext i j
-    rcases i with i | i <;> rcases j with j | j
-    · simpa [he₀, Fin.eq_zero i, Fin.eq_zero j] using hcol (0 : Fin (n + 1))
-    · rfl
-    · have hi : e (Sum.inr i) ≠ 0 := fun h ↦
-        Sum.inr_ne_inl (e.injective (h.trans (he₀ 0).symm))
-      simpa [he₀, hi] using hcol (e (Sum.inr i))
-    · rfl
-  refine ⟨U, F, D, hB, ?_⟩
-  have hc : (B.submatrix e e).charpoly = A.charpoly := calc
-    _ = (reindex e.symm e.symm B).charpoly := by simp [reindex_apply]
-    _ = B.charpoly := charpoly_reindex e.symm B
-    _ = A.charpoly := charpoly_unitary_conj A U
-  rw [hB, charpoly_fromBlocks_zero₂₁, charpoly_diagonal, Fin.prod_univ_one, hd,
-    Fin.prod_univ_succ] at hc
-  exact mul_left_cancel₀ (X_sub_C_ne_zero (d 0)) hc
-
-private theorem exists_unitary_isUpperTriangular_diag_fin {n : ℕ}
-    (A : Matrix (Fin n) (Fin n) 𝕜) (d : Fin n → 𝕜)
-    (hd : A.charpoly = ∏ i, (X - C (d i))) :
-    ∃ U : unitaryGroup (Fin n) 𝕜,
-      (star U.val * A * U.val).IsUpperTriangular ∧ (star U.val * A * U.val).diag = d := by
-  induction n with
-  | zero => exact ⟨1, fun i ↦ i.elim0, funext fun i ↦ i.elim0⟩
-  | succ n ih =>
-    let e : Fin 1 ⊕ Fin n ≃ Fin (n + 1) := finSumFinEquiv.trans (finCongr (Nat.add_comm 1 n))
-    have he₀ (i : Fin 1) : e (Sum.inl i) = 0 := by
-      apply Fin.ext
-      simp [e, Fin.eq_zero i]
-    have he₁ (i : Fin n) : e (Sum.inr i) = i.succ := by
-      apply Fin.ext
-      simp [e]
-    obtain ⟨U, F, D, hB, hD⟩ := exists_unitary_initial_schur_block A d hd
-    obtain ⟨V, hV, hdiag⟩ := ih D (d ∘ Fin.succ) hD
-    let W := UnitaryGroup.prodBlockSucc 𝕜 n (1, V)
-    have hW : W.val.submatrix e e =
-        fromBlocks 1 0 0 V.val := by
-      rw [UnitaryGroup.coe_prodBlockSucc]
-      exact (reindex e e).symm_apply_apply _
-    let B := star (U * W).val * A * (U * W).val
-    have hC : B.submatrix e e =
-        fromBlocks (diagonal fun _ : Fin 1 ↦ d 0) (F * V.val) 0 (star V.val * D * V.val) := by
-      have h : B = star W.val * (star U.val * A * U.val) * W.val := by
-        simp only [B, Submonoid.coe_mul, star_mul, Matrix.mul_assoc]
-      rw [h, ← submatrix_mul_equiv _ _ e e e, ← submatrix_mul_equiv _ _ e e e]
-      rw [star_eq_conjTranspose, ← conjTranspose_submatrix, hW, hB]
-      simp [fromBlocks_conjTranspose, fromBlocks_multiply, star_eq_conjTranspose]
-    have hUpper : B.IsUpperTriangular := by
-      intro i j hij
-      refine Fin.cases (fun h ↦ (Fin.not_lt_zero _ h).elim) (fun a h ↦ ?_) i hij
-      refine Fin.cases (fun _ ↦ ?_) (fun b h ↦ ?_) j h
-      · simpa [he₀, he₁] using
-          congr_fun₂ hC (Sum.inr a) (Sum.inl (0 : Fin 1))
-      · simpa [he₁, hV (Fin.succ_lt_succ_iff.mp h)] using
-          congr_fun₂ hC (Sum.inr a) (Sum.inr b)
-    have hDiag : B.diag = d := funext fun i ↦ by
-      refine Fin.cases ?_ (fun a ↦ ?_) i
-      · simpa [he₀] using congr_fun₂ hC (Sum.inl (0 : Fin 1)) (Sum.inl (0 : Fin 1))
-      · simpa [he₁, diag_apply, Function.comp_apply] using
-          (congr_fun₂ hC (Sum.inr a) (Sum.inr a)).trans (congrFun hdiag a)
-    exact ⟨U * W, hUpper, hDiag⟩
-
 /-- **Ordered Schur triangularization.** A tuple is the diagonal of an upper triangular unitary
 conjugate of A exactly when it lists the characteristic roots of A with their multiplicities. -/
 theorem exists_unitary_isUpperTriangular_diag_iff {ι : Type*} [Fintype ι] [LinearOrder ι]
@@ -178,34 +61,11 @@ theorem exists_unitary_isUpperTriangular_diag_iff {ι : Type*} [Fintype ι] [Lin
     (∃ U : unitaryGroup ι 𝕜,
       (star U.val * A * U.val).IsUpperTriangular ∧ (star U.val * A * U.val).diag = d) ↔
     A.charpoly = ∏ i, (X - C (d i)) := by
-  constructor
-  · rintro ⟨U, hU, hdiag⟩
-    rw [← charpoly_unitary_conj A U, charpoly_of_isUpperTriangular _ hU]
-    exact Finset.prod_congr rfl fun i _ ↦ congrArg (fun z ↦ X - C z) (congrFun hdiag i)
-  · intro hd
-    let e := Fintype.orderIsoFinOfCardEq ι rfl
-    have he : (A.submatrix e e).charpoly = ∏ i, (X - C ((d ∘ e) i)) := by
-      calc
-        _ = (reindex e.symm.toEquiv e.symm.toEquiv A).charpoly := by simp [reindex_apply]
-        _ = _ := (charpoly_reindex _ A).trans (hd.trans
-          (Fintype.prod_equiv e.toEquiv _ _ fun _ ↦ rfl).symm)
-    obtain ⟨U, hU, hdiag⟩ := exists_unitary_isUpperTriangular_diag_fin _ _ he
-    let V : unitaryGroup ι 𝕜 :=
-      ⟨U.val.submatrix e.symm e.symm, submatrix_equiv_mem_unitary.mpr (SetLike.coe_mem U)⟩
-    have hA : (A.submatrix e e).submatrix e.symm e.symm = A :=
-      (reindex e.toEquiv e.toEquiv).apply_symm_apply A
-    have hmatrix : star V.val * A * V.val =
-        (star U.val * A.submatrix e e * U.val).submatrix e.symm e.symm := by
-      simp only [V, star_eq_conjTranspose, conjTranspose_submatrix]
-      rw [← submatrix_mul_equiv _ _ _ e.symm.toEquiv _,
-        ← submatrix_mul_equiv _ _ _ e.symm.toEquiv _]
-      simp only [OrderIso.coe_toEquiv, hA]
-    refine ⟨V, ?_, ?_⟩
-    · rw [hmatrix]
-      exact hU.submatrix_of_strictMono e.symm.strictMono
-    · rw [hmatrix]
-      ext i
-      simpa using congrFun hdiag (e.symm i)
+  have h := A.exists_unitary_blockTriangular_charpoly_iff id fun i ↦ X - C (d i)
+  have hd (i : ι) : (X - C (d i)).Monic ∧ (X - C (d i)).natDegree = Fintype.card {j // id j = i} :=
+    ⟨monic_X_sub_C _, by simp⟩
+  simpa only [charpoly_toSquareBlock_id, sub_right_inj, C_inj, hd, implies_true, true_and,
+    funext_iff, diag_apply] using h
 
 /-- A square matrix over an `RCLike` field with split characteristic polynomial has an upper
 triangular unitary conjugate. -/
@@ -311,30 +171,12 @@ theorem exists_orthonormalBasis_isUpperTriangular_diag_iff (T : E →ₗ[𝕜] E
     (∃ e : OrthonormalBasis ι 𝕜 E, (toMatrix e.toBasis e.toBasis T).IsUpperTriangular ∧
       (toMatrix e.toBasis e.toBasis T).diag = d) ↔
     T.charpoly = ∏ i, (X - C (d i)) := by
-  constructor
-  · rintro ⟨e, he, hdiag⟩
-    rw [← charpoly_toMatrix T e.toBasis, Matrix.charpoly_of_isUpperTriangular _ he]
-    exact Finset.prod_congr rfl fun i _ ↦ by rw [← congrFun hdiag i, Matrix.diag_apply]
-  · intro hd
-    have hcard : Fintype.card ι = Module.finrank 𝕜 E := by
-      rw [← T.charpoly_natDegree, hd, natDegree_finsetProd_X_sub_C_eq_card, Finset.card_univ]
-    let b : OrthonormalBasis ι 𝕜 E :=
-      (stdOrthonormalBasis 𝕜 E).reindex (Fintype.equivFinOfCardEq hcard).symm
-    obtain ⟨U, hU, hdU⟩ := (Matrix.exists_unitary_isUpperTriangular_diag_iff
-      (toMatrix b.toBasis b.toBasis T) d).mpr (by rwa [charpoly_toMatrix])
-    -- The orthonormal basis whose coordinate columns in `b` are the columns of `U`.
-    let e : OrthonormalBasis ι 𝕜 E := (EuclideanSpace.basisFun ι 𝕜).map
-      ((Matrix.UnitaryGroup.toLinearIsometryEquiv U).trans b.repr.symm)
-    have hbe : b.toBasis.toMatrix e.toBasis = U.val := by
-      ext i j
-      simp [e, Module.Basis.toMatrix_apply]
-    have heb : e.toBasis.toMatrix b.toBasis = star U.val := by
-      rw [← hbe]
-      simpa [Matrix.star_eq_conjTranspose] using toMatrix_adjoint e b LinearMap.id
-    have hmatrix : toMatrix e.toBasis e.toBasis T =
-        star U.val * toMatrix b.toBasis b.toBasis T * U.val := by
-      rw [← heb, ← hbe, basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix]
-    exact ⟨e, hmatrix ▸ hU, hmatrix ▸ hdU⟩
+  have h := T.exists_orthonormalBasis_blockTriangular_charpoly_iff _root_.id fun i ↦ X - C (d i)
+  have hd (i : ι) :
+      (X - C (d i)).Monic ∧ (X - C (d i)).natDegree = Fintype.card {j // _root_.id j = i} :=
+    ⟨monic_X_sub_C _, by simp⟩
+  simpa only [Matrix.charpoly_toSquareBlock_id, sub_right_inj, C_inj, hd, implies_true, true_and,
+    funext_iff, Matrix.diag_apply] using h
 
 /-- **Schur triangularization of a complex operator.** For every enumeration `α` of the
 characteristic roots of `T`, with their multiplicities, the matrix of `T` in some orthonormal

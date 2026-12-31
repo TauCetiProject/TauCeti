@@ -1,0 +1,217 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Contact.Symplectization.HolomorphicCylinder
+import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
+import TauCeti.Topology.Compactness.Compact
+import TauCeti.Topology.VectorBundle.Trivialization
+
+/-!
+# Comparing `dα` with `ω` for a cylindrical almost complex structure
+
+Let `α` be a one-form and `ω` a two-form on a manifold `V`, and `J` a cylindrical almost complex
+structure on `ℝ × V` for `(α, ω)` (`TauCeti.SmoothForm.IsCylindricalComplexStructure`): it sends
+`∂_s` to the characteristic vector field `R` and is compatible with `ω` on `ker α`.
+
+The ω-energy of a holomorphic curve in `ℝ × V` controls the integral of `ω`, while Stokes' theorem
+for `α` involves the integral of the exterior derivative `dα`. The two are compared by a constant
+`C` with
+
+`|dα(v, J v)| ≤ C ω(v, J v)` for all `v ∈ ker α`,
+
+which we call an **exterior derivative bound** (`TauCeti.SmoothForm.IsExtDerivBound`). For a
+stable Hamiltonian structure this inequality on `ker α` passes to the densities of a holomorphic
+curve `u = (a, f)`: `|(f^*dα)(∂_s, ∂_t)| ≤ C (f^*ω)(∂_s, ∂_t)`
+(`TauCeti.SmoothForm.IsStableHamiltonian.abs_omegaEnergyDensity_mextDerivₗ_le`). This uses the
+stability condition `ker ω ⊆ ker dα`, by which the component of `∂_s f` along `R` does not
+contribute to either side.
+
+An exterior derivative bound exists in the following cases.
+
+* In the contact case `ω = dα`, the constant is `1`
+  (`TauCeti.SmoothForm.IsCylindricalComplexStructure.isExtDerivBound_mextDerivₗ`).
+* If `α` is closed, the constant is `0` (`TauCeti.SmoothForm.IsClosed.isExtDerivBound_zero`).
+* If `V` is compact and `J` is continuous, some constant works
+  (`TauCeti.SmoothForm.IsCylindricalComplexStructure.exists_isExtDerivBound`). Both sides are
+  quadratic in `v`, and `ω(v, J v)` is positive on the nonzero vectors of `ker α`, which are near
+  each point multiples of the elements of a compact set
+  (`TauCeti.VectorBundle.exists_isCompact_forall_smul_mem`).
+
+## References
+
+* F. Bourgeois, Y. Eliashberg, H. Hofer, K. Wysocki, E. Zehnder, *Compactness results in
+  symplectic field theory*, Geom. Topol. 7 (2003), 799–888, arXiv:math/0308183, §2 and §5.3.
+-/
+
+public section
+
+noncomputable section
+
+open Bundle Filter Module Set
+open scoped Manifold NNReal Topology
+
+namespace TauCeti
+
+namespace SmoothForm
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 2 M]
+  {α : SmoothForm I M ℝ 1} {ω : SmoothForm I M ℝ 2}
+  {J : ∀ x : M, AlmostComplexStructure (ℝ × TangentSpace I x)} {C D : ℝ≥0}
+
+variable (α ω J) in
+/-- `C` is an **exterior derivative bound** for `α`, `ω` and a family `J` of complex structures on
+the spaces `ℝ × T_x M` when `|dα(v, J v)| ≤ C ω(v, J v)` for every tangent vector `v` in the kernel
+of `α`. Here `J v` is the component in `T_x M` of `J (0, v)`. -/
+def IsExtDerivBound (C : ℝ≥0) : Prop :=
+  ∀ (x : M) (v : TangentSpace I x), α.val x ![v] = 0 →
+    |mextDeriv α.val x ![v, (J x (0, v)).2]| ≤ C * ω.val x ![v, (J x (0, v)).2]
+
+theorem isExtDerivBound_def :
+    α.IsExtDerivBound ω J C ↔ ∀ (x : M) (v : TangentSpace I x), α.val x ![v] = 0 →
+      |mextDeriv α.val x ![v, (J x (0, v)).2]| ≤ C * ω.val x ![v, (J x (0, v)).2] :=
+  Iff.rfl
+
+/-- For a cylindrical `J`, a constant larger than an exterior derivative bound is one. -/
+theorem IsExtDerivBound.mono (hC : α.IsExtDerivBound ω J C)
+    (hJ : α.IsCylindricalComplexStructure ω J) (hCD : C ≤ D) : α.IsExtDerivBound ω J D :=
+    fun x v hv ↦
+  (hC x v hv).trans (mul_le_mul_of_nonneg_right (NNReal.coe_le_coe.2 hCD) (hJ.apply_nonneg hv))
+
+/-- **The contact case.** If `J` is cylindrical for `α` and `dα`, then `1` is an exterior
+derivative bound. -/
+theorem IsCylindricalComplexStructure.isExtDerivBound_mextDerivₗ
+    (hJ : α.IsCylindricalComplexStructure (mextDerivₗ I 1 α) J) :
+    α.IsExtDerivBound (mextDerivₗ I 1 α) J 1 := fun x v hv ↦ by
+  have h := hJ.apply_nonneg hv
+  rw [mextDerivₗ_apply] at h ⊢
+  rw [abs_of_nonneg h, NNReal.coe_one, one_mul]
+
+/-- If `α` is closed, then `0` is an exterior derivative bound. -/
+theorem IsClosed.isExtDerivBound_zero (hα : α.IsClosed) : α.IsExtDerivBound ω J 0 :=
+    fun x v _ ↦ by
+  simp [(isClosed_iff_forall_mextDeriv_apply_eq_zero α).1 hα x]
+
+/-- For a two-form `β` and a continuous family `J`, the function `v ↦ β(v, J v)` is continuous on
+the tangent bundle. -/
+private theorem continuous_apply_complexStructure (β : SmoothForm I M ℝ 2)
+    (hJc : Continuous fun v : TangentBundle I M ↦
+      (⟨v.proj, (J v.proj (0, v.snd)).2⟩ : TangentBundle I M)) :
+    Continuous fun v : TangentBundle I M ↦ β.val v.proj ![v.snd, (J v.proj (0, v.snd)).2] := by
+  refine (β.isSmoothForm.of_le (m := 0) (by simp)).continuous_apply
+    (FiberBundle.continuous_proj E _) fun j ↦ ?_
+  fin_cases j
+  · exact continuous_id
+  · exact hJc
+
+/-- The function `v ↦ β(v, J v)` is homogeneous of degree two. -/
+private theorem apply_complexStructure_smul (β : SmoothForm I M ℝ 2) {x : M} (r : ℝ)
+    (v : TangentSpace I x) :
+    β.val x ![r • v, (J x (0, r • v)).2] = r ^ 2 * β.val x ![v, (J x (0, v)).2] := by
+  have h : ((0, r • v) : ℝ × TangentSpace I x) = r • (0, v) := by simp
+  rw [h, (J x).apply_smul]
+  simp only [← SmoothBundleForm.eval₂_apply, ← bilinFormAt_apply, Prod.smul_snd, map_smul,
+    LinearMap.smul_apply, smul_eq_mul]
+  ring
+
+variable [FiniteDimensional ℝ E]
+
+/-- **An exterior derivative bound controls `f^*dα` by the ω-energy density.** Let `(α, ω)` be a
+stable Hamiltonian structure with a cylindrical `J` and an exterior derivative bound `C`. If
+`du(∂_t) = J du(∂_s)` at `z`, then `|(f^*dα)(∂_s, ∂_t)| ≤ C (f^*ω)(∂_s, ∂_t)` at `z`. -/
+theorem IsStableHamiltonian.abs_omegaEnergyDensity_mextDerivₗ_le (h : α.IsStableHamiltonian ω)
+    (hJ : α.IsCylindricalComplexStructure ω J) (hC : α.IsExtDerivBound ω J C) {f : ℝ × ℝ → M}
+    {du : ∀ z, (ℝ × ℝ) →ₗ[ℝ] ℝ × TangentSpace I (f z)} {z : ℝ × ℝ}
+    (hdu : du z stdComplexLineImag = J (f z) (du z stdComplexLineReal)) :
+    |(mextDerivₗ I 1 α).omegaEnergyDensity f du z| ≤ C * ω.omegaEnergyDensity f du z := by
+  have hc := h.isContact (f z)
+  have hR : Module.Dual.reebVector (degreeOneEquiv α (f z) : TangentSpace I (f z) →ₗ[ℝ] ℝ)
+      (ω.bilinFormAt (f z)) ∈ LinearMap.ker ((mextDerivₗ I 1 α).bilinFormAt (f z)) :=
+    h.ker_le_ker _ (hc.reebVector_mem_ker (isAlt_bilinFormAt _ _))
+  obtain ⟨⟨s, v⟩, hsv⟩ : ∃ x, du z stdComplexLineReal = x := ⟨_, rfl⟩
+  rw [omegaEnergyDensity_def, omegaEnergyDensity_def, hdu, hsv]
+  dsimp only
+  have hJz := isCylindricalComplexStructure_def.1 hJ (f z)
+  rw [hJz.apply_apply_snd_eq (isAlt_bilinFormAt _ _) hc,
+    hJz.apply_apply_snd_eq_of_reebVector_mem_ker hc
+      (isAlt_bilinFormAt (mextDerivₗ I 1 α) (f z)).isRefl hR]
+  have key := hC (f z) (v - (degreeOneEquiv α (f z) : TangentSpace I (f z) →ₗ[ℝ] ℝ) v •
+    Module.Dual.reebVector (degreeOneEquiv α (f z) : TangentSpace I (f z) →ₗ[ℝ] ℝ)
+      (ω.bilinFormAt (f z))) (by
+        rw [← degreeOneEquiv_coe_apply]
+        exact hc.apply_sub_smul_reebVector v)
+  rwa [mextDeriv_eq_bilinFormAt, ← SmoothBundleForm.eval₂_apply, ← bilinFormAt_apply] at key
+
+/-! ### Existence on a compact manifold -/
+
+/-- Near every point, a continuous cylindrical `J` has an exterior derivative bound. -/
+private theorem IsCylindricalComplexStructure.exists_eventually_bound
+    (hJ : α.IsCylindricalComplexStructure ω J)
+    (hJc : Continuous fun v : TangentBundle I M ↦
+      (⟨v.proj, (J v.proj (0, v.snd)).2⟩ : TangentBundle I M)) (x₀ : M) :
+    ∃ C : ℝ≥0, ∀ᶠ x in 𝓝 x₀, ∀ v : TangentSpace I x, α.val x ![v] = 0 →
+      |mextDeriv α.val x ![v, (J x (0, v)).2]| ≤ C * ω.val x ![v, (J x (0, v)).2] := by
+  have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
+  have : ProperSpace E := FiniteDimensional.proper ℝ E
+  obtain ⟨Z, hZ, hZ0, hZs⟩ :=
+    VectorBundle.exists_isCompact_forall_smul_mem ℝ (F := E) (E := TangentSpace I) x₀
+  let P : TangentBundle I M → ℝ :=
+    fun v ↦ (mextDerivₗ I 1 α).val v.proj ![v.snd, (J v.proj (0, v.snd)).2]
+  let Q : TangentBundle I M → ℝ := fun v ↦ ω.val v.proj ![v.snd, (J v.proj (0, v.snd)).2]
+  have hP : Continuous P := continuous_apply_complexStructure _ hJc
+  have hQ : Continuous Q := continuous_apply_complexStructure _ hJc
+  have hα : Continuous fun v : TangentBundle I M ↦ α.val v.proj ![v.snd] :=
+    (α.isSmoothForm.of_le (m := 0) (by simp)).continuous_apply
+      (FiberBundle.continuous_proj E _) fun j ↦ by fin_cases j; exact continuous_id
+  -- `Q` is positive on the compact set `Z ∩ ker α`, so `P / Q` is bounded there.
+  have hpos : ∀ v ∈ Z ∩ {v | α.val v.proj ![v.snd] = 0}, 0 < Q v :=
+    fun v hv ↦ hJ.apply_pos hv.2 (hZ0 v hv.1)
+  obtain ⟨C, hC⟩ := (hZ.inter_right (isClosed_eq hα continuous_const)).exists_bound_of_continuousOn
+    (f := fun v ↦ P v / Q v)
+    (hP.continuousOn.div hQ.continuousOn fun v hv ↦ (hpos v hv).ne')
+  refine ⟨C.toNNReal, hZs.mono fun x hx v hv ↦ ?_⟩
+  rcases eq_or_ne v 0 with rfl | hv0
+  · rw [mextDeriv_eq_bilinFormAt, ← SmoothBundleForm.eval₂_apply, ← bilinFormAt_apply]
+    simp
+  -- Rescale `v` into `Z`: both sides are homogeneous of degree two.
+  obtain ⟨r, hr, hrZ⟩ := hx v hv0
+  have hrv : (⟨x, r • v⟩ : TangentBundle I M) ∈ Z ∩ {v | α.val v.proj ![v.snd] = 0} := by
+    refine ⟨hrZ, ?_⟩
+    simp only [mem_ofPred_eq]
+    rw [← degreeOneEquiv_coe_apply] at hv ⊢
+    rw [map_smul, hv, smul_zero]
+  have hq := hpos _ hrv
+  have hb := hC _ hrv
+  rw [Real.norm_eq_abs, abs_div, abs_of_pos hq, div_le_iff₀ hq] at hb
+  have hPv : P ⟨x, r • v⟩ = r ^ 2 * mextDeriv α.val x ![v, (J x (0, v)).2] := by
+    rw [← mextDerivₗ_apply]
+    exact apply_complexStructure_smul _ r v
+  have hQv : Q ⟨x, r • v⟩ = r ^ 2 * ω.val x ![v, (J x (0, v)).2] :=
+    apply_complexStructure_smul _ r v
+  rw [hPv, hQv, abs_mul, abs_of_pos (by positivity : 0 < r ^ 2), mul_left_comm] at hb
+  exact (le_of_mul_le_mul_left hb (by positivity)).trans
+    (mul_le_mul_of_nonneg_right (Real.le_coe_toNNReal C) (hJ.apply_nonneg hv))
+
+/-- **Existence of exterior derivative bounds.** On a compact manifold every continuous cylindrical
+`J` has an exterior derivative bound. Continuity is required of the map `v ↦ J v` of the tangent
+bundle to itself, where `J v` is the component in `T_x M` of `J (0, v)`. -/
+theorem IsCylindricalComplexStructure.exists_isExtDerivBound [CompactSpace M]
+    (hJ : α.IsCylindricalComplexStructure ω J)
+    (hJc : Continuous fun v : TangentBundle I M ↦
+      (⟨v.proj, (J v.proj (0, v.snd)).2⟩ : TangentBundle I M)) :
+    ∃ C : ℝ≥0, α.IsExtDerivBound ω J C := by
+  obtain ⟨C, hC⟩ := isCompact_univ.exists_forall_of_forall_exists_eventually (r := (· ≤ ·))
+    (p := fun (C : ℝ≥0) (x : M) ↦ ∀ v : TangentSpace I x, α.val x ![v] = 0 →
+      |mextDeriv α.val x ![v, (J x (0, v)).2]| ≤ C * ω.val x ![v, (J x (0, v)).2])
+    (fun _ _ hCD _ h v hv ↦ (h v hv).trans
+      (mul_le_mul_of_nonneg_right (NNReal.coe_le_coe.2 hCD) (hJ.apply_nonneg hv)))
+    fun x _ ↦ (hJ.exists_eventually_bound hJc x).imp fun _ h ↦ h.filter_mono nhdsWithin_le_nhds
+  exact ⟨C, fun x ↦ hC x (mem_univ x)⟩
+
+end SmoothForm
+
+end TauCeti
