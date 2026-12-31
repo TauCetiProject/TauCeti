@@ -105,9 +105,7 @@ theorem isQuasiCuspidal_comp_pointsMulEquiv_iff [IsTopologicalRing F]
   rw [isQuasiCuspidal_iff_forall_standardWeight_compl_singleton]
   refine and_congr ?_ ?_
   · rw [← isSmooth_comp_continuousMulEquiv_iff (pointsContinuousMulEquiv (k := F) (R := F) (n + 1)),
-      coe_pointsContinuousMulEquiv]
-    -- The two monoid homomorphisms underlying `pointsMulEquiv` are the same term.
-    exact Iff.rfl
+      coe_pointsContinuousMulEquiv, MulEquiv.toMonoidHom_eq_coe]
   · simp only [Coinvariants.subsingleton_iff]
     refine ⟨fun h i hi ↦ ?_, fun h j ↦ ?_⟩
     · obtain ⟨j, rfl⟩ := Fin.exists_succ_eq.mpr hi

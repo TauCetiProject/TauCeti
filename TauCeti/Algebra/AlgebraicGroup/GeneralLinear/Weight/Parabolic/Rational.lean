@@ -180,9 +180,11 @@ private theorem exists_algHom_of_isParabolic {I : HopfIdeal k (coordinateHopfAlg
   have hπ (x : coordinateHopfAlgebra K (n + 1)) : π x = 0 ↔
       x ∈ (weightParabolicDefiningHopfIdeal K (standardWeight J)).conjugate
         ((pointsMulEquiv (R := K) (A := K) (n + 1)).symm P) := by
-    rw [hπ_apply, hg, HopfIdeal.mem_comapOfSurjective, CommHopfAlgCat.mem_baseChangeHopfIdeal_iff]
-    -- The underlying map of `e.inv` is that of the inverse base-change isomorphism.
-    exact Iff.rfl
+    have he : FiniteTypeCommHopfAlgCat.toBialgHom e.hom =
+        (coordinateHopfAlgebraBaseChangeIso k K (n + 1)).inv.hom := by
+      simp [e, FiniteTypeCommHopfAlgCat.toBialgHom]
+    rw [hπ_apply, hg, HopfIdeal.mem_comapOfSurjective, CommHopfAlgCat.mem_baseChangeHopfIdeal_iff,
+      he]
   have hX : (genericMatrix K (n + 1)).map π = ((genericMatrix k (n + 1)).map
       (CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra k (n + 1)) I).hom).map
         (Algebra.TensorProduct.includeRight : _ →ₐ[k] K ⊗[k] CommHopfAlgCat.quotient _ I) := by

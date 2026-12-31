@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction
 public import TauCeti.RepresentationTheory.Smooth.Cuspidal.StandardParabolic
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.FinTwo
 import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation.Pair
 import TauCeti.RepresentationTheory.Coinvariants.Unitriangular
 import TauCeti.RepresentationTheory.Smooth.CompactInduction.Coinvariants
@@ -30,10 +29,9 @@ Indeed, let `P = M N` be a maximal standard parabolic subgroup. By the Iwasawa d
 coinvariants under `H ∩ N`. This follows from the hypothesis, since `N(O)` maps onto `N(k_F)`.
 
 The compact induction of a finitely generated representation is finitely generated, so
-`c-Ind_H^G σ` is cuspidal if `σ` is finitely generated over the group algebra of `H`. If the
-residue field is finite and the coefficients are a field, the hypothesis on `τ` follows if these
-unipotent radicals fix no nonzero vector. For `GL₂` there is one of them, the group of upper
-unitriangular matrices.
+`c-Ind_H^G σ` is cuspidal if `σ` is finitely generated over the group algebra of `H`. If the residue
+field is finite and the coefficients are a field, the hypothesis on `τ` follows if these unipotent
+radicals fix no nonzero vector.
 
 ## Main results
 
@@ -42,8 +40,9 @@ unitriangular matrices.
 * `Representation.isCuspidal_compactInduction_of_residue`: the compact induction of a finitely
   generated representation is cuspidal, for `GL_{n+1}`.
 * `Representation.isCuspidal_compactInduction_of_residue_of_invariants_eq_bot`: the same with the
-  hypothesis in terms of fixed vectors, over a coefficient field and with a finite residue field,
-  and `Representation.isCuspidal_compactInduction_of_residue_fin_two`: its case of `GL₂`.
+  hypothesis in terms of fixed vectors, over a coefficient field and with a finite residue field.
+  The case of `GL₂` is `Representation.isCuspidal_compactInduction_of_residue_fin_two`, in
+  `TauCeti.RepresentationTheory.GL2.DepthZero`.
 
 ## References
 
@@ -151,33 +150,5 @@ theorem isCuspidal_compactInduction_of_residue_of_invariants_eq_bot {k : Type*} 
     ⟨CharP.char_is_prime (IsLocalRing.ResidueField (valuation F).valuationSubring) p⟩
   exact isCuspidal_compactInduction_of_residue hO hσ fun i hi ↦
     coinvariantsKer_unitriangularSubgroup_eq_top p (hτ i hi)
-
-/-- **Depth-zero cuspidal representations of `GL₂`.** Let `H` be a subgroup of `GL₂(F)` containing
-`GL₂` of the valuation ring, and let `σ` be a representation of `H`, finitely generated over the
-group algebra of `H`, whose restriction to that group is inflated from a representation `τ` over the
-residue field, which is assumed finite. If the upper unitriangular matrices fix no nonzero vector of
-`τ`, then `c-Ind σ` is cuspidal. Under the further hypotheses of
-`Representation.IsIrreducible.compactInduction_of_residue` it is also irreducible. -/
-theorem isCuspidal_compactInduction_of_residue_fin_two {k : Type*} [Field k] [Module k V]
-    [Finite (IsLocalRing.ResidueField (valuation F).valuationSubring)]
-    {H : Subgroup (GL (Fin 2) F)} {σ : Representation k H V} [Module.Finite k[H] σ.asModule]
-    (hO : (GeneralLinearGroup.map (valuation F).valuationSubring.subtype).range ≤ H)
-    {τ : Representation k (GL (Fin 2) (IsLocalRing.ResidueField (valuation F).valuationSubring)) V}
-    (hσ : ∀ (g : GL (Fin 2) (valuation F).valuationSubring)
-      (hg : GeneralLinearGroup.map (valuation F).valuationSubring.subtype g ∈ H),
-      σ ⟨GeneralLinearGroup.map (valuation F).valuationSubring.subtype g, hg⟩ =
-        τ (GeneralLinearGroup.map (IsLocalRing.residue (valuation F).valuationSubring) g))
-    (hτ : ∀ v, (∀ x, τ (upperRightHom x) v = v) → v = 0) :
-    IsCuspidal (G := .of F (coordinateHopfAlgebra F 2)) (V := σ.compactInduction.toSubmodule)
-      (σ.compactInduction.toRepresentation.comp
-        (pointsMulEquiv (R := F) (A := F) 2).toMonoidHom) := by
-  refine isCuspidal_compactInduction_of_residue_of_invariants_eq_bot (n := 1) hO hσ fun i hi ↦
-    (Submodule.eq_bot_iff _).mpr fun v hv ↦ hτ v fun x ↦ ?_
-  obtain rfl := Fin.eq_one_of_ne_zero i hi
-  have hmono : StrictMono fun a : Fin 2 ↦ decide (1 ≤ a) := by decide
-  have hx := UpperUnitriangularGroup.upperRightHom_mem_upperUnitriangularGroup x
-  rw [← unitriangularSubgroup_eq_upperUnitriangularGroup hmono] at hx
-  have h := (mem_invariants _ v).mp hv ⟨upperRightHom x, hx⟩
-  rwa [MonoidHom.comp_apply, Subgroup.subtype_apply] at h
 
 end Representation
