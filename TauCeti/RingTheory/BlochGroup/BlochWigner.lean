@@ -21,7 +21,7 @@ descends to a `ℚ`-linear map
 B₂(ℂ) = ℚ ⊗ P(ℂ) → ℝ,   [z]₂ ↦ D(z),
 ```
 
-the *weight-two regulator* on the rational pre-Bloch group of `ℂ`. Composing it with the map on
+the *Bloch–Wigner regulator* on the rational pre-Bloch group of `ℂ`. Composing it with the map on
 pre-Bloch groups induced by a complex embedding `σ : K →+* ℂ` of a field gives the
 `σ`-coordinate `[x]₂ ↦ D(σ x)` of the regulator of `K`. Since `D(conj z) = -D(z)`, replacing `σ`
 by its complex conjugate negates this coordinate, and a real embedding gives the zero coordinate.
@@ -33,9 +33,9 @@ B₂(K) → ℝ^{complex places of K},
 ```
 
 and for a number field with `r₂` complex places its target is `ℝ^{r₂}`; over `ℚ` the target is
-the zero space. Every coordinate at every complex embedding is, up to sign, one of these rows, so
-a class lies in the kernel of the embedding regulator exactly when `D` vanishes on its image under
-every complex embedding.
+the zero space. The coordinate at a non-real complex embedding is, up to sign, one of these rows,
+and the coordinate at a real embedding is zero, so a class lies in the kernel of the embedding
+regulator exactly when `D` vanishes on its image under every complex embedding.
 
 ## Main definitions
 
@@ -53,8 +53,8 @@ every complex embedding.
   embedding negates its coordinate.
 * `TauCeti.preBloch.blochWignerDesc_comp_baseChange_map_of_isReal`: a real embedding has the zero
   coordinate.
-* `TauCeti.preBloch.weightTwoRegulator_apply_mk`: the coordinate at any complex embedding is
-  plus or minus the row of the embedding regulator at its place.
+* `TauCeti.preBloch.weightTwoRegulator_apply_mk_eq_or_eq_neg`: the coordinate at a non-real
+  complex embedding is, up to sign, the row of the embedding regulator at its place.
 * `TauCeti.preBloch.weightTwoRegulator_eq_zero_iff`: a class is in the kernel of the embedding
   regulator exactly when `D` vanishes on its image under every complex embedding.
 
@@ -123,8 +123,7 @@ theorem blochWignerDesc_comp_baseChange_map_comp (σ : B →+* ℂ) (τ : A →+
     (blochWignerDesc ∘ₗ (map σ).toIntLinearMap.baseChange ℚ) ∘ₗ
         (map τ).toIntLinearMap.baseChange ℚ =
       blochWignerDesc ∘ₗ (map (σ.comp τ)).toIntLinearMap.baseChange ℚ := by
-  refine tensor_hom_ext fun x hx ↦ ?_
-  simp [map_preBlochSymbol _ hx, map_preBlochSymbol _ (map_mem_exceptionalUnits τ hx)]
+  rw [LinearMap.comp_assoc, ← baseChange_map_comp]
 
 /-- Composing a ring homomorphism `σ : A →+* ℂ` with complex conjugation negates the corresponding
 coordinate `[x]₂ ↦ D(σ x)`, since `D(conj z) = -D(z)`. -/
@@ -154,8 +153,8 @@ variable (K) in
 `ℚ ⊗ P(K) → ℝ^{complex places of K}` whose row at a complex place `w` is
 `[x]₂ ↦ D(σ_w x)`, for the embedding `σ_w = w.embedding` that Mathlib selects among the two
 conjugate embeddings defining `w` (`TauCeti.preBloch.weightTwoRegulator_tmul_apply`). The rows at
-the real places, which would vanish, are omitted; the other embedding of `w` gives the negated row
-(`TauCeti.preBloch.weightTwoRegulator_apply_mk`). -/
+the real places, which would vanish, are omitted; the coordinate at either embedding of `w` is the
+row up to sign (`TauCeti.preBloch.weightTwoRegulator_apply_mk_eq_or_eq_neg`). -/
 def weightTwoRegulator :
     ℚ ⊗[ℤ] preBloch K →ₗ[ℚ] ({w : InfinitePlace K // w.IsComplex} → ℝ) :=
   LinearMap.pi fun w ↦ blochWignerDesc ∘ₗ (map w.val.embedding).toIntLinearMap.baseChange ℚ
@@ -175,10 +174,9 @@ theorem weightTwoRegulator_tmul_apply (q : ℚ) (x : K)
     weightTwoRegulator K (q ⊗ₜ preBlochSymbol x) w = q * blochWigner (w.val.embedding x) := by
   simp [weightTwoRegulator_apply]
 
-/-- **Change of representative.** The coordinate at a complex embedding `σ` is the row of the
-embedding regulator at the place of `σ`, or its negative, according as `σ` is the selected
-embedding of that place or its conjugate. -/
-theorem weightTwoRegulator_apply_mk (σ : K →+* ℂ) (hσ : (InfinitePlace.mk σ).IsComplex)
+/-- **Change of representative.** The coordinate at a non-real complex embedding `σ` is, up to
+sign, the row of the embedding regulator at the place of `σ`. -/
+theorem weightTwoRegulator_apply_mk_eq_or_eq_neg (σ : K →+* ℂ) (hσ : (InfinitePlace.mk σ).IsComplex)
     (b : ℚ ⊗[ℤ] preBloch K) :
     weightTwoRegulator K b ⟨InfinitePlace.mk σ, hσ⟩ =
         blochWignerDesc ((map σ).toIntLinearMap.baseChange ℚ b) ∨
@@ -202,7 +200,7 @@ theorem weightTwoRegulator_eq_zero_iff {b : ℚ ⊗[ℤ] preBloch K} :
   · exact congr($(blochWignerDesc_comp_baseChange_map_of_isReal hσ) b)
   have hw : (InfinitePlace.mk σ).IsComplex := ⟨σ, hσ, rfl⟩
   have h0 : weightTwoRegulator K b ⟨_, hw⟩ = 0 := congr_fun h _
-  rcases weightTwoRegulator_apply_mk σ hw b with e | e <;> linarith
+  rcases weightTwoRegulator_apply_mk_eq_or_eq_neg σ hw b with e | e <;> linarith
 
 end Field
 
