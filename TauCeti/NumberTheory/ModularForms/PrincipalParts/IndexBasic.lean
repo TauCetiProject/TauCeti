@@ -147,16 +147,9 @@ theorem gaugePrincipalMap_add_single_apply (F : vectorWeakForms k ρ) :
   funext i
   ext n
   have hm := (mem_vectorWeakForms_iff.mp F.property).meromorphicAt_cuspFunction_gaugeComponent hη i
-  rw [gaugePrincipalMap_apply, gaugeCoeff_add_single hm, Pi.add_apply, FunLike.coe_add,
-    Pi.add_apply]
+  rw [gaugePrincipalMap_apply, gaugeCoeff_add_single hm]
   rcases eq_or_ne i j with rfl | h
-  · rcases n with _ | n
-    · simp
-    · rw [raisePoleOrder_apply_self_succ, gaugePrincipalMap_apply, Pi.single_eq_same,
-        Pi.single_eq_same, Finsupp.single_eq_of_ne (Nat.succ_ne_zero n), add_zero]
-      congr 1
-      push_cast
-      ring
+  · rcases n with _ | n <;> simp
   · simp [h]
 
 /-- `R_j (P_(η + e_j) F) = P_η F`. -/
@@ -186,7 +179,7 @@ theorem ker_gaugePrincipalMap_add_single :
   refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨h₀, h₁⟩ ↦ ?_⟩
   · rw [← lowerPoleOrder_gaugePrincipalMap_add_single hη j, h, map_zero]
   · rw [← gaugePrincipalMap_add_single_apply_self_zero hη j, h]
-    rfl
+    simp
   · rw [gaugePrincipalMap_add_single_apply hη j, h₀, h₁]
     simp
 
