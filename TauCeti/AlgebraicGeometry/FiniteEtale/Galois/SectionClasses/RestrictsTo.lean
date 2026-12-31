@@ -24,9 +24,10 @@ given by `a`.
 The predicate `TauCeti.FiniteEtaleScheme.SectionClasses.RestrictsTo` expresses this in the
 fundamental group of `X` alone. The point `a : Spec k' ⟶ X` and an étale path give a homomorphism
 `a_* : π₁(Spec k') → π₁(X)`, and the class of a Galois section `s` restricts to `a` if, for some
-path, `a_*` is the composite of `π₁(Spec k') → π₁(Spec k)` with `s`. No separable closure of `k'`,
-no embedding of separable closures and no geometric point of `X_{k'}` enters, so there is nothing to
-choose. When the restriction map
+path, `a_*` is the composite of `π₁(Spec k') → π₁(Spec k)` with `s`. The definition uses the
+geometric point of `Spec k'` given by `AlgebraicClosure k'`, but any other gives the same condition
+(`TauCeti.FiniteEtaleScheme.SectionClasses.mk_restrictsTo_iff`). No embedding of separable closures
+and no geometric point of `X_{k'}` enters. When the restriction map
 `TauCeti.FiniteEtaleScheme.SectionClasses.restrict : Sect(X/k) → Sect(X_{k'}/k')` is available, that
 is, when the geometric fundamental group of `X` does not change under the extension of separably
 closed fields, `c` restricts to `a` if and only if `restrict c = κ(a)`, for every choice of these

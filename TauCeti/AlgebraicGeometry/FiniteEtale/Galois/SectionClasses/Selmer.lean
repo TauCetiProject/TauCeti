@@ -135,6 +135,7 @@ theorem mem_selmerSections_iff_restrict_mem_range {Ω' K' : Place k → Type u} 
     exists_restrictsTo_iff_restrict_mem_range rfl rfl (sq v) (ι v) (hι v) rfl (H v) c
 
 /-- **The class of a rational point is Selmer.** -/
+@[simp]
 theorem sectionClass_mem_selmerSections (a : Spec (.of k) ⟶ X) (ha : a ≫ p = 𝟙 _) :
     sectionClass p hx hy a ha ∈ selmerSections p hx hy := fun v ↦
   have hb := mapAlgHom_val (Algebra.ofId k v.Completion)
@@ -185,6 +186,7 @@ noncomputable def loc (c : selmerSections p hx hy) (v : Place k) : Points (R := 
   (c.property v).choose
 
 /-- A Selmer section restricts to its localisation. -/
+@[simp]
 theorem restrictsTo_loc (c : selmerSections p hx hy) (v : Place k) : RestrictsTo c.val (loc c v) :=
   (c.property v).choose_spec
 
@@ -269,6 +271,7 @@ theorem basePointEquiv_mem_selmerSections_iff {c : SectionClasses p hx hy} :
   simp [mem_selmerSections_iff]
 
 /-- The localisation at `v` does not depend on the base point. -/
+@[simp]
 theorem loc_basePointEquiv (c : selmerSections p hx hy) (v : Place k) :
     loc ⟨_, (basePointEquiv_mem_selmerSections_iff hx₂ hy₂).2 c.property⟩ v = loc c v := by
   -- Both sides are chosen from the same set of points.

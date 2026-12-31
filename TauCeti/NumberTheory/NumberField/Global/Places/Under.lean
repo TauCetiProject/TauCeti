@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.Places.Completion
-import TauCeti.RingTheory.DedekindDomain.AdicCompletionExtension
+public import TauCeti.RingTheory.DedekindDomain.AdicCompletionExtension
 
 /-!
 # The place below a place in an extension of number fields
@@ -26,6 +26,9 @@ completions is
 
 ## Main results
 
+* `TauCeti.GlobalNumberFields.Place.completionMap_inl` and
+  `TauCeti.GlobalNumberFields.Place.completionMap_inr`: the homomorphism of completions at a finite
+  and at an infinite place.
 * `TauCeti.GlobalNumberFields.Place.continuous_completionMap` and
   `TauCeti.GlobalNumberFields.Place.eq_completionMap_of_continuous`: the homomorphism of completions
   is the only continuous one that extends `K → L`.
@@ -47,8 +50,9 @@ section Under
 variable {K L : Type*} [Field K] [Field L] [Algebra K L]
 
 variable (K) in
-/-- The place of the subfield below a given place. -/
-noncomputable def under : Place L → Place K :=
+/-- The place of the subfield below a given place. The body is exposed because the type of
+`TauCeti.GlobalNumberFields.Place.completionMap` depends on its value. -/
+@[expose] noncomputable def under : Place L → Place K :=
   Sum.map (fun p ↦ p.under (𝓞 K)) (fun w ↦ w.comap (algebraMap K L))
 
 variable (K) in
@@ -74,6 +78,19 @@ noncomputable def completionMap : (w : Place L) → (under K w).Completion →+*
   | .inr w =>
     have : w.LiesOver (w.comap (algebraMap K L)) := ⟨rfl⟩
     AbsoluteValue.Completion.map (w.comap (algebraMap K L)).val w.val
+
+/-- At a finite place, the homomorphism of completions is the extension of adic completions. -/
+theorem completionMap_inl (w : HeightOneSpectrum (𝓞 L)) :
+    haveI : w.asIdeal.LiesOver (w.under (𝓞 K)).asIdeal := ⟨rfl⟩
+    completionMap K (.inl w) =
+      HeightOneSpectrum.adicCompletionExtension K L (w.under (𝓞 K)) w := (rfl)
+
+/-- At an infinite place, the homomorphism of completions is the map of completions with respect to
+the absolute values. -/
+theorem completionMap_inr (w : InfinitePlace L) :
+    haveI : w.LiesOver (w.comap (algebraMap K L)) := ⟨rfl⟩
+    completionMap K (.inr w) =
+      AbsoluteValue.Completion.map (w.comap (algebraMap K L)).val w.val := (rfl)
 
 /-- The homomorphism of completions extends `K → L`. -/
 @[simp]
