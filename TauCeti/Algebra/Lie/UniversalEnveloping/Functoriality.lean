@@ -21,12 +21,21 @@ one-sided inverse of a Lie homomorphism lifts to the same one-sided inverse on e
 In particular, the equivalence construction is available over an arbitrary commutative ring. No
 Poincare--Birkhoff--Witt theorem or injectivity of the canonical Lie map is asserted here.
 
+More generally, let `τ : R → S` be a homomorphism of commutative rings, `L` a Lie algebra over `R`
+and `M` a Lie algebra over `S`. A `τ`-semilinear map `L → M` that preserves brackets induces a
+homomorphism of rings `U_R(L) → U_S(M)`, semilinear for `τ`. The case of interest is the conjugation
+of a complex Lie algebra with respect to a real form. Its extension to the enveloping algebra,
+composed with the antipode, gives the formal adjoints of the operators of a representation with an
+invariant Hermitian form.
+
 ## Main definitions
 
 * `TauCeti.UniversalEnvelopingAlgebra.map`: the algebra homomorphism induced by a Lie algebra
   homomorphism.
 * `TauCeti.UniversalEnvelopingAlgebra.mapEquiv`: the algebra equivalence induced by a Lie algebra
   equivalence.
+* `TauCeti.UniversalEnvelopingAlgebra.mapSemilinear`: the homomorphism of rings induced by a
+  semilinear map preserving brackets.
 
 ## Main results
 
@@ -44,6 +53,15 @@ Poincare--Birkhoff--Witt theorem or injectivity of the canonical Lie map is asse
 * `TauCeti.UniversalEnvelopingAlgebra.map_injective_of_leftInverse` and
   `TauCeti.UniversalEnvelopingAlgebra.map_surjective_of_rightInverse`: split morphisms remain split
   after passing to enveloping algebras.
+* `TauCeti.UniversalEnvelopingAlgebra.mapSemilinear_unique`: the universal property of
+  `mapSemilinear`.
+* `TauCeti.UniversalEnvelopingAlgebra.mapSemilinear_toLinearMap`: on homomorphisms of Lie algebras
+  it is `map`.
+* `TauCeti.UniversalEnvelopingAlgebra.mapSemilinear_id` and
+  `TauCeti.UniversalEnvelopingAlgebra.mapSemilinear_comp`: the identity and composition laws of
+  `mapSemilinear`.
+* `TauCeti.UniversalEnvelopingAlgebra.mapSemilinear_mem_center`: if the range of the map of Lie
+  algebras spans the target, the centre is mapped into the centre.
 -/
 
 public section
@@ -322,5 +340,114 @@ theorem _root_.UniversalEnvelopingAlgebra.map_representation_of_map_lie
   | mul a b ha hb => simp only [map_mul, mul_apply_eq_comp, ha, hb]
 
 end Representation
+
+section Semilinear
+
+open _root_.UniversalEnvelopingAlgebra (ι)
+
+variable {R}
+variable {S : Type*} [CommRing S] {τ : R →+* S} {M' : Type*} [LieRing M'] [LieAlgebra S M']
+
+variable (τ M') in
+/-- `U_S(M')` as an algebra over `R` through `τ`. -/
+private abbrev restrictAlgebra : Algebra R (_root_.UniversalEnvelopingAlgebra S M') :=
+  Algebra.compHom _ τ
+
+/-- The homomorphism of rings `U_R(L) → U_S(M')` induced by a `τ`-semilinear map `f : L → M'`
+preserving brackets. -/
+noncomputable def mapSemilinear (f : L →ₛₗ[τ] M') (hf : ∀ x y, f ⁅x, y⁆ = ⁅f x, f y⁆) :
+    _root_.UniversalEnvelopingAlgebra R L →+* _root_.UniversalEnvelopingAlgebra S M' :=
+  letI := restrictAlgebra τ M'
+  (_root_.UniversalEnvelopingAlgebra.lift R
+    { toFun := fun x ↦ ι S (f x)
+      map_add' := fun x y ↦ by simp only [map_add]
+      map_smul' := fun r x ↦ by
+        rw [map_smulₛₗ, map_smul, RingHom.id_apply, Algebra.compHom_smul_def]
+      map_lie' := fun {x y} ↦ by simp only [hf, LieHom.map_lie] }).toRingHom
+
+variable (f : L →ₛₗ[τ] M') (hf : ∀ x y, f ⁅x, y⁆ = ⁅f x, f y⁆)
+
+/-- The induced homomorphism is `f` on the canonical generators. -/
+theorem mapSemilinear_ι (x : L) : mapSemilinear f hf (ι R x) = ι S (f x) :=
+  letI := restrictAlgebra τ M'
+  _root_.UniversalEnvelopingAlgebra.lift_ι_apply R _ x
+
+/-- The `simp`-normal form of `mapSemilinear_ι`, since `simp` unfolds `ι` through `ι_apply`. -/
+@[simp]
+theorem mapSemilinear_mkAlgHom_ι (x : L) :
+    mapSemilinear f hf (_root_.UniversalEnvelopingAlgebra.mkAlgHom R L (TensorAlgebra.ι R x)) =
+      _root_.UniversalEnvelopingAlgebra.mkAlgHom S M' (TensorAlgebra.ι S (f x)) := by
+  simpa using mapSemilinear_ι f hf x
+
+@[simp]
+theorem mapSemilinear_algebraMap (r : R) :
+    mapSemilinear f hf (algebraMap R _ r) = algebraMap S _ (τ r) :=
+  letI := restrictAlgebra τ M'
+  (AlgHom.commutes _ r).trans (Algebra.compHom_algebraMap_apply _ τ r)
+
+/-- The induced homomorphism is `τ`-semilinear. -/
+@[simp]
+theorem mapSemilinear_smul (r : R) (u : _root_.UniversalEnvelopingAlgebra R L) :
+    mapSemilinear f hf (r • u) = τ r • mapSemilinear f hf u := by
+  rw [Algebra.smul_def, map_mul, mapSemilinear_algebraMap, ← Algebra.smul_def]
+
+/-- A homomorphism of rings out of an enveloping algebra that is `τ` on scalars is the map induced
+by `f` exactly when it sends every canonical generator to the image prescribed by `f`. -/
+theorem mapSemilinear_unique
+    (g : _root_.UniversalEnvelopingAlgebra R L →+* _root_.UniversalEnvelopingAlgebra S M')
+    (hg : ∀ r, g (algebraMap R _ r) = algebraMap S _ (τ r)) :
+    (∀ x, g (ι R x) = ι S (f x)) ↔ g = mapSemilinear f hf := by
+  refine ⟨fun h ↦ RingHom.ext fun u ↦ ?_, fun h x ↦ h ▸ mapSemilinear_ι f hf x⟩
+  induction u using induction_ι R L with
+  | algebraMap r => rw [hg, mapSemilinear_algebraMap]
+  | ι x => rw [h, mapSemilinear_ι]
+  | add a b ha hb => rw [map_add, map_add, ha, hb]
+  | mul a b ha hb => rw [map_mul, map_mul, ha, hb]
+
+/-- The map induced by a homomorphism of Lie algebras, regarded as a semilinear map for the
+identity, is `map`. -/
+@[simp]
+theorem mapSemilinear_toLinearMap (f : LieHom R L M) :
+    mapSemilinear f.toLinearMap f.map_lie = (map R f).toRingHom :=
+  ((mapSemilinear_unique _ f.map_lie (map R f).toRingHom (map R f).commutes).1 (map_ι R f)).symm
+
+/-- The identity of a Lie algebra induces the identity of its enveloping algebra. -/
+@[simp]
+theorem mapSemilinear_id :
+    mapSemilinear (LinearMap.id : L →ₗ[R] L) (fun _ _ ↦ rfl) =
+      RingHom.id (_root_.UniversalEnvelopingAlgebra R L) :=
+  ((mapSemilinear_unique _ _ _ fun r ↦ RingHom.id_apply (algebraMap R _ r)).1
+    fun x ↦ by rw [RingHom.id_apply, LinearMap.id_apply]).symm
+
+/-- Composition of semilinear maps becomes composition of the induced homomorphisms. -/
+theorem mapSemilinear_comp {T : Type*} [CommRing T] {σ : S →+* T} {ω : R →+* T}
+    [RingHomCompTriple τ σ ω] {N' : Type*} [LieRing N'] [LieAlgebra T N'] (g : M' →ₛₗ[σ] N')
+    (hg : ∀ x y, g ⁅x, y⁆ = ⁅g x, g y⁆) :
+    mapSemilinear (g.comp f) (fun x y ↦ by simp only [LinearMap.comp_apply, hf, hg]) =
+      (mapSemilinear g hg).comp (mapSemilinear f hf) := by
+  refine ((mapSemilinear_unique _ _ _ fun r ↦ ?_).1 fun x ↦ ?_).symm
+  · rw [RingHom.comp_apply, mapSemilinear_algebraMap, mapSemilinear_algebraMap,
+      RingHomCompTriple.comp_apply (σ₁₂ := τ) (σ₂₃ := σ)]
+  · rw [RingHom.comp_apply, mapSemilinear_ι, mapSemilinear_ι, LinearMap.comp_apply]
+
+/-- A semilinear map of Lie algebras whose range spans the target maps the centre of the enveloping
+algebra into the centre. -/
+theorem mapSemilinear_mem_center (hs : Submodule.span S (Set.range f) = ⊤)
+    {z : _root_.UniversalEnvelopingAlgebra R L}
+    (hz : z ∈ Subalgebra.center R (_root_.UniversalEnvelopingAlgebra R L)) :
+    mapSemilinear f hf z ∈ Subalgebra.center S (_root_.UniversalEnvelopingAlgebra S M') := by
+  rw [mem_center_iff_forall_lie_ι]
+  intro y
+  induction hs.symm ▸ Submodule.mem_top (x := y) using Submodule.span_induction with
+  | mem _ h =>
+    obtain ⟨x, rfl⟩ := h
+    rw [← mapSemilinear_ι f hf, ← commute_iff_lie_eq]
+    have h : Commute z (ι R x) := (Subalgebra.mem_center_iff.1 hz (ι R x)).symm
+    exact h.map (mapSemilinear f hf)
+  | zero => rw [map_zero, lie_zero]
+  | add _ _ _ _ h h' => rw [map_add, lie_add, h, h', add_zero]
+  | smul s _ _ h => rw [map_smul, lie_smul, h, smul_zero]
+
+end Semilinear
 
 end TauCeti.UniversalEnvelopingAlgebra
