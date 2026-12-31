@@ -59,7 +59,8 @@ sound, and that it exists whenever the property it certifies holds:
   `(a, s z - 1)`.
 * `TauCeti.BasicCondition.carrier_eq_empty_iff_one_mem_presentationIdeal`: the condition is empty
   exactly when `1 ∈ (a, s z - 1)`.
-* `TauCeti.BasicCondition.Presentation.nonempty_combination_sub_iff`,
+* `TauCeti.BasicCondition.Presentation.nonempty_combination_iff_presentationHom_eq_zero`,
+  `TauCeti.BasicCondition.Presentation.nonempty_combination_sub_iff`,
   `TauCeti.BasicCondition.Presentation.nonempty_polynomialEqCertificate_iff`,
   `TauCeti.BasicCondition.Presentation.nonempty_combination_one_iff`,
   `TauCeti.BasicCondition.Presentation.nonempty_disjointnessCertificate_iff` and
@@ -220,6 +221,15 @@ theorem map_presentationHom_eq_map_presentationHom_iff {σ : Type*} {F G : MvPol
   simp only [MvPolynomial.ext_iff, MvPolynomial.coeff_map,
     presentationHom_eq_presentationHom_iff]
 
+/-- A polynomial over `A`, viewed over `A[z]` through the constants, maps along the presentation
+map to its image under the coefficient map. -/
+@[simp]
+theorem map_presentationHom_map_C {σ : Type*} (f : MvPolynomial σ A) :
+    MvPolynomial.map c.presentationHom (MvPolynomial.map C f) =
+      MvPolynomial.map c.coefficientMap f := by
+  rw [MvPolynomial.map_map]
+  exact congrArg (MvPolynomial.map · f) (RingHom.ext c.presentationHom_C)
+
 /-- A basic condition is empty exactly when `1` lies in the ideal `(a, s z - 1)` of `A[z]`. -/
 theorem carrier_eq_empty_iff_one_mem_presentationIdeal :
     c.carrier = ∅ ↔ 1 ∈ c.presentationIdeal := by
@@ -348,6 +358,18 @@ theorem nonempty_combination_iff {f : A[X]} :
   obtain ⟨k, g, hg, rfl⟩ := hf
   obtain ⟨h, rfl⟩ := Ideal.mem_span_range_iff_exists_fun.mp hg
   exact ⟨⟨h, k, add_comm _ _⟩⟩
+
+/-- A combination for `f` certifies that `f` represents zero in the coordinate ring. -/
+theorem Combination.presentationHom_eq_zero {f : A[X]} (w : P.Combination f) :
+    P.toBasicCondition.presentationHom f = 0 := by
+  rw [← RingHom.mem_ker, ker_presentationHom]
+  exact w.mem_presentationIdeal
+
+/-- A polynomial of `A[z]` has a combination exactly when it represents zero in the coordinate
+ring. -/
+theorem nonempty_combination_iff_presentationHom_eq_zero {f : A[X]} :
+    Nonempty (P.Combination f) ↔ P.toBasicCondition.presentationHom f = 0 := by
+  rw [nonempty_combination_iff, ← ker_presentationHom, RingHom.mem_ker]
 
 /-! ### Equality certificates -/
 

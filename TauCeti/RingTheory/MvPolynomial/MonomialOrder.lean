@@ -196,6 +196,14 @@ theorem degree_eq_of_support_subset {S : Type*} [CommSemiring R] [CommSemiring S
   m.toSyn.injective
     (le_antisymm (m.degree_le_iff.2 fun _ he ↦ m.le_degree (h he)) (m.le_degree hf))
 
+/-- If `f` has a nonzero coefficient at `α` and every coefficient of `f` strictly above `α`
+vanishes, then `α` is the leading exponent of `f`. -/
+theorem degree_eq_of_coeff_ne_zero [CommSemiring R] {f : MvPolynomial σ R} {α : σ →₀ ℕ}
+    (hα : f.coeff α ≠ 0) (habove : ∀ β, α ≺[m] β → f.coeff β = 0) : m.degree f = α :=
+  m.toSyn.injective <| le_antisymm
+    (m.degree_le_iff.2 fun _ hc ↦ not_lt.1 fun hlt ↦ mem_support_iff.1 hc (habove _ hlt))
+    (m.le_degree (mem_support_iff.2 hα))
+
 /-- Orders agreeing on the leading exponent of a polynomial agree on its leading coefficient. -/
 theorem leadingCoeff_eq_of_degree_eq [CommSemiring R] (n : MonomialOrder σ)
     {f : MvPolynomial σ R} (h : n.degree f = m.degree f) :
