@@ -283,8 +283,10 @@ private lemma support_cartierIntersection_cartierIntersection_single_subset [Dec
     (v : X) :
     (cartierIntersection D (cartierIntersection E
       (Function.locallyFinsuppWithin.single v 1))).support ⊆ closure {v} := by
-  refine support_cartierIntersection_subset_of_isClosed _ isClosed_closure
-    (support_cartierIntersection_subset_of_isClosed _ isClosed_closure ?_)
+  refine support_cartierIntersection_subset_of_stableUnderSpecialization _
+    isClosed_closure.stableUnderSpecialization
+    (support_cartierIntersection_subset_of_stableUnderSpecialization _
+      isClosed_closure.stableUnderSpecialization ?_)
   rw [Function.locallyFinsuppWithin.support, Function.locallyFinsuppWithin.coe_single]
   exact Pi.support_single_subset.trans subset_closure
 
