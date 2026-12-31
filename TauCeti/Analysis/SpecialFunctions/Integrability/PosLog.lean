@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Integrability.PosLog
 public import Mathlib.MeasureTheory.Integral.CircleAverage
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.MeasureTheory.Integral.Circle.Average
+import TauCeti.MeasureTheory.Integral.Circle.Measure
 
 /-!
 # Circle averages of `log⁺ ‖f‖⁻¹` and `|log ‖f‖|`, and a Fatou bound
@@ -74,21 +75,17 @@ theorem _root_.CircleIntegrable.circleAverage_posLog_norm_sub_const_le
     (hf : CircleIntegrable (fun z ↦ log⁺ ‖f z‖) c r) (a : E) :
     circleAverage (fun z ↦ log⁺ ‖f z - a‖) c r ≤
       circleAverage (fun z ↦ log⁺ ‖f z‖) c r + (log⁺ ‖a‖ + Real.log 2) := by
-  by_cases hfa : CircleIntegrable (fun z ↦ log⁺ ‖f z - a‖) c r
-  · have hadd := circleAverage_add hf (circleIntegrable_const (log⁺ ‖a‖ + Real.log 2) c r)
-    rw [circleAverage_const] at hadd
-    rw [← hadd]
-    refine circleAverage_mono hfa (hf.add (circleIntegrable_const _ _ _)) fun z _ ↦ ?_
-    calc log⁺ ‖f z - a‖
-      _ ≤ log⁺ (‖f z‖ + ‖a‖) :=
-          posLog_le_posLog (by linarith [norm_nonneg (f z - a)]) (norm_sub_le _ _)
-      _ ≤ Real.log 2 + log⁺ ‖f z‖ + log⁺ ‖a‖ := posLog_add
-      _ = log⁺ ‖f z‖ + (log⁺ ‖a‖ + Real.log 2) := by ring
-  · rw [circleAverage.integral_undef hfa]
-    have havg : 0 ≤ circleAverage (fun z ↦ log⁺ ‖f z‖) c r :=
-      circleAverage_nonneg_of_nonneg fun _ _ ↦ posLog_nonneg
-    have hlog2 : 0 ≤ Real.log 2 := Real.log_nonneg one_le_two
-    linarith [posLog_nonneg (x := ‖a‖)]
+  have hadd := circleAverage_add hf (circleIntegrable_const (log⁺ ‖a‖ + Real.log 2) c r)
+  rw [circleAverage_const] at hadd
+  rw [← hadd, ← integral_circleMeasure, ← integral_circleMeasure]
+  refine integral_mono_of_nonneg (.of_forall fun _ ↦ posLog_nonneg)
+    (integrable_circleMeasure_iff.2 (hf.add (circleIntegrable_const _ _ _)))
+    (.of_forall fun z ↦ ?_)
+  calc log⁺ ‖f z - a‖
+    _ ≤ log⁺ (‖f z‖ + ‖a‖) :=
+        posLog_le_posLog (by linarith [norm_nonneg (f z - a)]) (norm_sub_le _ _)
+    _ ≤ Real.log 2 + log⁺ ‖f z‖ + log⁺ ‖a‖ := posLog_add
+    _ = log⁺ ‖f z‖ + (log⁺ ‖a‖ + Real.log 2) := by ring
 
 /-- If `log g` is circle integrable, then `log⁺ g` is circle integrable. This generalizes the
 argument of Mathlib's `MeromorphicOn.circleIntegrable_posLog_norm`. -/
