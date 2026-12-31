@@ -21,6 +21,12 @@ edge of any subgraph with the same reachability as the ambient graph, in particu
 spanning forest. If the weights are linearly ordered, a minimum spanning forest thus minimizes the
 maximum edge weight among the finite-edge spanning forests with at least one edge.
 
+`SimpleGraph.IsMinSpanningForest.isSpanningForest_deleteEdges` is the threshold form: under the same
+assumptions, deleting the edges whose weight lies in an upper set `S` from a finite-edge minimum
+spanning forest of `G` leaves a spanning forest of the graph obtained from `G` in the same way. So
+on a finite vertex type, `SimpleGraph.IsMinSpanningForest.card_connectedComponent_deleteEdges`, this
+deletion adds to `G` as many connected components as the forest has edges with weight in `S`.
+
 ## References
 
 * Alexander Schrijver, *A Course in Combinatorial Optimization*, lecture notes, 2017,
@@ -71,5 +77,36 @@ theorem IsMinSpanningForest.exists_le_of_mem_edgeSet [Finite F.edgeSet] [AddComm
       (f := s(u, v)) (by simp)
     rw [Walk.edges_mapLe_eq_edges] at hg
     exact ⟨g, q.edges_subset_edgeSet hg, hle⟩
+
+/-- Let `F` be a minimum spanning forest of `G` with finitely many edges, for weights whose
+comparisons are reflected by addition. After deleting all edges with weight in an upper set `S`, for
+example those heavier than a threshold, from both graphs, `F` is still a spanning forest of `G`. In
+particular two vertices are joined by edges of `G` with weights outside `S` exactly when they are
+joined by such edges of `F`. -/
+theorem IsMinSpanningForest.isSpanningForest_deleteEdges [Finite F.edgeSet] [AddCommMonoid R]
+    [LE R] [AddLeftReflectLE R] (hF : IsMinSpanningForest w F G) {S : Set R} (hS : IsUpperSet S) :
+    (F.deleteEdges (w ⁻¹' S)).IsSpanningForest (G.deleteEdges (w ⁻¹' S)) := by
+  have hle : F.deleteEdges (w ⁻¹' S) ≤ G.deleteEdges (w ⁻¹' S) :=
+    deleteEdges_mono hF.isSpanningForest.le
+  refine ⟨hle, hF.isSpanningForest.isAcyclic.anti (deleteEdges_le _), funext₂ fun a b ↦ propext
+    ⟨.mono hle, Reachable.of_forall_adj_reachable fun u v huv ↦ ?_⟩⟩
+  -- The path of `F` between the ends of a remaining edge has no edge heavier than that edge.
+  obtain ⟨huv, hw⟩ := deleteEdges_adj.mp huv
+  obtain ⟨p, hp, -⟩ := hF.isSpanningForest.existsUnique_path huv.reachable
+  exact (p.toDeleteEdges _ fun f hf hfS ↦ hw (hS (hF.le_of_mem_path huv hp hf) hfS)).reachable
+
+/-- **Single linkage.** Let `F` be a minimum spanning forest of a graph `G` on a finite vertex type,
+for weights whose comparisons are reflected by addition. Deleting from `G` all edges with weight in
+an upper set `S`, for example those heavier than a threshold, adds as many connected components as
+`F` has edges with weight in `S`. -/
+theorem IsMinSpanningForest.card_connectedComponent_deleteEdges [Finite V] [AddCommMonoid R]
+    [LE R] [AddLeftReflectLE R] (hF : IsMinSpanningForest w F G) {S : Set R} (hS : IsUpperSet S) :
+    Nat.card (G.deleteEdges (w ⁻¹' S)).ConnectedComponent =
+      (F.edgeSet ∩ w ⁻¹' S).ncard + Nat.card G.ConnectedComponent := by
+  have h := (hF.isSpanningForest_deleteEdges hS).ncard_edgeSet_add_card_connectedComponent
+  have h' := hF.isSpanningForest.ncard_edgeSet_add_card_connectedComponent
+  have hsplit := Set.ncard_inter_add_ncard_sdiff_eq_ncard F.edgeSet (w ⁻¹' S)
+  rw [edgeSet_deleteEdges] at h
+  omega
 
 end SimpleGraph

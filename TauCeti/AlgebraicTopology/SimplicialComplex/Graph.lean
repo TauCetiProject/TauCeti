@@ -71,6 +71,15 @@ theorem subset_of_forall_neighbor {A : PreAbstractSimplicialComplex ι}
   unfold edgeGraph
   exact SimpleGraph.fromEdgeSet_mono (fun _ hp => hAB hp)
 
+/-- Two vertices of a face are joined in the edge graph. -/
+theorem reachable_edgeGraph_of_mem_of_mem {A : PreAbstractSimplicialComplex ι} {σ : Finset ι}
+    {v w : ι} (hσ : σ ∈ A) (hv : v ∈ σ) (hw : w ∈ σ) : A.edgeGraph.Reachable v w := by
+  obtain rfl | hvw := eq_or_ne v w
+  · rfl
+  · exact SimpleGraph.Adj.reachable <| (A.edgeGraph_adj v w).mpr ⟨hvw,
+      A.isRelLowerSet_faces.mem_of_le hσ (by simp [Finset.insert_subset_iff, hv, hw])
+        (Finset.insert_nonempty v {w})⟩
+
 /-- The edges of the graph correspond to the two-vertex faces of the precomplex
 by restricting `SimpleGraph.topEdgeSetEquivFinsetCardTwo`. -/
 noncomputable def edgeGraphEdgeEquiv (A : PreAbstractSimplicialComplex ι) :

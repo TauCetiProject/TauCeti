@@ -66,7 +66,9 @@ With coefficients in a ring the class of a point spans zeroth homology
 (`TauCeti.singularHomology₀_eq_smul_singularHomology₀Section`). Since its augmentation is an
 isomorphism, every map out of a path-connected space is injective on zeroth homology
 (`TauCeti.mono_singularHomologyMap_zero_of_pathConnectedSpace`), a map between path-connected spaces
-is an isomorphism there (`TauCeti.isIso_singularHomologyMap_zero_of_pathConnectedSpace`), and with
+is an isomorphism there (`TauCeti.isIso_singularHomologyMap_zero_of_pathConnectedSpace`), a map that
+reaches every path component of its target is an epimorphism there
+(`TauCeti.epi_singularHomologyMap_zero_of_forall_exists_joined`), and with
 coefficients in a ring with the strong rank condition that homology has rank one
 (`TauCeti.finrank_singularHomology₀_eq_one`).
 With coefficients in a ring with the strong rank condition, such as a field, the rank of reduced
@@ -260,6 +262,15 @@ lemma singularHomology₀Section_eq_of_joined {X : TopCat.{w}} {x y : X} (h : Jo
   rw [← cancel_mono (X.singularHomology₀Iso R).hom,
     singularHomology₀Section_singularHomology₀Iso_hom,
     singularHomology₀Section_singularHomology₀Iso_hom, ZerothHomotopy.sound h.somePath]
+
+/-- A map that reaches every path component of its target is an epimorphism on zeroth singular
+homology. -/
+theorem epi_singularHomologyMap_zero_of_forall_exists_joined {X Y : TopCat.{w}} (f : X ⟶ Y)
+    (hf : ∀ y, ∃ x, Joined (f x) y) : Epi (((singularHomologyFunctor C 0).obj R).map f) := by
+  refine ⟨fun g h hgh ↦ singularHomology₀_hom_ext R fun y ↦ ?_⟩
+  obtain ⟨x, hx⟩ := hf y
+  rw [← singularHomology₀Section_eq_of_joined R hx, ← singularHomology₀Section_naturality,
+    Category.assoc, Category.assoc, hgh]
 
 /-- The morphism out of zeroth singular homology with prescribed values `v x` on the classes of
 the points `x`, for values that are constant along paths. It is unique by

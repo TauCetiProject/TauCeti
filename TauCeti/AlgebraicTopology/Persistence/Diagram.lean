@@ -51,6 +51,10 @@ their barcodes.
 
 ## Main results
 
+* `TauCeti.lowerEnd_Ico`, `TauCeti.upperEnd_Ico`, `TauCeti.lowerEnd_Ici`,
+  `TauCeti.upperEnd_Ici`: the endpoints of the half-open bars.
+* `TauCeti.rankE_congr`, `TauCeti.rectMeasure_congr`, `TauCeti.rankDiagram_congr`: they are
+  determined by the rank invariant.
 * `CategoryTheory.Iso.rankE_congr`, `CategoryTheory.Iso.rectMeasure_congr`,
   `CategoryTheory.Iso.rankDiagram_congr`: the extended rank invariant, the rectangle measures and
   the diagram are invariant under isomorphism of persistence modules.
@@ -145,6 +149,34 @@ theorem lowerEnd_empty : lowerEnd ∅ = ⊤ := by
 @[simp]
 theorem upperEnd_empty : upperEnd ∅ = ⊥ := by
   simp [upperEnd_def]
+
+/-- The lower endpoint of a nonempty half-open interval `[a, b)` is `a`. -/
+@[simp]
+theorem lowerEnd_Ico {a b : ℝ} (h : a < b) : lowerEnd (Set.Ico a b) = a :=
+  (lowerEnd_le (Set.left_mem_Ico.mpr h)).antisymm <|
+    le_lowerEnd_iff.mpr fun _ hx ↦ EReal.coe_le_coe_iff.mpr hx.1
+
+/-- The upper endpoint of a nonempty half-open interval `[a, b)` is `b`. -/
+@[simp]
+theorem upperEnd_Ico {a b : ℝ} (h : a < b) : upperEnd (Set.Ico a b) = b := by
+  refine le_antisymm (upperEnd_le_iff.mpr fun _ hx ↦ EReal.coe_le_coe_iff.mpr hx.2.le) ?_
+  by_contra! hlt
+  obtain ⟨c, hc, hcb⟩ := EReal.lt_iff_exists_real_btwn.mp hlt
+  have hmem : max a c ∈ Set.Ico a b := ⟨le_max_left a c, max_lt h (EReal.coe_lt_coe_iff.mp hcb)⟩
+  exact hc.not_ge ((EReal.coe_le_coe_iff.mpr (le_max_right a c)).trans (le_upperEnd hmem))
+
+/-- The lower endpoint of a closed half-line `[a, ∞)` is `a`. -/
+@[simp]
+theorem lowerEnd_Ici (a : ℝ) : lowerEnd (Set.Ici a) = a :=
+  (lowerEnd_le Set.self_mem_Ici).antisymm <|
+    le_lowerEnd_iff.mpr fun _ hx ↦ EReal.coe_le_coe_iff.mpr hx
+
+/-- A closed half-line `[a, ∞)` has upper endpoint `⊤`. -/
+@[simp]
+theorem upperEnd_Ici (a : ℝ) : upperEnd (Set.Ici a) = ⊤ := by
+  refine EReal.eq_top_iff_forall_lt _ |>.mpr fun y ↦ ?_
+  exact (EReal.coe_lt_coe_iff.mpr ((lt_add_one y).trans_le (le_max_right a _))).trans_le
+    (le_upperEnd (Set.mem_Ici.mpr (le_max_left a (y + 1))))
 
 /-- The points `(p, q)` of the extended plane strictly above the diagonal, `p < q`. The point
 `(p, q)` stands for a bar born at `p` and dying at `q`. -/
@@ -700,6 +732,31 @@ theorem IntervalDecomposition.exists_equiv_rankDiagram_pt (hV : IsQTame V)
 
 end Decomposition
 
+section RankInvariant
+
+variable {R S : Type*} [Ring R] [Ring S] {V : PersistenceModule R} {W : PersistenceModule S}
+
+/-- Persistence modules with the same rank invariant, possibly over different rings, have the same
+extended rank invariant. -/
+theorem rankE_congr (h : ∀ s t, rankInv V s t = rankInv W s t) (s t : EReal) :
+    rankE V s t = rankE W s t := by
+  simp only [rankE_def, h]
+
+/-- Persistence modules with the same rank invariant, possibly over different rings, have the same
+rectangle measures. -/
+theorem rectMeasure_congr (h : ∀ s t, rankInv V s t = rankInv W s t) (a b c d : EReal) :
+    rectMeasure V a b c d = rectMeasure W a b c d := by
+  simp only [rectMeasure_def, rankE_congr h]
+
+/-- Persistence modules with the same rank invariant, possibly over different rings, have the same
+persistence diagram. -/
+theorem rankDiagram_congr (h : ∀ s t, rankInv V s t = rankInv W s t) :
+    rankDiagram V = rankDiagram W := by
+  funext x
+  simp only [rankDiagram_apply, rectMeasure_congr h]
+
+end RankInvariant
+
 end TauCeti
 
 namespace CategoryTheory.Iso
@@ -709,17 +766,16 @@ open TauCeti
 variable {R : Type*} [Ring R] {V W : PersistenceModule R}
 
 /-- Isomorphic persistence modules have the same extended rank invariant. -/
-theorem rankE_congr (e : V ≅ W) (s t : EReal) : rankE V s t = rankE W s t := by
-  simp only [rankE_def, e.rankInv_congr]
+theorem rankE_congr (e : V ≅ W) (s t : EReal) : rankE V s t = rankE W s t :=
+  TauCeti.rankE_congr e.rankInv_congr s t
 
 /-- Isomorphic persistence modules have the same rectangle measures. -/
 theorem rectMeasure_congr (e : V ≅ W) (a b c d : EReal) :
-    rectMeasure V a b c d = rectMeasure W a b c d := by
-  simp only [rectMeasure_def, e.rankE_congr]
+    rectMeasure V a b c d = rectMeasure W a b c d :=
+  TauCeti.rectMeasure_congr e.rankInv_congr a b c d
 
 /-- Isomorphic persistence modules have the same persistence diagram. -/
-theorem rankDiagram_congr (e : V ≅ W) : rankDiagram V = rankDiagram W := by
-  funext x
-  simp only [rankDiagram_apply, e.rectMeasure_congr]
+theorem rankDiagram_congr (e : V ≅ W) : rankDiagram V = rankDiagram W :=
+  TauCeti.rankDiagram_congr e.rankInv_congr
 
 end CategoryTheory.Iso
