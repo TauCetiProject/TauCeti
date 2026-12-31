@@ -17,10 +17,11 @@ from the exponential sequence `0 ⟶ ℤ_Y ⟶ 𝒪_Y ⟶ 𝒪_Yˣ ⟶ 0` to the
 `X`. Consequently, the connecting maps commute with the pullbacks `Hⁿ(Y, -) ⟶ Hⁿ(X, -)` of
 `TopCat.Hom.cohomologyComap`.
 
+The pullbacks of holomorphic functions and of nowhere vanishing holomorphic functions are
+`TauCeti.holomorphicAddCommGrpSheaf.comap` and `TauCeti.holomorphicUnitsSheaf.comap`.
+
 ## Main definitions
 
-* `TauCeti.holomorphicAddCommGrpSheaf.comap`: the pullback `𝒪_Y ⟶ f_* 𝒪_X`.
-* `TauCeti.holomorphicUnitsSheaf.comap`: the pullback `𝒪_Yˣ ⟶ f_* 𝒪_Xˣ`.
 * `TauCeti.holomorphicUnitsSheaf.exponentialShortComplexComap`: the morphism of exponential
   sequences.
 
@@ -48,57 +49,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℂ E' H'}
   {Y : Type} [TopologicalSpace Y] [ChartedSpace H' Y] {f : X → Y} (hf : ContMDiff I J ω f)
 
-namespace holomorphicAddCommGrpSheaf
-
-/-- Pullback of holomorphic functions along `f`, as a morphism `𝒪_Y ⟶ f_* 𝒪_X` of sheaves of abelian
-groups. -/
-def comap : holomorphicAddCommGrpSheaf J Y ⟶
-    (TopCat.Sheaf.pushforward AddCommGrpCat (TopCat.ofHom ⟨f, hf.continuous⟩)).obj
-      (holomorphicAddCommGrpSheaf I X) :=
-  ⟨Functor.whiskerRight (holomorphicStructureSheafModules.homOfContMDiff I X f hf)
-    (forget₂ (ModuleCat ℂ) AddCommGrpCat)⟩
-
-/-- The pullback of a holomorphic function `g` takes the value `g (f x)` at `x`. -/
-theorem comap_app_apply {U : Opens Y}
-    (g : (holomorphicStructureSheafModules J Y).obj.obj (op U))
-    (x : (Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)).obj U) :
-    holomorphicStructureSheafModules.toFun I X
-      (op ((Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)).obj U))
-        ((holomorphicAddCommGrpSheaf.comap hf).hom.app (op U) g) x = g ⟨f x.val, x.property⟩ :=
-  (congrArg (fun φ : (holomorphicStructureSheafModules J Y).obj.obj (op U) ⟶
-      (holomorphicStructureSheafModules I X).obj.obj
-        (op ((Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)).obj U)) ↦
-      holomorphicStructureSheafModules.toFun I X _ (φ.hom g) x)
-        (holomorphicStructureSheafModules.homOfContMDiff_app I X f hf (op U))).trans
-    (holomorphicStructureSheafModules.precompLinearMap_apply I X f hf (op U) g x)
-
-end holomorphicAddCommGrpSheaf
-
 namespace holomorphicUnitsSheaf
 
-open holomorphicStructureSheaf
-
-/-- Pullback of nowhere vanishing holomorphic functions along `f`, as a morphism `𝒪_Yˣ ⟶ f_* 𝒪_Xˣ`
-of sheaves of abelian groups. -/
-def comap : holomorphicUnitsSheaf J Y ⟶
-    (TopCat.Sheaf.pushforward AddCommGrpCat (TopCat.ofHom ⟨f, hf.continuous⟩)).obj
-      (holomorphicUnitsSheaf I X) :=
-  (Sheaf.additiveUnitsFunctor _).map (homOfContMDiff I X f hf)
-
-/-- The pullback of a nowhere vanishing holomorphic function `g` takes the value `g (f x)` at
-`x`. -/
-theorem comap_app_apply {U : Opens Y} (g : ((holomorphicStructureSheaf J Y).obj.obj (op U))ˣ)
-    (x : (Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)).obj U) :
-    toFun I X (op ((Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)).obj U))
-      ((@Additive.toMul ((holomorphicStructureSheaf I X).obj.obj
-        (op ((Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)).obj U)))ˣ)
-          ((comap hf).hom.app (op U) (Additive.ofMul g))).val x =
-      toFun J Y (op U) g.val ⟨f x.val, x.property⟩ :=
-  (congrArg (fun φ : (holomorphicStructureSheaf J Y).obj.obj (op U) ⟶
-      (holomorphicStructureSheaf I X).obj.obj
-        (op ((Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)).obj U)) ↦
-      toFun I X _ (φ.hom g.val) x) (homOfContMDiff_app I X f hf (op U))).trans
-    (precomp_apply I X f hf (op U) g.val x)
+open holomorphicStructureSheaf holomorphicAddCommGrpSheaf
 
 /-- **The exponential sequence is functorial.** Pullback along a holomorphic map `f : X → Y` is a
 morphism from the exponential sequence of `Y` to the direct image of that of `X`. -/
@@ -109,6 +62,9 @@ def exponentialShortComplexComap : exponentialShortComplex J Y ⟶
   τ₁ := ⟨(TopCat.ofHom ⟨f, hf.continuous⟩).locallyConstantAddCommGrpComap ℤ⟩
   τ₂ := holomorphicAddCommGrpSheaf.comap hf
   τ₃ := comap hf
+  -- In the proofs of commutativity, the components of composites and of direct images unfold to
+  -- those of the maps of sheaves, through `forget₂` and `Sheaf.additiveUnitsFunctor`. `rw` does
+  -- not see this, so the lemmas on values are applied as terms.
   comm₁₂ := by
     ext U : 3
     refine AddCommGrpCat.ext fun n ↦ holomorphicStructureSheafModules.ext fun x ↦ ?_
@@ -121,10 +77,11 @@ def exponentialShortComplexComap : exponentialShortComplex J Y ⟶
   comm₂₃ := by
     ext U : 3
     refine AddCommGrpCat.ext fun g ↦ Additive.toMul.injective <| Units.ext <| ext fun x ↦ ?_
-    refine (exp_app_apply ((holomorphicAddCommGrpSheaf.comap hf).hom.app U g) x).trans (Eq.trans ?_
+    refine (expTwoPiIMul_app_apply
+      ((holomorphicAddCommGrpSheaf.comap hf).hom.app U g) x).trans (Eq.trans ?_
       ((comap_app_apply hf (U := U.unop) (@Additive.toMul
-        ((holomorphicStructureSheaf J Y).obj.obj U)ˣ ((exp J Y).hom.app U g)) x).trans
-          (exp_app_apply g _)).symm)
+        ((holomorphicStructureSheaf J Y).obj.obj U)ˣ ((expTwoPiIMul J Y).hom.app U g)) x).trans
+          (expTwoPiIMul_app_apply g _)).symm)
     exact congrArg (fun z ↦ Complex.exp (2 * π * Complex.I * z))
       (holomorphicAddCommGrpSheaf.comap_app_apply hf g x)
 
@@ -132,7 +89,8 @@ def exponentialShortComplexComap : exponentialShortComplex J Y ⟶
 `f : X → Y`, the connecting maps `Hⁿ(Y, 𝒪ˣ) ⟶ Hⁿ⁺¹(Y, ℤ)` and `Hⁿ(X, 𝒪ˣ) ⟶ Hⁿ⁺¹(X, ℤ)` commute with
 pullback along `f`. -/
 theorem cohomologyComap_δ (n : ℕ) (x : (holomorphicUnitsSheaf J Y).H n) :
-    (TopCat.ofHom ⟨f, hf.continuous⟩).cohomologyComap (exponentialShortComplexComap hf).τ₁ (n + 1)
+    (TopCat.ofHom ⟨f, hf.continuous⟩).cohomologyComap
+        ⟨(TopCat.ofHom ⟨f, hf.continuous⟩).locallyConstantAddCommGrpComap ℤ⟩ (n + 1)
         (Sheaf.H.δ (exponentialShortComplex_shortExact J Y) n (n + 1) rfl x) =
       Sheaf.H.δ (exponentialShortComplex_shortExact I X) n (n + 1) rfl
         ((TopCat.ofHom ⟨f, hf.continuous⟩).cohomologyComap (comap hf) n x) :=

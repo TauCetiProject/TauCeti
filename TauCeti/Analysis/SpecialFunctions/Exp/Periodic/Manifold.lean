@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Covering.Basic
 public import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 public import TauCeti.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
-import Mathlib.Analysis.Complex.CoveringMap
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Geometry.Manifold.Complex.InverseFunction
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
@@ -17,8 +15,7 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 # The periodic exponential as a local biholomorphism
 
 The map `z ↦ exp (2πi z)` from the complex plane to its group of units is a local
-biholomorphism, since its derivative never vanishes. It is also a covering map, because the complex
-exponential is.
+biholomorphism, since its derivative never vanishes.
 -/
 
 public section
@@ -54,17 +51,5 @@ theorem isLocalDiffeomorph_expTwoPiIMulHom {n : ℕ∞ω} :
     rw [hcomp]
     fun_prop
   exact fun x ↦ (hloc x).of_comp_left (Units.isLocalDiffeomorph_val (e x)) he.continuousAt
-
-/-- The periodic exponential `z ↦ exp (2πi z)` is a covering map from the complex plane to its
-group of units. -/
-theorem isCoveringMap_expTwoPiIMulHom :
-    IsCoveringMap fun x ↦ (expTwoPiIMulHom x).toMul := by
-  have h := (isCoveringMap_exp.comp_homeomorph
-    (Homeomorph.mulLeft₀ (2 * π * I) two_pi_I_ne_zero)).homeomorph_comp unitsHomeomorphNeZero.symm
-  convert h using 1
-  funext x
-  -- `unitsHomeomorphNeZero` sends a unit to its value, by definition.
-  exact unitsHomeomorphNeZero.eq_symm_apply.2 <| Subtype.ext <|
-    congrArg (fun u ↦ (u.toMul : ℂ)) (expTwoPiIMulHom_apply x)
 
 end TauCeti

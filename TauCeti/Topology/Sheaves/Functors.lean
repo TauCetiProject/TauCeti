@@ -246,6 +246,13 @@ instance preservesFiniteLimits_pullback (f : X ⟶ Y) : PreservesFiniteLimits (p
   Functor.SmallCategories.instPreservesFiniteLimitsSheafSheafPullbackOfRepresentablyFlat
     (Opens.map f) A _ _
 
+/-- Direct image along a bundled continuous map has a left adjoint. Instance search does not find
+Mathlib's instance for a general morphism of `TopCat` here, since the carrier of `TopCat.of X` is
+unfolded. -/
+instance isRightAdjoint_pushforward_ofHom {X Y : Type w} [TopologicalSpace X] [TopologicalSpace Y]
+    (f : C(X, Y)) : (pushforward A (TopCat.ofHom f)).IsRightAdjoint :=
+  (pullbackPushforwardAdjunction A _).isRightAdjoint
+
 /-- The inverse image of sheaves with values in a preadditive category is additive. -/
 instance pullback_additive [Preadditive A] (f : X ⟶ Y) : (pullback A f).Additive :=
   inferInstanceAs ((Opens.map f).sheafPullback A _ _).Additive

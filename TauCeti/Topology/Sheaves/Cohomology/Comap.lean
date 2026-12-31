@@ -42,14 +42,6 @@ open CategoryTheory Limits TopologicalSpace Opposite
 
 universe u
 
-/-- Direct image along a bundled continuous map has a left adjoint. Instance search does not find
-Mathlib's instance for a general morphism of `TopCat` here, since the carrier of `TopCat.of X` is
-unfolded. -/
-instance TopCat.Sheaf.isRightAdjoint_pushforward_ofHom {X Y : Type u} [TopologicalSpace X]
-    [TopologicalSpace Y] (f : C(X, Y)) :
-    (Sheaf.pushforward AddCommGrpCat.{u} (TopCat.ofHom f)).IsRightAdjoint :=
-  (Sheaf.pullbackPushforwardAdjunction _ _).isRightAdjoint
-
 namespace TopCat.Hom
 
 variable {X Y : TopCat.{u}} (f : X ⟶ Y)
@@ -110,24 +102,8 @@ theorem cohomologyComap_δ {S : ShortComplex (Y.Sheaf AddCommGrpCat.{u})} (hS : 
     (x : CategoryTheory.Sheaf.H S.X₃ n₀) :
     f.cohomologyComap ψ.τ₁ n₁ (CategoryTheory.Sheaf.H.δ hS n₀ n₁ h x) =
       CategoryTheory.Sheaf.H.δ hT n₀ n₁ h (f.cohomologyComap ψ.τ₃ n₀ x) := by
-  let adj := Sheaf.pullbackPushforwardAdjunction AddCommGrpCat.{u} f
-  -- In terms of the inverse image sheaves, this is `Sheaf.H.map_pullback_δ` for the adjoint of `ψ`.
-  refine ((cohomologyComap_apply _ _ _ _).trans
-    (CategoryTheory.Sheaf.H.map_homEquiv_symm_pullback adj _ ψ.τ₁ _).symm).trans (Eq.trans ?_
-    (congrArg (CategoryTheory.Sheaf.H.δ hT n₀ n₁ h) ((cohomologyComap_apply _ _ _ _).trans
-      (CategoryTheory.Sheaf.H.map_homEquiv_symm_pullback adj _ ψ.τ₃ x).symm)).symm)
-  exact CategoryTheory.Sheaf.H.map_pullback_δ _ _ hS hT
-    { τ₁ := (adj.homEquiv _ _).symm ψ.τ₁
-      τ₂ := (adj.homEquiv _ _).symm ψ.τ₂
-      τ₃ := (adj.homEquiv _ _).symm ψ.τ₃
-      comm₁₂ := by
-        refine (adj.homEquiv_naturality_right_symm _ _).symm.trans
-          (Eq.trans ?_ (adj.homEquiv_naturality_left_symm _ _))
-        exact congrArg _ ψ.comm₁₂
-      comm₂₃ := by
-        refine (adj.homEquiv_naturality_right_symm _ _).symm.trans
-          (Eq.trans ?_ (adj.homEquiv_naturality_left_symm _ _))
-        exact congrArg _ ψ.comm₂₃ } n₀ n₁ h x
+  rw [cohomologyComap_apply, cohomologyComap_apply]
+  exact CategoryTheory.Sheaf.H.lerayEdge_map_δ _ _ hS hT ψ n₀ n₁ h x
 
 /-- **Functoriality of `cohomologyComap`: the identity.** Pulling back along the identity of `X`
 and `φ : G ⟶ F` is the map induced by `φ`. The direct image of `F` along `𝟙 X` is `F` itself, by
@@ -155,28 +131,49 @@ theorem cohomologyComap_cohomologyComap {Z : TopCat.{u}} (g : Y ⟶ Z)
     f.cohomologyComap ψ n (g.cohomologyComap φ n x) =
       (f ≫ g).cohomologyComap (F := E)
         (φ ≫ (Sheaf.pushforward AddCommGrpCat.{u} g).map ψ) n x := by
+  let adjf := Sheaf.pullbackPushforwardAdjunction AddCommGrpCat.{u} f
+  let adjg := Sheaf.pullbackPushforwardAdjunction AddCommGrpCat.{u} g
+  let adj := Sheaf.pullbackPushforwardAdjunction AddCommGrpCat.{u} (f ≫ g)
+  let cf := ((Opens.map f).sheafPullbackConstantSheafIso AddCommGrpCat.{u}
+    (Opens.grothendieckTopology Y) (Opens.grothendieckTopology X) (AddCommGrpCat.of (ULift ℤ))).inv
+  let cg := ((Opens.map g).sheafPullbackConstantSheafIso AddCommGrpCat.{u}
+    (Opens.grothendieckTopology Z) (Opens.grothendieckTopology Y) (AddCommGrpCat.of (ULift ℤ))).inv
+  let c := ((Opens.map (f ≫ g)).sheafPullbackConstantSheafIso AddCommGrpCat.{u}
+    (Opens.grothendieckTopology Z) (Opens.grothendieckTopology X) (AddCommGrpCat.of (ULift ℤ))).inv
+  let E' := (Sheaf.pushforward AddCommGrpCat.{u} f).obj E
   -- By naturality in the coefficients, it suffices to compose the edge maps of `g` and of `f`.
-  have key (y : CategoryTheory.Sheaf.H ((Sheaf.pushforward AddCommGrpCat.{u} g).obj
-      ((Sheaf.pushforward AddCommGrpCat.{u} f).obj E)) n) :
-      CategoryTheory.Sheaf.H.lerayEdge (Sheaf.pullbackPushforwardAdjunction _ f)
-          ((Opens.map f).sheafPullbackConstantSheafIso AddCommGrpCat.{u} _ _ _).inv E n
-          (CategoryTheory.Sheaf.H.lerayEdge (Sheaf.pullbackPushforwardAdjunction _ g)
-            ((Opens.map g).sheafPullbackConstantSheafIso AddCommGrpCat.{u} _ _ _).inv _ n y) =
-        CategoryTheory.Sheaf.H.lerayEdge (Sheaf.pullbackPushforwardAdjunction _ (f ≫ g))
-          ((Opens.map (f ≫ g)).sheafPullbackConstantSheafIso AddCommGrpCat.{u} _ _ _).inv E n
-          y := by
-    refine (CategoryTheory.Sheaf.H.lerayEdge_apply _ _ _).trans ?_
-    refine (congrArg _ ((congrArg _ (CategoryTheory.Sheaf.H.lerayEdge_apply _ _ y)).trans
-      (CategoryTheory.Sheaf.H.pullback_naturality _ _ _ _))).trans ?_
-    refine (CategoryTheory.Sheaf.H.map_comp_apply _ _ _).symm.trans ?_
-    refine Eq.trans ?_ ((CategoryTheory.Sheaf.H.lerayEdge_apply
-      (Sheaf.pullbackPushforwardAdjunction _ (f ≫ g)) _ (F := E) y).trans
-      (congrArg (CategoryTheory.Sheaf.H.map · n _)
-        (Sheaf.pullbackCompIsoOfEq_inv_app_comp_counit_app AddCommGrpCat.{u} f g E).symm)).symm
-    refine Eq.trans (congrArg _ ?_) (CategoryTheory.Sheaf.H.map_comp_apply _ _ _).symm
-    rw [Sheaf.pullbackCompIsoOfEq_eq]
-    exact (CategoryTheory.Sheaf.H.map_sheafPullbackComp'_inv_app_pullback
-      ((Opens.mapComp f g).symm ≪≫ Opens.mapIso _ _ rfl) _ n y).symm
+  have key (y : CategoryTheory.Sheaf.H ((Sheaf.pushforward AddCommGrpCat.{u} g).obj E') n) :
+      CategoryTheory.Sheaf.H.lerayEdge adjf cf E n
+          (CategoryTheory.Sheaf.H.lerayEdge adjg cg E' n y) =
+        CategoryTheory.Sheaf.H.lerayEdge adj c E n y :=
+    calc
+      _ = CategoryTheory.Sheaf.H.map (adjf.counit.app E) n
+            (CategoryTheory.Sheaf.H.pullback _ cf _ n
+              (CategoryTheory.Sheaf.H.map (adjg.counit.app E') n
+                (CategoryTheory.Sheaf.H.pullback _ cg _ n y))) :=
+        (CategoryTheory.Sheaf.H.lerayEdge_apply _ _ _).trans
+          (congrArg _ (congrArg _ (CategoryTheory.Sheaf.H.lerayEdge_apply _ _ _)))
+      _ = CategoryTheory.Sheaf.H.map
+            ((Sheaf.pullback _ f).map (adjg.counit.app E') ≫ adjf.counit.app E) n
+            (CategoryTheory.Sheaf.H.pullback _ cf _ n
+              (CategoryTheory.Sheaf.H.pullback _ cg _ n y)) :=
+        (congrArg _ (CategoryTheory.Sheaf.H.pullback_naturality _ _ _ _)).trans
+          (CategoryTheory.Sheaf.H.map_comp_apply _ _ _).symm
+      _ = CategoryTheory.Sheaf.H.map
+            ((Sheaf.pullback _ f).map (adjg.counit.app E') ≫ adjf.counit.app E) n
+            (CategoryTheory.Sheaf.H.map
+              ((Sheaf.pullbackCompIsoOfEq _ (Eq.refl (f ≫ g))).inv.app _) n
+              (CategoryTheory.Sheaf.H.pullback _ c _ n y)) := by
+        rw [Sheaf.pullbackCompIsoOfEq_eq]
+        exact congrArg _ (CategoryTheory.Sheaf.H.map_sheafPullbackComp'_inv_app_pullback
+          ((Opens.mapComp f g).symm ≪≫ Opens.mapIso _ _ rfl) _ n y).symm
+      _ = CategoryTheory.Sheaf.H.map (adj.counit.app E) n
+            (CategoryTheory.Sheaf.H.pullback _ c _ n y) :=
+        (CategoryTheory.Sheaf.H.map_comp_apply _ _ _).symm.trans
+          (congrArg (CategoryTheory.Sheaf.H.map · n _)
+            (Sheaf.pullbackCompIsoOfEq_inv_app_comp_counit_app AddCommGrpCat.{u} f g E))
+      _ = CategoryTheory.Sheaf.H.lerayEdge adj c E n y :=
+        (CategoryTheory.Sheaf.H.lerayEdge_apply _ _ _).symm
   rw [cohomologyComap_apply f, cohomologyComap_apply (f ≫ g), map_cohomologyComap]
   exact (congrArg _ (cohomologyComap_apply _ _ _ _)).trans (key _)
 
