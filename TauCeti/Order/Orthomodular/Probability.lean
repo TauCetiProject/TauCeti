@@ -18,14 +18,15 @@ On a σ-orthomodular poset `L`, this module defines:
 
 * `TauCeti.OrthomodularProbability L`: countably orthogonally additive probability functions
   `L → ℝ≥0∞`, together with monotonicity, complementation, finite additivity on orthogonal pairs,
-  arbitrary convex mixtures (`TauCeti.OrthomodularProbability.mix`), and Dirac probabilities on
-  powersets (`TauCeti.OrthomodularProbability.dirac`).
+  arbitrary convex mixtures (`TauCeti.OrthomodularProbability.mix`), Dirac probabilities on
+  powersets (`TauCeti.OrthomodularProbability.dirac`), and separation from fullness
+  (`TauCeti.OrthomodularProbability.eq_of_full`).
 * `TauCeti.OrthomodularBorelMeasure L`: normalized `L`-valued Borel measures on `ℝ`, together
   with complementation, monotonicity, measurable pushforward (`map`), binary observables
   (`binary`), discrete `ℕ`-supported measures built from pairwise orthogonal sequences
   (`ofPairwiseOrtho`), the indicator pushforward identity (`map_indicator_eq_binary`),
   orthogonality, separation, and binary-characterization theorems for full and separating families
-  of probabilities (`isOrtho_apply_of_sum_le`, `eq_of_forall_toMeasure_eq`,
+  of probabilities (`isOrtho_apply_of_add_le_one`, `eq_of_forall_toMeasure_eq`,
   `eq_binary_of_pair_zero_one`), and the induced real Borel probability measure when paired with
   an `OrthomodularProbability` (`OrthomodularProbability.toMeasure`).
 
@@ -176,6 +177,12 @@ theorem le_of_forall_dirac_le {α : Type*} {a b : Set α}
   by_contra hxb
   simp [Set.indicator_of_notMem hxb] at hle
 
+/-- A full family of orthomodular probabilities separates elements of `L`. -/
+theorem eq_of_full {J : Set (OrthomodularProbability L)}
+    (hfull : ∀ a b : L, (∀ m ∈ J, m a ≤ m b) → a ≤ b)
+    {a b : L} (h : ∀ m ∈ J, m a = m b) : a = b :=
+  le_antisymm (hfull _ _ fun m hm ↦ (h m hm).le) (hfull _ _ fun m hm ↦ (h m hm).ge)
+
 end OrthomodularProbability
 
 /-- A normalized Borel measure on `ℝ` taking values in a σ-orthomodular poset `L`. It stores
@@ -262,6 +269,7 @@ theorem isLUB_union_of_disjoint (μ : OrthomodularBorelMeasure L) {E F : Set ℝ
   rw [hfun] at hlub
   exact isLUB_range_pairSeq_bot_iff.1 hlub
 
+@[simp]
 theorem apply_compl (μ : OrthomodularBorelMeasure L) {E : Set ℝ} (hE : MeasurableSet E) :
     μ.apply Eᶜ hE.compl = (μ.apply E hE)ᶜ := by
   have hortho := μ.isOrtho_of_disjoint hE hE.compl disjoint_compl_right
@@ -359,8 +367,7 @@ theorem exists_ofPairwiseOrtho_apply_range_succ_eq (q : ℕ → L)
   refine ⟨hr, htop, ?_⟩
   have hset : (Nat.cast : ℕ → ℝ) ⁻¹' (Set.range fun n : ℕ ↦ ((n + 1 : ℕ) : ℝ)) =
       Set.range Nat.succ := by
-    change (Nat.cast : ℕ → ℝ) ⁻¹' Set.range ((Nat.cast : ℕ → ℝ) ∘ Nat.succ) = _
-    rw [Set.range_comp, Set.preimage_image_eq _ Nat.cast_injective]
+    rw [Set.range_comp' (Nat.cast : ℕ → ℝ) Nat.succ, Set.preimage_image_eq _ Nat.cast_injective]
   rw [ofPairwiseOrtho_apply, hset]
   exact (isLUB_subjoin r hr (Set.range Nat.succ)).unique (by
     rw [← Set.range_comp]
@@ -507,7 +514,7 @@ variable {L : Type*} [SigmaOrthomodularPoset L]
 
 /-- If a full family of probabilities assigns sum at most `1` to `μ` on `E` and `ν` on `F`,
 then `μ.apply E hE` and `ν.apply F hF` are orthogonal. -/
-theorem isOrtho_apply_of_sum_le {J : Set (OrthomodularProbability L)}
+theorem isOrtho_apply_of_add_le_one {J : Set (OrthomodularProbability L)}
     (hfull : ∀ a b : L, (∀ m ∈ J, m a ≤ m b) → a ≤ b)
     {μ ν : OrthomodularBorelMeasure L} {E F : Set ℝ}
     (hE : MeasurableSet E) (hF : MeasurableSet F)

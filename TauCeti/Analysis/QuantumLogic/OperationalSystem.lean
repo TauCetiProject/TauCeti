@@ -182,6 +182,7 @@ theorem outcomeLaw_constObservable (sys : OperationalSystem S O) (c : ℝ) (α :
     sys.outcomeLaw (sys.constObservable c) α = Measure.dirac c := by
   rw [constObservable, sys.outcomeLaw_borelApply, Measure.map_const, measure_univ, one_smul]
 
+@[simp]
 theorem borelApply_const (sys : OperationalSystem S O) (c : ℝ) (A : O) :
     sys.borelApply (fun _ ↦ c) measurable_const A = sys.constObservable c :=
   (sys.borelApply_eq_iff _ _ _ _).2 fun α ↦ by
@@ -351,13 +352,8 @@ theorem question_eq_of_forall_apply_one_eq (sys : OperationalSystem S O) {Q R : 
 theorem outcomeLaw_oneSub_singleton_one (sys : OperationalSystem S O) {Q : O}
     (hQ : sys.IsQuestion Q) (α : S) :
     sys.outcomeLaw (sys.oneSub Q) α {1} = 1 - sys.outcomeLaw Q α {1} := by
-  have hpre : (fun x : ℝ ↦ 1 - x) ⁻¹' {1} = {0} := by ext x; simp [sub_eq_self]
-  rw [sys.outcomeLaw_oneSub, Measure.map_apply (by fun_prop) (measurableSet_singleton 1), hpre]
-  have hsum := sys.outcomeLaw_question_add_zero_one hQ α
-  calc sys.outcomeLaw Q α {0}
-      = (sys.outcomeLaw Q α {0} + sys.outcomeLaw Q α {1}) - sys.outcomeLaw Q α {1} := by
-          rw [ENNReal.add_sub_cancel_right (measure_ne_top _ _)]
-    _ = 1 - sys.outcomeLaw Q α {1} := by rw [hsum]
+  rw [sys.outcomeLaw_oneSub]
+  exact (sys.outcomeLaw Q α).map_one_sub_apply_one (hQ α)
 
 theorem outcomeLaw_indicator_singleton_one (sys : OperationalSystem S O) (E : Set ℝ)
     (hE : MeasurableSet E) (A : O) (α : S) :
@@ -576,12 +572,6 @@ theorem stateEvalProb_apply (sys : OperationalSystem S O) (α : S) (q : sys.Ques
 
 /-! ### Construction from a σ-orthomodular poset and a concrete witness -/
 
-private theorem eq_of_full {L : Type*} [SigmaOrthomodularPoset L]
-    {J : Set (OrthomodularProbability L)}
-    (hfull : ∀ a b : L, (∀ m ∈ J, m a ≤ m b) → a ≤ b) :
-    ∀ a b : L, (∀ m ∈ J, m a = m b) → a = b := fun _ _ h ↦
-  le_antisymm (hfull _ _ fun m hm ↦ (h m hm).le) (hfull _ _ fun m hm ↦ (h m hm).ge)
-
 private theorem ofLogic_exists_question_lub {L : Type*} [SigmaOrthomodularPoset L]
     (J : Set (OrthomodularProbability L)) (hfull : ∀ a b : L, (∀ m ∈ J, m a ≤ m b) → a ≤ b)
     (q : ℕ → OrthomodularBorelMeasure L)
@@ -594,7 +584,7 @@ private theorem ofLogic_exists_question_lub {L : Type*} [SigmaOrthomodularPoset 
         ∀ α : J, α.val.toMeasure s {1} ≤ α.val.toMeasure u {1}) := by
   let a : ℕ → L := fun n ↦ (q n).apply {1} (measurableSet_singleton 1)
   have ha : Pairwise (Function.onFun IsOrtho a) := fun i j hij ↦
-    OrthomodularBorelMeasure.isOrtho_apply_of_sum_le hfull
+    OrthomodularBorelMeasure.isOrtho_apply_of_add_le_one hfull
       (measurableSet_singleton 1) (measurableSet_singleton 1)
       fun m hm ↦ hpair hij ⟨m, hm⟩
   refine ⟨OrthomodularBorelMeasure.binary (orthoSup a ha),
@@ -616,23 +606,13 @@ private theorem ofLogic_question_compl_lub {L : Type*} [SigmaOrthomodularPoset L
     (hq'u : ∀ α : J, α.val.toMeasure q' {1} ≤ α.val.toMeasure u {1}) (m : J) :
     m.val.toMeasure u {1} = 1 := by
   have hm1 : MeasurableSet ({1} : Set ℝ) := measurableSet_singleton 1
-  have hpre : (fun x : ℝ ↦ 1 - x) ⁻¹' {1} = {0} := by ext x; simp [sub_eq_self]
   have hle : q.apply {1} hm1 ≤ u.apply {1} hm1 := hfull _ _ fun m' hm' ↦ by
     simpa only [m'.toMeasure_apply _ hm1] using hqu ⟨m', hm'⟩
-  have hq0 : q.apply {0} (measurableSet_singleton 0) = (q.apply {1} hm1)ᶜ := by
-    have hq_bin := OrthomodularBorelMeasure.eq_binary_of_pair_zero_one (eq_of_full hfull) q
-      fun m' hm' ↦ hq ⟨m', hm'⟩
-    calc q.apply {0} (measurableSet_singleton 0)
-        = (OrthomodularBorelMeasure.binary (q.apply {1} hm1)).apply {0}
-            (measurableSet_singleton 0) :=
-          congrArg (fun ν : OrthomodularBorelMeasure L ↦
-            ν.apply {0} (measurableSet_singleton 0)) hq_bin
-      _ = (q.apply {1} hm1)ᶜ := OrthomodularBorelMeasure.binary_apply_singleton_zero _
   have hle' : (q.apply {1} hm1)ᶜ ≤ u.apply {1} hm1 := hfull _ _ fun m' hm' ↦ by
     have hstep := hq'u ⟨m', hm'⟩
-    rw [hq' ⟨m', hm'⟩, Measure.map_apply (by fun_prop) hm1, hpre,
-      m'.toMeasure_apply q (measurableSet_singleton 0), m'.toMeasure_apply u hm1] at hstep
-    rwa [hq0] at hstep
+    rw [hq' ⟨m', hm'⟩, (m'.toMeasure q).map_one_sub_apply_one (hq ⟨m', hm'⟩),
+      m'.toMeasure_apply q hm1, m'.toMeasure_apply u hm1, ← m'.map_compl] at hstep
+    exact hstep
   have htop : u.apply {1} hm1 = ⊤ :=
     le_antisymm le_top ((OrthocomplementedPoset.isLUB_pair_compl (q.apply {1} hm1)).2 fun x hx ↦ by
       rcases hx with rfl | rfl
@@ -650,10 +630,10 @@ private theorem ofLogic_question_orthomodular {L : Type*} [SigmaOrthomodularPose
       (∀ α : J, α.val.toMeasure w {1} + α.val.toMeasure q {1} ≤ 1) →
       ∀ α : J, α.val.toMeasure w {1} = 0) : q = r := by
   have hm1 : MeasurableSet ({1} : Set ℝ) := measurableSet_singleton 1
-  have hq_bin := OrthomodularBorelMeasure.eq_binary_of_pair_zero_one (eq_of_full hfull) q
-    fun m hm ↦ hq ⟨m, hm⟩
-  have hr_bin := OrthomodularBorelMeasure.eq_binary_of_pair_zero_one (eq_of_full hfull) r
-    fun m hm ↦ hr ⟨m, hm⟩
+  have hq_bin := OrthomodularBorelMeasure.eq_binary_of_pair_zero_one
+    (fun _ _ ↦ OrthomodularProbability.eq_of_full hfull) q fun m hm ↦ hq ⟨m, hm⟩
+  have hr_bin := OrthomodularBorelMeasure.eq_binary_of_pair_zero_one
+    (fun _ _ ↦ OrthomodularProbability.eq_of_full hfull) r fun m hm ↦ hr ⟨m, hm⟩
   have hle : q.apply {1} hm1 ≤ r.apply {1} hm1 := hfull _ _ fun m hm ↦ by
     simpa only [m.toMeasure_apply _ hm1] using hqr ⟨m, hm⟩
   have hglb : IsGLB {r.apply {1} hm1, (q.apply {1} hm1)ᶜ} ⊥ := by
@@ -698,7 +678,7 @@ private theorem ofLogic_exists_realization {L : Type*} [SigmaOrthomodularPoset L
       apply_univ' := top_le_iff.1 (hfull _ _ fun m hm ↦ by
         simpa only [m.toMeasure_apply _ hm1, m.map_top] using (hL1 ⟨m, hm⟩).ge)
       isOrtho_of_disjoint' := fun hE hF hEF ↦
-        OrthomodularBorelMeasure.isOrtho_apply_of_sum_le hfull hm1 hm1
+        OrthomodularBorelMeasure.isOrtho_apply_of_add_le_one hfull hm1 hm1
           fun m hm ↦ hLdisj _ _ hE hF hEF ⟨m, hm⟩
       isLUB_iUnion' := fun E hE hd ↦ by
         obtain ⟨hge, hmin⟩ := hLiUnion E hE hd
@@ -713,7 +693,8 @@ private theorem ofLogic_exists_realization {L : Type*} [SigmaOrthomodularPoset L
               exact m'.val.map_mono (hu ⟨n, rfl⟩)) ⟨m, hm⟩
           simpa only [m.toMeasure_binary_singleton_one, m.toMeasure_apply _ hm1] using h }
   refine ⟨A, fun E hE m ↦ ?_⟩
-  rw [OrthomodularBorelMeasure.eq_binary_of_pair_zero_one (eq_of_full hfull) (Q E hE)
+  rw [OrthomodularBorelMeasure.eq_binary_of_pair_zero_one
+      (fun _ _ ↦ OrthomodularProbability.eq_of_full hfull) (Q E hE)
       (fun m' hm' ↦ hLQ E hE ⟨m', hm'⟩),
     ← m.val.toMeasure_map A (E.indicator fun _ ↦ (1 : ℝ)) (measurable_const.indicator hE),
     OrthomodularBorelMeasure.map_indicator_eq_binary A hE]
@@ -731,7 +712,8 @@ noncomputable def ofLogic {L : Type*} [SigmaOrthomodularPoset L]
   nonempty_observable := ⟨OrthomodularBorelMeasure.binary ⊥⟩
   isProbabilityMeasure _ _ := inferInstance
   observable_sep _ _ h :=
-    OrthomodularBorelMeasure.eq_of_forall_toMeasure_eq (eq_of_full hfull) fun m hm ↦ h ⟨m, hm⟩
+    OrthomodularBorelMeasure.eq_of_forall_toMeasure_eq
+      (fun _ _ ↦ OrthomodularProbability.eq_of_full hfull) fun m hm ↦ h ⟨m, hm⟩
   state_sep _ _ h := by
     ext a
     simpa [OrthomodularProbability.toMeasure_binary_singleton_one] using

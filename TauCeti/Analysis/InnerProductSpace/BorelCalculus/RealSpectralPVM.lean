@@ -19,9 +19,8 @@ projection-valued measure `Q.realSpectralPVM hQ : TauCeti.ProjValMeasure ℝ H`.
 
 * `ContinuousLinearMap.realSpectralPVM`: the real spectral projection-valued measure of a bounded
   self-adjoint operator.
-* `ContinuousLinearMap.realSpectralPVM_eq_map`, `ContinuousLinearMap.realSpectralPVM_proj`,
-  `ContinuousLinearMap.realSpectralPVM_diag`: characteristic pushforward, projection, and
-  diagonal-measure equations.
+* `ContinuousLinearMap.realSpectralPVM_eq_map`, `ContinuousLinearMap.realSpectralPVM_diag`:
+  characteristic pushforward and diagonal-measure equations.
 * `ContinuousLinearMap.realSpectralPVM_proj_eq_one_of_spectrum_subset`: any measurable set
   containing `Complex.re '' spectrum ℂ Q` has spectral projection `1`.
 * `ContinuousLinearMap.realSpectralPVM_proj_singleton_one`: for an orthogonal projection `Q`,
@@ -58,15 +57,6 @@ theorem realSpectralPVM_eq_map (Q : H →L[ℂ] H) (hQ : IsSelfAdjoint Q) :
       Q.spectralPVM.map (fun z : spectrum ℂ Q ↦ (z : ℂ).re)
         (Complex.continuous_re.comp continuous_subtypeVal).measurable :=
   (rfl)
-
-theorem realSpectralPVM_proj (Q : H →L[ℂ] H) (hQ : IsSelfAdjoint Q)
-    (E : Set ℝ) (hE : MeasurableSet E) :
-    (Q.realSpectralPVM hQ).proj E hE =
-      letI := hQ.isStarNormal
-      Q.spectralPVM.proj ((fun z : spectrum ℂ Q ↦ (z : ℂ).re) ⁻¹' E)
-        ((Complex.continuous_re.comp continuous_subtypeVal).measurable hE) := by
-  let := hQ.isStarNormal
-  rw [realSpectralPVM_eq_map, ProjValMeasure.map_proj]
 
 theorem realSpectralPVM_diag (Q : H →L[ℂ] H) (hQ : IsSelfAdjoint Q) (ξ : H) :
     (Q.realSpectralPVM hQ).diag ξ =

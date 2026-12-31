@@ -30,7 +30,7 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
   {M : VonNeumannAlgebra H}
 
 /-- If `p ≤ q` in `M.Projection` and `q ⊓ pᶜ = ⊥`, then `p = q`. -/
-theorem eq_of_le_of_inf_compl_eq_bot {p q : M.Projection} (hpq : p ≤ q)
+theorem _root_.LE.le.projection_eq_of_inf_compl_eq_bot {p q : M.Projection} (hpq : p ≤ q)
     (h : q ⊓ pᶜ = ⊥) : p = q := by
   have hinf : (p : H →L[ℂ] H).rangeᗮ ⊓ (q : H →L[ℂ] H).range = ⊥ := by
     have h' := congrArg (fun r : M.Projection ↦ r.closedRange.toSubmodule) h
@@ -52,11 +52,12 @@ noncomputable instance instSigmaOrthomodularPoset :
     simpa only [sup_compl_eq_top] using (isLUB_pair (a := p) (b := pᶜ))
   exists_isLUB_pair_of_isOrtho {p q} _ := ⟨p ⊔ q, isLUB_pair⟩
   eq_of_le_of_isGLB_compl_bot {p q} hpq hbot :=
-    eq_of_le_of_inf_compl_eq_bot hpq (isGLB_pair.unique hbot)
+    hpq.projection_eq_of_inf_compl_eq_bot (isGLB_pair.unique hbot)
   exists_isLUB_range_of_pairwise_isOrtho q _ := ⟨⨆ n, q n, isLUB_iSup⟩
 
 /-- **Orthomodular law** for projections in a concrete von Neumann algebra. -/
-theorem orthomodular {p q : M.Projection} (hpq : p ≤ q) : p ⊔ (q ⊓ pᶜ) = q :=
+theorem _root_.LE.le.projection_orthomodular {p q : M.Projection} (hpq : p ≤ q) :
+    p ⊔ (q ⊓ pᶜ) = q :=
   isLUB_pair.unique (hpq.isLUB_of_le_of_isGLB_compl isGLB_pair)
 
 end VonNeumannAlgebra.Projection

@@ -6,13 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.BorelCalculus.RealSpectralPVM
+public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Orthomodular
 public import TauCeti.Analysis.VonNeumannAlgebra.Lattice
 public import TauCeti.Analysis.VonNeumannAlgebra.NormalState
-public import TauCeti.Analysis.VonNeumannAlgebra.Projection.Orthomodular
-public import TauCeti.Order.Orthomodular.Probability
+public import TauCeti.Analysis.VonNeumannAlgebra.Projection.Probability
 import Mathlib.Analysis.Normed.Module.Normalize
 import TauCeti.Analysis.InnerProductSpace.Projection.Diagonal
-import TauCeti.Analysis.VonNeumannAlgebra.NormalFunctional.CompletelyAdditive
 import TauCeti.MeasureTheory.Measure.Dirac
 
 /-!
@@ -62,102 +61,6 @@ open scoped ENNReal InnerProductSpace ComplexOrder
 
 universe u
 
-namespace VonNeumannAlgebra.NormalState
-
-variable {H : Type u} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-  {M : VonNeumannAlgebra H}
-
-/-- Bundle evaluation of a normal state `ω` on projections of a concrete von Neumann algebra `M`
-as a countably additive probability on `M.Projection`. -/
-noncomputable def toOrthomodularProbability (ω : M.NormalState) :
-    TauCeti.OrthomodularProbability M.Projection where
-  toFun p := ENNReal.ofReal (ω p.toNonneg).re
-  map_bot' := by
-    rw [VonNeumannAlgebra.Projection.toNonneg_bot, Nonneg.coe_zero, map_zero]
-    simp
-  map_top' := by
-    rw [VonNeumannAlgebra.Projection.toNonneg_top, Nonneg.coe_one, ω.map_one]
-    simp
-  hasSum_of_pairwise_isOrtho' q hq s hs := by
-    have hortho : Pairwise fun i j ↦ ((q i : H →L[ℂ] H) * q j) = 0 := fun _ _ hij ↦
-      VonNeumannAlgebra.Projection.le_compl_iff_mul_eq_zero.1 (TauCeti.isOrtho_def.1 (hq hij))
-    have hs_eq : s = ⨆ n, q n := hs.unique isLUB_iSup
-    subst hs_eq
-    have hre : HasSum (fun n ↦ (ω (q n).toNonneg).re)
-        (ω (⨆ n, q n : M.Projection).toNonneg).re := by
-      simpa only [VonNeumannAlgebra.Projection.coe_toNonneg_val,
-        NormalState.toLinearMap_apply] using
-        Complex.hasSum_re (ω.isNormal_toLinearMap.hasSum_iSup hortho)
-    have hnn (n : ℕ) : 0 ≤ (ω (q n).toNonneg).re :=
-      ω.map_re_nonneg (q n).toNonneg.val_nonneg
-    refine CompleteLattice.summable.hasSum_iff.2 ?_
-    rw [← hre.tsum_eq, ENNReal.ofReal_tsum_of_nonneg hnn hre.summable]
-
-@[simp]
-theorem toOrthomodularProbability_apply (ω : M.NormalState) (p : M.Projection) :
-    ω.toOrthomodularProbability p = ENNReal.ofReal (ω p.toNonneg).re :=
-  (rfl)
-
-end VonNeumannAlgebra.NormalState
-
-namespace TauCeti.ProjValMeasure
-
-variable {H : Type u} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-
-private noncomputable def projOfMeasurable (P : ProjValMeasure ℝ H)
-    (E : Set ℝ) (hE : MeasurableSet E) : (⊤ : VonNeumannAlgebra H).Projection :=
-  ⟨P.proj E hE, P.isStarProjection_proj E hE, VonNeumannAlgebra.mem_top⟩
-
-private theorem coe_projOfMeasurable (P : ProjValMeasure ℝ H)
-    (E : Set ℝ) (hE : MeasurableSet E) :
-    ((projOfMeasurable P E hE : (⊤ : VonNeumannAlgebra H).Projection) : H →L[ℂ] H) =
-      P.proj E hE :=
-  (rfl)
-
-private theorem projOfMeasurable_iUnion (P : ProjValMeasure ℝ H)
-    (E : ℕ → Set ℝ) (hE : ∀ n, MeasurableSet (E n))
-    (hdisj : Pairwise (Function.onFun Disjoint E)) :
-    projOfMeasurable P (⋃ n, E n) (MeasurableSet.iUnion hE) =
-      ⨆ n, projOfMeasurable P (E n) (hE n) := by
-  have hortho : Pairwise fun i j ↦
-      ((projOfMeasurable P (E i) (hE i) : H →L[ℂ] H) *
-        projOfMeasurable P (E j) (hE j)) = 0 := fun i j hij ↦ by
-    simp only [coe_projOfMeasurable]
-    exact P.proj_mul_eq_zero_of_disjoint (hE i) (hE j) (hdisj hij)
-  refine VonNeumannAlgebra.Projection.ext (ContinuousLinearMap.ext fun ξ ↦
-    ext_inner_left ℂ fun η ↦ ?_)
-  have h1 := (P.hasSum_proj_of_pairwise_disjoint hE hdisj ξ).mapL (innerSL ℂ η)
-  have h2 := (VonNeumannAlgebra.isNormalFunctional_innerLinearMap ⊤ η ξ).hasSum_iSup hortho
-  simp only [innerSL_apply_apply] at h1
-  simp only [VonNeumannAlgebra.innerLinearMap_apply, coe_projOfMeasurable] at h2
-  rw [coe_projOfMeasurable]
-  exact h1.unique h2
-
-/-- Convert a real projection-valued measure into an orthomodular Borel measure valued in the
-projection lattice `(⊤ : VonNeumannAlgebra H).Projection`. -/
-noncomputable def toOrthomodularBorelMeasure (P : ProjValMeasure ℝ H) :
-    OrthomodularBorelMeasure (⊤ : VonNeumannAlgebra H).Projection where
-  apply := projOfMeasurable P
-  apply_empty' := VonNeumannAlgebra.Projection.ext
-    (P.proj_empty.trans VonNeumannAlgebra.Projection.coe_bot.symm)
-  apply_univ' := VonNeumannAlgebra.Projection.ext
-    (P.proj_univ.trans VonNeumannAlgebra.Projection.coe_top.symm)
-  isOrtho_of_disjoint' hE hF hEF :=
-    isOrtho_def.2 (VonNeumannAlgebra.Projection.le_compl_iff_mul_eq_zero.2
-      (P.proj_mul_eq_zero_of_disjoint hE hF hEF))
-  isLUB_iUnion' E hE hdisj := by
-    rw [projOfMeasurable_iUnion P E hE hdisj]
-    exact isLUB_iSup
-
-@[simp]
-theorem coe_toOrthomodularBorelMeasure_apply (P : ProjValMeasure ℝ H)
-    (E : Set ℝ) (hE : MeasurableSet E) :
-    ((P.toOrthomodularBorelMeasure.apply E hE : (⊤ : VonNeumannAlgebra H).Projection) :
-      H →L[ℂ] H) = P.proj E hE :=
-  (rfl)
-
-end TauCeti.ProjValMeasure
-
 namespace ContinuousLinearMap
 
 variable {H : Type u} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
@@ -195,33 +98,37 @@ theorem isProbabilityMeasure_vectorOutcomeLaw (Q : H →L[ℂ] H) (hQ : IsSelfAd
 /-- The spectral outcome law of a bounded self-adjoint operator `Q` in a normal state `ω`. -/
 noncomputable def normalOutcomeLaw (Q : H →L[ℂ] H) (hQ : IsSelfAdjoint Q)
     (ω : (⊤ : VonNeumannAlgebra H).NormalState) : Measure ℝ :=
-  ω.toOrthomodularProbability.toMeasure (Q.realSpectralPVM hQ).toOrthomodularBorelMeasure
+  ω.toOrthomodularProbability.toMeasure
+    ((Q.realSpectralPVM hQ).toOrthomodularBorelMeasure fun _ _ ↦ VonNeumannAlgebra.mem_top)
 
 theorem normalOutcomeLaw_eq_toMeasure (Q : H →L[ℂ] H) (hQ : IsSelfAdjoint Q)
     (ω : (⊤ : VonNeumannAlgebra H).NormalState) :
     Q.normalOutcomeLaw hQ ω =
-      ω.toOrthomodularProbability.toMeasure (Q.realSpectralPVM hQ).toOrthomodularBorelMeasure :=
+      ω.toOrthomodularProbability.toMeasure
+        ((Q.realSpectralPVM hQ).toOrthomodularBorelMeasure fun _ _ ↦ VonNeumannAlgebra.mem_top) :=
   (rfl)
 
 theorem normalOutcomeLaw_apply (Q : H →L[ℂ] H) (hQ : IsSelfAdjoint Q)
     (ω : (⊤ : VonNeumannAlgebra H).NormalState) {E : Set ℝ} (hE : MeasurableSet E) :
     Q.normalOutcomeLaw hQ ω E =
       ENNReal.ofReal (ω ⟨(Q.realSpectralPVM hQ).proj E hE, VonNeumannAlgebra.mem_top⟩).re := by
+  let hP : ∀ F hF, (Q.realSpectralPVM hQ).proj F hF ∈ (⊤ : VonNeumannAlgebra H) :=
+    fun _ _ ↦ VonNeumannAlgebra.mem_top
   rw [normalOutcomeLaw_eq_toMeasure,
     ω.toOrthomodularProbability.toMeasure_apply _ hE,
     VonNeumannAlgebra.NormalState.toOrthomodularProbability_apply,
     VonNeumannAlgebra.Projection.coe_toNonneg_val]
-  have heq : (⟨((Q.realSpectralPVM hQ).toOrthomodularBorelMeasure.apply E hE : H →L[ℂ] H),
-      ((Q.realSpectralPVM hQ).toOrthomodularBorelMeasure.apply E hE).coe_mem⟩ :
+  have heq : (⟨(((Q.realSpectralPVM hQ).toOrthomodularBorelMeasure hP).apply E hE : H →L[ℂ] H),
+      (((Q.realSpectralPVM hQ).toOrthomodularBorelMeasure hP).apply E hE).coe_mem⟩ :
       (⊤ : VonNeumannAlgebra H).toStarSubalgebra) =
       ⟨(Q.realSpectralPVM hQ).proj E hE, VonNeumannAlgebra.mem_top⟩ :=
-    Subtype.ext ((Q.realSpectralPVM hQ).coe_toOrthomodularBorelMeasure_apply E hE)
+    Subtype.ext ((Q.realSpectralPVM hQ).coe_toOrthomodularBorelMeasure_apply hP E hE)
   rw [heq]
 
 instance isProbabilityMeasure_normalOutcomeLaw (Q : H →L[ℂ] H) (hQ : IsSelfAdjoint Q)
     (ω : (⊤ : VonNeumannAlgebra H).NormalState) : IsProbabilityMeasure (Q.normalOutcomeLaw hQ ω) :=
-  inferInstanceAs (IsProbabilityMeasure
-    (ω.toOrthomodularProbability.toMeasure (Q.realSpectralPVM hQ).toOrthomodularBorelMeasure))
+  inferInstanceAs (IsProbabilityMeasure (ω.toOrthomodularProbability.toMeasure
+    ((Q.realSpectralPVM hQ).toOrthomodularBorelMeasure fun _ _ ↦ VonNeumannAlgebra.mem_top)))
 
 theorem normalOutcomeLaw_ofUnitVector (Q : H →L[ℂ] H) (hQ : IsSelfAdjoint Q)
     (ξ : H) (hξ : ‖ξ‖ = 1) :
@@ -246,22 +153,16 @@ theorem normalOutcomeLaw_eq_one_of_spectrum_subset (Q : H →L[ℂ] H) (hQ : IsS
 
 /-- The normal outcome law of a real scalar operator `c • 1` is the Dirac mass at `c`. -/
 theorem normalOutcomeLaw_smul_one (c : ℝ)
-    (hQ : IsSelfAdjoint ((c : ℂ) • (1 : H →L[ℂ] H)))
     (ω : (⊤ : VonNeumannAlgebra H).NormalState) :
-    ((c : ℂ) • (1 : H →L[ℂ] H)).normalOutcomeLaw hQ ω = Measure.dirac c := by
-  have : Nontrivial (H →L[ℂ] H) := ⟨⟨1, 0, fun h ↦ by
-    have h1 : ω 1 = ω 0 := congrArg (fun T : H →L[ℂ] H ↦
-      ω ⟨T, VonNeumannAlgebra.mem_top⟩) h
-    simp at h1⟩⟩
-  have hspec : spectrum ℂ ((c : ℂ) • (1 : H →L[ℂ] H)) = {(c : ℂ)} := by
-    rw [← Algebra.algebraMap_eq_smul_one]
-    exact spectrum.scalar_eq (A := H →L[ℂ] H) (c : ℂ)
+    ((c : ℂ) • (1 : H →L[ℂ] H)).normalOutcomeLaw
+      (((Complex.im_eq_zero_iff_isSelfAdjoint (c : ℂ)).1 (Complex.ofReal_im c)).smul
+        (IsSelfAdjoint.one _)) ω = Measure.dirac c := by
   refine Measure.eq_dirac_of_measure_singleton_eq_one ?_
-  refine ((c : ℂ) • (1 : H →L[ℂ] H)).normalOutcomeLaw_eq_one_of_spectrum_subset hQ ω
+  refine ((c : ℂ) • (1 : H →L[ℂ] H)).normalOutcomeLaw_eq_one_of_spectrum_subset _ ω
     (measurableSet_singleton c) ?_
   rintro _ ⟨z, hz, rfl⟩
-  rw [hspec, mem_singleton_iff] at hz
-  simp [hz]
+  rw [← Algebra.algebraMap_eq_smul_one] at hz
+  simp [Set.mem_singleton_iff.1 (CFC.spectrum_algebraMap_subset (A := H →L[ℂ] H) (c : ℂ) hz)]
 
 /-! ### The projection criterion -/
 
@@ -438,8 +339,9 @@ theorem exists_two_smul_one_not_isStarProjection_and_normalOutcomeLaw_mem_zero_o
       ¬ IsStarProjection ((2 : ℂ) • (1 : H →L[ℂ] H)) ∧
       ∀ (ω : (⊤ : VonNeumannAlgebra H).NormalState) {E : Set ℝ}, MeasurableSet E →
         ((2 : ℂ) • (1 : H →L[ℂ] H)).normalOutcomeLaw hQ ω E ∈ ({0, 1} : Set ℝ≥0∞) := by
-  have hQ : IsSelfAdjoint ((2 : ℂ) • (1 : H →L[ℂ] H)) := by
-    rw [IsSelfAdjoint, star_smul, star_one]; norm_num
+  have hQ : IsSelfAdjoint ((2 : ℂ) • (1 : H →L[ℂ] H)) :=
+    ((Complex.im_eq_zero_iff_isSelfAdjoint ((2 : ℝ) : ℂ)).1 (Complex.ofReal_im 2)).smul
+      (IsSelfAdjoint.one _)
   have hspec : spectrum ℂ ((2 : ℂ) • (1 : H →L[ℂ] H)) = {2} := by
     rw [← Algebra.algebraMap_eq_smul_one]
     exact spectrum.scalar_eq (A := H →L[ℂ] H) 2
@@ -450,7 +352,7 @@ theorem exists_two_smul_one_not_isStarProjection_and_normalOutcomeLaw_mem_zero_o
     norm_num at h01
   · intro ω E hE
     have hlaw : ((2 : ℂ) • (1 : H →L[ℂ] H)).normalOutcomeLaw hQ ω = Measure.dirac (2 : ℝ) :=
-      ContinuousLinearMap.normalOutcomeLaw_smul_one 2 hQ ω
+      ContinuousLinearMap.normalOutcomeLaw_smul_one 2 ω
     rw [hlaw, Measure.dirac_apply' _ hE]
     by_cases h2 : (2 : ℝ) ∈ E <;> simp [h2]
 
