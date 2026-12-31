@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Smooth.AugmentedIwasawaAlgebra.Completed
+import TauCeti.Algebra.Algebra.Tower
 
 /-!
 # The augmented Iwasawa algebra of a topological group
@@ -13,12 +14,15 @@ public import TauCeti.RepresentationTheory.Smooth.AugmentedIwasawaAlgebra.Comple
 The augmented Iwasawa algebra `A⟨G⟩` of a topological group `G` over a commutative ring `A`
 receives a canonical homomorphism from the group algebra `A[G]`, contains the completed group
 algebras `A[[U]]` of the compact open subgroups `U` of `G`, and acts on every smooth representation
-of `G` over `A`. The map from `A[G]` need not be injective: elements of `G` that lie in the same
-left cosets of all open subgroups have the same image. The algebra is usually defined, for a choice
-of `U`, as `A[G] ⊗_{A[U]} A[[U]]`, with a product built from double coset representatives. Here it
-is defined without a choice, as the subalgebra of compactly supported elements of the completion
+of `G` over `A`. The definition and the action only need `A` to be a commutative semiring.
+
+The map from `A[G]` need not be injective: elements of `G` that lie in the same left cosets of all
+open subgroups have the same image. The algebra is usually defined, for a choice of `U`, as
+`A[G] ⊗_{A[U]} A[[U]]`, with a product built from double coset representatives. Here it is defined
+without a choice, as the subalgebra of compactly supported elements of the completion
 `lim_V A[G ⧸ V]` over all open subgroups `V` (`TauCeti.cosetCompletion`). The description as a
-tensor product, for every `U`, is `TauCeti.augmentedIwasawaAlgebra.tensorEquiv`.
+tensor product, for every `U`, is `TauCeti.augmentedIwasawaAlgebra.tensorAlgEquiv`, and the double
+coset formula is `TauCeti.augmentedIwasawaAlgebra.tmul_mul_tmul_eq_sum_mackeySubgroup`.
 
 The action on a smooth representation is the unique extension of the action of `G` for which
 `A[[U]]` acts on each vector through a finite level, and conversely an `A⟨G⟩`-module with this
@@ -38,6 +42,8 @@ property is a smooth representation of `G`.
 
 * `TauCeti.augmentedIwasawaAlgebra.exists_eq_sum`: every element is a finite sum of products `s * a`
   with `a` in the completed group algebra of a given compact open subgroup.
+* `TauCeti.augmentedIwasawaAlgebra.ofCompleted_mul_of`: moving an element of `A[[Γ]]` past a group
+  element conjugates the homomorphism.
 * `TauCeti.augmentedIwasawaAlgebra.algHom_ext`: a homomorphism out of `A⟨G⟩` is determined on `G`
   and on the completed group algebra of one compact open subgroup.
 * `Representation.IntertwiningMap.map_asAugmentedIwasawaAlgebraHom`: equivariant maps are linear
@@ -62,10 +68,10 @@ universe u v
 
 namespace TauCeti
 
-/-- **The augmented Iwasawa algebra** `A⟨G⟩` of a topological group `G` over a commutative ring
+/-- **The augmented Iwasawa algebra** `A⟨G⟩` of a topological group `G` over a commutative semiring
 `A`: the subalgebra of compactly supported elements of the completion `lim_U A[G ⧸ U]` of `A[G]`
 over the open subgroups `U` of `G`. -/
-noncomputable def augmentedIwasawaAlgebra (A : Type u) [CommRing A] (G : Type v) [Group G]
+noncomputable def augmentedIwasawaAlgebra (A : Type u) [CommSemiring A] (G : Type v) [Group G]
     [TopologicalSpace G] [ContinuousMul G] : Subalgebra A (cosetCompletion A G) where
   carrier := {x | ∃ C : Set G, IsCompact C ∧ x.IsSupportedOn C}
   mul_mem' := by
@@ -81,7 +87,10 @@ noncomputable def augmentedIwasawaAlgebra (A : Type u) [CommRing A] (G : Type v)
 
 namespace augmentedIwasawaAlgebra
 
-variable {A : Type u} [CommRing A] {G : Type v} [Group G] [TopologicalSpace G] [ContinuousMul G]
+section Of
+
+variable {A : Type u} [CommSemiring A] {G : Type v} [Group G] [TopologicalSpace G]
+  [ContinuousMul G]
 
 /-- The augmented Iwasawa algebra consists of the elements supported on a compact set. -/
 theorem mem_iff {x : cosetCompletion A G} :
@@ -93,23 +102,28 @@ variable (A G) in
 `MonoidAlgebra.lift A _ G (of A G)` is the canonical map from the group algebra `A[G]`. -/
 noncomputable def of : G →* augmentedIwasawaAlgebra A G :=
   (cosetCompletion.of A G).codRestrict (augmentedIwasawaAlgebra A G) fun _ ↦
-    ⟨_, isCompact_singleton, cosetCompletion.isSupportedOn_of rfl⟩
+    mem_iff.2 ⟨_, isCompact_singleton, cosetCompletion.isSupportedOn_of rfl⟩
 
 @[simp]
 theorem coe_of (g : G) : (of A G g : cosetCompletion A G) = cosetCompletion.of A G g :=
   (rfl)
 
+end Of
+
+variable {A : Type u} [CommRing A] {G : Type v} [Group G] [TopologicalSpace G] [ContinuousMul G]
+
 section Completed
 
 variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ] [CompactSpace Γ]
-  [SeparatelyContinuousMul Γ] (φ : Γ →* G) (hφ : Continuous φ)
+  (φ : Γ →* G) (hφ : Continuous φ)
 
 /-- The map from the completed group algebra of a compact group `Γ` to the augmented Iwasawa
 algebra of `G` induced by a continuous homomorphism `φ : Γ → G`, for instance the inclusion of a
 compact subgroup. -/
 noncomputable def ofCompleted : completedGroupAlgebra A Γ →ₐ[A] augmentedIwasawaAlgebra A G :=
   (cosetCompletion.ofCompleted φ hφ).codRestrict (augmentedIwasawaAlgebra A G) fun x ↦
-    ⟨_, by simpa using isCompact_range hφ, cosetCompletion.isSupportedOn_ofCompleted φ hφ x⟩
+    mem_iff.2
+      ⟨_, by simpa using isCompact_range hφ, cosetCompletion.isSupportedOn_ofCompleted φ hφ x⟩
 
 @[simp]
 theorem coe_ofCompleted (x : completedGroupAlgebra A Γ) :
@@ -121,6 +135,14 @@ theorem coe_ofCompleted (x : completedGroupAlgebra A Γ) :
 theorem ofCompleted_of (γ : Γ) :
     ofCompleted φ hφ (completedGroupAlgebra.of A Γ γ) = of A G (φ γ) :=
   Subtype.ext (by simp)
+
+/-- **Group elements intertwine the maps from completed group algebras.** If `φ` and `ψ` are
+continuous homomorphisms from a compact group to `G` with `φ(γ) g = g ψ(γ)` for all `γ`, then
+`φ_*(x) g = g ψ_*(x)` for all `x ∈ A[[Γ]]`. -/
+theorem ofCompleted_mul_of (ψ : Γ →* G) (hψ : Continuous ψ) {g : G}
+    (h : ∀ γ, φ γ * g = g * ψ γ) (x : completedGroupAlgebra A Γ) :
+    ofCompleted φ hφ x * of A G g = of A G g * ofCompleted ψ hψ x :=
+  Subtype.ext (by simpa using cosetCompletion.ofCompleted_mul_of φ hφ ψ hψ h x)
 
 /-- The two maps from the group algebra `A[Γ]` to `A⟨G⟩`, through `A[G]` and through `A[[Γ]]`,
 agree. -/
@@ -137,7 +159,7 @@ theorem lift_of_mapDomain (a : MonoidAlgebra A Γ) :
 from their completed group algebras to `A⟨G⟩` are compatible. -/
 @[simp]
 theorem ofCompleted_map {Δ : Type*} [Group Δ] [TopologicalSpace Δ] [CompactSpace Δ]
-    [SeparatelyContinuousMul Δ] (ψ : Δ →* Γ) (hψ : Continuous ψ) (x : completedGroupAlgebra A Δ) :
+    (ψ : Δ →* Γ) (hψ : Continuous ψ) (x : completedGroupAlgebra A Δ) :
     ofCompleted φ hφ (completedGroupAlgebra.map A ψ hψ x) =
       ofCompleted (φ.comp ψ) (hφ.comp hψ) x :=
   Subtype.ext (by simp)
@@ -147,15 +169,15 @@ end Completed
 section OpenEmbedding
 
 variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ] [CompactSpace Γ]
-  [SeparatelyContinuousMul Γ] {φ : Γ →* G} (hφ : IsOpenEmbedding φ)
+  {φ : Γ →* G} (hφ : IsOpenEmbedding φ)
 
 include hφ
 
 /-- The completed group algebra of a compact open subgroup embeds in the augmented Iwasawa
 algebra. -/
-theorem ofCompleted_injective : Function.Injective (ofCompleted (A := A) φ hφ.continuous) :=
-  fun x y h ↦ cosetCompletion.ofCompleted_injective hφ <| by
-    simpa using congrArg Subtype.val h
+theorem ofCompleted_injective : Function.Injective (ofCompleted (A := A) φ hφ.continuous) := by
+  rw [ofCompleted, AlgHom.injective_codRestrict]
+  exact cosetCompletion.ofCompleted_injective hφ
 
 /-- **The augmented Iwasawa algebra is generated by `G` and the completed group algebra of one
 compact open subgroup**: every element is a finite sum of products `s * a` with `s` in a given set
@@ -206,8 +228,11 @@ namespace Representation
 
 open TauCeti TauCeti.augmentedIwasawaAlgebra
 
-variable {A : Type u} [CommRing A] {G : Type v} [Group G] [TopologicalSpace G] [ContinuousMul G]
-  {V : Type*} [AddCommGroup V] [Module A V]
+variable {G : Type v} [Group G] [TopologicalSpace G] [ContinuousMul G]
+
+section Action
+
+variable {A : Type u} [CommSemiring A] {V : Type*} [AddCommMonoid V] [Module A V]
 
 /-- **The action of the augmented Iwasawa algebra on a smooth representation** `ρ` of `G`, as an
 algebra homomorphism to the endomorphisms. It extends `ρ`
@@ -229,7 +254,7 @@ theorem asAugmentedIwasawaAlgebraHom_of (ρ : Representation A G V) [IsSmooth ρ
   rw [asAugmentedIwasawaAlgebraHom_apply, coe_of, cosetCompletionHom_of]
 
 /-- An equivariant map of smooth representations is linear over `A⟨G⟩`. -/
-theorem IntertwiningMap.map_asAugmentedIwasawaAlgebraHom {W : Type*} [AddCommGroup W] [Module A W]
+theorem IntertwiningMap.map_asAugmentedIwasawaAlgebraHom {W : Type*} [AddCommMonoid W] [Module A W]
     {ρ : Representation A G V} {σ : Representation A G W} [IsSmooth ρ] [IsSmooth σ]
     (f : ρ.IntertwiningMap σ) (x : augmentedIwasawaAlgebra A G) (v : V) :
     f (ρ.asAugmentedIwasawaAlgebraHom x v) = σ.asAugmentedIwasawaAlgebraHom x (f v) :=
@@ -254,12 +279,14 @@ theorem augmentedIwasawaAlgebraModule_smul (ρ : Representation A G V) [IsSmooth
 theorem isScalarTower_augmentedIwasawaAlgebraModule (ρ : Representation A G V) [IsSmooth ρ] :
     letI := ρ.augmentedIwasawaAlgebraModule
     IsScalarTower A (augmentedIwasawaAlgebra A G) V :=
-  letI := ρ.augmentedIwasawaAlgebraModule
-  ⟨fun a x v ↦ congr($(map_smul ρ.asAugmentedIwasawaAlgebraHom a x) v)⟩
+  ρ.asAugmentedIwasawaAlgebraHom.isScalarTower_compHom (M := V)
+
+end Action
 
 section Completed
 
-variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ] [CompactSpace Γ] [SeparatelyContinuousMul Γ]
+variable {A : Type u} [CommRing A] {V : Type*} [AddCommGroup V] [Module A V]
+  {Γ : Type*} [Group Γ] [TopologicalSpace Γ] [CompactSpace Γ]
 
 /-- The action of `A⟨G⟩` extends the action of the completed group algebra of a compact group `Γ`
 mapping to `G`. -/
@@ -287,8 +314,7 @@ theorem isSmooth_of_augmentedIwasawaAlgebra {φ : Γ →* G} (hφ : Continuous �
   have h := hN (completedGroupAlgebra.of A Γ n - 1) <| by
     rw [map_sub, completedGroupAlgebra.proj_of, map_one, MonoidAlgebra.one_def,
       (QuotientGroup.eq_one_iff n).2 hn, sub_self]
-  rw [map_sub, ofCompleted_of, map_one, map_sub, map_one, LinearMap.sub_apply, sub_eq_zero] at h
-  exact h
+  exact mem_stabilizer.2 <| by simpa [sub_eq_zero] using h
 
 /-- **The action of `A⟨G⟩` is the unique extension** of a smooth representation of `G` for which
 the completed group algebra of one compact open subgroup acts on each vector through a finite

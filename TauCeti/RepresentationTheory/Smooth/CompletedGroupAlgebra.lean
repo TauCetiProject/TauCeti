@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Smooth.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Map
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.Intertwining
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Map
 
 /-!
 # Smooth representations as modules over the completed group algebra
@@ -198,12 +199,14 @@ theorem HasOpenNormalInvariants.comp [HasOpenNormalInvariants ρ] {Δ : Type*} [
 variable {ρ} in
 /-- Every vector of a smooth representation is fixed by an open normal subgroup of `Δ` after
 restriction along a continuous homomorphism from a compact group `Δ`. The group `Γ` need not be
-compact. -/
-theorem IsSmooth.hasOpenNormalInvariants_comp [IsSmooth ρ] {Δ : Type*} [Group Δ]
-    [TopologicalSpace Δ] [CompactSpace Δ] [SeparatelyContinuousMul Δ] {ψ : Δ →* Γ}
-    (hψ : Continuous ψ) : HasOpenNormalInvariants (ρ.comp ψ) :=
-  have := IsSmooth.comp (ρ := ρ) hψ
-  inferInstance
+compact, and only its multiplication is assumed to be separately continuous. -/
+theorem IsSmooth.hasOpenNormalInvariants_comp [SeparatelyContinuousMul Γ] [IsSmooth ρ] {Δ : Type*}
+    [Group Δ] [TopologicalSpace Δ] [CompactSpace Δ] {ψ : Δ →* Γ} (hψ : Continuous ψ) :
+    HasOpenNormalInvariants (ρ.comp ψ) :=
+  ⟨fun v ↦ by
+    obtain ⟨N, hN⟩ := OpenSubgroup.exists_openNormalSubgroup_le_comap hψ
+      ⟨ρ.stabilizer v, IsSmooth.isOpen_stabilizer v⟩
+    exact ⟨N, mem_invariants_comp_subtype_iff.2 hN⟩⟩
 
 /-- Every vector of a smooth representation of a commutative group is fixed by an open normal
 subgroup, its stabilizer. -/

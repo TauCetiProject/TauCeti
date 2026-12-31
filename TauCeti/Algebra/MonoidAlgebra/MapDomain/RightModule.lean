@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Module.Opposite
 public import Mathlib.Algebra.Module.RingHom
 public import Mathlib.Algebra.MonoidAlgebra.MapDomain
-public import Mathlib.Algebra.Ring.Opposite
 
 /-!
 # The right module structure on a monoid algebra along a homomorphism

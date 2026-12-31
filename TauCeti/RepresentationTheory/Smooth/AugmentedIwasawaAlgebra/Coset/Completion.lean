@@ -11,7 +11,7 @@ public import TauCeti.RepresentationTheory.Smooth.Basic
 /-!
 # The completion of a group algebra along the open subgroups
 
-Let `A` be a commutative ring and `G` a topological group. This file defines the inverse limit
+Let `A` be a commutative semiring and `G` a topological group. This file defines the inverse limit
 `lim_U A[G ⧸ U]` of the permutation modules on the cosets of the open subgroups `U` of `G`, and
 makes it an `A`-algebra that acts on every smooth representation of `G` over `A`.
 
@@ -63,7 +63,7 @@ universe u v
 
 namespace TauCeti
 
-variable (A : Type u) [CommRing A] (G : Type v) [Group G] [TopologicalSpace G]
+variable (A : Type u) [CommSemiring A] (G : Type v) [Group G] [TopologicalSpace G]
 
 /-- The families of elements of the permutation modules `A[G ⧸ U]`, `U` ranging over the open
 subgroups of `G`, that are compatible along the quotient maps `G ⧸ U → G ⧸ V` for `U ≤ V`. This is
@@ -101,8 +101,8 @@ namespace Representation
 
 open TauCeti
 
-variable {A : Type u} [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
-  {V W : Type*} [AddCommGroup V] [Module A V] [AddCommGroup W] [Module A W]
+variable {A : Type u} [CommSemiring A] {G : Type v} [Group G] [TopologicalSpace G]
+  {V W : Type*} [AddCommMonoid V] [Module A V] [AddCommMonoid W] [Module A W]
   (ρ : Representation A G V) (σ : Representation A G W) [IsSmooth ρ] [IsSmooth σ]
 
 /-- The action of a compatible family on a vector, through the stabilizer of the vector. -/
@@ -161,7 +161,7 @@ end Representation
 
 namespace TauCeti
 
-variable {A : Type u} [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
+variable {A : Type u} [CommSemiring A] {G : Type v} [Group G] [TopologicalSpace G]
 
 /-! ### The product of compatible families -/
 
@@ -172,7 +172,7 @@ private noncomputable def of (g : G) : cosetFamilies A G :=
   ⟨fun _ ↦ MonoidAlgebra.single (g : G ⧸ _) 1, fun _ _ _ ↦ by
     rw [MonoidAlgebra.mapDomain_single, Subgroup.quotientMapOfLE_apply_mk]⟩
 
-private theorem cosetFamilyHom_of {V : Type*} [AddCommGroup V] [Module A V]
+private theorem cosetFamilyHom_of {V : Type*} [AddCommMonoid V] [Module A V]
     (ρ : Representation A G V) [IsSmooth ρ] (g : G) (v : V) :
     ρ.cosetFamilyHom (of g) v = ρ g v := by
   rw [ρ.cosetFamilyHom_eq _ ⟨_, IsSmooth.isOpen_stabilizer (ρ := ρ) v⟩ le_rfl, of,
@@ -197,7 +197,7 @@ private theorem mul_val (x y : cosetFamilies A G) (U : OpenSubgroup G) :
     (mul x y).val U = (ofMulAction A G (G ⧸ (U : Subgroup G))).cosetFamilyHom x (y.val U) :=
   rfl
 
-private theorem cosetFamilyHom_mul {V : Type*} [AddCommGroup V] [Module A V]
+private theorem cosetFamilyHom_mul {V : Type*} [AddCommMonoid V] [Module A V]
     (ρ : Representation A G V) [IsSmooth ρ] (x y : cosetFamilies A G) (v : V) :
     ρ.cosetFamilyHom (mul x y) v = ρ.cosetFamilyHom x (ρ.cosetFamilyHom y v) := by
   obtain ⟨U, hU⟩ : ∃ U : OpenSubgroup G, (U : Subgroup G) ≤ ρ.stabilizer v :=
@@ -209,10 +209,10 @@ omit [SeparatelyContinuousMul G] in
 private theorem ext {x y : cosetFamilies A G} (h : ∀ U, x.val U = y.val U) : x = y :=
   Subtype.ext (funext h)
 
-/-- The ring of compatible families. -/
+/-- The semiring of compatible families. -/
 @[instance_reducible]
-private noncomputable def ring : Ring (cosetFamilies A G) where
-  __ := (inferInstance : AddCommGroup (cosetFamilies A G))
+private noncomputable def semiring : Semiring (cosetFamilies A G) where
+  __ := (inferInstance : AddCommMonoid (cosetFamilies A G))
   mul := mul
   one := of 1
   mul_assoc x y z := ext fun U ↦ cosetFamilyHom_mul _ x y (z.val U)
@@ -227,26 +227,30 @@ private noncomputable def ring : Ring (cosetFamilies A G) where
 /-- The algebra of compatible families, with the scalar action on each component. -/
 @[instance_reducible]
 private noncomputable def algebra :
-    letI := ring (A := A) (G := G)
+    letI := semiring (A := A) (G := G)
     Algebra A (cosetFamilies A G) :=
-  letI := ring (A := A) (G := G)
+  letI := semiring (A := A) (G := G)
   Algebra.ofModule
     (fun a x y ↦ ext fun U ↦ congr($(map_smul (cosetFamilyHom _) a x) (y.val U)))
     (fun a x y ↦ ext fun U ↦ map_smul (cosetFamilyHom _ x) a (y.val U))
 
 end cosetFamilies
 
-/-! ### The ring structure -/
+/-! ### The algebra structure -/
 
 namespace cosetCompletion
 
 variable [SeparatelyContinuousMul G]
 
-@[no_expose] noncomputable instance : Ring (cosetCompletion A G) :=
-  cosetFamilies.ring
+@[no_expose] noncomputable instance : Semiring (cosetCompletion A G) :=
+  cosetFamilies.semiring
 
 @[no_expose] noncomputable instance : Algebra A (cosetCompletion A G) :=
   cosetFamilies.algebra
+
+/-- Over a commutative ring the completion is a ring, with the negation of the scalar action. -/
+noncomputable instance {A : Type u} [CommRing A] : Ring (cosetCompletion A G) :=
+  Algebra.semiringToRing A
 
 variable (A G) in
 /-- The component of an element of the completion at the open subgroup `U`, in `A[G ⧸ U]`. The
@@ -323,9 +327,9 @@ namespace Representation
 
 open TauCeti cosetCompletion
 
-variable {A : Type u} [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
+variable {A : Type u} [CommSemiring A] {G : Type v} [Group G] [TopologicalSpace G]
   [SeparatelyContinuousMul G]
-  {V W : Type*} [AddCommGroup V] [Module A V] [AddCommGroup W] [Module A W]
+  {V W : Type*} [AddCommMonoid V] [Module A V] [AddCommMonoid W] [Module A W]
   (ρ : Representation A G V) (σ : Representation A G W) [IsSmooth ρ] [IsSmooth σ]
 
 /-! ### The action on smooth representations -/
@@ -362,7 +366,7 @@ end Representation
 
 namespace TauCeti.cosetCompletion
 
-variable {A : Type u} [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
+variable {A : Type u} [CommSemiring A] {G : Type v} [Group G] [TopologicalSpace G]
   [SeparatelyContinuousMul G]
 
 /-- **The multiplication of the completion**: the component of `x * y` at `U` is the action of `x`

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.MonoidAlgebra.MapDomain.RightModule
 public import TauCeti.RepresentationTheory.Smooth.AugmentedIwasawaAlgebra.Basic
 public import TauCeti.RingTheory.Flat.Balanced.Basic
 import TauCeti.RingTheory.Flat.Balanced.Projective
@@ -16,10 +15,8 @@ import TauCeti.RingTheory.Flat.Balanced.Projective
 Let `φ : Γ → G` be an open embedding of a compact group into a topological group, for instance the
 inclusion of a compact open subgroup `U`. This file describes the augmented Iwasawa algebra `A⟨G⟩`
 as a right module over `A[[Γ]]`: it is free on any set of representatives of the left cosets of
-the image of `Γ`, hence flat, and multiplication is an isomorphism
-`A[G] ⊗_{A[Γ]} A[[Γ]] ≃ A⟨G⟩`. Since the target does not depend on `Γ`, the tensor products for
-different compact open subgroups are canonically isomorphic, compatibly with one another and with
-the maps from `G` and from the completed group algebras.
+the image of `Γ`, hence flat. The tensor product description `A[G] ⊗_{A[Γ]} A[[Γ]] ≃ A⟨G⟩`, which
+follows, is in `TauCeti.RepresentationTheory.Smooth.AugmentedIwasawaAlgebra.TensorProduct`.
 
 The basis generalizes `TauCeti.completedGroupAlgebra.basisLeftTransversal`, the basis of `R[[Γ]]`
 over `R[[H]]` for an open subgroup `H` of finite index. Here the index may be infinite: an element
@@ -33,8 +30,6 @@ are definitions, not instances.
 * `TauCeti.augmentedIwasawaAlgebra.rightModule A φ hφ`: the right `A[[Γ]]`-module `A⟨G⟩`.
 * `TauCeti.augmentedIwasawaAlgebra.basisLeftTransversal hφ hS`: its basis given by a set `S` of
   representatives of the left cosets of the image of `Γ`.
-* `TauCeti.augmentedIwasawaAlgebra.tensorEquiv hφ`: the isomorphism
-  `A[G] ⊗_{A[Γ]} A[[Γ]] ≃ A⟨G⟩`, `m ⊗ x ↦ m * x`.
 
 ## Main results
 
@@ -45,7 +40,7 @@ are definitions, not instances.
 ## References
 
 * J. Shotton, *The category of finitely presented smooth mod `p` representations of `GL₂(F)`*,
-  Doc. Math. 25 (2020), 143–157, Proposition 3.2 and Lemma 3.3.
+  Doc. Math. 25 (2020), 143–157, Lemma 3.3.
 -/
 
 public section
@@ -57,7 +52,7 @@ universe u v
 namespace TauCeti.augmentedIwasawaAlgebra
 
 variable {A : Type u} [CommRing A] {G : Type v} [Group G] [TopologicalSpace G] [ContinuousMul G]
-  {Γ : Type*} [Group Γ] [TopologicalSpace Γ] [CompactSpace Γ] [SeparatelyContinuousMul Γ]
+  {Γ : Type*} [Group Γ] [TopologicalSpace Γ] [CompactSpace Γ]
 
 section Module
 
@@ -187,112 +182,5 @@ theorem balancedFlat_rightModule :
   inferInstance
 
 end Free
-
-/-! ### The tensor product description -/
-
-section TensorProduct
-
-/-- The multiplication map `A[G] ⊗_{A[Γ]} A[[Γ]] → A⟨G⟩`, `m ⊗ x ↦ m * x`. -/
-private noncomputable def tensorHom (hφ : Continuous φ) :
-    letI := MonoidAlgebra.mapDomainRightModule A φ
-    letI := completedGroupAlgebra.groupAlgebraLeftModule A Γ
-    BalancedTensorProduct A (MonoidAlgebra A Γ) (MonoidAlgebra A G) (completedGroupAlgebra A Γ)
-      →ₗ[A] augmentedIwasawaAlgebra A G :=
-  letI := MonoidAlgebra.mapDomainRightModule A φ
-  letI := completedGroupAlgebra.groupAlgebraLeftModule A Γ
-  BalancedTensorProduct.lift
-    ((LinearMap.mul A (augmentedIwasawaAlgebra A G)).compl₁₂
-      (MonoidAlgebra.lift A _ G (of A G)).toLinearMap (ofCompleted φ hφ).toLinearMap)
-    fun a m x ↦ by
-      simp only [LinearMap.compl₁₂_apply, LinearMap.mul_apply', AlgHom.toLinearMap_apply,
-        MonoidAlgebra.mapDomainRightModule_smul, unop_op,
-        completedGroupAlgebra.groupAlgebraLeftModule_smul, map_mul, lift_of_mapDomain φ hφ,
-        mul_assoc]
-
-private theorem tensorHom_tmul (hφ : Continuous φ) (m : MonoidAlgebra A G)
-    (x : completedGroupAlgebra A Γ) :
-    letI := MonoidAlgebra.mapDomainRightModule A φ
-    letI := completedGroupAlgebra.groupAlgebraLeftModule A Γ
-    tensorHom hφ (BalancedTensorProduct.tmul A (MonoidAlgebra A Γ) m x) =
-      MonoidAlgebra.lift A _ G (of A G) m * ofCompleted φ hφ x :=
-  letI := MonoidAlgebra.mapDomainRightModule A φ
-  letI := completedGroupAlgebra.groupAlgebraLeftModule A Γ
-  BalancedTensorProduct.lift_tmul _ _ m x
-
-omit [TopologicalSpace G] [ContinuousMul G] [CompactSpace Γ] [SeparatelyContinuousMul Γ] in
-/-- Every element of `A[G] ⊗_{A[Γ]} A[[Γ]]` is a finite sum `∑ s ⊗ a s` over representatives of the
-left cosets of the image of `Γ`. -/
-private theorem exists_eq_sum_tmul (hS : Subgroup.IsComplement S (φ.range : Set G)) :
-    letI := MonoidAlgebra.mapDomainRightModule A φ
-    letI := completedGroupAlgebra.groupAlgebraLeftModule A Γ
-    Function.Surjective (Finsupp.lsum A fun s : S ↦ BalancedTensorProduct.mk A (MonoidAlgebra A Γ)
-      (M := MonoidAlgebra A G) (N := completedGroupAlgebra A Γ)
-        (MonoidAlgebra.single (s : G) 1)) := by
-  let _ := MonoidAlgebra.mapDomainRightModule A φ
-  let _ := completedGroupAlgebra.groupAlgebraLeftModule A Γ
-  rw [← LinearMap.range_eq_top, eq_top_iff]
-  rintro z -
-  induction z using BalancedTensorProduct.induction_on with
-  | ha x y hx hy => exact add_mem hx hy
-  | ht m x =>
-    induction m using MonoidAlgebra.induction_linear with
-    | zero => rw [BalancedTensorProduct.zero_tmul]; exact zero_mem _
-    | add m m' h h' => rw [BalancedTensorProduct.add_tmul]; exact add_mem h h'
-    | single g c =>
-      obtain ⟨⟨s, _, γ, rfl⟩, rfl⟩ := hS.2 g
-      have h : MonoidAlgebra.single ((s : G) * φ γ) c =
-          op (MonoidAlgebra.single γ c) • MonoidAlgebra.single (s : G) (1 : A) := by
-        rw [MonoidAlgebra.mapDomainRightModule_smul, unop_op,
-          MonoidAlgebra.mapDomain_single, MonoidAlgebra.single_mul_single, one_mul]
-      refine ⟨Finsupp.single s (MonoidAlgebra.single γ c • x), ?_⟩
-      rw [Finsupp.lsum_single, BalancedTensorProduct.mk_apply, ← BalancedTensorProduct.balance, h]
-
-/-- **The tensor product description of the augmented Iwasawa algebra.** For an open embedding
-`φ : Γ → G` of a compact group, for instance the inclusion of a compact open subgroup,
-multiplication is an isomorphism `A[G] ⊗_{A[Γ]} A[[Γ]] ≃ A⟨G⟩`. -/
-noncomputable def tensorEquiv :
-    letI := MonoidAlgebra.mapDomainRightModule A φ
-    letI := completedGroupAlgebra.groupAlgebraLeftModule A Γ
-    BalancedTensorProduct A (MonoidAlgebra A Γ) (MonoidAlgebra A G) (completedGroupAlgebra A Γ)
-      ≃ₗ[A] augmentedIwasawaAlgebra A G :=
-  letI := MonoidAlgebra.mapDomainRightModule A φ
-  letI := completedGroupAlgebra.groupAlgebraLeftModule A Γ
-  LinearEquiv.ofBijective (tensorHom hφ.continuous) <| by
-    classical
-    obtain ⟨S, hS, -⟩ := φ.range.exists_isComplement_left 1
-    have hsum (a : S →₀ completedGroupAlgebra A Γ) :
-        tensorHom hφ.continuous (Finsupp.lsum A (fun s : S ↦ BalancedTensorProduct.mk A
-          (MonoidAlgebra A Γ) (MonoidAlgebra.single (s : G) 1)) a) =
-          ∑ s ∈ a.support, of A G (s : G) * ofCompleted φ hφ.continuous (a s) := by
-      simp only [Finsupp.lsum_apply, Finsupp.sum, map_sum, BalancedTensorProduct.mk_apply,
-        tensorHom_tmul, MonoidAlgebra.lift_single, one_smul]
-    constructor
-    · refine (injective_iff_map_eq_zero _).2 fun z hz ↦ ?_
-      obtain ⟨a, rfl⟩ := exists_eq_sum_tmul hS z
-      rw [hsum] at hz
-      -- The images of the representatives are the coset basis, so the coefficients vanish.
-      let _ := rightModule A φ hφ.continuous
-      have ha := linearIndependent_iff'.1 (basisLeftTransversal (A := A) hφ hS).linearIndependent
-        a.support (fun s ↦ op (a s)) (by
-          simpa only [basisLeftTransversal_apply, rightModule_smul, unop_op] using hz)
-      suffices a = 0 by rw [this, map_zero]
-      ext1 s
-      by_contra hs
-      exact hs (op_injective (ha s (Finsupp.mem_support_iff.2 hs)))
-    · intro x
-      obtain ⟨F, a, rfl⟩ := exists_eq_sum hφ hS x
-      refine ⟨∑ s ∈ F, BalancedTensorProduct.tmul A _ (MonoidAlgebra.single (s : G) 1) (a s), ?_⟩
-      simp only [map_sum, tensorHom_tmul, MonoidAlgebra.lift_single, one_smul]
-
-/-- `tensorEquiv` sends `m ⊗ x` to the product of the images of `m` and `x` in `A⟨G⟩`. -/
-@[simp]
-theorem tensorEquiv_tmul (m : MonoidAlgebra A G) (x : completedGroupAlgebra A Γ) :
-    letI := MonoidAlgebra.mapDomainRightModule A φ
-    letI := completedGroupAlgebra.groupAlgebraLeftModule A Γ
-    tensorEquiv hφ (BalancedTensorProduct.tmul A (MonoidAlgebra A Γ) m x) =
-      MonoidAlgebra.lift A _ G (of A G) m * ofCompleted φ hφ.continuous x :=
-  tensorHom_tmul hφ.continuous m x
-
-end TensorProduct
 
 end TauCeti.augmentedIwasawaAlgebra
