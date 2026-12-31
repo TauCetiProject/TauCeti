@@ -175,6 +175,7 @@ theorem modulus_apply_eq_one_of_compactSpace {C : Type*} [Group C] [TopologicalS
     (Subgroup.map_top_of_surjective _ φ.surjective)
 
 /-- Conjugation by a central element has modulus `1`, because it is the identity. -/
+@[simp]
 theorem modulus_conj_eq_one_of_mem_center {z : N} (hz : z ∈ Subgroup.center N) :
     modulus N (conj z) = 1 := by
   rw [← ker_conj, MonoidHom.mem_ker] at hz
