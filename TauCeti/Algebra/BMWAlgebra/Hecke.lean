@@ -137,7 +137,7 @@ variable (q : Sˣ)
 relations when `z = q - q⁻¹`. Here `q ∈ Sˣ` and `hz` says that the image in `S` of `GenericRing.z`
 is `q - q⁻¹`; `S` is a commutative `Λ`-algebra and `n` is the number of strands. This allows the
 universal property to define `toHecke`. -/
-private theorem toHecke_isLiftable
+public theorem toHecke_isLiftable
     (hz : algebraMap GenericRing S GenericRing.z = (q : S) - ↑q⁻¹) :
     IsLiftable S (fun i ↦ TypeAHeckeAlgebra.unitT (R := S) q i)
       (fun _ ↦ (0 : TypeAHeckeAlgebra S q n)) where
@@ -167,6 +167,15 @@ number of strands. -/
 def toHecke (hz : algebraMap GenericRing S GenericRing.z = (q : S) - ↑q⁻¹) :
     BMWAlgebra S n →ₐ[S] TypeAHeckeAlgebra S q n :=
   lift _ _ (toHecke_isLiftable q hz)
+
+/-- When `z = q - q⁻¹`, `toHecke` is the lift sending crossings to type-A generators and cap-cups
+to zero, where `hz` states that relation for `q ∈ Sˣ`, `S` is a commutative `Λ`-algebra and `n` is
+the number of strands. -/
+public theorem toHecke_def (hz : algebraMap GenericRing S GenericRing.z = (q : S) - ↑q⁻¹) :
+    toHecke (n := n) q hz =
+      lift (fun i ↦ TypeAHeckeAlgebra.unitT (R := S) q i)
+        (fun _ ↦ (0 : TypeAHeckeAlgebra S q n)) (toHecke_isLiftable q hz) :=
+  rfl
 
 /-- When `z = q - q⁻¹`, the Hecke quotient map sends each crossing to the corresponding Hecke
 generator. Here `q ∈ Sˣ`
@@ -214,7 +223,7 @@ theorem toHecke_surjective (hz : algebraMap GenericRing S GenericRing.z = (q : S
 
 /-- When `z = q - q⁻¹`, the ideal of cap-cups is contained in the kernel of the Hecke quotient map.
 -/
-private theorem heckeIdeal_le_ker_toHecke
+public theorem heckeIdeal_le_ker_toHecke
     (hz : algebraMap GenericRing S GenericRing.z = (q : S) - ↑q⁻¹) :
     heckeIdeal S n ≤ ker (toHecke (n := n) q hz) := by
   rw [heckeIdeal_le_iff]
@@ -223,7 +232,7 @@ private theorem heckeIdeal_le_ker_toHecke
 /-- When `z = q - q⁻¹`, the congruence of the ideal of cap-cups is contained in the kernel
 congruence of the Hecke
 quotient map. -/
-private theorem heckeIdeal_ringCon_le_ker
+public theorem heckeIdeal_ringCon_le_ker
     (hz : algebraMap GenericRing S GenericRing.z = (q : S) - ↑q⁻¹) :
     (heckeIdeal S n).ringCon ≤ RingCon.ker (toHecke (n := n) q hz).toRingHom :=
   RingCon.le_def.2 fun {x y} hxy ↦ by
@@ -235,7 +244,7 @@ satisfy the Hecke
 quadratic relation. Here `q ∈ Sˣ` and `hz` says that the image in `S` of `GenericRing.z` is `q -
 q⁻¹`; `S` is a commutative `Λ`-algebra and `n` is the number of strands. The index `i : Fin (n - 1)`
 runs over the pairs of consecutive strands. -/
-private theorem heckeIdeal_mk_g_mul_self
+public theorem heckeIdeal_mk_g_mul_self
     (hz : algebraMap GenericRing S GenericRing.z = (q : S) - ↑q⁻¹)
     (i : Fin (n - 1)) :
     (heckeIdeal S n).ringCon.mkₐ S (g i) * (heckeIdeal S n).ringCon.mkₐ S (g i) =
@@ -284,6 +293,35 @@ def quotientHeckeIdealEquiv
           TypeAHeckeAlgebra.lift_T])
       fun i ↦ by
         simp only [AlgHom.comp_apply, RingCon.mkₐ_apply, heckeIdeal_mk_e_eq_zero, map_zero])
+
+/-- When `z = q - q⁻¹`, the quotient isomorphism is the pair of lifted maps in both directions,
+where `hz` states that relation for `q ∈ Sˣ`, `S` is a commutative `Λ`-algebra and `n` is the
+number of strands. -/
+public theorem quotientHeckeIdealEquiv_def
+    (hz : algebraMap GenericRing S GenericRing.z = (q : S) - ↑q⁻¹) :
+    quotientHeckeIdealEquiv (n := n) q hz =
+    (
+    AlgEquiv.ofAlgHom ((heckeIdeal S n).ringCon.liftₐ (toHecke (n := n) q hz)
+        (heckeIdeal_ringCon_le_ker q hz))
+      (TypeAHeckeAlgebra.lift (fun i : Fin (n - 1) ↦ (heckeIdeal S n).ringCon.mkₐ S (g i))
+        (heckeIdeal_mk_g_mul_self q hz)
+        (fun h ↦ by simp only [← map_mul, g_braid (.inl h)])
+        (fun h ↦ by simp only [← map_mul, (commute_g_g (.inl h)).eq]))
+      (TypeAHeckeAlgebra.hom_ext fun i ↦ by
+        simp only [AlgHom.comp_apply, AlgHom.id_apply, RingCon.mkₐ_apply,
+          TypeAHeckeAlgebra.lift_T,
+          RingCon.liftₐ_mk,
+          toHecke_g])
+      (RingCon.Quotient.hom_extₐ <| hom_ext
+        (fun i ↦ by
+          simp only [AlgHom.comp_apply, AlgHom.id_apply, RingCon.mkₐ_apply,
+            RingCon.liftₐ_mk,
+            toHecke_g,
+            TypeAHeckeAlgebra.lift_T])
+        fun i ↦ by
+          simp only [AlgHom.comp_apply, RingCon.mkₐ_apply, heckeIdeal_mk_e_eq_zero, map_zero])
+    ) :=
+  rfl
 
 /-- When `z = q - q⁻¹`, the isomorphism sends the class of an element to its image under `toHecke`.
 Here `q ∈ Sˣ` and
