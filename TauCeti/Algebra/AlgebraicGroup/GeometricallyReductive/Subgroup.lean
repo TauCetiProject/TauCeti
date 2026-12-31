@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Injective
 import Mathlib.Algebra.Module.LinearMap.DivisionRing
 import TauCeti.Algebra.Coalgebra.Comodule.EnoughInjectives
 import TauCeti.Algebra.Coalgebra.Comodule.Induced.Section
-import TauCeti.Algebra.Coalgebra.Comodule.LeftRegular
 
 /-!
 # Geometric reductivity of subgroups with an affine quotient
@@ -24,12 +23,13 @@ closed subgroup of an algebraic group, Cline, Parshall and Scott prove that this
 `G/H` being affine. In particular `γ` exists for each normal closed subgroup, reduced or not.
 
 For the proof, let `φ` be a nonzero invariant functional on a finite-dimensional representation `V`
-of `H`, and let `φ v = 1`. The total integral gives the element `m = ∑ v₀ ⊗ γ v₁` of the induced
-representation of `G`, and the function on `G` that `φ` makes of `m` is the constant `1`. So
-geometric reductivity of `G` gives an invariant polynomial function on the dual of the induced
-representation, with a nonzero value at the composite of `φ` with evaluation at the identity.
-Evaluation is a morphism of representations of `H`, and it sends this invariant to the required
-invariant of `Sym V`.
+of `H`, and let `φ v = 1`. The total integral commutes with the right coactions of `O(H)`, so
+`γ' = S ∘ γ ∘ S`, with the antipodes `S`, commutes with the left coactions. Hence
+`m = ∑ v₀ ⊗ γ' v₁` is an element of the induced representation of `G`, and the function on `G` that
+`φ` makes of `m` is the constant `1`. So geometric reductivity of `G` gives an invariant polynomial
+function on the dual of the induced representation, with a nonzero value at the composite of `φ`
+with evaluation at the identity. Evaluation is a morphism of representations of `H`, and it sends
+this invariant to the required invariant of `Sym V`.
 
 ## Main results
 
@@ -118,25 +118,8 @@ theorem isGeometricallyReductive_of_comoduleHom {H : Type v} [CommSemiring H]
     (γ : letI : Comodule k K H := Corestrict f.toCoalgHom; Comodule.Hom k K K H) (h1 : γ 1 = 1) :
     IsGeometricallyReductive k K := by
   let _ : Comodule k K H := Corestrict f.toCoalgHom
-  refine f.isGeometricallyReductive_of_leftColinear hH
-    (HopfAlgebra.antipode k ∘ₗ γ.toLinearMap ∘ₗ HopfAlgebra.antipode k) ?_ (by simp [h1])
-  have hf : (f.toCoalgHom : H →ₗ[k] K) ∘ₗ HopfAlgebra.antipode k =
-      HopfAlgebra.antipode k ∘ₗ (f.toCoalgHom : H →ₗ[k] K) := LinearMap.ext fun _ ↦ by simp
-  have hS : HopfAlgebra.antipode k ∘ₗ HopfAlgebra.antipode k = (.id : K →ₗ[k] K) :=
-    LinearMap.ext fun _ ↦ by simp
-  ext x
-  have hx := γ.map_coact_apply (HopfAlgebra.antipode k x)
-  rw [Comodule.corestrict_coact_apply, instSelf_coact, instSelf_coact,
-    HopfAlgebra.antipode_comul_antidistrib_apply] at hx
-  -- The antipode exchanges the left and the right coaction of `K`.
-  have hx' := congr(TensorProduct.map (HopfAlgebra.antipode k) (HopfAlgebra.antipode k)
-    (TensorProduct.comm k H K $hx))
-  simp only [← TensorProduct.map_comm, TensorProduct.comm_comm, TensorProduct.map_map,
-    LinearMap.id_comp, hS, CoalgHom.toLinearMap_eq_ofClass] at hx'
-  simp only [LinearMap.comp_apply, HopfAlgebra.antipode_comul_antidistrib_apply,
-    LinearMap.rTensor_def, LinearMap.lTensor_def, TensorProduct.map_map, hf, LinearMap.id_comp,
-    Comodule.Hom.coe_toLinearMap]
-  exact hx'.symm
+  exact f.isGeometricallyReductive_of_leftColinear hH _ γ.rTensor_comp_comul_comp_antipode
+    (by simp [h1])
 
 /-- **Geometric reductivity passes to subgroups over which the group is injective.** Let
 `f : H → K` be a morphism of commutative Hopf algebras over a field. If `H` is geometrically
@@ -147,10 +130,10 @@ theorem isGeometricallyReductive_of_injective_corestrict {H K : Type v} [CommSem
     [Injective ((ComoduleCat.corestrict.{u, v, v, v} f.toCoalgHom).obj (.of k H H))] :
     IsGeometricallyReductive k K := by
   have hone : letI : Comodule k K H := Comodule.Corestrict f.toCoalgHom
-      coact (R := k) (C := K) (1 : H) = 1 ⊗ₜ[k] 1 :=
-    letI := ComoduleAlgebra.Corestrict (A := H) f
-    coact_one
-  obtain ⟨γ, h1⟩ := ComoduleCat.exists_hom_apply_one_eq_of_injective.{u, v, v}
+      coact (R := k) (C := K) (1 : H) = 1 ⊗ₜ[k] 1 := by
+    rw [← toComodule_corestrict]
+    exact (ComoduleAlgebra.Corestrict (A := H) f).coact_one
+  obtain ⟨γ, h1⟩ := ComoduleCat.exists_hom_apply_eq_of_injective.{u, v, v}
     ((ComoduleCat.corestrict.{u, v, v, v} f.toCoalgHom).obj (.of k H H)) (x := (1 : H)) hone
   exact f.isGeometricallyReductive_of_comoduleHom hH γ h1
 

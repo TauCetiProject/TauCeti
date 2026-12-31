@@ -46,7 +46,7 @@ lies on the zero fibre.
 * `TauCeti.ComoduleAlgebra.decompose_mem_coinvariants_symmetricAlgebra`: homogeneous components
   of a coinvariant in a symmetric algebra are coinvariant.
 * `TauCeti.ComoduleAlgebra.rTensor_lift_coact`: evaluation of polynomial functions at an invariant
-  functional is invariant.
+  point is invariant.
 * `BialgHom.symmetricAlgebra_corestrict`: the symmetric algebra of a corestricted comodule is the
   corestriction of the symmetric algebra.
 * `TauCeti.ComoduleAlgebra.liftHom`: the equivariant algebra map from the symmetric algebra of a
@@ -100,20 +100,12 @@ noncomputable def symmetricAlgebra : ComoduleAlgebra R H (SymmetricAlgebra R M) 
 
 attribute [local instance] symmetricAlgebra
 
-/-- The coaction of the symmetric-algebra comodule algebra is
-`TauCeti.Comodule.symmetricAlgebraCoact`. Unlike `TauCeti.Comodule.symmetricAlgebra_coact`, it
-rewrites with the comodule structure underlying this comodule algebra. -/
-theorem symmetricAlgebra_coact :
-    Comodule.coact (R := R) (C := H) (M := SymmetricAlgebra R M) =
-      (Comodule.symmetricAlgebraCoact R H M).toLinearMap :=
-  Comodule.symmetricAlgebra_coact
-
 /-- The coaction of the symmetric algebra of a comodule preserves the polynomial grading. -/
 theorem symmetricAlgebra_coact_mem_decomposeTensor {n : ℕ} {x : SymmetricAlgebra R M}
     (hx : x ∈ SymmetricAlgebra.homogeneousSubmodule R M n) :
     Comodule.coact (R := R) (C := H) x ∈
       DirectSum.decomposeTensor (SymmetricAlgebra.homogeneousSubmodule R M) H n := by
-  rw [symmetricAlgebra_coact, AlgHom.toLinearMap_apply]
+  rw [Comodule.symmetricAlgebra_coact, AlgHom.toLinearMap_apply]
   exact Comodule.symmetricAlgebraCoact_mem_decomposeTensor hx
 
 /-- The homogeneous components of an invariant of the symmetric algebra of a comodule are
@@ -144,16 +136,17 @@ theorem _root_.BialgHom.symmetricAlgebra_corestrict {K : Type*} [CommSemiring K]
     simp [Algebra.TensorProduct.map_apply_eq_map, LinearMap.rTensor_def, TensorProduct.map_map,
       BialgHom.toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap, -CoalgHom.toLinearMap_eq_ofClass]
   refine ComoduleAlgebra.ext (Comodule.ext (LinearMap.ext fun x ↦ ?_))
-  rw [symmetricAlgebra_coact, h, corestrict_coact_apply, symmetricAlgebra_coact,
+  rw [Comodule.symmetricAlgebra_coact, h, corestrict_coact_apply, Comodule.symmetricAlgebra_coact,
     AlgHom.toLinearMap_apply, AlgHom.toLinearMap_apply, AlgHom.comp_apply]
 
 /-- Applying the algebra map that extends `f` to the coaction of a generator applies `f` to the
 coaction of `M`. -/
-theorem rTensor_lift_coact_ι {A : Type*} [CommSemiring A] [Algebra R A] (f : M →ₗ[R] A) (m : M) :
+theorem _root_.LinearMap.rTensor_lift_coact_ι {A : Type*} [CommSemiring A] [Algebra R A]
+    (f : M →ₗ[R] A) (m : M) :
     Algebra.TensorProduct.rTensor H (SymmetricAlgebra.lift f)
         (Comodule.coact (R := R) (C := H) (SymmetricAlgebra.ι R M m)) =
       f.rTensor H (Comodule.coact (R := R) (C := H) m) := by
-  rw [symmetricAlgebra_coact, AlgHom.toLinearMap_apply, Comodule.symmetricAlgebraCoact_ι,
+  rw [Comodule.symmetricAlgebra_coact, AlgHom.toLinearMap_apply, Comodule.symmetricAlgebraCoact_ι,
     ← AlgHom.rTensor_toLinearMap_apply, ← LinearMap.rTensor_comp_apply, AlgHom.toLinearMap_eq_coe,
     SymmetricAlgebra.lift_comp_ι]
 
@@ -219,8 +212,8 @@ noncomputable def liftHom (f : Comodule.Hom R H M A) :
         (AlgHom.id R H)).comp (Comodule.symmetricAlgebraCoact R H M) =
         (coactAlgHom R H A).comp (SymmetricAlgebra.lift f.toLinearMap) := by
       refine SymmetricAlgebra.algHom_ext (LinearMap.ext fun m ↦ ?_)
-      have hm := rTensor_lift_coact_ι (H := H) f.toLinearMap m
-      rw [symmetricAlgebra_coact, LinearMap.rTensor_def, f.map_coact_apply] at hm
+      have hm := f.toLinearMap.rTensor_lift_coact_ι (H := H) m
+      rw [Comodule.symmetricAlgebra_coact, LinearMap.rTensor_def, f.map_coact_apply] at hm
       simpa using hm
     simpa [TensorProduct.AlgebraTensorModule.map_eq] using congrArg AlgHom.toLinearMap h
 
@@ -251,16 +244,16 @@ theorem lift_mem_coinvariants (f : Comodule.Hom R H M A) {x : SymmetricAlgebra R
     SymmetricAlgebra.lift f.toLinearMap x ∈ coinvariants R H A := by
   exact map_mem_coinvariants _ (coact_lift f) hx
 
-/-- If a functional `φ` on a comodule is invariant, then so is the evaluation of polynomial
-functions at `φ`. -/
-theorem rTensor_lift_coact {φ : Module.Dual R M}
+/-- If a point `φ` of `Spec (Sym M)` with values in a commutative algebra `B` is invariant, then so
+is the evaluation of polynomial functions at `φ`. For `B = R` the point is a functional on `M`. -/
+theorem rTensor_lift_coact {B : Type*} [CommSemiring B] [Algebra R B] {φ : M →ₗ[R] B}
     (hφ : ∀ m : M, φ.rTensor H (Comodule.coact (R := R) (C := H) m) = φ m ⊗ₜ[R] 1)
     (p : SymmetricAlgebra R M) :
     Algebra.TensorProduct.rTensor H (SymmetricAlgebra.lift φ)
         (Comodule.coact (R := R) (C := H) p) = SymmetricAlgebra.lift φ p ⊗ₜ[R] 1 := by
-  -- An invariant functional is a comodule morphism to the trivial comodule algebra `R`.
-  let _ : ComoduleAlgebra R H R := .trivial
-  let f : Comodule.Hom R H M R :=
+  -- An invariant point is a comodule morphism to the trivial comodule algebra `B`.
+  let _ : ComoduleAlgebra R H B := .trivial
+  let f : Comodule.Hom R H M B :=
     { toLinearMap := φ
       map_coact := LinearMap.ext fun m ↦ (hφ m).trans (trivial_coact_apply (φ m)).symm }
   exact (coact_lift f p).symm.trans (trivial_coact_apply _)
@@ -307,7 +300,7 @@ theorem lift_liftBaseChange_endOfPoint_of_mem_coinvariants {A : Type*} [CommSemi
     SymmetricAlgebra.lift ((LinearMap.liftBaseChange A ψ).restrictScalars R ∘ₗ
         (Comodule.endOfPoint M g).restrictScalars R ∘ₗ TensorProduct.mk R A M 1) p =
       SymmetricAlgebra.lift ψ p := by
-  rw [mem_coinvariants, symmetricAlgebra_coact, AlgHom.toLinearMap_apply] at hp
+  rw [mem_coinvariants, Comodule.symmetricAlgebra_coact, AlgHom.toLinearMap_apply] at hp
   rw [lift_liftBaseChange_endOfPoint, AlgHom.comp_apply, hp, Algebra.TensorProduct.lift_tmul,
     map_one, mul_one]
 
@@ -340,7 +333,7 @@ theorem mem_coinvariants_symmetricAlgebra_iff_lift_liftBaseChange_endOfPoint
     rw [hlift]
     exact Algebra.TensorProduct.ext' fun _ _ ↦ by simp
   rw [lift_liftBaseChange_endOfPoint, hcoact, AlgHom.id_comp, hlift] at hp
-  rw [mem_coinvariants, symmetricAlgebra_coact, AlgHom.toLinearMap_apply, hp,
+  rw [mem_coinvariants, Comodule.symmetricAlgebra_coact, AlgHom.toLinearMap_apply, hp,
     Algebra.TensorProduct.includeLeft_apply]
 
 open LaurentPolynomial in

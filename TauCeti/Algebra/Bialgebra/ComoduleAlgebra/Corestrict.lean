@@ -35,7 +35,7 @@ variable {R H K A : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
   [Semiring K] [Bialgebra R K] [Semiring A] [Algebra R A] [ComoduleAlgebra R H A]
 
 /-- Corestriction of a comodule algebra along a bialgebra morphism. -/
-@[expose, implicit_reducible]
+@[implicit_reducible]
 noncomputable def Corestrict (f : H →ₐc[R] K) : ComoduleAlgebra R K A where
   toComodule := Comodule.Corestrict f.toCoalgHom
   coact_one := by
@@ -72,7 +72,7 @@ theorem corestrict_coactAlgHom (f : H →ₐc[R] K) :
 
 /-- An element is coinvariant for the corestricted coaction exactly when the original coaction,
 followed by `id ⊗ f`, sends it to `a ⊗ 1`. -/
-theorem mem_coinvariants_corestrict_iff (f : H →ₐc[R] K) {a : A} :
+theorem _root_.BialgHom.mem_coinvariants_corestrict_iff (f : H →ₐc[R] K) {a : A} :
     letI := Corestrict (A := A) f
     a ∈ coinvariants R K A ↔ Algebra.TensorProduct.map (AlgHom.id R A) f.toAlgHom
       (Comodule.coact (R := R) (C := H) a) = a ⊗ₜ[R] 1 := by
@@ -85,7 +85,7 @@ theorem _root_.BialgHom.coinvariants_le_coinvariants_corestrict (f : H →ₐc[R
     letI := Corestrict (A := A) f
     coinvariants R H A ≤ coinvariants R K A := by
   intro a ha
-  rw [mem_coinvariants_corestrict_iff, mem_coinvariants.1 ha, Algebra.TensorProduct.map_tmul,
+  rw [f.mem_coinvariants_corestrict_iff, mem_coinvariants.1 ha, Algebra.TensorProduct.map_tmul,
     map_one, AlgHom.id_apply]
 
 /-- Corestriction along an injective bialgebra morphism does not change the coinvariants of a flat
@@ -95,7 +95,7 @@ theorem _root_.BialgHom.coinvariants_corestrict_of_injective [Module.Flat R A] (
     letI := Corestrict (A := A) f
     coinvariants R K A = coinvariants R H A := by
   ext a
-  rw [mem_coinvariants_corestrict_iff, mem_coinvariants,
+  rw [f.mem_coinvariants_corestrict_iff, mem_coinvariants,
     ← (Module.Flat.lTensor_preserves_injective_linearMap (M := A) f.toAlgHom.toLinearMap
       (by simpa using hf)).eq_iff]
   simp [LinearMap.lTensor_def, Algebra.TensorProduct.map_apply_eq_map]

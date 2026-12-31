@@ -180,10 +180,10 @@ theorem exists_lift_eq_pow {M : Type w} {A : Type x} [AddCommMonoid M] [Module k
   rw [← LinearMap.id_comp f.toLinearMap, ← SymmetricAlgebra.lift_comp_map, AlgHom.comp_apply, h,
     map_pow, SymmetricAlgebra.lift_ι_apply, LinearMap.id_apply]
 
-/-- **Nonvanishing at an invariant functional, without finiteness.** Let `ψ` be a functional on a
-comodule `M` of any dimension over a geometrically reductive bialgebra, and let `m` be a vector with
-`(ψ ⊗ id) (coact m) = ψ m ⊗ 1`. For some `d > 0`, there is an invariant of `Symᵈ M` with value
-`(ψ m) ^ d` at `ψ`. The functional has to be constant only along the orbit of `m`. -/
+/-- **Prescribing a power of the value at a functional.** Let `ψ` be a functional on a comodule `M`
+of any dimension over a geometrically reductive bialgebra, and let `ψ` be constant along the orbit
+of a vector `m`, that is, `(ψ ⊗ id) (coact m) = ψ m ⊗ 1`. For some `d > 0`, there is an invariant of
+`Symᵈ M` with value `(ψ m) ^ d` at `ψ`. This value is not zero if `ψ m ≠ 0`. -/
 theorem exists_lift_eq_apply_pow {M : Type w} [AddCommMonoid M] [Module k M] [Comodule k H M]
     {ψ : Module.Dual k M} {m : M}
     (hm : ψ.rTensor H (Comodule.coact (R := k) (C := H) m) = ψ m ⊗ₜ[k] 1) :
@@ -222,25 +222,19 @@ theorem isGeometricallyReductive_iff_exists_lift_ne_algebraMapInv :
     rw [← SymmetricAlgebra.mem_irrelevant_iff_algebraMapInv_eq_zero.mp
       (HomogeneousIdeal.mem_irrelevant_of_mem _ hd hFd)] at hF0
     exact ⟨F, hF, hF0⟩
-  · classical
+  · let : AddCommGroup V := Module.addCommMonoidToAddCommGroup k
     obtain ⟨F, hF, hF0⟩ := h V φ h0 hφ
-    let 𝒮 := SymmetricAlgebra.homogeneousSubmodule k V
-    -- A homogeneous component `F d` takes different values at `φ` and at the origin.
-    obtain ⟨d, hd⟩ : ∃ d,
-        SymmetricAlgebra.lift φ (DirectSum.decompose 𝒮 F d : SymmetricAlgebra k V) ≠
-          SymmetricAlgebra.algebraMapInv (DirectSum.decompose 𝒮 F d : SymmetricAlgebra k V) := by
-      by_contra! hc
-      refine hF0 ?_
-      rw [← DirectSum.sum_support_decompose 𝒮 F, map_sum, map_sum]
-      exact Finset.sum_congr rfl fun d _ ↦ hc d
-    -- The degree is positive, because a component of degree zero is constant.
-    obtain rfl | hpos := d.eq_zero_or_pos
-    · obtain ⟨c, hc⟩ := Submodule.mem_one.1 (by
-        simpa [𝒮] using SetLike.coe_mem (DirectSum.decompose 𝒮 F 0))
-      exact absurd (by rw [← hc, AlgHom.commutes, AlgHom.commutes]) hd
-    · refine ⟨d, hpos, _, decompose_mem_coinvariants_symmetricAlgebra hF d, SetLike.coe_mem _, ?_⟩
-      rwa [SymmetricAlgebra.mem_irrelevant_iff_algebraMapInv_eq_zero.mp
-        (HomogeneousIdeal.mem_irrelevant_of_mem _ hpos (SetLike.coe_mem _))] at hd
+    by_contra! hc
+    -- Otherwise all invariants that vanish at the origin vanish at `φ`, and `F - F(0)` is one.
+    have hle : (coinvariants k H (SymmetricAlgebra k V)).symmetricAlgebraHilbertIdeal ≤
+        RingHom.ker (SymmetricAlgebra.lift φ : SymmetricAlgebra k V →+* k) :=
+      (Subalgebra.symmetricAlgebraHilbertIdeal_le_iff_of_isHomogeneous
+        fun n _ hp ↦ decompose_mem_coinvariants_symmetricAlgebra hp n).2 hc
+    have h1 := hle <| Subalgebra.mem_symmetricAlgebraHilbertIdeal_of_mem
+      (sub_mem hF (Subalgebra.algebraMap_mem _ (SymmetricAlgebra.algebraMapInv F)))
+      (by simp)
+    rw [RingHom.mem_ker, RingHom.coe_coe, map_sub, AlgHom.commutes, sub_eq_zero] at h1
+    exact hF0 h1
 
 /-- Geometric reductivity passes to a bialgebra `H` from a bialgebra `K` that contains it. For
 affine groups, this says that a quotient of a geometrically reductive group is geometrically

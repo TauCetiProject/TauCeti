@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.Product
 public import TauCeti.CategoryTheory.Monoidal.SemidirectProduct.Basic
+import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
 # Coordinate Hopf algebras of semidirect products
@@ -32,6 +34,8 @@ algebra-valued points.
   immersions.
 * `TauCeti.GrpObj.Action.coordinateRightHom_comp_coordinateInr`: the inclusion of the acting factor
   is a section of the projection.
+* `TauCeti.GrpObj.Action.faithfullyFlat_coordinateRightHom`: the projection to the acting factor is
+  faithfully flat if the normal factor is flat over the base.
 * `TauCeti.GrpObj.Action.map_coordinateInl_coordinateInr_comul`: the two factor inclusions and the
   comultiplication give the tensor decomposition of the coordinate algebra.
 * `TauCeti.GrpObj.Action.ofConv_pointMulEquiv_symm`: the point with given components.
@@ -464,6 +468,24 @@ theorem coordinateRightHom_injective
     (A : GrpObj.Action (CommHopfAlgCat.grpObj K) (CommHopfAlgCat.grpObj H)) :
     Function.Injective A.coordinateRightHom.hom :=
   Function.LeftInverse.injective A.coordinateInr_coordinateRightHom
+
+/-- The projection `N ⋊ Q → Q` is faithfully flat if the normal factor `N` is flat over the base: it
+is the projection of a product of schemes, and it has a section. -/
+theorem faithfullyFlat_coordinateRightHom
+    (A : GrpObj.Action (CommHopfAlgCat.grpObj K) (CommHopfAlgCat.grpObj H)) [Module.Flat k H] :
+    A.coordinateRightHom.hom.toAlgHom.toRingHom.FaithfullyFlat := by
+  let := Algebra.TensorProduct.rightAlgebra (R := k) (A := H) (B := K)
+  have hflat : (Algebra.TensorProduct.includeRight : K →ₐ[k] H ⊗[k] K).toRingHom.Flat :=
+    RingHom.Flat.isStableUnderBaseChange k H K (H ⊗[k] K) (RingHom.flat_algebraMap_iff.mpr ‹_›)
+  have hcomp : A.coordinateRightHom.hom.toAlgHom.toRingHom =
+      A.coordinateAlgEquiv.symm.toRingEquiv.toRingHom.comp
+        (Algebra.TensorProduct.includeRight : K →ₐ[k] H ⊗[k] K).toRingHom :=
+    RingHom.ext fun x ↦ A.coordinateRightHom_apply x
+  refine RingHom.FaithfullyFlat.of_flat_of_comp_eq_id
+    (g := A.coordinateInr.hom.toAlgHom.toRingHom) ?_
+    (RingHom.ext A.coordinateInr_coordinateRightHom)
+  rw [hcomp]
+  exact hflat.comp (.of_bijective A.coordinateAlgEquiv.symm.bijective)
 
 section Map
 

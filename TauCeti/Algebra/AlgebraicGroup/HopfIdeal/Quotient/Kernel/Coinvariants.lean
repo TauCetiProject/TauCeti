@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Quotient
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import Mathlib.RingTheory.TensorProduct.IncludeLeftSubRight
+import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
 # Functions on a faithfully flat quotient
@@ -136,6 +137,14 @@ theorem coinvariants_kernelHopfIdeal_eq_range (f : H ⟶ K)
   let : Module.FaithfullyFlat H K := hf
   exact coinvariants_kernelHopfIdeal_eq_range_of_isEffective f
     (Algebra.IsEffective.of_faithfullyFlat H K)
+
+/-- If an affine-group morphism is faithfully flat, then its source is faithfully flat over the
+spectrum of the functions invariant under its kernel. -/
+theorem faithfullyFlat_val_coinvariants_kernelHopfIdeal (f : H ⟶ K)
+    (hf : (f.hom.toAlgHom : H →+* K).FaithfullyFlat) :
+    (kernelHopfIdeal f).coinvariants.val.toRingHom.FaithfullyFlat := by
+  rw [coinvariants_kernelHopfIdeal_eq_range f hf]
+  exact RingHom.faithfullyFlat_algebraMap_iff.2 hf.range
 
 /-- A faithfully flat affine-group morphism identifies its target with the represented
 quotient by its kernel. More generally, the canonical factorization through the coinvariants

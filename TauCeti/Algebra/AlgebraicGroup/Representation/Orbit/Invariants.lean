@@ -104,7 +104,7 @@ theorem orbitCoordinates_of_mem_coinvariants (m : M)
     orbitCoordinates (H := H) m p =
       algebraMap R H (SymmetricAlgebra.lift (Module.Dual.eval R M m) p) := by
   have hcoact : symmetricAlgebraCoact R H (Module.Dual R M) p = p ⊗ₜ[R] (1 : H) := by
-    simpa [ComoduleAlgebra.mem_coinvariants, ComoduleAlgebra.symmetricAlgebra_coact] using hp
+    simpa [ComoduleAlgebra.mem_coinvariants, Comodule.symmetricAlgebra_coact] using hp
   rw [orbitCoordinates_eq_lift_symmetricAlgebraCoact m p, hcoact]
   simp
 

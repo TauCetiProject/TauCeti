@@ -14,6 +14,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.Normal.ShortExact
 import TauCeti.Algebra.AlgebraicGroup.GeometricallyReductive.Finite
 import TauCeti.Algebra.AlgebraicGroup.GeometricallyReductive.Subgroup
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Components
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.ShortExact
 
 /-!
@@ -89,7 +90,8 @@ private theorem exists_mem_fixedSubcomodule (h : IsShortExact p i)
   obtain ⟨d, hd, F, hF, hFd, hF0⟩ := hN.exists_lift_ne_zero h0 fun v ↦ by
     simpa [LinearMap.rTensor_def, TensorProduct.map_map] using
       congr(TensorProduct.map (.id : k →ₗ[k] k) i.hom.toCoalgHom.toLinearMap $(hφ v))
-  rw [mem_coinvariants_iff_mem_fixedSubcomodule, i.hom.symmetricAlgebra_corestrict] at hF
+  rw [mem_coinvariants_iff_mem_fixedSubcomodule, i.hom.symmetricAlgebra_corestrict,
+    toComodule_corestrict] at hF
   let D := Comodule.symmetricPowerSubcomodule k G V d
   let _ : Comodule k N D := Comodule.Corestrict i.hom.toCoalgHom
   let _ : Comodule k N (SymmetricAlgebra k V) := Comodule.Corestrict i.hom.toCoalgHom
@@ -158,21 +160,15 @@ theorem _root_.TauCeti.Bialgebra.IsGeometricallyReductive.of_isShortExact (h : I
       (HomogeneousIdeal.mem_irrelevant_of_mem _ he hEe)]
   exact pow_ne_zero _ hF0
 
-end TauCeti.CommHopfAlgCat.IsShortExact
-
-namespace TauCeti.CommHopfAlgCat.IsShortExact
-
-universe u
-
-variable {k : Type u} [Field k] {Q G N : _root_.CommHopfAlgCat.{u} k} {p : Q ⟶ G} {i : G ⟶ N}
-
 /-- In a short exact sequence `1 → N → G → Q → 1`, the subgroup `N` is geometrically reductive if
 `G` is. -/
 theorem isGeometricallyReductive_subgroup (h : IsShortExact p i)
     (hG : IsGeometricallyReductive k G) : IsGeometricallyReductive k N :=
   h.kernelIso.inv.hom.isGeometricallyReductive_of_injective
     (CommHopfAlgCat.ofIso h.kernelIso.symm).injective
-    ((isNormal_kernelHopfIdeal p).isGeometricallyReductive_quotient hG)
+    ((kernelHopfIdeal p).isGeometricallyReductive_quotient_of_faithfullyFlat
+      (faithfullyFlat_val_coinvariants_kernelHopfIdeal p h.faithfullyFlat)
+      (canonicalMap_kernelHopfIdeal_injective p) hG)
 
 /-- **Geometric reductivity in a short exact sequence.** If `1 → N → G → Q → 1` is a short exact
 sequence of affine groups over a field, then `G` is geometrically reductive exactly when `Q` and `N`

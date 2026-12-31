@@ -24,8 +24,8 @@ Conversely, a retraction gives injectivity if the coalgebra is flat and the unde
 is injective. Over a commutative semisimple ring, `injective_iff_exists_retraction` combines
 these directions without extra hypotheses.
 
-For a bialgebra `B`, the retraction gives a comodule morphism from `B` to an injective comodule with
-any prescribed fixed vector as the image of `1` (`exists_hom_apply_one_eq_of_injective`).
+If a vector `x` of an injective comodule has coaction `x ⊗ c`, the retraction gives a comodule
+morphism from the coalgebra that sends `c` to `x` (`exists_hom_apply_eq_of_injective`).
 
 This is the construction in Jantzen, *Representations of Algebraic Groups*, Part I,
 §3.9. The categorical transfer uses Mathlib's `EnoughInjectives.of_adjunction`.
@@ -102,17 +102,16 @@ theorem exists_retraction_of_injective (V : ComoduleCat.{u, v, max v w} k C) [In
   rw [hη] at h
   exact h
 
-/-- A fixed vector `x` of an injective comodule `V` over a bialgebra `B` is the image of `1` under a
-comodule morphism `B → V`. For the regular comodule of a larger bialgebra and `x = 1`, this is a
-total integral. -/
-theorem exists_hom_apply_one_eq_of_injective {B : Type v} [Semiring B] [Bialgebra k B]
-    (V : ComoduleCat.{u, v, max v w} k B) [Injective V] {x : V}
-    (hx : Comodule.coact (R := k) (C := B) x = x ⊗ₜ[k] 1) :
-    ∃ γ : Comodule.Hom k B B V, γ 1 = x := by
+/-- A vector `x` of an injective comodule `V` with coaction `x ⊗ c` is the image of `c` under a
+comodule morphism `C → V`. If `V` is the regular comodule of a bialgebra, corestricted to a
+bialgebra `C`, and `x = 1` and `c = 1`, this is a total integral. -/
+theorem exists_hom_apply_eq_of_injective (V : ComoduleCat.{u, v, max v w} k C) [Injective V]
+    {x : V} {c : C} (hx : Comodule.coact (R := k) (C := C) x = x ⊗ₜ[k] c) :
+    ∃ γ : Comodule.Hom k C C V, γ c = x := by
   obtain ⟨r, hr⟩ := exists_retraction_of_injective V
-  let g : Comodule.Hom k B B (V ⊗[k] B) :=
+  let g : Comodule.Hom k C C (V ⊗[k] C) :=
     .cofreeLift (LinearMap.toSpanSingleton k V x ∘ₗ Coalgebra.counit)
-  have hg : g 1 = x ⊗ₜ[k] 1 := by simp [g, Algebra.TensorProduct.one_def]
+  have hg : g c = x ⊗ₜ[k] c := by simp [g, LinearMap.rTensor_comp_apply]
   exact ⟨r.comp g, by rw [Comodule.Hom.comp_apply, hg, ← hx, hr]⟩
 
 /-- Over a flat coalgebra, a comodule whose underlying module is injective and whose

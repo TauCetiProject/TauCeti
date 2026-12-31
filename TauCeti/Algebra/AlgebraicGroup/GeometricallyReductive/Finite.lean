@@ -48,12 +48,13 @@ universe u v
 
 attribute [local instance] ComoduleAlgebra.symmetricAlgebra
 
-variable {k : Type u} [Field k] {H : Type v} [CommRing H] [HopfAlgebra k H] [Module.Finite k H]
+variable {k : Type u} [Field k] {H : Type v}
 
 /-- If `ψ` sends the coaction of `v` to `a ⊗ 1`, then the norm of `coact v` has the value
 `a ^ dim H` at `ψ`, up to a sign. -/
-private theorem lift_coeff_projectiveCharpolyRev {V : Type u} [AddCommGroup V] [Module k V]
-    [Comodule k H V] {ψ : Module.Dual k V} {v : V} {a : k}
+private theorem lift_coeff_projectiveCharpolyRev [CommRing H] [HopfAlgebra k H] [Module.Finite k H]
+    {V : Type u} [AddCommGroup V] [Module k V] [Comodule k H V] {ψ : Module.Dual k V} {v : V}
+    {a : k}
     (h : ψ.rTensor H (Comodule.coact (R := k) (C := H) v) = a ⊗ₜ[k] 1) :
     SymmetricAlgebra.lift ψ ((LinearMap.projectiveCharpolyRev (Algebra.lmul (SymmetricAlgebra k V)
       (SymmetricAlgebra k V ⊗[k] H) (Comodule.coact (SymmetricAlgebra.ι k V v)))).coeff
@@ -63,7 +64,7 @@ private theorem lift_coeff_projectiveCharpolyRev {V : Type u} [AddCommGroup V] [
   have ha : LinearMap.mul k (k ⊗[k] H) (a ⊗ₜ[k] 1) = a • LinearMap.id := by
     ext x
     simp [TensorProduct.smul_tmul']
-  rw [rTensor_lift_coact_ι, h, ha] at hp
+  rw [LinearMap.rTensor_lift_coact_ι, h, ha] at hp
   have hc := congr(($hp).coeff (Module.finrank k (k ⊗[k] H)))
   rw [LinearMap.coeff_projectiveCharpolyRev_finrank, Polynomial.coeff_map,
     Module.finrank_baseChange, LinearMap.det_smul, LinearMap.det_id, mul_one,
@@ -74,7 +75,9 @@ private theorem lift_coeff_projectiveCharpolyRev {V : Type u} [AddCommGroup V] [
 variable (k H) in
 /-- **A finite group scheme over a field is geometrically reductive**: a finite-dimensional
 commutative Hopf algebra is geometrically reductive. -/
-theorem IsGeometricallyReductive.of_moduleFinite : IsGeometricallyReductive k H := by
+theorem IsGeometricallyReductive.of_moduleFinite [CommSemiring H] [HopfAlgebra k H]
+    [Module.Finite k H] : IsGeometricallyReductive k H := by
+  let : CommRing H := (algebraMap k H).commSemiringToCommRing
   refine isGeometricallyReductive_iff_exists_lift_ne_algebraMapInv.2 fun V _ _ _ _ φ h0 hφ ↦ ?_
   let : AddCommGroup V := Module.addCommMonoidToAddCommGroup k
   obtain ⟨v, hv⟩ := LinearMap.surjective h0 1
