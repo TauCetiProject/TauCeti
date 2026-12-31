@@ -51,6 +51,8 @@ of `M.ρ` are `K`-stable but not `𝔤`-stable in general, since `𝔤` moves `K
   is its own `σ`-isotypic component is its own `σ`-isotypic component.
 * `Representation.exists_intertwiningMap_apply_ne_zero_of_isotypicComponent_eq_top`: for
   irreducible `σ`, the equivariant maps to `σ` separate the vectors of such a representation.
+* `Representation.apply_mem_isotypicComponent_comp_of_mem`: the isotypic components of the
+  restriction of a representation to a factor of the group are stable under the group.
 * `Representation.isotypicComponent_comp_eq_top`: the restriction of an irreducible representation
   to a factor of the group is its own `σ`-isotypic component for every `σ` that maps nontrivially
   to it.
@@ -163,6 +165,21 @@ theorem IntertwiningMap.apply_mem_isotypicComponent_of_mem {V' : Type*} [AddComm
       rintro _ ⟨w, rfl⟩
       exact apply_mem_isotypicComponent (f.comp g) w
   exact h hv
+
+/-- **The isotypic components of the restriction to a factor are stable.** Let `τ` be a
+representation of a monoid `G'` and `φ : G →* G'` such that every element of `G'` is the product of
+an element commuting with the image of `φ` and of an element of this image. Then the isotypic
+components of the restriction of `τ` along `φ` are stable under `G'`. -/
+theorem apply_mem_isotypicComponent_comp_of_mem {G' : Type*} [Monoid G']
+    {τ : Representation k G' V} {φ : G →* G'}
+    (hφ : ∀ x, ∃ y g, x = y * φ g ∧ ∀ h, Commute y (φ h)) (x : G') {v : V}
+    (hv : v ∈ isotypicComponent (τ.comp φ) σ) : τ x v ∈ isotypicComponent (τ.comp φ) σ := by
+  obtain ⟨y, g, rfl, hy⟩ := hφ x
+  -- `τ y` commutes with the action of `G`, so it is an intertwining map.
+  let e : IntertwiningMap (τ.comp φ) (τ.comp φ) := ⟨τ y, fun h ↦ ((hy h).map τ).eq⟩
+  rw [map_mul, mul_apply_eq_comp]
+  exact e.apply_mem_isotypicComponent_of_mem
+    (apply_mem_isotypicComponent_of_mem (ρ := τ.comp φ) g hv)
 
 /-- Equivalent representations have the same isotypic components. -/
 theorem isotypicComponent_congr {W' : Type*} [AddCommMonoid W'] [Module k W']
@@ -345,15 +362,7 @@ theorem isotypicComponent_comp_eq_top {G' : Type*} [Monoid G'] {τ : Representat
   rw [← IsIrreducible.iSup_map_eq_top (ρ := τ)
     ((Submodule.ne_bot_iff _).2 ⟨f w, apply_mem_isotypicComponent f w, hw⟩), iSup_le_iff]
   rintro x _ ⟨v, hv, rfl⟩
-  obtain ⟨y, g, rfl, hy⟩ := hφ x
-  rw [map_mul, mul_apply_eq_comp]
-  -- `τ y` commutes with the action of `G`, so it sends images of `σ` to images of `σ`.
-  let e : IntertwiningMap (τ.comp φ) (τ.comp φ) := ⟨τ y, fun h ↦ ((hy h).map τ).eq⟩
-  have hle : isotypicComponent (τ.comp φ) σ ≤ (isotypicComponent (τ.comp φ) σ).comap (τ y) :=
-    (isotypicComponent_le_iff _ σ).2 fun f' ↦ by
-      rintro _ ⟨u, rfl⟩
-      exact apply_mem_isotypicComponent (e.comp f') u
-  exact hle (apply_mem_isotypicComponent_of_mem (ρ := τ.comp φ) g hv)
+  exact apply_mem_isotypicComponent_comp_of_mem hφ x hv
 
 /-- For irreducible `σ`, evaluation at a nonzero vector is injective on `Hom_G(σ, ρ)`: a nonzero
 equivariant map from an irreducible representation is injective. -/
@@ -523,15 +532,18 @@ theorem isotypicProjection_apply_eq_zero_of_mem {W' : Type*} [AddCommGroup W'] [
 omit [ρ.IsSemisimpleRepresentation] in
 /-- An intertwining map followed by the `σ`-isotypic projection kills the isotypic components of the
 irreducible subrepresentations which are not equivalent to `σ`. -/
-private theorem iSup_isotypicComponent_le_ker {V' : Type*} [AddCommGroup V'] [Module k V']
-    {ρ' : Representation k G V'} [ρ'.IsSemisimpleRepresentation] (f : IntertwiningMap ρ ρ') :
-    (⨆ U : {U : Subrepresentation ρ //
+private theorem isotypicProjection_apply_eq_zero_of_mem_iSup {V' : Type*} [AddCommGroup V']
+    [Module k V'] {ρ' : Representation k G V'} [ρ'.IsSemisimpleRepresentation]
+    (f : IntertwiningMap ρ ρ') {v : V} (hv : v ∈ ⨆ U : {U : Subrepresentation ρ //
           U.toRepresentation.IsIrreducible ∧ IsEmpty (σ.Equiv U.toRepresentation)},
-        ρ.isotypicComponent U.val.toRepresentation) ≤
-      LinearMap.ker ((ρ'.isotypicProjection σ).comp f).toLinearMap :=
-  iSup_le fun U _ hv ↦
+        ρ.isotypicComponent U.val.toRepresentation) : ρ'.isotypicProjection σ (f v) = 0 := by
+  induction hv using Submodule.iSup_induction' with
+  | mem U x hx =>
     have := U.property.1
-    isotypicProjection_apply_eq_zero_of_mem U.property.2 (f.apply_mem_isotypicComponent_of_mem hv)
+    exact isotypicProjection_apply_eq_zero_of_mem U.property.2
+      (f.apply_mem_isotypicComponent_of_mem hx)
+  | zero => simp
+  | add x y _ _ hx hy => rw [map_add, map_add, hx, hy, add_zero]
 
 /-- A vector differs from its `σ`-isotypic projection by an element of the sum of the isotypic
 components of the irreducible subrepresentations which are not equivalent to `σ`. -/
@@ -565,7 +577,7 @@ theorem isotypicProjection_apply_eq_zero_iff {v : V} :
         ρ.isotypicComponent U.val.toRepresentation :=
   ⟨fun h ↦ by
     simpa only [h, sub_zero] using sub_isotypicProjection_apply_mem_iSup (ρ := ρ) (σ := σ) v,
-    fun hv ↦ iSup_isotypicComponent_le_ker (.id ρ) hv⟩
+    fun hv ↦ by simpa using isotypicProjection_apply_eq_zero_of_mem_iSup (.id ρ) hv⟩
 
 variable (σ)
 
@@ -575,7 +587,7 @@ theorem apply_isotypicProjection_apply {V' : Type*} [AddCommGroup V'] [Module k 
     (v : V) : f (ρ.isotypicProjection σ v) = ρ'.isotypicProjection σ (f v) := by
   -- `f` maps the kernel into the kernel, since it preserves the other isotypic components.
   have h : ρ'.isotypicProjection σ (f (v - ρ.isotypicProjection σ v)) = 0 :=
-    iSup_isotypicComponent_le_ker f (sub_isotypicProjection_apply_mem_iSup v)
+    isotypicProjection_apply_eq_zero_of_mem_iSup f (sub_isotypicProjection_apply_mem_iSup v)
   rw [map_sub, map_sub, (ρ'.isotypicProjection_apply_eq_self_iff σ).2
     (f.apply_mem_isotypicComponent_of_mem (ρ.isotypicProjection_apply_mem σ v))] at h
   exact (sub_eq_zero.1 h).symm

@@ -15,8 +15,7 @@ import TauCeti.RepresentationTheory.AsAlgebraHom
 Let `τ` be a representation of a product of monoids `∏ i, G i`. Its restriction to the factor `G i`
 is `τ.comp (MonoidHom.mulSingle G i)`. The operators of distinct factors commute, and so do the
 algebras which they generate. If the product is finite, an element `g` acts as the product of the
-operators `τ (Pi.mulSingle i (g i))`, so a submodule stable under every factor is stable under the
-product.
+operators `τ (Pi.mulSingle i (g i))`.
 
 ## Main statements
 
@@ -25,8 +24,6 @@ product.
   operators which they generate.
 * `Representation.apply_eq_noncommProd`: an element of a finite product acts as the product of its
   components.
-* `Representation.apply_mem_of_forall_apply_mulSingle_mem`: a submodule stable under every factor of
-  a finite product is stable under the product.
 -/
 
 public section
@@ -55,15 +52,5 @@ theorem apply_eq_noncommProd [Fintype ι] (g : ∀ i, G i) :
       fun _ _ _ _ hij ↦ commute_apply_mulSingle hij _ _ := by
   simpa only [Finset.noncommProd_mulSingle] using Finset.map_noncommProd Finset.univ
     (fun i ↦ Pi.mulSingle i (g i)) (fun i _ j _ _ ↦ Pi.mulSingle_apply_commute g i j) τ
-
-/-- A submodule stable under every factor of a finite product of monoids is stable under the
-product. -/
-theorem apply_mem_of_forall_apply_mulSingle_mem [Finite ι] {K : Submodule k V}
-    (h : ∀ i (g : G i), ∀ v ∈ K, τ (Pi.mulSingle i g) v ∈ K) (g : ∀ i, G i) {v : V} (hv : v ∈ K) :
-    τ g v ∈ K := by
-  have := Fintype.ofFinite ι
-  rw [apply_eq_noncommProd]
-  exact Finset.noncommProd_induction _ _ _ (fun T : Module.End k V ↦ ∀ v ∈ K, T v ∈ K)
-    (fun S T hS hT v hv ↦ hS _ (hT v hv)) (fun _ hv ↦ hv) (fun i _ ↦ h i (g i)) v hv
 
 end Representation

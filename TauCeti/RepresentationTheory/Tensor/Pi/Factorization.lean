@@ -5,14 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.Isotypic.Restrict
 public import TauCeti.RepresentationTheory.Tensor.Pi.Cyclic
-public import TauCeti.RepresentationTheory.Isotypic.Pi
 import Mathlib.LinearAlgebra.PiTensorProduct.Finite
 import Mathlib.RingTheory.TensorProduct.Finite
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.Group.Pi.Lemmas
 import TauCeti.RepresentationTheory.AsAlgebraHom
-import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.RepresentationTheory.Irreducible.Cyclic
 import TauCeti.RepresentationTheory.Isotypic.Decomposition
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 import TauCeti.RingTheory.Artinian.CommutingSubalgebra
@@ -66,11 +66,11 @@ variable {ι : Type*} [DecidableEq ι] {k V : Type*} {G : ι → Type*} [∀ i, 
 
 section Corner
 
-/-- Projections `e i` commuting with the factors `G j` for `j ≠ i`. -/
+/-- Projections `e i` which agree on every finite set of vectors with an operator in the image of
+`k[G i]`. -/
 private structure IsCornerFamily (τ : Representation k (∀ i, G i) V) (e : ι → Module.End k V) :
     Prop where
   apply_apply (i : ι) (v : V) : e i (e i v) = e i v
-  commute {i j : ι} (hij : i ≠ j) (g : G j) : Commute (e i) (τ (Pi.mulSingle j g))
   exists_asAlgebraHom (i : ι) (s : Finset V) : ∃ a : k[G i],
     ∀ v ∈ s, asAlgebraHom (τ.comp (MonoidHom.mulSingle G i)) a v = e i v
 
@@ -78,9 +78,21 @@ namespace IsCornerFamily
 
 variable {e : ι → Module.End k V}
 
+/-- The projection `e i` commutes with every operator which commutes with the factor `G i`. -/
+private theorem commute_of_forall_commute (he : IsCornerFamily τ e) {i : ι} {T : Module.End k V}
+    (hT : ∀ g, Commute T (τ (Pi.mulSingle i g))) : Commute (e i) T := by
+  classical
+  refine (commute_iff_eq _ _).2 (LinearMap.ext fun v ↦ ?_)
+  obtain ⟨a, ha⟩ := he.exists_asAlgebraHom i {v, T v}
+  rw [mul_apply_eq_comp, mul_apply_eq_comp, ← ha v (by simp), ← ha (T v) (by simp),
+    ← mul_apply_eq_comp, ← mul_apply_eq_comp]
+  exact LinearMap.congr_fun (commute_asAlgebraHom_of_forall_commute
+    (τ.comp (MonoidHom.mulSingle G i)) hT a).symm.eq v
+
 private theorem commute_asAlgebraHom (he : IsCornerFamily τ e) {i j : ι} (hij : i ≠ j)
     (b : k[G j]) : Commute (e i) (asAlgebraHom (τ.comp (MonoidHom.mulSingle G j)) b) :=
-  commute_asAlgebraHom_of_forall_commute _ (he.commute hij) b
+  he.commute_of_forall_commute fun g ↦
+    (commute_asAlgebraHom_of_forall_commute _ (fun h ↦ commute_apply_mulSingle hij g h) b).symm
 
 private theorem apply_asAlgebraHom_apply (he : IsCornerFamily τ e) {i j : ι} (hij : i ≠ j)
     (b : k[G j]) (v : V) : e i (asAlgebraHom (τ.comp (MonoidHom.mulSingle G j)) b v) =
@@ -88,12 +100,9 @@ private theorem apply_asAlgebraHom_apply (he : IsCornerFamily τ e) {i j : ι} (
   simpa only [mul_apply_eq_comp] using LinearMap.congr_fun (he.commute_asAlgebraHom hij b).eq v
 
 private theorem commute_apply (he : IsCornerFamily τ e) {i j : ι} (hij : i ≠ j) :
-    Commute (e i) (e j) := by
-  classical
-  refine (commute_iff_eq _ _).2 (LinearMap.ext fun v ↦ ?_)
-  obtain ⟨a, ha⟩ := he.exists_asAlgebraHom j {v, e i v}
-  rw [mul_apply_eq_comp, mul_apply_eq_comp, ← ha v (by simp), ← ha (e i v) (by simp),
-    he.apply_asAlgebraHom_apply hij]
+    Commute (e i) (e j) :=
+  he.commute_of_forall_commute fun g ↦
+    he.commute_of_forall_commute fun h ↦ commute_apply_mulSingle hij g h
 
 /-- The corner algebra of the `i`-th factor. -/
 private noncomputable def cornerAlgebra (_he : IsCornerFamily τ e) (i : ι) :
@@ -145,36 +154,21 @@ private theorem apply_mem_piCyclicFactor (he : IsCornerFamily τ e) {i : ι} {a 
 
 /-- In an irreducible representation the projection `e i` does not kill the translates of a nonzero
 vector under the factor `G i`, unless `e i = 0`. -/
-private theorem exists_apply_apply_ne_zero [Finite ι] [τ.IsIrreducible] (he : IsCornerFamily τ e)
+private theorem exists_apply_apply_ne_zero [τ.IsIrreducible] (he : IsCornerFamily τ e)
     {i : ι} {u : V} (hu : e i u ≠ 0) {w : V} (hw : w ≠ 0) :
     ∃ a : k[G i], e i (asAlgebraHom (τ.comp (MonoidHom.mulSingle G i)) a w) ≠ 0 := by
-  have := Fintype.ofFinite ι
   by_contra! h
-  -- The vectors all of whose translates under `G i` are killed by `e i` are stable under `τ`.
-  let K : Submodule k V := ⨅ a : k[G i],
-    LinearMap.ker (e i ∘ₗ asAlgebraHom (τ.comp (MonoidHom.mulSingle G i)) a)
-  have hK (x : V) : x ∈ K ↔ ∀ a : k[G i],
-      e i (asAlgebraHom (τ.comp (MonoidHom.mulSingle G i)) a x) = 0 := by simp [K]
-  have hstab (j : ι) (g : G j) (x : V) (hx : x ∈ K) : τ (Pi.mulSingle j g) x ∈ K := by
-    refine (hK _).2 fun a ↦ ?_
-    obtain rfl | hij := eq_or_ne i j
-    · have h := (hK x).1 hx (a * MonoidAlgebra.of k (G i) g)
-      rwa [map_mul, mul_apply_eq_comp, asAlgebraHom_of] at h
-    · have h1 := LinearMap.congr_fun (commute_asAlgebraHom_of_forall_commute
-        (τ.comp (MonoidHom.mulSingle G i)) (x := τ (Pi.mulSingle j g))
-        (fun h ↦ commute_apply_mulSingle hij.symm g h) a) x
-      have h2 := LinearMap.congr_fun (he.commute hij g)
-        (asAlgebraHom (τ.comp (MonoidHom.mulSingle G i)) a x)
-      simp only [mul_apply_eq_comp] at h1 h2
-      rw [← h1, h2, (hK x).1 hx, map_zero]
-  let S : Subrepresentation τ :=
-    ⟨K, fun g _ hx ↦ apply_mem_of_forall_apply_mulSingle_mem hstab g hx⟩
-  have hS (x : V) : x ∈ S ↔ x ∈ K := Subrepresentation.mem_toSubmodule.symm
-  obtain hbot | htop := eq_bot_or_eq_top S
-  · have hwS := (hS w).2 ((hK w).2 h)
-    exact hw (by simpa [hbot] using hwS)
-  · have huS : u ∈ S := htop ▸ Subrepresentation.mem_top
-    exact hu (by simpa using (hK u).1 ((hS u).1 huS) 1)
+  -- The translates of `w` span the representation, and `e i` kills them.
+  have hle : Submodule.span k (Set.range fun g ↦ τ g w) ≤ LinearMap.ker (e i) := by
+    refine Submodule.span_le.2 (Set.range_subset_iff.2 fun g ↦ ?_)
+    obtain ⟨y, x, rfl, hy⟩ := Pi.exists_eq_mul_mulSingle g i
+    have hx := h (MonoidAlgebra.of k (G i) x)
+    rw [asAlgebraHom_of, MonoidHom.comp_apply] at hx
+    rw [SetLike.mem_coe, LinearMap.mem_ker, map_mul, ← mul_apply_eq_comp, ← mul_assoc,
+      (he.commute_of_forall_commute fun g ↦ (hy g).map τ).eq, mul_apply_eq_comp,
+      mul_apply_eq_comp, hx, map_zero]
+  rw [IsIrreducible.span_range_apply_eq_top hw] at hle
+  exact hu (LinearMap.mem_ker.1 (hle Submodule.mem_top))
 
 /-- The irreducible cyclic factors of a nonzero vector fixed by every `e i` have only scalar
 endomorphisms over an algebraically closed field, if the vectors fixed by every `e i` form a
@@ -207,41 +201,36 @@ private theorem algebraMap_intertwiningMap_piCyclicFactor_surjective [IsAlgClose
   let ev : IntertwiningMap C C →ₗ[k] M := ((piCyclicFactor τ u i).toSubmodule.subtype ∘ₗ
     (C.isotypicComponent C).subtype ∘ₗ C.evalIntertwiningMap C u').codRestrict M fun T ↦ by
       simpa using hT T
+  have hev (T : IntertwiningMap C C) : (ev T : V) = T u' := by simp [ev]
   have : FiniteDimensional k (IntertwiningMap C C) := Module.Finite.of_injective ev fun T T' h ↦
-    evalIntertwiningMap_injective hu' (Subtype.ext (Subtype.ext congr(($h : V))))
+    evalIntertwiningMap_injective hu' <| Subtype.ext <| Subtype.ext <| by
+      simpa only [evalIntertwiningMap_apply_coe, hev] using congrArg Subtype.val h
   exact IsIrreducible.algebraMap_intertwiningMap_bijective_of_finiteDimensional_intertwiningMap.2
 
 /-- The cyclic factors of a suitable vector fixed by every `e i` are irreducible, and have only
 scalar endomorphisms over an algebraically closed field. -/
-private theorem exists_isIrreducible_piCyclicFactor [Finite ι] [IsAlgClosed k] [τ.IsIrreducible]
+private theorem exists_isIrreducible_piCyclicFactor [IsAlgClosed k] [τ.IsIrreducible]
     (he : IsCornerFamily τ e) {M : Submodule k V} [FiniteDimensional k M]
     (hM : ∀ v, v ∈ M ↔ ∀ i, e i v = v) (hM0 : M ≠ ⊥) :
     ∃ u ∈ M, u ≠ 0 ∧ ∀ i, (piCyclicFactor τ u i).toRepresentation.IsIrreducible ∧
       Function.Surjective (algebraMap k (IntertwiningMap
         (piCyclicFactor τ u i).toRepresentation (piCyclicFactor τ u i).toRepresentation)) := by
-  have := Fintype.ofFinite ι
   obtain ⟨u, huM, hu0, hu⟩ := TauCeti.exists_mem_ne_zero_forall_exists_apply_apply_eq
     (A := he.cornerAlgebra) (M := M) (fun _ _ hij _ ha _ hb ↦ he.commute_cornerAlgebra hij ha hb)
     (fun _ _ ha v hv ↦ (hM _).2 (he.apply_apply_eq_of_mem_cornerAlgebra ha ((hM v).1 hv))) hM0
   have hue := (hM u).1 huM
   refine ⟨u, huM, hu0, fun i ↦ ?_⟩
   have hirr : (piCyclicFactor τ u i).toRepresentation.IsIrreducible := by
-    refine isIrreducible_toRepresentation_of_isAtom ⟨fun h ↦ hu0 ?_, fun T hT ↦ ?_⟩
-    · simpa [h] using mem_piCyclicFactor_self τ u i
-    by_contra hT0
-    obtain ⟨w, hwT, hw0⟩ : ∃ w ∈ T, w ≠ 0 := by
-      contrapose! hT0
-      exact eq_bot_iff.2 fun w hw ↦ by simpa using hT0 w hw
+    rw [piCyclicFactor_def]
+    refine isIrreducible_cyclicSubrepresentation_iff.2 ⟨hu0, fun w hwu hw0 ↦ ?_⟩
     obtain ⟨a, ha⟩ := he.exists_apply_apply_ne_zero (i := i) (u := u) (by rwa [hue]) hw0
-    obtain ⟨c, rfl⟩ := mem_piCyclicFactor_iff.1 (hT.le hwT)
+    obtain ⟨c, rfl⟩ := mem_cyclicSubrepresentation_iff_exists_asAlgebraHom.1 hwu
     obtain ⟨b, hb, hbu⟩ := hu i _
       (he.mul_mem_cornerAlgebra (a * c)) (by simpa [mul_apply_eq_comp] using ha)
-    refine hT.not_ge ((piCyclicFactor_le_iff u).2 ?_)
-    have := (piCyclicFactor_le_iff _).2 hwT <| he.apply_mem_piCyclicFactor
-      (mul_mem hb (he.mul_mem_cornerAlgebra a))
+    have h := he.apply_mem_piCyclicFactor (mul_mem hb (he.mul_mem_cornerAlgebra a))
       (asAlgebraHom (τ.comp (MonoidHom.mulSingle G i)) c u)
     rw [map_mul, mul_apply_eq_comp, mul_apply_eq_comp] at hbu
-    rwa [mul_apply_eq_comp, mul_apply_eq_comp, hbu] at this
+    rwa [mul_apply_eq_comp, mul_apply_eq_comp, hbu, piCyclicFactor_def] at h
   exact ⟨hirr, he.algebraMap_intertwiningMap_piCyclicFactor_surjective hM huM hu0 hirr⟩
 
 end IsCornerFamily
@@ -260,7 +249,7 @@ theorem IsIrreducible.exists_equiv_piExternalTensor [Finite ι] [IsAlgClosed k]
   have := Fintype.ofFinite ι
   have := hτ.nontrivial
   have he : IsCornerFamily τ fun _ ↦ 1 :=
-    ⟨fun _ _ ↦ rfl, fun _ _ ↦ Commute.one_left _, fun _ _ ↦ ⟨1, by simp⟩⟩
+    ⟨fun _ _ ↦ by simp, fun _ _ ↦ ⟨1, by simp⟩⟩
   obtain ⟨u, -, hu0, hu⟩ := he.exists_isIrreducible_piCyclicFactor (M := ⊤) (by simp) top_ne_bot
   exact ⟨piCyclicFactor τ u, fun i ↦ (hu i).1, ⟨(piCyclicFactorsMap τ u).ofBijective
     (piCyclicFactorsMap_bijective hu0 (fun i ↦ (hu i).1) fun i hi ↦ absurd (hu i).2 hi)⟩⟩
@@ -277,7 +266,8 @@ every `j`, as a subrepresentation. -/
 private def jointIsotypicSubrep (σ : ∀ j, Representation k (G j) (W j)) : Subrepresentation τ :=
   ⟨⨅ j, isotypicComponent (τ.comp (MonoidHom.mulSingle G j)) (σ j), fun g _ hv ↦
     (Submodule.mem_iInf _).2 fun j ↦
-      apply_mem_isotypicComponent_comp_mulSingle_of_mem g ((Submodule.mem_iInf _).1 hv j)⟩
+      apply_mem_isotypicComponent_comp_of_mem (fun g ↦ Pi.exists_eq_mul_mulSingle g j) g
+        ((Submodule.mem_iInf _).1 hv j)⟩
 
 private theorem toSubmodule_jointIsotypicSubrep (σ : ∀ j, Representation k (G j) (W j)) :
     (jointIsotypicSubrep τ σ).toSubmodule =
@@ -362,14 +352,7 @@ private theorem isCornerFamily_isotypicProjection
     (σ : ∀ i, Representation k (H i) (W i)) [∀ i, (σ i).IsIrreducible] :
     IsCornerFamily τ fun j ↦ (isotypicProjection
       ((τ.comp (MonoidHom.piMap φ)).comp (MonoidHom.mulSingle H j)) (σ j)).toLinearMap where
-  apply_apply _ v := isotypicProjection_apply_isotypicProjection_apply _ _ v
-  commute {i j} hij g := by
-    let f : IntertwiningMap ((τ.comp (MonoidHom.piMap φ)).comp (MonoidHom.mulSingle H i))
-        ((τ.comp (MonoidHom.piMap φ)).comp (MonoidHom.mulSingle H i)) :=
-      (τ (Pi.mulSingle j g)).intertwiningMap_of_isIntertwiningMap _ _ fun h v ↦ by
-        simpa using LinearMap.congr_fun (commute_apply_mulSingle hij.symm g (φ i h)).eq v
-    exact (commute_iff_eq _ _).2 <| LinearMap.ext fun v ↦
-      (apply_isotypicProjection_apply (σ i) f v).symm
+  apply_apply _ v := by simp
   exists_asAlgebraHom j s := by
     obtain ⟨a, ha⟩ := exists_forall_asAlgebraHom_apply_eq_isotypicProjection
       (ρ := (τ.comp (MonoidHom.piMap φ)).comp (MonoidHom.mulSingle H j)) (σ j) s
@@ -390,7 +373,8 @@ private theorem exists_iInf_isotypicComponent_comp_mulSingle_ne_bot [Nontrivial 
   obtain ⟨S, -, hS⟩ := exists_isIrreducible_subrepresentation_of_isGFinite (hfin v) hv
   have := hS.nontrivial
   obtain ⟨w, hw⟩ := exists_ne (0 : S.toSubmodule)
-  choose U' hU' hSU' using fun j ↦ hS.exists_isotypicComponent_comp_mulSingle_eq_top (j := j)
+  choose U' hU' hSU' using fun j ↦ hS.exists_isotypicComponent_comp_eq_top
+    (fun g ↦ Pi.exists_eq_mul_mulSingle g j)
     (((S.isGFinite_toRepresentation_iff w).2 (hfin w)).comp _) hw
   choose U hU hSU using fun j ↦ (S.subtype.res
     (MonoidHom.mulSingle G j)).exists_isIrreducible_forall_apply_mem_isotypicComponent (by simp)
@@ -411,15 +395,18 @@ private theorem hasFiniteMultiplicities_piCyclicFactor_comp [Finite ι] [IsAlgCl
       ((τ.comp (MonoidHom.piMap φ)).comp (MonoidHom.mulSingle H j)) (U j).toRepresentation)
     (i : ι) :
     HasFiniteMultiplicities ((piCyclicFactor τ u i).toRepresentation.comp (φ i)) := by
-  have (j : ι) := isSemisimpleRepresentation_comp_mulSingle (j := j) fun v ↦ (hfin v).comp _
+  have (j : ι) := isSemisimpleRepresentation_comp_of_forall_isGFinite
+    (fun h ↦ Pi.exists_eq_mul_mulSingle h j) fun v ↦ (hfin v).comp _
   have he := isCornerFamily_isotypicProjection (τ := τ) (φ := φ) fun j ↦ (U j).toRepresentation
   refine hasFiniteMultiplicities_of_finiteDimensional_isotypicComponent fun X hX ↦ ?_
   let f : IntertwiningMap ((piCyclicFactor τ u i).toRepresentation.comp (φ i))
       ((τ.comp (MonoidHom.piMap φ)).comp (MonoidHom.mulSingle H i)) :=
     (piCyclicFactor τ u i).toSubmodule.subtype.intertwiningMap_of_isIntertwiningMap _ _
       fun h x ↦ by simp
+  have hfx (x) : f x = (x : V) := LinearMap.toIntertwiningMap ..
   obtain ⟨Y, hY, hfY⟩ :=
-    f.exists_isIrreducible_forall_apply_mem_isotypicComponent Subtype.val_injective hX
+    f.exists_isIrreducible_forall_apply_mem_isotypicComponent
+      (fun x y h ↦ Subtype.ext (by rw [← hfx, h, hfx])) hX
   -- The `X`-isotypic component is `Y`-isotypic under `H i`, `U j`-isotypic under the other `H j`.
   have hZ := (Function.forall_update_iff U fun j X ↦ X.toRepresentation.IsIrreducible).2
     ⟨hY, fun j _ ↦ hU j⟩
@@ -437,9 +424,11 @@ private theorem hasFiniteMultiplicities_piCyclicFactor_comp [Finite ι] [IsAlgCl
     rw [hc] at h
     exact (isotypicProjection_apply_eq_self_iff _ _).1
       (h.trans ((congrArg _ ((isotypicProjection_apply_eq_self_iff _ _).2 (hu j))).trans hc))
-  exact Module.Finite.of_injective
-    ((f.toLinearMap.domRestrict _).codRestrict _ fun x ↦ hfZ x x.property) fun x y h ↦
-      Subtype.ext (Subtype.ext congr(($h : V)))
+  let F := (f.toLinearMap.domRestrict _).codRestrict _ fun x ↦ hfZ x x.property
+  have hF (x) : (F x : V) = (x : (piCyclicFactor τ u i).toSubmodule) :=
+    (LinearMap.codRestrict_apply ..).trans (hfx _)
+  exact Module.Finite.of_injective F fun x y h ↦ Subtype.ext <| Subtype.ext <| by
+    rw [← hF, h, hF]
 
 /-- **Factorization of an irreducible representation of a finite product of monoids.** Let `τ` be an
 irreducible representation of `∏ i, G i` over an algebraically closed field, and let `H i` act
@@ -456,7 +445,8 @@ theorem IsIrreducible.exists_piCyclicFactorsMap_bijective [Fintype ι] [IsAlgClo
       HasFiniteMultiplicities ((piCyclicFactor τ u i).toRepresentation.comp (φ i))) ∧
       Function.Bijective (piCyclicFactorsMap τ u) := by
   have := hτ.nontrivial
-  have (j : ι) := isSemisimpleRepresentation_comp_mulSingle (j := j) fun v ↦ (hfin v).comp _
+  have (j : ι) := isSemisimpleRepresentation_comp_of_forall_isGFinite
+    (fun h ↦ Pi.exists_eq_mul_mulSingle h j) fun v ↦ (hfin v).comp _
   obtain ⟨U, hU, hM0⟩ := exists_iInf_isotypicComponent_comp_mulSingle_ne_bot hfin
   have := finiteDimensional_iInf_isotypicComponent_comp_mulSingle hfin hadm hU
   obtain ⟨u, huM, hu0, hu⟩ := (isCornerFamily_isotypicProjection (τ := τ) (φ := φ)
