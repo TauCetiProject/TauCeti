@@ -376,6 +376,7 @@ variable {X Y : TBord}
 
 /-- The morphism of `TBord` given by an isomorphism `φ` of the coordinate 1-trusses underlying
 `X` and `Y`: it relates `a` to `b` when `φ a ⊴ b`. -/
+@[expose]
 noncomputable def Hom.ofIso (f : X.truss.Iso Y.truss) : X ⟶ Y :=
   ⟨f.rel, f.isBordism_rel⟩
 
