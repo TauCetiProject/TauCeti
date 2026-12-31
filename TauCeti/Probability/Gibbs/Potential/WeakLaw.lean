@@ -7,23 +7,24 @@ module
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import TauCeti.Probability.Gibbs.Potential.SingleSite
+import TauCeti.Probability.Moments.Variance
 
 /-!
-# The conditional weak law on a coding set
+# The conditional weak law on coding sets and properly coloured sets
 
 Let `Φ` be a potential admissible for an a priori measure `ρ` on the spin space, let `G` be a graph
 on the sites, and let `μ` be a Gibbs measure of the specification of `Φ`
 (`TauCeti.Potential.gibbsSpecificationWith`). On a finite independent set `Λ` of `G` (a *coding
 set*), take for each site `i` a bounded measurable function `h i` of the
 spin at `i` and of the spins at its neighbours, centred under the single-site laws:
-`∫ h_i(y ω_{-i}) π_i(dy | ω) = 0` for every boundary condition `ω`. Then the sum
+`∫ h_i(y ω_{-i}) π_i(dy | ω) = 0` for `μ`-almost every `ω`. Then the sum
 `∑_{i ∈ Λ} h i` is at most of order `√#Λ` in probability, uniformly over the Gibbs probability
 measures:
 
 `μ {t ≤ |∑_{i ∈ Λ} h i|} ≤ #Λ M² / t²`,
 
-where `M` bounds the `h i` (`TauCeti.Potential.measure_le_abs_sum_le_of_isGibbs`). So along coding
-sets whose size tends to infinity, the averages `#Λ⁻¹ ∑_{i ∈ Λ} h i` tend to `0` in probability
+where `M` bounds the `h i` a.e. (`TauCeti.Potential.measure_le_abs_sum_le_of_isGibbs`). So along
+coding sets of growing size, the averages `#Λ⁻¹ ∑_{i ∈ Λ} h i` tend to `0` in probability
 under every finite Gibbs measure (`TauCeti.Potential.tendstoInMeasure_codingAverage`). No uniqueness
 of the Gibbs measure or ergodicity is needed. For nearest-neighbour potentials, bounded centred
 single-site log-likelihood ratios are such functions `h i`. Their averages converge to zero.
@@ -39,7 +40,7 @@ nonadjacent, so `h j` does not depend on the spin at `i`. The Gibbs distribution
 does not change when the spin at `i` is resampled from its single-site law
 (`TauCeti.Potential.integral_integral_update_singleSiteLaw`), and `h i` has mean zero under this
 law, so `h i` and `h i * h j` have mean zero under `γ_Λ(· | ω)`. Chebyshev's inequality bounds the
-conditional probability `γ_Λ({t ≤ |∑_{i ∈ Λ} h i|} | ω)` by `#Λ M² / t²` for every `ω`
+conditional probability `γ_Λ({t ≤ |∑_{i ∈ Λ} h i|} | ω)` by `#Λ M² / t²` for `μ`-almost every `ω`
 (`TauCeti.Potential.gibbsDistributionWith_le_abs_sum_le_of_integral_eq_zero`), and the DLR equations
 integrate this uniform bound against `μ`.
 
@@ -90,17 +91,18 @@ variable {I E : Type*} [MeasurableSpace E] [DecidableEq I] [Countable I] {Φ : P
   {h : I → (I → E) → ℝ} {M t : ℝ}
 
 /-- **Chebyshev's inequality for conditionally centred functions.** Let `Φ` be an admissible
-potential and `Λ` a finite independent set of the graph `G`. For measurable functions `h i` of the
-spin at `i` and its neighbours, bounded a.e. by `M` and centred under the single-site laws for
-every boundary condition agreeing with `ω` off `Λ`, the Gibbs distribution `γ_Λ(· | ω)` gives
-`|∑_{i ∈ Λ} h i| ≥ t > 0` probability at most `#Λ M² / t²`. The interactions of `Φ` need not
-respect the graph. -/
+potential and `Λ` a finite independent set of the graph `G`. Suppose the functions `h i`
+depend only on the spin at `i` and its neighbours. Under the Gibbs distribution `γ_Λ(· | ω)`,
+assume they are a.e. measurable, bounded a.e. by `M` and centred under the single-site laws
+for almost every configuration. Then `|∑_{i ∈ Λ} h i| ≥ t > 0` has probability at most
+`#Λ M² / t²`. The interactions of `Φ` need not respect the graph. -/
 theorem gibbsDistributionWith_le_abs_sum_le_of_integral_eq_zero (hΦ : Φ.IsAdmissible ρ)
-    (hΛ : G.IsIndepSet (Λ : Set I)) (hmeas : ∀ i ∈ Λ, Measurable (h i))
+    (hΛ : G.IsIndepSet (Λ : Set I)) {ω : I → E}
+    (hmeas : ∀ i ∈ Λ, AEMeasurable (h i) (Φ.gibbsDistributionWith ρ Λ ω))
     (hloc : ∀ i ∈ Λ, DependsOn (h i) (insert i (G.neighborSet i)))
-    {ω : I → E} (hbdd : ∀ i ∈ Λ, ∀ᵐ x ∂Φ.gibbsDistributionWith ρ Λ ω, |h i x| ≤ M)
-    (hmean : ∀ i ∈ Λ, ∀ ζ : Λ → E, ∫ y, h i (update (updateFinset ω Λ ζ) i y)
-      ∂Φ.singleSiteLaw ρ i (updateFinset ω Λ ζ) = 0) (ht : 0 < t) :
+    (hbdd : ∀ i ∈ Λ, ∀ᵐ x ∂Φ.gibbsDistributionWith ρ Λ ω, |h i x| ≤ M)
+    (hmean : ∀ i ∈ Λ, ∀ᵐ x ∂Φ.gibbsDistributionWith ρ Λ ω,
+      ∫ y, h i (update x i y) ∂Φ.singleSiteLaw ρ i x = 0) (ht : 0 < t) :
     Φ.gibbsDistributionWith ρ Λ ω {x | t ≤ |∑ i ∈ Λ, h i x|} ≤
       ENNReal.ofReal (#Λ * M ^ 2 / t ^ 2) := by
   set ν := Φ.gibbsDistributionWith ρ Λ ω
@@ -109,22 +111,14 @@ theorem gibbsDistributionWith_le_abs_sum_le_of_integral_eq_zero (hΦ : Φ.IsAdmi
   have hLp (i : I) (hi : i ∈ Λ) : MemLp (h i) 2 ν :=
     memLp_of_bounded ((hbdd i hi).mono fun _ hx ↦ abs_le.1 hx)
       (hmeas i hi).aestronglyMeasurable 2
-  -- the conditional mean of `h i` given the other spins vanishes almost surely
-  have hae (i : I) (hi : i ∈ Λ) :
-      ∀ᵐ x ∂ν, ∫ y, h i (update x i y) ∂Φ.singleSiteLaw ρ i x = 0 := by
-    have hm := (hΦ.stronglyMeasurable_integral_update_singleSiteLaw i
-      (hmeas i hi).stronglyMeasurable).measurable
-    rw [show ν = _ from gibbsDistributionWith_def Φ ρ Λ ω]
-    exact Measure.ae_smul_measure ((ae_map_iff measurable_updateFinset.aemeasurable
-      (measurableSet_eq_fun hm measurable_const)).2 (ae_of_all _ (hmean i hi))) _
-  -- so the functions are centred and pairwise orthogonal
+  -- the functions are centred and pairwise orthogonal
   have hzero (i : I) (hi : i ∈ Λ) : ∫ x, h i x ∂ν = 0 := by
     rw [← integral_integral_update_singleSiteLaw hΦ hi ω ((hLp i hi).integrable one_le_two)]
-    exact integral_eq_zero_of_ae (hae i hi)
+    exact integral_eq_zero_of_ae (hmean i hi)
   have hcov (i : I) (hi : i ∈ Λ) (j : I) (hj : j ∈ Λ) (hij : j ≠ i) : ν[h i * h j] = 0 := by
     rw [← integral_integral_update_singleSiteLaw hΦ hi ω
       ((hLp i hi).integrable_mul (hLp j hj))]
-    refine integral_eq_zero_of_ae ((hae i hi).mono fun x hx ↦ ?_)
+    refine integral_eq_zero_of_ae ((hmean i hi).mono fun x hx ↦ ?_)
     have hu (y : E) : h j (update x i y) = h j x := hloc j hj fun k hk ↦ update_of_ne (by
       rintro rfl
       rcases mem_insert_iff.1 hk with rfl | hk
@@ -134,18 +128,18 @@ theorem gibbsDistributionWith_le_abs_sum_le_of_integral_eq_zero (hΦ : Φ.IsAdmi
   have hsum : ∫ x, ∑ i ∈ Λ, h i x ∂ν = 0 := by
     rw [integral_finsetSum _ fun i hi ↦ (hLp i hi).integrable one_le_two]
     exact Finset.sum_eq_zero hzero
-  have hvar : Var[fun x ↦ ∑ i ∈ Λ, h i x; ν] ≤ #Λ * M ^ 2 := by
-    rw [variance_fun_sum' hLp, ← nsmul_eq_mul]
-    refine Finset.sum_le_card_nsmul _ _ _ fun i hi ↦ ?_
-    rw [Finset.sum_eq_single_of_mem i hi fun j hj hij ↦ by
-      rw [covariance_eq_sub (hLp i hi) (hLp j hj), hcov i hi j hj hij, hzero i hi, zero_mul,
-        sub_zero], covariance_self (hmeas i hi).aemeasurable]
-    have := variance_le_sq_of_bounded ((hbdd i hi).mono fun _ hx ↦ abs_le.1 hx)
-      (hmeas i hi).aemeasurable
-    rwa [sub_neg_eq_add, add_self_div_two] at this
-  have hcheb := meas_ge_le_variance_div_sq (memLp_finsetSum Λ hLp) ht
-  simp only [hsum, sub_zero] at hcheb
-  exact hcheb.trans (ENNReal.ofReal_le_ofReal (by gcongr))
+  have huncorr : (Λ : Set I).Pairwise fun i j ↦ cov[h i, h j; ν] = 0 := by
+    intro i hi j hj hij
+    rw [covariance_eq_sub (hLp i hi) (hLp j hj), hcov i hi j hj hij.symm, hzero i hi,
+      zero_mul, sub_zero]
+  have hcheb := Probability.measure_weighted_coordinate_sum_sub_integral_ge
+    (fun _ ↦ 1) hLp huncorr ht
+  simp only [one_mul, one_pow, hsum, sub_zero] at hcheb
+  refine hcheb.trans (ENNReal.ofReal_le_ofReal (div_le_div_of_nonneg_right ?_ (sq_nonneg t)))
+  rw [← nsmul_eq_mul]
+  refine Finset.sum_le_card_nsmul _ _ _ fun i hi ↦ ?_
+  have := variance_le_sq_of_bounded ((hbdd i hi).mono fun _ hx ↦ abs_le.1 hx) (hmeas i hi)
+  rwa [sub_neg_eq_add, add_self_div_two] at this
 
 /-- **Chebyshev's inequality on a coding set.** Let `Φ` be an admissible nearest-neighbour
 potential and `Λ` a finite independent set of the graph. For measurable functions `h i` of the spin
@@ -160,8 +154,13 @@ theorem gibbsDistributionWith_le_abs_sum_le (hΦ : Φ.IsAdmissible ρ)
     (hmean : ∀ i ∈ Λ, ∫ y, h i (update ω i y) ∂Φ.singleSiteLaw ρ i ω = 0) (ht : 0 < t) :
     Φ.gibbsDistributionWith ρ Λ ω {x | t ≤ |∑ i ∈ Λ, h i x|} ≤
       ENNReal.ofReal (#Λ * M ^ 2 / t ^ 2) := by
-  refine gibbsDistributionWith_le_abs_sum_le_of_integral_eq_zero ρ hΦ hΛ hmeas hloc hbdd
-    (fun i hi ζ ↦ ?_) ht
+  refine gibbsDistributionWith_le_abs_sum_le_of_integral_eq_zero ρ hΦ hΛ
+    (fun i hi ↦ (hmeas i hi).aemeasurable) hloc hbdd (fun i hi ↦ ?_) ht
+  have hm := (hΦ.stronglyMeasurable_integral_update_singleSiteLaw i
+    (hmeas i hi).stronglyMeasurable).measurable
+  rw [gibbsDistributionWith_def]
+  refine Measure.ae_smul_measure ((ae_map_iff measurable_updateFinset.aemeasurable
+    (measurableSet_eq_fun hm measurable_const)).2 (ae_of_all _ fun ζ ↦ ?_)) _
   -- the neighbours of `i` lie off `Λ`, where `ζ ω_{Λᶜ}` agrees with `ω`
   have hnbr (j : I) (hj : j ∈ G.neighborSet i) : updateFinset ω Λ ζ j = ω j :=
     updateFinset_apply_of_notMem fun hjΛ ↦ hΛ hi hjΛ (G.ne_of_adj hj) hj
@@ -175,15 +174,17 @@ variable [SigmaFinite ρ] [NeZero ρ] (Γ : Type*) [Group Γ] [MulAction Γ I] [
 
 /-- **Chebyshev's inequality on a coding set, under a Gibbs measure.** Let `Φ` be an admissible
 potential and `Λ` a finite independent set of the graph `G`. For measurable functions `h i` of the
-spin at `i` and its neighbours, bounded by `M` and centred under the single-site laws with every
-boundary condition, every Gibbs measure `μ` of `Φ` satisfies
+spin at `i` and its neighbours, bounded by `M` and centred under the single-site laws
+`μ`-almost everywhere for a Gibbs measure `μ` of `Φ`, we have
 `μ {t ≤ |∑_{i ∈ Λ} h i|} ≤ #Λ M² / t² · μ(univ)` for `t > 0`. -/
 theorem measure_le_abs_sum_le_of_isGibbs (hΦ : Φ.IsAdmissible ρ)
     (hΛ : G.IsIndepSet (Λ : Set I)) (hmeas : ∀ i ∈ Λ, Measurable (h i))
     (hloc : ∀ i ∈ Λ, DependsOn (h i) (insert i (G.neighborSet i)))
-    (hbdd : ∀ i ∈ Λ, ∀ x, |h i x| ≤ M)
-    (hmean : ∀ i ∈ Λ, ∀ ω, ∫ y, h i (update ω i y) ∂Φ.singleSiteLaw ρ i ω = 0)
-    {μ : Measure (⊤ : Subshift Γ I E)} (hμ : (gibbsSpecificationWith Γ hΦ).IsGibbs μ)
+    {μ : Measure (⊤ : Subshift Γ I E)}
+    (hbdd : ∀ i ∈ Λ, ∀ᵐ ω ∂μ, |h i ω.val| ≤ M)
+    (hmean : ∀ i ∈ Λ, ∀ᵐ ω ∂μ,
+      ∫ y, h i (update ω.val i y) ∂Φ.singleSiteLaw ρ i ω.val = 0)
+    (hμ : (gibbsSpecificationWith Γ hΦ).IsGibbs μ)
     (ht : 0 < t) :
     μ {ω | t ≤ |∑ i ∈ Λ, h i ω.val|} ≤ ENNReal.ofReal (#Λ * M ^ 2 / t ^ 2) * μ univ := by
   have hA : MeasurableSet {x : I → E | t ≤ |∑ i ∈ Λ, h i x|} :=
@@ -191,24 +192,38 @@ theorem measure_le_abs_sum_le_of_isGibbs (hΦ : Φ.IsAdmissible ρ)
       (continuous_abs.measurable.comp (Finset.measurable_sum Λ hmeas))
   rw [← preimage_ofPred_eq (p := fun x : I → E ↦ t ≤ |∑ i ∈ Λ, h i x|) (f := Subtype.val),
     ← hμ.lintegral_kernel Λ (measurable_subtypeVal hA), ← lintegral_const]
-  refine lintegral_mono fun ω ↦ ?_
+  have htransfer {p : (I → E) → Prop} (hp : ∀ᵐ ω ∂μ, p ω.val) :
+      ∀ᵐ ω ∂μ, ∀ᵐ x ∂Φ.gibbsDistributionWith ρ Λ ω.val, p x := by
+    rw [← hμ.bind_kernel Λ] at hp
+    filter_upwards [Measure.ae_ae_of_ae_bind
+      ((gibbsSpecificationWith Γ hΦ).measurable_kernel Λ).aemeasurable hp] with ω hω
+    rw [ae_iff, ← gibbsKernelWith_apply_preimage Γ hΦ Λ ω]
+    rw [gibbsSpecificationWith_kernel] at hω
+    exact hω
+  refine lintegral_mono_ae ?_
+  filter_upwards [(ae_ball_iff Λ.countable_toSet).2 (fun i hi ↦
+      htransfer (p := fun x ↦ |h i x| ≤ M) (hbdd i hi)),
+    (ae_ball_iff Λ.countable_toSet).2 (fun i hi ↦ htransfer
+      (p := fun x ↦ ∫ y, h i (update x i y) ∂Φ.singleSiteLaw ρ i x = 0) (hmean i hi))] with ω hb hm
   rw [gibbsSpecificationWith_kernel, gibbsKernelWith_apply_preimage]
-  exact gibbsDistributionWith_le_abs_sum_le_of_integral_eq_zero ρ hΦ hΛ hmeas hloc
-    (fun i hi ↦ ae_of_all _ (hbdd i hi)) (fun i hi _ ↦ hmean i hi _) ht
+  exact gibbsDistributionWith_le_abs_sum_le_of_integral_eq_zero ρ hΦ hΛ
+    (fun i hi ↦ (hmeas i hi).aemeasurable) hloc hb hm ht
 
 /-- **Chebyshev's inequality on a properly coloured set, under a Gibbs measure.** Let `Φ` be an
 admissible potential, and let `col` colour the sites with finitely many colours
 such that adjacent sites of the finite set `Λ` get different colours. For measurable functions `h i`
-of the spin at `i` and its neighbours, bounded by `M` and centred under the single-site laws with
-every boundary condition, every Gibbs measure `μ` of `Φ` satisfies, with `K` the number of colours,
+of the spin at `i` and its neighbours, bounded by `M` and centred under the single-site laws
+`μ`-almost everywhere for a Gibbs measure `μ` of `Φ`, we have, with `K` the number of colours,
 `μ {t ≤ |∑_{i ∈ Λ} h i|} ≤ K² #Λ M² / t² · μ(univ)` for `t > 0`. -/
 theorem measure_le_abs_sum_le_of_isGibbs_of_coloring {κ : Type*} [Fintype κ] (hΦ : Φ.IsAdmissible ρ)
     (col : I → κ) (hcol : ∀ i ∈ Λ, ∀ j ∈ Λ, G.Adj i j → col i ≠ col j)
     (hmeas : ∀ i ∈ Λ, Measurable (h i))
     (hloc : ∀ i ∈ Λ, DependsOn (h i) (insert i (G.neighborSet i)))
-    (hbdd : ∀ i ∈ Λ, ∀ x, |h i x| ≤ M)
-    (hmean : ∀ i ∈ Λ, ∀ ω, ∫ y, h i (update ω i y) ∂Φ.singleSiteLaw ρ i ω = 0)
-    {μ : Measure (⊤ : Subshift Γ I E)} (hμ : (gibbsSpecificationWith Γ hΦ).IsGibbs μ)
+    {μ : Measure (⊤ : Subshift Γ I E)}
+    (hbdd : ∀ i ∈ Λ, ∀ᵐ ω ∂μ, |h i ω.val| ≤ M)
+    (hmean : ∀ i ∈ Λ, ∀ᵐ ω ∂μ,
+      ∫ y, h i (update ω.val i y) ∂Φ.singleSiteLaw ρ i ω.val = 0)
+    (hμ : (gibbsSpecificationWith Γ hΦ).IsGibbs μ)
     (ht : 0 < t) :
     μ {ω | t ≤ |∑ i ∈ Λ, h i ω.val|} ≤
       ENNReal.ofReal (Fintype.card κ ^ 2 * #Λ * M ^ 2 / t ^ 2) * μ univ := by
@@ -254,17 +269,19 @@ theorem measure_le_abs_sum_le_of_isGibbs_of_coloring {κ : Type*} [Fintype κ] (
 potential and `μ` a finite Gibbs measure of `Φ`. Let `Λ_n` be finite sets of sites
 with `#Λ_n → ∞`, and let `col n` properly colour each `Λ_n` using a common finite set of
 colours. Let `h i` be measurable functions of the spin at `i` and its
-neighbours, bounded by one constant and centred under the single-site laws with every boundary
-condition. Then the averages `#Λ_n⁻¹ ∑_{i ∈ Λ_n} h i` tend to `0` in `μ`-measure. -/
+neighbours, bounded by one constant and centred under the single-site laws `μ`-almost
+everywhere. Then the averages `#Λ_n⁻¹ ∑_{i ∈ Λ_n} h i` tend to `0` in `μ`-measure. -/
 theorem tendstoInMeasure_average_of_coloring {κ : Type*} [Finite κ] (hΦ : Φ.IsAdmissible ρ)
     {ι : Type*} {l : Filter ι} {Λ : ι → Finset I} (col : ι → I → κ)
     (hcol : ∀ n, ∀ i ∈ Λ n, ∀ j ∈ Λ n, G.Adj i j → col n i ≠ col n j)
     (hcard : Tendsto (fun n ↦ #(Λ n)) l atTop)
     (hmeas : ∀ n, ∀ i ∈ Λ n, Measurable (h i))
     (hloc : ∀ n, ∀ i ∈ Λ n, DependsOn (h i) (insert i (G.neighborSet i)))
-    (hbdd : ∀ n, ∀ i ∈ Λ n, ∀ x, |h i x| ≤ M)
-    (hmean : ∀ n, ∀ i ∈ Λ n, ∀ ω, ∫ y, h i (update ω i y) ∂Φ.singleSiteLaw ρ i ω = 0)
-    {μ : Measure (⊤ : Subshift Γ I E)} [IsFiniteMeasure μ]
+    {μ : Measure (⊤ : Subshift Γ I E)}
+    (hbdd : ∀ n, ∀ i ∈ Λ n, ∀ᵐ ω ∂μ, |h i ω.val| ≤ M)
+    (hmean : ∀ n, ∀ i ∈ Λ n, ∀ᵐ ω ∂μ,
+      ∫ y, h i (update ω.val i y) ∂Φ.singleSiteLaw ρ i ω.val = 0)
+    [IsFiniteMeasure μ]
     (hμ : (gibbsSpecificationWith Γ hΦ).IsGibbs μ) :
     TendstoInMeasure μ (fun n ω ↦ (#(Λ n) : ℝ)⁻¹ * ∑ i ∈ Λ n, h i ω.val) l 0 := by
   have := Fintype.ofFinite κ
@@ -292,8 +309,8 @@ theorem tendstoInMeasure_average_of_coloring {κ : Type*} [Finite κ] (hΦ : Φ.
   field_simp
 
 /-- **The conditional weak law on coding sets.** Let `Φ` be an admissible potential
-and `μ` a finite Gibbs measure of `Φ`. Let `h i` be uniformly bounded measurable functions of
-the spin at `i` and its neighbours, centred under the single-site laws for every boundary condition.
+and `μ` a finite Gibbs measure of `Φ`. Let `h i` be measurable functions uniformly bounded `μ`-a.e.
+that depend on the spin at `i` and its neighbours, centred under the single-site laws `μ`-a.e.
 Along finite independent sets `Λ_n` of the graph with `#Λ_n → ∞`, the averages
 `#Λ_n⁻¹ ∑_{i ∈ Λ_n} h i` tend to `0` in `μ`-measure. -/
 theorem tendstoInMeasure_codingAverage (hΦ : Φ.IsAdmissible ρ)
@@ -301,9 +318,11 @@ theorem tendstoInMeasure_codingAverage (hΦ : Φ.IsAdmissible ρ)
     (hcard : Tendsto (fun n ↦ #(Λ n)) l atTop)
     (hmeas : ∀ n, ∀ i ∈ Λ n, Measurable (h i))
     (hloc : ∀ n, ∀ i ∈ Λ n, DependsOn (h i) (insert i (G.neighborSet i)))
-    (hbdd : ∀ n, ∀ i ∈ Λ n, ∀ x, |h i x| ≤ M)
-    (hmean : ∀ n, ∀ i ∈ Λ n, ∀ ω, ∫ y, h i (update ω i y) ∂Φ.singleSiteLaw ρ i ω = 0)
-    {μ : Measure (⊤ : Subshift Γ I E)} [IsFiniteMeasure μ]
+    {μ : Measure (⊤ : Subshift Γ I E)}
+    (hbdd : ∀ n, ∀ i ∈ Λ n, ∀ᵐ ω ∂μ, |h i ω.val| ≤ M)
+    (hmean : ∀ n, ∀ i ∈ Λ n, ∀ᵐ ω ∂μ,
+      ∫ y, h i (update ω.val i y) ∂Φ.singleSiteLaw ρ i ω.val = 0)
+    [IsFiniteMeasure μ]
     (hμ : (gibbsSpecificationWith Γ hΦ).IsGibbs μ) :
     TendstoInMeasure μ (fun n ω ↦ (#(Λ n) : ℝ)⁻¹ * ∑ i ∈ Λ n, h i ω.val) l 0 :=
   tendstoInMeasure_average_of_coloring ρ Γ hΦ (fun _ _ ↦ ())
@@ -311,8 +330,8 @@ theorem tendstoInMeasure_codingAverage (hΦ : Φ.IsAdmissible ρ)
 
 /-- **The conditional weak law for a coding set in growing windows.** Let `Φ` be an admissible
 potential, `μ` a finite Gibbs measure of `Φ`, and `C` an independent set of the graph. Let
-`h i` be uniformly bounded measurable functions of the spin at `i` and its neighbours,
-centred under the single-site laws with every boundary condition. For windows `D_n` with
+`h i` be measurable functions of the spin at `i` and its neighbours, uniformly bounded `μ`-a.e. and
+centred under the single-site laws `μ`-a.e. For windows `D_n` with
 `#(C ∩ D_n) → ∞`, the
 averages of the `h i` over the coding sites `C ∩ D_n` tend to `0` in `μ`-measure. -/
 theorem tendstoInMeasure_codingAverage_inter (hΦ : Φ.IsAdmissible ρ) {C : Set I}
@@ -320,9 +339,11 @@ theorem tendstoInMeasure_codingAverage_inter (hΦ : Φ.IsAdmissible ρ) {C : Set
     (hcard : Tendsto (fun n ↦ #{i ∈ D n | i ∈ C}) l atTop)
     (hmeas : ∀ i ∈ C, Measurable (h i))
     (hloc : ∀ i ∈ C, DependsOn (h i) (insert i (G.neighborSet i)))
-    (hbdd : ∀ i ∈ C, ∀ x, |h i x| ≤ M)
-    (hmean : ∀ i ∈ C, ∀ ω, ∫ y, h i (update ω i y) ∂Φ.singleSiteLaw ρ i ω = 0)
-    {μ : Measure (⊤ : Subshift Γ I E)} [IsFiniteMeasure μ]
+    {μ : Measure (⊤ : Subshift Γ I E)}
+    (hbdd : ∀ i ∈ C, ∀ᵐ ω ∂μ, |h i ω.val| ≤ M)
+    (hmean : ∀ i ∈ C, ∀ᵐ ω ∂μ,
+      ∫ y, h i (update ω.val i y) ∂Φ.singleSiteLaw ρ i ω.val = 0)
+    [IsFiniteMeasure μ]
     (hμ : (gibbsSpecificationWith Γ hΦ).IsGibbs μ) :
     TendstoInMeasure μ
       (fun n ω ↦ (#{i ∈ D n | i ∈ C} : ℝ)⁻¹ * ∑ i ∈ D n with i ∈ C, h i ω.val) l 0 :=
@@ -356,8 +377,9 @@ theorem tendstoInMeasure_average_sub_integral_singleSiteLaw {κ : Type*} [Finite
   refine tendstoInMeasure_average_of_coloring ρ Γ hΦ (M := M + M) col hcol hcard
     (h := fun i ω ↦ f i ω - ∫ y, f i (update ω i y) ∂Φ.singleSiteLaw ρ i ω)
     (fun n i hi ↦ (hmeas n i hi).sub (hΦ.stronglyMeasurable_integral_update_singleSiteLaw i
-      (hmeas n i hi).stronglyMeasurable).measurable) (fun n i hi ω η h ↦ ?_) (fun n i hi ω ↦ ?_)
-    (fun n i hi ω ↦ ?_) hμ
+      (hmeas n i hi).stronglyMeasurable).measurable) (fun n i hi ω η h ↦ ?_)
+    (fun n i hi ↦ ae_of_all _ fun ⟨ω, _⟩ ↦ ?_)
+    (fun n i hi ↦ ae_of_all _ fun ⟨ω, _⟩ ↦ ?_) hμ
   · -- the conditional mean is local because the single-site law and `f i` are
     have hu (y : E) : f i (update ω i y) = f i (update η i y) :=
       hloc n i hi fun j hj ↦ by

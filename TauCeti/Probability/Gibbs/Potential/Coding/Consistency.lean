@@ -29,8 +29,8 @@ This file proves that the maximizers over `Θ` of the coding log-likelihood
 ergodicity are not assumed.
 
 Both are cases of one theorem, `TauCeti.Potential.tendstoInMeasure_of_codingLogLik_le`, for the sum
-of the logarithmic single-site densities over the sites of a set `S`, when the sites of `S` have a
-proper colouring with finitely many colours: one colour suffices for a coding set, and `S` is the
+of the logarithmic single-site densities over the sites of a set `S`, when each `S ∩ D_n` admits a
+proper colouring with a common finite palette. One colour suffices for a coding set, and `S` is the
 set of all sites for the pseudolikelihood. The assumptions are as follows.
 
 * The number of sites in `S ∩ D_n` tends to infinity, and a set `C ⊆ S` of sites has a positive
@@ -38,8 +38,8 @@ set of all sites for the pseudolikelihood. The assumptions are as follows.
   the block of `i` is its neighbourhood.
 * The single-site densities at the sites of `S` take values in an interval `[c, M]` with `c > 0`,
   and are uniformly continuous in the parameter.
-* Under the Gibbs distributions of `Φ θ₀` the block configurations have a density with a positive
-  lower bound. For the pseudolikelihood this follows from the bounds on the single-site densities.
+* The Gibbs distributions of `Φ θ₀` in the blocks dominate `b > 0` times the product measure `ρ^β`
+  on block configurations. For the pseudolikelihood this follows from the single-site bounds.
 * Identifiability: the relative entropies of the single-site laws at the sites of `C` for `θ₀` and
   `α ∈ Θ` are at least a function of the block configuration, the same for all `i ∈ C`, whose
   integral is not zero unless `α = θ₀`.
@@ -87,10 +87,12 @@ private theorem tendstoInMeasure_average_log_sub_log_sub_klDiv [SigmaFinite ρ] 
     (Γ : Type*) [Group Γ] [MulAction Γ I] [TopologicalSpace E] (hΦ : Φ.IsAdmissible ρ)
     (hΨ : Ψ.IsAdmissible ρ)
     (hΦG : Φ.IsNearestNeighbour G) (hΨG : Ψ.IsNearestNeighbour G) {κ : Type*} [Finite κ]
-    (col : I → κ) (hcol : ∀ i ∈ S, ∀ j ∈ S, G.Adj i j → col i ≠ col j) {c M : ℝ} (hc : 0 < c)
+    {ι : Type*} {l : Filter ι} {D : ι → Finset I}
+    (col : ι → I → κ)
+    (hcol : ∀ n, ∀ i ∈ (D n).filter (· ∈ S), ∀ j ∈ (D n).filter (· ∈ S),
+      G.Adj i j → col n i ≠ col n j) {c M : ℝ} (hc : 0 < c)
     (hΦb : ∀ i ∈ S, ∀ ω y, Φ.singleSiteDensity ρ i ω y ∈ Icc c M)
     (hΨb : ∀ i ∈ S, ∀ ω y, Ψ.singleSiteDensity ρ i ω y ∈ Icc c M)
-    {ι : Type*} {l : Filter ι} {D : ι → Finset I}
     (hD : Tendsto (fun n ↦ #{i ∈ D n | i ∈ S}) l atTop) {μ : Measure (⊤ : Subshift Γ I E)}
     [IsFiniteMeasure μ] (hμ : (gibbsSpecificationWith Γ hΦ).IsGibbs μ) :
     TendstoInMeasure μ (fun n ω ↦ (#{i ∈ D n | i ∈ S} : ℝ)⁻¹ * ∑ i ∈ D n with i ∈ S,
@@ -102,8 +104,7 @@ private theorem tendstoInMeasure_average_log_sub_log_sub_klDiv [SigmaFinite ρ] 
       Measurable fun ω : I → E ↦ Real.log (Φ.singleSiteDensity ρ i ω (ω i)) :=
     Real.measurable_log.comp ((hΦ.measurable_uncurry_singleSiteDensity i).comp
       (measurable_id.prodMk (measurable_pi_apply i)))
-  have h := tendstoInMeasure_average_sub_integral_singleSiteLaw ρ Γ hΦ hΦG (fun _ ↦ col)
-    (fun n i hi j hj ↦ hcol i (hS hi) j (hS hj)) hD
+  have h := tendstoInMeasure_average_sub_integral_singleSiteLaw ρ Γ hΦ hΦG col hcol hD
     (f := fun i ω ↦ Real.log (Φ.singleSiteDensity ρ i ω (ω i)) -
       Real.log (Ψ.singleSiteDensity ρ i ω (ω i)))
     (fun n i _ ↦ (hm hΦ i).sub (hm hΨ i))
@@ -127,12 +128,14 @@ private theorem exists_pos_tendsto_measure_average_log_sub_log_le [SigmaFinite �
     (Γ : Type*) [Group Γ] [MulAction Γ I] [TopologicalSpace E] (hΦ : Φ.IsAdmissible ρ)
     (hΨ : Ψ.IsAdmissible ρ)
     (hΦG : Φ.IsNearestNeighbour G) (hΨG : Ψ.IsNearestNeighbour G) {κ : Type*} [Finite κ]
-    (col : I → κ) (hcol : ∀ i ∈ S, ∀ j ∈ S, G.Adj i j → col i ≠ col j) {c M : ℝ} (hc : 0 < c)
+    {ι : Type*} {l : Filter ι} {D : ι → Finset I}
+    (col : ι → I → κ)
+    (hcol : ∀ n, ∀ i ∈ (D n).filter (· ∈ S), ∀ j ∈ (D n).filter (· ∈ S),
+      G.Adj i j → col n i ≠ col n j) {c M : ℝ} (hc : 0 < c)
     (hΦb : ∀ i ∈ S, ∀ ω y, Φ.singleSiteDensity ρ i ω y ∈ Icc c M)
     (hΨb : ∀ i ∈ S, ∀ ω y, Ψ.singleSiteDensity ρ i ω y ∈ Icc c M)
     {β : Type*} [Fintype β] (nb : I → β → I) (hCS : C ⊆ S)
     (hnb : C.PairwiseDisjoint fun i ↦ range (nb i))
-    {ι : Type*} {l : Filter ι} {D : ι → Finset I}
     (hD : Tendsto (fun n ↦ #{i ∈ D n | i ∈ S}) l atTop) {r : ℝ} (hr : 0 < r)
     (hdens : ∀ᶠ n in l, r * #{i ∈ D n | i ∈ S} ≤ #{i ∈ D n | i ∈ C})
     {μ : Measure (⊤ : Subshift Γ I E)} [IsFiniteMeasure μ]
@@ -177,8 +180,9 @@ private theorem exists_pos_tendsto_measure_average_log_sub_log_le [SigmaFinite �
   by_contra hnot
   simp only [mem_union, mem_ofPred_eq, not_or, not_le, Pi.zero_apply, sub_zero,
     Real.norm_eq_abs, Finset.sum_sub_distrib, mul_sub] at hωk hnot
-  have hkl := mul_frequency_le_average (fun i ↦ (fun k ↦ ω.val (nb i k)) ∈ A) hCS
-    t.coe_nonneg hn (fun i _ _ ↦ ENNReal.toReal_nonneg) (fun i _ ↦ hω i)
+  have hkl := mul_frequency_le_average (fun i ↦ (fun k ↦ ω.val (nb i k)) ∈ A)
+    (fun _ _ hi ↦ hCS hi) t.coe_nonneg hn (fun i _ _ ↦ ENNReal.toReal_nonneg)
+    (fun i _ ↦ hω i)
   have hfr := mul_lt_mul_of_pos_left hnot.1 hrt
   have hε' : r * t * (ε / (2 * (r * t))) = ε / 2 := by field_simp
   rw [mul_sub, hε'] at hfr
@@ -191,8 +195,8 @@ variable {P : Type*} [PseudoMetricSpace P] {Φ : P → Potential I E} {Θ : Set 
 variable [SigmaFinite ρ] [NeZero ρ] (Γ : Type*) [Group Γ] [MulAction Γ I] [TopologicalSpace E]
 
 /-- **Consistency on a properly coloured set of sites.** Let `Φ θ`, `θ ∈ Θ`, be admissible
-nearest-neighbour potentials with `Θ` compact, let `S` be a set of sites properly coloured by the
-finitely many colours of `col`, with `#(S ∩ D_n) → ∞`, and let the sites `i` of a subset `C` of
+nearest-neighbour potentials with `Θ` compact, let `col n` properly colour `S ∩ D_n` using a
+common finite palette, with `#(S ∩ D_n) → ∞`, and let the sites `i` of a subset `C` of
 `S`, which has at least the share `r > 0` in `S ∩ D_n`, have pairwise disjoint finite blocks
 `nb i`. Assume that
 
@@ -209,10 +213,13 @@ log-pseudolikelihood `∑_{i ∈ S ∩ D_n} log π_i(ω_i | ω; θ)` is at least
 its maximizers over `Θ`, tend to `θ₀` in `μ`-measure. No measurability of `θhat n` is assumed. -/
 theorem tendstoInMeasure_of_codingLogLik_le (hΘ : IsCompact Θ) (hθ₀ : θ₀ ∈ Θ)
     (hadm : ∀ θ ∈ Θ, (Φ θ).IsAdmissible ρ) (hnn : ∀ θ ∈ Θ, (Φ θ).IsNearestNeighbour G)
-    {κ : Type*} [Finite κ] (col : I → κ) (hcol : ∀ i ∈ S, ∀ j ∈ S, G.Adj i j → col i ≠ col j)
+    {κ : Type*} [Finite κ]
+    {ι : Type*} {l : Filter ι} {D : ι → Finset I}
+    (col : ι → I → κ)
+    (hcol : ∀ n, ∀ i ∈ (D n).filter (· ∈ S), ∀ j ∈ (D n).filter (· ∈ S),
+      G.Adj i j → col n i ≠ col n j)
     {β : Type*} [Fintype β] (nb : I → β → I) (hCS : C ⊆ S)
     (hnb : C.PairwiseDisjoint fun i ↦ range (nb i))
-    {ι : Type*} {l : Filter ι} {D : ι → Finset I}
     (hD : Tendsto (fun n ↦ #{i ∈ D n | i ∈ S}) l atTop) {r : ℝ} (hr : 0 < r)
     (hdens : ∀ᶠ n in l, r * #{i ∈ D n | i ∈ S} ≤ #{i ∈ D n | i ∈ C})
     {c M : ℝ} (hc : 0 < c)
@@ -283,8 +290,10 @@ theorem tendstoInMeasure_codingEstimator (hΘ : IsCompact Θ) (hθ₀ : θ₀ �
     (hmax : ∀ n, ∀ᵐ ω ∂μ, θhat n ω ∈ Θ ∧
       codingLogLik Φ ρ S (D n) θ₀ ω.val ≤ codingLogLik Φ ρ S (D n) (θhat n ω) ω.val) :
     TendstoInMeasure μ θhat l fun _ ↦ θ₀ :=
-  tendstoInMeasure_of_codingLogLik_le Γ hΘ hθ₀ hadm hnn (fun _ ↦ ())
-    (fun _ hi _ hj hij ↦ absurd hij (hS hi hj hij.ne)) nb hCS hnb hD hr hdens hc hbdd hcont hμ hb
+  tendstoInMeasure_of_codingLogLik_le Γ hΘ hθ₀ hadm hnn (fun _ _ ↦ ())
+    (fun _ _ hi _ hj hij ↦ absurd hij
+      (hS (Finset.mem_filter.1 hi).2 (Finset.mem_filter.1 hj).2 hij.ne))
+    nb hCS hnb hD hr hdens hc hbdd hcont hμ hb
     hblock m hm hm0 hmax
 
 /-- **Consistency of the maximum pseudolikelihood estimator.** Let `Φ θ`, `θ ∈ Θ`, be admissible
@@ -320,8 +329,8 @@ theorem tendstoInMeasure_pseudoLikelihoodEstimator (hΘ : IsCompact Θ) (hθ₀ 
   have hlaw (i : I) (ω : I → E) : ENNReal.ofReal c • ρ ≤ (Φ θ₀).singleSiteLaw ρ i ω := by
     rw [singleSiteLaw_def, ← withDensity_const]
     exact withDensity_mono (ae_of_all _ fun y ↦ ENNReal.ofReal_le_ofReal (hbdd θ₀ hθ₀ i ω y).1)
-  refine tendstoInMeasure_of_codingLogLik_le (S := univ) Γ hΘ hθ₀ hadm hnn col
-    (fun _ _ _ _ hij ↦ col.valid hij) nb (subset_univ C) hnb (by simpa using hD) hr
+  refine tendstoInMeasure_of_codingLogLik_le (S := univ) Γ hΘ hθ₀ hadm hnn (fun _ ↦ col)
+    (fun _ _ _ _ _ hij ↦ col.valid hij) nb (subset_univ C) hnb (by simpa using hD) hr
     (by simpa using hdens) hc (fun α hα i _ ↦ hbdd α hα i)
     (fun ε hε ↦ (hcont ε hε).imp fun δ h ↦ ⟨h.1, fun α hα α' hα' hd i _ ↦ h.2 α hα α' hα' hd i⟩)
     hμ (pow_pos hc (Fintype.card β)) (fun A _ i hi ↦ ae_of_all _ fun ω ↦ ?_) m hm hm0

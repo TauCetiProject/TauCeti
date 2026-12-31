@@ -15,6 +15,8 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
   `((log (1 + r)).toNNReal : ℝ) = log (1 + r)`.
 * `Real.abs_log_sub_log_le_log`: two positive reals within a factor `c` of each other have
   logarithms within `log c`.
+* `Real.abs_log_sub_log_le_log_of_mem_Icc` bounds the difference of logarithms on `[c, M]`
+  by `log (M / c)` for positive `c`.
 * `Real.log_natCast_floor_le_log`: `log ⌊x⌋₊ ≤ log x` for `x ≥ 1`.
 * `Real.log_natCast_le_log_natCast`: `log` is monotone on the natural numbers, including at `0`.
 * `Real.log_prod_natCast_le_card_mul_log`: `log (∏ i ∈ s, f i) ≤ #s * log N` for natural numbers

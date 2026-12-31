@@ -52,10 +52,8 @@ the single-site laws.
   measurability of the density, and measurability of integrals over one spin in the boundary
   condition.
 * `TauCeti.Potential.gibbsDistributionWith_singleton`: the Gibbs distribution in one site is the
-  image of the single-site law, which depends measurably on the boundary condition
-  (`TauCeti.Potential.IsAdmissible.measurable_gibbsDistributionWith`).
-* `TauCeti.Potential.gibbsDistributionWith_bind`,
-  `TauCeti.Potential.lintegral_lintegral_update_singleSiteLaw`,
+  image of the single-site law under the spin update.
+* `TauCeti.Potential.lintegral_lintegral_update_singleSiteLaw`,
   `TauCeti.Potential.integral_integral_update_singleSiteLaw`: resampling one spin of `Λ` leaves the
   Gibbs distribution in `Λ` invariant.
 * `TauCeti.Potential.pow_smul_map_pi_le_gibbsDistributionWith` and
