@@ -36,6 +36,9 @@ are extended by zero, and only the pieces meeting `∂Ω` need reflection.
 
 ## Main statements
 
+* `TauCeti.slobodeckijEnergy_le_restrict_add_of_forall_lintegral_le`: the energy bound for any
+  measure `ν` with uniformly bounded kernel tails, `∫_{‖y - x‖ ≥ δ} ‖y - x‖ ^ -(d + s p) dν(y) ≤ C`
+  for every `x`, with the constant `2 C`.
 * `TauCeti.slobodeckijEnergy_le_restrict_add_of_cthickening_subset`: the energy bound above, for
   functions on a normed space with a translation-invariant measure `μ`, and more generally for
   the energy for any measure `ν ≤ μ`, such as `μ` restricted to an open set.
@@ -103,13 +106,17 @@ end Pointwise
 section Energy
 
 variable {E X : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
-  [BorelSpace E] [SecondCountableTopology E] [NormedAddCommGroup X] {μ : Measure E} [SFinite μ]
-  [μ.IsAddRightInvariant] {s : ℝ} {p : ℝ≥0∞}
+  [OpensMeasurableSpace E] [MeasurableSub₂ E] [NormedAddCommGroup X] {s : ℝ} {p : ℝ≥0∞}
 
-/-- The common part of `TauCeti.slobodeckijEnergy_le_restrict_add_of_cthickening_subset` and
-`TauCeti.slobodeckijEnergy_le_restrict_add_measure_univ`: the constant is any uniform bound
-`C` for the integrals of the far-field kernel `1_{‖h‖ ≥ δ} ‖h‖ ^ -(d + s p)` centred at a point. -/
-private theorem slobodeckijEnergy_le_restrict_add_of_forall_lintegral_le (hp0 : p ≠ 0) (hp : p ≠ ∞)
+/-- **The energy of a function vanishing near the complement of `Ω`, for a measure with uniformly
+bounded kernel tails.** Let `f` vanish almost everywhere outside a set `K` whose closed
+`δ`-thickening lies in a set `Ω`, and let `C` bound the integrals
+`∫_{‖y - x‖ ≥ δ} ‖y - x‖ ^ -(d + s p) dν(y)` of the far-field kernel for every centre `x`. Then the
+energy of `f` for `ν` exceeds its energy for `ν` restricted to `Ω` by at most `2 C ∫ ‖f‖ᵖ dν`.
+`TauCeti.slobodeckijEnergy_le_restrict_add_of_cthickening_subset` and
+`TauCeti.slobodeckijEnergy_le_restrict_add_measure_univ` give such a `C` for measures below a
+translation-invariant one and for finite measures. Only the norm of `f` has to be measurable. -/
+theorem slobodeckijEnergy_le_restrict_add_of_forall_lintegral_le (hp0 : p ≠ 0) (hp : p ≠ ∞)
     {ν : Measure E} {Ω K : Set E} {δ : ℝ} (hKΩ : cthickening δ K ⊆ Ω)
     {f : E → X} (hf : AEMeasurable (fun x ↦ ‖f x‖ₑ) ν) (hfK : ∀ᵐ x ∂ν, x ∉ K → f x = 0) {C : ℝ≥0∞}
     (hC : ∀ x, ∫⁻ y, (ball (0 : E) δ)ᶜ.indicator
@@ -157,7 +164,6 @@ private theorem slobodeckijEnergy_le_restrict_add_of_forall_lintegral_le (hp0 : 
           C * ∫⁻ x, ‖f x‖ₑ ^ q ∂ν := by gcongr
     _ = _ := by ring
 
-omit [SFinite μ] in
 /-- **The energy of a function vanishing near the complement of `Ω`.** Let `f` vanish almost
 everywhere outside a set `K` whose closed `δ`-thickening lies in a set `Ω`. Then for every
 measure `ν ≤ μ`, the energy of `f` for `ν` exceeds its energy for `ν` restricted to `Ω` by at most
@@ -166,8 +172,9 @@ measure `ν ≤ μ`, the energy of `f` for `ν` exceeds its energy for `ν` rest
 (`TauCeti.setLIntegral_compl_ball_inv_enorm_rpow_lt_top`). Taking `ν = μ` compares the energy on
 the whole space with the energy on `Ω`; taking `ν` the restriction of `μ` to a set `G` compares
 the energies on `G` and on `G ∩ Ω`. Only the norm of `f` has to be measurable. -/
-theorem slobodeckijEnergy_le_restrict_add_of_cthickening_subset (hp0 : p ≠ 0) (hp : p ≠ ∞)
-    {ν : Measure E} (hνμ : ν ≤ μ) {Ω K : Set E} {δ : ℝ} (hKΩ : cthickening δ K ⊆ Ω)
+theorem slobodeckijEnergy_le_restrict_add_of_cthickening_subset [MeasurableAdd E] {μ : Measure E}
+    [μ.IsAddRightInvariant] (hp0 : p ≠ 0) (hp : p ≠ ∞) {ν : Measure E} (hνμ : ν ≤ μ)
+    {Ω K : Set E} {δ : ℝ} (hKΩ : cthickening δ K ⊆ Ω)
     {f : E → X} (hf : AEMeasurable (fun x ↦ ‖f x‖ₑ) ν) (hfK : ∀ᵐ x ∂ν, x ∉ K → f x = 0) :
     slobodeckijEnergy ν s p f ≤ slobodeckijEnergy (ν.restrict Ω) s p f +
       2 * (∫⁻ h in (ball 0 δ)ᶜ, (‖h‖ₑ ^ ((finrank ℝ E : ℝ) + s * p.toReal))⁻¹ ∂μ) *

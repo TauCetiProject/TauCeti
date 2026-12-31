@@ -70,9 +70,6 @@ theorem _root_.AEMeasurable.slobodeckijEnergy_comp_le_of_map_le {E F X : Type*}
     slobodeckijEnergy μ s p (g ∘ f) ≤
       (↑(max K 1) : ℝ≥0∞) ^ ((finrank ℝ E : ℝ) + s * p.toReal) * c ^ 2 *
         slobodeckijEnergy ν t p g := by
-  by_cases hμ : SFinite μ
-  swap
-  · simp [slobodeckijEnergy_def, Measure.prod_eq_zero_of_not_sfinite hμ]
   set r := (finrank ℝ E : ℝ) + s * p.toReal
   set G : F × F → ℝ≥0∞ := fun z ↦ ‖g z.1 - g z.2‖ₑ ^ p.toReal / ‖z.1 - z.2‖ₑ ^ r
   have hG : AEMeasurable G (ν.prod ν) :=

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Sobolev.Trace.Multiplication
 public import TauCeti.Analysis.Sobolev.Trace.Epigraph.Basic
+import TauCeti.Analysis.Sobolev.Trace.Epigraph.Extension
+import TauCeti.Analysis.Sobolev.W1p.Locality
 import TauCeti.Analysis.Sobolev.W1p.Mollification
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
@@ -28,6 +30,8 @@ they are the classical boundary values whenever the function is continuous up to
 * `TauCeti.W1p.normalEpigraphTrace_apply_ae_of_continuousOn`: if `u ∈ W^{1,p}` of the region above
   the graph of a Lipschitz function `φ` agrees almost everywhere with a function `f` continuous
   on the closed region `{φ y ≤ t}`, its graph trace is `y ↦ f (φ y, y)`.
+* `TauCeti.W1p.normalEpigraphTrace_contDiffSMul_ae`: the graph trace commutes with multiplication by
+  smooth functions bounded together with their gradient, read on the graph.
 
 For a compactly supported continuous representative, mollification produces test functions
 converging to `u` in `W^{1,p}` and to `f` pointwise; their traces are their restrictions and
@@ -228,5 +232,27 @@ theorem W1p.normalEpigraphTrace_apply_ae_of_continuousOn {φ : C(E, ℝ)} {K : N
   filter_upwards [W1p.halfSpaceTrace_apply_ae_of_continuousOn hp 0 hg hv] with y hy
   rw [W1p.normalEpigraphTrace_apply, hy, normalGraphEmbedding_apply]
   simp [Φ]
+
+open scoped ContDiff in
+/-- **The trace on a Lipschitz graph commutes with smooth bounded multiplication.** For `p < ∞` and
+`u ∈ W^{1,p}` of the region above the graph of a Lipschitz function `φ`, the graph trace of `ψ u` at
+`y` is `ψ (φ y, y)` times that of `u`, for every smooth `ψ` bounded together with its gradient on
+the region. -/
+theorem W1p.normalEpigraphTrace_contDiffSMul_ae {φ : C(E, ℝ)} {K : NNReal} (hp : p ≠ (∞ : ℝ≥0∞))
+    (hφ : LipschitzWith K φ) {ψ : WithLp 2 (ℝ × E) → ℝ} {M : ℝ} (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
+    (hψM : ∀ x ∈ normalEpigraph φ, |ψ x| ≤ M) (hgM : ∀ x ∈ normalEpigraph φ, ‖∇ ψ x‖ ≤ M)
+    (u : W1p (volume : Measure (WithLp 2 (ℝ × E))) (normalEpigraph φ) p) :
+    ∀ᵐ y ∂(volume : Measure E),
+      W1p.normalEpigraphTrace hp hφ (W1p.contDiffSMul ψ hψ hM hψM hgM u) y =
+        ψ (normalGraphEmbedding φ y) * W1p.normalEpigraphTrace hp hφ u y := by
+  have hcl : {x : WithLp 2 (ℝ × E) | φ x.snd ≤ x.fst} ⊆
+      closure (normalEpigraph φ : Set (WithLp 2 (ℝ × E))) := fun x hx => by
+    rw [coe_normalEpigraph, closure_eq_self_union_frontier, frontier_setOf_lt_fst φ.continuous]
+    exact (lt_or_eq_of_le hx).imp id Eq.symm
+  exact W1p.apply_contDiffSMul_ae_of_denseRange
+    (W1p.denseRange_restrictL_ofTestFunctionₗ_normalEpigraph hp hφ)
+    φ.continuous.normalGraphEmbedding.aemeasurable
+    (fun _ _ hf hv => W1p.normalEpigraphTrace_apply_ae_of_continuousOn hp hφ (hf.mono hcl) hv)
+    (ae_of_all _ fun y => hcl (by simp)) hψ hM hψM hgM u
 
 end TauCeti

@@ -53,6 +53,8 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
   truncating relation is jointly measurable, and
   `TauCeti.aestronglyMeasurable_setIntegral_of_measurableSet` is its Bochner form for a jointly
   measurable integrand, such as the retarded Duhamel integral `t ↦ ∫_{s < t} K t s ds`.
+* `Measurable.setLIntegral_prodMk_preimage`: for jointly measurable `g` and `W`, the integral of
+  `g (t, ·)` over the section `{x | (t, x) ∈ W}` is measurable in `t`.
 * `Measurable.setLIntegral_Ioc`: for measurable `a`, `b` and jointly measurable `g`, the integral
   of `g (x, ·)` over `(a x, b x]` is measurable in `x`.
 * `TauCeti.measurable_setLIntegral_closedBall`: for a measurable `g` on `X × X`, the integral of
@@ -340,6 +342,15 @@ theorem lintegral_lintegral_lintegral_rotate [SFinite μ] [SFinite ν] [SFinite 
     _ = ∫⁻ a, ∫⁻ b, ∫⁻ c, k a (b, c) ∂κ ∂ν ∂μ :=
       lintegral_lintegral_swap (μ := ν) (ν := μ) hSwap.aemeasurable
 
+/-- For a jointly measurable integrand `g`, a measurable `W ⊆ γ × α` and an s-finite measure `μ`,
+the integral of `g (t, ·)` over the section `{x | (t, x) ∈ W}` is measurable in `t`. -/
+theorem _root_.Measurable.setLIntegral_prodMk_preimage [SFinite μ] {g : γ × α → ℝ≥0∞}
+    (hg : Measurable g) {W : Set (γ × α)} (hW : MeasurableSet W) :
+    Measurable fun t ↦ ∫⁻ x in Prod.mk t ⁻¹' W, g (t, x) ∂μ := by
+  convert (hg.indicator hW).lintegral_prod_right' (ν := μ) using 1
+  funext t
+  exact (lintegral_indicator (measurable_prodMk_left hW) _).symm
+
 /-- The truncated integral `t ↦ ∫⁻ x in {x | R t x}, g x ∂μ` of an a.e.-measurable integrand is
 measurable when the truncating relation is jointly measurable. -/
 theorem measurable_setLIntegral_of_measurableSet [SFinite μ] {g : α → ℝ≥0∞}
@@ -347,19 +358,12 @@ theorem measurable_setLIntegral_of_measurableSet [SFinite μ] {g : α → ℝ≥
     (hg : AEMeasurable g μ) :
     Measurable fun t => ∫⁻ x in {x | R t x}, g x ∂μ := by
   let g' := hg.mk g
-  have hRx : ∀ t : γ, MeasurableSet {x | R t x} := fun t => measurable_prodMk_left hR
   have heq : (fun t => ∫⁻ x in {x | R t x}, g x ∂μ) =
       fun t => ∫⁻ x in {x | R t x}, g' x ∂μ := by
     funext t
     exact lintegral_congr_ae (ae_restrict_of_ae hg.ae_eq_mk)
   rw [heq]
-  have hind : ∀ t : γ, ∫⁻ x in {x | R t x}, g' x ∂μ =
-      ∫⁻ x, {z : γ × α | R z.1 z.2}.indicator (fun z => g' z.2) (t, x) ∂μ := by
-    intro t
-    rw [← lintegral_indicator (hRx t)]
-    rfl
-  simp_rw [hind]
-  exact ((hg.measurable_mk.comp measurable_snd).indicator hR).lintegral_prod_right'
+  exact (hg.measurable_mk.comp measurable_snd).setLIntegral_prodMk_preimage hR
 
 /-- The truncated integral `t ↦ ∫ x in {x | R t x}, K t x ∂μ` of an integrand that is almost
 everywhere strongly measurable for `κ.prod μ` is almost everywhere strongly measurable when the
@@ -782,13 +786,10 @@ theorem _root_.Measurable.setLIntegral_Ioc {X ι : Type*} [MeasurableSpace X] [L
     [TopologicalSpace ι] [OrderClosedTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι]
     [OpensMeasurableSpace ι] {μ : Measure ι} [SFinite μ] {g : X × ι → ℝ≥0∞} (hg : Measurable g)
     {a b : X → ι} (ha : Measurable a) (hb : Measurable b) :
-    Measurable fun x ↦ ∫⁻ t in Set.Ioc (a x) (b x), g (x, t) ∂μ := by
-  have hS : MeasurableSet {z : X × ι | z.2 ∈ Set.Ioc (a z.1) (b z.1)} :=
+    Measurable fun x ↦ ∫⁻ t in Set.Ioc (a x) (b x), g (x, t) ∂μ :=
+  hg.setLIntegral_prodMk_preimage (W := {z : X × ι | z.2 ∈ Set.Ioc (a z.1) (b z.1)}) <|
     (measurableSet_lt (ha.comp measurable_fst) measurable_snd).inter
       (measurableSet_le measurable_snd (hb.comp measurable_fst))
-  convert (hg.indicator hS).lintegral_prod_right' (ν := μ) using 1
-  funext x
-  exact (lintegral_indicator measurableSet_Ioc _).symm
 
 section ClosedBall
 
@@ -799,12 +800,9 @@ variable {X : Type*} [PseudoMetricSpace X] [SecondCountableTopology X] [Measurab
 `closedBall x t` is measurable in `x`. -/
 theorem measurable_setLIntegral_closedBall {μ : Measure X} [SFinite μ] {g : X × X → ℝ≥0∞}
     (hg : Measurable g) (t : ℝ) :
-    Measurable fun x => ∫⁻ w in Metric.closedBall x t, g (x, w) ∂μ := by
-  have hm : Measurable fun q : X × X => {q : X × X | dist q.2 q.1 ≤ t}.indicator g q :=
-    hg.indicator (measurableSet_le (measurable_snd.dist measurable_fst) measurable_const)
-  convert hm.lintegral_prod_right' (ν := μ) using 1
-  funext x
-  exact (lintegral_indicator measurableSet_closedBall _).symm
+    Measurable fun x => ∫⁻ w in Metric.closedBall x t, g (x, w) ∂μ :=
+  hg.setLIntegral_prodMk_preimage (W := {z : X × X | dist z.2 z.1 ≤ t})
+    (measurableSet_le (measurable_snd.dist measurable_fst) measurable_const)
 
 end ClosedBall
 

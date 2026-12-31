@@ -13,18 +13,19 @@ import TauCeti.Analysis.InnerProductSpace.OfLinearIsometry
 /-!
 # Boundary charts of a Lipschitz domain of a Euclidean space
 
-A bounded Lipschitz domain `U` of a finite-dimensional real inner product space `F`, modelled on a
-normed space `E`, is carried by an affine isometry onto a bounded Lipschitz domain of the model
-space `ℝ × E`. The Euclidean theory of the model space, such as its surface measure and its trace
-operator, needs an inner product, finite dimension and a Borel structure on `E`. The chart embeds
-`E` isometrically in `F`, which provides all three. `Set.IsLipschitzDomain.boundaryChart_elim`
-packages this reduction.
+A bounded Lipschitz domain `U` with nonempty frontier in a finite-dimensional real inner product
+space `F`, modelled on a normed space `E`, is carried by an affine isometry onto a bounded Lipschitz
+domain of the model space `ℝ × E`. (A domain with empty frontier has no boundary chart, and need not
+have such an isometry.) The Euclidean theory of the model space, such as its surface measure and its
+trace operator, needs an inner product, finite dimension and a Borel structure on `E`. The chart
+embeds `E` isometrically in `F`, which provides all three.
+`Set.IsLipschitzDomain.boundaryChart_elim` packages this reduction.
 
 ## Main statements
 
-* `Set.IsLipschitzDomain.boundaryChart_elim`: to prove a statement about `U`, it suffices to prove
-  it from an affine isometry of `F` onto a Euclidean model space `ℝ × E₀` that carries `U` onto a
-  bounded Lipschitz domain.
+* `Set.IsLipschitzDomain.boundaryChart_elim`: if the frontier of `U` is nonempty, then to prove
+  a statement about `U` it suffices to prove it from an affine isometry of `F` onto a Euclidean
+  model space `ℝ × E₀` that carries `U` onto a bounded Lipschitz domain.
 -/
 
 public section

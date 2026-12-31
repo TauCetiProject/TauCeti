@@ -8,7 +8,10 @@ module
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Analysis.Calculus.Gradient.Basic
+public import Mathlib.Analysis.InnerProductSpace.ProdL2
 import Mathlib.Geometry.Manifold.PartitionOfUnity
+import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 
 /-!
 # Partitions of unity adapted to Lipschitz boundary charts
@@ -35,6 +38,10 @@ operator `TauCeti.W1p.localizeL` requires, by `ContDiff.exists_abs_le_and_norm_g
 * `Set.IsLipschitzDomainWith.exists_contDiff_partitionOfUnity`: a smooth partition of unity on
   the closure of a bounded Lipschitz domain, subordinate to the domain itself and to the
   shortened cylinders of finitely many boundary charts.
+* `Set.IsLipschitzDomainWith.exists_lipschitzChart_cutoffs`: such a partition with explicit bounds
+  for the cutoffs and their gradients, as the local Sobolev traces require.
+* `Set.IsLipschitzDomainWith.exists_lipschitzChart_cutoffs_frontier`: its boundary cutoffs, which
+  sum to one on the frontier.
 
 ## References
 
@@ -50,7 +57,7 @@ noncomputable section
 namespace Set
 
 open Metric Topology TauCeti
-open scoped NNReal ContDiff Manifold
+open scoped NNReal ContDiff Gradient Manifold
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {Omega : Set (WithLp 2 (ℝ × E))} {L : ℝ≥0}
@@ -115,5 +122,59 @@ theorem IsLipschitzDomainWith.exists_contDiff_partitionOfUnity [FiniteDimensiona
   · rw [← ρ.sum_eq_one hy, finsum_eq_sum_of_fintype, Fintype.sum_option, ← Finset.sum_coe_sort t]
     congr 1
     exact Finset.sum_congr rfl fun x _ ↦ by rw [hψ x x.property]
+
+section Cutoffs
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+  {Omega : Set (WithLp 2 (ℝ × F))} {L : ℝ≥0}
+
+/-- **Chart cutoffs on a bounded Lipschitz domain.** A bounded Lipschitz domain `Omega` has
+finitely many Lipschitz boundary charts `e i`, `φ i` with radii `a i`, `b i`, smooth boundary
+cutoffs `ψ i` bounded together with their gradients by `M i` and supported in the chart
+cylinders, as `TauCeti.W1p.lipschitzChartTrace` requires, and a smooth interior cutoff `ψ₀`
+compactly supported in `Omega`, such that `ψ₀ + ∑ i, ψ i = 1` on the closure of `Omega`. -/
+theorem IsLipschitzDomainWith.exists_lipschitzChart_cutoffs (hΩ : Omega.IsLipschitzDomainWith L)
+    (hb : Bornology.IsBounded Omega) :
+    ∃ (t : Finset (WithLp 2 (ℝ × F))) (e : t → WithLp 2 (ℝ × F) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × F))
+      (φ : t → F → ℝ) (a b : t → ℝ) (ψ₀ : WithLp 2 (ℝ × F) → ℝ)
+      (ψ : t → WithLp 2 (ℝ × F) → ℝ) (M : t → ℝ),
+      (∀ i, Omega.IsLipschitzChartWith L (e i) (φ i) (a i) (b i)) ∧
+      (ContDiff ℝ ∞ ψ₀ ∧ HasCompactSupport ψ₀ ∧ tsupport ψ₀ ⊆ Omega) ∧
+      (∀ i, ContDiff ℝ ∞ (ψ i) ∧ 0 ≤ M i ∧ (∀ x, |ψ i x| ≤ M i) ∧ (∀ x, ‖∇ (ψ i) x‖ ≤ M i) ∧
+        tsupport (ψ i) ⊆ e i ⁻¹' normalCylinder (a i) (b i)) ∧
+      ∀ x ∈ closure Omega, ψ₀ x + ∑ i, ψ i x = 1 := by
+  obtain ⟨t, e, φ, a, b, ψ₀, ψ, hchart, ⟨hψ₀, -, hψ₀c, hψ₀Ω⟩, hψ, hsum⟩ :=
+    hΩ.exists_contDiff_partitionOfUnity hb
+  choose M hM hψM hgM using fun i : t =>
+    ((hψ i i.property).1.of_le (by simp)).exists_abs_le_and_norm_gradient_le (hψ i i.property).2.2.1
+  refine ⟨t, fun i => e i, fun i => φ i, fun i => a i, fun i => b i, ψ₀, fun i => ψ i, M,
+    fun i => (hchart i i.property).2.2.1, ⟨hψ₀, hψ₀c, hψ₀Ω⟩,
+    fun i => ⟨(hψ i i.property).1, hM i, hψM i, hgM i, ?_⟩,
+    fun x hx => by rw [← hsum x hx, Finset.sum_coe_sort t (fun i => ψ i x)]⟩
+  -- The shortened cylinder of the partition lies inside the full chart cylinder.
+  exact (hψ i i.property).2.2.2.trans (preimage_mono normalCylinder_sub_subset)
+
+/-- **Boundary cutoffs summing to one on the frontier.** A bounded Lipschitz domain `Omega` has
+finitely many Lipschitz boundary charts `e i`, `φ i` with radii `a i`, `b i` and smooth cutoffs
+`ψ i`, bounded together with their gradients by `M i` and supported in the chart cylinders, such
+that `∑ i, ψ i = 1` on the frontier of `Omega`. -/
+theorem IsLipschitzDomainWith.exists_lipschitzChart_cutoffs_frontier
+    (hΩ : Omega.IsLipschitzDomainWith L)
+    (hb : Bornology.IsBounded Omega) :
+    ∃ (t : Finset (WithLp 2 (ℝ × F))) (e : t → WithLp 2 (ℝ × F) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × F))
+      (φ : t → F → ℝ) (a b : t → ℝ) (ψ : t → WithLp 2 (ℝ × F) → ℝ) (M : t → ℝ),
+      (∀ i, Omega.IsLipschitzChartWith L (e i) (φ i) (a i) (b i)) ∧
+      (∀ i, ContDiff ℝ ∞ (ψ i) ∧ 0 ≤ M i ∧ (∀ x, |ψ i x| ≤ M i) ∧ (∀ x, ‖∇ (ψ i) x‖ ≤ M i) ∧
+        tsupport (ψ i) ⊆ e i ⁻¹' normalCylinder (a i) (b i)) ∧
+      ∀ x ∈ frontier Omega, ∑ i, ψ i x = 1 := by
+  obtain ⟨t, e, φ, a, b, ψ₀, ψ, M, hchart, ⟨-, -, hψ₀Ω⟩, hψ, hsum⟩ :=
+    hΩ.exists_lipschitzChart_cutoffs hb
+  refine ⟨t, e, φ, a, b, ψ, M, hchart, hψ, fun x hx ↦ ?_⟩
+  -- The interior cutoff vanishes on the frontier, since `Omega` is open.
+  have hx₀ : ψ₀ x = 0 := image_eq_zero_of_notMem_tsupport fun hxs ↦
+    (((isLipschitzDomainWith_iff _ _).1 hΩ).1.frontier_eq ▸ hx).2 (hψ₀Ω hxs)
+  rw [← hsum x (frontier_subset_closure hx), hx₀, zero_add]
+
+end Cutoffs
 
 end Set

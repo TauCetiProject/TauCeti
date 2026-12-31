@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.Fractional.Basic
 public import TauCeti.Analysis.Sobolev.Trace.Epigraph.Basic
 
-import TauCeti.Analysis.Calculus.SegmentIncrement
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
@@ -132,13 +132,19 @@ private theorem lintegral_boundary_sub_rpow_le (hu : ContDiff ℝ 1 u) (a : ℝ)
       _ ≤ 2 ^ (q - 1) * ((A (y + h) + A y) ^ q + B y ^ q) :=
         ENNReal.rpow_add_le_mul_rpow_add_rpow _ _ hq
       _ ≤ _ := by gcongr; exact ENNReal.rpow_add_le_mul_rpow_add_rpow _ _ hq
-  refine (lintegral_mono hpt).trans ?_
-  have _ : Measurable fun y ↦ A (y + h) := hA.comp (measurable_add_const h)
-  rw [lintegral_const_mul' _ _ hK, lintegral_add_left (by fun_prop),
-    lintegral_const_mul' _ _ hK, lintegral_add_left (by fun_prop),
-    lintegral_add_right_eq_self (fun y ↦ A y ^ q) h, ← two_mul, segmentBound, ofReal_norm]
-  gcongr
-  exact hu.lintegral_enorm_toLp_add_sub_rpow_le _ hq h
+  have hA' : Measurable fun y ↦ A (y + h) := hA.comp (measurable_add_const h)
+  have hAA : Measurable fun y ↦ 2 ^ (q - 1) * (A (y + h) ^ q + A y ^ q) := by fun_prop
+  calc _ ≤ ∫⁻ y, 2 ^ (q - 1) * (2 ^ (q - 1) * (A (y + h) ^ q + A y ^ q) + B y ^ q) :=
+        lintegral_mono hpt
+    _ = 2 ^ (q - 1) * (2 ^ (q - 1) * ((∫⁻ y, A (y + h) ^ q) + ∫⁻ y, A y ^ q) + ∫⁻ y, B y ^ q) := by
+        simp only [lintegral_const_mul' _ _ hK, lintegral_add_left hAA,
+          lintegral_add_left (hA'.pow_const q)]
+    _ = 2 ^ (q - 1) * (2 ^ (q - 1) * (2 * ∫⁻ y, A y ^ q) + ∫⁻ y, B y ^ q) := by
+        rw [lintegral_add_right_eq_self (fun y ↦ A y ^ q) h, two_mul]
+    _ ≤ segmentBound u a q ‖h‖ := by
+        rw [segmentBound, ofReal_norm]
+        gcongr
+        exact hu.lintegral_enorm_toLp_add_sub_rpow_le _ hq h
 
 /-- **The radial integral.** After polar coordinates in the increment `h`, the three-segment
 estimate is integrated over `r = ‖h‖ ∈ (0, ∞)` by Hardy's inequality on every normal line. -/
@@ -151,36 +157,38 @@ private theorem lintegral_radial_le (hu : ContDiff ℝ 1 u) (a : ℝ) {q : ℝ} 
   have _ := hu.continuous_fderiv one_ne_zero
   have hK : (2 : ℝ≥0∞) ^ (q - 1) ≠ ∞ :=
     ENNReal.rpow_ne_top_of_nonneg (sub_nonneg.2 hq.le) ENNReal.ofNat_ne_top
-  have hA := (by fun_prop : Measurable fun z : (ℝ × E) × ℝ ↦
-    ‖fderiv ℝ u (WithLp.toLp 2 (a + z.2, z.1.2))‖ₑ).setLIntegral_Ioc (μ := volume)
-      (measurable_const (a := 0)) measurable_fst
-  have hD : Measurable fun z : ℝ × E ↦ ‖fderiv ℝ u (WithLp.toLp 2 (a + z.1, z.2))‖ₑ ^ q := by
-    fun_prop
-  rw [AEMeasurable.setLIntegral_lt_fst_eq_lintegral_lintegral_toLp (by fun_prop),
-    lintegral_add_right' _ hD.lintegral_prod_right'.aemeasurable, lintegral_const_mul' _ _ hK,
-    lintegral_const_mul' _ _ ENNReal.ofNat_ne_top, add_mul, one_mul, mul_assoc, mul_assoc]
-  gcongr
-  -- Exchange the two integrals and apply Hardy's inequality for every `y`.
-  have hAr : Measurable fun z : ℝ × E ↦ ((∫⁻ t in Ioc 0 z.1,
-      ‖fderiv ℝ u (WithLp.toLp 2 (a + t, z.2))‖ₑ) / ENNReal.ofReal z.1) ^ q :=
+  set D : ℝ → E → ℝ≥0∞ := fun r y ↦ ‖fderiv ℝ u (WithLp.toLp 2 (a + r, y))‖ₑ
+  have hD : Measurable fun z : ℝ × E ↦ D z.1 z.2 := by unfold D; fun_prop
+  have hDq : Measurable fun z : ℝ × E ↦ D z.1 z.2 ^ q := hD.pow_const q
+  have hDi : Measurable fun r ↦ ∫⁻ y : E, D r y ^ q := hDq.lintegral_prod_right'
+  have hA : Measurable fun z : ℝ × E ↦ ∫⁻ t in Ioc 0 z.1, D t z.2 :=
+    Measurable.setLIntegral_Ioc (g := fun w : (ℝ × E) × ℝ ↦ D w.2 w.1.2)
+      (hD.comp (by fun_prop : Measurable fun w : (ℝ × E) × ℝ ↦ (w.2, w.1.2)))
+      measurable_const measurable_fst
+  have hAr : Measurable fun z : ℝ × E ↦ ((∫⁻ t in Ioc 0 z.1, D t z.2) / ENNReal.ofReal z.1) ^ q :=
     (hA.div (by fun_prop)).pow_const q
-  rw [lintegral_lintegral_swap hAr.aemeasurable, lintegral_lintegral_swap
-    (f := fun r y ↦ ‖fderiv ℝ u (WithLp.toLp 2 (a + r, y))‖ₑ ^ q) hD.aemeasurable,
-    ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-  exact lintegral_mono fun y ↦ hardy_le hq (by fun_prop)
-
-/-- Polar coordinates cancel the kernel: `rⁿ⁻¹ r ^ -(n + (1 - 1 / q) q) = r ^ -q`. -/
-private theorem ofReal_pow_mul_inv_rpow_eq {n : ℕ} (hn : 0 < n) {q r : ℝ} (hq : 0 < q)
-    (hr : 0 < r) :
-    ENNReal.ofReal (r ^ (n - 1)) * (ENNReal.ofReal r ^ ((n : ℝ) + (1 - 1 / q) * q))⁻¹ =
-      (ENNReal.ofReal r ^ q)⁻¹ := by
-  have hr0 : ENNReal.ofReal r ≠ 0 := (ENNReal.ofReal_pos.2 hr).ne'
-  have hexp : (n : ℝ) + (1 - 1 / q) * q = ((n - 1 : ℕ) : ℝ) + q := by
-    rw [Nat.cast_pred hn]; field_simp; ring
-  rw [hexp, ENNReal.rpow_add _ _ hr0 ENNReal.ofReal_ne_top, ENNReal.rpow_natCast,
-    ← ENNReal.ofReal_pow hr.le, ENNReal.mul_inv (.inr (by finiteness)) (.inl (by finiteness)),
-    ← mul_assoc, ENNReal.mul_inv_cancel (ENNReal.ofReal_pos.2 (pow_pos hr _)).ne'
-      ENNReal.ofReal_ne_top, one_mul]
+  -- Exchange the two integrals and apply Hardy's inequality for every `y`.
+  have hHardy : ∫⁻ r in Ioi (0 : ℝ), ∫⁻ y : E, ((∫⁻ t in Ioc 0 r, D t y) / ENNReal.ofReal r) ^ q ≤
+      ENNReal.ofReal ((q / (q - 1)) ^ q) * ∫⁻ r in Ioi (0 : ℝ), ∫⁻ y : E, D r y ^ q :=
+    calc _ = ∫⁻ y : E, ∫⁻ r in Ioi (0 : ℝ), ((∫⁻ t in Ioc 0 r, D t y) / ENNReal.ofReal r) ^ q :=
+          lintegral_lintegral_swap hAr.aemeasurable
+      _ ≤ ∫⁻ y : E, ENNReal.ofReal ((q / (q - 1)) ^ q) * ∫⁻ r in Ioi (0 : ℝ), D r y ^ q :=
+          lintegral_mono fun y ↦ hardy_le hq (hD.comp measurable_prodMk_right).aemeasurable
+      _ = ENNReal.ofReal ((q / (q - 1)) ^ q) * ∫⁻ y : E, ∫⁻ r in Ioi (0 : ℝ), D r y ^ q :=
+          lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
+      _ = _ := congrArg _ (lintegral_lintegral_swap hDq.aemeasurable).symm
+  calc _ = 2 ^ (q - 1) * (2 * ∫⁻ r in Ioi (0 : ℝ), ∫⁻ y : E,
+          ((∫⁻ t in Ioc 0 r, D t y) / ENNReal.ofReal r) ^ q) +
+        ∫⁻ r in Ioi (0 : ℝ), ∫⁻ y : E, D r y ^ q := by
+        simp only [lintegral_add_right _ hDi, lintegral_const_mul' _ _ hK,
+          lintegral_const_mul' _ _ ENNReal.ofNat_ne_top]
+    _ ≤ 2 ^ (q - 1) * (2 * (ENNReal.ofReal ((q / (q - 1)) ^ q) *
+          ∫⁻ r in Ioi (0 : ℝ), ∫⁻ y : E, D r y ^ q)) +
+        ∫⁻ r in Ioi (0 : ℝ), ∫⁻ y : E, D r y ^ q := by gcongr
+    _ = (2 ^ (q - 1) * (2 * ENNReal.ofReal ((q / (q - 1)) ^ q)) + 1) *
+        ∫⁻ r in Ioi (0 : ℝ), ∫⁻ y : E, D r y ^ q := by ring
+    _ = _ := by
+        rw [AEMeasurable.setLIntegral_lt_fst_eq_lintegral_lintegral_toLp (by fun_prop)]
 
 /-- The integral over all increments `h` of the three-segment bound against the kernel is at most a
 constant times the integral of `‖Du‖ᵠ` over the half-space. -/
@@ -201,17 +209,32 @@ private theorem lintegral_segmentBound_div_le [Nontrivial E] (hu : ContDiff ℝ 
   refine le_trans (le_of_eq ?_) (mul_le_mul' le_rfl (lintegral_radial_le hu a hq))
   rw [← lintegral_const_mul' _ _ hK]
   refine setLIntegral_congr_fun measurableSet_Ioi fun r (hr : 0 < r) ↦ ?_
+  have hr0 : ENNReal.ofReal r ≠ 0 := (ENNReal.ofReal_pos.2 hr).ne'
   have hinv : (ENNReal.ofReal r ^ q)⁻¹ ≠ ∞ := by simp [hr, hq0]
   have hcancel : ENNReal.ofReal r ^ q * (ENNReal.ofReal r ^ q)⁻¹ = 1 :=
     ENNReal.mul_inv_cancel (by simp [hr]) (by finiteness)
-  simp_rw [ENNReal.div_rpow_of_nonneg _ _ hq0.le, div_eq_mul_inv, lintegral_mul_const' _ _ hinv]
-  rw [mul_left_comm, ← div_eq_mul_inv 1 q, ofReal_pow_mul_inv_rpow_eq finrank_pos hq0 hr,
-    segmentBound]
-  calc _ = 2 ^ (q - 1) * (2 ^ (q - 1) * (2 * ((∫⁻ y : E, (∫⁻ t in Ioc 0 r,
+  -- The Jacobian of polar coordinates cancels the kernel down to `r ^ -q`.
+  have hexp : (finrank ℝ E : ℝ) + (1 - 1 / q) * q = ((finrank ℝ E - 1 : ℕ) : ℝ) + q := by
+    rw [Nat.cast_pred finrank_pos]
+    field_simp
+    ring
+  have hkernel : ENNReal.ofReal (r ^ (finrank ℝ E - 1)) *
+      (ENNReal.ofReal r ^ ((finrank ℝ E : ℝ) + (1 - 1 / q) * q))⁻¹ = (ENNReal.ofReal r ^ q)⁻¹ := by
+    rw [hexp, ENNReal.ofReal_pow hr.le,
+      ENNReal.pow_mul_inv_rpow_natCast_add hr0 ENNReal.ofReal_ne_top]
+  calc _ = segmentBound u a q r * (ENNReal.ofReal (r ^ (finrank ℝ E - 1)) *
+          (ENNReal.ofReal r ^ ((finrank ℝ E : ℝ) + (1 - 1 / q) * q))⁻¹) := by
+        rw [ENNReal.div_eq_inv_mul]
+        ring
+    _ = 2 ^ (q - 1) * (2 ^ (q - 1) * (2 * ((∫⁻ y : E, (∫⁻ t in Ioc 0 r,
           ‖fderiv ℝ u (WithLp.toLp 2 (a + t, y))‖ₑ) ^ q) * (ENNReal.ofReal r ^ q)⁻¹)) +
         (ENNReal.ofReal r ^ q * (ENNReal.ofReal r ^ q)⁻¹) *
-          ∫⁻ y : E, ‖fderiv ℝ u (WithLp.toLp 2 (a + r, y))‖ₑ ^ q) := by ring
-    _ = _ := by rw [hcancel, one_mul]
+          ∫⁻ y : E, ‖fderiv ℝ u (WithLp.toLp 2 (a + r, y))‖ₑ ^ q) := by
+        rw [hkernel, segmentBound]
+        ring
+    _ = _ := by
+        simp only [hcancel, one_mul, ENNReal.div_rpow_of_nonneg _ _ hq0.le, ENNReal.div_eq_inv_mul,
+          lintegral_const_mul' _ _ hinv, mul_comm (ENNReal.ofReal r ^ q)⁻¹]
 
 /-- **Gagliardo's trace estimate for `C¹` functions.** For `p > 1` there is a constant `C` such
 that the boundary values on the hyperplane `{a} × E` of every `C¹` function `u` on `ℝ × E` satisfy
@@ -293,7 +316,7 @@ theorem W1p.exists_slobodeckijEnergy_halfSpaceTrace_le (hp1 : 1 < p) (hp : p ≠
   have hclosed : IsClosed {v : W1p volume (normalHalfSpace (E := E) a) p |
       slobodeckijEnergy volume (1 - 1 / p.toReal) p (W1p.halfSpaceTrace hp a v) ≤
         C * ‖W1p.gradient v‖ₑ ^ p.toReal} :=
-    (lowerSemicontinuous_slobodeckijEnergy (1 - 1 / p.toReal)).isClosed_epigraph.preimage
+    (lowerSemicontinuous_slobodeckijEnergy (1 - 1 / p.toReal) p).isClosed_epigraph.preimage
       ((W1p.halfSpaceTrace hp a).continuous.prodMk
         ((ENNReal.continuous_const_mul ENNReal.coe_ne_top).comp
           (ENNReal.continuous_rpow_const.comp W1p.gradient.continuous.eNorm)))

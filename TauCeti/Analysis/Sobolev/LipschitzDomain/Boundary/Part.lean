@@ -11,7 +11,7 @@ public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Intrinsic
 public import TauCeti.Analysis.Sobolev.W1p.BoundaryPart
 import TauCeti.Analysis.InnerProductSpace.OfLinearIsometry
 import TauCeti.Analysis.Normed.Module.DiamFrontier
-import TauCeti.Analysis.Sobolev.LipschitzDomain.BoundaryChart
+import TauCeti.Analysis.Sobolev.LipschitzDomain.Boundary.Chart
 import TauCeti.Analysis.Sobolev.LipschitzDomain.RellichKondrachov
 import TauCeti.Analysis.Sobolev.Trace.Epigraph.AdmissibleBoundaryPart
 import TauCeti.Analysis.Sobolev.W1p.BoundaryPart.AddHaar
@@ -190,7 +190,7 @@ theorem W1p.lipschitzChartTrace_ae_eq_zero_of_isBoundaryPartChart (hp : p ≠ (�
       (hc.isLipschitzChart.isLipschitzChartWith hφ) ψ hψ hM hψM hgM hs u y = 0 := by
   have h := hc.isLipschitzChart.isLipschitzChartWith hφ
   filter_upwards [W1p.lipschitzChartTrace_ae_eq_zero_of_frontierTrace_ae_eq_zero hp hΩ hb h hψ hM
-      hψM hgM hs hu, W1p.lipschitzChartTrace_ae_eq_zero_of_notMem hp hΩ hb h hψ hM hψM hgM hs u]
+      hψM hgM hs hu, W1p.lipschitzChartTrace_ae_eq_zero_of_notMem hp h hψ hM hψM hgM hs u]
     with y hyΓ hyC hyB
   -- Inside the cylinder the graph point over `y ∈ B` is the image of a point of `Γ`; outside it the
   -- local trace vanishes anyway.

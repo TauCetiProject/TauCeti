@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.AdmissibleBoundaryPart
-public import TauCeti.Analysis.Sobolev.LipschitzDomain.BoundaryPart
+public import TauCeti.Analysis.Sobolev.LipschitzDomain.Boundary.Part
 public import TauCeti.Analysis.Sobolev.Trace.Epigraph.AdmissibleBoundaryPart
 import TauCeti.Analysis.InnerProductSpace.OfLinearIsometry
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Localization

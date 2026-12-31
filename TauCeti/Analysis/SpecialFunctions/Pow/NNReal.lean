@@ -105,7 +105,9 @@ For nonnegative bases and exponents, `ofReal a ^ p * ofReal b ^ q` is the image 
 of nonnegative real functions to `ℝ≥0∞`. For a positive base `r`, `ofReal (r ^ (a + b))` splits
 as `ofReal (r ^ a) * ofReal (r ^ b)` for all real exponents; this rescales radii in power-law
 weights such as `r ^ (-λ)`. In particular `ofReal x = ofReal (x ^ a) * ofReal (x ^ (1 - a))`
-for `x > 0`, which splits a Lebesgue weight `x` between two factors of a Schur kernel.
+for `x > 0`, which splits a Lebesgue weight `x` between two factors of a Schur kernel. Likewise the
+natural power `x ^ n` cancels against part of `(x ^ (n + q))⁻¹` when `x ≠ 0, ∞`, leaving
+`(x ^ q)⁻¹`; this removes the Jacobian of polar coordinates from a homogeneous kernel.
 A common factor `r ^ a` with `0 ≤ r` in the terms of a finite product comes out of `ofReal` as
 `ofReal (r ^ (a * #s))`, whatever the signs of the other factors; this rescales product weights.
 For `0 ≤ x` and an arbitrary real exponent `p`,
@@ -205,6 +207,8 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
 * `ENNReal.ofReal_rpow_mul_ofReal_rpow`: `ofReal a ^ p * ofReal b ^ q = ofReal (a ^ p * b ^ q)`
   for nonnegative `a`, `b`, `p`, `q`.
 * `ENNReal.ofReal_rpow_add`: `ofReal (r ^ (a + b)) = ofReal (r ^ a) * ofReal (r ^ b)` for `0 < r`.
+* `ENNReal.pow_mul_inv_rpow_natCast_add`: `x ^ n * (x ^ (n + q))⁻¹ = (x ^ q)⁻¹` for `x ≠ 0, ∞`, a
+  natural `n` and a real `q`.
 * `ENNReal.ofReal_prod_rpow_mul_mul`:
   `ofReal ((∏ i ∈ s, r ^ a * v i) * G) = ofReal (r ^ (a * #s)) * ofReal ((∏ i ∈ s, v i) * G)` for
   `0 ≤ r`.
@@ -685,6 +689,12 @@ powers. -/
 theorem ofReal_rpow_add {r : ℝ} (hr : 0 < r) (a b : ℝ) :
     ENNReal.ofReal (r ^ (a + b)) = ENNReal.ofReal (r ^ a) * ENNReal.ofReal (r ^ b) := by
   rw [← ofReal_mul (by positivity), Real.rpow_add hr]
+
+/-- For `x ≠ 0, ∞`, a natural power cancels against part of an inverse real power:
+`x ^ n * (x ^ (n + q))⁻¹ = (x ^ q)⁻¹` for every real `q`. -/
+theorem pow_mul_inv_rpow_natCast_add {x : ℝ≥0∞} (hx0 : x ≠ 0) (hx : x ≠ ∞) (n : ℕ) (q : ℝ) :
+    x ^ n * (x ^ ((n : ℝ) + q))⁻¹ = (x ^ q)⁻¹ := by
+  rw [← rpow_natCast, ← rpow_neg, ← rpow_neg, ← rpow_add _ _ hx0 hx, neg_add, add_neg_cancel_left]
 
 /-- A common real power `r ^ a` of a nonnegative base in the terms of a finite product comes out of
 `ENNReal.ofReal`, with no hypothesis on the other factors. -/

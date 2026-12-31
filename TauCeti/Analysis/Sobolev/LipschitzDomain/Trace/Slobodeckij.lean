@@ -7,13 +7,15 @@ module
 
 public import TauCeti.Analysis.Sobolev.Fractional.Boundary
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Intrinsic
+public import TauCeti.MeasureTheory.Function.Lp.CastMeasure
 
 import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.Normed.Lp.ProdLp.Lipschitz
 import TauCeti.Analysis.Sobolev.Fractional.ChangeOfVariables
 import TauCeti.Analysis.Sobolev.Fractional.ExtendByZero
 import TauCeti.Analysis.Sobolev.Fractional.Trace
-import TauCeti.Analysis.Sobolev.LipschitzDomain.BoundaryChart
+import TauCeti.Analysis.Sobolev.LipschitzDomain.Boundary.Chart
+import TauCeti.Analysis.Sobolev.LipschitzDomain.PartitionOfUnity
 import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Growth
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Data.ENNReal.Inv
@@ -45,7 +47,7 @@ function. The projection of the graph to the tangential space does not increase 
 distorts surface measure by a bounded factor, so on the chart patch the energy is bounded by the
 energy in the tangential coordinate, which is estimated above a Lipschitz graph in
 `TauCeti.W1p.exists_slobodeckijEnergy_normalEpigraphTrace_le`. Pairs of points of which one is
-outside the patch contribute a multiple of the `Lᵖ` norm, because the piece vanishes at a positive
+outside the patch contribute a multiple of `‖T u‖ₚᵖ`, because the piece vanishes at a positive
 distance from the complement of the chart and `σ` is finite
 (`TauCeti.slobodeckijEnergy_le_restrict_add_measure_univ`). An affine isometry and a change of Haar
 measure transfer the result from `ℝ × E` to every Euclidean space.
@@ -53,11 +55,11 @@ measure transfer the result from `ℝ × E` to every Euclidean space.
 ## Main statements
 
 * `TauCeti.W1p.exists_boundaryEnergy_frontierTraceOfIsLipschitzDomain_le`: the trace estimate.
-* `TauCeti.W1p.toLp_frontierTraceOfIsLipschitzDomain_mem_boundarySobolevSet`: the trace of a
+* `TauCeti.W1p.frontierTraceOfIsLipschitzDomain_mem_boundarySobolevSet`: the trace of a
   function in `W^{1,p}(Ω)` lies in `W^{1 - 1/p, p}(∂Ω)`.
 * `TauCeti.W1p.exists_boundaryEnergy_frontierTrace_le`: the trace estimate in the model space
   `ℝ × E`, for the trace operator `TauCeti.W1p.frontierTrace`.
-* `TauCeti.W1p.toLp_frontierTrace_mem_boundarySobolevSet`: the values of
+* `TauCeti.W1p.frontierTrace_mem_boundarySobolevSet`: the values of
   `TauCeti.W1p.frontierTrace` lie in `W^{1 - 1/p, p}(∂Ω)`.
 
 ## References
@@ -77,13 +79,6 @@ open Bornology MeasureTheory Metric Module Set TopologicalSpace
 open scoped ENNReal NNReal ContDiff Gradient
 
 namespace TauCeti
-
-/-- An extended nonnegative real with a power that is part of a finite bound is finite. -/
-private theorem ne_top_of_add_rpow_le {A B D : ℝ≥0∞} {r : ℝ} (hr : 0 < r) (h : A + B ^ r ≤ D)
-    (hD : D ≠ ⊤) : B ≠ ⊤ := by
-  rintro rfl
-  rw [ENNReal.top_rpow_of_pos hr, add_top] at h
-  exact hD (top_le_iff.1 h)
 
 section ModelSpace
 
@@ -115,7 +110,8 @@ private theorem kernel_exponent_nonneg (hp : p ≠ ⊤) :
   positivity
 
 /-- **A chart trace on its patch.** The energy on the frontier patch inside the chart cylinder of
-the local chart trace, read at the tangential coordinate, is bounded by the `W^{1,p}(Ω)` norm. -/
+the local chart trace, read at the tangential coordinate, is at most `C ‖u‖ᵖ` for the `W^{1,p}(Ω)`
+norm. -/
 private theorem exists_slobodeckijEnergy_lipschitzChartTrace_comp_le (hp1 : 1 < p)
     (hp : p ≠ ⊤) (h : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith L e φ a b)
     (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
@@ -154,7 +150,7 @@ private theorem exists_slobodeckijEnergy_lipschitzChartTrace_comp_le (hp1 : 1 < 
   exact ENNReal.ofReal_le_ofReal (W1p.norm_lipschitzChartLocalizeL_le h hψ hM hψM hgM hs u)
 
 /-- **One piece of the trace.** On a bounded Lipschitz domain the boundary energy of the frontier
-version of a local chart trace is bounded by the `W^{1,p}(Ω)` norm. -/
+version of a local chart trace is at most `C ‖u‖ᵖ` for the `W^{1,p}(Ω)` norm. -/
 private theorem exists_slobodeckijEnergy_lipschitzChartFrontierTrace_le (hp1 : 1 < p)
     (hp : p ≠ ⊤) (hΩ : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
     (hb : IsBounded (Ω : Set (WithLp 2 (ℝ × E))))
@@ -207,24 +203,13 @@ private theorem exists_slobodeckijEnergy_lipschitzChartFrontierTrace_le (hp1 : 1
           (1 - 1 / p.toReal - 1 / p.toReal) p (T u) + A * ∫⁻ x, ‖T u x‖ₑ ^ p.toReal ∂σ :=
         slobodeckijEnergy_le_restrict_add_measure_univ hp0 hp hr hδs
           (Lp.aestronglyMeasurable _).eNorm
-          (W1p.lipschitzChartFrontierTrace_ae_eq_zero_of_notMem_tsupport hp hΩ hb h hψ hM hψM hgM
-            hs u)
+          (W1p.lipschitzChartFrontierTrace_ae_eq_zero_of_notMem_tsupport hp h hψ hM hψM hgM hs u)
     _ ≤ C * ‖u‖ₑ ^ p.toReal + A * (‖T‖ₑ ^ p.toReal * ‖u‖ₑ ^ p.toReal) := by
         rw [slobodeckijEnergy_congr_ae hchart, hpatch]
         gcongr
         · exact hC u
         · exact T.lintegral_rpow_eNorm_apply_le hp u
     _ = _ := by ring
-
-/-- The trace of a function in `W^{1,p}(Ω)`, for a bounded Lipschitz domain `Ω` of the model space
-`ℝ × E`, is in `Lᵖ` for the surface measure `TauCeti.boundaryMeasure Ω`. -/
-theorem W1p.memLp_frontierTrace (hp : p ≠ ⊤)
-    (hΩ : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
-    (hb : IsBounded (Ω : Set (WithLp 2 (ℝ × E)))) (u : W1p volume Ω p) :
-    MemLp (W1p.frontierTrace hp hΩ hb u) p
-      (boundaryMeasure (Ω : Set (WithLp 2 (ℝ × E)))) := by
-  rw [boundaryMeasure_withLp_real_prod]
-  exact Lp.memLp _
 
 /-- **Gagliardo's trace estimate in the model space.** Let `Ω` be a bounded Lipschitz domain of the
 Euclidean product `ℝ × E` and `1 < p < ∞`. There is a constant `C` such that the trace of every
@@ -249,7 +234,8 @@ theorem W1p.exists_boundaryEnergy_frontierTrace_le (hp1 : 1 < p) (hp : p ≠ ⊤
   rw [ENNReal.coe_add, add_mul]
   refine add_le_add ((W1p.frontierTrace hp hΩ hb).le_opENorm u) ?_
   rw [boundaryEnergy_eq_slobodeckijEnergy hp0 hp
-    (W1p.memLp_frontierTrace hp hΩ hb u).aestronglyMeasurable, boundaryMeasure_withLp_real_prod]
+    (by rw [boundaryMeasure_withLp_real_prod]; exact Lp.aestronglyMeasurable _),
+    boundaryMeasure_withLp_real_prod]
   set F := fun i ↦ W1p.lipschitzChartFrontierTrace hp (hchart i) (ψ i) (hψ i) (hM i)
     (fun x _ ↦ hψM i x) (fun x _ ↦ hgM i x) (hs i) u
   have hT : W1p.frontierTrace hp hΩ hb u =ᵐ[(μHE[finrank ℝ E] :
@@ -265,17 +251,19 @@ theorem W1p.exists_boundaryEnergy_frontierTrace_le (hp1 : 1 < p) (hp : p ≠ ⊤
   exact ENNReal.rpow_one_div_le_rpow_one_div_mul_of_le_mul_rpow hq0 (hC i u)
 
 /-- **The trace maps `W^{1,p}(Ω)` into `W^{1 - 1/p, p}(∂Ω)`**, for `1 < p < ∞` and a bounded
-Lipschitz domain `Ω` of the model space `ℝ × E`. The norm bound is
+Lipschitz domain `Ω` of the model space `ℝ × E`. The isometry `TauCeti.castLpₗᵢ` only rewrites the
+surface measure of the trace as `TauCeti.boundaryMeasure Ω`. The norm bound is
 `TauCeti.W1p.exists_boundaryEnergy_frontierTrace_le`. -/
-theorem W1p.toLp_frontierTrace_mem_boundarySobolevSet (hp1 : 1 < p) (hp : p ≠ ⊤)
+theorem W1p.frontierTrace_mem_boundarySobolevSet (hp1 : 1 < p) (hp : p ≠ ⊤)
     (hΩ : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
     (hb : IsBounded (Ω : Set (WithLp 2 (ℝ × E)))) (u : W1p volume Ω p) :
-    (W1p.memLp_frontierTrace hp hΩ hb u).toLp _ ∈
+    castLpₗᵢ (𝕜 := ℝ) (boundaryMeasure_withLp_real_prod _).symm (W1p.frontierTrace hp hΩ hb u) ∈
       boundarySobolevSet (Ω : Set (WithLp 2 (ℝ × E))) (1 - 1 / p.toReal) p := by
-  rw [MemLp.toLp_mem_boundarySobolevSet_iff]
+  rw [mem_boundarySobolevSet_iff, funext (coeFn_castLpₗᵢ _ _)]
   obtain ⟨C, hC⟩ := W1p.exists_boundaryEnergy_frontierTrace_le hp1 hp hΩ hb
-  exact ne_top_of_add_rpow_le
-    (one_div_pos.2 (ENNReal.toReal_pos (zero_lt_one.trans hp1).ne' hp)) (hC u) (by finiteness)
+  exact ((ENNReal.rpow_lt_top_iff_of_pos
+    (one_div_pos.2 (ENNReal.toReal_pos (zero_lt_one.trans hp1).ne' hp))).1
+      ((le_add_self.trans (hC u)).trans_lt (by finiteness))).ne
 
 end ModelSpace
 
@@ -285,8 +273,8 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDim
   [MeasurableSpace F] [BorelSpace F] [Nontrivial F] {mu : Measure F} [mu.IsAddHaarMeasure]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {Ω : Opens F} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- The energy bound for Lebesgue measure on an open set carried onto a bounded Lipschitz domain `W`
-of the model space by an affine isometry `g`. -/
+/-- The bound `C ‖u‖` for the `p`-th root of the energy, for Lebesgue measure on an open set carried
+onto a bounded Lipschitz domain `W` of the model space by an affine isometry `g`. -/
 private theorem exists_boundaryEnergy_frontierTraceOfIsLipschitzDomain_le_of_image {E₀ : Type*}
     [NormedAddCommGroup E₀] [InnerProductSpace ℝ E₀] [FiniteDimensional ℝ E₀] [MeasurableSpace E₀]
     [BorelSpace E₀] (hp1 : 1 < p) (hp : p ≠ ⊤) (hΩ : (Ω : Set F).IsLipschitzDomain E)
@@ -310,8 +298,9 @@ private theorem exists_boundaryEnergy_frontierTraceOfIsLipschitzDomain_le_of_ima
   obtain ⟨C, hC⟩ := W1p.exists_boundaryEnergy_frontierTrace_le hp1 hp hW hbW
   refine ⟨C, fun u ↦ ?_⟩
   set v := W1p.frontierTrace hp hW hbW (W1p.compAffineIsometryEquivL g.symm hWΩ u)
-  have hv : AEStronglyMeasurable v (boundaryMeasure (W : Set (WithLp 2 (ℝ × E₀)))) :=
-    (W1p.memLp_frontierTrace hp hW hbW _).aestronglyMeasurable
+  have hv : AEStronglyMeasurable v (boundaryMeasure (W : Set (WithLp 2 (ℝ × E₀)))) := by
+    rw [boundaryMeasure_withLp_real_prod]
+    exact Lp.aestronglyMeasurable _
   have hTu : W1p.frontierTraceOfIsLipschitzDomain hp hΩ hb u =ᵐ[boundaryMeasure (Ω : Set F)]
       v ∘ g := by
     rw [boundaryMeasure_def]
@@ -366,27 +355,22 @@ theorem W1p.exists_boundaryEnergy_frontierTraceOfIsLipschitzDomain_le (hp1 : 1 <
     fun _ _ _ _ _ _ _ g _ _ hW hbW hWΩ ↦
       exists_boundaryEnergy_frontierTraceOfIsLipschitzDomain_le_of_image hp1 hp hΩ hb g hW hbW hWΩ
 
-/-- The trace of a function in `W^{1,p}(Ω)` is in `Lᵖ` for the surface measure
-`TauCeti.boundaryMeasure Ω`. -/
-theorem W1p.memLp_frontierTraceOfIsLipschitzDomain (hp : p ≠ ⊤)
-    (hΩ : (Ω : Set F).IsLipschitzDomain E) (hb : IsBounded (Ω : Set F)) (u : W1p mu Ω p) :
-    MemLp (W1p.frontierTraceOfIsLipschitzDomain hp hΩ hb u) p (boundaryMeasure (Ω : Set F)) := by
-  rw [boundaryMeasure_def]
-  exact Lp.memLp _
-
 /-- **The trace maps `W^{1,p}(Ω)` into `W^{1 - 1/p, p}(∂Ω)`**, for `1 < p < ∞` and a bounded
-Lipschitz domain `Ω`. The norm bound is
+Lipschitz domain `Ω`. The isometry `TauCeti.castLpₗᵢ` only rewrites the surface measure of the trace
+as `TauCeti.boundaryMeasure Ω`. The norm bound is
 `TauCeti.W1p.exists_boundaryEnergy_frontierTraceOfIsLipschitzDomain_le`. -/
-theorem W1p.toLp_frontierTraceOfIsLipschitzDomain_mem_boundarySobolevSet (hp1 : 1 < p)
+theorem W1p.frontierTraceOfIsLipschitzDomain_mem_boundarySobolevSet (hp1 : 1 < p)
     (hp : p ≠ ⊤) (hΩ : (Ω : Set F).IsLipschitzDomain E) (hb : IsBounded (Ω : Set F))
     (u : W1p mu Ω p) :
-    (W1p.memLp_frontierTraceOfIsLipschitzDomain hp hΩ hb u).toLp _ ∈
+    castLpₗᵢ (𝕜 := ℝ) (boundaryMeasure_def _).symm
+        (W1p.frontierTraceOfIsLipschitzDomain hp hΩ hb u) ∈
       boundarySobolevSet (Ω : Set F) (1 - 1 / p.toReal) p := by
-  rw [MemLp.toLp_mem_boundarySobolevSet_iff]
+  rw [mem_boundarySobolevSet_iff, funext (coeFn_castLpₗᵢ _ _)]
   obtain ⟨C, hC⟩ := W1p.exists_boundaryEnergy_frontierTraceOfIsLipschitzDomain_le hp1 hp hΩ hb
     (mu := mu)
-  exact ne_top_of_add_rpow_le
-    (one_div_pos.2 (ENNReal.toReal_pos (zero_lt_one.trans hp1).ne' hp)) (hC u) (by finiteness)
+  exact ((ENNReal.rpow_lt_top_iff_of_pos
+    (one_div_pos.2 (ENNReal.toReal_pos (zero_lt_one.trans hp1).ne' hp))).1
+      ((le_add_self.trans (hC u)).trans_lt (by finiteness))).ne
 
 end Intrinsic
 

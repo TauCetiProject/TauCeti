@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.SurfaceMeasure
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GlobalExtension
+import TauCeti.Analysis.Sobolev.LipschitzDomain.PartitionOfUnity
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Kernel
 import TauCeti.Analysis.Sobolev.W1p.Locality
 import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
-import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
 /-!
@@ -492,6 +492,7 @@ theorem W1p.frontierTrace_contDiffSMul_ae (hp : p ≠ (∞ : ℝ≥0∞))
         (frontier (Ω : Set (WithLp 2 (ℝ × E))))]
       fun x => ψ x * W1p.frontierTrace hp hΩ hb u x :=
   W1p.apply_contDiffSMul_ae_of_denseRange (W1p.denseRange_restrictL_ofTestFunctionₗ_top hp hΩ hb)
+    aemeasurable_id
     (fun _ _ hf hu => W1p.frontierTrace_ae_eq_of_continuousOn hp hΩ hb hf hu)
     ((ae_restrict_mem isClosed_frontier.measurableSet).mono fun _ hx => frontier_subset_closure hx)
     hψ hM hψM hgM u
@@ -518,58 +519,49 @@ theorem W1p.lipschitzChartFrontierTrace_eq_frontierTrace_comp (hp : p ≠ (∞ :
     χ.continuous.continuousOn (W1p.value_restrictL_ofTestFunctionₗ_ae le_top χ)).trans
       (W1p.frontierTrace_contDiffSMul_restrictL_ofTestFunctionₗ_ae hp hΩ hb hψ hM hψM hgM χ).symm
 
-/-- **A local chart trace on the frontier vanishes off the support of its cutoff.** On a bounded
-Lipschitz domain, for `1 ≤ p < ∞`, the frontier version of the local trace through a Lipschitz
-boundary chart with cutoff `ψ` vanishes almost everywhere outside `tsupport ψ`. -/
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- A frontier point in the chart cylinder is the graph point of its tangential coordinate. -/
+private theorem symm_normalGraphEmbedding_snd_eq
+    (h : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith L e φ a b) {x : WithLp 2 (ℝ × E)}
+    (hx : x ∈ frontier (Ω : Set (WithLp 2 (ℝ × E))) ∩ e ⁻¹' normalCylinder a b) :
+    e.symm (normalGraphEmbedding φ (e x).snd) = x := by
+  rw [AffineIsometryEquiv.symm_apply_eq]
+  simp [WithLp.ext_iff, Prod.ext_iff, normalGraphEmbedding_apply,
+    h.toIsLipschitzChart.fst_apply_eq_of_mem_frontier hx.1 hx.2]
+
+/-- **A local chart trace on the frontier vanishes off the support of its cutoff.** For
+`1 ≤ p < ∞`, the frontier version of the local trace through a Lipschitz boundary chart with cutoff
+`ψ` vanishes almost everywhere outside `tsupport ψ`. Only the chart is used: `Ω` may be unbounded,
+or irregular away from the chart. -/
 theorem W1p.lipschitzChartFrontierTrace_ae_eq_zero_of_notMem_tsupport (hp : p ≠ (∞ : ℝ≥0∞))
-    (hΩ : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
-    (hb : Bornology.IsBounded (Ω : Set (WithLp 2 (ℝ × E)))) {L' : ℝ≥0}
-    (h : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith L' e φ a b)
+    (h : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith L e φ a b)
     (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
     (hψM : ∀ x ∈ Ω, |ψ x| ≤ M) (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M)
     (hs : tsupport ψ ⊆ e ⁻¹' normalCylinder a b) (u : W1p volume Ω p) :
     ∀ᵐ x ∂(μHE[finrank ℝ E] : Measure (WithLp 2 (ℝ × E))).restrict
       (frontier (Ω : Set (WithLp 2 (ℝ × E)))), x ∉ tsupport ψ →
         W1p.lipschitzChartFrontierTrace hp h ψ hψ hM hψM hgM hs u x = 0 := by
-  rw [W1p.lipschitzChartFrontierTrace_eq_frontierTrace_comp hp hΩ hb,
-    ContinuousLinearMap.comp_apply, W1p.contDiffSMulL_apply]
-  filter_upwards [W1p.frontierTrace_contDiffSMul_ae hp hΩ hb hψ hM hψM hgM u] with x hx hxs
-  rw [hx, image_eq_zero_of_notMem_tsupport hxs, zero_mul]
+  have hpatch := h.ae_restrict_frontier_inter_iff.2 <| ae_restrict_of_ae <|
+    W1p.lipschitzChartTrace_ae_eq_zero_of_notMem_tsupport hp h hψ hM hψM hgM hs u
+  filter_upwards [W1p.lipschitzChartFrontierTrace_ae_eq hp h hψ hM hψM hgM hs u,
+    ae_restrict_of_ae ((ae_restrict_iff'
+      (measurableSet_frontier_inter_preimage_normalCylinder _ e a b)).1 hpatch)] with x hx hx0 hxs
+  rw [hx]
+  refine indicator_apply_eq_zero.2 fun hxP => hx0 hxP ?_
+  rwa [symm_normalGraphEmbedding_snd_eq h hxP]
 
-/-- **A local chart trace vanishes off the chart.** On a bounded Lipschitz domain, for
-`1 ≤ p < ∞`, the local trace through a Lipschitz boundary chart vanishes almost everywhere at
-the tangential parameters whose graph point lies outside the chart cylinder. -/
+/-- **A local chart trace vanishes off the chart.** For `1 ≤ p < ∞`, the local trace through a
+Lipschitz boundary chart vanishes almost everywhere at the tangential parameters whose graph point
+lies outside the chart cylinder. -/
 theorem W1p.lipschitzChartTrace_ae_eq_zero_of_notMem (hp : p ≠ (∞ : ℝ≥0∞))
-    (hΩ : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
-    (hb : Bornology.IsBounded (Ω : Set (WithLp 2 (ℝ × E)))) {L' : ℝ≥0}
-    (h : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith L' e φ a b)
+    (h : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith L e φ a b)
     (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
     (hψM : ∀ x ∈ Ω, |ψ x| ≤ M) (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M)
     (hs : tsupport ψ ⊆ e ⁻¹' normalCylinder a b) (u : W1p volume Ω p) :
     ∀ᵐ y ∂(volume : Measure E), normalGraphEmbedding φ y ∉ normalCylinder a b →
-      W1p.lipschitzChartTrace hp h ψ hψ hM hψM hgM hs u y = 0 := by
-  let S : Set E := (normalGraphEmbedding φ ⁻¹' normalCylinder a b)ᶜ
-  let R := (LpToLpRestrictCLM E ℝ ℝ (volume : Measure E) p S).comp
-    (W1p.lipschitzChartTrace hp h ψ hψ hM hψM hgM hs)
-  -- `R v` is zero exactly when the local trace of `v` vanishes almost everywhere on `S`.
-  have hR (v : W1p volume Ω p) :
-      R v = 0 ↔ W1p.lipschitzChartTrace hp h ψ hψ hM hψM hgM hs v =ᵐ[volume.restrict S] 0 :=
-    LpToLpRestrictCLM_eq_zero_iff (𝕜 := ℝ) S _
-  -- On restrictions of test functions, the local trace is the cutoff product at the graph point,
-  -- which vanishes on `S`; the general case follows by density.
-  have hu : R u = 0 := (W1p.denseRange_restrictL_ofTestFunctionₗ_top hp hΩ hb).induction_on u
-    (isClosed_eq R.continuous continuous_const) fun χ => (hR _).2 <| by
-      filter_upwards [ae_restrict_of_ae (W1p.lipschitzChartTrace_apply_ae_of_continuousOn hp h hψ
-          hM hψM hgM hs χ.continuous.continuousOn
-            (W1p.value_restrictL_ofTestFunctionₗ_ae le_top χ)),
-        ae_restrict_mem
-          h.toIsLipschitzChart.measurableSet_normalGraphEmbedding_preimage_normalCylinder.compl]
-        with y hy hyS
-      exact hy.trans (mul_eq_zero_of_left (image_eq_zero_of_notMem_tsupport fun hys =>
-        hyS (by simpa using hs hys)) _)
-  exact (ae_restrict_iff'
-    h.toIsLipschitzChart.measurableSet_normalGraphEmbedding_preimage_normalCylinder.compl).1
-    ((hR u).1 hu)
+      W1p.lipschitzChartTrace hp h ψ hψ hM hψM hgM hs u y = 0 :=
+  (W1p.lipschitzChartTrace_ae_eq_zero_of_notMem_tsupport hp h hψ hM hψM hgM hs u).mono
+    fun _ hy hyC => hy fun hys => hyC (by simpa using hs hys)
 
 /-- **Zero trace on a set gives zero local chart trace over it.** On a bounded Lipschitz domain, for
 `1 ≤ p < ∞`, if the trace of `u ∈ W^{1,p}(Ω)` vanishes almost everywhere on a set `Γ` for surface
@@ -609,14 +601,9 @@ theorem W1p.lipschitzChartTrace_ae_eq_zero_of_frontierTrace_ae_eq_zero (hp : p �
       ae_restrict_of_ae_restrict_of_subset inter_subset_left hF,
       ae_restrict_mem (measurableSet_frontier_inter_preimage_normalCylinder _ e a b)]
       with x hx hFx hxP hxΓ
-    -- The frontier point `x` is the graph point of its tangential coordinate.
-    have hxg : e.symm (normalGraphEmbedding φ (e x).snd) = x := by
-      rw [AffineIsometryEquiv.symm_apply_eq]
-      simp [WithLp.ext_iff, Prod.ext_iff, normalGraphEmbedding_apply,
-        h.toIsLipschitzChart.fst_apply_eq_of_mem_frontier hxP.1 hxP.2]
-    rw [hxg] at hxΓ
+    rw [symm_normalGraphEmbedding_snd_eq h hxP] at hxΓ
     simpa [← hx, indicator_of_mem hxP] using hFx hxΓ
-  filter_upwards [W1p.lipschitzChartTrace_ae_eq_zero_of_notMem hp hΩ hb h hψ hM hψM hgM hs u,
+  filter_upwards [W1p.lipschitzChartTrace_ae_eq_zero_of_notMem hp h hψ hM hψM hgM hs u,
     (ae_restrict_iff'
       h.toIsLipschitzChart.measurableSet_normalGraphEmbedding_preimage_normalCylinder).1 hP]
     with y hy hy' hyΓ

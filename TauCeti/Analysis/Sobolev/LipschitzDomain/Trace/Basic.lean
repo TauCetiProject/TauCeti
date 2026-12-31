@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Localization
 public import TauCeti.Analysis.Sobolev.Trace.Epigraph.Basic
+import Mathlib.Geometry.Manifold.PartitionOfUnity
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
-import TauCeti.Analysis.Sobolev.LipschitzDomain.PartitionOfUnity
 import TauCeti.Analysis.Sobolev.Trace.Continuous
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
@@ -28,6 +28,8 @@ with the graph trace gives `W1p.lipschitzChartTrace : W^{1,p}(Ω) →L[ℝ] Lᵖ
 zero local trace. Equality of the cutoff products suffices for equality of local traces. For a
 function continuous up to the boundary, the local trace is the classical boundary value of the
 cutoff product at the graph point (`W1p.lipschitzChartTrace_apply_ae_of_continuousOn`).
+The local trace vanishes at the parameters whose graph point lies outside the support of the cutoff
+(`W1p.lipschitzChartTrace_ae_eq_zero_of_notMem_tsupport`), whatever `Ω` is away from the chart.
 These are the local operators used when assembling a boundary trace by a partition of unity;
 `Set.IsLipschitzDomainWith.exists_lipschitzChart_cutoffs` provides such a partition, with
 cutoffs satisfying the hypotheses of `W1p.lipschitzChartTrace`, on a bounded Lipschitz domain, and
@@ -229,54 +231,44 @@ theorem W1p.lipschitzChartTrace_apply_ae_of_continuousOn (hp : p ≠ (∞ : ℝ�
   rw [W1p.lipschitzChartTrace_apply, hy]
   simp only [G, ContinuousMap.coe_mk]
 
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- **Chart cutoffs on a bounded Lipschitz domain.** A bounded Lipschitz domain `Omega` has
-finitely many Lipschitz boundary charts `e i`, `φ i` with radii `a i`, `b i`, smooth boundary
-cutoffs `ψ i` bounded together with their gradients by `M i` and supported in the chart
-cylinders, as `TauCeti.W1p.lipschitzChartTrace` requires, and a smooth interior cutoff `ψ₀`
-compactly supported in `Omega`, such that `ψ₀ + ∑ i, ψ i = 1` on the closure of `Omega`. -/
-theorem _root_.Set.IsLipschitzDomainWith.exists_lipschitzChart_cutoffs
-    {Omega : Set (WithLp 2 (ℝ × E))} (hΩ : Omega.IsLipschitzDomainWith L)
-    (hb : Bornology.IsBounded Omega) :
-    ∃ (t : Finset (WithLp 2 (ℝ × E))) (e : t → WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E))
-      (φ : t → E → ℝ) (a b : t → ℝ) (ψ₀ : WithLp 2 (ℝ × E) → ℝ)
-      (ψ : t → WithLp 2 (ℝ × E) → ℝ) (M : t → ℝ),
-      (∀ i, Omega.IsLipschitzChartWith L (e i) (φ i) (a i) (b i)) ∧
-      (ContDiff ℝ ∞ ψ₀ ∧ HasCompactSupport ψ₀ ∧ tsupport ψ₀ ⊆ Omega) ∧
-      (∀ i, ContDiff ℝ ∞ (ψ i) ∧ 0 ≤ M i ∧ (∀ x, |ψ i x| ≤ M i) ∧ (∀ x, ‖∇ (ψ i) x‖ ≤ M i) ∧
-        tsupport (ψ i) ⊆ e i ⁻¹' normalCylinder (a i) (b i)) ∧
-      ∀ x ∈ closure Omega, ψ₀ x + ∑ i, ψ i x = 1 := by
-  obtain ⟨t, e, φ, a, b, ψ₀, ψ, hchart, ⟨hψ₀, -, hψ₀c, hψ₀Ω⟩, hψ, hsum⟩ :=
-    hΩ.exists_contDiff_partitionOfUnity hb
-  choose M hM hψM hgM using fun i : t =>
-    ((hψ i i.property).1.of_le (by simp)).exists_abs_le_and_norm_gradient_le (hψ i i.property).2.2.1
-  refine ⟨t, fun i => e i, fun i => φ i, fun i => a i, fun i => b i, ψ₀, fun i => ψ i, M,
-    fun i => (hchart i i.property).2.2.1, ⟨hψ₀, hψ₀c, hψ₀Ω⟩,
-    fun i => ⟨(hψ i i.property).1, hM i, hψM i, hgM i, ?_⟩,
-    fun x hx => by rw [← hsum x hx, Finset.sum_coe_sort t (fun i => ψ i x)]⟩
-  -- The shortened cylinder of the partition lies inside the full chart cylinder.
-  exact (hψ i i.property).2.2.2.trans (preimage_mono normalCylinder_sub_subset)
-
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- **Boundary cutoffs summing to one on the frontier.** A bounded Lipschitz domain `Omega` has
-finitely many Lipschitz boundary charts `e i`, `φ i` with radii `a i`, `b i` and smooth cutoffs
-`ψ i`, bounded together with their gradients by `M i` and supported in the chart cylinders, such
-that `∑ i, ψ i = 1` on the frontier of `Omega`. -/
-theorem _root_.Set.IsLipschitzDomainWith.exists_lipschitzChart_cutoffs_frontier
-    {Omega : Set (WithLp 2 (ℝ × E))} (hΩ : Omega.IsLipschitzDomainWith L)
-    (hb : Bornology.IsBounded Omega) :
-    ∃ (t : Finset (WithLp 2 (ℝ × E))) (e : t → WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E))
-      (φ : t → E → ℝ) (a b : t → ℝ) (ψ : t → WithLp 2 (ℝ × E) → ℝ) (M : t → ℝ),
-      (∀ i, Omega.IsLipschitzChartWith L (e i) (φ i) (a i) (b i)) ∧
-      (∀ i, ContDiff ℝ ∞ (ψ i) ∧ 0 ≤ M i ∧ (∀ x, |ψ i x| ≤ M i) ∧ (∀ x, ‖∇ (ψ i) x‖ ≤ M i) ∧
-        tsupport (ψ i) ⊆ e i ⁻¹' normalCylinder (a i) (b i)) ∧
-      ∀ x ∈ frontier Omega, ∑ i, ψ i x = 1 := by
-  obtain ⟨t, e, φ, a, b, ψ₀, ψ, M, hchart, ⟨-, -, hψ₀Ω⟩, hψ, hsum⟩ :=
-    hΩ.exists_lipschitzChart_cutoffs hb
-  refine ⟨t, e, φ, a, b, ψ, M, hchart, hψ, fun x hx ↦ ?_⟩
-  -- The interior cutoff vanishes on the frontier, since `Omega` is open.
-  have hx₀ : ψ₀ x = 0 := image_eq_zero_of_notMem_tsupport fun hxs ↦
-    (((isLipschitzDomainWith_iff _ _).1 hΩ).1.frontier_eq ▸ hx).2 (hψ₀Ω hxs)
-  rw [← hsum x (frontier_subset_closure hx), hx₀, zero_add]
+/-- **A local chart trace vanishes off the support of its cutoff.** For `1 ≤ p < ∞`, the local
+trace through a Lipschitz boundary chart with cutoff `ψ` vanishes at almost every tangential
+parameter whose graph point corresponds to a point outside `tsupport ψ`. Only the chart is used:
+`Ω` may be unbounded, or irregular away from the chart. -/
+theorem W1p.lipschitzChartTrace_ae_eq_zero_of_notMem_tsupport (hp : p ≠ (∞ : ℝ≥0∞))
+    (h : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith L e φ a b)
+    (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
+    (hψM : ∀ x ∈ Ω, |ψ x| ≤ M) (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M)
+    (hs : tsupport ψ ⊆ e ⁻¹' normalCylinder a b) (u : W1p volume Ω p) :
+    ∀ᵐ y ∂(volume : Measure E), e.symm (normalGraphEmbedding φ y) ∉ tsupport ψ →
+      W1p.lipschitzChartTrace hp h ψ hψ hM hψM hgM hs u y = 0 := by
+  -- In chart coordinates, take a smooth `θ` with compact support that is `1` exactly on the
+  -- support of the cutoff.
+  obtain ⟨θ, hθ, -, hθs, hθ1⟩ : ∃ θ : WithLp 2 (ℝ × E) → ℝ, ContDiff ℝ ∞ θ ∧ range θ ⊆ Icc 0 1 ∧
+      Function.support θ = normalCylinder a b ∧ ∀ z, z ∈ e.symm ⁻¹' tsupport ψ ↔ θ z = 1 :=
+    exists_contDiff_support_eq_eq_one_iff (isOpen_normalCylinder a b)
+      ((isClosed_tsupport ψ).preimage e.symm.continuous) fun z hz => by simpa using hs hz
+  have hθc : HasCompactSupport θ := isCompact_of_isClosed_isBounded (isClosed_tsupport θ) <| by
+    rw [tsupport, hθs]
+    exact (isBounded_normalCylinder a b).closure
+  obtain ⟨N, hN, hθN, hgN⟩ := (hθ.of_le (by simp)).exists_abs_le_and_norm_gradient_le hθc
+  -- The localized function `v` is unchanged by `θ`, so its trace is unchanged by `θ` on the graph.
+  set v := W1p.lipschitzChartLocalizeL h ψ hψ hM hψM hgM hs u
+  have hv : W1p.contDiffSMul θ hθ hN (fun x _ => hθN x) (fun x _ => hgN x) v = v := by
+    apply W1p.ext_value
+    apply Lp.ext
+    filter_upwards [W1p.value_contDiffSMul_ae hθ hN (fun x _ => hθN x) (fun x _ => hgN x) v,
+      W1p.value_lipschitzChartLocalizeL_ae h hψ hM hψM hgM hs u] with z hz hvz
+    rw [hz, hvz]
+    by_cases hzs : e.symm z ∈ tsupport ψ
+    · rw [(hθ1 z).1 hzs, one_smul]
+    · simp [indicator, image_eq_zero_of_notMem_tsupport hzs]
+  have hT := W1p.normalEpigraphTrace_contDiffSMul_ae hp h.lipschitzWith hθ hN
+    (fun x _ => hθN x) (fun x _ => hgN x) v
+  rw [hv] at hT
+  filter_upwards [hT] with y hy hys
+  rw [W1p.lipschitzChartTrace_apply]
+  by_contra h0
+  exact hys ((hθ1 _).2 (mul_right_cancel₀ h0 (hy.symm.trans (one_mul _).symm)))
 
 end TauCeti

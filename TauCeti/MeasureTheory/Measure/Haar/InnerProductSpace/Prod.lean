@@ -119,15 +119,19 @@ theorem _root_.AEMeasurable.setLIntegral_lt_fst_eq_lintegral_lintegral_toLp {a :
   have hemb := (MeasurableEquiv.toLp 2 (ℝ × V)).measurableEmbedding
   have hvol := volume_preserving_toLp ℝ V
   have hF' : AEMeasurable (fun z : ℝ × V ↦ F (toLp 2 z))
-      ((volume.restrict (Set.Ioi a)).prod volume) := by
-    have h := hF.comp_quasiMeasurePreserving
-      (hvol.restrict_preimage_emb hemb _).quasiMeasurePreserving
-    rwa [hS, Measure.volume_eq_prod, ← Measure.prod_restrict, Measure.restrict_univ] at h
+      ((volume.prod volume).restrict (Set.Ioi a ×ˢ Set.univ)) := by
+    simpa only [hS, ← Measure.volume_eq_prod, Function.comp_def] using
+      hF.comp_quasiMeasurePreserving (hvol.restrict_preimage_emb hemb _).quasiMeasurePreserving
   have ha : (fun r : ℝ ↦ a + r) ⁻¹' Set.Ioi a = Set.Ioi 0 := by ext r; simp
-  rw [← hvol.setLIntegral_comp_preimage_emb hemb, hS, Measure.volume_eq_prod,
-    ← Measure.prod_restrict, Measure.restrict_univ, lintegral_prod _ hF',
-    ← (measurePreserving_add_left (volume : Measure ℝ) a).setLIntegral_comp_preimage_emb
-      (measurableEmbedding_addLeft a), ha]
+  calc ∫⁻ x in {x | a < x.fst}, F x
+      = ∫⁻ z in Set.Ioi a ×ˢ Set.univ, F (toLp 2 z) ∂volume.prod volume := by
+        simp only [← hvol.setLIntegral_comp_preimage_emb hemb, hS, Measure.volume_eq_prod]
+    _ = ∫⁻ t in Set.Ioi a, ∫⁻ y, F (toLp 2 (t, y)) := by
+        simp only [setLIntegral_prod _ hF', Measure.restrict_univ]
+    _ = ∫⁻ r in Set.Ioi 0, ∫⁻ y, F (toLp 2 (a + r, y)) := by
+        rw [← ha]
+        exact ((measurePreserving_add_left volume a).setLIntegral_comp_preimage_emb
+          (measurableEmbedding_addLeft a) (fun t ↦ ∫⁻ y, F (toLp 2 (t, y))) _).symm
 
 end MeasureTheory
 
