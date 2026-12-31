@@ -125,6 +125,8 @@ private theorem forall_mem_range_of_powerClassHom_mem_powerKernel {n : ℕ} {T :
     {x : Kˣ} (hx : powerClassHom Kˣ n x ∈ powerKernel n T) :
     ∀ v ∉ Sum.inl ⁻¹' T, Units.map (algebraMap K (v.adicCompletion K)).toMonoidHom x ∈
       (powMonoidHom n : (v.adicCompletion K)ˣ →* (v.adicCompletion K)ˣ).range :=
+  -- At `.inl v`, `Place.Completion` and its field and `K`-algebra instances reduce by definition
+  -- to those of `v.adicCompletion K`, so the local condition at `.inl v` is this one.
   fun v hv ↦ (powerClassHom_mem_powerKernel_iff x).1 hx (.inl v) hv
 
 /-- For `n = 0`, the classes of `Kˣ ⧸ (Kˣ)⁰` that are `0`-th powers at one finite place are
