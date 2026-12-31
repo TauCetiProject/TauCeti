@@ -450,6 +450,13 @@ def supportedFreeModuleSheafFunctorMap (hZS : Z ≤ S) :
     (relativeCokernelMap_comp _ (Z.complInclusion W') (Z.complInclusion W) _ h _
       (S.complInclusion W') _ (𝟙 W') rfl).symm
 
+/-- The component of the map between relative free module sheaves is the map of cokernels. -/
+lemma supportedFreeModuleSheafFunctorMap_app (hZS : Z ≤ S) (W : Opens X) :
+    (supportedFreeModuleSheafFunctorMap R hZS).app W =
+      relativeCokernelMap (freeModuleYonedaSheafFunctor _ R) (S.complInclusion W)
+        (Z.complInclusion W) (homOfLE (inf_le_inf_left W (Closeds.compl_anti hZS))) (𝟙 W) rfl :=
+  (rfl)
+
 @[simp, reassoc]
 lemma cokernel_π_supportedFreeModuleSheafFunctorMap_app (hZS : Z ≤ S) (W : Opens X) :
     cokernel.π _ ≫ (supportedFreeModuleSheafFunctorMap R hZS).app W = cokernel.π _ := by
