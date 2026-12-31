@@ -34,8 +34,6 @@ provides the `R`-module structure on horizontal sections and horizontal maps:
   statement for semilinear maps.
 * `TauCeti.ModuleConnection.IsHorizontal.mapHorizontalSections`: the `R`-linear map on horizontal
   sections induced by a horizontal map, with identity and composition laws.
-* `TauCeti.ModuleConnection.id_mem_horizontalHom`, `.comp_mem_horizontalHom`: closure of
-  `horizontalHom` under identity and composition.
 * `TauCeti.ModuleConnection.IsHorizontal.of_comp_injective`, `.of_comp_surjective`,
   `isHorizontal_comp_iff_of_injective`, `isHorizontal_comp_iff_of_surjective`: cancellation
   criteria for horizontality.
@@ -169,19 +167,6 @@ theorem IsHorizontal.mapHorizontalSections_comp [Module R M] [IsScalarTower R A 
       hg.mapHorizontalSections.comp hf.mapHorizontalSections := by
   ext m
   simp only [LinearMap.comp_apply, IsHorizontal.coe_mapHorizontalSections]
-
-/-- The identity map belongs to `c.horizontalHom c`. -/
-theorem id_mem_horizontalHom [Module R M] [IsScalarTower R A M] (c : ModuleConnection d M) :
-    LinearMap.id ∈ c.horizontalHom c :=
-  isHorizontal_id c
-
-/-- The composite of two horizontal maps belongs to `horizontalHom`. -/
-theorem comp_mem_horizontalHom [Module R N] [IsScalarTower R A N]
-    [Module R P] [IsScalarTower R A P] {c : ModuleConnection d M} {c' : ModuleConnection d N}
-    {c'' : ModuleConnection d P} {f : M →ₗ[A] N} {g : N →ₗ[A] P}
-    (hg : g ∈ c'.horizontalHom c'') (hf : f ∈ c.horizontalHom c') :
-    g.comp f ∈ c.horizontalHom c'' :=
-  hg.comp hf
 
 /-- When `g` is horizontal and `g ⊗ id_Ω` is injective, `g ∘ f` is horizontal iff `f` is. -/
 theorem isHorizontal_comp_iff_of_injective {c : ModuleConnection d M} {c' : ModuleConnection d N}
