@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Spectrum.Mixed.MinMax
-import TauCeti.Analysis.RCLike.SesquilinearForm
 
 /-!
 # The least mixed eigenvalue is the least Rayleigh quotient
@@ -21,22 +20,25 @@ on `Γ` (`TauCeti.W1pVanishingOn`). The least mixed eigenvalue `λ₀(Γ)`
 
 The energy form is not assumed to be coercive on `H¹_Γ(Ω)`. This matters for `-Δ` with `Γ = ∅`, the
 Neumann problem on a Lipschitz domain: on a nonempty bounded `Ω` the constants have zero energy, and
-`λ₀(∅) = 0` (`TauCeti.PDE.mixedEigenvalue_laplacian_empty_zero`). For a form that is coercive on
-`H¹_Γ(Ω)` with no shift, `λ₀(Γ)` is `TauCeti.PDE.firstMixedEigenvalue`
+`λ₀(∅) = 0` (`TauCeti.PDE.mixedEigenvalue_laplacian_empty_zero`). For a symmetric form that is
+coercive on `H¹_Γ(Ω)` with no shift, under the Rellich property on a nonempty `Ω` missed by `Γ`,
+`λ₀(Γ)` is `TauCeti.PDE.firstMixedEigenvalue`
 (`TauCeti.PDE.mixedEigenvalue_zero_eq_firstMixedEigenvalue`), whose Rayleigh principle is
 `TauCeti.PDE.isLeast_rayleighQuotient_firstMixedEigenvalue`.
 
-Three levels of hypotheses are kept apart.
+Three sets of hypotheses are kept apart.
 
 * If the form is bounded below, `m ‖u‖² ≤ a(u, u)`, then `λ₀(Γ) ‖u‖² ≤ a(u, u)` on `H¹_Γ(Ω)`, and on
   a nonempty `Ω` missed by `Γ` no larger constant has this property: `λ₀(Γ)` is the infimum of the
   Rayleigh quotient. Neither symmetry nor compactness is used.
-* If the form is moreover symmetric, the functions with `a(u, u) = λ₀(Γ) ‖u‖²` are exactly the
-  solutions of `a(u, v) = λ₀(Γ) ⟪u, v⟫` for every `v ∈ H¹_Γ(Ω)`: the minimizers of the Rayleigh
+* If the form is bounded below and symmetric, the functions with `a(u, u) = λ₀(Γ) ‖u‖²` are exactly
+  the solutions of `a(u, v) = λ₀(Γ) ⟪u, v⟫` for every `v ∈ H¹_Γ(Ω)`: the minimizers of the Rayleigh
   quotient are the eigenfunctions of `λ₀(Γ)`. This is the Cauchy–Schwarz inequality for the
   nonnegative form `a - λ₀(Γ) ⟪·, ·⟫`.
-* If moreover the form is coercive after a shift and the value map `H¹(Ω) → L²(Ω)` is compact, the
-  infimum is attained. For `-Δ` this holds on every nonempty bounded Lipschitz domain, for every
+* If the form is coercive after a shift and the value map `H¹(Ω) → L²(Ω)` is compact, then on a
+  nonempty `Ω` missed by `Γ` the infimum is attained. The Rayleigh quotient only sees the symmetric
+  part of the form, so symmetry is not needed here, only to identify the minimizers with the
+  eigenfunctions. For `-Δ` the hypotheses hold on every nonempty bounded Lipschitz domain, for every
   `Γ` missing `Ω`.
 
 ## Main declarations
@@ -92,14 +94,8 @@ private theorem mixedEigenvalue_zero_eq_sInf :
   ext C
   constructor
   · rintro ⟨W, hW, hCW⟩
-    have hne : W.map (W1pVanishingOn.valueL (mu := mu) (Omega := Omega) (p := 2)
-        (Γ := Γ)).toLinearMap ≠ ⊥ := by
-      intro h
-      rw [h, finrank_bot] at hW
-      omega
-    obtain ⟨_, ⟨v, hv, rfl⟩, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne
-    have hv0' : W1p.value (v : W1p mu Omega 2) ≠ 0 := by simpa using hv0
-    exact ⟨v, hv0', (div_le_iff₀ (by positivity)).2 (hCW v hv)⟩
+    obtain ⟨v, hv, hv0⟩ := exists_mem_value_ne_zero_of_finrank_pos (Nat.zero_lt_of_lt hW)
+    exact ⟨v, hv0, (div_le_iff₀ (by positivity)).2 (hCW v hv)⟩
   · rintro ⟨u, hu, hC⟩
     refine ⟨ℝ ∙ u, ?_, fun v hv ↦ ?_⟩
     · rw [Submodule.map_span, image_singleton, finrank_span_singleton (by simpa using hu)]
@@ -187,17 +183,16 @@ end BoundedBelow
 
 /-! ### The minimum under the Rellich property -/
 
-/-- **The Rayleigh principle for the least mixed eigenvalue.** Let the energy form be symmetric on
-`H¹_Γ(Ω)` and coercive there after a shift by `ω`, let `Ω` be nonempty with the Rellich property,
-and let `Γ` miss `Ω`. Then `λ₀(Γ)` is the minimum of the Rayleigh quotient `a(u, u) / ‖u‖²_{L²}`
-over the nonzero `u ∈ H¹_Γ(Ω)`. The form itself need not be coercive: for `-Δ` and `Γ = ∅` on a
-bounded `Ω` the minimum is `0`, attained at the constants. -/
+/-- **The Rayleigh principle for the least mixed eigenvalue.** Let the energy form be coercive on
+`H¹_Γ(Ω)` after a shift by `ω`, let `Ω` be nonempty with the Rellich property, and let `Γ` miss `Ω`.
+Then `λ₀(Γ)` is the minimum of the Rayleigh quotient `a(u, u) / ‖u‖²_{L²}` over the nonzero
+`u ∈ H¹_Γ(Ω)`. The form need not be symmetric; symmetry is only needed to identify the minimizers
+with the eigenfunctions (`TauCeti.PDE.forall_energyFormH1_eq_mixedEigenvalue_zero_mul_iff`). Nor
+need it be coercive with no shift: for `-Δ` and `Γ = ∅` on a bounded `Ω` the minimum is `0`,
+attained at the constants. -/
 theorem isLeast_rayleighQuotient_mixedEigenvalue_zero {omega : ℝ}
     (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
     (hB : IsCoercive (mixedForm hcoeff Γ omega)) (hΓ : Disjoint Γ Omega)
-    (hsymm : ∀ u v : W1pVanishingOn mu Omega 2 Γ,
-      energyFormH1 a b c (u : W1p mu Omega 2) (v : W1p mu Omega 2) =
-        energyFormH1 a b c (v : W1p mu Omega 2) (u : W1p mu Omega 2))
     (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2)))
     (hOmega : (Omega : Set (EuclideanSpace ℝ ι)).Nonempty) :
     IsLeast {r : ℝ | ∃ u : W1pVanishingOn mu Omega 2 Γ, W1p.value (u : W1p mu Omega 2) ≠ 0 ∧
@@ -208,10 +203,8 @@ theorem isLeast_rayleighQuotient_mixedEigenvalue_zero {omega : ℝ}
     (neg_mul_norm_value_sq_le_energyFormH1 hcoeff hB) hΓ hOmega
   -- The Rayleigh quotient of the coercive shifted form, which is that of `a` plus `ω`, has a
   -- minimizer `u`.
-  obtain ⟨⟨u, hu, hmin⟩, hle⟩ := hB.isLeast_rayleighQuotient
-    (W1pVanishingOn.isCompactOperator_valueL hK)
-    (fun v w ↦ by rw [mixedForm_apply, mixedForm_apply, hsymm, real_inner_comm])
-    (W1pVanishingOn.valueL_ne_zero hΓ hOmega)
+  obtain ⟨_, ⟨u, hu, hmin⟩, hle⟩ := hB.exists_isLeast_rayleighQuotient
+    (W1pVanishingOn.isCompactOperator_valueL hK) (W1pVanishingOn.valueL_ne_zero hΓ hOmega)
   have hquot (v : W1pVanishingOn mu Omega 2 Γ) (hv : W1p.value (v : W1p mu Omega 2) ≠ 0) :
       mixedForm hcoeff Γ omega v v / ‖W1pVanishingOn.valueL v‖ ^ 2 =
         energyFormH1 a b c (v : W1p mu Omega 2) (v : W1p mu Omega 2) /
@@ -272,8 +265,8 @@ theorem isLeast_rayleighQuotient_mixedEigenvalue_laplacian_zero (hΓ : Disjoint 
         ‖W1p.gradient (u : W1p mu Omega 2)‖ ^ 2 / ‖W1p.value (u : W1p mu Omega 2)‖ ^ 2 = r}
       (mixedEigenvalue mu Omega Γ (fun _ ↦ 1) 0 0 0) := by
   simpa only [energyFormH1_one_zero_zero_eq_inner, real_inner_self_eq_norm_sq] using
-    isLeast_rayleighQuotient_mixedEigenvalue_zero _ isCoercive_mixedForm_laplacian_one hΓ
-      (fun _ _ ↦ energyFormH1_one_zero_zero_comm _ _) hK hOmega
+    isLeast_rayleighQuotient_mixedEigenvalue_zero _ isCoercive_mixedForm_laplacian_one hΓ hK
+      hOmega
 
 /-- **The least mixed eigenvalue of `-Δ` on a bounded Lipschitz domain is the least Rayleigh
 quotient.** On a nonempty bounded Lipschitz domain `Ω ⊆ ℝⁿ`, for every `Γ` missing `Ω`, for
