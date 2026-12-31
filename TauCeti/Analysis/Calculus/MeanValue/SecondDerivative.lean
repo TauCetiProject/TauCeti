@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.Analysis.RCLike.Basic
 import Mathlib.Algebra.QuadraticDiscriminant
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
@@ -23,22 +24,66 @@ mean value inequality its derivative grows at most linearly,
 `‖f x‖ ≤ ‖f 0‖ + ‖f' 0‖ ‖x‖ + C ‖x‖²`. Such bounds give the integrability of `f`, `f'` and their
 compositions with linear maps against measures with finite second moments, for instance Gaussian
 measures. If `f` is also bounded, by `A`, then its derivative is bounded by `√(4 A C)`: this is
-Landau's inequality.
+Landau's inequality with the constant `2 = √4`, which is the best one for functions on a half-line.
+Here the bounds are assumed on the whole space, where the constant is not sharp: for functions on
+`ℝ` the best one is `√2`, that is `|f' x| ≤ √(2 A C)`.
 
 ## Main results
 
+* `Convex.norm_sub_sub_fderiv_le_of_norm_iteratedFDeriv_two_le`: the bound
+  `(C / 2) ‖y - x‖²` for the Taylor remainder on a convex set where `f` and its derivative
+  are differentiable and the second derivative has norm at most `C`.
+  `ContDiffOn.norm_sub_sub_fderiv_le_of_norm_iteratedFDeriv_two_le` gives the open-set `C²` case.
 * `ContDiff.norm_fderiv_le_of_norm_iteratedFDeriv_two_le`: linear growth of the derivative.
 * `ContDiff.norm_le_of_norm_iteratedFDeriv_two_le`: quadratic growth of the function.
 * `ContDiff.abs_add_sub_two_mul_le_of_norm_iteratedFDeriv_two_le`: for a real function, the
   symmetric second difference `f (x + h) + f (x - h) - 2 f x` is at most `C ‖h‖²` in absolute
   value, by the descent lemma `TauCeti.le_add_fderiv_add_of_lipschitz` at `±h`.
 * `ContDiff.norm_fderiv_le_sqrt_four_mul`: Landau's inequality `‖f' x‖ ≤ √(4 A B)` for `‖f‖ ≤ A`
-  and `‖f''‖ ≤ B`.
+  and `‖f''‖ ≤ B` on the whole space, with the constant of the half-line.
+
+## References
+
+* E. Landau, *Die Ungleichungen für zweimal differentiierbare Funktionen*, Danske Vid. Selsk.
+  Mat.-Fys. Medd. 6, no. 10 (1925), Einleitung, 1) and 2): for long enough intervals, the constant
+  `2` on the whole interval and `√2` at its midpoint.
 -/
 
 public section
 
 namespace TauCeti
+
+section
+
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E] [NormedAddCommGroup F]
+  [NormedSpace 𝕜 F] {f : E → F} {C : ℝ} {s : Set E}
+
+/-- A bound on the second derivative controls the first-order Taylor remainder on a convex
+set. Both derivatives are taken in the ambient space, including at boundary points. -/
+theorem _root_.Convex.norm_sub_sub_fderiv_le_of_norm_iteratedFDeriv_two_le (hconv : Convex ℝ s)
+    (hf : ∀ z ∈ s, DifferentiableAt 𝕜 f z) (hf' : ∀ z ∈ s, DifferentiableAt 𝕜 (fderiv 𝕜 f) z)
+    (hC : ∀ z ∈ s, ‖iteratedFDeriv 𝕜 2 f z‖ ≤ C) {x y : E} (hx : x ∈ s) (hy : y ∈ s) :
+    ‖f y - f x - fderiv 𝕜 f x (y - x)‖ ≤ C / 2 * ‖y - x‖ ^ 2 := by
+  -- The derivative of `f` is `C`-Lipschitz on `s`.
+  have h := hconv.norm_image_sub_sub_le_of_norm_fderiv_sub_le hf
+    (fun z hz ↦ hconv.norm_image_sub_le_of_norm_fderiv_le hf'
+      (fun w hw ↦ (norm_fderiv_fderiv f w).trans_le (hC w hw)) hx hz) hx hy
+  rwa [sub_self, norm_zero, zero_add, mul_assoc, ← pow_two] at h
+
+/-- **First-order Taylor formula with a bound on the second derivative.** Let `f` be `C²` on an
+open convex set `s`, with second derivative bounded by `C` on `s`. Then
+`‖f y - f x - Df(x) (y - x)‖ ≤ (C / 2) ‖y - x‖ ^ 2` for `x, y ∈ s`. -/
+theorem _root_.ContDiffOn.norm_sub_sub_fderiv_le_of_norm_iteratedFDeriv_two_le
+    (hf : ContDiffOn 𝕜 2 f s) (hs : IsOpen s) (hconv : Convex ℝ s)
+    (hC : ∀ z ∈ s, ‖iteratedFDeriv 𝕜 2 f z‖ ≤ C) {x y : E} (hx : x ∈ s) (hy : y ∈ s) :
+    ‖f y - f x - fderiv 𝕜 f x (y - x)‖ ≤ C / 2 * ‖y - x‖ ^ 2 := by
+  have hat (z : E) (hz : z ∈ s) : ContDiffAt 𝕜 2 f z := hf.contDiffAt (hs.mem_nhds hz)
+  exact hconv.norm_sub_sub_fderiv_le_of_norm_iteratedFDeriv_two_le
+    (fun z hz ↦ (hat z hz).differentiableAt two_ne_zero)
+    (fun z hz ↦ ((hat z hz).hasFDerivAt_fderiv le_rfl).differentiableAt) hC hx hy
+
+end
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {f : E → F} {C : ℝ}
@@ -94,8 +139,12 @@ theorem _root_.ContDiff.abs_add_sub_two_mul_le_of_norm_iteratedFDeriv_two_le {f 
   simp only [Pi.neg_apply] at h₂
   exact abs_le.2 ⟨by linarith, h₁⟩
 
-/-- **Landau's inequality.** If a `C²` map `f` between real normed spaces satisfies `‖f‖ ≤ A` and
-`‖D²f‖ ≤ B` everywhere, then `‖Df‖ ≤ √(4 A B)` everywhere. -/
+/-- **Landau's inequality**, with the constant of the half-line. If a `C²` map `f` between real
+normed spaces satisfies `‖f‖ ≤ A` and `‖D²f‖ ≤ B` everywhere, then `‖Df‖ ≤ √(4 A B)` everywhere.
+
+The constant `2 = √4` is the best one for functions on a half-line. It is not sharp under the
+hypotheses here, which bound `f` and `D²f` on the whole space: for functions on `ℝ` the best
+constant is `√2`, that is `|f'| ≤ √(2 A B)`. -/
 theorem _root_.ContDiff.norm_fderiv_le_sqrt_four_mul (hf : ContDiff ℝ 2 f) {A B : ℝ}
     (hA : ∀ x, ‖f x‖ ≤ A) (hB : ∀ x, ‖iteratedFDeriv ℝ 2 f x‖ ≤ B) (x : E) :
     ‖fderiv ℝ f x‖ ≤ √(4 * A * B) := by

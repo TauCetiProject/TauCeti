@@ -32,10 +32,16 @@ two-sided multiplication by `GL n A` (`Matrix.exists_eq_mul_diagonal_mul_of_preV
 every square matrix over a field `F` is diagonalized by `GL n O` for any `ValuationSubring F`
 (`ValuationSubring.exists_eq_mul_diagonal_mul`).
 
+If the matrix is invertible, then the entries of `d` are units, and the factorization is in `GL n A`
+(`Subring.IsValuationPair.exists_eq_map_mul_diagonal_mul_map`).
+
 ## Main results
 
 * `Subring.IsValuationPair.exists_eq_mul_diagonal_mul`: two-sided `GL n R`-diagonalization of any
   square matrix over `A`.
+* `Subring.IsValuationPair.exists_eq_map_mul_diagonal_mul_map` and
+  `ValuationSubring.exists_eq_map_mul_diagonal_mul_map`: the factorization of an invertible matrix
+  in the general linear group.
 * `Matrix.exists_eq_mul_diagonal_mul_of_preValuationRing`: two-sided `GL n A`-diagonalization of
   any square matrix over a `PreValuationRing A`.
 * `ValuationSubring.exists_eq_mul_diagonal_mul`: two-sided `GL n O`-diagonalization of any square
@@ -175,6 +181,20 @@ theorem IsValuationPair.exists_eq_mul_diagonal_mul (hR : R.IsValuationPair) (y :
     simp only [map_mul, map_inv, Units.val_mul, mul_assoc, Units.eq_inv_mul_iff_mul_eq]
     simpa only [← mul_assoc, Units.eq_mul_inv_iff_mul_eq, hM] using factor
 
+/-- **Two-sided diagonalization in the general linear group**: if `R ⊆ A` is a valuation pair, every
+`g : GL n A` is a product of an element of `GL n R`, a diagonal matrix of units of `A`, and an
+element of `GL n R`. -/
+theorem IsValuationPair.exists_eq_map_mul_diagonal_mul_map (hR : R.IsValuationPair) (g : GL n A) :
+    ∃ (k k' : GL n R) (u : n → Aˣ), g = GeneralLinearGroup.map R.subtype k *
+      GeneralLinearGroup.diagonal u * GeneralLinearGroup.map R.subtype k' := by
+  obtain ⟨k, k', d, hd⟩ := hR.exists_eq_mul_diagonal_mul g.val
+  -- The diagonal entries are units, since `g`, `k` and `k'` are invertible.
+  have hdu : IsUnit (diagonal d) := by
+    have h := g.isUnit
+    rwa [hd, Units.isUnit_mul_units, Units.isUnit_units_mul] at h
+  obtain ⟨u, rfl⟩ := isUnit_diagonal.1 hdu
+  exact ⟨k, k', MulEquiv.piUnits u, Units.ext (by simp [hd])⟩
+
 end Subring
 
 namespace Matrix
@@ -202,5 +222,13 @@ theorem exists_eq_mul_diagonal_mul {F n : Type*} [Field F] [Fintype n] [Decidabl
       y = (GeneralLinearGroup.map O.subtype k).val * diagonal d *
         (GeneralLinearGroup.map O.subtype k').val :=
   O.isValuationPair_toSubring.exists_eq_mul_diagonal_mul y
+
+/-- Every invertible matrix over a field `F` is a product of an element of `GL n O`, an invertible
+diagonal matrix and an element of `GL n O`, for any valuation subring `O` of `F`. -/
+theorem exists_eq_map_mul_diagonal_mul_map {F n : Type*} [Field F] [Fintype n] [DecidableEq n]
+    (O : ValuationSubring F) (g : GL n F) :
+    ∃ (k k' : GL n O) (u : n → Fˣ), g = GeneralLinearGroup.map O.subtype k *
+      GeneralLinearGroup.diagonal u * GeneralLinearGroup.map O.subtype k' :=
+  O.isValuationPair_toSubring.exists_eq_map_mul_diagonal_mul_map g
 
 end ValuationSubring

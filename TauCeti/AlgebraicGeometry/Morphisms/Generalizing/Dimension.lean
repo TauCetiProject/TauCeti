@@ -28,8 +28,8 @@ such as flat ones. It expresses the dimension of a fibre as a difference of dime
 computation of the dimension of an orbit from that of its stabilizer.
 
 The proof passes to compatible affine charts `Spec S → X` and `Spec R → Y` and applies
-`Ideal.height_eq_height_add_height_map_quotientMk_of_hasGoingDown`, which needs only `S` to be
-Noetherian, so `Y` need not be locally Noetherian: the chart map `Spec S → Spec R` is
+`Ideal.height_eq_height_add_height_map_quotientMk_of_hasGoingDown`, which has no Noetherian
+hypothesis on `R`, so `Y` need not be locally Noetherian: the chart map `Spec S → Spec R` is
 generalizing, which is going down for `R → S`. The codimension of a point of `Spec S` in its
 fibre over `Spec R` is its height in `S ⧸ q S` by
 `TauCeti.AlgebraicGeometry.coheight_fiber_eq_height_map`, and the chart identifies that fibre

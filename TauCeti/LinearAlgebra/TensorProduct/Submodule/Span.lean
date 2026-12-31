@@ -13,6 +13,10 @@ import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
 If the ranges of a family of linear maps span the target, a set containing the images of
 spanning sets under the base-changed maps spans the base-changed target.
+
+Let `A` be an `R`-algebra and `v ∈ M`. The scalar extension to `A` of the line `R v` is the line of
+`1 ⊗ v`. So an `A`-linear map `A ⊗ M → A ⊗ N` carries it into the scalar extension of `R w` if and
+only if it maps `1 ⊗ v` to some `c ⊗ w` (`Submodule.map_baseChange_span_singleton_le_iff`).
 -/
 
 public section
@@ -39,3 +43,11 @@ theorem span_eq_top_of_mapsTo_baseChange {R A ι : Type*} [CommSemiring R] [Semi
   simpa only [LinearMap.baseChange_tmul] using Submodule.mapsTo_span (hf i) hx
 
 end TauCeti
+
+/-- An `A`-linear map `f : A ⊗ M → A ⊗ N` carries the scalar extension of the line of `v` into the
+scalar extension of the line of `w` if and only if `f (1 ⊗ v) = c ⊗ w` for some `c` in `A`. -/
+theorem Submodule.map_baseChange_span_singleton_le_iff {R A M N : Type*} [CommSemiring R]
+    [Semiring A] [Algebra R A] [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+    {f : A ⊗[R] M →ₗ[A] A ⊗[R] N} {v : M} {w : N} :
+    ((R ∙ v).baseChange A).map f ≤ (R ∙ w).baseChange A ↔ ∃ c : A, f (1 ⊗ₜ v) = c ⊗ₜ w := by
+  simp [baseChange_span, map_span, mem_span_singleton, TensorProduct.smul_tmul', eq_comm]

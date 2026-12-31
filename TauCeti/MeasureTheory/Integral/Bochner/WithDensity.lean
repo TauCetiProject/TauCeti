@@ -40,6 +40,8 @@ real function `w` of any sign, it also treats the measure `|w| μ`, with density
   under the denominator's law.
 * `TauCeti.MeasureTheory.integral_withDensity_ofReal`: integration against the measure is
   integration of the `ρ`-weighted integrand against `μ`;
+* `TauCeti.MeasureTheory.aemeasurable_ofReal_inv_integral_mul`: a real function divided by its
+  integral is an almost everywhere measurable density, for every function;
 * `TauCeti.MeasureTheory.isProbabilityMeasure_withDensity_ofReal`: if `ρ` has integral `1`, the
   measure is a probability measure;
 * `TauCeti.MeasureTheory.integral_withDensity_ofReal_eq_integral_max_smul`: the same for a
@@ -160,6 +162,15 @@ theorem integral_withDensity_ofReal (hρ : AEMeasurable ρ μ) (hnn : 0 ≤ᵐ[�
   refine integral_congr_ae ?_
   filter_upwards [hnn] with x hx
   rw [ENNReal.toReal_ofReal hx]
+
+/-- The density `ENNReal.ofReal ((∫ y, f y ∂μ)⁻¹ * f x)` is almost everywhere measurable for every
+real function `f`: if `f` is not integrable, then its integral is zero by convention, and so is the
+density. -/
+theorem aemeasurable_ofReal_inv_integral_mul (f : α → ℝ) (μ : Measure α) :
+    AEMeasurable (fun x ↦ ENNReal.ofReal ((∫ y, f y ∂μ)⁻¹ * f x)) μ := by
+  by_cases hf : Integrable f μ
+  · exact (hf.aemeasurable.const_mul _).ennreal_ofReal
+  · simp [integral_undef hf]
 
 /-- A density that is nonnegative almost everywhere and has integral `1` is the density of a
 probability measure. -/

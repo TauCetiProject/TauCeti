@@ -17,10 +17,9 @@ import TauCeti.Probability.Distributions.Gaussian.Stein.Variance
 Let `Z` be a standard Gaussian vector in a finite-dimensional real inner product space and `g` a
 centred `C¹` function whose gradient grows at most polynomially, with Stein factor
 `T_g = gaussianSteinFactor g`. By the covariance representation
-`E[g(Z) f(g(Z))] = E[f'(g(Z)) T_g(Z)]`, the Stein operator `v f' - x f` of the centred normal
-law of variance `v`, integrated against the law of `g(Z)`, is `E[f'(g(Z)) (v - T_g(Z))]`. A bound
-`|f'| ≤ B` turns it into `B E|v - T_g(Z)|`. With the Stein classes of the total variation and of
-the Wasserstein distance this gives
+`E[g(Z) f(g(Z))] = E[f'(g(Z)) T_g(Z)]`, the Stein factor is a Stein kernel of `g(Z)` in the sense
+of `TauCeti/Probability/Distributions/Gaussian/Stein/Kernel.lean`, and the Stein bounds through a
+Stein kernel give
 
 * `tvDist (g(Z), N(0, v)) ≤ (4 / v) E|v - T_g(Z)|` for every `v > 0`, and
 * `W₁ (g(Z), N(0, 1)) ≤ √(2/π) E|1 - T_g(Z)|`.
@@ -37,8 +36,6 @@ law by the first and second derivatives of `g` alone:
 
 ## Main results
 
-* `ContDiff.abs_integral_stein_map_stdGaussian_le`: the Stein operator against the law of `g(Z)`
-  is at most `B E|v - T_g(Z)|` for a `C¹` test function with `|f'| ≤ B`.
 * `ContDiff.tvDist_map_stdGaussian_le_integral_gaussianSteinFactor`: the total variation bound
   through the Stein factor.
 * `ContDiff.wassersteinEDist_map_stdGaussian_le_integral_gaussianSteinFactor`: the
@@ -69,20 +66,6 @@ namespace TauCeti.Probability
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
-
-/-- **The Stein operator against the law of a function of a Gaussian vector.** For a centred
-`C¹` function `g` with polynomially growing gradient, `Z` standard Gaussian, any `v` and a `C¹`
-function `f` with `|f'| ≤ B`, `|E[v f'(g(Z)) - g(Z) f(g(Z))]| ≤ B E|v - T_g(Z)|`, where `T_g` is
-the Stein factor of `g`. -/
-theorem _root_.ContDiff.abs_integral_stein_map_stdGaussian_le {g : E → ℝ} (hg : ContDiff ℝ 1 g)
-    (hg' : ∃ (C : ℝ) (m : ℕ), ∀ x, ‖fderiv ℝ g x‖ ≤ C * (1 + ‖x‖) ^ m)
-    (hg0 : ∫ x, g x ∂stdGaussian E = 0) (v : ℝ) {f : ℝ → ℝ} (hf : ContDiff ℝ 1 f) {B : ℝ}
-    (hB : ∀ y, |deriv f y| ≤ B) :
-    |∫ y, (v * deriv f y - y * f y) ∂(stdGaussian E).map g| ≤
-      B * ∫ x, |v - gaussianSteinFactor g x| ∂stdGaussian E := by
-  exact hg.continuous.aemeasurable.abs_integral_stein_map_le_of_integral_mul_comp_eq
-    (integrable_gaussianSteinFactor hg') (.of_forall fun x ↦ hB (g x))
-    (hg.integral_mul_comp_stdGaussian hg' hg0 hf ⟨B, hB⟩) v
 
 /-- **Total variation to a normal law through the Stein factor.** For a centred `C¹` function `g`
 with polynomially growing gradient and `Z` standard Gaussian, the total variation distance from
