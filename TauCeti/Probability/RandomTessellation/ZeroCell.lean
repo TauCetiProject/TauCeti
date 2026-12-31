@@ -293,25 +293,11 @@ theorem IsStationaryTessellation.lintegral_div_volume_zeroCellLaw
   rw [hs.lintegral_zeroCellLaw (f := fun K ↦ f K / volume (K : Set (EuclideanSpace ℝ (Fin d)))) hX
     hc hfin (hf.div hvol) fun x K ↦ by rw [hfi, NonemptyCompacts.measure_coe_shift]]
   congr 1
-  -- The typical cell has almost surely positive volume, since cells have nonempty interiors.
-  have hpos : centredFaceMeasure P X c d (unitCube d)
-      {K | volume (K : Set (EuclideanSpace ℝ (Fin d))) = 0} = 0 := by
-    have h := hX.centredFaceMeasure_apply_eq_zero (k := finrank ℝ (EuclideanSpace ℝ (Fin d)))
-      hc.measurable (unitCube d)
-      (S := {K | volume (K : Set (EuclideanSpace ℝ (Fin d))) = 0})
-      (hvol (measurableSet_singleton 0)) fun T hT K hK ↦ by
-        rw [hT.tessFaces_finrank] at hK
-        intro h0
-        have hne : volume (interior (NonemptyCompacts.center c K :
-            Set (EuclideanSpace ℝ (Fin d)))) ≠ 0 := by
-          refine isOpen_interior.measure_ne_zero volume ?_
-          rw [NonemptyCompacts.interior_center]
-          exact (hT.interior_nonempty K hK).image _
-        exact hne (measure_mono_null interior_subset h0)
-    rwa [finrank_euclideanSpace_fin] at h
   rw [typicalFace_def]
   refine lintegral_congr_ae (Measure.ae_smul_measure ?_ _)
-  filter_upwards [measure_eq_zero_iff_ae_notMem.1 hpos] with K hK
+  have hpos := hX.ae_centredFaceMeasure_addHaar_ne_zero hc.measurable (unitCube d) volume
+  rw [finrank_euclideanSpace_fin] at hpos
+  filter_upwards [hpos] with K hK
   exact ENNReal.div_mul_cancel hK K.isCompact.measure_lt_top.ne
 
 /-- **The cell intensity is the mean inverse volume of the zero cell** (Calka, (5.4)). For a

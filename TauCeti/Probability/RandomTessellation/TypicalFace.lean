@@ -81,6 +81,8 @@ the typical cell has mean volume `1 / γ^(d)`
   null on a measurable set that contains no centring of a `k`-face.
 * `TauCeti.IsRandomTessellation.ae_centredFaceMeasure_addHaar_interior_eq`: for the centred cell
   measure, the interior of almost every set has the Haar measure of the set.
+* `TauCeti.IsRandomTessellation.ae_centredFaceMeasure_addHaar_ne_zero`: for the centred cell
+  measure, almost every set has positive Haar measure.
 * `TauCeti.IsStationaryTessellation.lintegral_volume_centredFaceMeasure_unitCube`: the cells with
   centre in the unit cube have mean total volume one.
 * `TauCeti.IsStationaryTessellation.faceIntensity_dim_ne_zero`: the cell intensity is positive.
@@ -484,6 +486,21 @@ theorem IsRandomTessellation.ae_centredFaceMeasure_addHaar_interior_eq
   refine measure_interior_of_null_frontier (Convex.addHaar_frontier μ ?_)
   rw [NonemptyCompacts.coe_center]
   simpa only [sub_eq_neg_add] using (hT.convex K hK).translate (-c K)
+
+/-- The centred cells of a random tessellation have nonempty interiors, so for a Haar measure
+almost every set has positive measure under the centred cell measure. -/
+theorem IsRandomTessellation.ae_centredFaceMeasure_addHaar_ne_zero
+    (hX : IsRandomTessellation P X) (hc : Measurable c) (U : Set E) (μ : Measure E)
+    [μ.IsAddHaarMeasure] :
+    ∀ᵐ (K : NonemptyCompacts E) ∂centredFaceMeasure P X c (finrank ℝ E) U, μ (K : Set E) ≠ 0 := by
+  have := borelSpace_nonemptyCompacts E
+  simp only [ae_iff, ne_eq, not_not]
+  refine hX.centredFaceMeasure_apply_eq_zero hc U
+    (NonemptyCompacts.measurable_measure_coe (measurableSet_singleton 0)) fun T hT K hK ↦ ?_
+  rw [hT.tessFaces_finrank] at hK
+  refine fun h0 ↦ isOpen_interior.measure_ne_zero μ ?_ (measure_mono_null interior_subset h0)
+  rw [NonemptyCompacts.interior_center]
+  exact (hT.interior_nonempty K hK).image _
 
 end Window
 
