@@ -80,6 +80,42 @@ theorem coe_reesAlgebraTotalSectionsEquiv_ιTotal_app (n : ℕ) (x : Γ(I.reesAl
     GradedQuasicoherentAlgebra.gradedSectionsEquiv_symm_ιTotal_app]
   exact I.coe_reesAlgebraSectionsEquiv_of hU n x
 
+section Comparison
+
+variable {I} {J : X.IdealSheafData} (h : I ≤ J)
+
+local notation "total" => GradedQuasicoherentAlgebra.toQuasicoherentAlgebra
+
+/-- In affine polynomial coordinates the comparison keeps the underlying polynomial. -/
+@[simp]
+theorem coe_reesAlgebraTotalSectionsEquiv_homOfLE {U : X.Opens} (hU : IsAffineOpen U)
+    (x : Γ(((total).obj I.reesAlgebra).obj.X, U)) :
+    (J.reesAlgebraTotalSectionsEquiv hU
+      (((total).map (reesAlgebraHomOfLE h)).hom.hom.hom.app U x) :
+        Polynomial Γ(X, U)) =
+      (I.reesAlgebraTotalSectionsEquiv hU x : Polynomial Γ(X, U)) := by
+  erw [← CommMon.sectionsAlgHom_apply]
+  let e := GradedQuasicoherentAlgebra.gradedSectionsEquiv I.reesAlgebra U hU
+  obtain ⟨y, rfl⟩ := e.surjective x
+  induction y using DirectSum.induction_on with
+  | zero => simp only [map_zero, ZeroMemClass.coe_zero]
+  | of n s =>
+    simp only [e, GradedQuasicoherentAlgebra.gradedSectionsEquiv_apply,
+      GradedQuasicoherentAlgebra.gradedSectionsHom_of, CommMon.sectionsAlgHom_apply]
+    have hmap := Scheme.Modules.Hom.app_app_eq_of_comp_eq (U := U)
+      (GradedQuasicoherentAlgebra.ιTotal_toQuasicoherentAlgebra_map (reesAlgebraHomOfLE h) n) s
+    refine (congrArg (fun t ↦ (J.reesAlgebraTotalSectionsEquiv hU t : Polynomial Γ(X, U)))
+      hmap).trans ?_
+    erw [coe_reesAlgebraTotalSectionsEquiv_ιTotal_app, coe_reesAlgebraTotalSectionsEquiv_ιTotal_app]
+    congr 1
+    erw [reesAlgebraHomOfLE_hom_hom_hom, Scheme.Modules.Hom.comp_app_apply,
+      Scheme.Modules.Hom.comp_app_apply, Scheme.Modules.eqToHom_app_eqToHom_symm_app,
+      sheafι_app_sheafHomOfLE_app]
+    rfl
+  | add y z hy hz => simp only [map_add, Subalgebra.coe_add, hy, hz]
+
+end Comparison
+
 end
 
 end AlgebraicGeometry.Scheme.IdealSheafData
