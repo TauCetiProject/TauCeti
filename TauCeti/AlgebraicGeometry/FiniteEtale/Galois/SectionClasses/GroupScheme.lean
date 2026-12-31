@@ -68,8 +68,7 @@ theorem exists_comp_eq_inv_mul_of_sectionClass_eq_of_comp_eq_one
     exact Over.w P
   have hR : (R ≫ φ) ≫ (leftTranslation Q).hom = P := by
     ext1
-    rw [Category.assoc]
-    exact hl
+    simpa only [R, Over.comp_left, Over.homMk_left, Category.assoc] using hl
   refine ⟨R, eq_inv_mul_of_mul_eq ?_⟩
   rwa [comp_leftTranslation_hom, toUnit_unit, Category.id_comp] at hR
 

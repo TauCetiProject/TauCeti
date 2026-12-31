@@ -39,11 +39,11 @@ instance CommGroup.residuallyFinite_of_isMulFG (G : Type*) [CommGroup G] [IsMulF
 instance AddCommGroup.residuallyFinite_of_isAddFG (G : Type*) [AddCommGroup G] [IsAddFG G] :
     AddGroup.ResiduallyFinite G := by
   refine AddGroup.residuallyFinite_iff_forall_finiteIndex.2 fun a ha ↦ ?_
-  refine Group.residuallyFinite_iff_forall_finiteIndex.1
+  refine ofAdd_eq_one.1 <| Group.residuallyFinite_iff_forall_finiteIndex.1
     (CommGroup.residuallyFinite_of_isMulFG (Multiplicative G)) (.ofAdd a) fun H hH ↦ ?_
-  have : (AddSubgroup.toSubgroup.symm H).FiniteIndex := ⟨by
+  have : (Subgroup.toAddSubgroup' H).FiniteIndex := ⟨by
     rw [← AddSubgroup.index_toSubgroup, OrderIso.apply_symm_apply]
     exact hH.index_ne_zero⟩
-  exact ha (AddSubgroup.toSubgroup.symm H)
+  exact (Subgroup.mem_toAddSubgroup' H a).1 (ha _)
 
 attribute [to_additive existing] CommGroup.residuallyFinite_of_isMulFG

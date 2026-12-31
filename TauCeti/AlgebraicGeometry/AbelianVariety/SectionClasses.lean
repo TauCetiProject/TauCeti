@@ -110,7 +110,9 @@ theorem exists_mapHom_eq_sub_of_sectionClass_eq (φ : B ⟶ A) [Etale (Hom.toSch
   have : IsFinite (Hom.toSchemeHom φ) := .of_isProper_of_locallyQuasiFinite _
   -- Regard points of `A` as morphisms from the unit object of the category of schemes over `k`.
   let e : 𝟙_ (Over (Spec (.of k))) ≅ Over.mk (Spec.map (CommRingCat.ofHom (algebraMap k k))) :=
-    Over.isoMk (Iso.refl _) ((Category.id_comp _).trans (Spec.map_algebraMap_self k))
+    Over.isoMk (Iso.refl _) (by
+      rw [Over.tensorUnit_hom]
+      exact (Category.id_comp _).trans (Spec.map_algebraMap_self k))
   have he (S : A.Points k) : (e.hom ≫ S.toMul).left = S.toMul.left := by simp [e]
   obtain ⟨R, hR⟩ := FiniteEtaleScheme.exists_comp_eq_inv_mul_of_sectionClass_eq hx hy
     (Hom.toOverHom φ) (P := e.hom ≫ P.toMul) (Q := e.hom ≫ Q.toMul)

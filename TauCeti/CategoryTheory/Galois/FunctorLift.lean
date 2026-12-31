@@ -43,6 +43,9 @@ theorem exists_map_eq_of_comm {X Y : D} (g : F.obj X ⟶ F.obj Y)
     (hg : ∀ σ : Aut F, σ.asIso.hom.app X ≫ g = g ≫ σ.asIso.hom.app Y) :
     ∃ f : X ⟶ Y, F.map f = g := by
   have : GaloisCategory D := ⟨F ⋙ FintypeCat.uSwitch, inferInstance⟩
+  -- The action map `ρ σ` of `(functorToAction F).obj X` is `σ.asIso.hom.app X` by the definitions
+  -- of `functorToAction`, `Action.FintypeCat.ofMulAction` and the action of `Aut F` on `F.obj X`.
+  -- Mathlib has no lemma for this. So `hg` is the equivariance condition `Action.Hom.comm`.
   let g' : (functorToAction F).obj X ⟶ (functorToAction F).obj Y := ⟨g, hg⟩
   exact ⟨(functorToAction F).preimage g', by
     rw [← functorToAction_map, Functor.map_preimage]⟩

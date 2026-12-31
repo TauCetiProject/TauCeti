@@ -166,6 +166,9 @@ along `a`: there is one exactly when there is a morphism from the terminal objec
 theorem exists_comp_hom_eq_iff_nonempty_hom (a : T ⟶ S) (Y : FiniteEtaleScheme S) :
     (∃ l : T ⟶ Y.obj.left, l ≫ Y.obj.hom = a) ↔
       Nonempty (ofHom (𝟙 T) ⟶ (pullback a).obj Y) := by
+  -- The objects over `T` underlying `ofHom (𝟙 T)` and `(pullback a).obj Y` are `Over.mk (𝟙 T)` and
+  -- `(Over.pullback a).obj Y.obj` by definition (`ofHom_obj` and `pullback_obj_obj`), so a morphism
+  -- between the latter is one between the former.
   constructor
   · rintro ⟨l, hl⟩
     let g : Over.mk (𝟙 T) ⟶ (Over.pullback a).obj Y.obj :=
