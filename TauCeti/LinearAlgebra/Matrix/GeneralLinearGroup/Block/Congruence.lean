@@ -168,7 +168,7 @@ theorem ker_map_quotientMk_le_blockCongruenceSubgroup :
   have hgij := (GeneralLinearGroup.mem_ker_map_quotientMk_iff (K ⊓ J)).mp hg
   rw [mem_blockCongruenceSubgroup_iff]
   refine ⟨fun i j h ↦ ?_, fun i j _ ↦ (hgij i j).2⟩
-  simpa [Matrix.one_apply_ne (ne_of_apply_ne lev h.ne')] using hgij i j
+  exact GeneralLinearGroup.apply_mem_of_mem_ker_map_quotientMk hg (ne_of_apply_ne lev h.ne')
 
 /-- The block congruence subgroup `P_lev(J, K)` has finite index in `GL_m(R)` when `R ⧸ (K ⊓ J)` is
 finite. -/

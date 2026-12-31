@@ -10,20 +10,22 @@ public import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
 
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
+import TauCeti.Topology.Algebra.ValuationSubring
 
 /-!
 # Compact open block congruence levels
 
 Given a ranking of the matrix indices into blocks, the block congruence level `P(J, K)`
-imposes upper block triangularity modulo `K` and identity diagonal blocks modulo `J`.
-For open ideals it is open in the integral general linear group, since it contains the
-principal congruence subgroup modulo `K ⊓ J`. Over a valued field with compact valuation
-ring its image is a compact open subgroup of the field's general linear group.
+imposes upper block triangularity modulo `K ⊓ J` and identity diagonal blocks modulo `J`.
+For open ideals these entrywise conditions define an open subgroup of the integral general
+linear group. Over a valued field with compact valuation ring its image is a compact open
+subgroup of the field's general linear group.
 
 For two equal blocks over a nonarchimedean local field, taking `J = (ϖ^b)` and
-`K = (ϖ^c)` gives the Siegel levels `P(b,c)` of Caraiani–Newton. The construction
-`TauCeti.blockCongruenceCompactOpenSubgroup` supplies these levels as compact open
-subgroups for taking smooth invariants and forming towers of arithmetic quotients.
+`K = (ϖ^c)` with `c ≥ b ≥ 0` and `c ≥ 1` gives the Siegel levels `P(b,c)` of
+Caraiani–Newton. The construction `TauCeti.blockCongruenceCompactOpenSubgroup` supplies
+these levels as compact open subgroups for taking smooth invariants and forming towers
+of arithmetic quotients.
 
 ## References
 
@@ -38,13 +40,20 @@ open Matrix
 namespace TauCeti
 
 /-- Two open ideals define an open block congruence subgroup of the general linear group over a
-topological ring. -/
+ring with continuous additive translations. -/
 theorem isOpen_blockCongruenceSubgroup {R m α : Type*} [CommRing R] [TopologicalSpace R]
-    [IsTopologicalRing R] [Fintype m] [DecidableEq m] [LinearOrder α]
+    [SeparatelyContinuousAdd R] [Fintype m] [DecidableEq m] [LinearOrder α]
     (lev : m → α) {J K : Ideal R} (hJ : IsOpen (J : Set R)) (hK : IsOpen (K : Set R)) :
-    IsOpen (blockCongruenceSubgroup lev J K : Set (GL m R)) :=
-  Subgroup.isOpen_mono ker_map_quotientMk_le_blockCongruenceSubgroup
-    (hK.inter hJ).generalLinearGroup_ker_map_quotientMk
+    IsOpen (blockCongruenceSubgroup lev J K : Set (GL m R)) := by
+  rw [← Set.ofPred_mem_eq (s := (blockCongruenceSubgroup lev J K : Set (GL m R)))]
+  simp only [SetLike.mem_coe, mem_blockCongruenceSubgroup_iff, Set.ofPred_and, Set.ofPred_forall]
+  apply IsOpen.inter <;>
+    refine isOpen_iInter_of_finite fun i ↦ isOpen_iInter_of_finite fun j ↦
+      isOpen_iInter_of_finite fun _ ↦ ?_
+  · exact (hK.inter hJ).preimage (Units.continuous_val.matrix_elem i j)
+  · exact hJ.preimage (by
+      simp only [sub_eq_add_neg]
+      exact (Units.continuous_val.matrix_elem i j).add_const _)
 
 section ValuedField
 
@@ -60,9 +69,9 @@ theorem isOpen_map_blockCongruenceSubgroup
     (hK : IsOpen (K : Set (Valued.v (R := L)).valuationSubring)) :
     IsOpen ((blockCongruenceSubgroup lev J K).map
       (GeneralLinearGroup.map (algebraMap _ L)) : Set (GL m L)) := by
-  rw [ValuationSubring.map_algebraMap_eq_map_subtype]
-  exact Subgroup.isOpen_mono (Subgroup.map_mono ker_map_quotientMk_le_blockCongruenceSubgroup)
-    (hK.inter hJ).generalLinearGroup_map_ker_quotientMk
+  rw [ValuationSubring.map_algebraMap_eq_map_subtype, Subgroup.coe_map]
+  exact (Valued.isOpenEmbedding_generalLinearGroup_map_valuationSubring m).isOpenMap _
+    (isOpen_blockCongruenceSubgroup lev hJ hK)
 
 variable [CompactSpace (Valued.v (R := L)).valuationSubring]
 
@@ -88,6 +97,37 @@ theorem toSubgroup_blockCongruenceCompactOpenSubgroup
     (blockCongruenceCompactOpenSubgroup lev hJ hK).toSubgroup =
       (blockCongruenceSubgroup lev J K).map (GeneralLinearGroup.map (algebraMap _ L)) :=
   (rfl)
+
+/-- Membership in the compact open level is membership in the image of the integral level. -/
+@[simp]
+theorem mem_blockCongruenceCompactOpenSubgroup
+    (hJ : IsOpen (J : Set (Valued.v (R := L)).valuationSubring))
+    (hK : IsOpen (K : Set (Valued.v (R := L)).valuationSubring)) {g : GL m L} :
+    g ∈ blockCongruenceCompactOpenSubgroup lev hJ hK ↔
+      g ∈ (blockCongruenceSubgroup lev J K).map (GeneralLinearGroup.map (algebraMap _ L)) :=
+  Iff.rfl
+
+/-- The compact open level and the image of the integral level have the same carrier. -/
+@[simp]
+theorem coe_blockCongruenceCompactOpenSubgroup
+    (hJ : IsOpen (J : Set (Valued.v (R := L)).valuationSubring))
+    (hK : IsOpen (K : Set (Valued.v (R := L)).valuationSubring)) :
+    (blockCongruenceCompactOpenSubgroup lev hJ hK : Set (GL m L)) =
+      (blockCongruenceSubgroup lev J K).map (GeneralLinearGroup.map (algebraMap _ L)) :=
+  (rfl)
+
+/-- An integral matrix maps into the compact open level exactly when it belongs to the integral
+block congruence subgroup. -/
+@[simp high]
+theorem map_mem_blockCongruenceCompactOpenSubgroup_iff
+    (hJ : IsOpen (J : Set (Valued.v (R := L)).valuationSubring))
+    (hK : IsOpen (K : Set (Valued.v (R := L)).valuationSubring))
+    {g : GL m (Valued.v (R := L)).valuationSubring} :
+    GeneralLinearGroup.map (algebraMap _ L) g ∈ blockCongruenceCompactOpenSubgroup lev hJ hK ↔
+      g ∈ blockCongruenceSubgroup lev J K := by
+  rw [mem_blockCongruenceCompactOpenSubgroup, ValuationSubring.map_algebraMap_eq_map_subtype]
+  exact Subgroup.mem_map_iff_mem
+    (Valued.isOpenEmbedding_generalLinearGroup_map_valuationSubring m).injective
 
 end ValuedField
 
