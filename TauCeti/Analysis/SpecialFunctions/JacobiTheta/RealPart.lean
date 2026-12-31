@@ -170,9 +170,9 @@ theorem jacobiThetaThree_I_mul_re_pos {t : ℝ} {z : ℂ} (hz : |z.im| < π * t 
     · have hw' : w + π / 2 = w.im * I := Complex.ext (by simp [h]) (by simp)
       rw [← jacobiThetaFour_add_pi_div_two, hw']
       exact jacobiThetaFour_ofReal_mul_I_I_mul_re_pos hz
-  refine re_pos_of_even_of_conj (f := (jacobiThetaThree · (I * t)))
-    (differentiable_jacobiThetaThree (by simpa)).diffContOnCl (jacobiThetaThree_neg · _)
-    (jacobiThetaThree_conj_I_mul · t)
+  refine DiffContOnCl.re_pos_of_even_of_conj (f := (jacobiThetaThree · (I * t)))
+    (differentiable_jacobiThetaThree (by simpa)).diffContOnCl
+    (fun z _ ↦ jacobiThetaThree_neg z _) (fun z _ ↦ jacobiThetaThree_conj_I_mul z t)
     (one_pos.trans_le (one_le_jacobiThetaThree_zero_I_mul_re ht)) (fun x hx ↦ ?_)
     (fun y hy ↦ ?_) h hz
   · exact theta_upperEdge_re_nonneg (f := (jacobiThetaThree · (I * t))) hx
@@ -194,9 +194,10 @@ theorem jacobiThetaFour_I_mul_re_pos {t : ℝ} {z : ℂ} (hz : |z.im| < π * t /
 theorem jacobiThetaTwo_I_mul_re_pos {t : ℝ} {z : ℂ} (hre : |z.re| < π / 2)
     (him : |z.im| < π * t / 2) : 0 < (jacobiThetaTwo z (I * t)).re := by
   have ht : 0 < t := by nlinarith [Real.pi_pos, abs_nonneg z.im]
-  refine re_pos_of_even_of_conj (f := (jacobiThetaTwo · (I * t)))
-    (differentiable_jacobiThetaTwo (by simpa)).diffContOnCl (jacobiThetaTwo_neg · _)
-    (jacobiThetaTwo_conj_I_mul · t) (jacobiThetaTwo_zero_I_mul_re_pos ht) (fun x hx ↦ ?_)
+  refine DiffContOnCl.re_pos_of_even_of_conj (f := (jacobiThetaTwo · (I * t)))
+    (differentiable_jacobiThetaTwo (by simpa)).diffContOnCl
+    (fun z _ ↦ jacobiThetaTwo_neg z _) (fun z _ ↦ jacobiThetaTwo_conj_I_mul z t)
+    (jacobiThetaTwo_zero_I_mul_re_pos ht) (fun x hx ↦ ?_)
     (fun y _ ↦ ?_) hre him
   · exact theta_upperEdge_re_nonneg (f := (jacobiThetaTwo · (I * t))) hx
       (jacobiThetaTwo_add_pi_mul_div_two x (I * t)) (jacobiThetaThree_ofReal_I_mul_im x t)
