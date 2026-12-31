@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Fibers.SubsetOpen
-import TauCeti.AlgebraicGeometry.Pullback.Carrier
 public import TauCeti.CategoryTheory.Comma.Over
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 
