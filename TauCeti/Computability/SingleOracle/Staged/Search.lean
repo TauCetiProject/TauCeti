@@ -187,7 +187,8 @@ theorem eval_searchStagesIndex_bool {c : Code} {a : ℕ} {b : ℕ → Bool}
   rw [hc y, Part.map_some]
   cases b y <;> simp
 
-/-- `c.searchStagesIndex` halts on `a` iff the total Boolean predicate `b` holds at some `y`. -/
+/-- When `c` returns `encode (b y)` on `Nat.pair a y` for every `y`, `c.searchStagesIndex`
+halts on `a` iff the total Boolean predicate `b` holds at some `y`. -/
 theorem dom_eval_searchStagesIndex_bool_iff {c : Code} {a : ℕ} {b : ℕ → Bool}
     (hc : ∀ y, eval O c (Nat.pair a y) = Part.some (encode (b y))) :
     (eval O c.searchStagesIndex a).Dom ↔ ∃ y, b y = true := by
