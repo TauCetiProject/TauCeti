@@ -36,15 +36,16 @@ distance zero, exactly when their difference has spectrum at the origin
 distributions modulo those with spectrum at the origin is the separation quotient
 `SeparationQuotient (TauCeti.HomogeneousBesovSpace F φ s p q)`.
 
-The space is defined relative to the bump function `φ`, but membership is not: the homogeneous
-blocks of two bump functions interact only at nearby indices
-(`TemperedDistribution.exists_homogeneousLittlewoodPaleyBlock_eq_sum_Ico`), so
-`u ∈ \dot B^s_{p,q}` for one bump function implies the same for every other
-(`TemperedDistribution.MemHomogeneousBesov.of_bump`), and the seminorms are equivalent: a weighted
-block for one bump function is at most a constant times a window sum of `2L` weighted blocks for
-the other, and over `ℤ` such window sums have `ℓ^q` norm at most `2L` times that of the sequence
-(`lp.exists_eq_sum_Ico_add_and_norm_le`). The bundled spaces for two bump functions are therefore
-isomorphic seminormed spaces (`TauCeti.HomogeneousBesovSpace.bumpEquiv`).
+The space is defined relative to the bump function `φ`, but membership is not, and the seminorms
+built from two bump functions are equivalent: the homogeneous blocks of two bump functions interact
+only at nearby indices (`TemperedDistribution.exists_homogeneousLittlewoodPaleyBlock_eq_sum_Ico`),
+so a weighted block for one bump function is at most a constant times a window sum of `2L` weighted
+blocks for the other, and over `ℤ` such window sums have `ℓ^q` norm at most `2L` times that of the
+sequence (`lp.exists_eq_sum_Ico_add_and_norm_le`). This is proved, with any smooth homogeneous
+dyadic partition in place of the second bump function, in
+`TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.DyadicPartition`, and
+`TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.ChangeOfBump` deduces that the bundled
+spaces for two bump functions are isomorphic seminormed spaces.
 
 The decomposition of `u ∈ \dot B^s_{p,q}` into its blocks converges up to the critical regularity
 `n / p`. If `s < n / p`, or `s = n / p` and `q ≤ 1`, the two-sided partial sums
@@ -77,8 +78,6 @@ low-frequency blocks sum in `L^∞`
 * `TemperedDistribution.MemHomogeneousBesov.mono`: `\dot B^s_{p,q} ⊆ \dot B^s_{p,q'}` for `q ≤ q'`.
 * `TemperedDistribution.MemHomogeneousBesov.of_lt_of_lt`:
   `\dot B^{s₀}_{p,q₀} ∩ \dot B^{s₁}_{p,q₁} ⊆ \dot B^s_{p,q}` for `s₀ < s < s₁` and every `q ≠ 0`.
-* `TemperedDistribution.MemHomogeneousBesov.of_bump`: membership does not depend on the bump
-  function.
 * `TemperedDistribution.MemHomogeneousBesov.mono_exponent`: the Bernstein embedding
   `\dot B^s_{p,q} ⊆ \dot B^{s - n (1/p - 1/r)}_{r,q}` for `p ≤ r`.
 * `TemperedDistribution.MemBesov.memHomogeneousBesov`: the inclusion
@@ -126,12 +125,6 @@ low-frequency blocks sum in `L^∞`
   `\dot B^s_{p,q} ⊆ \dot B^{s - n (1/p - 1/r)}_{r,q}` for `p ≤ r`, as a continuous linear map,
   bounded uniformly in `s` and `q`
   (`TauCeti.HomogeneousBesovSpace.exists_norm_inclusionOfExponentLE_le`).
-* `TauCeti.HomogeneousBesovSpace.bumpEquiv`: the homogeneous Besov spaces built from two bump
-  functions are isomorphic seminormed spaces, through the identity on tempered distributions.
-* `TauCeti.two_rpow_mul_norm_sum_Ico_add_le`: the weighted estimate
-  `2^{js} ‖∑_{-L ≤ i < L} g_{j + i}‖ ≤ max C 0 2^{|s| L} ∑_{-L ≤ i < L} 2^{(j + i)s} ‖x_{j + i}‖`
-  over `ℤ` when `‖gⱼ‖ ≤ C ‖xⱼ‖`, by which a block of one bump function is controlled by the
-  nearby blocks of another.
 
 ## References
 
@@ -152,31 +145,6 @@ open scoped ENNReal SchwartzMap
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
-
-/-- **Weighted window sums over `ℤ`.** If `‖gⱼ‖ ≤ C ‖xⱼ‖` for every `j : ℤ`, then
-`2^{js} ‖∑_{-L ≤ i < L} g_{j + i}‖ ≤ max C 0 2^{|s| L} ∑_{-L ≤ i < L} 2^{(j + i)s} ‖x_{j + i}‖`.
-This is the `ℤ`-indexed form of `TauCeti.two_rpow_mul_norm_sum_Ico_le`, with the window written as
-the shifts `j + i` of its centre. -/
-theorem TauCeti.two_rpow_mul_norm_sum_Ico_add_le {G H : Type*} [SeminormedAddCommGroup G]
-    [SeminormedAddCommGroup H] (s : ℝ) {C : ℝ} {g : ℤ → G} {x : ℤ → H}
-    (hg : ∀ j, ‖g j‖ ≤ C * ‖x j‖) (j : ℤ) (L : ℕ) :
-    (2 : ℝ) ^ (s * j) * ‖∑ i ∈ Finset.Ico (-(L : ℤ)) L, g (j + i)‖ ≤
-      max C 0 * 2 ^ (|s| * L) *
-        ∑ i ∈ Finset.Ico (-(L : ℤ)) L, 2 ^ (s * (j + i : ℤ)) * ‖x (j + i)‖ := by
-  refine (mul_le_mul_of_nonneg_left (norm_sum_le _ _) (by positivity)).trans ?_
-  rw [Finset.mul_sum, Finset.mul_sum]
-  refine Finset.sum_le_sum fun i hi ↦ ?_
-  rw [Finset.mem_Ico] at hi
-  have hji : |(j : ℝ) - ((j + i : ℤ) : ℝ)| ≤ L := by
-    push_cast
-    rw [sub_add_cancel_left, abs_neg]
-    exact abs_le.2 ⟨by exact_mod_cast hi.1, by exact_mod_cast hi.2.le⟩
-  calc 2 ^ (s * j) * ‖g (j + i)‖
-      ≤ 2 ^ (|s| * L) * 2 ^ (s * (j + i : ℤ)) * (max C 0 * ‖x (j + i)‖) := by
-        gcongr
-        · exact Real.rpow_mul_le_rpow_abs_mul_mul_rpow_mul one_le_two s hji
-        · exact (hg (j + i)).trans (by gcongr; exact le_max_left C 0)
-    _ = _ := by ring
 
 namespace TemperedDistribution
 
@@ -400,78 +368,6 @@ theorem MemBesov.memHomogeneousBesov {u : 𝓢'(E, F)} (hu : u.MemBesov φ s p q
     gcongr
     exact (hG j hj').2
   · omega
-
-/-- **Operators localised in frequency act on weighted `Lᵖ` blocks.** Let `Tⱼ`, `j ∈ ℤ`, be
-operators on tempered distributions that only see the blocks `Pₖ`, `j - L ≤ k < j + L`, of their
-argument, and that are bounded on `Lᵖ` with norm at most `C 2^{jt}`. If the blocks `Pₖ u` are `Lᵖ`
-functions `fₖ`, then the `Tⱼ u` are `Lᵖ` functions `f'ⱼ`, with
-`2^{j(s-t)} ‖f'ⱼ‖_p ≤ max C 0 * 2^{|s| L} ∑_{-L ≤ i < L} 2^{(j + i)s} ‖f_{j + i}‖_p`. -/
-theorem exists_eq_and_two_rpow_mul_norm_le_of_eq_sum_Ico (φ : ContDiffBump (0 : E)) (s : ℝ)
-    {t C : ℝ} {L : ℕ} {T : ℤ → 𝓢'(E, F) →L[ℂ] 𝓢'(E, F)}
-    (hL : ∀ (j : ℤ) (u : 𝓢'(E, F)), T j u =
-      ∑ k ∈ Finset.Ico (j - L) (j + L), T j (homogeneousLittlewoodPaleyBlock F φ k u))
-    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hC : ∀ (j : ℤ) (f : Lp F p (volume : Measure E)),
-      ∃ g : Lp F p (volume : Measure E), T j (f : 𝓢'(E, F)) = g ∧ ‖g‖ ≤ C * 2 ^ (t * j) * ‖f‖)
-    {u : 𝓢'(E, F)} (f : ℤ → Lp F p (volume : Measure E))
-    (hf : ∀ k, homogeneousLittlewoodPaleyBlock F φ k u = f k) :
-    ∃ f' : ℤ → Lp F p (volume : Measure E), (∀ j, T j u = f' j) ∧
-      ∀ j : ℤ, 2 ^ ((s - t) * j) * ‖f' j‖ ≤ max C 0 * 2 ^ (|s| * L) *
-        ∑ i ∈ Finset.Ico (-(L : ℤ)) L, 2 ^ (s * (j + i : ℤ)) * ‖f (j + i)‖ := by
-  choose g hg hgC using fun j k ↦ hC j (f k)
-  refine ⟨fun j ↦ ∑ i ∈ Finset.Ico (-(L : ℤ)) L, g j (j + i), fun j ↦ ?_, fun j ↦ ?_⟩
-  · have hI : Finset.Ico (j - L) (j + L) = Finset.Ico (-(L : ℤ) + j) (L + j) := by
-      congr 1 <;> ring
-    rw [hL j u, hI, ← Finset.sum_Ico_add]
-    simp_rw [hf, hg]
-    exact (map_sum (Lp.toTemperedDistributionCLM F volume p) _ _).symm
-  · -- Move the factor `2^{-jt}` onto the pieces, which are then bounded uniformly.
-    set c : ℂ := (((2 : ℝ) ^ (-(t * j)) : ℝ) : ℂ)
-    have hc : ‖c‖ = 2 ^ (-(t * j)) := Complex.norm_of_nonneg (by positivity)
-    have hbound (k : ℤ) : ‖c • g j k‖ ≤ C * ‖f k‖ := by
-      rw [norm_smul, hc]
-      calc _ ≤ 2 ^ (-(t * j)) * (C * 2 ^ (t * j) * ‖f k‖) := by gcongr; exact hgC j k
-        _ = 2 ^ (-(t * j)) * 2 ^ (t * j) * (C * ‖f k‖) := by ring
-        _ = C * ‖f k‖ := by
-          rw [← Real.rpow_add two_pos, neg_add_cancel, Real.rpow_zero, one_mul]
-    refine le_of_eq_of_le ?_ (TauCeti.two_rpow_mul_norm_sum_Ico_add_le s hbound j L)
-    rw [← Finset.smul_sum, norm_smul, hc, ← mul_assoc, ← Real.rpow_add two_pos,
-      show (s - t) * (j : ℝ) = s * j + -(t * j) by ring]
-
-/-- **The blocks of another bump function.** If the homogeneous blocks `Pₖ u` built from `φ` are
-`Lᵖ` functions `fₖ`, then the homogeneous blocks `P'ⱼ u` built from `φ'` are `Lᵖ` functions `f'ⱼ`,
-with `2^{js} ‖f'ⱼ‖_p ≤ K ∑_{-L ≤ i < L} 2^{(j + i)s} ‖f_{j + i}‖_p`. The constants `K` and `L`
-depend only on `F`, `φ`, `φ'` and `s`. -/
-private theorem exists_homogeneousLittlewoodPaleyBlock_eq_and_le (φ φ' : ContDiffBump (0 : E))
-    (s : ℝ) :
-    ∃ K : ℝ, ∃ L : ℕ, 0 ≤ K ∧ ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] {u : 𝓢'(E, F)}
-      (f : ℤ → Lp F p (volume : Measure E)), (∀ k, homogeneousLittlewoodPaleyBlock F φ k u = f k) →
-      ∃ f' : ℤ → Lp F p (volume : Measure E),
-        (∀ j, homogeneousLittlewoodPaleyBlock F φ' j u = f' j) ∧
-        ∀ j : ℤ, 2 ^ (s * j) * ‖f' j‖ ≤
-          K * ∑ i ∈ Finset.Ico (-(L : ℤ)) L, 2 ^ (s * (j + i : ℤ)) * ‖f (j + i)‖ := by
-  obtain ⟨L, hL⟩ := exists_homogeneousLittlewoodPaleyBlock_eq_sum_Ico (F := F) φ φ'
-  obtain ⟨C, hC⟩ := exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_le (F := F) φ'
-  refine ⟨max C 0 * 2 ^ (|s| * L), L, by positivity, fun f hf ↦ ?_⟩
-  simpa only [sub_zero] using exists_eq_and_two_rpow_mul_norm_le_of_eq_sum_Ico φ s (t := 0) hL
-    (fun j f ↦ by simpa only [zero_mul, Real.rpow_zero, mul_one] using hC j f) f hf
-
-/-- **Independence of the bump function.** A tempered distribution in the homogeneous Besov
-space `\dot B^s_{p,q}` built from the Littlewood–Paley partition of `φ` lies in the homogeneous
-Besov space `\dot B^s_{p,q}` built from any other bump function `φ'`. -/
-theorem MemHomogeneousBesov.of_bump {u : 𝓢'(E, F)} (hu : u.MemHomogeneousBesov φ s p q)
-    (φ' : ContDiffBump (0 : E)) : u.MemHomogeneousBesov φ' s p q := by
-  obtain ⟨f, hf, hmem⟩ := memHomogeneousBesov_iff.1 hu
-  obtain ⟨K, L, _, hKL⟩ := exists_homogeneousLittlewoodPaleyBlock_eq_and_le (F := F) φ φ' s
-  obtain ⟨f', hf', hle⟩ := hKL f hf
-  -- The window sums of an `ℓ^q` sequence over `ℤ` are a finite sum of its shifts.
-  have hwin : Memℓp (fun j : ℤ ↦ ∑ i ∈ Finset.Ico (-(L : ℤ)) L,
-      (2 : ℝ) ^ (s * (j + i : ℤ)) * ‖f (j + i)‖) q := by
-    have h := Memℓp.finsetSum (Finset.Ico (-(L : ℤ)) L) fun i _ ↦
-      hmem.comp_injective (add_left_injective i)
-    simpa only [Finset.sum_apply, Function.comp_def] using h
-  refine memHomogeneousBesov_iff.2 ⟨f', hf', (hwin.const_mul K).mono fun j ↦ ?_⟩
-  rw [Real.norm_of_nonneg (by positivity)]
-  exact hle j
 
 /-- **The blocks of a homogeneous Besov distribution are bounded functions.** By the Bernstein
 embedding the homogeneous blocks `Pⱼ u` of `u ∈ \dot B^s_{p,q}` are bounded functions `g j` with
@@ -909,20 +805,10 @@ theorem exists_lp_eq_two_rpow_smul_and_norm_le_of_le_sum_Ico (u : HomogeneousBes
       K * ∑ i ∈ Finset.Ico (-(L : ℤ)) L, 2 ^ (s * (j + i : ℤ)) * ‖u.block (j + i)‖) :
     ∃ g : lp (fun _ : ℤ ↦ Lp F p (volume : Measure E)) q,
       (∀ j : ℤ, g j = (((2 : ℝ) ^ (r * j) : ℝ) : ℂ) • f j) ∧ ‖g‖ ≤ K * (2 * L) * ‖u‖ := by
-  -- The weighted block norms of `u`, and their window sums, as elements of `ℓ^q(ℤ)`.
-  set b := lp.toNorm u.weightedBlocks
-  obtain ⟨w, hw, hwn⟩ := lp.exists_eq_sum_Ico_add_and_norm_le b L
-  have hbound (j : ℤ) : ‖(((2 : ℝ) ^ (r * j) : ℝ) : ℂ) • f j‖ ≤ (K • w) j := by
-    rw [norm_smul, Complex.norm_of_nonneg (by positivity), FunLike.coe_smul, Pi.smul_apply,
-      smul_eq_mul, hw]
-    simpa only [b, lp.coe_toNorm, norm_weightedBlocks_apply] using hf j
-  refine ⟨⟨_, (lp.memℓp (K • w)).mono hbound⟩, fun _ ↦ rfl, ?_⟩
-  -- The terms of the sequence are the weighted functions by definition; it remains to bound it.
-  calc _ ≤ ‖K • w‖ := lp.norm_mono (zero_lt_one.trans_le Fact.out).ne' fun j ↦
-        (hbound j).trans (Real.le_norm_self _)
-    _ = K * ‖w‖ := by rw [norm_smul, Real.norm_of_nonneg hK]
-    _ ≤ K * (2 * L * ‖b‖) := by gcongr
-    _ = K * (2 * L) * ‖u‖ := by rw [lp.norm_toNorm, norm_weightedBlocks, mul_assoc K]
+  rw [← norm_weightedBlocks]
+  refine lp.exists_eq_and_norm_le_of_forall_norm_le_sum_Ico_add hK u.weightedBlocks fun j ↦ ?_
+  simpa only [norm_smul, Complex.norm_of_nonneg (Real.rpow_nonneg zero_le_two _),
+    norm_weightedBlocks_apply] using hf j
 
 end Seminormed
 
@@ -1026,54 +912,6 @@ theorem exists_norm_inclusionOfExponentLE_le (hpr : p ≤ r) :
   exact ⟨C, hC, fun u ↦ h (toDistr_inclusionOfExponentLE hpr u).symm⟩
 
 end Bernstein
-
-section ChangeOfBump
-
-variable [Fact (1 ≤ q)]
-
-/-- The homogeneous Besov seminorms built from two bump functions are comparable: there is `C`,
-depending only on `F`, `φ`, `φ'`, `s`, `p` and `q`, with `‖u‖_{\dot B'} ≤ C ‖u‖_{\dot B}`. -/
-private theorem exists_norm_toHomogeneousBesovSpace_of_bump_le (φ' : ContDiffBump (0 : E)) :
-    ∃ C : ℝ, ∀ u : HomogeneousBesovSpace F φ s p q,
-      ‖(u.memHomogeneousBesov_toDistr.of_bump φ').toHomogeneousBesovSpace‖ ≤ C * ‖u‖ := by
-  obtain ⟨K, L, hK, hKL⟩ := exists_homogeneousLittlewoodPaleyBlock_eq_and_le (F := F) φ φ' s
-  refine ⟨K * (2 * L), fun u ↦ ?_⟩
-  obtain ⟨f', hf', hle⟩ := hKL u.block fun k ↦ (coe_block u k).symm
-  obtain ⟨g, hg, hgn⟩ := u.exists_lp_eq_two_rpow_smul_and_norm_le_of_le_sum_Ico hK hle
-  let v : HomogeneousBesovSpace F φ' s p q :=
-    ⟨u.toDistr, g, fun j ↦ by rw [hg, Lp.toTemperedDistribution_smul, hf']⟩
-  rwa [ext (v := v) (MemHomogeneousBesov.toDistr_toHomogeneousBesovSpace _),
-    ← norm_weightedBlocks]
-
-variable (F) in
-/-- **Independence of the bump function.** The homogeneous Besov spaces `\dot B^s_{p,q}` built
-from the Littlewood–Paley partitions of two bump functions `φ` and `φ'` consist of the same
-tempered distributions, with equivalent seminorms: the identity on tempered distributions is an
-isomorphism of seminormed spaces between them (Triebel, *Theory of Function Spaces*, Chapter 5).
-At the level of the predicate this is `TemperedDistribution.MemHomogeneousBesov.of_bump`. -/
-def bumpEquiv (φ φ' : ContDiffBump (0 : E)) (s : ℝ) (p q : ℝ≥0∞) [Fact (1 ≤ p)] [Fact (1 ≤ q)] :
-    HomogeneousBesovSpace F φ s p q ≃L[ℂ] HomogeneousBesovSpace F φ' s p q :=
-  LinearEquiv.toContinuousLinearEquivOfBounds
-    { toFun u := (u.memHomogeneousBesov_toDistr.of_bump φ').toHomogeneousBesovSpace
-      invFun v := (v.memHomogeneousBesov_toDistr.of_bump φ).toHomogeneousBesovSpace
-      map_add' _ _ := ext rfl
-      map_smul' _ _ := ext rfl
-      left_inv _ := ext rfl
-      right_inv _ := ext rfl }
-    _ _ (exists_norm_toHomogeneousBesovSpace_of_bump_le φ').choose_spec
-    (exists_norm_toHomogeneousBesovSpace_of_bump_le φ).choose_spec
-
-@[simp]
-theorem toDistr_bumpEquiv (φ' : ContDiffBump (0 : E)) (u : HomogeneousBesovSpace F φ s p q) :
-    (bumpEquiv F φ φ' s p q u).toDistr = u.toDistr := (rfl)
-
-@[simp]
-theorem bumpEquiv_symm (φ' : ContDiffBump (0 : E)) :
-    (bumpEquiv F φ φ' s p q).symm = bumpEquiv F φ' φ s p q := by
-  ext u
-  rfl
-
-end ChangeOfBump
 
 section L2
 
