@@ -253,11 +253,14 @@ noncomputable def algebroidFiberEquiv : (t.quotientAdConnection δ ha).ker ≃�
       obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
       refine Subtype.ext ((Submodule.Quotient.mk_eq_zero _).2 ?_)
       exact (t.mem_baseChange_layer_two_iff ha hκ hκb p.span_range_coe
-        ((t.mk_mem_ker_quotientAdConnection_iff ha).1 hx)).2 fun j ↦ congrFun h j
+        ((t.mk_mem_ker_quotientAdConnection_iff ha).1 hx)).2 fun j ↦ by
+          simpa only [LinearMap.domRestrict_apply, centralizerPairing_mk, Pi.zero_apply] using
+            congrFun h j
     · obtain ⟨x, hx, hxq⟩ := t.exists_adConnection_mem_ker_ad_e_and_forall_baseChange_apply_eq ha hκ
         hκb p q
       exact ⟨⟨_, (t.mk_mem_ker_quotientAdConnection_iff ha).2
-        (Submodule.baseChange_mono B t.ker_ad_e_le_layer_zero hx)⟩, funext hxq⟩
+        (Submodule.baseChange_mono B t.ker_ad_e_le_layer_zero hx)⟩, funext fun j ↦ by
+          rw [LinearMap.domRestrict_apply, centralizerPairing_mk, hxq]⟩
 
 /-- The isomorphism is the restriction of `IsSl2Triple.centralizerPairing` to the kernel. -/
 theorem algebroidFiberEquiv_apply (x : (t.quotientAdConnection δ ha).ker) :

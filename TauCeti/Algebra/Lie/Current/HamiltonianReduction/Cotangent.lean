@@ -183,6 +183,7 @@ theorem cotangentToAlgebroidFiber_eq_zero_iff {ξ : CompletedDifferential ν K} 
   · ext n
     simp [h]
 
+omit [FiniteDimensional K 𝔤] in
 include hκ hκb t in
 /-- For every tuple `g` there is a current `y` with the pairings `κ(y, p j) = g j` whose covariant
 derivative has values in the centralizer of `e`, which has nonnegative weights. -/
@@ -190,12 +191,14 @@ private theorem exists_adConnection_mem_and_forall_baseChange_apply_eq (g : ν �
     ∃ y, ∇ y ∈ (ad K 𝔤 e).ker.baseChange K⸨X⸩ ∧
       ∇ y ∈ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange K⸨X⸩ ∧
       ∀ j, κ.baseChange K⸨X⸩ y (1 ⊗ₜ (p j : 𝔤)) = g j := by
+  have := Basis.linearEquiv_dual_iff_finiteDimensional.1 ⟨.ofBijective κ hκb⟩
   obtain ⟨y, hy, hyg⟩ := t.exists_adConnection_mem_ker_ad_e_and_forall_baseChange_apply_eq
     (δ := relativeLaurentSeriesDerivation K K)
     (t.sliceConnection_sub_mem_layer_zero (fun j ↦ (p j).property) q) hκ hκb p g
   rw [← vectorFieldDerivation_one] at hy
   exact ⟨y, hy, Submodule.baseChange_mono K⸨X⸩ t.ker_ad_e_le_layer_zero hy, hyg⟩
 
+omit [FiniteDimensional K 𝔤] in
 include hκ hκb t in
 /-- Replacing `y` by another current with the same pairings `κ(y, p j)`, whose covariant derivative
 also has nonnegative weights, does not change the residue pairing of `y` with a covariant derivative
@@ -206,6 +209,7 @@ private theorem residueProductPairing_adConnection_congr_right {x y y' : current
     (hy' : ∇ y' ∈ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange K⸨X⸩)
     (h : ∀ j, κ.baseChange K⸨X⸩ y (1 ⊗ₜ (p j : 𝔤)) = κ.baseChange K⸨X⸩ y' (1 ⊗ₜ (p j : 𝔤))) :
     residueProductPairing K 𝔤 κ (∇ x) y = residueProductPairing K 𝔤 κ (∇ x) y' := by
+  have := Basis.linearEquiv_dual_iff_finiteDimensional.1 ⟨.ofBijective κ hκb⟩
   rw [← sub_eq_zero, ← map_sub, residueProductPairing_apply_eq_coeff_baseChange,
     hκ.baseChange_apply_eq_zero_of_mem_ofEigenspaceAd_layer (by norm_num : (0 : ℤ) < 0 + 2) hx
       ((t.mem_baseChange_layer_two_iff (δ := relativeLaurentSeriesDerivation K K)
@@ -245,9 +249,9 @@ theorem adConnection_gradientCurrent_mem_baseChange_layer_zero [Fintype ι] [Dec
   have h := congrArg snd ((mem_normalizer_levelIdeal_iff_forall_evalFirstOrder c hκb hκ hκs).1
     hg A hA x hx)
   rw [snd_evalFirstOrder_eq_residueProductPairing_gradientCurrent,
-    ← LieDerivation.adConnection_apply, residueProductPairing_adConnection_left hκ, snd_inl,
-    neg_eq_zero] at h
-  rw [add_sub_cancel_left, (isSymm_residueProductPairing K 𝔤 hκs).eq]
+    ← LieDerivation.adConnection_apply, residueProductPairing_adConnection_left_eq_neg_swap hκ hκs,
+    snd_inl, neg_eq_zero] at h
+  rw [add_sub_cancel_left]
   exact h
 
 variable (t : IsSl2Triple ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤) e f)
@@ -312,13 +316,20 @@ theorem eval_drinfeldSokolovOperPoisson [DecidableEq ν] {u v : LaurentCoordinat
       κ.baseChange K⸨X⸩ (gradientCurrent c κ A_q (extendSlice c hκb t p w)) (1 ⊗ₜ (p j : 𝔤)) =
         gradient q hq w j := by
     rw [← gradient_restrictSlice c κ f _ hκs hq, restrictSlice_extendSlice]
-  rw [drinfeldSokolovOperPoisson_apply, eval_restrictSlice, evalConnection_affinePoisson,
-    residueProductPairing_adConnection_congr_right hκ hκb p t (hmem u) (hmem v) hy
-      fun j ↦ (hgrad v j).trans (hyv j).symm,
-    residueProductPairing_adConnection_left hκ, (isSymm_residueProductPairing K 𝔤 hκs).eq,
-    residueProductPairing_adConnection_congr_right hκ hκb p t hy (hmem u) hx
-      fun j ↦ (hgrad u j).trans (hxu j).symm,
-    (isSymm_residueProductPairing K 𝔤 hκs).eq, ← residueProductPairing_adConnection_left hκ]
+  rw [drinfeldSokolovOperPoisson_apply, eval_restrictSlice, evalConnection_affinePoisson]
+  -- Replace the second argument by `y`, exchange the arguments, replace the other one by `x`, and
+  -- exchange the arguments again.
+  calc
+    _ = residueProductPairing K 𝔤 κ (∇ (gradientCurrent c κ A_q (extendSlice c hκb t p u))) y :=
+      residueProductPairing_adConnection_congr_right hκ hκb p t (hmem u) (hmem v) hy
+        fun j ↦ (hgrad v j).trans (hyv j).symm
+    _ = -residueProductPairing K 𝔤 κ (∇ y) (gradientCurrent c κ A_q (extendSlice c hκb t p u)) :=
+      residueProductPairing_adConnection_left_eq_neg_swap hκ hκs _ _ _
+    _ = -residueProductPairing K 𝔤 κ (∇ y) x :=
+      congrArg _ <| residueProductPairing_adConnection_congr_right hκ hκb p t hy (hmem u) hx
+        fun j ↦ (hgrad u j).trans (hxu j).symm
+    _ = residueProductPairing K 𝔤 κ (∇ x) y :=
+      (residueProductPairing_adConnection_left_eq_neg_swap hκ hκs _ _ _).symm
 
 /-- **The anchor of a continuous differential as a residue**: let `ξ` be a continuous differential
 on the opers and `u` a function on the opers, and let `x` and `y` be currents whose covariant

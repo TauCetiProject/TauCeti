@@ -794,8 +794,7 @@ theorem evalFirstOrder_adConnection_gradientCurrent (A : currentAlgebra k L)
   have h := congrArg snd (evalFirstOrder_vectorFieldDerivation_add_lie b hκ hκs A
     (HahnSeries.single (-1 - j) 1 ⊗ₜ b i) f)
   rw [snd_evalFirstOrder_eq_residueProductPairing_gradientCurrent,
-    ← LieDerivation.adConnection_apply, residueProductPairing_adConnection_left hκ,
-    ← (isSymm_residueProductPairing k L hκs).eq,
+    ← LieDerivation.adConnection_apply, residueProductPairing_adConnection_left_eq_neg_swap hκ hκs,
     residueProductPairing_single_tmul_right, hamiltonian_single_tmul,
     ← PoissonBracket.apply_skew] at h
   simp only [map_neg, snd_add, snd_inl, snd_inr, zero_add, neg_inj, one_mul, sub_sub_cancel] at h

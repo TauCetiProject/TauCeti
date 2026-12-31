@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.BilinearForm.DualLattice
 public import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Basis
+import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.Dual.Basis
 import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
@@ -136,10 +137,7 @@ theorem mem_baseChange_orthogonal_flip_iff (B : LinearMap.BilinForm K V) {W : Su
     x ∈ (B.flip.orthogonal W).baseChange R ↔ ∀ j, B.baseChange R x (1 ⊗ₜ p j) = 0 := by
   have hW : B.flip.orthogonal W = ⨅ j, ker (B.flip (p j)) := by
     ext v
-    have hv : v ∈ B.flip.orthogonal W ↔ W ≤ ker (B v) := by
-      simp only [mem_orthogonal_iff, flip_apply, IsMemLE.le_iff_mem_imp_mem, LinearMap.mem_ker]
-    rw [hv, ← hp, Submodule.span_le, Set.range_subset_iff, Submodule.mem_iInf]
-    simp only [SetLike.mem_coe, LinearMap.mem_ker, flip_apply]
+    simp only [← hp, mem_orthogonal_span_range_iff, Submodule.mem_iInf, LinearMap.mem_ker]
   -- The pairing with `1 ⊗ p j` is the extension of the functional `B (·) (p j)`.
   have hj (j : ι) : TensorProduct.rid K R ((B.flip (p j)).baseChange R x) =
       B.baseChange R x (1 ⊗ₜ p j) := by

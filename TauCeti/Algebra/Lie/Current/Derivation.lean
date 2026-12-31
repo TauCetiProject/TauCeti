@@ -79,7 +79,8 @@ the dual numbers, as in `TauCeti.UniversalEnvelopingAlgebra.envelopingDerivation
 * `TauCeti.CurrentAlgebra.residueProductPairing_vectorFieldDerivation_one_left` and
   `TauCeti.CurrentAlgebra.residueProductPairing_adConnection_left`: the derivative, and for an
   invariant form the covariant derivative `u ↦ u' + [A, u]`, are skew-adjoint for the residue
-  product pairing.
+  product pairing; `TauCeti.CurrentAlgebra.residueProductPairing_adConnection_left_eq_neg_swap` is
+  the same for a symmetric form, with the arguments exchanged.
 * `TauCeti.CurrentAlgebra.vectorFieldEnvelopingDerivation_envelopingι`: the lift acts by `h d/dt`
   on the current generators.
 * `TauCeti.CurrentAlgebra.vectorFieldEnvelopingDerivation_mk`: the lift is induced by a derivation
@@ -280,6 +281,15 @@ theorem residueProductPairing_adConnection_left {Φ : LinearMap.BilinForm R L}
   rw [LieDerivation.adConnection_apply, LieDerivation.adConnection_apply, map_add, map_add,
     LinearMap.add_apply, residueProductPairing_vectorFieldDerivation_one_left,
     lieInvariant_residueProductPairing R L hΦ A u v, neg_add]
+
+/-- Moving the covariant derivative across the residue product pairing of an invariant symmetric
+form exchanges the arguments up to a sign:
+`Res Φ(u' + [A, u], v) dt = -Res Φ(v' + [A, v], u) dt`. -/
+theorem residueProductPairing_adConnection_left_eq_neg_swap {Φ : LinearMap.BilinForm R L}
+    (hΦ : Φ.lieInvariant L) (hΦs : Φ.IsSymm) (A u v : C) :
+    residueProductPairing R L Φ ((vectorFieldDerivation R L 1).adConnection A u) v =
+      -residueProductPairing R L Φ ((vectorFieldDerivation R L 1).adConnection A v) u := by
+  rw [residueProductPairing_adConnection_left hΦ, (isSymm_residueProductPairing R L hΦs).eq]
 
 /-- **Monomial vector fields on modes**: `tᵐ d/dt` sends `x_n = r tⁿ ⊗ x` to `n x_{m + n - 1}`. -/
 theorem vectorFieldDerivation_single_single_tmul (m n : ℤ) (r : R) (x : L) :

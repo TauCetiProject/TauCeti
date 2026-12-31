@@ -168,6 +168,7 @@ theorem LinearMap.BilinForm.lieInvariant.apply_eq_zero_of_mem_ofEigenspaceAd_lay
   suffices hle : (LieFiltration.ofEigenspaceAd R h).layer j ≤ LinearMap.ker (Φ u) from
     LinearMap.mem_ker.1 (hle hw)
   refine LieFiltration.ofEigenspaceAd_layer_le_iff.2 fun n hn v hv ↦ LinearMap.mem_ker.2 ?_
+  rw [LieAlgebra.ad_eq_toEnd] at hu hv
   exact (hΦ.isSkewAdjoint_toEnd h).apply_eq_zero_of_mem_genEigenspace
     (.of_ne_zero (by exact_mod_cast (by omega : m + n ≠ 0))) hu hv
 
