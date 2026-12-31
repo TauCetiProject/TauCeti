@@ -40,6 +40,7 @@ The operators `T_n` preserve the cusp forms. This file also defines their restri
   `TauCeti.arithmeticCuspHecke_mul_of_coprime`,
   `TauCeti.arithmeticCuspHecke_prime_pow_succ_succ`: the same relations on cusp forms.
 * `TauCeti.arithmeticCuspForms.extendScalars_arithmeticCuspHecke`,
+  `TauCeti.arithmeticCuspForms.baseChangeEquiv_arithmeticCuspHecke`,
   `TauCeti.arithmeticCuspFormsEquivCuspForm_arithmeticCuspHecke`: on cusp forms, `T_n` commutes with
   extension of the base field and is the classical operator over `ℂ`.
 
@@ -53,6 +54,7 @@ The operators `T_n` preserve the cusp forms. This file also defines their restri
 public section
 
 open HeckeRing.GL2
+open scoped TensorProduct
 
 namespace TauCeti
 
@@ -179,6 +181,15 @@ theorem arithmeticCuspForms.extendScalars_arithmeticCuspHecke (K' : Type) [Field
     extendScalars K' k (arithmeticCuspHecke K N k n f) =
       arithmeticCuspHecke K' N k n (extendScalars K' k f) :=
   Submodule.inclusion_injective arithmeticCuspForms_le_arithmeticForms <| by simp
+
+/-- **The isomorphism `K' ⊗ S(N, K) ≃ S(N, K')` commutes with the Hecke operators.** -/
+theorem arithmeticCuspForms.baseChangeEquiv_arithmeticCuspHecke (K' : Type) [Field K'] [CharZero K']
+    [Algebra K K'] (n : ℕ) (t : K' ⊗[K] arithmeticCuspForms K N k) :
+    baseChangeEquiv K' k ((arithmeticCuspHecke K N k n).baseChange K' t) =
+      arithmeticCuspHecke K' N k n (baseChangeEquiv K' k t) := by
+  induction t with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a f => simp
 
 /-- **Over `ℂ` the operators on cusp forms are the classical ones.** -/
 @[simp]

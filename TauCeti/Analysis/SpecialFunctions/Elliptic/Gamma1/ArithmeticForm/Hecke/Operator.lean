@@ -63,8 +63,9 @@ into `ℂ`, where the values are known, and the Hecke sums commute with homomorp
 
 ## Main results
 
-* `TauCeti.arithmeticForms.extendScalars_arithmeticHecke`: `T_n` commutes with extension of the base
-  field.
+* `TauCeti.arithmeticForms.extendScalars_arithmeticHecke`,
+  `TauCeti.arithmeticForms.baseChangeEquiv_arithmeticHecke`: `T_n` commutes with extension of the
+  base field.
 * `TauCeti.arithmeticFormsEquivModularForm_arithmeticHecke`,
   `TauCeti.analyticAvatar_arithmeticHecke`, `TauCeti.analyticAvatar_arithmeticHecke_cuspForm`: over
   `ℂ`, the operator `T_n` is the classical one.
@@ -227,6 +228,15 @@ theorem arithmeticForms.extendScalars_arithmeticHecke (K' : Type) [Field K'] [Ch
       extendScalars_extendScalars, arithmeticHecke_extendScalars_rat]
   | add f g hf hg => simp only [map_add, hf, hg]
   | smul a f hf => simp only [LinearMap.map_smulₛₗ, RingHom.id_apply, hf]
+
+/-- **The isomorphism `K' ⊗ M(N, K) ≃ M(N, K')` commutes with the Hecke operators.** -/
+theorem arithmeticForms.baseChangeEquiv_arithmeticHecke (K' : Type) [Field K'] [CharZero K']
+    [Algebra K K'] (n : ℕ) (t : K' ⊗[K] arithmeticForms K N k) :
+    baseChangeEquiv K' k ((arithmeticHecke K N k n).baseChange K' t) =
+      arithmeticHecke K' N k n (baseChangeEquiv K' k t) := by
+  induction t with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a f => simp
 
 private theorem arithmeticHecke_complex (n : ℕ) (f : arithmeticForms ℂ N k) :
     arithmeticHecke ℂ N k n f = complexHecke n f := by
