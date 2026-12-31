@@ -15,7 +15,6 @@ import Mathlib.RingTheory.Polynomial.Vieta
 import Mathlib.Algebra.Polynomial.Degree.Operations
 import Mathlib.Algebra.Polynomial.Eval.Degree
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Analysis.Normed.Ring.Multiset
 
 /-!
 # A scale-invariant root bound for monic polynomials
