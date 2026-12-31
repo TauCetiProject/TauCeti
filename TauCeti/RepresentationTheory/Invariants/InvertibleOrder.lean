@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.LocalRing.Defs
 import TauCeti.Algebra.Module.Projective.Complement
 import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.LinearAlgebra.Submodule.Compl
+import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
 
 /-!
 # The invariants of a group of invertible order are a direct summand
@@ -19,6 +20,9 @@ Let `G` be a group whose order is invertible in a commutative ring `k`, and let 
 representation of `G` on a `k`-module `V`. The kernel of the averaging projection is a complement of
 the invariants `V^G`. So `V^G` is projective, flat or finite if `V` is. If `k` is a local ring and
 `V` is finite and flat, then `V^G` is free.
+
+If `S` is a subgroup of `G` of invertible order, then the averaging projection of `V` onto `V^S` is
+equivariant for the normalizer of `S`.
 
 The group need not be assumed finite. The order `Nat.card G` of an infinite group is `0`, which is
 invertible only in the zero ring, and there the statements are trivial.
@@ -31,6 +35,8 @@ invertible only in the zero ring, and there the statements are trivial.
   flat or finite module are projective, flat or finite.
 * `Representation.free_invariants_of_isUnit`: over a local ring the invariants of a representation
   on a finite flat module are free.
+* `Representation.averageMap_comp_subtype_self_apply`: the averaging projection for a subgroup
+  is equivariant for the normalizer of the subgroup.
 -/
 
 public section
@@ -81,5 +87,18 @@ theorem free_invariants_of_isUnit [IsLocalRing k] [Module.Finite k V] [Module.Fl
     (hG : IsUnit (Nat.card G : k)) (ρ : Representation k G V) : Module.Free k ρ.invariants :=
   have ⟨_, h⟩ := isComplemented_invariants_of_isUnit hG ρ
   (ρ.invariants.finite_free_of_isCompl h).2
+
+/-- **The averaging projection for a subgroup is equivariant for the normalizer**: the average over
+`S` commutes with the action of each `g` in the normalizer of `S`, since conjugation by `g` permutes
+`S`. If `S` is normal, then this holds for all `g`, by `Subgroup.le_normalizer_of_normal`. -/
+theorem averageMap_comp_subtype_self_apply (ρ : Representation k G V) (S : Subgroup G)
+    [Fintype S] [Invertible (Fintype.card S : k)] {g : G}
+    (hg : g ∈ Subgroup.normalizer (S : Set G)) (v : V) :
+    averageMap (ρ.comp S.subtype) (ρ g v) = ρ g (averageMap (ρ.comp S.subtype) v) := by
+  have h : IsIntertwiningMap (ρ.comp S.subtype)
+      ((ρ.comp S.subtype).comp (S.normalizerMonoidHom ⟨g, hg⟩ : S ≃* S)) (ρ g) :=
+    ⟨fun s v ↦ by simp⟩
+  rw [averageMap_eq_invOf_card_smul_norm, LinearMap.smul_apply, LinearMap.smul_apply, map_smul]
+  exact congrArg _ (LinearMap.congr_fun h.comp_norm v).symm
 
 end Representation
