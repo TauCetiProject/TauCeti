@@ -217,14 +217,10 @@ theorem IsCombinatorialBall.manifoldBoundary_join (hL : IsCombinatorialBall L n)
       (hL.isCombinatorialManifold.link_sphere_or_bot_of_notMem (hl.resolve_left hs₁) hs₂)
       (hK.isCombinatorialManifold.link_sphere_or_bot_of_notMem (hr.resolve_left ht₁) ht₂))
       hd).elim
-  · intro σ hσ
-    -- Use SetLike membership rather than the face predicates exposed by the order relation.
-    change σ ∈ PreAbstractSimplicialComplex.join L (manifoldBoundary K) at hσ
-    change σ ∈ manifoldBoundary (PreAbstractSimplicialComplex.join L K)
-    rw [← map_join_swap] at hσ
-    obtain ⟨τ, hτ, rfl⟩ := mem_map_iff.mp hσ
-    rw [← map_join_swap, ← map_manifoldBoundary _ Sum.swap_injective]
-    exact mem_map_iff.mpr ⟨τ, hK.join_manifoldBoundary_le hL hτ, rfl⟩
+  · rw [← map_join_swap (K := manifoldBoundary K) (L := L), ← map_join_swap (K := K) (L := L),
+      ← map_manifoldBoundary _ Sum.swap_injective]
+    exact Set.image_mono (f := fun τ : Finset (β ⊕ α) => τ.image Sum.swap)
+      (hK.join_manifoldBoundary_le hL)
 
 /-- The boundary of the closed star of an interior face of a combinatorial manifold is the join
 of the face's simplex boundary with its link, with vertices tagged by membership in the face. -/
