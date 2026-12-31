@@ -14,6 +14,7 @@ import TauCeti.Analysis.Approximation.Muntz.FullL2
 import TauCeti.Analysis.Approximation.Muntz.Szasz
 import TauCeti.Analysis.Distribution.TestFunction.Lp
 import TauCeti.Analysis.SpecialFunctions.Integrals.Rpow.Sum
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.LpSeminorm.Const
 import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 
@@ -27,29 +28,30 @@ Every function in `Lᵖ[0, 1]` is a limit of finite combinations of the powers `
 Sufficiency comes from the Müntz–Szász theorem in `C[0, 1]` (`TauCeti.dense_span_one_rpow_iff`),
 applied to the positive exponents. If `c + ∑ cₖ x ^ λₖ` is uniformly within `ε` of a continuous
 function vanishing at `0`, evaluation at `0` gives `|c| < ε`, so the combination of the powers
-alone is within `2ε`. Uniform approximation on `[0, 1]` is approximation in `Lᵖ[0, 1]`. Since
-`p < ∞`, test functions on `(0, 1)`, which are continuous and vanish at `0`, are dense in
-`Lᵖ[0, 1]` (`TestFunction.exists_seq_tendsto_eLpNorm_sub`).
+alone is within `2ε`. Uniform approximation on `[0, 1]` is approximation in `Lᵖ[0, 1]`
+(`TauCeti.exists_eLpNorm_sub_sum_lt_of_dense_span_one_rpow`). Since `p < ∞`, test functions on
+`(0, 1)`, which are continuous and vanish at `0`, are dense in `Lᵖ[0, 1]`
+(`TestFunction.exists_seq_tendsto_eLpNorm_sub`).
 
-For the necessity, approximating `t ^ q`, `0 < q < 1`, by `∑ cₖ t ^ λₖ` in `Lᵖ[0, 1]` and
-integrating over `[0, x]` approximates `x ^ (q + 1)` uniformly on `[0, 1]` by combinations of the
-powers `x ^ (λₖ + 1)` (`TauCeti.abs_rpow_sub_sum_le_of_eLpNorm_le`). The full Müntz theorem in
-`L²[0, 1]`
+For the necessity, we may assume that the exponents are distinct. Approximating `t ^ q`, where
+`0 < q < 1` is not one of the `λₖ`, by `∑ cₖ t ^ λₖ` in `Lᵖ[0, 1]` and integrating over `[0, x]`
+approximates `x ^ (q + 1)` uniformly on `[0, 1]` by combinations of the powers `x ^ (λₖ + 1)`
+(`TauCeti.abs_rpow_sub_sum_le_of_eLpNorm_le`). The full Müntz theorem in `L²[0, 1]`
 (`TauCeti.forall_exists_eLpNorm_rpow_sub_lt_iff`) for these exponents then gives
-`∑ₖ (2λₖ + 3) / ((2λₖ + 3) ^ 2 + 1) = ∞`, which forces `∑ₖ 1 / λₖ = ∞`. The necessity needs
-neither the bound `δ` nor `p < ∞`.
+`∑ₖ (2λₖ + 3) / ((2λₖ + 3) ^ 2 + 1) = ∞`, so `∑ₖ 1 / λₖ` is not summable. The necessity needs
+neither distinct exponents, nor the bound `δ`, nor `p < ∞`.
 
 ## Main results
 
-* `TauCeti.not_summable_one_div_of_forall_exists_eLpNorm_sub_lt`: for `1 ≤ p` and distinct
+* `TauCeti.not_summable_one_div_of_forall_exists_eLpNorm_sub_lt`: for `1 ≤ p` and
   exponents `λₖ > -1`, if the powers `x ^ λₖ` span a dense subspace of `Lᵖ[0, 1]`, then
-  `∑ₖ 1 / λₖ = ∞`.
+  `∑ₖ 1 / λₖ` is not summable.
 * `TauCeti.forall_exists_eLpNorm_sub_lt_iff_not_summable_one_div`: the Müntz theorem in
   `Lᵖ[0, 1]`, for exponents indexed by any type.
 
 ## References
 
-* J. M. Borwein and T. Erdélyi, *Polynomials and Polynomial Inequalities*, Graduate Texts in
+* P. Borwein and T. Erdélyi, *Polynomials and Polynomial Inequalities*, Graduate Texts in
   Mathematics 161, Springer, New York, 1995, §4.2, Theorem 4.2.4, p. 172.
 * R. A. DeVore and G. G. Lorentz, *Constructive Approximation*, Grundlehren der mathematischen
   Wissenschaften 303, Springer, Berlin, 1993, Chapter 11, Theorem 5.1 and the remark after it,
@@ -64,41 +66,6 @@ open scoped ENNReal
 namespace TauCeti
 
 variable {ι : Type*} {lam : ι → ℝ}
-
-/-- **Dropping the constant.** If the span of `1` and powers `x ^ λₖ` with `λₖ ≠ 0` is dense in
-`C[0, 1]`, then a continuous function `G` with `G 0 = 0` is a limit in `Lᵖ[0, 1]` of finite
-combinations of the powers `x ^ λₖ` alone. -/
-private theorem exists_eLpNorm_sub_sum_lt {f : ι → C(Icc (0 : ℝ) 1, ℝ)}
-    (hf : ∀ k x, f k x = (x : ℝ) ^ lam k) (hlam : ∀ k, lam k ≠ 0)
-    (hd : Dense (span ℝ (insert 1 (range f)) : Set C(Icc (0 : ℝ) 1, ℝ))) (p : ℝ≥0∞)
-    {G : ℝ → ℝ} (hG : Continuous G) (hG0 : G 0 = 0) {ε : ℝ} (hε : 0 < ε) :
-    ∃ s : Finset ι, ∃ c : ι → ℝ,
-      eLpNorm (fun x ↦ G x - ∑ k ∈ s, c k * x ^ lam k) p (volume.restrict (Icc 0 1)) <
-        ENNReal.ofReal ε := by
-  let g : C(Icc (0 : ℝ) 1, ℝ) := ⟨fun x ↦ G x, hG.comp continuous_subtypeVal⟩
-  obtain ⟨v, hv, hgv⟩ := hd.exists_dist_lt g (half_pos hε)
-  obtain ⟨a, w, hw, rfl⟩ := mem_span_insert.1 hv
-  obtain ⟨c, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 hw
-  -- Pointwise, `G` is within `ε / 2` of `a + ∑ cₖ x ^ λₖ`.
-  have hpt (x : Icc (0 : ℝ) 1) :
-      |G x - (a + ∑ k ∈ c.support, c k * (x : ℝ) ^ lam k)| < ε / 2 := by
-    have := (ContinuousMap.dist_apply_le_dist x).trans_lt hgv
-    simpa [g, Finsupp.sum, hf, Real.dist_eq] using this
-  -- At `0` every power vanishes, so `|a| < ε / 2`.
-  have ha : |a| < ε / 2 := by
-    have h0 := hpt ⟨0, left_mem_Icc.2 zero_le_one⟩
-    rwa [Finset.sum_eq_zero fun k _ ↦ by rw [Real.zero_rpow (hlam k), mul_zero], hG0, add_zero,
-      zero_sub, abs_neg] at h0
-  refine ⟨c.support, c, (eLpNorm_le_ofReal_of_ae_norm_le (C := ε / 2 + |a|)
-    (hG.measurable.sub (by fun_prop)).aestronglyMeasurable
-    ((ae_restrict_iff' measurableSet_Icc).2 (.of_forall fun x hx ↦ ?_)) p).trans_lt
-      ((ENNReal.ofReal_lt_ofReal_iff hε).2 (by linarith))⟩
-  have := hpt ⟨x, hx⟩
-  calc ‖G x - ∑ k ∈ c.support, c k * x ^ lam k‖
-      = |G x - ∑ k ∈ c.support, c k * x ^ lam k| := Real.norm_eq_abs _
-    _ = |(G x - (a + ∑ k ∈ c.support, c k * x ^ lam k)) + a| := by ring_nf
-    _ ≤ |G x - (a + ∑ k ∈ c.support, c k * x ^ lam k)| + |a| := abs_add_le _ _
-    _ ≤ ε / 2 + |a| := by gcongr
 
 /-- **Sufficiency in the `Lᵖ` Müntz theorem.** For `1 ≤ p < ∞` and distinct exponents, each `0`
 or at least `δ > 0`, with `∑ₖ 1 / λₖ = ∞`, every function in `Lᵖ[0, 1]` is a limit of finite
@@ -122,14 +89,12 @@ private theorem forall_exists_eLpNorm_sub_lt_of_not_summable {p : ℝ≥0∞} (h
   obtain ⟨φ, hφ⟩ := TestFunction.exists_seq_tendsto_eLpNorm_sub (n := ⊤)
     (Ω := ⟨Ioo 0 1, isOpen_Ioo⟩) (μ := volume) hp' hf
   obtain ⟨N, hN⟩ := (hφ.eventually (gt_mem_nhds (ENNReal.ofReal_pos.2 (half_pos hε)))).exists
-  rw [eLpNorm_sub_comm] at hN
-  change eLpNorm _ p (volume.restrict (Ioo 0 1)) < _ at hN
-  rw [restrict_Ioo_eq_restrict_Icc] at hN
+  rw [eLpNorm_sub_comm, TopologicalSpace.Opens.coe_mk, restrict_Ioo_eq_restrict_Icc] at hN
   have hφ0 : φ N 0 = 0 :=
     image_eq_zero_of_notMem_tsupport fun h ↦ lt_irrefl _ ((φ N).tsupport_subset h).1
   -- The powers `x ^ λₖ`, `λₖ ≠ 0`, are within `ε / 2` of `φ`.
-  obtain ⟨s, c, hsc⟩ := exists_eLpNorm_sub_sum_lt (fun _ _ ↦ rfl) (fun k ↦ k.property) hdP p
-    (φ N).continuous hφ0 (half_pos hε)
+  obtain ⟨s, c, hsc⟩ := exists_eLpNorm_sub_sum_lt_of_dense_span_one_rpow (fun _ _ ↦ rfl) hdP p
+    (φ N).continuous.continuousOn hφ0 (half_pos hε)
   refine ⟨s.map (Embedding.subtype _), fun k ↦ if h : lam k = 0 then 0 else c ⟨k, h⟩, ?_⟩
   calc eLpNorm (fun x ↦ f x - ∑ k ∈ s.map (Embedding.subtype _),
         (if h : lam k = 0 then 0 else c ⟨k, h⟩) * x ^ lam k) p (volume.restrict (Icc 0 1))
@@ -170,10 +135,9 @@ private theorem exists_eLpNorm_rpow_add_one_sub_lt {p : ℝ≥0∞} (hp : 1 ≤ 
     (fun k _ ↦ by linarith [hlam k]) c (by positivity)
     (by simpa only [add_sub_cancel_right] using hsc.le) hx
 
-/-- **Necessity in the `Lᵖ` Müntz theorem.** For `1 ≤ p` and distinct exponents `λₖ > -1`, if
-every function in `Lᵖ[0, 1]` is a limit of finite combinations of the powers `x ^ λₖ`, then
-`∑ₖ 1 / λₖ = ∞`; a zero exponent contributes `1 / 0 = 0` to the series. -/
-theorem not_summable_one_div_of_forall_exists_eLpNorm_sub_lt {p : ℝ≥0∞} (hp : 1 ≤ p)
+/-- **Necessity for distinct exponents.** The case of distinct exponents of
+`not_summable_one_div_of_forall_exists_eLpNorm_sub_lt`. -/
+private theorem not_summable_one_div_of_injective {p : ℝ≥0∞} (hp : 1 ≤ p)
     (hinj : Injective lam) (hlam : ∀ k, -1 < lam k)
     (h : ∀ f : ℝ → ℝ, MemLp f p (volume.restrict (Icc 0 1)) → ∀ ε > (0 : ℝ),
       ∃ s : Finset ι, ∃ c : ι → ℝ,
@@ -201,13 +165,10 @@ theorem not_summable_one_div_of_forall_exists_eLpNorm_sub_lt {p : ℝ≥0∞} (h
     by_cases hk : k ∈ E
     · exact hqE (mem_image_of_mem lam hk)
     · linarith [hgt k hk]
-  -- `t ^ q` is bounded by `1` on `[0, 1]`, so it has `Lᵖ` approximations by the `t ^ λₖ`, which
-  -- integrate to approximations of `x ^ (q + 1)` by the `x ^ (λₖ + 1)`.
+  -- `t ^ q` is continuous, hence in `Lᵖ[0, 1]`, so it has `Lᵖ` approximations by the `t ^ λₖ`,
+  -- which integrate to approximations of `x ^ (q + 1)` by the `x ^ (λₖ + 1)`.
   have hmem : MemLp (fun t : ℝ ↦ t ^ q) p (volume.restrict (Icc 0 1)) :=
-    .of_bound (by fun_prop : Measurable fun t : ℝ ↦ t ^ q).aestronglyMeasurable 1
-      ((ae_restrict_iff' measurableSet_Icc).2 (.of_forall fun t ht ↦ by
-        rw [Real.norm_eq_abs, abs_of_nonneg (Real.rpow_nonneg ht.1 q)]
-        exact Real.rpow_le_one ht.1 ht.2 hq0.le))
+    (Real.continuous_rpow_const hq0.le).memLp_restrict_of_isBounded (Metric.isBounded_Icc 0 1) p
   have hL2 (ε : ℝ) (hε : 0 < ε) :=
     exists_eLpNorm_rpow_add_one_sub_lt hp hlam (by linarith) (h _ hmem) hε
   -- So the full Müntz theorem in `L²` applies to the exponents `λₖ + 1`.
@@ -222,6 +183,36 @@ theorem not_summable_one_div_of_forall_exists_eLpNorm_sub_lt {p : ℝ≥0∞} (h
     rw [Real.norm_of_nonneg (by positivity), div_le_div_iff₀ (by positivity) (by positivity)]
     nlinarith
 
+/-- **Necessity in the `Lᵖ` Müntz theorem.** For `1 ≤ p` and exponents `λₖ > -1`, if every
+function in `Lᵖ[0, 1]` is a limit of finite combinations of the powers `x ^ λₖ`, then
+`∑ₖ 1 / λₖ` is not summable; a zero exponent contributes `1 / 0 = 0` to the series. The exponents
+need not be distinct. For nonnegative exponents the conclusion says `∑ₖ 1 / λₖ = ∞`. -/
+theorem not_summable_one_div_of_forall_exists_eLpNorm_sub_lt {p : ℝ≥0∞} (hp : 1 ≤ p)
+    (hlam : ∀ k, -1 < lam k)
+    (h : ∀ f : ℝ → ℝ, MemLp f p (volume.restrict (Icc 0 1)) → ∀ ε > (0 : ℝ),
+      ∃ s : Finset ι, ∃ c : ι → ℝ,
+        eLpNorm (fun x ↦ f x - ∑ k ∈ s, c k * x ^ lam k) p (volume.restrict (Icc 0 1)) <
+          ENNReal.ofReal ε) :
+    ¬Summable fun k ↦ 1 / lam k := by
+  classical
+  intro hsum
+  -- Pass to the distinct exponents, indexed by `range lam`.
+  refine not_summable_one_div_of_injective (lam := ((↑) : range lam → ℝ)) hp
+    Subtype.val_injective (Subtype.forall.2 (forall_mem_range.2 hlam)) (fun f hf ε hε ↦ ?_) ?_
+  · obtain ⟨s, c, hsc⟩ := h f hf ε hε
+    -- Collect the coefficients of equal exponents.
+    refine ⟨s.image (rangeFactorization lam),
+      fun r ↦ ∑ k ∈ s with rangeFactorization lam k = r, c k, ?_⟩
+    convert hsc using 4 with x
+    rw [← Finset.sum_fiberwise_of_maps_to (g := rangeFactorization lam)
+      fun k hk ↦ Finset.mem_image_of_mem _ hk]
+    refine Finset.sum_congr rfl fun r _ ↦ ?_
+    rw [Finset.sum_mul]
+    refine Finset.sum_congr rfl fun k hk ↦ ?_
+    rw [← (Finset.mem_filter.1 hk).2, subtypeVal_rangeFactorization]
+  · simpa only [comp_def, apply_rangeSplitting] using
+      hsum.comp_injective (rangeSplitting_injective lam)
+
 /-- **The Müntz theorem in `Lᵖ[0, 1]`.** For `1 ≤ p < ∞` and distinct exponents `λₖ`, each `0` or
 at least some `δ > 0`, every function in `Lᵖ[0, 1]` is a limit of finite combinations of the
 powers `x ^ λₖ` exactly when `∑ₖ 1 / λₖ = ∞`; a zero exponent contributes `1 / 0 = 0` to the
@@ -234,7 +225,7 @@ theorem forall_exists_eLpNorm_sub_lt_iff_not_summable_one_div {p : ℝ≥0∞} (
           eLpNorm (fun x ↦ f x - ∑ k ∈ s, c k * x ^ lam k) p (volume.restrict (Icc 0 1)) <
             ENNReal.ofReal ε) ↔
       ¬Summable fun k ↦ 1 / lam k :=
-  ⟨not_summable_one_div_of_forall_exists_eLpNorm_sub_lt hp hinj fun k ↦ by
+  ⟨not_summable_one_div_of_forall_exists_eLpNorm_sub_lt hp fun k ↦ by
       rcases hlam k with h | h <;> linarith,
     forall_exists_eLpNorm_sub_lt_of_not_summable hp hp' hinj hδ hlam⟩
 

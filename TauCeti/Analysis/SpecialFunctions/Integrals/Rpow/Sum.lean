@@ -18,9 +18,11 @@ import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 linear combination of powers as an integral of the corresponding derivative error.
 `TauCeti.abs_rpow_sub_sum_le_of_eLpNorm_le` turns it into a uniform bound on `[0, 1]` by the
 `Lᵖ[0, 1]` norm of the derivative error, for any `1 ≤ p`.
-This is the integration step in the Müntz–Szász theorem (P. Borwein and T. Erdélyi,
-*Polynomials and Polynomial Inequalities*, §4.2, p. 173), adapted from B. Braams,
-`lean-CKMA`, `CKMA/Analysis/Approximation/Polynomial/Muntz.lean`, `integral_muntzResidual`.
+
+The identity `TauCeti.mul_integral_rpow_sub_sum` is the integration step in the Müntz–Szász theorem
+(P. Borwein and T. Erdélyi, *Polynomials and Polynomial Inequalities*, §4.2, p. 173), adapted from
+B. Braams, `lean-CKMA`, `CKMA/Analysis/Approximation/Polynomial/Muntz.lean`,
+`integral_muntzResidual`.
 -/
 
 public section
