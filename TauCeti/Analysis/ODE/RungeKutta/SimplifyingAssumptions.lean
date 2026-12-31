@@ -54,6 +54,8 @@ matrix of an `s`-stage tableau, by the invertibility of the Vandermonde matrix o
 * `TauCeti.ButcherTableau.SimplifyingB.injective_c` and
   `TauCeti.ButcherTableau.SimplifyingB.b_pos`: under `B(2s - 1)` the nodes are distinct and the
   weights are positive.
+* `TauCeti.ButcherTableau.simplifyingD_of_simplifyingB_of_simplifyingC`: `B(2s)` and `C(s)` give
+  `D(s)`.
 
 ## References
 
@@ -211,6 +213,34 @@ theorem SimplifyingB.b_pos (hB : T.SimplifyingB (2 * s - 1)) (i : Fin s) : 0 < T
     (by simpa [intervalIntegral.integral_of_le zero_le_one] using hB.sum_b_mul_pow) (mem_univ i)
 
 end Quadrature
+
+/-- **`B(2s)` and `C(s)` give `D(s)`.** Both sides of `D(s)` have the same moments
+`∑ j, · * c j ^ l` for `l < s`, and the nodes are distinct by `B(2s)`. -/
+theorem simplifyingD_of_simplifyingB_of_simplifyingC (hB : T.SimplifyingB (2 * s))
+    (hC : T.SimplifyingC s) : T.SimplifyingD s := by
+  refine simplifyingD_iff.2 fun q hq ↦ ?_
+  suffices h : (fun j ↦ ∑ i, T.b i * T.c i ^ q * T.A i j -
+      T.b j * (1 - T.c j ^ (q + 1)) / (q + 1)) = 0 from
+    fun j ↦ sub_eq_zero.1 (congrFun h j)
+  refine Matrix.eq_zero_of_forall_pow_sum_mul_pow_eq_zero
+    (hB.mono (Nat.sub_le _ 1)).injective_c fun l ↦ ?_
+  have hA : ∑ j, (∑ i, T.b i * T.c i ^ q * T.A i j) * T.c j ^ (l : ℕ) =
+      (∑ i, T.b i * T.c i ^ (q + l + 1)) / (l + 1) := by
+    simp_rw [Finset.sum_mul]
+    rw [Finset.sum_comm, Finset.sum_div]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    simp_rw [mul_assoc, ← Finset.mul_sum]
+    rw [simplifyingC_iff.1 hC l l.isLt i]
+    ring
+  have hb : ∑ j, T.b j * (1 - T.c j ^ (q + 1)) / (q + 1) * T.c j ^ (l : ℕ) =
+      (∑ j, T.b j * T.c j ^ (l : ℕ) - ∑ j, T.b j * T.c j ^ (q + l + 1)) / (q + 1) := by
+    rw [← Finset.sum_sub_distrib, Finset.sum_div]
+    exact Finset.sum_congr rfl fun j _ ↦ by ring
+  simp only [sub_mul, Finset.sum_sub_distrib]
+  rw [hA, hb, hB _ (by omega), hB _ (by omega)]
+  push_cast
+  field_simp
+  ring
 
 end ButcherTableau
 
