@@ -13,9 +13,9 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Pairing.Kernel
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.GaloisAction
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Complement
+import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Criteria
 import TauCeti.AlgebraicGeometry.AbelianVariety.Projectivity
 import TauCeti.AlgebraicGeometry.AbelianVariety.Torsion.Divisibility
-import TauCeti.AlgebraicGeometry.GroupScheme.Kernel.Finite
 import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Kernel
 import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.PairingKernel
 import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Surjective
@@ -23,7 +23,6 @@ import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Translation.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.Cube.Theorem
 import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
 import TauCeti.AlgebraicGeometry.LineBundle.TrivialLocus
-import TauCeti.AlgebraicGeometry.RationalPoint.Finite.AlgClosed
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Slice
 
@@ -55,7 +54,7 @@ algebraic closure `L` of `K` there is such a homomorphism `r : A_L ⟶ B_L`. It 
 conjugates under the automorphisms of `L / K`, say `m`, and each of them satisfies the same equation
 `r ∘ i = [n]`, because `i` and `[n]` are defined over `K`. Their sum `s` satisfies `s ∘ i = [n m]`
 and is fixed by the automorphisms, so it is defined over `K`
-(`TauCeti.AlgebraicGeometry.AbelianVariety.exists_comp_eq_pow_of_baseChange_comp_eq`). The field
+(`exists_comp_comp_eq_pow_of_baseChange_comp_comp_eq_of_normal` in the same namespace). The field
 `K` need not be perfect.
 
 ## References
@@ -182,41 +181,30 @@ theorem isFinite_toSchemeHom_fst_comp_mul_snd_comp [Mono (Hom.toOverHom j)]
       ∃ c : 𝟙_ (Over (Spec (.of K))) ⟶ C.toOver,
         c ≫ Hom.toOverHom j = b ≫ Hom.toOverHom i}.Finite) :
     IsFinite (Hom.toSchemeHom ((prod.fst B C ≫ i) * (prod.snd B C ≫ j))) := by
-  let φ : prod B C ⟶ A := (prod.fst B C ≫ i) * (prod.snd B C ≫ j)
-  change IsFinite (Hom.toSchemeHom φ)
-  have hproper := isProper_toSchemeHom φ
-  rw [toSchemeHom_eq_hom_hom_hom_hom_left] at hproper ⊢
-  -- It suffices that the kernel of `φ` has finitely many points.
-  refine (Grp.isFinite_iff_isFinite_kernel φ.hom.hom).mpr ?_
-  have : IsProper (kernel φ.hom.hom).X.hom :=
-    MorphismProperty.of_isPullback (GroupScheme.isPullback_kernel_left φ.hom.hom) hproper
-  let b (y : 𝟙_ (Over (Spec (.of K))) ⟶ (kernel φ.hom.hom).X) :=
-    (y ≫ (kernel.ι φ.hom.hom).hom.hom) ≫ Hom.toOverHom (prod.fst B C)
-  let c (y : 𝟙_ (Over (Spec (.of K))) ⟶ (kernel φ.hom.hom).X) :=
-    (y ≫ (kernel.ι φ.hom.hom).hom.hom) ≫ Hom.toOverHom (prod.snd B C)
-  have hbc (y) : (b y ≫ Hom.toOverHom i) * (c y ≫ Hom.toOverHom j) = 1 := by
-    rw [← comp_toOverHom_fst_comp_mul_snd_comp, toOverHom_eq_forget₂Grp_map,
-      CommGrp.forget₂Grp_map_hom, Category.assoc, GroupScheme.kernel_ι_comp_hom, MonObj.comp_one]
+  refine isFinite_toSchemeHom_of_finite_ker _ ?_
+  have hbc (y : (IsMonHom.monoidHom (Hom.toOverHom ((prod.fst B C ≫ i) * (prod.snd B C ≫ j)))
+      (𝟙_ (Over (Spec (.of K))))).ker) :
+      ((y.val ≫ Hom.toOverHom (prod.fst B C)) ≫ Hom.toOverHom i) *
+        ((y.val ≫ Hom.toOverHom (prod.snd B C)) ≫ Hom.toOverHom j) = 1 :=
+    (comp_toOverHom_fst_comp_mul_snd_comp i j y.val).symm.trans (MonoidHom.mem_ker.mp y.property)
   have := h.to_subtype
   -- A point of the kernel is determined by its first component, as `j` is a monomorphism.
-  have : Finite (𝟙_ (Over (Spec (.of K))) ⟶ Over.mk (kernel φ.hom.hom).X.hom) := by
-    -- `Over.mk X.hom` is `X` by eta; `isFinite_of_finite_points` needs the instance for `Over.mk`.
-    change Finite (𝟙_ (Over (Spec (.of K))) ⟶ (kernel φ.hom.hom).X)
-    refine Finite.of_injective (β := {b : 𝟙_ (Over (Spec (.of K))) ⟶ B.toOver |
-      ∃ c : 𝟙_ (Over (Spec (.of K))) ⟶ C.toOver, c ≫ Hom.toOverHom j = b ≫ Hom.toOverHom i})
-      (fun y ↦ ⟨b y, (c y)⁻¹, ?_⟩) fun y y' hy ↦ ?_
-    · rw [GrpObj.inv_comp, ← eq_inv_of_mul_eq_one_left (hbc y)]
-    · have h₁ : b y = b y' := congrArg Subtype.val hy
-      have h₂ : c y = c y' := by
-        rw [← cancel_mono (Hom.toOverHom j)]
-        have h₃ := (hbc y).trans (hbc y').symm
-        rw [h₁] at h₃
-        exact mul_left_cancel h₃
-      rw [← cancel_mono (kernel.ι φ.hom.hom).hom.hom, ← cancel_mono (eqToHom (prod_toOver B C))]
-      ext1
-      · simpa [b] using h₁
-      · simpa [c] using h₂
-  exact Scheme.Hom.isFinite_of_finite_points _
+  refine Finite.of_injective (β := {b : 𝟙_ (Over (Spec (.of K))) ⟶ B.toOver |
+    ∃ c : 𝟙_ (Over (Spec (.of K))) ⟶ C.toOver, c ≫ Hom.toOverHom j = b ≫ Hom.toOverHom i})
+    (fun y ↦ ⟨y.val ≫ Hom.toOverHom (prod.fst B C), (y.val ≫ Hom.toOverHom (prod.snd B C))⁻¹, ?_⟩)
+    fun y y' hy ↦ Subtype.ext ?_
+  · rw [GrpObj.inv_comp, ← eq_inv_of_mul_eq_one_left (hbc y)]
+  · have h₁ : y.val ≫ Hom.toOverHom (prod.fst B C) = y'.val ≫ Hom.toOverHom (prod.fst B C) :=
+      congrArg Subtype.val hy
+    have h₂ : y.val ≫ Hom.toOverHom (prod.snd B C) = y'.val ≫ Hom.toOverHom (prod.snd B C) := by
+      rw [← cancel_mono (Hom.toOverHom j)]
+      have h₃ := (hbc y).trans (hbc y').symm
+      rw [h₁] at h₃
+      exact mul_left_cancel h₃
+    rw [← cancel_mono (eqToHom (prod_toOver B C))]
+    ext1
+    · simpa using h₁
+    · simpa using h₂
 
 /-- Over an algebraically closed field, the addition map `B × C ⟶ A`, `(b, c) ↦ i b + j c`, is
 surjective if for some `n ≠ 0` it takes the value `n a` for every rational point `a` of `A`: the
@@ -287,10 +275,10 @@ theorem exists_comp_eq_mulBy_of_isFinite (i : B ⟶ A)
       (MorphismProperty.overPullbackMap _ (Hom.toOverHom i) hi)
   obtain ⟨r, n, hn, hr⟩ := (exists_isClosedImmersion_isIsogeny_prod_iff _).mp
     (exists_isClosedImmersion_isIsogeny_prod_of_isAlgClosed _ hiL)
-  obtain ⟨r₀, m, hm, h⟩ := exists_comp_eq_pow_of_baseChange_comp_eq
-    (hr.trans (baseChange_mulBy B L n).symm)
-  refine ⟨r₀, n * m, mul_ne_zero hn (Nat.cast_ne_zero.mpr hm), ?_⟩
-  rw [h, mulBy_eq_zpow, mulBy_eq_zpow, zpow_mul, zpow_natCast]
+  obtain ⟨r₀, m, hm, h⟩ := exists_comp_comp_eq_pow_of_baseChange_comp_comp_eq_of_normal
+    (p := 𝟙 B) (g := mulBy B n) (r := r) (by simpa using hr)
+  exact ⟨r₀, n * m, mul_ne_zero hn (Nat.cast_ne_zero.mpr hm),
+    by simpa [mulBy_eq_zpow, zpow_mul] using h⟩
 
 /-- **Poincaré reducibility.** Let `i : B ⟶ A` be a homomorphism of abelian varieties over a field
 whose underlying morphism is finite, for instance the inclusion of an abelian subvariety. There is
