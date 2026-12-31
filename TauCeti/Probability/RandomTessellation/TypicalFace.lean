@@ -12,6 +12,7 @@ public import TauCeti.Probability.RandomTessellation.Basic
 
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.MeasureTheory.Integral.Lebesgue.Markov
+import TauCeti.MeasureTheory.Measure.AEMeasurable
 import TauCeti.Probability.RandomMeasure.SFinite
 import TauCeti.Topology.Algebra.Module.SecondCountable
 import TauCeti.Probability.ConditionalProbability
@@ -70,6 +71,8 @@ mean volume of the typical cell is in `TauCeti.Probability.RandomTessellation.Ze
   nonempty interior.
 * `TauCeti.IsRandomTessellation.sFinite_intensity_faceMeasure`: the intensity measure of the
   `k`-faces is s-finite, for an s-finite measure `P`.
+* `TauCeti.IsStationaryTessellation.sigmaFinite_of_lintegral_intensity_faceMeasure_ne_top`:
+  a test for σ-finiteness of the base measure using translates of a cell function.
 * `TauCeti.IsStationaryTessellation.sigmaFinite_of_centredFaceMeasure_ne_top`: if the mean number of
   cells with centre in some window with nonempty interior is finite, then `P` is σ-finite.
 
@@ -263,6 +266,42 @@ theorem IsRandomTessellation.sFinite_intensity_faceMeasure [SFinite P]
     obtain ⟨n, hn⟩ := exists_mem_compactCovering x
     exact mem_iUnion.2 ⟨n, x, hx, hn⟩
 
+/-- If an a.e. measurable function has finite integral against the cell intensity and is
+nonzero on the translates of each compact set with nonempty interior by some nonempty open
+set of vectors, then the base measure is σ-finite. -/
+theorem IsStationaryTessellation.sigmaFinite_of_lintegral_intensity_faceMeasure_ne_top
+    (hs : IsStationaryTessellation P X) (hX : IsRandomTessellation P X)
+    {g : NonemptyCompacts E → ℝ≥0∞}
+    (hg : AEMeasurable g (Measure.intensity P fun ω ↦ faceMeasure (finrank ℝ E) (X ω)))
+    (hpos : ∀ K : NonemptyCompacts E, (interior (K : Set E)).Nonempty →
+      ∃ V : Set E, IsOpen V ∧ V.Nonempty ∧ ∀ x ∈ V, g (NonemptyCompacts.shift (x, K)) ≠ 0)
+    (hfin : ∫⁻ K, g K ∂(Measure.intensity P fun ω ↦ faceMeasure (finrank ℝ E) (X ω)) ≠ ∞) :
+    SigmaFinite P := by
+  obtain rfl | _ := hX.eq_zero_or_finiteDimensional
+  · infer_instance
+  have := LocallyCompactSpace.of_finiteDimensional_of_complete ℝ E
+  have := SecondCountableTopology.of_locallyCompact_module ℝ E
+  obtain ⟨f, hf, hgf, heq⟩ :=
+    hg.exists_measurable_ge_ae_eq_of_ae_le Filter.EventuallyLE.rfl measurable_const fun _ ↦ le_top
+  rw [lintegral_congr_ae heq] at hfin
+  have hgs (x : E) : Measurable fun K ↦ f (NonemptyCompacts.shift (x, K)) :=
+    hf.comp (NonemptyCompacts.measurable_shift_left x)
+  refine sigmaFinite_of_ae_exists_ne_zero (f := fun (n : ℕ) ω ↦
+    ∫⁻ K, f (NonemptyCompacts.shift (denseSeq E n, K)) ∂faceMeasure (finrank ℝ E) (X ω))
+    (fun n ↦ ((Measure.measurable_lintegral (hgs _)).comp
+      (hX.measurable_faceMeasure _)).aemeasurable) (fun n ↦ ?_) ?_
+  · rwa [← Measure.lintegral_intensity (hX.measurable_faceMeasure _).aemeasurable
+      (hgs _).aemeasurable, ← lintegral_map hf (NonemptyCompacts.measurable_shift_left _),
+      hs.map_shift_intensity_faceMeasure hX]
+  · filter_upwards [hX.ae_isTessellation] with ω hω
+    obtain ⟨K, hK, -⟩ := hω.exists_mem 0
+    obtain ⟨V, hV, hne, h⟩ := hpos K (hω.interior_nonempty K hK)
+    obtain ⟨n, hn⟩ := (denseRange_denseSeq E).exists_mem_open hV hne
+    refine ⟨n, fun hz ↦ ?_⟩
+    rw [lintegral_eq_zero_iff (hgs _), Filter.EventuallyEq, ae_iff,
+      hω.faceMeasure_finrank_eq_zero_iff] at hz
+    exact hz K hK (ne_of_gt (lt_of_lt_of_le (pos_of_ne_zero (h _ hn)) (hgf _)))
+
 variable [MeasurableSpace E] [OpensMeasurableSpace E] {c : NonemptyCompacts E → E}
 
 /-- If, for some window with nonempty interior, the mean number of cells of a stationary random
@@ -271,30 +310,22 @@ theorem IsStationaryTessellation.sigmaFinite_of_centredFaceMeasure_ne_top
     (hs : IsStationaryTessellation P X) (hX : IsRandomTessellation P X) (hc : IsCentreFunction c)
     {U : Set E} (hU : (interior U).Nonempty)
     (hfin : centredFaceMeasure P X c (finrank ℝ E) U univ ≠ ∞) : SigmaFinite P := by
-  obtain rfl | _ := hX.eq_zero_or_finiteDimensional
-  · infer_instance
-  have := LocallyCompactSpace.of_finiteDimensional_of_complete ℝ E
-  have := SecondCountableTopology.of_locallyCompact_module ℝ E
   let A := c ⁻¹' interior U
   have hA : MeasurableSet A := hc.measurable isOpen_interior.measurableSet
-  let B (n : ℕ) := (fun K ↦ NonemptyCompacts.shift (denseSeq E n, K)) ⁻¹' A
-  have hB (n : ℕ) : MeasurableSet (B n) := NonemptyCompacts.measurable_shift_left _ hA
-  refine sigmaFinite_of_ae_exists_ne_zero
-    (f := fun n ω ↦ faceMeasure (finrank ℝ E) (X ω) (B n))
-    (fun n ↦ ((Measure.measurable_coe (hB n)).comp (hX.measurable_faceMeasure _)).aemeasurable)
-    (fun n ↦ ?_) ?_
-  · rw [← Measure.intensity_apply (hX.measurable_faceMeasure _).aemeasurable (hB n),
-      ← Measure.map_apply (NonemptyCompacts.measurable_shift_left (denseSeq E n)) hA,
-      hs.map_shift_intensity_faceMeasure hX]
+  refine hs.sigmaFinite_of_lintegral_intensity_faceMeasure_ne_top hX
+    (measurable_one.indicator hA).aemeasurable (fun K _ ↦ ?_) ?_
+  · refine ⟨(c K + ·) ⁻¹' interior U, isOpen_interior.preimage (continuous_const_add _),
+      hU.preimage (add_left_surjective _), fun x hx ↦ ?_⟩
+    have hmem : NonemptyCompacts.shift (x, K) ∈ A := by
+      rwa [mem_preimage, hc.apply_shift]
+    exact (indicator_of_mem hmem _).trans_ne one_ne_zero
+  · obtain rfl | _ := hX.eq_zero_or_finiteDimensional
+    · simp [Measure.intensity_def]
+    have := LocallyCompactSpace.of_finiteDimensional_of_complete ℝ E
+    have := SecondCountableTopology.of_locallyCompact_module ℝ E
+    rw [lintegral_indicator_one hA]
     rw [centredFaceMeasure_apply hc.measurable U .univ, preimage_univ, inter_univ] at hfin
     exact ne_top_of_le_ne_top hfin (measure_mono (preimage_mono interior_subset))
-  · filter_upwards [hX.ae_isTessellation] with ω hω
-    obtain ⟨K, hK, -⟩ := hω.exists_mem 0
-    obtain ⟨n, hn⟩ := (denseRange_denseSeq E).exists_mem_open
-      (isOpen_interior.preimage (continuous_const_add (c K)))
-      (hU.preimage (add_left_surjective (c K)))
-    refine ⟨n, fun h ↦ hω.faceMeasure_finrank_eq_zero_iff.1 h K hK ?_⟩
-    simpa only [B, A, mem_preimage, hc.apply_shift] using hn
 
 end Stationary
 

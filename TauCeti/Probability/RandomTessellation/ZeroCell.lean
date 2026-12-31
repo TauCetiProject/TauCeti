@@ -12,7 +12,6 @@ import TauCeti.Algebra.Order.Group.Indicator
 import TauCeti.Probability.StochasticOrder.UpperSets
 import TauCeti.Geometry.Convex.Tessellation.Measure
 import TauCeti.MeasureTheory.Measure.AEMeasurable
-import TauCeti.MeasureTheory.Integral.Lebesgue.Markov
 import TauCeti.MeasureTheory.Integral.Prod.Chebyshev
 
 /-!
@@ -214,30 +213,13 @@ theorem IsStationaryTessellation.sigmaFinite_of_lintegral_zeroCellLaw_ne_top
   obtain ⟨g, hg, hg0, heq⟩ := hf.exists_ae_eq_range_subset (t := {x | x ≠ 0}) hf0 ⟨1, one_ne_zero⟩
   rw [lintegral_congr_ae heq] at hfin
   have h0 := measurableSet_setOf_mem_interior (0 : E)
-  have hg := hg.indicator h0
-  have hsh (x : E) := NonemptyCompacts.measurable_shift_left (-x)
-  have hgs (x : E) : Measurable fun K ↦
-      {K : NonemptyCompacts E | (0 : E) ∈ interior (K : Set E)}.indicator g
-        (NonemptyCompacts.shift (-x, K)) := hg.comp (hsh x)
-  -- For each `n`, sum `g (K - x)` over the cells `K` with interior point `x`, the `n`-th point of a
-  -- dense sequence; by stationarity the mean of this sum does not depend on `x`.
-  refine sigmaFinite_of_ae_exists_ne_zero (f := fun (n : ℕ) ω ↦
-    ∫⁻ K, {K : NonemptyCompacts E | (0 : E) ∈ interior (K : Set E)}.indicator g
-      (NonemptyCompacts.shift (-denseSeq E n, K)) ∂faceMeasure (finrank ℝ E) (X ω))
-    (fun n ↦ ((Measure.measurable_lintegral (hgs _)).comp
-      (hX.measurable_faceMeasure _)).aemeasurable) (fun n ↦ ?_) ?_
-  · rwa [← Measure.lintegral_intensity (hX.measurable_faceMeasure _).aemeasurable
-      (hgs _).aemeasurable, ← lintegral_map hg (hsh _),
-      hs.map_shift_intensity_faceMeasure hX, lintegral_indicator h0, ← zeroCellLaw_def]
-  · filter_upwards [hX.ae_isTessellation] with ω hω
-    obtain ⟨K, hK, -⟩ := hω.exists_mem 0
-    obtain ⟨n, hn⟩ := (denseRange_denseSeq E).exists_mem_open isOpen_interior
-      (hω.interior_nonempty K hK)
-    refine ⟨n, fun h ↦ ?_⟩
-    rw [lintegral_eq_zero_iff (hgs _), Filter.EventuallyEq, ae_iff,
-      hω.faceMeasure_finrank_eq_zero_iff] at h
-    refine h K hK ((indicator_of_mem (?_ : _ ∈ {K | _}) g).trans_ne (hg0 (mem_range_self _)))
-    rwa [mem_ofPred_eq, NonemptyCompacts.mem_interior_shift, zero_sub, neg_neg]
+  refine hs.sigmaFinite_of_lintegral_intensity_faceMeasure_ne_top hX
+    (hg.indicator h0).aemeasurable (fun K hK ↦ ?_) ?_
+  · refine ⟨Neg.neg ⁻¹' interior (K : Set E), isOpen_interior.preimage continuous_neg,
+      hK.preimage neg_surjective, fun x hx ↦ ?_⟩
+    refine (indicator_of_mem (?_ : _ ∈ {K | _}) g).trans_ne (hg0 (mem_range_self _))
+    rwa [mem_ofPred_eq, NonemptyCompacts.mem_interior_shift, zero_sub]
+  · rwa [lintegral_indicator h0, ← zeroCellLaw_def]
 
 end General
 
