@@ -70,7 +70,6 @@ to a `p`-adic exponent: `g ^ x.appr n` does not change when `n` grows past the o
   an element of `k + 8 ℤ_2` in `ℚ_2` is a unit of `ℤ_2` with residue `k` modulo `8`;
   `PadicInt.eight_dvd_sub_or_eight_dvd_sub_add_of_eq`: for `k ≥ 1`, a unit of the form
   `a x² + 2ᵏ b y²` is congruent to `a` or to `a + 2ᵏ b` modulo `8`.
-* `PadicInt.exists_natCast_eq_mod_add_mul`: a natural number `n` lies in `n % m + m ℤ_p`.
 * `PadicInt.not_isSquare_neg_three`: `-3` is not a square in `ℤ_[2]`.
 * `PadicInt.two_dvd_sq_sub_self`: every `2`-adic integer satisfies `x ^ 2 ≡ x` modulo `2`.
 * `PadicInt.toZModPow_eq_one_of_norm_sub_one_le`: a norm bound forcing a `p`-adic integer to
@@ -346,14 +345,7 @@ theorem exists_units_eq_of_eq_add_eight_mul {x : ℚ_[2]} {k : ℤ} (hk : Odd k)
     generalize (j : ZMod (2 ^ 3)) = y
     revert y
     decide
-  exact ⟨hunit.unit, by rw [IsUnit.unit_spec]; push_cast; rfl, by simpa using hres⟩
-
-/-- A natural number `n` lies in `n % m + m ℤ_p`. -/
-theorem exists_natCast_eq_mod_add_mul (n m : ℕ) :
-    ∃ z : ℤ_[p], (n : ℚ_[p]) = ((n % m : ℕ) : ℚ_[p]) + m * z :=
-  ⟨(n / m : ℕ), by
-    rw [PadicInt.coe_natCast]
-    exact_mod_cast (Nat.mod_add_div n m).symm⟩
+  exact ⟨hunit.unit, by rw [IsUnit.unit_spec]; norm_cast, by simpa using hres⟩
 
 /-- For a unit `a` of `ℤ_[2]`, a change by `5 a - a` is a change by `4` modulo `8`. -/
 theorem eight_dvd_sub_five_mul_sub_self_iff {a : ℤ_[2]} (ha : IsUnit a) {c : ℤ_[2]} :

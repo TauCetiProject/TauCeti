@@ -7,10 +7,9 @@ module
 
 public import TauCeti.Data.Rat.SquarefreePart
 public import TauCeti.NumberTheory.Dioph.Rat.SemilocalTrace
-import TauCeti.NumberTheory.LocalField.QuadraticForm.PadicTwo
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.PadicVal.Rat
 import TauCeti.NumberTheory.Padics.RingHoms
-import TauCeti.NumberTheory.Padics.SerreSigns
 import TauCeti.NumberTheory.Quaternion.Ramification.Prime
 
 /-!
@@ -42,9 +41,11 @@ is existential over `ℚ`, uniformly in its parameters, by
 The odd primes are handled by the ramification criteria for `ℍ[ℚ,c,b]` with `c = -1, 2, -2`
 (`TauCeti.QuaternionAlgebra.isRamifiedAtPrime_neg_one_left_iff_of_ne_two` and its analogues),
 which come from Serre's formula and the supplementary laws `(-1/ℓ) = χ₄(ℓ)`, `(2/ℓ) = χ₈(ℓ)`,
-`(-2/ℓ) = χ₈'(ℓ)`; the prime `2` by Serre's formula over `ℚ_2`
-(`TauCeti.QuaternionAlgebra.isRamifiedAtPrime_two_iff_of_eq_two_zpow_mul`). The intersection
-formula for the sum of two semilocal trace sets is
+`(-2/ℓ) = χ₈'(ℓ)`; the prime `2` by the criteria
+`TauCeti.QuaternionAlgebra.not_isRamifiedAtPrime_two_neg_one_neg_of_eq_three_add_four_mul`,
+`TauCeti.QuaternionAlgebra.not_isRamifiedAtPrime_two_neg_two_neg_of_eq_five_add_eight_mul` and
+`TauCeti.QuaternionAlgebra.isRamifiedAtPrime_two_neg_left_iff_of_eq_three_add_four_mul`. The
+intersection formula for the sum of two semilocal trace sets is
 `TauCeti.mem_add_semilocalTraceSet_rat_iff_of_pos`.
 
 ## Main definitions
@@ -65,6 +66,8 @@ formula for the sum of two semilocal trace sets is
   the classes `3`, `5`, `7`.
 * `TauCeti.mem_classOneRing_iff` and `TauCeti.mem_classOneRing_iff_of_eq_three_add_four_mul`:
   the class-`1` ring `R¹_{p,q}`, which is the intersection over `P(p, q)` when `q ≡ 3 (mod 4)`.
+* `TauCeti.not_isRamifiedAtPrime_two_neg_two_mul_and_two_mul_of_eq_three_add_four_mul`:
+  when `q ≡ 3 (mod 4)`, the algebras `ℍ[ℚ,-2p,q]` and `ℍ[ℚ,2p,q]` do not both ramify at `2`.
 * `TauCeti.classThreeRing_eq_univ_of_primeClassSupport_eq_empty` and its class-`5`, `7` and `1`
   analogues: under the guard, an empty support gives `ℚ`.
 * `TauCeti.mem_classThreeRing_natCast_iff`, `TauCeti.mem_classFiveRing_natCast_iff`,
@@ -297,28 +300,21 @@ theorem mem_classOneRing_iff (p q : ℚˣ) (x : ℚ) :
   · exact Or.inl (by simp; linarith)
   · exact Or.inr (Or.inr (Or.inl (by simp; linarith)))
 
-/-- If a unit `u` of `ℤ_2` has residue `k` modulo `8`, then `-u` has residue `-k`. -/
-private theorem toZModPow_three_neg {u : ℤ_[2]ˣ} {k : ℤ}
-    (hu : PadicInt.toZModPow 3 (u : ℤ_[2]) = k) :
-    PadicInt.toZModPow 3 ((-u : ℤ_[2]ˣ) : ℤ_[2]) = ((-k : ℤ) : ZMod (2 ^ 3)) := by
-  rw [Units.val_neg, map_neg, hu, Int.cast_neg]
-
 /-- **Koenigsmann's Proposition 10, class `3`.** If `p ∈ 3 + 8 ℤ_(2)`, then `R³_p` is the
 intersection of `ℤ_(ℓ)` over `ℓ ∈ P^[3](p)` (all of `ℚ` when `P^[3](p)` is empty). -/
 theorem mem_classThreeRing_iff_of_eq_three_add_eight_mul {p : ℚ}
     (hp : ∃ z : ℤ_[2], (p : ℚ_[2]) = 3 + 8 * z) (x : ℚ) :
     x ∈ classThreeRing p ↔
       ∀ (ℓ : ℕ) [Fact ℓ.Prime], ℓ ∈ primeClassSupport 3 p → ‖(x : ℚ_[ℓ])‖ ≤ 1 := by
-  obtain ⟨u, hu, hres⟩ := PadicInt.exists_units_eq_of_eq_add_eight_mul (k := 3) (by decide)
+  obtain ⟨u, hu, -⟩ := PadicInt.exists_units_eq_of_eq_add_eight_mul (k := 3) (by decide)
     (by simpa using hp)
   have hp0 : p ≠ 0 := by
     rintro rfl
     exact PadicInt.coe_ne_zero.2 u.ne_zero (by simpa using hu.symm)
   have hram : ¬IsRamifiedAtPrime (-1) (-Units.mk0 p hp0) 2 := by
-    rw [isRamifiedAtPrime_two_iff_of_eq_two_zpow_mul (α := 0) (β := 0) (u := -1) (v := -u)
-      (by simp) (by simp [hu]), (serreEps_eq_zero_iff (-u)).2
-      (by rw [toZModPow_three_neg hres]; decide)]
-    simp
+    obtain ⟨z, hz⟩ := hp
+    exact not_isRamifiedAtPrime_two_neg_one_neg_of_eq_three_add_four_mul
+      ⟨z + z, by simp [hz]; ring⟩
   have h := mem_classThreeRing_iff (Units.mk0 p hp0) x
   simp only [Units.val_mk0] at h
   simp [h, hram]
@@ -329,18 +325,13 @@ theorem mem_classFiveRing_iff_of_eq_five_add_eight_mul {p : ℚ}
     (hp : ∃ z : ℤ_[2], (p : ℚ_[2]) = 5 + 8 * z) (x : ℚ) :
     x ∈ classFiveRing p ↔
       ∀ (ℓ : ℕ) [Fact ℓ.Prime], ℓ ∈ primeClassSupport 5 p → ‖(x : ℚ_[ℓ])‖ ≤ 1 := by
-  obtain ⟨u, hu, hres⟩ := PadicInt.exists_units_eq_of_eq_add_eight_mul (k := 5) (by decide)
+  obtain ⟨u, hu, -⟩ := PadicInt.exists_units_eq_of_eq_add_eight_mul (k := 5) (by decide)
     (by simpa using hp)
   have hp0 : p ≠ 0 := by
     rintro rfl
     exact PadicInt.coe_ne_zero.2 u.ne_zero (by simpa using hu.symm)
-  have hram : ¬IsRamifiedAtPrime (Units.mk0 (-2) (by norm_num)) (-Units.mk0 p hp0) 2 := by
-    rw [isRamifiedAtPrime_two_iff_of_eq_two_zpow_mul (α := 1) (β := 0) (u := -1) (v := -u)
-      (by simp) (by simp [hu]), (serreEps_eq_one_iff (-u)).2
-      (by rw [toZModPow_three_neg hres]; decide),
-      (serreOmega_eq_one_iff (-u)).2 (by rw [toZModPow_three_neg hres]; decide), serreEps_neg_one]
-    simp only [mul_one, Int.cast_one, Int.cast_zero, zero_mul, add_zero]
-    decide
+  have hram : ¬IsRamifiedAtPrime (Units.mk0 (-2) (by norm_num)) (-Units.mk0 p hp0) 2 :=
+    not_isRamifiedAtPrime_two_neg_two_neg_of_eq_five_add_eight_mul (by simpa using hp)
   have h := mem_classFiveRing_iff (Units.mk0 p hp0) x
   simp only [Units.val_mk0] at h
   simp [h, hram]
@@ -351,47 +342,30 @@ theorem mem_classSevenRing_iff_of_eq_seven_add_eight_mul {p : ℚ}
     (hp : ∃ z : ℤ_[2], (p : ℚ_[2]) = 7 + 8 * z) (x : ℚ) :
     x ∈ classSevenRing p ↔
       ∀ (ℓ : ℕ) [Fact ℓ.Prime], ℓ ∈ primeClassSupport 7 p → ‖(x : ℚ_[ℓ])‖ ≤ 1 := by
-  obtain ⟨u, hu, hres⟩ := PadicInt.exists_units_eq_of_eq_add_eight_mul (k := 7) (by decide)
+  obtain ⟨u, hu, -⟩ := PadicInt.exists_units_eq_of_eq_add_eight_mul (k := 7) (by decide)
     (by simpa using hp)
   have hp0 : p ≠ 0 := by
     rintro rfl
     exact PadicInt.coe_ne_zero.2 u.ne_zero (by simpa using hu.symm)
   have hram : ¬IsRamifiedAtPrime (-1) (-Units.mk0 p hp0) 2 := by
-    rw [isRamifiedAtPrime_two_iff_of_eq_two_zpow_mul (α := 0) (β := 0) (u := -1) (v := -u)
-      (by simp) (by simp [hu]), (serreEps_eq_zero_iff (-u)).2
-      (by rw [toZModPow_three_neg hres]; decide)]
-    simp
+    obtain ⟨z, hz⟩ := hp
+    exact not_isRamifiedAtPrime_two_neg_one_neg_of_eq_three_add_four_mul
+      ⟨1 + (z + z), by simp [hz]; ring⟩
   have h := mem_classSevenRing_iff (Units.mk0 p hp0) x
   simp only [Units.val_mk0] at h
   simp [h, hram]
 
-/-- If `q ∈ 3 + 4 ℤ_(2)`, then `ℍ[ℚ,-2p,q]` and `ℍ[ℚ,2p,q]` do not both ramify at `2`: the product
-of their Hilbert symbols over `ℚ_2` is `(-4p², q) = (-1, q) = -1`. -/
-private theorem not_isRamifiedAtPrime_two_and_isRamifiedAtPrime_two (p : ℚˣ) {q : ℚˣ}
-    (hq : ∃ z : ℤ_[2], ((q : ℚ) : ℚ_[2]) = 3 + 4 * z) :
+/-- If `q ∈ 3 + 4 ℤ_(2)`, then `ℍ[ℚ,-2p,q]` and `ℍ[ℚ,2p,q]` do not both ramify at `2`: the prime
+`2` is not in the common ramification support that defines `R¹_{p,q}`. -/
+theorem not_isRamifiedAtPrime_two_neg_two_mul_and_two_mul_of_eq_three_add_four_mul (p : ℚˣ)
+    {q : ℚˣ} (hq : ∃ z : ℤ_[2], ((q : ℚ) : ℚ_[2]) = 3 + 4 * z) :
     ¬(IsRamifiedAtPrime (Units.mk0 (-2) (by norm_num) * p) q 2 ∧
       IsRamifiedAtPrime (Units.mk0 2 two_ne_zero * p) q 2) := by
-  rintro ⟨h₁, h₂⟩
-  obtain ⟨z, hz⟩ := hq
-  rw [isRamifiedAtPrime_def] at h₁ h₂
-  let φ : ℚˣ →* ℚ_[2]ˣ := Units.map (algebraMap ℚ ℚ_[2]).toMonoidHom
-  have hprod : φ (Units.mk0 (-2) (by norm_num) * p) * φ (Units.mk0 2 two_ne_zero * p) =
-      -1 * φ (Units.mk0 2 two_ne_zero * p) ^ 2 := by
+  have hneg : Units.mk0 (-2 : ℚ) (by norm_num) * p = -(Units.mk0 2 two_ne_zero * p) := by
     ext
-    simp [φ]
-    ring
-  have hw : (((-1 + 4 * (z + 1) : ℤ_[2])) : ℚ_[2]) = 3 + 4 * (z : ℚ_[2]) := by
-    trans -1 + 4 * ((z : ℚ_[2]) + 1)
-    · norm_cast
-    · ring
-  have hneg : hilbertSymbol (-1) (φ q) = -1 :=
-    hilbertSymbol_neg_one_padicTwo_of_eq_neg_one_add_four_mul (w := z + 1) (by
-      rw [hw, ← hz]
-      simp [φ])
-  have h := hilbertSymbol_mul_left two_ne_zero (φ q) (φ (Units.mk0 (-2) (by norm_num) * p))
-    (φ (Units.mk0 2 two_ne_zero * p))
-  rw [hprod, hilbertSymbol_mul_sq_left, hneg, h₁, h₂] at h
-  exact absurd h (by decide)
+    simp
+  rw [hneg, isRamifiedAtPrime_two_neg_left_iff_of_eq_three_add_four_mul _ hq]
+  exact fun h ↦ h.1 h.2
 
 /-- **Koenigsmann's Proposition 10, class `1`.** If `q ∈ 3 + 4 ℤ_(2)`, then `2` is not a common
 ramification prime of `ℍ[ℚ,-2p,q]` and `ℍ[ℚ,2p,q]`, so `R¹_{p,q}` is the intersection of `ℤ_(ℓ)`
@@ -406,7 +380,8 @@ theorem mem_classOneRing_iff_of_eq_three_add_four_mul (p : ℚˣ) {q : ℚˣ}
   · obtain ⟨-, h₁, h₂⟩ := mem_classOneSupport.1 hℓ
     exact h ℓ h₁ h₂
   · rcases eq_or_ne ℓ 2 with rfl | hℓ
-    · exact absurd ⟨h₁, h₂⟩ (not_isRamifiedAtPrime_two_and_isRamifiedAtPrime_two p hq)
+    · exact absurd ⟨h₁, h₂⟩
+        (not_isRamifiedAtPrime_two_neg_two_mul_and_two_mul_of_eq_three_add_four_mul p hq)
     · exact h ℓ (mem_classOneSupport.2 ⟨hℓ, h₁, h₂⟩)
 
 /-! ### Empty supports and singleton supports -/

@@ -13,6 +13,7 @@ import Mathlib.NumberTheory.LegendreSymbol.QuadraticReciprocity
 import TauCeti.NumberTheory.LocalField.QuadraticForm.OddResidue.Padic
 import TauCeti.NumberTheory.LocalField.QuadraticForm.PadicTwo
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import TauCeti.NumberTheory.Padics.RingHoms
 
 /-!
 # Ramification of a rational quaternion algebra at a prime, from integer data
@@ -46,6 +47,12 @@ discriminant `D` of any explicit symbol algebra `ℍ[ℚ,a,b]` with integers `a`
 * `TauCeti.QuaternionAlgebra.isRamifiedAtPrime_two_iff`: ramification at `2` by Serre's signs.
 * `TauCeti.QuaternionAlgebra.isRamifiedAtPrime_two_iff_of_eq_two_zpow_mul`: ramification at `2` by
   Serre's signs of `2`-adic units, for arbitrary `a, b ∈ ℚˣ`.
+* `TauCeti.QuaternionAlgebra.isRamifiedAtPrime_two_neg_left_iff_of_eq_three_add_four_mul`: for
+  `b ∈ 3 + 4 ℤ_(2)`, exactly one of `ℍ[ℚ,-a,b]` and `ℍ[ℚ,a,b]` ramifies at `2`.
+* `TauCeti.QuaternionAlgebra.not_isRamifiedAtPrime_two_neg_one_neg_of_eq_three_add_four_mul`,
+  `TauCeti.QuaternionAlgebra.not_isRamifiedAtPrime_two_neg_two_neg_of_eq_five_add_eight_mul`:
+  `ℍ[ℚ,-1,-b]` is unramified at `2` for `b ∈ 3 + 4 ℤ_(2)`, and so is `ℍ[ℚ,-2,-b]` for
+  `b ∈ 5 + 8 ℤ_(2)`.
 * `TauCeti.QuaternionAlgebra.exists_pos_pos_isRamifiedAtPrime`: every rational prime ramifies in
   `ℍ[ℚ,a,b]` for some positive `a, b ∈ ℚˣ`.
 
@@ -169,6 +176,56 @@ theorem isRamifiedAtPrime_two_iff_of_eq_two_zpow_mul {α β : ℤ} {u v : ℤ_[2
     (by simpa using ha) (by simpa using hb)]
   generalize serreEps u * serreEps v + (α : ZMod 2) * serreOmega v + (β : ZMod 2) * serreOmega u = x
   rcases (by decide : ∀ y : ZMod 2, y = 0 ∨ y = 1) x with rfl | rfl <;> simp
+
+private theorem map_neg_one_padicTwo :
+    Units.map (algebraMap ℚ ℚ_[2]).toMonoidHom (-1) = -1 := by
+  ext
+  simp
+
+/-- `(-1, b) = -1` over `ℚ_2` for `b ∈ 3 + 4 ℤ_(2)`. -/
+private theorem hilbertSymbol_neg_one_map_eq_neg_one
+    (hb : ∃ z : ℤ_[2], ((b : ℚ) : ℚ_[2]) = 3 + 4 * z) :
+    hilbertSymbol (-1) (Units.map (algebraMap ℚ ℚ_[2]).toMonoidHom b) = -1 := by
+  obtain ⟨z, hz⟩ := hb
+  refine hilbertSymbol_neg_one_padicTwo_of_eq_neg_one_add_four_mul (w := z + 1) ?_
+  trans -1 + 4 * ((z : ℚ_[2]) + 1)
+  · simp [hz]
+    ring
+  · norm_cast
+
+/-- For `b ∈ 3 + 4 ℤ_(2)`, exactly one of `ℍ[ℚ,-a,b]` and `ℍ[ℚ,a,b]` ramifies at `2`: their Hilbert
+symbols over `ℚ_2` differ by the factor `(-1, b) = -1`. -/
+theorem isRamifiedAtPrime_two_neg_left_iff_of_eq_three_add_four_mul (a : ℚˣ)
+    (hb : ∃ z : ℤ_[2], ((b : ℚ) : ℚ_[2]) = 3 + 4 * z) :
+    IsRamifiedAtPrime (-a) b 2 ↔ ¬IsRamifiedAtPrime a b 2 := by
+  rw [isRamifiedAtPrime_def, isRamifiedAtPrime_def, ← neg_one_mul a, map_mul,
+    hilbertSymbol_mul_left two_ne_zero, map_neg_one_padicTwo,
+    hilbertSymbol_neg_one_map_eq_neg_one hb]
+  rcases Int.units_eq_one_or (hilbertSymbol (Units.map (algebraMap ℚ ℚ_[2]).toMonoidHom a)
+    (Units.map (algebraMap ℚ ℚ_[2]).toMonoidHom b)) with h | h <;>
+    rw [h] <;> decide
+
+/-- If `b ∈ 3 + 4 ℤ_(2)`, then `ℍ[ℚ,-1,-b]` is unramified at `2`. In particular this holds for
+`b ∈ 3 + 8 ℤ_(2)` and for `b ∈ 7 + 8 ℤ_(2)`. -/
+theorem not_isRamifiedAtPrime_two_neg_one_neg_of_eq_three_add_four_mul
+    (hb : ∃ z : ℤ_[2], ((b : ℚ) : ℚ_[2]) = 3 + 4 * z) : ¬IsRamifiedAtPrime (-1) (-b) 2 := by
+  rw [isRamifiedAtPrime_def, ← neg_one_mul b, map_mul, map_neg_one_padicTwo,
+    hilbertSymbol_mul_right two_ne_zero, hilbertSymbol_neg_one_neg_one_padicTwo,
+    hilbertSymbol_neg_one_map_eq_neg_one hb]
+  decide
+
+/-- If `b ∈ 5 + 8 ℤ_(2)`, then `ℍ[ℚ,-2,-b]` is unramified at `2`. -/
+theorem not_isRamifiedAtPrime_two_neg_two_neg_of_eq_five_add_eight_mul
+    (hb : ∃ z : ℤ_[2], ((b : ℚ) : ℚ_[2]) = 5 + 8 * z) :
+    ¬IsRamifiedAtPrime (Units.mk0 (-2) (by norm_num)) (-b) 2 := by
+  obtain ⟨z, hz⟩ := hb
+  obtain ⟨u, hu, hres⟩ := PadicInt.exists_units_eq_of_eq_add_eight_mul (k := -5) (by decide)
+    (x := ((-b : ℚˣ) : ℚ)) ⟨-z, by simp [hz]; ring⟩
+  rw [isRamifiedAtPrime_two_iff_of_eq_two_zpow_mul (α := 1) (β := 0) (u := -1) (v := u)
+    (by simp) (by simpa using hu), (serreEps_eq_one_iff u).2 (by rw [hres]; decide),
+    (serreOmega_eq_one_iff u).2 (by rw [hres]; decide), serreEps_neg_one]
+  simp only [mul_one, Int.cast_one, Int.cast_zero, zero_mul, add_zero]
+  decide
 
 /-- Every rational prime `p` ramifies in `ℍ[ℚ,a,b]` for some positive `a, b ∈ ℚˣ`. -/
 theorem exists_pos_pos_isRamifiedAtPrime (p : ℕ) [Fact p.Prime] :
