@@ -38,6 +38,8 @@ vectors are permuted by every `σ`; see
 * `TauCeti.Pinning.scalarConj_baseChange`: a pinning defined over `k` is fixed.
 * `TauCeti.Pinning.scalarConj_reindex`, `TauCeti.Pinning.scalarConj_comapOfIso`: compatibility with
   reindexing and with transport along isomorphisms.
+* `TauCeti.Pinning.smul_rootVector_of_scalarConj_eq_reindex`: if a pinning is stable under `σ`, then
+  `σ` permutes its simple root vectors.
 * `TauCeti.Pinning.comapOfIso_symm_trans_scalarConjIso_eq_reindex`: if a pinning is stable under
   `σ`, then the automorphism of the split group which describes the action of `σ` is pinned.
 
@@ -304,30 +306,43 @@ theorem scalarConj_comapOfIso {H' : CommHopfAlgCat.{u} k} [Algebra.FiniteType k 
     (e : CommHopfAlgCat.baseChange (K := L) H' ≅ CommHopfAlgCat.baseChange (K := L) H) :
     (P.comapOfIso e).scalarConj σ =
       (P.scalarConj σ).comapOfIso (CommHopfAlgCat.scalarConjIso σ e) := by
-  refine ext_rootVector (by simp only [scalarConj_torus, comapOfIso_torus,
-    SplitMaximalTorus.scalarConj_comapOfIso]) ?_ fun α h₁ h₂ ↦ ?_
-  · ext x
-    obtain ⟨y, rfl⟩ : ∃ y : L ⊗[k] H', σ • y = x := ⟨σ⁻¹ • x, ScalarAut.smul_inv_smul_tensor σ x⟩
-    simp only [scalarConj_borel, comapOfIso_borel, HopfIdeal.mem_comapOfSurjective,
-      CommHopfAlgCat.scalarConjIso_hom_hom, BialgHom.scalarConj_apply,
-      ScalarAut.inv_smul_smul_tensor]
-    simp only [← ScalarAut.tensorProductMap_eq_smul]
-    exact (CommHopfAlgCat.mem_mapBaseChangeHopfIdeal_map_iff σ _ y).trans
-      (HopfIdeal.mem_comapOfSurjective.trans
-        (CommHopfAlgCat.mem_mapBaseChangeHopfIdeal_map_iff σ _ _).symm)
-  · rw [scalarConj_rootVector, comapOfIso_rootVector, comapOfIso_rootVector, scalarConj_rootVector]
-    refine Bialgebra.dual_ext_cotangentMap_one_tmul fun y ↦ ?_
-    -- Both sides are `σ` applied to the value of the root vector of `P` at `e (1 ⊗ y)`.
-    have h := Derivation.cotangentDualBaseChangeEquiv_smul_apply_cotangentMap_smul σ
-      ((Derivation.cotangentDualBaseChangeEquiv k L H').symm (Derivation.dualCotangentMap e.hom.hom
-        (P.rootVector ⟨α, (P.isSimpleRoot_scalarConj_iff σ α).mp
-          (((P.scalarConj σ).isSimpleRoot_comapOfIso_iff _ α).mp h₂)⟩))) (1 ⊗ₜ y)
-    rw [ScalarAut.smul_tmul, map_one, LinearEquiv.apply_symm_apply,
-      Derivation.dualCotangentMap_apply_cotangentMap] at h
-    rw [h, Derivation.dualCotangentMap_apply_cotangentMap, CommHopfAlgCat.scalarConjIso_hom_hom,
-      BialgHom.scalarConj_one_tmul,
-      Derivation.cotangentDualBaseChangeEquiv_smul_apply_cotangentMap_smul,
-      LinearEquiv.apply_symm_apply]
+  let _ : Algebra L L := (σ : L →ₐ[k] L).toRingHom.toAlgebra
+  have := IsScalarTower.of_algHom (σ : L →ₐ[k] L)
+  rw [scalarConj_eq_baseChangeAlong, scalarConj_eq_baseChangeAlong, baseChangeAlong,
+    baseChangeAlong, baseChange_comapOfIso, comapOfIso_comapOfIso, comapOfIso_comapOfIso,
+    CommHopfAlgCat.baseChangeTowerIso_symm_trans_mapIso]
+
+section ScalarConjEqReindex
+
+variable {σ : L ≃ₐ[k] L} {P : Pinning L (CommHopfAlgCat.baseChange (K := L) H) r} {φ}
+
+/-- The Borel subgroup of a pinning which is stable under `σ` is stable under `σ`. -/
+theorem mapBaseChangeHopfIdeal_borel_of_scalarConj_eq_reindex
+    (hP : P.scalarConj σ = P.reindex φ) :
+    CommHopfAlgCat.mapBaseChangeHopfIdeal σ P.borel = P.borel := by
+  rw [← scalarConj_borel, hP, reindex_borel]
+
+/-- If the conjugate of a pinning by `σ` is its reindexing by `φ`, then `φ` permutes the simple
+roots. -/
+theorem isSimpleRoot_symm_iff_of_scalarConj_eq_reindex (hP : P.scalarConj σ = P.reindex φ)
+    (α : ULift.{u} (Fin r) →₀ ℤ) :
+    P.torus.IsSimpleRoot P.borel (φ.symm α) ↔ P.torus.IsSimpleRoot P.borel α := by
+  rw [← isSimpleRoot_reindex_iff, ← hP, isSimpleRoot_scalarConj_iff]
+
+/-- **A stable pinning has permuted root vectors**: if the conjugate of a pinning by `σ` is its
+reindexing by `φ`, then `σ` maps the root vector at `α` to the root vector at `φ.symm α`. -/
+theorem smul_rootVector_of_scalarConj_eq_reindex (hP : P.scalarConj σ = P.reindex φ)
+    (α : {α // P.torus.IsSimpleRoot P.borel α}) :
+    Derivation.cotangentDualBaseChangeEquiv k L H
+        (σ • (Derivation.cotangentDualBaseChangeEquiv k L H).symm (P.rootVector α)) =
+      P.rootVector ⟨φ.symm α.val,
+        (isSimpleRoot_symm_iff_of_scalarConj_eq_reindex hP _).mpr α.property⟩ := by
+  have h := rootVector_congr hP α.val ((P.isSimpleRoot_scalarConj_iff σ _).mpr α.property)
+    ((P.isSimpleRoot_reindex_iff φ _).mpr
+      ((isSimpleRoot_symm_iff_of_scalarConj_eq_reindex hP _).mpr α.property))
+  rwa [scalarConj_rootVector, reindex_rootVector] at h
+
+end ScalarConjEqReindex
 
 /-- **The twisting automorphism of a stable pinning is pinned.** Let `e` be an isomorphism of
 coordinate algebras over `L` which matches a pinning `Q`, fixed by `σ`, with a pinning `P`, up to

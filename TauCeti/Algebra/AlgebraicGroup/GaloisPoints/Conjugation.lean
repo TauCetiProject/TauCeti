@@ -251,14 +251,10 @@ theorem conjIso_hom_comp_scalarConj_inv {σ : L ≃ₐ[k] L}
     {e : baseChange (K := L) H' ≅ baseChange (K := L) H} {g : GaloisPoints k H L}
     (h : e.hom.hom.scalarConj σ = (e.hom ≫ (conjIso g).hom).hom) :
     (conjIso g).hom ≫ _root_.CommHopfAlgCat.ofHom (e.inv.hom.scalarConj σ) = e.inv := by
-  have hinv : (e.inv.hom.scalarConj σ).comp (e.hom.hom.scalarConj σ) = BialgHom.id L _ := by
-    rw [← BialgHom.scalarConj_comp, ← _root_.CommHopfAlgCat.hom_comp, e.hom_inv_id,
-      hom_id_eq_bialgHom_id, AlgEquiv.scalarConj_bialgHom_id]
-  rw [← cancel_epi e.hom, e.hom_inv_id]
-  refine _root_.CommHopfAlgCat.hom_ext ?_
-  rw [h] at hinv
-  simpa only [_root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_ofHom,
-    hom_id_eq_bialgHom_id, BialgHom.comp_assoc] using hinv
+  have hinv := (scalarConjIso σ e).hom_inv_id
+  rw [scalarConjIso_hom, scalarConjIso_inv, h, _root_.CommHopfAlgCat.ofHom_hom,
+    Category.assoc] at hinv
+  rw [← cancel_epi e.hom, hinv, e.hom_inv_id]
 
 /-- If an isomorphism `ψ : G_L ≅ G'_L` satisfies `σ(ψ) = ψ ∘ Ad(g)`, then `ψ⁻¹` carries the action
 of `σ` on `G'(L)` to the twisted action `x ↦ g σ(x) g⁻¹` on `G(L)`. -/
@@ -275,13 +271,8 @@ theorem scalarConj_hom_eq_iff {σ : L ≃ₐ[k] L}
     e.hom.hom.scalarConj σ = (e.hom ≫ (conjIso g).hom).hom ↔
       (conjIso g).hom ≫ _root_.CommHopfAlgCat.ofHom (e.inv.hom.scalarConj σ) = e.inv := by
   refine ⟨conjIso_hom_comp_scalarConj_inv, fun h ↦ ?_⟩
-  have hinv : _root_.CommHopfAlgCat.ofHom (e.inv.hom.scalarConj σ) ≫
-      _root_.CommHopfAlgCat.ofHom (e.hom.hom.scalarConj σ) = 𝟙 _ :=
-    _root_.CommHopfAlgCat.hom_ext <| by
-      rw [_root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_ofHom,
-        _root_.CommHopfAlgCat.hom_ofHom, ← BialgHom.scalarConj_comp,
-        ← _root_.CommHopfAlgCat.hom_comp, e.inv_hom_id, hom_id_eq_bialgHom_id,
-        AlgEquiv.scalarConj_bialgHom_id]
+  have hinv := (scalarConjIso σ e).inv_hom_id
+  rw [scalarConjIso_hom, scalarConjIso_inv] at hinv
   have key : _root_.CommHopfAlgCat.ofHom (e.hom.hom.scalarConj σ) = e.hom ≫ (conjIso g).hom := by
     rw [← cancel_epi e.inv, e.inv_hom_id_assoc, ← h, Category.assoc, hinv, Category.comp_id]
   exact congrArg _root_.CommHopfAlgCat.Hom.hom key

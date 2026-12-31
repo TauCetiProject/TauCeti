@@ -203,8 +203,8 @@ theorem SplitMaximalTorus.exists_finiteDimensional_descent {Ω : Type u} [Field 
     -- `φ` and the two facts about it are also statements over this intermediate field.
     exact ⟨A.toIntermediateField' (Subalgebra.isField_of_algebraic A),
       Algebra.IsIntegral.finite (R := F) (A := A), φ, hφ T.surjective, hbase⟩
-  -- The descended torus is maximal over an algebraic closure of `Ω`, which is algebraic over `L`, so
-  -- it is maximal over every algebraically closed extension of `L`.
+  -- The descended torus is maximal over an algebraic closure of `Ω`, which is algebraic over `L`.
+  -- So it is maximal over every extension of `L`.
   let e := CommHopfAlgCat.baseChangeTowerIso (E := L) F Ω G
   have hideal : (T.comapOfIso e).definingIdeal = CommHopfAlgCat.baseChangeHopfIdeal (K := Ω)
       (HopfIdeal.kerOfSurjective φ.hom hφ) := by

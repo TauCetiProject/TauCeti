@@ -37,7 +37,8 @@ action of `σ` on the characters of the torus.
   spectrum, the conjugate is a reparametrization exactly when `σ` preserves the closed subgroup.
 * `TauCeti.SplitMaximalTorus.exists_scalarConj_eq_reindex`: in particular this holds if the closed
   subgroup is defined over `k`.
-* `TauCeti.SplitMaximalTorus.scalarAction`: the resulting action on the character lattice.
+* `TauCeti.SplitMaximalTorus.scalarAction`: the resulting action on the character lattice, with
+  `TauCeti.SplitMaximalTorus.hom_coordinateMap_smul_eq_scalarAction`.
 
 ## References
 
@@ -200,13 +201,12 @@ theorem definingIdeal_scalarConj :
 theorem scalarConj_comapOfIso {H' : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H']
     (e : CommHopfAlgCat.baseChange (K := L) H' ≅ CommHopfAlgCat.baseChange (K := L) H) :
     (T.comapOfIso e).scalarConj σ =
-      (T.scalarConj σ).comapOfIso (CommHopfAlgCat.scalarConjIso σ e) :=
-  scalarConj_eq_iff.mpr fun h ↦ by
-    rw [comapOfIso_coordinateMap, comapOfIso_coordinateMap, CommHopfAlgCat.hom_comp,
-      CommHopfAlgCat.hom_comp, BialgHom.comp_apply, BialgHom.comp_apply,
-      CommHopfAlgCat.scalarConjIso_hom_hom]
-    exact (congrArg _ (BialgHom.scalarConj_one_tmul σ e.hom.hom h)).trans
-      (T.hom_scalarConj_coordinateMap_smul σ _)
+      (T.scalarConj σ).comapOfIso (CommHopfAlgCat.scalarConjIso σ e) := by
+  let _ : Algebra L L := (σ : L →ₐ[k] L).toRingHom.toAlgebra
+  have := IsScalarTower.of_algHom (σ : L →ₐ[k] L)
+  rw [scalarConj_eq_comapOfIso_baseChange, scalarConj_eq_comapOfIso_baseChange,
+    baseChange_comapOfIso, comapOfIso_comapOfIso, comapOfIso_comapOfIso,
+    CommHopfAlgCat.baseChangeTowerIso_symm_trans_mapIso]
 
 /-- **The root spaces of the conjugate torus** are the conjugates of the root spaces: the action of
 `σ` on the first factor of `L ⊗[k] Lie G` carries the vectors of weight `α` for `T` to those of
@@ -286,6 +286,19 @@ theorem toAdd_scalarAction_eq_iff {φ : AddAut (ULift.{u} (Fin r) →₀ ℤ)} :
     (T.scalarAction hT σ).toAdd = φ ↔ T.scalarConj σ = T.reindex (AddEquiv.symm φ) := by
   rw [T.scalarConj_eq_reindex_scalarAction hT, T.reindex_injective.eq_iff]
   exact ⟨fun h ↦ by rw [h], fun h ↦ AddEquiv.symm_bijective.injective h⟩
+
+variable {σ} in
+/-- **The action on the characters computes the restriction of conjugate functions**: the
+restriction of `σ • x` to the torus is obtained from that of `x` by applying `σ` to the coefficients
+and to the characters. -/
+theorem hom_coordinateMap_smul_eq_scalarAction (x : L ⊗[k] H) :
+    T.coordinateMap.hom (σ • x) =
+      (SplitTorus.characterCoordinateRingIso L (T.scalarAction hT σ).toAdd).hom.hom
+        (MonoidAlgebra.mapAlgHom _ (σ : L →ₐ[k] L) (T.coordinateMap.hom x)) := by
+  rw [← hom_scalarConj_coordinateMap_smul, T.scalarConj_eq_reindex_scalarAction hT,
+    reindex_coordinateMap, CommHopfAlgCat.hom_comp, BialgHom.comp_apply,
+    ← SplitTorus.characterCoordinateRingIso_symm, Iso.symm_hom,
+    _root_.CommHopfAlgCat.hom_inv_apply]
 
 end ScalarAction
 

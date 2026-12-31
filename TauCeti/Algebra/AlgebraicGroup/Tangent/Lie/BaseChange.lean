@@ -81,8 +81,6 @@ dual for `S ⊗[R] H`, again with no flatness assumption.
   differentials agree at a tangent vector still do so after base change.
 * `Derivation.dualCotangentMap_baseChangeTowerBialgEquiv_symm_cotangentDualBaseChangeEquiv`: along
   the inverse tower identification, base change maps the coefficients of `z`.
-* `Derivation.cotangentDualBaseChangeEquiv_smul_apply_cotangentMap_smul`: the comparison is
-  equivariant for the automorphisms of the scalars.
 
 ## References
 
@@ -702,27 +700,5 @@ theorem dualCotangentMap_baseChangeTowerBialgEquiv_symm_cotangentDualBaseChangeE
       cotangentDualBaseChangeEquiv_tmul_apply_cotangentMap, map_mul,
       ← IsScalarTower.algebraMap_apply]
     simp
-
-/-- **The comparison of Lie algebras is equivariant for automorphisms of the scalars**: if `σ` is an
-automorphism of `S` over `R`, then the functional attached to `σ • z` takes at the class of `σ • x`
-the conjugate by `σ` of the value at the class of `x` of the functional attached to `z`. -/
-theorem cotangentDualBaseChangeEquiv_smul_apply_cotangentMap_smul (σ : S ≃ₐ[R] S)
-    (z : S ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) (x : S ⊗[R] H) :
-    cotangentDualBaseChangeEquiv R S H (σ • z)
-        (Bialgebra.cotangentMap S (S ⊗[R] H) (σ • x)) =
-      σ (cotangentDualBaseChangeEquiv R S H z (Bialgebra.cotangentMap S (S ⊗[R] H) x)) := by
-  induction z using TensorProduct.inductionOn with
-  | add z w hz hw =>
-    rw [ScalarAut.smul_add_tensor, map_add, map_add, LinearMap.add_apply, LinearMap.add_apply, hz,
-      hw, map_add]
-  | tmul s f =>
-    induction x using TensorProduct.inductionOn with
-    | add x y hx hy =>
-      rw [ScalarAut.smul_add_tensor, map_add, map_add, map_add, map_add, hx, hy, map_add]
-    | tmul a h =>
-      simp only [ScalarAut.smul_tmul, Bialgebra.cotangentMap_tmul (σ a),
-        Bialgebra.cotangentMap_tmul a, LinearMap.map_smul,
-        cotangentDualBaseChangeEquiv_tmul_apply_cotangentMap, smul_eq_mul, map_mul,
-        AlgEquiv.commutes]
 
 end Derivation

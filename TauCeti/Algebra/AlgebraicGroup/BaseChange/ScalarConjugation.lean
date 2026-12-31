@@ -23,8 +23,10 @@ change of a point with values in the ground ring commutes with the scalar automo
 `AlgEquiv.baseChangePointsMulEquiv_mapValue_smul`.
 
 The scalar conjugate of an isomorphism is `TauCeti.CommHopfAlgCat.scalarConjIso`, functorial in the
-isomorphism. For a composite of two isomorphisms after base change,
-`CategoryTheory.Iso.inv_comp_scalarConj_trans` computes the transport of scalar conjugation.
+isomorphism. It is the base change of the isomorphism along the scalar automorphism
+(`TauCeti.CommHopfAlgCat.baseChangeTowerIso_symm_trans_mapIso`). For a composite of two isomorphisms
+after base change, `CategoryTheory.Iso.inv_comp_scalarConj_trans` computes the transport of scalar
+conjugation.
 
 If the ground field is the fixed field of the scalar automorphisms, for instance over a Galois
 extension of fields, an isomorphism of scalar extensions fixed by all scalar conjugations is defined
@@ -103,24 +105,6 @@ open _root_.CommHopfAlgCat (ofHom hom_ofHom)
 variable {k : Type u} {L : Type w} [CommRing k] [CommRing L] [Algebra k L]
   {H H' H'' : _root_.CommHopfAlgCat.{v} k}
 
-/-- **Composition of geometric isomorphisms.** If `e` and `f` represent `ψ` and `η` in coordinates,
-the automorphism of `η ∘ ψ` is the composite of the transport of the automorphism of `η`
-through `ψ` with that of `ψ`. Coordinate maps reverse the order of composition. -/
--- The transport formula expands the expression, so it is used explicitly.
-theorem _root_.CategoryTheory.Iso.inv_comp_scalarConj_trans
-    (e : baseChange (K := L) H' ≅ baseChange (K := L) H)
-    (f : baseChange (K := L) H'' ≅ baseChange (K := L) H') (σ : L ≃ₐ[k] L) :
-    (f ≪≫ e).inv ≫ ofHom ((f ≪≫ e).hom.hom.scalarConj σ) =
-      (e.inv ≫ (f.inv ≫ ofHom (f.hom.hom.scalarConj σ)) ≫ e.hom) ≫
-        (e.inv ≫ ofHom (e.hom.hom.scalarConj σ)) := by
-  have h : ofHom ((f ≪≫ e).hom.hom.scalarConj σ) =
-      ofHom (f.hom.hom.scalarConj σ) ≫ ofHom (e.hom.hom.scalarConj σ) := by
-    apply _root_.CommHopfAlgCat.hom_ext
-    simp only [Iso.trans_hom, hom_ofHom, _root_.CommHopfAlgCat.hom_comp,
-      BialgHom.scalarConj_comp]
-  rw [h, Iso.trans_inv]
-  simp only [Category.assoc, Iso.hom_inv_id_assoc]
-
 /-- **The conjugate of an isomorphism by a scalar automorphism.** For `e` defined over `L`, this is
 the isomorphism whose coordinate map is the scalar conjugate of that of `e`. -/
 noncomputable def scalarConjIso (σ : L ≃ₐ[k] L)
@@ -141,16 +125,16 @@ noncomputable def scalarConjIso (σ : L ≃ₐ[k] L)
 
 /-- The coordinate map of the conjugate isomorphism is the scalar conjugate. -/
 @[simp]
-theorem scalarConjIso_hom_hom (σ : L ≃ₐ[k] L)
+theorem scalarConjIso_hom (σ : L ≃ₐ[k] L)
     (e : baseChange (K := L) H ≅ baseChange (K := L) H') :
-    (scalarConjIso σ e).hom.hom = e.hom.hom.scalarConj σ :=
+    (scalarConjIso σ e).hom = ofHom (e.hom.hom.scalarConj σ) :=
   (rfl)
 
 /-- The inverse coordinate map of the conjugate isomorphism is the scalar conjugate. -/
 @[simp]
-theorem scalarConjIso_inv_hom (σ : L ≃ₐ[k] L)
+theorem scalarConjIso_inv (σ : L ≃ₐ[k] L)
     (e : baseChange (K := L) H ≅ baseChange (K := L) H') :
-    (scalarConjIso σ e).inv.hom = e.inv.hom.scalarConj σ :=
+    (scalarConjIso σ e).inv = ofHom (e.inv.hom.scalarConj σ) :=
   (rfl)
 
 /-- Conjugation by a scalar automorphism fixes the identity. -/
@@ -159,7 +143,8 @@ theorem scalarConjIso_refl (σ : L ≃ₐ[k] L) :
     scalarConjIso σ (Iso.refl (baseChange (K := L) H)) = Iso.refl _ := by
   ext1
   apply _root_.CommHopfAlgCat.hom_ext
-  rw [scalarConjIso_hom_hom, Iso.refl_hom, hom_id_eq_bialgHom_id, AlgEquiv.scalarConj_bialgHom_id]
+  rw [scalarConjIso_hom, hom_ofHom, Iso.refl_hom, hom_id_eq_bialgHom_id,
+    AlgEquiv.scalarConj_bialgHom_id]
 
 /-- Conjugation by a scalar automorphism is compatible with inverses. -/
 @[simp]
@@ -177,7 +162,7 @@ theorem scalarConjIso_trans (σ : L ≃ₐ[k] L)
   ext1
   apply _root_.CommHopfAlgCat.hom_ext
   rw [Iso.trans_hom, _root_.CommHopfAlgCat.hom_comp]
-  simp only [scalarConjIso_hom_hom, Iso.trans_hom, _root_.CommHopfAlgCat.hom_comp,
+  simp only [scalarConjIso_hom, hom_ofHom, Iso.trans_hom, _root_.CommHopfAlgCat.hom_comp,
     BialgHom.scalarConj_comp]
 
 /-- Conjugation by the identity is the identity. -/
@@ -186,7 +171,7 @@ theorem scalarConjIso_one (e : baseChange (K := L) H ≅ baseChange (K := L) H')
     scalarConjIso (1 : L ≃ₐ[k] L) e = e := by
   ext1
   apply _root_.CommHopfAlgCat.hom_ext
-  rw [scalarConjIso_hom_hom, BialgHom.scalarConj_one]
+  rw [scalarConjIso_hom, hom_ofHom, BialgHom.scalarConj_one]
 
 /-- Conjugation by a product of scalar automorphisms is successive conjugation. -/
 theorem scalarConjIso_mul (σ τ : L ≃ₐ[k] L)
@@ -194,12 +179,69 @@ theorem scalarConjIso_mul (σ τ : L ≃ₐ[k] L)
     scalarConjIso (σ * τ) e = scalarConjIso σ (scalarConjIso τ e) := by
   ext1
   apply _root_.CommHopfAlgCat.hom_ext
-  simp only [scalarConjIso_hom_hom, BialgHom.scalarConj_mul]
+  simp only [scalarConjIso_hom, hom_ofHom, BialgHom.scalarConj_mul]
+
+/-- **Composition of geometric isomorphisms.** If `e` and `f` represent `ψ` and `η` in coordinates,
+the automorphism of `η ∘ ψ` is the composite of the transport of the automorphism of `η`
+through `ψ` with that of `ψ`. Coordinate maps reverse the order of composition. -/
+-- The transport formula expands the expression, so it is used explicitly.
+theorem _root_.CategoryTheory.Iso.inv_comp_scalarConj_trans
+    (e : baseChange (K := L) H' ≅ baseChange (K := L) H)
+    (f : baseChange (K := L) H'' ≅ baseChange (K := L) H') (σ : L ≃ₐ[k] L) :
+    (f ≪≫ e).inv ≫ ofHom ((f ≪≫ e).hom.hom.scalarConj σ) =
+      (e.inv ≫ (f.inv ≫ ofHom (f.hom.hom.scalarConj σ)) ≫ e.hom) ≫
+        (e.inv ≫ ofHom (e.hom.hom.scalarConj σ)) := by
+  have h : ofHom ((f ≪≫ e).hom.hom.scalarConj σ) =
+      ofHom (f.hom.hom.scalarConj σ) ≫ ofHom (e.hom.hom.scalarConj σ) := by
+    simpa only [scalarConjIso_hom, Iso.trans_hom] using congrArg Iso.hom (scalarConjIso_trans σ f e)
+  rw [h, Iso.trans_inv]
+  simp only [Category.assoc, Iso.hom_inv_id_assoc]
 
 end Geometric
 
 variable {k K : Type u} [CommRing k] [CommRing K] [Algebra k K]
   {H G : _root_.CommHopfAlgCat.{u} k}
+
+/-- The tower identification for `f : E → M` carries the base change of an isomorphism `e` over `E`
+to an isomorphism `e'` over `M`, if `e'` is given on `1 ⊗ h` by applying `f` to the coefficients of
+the value of `e`. -/
+private theorem baseChangeTowerIso_symm_trans_mapIso_eq {E M : Type u} [CommRing E] [CommRing M]
+    [Algebra k E] [Algebra k M] [Algebra E M] [IsScalarTower k E M] (f : E →ₐ[k] M)
+    (hf : ∀ a, algebraMap E M a = f a) (e : baseChange (K := E) H ≅ baseChange (K := E) G)
+    (e' : baseChange (K := M) H ≅ baseChange (K := M) G)
+    (he : ∀ h : H, e'.hom.hom (1 ⊗ₜ h) =
+      Algebra.TensorProduct.map f (.id k G) (e.hom.hom (1 ⊗ₜ h))) :
+    (baseChangeTowerIso k M H).symm ≪≫ (baseChangeFunctor (K := M)).mapIso e =
+      e' ≪≫ (baseChangeTowerIso k M G).symm := by
+  obtain rfl : IsScalarTower.toAlgHom k E M = f := AlgHom.ext hf
+  ext1
+  apply _root_.CommHopfAlgCat.hom_ext
+  apply BialgHom.coe_toAlgHom_injective
+  -- An `M`-algebra map out of `M ⊗[k] H` is determined by the elements `1 ⊗ h`.
+  refine Algebra.TensorProduct.ext_ring (AlgHom.ext fun h ↦ ?_)
+  simp only [AlgHom.comp_apply, AlgHom.restrictScalars_apply,
+    Algebra.TensorProduct.includeRight_apply, BialgHom.coe_toAlgHom, Iso.trans_hom, Iso.symm_hom,
+    _root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply, Functor.mapIso_hom]
+  rw [baseChangeTowerIso_inv_apply, baseChangeMap_apply_tmul, he, ← baseChangeTowerIso_hom_one_tmul,
+    _root_.CommHopfAlgCat.inv_hom_apply]
+
+/-- **The conjugate of an isomorphism is its base change along `σ`**: for the algebra structure
+`σ : K → K`, the tower identification `K ⊗[K] (K ⊗[k] H) ≅ K ⊗[k] H` carries the base change of `e`
+to its conjugate by `σ`. -/
+theorem baseChangeTowerIso_symm_trans_mapIso (σ : K ≃ₐ[k] K)
+    (e : baseChange (K := K) H ≅ baseChange (K := K) G) :
+    letI : Algebra K K := (σ : K →ₐ[k] K).toRingHom.toAlgebra
+    haveI := IsScalarTower.of_algHom (σ : K →ₐ[k] K)
+    (baseChangeTowerIso k K H).symm ≪≫ (baseChangeFunctor (K := K)).mapIso e =
+      scalarConjIso σ e ≪≫ (baseChangeTowerIso k K G).symm := by
+  have he (h : H) : (scalarConjIso σ e).hom.hom (1 ⊗ₜ h) =
+      Algebra.TensorProduct.map (σ : K →ₐ[k] K) (.id k G) (e.hom.hom (1 ⊗ₜ h)) := by
+    rw [scalarConjIso_hom, _root_.CommHopfAlgCat.hom_ofHom, BialgHom.scalarConj_one_tmul,
+      ScalarAut.algebraTensorProductMap_eq_smul]
+  let _ : Algebra K K := (σ : K →ₐ[k] K).toRingHom.toAlgebra
+  have := IsScalarTower.of_algHom (σ : K →ₐ[k] K)
+  exact baseChangeTowerIso_symm_trans_mapIso_eq (M := K) (σ : K →ₐ[k] K)
+    (DFunLike.congr_fun (RingHom.algebraMap_toAlgebra _)) e _ he
 
 /-- Scalar conjugation carries the conjugate of a morphism to the conjugate of the
 transported morphism by the transported point. -/
