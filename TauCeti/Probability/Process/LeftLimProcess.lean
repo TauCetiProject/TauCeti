@@ -400,8 +400,7 @@ theorem IsStronglyPredictable.isStronglyPredictable_jump [OrderBot ι] [Topologi
     {X : ι → Ω → E} (hX : IsStronglyPredictable 𝓕 X)
     (hlim : ∀ ω t, ∃ l, Tendsto (X · ω) (𝓝[<] t) (𝓝 l)) :
     IsStronglyPredictable 𝓕 fun t ω ↦ X t ω - leftLimProcess X t ω :=
-  StronglyMeasurable.sub hX
-    (StronglyAdapted.isStronglyPredictable_leftLimProcess hX.stronglyMeasurable_apply hlim)
+  hX.sub (StronglyAdapted.isStronglyPredictable_leftLimProcess hX.stronglyMeasurable_apply hlim)
 
 end Jump
 

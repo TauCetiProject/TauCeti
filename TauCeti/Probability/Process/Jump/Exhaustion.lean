@@ -185,6 +185,8 @@ theorem IsStronglyProgressive.measurableSet_progressive_jumpSet [MeasurableSpace
 theorem IsStronglyPredictable.measurableSet_predictable_jumpSet (hX : IsStronglyPredictable 𝓕 X)
     (hlim : ∀ ω t, ∃ l, Tendsto (X · ω) (𝓝[<] t) (𝓝 l)) :
     MeasurableSet[𝓕.predictable] (jumpSet X) :=
+  -- `IsStronglyPredictable` is by definition strong measurability of the uncurried process for
+  -- `𝓕.predictable`.
   (StronglyMeasurable.measurableSet_eq_fun hX
     (StronglyAdapted.isStronglyPredictable_leftLimProcess hX.stronglyMeasurable_apply hlim)).compl
 
@@ -262,6 +264,8 @@ theorem IsStronglyPredictable.exists_isPredictableTime_jumpSet_eq
   let _ : MetricSpace E := metrizableSpaceMetric E
   have hX' := StronglyAdapted.isStronglyPredictable_leftLimProcess_of_isCadlag
     hX.stronglyMeasurable_apply hc
+  -- `IsStronglyPredictable` is by definition strong measurability of the uncurried process for
+  -- `𝓕.predictable`, which gives the measurability of the distance.
   obtain ⟨T, hT, hT_disj, hTX⟩ := P.exists_isStoppingTime_predictable_iUnion_stochGraph_eq
     (fun k : ℕ ↦ measurableSet_lt measurable_const (StronglyMeasurable.dist hX' hX).measurable)
     fun k ω b _ ↦ (hc ω).finite_setOf_lt_dist_leftLimProcess Nat.one_div_pos_of_nat b
