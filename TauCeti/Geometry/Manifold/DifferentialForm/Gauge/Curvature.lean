@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialForm.MapCoeff
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
+import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Append
 
 /-!
 # Covariant derivatives and curvature of connections on a trivial bundle
@@ -163,34 +164,11 @@ theorem gaugeCovariantExtDeriv_val_vecCons (A : SmoothForm I M 𝔨 1) (α : Smo
       mextDeriv α.val x (Matrix.vecCons a w) + β (A.val x ![a]) (α.val x w) := by
   rw [gaugeCovariantExtDeriv_val_apply]
   refine congrArg (mextDeriv α.val x (Matrix.vecCons a w) + ·) ?_
-  cases k with
-  | zero =>
-    have ha : Matrix.vecCons a w ∘ Fin.cast (Nat.add_comm 1 0) = ![a] :=
-      funext (Fin.forall_fin_one.2 rfl)
-    refine (SmoothForm.wedgeWith_apply_zero_right β A α x _).trans ?_
-    rw [ha, Subsingleton.elim w 0]
-  | succ l =>
-    -- The vectors other than `a`, indexed as in the antiderivation rule for `ι_a (A ∧ α)`.
-    let w' : Fin (0 + 1 + l) → TangentSpace I x :=
-      w ∘ Fin.cast (show 0 + 1 + l = l + 1 by omega)
-    have hcons : Matrix.vecCons a w ∘ Fin.cast (Nat.add_comm 1 (l + 1)) =
-        Matrix.vecCons a w' :=
-      funext fun i ↦ Fin.cases rfl (fun _ ↦ rfl) i
-    -- The contraction `ι_a α` vanishes.
-    have hzero : ContinuousAlternatingMap.curryLeftTopological (α.val x) a = 0 := by
-      refine ContinuousAlternatingMap.ext fun v ↦ ?_
-      rw [ContinuousAlternatingMap.curryLeftTopological_apply_apply, _root_.zero_apply]
-      have h := hα (Matrix.vecCons a v) 0
-      rwa [show Function.update (Matrix.vecCons a v) 0 a = Matrix.vecCons a v from
-        Function.update_eq_self 0 _] at h
-    have h := ContinuousAlternatingMap.curryLeftTopological_pairedWedge (k := 0) (l := l)
-      β β.continuous₂ (A.val x) (α.val x) a w'
-    simp only [hzero, ContinuousAlternatingMap.pairedWedge_zero_right, _root_.zero_apply, smul_zero,
-      add_zero, ContinuousAlternatingMap.pairedWedge_apply_zero_left,
-      ContinuousAlternatingMap.curryLeftTopological_apply_apply, Matrix.zero_empty] at h
-    rw [SmoothForm.coe_wedgeWith, RoughForm.wedgeWith_apply', hcons]
-    -- The two degree casts in `h` turn `w'` back into `w`.
-    exact h
+  rw [SmoothForm.coe_wedgeWith, RoughForm.wedgeWith_apply',
+    show Matrix.vecCons a w ∘ Fin.cast (Nat.add_comm 1 k) = Fin.append ![a] w from
+      (Fin.append_left_eq_cons ![a] w).symm]
+  exact ContinuousAlternatingMap.pairedWedge_apply_append_of_forall β β.continuous₂ _ _ _ _
+    fun v ↦ Fin.forall_fin_one.2 (hα v)
 
 /-- In degree `0` the covariant exterior derivative is the covariant derivative
 `d_A ξ = dξ + [A, ξ]` of `𝔨`-valued functions. -/

@@ -35,7 +35,7 @@ gauge group acts on it.
   `d/dt F_(A + t b) = d_A b = 0` at `t = 0` (`TauCeti.PrincipalBundle.adCurvature_add_smul`), modulo
   the tangent space `im d_A` of the gauge orbit. Central curvature is what is needed for the
   connection induced on `ad P` to be flat.
-* **Gauge naturality.** For a gauge transformation `u`, pulling back along its automorphism
+* **The gauge action.** For a gauge transformation `u`, pulling back along its automorphism
   `Φ_u : x ↦ x · u(x)` intertwines the covariant derivatives of `A` and of `Φ_u^* A`:
   `Φ_u^* (d_A η) = d_(Φ_u^* A) (Φ_u^* η)`
   (`TauCeti.PrincipalBundle.gaugePullback_adCovariantDeriv`,
@@ -58,9 +58,6 @@ gauge group acts on it.
 * `TauCeti.PrincipalBundle.adCovariantExtDeriv_adCovariantDeriv`: `d_A (d_A ξ) = [F_A, ξ]`.
 * `TauCeti.PrincipalBundle.adCovariantExtDeriv_comp_adCovariantDeriv`: `d_A ∘ d_A = 0` for a
   connection with central curvature.
-* `TauCeti.PrincipalBundle.gaugePullback_adCovariantDeriv`,
-  `TauCeti.PrincipalBundle.gaugePullback_adCovariantExtDeriv`: gauge naturality of the covariant
-  derivatives.
 * `TauCeti.PrincipalBundle.map_gaugePullbackEquiv_ker_adCovariantDeriv`,
   `TauCeti.PrincipalBundle.map_gaugePullbackEquiv_ker_adCovariantExtDeriv`,
   `TauCeti.PrincipalBundle.map_gaugePullbackEquiv_range_adCovariantDeriv`: a gauge
@@ -142,30 +139,9 @@ theorem range_adCovariantDeriv_le_ker_adCovariantExtDeriv (hA : IsConnectionForm
     LinearMap.range (adCovariantDeriv hβ hA) ≤ LinearMap.ker (adCovariantExtDeriv (k := 1) hβ hA) :=
   LinearMap.range_le_ker_iff.2 (adCovariantExtDeriv_comp_adCovariantDeriv hβ hA hF)
 
-/-! ### Gauge naturality -/
+/-! ### The gauge action on the complex -/
 
 section Gauge
-
-omit [IB.Boundaryless] in
-/-- **The covariant derivative is gauge natural**: `Φ_u^* (d_A ξ) = d_(Φ_u^* A) (Φ_u^* ξ)` for a
-section `ξ` of the adjoint bundle. -/
-theorem gaugePullback_adCovariantDeriv (hA : IsConnectionForm A) (u : gaugeGroup G P IB IG)
-    (ξ : adTensorialForms G P IB IG 0) :
-    gaugePullback u (adCovariantDeriv hβ hA ξ) =
-      adCovariantDeriv hβ (hA.mpullback_gaugeMap u.property) (gaugePullback u ξ) :=
-  Subtype.ext <| by
-    rw [coe_gaugePullback, coe_adCovariantDeriv, coe_adCovariantDeriv, coe_gaugePullback]
-    exact mpullback_gaugeCovariantDeriv β _ _ A ξ
-
-/-- **The covariant exterior derivative is gauge natural**:
-`Φ_u^* (d_A η) = d_(Φ_u^* A) (Φ_u^* η)` for a tensorial form `η` of any degree. -/
-theorem gaugePullback_adCovariantExtDeriv {k : ℕ} (hA : IsConnectionForm A)
-    (u : gaugeGroup G P IB IG) (η : adTensorialForms G P IB IG k) :
-    gaugePullback u (adCovariantExtDeriv hβ hA η) =
-      adCovariantExtDeriv hβ (hA.mpullback_gaugeMap u.property) (gaugePullback u η) :=
-  Subtype.ext <| by
-    rw [coe_gaugePullback, coe_adCovariantExtDeriv, coe_adCovariantExtDeriv, coe_gaugePullback]
-    exact mpullback_gaugeCovariantExtDeriv β _ _ A η.val
 
 omit [IB.Boundaryless] in
 /-- A gauge transformation maps a parallel section of the adjoint bundle for `A` to a parallel one

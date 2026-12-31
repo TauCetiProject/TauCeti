@@ -82,6 +82,9 @@ with the Atiyah–Bott form gives the moment map equation of the gauge action.
 * `TauCeti.PrincipalBundle.IsConnectionForm.isAdTensorialForm_gaugeCovariantDeriv`,
   `TauCeti.PrincipalBundle.IsConnectionForm.isAdTensorialForm_gaugeCovariantExtDeriv`: the
   covariant derivatives of tensorial forms are tensorial.
+* `TauCeti.PrincipalBundle.gaugePullback_adCovariantDeriv`,
+  `TauCeti.PrincipalBundle.gaugePullback_adCovariantExtDeriv`: gauge naturality of the covariant
+  derivatives, `Φ_u^* (d_A η) = d_(Φ_u^* A) (Φ_u^* η)` in every degree.
 * `TauCeti.PrincipalBundle.adBracket_gaugePullback`: `[Φ_u^* η ∧ Φ_u^* η'] = Φ_u^* [η ∧ η']`.
 * `TauCeti.PrincipalBundle.adCurvature_mpullback_gaugeMap`: the curvature of `Φ_u^* A` is
   `Φ_u^* F_A`.
@@ -350,6 +353,17 @@ theorem coe_adCovariantDeriv (hA : IsConnectionForm A) (ξ : adTensorialForms G 
   (rfl)
 
 omit [IB.Boundaryless] in
+/-- **The covariant derivative is gauge natural**: `Φ_u^* (d_A ξ) = d_(Φ_u^* A) (Φ_u^* ξ)` for a
+section `ξ` of the adjoint bundle. -/
+theorem gaugePullback_adCovariantDeriv (hA : IsConnectionForm A) (u : gaugeGroup G P IB IG)
+    (ξ : adTensorialForms G P IB IG 0) :
+    gaugePullback u (adCovariantDeriv hβ hA ξ) =
+      adCovariantDeriv hβ (hA.mpullback_gaugeMap u.property) (gaugePullback u ξ) :=
+  Subtype.ext <| by
+    rw [coe_gaugePullback, coe_adCovariantDeriv, coe_adCovariantDeriv, coe_gaugePullback]
+    exact mpullback_gaugeCovariantDeriv β _ _ A ξ
+
+omit [IB.Boundaryless] in
 /-- A section of the adjoint bundle lies in `H⁰_A(ad P) = ker (d_A : Ω⁰(B; ad P) → Ω¹(B; ad P))`
 exactly when `d_A ξ = 0` as a form on the total space. -/
 theorem mem_ker_adCovariantDeriv_iff (hA : IsConnectionForm A) {ξ : adTensorialForms G P IB IG 0} :
@@ -401,6 +415,16 @@ theorem coe_adCovariantExtDeriv {k : ℕ} (hA : IsConnectionForm A)
     (adCovariantExtDeriv hβ hA η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG (k + 1)) =
       gaugeCovariantExtDeriv β A η :=
   (rfl)
+
+/-- **The covariant exterior derivative is gauge natural**:
+`Φ_u^* (d_A η) = d_(Φ_u^* A) (Φ_u^* η)` for a tensorial form `η` of any degree. -/
+theorem gaugePullback_adCovariantExtDeriv {k : ℕ} (hA : IsConnectionForm A)
+    (u : gaugeGroup G P IB IG) (η : adTensorialForms G P IB IG k) :
+    gaugePullback u (adCovariantExtDeriv hβ hA η) =
+      adCovariantExtDeriv hβ (hA.mpullback_gaugeMap u.property) (gaugePullback u η) :=
+  Subtype.ext <| by
+    rw [coe_gaugePullback, coe_adCovariantExtDeriv, coe_adCovariantExtDeriv, coe_gaugePullback]
+    exact mpullback_gaugeCovariantExtDeriv β _ _ A η.val
 
 /-- In degree `0` the covariant exterior derivative on tensorial forms is the covariant derivative
 of sections of the adjoint bundle. -/
