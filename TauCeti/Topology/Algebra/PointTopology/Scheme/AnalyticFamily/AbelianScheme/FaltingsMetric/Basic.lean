@@ -49,7 +49,8 @@ The names are in the namespace `TauCeti.AlgebraicGeometry.AbelianScheme`.
 
 ## References
 
-* G. Faltings, C.-L. Chai, *Degeneration of Abelian Varieties*, Chapter V, Definition 4.1.
+* G. Faltings, C.-L. Chai, *Degeneration of Abelian Varieties*, Chapter V, Definition 4.1,
+  and the proof of Proposition 4.5 for the formula by period matrix.
 * P. Deligne, Séminaire Bourbaki, exposé 616, § 1.2.
 -/
 

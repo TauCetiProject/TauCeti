@@ -37,7 +37,7 @@ The names are in the namespace `TauCeti.AlgebraicGeometry.AbelianScheme`.
 ## References
 
 * G. Faltings, C.-L. Chai, *Degeneration of Abelian Varieties*, Chapter V, the proof of
-  Proposition 4.5.
+  Lemma 3.4.
 -/
 
 public section
