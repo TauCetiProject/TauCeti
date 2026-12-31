@@ -32,13 +32,20 @@ public section
 
 universe u v
 
-/-- The lifted division ring inherits continuous inversion. -/
+/-- Inversion away from zero is continuous on a lift when it is continuous downstairs. -/
+instance {K : Type u} [Zero K] [Inv K] [TopologicalSpace K] [ContinuousInv₀ K] :
+    ContinuousInv₀ (ULift.{v} K) where
+  continuousAt_inv₀ := by
+    intro x hx
+    apply (Topology.IsEmbedding.uliftDown.isInducing.continuousAt_iff).2
+    have hx' : x.down ≠ 0 := fun h ↦ hx (ULift.ext (by simpa only [ULift.zero_down] using h))
+    simpa only [Function.comp_def, ULift.inv_down] using
+      (continuousAt_inv₀ hx').comp continuous_uliftDown.continuousAt
+
+/-- The lifted division ring inherits the topological division ring structure. -/
 instance {K : Type u} [DivisionRing K] [TopologicalSpace K] [IsTopologicalDivisionRing K] :
     IsTopologicalDivisionRing (ULift.{v} K) where
-  toContinuousInv₀ := ⟨fun {x} hx ↦
-    continuous_uliftUp.continuousAt.comp
-      ((continuousAt_inv₀ (show x.down ≠ 0 from fun h ↦ hx (ULift.ext h))).comp
-        continuous_uliftDown.continuousAt)⟩
+  toContinuousInv₀ := inferInstance
 
 
 namespace DivisionRing

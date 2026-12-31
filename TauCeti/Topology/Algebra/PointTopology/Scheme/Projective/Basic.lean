@@ -12,8 +12,6 @@ public import TauCeti.Geometry.Toric.Analytic.Fan.Comparison.SchemePoints
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.ClosedImmersion
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.FiberProduct
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Projective.Space
-public import Mathlib.Analysis.Complex.Basic
-public import TauCeti.Topology.Algebra.Field
 
 /-!
 # Points of projective schemes over a topological field
@@ -28,7 +26,7 @@ compact space. Then the structure morphism `X ⟶ Spec A` induces a proper map
 `K`-points of a projective `K`-scheme form a compact space.
 
 The compactness of `ℙⁿ(K)` holds for `K = ℂ`
-(`TauCeti.Toric.compactSpace_points_projToSpec`, through toric geometry) and for every
+(`TauCeti.SchemePointTopology.compactSpace_points_projToSpec_complex`) and for every
 nonarchimedean local field `K : Type`
 (`TauCeti.SchemePointTopology.compactSpace_points_projToSpec_of_isNonarchimedeanLocalField`, by
 normalizing homogeneous coordinates), so both cases are covered.
@@ -74,7 +72,7 @@ namespace TauCeti.SchemePointTopology
 
 attribute [local instance] topology
 
-universe u v
+universe u
 
 variable {K : Type u} [Field K] [TopologicalSpace K] [IsTopologicalDivisionRing K] [T1Space K]
   [∀ n : ℕ, CompactSpace (Points (R := K) (projToSpec K (Option (Fin n) → K)))]
@@ -165,44 +163,5 @@ instance compactSpace_of_isProjectiveOver {X : Scheme.{u}} [X.Over (Spec (.of K)
   have h : CompactSpace (Points (R := K) ((X ↘ Spec (.of K)) ≫ Spec.algebraMap K K)) :=
     ⟨by simpa using hc⟩
   rwa [hid, Category.comp_id] at h
-
-/-- The complex projective space of a finite coordinate type is compact, also when the
-coordinate field is lifted to the scheme universe. Normalize by a coordinate of largest
-complex absolute value. -/
-theorem compactSpace_points_projToSpec_ulift_complex {ι : Type u} [Finite ι] :
-    CompactSpace (SchemePointTopology.Points (R := ULift.{u} ℂ)
-      (SymmetricAlgebra.projToSpec (ULift.{u} ℂ) (ι → ULift.{u} ℂ))) := by
-  classical
-  have := Fintype.ofFinite ι
-  let B := (ULift.down : ULift.{u} ℂ → ℂ) ⁻¹' Metric.closedBall 0 1
-  have hB : IsCompact B :=
-    Homeomorph.ulift.isCompact_preimage.mpr (isCompact_closedBall _ _)
-  apply compactSpace_points_projToSpec_of_compact_normalization B hB
-  intro v hv
-  obtain ⟨i, hi⟩ := Function.ne_iff.mp hv
-  obtain ⟨k, -, hk⟩ := Finset.exists_max_image Finset.univ (fun j : ι ↦ ‖(v j).down‖)
-    ⟨i, Finset.mem_univ _⟩
-  have hk0 : v k ≠ 0 := by
-    intro h
-    have h' := hk i (Finset.mem_univ _)
-    rw [h] at h'
-    change ‖(v i).down‖ ≤ ‖(0 : ℂ)‖ at h'
-    rw [norm_zero] at h'
-    exact hi (ULift.ext (norm_eq_zero.mp (le_antisymm h' (norm_nonneg _))))
-  refine ⟨k, hk0, fun j ↦ ?_⟩
-  change dist ((v j).down / (v k).down) 0 ≤ 1
-  rw [dist_zero_right, norm_div]
-  exact (div_le_one (norm_pos_iff.mpr (fun h ↦ hk0 (ULift.ext h)))).mpr
-    (hk j (Finset.mem_univ _))
-
-/-- Compactness for complex projective points with an arbitrary finite coordinate type. -/
-instance compactSpace_points_projToSpec_complex {ι : Type} [Finite ι] :
-    CompactSpace (SchemePointTopology.Points (R := ULift.{u} ℂ)
-      (SymmetricAlgebra.projToSpec (ULift.{u} ℂ) (ι → ULift.{u} ℂ))) := by
-  classical
-  have : CompactSpace (SchemePointTopology.Points (R := ULift.{u} ℂ)
-      (SymmetricAlgebra.projToSpec (ULift.{u} ℂ) (ULift.{u} ι → ULift.{u} ℂ))) :=
-    compactSpace_points_projToSpec_ulift_complex
-  exact compactSpace_points_projToSpec_of_ulift (K := ULift.{u} ℂ) (ι := ι)
 
 end TauCeti.SchemePointTopology
