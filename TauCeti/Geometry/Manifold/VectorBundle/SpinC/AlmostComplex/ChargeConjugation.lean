@@ -136,7 +136,7 @@ theorem contMDiff_fiberwiseMap_inl_canonicalBundle {E' : Type*} [NormedAddCommGr
       (fiberwiseMap (F := Subgroup.centralizer {J₀}) (F' := Circle)
         fun x (p : (unitaryFrameLift hJ hJ₂ hJ₀ hF).P x) ↦ Extend.inl κ hκ p) := by
   let := d.chartedSpace
-  exact Extend.contMDiff_fiberwiseMap_inl hκ (contMDiff_canonicalLineCharacter hJ₀ e h₀ h₂ d)
+  exact Extend.contMDiff_inl hκ (contMDiff_canonicalLineCharacter hJ₀ e h₀ h₂ d)
 
 /-- **The equivalence `L⁻¹ ≃ K` is smooth**, from the inverse determinant bundle of the canonical
 `Spinᶜ` structure to the canonical circle bundle. -/
@@ -150,7 +150,7 @@ theorem contMDiff_fiberwiseMap_inverseDeterminantBundleEquivCanonicalBundle :
   refine contMDiff_fiberwiseMap_of_comp contMDiff_id
     (fun x q g ↦
       (inverseDeterminantBundleEquivCanonicalBundle hJ hJ₂ hJ₀ hF e h₀ h₂).map_smul x q g)
-    ((Extend.contMDiff_fiberwiseMap_inl (P := (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).P)
+    ((Extend.contMDiff_inl (P := (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).P)
       hδ (contMDiff_realDet_inv 4 hpos)).fiberwiseMap_comp
         (contMDiff_fiberwiseMap_canonicalSpinCStructureInl hJ hJ₂ hJ₀ hF e h₀ h₂ d)) ?_
   convert contMDiff_fiberwiseMap_inl_canonicalBundle hJ hJ₂ hJ₀ hF e h₀ h₂ d using 2

@@ -83,7 +83,7 @@ theorem contMDiff_fiberwiseMap_tensorMk :
       (ManifoldTotalSpace.fiberwiseMap (F := A × A) (F' := A)
         fun b (z : FiberProd P Q b) ↦ Tensor.mk A z.fst z.snd) := by
   simp only [Tensor.mk_def]
-  exact Extend.contMDiff_fiberwiseMap_inl (P := FiberProd P Q) _ (contMDiff_mul IA n)
+  exact Extend.contMDiff_inl (P := FiberProd P Q) _ (contMDiff_mul IA n)
 
 omit [ContMDiffFiberBundle n A P IB IA] in
 /-- The map `p ↦ [p, 1]` to the inverse bundle is `C^n`. -/
@@ -92,7 +92,7 @@ theorem contMDiff_fiberwiseMap_inl_inverse :
       (ManifoldTotalSpace.fiberwiseMap (F := A) (F' := A) fun b (p : P b) ↦
         Extend.inl (ContinuousMonoidHom.inv A : A →* A)
           (map_continuous (ContinuousMonoidHom.inv A)) p) :=
-  Extend.contMDiff_fiberwiseMap_inl _ (contMDiff_inv IA n)
+  Extend.contMDiff_inl _ (contMDiff_inv IA n)
 
 omit [ContMDiffFiberBundle n A P IB IA] [ContMDiffFiberBundle n A Q IB IA] in
 /-- **The equivalence `P ⊗ (P ⊗ Q⁻¹)⁻¹ ≃ Q` is `C^n`** for principal bundles with commutative Lie

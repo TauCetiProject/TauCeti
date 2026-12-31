@@ -133,24 +133,17 @@ theorem contMDiff_totalSpaceMk_mk {ρ : G →* H} (hρ : Continuous ρ) (hρ' : 
     simp only [TotalSpace.eta, Homeomorph.apply_symm_apply]).totalSpaceMk_extendMk
     hρ contMDiff_snd hρ'
 
-/-- The canonical `ρ`-equivariant map `inl : ManifoldTotalSpace G P → ManifoldTotalSpace H
-(Extend P ρ hρ)` is `C^n`. -/
+/-- The canonical `ρ`-equivariant map `p ↦ [p, 1]` to the extension along a `C^n` homomorphism,
+as a map `ManifoldTotalSpace G P → ManifoldTotalSpace H (Extend P ρ hρ)` of the fibres, is
+`C^n`. -/
 theorem contMDiff_inl {ρ : G →* H} (hρ : Continuous ρ) (hρ' : ContMDiff IG IH n ρ) :
     ContMDiff (IB.prod IG) (IB.prod IH) n
-      (fun x : ManifoldTotalSpace G P ↦ homeomorph H (Extend P ρ hρ)
-        ⟨((homeomorph G P).symm x).proj, inl ρ hρ ((homeomorph G P).symm x).snd⟩) := by
+      (fiberwiseMap (F := G) (F' := H) fun b (p : P b) ↦ inl ρ hρ p) := by
+  rw [fiberwiseMap_eq]
   simpa only [inl_def] using
     (contMDiff_id.congr fun x : ManifoldTotalSpace G P ↦ by
       simp only [TotalSpace.eta, Homeomorph.apply_symm_apply, id_eq]).totalSpaceMk_extendMk
       hρ contMDiff_const hρ'
-
-/-- The canonical map `p ↦ [p, 1]` to the extension along a `C^n` homomorphism, as a map of the
-fibres, is `C^n`. This is `TauCeti.PrincipalBundle.Extend.contMDiff_inl` for `fiberwiseMap`. -/
-theorem contMDiff_fiberwiseMap_inl {ρ : G →* H} (hρ : Continuous ρ) (hρ' : ContMDiff IG IH n ρ) :
-    ContMDiff (IB.prod IG) (IB.prod IH) n
-      (fiberwiseMap (F := G) (F' := H) fun b (p : P b) ↦ inl ρ hρ p) := by
-  rw [fiberwiseMap_eq]
-  exact contMDiff_inl hρ hρ'
 
 section EquivariantMap
 variable {K EK HK : Type*} [NormedAddCommGroup EK] [NormedSpace 𝕜 EK] [TopologicalSpace HK]
@@ -207,7 +200,7 @@ theorem TauCeti.PrincipalBundle.Equiv.contMDiff_fiberwiseMap_extend [IsTopologic
     ContMDiff (IB.prod IH) (IB.prod IH) n
       (fiberwiseMap (F := H) (F' := H) fun b ↦ (ψ.extend ρ hρ).toEquiv b) :=
   Extend.contMDiff_fiberwiseMap_of_apply_mk (σ := id) contMDiff_id
-    ((Extend.contMDiff_fiberwiseMap_inl hρ hρ').fiberwiseMap_comp hψ) fun b p h ↦ by
+    ((Extend.contMDiff_inl hρ hρ').fiberwiseMap_comp hψ) fun b p h ↦ by
       rw [extend_toEquiv_mk, Function.comp_apply, id, Extend.smul_inl]
 end SmoothExtend
 

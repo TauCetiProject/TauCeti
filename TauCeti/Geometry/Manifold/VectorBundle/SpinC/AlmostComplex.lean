@@ -124,7 +124,7 @@ theorem contMDiff_fiberwiseMap_canonicalSpinCStructureInl {E' : Type*} [NormedAd
         fun x (p : (unitaryFrameLift hJ hJ₂ hJ₀ hF).P x) ↦
           canonicalSpinCStructureInl hJ hJ₂ hJ₀ hF e h₀ h₂ p) := by
   let := d.chartedSpace
-  exact Extend.contMDiff_fiberwiseMap_inl (continuous_unitarySpinCLift hJ₀ e h₀ h₂)
+  exact Extend.contMDiff_inl (continuous_unitarySpinCLift hJ₀ e h₀ h₂)
     (contMDiff_unitarySpinCLift hJ₀ e h₀ h₂ d)
 
 end OrthonormalFrameBundle

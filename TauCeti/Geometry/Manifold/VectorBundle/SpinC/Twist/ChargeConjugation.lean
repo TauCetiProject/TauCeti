@@ -113,7 +113,7 @@ theorem contMDiff_fiberwiseMap_chargeConjEquivTwist (s : SpinCStructure F V n) :
   convert (s.contMDiff_fiberwiseMap_twistInl (L := s.inverseDeterminantBundle)).fiberwiseMap_comp
     (FiberProd.contMDiff_fiberwiseMap_mk_iff.2
       ⟨contMDiff_id.congr (congrFun ManifoldTotalSpace.fiberwiseMap_id),
-        Extend.contMDiff_fiberwiseMap_inl hδ (contMDiff_realDet_inv n hQ)⟩) using 2
+        Extend.contMDiff_inl hδ (contMDiff_realDet_inv n hQ)⟩) using 2
   funext x p
   simp only [Function.comp_apply, twistInl_def, chargeConjInl_def]
   exact s.chargeConjEquivTwist_toEquiv_inl x p
@@ -181,7 +181,7 @@ theorem contMDiff_fiberwiseMap_chargeConjTwistEquivTwist (s : SpinCStructure F V
         ⟨FiberProd.contMDiff_fiberwiseMap_fst,
           contMDiff_fiberwiseMap_tensorMk.fiberwiseMap_comp
             (FiberProd.contMDiff_fiberwiseMap_mk_iff.2
-              ⟨(Extend.contMDiff_fiberwiseMap_inl hδ
+              ⟨(Extend.contMDiff_inl hδ
                   (contMDiff_realDet_inv n hQ)).fiberwiseMap_comp
                     FiberProd.contMDiff_fiberwiseMap_fst,
                 contMDiff_fiberwiseMap_inl_inverse.fiberwiseMap_comp

@@ -228,10 +228,7 @@ theorem areaHom_curvaturePairing_groupLieAlgebraWeight
   have : ContMDiffFiberBundle ∞ Circle Q I (𝓡 1) := Extend.contMDiffFiberBundle IG hχ
   have hι : ContMDiff (I.prod IG) (I.prod (𝓡 1)) ∞
       (ManifoldTotalSpace.fiberwiseMap (F := G) (F' := Circle) ι) :=
-    (Extend.contMDiff_inl (map_continuous χ) hχ).congr fun x ↦
-      (ManifoldTotalSpace.homeomorph Circle Q).symm.injective (by
-        rw [ManifoldTotalSpace.homeomorph_symm_fiberwiseMap]
-        exact (Homeomorph.symm_apply_apply _ _).symm)
+    Extend.contMDiff_inl (map_continuous χ) hχ
   have hιG (x : M) (p : P x) (g : G) : ι x (op g • p) = op ((χ : G →* Circle) g) • ι x p :=
     Extend.inl_smul _ _ p g
   have hA' := hA.pushforwardForm (hf := hι) hχ hιG

@@ -94,8 +94,7 @@ theorem contMDiff_fiberwiseMap_chargeConjInl (s : SpinCStructure F E n) :
   -- `ι_χ` is `p ↦ [p, 1]`, whose map of total spaces is smooth.
   rw [show s.chargeConjInl = fun x p ↦ Extend.inl χ hχ p from
     funext fun x ↦ funext (s.chargeConjInl_def x)]
-  exact (Extend.contMDiff_inl _ (contMDiff_realChargeConj n hQ)).congr
-    (congrFun (ManifoldTotalSpace.fiberwiseMap_eq _))
+  exact Extend.contMDiff_inl _ (contMDiff_realChargeConj n hQ)
 
 /-- **The canonical map from the charge conjugate is smooth.** The fibrewise map `[p, h] ↦ p · χ(h)`
 from the principal bundle of the charge conjugate of a smooth `Spinᶜ` structure to that of the

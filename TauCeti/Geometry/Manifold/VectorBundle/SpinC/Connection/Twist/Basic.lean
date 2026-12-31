@@ -125,7 +125,7 @@ theorem contMDiff_fiberwiseMap_twistInl :
   -- `instContMDiffFiberBundleTwist`; `exact h` then crosses this definitional equality.
   have h := Extend.contMDiff_inl (P := FiberProd s.P L) (IB := IB) (IG := IC(n).prod (𝓡 1))
     (continuous_mulCircle _ hpos(n)) (contMDiff_realMulCircle n hpos(n))
-  rw [ManifoldTotalSpace.fiberwiseMap_eq, funext fun x ↦ funext (s.twistInl_def L x)]
+  rw [funext fun x ↦ funext (s.twistInl_def L x)]
   exact h
 
 /-- **Twisting preserves smooth equivalences**: if the equivalences `φ : s ≃ t` of `Spinᶜ`
