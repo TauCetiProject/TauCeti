@@ -38,6 +38,8 @@ on the chosen family of quasigenerators.
   multiple of a unique quasigenerator of any other family of quasigenerators of the same set.
 * `TauCeti.IsQuasigenerators.exists_equiv_pos_smul`: quasigenerators are unique up to reindexing
   and positive rational rescaling.
+* `TauCeti.IsQuasigenerators.of_equiv_pos_smul`: conversely, reindexing and positive rational
+  rescaling of quasigenerators gives quasigenerators of the same set.
 * `TauCeti.IsQuasigenerators.simplicialInterior_eq`: the interior of a simplicial monoid depends
   only on the monoid.
 * `TauCeti.isQuasigenerators_univ_single`: the unit vectors are quasigenerators of `ℕ^ι`.
@@ -66,14 +68,14 @@ structure IsQuasigenerators (F : Set (ι → ℕ)) (α : κ → ι → ℕ) : Pr
   independent over `ℚ`. -/
   linearIndependent : LinearIndependent ℚ fun k i => (α k i : ℚ)
   /-- The set `F` of which `α` is a family of quasigenerators is the simplicial monoid of `α`. -/
-  eq_coe : F = simplicialMonoid α
+  eq_simplicialMonoid : F = simplicialMonoid α
 
 /-- A family is a family of quasigenerators of `F` if and only if it is linearly independent over
 `ℚ` and `F` is its simplicial monoid. -/
 theorem isQuasigenerators_iff :
     IsQuasigenerators F α ↔
       LinearIndependent ℚ (fun k i => (α k i : ℚ)) ∧ F = simplicialMonoid α :=
-  ⟨fun h => ⟨h.linearIndependent, h.eq_coe⟩, fun h => ⟨h.1, h.2⟩⟩
+  ⟨fun h => ⟨h.linearIndependent, h.eq_simplicialMonoid⟩, fun h => ⟨h.1, h.2⟩⟩
 
 /-- A linearly independent family is a family of quasigenerators of its simplicial monoid. -/
 theorem isQuasigenerators_simplicialMonoid
@@ -92,7 +94,7 @@ theorem ne_zero (hα : IsQuasigenerators F α) (k : κ) : α k ≠ 0 := by
 /-- If `α` is a family of quasigenerators of `F`, then its member `α k` belongs to `F` for every
 index `k`. -/
 theorem apply_mem (hα : IsQuasigenerators F α) (k : κ) : α k ∈ F := by
-  rw [hα.eq_coe]
+  rw [hα.eq_simplicialMonoid]
   exact apply_mem_simplicialMonoid α k
 
 end IsQuasigenerators
@@ -104,20 +106,19 @@ variable [Finite κ] [Finite κ']
 omit [Finite κ] [Finite κ'] in
 /-- Each member of a family of quasigenerators is a nonnegative rational combination of any other
 family of quasigenerators of the same set. -/
-private theorem IsQuasigenerators.exists_nonneg_coeff [Fintype κ']
+theorem IsQuasigenerators.exists_nonneg_coeff [Fintype κ']
     (hα : IsQuasigenerators F α) (hβ : IsQuasigenerators F β) (k : κ) :
     ∃ b : κ' → ℚ, (∀ j, 0 ≤ b j) ∧ ∀ i, (α k i : ℚ) = ∑ j, b j * β j i :=
   by
-  have hmem : α k ∈ simplicialMonoid β := by
-    rw [← SetLike.mem_coe, ← hβ.eq_coe]
+  have hmem : α k ∈ (simplicialMonoid β : Set (ι → ℕ)) := by
+    rw [← hβ.eq_simplicialMonoid]
     exact hα.apply_mem k
-  have hrat : α k ∈ ratCombinations (Set.Ici (0 : ℚ)) β := by
-    rwa [← coe_simplicialMonoid]
-  exact mem_ratCombinations.1 hrat
+  rw [coe_simplicialMonoid] at hmem
+  exact mem_ratCombinations.1 hmem
 
 /-- The rational span of one family of quasigenerators is contained in the span of any other
 family of quasigenerators of the same set. -/
-private theorem span_le_span_of_isQuasigenerators
+theorem IsQuasigenerators.span_le_span
     (hα : IsQuasigenerators F α) (hβ : IsQuasigenerators F β) :
     Submodule.span ℚ (Set.range fun k i => (α k i : ℚ)) ≤
       Submodule.span ℚ (Set.range fun j i => (β j i : ℚ)) := by
@@ -133,7 +134,7 @@ private theorem span_le_span_of_isQuasigenerators
 theorem IsQuasigenerators.span_eq (hα : IsQuasigenerators F α) (hβ : IsQuasigenerators F β) :
     Submodule.span ℚ (Set.range fun k i => (α k i : ℚ)) =
       Submodule.span ℚ (Set.range fun j i => (β j i : ℚ)) :=
-  le_antisymm (span_le_span_of_isQuasigenerators hα hβ) (span_le_span_of_isQuasigenerators hβ hα)
+  le_antisymm (hα.span_le_span hβ) (hβ.span_le_span hα)
 
 /-- Two families of quasigenerators of the same set have the same cardinality. -/
 theorem IsQuasigenerators.card_eq (hα : IsQuasigenerators F α) (hβ : IsQuasigenerators F β) :
@@ -146,20 +147,6 @@ theorem IsQuasigenerators.card_eq (hα : IsQuasigenerators F α) (hβ : IsQuasig
 
 /-! ### Each quasigenerator lies on a unique ray of the other family -/
 
-omit [Finite κ] [Finite κ'] in
-/-- If a combination of a linearly independent family equals one member of the family, then the
-coefficient of that member is `1` and every other coefficient vanishes. -/
-private theorem coeff_eq_ite_of_linearIndependent [Fintype κ]
-    (hα : LinearIndependent ℚ fun k i => (α k i : ℚ)) {k : κ} {c : κ → ℚ}
-    (h : ∀ i, (α k i : ℚ) = ∑ m, c m * α m i) : c k = 1 ∧ ∀ m, m ≠ k → c m = 0 := by
-  classical
-  have hc : c = Pi.single k 1 := by
-    refine hα.fintypeLinearCombination_injective ?_
-    ext i
-    simp only [Fintype.linearCombination_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-    rw [← h i]
-    simp [Pi.single_apply]
-  simp [hc]
 
 omit [Finite κ] [Finite κ'] in
 /-- Substituting nonnegative combinations of two families of quasigenerators recovers each
@@ -171,6 +158,7 @@ private theorem exists_coeff_subst [Fintype κ] [Fintype κ']
         (∀ i, (α k i : ℚ) = ∑ j, A j * β j i) ∧
           (∀ j i, (β j i : ℚ) = ∑ m, B j m * α m i) ∧
             (∑ j, A j * B j k = 1) ∧ ∀ m, m ≠ k → ∑ j, A j * B j m = 0 := by
+  classical
   obtain ⟨A, hA, hAeq⟩ := hα.exists_nonneg_coeff hβ k
   have hB (j : κ') := hβ.exists_nonneg_coeff hα j
   choose B hBnn hBeq using hB
@@ -183,12 +171,18 @@ private theorem exists_coeff_subst [Fintype κ] [Fintype κ']
         rw [sum_comm]
         simp_rw [mul_assoc]
       _ = ∑ m, (∑ j, A j * B j m) * α m i := by simp_rw [sum_mul]
-  obtain ⟨hdiag, hoff⟩ := coeff_eq_ite_of_linearIndependent hα.linearIndependent hsubst
-  exact ⟨A, B, hA, hBnn, hAeq, hBeq, hdiag, hoff⟩
+  have hc : (fun m => ∑ j, A j * B j m) = Pi.single k 1 := by
+    refine hα.linearIndependent.fintypeLinearCombination_injective ?_
+    ext i
+    simp only [Fintype.linearCombination_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+    rw [← hsubst i]
+    simp [Pi.single_apply]
+  refine ⟨A, B, hA, hBnn, hAeq, hBeq, by simpa using congrFun hc k, fun m hm => ?_⟩
+  simpa [hm] using congrFun hc m
 
 /-- Each quasigenerator is a positive rational multiple of some member of any other family of
 quasigenerators of the same set. -/
-private theorem exists_pos_smul
+private theorem exists_pos_mul
     (hα : IsQuasigenerators F α) (hβ : IsQuasigenerators F β) (k : κ) :
     ∃ j, ∃ q : ℚ, 0 < q ∧ (∀ i, (α k i : ℚ) = q * β j i) ∧
       ∀ i, (β j i : ℚ) = q⁻¹ * α k i := by
@@ -234,31 +228,35 @@ private theorem exists_pos_smul
 the member `α k` is a positive rational multiple of `β j` for exactly one index `j`. -/
 theorem IsQuasigenerators.exists_unique_pos_smul
     (hα : IsQuasigenerators F α) (hβ : IsQuasigenerators F β) (k : κ) :
-    ∃! j, ∃ q : ℚ, 0 < q ∧ ∀ i, (α k i : ℚ) = q * β j i := by
-  obtain ⟨j, q, hq, hmul, hβj⟩ := exists_pos_smul hα hβ k
-  refine ⟨j, ⟨q, hq, hmul⟩, ?_⟩
+    ∃! j, ∃ q : ℚ, 0 < q ∧ (fun i => (α k i : ℚ)) = q • fun i => (β j i : ℚ) := by
+  obtain ⟨j, q, hq, hmul, hβj⟩ := exists_pos_mul hα hβ k
+  refine ⟨j, ⟨q, hq, funext fun i => by simp [hmul i]⟩, ?_⟩
   rintro j' ⟨q', _, hqeq⟩
   refine (hβ.linearIndependent.eq_of_smul_apply_eq_smul_apply (1 : ℚ) (q⁻¹ * q')
       j j' one_ne_zero ?_).symm
   ext i
-  simp [hβj i, hqeq i, mul_assoc]
+  have hi := congrFun hqeq i
+  simp only [Pi.smul_apply, smul_eq_mul] at hi
+  simp [hβj i, hi, mul_assoc]
 
 /-- **Uniqueness of quasigenerators.** If `α` and `β` are two finite families of quasigenerators of
 the same set `F`, there is a bijection `e` between their index sets and positive rational numbers
-`q k` such that `α k = q k • β (e k)` for every `k`, coordinatewise in `ℚ`. -/
+`q k` such that `α k = q k • β (e k)` for every `k`, as vectors with
+rational coordinates. -/
 theorem IsQuasigenerators.exists_equiv_pos_smul
     (hα : IsQuasigenerators F α) (hβ : IsQuasigenerators F β) :
     ∃ e : κ ≃ κ', ∃ q : κ → ℚ, (∀ k, 0 < q k) ∧
-      ∀ k i, (α k i : ℚ) = q k * β (e k) i := by
+      ∀ k, (fun i => (α k i : ℚ)) = q k • fun i => (β (e k) i : ℚ) := by
   have := Fintype.ofFinite κ
   have := Fintype.ofFinite κ'
   classical
   choose f hf using fun k => (hα.exists_unique_pos_smul hβ k).exists
   choose q hq using hf
   have hinj : Function.Injective f := by
-    have hinv (k : κ) : ∃ p : ℚ, 0 < p ∧ ∀ i, (β (f k) i : ℚ) = p * α k i := by
-      refine ⟨(q k)⁻¹, inv_pos.2 (hq k).1, fun i => ?_⟩
-      rw [(hq k).2 i, ← mul_assoc, inv_mul_cancel₀ (hq k).1.ne', one_mul]
+    have hinv (k : κ) :
+        ∃ p : ℚ, 0 < p ∧ (fun i => (β (f k) i : ℚ)) = p • fun i => (α k i : ℚ) := by
+      refine ⟨(q k)⁻¹, inv_pos.2 (hq k).1, ?_⟩
+      rw [(hq k).2, smul_smul, inv_mul_cancel₀ (hq k).1.ne', one_smul]
     intro k k' hkk'
     have hk' := hinv k'
     rw [← hkk'] at hk'
@@ -268,36 +266,37 @@ theorem IsQuasigenerators.exists_equiv_pos_smul
       ⟨hinj, by simpa [Nat.card_eq_fintype_card] using hα.card_eq hβ⟩
   exact ⟨Equiv.ofBijective f hbij, q, fun k => (hq k).1, fun k => (hq k).2⟩
 
-omit [Finite κ] [Finite κ'] in
-/-- If each member of `α` is a positive rational multiple of the corresponding member of `β` after
-reindexing, then the interior of `α` is contained in the interior of `β`. -/
-private theorem simplicialInterior_subset_of_equiv_pos_smul [Fintype κ] [Fintype κ']
-    {e : κ ≃ κ'} {q : κ → ℚ} (hq : ∀ k, 0 < q k)
-    (hsmul : ∀ k i, (α k i : ℚ) = q k * β (e k) i) :
-    simplicialInterior α ⊆ simplicialInterior β := by
-  intro γ hγ
-  rw [simplicialInterior_eq_ratCombinations] at hγ ⊢
-  obtain ⟨b, hb, hγ⟩ := mem_ratCombinations.1 hγ
-  refine mem_ratCombinations.2 ⟨fun j => b (e.symm j) * q (e.symm j),
-    fun j => mul_pos (hb _) (hq _), fun i => ?_⟩
-  rw [hγ i]
-  refine Fintype.sum_equiv e (fun k => b k * (α k i : ℚ))
-    (fun j => b (e.symm j) * q (e.symm j) * (β j i : ℚ)) ?_
-  intro k
-  simp [hsmul k i, mul_assoc]
 
+omit [Finite κ] [Finite κ'] in
 /-- If `α` and `β` are finite families of quasigenerators of the same set `F`, then their interiors
 `M⁺(α)` and `M⁺(β)` are equal: the interior depends only on `F`. -/
 theorem IsQuasigenerators.simplicialInterior_eq [Fintype κ] [Fintype κ']
     (hα : IsQuasigenerators F α) (hβ : IsQuasigenerators F β) :
     simplicialInterior α = simplicialInterior β := by
-  obtain ⟨e, q, hq, hsmul⟩ := hα.exists_equiv_pos_smul hβ
-  refine Set.Subset.antisymm (simplicialInterior_subset_of_equiv_pos_smul hq hsmul) ?_
-  refine simplicialInterior_subset_of_equiv_pos_smul (e := e.symm)
-    (q := fun j => (q (e.symm j))⁻¹) (fun j => inv_pos.2 (hq _)) fun j i => ?_
-  have hqj : q (e.symm j) ≠ 0 := (hq _).ne'
-  rw [hsmul (e.symm j) i, Equiv.apply_symm_apply, ← mul_assoc, inv_mul_cancel₀ hqj, one_mul]
+  obtain ⟨e, q, hq, h⟩ := hα.exists_equiv_pos_smul hβ
+  exact simplicialInterior_eq_of_equiv_pos_smul e hq h
 
+omit [Finite κ'] in
+/-- Reindexing a family of quasigenerators of `F` and rescaling each member by a positive rational
+number gives again a family of quasigenerators of `F`. -/
+theorem IsQuasigenerators.of_equiv_pos_smul (hα : IsQuasigenerators F α) (e : κ ≃ κ')
+    {q : κ → ℚ} (hq : ∀ k, 0 < q k)
+    (h : ∀ k, (fun i => (β (e k) i : ℚ)) = q k • fun i => (α k i : ℚ)) :
+    IsQuasigenerators F β := by
+  have := Fintype.ofFinite κ
+  have : Fintype κ' := Fintype.ofEquiv κ e
+  have h' (k : κ) : (fun i => (α k i : ℚ)) = (q k)⁻¹ • fun i => (β (e k) i : ℚ) := by
+    rw [h k, smul_smul, inv_mul_cancel₀ (hq k).ne', one_smul]
+  refine ⟨?_, ?_⟩
+  · have h2 := (hα.linearIndependent.units_smul fun k => Units.mk0 (q k) (hq k).ne').comp
+      e.symm e.symm.injective
+    convert h2 using 1
+    ext j i
+    have hj := congrFun (h (e.symm j)) i
+    simp only [Equiv.apply_symm_apply, Pi.smul_apply, smul_eq_mul] at hj
+    simp [hj, Units.smul_def]
+  · rw [hα.eq_simplicialMonoid,
+      simplicialMonoid_eq_of_equiv_pos_smul e (fun k => inv_pos.2 (hq k)) h']
 end TauCeti
 
 /-! ### The unit vectors -/
@@ -311,7 +310,7 @@ coordinate `k` and `0` elsewhere, are quasigenerators of all of `ℕ^ι`. -/
 theorem isQuasigenerators_univ_single [Finite ι] [DecidableEq ι] :
     IsQuasigenerators (Set.univ : Set (ι → ℕ))
       fun k : ι => (Pi.single k (1 : ℕ) : ι → ℕ) := by
-  refine ⟨?_, by simp [simplicialMonoid_single]⟩
+  refine ⟨?_, by simp⟩
   have h :
       (fun k : ι => fun i => ((Pi.single k (1 : ℕ) : ι → ℕ) i : ℚ)) =
         fun k => (Pi.single k (1 : ℚ) : ι → ℚ) := by
