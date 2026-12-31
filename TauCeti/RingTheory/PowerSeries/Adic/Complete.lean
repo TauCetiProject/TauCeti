@@ -45,6 +45,8 @@ Coleman's norm limit, are constructed.
   `coeff k f ∈ I ^ (N - k)` for every `k`.
 * `PowerSeries.WithPiTopology.isAdic_comap_constantCoeff`: for an `I`-adic coefficient ring,
   the coefficientwise topology coincides with the adic topology for this ideal.
+* `PowerSeries.WithPiTopology.isAdic_maximalIdeal`: over a local ring with its maximal-ideal-adic
+  topology, the coefficientwise topology is the adic topology of the maximal ideal of `R⟦X⟧`.
 * `PowerSeries.isHausdorff_comap_constantCoeff`, `PowerSeries.isPrecomplete_comap_constantCoeff`,
   `PowerSeries.isAdicComplete_comap_constantCoeff`: `R⟦X⟧` inherits `I`-adic Hausdorffness,
   precompleteness and completeness from `R`.
@@ -114,6 +116,15 @@ theorem WithPiTopology.isAdic_comap_constantCoeff [TopologicalSpace R] (hI : IsA
         Filter.principal_mono.mpr (Ideal.pow_le_pow_right (le_max_right _ _))⟩
     intro s hs
     simpa only [U, Filter.mem_principal] using (Filter.mem_iInf_of_directed hdir s).mp (hle hs)
+
+open scoped WithPiTopology in
+/-- Over a local ring with the adic topology of its maximal ideal, the coefficientwise topology on
+formal power series is the adic topology of the maximal ideal of `R⟦X⟧`. For a discrete field
+`k` this is the `X`-adic topology of `k⟦X⟧`. -/
+theorem WithPiTopology.isAdic_maximalIdeal [IsLocalRing R] [TopologicalSpace R]
+    (hR : IsAdic (maximalIdeal R)) : IsAdic (maximalIdeal R⟦X⟧) := by
+  rw [TauCeti.PowerSeries.maximalIdeal_eq_comap_constantCoeff]
+  exact isAdic_comap_constantCoeff _ hR
 
 /-- If `R` is `I`-adically Hausdorff, then `R⟦X⟧` is Hausdorff for the ideal of series with
 constant coefficient in `I`. -/
