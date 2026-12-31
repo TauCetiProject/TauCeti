@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Boundary
 
 import Mathlib.Topology.MetricSpace.Ultra.Pi
+import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Matrix.Ultra.Mul
 import TauCeti.Analysis.Normed.Group.TwistedDifference
 import TauCeti.Topology.MetricSpace.Ultra.Completion
@@ -90,85 +91,88 @@ variable {κ : Type*} [Fintype κ]
 open scoped Matrix.Norms.Elementwise in
 /-- **Splitting a vector for the Frobenius `ρ(U) φ`.** If functions on the circle can be split with
 error `ε` at the scale `w`, then a vector `y` is `ρ(U) φ(a) + ρ(b)` for vectors `a` and `b` that
-satisfy the same bounds up to powers of `K`, for a bound `K ≥ 1` of the entries of `U` and of the
-inverse `G` of `ρ(U)`. -/
-private theorem exists_mulVec_boundaryFrobenius_add_eq_norm_le [DecidableEq κ] {U : Matrix κ κ B₁}
-    {G : Matrix κ κ B₀} (hUG : U.map ρ * G = 1) {K : ℝ} (hK : 1 ≤ K) (hU : ‖U‖ ≤ K) (hG : ‖G‖ ≤ K)
-    {C ε w : ℝ} (hC : 0 ≤ C) (hε : 0 ≤ ε) (hw : 0 ≤ w)
-    (h : ∀ y : B₀, ∃ a b : B₁, φ a + ρ b = y ∧ ‖ρ a‖ ≤ ε * w⁻¹ * ‖y‖ ∧
-      ‖φ b‖ ≤ ε * w * ‖y‖ ∧ ‖a‖ ≤ C * ‖y‖ ∧ ‖b‖ ≤ C * ‖y‖) (y : κ → B₀) :
-    ∃ a b : κ → B₁, U.map ρ *ᵥ (φ ∘ a) + ρ ∘ b = y ∧ ‖ρ ∘ a‖ ≤ K ^ 3 * ε * w⁻¹ * ‖y‖ ∧
-      ‖U.map ρ *ᵥ (φ ∘ b)‖ ≤ K ^ 3 * ε * w * ‖y‖ ∧ ‖a‖ ≤ K ^ 2 * C * ‖y‖ ∧
-        ‖b‖ ≤ K ^ 2 * C * ‖y‖ := by
-  have hK0 : 0 ≤ K := zero_le_one.trans hK
+satisfy the same bounds up to a factor `K`, which depends only on `U`. -/
+private theorem exists_forall_mulVec_boundaryFrobenius_add_eq_norm_le_mul [DecidableEq κ]
+    {U : Matrix κ κ B₁} (hU : IsUnit (U.map ρ)) :
+    ∃ K : NNReal, ∀ C ε w : NNReal,
+      (∀ y : B₀, ∃ a b : B₁, φ a + ρ b = y ∧ ‖ρ a‖ ≤ ε * w⁻¹ * ‖y‖ ∧
+        ‖φ b‖ ≤ ε * w * ‖y‖ ∧ ‖a‖ ≤ C * ‖y‖ ∧ ‖b‖ ≤ C * ‖y‖) →
+      ∀ y : κ → B₀, ∃ a b : κ → B₁, U.map ρ *ᵥ (φ ∘ a) + ρ ∘ b = y ∧
+        ‖ρ ∘ a‖ ≤ K * ε * w⁻¹ * ‖y‖ ∧ ‖U.map ρ *ᵥ (φ ∘ b)‖ ≤ K * ε * w * ‖y‖ ∧
+          ‖a‖ ≤ K * C * ‖y‖ ∧ ‖b‖ ≤ K * C * ‖y‖ := by
+  obtain ⟨G, hUG⟩ := hU.exists_right_inv
+  obtain ⟨K, hK, hU, hG⟩ : ∃ K : NNReal, 1 ≤ K ∧ ‖U‖ ≤ K ∧ ‖G‖ ≤ K :=
+    ⟨max 1 (max ‖U‖₊ ‖G‖₊), by simp⟩
   have hmul {g : B₁ → B₀} (hg : ∀ x, ‖g x‖ ≤ ‖x‖) (v : κ → B₀) : ‖U.map g *ᵥ v‖ ≤ K * ‖v‖ :=
-    Matrix.norm_mulVec_le_of_norm_le hK0
+    Matrix.norm_mulVec_le_of_norm_le K.coe_nonneg
       (fun i j ↦ (hg _).trans (U.norm_apply_le_norm.trans hU)) v
+  refine ⟨K ^ 3, fun C ε w h y ↦ ?_⟩
   -- Split the entries of the vector `z = ρ(U)⁻¹ y`.
   set z := G *ᵥ y with hz
   have hzy : ‖z‖ ≤ K * ‖y‖ :=
-    Matrix.norm_mulVec_le_of_norm_le hK0 (fun i j ↦ G.norm_apply_le_norm.trans hG) y
+    Matrix.norm_mulVec_le_of_norm_le K.coe_nonneg (fun i j ↦ G.norm_apply_le_norm.trans hG) y
   choose a b hab ha hb ha' hb' using fun i ↦ h (z i)
+  -- The bound for `z` contributes one factor `K`, and each matrix at most one more.
   have hpi {E : Type _} [NormedAddCommGroup E] {g : κ → E} {D : ℝ} (hD : 0 ≤ D)
       (hg : ∀ i, ‖g i‖ ≤ D * ‖z i‖) : ‖g‖ ≤ D * (K * ‖y‖) :=
     (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i ↦ (hg i).trans <| by
       gcongr; exact (norm_le_pi_norm z i).trans hzy
+  have hpow {j : ℕ} (hj : j ≤ 2) {D : ℝ} (hD : 0 ≤ D) :
+      K ^ j * (D * (K * ‖y‖)) ≤ K ^ 3 * D * ‖y‖ := by
+    calc _ ≤ (K : ℝ) ^ 2 * (D * (K * ‖y‖)) := by gcongr
+      _ = _ := by ring
   have hmap (g : B₁ →ₐ[O] B₀) : g ∘ (U *ᵥ b) = U.map g *ᵥ (g ∘ b) :=
     funext (RingHom.map_mulVec (g : B₁ →+* B₀) U b)
+  push_cast
   refine ⟨a, U *ᵥ b, ?_, ?_, ?_, ?_, ?_⟩
   · rw [hmap, ← Matrix.mulVec_add, show φ ∘ a + ρ ∘ b = z from funext hab, hz,
       Matrix.mulVec_mulVec, hUG, Matrix.one_mulVec]
-  · calc _ ≤ 1 * 1 * (ε * w⁻¹ * (K * ‖y‖)) := by
-          rw [one_mul, one_mul]; exact hpi (by positivity) ha
-      _ ≤ K * K * (ε * w⁻¹ * (K * ‖y‖)) := by gcongr
-      _ = _ := by ring
-  · rw [hmap]
-    calc _ ≤ K * (K * (ε * w * (K * ‖y‖))) := by
-          refine (hmul norm_boundaryRestrict_le _).trans ?_
-          gcongr
-          refine (hmul norm_boundaryFrobenius_le _).trans ?_
-          gcongr
-          exact hpi (by positivity) hb
-      _ = _ := by ring
-  · calc ‖a‖ ≤ 1 * (C * (K * ‖y‖)) := by rw [one_mul]; exact hpi hC ha'
-      _ ≤ K * (C * (K * ‖y‖)) := by gcongr
-      _ = _ := by ring
-  · calc _ ≤ K * (C * (K * ‖y‖)) := by
-          refine (Matrix.elementwise_norm_mulVec_le_of_isUltrametricDist _ _).trans ?_
-          gcongr
-          exact hpi hC hb'
-      _ = _ := by ring
+  · rw [mul_assoc (_ ^ 3), ← NNReal.coe_inv]
+    refine (hpi (by positivity) ha).trans ?_
+    simpa only [pow_zero, one_mul] using hpow (j := 0) (by simp) (by positivity)
+  · rw [hmap, mul_assoc (_ ^ 3)]
+    refine .trans ?_ (hpow (j := 2) le_rfl (by positivity))
+    rw [pow_two, mul_assoc]
+    refine (hmul norm_boundaryRestrict_le _).trans ?_
+    gcongr
+    refine (hmul norm_boundaryFrobenius_le _).trans ?_
+    gcongr
+    exact hpi (by positivity) hb
+  · refine (hpi C.coe_nonneg ha').trans ?_
+    simpa only [pow_zero, one_mul] using hpow (j := 0) (by simp) C.coe_nonneg
+  · refine (Matrix.elementwise_norm_mulVec_le_of_isUltrametricDist _ _).trans
+      (.trans ?_ (hpow (j := 1) (by simp) C.coe_nonneg))
+    rw [pow_one]
+    gcongr
+    exact hpi C.coe_nonneg hb'
 
-open scoped Matrix.Norms.Elementwise in
 /-- For large `n`, every vector `y` splits as `ρ(U) φ(a) + ρ(b)`, where `ρ a` and `ρ(U) φ(b)` are
-smaller than `‖y‖` by a factor `η < 1` on the scales `c ^ (-n)` and `c ^ n`. -/
+smaller than `‖y‖` by a factor `η < 1` on the scales `w⁻¹` and `w`, for `w = c ^ n`. -/
 private theorem exists_forall_mulVec_boundaryFrobenius_add_eq_norm_le [DecidableEq κ]
     {U : Matrix κ κ B₁} (hU : IsUnit (U.map ρ)) :
-    ∃ N : ℕ, ∀ n : ℕ, N ≤ n → ∃ η D : NNReal, η < 1 ∧ ∀ y : κ → B₀, ∃ a b : κ → B₁,
-      U.map ρ *ᵥ (φ ∘ a) + ρ ∘ b = y ∧ ‖ρ ∘ a‖ ≤ η * (c ^ n)⁻¹ * ‖y‖ ∧
-        ‖U.map ρ *ᵥ (φ ∘ b)‖ ≤ η * c ^ n * ‖y‖ ∧ ‖a‖ ≤ D * ‖y‖ ∧ ‖b‖ ≤ D * ‖y‖ := by
+    ∃ N : ℕ, ∀ n : ℕ, N ≤ n → ∃ η D w : NNReal, η < 1 ∧ (w : ℝ) = c ^ n ∧
+      ∀ y : κ → B₀, ∃ a b : κ → B₁, U.map ρ *ᵥ (φ ∘ a) + ρ ∘ b = y ∧
+        ‖ρ ∘ a‖ ≤ η * w⁻¹ * ‖y‖ ∧ ‖U.map ρ *ᵥ (φ ∘ b)‖ ≤ η * w * ‖y‖ ∧
+          ‖a‖ ≤ D * ‖y‖ ∧ ‖b‖ ≤ D * ‖y‖ := by
   obtain ⟨θ, hθ0, hθ, h⟩ :=
     exists_forall_boundaryFrobenius_add_boundaryRestrict_eq_norm_le hpow hπ hc hr hc.1 hc.2
-  obtain ⟨G, hG⟩ := hU.exists_right_inv
-  obtain ⟨K, hK, hUK, hGK⟩ : ∃ K : ℝ, 1 ≤ K ∧ ‖U‖ ≤ K ∧ ‖G‖ ≤ K :=
-    ⟨max 1 (max ‖U‖ ‖G‖), by simp⟩
-  have hK0 : 0 < K := one_pos.trans_le hK
-  obtain ⟨N, hN⟩ := exists_pow_lt_of_lt_one (show 0 < (K ^ 3)⁻¹ by positivity) hθ
+  obtain ⟨K, hK⟩ := exists_forall_mulVec_boundaryFrobenius_add_eq_norm_le_mul hU
+  obtain ⟨N, hN⟩ := exists_mul_pow_lt (K : ℝ) hθ one_pos
   refine ⟨N, fun n hn ↦ ?_⟩
   obtain ⟨C, hC, h⟩ := h n
-  have hθn : K ^ 3 * θ ^ n < 1 := by
-    rw [← lt_inv_mul_iff₀ (by positivity), mul_one]
-    exact (pow_le_pow_of_le_one hθ0.le hθ.le hn).trans_lt hN
+  have hθn : K * θ ^ n < 1 :=
+    (mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one hθ0.le hθ.le hn) K.coe_nonneg).trans_lt hN
   lift θ to NNReal using hθ0.le
-  lift K to NNReal using hK0.le
   lift C to NNReal using hC
-  refine ⟨K ^ 3 * θ ^ n, K ^ 2 * C, by exact_mod_cast hθn, fun y ↦ ?_⟩
+  obtain ⟨w, hw⟩ : ∃ w : NNReal, (w : ℝ) = c ^ n := CanLift.prf _ (pow_nonneg hc.1.le n)
+  refine ⟨K * θ ^ n, K * C, w, by exact_mod_cast hθn, hw, fun y ↦ ?_⟩
   push_cast
-  refine exists_mulVec_boundaryFrobenius_add_eq_norm_le hG hK hUK hGK C.coe_nonneg
-    (pow_nonneg hθ0.le n) (pow_nonneg hc.1.le n) (fun y ↦ ?_) y
+  refine mod_cast hK C (θ ^ n) w (fun y ↦ ?_) y
   obtain ⟨a, b, hab, ha, hb, h⟩ := h y
-  refine ⟨a, b, hab, ?_, by rwa [← mul_pow], h⟩
-  rwa [mul_right_comm, ← div_eq_mul_inv, le_div_iff₀' (pow_pos hc.1 n)]
+  refine ⟨a, b, hab, ?_, ?_, h⟩
+  · rwa [mul_right_comm, NNReal.coe_inv, hw, ← div_eq_mul_inv, NNReal.coe_pow,
+      le_div_iff₀' (pow_pos hc.1 n)]
+  · rwa [NNReal.coe_pow, hw, ← mul_pow]
 
 /-- **The Frobenius equation on the fundamental annulus after a positive twist.** Let `U` be a
 matrix over the ring of functions on the fundamental annulus, such that its restriction `ρ(U)` to
@@ -182,7 +186,7 @@ theorem exists_forall_mulVec_boundaryFrobenius_sub_eq_norm_le [DecidableEq κ] {
   obtain ⟨N, hN⟩ := exists_forall_mulVec_boundaryFrobenius_add_eq_norm_le hU
   refine ⟨N, fun n hn ↦ ?_⟩
   lift n to ℕ using N.cast_nonneg.trans hn
-  obtain ⟨η, D, hη, h⟩ := hN n (by exact_mod_cast hn)
+  obtain ⟨η, D, w, hη, hw, h⟩ := hN n (by exact_mod_cast hn)
   -- The equation is a system of twisted differences with one component.
   let Φ : (κ → B₁) →+ (κ → B₀) :=
     (U.map ρ).mulVecLin.toAddMonoidHom.comp ((φ : B₁ →+ B₀).compLeft κ)
@@ -202,14 +206,13 @@ theorem exists_forall_mulVec_boundaryFrobenius_sub_eq_norm_le [DecidableEq κ] {
     ext i
     simp only [Function.comp_apply, Pi.smul_apply, Units.smul_def, smul_eq_mul, map_mul,
       map_intervalRingUniformizer_zpow]
-  obtain ⟨w, hw⟩ : ∃ w : NNReal, (w : ℝ) = c ^ n := CanLift.prf _ (pow_nonneg hc.1.le n)
   obtain ⟨C, hC⟩ := AddMonoidHom.exists_forall_apply_eq_norm_le_of_cyclic
     (μ := (u₁ ^ (n : ℤ) • ·)) (w := w) (D := D) (K := w) hT hT0 (fun _ i ↦ i.elim0) hη
     (fun x ↦ by rw [hν, hΦ, hΦ, hu, Matrix.mulVec_smul, zpow_neg, inv_smul_smul])
     (fun y ↦ by simp [hν, hw]) (fun x ↦ by rw [hP, hu]; simp [hP, hw])
     (fun x ↦ by simp [hw]) fun y ↦ by
       obtain ⟨a, b, hab, h⟩ := h y
-      refine ⟨a, b, ?_, by rwa [hP, hΦ, NNReal.coe_inv, hw]⟩
+      refine ⟨a, b, ?_, h⟩
       rw [sub_sub, hΦ, hP, hab, sub_self, norm_zero]
       positivity
   refine ⟨C, fun y ↦ ?_⟩

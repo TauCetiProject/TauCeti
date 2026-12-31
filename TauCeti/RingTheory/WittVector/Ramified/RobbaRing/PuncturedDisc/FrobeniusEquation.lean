@@ -84,18 +84,19 @@ local notation "D" => PuncturedPeriodDiscRing hpow hπ hc
 variable {κ : Type*} [Fintype κ]
 
 variable {hr} in
-/-- One step of the continuation: an extension of `x` to the exponents in `[q v, q r]` gives an
-extension to the exponents in `[v, q r]`. -/
-private theorem exists_restrict_eq_of_mul {M : Matrix κ κ (D r)} {y : κ → D r} {x : κ → B₁}
-    (hx : M.map res *ᵥ (boundaryFrobenius hpow hπ hc hr ∘ x) -
-      boundaryRestrict hpow hπ hc hr ∘ x = res ∘ y)
+/-- One step of the continuation. Let `X` be a vector over the annulus with exponents in
+`[q v, q r]`. If its restriction `x` to the fundamental annulus satisfies the equation on the circle
+with exponent `r`, then `X` extends to the exponents in `[v, q r]`. -/
+private theorem exists_intervalRingRestrict_eq {M : Matrix κ κ (D r)} {y : κ → D r}
     {v : ℝ} (hv : 0 < v) (hqv : 0 < q * v) (hvr : q * v ≤ r)
-    (X : κ → IntervalRing hpow hπ hc hqv (hqv.trans_le (hvr.trans r≤qr)))
-    (hX : ∀ i, intervalRingRestrict hpow hπ hc _ _ hvr r≤qr le_rfl (X i) = x i) :
+    {X : κ → IntervalRing hpow hπ hc hqv (hqv.trans_le (hvr.trans r≤qr))} {x : κ → B₁}
+    (hX : ∀ i, intervalRingRestrict hpow hπ hc _ _ hvr r≤qr le_rfl (X i) = x i)
+    (hx : M.map res *ᵥ (boundaryFrobenius hpow hπ hc hr ∘ x) -
+      boundaryRestrict hpow hπ hc hr ∘ x = res ∘ y) :
     ∃ X' : κ → IntervalRing hpow hπ hc hv (hqv.trans_le (hvr.trans r≤qr)), ∀ i,
       intervalRingRestrict hpow hπ hc _ _
-        ((le_mul_of_one_le_left hv.le (Nat.one_le_cast.2 Nat.card_pos)).trans hvr) r≤qr le_rfl
-          (X' i) = x i := by
+        (le_mul_of_one_le_left hv.le (Nat.one_le_cast.2 Nat.card_pos)) (hvr.trans r≤qr) le_rfl
+          (X' i) = X i := by
   have hvqv : v ≤ q * v := le_mul_of_one_le_left hv.le (Nat.one_le_cast.2 Nat.card_pos)
   -- The equation determines the function on `[v, r]`.
   let Z : κ → IntervalRing hpow hπ hc hv hr :=
@@ -125,8 +126,7 @@ private theorem exists_restrict_eq_of_mul {M : Matrix κ κ (D r)} {y : κ → D
     simpa only [Pi.sub_apply, Function.comp_apply, boundaryRestrict_apply, ← hX,
       intervalRingRestrict_intervalRingRestrict] using congrFun hx i
   choose X' hX' using fun i ↦ (existsUnique_intervalRingRestrict_eq hvqv hvr r≤qr (hZ i)).exists
-  refine ⟨X', fun i ↦ ?_⟩
-  rw [← hX, ← (hX' i).2, intervalRingRestrict_intervalRingRestrict]
+  exact ⟨X', fun i ↦ (hX' i).2⟩
 
 /-- **Solutions of a Frobenius equation on the fundamental annulus extend to the punctured disc.**
 Let `M` be a matrix and `y` a vector over `B_(0,r]`. If a vector `x` over the fundamental annulus
@@ -157,7 +157,8 @@ theorem existsUnique_puncturedDiscToInterval_eq_and_mulVec_puncturedDiscFrobeniu
       have hqv : q * v ≤ r :=
         (le_mul_of_one_le_left (by positivity) (one_le_pow₀ hq.le)).trans_eq hvk
       obtain ⟨X, hX⟩ := ih (q * v) (by positivity) hqv hvk
-      exact exists_restrict_eq_of_mul hx hv _ hqv X hX
+      obtain ⟨X', hX'⟩ := exists_intervalRingRestrict_eq hv _ hqv hX hx
+      exact ⟨X', fun i ↦ by rw [← hX, ← hX', intervalRingRestrict_intervalRingRestrict]⟩
   choose Y hY using fun k ↦ hext k _ (hu0 k) (hur k) (by field_simp)
   -- The extensions are compatible, because restriction is injective.
   have hcof (s : ℝ) (hs : 0 < s) (_ : s ≤ q * r) : ∃ k : ℕ, r / q ^ k ≤ s :=
