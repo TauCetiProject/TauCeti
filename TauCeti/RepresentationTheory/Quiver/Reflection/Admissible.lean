@@ -142,6 +142,16 @@ theorem isSinkAdmissible_append {q : _root_.Quiver.{v} V} {l₁ l₂ : List V} :
       IsSinkAdmissible q l₁ ∧ IsSinkAdmissible (reflectList q l₁) l₂ := by
   exact isAdmissibleWith_append _
 
+/-- A sink-admissible list that restores the quiver can be repeated arbitrarily often. -/
+theorem IsSinkAdmissible.flatten_replicate {q : _root_.Quiver.{v} V} {l : List V}
+    (hl : IsSinkAdmissible q l) (h : reflectList q l = q) (n : ℕ) :
+    IsSinkAdmissible q (List.replicate n l).flatten := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [List.replicate_succ, List.flatten_cons, isSinkAdmissible_append, h]
+    exact ⟨hl, ih⟩
+
 /-- Appending a final sink to a sink-admissible list preserves sink-admissibility. -/
 theorem IsSinkAdmissible.append_singleton {q : _root_.Quiver.{v} V} {l : List V} {i : V}
     (hl : IsSinkAdmissible q l) (hi : @IsSink V (reflectList q l) i) :

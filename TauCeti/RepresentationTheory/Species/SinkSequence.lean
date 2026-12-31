@@ -10,14 +10,13 @@ public import TauCeti.RepresentationTheory.Species.LabeledGraph
 /-!
 # Sink sequences and branch bounds
 
-Closure up to sign under pulling back across sinks gives an upper bound on the
-branch system. A sink-admissible list also gives a lower bound by pulling back the
-simple vector at each step through the preceding reflections. To recognize a word
-acting by negation over every commutative ring, it suffices to check its action on
-the integral coordinate vectors.
+Suppose a family of candidate sets contains the simple vectors and is closed up to sign
+under pulling back across sinks. If all vectors in the initial set are nonnegative,
+that set contains the branch system of the initial graph.
 
-The signed argument generalizes the two-vertex reconstruction in
-`TauCeti.RepresentationTheory.Species.RankTwo.Graph` to arbitrary labeled graphs.
+For a sink-admissible list, `pullbacks` records the simple vector at each step pulled
+back through the preceding reflections. Every nonnegative vector in the resulting
+list is a branch.
 
 ## Reference
 
@@ -30,57 +29,6 @@ public section
 namespace TauCeti.DimensionSequence.LabeledGraph
 
 variable {V : Type*} [DecidableEq V] [Fintype V]
-
-/-- Test admissibility by reading the current labels at successive vertices. -/
-instance decidableIsSinkAdmissible (G : LabeledGraph V) :
-    (l : List V) → Decidable (Quiver.IsSinkAdmissible G.toQuiver l)
-  | [] => isTrue (Quiver.isSinkAdmissible_nil _)
-  | i :: l =>
-    letI := (G.reflectAt i).decidableIsSinkAdmissible l
-    decidable_of_iff ((∀ j, G.label i j = [0, 0]) ∧
-        Quiver.IsSinkAdmissible (G.reflectAt i).toQuiver l)
-      (by rw [Quiver.isSinkAdmissible_cons, G.isSink_iff, toQuiver_reflectAt])
-
-section Scalars
-
-variable (G : LabeledGraph V) {R S : Type*} [CommRing R] [CommRing S]
-
-/-- A ring homomorphism applied to the coordinates commutes with a labeled reflection. -/
-theorem reflection_comp (f : R →+* S) (i : V) (x : V → R) :
-    G.reflection i (f ∘ x) = f ∘ G.reflection i x := by
-  funext j
-  by_cases hj : j = i
-  · subst j
-    simp [reflection_apply_self]
-  · simp [hj]
-
-/-- Changing the coefficient ring commutes with a sequence of labeled reflections. -/
-theorem reflectionList_comp (f : R →+* S) (l : List V) (x : V → R) :
-    G.reflectionList l (f ∘ x) = f ∘ G.reflectionList l x := by
-  induction l generalizing G x with
-  | nil => simp
-  | cons i l ih => simp only [reflectionList_cons, LinearEquiv.trans_apply, reflection_comp, ih]
-
-/-- Negating the integral simple vectors suffices to negate every vector over
-every commutative ring. -/
-theorem reflectionList_eq_neg_of_single {l : List V}
-    (h : ∀ i, G.reflectionList l (Pi.single i (1 : ℤ)) = -(Pi.single i 1)) (x : V → R) :
-    G.reflectionList l x = -x := by
-  have he : (G.reflectionList (R := R) l).toLinearMap = -LinearMap.id := by
-    refine (Pi.basisFun R V).ext fun i => ?_
-    have hs : (Int.castRingHom R) ∘ (Pi.single i (1 : ℤ)) = Pi.single i 1 := by
-      funext j
-      by_cases hji : j = i <;> simp [hji]
-    have hi := G.reflectionList_comp (Int.castRingHom R) l (Pi.single i 1)
-    rw [hs, h] at hi
-    simp only [Pi.basisFun_apply, LinearEquiv.coe_toLinearMap, LinearMap.neg_apply,
-      LinearMap.id_apply]
-    rw [hi, ← hs]
-    funext j
-    simp
-  exact LinearMap.congr_fun he x
-
-end Scalars
 
 section Bounds
 
@@ -107,11 +55,9 @@ theorem mem_or_neg_mem_of_reflectionList_eq_single (s : S) {l : List V} {j : V} 
     obtain ⟨t, ht, hB⟩ := hpull s i hi
     rw [← toQuiver_reflectAt, ht] at hl
     rw [reflectionList_cons, LinearEquiv.trans_apply, ht] at hj
-    have hinv : (G s).reflection i ((G s).reflection i x) = x :=
-      Module.involutive_reflection ((G s).coroot_single i) x
     rcases ih t hl hj with hy | hy
-    · simpa only [hinv] using hB _ hy
-    · simpa only [map_neg, hinv, neg_neg, or_comm] using hB _ hy
+    · simpa only [reflection_reflection] using hB _ hy
+    · simpa only [map_neg, reflection_reflection, neg_neg, or_comm] using hB _ hy
 
 /-- The signed bound gives an upper bound on the branch system whenever the candidate set
 at the initial graph is nonnegative. -/
@@ -140,6 +86,18 @@ variable (G : LabeledGraph V)
     G.pullbacks (i :: l) = Pi.single i 1 :: ((G.reflectAt i).pullbacks l).map (G.reflection i) :=
   (rfl)
 
+/-- Compute the pullbacks for `m` on the graph reached after `l`, then pull them back
+through `l` in the same order. -/
+theorem pullbacks_append (l m : List V) :
+    G.pullbacks (l ++ m) = G.pullbacks l ++
+      ((G.reflectList l).pullbacks m).map (G.reflectionList l).symm := by
+  induction l generalizing G with
+  | nil => exact (List.map_id (G.pullbacks m)).symm
+  | cons i l ih =>
+    simp only [List.cons_append, pullbacks_cons, ih, List.map_append, List.map_map,
+      reflectList_cons, reflectionList_cons, LinearEquiv.trans_symm, reflection_symm]
+    rfl
+
 @[simp] theorem length_pullbacks (l : List V) : (G.pullbacks l).length = l.length := by
   induction l generalizing G with
   | nil => simp
@@ -152,21 +110,19 @@ theorem mem_pullbacks_iff {l : List V} {x : V → ℤ} :
   induction l generalizing G x with
   | nil => simp
   | cons i l ih =>
-    have hinv (y : V → ℤ) : G.reflection i (G.reflection i y) = y :=
-      Module.involutive_reflection (G.coroot_single i) y
     rw [pullbacks_cons, List.mem_cons, List.mem_map]
     constructor
     · rintro (rfl | ⟨y, hy, rfl⟩)
       · exact ⟨[], i, l, rfl, by simp⟩
       obtain ⟨p, j, t, rfl, hj⟩ := (ih _).mp hy
       refine ⟨i :: p, j, t, rfl, ?_⟩
-      rw [reflectionList_cons, LinearEquiv.trans_apply, hinv, hj]
+      rw [reflectionList_cons, LinearEquiv.trans_apply, reflection_reflection, hj]
     · rintro ⟨_ | ⟨k, p⟩, j, t, he, hj⟩
       · obtain ⟨rfl, rfl⟩ := List.cons.inj he
         exact Or.inl (by simpa using hj)
       · obtain ⟨rfl, rfl⟩ := List.cons.inj he
         rw [reflectionList_cons, LinearEquiv.trans_apply] at hj
-        exact Or.inr ⟨_, (ih _).mpr ⟨p, j, t, rfl, hj⟩, hinv x⟩
+        exact Or.inr ⟨_, (ih _).mpr ⟨p, j, t, rfl, hj⟩, G.reflection_reflection _ x⟩
 
 /-- Each nonnegative pullback along a sink-admissible list is a branch, witnessed by the
 prefix before the corresponding sink. -/

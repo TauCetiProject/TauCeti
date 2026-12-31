@@ -12,16 +12,14 @@ import TauCeti.RepresentationTheory.Species.ShortSequences
 /-!
 # Branches of type H₃
 
-The edge exponents are three and five. The direction of each edge and the rotation
-of the five-term dimension sequence matter. A complete sink ordering returns the
-orientation while advancing the five-term label twice. Five passes return the labels
-and negate every vector.
+The dimension-sequence orientations of `CoxeterMatrix.H₃` are exactly the twenty
+graphs `h₃ a b k`. Each has fifteen branches. Five passes through any complete
+sink-admissible order restore the labels and negate every vector over any commutative
+ring. The pullbacks of the successive simple vectors give the entire branch system.
 
-The fifteen proper prefixes of this word give fifteen distinct nonnegative pullbacks.
-To handle arbitrary admissible lists, including those with negative intermediate
-vectors, we check closure up to sign across every sink of each labeled orientation.
-This uses the signed reconstruction argument of
-`TauCeti.RepresentationTheory.Species.RankTwo.Graph` in a family of twenty graphs.
+For the count we use the word obtained by repeating `h₃Order a b` five times.
+Closure of its pullbacks up to sign across sinks accounts for branches witnessed
+by arbitrary admissible lists.
 
 ## References
 
@@ -36,7 +34,7 @@ namespace TauCeti.DimensionSequence.LabeledGraph
 /-- The path of type H₃. The first flag directs the three-edge from 0 to 1 when true,
 the second directs the five-edge from 1 to 2 when true. The rotation starts at
 `[1, 2, 2, 1, 3]` in the order used by the sink recurrence. -/
-@[expose] def h₃ (a b : Bool) (k : Fin 5) : LabeledGraph (Fin 3) where
+def h₃ (a b : Bool) (k : Fin 5) : LabeledGraph (Fin 3) where
   label i j :=
     if (i, j) = (if a then (0, 1) else (1, 0)) then [1, 1, 1]
     else if (i, j) = (if b then (1, 2) else (2, 1)) then [1, 2, 2, 1, 3].rotate k.val
@@ -50,6 +48,13 @@ the second directs the five-edge from 1 to 2 when true. The rotation starts at
       if (i, j) = (if a then (0, 1) else (1, 0)) then [1, 1, 1]
       else if (i, j) = (if b then (1, 2) else (2, 1)) then [1, 2, 2, 1, 3].rotate k.val
       else [0, 0] := (rfl)
+
+/-- Reflection reverses each incident edge and advances the five-term label at 1 and 2. -/
+@[simp] theorem reflectAt_h₃ (a b : Bool) (k : Fin 5) (i : Fin 3) :
+    (h₃ a b k).reflectAt i = h₃ (if i = 2 then a else !a) (if i = 0 then b else !b)
+      (if i = 0 then k else k + 1) := by
+  ext j l : 3
+  decide +revert +kernel
 
 /-- Each choice of directions and rotation orients the Coxeter matrix of type H₃. -/
 @[simp] theorem isOrientation_h₃ (a b : Bool) (k : Fin 5) :
@@ -118,20 +123,17 @@ theorem isSinkAdmissible_h₃_replicate {a b : Bool} {k : Fin 5} {l : List (Fin 
   have hnd := hp.nodup_iff.mpr (by decide)
   have hall : ∀ i, i ∈ l := fun i =>
     hp.mem_iff.mpr ((by decide : ∀ j : Fin 3, j ∈ [0, 1, 2]) i)
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [List.replicate_succ, List.flatten_cons, Quiver.isSinkAdmissible_append,
-      Quiver.reflectList_eq_self _ hnd hall]
-    exact ⟨hl, ih⟩
+  exact hl.flatten_replicate (Quiver.reflectList_eq_self _ hnd hall) n
 
 private abbrev State := Bool × Bool × Fin 5
 
 private def diagram (s : State) := h₃ s.1 s.2.1 s.2.2
 
+variable {G : LabeledGraph (Fin 3)}
+
 /-- Five passes through all vertices restore the labels in any order, since each
 edge is reversed ten times. -/
-theorem IsOrientation.reflectList_H₃ {G : LabeledGraph (Fin 3)}
+theorem IsOrientation.reflectList_flatten_replicate_five_eq_self_H₃
     (h : G.IsOrientation CoxeterMatrix.H₃) {l : List (Fin 3)} (hp : l.Perm [0, 1, 2]) :
     G.reflectList (List.replicate 5 l).flatten = G := by
   obtain ⟨a, b, k, rfl⟩ := h.exists_eq_h₃
@@ -142,7 +144,7 @@ theorem IsOrientation.reflectList_H₃ {G : LabeledGraph (Fin 3)}
 
 /-- Five passes through any complete sink-admissible order negate every vector.
 The coefficients come from the current labels at each of the fifteen steps. -/
-theorem IsOrientation.reflectionList_H₃ {G : LabeledGraph (Fin 3)}
+theorem IsOrientation.reflectionList_flatten_replicate_five_eq_neg_H₃
     (h : G.IsOrientation CoxeterMatrix.H₃) {l : List (Fin 3)}
     (hp : l.Perm [0, 1, 2]) (hl : Quiver.IsSinkAdmissible G.toQuiver l)
     {R : Type*} [CommRing R] (x : Fin 3 → R) :
@@ -154,20 +156,18 @@ theorem IsOrientation.reflectionList_H₃ {G : LabeledGraph (Fin 3)}
       ∀ i, (diagram s).reflectionList (List.replicate 5 p).flatten (Pi.single i (1 : ℤ)) =
         -(Pi.single i 1)) (a, b, k) l (List.mem_permutations'.mpr hp) hl
 
-private def word (s : State) := (List.replicate 5 (h₃Order s.1 s.2.1)).flatten
-
--- Each incident edge reverses. The five-term label advances at vertices 1 and 2.
 private def next (s : State) (i : Fin 3) : State :=
   (if i = 2 then s.1 else !s.1, if i = 0 then s.2.1 else !s.2.1,
    if i = 0 then s.2.2 else s.2.2 + 1)
 
-private theorem reflectAt_diagram (s : State) (i : Fin 3) :
-    (diagram s).reflectAt i = diagram (next s i) := by
-  ext j k : 3
-  exact (by decide +kernel : ∀ t : State, ∀ u v w,
-    ((diagram t).reflectAt u).label v w = (diagram (next t u)).label v w) s i j k
+private def candidates (s : State) :=
+  (diagram s).pullbacks (List.replicate 5 (h₃Order s.1 s.2.1)).flatten
 
-private def candidates (s : State) := (diagram s).pullbacks (word s)
+private theorem pullbacks_perm_candidates :
+    ∀ s : State, ∀ p ∈ ([0, 1, 2] : List (Fin 3)).permutations',
+      Quiver.IsSinkAdmissible (diagram s).toQuiver p →
+        ((diagram s).pullbacks (List.replicate 5 p).flatten).Perm (candidates s) := by
+  decide +kernel
 
 private theorem simple_mem_candidates :
     ∀ s i, Pi.single i 1 ∈ candidates s := by decide +kernel
@@ -182,27 +182,27 @@ private theorem reflection_mem_candidates :
       ∀ x ∈ candidates (next s i), (diagram s).reflection i x ∈ candidates s ∨
         -((diagram s).reflection i x) ∈ candidates s := by decide +kernel
 
-/-- Five passes suffice to reconstruct the entire branch system from the successive
-sink simples, even though its definition allows arbitrary admissible lists. -/
-theorem branchSystem_h₃ (a b : Bool) (k : Fin 5) :
-    (h₃ a b k).branchSystem =
-      {x | x ∈ (h₃ a b k).pullbacks (List.replicate 5 (h₃Order a b)).flatten} := by
-  refine Set.Subset.antisymm ?_ fun x hx =>
-    (h₃ a b k).mem_branchSystem_of_mem_pullbacks
-      (isSinkAdmissible_h₃_replicate (h₃Order_perm a b) (isSinkAdmissible_h₃Order a b k) k 5)
-      hx (nonneg_candidates (a, b, k) x hx)
-  refine branchSystem_subset_of_reflection diagram (fun s => {x | x ∈ candidates s})
-    simple_mem_candidates ?_ (a, b, k) (nonneg_candidates (a, b, k))
-  intro s i hi
-  exact ⟨next s i, reflectAt_diagram s i,
-    reflection_mem_candidates s i (((diagram s).isSink_iff i).mp hi)⟩
+/-- Five passes through any complete sink-admissible order reconstruct the entire branch
+system from the successive sink simples. -/
+theorem IsOrientation.branchSystem_H₃ (h : G.IsOrientation CoxeterMatrix.H₃)
+    {l : List (Fin 3)} (hp : l.Perm [0, 1, 2]) (hl : Quiver.IsSinkAdmissible G.toQuiver l) :
+    G.branchSystem = {x | x ∈ G.pullbacks (List.replicate 5 l).flatten} := by
+  obtain ⟨a, b, k, rfl⟩ := h.exists_eq_h₃
+  have hperm := pullbacks_perm_candidates (a, b, k) l (List.mem_permutations'.mpr hp) hl
+  have hsub := branchSystem_subset_of_reflection diagram (fun s => {x | x ∈ candidates s})
+    simple_mem_candidates (fun s i hi => ⟨next s i, reflectAt_h₃ s.1 s.2.1 s.2.2 i,
+      reflection_mem_candidates s i (((diagram s).isSink_iff i).mp hi)⟩)
+    (a, b, k) (nonneg_candidates (a, b, k))
+  refine Set.Subset.antisymm (fun _ hx => hperm.mem_iff.mpr (hsub hx)) fun x hx => ?_
+  exact (h₃ a b k).mem_branchSystem_of_mem_pullbacks (isSinkAdmissible_h₃_replicate hp hl k 5)
+    hx (nonneg_candidates (a, b, k) x (hperm.mem_iff.mp hx))
 
 /-- Type H₃ has fifteen branches in every orientation and rotation. -/
-theorem IsOrientation.ncard_branchSystem_H₃ {G : LabeledGraph (Fin 3)}
+theorem IsOrientation.ncard_branchSystem_H₃
     (h : G.IsOrientation CoxeterMatrix.H₃) : G.branchSystem.ncard = 15 := by
   obtain ⟨a, b, k, rfl⟩ := h.exists_eq_h₃
   have he : (h₃ a b k).branchSystem = ↑(candidates (a, b, k)).toFinset := by
-    rw [branchSystem_h₃]
+    rw [h.branchSystem_H₃ (h₃Order_perm a b) (isSinkAdmissible_h₃Order a b k)]
     ext x
     exact List.mem_toFinset.symm
   rw [he, Set.ncard_coe_finset, List.toFinset_card_of_nodup (nodup_candidates _)]
@@ -210,7 +210,7 @@ theorem IsOrientation.ncard_branchSystem_H₃ {G : LabeledGraph (Fin 3)}
   cases a <;> cases b <;> rfl
 
 /-- The branch system of any dimension-sequence orientation of H₃ is finite. -/
-theorem IsOrientation.finite_branchSystem_H₃ {G : LabeledGraph (Fin 3)}
+theorem IsOrientation.finite_branchSystem_H₃
     (h : G.IsOrientation CoxeterMatrix.H₃) : G.branchSystem.Finite :=
   Set.finite_of_ncard_ne_zero (by rw [h.ncard_branchSystem_H₃]; decide)
 

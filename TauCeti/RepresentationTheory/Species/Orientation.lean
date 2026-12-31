@@ -66,6 +66,20 @@ theorem reflectAt [DecidableEq V] (h : G.IsOrientation C) (i : V) :
       simpa only [label_reflectAt_of_ne_of_ne _ hj hk, label_reflectAt_of_ne_of_ne _ hk hj]
         using h.edge j k hjk
 
+/-- Reversing all arrows and reading each label backwards preserves the Coxeter diagram. -/
+theorem op (h : G.IsOrientation C) : G.op.IsOrientation C where
+  loopless i := by simp [h.loopless]
+  edge i j hij := by
+    have rev (l : List ℕ) : l.reverse = [0, 0] ↔ l = [0, 0] := List.reverse_eq_iff
+    simpa only [label_op, List.length_reverse, rev, or_comm, and_comm] using h.edge i j hij
+
+/-- Reflecting at any list of vertices preserves the underlying Coxeter diagram. -/
+theorem reflectList [DecidableEq V] (h : G.IsOrientation C) (l : List V) :
+    (G.reflectList l).IsOrientation C := by
+  induction l generalizing G with
+  | nil => exact h
+  | cons i _ ih => exact ih (h.reflectAt i)
+
 end IsOrientation
 
 end TauCeti.DimensionSequence.LabeledGraph

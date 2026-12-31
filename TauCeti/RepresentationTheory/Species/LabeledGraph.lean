@@ -20,7 +20,9 @@ order of Dowbor–Ringel–Simson this moves the last coefficient to the front.
 The underlying quiver determines which lists of vertices are sink-admissible. The linear
 maps along such a list use the **current** labels, which can change even when the underlying
 quiver returns to its original orientation. The branch system consists of the nonnegative
-integral vectors taken to a coordinate vector by one of these composites.
+integral vectors taken to a coordinate vector by one of these composites. The linear
+action commutes with change of scalars, so negation on the integral coordinate vectors
+implies negation on every vector over any commutative ring.
 
 The graph and linear operations support computation on concrete finite examples,
 including reduction of the successive labels and coordinates by `decide`.
@@ -180,6 +182,16 @@ theorem isSinkAdmissible_iff (l : List V) :
   refine forall_congr' fun s => forall_congr' fun t => forall_congr' fun i => ?_
   rw [← toQuiver_reflectList, isSink_iff]
 
+/-- Test admissibility by reading the current labels at successive vertices. -/
+instance decidableIsSinkAdmissible [Fintype V] (G : LabeledGraph V) :
+    (l : List V) → Decidable (Quiver.IsSinkAdmissible G.toQuiver l)
+  | [] => isTrue (Quiver.isSinkAdmissible_nil _)
+  | i :: l =>
+    letI := (G.reflectAt i).decidableIsSinkAdmissible l
+    decidable_of_iff ((∀ j, G.label i j = [0, 0]) ∧
+        Quiver.IsSinkAdmissible (G.reflectAt i).toQuiver l)
+      (by rw [Quiver.isSinkAdmissible_cons, G.isSink_iff, toQuiver_reflectAt])
+
 /-- Undo the graph changes by taking the opposite graph and reflecting in reverse order. -/
 @[simp] theorem reflectList_reverse_op_reflectList (l : List V) :
     (G.reflectList l).op.reflectList l.reverse = G.op := by
@@ -236,6 +248,10 @@ vertex we use just the incoming labels from other vertices, ignoring loops. -/
     (G.reflection (R := R) i).symm = G.reflection i :=
   Module.reflection_symm _
 
+@[simp] theorem reflection_reflection (i : V) (x : V → R) :
+    G.reflection i (G.reflection i x) = x :=
+  Module.involutive_reflection (G.coroot_single i) x
+
 @[simp] theorem reflection_apply_of_ne {i j : V} (hj : j ≠ i) (x : V → R) :
     G.reflection i x j = x j := by
   simp [reflection, Module.reflection_apply, Pi.single_eq_of_ne hj]
@@ -291,6 +307,47 @@ theorem reflectionList_append (l m : List V) :
     ext x : 1
     simp only [List.cons_append, reflectionList_cons, ih, reflectList_cons,
       LinearEquiv.trans_apply]
+
+section Scalars
+
+variable {S : Type*} [CommRing S]
+
+/-- A ring homomorphism applied to the coordinates commutes with a labeled reflection. -/
+theorem reflection_comp (f : R →+* S) (i : V) (x : V → R) :
+    G.reflection i (f ∘ x) = f ∘ G.reflection i x := by
+  funext j
+  by_cases hj : j = i
+  · subst j
+    simp [reflection_apply_self]
+  · simp [hj]
+
+/-- Changing the coefficient ring commutes with a sequence of labeled reflections. -/
+theorem reflectionList_comp (f : R →+* S) (l : List V) (x : V → R) :
+    G.reflectionList l (f ∘ x) = f ∘ G.reflectionList l x := by
+  induction l generalizing G x with
+  | nil => simp
+  | cons i l ih => simp only [reflectionList_cons, LinearEquiv.trans_apply, reflection_comp, ih]
+
+/-- Negating the integral simple vectors suffices to negate every vector over
+every commutative ring. -/
+theorem reflectionList_eq_neg_of_single {l : List V}
+    (h : ∀ i, G.reflectionList l (Pi.single i (1 : ℤ)) = -(Pi.single i 1)) (x : V → R) :
+    G.reflectionList l x = -x := by
+  have he : (G.reflectionList (R := R) l).toLinearMap = -LinearMap.id := by
+    refine (Pi.basisFun R V).ext fun i => ?_
+    have hs : (Int.castRingHom R) ∘ (Pi.single i (1 : ℤ)) = Pi.single i 1 := by
+      funext j
+      by_cases hji : j = i <;> simp [hji]
+    have hi := G.reflectionList_comp (Int.castRingHom R) l (Pi.single i 1)
+    rw [hs, h] at hi
+    simp only [Pi.basisFun_apply, LinearEquiv.coe_toLinearMap, LinearMap.neg_apply,
+      LinearMap.id_apply]
+    rw [hi, ← hs]
+    funext j
+    simp
+  exact LinearMap.congr_fun he x
+
+end Scalars
 
 /-- Reverse the entire linear action using the terminal labels and source reflections. -/
 theorem reflectionList_symm (l : List V) :
