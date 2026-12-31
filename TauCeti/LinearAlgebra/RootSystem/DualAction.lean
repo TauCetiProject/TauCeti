@@ -37,8 +37,12 @@ action is built.
   transport along equivalences of root pairings (`RootPairing.Equiv.autFlip_autCongr`), and
   dualizing twice gives back `μ`.
 
-All statements hold for root pairings over an arbitrary commutative ring and an arbitrary group
-`Γ`; those not about the kernel or the image only need `Γ` to be a monoid.
+The statements hold for root pairings over an arbitrary commutative ring, with two exceptions. The
+one on dominance of coweights (`RootPairing.Base.coweightEquiv_apply_mem_dominantChamber_flip_iff`)
+needs a preorder on the ring. The one on `2ρ^∨`
+(`RootPairing.Base.coweightEquiv_symm_twoWeylVector_flip`) needs characteristic zero and finitely
+many roots. The group `Γ` is arbitrary, and the statements not about the kernel or the image only
+need `Γ` to be a monoid.
 
 ## Main definitions
 
