@@ -89,6 +89,10 @@ This file records general-purpose facts about open subsets of schemes.
   `AlgebraicGeometry.Scheme.Hom.isUnit_appLE_iff_le_preimage_basicOpen`: a section restricts,
   respectively pulls back, to a unit exactly on the opens contained in, respectively mapped into,
   its basic open.
+* `AlgebraicGeometry.Scheme.isUnit_basicOpen_ι_appTop`: a global function pulls back to a unit on
+  the open subscheme where it is invertible.
+* `AlgebraicGeometry.Scheme.Opens.toSpecΓ_SpecMap_inj`: a morphism from an open subscheme to
+  `Spec R` is determined by the ring homomorphism from `R` to its functions.
 * `AlgebraicGeometry.Scheme.restrictionAlgebra`,
   `AlgebraicGeometry.Scheme.algebraMap_restrictionAlgebra` and
   `AlgebraicGeometry.Scheme.algebraMap_section_basicOpen`: `Γ(X, V)` as a `Γ(X, U)`-algebra via
@@ -699,6 +703,23 @@ lemma Scheme.Hom.isUnit_appLE_iff_le_preimage_basicOpen (f : X ⟶ Y) {W : X.Ope
     (e : W ≤ f ⁻¹ᵁ V) (r : Γ(Y, V)) :
     IsUnit (f.appLE V W e r) ↔ W ≤ f ⁻¹ᵁ Y.basicOpen r := by
   rw [Scheme.Hom.appLE, CommRingCat.comp_apply, X.isUnit_res_iff_le_basicOpen, f.preimage_basicOpen]
+
+/-- The pullback of a global function `t` to the open where it is invertible is a unit. -/
+lemma Scheme.isUnit_basicOpen_ι_appTop (t : Γ(X, ⊤)) :
+    IsUnit ((X.basicOpen t).ι.appTop t) := by
+  rw [Scheme.Opens.ι_appTop]
+  exact (X.isUnit_res_iff_le_basicOpen _ t).mpr (Scheme.Opens.ι_image_top _).le
+
+/-- A morphism from an open subscheme `V` to an affine scheme `Spec R` is determined by the ring
+homomorphism from `R` to the functions on `V`. -/
+lemma Scheme.Opens.toSpecΓ_SpecMap_inj {V : X.Opens} {R : CommRingCat.{u}} {φ φ' : R ⟶ Γ(X, V)} :
+    V.toSpecΓ ≫ Spec.map φ = V.toSpecΓ ≫ Spec.map φ' ↔ φ = φ' := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩
+  have h' := congrArg Scheme.Hom.appTop h
+  rw [Scheme.Hom.comp_appTop, Scheme.Hom.comp_appTop, Scheme.Opens.toSpecΓ_appTop,
+    Scheme.ΓSpecIso_naturality_assoc, Scheme.ΓSpecIso_naturality_assoc, cancel_epi,
+    cancel_mono] at h'
+  exact h'
 
 /-- `Γ(X, V)` as a `Γ(X, U)`-algebra through restriction of functions, for opens `V ≤ U`. -/
 noncomputable abbrev Scheme.restrictionAlgebra {V : X.Opens} (hVU : V ≤ U) :
