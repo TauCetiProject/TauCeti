@@ -49,8 +49,8 @@ this the multiplication of `G` is assumed to be separately continuous.
   `TauCeti.HaarMeasureWithValues.relConjModulus_eq_one`: the character is trivial on the elements of
   `P ∩ N` that lie in a compact open subgroup of `N`, hence on `P ∩ N` if these subgroups cover `N`,
   and it is trivial if `N ≤ H`.
-* `TauCeti.HaarMeasureWithValues.isSmoothCharacter_relConjModulus`: the character is smooth if `G` is
-  a topological group.
+* `TauCeti.HaarMeasureWithValues.isSmoothCharacter_relConjModulus`: the character is smooth if `G`
+  is a topological group.
 
 ## References
 
