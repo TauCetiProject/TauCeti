@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Polynomial.L1Norm
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Multiset
 import TauCeti.Analysis.Normed.Ring.Multiset
 import TauCeti.Analysis.Polynomial.Monic.RootBound
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 
 /-!
 # Coefficient bounds in terms of root bounds
@@ -50,6 +51,8 @@ polynomial whose coefficients lie within `3 / 4` of those of the approximate pro
   remaining roots have norm at most `B`.
 * `Polynomial.norm_coeff_le_of_roots_erase_le`: every coefficient `p.coeff (n - k)` (`k ≤ n`) of
   a monic split polynomial with a root `w` and all remaining roots of norm at most `B`.
+* `Polynomial.l1Norm_mul_X_sub_C_le`: multiplying by `X - a` scales the l¹-norm by at most
+  `1 + ‖a‖`.
 * `Polynomial.l1Norm_mul_prod_X_sub_C_le`, `Polynomial.l1Norm_prod_X_sub_C_le`,
   `Polynomial.norm_coeff_prod_X_sub_C_le`: multiplying by `∏ₖ (X - zₖ)` with `‖zₖ‖ ≤ Mₖ` scales
   the l¹-norm by at most `∏ₖ (1 + Mₖ)`, bounding the l¹-norm and coefficients of the product.
@@ -118,50 +121,37 @@ theorem norm_coeff_le_of_roots_erase_le [NormOneClass R] {p : R[X]} {B : ℝ} (h
       (p.natDegree - 1).choose (k - 1) * ‖w‖ * B ^ (k - 1) +
         (p.natDegree - 1).choose k * B ^ k := by
   have hw' : w ∈ p.roots := (mem_roots hp.ne_zero).mpr hw
-  have hdeg : 1 ≤ p.natDegree := by
-    rw [hs.natDegree_eq_card_roots]
-    exact Multiset.card_pos_iff_exists_mem.mpr ⟨w, hw'⟩
-  rcases k.eq_zero_or_pos with rfl | hk
-  · simp only [Nat.sub_zero, hp.coeff_natDegree, norm_one, zero_tsub, Nat.choose_zero_right,
-      Nat.cast_one, one_mul, pow_zero, mul_one]
-    linarith [norm_nonneg w]
-  rcases hkn.eq_or_lt with rfl | hkn'
-  · rw [Nat.sub_self, Nat.choose_self, Nat.choose_eq_zero_of_lt (by omega)]
-    simpa using norm_coeff_zero_le_norm_mul_pow_of_roots_erase_le hp hs hw hB
-  set s := p.roots.erase w
-  set q := (s.map (X - C ·)).prod
-  have hscard : s.card = p.natDegree - 1 := by
+  have hcard : (p.roots.erase w).card = p.natDegree - 1 := by
     rw [Multiset.card_erase_of_mem hw', hs.natDegree_eq_card_roots, Nat.pred_eq_sub_one]
-  have hfac : (X - C w) * q = p := by
-    conv_rhs => rw [hs.eq_prod_roots_of_monic hp, ← Multiset.cons_erase hw']
-    simp [s, q]
-  have hqcoeff (j : ℕ) (hj : j ≤ s.card) :
-      ‖q.coeff (s.card - j)‖ ≤ (p.natDegree - 1).choose j * B ^ j := by
-    rw [Multiset.norm_coeff_prod_X_sub_C (Nat.sub_le _ _), Nat.sub_sub_self hj, ← hscard]
-    exact Multiset.norm_esymm_le hB j
-  have hsplit : p.coeff (p.natDegree - k) =
-      q.coeff (s.card - k) - w * q.coeff (s.card - (k - 1)) := by
-    have h := coeff_X_sub_C_mul (p := q) (r := w) (a := s.card - k)
-    have h1 : s.card - k + 1 = p.natDegree - k := by omega
-    have h2 : p.natDegree - k = s.card - (k - 1) := by omega
-    rw [hfac, h1] at h
-    exact h.trans (by rw [h2])
-  have h1 := hqcoeff k (by omega)
-  have h2 := hqcoeff (k - 1) (by omega)
-  rw [hsplit]
-  calc ‖q.coeff (s.card - k) - w * q.coeff (s.card - (k - 1))‖
-      ≤ ‖q.coeff (s.card - k)‖ + ‖w‖ * ‖q.coeff (s.card - (k - 1))‖ :=
-        (norm_sub_le _ _).trans (add_le_add le_rfl (norm_mul_le _ _))
-    _ ≤ (p.natDegree - 1).choose k * B ^ k +
-          ‖w‖ * ((p.natDegree - 1).choose (k - 1) * B ^ (k - 1)) := by gcongr
-    _ = (p.natDegree - 1).choose (k - 1) * ‖w‖ * B ^ (k - 1) +
-          (p.natDegree - 1).choose k * B ^ k := by ring
+  have hesymm (j : ℕ) : ‖(p.roots.erase w).esymm j‖ ≤ (p.natDegree - 1).choose j * B ^ j :=
+    hcard ▸ Multiset.norm_esymm_le hB j
+  -- up to sign, the coefficient is the elementary symmetric function `eₖ` of the roots
+  have hcoeff : ‖p.coeff (p.natDegree - k)‖ = ‖p.roots.esymm k‖ := by
+    have h := Multiset.norm_coeff_prod_X_sub_C (s := p.roots) (Nat.sub_le _ k)
+    rwa [← hs.eq_prod_roots_of_monic hp, ← hs.natDegree_eq_card_roots, Nat.sub_sub_self hkn] at h
+  rw [hcoeff, ← Multiset.cons_erase hw']
+  cases k with
+  | zero => simp [Multiset.esymm]
+  | succ j =>
+    rw [Multiset.esymm_cons, Nat.add_sub_cancel]
+    calc ‖(p.roots.erase w).esymm (j + 1) + w * (p.roots.erase w).esymm j‖
+        ≤ ‖(p.roots.erase w).esymm (j + 1)‖ + ‖w‖ * ‖(p.roots.erase w).esymm j‖ :=
+          (norm_add_le _ _).trans (by gcongr; exact norm_mul_le _ _)
+      _ ≤ (p.natDegree - 1).choose (j + 1) * B ^ (j + 1) +
+            ‖w‖ * ((p.natDegree - 1).choose j * B ^ j) := by gcongr <;> exact hesymm _
+      _ = (p.natDegree - 1).choose j * ‖w‖ * B ^ j +
+            (p.natDegree - 1).choose (j + 1) * B ^ (j + 1) := by ring
 
 end Roots
 
 section RootProduct
 
 open scoped Finset
+
+/-- Multiplying by `X - C a` multiplies the coefficient l¹-norm by at most `1 + ‖a‖`. -/
+theorem l1Norm_mul_X_sub_C_le {R : Type*} [SeminormedRing R] (Q : R[X]) (a : R) :
+    (Q * (X - C a)).l1Norm ≤ Q.l1Norm * (1 + ‖a‖) := by
+  simpa [sub_eq_add_neg] using l1Norm_mul_X_add_C_le Q (-a)
 
 variable {R : Type*} [SeminormedCommRing R] {ι : Type*}
 
@@ -175,19 +165,12 @@ theorem l1Norm_mul_prod_X_sub_C_le (Q : R[X]) (s : Finset ι) (z : ι → R) {M 
   induction s using Finset.induction_on with
   | empty => simp
   | insert a s ha ih =>
-    rw [Finset.prod_insert ha, Finset.prod_insert ha, mul_left_comm]
     have hza := hz a (Finset.mem_insert_self a s)
-    have hstep : ((X - C (z a)) * (Q * ∏ i ∈ s, (X - C (z i)))).l1Norm ≤
-        (1 + ‖z a‖) * (Q * ∏ i ∈ s, (X - C (z i))).l1Norm := by
-      rw [mul_comm (X - C (z a)), mul_comm (1 + ‖z a‖), ← norm_neg (z a), sub_eq_add_neg X, ← C_neg]
-      exact l1Norm_mul_X_add_C_le _ (-z a)
     have hih := ih fun i hi ↦ hz i (Finset.mem_insert_of_mem hi)
     have : 0 ≤ (Q * ∏ i ∈ s, (X - C (z i))).l1Norm := l1Norm_nonneg _
-    have : 0 ≤ 1 + M a := by linarith [norm_nonneg (z a)]
-    calc ((X - C (z a)) * (Q * ∏ i ∈ s, (X - C (z i)))).l1Norm
-        ≤ (1 + ‖z a‖) * (Q * ∏ i ∈ s, (X - C (z i))).l1Norm := hstep
-      _ ≤ (1 + M a) * (Q.l1Norm * ∏ i ∈ s, (1 + M i)) := by gcongr
-      _ = Q.l1Norm * ((1 + M a) * ∏ i ∈ s, (1 + M i)) := by ring
+    rw [Finset.prod_insert ha, Finset.prod_insert ha, mul_comm (X - C (z a)), ← mul_assoc,
+      mul_comm (1 + M a), ← mul_assoc]
+    exact (l1Norm_mul_X_sub_C_le _ _).trans (by gcongr; exact this.trans hih)
 
 /-- **Coefficient length of a root product.** If `‖z i‖ ≤ M i` for every `i ∈ s`, the
 coefficient l¹-norm of `∏ i ∈ s, (X - C (z i))` is at most `∏ i ∈ s, (1 + M i)`. -/
@@ -223,12 +206,8 @@ theorem l1Norm_prod_X_sub_C_sub_prod_X_sub_C_le (s : Finset ι) (z w : ι → R)
     have hprod : (C (z a - w a) * ∏ i ∈ s, (X - C (z i))).l1Norm ≤ ‖z a - w a‖ * (1 + M) ^ #s := by
       simpa only [l1Norm_C, Finset.prod_const] using l1Norm_mul_prod_X_sub_C_le (C (z a - w a)) s z
         (M := fun _ ↦ M) fun i hi ↦ hz i (Finset.mem_insert_of_mem hi)
-    have hleft : ((X - C (w a)) * (∏ i ∈ s, (X - C (w i)) - ∏ i ∈ s, (X - C (z i)))).l1Norm ≤
-        (1 + ‖w a‖) * (∏ i ∈ s, (X - C (w i)) - ∏ i ∈ s, (X - C (z i))).l1Norm := by
-      rw [mul_comm (X - C (w a)), mul_comm (1 + ‖w a‖), ← norm_neg (w a), sub_eq_add_neg X, ← C_neg]
-      exact l1Norm_mul_X_add_C_le _ (-w a)
     have hsplit : ∏ i ∈ insert a s, (X - C (w i)) - ∏ i ∈ insert a s, (X - C (z i)) =
-        (X - C (w a)) * (∏ i ∈ s, (X - C (w i)) - ∏ i ∈ s, (X - C (z i))) +
+        (∏ i ∈ s, (X - C (w i)) - ∏ i ∈ s, (X - C (z i))) * (X - C (w a)) +
           C (z a - w a) * ∏ i ∈ s, (X - C (z i)) := by
       rw [Finset.prod_insert ha, Finset.prod_insert ha, C_sub]
       ring
@@ -236,16 +215,17 @@ theorem l1Norm_prod_X_sub_C_sub_prod_X_sub_C_le (s : Finset ι) (z w : ι → R)
       have := (norm_add_le (w a - z a) (z a)).trans (add_le_add hwa hza)
       rw [sub_add_cancel] at this
       linarith
-    have hpow : (1 + M + δ) * (#s * δ * (1 + M + δ) ^ (#s - 1)) =
+    have hpow : #s * δ * (1 + M + δ) ^ (#s - 1) * (1 + M + δ) =
         #s * δ * (1 + M + δ) ^ #s := by
       rcases Nat.eq_zero_or_pos #s with h | h
       · simp [h]
       · rw [← Nat.sub_add_cancel h, pow_succ, Nat.add_sub_cancel]
         ring
     rw [hsplit, Finset.card_insert_of_notMem ha, Nat.add_sub_cancel, Nat.cast_add_one]
-    calc _ ≤ (1 + ‖w a‖) * (#s * δ * (1 + M + δ) ^ (#s - 1)) + ‖z a - w a‖ * (1 + M) ^ #s :=
-          (l1Norm_add_le _ _).trans (add_le_add (hleft.trans (by gcongr)) hprod)
-      _ ≤ (1 + M + δ) * (#s * δ * (1 + M + δ) ^ (#s - 1)) + δ * (1 + M + δ) ^ #s := by
+    calc _ ≤ #s * δ * (1 + M + δ) ^ (#s - 1) * (1 + ‖w a‖) + ‖z a - w a‖ * (1 + M) ^ #s :=
+          (l1Norm_add_le _ _).trans
+            (add_le_add ((l1Norm_mul_X_sub_C_le _ _).trans (by gcongr)) hprod)
+      _ ≤ #s * δ * (1 + M + δ) ^ (#s - 1) * (1 + M + δ) + δ * (1 + M + δ) ^ #s := by
           have hza' : ‖z a - w a‖ ≤ δ := by rwa [norm_sub_rev]
           have h1M : (1 + M) ^ #s ≤ (1 + M + δ) ^ #s := pow_le_pow_left₀ hM (by linarith) _
           gcongr

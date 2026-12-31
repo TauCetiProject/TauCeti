@@ -108,11 +108,11 @@ theorem mem_unitCandidates_iff (f : ℤ[X]) (B : ℝ) :
             (Module.finrank ℚ K - 1).choose (k - 1) * B + (Module.finrank ℚ K - 1).choose k :=
   Set.Finite.mem_toFinset _
 
-/-- Every unit generating `K` over `ℚ` whose value at a real infinite place lies in `(1, B]`
-has its minimal polynomial in `unitCandidates K B` when the unit rank is one. -/
-theorem minpoly_mem_unitCandidates_of_adjoin_eq_top (hr : rank K = 1)
-    {w : InfinitePlace K} (hw : w.IsReal) (v : (𝓞 K)ˣ)
-    (hgen : Algebra.adjoin ℚ {((v : 𝓞 K) : K)} = ⊤) {B : ℝ}
+/-- Every unit whose value at a real infinite place lies in `(1, B]` has its minimal polynomial
+in `unitCandidates K B` when the unit rank is one. Such a unit generates `K` over `ℚ`, because the
+degree of `K` is then prime. -/
+theorem minpoly_mem_unitCandidates (hr : rank K = 1) {w : InfinitePlace K} (hw : w.IsReal)
+    (v : (𝓞 K)ˣ) {B : ℝ}
     (hlo : 1 < w.embedding_of_isReal hw (v : K))
     (hhi : w.embedding_of_isReal hw (v : K) ≤ B) :
     minpoly ℤ (v : 𝓞 K) ∈ unitCandidates K B := by
@@ -122,6 +122,9 @@ theorem minpoly_mem_unitCandidates_of_adjoin_eq_top (hr : rank K = 1)
     apply_eq_embedding_of_isReal_of_nonneg hw (zero_lt_one.trans hlo).le
   have hw1 : 1 < w v := hwv ▸ hlo
   have hwB : w v ≤ B := hwv ▸ hhi
+  have hnot : v ∉ torsion K := fun hv ↦ hw1.ne' ((mem_torsion K).mp hv w)
+  have hgen : Algebra.adjoin ℚ {((v : 𝓞 K) : K)} = ⊤ :=
+    adjoin_eq_top_of_finrank_prime (finrank_prime_of_rank_eq_one_of_isReal hr hw) hnot
   let θ : IntegralPrimitiveElement K := ⟨v, hgen⟩
   have hintQ : IsIntegral ℚ (v : K) := IsIntegral.of_finite ℚ _
   -- The minimal polynomial over `ℚ` is the one over `ℤ`, and has degree `n`.
@@ -148,18 +151,5 @@ theorem minpoly_mem_unitCandidates_of_adjoin_eq_top (hr : rank K = 1)
   rw [hpdeg, one_pow, one_pow, mul_one, mul_one] at h
   rw [← Complex.norm_intCast, hcoeff]
   exact h.trans (by gcongr; exact (norm_embedding_eq w _).trans_le hwB)
-
-/-- Every unit whose value at a real infinite place lies in `(1, B]` has its minimal polynomial
-in `unitCandidates K B` when the unit rank is one. -/
-theorem minpoly_mem_unitCandidates (hr : rank K = 1) {w : InfinitePlace K} (hw : w.IsReal)
-    (v : (𝓞 K)ˣ) {B : ℝ}
-    (hlo : 1 < w.embedding_of_isReal hw (v : K))
-    (hhi : w.embedding_of_isReal hw (v : K) ≤ B) :
-    minpoly ℤ (v : 𝓞 K) ∈ unitCandidates K B := by
-  have hval := apply_eq_embedding_of_isReal_of_nonneg hw (zero_lt_one.trans hlo).le
-  have hnot : v ∉ torsion K := fun hv ↦ hlo.ne' (hval ▸ (mem_torsion K).mp hv w)
-  exact minpoly_mem_unitCandidates_of_adjoin_eq_top hr hw v
-    (adjoin_eq_top_of_finrank_prime (finrank_prime_of_rank_eq_one_of_isReal hr hw) hnot)
-    hlo hhi
 
 end TauCeti.NumberField.Units
