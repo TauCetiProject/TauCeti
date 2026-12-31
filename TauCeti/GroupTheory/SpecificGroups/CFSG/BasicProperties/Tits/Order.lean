@@ -9,7 +9,7 @@ public import TauCeti.GroupTheory.SpecificGroups.CFSG.BasicProperties.Tits.Permu
 public import TauCeti.GroupTheory.GroupAction.Stabilizer.Chain
 import TauCeti.Data.Set.Card
 import TauCeti.GroupTheory.GroupAction.Orbit.Basic
-import TauCeti.GroupTheory.Perm.InvariantRelation.BitMask
+import TauCeti.GroupTheory.Perm.InvariantRelation.BitMask.Rigidity
 
 /-!
 # The order of the Tits group model
@@ -44,9 +44,14 @@ the lower bounds along `0, 64, 4` together determine the lengths of the basic or
 that only the identity fixes these three points.
 
 The kernel computes the rows from the row of `0` along a walk through the points, applying the
-generators to bit masks as networks of delta swaps (`Nat.benesDeltaSwaps`). Nothing is proved
-about the networks or the walk, and nothing is assumed about how the tables were found: the
-kernel checks what is used of them. The tables of this file are private proof data.
+generators to bit masks as networks of delta swaps (`Nat.benesDeltaSwaps`). How the networks and
+the walk were constructed is not checked. What is checked is their result: each network acts as its
+generator, on the bit of every point and on the row of every point, for the rows that the walk
+produces. The tables of this file are private proof data.
+
+The certificate and the proof of the upper bound follow the order theorem `TauCeti.Sporadic.card_Ru`
+for the Rudvalis model and the bound `TauCeti.Sporadic.Fi22.natCard_le_of_forall_testBit_graphRow`
+for the model of `Fi₂₂`.
 
 ## Main declarations
 
@@ -646,24 +651,17 @@ private theorem certificate :
 /-- The model preserves the graph. -/
 private theorem testBit_graphRow_apply_apply {g : Equiv.Perm (Fin 1600)} (hg : g ∈ TitsGroup)
     (x y : Fin 1600) : (graphRow (g x)).testBit (g y) = (graphRow x).testBit y := by
-  have hrow (x : Fin 1600) : graphRow x < 2 ^ 1600 := bitRowWalkRow_lt ..
   rw [titsGroup_def] at hg
-  refine testBit_bitRow_apply_apply_of_mem_closure ?_ hg x y
-  rintro _ (rfl | rfl)
-  · exact testBit_bitRow_apply_apply_of_all_bitRowCheck hrow certificate.1.1
-  · exact testBit_bitRow_apply_apply_of_all_bitRowCheck hrow certificate.1.2
+  have hrow (x : Fin 1600) : graphRow x < 2 ^ 1600 := by
+    rw [graphRow]
+    exact bitRowWalkRow_lt ..
+  exact testBit_bitRow_apply_apply_of_mem_closure_pair hrow certificate.1.1 certificate.1.2 hg x y
 
 /-- Only the identity of the model fixes all the points `seeds`. -/
 private theorem eq_one_of_forall_mem_seeds {g : Equiv.Perm (Fin 1600)} (hg : g ∈ TitsGroup)
-    (hB : ∀ s ∈ seeds, g s = s) : g = 1 := by
-  obtain ⟨-, -, hpts, hsep⟩ := certificate
-  -- Such an element fixes the points that are alone in their cells,
-  have hfix : ∀ f ∈ fixedPts, g f = f := fun f hf ↦
-    apply_eq_of_bitRowCell_eq_two_pow (testBit_graphRow_apply_apply hg) hB
-      (beq_iff_eq.mp (List.all_eq_true.mp hpts f hf))
-  -- so it preserves their rows, which tell all the points apart.
-  exact Equiv.ext fun z ↦ apply_eq_of_bitPlanesCell_map_eq_two_pow (testBit_graphRow_apply_apply hg)
-    hfix (beq_iff_eq.mp (List.all_eq_true.mp hsep z (List.mem_range.mpr z.isLt)))
+    (hB : ∀ s ∈ seeds, g s = s) : g = 1 :=
+  eq_one_of_bitRowCell_of_bitPlanesCell (testBit_graphRow_apply_apply hg) hB certificate.2.2.1
+    certificate.2.2.2
 
 private theorem natCard_le : Nat.card TitsGroup ≤ 1600 * 312 * 36 := by
   refine (natCard_le_prod_bitRowCellSizes (fun g hg ↦ testBit_graphRow_apply_apply hg)
@@ -686,36 +684,37 @@ private def orbitLength : ℕ → ℕ
   | 2 => 36
   | _ => 1
 
-private theorem orbitLength_le : ∀ i < 3,
+private theorem orbitLength_le : ∀ i,
     orbitLength i ≤ (orbit (TitsGroup.stabilizerChain basePoint i) (basePoint i)).ncard
-  | 0, _ => ncard_orbit_stabilizerChain_zero.ge
-  | 1, _ => by
+  | 0 => ncard_orbit_stabilizerChain_zero.ge
+  | 1 => by
     rw [orbitLength, ← card_filter_rankOne_lt, ← Fin.ncard_setOf_val]
     exact Set.ncard_le_ncard (subset_orbit_stabilizerChain words_spec.1 words_spec.2.1)
       (Set.toFinite _)
-  | 2, _ => by
+  | 2 => by
     rw [orbitLength, ← card_filter_rankTwo_lt, ← Fin.ncard_setOf_val]
     exact Set.ncard_le_ncard (subset_orbit_stabilizerChain words_spec.2.2.1 words_spec.2.2.2)
       (Set.toFinite _)
+  | _ + 3 => (Set.ncard_pos (Set.toFinite _)).2 ⟨_, mem_orbit_self _⟩
 
 /-- The second basic orbit of the Tits group model, the orbit of `64` under the stabilizer of
 `0`, has `312` points. -/
 theorem ncard_orbit_stabilizerChain_one :
     (orbit (TitsGroup.stabilizerChain basePoint 1) (basePoint 1)).ncard = 312 :=
-  TitsGroup.ncard_orbit_stabilizerChain_eq_of_natCard_le basePoint orbitLength_le natCard_le
-    (by decide)
+  TitsGroup.ncard_orbit_stabilizerChain_eq_of_natCard_le basePoint (k := 3)
+    (fun i _ ↦ orbitLength_le i) natCard_le (by decide)
 
 /-- The third basic orbit of the Tits group model, the orbit of `4` under the stabilizer of `0`
 and `64`, has `36` points. -/
 theorem ncard_orbit_stabilizerChain_two :
     (orbit (TitsGroup.stabilizerChain basePoint 2) (basePoint 2)).ncard = 36 :=
-  TitsGroup.ncard_orbit_stabilizerChain_eq_of_natCard_le basePoint orbitLength_le natCard_le
-    (by decide)
+  TitsGroup.ncard_orbit_stabilizerChain_eq_of_natCard_le basePoint (k := 3)
+    (fun i _ ↦ orbitLength_le i) natCard_le (by decide)
 
 /-- The points `0, 64, 4` form a base of the Tits group model: only the identity fixes all
 three. -/
 theorem stabilizerChain_three_eq_bot : TitsGroup.stabilizerChain basePoint 3 = ⊥ :=
-  TitsGroup.stabilizerChain_eq_bot_of_natCard_le basePoint orbitLength_le natCard_le
+  TitsGroup.stabilizerChain_eq_bot_of_natCard_le basePoint (fun i _ ↦ orbitLength_le i) natCard_le
 
 end
 

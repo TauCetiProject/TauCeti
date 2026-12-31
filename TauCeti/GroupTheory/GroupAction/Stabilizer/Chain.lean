@@ -7,7 +7,7 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
 public import Mathlib.GroupTheory.Index
-import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
+import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Finset
 
 /-!
 # Stabilizer chains
@@ -165,22 +165,21 @@ theorem prod_ncard_orbit_stabilizerChain_eq_card {k : ℕ} (hk : H.stabilizerCha
     ∏ i ∈ Finset.range k, (orbit (H.stabilizerChain b i) (b i)).ncard = Nat.card H := by
   simpa [hk] using H.prod_ncard_orbit_mul_card_stabilizerChain b k
 
+/-- The two theorems below, which are proved together. -/
 private theorem ncard_orbit_stabilizerChain_eq_and_eq_bot [Finite H] {k : ℕ} {l : ℕ → ℕ}
     (hl : ∀ i < k, l i ≤ (orbit (H.stabilizerChain b i) (b i)).ncard)
     (h : Nat.card H ≤ ∏ i ∈ Finset.range k, l i) :
     (∀ i < k, (orbit (H.stabilizerChain b i) (b i)).ncard = l i) ∧ H.stabilizerChain b k = ⊥ := by
   have hle := Finset.prod_le_prod fun i hi ↦ hl i (Finset.mem_range.1 hi)
-  have hcard : 1 ≤ Nat.card (H.stabilizerChain b k) := Nat.card_pos
   have hmul := (H.prod_ncard_orbit_mul_card_stabilizerChain b k).trans_le h
-  have hprod := hle.antisymm ((Nat.le_mul_of_pos_right _ hcard).trans hmul)
+  have hprod := hle.antisymm ((Nat.le_mul_of_pos_right _ Nat.card_pos).trans hmul)
   have hpos : 0 < ∏ i ∈ Finset.range k, l i := Nat.card_pos.trans_le h
+  have hpos' : ∀ i ∈ Finset.range k, 0 < l i := fun i hi ↦
+    Nat.pos_of_ne_zero (Finset.prod_ne_zero_iff.1 hpos.ne' i hi)
   rw [← hprod] at hmul
-  refine ⟨fun i hi ↦ ?_, card_eq_one.1 <| le_antisymm
-    (Nat.le_of_mul_le_mul_left (hmul.trans_eq (mul_one _).symm) hpos) hcard⟩
-  by_contra hne
-  refine hprod.not_lt (Finset.prod_lt_prod₀ (fun j hj ↦ ?_)
-    (fun j hj ↦ hl j (Finset.mem_range.1 hj)) ⟨i, Finset.mem_range.2 hi, (hl i hi).lt_of_ne' hne⟩)
-  exact Nat.pos_of_ne_zero fun h0 ↦ hpos.ne' (Finset.prod_eq_zero hj h0)
+  exact ⟨fun i hi ↦ ((Finset.prod_eq_prod_iff_of_le₀ hpos' fun j hj ↦
+      hl j (Finset.mem_range.1 hj)).1 hprod i (Finset.mem_range.2 hi)).symm,
+    (H.stabilizerChain b k).eq_bot_of_card_le ((mul_le_iff_le_one_right hpos).1 hmul)⟩
 
 /-- **Lower bounds for the basic orbits are the lengths when their product bounds the order.** If
 the `i`-th basic orbit has at least `l i` points for every `i < k`, and the order of `H` is at most

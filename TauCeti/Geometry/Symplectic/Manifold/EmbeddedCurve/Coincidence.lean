@@ -42,6 +42,8 @@ is finite.
   pseudoholomorphic curve, embedded or not, meets an embedded one finitely often or lies in it.
 * `TauCeti.EmbeddedPseudoholomorphicCurve.finite_inter_range_or_range_eq`: the images of two
   embedded pseudoholomorphic curves meet in a finite set or are equal.
+* `TauCeti.EmbeddedPseudoholomorphicCurve.finite_preimage_range_of_range_ne`: an embedded curve maps
+  only finitely many points into another one with a different image.
 * `TauCeti.EmbeddedPseudoholomorphicCurve.finite_preimage_range_of_isCompact`: a pseudoholomorphic
   disc meeting an embedded curve in a compact set of parameters meets it in a finite set.
 * `TauCeti.IsEmbeddedPseudoholomorphicImage.finite_inter_or_eq`,
@@ -96,6 +98,13 @@ theorem EmbeddedPseudoholomorphicCurve.finite_inter_range_or_range_eq
   rcases h C' C with h₂ | h₂
   · exact .inl (by simpa only [image_preimage_eq_range_inter] using h₂.image C.toFun)
   · exact .inr (h₂.antisymm h₁)
+
+/-- An embedded curve maps only finitely many points into another one with a different image. -/
+theorem EmbeddedPseudoholomorphicCurve.finite_preimage_range_of_range_ne
+    (C D : EmbeddedPseudoholomorphicCurve J) (hCD : range C.toFun ≠ range D.toFun) :
+    (D.toContinuousMap ⁻¹' range C.toFun).Finite := by
+  rw [coe_toContinuousMap, ← preimage_inter_range]
+  exact ((C.finite_inter_range_or_range_eq D).resolve_right hCD).preimage D.injective.injOn
 
 /-- **Pseudoholomorphic discs meet an embedded curve finitely often.** Let `σ : 𝔻 → X` be the
 restriction of a map `u : ℂ → X` which is `C¹` and `J`-holomorphic on the open unit disc. If `σ`

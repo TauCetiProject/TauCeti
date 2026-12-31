@@ -41,6 +41,9 @@ but no criterion that tests spectrality on a basis; this supplies the missing en
   embeddings restricts to a spectral map between their ranges.
 * `TauCeti.isSpectralMap_eval`: a coordinate projection is spectral when every other factor
   is quasi-compact.
+* `Continuous.isSpectralMap_prodMk_of_isCompact_inter_preimage`: two continuous maps into a
+  prespectral space that pull compact opens back to retrocompact sets form a spectral pair
+  if compact open squares have compact preimages.
 * `TauCeti.isSpectralMap_prodMk_right`, `TauCeti.isSpectralMap_prodMk_left`: pairing with a fixed
   point gives a spectral map into a product.
 * `Topology.IsEmbedding.spectralSpace_preimage_iff` : a subset of the range of an embedding is
@@ -163,6 +166,27 @@ theorem isSpectralMap_eval {ι : Type*} {Z : ι → Type*} [∀ i, TopologicalSp
     · simpa using hUc
     · rw [Function.update_of_ne hj]
       exact hZ j hj
+
+/-- Let two continuous maps into a prespectral space pull compact opens back to retrocompact
+sets. If the common preimage of each compact open under the two maps is compact, their pair
+is spectral. -/
+theorem _root_.Continuous.isSpectralMap_prodMk_of_isCompact_inter_preimage
+    [PrespectralSpace Y] {p q : X → Y} (hp : Continuous p) (hq : Continuous q)
+    (hp' : ∀ ⦃U⦄, IsOpen U → IsCompact U → IsRetrocompact (p ⁻¹' U))
+    (hq' : ∀ ⦃V⦄, IsOpen V → IsCompact V → IsRetrocompact (q ⁻¹' V))
+    (h : ∀ ⦃W⦄, IsOpen W → IsCompact W → IsCompact (p ⁻¹' W ∩ q ⁻¹' W)) :
+    IsSpectralMap (fun x ↦ (p x, q x)) := by
+  have hB := PrespectralSpace.isTopologicalBasis (X := Y)
+  refine isSpectralMap_of_isTopologicalBasis (hB.prod hB) (hp.prodMk hq) ?_
+  rintro _ ⟨U, ⟨hUo, hUc⟩, V, ⟨hVo, hVc⟩, rfl⟩
+  rw [mk_preimage_prod]
+  -- Bound the rectangle by the square on the union of its sides.
+  have ho := hUo.union hVo
+  have hr := (hp' hUo hUc).inter_isOpen (hq' hVo hVc) (hVo.preimage hq)
+  have hc := hr (h ho (hUc.union hVc)) ((ho.preimage hp).inter (ho.preimage hq))
+  have hs : p ⁻¹' U ∩ q ⁻¹' V ⊆ p ⁻¹' (U ∪ V) ∩ q ⁻¹' (U ∪ V) :=
+    inter_subset_inter (preimage_mono subset_union_left) (preimage_mono subset_union_right)
+  rwa [inter_eq_self_of_subset_left hs] at hc
 
 /-- Pairing on the left with a fixed point `x : X` gives a spectral map `Y → X × Y`. -/
 theorem isSpectralMap_prodMk_right (x : X) :

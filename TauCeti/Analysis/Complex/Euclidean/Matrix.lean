@@ -13,7 +13,8 @@ public import TauCeti.LinearAlgebra.Matrix.Realify
 
 Splitting real and imaginary coordinates intertwines a complex matrix map with the
 Euclidean linear map of its realification. This identity transports complex linear
-images to real coordinates, including rectangular maps.
+images to real coordinates, including rectangular maps. Entrywise conjugation becomes the
+reflection `TauCeti.realifyReflection` negating the imaginary coordinates.
 -/
 
 public section
@@ -31,6 +32,14 @@ theorem complexToRealPi_mulVec (L : Matrix κ ι ℂ) (z : ι → ℂ) :
   ext (k | k) <;>
     simp [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, Complex.mul_re, Complex.mul_im,
       Finset.sum_add_distrib, sub_eq_add_neg, add_comm]
+
+/-- In split real and imaginary coordinates, the reflection negating the imaginary block is
+entrywise complex conjugation. -/
+@[simp]
+theorem realifyReflection_mulVec_complexToRealPi [DecidableEq ι] (z : ι → ℂ) :
+    realifyReflection ι *ᵥ complexToRealPi ι z = complexToRealPi ι (star z) := by
+  rw [realifyReflection_def, Matrix.fromBlocks_mulVec]
+  ext (i | i) <;> simp [Matrix.neg_mulVec]
 
 /-- Splitting a complex matrix-vector product into real and imaginary blocks gives the
 Euclidean action of the realified matrix. -/
