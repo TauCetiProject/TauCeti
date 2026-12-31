@@ -296,7 +296,6 @@ theorem existsUnique_bestApprox_complexPoly (hab : a < b) (n : ℕ) (f : C(Icc a
 
 /-- On the real interval `[a, b]`, conjugating the coefficients of a complex polynomial `p`
 conjugates the value of `p` at every point `x` of the interval. -/
-@[simp]
 theorem complexPolyRestrict_map_conj (p : ℂ[X]) (x : Icc a b) :
     complexPolyRestrict a b (p.map (starRingEnd ℂ)) x =
       conj (complexPolyRestrict a b p x) := by
