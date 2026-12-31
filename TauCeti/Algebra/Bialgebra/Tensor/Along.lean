@@ -209,6 +209,29 @@ theorem congrBialgEquiv_symm {f₁ f₂ : A →+* B} (hf : f₁ = f₂) :
   subst hf
   simp
 
+/-- Successive transports along equalities of ring homomorphisms compose. -/
+@[simp]
+theorem congrBialgEquiv_trans {f₁ f₂ f₃ : A →+* B} (hf : f₁ = f₂) (hg : f₂ = f₃) :
+    (congrBialgEquiv H hf).trans (congrBialgEquiv H hg) = congrBialgEquiv H (hf.trans hg) := by
+  subst hf hg
+  ext x
+  simp
+
+/-- Successive transports along equalities of ring homomorphisms compose, on elements. With
+`congrBialgEquiv_symm` and `congrBialgEquiv_rfl`, this cancels a transport and its inverse. -/
+@[simp]
+theorem congrBialgEquiv_congrBialgEquiv {f₁ f₂ f₃ : A →+* B} (hf : f₁ = f₂) (hg : f₂ = f₃)
+    (x : TensorAlong f₁ H) :
+    congrBialgEquiv H hg (congrBialgEquiv H hf x) = congrBialgEquiv H (hf.trans hg) x := by
+  rw [← congrBialgEquiv_trans hf hg, BialgEquiv.trans_apply]
+
+/-- Successive transports along equalities of ring homomorphisms compose, as morphisms. -/
+@[simp]
+theorem congrBialgEquiv_toBialgHom_comp {f₁ f₂ f₃ : A →+* B} (hf : f₁ = f₂) (hg : f₂ = f₃) :
+    (congrBialgEquiv H hg).toBialgHom.comp (congrBialgEquiv H hf).toBialgHom =
+      (congrBialgEquiv H (hf.trans hg)).toBialgHom := by
+  rw [← congrBialgEquiv_trans hf hg, BialgEquiv.trans_toBialgHom]
+
 end Congr
 
 section Id

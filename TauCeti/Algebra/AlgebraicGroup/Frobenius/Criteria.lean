@@ -41,21 +41,28 @@ the composite of the isomorphisms `V` and `F`. By Deligne's theorem this applies
 order `p ^ n`.
 
 A homomorphism `f` of bialgebras is the comorphism of the trivial homomorphism of monoid schemes
-when `toConv f = 1`, where `1` is the unit of the convolution monoid.
+when `toConv f = 1`, where `1` is the counit of the source followed by the unit of the target. This
+composite is defined, and is what `1` means here, even if `G` is not commutative, when bialgebra
+homomorphisms need not form a monoid under convolution.
 
 ## Main results
 
-* `TauCeti.relativeFrobeniusBialgHom_bijective`,
-  `TauCeti.etale_iff_relativeFrobeniusBialgHom_surjective`: `F` is an isomorphism for étale `G`, and
-  `G` is étale if and only if `F` is a closed immersion.
-* `TauCeti.exists_toConv_iterateRelativeFrobeniusBialgHom_eq_one_iff_isNilpotent_augmentationIdeal`,
-  `TauCeti.exists_toConv_iterateRelativeFrobeniusBialgHom_eq_one_iff_connectedSpace`: some iterate
-  of `F` is trivial if and only if `G` is infinitesimal, respectively connected.
-* `TauCeti.etale_convolutionDual_iff_verschiebungBialgHom_bijective`: `G*` is étale if and only if
-  `V` is an isomorphism.
-* `TauCeti.exists_toConv_iterateVerschiebungBialgHom_eq_one_iff_isNilpotent_augmentationIdeal`,
-  `TauCeti.exists_toConv_iterateVerschiebungBialgHom_eq_one_iff_connectedSpace`: some iterate of
-  `V` is trivial if and only if `G*` is infinitesimal, respectively connected.
+* `TauCeti.relativeFrobeniusBialgHom_bijective`: `F` is an isomorphism if `G` is weakly étale, for
+  instance étale.
+* `TauCeti.etale_iff_relativeFrobeniusBialgHom_surjective`: a flat `G` of finite presentation is
+  étale if and only if `F` is a closed immersion.
+* `TauCeti.exists_toConv_iterateRelativeFrobeniusBialgHom_eq_one_iff_isNilpotent_augmentationIdeal`:
+  for `G` of finite type, some iterate of `F` is trivial if and only if `G` is infinitesimal.
+* `TauCeti.exists_toConv_iterateRelativeFrobeniusBialgHom_eq_one_iff_connectedSpace`: for finite `G`
+  over a connected Artinian base, some iterate of `F` is trivial if and only if `G` is connected.
+* `TauCeti.etale_convolutionDual_iff_verschiebungBialgHom_bijective`: for finite locally free
+  commutative `G`, the dual `G*` is étale if and only if `V` is an isomorphism.
+* `TauCeti.exists_toConv_iterateVerschiebungBialgHom_eq_one_iff_isNilpotent_augmentationIdeal`: for
+  finite locally free commutative `G`, some iterate of `V` is trivial if and only if `G*` is
+  infinitesimal.
+* `TauCeti.exists_toConv_iterateVerschiebungBialgHom_eq_one_iff_connectedSpace`: for finite locally
+  free commutative `G` over a connected Artinian base, some iterate of `V` is trivial if and only if
+  `G*` is connected.
 * `TauCeti.bijective_algebraMap_of_etale_of_etale_convolutionDual`,
   `TauCeti.bijective_algebraMap_of_etale_of_etale_convolutionDual_of_rankAtStalk`: a finite
   commutative monoid scheme killed by a power of `p`, for instance a group scheme of `p`-power
@@ -158,12 +165,11 @@ end Frobenius
 
 section Verschiebung
 
-variable (H : Type*) [CommRing H] [Bialgebra k H] [IsCocomm k H] [Module.Finite k H]
-  [Module.Projective k H]
-
-/-- **The Cartier dual of a finite locally free commutative monoid scheme is étale if and only if
-the Verschiebung is an isomorphism.** -/
-theorem etale_convolutionDual_iff_verschiebungBialgHom_bijective :
+/-- **The finite dual of a finite projective cocommutative bialgebra `H` is étale if and only if the
+Verschiebung of `H` is bijective.** For commutative `H`, this says that the Cartier dual of the
+commutative monoid scheme `Spec H` is étale if and only if its Verschiebung is an isomorphism. -/
+theorem etale_convolutionDual_iff_verschiebungBialgHom_bijective (H : Type*) [Semiring H]
+    [Bialgebra k H] [IsCocomm k H] [Module.Finite k H] [Module.Projective k H] :
     Algebra.Etale k (ConvolutionDual k H) ↔ Function.Bijective (verschiebungBialgHom hk H) := by
   have := Module.finitePresentation_of_projective k (ConvolutionDual k H)
   have hF : Function.Bijective (relativeFrobeniusBialgHom hk (ConvolutionDual k H)) ↔
@@ -174,6 +180,9 @@ theorem etale_convolutionDual_iff_verschiebungBialgHom_bijective :
   rw [← hF]
   exact ⟨fun _ ↦ relativeFrobeniusBialgHom_bijective hk _,
     fun h ↦ (etale_iff_relativeFrobeniusBialgHom_surjective hk _).2 h.2⟩
+
+variable (H : Type*) [CommSemiring H] [Bialgebra k H] [IsCocomm k H] [Module.Finite k H]
+  [Module.Projective k H]
 
 /-- **The Cartier dual of a finite locally free commutative monoid scheme is infinitesimal if and
 only if some iterate of the Verschiebung is trivial.** -/
