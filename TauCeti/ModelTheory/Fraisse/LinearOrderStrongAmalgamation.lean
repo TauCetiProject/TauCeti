@@ -182,7 +182,8 @@ private theorem cut_iff {X : Type*} [LinearOrder X] (p : X → Set A) (hp : Mono
     · exact .inr ⟨he, h⟩
     · exact .inl hl
 
-omit [Language.order.OrderedStructure B] [Language.order.OrderedStructure C] in
+omit [LinearOrder A] [Language.order.OrderedStructure A]
+  [Language.order.OrderedStructure B] [Language.order.OrderedStructure C] in
 /-- The order of the amalgam restricts to the order of the first factor. -/
 @[simp]
 theorem linearOrderAmalgamLE_inl_inl (b b' : B) :
