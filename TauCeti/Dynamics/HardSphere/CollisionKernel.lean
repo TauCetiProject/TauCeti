@@ -131,9 +131,11 @@ theorem integral_comp_collisionSwap [MeasurableSpace E] (μ ν : Measure E) [SFi
     (σ : Measure (sphere (0 : E) 1)) [σ.IsNegInvariant] [SFinite σ]
     [MeasurableNeg (sphere (0 : E) 1)] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     (f : (E × E) × sphere (0 : E) 1 → F) :
-    ∫ z, f (collisionSwap z) ∂(μ.prod ν).prod σ = ∫ z, f z ∂(ν.prod μ).prod σ :=
+    ∫ z, f (collisionSwap z) ∂(μ.prod ν).prod σ = ∫ z, f z ∂(ν.prod μ).prod σ := by
   have h := measurePreserving_collisionSwap μ ν σ
-  h.integral_comp (MeasurableEquiv.ofInvolutive _ collisionSwap_involutive
-    h.measurable).measurableEmbedding f
+  have he : ⇑(MeasurableEquiv.ofInvolutive _ collisionSwap_involutive h.measurable) =
+      collisionSwap :=
+    funext (MeasurableEquiv.ofInvolutive_apply _ collisionSwap_involutive h.measurable)
+  exact h.integral_comp (he ▸ MeasurableEquiv.measurableEmbedding _) f
 
 end TauCeti.HardSphere

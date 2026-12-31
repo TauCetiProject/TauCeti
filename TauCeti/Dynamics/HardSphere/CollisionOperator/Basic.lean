@@ -65,6 +65,10 @@ The weak form and the collision invariants are in
 
 * I. Gallagher, L. Saint-Raymond and B. Texier, *From Newton to Boltzmann* (arXiv:1208.5753v2),
   (2.1.2) and Section 2.2.
+* T. Bodineau, I. Gallagher, L. Saint-Raymond and S. Simonella, *Statistical dynamics of a hard
+  sphere gas: fluctuating Boltzmann equation and large deviations* (arXiv:2008.10403), (1.2.2).
+* Y. Deng, Z. Hani and X. Ma, *Long time derivation of the Boltzmann equation from hard sphere
+  dynamics* (arXiv:2408.07818), (1.13).
 -/
 
 public section
@@ -153,13 +157,15 @@ theorem collisionOperator_smul (c : ℝ) (g : E → ℝ) :
   ring
 
 /-- The gain is nonnegative for a nonnegative profile. -/
-theorem collisionGain_nonneg {g : E → ℝ} (hg : 0 ≤ g) (v : E) : 0 ≤ collisionGain g v :=
-  integral_nonneg fun _ ↦ integral_nonneg fun _ ↦
+theorem collisionGain_nonneg {g : E → ℝ} (hg : 0 ≤ g) (v : E) : 0 ≤ collisionGain g v := by
+  rw [collisionGain]
+  exact integral_nonneg fun _ ↦ integral_nonneg fun _ ↦
     mul_nonneg (collisionKernel_nonneg _) (mul_nonneg (hg _) (hg _))
 
 /-- The loss is nonnegative for a nonnegative profile. -/
-theorem collisionLoss_nonneg {g : E → ℝ} (hg : 0 ≤ g) (v : E) : 0 ≤ collisionLoss g v :=
-  integral_nonneg fun _ ↦ integral_nonneg fun _ ↦
+theorem collisionLoss_nonneg {g : E → ℝ} (hg : 0 ≤ g) (v : E) : 0 ≤ collisionLoss g v := by
+  rw [collisionLoss]
+  exact integral_nonneg fun _ ↦ integral_nonneg fun _ ↦
     mul_nonneg (collisionKernel_nonneg _) (mul_nonneg (hg _) (hg _))
 
 /-- For a unit normal, conservation of energy gives the Gaussian bound for the product at the
@@ -210,22 +216,24 @@ section General
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasureSpace E]
 
 /-- The kernels `((w − v)·ω)₊` and `((v − w)·ω)₊` give the same collision operator, since `ω` and
-`−ω` scatter in the same way. -/
+`−ω` scatter in the same way. The first kernel is the one of Bodineau, Gallagher, Saint-Raymond and
+Simonella (arXiv:2008.10403, (1.2.2)), the second one that of Deng, Hani and Ma (arXiv:2408.07818,
+(1.13)). Only the surface measure has to be invariant under `ω ↦ −ω`. -/
 theorem collisionOperator_eq_integral_max_inner_sub [BorelSpace E]
-    [(volume : Measure E).IsNegInvariant] (g : E → ℝ) (v : E) :
+    [(volume : Measure E).toSphere.IsNegInvariant] (g : E → ℝ) (v : E) :
     collisionOperator g v = ∫ w, ∫ ω : sphere (0 : E) 1, max ⟪v - w, (ω : E)⟫_ℝ 0 *
       (g (scatter (ω : E) (v, w)).1 * g (scatter (ω : E) (v, w)).2 - g v * g w)
         ∂(volume : Measure E).toSphere := by
   rw [collisionOperator_def]
   congr! 2 with w
   rw [← (Measure.measurePreserving_neg (volume : Measure E).toSphere).integral_comp
-    (MeasurableEquiv.neg _).measurableEmbedding]
+    measurableEmbedding_neg]
   simp only [coe_neg_sphere, scatter_neg, inner_neg_right, ← inner_neg_left, neg_sub]
 
 /-- The collision operator is the gain minus the loss at every `v` at which the integrands of the
 gain and of the loss are integrable in `(w, ω)`. -/
 theorem collisionOperator_eq_gain_sub_loss_of_integrable [SFinite (volume : Measure E)]
-    [SFinite (volume : Measure E).toSphere] {g : E → ℝ} {v : E}
+    {g : E → ℝ} {v : E}
     (h₁ : Integrable (fun p : E × sphere (0 : E) 1 ↦ collisionKernel ((v, p.1), p.2) *
       (g (scatter (p.2 : E) (v, p.1)).1 * g (scatter (p.2 : E) (v, p.1)).2))
       (volume.prod (volume : Measure E).toSphere))
@@ -236,7 +244,6 @@ theorem collisionOperator_eq_gain_sub_loss_of_integrable [SFinite (volume : Meas
     integral_integral_sub h₁ h₂
 
 variable [SecondCountableTopology E] [BorelSpace E] [SFinite (volume : Measure E)]
-  [SFinite (volume : Measure E).toSphere]
 
 /-- The collision operator of a measurable family of profiles, for instance profiles that depend on
 time and position, is jointly measurable in the parameter and the velocity. -/
@@ -254,14 +261,16 @@ theorem measurable_collisionOperator_uncurry {X : Type*} [MeasurableSpace X] {g 
         (by fun_prop : Measurable fun q : ((X × E) × E) × sphere (0 : E) 1 ↦
           ((q.2 : E), (q.1.1.2, q.1.2)))
     fun_prop
+  simp only [collisionOperator]
   exact h.stronglyMeasurable.integral_prod_right.integral_prod_right.measurable
 
 /-- The collision operator of a measurable profile is measurable. -/
 @[fun_prop]
 theorem _root_.Measurable.collisionOperator {g : E → ℝ} (hg : Measurable g) :
-    Measurable (collisionOperator g) :=
-  (measurable_collisionOperator_uncurry (X := Unit) (hg.comp measurable_snd)).comp
-    ((measurable_const (a := ())).prodMk measurable_id)
+    Measurable (collisionOperator g) := by
+  simpa only [Function.comp_def, id_eq] using
+    (measurable_collisionOperator_uncurry (X := Unit) (hg.comp measurable_snd)).comp
+      ((measurable_const (a := ())).prodMk measurable_id)
 
 end General
 

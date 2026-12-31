@@ -34,9 +34,9 @@ second one changes its sign. This gives the weak form
   iterated integrals.
 * `TauCeti.HardSphere.integral_collisionOperator_mul_eq_zero`: `∫ Q(g, g) ψ = 0` if moreover
   `ψ(v') + ψ(w') = ψ(v) + ψ(w)` in every collision.
-* `TauCeti.HardSphere.integral_collisionOperator_mul_quadratic`: for such `g` this applies to
-  `ψ(v) = a + ⟪b, v⟫ + c ‖v‖²`. In particular the collision operator conserves mass, momentum and
-  energy (`TauCeti.HardSphere.integral_collisionOperator`,
+* `TauCeti.HardSphere.integral_collisionOperator_mul_const_add_inner_add_mul_norm_sq_eq_zero`:
+  for such `g` this applies to `ψ(v) = a + ⟪b, v⟫ + c ‖v‖²`. In particular the collision operator
+  conserves mass, momentum and energy (`TauCeti.HardSphere.integral_collisionOperator`,
   `TauCeti.HardSphere.integral_collisionOperator_smul_self`,
   `TauCeti.HardSphere.integral_collisionOperator_mul_norm_sq`).
 
@@ -59,7 +59,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasureSp
 
 /-- `Q(g, g) ψ` is integrable if the integrand of `∫ Q(g, g) ψ` is integrable in `(v, w, ω)`. -/
 theorem integrable_collisionOperator_mul_of_integrable [SFinite (volume : Measure E)]
-    [SFinite (volume : Measure E).toSphere] {g ψ : E → ℝ}
+    {g ψ : E → ℝ}
     (h : Integrable (fun z : (E × E) × sphere (0 : E) 1 ↦ collisionKernel z *
       (g (scatter (z.2 : E) z.1).1 * g (scatter (z.2 : E) z.1).2 - g z.1.1 * g z.1.2) * ψ z.1.1)
       ((volume.prod volume).prod (volume : Measure E).toSphere)) :
@@ -235,8 +235,9 @@ theorem integral_collisionOperator_mul_eq_zero (hβ : 0 < β) (hgm : Measurable 
 
 /-- **Conservation laws.** For a measurable `g` with a Gaussian bound (`β > 0`),
 `∫ Q(g, g)(v) (a + ⟪b, v⟫ + c ‖v‖²) dv = 0`. -/
-theorem integral_collisionOperator_mul_quadratic (hβ : 0 < β) (hgm : Measurable g)
-    (hg : ∀ v, |g v| ≤ C * Real.exp (-β * ‖v‖ ^ 2 / 2)) (a : ℝ) (b : E) (c : ℝ) :
+theorem integral_collisionOperator_mul_const_add_inner_add_mul_norm_sq_eq_zero (hβ : 0 < β)
+    (hgm : Measurable g) (hg : ∀ v, |g v| ≤ C * Real.exp (-β * ‖v‖ ^ 2 / 2))
+    (a : ℝ) (b : E) (c : ℝ) :
     ∫ v, collisionOperator g v * (a + ⟪b, v⟫_ℝ + c * ‖v‖ ^ 2) = 0 := by
   refine integral_collisionOperator_mul_eq_zero hβ hgm hg (by fun_prop)
     (abs_add_inner_add_mul_norm_sq_le a b c)
@@ -249,7 +250,8 @@ theorem integral_collisionOperator_mul_quadratic (hβ : 0 < β) (hgm : Measurabl
 0`). -/
 theorem integral_collisionOperator (hβ : 0 < β) (hgm : Measurable g)
     (hg : ∀ v, |g v| ≤ C * Real.exp (-β * ‖v‖ ^ 2 / 2)) : ∫ v, collisionOperator g v = 0 := by
-  simpa using integral_collisionOperator_mul_quadratic hβ hgm hg 1 0 0
+  simpa using
+    integral_collisionOperator_mul_const_add_inner_add_mul_norm_sq_eq_zero hβ hgm hg 1 0 0
 
 /-- **Conservation of momentum**: `∫ Q(g, g)(v) v dv = 0`, for a measurable profile with a Gaussian
 bound (`β > 0`). -/
@@ -258,14 +260,16 @@ theorem integral_collisionOperator_smul_self (hβ : 0 < β) (hgm : Measurable g)
     ∫ v, collisionOperator g v • v = 0 := by
   refine ext_inner_left ℝ fun b ↦ ?_
   rw [← integral_inner (integrable_collisionOperator_smul_self hβ hgm hg), inner_zero_right]
-  simpa [real_inner_smul_right] using integral_collisionOperator_mul_quadratic hβ hgm hg 0 b 0
+  simpa [real_inner_smul_right] using
+    integral_collisionOperator_mul_const_add_inner_add_mul_norm_sq_eq_zero hβ hgm hg 0 b 0
 
 /-- **Conservation of energy**: `∫ Q(g, g)(v) ‖v‖² dv = 0`, for a measurable profile with a Gaussian
 bound (`β > 0`). -/
 theorem integral_collisionOperator_mul_norm_sq (hβ : 0 < β) (hgm : Measurable g)
     (hg : ∀ v, |g v| ≤ C * Real.exp (-β * ‖v‖ ^ 2 / 2)) :
     ∫ v, collisionOperator g v * ‖v‖ ^ 2 = 0 := by
-  simpa using integral_collisionOperator_mul_quadratic hβ hgm hg 0 0 1
+  simpa using
+    integral_collisionOperator_mul_const_add_inner_add_mul_norm_sq_eq_zero hβ hgm hg 0 0 1
 
 end Gaussian
 

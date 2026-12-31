@@ -60,16 +60,18 @@ theorem collisionLoss_standardGaussian :
           congr 3 <;> push_cast <;> ring)
       _ = _ := h
       _ = √(8 / π) := by
-        rw [show (8 / π : ℝ) = 2 ^ 2 * 2 / π by norm_num, Real.sqrt_div (by positivity),
-          Real.sqrt_mul (by positivity), Real.sqrt_sq zero_le_two]
+        refine ((Real.sqrt_eq_iff_mul_self_eq (by positivity) (by positivity)).2 ?_).symm
         field_simp
+        norm_num
+        rw [Real.sq_sqrt Real.pi_pos.le]
+        ring
   rw [collisionLoss_euclideanSpace, hball]
-  simp only [sub_zero, hint, norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
-    mul_zero, Real.exp_zero, mul_one, mul_assoc]
+  simp only [sub_zero, hint]
+  simp [mul_assoc]
 
 /-- **Check: the decay of the profile is needed.** The profile `g = 1_{‖v‖ ≥ 1}` in the plane is
 bounded by `1`, and the integrand of the gain at `v = 0` is not integrable. -/
-theorem not_integrable_gain_indicator :
+theorem not_integrable_collisionKernel_mul_scatter_indicator :
     let g : EuclideanSpace ℝ (Fin 2) → ℝ := {v | 1 ≤ ‖v‖}.indicator 1
     ¬ Integrable (fun p : EuclideanSpace ℝ (Fin 2) × sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦
       collisionKernel ((0, p.1), p.2) *

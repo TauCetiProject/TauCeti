@@ -100,6 +100,7 @@ Public formalization references:
   a radial function along a unit ray.
 * `LinearIsometryEquiv.map_toSphere`: a linear isometric equivalence carries the surface
   measure of `μ` to the surface measure of the image of `μ`.
+* `MeasureTheory.Measure.sFinite_toSphere`: the sphere measure of an s-finite measure is s-finite.
 * `MeasureTheory.Measure.isNegInvariant_toSphere`, `MeasureTheory.Measure.integral_coe_toSphere`,
   `MeasureTheory.Measure.integral_inner_coe_toSphere`: the sphere measure is antipodally
   invariant and has barycentre zero.
@@ -748,6 +749,11 @@ open scoped Pointwise
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [MeasurableSpace E] [BorelSpace E] (μ : Measure E)
+
+/-- The sphere measure of an s-finite measure is s-finite. -/
+instance sFinite_toSphere [SFinite μ] : SFinite μ.toSphere := by
+  unfold toSphere
+  infer_instance
 
 /-- The sphere measure of a negation-invariant measure is invariant under `x ↦ -x`. -/
 instance isNegInvariant_toSphere [μ.IsNegInvariant] : μ.toSphere.IsNegInvariant := by

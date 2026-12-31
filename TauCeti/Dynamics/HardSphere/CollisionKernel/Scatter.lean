@@ -169,9 +169,11 @@ theorem integral_comp_collisionScatter [FiniteDimensional ℝ E] [MeasurableSpac
     (μ : Measure (E × E)) [μ.IsAddHaarMeasure] (σ : Measure (sphere (0 : E) 1))
     [σ.IsNegInvariant] [SFinite σ] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     (f : (E × E) × sphere (0 : E) 1 → F) :
-    ∫ z, f (collisionScatter z) ∂μ.prod σ = ∫ z, f z ∂μ.prod σ :=
+    ∫ z, f (collisionScatter z) ∂μ.prod σ = ∫ z, f z ∂μ.prod σ := by
   have h := measurePreserving_collisionScatter μ σ
-  h.integral_comp (MeasurableEquiv.ofInvolutive _ collisionScatter_involutive
-    h.measurable).measurableEmbedding f
+  have he : ⇑(MeasurableEquiv.ofInvolutive _ collisionScatter_involutive h.measurable) =
+      collisionScatter :=
+    funext (MeasurableEquiv.ofInvolutive_apply _ collisionScatter_involutive h.measurable)
+  exact h.integral_comp (he ▸ MeasurableEquiv.measurableEmbedding _) f
 
 end TauCeti.HardSphere
