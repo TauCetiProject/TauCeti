@@ -11,6 +11,8 @@ public import TauCeti.NumberTheory.NumberField.Global.Places.Completion
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.TrivialF2
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Kummer.Restriction
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Brauer.SumFormula
+import TauCeti.NumberTheory.Cyclotomic.Irreducible
+import TauCeti.NumberTheory.NumberField.LocalGlobal.TateShafarevich
 import TauCeti.RepresentationTheory.Continuous.TopRep.Discrete
 
 /-!
@@ -35,6 +37,11 @@ discrete `X` with trivial action whose underlying group is `ℤ/n`, over any rin
 are `trivialFp n G_K` over `ZMod n` and, for `n = 2` and every number field, `trivialF2 G_K` over
 `ℤ`. Without the root of unity the statement for `ℤ/n` can fail for composite `n`.
 
+For a prime `p` no root of unity is needed: `Sha²(K, ℤ/p) = 0` for every number field `K`. Over
+`L = K(μ_p)` the group `Sha²(L, ℤ/p)` vanishes by the case above, and `[L : K]` divides `p - 1`, so
+it is prime to `p`; restriction to `L` is therefore injective on `H²(G_K, ℤ/p)` and maps
+`Sha²(K, ℤ/p)` into `Sha²(L, ℤ/p)`.
+
 ## Main results
 
 * `TauCeti.ClassFieldTheory.eq_zero_of_resMap_completion_eq_zero_kummerCoeff`: a class in
@@ -51,10 +58,15 @@ are `trivialFp n G_K` over `ZMod n` and, for `n = 2` and every number field, `tr
 * `TauCeti.ClassFieldTheory.tateShafarevich_two_eq_bot_of_addEquiv_zmod`: `Sha²(K, X) = 0` for such
   an `X` over `ℤ`, and `TauCeti.ClassFieldTheory.tateShafarevich_two_trivialF2_eq_bot`:
   `Sha²(K, ℤ/2) = 0` for every number field `K`.
+* `TauCeti.ClassFieldTheory.tateShafarevich_two_eq_bot_of_addEquiv_zmod_of_prime`:
+  `Sha²(K, ℤ/p) = 0` for every number field `K` and every prime `p`, for a discrete representation
+  over `ℤ` with trivial action and underlying group `ZMod p`.
 
 ## References
 
 * J. Neukirch, A. Schmidt, K. Wingberg, *Cohomology of Number Fields*, 2nd ed., §8.6 and (9.1.3).
+* L. Qian, *Potential automorphy for `GL_n`*, §2, proof of Lemma 2.1, for the passage to `K(μ_p)`
+  in the prime case.
 -/
 
 public section
@@ -209,5 +221,24 @@ theorem eq_zero_of_resMap_completion_eq_zero_trivialFp_two
       (resMap (Field.absoluteGaloisGroup.map (algebraMap K v.Completion)) (𝟙 _) 2).hom x = 0) :
     x = 0 :=
   eq_zero_of_resMap_completion_eq_zero_trivialFp (IsPrimitiveRoot.neg_one 0 two_ne_zero.symm) hx
+
+/-- **`Sha²(K, ℤ/p) = 0` for a number field `K` and a prime `p`**: Mathlib's Tate–Shafarevich kernel
+in degree two is trivial for every discrete representation `X` of `G_K` over `ℤ` with trivial action
+and underlying group `ZMod p`, for the completions at all places, finite and infinite. No root of
+unity in `K` is needed. -/
+theorem tateShafarevich_two_eq_bot_of_addEquiv_zmod_of_prime {p : ℕ} (hp : p.Prime)
+    {X : TopRep.{0} ℤ (Field.absoluteGaloisGroup K)} [DiscreteTopology X.V]
+    (hX : ∀ (g : Field.absoluteGaloisGroup K) (m : X.V), X.ρ g m = m) (e : X.V ≃+ ZMod p) :
+    tateShafarevich (GlobalNumberFields.Place.Completion (K := K)) X 2 = ⊥ := by
+  have : Fact p.Prime := ⟨hp⟩
+  -- `[K(μ_p) : K] ≤ φ(p) < p`, so `p` does not divide it
+  have hdeg : ¬ p ∣ Module.finrank K (CyclotomicField p K) := Nat.not_dvd_of_pos_of_lt
+    Module.finrank_pos <| (IsCyclotomicExtension.finrank_le_totient (n := p) K
+      (CyclotomicField p K)).trans_lt (Nat.totient_lt p hp.one_lt)
+  -- over `K(μ_p)` the coefficients are `μ_p`, whose `Sha²` vanishes
+  exact NumberField.tateShafarevich_placeCompletion_eq_bot_of_not_dvd_finrank hp hdeg
+    (fun m ↦ ⟨1, e.injective (by simp)⟩)
+    (tateShafarevich_two_eq_bot_of_addEquiv_zmod
+      (IsCyclotomicExtension.zeta_spec p K (CyclotomicField p K)) (fun g m ↦ hX _ m) e)
 
 end TauCeti.ClassFieldTheory

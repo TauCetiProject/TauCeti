@@ -8,6 +8,8 @@ module
 public import Mathlib.NumberTheory.NumberField.Completion.InfinitePlace
 public import Mathlib.RepresentationTheory.Homological.ContCohomology.Sha
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
+public import TauCeti.NumberTheory.NumberField.Global.Places.Completion
+import TauCeti.FieldTheory.GaloisCohomology.CoprimeDegree
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
 import TauCeti.NumberTheory.NumberField.LocalGlobal.Completion
@@ -24,12 +26,21 @@ localization maps `Hⁿ(G_K, A) → Hⁿ(G_{K_v}, A)` at the places `v ∉ S`. R
 place `w` of `L` above `v`, the field `K_v` embeds into `L_w`.
 
 The finite and the infinite places are separate families of completions in Mathlib, so there is one
-statement for each. For all places together, use both.
+statement for each. For all places together, indexed by `TauCeti.GlobalNumberFields.Place` with the
+completions `TauCeti.GlobalNumberFields.Place.Completion`, there is a third.
+
+If `A` is discrete and `p`-primary torsion and `p` does not divide `[L : K]`, restriction is
+injective on cohomology, so `Shaⁿ(K, A)` embeds into `Shaⁿ(L, A)`. In particular `Shaⁿ(K, A)`
+vanishes as soon as `Shaⁿ(L, A)` does; with `L = K(μ_p)` this removes the roots of unity from a
+vanishing statement proved over `L`.
 
 ## Main results
 
 * `TauCeti.NumberField.resMap_mem_tateShafarevich_adicCompletion`: the finite places outside `S`.
 * `TauCeti.NumberField.resMap_mem_tateShafarevich_completion`: the infinite places outside `S`.
+* `TauCeti.NumberField.resMap_mem_tateShafarevich_placeCompletion`: all places.
+* `TauCeti.NumberField.tateShafarevich_placeCompletion_eq_bot_of_not_dvd_finrank`: if `p` does not
+  divide `[L : K]`, then `Shaⁿ(K, A) = 0` whenever `Shaⁿ(L, A) = 0`, for discrete `p`-primary `A`.
 
 ## References
 
@@ -94,5 +105,52 @@ theorem resMap_mem_tateShafarevich_completion (S : Set (InfinitePlace K))
         (IsScalarTower.algebraMap_apply K (w.val.comap (algebraMap K L)).Completion
           w.val.Completion c).symm.trans
             (IsScalarTower.algebraMap_apply K L w.val.Completion c)⟩) hx
+
+/-- **Restriction to `L` maps `Shaⁿ(K, A)` into `Shaⁿ(L, A)`, at all places**: if a class over `K`
+vanishes at every place of `K`, finite and infinite, then its restriction to `L` vanishes at every
+place of `L`. -/
+theorem resMap_mem_tateShafarevich_placeCompletion
+    (hx : x ∈ tateShafarevich (GlobalNumberFields.Place.Completion (K := K)) A n) :
+    (resMap (Field.absoluteGaloisGroup.map (algebraMap K L)) (𝟙 (TopRep.res
+        (Field.absoluteGaloisGroup.map (algebraMap K L) :
+          Field.absoluteGaloisGroup L →* Field.absoluteGaloisGroup K) A)) n).hom x ∈
+      tateShafarevich (GlobalNumberFields.Place.Completion (K := L))
+        (TopRep.res (Field.absoluteGaloisGroup.map (algebraMap K L) :
+          Field.absoluteGaloisGroup L →* Field.absoluteGaloisGroup K) A) n := by
+  refine ContinuousCohomology.resMap_mem_tateShafarevich _ (fun w ↦ ?_) hx
+  -- a place `w` of `L` lies over a place of `K` of the same kind, whose completion embeds in `L_w`
+  rcases w with w | w
+  · have : w.asIdeal.LiesOver (w.under (𝓞 K)).asIdeal :=
+      HeightOneSpectrum.under_eq_iff_liesOver.1 rfl
+    exact ⟨.inl (w.under (𝓞 K)),
+      algebraMap ((w.under (𝓞 K)).adicCompletion K) (w.adicCompletion L),
+      RingHom.ext fun c ↦
+        (IsScalarTower.algebraMap_apply K ((w.under (𝓞 K)).adicCompletion K)
+          (w.adicCompletion L) c).symm.trans
+            (IsScalarTower.algebraMap_apply K L (w.adicCompletion L) c)⟩
+  · have := InfinitePlace.liesOver_comap (k := K) w
+    let := AbsoluteValue.Completion.algebraOfLiesOver (w.comap (algebraMap K L)).val w.val
+    exact ⟨.inr (w.comap (algebraMap K L)),
+      algebraMap (w.comap (algebraMap K L)).Completion w.Completion,
+      RingHom.ext fun c ↦
+        (IsScalarTower.algebraMap_apply K (w.comap (algebraMap K L)).Completion
+          w.Completion c).symm.trans
+            (IsScalarTower.algebraMap_apply K L w.Completion c)⟩
+
+/-- **`Shaⁿ(K, A)` vanishes if `Shaⁿ(L, A)` does, for `[L : K]` prime to `p`.** Let `A` be a
+discrete `p`-primary torsion representation of `G_K`, for a prime `p` that does not divide
+`[L : K]`. If the kernel of localization at all places of `L` in `Hⁿ(G_L, A)` is trivial, then so
+is the kernel of localization at all places of `K` in `Hⁿ(G_K, A)`: restriction to `L` maps the
+one into the other, and it is injective. -/
+theorem tateShafarevich_placeCompletion_eq_bot_of_not_dvd_finrank {p : ℕ} (hp : p.Prime)
+    (hL : ¬ p ∣ Module.finrank K L) [DiscreteTopology A.V] (hA : IsAddPGroup p A.V)
+    (h : tateShafarevich (GlobalNumberFields.Place.Completion (K := L))
+        (TopRep.res (Field.absoluteGaloisGroup.map (algebraMap K L) :
+          Field.absoluteGaloisGroup L →* Field.absoluteGaloisGroup K) A) n = ⊥) :
+    tateShafarevich (GlobalNumberFields.Place.Completion (K := K)) A n = ⊥ :=
+  (AddSubgroup.eq_bot_iff_forall _).2 fun x hx ↦
+    (injective_iff_map_eq_zero _).1
+      (resMap_absoluteGaloisGroup_map_injective_of_not_dvd_finrank hp hL hA n) x
+      ((AddSubgroup.eq_bot_iff_forall _).1 h _ (resMap_mem_tateShafarevich_placeCompletion hx))
 
 end TauCeti.NumberField

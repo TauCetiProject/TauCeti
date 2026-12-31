@@ -39,6 +39,11 @@ the absolute Galois group of the corresponding finite extension.
   restriction to `T` as a subgroup of `S` is the restriction to `T` followed by the isomorphism for
   `T.subgroupOf S ≃ₜ* T`. So a class vanishes on the one exactly when it vanishes on the other
   (`TauCeti.ContinuousCohomology.res_subgroupOf_eq_zero_iff`).
+* `TauCeti.ContinuousCohomology.resMap_eq_zero_iff_res_range_eq_zero`: an injective continuous
+  homomorphism `φ : H → G` from a compact group to a Hausdorff group is an isomorphism of
+  topological groups onto its image, so a class vanishes along `φ` exactly when it vanishes on the
+  subgroup `φ(H)`. This is how restriction to the absolute Galois group of a finite extension is
+  read as restriction to an open subgroup.
 -/
 
 public section
@@ -137,5 +142,43 @@ theorem res_subgroupOf_eq_zero_iff {S T : Subgroup G} (hTS : T ≤ S) {X : TopRe
   rw [← resLE_comp_continuousCohomologyIso_hom hTS]
   exact ((Subgroup.subgroupOfContinuousMulEquivOfLe hTS).continuousCohomologyIso
     (TopRep.res (T.subtype : T →* G) X) n).toContinuousLinearEquiv.map_eq_zero_iff
+
+/-- **Restriction along an embedding is restriction to its image.** Let `φ : H →ₜ* G` be an
+injective continuous homomorphism from a compact group to a Hausdorff group. A class of `Hⁿ(G, X)`
+vanishes along `φ` exactly when it vanishes on the subgroup `φ(H)` of `G`: `φ` is an isomorphism of
+topological groups onto its image, as a continuous bijection from a compact space to a Hausdorff
+space. -/
+theorem resMap_eq_zero_iff_res_range_eq_zero {H : Type v} [Group H] [TopologicalSpace H]
+    [IsTopologicalGroup H] [CompactSpace H] [T2Space G] {φ : H →ₜ* G}
+    (hφ : Function.Injective φ) {X : TopRep R G} {n : ℕ} {x : continuousCohomology n X} :
+    (_root_.ContinuousCohomology.resMap φ (𝟙 _) n).hom x = 0 ↔
+      (res (φ : H →* G).range X n).hom x = 0 := by
+  -- `φ` corestricted to its image, as an isomorphism of topological groups
+  let e₀ : H ≃* (φ : H →* G).range := MonoidHom.ofInjective (f := (φ : H →* G)) hφ
+  let e : H ≃ₜ* (φ : H →* G).range :=
+    { e₀ with
+      continuous_toFun := φ.continuous.subtype_mk _
+      continuous_invFun := Continuous.continuous_symm_of_equiv_compact_to_t2
+        (f := e₀.toEquiv) (φ.continuous.subtype_mk _) }
+  have h : (ContinuousMonoidHom.subgroupSubtype (φ : H →* G).range).comp e.toContinuousMonoidHom =
+      φ := ContinuousMonoidHom.ext fun _ ↦ rfl
+  -- restriction along `φ` is restriction to the image followed by the isomorphism along `e`
+  have hcomp : res (φ : H →* G).range X n ≫
+      (e.continuousCohomologyIso (TopRep.res ((φ : H →* G).range.subtype) X) n).hom =
+        _root_.ContinuousCohomology.resMap φ (𝟙 _) n := by
+    rw [ContinuousMulEquiv.continuousCohomologyIso_hom, res_def]
+    refine (_root_.ContinuousCohomology.resMap_comp (X := X)
+      (ContinuousMonoidHom.subgroupSubtype (φ : H →* G).range) e.toContinuousMonoidHom (𝟙 _) (𝟙 _)
+      n).symm.trans ?_
+    -- Both coefficient maps are the identity of the module of `X`.
+    exact map_congr_of_hom_apply h _ _ (fun _ ↦ rfl) n
+  -- The two cohomology groups of `H` agree only by unfolding `TopRep.res`, so the evaluated
+  -- composite is read off by `congrArg` rather than by rewriting with
+  -- `ConcreteCategory.comp_apply`.
+  have hx : (e.continuousCohomologyIso _ n).hom.hom ((res (φ : H →* G).range X n).hom x) =
+      (_root_.ContinuousCohomology.resMap φ (𝟙 _) n).hom x :=
+    congrArg (fun f ↦ f.hom x) hcomp
+  rw [← hx]
+  exact (e.continuousCohomologyIso _ n).toContinuousLinearEquiv.map_eq_zero_iff
 
 end TauCeti.ContinuousCohomology
