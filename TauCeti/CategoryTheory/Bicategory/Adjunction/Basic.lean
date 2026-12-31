@@ -328,11 +328,13 @@ def compCompInvIso (e : a ≌ b) (φ : c ⟶ a) : (φ ≫ e.hom) ≫ e.inv ≅ �
   α_ _ _ _ ≪≫ whiskerLeftIso φ e.unit.symm ≪≫ ρ_ φ
 
 /-- The forward isomorphism of `compCompInvIso` is given by the inverse of the unit. -/
+@[simp]
 lemma compCompInvIso_hom (e : a ≌ b) (φ : c ⟶ a) :
     (e.compCompInvIso φ).hom = (α_ φ e.hom e.inv).hom ≫ φ ◁ e.unit.inv ≫ (ρ_ φ).hom :=
   (rfl)
 
 /-- The inverse isomorphism of `compCompInvIso` is given by the unit. -/
+@[simp]
 lemma compCompInvIso_inv (e : a ≌ b) (φ : c ⟶ a) :
     (e.compCompInvIso φ).inv = (ρ_ φ).inv ≫ φ ◁ e.unit.hom ≫ (α_ φ e.hom e.inv).inv :=
   Category.assoc _ _ _
@@ -342,11 +344,13 @@ def invCompCompIso (e : a ≌ b) (φ : b ⟶ c) : e.inv ≫ e.hom ≫ φ ≅ φ 
   (α_ _ _ _).symm ≪≫ whiskerRightIso e.counit φ ≪≫ λ_ φ
 
 /-- The forward isomorphism of `invCompCompIso` is given by the counit. -/
+@[simp]
 lemma invCompCompIso_hom (e : a ≌ b) (φ : b ⟶ c) :
     (e.invCompCompIso φ).hom = (α_ e.inv e.hom φ).inv ≫ e.counit.hom ▷ φ ≫ (λ_ φ).hom :=
   (rfl)
 
 /-- The inverse isomorphism of `invCompCompIso` is given by the inverse of the counit. -/
+@[simp]
 lemma invCompCompIso_inv (e : a ≌ b) (φ : b ⟶ c) :
     (e.invCompCompIso φ).inv = (λ_ φ).inv ≫ e.counit.inv ▷ φ ≫ (α_ e.inv e.hom φ).hom :=
   Category.assoc _ _ _
