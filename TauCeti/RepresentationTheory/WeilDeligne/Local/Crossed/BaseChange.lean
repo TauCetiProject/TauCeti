@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.WeilDeligne.GroupValued.BaseChange
 public import TauCeti.RepresentationTheory.WeilDeligne.Local.Crossed.Restriction
 import TauCeti.Algebra.Algebra.Tower
+import TauCeti.Algebra.Lie.BaseChange.Basic
 
 /-!
 # Change of coefficients for Weil–Deligne parameters with values in an L-group
@@ -42,6 +43,10 @@ parameter with values in `G`, and restriction commutes with scalar extension.
 ## Main results
 
 * `TauCeti.LocalCrossedWeilDeligneParameter.baseChange_smul`: scalar extension commutes with gauge.
+* `TauCeti.LocalCrossedWeilDeligneParameter.baseChange_injective`: a parameter is determined by its
+  scalar extension.
+* `TauCeti.LocalCrossedWeilDeligneParameter.baseChange_congrAction`: scalar extension commutes with
+  change of the group `Q`.
 * `TauCeti.LocalCrossedWeilDeligneParameter.restrict_baseChange`: scalar extension commutes with
   restriction to a group that acts trivially on `G`.
 * `TauCeti.LocalCrossedWeilDeligneParameter.isPure_baseChange_iff` and
@@ -107,69 +112,57 @@ variable (E' ρ η Λ) in
 values in `Λ` are the parameters for the base change of `Spec H` to `E'` with values in `Λ`: the
 groups of `Λ`-points and the Lie algebras with coefficients in `Λ` are the same. -/
 def baseChangeEquiv : LocalCrossedWeilDeligneParameter K ρ η Λ ≃
-    LocalCrossedWeilDeligneParameter K (baseChangeAction E' ρ) η Λ where
-  toFun D :=
-    have h := (forall_semidirectAdjoint_baseChangeCocycleEquiv_iff (E' := E') _ _).mpr
-      D.apply_monodromy
-    { cocycle := baseChangeCocycleEquiv E' Λ ρ η.toMonoidHom D.cocycle
-      exists_openSubgroup := D.exists_openSubgroup.imp fun _ hU w hw ↦ by
-        rw [baseChangeCocycleEquiv_apply, hU w hw, map_one]
-      monodromy := cotangentDualTowerEquiv E E' H Λ D.monodromy
-      monodromy_mem := mem_nilpotentConePoints_of_forall_apply_eq_smul _ h
-      apply_monodromy := h }
-  invFun D :=
-    have h := (forall_semidirectAdjoint_baseChangeCocycleEquiv_iff (E' := E')
-      ((baseChangeCocycleEquiv E' Λ ρ η.toMonoidHom).symm D.cocycle)
-      ((cotangentDualTowerEquiv E E' H Λ).symm D.monodromy)).mp
-        (by simpa only [Equiv.apply_symm_apply, LieEquiv.apply_symm_apply] using
-          D.apply_monodromy)
-    { cocycle := (baseChangeCocycleEquiv E' Λ ρ η.toMonoidHom).symm D.cocycle
-      exists_openSubgroup := D.exists_openSubgroup.imp fun _ hU w hw ↦ by
-        rw [baseChangeCocycleEquiv_symm_apply, hU w hw, map_one]
-      monodromy := (cotangentDualTowerEquiv E E' H Λ).symm D.monodromy
-      monodromy_mem := mem_nilpotentConePoints_of_forall_apply_eq_smul _ h
-      apply_monodromy := h }
-  left_inv D := CrossedWeilDeligneParameter.ext (Equiv.symm_apply_apply _ _)
-    (LieEquiv.symm_apply_apply _ _)
-  right_inv D := CrossedWeilDeligneParameter.ext (Equiv.apply_symm_apply _ _)
-    (LieEquiv.apply_symm_apply _ _)
+    LocalCrossedWeilDeligneParameter K (baseChangeAction E' ρ) η Λ :=
+  (equivCocycleMonodromy ρ η Λ).trans <|
+    (((baseChangeCocycleEquiv E' Λ ρ (η : WeilGroup K →* Q)).prodCongr
+      (cotangentDualTowerEquiv E E' H Λ).toLinearEquiv.toEquiv).subtypeEquiv fun p ↦ by
+        rw [Equiv.prodCongr_apply, Prod.map_fst, Prod.map_snd]
+        refine and_congr (exists_congr fun _ ↦ forall₂_congr fun σ _ ↦ ?_)
+          (forall_semidirectAdjoint_baseChangeCocycleEquiv_iff p.1 p.2).symm
+        rw [baseChangeCocycleEquiv_apply]
+        exact (MulEquiv.map_eq_one_iff _).symm).trans
+      (equivCocycleMonodromy (baseChangeAction E' ρ) η Λ).symm
 
 variable (E') (D : LocalCrossedWeilDeligneParameter K ρ η Λ)
 
 /-- The cocycle of the image is the base change of the cocycle. -/
 @[simp]
 theorem cocycle_baseChangeEquiv : (baseChangeEquiv E' ρ η Λ D).cocycle =
-    baseChangeCocycleEquiv E' Λ ρ η.toMonoidHom D.cocycle :=
-  (rfl)
+    baseChangeCocycleEquiv E' Λ ρ η.toMonoidHom D.cocycle := by
+  rw [baseChangeEquiv, Equiv.trans_apply, Equiv.trans_apply, cocycle_equivCocycleMonodromy_symm,
+    Equiv.subtypeEquiv_apply]
+  simp
 
 -- Not `@[simp]`: `simp` proves the values of the cocycle from `cocycle_baseChangeEquiv`.
 /-- The value at `w` of the cocycle of the image is the `Λ`-point of the base change given by the
 value of the cocycle. -/
 theorem cocycle_baseChangeEquiv_apply (w : WeilGroup K) :
-    (baseChangeEquiv E' ρ η Λ D).cocycle w = AlgHom.baseChangePointsMulEquiv (D.cocycle w) :=
-  baseChangeCocycleEquiv_apply ρ _ D.cocycle w
+    (baseChangeEquiv E' ρ η Λ D).cocycle w = AlgHom.baseChangePointsMulEquiv (D.cocycle w) := by
+  rw [cocycle_baseChangeEquiv, baseChangeCocycleEquiv_apply]
 
 /-- The monodromy of the image is the image of the monodromy in `Λ ⊗ 𝔤_{E'}`. -/
 @[simp]
 theorem monodromy_baseChangeEquiv :
-    (baseChangeEquiv E' ρ η Λ D).monodromy = cotangentDualTowerEquiv E E' H Λ D.monodromy :=
-  (rfl)
+    (baseChangeEquiv E' ρ η Λ D).monodromy = cotangentDualTowerEquiv E E' H Λ D.monodromy := by
+  rw [baseChangeEquiv, Equiv.trans_apply, Equiv.trans_apply, monodromy_equivCocycleMonodromy_symm,
+    Equiv.subtypeEquiv_apply]
+  simp
 
 /-- The cocycle of the inverse image is the restriction of the cocycle along `H → E' ⊗ H`. -/
 @[simp]
 theorem cocycle_baseChangeEquiv_symm
     (D : LocalCrossedWeilDeligneParameter K (baseChangeAction E' ρ) η Λ) :
     ((baseChangeEquiv E' ρ η Λ).symm D).cocycle =
-      (baseChangeCocycleEquiv E' Λ ρ η.toMonoidHom).symm D.cocycle :=
-  (rfl)
+      (baseChangeCocycleEquiv E' Λ ρ η.toMonoidHom).symm D.cocycle := by
+  rw [Equiv.eq_symm_apply, ← cocycle_baseChangeEquiv, Equiv.apply_symm_apply]
 
 /-- The monodromy of the inverse image is the monodromy, as an element of `Λ ⊗ 𝔤`. -/
 @[simp]
 theorem monodromy_baseChangeEquiv_symm
     (D : LocalCrossedWeilDeligneParameter K (baseChangeAction E' ρ) η Λ) :
     ((baseChangeEquiv E' ρ η Λ).symm D).monodromy =
-      (cotangentDualTowerEquiv E E' H Λ).symm D.monodromy :=
-  (rfl)
+      (cotangentDualTowerEquiv E E' H Λ).symm D.monodromy := by
+  rw [LieEquiv.eq_symm_apply, ← monodromy_baseChangeEquiv, Equiv.apply_symm_apply]
 
 omit [Finite Q] in
 /-- The gauge action over the base change. It is the instance
@@ -253,6 +246,17 @@ theorem monodromy_baseChange :
     (D.baseChange E').monodromy = cotangentDualTowerEquiv E E' H E'
       ((Algebra.ofId E E').toLinearMap.rTensor _ D.monodromy) := by
   rw [baseChange, monodromy_baseChangeEquiv, monodromy_mapAlgHom]
+
+/-- A parameter is determined by its scalar extension. -/
+theorem baseChange_injective : Function.Injective
+    (baseChange E' : LocalCrossedWeilDeligneParameter K ρ η E → _) := fun D D' h ↦ by
+  refine CrossedWeilDeligneParameter.ext (CrossedCocycle.ext fun w ↦ ?_) ?_
+  · apply AlgHom.pointsBaseChange_injective (K := E')
+    rw [← cocycle_baseChange_apply, h, cocycle_baseChange_apply]
+  · apply Module.Flat.rTensor_preserves_injective_linearMap (Algebra.ofId E E').toLinearMap
+      (algebraMap E E').injective
+    apply EquivLike.injective (cotangentDualTowerEquiv E E' H E')
+    rw [← monodromy_baseChange, h, monodromy_baseChange]
 
 /-- **Scalar extension commutes with gauge.** -/
 @[simp]
@@ -368,10 +372,7 @@ def baseChangeAdjointCompIso :
       WeilDeligneParameter.baseChange_N, LinearMap.baseChange_tmul, adjointBaseChangeEquiv_tmul,
       adjointBaseChangeEquiv_tmul, _root_.map_smul, adjointComp_N_apply, adjointComp_N_apply,
       monodromy_baseChange, ← LieEquiv.map_lie]
-    -- `LieAlgebra.ExtendScalars.map f LieHom.id` is by definition the map `f ⊗ id`.
-    exact congrArg (a • cotangentDualTowerEquiv E E' H E' ·)
-      (LieHom.map_lie (LieAlgebra.ExtendScalars.map (Algebra.ofId E E') LieHom.id)
-        D.monodromy z)
+    simp only [← LieAlgebra.ExtendScalars.map_lieHomId_eq_rTensor, LieHom.map_lie]
 
 variable (E' D) in
 /-- The comparison sends `a ⊗ z` to `a` times the image of `z` in `E' ⊗ 𝔤_{E'}`. -/

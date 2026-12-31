@@ -410,6 +410,18 @@ theorem congrAction_symm :
     (congrAction (Λ := Λ) h).symm = congrAction fun w ↦ (h w).symm :=
   (rfl)
 
+/-- For a single action, change of the acting group does nothing. -/
+@[simp]
+theorem congrAction_self (h : ∀ w, ρ (η w) = ρ (η w)) : congrAction h D = D := by
+  ext <;> simp
+
+/-- Successive changes of the acting group are one change. -/
+@[simp]
+theorem congrAction_congrAction {Q'' : Type*} [Group Q''] [TopologicalSpace Q'']
+    {ρ'' : Q'' →* Aut H} {η'' : WeilGroup K →ₜ* Q''} (h' : ∀ w, ρ'' (η'' w) = ρ' (η' w)) :
+    congrAction h' (congrAction h D) = congrAction (fun w ↦ (h' w).trans (h w)) D := by
+  ext <;> simp
+
 /-- Change of the acting group commutes with gauge. -/
 @[simp]
 theorem congrAction_smul [DiscreteTopology Q] [DiscreteTopology Q'] (g : WithConv (H →ₐ[k] Λ)) :

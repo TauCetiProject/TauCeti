@@ -33,10 +33,6 @@ is pure if this holds for the representations of `G`. Such a representation need
   is linearly reductive, on one faithful representation of `G`.
 * Purity does not depend on the finite quotient `Q` of `W_K` that is used to define it.
 
-Essential temperedness does not depend on `Q` either, if `E` is algebraically closed, `G` is of
-finite type and the adjoint composite is Frobenius semisimple. In this case it is a condition on the
-adjoint composite, which does not depend on `Q`.
-
 ## Main definitions
 
 * `TauCeti.LocalCrossedWeilDeligneParameter.restrict`: the restriction, with values in `G`.
@@ -52,10 +48,8 @@ adjoint composite, which does not depend on `Q`.
   `TauCeti.LocalCrossedWeilDeligneParameter.isPure_iff_of_isFaithful`: purity is tested on one
   nonzero power of a Frobenius lift that acts trivially on `G` and, if `G` is linearly reductive, on
   one faithful representation of `G`.
-* `TauCeti.LocalCrossedWeilDeligneParameter.isPure_congrAction_iff`,
-  `TauCeti.LocalCrossedWeilDeligneParameter.isEssentiallyTempered_congrAction_iff`: **independence
-  of the finite quotient**. The second result is for `E` algebraically closed, `G` of finite type
-  and a Frobenius semisimple adjoint composite.
+* `TauCeti.LocalCrossedWeilDeligneParameter.isPure_congrAction_iff`: **independence of the finite
+  quotient**.
 
 ## References
 
@@ -243,29 +237,6 @@ theorem isPure_congrAction_iff (h : ∀ w, ρ' (η' w) = ρ (η w)) :
   have h1 : ρ (η (Φ ^ Nat.card Q)) = 1 := by rw [map_pow, pow_card_eq_one', map_one]
   rw [isPure_iff_isPure_restrict_zpowersHom hΦ hn h1,
     isPure_iff_isPure_restrict_zpowersHom hΦ hn ((h _).trans h1), restrict_congrAction]
-
-variable (D) in
-/-- The adjoint composite does not depend on the finite quotient of `W_K`. -/
-@[simp]
-theorem adjointComp_congrAction (h : ∀ w, ρ' (η' w) = ρ (η w)) :
-    (congrAction h D).adjointComp = D.adjointComp := by
-  refine WeilDeligneParameter.ext (MonoidHom.ext fun w ↦ ?_) (LinearMap.ext fun z ↦ ?_)
-  · rw [adjointComp_r_apply, adjointComp_r_apply]
-    exact semidirectAdjoint_congr
-      (by rw [CrossedCocycle.left_toSemidirectHom, CrossedCocycle.left_toSemidirectHom,
-        cocycle_congrAction_apply]) (by simpa using h w)
-  · rw [adjointComp_N_apply, adjointComp_N_apply, monodromy_congrAction]
-
-/-- **Essential temperedness does not depend on the finite quotient** of `W_K`, if `E` is
-algebraically closed, `Spec H` is of finite type and the adjoint composite is Frobenius
-semisimple. -/
-theorem isEssentiallyTempered_congrAction_iff [IsAlgClosed E] [Algebra.FiniteType E H]
-    (h : ∀ w, ρ' (η' w) = ρ (η w)) (hs : D.adjointComp.IsFrobeniusSemisimple) {ι : E →+* ℂ} :
-    (congrAction h D).IsEssentiallyTempered ι ↔ D.IsEssentiallyTempered ι := by
-  obtain ⟨Φ, hΦ⟩ := surjective_weilDegree K (Multiplicative.ofAdd (-1))
-  rw [isEssentiallyTempered_iff_isMonodromyGrading hs hΦ,
-    isEssentiallyTempered_iff_isMonodromyGrading (by rwa [adjointComp_congrAction]) hΦ,
-    adjointComp_congrAction]
 
 end CongrAction
 
