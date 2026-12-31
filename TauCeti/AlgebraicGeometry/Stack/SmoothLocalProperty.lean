@@ -19,9 +19,9 @@ Let `P` be a property of schemes local in the smooth topology (`IsSmoothLocal`).
 `X` *has `P`* if some smooth atlas `U ⟶ X` has a source `U` with `P` (Stacks, Definition 100.7.2).
 This does not depend on the atlas: if `U ⟶ X` is a smooth atlas and `V ⟶ X` a smooth morphism from a
 scheme, an étale atlas `W` of the algebraic space `V ×_X U` is smooth over `U`, and smooth and
-surjective over `V` (`SmoothAtlas.exists_refinement`). Hence every scheme smooth over a stack with `P` has `P`, and a stack with an
-atlas has `P` exactly when every scheme, or every algebraic space, smooth over it has `P` (Stacks,
-Lemma 100.7.1).
+surjective over `V` (`SmoothAtlas.exists_refinement`). Hence every scheme smooth over a stack with
+`P` has `P`, and a stack with an atlas has `P` exactly when every scheme, or every algebraic space,
+smooth over it has `P` (Stacks, Lemma 100.7.1).
 
 For `P` being reduced, regular or locally Noetherian this defines reduced, regular and locally
 Noetherian algebraic stacks (Stacks, Remark 100.7.3).
