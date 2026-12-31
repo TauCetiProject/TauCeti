@@ -48,9 +48,9 @@ It is not shown here that the geometric fibers of the group are reductive.
 
 ## References
 
-* M. Demazure, A. Grothendieck, *Schémas en groupes* (SGA 3), Exposé XXV, Théorème 1.1 (split
+* M. Demazure, A. Grothendieck, *Schémas en groupes* (SGA 3), Exposé XXV, 1.2 (split
   reductive groups with prescribed root datum), and Exposé XXI, §6.
-* B. Conrad, *Reductive group schemes*, Theorem 6.1.17 (the existence theorem).
+* B. Conrad, *Reductive group schemes*, Theorem 6.1.16(2) (the existence theorem).
 -/
 
 public section
@@ -180,11 +180,10 @@ noncomputable def simplyConnectedProdTorusRootGroups :
   .prodTorus (fun C ↦ (b.scChevalleyDatum C).rootGroups)
     (Equiv.comp e b.coordinateEquivSimplyConnectedProdTorus)
 
-private theorem comp_coordinateEquiv_indexEquiv
+private theorem comp_coordinateEquiv_indexEquiv_apply
     (i : Σ C : P.Component, Fin (b.componentDynkinType C).numRoots) :
-    (Equiv.comp e b.coordinateEquivSimplyConnectedProdTorus).indexEquiv i = e.indexEquiv i :=
-  congrArg e.indexEquiv
-    (congrArg (fun σ ↦ σ i) b.coordinateEquivSimplyConnectedProdTorus_indexEquiv)
+    (Equiv.comp e b.coordinateEquivSimplyConnectedProdTorus).indexEquiv i = e.indexEquiv i := by
+  simp
 
 /-- The root group of the root `γ` of the component `C` is the root subgroup of `γ` in `G_C`,
 embedded in the product. -/
@@ -195,7 +194,7 @@ theorem simplyConnectedProdTorusRootGroups_rootHom (C : P.Component)
       CommHopfAlgCat.projectFactor.{0, 0} ℤ (SplitMaximalTorus.prodTorusFactor
         (fun C ↦ (b.scChevalleyDatum C).coordinateHopfAlgebra) _) (some C) ≫
           (b.scChevalleyDatum C).rootSubgroupCoordinateMap γ := by
-  rw [← comp_coordinateEquiv_indexEquiv, ← DynkinType.ChevalleyDatum.rootGroups_rootHom]
+  rw [← comp_coordinateEquiv_indexEquiv_apply, ← DynkinType.ChevalleyDatum.rootGroups_rootHom]
   exact SplitMaximalTorus.RootGroups.prodTorus_rootHom
     (fun C ↦ (b.scChevalleyDatum C).rootGroups) _ C γ
 
@@ -211,7 +210,7 @@ theorem simplyConnectedProdTorusRootGroups_rootPoints (C : P.Component)
       (CommHopfAlgCat.projectFactor.{0, 0} ℤ (SplitMaximalTorus.prodTorusFactor
         (fun C ↦ (b.scChevalleyDatum C).coordinateHopfAlgebra) _) (some C)).hom.mapDomain
           ((b.scChevalleyDatum C).rootGroups.rootPoints γ a) := by
-  rw [← comp_coordinateEquiv_indexEquiv]
+  rw [← comp_coordinateEquiv_indexEquiv_apply]
   exact SplitMaximalTorus.RootGroups.prodTorus_rootPoints
     (fun C ↦ (b.scChevalleyDatum C).rootGroups) _ C γ a
 
@@ -224,7 +223,7 @@ theorem simplyConnectedProdTorusSplitMaximalTorus_corootPoints (C : P.Component)
         (fun C ↦ (b.scChevalleyDatum C).coordinateHopfAlgebra) _) (some C)).hom.mapDomain
           ((b.scChevalleyDatum C).splitMaximalTorus.corootPoints
             (b.scChevalleyDatum C).coordinateRootDatum γ c) := by
-  rw [← comp_coordinateEquiv_indexEquiv]
+  rw [← comp_coordinateEquiv_indexEquiv_apply]
   exact SplitMaximalTorus.corootPoints_prodTorus
     (P := fun C ↦ (b.scChevalleyDatum C).coordinateRootDatum)
     (fun C ↦ (b.scChevalleyDatum C).splitMaximalTorus) _ C γ c

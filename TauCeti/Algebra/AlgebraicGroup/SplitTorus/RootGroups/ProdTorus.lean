@@ -75,7 +75,7 @@ theorem RootGroups.prodTorus_rootHom (k : κ) (i : ι k) :
     (RootGroups.prodTorus D e).rootHom (e.indexEquiv ⟨k, i⟩) =
       CommHopfAlgCat.projectFactor.{u, u} R (prodTorusFactor H m) (some k) ≫ (D k).rootHom i := by
   rw [RootGroups.prodTorus, RootGroups.rootHom_eqRec,
-    ← RootPairing.Equiv.prodTorusRootDatumEquiv_indexEquiv]
+    ← RootPairing.Equiv.prodTorusRootDatumEquiv_indexEquiv_mk]
   exact RootGroups.pi_rootHom (prodTorusFactorRootGroups D) e.prodTorusRootDatumEquiv (some k) i
 
 section Points

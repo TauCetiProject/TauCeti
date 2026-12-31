@@ -22,8 +22,8 @@ Similarly, a function on a product `Y × X` is a function of `x` with values fun
 `LinearEquiv.curry` after swapping the factors.
 
 A family `x` indexed by `Option ι` is the pair of `x none` and the family `fun i ↦ x (some i)`. This
-is Mathlib's `LinearEquiv.piOptionEquivProd`; its values are given here, in general
-(`LinearEquiv.piOptionEquivProd_apply`) and on one-point families.
+is Mathlib's `LinearEquiv.piOptionEquivProd`; its values and those of its inverse are given here
+(`LinearEquiv.piOptionEquivProd_apply`), and its values on one-point families.
 -/
 
 public section
@@ -98,6 +98,16 @@ variable (R : Type*) [Semiring R] {ι : Type*} {M : Option ι → Type*} [∀ i,
 @[simp]
 theorem piOptionEquivProd_apply (x : ∀ i, M i) :
     piOptionEquivProd R x = (x none, fun i ↦ x (some i)) :=
+  (rfl)
+
+@[simp]
+theorem piOptionEquivProd_symm_apply_none (x : M none × ∀ i, M (some i)) :
+    (piOptionEquivProd R).symm x none = x.1 :=
+  (rfl)
+
+@[simp]
+theorem piOptionEquivProd_symm_apply_some (x : M none × ∀ i, M (some i)) (i : ι) :
+    (piOptionEquivProd R).symm x (some i) = x.2 i :=
   (rfl)
 
 variable [DecidableEq ι]

@@ -86,29 +86,34 @@ noncomputable def prodTorusRootDatumEquiv :
   comp e (piOptionEquivProdTorus (prodTorusFactorRootDatum P p) p)
 
 @[simp]
-theorem prodTorusRootDatumEquiv_weightEquiv : e.prodTorusRootDatumEquiv.weightEquiv.toAddEquiv =
-    e.weightEquiv.toAddEquiv.prodTorusLatticeEquiv := by
-  refine AddEquiv.ext fun x ↦ ?_
-  rw [AddEquiv.prodTorusLatticeEquiv_apply, prodTorusRootDatumEquiv, weightEquiv_comp]
-  exact congrArg e.weightEquiv ((weightEquiv_apply _ x).trans
-    (piOptionEquivProdTorus_weightMap_apply _ _ x))
+theorem prodTorusRootDatumEquiv_weightMap_apply
+    (x : ∀ o, ULift.{u} (Fin (prodTorusFactorRank m r o)) →₀ ℤ) :
+    e.prodTorusRootDatumEquiv.weightMap x = e.weightMap (fun k ↦ x (some k), x none) := by
+  simp [prodTorusRootDatumEquiv]
 
 @[simp]
-theorem prodTorusRootDatumEquiv_indexEquiv (k : κ) (i : ι k) :
-    e.prodTorusRootDatumEquiv.indexEquiv ⟨some k, i⟩ = e.indexEquiv ⟨k, i⟩ :=
-  congrArg e.indexEquiv
+theorem prodTorusRootDatumEquiv_weightEquiv : e.prodTorusRootDatumEquiv.weightEquiv.toAddEquiv =
+    e.weightEquiv.toAddEquiv.prodTorusLatticeEquiv :=
+  AddEquiv.ext fun x ↦ by simp
+
+@[simp]
+theorem prodTorusRootDatumEquiv_indexEquiv_mk (k : κ) (i : ι k) :
+    e.prodTorusRootDatumEquiv.indexEquiv ⟨some k, i⟩ = e.indexEquiv ⟨k, i⟩ := by
+  rw [prodTorusRootDatumEquiv, toHom_comp, Hom.comp_indexEquiv_apply]
+  exact congrArg e.indexEquiv
     (piOptionEquivProdTorus_indexEquiv_mk (prodTorusFactorRootDatum P p) p k i)
 
 @[simp]
 theorem prodTorusRootDatumEquiv_coweightMap_apply_some (y : Y') (k : κ) :
-    e.prodTorusRootDatumEquiv.coweightMap y (some k) = (e.coweightMap y).1 k :=
-  piOptionEquivProdTorus_coweightMap_apply_some (prodTorusFactorRootDatum P p) p _ k
+    e.prodTorusRootDatumEquiv.coweightMap y (some k) = (e.coweightMap y).1 k := by
+  simp [prodTorusRootDatumEquiv]
 
 @[simp]
 theorem prodTorusRootDatumEquiv_coweightMap_apply_none (y : Y') :
     e.prodTorusRootDatumEquiv.coweightMap y none = (e.coweightMap y).2 := by
-  refine (piOptionEquivProdTorus_coweightMap_apply_none (prodTorusFactorRootDatum P p) p
-    (e.coweightMap y)).trans ((LinearEquiv.symm_apply_eq _).2 (LinearMap.ext fun x ↦ ?_))
-  exact congr($(ofIsEmpty_toLinearMap (ι := PEmpty) p) x (e.coweightMap y).2).symm
+  rw [prodTorusRootDatumEquiv, toHom_comp, Hom.comp_coweightMap_apply,
+    piOptionEquivProdTorus_coweightMap_apply_none, LinearEquiv.symm_apply_eq]
+  ext
+  simp
 
 end RootPairing.Equiv

@@ -209,7 +209,7 @@ theorem corootPoints_prodTorus (k : κ) (i : ι k) (c : Aˣ) :
     (prodTorus T e.weightEquiv.toAddEquiv).corootPoints Q (e.indexEquiv ⟨k, i⟩) c =
       (CommHopfAlgCat.projectFactor.{u, u} R (prodTorusFactor H m) (some k)).hom.mapDomain
         ((T k).corootPoints (P k) i c) := by
-  rw [prodTorus_weightEquiv_eq_pi, ← RootPairing.Equiv.prodTorusRootDatumEquiv_indexEquiv]
+  rw [prodTorus_weightEquiv_eq_pi, ← RootPairing.Equiv.prodTorusRootDatumEquiv_indexEquiv_mk]
   exact corootPoints_pi (prodTorusFactorTorus T) e.prodTorusRootDatumEquiv (some k) i c
 
 end RootDatum
