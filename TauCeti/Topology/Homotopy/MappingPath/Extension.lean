@@ -49,15 +49,22 @@ noncomputable def obstructionMap (l : Lift f k (c.comp i)) : C(MappingCylinder i
   MappingCylinder.lift (liftEquivHomotopy f k _ l).symm.toContinuousMap (f.comp c)
     fun a ↦ (liftEquivHomotopy f k _ l).symm.apply_one a
 
+/-- The obstruction map as the gluing of the reversed nullhomotopy and the classifier
+composite. -/
+theorem obstructionMap_def (l : Lift f k (c.comp i)) :
+    l.obstructionMap =
+      MappingCylinder.lift (liftEquivHomotopy f k _ l).symm.toContinuousMap (f.comp c)
+        (fun a ↦ (liftEquivHomotopy f k _ l).symm.apply_one a) := (rfl)
+
 @[simp]
 theorem obstructionMap_mkBase (l : Lift f k (c.comp i)) (x : X) :
     l.obstructionMap (mkBase i x) = f (c x) := by
-  simp [obstructionMap]
+  simp [obstructionMap_def]
 
 @[simp]
 theorem obstructionMap_mkCyl (l : Lift f k (c.comp i)) (t : I) (a : A) :
     l.obstructionMap (mkCyl i (t, a)) = l.path a (σ t) := by
-  simp [obstructionMap, Homotopy.symm_apply]
+  simp [obstructionMap_def, Homotopy.symm_apply]
 
 -- Glue a family of boundary nullhomotopies to the moving map on X. The free end
 -- stays at k even when the attaching values move.
@@ -137,22 +144,31 @@ private theorem exists_homotopic_comp_of_homotopicRel_obstructionMap (l : Lift f
       map_one_left := fun x ↦ by simp }
   refine ⟨(liftEquivHomotopy f k c).symm G, homotopic_iff.mpr ?_⟩
   rw [liftEquivHomotopy_comp, Equiv.apply_symm_apply]
-  -- Sweep rays from the attaching corner of the square to the two constant edges.
-  -- On the first half the contraction reaches time one, on the second the free end.
-  let u := Path.id.trans (Path.refl (1 : I))
-  refine Homotopy.Homotopic.of_continuous (fun p ↦
-    H (p.1 * u (σ p.2.1), mkCyl i (σ (p.1 * u p.2.1), p.2.2))) (by fun_prop)
-    (fun s a ↦ by simp) (fun s a ↦ ?_) (fun t a ↦ ?_) (fun t a ↦ ?_)
-  · have hu (r : I) (hr : 1 / 2 ≤ (r : ℝ)) : u r = 1 := by
-      rw [← Path.extend_apply u r.property, Path.extend_trans_of_half_le _ _ hr]
-      simp [Path.refl_extend]
-    rcases le_total (s : ℝ) (1 / 2) with hs | hs
-    · simp [hu (σ s) ((half_le_symm_iff s).mpr hs)]
-    · simp only [one_mul, hu s hs, symm_one, const_apply]
-      exact H.eq_snd _ ⟨a, incl_apply a⟩
-  · -- The restriction associates composition as (f ∘ c) ∘ i and restricts the constant map.
-    exact Eq.trans (by simp [u]; rfl) (Homotopy.compContinuousMap_apply G i (t, a)).symm
-  · simp [u]
+  let D : Homotopy ((mkBase i).comp i) (incl i) :=
+    { toFun p := mkCyl i (σ p.1, p.2)
+      map_zero_left := fun a ↦ by simp
+      map_one_left := fun a ↦ by simp [incl_apply] }
+  have hb : l.obstructionMap.comp ((mkBase i).comp i) = (f.comp c).comp i :=
+    ContinuousMap.ext fun a ↦ l.obstructionMap_mkBase (i a)
+  have he : l.obstructionMap.comp (incl i) = const A k :=
+    ContinuousMap.ext fun a ↦ by simp [incl_apply]
+  have hc : ((Homotopy.refl l.obstructionMap).comp D).cast hb he =
+      liftEquivHomotopy f k _ l := by
+    apply Homotopy.ext
+    rintro ⟨t, a⟩
+    change l.obstructionMap (mkCyl i (σ t, a)) = _
+    simp
+  have hf : (H.toHomotopy.compContinuousMap (incl i)).cast he rfl =
+      Homotopy.refl (const A k) :=
+    Homotopy.ext fun p ↦ H.eq_snd p.1 ⟨p.2, rfl⟩
+  -- Casts preserve the tracks. The other two edges restrict G and the constant map.
+  have hs : (((Homotopy.refl l.obstructionMap).comp D).cast hb he |>.trans
+      ((H.toHomotopy.compContinuousMap (incl i)).cast he rfl)).Homotopic
+      ((G.compContinuousMap i).trans (Homotopy.refl (const A k))) :=
+    (Homotopy.Homotopic.comp_trans_compContinuousMap H.toHomotopy D).cast hb rfl
+  rw [hc, hf] at hs
+  exact (Homotopy.Homotopic.trans_refl _).symm.trans
+    (hs.symm.trans (Homotopy.Homotopic.trans_refl _))
 
 /-- The obstruction vanishes precisely when the boundary lift extends up to homotopy
 over the boundary classifier. No cofibration hypothesis is needed. -/
@@ -214,22 +230,6 @@ theorem homotopicRel_obstructionMap_difference (L : Lift f k c) (l : Lift f k (c
   exact HomotopicRel.refl _
 
 end Cylinder
-
-/-- Once a global reference lift exists, extending a boundary lift up to homotopy is
-equivalent to extending its difference from the restricted reference up to homotopy.
-In particular the test is independent of the reference. -/
-theorem exists_homotopic_comp_iff_difference (L : Lift f k c) {i : C(A, X)}
-    (l : Lift f k (c.comp i)) :
-    (∃ L' : Lift f k c, (L'.comp i).Homotopic l) ↔
-      ∃ α : C(X, Ω K k), (α.comp i).Homotopic ((L.comp i).difference l) := by
-  constructor
-  · rintro ⟨L', h⟩
-    exact ⟨L.difference L', by simpa using (Homotopic.refl (L.comp i)).difference h⟩
-  · rintro ⟨α, h⟩
-    refine ⟨L.appendLoops α, ?_⟩
-    rw [appendLoops_comp]
-    exact ((Homotopic.refl (L.comp i)).appendLoops h).trans
-      (homotopic_appendLoops_difference _ _)
 
 section Pair
 

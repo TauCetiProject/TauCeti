@@ -31,6 +31,8 @@ the inverse appends a family of loops to `l₀`. Up to homotopy, appending loops
 associative, and differences vanish on the diagonal and satisfy the cocycle law
 (`TauCeti.MappingPathFiber.Lift.homotopic_difference_pathTrans_difference`). Differences are
 natural under restriction along maps `X' → X` (`TauCeti.MappingPathFiber.Lift.difference_comp`).
+Given a reference lift, a lift over the restriction extends up to homotopy exactly when its
+difference does (`TauCeti.MappingPathFiber.Lift.exists_homotopic_comp_iff_difference`).
 
 If `K` is contractible, then any two lifts are homotopic over `c`, so the source projection
 `MappingPathFiber f k → B` is a homotopy equivalence
@@ -375,6 +377,22 @@ theorem difference_comp (l₀ l₁ : Lift f k c) (g : C(X', X)) :
     difference (l₀.comp g) (l₁.comp g) = (difference l₀ l₁).comp g := by
   ext x : 1
   simp
+
+/-- Once a global reference lift exists, extending a boundary lift up to homotopy is
+equivalent to extending its difference from the restricted reference up to homotopy.
+In particular the test is independent of the reference. -/
+theorem exists_homotopic_comp_iff_difference (L : Lift f k c) {i : C(X', X)}
+    (l : Lift f k (c.comp i)) :
+    (∃ L' : Lift f k c, (L'.comp i).Homotopic l) ↔
+      ∃ α : C(X, Ω K k), (α.comp i).Homotopic ((L.comp i).difference l) := by
+  constructor
+  · rintro ⟨L', h⟩
+    exact ⟨L.difference L', by simpa using (Homotopic.refl (L.comp i)).difference h⟩
+  · rintro ⟨α, h⟩
+    refine ⟨L.appendLoops α, ?_⟩
+    rw [appendLoops_comp]
+    exact ((Homotopic.refl (L.comp i)).appendLoops h).trans
+      (homotopic_appendLoops_difference _ _)
 
 end Lift
 
