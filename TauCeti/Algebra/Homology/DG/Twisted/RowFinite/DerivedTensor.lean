@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.Equivalence
 public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.Lifting
 public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.QuasiIso
 public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.Resolution
+import Mathlib.Algebra.Homology.Localization
 
 /-!
 # The derived tensor product of DG modules
@@ -56,6 +57,8 @@ isomorphism (`TauCeti.nonempty_localizedFunctor_iso_derivedTensor`).
 
 * `TauCeti.RowFiniteTwistingCocycle.quasiIso_coefficientFunctor_map`: semi-free modules are
   K-flat.
+* `TauCeti.RowFiniteParametrizedCocycle.map_continuationHom_eq`: homotopic continuation cocycles
+  induce the same maps after localizing at the quasi-isomorphisms.
 * `TauCeti.nonempty_rowFiniteHomologous_semifreeResolution`: a semi-free resolution is
   homologous to the canonical one.
 * `TauCeti.nonempty_localizedFunctor_iso_derivedTensor`: the derived tensor product does not
@@ -165,6 +168,22 @@ theorem continuationNatTrans_app (M : DGRightModuleCat.{uR, uA, uM} hA) :
   (rfl)
 
 end RowFiniteContinuationCocycle
+
+variable {hA} in
+/-- Homotopic continuation cocycles induce the same maps after localizing the cochain complexes at
+the quasi-isomorphisms. -/
+theorem RowFiniteParametrizedCocycle.map_continuationHom_eq {P : Type uP} {Q : Type uP}
+    {indP : P → ℤ} {indQ : Q → ℤ} {mP : RowFiniteTwistingCocycle 𝒜 d P indP}
+    {mQ : RowFiniteTwistingCocycle 𝒜 d Q indQ} {ν₀ ν₁ : RowFiniteContinuationCocycle mP mQ}
+    (η : RowFiniteParametrizedCocycle ν₀ ν₁) {E : Type*} [Category* E]
+    (L : CochainComplex (ModuleCat.{max uP uM} R) ℤ ⥤ E)
+    [L.IsLocalization (HomologicalComplex.quasiIso _ (ComplexShape.up ℤ))]
+    {M : Type uM} [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M] [IsScalarTower R Aᵐᵒᵖ M]
+    {ℳ : ℤ → Submodule R M} [DirectSum.Decomposition ℳ]
+    [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece ℳ] {dM : M →ₗ[R] M}
+    (hM : IsDGRightModule hA ℳ dM) :
+    L.map (ν₀.continuationHom hM) = L.map (ν₁.continuationHom hM) :=
+  (ComplexShape.QFactorsThroughHomotopy.areEqualizedByLocalization (η.homotopy hM)).map_eq L |>.symm
 
 /-! ### Homologous cocycles induce isomorphic functors -/
 

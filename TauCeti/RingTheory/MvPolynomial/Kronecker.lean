@@ -37,7 +37,7 @@ evaluated at `(a ^ eₛ)ₛ`.
 ## Main results
 
 * `Finsupp.exists_injOn_weight`: every finite set of exponent vectors is separated by
-  `weight e` for some `e : σ → ℕ`.
+  `weight e` for some `e : σ → ℕ` with positive values.
 * `MvPolynomial.coeff_aeval_X_pow_weight`: if `weight e` is injective on a set containing the
   support of `f` and `μ`, the coefficient of `T ^ (weight e μ)` is that of `X^μ` in `f`.
 * `MvPolynomial.injOn_aeval_X_pow`, `MvPolynomial.linearIndependent_aeval_X_pow`: the
@@ -82,13 +82,13 @@ namespace Finsupp
 
 variable {σ : Type*}
 
-/-- Every finite set of exponent vectors is separated by a single weight: some `e : σ → ℕ`
-makes `weight e` injective on it. No order on the variables is needed. -/
+/-- Every finite set of exponent vectors is separated by a single weight: some `e : σ → ℕ`, with
+every `e s` positive, makes `weight e` injective on it. No order on the variables is needed. -/
 theorem exists_injOn_weight (T : Finset (σ →₀ ℕ)) :
-    ∃ e : σ → ℕ, Set.InjOn (weight e) (T : Set (σ →₀ ℕ)) := by
+    ∃ e : σ → ℕ, (∀ s, 0 < e s) ∧ Set.InjOn (weight e) (T : Set (σ →₀ ℕ)) := by
   let _ : LinearOrder σ := WellOrderingRel.isWellOrder.linearOrder
   obtain ⟨e, he⟩ := TauCeti.exists_isLazardEvaluator T.finite_toSet
-  exact ⟨e, he.weight_injOn⟩
+  exact ⟨e, he.pos, he.weight_injOn⟩
 
 end Finsupp
 

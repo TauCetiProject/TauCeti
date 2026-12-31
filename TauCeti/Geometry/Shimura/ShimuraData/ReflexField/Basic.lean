@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CocharacterClass.Gal
 public import TauCeti.Geometry.Shimura.ShimuraData.Cocharacter
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CocharacterClass.Descent
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 import TauCeti.FieldTheory.IsAlgClosed.Automorphism
 
 /-!
@@ -31,6 +32,8 @@ A morphism of data `(G, X) → (G', X')` carries the class of `X` to that of `X'
 * `TauCeti.Shimura.PureDatum.fixingSubgroup_reflexField` and
   `TauCeti.Shimura.PureDatum.reflexField_le_iff`: its fixing subgroup is the stabilizer of the
   class, and it is the smallest subfield of `ℂ` with that property.
+* `TauCeti.Shimura.PureDatum.reflexField_eq_bot_of_augmentation_eq_bot`: it is `ℚ` if `G` is
+  trivial.
 
 ## References
 
@@ -105,6 +108,17 @@ theorem reflexField_le_iff {F : IntermediateField ℚ ℂ} :
     D.reflexField ≤ F ↔ F.fixingSubgroup ≤ MulAction.stabilizer Gal(ℂ/ℚ) D.cocharacterClass := by
   rw [reflexField_def, CocharacterClass.fieldOfDefinition_le_iff_of_isOpen
     D.isOpen_stabilizer_cocharacterClass]
+
+/-- The reflex field of a datum whose group is trivial is `ℚ`. -/
+theorem reflexField_eq_bot_of_augmentation_eq_bot
+    (hD : HopfIdeal.augmentation ℚ D.G.obj.obj = ⊥) : D.reflexField = ⊥ := by
+  rw [eq_bot_iff, reflexField_le_iff]
+  refine fun σ _ ↦ MulAction.mem_stabilizer_iff.mpr ?_
+  -- The base change of the trivial group has only one cocharacter.
+  rw [← ofHom_cocharacter (Classical.arbitrary D.Point), CocharacterClass.smul_ofHom]
+  refine congrArg _ <| CommHopfAlgCat.hom_ext <| BialgHom.coe_toAlgHom_injective <|
+    AlgHom.ext_of_augmentation_eq_bot _ _ ?_
+  rw [← baseChangeHopfIdeal_augmentation, hD, baseChangeHopfIdeal_bot]
 
 end
 

@@ -38,6 +38,8 @@ The Hessian may be degenerate, and `f` need not tend to infinity at the frontier
 * `TauCeti.SelfConcordantOn.localNorm_add_smul_le`,
   `TauCeti.SelfConcordantOn.le_localNorm_add_smul`: the two bounds on `|h|_{x + s h}`.
 * `TauCeti.SelfConcordantOn.hessian_comparison`: the comparison of the Hessians.
+* `TauCeti.SelfConcordantOn.localNorm_comparison`: the local norms at `x` and at `x + h` differ by
+  at most a factor `1 / (1 - |h|ₓ)`.
 * `TauCeti.SelfConcordantOn.isInvertible_fderiv_fderiv_iff`: the Hessian is invertible at one point
   of `U` if and only if it is invertible at another.
 * `TauCeti.SelfConcordantOn.dualLocalNorm_comparison`: the comparison of the dual local norms.
@@ -152,6 +154,19 @@ theorem hessian_comparison (hf : SelfConcordantOn f U) (hx : x ∈ U) (hxh : x +
     simp only [hψdef, zero_smul, one_smul, add_zero, zero_mul, one_mul, sub_zero, one_pow] at this
     rwa [le_div_iff₀' (pow_pos (sub_pos.2 hr) 2)]
 
+/-- **Comparison of local norms.** If `x, x + h ∈ U` and `r = |h|ₓ < 1`, then for every direction
+`v`, `(1 - r) |v|ₓ ≤ |v|_{x + h} ≤ |v|ₓ / (1 - r)`. -/
+theorem localNorm_comparison (hf : SelfConcordantOn f U) (hx : x ∈ U) (hxh : x + h ∈ U)
+    (hr : localNorm f x h < 1) (v : E) :
+    (1 - localNorm f x h) * localNorm f x v ≤ localNorm f (x + h) v ∧
+      localNorm f (x + h) v ≤ localNorm f x v / (1 - localNorm f x h) := by
+  have hr' := sub_pos.2 hr
+  have hv := localNorm_nonneg f x v
+  have h := hf.hessian_comparison hx hxh hr v
+  rw [← hf.sq_localNorm hx, ← hf.sq_localNorm hxh, ← mul_pow, ← div_pow] at h
+  exact ⟨le_of_sq_le_sq h.1 (localNorm_nonneg _ _ _),
+    le_of_sq_le_sq h.2 (div_nonneg hv hr'.le)⟩
+
 /-- **Invertibility of the Hessian is constant.** If `f` is self-concordant on `U`, then its second
 derivative is invertible at one point of `U` if and only if it is invertible at every other. -/
 theorem isInvertible_fderiv_fderiv_iff (hf : SelfConcordantOn f U) {y : E} (hx : x ∈ U)
@@ -188,21 +203,11 @@ theorem dualLocalNorm_comparison (hf : SelfConcordantOn f U) (hx : x ∈ U) (hxh
   by_cases hH : (fderiv ℝ (fderiv ℝ f) x).IsInvertible
   swap
   · simp [hH, ← hiff]
-  -- The Hessian comparison, in terms of the local norms.
-  have h1 (v : E) : localNorm f x v ≤ (1 - localNorm f x h)⁻¹ * localNorm f (x + h) v := by
-    rw [le_inv_mul_iff₀ hr0]
-    refine le_of_sq_le_sq ?_ (localNorm_nonneg _ _ _)
-    rw [mul_pow, hf.sq_localNorm hx, hf.sq_localNorm hxh]
-    exact (hf.hessian_comparison hx hxh hr v).1
-  have h2 (v : E) : localNorm f (x + h) v ≤ (1 - localNorm f x h)⁻¹ * localNorm f x v := by
-    rw [← div_eq_inv_mul]
-    refine le_of_sq_le_sq ?_ (div_nonneg (localNorm_nonneg _ _ _) hr0.le)
-    rw [div_pow, hf.sq_localNorm hx, hf.sq_localNorm hxh]
-    exact (hf.hessian_comparison hx hxh hr v).2
+  have hle := hf.localNorm_comparison hx hxh hr
   rw [← le_inv_mul_iff₀ hr0, div_eq_inv_mul]
   exact ⟨dualLocalNorm_le_mul_of_localNorm_le (hiff.1 hH) (hf.fderiv_fderiv_self_nonneg hxh)
-      h2 s,
+      (fun v ↦ (hle v).2.trans_eq (div_eq_inv_mul _ _)) s,
     dualLocalNorm_le_mul_of_localNorm_le hH (hf.fderiv_fderiv_self_nonneg hx)
-      h1 s⟩
+      (fun v ↦ (le_inv_mul_iff₀ hr0).2 (hle v).1) s⟩
 
 end TauCeti.SelfConcordantOn

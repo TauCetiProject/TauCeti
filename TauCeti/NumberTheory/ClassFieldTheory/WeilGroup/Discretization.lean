@@ -44,6 +44,8 @@ product.
 
 ## Main results
 
+* `TauCeti.ClassFieldTheory.range_wildInertiaToWeil`: the image of wild inertia in `W_K` is the
+  kernel of `W_K → G_K / P_K`.
 * `TauCeti.ClassFieldTheory.isCompact_comap_wildInertiaSubgroup` and
   `isProP_comap_wildInertiaSubgroup`: wild inertia is a compact pro-`p` subgroup of `W_K`.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.range_ofWild`: wild inertia is the kernel of the
@@ -56,6 +58,8 @@ product.
   the image of wild inertia in `W_K⁰` is a compact pro-`p` subgroup.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.isOpenEmbedding_ofWild` and `topology_unique`: the
   topology is the only group topology in which wild inertia is an open topological subgroup.
+* `TauCeti.ClassFieldTheory.WeilDiscretization.isOpen_ker_of_eq_comp_continuousToWeil`: the
+  restriction to `W_K⁰` of a homomorphism from `W_K` with open kernel has open kernel.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.isOpen_iff`: a subset is open if and only if it is
   open on each coset of wild inertia.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.finite_ker_quotientToTame` and
@@ -120,6 +124,16 @@ theorem range_inertiaToWeil_comp_inclusion :
   · rintro ⟨σ, rfl⟩
     simp
   · exact fun h ↦ ⟨⟨_, Subgroup.mem_comap.1 h⟩, injective_weilToAbsolute K (by simp)⟩
+
+variable (K) in
+/-- The image of wild inertia in `W_K` is the kernel of `W_K → G_K / P_K`. -/
+theorem range_wildInertiaToWeil :
+    (wildInertiaToWeil K : wildInertiaSubgroup K →* WeilGroup K).range =
+      (weilToTameQuotient K).ker := by
+  have h : (wildInertiaToWeil K : wildInertiaSubgroup K →* WeilGroup K) =
+      (inertiaToWeil K).comp (Subgroup.inclusion (wildInertiaSubgroup_le_inertiaSubgroup K)) :=
+    MonoidHom.ext wildInertiaToWeil_apply
+  rw [h, range_inertiaToWeil_comp_inclusion, ker_weilToTameQuotient]
 
 variable (K) in
 /-- Wild inertia is a compact subgroup of the Weil group. -/
@@ -212,6 +226,16 @@ theorem continuousToWeil_apply (w : WeilDiscretization Δ) : continuousToWeil Δ
 theorem toMonoidHom_continuousToWeil :
     (continuousToWeil Δ : WeilDiscretization Δ →* WeilGroup K) = toWeil Δ :=
   (rfl)
+
+variable {Δ} in
+/-- If a homomorphism from `W_K` has open kernel, then so does its restriction to `W_K⁰`. -/
+theorem isOpen_ker_of_eq_comp_continuousToWeil {M : Type*} [MulOneClass M] {χ : WeilGroup K →* M}
+    {χ' : WeilDiscretization Δ →* M} (h : ∀ x, χ' x = χ (continuousToWeil Δ x))
+    (hχ : IsOpen (χ.ker : Set (WeilGroup K))) :
+    IsOpen (χ'.ker : Set (WeilDiscretization Δ)) :=
+  have hker : (χ'.ker : Set (WeilDiscretization Δ)) = continuousToWeil Δ ⁻¹' χ.ker :=
+    Set.ext fun x ↦ (h x).congr_left
+  hker ▸ hχ.preimage (continuousToWeil Δ).continuous
 
 /-- Wild inertia is open in `W_K⁰`. -/
 theorem isOpen_ker_toTame : IsOpen ((toTame Δ).ker : Set (WeilDiscretization Δ)) := by

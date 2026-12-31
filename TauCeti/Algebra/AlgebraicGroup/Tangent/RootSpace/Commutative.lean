@@ -19,9 +19,13 @@ of `Lie A` in `Lie G` has weight `1`. No such assumption is needed on `A`.
 
 ## Main results
 
+* `Derivation.adDerivation_mapDomain_derivationComp_of_isCocomm`: the points of a commutative group
+  `A` act trivially on the image of `Lie A` under the differential of a homomorphism from `A`.
 * `BialgHom.range_dualCotangentMap_le_adjointWeightSpace_one`: if a diagonalizable group maps to `G`
   through a commutative group `A` and the cotangent space of `G` at the identity is finite
   projective, then the image of `Lie A` in `Lie G` has weight `1`.
+* `BialgHom.range_dualCotangentMap_self_le_adjointWeightSpace_one`: the case that `A` is the
+  diagonalizable group itself.
 * `Derivation.nontrivialAdjointWeights_eq_empty_of_isCocomm`: there are no nontrivial adjoint
   weights in a commutative group.
 
@@ -31,6 +35,19 @@ of `Lie A` in `Lie G` has weight `1`. No such assumption is needed on `A`.
 -/
 
 public section
+
+/-- Let `φ` be the comorphism of a homomorphism from a commutative group `A` to an affine group `G`.
+Then the image in `G` of every point of `A` acts trivially on the image of `Lie A` in `Lie G`, with
+values in every algebra `B`. -/
+theorem Derivation.adDerivation_mapDomain_derivationComp_of_isCocomm {R H A B : Type*}
+    [CommSemiring R] [CommSemiring H] [CommSemiring A] [HopfAlgebra R H] [HopfAlgebra R A]
+    [Coalgebra.IsCocomm R A] [CommSemiring B] [Algebra R B] (φ : H →ₐc[R] A)
+    (g : WithConv (A →ₐ[R] TauCeti.Bialgebra.CounitAlgebra R A B))
+    (d : Derivation R A (TauCeti.Bialgebra.CounitAlgebra R A B)) :
+    adDerivation B (φ.mapDomain (A := TauCeti.Bialgebra.CounitAlgebra R H B) g)
+        (TauCeti.derivationComp φ d) =
+      TauCeti.derivationComp φ d := by
+  rw [← TauCeti.derivationComp_adDerivation, adDerivation_eq_self_of_isCocomm]
 
 /-- Suppose the affine group `G` has finite projective cotangent space at the identity. If a
 homomorphism from a diagonalizable group to `G` factors through a commutative group `A`,
@@ -48,7 +65,18 @@ theorem BialgHom.range_dualCotangentMap_le_adjointWeightSpace_one {R H A M : Typ
     Derivation.cotangentLinearEquiv_dualCotangentMap, Derivation.mapValue_derivationComp]
   -- The universal point of the diagonalizable group acts trivially on `Lie A`, hence on its image.
   rw [BialgHom.comp_toAlgHom, Derivation.pointInCounitAlgebra_comp,
-    ← TauCeti.derivationComp_adDerivation, Derivation.adDerivation_eq_self_of_isCocomm]
+    Derivation.adDerivation_mapDomain_derivationComp_of_isCocomm]
+
+/-- If the affine group `G` has finite projective cotangent space at the identity, then for every
+homomorphism from a diagonalizable group to `G` the image of its differential has weight `1`. -/
+theorem BialgHom.range_dualCotangentMap_self_le_adjointWeightSpace_one {R H M : Type*} [CommRing R]
+    [CommRing H] [HopfAlgebra R H] [CommGroup M]
+    [Module.Finite R (TauCeti.Bialgebra.CotangentSpace R H)]
+    [Module.Projective R (TauCeti.Bialgebra.CotangentSpace R H)]
+    (π : H →ₐc[R] MonoidAlgebra R M) :
+    LinearMap.range (Derivation.dualCotangentMap π) ≤ Derivation.adjointWeightSpace π 1 := by
+  simpa only [BialgHom.id_comp] using
+    π.range_dualCotangentMap_le_adjointWeightSpace_one (.id R _)
 
 namespace Derivation
 

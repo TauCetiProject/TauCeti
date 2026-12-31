@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Optimization.InteriorPoint.SelfConcordant.Barrier.Basic
-public import TauCeti.Analysis.Optimization.InteriorPoint.SelfConcordant.NewtonDecrement
+public import TauCeti.Analysis.Optimization.InteriorPoint.SelfConcordant.Newton.Decrement
 
 /-!
 # Dual local norms for self-concordant barriers

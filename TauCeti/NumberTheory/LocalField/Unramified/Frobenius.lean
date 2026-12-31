@@ -8,16 +8,20 @@ module
 public import Mathlib.GroupTheory.FixedPointFree
 public import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
 public import TauCeti.NumberTheory.LocalField.Unramified.ResidueField
+public import TauCeti.RingTheory.Norm.Units
 public import TauCeti.RingTheory.Valuation.Discrete.AddVal
 import Mathlib.Data.Nat.Prime.Infinite
 import TauCeti.Algebra.Ring.Frobenius.Lift
 import TauCeti.Data.Nat.Factorization.Basic
+import TauCeti.FieldTheory.Galois.Compositum
 import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.FieldTheory.IntermediateField.Adjoin.BaseChange
 import TauCeti.FieldTheory.IntermediateField.Isomorphic
 import TauCeti.NumberTheory.LocalField.Henselian
 import TauCeti.RingTheory.Algebraic.Basic
 import TauCeti.RingTheory.AlgebraicIndependent.Automorphism
 import TauCeti.RingTheory.AlgebraicIndependent.TranscendenceBasis
+import TauCeti.RingTheory.DiscreteValuationRing.AlgClosedResidue
 import TauCeti.RingTheory.LocalRing.Frobenius.Lift
 import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.ValuativeRel.Frobenius
@@ -71,7 +75,12 @@ transcendence degree over both `E` and `E^{ur}`.
   for every `c` of valuation `1`.
 * `TauCeti.MaxUnramifiedCompletion.ker_normalizedValuation_subset_range_commutatorMap_iterate`:
   Lang's theorem for the units of `Breve E`: for `n ≠ 0`, every unit of `𝒪[Breve E]` has the form
-  `z / σⁿ z`.
+  `z / σⁿ z`. More generally,
+  `TauCeti.MaxUnramifiedCompletion.ker_normalizedValuation_comp_normUnits_subset_range_commutatorMap_iterate`
+  is the same statement for a finite extension of `Breve E` and an extension of `σ` to it.
+* `TauCeti.MaxUnramifiedCompletion.exists_isGalois_algEquiv_frobenius`: every Galois extension of
+  `E` lies in a Galois extension of `Breve E` to which `σ` extends, which is finite if the given one
+  is.
 * `TauCeti.MaxUnramifiedCompletion.fixedPoints_frobenius`,
   `TauCeti.MaxUnramifiedCompletion.fixedField_zpowers_frobenius`,
   `TauCeti.MaxUnramifiedCompletion.fixedPoints_integerFrobenius`,
@@ -112,6 +121,8 @@ noncomputable section
 open ValuativeRel UniformSpace IntermediateField
 
 namespace TauCeti.MaxUnramifiedCompletion
+
+universe u v
 
 variable {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E]
@@ -315,32 +326,68 @@ theorem normalizedValuation_comp_frobenius :
   Valuation.comp_unitsMap_eq_self (Valuation.toAdd_normalizedValuation_apply _)
     (discreteNormalization_frobenius E)
 
+/-- **Lang's theorem for the units of a finite extension of `Breve E`**: let `φ` be an endomorphism
+of a finite extension `L` of `Breve E` that extends Frobenius. For `n ≠ 0`, every element of `L`
+whose norm to `Breve E` is a unit of the valuation ring has the form `z / φⁿ z`. -/
+theorem ker_normalizedValuation_comp_normUnits_subset_range_commutatorMap_iterate {L F : Type*}
+    [Field L] [Algebra (Breve E) L] [FiniteDimensional (Breve E) L] [FunLike F L L]
+    [RingHomClass F L L] {φ : F}
+    (hφ : ∀ x, φ (algebraMap (Breve E) L x) = algebraMap (Breve E) L (frobenius E x))
+    {n : ℕ} (hn : n ≠ 0) :
+    (((valuation (Breve E)).normalizedValuation.comp
+      (Algebra.normUnits (Breve E) : Lˣ →* (Breve E)ˣ)).ker : Set Lˣ) ⊆
+      Set.range (MonoidHom.commutatorMap (Units.map (φ : L →* L))^[n]) := by
+  intro x hx
+  let v := valuation (Breve E)
+  let u : 𝒪[Breve E]ˣ := v.valuationSubring.unitGroupMulEquiv ⟨Algebra.normUnits (Breve E) x,
+    (v.mem_unitGroup_iff _ _).2 (v.normalizedValuation_eq_one_iff.mp hx)⟩
+  have hu : Algebra.norm (Breve E) (x : L) = algebraMap 𝒪[Breve E] (Breve E) u := by
+    rw [← Algebra.coe_normUnits]
+    -- The equivalence with the units of `𝒪[Breve E]` does not move the element of `Breve E`.
+    rfl
+  refine of_integer_breve (E := E) fun {p f _ _ σ} hσ₀ hf hpow _ ↦ ?_
+  let := Algebra.restrictScalars 𝒪[Breve E] (Breve E) L
+  have := IsScalarTower.restrictScalars 𝒪[Breve E] (Breve E) L
+  have hσ : Function.Semiconj (algebraMap 𝒪[Breve E] L) σ φ := fun r ↦ by
+    rw [IsScalarTower.algebraMap_apply 𝒪[Breve E] (Breve E) L,
+      IsScalarTower.algebraMap_apply 𝒪[Breve E] (Breve E) L, hφ, ← hσ₀, RingHom.coe_coe]
+  have hval : Function.Semiconj Units.val (Units.map (φ : L →* L)) φ := fun _ ↦ by
+    rw [Units.coe_map, MonoidHom.coe_ofClass]
+  obtain ⟨z, hz⟩ := exists_units_div_map_eq_of_norm_eq (K := Breve E) (σ := σ ^ n)
+    (φ := (φ : L →+* L) ^ n) (mul_ne_zero hf hn) (fun r ↦ by
+      rw [(IsLocalRing.residue 𝒪[Breve E]).map_pow_endomorphism_apply hpow, ← pow_mul])
+    (fun r ↦ by rw [RingHom.coe_pow, RingHom.coe_pow, RingHom.coe_coe, (hσ.iterate_right n).eq])
+    ⟨u, hu⟩
+  refine ⟨z, Units.ext ?_⟩
+  rw [MonoidHom.commutatorMap_apply, Units.val_div_eq_div_val, (hval.iterate_right n).eq,
+    ← hz, RingHom.coe_pow, RingHom.coe_coe]
+
+/-- **Extension of Frobenius to a Galois extension.** Every Galois extension `M` of `E` is contained
+in a Galois extension `L` of `Breve E` to which Frobenius extends. If `M / E` is finite, so is
+`L / Breve E`. -/
+theorem exists_isGalois_algEquiv_frobenius {E : Type u} [Field E] [ValuativeRel E]
+    [TopologicalSpace E] [IsNonarchimedeanLocalField E] (M : Type v) [Field M]
+    [Algebra E M] [IsGalois E M] :
+    ∃ (L : Type max v u) (_ : Field L) (_ : Algebra E L) (_ : Algebra (Breve E) L)
+      (_ : IsScalarTower E (Breve E) L) (_ : Algebra M L) (_ : IsScalarTower E M L),
+      (FiniteDimensional E M → FiniteDimensional (Breve E) L) ∧ IsGalois (Breve E) L ∧
+        ∃ φ : L ≃ₐ[E] L, ∀ x, φ (algebraMap (Breve E) L x) =
+          algebraMap (Breve E) L (frobenius E x) := by
+  obtain ⟨L, _, _, _, _, _, _, hfin, hgal, hs⟩ :=
+    IntermediateField.exists_isGalois_fieldRange_sup_fieldRange_eq_top E M (Breve E)
+  exact ⟨L, _, _, _, inferInstance, _, inferInstance, hfin, hgal,
+    (frobenius E).exists_algEquiv_apply_algebraMap_of_fieldRange_sup_fieldRange_eq_top hs⟩
+
 /-- **Lang's theorem for the units of `Breve E`**: for `n ≠ 0`, every unit of the valuation ring of
 `Breve E` has the form `z / σⁿ z`. -/
 theorem ker_normalizedValuation_subset_range_commutatorMap_iterate {n : ℕ} (hn : n ≠ 0) :
     ((valuation (Breve E)).normalizedValuation.ker : Set (Breve E)ˣ) ⊆
       Set.range (MonoidHom.commutatorMap (Units.map (frobenius E : Breve E →* Breve E))^[n]) := by
-  intro u hu
-  have hu1 := (valuation (Breve E)).normalizedValuation_eq_one_iff.mp hu
-  let ι : 𝒪[Breve E] →* Breve E := 𝒪[Breve E].subtype
-  obtain ⟨w, hw⟩ : ∃ w : 𝒪[Breve E]ˣ, ι w = u :=
-    ⟨(((Valuation.integer.integers (valuation (Breve E))).isUnit_iff_valuation_eq_one
-      (x := ⟨(u : Breve E), hu1.le⟩)).mpr hu1).unit, by simp [ι]⟩
-  obtain ⟨p, f, _, _, hf, hφ⟩ := exists_residue_integerFrobenius_eq_pow E
-  let φ : 𝒪[Breve E] →+* 𝒪[Breve E] := integerFrobenius E
-  obtain ⟨z, hz⟩ := IsLocalRing.exists_units_map_eq_mul (φ := φ ^ n) (f := f * n) (p := p)
-    (IsNoetherian.noetherian _) (mul_ne_zero hf hn) (fun x ↦ by
-      rw [(IsLocalRing.residue 𝒪[Breve E]).map_pow_endomorphism_apply hφ, ← pow_mul]) w⁻¹
-  -- `ι` and the coercion of units intertwine the Frobenius maps
-  have hι : Function.Semiconj ι φ (frobenius E) := fun x ↦ by simp [ι, φ]
-  have hval : Function.Semiconj Units.val
-      (Units.map (frobenius E : Breve E →* Breve E)) (frobenius E) :=
-    fun x ↦ by rw [Units.coe_map, MonoidHom.coe_ofClass]
-  refine ⟨Units.map ι z, ?_⟩
-  rw [MonoidHom.commutatorMap_apply, div_eq_iff_eq_mul]
-  refine Units.ext ?_
-  rw [Units.val_mul, (hval.iterate_right n).eq, Units.coe_map, ← (hι.iterate_right n).eq,
-    ← RingHom.coe_pow, hz, ← hw, ← map_mul, Units.mul_inv_cancel_left]
+  have h := ker_normalizedValuation_comp_normUnits_subset_range_commutatorMap_iterate (E := E)
+    (L := Breve E) (φ := frobenius E) (fun x ↦ by simp only [Algebra.algebraMap_self_apply]) hn
+  have hid : (Algebra.normUnits (Breve E) : (Breve E)ˣ →* (Breve E)ˣ) = .id _ :=
+    MonoidHom.ext (Algebra.normUnits_self _)
+  rwa [hid, MonoidHom.comp_id] at h
 
 /-! ### Fixed points of Frobenius -/
 
@@ -393,14 +440,9 @@ theorem fixedPoints_frobenius_pow {n : ℕ} (hn : n ≠ 0) :
   have : UniformContinuousConstSMul L (Unramified E) :=
     uniformContinuousConstSMul_of_continuousConstSMul L (Unramified E)
   have : ValuativeExtension L (Breve E) := ValuativeExtension.trans L (Unramified E) (Breve E)
-  have hsurjL : Function.Surjective (ValuativeExtension.mapValueGroupWithZero L (Breve E)) := by
-    have hcomp : Function.Surjective
-        ((ValuativeExtension.mapValueGroupWithZero L (Breve E)).comp
-          (ValuativeExtension.mapValueGroupWithZero E L)) := by
-      rw [ValuativeExtension.mapValueGroupWithZero_comp E L (Breve E)]
-      exact mapValueGroupWithZero_breve_surjective
-    rw [MonoidWithZeroHom.coe_comp] at hcomp
-    exact hcomp.of_comp
+  have hsurjL : Function.Surjective (ValuativeExtension.mapValueGroupWithZero L (Breve E)) :=
+    ValuativeExtension.mapValueGroupWithZero_surjective_of_isScalarTower E
+      mapValueGroupWithZero_breve_surjective
   have hfixL (z : L) :
       (frobenius E ^ n) (algebraMap L (Breve E) z) = algebraMap L (Breve E) z := by
     have hord : orderOf (frobeniusAlgEquiv (K := E) (L := L)) = n := by

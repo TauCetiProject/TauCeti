@@ -42,6 +42,11 @@ least `n`, the coefficient of `X ^ (n * k)` in `f ^ k` is the `k`-th power of th
 
 * `PowerSeries.X_pow_sub_natDegree_dvd_of_X_pow_dvd_mul`: if `X^k ∣ c g` for a nonzero polynomial
   `c`, then `X^{k - deg c} ∣ g`.
+* `PowerSeries.X_pow_dvd_iff_le_order`: `X ^ n` divides `f` exactly when `n ≤ f.order`.
+* `PowerSeries.X_pow_dvd_C_mul_iff`: a constant factor which is not a zero divisor does not affect
+  divisibility by `X ^ n`.
+* `PowerSeries.X_pow_succ_dvd_pow_sub_pow`: raising to a power `k ≥ 2` improves the `X`-adic
+  distance of two series without constant term.
 * `PowerSeries.right_eq_mul_iff_eq_zero`: if `constantCoeff g = 0`, then `f = g * f ↔ f = 0`.
 * `PowerSeries.left_eq_mul_iff_eq_zero`: the same for `f = f * g`.
 * `PowerSeries.order_map_of_injective`: injective coefficient maps preserve orders.
@@ -139,13 +144,33 @@ theorem order_X_pow_mul (k : ℕ) (f : R⟦X⟧) : (X ^ k * f).order = k + f.ord
         order_le _ (by rw [coeff_X_pow_mul]; exact coeff_order hf)
     _ = k + f.order := by rw [Nat.cast_add, coe_toNat_order hf, add_comm]
 
+/-- A power series is divisible by `X ^ n` exactly when its order is at least `n`. -/
+theorem X_pow_dvd_iff_le_order {n : ℕ} {f : R⟦X⟧} : X ^ n ∣ f ↔ (n : ℕ∞) ≤ f.order := by
+  rw [X_pow_dvd_iff, nat_le_order_iff]
+
+/-- If `X ^ n` divides the difference of two power series without constant term, then `X ^ (n + 1)`
+divides the difference of their `k`-th powers, for every `k ≥ 2`. -/
+theorem X_pow_succ_dvd_pow_sub_pow {S : Type*} [Ring S] {a b : S⟦X⟧}
+    (ha : constantCoeff a = 0) (hb : constantCoeff b = 0) {k : ℕ} (hk : 2 ≤ k) {n : ℕ}
+    (h : X ^ n ∣ a - b) : X ^ (n + 1) ∣ a ^ k - b ^ k := by
+  rw [X_pow_dvd_iff_le_order, order_eq_order] at h ⊢
+  rw [constantCoeff_eq] at ha hb
+  exact (add_le_add_left h 1).trans
+    (MvPowerSeries.order_sub_add_one_le_order_pow_sub_pow ha hb hk)
+
+/-- A constant left factor `a` such that `a * b = 0` only for `b = 0` does not affect divisibility
+by `X ^ n`. -/
+theorem X_pow_dvd_C_mul_iff {a : R} (ha : a ∈ nonZeroDivisorsLeft R) {n : ℕ} {f : R⟦X⟧} :
+    X ^ n ∣ C a * f ↔ X ^ n ∣ f := by
+  simp only [X_pow_dvd_iff, coeff_C_mul, mul_left_mem_nonZeroDivisorsLeft_eq_zero_iff ha]
+
 /-- A nonzero polynomial factor `c` takes away at most `deg c` powers of `X`: if `X^k` divides
 `c g` in the power series ring, then `X^{k - deg c}` divides `g`. -/
 theorem X_pow_sub_natDegree_dvd_of_X_pow_dvd_mul [NoZeroDivisors R]
     {c : Polynomial R} (hc : c ≠ 0) {g : PowerSeries R}
     {k : ℕ} (h : X ^ k ∣ (c : PowerSeries R) * g) : X ^ (k - c.natDegree) ∣ g := by
-  rw [X_pow_dvd_iff, ← nat_le_order_iff, order_mul] at h
-  rw [X_pow_dvd_iff, ← nat_le_order_iff]
+  rw [X_pow_dvd_iff_le_order, order_mul] at h
+  rw [X_pow_dvd_iff_le_order]
   -- The order of `c` is at most its degree, the index of its leading coefficient.
   have hc' : order (c : PowerSeries R) ≤ c.natDegree :=
     order_le _ (by rwa [Polynomial.coeff_coe, Polynomial.coeff_natDegree,
