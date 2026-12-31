@@ -11,6 +11,8 @@ public import TauCeti.Probability.Malliavin.Wick.Exponential
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
 import TauCeti.Analysis.InnerProductSpace.Projection.Approximation
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
+import TauCeti.Probability.Malliavin.Wick.Coordinates
 
 /-!
 # The Wiener–Itô chaos decomposition
@@ -229,6 +231,39 @@ theorem eq_of_forall_chaosProj_eq (hW : IsIsonormal W P) {F G : Lp ℝ 2 P}
     (hF : F ∈ gaussianL2 W P) (hG : G ∈ gaussianL2 W P)
     (h : ∀ n, chaosProj W P n F = chaosProj W P n G) : F = G :=
   (hW.hasSum_chaosProj hF).unique (by simpa only [h] using hW.hasSum_chaosProj hG)
+
+open ProbabilityTheory
+
+/-- Pullback along an orthonormal family of Gaussian coordinates commutes with the
+projection onto the Wiener chaos of order `n`. -/
+theorem chaosProj_compMeasurePreserving (hW : IsIsonormal W P)
+    {ι : Type*} [Fintype ι] {k : ι → H}
+    (hk : Orthonormal ℝ k) (n : ℕ)
+    (g : Lp ℝ 2 (stdGaussian (EuclideanSpace ℝ ι))) :
+    chaosProj W P n (Lp.compMeasurePreservingₗᵢ ℝ (wVec W k)
+        ((hW.hasLaw_wVec hk).measurePreserving (hW.measurable_wVec k)) g) =
+      Lp.compMeasurePreservingₗᵢ ℝ (wVec W k)
+        ((hW.hasLaw_wVec hk).measurePreserving (hW.measurable_wVec k))
+        (chaosProj (fun v x : EuclideanSpace ℝ ι ↦ ⟪v, x⟫) (stdGaussian _) n g) := by
+  have hV := (hW.hasLaw_wVec hk).measurePreserving (hW.measurable_wVec k)
+  set K : Lp ℝ 2 (stdGaussian (EuclideanSpace ℝ ι)) →ₗᵢ[ℝ] Lp ℝ 2 P :=
+    Lp.compMeasurePreservingₗᵢ ℝ (wVec W k) hV with hK
+  set W' : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι → ℝ := fun v x ↦ ⟪v, x⟫
+  have hW' : IsIsonormal W' (stdGaussian _) := isIsonormal_inner_stdGaussian
+  have hsum : HasSum (fun m ↦ K (chaosProj W' (stdGaussian _) m g)) (K g) :=
+    (hW'.hasSum_chaosProj (F := g) (by simp [W'])).mapL K.toContinuousLinearMap
+  refine hW.chaosProj_of_hasSum hsum (fun m ↦ ?_) n
+  -- Pullback preserves each chaos since it sends Wick powers to Wick powers of the same order.
+  refine wienerChaos_le (K := (wienerChaos W P m).comap K.toLinearMap)
+    ((isClosed_wienerChaos W P m).preimage K.continuous) (fun u ↦ ?_)
+    (chaosProj_apply_mem W' _ m g)
+  have hw := hW'.memLp_wickPower m u (p := 2) ENNReal.ofNat_ne_top
+  have hKw : K (toL2 _ (wickPower W' m u)) = toL2 P (wickPower W m (∑ i, u i • k i)) := by
+    rw [← toL2_congr_ae (hW.isLinearRandomField.wickPower_inner_wVec_ae_eq hk m u)]
+    rw [hK, Lp.compMeasurePreservingₗᵢ_apply]
+    exact hw.aestronglyMeasurable.compMeasurePreserving_toL2 hV
+  rw [Submodule.mem_comap]
+  exact hKw ▸ toL2_wickPower_mem_wienerChaos W P m _
 
 end IsIsonormal
 

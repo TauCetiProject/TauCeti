@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Probability.Malliavin.Decomposition
 import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
-import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
-import TauCeti.Probability.Malliavin.Wick.Coordinates
 
 /-!
 # The Ornstein–Uhlenbeck semigroup on Wiener space and its generator
@@ -475,29 +473,9 @@ theorem ouSemigroup_compMeasurePreserving (hW : IsIsonormal W P) {k : ι → H}
         (ouSemigroup (fun v x : EuclideanSpace ℝ ι ↦ ⟪v, x⟫) (stdGaussian _) t g) := by
   have hV := (hW.hasLaw_wVec hk).measurePreserving (hW.measurable_wVec k)
   set K : Lp ℝ 2 (stdGaussian (EuclideanSpace ℝ ι)) →ₗᵢ[ℝ] Lp ℝ 2 P :=
-    Lp.compMeasurePreservingₗᵢ ℝ (wVec W k) hV with hK
-  set W' : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι → ℝ := fun v x ↦ ⟪v, x⟫
-  have hW' : IsIsonormal W' (stdGaussian _) := isIsonormal_inner_stdGaussian
-  -- `K` maps each chaos of `ℝⁿ` into the chaos of `W` of the same order.
-  have hchaos (n : ℕ) (g : Lp ℝ 2 (stdGaussian (EuclideanSpace ℝ ι))) :
-      K (chaosProj W' (stdGaussian _) n g) ∈ wienerChaos W P n := by
-    refine wienerChaos_le (K := (wienerChaos W P n).comap K.toLinearMap)
-      ((isClosed_wienerChaos W P n).preimage K.continuous) (fun u ↦ ?_)
-      (chaosProj_apply_mem W' _ n g)
-    have hw := hW'.memLp_wickPower n u (p := 2) ENNReal.ofNat_ne_top
-    have hKw : K (toL2 _ (wickPower W' n u)) = toL2 P (wickPower W n (∑ i, u i • k i)) := by
-      rw [← toL2_congr_ae (hW.isLinearRandomField.wickPower_inner_wVec_ae_eq hk n u)]
-      rw [hK, Lp.compMeasurePreservingₗᵢ_apply]
-      exact hw.aestronglyMeasurable.compMeasurePreserving_toL2 hV
-    rw [Submodule.mem_comap]
-    exact hKw ▸ toL2_wickPower_mem_wienerChaos W P n _
-  have hsum (g : Lp ℝ 2 (stdGaussian (EuclideanSpace ℝ ι))) :
-      HasSum (fun n ↦ K (chaosProj W' (stdGaussian _) n g)) (K g) :=
-    (hW'.hasSum_chaosProj (F := g) (by simp [W'])).mapL K.toContinuousLinearMap
-  have hproj (n : ℕ) : chaosProj W P n (K g) = K (chaosProj W' (stdGaussian _) n g) :=
-    hW.chaosProj_of_hasSum (hsum g) (fun m ↦ hchaos m g) n
+    Lp.compMeasurePreservingₗᵢ ℝ (wVec W k) hV
   rw [ouSemigroup_def, ouSemigroup_def, K.isometry.isClosedEmbedding.map_tsum]
-  simp only [hproj, map_smul]
+  simp only [K, hW.chaosProj_compMeasurePreserving hk, map_smul]
 
 end IsIsonormal
 
