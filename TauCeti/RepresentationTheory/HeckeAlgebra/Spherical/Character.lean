@@ -148,11 +148,9 @@ theorem hasSphericalCharacter_iff_of_isCosetSystem
   · simpa only [doubleCosetOperator_apply_eq_finsum_of_isCosetSystem (hr j) hv,
       finsum_eq_sum_of_fintype] using h (γ j) v hv
   · obtain ⟨j, hj⟩ := hγ g
-    have hi : indicatorDoubleCoset K A g = indicatorDoubleCoset K A (γ j) := by
-      apply DFunLike.coe_injective
-      rw [coe_indicatorDoubleCoset, coe_indicatorDoubleCoset, DoubleCoset.doubleCoset_eq_of_mem hj]
     have hg := (Subgroup.isCosetSystem_congr_of_mem hj).mpr (hr j)
-    rw [doubleCosetOperator_apply_eq_finsum_of_isCosetSystem hg hv, finsum_eq_sum_of_fintype, hi]
+    rw [doubleCosetOperator_apply_eq_finsum_of_isCosetSystem hg hv, finsum_eq_sum_of_fintype,
+      indicatorDoubleCoset_eq_of_mem hj]
     exact h j v hv
 
 end Representation

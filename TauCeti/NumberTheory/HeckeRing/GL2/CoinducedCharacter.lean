@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.LowerTriCosets
 public import TauCeti.RepresentationTheory.HeckeAlgebra.CoinducedCharacter
+public import TauCeti.RepresentationTheory.HeckeAlgebra.Spherical.Function.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
 
 /-!
@@ -26,6 +27,9 @@ the coinduced representation: it is `q σ(diag(π, 1)) + σ(diag(1, π))`.
 * `Representation.coindHeckeCharacter_indicatorDoubleCoset_diagGL`: the formula above.
 * `Representation.coindHeckeCharacter_indicatorDoubleCoset_diagGL_of_eq_sq`: with `q = s²` and the
   two values normalized by `s⁻¹` and `s`, the eigenvalue is `s (t₁ + t₂)`.
+* `HeckeRing.GLn.relIndex_diagGL_two`: the double coset has `q + 1` left cosets of `U`.
+* `Representation.sphericalFunction_coindHeckeCharacter_diagGL_of_eq_sq`: the value at `diag(π, 1)`
+  of the spherical function of the coinduced representation is `s (t₁ + t₂) / (q + 1)`.
 
 ## References
 
@@ -38,6 +42,21 @@ public section
 open Matrix
 open scoped Pointwise
 open Subgroup.HeckeFunctionAlgebra
+
+/-- The double coset `U diag(π, 1) U` in `GL₂(K)`, for `U` the image of `GL₂(R)`, is the union of
+`q + 1` left cosets of `U`, if `ϖ R` is a maximal ideal, `π` is the image of `ϖ` in `K` and `R ⧸ ϖ`
+is finite with `q` elements. -/
+theorem HeckeRing.GLn.relIndex_diagGL_two {R K : Type*} [CommRing R] [CommRing K] [Algebra R K]
+    [FaithfulSMul R K] {ϖ : R} {π : Kˣ} [(Ideal.span {ϖ}).IsMaximal] [Finite (R ⧸ Ideal.span {ϖ})]
+    (hπ : algebraMap R K ϖ = π) :
+    (ConjAct.toConjAct (GeneralLinearGroup.diagonal ![π, 1]) •
+      integralGL R K (Fin 2)).relIndex (integralGL R K (Fin 2)) =
+        Nat.card (R ⧸ Ideal.span {ϖ}) + 1 := by
+  have hα : Function.Bijective fun q : R ⧸ Ideal.span {ϖ} ↦
+      Ideal.Quotient.mk (Ideal.span {ϖ}) q.out := by
+    simpa only [Ideal.Quotient.mk_out, Function.id_def] using Function.bijective_id
+  rw [← (TauCeti.isCosetSystem_diagGL_upperTriangular hπ hα).natCard_eq_relIndex,
+    Finite.card_option]
 
 namespace Representation
 
@@ -108,5 +127,35 @@ theorem coindHeckeCharacter_indicatorDoubleCoset_diagGL_of_eq_sq
         (GeneralLinearGroup.diagonal ![π, 1])) = s * (t₁ + t₂) := by
   rw [coindHeckeCharacter_indicatorDoubleCoset_diagGL σ hBK hσ hπ, h₁, h₂, hq, sq,
     mul_assoc, Units.mul_inv_cancel_left, mul_add]
+
+/-- **The first value of a spherical function of `GL₂`.** Let `ϖ R` be a maximal ideal, `π` the
+image of `ϖ` in `K`, and let `R ⧸ ϖ` have `q` elements. If `q = s²` in the field `A`,
+`σ(diag(π, 1)) = s⁻¹ t₁` and `σ(diag(1, π)) = s t₂`, then the spherical function of the coinduction
+of `σ` has the value `s (t₁ + t₂) / (q + 1)` at `diag(π, 1)`. -/
+theorem sphericalFunction_coindHeckeCharacter_diagGL_of_eq_sq {A : Type*} [Semifield A]
+    (σ : Representation A (upperTriangularGroup (Fin 2) K) A)
+    (hσ : ∀ b : upperTriangularGroup (Fin 2) K,
+      (b : GL (Fin 2) K) ∈ HeckeRing.GLn.integralGL R K (Fin 2) → σ b = 1)
+    [(Ideal.span {ϖ}).IsMaximal]
+    [FiniteStabilizerOrbits (GL (Fin 2) K)
+      (GL (Fin 2) K ⧸ HeckeRing.GLn.integralGL R K (Fin 2))]
+    (hπ : algebraMap R K ϖ = π) (s : Aˣ) (t₁ t₂ : A)
+    (hq : (Nat.card (R ⧸ Ideal.span {ϖ}) : A) = (s : A) ^ 2)
+    (h₁ : σ ⟨_, diagGL_mem_upperTriangularGroup ![π, 1]⟩ 1 = (↑s⁻¹ : A) * t₁)
+    (h₂ : σ ⟨_, diagGL_mem_upperTriangularGroup ![1, π]⟩ 1 = s * t₂) :
+    Subgroup.HeckeFunctionAlgebra.sphericalFunction (σ.coindHeckeCharacter hBK hσ)
+        (GeneralLinearGroup.diagonal ![π, 1]) =
+      s * (t₁ + t₂) / (Nat.card (R ⧸ Ideal.span {ϖ}) + 1) := by
+  have hα : Function.Bijective fun q : R ⧸ Ideal.span {ϖ} ↦
+      Ideal.Quotient.mk (Ideal.span {ϖ}) q.out := by
+    simpa only [Ideal.Quotient.mk_out, Function.id_def] using Function.bijective_id
+  have : Finite (Option (R ⧸ Ideal.span {ϖ})) :=
+    (isCosetSystem_diagGL_upperTriangular (K := K) hπ hα).finite_of_isFiniteRelIndex
+  have : Finite (R ⧸ Ideal.span {ϖ}) := Finite.of_injective _ (Option.some_injective _)
+  rw [Subgroup.HeckeFunctionAlgebra.sphericalFunction_apply,
+    coindHeckeCharacter_indicatorDoubleCoset_diagGL_of_eq_sq σ hBK hσ hπ s t₁ t₂ hq h₁ h₂,
+    HeckeRing.GLn.relIndex_diagGL_two hπ, div_eq_inv_mul]
+  push_cast
+  rfl
 
 end Representation

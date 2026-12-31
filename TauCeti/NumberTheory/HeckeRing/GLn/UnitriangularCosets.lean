@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 import TauCeti.Algebra.Algebra.IsUnit
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
 
 /-!
 # The cosets `ϖ ^ a * u * GL_m(R)` for `u` upper unitriangular
@@ -31,6 +32,8 @@ image of a unit of `R` for `k ≠ 0`.
   many `a`.
 * `HeckeRing.GLn.finite_setOf_apply_diagGL_zpow_ne_zero`: such a function is nonzero at `ϖ ^ a` for
   only finitely many `a`.
+* `HeckeRing.GLn.exists_diagGL_mul_mul_inv_mem_integralGL`: if `K` is the total fraction ring of
+  `R`, every upper unitriangular matrix is conjugate to one over `R` by a diagonal matrix.
 -/
 
 public section
@@ -121,5 +124,39 @@ theorem finite_setOf_apply_diagGL_zpow_ne_zero [DecidableEq m] (hϖ : ¬IsUnit �
   obtain rfl : ‹DecidableEq m› = LinearOrder.toDecidableEq := Subsingleton.elim _ _
   exact (finite_setOf_exists_apply_diagGL_zpow_mul_ne_zero hϖ hπ hf hf_fin).subset fun _ ha ↦
     ⟨1, one_mem _, by simpa using ha⟩
+
+/-- **Clearing denominators by the diagonal torus.** If `K` is the total fraction ring of `R`, every
+upper unitriangular matrix over `K` has a conjugate by a diagonal matrix in the image of
+`GL_m(R)`. -/
+theorem exists_diagGL_mul_mul_inv_mem_integralGL {R K m : Type*} [CommRing R] [CommRing K]
+    [Algebra R K] [IsFractionRing R K] [Fintype m] [LinearOrder m] {u : GL m K}
+    (hu : u ∈ upperUnitriangularGroup m K) :
+    ∃ t : m → Kˣ, GeneralLinearGroup.diagonal t * u * (GeneralLinearGroup.diagonal t)⁻¹ ∈
+      integralGL R K m := by
+  obtain ⟨b, hb⟩ := IsLocalization.exist_integer_multiples_of_finite (nonZeroDivisors R)
+    fun p : m × m ↦ (u : Matrix m m K) p.1 p.2
+  -- conjugate by the diagonal matrix with entries the powers `b ^ #{j | i < j}`
+  let c : Kˣ := (IsLocalization.map_units K b).unit
+  let e (i : m) : ℕ := (Finset.univ.filter (i < ·)).card
+  let t : m → Kˣ := fun i ↦ c ^ e i
+  let v : upperUnitriangularGroup m K := ⟨_, (Subgroup.mem_normalizer_iff.1
+    (UpperUnitriangularGroup.diagGL_mem_normalizer t) u).1 hu⟩
+  obtain ⟨w, hw⟩ := UpperUnitriangularGroup.mem_range_map_iff (f := algebraMap R K) (g := v) |>.2
+    fun i j hij ↦ by
+      obtain ⟨r, hr⟩ := hb (i, j)
+      obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_lt
+        (Finset.card_lt_card (Finset.ssubset_iff_of_subset (Finset.monotone_filter_right _
+          fun _ _ h ↦ hij.trans h) |>.2 ⟨j, by simp [hij]⟩) : e j < e i)
+      refine ⟨b ^ k * r, ?_⟩
+      have hc : (c : K) = algebraMap R K b := IsUnit.unit_spec _
+      have ht : (t i : K) * ((t j)⁻¹ : Kˣ) = (c : K) ^ (k + 1) := by
+        rw [← Units.val_mul, ← Units.val_pow_eq_pow_val]
+        congr 1
+        rw [mul_inv_eq_iff_eq_mul, ← pow_add]
+        exact congrArg (c ^ ·) (by simp only [e, hk]; ring)
+      rw [diagGL_mul_mul_inv_apply, map_mul, hr, map_pow, ← hc, Algebra.smul_def, ← hc,
+        mul_right_comm, ht]
+      ring
+  exact ⟨t, w, (UpperUnitriangularGroup.coe_map _ _).symm.trans (congrArg Subtype.val hw)⟩
 
 end HeckeRing.GLn

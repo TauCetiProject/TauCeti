@@ -33,7 +33,8 @@ classes `(reps i : G ⧸ K)` enumerate the image of `HgK` in `G ⧸ K` without r
 of the representatives modulo `K` and on the double coset, not on the chosen `g`, and it is
 stable under reindexing. Any two coset systems are matched by a bijection of their index types,
 so their number of members is the relative index `[H : H ∩ gKg⁻¹]`
-(`Subgroup.IsCosetSystem.natCard_eq_relIndex`).
+(`Subgroup.IsCosetSystem.natCard_eq_relIndex`). In particular this index depends only on the double
+coset (`Subgroup.relIndex_conjAct_smul_eq_of_mem_doubleCoset`).
 
 The decomposition `HgK = ⋃ᵢ σᵢ g K` over representatives `σᵢ` of `H ⧸ (H ∩ gKg⁻¹)`
 (`DoubleCoset.doubleCoset_eq_iUnion_leftCosets`) is a coset system
@@ -456,6 +457,13 @@ theorem natCard_eq_relIndex (h : IsCosetSystem H K g reps) :
     Nat.card ι = (ConjAct.toConjAct g • K).relIndex H := by
   obtain ⟨e, -⟩ := h.exists_equiv (isCosetSystem_out_mul H K g)
   rw [Nat.card_congr e, relIndex, index_eq_card]
+
+/-- The relative index `[H : H ∩ gKg⁻¹]` depends only on the double coset `HgK`. -/
+theorem _root_.Subgroup.relIndex_conjAct_smul_eq_of_mem_doubleCoset {g' : G}
+    (hg' : g' ∈ doubleCoset g H K) :
+    (ConjAct.toConjAct g' • K).relIndex H = (ConjAct.toConjAct g • K).relIndex H := by
+  have h := isCosetSystem_out_mul H K g'
+  rw [← h.natCard_eq_relIndex, ← ((isCosetSystem_congr_of_mem hg').1 h).natCard_eq_relIndex]
 
 /-- A coset system for `HgK` is finite whenever `[H : H ∩ gKg⁻¹]` is finite. -/
 theorem finite_of_isFiniteRelIndex [(ConjAct.toConjAct g • K).IsFiniteRelIndex H]
