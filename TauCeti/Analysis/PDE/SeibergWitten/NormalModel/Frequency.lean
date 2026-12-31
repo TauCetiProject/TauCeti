@@ -301,6 +301,15 @@ theorem norm_pairedFrequencyCoupling_apply (ξ : ℂ) (u : EuclideanSpace ℝ (F
     ‖pairedFrequencyCoupling ξ u‖ = ‖ξ‖ * ‖u‖ := by
   rw [pairedFrequencyCoupling_eq_pairedBaseCoupling, norm_pairedBaseCoupling_smulRight_innerSL]
 
+/-- The normal coupling, like the paired coupling, has adjoint at the conjugate frequency. -/
+@[simp]
+theorem adjoint_normalFrequencyCoupling (ξ : ℂ) :
+    ContinuousLinearMap.adjoint (normalFrequencyCoupling ξ) = normalFrequencyCoupling (conj ξ) :=
+  ((ContinuousLinearMap.eq_adjoint_iff _ _).2 fun v n ↦ by
+    rw [normalFrequencyCoupling_eq_normalBaseCoupling,
+      normalFrequencyCoupling_eq_normalBaseCoupling,
+      inner_normalBaseCoupling_smulRight_innerSL_left, Complex.conj_conj]).symm
+
 /-- The adjoint of the paired coupling at frequency `ξ` is the paired coupling at `conj ξ`. -/
 @[simp]
 theorem adjoint_pairedFrequencyCoupling (ξ : ℂ) :
