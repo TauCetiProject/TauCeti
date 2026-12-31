@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CocyclesTrivialOn
 public import TauCeti.Algebra.AlgebraicGroup.Smooth.CrossedCocycle.Obstruction
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Tame.TwistedCoinvariants
+public import TauCeti.RepresentationTheory.LinearCharacter.Eigenspace
 import TauCeti.RepresentationTheory.BaseChange.Coinvariants
 import TauCeti.RepresentationTheory.Invariants.InvertibleOrder
 import TauCeti.RepresentationTheory.LinearCharacter.BaseChange
@@ -35,8 +36,8 @@ the universal crossed cocycle. Hence the obstruction groups for `A[1/f]` are zer
 
 ## Main results
 
-* `CategoryTheory.Functor.CorepresentableBy.exists_formallySmooth_away_of_forall_dual_eq_zero`: the
-  criterion for formal smoothness near a point.
+* `CategoryTheory.Functor.CorepresentableBy.exists_formallySmooth_away_of_charEigenspace_eq_bot`:
+  the criterion for formal smoothness near a point.
 * `CategoryTheory.Functor.CorepresentableBy.exists_formallySmooth_away_of_cocyclesTrivialOn`: the
   same criterion for the crossed cocycles of a group that are trivial on a normal subgroup.
 
@@ -72,14 +73,14 @@ include t hP hF hτ in
 an extension of the tame group by a group `P` whose order is invertible in `k`, and let `χ` be the
 character with `χ F = q` and `χ τ = 1`. Let `A` corepresent the crossed cocycles of `W` with values
 in a formally smooth affine group, and let `x : A → K` be the point with values in a field that
-corresponds to the crossed cocycle `c`. If there is no nonzero linear form `ψ` on `K ⊗ 𝔤` with
-`ψ (w • z) = χ w * ψ z` for the adjoint representation of `c`, then `A[1/f]` is formally smooth for
-some `f` with `x f ≠ 0`. -/
-theorem exists_formallySmooth_away_of_forall_dual_eq_zero {K : Type u} [Field K]
+corresponds to the crossed cocycle `c`. Suppose that the `χ⁻¹`-eigenspace of the dual of the adjoint
+representation of `c` is zero. This says that there is no nonzero linear form `ψ` on `K ⊗ 𝔤` with
+`ψ (w • z) = χ w * ψ z`. Then `A[1/f]` is formally smooth for some `f` with `x f ≠ 0`. -/
+theorem exists_formallySmooth_away_of_charEigenspace_eq_bot {K : Type u} [Field K]
     [Algebra k K] (x : A →ₐ[k] K) {c : CrossedCocycle (pointsAction ρ K)}
     (hc : e.homEquiv (CommAlgCat.ofHom x) = c)
-    (hx : ∀ ψ : Module.Dual K (K ⊗[k] 𝔤),
-      (∀ w z, ψ (c.adjointRepresentation w z) = algebraMap k K (χ w) * ψ z) → ψ = 0) :
+    (hx : c.adjointRepresentation.dual.charEigenspace
+      ((Units.map (algebraMap k K : k →* K)).comp (χ.comp (QuotientGroup.mk' P)))⁻¹ = ⊥) :
     ∃ f : A, x f ≠ 0 ∧ Algebra.FormallySmooth k (Localization.Away f) := by
   algebraize [(x : A →+* K)]
   have : IsScalarTower k A K := .of_algHom x
@@ -99,8 +100,9 @@ theorem exists_formallySmooth_away_of_forall_dual_eq_zero {K : Type u} [Field K]
       have hw : algebraMap k K (χ w) ≠ 0 := ((χ w).isUnit.map _).ne_zero
       rw [← hψ w u, baseChange_charTwist, charTwist_apply_apply, _root_.map_smul, smul_eq_mul]
       simp [χA, ← IsScalarTower.algebraMap_apply, hw]
-    have h := hx (ψ ∘ₗ E.symm.toLinearMap) fun w z ↦
-      (congrArg ψ (E.symm.toIntertwiningMap.isIntertwining _ _ w z)).trans (hψ' w _)
+    have h : ψ ∘ₗ E.symm.toLinearMap = 0 := (Submodule.eq_bot_iff _).1 hx _ <|
+      (mem_charEigenspace_dual_iff _ _).2 fun w z ↦ by
+        simpa using (congrArg ψ (E.symm.toIntertwiningMap.isIntertwining _ _ w z)).trans (hψ' w _)
     exact LinearMap.ext fun u ↦ by simpa using LinearMap.congr_fun h (E u)
   have hPA : IsUnit (Nat.card P : A) := by simpa using hP.map (algebraMap k A)
   have := finite_invariants_of_isUnit hPA (cA.adjointRepresentation.comp P.subtype)
@@ -112,7 +114,7 @@ theorem exists_formallySmooth_away_of_forall_dual_eq_zero {K : Type u} [Field K]
 /-- **Formal smoothness near a point, for the crossed cocycles that are trivial on a normal
 subgroup.** Let `N` be a normal subgroup of `Γ` that acts trivially on the group, such that `Γ ⧸ N`
 is an extension of the tame group by a group whose order is invertible in `k`. The criterion of
-`exists_formallySmooth_away_of_forall_dual_eq_zero` holds for the ring `A` that corepresents the
+`exists_formallySmooth_away_of_charEigenspace_eq_bot` holds for the ring `A` that corepresents the
 crossed cocycles of `Γ` that are trivial on `N`, with the adjoint representation of `Γ` itself. -/
 theorem exists_formallySmooth_away_of_cocyclesTrivialOn {Γ : Type u} [Group Γ]
     {ρ : Γ →* Aut H} {N : Subgroup Γ} [N.Normal] (hN : N ≤ ρ.ker)
@@ -121,16 +123,16 @@ theorem exists_formallySmooth_away_of_cocyclesTrivialOn {Γ : Type u} [Group Γ]
     (hP : IsUnit (Nat.card P : k)) {χ : (Γ ⧸ N) ⧸ P →* kˣ} (hF : (χ (t (.of true)) : k) = q)
     (hτ : χ (t (.of false)) = 1) {K : Type u} [Field K] [Algebra k K] (x : A →ₐ[k] K)
     {c : CrossedCocycle (pointsAction ρ K)} (hc : (e.homEquiv (CommAlgCat.ofHom x)).val = c)
-    (hx : ∀ ψ : Module.Dual K (K ⊗[k] 𝔤), (∀ (γ : Γ) z,
-      ψ (c.adjointRepresentation γ z) = algebraMap k K (χ ((γ : Γ ⧸ N) : (Γ ⧸ N) ⧸ P)) * ψ z) →
-        ψ = 0) :
+    (hx : c.adjointRepresentation.dual.charEigenspace ((Units.map (algebraMap k K : k →* K)).comp
+      (χ.comp ((QuotientGroup.mk' P).comp (QuotientGroup.mk' N))))⁻¹ = ⊥) :
     ∃ f : A, x f ≠ 0 ∧ Algebra.FormallySmooth k (Localization.Away f) := by
   have he : (e.ofIso (cocyclesTrivialOnIso N hN).symm).homEquiv (CommAlgCat.ofHom x) =
       (cocyclesTrivialOnIso N hN).inv.app _ (e.homEquiv (CommAlgCat.ofHom x)) := by
     rw [ofIso_homEquiv_apply, Iso.symm_hom]
-  refine exists_formallySmooth_away_of_forall_dual_eq_zero _ t hP hF hτ x he fun ψ hψ ↦
-    hx ψ fun γ z ↦ ?_
-  rw [← hψ γ z]
+  refine exists_formallySmooth_away_of_charEigenspace_eq_bot _ t hP hF hτ x he <|
+    (Submodule.eq_bot_iff _).2 fun ψ hψ ↦ (Submodule.eq_bot_iff _).1 hx ψ <|
+      (mem_charEigenspace_dual_iff _ _).2 fun γ z ↦ ?_
+  refine Eq.trans ?_ ((mem_charEigenspace_dual_iff _ _).1 hψ γ z)
   refine congrArg (fun a : Module.End K (K ⊗[k] 𝔤) ↦ ψ (a z)) ?_
   refine c.adjointRepresentation_eq_of_apply_eq (QuotientGroup.lift_mk' N hN γ).symm ?_
   rw [← hc]
