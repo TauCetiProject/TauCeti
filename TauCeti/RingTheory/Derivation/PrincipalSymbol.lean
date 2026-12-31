@@ -453,15 +453,6 @@ theorem commutatorSymbol_apply_sub_apply_prod_smul_mem_smul_top {m : ℕ}
     convert sub_mem h h0 using 1
     abel
 
-/-- **An operator of order less than `n` sends `n`-fold products into `I`**: if `D` has order at
-most `m < n` and `a ∈ I`, then `D (a ^ n • x) ∈ I • N`. -/
-theorem apply_pow_smul_mem_smul_top {m n : ℕ} {D : M →ₗ[R] N}
-    (hD : D ∈ differentialOperators R A M N m) (h : m < n) {a : A} (ha : a ∈ I) (x : M) :
-    D (a ^ n • x) ∈ I • (⊤ : Submodule A N) := by
-  have := commutatorSymbol_apply_sub_apply_prod_smul_mem_smul_top
-    ⟨D, differentialOperators_mono h.le hD⟩ (a := fun _ ↦ a) (fun _ ↦ ha) x
-  simpa [commutatorSymbol_const_apply, smulCommutator_pow_eq_zero hD h] using this
-
 /-- **The leading term of a product of derivations**: if `a ∈ I`, then `δ₁ ⋯ δₙ (a ^ n * x)` agrees
 with `n! δ₁ a ⋯ δₙ a * x` modulo `I`. For the vanishing ideal of a point, this computes the value at
 the point of an iterated derivative of `a ^ n * x`. -/

@@ -164,9 +164,10 @@ theorem range_groupLieAlgebraMap_subtype [T2Space G'] (K : Subgroup G') [Charted
     exact ⟨eK Y, by rw [LieEquiv.coe_toLieHom, hι, ContinuousLinearMap.coe_coe]⟩
 
 /-- **The Lie algebra of a Lie subgroup is its exponential Lie algebra.** Let `K` be a subgroup of a
-Lie group, itself a Lie group for its subspace topology, with any model. Then `K` is closed, and the
-differential at `1` of the inclusion `K → G'` has as its range the `ξ` whose one-parameter subgroup
-`t ↦ exp (t ξ)` lies in `K`. -/
+Lie group, itself a Lie group for its subspace topology, with any model. Then the differential at
+`1` of the inclusion `K → G'` has as its range the `ξ` whose one-parameter subgroup `t ↦ exp (t ξ)`
+lies in `K`. It is not assumed that `K` is closed: this holds for every locally compact subgroup, by
+`Subgroup.isClosed_of_weaklyLocallyCompactSpace`. -/
 theorem mem_range_groupLieAlgebraMap_subtype_iff [T2Space G'] {K : Subgroup G'}
     [ChartedSpace H K] [LieGroup I ∞ K] {ξ : GroupLieAlgebra I' G'} :
     ξ ∈ (K.subtype.groupLieAlgebraMap I I').range ↔

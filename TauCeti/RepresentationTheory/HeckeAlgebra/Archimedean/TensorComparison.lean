@@ -93,6 +93,7 @@ def complexLieSubtype : GroupLieAlgebra J K →ₗ⁅ℝ⁆ ℂ ⊗[ℝ] GroupLi
     ((ContinuousMonoidHom.subgroupSubtype K).toContMDiffMonoidMorphism J I).groupLieAlgebraLieHom
 
 /-- The homomorphism `𝔨 → 𝔤_ℂ` sends `X` to `1 ⊗ dι X`. -/
+@[simp]
 theorem complexLieSubtype_apply (X : GroupLieAlgebra J K) :
     complexLieSubtype I J K X = 1 ⊗ₜ K.subtype.groupLieAlgebraMap J I X := by
   have h : ((ContinuousMonoidHom.subgroupSubtype K).toContMDiffMonoidMorphism J I).toMonoidHom =
@@ -108,24 +109,14 @@ theorem coe_complexLieSubtype : (complexLieSubtype I J K : GroupLieAlgebra J K �
       (K.subtype.groupLieAlgebraMap J I).toLinearMap :=
   LinearMap.ext fun X ↦ (complexLieSubtype_apply X).trans (LieAlgebra.includeRight_apply ..).symm
 
-/-- A family which spans the Lie algebra of `G` together with that of `K` does so after extension of
-scalars to `ℂ`. -/
-private theorem span_sup_range_liftBaseChange {κ : Type*} {X : κ → GroupLieAlgebra I G}
-    (hX : Submodule.span ℝ (Set.range X) ⊔
-      LinearMap.range (K.subtype.groupLieAlgebraMap J I).toLinearMap = ⊤) :
-    Submodule.span ℂ (Set.range fun i ↦ (1 : ℂ) ⊗ₜ[ℝ] X i) ⊔
-      LinearMap.range ((complexLieSubtype I J K).liftBaseChange ℂ :
-        ℂ ⊗[ℝ] GroupLieAlgebra J K →ₗ[ℂ] ℂ ⊗[ℝ] GroupLieAlgebra I G) = ⊤ := by
-  have hrange : LinearMap.range ((complexLieSubtype I J K).liftBaseChange ℂ :
+/-- The complexification of `𝔨 → 𝔤_ℂ` is the complexification of the differential of the
+inclusion. -/
+theorem coe_liftBaseChange_complexLieSubtype :
+    ((complexLieSubtype I J K).liftBaseChange ℂ :
         ℂ ⊗[ℝ] GroupLieAlgebra J K →ₗ[ℂ] ℂ ⊗[ℝ] GroupLieAlgebra I G) =
-      (LinearMap.range (K.subtype.groupLieAlgebraMap J I).toLinearMap).baseChange ℂ := by
-    rw [LieHom.coe_liftBaseChange, LinearMap.range_liftBaseChange, Submodule.baseChange_eq_span]
-    congr 1
-    ext x
-    simp [complexLieSubtype_apply]
-  have hspan := Submodule.baseChange_span (A := ℂ) (R := ℝ) (Set.range X)
-  simp only [← Set.range_comp, Function.comp_def, TensorProduct.mk_apply] at hspan
-  rw [hrange, ← Submodule.baseChange_top, ← hX, Submodule.baseChange_sup, hspan]
+      (K.subtype.groupLieAlgebraMap J I).toLinearMap.baseChange ℂ := by
+  ext X
+  simp
 
 /-! ### Densities and the Lie algebra of the subgroup -/
 
@@ -177,10 +168,10 @@ theorem ofEnvelopingAlgebra_map_mul_haarDensity
     induction y with
     | tmul c X =>
       have hc : c ⊗ₜ[ℝ] X = c • ((1 : ℂ) ⊗ₜ[ℝ] X) := by simp [TensorProduct.smul_tmul']
-      rw [hc, map_smul, map_smul, map_smul, LieHom.liftBaseChange_tmul, one_smul,
-        complexLieSubtype_apply, ofEnvelopingAlgebra_ι_tmul, one_smul, smul_mul_assoc,
-        ofLieAlgebra_groupLieAlgebraMap_mul_haarDensity, lie_def, lie_def, map_smul,
-        LinearMap.smul_apply, map_smul, map_smul]
+      have h := ofLieAlgebra_groupLieAlgebraMap_mul_haarDensity (I := I) X a
+      simp only [lie_def] at h
+      simp only [hc, map_smul, LieHom.liftBaseChange_tmul, one_smul, complexLieSubtype_apply,
+        ofEnvelopingAlgebra_ι_tmul, smul_mul_assoc, h, lie_def, LinearMap.smul_apply]
     | add x y hx hy => simp only [map_add, add_mul, hx, hy, lie_def, LinearMap.add_apply]
   | algebraMap c =>
     rw [AlgHom.commutes, AlgHom.commutes, ← Algebra.smul_def, algebraMap_smul, map_smul, map_smul]
@@ -204,6 +195,12 @@ private instance : IsScalarTower ℂ (UniversalEnvelopingAlgebra ℂ (ℂ ⊗[�
   (ofEnvelopingAlgebra (I := I) (G := G)).isScalarTower_compHom
     (M := CompactlySupportedDistribution I G)
 
+omit [IsTopologicalGroup G] in
+private theorem enveloping_smul_def
+    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
+    (T : CompactlySupportedDistribution I G) : u • T = ofEnvelopingAlgebra u * T :=
+  MulAction.compHom_smul_def ..
+
 variable (I J K) in
 /-- The comparison map, with values in all compactly supported distributions. -/
 private def toDistribution :
@@ -211,13 +208,15 @@ private def toDistribution :
   (BalancedExtension.lift
     { toFun a := haarDensity I K (toContinuousMap ℂ K a)
       map_add' _ _ := by simp only [map_add]
-      map_smul' u a := (ofEnvelopingAlgebra_map_mul_haarDensity u a).symm }).restrictScalars ℂ
+      map_smul' u a := by
+        rw [← ofEnvelopingAlgebra_map_mul_haarDensity, enveloping_smul_def, RingHom.coe_coe]
+        }).restrictScalars ℂ
 
 private theorem toDistribution_tmul
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) (a : CompactHeckeAlgebra ℂ K) :
     toDistribution I J K (.tmul _ u a) =
       ofEnvelopingAlgebra u * haarDensity I K (toContinuousMap ℂ K a) :=
-  BalancedExtension.lift_tmul ..
+  (BalancedExtension.lift_tmul ..).trans (enveloping_smul_def _ _)
 
 variable (I J K) in
 /-- **The comparison map** `U(𝔤_ℂ) ⊗_{U(𝔨_ℂ)} R(K) → H(𝔤, K)`, which sends `u ⊗ a` to the
@@ -237,8 +236,8 @@ def ofHeckeTensor : HeckeTensor ℂ (complexLieSubtype I J K) →ₗ[ℂ] archim
 theorem coe_ofHeckeTensor_tmul (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
     (a : CompactHeckeAlgebra ℂ K) :
     (ofHeckeTensor I J K (.tmul _ u a) : CompactlySupportedDistribution I G) =
-      ofEnvelopingAlgebra u * haarDensity I K (toContinuousMap ℂ K a) :=
-  toDistribution_tmul u a
+      ofEnvelopingAlgebra u * haarDensity I K (toContinuousMap ℂ K a) := by
+  rw [ofHeckeTensor, LinearMap.codRestrict_apply, toDistribution_tmul]
 
 /-- The comparison map is linear over the enveloping algebra of the Lie algebra of `G`. -/
 @[simp]
@@ -287,17 +286,6 @@ theorem range_ofHeckeTensor :
 
 /-! ### Injectivity -/
 
-omit [IsTopologicalGroup G] in
-/-- The distribution of a monomial in elements `1 ⊗ X i` of `𝔤_ℂ` is the convolution product of the
-derivatives in the directions `X i`. -/
-private theorem ofEnvelopingAlgebra_pbwMonomial {κ : Type*} (X : κ → GroupLieAlgebra I G)
-    (l : List κ) :
-    ofEnvelopingAlgebra (UniversalEnvelopingAlgebra.pbwMonomial ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)
-        (fun i ↦ 1 ⊗ₜ X i) l) =
-      (l.map fun i ↦ ofLieAlgebra (X i)).prod := by
-  rw [UniversalEnvelopingAlgebra.pbwMonomial_def, map_list_prod, List.map_map, List.map_map]
-  simp only [Function.comp_def, ofEnvelopingAlgebra_ι_tmul, one_smul]
-
 variable (I J K) in
 /-- **The comparison map is injective**: the only relations between the distributions `u * (a · dk)`
 in the Hecke algebra `H(𝔤, K)` are the balancing relations over `U(𝔨_ℂ)`. -/
@@ -308,20 +296,27 @@ theorem ofHeckeTensor_injective : Function.Injective (ofHeckeTensor I J K) := by
   -- Choose a basis `X` of a complement `A` of the Lie algebra of `K`.
   obtain ⟨A, hA⟩ := (LinearMap.range (K.subtype.groupLieAlgebraMap J I).toLinearMap).exists_isCompl
   let b := finBasis ℝ A
-  let X : Fin (finrank ℝ A) → GroupLieAlgebra I G := fun i ↦ b i
+  let X : Fin (finrank ℝ A) → GroupLieAlgebra I G := A.subtype ∘ b
   have hspan : Submodule.span ℝ (Set.range X) = A := by
-    rw [show X = A.subtype ∘ b from rfl, Set.range_comp, ← Submodule.map_span, b.span_eq,
-      Submodule.map_top, Submodule.range_subtype]
-  obtain ⟨w, rfl⟩ := BalancedExtension.exists_sum_tmul_pbwMonomial_eq _
-    (span_sup_range_liftBaseChange (hspan.symm ▸ hA.symm.sup_eq_top)) t
+    rw [Set.range_comp, ← Submodule.map_span, b.span_eq, Submodule.map_top,
+      Submodule.range_subtype]
+  have hli : LinearIndependent ℝ X := b.linearIndependent.map' A.subtype A.ker_subtype
+  -- The elements `1 ⊗ X i` span `𝔤_ℂ` together with the image of `𝔨_ℂ`.
+  have hspan' : Submodule.span ℂ (Set.range fun i ↦ (1 : ℂ) ⊗ₜ[ℝ] X i) ⊔
+      LinearMap.range ((complexLieSubtype I J K).liftBaseChange ℂ :
+        ℂ ⊗[ℝ] GroupLieAlgebra J K →ₗ[ℂ] ℂ ⊗[ℝ] GroupLieAlgebra I G) = ⊤ := by
+    have h := congr(Submodule.baseChange ℂ $(hA.symm.sup_eq_top))
+    rwa [← hspan, Submodule.baseChange_sup, Submodule.baseChange_span, ← Set.range_comp,
+      Submodule.baseChange_top, ← LinearMap.range_baseChange,
+      ← coe_liftBaseChange_complexLieSubtype] at h
+  obtain ⟨w, rfl⟩ := BalancedExtension.exists_sum_tmul_pbwMonomial_eq _ hspan' t
   -- No nontrivial combination of the basis lies in the Lie algebra of `K`.
   have hX (r : Fin (finrank ℝ A) → ℝ)
       (hr : ∀ t : ℝ, mulInvariantExp (I := I) (t • ∑ i, r i • X i) ∈ K) : r = 0 := by
-    have h := hA.disjoint.le_bot
-      ⟨(Lie.mem_range_groupLieAlgebraMap_subtype_iff (I := J)).2 hr,
-        sum_mem fun i _ ↦ A.smul_mem _ (b i).property⟩
-    exact funext (Fintype.linearIndependent_iff.1 (b.linearIndependent.map' A.subtype
-      A.ker_subtype) r h)
+    have hrA : ∑ i, r i • X i ∈ A :=
+      sum_mem fun i _ ↦ A.smul_mem _ (hspan.le (Submodule.subset_span (Set.mem_range_self i)))
+    exact funext (Fintype.linearIndependent_iff.1 hli r (Submodule.disjoint_def.1 hA.disjoint _
+      ((Lie.mem_range_groupLieAlgebraMap_subtype_iff (I := J)).2 hr) hrA))
   have hw := eq_zero_of_sum_list_prod_mul_haarDensity_eq_zero (K := K) hX
     (l := fun α ↦ α.toMultiset.sort (· ≤ ·)) (fun α ↦ Multiset.sort_eq _ _)
     (a := w.mapRange (toContinuousMap ℂ K) (map_zero _)) ?_

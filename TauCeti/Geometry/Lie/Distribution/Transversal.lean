@@ -50,7 +50,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set
-open scoped ContDiff LieGroup Manifold TauCeti.ManifoldWeakWhitney
+open scoped ContDiff LieGroup Manifold TensorProduct TauCeti.ManifoldWeakWhitney
 
 namespace TauCeti.CompactlySupportedDistribution
 
@@ -72,8 +72,7 @@ private theorem average_apply (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) (x : G)
 private theorem average_apply_mul (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) (x : G) (k : K) :
     average I K f (x * k) = average I K f x := by
   have h : delta (k : G) * haarDensity I K 1 = haarDensity I K 1 := by
-    rw [delta_mul_haarDensity]
-    congr 1
+    rw [delta_mul_haarDensity, ContinuousMap.one_comp]
   have h' := congr(convolutionOperator $h f x)
   simpa [map_mul, average] using h'
 
@@ -127,35 +126,14 @@ end
 
 variable {κ : Type*}
 
-/-- Right differentiation in the direction `X`, as a derivation. -/
-private def rightDerivation (X : GroupLieAlgebra I G) :
-    Derivation ℂ C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ :=
-  .mk' (smoothRightDeriv X) (smoothRightDeriv_mul X)
-
-omit [FiniteDimensional ℝ E] [IsTopologicalGroup G] [SigmaCompactSpace G] in
-private theorem coe_rightDerivation (X : GroupLieAlgebra I G) :
-    (rightDerivation X : Module.End ℂ C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) = smoothRightDeriv X := rfl
-
 omit [IsTopologicalGroup G] in
-/-- The distribution `X₁ * ⋯ * Xₙ` acts on smooth functions by iterated right differentiation. -/
-private theorem convolutionOperator_list_prod_ofLieAlgebra (X : κ → GroupLieAlgebra I G)
+/-- The value of `X₁ * ⋯ * Xₙ`, as an iterated derivative along derivations. -/
+private theorem list_prod_ofLieAlgebra_apply_eq_derivation (X : κ → GroupLieAlgebra I G)
     (l : List κ) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
-    convolutionOperator (l.map fun i ↦ ofLieAlgebra (X i)).prod f =
-      (l.map fun i ↦ (rightDerivation (X i) : Module.End ℂ C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯)).prod f := by
-  induction l with
-  | nil => simp
-  | cons i l ih =>
-    rw [List.map_cons, List.prod_cons, map_mul, mul_apply_eq_comp, ih,
-      convolutionOperator_ofLieAlgebra, List.map_cons, List.prod_cons, mul_apply_eq_comp,
-      coe_rightDerivation]
-
-omit [IsTopologicalGroup G] in
-/-- The value of `X₁ * ⋯ * Xₙ` is an iterated right derivative at the identity. -/
-private theorem list_prod_ofLieAlgebra_apply (X : κ → GroupLieAlgebra I G) (l : List κ)
-    (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
     ((l.map fun i ↦ ofLieAlgebra (X i)).prod : CompactlySupportedDistribution I G) f =
-      (l.map fun i ↦ (rightDerivation (X i) : Module.End ℂ C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯)).prod f 1 := by
-  rw [← convolutionOperator_apply_one, convolutionOperator_list_prod_ofLieAlgebra]
+      (l.map fun i ↦ (Lie.complexLeftInvariantDerivation I G (1 ⊗ₜ X i) :
+        Module.End ℂ C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯)).prod f 1 := by
+  simp only [list_prod_ofLieAlgebra_apply, coe_complexLeftInvariantDerivation_one_tmul]
 
 omit [IsTopologicalGroup G] in
 private theorem list_prod_ofLieAlgebra_apply_pow_mul_of_lt (X : κ → GroupLieAlgebra I G)
@@ -163,11 +141,13 @@ private theorem list_prod_ofLieAlgebra_apply_pow_mul_of_lt (X : κ → GroupLieA
     (g : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
     ((l.map fun i ↦ ofLieAlgebra (X i)).prod : CompactlySupportedDistribution I G) (F ^ N * g) =
       0 := by
-  have h := apply_pow_smul_mem_smul_top
+  have hF' := Ideal.pow_mem_pow (mem_complexSmoothVanishingIdeal_iff.2 hF) N
+  have h := apply_mem_smul_top_of_mem_pow_smul_top
     (Derivation.list_prod_mem_differentialOperators (R := ℂ) (A := C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯)
-      (fun i ↦ rightDerivation (X i)) l) hN (mem_complexSmoothVanishingIdeal_iff.2 hF) g
+      (fun i ↦ Lie.complexLeftInvariantDerivation I G (1 ⊗ₜ X i)) l) _
+    (Submodule.smul_mem_smul (Ideal.pow_le_pow_right (Nat.succ_le_of_lt hN) hF') (Submodule.mem_top (x := g)))
   rw [smul_eq_mul, Ideal.mul_top, smul_eq_mul, mem_complexSmoothVanishingIdeal_iff] at h
-  rw [list_prod_ofLieAlgebra_apply, h]
+  rw [list_prod_ofLieAlgebra_apply_eq_derivation, h]
 
 omit [IsTopologicalGroup G] in
 private theorem list_prod_ofLieAlgebra_apply_pow_mul (X : κ → GroupLieAlgebra I G)
@@ -176,17 +156,17 @@ private theorem list_prod_ofLieAlgebra_apply_pow_mul (X : κ → GroupLieAlgebra
         (F ^ l.length * g) =
       l.length.factorial * ((l.map fun i ↦
         (ofLieAlgebra (X i) : CompactlySupportedDistribution I G) F).prod * g 1) := by
-  have h := Derivation.list_prod_apply_pow_mul_sub_mem (fun i ↦ rightDerivation (X i)) l
+  have h := Derivation.list_prod_apply_pow_mul_sub_mem
+    (fun i ↦ Lie.complexLeftInvariantDerivation I G (1 ⊗ₜ X i)) l
     (mem_complexSmoothVanishingIdeal_iff.2 hF) g
-  let ev := ContMDiffMap.evalRingHom (I := I) (I' := 𝓘(ℝ, ℂ)) (n := ∞) (R := ℂ) (1 : G)
-  have hev (i : κ) : ev (rightDerivation (X i) F) = ofLieAlgebra (X i) F :=
-    (smoothRightDeriv_apply_one (X i) F).trans (ofLieAlgebra_apply (X i) F).symm
   -- Evaluation at the identity is a homomorphism of rings.
-  replace h := sub_eq_zero.1
-    ((map_sub ev _ _).symm.trans (mem_complexSmoothVanishingIdeal_iff.1 h))
-  rw [map_nsmul, map_mul ev (List.prod _) g, map_list_prod, List.map_map, nsmul_eq_mul] at h
-  simp only [Function.comp_def, hev] at h
-  exact (list_prod_ofLieAlgebra_apply X l _).trans h
+  let ev := ContMDiffMap.evalRingHom (I := I) (I' := 𝓘(ℝ, ℂ)) (n := ∞) (R := ℂ) (1 : G)
+  have hev (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) : ev f = f 1 := rfl
+  rw [mem_complexSmoothVanishingIdeal_iff, ← hev, map_sub, sub_eq_zero, map_nsmul,
+    map_mul ev (List.prod _) g, map_list_prod, List.map_map, nsmul_eq_mul] at h
+  simpa only [list_prod_ofLieAlgebra_apply_eq_derivation, Function.comp_def, hev,
+    Lie.complexLeftInvariantDerivation_one_tmul_apply, mulInvariantVectorField_one,
+    ofLieAlgebra_apply] using h
 
 /-- **Prescribing the transversal derivatives of a right `K`-invariant function.** -/
 private theorem exists_invariant_forall_ofLieAlgebra_apply_eq [Finite κ]
