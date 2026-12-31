@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 public import TauCeti.RepresentationTheory.Coinvariants.Whittaker
 public import TauCeti.RepresentationTheory.Whittaker.Model
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.FinTwo
 
 /-!
 # Whittaker coinvariants of representations of `GLₙ`
@@ -29,6 +31,9 @@ smooth induction, hold for more general groups. They are in
 
 * `Representation.isWhittakerGeneric_iff_nontrivial_whittakerCoinvariants`: over a field, a
   representation of `GLₙ₊₁(R)` is generic exactly when its Whittaker coinvariants are nonzero.
+* `Representation.isWhittakerGeneric_iff_nontrivial_whittakerCoinvariants_upperRightHom`: for `GL₂`
+  over any ring, with coefficients in a field, genericity in terms of the Whittaker coinvariants for
+  the additive group.
 * `Representation.finrank_whittakerFunctionals`: over a field, the spaces of Whittaker functionals
   and of Whittaker coinvariants have the same `finrank`, which is `0` in infinite dimension.
 
@@ -40,7 +45,7 @@ smooth induction, hold for more general groups. They are in
 
 public section
 
-open Module TauCeti
+open Matrix.GeneralLinearGroup Module TauCeti
 
 namespace Representation
 
@@ -88,6 +93,32 @@ theorem isWhittakerGeneric_iff_nontrivial_whittakerCoinvariants :
         (ρ.comp (upperUnitriangularGroup (Fin (n + 1)) R).subtype) (adjacentChar ψ 1)) := by
   rw [isWhittakerGeneric_iff_ne_bot, ← Submodule.nontrivial_iff_ne_bot,
     (ρ.whittakerFunctionalsEquivDual ψ).toEquiv.nontrivial_congr, nontrivial_dual_iff]
+
+/-- For `GL₂`, genericity can be read off from the additive group of `R`, acting through the
+matrices `!![1, x; 0, 1]`: a representation over a field is generic for `ψ` exactly when the largest
+quotient on which `!![1, x; 0, 1]` acts as `ψ x` is nonzero. -/
+theorem isWhittakerGeneric_iff_nontrivial_whittakerCoinvariants_upperRightHom
+    {ρ : Representation k (GL (Fin 2) R) V} :
+    ρ.IsWhittakerGeneric (n := 1) ψ ↔
+      Nontrivial (WhittakerCoinvariants (ρ.comp (upperRightHom (R := R)).toMonoidHom)
+        ψ.toMonoidHom) := by
+  let e : Multiplicative R →* upperUnitriangularGroup (Fin (1 + 1)) R :=
+    (upperRightHom (R := R)).toMonoidHom.codRestrict _ fun x ↦
+      upperRightHom_mem_upperUnitriangularGroup x.toAdd
+  have he : Function.Surjective e := fun u ↦
+    ⟨finTwoCoord u, Subtype.ext (upperRightHom_toAdd_finTwoCoord u)⟩
+  have hψ : ψ.toMonoidHom = (adjacentChar (n := 1) ψ 1).comp e := by
+    ext x
+    simp [adjacentChar_apply, e, upperRightHom]
+  have h : charTwist ψ.toMonoidHom⁻¹ (ρ.comp (upperRightHom (R := R)).toMonoidHom) =
+      (charTwist (adjacentChar (n := 1) ψ 1)⁻¹
+        (ρ.comp (upperUnitriangularGroup (Fin (1 + 1)) R).subtype)).comp e := by
+    rw [charTwist_comp, hψ, MonoidHom.inv_comp]
+    -- By definition `e x` is the matrix `upperRightHom x`, as an element of the subgroup.
+    rfl
+  rw [isWhittakerGeneric_iff_nontrivial_whittakerCoinvariants, ← not_subsingleton_iff_nontrivial,
+    ← not_subsingleton_iff_nontrivial, Coinvariants.subsingleton_iff, Coinvariants.subsingleton_iff,
+    h, coinvariantsKer_comp_of_surjective _ _ he]
 
 variable (ρ ψ) in
 /-- Over a field, the spaces of Whittaker functionals and of Whittaker coinvariants have the same
