@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Vanishing
-import Mathlib.RingTheory.Finiteness.Cardinality
 import Mathlib.RingTheory.TensorProduct.DirectLimitFG
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 
@@ -44,8 +43,7 @@ theorem lTensor_eq_zero_iff_exists_vanishesTrivially {z : M ⊗[R] N} :
   refine ⟨fun hz ↦ ?_, ?_⟩
   · obtain ⟨M₁, hM₁, z₁, rfl⟩ := TensorProduct.exists_of_fg z
     have h₁ : (M₁.subtype).rTensor P (f.lTensor M₁ z₁) = 0 := by
-      rwa [← LinearMap.comp_apply, LinearMap.rTensor_comp_lTensor,
-        ← LinearMap.lTensor_comp_rTensor, LinearMap.comp_apply]
+      rwa [← LinearMap.lTensor_rTensor_comm]
     obtain ⟨M₂, h, hM₂, h₂⟩ := TensorProduct.eq_zero_of_fg_of_subtype_eq_zero hM₁ h₁
     have : Module.Finite R M₂ := Module.Finite.iff_fg.2 hM₂
     obtain ⟨l, m, hm⟩ := Module.Finite.exists_fin (R := R) (M := M₂)
@@ -55,8 +53,7 @@ theorem lTensor_eq_zero_iff_exists_vanishesTrivially {z : M ⊗[R] N} :
       (TensorProduct.comm R M₂ N).injective (hn.trans (by simp))
     obtain ⟨k, a, y, hy, ha⟩ : VanishesTrivially R m (f ∘ n) :=
       vanishesTrivially_of_sum_tmul_eq_zero R hm <| by
-        rw [← LinearMap.comp_apply, LinearMap.rTensor_comp_lTensor,
-          ← LinearMap.lTensor_comp_rTensor, LinearMap.comp_apply, hn] at h₂
+        rw [← LinearMap.lTensor_rTensor_comm, hn] at h₂
         simpa using h₂
     refine ⟨l, fun i ↦ m i, n, ?_, k, a, y, hy, fun j ↦ by simpa using congrArg M₂.subtype (ha j)⟩
     rw [← subtype_comp_inclusion M₁ M₂ h, LinearMap.rTensor_comp_apply, hn]

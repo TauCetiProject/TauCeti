@@ -28,7 +28,8 @@ homomorphism `TopCat.singularHomologyBocksteinPow` of `0 → k → k → k/ϖ^s 
 `k`-module `Q_*(X) = I / D` (`TauCeti.HSpace.IntegralIndecomposables`). The usual indecomposables
 `I / I²` are too large to be additive in `X` when the homology has torsion: a class of
 `H_*(X × Y; k)` coming from the torsion product of `H_*(X; k)` and `H_*(Y; k)` is not a product, but
-it is a Bockstein of one. The additivity of `Q_*` is proved in
+it is a Bockstein of one. For a uniformizer `ϖ` of a discrete valuation ring `k`, the additivity of
+`Q_*` on path-connected H-spaces is proved in
 `TauCeti.AlgebraicTopology.Singular.Pontryagin.Indecomposables.Prod`.
 
 For `k = ℤ_p` and `ϖ = p` the hypothesis `IsSMulRegular k ϖ` is `IsSMulRegular.of_ne_zero`, and the

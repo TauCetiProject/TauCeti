@@ -338,7 +338,7 @@ theorem eq_top_of_forall_singularHomologyCross_mem_of_forall_singularHomologyBoc
     rw [hex.linearMap_ker_eq]
     exact range_singularHomologyKunneth_le_of_forall_singularHomologyCross_mem hcross
   suffices h : S.map (singularHomologyKunnethUnitShortComplex k X Y m).g.hom = ⊤ by
-    rw [← sup_eq_left.2 hker, ← comap_map_eq, h, comap_top]
+    rw [← comap_map_eq_self hker, h, comap_top]
   let S' := S.map (singularHomologyKunnethUnitShortComplex k X Y m).g.hom
   let Q : _ ⟶ ModuleCat.of k (_ ⧸ S') := ModuleCat.ofHom S'.mkQ
   have hQ : Q = 0 := by

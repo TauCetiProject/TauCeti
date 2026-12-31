@@ -67,6 +67,7 @@ variable {k : Type w} [CommRing k] {ϖ : k} (hϖ : IsSMulRegular k ϖ)
 
 /-- The cross product of two classes of positive degree vanishes in the integral indecomposables of
 `X × Y`: it is the Pontryagin product of their images. -/
+@[simp]
 theorem toIntegralIndecomposables_singularHomologyCrossPairing_eq_zero {p q n : ℕ} (h : p + q = n)
     (hp : p ≠ 0) (hq : q ≠ 0) (a : singularHomologyModule k k X p)
     (b : singularHomologyModule k k Y q) :
@@ -78,6 +79,7 @@ theorem toIntegralIndecomposables_singularHomologyCrossPairing_eq_zero {p q n : 
 
 /-- The Bockstein of the cross product of two classes of positive degree with coefficients in
 `k/ϖ^s` vanishes in the integral indecomposables of `X × Y`. -/
+@[simp]
 theorem toIntegralIndecomposables_singularHomologyBocksteinPow_singularHomologyCrossPairing_eq_zero
     {s p q n : ℕ} (h : p + q = n + 1) (hp : p ≠ 0) (hq : q ≠ 0)
     (a : singularHomologyModule k (QuotSMulTop (ϖ ^ s) k) X p)

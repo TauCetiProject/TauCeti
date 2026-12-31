@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.LinearAlgebra.TensorProduct.Basis
 import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.LinearAlgebra.FreeModule.Smith.Subquotient
 import TauCeti.LinearAlgebra.TensorProduct.Vanishing
 
 /-!
@@ -110,10 +111,9 @@ theorem ker_lTensor_eq_span_of_injective [IsDomain R] [IsPrincipalIdealRing R]
       rw [this]
       exact Finset.sum_congr rfl fun i _ ↦ congrArg _ (hf ((hg _).trans (hq i))).symm
     rw [hz']
-    refine sum_mem fun i _ ↦ subset_span ⟨B.a i, c i, g (B.bN i), q (B.bM (B.f i)), fun h ↦ ?_,
-      hac i, ?_, rfl⟩
-    · exact B.bN.ne_zero i (Subtype.ext (by rw [B.snf, h, zero_smul]; rfl))
-    · rw [hg, B.snf, map_smul]
+    refine sum_mem fun i _ ↦ subset_span ⟨B.a i, c i, g (B.bN i), q (B.bM (B.f i)),
+      B.a_ne_zero i, hac i, ?_, rfl⟩
+    rw [hg, B.snf, map_smul]
   · rintro _ ⟨r, m, n, p, -, hm, hn, rfl⟩
     rw [SetLike.mem_coe, LinearMap.mem_ker, LinearMap.lTensor_tmul, hn, ← smul_tmul, hm, zero_tmul]
 
