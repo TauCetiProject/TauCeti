@@ -123,7 +123,7 @@ theorem schurMultiplier_one (hη₁ : ∀ i, ‖η i‖ = 1) : e.schurMultiplier
 
 open TauCeti.ContinuousLinearMapUltraweak in
 /-- The Schur multiplier is ultraweakly continuous. -/
-theorem continuous_schurMultiplier :
+theorem continuous_ultraweakOfCLM_schurMultiplier :
     Continuous fun A : TauCeti.ContinuousLinearMapUltraweak ℂ H H ↦
       ofCLM (e.schurMultiplier η hη A.toCLM) := by
   simp_rw [schurMultiplier_apply]
@@ -138,6 +138,7 @@ theorem tendsto_schurMultiplier_apply_of_monotone {α : Type*} [Preorder α] {f 
     Filter.Tendsto (fun a ↦ e.schurMultiplier η hη (f a) x) Filter.atTop
       (nhds (e.schurMultiplier η hη T x)) :=
   TauCeti.ContinuousLinearMapUltraweak.tendsto_map_apply_of_monotone
-    (OrderHomClass.mono (e.schurMultiplier η hη)) (e.continuous_schurMultiplier η hη) hf hT x
+    (OrderHomClass.mono (e.schurMultiplier η hη))
+    (e.continuous_ultraweakOfCLM_schurMultiplier η hη) hf hT x
 
 end HilbertBasis
