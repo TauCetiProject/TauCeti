@@ -73,6 +73,9 @@ module has a maximal proper subobject.
   `TauCeti.ModCat.Submodule.ker_comp_eq_ker_iff`: when composing with a further map leaves the
   range or the kernel unchanged.
 * `TauCeti.ModCat.Submodule.ker_eq_bot_iff`: a morphism is mono exactly when its kernel is zero.
+* `TauCeti.ModCat.Submodule.exact_ker`, `TauCeti.ModCat.Submodule.shortExact_ker`: the sequence
+  `ker φ ⟶ F ⟶ G` is exact, and `0 ⟶ ker φ ⟶ F ⟶ G ⟶ 0` is short exact when `φ` is epi, so
+  `ker φ` is a categorical kernel of `φ` (`TauCeti.ModCat.Submodule.isLimitKernelForkKer`).
 * `TauCeti.ModCat.Submodule.orderIsoSubobject_ker`: the pointwise kernel corresponds to the
   categorical kernel subobject.
 * `TauCeti.ModCat.Submodule.cokernel_π_app_surjective`,
@@ -650,6 +653,22 @@ theorem orderIsoSubobject_ker {G : ModCat.{w} C} (φ : F ⟶ G) :
   refine le_antisymm (le_kernelSubobject _ _ ?_) ((le_mk_ι_iff _ _).2 ?_)
   · rw [← range_le_ker_iff, range_mk_ι_arrow]
   · rw [range_le_ker_iff, kernelSubobject_arrow_comp]
+
+/-- The sequence `ker φ ⟶ F ⟶ G` is exact. -/
+theorem exact_ker {G : ModCat.{w} C} (φ : F ⟶ G) :
+    (ShortComplex.mk (ker φ).ι φ (ker_ι_comp φ)).Exact :=
+  (ShortComplex.exact_iff_image_eq_kernel _).2 <|
+    (imageSubobject_mono _).trans (orderIsoSubobject_ker φ)
+
+/-- If `φ : F ⟶ G` is an epimorphism, then `0 ⟶ ker φ ⟶ F ⟶ G ⟶ 0` is short exact. -/
+theorem shortExact_ker {G : ModCat.{w} C} (φ : F ⟶ G) [Epi φ] :
+    (ShortComplex.mk (ker φ).ι φ (ker_ι_comp φ)).ShortExact :=
+  { exact := exact_ker φ }
+
+/-- The inclusion of the pointwise kernel `ker φ` is a categorical kernel of `φ`. -/
+noncomputable def isLimitKernelForkKer {G : ModCat.{w} C} (φ : F ⟶ G) :
+    IsLimit (KernelFork.ofι (ker φ).ι (ker_ι_comp φ)) :=
+  (exact_ker φ).fIsKernel
 
 /-- The kernel of a module map is everything exactly when the map is zero. -/
 @[simp]

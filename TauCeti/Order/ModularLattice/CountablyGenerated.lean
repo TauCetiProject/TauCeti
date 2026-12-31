@@ -13,14 +13,14 @@ import TauCeti.Order.ModularLattice.Basic
 import TauCeti.Order.SupIndep
 
 /-!
-# Countably generated elements and Kaplansky's theorem
+# Countably generated elements in modular lattices
 
 An element of a complete lattice is *countably generated* (`TauCeti.IsCountablyGeneratedElement`)
 if it is the supremum of a countable set of compact elements. In the lattice of submodules of a
 module, the compact elements are the finitely generated submodules, so the countably generated
 elements are the countably generated submodules. This file studies them in modular lattices.
 
-The main result is a lattice form of **Kaplansky's theorem**: a direct summand of a direct sum of
+One main result is a lattice form of **Kaplansky's theorem**: a direct summand of a direct sum of
 countably generated modules is again a direct sum of countably generated modules. Let `α` be a
 complete, modular and compactly generated lattice. Suppose that `⊤` is the supremum of an
 independent family of countably generated elements, and that `N` has a complement. Then `N` is the
@@ -29,17 +29,30 @@ supremum of an independent set of countably generated elements
 has the same kind of decomposition of its top element
 (`iSupIndep.exists_sSupIndep_Iic_of_isCompl`).
 
+The other is a lattice form of **Jensen's Lemma 1**: if every left ideal of a ring is countably
+generated, then so is every submodule of a countably generated module. In a complete, modular and
+compactly generated lattice, countable generation is closed under extensions. Hence, if every
+element below each member of a countable family is countably generated, then so is every element
+below its supremum (`TauCeti.isCountablyGeneratedElement_of_le_iSup`), by induction along the
+finite partial suprema.
+
 ## Main declarations
 
 * `IsCompactElement.sup_inf_of_disjoint`, `TauCeti.IsCountablyGeneratedElement.sup_inf_of_disjoint`:
   in a modular compactly generated lattice, the projection `(c ⊔ b) ⊓ a` of a compact, resp.
   countably generated, element `c ≤ a ⊔ b` along `b` onto a disjoint `a` is again compact, resp.
   countably generated.
+* `TauCeti.IsCountablyGeneratedElement.of_inf_of_sup_eq`: `y` is countably generated if `y ⊓ a` is
+  and `y ⊔ a = c ⊔ a` for a countably generated `c`.
+* `TauCeti.isCountablyGeneratedElement_of_le_sup`, `TauCeti.isCountablyGeneratedElement_of_le_iSup`:
+  if every element below each of two elements, resp. each member of a countable family, is countably
+  generated, then so is every element below their supremum.
 * `iSupIndep.exists_sSupIndep_sSup_eq_of_isCompl`: Kaplansky's theorem.
 
 ## Implementation notes
 
-The proof follows Wisbauer's, by Zorn's lemma. Let `M k` be the family and `N'` a complement of
+The proof of Kaplansky's theorem follows Wisbauer's, by Zorn's lemma.
+Let `M k` be the family and `N'` a complement of
 `N`. Call a set `J` of indices *admissible* if the partial supremum `M_J = ⨆ k ∈ J, M k` splits as
 `(M_J ⊓ N) ⊔ (M_J ⊓ N')`. Admissible sets are closed under unions. Every countable set of indices
 lies in a countable admissible set: the two projections `(x ⊔ N') ⊓ N` and `(x ⊔ N) ⊓ N'` of a
@@ -53,6 +66,8 @@ outside it would add one more countably generated summand.
 
 * R. Wisbauer, *Foundations of Module and Ring Theory*, Gordon and Breach, 1991, 8.10, pp. 61–62.
 * I. Kaplansky, *Projective modules*, Ann. of Math. 68 (1958), 372–377, Theorem 1.
+* C. U. Jensen, *On homological dimensions of rings with countably generated ideals*,
+  Math. Scand. 18 (1966), 97–105, §2, Lemma 1, p. 98.
 -/
 
 public section
@@ -157,22 +172,16 @@ theorem isCountablyGeneratedElement_of_le_sup {a b y : α}
 
 /-- In a modular compactly generated lattice, if every element below each member of a countable
 family is countably generated, then so is every element below its supremum. For submodules, this
-gives Jensen's lemma: if every left ideal of a ring is countably generated, then so is every
+gives Jensen's Lemma 1: if every left ideal of a ring is countably generated, then so is every
 submodule of a countably generated module. -/
 theorem isCountablyGeneratedElement_of_le_iSup {ι : Type*} [Countable ι] {f : ι → α}
     (hf : ∀ i, ∀ x ≤ f i, IsCountablyGeneratedElement x) {y : α} (hy : y ≤ ⨆ i, f i) :
     IsCountablyGeneratedElement y := by
-  classical
   have hfin (t : Finset ι) : ∀ x ≤ ⨆ i ∈ t, f i, IsCountablyGeneratedElement x := by
-    induction t using Finset.induction_on with
-    | empty =>
-      intro x hx
-      rw [le_bot_iff.1 (hx.trans_eq (by simp))]
-      exact isCountablyGeneratedElement_bot
-    | insert j t _ ih =>
-      intro x hx
-      rw [Finset.iSup_insert] at hx
-      exact isCountablyGeneratedElement_of_le_sup (hf j) ih hx
+    rw [← Finset.sup_eq_iSup]
+    exact Finset.sup_induction (p := fun a ↦ ∀ x ≤ a, IsCountablyGeneratedElement x)
+      (fun x hx ↦ le_bot_iff.1 hx ▸ isCountablyGeneratedElement_bot)
+      (fun _ ha _ hb _ hx ↦ isCountablyGeneratedElement_of_le_sup ha hb hx) fun i _ ↦ hf i
   have hdir : Directed (· ≤ ·) fun t : Finset ι ↦ ⨆ i ∈ t, f i :=
     Monotone.directed_le fun s t hst ↦ biSup_mono fun i hi ↦ Finset.mem_of_subset hst hi
   rw [← inf_eq_left.2 hy, iSup_eq_iSup_finset, hdir.inf_iSup_eq]

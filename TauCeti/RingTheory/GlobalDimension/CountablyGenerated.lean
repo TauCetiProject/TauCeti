@@ -58,15 +58,12 @@ representable module over the small model of `SingleObj Aᵐᵒᵖ`. -/
 private theorem isCountablyGeneratedElement_subobject_yoneda_smallModel
     (hA : ∀ I : Ideal A, IsCountablyGeneratedElement I) (X : SmallModel.{v} (SingleObj Aᵐᵒᵖ))
     (S : Subobject ((ModCat.yoneda _).obj X)) : IsCountablyGeneratedElement S := by
-  let E := moduleCatEquivModCatSmallModel.{v} A
-  -- The representable module corresponds to a finitely generated left `A`-module `N`.
-  let N : ModuleCat.{v} A := E.inverse.obj ((ModCat.yoneda _).obj X)
-  have hN : ModCat.proj _ (E.functor.obj N) := (ModCat.proj _).prop_of_iso (E.counitIso.app _).symm
-    (ModCat.proj_of_isFiniteFree (ModCat.isFiniteFree_yoneda_obj X))
-  have : Module.Finite A N :=
-    ((ModuleCat.proj_moduleCatEquivModCatSmallModel_functor_obj_iff N).1 hN).2
-  rw [← (E.subobjectOrderIsoSubmodule _).isCountablyGeneratedElement_iff]
-  exact Submodule.isCountablyGeneratedElement_of_forall_ideal hA _
+  -- The representable module corresponds to a finitely generated left `A`-module.
+  have := ModuleCat.finite_moduleCatEquivModCatSmallModel_inverse_obj_yoneda (A := A) X
+  rw [← ((moduleCatEquivModCatSmallModel.{v} A).subobjectOrderIsoSubmodule
+    _).isCountablyGeneratedElement_iff]
+  exact Submodule.isCountablyGeneratedElement_of_forall_ideal hA
+    ((Submodule.fg_iff_compact _).1 Module.Finite.fg_top).isCountablyGeneratedElement _
 
 /-- **Jensen's theorem.** If every left ideal of `A` is countably generated, then the left global
 dimension of `A` is at most one more than its weak global dimension. -/

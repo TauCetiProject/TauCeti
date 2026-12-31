@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Submodule.Map
 public import Mathlib.LinearAlgebra.Span.Defs
-public import Mathlib.RingTheory.Finiteness.Defs
+public import Mathlib.RingTheory.Ideal.Defs
 public import TauCeti.Order.CompactlyGenerated
 
 import Mathlib.LinearAlgebra.Span.Basic
@@ -20,7 +21,7 @@ In the lattice of submodules, the countably generated elements in the sense of
 `TauCeti.IsCountablyGeneratedElement` are exactly the submodules spanned by countable sets
 (`Submodule.isCountablyGeneratedElement_iff`). Every submodule of a countable module is countably
 generated (`Submodule.isCountablyGeneratedElement_of_countable`), and if every left ideal of a ring
-is countably generated, then so is every submodule of a finitely generated module
+is countably generated, then so is every submodule of a countably generated module
 (`Submodule.isCountablyGeneratedElement_of_forall_ideal`).
 
 ## References
@@ -58,19 +59,22 @@ theorem isCountablyGeneratedElement_of_countable {R M : Type*} [Semiring R] [Add
     [Module R M] [Countable M] (N : Submodule R M) : IsCountablyGeneratedElement N :=
   N.isCountablyGeneratedElement_iff.2 ⟨N, Set.to_countable _, span_eq N⟩
 
-/-- The image of a countably generated submodule under a linear map is countably generated. -/
-theorem isCountablyGeneratedElement_map {R M M₂ : Type*} [Semiring R] [AddCommMonoid M]
-    [Module R M] [AddCommMonoid M₂] [Module R M₂] (f : M →ₗ[R] M₂) {N : Submodule R M}
+/-- The image of a countably generated submodule under a semilinear map is countably generated. -/
+theorem isCountablyGeneratedElement_map {R R₂ M M₂ : Type*} [Semiring R] [Semiring R₂]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid M₂] [Module R₂ M₂] {σ : R →+* R₂}
+    [RingHomSurjective σ] (f : M →ₛₗ[σ] M₂) {N : Submodule R M}
     (hN : IsCountablyGeneratedElement N) : IsCountablyGeneratedElement (N.map f) := by
   obtain ⟨s, hs, rfl⟩ := N.isCountablyGeneratedElement_iff.1 hN
   exact (isCountablyGeneratedElement_iff _).2 ⟨f '' s, hs.image f, (map_span f s).symm⟩
 
-/-- **Jensen's lemma for rings.** If every left ideal of `R` is countably generated, then so is
-every submodule of a finitely generated `R`-module. -/
+/-- **Jensen's Lemma 1 for rings.** If every left ideal of `R` is countably generated, then so is
+every submodule of a countably generated `R`-module. -/
 theorem isCountablyGeneratedElement_of_forall_ideal {R M : Type*} [Ring R] [AddCommGroup M]
-    [Module R M] [Module.Finite R M] (hR : ∀ I : Ideal R, IsCountablyGeneratedElement I)
-    (N : Submodule R M) : IsCountablyGeneratedElement N := by
-  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := R) (M := M)
+    [Module R M] (hR : ∀ I : Ideal R, IsCountablyGeneratedElement I)
+    (hM : IsCountablyGeneratedElement (⊤ : Submodule R M)) (N : Submodule R M) :
+    IsCountablyGeneratedElement N := by
+  obtain ⟨s, hsc, hs⟩ := (isCountablyGeneratedElement_iff _).1 hM
+  have := hsc.to_subtype
   rw [span_eq_iSup_of_singleton_spans, iSup_subtype'] at hs
   refine isCountablyGeneratedElement_of_le_iSup (fun x P hP ↦ ?_) (hs ▸ le_top)
   -- A submodule of the cyclic module `R ∙ x` is the image of a left ideal of `R`.
