@@ -88,22 +88,13 @@ private theorem sum_of_stableSchur_eq_ite_plethysm (h1 : Λ.IsLine 1) (P : Young
       (Finsupp.single p.val.1 1 + Finsupp.single p.val.2 1)
   have hgf : specialization A d g = ∑ p, f p := by
     rw [hg, ← sum_subtype_eq_sum_filter, subtype_univ]
-  -- The series of the `hₙ` at the products `xᵢ xⱼ`, in `t²`, has the same inverse.
-  have hh := congrArg (PowerSeries.expand 2 two_ne_zero)
-    (mk_aeval_hsymm_mul_prod_one_sub_C_mul_X (R := A) f)
-  simp only [map_mul, map_prod, map_sub, map_one, PowerSeries.expand_C, PowerSeries.expand_X]
-    at hh
-  have hprod : ∏ p, (1 - PowerSeries.C (f p) * PowerSeries.X ^ 2) =
-      ∏ p : Fin d × Fin d with rel d p.1 p.2,
-        (1 - PowerSeries.C (X p.1 * X p.2) * PowerSeries.X ^ 2) := by
-    rw [← prod_subtype_eq_prod_filter, subtype_univ]
-  rw [hprod, mul_comm] at hh
-  have key := congrArg (PowerSeries.coeff m) (left_inv_eq_right_inv (hP d) hh)
-  rw [PowerSeries.coeff_mk, PowerSeries.coeff_expand] at key
+  -- The coefficients of the inverse of the product are the `hₙ` at the products `xᵢ xⱼ`.
+  have key := coeff_eq_ite_aeval_mul_hsymm_of_mul_prod_one_sub_eq_one (R := A) (rel d) X (hP d) m
+  rw [PowerSeries.coeff_mk] at key
   simp only [apply_ite (specialization A d), map_sum, map_zero, specialization_plethysm, hgf,
     plethysm_sum_of_stableHsymm_of_isLine f hf, specialization_of,
     coe_stableSymmetricProj_stableSchur]
-  simpa only [aeval_X_left_apply, PowerSeries.coeff_mk] using key
+  simpa only [aeval_X_left_apply] using key
 
 open scoped Classical in
 /-- **The Schur functions of the diagrams with even columns, in every degree**: if `1` is a line

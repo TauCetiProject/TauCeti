@@ -81,6 +81,8 @@ reducibility of rational representations, which requires the theory of reductive
   finite-dimensional space is polynomial, hence rational.
 * `TauCeti.isRationalRep_detPowerRep` and `TauCeti.isPolynomialRep_detPowerRep_of_nonneg`:
   `det ^ m` is rational, and polynomial when `0 ≤ m`.
+* `TauCeti.IsPolynomialRep.prod` and `TauCeti.IsRationalRep.prod`: both properties pass to direct
+  sums of two representations.
 * `TauCeti.IsPolynomialRep.tprod` and `TauCeti.IsRationalRep.tprod`: both properties pass to tensor
   products.
 * `TauCeti.IsPolynomialRep.of_surjective` and `TauCeti.IsRationalRep.of_surjective`: both
@@ -391,12 +393,32 @@ theorem isPolynomialRep_detPowerRep_of_nonneg {m : ℤ} (hm : 0 ≤ m) :
 
 end Examples
 
-section TensorProduct
+section TwoRepresentations
 
 variable {n : ℕ}
 variable {W : Type v} [AddCommMonoid W] [Module ℂ W]
   {W' : Type x} [AddCommMonoid W'] [Module ℂ W']
 variable {ρ : Representation ℂ (GL (Fin n) ℂ) W} {σ : Representation ℂ (GL (Fin n) ℂ) W'}
+
+/-- **A direct sum of two polynomial representations is polynomial.** -/
+theorem IsPolynomialRep.prod (hρ : IsPolynomialRep ρ) (hσ : IsPolynomialRep σ) :
+    IsPolynomialRep (ρ.prod σ) := by
+  obtain ⟨b, P, hP⟩ := hρ
+  obtain ⟨c, Q, hQ⟩ := hσ
+  exact (isPolynomialRep_iff_forall_mem_polynomialFunctions (b.prod c)).mpr
+    (Representation.toMatrix_prod_mem (polynomialFunctions ℂ n).toSubmodule b c
+      (fun p l => mem_polynomialFunctions.mpr ⟨P p l, fun g => hP g p l⟩)
+      (fun p l => mem_polynomialFunctions.mpr ⟨Q p l, fun g => hQ g p l⟩))
+
+/-- **A direct sum of two rational representations is rational.** -/
+theorem IsRationalRep.prod (hρ : IsRationalRep ρ) (hσ : IsRationalRep σ) :
+    IsRationalRep (ρ.prod σ) := by
+  obtain ⟨b, P, mP, hP⟩ := hρ
+  obtain ⟨c, Q, mQ, hQ⟩ := hσ
+  exact (isRationalRep_iff_forall_mem_rationalFunctions (b.prod c)).mpr
+    (Representation.toMatrix_prod_mem (rationalFunctions ℂ n).toSubmodule b c
+      (fun p l => mem_rationalFunctions_iff_inv.mpr ⟨P p l, mP, fun g => hP g p l⟩)
+      (fun p l => mem_rationalFunctions_iff_inv.mpr ⟨Q p l, mQ, fun g => hQ g p l⟩))
 
 /-- **A tensor product of polynomial representations is polynomial.** -/
 theorem IsPolynomialRep.tprod (hρ : IsPolynomialRep ρ) (hσ : IsPolynomialRep σ) :
@@ -426,7 +448,7 @@ theorem IsRationalRep.tprod (hρ : IsRationalRep ρ) (hσ : IsRationalRep σ) :
     (fun p l => mem_rationalFunctions_iff_inv.mpr ⟨P p l, mP, fun g => hP g p l⟩)
     (fun p l => mem_rationalFunctions_iff_inv.mpr ⟨Q p l, mQ, fun g => hQ g p l⟩) i j
 
-end TensorProduct
+end TwoRepresentations
 
 /-! ### The functorial powers -/
 
