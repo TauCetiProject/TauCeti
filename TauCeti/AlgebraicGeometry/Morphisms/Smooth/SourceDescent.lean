@@ -35,8 +35,9 @@ finitely presented or quasi-compact.
   on the source when the resulting morphism is locally of finite presentation.
 * `Algebra.Smooth.of_smooth_of_faithfullyFlat`: a finitely presented algebra is smooth if a
   faithfully flat algebra over it is smooth over the base.
-* `AlgHom.smooth_range_of_faithfullyFlat`: over a field, the range of an algebra map from an algebra
-  of finite type into a smooth algebra is smooth if the target is faithfully flat over it.
+* `AlgHom.smooth_range_of_faithfullyFlat`: over a Noetherian ring, the range of an algebra map from
+  an algebra of finite type into a smooth algebra is smooth if the target is faithfully flat over
+  it.
 * `AlgebraicGeometry.SmoothOfRelativeDimension.of_comp_locallyQuasiFinite_flat_surjective`:
   smoothness of prescribed relative dimension descends along a locally quasi-finite flat
   surjection when the resulting morphism is locally of finite presentation.
@@ -147,11 +148,11 @@ theorem _root_.Algebra.Smooth.of_smooth_of_faithfullyFlat (R : Type u) (A : Type
       (.of_bijective ULift.ringEquiv.bijective)
 
 /-- **The range of an algebra map into a smooth algebra is smooth if the target is faithfully flat
-over it.** Here the source is of finite type over a field. -/
+over it.** Here the source is of finite type over a Noetherian ring. -/
 theorem _root_.AlgHom.smooth_range_of_faithfullyFlat {k : Type u} {A : Type v} {B : Type w}
-    [Field k] [CommRing A] [CommRing B] [Algebra k A] [Algebra k B] [Algebra.FiniteType k A]
-    [Algebra.Smooth k B] (f : A →ₐ[k] B) [Module.FaithfullyFlat f.range B] :
-    Algebra.Smooth k f.range := by
+    [CommRing k] [IsNoetherianRing k] [CommRing A] [CommRing B] [Algebra k A] [Algebra k B]
+    [Algebra.FiniteType k A] [Algebra.Smooth k B] (f : A →ₐ[k] B)
+    [Module.FaithfullyFlat f.range B] : Algebra.Smooth k f.range := by
   have : Algebra.FiniteType k f.range := .of_surjective f.rangeRestrict f.rangeRestrict_surjective
   have : Algebra.FinitePresentation k f.range :=
     Algebra.FinitePresentation.of_finiteType.mp inferInstance

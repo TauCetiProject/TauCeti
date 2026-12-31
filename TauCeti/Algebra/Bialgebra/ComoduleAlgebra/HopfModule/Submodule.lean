@@ -42,9 +42,9 @@ namespace TauCeti.IsRelativeHopfModule
 
 open Comodule (coact)
 
-variable {R H A N : Type*} [CommRing R] [Semiring H] [Bialgebra R H]
-  [Ring A] [Algebra R A] [ComoduleAlgebra R H A]
-  [AddCommGroup N] [Module R N] [Module A N] [IsScalarTower R A N] [Comodule R H N]
+variable {R H A N : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
+  [Semiring A] [Algebra R A] [ComoduleAlgebra R H A]
+  [AddCommMonoid N] [Module R N] [Module A N] [IsScalarTower R A N] [Comodule R H N]
   [IsRelativeHopfModule R H A N]
 
 /-- **A stable submodule of a relative Hopf module is a relative Hopf module**, if its inclusion
@@ -61,7 +61,10 @@ theorem submodule (P : Submodule A N) (hP : ∀ n ∈ P, coact (R := R) (C := H)
       (P.comoduleSubtypeOfTower_toLinearMap hP hinj))
 
 /-- **The quotient of a relative Hopf module by a stable submodule is a relative Hopf module.** -/
-theorem quotient (P : Submodule A N) (hP : ∀ n ∈ P, coact (R := R) (C := H) n ∈
+theorem quotient {R H A N : Type*} [CommRing R] [Semiring H] [Bialgebra R H]
+    [Ring A] [Algebra R A] [ComoduleAlgebra R H A]
+    [AddCommGroup N] [Module R N] [Module A N] [IsScalarTower R A N] [Comodule R H N]
+    [IsRelativeHopfModule R H A N] (P : Submodule A N) (hP : ∀ n ∈ P, coact (R := R) (C := H) n ∈
       LinearMap.range ((P.restrictScalars R).subtype.rTensor H)) :
     letI := P.quotientComodule hP
     IsRelativeHopfModule R H A (N ⧸ P) :=
