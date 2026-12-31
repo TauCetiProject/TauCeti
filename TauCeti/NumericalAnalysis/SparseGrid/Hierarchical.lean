@@ -117,6 +117,12 @@ theorem mem_hierarchicalIndices {l i : Fin d → ℕ} :
     i ∈ hierarchicalIndices l ↔ ∀ j, i j < 2 ^ l j ∧ Odd (i j) := by
   simp [hierarchicalIndices_def]
 
+/-- The indices in `I_l` belong to grid points in the open unit cube: `0 < iⱼ < 2^{lⱼ}`. -/
+theorem mem_Ioo_of_mem_hierarchicalIndices {l i : Fin d → ℕ} (hi : i ∈ hierarchicalIndices l)
+    (j : Fin d) : i j ∈ Set.Ioo 0 (2 ^ l j) :=
+  have h := mem_hierarchicalIndices.1 hi j
+  ⟨h.2.pos, h.1⟩
+
 /-- The index set `I_l` has `∏ⱼ 2^{lⱼ} / 2` elements, with the division of natural numbers: no
 element if some `lⱼ = 0`. -/
 @[simp]

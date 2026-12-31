@@ -54,6 +54,8 @@ of a smooth family of compactly supported functions with respect to a parameter.
   smooth, with derivatives bounded by those of `Φ`.
 * `ContDiffAt.iteratedFDeriv_fderiv_apply_eq_iteratedFDeriv_snoc`: the pointwise form
   `Dⁱ (y ↦ Df(y) v) (x) m = D^{i+1} f (x) (m, v)`, with `v` in the last slot.
+* `ContDiffWithinAt.iteratedFDerivWithin_fderivWithin_apply_eq_iteratedFDerivWithin_snoc`: the same
+  for derivatives within a set with unique derivatives.
 * `ContDiff.holderWith_iteratedFDeriv_fderiv_apply`: if `D^{k+1} f` is `r`-Hölder with constant
   `H`, then `D^k (y ↦ Df(y) v)` is `r`-Hölder with constant `H ‖v‖`.
 * `TauCeti.tsupport_sub_sub_add_fderiv_subset`: the support of the first-order Taylor remainder.
@@ -223,6 +225,24 @@ theorem ContDiffAt.norm_iteratedFDeriv_fderiv_apply_apply_apply_le
         (mul_le_mul_of_nonneg_left h₁ (norm_nonneg v))) (norm_nonneg w))
     _ = _ := by ring
 
+/-- **The innermost derivative of an iterated derivative, within a set.** If `f` is `C^{k+1}` at
+`x` within a set `s` with unique derivatives, `x ∈ s`, the `k`-th iterated derivative within `s` of
+the directional derivative `y ↦ Df(y) v` at `x` is the `(k + 1)`-th iterated derivative of `f`
+within `s` at `x` with `v` in the last slot. -/
+theorem ContDiffWithinAt.iteratedFDerivWithin_fderivWithin_apply_eq_iteratedFDerivWithin_snoc
+    {f : E → F} {s : Set E} {x : E} {k : ℕ} (hf : ContDiffWithinAt 𝕜 (k + 1) f s x)
+    (hs : UniqueDiffOn 𝕜 s) (hx : x ∈ s) (v : E) (m : Fin k → E) :
+    iteratedFDerivWithin 𝕜 k (fun y ↦ fderivWithin 𝕜 f s y v) s x m =
+      iteratedFDerivWithin 𝕜 (k + 1) f s x (Fin.snoc m v) := by
+  have hv : (fun y ↦ fderivWithin 𝕜 f s y v) =
+      ContinuousLinearMap.apply 𝕜 F v ∘ fderivWithin 𝕜 f s := by
+    ext
+    simp
+  rw [iteratedFDerivWithin_succ_apply_right hs hx, Fin.init_snoc, Fin.snoc_last, hv,
+    (ContinuousLinearMap.apply 𝕜 F v).iteratedFDerivWithin_comp_left
+      (hf.fderivWithin_right hs le_rfl hx) hs hx le_rfl]
+  simp
+
 /-- **The innermost derivative of an iterated derivative.** If `f` is `C^{k+1}` at `x`, the `k`-th
 iterated derivative of the directional derivative `y ↦ Df(y) v` at `x` is the `(k + 1)`-th
 iterated derivative of `f` at `x` with `v` in the last slot. Unlike
@@ -232,12 +252,9 @@ theorem ContDiffAt.iteratedFDeriv_fderiv_apply_eq_iteratedFDeriv_snoc {f : E →
     {k : ℕ} (hf : ContDiffAt 𝕜 (k + 1) f x) (v : E) (m : Fin k → E) :
     iteratedFDeriv 𝕜 k (fun y ↦ fderiv 𝕜 f y v) x m =
       iteratedFDeriv 𝕜 (k + 1) f x (Fin.snoc m v) := by
-  have hv : (fun y ↦ fderiv 𝕜 f y v) = ContinuousLinearMap.apply 𝕜 F v ∘ fderiv 𝕜 f := by
-    ext
-    simp
-  rw [iteratedFDeriv_succ_apply_right, Fin.init_snoc, Fin.snoc_last, hv,
-    (ContinuousLinearMap.apply 𝕜 F v).iteratedFDeriv_comp_left (hf.fderiv_right le_rfl) le_rfl]
-  simp
+  simpa only [fderivWithin_univ, iteratedFDerivWithin_univ] using
+    hf.contDiffWithinAt.iteratedFDerivWithin_fderivWithin_apply_eq_iteratedFDerivWithin_snoc
+      uniqueDiffOn_univ (Set.mem_univ x) v m
 
 open scoped NNReal in
 /-- **Hölder continuity passes to a directional derivative.** If `f` is `C^{k+1}` and its
