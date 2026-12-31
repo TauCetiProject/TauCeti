@@ -91,6 +91,7 @@ namespace IdealSheafData
 
 /-- The spectrum of the residue field at `p` factors through the closed subscheme of an ideal sheaf
 `I` exactly when `p` lies in that subscheme. -/
+@[simp]
 theorem le_ker_fromSpecResidueField_iff {I : X.IdealSheafData} {p : X} :
     I ≤ (X.fromSpecResidueField p).ker ↔ p ∈ I.support := by
   rw [ker_fromSpecResidueField_eq_vanishingIdeal, ← le_support_iff_le_vanishingIdeal,

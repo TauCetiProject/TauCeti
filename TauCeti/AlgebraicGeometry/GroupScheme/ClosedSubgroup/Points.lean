@@ -13,10 +13,11 @@ import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 # Closed subgroup schemes, their ideal sheaves and their points
 
 A closed subgroup scheme `P` of a group scheme `G` is determined by the ideal sheaf of its
-inclusion. This file reads the two basic relations off that ideal sheaf: a point of `G` with
-values in a scheme `T` factors through `P` exactly when it kills the ideal sheaf
-(`TauCeti.ClosedSubgroupScheme.exists_comp_arrow_iff`), and `P ≤ Q` exactly when the ideal sheaf of
-`Q` is contained in that of `P` (`TauCeti.ClosedSubgroupScheme.le_iff_ker_le`).
+inclusion (`TauCeti.ClosedSubgroupScheme.eq_iff_ker_eq`). This file reads the two basic relations
+off that ideal sheaf: a point of `G` with values in a scheme `T` factors through `P` exactly when
+it kills the ideal sheaf (`TauCeti.ClosedSubgroupScheme.exists_comp_arrow_iff`), and `P ≤ Q` exactly
+when the ideal sheaf of `Q` is contained in that of `P`
+(`TauCeti.ClosedSubgroupScheme.le_iff_ker_le`).
 
 ## Main results
 
@@ -24,6 +25,8 @@ values in a scheme `T` factors through `P` exactly when it kills the ideal sheaf
   represented by a closed immersion `i` is the kernel of `i`.
 * `TauCeti.ClosedSubgroupScheme.exists_comp_arrow_iff`: the points of a closed subgroup scheme.
 * `TauCeti.ClosedSubgroupScheme.le_iff_ker_le`: the order on closed subgroup schemes.
+* `TauCeti.ClosedSubgroupScheme.eq_iff_ker_eq`: a closed subgroup scheme is determined by its ideal
+  sheaf.
 -/
 
 public section
@@ -66,5 +69,11 @@ theorem le_iff_ker_le {P Q : ClosedSubgroupScheme G} :
     have : IsMonHom (f ≫ Q.val.arrow.hom.hom) := by rw [hf]; infer_instance
     have := isMonHom_of_comp_mono f Q.val.arrow.hom.hom
     exact Subobject.le_of_comm (X := P.val) (Y := Q.val) (Grp.homMk f) (by ext1; exact hf)
+
+/-- **A closed subgroup scheme is determined by its ideal sheaf**: two closed subgroup schemes are
+equal if and only if their inclusions have the same ideal sheaf. -/
+theorem eq_iff_ker_eq {P Q : ClosedSubgroupScheme G} :
+    P = Q ↔ P.val.arrow.hom.hom.left.ker = Q.val.arrow.hom.hom.left.ker := by
+  rw [le_antisymm_iff, le_iff_ker_le, le_iff_ker_le, le_antisymm_iff, and_comm]
 
 end TauCeti.ClosedSubgroupScheme

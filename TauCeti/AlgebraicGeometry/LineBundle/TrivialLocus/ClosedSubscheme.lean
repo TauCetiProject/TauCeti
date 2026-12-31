@@ -58,6 +58,9 @@ local trivializations can be normalized along `e`, and then they agree on overla
 * `TauCeti.AlgebraicGeometry.LineBundleClass.trivialLocus_le_ker_iff_of_isPullback` and
   `TauCeti.AlgebraicGeometry.LineBundleClass.trivialLocus_le_ker_iff`: the triviality locus
   represents the triviality of `c` after base change.
+* `TauCeti.AlgebraicGeometry.LineBundleClass.trivialLocus_le_iff` and
+  `TauCeti.AlgebraicGeometry.LineBundleClass.pullback_fst_subschemeι_trivialLocus_eq_one`: the
+  locus is the largest closed subscheme over which `c` is trivial.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.trivialLocus_eq_bot_iff`: the locus is all of `S`
   exactly when `c` is trivial.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.comap_trivialLocus`: the formation of the locus
@@ -105,6 +108,12 @@ theorem trivialLocus_le {c : LineBundleClass X} {π : X ⟶ S} {J : S.IdealSheaf
 @[simp]
 theorem trivialLocus_one (π : X ⟶ S) : (1 : LineBundleClass X).trivialLocus π = ⊥ :=
   le_bot_iff.1 (trivialLocus_le (pullback_one _))
+
+/-- A class and its inverse have the same triviality locus. -/
+@[simp]
+theorem trivialLocus_inv (c : LineBundleClass X) (π : X ⟶ S) :
+    c⁻¹.trivialLocus π = c.trivialLocus π := by
+  simp only [trivialLocus_def, pullback_inv, inv_eq_one]
 
 /-- Over an affine open `U` of the base, triviality after base change is the vanishing of an ideal
 of `Γ(S, U)`. -/
@@ -229,6 +238,20 @@ theorem trivialLocus_le_ker_iff (he : e ≫ π = 𝟙 S) (c : LineBundleClass X)
     (hec : pullback e c = 1) {T : Scheme.{u}} (t : T ⟶ S) :
     c.trivialLocus π ≤ t.ker ↔ pullback (Limits.pullback.fst π t) c = 1 :=
   trivialLocus_le_ker_iff_of_isPullback he c hec (.of_hasPullback π t)
+
+/-- **The triviality locus is the largest closed subscheme over which `c` is trivial**: `c` is
+trivial over the closed subscheme of an ideal sheaf `J` if and only if that subscheme is contained
+in the triviality locus. -/
+theorem trivialLocus_le_iff (he : e ≫ π = 𝟙 S) (c : LineBundleClass X) (hec : pullback e c = 1)
+    {J : S.IdealSheafData} :
+    c.trivialLocus π ≤ J ↔ pullback (Limits.pullback.fst π J.subschemeι) c = 1 := by
+  rw [← trivialLocus_le_ker_iff he c hec, J.ker_subschemeι]
+
+/-- The class `c` is trivial over its triviality locus. -/
+theorem pullback_fst_subschemeι_trivialLocus_eq_one (he : e ≫ π = 𝟙 S) (c : LineBundleClass X)
+    (hec : pullback e c = 1) :
+    pullback (Limits.pullback.fst π (c.trivialLocus π).subschemeι) c = 1 :=
+  (trivialLocus_le_iff he c hec).1 le_rfl
 
 /-- The triviality locus of `c` is all of `S` exactly when `c` is trivial. -/
 theorem trivialLocus_eq_bot_iff (he : e ≫ π = 𝟙 S) (c : LineBundleClass X)

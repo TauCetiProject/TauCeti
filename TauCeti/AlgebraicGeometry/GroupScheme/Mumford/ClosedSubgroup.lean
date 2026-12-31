@@ -52,7 +52,8 @@ one divides `A` by in order to construct the dual.
   `T`-point of `G` factors through `K(c)` exactly when it lies in `K(c)(T)`.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.le_pairingKernelScheme_iff`: `K(c)` is the largest
   closed subgroup scheme whose inclusion lies in the kernel of the pairing of `c`.
-* `TauCeti.AlgebraicGeometry.LineBundleClass.pairingKernelIdeal_eq_bot_iff`: `K(c)` is all of `G`
+* `TauCeti.AlgebraicGeometry.LineBundleClass.pairingKernelIdeal_eq_bot_iff` and
+  `TauCeti.AlgebraicGeometry.LineBundleClass.pairingKernelScheme_eq_mk_id_iff`: `K(c)` is all of `G`
   exactly when the Mumford class of `c` is trivial.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.pairingKernelScheme_one` and
   `TauCeti.AlgebraicGeometry.LineBundleClass.pairingKernelScheme_pullback_hom`: `K(c)` is all of
@@ -119,6 +120,7 @@ theorem pairingKernelIdeal_le_ker_iff {c : LineBundleClass G.left} {a : T ⟶ G}
 
 /-- The kernel of the pairing of `c` is all of `G` exactly when the Mumford class of `c` is
 trivial. -/
+@[simp]
 theorem pairingKernelIdeal_eq_bot_iff {c : LineBundleClass G.left} :
     c.pairingKernelIdeal = ⊥ ↔ mumfordClass G c = 1 := by
   rw [← le_bot_iff, ← Scheme.Hom.ker_eq_bot_of_isIso (𝟙 G : G ⟶ G).left,
@@ -229,26 +231,32 @@ theorem pairingKernelScheme_le_pairingKernelScheme_zpow (n : ℤ) :
   le_pairingKernelScheme_iff.2 (pairingKernel_le_pairingKernel_zpow c _ n
     (pairingKernelScheme_arrow_mem_pairingKernel c))
 
-/-- `K(c)` is all of `G` when every point of `G` lies in the kernel of the pairing of `c`. -/
-private theorem pairingKernelScheme_eq_mk_id {c : LineBundleClass G.left}
-    (hc : ∀ T : Over S, pairingKernel c T = ⊤) :
-    c.pairingKernelScheme = ClosedSubgroupScheme.mk (𝟙 (Grp.mk G)) := by
-  refine le_antisymm (ClosedSubgroupScheme.le_iff_ker_le.2 ?_)
-    (le_pairingKernelScheme_iff.2 (hc _ ▸ Subgroup.mem_top _))
-  rw [ClosedSubgroupScheme.ker_mk_arrow]
-  exact (Scheme.Hom.ker_eq_bot_of_isIso (𝟙 G : G ⟶ G).left).trans_le bot_le
+/-- A closed subgroup scheme contained in `K(c)` and in `K(d)` is contained in `K(c * d)`. -/
+theorem le_pairingKernelScheme_mul {c d : LineBundleClass G.left}
+    {P : ClosedSubgroupScheme (Grp.mk G)} (hc : P ≤ c.pairingKernelScheme)
+    (hd : P ≤ d.pairingKernelScheme) : P ≤ (c * d).pairingKernelScheme :=
+  le_pairingKernelScheme_iff.2 (inf_le_pairingKernel_mul c d _
+    ⟨le_pairingKernelScheme_iff.1 hc, le_pairingKernelScheme_iff.1 hd⟩)
+
+/-- **`K(c)` is all of `G` exactly when the Mumford class of `c` is trivial.** -/
+@[simp]
+theorem pairingKernelScheme_eq_mk_id_iff {c : LineBundleClass G.left} :
+    c.pairingKernelScheme = ClosedSubgroupScheme.mk (𝟙 (Grp.mk G)) ↔ mumfordClass G c = 1 := by
+  rw [ClosedSubgroupScheme.eq_iff_ker_eq, ker_pairingKernelScheme_arrow,
+    ClosedSubgroupScheme.ker_mk_arrow, ← pairingKernelIdeal_eq_bot_iff]
+  exact iff_of_eq (congrArg _ (Scheme.Hom.ker_eq_bot_of_isIso (𝟙 G : G ⟶ G).left))
 
 /-- For the trivial class, `K(c)` is all of `G`. -/
 @[simp]
 theorem pairingKernelScheme_one :
     (1 : LineBundleClass G.left).pairingKernelScheme = ClosedSubgroupScheme.mk (𝟙 (Grp.mk G)) :=
-  pairingKernelScheme_eq_mk_id pairingKernel_one
+  pairingKernelScheme_eq_mk_id_iff.2 (map_one _)
 
 /-- For a class pulled back from the base, `K(c)` is all of `G`. -/
 @[simp]
 theorem pairingKernelScheme_pullback_hom (d : LineBundleClass S) :
     (pullback G.hom d).pairingKernelScheme = ClosedSubgroupScheme.mk (𝟙 (Grp.mk G)) :=
-  pairingKernelScheme_eq_mk_id (pairingKernel_pullback_hom d)
+  pairingKernelScheme_eq_mk_id_iff.2 (mumfordClass_pullback_hom G d)
 
 /-- **`G[n]` is contained in `K(cⁿ)`.** For a commutative group scheme `G` and a class `c` with
 trivial cube class, the inclusion of the `n`-torsion of `G` factors through `K(cⁿ)`, by a
@@ -312,11 +320,10 @@ change are given by `pairingKernelIdeal_pullback_fst` and
 theorem baseChange_pairingKernelScheme {S' : Scheme.{u}} [IsLocallyNoetherian S'] (s : S' ⟶ S) :
     c.pairingKernelScheme.baseChange s =
       pairingKernelScheme (G := (Over.pullback s).obj G)
-        (pullback (Limits.pullback.fst G.hom s) c) := by
-  have h := (ClosedSubgroupScheme.ker_baseChange_arrow s c.pairingKernelScheme).trans <|
-    (congrArg (Scheme.IdealSheafData.comap · _) (ker_pairingKernelScheme_arrow c)).trans <|
-      (pairingKernelIdeal_pullback_fst s c).symm.trans (ker_pairingKernelScheme_arrow _).symm
-  exact le_antisymm (ClosedSubgroupScheme.le_iff_ker_le.2 h.ge)
-    (ClosedSubgroupScheme.le_iff_ker_le.2 h.le)
+        (pullback (Limits.pullback.fst G.hom s) c) :=
+  ClosedSubgroupScheme.eq_iff_ker_eq.2 <|
+    (ClosedSubgroupScheme.ker_baseChange_arrow s c.pairingKernelScheme).trans <|
+      (congrArg (Scheme.IdealSheafData.comap · _) (ker_pairingKernelScheme_arrow c)).trans <|
+        (pairingKernelIdeal_pullback_fst s c).symm.trans (ker_pairingKernelScheme_arrow _).symm
 
 end TauCeti.AlgebraicGeometry.LineBundleClass

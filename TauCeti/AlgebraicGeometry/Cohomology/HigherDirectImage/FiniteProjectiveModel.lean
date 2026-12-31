@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.Cohomology.Cech.FiniteProjective
 public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.ComplexPullback
 import Mathlib.AlgebraicGeometry.Morphisms.Affine
-import TauCeti.Algebra.Homology.Embedding.HomotopyEquiv
 import TauCeti.AlgebraicGeometry.Cohomology.Cech.Resolution.HigherDirectImage
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
