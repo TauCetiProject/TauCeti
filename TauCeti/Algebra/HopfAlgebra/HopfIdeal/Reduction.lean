@@ -30,7 +30,7 @@ commutative-algebra input.
 * `TauCeti.HopfIdeal.isReduced_quotient_reduction`: the quotient is reduced.
 * `TauCeti.HopfIdeal.reduction_le_of_isReduced_quotient`: its minimality among Hopf ideals with
   reduced quotient.
-* `TauCeti.HopfIdeal.map_reduction_le`: a morphism of Hopf algebras maps the reduction into the
+* `BialgHom.map_reduction_le`: a morphism of Hopf algebras maps the reduction into the
   reduction.
 
 ## References
@@ -103,7 +103,7 @@ theorem reduction_le_of_isReduced_quotient
 variable {R H} in
 /-- A morphism of commutative Hopf algebras maps the reduction into the reduction: a homomorphism
 of affine group schemes restricts to the reduced closed subgroups. -/
-theorem map_reduction_le [IsReduced ((H ⧸ nilradical H) ⊗[R] (H ⧸ nilradical H))]
+theorem _root_.BialgHom.map_reduction_le [IsReduced ((H ⧸ nilradical H) ⊗[R] (H ⧸ nilradical H))]
     {K : Type*} [CommRing K] [HopfAlgebra R K]
     [IsReduced ((K ⧸ nilradical K) ⊗[R] (K ⧸ nilradical K))] (f : H →ₐc[R] K) :
     (reduction R H).map f ≤ reduction R K :=

@@ -62,6 +62,9 @@ smoothness, reducedness or finite-type hypotheses, and derives its basic consequ
 ## Main declarations
 
 * `TauCeti.CommHopfAlgCat.IsShortExact`: short exactness of `O(Q) ⟶ O(G) ⟶ O(N)`.
+* `CommHopfAlgCat.Hom.kerOfSurjective_eq_kernelHopfIdeal` and
+  `CommHopfAlgCat.Hom.mapDomain_mapDomain_eq_one_of_kernelHopfIdeal_le`: the consequences of the
+  condition on the kernel alone, without faithful flatness.
 * `TauCeti.CommHopfAlgCat.IsShortExact.comp_eq_unit_comp_counit`: the composite `N → Q` is
   trivial.
 * `TauCeti.CommHopfAlgCat.IsShortExact.kernelIso`: the identification of `N` with the kernel.
@@ -111,6 +114,25 @@ structure IsShortExact (p : Q ⟶ G) (i : G ⟶ N) : Prop where
   /-- The closed subgroup `N` of `G` is the kernel of `G → Q`. -/
   ker_eq : RingHom.ker i.hom.toAlgHom.toRingHom = (kernelHopfIdeal p).toIdeal
 
+/-- If the closed subgroup `N` of `G` is the scheme-theoretic kernel of `G → Q`, then the Hopf ideal
+cutting it out is the kernel Hopf ideal of the coordinate map. -/
+theorem _root_.CommHopfAlgCat.Hom.kerOfSurjective_eq_kernelHopfIdeal (i : G ⟶ N) {p : Q ⟶ G}
+    (hi : Function.Surjective i.hom)
+    (hker : RingHom.ker i.hom.toAlgHom.toRingHom = (kernelHopfIdeal p).toIdeal) :
+    HopfIdeal.kerOfSurjective i.hom hi = kernelHopfIdeal p := by
+  ext x
+  rw [HopfIdeal.mem_kerOfSurjective, ← HopfIdeal.mem_toIdeal, ← hker, RingHom.mem_ker,
+    AlgHom.toRingHom_eq_coe, RingHom.coe_coe, BialgHom.coe_toAlgHom]
+
+/-- If `N → G` factors through the scheme-theoretic kernel of `G → Q`, then the points of `N` map to
+the identity of `Q`. -/
+theorem _root_.CommHopfAlgCat.Hom.mapDomain_mapDomain_eq_one_of_kernelHopfIdeal_le (i : G ⟶ N)
+    {p : Q ⟶ G} (hle : (kernelHopfIdeal p).toIdeal ≤ RingHom.ker i.hom.toAlgHom.toRingHom)
+    {A : Type w} [CommSemiring A] [Algebra R A] (n : WithConv (N →ₐ[R] A)) :
+    BialgHom.mapDomain p.hom (BialgHom.mapDomain i.hom n) = 1 :=
+  BialgHom.mapDomain_mapDomain_eq_one
+    (DFunLike.congr_fun ((kernelHopfIdeal_toIdeal_le_ker_iff p i.hom.toAlgHom).mp hle)) n
+
 namespace IsShortExact
 
 variable {p : Q ⟶ G} {i : G ⟶ N}
@@ -118,10 +140,8 @@ variable {p : Q ⟶ G} {i : G ⟶ N}
 /-- In a short exact sequence, the Hopf ideal cutting out the subgroup is the kernel Hopf ideal
 of the quotient map. -/
 theorem kerOfSurjective_eq_kernelHopfIdeal (h : IsShortExact p i) :
-    HopfIdeal.kerOfSurjective i.hom h.surjective = kernelHopfIdeal p := by
-  ext x
-  rw [HopfIdeal.mem_kerOfSurjective, ← HopfIdeal.mem_toIdeal, ← h.ker_eq, RingHom.mem_ker,
-    AlgHom.toRingHom_eq_coe, RingHom.coe_coe, BialgHom.coe_toAlgHom]
+    HopfIdeal.kerOfSurjective i.hom h.surjective = kernelHopfIdeal p :=
+  i.kerOfSurjective_eq_kernelHopfIdeal h.surjective h.ker_eq
 
 /-- The composite `N → G → Q` of a short exact sequence is the trivial homomorphism. -/
 @[reassoc (attr := simp)]
@@ -170,8 +190,7 @@ quotient `Q`. -/
 theorem mapDomain_hom_mapDomain_hom_eq_one (h : IsShortExact p i) {A : Type w} [CommRing A]
     [Algebra R A] (n : WithConv (N →ₐ[R] A)) :
     BialgHom.mapDomain p.hom (BialgHom.mapDomain i.hom n) = 1 :=
-  MonoidHom.mem_ker.mp <|
-    (h.ker_mapPointsFunctor_app_eq_range (CommAlgCat.of R A)).ge ⟨n, rfl⟩
+  i.mapDomain_mapDomain_eq_one_of_kernelHopfIdeal_le h.ker_eq.ge n
 
 /-- The quotient map of a short exact sequence is an isogeny exactly when the subgroup is
 finite over the base. -/

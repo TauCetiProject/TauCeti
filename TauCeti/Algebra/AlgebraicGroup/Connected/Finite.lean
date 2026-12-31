@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Connected.Comultiplication
+public import TauCeti.Algebra.Bialgebra.Tensor.Product
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Augmentation
 import TauCeti.RingTheory.KrullDimension.Zero
 
@@ -20,6 +21,9 @@ A finite algebra over a field has Krull dimension zero, so its non-units are nil
 prime spectrum is connected (`RingHom.ker_le_nilradical_of_krullDimLE_zero`). The elements of the
 augmentation ideal are non-units.
 
+These arguments do not need finiteness over a field, and are stated for bialgebras which are
+integral over a ring of Krull dimension at most zero.
+
 It follows that the identity component of a finite reduced affine group is trivial.
 
 Neither smoothness nor an algebraically closed or perfect base field is needed. Reducedness is
@@ -29,8 +33,10 @@ essential for triviality: the Frobenius kernel `αₚ` is finite and connected b
 
 * `TauCeti.Bialgebra.isNilpotent_of_counit_eq_zero`: the augmentation ideal of a connected
   bialgebra which is integral over a zero-dimensional ring consists of nilpotent elements.
-* `TauCeti.HopfIdeal.augmentation_eq_bot_of_moduleFinite`: a finite connected reduced affine group
-  is trivial.
+* `BialgEquiv.nilradical_eq_ker`: in a product of such a connected bialgebra with a reduced one, the
+  nilradical is the kernel of the projection to the reduced factor.
+* `TauCeti.HopfIdeal.augmentation_eq_bot_of_isIntegral`: a connected reduced affine group which is
+  integral over a zero-dimensional ring, for instance finite over a field, is trivial.
 * `TauCeti.HopfAlgebra.identityComponentHopfIdeal_eq_augmentation_of_isReduced`: the identity
   component of a finite reduced affine group is trivial.
 
@@ -40,6 +46,8 @@ essential for triviality: the Frobenius kernel `αₚ` is finite and connected b
 -/
 
 public section
+
+open scoped TensorProduct
 
 universe u v
 
@@ -56,21 +64,47 @@ theorem TauCeti.Bialgebra.isNilpotent_of_counit_eq_zero {k : Type u} {H : Type v
   have : Nontrivial k := Module.nontrivial k H
   exact (Bialgebra.counitAlgHom k H).toRingHom.ker_le_nilradical_of_krullDimLE_zero hx
 
+/-- **The reduced factor of a product is its reduction.** Over a ring of Krull dimension at most
+zero, for instance a field, let a commutative bialgebra `H` be the tensor product of a bialgebra `N`
+which is integral with connected prime spectrum and a reduced bialgebra `E`. Then the nilradical of
+`H` is the kernel of the projection to `E`. -/
+theorem BialgEquiv.nilradical_eq_ker {k H N E : Type*} [CommRing k] [Ring.KrullDimLE 0 k]
+    [CommRing H] [Bialgebra k H] [CommRing N] [Bialgebra k N] [Algebra.IsIntegral k N]
+    [ConnectedSpace (PrimeSpectrum N)] [CommRing E] [Bialgebra k E] [IsReduced E]
+    (e : H ≃ₐc[k] N ⊗[k] E) :
+    nilradical H =
+      RingHom.ker ((TauCeti.Bialgebra.TensorProduct.projectRight (R := k) (H₁ := N) (H₂ := E)).comp
+        e.toBialgHom).toAlgHom.toRingHom := by
+  refine le_antisymm (fun x hx ↦ ((mem_nilradical.mp hx).map _).eq_zero) fun x hx ↦ ?_
+  -- Modulo the nilradical, `n ⊗ y` is `1 ⊗ ε(n) y`, since `n - ε(n)` is nilpotent.
+  have key (z : N ⊗[k] E) :
+      z - 1 ⊗ₜ TauCeti.Bialgebra.TensorProduct.projectRight (R := k) z ∈ nilradical (N ⊗[k] E) := by
+    induction z with
+    | add z w hz hw =>
+      rw [map_add, TensorProduct.tmul_add, add_sub_add_comm]
+      exact add_mem hz hw
+    | tmul n y =>
+      have hn : IsNilpotent (n - algebraMap k N (Coalgebra.counit n)) :=
+        TauCeti.Bialgebra.isNilpotent_of_counit_eq_zero (k := k) (by simp)
+      have h := (Commute.all _ (1 ⊗ₜ[k] y)).isNilpotent_mul_right
+        (hn.map (Algebra.TensorProduct.includeLeft : N →ₐ[k] N ⊗[k] E))
+      simpa [mem_nilradical, TensorProduct.sub_tmul, sub_mul, Algebra.algebraMap_eq_smul_one,
+        ← TensorProduct.smul_tmul'] using h
+  have hx' : TauCeti.Bialgebra.TensorProduct.projectRight (R := k) (e x) = 0 := hx
+  have h := key (e x)
+  rw [hx', TensorProduct.tmul_zero, sub_zero, mem_nilradical] at h
+  exact (IsNilpotent.map_iff e.injective).mp h
+
 namespace TauCeti
 
-namespace HopfIdeal
-
-variable {k : Type u} {H : Type v} [Field k] [CommRing H] [HopfAlgebra k H]
-
-/-- **A finite connected reduced affine group is trivial**: a finite-dimensional reduced
-commutative Hopf algebra over a field with connected prime spectrum has zero augmentation
-ideal. -/
-theorem augmentation_eq_bot_of_moduleFinite [Module.Finite k H] [IsReduced H]
+/-- **A finite connected reduced affine group is trivial**: a reduced commutative Hopf algebra with
+connected prime spectrum which is integral over a ring of Krull dimension at most zero, for instance
+finite over a field, has zero augmentation ideal. -/
+theorem HopfIdeal.augmentation_eq_bot_of_isIntegral {k : Type u} {H : Type v} [CommRing k]
+    [Ring.KrullDimLE 0 k] [CommRing H] [HopfAlgebra k H] [Algebra.IsIntegral k H] [IsReduced H]
     [ConnectedSpace (PrimeSpectrum H)] : augmentation k H = ⊥ :=
   eq_bot_iff.mpr fun _ hx ↦ mem_bot.mpr
     (Bialgebra.isNilpotent_of_counit_eq_zero ((mem_augmentation k H).mp hx)).eq_zero
-
-end HopfIdeal
 
 /-- The identity component of a finite reduced affine group over a field is trivial. -/
 theorem HopfAlgebra.identityComponentHopfIdeal_eq_augmentation_of_isReduced {k : Type u} [Field k]
@@ -84,6 +118,6 @@ theorem HopfAlgebra.identityComponentHopfIdeal_eq_augmentation_of_isReduced {k :
   have : IsSemisimpleRing (H ⧸ I.toIdeal) :=
     (Ideal.Quotient.mk I.toIdeal).isSemisimpleRing_of_surjective Ideal.Quotient.mk_surjective
   exact (HopfIdeal.augmentation_quotient_eq_bot_iff I).mp
-    HopfIdeal.augmentation_eq_bot_of_moduleFinite
+    HopfIdeal.augmentation_eq_bot_of_isIntegral
 
 end TauCeti

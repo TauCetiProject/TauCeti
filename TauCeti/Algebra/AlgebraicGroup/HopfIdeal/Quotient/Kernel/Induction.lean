@@ -43,7 +43,7 @@ theorem preservesEpimorphisms_inducedFunctor [Module.Flat R G]
     (ComoduleCat.inducedFunctor.{u, v, v, y} i.hom.toCoalgHom).PreservesEpimorphisms := by
   apply ComoduleCat.preservesEpimorphisms_inducedFunctor_of_bijective (g := s.toLinearMap)
   rw [← i.sectionProductAlgHom_toLinearMap, AlgHom.coe_toLinearMap]
-  exact h.sectionProductAlgHom_bijective s hs
+  exact i.sectionProductAlgHom_bijective h.surjective h.ker_eq s hs
 
 end CommHopfAlgCat.IsShortExact
 

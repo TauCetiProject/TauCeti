@@ -8,8 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SectionProduct
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 public import TauCeti.Algebra.AlgebraicGroup.Product
-
 public import TauCeti.Algebra.HopfAlgebra.Antipode
+import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
+
 /-!
 # An extension of affine groups with a regular section is a product of schemes
 
@@ -39,10 +40,15 @@ For restriction of injective comodules to `N` we also use the trivialization
 The proof is on points over every commutative `R`-algebra `A`, followed by the Yoneda lemma. If
 `n · s(g) = n' · s(g')`, applying `π` gives `g = g'`, and then `n = n'` because `N(A) → G(A)` is
 injective. Given `e ∈ G(A)`, the point `e · s(π(e))⁻¹` lies in the kernel of `π`, which is the
-image of `N(A)`.
+image of `N(A)`. This only uses that `N` is the scheme-theoretic kernel of `π`, and not that `π` is
+faithfully flat, so the statements that the two maps `N(A) × Q(A) → G(A)` and
+`O(G) → O(N) ⊗ O(Q)` are bijective are proved under this weaker hypothesis.
 
 ## Main declarations
 
+* `CommHopfAlgCat.Hom.bijective_mapDomain_mul_toConv_comp` and
+  `CommHopfAlgCat.Hom.sectionProductAlgHom_bijective`: if `N` is the kernel of `G → Q`, then
+  `(n, g) ↦ n · s(g)` is bijective on points, and its coordinate map is bijective.
 * `TauCeti.CommHopfAlgCat.IsShortExact.bijective_map_comp_antipode_comul`: the coordinate
   map of the second trivialization `(q, n) ↦ s(q)⁻¹ n` is bijective.
 * `TauCeti.CommHopfAlgCat.IsShortExact.sectionProductPointsEquiv`: the bijection
@@ -87,6 +93,93 @@ theorem mapDomain_hom_toConv_comp {p : Q ⟶ G} (s : G →ₐ[R] Q)
 
 end Points
 
+section Kernel
+
+/-- Let `N` be the kernel of a homomorphism `G → Q` of affine groups with a regular section `s`.
+Then the map `N(A) × Q(A) → G(A)`, `(n, g) ↦ n · s(g)`, is bijective for every commutative algebra
+`A`. -/
+theorem _root_.CommHopfAlgCat.Hom.bijective_mapDomain_mul_toConv_comp (i : G ⟶ N) {p : Q ⟶ G}
+    (hi : Function.Surjective i.hom)
+    (hker : RingHom.ker i.hom.toAlgHom.toRingHom = (kernelHopfIdeal p).toIdeal)
+    (s : G →ₐ[R] Q) (hs : s.comp p.hom.toAlgHom = AlgHom.id R Q)
+    {A : Type w} [CommRing A] [Algebra R A] :
+    Function.Bijective fun q : WithConv (N →ₐ[R] A) × WithConv (Q →ₐ[R] A) ↦
+      BialgHom.mapDomain i.hom q.1 * toConv (q.2.ofConv.comp s) := by
+  constructor
+  · rintro ⟨n, g⟩ ⟨n', g'⟩ heq
+    have heq' : BialgHom.mapDomain i.hom n * toConv (g.ofConv.comp s) =
+        BialgHom.mapDomain i.hom n' * toConv (g'.ofConv.comp s) := heq
+    -- Applying the quotient map recovers the second coordinate.
+    have hg := congrArg (BialgHom.mapDomain p.hom) heq'
+    simp only [map_mul, i.mapDomain_mapDomain_eq_one_of_kernelHopfIdeal_le hker.ge, one_mul,
+      mapDomain_hom_toConv_comp s hs, toConv_ofConv] at hg
+    -- The first coordinates then agree, since `N(A) → G(A)` is injective.
+    rw [hg, mul_left_inj] at heq'
+    rw [BialgHom.mapDomain_injective_of_surjective i.hom hi heq', hg]
+  · intro e
+    -- The point `e · s(π(e))⁻¹` lies in the kernel of the quotient map, so it comes from `N`.
+    have he : e * (toConv ((BialgHom.mapDomain p.hom e).ofConv.comp s))⁻¹ ∈
+        quotientPointsSubgroup G (HopfIdeal.kerOfSurjective i.hom hi) (CommAlgCat.of R A) := by
+      rw [i.kerOfSurjective_eq_kernelHopfIdeal hi hker,
+        mul_inv_mem_quotientPointsSubgroup_kernelHopfIdeal_iff, mapDomain_hom_toConv_comp s hs,
+        toConv_ofConv]
+    obtain ⟨n, hn⟩ :=
+      (HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range i.hom hi (.of R A)).le he
+    exact ⟨(n, BialgHom.mapDomain p.hom e), by simp only [hn, inv_mul_cancel_right]⟩
+
+/-- Let `N` be the kernel of a homomorphism `G → Q` of affine groups with a regular section `s`.
+Then the coordinate map of `N × Q → G`, `(n, g) ↦ n · s(g)`, is bijective. -/
+theorem _root_.CommHopfAlgCat.Hom.sectionProductAlgHom_bijective (i : G ⟶ N) {p : Q ⟶ G}
+    (hi : Function.Surjective i.hom)
+    (hker : RingHom.ker i.hom.toAlgHom.toRingHom = (kernelHopfIdeal p).toIdeal)
+    (s : G →ₐ[R] Q) (hs : s.comp p.hom.toAlgHom = AlgHom.id R Q) :
+    Function.Bijective (i.sectionProductAlgHom s) := by
+  -- The Yoneda lemma: precomposition is bijective on points with values in every algebra, and it
+  -- is used for the algebras `O(G)` and `O(N) ⊗ O(Q)`.
+  have hbij (A : Type v) [CommRing A] [Algebra R A] :
+      Function.Bijective fun f : N ⊗[R] Q →ₐ[R] A ↦ f.comp (i.sectionProductAlgHom s) := by
+    have hfun : (fun f : N ⊗[R] Q →ₐ[R] A ↦ f.comp (i.sectionProductAlgHom s)) =
+        ofConv ∘ (fun q : WithConv (N →ₐ[R] A) × WithConv (Q →ₐ[R] A) ↦
+          BialgHom.mapDomain i.hom q.1 * toConv (q.2.ofConv.comp s)) ∘
+            AffineGroup.Product.pointsMulEquiv ∘ toConv := by
+      funext f
+      simpa [AffineGroup.Product.pointsMulEquiv_apply] using
+        congrArg ofConv (i.toConv_comp_sectionProductAlgHom s f)
+    rw [hfun]
+    exact ofConv_bijective.comp (((i.bijective_mapDomain_mul_toConv_comp hi hker s hs).comp
+      AffineGroup.Product.pointsMulEquiv.bijective).comp toConv_bijective)
+  obtain ⟨ψ, hψ : ψ.comp (i.sectionProductAlgHom s) = AlgHom.id R G⟩ :=
+    (hbij G).2 (AlgHom.id R G)
+  have hψ' : (i.sectionProductAlgHom s).comp ψ = AlgHom.id R (N ⊗[R] Q) :=
+    (hbij (N ⊗[R] Q)).1 <| by
+      simp only [AlgHom.comp_assoc, hψ, AlgHom.comp_id, AlgHom.id_comp]
+  exact Function.bijective_iff_has_inverse.mpr
+    ⟨ψ, fun x ↦ DFunLike.congr_fun hψ x, fun y ↦ DFunLike.congr_fun hψ' y⟩
+
+/-- The second coordinate of `n · s(g)` is `g` if `N` maps to the identity of `Q`: the coordinate
+map of `(n, g) ↦ n · s(g)` sends a function pulled back from `Q` to the same function of the second
+coordinate. -/
+theorem _root_.CommHopfAlgCat.Hom.sectionProductAlgHom_comp_hom (i : G ⟶ N) {p : Q ⟶ G}
+    (hle : (kernelHopfIdeal p).toIdeal ≤ RingHom.ker i.hom.toAlgHom.toRingHom)
+    (s : G →ₐ[R] Q) (hs : s.comp p.hom.toAlgHom = AlgHom.id R Q) :
+    (i.sectionProductAlgHom s).comp p.hom.toAlgHom = Algebra.TensorProduct.includeRight := by
+  have hid := i.toConv_comp_sectionProductAlgHom s (AlgHom.id R (N ⊗[R] Q))
+  rw [AlgHom.id_comp, AlgHom.id_comp, AlgHom.id_comp] at hid
+  have hp := congrArg (BialgHom.mapDomain p.hom) hid
+  rw [map_mul, i.mapDomain_mapDomain_eq_one_of_kernelHopfIdeal_le hle, one_mul,
+    mapDomain_hom_toConv_comp s hs, BialgHom.mapDomain_apply, ofConv_toConv] at hp
+  exact toConv_injective hp
+
+/-- The coordinate map of `(n, g) ↦ n · s(g)` sends a function `x` pulled back from `Q` to `1 ⊗ x`
+if `N` maps to the identity of `Q`. -/
+theorem _root_.CommHopfAlgCat.Hom.sectionProductAlgHom_hom_apply (i : G ⟶ N) {p : Q ⟶ G}
+    (hle : (kernelHopfIdeal p).toIdeal ≤ RingHom.ker i.hom.toAlgHom.toRingHom)
+    (s : G →ₐ[R] Q) (hs : s.comp p.hom.toAlgHom = AlgHom.id R Q) (x : Q) :
+    i.sectionProductAlgHom s (p.hom x) = 1 ⊗ₜ[R] x :=
+  DFunLike.congr_fun (i.sectionProductAlgHom_comp_hom hle s hs) x
+
+end Kernel
+
 namespace IsShortExact
 
 variable {p : Q ⟶ G} {i : G ⟶ N} (h : IsShortExact p i) (s : G →ₐ[R] Q)
@@ -96,34 +189,6 @@ section Points
 
 variable {A : Type w} [CommRing A] [Algebra R A]
 
-include h hs in
-/-- For a short exact sequence `1 → N → G → Q → 1` with a regular section `s`, the map
-`N(A) × Q(A) → G(A)`, `(n, g) ↦ n · s(g)`, is bijective for every commutative algebra `A`. -/
-theorem bijective_mapDomain_mul_toConv_comp :
-    Function.Bijective fun q : WithConv (N →ₐ[R] A) × WithConv (Q →ₐ[R] A) ↦
-      BialgHom.mapDomain i.hom q.1 * toConv (q.2.ofConv.comp s) := by
-  constructor
-  · rintro ⟨n, g⟩ ⟨n', g'⟩ heq
-    have heq' : BialgHom.mapDomain i.hom n * toConv (g.ofConv.comp s) =
-        BialgHom.mapDomain i.hom n' * toConv (g'.ofConv.comp s) := heq
-    -- Applying the quotient map recovers the second coordinate.
-    have hg := congrArg (BialgHom.mapDomain p.hom) heq'
-    simp only [map_mul, h.mapDomain_hom_mapDomain_hom_eq_one, one_mul,
-      mapDomain_hom_toConv_comp s hs, toConv_ofConv] at hg
-    -- The first coordinates then agree, since `N(A) → G(A)` is injective.
-    rw [hg, mul_left_inj] at heq'
-    rw [BialgHom.mapDomain_injective_of_surjective i.hom h.surjective heq', hg]
-  · intro e
-    -- The point `e · s(π(e))⁻¹` lies in the kernel of the quotient map, so it comes from `N`.
-    have hker : e * (toConv ((BialgHom.mapDomain p.hom e).ofConv.comp s))⁻¹ ∈
-        (BialgHom.mapDomain (A := A) p.hom).ker := by
-      rw [MonoidHom.mem_ker, map_mul, map_inv, mapDomain_hom_toConv_comp s hs, toConv_ofConv,
-        mul_inv_cancel]
-    obtain ⟨n, hn⟩ : ∃ n : WithConv (N →ₐ[R] A), BialgHom.mapDomain i.hom n =
-        e * (toConv ((BialgHom.mapDomain p.hom e).ofConv.comp s))⁻¹ :=
-      (h.ker_mapPointsFunctor_app_eq_range (CommAlgCat.of R A)).le hker
-    exact ⟨(n, BialgHom.mapDomain p.hom e), by simp only [hn, inv_mul_cancel_right]⟩
-
 variable (A) in
 /-- **An extension with a regular section is a product on points.** For a short exact sequence
 `1 → N → G → Q → 1` with a regular section `s`, the points of `G` over a commutative algebra `A`
@@ -131,7 +196,7 @@ are the pairs of a point `n` of `N` and a point `g` of `Q`, through `(n, g) ↦ 
 bijection of sets, not of groups. -/
 noncomputable def sectionProductPointsEquiv :
     WithConv (N →ₐ[R] A) × WithConv (Q →ₐ[R] A) ≃ WithConv (G →ₐ[R] A) :=
-  Equiv.ofBijective _ (h.bijective_mapDomain_mul_toConv_comp s hs)
+  Equiv.ofBijective _ (i.bijective_mapDomain_mul_toConv_comp h.surjective h.ker_eq s hs)
 
 /-- The point with coordinates `(n, g)` is the product `n · s(g)`. -/
 @[simp]
@@ -177,37 +242,14 @@ theorem sectionProductPointsEquiv_pointsMulEquiv (f : WithConv (N ⊗[R] Q →�
 
 end Points
 
-include h hs in
-/-- The coordinate map of `N × Q → G`, `(n, g) ↦ n · s(g)`, is bijective when `s` is a regular
-section of a short exact sequence `1 → N → G → Q → 1`. -/
-theorem sectionProductAlgHom_bijective : Function.Bijective (i.sectionProductAlgHom s) := by
-  -- The Yoneda lemma: precomposition is bijective on points with values in every algebra, and it
-  -- is used for the algebras `O(G)` and `O(N) ⊗ O(Q)`.
-  have hbij (A : Type v) [CommRing A] [Algebra R A] :
-      Function.Bijective fun f : N ⊗[R] Q →ₐ[R] A ↦ f.comp (i.sectionProductAlgHom s) := by
-    have hfun : (fun f : N ⊗[R] Q →ₐ[R] A ↦ f.comp (i.sectionProductAlgHom s)) =
-        ofConv ∘ h.sectionProductPointsEquiv s hs A ∘ AffineGroup.Product.pointsMulEquiv ∘
-          toConv :=
-      funext fun f ↦
-        congrArg ofConv (h.sectionProductPointsEquiv_pointsMulEquiv s hs (toConv f)).symm
-    rw [hfun]
-    exact ofConv_bijective.comp (((h.sectionProductPointsEquiv s hs A).bijective.comp
-      AffineGroup.Product.pointsMulEquiv.bijective).comp toConv_bijective)
-  obtain ⟨ψ, hψ : ψ.comp (i.sectionProductAlgHom s) = AlgHom.id R G⟩ :=
-    (hbij G).2 (AlgHom.id R G)
-  have hψ' : (i.sectionProductAlgHom s).comp ψ = AlgHom.id R (N ⊗[R] Q) :=
-    (hbij (N ⊗[R] Q)).1 <| by
-      simp only [AlgHom.comp_assoc, hψ, AlgHom.comp_id, AlgHom.id_comp]
-  exact Function.bijective_iff_has_inverse.mpr
-    ⟨ψ, fun x ↦ DFunLike.congr_fun hψ x, fun y ↦ DFunLike.congr_fun hψ' y⟩
-
 /-- **An extension of affine groups with a regular section is a product of schemes.** For a short
 exact sequence `1 → N → G → Q → 1` and a regular section `s` of `G → Q`, the morphism of schemes
 `N × Q → G`, `(n, g) ↦ n · s(g)`, is an isomorphism: on coordinate algebras,
 `(i ⊗ s) ∘ Δ : O(G) → O(N) ⊗ O(Q)` is an isomorphism of algebras. It is not compatible with the
 group structures unless `s` is a homomorphism commuting with `N`. -/
 noncomputable def sectionProductAlgEquiv : G ≃ₐ[R] N ⊗[R] Q :=
-  AlgEquiv.ofBijective (i.sectionProductAlgHom s) (h.sectionProductAlgHom_bijective s hs)
+  AlgEquiv.ofBijective (i.sectionProductAlgHom s)
+    (i.sectionProductAlgHom_bijective h.surjective h.ker_eq s hs)
 
 /-- The isomorphism `O(G) ≃ O(N) ⊗ O(Q)` is the coordinate map of `(n, g) ↦ n · s(g)`. -/
 @[simp]
@@ -220,31 +262,13 @@ theorem sectionProductAlgEquiv_apply (x : G) :
 theorem toAlgHom_sectionProductAlgEquiv :
     (h.sectionProductAlgEquiv s hs).toAlgHom = i.sectionProductAlgHom s := (rfl)
 
-include h hs in
-/-- The second coordinate of `n · s(g)` is `g`: the coordinate map of `(n, g) ↦ n · s(g)` sends a
-function pulled back from the quotient `Q` to the same function of the second coordinate. -/
-theorem sectionProductAlgHom_comp_hom :
-    (i.sectionProductAlgHom s).comp p.hom.toAlgHom = Algebra.TensorProduct.includeRight := by
-  have hid := i.toConv_comp_sectionProductAlgHom s (AlgHom.id R (N ⊗[R] Q))
-  rw [AlgHom.id_comp, AlgHom.id_comp, AlgHom.id_comp] at hid
-  have hp := congrArg (BialgHom.mapDomain p.hom) hid
-  rw [map_mul, h.mapDomain_hom_mapDomain_hom_eq_one, one_mul, mapDomain_hom_toConv_comp s hs,
-    BialgHom.mapDomain_apply, ofConv_toConv] at hp
-  exact toConv_injective hp
-
-include h hs in
-/-- The coordinate map of `(n, g) ↦ n · s(g)` sends a function `x` pulled back from the quotient
-to `1 ⊗ x`. -/
-theorem sectionProductAlgHom_hom_apply (x : Q) :
-    i.sectionProductAlgHom s (p.hom x) = 1 ⊗ₜ[R] x :=
-  DFunLike.congr_fun (h.sectionProductAlgHom_comp_hom s hs) x
-
 /-- The inverse of the isomorphism `O(G) ≃ O(N) ⊗ O(Q)` sends `1 ⊗ x` to the pullback of `x`
 along the quotient map: the `Q`-coordinate of a point of `G` is its image in `Q`. -/
 @[simp]
 theorem sectionProductAlgEquiv_symm_one_tmul (x : Q) :
     (h.sectionProductAlgEquiv s hs).symm (1 ⊗ₜ[R] x) = p.hom x := by
-  rw [AlgEquiv.symm_apply_eq, sectionProductAlgEquiv_apply, h.sectionProductAlgHom_hom_apply s hs]
+  rw [AlgEquiv.symm_apply_eq, sectionProductAlgEquiv_apply,
+    i.sectionProductAlgHom_hom_apply h.ker_eq.ge s hs]
 
 /-- The inverse isomorphism of schemes `G → N × Q` sends a point of `G` to its coordinates
 `(e · s(π(e))⁻¹, π(e))` with respect to the section. -/

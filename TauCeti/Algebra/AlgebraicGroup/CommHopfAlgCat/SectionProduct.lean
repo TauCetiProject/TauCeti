@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Basic
+public import TauCeti.Algebra.Bialgebra.Tensor.Product
 import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.RingTheory.TensorProduct.Maps
 
@@ -30,6 +31,11 @@ the morphism is an isomorphism
 ## Main declarations
 
 * `CommHopfAlgCat.Hom.sectionProductAlgHom`: the coordinate map of `(n, g) ↦ ν(n) · s(g)`.
+* `CommHopfAlgCat.Hom.toAlgHom_map_comp_comulBialgHom`: for commutative `G` and a homomorphism `s`,
+  it underlies a morphism of bialgebras.
+* `CommHopfAlgCat.Hom.projectLeft_sectionProductAlgHom` and
+  `CommHopfAlgCat.Hom.projectRight_sectionProductAlgHom`: if `Q` is an affine monoid scheme, the two
+  components of `(i ⊗ s) ∘ Δ` are `i`, provided that `s` is a homomorphism, and `s`.
 * `CommHopfAlgCat.Hom.map_sectionProductAlgHom`: it is natural.
 * `CommHopfAlgCat.Hom.toConv_productMap_comp_sectionProductAlgHom`: its effect on points.
 * `CommHopfAlgCat.Hom.exists_comp_sectionProductAlgHom_eq_iff`: its specializations are the products
@@ -79,6 +85,37 @@ theorem sectionProductAlgHom_toLinearMap (i : G ⟶ N) (s : G →ₐ[R] Q) :
     TensorProduct.AlgebraTensorModule.map_eq, AlgHom.toLinearMap_eq_coe i.hom.toAlgHom,
     BialgHom.toAlgHom_toLinearMap, BialgHom.toCoalgHom_toLinearMap]
 
+/-- For a commutative affine group `G`, the homomorphism `N × Q → G`, `(n, g) ↦ ν(n) · σ(g)`, given
+by homomorphisms `N → G` and `Q → G`, has as underlying morphism of schemes the one with coordinate
+map `sectionProductAlgHom`. -/
+theorem toAlgHom_map_comp_comulBialgHom {Q : CommHopfAlgCat.{v} R} [Coalgebra.IsCocomm R G]
+    (i : G ⟶ N) (r : G ⟶ Q) :
+    ((Bialgebra.TensorProduct.map i.hom r.hom).comp (Bialgebra.comulBialgHom R G)).toAlgHom =
+      i.sectionProductAlgHom r.hom.toAlgHom := by
+  have h : (Bialgebra.comulBialgHom R G).toAlgHom = Bialgebra.comulAlgHom R G := rfl
+  rw [BialgHom.comp_toAlgHom, Bialgebra.TensorProduct.map_toAlgHom, h, sectionProductAlgHom_def]
+
+/-- If `Q → G` is a homomorphism, with coordinate map `r`, then the first component of
+`(i ⊗ r) ∘ Δ` is `i`: the restriction of `(n, g) ↦ ν(n) · r(g)` to `N` is `ν`. -/
+@[simp]
+theorem projectLeft_sectionProductAlgHom {Q : Type*} [CommRing Q] [Bialgebra R Q] (i : G ⟶ N)
+    (r : G →ₐc[R] Q) (x : G) :
+    TauCeti.Bialgebra.TensorProduct.projectLeft (R := R) (i.sectionProductAlgHom r.toAlgHom x) =
+      i.hom x := by
+  rw [sectionProductAlgHom_def, AlgHom.comp_apply, Bialgebra.comulAlgHom_apply,
+    Bialgebra.TensorProduct.projectLeft_map_apply,
+    TauCeti.Bialgebra.TensorProduct.projectLeft_comul, BialgHom.coe_toAlgHom]
+
+/-- The second component of `(i ⊗ s) ∘ Δ` is `s`: the restriction of `(n, g) ↦ ν(n) · s(g)` to
+`Q` is `s`. Here `Q` is an affine monoid scheme, but `s` need not be a homomorphism. -/
+@[simp]
+theorem projectRight_sectionProductAlgHom {Q : Type*} [CommRing Q] [Bialgebra R Q] (i : G ⟶ N)
+    (s : G →ₐ[R] Q) (x : G) :
+    TauCeti.Bialgebra.TensorProduct.projectRight (R := R) (i.sectionProductAlgHom s x) = s x := by
+  rw [sectionProductAlgHom_def, AlgHom.comp_apply, Bialgebra.comulAlgHom_apply,
+    Bialgebra.TensorProduct.projectRight_map_apply,
+    TauCeti.Bialgebra.TensorProduct.projectRight_comul]
+
 /-- The coordinate map of `(n, g) ↦ ν(n) · s(g)` is natural in homomorphisms of groups compatible
 with `ν` and with `s`. -/
 theorem map_sectionProductAlgHom {G' N' : CommHopfAlgCat.{v} R} {Q' : Type*} [CommRing Q']
@@ -87,8 +124,8 @@ theorem map_sectionProductAlgHom {G' N' : CommHopfAlgCat.{v} R} {Q' : Type*} [Co
     (x : G) :
     Algebra.TensorProduct.map a.hom.toAlgHom b (i.sectionProductAlgHom s x) =
       i'.sectionProductAlgHom s' (f.hom x) := by
-  have ha' : a.hom.toAlgHom.comp i.hom.toAlgHom = i'.hom.toAlgHom.comp f.hom.toAlgHom :=
-    congrArg (fun g ↦ g.hom.toAlgHom) ha
+  have ha' : a.hom.toAlgHom.comp i.hom.toAlgHom = i'.hom.toAlgHom.comp f.hom.toAlgHom := by
+    simpa only [hom_comp, BialgHom.comp_toAlgHom] using congrArg (fun g ↦ g.hom.toAlgHom) ha
   have h : (Algebra.TensorProduct.map a.hom.toAlgHom b).comp (i.sectionProductAlgHom s) =
       (i'.sectionProductAlgHom s').comp f.hom.toAlgHom := by
     simp only [sectionProductAlgHom_def, AlgHom.comp_assoc, ← BialgHom.map_comp_comulAlgHom]

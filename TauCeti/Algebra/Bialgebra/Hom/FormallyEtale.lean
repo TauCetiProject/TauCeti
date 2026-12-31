@@ -26,6 +26,8 @@ homomorphism from `Spec B`.
 ## Main declarations
 
 * `BialgHom.ext_of_formallyUnramified`: uniqueness of lifts out of a formally unramified bialgebra.
+* `BialgHom.map_comp_comulAlgHom_of_comp_eq`: an algebra morphism out of a formally unramified
+  bialgebra which lifts a bialgebra morphism is compatible with the comultiplications.
 * `BialgHom.liftOfFormallyEtale`: the lift of a bialgebra morphism.
 * `BialgHom.comp_liftOfFormallyEtale` and `BialgHom.liftOfFormallyEtale_unique`: it is the only
   lift.
@@ -46,7 +48,7 @@ variable {R A B C : Type*} [CommRing R] [CommRing A] [CommRing B] [CommRing C]
 
 /-- Two bialgebra morphisms out of a formally unramified bialgebra which agree after composition
 with an algebra morphism `g` with nilpotent kernel are equal. -/
-theorem ext_of_formallyUnramified [Algebra.FormallyUnramified R A] {D : Type*} [CommRing D]
+theorem ext_of_formallyUnramified [Algebra.FormallyUnramified R A] {D : Type*} [Ring D]
     [Algebra R D] {g : B →ₐ[R] D} (hker : IsNilpotent (RingHom.ker (g : B →+* D)))
     {f₁ f₂ : A →ₐc[R] B} (h : g.comp (f₁ : A →ₐ[R] B) = g.comp (f₂ : A →ₐ[R] B)) : f₁ = f₂ :=
   coe_toAlgHom_injective <|
@@ -55,7 +57,7 @@ theorem ext_of_formallyUnramified [Algebra.FormallyUnramified R A] {D : Type*} [
 /-- An algebra morphism `φ : A → B` lifting a bialgebra morphism along a surjective bialgebra
 morphism with nilpotent kernel is compatible with the comultiplications if `A` is formally
 unramified. -/
-private theorem map_comp_comulAlgHom_of_comp_eq [Algebra.FormallyUnramified R A] {f : A →ₐc[R] C}
+theorem map_comp_comulAlgHom_of_comp_eq [Algebra.FormallyUnramified R A] {f : A →ₐc[R] C}
     {g : B →ₐc[R] C} (hg : Function.Surjective g) (hker : IsNilpotent (RingHom.ker (g : B →+* C)))
     {φ : A →ₐ[R] B} (hφ : (g : B →ₐ[R] C).comp φ = f) :
     (Algebra.TensorProduct.map φ φ).comp (Bialgebra.comulAlgHom R A) =
