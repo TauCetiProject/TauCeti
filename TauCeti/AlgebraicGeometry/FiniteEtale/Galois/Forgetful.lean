@@ -65,12 +65,6 @@ theorem nonempty_isInitial_iff_isEmpty_left [G.ReflectsIsomorphisms] [HasInitial
     reflectsColimitsOfShape_of_reflectsIsomorphisms
   exact ⟨fun ⟨h⟩ ↦ ⟨h.isInitialObj G T⟩, fun ⟨h⟩ ↦ ⟨h.isInitialOfObj G T⟩⟩
 
-variable {G} in
-/-- The image of a morphism of `C` in the underlying scheme of its target is open and closed. -/
-private theorem isClopen_range {T T' : C} (g : T ⟶ T') :
-    IsClopen (Set.range (G.map g).hom.left) :=
-  ⟨(G.map g).hom.left.isClosedMap.isClosed_range, (G.map g).hom.left.isOpenMap.isOpen_range⟩
-
 /-- Let `p` be a property of subsets of the schemes underlying the objects of `C`. The functor
 `G : C ⥤ FiniteEtaleScheme S` *lifts open and closed subsets with `p`* if images of morphisms and
 complements of subsets with `p` have `p`, and if every open and closed subset `W` with `p` is the
@@ -98,7 +92,8 @@ theorem exists_isColimit_binaryCofanMk_of_mono [HasBinaryCoproducts C]
     [PreservesColimitsOfShape (Discrete WalkingPair) G] [G.PreservesMonomorphisms] {Y T : C}
     (i : Y ⟶ T) [Mono i] :
     ∃ (Z : C) (u : Z ⟶ T), Nonempty (IsColimit (BinaryCofan.mk i u)) := by
-  obtain ⟨Z, u, _, hu, -⟩ := h.exists_mono (isClopen_range i).compl (h.compl (h.range i))
+  obtain ⟨Z, u, _, hu, -⟩ := h.exists_mono
+    (FiniteEtaleScheme.isClopen_range_hom_left (G.map i)).compl (h.compl (h.range i))
   obtain ⟨hc⟩ := FiniteEtaleScheme.nonempty_isColimit_binaryCofanMk_of_isCompl_range (G.map i)
     (G.map u) (hu ▸ isCompl_compl)
   have : ReflectsColimitsOfShape (Discrete WalkingPair) G :=
@@ -114,7 +109,8 @@ theorem epi_iff_surjective [HasFiniteCoproducts C] [PreservesFiniteCoproducts G]
   mp _ := by
     -- The image of `g` is a direct summand through which `g` factors, so its inclusion `i` is an
     -- epimorphism, hence an isomorphism.
-    obtain ⟨Y, i, _, hi, hq⟩ := h.exists_mono (isClopen_range g) (h.range g)
+    obtain ⟨Y, i, _, hi, hq⟩ := h.exists_mono
+      (FiniteEtaleScheme.isClopen_range_hom_left (G.map g)) (h.range g)
     obtain ⟨q, hq⟩ := hq g subset_rfl
     obtain ⟨Z, u, ⟨hc⟩⟩ := h.exists_isColimit_binaryCofanMk_of_mono i
     have : Epi (BinaryCofan.mk i u).inl := epi_of_epi_fac hq
@@ -162,8 +158,8 @@ theorem isConnected_iff [HasInitial C] [G.PreservesMonomorphisms] (T : C) :
       noTrivialComponent Y i _ hY := by
         have : Nonempty (G.obj Y).obj.left :=
           not_isEmpty_iff.mp fun he ↦ hY ((G.nonempty_isInitial_iff_isEmpty_left Y).mpr he).some
-        have hr := (hT _ (isClopen_range i) (h.range i)).resolve_left
-          (Set.range_nonempty _).ne_empty
+        have hr := (hT _ (FiniteEtaleScheme.isClopen_range_hom_left (G.map i))
+          (h.range i)).resolve_left (Set.range_nonempty _).ne_empty
         have : Surjective (G.map i).hom.left := ⟨Set.range_eq_univ.mp hr⟩
         have : Epi (G.map i) := FiniteEtaleScheme.epi_of_surjective _
         have : IsIso (G.map i) := isIso_of_mono_of_epi _

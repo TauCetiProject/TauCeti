@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Equivariant.Galois
 public import TauCeti.AlgebraicGeometry.FiniteEtale.FrobeniusCover.Basic
+import TauCeti.Algebra.BigOperators.Pi
 import TauCeti.AlgebraicGeometry.Pullback.Carrier
 
 /-!
@@ -368,6 +369,7 @@ theorem epi_of_surjective (g : T ⟶ T') [Surjective g.hom.hom.left] : Epi g :=
   (forget ha hc).epi_of_epi_map (FiniteEtaleScheme.epi_of_surjective g.hom)
 
 /-- A cover with partial Frobenius maps is initial if and only if its underlying scheme is empty. -/
+@[simp]
 theorem isInitial_iff_isEmpty (T : FrobeniusCover ha hc) :
     Nonempty (IsInitial T) ↔ IsEmpty T.cover.obj.left :=
   -- `(forget ha hc).obj T` is `T.cover` by definition.
@@ -445,18 +447,16 @@ theorem forall_act_preimage_eq_iff [DecidableEq ι] {W : Set T.cover.obj.left} :
     (∀ n, (T.act n).asHom ⁻¹' W = W) ↔
       ∀ i, (T.act (Pi.mulSingle i (.ofAdd 1))).asHom ⁻¹' W = W := by
   refine ⟨fun h i ↦ h _, fun h n ↦ ?_⟩
-  induction n using Pi.mulSingle_induction with
-  | one => simp
-  | mul m n hm hn =>
-    rw [map_mul, End.mul_asHom, Scheme.Hom.comp_base, TopCat.coe_comp, Set.preimage_comp, hm, hn]
-  | mulSingle i m =>
-    have hm : m = .ofAdd 1 ^ m.toAdd := by simp [← ofAdd_nsmul]
-    rw [hm]
-    induction m.toAdd with
-    | zero => simp
-    | succ r ih =>
-      rw [pow_succ, Pi.mulSingle_mul, map_mul, End.mul_asHom, Scheme.Hom.comp_base, TopCat.coe_comp,
-        Set.preimage_comp, ih, h]
+  obtain ⟨α, rfl⟩ : ∃ α : ι → ℕ, Multiplicative.ofAdd ∘ α = n := ⟨Multiplicative.toAdd ∘ n, rfl⟩
+  induction α using multiIndex_induction_add_single with
+  | zero => simp
+  | add_single α i hα =>
+    have hαi : Multiplicative.ofAdd ∘ (α + Pi.single i 1) =
+        (Multiplicative.ofAdd ∘ α) * Pi.mulSingle i (.ofAdd 1) := by
+      ext j
+      obtain rfl | hj := eq_or_ne j i <;> simp [*]
+    rw [hαi, map_mul, End.mul_asHom, Scheme.Hom.comp_base, TopCat.coe_comp, Set.preimage_comp,
+      hα, h]
 
 /-- The image of a morphism of covers with partial Frobenius maps is stable under the actions of all
 tuples. -/
@@ -522,7 +522,7 @@ variable [Finite ι] [∀ i, PreconnectedSpace (X i).left]
 /-- **Geometric fibres of covers with partial Frobenius maps.** For finitely many connected schemes
 `X i` over a finite field, the geometric fibre at any geometric point of their product is a fibre
 functor on the finite étale covers of the product with partial Frobenius maps. -/
-theorem fiberFunctor_forget_comp_fiber {Ω : Type u} [Field Ω] [IsSepClosed Ω]
+instance fiberFunctor_forget_comp_fiber {Ω : Type u} [Field Ω] [IsSepClosed Ω]
     (z : Spec (.of Ω) ⟶ c.pt.left) : FiberFunctor (forget ha hc ⋙ fiber z) where
   preservesQuotientsByFiniteGroups _ := inferInstance
   reflectsIsos.reflects α h := by
@@ -549,7 +549,7 @@ theorem fiberFunctor_forget_comp_fiber {Ω : Type u} [Field Ω] [IsSepClosed Ω]
 /-- **Covers with partial Frobenius maps form a Galois category**: for finitely many connected
 schemes `X i` over a finite field, so do the finite étale covers of their product with partial
 Frobenius maps. -/
-theorem galoisCategory [∀ i, Nonempty (X i).left] : GaloisCategory (FrobeniusCover ha hc) where
+instance galoisCategory [∀ i, Nonempty (X i).left] : GaloisCategory (FrobeniusCover ha hc) where
   hasFiberFunctor :=
     have : Surjective c.pt.hom := .of_isLimit_fan hc
     have ⟨x, _⟩ := c.pt.hom.surjective (Classical.arbitrary _)

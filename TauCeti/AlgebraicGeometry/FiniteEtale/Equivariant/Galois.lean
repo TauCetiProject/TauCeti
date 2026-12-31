@@ -359,6 +359,7 @@ instance : Balanced (Equivariant φ) :=
   (forget φ).balanced_of_preserves
 
 /-- An equivariant finite étale scheme is initial if and only if its underlying scheme is empty. -/
+@[simp]
 theorem isInitial_iff_isEmpty (T : Equivariant φ) :
     Nonempty (IsInitial T) ↔ IsEmpty T.cover.obj.left :=
   -- `(forget φ).obj T` is `T.cover` by definition.
