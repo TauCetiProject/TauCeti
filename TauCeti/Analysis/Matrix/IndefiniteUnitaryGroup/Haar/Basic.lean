@@ -163,6 +163,11 @@ theorem cayleyDensity_of_notMem (hS : S ∉ cayleyChartSource A) : cayleyDensity
 theorem cayleyDensity_zero (A : Matrix n n ℂ) : cayleyDensity A 0 = 1 := by
   simp [cayleyDensity_def]
 
+/-- For a singular matrix `A`, the density of the Cayley measure is constantly `1`. -/
+theorem cayleyDensity_eq_one_of_not_isUnit (hA : ¬ IsUnit A) : cayleyDensity A = 1 :=
+  funext fun S ↦ by
+    simp [cayleyDensity_def, nonsing_inv_apply_not_isUnit A (mt (isUnit_iff_isUnit_det A).2 hA)]
+
 /-- The Cayley density is positive on the source of the chart. -/
 theorem cayleyDensity_pos (hS : S ∈ cayleyChartSource A) : 0 < cayleyDensity A S := by
   simpa [cayleyDensity_def] using normSq_det_pow_pos_of_mem_cayleyChartSource hS
@@ -353,15 +358,22 @@ theorem cayleyMeasure_def :
     cayleyMeasure A μ = (μ.withDensity (cayleyDensity A)).map (cayleyChartUnitary A) :=
   (rfl)
 
+omit [BorelSpace (unitaryGroupOf A)] in
+/-- For a singular matrix `A`, the Cayley measure `cayleyMeasure A μ` is the pushforward of `μ`
+along the constant map to `1`. -/
+theorem cayleyMeasure_eq_of_not_isUnit (hA : ¬ IsUnit A) :
+    cayleyMeasure A μ = μ.map (fun _ ↦ (1 : unitaryGroupOf A)) := by
+  simp [cayleyMeasure_def, funext (cayleyChartUnitary_eq_one_of_not_isUnit hA),
+    cayleyDensity_eq_one_of_not_isUnit hA]
+
 /-- **Integrals for the Cayley measure** in Cayley coordinates:
 `∫ F dμ^c = ∫ |det (1 - A⁻¹ S / 2)|^(-2 n) F (φ(S)) dμ(S)`, for every `F`, measurable or not. -/
 theorem lintegral_cayleyMeasure (hA : A.IsHermitian) (F : unitaryGroupOf A → ℝ≥0∞) :
     ∫⁻ g, F g ∂cayleyMeasure A μ = ∫⁻ S, cayleyDensity A S * F (cayleyChartUnitary A S) ∂μ := by
   by_cases hA' : IsUnit A
   swap
-  · have hd : cayleyDensity A = 1 := funext fun S ↦ by
-      simp [cayleyDensity_def, nonsing_inv_apply_not_isUnit A (mt (isUnit_iff_isUnit_det A).2 hA')]
-    simp [cayleyMeasure_def, funext (cayleyChartUnitary_eq_one_of_not_isUnit hA'), hd,
+  · rw [cayleyMeasure_eq_of_not_isUnit μ hA']
+    simp [cayleyDensity_eq_one_of_not_isUnit hA', cayleyChartUnitary_eq_one_of_not_isUnit hA',
       Measure.map_const, lintegral_dirac, mul_comm]
   set ν := μ.withDensity (cayleyDensity A)
   have hs := (isOpen_cayleyChartSource (A := A)).measurableSet

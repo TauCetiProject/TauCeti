@@ -14,7 +14,7 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.OrbitClosure
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.GeometricallyReductive
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Semisimplification
 import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Tuple.Coaction
-import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.GeometricallyReductive
+import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.GeometricallyReductive.Basic
 import TauCeti.RingTheory.PiTensorProduct.FiniteType
 
 /-!

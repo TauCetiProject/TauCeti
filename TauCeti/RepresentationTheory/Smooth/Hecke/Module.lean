@@ -80,10 +80,8 @@ theorem integratedAction_normalizedIndicator_eq_self_of_forall {v : V}
 theorem le_stabilizer_integratedAction_normalizedIndicator (v : V) :
     (U : Subgroup G) ≤ ρ.stabilizer
       (integratedAction μ ρ (HeckeAlgebra.normalizedIndicator μ U hU h).toCompactlySupported v) :=
-  le_stabilizer_integratedAction μ ρ (fun u hu ↦ by
-    ext x
-    rw [compactlySupportedRep_apply_coe, smul_eq_mul,
-      HeckeAlgebra.normalizedIndicator_apply_mul_left h ((U : Subgroup G).inv_mem hu)]) v
+  le_stabilizer_integratedAction μ ρ (fun _ hu ↦
+    mem_stabilizer.1 (HeckeAlgebra.le_stabilizer_normalizedIndicator h hu)) v
 
 /-- A vector is fixed by `e_U` exactly when it is fixed by `U`. -/
 theorem integratedAction_normalizedIndicator_eq_self_iff {v : V} :

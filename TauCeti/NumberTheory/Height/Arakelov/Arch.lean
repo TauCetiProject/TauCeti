@@ -14,10 +14,12 @@ public import TauCeti.NumberTheory.Height.Arakelov.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Places.Basic
 
 import Mathlib.Algebra.FiniteSupport.Basic
+import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
 import TauCeti.Analysis.InnerProductSpace.NormDet.Frobenius
 import TauCeti.Analysis.Matrix.DeterminantBound.L2OpNorm
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.NumberTheory.Height.Arakelov.Extension
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Mult
@@ -73,6 +75,8 @@ the sum of the finite terms (`TauCeti.finsum_logb_iSup_normAbs_algebraMap`).
   infinite place.
 * `NumberField.InfinitePlace.apply_det_le_archNorm_pow_mul_archNorm_sub_pow`: the determinant
   near a matrix of low rank, at an infinite place.
+* `NumberField.InfinitePlace.sum_archNorm_map_intCast_mulVec_sq`: integer matrices whose Gram
+  matrices add up to `N` times the identity multiply the sum of the squared Euclidean norms by `N`.
 * `TauCeti.height2_eq_prod_archNorm_rpow_mul_finprod`: `height2` as a product over the places,
   in terms of `archNorm` and `normAbs`.
 * `TauCeti.logb_height2`: `log₂ height2 f = arch f + ∑_{v finite} log₂ max_i |f i|_v`.
@@ -192,6 +196,50 @@ theorem archNorm_eq_frobenius_norm_map (w : InfinitePlace K) (B : Matrix ι κ K
   rw [archNorm_def, ← sqrt_sq (norm_nonneg (B.map w.embedding)),
     Matrix.frobenius_norm_sq_eq_sum_norm_sq, Fintype.sum_prod_type]
   simp [norm_embedding_eq]
+
+open scoped Matrix in
+/-- **Averaging the Euclidean norm over a family of integer matrices.** Let `M e`, for `e` in a
+finite type, be integer matrices whose Gram matrices `(M e)ᵀ * M e` add up to `N` times the
+identity. Then the squared Euclidean norms at `w` of the images of any family `f` over `K` add up
+to `N ‖f‖_w²`. -/
+theorem sum_archNorm_map_intCast_mulVec_sq (w : InfinitePlace K) {Ξ : Type*} [Fintype Ξ]
+    [DecidableEq κ] (M : Ξ → Matrix ι κ ℤ) {N : ℕ}
+    (hM : ∑ e, (M e)ᵀ * M e = (N : Matrix κ κ ℤ)) (f : κ → K) :
+    ∑ e, w.archNorm ((M e).map (Int.castRingHom K) *ᵥ f) ^ 2 = N * w.archNorm f ^ 2 := by
+  set v : κ → ℂ := fun x => w.embedding (f x)
+  set A : Ξ → Matrix ι κ ℂ := fun e => (M e).map (Int.castRingHom ℂ)
+  -- The image in `ℂ` of `M e *ᵥ f` is `A e *ᵥ v`.
+  have hmap (e : Ξ) :
+      (fun y => w.embedding (((M e).map (Int.castRingHom K) *ᵥ f) y)) = A e *ᵥ v := by
+    ext y
+    simp [A, v, Matrix.mulVec, dotProduct]
+  -- The Gram identity, read in `ℂ`.
+  have hA : ∑ e, (A e)ᴴ * A e = (N : Matrix κ κ ℂ) := by
+    have hAA (e : Ξ) : (A e)ᴴ * A e = (Int.castRingHom ℂ).mapMatrix ((M e)ᵀ * M e) := by
+      have hAH : (A e)ᴴ = (M e)ᵀ.map (Int.castRingHom ℂ) := by
+        ext x y
+        simp [A]
+      rw [hAH, RingHom.mapMatrix_apply, Matrix.map_mul]
+    rw [sum_congr rfl fun e _ => hAA e, ← map_sum, hM, map_natCast]
+  -- The squared norms are the Hermitian squares `star u ⬝ᵥ u` in `ℂ`.
+  have key : ((∑ e, w.archNorm ((M e).map (Int.castRingHom K) *ᵥ f) ^ 2 : ℝ) : ℂ) =
+      ((N * w.archNorm f ^ 2 : ℝ) : ℂ) :=
+    calc ((∑ e, w.archNorm ((M e).map (Int.castRingHom K) *ᵥ f) ^ 2 : ℝ) : ℂ)
+        = ∑ e, star (A e *ᵥ v) ⬝ᵥ (A e *ᵥ v) := by
+          rw [Complex.ofReal_sum]
+          refine sum_congr rfl fun e _ => ?_
+          rw [archNorm_eq_norm, hmap]
+          exact (EuclideanSpace.star_dotProduct_self_eq_norm_sq (WithLp.toLp 2 (A e *ᵥ v))).symm
+      _ = ∑ e, star v ⬝ᵥ (((A e)ᴴ * A e) *ᵥ v) :=
+          sum_congr rfl fun e _ =>
+            (Matrix.star_dotProduct_conjTranspose_mul_mulVec (A e) (A e) v v).symm
+      _ = star v ⬝ᵥ ((N : Matrix κ κ ℂ) *ᵥ v) := by
+          rw [← dotProduct_sum, ← Matrix.sum_mulVec, hA]
+      _ = ((N * w.archNorm f ^ 2 : ℝ) : ℂ) := by
+          rw [Matrix.natCast_mulVec, dotProduct_smul, smul_eq_mul, archNorm_eq_norm,
+            Complex.ofReal_mul, Complex.ofReal_natCast]
+          exact congrArg _ (EuclideanSpace.star_dotProduct_self_eq_norm_sq (WithLp.toLp 2 v))
+  exact_mod_cast key
 
 variable [DecidableEq ι]
 

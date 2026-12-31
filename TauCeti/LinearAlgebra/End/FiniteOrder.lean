@@ -36,9 +36,9 @@ integral domain, and so is every root of its characteristic polynomial when the 
 finite and free; and if `n` is invertible in the coefficient field then `f` is semisimple, because
 `X ^ n - 1` is then squarefree.
 
-If `f ^ a = f ^ b` with `a ≠ b`, then `f` is integral over any ring `R` below `k`, and so is its
-trace. Finite order is the case `b = 0`: the trace of an endomorphism of finite order is an
-algebraic integer over **any** field.
+If `f ^ a = f ^ b` with `a ≠ b`, then `f` is integral over any ring below the coefficient ring, and
+so is its trace. Finite order is the case `b = 0`: the trace of an endomorphism of finite order is
+an algebraic integer over **any** commutative ring.
 
 Over an algebraically closed field semisimplicity is diagonalizability, so the eigenspaces of such
 an `f` decompose the space. Every power of `f` acts on the `μ`-eigenspace as the scalar `μ ^ m`,
@@ -82,10 +82,10 @@ on endomorphisms.
 * `Module.End.exists_hasEigenvalue_pow_dvd_orderOf`: over an algebraically closed field, every
   prime power dividing the invertible order of an endomorphism divides the order of one of its
   eigenvalues.
-* `Module.End.isIntegral_trace_of_pow_eq_one`: over any field, the trace of an endomorphism of
-  finite order is integral over `ℤ`.
+* `Module.End.isIntegral_trace_of_pow_eq_one`: over any commutative ring, the trace of an
+  endomorphism of finite order is integral over `ℤ`.
 * `Module.End.isIntegral_trace_of_pow_eq_pow`: an endomorphism with two equal distinct powers
-  has trace integral over every ring below the field.
+  has trace integral over every ring below the coefficient ring.
 * `Module.End.trace_pow_eq_sum_eigenvalue_pow`: over an algebraically closed field, the trace of
   `f ^ m` is the sum of the `m`-th powers of the eigenvalues of `f`, weighted by the dimensions of
   the eigenspaces.
@@ -124,6 +124,37 @@ theorem mapsTo_pow_eigenspace (f : End R M) (μ : R) (m : ℕ) :
     Set.MapsTo (f ^ m) (f.eigenspace μ) (f.eigenspace μ) :=
   mapsTo_genEigenspace_of_comm (Commute.self_pow f m) μ 1
 
+/-- **An endomorphism with two equal distinct powers has integral trace**: if `f ^ a = f ^ b` with
+`a ≠ b`, then the trace of `f` is integral over every ring `A` below `R`. If the module is not
+finite and free, the trace is `0` by the convention of `LinearMap.trace`. -/
+theorem isIntegral_trace_of_pow_eq_pow {A : Type*} [CommRing A] [Algebra A R] {f : End R M}
+    {a b : ℕ} (hab : a ≠ b) (h : f ^ a = f ^ b) : IsIntegral A (LinearMap.trace R M f) := by
+  classical
+  rcases subsingleton_or_nontrivial R with _ | _
+  · rw [Subsingleton.elim (LinearMap.trace R M f) 0]
+    exact isIntegral_zero
+  by_cases hM : ∃ s : Finset M, Nonempty (Module.Basis s R M)
+  swap
+  · rw [TauCeti.LinearMap.trace_eq_zero_of_not_exists_basis hM, LinearMap.zero_apply]
+    exact isIntegral_zero
+  wlog hlt : a < b generalizing a b
+  · exact this hab.symm h.symm (hab.lt_or_gt.resolve_left hlt)
+  -- The matrix of `f` is killed by the monic polynomial `X ^ b - X ^ a` over `A`.
+  have : Nontrivial A := (algebraMap A R).domain_nontrivial
+  obtain ⟨t, ⟨bs⟩⟩ := hM
+  have hf : IsIntegral A (LinearMap.toMatrixAlgEquiv bs f) := by
+    refine ⟨X ^ b - X ^ a, monic_X_pow_sub (by rw [degree_X_pow]; exact_mod_cast hlt), ?_⟩
+    simp [Polynomial.eval₂_sub, Polynomial.eval₂_X_pow, ← map_pow, h]
+  rw [LinearMap.trace_eq_matrix_trace R bs]
+  exact Matrix.isIntegral_trace hf
+
+/-- **The trace of an endomorphism of finite order is an algebraic integer**, over an arbitrary
+commutative ring: if `f ^ n = 1` with `n ≠ 0`, then the trace of `f` is integral over `ℤ`. If the
+module is not finite and free, the trace is `0` by the convention of `LinearMap.trace`. -/
+theorem isIntegral_trace_of_pow_eq_one {f : End R M} {n : ℕ} (hn : n ≠ 0) (hf : f ^ n = 1) :
+    IsIntegral ℤ (LinearMap.trace R M f) :=
+  isIntegral_trace_of_pow_eq_pow hn (by rwa [pow_zero])
+
 variable [IsDomain R]
 
 /-- Every eigenvalue of an endomorphism `f` with `f ^ n = 1` is an `n`-th root of unity. -/
@@ -156,34 +187,6 @@ theorem isOfFinOrder_of_isRoot_charpoly [Module.Free R M] [Module.Finite R M] {f
 end CommRing
 
 variable {k : Type u} {V : Type w} [Field k] [AddCommGroup V] [Module k V] [FiniteDimensional k V]
-
-omit [FiniteDimensional k V] in
-/-- **An endomorphism with two equal distinct powers has integral trace**: if `f ^ a = f ^ b` with
-`a ≠ b`, then the trace of `f` is integral over every ring `R` below `k`. If `V` is not
-finite-dimensional, `LinearMap.trace` is `0` by convention, so the statement holds trivially. -/
-theorem isIntegral_trace_of_pow_eq_pow {R : Type*} [CommRing R] [Algebra R k] {f : End k V}
-    {a b : ℕ} (hab : a ≠ b) (h : f ^ a = f ^ b) : IsIntegral R (LinearMap.trace k V f) := by
-  by_cases hfin : Module.Finite k V
-  swap
-  · rw [TauCeti.LinearMap.trace_eq_zero_of_not_finite hfin, LinearMap.zero_apply]
-    exact isIntegral_zero
-  wlog hlt : a < b generalizing a b
-  · exact this hab.symm h.symm (hab.lt_or_gt.resolve_left hlt)
-  -- The matrix of `f` is killed by the monic polynomial `X ^ b - X ^ a` over `R`.
-  have : Nontrivial R := (algebraMap R k).domain_nontrivial
-  let bs := Module.Free.chooseBasis k V
-  have hM : IsIntegral R (LinearMap.toMatrixAlgEquiv bs f) := by
-    refine ⟨X ^ b - X ^ a, monic_X_pow_sub (by rw [degree_X_pow]; exact_mod_cast hlt), ?_⟩
-    simp [Polynomial.eval₂_sub, Polynomial.eval₂_X_pow, ← map_pow, h]
-  rw [LinearMap.trace_eq_matrix_trace k bs]
-  exact Matrix.isIntegral_trace hM
-
-omit [FiniteDimensional k V] in
-/-- **The trace of an endomorphism of finite order is an algebraic integer**, over an arbitrary
-field: if `f ^ n = 1` with `n ≠ 0`, then the trace of `f` is integral over `ℤ`. -/
-theorem isIntegral_trace_of_pow_eq_one {f : End k V} {n : ℕ} (hn : n ≠ 0) (hf : f ^ n = 1) :
-    IsIntegral ℤ (LinearMap.trace k V f) :=
-  isIntegral_trace_of_pow_eq_pow hn (by rwa [pow_zero])
 
 omit [FiniteDimensional k V] in
 /-- An endomorphism `f` with `f ^ n = 1` for some `n` invertible in `k` is semisimple, because it

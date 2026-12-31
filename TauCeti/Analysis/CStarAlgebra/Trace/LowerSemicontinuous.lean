@@ -42,6 +42,8 @@ The case `p = 2` gives lower semicontinuity of `b ↦ τ(b⋆b)`.
   along increasing nets of positive elements of a lower semicontinuous trace.
 * `LowerSemicontinuousOn.comp_abs_nnrpow` gives lower semicontinuity of `b ↦ τ(|b|^p)`.
 * `TauCeti.lowerSemicontinuous_star_mul_self`: `x ↦ τ(x⋆x)` is lower semicontinuous.
+* `LowerSemicontinuousOn.comp_nonUnitalStarAlgHom`: lower semicontinuity on the positive cone
+  is preserved by pullback along star homomorphisms.
 * `TauCeti.IsTrace.isSemifinite_of_lt_top`, `TauCeti.isDenselyDefined_of_lt_top`: traces finite
   on `B₊` are semifinite and densely defined.
 
@@ -98,6 +100,16 @@ theorem _root_.LowerSemicontinuousOn.comp_abs_nnrpow
 theorem lowerSemicontinuous_star_mul_self (hlsc : LowerSemicontinuousOn τ {x | 0 ≤ x}) :
     LowerSemicontinuous fun x : B ↦ τ (star x * x) := by
   simpa only [CFC.abs_nnrpow_two] using hlsc.comp_abs_nnrpow 2
+
+open scoped _root_.CStarAlgebra in
+/-- The pullback `τ ∘ φ` of a map lower semicontinuous on `B₊` along a star homomorphism of
+C⋆-algebras is lower semicontinuous on `A₊`. -/
+theorem _root_.LowerSemicontinuousOn.comp_nonUnitalStarAlgHom {A F : Type*}
+    [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A] [FunLike F A B]
+    [NonUnitalAlgHomClass F ℂ A B] [StarHomClass F A B]
+    (hlsc : LowerSemicontinuousOn τ {x | 0 ≤ x}) (φ : F) :
+    LowerSemicontinuousOn (τ ∘ φ) {x : A | 0 ≤ x} :=
+  hlsc.comp (map_continuous φ).continuousOn fun _ hx ↦ map_nonneg φ hx
 
 namespace IsTrace
 

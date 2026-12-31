@@ -343,11 +343,11 @@ theorem detLineOrientationTransport_map_detLineEquivOfRegularity (hT : Continuou
       Module.Ray.map ((hF b right_mem_uIcc).detLineEquivOfRegularity (i := (i : E' →ₗ[ℝ] E))
           (hcomm b right_mem_uIcc) hi hj hjd (hreg b right_mem_uIcc))
         (detLineOrientationTransport a b hT'
-          (fun t ht ↦ (hF t ht).of_regularity (i := (i : E' →ₗ[ℝ] E)) (hcomm t ht) hi hj hjd
+          (fun t ht ↦ (hF t ht).of_regularity (i := (i : E' →ₗ[ℝ] E)) (hcomm t ht) hi hj
             (hreg t ht))
           o) := by
   have hF' (t : ℝ) (ht : t ∈ uIcc a b) : IsFredholm (T' t) :=
-    (hF t ht).of_regularity (i := (i : E' →ₗ[ℝ] E)) (hcomm t ht) hi hj hjd (hreg t ht)
+    (hF t ht).of_regularity (i := (i : E' →ₗ[ℝ] E)) (hcomm t ht) hi hj (hreg t ht)
   induction o using Module.Ray.ind with | h v₀ hv₀ => ?_
   obtain ⟨v, rfl, hv⟩ := exists_isDetLineCoherentOn_Icc hT' hF' left_mem_uIcc hv₀
   -- The image of `v` on `[[a, b]]`, extended by `0`.
