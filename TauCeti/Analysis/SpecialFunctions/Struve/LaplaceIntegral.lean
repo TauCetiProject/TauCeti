@@ -18,8 +18,8 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Analysis.SpecialFunctions.Pow.Exp.Shift
 import TauCeti.Analysis.SpecialFunctions.Pow.Sector
 import TauCeti.Analysis.SpecialFunctions.Pow.TwoDivPi
+import TauCeti.MeasureTheory.Integral.Exp.Complex
 import TauCeti.MeasureTheory.Integral.Exp.Decay
-import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
 /-!
 # The Laplace integral of the Struve function `𝐊_ν`
@@ -97,24 +97,16 @@ private theorem exists_norm_stripIntegrand_le {s : ℂ} (hs : 0 ≤ s.re) {x : �
     refine (norm_cpow_le_mul_exp _ _).trans ?_
     rw [Real.rpow_mul (by positivity)]
     gcongr
-  have hexp : ‖exp (I * x * (u + y * I))‖ = Real.exp (-(x / 2) * y) * Real.exp (-(x / 2) * y) := by
-    rw [norm_exp, ← Real.exp_add]
-    congr 1
-    simp
-    ring
-  rw [stripIntegrand, norm_mul, hexp]
-  calc Real.exp (-(x / 2) * y) * Real.exp (-(x / 2) * y) * ‖(1 - (u + y * I) ^ 2 : ℂ) ^ s‖
-      ≤ Real.exp (-(x / 2) * y) * Real.exp (-(x / 2) * y) * ((2 * s.re / (x / 2)) ^ (2 * s.re) *
-        Real.exp (2 * (x / 2)) * Real.exp (x / 2 * y) * Real.exp (π * |s.im|)) := by
-        gcongr
-        refine hpow.trans ?_
-        gcongr
-        exact Real.add_rpow_le_mul_exp (by positivity) (half_pos hx) (by positivity)
-    _ = _ := by
-        have : Real.exp (-(x / 2) * y) * Real.exp (x / 2 * y) = 1 := by
-          rw [← Real.exp_add, neg_mul, neg_add_cancel, Real.exp_zero]
-        linear_combination (Real.exp (-(x / 2) * y) * ((2 * s.re / (x / 2)) ^ (2 * s.re) *
-          Real.exp (2 * (x / 2)) * Real.exp (π * |s.im|))) * this
+  have hgrowth : ‖(1 - (u + y * I) ^ 2 : ℂ) ^ s‖ ≤
+      (2 * s.re / (x / 2)) ^ (2 * s.re) * Real.exp (2 * (x / 2)) * Real.exp (π * |s.im|) *
+        Real.exp (x / 2 * y) := by
+    refine hpow.trans ?_
+    rw [mul_right_comm _ (Real.exp (π * |s.im|))]
+    gcongr
+    exact Real.add_rpow_le_mul_exp (by positivity) (half_pos hx) (by positivity)
+  have h := TauCeti.norm_cexp_neg_mul_smul_le_mul_exp (s := x) (t := y)
+    (f := fun t => (1 - (u + t * I) ^ 2 : ℂ) ^ s) hgrowth
+  simpa [stripIntegrand, norm_mul, norm_exp, sub_half] using h
 
 /-- The integrand is continuous on the closed half-strip. -/
 private theorem continuousAt_stripIntegrand {s : ℂ} (hs : 0 < s.re) (x : ℝ) {t : ℂ}
@@ -124,26 +116,6 @@ private theorem continuousAt_stripIntegrand {s : ℂ} (hs : 0 < s.re) (x : ℝ) 
     (.inl ?_) hs) (by fun_prop)
   rw [← re_add_im t, re_one_sub_sq]
   nlinarith [sq_nonneg t.im]
-
-/-- Cauchy's theorem for the integrand on the rectangle with opposite corners `0` and `1 + iT`. -/
-private theorem integral_stripIntegrand_rect {s : ℂ} (hs : 0 < s.re) (x T : ℝ) :
-    (∫ u in (0 : ℝ)..1, stripIntegrand s x u) -
-      (∫ u in (0 : ℝ)..1, stripIntegrand s x (u + T * I)) +
-      I * (∫ y in (0 : ℝ)..T, stripIntegrand s x ((1 : ℝ) + y * I)) -
-      I * (∫ y in (0 : ℝ)..T, stripIntegrand s x ((0 : ℝ) + y * I)) = 0 := by
-  have h := integral_boundary_rect_eq_zero_of_continuousOn_of_differentiableOn
-    (stripIntegrand s x) 0 (1 + T * I) (fun t ht => ?_) fun t ht => ?_
-  · simpa using h
-  · have hre : t.re ∈ Icc (0 : ℝ) 1 := by simpa [uIcc_of_le] using (mem_reProdIm.1 ht).1
-    exact (continuousAt_stripIntegrand hs x hre.1 hre.2).continuousWithinAt
-  · have hre : t.re ∈ Ioo (0 : ℝ) 1 := by simpa using (mem_reProdIm.1 ht).1
-    have hslit : 1 - t ^ 2 ∈ slitPlane := by
-      refine .inl ?_
-      rw [← re_add_im t, re_one_sub_sq]
-      nlinarith [sq_nonneg t.im, hre.1, hre.2]
-    exact ((by fun_prop : DifferentiableAt ℂ (fun t => exp (I * x * t)) t).mul
-      ((by fun_prop : DifferentiableAt ℂ (fun t : ℂ => 1 - t ^ 2) t).cpow_const
-        hslit)).differentiableWithinAt
 
 /-- Cauchy's theorem in the half-strip. -/
 private theorem integral_stripIntegrand {s : ℂ} (hs : 0 < s.re) {x : ℝ} (hx : 0 < x) :
@@ -159,25 +131,32 @@ private theorem integral_stripIntegrand {s : ℂ} (hs : 0 < s.re) {x : ℝ} (hx 
           (continuousAt_stripIntegrand hs x (by simpa using hu.1) (by simpa using hu.2))
             (by fun_prop))
       fun y hy => by simpa only [neg_mul] using hC u hu y (mem_Ioi.1 hy).le
-  have hlim {u : ℝ} (hu : u ∈ Icc (0 : ℝ) 1) :=
-    intervalIntegral_tendsto_integral_Ioi 0 (hint hu) tendsto_id
-  have htop : Tendsto (fun T : ℝ => ∫ u in (0 : ℝ)..1, stripIntegrand s x (u + T * I)) atTop
-      (𝓝 0) := by
-    refine TendstoUniformlyOn.tendsto_intervalIntegral_nhds_zero
-      (F := fun T u : ℝ => stripIntegrand s x (u + T * I)) ?_
-    rw [uIcc_of_le zero_le_one]
-    refine TauCeti.tendstoUniformlyOn_of_dist_le
-      (Real.tendsto_const_mul_exp_neg_mul_atTop C (half_pos hx)) ?_
-    filter_upwards [eventually_ge_atTop (0 : ℝ)] with T hT u hu
-    simpa only [Pi.zero_apply, dist_zero_right, neg_mul] using hC u hu T hT
-  have h := tendsto_nhds_unique (((tendsto_const_nhds.sub htop).add
-    ((hlim (right_mem_Icc.2 zero_le_one)).const_mul I)).sub
-      ((hlim (left_mem_Icc.2 zero_le_one)).const_mul I))
-    (tendsto_const_nhds.congr' (Eventually.of_forall fun T =>
-      (integral_stripIntegrand_rect hs x T).symm))
-  simp only [ofReal_one, ofReal_zero, zero_add, sub_zero] at h
-  linear_combination I * h + ((∫ y in Ioi (0 : ℝ), stripIntegrand s x (y * I)) -
-    ∫ y in Ioi (0 : ℝ), stripIntegrand s x (1 + y * I)) * I_sq
+  have h :=
+    integral_boundary_unbounded_rect_eq_zero_of_differentiable_on_off_countable_of_integrable_on
+      0 (f := stripIntegrand s x) ?_ ∅ countable_empty ?_
+      (hint (left_mem_Icc.2 zero_le_one)) (hint (right_mem_Icc.2 zero_le_one)) ?_
+  · simp only [ofReal_one, ofReal_zero, zero_mul, add_zero, zero_add, smul_eq_mul] at h
+    linear_combination I * h + ((∫ y in Ioi (0 : ℝ), stripIntegrand s x (y * I)) -
+      ∫ y in Ioi (0 : ℝ), stripIntegrand s x (1 + y * I)) * I_sq
+  · intro t ht
+    have hre : t.re ∈ Icc (0 : ℝ) 1 := by simpa [uIcc_of_le] using (mem_reProdIm.1 ht).1
+    exact (continuousAt_stripIntegrand hs x hre.1 hre.2).continuousWithinAt
+  · intro t ht
+    have hre : t.re ∈ Ioo (0 : ℝ) 1 := by simpa using (mem_reProdIm.1 ht.1).1
+    have hslit : 1 - t ^ 2 ∈ slitPlane := by
+      refine .inl ?_
+      rw [← re_add_im t, re_one_sub_sq]
+      nlinarith [sq_nonneg t.im, hre.1, hre.2]
+    exact (by fun_prop : DifferentiableAt ℂ (fun t => exp (I * x * t)) t).mul
+      ((by fun_prop : DifferentiableAt ℂ (fun t : ℂ => 1 - t ^ 2) t).cpow_const hslit)
+  · rw [uIcc_of_le zero_le_one]
+    have him : Tendsto im (comap im atTop ⊓ 𝓟 (Icc (0 : ℝ) 1 ×ℂ univ)) atTop :=
+      tendsto_comap.mono_left inf_le_left
+    refine squeeze_zero_norm' ?_
+      ((Real.tendsto_const_mul_exp_neg_mul_atTop C (half_pos hx)).comp him)
+    filter_upwards [him.eventually (eventually_ge_atTop 0),
+      eventually_inf_principal.mpr (Eventually.of_forall fun _ h => h)] with t ht hu
+    simpa only [re_add_im, neg_mul, Function.comp_apply] using hC t.re hu.1 t.im ht
 
 /-! ### The formula on the positive axis -/
 
