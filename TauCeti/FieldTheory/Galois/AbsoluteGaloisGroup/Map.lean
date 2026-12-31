@@ -91,6 +91,9 @@ which statements about absolute Galois groups transport between isomorphic field
   fixing `j(L)`; this needs no separability.
 * `TauCeti.mem_range_absoluteGaloisGroup_mapOfAlgebra_iff`: an element of `G_K` is in the image of
   the map exactly when its conjugate by that embedding fixes `L`.
+* `TauCeti.isOpen_range_absoluteGaloisGroup_mapOfAlgebra`,
+  `TauCeti.index_range_absoluteGaloisGroup_mapOfAlgebra`: for a finite extension `L/K`, the image is
+  an open subgroup of `G_K`, and its index is `[L : K]` when `K` is perfect.
 * `TauCeti.bijective_absoluteGaloisGroup_mapOfAlgebra`: the map is bijective along a purely
   inseparable extension, and `TauCeti.bijective_absoluteGaloisGroup_map` along an isomorphism of
   fields.
@@ -468,6 +471,46 @@ theorem mem_range_absoluteGaloisGroup_mapOfAlgebra_iff [Algebra.IsAlgebraic K L]
     exact (congrArg _ ((mem_fixingSubgroup_iff _ h).1 hh _ ⟨x, rfl⟩)).trans hy
   · subst hx
     exact (algebraMap_algebraicClosure_bijective K L).1 ((hh x _ (hE x)).trans (hE x).symm)
+
+/-- **The image of `G_L` in `G_K` is the fixing subgroup of a copy of `L`**: for `L/K` algebraic
+there is a `K`-embedding `j : L → Kᵃˡᵍ` such that the image of
+`Field.absoluteGaloisGroup.mapOfAlgebra K L` is the subgroup of `G_K` fixing `j(L)`. This is
+`range_absoluteGaloisGroup_mapOfAlgebra_eq_fixingSubgroup` for the restriction of
+`(algebraicClosureAlgEquiv K L)⁻¹` to `L`. -/
+theorem exists_range_absoluteGaloisGroup_mapOfAlgebra_eq_fixingSubgroup
+    [Algebra.IsAlgebraic K L] :
+    ∃ j : L →ₐ[K] AlgebraicClosure K,
+      (Field.absoluteGaloisGroup.mapOfAlgebra K L : Field.absoluteGaloisGroup L →*
+        Field.absoluteGaloisGroup K).range = j.fieldRange.fixingSubgroup := by
+  let E := algebraicClosureAlgEquiv K L
+  refine ⟨(E.symm : AlgebraicClosure L →ₐ[K] AlgebraicClosure K).comp
+    (IsScalarTower.toAlgHom K L (AlgebraicClosure L)),
+    range_absoluteGaloisGroup_mapOfAlgebra_eq_fixingSubgroup _ fun x ↦ ?_⟩
+  rw [AlgHom.comp_apply, IsScalarTower.coe_toAlgHom', AlgEquiv.toAlgHom_apply,
+    ← algebraicClosureAlgEquiv_apply, AlgEquiv.apply_symm_apply]
+
+/-- **The image of `G_L` in `G_K` is open** for a finite extension `L/K`: it is the fixing
+subgroup of a finite extension of `K` inside `Kᵃˡᵍ`. -/
+theorem isOpen_range_absoluteGaloisGroup_mapOfAlgebra [FiniteDimensional K L] :
+    IsOpen ((Field.absoluteGaloisGroup.mapOfAlgebra K L : Field.absoluteGaloisGroup L →*
+      Field.absoluteGaloisGroup K).range : Set (Field.absoluteGaloisGroup K)) := by
+  obtain ⟨j, hj⟩ := exists_range_absoluteGaloisGroup_mapOfAlgebra_eq_fixingSubgroup K L
+  have : FiniteDimensional K j.fieldRange := j.toLinearMap.finiteDimensional_range
+  rw [hj]
+  exact j.fieldRange.fixingSubgroup_isOpen
+
+/-- **The image of `G_L` in `G_K` has index `[L : K]`** for an algebraic extension `L` of a
+perfect field `K`; both sides are `0` when `L/K` is infinite. The image is the fixing subgroup of a
+copy of `L` in `Kᵃˡᵍ`, and `Kᵃˡᵍ/K` is Galois because `K` is perfect. -/
+theorem index_range_absoluteGaloisGroup_mapOfAlgebra [PerfectField K] [Algebra.IsAlgebraic K L] :
+    (Field.absoluteGaloisGroup.mapOfAlgebra K L : Field.absoluteGaloisGroup L →*
+      Field.absoluteGaloisGroup K).range.index = Module.finrank K L := by
+  obtain ⟨j, hj⟩ := exists_range_absoluteGaloisGroup_mapOfAlgebra_eq_fixingSubgroup K L
+  rw [hj]
+  -- `Field.absoluteGaloisGroup K` is `Gal(Kᵃˡᵍ/K)` by definition, so the index is Mathlib's index
+  -- of the fixing subgroup in the Galois group of `Kᵃˡᵍ/K`.
+  exact j.fieldRange.finrank_eq_fixingSubgroup_index.symm.trans
+    j.equivFieldRange.toLinearEquiv.finrank_eq.symm
 
 /-- **Along a purely inseparable extension the map of absolute Galois groups is bijective**: for
 `L/K` purely inseparable, `Field.absoluteGaloisGroup.mapOfAlgebra K L : G_L → G_K` is a bijection,

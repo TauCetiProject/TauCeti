@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.LambdaRing.Special
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Specialization
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Plethysm of symmetric functions into λ-rings
@@ -54,6 +55,9 @@ None of this needs the pre-λ structure to be special. Specialness enters with t
   `TauCeti.SymmetricFunction.plethysm_of_stablePsum`: `eₙ[g] = λⁿ(g)`, `hₙ[g] = (-1)ⁿ λⁿ(-g)` and
   `pₙ[g] = ψⁿ(g)`; for a partition `μ`,
   `TauCeti.SymmetricFunction.plethysm_of_stablePsumPart` is `p_μ[g] = ∏ᵢ ψ^(μᵢ)(g)`.
+* `TauCeti.SymmetricFunction.plethysm_of_stableHsymm_two_add_plethysm_of_stableEsymm_two`,
+  `TauCeti.SymmetricFunction.plethysm_of_stableHsymm_two_sub_plethysm_of_stableEsymm_two`:
+  `h₂[g] + e₂[g] = g²` and `h₂[g] - e₂[g] = ψ²(g)`.
 * `TauCeti.SymmetricFunction.plethysm_map_algebraMap`: the coefficients of the outer function
   pass through the bracket.
 * `TauCeti.PreLambdaHom.map_plethysm`, `TauCeti.PreLambdaHom.map_plethysm_int`: naturality;
@@ -237,6 +241,26 @@ theorem plethysm_of_stableHsymm (g : B) (n : ℕ) :
   rw [← toConv_plethysm_neg] at h
   simp only [plethysm_of_stableEsymm, Algebra.smul_def, map_pow, map_neg, map_one] at h
   simp [h, ← mul_assoc, ← mul_pow]
+
+variable (R) in
+/-- **`h₂[g] + e₂[g] = g²`** for the plethysms with any element `g` of an algebra with a pre-λ
+structure. -/
+theorem plethysm_of_stableHsymm_two_add_plethysm_of_stableEsymm_two (g : B) :
+    plethysm R Λ g (DirectSum.of _ 2 (stableHsymm R 2)) +
+      plethysm R Λ g (DirectSum.of _ 2 (stableEsymm R 2)) = g ^ 2 := by
+  have h : Λ.lambda 2 (-g) + (-(g * g) + Λ.lambda 2 g) = 0 := by
+    simpa [Nat.antidiagonal_succ] using (Λ.lambda_add 2 g (-g)).symm
+  rw [plethysm_of_stableHsymm, plethysm_of_stableEsymm]
+  linear_combination h
+
+variable (R) in
+/-- **`h₂[g] - e₂[g] = ψ²(g)`**, the value `p₂[g]` of the second Adams operation at `g`. -/
+theorem plethysm_of_stableHsymm_two_sub_plethysm_of_stableEsymm_two (g : B) :
+    plethysm R Λ g (DirectSum.of _ 2 (stableHsymm R 2)) -
+      plethysm R Λ g (DirectSum.of _ 2 (stableEsymm R 2)) = Λ.adams 2 g := by
+  rw [Λ.adams_two, ← plethysm_of_stableEsymm (R := R) (Λ := Λ) g 2,
+    ← plethysm_of_stableHsymm_two_add_plethysm_of_stableEsymm_two R (Λ := Λ) g]
+  ring
 
 /-! ### Line elements -/
 

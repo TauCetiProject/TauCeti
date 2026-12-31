@@ -63,7 +63,9 @@ inversion on `C_K`.
 * `TauCeti.ClassFieldTheory.isClosed_commutator_relativeGlobalWeilGroup`: the commutator subgroup
   of `W_{L/K}` is closed.
 * `TauCeti.ClassFieldTheory.relativeGlobalWeilToIdeleClass_relativeGlobalWeilTransition`:
-  compatibility with the transition maps; the form for the isomorphisms is
+  compatibility with the transition maps, also along embeddings
+  (`AlgHom.relativeGlobalWeilToIdeleClass_relativeGlobalWeilTransition`); the form for the
+  isomorphisms is
   `relativeGlobalWeilTopologicalAbelianizationEquiv_map_relativeGlobalWeilTransition`.
 * `TauCeti.ClassFieldTheory.globalArtinMap_relativeGlobalWeilToIdeleClass`,
   `TauCeti.ClassFieldTheory.ideleClassArtinMap_relativeGlobalWeilToIdeleClass`: compatibility with
@@ -232,6 +234,20 @@ theorem relativeGlobalWeilToIdeleClass_relativeGlobalWeilTransition (M : Type) [
     MonoidHom.comp_apply, ideleClassExtension_relativeGlobalWeilToIdeleClass]
   exact (isTransferHom_relativeGlobalWeilTransition K L M).map_transfer
     (AlgEquiv.restrictNormalHom_surjective M) w
+
+/-- The homomorphisms `W_{M/K} → C_K` are compatible with the transition map along an embedding
+`j : L → M`. -/
+@[simp]
+theorem _root_.AlgHom.relativeGlobalWeilToIdeleClass_relativeGlobalWeilTransition {M : Type}
+    [Field M] [NumberField M] [Algebra K M] [IsGalois K M] (j : L →ₐ[K] M)
+    (w : RelativeGlobalWeilGroup K M) :
+    relativeGlobalWeilToIdeleClass K L (j.relativeGlobalWeilTransition w) =
+      relativeGlobalWeilToIdeleClass K M w :=
+  letI := j.toRingHom.toAlgebra
+  haveI : IsScalarTower K L M := .of_algHom j
+  have hj : IsScalarTower.toAlgHom K L M = j := AlgHom.ext fun _ ↦ rfl
+  by rw [← hj, AlgHom.relativeGlobalWeilTransition_toAlgHom,
+    ClassFieldTheory.relativeGlobalWeilToIdeleClass_relativeGlobalWeilTransition]
 
 /-- For `w ∈ W_{M/K}`, the inverse isomorphism of `L/K` sends the image of `w` in the idele class
 group of `K` to the class of the image of `w` in `W_{L/K}`. -/
