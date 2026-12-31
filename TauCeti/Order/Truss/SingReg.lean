@@ -28,8 +28,6 @@ are regular, and *half-open* otherwise. The difference `#sing T − #reg T` is t
   antichains for the face order.
 * `OneTruss.isChain_toFrame_sing`, `OneTruss.isChain_toFrame_reg`: they are chains for the
   frame order.
-* `OneTruss.exists_reg_between`: any two distinct elements of a finite 1-truss have a regular
-  element between them in the frame order, possibly one of the two.
 * `OneTruss.IsClosed`, `OneTruss.IsOpen`, `OneTruss.IsHalfOpen`: the three endpoint types, with
   `OneTruss.isClosed_iff_odd_card` and `OneTruss.isOpen_iff_odd_card`.
 * `OneTruss.ncard_sing_sub_ncard_reg`: `#sing T − #reg T` is `1`, `−1` or `0` as `T` is closed,
@@ -95,16 +93,6 @@ lemma xor_mem_sing_of_covBy (t : OneTruss T) {a b : T} (h : t.toFrame a ⋖ t.to
 section Finite
 
 variable [Finite T]
-
-/-- In a finite 1-truss, any two distinct elements have a regular element between them in the
-frame order, possibly one of the two. -/
-lemma exists_reg_between (t : OneTruss T) {a b : T} (h : t.toFrame a < t.toFrame b) :
-    ∃ c : t.reg, t.toFrame a ≤ t.toFrame c ∧ t.toFrame c ≤ t.toFrame b := by
-  by_cases ha : a ∈ t.reg
-  · exact ⟨⟨a, ha⟩, le_rfl, h.le⟩
-  obtain ⟨c, hac, hcb⟩ := exists_covBy_le_of_lt h
-  obtain ⟨c, rfl⟩ := t.toFrame.surjective c
-  exact ⟨⟨c, t.mem_reg_of_mem_sing_of_covBy (notMem_reg_iff.1 ha) (Or.inl hac)⟩, hac.le, hcb⟩
 
 end Finite
 
