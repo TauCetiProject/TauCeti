@@ -7,14 +7,13 @@ module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-public import Mathlib.Basic.ENNReal.Holder
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.MeasureTheory.Function.EssSup.Iic
 import TauCeti.MeasureTheory.Function.Lp.Duality.Norming
 import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Lebesgue.Cumulative
+import TauCeti.MeasureTheory.Integral.Lebesgue.Rpow.SublevelMass
 import TauCeti.MeasureTheory.Integral.Lebesgue.ShellSum
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 
@@ -32,6 +31,8 @@ For the power weights `u = t^(-ε)` and `v = t^(ε - 1)` on `(0, ∞)`, conjugat
 
 For almost everywhere measurable weights and `1 ≤ p ≤ q ≤ ∞`, `T` is bounded from `L^p` to `L^q`
 exactly when `A < ∞`, with `A ≤ ‖T‖ ≤ 4 A` (Edmunds–Evans, Theorem 2.2.1, for `1 < p ≤ q < ∞`).
+For `q = p` the constant `4` can be replaced by `p ^ (1 / p) p' ^ (1 / p')`, which is at most `2`.
+For the power weights above, `p ^ (1 / p) p' ^ (1 / p') A = (1 - 1/p - ε) ^ (-1)`.
 
 For such weights, every bound `‖T f‖_q ≤ C ‖f‖_p` valid for all almost everywhere measurable `f`
 dominates the Muckenhoupt constant. For `x > X`, `T f(x) ≥ v(x) ∫_{t ≤ X} u f`, so
@@ -60,6 +61,15 @@ bounds add up because `p ≤ q` (`TauCeti.tsum_eLpNorm_indicator_rpow_le`). For 
 Hölder's inequality on `(-∞, x]` and bound `v x` by its essential supremum on `(x, ∞)` for almost
 every `x` to obtain the constant `A` in place of `4 A`.
 
+For `1 < p < ∞` and `q = p`, let `U x = ∫_{t ≤ x} u ^ p'` and `V x = ∫_{t ≥ x} v ^ p`. Hölder's
+inequality with the auxiliary weight `U ^ (1 / (p p'))`
+(`TauCeti.setLIntegral_Iic_mul_rpow_le`) bounds `(∫_{t ≤ x} u f) ^ p` by
+`(∫_{t ≤ x} f ^ p U ^ (1 / p')) (p' U(x) ^ (1 / p')) ^ (p / p')`. By the definition of `A`,
+`U(x) ^ (1 / p') ≤ A V(x) ^ (-1 / p)`. Tonelli's theorem and
+`∫_{x ≥ t} v ^ p V ^ (-1 / p') ≤ p V(t) ^ (1 / p)` (`TauCeti.setLIntegral_Ici_mul_rpow_neg_le`) then
+give `∫ (T f) ^ p ≤ p' ^ (p / p') p A ^ p ∫ f ^ p`. This is the argument of
+Balinsky–Evans–Lewis, Remark 1.2.4, with the last estimate in place of an integration by parts.
+
 ## Main results
 
 * `TauCeti.weightedHardyOp`: the weighted Hardy operator, with `TauCeti.weightedHardyOp_def` and
@@ -67,6 +77,8 @@ every `x` to obtain the constant `A` in place of `4 A`.
 * `TauCeti.muckenhouptConst`: the Muckenhoupt constant, with `TauCeti.muckenhouptConst_def`,
   `TauCeti.le_muckenhouptConst` and `TauCeti.muckenhouptConst_le_iff`.
 * `TauCeti.muckenhouptConst_rpow`: the Muckenhoupt constant of the power weights.
+* `TauCeti.ofReal_mul_muckenhouptConst_rpow`: the value of the constant
+  `p ^ (1 / p) p' ^ (1 / p') A` for the power weights.
 * `TauCeti.muckenhouptConst_le`: necessity for almost everywhere measurable weights,
   `A ≤ C` for every bound `‖T f‖_q ≤ C ‖f‖_p` on almost everywhere measurable inputs.
 * `TauCeti.eLpNorm_weightedHardyOp_le_of_one`: `‖T f‖_q ≤ A ‖f‖₁` for `1 ≤ q`, with the exponent
@@ -74,19 +86,21 @@ every `x` to obtain the constant `A` in place of `4 A`.
 * `TauCeti.eLpNorm_weightedHardyOp_le`: sufficiency of the Muckenhoupt condition,
   `‖T f‖_q ≤ 4 A ‖f‖_p` for conjugate `p`, `p'` and `p ≤ q`.
 * `TauCeti.eLpNorm_top_weightedHardyOp_le`: for `q = ∞`, `‖T f‖_∞ ≤ A ‖f‖_p`.
+* `TauCeti.eLpNorm_weightedHardyOp_le_sharp`: for `q = p`,
+  `‖T f‖_p ≤ p ^ (1 / p) p' ^ (1 / p') A ‖f‖_p`.
 
 ## References
 
 * D. E. Edmunds, W. D. Evans, *Hardy Operators, Function Spaces and Embeddings*, Springer, 2004,
-  (2.1.5), Theorem 2.2.1, (2.2.3), pp. 12–14, and Remark 2.2.3, p. 15.
+  (2.1.5), Theorem 2.2.1, (2.2.3), pp. 12–14, Remark 2.2.2, p. 14, and Remark 2.2.3, p. 15.
 * A. A. Balinsky, W. D. Evans, R. T. Lewis, *The Analysis and Geometry of Hardy's Inequality*,
-  Springer, 2015, (1.2.6) and (1.2.10), pp. 5–6, and p. 8.
+  Springer, 2015, (1.2.6) and (1.2.10), pp. 5–6, and Remark 1.2.4, p. 8.
 -/
 
 public section
 
 open Set MeasureTheory
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti
 
@@ -209,6 +223,35 @@ theorem muckenhouptConst_rpow {p q ε : ℝ} (hpq : p.HolderConjugate q) (hε : 
       exact zero_le
     · rw [hU X hX, hV X hX, hprod X hX]
   · rw [hU 1 one_pos, hV 1 one_pos, hprod 1 one_pos]
+
+/-- For the power weights of `TauCeti.muckenhouptConst_rpow`, the constant
+`p ^ (1 / p) q ^ (1 / q) A` of `TauCeti.eLpNorm_weightedHardyOp_le_sharp` is
+`(1 - 1/p - ε) ^ (-1)`. -/
+theorem ofReal_mul_muckenhouptConst_rpow {p q ε : ℝ} (hpq : p.HolderConjugate q)
+    (hε : ε < 1 - p⁻¹) :
+    ENNReal.ofReal (p ^ p⁻¹ * q ^ q⁻¹) *
+        muckenhouptConst ((Set.Ioi 0).indicator fun t ↦ ENNReal.ofReal (t ^ (-ε)))
+          ((Set.Ioi 0).indicator fun t ↦ ENNReal.ofReal (t ^ (ε - 1))) (ENNReal.ofReal q)
+          (ENNReal.ofReal p) =
+      ENNReal.ofReal (1 - p⁻¹ - ε)⁻¹ := by
+  have hp := hpq.pos
+  have hq := hpq.symm.pos
+  have hθ : 0 < 1 - p⁻¹ - ε := by linarith
+  have h1 : 1 - ε * q = q * (1 - p⁻¹ - ε) := by
+    rw [hpq.one_sub_inv, mul_sub, mul_inv_cancel₀ hq.ne', mul_comm]
+  have h2 : (1 - ε) * p - 1 = p * (1 - p⁻¹ - ε) := by
+    linear_combination mul_inv_cancel₀ hp.ne'
+  have hsum : -q⁻¹ + -p⁻¹ = -1 := by linarith [hpq.inv_add_inv_eq_one]
+  rw [muckenhouptConst_rpow hpq hε, ← ENNReal.ofReal_mul (by positivity), h1, h2]
+  congr 1
+  calc p ^ p⁻¹ * q ^ q⁻¹ * ((q * (1 - p⁻¹ - ε)) ^ (-q⁻¹) * (p * (1 - p⁻¹ - ε)) ^ (-p⁻¹))
+      = p ^ p⁻¹ * p ^ (-p⁻¹) * (q ^ q⁻¹ * q ^ (-q⁻¹)) *
+          ((1 - p⁻¹ - ε) ^ (-q⁻¹) * (1 - p⁻¹ - ε) ^ (-p⁻¹)) := by
+        rw [Real.mul_rpow hq.le hθ.le, Real.mul_rpow hp.le hθ.le]
+        ring
+    _ = (1 - p⁻¹ - ε)⁻¹ := by
+        rw [← Real.rpow_add hp, ← Real.rpow_add hq, ← Real.rpow_add hθ, hsum]
+        simp [Real.rpow_neg_one]
 
 /-- For `x > X`, the weighted Hardy operator at `x` is at least `v x ∫_{t ≤ X} u f`; so
 `1_{(X, ∞)} v · ∫ 1_{(-∞, X]} u f ≤ T f` everywhere. -/
@@ -405,18 +448,23 @@ private theorem eLpNorm_weightedHardyOp_le_of_one_of_ne_top {u v f : ℝ → ℝ
       lintegral_mono fun x ↦ mul_eLpNorm_le_muckenhouptConst u v ⊤ q x (f x)
     _ = A * ∫⁻ x, f x := lintegral_const_mul'' _ hf
 
+/-- Almost everywhere `v` vanishes where `‖v 1_{(x, ∞)}‖_q` does. -/
+private theorem ae_eq_zero_of_eLpNorm_indicator_Ioi_eq_zero {v : ℝ → ℝ≥0∞} {q : ℝ≥0∞} (hq : q ≠ 0) :
+    ∀ᵐ x, eLpNorm ((Ioi x).indicator v) q = 0 → v x = 0 := by
+  filter_upwards [ae_le_essSup_indicator_Ioi (μ := volume) v] with x hx hzero
+  have hs := ENNReal.essSup_eq_zero_iff.mpr ((eLpNorm_eq_zero_iff hq).mp hzero)
+  exact nonpos_iff_eq_zero.mp (hx.trans_eq hs)
+
 /-- If `A ‖f‖_p < ∞`, then almost everywhere `v` vanishes where `∫_{t ≤ x} u f = ∞`. -/
 private theorem ae_eq_zero_of_setLIntegral_Iic_eq_top {u v f : ℝ → ℝ≥0∞} {p p' q : ℝ≥0∞}
     [p.HolderConjugate p'] (hq : q ≠ 0)
     (hA : muckenhouptConst u v p' q * eLpNorm f p ≠ ⊤) :
     ∀ᵐ x, ∫⁻ t in Iic x, u t * f t = ⊤ → v x = 0 := by
-  filter_upwards [ae_le_essSup_indicator_Ioi (μ := volume) v] with x hx hFx
-  have hzero : eLpNorm ((Ioi x).indicator v) q = 0 := by
-    by_contra h0
-    have hle := setLIntegral_Iic_mul_eLpNorm_le_muckenhouptConst u v f p p' q x
-    exact hA (top_unique (by rwa [hFx, ENNReal.top_mul h0] at hle))
-  have hs := ENNReal.essSup_eq_zero_iff.mpr ((eLpNorm_eq_zero_iff hq).mp hzero)
-  exact nonpos_iff_eq_zero.mp (hx.trans_eq hs)
+  filter_upwards [ae_eq_zero_of_eLpNorm_indicator_Ioi_eq_zero (v := v) hq] with x hx hFx
+  refine hx ?_
+  by_contra h0
+  have hle := setLIntegral_Iic_mul_eLpNorm_le_muckenhouptConst u v f p p' q x
+  exact hA (top_unique (by rwa [hFx, ENNReal.top_mul h0] at hle))
 
 /-- The dyadic step of the Muckenhoupt criterion. Let `F x = ∫_{t ≤ x} u f`. Let `B` be the `L^p`
 seminorm of `f` on `{2^k < F ≤ 2^(k+1)}`. The lower integral of `(weightedHardyOp u v f)^q` over
@@ -554,5 +602,208 @@ theorem eLpNorm_weightedHardyOp_le_of_one {u v f : ℝ → ℝ≥0∞}
   exact (eLpNorm_weightedHardyOp_le_of_one_of_ne_top (u := u) hw
     (aestronglyMeasurable_of_eLpNorm_ne_top hf).aemeasurable hq hqtop).trans
       (mul_le_mul_of_nonneg_right hAw zero_le)
+
+/-- If `A < ∞`, the weighted Hardy operator of `u` agrees almost everywhere with that of an almost
+everywhere measurable weight `w` whose Muckenhoupt constant is at most that of `u`: `w = u` where
+`‖v 1_{(x, ∞)}‖_q ≠ 0` and `w = 0` elsewhere. -/
+private theorem exists_aemeasurable_weightedHardyOp_ae_eq {u v : ℝ → ℝ≥0∞} (f : ℝ → ℝ≥0∞)
+    {p' q : ℝ≥0∞} (hq : q ≠ 0) (hA : muckenhouptConst u v p' q ≠ ⊤) :
+    ∃ w, AEMeasurable w ∧ weightedHardyOp w v f =ᵐ[volume] weightedHardyOp u v f ∧
+      muckenhouptConst w v p' q ≤ muckenhouptConst u v p' q := by
+  set S : Set ℝ := {x | eLpNorm ((Ioi x).indicator v) q ≠ 0}
+  have hSl : ∀ x ∈ S, Iic x ⊆ S := fun x hx t ht h ↦ hx <| nonpos_iff_eq_zero.1 <| by
+    rw [← h, ← inter_eq_left.2 (Ioi_subset_Ioi ht), ← indicator_indicator]
+    exact eLpNorm_indicator_le _ measurableSet_Ioi.nullMeasurableSet
+  -- `S` is a countable union of half-lines `(-∞, d]` on which `u` is almost everywhere measurable.
+  obtain ⟨d, hdS, hdc, hd⟩ := exists_countable_subset_mem_closure_inter_Ici S
+  have hS : S = ⋃ x ∈ d, Iic x := by
+    refine subset_antisymm (fun x hx ↦ ?_) (iUnion₂_subset fun x hx ↦ hSl x (hdS hx))
+    obtain ⟨y, hyd, hxy⟩ := closure_nonempty_iff.1 ⟨x, hd x hx⟩
+    exact mem_iUnion₂.2 ⟨y, hyd, hxy⟩
+  have hSm : MeasurableSet S := hS ▸ .biUnion hdc fun _ _ ↦ measurableSet_Iic
+  have hu : AEMeasurable (S.indicator u) := by
+    have := hdc.to_subtype
+    rw [aemeasurable_indicator_iff hSm, hS, biUnion_eq_iUnion, aemeasurable_iUnion_iff]
+    intro x
+    rw [← aemeasurable_indicator_iff measurableSet_Iic]
+    have hle := le_muckenhouptConst u v p' q x
+    refine (aestronglyMeasurable_of_eLpNorm_ne_top (p := p') fun h ↦ hA ?_).aemeasurable
+    rwa [h, ENNReal.top_mul (hdS x.property), top_le_iff] at hle
+  refine ⟨S.indicator u, hu, ?_, muckenhouptConst_le_iff.2 fun X ↦
+    le_trans ?_ (le_muckenhouptConst u v p' q X)⟩
+  · filter_upwards [ae_eq_zero_of_eLpNorm_indicator_Ioi_eq_zero (v := v) hq] with x hx
+    simp only [weightedHardyOp_def]
+    by_cases hxS : x ∈ S
+    · rw [setLIntegral_congr_fun measurableSet_Iic fun t ht ↦ by
+        rw [indicator_of_mem (hSl x hxS ht)]]
+    · rw [hx (not_not.1 hxS), zero_mul, zero_mul]
+  · gcongr
+    rw [indicator_indicator, inter_comm, ← indicator_indicator]
+    exact eLpNorm_indicator_le _ hSm.nullMeasurableSet
+
+/-- The pointwise step of the sharp bound. For conjugate exponents `P` and `Q`, let
+`U x = (∫_{t ≤ x} u ^ Q) ^ (1 / Q)` and `V x = ∫_{t ≥ x} v ^ P`, and suppose that
+`U x V x ^ (1 / P) ≤ A` for every `x`, where `A` is finite. Then almost everywhere
+`(T f) ^ P ≤ Q ^ (P / Q) A ^ (P / Q) v ^ P V ^ (-1 / Q) ∫_{t ≤ x} f ^ P U`. -/
+private theorem ae_weightedHardyOp_rpow_le {u v : ℝ → ℝ≥0∞} (f : ℝ → ℝ≥0∞) (hu : AEMeasurable u)
+    (hv : AEMeasurable v) {P Q : ℝ} (hPQ : P.HolderConjugate Q) {A : ℝ≥0}
+    (hA : ∀ x, (∫⁻ t in Iic x, u t ^ Q) ^ Q⁻¹ * (∫⁻ t in Ici x, v t ^ P) ^ P⁻¹ ≤ A) :
+    ∀ᵐ x, weightedHardyOp u v f x ^ P ≤
+      ENNReal.ofReal Q ^ (P / Q) * (A : ℝ≥0∞) ^ (P / Q) *
+        (v x ^ P * (∫⁻ t in Ici x, v t ^ P) ^ (-Q⁻¹) *
+          ∫⁻ t in Iic x, f t ^ P * (∫⁻ s in Iic t, u s ^ Q) ^ Q⁻¹) := by
+  have hP := hPQ.pos
+  have hr : 0 < P / Q := div_pos hP hPQ.symm.pos
+  filter_upwards [ae_eq_zero_of_setLIntegral_sublevel_eq_zero OrderDual.toDual (hv.pow_const P)]
+    with x hx
+  have hI : OrderDual.toDual ⁻¹' Iic (OrderDual.toDual x) = Ici x := by ext; simp
+  rw [hI] at hx
+  have hAx := hA x
+  have hholder := setLIntegral_Iic_mul_rpow_le hPQ f x hu.restrict
+  rw [weightedHardyOp_def, ENNReal.mul_rpow_of_nonneg _ _ hP.le]
+  generalize ∫⁻ t in Ici x, v t ^ P = V at hx hAx ⊢
+  generalize (∫⁻ t in Iic x, u t ^ Q) ^ Q⁻¹ = U at hholder hAx
+  rcases eq_or_ne V 0 with hV | hV
+  · rw [hx hV, zero_mul]
+    exact zero_le
+  -- The bound `U V ^ (1 / P) ≤ A` gives `U ^ (P / Q) ≤ A ^ (P / Q) V ^ (-1 / Q)`.
+  have hUV : U ^ (P / Q) ≤ (A : ℝ≥0∞) ^ (P / Q) * V ^ (-Q⁻¹) := by
+    have hV' : V ^ P⁻¹ ≠ 0 := (ENNReal.rpow_eq_zero_iff_of_pos (inv_pos.2 hP)).not.2 hV
+    have hexp : P⁻¹ * (P / Q) = Q⁻¹ := by field_simp
+    calc U ^ (P / Q) ≤ ((A : ℝ≥0∞) / V ^ P⁻¹) ^ (P / Q) := by
+          gcongr
+          exact (ENNReal.le_div_iff_mul_le (.inl hV') (.inr ENNReal.coe_ne_top)).2 hAx
+      _ = _ := by rw [ENNReal.div_rpow_of_nonneg _ _ hr.le, ← ENNReal.rpow_mul, hexp,
+        ENNReal.rpow_neg, div_eq_mul_inv]
+  calc v x ^ P * (∫⁻ t in Iic x, u t * f t) ^ P
+      ≤ v x ^ P * ((∫⁻ t in Iic x, f t ^ P * (∫⁻ s in Iic t, u s ^ Q) ^ Q⁻¹) *
+          (ENNReal.ofReal Q ^ (P / Q) * ((A : ℝ≥0∞) ^ (P / Q) * V ^ (-Q⁻¹)))) := by
+        gcongr
+        refine hholder.trans ?_
+        rw [ENNReal.mul_rpow_of_nonneg _ _ hr.le]
+        gcongr
+    _ = _ := by ring
+
+/-- The `P`-th power of the sharp constant `P ^ (1 / P) Q ^ (1 / Q)` is `Q ^ (P / Q) P`. -/
+private theorem ofReal_rpow_inv_mul_rpow_inv_rpow {P Q : ℝ} (hP : 0 < P) (hQ : 0 ≤ Q) :
+    ENNReal.ofReal (P ^ P⁻¹ * Q ^ Q⁻¹) ^ P = ENNReal.ofReal Q ^ (P / Q) * ENNReal.ofReal P := by
+  rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) hP.le,
+    Real.mul_rpow (by positivity) (by positivity), Real.rpow_inv_rpow hP.le hP.ne',
+    ← Real.rpow_mul hQ, inv_mul_eq_div, mul_comm P, ENNReal.ofReal_mul (by positivity),
+    ENNReal.ofReal_rpow_of_nonneg hQ (by positivity)]
+
+/-- The Tonelli step of the sharp bound: for conjugate exponents `P` and `Q`,
+`V x = ∫_{t ≥ x} v ^ P` and every `h`, measurable or not,
+`∫ v(x) ^ P V(x) ^ (-1 / Q) (∫_{t ≤ x} h) dx ≤ P ∫ h(t) V(t) ^ (1 / P) dt`. -/
+private theorem lintegral_rpow_mul_setLIntegral_Iic_le {v : ℝ → ℝ≥0∞} (hv : AEMeasurable v)
+    {P Q : ℝ} (hPQ : P.HolderConjugate Q) (h : ℝ → ℝ≥0∞) :
+    ∫⁻ x, v x ^ P * (∫⁻ t in Ici x, v t ^ P) ^ (-Q⁻¹) * ∫⁻ t in Iic x, h t ≤
+      ENNReal.ofReal P * ∫⁻ t, h t * (∫⁻ x in Ici t, v x ^ P) ^ P⁻¹ := by
+  have htail (t : ℝ) := setLIntegral_Ici_mul_rpow_neg_le
+    hPQ.symm.inv_nonneg (inv_lt_one_of_one_lt₀ hPQ.symm.lt) t (hv.pow_const P).restrict
+  simp only [hPQ.symm.one_sub_inv, inv_inv] at htail
+  set V : ℝ → ℝ≥0∞ := fun x ↦ ∫⁻ t in Ici x, v t ^ P
+  have hV : Antitone V := fun s t hst ↦ lintegral_mono_set (Ici_subset_Ici.2 hst)
+  -- Replace `h` by a measurable minorant with the same integrals.
+  obtain ⟨k, hk, hkh, hkint⟩ := exists_measurable_le_forall_setLIntegral_eq volume h
+  have htonelli := lintegral_mul_setLIntegral_rpow_le (R := fun x t : ℝ ↦ t ≤ x) (μ := volume)
+    (measurableSet_le measurable_snd measurable_fst)
+    ((hv.pow_const P).mul (hV.measurable.pow_const (-Q⁻¹)).aemeasurable) hk.aemeasurable le_rfl
+  simp only [ENNReal.rpow_one, inv_one, Pi.mul_apply, Iic_def, Ici_def,
+    lintegral_indicator measurableSet_Ici, ← hkint] at htonelli
+  refine htonelli.trans ?_
+  rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  refine lintegral_mono fun t ↦ ?_
+  calc k t * ∫⁻ x in Ici t, v x ^ P * V x ^ (-Q⁻¹)
+      ≤ h t * (ENNReal.ofReal P * V t ^ P⁻¹) := mul_le_mul' (hkh t) (htail t)
+    _ = _ := mul_left_comm _ _ _
+
+/-- The sharp bound for almost everywhere measurable weights: with the notation of
+`TauCeti.ae_weightedHardyOp_rpow_le`, `∫ (T f) ^ P ≤ Q ^ (P / Q) P A ^ P ∫ f ^ P`. -/
+private theorem lintegral_weightedHardyOp_rpow_le_sharp {u v : ℝ → ℝ≥0∞} (f : ℝ → ℝ≥0∞)
+    (hu : AEMeasurable u) (hv : AEMeasurable v) {P Q : ℝ} (hPQ : P.HolderConjugate Q) {A : ℝ≥0}
+    (hA : ∀ x, (∫⁻ t in Iic x, u t ^ Q) ^ Q⁻¹ * (∫⁻ t in Ici x, v t ^ P) ^ P⁻¹ ≤ A) :
+    ∫⁻ x, weightedHardyOp u v f x ^ P ≤
+      ENNReal.ofReal Q ^ (P / Q) * ENNReal.ofReal P * (A : ℝ≥0∞) ^ P * ∫⁻ x, f x ^ P := by
+  have hr : 0 ≤ P / Q := (div_pos hPQ.pos hPQ.symm.pos).le
+  have hpt := ae_weightedHardyOp_rpow_le f hu hv hPQ hA
+  have htonelli := lintegral_rpow_mul_setLIntegral_Iic_le hv hPQ
+    fun t ↦ f t ^ P * (∫⁻ s in Iic t, u s ^ Q) ^ Q⁻¹
+  set c := ENNReal.ofReal Q ^ (P / Q) * (A : ℝ≥0∞) ^ (P / Q)
+  have hc : c ≠ ⊤ := ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg hr ENNReal.ofReal_ne_top)
+    (ENNReal.rpow_ne_top_of_nonneg hr ENNReal.coe_ne_top)
+  calc ∫⁻ x, weightedHardyOp u v f x ^ P
+      ≤ c * (ENNReal.ofReal P * ∫⁻ t, f t ^ P * (∫⁻ s in Iic t, u s ^ Q) ^ Q⁻¹ *
+          (∫⁻ x in Ici t, v x ^ P) ^ P⁻¹) := by
+        refine (lintegral_mono_ae hpt).trans ?_
+        rw [lintegral_const_mul' _ _ hc]
+        exact mul_le_mul_of_nonneg_left htonelli zero_le
+    _ ≤ c * (ENNReal.ofReal P * (A * ∫⁻ t, f t ^ P)) := by
+        rw [← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
+        refine mul_le_mul' le_rfl (mul_le_mul' le_rfl (lintegral_mono fun t ↦ ?_))
+        rw [mul_assoc, mul_comm]
+        exact mul_le_mul' (hA t) le_rfl
+    _ = ENNReal.ofReal Q ^ (P / Q) * ENNReal.ofReal P * ((A : ℝ≥0∞) ^ (P / Q) * A ^ (1 : ℝ)) *
+          ∫⁻ x, f x ^ P := by
+        rw [ENNReal.rpow_one]
+        ring
+    _ = _ := by
+        rw [← ENNReal.rpow_add_of_nonneg _ _ hr zero_le_one, hPQ.div_conj_eq_sub_one,
+          sub_add_cancel]
+
+/-- **The sharp weighted Hardy inequality for `q = p`**: for conjugate exponents `p` and `p'`,
+`‖T f‖_p ≤ p ^ (1 / p) p' ^ (1 / p') A ‖f‖_p`, with `A` the Muckenhoupt constant. No measurability
+of `u`, `v` or `f` is assumed. The exponents may be `1` and `∞`; the constant
+`p ^ (1 / p) p' ^ (1 / p')` is then `1`. -/
+theorem eLpNorm_weightedHardyOp_le_sharp {u v f : ℝ → ℝ≥0∞} {p p' : ℝ≥0∞}
+    [p.HolderConjugate p'] :
+    eLpNorm (weightedHardyOp u v f) p ≤
+      ENNReal.ofReal (p.toReal ^ p.toReal⁻¹ * p'.toReal ^ p'.toReal⁻¹) *
+        muckenhouptConst u v p' p * eLpNorm f p := by
+  rcases eq_or_ne p ⊤ with rfl | hp
+  · obtain rfl := ENNReal.HolderConjugate.unique ⊤ p' 1
+    simpa using eLpNorm_top_weightedHardyOp_le (u := u) (v := v) (f := f) (p := ⊤) (p' := 1)
+  rcases eq_or_ne p' ⊤ with rfl | hp'
+  · obtain rfl := ENNReal.HolderConjugate.unique ⊤ p 1
+    simpa using eLpNorm_weightedHardyOp_le_of_one (u := u) (v := v) (f := f) le_rfl
+  have hp0 : p ≠ 0 := ENNReal.HolderConjugate.ne_zero p p'
+  have hp'0 : p' ≠ 0 := ENNReal.HolderConjugate.ne_zero p' p
+  have hPQ := ENNReal.HolderConjugate.toReal_of_ne_top hp hp'
+  have hP := hPQ.pos
+  have hQ := hPQ.symm.pos
+  rw [mul_assoc]
+  -- If `A ‖f‖_p` is `0`, so is `‖T f‖_p`; if it is `∞`, there is nothing to prove.
+  rcases eq_or_ne (muckenhouptConst u v p' p * eLpNorm f p) 0 with h0 | h0
+  · have h := eLpNorm_weightedHardyOp_le (u := u) (v := v) (f := f) (p := p) (p' := p') le_rfl
+    rw [mul_assoc, h0, mul_zero] at h
+    exact h.trans zero_le
+  rcases eq_or_ne (muckenhouptConst u v p' p * eLpNorm f p) ⊤ with hA | hA
+  · rw [hA, ENNReal.mul_top (ENNReal.ofReal_pos.2 (by positivity)).ne']
+    exact le_top
+  have hAtop : muckenhouptConst u v p' p ≠ ⊤ := fun h ↦
+    hA (by rw [h, ENNReal.top_mul (right_ne_zero_of_mul h0)])
+  have hf : AEMeasurable f := (aestronglyMeasurable_of_eLpNorm_ne_top fun h ↦
+    hA (by rw [h, ENNReal.mul_top (left_ne_zero_of_mul h0)])).aemeasurable
+  -- Replace `v` and `u` by almost everywhere measurable weights.
+  obtain ⟨v₁, hv₁, hTv, hAv⟩ := exists_aemeasurable_weightedHardyOp_eq hA
+  obtain ⟨u₁, hu₁, hTu, hAu⟩ :=
+    exists_aemeasurable_weightedHardyOp_ae_eq f hp0 (ne_top_of_le_ne_top hAtop hAv)
+  rw [← hTv, ← eLpNorm_congr_ae hTu]
+  refine eLpNorm_le_of_lintegral_rpow_le hp0 hp
+    (aemeasurable_weightedHardyOp hv₁).aestronglyMeasurable ?_
+  simp only [eNorm_eq_self]
+  lift muckenhouptConst u v p' p to ℝ≥0 using hAtop with A
+  refine (lintegral_weightedHardyOp_rpow_le_sharp (A := A) f hu₁ hv₁ hPQ fun x ↦ ?_).trans_eq ?_
+  · refine le_trans (le_of_eq ?_) ((le_muckenhouptConst u₁ v₁ p' p x).trans (hAu.trans hAv))
+    rw [eLpNorm_indicator_eq_eLpNorm_restrict measurableSet_Iic.nullMeasurableSet,
+      eLpNorm_indicator_eq_eLpNorm_restrict measurableSet_Ioi.nullMeasurableSet,
+      restrict_Ioi_eq_restrict_Ici,
+      eLpNorm_eq_lintegral_rpow_eNorm_toReal hp'0 hp' hu₁.aestronglyMeasurable.restrict,
+      eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp hv₁.aestronglyMeasurable.restrict]
+    simp only [eNorm_eq_self, one_div]
+  · have hfp := lintegral_rpow_enorm_eq_eLpNorm_rpow hp0 hp hf.aestronglyMeasurable
+    simp only [eNorm_eq_self] at hfp
+    rw [hfp, ENNReal.mul_rpow_of_nonneg _ _ hP.le, ENNReal.mul_rpow_of_nonneg _ _ hP.le,
+      ofReal_rpow_inv_mul_rpow_inv_rpow hP hQ.le, mul_assoc]
 
 end TauCeti
