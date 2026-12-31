@@ -31,14 +31,14 @@ numeraire is then the best e-variable against the alternative `P`.
 This file proves that `𝓔` has a numeraire if it is convex, contains `1` and is closed under the
 lower limit of sequences. There is no assumption on the greatest expected logarithm, which may be
 infinite, and for a null hypothesis no dominating measure is assumed. Two numeraires of `𝓔` are
-equal up to a `P`-null set.
+equal up to a `P`-null set, by `AEMeasurable.ae_eq_of_lintegral_div_le`, which is proved in
+`TauCeti.MeasureTheory.Function.AEEqOfLIntegral.Div` for any two functions.
 
 ## Main results
 
 * `Convex.exists_forall_lintegral_div_le`: existence of a numeraire for the logarithm.
 * `TauCeti.exists_forall_lintegral_div_le_of_measure_univ_le_one`: the case of the e-variables of a
   set of measures of mass at most `1`.
-* `AEMeasurable.ae_eq_of_lintegral_div_le`: uniqueness up to null sets.
 * `Convex.exists_forall_lintegral_div_mul_one_add_le`: existence of a numeraire for the bounded
   utility `x ↦ log ((x⁻¹ + c)⁻¹)`.
 
@@ -81,15 +81,6 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {𝓔 : Set (�
 `x ↦ (1 + x)⁻¹` from `[0, ∞]` to `[0, 1]`. -/
 private noncomputable def sqDist (x y : ℝ≥0∞) : ℝ≥0∞ :=
   ‖(1 + x)⁻¹.toReal - (1 + y)⁻¹.toReal‖ₑ ^ 2
-
-@[simp]
-private theorem sqDist_self (x : ℝ≥0∞) : sqDist x x = 0 := by simp [sqDist]
-
-private theorem sqDist_eq_zero {x y : ℝ≥0∞} : sqDist x y = 0 ↔ x = y := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ sqDist_self x⟩
-  rw [sqDist, sq_eq_zero_iff, eNorm_eq_zero, sub_eq_zero,
-    ENNReal.toReal_eq_toReal_iff' (by simp) (by simp), inv_inj] at h
-  exact (ENNReal.add_right_inj ENNReal.one_ne_top).1 h
 
 /-! ### The function `x ↦ log (1 + x⁻¹)` -/
 
@@ -251,22 +242,16 @@ private theorem lintegral_div_mul_one_add_le (h𝓔 : Convex ℝ≥0∞ 𝓔)
   have h_approx (n : ℕ) := lintegral_min_div_le h𝓔 hX hY hX_meas hY_meas h_top h_min n
   -- pass to the limit in the approximate conditions, by Fatou's lemma
   calc ∫⁻ ω, Y ω / (X ω * (1 + X ω)) ∂P
-      ≤ ∫⁻ ω, liminf (fun n : ℕ ↦ min (Y ω) n / ((X ω + s n) * (1 + X ω))) atTop ∂P := by
-        refine lintegral_mono fun ω ↦ ?_
-        have h_min : Tendsto (fun n : ℕ ↦ min (Y ω) n) atTop (𝓝 (Y ω)) := by
-          simpa using (tendsto_const_nhds (x := Y ω)).min ENNReal.tendsto_nat_nhds_top
-        have h_den : Tendsto (fun n ↦ ((X ω + s n) * (1 + X ω))⁻¹) atTop
-            (𝓝 (X ω * (1 + X ω))⁻¹) := by
-          refine (ENNReal.Tendsto.mul_const (b := 1 + X ω) ?_ ?_).inv
+      ≤ liminf (fun n : ℕ ↦ ∫⁻ ω, min (Y ω) n / ((X ω + s n) * (1 + X ω)) * 1 ∂P) atTop := by
+        refine MeasureTheory.lintegral_div_le_liminf_lintegral_div_mul (fun n ↦ by fun_prop)
+          (fun n ↦ by fun_prop) (fun _ ↦ aemeasurable_const) (ae_of_all _ fun ω ↦ ?_)
+          (ae_of_all _ fun ω ↦ ?_) (ae_of_all _ fun _ ↦ tendsto_const_nhds)
+        · simpa using (tendsto_const_nhds (x := Y ω)).min ENNReal.tendsto_nat_nhds_top
+        · refine ENNReal.Tendsto.mul_const (b := 1 + X ω) ?_ ?_
           · simpa using (tendsto_const_nhds (x := X ω)).add hs
           · by_cases h0 : X ω = 0 <;> simp [h0]
-        have h := ENNReal.le_liminf_mul (f := atTop) (u := fun n : ℕ ↦ min (Y ω) n)
-          (v := fun n ↦ ((X ω + s n) * (1 + X ω))⁻¹)
-        rwa [h_min.liminf_eq, h_den.liminf_eq] at h
-    _ ≤ liminf (fun n : ℕ ↦ ∫⁻ ω, min (Y ω) n / ((X ω + s n) * (1 + X ω)) ∂P) atTop :=
-        lintegral_liminf_le' fun n ↦ by fun_prop
     _ ≤ liminf (fun n : ℕ ↦ (1 - s n)⁻¹ * ∫⁻ ω, (1 + X ω)⁻¹ ∂P) atTop :=
-        liminf_le_liminf (.of_forall h_approx)
+        liminf_le_liminf (.of_forall fun n ↦ by simpa only [mul_one] using h_approx n)
     _ = ∫⁻ ω, (1 + X ω)⁻¹ ∂P := by
         refine Tendsto.liminf_eq ?_
         have h1 : Tendsto (fun n ↦ (1 - s n)⁻¹) atTop (𝓝 1) := by
@@ -316,57 +301,6 @@ theorem _root_.Convex.exists_forall_lintegral_div_mul_one_add_le [IsFiniteMeasur
 
 /-! ### Numeraires for the logarithm -/
 
-/-- Two almost everywhere measurable functions with values in `[0, ∞]`, each of which satisfies the
-condition of a numeraire for the logarithm with respect to the other one, are equal almost
-everywhere. In particular, a set of almost everywhere measurable functions has at most one numeraire
-for the logarithm up to null sets. -/
-theorem _root_.AEMeasurable.ae_eq_of_lintegral_div_le [IsFiniteMeasure P] {X Y : Ω → ℝ≥0∞}
-    (hX : AEMeasurable X P) (hY : AEMeasurable Y P)
-    (hXY : ∫⁻ ω, Y ω / X ω ∂P ≤ P {ω | X ω ≠ 0 ∧ X ω ≠ ∞})
-    (hYX : ∫⁻ ω, X ω / Y ω ∂P ≤ P {ω | Y ω ≠ 0 ∧ Y ω ≠ ∞}) :
-    X =ᵐ[P] Y := by
-  have h1 := hX.ae_eq_zero_and_eq_top_of_lintegral_div_mul_ne_top hY aemeasurable_const
-    (by simpa using ne_top_of_le_ne_top (measure_ne_top _ _) hXY : ∫⁻ ω, Y ω / X ω * 1 ∂P ≠ ∞)
-  have h2 := hY.ae_eq_zero_and_eq_top_of_lintegral_div_mul_ne_top hX aemeasurable_const
-    (by simpa using ne_top_of_le_ne_top (measure_ne_top _ _) hYX : ∫⁻ ω, X ω / Y ω * 1 ∂P ≠ ∞)
-  simp only [ne_eq, one_ne_zero, not_false_eq_true, forall_const] at h1 h2
-  set T := {ω | X ω ≠ 0 ∧ X ω ≠ ∞} with hT_def
-  have hT : NullMeasurableSet T P :=
-    (hX.nullMeasurable (measurableSet_singleton 0).compl).inter
-      (hX.nullMeasurable (measurableSet_singleton ∞).compl)
-  have hT_eq : P {ω | Y ω ≠ 0 ∧ Y ω ≠ ∞} = P T := by
-    refine measure_congr (eventuallyEqSet_iff.2 ?_)
-    filter_upwards [h1, h2] with ω h1 h2
-    simp only [hT_def, mem_ofPred_eq]
-    grind
-  have h_dist : AEMeasurable (fun ω ↦ sqDist (X ω) (Y ω)) P := by
-    unfold sqDist
-    fun_prop
-  have h_le : P T + P T + ∫⁻ ω, sqDist (X ω) (Y ω) ∂P ≤ P T + P T := by
-    calc P T + P T + ∫⁻ ω, sqDist (X ω) (Y ω) ∂P
-        = ∫⁻ ω, T.indicator 1 ω + T.indicator 1 ω + sqDist (X ω) (Y ω) ∂P := by
-          have hT_ind : AEMeasurable (T.indicator (1 : Ω → ℝ≥0∞)) P :=
-            aemeasurable_const.indicator₀ hT
-          rw [lintegral_add_right' _ h_dist, lintegral_add_left' hT_ind,
-            lintegral_indicator_one₀ hT]
-      _ ≤ ∫⁻ ω, Y ω / X ω + X ω / Y ω ∂P := by
-          refine lintegral_mono_ae ?_
-          filter_upwards [h1, h2] with ω h1 h2
-          by_cases hω : X ω ≠ 0 ∧ X ω ≠ ∞
-          · have := ENNReal.two_add_sq_eNorm_toReal_inv_one_add_sub_le hω.1 hω.2 (y := Y ω)
-              (by grind) (by grind) le_rfl le_rfl
-            simpa [sqDist, hT_def, hω, one_add_one_eq_two] using this
-          · have : X ω = Y ω := by grind
-            rw [indicator_of_notMem (show ω ∉ T from hω), this, sqDist_self]
-            simp
-      _ ≤ P T + P T := by
-          refine (lintegral_add_left' (hY.div hX) _).trans_le ?_
-          exact add_le_add hXY (hYX.trans_eq hT_eq)
-  have h_zero : ∫⁻ ω, sqDist (X ω) (Y ω) ∂P = 0 := by
-    simpa using (ENNReal.add_le_add_iff_left (by finiteness)).1 (h_le.trans_eq (add_zero _).symm)
-  filter_upwards [(lintegral_eq_zero_iff' h_dist).1 h_zero] with ω hω
-  exact sqDist_eq_zero.1 hω
-
 /-- A sequence of approximate numeraires for the logarithm, which are infinite almost everywhere on
 the same set, the complement of `T`. -/
 private theorem exists_seq_lintegral_div_le [IsFiniteMeasure P] (h𝓔 : Convex ℝ≥0∞ 𝓔)
@@ -395,7 +329,7 @@ private theorem exists_seq_lintegral_div_le [IsFiniteMeasure P] (h𝓔 : Convex 
       ∀ᵐ ω ∂P, (X k ω = 0 → Y ω = 0) ∧ (Y ω = ∞ → X k ω = ∞) := by
     have h_fin : ∫⁻ ω, a k ω ∂P ≠ ∞ :=
       ne_top_of_le_ne_top (measure_ne_top P univ) ((lintegral_mono (ha_one k)).trans_eq (by simp))
-    filter_upwards [(h_meas _ (hX k)).ae_eq_zero_and_eq_top_of_lintegral_div_mul_ne_top
+    filter_upwards [(h_meas _ (hX k)).ae_eq_zero_imp_and_eq_top_imp_of_lintegral_div_mul_ne_top
       (h_meas _ hY) (ha_meas k) (ne_top_of_le_ne_top h_fin (h_le k hY))] with ω hω
     by_cases hX_top : X k ω = ∞
     · simp [hX_top]
@@ -443,8 +377,7 @@ theorem _root_.Convex.exists_forall_lintegral_div_le [IsFiniteMeasure P] (h𝓔 
     MeasureTheory.exists_strictMono_ae_exists_tendsto_of_lintegral_div_mul_le
       (fun k ↦ (hX_meas k).restrict) (fun k ↦ (ae_restrict_iff' hT).2 <| (hXT k).mono
         fun ω hω hωT ↦ ⟨hω.1, by simp [hω.2, hωT]⟩) (fun k ↦ (ha_meas k).restrict)
-      (fun k ↦ ae_of_all _ fun ω ↦ ENNReal.inv_le_one.2 le_self_add) ha_lim
-      fun j k ↦ by simpa using h_le k _ (hX j)
+      ha_lim fun j k ↦ by simpa using h_le k _ (hX j)
   let Z (ω : Ω) : ℝ≥0∞ := liminf (fun n ↦ X (φ n) ω) atTop
   have hZ : Z ∈ 𝓔 := h_liminf _ fun n ↦ hX (φ n)
   -- outside `T`, the limit is infinite
@@ -453,8 +386,9 @@ theorem _root_.Convex.exists_forall_lintegral_div_le [IsFiniteMeasure P] (h𝓔 
     simp [Z, fun k ↦ (hω k).2.2 hωT]
   -- on `T`, pass to the limit with Fatou's lemma
   have h_int {Y : Ω → ℝ≥0∞} (hY : Y ∈ 𝓔) : ∫⁻ ω in T, Y ω / Z ω ∂P ≤ P T :=
-    ((h_meas Y hY).restrict.lintegral_div_le_liminf_lintegral_div_mul
+    (MeasureTheory.lintegral_div_le_liminf_lintegral_div_mul (fun _ ↦ (h_meas Y hY).restrict)
       (fun n ↦ (hX_meas (φ n)).restrict) (fun n ↦ (ha_meas (φ n)).restrict)
+      (ae_of_all _ fun _ ↦ tendsto_const_nhds)
       (h_ae.mono fun ω ⟨l, hl⟩ ↦ by simpa [Z, hl.liminf_eq] using hl)
       (ha_lim.mono fun ω hω ↦ hω.comp hφ.tendsto_atTop)).trans
       (liminf_le_of_frequently_le' (.of_forall fun n ↦ h_le _ Y hY))
@@ -465,7 +399,7 @@ theorem _root_.Convex.exists_forall_lintegral_div_le [IsFiniteMeasure P] (h𝓔 
   rw [← lintegral_add_compl _ hT, h_compl, add_zero]
   -- the limit is positive and finite almost everywhere on `T`
   refine (h_int hY).trans (measure_mono_ae ?_)
-  have h_fin := (h_meas _ hZ).restrict.ae_eq_zero_and_eq_top_of_lintegral_div_mul_ne_top
+  have h_fin := (h_meas _ hZ).restrict.ae_eq_zero_imp_and_eq_top_imp_of_lintegral_div_mul_ne_top
     (h_meas _ h_one).restrict aemeasurable_const
     (by simpa using ne_top_of_le_ne_top (measure_ne_top P T) (h_int h_one) :
       ∫⁻ ω in T, (1 : Ω → ℝ≥0∞) ω / Z ω * 1 ∂P ≠ ∞)

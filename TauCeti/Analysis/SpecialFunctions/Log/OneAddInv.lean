@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
+import TauCeti.Algebra.Order.Field.InvOneAdd
+import TauCeti.Analysis.Normed.Group.InvOneAdd
 import TauCeti.Basic.ENNReal.Real
 import TauCeti.Data.ENNReal.Inv
 
@@ -25,9 +27,7 @@ agrees with `log (1 + 1 / n)` up to `O(n⁻⁵)`. Summed over `n`, they give two
 right order `1 / (2n)` for `harmonic n - log n - γ`.
 
 The file also bounds the increments of `x ↦ log (1 + x⁻¹)` on `(0, ∞)`, and shows that this function
-is uniformly convex at midpoints for the distance `|(1 + x)⁻¹ - (1 + y)⁻¹|`. The square of the same
-distance bounds from below the excess of `y / x + x / y` over `2`, also when the two ratios have
-weights.
+is uniformly convex at midpoints for the distance `|(1 + x)⁻¹ - (1 + y)⁻¹|`.
 
 These bounds are also stated in `ℝ≥0∞`. There the function is
 `x ↦ (ENNReal.log (1 + x⁻¹)).toENNReal`, with the value `∞` at `0` and `0` at `∞`, and the bound on
@@ -45,16 +45,6 @@ the increments is stated without subtraction, between `x` and a point `(1 - t) *
 * `Real.log_one_add_inv_sub_log_one_add_inv_le`:
   `log (1 + z⁻¹) - log (1 + x⁻¹) ≤ (x - z) / (z (1 + x))` for `x, z > 0`.
 * `Real.log_one_add_inv_midpoint_add_le`: uniform convexity of `x ↦ log (1 + x⁻¹)` at midpoints.
-* `Real.sq_inv_one_add_sub_inv_one_add`, `Real.sq_inv_one_add_sub_inv_one_add_le_one`: a formula and
-  a bound for `((1 + x)⁻¹ - (1 + y)⁻¹) ^ 2`.
-* `Real.two_add_sq_inv_one_add_sub_inv_one_add_le`: for `x, y > 0` and `a, b ∈ [0, 1]`,
-  `2 + ((1 + x)⁻¹ - (1 + y)⁻¹) ^ 2 ≤ y / x * a + x / y * b + (3 * (1 - a) + 3 * (1 - b))`.
-* `ENNReal.sq_eNorm_toReal_inv_one_add_sub`: for finite `x` and `y` in `ℝ≥0∞`, the square of the
-  distance between `(1 + x)⁻¹` and `(1 + y)⁻¹` is the corresponding real square for `x.toReal` and
-  `y.toReal`.
-* `ENNReal.two_add_sq_eNorm_toReal_inv_one_add_sub_le`: the lower bound on
-  `y / x * a + x / y * b` for `x`, `y`, `a` and `b` in `ℝ≥0∞`, with `x` and `y` positive and
-  finite and `a, b ≤ 1`.
 * `ENNReal.toENNReal_log_one_add_inv_ofReal`: on positive real numbers, the function
   `x ↦ log (1 + x⁻¹)` on `ℝ≥0∞` is the real one.
 * `ENNReal.toENNReal_log_one_add_inv_midpoint_add_le`: uniform convexity of `x ↦ log (1 + x⁻¹)` at
@@ -137,57 +127,15 @@ theorem log_one_add_inv_sub_log_one_add_inv_le {x z : ℝ} (hx : 0 < x) (hz : 0 
   field_simp
   ring
 
-/-- The square of the difference of `1 / (1 + x)` and `1 / (1 + y)`, as a single fraction. -/
-theorem sq_inv_one_add_sub_inv_one_add {x y : ℝ} (hx : 1 + x ≠ 0) (hy : 1 + y ≠ 0) :
-    ((1 + x)⁻¹ - (1 + y)⁻¹) ^ 2 = (x - y) ^ 2 / ((1 + x) ^ 2 * (1 + y) ^ 2) := by
-  field_simp
-  ring
-
-/-- For `x, y ≥ 0`, the square of the difference of `1 / (1 + x)` and `1 / (1 + y)` is at most
-`1`. -/
-theorem sq_inv_one_add_sub_inv_one_add_le_one {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
-    ((1 + x)⁻¹ - (1 + y)⁻¹) ^ 2 ≤ 1 :=
-  (sq_le_one_iff_abs_le_one _).2 <| abs_sub_le_of_nonneg_of_le
-    (by positivity) (inv_le_one_of_one_le₀ (by linarith))
-    (by positivity) (inv_le_one_of_one_le₀ (by linarith))
-
-/-- For positive real numbers `x` and `y`, a lower bound on the sum of their two ratios with weights
-`a, b ∈ [0, 1]`: up to an error controlled by the deficits `1 - a` and `1 - b`, it exceeds `2` by at
-least the square of `1 / (1 + x) - 1 / (1 + y)`. -/
-theorem two_add_sq_inv_one_add_sub_inv_one_add_le {x y a b : ℝ} (hx : 0 < x) (hy : 0 < y)
-    (ha0 : 0 ≤ a) (ha : a ≤ 1) (hb0 : 0 ≤ b) (hb : b ≤ 1) :
-    2 + ((1 + x)⁻¹ - (1 + y)⁻¹) ^ 2 ≤ y / x * a + x / y * b + (3 * (1 - a) + 3 * (1 - b)) := by
-  have hd_eq := sq_inv_one_add_sub_inv_one_add
-    (by positivity : 1 + x ≠ 0) (by positivity : 1 + y ≠ 0)
-  have hd1 := sq_inv_one_add_sub_inv_one_add_le_one hx.le hy.le
-  set d := ((1 + x)⁻¹ - (1 + y)⁻¹) ^ 2
-  have h_ratio : y / x + x / y = 2 + (x - y) ^ 2 / (x * y) := by field_simp; ring
-  have hd_le : d ≤ (x - y) ^ 2 / (x * y) := by
-    have : x * y ≤ (1 + x) ^ 2 * (1 + y) ^ 2 := by gcongr <;> nlinarith
-    rw [hd_eq]
-    gcongr
-  -- bound the two weights below by their minimum
-  set m := min a b
-  have hma : m ≤ a := min_le_left _ _
-  have hmb : m ≤ b := min_le_right _ _
-  have : m ≤ 1 := hma.trans ha
-  have : 0 ≤ m := le_min ha0 hb0
-  have h1 : 1 - m ≤ (1 - a) + (1 - b) := by rcases min_choice a b with h | h <;> linarith
-  have h2 : (y / x + x / y) * m ≤ y / x * a + x / y * b := by
-    rw [add_mul]
-    gcongr
-  have h3 : (2 + d) * m ≤ (y / x + x / y) * m := by rw [h_ratio]; gcongr
-  nlinarith
-
 /-- Uniform convexity of `x ↦ log (1 + 1 / x)` at midpoints: for `x, y > 0`, the value at the
 midpoint is smaller than the mean of the values at `x` and `y` by at least a tenth of the square of
 `1 / (1 + x) - 1 / (1 + y)`. -/
 theorem log_one_add_inv_midpoint_add_le {x y : ℝ} (hx : 0 < x) (hy : 0 < y) :
     log (1 + (2⁻¹ * x + 2⁻¹ * y)⁻¹) + 10⁻¹ * ((1 + x)⁻¹ - (1 + y)⁻¹) ^ 2
       ≤ 2⁻¹ * log (1 + x⁻¹) + 2⁻¹ * log (1 + y⁻¹) := by
-  have hd_eq := sq_inv_one_add_sub_inv_one_add
+  have hd_eq := TauCeti.sq_inv_one_add_sub_inv_one_add
     (by positivity : 1 + x ≠ 0) (by positivity : 1 + y ≠ 0)
-  have hd1 := sq_inv_one_add_sub_inv_one_add_le_one hx.le hy.le
+  have hd1 := TauCeti.sq_inv_one_add_sub_inv_one_add_le_one hx.le hy.le
   set d := ((1 + x)⁻¹ - (1 + y)⁻¹) ^ 2
   have hd0 : 0 ≤ d := sq_nonneg _
   -- the product of the values at `x` and `y` exceeds the square of the value at the midpoint
@@ -222,36 +170,6 @@ theorem log_one_add_inv_midpoint_add_le {x y : ℝ} (hx : 0 < x) (hy : 0 < y) :
   linarith
 
 end Real
-
-/-- For finite `x` and `y` in `ℝ≥0∞`, the square of the distance between `1 / (1 + x)` and
-`1 / (1 + y)` is the corresponding real square for `x.toReal` and `y.toReal`. -/
-theorem ENNReal.sq_eNorm_toReal_inv_one_add_sub {x y : ℝ≥0∞} (hx : x ≠ ∞) (hy : y ≠ ∞) :
-    ‖(1 + x)⁻¹.toReal - (1 + y)⁻¹.toReal‖ₑ ^ 2
-      = .ofReal (((1 + x.toReal)⁻¹ - (1 + y.toReal)⁻¹) ^ 2) := by
-  rw [ENNReal.toReal_inv_one_add hx, ENNReal.toReal_inv_one_add hy, Real.eNorm_eq_ofReal_abs,
-    ← ENNReal.ofReal_pow (abs_nonneg _), sq_abs]
-
-/-- For positive and finite `x` and `y` in `ℝ≥0∞`, a lower bound on the sum of their two ratios with
-weights `a, b ≤ 1`: up to an error controlled by the deficits `1 - a` and `1 - b`, it exceeds `2` by
-at least the square of the distance between `1 / (1 + x)` and `1 / (1 + y)`. -/
-theorem ENNReal.two_add_sq_eNorm_toReal_inv_one_add_sub_le {x y a b : ℝ≥0∞} (hx0 : x ≠ 0)
-    (hx : x ≠ ∞) (hy0 : y ≠ 0) (hy : y ≠ ∞) (ha : a ≤ 1) (hb : b ≤ 1) :
-    2 + ‖(1 + x)⁻¹.toReal - (1 + y)⁻¹.toReal‖ₑ ^ 2
-      ≤ y / x * a + x / y * b + (3 * (1 - a) + 3 * (1 - b)) := by
-  rw [ENNReal.sq_eNorm_toReal_inv_one_add_sub hx hy]
-  lift a to ℝ≥0 using ne_top_of_le_ne_top ENNReal.one_ne_top ha
-  lift b to ℝ≥0 using ne_top_of_le_ne_top ENNReal.one_ne_top hb
-  have ha' : (a : ℝ) ≤ 1 := by exact_mod_cast ha
-  have hb' : (b : ℝ) ≤ 1 := by exact_mod_cast hb
-  have hx_pos := ENNReal.toReal_pos hx0 hx
-  have hy_pos := ENNReal.toReal_pos hy0 hy
-  have h := ENNReal.ofReal_le_ofReal
-    (Real.two_add_sq_inv_one_add_sub_inv_one_add_le hx_pos hy_pos a.coe_nonneg ha' b.coe_nonneg hb')
-  have : 0 ≤ 1 - (a : ℝ) := sub_nonneg.2 ha'
-  have : 0 ≤ 1 - (b : ℝ) := sub_nonneg.2 hb'
-  simpa (disch := first | positivity | assumption) only [ENNReal.ofReal_add, ENNReal.ofReal_mul,
-    ENNReal.ofReal_sub, ENNReal.ofReal_div_of_pos, ENNReal.ofReal_one, ENNReal.ofReal_ofNat,
-    ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_toReal] using h
 
 /-- On positive real numbers, the function `x ↦ log (1 + 1 / x)` from `[0, ∞]` to `[0, ∞]` is the
 real one. -/

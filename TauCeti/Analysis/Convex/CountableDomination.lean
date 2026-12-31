@@ -26,8 +26,8 @@ a measure, this holds almost everywhere.
   set.
 * `Convex.exists_forall_le_two_pow_mul_of_liminf_mem`: the domination of a sequence, in a convex set
   closed under lower limits.
-* `Convex.exists_forall_tendsto_mul_zero_of_liminf_mem`: the convergence of `c n * X n` to `0` where
-  one element of the set is finite.
+* `Convex.exists_forall_tendsto_mul_zero_of_liminf_mem`: the convergence of `c n * X n` to `0`
+  wherever a particular element `W` of the set, which dominates the sequence `X`, is finite.
 -/
 
 public section

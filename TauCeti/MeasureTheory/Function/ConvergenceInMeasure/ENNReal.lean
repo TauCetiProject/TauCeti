@@ -9,8 +9,8 @@ public import Mathlib.Analysis.Normed.Group.Real
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
 import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
-import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
-import TauCeti.Analysis.SpecialFunctions.Log.OneAddInv
+import TauCeti.Analysis.Normed.Group.InvOneAdd
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.OuterMeasure.FastSubsequence
 import TauCeti.Topology.Instances.ENNReal
 
@@ -57,15 +57,10 @@ theorem exists_strictMono_ae_exists_tendsto_of_tendsto_lintegral {X : ℕ → α
   -- the sequence `f` is Cauchy in measure, by Markov's inequality
   have h_meas (ε : ℝ≥0∞) (hε : ε ≠ 0) :
       Tendsto (fun q : ℕ × ℕ ↦ μ {a | ε ≤ ‖f q.1 a - f q.2 a‖ₑ}) atTop (𝓝 0) := by
-    obtain rfl | hε_top := eq_or_ne ε ∞
-    · simp
-    have h_div := ENNReal.Tendsto.div_const h (.inr (pow_ne_zero p hε))
-    rw [ENNReal.zero_div] at h_div
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h_div (fun _ ↦ zero_le)
-      fun q ↦ ?_
-    calc μ {a | ε ≤ ‖f q.1 a - f q.2 a‖ₑ} ≤ μ {a | ε ^ p ≤ ‖f q.1 a - f q.2 a‖ₑ ^ p} :=
-          measure_mono (ofPred_subset_ofPred.2 fun a ha ↦ pow_le_pow_left₀ zero_le ha p)
-      _ ≤ _ := meas_ge_le_lintegral_div (by fun_prop) (pow_ne_zero p hε) (ENNReal.pow_ne_top hε_top)
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      (tendsto_measure_ge_of_tendsto_lintegral (.of_forall fun q ↦ by fun_prop) h
+        (ENNReal.pow_pos hε.bot_lt p)) (fun _ ↦ zero_le) fun q ↦ ?_
+    exact measure_mono (ofPred_subset_ofPred.2 fun a ha ↦ pow_le_pow_left₀ zero_le ha p)
   -- so the increments of `f` along a subsequence are summable almost everywhere
   obtain ⟨φ, hφ, h_sum⟩ := exists_strictMono_ae_forall_tsum_ne_top (κ := Unit) (μ := μ)
     (Q := fun _ _ n m a ↦ ‖f n a - f m a‖ₑ) (by simp) fun _ _ ↦ h_meas
@@ -80,13 +75,12 @@ theorem exists_strictMono_ae_exists_tendsto_of_tendsto_lintegral {X : ℕ → α
   exact ENNReal.Tendsto.sub (ENNReal.tendsto_ofReal hg).inv tendsto_const_nhds (.inr (by simp))
 
 /-- Let `μ` be a finite measure, `X n` almost everywhere measurable functions which are positive and
-finite almost everywhere, and `a n` almost everywhere measurable weights with values in `[0, 1]`
+finite almost everywhere, and `a n` almost everywhere measurable weights with values in `[0, ∞]`
 which tend to `1` almost everywhere. If `∫⁻ X j / X k * a k ∂μ` is at most the mass of `μ` for all
 `j` and `k`, then a subsequence of `X` converges almost everywhere in `[0, ∞]`. -/
 theorem exists_strictMono_ae_exists_tendsto_of_lintegral_div_mul_le [IsFiniteMeasure μ]
     {X a : ℕ → α → ℝ≥0∞} (hX : ∀ k, AEMeasurable (X k) μ)
     (hX_ne : ∀ k, ∀ᵐ ω ∂μ, X k ω ≠ 0 ∧ X k ω ≠ ∞) (ha : ∀ k, AEMeasurable (a k) μ)
-    (ha_one : ∀ k, ∀ᵐ ω ∂μ, a k ω ≤ 1)
     (ha_lim : ∀ᵐ ω ∂μ, Tendsto (fun k ↦ a k ω) atTop (𝓝 1))
     (h_le : ∀ j k, ∫⁻ ω, X j ω / X k ω * a k ω ∂μ ≤ μ univ) :
     ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ᵐ ω ∂μ, ∃ l, Tendsto (fun n ↦ X (φ n) ω) atTop (𝓝 l) := by
@@ -111,8 +105,8 @@ theorem exists_strictMono_ae_exists_tendsto_of_lintegral_div_mul_le [IsFiniteMea
       _ ≤ ∫⁻ ω, X k ω / X j ω * a j ω + X j ω / X k ω * a k ω +
             (3 * (1 - a j ω) + 3 * (1 - a k ω)) ∂μ := by
           refine lintegral_mono_ae ?_
-          filter_upwards [hX_ne j, hX_ne k, ha_one j, ha_one k] with ω hj hk haj hak
-          exact ENNReal.two_add_sq_eNorm_toReal_inv_one_add_sub_le hj.1 hj.2 hk.1 hk.2 haj hak
+          filter_upwards [hX_ne j, hX_ne k] with ω hj hk
+          exact ENNReal.two_add_sq_eNorm_toReal_inv_one_add_sub_le hj.1 hj.2 hk.1 hk.2 _ _
       _ = ∫⁻ ω, X k ω / X j ω * a j ω ∂μ + ∫⁻ ω, X j ω / X k ω * a k ω ∂μ +
             (∫⁻ ω, 3 * (1 - a j ω) ∂μ + ∫⁻ ω, 3 * (1 - a k ω) ∂μ) := by
           rw [lintegral_add_left' (by fun_prop), lintegral_add_left' (by fun_prop),
