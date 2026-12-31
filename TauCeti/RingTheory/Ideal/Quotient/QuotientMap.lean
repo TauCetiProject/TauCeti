@@ -33,8 +33,7 @@ are bijective modulo `I` compose (`Ideal.quotientMap_comp_bijective`). Conversel
 `ψ ∘ φ` that is bijective modulo `I`, with `φ` surjective modulo `I`, both `φ` and `ψ` are bijective
 modulo `I` (`Ideal.quotientMap_bijective_of_comp_of_surjective`). Bijectivity on quotients is
 invariant under ring isomorphisms of the source and of the target that carry the ideals to each
-other (`Ideal.quotientMap_bijective_iff_of_ringEquiv`), and if `R ⧸ I → S ⧸ K` is injective, then
-`I` is the contraction of `K` (`Ideal.comap_eq_of_quotientMap_injective`).
+other (`Ideal.quotientMap_bijective_iff_of_ringEquiv`).
 
 Finally, `Ideal.map_comap_of_quotientMap_surjective` generalises Mathlib's
 `Ideal.map_comap_of_surjective`: if `f` is surjective modulo `J S` for an ideal `J` of `R`, then
@@ -81,14 +80,6 @@ theorem quotientMap_bijective_congr {φ φ' : R →+* S} (e : φ = φ') {I : Ide
     Function.Bijective (quotientMap (I.map φ') φ' le_comap_map) := by
   subst e
   exact h
-
-/-- If the map `R ⧸ I → S ⧸ K` induced by `f` is injective, then the contraction of `K` to `R` is
-`I`. Mathlib's `Ideal.quotientMap_injective'` is the converse. -/
-theorem comap_eq_of_quotientMap_injective {I : Ideal R} {h : I ≤ K.comap f}
-    (hinj : Function.Injective (quotientMap K f h)) : K.comap f = I :=
-  le_antisymm (fun a ha ↦ Ideal.Quotient.eq_zero_iff_mem.mp <| hinj <| by
-    rw [quotientMap_mk, map_zero]
-    exact Ideal.Quotient.eq_zero_iff_mem.mpr ha) h
 
 /-- Bijectivity of a map of quotients is invariant under ring isomorphisms: if `f : A → B` and
 `f' : A' → B'` correspond to each other under `eA : A ≃+* A'` and `eB : B ≃+* B'`, and these carry

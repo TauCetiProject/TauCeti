@@ -137,9 +137,9 @@ theorem comap_stalkMap_comparison_maximalIdeal_pow (k : ℕ) :
     (maximalIdeal ((complexSchemeAnalytification.obj X).obj.left.presheaf.stalk x) ^ k).comap
         ((comparison X).left.stalkMap x).hom =
       maximalIdeal ((forgetToLocallyRingedSpace.obj X).left.presheaf.stalk
-        ((comparison X).left.base x)) ^ k :=
-  Ideal.comap_eq_of_quotientMap_injective
-    (quotientMap_stalkMap_comparison_bijective X x k).injective
+        ((comparison X).left.base x)) ^ k := by
+  have h := (quotientMap_stalkMap_comparison_bijective X x k).injective
+  rwa [Ideal.quotientMap, Ideal.injective_lift_iff, ← RingHom.comap_ker, Ideal.mk_ker] at h
 
 /-- **Analytic jets are algebraic.** Every analytic germ at `x` is congruent, modulo the `k`-th
 power of the maximal ideal, to the image of an element of the algebraic local ring. -/
