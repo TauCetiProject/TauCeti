@@ -195,6 +195,14 @@ theorem add_tmul (s s' : S) (p : P) : tmul f (s + s') p = tmul f s p + tmul f s'
 theorem tmul_add (s : S) (p p' : P) : tmul f s (p + p') = tmul f s p + tmul f s p' :=
   BalancedTensorProduct.tmul_add ℤ R (Scalars.of f s) p p'
 
+theorem sum_tmul {ι : Type*} (t : Finset ι) (s : ι → S) (p : P) :
+    tmul f (∑ i ∈ t, s i) p = ∑ i ∈ t, tmul f (s i) p := by
+  simp only [tmul_def, map_sum, BalancedTensorProduct.sum_tmul]
+
+theorem tmul_sum {ι : Type*} (t : Finset ι) (s : S) (p : ι → P) :
+    tmul f s (∑ i ∈ t, p i) = ∑ i ∈ t, tmul f s (p i) :=
+  BalancedTensorProduct.tmul_sum ℤ R t (Scalars.of f s) p
+
 @[simp]
 theorem tmul_neg (s : S) (p : P) : tmul f s (-p) = -tmul f s p :=
   BalancedTensorProduct.tmul_neg ℤ R (Scalars.of f s) p

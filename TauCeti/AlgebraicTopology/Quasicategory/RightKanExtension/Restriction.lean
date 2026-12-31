@@ -26,7 +26,8 @@ right Kan extensions of a map, with a fixed restriction to `B₀`, form a contra
 For the lifting against `∂Δ[0] ⟶ Δ[0]` one extends a single map strictly
 (`SSet.exists_forall_isLimit_pointwiseCone`). For the lifting against `∂Δ[n + 1] ⟶ Δ[n + 1]` one
 extends a map from a union to the prism `B ⊗ Δ[n + 1]`
-(`SSet.comma.exists_extension_unionProd_boundary`); this step works for every subcomplex of `B`.
+(`SSet.comma.exists_extension_unionProd_boundary`); this step works for every subcomplex of `B`
+(`SSet.exists_lift_pre_boundary`).
 
 ## Main definitions
 
@@ -40,6 +41,8 @@ extends a map from a union to the prism `B ⊗ Δ[n + 1]`
 
 * `SSet.exists_forall_isLimit_pointwiseCone_fullEnhancedSubcategory_ι`: the existence of strict
   right Kan extensions along the inclusion of a full subcategory.
+* `SSet.exists_lift_pre_boundary`: a map `∂Δ[n + 1] ⟶ Fun(B, D)` extends to `Δ[n + 1]`, with a given
+  restriction to a subcomplex of `B`, if its last vertex is a right Kan extension.
 * `SSet.rightKanExtensions.rlp_restriction`: for a full subcategory, the restriction is a trivial
   fibration.
 * `SSet.rightKanExtensions.kanComplex_and_isWeaklyContractible_fiber`: its fibres are contractible
@@ -199,6 +202,24 @@ lemma rightKanExtensions.restriction_app_coe {n : SimplexCategoryᵒᵖ}
 
 end defs
 
+/-- A lifting problem of `∂Δ[n + 1] ⟶ Δ[n + 1]` against the restriction `Fun(B, D) ⟶ Fun(S, D)` to a
+subcomplex `S` has a solution if the last vertex of the boundary is sent to a map all of whose
+pointwise cones along `S` are limit cones. -/
+theorem exists_lift_pre_boundary [Quasicategory B] [Quasicategory D] {G' : B ⟶ D}
+    {S : B.Subcomplex}
+    (hG' : ∀ b, slice.IsLimit _ (comma.pointwiseCone S.ι b G' rfl)) {n : ℕ}
+    (t : (∂Δ[n + 1] : SSet.{u}) ⟶ (ihom B).obj D)
+    (ht : t.app _ (boundary.vertex n (Fin.last (n + 1))) = (ihomObj₀Equiv B D).symm G')
+    (b : Δ[n + 1] ⟶ (ihom (S : SSet)).obj D) (w : t ≫ (pre S.ι).app D = ∂Δ[n + 1].ι ≫ b) :
+    ∃ l : Δ[n + 1] ⟶ (ihom B).obj D, ∂Δ[n + 1].ι ≫ l = t ∧ l ≫ (pre S.ι).app D = b := by
+  refine exists_lift_pre_of_exists_extension_unionProd S ∂Δ[n + 1] t b w
+    fun f hf _ ↦ comma.exists_extension_unionProd_boundary S f fun x ↦ ?_
+  have hG : G' = lift (𝟙 B) (const (boundary.vertex n (Fin.last (n + 1)))) ≫
+      unionProd.ι₁ S _ ≫ f := by
+    rw [hf, ← ihomObj₀Equiv_app, ht, Equiv.apply_symm_apply]
+  rw [← hG]
+  exact hG' x
+
 namespace rightKanExtensions
 
 /-- For an arbitrary subcomplex `S` of a quasicategory, the restriction to `S` of right Kan
@@ -211,15 +232,11 @@ theorem hasLiftingProperty_boundary_restriction [Quasicategory B] [Quasicategory
   have w : (t ≫ (rightKanExtensions D S.ι).ι) ≫ (pre S.ι).app D =
       ∂Δ[n + 1].ι ≫ b ≫ (rightKanExtendable D S.ι).ι := by
     rw [Category.assoc, ← restriction_ι, reassoc_of% sq.w]
-  obtain ⟨l, h₁, h₂⟩ := exists_lift_pre_of_exists_extension_unionProd S ∂Δ[n + 1] _ _ w
-    fun f hf _ ↦ comma.exists_extension_unionProd_boundary S f fun x ↦ by
-      -- The restriction of `f` to the last end is the value of `t` at the last vertex.
-      have hv : ihomObj₀Equiv B D (t.app _ (boundary.vertex n (Fin.last (n + 1)))).val =
-          lift (𝟙 B) (const (boundary.vertex n (Fin.last (n + 1)))) ≫ unionProd.ι₁ S _ ≫ f := by
-        rw [hf, ← ihomObj₀Equiv_app, NatTrans.comp_app_apply, Subfunctor.ι_app,
-          TypeCat.ofHom_apply]
-      rw [← hv]
-      exact (mem_rightKanExtensions_obj_zero_iff _).1 (t.app _ _).property x
+  obtain ⟨l, h₁, h₂⟩ := exists_lift_pre_boundary
+    (G' := ihomObj₀Equiv B D (t.app _ (boundary.vertex n (Fin.last (n + 1)))).val)
+    ((mem_rightKanExtensions_obj_zero_iff _).1 (t.app _ _).property) _
+    (by rw [NatTrans.comp_app_apply, Subfunctor.ι_app, TypeCat.ofHom_apply,
+      Equiv.symm_apply_apply]) _ w
   -- The vertices of `Δ[n + 1]` lie in the boundary, so the lift stays in the full subcategory.
   have := hasLiftingProperty_fullEnhancedSubcategory_ι (X := (ihom B).obj D)
     (fun G ↦ ∀ b, slice.IsLimit _ (comma.pointwiseCone S.ι b (ihomObj₀Equiv B D G) rfl))

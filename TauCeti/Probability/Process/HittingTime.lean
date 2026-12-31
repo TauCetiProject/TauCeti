@@ -14,7 +14,7 @@ public import Mathlib.Topology.MetricSpace.HausdorffDistance
 public import Mathlib.Topology.Order.Cadlag
 import Mathlib.Topology.Metrizable.Uniformity
 import Mathlib.Topology.Order.IntermediateValue
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Probability.Process.Version
 import TauCeti.Topology.Order.LeftRight
 
@@ -68,6 +68,10 @@ Without topology or path-continuity hypotheses, post-composition and negation (i
 shifted processes over a `SubtractionCommMonoid`) pull target sets back through preimages,
 indistinguishable processes have a.e. equal hitting times, and entrance into a union of two sets
 is the minimum of the two entrances (on a conditionally complete linear order).
+Restrict the measure to the event that the entrance time is finite. For indistinguishable processes
+the images of these measures under the position at this time, in the sense of `Measure.map`, are
+equal (`ProbabilityTheory.Indistinguishable.map_restrict_stoppedValue_hittingAfter_eq`). They are
+the laws of these positions if the positions are almost everywhere measurable.
 
 ## References
 
@@ -90,6 +94,23 @@ theorem hittingAfter_ae_eq {ι Ω E : Type*} [Preorder ι] [InfSet ι] {_ : Meas
     (fun ω ↦ Function.hittingAfter (X · ω) s a) =ᵐ[P]
       fun ω ↦ Function.hittingAfter (Y · ω) s a := by
   classical exact h.mono fun _ hω ↦ by simp only [Function.hittingAfter_def, hω]
+
+/-- For indistinguishable processes, restrict the measure to the event that the first hitting time
+of a set after a given starting time is finite, and take the image under the position at this time,
+in the sense of `Measure.map`. The two results are equal. They are the laws of the positions on
+this event if the positions are almost everywhere measurable, which the equality does not need. -/
+theorem map_restrict_stoppedValue_hittingAfter_eq {ι Ω E : Type*} [Preorder ι] [InfSet ι]
+    [Nonempty ι] [MeasurableSpace E] {_ : MeasurableSpace Ω} {P : Measure Ω} {X Y : ι → Ω → E}
+    (h : X ≡ᵐ[P] Y) (s : Set E) (a : ι) :
+    (P.restrict {ω | Function.hittingAfter (X · ω) s a ≠ ⊤}).map
+        (stoppedValue X fun ω ↦ Function.hittingAfter (X · ω) s a) =
+      (P.restrict {ω | Function.hittingAfter (Y · ω) s a ≠ ⊤}).map
+        (stoppedValue Y fun ω ↦ Function.hittingAfter (Y · ω) s a) := by
+  have hs : {ω | Function.hittingAfter (X · ω) s a ≠ ⊤} =ᵐ[P]
+      {ω | Function.hittingAfter (Y · ω) s a ≠ ⊤} :=
+    (h.hittingAfter_ae_eq s a).preimage {t | t ≠ ⊤}
+  rw [Measure.restrict_congr_set hs]
+  exact Measure.map_congr (ae_restrict_of_ae (h.mono fun ω hω ↦ by simp [stoppedValue, hω]))
 
 end ProbabilityTheory.Indistinguishable
 

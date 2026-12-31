@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors, Richard Eager
 module
 
 public import TauCeti.CategoryTheory.Triangulated.Orthogonal.Basic
+import TauCeti.CategoryTheory.Adjunction.IsoUnit
+import TauCeti.CategoryTheory.Localization.Bousfield
 import TauCeti.CategoryTheory.ObjectProperty.Orthogonal
 
 /-!
@@ -16,6 +18,9 @@ Let `L ⊣ R` be an adjunction, where the target of `R` has zero morphisms and t
 triangle, it kills the third object (`CategoryTheory.Adjunction.isZero_obj_obj₃_of_isIso_map`). The
 target of `R` needs no shift or triangulated structure. The kernel of `R` is the right orthogonal of
 the essential image of `L` (`CategoryTheory.Adjunction.rightOrthogonal_essImage_iff`).
+
+When the first map is a counit at `A`, it suffices that the unit at `R A` is an epimorphism
+(`CategoryTheory.Adjunction.isZero_obj_of_distTriang_counit`).
 -/
 
 public section
@@ -38,12 +43,14 @@ third object. -/
 theorem isZero_obj_obj₃_of_isIso_map {T : Triangle D} (hT : T ∈ distTriang D)
     (h : IsIso (R.map T.mor₁)) : IsZero (R.obj T.obj₃) := by
   apply (adj.rightOrthogonal_essImage_iff _).1
-  apply L.essImage.rightOrthogonal_obj₃_of_isColocal hT
-  -- On objects of the image, postcomposition corresponds under adjunction to
-  -- postcomposition with the isomorphism `R.map T.mor₁`.
-  rw [← L.isoClosure_eq_essImage, ObjectProperty.isoClosure_isColocal]
-  rintro _ ⟨X, rfl⟩
-  exact (adj.comp_map_bijective_iff T.mor₁ X).1
-    (ObjectProperty.isColocal_of_isIso ⊤ (R.map T.mor₁) X trivial)
+  exact L.essImage.rightOrthogonal_obj₃_of_isColocal hT ((adj.isColocal_essImage_iff _).2 h)
+
+/-- If the unit at `R A` is an epimorphism, `R` kills the third object of any distinguished
+triangle starting with the counit at `A`, provided the essential image of `L` is stable under
+the shift by `-1`. In particular, the hypothesis on the unit holds when `L` is full. -/
+theorem isZero_obj_of_distTriang_counit {A B : D} [Epi (adj.unit.app (R.obj A))]
+    {g : A ⟶ B} {h : B ⟶ (L.obj (R.obj A))⟦(1 : ℤ)⟧}
+    (hT : Triangle.mk (adj.counit.app A) g h ∈ distTriang D) : IsZero (R.obj B) :=
+  adj.isZero_obj_obj₃_of_isIso_map hT (adj.isIso_map_counit_app_of_epi_unit_app A)
 
 end CategoryTheory.Adjunction

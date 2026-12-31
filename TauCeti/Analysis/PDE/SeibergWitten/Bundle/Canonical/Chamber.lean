@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Solution
 public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Basic
 public import TauCeti.Topology.VectorBundle.SpinStructure.Twist.Basic
-import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CliffordProjection
+import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Clifford.Projection
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.WallCoordinate
 import TauCeti.Analysis.PDE.SeibergWitten.WallCoordinate
 import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
@@ -16,7 +16,7 @@ import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
 /-!
 # Large-parameter solutions on a symplectic four-manifold are irreducible
 
-Let `(X, g, j)` be a closed connected Riemannian four-manifold with an orthogonal almost complex
+Let `(X, g, j)` be a closed Riemannian four-manifold with an orthogonal almost complex
 structure whose Kähler form `ω` is closed, with its canonical `Spinᶜ` structure `s_ω`. Let `E` be a
 Hermitian line over `X`. Taubes's perturbation `η_r = F_{A₀}⁺ - (r / 4) ω`
 (`TauCeti.OrthonormalFrameBundle.canonicalPerturbation`) is used for the Seiberg–Witten equations of
@@ -43,6 +43,13 @@ for the model orientation `o`.
 * `TauCeti.OrthonormalFrameBundle.`
   `exists_forall_ge_exists_halfSpinor_ne_zero_of_selfDualPart_circleCurvature_twist_eq`: solutions
   at large `r` are irreducible.
+
+## Smoothness assumptions
+
+The irreducibility theorem assumes that the principal bundle of `s_ω ⊗ E` is smooth. This holds
+when the circle bundle of `E` is smooth (`TauCeti.SpinCStructure.instContMDiffFiberBundleTwist`),
+because the principal bundle of `s_ω` is smooth
+(`TauCeti.SmoothAlmostComplexStructure.contMDiffFiberBundle_canonicalSpinCStructure`).
 
 ## References
 
@@ -111,9 +118,6 @@ local notation "o[" x "]" => OrthonormalFrameLift.fiberOrientation (𝔰 : SpinC
   (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x
 
 variable {oX : Manifold.Orientation IB B (Fin (2 + 2))}
-  [ContMDiffFiberBundle ∞ SpinC
-    (canonicalSpinCStructure (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
-      (j.tangentLinearIsometryEquiv_apply_apply hj) hJ₀ hF e h₀ h₂).P IB IC]
   {A₀ : SmoothForm (IB.prod (𝓡 1))
     (ManifoldTotalSpace Circle (spinCDetCircleBundle 4 hpos
       (canonicalSpinCStructure (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
@@ -140,9 +144,7 @@ variable {JV : AlmostComplexStructure V}
   (hJV : ∀ w, JV (b.repr.symm w) =
     b.repr.symm ((J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) w))
 
-omit [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EB)] [ContMDiffFiberBundle ∞ SpinC
-    (canonicalSpinCStructure (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
-      (j.tangentLinearIsometryEquiv_apply_apply hj) hJ₀ hF e h₀ h₂).P IB IC] in
+omit [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EB)] in
 include hJV in
 /-- **The Kähler form is self-dual** for the orientation induced by the canonical `Spinᶜ` structure,
 when the frame `e` of the model is positive for `o`. -/
@@ -156,7 +158,7 @@ theorem kahlerTwoForm_mem_selfDualForms (he : (e.map b.repr.symm).toBasis.orient
   exact congrArg _ (hodgeStar_kahlerForm _ _ hJ₀ hF e h₀ h₂ o b hJV
     (hodgeStar_kahlerForm_model e h₀ h₂ o b hJV he) fun v ↦ by simp)
 
-variable [IB.Boundaryless] [T2Space B] [CompactSpace B] [ConnectedSpace B] [ChartedSpace EB B]
+variable [IB.Boundaryless] [T2Space B] [CompactSpace B] [Nonempty B] [ChartedSpace EB B]
   (L : B → Type) [TopologicalSpace (TotalSpace Circle L)] [∀ x, TopologicalSpace (L x)]
   [FiberBundle Circle L] [∀ x, MulAction Circleᵐᵒᵖ (L x)] [PrincipalBundle Circle L]
   [ContMDiffFiberBundle ∞ SpinC (SpinCStructure.twist L
@@ -164,7 +166,7 @@ variable [IB.Boundaryless] [T2Space B] [CompactSpace B] [ConnectedSpace B] [Char
       (j.tangentLinearIsometryEquiv_apply_apply hj) hJ₀ hF e h₀ h₂)).P IB IC]
 
 include hJV in
-/-- **Solutions at large parameter are irreducible.** Let `(X, g, j)` be a closed connected
+/-- **Solutions at large parameter are irreducible.** Let `(X, g, j)` be a nonempty closed
 Riemannian four-manifold with an orthogonal almost complex structure and closed Kähler form `ω`,
 oriented by its canonical `Spinᶜ` structure `s_ω` when the model frame `e` is positive for `o` (so
 that this is the orientation defined by `j`), let `E` be the Hermitian line of a circle bundle
@@ -174,7 +176,9 @@ connection `A` on the determinant circle bundle of `s_ω ⊗ E` and positive hal
 
 `F_A⁺ = q(ψ) + η_r + ζ`, `η_r = F_{A₀}⁺ - (r / 4) ω`,
 
-have `ψ x ≠ 0` for some `x`. The Dirac equation is not assumed. -/
+have `ψ x ≠ 0` for some `x`. The Dirac equation is not assumed.
+
+The principal bundle of `s_ω ⊗ E` is assumed smooth; see the module docstring. -/
 theorem exists_forall_ge_exists_halfSpinor_ne_zero_of_selfDualPart_circleCurvature_twist_eq
     (he : (e.map b.repr.symm).toBasis.orientation = o)
     (hoX : ∀ x, o[x] = oX.orientationAt x) (hω : (j.kahlerTwoForm hj).IsClosed)

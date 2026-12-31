@@ -59,6 +59,8 @@ comparison is in `TauCeti.QuantumGroups.QuantumInteger.Gaussian`.
 * `TauCeti.gaussianBinomial_mul_qPochhammer` and
   `TauCeti.gaussianBinomial_mul_qPochhammer_mul_qPochhammer`: the denominator-free product
   formulas.
+* `TauCeti.gaussianBinomial_add_sub_one_mul_qPochhammer`:
+  `[m + k - 1 m]_t (t;t)_m = (t^k;t)_m`, the coefficients of a q-binomial series.
 * `TauCeti.gaussianBinomial_mul_qFactorial_mul_qFactorial`: the factorial form
   `[n k]_t [k]_t! [n-k]_t! = [n]_t!` over every commutative semiring.
 * `TauCeti.gaussianBinomial_add_mul_gaussianBinomial_add`,
@@ -248,6 +250,15 @@ theorem gaussianBinomial_mul_qPochhammer (t : R) (n k : ℕ) :
           prod_eq_zero (mem_range.2 hkn) (by simp)
         rw [hzero] at e₁ e₂ ⊢
         linear_combination (1 - t ^ (k + 1)) * e₁ + t ^ (k + 1) * e₂
+
+/-- The coefficients of the q-binomial series at the parameter `t ^ k`, without division:
+`[m + k - 1 m]_t (t;t)_m = (t^k;t)_m`. For `k = 0` both sides vanish unless `m = 0`. -/
+theorem gaussianBinomial_add_sub_one_mul_qPochhammer (t : R) (m k : ℕ) :
+    gaussianBinomial t (m + k - 1) m * qPochhammer t t m = qPochhammer (t ^ k) t m := by
+  rw [gaussianBinomial_mul_qPochhammer, qPochhammer_def,
+    ← prod_range_reflect fun i ↦ 1 - t ^ k * t ^ i]
+  refine prod_congr rfl fun i hi ↦ ?_
+  rw [← pow_add, show m + k - 1 - i = k + (m - 1 - i) by have := mem_range.1 hi; omega]
 
 /-- The factorial form of the product formula: for `k ≤ n`,
 `[n k]_t (t;t)_k (t;t)_(n-k) = (t;t)_n`. -/

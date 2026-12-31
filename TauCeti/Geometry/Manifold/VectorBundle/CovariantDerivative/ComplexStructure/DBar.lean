@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
+public import Mathlib.Topology.VectorBundle.Riemannian
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SecondCovariantDerivative
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Basic
 public import TauCeti.LinearAlgebra.Complex.LinearPart
+import TauCeti.Analysis.Normed.Operator.AntilinearPart
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
@@ -28,7 +30,14 @@ of the covariant derivative of a section `α` is
 Where `J² = -1` it is antilinear, `∂bar_∇ α (j v) = -J ∂bar_∇ α (v)`
 (`CovariantDerivative.covariantDBar_apply_apply`), and the derivative along `j v` is
 `∇_{j v} α = J ∇_v α - 2 J ∂bar_∇ α (v)`
-(`CovariantDerivative.covariantDerivative_apply_eq_sub_covariantDBar`).
+(`CovariantDerivative.covariantDerivative_apply_eq_sub_covariantDBar`). So the remaining part
+`∂_∇ α = ∇α - ∂bar_∇ α` is complex linear
+(`CovariantDerivative.isComplexLinear_covariantDerivative_sub_covariantDBar`), and `|∂_∇ α| ≤ |∇α|`
+where `j` and `J` are isometric
+(`CovariantDerivative.norm_covariantDerivative_sub_covariantDBar_le`). Where `J` does not
+increase norms, bounds on `∇α` and `∂bar_∇ α` show that `∇α` is nearly complex linear on pairs of
+vectors `(v, v')` with `v'` near `j v`
+(`CovariantDerivative.norm_covariantDerivative_add_le_of_norm_covariantDBar_le`).
 
 For a smooth section `α` and a smooth field `J`, `∂bar_∇ α` is a smooth section of `Hom(TM, V)`
 (`CovariantDerivative.contMDiff_covariantDBar`). Given a connection `∇ᵀ` on the tangent bundle,
@@ -40,8 +49,8 @@ its covariant derivative is expressed through the second covariant derivative `�
 the second covariant derivative in a `j`-rotated direction,
 `∇²α(u, j w) = J ∇²α(u, w) - 2 J (∇_u ∂bar_∇ α)(w) - ∇_{(∇_u j) w} α`
 (`CovariantDerivative.secondCovariantDerivative_apply_apply_eq_sub_covariantDBar`).
-No integrability of `j` and no metric are assumed, and only this last identity uses the
-compatibility of `∇` with `J`.
+No integrability of `j` is assumed, only the norm bound uses metrics, and only this last identity
+uses the compatibility of `∇` with `J`.
 -/
 
 public section
@@ -68,21 +77,20 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 section `α` of a bundle with a field `J` of complex structures, over a manifold with an almost
 complex structure `j`. -/
 def covariantDBar (α : Π x : M, V x) (x : M) : TangentSpace I x →L[ℝ] V x :=
-  (2⁻¹ : ℝ) • (cov α x + (J x).comp ((cov α x).comp (j.toEndomorphism x)))
+  (j.toEndomorphism x).antilinearPart (J x) (cov α x)
 
 /-- `∂bar_∇ α` evaluated on a vector. -/
 @[simp]
 theorem covariantDBar_apply (α : Π x : M, V x) (x : M) (v : TangentSpace I x) :
     cov.covariantDBar J j α x v = (2⁻¹ : ℝ) • (cov α x v + J x (cov α x (j x v))) := by
-  simp [covariantDBar]
+  simp [covariantDBar, ContinuousLinearMap.antilinearPart_apply]
 
 /-- Pointwise, `∂bar_∇ α` is the complex-antilinear part `TauCeti.complexAntilinearPart` of
 `∇α` for `j` and `J`. -/
 theorem toLinearMap_covariantDBar (α : Π x : M, V x) (x : M) :
     (cov.covariantDBar J j α x).toLinearMap = TauCeti.complexAntilinearPart
       (j.toEndomorphism x).toLinearMap (J x).toLinearMap (cov α x).toLinearMap := by
-  ext v
-  simp [covariantDBar_apply, TauCeti.complexAntilinearPart_apply]
+  rw [covariantDBar, ContinuousLinearMap.toLinearMap_antilinearPart]
 
 /-- `∂bar_∇ α` is antilinear: `∂bar_∇ α (j v) = -J ∂bar_∇ α (v)`. -/
 theorem covariantDBar_apply_apply (α : Π x : M, V x) {x : M} (hJ : ∀ a, J x (J x a) = -a)
@@ -101,6 +109,58 @@ theorem covariantDerivative_apply_eq_sub_covariantDBar (α : Π x : M, V x) {x :
     cov α x (j x v) = J x (cov α x v) - (2 : ℝ) • J x (cov.covariantDBar J j α x v) := by
   rw [covariantDBar_apply, map_smul, map_add, hJ]
   module
+
+/-- The `j`-linear part `∂_∇ α = ∇α - ∂bar_∇ α` of the covariant derivative is complex linear:
+`∂_∇ α (j v) = J ∂_∇ α (v)`. -/
+theorem isComplexLinear_covariantDerivative_sub_covariantDBar (α : Π x : M, V x) {x : M}
+    (hJ : ∀ a, J x (J x a) = -a) :
+    TauCeti.IsComplexLinear (j.toEndomorphism x).toLinearMap (J x).toLinearMap
+      (cov α x - cov.covariantDBar J j α x).toLinearMap := by
+  refine TauCeti.isComplexLinear_of_apply fun v ↦ ?_
+  simp only [ContinuousLinearMap.coe_coe, sub_apply]
+  rw [cov.covariantDerivative_apply_eq_sub_covariantDBar J j α hJ,
+    cov.covariantDBar_apply_apply J j α hJ, map_sub]
+  module
+
+/-- Where `j` and `J` preserve the norms, `|∂_∇ α| ≤ |∇α|` for the `j`-linear part
+`∂_∇ α = ∇α - ∂bar_∇ α` of the covariant derivative, since
+`∂_∇ α (v) = (∇_v α - J ∇_{j v} α) / 2`. -/
+theorem norm_covariantDerivative_sub_covariantDBar_le
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)] (α : Π x : M, V x) {x : M}
+    (hj : ∀ v : TangentSpace I x, ‖j x v‖ = ‖v‖) (hJ : ∀ a, ‖J x a‖ = ‖a‖) :
+    ‖cov α x - cov.covariantDBar J j α x‖ ≤ ‖cov α x‖ := by
+  refine ContinuousLinearMap.opNorm_le_bound _ (ContinuousLinearMap.opNorm_nonneg _) fun v ↦ ?_
+  have h : (cov α x - cov.covariantDBar J j α x) v =
+      (2⁻¹ : ℝ) • (cov α x v - J x (cov α x (j x v))) := by
+    rw [sub_apply, covariantDBar_apply]
+    module
+  have h₁ := norm_sub_le (cov α x v) (J x (cov α x (j x v)))
+  have h₂ := (cov α x).le_opNorm v
+  have h₃ := (cov α x).le_opNorm (j x v)
+  rw [hJ] at h₁
+  rw [hj] at h₃
+  rw [h, norm_smul, Real.norm_of_nonneg (by positivity)]
+  linarith
+
+/-- If `∇α` and `∂bar_∇ α` are bounded at a point where `J` does not increase norms, `∇α` is complex
+linear up to a small error on tangent vectors `v` and `v'` with `v'` near `j v`, since
+`∇_v α + J ∇_{v'} α = J ∇_{v' - j v} α + 2 ∂bar_∇ α (v)`. -/
+theorem norm_covariantDerivative_add_le_of_norm_covariantDBar_le
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)] (α : Π x : M, V x) {x : M}
+    (hJ : ∀ a, ‖J x a‖ ≤ ‖a‖) {A B a c : ℝ} (hA : ‖cov α x‖ ≤ A)
+    (hB : ‖cov.covariantDBar J j α x‖ ≤ B) {v v' : TangentSpace I x} (hv : ‖v‖ ≤ a)
+    (hv' : ‖v' - j x v‖ ≤ c) :
+    ‖cov α x v + J x (cov α x v')‖ ≤ A * c + 2 * B * a := by
+  have hsplit : cov α x v + J x (cov α x v') =
+      J x (cov α x (v' - j x v)) + (2 : ℝ) • cov.covariantDBar J j α x v := by
+    rw [covariantDBar_apply, map_sub, map_sub]
+    module
+  rw [hsplit]
+  refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
+  · exact (hJ _).trans ((cov α x).le_of_opNorm_le_of_le hA hv')
+  · rw [norm_smul, Real.norm_ofNat, mul_assoc]
+    gcongr
+    exact (cov.covariantDBar J j α x).le_of_opNorm_le_of_le hB hv
 
 end Basic
 
@@ -130,6 +190,7 @@ theorem contMDiff_covariantDBar
       (fun x ↦ TotalSpace.mk' (E →L[ℝ] F) (E := fun y ↦ TangentSpace I y →L[ℝ] V y) x
         (cov.covariantDBar J j α x)) := by
   have hD := cov.contMDiff_covariantDerivative (n := ∞) (by simpa using hα)
+  simp only [covariantDBar, ContinuousLinearMap.antilinearPart_def]
   exact (hD.add_section (hJ.clm_bundle_comp (hD.clm_bundle_comp
     j.toEndomorphism.contMDiff))).const_smul_section
 

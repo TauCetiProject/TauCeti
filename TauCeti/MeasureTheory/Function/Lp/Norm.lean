@@ -98,9 +98,8 @@ bounds.
   `MeasureTheory.Lp.norm_eq_lpNorm_of_restrict_coe_opens_top`: an element of `Lᵖ` over the whole
   space, written as the top open set, is an `Lᵖ` function for the measure itself, with the same
   norm.
-* `MeasureTheory.eLpNorm_restrict_coe_opens_top` and
-  `MeasureTheory.integral_restrict_coe_opens_top`: the `eLpNorm` and the integral of a function for
-  the restriction of a measure to the top open set are those for the measure itself.
+* `MeasureTheory.integral_restrict_coe_opens_top`: the integral of a function for the restriction of
+  a measure to the top open set is the integral for the measure itself.
 * `MeasureTheory.lpNorm_le_norm_of_ae_eq_of_le`: for `ν ≤ ν'`, the `Lᵖ(ν)` norm of a
   representative of an element of `Lᵖ(ν')` is at most its norm.
 * `MeasureTheory.Lp.ae_norm_le_norm_top`: an `L∞` function is bounded almost everywhere by its
@@ -130,7 +129,8 @@ bounds.
 * `MeasureTheory.MemLp.norm_toLp_le_of_eLpNorm_le`: an `eLpNorm` bound `‖g‖_q ≤ B ‖u‖_p` against
   a representative `u` of `v ∈ Lᵖ` is the norm bound `‖g‖ ≤ B ‖v‖`, with `g` read in `L^q`.
 * `MeasureTheory.Lp.norm_le_mul_norm_of_eLpNorm_le`: an `eLpNorm` bound `‖u‖_q ≤ B ‖v‖_p` between
-  representatives of `U ∈ L^q` and `V ∈ Lᵖ` is the norm bound `‖U‖ ≤ B ‖V‖`.
+  representatives of `U ∈ L^q` and `V ∈ Lᵖ` is the norm bound `‖U‖ ≤ B ‖V‖`;
+  `MeasureTheory.Lp.eLpNorm_le_mul_eLpNorm_of_norm_le` is the converse.
 * `MeasureTheory.memLp_and_toReal_eLpNorm_le_of_eLpNorm_le_mul`: a bound `‖g‖_p ≤ K ‖f‖_p` with
   `‖f‖_p ≤ N` puts `g` in `Lᵖ`, with `‖g‖_p ≤ K N` as a real number.
 * `TauCeti.Lp.isBounded_range_of_ae_bound` and `TauCeti.isBounded_range_toLp_of_ae_bound`: on a
@@ -433,16 +433,6 @@ theorem Lp.norm_eq_lpNorm_of_restrict_coe_opens_top {alpha F : Type*} [Measurabl
   (Lp.norm_eq_lpNorm_of_ae_eq EventuallyEq.rfl).trans
     (congrArg (lpNorm f p) (Measure.restrict_coe_opens_top ν))
 
-/-- The `eLpNorm` of a function for the restriction of a measure to the whole space, written as the
-top open set, is its `eLpNorm` for the measure itself. Unlike a rewrite with
-`Measure.restrict_coe_opens_top`, rewriting with this changes the measure only in the `eLpNorm`,
-not in the types of `Lᵖ` classes that the function mentions. -/
-theorem eLpNorm_restrict_coe_opens_top {alpha F : Type*} [MeasurableSpace alpha]
-    [TopologicalSpace alpha] [NormedAddCommGroup F] (ν : Measure alpha) {f : alpha → F}
-    {p : ℝ≥0∞} :
-    eLpNorm f p (ν.restrict ((⊤ : TopologicalSpace.Opens alpha) : Set alpha)) = eLpNorm f p ν := by
-  rw [Measure.restrict_coe_opens_top]
-
 /-- The integral of a function for the restriction of a measure to the whole space, written as the
 top open set, is its integral for the measure itself. As for `eLpNorm_restrict_coe_opens_top`,
 rewriting with this does not change the measure in the types of `Lᵖ` classes that the integrand
@@ -691,7 +681,6 @@ theorem MemLp.inner_toLp_indicator_self {X 𝕜 F : Type*} [MeasurableSpace X] [
   · simp only [Set.indicator_of_mem hx]
   · simp only [Set.indicator_of_notMem hx, norm_zero, zero_pow two_ne_zero]
 
-
 /-- The integral of a nonnegative power of the pointwise norm of an a.e. strongly measurable
 function is the real part of the lower integral of the corresponding extended norm power. -/
 theorem integral_norm_rpow_eq_toReal_lintegral_enorm {α F : Type*} [MeasurableSpace α]
@@ -925,6 +914,18 @@ theorem Lp.norm_le_mul_norm_of_eLpNorm_le {α β E F : Type*} [MeasurableSpace �
   have hu : MemLp u q μ := (Lp.memLp U).ae_eq hU
   rw [← Lp.ext (hu.coeFn_toLp.trans hU.symm)]
   exact hu.norm_toLp_le_of_eLpNorm_le hV.symm h
+
+/-- A norm bound `‖U‖ ≤ c ‖V‖` between classes `U ∈ L^q` and `V ∈ Lᵖ` is the `eLpNorm` bound
+`‖u‖_q ≤ c ‖v‖_p` between any representatives `u` of `U` and `v` of `V`. -/
+theorem Lp.eLpNorm_le_mul_eLpNorm_of_norm_le {α β E F : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] [NormedAddCommGroup E] [NormedAddCommGroup F] {μ : Measure α}
+    {ν : Measure β} {p q : ℝ≥0∞} {U : Lp E q μ} {V : Lp F p ν} {u : α → E} {v : β → F}
+    (hU : U =ᵐ[μ] u) (hV : V =ᵐ[ν] v) {c : ℝ} (h : ‖U‖ ≤ c * ‖V‖) :
+    eLpNorm u q μ ≤ ENNReal.ofReal c * eLpNorm v p ν := by
+  rw [Lp.norm_def, Lp.norm_def] at h
+  rw [← eLpNorm_congr_ae hU, ← eLpNorm_congr_ae hV, ← ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top U),
+    ← ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top V), ← ENNReal.ofReal_mul' ENNReal.toReal_nonneg]
+  exact ENNReal.ofReal_le_ofReal h
 
 /-- A bound `‖g‖_p ≤ K ‖f‖_p` with `‖f‖_p ≤ N` puts `g` in `Lᵖ` for `p ≠ 0`, with `‖g‖_p ≤ K N`
 as a real number. -/

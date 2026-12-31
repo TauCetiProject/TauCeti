@@ -203,7 +203,7 @@ theorem tendsto_and_eventually_mul_lt_iff_of_rootBroken {a : M} {φa : MorseChar
           ((ε : ℝ) * σ (w n) < ε * σ y ↔ G (w n) (w n) < G (w n) y) ∧
             ((ε : ℝ) * σ y < ε * σ (w n) ↔ G (w n) y < G (w n) (w n)) := by
   obtain rfl := funext hσ
-  obtain ⟨hpa', hac⟩ := hX₀.ne_and_apply_lt_of_manifoldMorseIndex_eq_add_one hgap hpa hy₀
+  obtain ⟨-, hac⟩ := hX₀.ne_and_apply_lt_of_manifoldMorseIndex_eq_add_one hgap hpa hy₀
   -- The orbits of the root vertices, followed backwards, reach the level `c` near `y₀`.
   obtain ⟨hσ, hy', hev⟩ := hX₀.tendsto_levelCrossingTime_atBot_of_tendsto_upperLevelPoint hac hcp
     (mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice hY hY' hx₀).1 hy₀
@@ -211,7 +211,7 @@ theorem tendsto_and_eventually_mul_lt_iff_of_rootBroken {a : M} {φa : MorseChar
   refine ⟨hσ, ?_⟩
   have ht := h.fst_ne_zero_of_mem_morseTreeSlice hf₀ hind.le hx₀
   have hdir := eventually_basis_orientation_eq_morseTreeSliceOrientation_iff_of_rootBroken hφp hφa
-    hφq hφr hφs h₀ h hf₀ hpa hind (hX₀.mapsTo_levelPoint hpa' hac hcp hy₀).1 hx₀ o₀ oa o₁ o₂ o₃ hw
+    hφq hφr hφs h₀ h hf₀ hpa hind (hX₀.mapsTo_levelPoint hac hcp hy₀).1 hx₀ o₀ oa o₁ o₂ o₃ hw
     hwl (tendsto_neg_atBot_atTop.comp hσ) (by simpa only [comp_apply, neg_neg] using hy')
   rw [levelPoint_def, trajectorySign_flow hφp hφa h₀ hf₀ hy₀] at hdir
   filter_upwards [hev, hwl, hdir, hw.eventually ((isOpen_ne_fun continuous_fst
@@ -275,11 +275,11 @@ private theorem tendsto_and_eventually_mul_lt_iff_of_leafStart
           ((ε : ℝ) * σ (w n) < ε * σ y ↔ G (w n) (w n) < G (w n) y) ∧
             ((ε : ℝ) * σ y < ε * σ (w n) ↔ G (w n) y < G (w n) (w n)) := by
   obtain rfl := funext hσ
-  obtain ⟨hb', hcb⟩ := hZ.ne_and_lt_apply_of_manifoldMorseIndex_eq_add_one hgap hbt hz₀
+  obtain ⟨-, hcb⟩ := hZ.ne_and_lt_apply_of_manifoldMorseIndex_eq_add_one hgap hbt hz₀
   obtain ⟨hτ, hz', hev⟩ := hZ.tendsto_levelCrossingTime_atTop_of_tendsto_lowerLevelPoint hc hcb
     hx₀ hz₀ (y := fun n ↦ V (w n)) ((hV.tendsto x₀).comp hw) hz
   refine ⟨hτ, ?_⟩
-  filter_upwards [hev, hwl, hdir hτ hz' (hZ.mapsTo_levelPoint hb' hc hcb hz₀).1,
+  filter_upwards [hev, hwl, hdir hτ hz' (hZ.mapsTo_levelPoint hc hcb hz₀).1,
     hw.eventually ((isOpen_ne_fun continuous_fst continuous_const).mem_nhds ht)]
     with n hnc hnS hnd hnt
   obtain ⟨hκ, hex⟩ := hZ.continuousWithinAt_levelCrossingTime_and_eventually_of_mapsTo_stableSet

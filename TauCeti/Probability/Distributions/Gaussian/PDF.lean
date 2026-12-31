@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Distributions.Gaussian.Real
+import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Probability.Distributions.Gaussian.Basic
 /-!
 # Density API for the real Gaussian distribution
 
@@ -18,7 +20,10 @@ two Gaussian densities of a common variance is a multiple of a Gaussian density
 (`gaussianPDFReal_rpow_mul_rpow_one_sub`, `gaussianPDF_rpow_mul_rpow_one_sub`), as is the geometric
 mean of two Gaussian densities of arbitrary variances (`sqrt_gaussianPDFReal_mul_gaussianPDFReal`).
 The product `p_v(a, x) p_w(x, b)` of two transition densities is `p_{v+w}(a, b)` times a Gaussian
-density in `x` (`gaussianPDFReal_mul_gaussianPDFReal`).
+density in `x` (`gaussianPDFReal_mul_gaussianPDFReal`, and
+`gaussianPDFReal_toNNReal_mul_gaussianPDFReal_toNNReal` for variances proportional to the lengths of
+two successive time intervals). In particular the square of a density is a
+multiple of the density of half the variance (`sq_gaussianPDFReal`).
 For `w ≠ 0` it also shows that the law `N(m, v)` weighted by `p_w(x, y) / p_{v+w}(m, y)`, with
 `p_t(x, y)` the Gaussian density of mean `x` and variance `t` at `y`, is the Gaussian law of mean
 `(w m + v y) / (v + w)` and variance `v w / (v + w)`
@@ -176,6 +181,67 @@ theorem gaussianPDFReal_mul_gaussianPDFReal (a b x : ℝ) (v w : ℝ≥0) :
     field_simp
     ring
   rw [mul_mul_mul_comm, hconst, hexp, mul_mul_mul_comm]
+
+/-- **Completing the square between three times**: `gaussianPDFReal_mul_gaussianPDFReal` for the
+transition densities `p_{θ(t-r)}(w, v)` and `p_{θ(b-t)}(v, y)`, written in the increments of the
+position. The mean of the Gaussian density in `v` interpolates at the time `t` between `(r, w)` and
+`(b, y)`. The identity holds for all real `θ`, `r`, `t`, `b`: if `θ(t-r) ≤ 0` or `θ(b-t) ≤ 0`, both
+sides are `0`. -/
+theorem gaussianPDFReal_toNNReal_mul_gaussianPDFReal_toNNReal (θ r t b w v y : ℝ) :
+    gaussianPDFReal 0 (θ * (t - r)).toNNReal (v - w) *
+        gaussianPDFReal 0 (θ * (b - t)).toNNReal (y - v) =
+      gaussianPDFReal 0 (θ * (b - r)).toNNReal (y - w) *
+        gaussianPDFReal (y + (b - t) / (b - r) * (w - y))
+          (θ * ((t - r) * (b - t) / (b - r))).toNNReal v := by
+  have hadd : θ * (t - r) + θ * (b - t) = θ * (b - r) := by ring
+  have hvar : θ * ((t - r) * (b - t) / (b - r)) =
+      θ * (t - r) * (θ * (b - t)) / (θ * (b - r)) := by
+    rcases eq_or_ne θ 0 with rfl | hθ
+    · simp
+    · rw [mul_mul_mul_comm, mul_assoc θ θ, mul_div_mul_left _ _ hθ, mul_div_assoc θ]
+  by_cases h : 0 < θ * (t - r) ∧ 0 < θ * (b - t)
+  · obtain ⟨h1, h2⟩ := h
+    have h3 : 0 < θ * (b - r) := hadd ▸ add_pos h1 h2
+    have hθ : θ ≠ 0 := left_ne_zero_of_mul h1.ne'
+    have hbr : b - r ≠ 0 := right_ne_zero_of_mul h3.ne'
+    have hsum : (θ * (t - r)).toNNReal + (θ * (b - t)).toNNReal = (θ * (b - r)).toNNReal := by
+      rw [← Real.toNNReal_add h1.le h2.le, hadd]
+    have hquot : (θ * (t - r)).toNNReal * (θ * (b - t)).toNNReal / (θ * (b - r)).toNNReal =
+        (θ * ((t - r) * (b - t) / (b - r))).toNNReal := by
+      rw [hvar, Real.toNNReal_div (mul_pos h1 h2).le, Real.toNNReal_mul h1.le]
+    simp only [gaussianPDFReal_sub, zero_add]
+    rw [gaussianPDFReal_mul_gaussianPDFReal, hsum, hquot]
+    congr 2
+    rw [Real.coe_toNNReal _ h1.le, Real.coe_toNNReal _ h2.le, hadd]
+    field_simp
+    ring
+  · -- One of the two variances on the left is `0`, and then one of those on the right.
+    have hl : θ * (t - r) ≤ 0 ∨ θ * (b - t) ≤ 0 := by
+      simpa only [not_and_or, not_lt] using h
+    have hr : θ * (b - r) ≤ 0 ∨ θ * ((t - r) * (b - t) / (b - r)) ≤ 0 := by
+      refine (le_or_gt (θ * (b - r)) 0).imp_right fun h3 ↦ ?_
+      rw [hvar]
+      refine div_nonpos_of_nonpos_of_nonneg ?_ h3.le
+      rcases hl with h1 | h2
+      · exact mul_nonpos_of_nonpos_of_nonneg h1 (by linarith)
+      · exact mul_nonpos_of_nonneg_of_nonpos (by linarith) h2
+    rcases hl with hl | hl <;> rcases hr with hr | hr <;> simp [Real.toNNReal_of_nonpos, hl, hr]
+
+/-- The square of a Gaussian density is a multiple of the density of half the variance:
+`p_v(a, x)² = (2 √(π v))⁻¹ p_{v/2}(a, x)`. For `v = 0` both sides are `0`. -/
+theorem sq_gaussianPDFReal (a x : ℝ) (v : ℝ≥0) :
+    gaussianPDFReal a v x ^ 2 = (2 * √(π * v))⁻¹ * gaussianPDFReal a (v / 2) x := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · simp
+  have hmean : ((v : ℝ) * a + v * a) / (v + v) = a := by field_simp
+  have hvar : v * v / (v + v) = v / 2 := by field_simp; norm_num
+  have hsqrt : √(2 * π * ((v + v : ℝ≥0) : ℝ)) = 2 * √(π * v) := by
+    rw [show 2 * π * ((v + v : ℝ≥0) : ℝ) = 2 ^ 2 * (π * v) by push_cast; ring, Real.sqrt_sq_mul,
+      abs_two]
+  calc gaussianPDFReal a v x ^ 2 = gaussianPDFReal a v x * gaussianPDFReal x v a := by
+        rw [sq, gaussianPDFReal_comm x v a]
+    _ = _ := by
+        rw [gaussianPDFReal_mul_gaussianPDFReal, gaussianPDFReal_self, hmean, hvar, hsqrt]
 
 /-- **Completing the square for Gaussian laws.** For `w ≠ 0`, the Gaussian law `N(m, v)` with
 density `x ↦ p_w(x, y) / p_{v+w}(m, y)` is `N((w m + v y) / (v + w), v w / (v + w))`, where

@@ -29,18 +29,18 @@ components do not commute, by
 `TauCeti.PermutationTriple.LMFDB.StoredTriple.mul_mul_eq_one_iff_commute`, so a stored triple
 whose first two components commute cannot detect the convention.
 
-The second part mirrors one row of the table as a `TauCeti.PermutationTriple.LMFDB.BelyiRecord`.
-Its stored triples are listed position by position against the stored complex embeddings of the
-base field, which is recorded by the field
+The second part reproduces selected columns of one row of the table as a
+`TauCeti.PermutationTriple.LMFDB.BelyiRecord`. Its stored triples are listed position by position
+against the stored complex embeddings of the base field, which is recorded by the field
 `TauCeti.PermutationTriple.LMFDB.BelyiRecord.storedEmbeddingCount_eq_triplesLength`. The number of
 embedding entries is the natural number
 `TauCeti.PermutationTriple.LMFDB.BelyiRecord.storedEmbeddingCount`, and the stored orbit size is
-asserted to equal it, not the size of a Galois orbit of isomorphism classes: several stored
-triples may be simultaneously conjugate, so the isomorphism classes they represent,
-`TauCeti.PermutationTriple.LMFDB.BelyiRecord.storedClasses`, may be fewer than the stored
-entries. `TauCeti.PermutationTriple.LMFDB.BelyiRecord.IsValidFor` states what a row asserts about
-a passport, and the theorems following it read the stored partitions, genus, and monodromy group
-off the stored permutations, and bound the number of stored classes by the passport size.
+asserted to equal it, not the size of a Galois orbit of isomorphism classes: several stored triples
+may be simultaneously conjugate, so the isomorphism classes they represent,
+`TauCeti.PermutationTriple.LMFDB.BelyiRecord.storedClasses`, may be fewer than the stored entries.
+`TauCeti.PermutationTriple.LMFDB.BelyiRecord.IsValidFor` states what a row asserts about a passport,
+and the theorems following it read the stored partitions, genus, and monodromy group off the stored
+permutations, and bound the number of stored classes by the passport size.
 
 The table also stores each triple in disjoint cycle notation, which omits fixed points and writes
 the identity as the empty product. A row parses it into lists of cycles
@@ -62,7 +62,8 @@ values of the embeddings, and the labels are carried as data and are not interpr
 * `TauCeti.PermutationTriple.LMFDB.StoredTriple.toTriple`: the triple it denotes.
 * `TauCeti.PermutationTriple.LMFDB.StoredTriple.IsCycleNotation`: a stored triple written in
   disjoint cycle notation.
-* `TauCeti.PermutationTriple.LMFDB.BelyiRecord`: a parsed row of the Belyi-map table.
+* `TauCeti.PermutationTriple.LMFDB.BelyiRecord`: selected columns of a row of the Belyi-map table,
+  parsed.
 * `TauCeti.PermutationTriple.LMFDB.BelyiRecord.storedEmbeddingCount`: the number of stored
   embedding entries.
 * `TauCeti.PermutationTriple.LMFDB.BelyiRecord.IsValidFor`: validity of a row for a passport.
@@ -272,9 +273,9 @@ end StoredTriple
 
 /-! ### Belyi-map records -/
 
-/-- A row of the LMFDB table of Belyi maps in degree `n`, with its stored fields parsed into Lean
-data. The row describes one Galois orbit of Belyi maps. Its stored degree is the field `deg`,
-which validity identifies with `n`.
+/-- Selected columns of a row of the LMFDB table of Belyi maps in degree `n`, parsed into Lean data.
+The row describes one Galois orbit of Belyi maps. Its stored degree is the field `deg`, which
+validity identifies with `n`.
 
 The stored triples are kept in the database's convention, as `StoredTriple`s, and are listed
 position by position against the stored complex embeddings of the base field: the `i`-th triple

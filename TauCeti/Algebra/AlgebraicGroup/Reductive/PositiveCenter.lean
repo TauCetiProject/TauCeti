@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive.CentralSubgroup
 public import TauCeti.Algebra.AlgebraicGroup.RealCharacterSpace.PositiveProjection
-public import TauCeti.Algebra.AlgebraicGroup.Reductive.CenterQuotient
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.Character
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.CompleteReducibility
 import TauCeti.Algebra.AlgebraicGroup.Center.GeometricPoints
 import TauCeti.Algebra.AlgebraicGroup.Center.Isomorphism

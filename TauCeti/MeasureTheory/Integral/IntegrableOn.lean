@@ -5,9 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.Topology.LocallyConstant.Basic
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
+import TauCeti.Algebra.Order.Interval.Set.Group
+import TauCeti.Analysis.MeanInequalities.Pow
 import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 
 /-!
@@ -17,6 +21,9 @@ Let `G` be a topological space with a measurable structure in which open sets ar
 function that agrees on an open set `U` of finite measure with `Φ ∘ π`, for a locally constant map
 `π : U → R` to a finite type, is a simple function on `U` for the pulled-back measure, hence
 integrable on `U` (`MeasureTheory.integrableOn_of_eq_comp`).
+
+On a set of finite measure, integrability of `v ^ s`, `s > 0`, for `v ≥ 0` gives integrability of
+`(v + N) ^ s` for every constant `N ≥ 0` (`MeasureTheory.IntegrableOn.add_const_rpow`).
 
 An almost everywhere finitely strongly measurable function, on an arbitrary measure space, is
 integrable on each piece of a countable measurable partition of a set off which it vanishes almost
@@ -35,6 +42,44 @@ public section
 open Function Set
 
 namespace MeasureTheory
+
+/-- Weighting a zero extension is integrable exactly when the weighted function is
+integrable on the null-measurable set. The weight need not be measurable. -/
+theorem integrable_smul_indicator_iff {α R E : Type*} [MeasurableSpace α]
+    [TopologicalSpace E] [ESeminormedAddMonoid E] [SMulZeroClass R E]
+    {μ : Measure α} {s : Set α}
+    {w : α → R} {f : α → E} (hs : NullMeasurableSet s μ) :
+    Integrable (fun x ↦ w x • s.indicator f x) μ ↔ IntegrableOn (fun x ↦ w x • f x) s μ := by
+  simp_rw [← Set.indicator_smul_apply]
+  exact integrable_indicator_iff₀ hs
+
+/-- Integrability of the square implies integrability of the identity outside `[-a, a]`
+for `a > 0`, where `|x| ≤ a⁻¹ x²`. -/
+theorem IntegrableOn.id_compl_Icc_of_sq {μ : Measure ℝ} {a : ℝ} (ha : 0 < a)
+    (h : IntegrableOn (fun x ↦ x ^ 2) (Icc (-a) a)ᶜ μ) :
+    IntegrableOn id (Icc (-a) a)ᶜ μ := by
+  refine (h.const_mul a⁻¹).mono' (by fun_prop)
+    ((ae_restrict_iff' measurableSet_Icc.compl).2 (ae_of_all _ fun x hx ↦ ?_))
+  rw [mem_compl_Icc_neg_self_iff] at hx
+  rw [id, Real.norm_eq_abs, le_inv_mul_iff₀ ha, ← sq_abs, sq]
+  exact mul_le_mul_of_nonneg_right hx.le (abs_nonneg x)
+
+/-- If `v, N ≥ 0` and `v ^ s`, `s > 0`, is integrable on a set `B` of finite measure, then so is
+`(v + N) ^ s`. -/
+theorem IntegrableOn.add_const_rpow {X : Type*} [MeasurableSpace X] {μ : Measure X} {v : X → ℝ}
+    {B : Set X} {s N : ℝ} (hint : IntegrableOn (fun x ↦ v x ^ s) B μ) (hs : 0 < s) (hN : 0 ≤ N)
+    (hB : μ B ≠ ⊤) (hv₀ : ∀ᵐ x ∂μ.restrict B, 0 ≤ v x) :
+    IntegrableOn (fun x ↦ (v x + N) ^ s) B μ := by
+  -- `v = (v ^ s) ^ (1 / s)` is measurable.
+  have hv : AEMeasurable v (μ.restrict B) :=
+    (hint.aestronglyMeasurable.aemeasurable.pow_const s⁻¹).congr
+      (hv₀.mono fun x hx ↦ Real.rpow_rpow_inv hx hs.ne')
+  refine Integrable.mono'
+    ((hint.add (integrableOn_const (C := N ^ s) hB)).const_mul (2 ^ (max s 1 - 1)))
+    ((hv.add_const N).pow_const s).aestronglyMeasurable ?_
+  filter_upwards [hv₀] with x hx
+  rw [Real.norm_of_nonneg (Real.rpow_nonneg (add_nonneg hx hN) s)]
+  exact Real.rpow_add_le_two_rpow_max_sub_one_mul_rpow_add_rpow hx hN hs.le
 
 variable {G R E : Type*} [MeasurableSpace G] {μ : Measure G} [NormedAddCommGroup E]
   [TopologicalSpace G] [OpensMeasurableSpace G]
