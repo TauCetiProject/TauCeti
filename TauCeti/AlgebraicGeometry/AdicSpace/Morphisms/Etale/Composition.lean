@@ -133,6 +133,15 @@ end Affinoid
 
 variable {X Y Z : AdicSpace.{u}}
 
+/-- The open subspace of the target in an affinoid factorization of `f` around `y` contains
+`f y`. -/
+private theorem IsEtaleLocalDescription.AffinoidFactorization.mem_range_i {f : Y ⟶ X} {y : Y.obj}
+    (F : AffinoidFactorization f y) : f.hom.base y ∈ Set.range F.i.hom.base := by
+  obtain ⟨q, hq⟩ := F.mem
+  have h := congrArg (fun t : F.U ⟶ X ↦ t.hom.base q) F.fac
+  simp only [comp_hom_base_apply, hq] at h
+  exact ⟨_, h.symm⟩
+
 /-- **Changing the base of an affinoid factorization of an étale morphism.** Let `F` be a local
 factorization of `f : Y ⟶ X` around `y` through a finite étale morphism of affinoids, and let
 `k` be an open immersion from a stably sheafy affinoid `Spa(R, R⁺)` into the target of `F`, whose
@@ -227,11 +236,7 @@ theorem IsEtaleLocalDescription.comp {f : Y ⟶ X} {g : Z ⟶ Y} (hg : IsEtaleLo
   -- Factor `f` around `g z` through a finite étale morphism to a stably sheafy affinoid.
   obtain ⟨R, _, _, _, _, _, _, _, hR, S, hS, k, hk, hyk, hkF⟩ := hX.exists_ofPair_isOpenImmersion
     (y := f.hom.base (g.hom.base z))
-    (U := ⟨_, F.isOpenImmersion_i.base_open.isOpen_range⟩) (by
-      obtain ⟨q, hq⟩ := F.mem
-      have h := congrArg (fun t : F.U ⟶ X ↦ t.hom.base q) F.fac
-      simp only [comp_hom_base_apply, hq] at h
-      exact ⟨_, h.symm⟩)
+    (U := ⟨_, F.isOpenImmersion_i.base_open.isOpen_range⟩) F.mem_range_i
   obtain ⟨B, _, _, _, _, _, _, _, T, hT, φ, N, m, n, hφ, hm, hn, ⟨q, hq⟩, hmn⟩ :=
     F.exists_of_isStablySheafyRing hR hS k hkF hyk
   have : IsTateRing R := .of_continuous
@@ -245,11 +250,8 @@ theorem IsEtaleLocalDescription.comp {f : Y ⟶ X} {g : Z ⟶ Y} (hg : IsEtaleLo
       ((mem_spa_iff _ _).mp x.property).1
   obtain ⟨c, t, ht, htO, q', hq'⟩ := exists_pointedChart_lift x n
     ((ofPairHomeomorph T hT).symm_apply_apply _).symm
-    (O := ⟨_, G.isOpenImmersion_i.base_open.isOpen_range.preimage m.hom.base.hom.continuous⟩) (by
-      obtain ⟨p, hp⟩ := G.mem
-      have h := congrArg (fun t : G.U ⟶ Y ↦ t.hom.base p) G.fac
-      simp only [comp_hom_base_apply, hp] at h
-      exact ⟨_, by rw [← h, hq]⟩)
+    (O := ⟨_, G.isOpenImmersion_i.base_open.isOpen_range.preimage m.hom.base.hom.continuous⟩)
+    (Set.mem_preimage.mpr (by rw [hq]; exact G.mem_range_i))
   have htn : PreAdicSpace.IsOpenImmersion (t ≫ n).hom := ht ▸ c.isOpenImmersion
   have := isOpenImmersion_of_comp t n
   have htm : PreAdicSpace.IsOpenImmersion (t ≫ m).hom :=
