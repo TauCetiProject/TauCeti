@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Preimage
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Basic
+import TauCeti.GroupTheory.GroupAction.Quotient.Hom
 public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.CategoryTheory.Subfunctor.Basic
 
@@ -187,6 +188,23 @@ theorem constantIwahoriCoset_mk_positiveLoopEvalZero (R : CommAlgCat.{u} k)
   rw [constantIwahoriCoset_mk]
   apply (mk_positiveLoopToLoop_eq_iff H J R _ _).mpr
   rw [positiveLoopEvalZero_constantPositiveLoop]
+
+/-- An arc acts on the finite flag fibre through its value at zero. -/
+@[simp]
+theorem positiveLoopToLoop_smul_constantIwahoriCoset (R : CommAlgCat.{u} k)
+    (b : WithConv (H →ₐ[k] PowerSeries R))
+    (q : WithConv (H →ₐ[k] R) ⧸ CommHopfAlgCat.quotientPointsSubgroup H J R) :
+    dsimp% ((positiveLoopToLoop k H).app R).hom b • constantIwahoriCoset H J R q =
+      constantIwahoriCoset H J R (positiveLoopEvalZero k H R b • q) := by
+  induction q using Quotient.inductionOn with | _ a =>
+    rw [← positiveLoopEvalZero_constantPositiveLoop a,
+      constantIwahoriCoset_mk_positiveLoopEvalZero]
+    -- On representatives the left action multiplies the two included arcs.
+    refine (congrArg QuotientGroup.mk
+      (map_mul ((positiveLoopToLoop k H).app R).hom b (constantPositiveLoop k H R a)).symm).trans ?_
+    refine (constantIwahoriCoset_mk_positiveLoopEvalZero H J R
+      (b * constantPositiveLoop k H R a)).symm.trans ?_
+    rw [map_mul, MulAction.Quotient.smul_mk, smul_eq_mul]
 
 /-- Constant loops give distinct Iwahori cosets for distinct `G/B` cosets. -/
 theorem constantIwahoriCoset_injective (R : CommAlgCat.{u} k) :
@@ -381,14 +399,16 @@ theorem positiveIwahoriCosetsIso_inv_mk_positiveLoopToLoop
   exact ((positiveIwahoriCosetsIso_hom_mk H J R (positiveLoopEvalZero k H R.unop.unop a)).trans
     (constantIwahoriCoset_mk_positiveLoopEvalZero H J R.unop.unop a)).symm
 
-/-- The projection is equivariant for left multiplication by loops. -/
+/-- The Grassmannian projection commutes with any action descending to both coset spaces,
+including loop translation and formal coordinate changes. -/
 @[simp]
 theorem iwahoriCosetProjection_smul (R : CommAlgCat.{u} k)
-    (g : (loopGroup k H).obj R) (q : IwahoriCoset H J R) :
-    iwahoriCosetProjection H J R (g • q) = g • iwahoriCosetProjection H J R q := by
-  induction q using Quotient.inductionOn with | _ a =>
-    rw [MulAction.Quotient.smul_mk, iwahoriCosetProjection_mk,
-      iwahoriCosetProjection_mk, MulAction.Quotient.smul_mk]
+    {M : Type*} [Monoid M] [MulAction M ((loopGroup k H).obj R)]
+    [MulAction.QuotientAction M (iwahoriLoopSubgroup H J R)]
+    [MulAction.QuotientAction M ((positiveLoopToLoop k H).app R).hom.range]
+    (g : M) (q : IwahoriCoset H J R) :
+    iwahoriCosetProjection H J R (g • q) = g • iwahoriCosetProjection H J R q :=
+  Subgroup.quotientMapOfLE_smul (iwahoriLoopSubgroup_le_positiveLoopRange H J R) g q
 
 /-- A coset lies over `gL⁺G` exactly when translating it by `g⁻¹` gives a positive
 representative. -/
