@@ -43,9 +43,11 @@ derived group attached to one of its members is
   of adjoint groups matching the classes of two members under the identity components.
 * `TauCeti.Shimura.PureDatum.IsOfHodgeType.isOfPreabelianType`: data of Hodge type, among them the
   Siegel data of nonzero rank and the datum of the modular curves, are of preabelian type.
-* `TauCeti.Shimura.PureDatum.IsOfPreabelianType.of_isIso_adjointMap`: preabelian type passes along
-  a morphism of data inducing an isomorphism of adjoint data, for instance one which is surjective
-  on groups with central kernel
+* `TauCeti.Shimura.PureDatum.IsOfPreabelianType.of_adjointIso`: preabelian type passes along a
+  morphism of data compatible with an isomorphism of adjoint groups. The morphism need not be
+  surjective on groups. If it is, this says that the induced morphism of adjoint data is an
+  isomorphism (`TauCeti.Shimura.PureDatum.IsOfPreabelianType.of_isIso_adjointMap`), for instance
+  because the kernel is central
   (`TauCeti.Shimura.PureDatum.IsOfPreabelianType.of_injective_comap_of_isCentral`). Hence it is
   invariant under isomorphisms
   (`TauCeti.Shimura.PureDatum.isOfPreabelianType_iff_of_isIso`) and passes to the adjoint datum
@@ -202,18 +204,30 @@ theorem isOfPreabelianType_gl2 : gl2.IsOfPreabelianType :=
 
 /-! ### Functoriality -/
 
-/-- **Preabelian type passes along morphisms of data inducing isomorphisms of adjoint data.** -/
-theorem IsOfPreabelianType.of_isIso_adjointMap (hD : D.IsOfPreabelianType) (f : D ⟶ E)
-    (hf : Function.Injective f.comap.hom) (ha : IsIso (adjointMap f hf)) :
+/-- **Preabelian type passes along morphisms of data compatible with an isomorphism of adjoint
+groups.** Let `f : (G, X) → (G', X')` be a morphism of pure Shimura data and `G^ad ≅ G'^ad` an
+isomorphism compatible with `f` and the projections. If `(G, X)` is of preabelian type, so is
+`(G', X')`. The homomorphism `G → G'` need not be surjective: it may be the inclusion of a subgroup
+with the same adjoint group. -/
+theorem IsOfPreabelianType.of_adjointIso (hD : D.IsOfPreabelianType) (f : D ⟶ E)
+    (a : E.G.obj.centerQuotient.obj ≅ D.G.obj.centerQuotient.obj)
+    (ha : a.hom ≫ D.G.obj.centerQuotientι = E.G.obj.centerQuotientι ≫ f.comap) :
     E.IsOfPreabelianType := by
   obtain ⟨h, hh⟩ := hD
-  -- The group of the adjoint datum is the center quotient.
-  let a : E.G.obj.centerQuotient.obj ≅ D.G.obj.centerQuotient.obj :=
-    @asIso _ _ _ _ (adjointMap f hf).comap ((isIso_iff_isIso_comap _).mp ha)
   refine isOfPreabelianType_of_toConnected (G := D.G.derived)
     (D.G.property.centerQuotientDerivedIso.symm ≪≫ a.symm) (h := f.mapPoint h) ?_
-  rwa [toConnected_mapPoint f a.hom (adjointMap_comap_comp_centerQuotientι f hf) _
-    D.G.property.centerQuotientDerivedIso.symm (by simp), ← toConnectedDerived_eq_toConnected]
+  rwa [toConnected_mapPoint f a.hom ha _ D.G.property.centerQuotientDerivedIso.symm (by simp),
+    ← toConnectedDerived_eq_toConnected]
+
+/-- **Preabelian type passes along morphisms of data inducing isomorphisms of adjoint data.** The
+morphism is surjective on groups, so that it induces a morphism of adjoint data; see
+`TauCeti.Shimura.PureDatum.IsOfPreabelianType.of_adjointIso` for morphisms which are not. -/
+theorem IsOfPreabelianType.of_isIso_adjointMap (hD : D.IsOfPreabelianType) (f : D ⟶ E)
+    (hf : Function.Injective f.comap.hom) (ha : IsIso (adjointMap f hf)) :
+    E.IsOfPreabelianType :=
+  -- The group of the adjoint datum is the center quotient.
+  hD.of_adjointIso f (@asIso _ _ _ _ (adjointMap f hf).comap ((isIso_iff_isIso_comap _).mp ha))
+    (adjointMap_comap_comp_centerQuotientι f hf)
 
 /-- **Preabelian type passes to central quotients.** A morphism of pure Shimura data whose group
 homomorphism is surjective with central kernel, for instance a central isogeny, carries data of
