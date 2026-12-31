@@ -364,7 +364,8 @@ theorem integral_steinbergProjectorDifference_mul_eq_zero (hne : η ≠ χ)
     have hK : GeneralLinearGroup.diagonal ![u, 1] ∈ integralGL 𝒪[F] F (Fin 2) :=
       diagGL_mem_integralGL_integer_iff.2 (by simp [Fin.forall_fin_two, hu])
     have hI : GeneralLinearGroup.diagonal ![u, 1] ∈ extendedIwahori F :=
-      iwahori_le_extendedIwahori ((mem_iwahori_iff_of_mem_integralGL hK).2 (by simp))
+      map_iwahori_le_extendedIwahori
+        ((mem_map_iwahori_integer_fin_two_iff_of_mem_integralGL hK).2 (by simp))
     have hdet : GeneralLinearGroup.det (GeneralLinearGroup.diagonal ![u, 1]) = u := by
       simp [det_diagGL]
     have h1 := unramifiedCharacter_apply_of_valuation_eq_one (-1 : 𝕜ˣ) hu
@@ -464,7 +465,7 @@ private theorem integral_ite_valuation_lt_one [MeasurableSpace (integralGL 𝒪[
       κ.real Set.univ * ((a + Nat.card 𝓀[F] * b) / (Nat.card 𝓀[F] + 1)) := by
   set I' : Subgroup (integralGL 𝒪[F] F (Fin 2)) := (𝓘).subgroupOf (integralGL 𝒪[F] F (Fin 2))
   have hmem (k : integralGL 𝒪[F] F (Fin 2)) : valuation F ((k : GL (Fin 2) F) 1 0) < 1 ↔ k ∈ I' :=
-    (mem_iwahori_iff_of_mem_integralGL k.property).symm
+    (mem_map_iwahori_integer_fin_two_iff_of_mem_integralGL k.property).symm
   have hI' : MeasurableSet (I' : Set (integralGL 𝒪[F] F (Fin 2))) := by
     have hf : Continuous fun k : integralGL 𝒪[F] F (Fin 2) ↦ (k : GL (Fin 2) F) 1 0 :=
       (Units.continuous_val.comp continuous_subtypeVal).matrix_elem 1 0

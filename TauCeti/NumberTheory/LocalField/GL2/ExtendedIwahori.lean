@@ -16,6 +16,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
 import TauCeti.MeasureTheory.Group.QuotientGroup
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
+import TauCeti.RingTheory.IntegralOrder.AtkinLehner
 
 /-!
 # The extended Iwahori subgroup of `GL₂` of a local field
@@ -39,11 +40,11 @@ characteristic polynomial being an Eisenstein polynomial up to scaling.
 ## Main results
 
 * `TauCeti.GL2.mem_extendedIwahori_iff`: `H = Z I ∪ Z I w_ϖ⁻¹`.
-* `TauCeti.GL2.atkinLehnerUnitGL_mem_normalizer_iwahori`,
-  `TauCeti.GL2.extendedIwahori_le_normalizer_iwahori`: `w_ϖ` and `H` normalize `I`.
-* `TauCeti.GL2.relIndex_center_sup_iwahori_extendedIwahori`: `[H : Z I] = 2`.
-* `TauCeti.GL2.inv_mul_mul_mem_extendedIwahori_iff_mem_center_sup_iwahori`: a conjugate of an upper
-  triangular matrix lies in `H` only if it lies in `Z I`.
+* `TauCeti.GL2.atkinLehnerUnitGL_mem_normalizer_map_iwahori`,
+  `TauCeti.GL2.extendedIwahori_le_normalizer_map_iwahori`: `w_ϖ` and `H` normalize `I`.
+* `TauCeti.GL2.relIndex_center_sup_map_iwahori_extendedIwahori`: `[H : Z I] = 2`.
+* `TauCeti.GL2.inv_mul_mul_mem_extendedIwahori_iff_mem_center_sup_map_iwahori`: a conjugate of
+  an upper triangular matrix lies in `H` only if it lies in `Z I`.
 * `TauCeti.GL2.inv_mul_mul_mem_extendedIwahori_iff_of_mem_integralGL`: the condition on `t`, `x` and
   `k ∈ GL₂(𝒪)` for `k⁻¹ diag(t₀, t₁) !![1, x; 0, 1] k` to lie in `H`.
 * `TauCeti.GL2.isOpen_extendedIwahori`, `TauCeti.GL2.isCompact_image_extendedIwahori`: `H` is open,
@@ -82,15 +83,15 @@ noncomputable def extendedIwahori : Subgroup (GL (Fin 2) F) :=
   𝓩 ⊔ 𝓘 ⊔ Subgroup.closure {w | ∃ ϖ : Fˣ, IsUniformizer F ϖ ∧ atkinLehnerUnitGL ϖ = w}
 
 /-- The extended Iwahori subgroup contains the centre and the Iwahori subgroup. -/
-theorem center_sup_iwahori_le_extendedIwahori : 𝓩 ⊔ 𝓘 ≤ extendedIwahori F := le_sup_left
+theorem center_sup_map_iwahori_le_extendedIwahori : 𝓩 ⊔ 𝓘 ≤ extendedIwahori F := le_sup_left
 
 /-- The extended Iwahori subgroup contains the centre. -/
 theorem center_le_extendedIwahori : 𝓩 ≤ extendedIwahori F :=
-  le_sup_left.trans center_sup_iwahori_le_extendedIwahori
+  le_sup_left.trans center_sup_map_iwahori_le_extendedIwahori
 
 /-- The extended Iwahori subgroup contains the Iwahori subgroup. -/
-theorem iwahori_le_extendedIwahori : 𝓘 ≤ extendedIwahori F :=
-  le_sup_right.trans center_sup_iwahori_le_extendedIwahori
+theorem map_iwahori_le_extendedIwahori : 𝓘 ≤ extendedIwahori F :=
+  le_sup_right.trans center_sup_map_iwahori_le_extendedIwahori
 
 /-- The extended Iwahori subgroup contains the Atkin–Lehner element of every uniformizer. -/
 theorem atkinLehnerUnitGL_mem_extendedIwahori {ϖ : Fˣ} (hϖ : IsUniformizer F ϖ) :
@@ -98,32 +99,23 @@ theorem atkinLehnerUnitGL_mem_extendedIwahori {ϖ : Fˣ} (hϖ : IsUniformizer F 
   Subgroup.mem_sup_right (Subgroup.subset_closure ⟨ϖ, hϖ, rfl⟩)
 
 /-- The Atkin–Lehner element of a uniformizer normalizes the Iwahori subgroup. -/
-theorem atkinLehnerUnitGL_mem_normalizer_iwahori {ϖ : Fˣ} (hϖ : IsUniformizer F ϖ) :
+theorem atkinLehnerUnitGL_mem_normalizer_map_iwahori {ϖ : Fˣ} (hϖ : IsUniformizer F ϖ) :
     atkinLehnerUnitGL ϖ ∈ Subgroup.normalizer (𝓘 : Set (GL (Fin 2) F)) := by
-  refine Subgroup.mem_normalizer_iff''.2 fun i ↦ ?_
-  have h1 : valuation F ((ϖ : F)⁻¹ * i 1 0) ≤ 1 ↔ valuation F (i 1 0) < 1 := by
-    rw [map_mul, map_inv₀, hϖ.valuation_eq, inv_mul_le_iff₀ uniformizer_pos, mul_one,
-      le_uniformizer_iff]
-  have h2 : valuation F (ϖ * i 0 1) < 1 ↔ valuation F (i 0 1) ≤ 1 := by
-    rw [← le_uniformizer_iff, map_mul, hϖ.valuation_eq, mul_le_iff_le_one_right uniformizer_pos]
-  rw [Valuation.mem_map_iwahori_integer_fin_two_iff, Valuation.mem_map_iwahori_integer_fin_two_iff,
-    Units.val_mul, Units.val_mul, inv_mul_mul_atkinLehnerUnitGL]
-  simp only [Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
-    Matrix.cons_val_fin_one, Units.val_inv_eq_inv_val, h1, h2]
-  tauto
+  obtain ⟨r, hr, hrϖ⟩ := (isUniformizer_iff_exists_irreducible F ϖ).1 hϖ
+  exact TauCeti.atkinLehnerUnitGL_mem_normalizer_map_iwahori hr.maximalIdeal_eq hrϖ.symm
 
 /-- The extended Iwahori subgroup normalizes the Iwahori subgroup. -/
-theorem extendedIwahori_le_normalizer_iwahori :
+theorem extendedIwahori_le_normalizer_map_iwahori :
     extendedIwahori F ≤ Subgroup.normalizer (𝓘 : Set (GL (Fin 2) F)) :=
   sup_le (sup_le (Subgroup.center_le_normalizer _) Subgroup.le_normalizer) <|
     (Subgroup.closure_le _).2 fun _ ⟨_, hϖ, hw⟩ ↦
-      hw ▸ atkinLehnerUnitGL_mem_normalizer_iwahori hϖ
+      hw ▸ atkinLehnerUnitGL_mem_normalizer_map_iwahori hϖ
 
 private theorem atkinLehner_mul_mul_mem {ϖ : Fˣ} (hϖ : IsUniformizer F ϖ) {g : GL (Fin 2) F}
     (hg : g ∈ 𝓩 ⊔ 𝓘) : atkinLehnerUnitGL ϖ * g * atkinLehnerUnitGL ϖ ∈ 𝓩 ⊔ 𝓘 := by
   obtain ⟨z, hz, i, hi, rfl⟩ := Subgroup.mem_sup_of_normal_left.1 hg
   have hi' : (atkinLehnerUnitGL ϖ)⁻¹ * i * atkinLehnerUnitGL ϖ ∈ 𝓘 :=
-    (Subgroup.mem_normalizer_iff''.1 (atkinLehnerUnitGL_mem_normalizer_iwahori hϖ) i).1 hi
+    (Subgroup.mem_normalizer_iff''.1 (atkinLehnerUnitGL_mem_normalizer_map_iwahori hϖ) i).1 hi
   have : atkinLehnerUnitGL ϖ * (z * i) * atkinLehnerUnitGL ϖ =
       z * (atkinLehnerUnitGL ϖ * atkinLehnerUnitGL ϖ) *
         ((atkinLehnerUnitGL ϖ)⁻¹ * i * atkinLehnerUnitGL ϖ) := by
@@ -181,7 +173,8 @@ theorem mem_extendedIwahori_iff {ϖ : Fˣ} (hϖ : IsUniformizer F ϖ) {g : GL (F
   exact hS hg
 
 /-- The determinant of an element of `Z I` has even valuation. -/
-theorem even_normalizedValuation_det_of_mem_center_sup_iwahori {g : GL (Fin 2) F} (hg : g ∈ 𝓩 ⊔ 𝓘) :
+theorem even_normalizedValuation_det_of_mem_center_sup_map_iwahori {g : GL (Fin 2) F}
+    (hg : g ∈ 𝓩 ⊔ 𝓘) :
     Even (normalizedValuation F (GeneralLinearGroup.det g)).toAdd := by
   obtain ⟨z, hz, i, hi, rfl⟩ := Subgroup.mem_sup_of_normal_left.1 hg
   rw [GeneralLinearGroup.center_eq_range_scalar] at hz
@@ -198,27 +191,21 @@ private theorem normalizedValuation_det_atkinLehner {ϖ : Fˣ} (hϖ : IsUniformi
   rw [det_atkinLehnerUnitGL, normalizedValuation_neg, (isUniformizer_def ϖ).1 hϖ, toAdd_ofAdd]
 
 /-- The group `Z I` has index two in the extended Iwahori subgroup. -/
-theorem relIndex_center_sup_iwahori_extendedIwahori :
+theorem relIndex_center_sup_map_iwahori_extendedIwahori :
     (𝓩 ⊔ 𝓘).relIndex (extendedIwahori F) = 2 := by
   obtain ⟨ϖ, hϖ⟩ := exists_isUniformizer F
   refine Subgroup.relIndex_eq_two_iff.2 ⟨atkinLehnerUnitGL ϖ,
     atkinLehnerUnitGL_mem_extendedIwahori hϖ, fun b hb ↦ ?_⟩
   rw [xor_iff_or_and_not_and]
   refine ⟨((mem_extendedIwahori_iff hϖ).1 hb).symm, fun ⟨h1, h2⟩ ↦ ?_⟩
-  have h := even_normalizedValuation_det_of_mem_center_sup_iwahori h1
+  have h := even_normalizedValuation_det_of_mem_center_sup_map_iwahori h1
   rw [map_mul, map_mul, toAdd_mul, normalizedValuation_det_atkinLehner hϖ] at h
-  have := even_normalizedValuation_det_of_mem_center_sup_iwahori h2
+  have := even_normalizedValuation_det_of_mem_center_sup_map_iwahori h2
   grind
-
-/-- An element of `GL₂(𝒪)` lies in the Iwahori subgroup exactly when its lower left entry lies in
-the maximal ideal. -/
-theorem mem_iwahori_iff_of_mem_integralGL {g : GL (Fin 2) F}
-    (hg : g ∈ integralGL 𝒪[F] F (Fin 2)) : g ∈ 𝓘 ↔ valuation F (g 1 0) < 1 := by
-  simp [mem_map_iwahori_integer_iff_of_mem_integralGL hg, Fin.forall_fin_two]
 
 /-- A conjugate of an upper triangular matrix which lies in the extended Iwahori subgroup already
 lies in `Z I`: the other elements of the extended Iwahori subgroup have no eigenvalue in `F`. -/
-theorem inv_mul_mul_mem_extendedIwahori_iff_mem_center_sup_iwahori {k g : GL (Fin 2) F}
+theorem inv_mul_mul_mem_extendedIwahori_iff_mem_center_sup_map_iwahori {k g : GL (Fin 2) F}
     (hg : g 1 0 = 0) :
     k⁻¹ * g * k ∈ extendedIwahori F ↔ k⁻¹ * g * k ∈ 𝓩 ⊔ 𝓘 := by
   obtain ⟨ϖ, hϖ⟩ := exists_isUniformizer F
@@ -266,7 +253,7 @@ theorem inv_mul_mul_mem_extendedIwahori_iff_of_mem_integralGL {k : GL (Fin 2) F}
         extendedIwahori F ↔
       valuation F (t 0) = valuation F (t 1) ∧ valuation F x ≤ 1 ∧
         valuation F (k 1 0 * ((t 1 / t 0 - 1) * k 0 0 - x * k 1 0)) < 1 := by
-  rw [inv_mul_mul_mem_extendedIwahori_iff_mem_center_sup_iwahori
+  rw [inv_mul_mul_mem_extendedIwahori_iff_mem_center_sup_map_iwahori
     (by simp [Matrix.mul_apply])]
   have hle : 𝓩 ⊔ 𝓘 ≤ 𝓩 ⊔ integralGL 𝒪[F] F (Fin 2) := sup_le_sup_left (Subgroup.map_le_range _ _) _
   have hconj := inv_mul_mul_mem_center_sup_integralGL_integer_iff hk (t := t) (x := x)
@@ -277,7 +264,7 @@ theorem inv_mul_mul_mem_extendedIwahori_iff_of_mem_integralGL {k : GL (Fin 2) F}
   set m := GeneralLinearGroup.diagonal ![1, t 1 / t 0] * GeneralLinearGroup.upperRightHom x with hm
   have hz : GeneralLinearGroup.scalar (Fin 2) (t 0) ∈ 𝓩 := scalar_mem_center _
   have hmK : k⁻¹ * m * k ∈ integralGL 𝒪[F] F (Fin 2) :=
-    mul_mem (mul_mem (inv_mem hk) (diagonal_one_div_mul_upperRightHom_mem_integralGL_integer ht hx))
+    mul_mem (mul_mem (inv_mem hk) (diagGL_one_div_mul_upperRightHom_mem_integralGL_integer ht hx))
       hk
   have hentry : (k⁻¹ * m * k : GL (Fin 2) F) 1 0 =
       k.val.det⁻¹ * (k 1 0 * ((t 1 / t 0 - 1) * k 0 0 - x * k 1 0)) := by
@@ -287,20 +274,20 @@ theorem inv_mul_mul_mem_extendedIwahori_iff_of_mem_integralGL {k : GL (Fin 2) F}
     rw [Units.val_mul, Units.val_mul, coe_units_inv, inv_def, adjugate_fin_two, hmval]
     simp [Matrix.mul_apply, Fin.sum_univ_two]
     ring
-  rw [diagonal_mul_upperRightHom_eq_scalar_mul, ← hm,
+  rw [diagGL_mul_upperRightHom_eq_scalar_mul, ← hm,
     show k⁻¹ * (GeneralLinearGroup.scalar (Fin 2) (t 0) * m) * k =
       GeneralLinearGroup.scalar (Fin 2) (t 0) * (k⁻¹ * m * k) by
         rw [← mul_assoc k⁻¹, Subgroup.mem_center_iff.1 hz k⁻¹]; simp only [mul_assoc],
     Subgroup.mul_mem_cancel_left _ (Subgroup.mem_sup_left hz),
     mem_center_sup_map_iwahori_integer_iff_of_mem_integralGL hmK,
-    mem_iwahori_iff_of_mem_integralGL hmK, hentry, map_mul, map_inv₀,
+    mem_map_iwahori_integer_fin_two_iff_of_mem_integralGL hmK, hentry, map_mul, map_inv₀,
     valuation_det_eq_one_of_mem_integralGL_integer hk, inv_one, one_mul]
 
 /-! ### Topology and volumes -/
 
 /-- The extended Iwahori subgroup is open. -/
 theorem isOpen_extendedIwahori : IsOpen (extendedIwahori F : Set (GL (Fin 2) F)) :=
-  Subgroup.isOpen_mono iwahori_le_extendedIwahori (isOpen_map_iwahori_integer F (Fin 2))
+  Subgroup.isOpen_mono map_iwahori_le_extendedIwahori (isOpen_map_iwahori_integer F (Fin 2))
 
 /-- The extended Iwahori subgroup is contained in `C Z` for a compact set `C`. -/
 theorem exists_isCompact_extendedIwahori_subset :
@@ -349,9 +336,9 @@ theorem measure_image_extendedIwahori :
     μ ((↑) '' (extendedIwahori F : Set (GL (Fin 2) F))) =
       2 * μ ((↑) '' (𝓘 : Set (GL (Fin 2) F))) := by
   have h : (𝓘 ⊔ 𝓩).relIndex (extendedIwahori F) = 2 :=
-    sup_comm 𝓩 𝓘 ▸ relIndex_center_sup_iwahori_extendedIwahori
+    sup_comm 𝓩 𝓘 ▸ relIndex_center_sup_map_iwahori_extendedIwahori
   have : (𝓘 ⊔ 𝓩).IsFiniteRelIndex (extendedIwahori F) := ⟨by rw [h]; exact two_ne_zero⟩
-  rw [← QuotientGroup.relIndex_mul_measure_image_mk iwahori_le_extendedIwahori
+  rw [← QuotientGroup.relIndex_mul_measure_image_mk map_iwahori_le_extendedIwahori
     (QuotientGroup.isOpenMap_coe _ (isOpen_map_iwahori_integer F (Fin 2))).measurableSet, h,
     Nat.cast_ofNat]
 

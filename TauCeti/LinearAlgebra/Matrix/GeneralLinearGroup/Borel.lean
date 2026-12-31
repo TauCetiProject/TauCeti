@@ -83,7 +83,7 @@ map onto the units under the determinant.
 * `TauCeti.GL2Borel.mem_ker_diag_iff`: the kernel of `TauCeti.GL2Borel.diag` is the unipotent
   radical, the image of `TauCeti.GL2Borel.unipotentHom`.
 * `TauCeti.GL2Borel.eq_torusHom_mul_unipotentHom`: the decomposition `B = T U`.
-* `TauCeti.diagonal_mul_upperRightHom_eq_scalar_mul`: `diag(t₀, t₁) !![1, x; 0, 1]` is the scalar
+* `TauCeti.diagGL_mul_upperRightHom_eq_scalar_mul`: `diag(t₀, t₁) !![1, x; 0, 1]` is the scalar
   `t₀` times `diag(1, t₁ / t₀) !![1, x; 0, 1]`.
 * `TauCeti.GL2Borel.det_diag`: the determinant of an element of `B` is the product of its two
   diagonal entries.
@@ -557,7 +557,7 @@ end CommRing
 
 /-- The matrix `diag(t₀, t₁) !![1, x; 0, 1]` is the scalar `t₀` times
 `diag(1, t₁ / t₀) !![1, x; 0, 1]`. -/
-theorem diagonal_mul_upperRightHom_eq_scalar_mul {R : Type*} [CommRing R] (t : Fin 2 → Rˣ)
+theorem diagGL_mul_upperRightHom_eq_scalar_mul {R : Type*} [CommRing R] (t : Fin 2 → Rˣ)
     (x : R) :
     GeneralLinearGroup.diagonal t * GeneralLinearGroup.upperRightHom x =
       GeneralLinearGroup.scalar (Fin 2) (t 0) *

@@ -9,6 +9,8 @@ module
 public import TauCeti.RingTheory.IntegralOrder.Eichler
 -- The Atkin–Lehner element `w_u = (0 1; u 0)` and its conjugation formulas.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.AtkinLehner
+-- The Iwahori subgroup occurs in the statement that `w_ϖ` normalizes it.
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 -- Non-public: the index `[GL₂(A) : K₀(𝔭ᵉ)]` over a discrete valuation ring.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level.Index.Local
 -- Non-public: membership in the image of a principal ideal.
@@ -64,6 +66,8 @@ level `𝔭ᵉ`, `e ≥ 1`, for either of these two orders.
   `M₂(A) ∩ w_r M₂(A) w_r⁻¹ = O₀(r)`.
 * `TauCeti.IntegralOrder.atkinLehnerUnitGL_mem_normalizer_units_map_M2O0`: `w_r` normalizes
   `O₀(r)ˣ`.
+* `TauCeti.atkinLehnerUnitGL_mem_normalizer_map_iwahori`: over a local ring with maximal ideal
+  `(ϖ)`, `w_ϖ` normalizes the Iwahori subgroup of `GL₂`.
 * `TauCeti.IntegralOrder.relIndex_units_map_M2O0_map_innerAut_diagonal_bot_matrix`: the order
   `End(A ⊕ rA)` has unit index `[GL₂(A) : K₀(r)]` over `O₀(r)`, as `M₂(A)` does.
 * `TauCeti.IntegralOrder.relIndex_units_map_M2O0_maximalIdeal_pow_map_innerAut_diagonal_bot_matrix`:
@@ -172,6 +176,23 @@ theorem atkinLehnerUnitGL_mem_normalizer_units_map_M2O0 {r : A} (hr : algebraMap
     map_innerAut_atkinLehnerUnitGL_map_M2O0]
 
 variable [FaithfulSMul A K]
+
+open _root_.IsLocalRing in
+/-- **The Atkin–Lehner element of a generator of the maximal ideal normalizes the Iwahori
+subgroup**: for a local ring `A` with maximal ideal `(ϖ)`, the Iwahori subgroup is the congruence
+level `K₀(ϖ)`, whose image in `GL₂(K)` is `O₀(ϖ)ˣ`. -/
+theorem _root_.TauCeti.atkinLehnerUnitGL_mem_normalizer_map_iwahori [IsLocalRing A] {ϖ : A}
+    (hϖ : maximalIdeal A = Ideal.span {ϖ}) {u : Kˣ} (hu : (u : K) = algebraMap A K ϖ) :
+    atkinLehnerUnitGL u ∈ Subgroup.normalizer
+      ((iwahori (Fin 2) A).map (GeneralLinearGroup.map (algebraMap A K)) :
+        Set (GL (Fin 2) K)) := by
+  have hI : iwahori (Fin 2) A = GL2K0 (Ideal.span {ϖ}) := by
+    ext g
+    rw [GL2K0.mem_iff, mem_upperTriangularCongruenceSubgroup_iff, hϖ]
+    simp [Fin.forall_fin_two]
+  have hϖ0 : algebraMap A K ϖ ≠ 0 := hu ▸ u.ne_zero
+  rw [show u = Units.mk0 _ hϖ0 from Units.ext hu, hI, ← units_toSubmonoid_map_M2O0]
+  exact atkinLehnerUnitGL_mem_normalizer_units_map_M2O0 _
 
 /-- **`End(A ⊕ rA)` and `M₂(A)` have the same unit index over `O₀(r)`**: for `r ∈ A` with nonzero
 image in `K` and `A → K` injective, `[End(A ⊕ rA)ˣ : O₀(r)ˣ] = [GL₂(A) : K₀(r)]`, where
