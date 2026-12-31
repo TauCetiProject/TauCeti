@@ -37,6 +37,9 @@ Membership facts about ZFC sets that complement Mathlib's `ZFSet.coe_pair`,
 * `ZFSet.IsFunction`: predicate for function graphs without fixed domain and codomain, with
   `ZFSet.isFunction_iff`, `ZFSet.IsFunction.exists_pair_eq`, `ZFSet.IsFunction.eq_of_pair_mem`,
   `ZFSet.IsFunc.isFunction`, and `ZFSet.isFunction_iff_exists_isFunc`.
+* `ZFSet.induction_on_finite`: induction on finite sets.
+* `ZFSet.mem_of_subset_of_finite`: a set containing `∅` and closed under `insert` contains all
+  its finite subsets.
 -/
 
 public section
@@ -178,5 +181,39 @@ theorem insert_self_injective : Function.Injective fun x : ZFSet.{u} ↦ insert 
   rcases mem_insert_iff.1 hm with hm | hm
   · exact hm.symm
   exact (mem_asymm hn hm).elim
+
+/-- **Induction on finite sets.** A property `p` holding of `∅` and preserved by inserting an
+element not already present holds of every finite set. -/
+@[elab_as_elim]
+theorem induction_on_finite {p : ZFSet.{u} → Prop} {s : ZFSet.{u}}
+    (hs : (s : Set ZFSet.{u}).Finite) (hempty : p ∅)
+    (hinsert : ∀ ⦃a t : ZFSet.{u}⦄, a ∉ t → (t : Set ZFSet.{u}).Finite → p t → p (insert a t)) :
+    p s := by
+  suffices h : ∀ S : Set ZFSet.{u}, S.Finite → ∀ s : ZFSet.{u}, (s : Set ZFSet.{u}) = S → p s
+    from h _ hs s rfl
+  intro S hS
+  induction S, hS using Set.Finite.induction_on with
+  | empty =>
+    intro s hs
+    rw [← coe_empty, SetLike.coe_set_eq] at hs
+    exact hs ▸ hempty
+  | @insert a T ha hT ih =>
+    intro s hs
+    have has : a ∈ s := by simp [← SetLike.mem_coe, hs]
+    have hdiff : ((s \ {a} : ZFSet.{u}) : Set ZFSet.{u}) = T := by
+      rw [coe_sdiff, coe_singleton, hs, Set.insert_sdiff_self_of_notMem ha]
+    have hseq : insert a (s \ {a}) = s := by
+      rw [← SetLike.coe_set_eq, coe_insert, coe_sdiff, coe_singleton]
+      exact Set.insert_sdiff_self_of_mem has
+    exact hseq ▸ hinsert (by simp [← SetLike.mem_coe, hdiff, ha]) (hdiff ▸ hT) (ih _ hdiff)
+
+/-- If a set `M` contains `∅` and is closed under `insert`, then every finite subset of `M`
+belongs to `M`. -/
+theorem mem_of_subset_of_finite {M s : ZFSet.{u}} (h0 : (∅ : ZFSet.{u}) ∈ M)
+    (hins : ∀ ⦃a t : ZFSet.{u}⦄, a ∈ M → t ∈ M → insert a t ∈ M) (hsM : s ⊆ M)
+    (hs : (s : Set ZFSet.{u}).Finite) : s ∈ M :=
+  induction_on_finite (p := fun s ↦ s ⊆ M → s ∈ M) hs (fun _ ↦ h0)
+    (fun a t _ _ ih hsub ↦
+      hins (hsub (mem_insert a t)) (ih fun _ hz ↦ hsub (mem_insert_of_mem a hz))) hsM
 
 end ZFSet
