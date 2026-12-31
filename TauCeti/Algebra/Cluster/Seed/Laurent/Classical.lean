@@ -99,8 +99,8 @@ theorem clusterAlgebra_eq_upperClusterAlgebra_of_adjoin_eq_top {A : Type*} [Comm
     (hmem : ∀ r ∈ T, algebraMap A B r ∈ s.clusterAlgebra S) :
     s.clusterAlgebra S = s.upperClusterAlgebra S := by
   have hAU := s.clusterAlgebra_le_upperClusterAlgebra_of_commRing S
-  rw [s.clusterAlgebra_eq_range_of_adjoin_eq_top S (hAU.trans hle) hT hmem,
-    s.upperClusterAlgebra_eq_range_of_adjoin_eq_top S hle hT fun r hr ↦ hAU (hmem r hr)]
+  rw [Subalgebra.eq_range_of_le_of_adjoin_eq_top _ (hAU.trans hle) hT hmem,
+    Subalgebra.eq_range_of_le_of_adjoin_eq_top _ hle hT fun r hr ↦ hAU (hmem r hr)]
 
 /-- A classical polynomial cluster algebra over a commutative ring is contained in its initial
 chart algebra. -/

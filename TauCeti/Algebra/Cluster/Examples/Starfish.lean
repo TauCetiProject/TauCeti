@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Cluster.Seed.Regular
 public import TauCeti.Algebra.Cluster.Seed.Starfish
 
 import Mathlib.Algebra.MvPolynomial.Division
+import TauCeti.Logic.Embedding.Basic
 import TauCeti.RingTheory.Ideal.Height
 import TauCeti.RingTheory.Localization.Normal
 import TauCeti.RingTheory.SerreCondition.Normal
@@ -102,9 +103,6 @@ private theorem aeval_starfishUnit_injective :
 /-- The embedding of the single mutable index as `0 : Fin 2`. -/
 local notation "row₀" => (Function.Embedding.punit (0 : Fin 2) : Unit ↪ Fin 2)
 
-private theorem punit_zero_apply (k : Unit) : row₀ k = 0 :=
-  rfl
-
 /-- The extended exchange matrix with column `(0, 1)`. -/
 private def starfishMatrix : ExchangeMatrix row₀ :=
   ⟨fun i _ ↦ if i = 0 then 0 else 1, fun _ ↦ 1,
@@ -140,7 +138,7 @@ private theorem starfishSeed_exchangeElement :
     ext i
     fin_cases i
     · exact (ExchangeData.exchangeExponent_apply_row_self _ () l).trans (by simp)
-    · rw [ExchangeData.exchangeExponent_apply_of_ne _ _ _ (by simp [punit_zero_apply])]
+    · rw [ExchangeData.exchangeExponent_apply_of_ne _ _ _ (by simp)]
       simp [starfishSeed, starfishMatrix]
   have hx : algebraMap (MvPolynomial (Fin 2) 𝕜) F𝕜 (X 0) ≠ 0 :=
     (map_ne_zero_iff _ (IsFractionRing.injective _ _)).mpr (X_ne_zero 0)
@@ -188,7 +186,7 @@ public theorem exists_seed_clusterAlgebra_eq_range_mvPolynomial :
       rwa [starfishSeed_coordinate] at h
     · have h := s.mutable_coordinate_mem_clusterAlgebra ht.step.reachable ∅ ()
       rwa [ht.coordinate_eq, starfishSeed_exchangeElement] at h
-  have hU := s.upperClusterAlgebra_eq_range_of_adjoin_eq_top ∅ hle adjoin_range_X fun r hr ↦
+  have hU := Subalgebra.eq_range_of_le_of_adjoin_eq_top _ hle adjoin_range_X fun r hr ↦
     s.clusterAlgebra_le_upperClusterAlgebra_of_commRing ∅ (hmem r hr)
   refine ⟨s, by simp [s, starfishSeed], fun _ ↦ by simp [s, starfishSeed, starfishMatrix],
     starfishSeed_coordinate 0, starfishSeed_coordinate 1, starfishSeed_exchangeElement,

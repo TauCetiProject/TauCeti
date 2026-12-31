@@ -35,7 +35,7 @@ coefficient ring, the Laurent phenomenon places the cluster algebra `A_C = s.clu
 in `U_C`, so `A_C ⊆ R` as well. These inclusions restrict the embedding `R → F` to injective
 `C`-algebra maps (`Subalgebra.codRestrictOfInjective`). Conversely, if a `C`-algebra generating
 family of `R` lies in `U_C`, then `U_C = R` inside `F`
-(`TauCeti.Seed.upperClusterAlgebra_eq_range_of_adjoin_eq_top`); if it lies in `A_C`, then also
+(`Subalgebra.eq_range_of_le_of_adjoin_eq_top`); if it lies in `A_C`, then also
 `A_C = U_C` (`TauCeti.Seed.clusterAlgebra_eq_upperClusterAlgebra_of_adjoin_eq_top`). Then
 `AlgHom.equivOfRangeEq` identifies these algebras with `R`.
 

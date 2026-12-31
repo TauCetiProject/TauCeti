@@ -252,16 +252,6 @@ theorem upperBoundToRing_coordinate (s : Seed c row u B)
       ⟨(s.chart.monomial (Finsupp.single i 1) : B), s.coordinate_mem_upperBound S i⟩ = r :=
   hinj ((s.algebraMap_upperBoundToRing S hinj hle _).trans hr.symm)
 
-/-- If an `R`-algebra generating set of `A` lies in `s.upperBound S`, and `s.upperBound S ≤ A`,
-then `s.upperBound S` equals the image of `A` in `B`. -/
-theorem upperBound_eq_range_of_adjoin_eq_top (s : Seed c row u B)
-    (S : Set {i : I // i ∉ Set.range row})
-    (hle : s.upperBound S ≤ (IsScalarTower.toAlgHom R A B).range)
-    {T : Set A} (hT : Algebra.adjoin R T = ⊤)
-    (hmem : ∀ r ∈ T, algebraMap A B r ∈ s.upperBound S) :
-    s.upperBound S = (IsScalarTower.toAlgHom R A B).range :=
-  Subalgebra.eq_range_of_le_of_adjoin_eq_top _ hle hT hmem
-
 /-- When `s.upperBound S ≤ A` and an `R`-algebra generating set of `A` lies in `s.upperBound S`,
 the upper bound is isomorphic to `A` as an `R`-algebra. -/
 noncomputable def upperBoundEquivOfAdjoinEqTop (s : Seed c row u B)
@@ -274,7 +264,7 @@ noncomputable def upperBoundEquivOfAdjoinEqTop (s : Seed c row u B)
   AlgEquiv.ofBijective (s.upperBoundToRing S hinj hle)
     ⟨s.upperBoundToRing_injective S hinj hle, fun r ↦ by
       have hr : algebraMap A B r ∈ s.upperBound S :=
-        (s.upperBound_eq_range_of_adjoin_eq_top S hle hT hmem).symm ▸ ⟨r, rfl⟩
+        (Subalgebra.eq_range_of_le_of_adjoin_eq_top _ hle hT hmem).symm ▸ ⟨r, rfl⟩
       exact ⟨⟨algebraMap A B r, hr⟩, hinj (s.algebraMap_upperBoundToRing S hinj hle _)⟩⟩
 
 /-- Applying `upperBoundEquivOfAdjoinEqTop` agrees with `upperBoundToRing`. -/
