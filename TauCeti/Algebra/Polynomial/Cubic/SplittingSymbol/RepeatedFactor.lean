@@ -78,7 +78,7 @@ theorem splittingSymbol_eq_or_of_a_eq_zero_of_b_eq_zero {P : Cubic K} (hP : P �
   · exact Or.inl h
   · exact Or.inr h
 
-/-- In the form `v² (c u + d v)` the multiple zero is triple exactly when `c = 0`. -/
+/-- In the nonzero form `v² (c u + d v)` the multiple zero is triple exactly when `c = 0`. -/
 theorem splittingSymbol_eq_one_cube_iff_of_a_eq_zero_of_b_eq_zero {P : Cubic K}
     (hP : P ≠ 0) (ha : P.a = 0) (hb : P.b = 0) :
     P.splittingSymbol = {(1, 3)} ↔ P.c = 0 := by

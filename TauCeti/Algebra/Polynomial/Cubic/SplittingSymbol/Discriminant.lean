@@ -14,8 +14,9 @@ import TauCeti.Algebra.Polynomial.Cubic.RepeatedRoot
 
 A binary cubic has zero discriminant precisely when a determinant-one substitution
 puts a multiple zero at `(1 : 0)`. Using determinant one allows the substitution over
-a finite prime field `𝔽_p` to lift to an integral change of variables. In these
-coordinates the coefficient of `u v²` distinguishes a triple zero from a double and a simple zero.
+a finite prime field `𝔽_p` to lift to an integral change of variables. For a nonzero form in
+these coordinates, the coefficient of `u v²` distinguishes a triple zero from a double zero
+accompanied by a simple zero.
 
 The affine calculation uses `TauCeti.Polynomial.cubic_discr_eq_zero_iff`. Perfectness
 matters, for example, for inseparable cubics in characteristic three.
