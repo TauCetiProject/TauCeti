@@ -126,6 +126,16 @@ theorem coe_forgetContinuousFraming_app_apply (T : Type w) (A : CompleteLocalAlg
     (c : (D.continuousFramedStrictClassSubfunctor T).toFunctor.obj A) :
     ((D.forgetContinuousFraming T).app A c).val = c.val.forgetFraming := (rfl)
 
+/-- Reindexing the frames preserves the underlying unframed deformation. -/
+@[reassoc (attr := simp)]
+theorem comapContinuousFrame_comp_forgetContinuousFraming {T T' : Type w} (e : T' → T) :
+    D.comapContinuousFrame e ≫ D.forgetContinuousFraming T' = D.forgetContinuousFraming T := by
+  apply NatTrans.ext
+  funext A
+  apply ConcreteCategory.hom_ext
+  intro c
+  exact Subtype.ext (ContinuousFramedStrictClass.forgetFraming_comapFrame e c.val)
+
 /-- Every continuous deformation satisfying `D` carries frames. -/
 theorem forgetContinuousFraming_app_surjective (T : Type w) (A : CompleteLocalAlg Λ k) :
     Function.Surjective ((D.forgetContinuousFraming T).app A) := by
@@ -204,6 +214,7 @@ theorem mem_problem_continuousLiftSubfunctor_obj_iff {ρ : ContinuousLift ρbar 
   exact and_congr Iff.rfl forall_comm
 
 /-- The two conditions seen by the local representing ring over complete coefficients. -/
+@[simp high]
 theorem mem_localProblemFixedDet_continuousLiftSubfunctor_obj_iff (v : S)
     {ρ : ContinuousLift (ρbar.comp (ι v : H v →* G)) A} :
     ρ ∈ (𝒮.localProblemFixedDet v).continuousLiftSubfunctor.obj A ↔
