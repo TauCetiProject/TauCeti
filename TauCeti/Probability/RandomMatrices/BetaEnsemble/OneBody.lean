@@ -48,8 +48,8 @@ proves the results that do not depend on the choice of the weight.
 * `TauCeti.Probability.isProbabilityMeasure_oneBodyBetaEnsemble`: the ensemble is a probability
   measure when `w` is nonnegative and the partition function is positive.
 * `TauCeti.Probability.oneBodyBetaEnsemble_zero_size`: the ensemble without particles.
-* `TauCeti.Probability.oneBodyBetaEnsemble_zero_left`: for `β = 0` and a nonnegative weight `w` the
-  particles are independent, each with the density `w / ∫ w`.
+* `TauCeti.Probability.oneBodyBetaEnsemble_zero_left`: for `β = 0` and an almost everywhere
+  nonnegative weight `w` the particles are independent, each with the density `w / ∫ w`.
 * `TauCeti.Probability.measurePreserving_comp_perm_oneBodyBetaEnsemble`: permutation invariance.
 * `TauCeti.Probability.oneBodyBetaEnsemble_setOf_strictAnti`: the strictly decreasing chamber has
   mass `1 / n!` when the ensemble is a probability measure, and then
@@ -123,6 +123,13 @@ def oneBodyBetaPartition (β : ℝ) (w : ℝ → ℝ) (n : ℕ) : ℝ :=
 theorem oneBodyBetaPartition_def (β : ℝ) (w : ℝ → ℝ) (n : ℕ) :
     oneBodyBetaPartition β w n = ∫ x, oneBodyBetaWeight β w n x := (rfl)
 
+/-- The partition function is nonnegative when the one-particle weight is, almost everywhere. -/
+theorem oneBodyBetaPartition_nonneg (β : ℝ) (hw : 0 ≤ᵐ[volume] w) (n : ℕ) :
+    0 ≤ oneBodyBetaPartition β w n := by
+  refine integral_nonneg_of_ae ((Measure.ae_le_pi fun _ : Fin n ↦ hw).mono fun x hx ↦ ?_)
+  rw [oneBodyBetaWeight_def]
+  exact mul_nonneg (Finset.prod_nonneg fun i _ ↦ hx i) (by positivity)
+
 /-- The **beta ensemble with one-particle weight `w`**: the measure on `Fin n → ℝ` whose density
 with respect to Lebesgue measure is the positive part of the quotient of
 `TauCeti.Probability.oneBodyBetaWeight β w n` by the partition function. For a nonnegative `w` it is
@@ -144,11 +151,11 @@ theorem oneBodyBetaEnsemble_zero_size (β : ℝ) (w : ℝ → ℝ) :
   have h (y : Fin 0 → ℝ) : oneBodyBetaWeight β w 0 y = 1 := by simp [oneBodyBetaWeight_def]
   simp [oneBodyBetaEnsemble_def, oneBodyBetaPartition_def, h, Measure.volume_pi_eq_dirac 0]
 
-/-- Without interaction, that is for `β = 0`, the particles of the beta ensemble with a nonnegative
-one-particle weight `w` are independent: the ensemble is the product of `n` copies of the measure
-with the density `w(t) / ∫ w`. If `w` is not integrable, or has integral zero, then this measure is
-zero, and so is the ensemble as soon as there is a particle. -/
-theorem oneBodyBetaEnsemble_zero_left (hw : ∀ t, 0 ≤ w t) (n : ℕ) :
+/-- Without interaction, that is for `β = 0`, the particles of the beta ensemble with an almost
+everywhere nonnegative one-particle weight `w` are independent: the ensemble is the product of `n`
+copies of the measure with the density `w(t) / ∫ w`. If `w` is not integrable, or has integral zero,
+then this measure is zero, and so is the ensemble as soon as there is a particle. -/
+theorem oneBodyBetaEnsemble_zero_left (hw : 0 ≤ᵐ[volume] w) (n : ℕ) :
     oneBodyBetaEnsemble 0 w n =
       Measure.pi fun _ ↦ volume.withDensity fun t ↦ ENNReal.ofReal ((∫ s, w s)⁻¹ * w t) := by
   rw [pi_withDensity₀ _ fun _ ↦
@@ -156,9 +163,10 @@ theorem oneBodyBetaEnsemble_zero_left (hw : ∀ t, 0 ≤ w t) (n : ℕ) :
     ← volume_pi, oneBodyBetaEnsemble_def, oneBodyBetaPartition_def]
   simp only [oneBodyBetaWeight_def, Real.rpow_zero, mul_one]
   rw [integral_fintype_prod_volume_eq_pow w]
-  refine congrArg _ (funext fun x ↦ ?_)
+  refine withDensity_congr_ae ((Measure.ae_le_pi fun _ : Fin n ↦ hw).mono fun x hx ↦ ?_)
+  dsimp only
   rw [← ENNReal.ofReal_prod_of_nonneg fun i _ ↦
-      mul_nonneg (inv_nonneg.2 (integral_nonneg hw)) (hw (x i)),
+      mul_nonneg (inv_nonneg.2 (integral_nonneg_of_ae hw)) (hx i),
     Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, inv_pow]
 
 /-- For a nonnegative one-particle weight, the beta ensemble is a probability measure when its
@@ -271,9 +279,11 @@ theorem smul_restrict_setOf_strictAnti_oneBodyBetaEnsemble_indicator_eq_withDens
     mul_zero, zero_mul, apply_ite ENNReal.ofReal, ENNReal.ofReal_zero]
 
 /-- Integrals against `n!` times the restriction of the beta ensemble to the strictly decreasing
-chamber, for a nonnegative one-particle weight, as integrals against the unnormalized weight. -/
-theorem lintegral_smul_restrict_setOf_strictAnti_oneBodyBetaEnsemble (β : ℝ) (hw : ∀ t, 0 ≤ w t)
-    (n : ℕ) (f : (Fin n → ℝ) → ℝ≥0∞) :
+chamber as integrals against the positive part of the unnormalized weight. The partition function
+has to be nonnegative, as it is for an almost everywhere nonnegative one-particle weight
+(`TauCeti.Probability.oneBodyBetaPartition_nonneg`). -/
+theorem lintegral_smul_restrict_setOf_strictAnti_oneBodyBetaEnsemble
+    (hZ : 0 ≤ oneBodyBetaPartition β w n) (f : (Fin n → ℝ) → ℝ≥0∞) :
     ∫⁻ x, f x ∂((n.factorial : ℝ≥0∞) • (oneBodyBetaEnsemble β w n).restrict {x | StrictAnti x}) =
       n.factorial * ENNReal.ofReal (oneBodyBetaPartition β w n)⁻¹ *
         ∫⁻ x in {x | StrictAnti x}, ENNReal.ofReal (oneBodyBetaWeight β w n x) * f x := by
@@ -285,7 +295,7 @@ theorem lintegral_smul_restrict_setOf_strictAnti_oneBodyBetaEnsemble (β : ℝ) 
       isOpen_setOf_strictAnti.measurableSet (.of_forall fun _ ↦ ENNReal.ofReal_lt_top),
     mul_assoc, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   refine congrArg _ (lintegral_congr fun x ↦ ?_)
-  rw [Pi.mul_apply, ENNReal.ofReal_mul' (oneBodyBetaWeight_nonneg hw x), mul_assoc]
+  rw [Pi.mul_apply, ENNReal.ofReal_mul (inv_nonneg.2 hZ), mul_assoc]
 
 /-- The one-point beta weight is the one-particle weight. -/
 @[simp]

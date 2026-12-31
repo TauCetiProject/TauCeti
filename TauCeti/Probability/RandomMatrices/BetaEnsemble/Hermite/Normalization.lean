@@ -207,7 +207,7 @@ theorem oneBodyBetaEnsemble_zero_gaussian {r : ℝ} (hr : 0 < r) (n : ℕ) :
     rw [integral_gaussian, mul_inv, inv_inv, ← Real.sqrt_inv, ← Real.sqrt_mul (by positivity)]
     congr 1
     field_simp
-  rw [oneBodyBetaEnsemble_zero_left (fun _ ↦ (Real.exp_pos _).le), hZ]
+  rw [oneBodyBetaEnsemble_zero_left (.of_forall fun _ ↦ (Real.exp_pos _).le), hZ]
   refine congrArg _ (funext fun _ ↦ ?_)
   rw [gaussianReal_of_var_ne_zero 0 hv]
   refine congrArg _ (funext fun t ↦ ?_)

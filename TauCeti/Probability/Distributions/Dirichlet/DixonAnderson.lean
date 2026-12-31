@@ -10,7 +10,6 @@ public import TauCeti.Probability.Distributions.Dirichlet.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Vandermonde
 import TauCeti.LinearAlgebra.Lagrange.Interlacing
 import TauCeti.MeasureTheory.Integral.Selberg.DixonAnderson
-import TauCeti.MeasureTheory.Order.Interlacing
 import TauCeti.MeasureTheory.Polynomial.Lagrange
 import TauCeti.Probability.Distributions.Dirichlet.Density
 
@@ -122,28 +121,24 @@ theorem lintegral_dixonAnderson_mul_of_strictAnti {a : Fin (n + 1) → ℝ} (ha 
       ENNReal.ofReal ((∏ j, Real.Gamma (s j)) / Real.Gamma (∑ j, s j) *
         ∏ i, ∏ j ∈ Finset.Ioi i, |a i - a j| ^ (s i + s j - 1)) *
           ∫⁻ w, f w ∂dirichletMeasure s := by
-  have hset := measurableSet_setOf_strictInterlacing_left a
-  have hset' := measurableSet_setOf_strictInterlacing_left' fun j ↦ -a j
   have hV (x : Fin n → ℝ) : |(vandermonde (-x)).det| = |(vandermonde x).det| := by
     have h := abs_det_vandermonde_const_mul_add_rpow (-1) 0 x 1
     simpa [Pi.neg_def] using h
+  have hset : (Neg.neg ⁻¹' {x : Fin n → ℝ | ∀ i, -a i.castSucc < x i ∧ x i < -a i.succ}) =
+      {x | ∀ i, a i.succ < x i ∧ x i < a i.castSucc} := by
+    ext x
+    simp [and_comm]
   -- Reflect the nodes and the points.
   have h := lintegral_dixonAnderson_mul_of_strictMono (a := fun j ↦ -a j) ha.neg hs f
+  rw [← (Measure.measurePreserving_neg volume).setLIntegral_comp_preimage_emb
+    measurableEmbedding_neg, hset] at h
   simp only [neg_sub_neg, abs_sub_comm (a _) (a _)] at h
-  rw [← lintegral_indicator hset', ← lintegral_neg_eq_self] at h
-  rw [← lintegral_indicator hset]
   refine Eq.trans (lintegral_congr fun x ↦ ?_) h
-  by_cases hx : x ∈ {x : Fin n → ℝ | ∀ i, a i.succ < x i ∧ x i < a i.castSucc}
-  · have hx' : -x ∈ {x : Fin n → ℝ | ∀ i, -a i.castSucc < x i ∧ x i < -a i.succ} := fun i ↦
-      ⟨neg_lt_neg (hx i).2, neg_lt_neg (hx i).1⟩
-    rw [Set.indicator_of_mem hx, Set.indicator_of_mem hx', hV]
-    congr 2
-    · simp only [Pi.neg_apply, sub_neg_eq_add, neg_add_eq_sub, abs_sub_comm]
-    · refine PiLp.ext fun j ↦ ?_
-      rw [interlacingWeight_apply, interlacingWeight_apply]
-      exact (Lagrange.nodalWeight_neg_mul_eval_nodal_neg (by simp) x (mem_univ j)).symm
-  · have hx' : -x ∉ {x : Fin n → ℝ | ∀ i, -a i.castSucc < x i ∧ x i < -a i.succ} := fun h ↦
-      hx fun i ↦ ⟨neg_lt_neg_iff.1 (h i).2, neg_lt_neg_iff.1 (h i).1⟩
-    rw [Set.indicator_of_notMem hx, Set.indicator_of_notMem hx']
+  rw [hV]
+  congr 2
+  · simp only [Pi.neg_apply, neg_sub_neg, abs_sub_comm]
+  · refine PiLp.ext fun j ↦ ?_
+    rw [interlacingWeight_apply, interlacingWeight_apply]
+    exact (Lagrange.nodalWeight_neg_mul_eval_nodal_neg (by simp) x (mem_univ j)).symm
 
 end TauCeti.Probability

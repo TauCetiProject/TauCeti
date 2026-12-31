@@ -632,13 +632,14 @@ theorem map_orderedEigenvalues_tridiagonalWeight (hβ : 0 < β) (r : ℝ) (n : �
   have := isProbabilityMeasure_dirichletMeasure fun _ : Fin (n + 1) ↦ half_pos hβ
   have := isProbabilityMeasure_smul_restrict_setOf_strictAnti_oneBodyBetaEnsemble β
     (fun t ↦ Real.exp (-(r / 2) * t ^ 2)) (n + 1)
-  have hw (t : ℝ) : 0 ≤ Real.exp (-(r / 2) * t ^ 2) := (Real.exp_pos _).le
+  have hZ := oneBodyBetaPartition_nonneg β (w := fun t ↦ Real.exp (-(r / 2) * t ^ 2))
+    (.of_forall fun _ ↦ (Real.exp_pos _).le) (n + 1)
   obtain ⟨C, hC⟩ := exists_lintegral_eigenvalues_weights hβ hr n
   -- Both measures have total mass one, which identifies the constants.
   have hCc : C = (n + 1).factorial * ENNReal.ofReal
       (oneBodyBetaPartition β (fun t ↦ Real.exp (-(r / 2) * t ^ 2)) (n + 1))⁻¹ := by
     have h₁ := hC (fun _ ↦ 1) measurable_const
-    have h₂ := lintegral_smul_restrict_setOf_strictAnti_oneBodyBetaEnsemble β hw (n + 1) fun _ ↦ 1
+    have h₂ := lintegral_smul_restrict_setOf_strictAnti_oneBodyBetaEnsemble hZ fun _ ↦ 1
     simp only [lintegral_const, measure_univ, mul_one] at h₁ h₂
     exact (ENNReal.eq_inv_of_mul_eq_one_left h₁.symm).trans
       (ENNReal.eq_inv_of_mul_eq_one_left h₂.symm).symm
@@ -646,7 +647,7 @@ theorem map_orderedEigenvalues_tridiagonalWeight (hβ : 0 < β) (r : ℝ) (n : �
   rw [lintegral_map' hF.aemeasurable (measurable_orderedEigenvalues_tridiagonalModel.aemeasurable
     |>.prodMk (aemeasurable_tridiagonalWeight β r n)), hC F hF, hCc,
     lintegral_prod _ hF.aemeasurable,
-    lintegral_smul_restrict_setOf_strictAnti_oneBodyBetaEnsemble β hw]
+    lintegral_smul_restrict_setOf_strictAnti_oneBodyBetaEnsemble hZ]
 
 /-- **The eigenvalues of the tridiagonal model.** For `β ≥ 0` and `r > 0`, the decreasing
 eigenvalues of the random tridiagonal matrix with entry law
