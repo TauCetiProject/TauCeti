@@ -13,6 +13,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.Ab
 public import Mathlib.Topology.Sheaves.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.Kernels
 import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
+import TauCeti.Algebra.Category.ModuleCat.OfHom
 import TauCeti.CategoryTheory.Sites.ExactImageSieve
 import TauCeti.CategoryTheory.Sites.Preadditive
 import TauCeti.Topology.Sheaves.Stalks.Support
@@ -266,8 +267,10 @@ theorem exact_of_isBasis_moduleCat
     S.Exact :=
   (sheafCompose (Opens.grothendieckTopology X)
     (forget₂ (ModuleCat.{w} R) AddCommGrpCat.{w})).reflects_exact_of_faithful _ <|
-      -- forgetting the module structures changes neither the sections nor the maps on sections
-      exact_of_isBasis.{u, w} hB h
+      exact_of_isBasis.{u, w} hB fun V hV s hs ↦
+        -- a morphism of sheaves of modules and the underlying one have the same values on sections
+        (h V hV s ((ModuleCat.forget₂_map_apply (S.g.hom.app (op V)) s).symm.trans hs)).imp
+          fun t ht ↦ (ModuleCat.forget₂_map_apply (S.f.hom.app (op V)) t).trans ht
 
 end Modules
 

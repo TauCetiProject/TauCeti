@@ -398,17 +398,20 @@ theorem exists_opens_forall_exists_delBar_eq [FiniteDimensional ℂ E] [Complete
   · have hy' := (hCt _ hy.2).2
     rwa [mem_preimage, φ.left_inv (by rw [extChartAt_source]; exact hy.1)] at hy'
   · exact (hP _).2 (Metric.mem_ball_self hr)
-  · refine hη.exists_delBar_eq_of_leftInverse (N := polydisc c fun _ ↦ r)
-      (f := fun y ↦ ⟨L (e y), (e y).property⟩)
-      (g := fun z ↦ e.symm ⟨L.symm z, by
-        rw [← SetLike.mem_coe, Opens.coe_mk, mem_preimage, L.apply_symm_apply]
-        exact z.property⟩) ?_ ?_ (fun y ↦ ?_)
-      (fun η hη hclosed ↦ hη.exists_delBar_eq_of_polydisc hclosed) hclosed
-    · refine (ContMDiff.subtypeVal_comp_iff _ _).1 ?_
-      exact (L.contDiff.contMDiff.comp contMDiff_subtypeVal).comp e.contMDiff
-    · refine e.symm.contMDiff.comp ((ContMDiff.subtypeVal_comp_iff _ _).1 ?_)
-      exact L.symm.contDiff.contMDiff.comp contMDiff_subtypeVal
-    · simp
+  · let f : U → polydisc c fun _ ↦ r := fun y ↦ ⟨L (e y), (e y).property⟩
+    let g : polydisc c (fun _ ↦ r) → U := fun z ↦ e.symm ⟨L.symm z, by
+      rw [← SetLike.mem_coe, Opens.coe_mk, mem_preimage, L.apply_symm_apply]
+      exact z.property⟩
+    have hf : ContMDiff 𝓘(ℂ, E) 𝓘(ℂ, _ → ℂ) ∞ f := (ContMDiff.subtypeVal_comp_iff _ _).1 <|
+      (L.contDiff.contMDiff.comp contMDiff_subtypeVal).comp e.contMDiff
+    have hg : ContMDiff 𝓘(ℂ, _ → ℂ) 𝓘(ℂ, E) ∞ g := e.symm.contMDiff.comp <|
+      (ContMDiff.subtypeVal_comp_iff _ _).1 <| L.symm.contDiff.contMDiff.comp contMDiff_subtypeVal
+    exact hη.exists_delBar_eq_of_leftInverse
+      (by simpa only [modelWithCornersSelf_restrictScalars] using hf.restrictScalars ℝ)
+      (isPseudoholomorphic_ofComplexManifold_iff.2 (hf.mdifferentiable (by simp)))
+      (by simpa only [modelWithCornersSelf_restrictScalars] using hg.restrictScalars ℝ)
+      (isPseudoholomorphic_ofComplexManifold_iff.2 (hg.mdifferentiable (by simp)))
+      (fun y ↦ by simp [f, g]) (fun η hη hclosed ↦ hη.exists_delBar_eq_of_polydisc hclosed) hclosed
 
 end Manifold
 

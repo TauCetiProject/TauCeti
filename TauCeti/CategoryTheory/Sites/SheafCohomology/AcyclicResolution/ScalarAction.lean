@@ -163,9 +163,9 @@ theorem resolutionClassLinear_eq_zero_iff (n : ℕ)
     refine (resolutionClass_succ_eq_zero_iff (K := (G.mapHomologicalComplex (.up ℕ)).obj K) _ _
       (map_augmentation_exact _ hι') (map_exactAt_succ G hK) V hKV _ _).trans ?_
     rw [CochainComplex.prev_nat_succ]
-    -- both sides say that the section is a value of the differential `Kⁿ(V) → Kⁿ⁺¹(V)`, which by
-    -- `ModuleCat.forget₂_map_apply` is the same map for the underlying abelian sheaves
-    exact Iff.rfl
+    -- both sides say that the section is a value of the differential `Kⁿ(V) → Kⁿ⁺¹(V)`
+    exact exists_congr fun t ↦
+      Eq.congr_left (ModuleCat.forget₂_map_apply ((K.d n (n + 1)).hom.app (op V)) t)
 
 /-- **Sheaf cohomology from an acyclic resolution by sheaves of modules.** Let
 `0 ⟶ F ⟶ K⁰ ⟶ K¹ ⟶ ⋯` be a resolution of a sheaf of `R`-modules whose terms have no cohomology in
