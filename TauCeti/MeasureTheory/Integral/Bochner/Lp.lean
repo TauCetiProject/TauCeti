@@ -57,10 +57,12 @@ the sample measure is restricted to an s-finite piece carrying the representativ
 * `MeasureTheory.SimpleFunc.coeFn_integral_Lp`: for an integrable simple function with values in
   `Lᵖ`, the samplewise integral represents the Bochner integral, for arbitrary measures.
 * `MeasureTheory.tendsto_integral_mul_of_tendsto_eLpNorm`,
-  `MeasureTheory.tendsto_integral_mul_sq_of_tendsto_eLpNorm`: convergence in `L¹` passes to
-  integrals against a bounded weight, and convergence in `L²` to integrals of squares.
-* `IsCompact.tendsto_integral_mul_sq_of_tendsto_eLpNorm_restrict`: convergence in `L²` on a compact
-  set passes to integrals of squares against a continuous weight that vanishes off that set.
+  `MeasureTheory.MemLp.tendsto_integral_mul_norm_sq_of_tendsto_eLpNorm`: convergence in `L¹` passes
+  to integrals against an essentially bounded, a.e. strongly measurable weight, and convergence in
+  `L²` to integrals of squared norms against such a weight.
+* `IsCompact.tendsto_integral_mul_norm_sq_of_tendsto_eLpNorm_restrict`: convergence in `L²` on a
+  compact set passes to integrals of squared norms against a weight that is continuous on that set
+  and vanishes off it.
 
 ## References
 
@@ -101,35 +103,37 @@ theorem tendsto_integral_mul_of_tendsto_eLpNorm {α : Type*} [MeasurableSpace α
   gcongr
   exact (Real.eNorm_eq_ofReal_abs _).le.trans (ENNReal.ofReal_le_ofReal hx)
 
-/-- Convergence in `L²` passes to the integrals of the squares against a bounded weight: if
-`uᵢ → v` in `L²(ν)` and `a` is bounded, then `∫ a uᵢ² → ∫ a v²`. The functions `uᵢ` need not be
-assumed measurable. -/
-theorem tendsto_integral_mul_sq_of_tendsto_eLpNorm {α : Type*} [MeasurableSpace α]
-    {ι : Type*} {l : Filter ι} {ν : Measure α} {u : ι → α → ℝ} {v a : α → ℝ} (hv : MemLp v 2 ν)
-    (ha : AEStronglyMeasurable a ν) {B : ℝ} (hB : ∀ᵐ x ∂ν, ‖a x‖ ≤ B)
+/-- Convergence in `L²` passes to the integrals of the squared norms against a weight: if `uᵢ → v`
+in `L²(ν)` and the real weight `a` is essentially bounded and a.e. strongly measurable, then
+`∫ a ‖uᵢ‖² → ∫ a ‖v‖²`. The functions `uᵢ` need not be assumed measurable. -/
+theorem MemLp.tendsto_integral_mul_norm_sq_of_tendsto_eLpNorm {α E : Type*} [MeasurableSpace α]
+    [NormedAddCommGroup E] {ι : Type*} {l : Filter ι} {ν : Measure α} {u : ι → α → E} {v : α → E}
+    {a : α → ℝ} (hv : MemLp v 2 ν) (ha : AEStronglyMeasurable a ν) {B : ℝ}
+    (hB : ∀ᵐ x ∂ν, ‖a x‖ ≤ B)
     (h : Tendsto (fun i ↦ eLpNorm (u i - v) 2 ν) l (𝓝 0)) :
-    Tendsto (fun i ↦ ∫ x, a x * u i x ^ 2 ∂ν) l (𝓝 (∫ x, a x * v x ^ 2 ∂ν)) := by
-  have hu : ∀ᶠ i in l, Integrable (fun x ↦ u i x ^ 2) ν := by
+    Tendsto (fun i ↦ ∫ x, a x * ‖u i x‖ ^ 2 ∂ν) l (𝓝 (∫ x, a x * ‖v x‖ ^ 2 ∂ν)) := by
+  have hu : ∀ᶠ i in l, Integrable (fun x ↦ ‖u i x‖ ^ 2) ν := by
     filter_upwards [h.eventually (gt_mem_nhds ENNReal.zero_lt_top)] with i hi
     have hd : MemLp (u i - v) 2 ν := (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 hi
-    simpa using (hd.add hv).integrable_sq
-  refine tendsto_integral_mul_of_tendsto_eLpNorm hu hv.integrable_sq ha hB ?_
-  simpa only [Real.norm_eq_abs, sq_abs, Pi.sub_def] using tendsto_eLpNorm_norm_sq_sub hv h
+    simpa using (hd.add hv).integrable_norm_pow two_ne_zero
+  refine tendsto_integral_mul_of_tendsto_eLpNorm hu (hv.integrable_norm_pow two_ne_zero) ha hB ?_
+  exact tendsto_eLpNorm_norm_sq_sub hv h
 
-/-- Convergence in `L²` on a compact set `K` passes to the integrals of the squares against a
-weight `a` that is continuous on `K` and vanishes off `K`: if `uᵢ → v` in `L²(K, ν)`, then
-`∫ a uᵢ² → ∫ a v²`. The functions `uᵢ` need not be assumed measurable. -/
-theorem _root_.IsCompact.tendsto_integral_mul_sq_of_tendsto_eLpNorm_restrict {α : Type*}
-    [TopologicalSpace α] [T2Space α] [MeasurableSpace α] [OpensMeasurableSpace α] {ι : Type*}
-    {l : Filter ι} {ν : Measure α} {K : Set α} (hK : IsCompact K) {u : ι → α → ℝ} {v a : α → ℝ}
+/-- Convergence in `L²` on a compact set `K` passes to the integrals of the squared norms
+against a real weight `a` that is continuous on `K` and vanishes off `K`: if `uᵢ → v` in `L²(K, ν)`,
+then `∫ a ‖uᵢ‖² → ∫ a ‖v‖²`. The functions `uᵢ` need not be assumed measurable. -/
+theorem _root_.IsCompact.tendsto_integral_mul_norm_sq_of_tendsto_eLpNorm_restrict {α E : Type*}
+    [TopologicalSpace α] [T2Space α] [MeasurableSpace α] [OpensMeasurableSpace α]
+    [NormedAddCommGroup E] {ι : Type*} {l : Filter ι} {ν : Measure α} {K : Set α} (hK : IsCompact K)
+    {u : ι → α → E} {v : α → E} {a : α → ℝ}
     (hv : MemLp v 2 (ν.restrict K)) (ha : ContinuousOn a K) (haK : ∀ x ∉ K, a x = 0)
     (h : Tendsto (fun i ↦ eLpNorm (u i - v) 2 (ν.restrict K)) l (𝓝 0)) :
-    Tendsto (fun i ↦ ∫ x, a x * u i x ^ 2 ∂ν) l (𝓝 (∫ x, a x * v x ^ 2 ∂ν)) := by
-  have hset (f : α → ℝ) : ∫ x, a x * f x ^ 2 ∂ν = ∫ x in K, a x * f x ^ 2 ∂ν :=
+    Tendsto (fun i ↦ ∫ x, a x * ‖u i x‖ ^ 2 ∂ν) l (𝓝 (∫ x, a x * ‖v x‖ ^ 2 ∂ν)) := by
+  have hset (f : α → E) : ∫ x, a x * ‖f x‖ ^ 2 ∂ν = ∫ x in K, a x * ‖f x‖ ^ 2 ∂ν :=
     (setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by simp [haK x hx]).symm
   obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn ha
   simp only [hset]
-  exact tendsto_integral_mul_sq_of_tendsto_eLpNorm hv
+  exact hv.tendsto_integral_mul_norm_sq_of_tendsto_eLpNorm
     (ha.aestronglyMeasurable_of_isCompact hK hK.measurableSet)
     ((ae_restrict_mem hK.measurableSet).mono hB) h
 

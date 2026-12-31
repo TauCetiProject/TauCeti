@@ -34,18 +34,19 @@ operator, which applies `L` to the velocity average `f_S x = ∫ y, f (x, y) ∂
 
 ## Main results
 
-* `TauCeti.dense_setOf_ae_eq_sub_mul_gibbsGenerator_withDensity`: density in `L²(exp (-V) μ)` for a
+* `ContDiff.dense_setOf_ae_eq_sub_mul_gibbsGenerator_withDensity`: density in `L²(exp (-V) μ)` for a
   Haar measure `μ`, where the weight need not be integrable.
-* `TauCeti.dense_setOf_ae_eq_sub_mul_gibbsGenerator_gibbsMeasure`: density in `L²` of the Gibbs law
+* `ContDiff.dense_setOf_ae_eq_sub_mul_gibbsGenerator_gibbsMeasure`: density in `L²` of the Gibbs law
   of `V`.
-* `TauCeti.dense_setOf_ae_eq_sub_mul_gibbsGenerator_integral_withDensity_prod`,
-  `TauCeti.dense_setOf_ae_eq_sub_mul_gibbsGenerator_integral_gibbsMeasure_prod`: density for the
-  macroscopic operator, in `L²` of the product of either measure with a finite measure `ρ`.
+* `MeasureTheory.Measure.dense_setOf_ae_eq_sub_mul_gibbsGenerator_integral_withDensity_prod`,
+  `MeasureTheory.Measure.dense_setOf_ae_eq_sub_mul_gibbsGenerator_integral_gibbsMeasure_prod`:
+  density for the macroscopic operator, in `L²` of the product of either measure with a finite
+  measure `ρ`.
 
 ## Proof
 
 By duality, density in `L²` means that weak solutions `g` of `g = t L g` vanish, which is
-`TauCeti.ae_eq_zero_of_forall_integral_sub_mul_gibbsGenerator_eq_zero`. On the phase
+`ContDiff.ae_eq_zero_of_forall_integral_sub_mul_gibbsGenerator_eq_zero`. On the phase
 space, testing with functions `v(x) ψ(y)` for cutoffs `ψ → 1` shows that the velocity average of `g`
 is a weak solution on `E` with parameter `t ρ(F)`, hence zero. So the term with `L` drops out of the
 weak equation for `g`, and `g` is orthogonal to all smooth compactly supported functions.
@@ -78,7 +79,7 @@ omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [FiniteDimensi
 /-- The average over the second variable of a smooth compactly supported function is `C²`. -/
 private theorem contDiff_two_integral [IsFiniteMeasure ρ] {f : E × F → ℝ} (hf : ContDiff ℝ ∞ f)
     (hfc : HasCompactSupport f) : ContDiff ℝ 2 fun x ↦ ∫ y, f (x, y) ∂ρ :=
-  (contDiff_integral_of_contDiff_of_hasCompactSupport (n := ⊤) hf hfc).of_le (by simp)
+  (hf.parametric_integral_of_hasCompactSupport (n := ⊤) hfc).of_le (by simp)
 
 omit [FiniteDimensional ℝ F] in
 /-- The generator maps the average over the second variable of a smooth compactly supported function
@@ -250,7 +251,7 @@ private theorem dense_of_forall_ae_eq_zero {π : Measure E} [IsFiniteMeasureOnCo
 `C¹` potential on a finite-dimensional real inner product space and `t ≥ 0`. As `v` ranges over the
 smooth compactly supported functions, the functions `v - t (Δ v - ⟪∇ V, ∇ v⟫)` are dense in
 `L²(e^{-V} μ)`. The weight `e^{-V}` need not be integrable, and `V` needs no lower bound. -/
-theorem dense_setOf_ae_eq_sub_mul_gibbsGenerator_withDensity {μ : Measure E}
+theorem _root_.ContDiff.dense_setOf_ae_eq_sub_mul_gibbsGenerator_withDensity {μ : Measure E}
     [μ.IsAddHaarMeasure] (hV : ContDiff ℝ 1 V) (ht : 0 ≤ t) :
     Dense {u : Lp ℝ 2 (μ.withDensity fun x ↦ ENNReal.ofReal (Real.exp (-V x))) |
       ∃ v : E → ℝ, ContDiff ℝ ∞ v ∧ HasCompactSupport v ∧
@@ -259,7 +260,7 @@ theorem dense_setOf_ae_eq_sub_mul_gibbsGenerator_withDensity {μ : Measure E}
   have : IsLocallyFiniteMeasure (μ.withDensity fun x ↦ ENNReal.ofReal (Real.exp (-V x))) :=
     IsLocallyFiniteMeasure.withDensity_ofReal hV.continuous.neg.rexp
   exact dense_of_forall_ae_eq_zero hV fun g hg h ↦
-    ae_eq_zero_of_forall_integral_sub_mul_gibbsGenerator_eq_zero hV ht hg h
+    hV.ae_eq_zero_of_forall_integral_sub_mul_gibbsGenerator_eq_zero ht hg h
 
 /-- **Essential self-adjointness of the macroscopic operator, for a weight that need not be
 integrable.** Let `V` be a `C¹` potential on a finite-dimensional real inner product space `E`, let
@@ -267,10 +268,11 @@ integrable.** Let `V` be a `C¹` potential on a finite-dimensional real inner pr
 function `f` on `E × F`, write `f_S x = ∫ y, f (x, y) ∂ρ`. The functions
 `f - t (Δ f_S - ⟪∇ V, ∇ f_S⟫)`, with `f` smooth and compactly supported on `E × F`, are dense in
 `L²` of the product of `e^{-V} μ` with `ρ`, for every Haar measure `μ`. -/
-theorem dense_setOf_ae_eq_sub_mul_gibbsGenerator_integral_withDensity_prod {F : Type*}
-    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [MeasurableSpace F]
-    [BorelSpace F] {μ : Measure E} [μ.IsAddHaarMeasure] (ρ : Measure F) [IsFiniteMeasure ρ]
-    (hV : ContDiff ℝ 1 V) (ht : 0 ≤ t) :
+theorem
+    _root_.MeasureTheory.Measure.dense_setOf_ae_eq_sub_mul_gibbsGenerator_integral_withDensity_prod
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    [MeasurableSpace F] [BorelSpace F] {μ : Measure E} [μ.IsAddHaarMeasure]
+    (ρ : Measure F) [IsFiniteMeasure ρ] (hV : ContDiff ℝ 1 V) (ht : 0 ≤ t) :
     Dense {u : Lp ℝ 2 ((μ.withDensity fun x ↦ ENNReal.ofReal (Real.exp (-V x))).prod ρ) |
       ∃ f : E × F → ℝ, ContDiff ℝ ∞ f ∧ HasCompactSupport f ∧
         u =ᵐ[(μ.withDensity fun x ↦ ENNReal.ofReal (Real.exp (-V x))).prod ρ]
@@ -278,7 +280,7 @@ theorem dense_setOf_ae_eq_sub_mul_gibbsGenerator_integral_withDensity_prod {F : 
   have : IsLocallyFiniteMeasure (μ.withDensity fun x ↦ ENNReal.ofReal (Real.exp (-V x))) :=
     IsLocallyFiniteMeasure.withDensity_ofReal hV.continuous.neg.rexp
   exact dense_prod_of_forall_ae_eq_zero _ ρ hV ht fun s hs g hg h ↦
-    ae_eq_zero_of_forall_integral_sub_mul_gibbsGenerator_eq_zero hV hs hg h
+    hV.ae_eq_zero_of_forall_integral_sub_mul_gibbsGenerator_eq_zero hs hg h
 
 end Weighted
 
@@ -301,8 +303,8 @@ private theorem ae_eq_zero_gibbsMeasure (hV : ContDiff ℝ 1 V) (ht : 0 ≤ t) {
       simp_rw [neg_add, Real.exp_add, Real.exp_neg (Real.log _),
         Real.exp_log (integral_exp_pos hZ), div_eq_mul_inv]
     rw [hπ] at hg h ⊢
-    refine ae_eq_zero_of_forall_integral_sub_mul_gibbsGenerator_eq_zero
-      (hV.add contDiff_const) ht hg fun v hv hvc ↦ ?_
+    refine (hV.add contDiff_const).ae_eq_zero_of_forall_integral_sub_mul_gibbsGenerator_eq_zero
+      ht hg fun v hv hvc ↦ ?_
     simpa only [gibbsGenerator_apply, gradient_add_const] using h v hv hvc
   · simp [gibbsMeasure_of_not_integrable hZ, Filter.EventuallyEq]
 
@@ -310,7 +312,7 @@ private theorem ae_eq_zero_gibbsMeasure (hV : ContDiff ℝ 1 V) (ht : 0 ≤ t) {
 finite-dimensional real inner product space and `t ≥ 0`, the functions
 `v - t (Δ v - ⟪∇ V, ∇ v⟫)`, with `v` smooth and compactly supported, are dense in `L²` of the Gibbs
 law of `V`. -/
-theorem dense_setOf_ae_eq_sub_mul_gibbsGenerator_gibbsMeasure (hV : ContDiff ℝ 1 V)
+theorem _root_.ContDiff.dense_setOf_ae_eq_sub_mul_gibbsGenerator_gibbsMeasure (hV : ContDiff ℝ 1 V)
     (ht : 0 ≤ t) :
     Dense {u : Lp ℝ 2 (gibbsMeasure V) | ∃ v : E → ℝ, ContDiff ℝ ∞ v ∧ HasCompactSupport v ∧
       u =ᵐ[gibbsMeasure V] fun x ↦ v x - t * gibbsGenerator V v x} :=
@@ -325,7 +327,8 @@ a finite-dimensional real normed space `F` of velocities, and let `t ≥ 0`. For
 position and the velocity, write `f_S x = ∫ y, f (x, y) ∂ρ` for its velocity average. The functions
 `f - t (Δ f_S - ⟪∇ V, ∇ f_S⟫)`, with `f` smooth and compactly supported on `E × F`, are dense in
 `L²` of the product of the Gibbs law of `V` with `ρ`. -/
-theorem dense_setOf_ae_eq_sub_mul_gibbsGenerator_integral_gibbsMeasure_prod
+theorem
+    _root_.MeasureTheory.Measure.dense_setOf_ae_eq_sub_mul_gibbsGenerator_integral_gibbsMeasure_prod
     (ρ : Measure F) [IsFiniteMeasure ρ] (hV : ContDiff ℝ 1 V) (ht : 0 ≤ t) :
     Dense {u : Lp ℝ 2 ((gibbsMeasure V).prod ρ) | ∃ f : E × F → ℝ, ContDiff ℝ ∞ f ∧
       HasCompactSupport f ∧ u =ᵐ[(gibbsMeasure V).prod ρ] fun z ↦

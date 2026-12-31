@@ -40,7 +40,7 @@ space, the same holds for the pairing `t ↦ ∫ y, ⟪κ y, Φ (t, y)⟫` with 
 integrand is integrable (`integrable_inner_fderiv_apply_of_contDiff_of_hasCompactSupport`).
 
 Integrating a compactly supported `C^n` function of `(t, y)` in `y` gives a `C^n` function of `t`
-(`contDiff_integral_of_contDiff_of_hasCompactSupport`).
+(`ContDiff.parametric_integral_of_hasCompactSupport`).
 
 For a compactly supported `C¹` function `φ`, the integral of the dilates `y ↦ φ (r⁻¹ • (y - x))` is
 differentiable in the scale `r ≠ 0` (`hasDerivAt_integral_comp_inv_smul_sub`).
@@ -311,7 +311,7 @@ theorem fderiv_integral_apply_of_contDiff_of_hasCompactSupport (hΦ : ContDiff �
 
 /-- **Smoothness of the partial integrals of a compactly supported function.** If `Φ : H × Y → E`
 is `C^n` with compact support, then `t ↦ ∫ y, Φ (t, y) ∂ν` is `C^n`. -/
-theorem contDiff_integral_of_contDiff_of_hasCompactSupport {n : ℕ∞} (hΦ : ContDiff 𝕜 n Φ)
+theorem _root_.ContDiff.parametric_integral_of_hasCompactSupport {n : ℕ∞} (hΦ : ContDiff 𝕜 n Φ)
     (hΦc : HasCompactSupport Φ) : ContDiff 𝕜 n fun t ↦ ∫ y, Φ (t, y) ∂ν := by
   have hK : IsCompact (Prod.snd '' tsupport Φ) := hΦc.isCompact.image continuous_snd
   rw [funext fun t ↦ (setIntegral_eq_integral_of_forall_compl_eq_zero fun y hy ↦

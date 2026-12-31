@@ -82,7 +82,7 @@ theorem MemLp.integral_prod_left [IsFiniteMeasure ν] (hp : 1 ≤ p)
 
 section Pairing
 
-variable {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 E] [IsFiniteMeasure ν]
+variable {𝕜 : Type*} [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] [IsFiniteMeasure ν]
   {q : ℝ≥0∞} [p.HolderConjugate q] {a : α → 𝕜} {g : α × β → E}
 
 omit [NormedSpace ℝ E] in
@@ -99,7 +99,8 @@ theorem MemLp.integral_fst_smul (ha : MemLp a p μ) (hg : MemLp g q (μ.prod ν)
     ∫ z, a z.1 • g z ∂μ.prod ν = ∫ x, a x • ∫ y, g (x, y) ∂ν ∂μ := by
   have : SMulCommClass ℝ 𝕜 E := (ContinuousConstSMul.smulCommClass_real 𝕜 E).symm
   rw [← TauCeti.integral_integral_eq_integral_prod (ha.integrable_fst_smul hg)]
-  simp only [integral_smul]
+  refine integral_congr_ae (hg.ae_memLp_prod_right.mono fun x hx ↦ ?_)
+  exact (hx.integrable (ENNReal.HolderConjugate.one_le q p)).integral_smul (a x)
 
 end Pairing
 

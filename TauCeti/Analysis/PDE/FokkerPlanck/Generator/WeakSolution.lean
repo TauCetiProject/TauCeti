@@ -36,9 +36,9 @@ essentially self-adjoint; see
 
 ## Main results
 
-* `TauCeti.integral_sq_mul_sq_le_mul_integral_norm_gradient_sq_mul_sq`: **Caccioppoli's inequality**
-  `∫ χ² g² dν ≤ 2 t ∫ ‖∇ χ‖² g² dν` for weak solutions `g` that are locally in `L²(ν)`.
-* `TauCeti.ae_eq_zero_of_forall_integral_sub_mul_gibbsGenerator_eq_zero`: weak solutions in `L²(ν)`
+* `ContDiff.integral_sq_mul_sq_le_mul_integral_norm_gradient_sq_mul_sq`: **Caccioppoli's
+  inequality** `∫ χ² g² dν ≤ 2 t ∫ ‖∇ χ‖² g² dν` for weak solutions `g` that are locally in `L²(ν)`.
+* `ContDiff.ae_eq_zero_of_forall_integral_sub_mul_gibbsGenerator_eq_zero`: weak solutions in `L²(ν)`
   vanish.
 
 ## Proof
@@ -236,7 +236,7 @@ private theorem integral_sq_mul_le_of_eq_laplacian_add_sum_fderiv {W χ : E → 
 
 /-- **Mollifying a weak solution.** On a compact set `K`, a weak solution `w` of the adjoint
 equation `w = t (Δ w + div (w ∇ V))` and the components of the field `w ∇ V` are limits in `L²(K)`
-of smooth functions `W` and `Fᵢ` that solve `W = t (Δ W + ∑ᵢ ∂ᵢ Fᵢ)`. -/
+of `C²` functions `W` and `C¹` functions `Fᵢ` that solve `W = t (Δ W + ∑ᵢ ∂ᵢ Fᵢ)`. -/
 private theorem exists_seq_tendsto_eLpNorm_sub_of_forall_integral_eq_zero (hV : ContDiff ℝ 1 V)
     (hw : MemLpLoc 2 univ w μ)
     (h : ∀ v : E → ℝ, ContDiff ℝ ∞ v → HasCompactSupport v →
@@ -295,9 +295,14 @@ private theorem integral_sq_mul_exp_mul_sq_le (hV : ContDiff ℝ 1 V) (ht : 0 �
       (hf : Continuous f) : Integrable (fun x ↦ a x * f x ^ 2) μ :=
     (ha.mul (hf.pow 2)).integrable_of_hasCompactSupport
       (HasCompactSupport.intro hK fun x hx ↦ by simp [ha0 x hx])
+  have hlim {a f : E → ℝ} {u : ℕ → E → ℝ} (ha : Continuous a) (ha0 : ∀ x ∉ tsupport χ, a x = 0)
+      (hf : MemLp f 2 (μ.restrict (tsupport χ)))
+      (hu : Tendsto (fun n ↦ eLpNorm (u n - f) 2 (μ.restrict (tsupport χ))) atTop (𝓝 0)) :
+      Tendsto (fun n ↦ ∫ x, a x * u n x ^ 2 ∂μ) atTop (𝓝 (∫ x, a x * f x ^ 2 ∂μ)) := by
+    simpa only [Real.norm_eq_abs, sq_abs] using
+      hK.tendsto_integral_mul_norm_sq_of_tendsto_eLpNorm_restrict hf ha.continuousOn ha0 hu
   -- Pass to the limit in the energy estimate for the mollifications.
-  refine le_of_tendsto_of_tendsto' (hK.tendsto_integral_mul_sq_of_tendsto_eLpNorm_restrict
-    (hmem hw) ha.continuousOn ha0 hWlim) (Tendsto.const_mul t ?_) fun n ↦
+  refine le_of_tendsto_of_tendsto' (hlim ha ha0 (hmem hw) hWlim) (Tendsto.const_mul t ?_) fun n ↦
     integral_sq_mul_le_of_eq_laplacian_add_sum_fderiv b hV ht (hW n) (hF n) (hWF n) hχ hχc
   have hr (n : ℕ) (i) : Continuous fun x ↦ F n i x - fderiv ℝ V x (b i) * W n x :=
     (hF n i).continuous.sub ((hdV i).mul (hW n).continuous)
@@ -305,10 +310,8 @@ private theorem integral_sq_mul_exp_mul_sq_le (hV : ContDiff ℝ 1 V) (ht : 0 �
       (μ.restrict (tsupport χ))) atTop (𝓝 0) := by
     simpa only [sub_zero, mul_apply'] using (ContinuousLinearMap.mul ℝ ℝ).tendsto_eLpNorm_sub_bilin
       (p := ∞) (memLpLoc_iff.1 (hdV i).memLpLoc _ (subset_univ _) hK) hWlim (hFlim i)
-  have h2 := (hK.tendsto_integral_mul_sq_of_tendsto_eLpNorm_restrict (hmem hw) ha'.continuousOn
-    ha0' hWlim).add (tendsto_finsetSum Finset.univ fun i _ ↦
-      hK.tendsto_integral_mul_sq_of_tendsto_eLpNorm_restrict (MemLp.zero (ε := ℝ)) ha.continuousOn
-        ha0 (h0 i))
+  have h2 := (hlim ha' ha0' (hmem hw) hWlim).add
+    (tendsto_finsetSum Finset.univ fun i _ ↦ hlim ha ha0 (MemLp.zero (ε := ℝ)) (h0 i))
   simp only [Pi.zero_apply, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero,
     integral_zero, Finset.sum_const_zero, add_zero] at h2
   refine h2.congr fun n ↦ ?_
@@ -320,8 +323,8 @@ private theorem integral_sq_mul_exp_mul_sq_le (hV : ContDiff ℝ 1 V) (ht : 0 �
 class `C¹` and `ν` the measure with density `exp (-V)`. If `g` is locally in `L²` and solves
 `g - t (Δ g - ⟪∇ V, ∇ g⟫) = 0` weakly, for some `t ≥ 0`, then
 `∫ χ² g² dν ≤ 2 t ∫ ‖∇ χ‖² g² dν` for every compactly supported `C¹` function `χ`. -/
-theorem integral_sq_mul_sq_le_mul_integral_norm_gradient_sq_mul_sq (hV : ContDiff ℝ 1 V)
-    (ht : 0 ≤ t) {g : E → ℝ}
+theorem _root_.ContDiff.integral_sq_mul_sq_le_mul_integral_norm_gradient_sq_mul_sq
+    (hV : ContDiff ℝ 1 V) (ht : 0 ≤ t) {g : E → ℝ}
     (hg : MemLpLoc 2 univ g (μ.withDensity fun x ↦ ENNReal.ofReal (Real.exp (-V x))))
     (h : ∀ v : E → ℝ, ContDiff ℝ ∞ v → HasCompactSupport v →
       ∫ x, (v x - t * gibbsGenerator V v x) * g x
@@ -351,7 +354,7 @@ theorem integral_sq_mul_sq_le_mul_integral_norm_gradient_sq_mul_sq (hV : ContDif
 /-- **Square-integrable weak solutions vanish.** Let `V` be of class `C¹` and `ν` the measure with
 density `exp (-V)`, finite or not. If `g ∈ L²(ν)` solves `g - t (Δ g - ⟪∇ V, ∇ g⟫) = 0` weakly,
 for some `t ≥ 0`, then `g = 0` almost everywhere. No growth condition on `V` is needed. -/
-theorem ae_eq_zero_of_forall_integral_sub_mul_gibbsGenerator_eq_zero
+theorem _root_.ContDiff.ae_eq_zero_of_forall_integral_sub_mul_gibbsGenerator_eq_zero
     (hV : ContDiff ℝ 1 V) (ht : 0 ≤ t) {g : E → ℝ}
     (hg : MemLp g 2 (μ.withDensity fun x ↦ ENNReal.ofReal (Real.exp (-V x))))
     (h : ∀ v : E → ℝ, ContDiff ℝ ∞ v → HasCompactSupport v →
@@ -363,7 +366,7 @@ theorem ae_eq_zero_of_forall_integral_sub_mul_gibbsGenerator_eq_zero
   have hg2 : Integrable (fun x ↦ g x ^ 2) ν := hg.integrable_sq
   have hle (k : ℕ) : ∫ x, ψ k x ^ 2 * g x ^ 2 ∂ν ≤
       2 * t * ((c / (k + 1)) ^ 2 * ∫ x, g x ^ 2 ∂ν) := by
-    refine (integral_sq_mul_sq_le_mul_integral_norm_gradient_sq_mul_sq hV ht
+    refine (hV.integral_sq_mul_sq_le_mul_integral_norm_gradient_sq_mul_sq ht
       (hg.restrict univ).memLpLoc h ((hψ k).of_le (by simp)) (hψc k)).trans ?_
     refine mul_le_mul_of_nonneg_left ?_ (by positivity)
     rw [← integral_const_mul]
