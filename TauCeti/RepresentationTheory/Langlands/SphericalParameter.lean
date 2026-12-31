@@ -148,17 +148,19 @@ include hψf hψ hW
 
 /-- **A character is determined by its parameter**, if `T = D(X)` is the centralizer of its
 cocharacter `ψ`, `f` fixes `ψ`, and every element of the Weyl group that commutes with `f` has a
-representative fixed by `σ`. -/
-theorem sphericalParameter_injective [Finite (weylGroupOfFixedPoints σ π)] :
+representative fixed by `σ`. The Weyl group of the fixed points of `σ` is finite here, because `G`
+is of finite type. -/
+theorem sphericalParameter_injective :
+    letI := finite_weylGroupOfFixedPoints σ hπ
     Function.Injective (sphericalParameter hπ hσ hc) := by
+  have := finite_weylGroupOfFixedPoints σ hπ
   rw [funext (sphericalParameter_def hπ hσ hc)]
   exact (twistedConjClassOfOrbit_injective hπ hσ hψf hψ hW).comp
     (CrossedCocycle.algHomEquivAffineOrbitsOfEqSMul hc).injective
 
 /-- **The classification by parameters.** Under the hypotheses of
 `TauCeti.Langlands.sphericalParameter_injective`, the characters of the twisted invariants
-correspond to the twisted conjugacy classes that contain a point of `D(X)`. The Weyl group of the
-fixed points of `σ` is finite here, because `G` is of finite type. -/
+correspond to the twisted conjugacy classes that contain a point of `D(X)`. -/
 noncomputable def sphericalParameterEquiv : (c.monoidAlgebraInvariants →ₐ[k] k) ≃
     Set.range fun t ↦ TwistedConjClasses.mk (σ.mapDomain (A := k)) (π.mapDomain t) :=
   letI := finite_weylGroupOfFixedPoints σ hπ
@@ -231,13 +233,16 @@ theorem range_sphericalParameter : Set.range (sphericalParameter hπ hσ hc) =
   rw [Langlands.range_sphericalParameter, ← Set.range_comp]
   exact congrArg Set.range (funext fun t ↦ by simp)
 
+omit [Finite (weylGroupOfFixedPoints ((σ w)⁻¹).asIso.hom.hom π)] in
 /-- A character is determined by its parameter, a `G(k)`-conjugacy class in the L-group, under the
 hypotheses of `TauCeti.Langlands.sphericalParameter_injective`. -/
 theorem sphericalParameter_injective [Algebra.FiniteType k H] {ψ : X →* Multiplicative ℤ}
     (hψf : ψ.comp f = ψ) (hψ : ∀ h, π h = 0 → h ∈ leviDefiningHopfIdeal (π.cocharacter ψ))
     (hW : ∀ v ∈ weylGroup π hπ, (v : X →* X).comp f = f.comp (v : X →* X) →
       v ∈ weylGroupOfFixedPoints ((σ w)⁻¹).asIso.hom.hom π) :
+    letI := finite_weylGroupOfFixedPoints ((σ w)⁻¹).asIso.hom.hom hπ
     Function.Injective (sphericalParameter hπ hσ hc) := by
+  have := finite_weylGroupOfFixedPoints ((σ w)⁻¹).asIso.hom.hom hπ
   rw [funext (sphericalParameter_def hπ hσ hc)]
   exact Subtype.val_injective.comp <| (Equiv.injective _).comp <| (Equiv.injective _).comp <|
     Langlands.sphericalParameter_injective hπ hσ hc hψf hψ hW

@@ -75,7 +75,7 @@ theorem exists_leviDefiningHopfIdeal_le_ker_conjCocharacter (l m : H →ₐc[k] 
     (fun y hy ↦ by simpa [HopfIdeal.mem_ker] using hI hy) fun x hx ↦ ?_⟩
   have hx' := hJ (HopfIdeal.mem_conjugate.mp hx)
   rw [HopfIdeal.mem_ker, CommHopfAlgCat.hom_ofHom] at hx'
-  exact (conjCocharacter_apply m g x).trans hx'
+  rwa [mem_ker_toAlgHom_toRingHom, conjCocharacter_apply]
 
 omit [Algebra.FiniteType k H] in
 /-- If the cocharacters `l` and `m` factor through the closed subgroup cut out by `Q`, and this
@@ -93,7 +93,8 @@ theorem exists_mem_quotientPointsSubgroup_leviDefiningHopfIdeal_le_ker_conjCocha
     (H := H ⧸ Q.toIdeal)
     (Bialgebra.Quotient.liftBialgHom Q.toIdeal l hl)
     (Bialgebra.Quotient.liftBialgHom Q.toIdeal m hm)
-  refine ⟨p.mapDomain g, ⟨g, rfl⟩, ?_⟩
+  refine ⟨p.mapDomain g, (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mpr
+    (Q.mem_range_mapDomain_mkBialgHom_iff.mp (Set.mem_range_self g)), ?_⟩
   refine (mem_levi_iff_toIdeal_le_ker l (toConv (m.conjCocharacter _).toAlgHom)).mp ?_
   have h := (mem_levi_iff_of_surjective p Ideal.Quotient.mk_surjective _ _).mp
     ((mem_levi_iff_toIdeal_le_ker _ (toConv (conjCocharacter _ g).toAlgHom)).mpr hg)
@@ -117,11 +118,10 @@ theorem exists_mem_stabilizer_mul_mul_mapDomain_inv_eq {σ : H →ₐc[k] H}
   let Q : HopfIdeal k H := CommHopfAlgCat.fixedPointsHopfIdeal (H := .of k H)
     fun _ : Unit ↦ CommHopfAlgCat.ofHom φ
   have hQ (m : H →ₐc[k] LaurentPolynomial k) (hm : (m.comp σ).conjCocharacter t' = m) :
-      Q.toIdeal ≤ RingHom.ker m.toAlgHom.toRingHom :=
-    (CommHopfAlgCat.fixedPointsHopfIdeal_le_ker_iff _ _).mpr fun _ x ↦ by
-      rw [CommHopfAlgCat.hom_ofHom]
-      exact DFunLike.congr_fun ((comp_assoc _ _ _).symm.trans <|
-        (conjCocharacter_def _ _).symm.trans hm) x
+      Q.toIdeal ≤ RingHom.ker m.toAlgHom.toRingHom := by
+    rw [← CommHopfAlgCat.hom_ofHom m, CommHopfAlgCat.fixedPointsHopfIdeal_toIdeal_le_ker_iff]
+    intro _
+    rw [← CommHopfAlgCat.ofHom_comp, ← comp_assoc, ← conjCocharacter_def, hm]
   have hlQ := hQ l (by rwa [hσ, conjCocharacter_eq_self_iff])
   have hgt : t' * σ.mapDomain g = g * t := by rw [ht', inv_mul_cancel_right]
   have hmQ := hQ (l.conjCocharacter g) (by
