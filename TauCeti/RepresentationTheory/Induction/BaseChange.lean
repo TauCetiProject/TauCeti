@@ -49,6 +49,7 @@ private noncomputable def indBaseChangeLinearEquiv (V : Rep.{t} R S) :
 private theorem indBaseChangeLinearEquiv_tmul_mk (V : Rep.{t} R S) (a : A) (g : G) (x : V) :
     indBaseChangeLinearEquiv V (a ⊗ₜ[R] IndV.mk S.subtype V.ρ g x) =
       IndV.mk S.subtype (V.ρ.baseChange A) g (a ⊗ₜ[R] x) := by
+  classical
   -- Move the same subgroup factor into the coefficient on both sides.
   let q := Quotient.mk (QuotientGroup.rightRel S.subtype.range) g
   obtain ⟨s, hs⟩ := QuotientGroup.rightRel_apply.1
