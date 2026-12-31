@@ -16,14 +16,16 @@ public import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Basic
 # The quotient of a locally ringed space by an ideal sheaf
 
 Let `X` be a locally ringed space and `𝒥 ⊆ O_X` an ideal sheaf. The support `X.support 𝒥` of `𝒥`
-is the closed set of points near which `𝒥` is nowhere the unit ideal (`isClosed_support`). It is
-the support of the quotient sheaf `O_X ⧸ 𝒥` (`SheafOfModules.Submodule.quotient`), whose stalks
-there are local rings (`nontrivial_stalk_quotient_iff`, `isLocalRing_stalk_quotient`), and it is
-all of `X` exactly when `𝒥` is a proper ideal over every nonempty open set
-(`support_eq_univ_iff`). A morphism `g : T ⟶ X` which is inducing on points and kills only
-sections of `𝒥` detects `𝒥` on germs: a section of `O_X` whose image has zero germ at `x` lies in
-`𝒥` near `g x` (`exists_map_mem_sections_of_germ_eq_zero`). If such a `g`, surjective on stalks,
-factors as `φ ≫ ι` through a morphism `ι` which kills `𝒥` and is surjective on stalks, and `φ` is a
+is the closed set of points near which `𝒥` is nowhere the unit ideal (`isClosed_support`), that
+is, the points at which the stalk of `𝒥` is a proper ideal
+(`mem_support_iff_stalkIdeal_ne_top`). It is the support of the quotient sheaf `O_X ⧸ 𝒥`
+(`SheafOfModules.Submodule.quotient`), whose stalks there are local rings
+(`nontrivial_stalk_quotient_iff`, `isLocalRing_stalk_quotient`), and it is all of `X` exactly when
+`𝒥` is a proper ideal over every nonempty open set (`support_eq_univ_iff`). A morphism
+`g : T ⟶ X` which is inducing on points and kills only sections of `𝒥` detects `𝒥` on germs: a
+section of `O_X` whose image has zero germ at `x` lies in `𝒥` near `g x`
+(`exists_map_mem_sections_of_germ_eq_zero`). If such a `g`, surjective on stalks, factors as
+`φ ≫ ι` through a morphism `ι` which kills `𝒥` and is surjective on stalks, and `φ` is a
 homeomorphism on points, then `φ` is an isomorphism (`isIso_of_comp_eq_of_isHomeomorph`).
 
 Suppose now that `𝒥` is a proper ideal over every nonempty open set. Then the quotient sheaf
@@ -121,6 +123,23 @@ theorem nontrivial_stalk_quotient_iff (x : X) :
       simpa using hW
     exact hx W hxW ((Ideal.eq_top_iff_one _).mpr
       ((SheafOfModules.Submodule.toQuotient_app_eq_zero_iff 𝒥).mp h1))
+
+/-- **The support on stalks.** A point lies in the support of `𝒥` exactly when the stalk of `𝒥`
+there is a proper ideal of `O_{X,x}`. -/
+theorem mem_support_iff_stalkIdeal_ne_top {x : X} :
+    x ∈ X.support 𝒥 ↔ 𝒥.stalkIdeal (R := X.sheaf) x ≠ ⊤ := by
+  refine ⟨fun hx h ↦ ?_, fun h U hxU hU ↦ h ?_⟩
+  · -- `1` is the germ of a section `s` of `𝒥`, so `s` restricts to `1` on a neighbourhood `W`
+    obtain ⟨U, hxU, s, hs, hs1⟩ :=
+      SheafOfModules.Submodule.mem_stalkIdeal_iff.mp ((Ideal.eq_top_iff_one _).mp h)
+    obtain ⟨W, hxW, i, j, hW⟩ := TopCat.Presheaf.germ_eq X.presheaf x hxU hxU s 1
+      (hs1.trans (map_one _).symm)
+    refine hx W hxW ((Ideal.eq_top_iff_one _).mpr ?_)
+    have h₁ := SheafOfModules.Submodule.map_sections_le 𝒥 i.op (Ideal.mem_map_of_mem _ hs)
+    rwa [show X.sheaf.obj.map i.op s = 1 from hW.trans (map_one _)] at h₁
+  · have h₁ := SheafOfModules.Submodule.germ_mem_stalkIdeal (N := 𝒥)
+      ((Ideal.eq_top_iff_one _).mp hU) hxU
+    rwa [map_one, ← Ideal.eq_top_iff_one] at h₁
 
 /-- The stalks of `O_X ⧸ 𝒥` at the points of the support of `𝒥` are local rings: they are nonzero
 quotients of the local rings `O_{X,x}`. -/
