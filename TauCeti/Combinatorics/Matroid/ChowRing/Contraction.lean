@@ -99,22 +99,6 @@ private theorem mem_ground_of_mem_contract {e : α} (he : e ∈ (M ／ (F : Set 
     e ∈ M.E ∧ e ∉ F := by
   simpa using he
 
-/-- Reindexing a sum over the flats of `M` not containing an element `e ∉ F` by the flats of
-`M ／ F`, for a summand vanishing on the flats not above `F`. -/
-private theorem finsum_mem_notMem_eq_finsum_mem_contract {N : Type*} [AddCommMonoid N] {e : α}
-    (he : e ∉ F) (f : M.Flat → N) (hf : ∀ G, ¬F ≤ G → f G = 0) :
-    ∑ᶠ G ∈ {G : M.Flat | e ∉ G}, f G =
-      ∑ᶠ G ∈ {G : (M ／ (F : Set α)).Flat | e ∉ G}, f ((iciOrderIso F).symm G) := by
-  rw [← finsum_mem_image (g := fun G ↦ ((iciOrderIso F).symm G : M.Flat))
-    (fun G _ G' _ h ↦ (iciOrderIso F).symm.injective (Subtype.ext h))]
-  refine finsum_mem_inter_support_eq' _ _ _ fun G hG ↦ ?_
-  have hFG : F ≤ G := by_contra fun h ↦ hG (hf G h)
-  simp only [mem_ofPred_eq, mem_image]
-  refine ⟨fun h ↦ ⟨iciOrderIso F ⟨G, hFG⟩, fun h' ↦ h (Flat.mem_iciOrderIso.1 h').1, by simp⟩, ?_⟩
-  rintro ⟨G', hG', rfl⟩ h
-  rcases Flat.mem_iciOrderIso_symm.1 h with h | h
-  exacts [hG' h, he h]
-
 /-! ### The pullback -/
 
 open scoped Classical in
@@ -146,10 +130,8 @@ private noncomputable def contractPullbackAlgHom :
           finsum_mem_eq_zero_of_forall_eq_zero fun G (hG : e ∉ G) ↦
           contractPullbackX_of_not_le F fun hFG ↦ hG (hFG heF)]
       · rw [y_eq_finsum (by rw [contract_ground]; exact ⟨he, heF⟩),
-          finsum_mem_notMem_eq_finsum_mem_contract F heF _ fun G ↦ contractPullbackX_of_not_le F]
-        refine finsum_mem_congr rfl fun G _ ↦ ?_
-        rw [contractPullbackX_of_le F ((iciOrderIso F).symm G).property]
-        simp)
+          Flat.finsum_mem_eq_finsum_mem_contract F _ _ fun G _ ↦ contractPullbackX_of_not_le F]
+        simp [contractPullbackX_of_le F ((iciOrderIso F).symm _).property, heF])
     (fun G G' hGG' hG'G ↦ by
       by_cases hG : F ≤ G
       · by_cases hG' : F ≤ G'
@@ -316,7 +298,8 @@ private noncomputable def contractSection :
     (fun e he ↦ by
       obtain ⟨he, heF⟩ := mem_ground_of_mem_contract F he
       rw [y_eq_finsum he, TauCeti.map_finsum_mem _ _ (toFinite _),
-        finsum_mem_notMem_eq_finsum_mem_contract F heF _ fun G ↦ mk_x_eq_zero_of_not_le F])
+        Flat.finsum_mem_eq_finsum_mem_contract F _ _ fun G _ ↦ mk_x_eq_zero_of_not_le F]
+      simp [heF])
     (fun G G' hGG' hG'G ↦ by
       rw [← map_mul, x_mul_x_eq_zero_of_not_le_of_not_le, map_zero] <;>
         rwa [Subtype.coe_le_coe, OrderIso.le_iff_le])

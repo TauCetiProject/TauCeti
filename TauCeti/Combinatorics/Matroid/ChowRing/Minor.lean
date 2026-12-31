@@ -73,6 +73,8 @@ statement is proved here. When `F` is the ground set, `x_F = 0` and the pushforw
 * `Matroid.AugmentedChowRing.isHomogeneous_minorPullback`: the pullback preserves degrees.
 * `Matroid.AugmentedChowRing.minorPushforward_minorPullback`: `ψ(φ(a)) = x_F a`, and
   `Matroid.AugmentedChowRing.minorPushforward_unique`: this characterizes the pushforward.
+* `Matroid.AugmentedChowRing.minorPushforward_mk_tmul_mk`: on a lifted monomial, the pushforward
+  is multiplication by `x_F`.
 * `Matroid.AugmentedChowRing.minorPushforward_minorPullback_mul`: the projection formula.
 * `Matroid.AugmentedChowRing.minorPullback_minorPushforward`: `φ(ψ(b)) = φ(x_F) b`.
 * `Matroid.AugmentedChowRing.isHomogeneous_minorPushforward`: the pushforward raises degrees by
@@ -98,40 +100,11 @@ namespace Matroid
 
 namespace AugmentedChowRing
 
-open Flat (iciOrderIso iicOrderIso)
+open Flat (iciOrderIso iicOrderIso finsum_mem_eq_finsum_mem_contract
+  finsum_mem_eq_finsum_mem_restrict)
 open TauCeti (InternalGrading)
 
 variable {α : Type*} {M : Matroid α} {R : Type*} [CommRing R] (F : M.Flat)
-
-/-! ### Reindexing sums over flats -/
-
-/-- A sum over a set `S` of flats of `M`, of a family vanishing on the flats of `S` not above `F`,
-is the sum over the corresponding flats of `M ／ F`. -/
-private theorem finsum_mem_eq_finsum_mem_contract {N : Type*} [AddCommMonoid N]
-    (S : Set M.Flat) (f : M.Flat → N) (hf : ∀ G ∈ S, ¬F ≤ G → f G = 0) :
-    ∑ᶠ G ∈ S, f G = ∑ᶠ H ∈ {H : (M ／ (F : Set α)).Flat | ((iciOrderIso F).symm H : M.Flat) ∈ S},
-      f ((iciOrderIso F).symm H) := by
-  rw [← finsum_mem_image (g := fun H ↦ ((iciOrderIso F).symm H : M.Flat))
-    (fun H _ H' _ h ↦ (iciOrderIso F).symm.injective (Subtype.ext h))]
-  refine finsum_mem_inter_support_eq' _ _ _ fun G hG ↦ ⟨fun hGS ↦ ?_, ?_⟩
-  · have hFG : F ≤ G := by_contra fun h ↦ hG (hf G hGS h)
-    exact ⟨iciOrderIso F ⟨G, hFG⟩, by simpa using hGS, by simp⟩
-  · rintro ⟨H, hH, rfl⟩
-    exact hH
-
-/-- A sum over a set `S` of flats of `M`, of a family vanishing on the flats of `S` not below `F`,
-is the sum over the corresponding flats of `M ↾ F`. -/
-private theorem finsum_mem_eq_finsum_mem_restrict {N : Type*} [AddCommMonoid N]
-    (S : Set M.Flat) (f : M.Flat → N) (hf : ∀ G ∈ S, ¬G ≤ F → f G = 0) :
-    ∑ᶠ G ∈ S, f G = ∑ᶠ G ∈ {G : (M ↾ (F : Set α)).Flat | ((iicOrderIso F).symm G : M.Flat) ∈ S},
-      f ((iicOrderIso F).symm G) := by
-  rw [← finsum_mem_image (g := fun G ↦ ((iicOrderIso F).symm G : M.Flat))
-    (fun G _ G' _ h ↦ (iicOrderIso F).symm.injective (Subtype.ext h))]
-  refine finsum_mem_inter_support_eq' _ _ _ fun G hG ↦ ⟨fun hGS ↦ ?_, ?_⟩
-  · have hGF : G ≤ F := by_contra fun h ↦ hG (hf G hGS h)
-    exact ⟨iicOrderIso F ⟨G, hGF⟩, by simpa using hGS, by simp⟩
-  · rintro ⟨G', hG', rfl⟩
-    exact hG'
 
 /-! ### The pullback -/
 
@@ -244,6 +217,9 @@ private theorem pullbackX_mul_pullbackX {G G' : M.Flat} (hGG' : ¬G ≤ G') (hG'
 /-- The monomial relations `y_e x_G = 0` for `e ∉ G` hold for the values of the pullback. -/
 private theorem one_tmul_y_mul_pullbackX {e : α} {G : M.Flat} (heG : e ∉ G) :
     (1 ⊗ₜ[R] y e) * pullbackX (R := R) F G = 0 := by
+  -- As in `pullbackX_mul_pullbackX`, the zeros produced by `TensorProduct.zero_tmul` and
+  -- `TensorProduct.tmul_zero` are not syntactically the zero of the ring structure, so `mul_zero`
+  -- and `zero_mul` are applied with their arguments given explicitly.
   by_cases heF : e ∈ F
   · have hFG : ¬F ≤ G := fun h ↦ heG (h heF)
     by_cases hGF : G ≤ F
@@ -366,10 +342,9 @@ than its top flat to `1 ⊗ x_G`. -/
 @[simp]
 theorem minorPullback_x_iicOrderIso_symm {G : (M ↾ (F : Set α)).Flat} (hG : G ≠ ⊤) :
     minorPullback R F (x ((iicOrderIso F).symm G : M.Flat)) = 1 ⊗ₜ x G := by
-  have h : ((iicOrderIso F).symm G : M.Flat) < F := by
-    refine lt_of_le_of_ne ((iicOrderIso F).symm G).property fun h ↦ hG ?_
-    rw [← (iicOrderIso F).apply_symm_apply G, ← Flat.iicOrderIso_mk_self F]
-    exact congrArg _ (Subtype.ext h)
+  have h : ((iicOrderIso F).symm G : M.Flat) < F :=
+    lt_of_le_of_ne ((iicOrderIso F).symm G).property fun h ↦ hG <|
+      (iicOrderIso F).symm.injective (Subtype.ext (h.trans (Flat.coe_iicOrderIso_symm_top F).symm))
   rw [minorPullback_x_of_lt F h]
   simp
 
@@ -378,10 +353,10 @@ theorem minorPullback_x_iicOrderIso_symm {G : (M ↾ (F : Set α)).Flat} (hG : G
 @[simp]
 theorem minorPullback_x_iciOrderIso_symm {H : (M ／ (F : Set α)).Flat} (hH : H ≠ ⊥) :
     minorPullback R F (x ((iciOrderIso F).symm H : M.Flat)) = ChowRing.x H ⊗ₜ 1 := by
-  have h : F < ((iciOrderIso F).symm H : M.Flat) := by
-    refine lt_of_le_of_ne ((iciOrderIso F).symm H).property fun h ↦ hH ?_
-    rw [← (iciOrderIso F).apply_symm_apply H, ← Flat.iciOrderIso_mk_self (F := F)]
-    exact congrArg _ (Subtype.ext h.symm)
+  have h : F < ((iciOrderIso F).symm H : M.Flat) :=
+    lt_of_le_of_ne ((iciOrderIso F).symm H).property fun h ↦ hH <|
+      (iciOrderIso F).symm.injective
+        (Subtype.ext (h.symm.trans (Flat.coe_iciOrderIso_symm_bot F).symm))
   rw [minorPullback_x_of_gt F h]
   simp
 
@@ -609,6 +584,9 @@ private theorem algHom_ext_of_ne_top (hF : F ≠ ⊤) {A : Type*} [Ring A] [Alge
 
 private theorem minorSection_minorPullback (a : M.AugmentedChowRing R) :
     minorSection F (minorPullback R F a) = Ideal.Quotient.mk _ a := by
+  -- The `1` produced by `map_one` for `contractSection` and `restrictSection` is not syntactically
+  -- the `1` of the multiplication in the quotient, so neither `rw [one_mul]` nor
+  -- `simp only [one_mul]` fires; `one_mul` and `mul_one` are applied with their arguments given.
   by_cases hF : F = ⊤
   · -- For the top flat, `x_F = 0` and the quotient is trivial.
     subst hF
@@ -623,14 +601,16 @@ private theorem minorSection_minorPullback (a : M.AugmentedChowRing R) :
         rw [AlgHom.comp_apply, minorPullback_x_of_lt F h, minorSection,
           Algebra.TensorProduct.lift_tmul, map_one]
         refine (one_mul (restrictSection F (x (iicOrderIso F ⟨G, h.le⟩)))).trans ?_
-        rw [restrictSection_x F (by simpa [← Flat.iicOrderIso_mk_self F] using h.ne)]
+        rw [restrictSection_x F fun h' ↦ h.ne (congrArg Subtype.val
+          ((iicOrderIso F).injective (h'.trans (Flat.iicOrderIso_mk_self F).symm)))]
         simp
       by_cases hFG : F ≤ G
       · have h : F < G := lt_of_le_of_ne hFG hG.symm
         rw [AlgHom.comp_apply, minorPullback_x_of_gt F h, minorSection,
           Algebra.TensorProduct.lift_tmul, map_one]
         refine (mul_one (contractSection F (ChowRing.x (iciOrderIso F ⟨G, h.le⟩)))).trans ?_
-        rw [contractSection_x F (by simpa [← Flat.iciOrderIso_mk_self (F := F)] using h.ne')]
+        rw [contractSection_x F fun h' ↦ h.ne' (congrArg Subtype.val
+          ((iciOrderIso F).injective (h'.trans Flat.iciOrderIso_mk_self.symm)))]
         simp
       · rw [AlgHom.comp_apply, minorPullback_x_eq_zero_of_not_le_of_not_le F hFG hGF, map_zero,
           Ideal.Quotient.mkₐ_eq_mk, mk_x_eq_zero_of_not_le_of_not_le F hFG hGF]
@@ -660,6 +640,19 @@ theorem minorPushforward_minorPullback (a : M.AugmentedChowRing R) :
     minorSection_minorPullback, LinearMap.restrictScalars_apply, ← Ideal.Quotient.mk_eq_mk,
     Submodule.liftQ_apply, LinearMap.mulLeft_apply]
 
+/-- The lifted monomial formula: on the pure tensor of the classes of polynomials `p` and `q`, the
+pushforward is `x_F` times the product of their lifts to `C(M)`, obtained by sending `x_H` to
+`x_{H ∪ F}` in `p`, and `x_G` to `x_G` and `y_e` to `y_e` in `q`. -/
+theorem minorPushforward_mk_tmul_mk
+    (p : MvPolynomial {H : (M ／ (F : Set α)).Flat // H ≠ ⊥ ∧ H ≠ ⊤} R)
+    (q : MvPolynomial ({G : (M ↾ (F : Set α)).Flat // G ≠ ⊤} ⊕ (M ↾ (F : Set α)).E) R) :
+    minorPushforward R F (Ideal.Quotient.mk ((M ／ (F : Set α)).chowIdeal R).toIdeal p ⊗ₜ
+        Ideal.Quotient.mk ((M ↾ (F : Set α)).augmentedChowIdeal R).toIdeal q) =
+      x F * (aeval (fun H ↦ x ((iciOrderIso F).symm H.val : M.Flat)) p *
+        aeval (Sum.elim (fun G ↦ x ((iicOrderIso F).symm G.val : M.Flat)) fun e ↦ y e.val) q) := by
+  rw [← minorPullback_contractLift_mul_restrictLift, minorPushforward_minorPullback]
+  rfl
+
 /-- The pushforward is the only linear map sending the pullback of each class `a` to `x_F a`. -/
 theorem minorPushforward_unique
     {f : (M ／ (F : Set α)).ChowRing R ⊗[R] (M ↾ (F : Set α)).AugmentedChowRing R →ₗ[R]
@@ -671,10 +664,11 @@ theorem minorPushforward_unique
 
 @[simp]
 theorem minorPushforward_one : minorPushforward R F 1 = (x F : M.AugmentedChowRing R) := by
-  -- `map_one` does not apply to `minorPullback` directly, so `φ(1) = 1` is computed on lifts.
-  have h := minorPullback_contractLift_mul_restrictLift F (R := R) 1 1
-  rw [map_one, map_one, map_one, map_one, mul_one, ← Algebra.TensorProduct.one_def] at h
-  rw [← h, minorPushforward_minorPullback, mul_one]
+  -- `map_one` cannot be used for `φ(1) = 1`: instance synthesis finds `RingHomClass` but not
+  -- `OneHomClass` for `minorPullback`, whose target's `One` instance comes from the tensor
+  -- product rather than from its semiring structure. The underlying ring map is used instead.
+  rw [← mul_one (x F), ← minorPushforward_minorPullback]
+  exact congrArg _ (minorPullback R F).toRingHom.map_one.symm
 
 /-- The projection formula: the pushforward is linear over `C(M)`, acting on
 `A(M ／ F) ⊗ C(M ↾ F)` through the pullback. -/
