@@ -175,6 +175,32 @@ theorem load_sub (e : E) : G.load (f - g) e = G.load f e - G.load g e := by
 theorem load_smul (c : ℝ) (e : E) : G.load (c • f) e = c * G.load f e := by
   simp [load_def, mul_sum]
 
+/-- A flow on a single route loads exactly the resources of that route, each by its amount. -/
+@[simp]
+theorem load_single [DecidableEq K] (k : K) [DecidableEq (P k)] (p : P k) (c : ℝ) (e : E) :
+    G.load (Pi.single k (Pi.single p c)) e = if e ∈ G.uses k p then c else 0 := by
+  rw [load_def, sum_eq_single_of_mem k (mem_univ k) fun i _ hi ↦ by simp [Pi.single_eq_of_ne hi]]
+  simp [Pi.single_apply]
+
+/-- Moving the amount `t` from the route `p` to the route `q` raises the load by `t` on the
+resources that only `q` uses and lowers it by `t` on those that only `p` uses. All other loads, in
+particular those of the resources common to `p` and `q`, stay the same. -/
+theorem load_add_smul_single_sub_single [DecidableEq K] {k : K} [DecidableEq (P k)] (p q : P k)
+    (t : ℝ) (e : E) :
+    G.load (f + t • (Pi.single k (Pi.single q 1 - Pi.single p 1) : ∀ i, P i → ℝ)) e =
+      G.load f e + t * ((if e ∈ G.uses k q then 1 else 0) - if e ∈ G.uses k p then 1 else 0) := by
+  simp [Pi.single_sub]
+
+variable {G} in
+/-- Moving a nonnegative amount of flow to the route `q` does not lower the load of any resource
+of `q`. -/
+theorem load_le_load_add_smul_single_sub_single [DecidableEq K] {k : K} [DecidableEq (P k)]
+    (p : P k) {q : P k} {t : ℝ} (ht : 0 ≤ t) {e : E} (he : e ∈ G.uses k q) :
+    G.load f e ≤
+      G.load (f + t • (Pi.single k (Pi.single q 1 - Pi.single p 1) : ∀ i, P i → ℝ)) e := by
+  rw [load_add_smul_single_sub_single, ite_eq_left he]
+  split_ifs <;> linarith
+
 /-- Resource loads vary continuously with the flow. -/
 @[fun_prop]
 theorem continuous_load (e : E) : Continuous (fun f ↦ G.load f e) := by
