@@ -33,6 +33,8 @@ expresses `H_i` through root vectors and one conjugate of a root vector.
   the root vector `X_i` belongs to the root space of `α_i`.
 * `TauCeti.SplitMaximalTorus.RootGroups.cotangentLinearEquiv_symm_rootVector_apply_cotangentMap`:
   the value of `X_i` at a function on `G` is the linear coefficient of its restriction along `x_i`.
+* `TauCeti.SplitMaximalTorus.RootGroups.exists_forall_coeff_one_rootHom_eq_single`: there are
+  functions on `G` whose linear coefficients along the root groups are dual to the root vectors.
 * `TauCeti.SplitMaximalTorus.RootGroups.forall_mem_lieSubalgebra_iff`: the root space of `α_i` lies
   in the Lie algebra of a closed subgroup exactly when `X_i` does.
 * `TauCeti.SplitMaximalTorus.RootGroups.adDerivation_opposite_rootPoints_rootVector`: the adjoint
@@ -138,6 +140,32 @@ theorem cotangentLinearEquiv_symm_rootVector_mem (i : ι) :
       Derivation.adjointWeightSpace T.coordinateMap.hom (.ofAdd (P.root i)) := by
   have h := (D.rootSpaceEquiv i 1).property
   rwa [coe_rootSpaceEquiv_apply, one_smul] at h
+
+/-- **Functions dual to the root vectors.** For every `i` there is a function on `G` at which the
+root vector `X_i` takes the value `1` and every other root vector takes the value `0`. -/
+theorem exists_forall_coeff_one_rootHom_eq_single [DecidableEq ι] (i : ι) :
+    ∃ h : H, ∀ j, coeff R 1 ((D.rootHom j).hom h) = (Pi.single i 1 : ι → R) j := by
+  -- The coordinate of a tangent vector in the root space of `α_i` is a functional on the tangent
+  -- space. It is the evaluation at an element of the cotangent space, which is reflexive.
+  let hc := T.coordinateMap.hom.isCompl_adjointWeightSpace (.ofAdd (P.root i))
+  let p : Module.Dual R (Module.Dual R (Bialgebra.CotangentSpace R H)) :=
+    (D.rootSpaceEquiv i).symm.toLinearMap ∘ₗ Submodule.projectionOnto _ _ hc
+  obtain ⟨h, hh⟩ := Bialgebra.cotangentMap_surjective R H
+    ((Module.evalEquiv R (Bialgebra.CotangentSpace R H)).symm p)
+  refine ⟨h, fun j ↦ ?_⟩
+  rw [← D.cotangentLinearEquiv_symm_rootVector_apply_cotangentMap, hh,
+    Module.apply_evalEquiv_symm_apply]
+  obtain rfl | hij := eq_or_ne j i
+  · have h₁ := D.coe_rootSpaceEquiv_apply j 1
+    rw [one_smul] at h₁
+    simp only [p, LinearMap.comp_apply, ← h₁, Submodule.projectionOnto_apply_left]
+    simp
+  · have hj := (Submodule.projectionOnto_apply_eq_zero_iff hc).mpr <|
+      Submodule.mem_iSup_of_mem _ <| Submodule.mem_iSup_of_mem
+        (fun h ↦ hij (P.root.injective (Multiplicative.ofAdd.injective h)))
+        (D.cotangentLinearEquiv_symm_rootVector_mem j)
+    simp only [p, LinearMap.comp_apply, hj]
+    simp [hij]
 
 /-- **The root space of `α_i` lies in `Lie B` exactly when `X_i` does.** -/
 theorem forall_mem_lieSubalgebra_iff (B : HopfIdeal R H) (i : ι) :

@@ -26,7 +26,9 @@ lemma (`Module.subsingleton_iff_forall_subsingleton_residueField_tensorProduct`,
 `LinearMap.surjective_iff_forall_surjective_lTensor_residueField`). More generally, the residue
 fields can be replaced by any family of modules `P i` such that every maximal ideal `m` satisfies
 `m • P i ≠ P i` for some `i` (`Module.subsingleton_iff_forall_subsingleton_tensorProduct`,
-`LinearMap.surjective_iff_forall_surjective_lTensor`).
+`LinearMap.surjective_iff_forall_surjective_lTensor`). Finiteness is only needed over an algebra:
+a finite module over an `R`-algebra `A` is zero if its fibres over `Spec R` are zero
+(`Module.subsingleton_of_forall_residueField_tensorProduct`).
 
 For bijectivity, more hypotheses are needed: a linear map from a finite module to a finite
 projective module is bijective iff it is bijective on every fibre
@@ -86,6 +88,27 @@ theorem subsingleton_iff_forall_subsingleton_residueField_tensorProduct [Module.
   subsingleton_iff_forall_subsingleton_tensorProduct fun m hm ↦
     ⟨⟨m, hm.isPrime⟩,
       Ideal.smul_top_ne_top_of_le_ker_algebraMap m.ker_algebraMap_residueField.ge⟩
+
+/-- **Nakayama's lemma on fibres over a base.** Let `A` be an `R`-algebra. A finite `A`-module `M`
+is zero if its fibres `κ(p) ⊗[R] M` at the primes `p` of `R` are zero. The module `M` need not be
+finite over `R`. -/
+theorem subsingleton_of_forall_residueField_tensorProduct {A : Type*} [CommRing A] [Algebra R A]
+    [Module A M] [IsScalarTower R A M] [Module.Finite A M]
+    (h : ∀ p : PrimeSpectrum R, Subsingleton (p.asIdeal.ResidueField ⊗[R] M)) :
+    Subsingleton M := by
+  rw [subsingleton_iff_forall_subsingleton_residueField_tensorProduct (R := A)]
+  intro q
+  -- The fibre at `q` is a quotient of a base change of the fibre at the prime `p` below `q`.
+  let p := q.asIdeal.comap (algebraMap R A)
+  have : Subsingleton (p.ResidueField ⊗[R] M) := h ⟨p, inferInstance⟩
+  let f := Ideal.ResidueField.mapₐ p q.asIdeal (Algebra.ofId R A) rfl
+  let : Algebra p.ResidueField q.asIdeal.ResidueField := f.toAlgebra
+  have : IsScalarTower R p.ResidueField q.asIdeal.ResidueField :=
+    .of_algebraMap_eq' f.comp_algebraMap.symm
+  have : Subsingleton (q.asIdeal.ResidueField ⊗[R] M) :=
+    (TensorProduct.AlgebraTensorModule.cancelBaseChange R p.ResidueField q.asIdeal.ResidueField
+      q.asIdeal.ResidueField M).symm.toEquiv.subsingleton
+  exact (TensorProduct.mapOfCompatibleSMul_surjective A R R q.asIdeal.ResidueField M).subsingleton
 
 /-- A faithful finite module has nonzero fibre `κ(p) ⊗[R] M` at every prime `p`. -/
 theorem finrank_residueField_pos_of_faithfulSMul [Module.Finite R M] [FaithfulSMul R M]
