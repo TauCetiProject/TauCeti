@@ -38,27 +38,6 @@ variable {F : Type f} {K : Type k} {X : Type x} {E : Type e}
     [DecidableEq X] {rho : Representation ℤ (K ≃ₐ[F] K) X}
     {V W : GerbRep.{f, k, x, e, v} S rho} (f : V ⟶ W)
 
-/-- A bijective morphism of gerb representations is an isomorphism. -/
-private theorem isIso_of_bijective (c : V ⟶ W) :
-    letI := MulSemiringAction.compHom K S.rightHom
-    Function.Bijective c.hom.hom → IsIso c := by
-  let := MulSemiringAction.compHom K S.rightHom
-  intro hc
-  let u := LinearEquiv.ofBijective c.hom.hom hc
-  let j := gradedIsoOfSymm (A := V) (B := W) u c.hom.comm
-    (LinearMap.IsHomogeneous.linearEquiv_symm (e := u) c.isHomogeneous)
-  have hj : j.hom = c := by
-    apply hom_ext
-    apply EquivariantModuleCat.hom_ext
-    apply LinearMap.ext
-    intro x
-    dsimp only [j]
-    rw [gradedIsoOfSymm_hom_hom_hom (A := V) (B := W) u c.hom.comm
-      (LinearMap.IsHomogeneous.linearEquiv_symm (e := u) c.isHomogeneous)]
-    exact LinearEquiv.ofBijective_apply c.hom.hom (hf := hc) x
-  rw [← hj]
-  infer_instance
-
 /-- Every monomorphism is normal. -/
 private theorem nonempty_normalMono [Mono f] : Nonempty (NormalMono f) := by
   let := MulSemiringAction.compHom K S.rightHom

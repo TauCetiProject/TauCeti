@@ -15,6 +15,7 @@ This condition is explicit because band points need not separate weights.
 
 `gradedIsoOfSymm` lifts an equivariant linear equivalence whose inverse preserves weights.
 The two projection lemmas identify its underlying linear maps.
+`isIso_of_bijective` shows that a morphism with bijective underlying linear map is an isomorphism.
 
 ## References
 
@@ -126,6 +127,27 @@ theorem gradedIsoOfSymm_inv_hom_hom {A B : GerbRep.{f, k, x, e, v} S rho} :
   intro u hu h
   dsimp only [gradedIsoOfSymm]
   exact EquivariantModuleCat.isoMk_inv_hom (X := A.toEquivariant) (Y := B.toEquivariant) u hu
+
+/-- A bijective morphism of gerb representations is an isomorphism. -/
+theorem isIso_of_bijective (c : V ⟶ W) :
+    letI := MulSemiringAction.compHom K S.rightHom
+    Function.Bijective c.hom.hom → IsIso c := by
+  let := MulSemiringAction.compHom K S.rightHom
+  intro hc
+  let u := LinearEquiv.ofBijective c.hom.hom hc
+  let j := gradedIsoOfSymm (A := V) (B := W) u c.hom.comm
+    (LinearMap.IsHomogeneous.linearEquiv_symm (e := u) c.isHomogeneous)
+  have hj : j.hom = c := by
+    apply hom_ext
+    apply EquivariantModuleCat.hom_ext
+    apply LinearMap.ext
+    intro x
+    dsimp only [j]
+    rw [gradedIsoOfSymm_hom_hom_hom (A := V) (B := W) u c.hom.comm
+      (LinearMap.IsHomogeneous.linearEquiv_symm (e := u) c.isHomogeneous)]
+    exact LinearEquiv.ofBijective_apply c.hom.hom (hf := hc) x
+  rw [← hj]
+  infer_instance
 
 variable (S rho)
 
