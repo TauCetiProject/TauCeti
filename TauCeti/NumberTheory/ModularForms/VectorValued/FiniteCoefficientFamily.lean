@@ -153,28 +153,14 @@ theorem exists_forall_gaugeCoeff_eq_zero_of_lt [Finite I]
     (H : IsShiftedMeromorphicFamily w r E) :
     ∃ L : ℤ, L ≤ 0 ∧
       ∀ (F : E) (i : I) (n : ℤ), n < L → gaugeCoeff w r F.val i n = 0 := by
-  let := Fintype.ofFinite I
   let D := Module.finrank ℂ E
   let b : Module.Basis (Fin D) ℂ E := Module.finBasis ℂ E
-  choose k hk using fun p : Fin D × I ↦
-    exists_neg_le_meromorphicOrderAt_cuspFunction w
-      (gaugeComponent w r (b p.1).val p.2)
-  let K : ℕ := Finset.univ.sup k
+  obtain ⟨K, hK⟩ := exists_forall_laurentQExpansion_coeff_eq_zero_of_lt_neg w
+    fun p : Fin D × I ↦ gaugeComponent w r (b p.1).val p.2
   refine ⟨-(K : ℤ), neg_nonpos.mpr (by positivity), fun F i n hn ↦ ?_⟩
-  rw [← familyCoefficientLinearMap_apply H F i n]
-  rw [← b.sum_repr F, map_sum]
-  apply Finset.sum_eq_zero
-  intro j _hj
-  rw [map_smul, smul_eq_mul]
-  suffices gaugeCoeff w r (b j).val i n = 0 by
-    rw [familyCoefficientLinearMap_apply, this, mul_zero]
-  rw [gaugeCoeff_def]
-  apply laurentQExpansion_coeff_eq_zero_of_lt_neg (k := K)
-  · have hle : k (j, i) ≤ K := by
-      exact Finset.le_sup (s := Finset.univ) (f := k) (by simp)
-    have hz : -(K : ℤ) ≤ -(k (j, i) : ℤ) := neg_le_neg (by exact_mod_cast hle)
-    exact (WithTop.coe_le_coe.mpr hz).trans (hk (j, i))
-  · exact hn
+  rw [← familyCoefficientLinearMap_apply H F i n, ← b.sum_repr F, map_sum]
+  refine Finset.sum_eq_zero fun j _ ↦ ?_
+  rw [map_smul, familyCoefficientLinearMap_apply, gaugeCoeff_def, hK (j, i) n hn, smul_zero]
 
 omit [FiniteDimensional ℂ E] in
 /-- Coefficients above a common lower bound have no common kernel other than zero. -/

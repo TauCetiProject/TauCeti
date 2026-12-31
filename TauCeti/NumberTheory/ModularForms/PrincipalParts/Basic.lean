@@ -42,8 +42,9 @@ cutoff.
 
 * `TauCeti.UpperHalfPlane.gaugeCoeff_add_intCast`: an integral shift of the exponent reindexes the
   coefficients at every positive width (defined in `QExpansion.Gauge`).
-* `IsVectorWeakForm.meromorphicAt_cuspFunction_gaugeComponent` (in the same namespace): the
-  gauged components of a weak form are meromorphic at the cusp.
+* `IsVectorWeakForm.meromorphicAt_cuspFunction_gaugeComponent`, in the namespace
+  `TauCeti.PrincipalPartsOfVectorValuedModularForms`: the gauged components of a weak form are
+  meromorphic at the cusp.
 * `TauCeti.PrincipalPartsOfVectorValuedModularForms.IsVectorWeakForm.hasSum_gaugeCoeff`: the
   expansion of each component in the gauge `η` converges to that component.
 * `TauCeti.PrincipalPartsOfVectorValuedModularForms.gaugeCoeffLinearMap`: a single coefficient as
