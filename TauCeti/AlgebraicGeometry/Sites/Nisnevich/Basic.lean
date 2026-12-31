@@ -49,6 +49,8 @@ it is subcanonical.
   `AlgebraicGeometry.Scheme.mem_smallNisnevichTopology_iff`: a family in `X.Etale` generates a
   covering sieve of the small Nisnevich site if and only if its underlying morphisms of schemes
   form a Nisnevich covering, and a sieve covers if and only if it contains such a family.
+* `(AlgebraicGeometry.Scheme.Etale.forget X).IsCocontinuous`: the forgetful functor from
+  `X.Etale` to `Over X` is cocontinuous for the Nisnevich topologies.
 * `AlgebraicGeometry.Scheme.smallNisnevichTopology_le_smallEtaleTopology`: the small Nisnevich
   topology is coarser than the small étale topology.
 * `AlgebraicGeometry.Scheme.smallNisnevichTopology_subcanonical`: the small Nisnevich topology is
@@ -272,6 +274,19 @@ theorem smallNisnevichTopology_eq_toGrothendieck (X : Scheme.{u}) :
     MorphismProperty.IsMultiplicative.toIsStableUnderComposition
   (MorphismProperty.toGrothendieck_comap_forget_eq_restrictedTopology _
     (nisnevichPrecoverage_le_etalePrecoverage.trans inf_le_right)).symm
+
+/-- The forgetful functor from schemes étale over `X` to schemes over `X` is cocontinuous for the
+small Nisnevich topology and the Nisnevich topology localized at `X`: the small Nisnevich topology
+is the topology induced along it. -/
+instance (X : Scheme.{u}) :
+    (Scheme.Etale.forget X).IsCocontinuous X.smallNisnevichTopology (nisnevichTopology.over X) := by
+  have : MorphismProperty.IsStableUnderComposition (@AlgebraicGeometry.Etale) :=
+    MorphismProperty.IsMultiplicative.toIsStableUnderComposition
+  -- Instance search does not unify `@Etale` with the bound variables of the generic instance, so
+  -- the local cover density is passed explicitly.
+  exact @Functor.instIsCocontinuousRestrictedTopology _ _ _ _ (Scheme.Etale.forget X) _
+    (MorphismProperty.locallyCoverDense_forget_of_le _
+      (nisnevichPrecoverage_le_etalePrecoverage.trans inf_le_right))
 
 /-- A family of morphisms in `X.Etale` generates a covering sieve of the small Nisnevich site
 exactly when the underlying morphisms of schemes form a Nisnevich covering. -/
