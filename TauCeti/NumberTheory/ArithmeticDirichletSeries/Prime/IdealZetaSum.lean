@@ -12,10 +12,10 @@ public import TauCeti.NumberTheory.NumberField.DirichletDensityBounds
 -- its defining limit is needed to compare it with the logarithmic normalization.
 import all Mathlib.NumberTheory.NumberField.DirichletDensity
 import TauCeti.Analysis.SpecialFunctions.Log.OneDivSub
-import TauCeti.NumberTheory.ArithmeticDirichletSeries.AbelSummation
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Convergence
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.Logarithm.DedekindZeta.Basic
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.Logarithm.DedekindZeta.Tail
+import TauCeti.NumberTheory.ArithmeticDirichletSeries.SummatoryIntegral
 import TauCeti.Topology.Algebra.Order.Field
 
 /-!
@@ -209,7 +209,8 @@ private theorem summable_norm_absNorm_rpow_smul_inv {s : ℝ} (hs : 1 < s) :
 theorem integrableOn_rpow_neg_mul_primeSummatory_inv_absNorm {s : ℝ} (hs : 1 < s) :
     IntegrableOn (fun t ↦ t ^ (-s) *
       primeSummatory K (fun v ↦ (Ideal.absNorm v.asIdeal : ℝ)⁻¹) t) (Set.Ioi 1) := by
-  simpa only [neg_sub, sub_sub_cancel_left, smul_eq_mul] using
+  have hexp : -1 - (s - 1) = -s := by ring
+  simpa only [hexp, smul_eq_mul] using
     integrableOn_rpow_smul_summatory (fun v : HeightOneSpectrum (𝓞 K) ↦ Ideal.absNorm v.asIdeal)
       (sub_pos.mpr hs) (summable_norm_absNorm_rpow_smul_inv hs)
 
@@ -223,8 +224,9 @@ theorem hasSum_absNorm_rpow_primes {s : ℝ} (hs : 1 < s) :
   have key := hasSum_rpow_neg_smul (fun v : HeightOneSpectrum (𝓞 K) ↦ Ideal.absNorm v.asIdeal)
     (fun v hv ↦ by rw [hv, Nat.cast_zero, inv_zero]) (sub_pos.mpr hs)
     (summable_norm_absNorm_rpow_smul_inv hs)
+  have hexp : -1 - (s - 1) = -s := by ring
   simp only [absNorm_rpow_smul_inv] at key
-  simpa only [neg_sub, sub_sub_cancel_left, smul_eq_mul] using key
+  simpa only [mellinWeightIntegral_def, hexp, smul_eq_mul] using key
 
 end TauCeti
 

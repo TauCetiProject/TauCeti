@@ -59,6 +59,8 @@ identity.
   finite-dimensional kernel.
 * `LinearPMap.HasCompactResolvent.isClosed_range`: an operator with compact resolvent on a normed
   space has closed range.
+* `LinearPMap.HasCompactResolvent.separableSpace`: a space carrying a densely defined operator with
+  compact resolvent is separable.
 * `LinearPMap.finiteDimensional_of_hasCompactResolvent_toPMap_top`: on a Hausdorff topological
   vector space over a complete nontrivially normed field, a continuous linear operator defined on
   the entire space has compact resolvent only in finite dimensions.
@@ -191,6 +193,22 @@ theorem HasCompactResolvent.isClosed_range (h : A.HasCompactResolvent) :
     simp
 
 end ClosedRange
+
+section Separable
+
+variable {𝕜 X : Type*} [NontriviallyNormedField 𝕜] [SeminormedAddCommGroup X] [NormedSpace 𝕜 X]
+  {A : X →ₗ.[𝕜] X}
+
+/-- A space carrying a densely defined operator with compact resolvent is separable: the domain
+lies in the range of the resolvent, which is separable because the resolvent is compact. -/
+theorem HasCompactResolvent.separableSpace (h : A.HasCompactResolvent)
+    (hd : Dense (A.domain : Set X)) : TopologicalSpace.SeparableSpace X := by
+  obtain ⟨lambda, hl, hc⟩ := h
+  exact IsCompactOperator.separableSpace_of_denseRange
+    (f := (A.resolvent lambda : X →ₗ[𝕜] X)) hc
+    (hd.mono fun x hx ↦ ⟨_, resolvent_smul_sub_apply hl ⟨x, hx⟩⟩)
+
+end Separable
 
 section Neg
 
