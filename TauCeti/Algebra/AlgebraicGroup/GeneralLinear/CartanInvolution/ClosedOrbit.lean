@@ -17,6 +17,7 @@ public import Mathlib.Topology.Algebra.Module.ModuleTopology
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.CartanInvolution.Subgroup
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.SelfAdjoint
+import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Topology
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.AdjointCompatible
@@ -40,7 +41,7 @@ transpose (`TauCeti.GeneralLinear.exists_comapOfSurjective_conjugate_stabilizerH
 `G` has a Cartan involution, namely `g ↦ a⁻¹ ((a g a⁻¹)ᵀ)⁻¹ a`
 (`TauCeti.GeneralLinear.exists_isCartanInvolution_quotient_stabilizerHopfIdeal`), and `a G(ℝ) a⁻¹`
 is a self-adjoint linear group
-(`TauCeti.GeneralLinear.exists_isSelfAdjointLinearGroup_conj_smul_stabilizer`).
+(`TauCeti.GeneralLinear.exists_isSelfAdjointLinearGroup_conj_smul_hopfIdealPointsSubgroup`).
 
 The proof is the argument of Kempf and Ness. In real coordinates on `V` the action of the conjugate
 transpose `g*` is adjoint to that of `g`
@@ -59,8 +60,8 @@ reduced and defined over `ℝ`, it is stable under transpose.
   conjugate of the stabilizer is stable under transpose.
 * `TauCeti.GeneralLinear.exists_isCartanInvolution_quotient_stabilizerHopfIdeal`: the stabilizer has
   a Cartan involution.
-* `TauCeti.GeneralLinear.exists_isSelfAdjointLinearGroup_conj_smul_stabilizer`: the real points of
-  the stabilizer are conjugate to a self-adjoint linear group.
+* `TauCeti.GeneralLinear.exists_isSelfAdjointLinearGroup_conj_smul_hopfIdealPointsSubgroup`: the
+  real points of the stabilizer are conjugate to a self-adjoint linear group.
 
 ## References
 
@@ -222,29 +223,6 @@ private theorem isClosed_range_matrixHom_coordinateBialgHom_mulVec {m : ℕ}
     refine ⟨pointsMulEquiv n (toConv g), (matrixHom_coordinateBialgHom_mulVec b _ v).trans ?_⟩
     rw [MulEquiv.symm_apply_apply, Function.comp_apply, he]
 
-/-- If the orbit of a vector of a subrepresentation `N` of `V` is closed in `ℂ ⊗ V`, then it is
-closed in `ℂ ⊗ N`. -/
-private theorem isClosed_range_endOfPoint_of_isClosed_coe
-    {N : Subcomodule ℝ (coordinateHopfAlgebra ℝ n) V} [TopologicalSpace (ℂ ⊗[ℝ] N)]
-    [IsModuleTopology ℂ (ℂ ⊗[ℝ] N)] {w : N}
-    (hw : IsClosed (Set.range fun g : coordinateHopfAlgebra ℝ n →ₐ[ℝ] ℂ ↦
-      Comodule.endOfPoint V g (1 ⊗ₜ[ℝ] (w : V)))) :
-    IsClosed (Set.range fun g : coordinateHopfAlgebra ℝ n →ₐ[ℝ] ℂ ↦
-      Comodule.endOfPoint N g (1 ⊗ₜ[ℝ] w)) := by
-  let ι : ℂ ⊗[ℝ] N →ₗ[ℂ] ℂ ⊗[ℝ] V := (Subcomodule.subtype N).toLinearMap.baseChange ℂ
-  have hι : Function.Injective ι :=
-    Module.Flat.lTensor_preserves_injective_linearMap _ (Subcomodule.subtype_injective N)
-  have hιcont : Continuous ι := by
-    have : ContinuousAdd (ℂ ⊗[ℝ] V) := IsModuleTopology.toContinuousAdd ℂ _
-    exact IsModuleTopology.continuous_of_linearMap ι
-  have hg (g : coordinateHopfAlgebra ℝ n →ₐ[ℝ] ℂ) :
-      ι (Comodule.endOfPoint N g (1 ⊗ₜ[ℝ] w)) = Comodule.endOfPoint V g (1 ⊗ₜ[ℝ] (w : V)) :=
-    (LinearMap.congr_fun (Comodule.baseChange_comp_endOfPoint (Subcomodule.subtype N) g)
-      (1 ⊗ₜ[ℝ] w)).trans (by simp)
-  convert hw.preimage hιcont
-  ext x
-  simp only [Set.mem_range, Set.mem_preimage, ← hg, hι.eq_iff]
-
 /-- **The stabilizer of a vector with closed orbit is conjugate to a transpose-stable group.** If
 the orbit of `v` under `GLₙ(ℂ)` is closed, then for some `a` in `GLₙ(ℝ)` the conjugate by `a` of the
 stabilizer of `v` is stable under inverse transpose, as a closed subgroup of `GLₙ` over `ℝ`. -/
@@ -263,12 +241,13 @@ theorem exists_comapOfSurjective_conjugate_stabilizerHopfIdeal_eq
   have : Module.Finite ℝ N := hN
   let _ : TopologicalSpace (ℂ ⊗[ℝ] N) := moduleTopology ℂ _
   have : IsModuleTopology ℂ (ℂ ⊗[ℝ] N) := ⟨rfl⟩
+  have hvN := Comodule.isClosed_range_endOfPoint_of_injective (Subcomodule.subtype_injective N)
+    (by simpa only [Subcomodule.subtype_apply] using hv)
   let b := Module.finBasis ℝ N
   let φ := Comodule.coordinateBialgHom (H := coordinateHopfAlgebra ℝ n) b
   obtain ⟨a, ha⟩ := exists_forall_matrixHom_star_mulVec_eq φ
     (isClosed_range_matrixHom_mulVec_of_isClosed_range_complex φ
-      (isClosed_range_matrixHom_coordinateBialgHom_mulVec b
-        (isClosed_range_endOfPoint_of_isClosed_coe hv)))
+      (isClosed_range_matrixHom_coordinateBialgHom_mulVec b hvN))
   refine ⟨(pointsMulEquiv n).symm a, ?_⟩
   rw [Comodule.stabilizerHopfIdeal_coe,
     comapOfSurjective_inverseTransposeCoordinateIso_eq_iff_star_mem,
@@ -297,7 +276,7 @@ theorem exists_isCartanInvolution_quotient_stabilizerHopfIdeal
 /-- **The real stabilizer of a vector with closed orbit is conjugate to a self-adjoint group.** If
 the orbit of `v` under `GLₙ(ℂ)` is closed, then for some `a` in `GLₙ(ℝ)` the conjugate by `a` of the
 group of real points of the stabilizer of `v` is a self-adjoint linear group. -/
-theorem exists_isSelfAdjointLinearGroup_conj_smul_stabilizer
+theorem exists_isSelfAdjointLinearGroup_conj_smul_hopfIdealPointsSubgroup
     (hv : IsClosed (Set.range fun g : coordinateHopfAlgebra ℝ n →ₐ[ℝ] ℂ ↦
       Comodule.endOfPoint V g (1 ⊗ₜ[ℝ] v))) :
     ∃ a : GL (Fin n) ℝ,

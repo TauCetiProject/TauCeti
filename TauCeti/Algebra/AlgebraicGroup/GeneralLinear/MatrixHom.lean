@@ -125,22 +125,12 @@ theorem matrixHom_baseChange (S : Type w) [CommRing S] [Algebra R S] [Algebra S 
       (Bialgebra.TensorProduct.map (.id S S) φ)).comp
         (coordinateHopfAlgebraBaseChangeBialgEquiv R S m).symm.toBialgHom) A = matrixHom φ A := by
   ext g i j
-  -- The point of `GLₙ` over `S` with matrix `g` is the base change of the one over `R`.
-  have h : (generalLinearToPoint (R := S) n g).ofConv.comp
-      (coordinateHopfAlgebraBaseChangeBialgEquiv R S n).toBialgHom.toAlgHom =
-        (AlgHom.baseChangePointsMulEquiv (generalLinearToPoint (R := R) n g)).ofConv := by
-    refine coordinateHopfAlgebra_baseChange_algHom_ext R S n fun i j ↦ ?_
-    simp only [AlgHom.comp_apply, BialgHom.coe_toAlgHom, BialgEquiv.toBialgHom_eq_ofClass,
-      BialgHom.coe_ofClass, AlgHom.baseChangePointsMulEquiv_apply_tmul, one_smul]
-    rw [coordinateHopfAlgebraBaseChangeBialgEquiv_one_tmul_X, generalLinearToPoint_apply,
-      generalLinearToPoint_apply]
   have hX := coordinateHopfAlgebraBaseChangeBialgEquiv_symm_coordinateRingMap R S m
     (MvPolynomial.X (i, j))
   rw [MvPolynomial.map_X] at hX
-  have hφ := DFunLike.congr_fun h (1 ⊗ₜ[R] φ (coordinateHopfAlgebraAlgEquiv R m
-    (coordinateRingMap R m (MvPolynomial.X (i, j)))))
   rw [matrixHom_apply_apply, matrixHom_apply_apply]
-  simpa [hX] using hφ
+  simpa [hX] using generalLinearToPoint_coordinateHopfAlgebraBaseChangeBialgEquiv_one_tmul (K := S)
+    n g (φ (coordinateHopfAlgebraAlgEquiv R m (coordinateRingMap R m (MvPolynomial.X (i, j)))))
 
 open PointTopology in
 /-- Over a topological ring `matrixHom φ A` is continuous. -/
