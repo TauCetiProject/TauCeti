@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.GroupTheory.SpecificGroups.Alternating
+public import TauCeti.GroupTheory.Perm.Table
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.Sporadic.Presentation
 
 /-!
@@ -27,6 +28,9 @@ right-to-left composition. Explicit recovery words for both file generators prov
 that these images generate exactly the model. Thus `exists_surjective_J2` gives a
 surjection from the presented group onto this model, and both groups are nontrivial.
 No order or simplicity of either group is asserted here.
+
+Apart from the orders of `a` and `b`, the kernel checks the equations between words through the
+`Equiv.Perm.HasTable` instances of the permutations.
 
 The lift and range arguments use `GroupPresentation.homEquiv` and
 `GroupPresentation.exists_surjective_of_closure_range_eq`.
@@ -102,15 +106,34 @@ private theorem direction_checks : b 0 = 79 ∧ b⁻¹ 0 = 21 ∧
     (a * b) 0 = 78 ∧ (b * a) 0 = 83 := by
   decide +kernel
 
+/-! ### Orders of the generators -/
+
 theorem orderOf_a : orderOf a = 2 :=
   orderOf_eq_prime (by decide +kernel) (by decide +kernel)
 
 theorem orderOf_b : orderOf b = 3 :=
   orderOf_eq_prime (by decide +kernel) (by decide +kernel)
 
+/-! ### Tables of the generators
+
+With these instances the kernel computes with words in the generators through their tables, in
+`10` rows of `10` points. The inverse of a word is computed from the inverses of its letters, which
+therefore have instances of their own. -/
+
+instance : Equiv.Perm.HasTable 7 10 10 a := .ofPerm _ (by decide)
+
+instance : Equiv.Perm.HasTable 7 10 10 b := .ofPerm _ (by decide)
+
+instance : Equiv.Perm.HasTable 7 10 10 a⁻¹ :=
+  .copy (σ := a) inferInstance (inv_eq_self_of_orderOf_eq_two orderOf_a)
+
+instance : Equiv.Perm.HasTable 7 10 10 b⁻¹ := .ofPerm _ (by decide)
+
+/-! ### Order of the product and parity -/
+
 theorem orderOf_a_mul_b : orderOf (a * b) = 7 :=
   have : Fact (Nat.Prime 7) := ⟨by decide⟩
-  orderOf_eq_prime (by decide +kernel) (by decide +kernel)
+  orderOf_eq_prime (Equiv.Perm.eq_one_of_table (by decide +kernel)) (by decide +kernel)
 
 /-- Every element of the ATLAS model of `J₂` is an even permutation. -/
 theorem le_alternatingGroup : J2 ≤ alternatingGroup (Fin 100) := by
@@ -145,23 +168,33 @@ Its forward and inverse tables allow direct computation of the relators. -/
 Its body is exposed for computations with the presentation. -/
 @[expose] def imageB : Equiv.Perm (Fin 100) := a * imageA * a
 
+theorem imageB_def : imageB = a * imageA * a := (rfl)
+
+/- The tables of the two images and of their inverses, in the same rows as those of `a` and `b`. -/
+private instance : Equiv.Perm.HasTable 7 10 10 imageA := .ofPerm _ (by decide)
+
+private instance : Equiv.Perm.HasTable 7 10 10 imageB := .ofPerm _ (by decide)
+
+private instance : Equiv.Perm.HasTable 7 10 10 imageA⁻¹ := .ofPerm _ (by decide)
+
+private instance : Equiv.Perm.HasTable 7 10 10 imageB⁻¹ := .ofPerm _ (by decide)
+
 /-- The first presentation image as a word in the file generators. -/
 theorem imageA_eq :
     imageA =
       (b⁻¹ * a * b⁻¹ * a * b * a * b * a) * b⁻¹ *
-        (b⁻¹ * a * b⁻¹ * a * b * a * b * a)⁻¹ * a := by
-  decide +kernel
-
-theorem imageB_def : imageB = a * imageA * a := (rfl)
+        (b⁻¹ * a * b⁻¹ * a * b * a * b * a)⁻¹ * a :=
+  Equiv.Perm.eq_of_table (by decide +kernel)
 
 /-- The first file generator as a word in the presentation images. -/
-theorem a_eq : a = imageA * imageB * imageA := by decide +kernel
+theorem a_eq : a = imageA * imageB * imageA :=
+  Equiv.Perm.eq_of_table (by decide +kernel)
 
 /-- The second file generator as a word in the presentation images. -/
 theorem b_eq : b = imageA * imageB⁻¹ * imageA * imageB⁻¹ * imageA * imageB⁻¹ *
     imageA * imageA * imageB⁻¹ * imageA * imageB⁻¹ * imageA * imageA *
-    imageB⁻¹ * imageB⁻¹ * imageA * imageA * imageB⁻¹ * imageB⁻¹ * imageB⁻¹ := by
-  decide +kernel
+    imageB⁻¹ * imageB⁻¹ * imageA * imageA * imageB⁻¹ * imageB⁻¹ * imageB⁻¹ :=
+  Equiv.Perm.eq_of_table (by decide +kernel)
 
 /-- The two-generator assignment for Stoytchev's presentation. -/
 def presentationImage (i : Fin SporadicName.J2.presentation.generatorCount) :
@@ -190,16 +223,16 @@ theorem range_presentationImage : Set.range presentationImage = {imageA, imageB}
     · exact ⟨⟨0, by omega⟩, presentationImage_zero _⟩
     · exact ⟨⟨1, by omega⟩, presentationImage_one _⟩
 
-/- Separate closed checks keep each computation within the default resource limits. -/
-private theorem relator0 : imageA * imageB * imageA * (imageB * imageA * imageB)⁻¹ = 1 := by
-  decide +kernel
+/- The three relators, checked by the tables of the two images. -/
+private theorem relator0 : imageA * imageB * imageA * (imageB * imageA * imageB)⁻¹ = 1 :=
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
 
-private theorem relator1 : imageA * imageB ^ 2 * imageA * imageB⁻¹ ^ 5 = 1 := by
-  decide +kernel
+private theorem relator1 : imageA * imageB ^ 2 * imageA * imageB⁻¹ ^ 5 = 1 :=
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
 
 private theorem relator2 :
-    (imageA * imageB⁻¹ * imageA * imageB⁻¹ ^ 3 * imageA ^ 3 * imageB⁻¹) ^ 3 * imageA ^ 7 = 1 := by
-  decide +kernel
+    (imageA * imageB⁻¹ * imageA * imageB⁻¹ ^ 3 * imageA ^ 3 * imageB⁻¹) ^ 3 * imageA ^ 7 = 1 :=
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
 
 /-- All three transcribed Stoytchev relators hold at the chosen images. -/
 theorem lift_presentationImage_toFreeGroup_eq_one :
