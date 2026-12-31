@@ -167,6 +167,13 @@ theorem signTwist_apply_eq_lid (u : QuantizedEnvelopingAlgebra D q) :
     signTwist D q σ (signTwist D q σ u) = u := by
   simpa only [signTwist_symm] using (signTwist D q σ).symm_apply_apply u
 
+/-- The sign twist is its own inverse, as a ring homomorphism. -/
+instance : RingHomInvPair
+    (signTwist D q σ : QuantizedEnvelopingAlgebra D q →+* QuantizedEnvelopingAlgebra D q)
+    (signTwist D q σ : QuantizedEnvelopingAlgebra D q →+* QuantizedEnvelopingAlgebra D q) where
+  comp_eq := RingHom.ext (signTwist_signTwist D q σ)
+  comp_eq₂ := RingHom.ext (signTwist_signTwist D q σ)
+
 /-- The sign twist of the trivial character is the identity. -/
 @[simp] theorem signTwist_one : signTwist D q 1 = AlgEquiv.refl :=
   AlgEquiv.coe_toAlgHom_injective <| hom_ext (by simp) (by simp) (by simp)

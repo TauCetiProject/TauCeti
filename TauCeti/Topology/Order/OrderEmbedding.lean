@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Order.Compact
-public import Mathlib.Topology.Order.IntermediateValue
 
 /-!
 # Order embeddings with order-connected range
@@ -17,8 +16,14 @@ order-connected, then `Y` is an interval of `α` up to homeomorphism
 (`OrderEmbedding.isEmbedding_of_ordConnected`), and its order-connected subsets are preconnected,
 as in `α` itself (`Set.OrdConnected.isPreconnected`).
 
+Conversely, a linear order with some topology has the order topology if a strictly monotone map with
+order-connected range into a linear order with the order topology induces its topology.
+
 ## Main results
 
+* `Topology.IsInducing.orderTopology_of_ordConnected`: if a strictly monotone inducing map between
+  linear orders has order-connected range and its codomain has the order topology, then so does its
+  domain.
 * `OrderEmbedding.isPreconnected_of_ordConnected`: an order-connected subset of `Y` is
   preconnected.
 * `OrderEmbedding.compactIccSpace_of_ordConnected`: the closed intervals of `Y` are compact.
@@ -27,6 +32,14 @@ as in `α` itself (`Set.OrdConnected.isPreconnected`).
 public section
 
 open Set
+
+/-- If a strictly monotone map `f : Y → α` between linear orders with order-connected range induces
+the topology of `Y` from the order topology of `α`, then `Y` has the order topology. The converse is
+`StrictMono.isEmbedding_of_ordConnected`. -/
+theorem Topology.IsInducing.orderTopology_of_ordConnected {Y α : Type*} [LinearOrder Y]
+    [TopologicalSpace Y] [LinearOrder α] [TopologicalSpace α] [OrderTopology α] {f : Y → α}
+    (hf : IsInducing f) (hmono : StrictMono f) (hc : (range f).OrdConnected) : OrderTopology Y :=
+  ⟨hf.eq_induced.trans (hmono.induced_topology_eq_preorder hc)⟩
 
 /-- If an order embedding `j : Y ↪o α` into a linear order with compact closed intervals has
 order-connected range, then the closed intervals of `Y` are compact. -/

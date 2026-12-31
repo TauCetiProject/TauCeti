@@ -44,8 +44,8 @@ complex-valued, as required by `TauCeti.HasContinuousLogOn` and by the Borsuk ma
 
 ## References
 
-* S. Janiszewski, *Sur les coupures du plan faites par les continus*, Prace Mat.-Fiz. **26**
-  (1913).
+* Z. Janiszewski, *O rozcinaniu płaszczyzny przez kontinua* (*Sur les coupures du plan faites par
+  des continus*), Prace Mat.-Fiz. **26** (1913), Theorems A and B.
 * J. R. Munkres, *Topology*, §61–63.
 -/
 

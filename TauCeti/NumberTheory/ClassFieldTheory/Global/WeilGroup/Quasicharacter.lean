@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.IntermediateField
+public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Norm
+public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Reciprocity
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Artin
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.BaseChange
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Descent
@@ -44,6 +46,8 @@ attached to `χ` by the arithmetic Artin map corresponds to `χ` composed with t
   `TauCeti.ClassFieldTheory.relativeGlobalWeilHomEquiv_relativeGlobalWeilInclusion_eq_baseChange`:
   restriction to `W_{L/E}` is composition with the norm `N_{E/K}`; for Hecke characters it is base
   change.
+* `TauCeti.ClassFieldTheory.relativeGlobalWeilHomEquiv_normPow`: the Hecke character `|·| ^ s`
+  corresponds to the norm quasicharacter `‖·‖ ^ (-s)`.
 * `TauCeti.ClassFieldTheory.relativeGlobalWeilHomEquiv_ofArtin`: the quasicharacter of the Hecke
   character attached to a character of `Gal(L/K)`.
 
@@ -163,6 +167,17 @@ theorem relativeGlobalWeilHomEquiv_relativeGlobalWeilInclusion_eq_baseChange (E 
     relativeGlobalWeilHomEquiv K L ℂˣ χ (relativeGlobalWeilInclusion K E L w) =
       relativeGlobalWeilHomEquiv E L ℂˣ (HeckeCharacter.baseChange E χ) w := by
   simp
+
+/-- **The Hecke character `|·| ^ s` corresponds to the norm quasicharacter `‖·‖ ^ (-s)`** of
+`W_{L/K}`. The sign comes from the normalization of the norm of `W_{L/K}`, which is `|c|⁻¹` at an
+element with image `c` in `C_K`. -/
+@[simp]
+theorem relativeGlobalWeilHomEquiv_normPow (s : ℂ) :
+    relativeGlobalWeilHomEquiv K L ℂˣ (HeckeCharacter.normPow K s) =
+      relativeGlobalWeilNormPow K L (-s) :=
+  ContinuousMonoidHom.ext fun w ↦ by
+    rw [relativeGlobalWeilHomEquiv_apply, relativeGlobalWeilNormPow_of_transfer_eq (-s)
+      (ideleClassExtension_relativeGlobalWeilToIdeleClass w).symm, neg_neg]
 
 open scoped IsMulCommutative in
 /-- **Characters of an abelian Galois group on the Weil group.** If `L/K` is abelian, the Hecke
