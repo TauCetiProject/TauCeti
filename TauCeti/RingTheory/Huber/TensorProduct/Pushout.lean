@@ -35,6 +35,9 @@ sheafiness assumption is involved. The input rings need not themselves be comple
   as the least ring of integral elements containing both plus-ring images, even before completion.
 * `TauCeti.Huber.Pair.completedTensor.isCompletedPushout`,
   `TauCeti.Huber.exists_isCompletedPushout`: the completed tensor pair is a completed pushout.
+* For adic spans, `TauCeti.Huber.IsCompletedPushout.isAdicHom_left` gives adicness of the
+  left coprojection when the vertex is complete and Hausdorff, and
+  `TauCeti.Huber.IsCompletedPushout.dense_closure_range_union` gives density at any vertex.
 
 ## References
 
@@ -273,5 +276,54 @@ theorem exists_isCompletedPushout (f : Pair.Hom S T) (g : Pair.Hom S U)
     simp
   simpa only [SetLike.mem_coe, Set.image_union, ← Set.range_comp, hleft, hright,
     Pair.completedTensor.toRingHom_inl, Pair.completedTensor.toRingHom_inr] using hm
+
+namespace IsCompletedPushout
+
+variable {f : Pair.Hom S T} {g : Pair.Hom S U} [IsAdicHom f.toRingHom] [IsAdicHom g.toRingHom]
+
+/-- The left coprojection of a completed pushout of adic maps is adic when the vertex
+is complete and Hausdorff. The base and factors need not be complete or separated. -/
+theorem isAdicHom_left {D : Type u} [CommRing D] [UniformSpace D] [IsUniformAddGroup D]
+    [IsTopologicalRing D] [IsHuberRing D] [CompleteSpace D] [T2Space D]
+    {V : Pair D} {i : Pair.Hom T V} {j : Pair.Hom U V} (h : IsCompletedPushout f g i j) :
+    IsAdicHom i.toRingHom := by
+  obtain ⟨R, _, _, _, _, _, _, _, P, l, r, hp, hl, -, -⟩ := exists_isCompletedPushout f g
+  let d := hp.desc i j h.condition
+  let e := h.desc l r hp.condition
+  -- The comparison has a continuous section, so it is adic by cancellation.
+  have he : d.comp e = Pair.Hom.id V := by
+    apply h.hom_ext <;> simp [d, e, Pair.Hom.comp_assoc]
+  have hd : IsAdicHom d.toRingHom := by
+    refine IsAdicHom.of_comp (f := e.toRingHom) ?_ e.continuous_toRingHom d.continuous_toRingHom
+    rw [← Pair.Hom.toRingHom_comp, he, Pair.Hom.toRingHom_id]
+    exact IsAdicHom.id
+  simpa only [← Pair.Hom.toRingHom_comp, d, hp.desc_comp_left] using hd.comp hl
+
+/-- The factor images generate a dense subring in any completed pushout of adic maps.
+No pair needs to be complete or separated. -/
+theorem dense_closure_range_union {i : Pair.Hom T W} {j : Pair.Hom U W}
+    (h : IsCompletedPushout f g i j) :
+    Dense (Subring.closure (Set.range i.toRingHom ∪ Set.range j.toRingHom) : Set E) := by
+  obtain ⟨R, _, _, _, _, _, _, _, P, l, r, hp, -, -, hd⟩ := exists_isCompletedPushout f g
+  let _ := IsTopologicalAddGroup.rightUniformSpace E
+  let _ : IsUniformAddGroup E := isUniformAddGroup_of_addCommGroup
+  let d := hp.desc (W.completionHom.comp i) (W.completionHom.comp j)
+    (by rw [Pair.Hom.comp_assoc, h.condition, Pair.Hom.comp_assoc])
+  -- The completion map factors through the model, so the comparison has dense range.
+  have he : d.comp (h.desc l r hp.condition) = W.completionHom := by
+    apply h.hom_ext <;> simp [d, Pair.Hom.comp_assoc]
+  have hc : IsDenseInducing W.completionHom.toRingHom := by
+    rw [Pair.Hom.toRingHom_completionHom]
+    exact UniformSpace.Completion.isDenseInducing_coe
+  have hr : DenseRange d.toRingHom := by
+    apply DenseRange.of_comp (g := (h.desc l r hp.condition).toRingHom)
+    rw [← RingHom.coe_comp, ← Pair.Hom.toRingHom_comp, he]
+    exact hc.dense
+  apply hc.dense_image.mp
+  simpa only [← Subring.coe_map, RingHom.map_closure, Set.image_union, ← Set.range_comp,
+    ← RingHom.coe_comp, ← Pair.Hom.toRingHom_comp, d, hp.desc_comp_left, hp.desc_comp_right]
+    using hr.dense_image d.continuous_toRingHom hd
+
+end IsCompletedPushout
 
 end TauCeti.Huber

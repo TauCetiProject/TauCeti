@@ -95,44 +95,17 @@ section Adic
 
 variable [IsAdicHom f.hom.hom.toRingHom] [IsAdicHom g.hom.hom.toRingHom]
 
--- Transport both properties of the concrete model along the same comparison isomorphism.
-private theorem isAdicHom_inl_and_dense (h : IsPushout f g i j) :
-    IsAdicHom i.hom.hom.toRingHom ∧
-      Dense (Subring.closure (Set.range i.hom.hom.toRingHom ∪
-        Set.range j.hom.hom.toRingHom) : Set D.obj) := by
-  obtain ⟨R, _, _, _, _, _, _, _, V, l, r, hp, hl, -, hd⟩ :=
-    exists_isCompletedPushout f.hom.hom g.hom.hom
-  let a : B ⟶ CompleteSeparatedHuberPairCat.of V := ObjectProperty.homMk (ofHom l)
-  let b : C ⟶ CompleteSeparatedHuberPairCat.of V := ObjectProperty.homMk (ofHom r)
-  have hs : IsPushout f g a b := by
-    rw [isPushout_iff_isCompletedPushout]
-    simpa only [a, b, ObjectProperty.homMk_hom, hom_ofHom] using hp
-  let e := hs.isoIsPushout B C h
-  have hi : a ≫ e.hom = i := hs.inl_isoIsPushout_hom B C h
-  have hj : b ≫ e.hom = j := hs.inr_isoIsPushout_hom B C h
-  -- Forget the plus rings and then the ring structures to get the underlying homeomorphism.
-  have he : IsOpenQuotientMap e.hom.hom.hom.toRingHom :=
-    (TopCat.homeoOfIso ((toTopCommRingCat ⋙ forget₂ TopCommRingCat TopCat).mapIso
-      (isCompleteSeparated.ι.mapIso e))).isOpenQuotientMap
-  rw [← hi, ← hj]
-  simp only [ObjectProperty.FullSubcategory.comp_hom, hom_comp, Pair.Hom.toRingHom_comp,
-    a, b, ObjectProperty.homMk_hom, hom_ofHom]
-  refine ⟨(IsAdicHom.of_isOpenQuotientMap he).comp hl, ?_⟩
-  have hd' := he.surjective.denseRange.dense_image he.continuous hd
-  simpa only [← Subring.coe_map, RingHom.map_closure, Set.image_union, ← Set.range_comp,
-    RingHom.coe_comp] using hd'
-
 /-- The left coprojection of any pushout of two adic morphisms is adic.
 Apply this to the flipped square for the right coprojection. -/
 theorem _root_.CategoryTheory.IsPushout.isAdicHom_inl (h : IsPushout f g i j) :
     IsAdicHom i.hom.hom.toRingHom :=
-  (isAdicHom_inl_and_dense h).1
+  (isPushout_iff_isCompletedPushout.mp h).isAdicHom_left
 
 /-- The images of the two factors generate a dense subring in any pushout of an adic span. -/
 theorem _root_.CategoryTheory.IsPushout.dense_closure_range_union (h : IsPushout f g i j) :
     Dense (Subring.closure (Set.range i.hom.hom.toRingHom ∪
       Set.range j.hom.hom.toRingHom) : Set D.obj) :=
-  (isAdicHom_inl_and_dense h).2
+  (isPushout_iff_isCompletedPushout.mp h).dense_closure_range_union
 
 end Adic
 
