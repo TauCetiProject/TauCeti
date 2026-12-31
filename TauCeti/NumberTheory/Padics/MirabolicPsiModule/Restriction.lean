@@ -172,14 +172,14 @@ theorem ψ_pow_ρ_φ_pow_apply_of_not_dvd {n : ℕ} {c : ℤ_[p]} (hc : ¬(p : �
 /-! ### Restriction to residue balls -/
 
 /-- Unipotent elements compose by adding their entries. -/
-theorem ρ_ρ_apply (b c : ℤ_[p]) (z : M) :
+theorem ρ_ofAdd_ρ_ofAdd_apply (b c : ℤ_[p]) (z : M) :
     D.ρ ⟨.ofAdd b, 1⟩ (D.ρ ⟨.ofAdd c, 1⟩ z) = D.ρ ⟨.ofAdd (b + c), 1⟩ z := by
   rw [← mul_apply_eq_comp, ← map_mul]
   congr 2
   ext <;> simp
 
 /-- The unipotent element `u(0)` is the identity. -/
-theorem ρ_zero_apply (z : M) : D.ρ ⟨.ofAdd 0, 1⟩ z = z := by
+theorem ρ_ofAdd_zero_apply (z : M) : D.ρ ⟨.ofAdd 0, 1⟩ z = z := by
   rw [show (⟨.ofAdd 0, 1⟩ : AffineGroup ℤ_[p]) = 1 by ext <;> simp, map_one,
     one_apply_eq_self]
 
@@ -212,9 +212,9 @@ theorem resBall_eq_resBall {n : ℕ} {a b : ℤ_[p]}
   obtain rfl : b = a + (p : ℤ_[p]) ^ n * c := by rw [← hc]; ring
   have e : -(a + (p : ℤ_[p]) ^ n * c) = (p : ℤ_[p]) ^ n * -c + -a := by ring
   ext z
-  rw [resBall_apply, resBall_apply, e, ← ρ_ρ_apply D ((p : ℤ_[p]) ^ n * -c),
-    MirabolicPsiModule.ψ_pow_ρ_apply, ← ρ_ρ_apply D a, ← φ_pow_ρ_apply, ρ_ρ_apply D c,
-    add_neg_cancel, ρ_zero_apply]
+  rw [resBall_apply, resBall_apply, e, ← ρ_ofAdd_ρ_ofAdd_apply D ((p : ℤ_[p]) ^ n * -c),
+    MirabolicPsiModule.ψ_pow_ρ_apply, ← ρ_ofAdd_ρ_ofAdd_apply D a, ← φ_pow_ρ_apply,
+    ρ_ofAdd_ρ_ofAdd_apply D c, add_neg_cancel, ρ_ofAdd_zero_apply]
 
 /-- **`Res_U Res_V = Res_{U ∩ V}` for residue balls, the smaller one applied first**: for
 `m ≤ n`, `Res_{a + p^mℤ_p} Res_{b + pⁿℤ_p}` is `Res_{b + pⁿℤ_p}` if `b + pⁿℤ_p ⊆ a + p^mℤ_p`,
@@ -226,10 +226,10 @@ theorem resBall_comp_resBall_of_le {m n : ℕ} (hmn : m ≤ n) (a b : ℤ_[p]) :
   split_ifs with h
   · rw [D.resBall_eq_resBall h]
     ext z
-    rw [LinearMap.comp_apply, resBall_apply, resBall_apply, ρ_ρ_apply, neg_add_cancel,
-      ρ_zero_apply, pow_add D.φ, mul_apply_eq_comp (D.φ ^ m), ψ_pow_φ_pow_apply]
+    rw [LinearMap.comp_apply, resBall_apply, resBall_apply, ρ_ofAdd_ρ_ofAdd_apply, neg_add_cancel,
+      ρ_ofAdd_zero_apply, pow_add D.φ, mul_apply_eq_comp (D.φ ^ m), ψ_pow_φ_pow_apply]
   · ext z
-    rw [LinearMap.comp_apply, resBall_apply, resBall_apply, ρ_ρ_apply, pow_add D.φ,
+    rw [LinearMap.comp_apply, resBall_apply, resBall_apply, ρ_ofAdd_ρ_ofAdd_apply, pow_add D.φ,
       mul_apply_eq_comp (D.φ ^ m), ψ_pow_ρ_φ_pow_apply_of_not_dvd, map_zero, map_zero,
       LinearMap.zero_apply]
     rwa [neg_add_eq_sub, ← PadicInt.toZModPow_eq_iff_dvd_sub]
@@ -264,8 +264,9 @@ theorem resBall_eq_sum_resBall_succ (m : ℕ) (a : ℤ_[p]) :
   rw [LinearMap.sum_apply, map_sum, map_sum, LinearMap.sum_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   simp only [LinearMap.comp_apply]
-  rw [φ_pow_ρ_apply, ← MirabolicPsiModule.ψ_pow_ρ_apply, ρ_ρ_apply, ρ_ρ_apply,
-    ← mul_apply_eq_comp (D.φ ^ m), ← pow_succ, ← mul_apply_eq_comp D.ψ, ← pow_succ',
+  rw [φ_pow_ρ_apply, ← MirabolicPsiModule.ψ_pow_ρ_apply, ρ_ofAdd_ρ_ofAdd_apply,
+    ρ_ofAdd_ρ_ofAdd_apply, ← mul_apply_eq_comp (D.φ ^ m), ← pow_succ, ← mul_apply_eq_comp D.ψ,
+    ← pow_succ',
     show (p : ℤ_[p]) ^ m * -(i : ℤ_[p]) + -a = -(a + (p : ℤ_[p]) ^ m * i) by ring,
     resBall_apply]
 

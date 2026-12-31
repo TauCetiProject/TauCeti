@@ -43,13 +43,13 @@ statements that use them.
   `ψ ∘ (p b, a) = (b, a) ∘ ψ`.
 * `TauCeti.MirabolicPsiModule.boxtimesQp`: the module `M ⊠ ℚ_p` of `ψ`-compatible sequences.
 * `TauCeti.MirabolicPsiModule.boxtimesRep`: the representation of `P(ℚ_p)` on `M ⊠ ℚ_p`.
-* `TauCeti.MirabolicPsiModule.raise`: raising the level `(b, a) ↦ (p b, a)` on `P(ℤ_p)`, which is
-  conjugation by `φ` (`TauCeti.MirabolicPsiModule.map_raise_iterate`).
 
 ## Main results
 
 * `TauCeti.MirabolicPsiModule.boxtimesRep_apply_coe`: the coordinates of `g x`.
 * `TauCeti.MirabolicPsiModule.boxtimesRep_padicPhi_pow_apply_coe`: `diag(p^k, 1)` is the shift.
+* `TauCeti.MirabolicPsiModule.boxtimesRep_padicPhi_pow_inv_apply_coe_add`: `diag(p^{-k}, 1)`
+  shifts the coordinates of index at least `k` back.
 * `TauCeti.MirabolicPsiModule.boxtimesRep_padicPhi_inv_apply_coe_zero`: the zeroth coordinate
   of `diag(p⁻¹, 1) x` is `ψ (x_0)`.
 * `TauCeti.MirabolicPsiModule.boxtimesRep_map_apply_coe`: `h ∈ P(ℤ_p)` acts on `x_n` through
@@ -156,18 +156,18 @@ theorem boxtimesQp_coe_zero_surjective (hψ : Function.Surjective D.ψ) :
 
 /-- Raising the level: if `φ^m g φ^{-l}` is `h = (b, a)`, then `φ^(m + 1) g φ^(-(l + 1))` is
 `(p b, a)`. -/
-def raise (h : AffineGroup ℤ_[p]) : AffineGroup ℤ_[p] :=
+private def raise (h : AffineGroup ℤ_[p]) : AffineGroup ℤ_[p] :=
   ⟨.ofAdd ((p : ℤ_[p]) * h.left.toAdd), h.right⟩
 
 /-- Raising the level is conjugation by `φ`. -/
 private theorem map_raise (h : AffineGroup ℤ_[p]) :
     map PadicInt.Coe.ringHom (raise h) =
-      padicPhi p * map PadicInt.Coe.ringHom h * (padicPhi p)⁻¹ := by
-  ext <;> simp [raise]
+      padicPhi p * map PadicInt.Coe.ringHom h * (padicPhi p)⁻¹ :=
+  (padicPhi_mul_map_mul_inv h.left.toAdd h.right).symm
 
 /-- Raising the level `k` times is conjugation by `φ^k`: in `P(ℚ_p)`,
 `raise^[k] h = φ^k h φ^{-k}`. -/
-theorem map_raise_iterate (h : AffineGroup ℤ_[p]) (k : ℕ) :
+private theorem map_raise_iterate (h : AffineGroup ℤ_[p]) (k : ℕ) :
     map PadicInt.Coe.ringHom ((raise^[k]) h) =
       padicPhi p ^ k * map PadicInt.Coe.ringHom h * (padicPhi p ^ k)⁻¹ := by
   induction k with
@@ -334,13 +334,20 @@ theorem boxtimesRep_padicPhi_apply_coe (x : D.boxtimesQp) (n : ℕ) :
     (D.boxtimesRep (padicPhi p) x : ℕ → M) n = (x : ℕ → M) (n + 1) := by
   simpa using boxtimesRep_padicPhi_pow_apply_coe 1 x n
 
+/-- `diag(p^{-k}, 1)` shifts the coordinates of index at least `k`: the `(n + k)`-th coordinate of
+`φ^{-k} x` is `x_n`. -/
+@[simp]
+theorem boxtimesRep_padicPhi_pow_inv_apply_coe_add (k : ℕ) (x : D.boxtimesQp) (n : ℕ) :
+    (D.boxtimesRep (padicPhi p ^ k)⁻¹ x : ℕ → M) (n + k) = (x : ℕ → M) n := by
+  rw [boxtimesRep_apply_coe_of_eq _ x (h := 1) (l := n) (by rw [pow_add]; group; simp), map_one,
+    one_apply_eq_self]
+
 /-- `diag(p⁻¹, 1)` shifts the coordinates of positive index: the `(n + 1)`-st coordinate of
 `φ⁻¹ x` is `x_n`. -/
 @[simp]
 theorem boxtimesRep_padicPhi_inv_apply_coe_succ (x : D.boxtimesQp) (n : ℕ) :
     (D.boxtimesRep (padicPhi p)⁻¹ x : ℕ → M) (n + 1) = (x : ℕ → M) n := by
-  rw [boxtimesRep_apply_coe_of_eq _ x (h := 1) (l := n) (by rw [pow_succ]; group; simp), map_one,
-    one_apply_eq_self]
+  simpa using boxtimesRep_padicPhi_pow_inv_apply_coe_add 1 x n
 
 /-- The zeroth coordinate of `diag(p⁻¹, 1) x` is `ψ (x_0)`. -/
 @[simp]
@@ -353,15 +360,8 @@ theorem boxtimesRep_padicPhi_inv_apply_coe_zero (x : D.boxtimesQp) :
 coordinate of `h x` is `(p^n b, a) x_n`. -/
 theorem boxtimesRep_map_apply_coe (b : ℤ_[p]) (a : ℤ_[p]ˣ) (x : D.boxtimesQp) (n : ℕ) :
     (D.boxtimesRep (map PadicInt.Coe.ringHom ⟨.ofAdd b, a⟩) x : ℕ → M) n =
-      D.ρ ⟨.ofAdd ((p : ℤ_[p]) ^ n * b), a⟩ ((x : ℕ → M) n) := by
-  have hraise : ((raise^[n]) ⟨.ofAdd b, a⟩ : AffineGroup ℤ_[p]) =
-      ⟨.ofAdd ((p : ℤ_[p]) ^ n * b), a⟩ := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [Function.iterate_succ_apply', ih, raise]
-      simp [pow_succ', mul_assoc]
-  rw [boxtimesRep_apply_coe_of_eq _ x (map_raise_iterate _ n), hraise]
+      D.ρ ⟨.ofAdd ((p : ℤ_[p]) ^ n * b), a⟩ ((x : ℕ → M) n) :=
+  boxtimesRep_apply_coe_of_eq _ x (padicPhi_pow_mul_map_mul_inv n b a).symm
 
 /-- The zeroth coordinate `M ⊠ ℚ_p → M` is `P(ℤ_p)`-equivariant. -/
 @[simp]

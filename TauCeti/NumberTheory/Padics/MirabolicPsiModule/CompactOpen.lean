@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Sets.Compacts
 public import TauCeti.NumberTheory.Padics.MirabolicPsiModule.Clopen
 public import TauCeti.Topology.Algebra.Group.CompactOpens
+import Mathlib.NumberTheory.Padics.ProperSpace
 
 /-!
 # Restriction to compact open subsets of `ℚ_p` on `M ⊠ ℚ_p`
@@ -42,9 +43,11 @@ is the restriction of the measure to `p⁻ᵏℤ_p`, transported to `ℤ_p`. We 
   opens.
 * `TauCeti.MirabolicPhiPsiModule.boxtimesRep_comp_resCompactOpen`: `g Res_U = Res_{g • U} g` for
   every `g ∈ P(ℚ_p)`.
+* `TauCeti.MirabolicPhiPsiModule.resCompactOpen_apply`: `Res_U x = diag(p⁻ᵏ, 1) ι(Res_{pᵏU}(x_k))`
+  whenever `U ⊆ p⁻ᵏℤ_p`.
 * `TauCeti.MirabolicPhiPsiModule.resCompactOpen_apply_of_norm_le_one`: for `U ⊆ ℤ_p`,
   `Res_U x = ι(Res_U(x_0))`.
-* `TauCeti.MirabolicPhiPsiModule.resCompactOpen_of_coe_eq_closedBall`: `Res_{ℤ_p}` is
+* `TauCeti.MirabolicPhiPsiModule.resCompactOpen_eq_resZp`: `Res_{ℤ_p}` is
   `TauCeti.MirabolicPhiPsiModule.resZp`.
 
 ## References
@@ -159,14 +162,6 @@ private theorem dvd_of_mem_scaled_succ {U : CompactOpens ℚ_[p]} {k : ℕ} (hU 
       ≤ ‖(p : ℚ_[p])‖ * 1 := mul_le_mul_of_nonneg_left h (norm_nonneg _)
     _ < 1 := by rw [mul_one]; exact Padic.norm_p_lt_one
 
-/-! ### Coordinates -/
-
-/-- The `k`-th coordinate of `diag(p⁻ᵏ, 1) y` is the zeroth coordinate of `y`. -/
-private theorem boxtimesRep_padicPhi_pow_inv_apply_coe (k : ℕ) (y : D.boxtimesQp) :
-    (D.boxtimesRep (padicPhi p ^ k)⁻¹ y : ℕ → M) k = (y : ℕ → M) 0 := by
-  rw [MirabolicPsiModule.boxtimesRep_apply_coe_of_eq _ y (h := 1) (l := 0) (by simp), map_one,
-    one_apply_eq_self]
-
 /-! ### Restriction at a level -/
 
 /-- `Res_U` computed at the level `k`: `x ↦ diag(p⁻ᵏ, 1) ι(Res_{pᵏU}(x_k))`. -/
@@ -201,7 +196,8 @@ private theorem resAt_of_le {U : CompactOpens ℚ_[p]} {k k' : ℕ} (hU : IsBdd 
 /-- **Colmez's restriction `Res_U` on `M ⊠ ℚ_p` to a compact open `U ⊆ ℚ_p`**: if
 `U ⊆ p⁻ᵏℤ_p`, then `Res_U x = diag(p⁻ᵏ, 1) ι(Res_{pᵏU}(x_k))`, where `Res_{pᵏU}` is the
 restriction on `M` to the clopen subset `pᵏU` of `ℤ_p` (`TauCeti.MirabolicPhiPsiModule.resClopen`)
-and `ι` is `TauCeti.MirabolicPhiPsiModule.toBoxtimesQp`. This does not depend on `k`. -/
+and `ι` is `TauCeti.MirabolicPhiPsiModule.toBoxtimesQp`. This does not depend on `k`
+(`TauCeti.MirabolicPhiPsiModule.resCompactOpen_apply`). -/
 def resCompactOpen (U : CompactOpens ℚ_[p]) : D.boxtimesQp →ₗ[R] D.boxtimesQp :=
   D.resAt U (exists_isBdd U).choose
 
@@ -227,10 +223,13 @@ theorem resCompactOpen_bot : D.resCompactOpen (⊥ : CompactOpens ℚ_[p]) = 0 :
 theorem resCompactOpen_inf (U V : CompactOpens ℚ_[p]) :
     D.resCompactOpen (U ⊓ V) = D.resCompactOpen U ∘ₗ D.resCompactOpen V := by
   obtain ⟨k, hU, hV⟩ := exists_isBdd₂ U V
+  have hcoord (y : D.boxtimesQp) :
+      (D.boxtimesRep (padicPhi p ^ k)⁻¹ y : ℕ → M) k = (y : ℕ → M) 0 := by
+    simpa using MirabolicPsiModule.boxtimesRep_padicPhi_pow_inv_apply_coe_add k y 0
   refine LinearMap.ext fun x ↦ ?_
   rw [LinearMap.comp_apply, D.resCompactOpen_eq_resAt hU, D.resCompactOpen_eq_resAt hV,
     D.resCompactOpen_eq_resAt (hU.inf V), resAt_apply, resAt_apply,
-    resAt_apply, boxtimesRep_padicPhi_pow_inv_apply_coe, coe_toBoxtimesQp_apply, pow_zero,
+    resAt_apply, hcoord, coe_toBoxtimesQp_apply, pow_zero,
     one_apply_eq_self, ← LinearMap.comp_apply (D.resClopen (scaled U k)), ← resClopen_inf,
     scaled_inf]
 
@@ -263,28 +262,29 @@ theorem resCompactOpen_sup_of_disjoint {U V : CompactOpens ℚ_[p]} (h : Disjoin
     D.resCompactOpen (U ⊔ V) = D.resCompactOpen U + D.resCompactOpen V := by
   rw [← D.resCompactOpen_sup_add_resCompactOpen_inf, h.eq_bot, resCompactOpen_bot, add_zero]
 
+/-- **The formula for `Res_U`**: if `U ⊆ p⁻ᵏℤ_p` and `V = pᵏU`, viewed as a clopen subset of `ℤ_p`,
+then `Res_U x = diag(p⁻ᵏ, 1) ι(Res_V(x_k))`. -/
+theorem resCompactOpen_apply {U : CompactOpens ℚ_[p]} {k : ℕ}
+    (hU : ∀ x ∈ U, ‖padicPhi p ^ k • x‖ ≤ 1) {V : Clopens ℤ_[p]}
+    (hV : ∀ z : ℤ_[p], z ∈ V ↔ (padicPhi p ^ k)⁻¹ • (z : ℚ_[p]) ∈ U) (x : D.boxtimesQp) :
+    D.resCompactOpen U x =
+      D.boxtimesRep (padicPhi p ^ k)⁻¹ (D.toBoxtimesQp (D.resClopen V ((x : ℕ → M) k))) := by
+  have hV' : scaled U k = V := Clopens.ext (Set.ext fun z ↦ mem_scaled.trans (hV z).symm)
+  rw [D.resCompactOpen_eq_resAt hU, resAt_apply, hV']
+
 /-- **Restriction to a compact open subset of `ℤ_p`**: if `U ⊆ ℤ_p` and `V` is `U`, viewed as a
 clopen subset of `ℤ_p`, then `Res_U x = ι(Res_V(x_0))`. -/
 theorem resCompactOpen_apply_of_norm_le_one {U : CompactOpens ℚ_[p]}
     (hU : ∀ x ∈ U, ‖x‖ ≤ 1) {V : Clopens ℤ_[p]} (hV : ∀ z : ℤ_[p], z ∈ V ↔ (z : ℚ_[p]) ∈ U)
     (x : D.boxtimesQp) :
     D.resCompactOpen U x = D.toBoxtimesQp (D.resClopen V ((x : ℕ → M) 0)) := by
-  have hV' : scaled U 0 = V := Clopens.ext (Set.ext fun z ↦ by
-    rw [SetLike.mem_coe, SetLike.mem_coe, mem_scaled, pow_zero, inv_one, one_smul, hV])
-  rw [D.resCompactOpen_eq_resAt (k := 0) fun x hx ↦ by simpa using hU x hx, resAt_apply, hV',
-    pow_zero, inv_one, map_one, one_apply_eq_self]
-
-/-- On `ι(M) = M ⊠ ℤ_p`, restriction to a compact open subset `U ⊆ ℤ_p` is the restriction on `M`
-to `U`, viewed as a clopen subset `V` of `ℤ_p`. -/
-theorem resCompactOpen_toBoxtimesQp {U : CompactOpens ℚ_[p]} (hU : ∀ x ∈ U, ‖x‖ ≤ 1)
-    {V : Clopens ℤ_[p]} (hV : ∀ z : ℤ_[p], z ∈ V ↔ (z : ℚ_[p]) ∈ U) (z : M) :
-    D.resCompactOpen U (D.toBoxtimesQp z) = D.toBoxtimesQp (D.resClopen V z) := by
-  rw [D.resCompactOpen_apply_of_norm_le_one hU hV, coe_toBoxtimesQp_apply, pow_zero,
+  rw [D.resCompactOpen_apply (k := 0) (fun x hx ↦ by simpa using hU x hx)
+    (fun z ↦ by rw [hV, pow_zero, inv_one, one_smul]), pow_zero, inv_one, map_one,
     one_apply_eq_self]
 
 /-- **Restriction to `ℤ_p`** on `M ⊠ ℚ_p` is the projection `Res_{ℤ_p}(x) = ι(x_0)` onto
 `M ⊠ ℤ_p` (`TauCeti.MirabolicPhiPsiModule.resZp`). -/
-theorem resCompactOpen_of_coe_eq_closedBall {U : CompactOpens ℚ_[p]}
+theorem resCompactOpen_eq_resZp {U : CompactOpens ℚ_[p]}
     (hU : (U : Set ℚ_[p]) = Metric.closedBall 0 1) : D.resCompactOpen U = D.resZp := by
   have hU' (x : ℚ_[p]) : x ∈ U ↔ ‖x‖ ≤ 1 := by
     rw [← SetLike.mem_coe, hU, Metric.mem_closedBall, dist_zero_right]
@@ -293,6 +293,27 @@ theorem resCompactOpen_of_coe_eq_closedBall {U : CompactOpens ℚ_[p]}
     (fun z ↦ iff_of_true (by rw [← SetLike.mem_coe, Clopens.coe_top]; trivial)
       ((hU' _).mpr (PadicInt.norm_le_one z))), resClopen_top, LinearMap.id_apply,
     resZp_apply]
+
+/-- On `ι(M) = M ⊠ ℤ_p`, restriction to a compact open `U ⊆ ℚ_p` is the restriction on `M` to
+`V = U ∩ ℤ_p`, viewed as a clopen subset of `ℤ_p`. -/
+theorem resCompactOpen_toBoxtimesQp {U : CompactOpens ℚ_[p]} {V : Clopens ℤ_[p]}
+    (hV : ∀ z : ℤ_[p], z ∈ V ↔ (z : ℚ_[p]) ∈ U) (z : M) :
+    D.resCompactOpen U (D.toBoxtimesQp z) = D.toBoxtimesQp (D.resClopen V z) := by
+  let B : CompactOpens ℚ_[p] :=
+    ⟨⟨Metric.closedBall 0 1, isCompact_closedBall 0 1⟩,
+      IsUltrametricDist.isOpen_closedBall 0 one_ne_zero⟩
+  have hB (x : ℚ_[p]) : x ∈ B ↔ ‖x‖ ≤ 1 := mem_closedBall_zero_iff
+  have hUB (x : ℚ_[p]) : x ∈ U ⊓ B ↔ x ∈ U ∧ x ∈ B := by
+    rw [← SetLike.mem_coe, CompactOpens.coe_inf, Set.mem_inter_iff, SetLike.mem_coe,
+      SetLike.mem_coe]
+  have hz : D.resCompactOpen B (D.toBoxtimesQp z) = D.toBoxtimesQp z := by
+    rw [D.resCompactOpen_eq_resZp rfl, resZp_apply, coe_toBoxtimesQp_apply, pow_zero,
+      one_apply_eq_self]
+  rw [← hz, ← LinearMap.comp_apply, ← resCompactOpen_inf,
+    D.resCompactOpen_apply_of_norm_le_one (V := V) (fun x hx ↦ (hB x).mp ((hUB x).mp hx).2)
+      (fun y ↦ (hV y).trans
+        ((and_iff_left ((hB _).mpr (PadicInt.norm_le_one y))).symm.trans (hUB _).symm)),
+    coe_toBoxtimesQp_apply, pow_zero, one_apply_eq_self]
 
 /-! ### Equivariance -/
 
@@ -327,9 +348,9 @@ private theorem boxtimesRep_map_resCompactOpen_apply (h : AffineGroup ℤ_[p])
   set g := map PadicInt.Coe.ringHom h
   set V := g • U
   -- `hₖ = diag(pᵏ, 1) h diag(p⁻ᵏ, 1)`
-  set hk := (MirabolicPsiModule.raise^[k]) h
+  set hk : AffineGroup ℤ_[p] := ⟨.ofAdd ((p : ℤ_[p]) ^ k * h.left.toAdd), h.right⟩
   have hhk : map PadicInt.Coe.ringHom hk = padicPhi p ^ k * g * (padicPhi p ^ k)⁻¹ :=
-    MirabolicPsiModule.map_raise_iterate h k
+    (padicPhi_pow_mul_map_mul_inv k h.left.toAdd h.right).symm
   have hV : IsBdd V k := fun y hy ↦ by
     have h := (norm_map_smul_le_one_iff hk (padicPhi p ^ k • g⁻¹ • y)).mpr
       (hU _ (CompactOpens.mem_smul_iff_inv_smul_mem.mp hy))

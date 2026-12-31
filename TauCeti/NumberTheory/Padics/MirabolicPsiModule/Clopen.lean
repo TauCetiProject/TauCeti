@@ -44,6 +44,7 @@ This is the abstract form of restricting a measure on `ℤ_p` to `V`. In general
 
 ## Main results
 
+* `TauCeti.MirabolicPhiPsiModule.resClopen_eq_sum`: `Res_V = ∑ᵢ u(i) φ Res_{Vᵢ} ψ u(-i)`.
 * `TauCeti.MirabolicPhiPsiModule.resClopen_inf`: `Res_{V ∩ W} = Res_V Res_W`.
 * `TauCeti.MirabolicPhiPsiModule.resClopen_sup_of_disjoint`: additivity on disjoint clopens.
 * `TauCeti.MirabolicPhiPsiModule.ρ_comp_resClopen`: `g Res_V = Res_{g V} g` for `g ∈ P(ℤ_p)`.
@@ -110,30 +111,23 @@ private theorem exists_isSat (V : Clopens ℤ_[p]) : ∃ N, IsSat N (V : Set ℤ
 
 /-! ### Two digit identities -/
 
-/-- Distinct residues modulo `p` differ by a unit of `ℤ_p`. -/
-private theorem isUnit_val_sub_val {i j : ZMod p} (h : i ≠ j) :
-    IsUnit ((j.val : ℤ_[p]) - i.val) := by
-  by_contra hu
-  rw [PadicInt.not_isUnit_iff_dvd, ← PadicInt.toZMod_eq_zero_iff_dvd, map_sub, map_natCast,
-    map_natCast, ZMod.natCast_zmod_val, ZMod.natCast_zmod_val, sub_eq_zero] at hu
-  exact h hu.symm
-
 /-- `ψ u(-i) u(j) φ` is the identity if `i = j` and zero otherwise, for residues `i, j` modulo
 `p`. -/
 private theorem ψ_ρ_ρ_φ_apply (i j : ZMod p) (z : M) :
     D.ψ (D.ρ ⟨.ofAdd (-(i.val : ℤ_[p])), 1⟩ (D.ρ ⟨.ofAdd (j.val : ℤ_[p]), 1⟩ (D.φ z))) =
       if i = j then z else 0 := by
-  rw [D.ρ_ρ_apply]
+  rw [D.ρ_ofAdd_ρ_ofAdd_apply]
   split_ifs with h
   · subst h
-    rw [neg_add_cancel, D.ρ_zero_apply, ψ_φ_apply]
-  · rw [neg_add_eq_sub, ← (isUnit_val_sub_val h).unit_spec, ψ_ρ_φ_apply_of_isUnit]
+    rw [neg_add_cancel, D.ρ_ofAdd_zero_apply, ψ_φ_apply]
+  · rw [neg_add_eq_sub, ← (PadicInt.isUnit_natCast_val_sub_val_iff.mpr (Ne.symm h)).unit_spec,
+      ψ_ρ_φ_apply_of_isUnit]
 
 /-- `ψ u(-i) φ` is the identity if `i = 0` and zero otherwise. -/
 private theorem ψ_ρ_φ_apply (i : ZMod p) (z : M) :
     D.ψ (D.ρ ⟨.ofAdd (-(i.val : ℤ_[p])), 1⟩ (D.φ z)) = if i = 0 then z else 0 := by
   have h := D.ψ_ρ_ρ_φ_apply i 0 z
-  rwa [ZMod.val_zero, Nat.cast_zero, D.ρ_zero_apply] at h
+  rwa [ZMod.val_zero, Nat.cast_zero, D.ρ_ofAdd_zero_apply] at h
 
 /-- The partition law `∑_{i < p} u(i) φ ψ u(-i) = id`, indexed by `ℤ/pℤ`. -/
 private theorem sum_ρ_φ_ψ_ρ_apply (z : M) :
@@ -240,7 +234,8 @@ private theorem resLevel_union_add_inter (N : ℕ) (W W' : Set ℤ_[p]) :
 private theorem resLevel_succ_φ_apply (N : ℕ) (W : Set ℤ_[p]) (z : M) :
     D.resLevel (N + 1) W (D.φ z) = D.φ (D.resLevel N ((fun z ↦ (p : ℤ_[p]) * z) ⁻¹' W) z) := by
   simp only [resLevel_succ_apply, D.ψ_ρ_φ_apply, apply_ite, map_zero, Finset.sum_ite_eq',
-    Finset.mem_univ, ↓reduceIte, ZMod.val_zero, Nat.cast_zero, D.ρ_zero_apply, digit, zero_add]
+    Finset.mem_univ, ↓reduceIte, ZMod.val_zero, Nat.cast_zero, D.ρ_ofAdd_zero_apply, digit,
+    zero_add]
 
 /-- `Res_W = φ Res_{p⁻¹W} ψ` when `W ⊆ pℤ_p`, with `N + 1` and `N` digits. -/
 private theorem resLevel_succ_of_dvd (N : ℕ) {W : Set ℤ_[p]}
@@ -256,17 +251,6 @@ private theorem resLevel_succ_of_dvd (N : ℕ) {W : Set ℤ_[p]}
   · intro i _ hi
     rw [hd i hi, resLevel_empty, LinearMap.zero_apply, map_zero, map_zero]
   · simp
-
-/-- Every `g ∈ P(ℤ_p)` sends a residue `i` modulo `p` to `gbar • i`, up to an element of `pℤ_p`. -/
-private theorem exists_smul_eq (g : AffineGroup ℤ_[p]) (i : ZMod p) :
-    ∃ c : ℤ_[p], g • (i.val : ℤ_[p]) =
-      ((map PadicInt.toZMod g • i).val : ℤ_[p]) + p * c := by
-  have h : PadicInt.toZMod (g • (i.val : ℤ_[p]) -
-      ((map PadicInt.toZMod g • i).val : ℤ_[p])) = 0 := by
-    rw [map_sub, ← AffineGroup.map_smul, map_natCast, map_natCast, ZMod.natCast_zmod_val,
-      ZMod.natCast_zmod_val, sub_self]
-  obtain ⟨c, hc⟩ := (PadicInt.toZMod_eq_zero_iff_dvd _).mp h
-  exact ⟨c, by rw [← hc]; ring⟩
 
 /-- If `g • i = j + p c` for `g = (b, a) ∈ P(ℤ_p)`, then `g u(i) = u(j) (p c, a)`. -/
 private theorem ρ_ρ_digit_apply {g : AffineGroup ℤ_[p]} {i j : ZMod p} {c : ℤ_[p]}
@@ -289,7 +273,7 @@ private theorem ρ_ρ_neg_digit_apply {g : AffineGroup ℤ_[p]} {i j : ZMod p} {
       D.ρ ⟨.ofAdd (-(j.val : ℤ_[p])), 1⟩ (D.ρ g y) := by
   have h := congrArg (D.ρ ⟨.ofAdd (-(j.val : ℤ_[p])), 1⟩)
     (D.ρ_ρ_digit_apply hc (D.ρ ⟨.ofAdd (-(i.val : ℤ_[p])), 1⟩ y))
-  simp only [D.ρ_ρ_apply, add_neg_cancel, neg_add_cancel, D.ρ_zero_apply] at h
+  simp only [D.ρ_ofAdd_ρ_ofAdd_apply, add_neg_cancel, neg_add_cancel, D.ρ_ofAdd_zero_apply] at h
   exact h.symm
 
 /-- If `g • i = j + p c` for `g = (b, a) ∈ P(ℤ_p)`, then `(c, a)` carries the digit of `W` at
@@ -325,7 +309,7 @@ private theorem ρ_resLevel_apply {N : ℕ} {W : Set ℤ_[p]} (hW : IsSat N W)
       (digit j ((fun x ↦ g⁻¹ • x) ⁻¹' W)) (D.ψ (D.ρ ⟨.ofAdd (-(j.val : ℤ_[p])), 1⟩ (D.ρ g z)))))
     have key (i : ZMod p) : D.ρ g (D.ρ ⟨.ofAdd (i.val : ℤ_[p]), 1⟩ (D.φ (D.resLevel N (digit i W)
         (D.ψ (D.ρ ⟨.ofAdd (-(i.val : ℤ_[p])), 1⟩ z))))) = F (gbar • i) := by
-      obtain ⟨c, hc⟩ := exists_smul_eq g i
+      obtain ⟨c, hc⟩ := exists_smul_natCast_val_eq g i
       rw [D.ρ_ρ_digit_apply hc, ← D.φ_ρ_apply, ih (hW.digit i), preimage_smul_digit W hc,
         ← MirabolicPsiModule.ψ_ρ_apply, D.ρ_ρ_neg_digit_apply hc]
     rw [resLevel_succ_apply, map_sum, Finset.sum_congr rfl fun i _ ↦ key i,
@@ -337,8 +321,8 @@ private theorem ρ_resLevel_apply {N : ℕ} {W : Set ℤ_[p]} (hW : IsSat N W)
 /-- **Colmez's restriction `Res_V` to a clopen subset `V ⊆ ℤ_p`**: the sum of the restrictions
 `u(a) φⁿ ψⁿ u(-a)` to the residue balls `a + pⁿℤ_p` making up `V`
 (`TauCeti.MirabolicPhiPsiModule.resClopen_residueClopen`). It is computed by the recursion
-`Res_V = ∑ᵢ u(i) φ Res_{{z | i + p z ∈ V}} ψ u(-i)` over the residues `i` modulo `p`, which stops
-once `V` is `ℤ_p` or empty. -/
+`Res_V = ∑ᵢ u(i) φ Res_{{z | i + p z ∈ V}} ψ u(-i)` over the residues `i` modulo `p`
+(`TauCeti.MirabolicPhiPsiModule.resClopen_eq_sum`), which stops once `V` is `ℤ_p` or empty. -/
 def resClopen (V : Clopens ℤ_[p]) : M →ₗ[R] M :=
   D.resLevel (exists_isSat V).choose V
 
@@ -358,6 +342,12 @@ private theorem isSat_sup {N : ℕ} {V W : Clopens ℤ_[p]} (hV : IsSat N (V : S
   rw [Clopens.coe_sup]
   exact fun x z ↦ (hV x z).or (hW x z)
 
+/-- If `V` is a union of residue classes modulo `pᴺ`, then so is `p⁻¹V = {z | p z ∈ V}`. -/
+private theorem IsSat.comap_mulLeft {N : ℕ} {V : Clopens ℤ_[p]} (hV : IsSat N (V : Set ℤ_[p])) :
+    IsSat N ((V.comap (ContinuousMap.mulLeft (p : ℤ_[p])) : Clopens ℤ_[p]) : Set ℤ_[p]) := by
+  rw [Clopens.coe_comap, ContinuousMap.coe_mulLeft]
+  simpa [MirabolicPhiPsiModule.digit] using hV.succ.digit 0
+
 /-- Two clopen subsets are unions of residue classes modulo a common `pᴺ`. -/
 private theorem exists_isSat₂ (V W : Clopens ℤ_[p]) :
     ∃ N, IsSat N (V : Set ℤ_[p]) ∧ IsSat N (W : Set ℤ_[p]) := by
@@ -365,16 +355,31 @@ private theorem exists_isSat₂ (V W : Clopens ℤ_[p]) :
   obtain ⟨N', hN'⟩ := exists_isSat W
   exact ⟨max N N', hN.of_le (le_max_left _ _), hN'.of_le (le_max_right _ _)⟩
 
+/-- **The digit recursion**: `Res_V = ∑ᵢ u(i) φ Res_{Vᵢ} ψ u(-i)` over the residues `i` modulo `p`,
+where `Vᵢ = {z | i + p z ∈ V}`. -/
+theorem resClopen_eq_sum (V : Clopens ℤ_[p]) :
+    D.resClopen V = ∑ i : ZMod p, D.ρ ⟨.ofAdd (i.val : ℤ_[p]), 1⟩ ∘ₗ D.φ ∘ₗ
+      D.resClopen (V.comap ((ContinuousMap.addLeft (i.val : ℤ_[p])).comp
+        (ContinuousMap.mulLeft (p : ℤ_[p])))) ∘ₗ D.ψ ∘ₗ D.ρ ⟨.ofAdd (-(i.val : ℤ_[p])), 1⟩ := by
+  obtain ⟨N, hN⟩ := exists_isSat V
+  have hd (i : ZMod p) : ((V.comap ((ContinuousMap.addLeft (i.val : ℤ_[p])).comp
+      (ContinuousMap.mulLeft (p : ℤ_[p]))) : Clopens ℤ_[p]) : Set ℤ_[p]) = digit i V := by
+    rw [Clopens.coe_comap, ContinuousMap.coe_comp, ContinuousMap.coe_addLeft,
+      ContinuousMap.coe_mulLeft, digit, Function.comp_def]
+  rw [D.resClopen_eq_resLevel hN.succ, resLevel]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [D.resClopen_eq_resLevel (N := N) (by rw [hd]; exact hN.succ.digit i), hd]
+
 /-- Restriction to the empty set is zero. -/
 @[simp]
 theorem resClopen_bot : D.resClopen (⊥ : Clopens ℤ_[p]) = 0 := by
-  rw [D.resClopen_eq_resLevel (N := 0) (fun _ _ ↦ Iff.rfl.trans (by simp))]
+  rw [D.resClopen_eq_resLevel (N := 0) (fun _ _ ↦ by simp), Clopens.coe_bot]
   exact D.resLevel_empty 0
 
 /-- Restriction to `ℤ_p` is the identity. -/
 @[simp]
 theorem resClopen_top : D.resClopen (⊤ : Clopens ℤ_[p]) = LinearMap.id := by
-  rw [D.resClopen_eq_resLevel (N := 0) (fun _ _ ↦ by simp)]
+  rw [D.resClopen_eq_resLevel (N := 0) (fun _ _ ↦ by simp), Clopens.coe_top]
   exact D.resLevel_univ 0
 
 /-- **`Res_{V ∩ W} = Res_V Res_W`**. -/
@@ -415,13 +420,9 @@ theorem resClopen_comp_φ (V : Clopens ℤ_[p]) :
     D.resClopen V ∘ₗ D.φ =
       D.φ ∘ₗ D.resClopen (V.comap (ContinuousMap.mulLeft (p : ℤ_[p]))) := by
   obtain ⟨N, hN⟩ := exists_isSat V
-  have hN' : IsSat N ((V.comap (ContinuousMap.mulLeft (p : ℤ_[p])) : Clopens ℤ_[p]) :
-      Set ℤ_[p]) := by
-    rw [Clopens.coe_comap, ContinuousMap.coe_mulLeft]
-    simpa [digit] using hN.succ.digit 0
   ext z
   rw [LinearMap.comp_apply, LinearMap.comp_apply, D.resClopen_eq_resLevel hN.succ,
-    D.resLevel_succ_φ_apply, D.resClopen_eq_resLevel hN', Clopens.coe_comap,
+    D.resLevel_succ_φ_apply, D.resClopen_eq_resLevel hN.comap_mulLeft, Clopens.coe_comap,
     ContinuousMap.coe_mulLeft]
 
 /-- **`Res_V = φ Res_{p⁻¹V} ψ` for `V ⊆ pℤ_p`**, where `p⁻¹V = {z | p z ∈ V}`. -/
@@ -430,13 +431,9 @@ theorem resClopen_eq_φ_comp_resClopen_comp_ψ {V : Clopens ℤ_[p]}
     D.resClopen V =
       D.φ ∘ₗ D.resClopen (V.comap (ContinuousMap.mulLeft (p : ℤ_[p]))) ∘ₗ D.ψ := by
   obtain ⟨N, hN⟩ := exists_isSat V
-  have hN' : IsSat N ((V.comap (ContinuousMap.mulLeft (p : ℤ_[p])) : Clopens ℤ_[p]) :
-      Set ℤ_[p]) := by
-    rw [Clopens.coe_comap, ContinuousMap.coe_mulLeft]
-    simpa [digit] using hN.succ.digit 0
   ext z
   rw [LinearMap.comp_apply, LinearMap.comp_apply, D.resClopen_eq_resLevel hN.succ,
-    D.resLevel_succ_of_dvd N hV, D.resClopen_eq_resLevel hN', Clopens.coe_comap,
+    D.resLevel_succ_of_dvd N hV, D.resClopen_eq_resLevel hN.comap_mulLeft, Clopens.coe_comap,
     ContinuousMap.coe_mulLeft]
 
 /-- **`g Res_V = Res_{g V} g`** for `g ∈ P(ℤ_p)`, where `g V = {x | g⁻¹ • x ∈ V}` is the image of
@@ -496,7 +493,8 @@ theorem resClopen_residueClopen (n : ℕ) (a : ZMod (p ^ n)) :
   rw [← hball, resClopen_residueClopen_zero] at h
   ext z
   have hz := LinearMap.congr_fun h (D.ρ ⟨.ofAdd (-(a.val : ℤ_[p])), 1⟩ z)
-  simp only [LinearMap.comp_apply, D.ρ_ρ_apply, add_neg_cancel, D.ρ_zero_apply, u] at hz
+  simp only [LinearMap.comp_apply, D.ρ_ofAdd_ρ_ofAdd_apply, add_neg_cancel, D.ρ_ofAdd_zero_apply,
+    u] at hz
   rw [← hz, resBall_apply]
 
 section AddCommGroup
