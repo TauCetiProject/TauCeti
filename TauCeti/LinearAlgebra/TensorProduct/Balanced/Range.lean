@@ -9,12 +9,13 @@ public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Basic
 public import Mathlib.RingTheory.SimpleModule.Basic
 
 /-!
-# Images of maps tensored on the right
+# Images of balanced tensor maps
 
-The range of `f ⊗ 1` is the span of pure tensors whose first factor lies in the
-range of `f`. Over a semisimple ring every injection splits and
-hence remains injective after tensoring. Together these facts let us compute
-successive intersections of subspaces in a balanced tensor product.
+The range of `f ⊗ g` is spanned by pure tensors with factors in the respective
+ranges. If the range of an injection `f` is complemented, in particular if the
+target is semisimple, then `f ⊗ 1` is injective provided the ground scalars are
+compatible in both directions. This allows us to tensor the splitting as well
+as the original map.
 
 Adapted from KoszulInducedWords and KoszulInducedStrands by The Tau Ceti contributors.
 -/
@@ -23,6 +24,8 @@ public section
 
 namespace TauCeti.BalancedTensorProduct
 
+open MulOpposite
+
 variable (k : Type*) {S M P : Type*} (N : Type*) [CommRing k]
 
 section
@@ -30,40 +33,55 @@ section
 variable [Semiring S]
   [AddCommGroup M] [Module k M] [Module Sᵐᵒᵖ M]
   [AddCommGroup P] [Module k P] [Module Sᵐᵒᵖ P]
-  [AddCommGroup N] [Module k N] [Module S N] [LinearMap.CompatibleSMul M P k Sᵐᵒᵖ]
+  [AddCommGroup N] [Module k N] [Module S N]
 
-/-- The range of `f ⊗ 1` is spanned by pure tensors from the range of `f`. -/
-theorem range_rTensor (f : M →ₗ[Sᵐᵒᵖ] P) :
-    (rTensor k N f).range = Submodule.map₂ (mk k S) (f.restrictScalars k).range ⊤ := by
+variable {k N} in
+/-- The image of a balanced tensor map is spanned by tensors from the two images. -/
+theorem range_map {Q : Type*} [AddCommGroup Q] [Module k Q] [Module S Q]
+    (f : M →ₗ[k] P) (g : N →ₗ[k] Q)
+    (hf : ∀ (s : S) m, f (op s • m) = op s • f m)
+    (hg : ∀ (s : S) n, g (s • n) = s • g n) :
+    (map f g hf hg).range = Submodule.map₂ (mk k S) f.range g.range := by
   apply le_antisymm
   · rintro _ ⟨z, rfl⟩
     induction z using BalancedTensorProduct.induction_on with
-    | ht w v =>
-      rw [rTensor_tmul, ← mk_apply]
-      exact Submodule.apply_mem_map₂ _ ⟨w, rfl⟩ Submodule.mem_top
+    | ht m n =>
+      rw [map_tmul, ← mk_apply]
+      exact Submodule.apply_mem_map₂ _ (LinearMap.mem_range_self f m)
+        (LinearMap.mem_range_self g n)
     | ha x y hx hy => simpa only [map_add] using Submodule.add_mem _ hx hy
   · refine Submodule.map₂_le.2 ?_
-    rintro _ ⟨w, rfl⟩ v _
-    refine ⟨tmul k S w v, ?_⟩
-    rw [rTensor_tmul, mk_apply, LinearMap.restrictScalars_apply]
+    rintro _ ⟨m, rfl⟩ _ ⟨n, rfl⟩
+    exact ⟨tmul k S m n, by rw [map_tmul, mk_apply]⟩
+
+/-- The range of `f ⊗ 1` is spanned by pure tensors from the range of `f`. -/
+theorem range_rTensor [LinearMap.CompatibleSMul M P k Sᵐᵒᵖ] (f : M →ₗ[Sᵐᵒᵖ] P) :
+    (rTensor k N f).range = Submodule.map₂ (mk k S) (f.restrictScalars k).range ⊤ := by
+  rw [rTensor_eq_map, range_map, LinearMap.range_id]
 
 end
 
 variable [Ring S]
   [AddCommGroup M] [Module k M] [Module Sᵐᵒᵖ M]
   [AddCommGroup P] [Module k P] [Module Sᵐᵒᵖ P]
-  [AddCommGroup N] [Module k N] [Module S N] [LinearMap.CompatibleSMul M P k Sᵐᵒᵖ]
+  [AddCommGroup N] [Module k N] [Module S N]
+  [LinearMap.CompatibleSMul M P k Sᵐᵒᵖ] [LinearMap.CompatibleSMul P M k Sᵐᵒᵖ]
 
-/-- An injection into a semisimple module stays injective after tensoring. -/
+/-- An injection with complemented image stays injective after tensoring on the right
+when the ground scalars are compatible in both directions. -/
+theorem rTensor_injective_of_isComplemented (f : M →ₗ[Sᵐᵒᵖ] P)
+    (hf : Function.Injective f) (hc : IsComplemented f.range) :
+    Function.Injective (rTensor k N f) := by
+  obtain ⟨q, hq⟩ := hc
+  refine LinearMap.injective_of_comp_eq_id _ (rTensor k N (f.linearProjOfIsCompl q hf hq)) ?_
+  apply BalancedTensorProduct.hom_ext
+  intro m n
+  simp
+
+/-- An injection into a semisimple module stays injective after tensoring on the right
+when the ground scalars are compatible in both directions. -/
 theorem rTensor_injective_of_isSemisimpleModule [IsSemisimpleModule Sᵐᵒᵖ P]
-    [LinearMap.CompatibleSMul P M k Sᵐᵒᵖ]
-    (f : M →ₗ[Sᵐᵒᵖ] P) (hf : Function.Injective f) : Function.Injective (rTensor k N f) := by
-  obtain ⟨r, hr⟩ := IsSemisimpleModule.extension_property f hf (LinearMap.id (R := Sᵐᵒᵖ))
-  apply Function.LeftInverse.injective (g := rTensor k N r)
-  intro z
-  induction z using BalancedTensorProduct.induction_on with
-  | ht w v =>
-    rw [rTensor_tmul, rTensor_tmul, ← LinearMap.comp_apply, hr, LinearMap.id_apply]
-  | ha x y hx hy => simp only [map_add, hx, hy]
+    (f : M →ₗ[Sᵐᵒᵖ] P) (hf : Function.Injective f) : Function.Injective (rTensor k N f) :=
+  rTensor_injective_of_isComplemented k N f hf (exists_isCompl f.range)
 
 end TauCeti.BalancedTensorProduct
