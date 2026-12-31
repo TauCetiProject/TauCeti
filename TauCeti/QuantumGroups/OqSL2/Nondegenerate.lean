@@ -90,9 +90,7 @@ private theorem IsTorus.mul {t t' : UqSl2 q} (ht : IsTorus t) (ht' : IsTorus t')
   obtain ⟨a, b, rfl⟩ := ht
   obtain ⟨c, d, rfl⟩ := ht'
   refine ⟨a + c, b + d, ?_⟩
-  rw [pow_add, pow_add, mul_assoc, ← mul_assoc (kInv q ^ b),
-    (Commute.pow_pow (kInv_mul_k.trans k_mul_kInv.symm) b c).eq]
-  simp only [mul_assoc]
+  rw [mul_assoc, kInv_pow_mul_k_pow_mul_kInv_pow, ← mul_assoc, ← pow_add]
 
 private theorem IsTorus.isGroupLikeElem [Fact (q ≠ 0)] {t : UqSl2 q} (ht : IsTorus t) :
     IsGroupLikeElem ℂ t := by
@@ -120,33 +118,12 @@ private def pbwTensorSpan (q : ℂ) (r s : ℕ) : Submodule ℂ (UqSl2 q ⊗[ℂ
   Submodule.span ℂ {w | ∃ i ≤ r, ∃ j ≤ s, ∃ y ∈ pbwSpan q i j, ∃ z ∈ pbwSpan q (r - i) (s - j),
     w = y ⊗ₜ[ℂ] z}
 
-/-- The coproduct of `F ^ s * t * E ^ r * t'`, expanded. -/
-private theorem comul_pbw [Fact (q ≠ 0)] {s r : ℕ} {t t' : UqSl2 q} (ht : IsTorus t)
-    (ht' : IsTorus t') :
-    Coalgebra.comul (R := ℂ) (f q ^ s * t * e q ^ r * t') =
-      ∑ a ∈ Finset.range (r + 1), ∑ u ∈ Finset.range (s + 1),
-        ((q ^ (u * (s - u)) * quantumBinomial q s u) * (q ^ (a * (r - a)) * quantumBinomial q r a))
-          • ((f q ^ (s - u) * t * e q ^ a * (k q ^ (r - a) * t')) ⊗ₜ[ℂ]
-            (f q ^ u * (kInv q ^ (s - u) * t) * e q ^ (r - a) * t')) := by
-  rw [← Bialgebra.comulAlgHom_apply, map_mul, map_mul, map_mul, Bialgebra.comulAlgHom_apply,
-    Bialgebra.comulAlgHom_apply, Bialgebra.comulAlgHom_apply, Bialgebra.comulAlgHom_apply,
-    comul_f_pow, comul_e_pow, ht.isGroupLikeElem.comul_eq_tmul_self,
-    ht'.isGroupLikeElem.comul_eq_tmul_self]
-  simp only [Finset.sum_mul, Finset.mul_sum, smul_mul_assoc, mul_smul_comm,
-    Algebra.TensorProduct.tmul_mul_tmul, mul_assoc]
-  refine Finset.sum_congr rfl fun a _ => ?_
-  rw [Finset.smul_sum]
-  refine Finset.sum_congr rfl fun u _ => ?_
-  rw [smul_smul]
-  congr 1
-  ring
-
 private theorem comul_mem_pbwTensorSpan [Fact (q ≠ 0)] {r s : ℕ} {y : UqSl2 q}
     (hy : y ∈ pbwSpan q r s) : Coalgebra.comul (R := ℂ) y ∈ pbwTensorSpan q r s := by
   refine (Submodule.map_span_le (Coalgebra.comul (R := ℂ)) _ _).mpr ?_
     (Submodule.mem_map_of_mem hy)
   rintro _ ⟨t, t', ht, ht', rfl⟩
-  rw [comul_pbw ht ht']
+  rw [comul_f_pow_mul_mul_e_pow_mul q ht.isGroupLikeElem ht'.isGroupLikeElem]
   refine Submodule.sum_mem _ fun a ha => Submodule.sum_mem _ fun u hu =>
     Submodule.smul_mem _ _ (Submodule.subset_span ?_)
   refine ⟨a, Finset.mem_range_succ_iff.mp ha, s - u, Nat.sub_le _ _, _,
@@ -210,9 +187,8 @@ private theorem pairingSupport_one : PairingSupport hq β (fun r s => r = 0 ∧ 
   intro r s hrs y hy
   refine LinearMap.eqOn_span (f := (hopfPairing hq β).flip 1) (g := 0) ?_ hy
   rintro _ ⟨t, t', -, -, rfl⟩
-  rw [LinearMap.flip_apply, hopfPairing_one_right, ← Bialgebra.counitAlgHom_apply,
-    LinearMap.zero_apply]
-  simp only [map_mul, map_pow, Bialgebra.counitAlgHom_apply, counit_e, counit_f]
+  rw [LinearMap.flip_apply, hopfPairing_one_right, LinearMap.zero_apply]
+  simp only [Bialgebra.counit_mul, Bialgebra.counit_pow, counit_e, counit_f]
   rcases Nat.eq_zero_or_pos s with rfl | hs
   · have hr : r ≠ 0 := fun hr => hrs ⟨hr, rfl⟩
     simp [zero_pow hr]
@@ -295,7 +271,7 @@ private theorem hopfPairing_pbw_mul {s r : ℕ} {t t' : UqSl2 q} (ht : IsTorus t
         ((q ^ (u * (s - u)) * quantumBinomial q s u) * (q ^ (a * (r - a)) * quantumBinomial q r a))
           * (hopfPairing hq β (f q ^ (s - u) * t * e q ^ a * (k q ^ (r - a) * t')) g *
             hopfPairing hq β (f q ^ u * (kInv q ^ (s - u) * t) * e q ^ (r - a) * t') g') := by
-  rw [hopfPairing_mul_right, comul_pbw ht ht']
+  rw [hopfPairing_mul_right, comul_f_pow_mul_mul_e_pow_mul q ht.isGroupLikeElem ht'.isGroupLikeElem]
   simp [map_sum]
 
 /-- `⟨t E^j t', b^j⟩ = [j]! (x β y)^j` for torus monomials `t = K^a K⁻¹^b`, `t' = K^c K⁻¹^d`. -/
@@ -307,11 +283,8 @@ private theorem hopfPairing_torus_e_pow_b_pow (a b c d j : ℕ) :
   have ht' : IsTorus (k q ^ c * kInv q ^ d) := ⟨c, d, rfl⟩
   induction j with
   | zero =>
-    rw [pow_zero, pow_zero, pow_zero, one_mul, mul_one, hopfPairing_one_right,
-      ← Bialgebra.counitAlgHom_apply, map_mul, Bialgebra.counitAlgHom_apply,
-      Bialgebra.counitAlgHom_apply, ht.isGroupLikeElem.counit_eq_one,
+    simp [hopfPairing_one_right, Bialgebra.counit_mul, ht.isGroupLikeElem.counit_eq_one,
       ht'.isGroupLikeElem.counit_eq_one]
-    simp
   | succ j ih =>
     rw [pow_succ' (OqSL2.b q), hopfPairing_pbw_mul ht ht', Finset.sum_eq_single 1]
     · simp only [pow_zero, one_mul] at ih
@@ -336,12 +309,6 @@ private theorem hopfPairing_torus_e_pow_b_pow (a b c d j : ℕ) :
     · simp
 
 
-omit [Fact (q ≠ 0)] in
-private theorem kInv_pow_mul_torus (n a b : ℕ) :
-    kInv q ^ n * (k q ^ a * kInv q ^ b) = k q ^ a * kInv q ^ (n + b) := by
-  rw [← mul_assoc, (Commute.pow_pow (kInv_mul_k.trans k_mul_kInv.symm) n a).eq, mul_assoc,
-    ← pow_add]
-
 /-- `⟨F^n t, c^n⟩ = [n]! (β⁻¹ x)^n` for a torus monomial `t = K^a K⁻¹^b`. -/
 private theorem hopfPairing_f_pow_torus_c_pow (a b n : ℕ) :
     hopfPairing hq β (f q ^ n * (k q ^ a * kInv q ^ b) * e q ^ 0 * 1) (OqSL2.c q ^ n) =
@@ -349,17 +316,16 @@ private theorem hopfPairing_f_pow_torus_c_pow (a b n : ℕ) :
   have ht : IsTorus (k q ^ a * kInv q ^ b) := ⟨a, b, rfl⟩
   induction n with
   | zero =>
-    rw [pow_zero, pow_zero, pow_zero, one_mul, mul_one, mul_one, hopfPairing_one_right,
-      ht.isGroupLikeElem.counit_eq_one]
-    simp
+    simp [hopfPairing_one_right, ht.isGroupLikeElem.counit_eq_one]
   | succ n ih =>
     rw [pow_succ (OqSL2.c q), hopfPairing_pbw_mul ht isTorus_one, zero_add, Finset.sum_range_one,
       Finset.sum_eq_single 1]
     · simp only [pow_zero, mul_one] at ih
       simp only [Nat.sub_self, mul_zero, pow_zero, pow_one, quantumBinomial_zero_right, one_mul,
         mul_one, Nat.add_sub_cancel, ih]
-      rw [quantumBinomial_one_right hq, Nat.cast_succ, hopfPairing_c, kInv_pow_mul_torus, map_mul,
-        fundamentalRep_k_pow_mul_kInv_pow, fundamentalRep_f, quantumFactorial_succ]
+      rw [quantumBinomial_one_right hq, Nat.cast_succ, hopfPairing_c,
+        kInv_pow_mul_k_pow_mul_kInv_pow, map_mul, fundamentalRep_k_pow_mul_kInv_pow,
+        fundamentalRep_f, quantumFactorial_succ]
       simp only [Units.val_inv_eq_inv_val, inv_pow, Nat.succ_eq_add_one, Nat.reduceAdd,
         Fin.isValue, Matrix.mul_diagonal, Matrix.of_apply, Matrix.cons_val',
         Matrix.cons_val_zero, Matrix.cons_val_fin_one, Matrix.cons_val_one]
@@ -470,29 +436,27 @@ private theorem sum_diag_eq_zero {g : OqSL2 q} (hg : ∀ y, hopfPairing hq β y 
         quantumFactorial q k₀ * (β : ℂ) ^ j₀ * ((β⁻¹ : ℂˣ) : ℂ) ^ k₀)) *
           (q ^ x.1 * q⁻¹ ^ j₀ * q ^ k₀) ^ l = 0 := by
   have h := hg (f q ^ k₀ * 1 * e q ^ j₀ * k q ^ l)
-  rw [hopfPairing_eq_sum_monomial, ← Finset.sum_filter_add_sum_filter_not _
-    (fun x => x.2 = (j₀, k₀)), Finset.sum_eq_zero
-      (s := ((OqSL2.monomialBasis q).repr g).support.filter fun x => ¬ x.2 = (j₀, k₀))
-      fun x hx => ?_, add_zero] at h
-  · rw [← h]
-    refine Finset.sum_congr rfl fun x hx => ?_
-    obtain ⟨n, j, k'⟩ := x
+  rw [hopfPairing_eq_sum_monomial] at h
+  rw [← h]
+  refine Finset.sum_subset_zero_on_sdiff (Finset.filter_subset _ _) (fun x hx => ?_)
+    (fun x hx => ?_)
+  · rw [Finset.mem_sdiff, Finset.mem_filter] at hx
+    have := hmin x hx.1
+    rw [pairingSupport_monomial x _ _
+      (fun h => hx.2 ⟨hx.1, Prod.ext (by omega) (by omega)⟩) _
+      (mem_pbwSpan isTorus_one (isTorus_k_pow l)), mul_zero]
+  · obtain ⟨n, j, k'⟩ := x
     obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Finset.mem_filter.mp hx).2
     rw [hopfPairing_diag]
     ring
-  · rw [Finset.mem_filter] at hx
-    have := hmin x hx.1
-    rw [pairingSupport_monomial x _ _ (fun h => hx.2 (Prod.ext (by omega) (by omega))) _
-      (mem_pbwSpan isTorus_one (isTorus_k_pow l)), mul_zero]
 
 variable (hq β) in
 /-- **Nondegeneracy of the Hopf pairing.** For a generic parameter `q`, an element of `O_q(SL₂)`
 pairing to zero with all of `U_q(sl₂)` is zero: `f ↦ ⟨-, f⟩` is injective. -/
 theorem hopfPairing_flip_injective (hgen : IsGenericQuantumParameter q) :
     Function.Injective (hopfPairing hq β).flip := by
-  rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-  intro g hg
-  have hg' : ∀ y, hopfPairing hq β y g = 0 := fun y => by simpa using LinearMap.congr_fun hg y
+  apply LinearMap.separatingRight_iff_flip_injective.mp
+  intro g hg'
   by_contra hne
   set c := (OqSL2.monomialBasis q).repr g
   have hc0 : c ≠ 0 := fun h => hne ((OqSL2.monomialBasis q).repr.map_eq_zero_iff.mp h)
@@ -544,7 +508,7 @@ theorem hopfPairing_flip_injective_iff :
     have := (OqSL2.monomialBasis q).ne_zero (((0 : ℕ) : ℤ), n, 0)
     rw [OqSL2.monomialBasis_apply, OqSL2.monomial_natCast] at this
     simpa using this
-  exact hb (hinj (LinearMap.ext fun y => by simpa using hopfPairing_b_pow_eq_zero hn y))
+  exact hb (LinearMap.separatingRight_iff_flip_injective.mpr hinj _ (hopfPairing_b_pow_eq_zero hn))
 
 end TauCeti.UqSl2
 

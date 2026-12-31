@@ -154,14 +154,14 @@ theorem _root_.TauCeti.tensor_eq_of_forall_tensorComponent_family_eq
   intro ψ
   apply hφ
   intro i
-  have hswap : φ i ∘ₗ _root_.LinearMap.tensorComponent ψ ∘ₗ
-      (TensorProduct.comm R M N).toLinearMap =
-      ψ ∘ₗ _root_.LinearMap.tensorComponent (φ i) := by
-    ext m n
-    simp [mul_comm]
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] using
-    (DFunLike.congr_fun hswap x).trans
-      ((congrArg ψ (h i)).trans (DFunLike.congr_fun hswap y).symm)
+  have hswap (z : M ⊗[R] N) :
+      φ i (_root_.LinearMap.tensorComponent ψ (TensorProduct.comm R M N z)) =
+        ψ (_root_.LinearMap.tensorComponent (φ i) z) := by
+    rw [← LinearMap.comp_apply ψ, _root_.LinearMap.comp_tensorComponent,
+      _root_.LinearMap.tensorComponent_def]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.lTensor_comm,
+      TensorProduct.rid_comm]
+  rw [hswap, hswap, h i]
 
 /-- Pure duals of two projective modules jointly detect equality of tensors with values
 in any module. No projectivity is required of the value module. -/

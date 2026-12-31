@@ -214,6 +214,13 @@ theorem exists_kUnit_zpow_eq_k_pow_mul_kInv_pow (z : ℤ) :
   · exact ⟨m, 0, by simp [Units.val_pow_eq_pow_val, val_kUnit]⟩
   · exact ⟨0, m, by simp [zpow_neg, ← inv_pow, Units.val_pow_eq_pow_val, val_inv_kUnit]⟩
 
+/-- Moving `K⁻¹ ^ n` past `K ^ a` in a monomial `K ^ a * K⁻¹ ^ b` adds `n` to the exponent
+of `K⁻¹`. -/
+theorem kInv_pow_mul_k_pow_mul_kInv_pow (n a b : ℕ) :
+    kInv q ^ n * (k q ^ a * kInv q ^ b) = k q ^ a * kInv q ^ (n + b) := by
+  rw [← mul_assoc, (Commute.pow_pow (kInv_mul_k.trans k_mul_kInv.symm) n a).eq, mul_assoc,
+    ← pow_add]
+
 /-- At `q = 0` the relation `K E = 0 • E K` forces `E = 0`. -/
 @[simp]
 theorem e_zero : e (0 : ℂ) = 0 := by

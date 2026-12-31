@@ -25,6 +25,8 @@ These formulas give the action of `E^r` and `F^r` on tensor products of modules.
 
 * `TauCeti.UqSl2.comul_e_pow`: the coproduct of `E^r`.
 * `TauCeti.UqSl2.comul_f_pow`: the coproduct of `F^r`.
+* `TauCeti.UqSl2.comul_f_pow_mul_mul_e_pow_mul`: the coproduct of `F^s t E^r t'` for group-like
+  `t` and `t'`.
 
 ## References
 
@@ -64,5 +66,21 @@ theorem comul_f_pow (r : ℕ) :
     add_pow_of_mul_eq_smul_mul (Fact.out : q ≠ 0)]
   · simp [tmul_pow, tmul_mul_tmul]
   · simp [tmul_mul_tmul, kInv_mul_f, TensorProduct.tmul_smul]
+
+/-- The coproduct of `F^s t E^r t'` for group-like elements `t` and `t'`, expanded by the
+coproducts of `F^s` and `E^r`. -/
+theorem comul_f_pow_mul_mul_e_pow_mul {s r : ℕ} {t t' : UqSl2 q} (ht : IsGroupLikeElem ℂ t)
+    (ht' : IsGroupLikeElem ℂ t') :
+    Coalgebra.comul (R := ℂ) (f q ^ s * t * e q ^ r * t') =
+      ∑ a ∈ Finset.range (r + 1), ∑ u ∈ Finset.range (s + 1),
+        ((q ^ (u * (s - u)) * quantumBinomial q s u) * (q ^ (a * (r - a)) * quantumBinomial q r a))
+          • ((f q ^ (s - u) * t * e q ^ a * (k q ^ (r - a) * t')) ⊗ₜ[ℂ]
+            (f q ^ u * (kInv q ^ (s - u) * t) * e q ^ (r - a) * t')) := by
+  simp only [Bialgebra.comul_mul, comul_f_pow, comul_e_pow, ht.comul_eq_tmul_self,
+    ht'.comul_eq_tmul_self, Finset.sum_mul, Finset.mul_sum, Finset.smul_sum, smul_mul_assoc,
+    mul_smul_comm, smul_smul, tmul_mul_tmul, mul_assoc]
+  refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun u _ => ?_
+  congr 1
+  ring
 
 end TauCeti.UqSl2

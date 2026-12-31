@@ -184,15 +184,6 @@ theorem Hom.distributionLinearEquiv_symm_apply_toLinearMap
 
 end
 
-end TauCeti.Comodule
-
-end Morphisms
-
-variable {R A M : Type*} [CommRing R] [CommRing A] [Bialgebra R A]
-  [AddCommGroup M] [Module R M] [Comodule R A M]
-
-namespace TauCeti.Comodule
-
 /-- **A vector is invariant exactly when every distribution `μ` acts on it by the scalar
 `μ 1`**, when the distributions separate the functions and the comodule is a projective
 module. -/
@@ -205,6 +196,15 @@ theorem mem_fixedSubcomodule_iff_forall_distributionAlgebra_smul [Module.Project
   · rw [distributionAlgebra_smul, hm, LinearMap.tensorComponent_tmul]
   · refine tensor_eq_of_forall_mem_distributionAlgebra_tensorComponent_eq hsep fun μ hμ ↦ ?_
     rw [LinearMap.tensorComponent_tmul, ← hm ⟨μ, hμ⟩, distributionAlgebra_smul]
+
+end TauCeti.Comodule
+
+end Morphisms
+
+variable {R A M : Type*} [CommRing R] [CommRing A] [Bialgebra R A]
+  [AddCommGroup M] [Module R M] [Comodule R A M]
+
+namespace TauCeti.Comodule
 
 /-- **A submodule stable under the distributions is stable under the coaction**, when the
 distributions separate the functions and the quotient by the submodule is a projective

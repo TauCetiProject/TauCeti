@@ -139,33 +139,34 @@ theorem fundamentalRep_k_pow_mul_kInv_pow (a b : ℕ) :
   ext i
   fin_cases i <;> simp
 
+/-- The powers of an element with zero square: `x ^ n` is `1`, `x` or `0` according as `n` is
+`0`, `1` or at least `2`. -/
+private theorem pow_eq_ite_of_sq_eq_zero {M : Type*} [MonoidWithZero M] {x : M} (hx : x ^ 2 = 0)
+    (n : ℕ) : x ^ n = if n = 0 then 1 else if n = 1 then x else 0 := by
+  rcases n with _ | _ | n
+  · simp
+  · simp
+  · simp [pow_eq_zero_of_le (by omega : 2 ≤ n + 2) hx]
+
 /-- Powers of `E` in the fundamental representation. -/
 theorem fundamentalRep_e_pow (r : ℕ) :
     fundamentalRep q hq β (e q ^ r) =
       if r = 0 then 1 else if r = 1 then !![0, (β : ℂ); 0, 0] else 0 := by
   rw [map_pow, fundamentalRep_e]
-  rcases r with _ | _ | r
-  · simp
-  · simp
-  · have h : !![0, (β : ℂ); 0, 0] * !![0, (β : ℂ); 0, 0] = 0 := by
-      ext i j
-      fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two]
-    rw [pow_succ, pow_succ, mul_assoc, h, mul_zero]
-    simp
+  refine pow_eq_ite_of_sq_eq_zero ?_ r
+  rw [sq, Matrix.mul_fin_two]
+  simp only [mul_zero, zero_mul, add_zero]
+  exact (Matrix.eta_fin_two 0).symm
 
 /-- Powers of `F` in the fundamental representation. -/
 theorem fundamentalRep_f_pow (s : ℕ) :
     fundamentalRep q hq β (f q ^ s) =
       if s = 0 then 1 else if s = 1 then !![0, 0; ((β⁻¹ : ℂˣ) : ℂ), 0] else 0 := by
   rw [map_pow, fundamentalRep_f]
-  rcases s with _ | _ | s
-  · simp
-  · simp
-  · have h : !![0, 0; ((β⁻¹ : ℂˣ) : ℂ), 0] * !![0, 0; ((β⁻¹ : ℂˣ) : ℂ), 0] = 0 := by
-      ext i j
-      fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two]
-    rw [pow_succ, pow_succ, mul_assoc, h, mul_zero]
-    simp
+  refine pow_eq_ite_of_sq_eq_zero ?_ s
+  rw [sq, Matrix.mul_fin_two]
+  simp only [mul_zero, zero_mul, add_zero]
+  exact (Matrix.eta_fin_two 0).symm
 
 section BasisVectors
 
