@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Young.Schensted.LongestSubsequence
+public import TauCeti.Combinatorics.Young.Schensted.LongestSubsequence.Perm
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Complement
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Ribbon
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Schur

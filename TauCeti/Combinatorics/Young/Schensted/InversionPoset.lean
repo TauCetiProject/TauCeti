@@ -9,7 +9,7 @@ public import TauCeti.Combinatorics.Young.RSK
 public import TauCeti.Order.Layer
 
 import Mathlib.Order.Interval.Set.Nat
-import TauCeti.Combinatorics.Young.LongestSubsequence
+import TauCeti.Combinatorics.Young.Schensted.LongestSubsequence.Basic
 import TauCeti.Combinatorics.Young.Schensted.Symmetry
 import TauCeti.Data.List.Sort
 import TauCeti.Data.List.TakeDrop
