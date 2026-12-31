@@ -44,7 +44,8 @@ are simp lemmas rather than the selector body being exposed.
 * `TauCeti.SuzukiReeIndex.cartanMatrix_lengthPerm`: it carries the Cartan matrix of the underlying
   diagram to the transposed matrix, so, unlike the graph automorphisms of
   `TauCeti.GraphTwistedIndex.diagramPerm`, it is not a diagram symmetry.
-* `TauCeti.SuzukiReeIndex.exponent_of_isLongSimpleRoot`,
+* `TauCeti.SuzukiReeIndex.exponent_eq_ite`,
+  `TauCeti.SuzukiReeIndex.exponent_of_isLongSimpleRoot`,
   `TauCeti.SuzukiReeIndex.exponent_of_not_isLongSimpleRoot`,
   `TauCeti.SuzukiReeIndex.exponent_eq_one_iff` and
   `TauCeti.SuzukiReeIndex.exponent_eq_characteristic_iff` compute and characterize the two
@@ -181,6 +182,12 @@ The long-root predicate is the root-systems development's Bourbaki-numbered pred
 a second family-by-family table. -/
 def exponent (e : SuzukiReeIndex) (i : Fin e.val.rank) : ℕ :=
   if e.val.dynkinType.IsLongSimpleRoot i then 1 else e.val.characteristic
+
+/-- The exponent of a simple root as a conditional expression: `1` on a long and the defining
+characteristic on a short simple root. -/
+theorem exponent_eq_ite (e : SuzukiReeIndex) (i : Fin e.val.rank) :
+    e.exponent i = if e.val.dynkinType.IsLongSimpleRoot i then 1 else e.val.characteristic :=
+  (rfl)
 
 /-- The exceptional isogeny uses exponent `1` on long simple root subgroups. -/
 @[simp]
