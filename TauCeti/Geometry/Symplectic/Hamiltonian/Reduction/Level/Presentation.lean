@@ -121,10 +121,10 @@ theorem existsUnique_isSymplectic_mpullback_quotientMk_eq_mpullback_of_isImmersi
       ((lieAnnihilator ℝ (GroupLieAlgebra I G) c).toSubmodule.map
         ((InfinitesimalAction.fundamental I G I' M).eval (i z))).comap
         (mfderiv IZ I' i z).toLinearMap := by
-    rw [hc, LieSubalgebra.top_toSubmodule, Submodule.map_top,
-      ← InfinitesimalAction.orbitTangent_eq_range, ← orbitTangent_fundamental_eq_comap_of_map_smul
-        (hiG · z) (hi.mfderiv_injective (by simp) z),
-      ProperSMul.ker_mfderiv_quotientMk, InfinitesimalAction.orbitTangent_eq_range]
+    simp only [hc, LieSubalgebra.top_toSubmodule, Submodule.map_top,
+      ProperSMul.ker_mfderiv_quotientMk, ← InfinitesimalAction.orbitTangent_eq_range]
+    exact orbitTangent_fundamental_eq_comap_of_map_smul (hiG · z)
+      (hi.mfderiv_injective (by simp) z)
   exact h.toIsEquivariantMomentMap.existsUnique_isSymplectic_mpullback_eq_mpullback
     hσ h.mpullback_smul hi.contMDiff hμi hrange
     (ProperSMul.isSubmersion_quotientMk (I := I) (G := G) (I' := IZ) (M := Z))

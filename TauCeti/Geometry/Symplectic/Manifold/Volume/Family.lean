@@ -14,7 +14,7 @@ import TauCeti.Geometry.Manifold.Orientation.TopForm.Family
 import TauCeti.Geometry.Manifold.Topology
 
 /-!
-# Symplectic volumes of families of nondegenerate two-forms
+# Volume forms of families of nondegenerate two-forms
 
 Let `τ` be a smooth two-form on a product `N × M`, a smooth family of two-forms on `M` with
 parameter in the manifold `N`: its members are the slices `α_p = ι_p^* τ` along the inclusions
@@ -25,22 +25,27 @@ forms `α_p ^ n / n!` vanish nowhere and depend continuously on `p`. As `N` is l
 orientation is locally constant in `p`.
 
 If moreover `M` is the manifold of objects of a groupoid with continuous target map, and a compact
-set meets every isomorphism class, as for an étale presentation of a compact orbifold, then the
-orbifold volume of `α_p`, the weighted integral of `α_p ^ n / n!` in the symplectic orientation
-(`TauCeti.Quiver.weightedIntegral`), depends continuously on `p`
+set meets every isomorphism class, then the weighted integral of `α_p ^ n / n!` in the symplectic
+orientation (`TauCeti.Quiver.weightedIntegral`) depends continuously on `p`
 (`TauCeti.SmoothTwoForm.continuous_weightedIntegral_volumeForm_of_mpullback_prodMk`). The weighted
 integrals of `α_p ^ n / n!` are nonnegative, with no condition on the topology of the groupoid
 (`TauCeti.SmoothTwoForm.IsNondegenerate.weightedIntegral_volumeForm_nonneg`).
+
+These are statements about weighted integrals: the forms need not be closed or invariant under the
+arrows, and the groupoid need not present an orbifold. They apply to orbifold volumes when the
+groupoid is a proper étale presentation of an orbifold and the `α_p` are symplectic forms invariant
+under its arrows. Then `α_p` is a symplectic form on the orbifold, and the weighted integral of
+`α_p ^ n / n!` is its symplectic volume.
 
 ## Main results
 
 * `TauCeti.SmoothTwoForm.IsNondegenerate.volumeOrientation_eq_of_mpullback_prodMk`: the symplectic
   orientation of a smooth family of nondegenerate two-forms is constant on preconnected sets of
   parameters.
-* `TauCeti.SmoothTwoForm.IsNondegenerate.weightedIntegral_volumeForm_nonneg`: orbifold symplectic
-  volumes are nonnegative.
-* `TauCeti.SmoothTwoForm.continuous_weightedIntegral_volumeForm_of_mpullback_prodMk`: the orbifold
-  symplectic volume is continuous along a smooth family of nondegenerate two-forms.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.weightedIntegral_volumeForm_nonneg`: weighted integrals of
+  the volume forms of nondegenerate two-forms are nonnegative.
+* `TauCeti.SmoothTwoForm.continuous_weightedIntegral_volumeForm_of_mpullback_prodMk`: the weighted
+  integral of the volume form is continuous along a smooth family of nondegenerate two-forms.
 
 ## References
 
@@ -92,10 +97,12 @@ section Groupoid
 variable {C : Type*} [CategoryTheory.Groupoid C] [TopologicalSpace C] [ChartedSpace H C]
   [IsManifold I ∞ C] [TopologicalSpace (Quiver.Total C)] {K : Set C}
 
-/-- **Orbifold symplectic volumes are nonnegative.** Let the objects of a groupoid form a manifold
-with a nondegenerate two-form `β`. Then the weighted integral of `β ^ n / n!` in the symplectic
-orientation is nonnegative. No condition on the topology of the groupoid is needed: the weighted
-integral is zero when there is no continuous cutoff function or the integrand is not integrable. -/
+/-- **Weighted integrals of symplectic volume forms are nonnegative.** Let the objects of a
+groupoid form a manifold with a nondegenerate two-form `β`. Then the weighted integral of
+`β ^ n / n!` in the symplectic orientation is nonnegative. No condition on the topology of the
+groupoid is needed: the weighted integral is zero when there is no continuous cutoff function or the
+integrand is not integrable. For an invariant symplectic form on a proper étale presentation of an
+orbifold, this is the symplectic volume of the orbifold. -/
 theorem IsNondegenerate.weightedIntegral_volumeForm_nonneg
     {β : SmoothTwoForm I C} (hβ : β.IsNondegenerate) (hn : finrank ℝ E = 2 * n) :
     0 ≤ Quiver.weightedIntegral (hβ.volumeOrientation hn) (β.volumeForm n).val := by
@@ -106,12 +113,13 @@ theorem IsNondegenerate.weightedIntegral_volumeForm_nonneg
     exact integralTopForm_ofTopForm_smul_nonneg hn _ _ hc.nonneg
   · rw [Quiver.weightedIntegral_of_not_exists hcut]
 
-/-- **The orbifold symplectic volume is continuous along a smooth family of two-forms.** Let the
-objects of a groupoid `C` with continuous target map form a manifold, and let a compact set of
+/-- **Weighted integrals of volume forms are continuous along a smooth family of two-forms.** Let
+the objects of a groupoid `C` with continuous target map form a manifold, and let a compact set of
 objects meet every isomorphism class. Let `β_p`, for `p` in a manifold `N`, be nondegenerate
 two-forms on the objects, the slices `ι_p^* τ` of one smooth two-form `τ` on `N × C`. Then the
 weighted integral of `β_p ^ n / n!`, in the symplectic orientation of `β_p`, is continuous in `p`.
--/
+For invariant symplectic forms on a proper étale presentation of an orbifold, these are the
+symplectic volumes of the orbifold. -/
 theorem continuous_weightedIntegral_volumeForm_of_mpullback_prodMk
     {τ : SmoothTwoForm (J.prod I) (N × C)} {β : N → SmoothTwoForm I C}
     (hβ : ∀ p, (β p).IsNondegenerate)

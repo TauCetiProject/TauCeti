@@ -23,7 +23,8 @@ in which moment maps take their values, is identified with the continuous dual `
 ## Main results
 
 * `TauCeti.Lie.dualEquivStrongDual_apply`,
-  `TauCeti.Lie.toContinuousLinearMap_dualEquivStrongDual_symm`: the equivalence is
+  `TauCeti.Lie.toContinuousLinearMap_dualEquivStrongDual_symm`,
+  `TauCeti.Lie.dualEquivStrongDual_symm_toContinuousLinearMap`: the equivalence is
   `LinearMap.toContinuousLinearMap`.
 * `TauCeti.Lie.dualEquivStrongDual_symm_apply`: its inverse preserves values.
 * `TauCeti.Lie.preimage_toContinuousLinearMap_singleton`: a level of a map into `Module.Dual 𝕜 𝔤`,
@@ -70,6 +71,12 @@ theorem toContinuousLinearMap_dualEquivStrongDual_symm (c : StrongDual 𝕜 E) :
     (LinearMap.toContinuousLinearMap ((dualEquivStrongDual 𝕜 I G).symm c) : StrongDual 𝕜 E) =
       c := by
   rw [← dualEquivStrongDual_apply, LinearEquiv.apply_symm_apply]
+
+/-- A functional on `𝔤`, read as a continuous functional on `E` and back, is unchanged. -/
+@[simp]
+theorem dualEquivStrongDual_symm_toContinuousLinearMap (ν : Module.Dual 𝕜 (GroupLieAlgebra I G)) :
+    (dualEquivStrongDual 𝕜 I G).symm (LinearMap.toContinuousLinearMap ν : StrongDual 𝕜 E) = ν := by
+  rw [← dualEquivStrongDual_apply, LinearEquiv.symm_apply_apply]
 
 /-- The level at `c` of a map into `Module.Dual 𝕜 𝔤`, read in the continuous dual, is its level at
 the functional corresponding to `c`. -/

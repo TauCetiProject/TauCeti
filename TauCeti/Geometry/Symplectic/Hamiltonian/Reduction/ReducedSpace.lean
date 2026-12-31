@@ -64,7 +64,7 @@ reduced symplectic form.
 
 ## Main results
 
-All declarations except the last are in the namespace
+All declarations except the last two are in the namespace
 `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`.
 
 * `levelSubMulActionChartedSpace`, `isManifold_levelSubMulAction`,

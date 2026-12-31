@@ -57,10 +57,11 @@ value, and the stabilizer `G_c` acting freely and properly on the level.
 * A map `g : N → M` into a level has tangent images in the kernels of `dμ`
   (`TauCeti.SmoothTwoForm.IsMomentMap.differential_mfderiv_eq_zero`).
 * For a smooth map `g : N → M` whose tangent images are the kernels of `dμ`, such as the inclusion
-  of a regular level, the kernel of the pulled-back form `g^* σ` at `p` is the preimage under
-  `dg_p` of the orbit directions `𝔤 · g(p)`, for any moment map
-  (`TauCeti.SmoothTwoForm.IsMomentMap.ker_bilinFormAt_mpullback_eq_comap_orbitTangent`). Where the
-  cocycle vanishes, it is the preimage of `𝔤_c · g(p)`
+  of a regular level, into a finite-dimensional `M` with `σ` nondegenerate at `g(p)`, the kernel of
+  the pulled-back form `g^* σ` at `p` is the preimage under `dg_p` of the orbit directions
+  `𝔤 · g(p)`, for any moment map
+  (`TauCeti.SmoothTwoForm.IsMomentMap.ker_bilinFormAt_mpullback_eq_comap_orbitTangent`). If moreover
+  the cocycle vanishes at `g(p)`, it is the preimage of `𝔤_c · g(p)`
   (`TauCeti.SmoothTwoForm.IsMomentMap.ker_bilinFormAt_mpullback`). This is
   the kernel condition for `g^* σ` to descend along the quotient by the stabilizer.
 
@@ -304,14 +305,10 @@ theorem ker_bilinFormAt_mpullback_eq_comap_orbitTangent [FiniteDimensional ℝ E
     LinearMap.ker ((SmoothForm.mpullback g hg σ).bilinFormAt p) =
       (a.orbitTangent (g p)).comap (mfderiv J I g p).toLinearMap := by
   rw [← h.orthogonal_ker_differential hσx, ← hrange]
-  ext v
-  simp only [LinearMap.mem_ker, Submodule.mem_comap, LinearMap.mem_range,
-    LinearMap.BilinForm.mem_orthogonal_iff, forall_exists_index,
-    forall_apply_eq_imp_iff, ContinuousLinearMap.coe_coe, LinearMap.ext_iff,
-    SmoothForm.bilinFormAt_apply, SmoothForm.eval₂_mpullback, LinearMap.zero_apply]
-  refine forall_congr' fun w ↦ ?_
-  rw [← SmoothForm.bilinFormAt_apply, ← SmoothForm.bilinFormAt_apply,
-    (SmoothForm.isAlt_bilinFormAt σ (g p)).eq_iff]
+  exact SymplecticForm.ker_eq_comap_orthogonal_range
+    ⟨σ.bilinFormAt (g p), SmoothForm.isAlt_bilinFormAt σ (g p), hσx⟩ fun v w ↦ by
+      simp only [ContinuousLinearMap.coe_coe, SmoothForm.bilinFormAt_apply,
+        SmoothForm.eval₂_mpullback]
 
 /-- **The kernel of the form pulled back to a level.** Let `g : N → M` be a smooth map whose
 tangent image at `p` is the kernel of `dμ` at `g p`, such as the inclusion of a regular level of

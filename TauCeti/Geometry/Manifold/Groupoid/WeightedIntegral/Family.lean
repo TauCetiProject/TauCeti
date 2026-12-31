@@ -18,8 +18,10 @@ expressions are jointly continuous in `p` and the point. This file shows that th
 of `θ_p` (`TauCeti.Quiver.weightedIntegral`) depends continuously on `p`
 (`TauCeti.Quiver.continuous_weightedIntegral_of_continuousOn_inChartAt`).
 
-The weighted integrals of all the `θ_p` are the integrals of `c • θ_p` for one continuous cutoff
-function `c` (`TauCeti.Quiver.exists_isCutoff_forall_weightedIntegral_eq`). The support condition of
+If the groupoid has a continuous cutoff function, the weighted integrals of all the `θ_p` are the
+integrals of `c • θ_p` for one such function `c`
+(`TauCeti.Quiver.exists_isCutoff_forall_weightedIntegral_eq`); otherwise they are all zero
+(`TauCeti.Quiver.weightedIntegral_of_not_exists`). In the first case the support condition of
 cutoff functions puts the supports of all the `c • θ_p` into one compact set, and integrals of such
 families are continuous (`TauCeti.continuous_integralTopForm_of_continuousOn_inChartAt`).
 

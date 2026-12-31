@@ -83,9 +83,9 @@ to the slices, `(i ∘ s)^* σ` on `X`.
   `TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ReducedSpace`), so for every
   family of slices `s` of `P` the form `(f ∘ s)^* σ` is an invariant form of the slice
   presentation along `s` (`IsMomentMap.mpullback_comp_mem_invariantForms_of_isLocalDiffeomorph_smul`
-  in the namespace `TauCeti.SmoothTwoForm`). If `σ` is symplectic and `f` is an immersion whose
-  tangent images are the kernels of `dμ`, such as an embedding onto a regular level, then the null
-  directions of `f^* σ` are the orbit directions
+  in the namespace `TauCeti.SmoothTwoForm`). If `σ` is symplectic and `f` has injective
+  differentials with images the kernels of `dμ`, such as an embedding onto a regular level, then the
+  null directions of `f^* σ` are the orbit directions
   (`TauCeti.SmoothTwoForm.IsMomentMap.ker_bilinFormAt_mpullback_eq_orbitTangent`) and `(f ∘ s)^* σ`
   is symplectic (`IsMomentMap.isSymplectic_mpullback_comp_of_isLocalDiffeomorph_smul` in the same
   namespace).
@@ -114,8 +114,8 @@ presentation here glues all such charts at once, through all the arrows between 
   a form pulled back from `σ` along an equivariant map into a level is an invariant form of every
   slice presentation.
 * `TauCeti.SmoothTwoForm.IsMomentMap.isSymplectic_mpullback_comp_of_isLocalDiffeomorph_smul`: if `σ`
-  is symplectic and the map is an immersion with tangent images `ker dμ`, the pulled-back form is
-  symplectic on every family of slices.
+  is symplectic and the map has injective differentials with images `ker dμ`, the pulled-back form
+  is symplectic on every family of slices.
 
 ## References
 
@@ -486,24 +486,26 @@ theorem mpullback_comp_mem_invariantForms_of_isLocalDiffeomorph_smul
   rwa [SmoothForm.mpullback_mpullback] at key
 
 /-- **The reduced form of a level is symplectic on slices.** Let `σ` be symplectic with a moment map
-`μ` of the action of a Lie group `G`, let `f : P → M` be a `G`-equivariant immersion whose tangent
-images are the kernels of `dμ`, such as an equivariant embedding onto a regular level, and let
-`s : X → P` be a family of slices: its slice map `(g, x) ↦ g • s x` is a local diffeomorphism. Then
-`(f ∘ s)^* σ` is a symplectic form on `X`. The action on `P` need not be free or proper, and the
-slices need not meet every orbit. When the action is proper and they do, this is the reduced form of
-the orbifold `P / G`, read on its presentation by the slices. -/
+`μ` of the action of a Lie group `G`, let `f : P → M` be a smooth `G`-equivariant map whose
+differentials are injective with images the kernels of `dμ`, such as an equivariant embedding onto a
+regular level, and let `s : X → P` be a family of slices: its slice map `(g, x) ↦ g • s x` is a
+local diffeomorphism. Then `(f ∘ s)^* σ` is a symplectic form on `X`. The action on `P` need not be
+free or proper, and the slices need not meet every orbit. This is a statement about the manifold `X`
+alone: as `G` need not preserve `σ`, the form need not be invariant under the arrows of the slice
+presentation. It is invariant when `G` preserves `σ` and `f` maps into a level
+(`mpullback_comp_mem_invariantForms_of_isLocalDiffeomorph_smul`). -/
 theorem isSymplectic_mpullback_comp_of_isLocalDiffeomorph_smul [FiniteDimensional ℝ F]
     [CompleteSpace F'] [BoundarylessManifold J' X]
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G J M) μ) (hσ : σ.IsSymplectic)
-    (hf : Manifold.IsImmersion I' J ∞ f) (hfG : ∀ (g : G) (z : P), f (g • z) = g • f z)
+    (hf : ContMDiff I' J ∞ f) (hinj : ∀ z, Function.Injective (mfderiv I' J f z))
+    (hfG : ∀ (g : G) (z : P), f (g • z) = g • f z)
     (hrange : ∀ z, LinearMap.range (mfderiv I' J f z).toLinearMap =
       LinearMap.ker (h.differential (f z)))
     (hs : IsLocalDiffeomorph (I.prod J') I' ∞ fun p : G × X ↦ p.1 • s p.2) :
     IsSymplectic (SmoothForm.mpullback (fun x ↦ f (s x))
-      (hf.contMDiff.comp (contMDiff_of_contMDiff_smul_slice hs.contMDiff)) σ) :=
-  SmoothTwoForm.isSymplectic_mpullback_of_isLocalDiffeomorph_smul hf.contMDiff σ hσ.isClosed
-    (fun z ↦ h.ker_bilinFormAt_mpullback_eq_orbitTangent hf.contMDiff
-      (hf.mfderiv_injective (by simp) z) (hfG · z)
+      (hf.comp (contMDiff_of_contMDiff_smul_slice hs.contMDiff)) σ) :=
+  SmoothTwoForm.isSymplectic_mpullback_of_isLocalDiffeomorph_smul hf σ hσ.isClosed
+    (fun z ↦ h.ker_bilinFormAt_mpullback_eq_orbitTangent hf (hinj z) (hfG · z)
       (hσ.isNondegenerate.nondegenerate_bilinFormAt (f z)) (hrange z)) hs
 
 end IsMomentMap

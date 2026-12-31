@@ -11,6 +11,7 @@ import Mathlib.LinearAlgebra.Dual.Basis
 import Mathlib.Topology.Algebra.MvPolynomial
 import TauCeti.Geometry.Lie.Tangent.Dual
 import TauCeti.Geometry.Manifold.GroupAction.Restrict
+import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.SlicePresentation
 import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Chamber.Trivialization
 import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.PolynomialDensity
@@ -85,7 +86,7 @@ universe u v uEZ uHZ uF uK
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [CommGroup G] [LieGroup I ∞ G]
-  [T2Space G] [CompactSpace G]
+  [CompactSpace G]
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
   {M : Type*} [TopologicalSpace M] [ChartedSpace E' M] [IsManifold 𝓘(ℝ, E') ∞ M]
   [MulAction G M] [ContMDiffSMul I 𝓘(ℝ, E') ∞ G M]
@@ -94,7 +95,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 section Local
 
-variable {ι : Type*} [Fintype ι] {b : Basis ι ℝ (GroupLieAlgebra I G)}
+variable [T2Space G] {ι : Type*} [Fintype ι] {b : Basis ι ℝ (GroupLieAlgebra I G)}
   {EZ HZ : Type*} [NormedAddCommGroup EZ] [NormedSpace ℝ EZ] [FiniteDimensional ℝ EZ]
   [TopologicalSpace HZ] {IZ : ModelWithCorners ℝ EZ HZ} [IZ.Boundaryless]
   {Z : Type*} [TopologicalSpace Z] [ChartedSpace HZ Z] [IsManifold IZ ∞ Z] [MulAction G Z]
@@ -177,7 +178,8 @@ private theorem isSymplectic_mpullback_slice (h : σ.HamiltonianTorusData μ) (h
   have hμ (z z' : Z) : μ (Θ (z', u)) = μ (Θ (z, u)) :=
     b.ext fun j ↦ by rw [hΘ.apply_basis, hΘ.apply_basis]
   refine h.toIsMomentMap.isSymplectic_mpullback_comp_of_isLocalDiffeomorph_smul hσ
-    hi.isImmersion (fun g z ↦ hΘ.map_smul g z u) (fun z ↦ ?_) hs
+    hi.contMDiff (hi.isImmersion.mfderiv_injective (by simp)) (fun g z ↦ hΘ.map_smul g z u)
+    (fun z ↦ ?_) hs
   -- The slice at `u` maps into the level of `Θ (z, u)`, and has its dimension.
   exact (h.toIsMomentMap.range_mfderiv_eq_ker_mfderiv_toContinuousLinearMap
     (i := fun z ↦ Θ (z, u)) (hσ.isNondegenerate.nondegenerate_bilinFormAt _) (hreg (z, u))
@@ -188,9 +190,10 @@ private theorem isSymplectic_mpullback_slice (h : σ.HamiltonianTorusData μ) (h
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [LieGroup I ∞ G] [T2Space G] [CompactSpace G]
   [FiniteDimensional ℝ E'] [ContMDiffSMul I 𝓘(ℝ, E') ∞ G M] [FiniteDimensional ℝ EZ]
   [IZ.Boundaryless] [IsManifold IZ ∞ Z] [ContMDiffSMul I IZ ∞ G Z] [J.Boundaryless] in
-/-- **Orbifold volumes of a trivialized family of levels are continuous.** In the setting of
+/-- **Weighted integrals over a trivialized family of levels are continuous.** In the setting of
 `isSymplectic_mpullback_slice`, let the slices meet every orbit of the compact fibre `Z`. Then the
-orbifold volumes of the forms `(Θ (s ·, u))^* σ` are nonnegative and depend continuously on `u`. -/
+weighted integrals of the volume forms of `(Θ (s ·, u))^* σ` are nonnegative and depend continuously
+on `u`. -/
 private theorem continuous_weightedIntegral_mpullback_slice [CompactSpace Z] {r : ℕ}
     (hr : finrank ℝ F = 2 * r) (hΘ : IsLevelTrivialization 𝓘(ℝ, E') IZ μ b U Θ)
     (hs : IsLocalDiffeomorph (I.prod J) IZ ∞ fun p : G × Y ↦ p.1 • s p.2)
@@ -221,8 +224,9 @@ private theorem continuous_weightedIntegral_mpullback_slice [CompactSpace Z] {r 
     contMDiff_const.prodMk contMDiff_id
   exact mpullback_comp (hu.mdifferentiable (by simp)) (hf.mdifferentiable (by simp)) _
 
-/-- **Near every value of `C`, the Duistermaat–Heckman density is a continuous function whose value
-there is the orbifold volume.** -/
+/-- **The Duistermaat–Heckman density near a value of `C`.** Near every `c₀ ∈ C`, the density of the
+Duistermaat–Heckman measure relative to the dual measure of the period lattice is `(2π)ⁿ` times a
+continuous function whose value at `c₀` is the orbifold volume of the level at `c₀`. -/
 private theorem exists_continuousOn_restrict_eq [ConnectedSpace G] [IsTopologicalGroup G]
     [PreconnectedSpace M] [T2Space M] [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
     {N r n : ℕ} [Fact (finrank ℝ E' = 2 * N)] [Fact (finrank ℝ F = 2 * r)]
@@ -250,7 +254,8 @@ private theorem exists_continuousOn_restrict_eq [ConnectedSpace G] [IsTopologica
             (V.indicator fun c ↦ ENNReal.ofReal (f c)) := by
   classical
   have : SigmaCompactSpace M := hμp.sigmaCompactSpace
-  let b : Basis (Fin (finrank ℝ E)) ℝ (GroupLieAlgebra I G) := finBasis ℝ E
+  let b : Basis (Fin (finrank ℝ E)) ℝ (GroupLieAlgebra I G) :=
+    finBasisOfFinrankEq ℝ _ (finrank_tangentSpace (I := I) (1 : G))
   -- The coordinates of `𝔤*` in the basis dual to `b`.
   let κ := (b.dualBasis.map (Lie.dualEquivStrongDual ℝ I G)).equivFunL
   have hκ (c : Module.Dual ℝ (GroupLieAlgebra I G)) j :
@@ -305,7 +310,7 @@ coordinates of `B`, is the symplectic volume of the reduced orbifold `μ⁻¹(c)
 
 The volume is computed on any presentation. Let `i : Z → M` be an equivariant smooth embedding onto
 the level at `c`, and let `s : Y → Z` be a family of slices meeting every orbit, that is, a map
-whose slice map `(g, y) ↦ g • s y` is a local diffeomorphism. The reduced form is
+whose slice map `(g, y) ↦ g • s y` is a surjective local diffeomorphism. The reduced form is
 `α = (i ∘ s)^* σ`, and the volume is the weighted integral of `α ^ r / r!`, in the symplectic
 orientation, over the étale groupoid with objects `Y` whose arrows from `y` to `y'` are the `g ∈ G`
 with `g • s y = s y'`. So each point is weighted by the inverse of the order of its full stabilizer
@@ -343,6 +348,7 @@ theorem exists_totalDegree_le_weightedIntegral_volumeForm_eq_eval [ConnectedSpac
             (hα.volumeOrientation hF) (α.volumeForm r).val =
           MvPolynomial.eval (B.equivFun c) Q := by
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
+  have : T2Space G := I.t2Space_of_lieGroup ∞
   have : SigmaCompactSpace M := hμp.sigmaCompactSpace
   borelize M (StrongDual ℝ E)
   have : Fact (finrank ℝ E' = 2 * (r + n)) := ⟨hE'⟩

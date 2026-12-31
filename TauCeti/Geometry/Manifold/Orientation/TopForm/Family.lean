@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Orientation.TopForm
 import Mathlib.Topology.Instances.Sign
+import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.LinearAlgebra.Orientation.Basis
 
 /-!
@@ -52,12 +53,14 @@ theorem ofTopForm_eq_of_forall_continuousOn {P : Type*} [TopologicalSpace P] {S 
     (hc : ∀ x, ContinuousOn (fun p ↦ θ p x) S) {p q : P} (hp : p ∈ S) (hq : q ∈ S) :
     ofTopForm hk (θ p) (hθ p hp) (h0 p hp) = ofTopForm hk (θ q) (hθ q hq) (h0 q hq) := by
   ext x
-  let b := Module.finBasisOfFinrankEq ℝ (TangentSpace I x) hk
+  let b := Module.finBasisOfFinrankEq ℝ (TangentSpace I x)
+    ((finrank_tangentSpace (I := I) x).trans hk)
   -- The form evaluated on a fixed basis cannot change sign along a preconnected set.
   have hsign : SignType.sign (θ p x b) = SignType.sign (θ q x b) :=
     hS.sign_eq_of_continuousOn ((hc x).eval_const (b : Fin k → TangentSpace I x))
       (fun t ht ↦ ((θ t x).map_basis_ne_zero_iff b).2 (h0 t ht x)) hp hq
-  rw [b.eq_iff_eq_orientation_iff, eq_comm, orientation_eq_orientationAt_ofTopForm_iff, eq_comm,
-    orientation_eq_orientationAt_ofTopForm_iff, ← sign_eq_one_iff, ← sign_eq_one_iff, hsign]
+  refine (b.eq_iff_eq_orientation_iff _ _).2 ?_
+  simp only [eq_comm (b := b.orientation), orientation_eq_orientationAt_ofTopForm_iff,
+    ← sign_eq_one_iff, hsign]
 
 end TauCeti.Manifold.Orientation
