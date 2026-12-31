@@ -173,6 +173,7 @@ def IsPlanar : RootedMap → Prop
 theorem isPlanar_vertexMap : vertexMap.IsPlanar := trivial
 
 /-- A rooted class is planar iff its chosen representative is planar. -/
+@[simp]
 theorem isPlanar_ofClass_iff : (ofClass c).IsPlanar ↔ c.rep.IsPlanar := Iff.rfl
 
 /-- A connected map represents a planar rooted map iff it is planar. -/
@@ -193,6 +194,7 @@ noncomputable def vertexCount : RootedMap → ℕ
 theorem vertexCount_vertexMap : vertexMap.vertexCount = 1 := (rfl)
 
 /-- The vertex count of a rooted class is the vertex count of its chosen representative. -/
+@[simp]
 theorem vertexCount_ofClass (c : RootedClassOf n) :
     (ofClass c).vertexCount = c.rep.vertexCount := (rfl)
 
