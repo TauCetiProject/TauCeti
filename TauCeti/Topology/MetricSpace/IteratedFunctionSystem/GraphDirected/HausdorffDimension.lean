@@ -37,8 +37,9 @@ The equality says that `h` is an eigenvector, for the eigenvalue `1`, of the mat
 entry is the sum of `G.ratio e ^ s` over the edges `e` from `v` to `w`. For a strongly connected
 graph there is exactly one `s` for which this matrix has spectral radius `1`, and the
 Perron–Frobenius theorem then provides a positive eigenvector; this is the theorem of Mauldin and
-Williams. Here the graph need not be strongly connected, and in the first statement some of the
-weights may vanish.
+Williams, `TauCeti.GraphIFS.IsAttractor.dimH_eq_of_perronRoot_eq_one` in the file
+`GraphDirected/MauldinWilliams.lean`. Here the graph need not be strongly connected, and in the
+first statement some of the weights may vanish.
 
 The proof is a counting form of the argument of Mauldin and Williams. Let finitely many open
 balls `W j` of radii `ρ j`, where `0 < ρ j < 1`, cover `K v`. Every long walk from `v` begins with a
