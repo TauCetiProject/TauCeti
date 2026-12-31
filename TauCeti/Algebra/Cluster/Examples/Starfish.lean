@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Cluster.Seed.Regular
 public import TauCeti.Algebra.Cluster.Seed.Starfish
 
 import Mathlib.Algebra.MvPolynomial.Division
+import Mathlib.RingTheory.AlgebraicIndependent.Basic
 import TauCeti.Logic.Embedding.Basic
 import TauCeti.RingTheory.Ideal.Height
 import TauCeti.RingTheory.Localization.Normal
@@ -39,32 +40,39 @@ open MvPolynomial
 
 variable {𝕜 : Type*} [Field 𝕜]
 
+/-- A height-one prime of `𝕜[x, y]` misses `x` or `y`: since `x` and `y` are relatively prime,
+a prime containing both has height at least two. -/
+private theorem X_notMem_or_X_notMem_of_height_eq_one {p : Ideal (MvPolynomial (Fin 2) 𝕜)}
+    [p.IsPrime] (hp1 : p.height = 1) : X 0 ∉ p ∨ X 1 ∉ p := by
+  have h01 : IsRelPrime (X 0 : MvPolynomial (Fin 2) 𝕜) (X 1) :=
+    prime_X.irreducible.isRelPrime_iff_not_dvd.mpr (X_dvd_X.not.mpr (by decide))
+  by_contra h
+  push Not at h
+  simpa [hp1] using Ideal.two_le_height_of_isRelPrime h01 h.1 h.2
+
 -- In `R = ℚ[X, Y]`, `D(X) ⊔ D(Y)` misses only `(X, Y)`, which has height two, so
 -- `R[X⁻¹] ∩ R[Y⁻¹] = R` inside `Frac(R)`.
 example :
     ⨅ i : Fin 2, Algebra.adjoin (MvPolynomial (Fin 2) ℚ)
       {(algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ))
         (X i))⁻¹} =
-      (Algebra.ofId (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ))).range := by
-  have h01 : IsRelPrime (X 0 : MvPolynomial (Fin 2) ℚ) (X 1) :=
-    prime_X.irreducible.isRelPrime_iff_not_dvd.mpr (X_dvd_X.not.mpr (by decide))
-  refine TauCeti.iInf_adjoin_inv_eq_range_of_satisfiesSerreS_two
+      (Algebra.ofId (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ))).range :=
+  TauCeti.iInf_adjoin_inv_eq_range_of_satisfiesSerreS_two
     (TauCeti.satisfiesSerreS_two_of_forall_isIntegrallyClosed
       (TauCeti.forall_isDomain_and_isIntegrallyClosed_of_isIntegrallyClosed
         (MvPolynomial (Fin 2) ℚ)))
-    (fun i : Fin 2 ↦ X i) (fun i ↦ X_ne_zero i) fun p hp hp1 ↦ ?_
-  by_contra hnot
-  push Not at hnot
-  simpa [hp1] using Ideal.two_le_height_of_isRelPrime h01 (hnot 0) (hnot 1)
+    (fun i : Fin 2 ↦ X i) (fun i ↦ X_ne_zero i) fun _ _ hp1 ↦
+      Fin.exists_fin_two.mpr (X_notMem_or_X_notMem_of_height_eq_one hp1)
 
 /-- The coordinates `x` and `z = xy - 1` of the example, as elements of `𝕜[x, y]`. -/
 private noncomputable def starfishCoord : Fin 2 → MvPolynomial (Fin 2) 𝕜 :=
   ![X 0, X 0 * X 1 - 1]
 
-/-- The substitution `x ↦ x`, `y ↦ xy - 1` is injective: substituting `x ↦ X`,
-`y ↦ X⁻¹(1 + Z)` into the Laurent ring inverts it. -/
-private theorem aeval_starfishCoord_injective :
-    Function.Injective (aeval (R := 𝕜) (starfishCoord (𝕜 := 𝕜))) := by
+/-- The coordinates `x` and `xy - 1` are algebraically independent: the substitution
+`x ↦ x`, `y ↦ xy - 1` is inverted by substituting `x ↦ X`, `y ↦ X⁻¹(1 + Z)` into the Laurent
+ring. -/
+private theorem algebraicIndependent_starfishCoord :
+    AlgebraicIndependent 𝕜 (starfishCoord (𝕜 := 𝕜)) := by
   let ψ : MvPolynomial (Fin 2) 𝕜 →ₐ[𝕜] LaurentRing 𝕜 (Fin 2) :=
     aeval ![LaurentRing.X 0,
       (((LaurentRing.unitX 0)⁻¹ : (LaurentRing 𝕜 (Fin 2))ˣ) : LaurentRing 𝕜 (Fin 2)) *
@@ -79,26 +87,20 @@ private theorem aeval_starfishCoord_injective :
   rw [← AlgHom.coe_comp, hcomp]
   exact toLaurent_injective
 
-private theorem starfishCoord_ne_zero (i : Fin 2) : starfishCoord (𝕜 := 𝕜) i ≠ 0 := by
-  have h := (map_ne_zero_iff _ (aeval_starfishCoord_injective (𝕜 := 𝕜))).mpr (X_ne_zero i)
-  rwa [aeval_X] at h
-
 local notation "F𝕜" => FractionRing (MvPolynomial (Fin 2) 𝕜)
 
 /-- The coordinate units `x` and `xy - 1` in `Frac(𝕜[x, y])`. -/
 private noncomputable def starfishUnit (i : Fin 2) : (F𝕜)ˣ :=
   Units.mk0 (algebraMap (MvPolynomial (Fin 2) 𝕜) F𝕜 (starfishCoord i))
-    ((map_ne_zero_iff _ (IsFractionRing.injective _ _)).mpr (starfishCoord_ne_zero i))
+    ((map_ne_zero_iff _ (IsFractionRing.injective _ _)).mpr
+      (AlgebraicIndependent.ne_zero algebraicIndependent_starfishCoord i))
 
 /-- Laurent evaluation at `x` and `xy - 1` is a faithful chart of `Frac(𝕜[x, y])`. -/
 private theorem aeval_starfishUnit_injective :
-    Function.Injective (LaurentRing.aeval (R := 𝕜) (starfishUnit (𝕜 := 𝕜))) := by
-  rw [LaurentRing.aeval_injective_iff]
-  have h : aeval (fun i ↦ (starfishUnit (𝕜 := 𝕜) i : F𝕜)) =
-      (IsScalarTower.toAlgHom 𝕜 (MvPolynomial (Fin 2) 𝕜) F𝕜).comp (aeval starfishCoord) :=
-    algHom_ext fun i ↦ by simp [starfishUnit]
-  rw [h, AlgHom.coe_comp]
-  exact (IsFractionRing.injective _ _).comp aeval_starfishCoord_injective
+    Function.Injective (LaurentRing.aeval (R := 𝕜) (starfishUnit (𝕜 := 𝕜))) :=
+  (LaurentRing.aeval_injective_iff_algebraicIndependent _).mpr
+    (AlgebraicIndependent.map' algebraicIndependent_starfishCoord
+      (f := IsScalarTower.toAlgHom 𝕜 (MvPolynomial (Fin 2) 𝕜) F𝕜) (IsFractionRing.injective _ _))
 
 /-- The embedding of the single mutable index as `0 : Fin 2`. -/
 local notation "row₀" => (Function.Embedding.punit (0 : Fin 2) : Unit ↪ Fin 2)
@@ -163,17 +165,13 @@ public theorem exists_seed_clusterAlgebra_eq_range_mvPolynomial :
       s.clusterAlgebra ∅ = (IsScalarTower.toAlgHom 𝕜 (MvPolynomial (Fin 2) 𝕜) F𝕜).range ∧
       s.upperClusterAlgebra ∅ = (IsScalarTower.toAlgHom 𝕜 (MvPolynomial (Fin 2) 𝕜) F𝕜).range := by
   let s := starfishSeed (𝕜 := 𝕜)
-  have h01 : IsRelPrime (X 0 : MvPolynomial (Fin 2) 𝕜) (X 1) :=
-    prime_X.irreducible.isRelPrime_iff_not_dvd.mpr (X_dvd_X.not.mpr (by decide))
   have hle : s.upperClusterAlgebra ∅ ≤
-      (IsScalarTower.toAlgHom 𝕜 (MvPolynomial (Fin 2) 𝕜) F𝕜).range := by
-    refine s.upperClusterAlgebra_le_of_starfish_of_isIntegrallyClosed ∅ starfishCoord
+      (IsScalarTower.toAlgHom 𝕜 (MvPolynomial (Fin 2) 𝕜) F𝕜).range :=
+    s.upperClusterAlgebra_le_of_starfish_of_isIntegrallyClosed ∅ starfishCoord
       (fun _ ↦ X 1) (fun i ↦ (starfishSeed_coordinate i).symm)
       (fun _ ↦ starfishSeed_exchangeElement.symm) (fun _ h ↦ h.elim)
-      fun p _ hp1 ↦ ⟨fun i j hij ↦ (hij rfl).elim, fun _ ↦ ?_⟩
-    by_contra h
-    push Not at h
-    simpa [hp1] using Ideal.two_le_height_of_isRelPrime h01 h.1 h.2
+      fun _ _ hp1 ↦ ⟨fun i j hij ↦ (hij rfl).elim,
+        fun _ ↦ X_notMem_or_X_notMem_of_height_eq_one hp1⟩
   have hE : IsUnit (s.exchangeElement ()) := by
     rw [starfishSeed_exchangeElement, isUnit_iff_ne_zero]
     exact (map_ne_zero_iff _ (IsFractionRing.injective _ _)).mpr (X_ne_zero 1)
