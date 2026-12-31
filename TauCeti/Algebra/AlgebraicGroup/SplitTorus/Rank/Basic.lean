@@ -87,7 +87,7 @@ open scoped TensorProduct
 
 namespace TauCeti
 
-universe u
+universe u v w
 
 /-- **The split rank** of an affine group `G = Spec H`: the largest `r` for which the split torus
 `𝔾ₘ^r` is a closed subgroup of `G`, that is, for which there is a surjective morphism from `H` to
@@ -271,7 +271,7 @@ theorem splitRank_le_of_surjective {K : Type u} [CommRing K] [HopfAlgebra k K]
 /-- **Split tori after base change.** The split rank of an affine group of finite type does not
 decrease under base change to a nontrivial commutative algebra: a closed split torus stays one. It
 can increase, for a torus that splits only over an extension. -/
-theorem splitRank_le_splitRank_baseChange (K : Type u) [CommRing K]
+theorem splitRank_le_splitRank_baseChange (K : Type max u v) [CommRing K]
     [Nontrivial K] [Algebra k K] : splitRank k H ≤ splitRank K (K ⊗[k] H) := by
   have : Nontrivial k := (algebraMap k K).domain_nontrivial
   obtain ⟨f, hf⟩ := le_splitRank_iff.1 (le_refl (splitRank k H))
@@ -294,10 +294,10 @@ end Ring
 with `L` faithfully flat. If `G` has a faithful representation on a free `L`-module `V` of finite
 rank, then the split rank of `G` over `K` is at most the rank of `V`. -/
 theorem Comodule.IsFaithful.splitRank_baseChange_le {k H : Type u} [CommRing k] [CommRing H]
-    [HopfAlgebra k H] {L : Type u} [CommRing L] [Algebra k L] [Module.FaithfullyFlat k L]
-    {V : Type u} [AddCommMonoid V] [Module L V] [Comodule L (L ⊗[k] H) V]
-    (hV : IsFaithful (k := L) (H := L ⊗[k] H) (V := V)) (K : Type u) [CommRing K] [Algebra k K] :
-    splitRank K (K ⊗[k] H) ≤ finrank L V := by
+    [HopfAlgebra k H] {L : Type max u w} [CommRing L] [Algebra k L] [Module.FaithfullyFlat k L]
+    {V : Type max u w} [AddCommMonoid V] [Module L V] [Comodule L (L ⊗[k] H) V]
+    (hV : IsFaithful (k := L) (H := L ⊗[k] H) (V := V)) (K : Type max u v) [CommRing K]
+    [Algebra k K] : splitRank K (K ⊗[k] H) ≤ finrank L V := by
   cases subsingleton_or_nontrivial K
   · exact (splitRank_eq_zero_of_subsingleton K _).trans_le (Nat.zero_le _)
   have := hV.finiteType
@@ -318,7 +318,7 @@ theorem Comodule.IsFaithful.splitRank_baseChange_le {k H : Type u} [CommRing k] 
     _ ≤ finrank F (F ⊗[L] V) := by
         let _ := Comodule.baseChange (R := L) (H := L ⊗[k] H) (M := V) F
         have := hV.finite
-        exact (hV.baseChange (K := F)).splitRank_le
+        exact (IsFaithful.baseChange.{max u w, v} (K := F) hV).splitRank_le
     _ = finrank L V := by
         obtain ⟨_, b, -⟩ := isFaithful_def.mp hV
         have : Module.Free L V := .of_basis b

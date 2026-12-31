@@ -32,8 +32,10 @@ is `geometricallySolvablePointsCommHopfAlgProperty.of_geometricallyConnected_of_
 This comparison is used when relating solvable group radicals to Lie-algebra radicals.
 
 Lie's theorem then applies to representations: over a field of characteristic zero, a nonzero
-subspace of a representation that is stable under the Lie algebra of a geometrically solvable
-subgroup contains a nonzero vector killed by all brackets
+subspace of a representation that is stable under a solvable subalgebra `L` of the Lie algebra of
+the group contains a nonzero vector killed by all brackets of elements of `L`
+(`Comodule.exists_ne_zero_forall_differential_lie_eq_zero`). In particular, this holds for the Lie
+algebra of a geometrically solvable subgroup
 (`geometricallySolvablePointsCommHopfAlgProperty.exists_ne_zero_forall_differential_lie_eq_zero`).
 
 Reducedness is essential in positive characteristic: geometric points alone do not detect
@@ -126,28 +128,18 @@ theorem geometricallySolvablePointsCommHopfAlgProperty_iff_isSolvable_lieAlgebra
       hconn
 
 attribute [local instance 100] LieRing.ofAssociativeRing in
-/-- **Lie's theorem for a solvable subgroup.** Let `I` cut out a geometrically solvable subgroup `B`
-of an affine group of finite type over a field of characteristic zero. Then a nonzero subspace of a
-representation that is stable under `Lie B` contains a nonzero vector that all brackets of elements
-of `Lie B` kill. The subgroup `B` need not be connected, and the subspace need not be
-finite-dimensional, because representations are locally finite. -/
-theorem
-    geometricallySolvablePointsCommHopfAlgProperty.exists_ne_zero_forall_differential_lie_eq_zero
-    {k : Type u} [Field k] [CharZero k] {H : FiniteTypeCommHopfAlgCat.{u, u} k} {I : HopfIdeal k H}
-    (hI : geometricallySolvablePointsCommHopfAlgProperty k
-      (FiniteTypeCommHopfAlgCat.quotient H I).obj)
-    {M : Type*} [AddCommGroup M] [Module k M] [Comodule k H M]
-    {V : Submodule k M} (hV0 : V ≠ ⊥)
-    (hV : ∀ z ∈ I.lieSubalgebra (B := k), ∀ v ∈ V,
-      Comodule.differential (R := k) (H := H) z v ∈ V) :
-    ∃ v ∈ V, v ≠ 0 ∧ ∀ x ∈ I.lieSubalgebra (B := k), ∀ y ∈ I.lieSubalgebra (B := k),
+/-- **Lie's theorem for a solvable algebra of tangent vectors.** Let `L` be a solvable subalgebra of
+the Lie algebra of an affine group over a field of characteristic zero. Then a nonzero subspace of a
+representation that is stable under `L` contains a nonzero vector that all brackets of elements of
+`L` kill. The subspace need not be finite-dimensional, because representations are locally finite.
+-/
+theorem Comodule.exists_ne_zero_forall_differential_lie_eq_zero {k : Type*} [Field k] [CharZero k]
+    {H : Type*} [CommRing H] [HopfAlgebra k H]
+    (L : LieSubalgebra k (Derivation k H (Bialgebra.CounitAlgebra k H k))) [LieAlgebra.IsSolvable L]
+    {M : Type*} [AddCommGroup M] [Module k M] [Comodule k H M] {V : Submodule k M} (hV0 : V ≠ ⊥)
+    (hV : ∀ z ∈ L, ∀ v ∈ V, Comodule.differential (R := k) (H := H) z v ∈ V) :
+    ∃ v ∈ V, v ≠ 0 ∧ ∀ x ∈ L, ∀ y ∈ L,
       Comodule.differential (R := k) (H := H) ⁅x, y⁆ v = 0 := by
-  let L := I.lieSubalgebra (B := k)
-  have : LieAlgebra.IsSolvable L := by
-    have : Algebra.Smooth k (FiniteTypeCommHopfAlgCat.quotient H I) :=
-      (smoothCommHopfAlgProperty_iff _).mp (smoothCommHopfAlgProperty_of_charZero k _)
-    have := hI.isSolvable_lieAlgebra
-    exact (I.quotientLieEquiv (B := k)).surjective.lieAlgebra_isSolvable
   let ρ := (Comodule.differential (R := k) (H := H) (M := M)).comp L.incl
   let _ : LieRingModule L M := LieRingModule.compLieHom M ρ
   have : LieModule k L M := LieModule.compLieHom M ρ
@@ -168,6 +160,28 @@ theorem
   refine ⟨v, v.property.1, fun h ↦ hv0 (Subtype.ext h), fun x hx y hy ↦ ?_⟩
   have h := congrArg Subtype.val (hv ⟨x, hx⟩ ⟨y, hy⟩)
   rwa [LieSubmodule.coe_bracket, hρ, LieSubalgebra.coe_bracket, LieSubmodule.coe_zero] at h
+
+/-- **Lie's theorem for a solvable subgroup.** Let `I` cut out a geometrically solvable subgroup `B`
+of an affine group of finite type over a field of characteristic zero. Then a nonzero subspace of a
+representation that is stable under `Lie B` contains a nonzero vector that all brackets of elements
+of `Lie B` kill. The subgroup `B` need not be connected. -/
+theorem
+    geometricallySolvablePointsCommHopfAlgProperty.exists_ne_zero_forall_differential_lie_eq_zero
+    {k : Type u} [Field k] [CharZero k] {H : FiniteTypeCommHopfAlgCat.{u, u} k} {I : HopfIdeal k H}
+    (hI : geometricallySolvablePointsCommHopfAlgProperty k
+      (FiniteTypeCommHopfAlgCat.quotient H I).obj)
+    {M : Type*} [AddCommGroup M] [Module k M] [Comodule k H M]
+    {V : Submodule k M} (hV0 : V ≠ ⊥)
+    (hV : ∀ z ∈ I.lieSubalgebra (B := k), ∀ v ∈ V,
+      Comodule.differential (R := k) (H := H) z v ∈ V) :
+    ∃ v ∈ V, v ≠ 0 ∧ ∀ x ∈ I.lieSubalgebra (B := k), ∀ y ∈ I.lieSubalgebra (B := k),
+      Comodule.differential (R := k) (H := H) ⁅x, y⁆ v = 0 := by
+  have : LieAlgebra.IsSolvable (I.lieSubalgebra (B := k)) := by
+    have : Algebra.Smooth k (FiniteTypeCommHopfAlgCat.quotient H I) :=
+      (smoothCommHopfAlgProperty_iff _).mp (smoothCommHopfAlgProperty_of_charZero k _)
+    have := hI.isSolvable_lieAlgebra
+    exact (I.quotientLieEquiv (B := k)).surjective.lieAlgebra_isSolvable
+  exact Comodule.exists_ne_zero_forall_differential_lie_eq_zero _ hV0 hV
 
 end
 

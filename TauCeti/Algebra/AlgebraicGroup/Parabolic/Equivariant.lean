@@ -13,10 +13,8 @@ import TauCeti.Algebra.AlgebraicGroup.Parabolic.Coinvariants
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.IdentityComponent
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.Subgroup
 import TauCeti.Algebra.AlgebraicGroup.Representation.Coinvariants
-import TauCeti.Algebra.AlgebraicGroup.Representation.Fixed
+import TauCeti.Algebra.AlgebraicGroup.Representation.ConstantCoinvariants
 import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer.BaseChange
-import TauCeti.Algebra.Coalgebra.Comodule.LinearHom.Basic
-import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 
 /-!
 # Equivariance for a parabolic subgroup
@@ -25,7 +23,9 @@ Let `P` be a parabolic subgroup of a smooth geometrically connected affine group
 `k`. Since `G/P` is proper and connected, every function on `G` that is invariant under right
 translation by `P` is constant (`TauCeti.HopfIdeal.IsParabolic.coinvariants_eq_bot`). Hence a vector
 of a representation of `G` that is fixed by `P` is fixed by `G`, and a linear map between
-representations of `G` that commutes with `P` commutes with `G`.
+representations of `G` that commutes with `P` commutes with `G`. Both hold for every closed subgroup
+with only constant invariant functions
+(`TauCeti.Algebra.AlgebraicGroup.Representation.ConstantCoinvariants`).
 
 In characteristic zero this can be read on Lie algebras: a linear map that commutes with `Lie P`
 commutes with `Lie G`. This has a form for a subspace `W` of a representation `M` of an arbitrary
@@ -59,7 +59,7 @@ the subgroup cut out by `I`, and `I = ⊥` says that it is the whole group.
 
 public section
 
-open CategoryTheory WithConv
+open CategoryTheory
 open scoped TensorProduct
 
 namespace TauCeti.HopfIdeal
@@ -79,47 +79,11 @@ theorem IsParabolic.stabilizerHopfIdeal_eq_bot (hI : IsParabolic k H I)
     (hH : geometricallyConnectedCommHopfAlgProperty k H) {m : M}
     (hm : Comodule.stabilizerHopfIdeal k H m ≤ I) :
     Comodule.stabilizerHopfIdeal k H m = ⊥ := by
-  refine eq_bot_iff.mpr ((Comodule.stabilizerHopfIdeal_le_iff m ⊥).mpr fun φ ↦ ?_)
-  have hc : Comodule.matrixCoefficient (R := k) (C := H) φ m ∈ I.coinvariants := by
-    refine I.matrixCoefficient_mem_coinvariants_of_quotient_coact_eq_tmul_one M φ m ?_
-    rw [I.quotient_coact_eq_tmul_one_iff]
-    intro ψ
-    exact sub_eq_zero.mp ((Ideal.Quotient.mk I.toIdeal).map_sub _ _ ▸
-      Ideal.Quotient.eq_zero_iff_mem.mpr ((Comodule.stabilizerHopfIdeal_le_iff m I).mp hm ψ))
-  rw [hI.coinvariants_eq_bot hH] at hc
-  obtain ⟨c, hc⟩ := Algebra.mem_bot.mp hc
-  have := congrArg (Coalgebra.counit (R := k)) hc
-  rw [Bialgebra.counit_algebraMap, Comodule.counit_matrixCoefficient] at this
-  rw [← hc, this, sub_self]
-  exact zero_mem _
-
-attribute [local instance] Comodule.linearHom
-
-/-- **Equivariance for a parabolic subgroup implies equivariance**, for finite-dimensional sources.
-The general case is `IsParabolic.map_coact`. -/
-private theorem IsParabolic.map_coact_of_finite [Module.Finite k M] (hI : IsParabolic k H I)
-    (hH : geometricallyConnectedCommHopfAlgProperty k H) {f : M →ₗ[k] N}
-    (hf : letI q := Bialgebra.Quotient.mkBialgHom (R := k) I.toIdeal
-      letI : Comodule k (H ⧸ I.toIdeal) M := Comodule.Corestrict q.toCoalgHom
-      letI : Comodule k (H ⧸ I.toIdeal) N := Comodule.Corestrict q.toCoalgHom
-      TensorProduct.map f LinearMap.id ∘ₗ Comodule.coact (R := k) (C := H ⧸ I.toIdeal) =
-        Comodule.coact (R := k) (C := H ⧸ I.toIdeal) ∘ₗ f) :
-    TensorProduct.map f LinearMap.id ∘ₗ Comodule.coact (R := k) (C := H) =
-        Comodule.coact (R := k) (C := H) ∘ₗ f := by
-  -- The map `f` is a vector of the representation `Hom(M, N)` that `P` fixes.
-  rw [← Comodule.mem_fixedSubcomodule_linearHom_iff, Comodule.mem_fixedSubcomodule,
-    ← Comodule.stabilizerHopfIdeal_eq_bot_iff]
-  refine hI.stabilizerHopfIdeal_eq_bot hH ?_
-  rw [← toIdeal_le_toIdeal]
-  refine ((Comodule.stabilizerHopfIdeal_le_ker_iff f
-    (toConv (Ideal.Quotient.mkₐ k I.toIdeal))).mpr ?_).trans (Ideal.Quotient.mkₐ_ker k I.toIdeal).le
-  rw [Comodule.endOfPoint_linearHom_one_tmul_eq_iff]
-  let q := Bialgebra.Quotient.mkBialgHom (R := k) I.toIdeal
-  let : Comodule k (H ⧸ I.toIdeal) M := Comodule.Corestrict q.toCoalgHom
-  let : Comodule k (H ⧸ I.toIdeal) N := Comodule.Corestrict q.toCoalgHom
-  have := Comodule.baseChange_comp_endOfPoint (⟨f, hf⟩ : Comodule.Hom k (H ⧸ I.toIdeal) M N)
-    (AlgHom.id k _)
-  rwa [Comodule.endOfPoint_corestrict, Comodule.endOfPoint_corestrict] at this
+  rw [Comodule.stabilizerHopfIdeal_eq_bot_iff,
+    coact_eq_tmul_one_iff_of_coinvariants_eq_bot (hI.coinvariants_eq_bot hH),
+    I.quotient_coact_eq_tmul_one_iff]
+  exact fun ψ ↦ sub_eq_zero.mp ((Ideal.Quotient.mk I.toIdeal).map_sub _ _ ▸
+    Ideal.Quotient.eq_zero_iff_mem.mpr ((Comodule.stabilizerHopfIdeal_le_iff m I).mp hm ψ))
 
 /-- **A linear map that commutes with a parabolic subgroup commutes with the whole group.** Let `P`
 be a parabolic subgroup, cut out by `I`, of a smooth geometrically connected affine group `G` over a
@@ -134,25 +98,8 @@ theorem IsParabolic.map_coact (hI : IsParabolic k H I)
       TensorProduct.map f LinearMap.id ∘ₗ Comodule.coact (R := k) (C := H ⧸ I.toIdeal) =
         Comodule.coact (R := k) (C := H ⧸ I.toIdeal) ∘ₗ f) :
     TensorProduct.map f LinearMap.id ∘ₗ Comodule.coact (R := k) (C := H) =
-        Comodule.coact (R := k) (C := H) ∘ₗ f := by
-  ext m
-  obtain ⟨W, hW, hm⟩ := Subcomodule.exists_finite_subcomodule_mem (R := k) (C := H) m
-  let q := Bialgebra.Quotient.mkBialgHom (R := k) I.toIdeal
-  let : Comodule k (H ⧸ I.toIdeal) M := Comodule.Corestrict q.toCoalgHom
-  let : Comodule k (H ⧸ I.toIdeal) N := Comodule.Corestrict q.toCoalgHom
-  let : Comodule k (H ⧸ I.toIdeal) W := Comodule.Corestrict q.toCoalgHom
-  let g : Comodule.Hom k (H ⧸ I.toIdeal) W N :=
-    Comodule.Hom.comp ⟨f, hf⟩ (Comodule.corestrictHom q.toCoalgHom (Subcomodule.subtype W))
-  have : Module.Finite k W := hW
-  have h := LinearMap.congr_fun (hI.map_coact_of_finite hH g.map_coact) ⟨m, hm⟩
-  have hm' := LinearMap.congr_fun W.subtype.map_coact ⟨m, hm⟩
-  have hg : g.toLinearMap = f ∘ₗ W.subtype.toLinearMap := by
-    rw [Comodule.Hom.comp_toLinearMap, Comodule.corestrictHom_toLinearMap]
-  rw [LinearMap.comp_apply, LinearMap.comp_apply] at h hm' ⊢
-  rw [hg, ← LinearMap.comp_id (LinearMap.id (R := k) (M := H)), TensorProduct.map_comp,
-    LinearMap.comp_apply, hm', LinearMap.comp_apply] at h
-  have hs : W.subtype.toLinearMap ⟨m, hm⟩ = m := Subcomodule.subtype_apply ..
-  rwa [hs] at h
+        Comodule.coact (R := k) (C := H) ∘ₗ f :=
+  map_coact_of_coinvariants_eq_bot (hI.coinvariants_eq_bot hH) hf
 
 end Smooth
 
@@ -174,24 +121,9 @@ private theorem IsParabolic.map_differential_of_geometricallyConnected (hI : IsP
       Comodule.differential (R := k) (H := H) d (f m) := by
   have : Algebra.Smooth k H.obj :=
     (smoothCommHopfAlgProperty_iff _).mp (smoothCommHopfAlgProperty_of_charZero k _)
-  -- The identity component `P` of the parabolic subgroup is parabolic and has the same Lie algebra.
-  let P := I.identityComponent
-  refine (f.map_coact_iff_map_differential_of_geometricallyConnected hH).mp
-    (hI.identityComponent.map_coact hH ?_) d m
-  let q := Bialgebra.Quotient.mkBialgHom (R := k) P.toIdeal
-  let : Comodule k (H ⧸ P.toIdeal) M := Comodule.Corestrict q.toCoalgHom
-  let : Comodule k (H ⧸ P.toIdeal) N := Comodule.Corestrict q.toCoalgHom
-  refine (f.map_coact_iff_map_differential_of_geometricallyConnected
-    (H := CommHopfAlgCat.quotient H.obj P) I.geometricallyConnected_identityComponent).mpr
-      fun e m ↦ ?_
-  have he : (P.quotientLieEquiv (B := k) e : Derivation k H (Bialgebra.CounitAlgebra k H k)) ∈
-      I.lieSubalgebra (B := k) := by
-    rw [← lieSubalgebra_identityComponent]
-    exact (P.quotientLieEquiv (B := k) e).property
-  have h := hf _ he m
-  rw [quotientLieEquiv_apply_coe, quotientLieHom_apply] at h
-  exact (congrArg f (Comodule.differential_corestrict M q e m)).trans
-    (h.trans (Comodule.differential_corestrict N q e (f m)).symm)
+  -- The identity component of the parabolic subgroup is parabolic and has the same Lie algebra.
+  exact map_differential_of_coinvariants_eq_bot (hI.identityComponent.coinvariants_eq_bot hH)
+    I.geometricallyConnected_identityComponent (by rwa [lieSubalgebra_identityComponent]) d m
 
 /-- **A linear map on a subspace that commutes with the Lie algebra of a parabolic subgroup.** Let
 `G` be an affine group of finite type over a field of characteristic zero, let `I` cut out a

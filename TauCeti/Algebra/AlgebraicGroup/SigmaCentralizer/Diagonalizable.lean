@@ -60,7 +60,7 @@ public section
 open CategoryTheory WithConv
 open scoped TensorProduct
 
-universe u
+universe u v
 
 attribute [local instance] TauCeti.Comodule.baseChange
 
@@ -145,8 +145,8 @@ representation of `G`, then the split rank of `J_b` over every commutative `K`-a
 most `dim V`: over `L`, the group `J_b` is a closed subgroup of `G`. -/
 theorem splitRank_baseChange_twistedCentralizer_le (b : WithConv (H →ₐ[K] L))
     {V : Type u} [AddCommMonoid V] [Module K V] [Comodule K H V]
-    (hV : Comodule.IsFaithful (k := K) (H := H) (V := V)) (F : Type u) [CommRing F] [Algebra K F] :
-    splitRank F (F ⊗[K] twistedCentralizer hσ b) ≤ Module.finrank K V := by
+    (hV : Comodule.IsFaithful (k := K) (H := H) (V := V)) (F : Type max u v) [CommRing F]
+    [Algebra K F] : splitRank F (F ⊗[K] twistedCentralizer hσ b) ≤ Module.finrank K V := by
   obtain ⟨_, e, -⟩ := Comodule.isFaithful_def.mp hV
   have : Module.Free K V := .of_basis e
   let _ : Comodule L (L ⊗[K] twistedCentralizer hσ b) (L ⊗[K] V) :=
