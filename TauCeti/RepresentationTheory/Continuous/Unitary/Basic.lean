@@ -259,8 +259,8 @@ theorem adjoint_eq_inv (hπ : IsUnitary π) (g : G) :
 theorem star_eq_inv (hπ : IsUnitary π) (g : G) : star (π g) = π g⁻¹ := by
   rw [ContinuousLinearMap.star_eq_adjoint, hπ.adjoint_eq_inv]
 
-/-- The displacement of a unitary representation is left invariant:
-`‖π (a⁻¹ * b) - 1‖ = ‖π b - π a‖`. -/
+/-- The displacement of `a⁻¹ * b` under a unitary representation is the operator-norm distance
+between the action operators of `a` and `b`: `‖π (a⁻¹ * b) - 1‖ = ‖π b - π a‖`. -/
 theorem norm_map_inv_mul_sub_one (hπ : IsUnitary π) (a b : G) :
     ‖π (a⁻¹ * b) - 1‖ = ‖π b - π a‖ := by
   rw [map_mul, ← hπ.star_eq_inv, CStarRing.norm_star_mul_sub_one_of_mem_unitary (hπ.mem_unitary a)]
