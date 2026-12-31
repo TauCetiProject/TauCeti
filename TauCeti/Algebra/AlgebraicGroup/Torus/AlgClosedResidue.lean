@@ -140,22 +140,14 @@ theorem torusCommHopfAlgProperty.exists_eq_inv_mul_mapValue_of_norm_surjective
   let : Algebra E M := (IntermediateField.inclusion le_sup_right).toAlgebra
   have : IsScalarTower K E M := .of_algebraMap_eq fun x ↦ rfl
   have : IsGalois L M := .tower_top_of_isGalois K L M
-  have hTM := hT.baseChange M
-  have : IsReduced (FiniteTypeCommHopfAlgCat.baseChange (K := M) T) :=
-    hTM.geometricallyReduced.isReduced
-  have : ConnectedSpace (PrimeSpectrum (FiniteTypeCommHopfAlgCat.baseChange (K := M) T)) :=
-    hTM.geometricallyConnected.connectedSpace
   have hsplitM : splitTorusCommHopfAlgProperty M (FiniteTypeCommHopfAlgCat.baseChange (K := M) T) :=
     (splitTorusCommHopfAlgProperty M).prop_of_iso
       (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := E) K M T) (hE.baseChange M)
+  have := T.obj.isMulTorsionFree_characterGroup (hT.geometricallyReduced K T)
+    (hT.geometricallyConnected K T) M
   have hsplit : MultiplicativeType.SplitsOver K M T :=
-    Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.1
-      ((DiagonalizableGroup.groupLikeSpannedProperty_iff _ _).1 (hsplitM.groupLikeSpanned M _))
-  have : Group.FG (MultiplicativeType.CharacterGroup K M T) :=
-    GroupLike.instFGOfFiniteType (FiniteTypeCommHopfAlgCat.baseChange (K := M) T)
-  have : IsMulTorsionFree (MultiplicativeType.CharacterGroup K M T) :=
-    isMulTorsionFree_groupLike_of_isReduced_of_connectedSpace M
-      (FiniteTypeCommHopfAlgCat.baseChange (K := M) T)
+    MultiplicativeType.splitsOver_iff_groupLikeSpannedProperty_baseChange.2
+      (hsplitM.groupLikeSpanned M _)
   refine GaloisPoints.exists_eq_inv_mul_mapValue_of_tower (M := M) c hc
     (MultiplicativeType.exists_eq_inv_mul_mapValue_of_splitsOver_of_norm_surjective
       (hN M) hsplit _ fun γ δ ↦ ?_)
