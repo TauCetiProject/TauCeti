@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Airy.Basic
-import TauCeti.Analysis.Calculus.Deriv.Mul
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Airy.Real
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Basic
@@ -292,44 +291,40 @@ theorem airyBi_mul_exp_neg_pi_mul_I_div_three (z : ℂ) :
 theorem deriv_airyAi_neg_eq_deriv_airyAi_rotations (z : ℂ) :
     deriv airyAi (-z) = -(cexp (2 * π * I / 3) * deriv airyAi (z * cexp (π * I / 3)) +
       cexp (-(2 * π * I / 3)) * deriv airyAi (z * cexp (-(π * I / 3)))) := by
-  have h := differentiable_airyAi.mul_deriv_mul_eq_of_forall (a := -1)
-    (fun w ↦ (congrArg airyAi (mul_neg_one w)).trans (airyAi_neg_eq_airyAi_rotations w)) z
-  rw [mul_neg_one, ← Complex.exp_add, ← Complex.exp_add,
-    show π * I / 3 + π * I / 3 = 2 * π * I / 3 by ring,
-    show -(π * I / 3) + -(π * I / 3) = -(2 * π * I / 3) by ring] at h
-  linear_combination -h
+  rw [← neg_mul_exp_neg_two_pi_mul_I_div_three, ← neg_mul_exp_two_pi_mul_I_div_three,
+    deriv_airyAi_mul_exp_neg_two_pi_mul_I_div_three, deriv_airyAi_mul_exp_two_pi_mul_I_div_three,
+    neg_add, ← neg_mul, ← neg_mul, neg_exp_two_pi_mul_I_div_three,
+    neg_exp_neg_two_pi_mul_I_div_three]
+  linear_combination -deriv airyAi (-z) * exp_neg_mul_exp (π * I / 3)
 
 /-- The derivative of DLMF 9.2.15:
 `Bi′(−z) = −(e^{πi/6} Ai′(z e^{πi/3}) + e^{−πi/6} Ai′(z e^{−πi/3}))`. -/
 theorem deriv_airyBi_neg_eq_deriv_airyAi_rotations (z : ℂ) :
     deriv airyBi (-z) = -(cexp (π * I / 6) * deriv airyAi (z * cexp (π * I / 3)) +
       cexp (-(π * I / 6)) * deriv airyAi (z * cexp (-(π * I / 3)))) := by
-  have h := differentiable_airyAi.mul_deriv_mul_eq_of_forall (a := -1)
-    (fun w ↦ (congrArg airyBi (mul_neg_one w)).trans (airyBi_neg_eq_airyAi_rotations w)) z
-  rw [mul_neg_one, ← Complex.exp_add, ← Complex.exp_add,
-    show -(π * I / 6) + π * I / 3 = π * I / 6 by ring,
-    show π * I / 6 + -(π * I / 3) = -(π * I / 6) by ring] at h
-  linear_combination -h
+  rw [deriv_airyBi_eq_deriv_airyAi_rotations, neg_mul_exp_neg_two_pi_mul_I_div_three,
+    neg_mul_exp_two_pi_mul_I_div_three,
+    show -(5 * π * I / 6) = π * I / 6 - π * I by ring,
+    show 5 * π * I / 6 = -(π * I / 6) + π * I by ring,
+    exp_sub_pi_mul_I, exp_add_pi_mul_I, neg_mul, neg_mul, neg_add]
 
 /-- `Bi′(z e^{πi/3}) = i Ai′(z e^{πi/3}) − 2i e^{−πi/3} Ai′(z e^{−πi/3})`. -/
 theorem deriv_airyBi_mul_exp_pi_mul_I_div_three (z : ℂ) :
     deriv airyBi (z * cexp (π * I / 3)) = I * deriv airyAi (z * cexp (π * I / 3)) -
       2 * I * cexp (-(π * I / 3)) * deriv airyAi (z * cexp (-(π * I / 3))) := by
-  have hβ (w : ℂ) := (airyBi_mul_exp_pi_mul_I_div_three w).trans (sub_eq_add_neg _ _)
-  simp only [← neg_mul] at hβ
-  have h := differentiable_airyAi.mul_deriv_mul_eq_of_forall hβ z
-  linear_combination cexp (-(π * I / 3)) * h - (deriv airyBi (z * cexp (π * I / 3)) -
-    I * deriv airyAi (z * cexp (π * I / 3)) + 2 * I * cexp (-(π * I / 3)) *
-      deriv airyAi (z * cexp (-(π * I / 3)))) * exp_neg_mul_exp (π * I / 3)
+  have h := deriv_airyAi_mul_exp_neg_two_pi_mul_I_div_three (z * cexp (π * I / 3))
+  rw [mul_assoc, ← Complex.exp_add, show π * I / 3 + -(2 * π * I / 3) = -(π * I / 3) by ring] at h
+  rw [h]
+  linear_combination (I * (deriv airyAi (z * cexp (π * I / 3)) +
+    I * deriv airyBi (z * cexp (π * I / 3)))) * exp_neg_mul_exp (π * I / 3) +
+      deriv airyBi (z * cexp (π * I / 3)) * I_sq
 
 /-- `Bi′(z e^{−πi/3}) = −i Ai′(z e^{−πi/3}) + 2i e^{πi/3} Ai′(z e^{πi/3})`. -/
 theorem deriv_airyBi_mul_exp_neg_pi_mul_I_div_three (z : ℂ) :
     deriv airyBi (z * cexp (-(π * I / 3))) = -I * deriv airyAi (z * cexp (-(π * I / 3))) +
       2 * I * cexp (π * I / 3) * deriv airyAi (z * cexp (π * I / 3)) := by
-  have h := differentiable_airyAi.mul_deriv_mul_eq_of_forall
-    airyBi_mul_exp_neg_pi_mul_I_div_three z
-  linear_combination cexp (π * I / 3) * h - (deriv airyBi (z * cexp (-(π * I / 3))) +
-    I * deriv airyAi (z * cexp (-(π * I / 3))) - 2 * I * cexp (π * I / 3) *
-      deriv airyAi (z * cexp (π * I / 3))) * exp_neg_mul_exp (π * I / 3)
+  have h := congrArg conj (deriv_airyBi_mul_exp_pi_mul_I_div_three (conj z))
+  simpa [← exp_conj, ← deriv_airyAi_conj, ← deriv_airyBi_conj, map_ofNat, sub_eq_add_neg,
+    neg_div, mul_neg, neg_mul] using h
 
 end Complex

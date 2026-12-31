@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Add
-import Mathlib.Analysis.Calculus.Deriv.CompMul
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import TauCeti.Analysis.Calculus.FDeriv.Smul
@@ -29,9 +28,6 @@ how a first variation is read off from an exact quadratic expansion along a line
 
 `TauCeti.deriv_const_mul_mul_const_of_isUnit`: for units `a` and `b` of a normed algebra,
 `deriv (a f b) = a (deriv f) b`, with no differentiability assumption on `f`.
-
-`Differentiable.mul_deriv_mul_eq_of_forall` differentiates `g(z a) = α f(z b) + β f(z c)`
-to give `a g′(z a) = α b f′(z b) + β c f′(z c)`.
 -/
 
 public section
@@ -111,16 +107,3 @@ theorem deriv_const_mul_mul_const_of_isUnit {𝕜 R : Type*} [NontriviallyNormed
   simp [mul_assoc]
 
 end TauCeti
-
-/-- If `f` is differentiable and `g(z a) = α f(z b) + β f(z c)` for all `z`, then
-`a g′(z a) = α b f′(z b) + β c f′(z c)`. No differentiability of `g` is assumed. -/
-theorem Differentiable.mul_deriv_mul_eq_of_forall {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    {f g : 𝕜 → 𝕜} (hf : Differentiable 𝕜 f)
-    {a b c α β : 𝕜} (h : ∀ z, g (z * a) = α * f (z * b) + β * f (z * c)) (z : 𝕜) :
-    a * deriv g (z * a) = α * b * deriv f (z * b) + β * c * deriv f (z * c) := by
-  have hd (c : 𝕜) : HasDerivAt (fun z ↦ f (z * c)) (deriv f (z * c) * c) z :=
-    (hf (z * c)).hasDerivAt.comp z (hasDerivAt_mul_const c)
-  have h' := deriv_comp_mul_left a g z
-  simp only [mul_comm a z, mul_comm a, smul_eq_mul, h] at h'
-  rw [mul_comm a, ← h', (((hd b).const_mul α).fun_add ((hd c).const_mul β)).deriv]
-  ring
