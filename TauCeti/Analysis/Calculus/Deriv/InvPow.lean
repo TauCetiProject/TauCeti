@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import TauCeti.Analysis.Calculus.Deriv.Comp.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 
 /-!
@@ -16,7 +17,8 @@ Away from the origin, `y ↦ y⁻¹ ^ k` has derivative `-k x⁻¹ ^ (k + 1)` at
 (`TauCeti.hasDerivAt_inv_pow`). This is Mathlib's chain rule for `(y⁻¹) ^ k` with the derivative
 written as a single inverse power, the form in which iterated derivatives of `t⁻¹ ^ k` stay in
 the span of inverse powers. It also gives the derivative of `y ↦ u y⁻¹` at `x ≠ 0`
-(`TauCeti.deriv_comp_inv`).
+(`TauCeti.deriv_comp_inv`), and for a profile `φ : 𝕜 → F` into a topological vector space, the
+derivative `-s⁻¹ (r / s) φ'` of `s ↦ φ(r / s)` at `s ≠ 0` (`HasDerivAt.comp_const_div`).
 -/
 
 public section
@@ -44,3 +46,16 @@ theorem deriv_comp_inv (u : 𝕜 → F) {x : 𝕜} (hx : x ≠ 0) :
     fderiv_eq_smul_deriv]
 
 end TauCeti
+
+/-- The derivative in `s` of `φ(r / s)` is `-s⁻¹ (r / s) φ'`, for `s ≠ 0` and `φ` with derivative
+`φ'` at `r / s`. -/
+theorem HasDerivAt.comp_const_div {𝕜 F : Type*} [NontriviallyNormedField 𝕜]
+    [AddCommGroup F] [TopologicalSpace F] [Module 𝕜 F] [ContinuousAdd F] [ContinuousSMul 𝕜 F]
+    {φ : 𝕜 → F} {φ' : F} {r s : 𝕜}
+    (hφ : HasDerivAt φ φ' (r / s)) (hs : s ≠ 0) :
+    HasDerivAt (fun s ↦ φ (r / s)) ((-(s⁻¹ * (r / s))) • φ') s := by
+  have hdiv : HasDerivAt (fun y ↦ r / y) (-(s⁻¹ * (r / s))) s := by
+    refine ((hasDerivAt_const s r).div (hasDerivAt_id' s) hs).congr_deriv ?_
+    field_simp
+    ring
+  exact hφ.hasFDerivAt.comp_hasDerivAt_of_tvs s hdiv
