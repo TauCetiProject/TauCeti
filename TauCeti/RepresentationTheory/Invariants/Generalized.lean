@@ -20,6 +20,11 @@ under the quotient. The result in the original space is the intersection of the
 H-invariants and the generalized invariants under the full group. This distinction matters
 when a quotient group must act on the result, as for cyclotomic descent.
 
+Over a Noetherian module the filtration is stationary, so that a vector is a generalized invariant
+as soon as all its differences are (`Representation.mem_genInvariants_iff_forall_sub_mem`). For the
+representations on linear maps, composition adds the orders
+(`Representation.comp_mem_genInvariantsFiltration_linHom`).
+
 ## References
 
 * J.-M. Fontaine, *Presque C_p-représentations* (2003), §2.5, pp. 308–309,
@@ -94,6 +99,29 @@ theorem mem_genInvariants_iff {v : V} :
     v ∈ ρ.genInvariants ↔ ∃ n, v ∈ ρ.genInvariantsFiltration n := by
   rw [genInvariants_def, Submodule.mem_iSup_of_directed _
     ρ.monotone_genInvariantsFiltration.directed_le]
+
+/-- Over a Noetherian module the filtration reaches the generalized invariants. -/
+theorem exists_genInvariantsFiltration_eq_genInvariants [IsNoetherian k V] :
+    ∃ n, ρ.genInvariantsFiltration n = ρ.genInvariants := by
+  obtain ⟨n, hn⟩ := monotone_stabilizes_iff_noetherian.2 ‹_›
+    ⟨ρ.genInvariantsFiltration, ρ.monotone_genInvariantsFiltration⟩
+  refine ⟨n, le_antisymm (ρ.genInvariants_def ▸ le_iSup ρ.genInvariantsFiltration n) ?_⟩
+  rw [genInvariants_def]
+  refine iSup_le fun m ↦ ?_
+  rcases le_total n m with h | h
+  · exact (hn m h).ge
+  · exact ρ.monotone_genInvariantsFiltration h
+
+/-- Over a Noetherian module, a vector all of whose differences are generalized invariants is a
+generalized invariant: one length suffices for all the differences. -/
+theorem mem_genInvariants_iff_forall_sub_mem [IsNoetherian k V] {v : V} :
+    v ∈ ρ.genInvariants ↔ ∀ g, ρ g v - v ∈ ρ.genInvariants := by
+  refine ⟨fun hv g ↦ ?_, fun h ↦ ?_⟩
+  · obtain ⟨n, hn⟩ := ρ.mem_genInvariants_iff.1 hv
+    exact ρ.mem_genInvariants_iff.2 ⟨n, ρ.mem_genInvariantsFiltration_succ_iff.1
+      (ρ.monotone_genInvariantsFiltration n.le_succ hn) g⟩
+  · obtain ⟨n, hn⟩ := ρ.exists_genInvariantsFiltration_eq_genInvariants
+    exact ρ.mem_genInvariants_iff.2 ⟨n + 1, ρ.mem_genInvariantsFiltration_succ_iff.2 (hn ▸ h)⟩
 
 /-- The action preserves each step, even for noncommutative monoids. -/
 theorem genInvariantsFiltration_le_comap (n : ℕ) (g : G) :
@@ -227,6 +255,62 @@ theorem mem_genInvariants_quotientToInvariants_iff (H : Subgroup G) [H.Normal]
     {v : invariants (ρ.comp H.subtype)} :
     v ∈ (ρ.quotientToInvariants H).genInvariants ↔ (v : V) ∈ ρ.genInvariants := by
   simp only [mem_genInvariants_iff, mem_genInvariantsFiltration_quotientToInvariants_iff]
+
+/-- The group preserves the filtration of a normal subgroup. -/
+theorem apply_mem_genInvariantsFiltration_comp_subtype (H : Subgroup G) [H.Normal] (g : G) {n : ℕ}
+    {v : V} (hv : v ∈ genInvariantsFiltration (ρ.comp H.subtype) n) :
+    ρ g v ∈ genInvariantsFiltration (ρ.comp H.subtype) n := by
+  induction n generalizing v with
+  | zero => simp_all
+  | succ n ih =>
+    refine mem_genInvariantsFiltration_succ_iff _ |>.2 fun h ↦ ?_
+    convert ih (mem_genInvariantsFiltration_succ_iff _ |>.1 hv
+      ⟨g⁻¹ * h * g, by simpa using ‹H.Normal›.conj_mem h h.property g⁻¹⟩) using 1
+    simp [← mul_apply_eq_comp, ← map_mul, mul_assoc]
+
+section LinHom
+
+variable {W X : Type*} [AddCommGroup W] [Module k W] [AddCommGroup X] [Module k X]
+  {ρ} {σ : Representation k G W} {τ : Representation k G X}
+
+/-- Composition is compatible with the filtrations of the representations on linear maps: the
+orders add. -/
+theorem comp_mem_genInvariantsFiltration_linHom {m n : ℕ} {f : W →ₗ[k] X} {g : V →ₗ[k] W}
+    (hf : f ∈ (linHom σ τ).genInvariantsFiltration m)
+    (hg : g ∈ (linHom ρ σ).genInvariantsFiltration n) :
+    f ∘ₗ g ∈ (linHom ρ τ).genInvariantsFiltration (m + n) := by
+  induction hmn : m + n generalizing m n f g with
+  | zero =>
+    obtain rfl : m = 0 := by omega
+    simp_all
+  | succ N ih =>
+    rcases m with _ | m
+    · simp_all
+    rcases n with _ | n
+    · simp_all
+    refine mem_genInvariantsFiltration_succ_iff _ |>.2 fun x ↦ ?_
+    -- `x • (f ∘ g) - f ∘ g = (x • f - f) ∘ (x • g) + f ∘ (x • g - g)`
+    have h : linHom ρ τ x (f ∘ₗ g) - f ∘ₗ g =
+        (linHom σ τ x f - f) ∘ₗ linHom ρ σ x g + f ∘ₗ (linHom ρ σ x g - g) := by
+      ext v
+      simp
+    rw [h]
+    have hxg : linHom ρ σ x g ∈ (linHom ρ σ).genInvariantsFiltration (n + 1) :=
+      genInvariantsFiltration_le_comap _ (n + 1) x hg
+    exact add_mem
+      (ih (mem_genInvariantsFiltration_succ_iff _ |>.1 hf x) hxg (by omega))
+      (ih hf (mem_genInvariantsFiltration_succ_iff _ |>.1 hg x) (by omega))
+
+/-- The generalized invariants of the representations on linear maps are closed under
+composition. -/
+theorem comp_mem_genInvariants_linHom {f : W →ₗ[k] X} {g : V →ₗ[k] W}
+    (hf : f ∈ (linHom σ τ).genInvariants) (hg : g ∈ (linHom ρ σ).genInvariants) :
+    f ∘ₗ g ∈ (linHom ρ τ).genInvariants := by
+  obtain ⟨m, hm⟩ := (linHom σ τ).mem_genInvariants_iff.1 hf
+  obtain ⟨n, hn⟩ := (linHom ρ σ).mem_genInvariants_iff.1 hg
+  exact mem_genInvariants_iff _ |>.2 ⟨m + n, comp_mem_genInvariantsFiltration_linHom hm hn⟩
+
+end LinHom
 
 end Group
 
