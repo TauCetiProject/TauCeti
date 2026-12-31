@@ -62,6 +62,8 @@ covariant derivatives `∇ʲ`, `j ≤ m`.
 ## Main results
 
 * `TauCeti.sectionPrincipalCoefficient_smulRight`: `A_x(ξ ⊗ v) = σ(P)(ξ) v`.
+* `TauCeti.apply_eq_sum_smul_add_sum_sectionPrincipalSymbol_of_eventuallyEq`: the expansion
+  `(P σ)(x) = ∑ₐ uₐ(x) (P sₐ)(x) + ∑ₐ σ(P)(duₐ) sₐ(x)` of `P` on a section `σ = ∑ₐ uₐ sₐ` near `x`.
 * `CovariantDerivative.apply_eq_sectionPrincipalCoefficient_add_zerothCoefficient`: the
   expansion `(P σ)(x) = A_x((∇σ)(x)) + B_x(σ(x))`.
 * `CovariantDerivative.forall_apply_eq_add_iff`: uniqueness of the coefficients.
@@ -205,6 +207,30 @@ theorem contMDiff_sectionPrincipalCoefficient [BoundarylessManifold I M]
   simp only [S, ContMDiffSection.coe_sum, Finset.sum_apply, ContMDiffSection.coe_sub,
     Pi.sub_apply, ContMDiffSection.smul_apply]
   exact Finset.sum_congr rfl fun j _ ↦ sectionPrincipalSymbol_mvfderiv_of_order_one _ P (u j) (τ j)
+
+/-! ### Expansion in a local frame -/
+
+omit [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] in
+/-- **A first-order operator on a section expanded in a local frame.** If `σ = ∑ₐ uₐ sₐ` near an
+interior point `x`, for smooth functions `uₐ` and smooth sections `sₐ`, then an operator `P` of
+order at most one satisfies `(P σ)(x) = ∑ₐ uₐ(x) (P sₐ)(x) + ∑ₐ σ(P)(duₐ) sₐ(x)`. -/
+theorem apply_eq_sum_smul_add_sum_sectionPrincipalSymbol_of_eventuallyEq {α : Type*} [Fintype α]
+    (hx : I.IsInteriorPoint x)
+    (P : differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ 1)
+    {σ : Cₛ^∞⟮I; F, V⟯} {u : α → C^∞⟮I, M; ℝ⟯} {s : α → Cₛ^∞⟮I; F, V⟯}
+    (h : ∀ᶠ y in 𝓝 x, σ y = ∑ a, u a y • s a y) :
+    (P : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; F', W⟯) σ x =
+      ∑ a, u a x • (P : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; F', W⟯) (s a) x +
+        ∑ a, sectionPrincipalSymbol I hx P (mvfderiv I (u a) x) (s a x) := by
+  have h0 := differentialOperators_section_apply_eq_zero_of_eventuallyEq P.property
+    (s := σ - ∑ a, u a • s a) (x := x) (h.mono fun y hy ↦ by
+      simp [hy, ContMDiffSection.coe_sum, ContMDiffSection.smul_apply])
+  rw [map_sub, ContMDiffSection.coe_sub, Pi.sub_apply, sub_eq_zero, map_sum,
+    ContMDiffSection.coe_sum, Finset.sum_apply] at h0
+  rw [h0, ← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl fun a _ ↦ by
+    rw [sectionPrincipalSymbol_mvfderiv_of_order_one]
+    abel
 
 end TauCeti
 

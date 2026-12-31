@@ -16,7 +16,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.SmulRight
 import TauCeti.Geometry.Manifold.VectorBundle.GramSchmidt
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Dual
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Inner
-import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
+import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
 # Weak unique continuation for operators of Dirac type
@@ -26,9 +26,10 @@ boundaryless Riemannian manifold `M`, and let `D : Γ(V) → Γ(W)` be a first-o
 type (`TauCeti.IsDiracType`). If a smooth section `σ` satisfies `‖D σ‖ ≤ L ‖σ‖` near every point of
 a connected set, with a bound `L` depending on the point, and vanishes near one point of the set,
 then it vanishes near every point of the set
-(`TauCeti.IsDiracType.eventually_eq_zero_of_isPreconnected`). In particular a solution of
-`(D + B) σ = 0` on a connected manifold, for a locally essentially bounded potential `B`, which
-vanishes on a nonempty open set is zero (`TauCeti.IsDiracType.eq_zero_of_ae_apply_add_eq_zero`).
+(`TauCeti.IsDiracType.eventually_eq_zero_of_isPreconnected`). In particular a smooth section `σ`
+with `D σ + B σ = 0` almost everywhere on a connected manifold, for a locally essentially bounded
+potential `B`, which vanishes on a nonempty open set is zero
+(`TauCeti.IsDiracType.eq_zero_of_ae_apply_add_eq_zero`).
 
 The points near which `σ` vanishes form an open set, so it is enough to show that this set is
 relatively closed. Near a limit point `q` take smooth orthonormal frames `eᵢ` of `TM`, `sₐ` of `V`
@@ -50,8 +51,8 @@ the Euclidean theorem, which rests on a Carleman estimate, applies
 * `TauCeti.IsDiracType.eq_zero_of_eventually_eq_zero`: weak unique continuation on a connected
   manifold.
 * `TauCeti.IsDiracType.dense_setOf_ne_zero`: a nonzero solution is nonzero on a dense set.
-* `TauCeti.IsDiracType.eq_zero_of_ae_apply_add_eq_zero`: weak unique continuation with a locally
-  essentially bounded potential.
+* `TauCeti.IsDiracType.eq_zero_of_ae_apply_add_eq_zero`: weak unique continuation for smooth
+  solutions with a locally essentially bounded potential.
 
 ## References
 
@@ -78,50 +79,24 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] {q : M}
 
-/-- A smooth function on `M` read in a chart is smooth. -/
-private theorem contDiffOn_comp_extChartAt_symm {G : Type*} [NormedAddCommGroup G]
-    [NormedSpace ℝ G] {f : M → G} (hf : ContMDiff I 𝓘(ℝ, G) ∞ f) :
-    ContDiffOn ℝ ∞ (fun x ↦ f ((extChartAt I q).symm x)) (extChartAt I q).target :=
-  contMDiffOn_iff_contDiffOn.1 (hf.comp_contMDiffOn (contMDiffOn_extChartAt_symm q))
-
-/-- A vector field on `M` read in the chart at `q`, as a map on the model space. -/
-private def chartField (q : M) (e : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯) (x : E) : E :=
-  mfderiv I 𝓘(ℝ, E) (extChartAt I q) ((extChartAt I q).symm x) (e ((extChartAt I q).symm x))
-
-/-- A smooth vector field read in a chart is smooth. -/
-private theorem contDiffOn_chartField (q : M) (e : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯) :
-    ContDiffOn ℝ ∞ (chartField q e) (extChartAt I q).target := by
-  have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
-  refine ((Manifold.contDiffOn_trivializationAt_extChartAt_symm (n := ∞) e q
-    (V := univ) e.contMDiff.contMDiffOn).mono fun z hz ↦ ⟨hz, mem_univ _⟩).congr fun z hz ↦ ?_
-  have hz' : (extChartAt I q).symm z ∈ (chartAt H q).source := by
-    simpa using (extChartAt I q).map_target hz
-  refine (congrArg (fun T ↦ T (e ((extChartAt I q).symm z)))
-    (TangentBundle.continuousLinearMapAt_trivializationAt (I := I) hz')).symm.trans ?_
-  exact congrFun ((trivializationAt E (TangentSpace I : M → Type _) q).coe_linearMapAt_of_mem
-    (R := ℝ) (by simpa using hz')) _
-
 /-- The derivatives of smooth functions along a vector field, read in a chart. -/
 private theorem fderiv_toLp_comp_extChartAt_symm {α : Type*} [Finite α] (u : α → C^∞⟮I, M; ℝ⟯)
     (e : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯) {x : E}
     (hx : (extChartAt I q).target ∈ 𝓝 x) :
-    fderiv ℝ (fun x ↦ WithLp.toLp 2 fun a ↦ u a ((extChartAt I q).symm x)) x (chartField q e x) =
+    fderiv ℝ (fun x ↦ WithLp.toLp 2 fun a ↦ u a ((extChartAt I q).symm x)) x
+        (VectorField.mpullback 𝓘(ℝ, E) I (extChartAt I q).symm e x) =
       WithLp.toLp 2 fun a ↦
         mvfderiv I (u a) ((extChartAt I q).symm x) (e ((extChartAt I q).symm x)) := by
   have := Fintype.ofFinite α
-  have hxt := mem_of_mem_nhds hx
   have hd (a : α) : DifferentiableAt ℝ (u a ∘ (extChartAt I q).symm) x :=
-    ((contDiffOn_comp_extChartAt_symm (u a).contMDiff).contDiffAt hx).differentiableAt
+    (((u a).contMDiff.contDiffOn_comp_extChartAt_symm q).contDiffAt hx).differentiableAt
       (by simp)
   have hf : DifferentiableAt ℝ (fun x ↦ WithLp.toLp 2 fun a ↦ u a ((extChartAt I q).symm x)) x :=
     differentiableAt_euclidean.2 hd
   ext a
   have h1 := ((EuclideanSpace.proj (𝕜 := ℝ) a).hasFDerivAt.comp x hf.hasFDerivAt).fderiv
-  have h2 := mfderiv_eq_fderiv_comp_mfderiv_extChartAt ((extChartAt I q).map_target hxt)
-    (by rw [(extChartAt I q).right_inv hxt]; exact hd a)
-  rw [(extChartAt I q).right_inv hxt] at h2
-  exact (congrArg (fun T ↦ T (chartField q e x)) h1).symm.trans
-    (congrArg (fun T ↦ T (e ((extChartAt I q).symm x))) h2).symm
+  exact (congrArg (fun T ↦ T (VectorField.mpullback 𝓘(ℝ, E) I (extChartAt I q).symm e x))
+    h1).symm.trans (fderiv_chart_apply_mpullback hx)
 
 end Chart
 
@@ -162,25 +137,6 @@ private theorem contMDiff_symbolCoeff
     fun x ↦ (he x).clm_bundle_smulRight (s.contMDiff x)
   refine (t.contMDiff.inner_bundle hθ).congr fun x ↦ ?_
   rw [symbolCoeff, sectionPrincipalCoefficient_smulRight]
-
-omit [BoundarylessManifold I M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)] in
-/-- A first-order operator on a section which is `∑ₐ uₐ sₐ` near `x`. -/
-private theorem apply_eq_sum_of_eventually_eq_sum {x : M} [Fintype α] (hx : I.IsInteriorPoint x)
-    (D : differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ 1)
-    {σ : Cₛ^∞⟮I; F, V⟯} {u : α → C^∞⟮I, M; ℝ⟯} {s : α → Cₛ^∞⟮I; F, V⟯}
-    (h : ∀ᶠ y in 𝓝 x, σ y = ∑ a, u a y • s a y) :
-    (D : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; F', W⟯) σ x =
-      ∑ a, u a x • (D : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; F', W⟯) (s a) x +
-        ∑ a, sectionPrincipalSymbol I hx D (mvfderiv I (u a) x) (s a x) := by
-  have h0 := differentialOperators_section_apply_eq_zero_of_eventuallyEq D.property
-    (s := σ - ∑ a, u a • s a) (x := x) (h.mono fun y hy ↦ by
-      simp [hy, ContMDiffSection.coe_sum, ContMDiffSection.smul_apply])
-  rw [map_sub, ContMDiffSection.coe_sub, Pi.sub_apply, sub_eq_zero, map_sum,
-    ContMDiffSection.coe_sum, Finset.sum_apply] at h0
-  rw [h0, ← Finset.sum_add_distrib]
-  exact Finset.sum_congr rfl fun a _ ↦ by
-    rw [sectionPrincipalSymbol_mvfderiv_of_order_one]
-    abel
 
 variable [Fintype α] [Fintype β]
 
@@ -240,7 +196,8 @@ private theorem sum_symbolMatrix_mvfderiv [Fintype ι] {y : M}
     ∑ i, symbolMatrix D (e i) s t y (WithLp.toLp 2 fun a ↦ mvfderiv I (u a) y (e i y)) =
       T.repr ((D : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; F', W⟯) σ y -
         ∑ a, u a y • (D : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; F', W⟯) (s a) y) := by
-  rw [apply_eq_sum_of_eventually_eq_sum BoundarylessManifold.isInteriorPoint D h,
+  rw [apply_eq_sum_smul_add_sum_sectionPrincipalSymbol_of_eventuallyEq
+      BoundarylessManifold.isInteriorPoint D h,
     add_sub_cancel_left]
   simp only [symbolMatrix_eq_repr S hS T hT, ← map_sum]
   congr 1
@@ -269,13 +226,25 @@ private theorem IsDiracType.isCliffordFrameOn (hD : IsDiracType D) {q : M} {A : 
     (he : ∀ y ∈ A, Orthonormal ℝ (e · y) ∧ ⊤ ≤ Submodule.span ℝ (range (e · y)))
     (hs : ∀ y ∈ A, Orthonormal ℝ (s · y) ∧ ⊤ ≤ Submodule.span ℝ (range (s · y)))
     (ht : ∀ y ∈ A, Orthonormal ℝ (t · y) ∧ ⊤ ≤ Submodule.span ℝ (range (t · y)))
-    {U : Set E} (hU : U ⊆ (extChartAt I q).target) (hUA : MapsTo (extChartAt I q).symm U A) :
+    {U : Set E} (hUo : IsOpen U) (hU : U ⊆ (extChartAt I q).target)
+    (hUA : MapsTo (extChartAt I q).symm U A) :
     IsCliffordFrameOn (fun i x ↦ symbolMatrix D (e i) s t ((extChartAt I q).symm x))
-      (fun i ↦ chartField q (e i)) U := by
+      (fun i ↦ VectorField.mpullback 𝓘(ℝ, E) I (extChartAt I q).symm (e i)) U := by
   classical
   refine .of_inner_add_inner (fun x hx ↦ ?_) fun x hx i j v w ↦ ?_
-  · obtain ⟨L, hL⟩ := isInvertible_mfderiv_extChartAt (I := I)
-      ((extChartAt I q).map_target (hU hx))
+  · have hy := (extChartAt I q).map_target (hU hx)
+    obtain ⟨L, hL⟩ := isInvertible_mfderiv_extChartAt (I := I) hy
+    -- On the open set `U` the model range is a neighbourhood, so the pulled-back frame is the
+    -- image of the frame under the differential of the chart.
+    have hr : range I ∈ 𝓝 (extChartAt I q ((extChartAt I q).symm x)) := by
+      rw [(extChartAt I q).right_inv (hU hx)]
+      exact mem_of_superset (hUo.mem_nhds hx) (hU.trans (extChartAt_target_subset_range q))
+    have hval : (fun i ↦ VectorField.mpullback 𝓘(ℝ, E) I (extChartAt I q).symm (e i) x) =
+        fun i ↦ mfderiv I 𝓘(ℝ, E) (extChartAt I q) ((extChartAt I q).symm x)
+          (e i ((extChartAt I q).symm x)) := funext fun i ↦ by
+      have h := VectorField.mpullback_extChartAt_symm_apply_eq_mfderiv (e i) hy hr
+      rwa [(extChartAt I q).right_inv (hU hx)] at h
+    rw [hval]
     have h := (he _ (hUA hx)).2
     rw [top_le_iff] at h
     have h' := congrArg (Submodule.map (mfderiv I 𝓘(ℝ, E) (extChartAt I q)
@@ -324,8 +293,8 @@ private theorem contDiffOn_symbolMatrix_comp_extChartAt_symm
       (extChartAt I q).target := by
   refine contDiffOn_clm_apply.2 fun v ↦ contDiffOn_euclidean.2 fun b ↦ ?_
   simp only [symbolMatrix_apply]
-  exact ContDiffOn.sum fun a _ ↦ (contDiffOn_comp_extChartAt_symm
-    (contMDiff_symbolCoeff e (s a) (t b))).mul contDiffOn_const
+  exact ContDiffOn.sum fun a _ ↦
+    ((contMDiff_symbolCoeff e (s a) (t b)).contDiffOn_comp_extChartAt_symm q).mul contDiffOn_const
 
 variable [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ F V] [IsContMDiffRiemannianBundle I ∞ F' W]
@@ -357,20 +326,26 @@ private theorem IsDiracType.apply_eq_zero_of_mapsTo [Finite ι] [Finite α] [Fin
     simpa [hu, real_inner_comm] using h.symm
   have hn (y : E) (hy : y ∈ U) : (extChartAt I q).target ∈ 𝓝 y :=
     mem_of_superset (hU.mem_nhds hy) hUt
-  have hzero := (hD.isCliffordFrameOn he hs ht hUt
+  have hzero := (hD.isCliffordFrameOn he hs ht hU hUt
     hUA).eqOn_zero_of_isPreconnected_of_eventuallyEq_zero hU hUc
     (fun i ↦ ((contDiffOn_symbolMatrix_comp_extChartAt_symm q (e i) s t).mono hUt).of_le (by simp))
-    (fun i ↦ ((contDiffOn_chartField q (e i)).mono hUt).of_le (by simp))
+    (fun i ↦ (((contMDiffOn_univ.2 (e i).contMDiff).contDiffOn_mpullback_extChartAt_symm
+      (n := ∞) (by simp)).mono fun w hw ↦ ⟨interior_maximal hUt hU hw, mem_univ _⟩).of_le
+        (by simp))
     (u := fun x ↦ WithLp.toLp 2 fun a ↦ u a ((extChartAt I q).symm x))
-    (contDiffOn_euclidean.2 fun a ↦ ((contDiffOn_comp_extChartAt_symm
-      (u a).contMDiff).mono hUt).of_le (by simp))
+    (contDiffOn_euclidean.2 fun a ↦ (((u a).contMDiff.contDiffOn_comp_extChartAt_symm q).mono
+      hUt).of_le (by simp))
     (fun y hy ↦ ⟨L + Fintype.card α * C, ?_⟩) hz ?_ hx
   · rw [hexp _ (hUA hx)]
     exact Finset.sum_eq_zero fun a _ ↦ by
-      rw [show u a ((extChartAt I q).symm x) = 0 from congrArg (fun v ↦ v.ofLp a) hzero, zero_smul]
+      have h0 : u a ((extChartAt I q).symm x) = 0 := by
+        simpa using congrArg (fun v ↦ v.ofLp a) hzero
+      rw [h0, zero_smul]
   · filter_upwards [hU.mem_nhds hy] with w hw
     have hwA := hUA hw
-    rw [frameDiffOperator_def]
+    -- The pulled-back frame takes values in `TangentSpace 𝓘(ℝ, E) w`, which is `E` only by
+    -- definition, so `frameDiffOperator_def` is applied by unification rather than by `rw`.
+    refine (congrArg norm (frameDiffOperator_def _ _)).trans_le ?_
     simp only [fderiv_toLp_comp_extChartAt_symm u _ (hn w hw)]
     exact norm_sum_symbolMatrix_le _
       (congrFun (OrthonormalBasis.coe_mk (he _ hwA).1 (he _ hwA).2))
