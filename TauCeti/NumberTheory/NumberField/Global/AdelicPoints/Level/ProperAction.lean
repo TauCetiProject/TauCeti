@@ -21,7 +21,7 @@ Let `G = Spec H` be an affine group of finite type over a number field `K`, let 
 level in `G(𝔸_{K,f})` and let `K_∞` be a subgroup of `G(K_∞)`. The rational points `G(K)` act on
 `G(𝔸_K)` and on the coset space `G(𝔸_K)/K_∞U` by left multiplication through the diagonal, and the
 level quotient `X_U = G(K)\G(𝔸_K)/K_∞U` is the orbit space
-(`TauCeti.AdelicPoints.LevelQuotient.homeomorphOrbitRelQuotient`). This file shows that the action
+(`TauCeti.AdelicPoints.LevelQuotient.orbitRelQuotientHomeomorph`). This file shows that the action
 is properly discontinuous and that `X_U` is Hausdorff.
 
 The subgroup `K_∞U` need not be compact: it may contain the identity component `A_G(ℝ)^0` of the
@@ -239,6 +239,6 @@ theorem LevelQuotient.t2Space (hU : IsCompact (U : Set (FiniteAdelicPoints (𝓞
   have : T2Space (orbitRel.Quotient (WithConv (H →ₐ[K] K))
       (AdelicPoints (𝓞 K) K H ⧸ levelSubgroup U Kinf)) :=
     t2Space_of_properlyDiscontinuousSMul_of_t2Space
-  exact (homeomorphOrbitRelQuotient U Kinf).symm.t2Space
+  exact (orbitRelQuotientHomeomorph U Kinf).symm.t2Space
 
 end TauCeti.AdelicPoints

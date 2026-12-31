@@ -141,14 +141,9 @@ theorem isCoveringMap_orbitRelQuotientMap [T2Space X] (φ : X →[G] Y) (hφ : I
   have : T2Space (φ.orbitRelQuotientMap ⁻¹' (Quotient.mk (orbitRel G Y) '' U)) := by
     have hr : φ.orbitRelQuotientMap ⁻¹' (Quotient.mk (orbitRel G Y) '' U) =
         Set.range ((φ ⁻¹' U).domRestrict (Quotient.mk'' : X → orbitRel.Quotient G X)) := by
-      rw [Set.range_domRestrict]
       ext q
-      constructor
-      · rintro ⟨u, hu, hq⟩
-        obtain ⟨x, rfl, hx⟩ := (φ.orbitRelQuotientMap_eq_mk_iff Function.surjective_id).1 hq.symm
-        exact ⟨x, hu, hx⟩
-      · rintro ⟨x, hx, rfl⟩
-        exact ⟨φ x, hx, (φ.orbitRelQuotientMap_mk x).symm⟩
+      simp [eq_comm (b := φ.orbitRelQuotientMap q),
+        φ.orbitRelQuotientMap_eq_mk_iff Function.surjective_id, and_comm]
     exact hr ▸ he.isEmbedding.toHomeomorph.t2Space
   have hS := hW.preimage (φ.continuous_orbitRelQuotientMap hφ.continuous)
   have hp := (φ.isProperMap_orbitRelQuotientMap hφp Function.surjective_id).restrictPreimage

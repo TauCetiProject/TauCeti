@@ -54,7 +54,7 @@ class set is a point, while `X_U` is `SL₂(ℤ)\SL₂(ℝ)`.
   components.
 * `TauCeti.AdelicPoints.instMulActionRational`: the action of `G(K)` on `G(𝔸_K)` by left
   multiplication through the diagonal. It descends to every coset space of `G(𝔸_K)`.
-* `TauCeti.AdelicPoints.LevelQuotient.homeomorphOrbitRelQuotient`: `X_U` is the orbit space of
+* `TauCeti.AdelicPoints.LevelQuotient.orbitRelQuotientHomeomorph`: `X_U` is the orbit space of
   `G(K)` on `G(𝔸_K)/K_∞U`.
 * `TauCeti.AdelicPoints.LevelQuotient.levelMap`: the level map `X_{U'} → X_U`.
 * `TauCeti.AdelicPoints.LevelQuotient.translate`: the Hecke translation `X_{g U g⁻¹} ≃ₜ X_U`.
@@ -271,25 +271,25 @@ theorem mk_mul_finiteEmbed_of_mem {x : AdelicPoints R K H} {u : FiniteAdelicPoin
 variable (U Kinf) in
 /-- **The level quotient as an orbit space**: `X_U = G(K)\G(𝔸_K)/K_∞U` is homeomorphic to the
 orbit space of `G(K)` on `G(𝔸_K)/K_∞U`. -/
-noncomputable def homeomorphOrbitRelQuotient :
+noncomputable def orbitRelQuotientHomeomorph :
     LevelQuotient U Kinf ≃ₜ
       orbitRel.Quotient (WithConv (H →ₐ[K] K)) (AdelicPoints R K H ⧸ levelSubgroup U Kinf) :=
   doubleCosetRangeHomeomorphOrbitRelQuotient (diagonal R K H) (rational_smul_quotientGroup_mk _)
 
 /-- The class of `x` in the level quotient corresponds to the orbit of the coset `x K_∞U`. -/
 @[simp]
-theorem homeomorphOrbitRelQuotient_mk (x : AdelicPoints R K H) :
-    homeomorphOrbitRelQuotient U Kinf (mk U Kinf x) =
+theorem orbitRelQuotientHomeomorph_mk (x : AdelicPoints R K H) :
+    orbitRelQuotientHomeomorph U Kinf (mk U Kinf x) =
       Quotient.mk _ (x : AdelicPoints R K H ⧸ levelSubgroup U Kinf) :=
   mk_def U Kinf x ▸
     doubleCosetRangeHomeomorphOrbitRelQuotient_mk _ (rational_smul_quotientGroup_mk _) x
 
 /-- The orbit of the coset `x K_∞U` corresponds to the class of `x` in the level quotient. -/
 @[simp]
-theorem homeomorphOrbitRelQuotient_symm_mk (x : AdelicPoints R K H) :
-    (homeomorphOrbitRelQuotient U Kinf).symm
+theorem orbitRelQuotientHomeomorph_symm_mk (x : AdelicPoints R K H) :
+    (orbitRelQuotientHomeomorph U Kinf).symm
         (Quotient.mk _ (x : AdelicPoints R K H ⧸ levelSubgroup U Kinf)) = mk U Kinf x := by
-  rw [Homeomorph.symm_apply_eq, homeomorphOrbitRelQuotient_mk]
+  rw [Homeomorph.symm_apply_eq, orbitRelQuotientHomeomorph_mk]
 
 /-! ### Level maps -/
 

@@ -91,13 +91,11 @@ private theorem coe_cosetHom (hU : U' ≤ U) (hK : Kinf' ≤ Kinf) :
 /-- In terms of the orbit spaces of the rational points, the level map is induced by the
 projection of coset spaces. -/
 private theorem levelMap_eq (hU : U' ≤ U) (hK : Kinf' ≤ Kinf) :
-    levelMap hU hK (R := R) = (homeomorphOrbitRelQuotient U Kinf).symm ∘
-      (cosetHom hU hK).orbitRelQuotientMap ∘ homeomorphOrbitRelQuotient U' Kinf' := by
+    levelMap hU hK (R := R) = (orbitRelQuotientHomeomorph U Kinf).symm ∘
+      (cosetHom hU hK).orbitRelQuotientMap ∘ orbitRelQuotientHomeomorph U' Kinf' := by
   ext q
   obtain ⟨x, rfl⟩ := mk_surjective U' Kinf' q
-  rw [Function.comp_apply, Function.comp_apply, homeomorphOrbitRelQuotient_mk,
-    MulActionHom.orbitRelQuotientMap_mk, levelMap_mk, coe_cosetHom,
-    Subgroup.quotientMapOfLE_apply_mk, homeomorphOrbitRelQuotient_symm_mk]
+  simp [coe_cosetHom]
 
 /-- The projection `G(𝔸_K)/K_∞U' → G(𝔸_K)/K_∞U` is proper for `U` compact. -/
 private theorem isProperMap_cosetHom (h : U' ≤ U)
@@ -124,9 +122,9 @@ theorem isProperMap_levelMap (h : U' ≤ U) (hU : IsCompact (U : Set (FiniteAdel
     (Kinf : Subgroup (InfinitePoints K H)) :
     IsProperMap (levelMap h (le_refl Kinf) (R := R)) := by
   rw [levelMap_eq]
-  exact (homeomorphOrbitRelQuotient U Kinf).symm.isProperMap.comp
+  exact (orbitRelQuotientHomeomorph U Kinf).symm.isProperMap.comp
     (((cosetHom h le_rfl).isProperMap_orbitRelQuotientMap (isProperMap_cosetHom h hU Kinf)
-      Function.surjective_id).comp (homeomorphOrbitRelQuotient U' Kinf).isProperMap)
+      Function.surjective_id).comp (orbitRelQuotientHomeomorph U' Kinf).isProperMap)
 
 /-! ### The action of `U/U'` -/
 
@@ -197,6 +195,7 @@ private theorem quotientGroup_mk_smul_eq_translate (h : U' ≤ U) [(U'.subgroupO
   rw [MulAction.compHom_smul_def, QuotientGroup.lift_mk, Equiv.Perm.smul_def, translateHom_apply]
 
 /-- The class of `u ∈ U` sends the class of `x` in `X_{U'}` to the class of `x u⁻¹`. -/
+@[simp]
 theorem quotientGroup_mk_smul_mk (h : U' ≤ U) [(U'.subgroupOf U).Normal] (u : U)
     (x : AdelicPoints R K H) :
     letI := mulActionQuotientSubgroupOf Kinf h
@@ -276,11 +275,9 @@ theorem isCancelSMul_quotient_levelSubgroup
     (hU : IsCompact (U : Set (FiniteAdelicPoints (𝓞 K) K H)))
     (hK : IsCompact ((levelSubgroup ⊥ Kinf ⊓ normOne K H : Subgroup (AdelicPoints (𝓞 K) K H)) :
       Set (AdelicPoints (𝓞 K) K H))) :
-    IsCancelSMul (WithConv (H →ₐ[K] K)) (AdelicPoints (𝓞 K) K H ⧸ levelSubgroup U Kinf) := by
-  refine isCancelSMul_iff_eq_one_of_smul_eq.2 fun γ q hq ↦ ?_
-  induction q using QuotientGroup.induction_on with | H x => ?_
-  rwa [← mem_stabilizer_iff, stabilizer_quotientGroup_mk_levelSubgroup_eq_bot (htf _) hU hK,
-    Subgroup.mem_bot] at hq
+    IsCancelSMul (WithConv (H →ₐ[K] K)) (AdelicPoints (𝓞 K) K H ⧸ levelSubgroup U Kinf) :=
+  isCancelSMul_iff_stabilizer_eq_bot.2 <| QuotientGroup.mk_surjective.forall.2 fun _ ↦
+    stabilizer_quotientGroup_mk_levelSubgroup_eq_bot (htf _) hU hK
 
 namespace LevelQuotient
 
