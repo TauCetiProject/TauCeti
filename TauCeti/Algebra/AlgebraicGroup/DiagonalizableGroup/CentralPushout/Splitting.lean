@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.CentralPushout.Points
 import TauCeti.Algebra.Bialgebra.Hom.CodRestrictOfInjective
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
+import TauCeti.Algebra.MonoidAlgebra.MapDomain
 
 /-!
 # Splittings of `(G × D(Y)) / D(X) → D(Z)`
@@ -93,12 +94,10 @@ private theorem graph_ι_mem_range (q : centralPushout hε hp) :
     coalgHom_apply_mem_weightSpace (graph f).toCoalgHom
       (by rw [← BialgHom.comp_toCoalgHom, mapDomainBialgHom_comp_graph, hf])
       ((mem_range_ι_iff hε hp).mp ⟨q, rfl⟩)
-  rw [weightSpace_mapDomainBialgHom, MonoidAlgebra.supported_eq_span_single] at hq
-  rw [BialgHom.comp_apply, ← Subalgebra.mem_toSubmodule]
-  refine Submodule.span_le.mpr ?_ hq
-  rintro _ ⟨y, hy, rfl⟩
-  obtain ⟨z, rfl⟩ := hjp (by simpa using hy)
-  exact ⟨MonoidAlgebra.single z 1, by simp⟩
+  rw [weightSpace_mapDomainBialgHom, MonoidAlgebra.mem_supported] at hq
+  obtain ⟨a, ha⟩ := (MonoidAlgebra.mem_range_mapDomain_iff (f := j) _).mpr fun y hy ↦
+    hjp (by simpa using hq hy)
+  exact ⟨a, (congrFun (MonoidAlgebra.coe_mapDomainBialgHom R j) a).trans ha⟩
 
 /-- **The splitting given by an extension of the inverse of `D(X) → G` to `D(Y)`.** If
 `f : D(Y) → G` restricts to the inverse of `D(X) → G`, this is the coordinate map of the
