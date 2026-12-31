@@ -30,6 +30,7 @@ namespace AlgebraicGeometry
 
 /-- The image ideal sheaf of the morphism `M~ ⟶ 𝒪_{Spec A}` given by a linear map `ℓ : M → A` is
 the ideal sheaf of the image of `ℓ`. -/
+@[simp]
 theorem imageIdealSheaf_tilde_map_comp_tildeSelf_hom {A : CommRingCat.{u}} {M : ModuleCat.{u} A}
     (ℓ : M ⟶ ModuleCat.of A A) :
     Scheme.Modules.Hom.imageIdealSheaf (tilde.map ℓ ≫ tildeSelf.hom) =

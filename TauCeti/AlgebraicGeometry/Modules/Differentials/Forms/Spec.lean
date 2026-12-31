@@ -26,12 +26,14 @@ of quasi-coherent sheaves, whose image is the ideal sheaf of the image of the li
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.specFormsHomUnit_app_exteriorPowerMk_d`: its value on the form
+  `da₁ ∧ ⋯ ∧ da_d` given by elements of `A`.
 * `TauCeti.AlgebraicGeometry.imageIdealSheaf_specFormsHomUnit`: its image ideal sheaf.
 -/
 
 public section
 
-open CategoryTheory MonoidalCategory AlgebraicGeometry Scheme.Modules KaehlerDifferential
+open CategoryTheory MonoidalCategory Opposite AlgebraicGeometry Scheme.Modules KaehlerDifferential
 
 namespace TauCeti.AlgebraicGeometry
 
@@ -57,6 +59,31 @@ theorem specFormsHomUnit_def (A : CommRingCat.{u}) [Algebra R A] {d : ℕ}
       (tildeExteriorPowerIso d (.of A Ω[A⁄R])).inv ≫
         tilde.map (N := .of A A) (ModuleCat.ofHom ℓ) ≫ tildeSelf.hom :=
   (rfl)
+
+/-- On sections over any open `U`, `specFormsHomUnit R A ℓ` sends the form `da₁ ∧ ⋯ ∧ da_d` given
+by elements `a₁, …, a_d` of `A` to the function `ℓ (da₁ ∧ ⋯ ∧ da_d)`. -/
+@[simp]
+theorem specFormsHomUnit_app_exteriorPowerMk_d (A : CommRingCat.{u}) [Algebra R A] {d : ℕ}
+    (ℓ : ⋀[A]^d Ω[A⁄R] →ₗ[A] A) (U : (Spec A).Opens) (a : Fin d → A) :
+    (specFormsHomUnit R A ℓ).app U
+        (((Spec A).relativeDifferentials R).exteriorPowerMk (R := (Spec A).sheaf) (op U) fun i ↦
+          ((Spec A).universalDerivation R).d (algebraMap A Γ(Spec A, U) (a i))) =
+      (algebraMap A Γ(Spec A, U)
+        (ℓ (exteriorPower.ιMulti A d fun i ↦ D R A (a i))) : Γ(Spec A, U)) := by
+  -- The four factors of `specFormsHomUnit` are evaluated in turn.
+  have h₁ := (SheafOfModules.exteriorPower_map_val_app_mk (R := (Spec A).sheaf) d
+    (relativeDifferentialsSpecIso R A).hom (op U) fun i ↦
+      ((Spec A).universalDerivation R).d (algebraMap A Γ(Spec A, U) (a i))).trans
+    (congrArg ((tilde (.of A Ω[A⁄R])).exteriorPowerMk (R := (Spec A).sheaf) (op U))
+      (funext fun i ↦ relativeDifferentialsSpecIso_hom_app_d R A U (a i)))
+  have h₂ := tildeExteriorPowerIso_inv_toOpen_mk d (.of A Ω[A⁄R]) U fun i ↦ D R A (a i)
+  have h₃ := tilde_map_val_app_toOpen (M := (ModuleCat.of A Ω[A⁄R]).exteriorPower d)
+    (N := .of A A) (ModuleCat.ofHom ℓ) U (exteriorPower.ιMulti A d fun i ↦ D R A (a i))
+  rw [specFormsHomUnit_def]
+  -- A composite of morphisms of sheaves of modules acts on sections by the successive maps, and
+  -- `tildeSelf` acts as the identity, both by definition.
+  exact (congrArg _ (congrArg _ h₁)).trans ((congrArg _ h₂).trans
+    (h₃.trans (tilde_toOpen_self A U _)))
 
 /-- The image ideal sheaf of `specFormsHomUnit R A ℓ` is the ideal sheaf of the image of `ℓ`. -/
 @[simp]

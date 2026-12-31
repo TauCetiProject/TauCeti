@@ -28,6 +28,7 @@ universe u
 
 /-- On `Spec A`, the `k`-th Fitting ideal sheaf of `N~` is the ideal sheaf of the `k`-th Fitting
 ideal of `N`. -/
+@[simp]
 theorem fittingIdeal_tilde {A : CommRingCat.{u}} (N : ModuleCat.{u} A) [Module.Finite A N]
     (hN : ∀ U : (Spec A).affineOpens, Module.Finite Γ(Spec A, U) Γ(tilde N, U)) (k : ℕ) :
     (tilde N).fittingIdeal hN k = .ofIdealSpec (TauCeti.fittingIdeal A N k) := by

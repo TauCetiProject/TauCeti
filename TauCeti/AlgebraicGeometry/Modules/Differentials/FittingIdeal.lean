@@ -46,6 +46,7 @@ variable (R : Type u) [CommRing R]
 
 /-- On `Spec A`, the `k`-th Fitting ideal sheaf of the relative differentials is the ideal sheaf of
 the `k`-th Fitting ideal of `Ω[A⁄R]`. -/
+@[simp]
 theorem fittingIdeal_relativeDifferentials_Spec (A : CommRingCat.{u}) [Algebra R A]
     [Module.Finite A Ω[A⁄R]]
     (hA : ∀ U : (Spec A).affineOpens,
