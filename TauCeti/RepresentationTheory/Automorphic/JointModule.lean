@@ -52,7 +52,7 @@ growth of the derivatives rests. The module does not depend on the choice of the
 * `isIrreducibleAdmissibleSubquotientOf_twist_automorphicFormsAction_iff`, in the namespace
   `TauCeti.adelicSmoothFunctions`: invariance of the irreducible admissible subquotients under
   twisting.
-* `isIrreducibleAdmissibleSubquotientOf_automorphicFormsAction_ofCharacter` and
+* `isIrreducibleAdmissibleSubquotientOf_ofCharacter_automorphicFormsAction` and
   `multiplicity_automorphicFormsAction_ofCharacter_eq_one`, in the namespace
   `TauCeti.adelicSmoothFunctions`: automorphic characters.
 * `mem_jointInvariants_automorphicFormsAction_iff` and
@@ -264,7 +264,7 @@ theorem isIrreducibleAdmissibleSubquotientOf_twist_automorphicFormsAction_iff
 /-- **A character that is an automorphic form is an automorphic representation**: if `χ` is trivial
 on `Γ` and has moderate growth, then its one-dimensional joint module is an irreducible admissible
 subquotient of the space of automorphic forms. -/
-theorem isIrreducibleAdmissibleSubquotientOf_automorphicFormsAction_ofCharacter
+theorem isIrreducibleAdmissibleSubquotientOf_ofCharacter_automorphicFormsAction
     {χ : smoothCharacters I G D} (hΓ : Γ ≤ χ.val.ker)
     (hχ : HasModerateGrowth H fun p ↦ (χ.val p : ℂ)) :
     (ofCharacter (pairCharacter K.subtype χ)
