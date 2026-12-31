@@ -24,8 +24,9 @@ for passing from group isomorphisms to bijections of continuous cocycles and the
 
 Use `Twist.isGroupExtension_quotient` with `IsGroupExtension.map_eq_one_iff_mem_range_map`
 to identify the image of `H¹(G, K)` with the neutral fibre of the projection. For surjective
-`p`, `map_quotient_eq_one_iff` identifies this same fibre, after translation by `c`, with
-the fibre of `H¹(G, A) → H¹(G, B)` over `[p ∘ c]`.
+`p`, `map_quotient_eq_map_quotient_iff` compares all fibres after translation by `c`.
+In particular, `map_quotient_eq_one_iff` identifies the neutral fibre with the fibre of
+`H¹(G, A) → H¹(G, B)` over `[p ∘ c]`.
 
 For a quotient map, apply `Cocycle.mapEquiv` or `NonabelianH1.mapEquiv` to
 `Twist.quotientContinuousMulEquiv` with `Twist.quotientContinuousMulEquiv_smul`.
@@ -202,22 +203,35 @@ theorem ofTwistEquiv_mapEquiv_quotient_map [IsTopologicalGroup A] [IsTopological
 
 end Comparison
 
-/-- For a surjective coefficient map the quotient detects the fibre over `[p ∘ c]`.
-Only the algebraic comparison is needed here, since a gauge is a single element. -/
-theorem map_quotient_eq_one_iff [IsTopologicalGroup A] (hp : Function.Surjective p)
-    (x : NonabelianH1 G (Twist c)) :
+/-- For surjective `p`, two classes agree in the quotient exactly when their translates by
+`c` have the same image under `p`. Transporting a single gauge needs only the algebraic
+comparison. -/
+theorem map_quotient_eq_map_quotient_iff [IsTopologicalGroup A] (hp : Function.Surjective p)
+    (x y : NonabelianH1 G (Twist c)) :
     map (ContinuousMonoidHom.id G) (QuotientTopGroup.mk (ker c p h))
-      (isGroupExtension_quotient c p h).compatible_right x = 1 ↔
-    map (ContinuousMonoidHom.id G) p h (ofTwistEquiv c x) =
-      mk (c.map (ContinuousMonoidHom.id G) p h) := by
+      (isGroupExtension_quotient c p h).compatible_right x =
+        map (ContinuousMonoidHom.id G) (QuotientTopGroup.mk (ker c p h))
+          (isGroupExtension_quotient c p h).compatible_right y ↔
+      map (ContinuousMonoidHom.id G) p h (ofTwistEquiv c x) =
+        map (ContinuousMonoidHom.id G) p h (ofTwistEquiv c y) := by
   induction x using induction_on with | mk d =>
-  rw [map_mk, mk_eq_one_iff, ofTwistEquiv_mk, map_mk]
-  conv_rhs => rw [eq_comm, mk_eq_mk_iff]
+  induction y using induction_on with | mk d' =>
+  simp only [ofTwistEquiv_mk, map_mk, mk_eq_mk_iff]
   -- Compare gauge witnesses before cancelling the final factor p (c g).
   let e := quotientEquiv c p h hp
   refine (e.toEquiv.trans (Twist.continuousMulEquiv _).toEquiv).exists_congr fun a ↦ ?_
   refine forall_congr' fun g ↦ ?_
   rw [← e.injective.eq_iff, Twist.ext_iff]
   simp [e, ← mul_assoc, eq_mul_inv_iff_mul_eq]
+
+/-- For a surjective coefficient map the quotient detects the fibre over `[p ∘ c]`. -/
+theorem map_quotient_eq_one_iff [IsTopologicalGroup A] (hp : Function.Surjective p)
+    (x : NonabelianH1 G (Twist c)) :
+    map (ContinuousMonoidHom.id G) (QuotientTopGroup.mk (ker c p h))
+      (isGroupExtension_quotient c p h).compatible_right x = 1 ↔
+    map (ContinuousMonoidHom.id G) p h (ofTwistEquiv c x) =
+      mk (c.map (ContinuousMonoidHom.id G) p h) := by
+  simpa only [map_one, ofTwistEquiv_one, map_mk] using
+    map_quotient_eq_map_quotient_iff c p h hp x 1
 
 end TauCeti.NonabelianH1
