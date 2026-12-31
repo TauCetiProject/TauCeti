@@ -18,6 +18,8 @@ public import Mathlib.RingTheory.LocalRing.Basic
 import TauCeti.GroupTheory.Perm.FinThree.Basic
 -- Non-public: the elementary subgroup lies in the commutator subgroup, used only in a proof below.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
+-- Non-public: over a local ring the elementary subgroup is the determinant kernel, in one proof.
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stability.SpecialLinear
 -- Non-public: `TauCeti.commutatorSet_pow_subset_commutator`, in one proof only.
 import TauCeti.GroupTheory.Commutator.Basic
 
@@ -59,8 +61,8 @@ nontrivial elements is
 
 * `Matrix.GeneralLinearGroup.commutator_eq_ker_det`: over a field with an element other than `0`
   and `1`, the commutator subgroup of `GLₙ` is the determinant kernel.
-* `Matrix.GeneralLinearGroup.eq_one_of_forall_scalar`: over a field, a homomorphism from `GLₙ` to a
-  torsion-free commutative group that is trivial on scalar matrices is trivial.
+* `Matrix.GeneralLinearGroup.eq_one_of_forall_scalar`: over a local ring, a homomorphism from
+  `GLₙ` to a torsion-free commutative group that is trivial on scalar matrices is trivial.
 * `Matrix.SpecialLinearGroup.toGL_mem_commutatorSet_pow_three`: an element of `SL₂(R)` with a unit
   upper-left entry and off-diagonal entries divisible by `u - 1` is a product of three commutators.
 * `Matrix.SpecialLinearGroup.toGL_mem_commutatorSet_pow_four`: over a local ring with units `u` and
@@ -116,27 +118,37 @@ theorem _root_.Matrix.GeneralLinearGroup.commutator_eq_ker_det {a : K}
     rw [hgen] at hle
     exact hle (Subgroup.mem_top s)
 
-/-- A homomorphism from `GLₙ(K)` to a torsion-free commutative group that is trivial on scalar
-matrices is trivial. -/
-theorem _root_.Matrix.GeneralLinearGroup.eq_one_of_forall_scalar {M : Type*} [CommGroup M]
-    [IsMulTorsionFree M] {φ : GL ι K →* M} (hφ : ∀ u, φ (GeneralLinearGroup.scalar ι u) = 1) :
-    φ = 1 := by
-  classical
+/-- A homomorphism from `GLₙ(R)`, for a local ring `R`, to a torsion-free commutative group that is
+trivial on scalar matrices is trivial. -/
+theorem _root_.Matrix.GeneralLinearGroup.eq_one_of_forall_scalar {R M : Type*} [CommRing R]
+    [IsLocalRing R] [CommGroup M] [IsMulTorsionFree M] {φ : GL ι R →* M}
+    (hφ : ∀ u, φ (GeneralLinearGroup.scalar ι u) = 1) : φ = 1 := by
+  -- A commutator with a diagonal matrix multiplies the parameter of a transvection by `a - 1`, for
+  -- a unit `a`. As `2` or `3` is a unit, `φ` is trivial on transvections or on their squares.
+  have htrans : elementarySubgroup ι R ≤ φ.ker := elementarySubgroup_le_iff.2 fun i j hij c ↦ by
+    have hcomm (a : Rˣ) : φ (transvectionUnit hij (((a : R) - 1) * c)) = 1 := by
+      rw [← commutatorElement_diagGL_mulSingle_transvectionUnit, map_commutatorElement,
+        commutatorElement_eq_one_iff_commute]
+      exact Commute.all _ _
+    rw [MonoidHom.mem_ker]
+    rcases IsLocalRing.isUnit_or_isUnit_of_isUnit_add (a := (3 : R)) (b := -2)
+      (by norm_num) with h | h
+    · obtain ⟨a, ha⟩ := h
+      have h2 := hcomm a
+      rw [ha, show (3 : R) - 1 = (2 : ℕ) by norm_num, ← transvectionUnit_pow, map_pow] at h2
+      exact (pow_eq_one_iff_left two_ne_zero).1 h2
+    · obtain ⟨a, ha⟩ := h.neg
+      simpa [ha, show (2 : R) - 1 = 1 by norm_num] using hcomm a
   ext g
   rcases isEmpty_or_nonempty ι with hι | hι
   · rw [Subsingleton.elim g 1, map_one, map_one]
-  rcases finite_or_infinite K with hK | hK
-  · refine (pow_eq_one_iff_left (Nat.card_pos (α := GL ι K)).ne').1 ?_
-    rw [← map_pow, pow_card_eq_one', map_one]
   -- `gⁿ` is the product of the scalar matrix `det g` and a matrix of determinant one, and the
-  -- latter is a product of commutators.
-  obtain ⟨a, ha⟩ := Infinite.exists_notMem_finset ({0, 1} : Finset K)
-  obtain ⟨ha₀, ha₁⟩ : a ≠ 0 ∧ a ≠ 1 := by simpa using ha
+  -- latter is a product of transvections.
   have hmem : g ^ Fintype.card ι * (GeneralLinearGroup.scalar ι (GeneralLinearGroup.det g))⁻¹ ∈
-      commutator (GL ι K) := by
-    rw [GeneralLinearGroup.commutator_eq_ker_det ha₀ ha₁, MonoidHom.mem_ker]
+      elementarySubgroup ι R := by
+    rw [elementarySubgroup_eq_ker_det_of_finite_maximalSpectrum, MonoidHom.mem_ker]
     simp
-  have h := MonoidHom.mem_ker.1 (Group.Abelianization.commutator_le_ker φ hmem)
+  have h := MonoidHom.mem_ker.1 (htrans hmem)
   rw [map_mul, map_inv, hφ, inv_one, mul_one, map_pow] at h
   exact (pow_eq_one_iff_left Fintype.card_ne_zero).1 h
 

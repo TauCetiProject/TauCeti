@@ -96,7 +96,8 @@ section Trivial
 
 /-- A strongly measurable square integrable function on the orbit space, composed with the
 projection, is an invariant function in the space for the trivial character. -/
-theorem _root_.TauCeti.IsEquivariantL2.comp_mk {v : orbitRel.Quotient H X → E}
+theorem _root_.MeasureTheory.StronglyMeasurable.isEquivariantL2_comp_mk
+    {v : orbitRel.Quotient H X → E}
     (hv : StronglyMeasurable v) (hv2 : MemLp v 2 ρ) :
     IsEquivariantL2 (1 : H →* unitary 𝕜) ρ fun x ↦ v (Quotient.mk _ x) where
   stronglyMeasurable := hv.comp_measurable measurable_quotient_mk''
@@ -120,7 +121,7 @@ def equivLp : EquivariantL2 (1 : H →* unitary 𝕜) ρ E ≃ₗᵢ[𝕜] Lp E 
       rw [norm_toEquivariantL2, Lp.norm_toLp, Lp.norm_toLp,
         eLpNorm_norm _ hf.memLp_out.aestronglyMeasurable]) fun v ↦ by
     have hv := (Lp.memLp v)
-    refine ⟨(IsEquivariantL2.comp_mk (Lp.stronglyMeasurable v) hv).toEquivariantL2, ?_⟩
+    refine ⟨((Lp.stronglyMeasurable v).isEquivariantL2_comp_mk hv).toEquivariantL2, ?_⟩
     simp only [liftIsometry_toEquivariantL2, Quotient.out_eq,
       Lp.toLp_coeFn]
 
@@ -133,7 +134,7 @@ theorem equivLp_toEquivariantL2 (hf : IsEquivariantL2 (1 : H →* unitary 𝕜) 
 theorem equivLp_symm_toLp {v : orbitRel.Quotient H X → E} (hv : StronglyMeasurable v)
     (hv2 : MemLp v 2 ρ) :
     (equivLp (𝕜 := 𝕜) (E := E) ρ).symm hv2.toLp =
-      (IsEquivariantL2.comp_mk hv hv2).toEquivariantL2 := by
+      (hv.isEquivariantL2_comp_mk hv2).toEquivariantL2 := by
   rw [LinearIsometryEquiv.symm_apply_eq, equivLp_toEquivariantL2]
   simp only [Quotient.out_eq]
 
