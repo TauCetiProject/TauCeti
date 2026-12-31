@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.Commutator.Basic
 public import TauCeti.NumberTheory.LocalField.RamificationGroup
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
 import TauCeti.GroupTheory.Commutator.Subgroup

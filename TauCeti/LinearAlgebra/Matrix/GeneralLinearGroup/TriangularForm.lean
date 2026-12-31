@@ -11,7 +11,6 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InvariantLine
 import TauCeti.Algebra.CharP.Unipotent
 import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.GroupTheory.PGroup.Basic
-import TauCeti.LinearAlgebra.Matrix.Commute
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.FinTwo
 import TauCeti.RepresentationTheory.Basic
@@ -32,11 +31,6 @@ to the additive group of `K`, and conjugation by `g` multiplies it by the ratio 
 two diagonal characters. When `ρ` is faithful, the elements with trivial diagonal form the largest
 `p`-subgroup of `G`.
 
-An element of `N ∩ Z(G)` on which `ρ` is nontrivial forces the diagonal ratio to be trivial, and
-then the image is commutative. So a noncommutative group with a faithful two-dimensional
-representation in characteristic `p` has no central element of order `p`. For `p = 2` it has no
-normal subgroup of order two.
-
 The main application is to the Galois group of a finite extension of local fields of residue
 characteristic `p`, with `N` its wild inertia group.
 
@@ -49,11 +43,6 @@ characteristic `p`, with `N` its wild inertia group.
   `p`-subgroup, with the conjugation action on its additive parameter.
 * `TauCeti.GL2Borel.isPGroup_iff_le_ker_diag_comp`: a subgroup embedded in the Borel subgroup is a
   `p`-group exactly when its diagonal is trivial.
-* `MonoidHom.isMulCommutative_of_mem_center_of_orderOf_eq`: a faithful two-dimensional
-  representation in characteristic `p` of a group with a central element of order `p` has
-  commutative source.
-* `MonoidHom.isMulCommutative_of_normal_of_natCard_eq_two`: the consequence for normal subgroups of
-  order two in characteristic two.
 
 ## References
 
@@ -192,39 +181,5 @@ theorem exists_conj_GL2Borel_of_isPGroup [ExpChar K p] {N : Subgroup G} [N.Norma
   obtain ⟨c, hc⟩ := β.exists_eq_unipotentHom_of_le_ker_diag_comp
     (β.le_ker_diag_comp_of_isPGroup hN)
   exact ⟨P, β, c, hβ, hc⟩
-
-/-- **A central element of order `p`.** If a group with a central element of order `p` has a
-faithful two-dimensional representation in characteristic `p`, then it is commutative: the central
-element acts by a nonscalar matrix, and matrices commuting with that matrix commute. -/
-theorem isMulCommutative_of_mem_center_of_orderOf_eq [Fact p.Prime] [CharP K p]
-    (hρ : Function.Injective ρ) {z : G} (hz : z ∈ Subgroup.center G) (hp : orderOf z = p) :
-    IsMulCommutative G := by
-  have hz1 : z ≠ 1 := fun h ↦ (Fact.out : p.Prime).ne_one (by rw [← hp, h, orderOf_one])
-  -- A scalar matrix of order dividing `p` is the identity.
-  have hs : (ρ z : Matrix (Fin 2) (Fin 2) K) ∉ Set.range (scalar (Fin 2)) := by
-    rintro ⟨r, hr⟩
-    have hz : (ρ z : Matrix (Fin 2) (Fin 2) K) ^ p = 1 := by
-      simp [← Units.val_pow_eq_pow_val, ← map_pow, orderOf_dvd_iff_pow_eq_one.1 hp.dvd]
-    have hr1 : r = 1 := eq_one_of_pow_expChar_pow_eq_one (p := p) (n := 1) <|
-      (scalar_inj (n := Fin 2)).1 (by simp only [pow_one, map_pow, hr, hz, map_one])
-    exact hz1 (hρ (Units.ext (by simp only [← hr, hr1, map_one, Units.val_one])))
-  have hc (g : G) : Commute (ρ z : Matrix (Fin 2) (Fin 2) K) (ρ g) :=
-    Commute.units_val (((commute_iff_eq z g).2 (Subgroup.mem_center_iff.1 hz g).symm).map ρ)
-  exact .of_comm fun g h ↦ hρ (by
-    simpa only [map_mul] using
-      (Commute.units_val_iff.1 (commute_of_commute_fin_two hs (hc g) (hc h))).eq)
-
-/-- In characteristic two, a group with a faithful two-dimensional representation and a normal
-subgroup of order two is commutative. -/
-theorem isMulCommutative_of_normal_of_natCard_eq_two [CharP K 2] (hρ : Function.Injective ρ)
-    {H : Subgroup G} [H.Normal] (hH : Nat.card H = 2) : IsMulCommutative G := by
-  -- The nontrivial element of `H` is the only one, so every conjugation fixes it.
-  obtain ⟨z, hz, huniq⟩ := (Nat.card_eq_two_iff' (1 : H)).1 hH
-  refine isMulCommutative_of_mem_center_of_orderOf_eq (p := 2) hρ (z := z)
-    (Subgroup.mem_center_iff.2 fun g ↦ ?_) ?_
-  · have h := congrArg Subtype.val (huniq (MulAut.conjNormal g z) (by simpa using hz))
-    rwa [MulAut.conjNormal_apply, mul_inv_eq_iff_eq_mul] at h
-  · rw [Subgroup.orderOf_coe]
-    exact orderOf_eq_prime (by rw [← hH, pow_card_eq_one']) hz
 
 end MonoidHom
