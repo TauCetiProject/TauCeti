@@ -19,11 +19,13 @@ schemes, and bounded-quantifier closure properties for arithmetical formulas in 
 
 * `TauCeti.SecondOrder.BoundedFormula.contractPair`, `contractExN`, and `contractAllN`:
   contraction of leading existential (and, dually, universal) number-quantifier blocks into a
-  single quantifier via the quadratic pairing map `L2.pair`, with an explicit `Σ⁰₀` pair-decoding
-  guard so non-pairs cannot satisfy the entire contracted formula despite the universal clause
-  holding vacuously. Semantic equivalence under `∃ⁿ` (resp. `∀ⁿ`) holds unconditionally for all
-  formulas; `contractPair k ψ` is `Π⁰ₖ` when `ψ` is `Π⁰ₖ`, `contractExN k φ` is `Π⁰ₖ` when `φ` is
-  `Σ⁰_{k+1}`, and `contractAllN k φ` is `Σ⁰ₖ` when `φ` is `Π⁰_{k+1}`.
+  single quantifier via the quadratic pairing map `L2.pair`. In existential contraction
+  (`contractPair`, `contractExN`), an explicit `Σ⁰₀` pair-decoding guard rejects non-pairs
+  despite the universal decoding clause holding vacuously; dually, `contractAllN` negates the
+  existential contraction, so non-pairs satisfy its contracted matrix vacuously. Semantic
+  equivalence under `∃ⁿ` (resp. `∀ⁿ`) holds for arbitrary formulas in any model of `basicAxioms`
+  and `sigma0kInd 0`; `contractPair k ψ` is `Π⁰ₖ` when `ψ` is `Π⁰ₖ`, `contractExN k φ` is `Π⁰ₖ`
+  when `φ` is `Σ⁰_{k+1}`, and `contractAllN k φ` is `Σ⁰ₖ` when `φ` is `Π⁰_{k+1}`.
 * `TauCeti.SecondOrder.BoundedFormula.boundAllLtN` and `boundExLtN`: syntactic closure of `Σ⁰ₖ`
   under bounded universal quantification (and dually `Π⁰ₖ` under bounded existential
   quantification) for arbitrary bounded formulas, with level-uniform realization theorems

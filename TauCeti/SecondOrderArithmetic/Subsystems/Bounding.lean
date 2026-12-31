@@ -30,7 +30,7 @@ bounded-quantifier combinators (`contractAllN`, `boundAllLtN`, `boundExLtN`,
   `TauCeti.SecondOrderArithmetic.models_sigma0kBound_succ_iff_models_pi0kBound`,
   `TauCeti.SecondOrderArithmetic.entailsTheory_sigma0kBound_succ`: equivalence of `BΣ⁰ₖ₊₁` and
   `BΠ⁰ₖ` over `basicAxioms ∪ sigma0kInd 0`.
-* `TauCeti.SecondOrderArithmetic.models_pi0kBound_of_models_sigma0kInd`: `Π⁰ₖ` bounding from
+* `TauCeti.SecondOrderArithmetic.models_pi0kBound_of_models_sigma0kInd_succ`: `Π⁰ₖ` bounding from
   `Σ⁰ₖ₊₁` induction.
 
 ## References
@@ -112,7 +112,7 @@ theorem entailsTheory_sigma0kBound_succ (k : ℕ) :
   exact models_sigma0kBound_succ_of_models_pi0kBound hM.1.1 hM.1.2 hM.2
 
 /-- `Σ⁰ₖ₊₁` induction implies `BΠ⁰ₖ` over `basicAxioms`. -/
-theorem models_pi0kBound_of_models_sigma0kInd (hB : M ⊨ basicAxioms) {k : ℕ}
+theorem models_pi0kBound_of_models_sigma0kInd_succ (hB : M ⊨ basicAxioms) {k : ℕ}
     (hInd : M ⊨ sigma0kInd (k + 1)) : M ⊨ pi0kBound k :=
   models_pi0kBound_of_models_sigma0kBound_succ
     (models_sigma0kBound_of_models_sigma0kInd hB hInd)
