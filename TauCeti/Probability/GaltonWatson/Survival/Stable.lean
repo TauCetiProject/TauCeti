@@ -275,20 +275,9 @@ private theorem pgfDefectU_integral_tendsto {ν : Measure ℕ} [IsProbabilityMea
     exact (mul_pos (sq_pos_of_pos htpos) hDpos).ne'
   have hUcont : ContinuousOn (pgfDefectU ν) (Ici (1 : ℝ)) :=
     hfcont.congr fun t ht => hUform t ht
-  have hint : ∀ x : ℝ, IntegrableOn (pgfDefectU ν) (Ioc (1 : ℝ) x) := by
-    intro x
-    by_cases hx : x ≤ 1
-    · have hempty : Ioc (1 : ℝ) x = ∅ := by
-        ext t
-        simp only [mem_Ioc, mem_empty_iff_false]; constructor
-        · rintro ⟨h1t, htx⟩; linarith
-        · intro h; exact absurd h (by simp)
-      rw [hempty]; exact integrableOn_empty
-    · have hcontIcc : ContinuousOn (pgfDefectU ν) (Icc (1 : ℝ) x) :=
-        hUcont.mono fun t ht => ht.1
-      have hintIcc : IntegrableOn (pgfDefectU ν) (Icc (1 : ℝ) x) :=
-        hcontIcc.integrableOn_Icc
-      exact hintIcc.mono_set (fun t ht => ⟨ht.1.le, ht.2⟩)
+  have hint : ∀ x : ℝ, IntegrableOn (pgfDefectU ν) (Ioc (1 : ℝ) x) := fun x =>
+    (hUcont.mono (show Icc (1 : ℝ) x ⊆ Ici (1 : ℝ) from fun _ ht => ht.1)).integrableOn_Icc.mono_set
+      Ioc_subset_Icc_self
   have hρ : -1 ≤ α - 2 := by linarith
   have hK := hUvar.tendsto_mul_div_integral (c := (1 : ℝ)) hUmeas hint hρ
   have hKloc : α - 2 + 1 = α - 1 := by ring
@@ -486,39 +475,19 @@ private theorem tendsto_norming_and_ratio_and_natCast_div {ν : Measure ℕ} [Is
   classical
   let P : Measure (ℕ → ℕ) := Measure.infinitePi fun _ : ℕ => ν
   let X : ℕ → (ℕ → ℕ) → ℝ := fun i ω => (ω i : ℝ) - 1
-  have hstep : Measurable (fun k : ℕ => (k : ℝ) - 1) := by
-    have hc : Measurable (Nat.cast : ℕ → ℝ) := .of_discrete
-    exact hc.sub measurable_const
-  have hhiid : IsIndependentIdenticallyDistributed P (fun i (ω : ℕ → ℕ) => ω i) ν :=
-    Measure.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ) ν
-  have hhiidX : IsIndependentIdenticallyDistributed P X (ν.map fun k : ℕ => (k : ℝ) - 1) := by
-    simpa only [X, Function.comp_def] using hhiid.comp hstep
-  have hindep : iIndepFun X P := hhiidX.iIndepFun
-  have hident : ∀ i, IdentDistrib (X i) (X 0) P P := fun i => hhiidX.identDistrib i 0
   let Q := stableMeasure α 1 (stableScale α) (stableLocation α)
+  obtain ⟨hindep, hident, _, hQprob, hndegQ, hconvQ⟩ := centered_infinitePi_stable hα hconv
+  let : IsProbabilityMeasure Q := hQprob
   have hα0 : α ∈ Ioo (0 : ℝ) 2 := ⟨by linarith [hα.1], hα.2⟩
   have hαIoc : α ∈ Ioc (1 : ℝ) 2 := ⟨hα.1, hα.2.le⟩
-  have hQprob : IsProbabilityMeasure Q :=
-    isProbabilityMeasure_stableMeasure (Ioo_subset_Ioc_self hα0) (by simp) _ _
-  let : IsProbabilityMeasure Q := hQprob
-  have hconvQ : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / B n) atTop id (fun
-    _ : ℕ => P) Q := by
-    refine tendstoInDistribution_of_forall_integral_boundedContinuous (X := X) (B := B)
-      (fun i => (hident i).aemeasurable_fst) ?_
-    intro F; simpa only [P, X, Q] using hconv F
   have hstableQ : IsStableLawWithIndex α Q := by
     dsimp only [Q]; exact isStableLawWithIndex_stableMeasure (Ioo_subset_Ioc_self hα0) (by simp)
       (stableScale_pos hαIoc) (stableLocation α)
-  have hndegQ : ¬ IsDegenerate Q := by
-    dsimp only [Q]; exact not_isDegenerate_stableMeasure (α := α) (β := 1)
-      (stableScale_pos hαIoc) (stableLocation α)
-  have hBtop : Tendsto B atTop atTop := by
-    refine hindep.tendsto_norming_atTop (ν := Q) (b := fun _ : ℕ => (0 : ℝ)) hident
-      hB hndegQ ?_
-    simpa only [sub_zero, X] using hconvQ
+  have hBtop : Tendsto B atTop atTop :=
+    tendsto_norming_atTop_of_centered_infinitePi hα hB hconv
   have hconvQ0 : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω - (0 : ℝ)) / B n)
     atTop id (fun _ : ℕ => P) Q := by
-    simpa only [sub_zero, X] using hconvQ
+    simpa only [sub_zero, X, P, Q] using hconvQ
   have hBratio_prop : ∀ {m n : ℕ → ℕ}, Tendsto n atTop atTop → Tendsto (fun j : ℕ => (m j : ℝ) / (n
     j)) atTop (𝓝 1) → Tendsto (fun j : ℕ => B (m j) / B (n j)) atTop (𝓝 1) := by
     intro m n hn hmn; have h := hindep.tendsto_norming_div (a := B) (ν := Q)

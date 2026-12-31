@@ -70,20 +70,6 @@ theorem convexOn_pgfDefect (ν : Measure ℕ) [IsFiniteMeasure ν] :
     funext u
     rw [Pi.sub_apply, pgfDefect_def]
   rwa [hfun] at h
-/-- For an offspring law of mean at most one, the generating function lies above the identity on
-`[-1, 1]`. -/
-private theorem self_le_pgf_of_offspringMean_le_one {ν : Measure ℕ} [IsProbabilityMeasure ν]
-    (hmean : ν.offspringMean ≤ 1) {s : ℝ} (hs : s ∈ Icc (-1 : ℝ) 1) : s ≤ pgf id ν s := by
-  have hlt : ν.offspringMean < ∞ := lt_of_le_of_lt hmean ENNReal.one_lt_top
-  have hk : Integrable (fun k : ℕ => (k : ℝ)) ν := Measure.offspringMean_lt_top_iff.1 hlt
-  have hint : (∫ k : ℕ, (k : ℝ) ∂ν) ≤ 1 := by
-    rw [Measure.integral_natCast_eq_toReal_lintegral, ← Measure.offspringMean_def]
-    exact ENNReal.toReal_le_of_le_ofReal zero_le_one (by simpa using hmean)
-  have htan := tangent_one_le_pgf (ν := ν) hk hs
-  have htan' : 1 + (∫ k : ℕ, (k : ℝ) ∂ν) * (s - 1) ≤ pgf id ν s := by simpa using htan
-  have hprod : 0 ≤ (1 - s) * (1 - ∫ k : ℕ, (k : ℝ) ∂ν) :=
-    mul_nonneg (by linarith [hs.2]) (by linarith [hint])
-  linarith [hprod, htan']
 /-- For an offspring law of mean at most one, the defect is nondecreasing on `[0, 1]`. -/
 theorem monotoneOn_pgfDefect (ν : Measure ℕ) [IsProbabilityMeasure ν]
     (hmean : ν.offspringMean ≤ 1) : MonotoneOn (pgfDefect ν) (Icc (0 : ℝ) 1) := by

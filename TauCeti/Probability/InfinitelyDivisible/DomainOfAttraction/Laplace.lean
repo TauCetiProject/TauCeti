@@ -33,25 +33,6 @@ private theorem continuous_phiKernel (y : ℝ) : Continuous (phiKernel y) := by
   have h : phiKernel y = fun r : ℝ => Real.exp ((-y) * r) - 1 + y * r := by
     funext r; exact TauCeti.phiKernel_def y r
   rw [h]; fun_prop
-/-- Convergence in distribution to a probability law from the bounded continuous test-function
-integral hypothesis for normalized sums. Only a.e. measurability of the coordinates is assumed;
-the law is arbitrary. -/
-theorem tendstoInDistribution_of_forall_integral_boundedContinuous {Ω : Type*}
-    [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ}
-    (hX : ∀ i, AEMeasurable (X i) P) {Q : Measure ℝ} [IsProbabilityMeasure Q]
-    {B : ℕ → ℝ} (hconvF : ∀ F : ℝ →ᵇ ℝ, Tendsto (fun n : ℕ ↦
-      ∫ x, F ((∑ i ∈ Finset.range n, X i x) / B n) ∂P) atTop (𝓝 (∫ y, F y ∂Q))) :
-    TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / B n) atTop id
-      (fun _ : ℕ => P) Q := by
-  refine (tendstoInDistribution_iff_forall_integral_rclike_tendsto
-    (ι := ℕ) (E := ℝ) (Ω := fun _ : ℕ => Ω) (Ω' := ℝ)
-    (μ := fun _ : ℕ => P) (μ' := Q) (Z := id)
-    (X := fun n ω => (∑ i ∈ Finset.range n, X i ω) / B n) (l := atTop)
-    ℝ (fun n => by
-      refine (Finset.aemeasurable_sum (Finset.range n) fun i _ => hX i).div_const
-        (B n) |>.congr ?_
-      filter_upwards with ω; simp [Finset.sum_apply]) aemeasurable_id).2 ?_
-  intro F; simpa only [id_eq] using hconvF F
 /-- A stable law and the inverse scaling of its triplet. -/
 private theorem isStableLaw_and_hasLevyTriplet_map_inv_mul {α : ℝ} (hα : α ∈ Ioo 1 2) {c : ℝ}
     (hc : 0 < c) :
@@ -104,8 +85,12 @@ theorem tendsto_natCast_mul_integral_truncate_div {Ω : Type*} [MeasurableSpace 
   have : IsProbabilityMeasure Q := hQprob
   have : IsProbabilityMeasure Qc := hQcprob
   have : IsProbabilityMeasure (stableMeasure α 1 (stableScale α) (stableLocation α)) := hQprob
-  have hconvQ := tendstoInDistribution_of_forall_integral_boundedContinuous
-    (fun i => (hident i).aemeasurable_fst) hconvF
+  have hconvQ : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / B n) atTop id
+      (fun _ : ℕ => P) Q := by
+    refine tendstoInDistribution_of_forall_integral_tendsto
+      (fun n => (Finset.aemeasurable_fun_sum (Finset.range n) fun i _ =>
+        (hident i).aemeasurable_fst).div_const (B n)) ?_
+    intro F; simpa only [Q, id_eq] using hconvF F
   have hconv_c : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / (c * B n)) atTop
     id (fun _ => P) Qc := by
     simpa only [Qc, Q] using tendstoInDistribution_div_mul_of_pos hc hconvQ
@@ -145,8 +130,12 @@ theorem tendsto_natCast_mul_secondMoment_truncate {Ω : Type*} [MeasurableSpace 
   have : IsProbabilityMeasure Qc := hQcprob
   have : IsProbabilityMeasure (stableMeasure α 1 (stableScale α) (stableLocation α)) := hQprob
   have hX : AEMeasurable (X 0) P := (hident 0).aemeasurable_fst
-  have hconvQ := tendstoInDistribution_of_forall_integral_boundedContinuous
-    (fun i => (hident i).aemeasurable_fst) hconvF
+  have hconvQ : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / B n) atTop id
+      (fun _ : ℕ => P) Q := by
+    refine tendstoInDistribution_of_forall_integral_tendsto
+      (fun n => (Finset.aemeasurable_fun_sum (Finset.range n) fun i _ =>
+        (hident i).aemeasurable_fst).div_const (B n)) ?_
+    intro F; simpa only [Q, id_eq] using hconvF F
   have hconv_c : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / (c * B n)) atTop
     id (fun _ => P) Qc := by
     simpa only [Qc, Q] using tendstoInDistribution_div_mul_of_pos hc hconvQ
@@ -257,8 +246,10 @@ private theorem tendsto_natCast_mul_integral_phiKernel_mul_cutoff {Ω : Type*} [
   have hconv : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / B n) atTop id (fun
     _ => P) Q := by
     have : IsProbabilityMeasure Q := hQprob
-    simpa only [Q] using tendstoInDistribution_of_forall_integral_boundedContinuous
-      (fun i => (hident i).aemeasurable_fst) hconvF
+    refine tendstoInDistribution_of_forall_integral_tendsto
+      (fun n => (Finset.aemeasurable_fun_sum (Finset.range n) fun i _ =>
+        (hident i).aemeasurable_fst).div_const (B n)) ?_
+    intro F; simpa only [Q, id_eq] using hconvF F
   have hT := hasLevyTriplet_stableTriplet hα
   let ρ : ℕ → Measure ℝ := fun n =>
     (P.map (X 0)).map fun x => (x - (0 : ℝ) / n) / B n
@@ -683,9 +674,10 @@ theorem tendsto_natCast_mul_integral_phiKernel {Ω : Type*} [MeasurableSpace Ω]
   let : IsProbabilityMeasure Q := hQprob
   have hconvQ : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / B n) atTop id
       (fun _ : ℕ => P) Q := by
-    refine tendstoInDistribution_of_forall_integral_boundedContinuous (X := X) (B := B)
-      (fun i => (hident i).aemeasurable_fst) ?_
-    intro F; simpa only [Q] using hconvF F
+    refine tendstoInDistribution_of_forall_integral_tendsto
+      (fun n => (Finset.aemeasurable_fun_sum (Finset.range n) fun i _ =>
+        (hident i).aemeasurable_fst).div_const (B n)) ?_
+    intro F; simpa only [Q, id_eq] using hconvF F
   have hstableQ : IsStableLawWithIndex α Q := by
     dsimp only [Q]; exact isStableLawWithIndex_stableMeasure (Ioo_subset_Ioc_self hα0) (by simp)
       (stableScale_pos hαIoc) (stableLocation α)
