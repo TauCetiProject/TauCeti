@@ -14,22 +14,24 @@ import TauCeti.Probability.Process.Progressive
 import TauCeti.Probability.Process.Stopping
 
 /-!
-# Localization of càdlàg processes at level crossings
+# Localization of locally bounded processes at level crossings
 
 For a right-continuous filtration with complete trims of an s-finite measure, the first times at
-which a real strongly progressive process with almost surely càdlàg paths reaches the levels of a
-nondecreasing sequence tending to infinity form a localizing sequence. They tend to `⊤` because a
-càdlàg path is bounded on every compact interval of time (`IsCadlag.tendsto_hittingAfter_Ici`), and
-they are stopping times by the debut theorem. When time has a last element, whole paths are bounded,
-and the crossing times are eventually equal to `⊤`. An adapted process all of whose paths are càdlàg
-is strongly progressive when time is second countable, so the result applies to it.
+which a real strongly progressive process reaches the levels of a nondecreasing sequence tending to
+infinity form a localizing sequence, if almost every path is bounded above on every interval
+`[⊥, t]`. They tend to `⊤` because of this bound (`Function.tendsto_hittingAfter_Ici`), and they are
+stopping times by the debut theorem. When time has a last element, whole paths are bounded above,
+and the crossing times are eventually equal to `⊤`. A càdlàg path is bounded on every compact
+interval of time, and an adapted process all of whose paths are càdlàg is strongly progressive when
+time is second countable, so the result applies to it.
 
 Applied to the norm of a process, this localizes a strongly progressive process with almost surely
-càdlàg paths in a seminormed group so that every stage is bounded strictly before the time at which
-it is stopped. For an arbitrary process, let `ρ` be the infimum of the times at which its norm is at
-least `K`. Up to time `t`, the process stopped at `ρ` is bounded in norm by `max K 0`, plus the norm
-of its value at `ρ` if `ρ ≤ t` (`MeasureTheory.biSup_eNorm_stoppedProcess_leastGE_le`). No bound on
-the jumps is assumed: the value at `ρ` may exceed `K`.
+locally bounded paths in a seminormed group so that every stage is bounded strictly before the time
+at which it is stopped. For an arbitrary process, let `ρ` be the infimum of the times at which its
+norm is at least `K`. Up to time `t`, the process stopped at `ρ` is bounded in norm by `max K 0`,
+plus the norm of its value at `ρ` if `ρ ≤ t`
+(`MeasureTheory.biSup_eNorm_stoppedProcess_leastGE_le`). No bound on the jumps is assumed: the value
+at `ρ` may exceed `K`.
 
 When the jumps of an adapted right-continuous process are bounded by `c`, its norm is at most
 `a + c` up to and including the first time at which it exceeds `a`
@@ -39,7 +41,8 @@ for every right-continuous filtration, which need not be complete.
 ## Main statements
 
 * `MeasureTheory.IsStronglyProgressive.isLocalizingSequence_leastGE`: level crossings of a real
-  strongly progressive process with almost surely càdlàg paths form a localizing sequence.
+  strongly progressive process whose paths are almost surely bounded above on every interval
+  `[⊥, t]` form a localizing sequence.
 * `MeasureTheory.IsStronglyProgressive.isLocalizingSequence_leastGE_norm`: the same for the norm of
   a process.
 * `MeasureTheory.biSup_eNorm_stoppedProcess_leastGE_le`: the bound on the supremum of the process
@@ -181,25 +184,27 @@ namespace IsStronglyProgressive
 variable [FirstCountableTopology ι] [OpensMeasurableSpace ι] [StandardBorelSpace ι]
 
 /-- For a right-continuous filtration with complete trims of an s-finite measure `P`, the first
-times at which a real strongly progressive process with almost surely càdlàg paths reaches the
-levels `c n`, nondecreasing and tending to infinity, form a localizing sequence. -/
+times at which a real strongly progressive process reaches the levels `c n`, nondecreasing and
+tending to infinity, form a localizing sequence, if almost surely the path is bounded above on every
+interval `[⊥, t]`. This holds in particular if the paths are almost surely càdlàg. -/
 theorem isLocalizingSequence_leastGE {X : ι → Ω → ℝ} (hX : IsStronglyProgressive ℱ X)
-    (hcad : ∀ᵐ ω ∂P, IsCadlag (X · ω)) (hcm : Monotone c) (hc : Tendsto c atTop atTop) :
+    (hb : ∀ᵐ ω ∂P, ∀ t, BddAbove ((X · ω) '' Icc ⊥ t)) (hcm : Monotone c)
+    (hc : Tendsto c atTop atTop) :
     ProbabilityTheory.IsLocalizingSequence ℱ (fun n ↦ leastGE X (c n)) P where
   isStoppingTime n := hX.isStoppingTime_leastGE P (c n)
-  tendsto_top := hcad.mono fun _ hω ↦ hω.tendsto_hittingAfter_Ici hc ⊥
+  tendsto_top := hb.mono fun _ hω ↦ Function.tendsto_hittingAfter_Ici hω hc
   mono := ae_of_all _ fun ω _ _ hij ↦
     Function.hittingAfter_set_antitone (X · ω) ⊥ (Ici_subset_Ici.2 (hcm hij))
 
 /-- For a right-continuous filtration with complete trims of an s-finite measure `P`, the first
-times at which the norm of a strongly progressive process with almost surely càdlàg paths reaches
-the levels `c n`, nondecreasing and tending to infinity, form a localizing sequence. -/
+times at which the norm of a strongly progressive process reaches the levels `c n`, nondecreasing
+and tending to infinity, form a localizing sequence, if almost surely the path is bounded on every
+interval `[⊥, t]`. This holds in particular if the paths are almost surely càdlàg. -/
 theorem isLocalizingSequence_leastGE_norm [SeminormedAddGroup E] {X : ι → Ω → E}
-    (hX : IsStronglyProgressive ℱ X) (hcad : ∀ᵐ ω ∂P, IsCadlag (X · ω)) (hcm : Monotone c)
-    (hc : Tendsto c atTop atTop) :
+    (hX : IsStronglyProgressive ℱ X) (hb : ∀ᵐ ω ∂P, ∀ t, BddAbove ((fun s ↦ ‖X s ω‖) '' Icc ⊥ t))
+    (hcm : Monotone c) (hc : Tendsto c atTop atTop) :
     ProbabilityTheory.IsLocalizingSequence ℱ (fun n ↦ leastGE (fun t ω ↦ ‖X t ω‖) (c n)) P :=
-  isLocalizingSequence_leastGE (fun t ↦ continuous_norm.comp_stronglyMeasurable (hX t))
-    (hcad.mono fun _ hω ↦ hω.continuous_comp continuous_norm) hcm hc
+  isLocalizingSequence_leastGE (fun t ↦ continuous_norm.comp_stronglyMeasurable (hX t)) hb hcm hc
 
 end IsStronglyProgressive
 
@@ -212,6 +217,7 @@ theorem StronglyAdapted.isLocalizingSequence_leastGE [SecondCountableTopology ι
     (hc : Tendsto c atTop atTop) :
     ProbabilityTheory.IsLocalizingSequence ℱ (fun n ↦ leastGE X (c n)) P :=
   (hX.isStronglyProgressive_of_isRightContinuous fun ω ↦
-    (hcad ω).isRightContinuous).isLocalizingSequence_leastGE (ae_of_all _ hcad) hcm hc
+    (hcad ω).isRightContinuous).isLocalizingSequence_leastGE (ae_of_all _ fun ω _ ↦
+    (isBounded_image_of_isCadlag_of_isCompact (hcad ω) isCompact_Icc).bddAbove) hcm hc
 
 end MeasureTheory

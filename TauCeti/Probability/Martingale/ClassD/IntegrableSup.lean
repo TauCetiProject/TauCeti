@@ -14,10 +14,13 @@ import TauCeti.Probability.Process.LocalProperty.IntegrableSup
 
 Let the filtration be right-continuous with complete trims, in particular under the usual
 conditions, and let the measure be σ-finite on the initial σ-algebra. Then a strongly progressive
-process of class DL with almost surely càdlàg paths has locally integrable supremum: its values at
-bounded stopping times are integrable, so the criterion for strongly progressive processes of
-`TauCeti.Probability.Process.LocalProperty.IntegrableSup` applies. The same holds for a process
-which is locally of this form, since the processes with integrable supremum form a stable class.
+process of class DL whose paths are almost surely bounded on every interval `[⊥, t]` has locally
+integrable supremum: its values at bounded stopping times are integrable, so the criterion for
+strongly progressive processes of `TauCeti.Probability.Process.LocalProperty.IntegrableSup` applies.
+The same holds for a process which is locally of this form, since the processes with integrable
+supremum form a stable class. Càdlàg paths are bounded on every interval `[⊥, t]`
+(`isBounded_image_of_isCadlag_of_isCompact`), so this covers the processes with almost surely càdlàg
+paths.
 
 The time index is a conditionally complete linear order with a least element whose order topology is
 second countable, for instance `ℝ≥0`, `ℕ` or a compact interval. In the other direction, a locally
@@ -26,10 +29,11 @@ strongly progressive process with locally integrable supremum is locally of clas
 
 ## Main statements
 
-* `TauCeti.IsClassDL.hasLocallyIntegrableSup`: a strongly progressive càdlàg process of class DL has
-  locally integrable supremum.
+* `TauCeti.IsClassDL.hasLocallyIntegrableSup`: a strongly progressive process of class DL with
+  almost surely locally bounded paths, for instance càdlàg paths, has locally integrable supremum.
 * `TauCeti.hasLocallyIntegrableSup_of_locally_isClassDL`: a process which is locally strongly
-  progressive, càdlàg and of class DL has locally integrable supremum.
+  progressive, of class DL and with almost surely locally bounded paths has locally integrable
+  supremum.
 
 ## References
 
@@ -59,19 +63,23 @@ variable {ι Ω E : Type*} [ConditionallyCompleteLinearOrderBot ι] [Topological
   {X : ι → Ω → E}
 
 /-- On a right-continuous filtration with complete trims of a measure which is σ-finite on the
-initial σ-algebra, a strongly progressive process of class DL with almost surely càdlàg paths has
-locally integrable supremum. -/
+initial σ-algebra, a strongly progressive process of class DL with paths almost surely bounded on
+every interval `[⊥, t]`, in particular with almost surely càdlàg paths, has locally integrable
+supremum. -/
 theorem IsClassDL.hasLocallyIntegrableSup (h : IsClassDL X ℱ P) (hX : IsStronglyProgressive ℱ X)
-    (hc : ∀ᵐ ω ∂P, IsCadlag (X · ω)) : HasLocallyIntegrableSup X ℱ P :=
-  hX.hasLocallyIntegrableSup_of_integrable_stoppedValue hc fun _ _ hτ hτt ↦
+    (hb : ∀ᵐ ω ∂P, ∀ t, BddAbove ((fun s ↦ ‖X s ω‖) '' Set.Icc ⊥ t)) :
+    HasLocallyIntegrableSup X ℱ P :=
+  hX.hasLocallyIntegrableSup_of_integrable_stoppedValue hb fun _ _ hτ hτt ↦
     h.integrable_stoppedValue hτ hτt
 
 /-- On a right-continuous filtration with complete trims of a measure which is σ-finite on the
-initial σ-algebra, if a process is locally a strongly progressive process of class DL with almost
-surely càdlàg paths, then it has locally integrable supremum. -/
+initial σ-algebra, if a process is locally a strongly progressive process of class DL with paths
+almost surely bounded on every interval `[⊥, t]`, in particular with almost surely càdlàg paths,
+then it has locally integrable supremum. -/
 theorem hasLocallyIntegrableSup_of_locally_isClassDL
     (hX : Locally (fun Y ↦ IsClassDL Y ℱ P ∧ IsStronglyProgressive ℱ Y ∧
-      ∀ᵐ ω ∂P, IsCadlag (Y · ω)) ℱ X P) : HasLocallyIntegrableSup X ℱ P :=
+      ∀ᵐ ω ∂P, ∀ t, BddAbove ((fun s ↦ ‖Y s ω‖) '' Set.Icc ⊥ t)) ℱ X P) :
+    HasLocallyIntegrableSup X ℱ P :=
   have : SigmaFinite P := .of_trim (ℱ.le ⊥)
   hasLocallyIntegrableSup_iff.2 <| (ℱ.isStable_hasIntegrableSup P).locally_induction'
     (fun _ hY ↦ hasLocallyIntegrableSup_iff.1 (hY.1.hasLocallyIntegrableSup hY.2.1 hY.2.2)) hX

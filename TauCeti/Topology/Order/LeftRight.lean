@@ -38,7 +38,8 @@ generated when `s` is countable, even if the space is not first countable. If `s
 then all the one-sided neighbourhoods `𝓝[<] a` and `𝓝[>] a` are countably generated.
 
 The file also records that the initial segments `Iic u` converge pointwise to `Iic t` as `u`
-decreases to `t`, and to `Iio t` as `u` increases to `t`.
+decreases to `t`, and to `Iio t` as `u` increases to `t`. The running supremum of a
+right-continuous function which is bounded above on every `Iic t` is right-continuous.
 
 ## Main declarations
 
@@ -72,6 +73,8 @@ decreases to `t`, and to `Iio t` as `u` increases to `t`.
 * `TopologicalSpace.exists_countable_subset_Iic_biSup_eq`: in a second countable space, the
   supremum over `(-∞, T]` of any function into a complete linear order with closed lower rays that
   is right-continuous before `T` equals its supremum over that countable set.
+* `IsRightContinuous.sSup_image_Iic`: the running supremum `t ↦ sSup (f '' Iic t)` of a
+  right-continuous function which is bounded above on every `Iic t` is right-continuous.
 * `Dense.tendsto_nhdsGT_iff`: for `g` eventually right-continuous along `𝓝[>] a` into a regular
   space, convergence to `c` along `𝓝[>] a` is equivalent to convergence along
   `𝓝[(D ∪ C) ∩ Ioi a] a`.
@@ -321,6 +324,42 @@ theorem TopologicalSpace.exists_countable_subset_Iic_biSup_eq [SecondCountableTo
     exact has.trans_le (le_iSup₂ (f := fun s _ => g s) s hs)
 
 end CompleteLinearOrder
+
+section RunningSupremum
+
+open Filter
+open scoped Topology
+
+/-- The running supremum `t ↦ sSup (f '' Iic t)` of a right-continuous function `f` which is bounded
+above on every initial segment `Iic t` is right-continuous. -/
+theorem IsRightContinuous.sSup_image_Iic {α : Type*} [ConditionallyCompleteLinearOrder α]
+    [TopologicalSpace α] [OrderTopology α] {f : ι → α} (hf : IsRightContinuous f)
+    (hb : ∀ t, BddAbove (f '' Iic t)) : IsRightContinuous fun t ↦ sSup (f '' Iic t) := by
+  intro t
+  have hle {s t : ι} (hst : s ≤ t) : f s ≤ sSup (f '' Iic t) := le_csSup (hb t) ⟨s, hst, rfl⟩
+  refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun b hbt ↦ ?_⟩
+  · filter_upwards [self_mem_nhdsWithin] with u hu
+    exact ha.trans_le (csSup_le (nonempty_Iic.image f)
+      (forall_mem_image.2 fun s hs ↦ hle (le_trans hs (le_of_lt hu))))
+  by_cases ht : IsMax t
+  · simp [ht.Ioi_eq]
+  -- just after `t` the values of `f` are at most some `c < b`
+  obtain ⟨c, htc, hcb, hc⟩ : ∃ c, sSup (f '' Iic t) ≤ c ∧ c < b ∧ ∀ᶠ s in 𝓝[>] t, f s ≤ c := by
+    by_cases h : ∃ c, sSup (f '' Iic t) < c ∧ c < b
+    · obtain ⟨c, htc, hcb⟩ := h
+      exact ⟨c, htc.le, hcb, ((hf t).eventually (gt_mem_nhds ((hle le_rfl).trans_lt htc))).mono
+        fun _ ↦ le_of_lt⟩
+    · exact ⟨_, le_rfl, hbt, ((hf t).eventually (gt_mem_nhds ((hle le_rfl).trans_lt hbt))).mono
+        fun s hs ↦ not_lt.1 fun hlt ↦ h ⟨f s, hlt, hs⟩⟩
+  obtain ⟨u, htu⟩ := not_isMax_iff.1 ht
+  obtain ⟨v, hv, hsub⟩ := (mem_nhdsGT_iff_exists_Ioo_subset' htu).1 hc
+  filter_upwards [Ioo_mem_nhdsGT hv] with r hr
+  refine (csSup_le (nonempty_Iic.image f) (forall_mem_image.2 fun s hs ↦ ?_)).trans_lt hcb
+  rcases le_or_gt s t with hst | hst
+  · exact (hle hst).trans htc
+  · exact hsub ⟨hst, lt_of_le_of_lt hs hr.2⟩
+
+end RunningSupremum
 
 section RegularSpace
 

@@ -10,7 +10,6 @@ public import TauCeti.Probability.Process.IntegrableSup
 import TauCeti.Probability.Martingale.Local.Stability
 import TauCeti.Probability.Martingale.Quasimartingale.Indicator
 import TauCeti.Probability.Martingale.Quasimartingale.IntegrableSup
-import TauCeti.Probability.Process.LocalProperty
 
 /-!
 # Local martingales have locally integrable supremum
@@ -20,7 +19,8 @@ filtration, a local martingale with values in a Banach space has locally integra
 can be localized by martingales with càdlàg paths whose running suprema `⨆ s ≤ t, ‖M s‖ₑ` are all
 integrable. The filtration need not be complete. This is what one uses to integrate the jumps of a
 local martingale, and to show that the local martingale part of a special semimartingale has locally
-integrable supremum. Real local submartingales also have locally integrable supremum.
+integrable supremum. Real local submartingales also have locally integrable supremum. For real
+submartingales with càdlàg paths, the filtration need not be right-continuous.
 
 A local martingale (`ProbabilityTheory.IsLocalMartingale`) is a process which is locally a
 martingale with càdlàg paths, and "locally" is Mathlib's `ProbabilityTheory.Locally`: the process is
@@ -70,12 +70,12 @@ open MeasureTheory ProbabilityTheory TauCeti
 
 variable {ι Ω E : Type*} [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι]
   [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι]
-  {mΩ : MeasurableSpace Ω} {ℱ : Filtration ι mΩ} [ℱ.IsRightContinuous] {P : Measure Ω}
+  {mΩ : MeasurableSpace Ω} {ℱ : Filtration ι mΩ} {P : Measure Ω}
   [SigmaFiniteFiltration P ℱ] [NormedAddCommGroup E]
 
 namespace ProbabilityTheory.IsLocalMartingale
 
-variable [NormedSpace ℝ E] [CompleteSpace E] {X : ι → Ω → E}
+variable [ℱ.IsRightContinuous] [NormedSpace ℝ E] [CompleteSpace E] {X : ι → Ω → E}
 
 /-- **Local martingales have locally integrable supremum**, on a right-continuous σ-finite
 filtration. -/
@@ -97,8 +97,8 @@ end ProbabilityTheory.IsLocalMartingale
 
 variable {X : ι → Ω → ℝ}
 
-/-- On a right-continuous σ-finite filtration, a real submartingale with càdlàg paths has locally
-integrable supremum. -/
+/-- On a σ-finite filtration, a real submartingale with càdlàg paths has locally integrable
+supremum. The filtration need not be right-continuous. -/
 theorem MeasureTheory.Submartingale.hasLocallyIntegrableSup (hX : Submartingale X ℱ P)
     (hc : ∀ ω, IsCadlag (X · ω)) : HasLocallyIntegrableSup X ℱ P :=
   hX.isQuasimartingale.hasLocallyIntegrableSup hc
@@ -106,7 +106,7 @@ theorem MeasureTheory.Submartingale.hasLocallyIntegrableSup (hX : Submartingale 
 /-- **Real local submartingales have locally integrable supremum**, on a right-continuous σ-finite
 filtration. -/
 theorem ProbabilityTheory.IsLocalSubmartingale.hasLocallyIntegrableSup
-    (hX : IsLocalSubmartingale X ℱ P) : HasLocallyIntegrableSup X ℱ P :=
+    [ℱ.IsRightContinuous] (hX : IsLocalSubmartingale X ℱ P) : HasLocallyIntegrableSup X ℱ P :=
   have : SigmaFinite P := .of_trim (ℱ.le ⊥)
   hasLocallyIntegrableSup_iff.2 <| (ℱ.isStable_hasIntegrableSup P).locally_induction'
     (fun _ hY ↦ hasLocallyIntegrableSup_iff.1 (hY.1.hasLocallyIntegrableSup hY.2))

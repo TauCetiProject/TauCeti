@@ -14,13 +14,14 @@ import TauCeti.Probability.Process.LocalProperty.IntegrableSup
 /-!
 # Quasimartingales have locally integrable supremum
 
-On a right-continuous filtration, for a measure which is σ-finite on the initial σ-algebra, a
-quasimartingale with càdlàg paths and values in a real normed space has locally integrable supremum.
-The filtration need not be complete.
+For a measure which is σ-finite on the initial σ-algebra, a quasimartingale with càdlàg paths and
+values in a real normed space has locally integrable supremum. The filtration need be neither
+right-continuous nor complete.
 
 The values of a càdlàg quasimartingale at bounded stopping times are integrable
 (`TauCeti.Probability.Martingale.Quasimartingale.StoppedValue`), so the criterion for strongly
-adapted càdlàg processes of `TauCeti.Probability.Process.LocalProperty.IntegrableSup` applies.
+adapted processes with right-continuous locally bounded paths of
+`TauCeti.Probability.Process.LocalProperty.IntegrableSup` applies.
 
 ## Main statements
 
@@ -42,16 +43,18 @@ namespace TauCeti.IsQuasimartingale
 
 variable {ι Ω F : Type*} [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι]
   [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι]
-  {mΩ : MeasurableSpace Ω} {ℱ : Filtration ι mΩ} [ℱ.IsRightContinuous] {P : Measure Ω}
+  {mΩ : MeasurableSpace Ω} {ℱ : Filtration ι mΩ} {P : Measure Ω}
   [SigmaFinite (P.trim (ℱ.le ⊥))] [NormedAddCommGroup F] [NormedSpace ℝ F] {X : ι → Ω → F}
 
-/-- On a right-continuous filtration, for a measure which is σ-finite on the initial σ-algebra, a
-quasimartingale with càdlàg paths and values in a real normed space has locally integrable
-supremum. -/
+/-- For a measure which is σ-finite on the initial σ-algebra, a quasimartingale with càdlàg paths
+and values in a real normed space has locally integrable supremum. The filtration need not be
+right-continuous. -/
 theorem hasLocallyIntegrableSup (hX : IsQuasimartingale ℱ X P) (hc : ∀ ω, IsCadlag (X · ω)) :
     HasLocallyIntegrableSup X ℱ P := by
-  refine hX.stronglyAdapted.hasLocallyIntegrableSup_of_integrable_stoppedValue hc
-    fun t τ hτ hτt ↦ ?_
+  refine hX.stronglyAdapted.hasLocallyIntegrableSup_of_integrable_stoppedValue
+    (fun ω ↦ (hc ω).isRightContinuous) (ae_of_all _ fun ω _ ↦
+      (isBounded_image_of_isCadlag_of_isCompact ((hc ω).continuous_comp continuous_norm)
+        isCompact_Icc).bddAbove) fun t τ hτ hτt ↦ ?_
   obtain ⟨C, hC⟩ := hX.boundedVariation t
   exact (hX.stronglyAdapted.integrable_and_integral_norm_stoppedValue_le
     (fun s _ ↦ hX.integrable s) hC hτ (ae_of_all _ hτt)

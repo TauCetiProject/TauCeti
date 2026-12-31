@@ -48,8 +48,9 @@ increasing process of the Doob–Meyer decomposition of a local submartingale.
   `MeasureTheory.Filtration.isStable_hasIntegrableSup`,
   `MeasureTheory.Filtration.isStable_hasLocallyIntegrableSup`: these properties are stable under
   stopping.
-* `ProbabilityTheory.IsLocalizingSequence.hasLocallyIntegrableSup_of_eNorm_le`: let `(ρ n)` be a
-  localizing sequence such that the norm of `X` is at most a finite constant before each `ρ n`. If
+* `ProbabilityTheory.IsLocalizingSequence.hasLocallyIntegrableSup_of_eNorm_le`: let `P` be σ-finite
+  on the initial σ-algebra, and let `(ρ n)` be a localizing sequence such that almost surely, for
+  every `n`, the norm of `X` is at most a finite constant (depending on `n`) before `ρ n`. If
   the running supremum of `X` is jointly measurable and the norm of `X` at `min (ρ n) t` has finite
   integral for all `n` and `t`, then `X` has locally integrable supremum.
 
