@@ -30,6 +30,8 @@ solution satisfies the Riccati equation `W' = z − W²`.
   `π (w(0) Bi′(0) − w′(0) Bi(0)) Ai + π (w′(0) Ai(0) − w(0) Ai′(0)) Bi`;
 * `TauCeti.eq_of_airy_ode`: two entire solutions with the same value and derivative at one point
   are equal;
+* `Differentiable.deriv_ne_zero_of_airy_ode`: a nonzero entire solution and its derivative have
+  no common zero;
 * `TauCeti.hasDerivAt_deriv_div_of_airy_ode_at`, `TauCeti.hasDerivAt_deriv_div_of_airy_ode`: the
   Riccati form (DLMF 9.2.16), pointwise and for entire solutions;
 * `TauCeti.airy_ode_comp_mul_left`: if `w'' = z w` and `ν³ = 1`, then `z ↦ w(νz)` solves the same
@@ -244,6 +246,14 @@ theorem eq_of_airy_ode {f g : ℂ → ℂ} (hf : Differentiable ℂ f) (hg : Dif
   funext z
   rw [eq_airy_combination_of_wronskian hf hf' w z, eq_airy_combination_of_wronskian hg hg' w z,
     h0, h1]
+
+/-- A solution `w ≠ 0` of Airy's equation and its derivative have no common zero. -/
+theorem _root_.Differentiable.deriv_ne_zero_of_airy_ode {w : ℂ → ℂ} (hw : Differentiable ℂ w)
+    (hode : ∀ z, deriv^[2] w z = z * w z) (h0 : w ≠ 0) {z : ℂ} (hz : w z = 0) :
+    deriv w z ≠ 0 := fun hz' ↦ by
+  refine h0 (eq_of_airy_ode hw (differentiable_const 0) hode (fun u ↦ ?_) hz (w := z) ?_)
+  · simp
+  · simpa using hz'
 
 /-- **The Riccati form** (DLMF 9.2.16), pointwise: if `w` and `w′` are differentiable at `z`,
 `w′′(z) = z w(z)` and `w(z) ≠ 0`, then `W = w′/w` has derivative `z − W(z)²` at `z`. -/

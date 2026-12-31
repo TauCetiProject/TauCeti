@@ -117,7 +117,7 @@ theorem exists_forall_map_eq_mul_degreeOf_eq_zero [CommRing A] [Nontrivial A] [I
   · exact ⟨∅, 1, one_ne_zero, by simp, fun φ _ _ G H h ↦ hzero (by rw [← h, hF0, map_zero])⟩
   set m : ι →₀ ℕ := Multiset.toFinsupp F.degrees
   have hm (j) : degreeOf j F = m j := by rw [Multiset.toFinsupp_apply, degreeOf_def]
-  obtain ⟨e, he⟩ := Finsupp.exists_injOn_weight (Finset.Iic m)
+  obtain ⟨e, -, he⟩ := Finsupp.exists_injOn_weight (Finset.Iic m)
   have hκ : aeval (fun s ↦ (Polynomial.X : Polynomial A) ^ e s) F ≠ 0 := fun h ↦ hF0 <| by
     rw [← ofKronecker_aeval_X_pow he (f := F) fun μ hμ ↦ Finset.mem_Iic.mpr fun j ↦
       degreeOf_le_iff.mp (hm j).le μ hμ, h, map_zero]

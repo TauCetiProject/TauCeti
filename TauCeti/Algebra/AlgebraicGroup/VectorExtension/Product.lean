@@ -113,15 +113,15 @@ theorem vectorProductPointsEquiv_apply (A : CommAlgCat.{u} R)
 
 /-- The isomorphism of schemes `V × Q ≅ G` of
 `TauCeti.CommHopfAlgCat.IsShortExact.sectionProductAlgEquiv`, with coordinate map
-`sectionProductAlgHom i s`, induces the product coordinates on points. -/
+`i.sectionProductAlgHom s`, induces the product coordinates on points. -/
 theorem vectorProductPointsEquiv_eq_toConv_comp_sectionProductAlgHom (A : CommAlgCat.{u} R)
     (x : A ⊗[R] Module.Dual R P) (g : WithConv (D →ₐ[R] A)) :
     h.vectorProductPointsEquiv s hs A (x, g) =
       toConv ((Algebra.TensorProduct.productMap
         (AdditiveGroup.tensorPointsMulEquiv P A (Multiplicative.ofAdd x)).ofConv g.ofConv).comp
-          (sectionProductAlgHom i s)) := by
+          (i.sectionProductAlgHom s)) := by
   rw [vectorProductPointsEquiv_apply, vectorPointsExtension_inl, vectorPointsSection_apply]
-  exact (toConv_productMap_comp_sectionProductAlgHom i s _ _).symm
+  exact (i.toConv_productMap_comp_sectionProductAlgHom s _ _).symm
 
 /-- The quotient map is the second projection in product coordinates. -/
 @[simp]

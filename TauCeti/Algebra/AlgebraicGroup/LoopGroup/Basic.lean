@@ -54,6 +54,8 @@ complete. For the trivial group all these groups are trivial.
 
 ## Main results
 
+* `TauCeti.HopfAlgebra.mapValue_mapAlgHom_mapValue_toAlgHom`: constant loops are natural in the
+  coefficients.
 * `TauCeti.HopfAlgebra.mem_range_positiveLoopToLoop_app_iff`,
   `TauCeti.HopfAlgebra.map_mem_range_positiveLoopToLoop_app_iff`: a loop is positive exactly when
   its values have no polar part, and this can be tested after an injective coefficient map, or a
@@ -125,6 +127,20 @@ lemma positiveLoopGroup_map_apply {R S : CommAlgCat.{w} k} (f : R ⟶ S)
     (positiveLoopGroup k H).map f g = AlgHom.mapValue (PowerSeries.mapAlgHom f.hom) g :=
   (rfl)
 
+/-- **Constant loops are natural in the coefficients**: for `f : R →ₐ[k] S`, the map `LG(f)` carries
+the constant loop of a point `g` of `G(R)` to the constant loop of its image in `G(S)`. -/
+lemma mapValue_mapAlgHom_mapValue_toAlgHom {k H R S : Type*} [CommSemiring k] [Semiring H]
+    [Bialgebra k H] [CommSemiring R] [Algebra k R] [CommSemiring S] [Algebra k S] (f : R →ₐ[k] S)
+    (g : WithConv (H →ₐ[k] R)) :
+    AlgHom.mapValue (HahnSeries.mapAlgHom (Γ := ℤ) f)
+        (AlgHom.mapValue (IsScalarTower.toAlgHom k R R⸨X⸩) g) =
+      AlgHom.mapValue (IsScalarTower.toAlgHom k S S⸨X⸩) (AlgHom.mapValue f g) := by
+  have hf : (HahnSeries.mapAlgHom (Γ := ℤ) f).comp (IsScalarTower.toAlgHom k R R⸨X⸩) =
+      (IsScalarTower.toAlgHom k S S⸨X⸩).comp f := by
+    ext r : 1
+    simp [HahnSeries.algebraMap_apply]
+  rw [AlgHom.mapValue_mapValue, AlgHom.mapValue_mapValue, hf]
+
 /-- The natural homomorphism `L⁺G → LG` induced by the inclusion `R⟦t⟧ → R⸨t⸩`. -/
 noncomputable def positiveLoopToLoop : positiveLoopGroup.{u, v, w} k H ⟶ loopGroup k H :=
   Functor.whiskerRight (CommAlgCat.ofPowerSeries k) (pointsFunctor (H := H))
@@ -134,6 +150,13 @@ theorem positiveLoopToLoop_def :
     positiveLoopToLoop.{u, v, w} k H =
       Functor.whiskerRight (CommAlgCat.ofPowerSeries k) (pointsFunctor (H := H)) :=
   (rfl)
+
+/-- The inclusion of positive loops into loops, as a morphism of presheaves of groups on the
+affine site. -/
+noncomputable abbrev positiveLoopToLoopPresheaf :
+    unopUnop (CommAlgCat.{u} k) ⋙ positiveLoopGroup k H ⟶
+      unopUnop (CommAlgCat.{u} k) ⋙ loopGroup k H :=
+  Functor.whiskerLeft (unopUnop (CommAlgCat.{u} k)) (positiveLoopToLoop k H)
 
 /-- The homomorphism `L⁺G(R) → LG(R)` composes a positive loop with `R⟦t⟧ → R⸨t⸩`. -/
 lemma positiveLoopToLoop_app_apply (R : CommAlgCat.{w} k) (g : (positiveLoopGroup k H).obj R) :

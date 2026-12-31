@@ -36,6 +36,8 @@ equals the degree on the corresponding fibre of the pulled-back line bundle.
 
 ## Main results
 
+* `CategoryTheory.IsPullback.eulerDegree_pullback_eq`: two cartesian presentations of the same
+  fibre over a field give the same degree.
 * `CategoryTheory.IsPullback.eulerDegree_fiber_pullback`: fibre degree is preserved under
   arbitrary base change of a quasi-compact quasi-separated family.
 
@@ -186,6 +188,18 @@ open TauCeti.AlgebraicGeometry
 
 variable {X X' S S' : Scheme.{u}} {f : X ⟶ S} {f' : X' ⟶ S'}
   {g : S' ⟶ S} {g' : X' ⟶ X}
+
+/-- The degree of a line-bundle class on the fibre of a morphism `p` over a point `s` with values in
+a field does not depend on the choice of the fibre: any two schemes `F` and `F'` that complete `p`
+and `s` to a cartesian square give the same degree. -/
+theorem eulerDegree_pullback_eq {K : Type u} [Field K] {Z S F F' : Scheme.{u}}
+    [F.Over (Spec (.of K))]
+    [F'.Over (Spec (.of K))] {p : Z ⟶ S} {s : Spec (.of K) ⟶ S} {t : F ⟶ Z} {t' : F' ⟶ Z}
+    (H : IsPullback t (F ↘ Spec (.of K)) p s) (H' : IsPullback t' (F' ↘ Spec (.of K)) p s)
+    (a : LineBundleClass Z) :
+    (a.pullback t).eulerDegree K = (a.pullback t').eulerDegree K := by
+  rw [← H.isoIsPullback_hom_fst _ _ H', ← LineBundleClass.pullback_comp,
+    LineBundleClass.eulerDegree_pullback_of_isIso (k := K) _ (H.isoIsPullback_hom_snd _ _ H')]
 
 /-- The Euler-characteristic degree of the fibre line bundle is preserved by arbitrary base
 change of a quasi-compact quasi-separated family. -/

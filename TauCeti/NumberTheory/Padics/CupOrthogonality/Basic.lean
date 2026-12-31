@@ -253,9 +253,9 @@ theorem InClass.of_cyclotomicCharacter_zpow [Algebra.IsIntegral ℤ_[p] O]
       L.ρ g x = ((GaloisRep.cyclotomicCharacterComp j g ^ c : ℤ_[p]ˣ) : ℤ_[p]) • x) :
     InClass j L F ⊥ (fun _ ↦ {-c}) := by
   refine ⟨?_, fun γ hγ u hu ↦ ?_, fun _ _ hK _ ↦ hK.elim⟩
-  · exact (Perfectoid.maxAdmissibleAlong_iff_periodComparisonFilter_surjective _ _ j).1
-      (PadicComplexInt.maxAdmissibleAlong_of_cyclotomicCharacter_zpow
-        (isPrimitiveRootSystem_periodRootSystem p) j (h_action.mono fun g hg x ↦ by
+  · exact (Perfectoid.maxAdmissibleAlong_iff_periodComparisonFilter_surjective _ j).1
+      (PadicComplexInt.maxAdmissibleAlong_of_cyclotomicCharacter_zpow j
+        (h_action.mono fun g hg x ↦ by
           rw [Representation.restrictScalars_apply, hg x,
             GaloisRep.cyclotomicCharacterComp_apply]))
   · have : Nontrivial O := γ.domain_nontrivial

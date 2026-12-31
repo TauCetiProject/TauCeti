@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Cohomology.Relative.Basic
+import TauCeti.LinearAlgebra.Alternating.Exact
 
 /-!
 # Maps of relative Lie algebra cochain complexes
@@ -21,6 +22,11 @@ cohomology, see C. Wockel, *Topological group cohomology of Lie groups and Chern
 for compact symmetric spaces*, Theorem 3.3. The induced maps on cohomology are
 `relativeCohomologyMap` and `equivariantRelativeCohomologyMap`; their projection, identity,
 and composition laws express functoriality on cohomology.
+
+A coefficient map that commutes only with the distinguished subalgebra and the indexed actions
+still preserves equivariant relative cochains, although it need not commute with the differential
+(`compAlternatingMap_mem_equivariantRelativeCochains`); along an injective map it also reflects
+them (`compAlternatingMap_mem_equivariantRelativeCochains_iff`).
 -/
 
 public section
@@ -133,16 +139,17 @@ variable {H : LieSubalgebra R L} {H' : LieSubalgebra R L'} {H'' : LieSubalgebra 
   {e : M →ₗ[R] M'} {φ : L' →ₗ⁅R⁆ L}
 
 /-- Pullback and coefficient change preserve relative cochains when the Lie algebra map
-carries the distinguished subalgebra into the distinguished subalgebra. -/
+carries the distinguished subalgebra into the distinguished subalgebra. The coefficient map only
+has to intertwine the actions of the distinguished subalgebra. -/
 theorem cochainMap_mem_relativeCochains
-    (he : ∀ (x : L') (m : M), e ⁅φ x, m⁆ = ⁅x, e m⁆)
+    (he : ∀ x ∈ H', ∀ m : M, e ⁅φ x, m⁆ = ⁅x, e m⁆)
     (hφ : ∀ x ∈ H', φ x ∈ H) {n : ℕ} {ω : L [⋀^Fin n]→ₗ[R] M}
     (hω : ω ∈ relativeCochains R M H n) :
     cochainMap e φ n ω ∈ relativeCochains R M' H' n := by
   obtain ⟨hhoriz, hinv⟩ := mem_relativeCochains_iff.mp hω
   refine mem_relativeCochains_iff.mpr ⟨fun v i hi ↦ ?_, fun x hx ↦ ?_⟩
   · rw [cochainMap_apply, hhoriz _ i (hφ _ hi), map_zero]
-  · rw [← cochainMap_lie e φ he, hinv _ (hφ _ hx), map_zero]
+  · rw [← cochainMap_lie e φ (he x hx), hinv _ (hφ _ hx), map_zero]
 
 /-- Pullback along a Lie algebra map preserving the distinguished subalgebras, followed by an
 intertwining map of coefficients, as a morphism of relative Chevalley–Eilenberg complexes. -/
@@ -150,7 +157,7 @@ noncomputable def relativeCochainComplexMap (e : M →ₗ[R] M') (φ : L' →ₗ
     (he : ∀ (x : L') (m : M), e ⁅φ x, m⁆ = ⁅x, e m⁆)
     (hφ : ∀ x ∈ H', φ x ∈ H) :
     relativeCochainComplex R M H ⟶ relativeCochainComplex R M' H' :=
-  cochainSubcomplexMap he fun _ _ ↦ cochainMap_mem_relativeCochains he hφ
+  cochainSubcomplexMap he fun _ _ ↦ cochainMap_mem_relativeCochains (fun x _ ↦ he x) hφ
 
 /-- The degree component of the relative cochain map is the restricted ambient map. -/
 theorem relativeCochainComplexMap_f
@@ -158,7 +165,7 @@ theorem relativeCochainComplexMap_f
     (hφ : ∀ x ∈ H', φ x ∈ H) (n : ℕ) :
     (relativeCochainComplexMap e φ he hφ).f n =
       ModuleCat.ofHom ((cochainMap e φ n).restrict
-        (fun _ ↦ cochainMap_mem_relativeCochains he hφ)) :=
+        (fun _ ↦ cochainMap_mem_relativeCochains (fun x _ ↦ he x) hφ)) :=
   (rfl)
 
 /-- On underlying cochains, the relative cochain map is the ambient cochain map. -/
@@ -269,9 +276,10 @@ variable {H : LieSubalgebra R L} {H' : LieSubalgebra R L'} {H'' : LieSubalgebra 
   {f : K' → K}
 
 /-- A relative cochain map preserves equivariance when it intertwines the actions
-on the Lie algebras and on the coefficients along the same index map. -/
+on the Lie algebras and on the coefficients along the same index map. The coefficient map only
+has to intertwine the Lie algebra actions of the distinguished subalgebra. -/
 theorem cochainMap_mem_equivariantRelativeCochains
-    (he : ∀ (x : L') (m : M), e ⁅φ x, m⁆ = ⁅x, e m⁆)
+    (he : ∀ x ∈ H', ∀ m : M, e ⁅φ x, m⁆ = ⁅x, e m⁆)
     (hφ : ∀ x ∈ H', φ x ∈ H)
     (hAd : ∀ k x, φ (Ad' k x) = Ad (f k) (φ x))
     (hCoeff : ∀ k m, e (ρ (f k) m) = ρ' k (e m))
@@ -283,6 +291,42 @@ theorem cochainMap_mem_equivariantRelativeCochains
     ⟨cochainMap_mem_relativeCochains he hφ hrel, fun k v ↦ ?_⟩
   simp only [cochainMap_apply, hAd, hEq (f k) (fun i ↦ φ (v i)), hCoeff]
 
+section CompAlternatingMap
+
+variable {N : Type w} [AddCommGroup N] [Module R N] [LieRingModule L N] [LieModule R L N]
+  {σ : K → N →ₗ[R] N} {a : M →ₗ[R] N} {n : ℕ} {ω : L [⋀^Fin n]→ₗ[R] M}
+
+/-- Composing with a coefficient map `a` preserves `K`-equivariant `(L, H)`-relative cochains when
+`a` commutes with the action of `H` and with the maps `ρ k`. The map `a` need not commute with the
+action of all of `L`. -/
+theorem compAlternatingMap_mem_equivariantRelativeCochains
+    (ha : ∀ y ∈ H, ∀ m, a ⁅y, m⁆ = ⁅y, a m⁆) (hρσ : ∀ k m, a (ρ k m) = σ k (a m))
+    (hω : ω ∈ equivariantRelativeCochains R M Ad ρ H n) :
+    a.compAlternatingMap ω ∈ equivariantRelativeCochains R N Ad σ H n := by
+  rw [← coe_cochainMap_lieHomId]
+  exact cochainMap_mem_equivariantRelativeCochains (f := id) ha (fun _ hx ↦ hx) (fun _ _ ↦ rfl)
+    hρσ hω
+
+/-- Along an injective coefficient map `a` commuting with the action of `H` and with the maps
+`ρ k`, a cochain is a `K`-equivariant `(L, H)`-relative cochain exactly when its composite with
+`a` is one. -/
+theorem compAlternatingMap_mem_equivariantRelativeCochains_iff (ha_inj : Function.Injective a)
+    (ha : ∀ y ∈ H, ∀ m, a ⁅y, m⁆ = ⁅y, a m⁆) (hρσ : ∀ k m, a (ρ k m) = σ k (a m)) :
+    a.compAlternatingMap ω ∈ equivariantRelativeCochains R N Ad σ H n ↔
+      ω ∈ equivariantRelativeCochains R M Ad ρ H n := by
+  refine ⟨fun h ↦ ?_, compAlternatingMap_mem_equivariantRelativeCochains ha hρσ⟩
+  obtain ⟨hrel, heq⟩ := mem_equivariantRelativeCochains_iff.mp h
+  obtain ⟨hhor, hinv⟩ := mem_relativeCochains_iff.mp hrel
+  refine mem_equivariantRelativeCochains_iff.mpr
+    ⟨mem_relativeCochains_iff.mpr ⟨fun v i hi ↦ ha_inj ?_, fun y hy ↦ ?_⟩, fun k v ↦ ha_inj ?_⟩
+  · simpa using hhor v i hi
+  · refine LinearMap.compAlternatingMap_injective ha_inj ?_
+    rw [← AlternatingMap.lie_compAlternatingMap (ha y hy), hinv y hy,
+      LinearMap.compAlternatingMap_zero]
+  · simpa [hρσ] using heq k v
+
+end CompAlternatingMap
+
 /-- Pullback along a compatible map of pairs and pushforward along a compatible coefficient
 map induce a morphism of equivariant relative cochain complexes. -/
 noncomputable def equivariantRelativeCochainComplexMap (e : M →ₗ[R] M')
@@ -292,7 +336,8 @@ noncomputable def equivariantRelativeCochainComplexMap (e : M →ₗ[R] M')
     (hCoeff : ∀ k m, e (ρ (f k) m) = ρ' k (e m)) :
     equivariantRelativeCochainComplex R M Ad ρ H hρ ⟶
       equivariantRelativeCochainComplex R M' Ad' ρ' H' hρ' :=
-  cochainSubcomplexMap he fun _ _ ↦ cochainMap_mem_equivariantRelativeCochains he hφ hAd hCoeff
+  cochainSubcomplexMap he fun _ _ ↦
+    cochainMap_mem_equivariantRelativeCochains (fun x _ ↦ he x) hφ hAd hCoeff
 
 /-- The degree component of the equivariant relative cochain map is the restricted ambient map. -/
 theorem equivariantRelativeCochainComplexMap_f
@@ -302,7 +347,7 @@ theorem equivariantRelativeCochainComplexMap_f
     (hCoeff : ∀ k m, e (ρ (f k) m) = ρ' k (e m)) (n : ℕ) :
     (equivariantRelativeCochainComplexMap (hρ := hρ) (hρ' := hρ') e φ f he hφ hAd hCoeff).f n =
       ModuleCat.ofHom ((cochainMap e φ n).restrict
-        (fun _ ↦ cochainMap_mem_equivariantRelativeCochains he hφ hAd hCoeff)) :=
+        (fun _ ↦ cochainMap_mem_equivariantRelativeCochains (fun x _ ↦ he x) hφ hAd hCoeff)) :=
   (rfl)
 
 /-- On underlying cochains, the equivariant relative cochain map is the ambient cochain map. -/
@@ -376,6 +421,39 @@ theorem equivariantRelativeCochainComplexMap_comp
         (fun x hx ↦ hφ _ (hψ x hx)) (fun k x ↦ by simp [hAd, hAd'])
         (fun k m ↦ by simp [hCoeff, hCoeff']) := by
   exact cochainSubcomplexMap_comp he he' _ _
+
+/-- Two composites `M ⟶ M' ⟶ M''` and `M ⟶ N ⟶ M''` of compatible maps that agree on the
+coefficients and on the Lie algebras induce the same composite of maps of equivariant relative
+cochain complexes. The intermediate pairs and the index maps may differ. -/
+theorem equivariantRelativeCochainComplexMap_comp_eq_comp
+    {P : Type v} [LieRing P] [LieAlgebra R P] {N : Type w} [AddCommGroup N] [Module R N]
+    [LieRingModule P N] [LieModule R P N] {I : LieSubalgebra R P} {J : Type*}
+    {AdP : J → P →ₗ⁅R⁆ P} {σ : J → N →ₗ[R] N} {hσ : ∀ k x m, σ k ⁅x, m⁆ = ⁅AdP k x, σ k m⁆}
+    {e' : M' →ₗ[R] M''} {ψ : L'' →ₗ⁅R⁆ L'} {g : K'' → K'}
+    {a : M →ₗ[R] N} {χ : P →ₗ⁅R⁆ L} {p : J → K}
+    {a' : N →ₗ[R] M''} {θ : L'' →ₗ⁅R⁆ P} {q : K'' → J}
+    (he : ∀ (x : L') (m : M), e ⁅φ x, m⁆ = ⁅x, e m⁆) (hφ : ∀ x ∈ H', φ x ∈ H)
+    (hAd : ∀ k x, φ (Ad' k x) = Ad (f k) (φ x)) (hCoeff : ∀ k m, e (ρ (f k) m) = ρ' k (e m))
+    (he' : ∀ (x : L'') (m : M'), e' ⁅ψ x, m⁆ = ⁅x, e' m⁆) (hψ : ∀ x ∈ H'', ψ x ∈ H')
+    (hAd' : ∀ k x, ψ (Ad'' k x) = Ad' (g k) (ψ x))
+    (hCoeff' : ∀ k m, e' (ρ' (g k) m) = ρ'' k (e' m))
+    (ha : ∀ (x : P) (m : M), a ⁅χ x, m⁆ = ⁅x, a m⁆) (hχ : ∀ x ∈ I, χ x ∈ H)
+    (hAdP : ∀ k x, χ (AdP k x) = Ad (p k) (χ x)) (haσ : ∀ k m, a (ρ (p k) m) = σ k (a m))
+    (ha' : ∀ (x : L'') (m : N), a' ⁅θ x, m⁆ = ⁅x, a' m⁆) (hθ : ∀ x ∈ H'', θ x ∈ I)
+    (hAdP' : ∀ k x, θ (Ad'' k x) = AdP (q k) (θ x))
+    (haσ' : ∀ k m, a' (σ (q k) m) = ρ'' k (a' m))
+    (hcoeff_eq : e'.comp e = a'.comp a) (hlie_eq : φ.comp ψ = χ.comp θ) :
+    equivariantRelativeCochainComplexMap (hρ := hρ) (hρ' := hρ') e φ f he hφ hAd hCoeff ≫
+        equivariantRelativeCochainComplexMap (hρ := hρ') (hρ' := hρ'')
+          e' ψ g he' hψ hAd' hCoeff' =
+      equivariantRelativeCochainComplexMap (hρ := hρ) (hρ' := hσ) a χ p ha hχ hAdP haσ ≫
+        equivariantRelativeCochainComplexMap (hρ := hσ) (hρ' := hρ'')
+          a' θ q ha' hθ hAdP' haσ' := by
+  rw [equivariantRelativeCochainComplexMap_comp, equivariantRelativeCochainComplexMap_comp]
+  -- The index maps enter the chain maps only through proofs, so after unfolding the two sides
+  -- differ only in the coefficient map and the Lie algebra map.
+  unfold equivariantRelativeCochainComplexMap
+  congr 1
 
 /-- The map on equivariant relative cohomology induced by compatible Lie algebra,
 coefficient, and index maps. -/

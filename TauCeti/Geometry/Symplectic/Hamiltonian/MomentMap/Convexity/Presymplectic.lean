@@ -49,6 +49,8 @@ the slice to `P / K` is continuous and open, so it carries the chart to `P / K`.
 
 ## Main results
 
+* `TauCeti.exists_isConvexChart_and_map_nhds_eq_of_slice`: the convexity chart on `P / K` and the
+  local cone, from a given slice in weight coordinates.
 * `TauCeti.SmoothTwoForm.IsMomentMap.exists_isConvexChart_orbitRelQuotient_and_map_nhds_eq`: the
   convexity chart on `P / K` and the local cone.
 
@@ -114,20 +116,23 @@ private theorem exists_fderiv_comp_slice_eq [FiniteDimensional ℝ V]
   exact ⟨v, ContinuousLinearMap.coe_injective hv⟩
 
 /-- **Convexity charts from a slice.** Let the slice map of `s : ℂⁿ → P` be a local diffeomorphism
-over a ball `B`, and let `f : P → V*` be a smooth map induced by `f'` on `P / K`. If `f ∘ s` is
-invariant on `B` under the rotations by the angles `βₖ(ξ)`, the components of `f ∘ s - f (s 0)`
-along `i : 𝔥 → V` are the weight model moment map there, and the components of `f` critical at `s 0`
-are along `i`, then the class of `s 0` lies in a convexity chart of `f'`, and `f` maps the
-neighbourhoods of `s 0` onto the neighbourhoods of `f (s 0)` in the translate by `f (s 0)` of the
-cone of the covectors `ν` with `ν ∘ i ∈ cone{-βₖ}`. -/
-private theorem exists_isConvexChart_and_map_nhds_eq_of_slice [ContMDiffSMul IK IP ∞ K P]
+over a ball `B`, and let `f : P → V*` be a map induced by `f'` on `P / K`, such that `f ∘ s` is
+strictly differentiable at `0`. If `f ∘ s` is invariant on `B` under the rotations by the angles
+`βₖ(ξ)`, the components of `f ∘ s - f (s 0)` along `i : 𝔥 → V` are the weight model moment map
+there, and the components of `f` critical at `s 0` are along `i`, then the class of `s 0` lies in a
+convexity chart of `f'`, and `f` maps the neighbourhoods of `s 0` onto the neighbourhoods of
+`f (s 0)` in the translate by `f (s 0)` of the cone of the covectors `ν` with
+`ν ∘ i ∈ cone{-βₖ}`. -/
+theorem exists_isConvexChart_and_map_nhds_eq_of_slice [ContinuousConstSMul K P]
     [FiniteDimensional ℝ V] {n : ℕ} {r : ℝ} (hr : 0 < r)
     {s : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) → P}
     (hloc : IsLocalDiffeomorphOn
       (IK.prod 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))) IP ∞
       (fun p : K × (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) ↦ p.1 • s p.2)
       (univ ×ˢ {z | ‖z.1‖ ^ 2 + ‖z.2‖ ^ 2 < r ^ 2}))
-    {f : P → StrongDual ℝ V} (hf : ContMDiff IP 𝓘(ℝ, StrongDual ℝ V) ∞ f)
+    {f : P → StrongDual ℝ V}
+    {D : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) →L[ℝ] StrongDual ℝ V}
+    (hD : HasStrictFDerivAt (f ∘ s) D 0)
     {f' : Quotient (orbitRel K P) → StrongDual ℝ V} (hf' : ∀ y, f' (Quotient.mk _ y) = f y)
     {i : 𝔥 →L[ℝ] V} (hi : Injective i) {β : Fin n → StrongDual ℝ 𝔥}
     (hinv : ∀ z, ‖z.1‖ ^ 2 + ‖z.2‖ ^ 2 < r ^ 2 →
@@ -146,9 +151,7 @@ private theorem exists_isConvexChart_and_map_nhds_eq_of_slice [ContMDiffSMul IK 
     have : (0 : ℝ) < r ^ 2 := pow_pos hr 2
     simpa [B, ← SetLike.mem_coe] using this
   have hs : ContMDiffOn 𝓘(ℝ, _) IP ∞ s B := contMDiffOn_of_contMDiffOn_smul_slice hloc.contMDiffOn
-  have hD : HasStrictFDerivAt (f ∘ s) (fderiv ℝ (f ∘ s) 0) 0 :=
-    (contMDiffAt_iff_contDiffAt.1 (hf.contMDiffAt.comp 0
-      (hs.contMDiffAt (B.isOpen.mem_nhds h0)))).hasStrictFDerivAt_fderiv (by simp)
+  obtain rfl : fderiv ℝ (f ∘ s) 0 = D := hD.hasFDerivAt.fderiv
   -- The map `q` from the ball to `P / K` is continuous and open.
   let q : B → Quotient (orbitRel K P) := fun z ↦ Quotient.mk _ (s z)
   have hq : Continuous q := continuous_quotient_mk'.comp hs.continuousOn.domRestrict
@@ -178,7 +181,6 @@ private theorem exists_isConvexChart_and_map_nhds_eq_of_slice [ContMDiffSMul IK 
   refine ⟨⟨q '' U, ⟨_, hU, rfl⟩, IsConvexChart.image_of_isOpenMap hq hqo hUf⟩, ?_⟩
   have hnhds := map_nhds_eq_nhdsWithin_of_comp_eq_weightMomentMap (ψ := ψ) (x := ⟨0, h0⟩)
     (mem_univ _) rfl hi hfψ hD' hrange hvan
-  have := ContMDiffSMul.continuousSMul (I := IK) (I' := IP) (G := K) (M := P) ∞
   rw [← Filter.map_map, hqo.map_nhds_eq hq.continuousAt] at hnhds
   rw [show f = f' ∘ Quotient.mk _ from funext fun y ↦ (hf' y).symm, ← Filter.map_map,
     MulAction.isOpenQuotientMap_quotientMk.isOpenMap.map_nhds_eq
@@ -239,7 +241,14 @@ theorem SmoothTwoForm.IsMomentMap.exists_isConvexChart_orbitRelQuotient_and_map_
       (∃ U, Quotient.mk (orbitRel K P) x ∈ U ∧ IsConvexChart f' U) ∧
       map f (𝓝 x) = 𝓝[f x +ᵥ {ν | ν.comp i ∈ range (weightMomentMap β)}] (f x) := by
   obtain ⟨n, χ, β, r, s, hχ, hr, rfl, hloc, hs⟩ := hμ.exists_weightModelSlice IK hσ hker hK hA hx
-  refine ⟨n, χ, β, ?_, hχ, exists_isConvexChart_and_map_nhds_eq_of_slice hr hloc hf hf' hi
+  have := ContMDiffSMul.continuousSMul (I := IK) (I' := IP) (G := K) (M := P) ∞
+  have hs0 := (contMDiffOn_of_contMDiffOn_smul_slice hloc.contMDiffOn).contMDiffAt
+    ((isOpen_lt (by fun_prop) continuous_const).mem_nhds
+      (show (0 : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) ∈
+        {z | ‖z.1‖ ^ 2 + ‖z.2‖ ^ 2 < r ^ 2} by simpa using pow_pos hr 2))
+  have hD := (contMDiffAt_iff_contDiffAt.1
+    (hf.contMDiffAt.comp 0 hs0)).hasStrictFDerivAt_fderiv (by simp)
+  refine ⟨n, χ, β, ?_, hχ, exists_isConvexChart_and_map_nhds_eq_of_slice hr hloc hD hf' hi
     (fun z hz ξ ↦ ?_) (fun z hz ↦ ?_) hcrit⟩
   · -- The slice map is a local diffeomorphism from `K × ℂⁿ` to `P`.
     obtain ⟨e, -⟩ := (hloc ⟨(1, 0), mem_univ _, by simpa using pow_pos hr 2⟩).isInvertible_mfderiv
