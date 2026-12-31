@@ -32,8 +32,8 @@ subbundle which induces `P`:
 * the extension of its structure group along `H → G` is `P`, by `[p, g] ↦ p · g`
   (`TauCeti.PrincipalBundle.IsContMDiffReduction.extendDiffeomorph`).
 
-Conversely, the image of a `C^n` map to `P` from a `C^n` principal `H`-bundle `Q` over the same
-base, equivariant along `H → G`, is a `C^n` reduction
+Conversely, for a homomorphism `ψ : K → G`, the image of a `C^n` map to `P` from a `C^n` principal
+`K`-bundle `Q` over the same base, equivariant along `ψ`, is a `C^n` reduction to the range of `ψ`
 (`TauCeti.PrincipalBundle.isContMDiffReduction_range`).
 
 The only reduction to `G` is all of `P`
@@ -178,33 +178,38 @@ theorem isContMDiffReduction_bot_iff [PrincipalBundle G P] :
     rw [← op_smul_eq_op_smul_iff (x := σ b'), op_one, one_smul]
     exact (TotalSpace.mk_injective _ hb').symm
 
-/-- **The image of a principal `H`-bundle is a reduction.** Let `Q` be a `C^n` principal
-`H`-bundle over the base of `P`, and `φ : Q → P` a `C^n` map of fibres which is equivariant along
-the inclusion of `H` into `G`. Then the image of `φ` is a `C^n` reduction to `H`. -/
+/-- **The image of an equivariant map of principal bundles is a reduction.** Let `ψ : K → G` be a
+homomorphism, `Q` a `C^n` principal `K`-bundle over the base of `P`, and `φ : Q → P` a `C^n` map of
+fibres which is equivariant along `ψ`. Then the image of `φ` is a `C^n` reduction to the range of
+`ψ`. For a principal `H`-bundle and the inclusion `ψ = H.subtype` of a subgroup `H` of `G`, this is
+a reduction to `H`, by `Subgroup.range_subtype`. -/
 theorem isContMDiffReduction_range [PrincipalBundle G P]
-    {EH : Type*} [NormedAddCommGroup EH] [NormedSpace 𝕜 EH] {HH : Type*} [TopologicalSpace HH]
-    {IH : ModelWithCorners 𝕜 EH HH} [ChartedSpace HH H]
-    {Q : B → Type*} [TopologicalSpace (TotalSpace H Q)] [∀ b, TopologicalSpace (Q b)]
-    [FiberBundle H Q] [∀ b, MulAction Hᵐᵒᵖ (Q b)] [PrincipalBundle H Q]
-    [ContMDiffFiberBundle n H Q IB IH] {φ : ∀ b, Q b → P b}
-    (hφ : ∀ b (q : Q b) (h : H), φ b (op h • q) = op (h : G) • φ b q)
-    (hφc : ContMDiff (IB.prod IH) (IB.prod IG) n (fiberwiseMap (F := H) (F' := G) φ)) :
-    IsContMDiffReduction IB IG n H
-      (range fun q : TotalSpace H Q ↦ (⟨q.proj, φ q.proj q.snd⟩ : TotalSpace G P)) where
+    {K : Type*} [Group K] [TopologicalSpace K]
+    {EK : Type*} [NormedAddCommGroup EK] [NormedSpace 𝕜 EK] {HK : Type*} [TopologicalSpace HK]
+    {IK : ModelWithCorners 𝕜 EK HK} [ChartedSpace HK K]
+    {Q : B → Type*} [TopologicalSpace (TotalSpace K Q)] [∀ b, TopologicalSpace (Q b)]
+    [FiberBundle K Q] [∀ b, MulAction Kᵐᵒᵖ (Q b)] [PrincipalBundle K Q]
+    [ContMDiffFiberBundle n K Q IB IK] {ψ : K →* G} {φ : ∀ b, Q b → P b}
+    (hφ : ∀ b (q : Q b) (k : K), φ b (op k • q) = op (ψ k) • φ b q)
+    (hφc : ContMDiff (IB.prod IK) (IB.prod IG) n (fiberwiseMap (F := K) (F' := G) φ)) :
+    IsContMDiffReduction IB IG n ψ.range
+      (range fun q : TotalSpace K Q ↦ (⟨q.proj, φ q.proj q.snd⟩ : TotalSpace G P)) where
   op_smul_mem_iff := by
     rintro _ ⟨⟨b, q⟩, rfl⟩ g
     dsimp only
-    rw [TotalSpace.smul_mk]
-    refine ⟨?_, fun hg ↦ ⟨⟨b, op (⟨g, hg⟩ : H) • q⟩, by simp only [hφ]⟩⟩
-    rintro ⟨⟨b', q'⟩, hq'⟩
-    obtain rfl : b' = b := congrArg TotalSpace.proj hq'
-    have hg := TotalSpace.mk_injective _ hq'
-    rw [← smul_division (G := H) q q', hφ, op_smul_eq_op_smul_iff] at hg
-    exact hg ▸ (division H q q').property
+    rw [TotalSpace.smul_mk, MonoidHom.mem_range]
+    constructor
+    · rintro ⟨⟨b', q'⟩, hq'⟩
+      obtain rfl : b' = b := congrArg TotalSpace.proj hq'
+      have hg := TotalSpace.mk_injective _ hq'
+      rw [← smul_division (G := K) q q', hφ, op_smul_eq_op_smul_iff] at hg
+      exact ⟨division K q q', hg⟩
+    · rintro ⟨k, rfl⟩
+      exact ⟨⟨b, op k • q⟩, by simp only [hφ]⟩
   exists_contMDiffOn_section b₀ := by
-    have := fun b ↦ nonempty_fiber_of_nonempty H Q b
-    refine ⟨(trivializationAt H Q b₀).baseSet, (trivializationAt H Q b₀).open_baseSet,
-      mem_baseSet_trivializationAt H Q b₀, fun b ↦ φ b ((trivializationAt H Q b₀).symm b 1),
+    have := fun b ↦ nonempty_fiber_of_nonempty K Q b
+    refine ⟨(trivializationAt K Q b₀).baseSet, (trivializationAt K Q b₀).open_baseSet,
+      mem_baseSet_trivializationAt K Q b₀, fun b ↦ φ b ((trivializationAt K Q b₀).symm b 1),
       fun b _ ↦ ⟨⟨b, _⟩, rfl⟩, ?_⟩
     exact (hφc.comp_contMDiffOn (contMDiffOn_preferredSection b₀)).congr fun b _ ↦ by
       rw [Function.comp_apply, preferredSection_def, fiberwiseMap_homeomorph]

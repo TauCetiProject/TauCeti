@@ -197,7 +197,7 @@ theorem isClosed_reductionOfSection [IsTopologicalGroup G] [IsClosed (H : Set G)
 
 section LocalSections
 
-variable [IsTopologicalGroup G] {S : Set (TotalSpace G P)}
+variable {S : Set (TotalSpace G P)}
   (hSH : ∀ p ∈ S, ∀ g : G, op g • p ∈ S ↔ g ∈ H)
   (hsec : ∀ b : B, ∃ U : Set B, IsOpen U ∧ b ∈ U ∧ ∃ τ : ∀ b, P b,
     (∀ y ∈ U, (⟨y, τ y⟩ : TotalSpace G P) ∈ S) ∧
@@ -207,7 +207,8 @@ include hSH hsec
 
 /-- **The section of a set with continuous local sections is continuous**, for a set `S` which the
 right action carries into itself by exactly the elements of `H`. -/
-theorem continuous_sectionOfReduction (hS : ∀ b, ∃ p : P b, (⟨b, p⟩ : TotalSpace G P) ∈ S) :
+theorem continuous_sectionOfReduction [ContinuousMul G]
+    (hS : ∀ b, ∃ p : P b, (⟨b, p⟩ : TotalSpace G P) ∈ S) :
     Continuous fun b ↦
       (⟨b, sectionOfReduction H hS b⟩ : TotalSpace (G ⧸ H) (AssociatedBundle G P (G ⧸ H))) := by
   refine continuous_iff_continuousAt.2 fun b₀ ↦ ?_
@@ -219,7 +220,8 @@ theorem continuous_sectionOfReduction (hS : ∀ b, ∃ p : P b, (⟨b, p⟩ : To
 
 /-- **A set with continuous local sections, carried into itself by exactly the elements of a closed
 subgroup, is closed** in the total space of `P`. -/
-theorem isClosed_of_forall_exists_section (hH : IsClosed (H : Set G)) : IsClosed S := by
+theorem isClosed_of_forall_exists_section [IsTopologicalGroup G] (hH : IsClosed (H : Set G)) :
+    IsClosed S := by
   have hS (b : B) : ∃ p : P b, (⟨b, p⟩ : TotalSpace G P) ∈ S :=
     let ⟨_, _, hb, τ, hτS, _⟩ := hsec b
     ⟨τ b, hτS b hb⟩
