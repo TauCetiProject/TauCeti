@@ -51,6 +51,8 @@ sections of `ℝ ⊕ Λ⁺_s`, where the quadratic map of the Seiberg–Witten e
   the identification is `TauCeti.SpinCStructure.deformationTargetEquivSection`.
 * `TauCeti.SpinCStructure.abelianDeformationHomotopySection_one`: `T₁` is the rescaled complex
   deformation operator of `j`.
+* `TauCeti.SpinCStructure.abelianDeformationTargetComplexStructure_deformationTargetEquiv`: `J_S` is
+  Taubes's structure `J′` on the sections of `Λ⁰ T*M ⊕ Λ⁺`, read through the target rescaling.
 
 ## References
 
@@ -390,6 +392,16 @@ def abelianDeformationTargetComplexStructure : AlmostComplexStructure Γ(ℝ⊕�
   (deformationTargetSectionComplexStructure oM j hjo).transport
     ((deformationTargetRescaleSection oM).trans
       ((s.deformationTargetEquiv o hQ b hs hso).restrictScalars ℝ))
+
+/-- **`J_S` is Taubes's structure `J′` on the sections of `Λ⁰ T*M ⊕ Λ⁺`**, read through the target
+rescaling and the identification of the two models of the target bundle. -/
+theorem abelianDeformationTargetComplexStructure_deformationTargetEquiv
+    (q : DeformationTargetSection oM) :
+    s.abelianDeformationTargetComplexStructure o hQ b hs hso hjo
+        (s.deformationTargetEquiv o hQ b hs hso (deformationTargetRescaleSection oM q)) =
+      s.deformationTargetEquiv o hQ b hs hso (deformationTargetRescaleSection oM
+        (deformationTargetSectionComplexStructure oM j hjo q)) := by
+  simp [abelianDeformationTargetComplexStructure]
 
 /-- The value of `J_S` at a point, read in `ℝ × ⋀² T_x M`. -/
 theorem abelianDeformationTargetComplexStructure_apply_eq_rescaledDeformationComplexStructure
