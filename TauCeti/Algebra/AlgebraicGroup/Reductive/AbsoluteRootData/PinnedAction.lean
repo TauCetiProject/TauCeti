@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.RootModel.Faithful
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Basic
-import TauCeti.Algebra.Group.Subgroup.Finite
 
 /-!
 # The Galois action on the pinned dual group
@@ -19,32 +18,29 @@ pinned group with the dual root datum is the action of `W` on the dual group of 
 (`TauCeti.SplitMaximalTorus.RootModel.PinnedAction`).
 
 This file shows that this action has the kernel that it should have: an element `w` acts trivially
-on the dual group exactly when `f w` acts trivially on the based root datum of `G`. So the action
-has finite image, its kernel is open if `f` is continuous, and it factors through the Galois group
-of a finite extension of `k` over which `G` splits. These are the conditions under which the L-group
-is a topological group with finite forms. The dual group is taken over a domain of characteristic
-zero, for example over `ℤ`.
+on the dual group exactly when `f w` acts trivially on the based root datum of `G`. So the kernel
+is open if `f` is continuous. The image is finite, by the instance
+`TauCeti.SplitMaximalTorus.RootModel.PinnedAction.finite_range_coordinate`. If `W` maps onto the
+Galois group of the splitting field of `D`, for example if `f` has dense range, then the action
+factors through this finite group. These are the conditions under which the L-group is a topological
+group with finite forms. The dual group is taken over a domain of characteristic zero, for example
+over `ℤ`.
 
-The action of `W` on the based root datum is given as a homomorphism `a : W → Aut(Ψ, Δ)` whose
-values are those of `TauCeti.AbsoluteRootData.galoisAction` at `f w`.
+The action of `W` on the dual based root datum is the dual of
+`TauCeti.AbsoluteRootData.basedGaloisAction`, restricted along `f`.
 
 ## Main definitions
 
-* `TauCeti.AbsoluteRootData.basedSplittingAction`: the action of the Galois group of the splitting
-  field, with values in the automorphisms of the based root datum.
 * `TauCeti.AbsoluteRootData.descendSplittingField`: the action of the Galois group of the splitting
   field on the dual group, if `W` maps onto this group.
 
 ## Main results
 
-* `TauCeti.AbsoluteRootData.ker_coordinate_eq_comap`: the kernel of the action on the dual group.
-* `TauCeti.AbsoluteRootData.coordinate_eq_one_iff`: the action on the dual group is trivial exactly
-  when the action on the based root datum is.
-* `TauCeti.AbsoluteRootData.finite_range_coordinate`: the action has finite image.
-* `TauCeti.AbsoluteRootData.isOpen_ker_coordinate`: the action has open kernel.
-* `TauCeti.AbsoluteRootData.restrictSplittingField_comp_surjective`: a homomorphism with dense range
-  to the absolute Galois group, for example from a Weil group, maps onto the Galois group of the
-  splitting field.
+* `TauCeti.AbsoluteRootData.ker_pinnedAction_coordinate_eq_comap`: the kernel of the action on
+  the dual group.
+* `TauCeti.AbsoluteRootData.pinnedAction_coordinate_eq_one_iff`: the action on the dual group is
+  trivial exactly when the action on the based root datum is.
+* `TauCeti.AbsoluteRootData.isOpen_ker_pinnedAction_coordinate`: the action has open kernel.
 
 ## References
 
@@ -65,76 +61,27 @@ universe u v
 
 variable {k : Type v} [Field k] {G : FiniteTypeCommHopfAlgCat.{v, v} k}
   {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] (D : AbsoluteRootData G ι X Y)
-
-/-- **The action of the Galois group of the splitting field on the based root datum**, with values
-in the automorphisms that preserve the base. -/
-def basedSplittingAction : Gal(D.splittingField/k) →* D.base.basedAut :=
-  D.splittingAction.codRestrict _ D.splittingAction_mem_basedAut
-
-/-- Forgetting the base, the based action of the Galois group of the splitting field is
-`TauCeti.AbsoluteRootData.splittingAction`. -/
-@[simp]
-theorem coe_basedSplittingAction_apply (τ : Gal(D.splittingField/k)) :
-    (D.basedSplittingAction τ : D.rootDatum.Aut) = D.splittingAction τ :=
-  (rfl)
-
-variable {W : Type*} [Group W] {f : W →* Field.absoluteGaloisGroup k} {a : W →* D.base.basedAut}
-
-/-- A homomorphism with dense range to the absolute Galois group maps onto the Galois group of the
-splitting field. -/
-theorem restrictSplittingField_comp_surjective (hf : DenseRange f) :
-    Function.Surjective (D.restrictSplittingField.comp f) :=
-  denseRange_discrete.mp <| by
-    rw [MonoidHom.coe_comp]
-    exact D.restrictSplittingField_surjective.denseRange.comp hf D.continuous_restrictSplittingField
-
-section Based
-
-variable (ha : ∀ w, (a w : D.rootDatum.Aut) = D.galoisAction (f w))
-
-include ha
-
-/-- The action of `W` on the based root datum factors through the Galois group of the splitting
-field. -/
-theorem basedSplittingAction_comp :
-    D.basedSplittingAction.comp (D.restrictSplittingField.comp f) = a :=
-  MonoidHom.ext fun w ↦ Subtype.ext <| by simp [ha]
-
-/-- The kernel of the action of `W` on the based root datum is the preimage of the kernel of the
-Galois action. -/
-theorem ker_eq_comap_ker_galoisAction : a.ker = D.galoisAction.ker.comap f :=
-  Subgroup.ext fun w ↦ by
-    rw [MonoidHom.mem_ker, Subgroup.mem_comap, MonoidHom.mem_ker, ← ha, OneMemClass.coe_eq_one]
-
-/-- The action of `W` on the based root datum has finite image. -/
-theorem finite_range_of_coe_eq_galoisAction : Finite a.range := by
-  rw [← D.basedSplittingAction_comp ha]
-  exact MonoidHom.finite_range_comp _ _
-
-variable {R : Type u} [CommRing R] [IsDomain R] [CharZero R] {H : _root_.CommHopfAlgCat.{u} R}
+  {W : Type*} [Group W] {f : W →* Field.absoluteGaloisGroup k}
+  {R : Type u} [CommRing R] [IsDomain R] [CharZero R] {H : _root_.CommHopfAlgCat.{u} R}
   [Algebra.FiniteType R H] [Algebra.Smooth R H] {r : ℕ} {p : Pinning R H r}
-  {N : p.torus.RootModel p.borel D.base.flip} (L : N.PinnedAction (D.base.dualGaloisAction a))
+  {N : p.torus.RootModel p.borel D.base.flip}
+  (L : N.PinnedAction ((D.base.dualGaloisAction D.basedGaloisAction).comp f))
 
 /-- **The kernel of the action on the dual group**: `w` acts trivially on the dual group exactly
 when its image in the absolute Galois group acts trivially on the based root datum of `G`. -/
-theorem ker_coordinate_eq_comap : L.coordinate.ker = D.galoisAction.ker.comap f := by
-  rw [L.ker_coordinate, D.base.ker_dualGaloisAction, D.ker_eq_comap_ker_galoisAction ha]
+theorem ker_pinnedAction_coordinate_eq_comap : L.coordinate.ker = D.galoisAction.ker.comap f := by
+  rw [L.ker_coordinate, ← MonoidHom.comap_ker, D.base.ker_dualGaloisAction, D.ker_basedGaloisAction]
 
 /-- **The action on the dual group is trivial exactly when the action on the based root datum is
 trivial**, for example if `G` is split. -/
-theorem coordinate_eq_one_iff : L.coordinate = 1 ↔ D.galoisAction.comp f = 1 := by
-  rw [← MonoidHom.ker_eq_top_iff, D.ker_coordinate_eq_comap ha L, MonoidHom.comap_ker,
+theorem pinnedAction_coordinate_eq_one_iff : L.coordinate = 1 ↔ D.galoisAction.comp f = 1 := by
+  rw [← MonoidHom.ker_eq_top_iff, D.ker_pinnedAction_coordinate_eq_comap L, MonoidHom.comap_ker,
     MonoidHom.ker_eq_top_iff]
 
-/-- **The action on the dual group has finite image.** -/
-theorem finite_range_coordinate : Finite L.coordinate.range :=
-  have := D.finite_range_of_coe_eq_galoisAction ha
-  inferInstance
-
 /-- **The action on the dual group has open kernel** if `W → Γ_k` is continuous. -/
-theorem isOpen_ker_coordinate [TopologicalSpace W] (hf : Continuous f) :
+theorem isOpen_ker_pinnedAction_coordinate [TopologicalSpace W] (hf : Continuous f) :
     IsOpen (L.coordinate.ker : Set W) := by
-  rw [D.ker_coordinate_eq_comap ha L]
+  rw [D.ker_pinnedAction_coordinate_eq_comap L]
   exact D.isOpen_ker_galoisAction.preimage hf
 
 /-- **The action on the dual group descends to the Galois group of the splitting field** if `W` maps
@@ -142,7 +89,8 @@ onto this group. By `restrictSplittingField_comp_surjective` this holds if `W �
 range. -/
 def descendSplittingField (hf : Function.Surjective (D.restrictSplittingField.comp f)) :
     N.PinnedAction (D.base.dualGaloisAction D.basedSplittingAction) :=
-  L.descend hf <| by rw [← D.base.dualGaloisAction_comp, D.basedSplittingAction_comp ha]
+  L.descend hf <| by
+    rw [D.basedGaloisAction_factor, D.base.dualGaloisAction_comp, MonoidHom.comp_assoc]
 
 /-- The action of `W` on the dual group is the composite of the descended action with
 `W → Gal(k'/k)`, for the splitting field `k'`. This is the input for the finite form of the L-group
@@ -150,10 +98,16 @@ with the group `Gal(k'/k)`. -/
 @[simp]
 theorem descendSplittingField_coordinate_comp
     (hf : Function.Surjective (D.restrictSplittingField.comp f)) :
-    (D.descendSplittingField ha L hf).coordinate.comp (D.restrictSplittingField.comp f) =
+    (D.descendSplittingField L hf).coordinate.comp (D.restrictSplittingField.comp f) =
       L.coordinate :=
   L.descend_coordinate_comp ..
 
-end Based
+/-- The descended action at the restriction of `f w` to the splitting field is the original action
+at `w`. -/
+@[simp]
+theorem descendSplittingField_coordinate_apply
+    (hf : Function.Surjective (D.restrictSplittingField.comp f)) (w : W) :
+    (D.descendSplittingField L hf).coordinate (D.restrictSplittingField (f w)) = L.coordinate w :=
+  DFunLike.congr_fun (D.descendSplittingField_coordinate_comp L hf) w
 
 end TauCeti.AbsoluteRootData

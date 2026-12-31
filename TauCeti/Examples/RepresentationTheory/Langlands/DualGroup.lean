@@ -56,22 +56,18 @@ variable {k : Type v} [Field k] {G : FiniteTypeCommHopfAlgCat.{v, v} k}
 
 /-- The L-group of `G` is a topological group, for every continuous `f : W → Γ_k`. -/
 example {W : Type*} [Group W] [TopologicalSpace W] [IsTopologicalGroup W]
-    {f : W →* Field.absoluteGaloisGroup k} (hf : Continuous f) {a : W →* D.base.basedAut}
-    (ha : ∀ w, (a w : D.rootDatum.Aut) = D.galoisAction (f w))
-    (L : N.PinnedAction (D.base.dualGaloisAction a)) (E : Type*) [CommRing E] [TopologicalSpace E]
-    [IsTopologicalSemiring E] : IsTopologicalGroup (LGroup L.coordinate E) :=
-  LGroup.isTopologicalGroup (D.isOpen_ker_coordinate ha L hf) E
+    {f : W →* Field.absoluteGaloisGroup k} (hf : Continuous f)
+    (L : N.PinnedAction ((D.base.dualGaloisAction D.basedGaloisAction).comp f)) (E : Type*)
+    [CommRing E] [TopologicalSpace E] [IsTopologicalSemiring E] :
+    IsTopologicalGroup (LGroup L.coordinate E) :=
+  LGroup.isTopologicalGroup (D.isOpen_ker_pinnedAction_coordinate L hf) E
 
 /-- With complex coefficients, L-homomorphisms of Galois forms to the L-group of `G` are admissible,
 and so are their pull-backs, for example the inflations to the Weil form. -/
-example {a : Field.absoluteGaloisGroup k →* D.base.basedAut}
-    (ha : ∀ γ, (a γ : D.rootDatum.Aut) = D.galoisAction γ)
-    (L : N.PinnedAction (D.base.dualGaloisAction a)) {A : _root_.CommHopfAlgCat ℂ}
-    {σ : Field.absoluteGaloisGroup k →* Aut A} (φ : LHom σ (baseChangeAction ℂ L.coordinate))
-    {W : Type*} [Group W] [TopologicalSpace W] (ι : W →ₜ* Field.absoluteGaloisGroup k) :
-    have := D.finite_range_coordinate (f := .id _) ha L
-    φ.IsAdmissible ∧ (φ.comap ι).IsAdmissible :=
-  have := D.finite_range_coordinate (f := .id _) ha L
+example (L : N.PinnedAction (D.base.dualGaloisAction D.basedGaloisAction))
+    {A : _root_.CommHopfAlgCat ℂ} {σ : Field.absoluteGaloisGroup k →* Aut A}
+    (φ : LHom σ (baseChangeAction ℂ L.coordinate)) {W : Type*} [Group W] [TopologicalSpace W]
+    (ι : W →ₜ* Field.absoluteGaloisGroup k) : φ.IsAdmissible ∧ (φ.comap ι).IsAdmissible :=
   have : NonarchimedeanGroup (Field.absoluteGaloisGroup k) :=
     inferInstanceAs (NonarchimedeanGroup Gal(AlgebraicClosure k/k))
   ⟨φ.isAdmissible_of_compactSpace, φ.isAdmissible_of_compactSpace.comap⟩
@@ -84,14 +80,14 @@ example {k : Type} [Field k] {G : FiniteTypeCommHopfAlgCat.{0, 0} k} {ι X Y : T
     [AddCommGroup X] [AddCommGroup Y] (D : AbsoluteRootData G ι X Y) {H : _root_.CommHopfAlgCat ℤ}
     [Algebra.FiniteType ℤ H] [Algebra.Smooth ℤ H] {r : ℕ} {p : Pinning ℤ H r}
     {N : p.torus.RootModel p.borel D.base.flip} {W : Type*} [Group W] [TopologicalSpace W]
-    {f : W →* Field.absoluteGaloisGroup k} (hf : DenseRange f) {a : W →* D.base.basedAut}
-    (ha : ∀ w, (a w : D.rootDatum.Aut) = D.galoisAction (f w))
-    (L : N.PinnedAction (D.base.dualGaloisAction a)) (E : Type) [CommRing E] :
+    {f : W →* Field.absoluteGaloisGroup k} (hf : DenseRange f)
+    (L : N.PinnedAction ((D.base.dualGaloisAction D.basedGaloisAction).comp f)) (E : Type)
+    [CommRing E] :
     ∃ (ρ : Gal(D.splittingField/k) →* Aut H)
       (F : LGroup L.coordinate E →*
         WithConv ((ConstantGroup.action ρ).coordinateHopfAlgebra →ₐ[ℤ] E)),
       ∀ w, F (inr w) = ConstantGroup.semidirectPoint ρ E (inr (D.restrictSplittingField (f w))) :=
-  ⟨_, LGroup.toFiniteForm <| D.descendSplittingField_coordinate_comp ha L
+  ⟨_, LGroup.toFiniteForm <| D.descendSplittingField_coordinate_comp L
     (D.restrictSplittingField_comp_surjective hf), LGroup.toFiniteForm_inr _⟩
 
 /-- An L-homomorphism over an infinite field is determined by its point homomorphism, if the pinned

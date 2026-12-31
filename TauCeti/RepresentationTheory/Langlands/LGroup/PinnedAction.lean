@@ -67,7 +67,7 @@ theorem forall_commute_inl_inr_iff_of_pinnedAction {A : Type*} [CommRing A] [IsD
     [Infinite Aˣ] [Algebra R A] {w : W} :
     (∀ g, Commute (inl g : LGroup L.coordinate A) (inr w)) ↔ a w = 1 := by
   simp_rw [commute_inr_iff, left_inl, right_inl, Commute.one_left, and_true]
-  rw [← L.pointsAction_apply_eq_one_iff (R := A), MulEquiv.ext_iff]
+  rw [← L.pointsAction_coordinate_apply_eq_one_iff (R := A), MulEquiv.ext_iff]
   simp only [MulAut.one_apply]
 
 /-- **The element `(1, w)` is semisimple exactly when the order of `w` on the based root datum is
