@@ -17,8 +17,9 @@ A Hausdorff topological vector space over a complete nontrivially normed field i
 finite-dimensional as soon as one of its points has a compact neighbourhood
 (`IsCompact.finiteDimensional_of_mem_nhds`). Mathlib has this for a locally compact space
 (`FiniteDimensional.of_locallyCompactSpace`) and, when the topology comes from a uniformity making
-the space a uniform additive group, for a totally bounded neighbourhood of `0`
-(`FiniteDimensional.of_totallyBounded_nhds`).
+the space a uniform additive group, for a totally bounded neighbourhood of any point
+(`FiniteDimensional.of_totallyBounded_nhds`). The version here needs only a topology on the space,
+not a uniformity.
 -/
 
 public section
