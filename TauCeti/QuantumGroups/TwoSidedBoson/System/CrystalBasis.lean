@@ -5,34 +5,40 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Valuation.ValuationRing
 public import TauCeti.QuantumGroups.TwoSidedBoson.System.Classes
 public import TauCeti.RepresentationTheory.Crystal.Basis.Basic
 
+import Mathlib.Data.Finsupp.WellFounded
+import Mathlib.RingTheory.Valuation.LocalSubring
+import TauCeti.Data.Finsupp.Single
 import TauCeti.RingTheory.Valuation.FinsetDvd
 
 /-!
 # The crystal basis of a two-sided boson system
 
 Let `S` be a `TauCeti.BosonSystem` over a field `K` with `u ≠ 0`, whose vector space `V` is spanned
-over `K` by the words `F_(i₁) ⋯ F_(iₙ) u`. Let `A` be a valuation ring with fraction field `K` that
-acts on `V` through `K`, such that every parameter of `S` is the image of an element of its maximal
-ideal `𝔪`. Choose one word in every class of words modulo `𝔪`. This file proves that the sum of the
-lattices `L_β`, which is `TauCeti.wordLattice`, and the chosen words
-`TauCeti.BosonSystem.classRep` form a crystal basis.
+over `K` by the words `F_(i₁) ⋯ F_(iₙ) u`. Let `A` be a local ring with fraction field `K` that acts
+on `V` through `K`, such that every parameter of `S` is the image of an element of its maximal ideal
+`𝔪`. Choose one word in every class of words modulo `𝔪`. This file proves that the sum of the
+lattices `L_β`, which is `TauCeti.wordLattice`, and the chosen words `TauCeti.BosonSystem.classRep`
+form a crystal basis.
 
 The words of different content are independent by `TauCeti.BosonSystem.iSupIndep_span_isWord`. What
 is proved here is the independence over `K` of the chosen words of one degree, without a bilinear
-form. In a linear relation over `K` one coefficient divides all others over `A`. After division by
-it, some `Eᵢ` does not kill the class with coefficient `1`, which contradicts the independence of
-the classes modulo `𝔪` (`TauCeti.BosonSystem.coeff_mem_of_E_sum_mem`). The same argument shows that
-a combination of words of content `β ≠ 0` is zero if every `Eᵢ` kills it.
+form. First let `A` be a valuation ring with fraction field `K`. In a linear relation over `K` one
+coefficient divides all others over `A`. After division by it, some `Eᵢ` does not kill the class
+with coefficient `1`, which contradicts the independence of the classes modulo `𝔪`
+(`TauCeti.BosonSystem.coeff_mem_of_E_sum_mem`). The same argument shows that a combination of words
+of content `β ≠ 0` is zero if every `Eᵢ` kills it. For any local ring `A`, the image of `A` in `K`
+is dominated by a valuation ring `B` of `K`, and words in different classes for `A` are in
+different classes for `B`, by induction on the degree.
 
 ## Main results
 
-The results are for a valuation ring `A` and parameters as above. That `u ≠ 0` is assumed in
-`linearIndependent_classRep` and `isCrystalBasis`, and that the words span `V` over `K` only in
-`isCrystalBasis`.
+The results are for a commutative local ring `A` with an algebra structure on `K`, and parameters as
+above. That `u ≠ 0` and that `A` acts on `V` through `K` is assumed in `linearIndependent_classRep`
+and `isCrystalBasis`. That `K` is the fraction field of `A` and that the words span `V` over `K` is
+assumed only in `isCrystalBasis`.
 
 * `TauCeti.BosonSystem.eq_zero_of_forall_E_eq_zero`: a `K`-combination of words of content `β ≠ 0`
   that every `Eᵢ` kills is zero.
@@ -112,49 +118,137 @@ private theorem F_classRep_sub_mem_iff (hu : S.u ≠ 0) (i : I) (m n : Σ β, S.
 
 end LocalRing
 
+/-! ### Independence over a valuation ring -/
+
+/-- Let `A` be a valuation ring with fraction field `K`. If every `Eᵢ` kills a `K`-combination of
+pairwise incongruent words of degree `β ≠ 0`, then all its coefficients are zero. -/
+private theorem eq_zero_of_forall_E_sum_eq_zero_of_valuationRing {S : BosonSystem I K V}
+    {A : Type*} [CommRing A] [IsDomain A] [ValuationRing A] [Algebra A K] [IsFractionRing A K]
+    [Module A V] [IsScalarTower A K V] {β : I →₀ ℕ}
+    (hpA : ∀ i, S.param i ∈ IsLocalization.coeSubmodule K (maximalIdeal A)) (hu : S.u ≠ 0)
+    (hβ : β ≠ 0) {ι : Type*} [Fintype ι] {b : ι → V} (hb : ∀ d, S.IsWord β (b d))
+    (hne : ∀ d e, b d - b e ∈ maximalIdeal A • S.lattice A β → d = e) {c : ι → K}
+    (h : ∀ i, S.E i (∑ d, c d • b d) = 0) : c = 0 := by
+  by_contra hc
+  -- divide by a coefficient that divides all others
+  obtain ⟨w, d₀, -, hw, hwc⟩ :=
+    ValuationRing.exists_eq_one_and_algebraMap_comp_eq_smul (R := A) hc
+  have hsum : ∑ d, w d • b d = (c d₀)⁻¹ • ∑ d, c d • b d := by
+    rw [Finset.smul_sum]
+    refine Finset.sum_congr rfl fun d _ => ?_
+    have hd : algebraMap A K (w d) = (c d₀)⁻¹ * c d := congrFun hwc d
+    rw [← algebraMap_smul K (w d), hd, smul_smul]
+  have hcl (d : ι) : b d ∈ S.classes A β := (hb d).mem_contentWordClasses
+  -- some `Eᵢ` does not kill the class with coefficient `1`
+  obtain ⟨i, γ, hγ, hE⟩ : ∃ i γ, β = γ + single i 1 ∧
+      S.E i (b d₀) ∉ maximalIdeal A • S.lattice A γ := by
+    by_contra! h1
+    exact hβ (eq_zero_of_forall_E_mem hpA hu (hcl d₀) h1)
+  subst hγ
+  have h1 : S.E i (∑ d, w d • b d) = 0 := by rw [hsum, map_smul, h i, smul_zero]
+  have h2 := coeff_mem_of_E_sum_mem hpA univ b w (fun d _ => hcl d) (fun d _ e _ => hne d e)
+    (h1 ▸ zero_mem _) (mem_univ d₀) hE
+  exact (maximalIdeal A).one_notMem (hw ▸ h2)
+
+/-! ### Comparison of two local rings -/
+
+section Comparison
+
+variable {S : BosonSystem I K V} {A B : Type*} [CommRing A] [IsLocalRing A] [Algebra A K]
+  [Module A V] [IsScalarTower A K V] [CommRing B] [IsLocalRing B] [Algebra B K] [Module B V]
+  [IsScalarTower B K V]
+
+/-- A local homomorphism `A → B` over `K` maps `𝔪` times a lattice for `A` into `𝔪` times that for
+`B`. -/
+private theorem mem_smul_lattice_of_isLocalHom (f : A →+* B) [IsLocalHom f]
+    (hf : ∀ a, algebraMap B K (f a) = algebraMap A K a) {β : I →₀ ℕ} {x : V}
+    (hx : x ∈ maximalIdeal A • S.lattice A β) : x ∈ maximalIdeal B • S.lattice B β := by
+  have hs (a : A) (y : V) : f a • y = a • y := by
+    rw [← algebraMap_smul K (f a) y, hf, algebraMap_smul]
+  have hL (y : V) (hy : y ∈ S.lattice A β) : y ∈ S.lattice B β := by
+    rw [lattice, contentWordLattice_def] at hy
+    induction hy using Submodule.span_induction with
+    | mem y hy => exact IsOperatorWord.mem_contentWordLattice hy
+    | zero => exact zero_mem _
+    | add _ _ _ _ h1 h2 => exact add_mem h1 h2
+    | smul a y _ h => exact hs a y ▸ Submodule.smul_mem _ (f a) h
+  refine Submodule.smul_induction_on hx (fun a ha y hy => ?_) fun _ _ => add_mem
+  exact hs a y ▸ Submodule.smul_mem_smul (_root_.map_nonunit f a ha) (hL y hy)
+
+/-- Members of the classes for `A` that are congruent for `B` are congruent for `A`, if congruence
+for `A` implies congruence for `B` in all lattices. -/
+private theorem sub_mem_smul_lattice_of_sub_mem
+    (hpA : ∀ i, S.param i ∈ IsLocalization.coeSubmodule K (maximalIdeal A))
+    (hpB : ∀ i, S.param i ∈ IsLocalization.coeSubmodule K (maximalIdeal B)) (hu : S.u ≠ 0)
+    (hAB : ∀ (β : I →₀ ℕ) (x : V), x ∈ maximalIdeal A • S.lattice A β →
+      x ∈ maximalIdeal B • S.lattice B β) {β : I →₀ ℕ} {x y : V} (hx : x ∈ S.classes A β)
+    (hy : y ∈ S.classes A β) (hxy : x - y ∈ maximalIdeal B • S.lattice B β) :
+    x - y ∈ maximalIdeal A • S.lattice A β := by
+  induction β using WellFoundedLT.induction generalizing x y with
+  | _ β ih =>
+  rcases eq_or_ne β 0 with rfl | hβ
+  · obtain ⟨v, hv, h1⟩ := mem_contentWordClasses.1 hx
+    obtain ⟨w, hw, h2⟩ := mem_contentWordClasses.1 hy
+    rw [isOperatorWord_zero.1 hv] at h1
+    rw [isOperatorWord_zero.1 hw] at h2
+    simpa using sub_mem h1 h2
+  -- `x ≡ Fᵢ v` for a word `v`, so `Eᵢ x ≡ v`
+  obtain ⟨i, γ, v, rfl, hv, h1⟩ := exists_sub_apply_mem_of_mem_contentWordClasses hβ hx
+  have hvE : v - S.E i y ∈ maximalIdeal B • S.lattice B γ := by
+    have h2 := hAB _ _ (E_sub_mem_of_sub_F_mem hpA i h1)
+    have h3 := E_mem_smul_lattice hpB i hxy
+    rw [map_sub] at h3
+    simpa using sub_mem h3 h2
+  rcases E_mem_smul_lattice_or hpA i hy with h2 | ⟨h2, h3⟩
+  · exact absurd (by simpa using add_mem hvE (hAB _ _ h2))
+      (notMem_smul_lattice_of_mem_classes hpB hu hv.mem_contentWordClasses)
+  · have h4 := apply_mem_smul_contentWordLattice i
+      (ih γ (lt_add_single γ i one_pos) hv.mem_contentWordClasses h2 hvE)
+    rw [map_sub] at h4
+    simpa using add_mem h1 (add_mem h4 h3)
+
+end Comparison
+
 /-! ### The crystal basis -/
 
-section ValuationRing
+section Basis
 
-variable {S : BosonSystem I K V} {A : Type*} [CommRing A] [IsDomain A] [ValuationRing A]
-  [Algebra A K] [IsFractionRing A K] [Module A V] [IsScalarTower A K V] {β : I →₀ ℕ}
+variable {S : BosonSystem I K V} {A : Type*} [CommRing A] [IsLocalRing A] [Algebra A K]
+  [Module A V] [IsScalarTower A K V] {β : I →₀ ℕ}
   (hpA : ∀ i, S.param i ∈ IsLocalization.coeSubmodule K (maximalIdeal A))
 include hpA
 
-/-- If every `Eᵢ` kills a `K`-combination of the chosen words of degree `β ≠ 0`, then all its
-coefficients are zero. -/
-private theorem eq_zero_of_forall_E_sum_eq_zero (hu : S.u ≠ 0) (hβ : β ≠ 0)
-    [Fintype (S.ClassIndex A β)] {c : S.ClassIndex A β → K}
-    (h : ∀ i, S.E i (∑ d, c d • S.classRep A ⟨β, d⟩) = 0) : c = 0 := by
-  by_contra hc
-  -- divide by a coefficient that divides all others
-  obtain ⟨w, b, -, hw, hwc⟩ := ValuationRing.exists_eq_one_and_algebraMap_comp_eq_smul (R := A) hc
-  have hsum : ∑ d, w d • S.classRep A ⟨β, d⟩ = (c b)⁻¹ • ∑ d, c d • S.classRep A ⟨β, d⟩ := by
-    rw [Finset.smul_sum]
-    refine Finset.sum_congr rfl fun d _ => ?_
-    have hd : algebraMap A K (w d) = (c b)⁻¹ * c d := congrFun hwc d
-    rw [← algebraMap_smul K (w d), hd, smul_smul]
-  have hcl (d : S.ClassIndex A β) : S.classRep A ⟨β, d⟩ ∈ S.classes A β :=
-    contentWordClassRep_mem_contentWordClasses ⟨β, d⟩
-  -- some `Eᵢ` does not kill the class with coefficient `1`
-  obtain ⟨i, γ, hγ, hE⟩ : ∃ i γ, β = γ + single i 1 ∧
-      S.E i (S.classRep A ⟨β, b⟩) ∉ maximalIdeal A • S.lattice A γ := by
-    by_contra! h1
-    exact hβ (eq_zero_of_forall_E_mem hpA hu (hcl b) h1)
-  subst hγ
-  have h1 : S.E i (∑ d, w d • S.classRep A ⟨_, d⟩) = 0 := by
-    rw [hsum, map_smul, h i, smul_zero]
-  have h2 := coeff_mem_of_E_sum_mem hpA univ (fun d => S.classRep A ⟨_, d⟩) w
-    (fun d _ => hcl d) (fun _ _ _ _ => eq_of_contentWordClassRep_sub_mem) (h1 ▸ zero_mem _)
-    (mem_univ b) hE
-  exact (maximalIdeal A).one_notMem (hw ▸ h2)
+/-- If every `Eᵢ` kills a `K`-combination of pairwise incongruent words of degree `β ≠ 0`, then all
+its coefficients are zero. -/
+private theorem eq_zero_of_forall_E_sum_eq_zero (hu : S.u ≠ 0) (hβ : β ≠ 0) {ι : Type*} [Fintype ι]
+    {b : ι → V} (hb : ∀ d, S.IsWord β (b d))
+    (hne : ∀ d e, b d - b e ∈ maximalIdeal A • S.lattice A β → d = e) {c : ι → K}
+    (h : ∀ i, S.E i (∑ d, c d • b d) = 0) : c = 0 := by
+  -- a valuation ring `B` of `K` that dominates the image of `A`
+  obtain ⟨B, hB, hloc⟩ := _root_.IsLocalRing.exists_factor_valuationRing (algebraMap A K)
+  let f : A →+* B := (algebraMap A K).codRestrict B.toSubring hB
+  have : IsLocalHom f := hloc
+  have hf (a : A) : algebraMap B K (f a) = algebraMap A K a := rfl
+  let : Module B V := Module.compHom V (algebraMap B K)
+  have : IsScalarTower B K V := .of_algebraMap_smul fun _ _ => rfl
+  have hpB (i : I) : S.param i ∈ IsLocalization.coeSubmodule K (maximalIdeal B) := by
+    obtain ⟨a, ha, hp⟩ := (IsLocalization.mem_coeSubmodule K _).1 (hpA i)
+    exact (IsLocalization.mem_coeSubmodule K _).2
+      ⟨f a, _root_.map_nonunit f a ha, (hf a).trans hp⟩
+  exact eq_zero_of_forall_E_sum_eq_zero_of_valuationRing hpB hu hβ hb
+    (fun d e hde => hne d e (sub_mem_smul_lattice_of_sub_mem hpA hpB hu
+      (fun _ _ => mem_smul_lattice_of_isLocalHom f hf) (hb d).mem_contentWordClasses
+      (hb e).mem_contentWordClasses hde)) h
 
-/-- **No nonzero combination of words of one content `β ≠ 0` is killed by every `Eᵢ`.** Let `A` be a
-valuation ring with fraction field `K` that acts on `V` through `K`, and let every parameter be the
-image of an element of its maximal ideal. Then a `K`-combination of words of content `β ≠ 0` that
-every `Eᵢ` kills is zero. -/
+omit [Module A V] [IsScalarTower A K V] in
+/-- **No nonzero combination of words of one content `β ≠ 0` is killed by every `Eᵢ`.** Let every
+parameter be the image of an element of the maximal ideal of a commutative local ring `A` with an
+algebra structure on `K`. Then a `K`-combination of words of content `β ≠ 0` that every `Eᵢ` kills
+is zero. -/
 theorem eq_zero_of_forall_E_eq_zero (hβ : β ≠ 0) {x : V}
     (hx : x ∈ Submodule.span K {y | S.IsWord β y}) (h : ∀ i, S.E i x = 0) : x = 0 := by
+  let : Module A V := Module.compHom V (algebraMap A K)
+  have : IsScalarTower A K V := .of_algebraMap_smul fun _ _ => rfl
   have := Fintype.ofFinite (S.ClassIndex A β)
   rcases eq_or_ne S.u 0 with hu | hu
   · rw [← Submodule.span_span_of_tower A, ← contentWordLattice_def, hu,
@@ -165,7 +259,9 @@ theorem eq_zero_of_forall_E_eq_zero (hβ : β ≠ 0) {x : V}
     rwa [← Submodule.span_span_of_tower A, span_range_contentWordClassRep_mk,
       contentWordLattice_def, Submodule.span_span_of_tower]
   obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun K).1 hx'
-  obtain rfl := eq_zero_of_forall_E_sum_eq_zero hpA hu hβ h
+  obtain rfl := eq_zero_of_forall_E_sum_eq_zero hpA hu hβ
+    (fun d => isOperatorWord_contentWordClassRep ⟨β, d⟩)
+    (fun _ _ => eq_of_contentWordClassRep_sub_mem) h
   simp
 
 variable (hu : S.u ≠ 0)
@@ -186,14 +282,16 @@ private theorem linearIndependent_classRep_mk (β : I →₀ ℕ) :
     exact (linearIndependent_subsingleton_index_iff _).2 fun b => (h0 b).trans_ne hu
   · have := Fintype.ofFinite (S.ClassIndex A β)
     refine Fintype.linearIndependent_iff.2 fun c hc d => ?_
-    have hc0 : c = 0 := eq_zero_of_forall_E_sum_eq_zero hpA hu hβ fun i => by
-      rw [show ∑ d, c d • S.classRep A ⟨β, d⟩ = 0 from hc, map_zero]
+    have hc0 : c = 0 := eq_zero_of_forall_E_sum_eq_zero hpA hu hβ
+      (fun d => isOperatorWord_contentWordClassRep ⟨β, d⟩)
+      (fun _ _ => eq_of_contentWordClassRep_sub_mem) fun i => by
+        rw [show ∑ d, c d • S.classRep A ⟨β, d⟩ = 0 from hc, map_zero]
     rw [hc0, Pi.zero_apply]
 
-/-- **The chosen words are linearly independent.** Let `A` be a valuation ring with fraction field
-`K` that acts on `V` through `K`, let every parameter be the image of an element of its maximal
-ideal, and let `u ≠ 0`. Then the words chosen in the classes of all degrees are linearly independent
-over `K`. -/
+/-- **The chosen words are linearly independent.** Let `A` be a commutative local ring that
+acts on `V` through an algebra structure on `K`, let every parameter be the image of an element of
+its maximal ideal, and let `u ≠ 0`. Then the words chosen in the classes of all degrees are linearly
+independent over `K`. -/
 theorem linearIndependent_classRep : LinearIndependent K (S.classRep A) := by
   have hle (β : I →₀ ℕ) : Submodule.span K (Set.range fun b : S.ClassIndex A β =>
       S.classRep A ⟨β, b⟩) ≤ Submodule.span K {x | S.IsWord β x} :=
@@ -203,12 +301,12 @@ theorem linearIndependent_classRep : LinearIndependent K (S.classRep A) := by
   exact linearIndependent_iUnion_finite (linearIndependent_classRep_mk hpA hu) fun β t _ hβ =>
     ((iSupIndep_span_isWord S).disjoint_biSup hβ).mono (hle β) (iSup₂_mono fun γ _ => hle γ)
 
-/-- **The crystal basis of a two-sided boson system.** Let `A` be a valuation ring with fraction
+/-- **The crystal basis of a two-sided boson system.** Let `A` be a local ring with fraction
 field `K` that acts on `V` through `K`, let every parameter be the image of an element of its
 maximal ideal, let `u ≠ 0`, and let `V` be spanned over `K` by the words `F_(i₁) ⋯ F_(iₙ) u`. Then
 the sum of the lattices of all degrees, with the chosen words, is a crystal basis for the operators
 `Fᵢ` and `Eᵢ`. -/
-theorem isCrystalBasis
+theorem isCrystalBasis [IsFractionRing A K]
     (hspan : Submodule.span K (Set.range fun w : List I => (w.map S.F).prod S.u) = ⊤) :
     IsCrystalBasis S.F S.E S.piece (wordLattice A S.F S.u) (Set.range (S.classRep A)) := by
   have hle (β : I →₀ ℕ) : maximalIdeal A • S.lattice A β ≤ maximalIdeal A • wordLattice A S.F S.u :=
@@ -232,7 +330,7 @@ theorem isCrystalBasis
     exact (E_classRep_mem_or hpA i c).imp_right fun ⟨δ, d, _, hd⟩ => ⟨⟨δ, d⟩, hle _ hd⟩
   · exact F_classRep_sub_mem_iff hpA hu
 
-end ValuationRing
+end Basis
 
 end BosonSystem
 
