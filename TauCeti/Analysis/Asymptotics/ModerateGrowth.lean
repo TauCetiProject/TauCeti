@@ -20,7 +20,8 @@ constant can depend on the derivative. No smoothness or
 bounds on derivatives are part of the single-function condition.
 
 * `TauCeti.HasModerateGrowth.iff_nat` allows natural exponents for heights at least one,
-  in the form used for adelic unitary groups.
+  in the form used for adelic unitary groups, and `TauCeti.HasModerateGrowth.exists_nonneg_nat`
+  gives them with a nonnegative constant.
 * `TauCeti.HasModerateGrowth.height_change` compares polynomially equivalent heights.
 * `TauCeti.HasModerateGrowth.exists_rpow_isBigO_pow` bounds every real power of a height by a
   power of a height which bounds it polynomially.
@@ -120,6 +121,14 @@ theorem iff_nat (hH : ∀ x, 1 ≤ H x) :
   · rintro ⟨C, n, h⟩
     refine ⟨n, Nat.cast_nonneg _, isBigO_of_le' ⊤ (c := C) fun x ↦ ?_⟩
     simpa only [Real.rpow_natCast, Real.norm_of_nonneg (pow_nonneg (h₀ x) n)] using h x
+
+/-- For heights at least one, moderate growth gives a bound with a natural exponent and a
+nonnegative constant. -/
+theorem exists_nonneg_nat (hf : HasModerateGrowth H f) (hH : ∀ x, 1 ≤ H x) :
+    ∃ (C : ℝ) (n : ℕ), 0 ≤ C ∧ ∀ x, ‖f x‖ ≤ C * H x ^ n := by
+  obtain ⟨C, n, h⟩ := (iff_nat hH).1 hf
+  exact ⟨max C 0, n, le_max_right _ _, fun x ↦ (h x).trans <|
+    mul_le_mul_of_nonneg_right (le_max_left _ _) (pow_nonneg (zero_le_one.trans (hH x)) _)⟩
 
 /-- A map of moderate height growth pulls back functions of moderate growth when
 the source height is nonnegative. -/

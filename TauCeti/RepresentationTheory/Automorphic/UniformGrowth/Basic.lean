@@ -51,6 +51,8 @@ decay; with it the stages of negative exponent are zero as soon as `H` is unboun
   derivatives along a spanning family of the enveloping algebra.
 * `TauCeti.adelicSmoothFunctions.algebraMap_mem_uniformModerateGrowth`: constants have uniform
   moderate growth.
+* `TauCeti.adelicSmoothFunctions.exists_norm_derivedAction_pow_le`: the iterated derivatives of `f`
+  along `X` are bounded by multiples of `‖X‖ ^ n * H ^ N`, with constants that do not depend on `X`.
 
 ## References
 
@@ -144,6 +146,51 @@ theorem hasModerateGrowth_representation (hH : ∀ x, 1 ≤ H x) {f : adelicSmoo
     HasModerateGrowth H (representation ℂ _ (adelicSmoothFunctions I G D) u f).val :=
   (HasModerateGrowth.iff_isBigO fun x ↦ zero_le_one.trans (hH x)).2 ⟨max N 0,
     le_max_right _ _, mem_uniformGrowth.1 (uniformGrowth_monotone hH (le_max_left N 0) hf) u⟩
+
+/-- **Iterated derivatives, uniformly in the direction.** If `f` lies in `uniformGrowth I H N` for a
+nonnegative height, then the `n`-th iterated derivative of `f` along an element `X` of the Lie
+algebra is bounded by `C * ‖X‖ ^ n * H ^ N`, with a constant `C` that does not depend on `X`. The
+Lie algebra is definitionally the model space `E`, and the norm is the one of `E`. -/
+theorem exists_norm_derivedAction_pow_le [FiniteDimensional ℝ E] (hH : ∀ x, 0 ≤ H x) (n : ℕ)
+    {f : adelicSmoothFunctions I G D} (hf : f ∈ uniformGrowth I H N) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (X : E) (x : G × D),
+      ‖(((derivedAction I G D (1 ⊗ₜ[ℝ] (X : GroupLieAlgebra I G))) ^ n) f).val x‖ ≤
+        C * ‖X‖ ^ n * H x ^ N := by
+  classical
+  induction n generalizing f with
+  | zero =>
+    obtain ⟨C, hC⟩ := (mem_uniformGrowth_iff_exists_norm_le hH).1 hf 1
+    refine ⟨|C|, abs_nonneg _, fun X x ↦ ?_⟩
+    simpa using (hC x).trans (mul_le_mul_of_nonneg_right (le_abs_self C)
+      (Real.rpow_nonneg (hH x) N))
+  | succ n ih =>
+    let b := Module.finBasis ℝ E
+    have hb i := representation_mem_uniformGrowth hf (UniversalEnvelopingAlgebra.ι ℂ
+      ((1 : ℂ) ⊗ₜ[ℝ] (b i : GroupLieAlgebra I G)))
+    choose C hC₀ hC using fun i ↦ ih (hb i)
+    obtain ⟨c, hc₀, hc⟩ : ∃ c : ℝ, 0 ≤ c ∧ ∀ (X : E) i, |b.repr X i| ≤ c * ‖X‖ := by
+      let L := LinearMap.toContinuousLinearMap b.equivFun.toLinearMap
+      exact ⟨‖L‖, norm_nonneg _, fun X i ↦ (norm_le_pi_norm (L X) i).trans (L.le_opNorm X)⟩
+    refine ⟨∑ i, c * C i, Finset.sum_nonneg fun i _ ↦ mul_nonneg hc₀ (hC₀ i), fun X x ↦ ?_⟩
+    have hX : derivedAction I G D (1 ⊗ₜ[ℝ] (X : GroupLieAlgebra I G)) f =
+        ∑ i, ((b.repr X i : ℝ) : ℂ) • representation ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)
+            (adelicSmoothFunctions I G D)
+          (UniversalEnvelopingAlgebra.ι ℂ ((1 : ℂ) ⊗ₜ[ℝ] (b i : GroupLieAlgebra I G))) f :=
+      -- `b` and `X` are used in the Lie algebra of `G`, which is definitionally `E`
+      derivedAction_one_tmul_eq_sum (I := I) (G := G) b X f
+    rw [pow_succ, mul_apply_eq_comp, hX, map_sum]
+    have hsum (g : Fin (Module.finrank ℝ E) → adelicSmoothFunctions I G D) :
+        (∑ i, g i).val x = ∑ i, (g i).val x := by simp
+    rw [hsum, Finset.sum_mul, Finset.sum_mul]
+    refine norm_sum_le_of_le _ fun i _ ↦ ?_
+    rw [map_smul]
+    calc _ = |b.repr X i| * ‖(((derivedAction I G D
+          (1 ⊗ₜ[ℝ] (X : GroupLieAlgebra I G))) ^ n) (representation ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)
+            (adelicSmoothFunctions I G D) (UniversalEnvelopingAlgebra.ι ℂ
+              ((1 : ℂ) ⊗ₜ[ℝ] (b i : GroupLieAlgebra I G))) f)).val x‖ := by simp
+      _ ≤ (c * ‖X‖) * (C i * ‖X‖ ^ n * H x ^ N) :=
+          mul_le_mul (hc X i) (hC i X x) (norm_nonneg _) (by positivity)
+      _ = _ := by ring
 
 /-- Constants lie in `uniformGrowth I H N` if `1` is `O(H ^ N)`, for instance if `1 ≤ H` and
 `0 ≤ N`. -/

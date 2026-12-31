@@ -266,10 +266,8 @@ private theorem mul_transvectionUnit_mul_inv_mem_relativeElementarySubgroupGL_of
     simp [hij.symm]
   · rw [vecMul, single_dotProduct]
     exact I.mul_mem_right _ _ hx
-  · have e : single i j x = vecMulVec (Pi.single i 1) (Pi.single j x) := by
-      rw [vecMulVec_single_single, one_mul]
-    rw [Units.val_mul, Units.val_mul, coe_transvectionUnit_eq_one_add_single, e,
-      GeneralLinearGroup.coe_mul_one_add_vecMulVec_mul_inv]
+  · rw [Units.val_mul, Units.val_mul, coe_transvectionUnit_eq_one_add_single,
+      GeneralLinearGroup.coe_mul_one_add_single_mul_inv, mulVec_single_one, single_vecMul]
 
 /-- **Suslin's normality theorem**, relative form. In size at least three, the relative elementary
 subgroup `Eₙ(R, I)` is normal in `GLₙ(R)`. -/
