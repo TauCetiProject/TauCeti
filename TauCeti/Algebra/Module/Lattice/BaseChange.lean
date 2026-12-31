@@ -9,6 +9,8 @@ public import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
 public import TauCeti.Algebra.Module.Lattice
 import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 import TauCeti.Algebra.Module.Submodule.Map
+import TauCeti.LinearAlgebra.TensorProduct.Rearrange
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
@@ -38,7 +40,9 @@ coefficient endomorphisms of `R` and `S` are surjective.
 
 If a free lattice `S` over `O` is first extended to an `O`-algebra `R`, and the result to an
 `R`-algebra `L` over `K`, one obtains the scalar extension of the ambient space from `K` to `L`,
-naturally in `S` (`Submodule.baseChangeBaseChangeEquiv`).
+naturally in `S` (`Submodule.baseChangeBaseChangeEquiv`). For any submodule `S` that spans the
+ambient space over `K`, generators of `S` over `O` give generators of this scalar extension over `L`
+(`Submodule.span_range_one_tmul_eq_top`).
 -/
 
 public section
@@ -217,9 +221,8 @@ be contained in `L`. -/
 noncomputable def baseChangeBaseChangeEquiv (S : Submodule O V) [Module.Free O S]
     [S.IsFullLattice K] :
     L ⊗[R] (R ⊗[O] S) ≃ₗ[L] L ⊗[K] V :=
-  AlgebraTensorModule.cancelBaseChange O R L L S ≪≫ₗ
-    (AlgebraTensorModule.cancelBaseChange O K L L S).symm ≪≫ₗ
-      (S.rationalizationEquiv (K := K)).baseChange K L _ _
+  AlgebraTensorModule.baseChangeBaseChangeComm O R K L S ≪≫ₗ
+    (S.rationalizationEquiv (K := K)).baseChange K L _ _
 
 variable {R L}
 
@@ -230,11 +233,21 @@ theorem baseChangeBaseChangeEquiv_tmul (S : Submodule O V) [Module.Free O S] [S.
     S.baseChangeBaseChangeEquiv K R L (x ⊗ₜ (r ⊗ₜ v)) = (r • x) ⊗ₜ (v : V) := by
   simp [baseChangeBaseChangeEquiv]
 
-/-- **Naturality.** If the `K`-linear map `g` restricts to a map `f` between two lattices, the
-equivalences `baseChangeBaseChangeEquiv` carry the extension of `f` to that of `g`. -/
-theorem baseChangeBaseChangeEquiv_baseChange {S S' : Submodule O V} [Module.Free O S]
-    [S.IsFullLattice K] [Module.Free O S'] [S'.IsFullLattice K] (f : S →ₗ[O] S') (g : V →ₗ[K] V)
-    (h : ∀ v, (f v : V) = g v) (x : L ⊗[R] (R ⊗[O] S)) :
+/-- The inverse of `baseChangeBaseChangeEquiv` sends `x ⊗ v`, for `v` in the lattice, to
+`x ⊗ (1 ⊗ v)`. -/
+@[simp]
+theorem baseChangeBaseChangeEquiv_symm_tmul_coe (S : Submodule O V) [Module.Free O S]
+    [S.IsFullLattice K] (x : L) (v : S) :
+    (S.baseChangeBaseChangeEquiv K R L).symm (x ⊗ₜ (v : V)) = x ⊗ₜ (1 ⊗ₜ v) := by
+  rw [LinearEquiv.symm_apply_eq, baseChangeBaseChangeEquiv_tmul, one_smul]
+
+/-- **Naturality.** If the `K`-linear map `g` between the ambient modules restricts to a map `f`
+between two lattices, the equivalences `baseChangeBaseChangeEquiv` carry the extension of `f` to
+that of `g`. -/
+theorem baseChangeBaseChangeEquiv_baseChange {V' : Type*} [AddCommGroup V'] [Module O V']
+    [Module K V'] [IsScalarTower O K V'] {S : Submodule O V} {S' : Submodule O V'}
+    [Module.Free O S] [S.IsFullLattice K] [Module.Free O S'] [S'.IsFullLattice K]
+    (f : S →ₗ[O] S') (g : V →ₗ[K] V') (h : ∀ v, (f v : V') = g v) (x : L ⊗[R] (R ⊗[O] S)) :
     S'.baseChangeBaseChangeEquiv K R L ((f.baseChange R).baseChange L x) =
       g.baseChange L (S.baseChangeBaseChangeEquiv K R L x) := by
   suffices (S'.baseChangeBaseChangeEquiv K R L).toLinearMap ∘ₗ (f.baseChange R).baseChange L =
@@ -242,5 +255,19 @@ theorem baseChangeBaseChangeEquiv_baseChange {S S' : Submodule O V} [Module.Free
     LinearMap.congr_fun this x
   ext v
   simp [h]
+
+/-- If the `O`-submodule `S` spans `W` over `K`, elements `b k` which generate `S` over `O` give a
+spanning family `1 ⊗ b k` of `L ⊗[K] W` over every `K`-algebra `L`. In particular this holds for the
+full lattices and for the orders of a `K`-algebra. -/
+theorem span_range_one_tmul_eq_top {O K W κ : Type*} [CommSemiring O] [CommSemiring K]
+    [Algebra O K] [AddCommMonoid W] [Module O W] [Module K W] [IsScalarTower O K W] (L : Type*)
+    [Semiring L] [Algebra K L] {S : Submodule O W} (hS : span K (S : Set W) = ⊤) {b : κ → S}
+    (hb : span O (Set.range b) = ⊤) :
+    span L (Set.range fun k ↦ (1 : L) ⊗ₜ[K] (b k : W)) = ⊤ := by
+  have h : span O (Set.range fun k ↦ (b k : W)) = S := by
+    have := congrArg (map S.subtype) hb
+    rwa [map_span, ← Set.range_comp, map_top, range_subtype] at this
+  refine TauCeti.span_one_tmul_eq_top ?_
+  rw [← span_span_of_tower O, h, hS]
 
 end Submodule

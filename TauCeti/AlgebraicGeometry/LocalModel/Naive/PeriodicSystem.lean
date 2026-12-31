@@ -36,12 +36,14 @@ proved here.
 * `TauCeti.ELDatum.PeriodicSystem.naiveModelDatum`: the data in coordinates.
 * `TauCeti.ELDatum.PeriodicSystem.IsNaivePoint`: the naive local model conditions on a family of
   submodules of the modules `A ⊗ P.obj (Λ i)`.
-* `TauCeti.ELDatum.PeriodicSystem.naiveModelHomEquiv`: the affine points of the naive local model.
+* `TauCeti.ELDatum.PeriodicSystem.naiveModelHomEquiv`: the affine points of the naive local model;
+  `naiveModelHomEquiv_apply_of_comp` is the naturality.
 
 ## Main results
 
 * `TauCeti.ELDatum.PeriodicSystem.isPoint_naiveModelDatum_iff`: the conditions in coordinates are
   the conditions on the modules of the system.
+* `TauCeti.ELDatum.PeriodicSystem.IsNaivePoint.map`: these conditions are stable under base change.
 
 ## References
 
@@ -88,7 +90,7 @@ noncomputable abbrev naiveModelDatum (Λ : Fin n → D.Lattice) (c : ∀ i, P.ob
   form b := b.elim
   detPoly := p
 
-variable [Fintype κ] {A : Type u} [CommRing A] [Algebra R A] {d : ℕ}
+variable [Fintype κ] {A B' : Type u} [CommRing A] [Algebra R A] [CommRing B'] [Algebra R B'] {d : ℕ}
 
 /-- **The naive local model conditions**, for the lattices `Λ i`, the elements `b k` of `O_B` and
 the polynomial `p`, on a family of submodules `N i` of the modules `A ⊗ P.obj (Λ i)` whose
@@ -105,6 +107,19 @@ structure IsNaivePoint (Λ : Fin n → D.Lattice) (b : κ → D.order) (p : MvPo
   quotientDetPoly_eq (i : Fin n) :
     quotientDetPoly (N i) (fun k ↦ P.action (Λ i) (b k)) (mem_invtSubmodule i) =
       p.map (algebraMap R A)
+
+variable {P} in
+/-- The naive local model conditions are stable under base change. -/
+theorem IsNaivePoint.map {Λ : Fin n → D.Lattice} {b : κ → D.order} {p : MvPolynomial κ R}
+    {N : ∀ i, G(d, A ⊗[R] P.obj (Λ i); A)} (hN : P.IsNaivePoint Λ b p N) (f : A →ₐ[R] B') :
+    P.IsNaivePoint Λ b p fun i ↦ Module.Grassmannian.map f (N i) where
+  map_le g h := by
+    rw [← mapIncidenceLocus_eq_bot_iff, mapIncidenceLocus_map,
+      (mapIncidenceLocus_eq_bot_iff ..).2 (hN.map_le g h), Ideal.map_bot]
+  mem_invtSubmodule i k := mem_invtSubmodule_map (hN.mem_invtSubmodule i k) f
+  quotientDetPoly_eq i := by
+    rw [quotientDetPoly_map f (N i) _ (hN.mem_invtSubmodule i), hN.quotientDetPoly_eq,
+      MvPolynomial.map_map, f.comp_algebraMap]
 
 variable {P} {Λ : Fin n → D.Lattice} (c : ∀ i, P.obj (Λ i) ≃ₗ[R] M) {b : κ → D.order}
   {p : MvPolynomial κ R}
@@ -155,7 +170,26 @@ theorem grassmannianCongr_naiveModelHomEquiv
     (f : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶
       (P.naiveModelDatum Λ c b d p).scheme) (i : Fin n) :
     ((c i).baseChange R A _ _).grassmannianCongr ((naiveModelHomEquiv c f).val i) =
-      (NaiveModelDatum.homEquiv (D := P.naiveModelDatum Λ c b d p) f).val i :=
-  Equiv.apply_symm_apply _ _
+      (NaiveModelDatum.homEquiv (D := P.naiveModelDatum Λ c b d p) f).val i := by
+  obtain ⟨N, rfl⟩ := (naiveModelHomEquiv c).symm.surjective f
+  simp only [naiveModelHomEquiv, Equiv.symm_trans_apply, Equiv.symm_symm, Equiv.trans_apply,
+    Equiv.apply_symm_apply, Equiv.symm_apply_apply]
+  -- What remains is the value of `Equiv.subtypeEquiv` (`Equiv.subtypeEquiv_apply`). It does not
+  -- rewrite, since the rank of the datum is `d` only by definition.
+  rfl
+
+/-- **Naturality.** Precomposition by an affine algebra map base changes each of the submodules
+which correspond to an affine point of the naive local model. -/
+theorem naiveModelHomEquiv_apply_of_comp (f : A →ₐ[R] B')
+    (g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶
+      (P.naiveModelDatum Λ c b d p).scheme)
+    (g' : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R B'))) ⟶
+      (P.naiveModelDatum Λ c b d p).scheme)
+    (h : Spec.map (CommRingCat.ofHom (f : A →+* B')) ≫ g.left = g'.left) (i : Fin n) :
+    (naiveModelHomEquiv c g').val i =
+      Module.Grassmannian.map f ((naiveModelHomEquiv c g).val i) := by
+  apply ((c i).baseChange R B' _ _).grassmannianCongr.injective
+  rw [← map_grassmannianCongr_baseChange, grassmannianCongr_naiveModelHomEquiv,
+    grassmannianCongr_naiveModelHomEquiv, NaiveModelDatum.homEquiv_apply_of_comp f g g' h]
 
 end TauCeti.ELDatum.PeriodicSystem

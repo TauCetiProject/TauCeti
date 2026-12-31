@@ -64,8 +64,8 @@ lattices.
 
 ## Main definitions
 
-The statements below, except `IsSplit` and `IsSplit.smooth_scheme_hom`, assume that the chain has at
-least one step and that `m ≥ 1`.
+The statements below, except `IsSplit`, `IsSplit.smooth_scheme_hom` and
+`IsSplit.smooth_pullback_snd`, assume that the chain has at least one step and that `m ≥ 1`.
 
 * `TauCeti.AlgebraicGeometry.NaiveModelDatum.IsSplit`: split data.
 * `TauCeti.AlgebraicGeometry.NaiveModelDatum.IsSplit.flagGrassmannianProductIso`: the naive

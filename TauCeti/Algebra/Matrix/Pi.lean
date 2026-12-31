@@ -54,6 +54,8 @@ coefficients to be division algebras.
   the bounds `nᵢ² ≤ finrank k A` on the degree of a single block with nontrivial coefficients — no
   other block plays any part, so the index need not even be finite — and, when every block is
   nonzero over nontrivial coefficients, `Nat.card ι ≤ finrank k A` on the number of blocks;
+* `TauCeti.exists_ne_zero_of_algEquiv_pi_matrix`: a presentation of a nontrivial algebra has a block
+  of nonzero size;
 * `TauCeti.isSeparable_center_of_algEquiv_pi_matrix`: if the center of `A` is a separable
   `k`-algebra, then the center of the coefficient algebra `Dᵢ` of every nonzero block is separable
   over `k`; no other block plays any part.
@@ -63,6 +65,12 @@ over the factors, so matrix splittings of a tensor product assemble over such a 
 
 * `TauCeti.piLeftMatrixEquiv`: `A i`-algebra isomorphisms `A i ⊗[R] B ≃ₐ[A i] Matrix n n (A i)`
   assemble into one `(∀ i, A i) ⊗[R] B ≃ₐ[∀ i, A i] Matrix n n (∀ i, A i)`.
+
+The blockwise matrix units satisfy the identities of the matrix units of one block:
+
+* `Matrix.piSingle_single_mul_eq_sum`: the product of a matrix unit with an element of the product,
+  expanded in matrix units;
+* `Matrix.sum_piSingle_single_eq_one`: the diagonal matrix units of all the blocks sum to one.
 
 Homomorphisms out of a finite product `Π i, Matrix (d i) (d i) R` are controlled by the images of
 the blockwise matrix units, feeding the retract criteria in
@@ -161,6 +169,16 @@ theorem finrank_center_pi_matrix [∀ i, NeZero (d i)] :
 end FiniteIndex
 
 end CommSemiring
+
+/-- A presentation of a nontrivial algebra as a product of matrix algebras has a block of nonzero
+size. In particular there is at least one block. -/
+theorem exists_ne_zero_of_algEquiv_pi_matrix {k ι A : Type*} [CommSemiring k] [Semiring A]
+    [Algebra k A] [Nontrivial A] {d : ι → ℕ} {D : ι → Type*} [∀ i, Semiring (D i)]
+    [∀ i, Algebra k (D i)] (e : A ≃ₐ[k] Π i, Matrix (Fin (d i)) (Fin (d i)) (D i)) :
+    ∃ i, d i ≠ 0 := by
+  by_contra! h
+  have (i : ι) : IsEmpty (Fin (d i)) := by rw [h i]; infer_instance
+  exact not_subsingleton A e.toEquiv.subsingleton
 
 section Field
 
@@ -361,6 +379,34 @@ end piLeftMatrixEquiv
 end TauCeti
 
 namespace Matrix
+
+section MatrixUnits
+
+variable {R ι : Type*} [Semiring R] [DecidableEq ι] {m : ι → Type*} [∀ i, Fintype (m i)]
+  [∀ i, DecidableEq (m i)]
+
+/-- The matrix unit `E_{a c}` of the `i`th factor times an element `y` of a product of matrix
+algebras is the combination of the matrix units `E_{a b}` with coefficients the row `c` of `y i`. -/
+theorem piSingle_single_mul_eq_sum (y : ∀ i, Matrix (m i) (m i) R) (i : ι) (a c : m i) :
+    (Pi.single i (single a c (1 : R)) : ∀ i, Matrix (m i) (m i) R) * y =
+      ∑ b, y i c b • Pi.single i (single a b (1 : R)) := by
+  ext j p q
+  rcases eq_or_ne j i with rfl | hj
+  · by_cases hp : a = p <;>
+      simp [Matrix.mul_apply, Finset.sum_apply, Matrix.sum_apply, Matrix.single_apply, hp]
+  · simp [Finset.sum_apply, Matrix.sum_apply, hj]
+
+/-- The diagonal matrix units of all the factors sum to one. -/
+theorem sum_piSingle_single_eq_one [Fintype ι] :
+    ∑ i, ∑ a, (Pi.single i (single a a (1 : R)) : ∀ i, Matrix (m i) (m i) R) = 1 := by
+  calc _ = ∑ i, Pi.single i (∑ a, single a a (1 : R)) :=
+        Finset.sum_congr rfl fun i _ ↦
+          (map_sum (AddMonoidHom.single (fun i ↦ Matrix (m i) (m i) R) i) _ _).symm
+    _ = 1 := by
+        simp_rw [Matrix.sum_single_one]
+        exact Finset.univ_sum_single (1 : ∀ i, Matrix (m i) (m i) R)
+
+end MatrixUnits
 
 section NonemptyExtend
 

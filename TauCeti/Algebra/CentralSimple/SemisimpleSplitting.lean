@@ -10,6 +10,7 @@ public import TauCeti.Algebra.CentralSimple.Splitting
 public import TauCeti.RingTheory.TotallySplit
 
 import Mathlib.RingTheory.Finiteness.Descent
+import TauCeti.Algebra.Matrix.Pi
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Finrank
 import TauCeti.LinearAlgebra.Matrix.Module.Pi
 
@@ -32,8 +33,6 @@ all the embeddings because `V` is free over `F`.
 ## Main results
 
 * `TauCeti.Algebra.exists_algEquiv_pi_matrix`: the splitting of `L ⊗[K] B`.
-* `TauCeti.Algebra.exists_linearEquiv_pi_embeddings`: the decomposition of `L ⊗[K] V` under `F`, for
-  an `F`-vector space `V`.
 * `TauCeti.Algebra.exists_linearEquiv_pi_tensorProduct`: the coordinates on `L ⊗[K] V`, for a
   `B`-module `V`.
 
@@ -116,29 +115,6 @@ theorem exists_algEquiv_pi_matrix [Algebra.IsFiniteSplit L (L ⊗[K] F)]
   rw [Module.finrank_baseChange, ← Module.finrank_mul_finrank K F B, hB, ← hcard]
   simp [Module.finrank_pi_fintype, Module.finrank_matrix, sq]
 
-/-- If `L` splits the extension `F / K`, the base change `L ⊗[K] V` of a finite-dimensional
-`F`-vector space `V` is the product, over the `K`-embeddings `σ : F → L`, of copies of `L ^ dim V`
-on which `F` acts through `σ`. -/
-theorem exists_linearEquiv_pi_embeddings [Algebra.IsFiniteSplit L (L ⊗[K] F)] (V : Type*)
-    [AddCommGroup V] [Module F V] [Module K V] [IsScalarTower K F V] [Module.Finite F V] :
-    ∃ u : L ⊗[K] V ≃ₗ[L] ((F →ₐ[K] L) → Fin (Module.finrank F V) → L), ∀ (c : F) x σ,
-      u ((Algebra.lsmul K K V c).baseChange L x) σ = σ c • u x σ := by
-  let b := Module.finBasis F V
-  let u : L ⊗[K] V ≃ₗ[L] ((F →ₐ[K] L) → Fin (Module.finrank F V) → L) :=
-    (b.equivFun.restrictScalars K).baseChange K L _ _ ≪≫ₗ
-      TensorProduct.piRight K L L (fun _ : Fin (Module.finrank F V) ↦ F) ≪≫ₗ
-      (LinearEquiv.piCongrRight fun _ ↦
-        (IsFiniteSplit.tensorProductEquivPi K L F).toLinearEquiv) ≪≫ₗ
-      { Equiv.piComm fun _ _ ↦ L with
-        map_add' _ _ := rfl
-        map_smul' _ _ := rfl }
-  have hu (x : L) (v : V) (σ : F →ₐ[K] L) (j) : u (x ⊗ₜ v) σ j = x * σ (b.repr v j) := by
-    simp [u, Function.swap]
-  refine ⟨u, fun c x σ ↦ ?_⟩
-  induction x with
-  | tmul x v => ext j; simp [hu, mul_left_comm]
-  | add x y hx hy => simp only [map_add, Pi.add_apply, hx, hy, smul_add]
-
 /-- If `L ⊗[K] B` embeds into a product of matrix algebras indexed by the `K`-embeddings `F → L`,
 with `F` acting on the factor of `σ` through `σ`, then the embeddings separate the elements of
 `L ⊗[K] F`. -/
@@ -159,16 +135,6 @@ theorem injective_pi_liftEquivRight [Nontrivial B] {n : ℕ}
   refine fun t t' h ↦ hf (hinj (funext fun σ ↦ ?_))
   rw [key, key]
   exact congrArg (· • 1) (congrFun h σ)
-
-/-- If a nontrivial algebra is a product of matrix algebras of size `n`, the product has a factor
-and `n` is nonzero. -/
-theorem nonempty_and_ne_zero_of_algEquiv_pi_matrix {A ι : Type*} [Ring A] [Algebra L A]
-    [Nontrivial A] {n : ℕ} (Φ : A ≃ₐ[L] (ι → Matrix (Fin n) (Fin n) L)) : Nonempty ι ∧ n ≠ 0 := by
-  have h : Nontrivial (ι → Matrix (Fin n) (Fin n) L) := Φ.toEquiv.symm.nontrivial
-  refine ⟨not_isEmpty_iff.1 fun _ ↦ ?_, ?_⟩
-  · exact not_subsingleton (ι → Matrix (Fin n) (Fin n) L) inferInstance
-  rintro rfl
-  exact not_subsingleton (ι → Matrix (Fin 0) (Fin 0) L) inferInstance
 
 /-- **Coordinates on the base change of a module.** Let `Φ` be an isomorphism of `L ⊗[K] B` with a
 product of matrix algebras `M_n(L)` indexed by the `K`-embeddings `σ : F → L`, in which `F` acts
@@ -200,7 +166,7 @@ theorem exists_linearEquiv_pi_tensorProduct {n : ℕ}
   obtain ⟨r, E, hE, hr⟩ := Matrix.Module.exists_linearEquiv_pi_of_algEquiv Φ θ
     (z := fun c : F ↦ 1 ⊗ₜ algebraMap F B c) (χ := fun σ : F →ₐ[K] L ↦ σ) DFunLike.coe_injective
     fun c σ ↦ by simp [hΦ]
-  obtain ⟨u, hu⟩ := exists_linearEquiv_pi_embeddings (K := K) (F := F) (L := L) V
+  obtain ⟨u, hu⟩ := IsFiniteSplit.exists_linearEquiv_pi_algHom K L F V
   have hr' (σ : F →ₐ[K] L) : n * r σ = Module.finrank F V := by
     have hF (c : F) : θ (1 ⊗ₜ algebraMap F B c) = (Algebra.lsmul K K V c).baseChange L := by
       rw [hθ]
@@ -213,7 +179,7 @@ theorem exists_linearEquiv_pi_tensorProduct {n : ℕ}
     rw [← Fintype.card_fin n, hr σ, ← this]
     exact congrArg (fun P : Submodule L (L ⊗[K] V) ↦ Module.finrank L P)
       (iInf_congr fun c ↦ congrArg (fun f : Module.End L (L ⊗[K] V) ↦ f.eigenspace (σ c)) (hF c))
-  obtain ⟨⟨σ⟩, hn⟩ := nonempty_and_ne_zero_of_algEquiv_pi_matrix Φ
+  obtain ⟨σ, hn⟩ := exists_ne_zero_of_algEquiv_pi_matrix Φ
   obtain ⟨r, rfl⟩ : ∃ r₀, r = fun _ ↦ r₀ := ⟨r σ, funext fun τ ↦
     Nat.eq_of_mul_eq_mul_left hn.bot_lt ((hr' τ).trans (hr' σ).symm)⟩
   exact ⟨r, hr' σ, E, fun b x ↦ by rw [← hθ, hE]⟩

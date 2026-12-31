@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Matrix.Module
+import TauCeti.Algebra.Matrix.Pi
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Finrank
 
 /-!
@@ -21,9 +22,9 @@ The *multiplicity space* `W i` consists here of the families `w : m i → X` whi
 `E_{a b}` of the `i`th factor permute like the standard basis of `R ^ m i`. This needs no choice of
 an index in `m i`, and allows `m i` to be empty.
 
-Over a division ring `L`, a finite module has coordinates `∏ i, (L ^ r i) ^ m i`. If a family of
-elements of the product acts by scalars on each factor, and these scalars separate the factors,
-then the number `m i * r i` is the dimension of a simultaneous eigenspace.
+Over a division ring `L`, a finite module has coordinates `∏ i, (L ^ r i) ^ m i`. If `L` is a field
+and a family of elements of the product acts by scalars on each factor, and these scalars separate
+the factors, then the number `m i * r i` is the dimension of a simultaneous eigenspace.
 
 ## Main definitions
 
@@ -50,33 +51,6 @@ namespace Matrix.Module
 
 variable {R ι : Type*} [DecidableEq ι] {m : ι → Type*} [∀ i, Fintype (m i)]
   [∀ i, DecidableEq (m i)]
-
-section Semiring
-
-variable [Semiring R]
-
-/-- The matrix unit `E_{a c}` of the `i`th factor times an element `y` of a product of matrix
-algebras is the combination of the matrix units `E_{a b}` with coefficients the row `c` of `y i`. -/
-theorem piSingle_single_mul_eq_sum (y : ∀ i, Matrix (m i) (m i) R) (i : ι) (a c : m i) :
-    (Pi.single i (single a c (1 : R)) : ∀ i, Matrix (m i) (m i) R) * y =
-      ∑ b, y i c b • Pi.single i (single a b (1 : R)) := by
-  ext j p q
-  rcases eq_or_ne j i with rfl | hj
-  · by_cases hp : a = p <;>
-      simp [Matrix.mul_apply, Finset.sum_apply, Matrix.sum_apply, Matrix.single_apply, hp]
-  · simp [Finset.sum_apply, Matrix.sum_apply, hj]
-
-/-- The diagonal matrix units of all the factors sum to one. -/
-theorem sum_piSingle_single_eq_one [Fintype ι] :
-    ∑ i, ∑ a, (Pi.single i (single a a (1 : R)) : ∀ i, Matrix (m i) (m i) R) = 1 := by
-  calc _ = ∑ i, Pi.single i (∑ a, single a a (1 : R)) :=
-        Finset.sum_congr rfl fun i _ ↦
-          (map_sum (AddMonoidHom.single (fun i ↦ Matrix (m i) (m i) R) i) _ _).symm
-    _ = 1 := by
-        simp_rw [Matrix.sum_single_one]
-        exact Finset.univ_sum_single (1 : ∀ i, Matrix (m i) (m i) R)
-
-end Semiring
 
 section MultiplicitySpace
 

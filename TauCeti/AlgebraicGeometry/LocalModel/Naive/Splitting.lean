@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.LocalModel.Naive.GenericFiber
 public import TauCeti.AlgebraicGeometry.LocalModel.Naive.PeriodicSystem
 public import TauCeti.Algebra.CentralSimple.SemisimpleSplitting
 
+import TauCeti.Algebra.Matrix.Pi
 import TauCeti.LinearAlgebra.Matrix.Module.Pi
 
 /-!
@@ -24,8 +25,11 @@ reflex field.
 
 The naive local model over `R` is the one of the standard system `Λ ↦ R ⊗ Λ`
 (`TauCeti.ELDatum.PeriodicSystem.naiveModelDatum`), with the determinant polynomial of a finite
-module `V₁` over `L ⊗ B`, the weight space of the minuscule cocharacter. This file proves that its
-fibre over `L` is a product of Grassmannians indexed by the embeddings `σ`.
+module `V₁` over `L ⊗ B`, the weight space of the minuscule cocharacter. It is taken for a finite
+family of lattices `Λ i`, which are free over `O`, and for a finite family of elements `b k` which
+generate `O_B` as an `O`-module. This file proves that its fibre over `L` is smooth and, if there is
+at least one lattice `Λ i` and `B` is not zero, that it is a product of Grassmannians indexed by the
+embeddings `σ`. Without lattices the model is the base.
 
 * Over `L` all the modules `R ⊗ Λ` become `L ⊗ V`, on which the maps of the system are
   multiplication by units of `B`.
@@ -35,10 +39,11 @@ fibre over `L` is a product of Grassmannians indexed by the embeddings `σ`.
   `deg B * d σ` is the dimension of the subspace of `V₁` on which `F` acts through `σ`.
 
 So the base change of the datum to `L` is split in the sense of
-`TauCeti.AlgebraicGeometry.NaiveModelDatum.IsSplit`, and the fibre is the product over `σ` of the
-Grassmannians of quotients of `L ^ r` of rank `d σ`. This is the convention of the naive local
-model, whose points are quotients of the lattices, and `V₁` has the determinant polynomial of these
-quotients.
+`TauCeti.AlgebraicGeometry.NaiveModelDatum.IsSplit`. This, like the smoothness of the fibre, needs
+neither a lattice `Λ i` nor `B ≠ 0`. With both of these assumptions the fibre is the product over
+`σ` of the Grassmannians of quotients of `L ^ r` of rank `d σ`. This is the convention of the naive
+local model, whose points are quotients of the lattices, and `V₁` has the determinant polynomial of
+these quotients.
 
 The embeddings are numbered by an equivalence `ε : Fin s ≃ (F →ₐ[K] L)`.
 
@@ -47,8 +52,8 @@ The embeddings are numbered by an equivalence `ε : Fin s ≃ (F →ₐ[K] L)`.
 * `TauCeti.ELDatum.PeriodicSystem.isSplit_baseChange_naiveModelDatum`: a criterion for the datum of
   a periodic system to become split.
 * `TauCeti.ELDatum.exists_isSplit_naiveModelDatum_standard`: the datum becomes split over `L`.
-* `TauCeti.ELDatum.exists_isPullback_naiveModelDatum_standard`: the fibre over `L` is a product of
-  Grassmannians.
+* `TauCeti.ELDatum.exists_isPullback_naiveModelDatum_standard`: if there is at least one
+  lattice `Λ i` and `B` is not zero, the fibre over `L` is a product of Grassmannians.
 * `TauCeti.ELDatum.smooth_pullback_snd_naiveModelDatum_standard`: the fibre over `L` is smooth.
 
 ## References
@@ -100,30 +105,19 @@ theorem PeriodicSystem.isSplit_baseChange_naiveModelDatum {D : ELDatum O K B V} 
     induction x with
     | tmul x m => simp
     | add x y hx hy => simp only [map_add, hx, hy]
-  refine ⟨hρ, fun i k x ↦ (congrArg (q i) (hc _ x)).trans (hact i k _), fun a ↦ ?_, fun i j ↦ ?_,
-    rfl, hp⟩
+  have hconj (i : Fin n) (k : κ) : (c i).conj (P.action (Λ i) (b k)) =
+      (c i).toLinearMap ∘ₗ P.action (Λ i) (b k) ∘ₗ (c i).symm.toLinearMap := by
+    rw [LinearEquiv.conj_apply, LinearMap.comp_assoc]
+  refine ⟨hρ, fun i k x ↦ ?_, fun a ↦ ?_, fun i j ↦ ?_, rfl, hp⟩
+  · rw [LinearEquiv.trans_apply, LinearEquiv.trans_apply]
+    dsimp only [NaiveModelDatum.baseChange, naiveModelDatum]
+    rw [hconj, hc, hact]
   · obtain ⟨u, hu⟩ := hmap a.val.2.2 a.val.1 a.val.2.1 a.property
-    exact ⟨u, fun x ↦ (congrArg (q a.val.2.1) (hc _ x)).trans (hu _)⟩
+    exact ⟨u, fun x ↦ by rw [LinearEquiv.trans_apply, LinearEquiv.trans_apply, hc, hu]⟩
   · -- Two lattices of the chain are comparable, and an inclusion is the map lying over `1`.
     rcases le_total (Λ i) (Λ j) with h | h
     · exact .rel _ _ ⟨⟨(i, j, 1), (one_smul _ _).trans_le h⟩, rfl, rfl⟩
     · exact .symm _ _ (.rel _ _ ⟨⟨(j, i, 1), (one_smul _ _).trans_le h⟩, rfl, rfl⟩)
-
-/-- Elements of `O_B` which generate it as an `O`-module span `L ⊗ B` over every `K`-algebra
-`L`. -/
-theorem span_range_one_tmul_eq_top (L : Type*) [CommRing L] [Algebra K L] {κ : Type*}
-    {b : κ → D.order} (hb : Submodule.span O (Set.range b) = ⊤) :
-    Submodule.span L (Set.range fun k ↦ (1 : L) ⊗ₜ[K] (b k : B)) = ⊤ := by
-  have h : Submodule.span K (Set.range fun k ↦ (b k : B)) = ⊤ := by
-    rw [eq_top_iff, ← D.isMaximalOrder.isOrder.span_eq_top, Submodule.span_le]
-    intro x hx
-    have hxb : (⟨x, hx⟩ : D.order) ∈ Submodule.span O (Set.range b) := hb ▸ Submodule.mem_top
-    have hx' := Submodule.mem_map_of_mem (f := D.order.val.toLinearMap) hxb
-    rw [Submodule.map_span, ← Set.range_comp] at hx'
-    exact Submodule.span_subset_span O K _ hx'
-  rw [← Submodule.baseChange_top (R := K), ← h, Submodule.baseChange_span, ← Set.range_comp]
-  exact congrArg (fun g ↦ Submodule.span L (Set.range g))
-    (funext fun k ↦ (TensorProduct.mk_apply (R := K) (1 : L) (b k : B)).symm)
 
 variable {F : Type*} [Field F] [Algebra K F] [Algebra F B] [IsScalarTower K F B] [Module F V]
   [IsScalarTower F B V] [IsScalarTower K B V]
@@ -176,8 +170,18 @@ theorem exists_isSplit_naiveModelDatum_standard
       E' ((Algebra.lsmul K K V t).baseChange L x) = Ψ (1 ⊗ₜ t) • E' x := by
     ext j
     simp [E', Ψ, hE]
+  have hΨ (t : B) (j : Fin s) : Ψ (1 ⊗ₜ t) j = Φ (1 ⊗ₜ t) (ε j) := by
+    simp [Ψ]
+  -- An element of the normalizer acts on the coordinates as a unit of the product.
+  let ψ : B →* (Fin s → Matrix (Fin (Algebra.deg F B)) (Fin (Algebra.deg F B)) L) :=
+    (Ψ : L ⊗[K] B →* _).comp (Algebra.TensorProduct.includeRight : B →ₐ[K] L ⊗[K] B)
+  have hψ (g : Bˣ) : (Units.map ψ g).val = Ψ (1 ⊗ₜ (g : B)) := by
+    simp [ψ]
   have hspan : Submodule.span L (Set.range fun k ↦ Ψ (1 ⊗ₜ (b k : B))) = ⊤ := by
-    have h := congrArg (Submodule.map Ψ.toLinearMap) (D.span_range_one_tmul_eq_top L hb)
+    -- The elements of `D.order` are by definition those of its underlying submodule.
+    have h := congrArg (Submodule.map Ψ.toLinearMap)
+      (Submodule.span_range_one_tmul_eq_top (S := Subalgebra.toSubmodule D.order) L
+        D.isMaximalOrder.isOrder.span_eq_top hb)
     rw [Submodule.map_span, ← Set.range_comp, Submodule.map_top] at h
     exact h.trans (LinearMap.range_eq_top.2 Ψ.surjective)
   have hrank : Module.finrank L V₁ = ∑ j, Fintype.card (Fin (Algebra.deg F B)) * d (ε j) := by
@@ -187,12 +191,13 @@ theorem exists_isSplit_naiveModelDatum_standard
   refine ⟨r, d ∘ ε, _, _, hr, fun j ↦ by simpa using hd (ε j),
     PeriodicSystem.isSplit_baseChange_naiveModelDatum c
       (q := fun i ↦ D.standardBaseChangeEquiv L (Λ i) ≪≫ₗ E') hspan
-      (fun i k x ↦ (congrArg E' (D.standardBaseChangeEquiv_action _ x)).trans (hE' _ _))
-      (fun g i j h ↦ ⟨Units.map (((Ψ.toAlgHom.restrictScalars K).comp
-        (Algebra.TensorProduct.includeRight : B →ₐ[K] L ⊗[K] B)) : B →* _) (g : Bˣ), fun x ↦
-          (congrArg E' (D.standardBaseChangeEquiv_map g h x)).trans (hE' _ _)⟩) ?_⟩
+      (fun i k x ↦ by
+        simp only [LinearEquiv.trans_apply, D.standardBaseChangeEquiv_action, hE'])
+      (fun g i j h ↦ ⟨Units.map ψ g, fun x ↦ by
+        simp only [hψ, LinearEquiv.trans_apply, D.standardBaseChangeEquiv_map, hE']⟩) ?_⟩
   refine hp.trans ((LinearMap.projectiveDetPoly_eq_prod_of_linearEquiv_pi_matrix E₁
     (ρ := fun k ↦ Φ (1 ⊗ₜ (b k : B))) fun k x ↦ hE₁ _ x).trans ?_)
+  simp only [hΨ]
   exact (ε.prod_comp fun σ ↦ (∑ k, (MvPolynomial.X k : MvPolynomial κ L) •
     (Φ (1 ⊗ₜ (b k : B)) σ).map MvPolynomial.C).det ^ d σ).symm
 
@@ -220,7 +225,8 @@ theorem exists_isPullback_naiveModelDatum_standard [NeZero n] [Nontrivial B]
   obtain ⟨r, d, e, ρ, hr, hd, h⟩ :=
     D.exists_isSplit_naiveModelDatum_standard hB Λ c hb θ hp ε
   obtain ⟨Φ, -⟩ := Algebra.exists_algEquiv_pi_matrix (K := K) hB
-  have : NeZero (Algebra.deg F B) := ⟨(Algebra.nonempty_and_ne_zero_of_algEquiv_pi_matrix Φ).2⟩
+  obtain ⟨-, hdeg⟩ := exists_ne_zero_of_algEquiv_pi_matrix Φ
+  have : NeZero (Algebra.deg F B) := ⟨hdeg⟩
   exact ⟨r, d, _, hr, hd, h.isPullback_flagGrassmannianProduct⟩
 
 /-- **Smoothness of the generic fibre.** Under the assumptions of
