@@ -131,11 +131,15 @@ protected def left (c : ℕ) : ℕ :=
   else if h = 7 then encode ls.tail
   else 0
 
-/-- The right payload of a coded implication: the code of its consequent. -/
+/-- The right payload of a coded formula: the consequent code for implications, and `0` otherwise
+(in particular on `⊥`, equalities, relation atoms, and universal quantifications). -/
 protected def right (c : ℕ) : ℕ :=
-  match parseList L (ofNat (List ℕ) c).tail with
-  | some (_ :: (_, l₂) :: _) => encode l₂
-  | _ => 0
+  let ls := ofNat (List ℕ) c
+  if ls.head?.getD 0 = 3 then
+    match parseList L ls.tail with
+    | some (_ :: (_, l₂) :: _) => encode l₂
+    | _ => 0
+  else 0
 
 variable [Encodable (Σ l, L.Functions l)]
 
@@ -472,6 +476,15 @@ theorem left_boundedCode_bot {α : Type*} [Encodable α] [Encodable (Σ l, L.Fun
     FormulaCode.encode_inr_inr_letter]
   rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)]
 
+/-- `right` returns `0` on `⊥`. -/
+@[simp]
+theorem right_boundedCode_bot {α : Type*} [Encodable α] [Encodable (Σ l, L.Functions l)] (n : ℕ) :
+    BoundedFormulaCode.right L (⊥ : L.BoundedFormula α n).boundedCode = 0 := by
+  rw [BoundedFormulaCode.right, BoundedFormula.boundedCode_def, ofNat_encode_list]
+  simp only [BoundedFormula.listEncode, List.map_cons, List.head?_cons, Option.getD_some,
+    FormulaCode.encode_inr_inr_letter]
+  rw [ite_eq_right (by omega)]
+
 /-- `left` returns `0` on an equality atom. -/
 @[simp]
 theorem left_boundedCode_bdEqual {α : Type*} [Encodable α] [Encodable (Σ l, L.Functions l)]
@@ -481,6 +494,16 @@ theorem left_boundedCode_bdEqual {α : Type*} [Encodable α] [Encodable (Σ l, L
   simp only [Term.bdEqual, BoundedFormula.listEncode, List.map_cons, List.head?_cons,
     Option.getD_some, FormulaCode.encode_inl_letter]
   rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)]
+
+/-- `right` returns `0` on an equality atom. -/
+@[simp]
+theorem right_boundedCode_bdEqual {α : Type*} [Encodable α] [Encodable (Σ l, L.Functions l)]
+    {n : ℕ} (t₁ t₂ : L.Term (α ⊕ Fin n)) :
+    BoundedFormulaCode.right L (t₁.bdEqual t₂).boundedCode = 0 := by
+  rw [BoundedFormulaCode.right, BoundedFormula.boundedCode_def, ofNat_encode_list]
+  simp only [Term.bdEqual, BoundedFormula.listEncode, List.map_cons, List.head?_cons,
+    Option.getD_some, FormulaCode.encode_inl_letter]
+  rw [ite_eq_right (by omega)]
 
 /-- `left` recovers the relation-symbol code of a relation atom. -/
 @[simp]
@@ -492,6 +515,16 @@ theorem left_boundedCode_rel {α : Type*} [Encodable α] [Encodable (Σ l, L.Fun
     List.head?_cons, Option.getD_some, FormulaCode.encode_inr_inl_letter]
   rw [ite_eq_left (by omega)]
   omega
+
+/-- `right` returns `0` on a relation atom. -/
+@[simp]
+theorem right_boundedCode_rel {α : Type*} [Encodable α] [Encodable (Σ l, L.Functions l)] {n l : ℕ}
+    (R : L.Relations l) (ts : Fin l → L.Term (α ⊕ Fin n)) :
+    BoundedFormulaCode.right L (rel R ts).boundedCode = 0 := by
+  rw [BoundedFormulaCode.right, BoundedFormula.boundedCode_def, ofNat_encode_list]
+  simp only [BoundedFormula.listEncode, List.cons_append, List.nil_append, List.map_cons,
+    List.head?_cons, Option.getD_some, FormulaCode.encode_inr_inl_letter]
+  rw [ite_eq_right (by omega)]
 
 private theorem parseList_append_two_boundedFormula {α : Type*} [Encodable α]
     [Encodable (Σ l, L.Functions l)] {n₁ n₂ : ℕ}
@@ -522,8 +555,9 @@ theorem right_boundedCode_imp {α : Type*} [Encodable α] [Encodable (Σ l, L.Fu
   rw [BoundedFormulaCode.right, BoundedFormula.boundedCode_def, BoundedFormula.boundedCode_def,
     ofNat_encode_list]
   simp only [BoundedFormula.listEncode, List.cons_append, List.map_cons, List.map_append,
-    List.tail_cons, parseList_append_two_boundedFormula φ₁ φ₂]
-  exact encode_list_map_encode φ₂.listEncode
+    List.head?_cons, Option.getD_some, List.tail_cons, FormulaCode.encode_inr_inr_letter,
+    parseList_append_two_boundedFormula φ₁ φ₂]
+  simp [encode_list_map_encode]
 
 /-- `left` recovers the code of the body of a universally quantified formula. -/
 @[simp]
@@ -532,6 +566,16 @@ theorem left_boundedCode_all {α : Type*} [Encodable α] [Encodable (Σ l, L.Fun
     BoundedFormulaCode.left L ψ.all.boundedCode = ψ.boundedCode := by
   simp [BoundedFormulaCode.left, BoundedFormula.boundedCode_def, BoundedFormula.listEncode,
     encode_list_map_encode]
+
+/-- `right` returns `0` on a universally quantified formula. -/
+@[simp]
+theorem right_boundedCode_all {α : Type*} [Encodable α] [Encodable (Σ l, L.Functions l)] {n : ℕ}
+    (ψ : L.BoundedFormula α (n + 1)) :
+    BoundedFormulaCode.right L ψ.all.boundedCode = 0 := by
+  rw [BoundedFormulaCode.right, BoundedFormula.boundedCode_def, ofNat_encode_list]
+  simp only [BoundedFormula.listEncode, List.map_cons, List.head?_cons, Option.getD_some,
+    FormulaCode.encode_inr_inr_letter]
+  rw [ite_eq_right (by omega)]
 
 variable [Encodable (Σ l, L.Functions l)]
 
@@ -856,18 +900,24 @@ theorem computable_left (hrel : Computable (Sigma.fst : (Σ l, L.Relations l) �
 /-- `BoundedFormulaCode.right` is computable when relation-symbol arity is computable. -/
 theorem computable_right (hrel : Computable (Sigma.fst : (Σ l, L.Relations l) → ℕ)) :
     Computable (BoundedFormulaCode.right L) := by
+  have hh : Primrec fun c : ℕ => (ofNat (List ℕ) c).head?.getD 0 :=
+    Primrec.option_getD.comp (Primrec.list_head?.comp (Primrec.ofNat (List ℕ))) (.const 0)
   have hls : Computable fun c : ℕ => (ofNat (List ℕ) c).tail :=
     Primrec.list_tail.to_comp.comp (Primrec.ofNat (List ℕ)).to_comp
-  exact (Computable.option_casesOn ((computable_parseList hrel).comp hls) (Computable.const 0)
-    (Computable.list_casesOn Computable.snd (Computable.const 0)
-      (Computable.list_casesOn (Computable.snd.comp Computable.snd) (Computable.const 0)
-        (Computable.encode.comp
-          (Computable.snd.comp (Computable.fst.comp Computable.snd))).to₂).to₂).to₂).of_eq
-    fun c => by
-      simp only [BoundedFormulaCode.right]
-      cases parseList L (ofNat (List ℕ) c).tail with
-      | none => rfl
-      | some st => rcases st with _ | ⟨_, _ | ⟨⟨_, _⟩, _⟩⟩ <;> rfl
+  have himp : Computable fun c : ℕ =>
+      match parseList L (ofNat (List ℕ) c).tail with
+      | some (_ :: (_, l₂) :: _) => encode l₂
+      | _ => 0 :=
+    (Computable.option_casesOn ((computable_parseList hrel).comp hls) (Computable.const 0)
+      (Computable.list_casesOn Computable.snd (Computable.const 0)
+        (Computable.list_casesOn (Computable.snd.comp Computable.snd) (Computable.const 0)
+          (Computable.encode.comp
+            (Computable.snd.comp (Computable.fst.comp Computable.snd))).to₂).to₂).to₂).of_eq
+      fun c => by
+        cases parseList L (ofNat (List ℕ) c).tail with
+        | none => rfl
+        | some st => rcases st with _ | ⟨_, _ | ⟨⟨_, _⟩, _⟩⟩ <;> rfl
+  exact Computable.ite (Primrec.eq.comp hh (.const 3)).computablePred himp (Computable.const 0)
 
 variable [Primcodable (Σ l, L.Functions l)]
 
