@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Fundamental
 import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.SkewSchur
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Symmetric
 import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Ribbon
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.HallInner
 
 /-!
 # Gessel's expansion of the Schur functions
