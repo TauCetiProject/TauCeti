@@ -11,9 +11,9 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 public import TauCeti.Analysis.Analytic.Order
 public import TauCeti.Analysis.Complex.RootsOfUnity.Quotient
 public import Mathlib.Geometry.Manifold.MFDeriv.Basic
-import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 
 /-!
 # Descent of rotation-invariant functions through `u ↦ u ^ m`
@@ -208,9 +208,9 @@ theorem mdifferentiableOn_descendPow [CompleteSpace E] {M : Type*} [TopologicalS
   set t := s ∩ f ⁻¹' (chartAt E (f u)).source
   have ht : IsOpen t := hfc.isOpen_inter_preimage hs (chartAt E (f u)).open_source
   have hd : DifferentiableOn ℂ (descendPow m (φ ∘ f)) ((· ^ m) '' t) :=
-    differentiableOn_descendPow ht (fun v hv ↦ (mdifferentiableAt_iff_differentiableAt.1
-      ((mdifferentiableAt_extChartAt hv.2).comp v
-        (hfd.mdifferentiableAt (hs.mem_nhds hv.1)))).differentiableWithinAt)
+    differentiableOn_descendPow ht (fun v hv ↦ ((hfd.mdifferentiableAt (hs.mem_nhds hv.1))
+      |>.differentiableAt_extChartAt_comp
+        (by rw [extChartAt_source]; exact hv.2)).differentiableWithinAt)
       fun v hv ζ ↦ by rw [Function.comp_apply, Function.comp_apply, hf v hv.1 ζ]
   have heq : φ ∘ descendPow m f = descendPow m (φ ∘ f) := by
     funext w

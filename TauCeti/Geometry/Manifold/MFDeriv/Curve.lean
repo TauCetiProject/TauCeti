@@ -73,7 +73,8 @@ curve need not carry a `HasMFDerivWithinAt` witness for it.
   within `s` is not unique the velocity is `0`
   (`TauCeti.Manifold.curveVelocityWithin_eq_zero_of_not_uniqueDiffWithinAt`), as it is where the
   curve is not differentiable
-  (`TauCeti.Manifold.curveVelocity_eq_zero_of_not_mdifferentiableAt`), and
+  (`TauCeti.Manifold.curveVelocity_eq_zero_of_not_mdifferentiableAt`; conversely
+  `TauCeti.Manifold.mdifferentiableAt_of_curveVelocity_ne_zero`), and
   `TauCeti.Manifold.curveVelocityWithin_map` is the chain rule for the velocity of an image curve.
 * `TauCeti.Manifold.tangentSpaceProdEquiv_curveVelocityWithin_prod`: the velocity of a product
   curve within a set is the pair of factor velocities under `tangentSpaceProdEquiv`.
@@ -295,6 +296,11 @@ theorem curveVelocity_eq_zero_of_not_mdifferentiableAt
     (h : ¬MDifferentiableAt 𝓘(𝕜, 𝕜) I γ t) : curveVelocity I γ t = 0 := by
   rw [curveVelocity_apply, mfderiv_zero_of_not_mdifferentiableAt h]
   exact zero_apply _
+
+/-- A curve with nonzero velocity at `t` is differentiable there. -/
+theorem mdifferentiableAt_of_curveVelocity_ne_zero (h : curveVelocity I γ t ≠ 0) :
+    MDifferentiableAt 𝓘(𝕜, 𝕜) I γ t :=
+  not_imp_comm.1 curveVelocity_eq_zero_of_not_mdifferentiableAt h
 
 /-- The derivative of a curve sends a scalar `c` to `c` times the velocity. -/
 theorem mfderiv_apply_eq_smul_curveVelocity (c : 𝕜) :

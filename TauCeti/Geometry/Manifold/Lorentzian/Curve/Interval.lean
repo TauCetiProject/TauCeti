@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Curve.AbsolutelyContinuous
 public import TauCeti.Geometry.Manifold.Lorentzian.Curve.Lipschitz.Basic
 public import TauCeti.Geometry.Manifold.Lorentzian.Curve.Piecewise
 import TauCeti.Order.Interval.Set.OrdConnected
@@ -38,6 +39,10 @@ In the namespace `TauCeti.Manifold.LorentzianMetric.TimeOrientation`:
   `IsFutureTimelikeCurveOn.isFutureCausalCurveOn`: timelike curves are causal, on closed and on
   arbitrary intervals.
 * `IsFutureTimelikeCurveOn.continuousOn` and `IsFutureCausalCurveOn.continuousOn`: continuity.
+* `IsFutureCausalCurveOn.isLocallyAbsolutelyContinuousCurveOn`,
+  `IsFutureCausalCurveOn.ae_isFutureCausal_curveVelocity` and
+  `IsFutureCausalCurveOn.ae_mdifferentiableAt`: causal curves are locally absolutely continuous and
+  differentiable with causal velocity at almost every parameter.
 * `IsFutureTimelikeCurveOn.if_le` and `IsFutureCausalCurveOn.if_le`: concatenation.
 * `isFutureTimelikeCurveOn_comp_iff` and `isFutureCausalCurveOn_comp_iff`: changes of parameter.
 * `isFutureTimelikeCurveOn_neg_comp_neg_iff` and `isFutureCausalCurveOn_neg_comp_neg_iff`: reversal.
@@ -132,6 +137,29 @@ theorem IsFutureTimelikeCurveOn.isFutureCausalCurveOn (h : τ.IsFutureTimelikeCu
 theorem IsFutureCausalCurveOn.continuousOn (h : τ.IsFutureCausalCurveOn γ s) : ContinuousOn γ s :=
   continuousOn_of_forall_Icc fun c hc d hd hcd ↦
     (h c hc d hd hcd).isLocallyLipschitzCurveOn.continuousOn
+
+/-- A future-directed causal curve on a parameter set is locally absolutely continuous there. -/
+theorem IsFutureCausalCurveOn.isLocallyAbsolutelyContinuousCurveOn
+    (h : τ.IsFutureCausalCurveOn γ s) : IsLocallyAbsolutelyContinuousCurveOn I γ s :=
+  .of_forall_Icc fun a ha b hb hab ↦
+    (isFutureCausalCurveOn_iff.1 h a ha b hb hab).isLocallyLipschitzCurveOn
+      |>.isLocallyAbsolutelyContinuousCurveOn
+
+/-- Almost all velocities of a future-directed causal curve on a parameter set are future-directed
+causal. -/
+theorem IsFutureCausalCurveOn.ae_isFutureCausal_curveVelocity (h : τ.IsFutureCausalCurveOn γ s) :
+    ∀ᵐ t, t ∈ s → τ.IsFutureCausal (curveVelocity I γ t) :=
+  ae_of_mem_of_ae_of_mem_inter_Ioo fun a b ha hb hab ↦
+    ((ae_restrict_iff' measurableSet_Icc).1
+      (isFutureCausalCurve_iff.1 (isFutureCausalCurveOn_iff.1 h a ha b hb hab)).2.2).mono
+      fun _ ht hmem ↦ ht (Ioo_subset_Icc_self hmem.2)
+
+/-- A future-directed causal curve on a parameter set is differentiable at almost every parameter,
+because its velocity is nonzero there. -/
+theorem IsFutureCausalCurveOn.ae_mdifferentiableAt (h : τ.IsFutureCausalCurveOn γ s) :
+    ∀ᵐ t, t ∈ s → MDifferentiableAt 𝓘(ℝ, ℝ) I γ t :=
+  h.ae_isFutureCausal_curveVelocity.mono fun _ ht hts ↦
+    mdifferentiableAt_of_curveVelocity_ne_zero (ht hts).ne_zero
 
 /-- A future-directed timelike curve is continuous on its parameter interval. -/
 theorem IsFutureTimelikeCurveOn.continuousOn (h : τ.IsFutureTimelikeCurveOn γ s) :

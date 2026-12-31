@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.IndexForm.Comparison
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Parallel
 
 /-!
@@ -92,8 +93,7 @@ theorem IsNormalDomain.inner_alongCurveWithin_self_le_curvatureCotangent_mul_nor
     have hchart : DifferentiableAt ℝ
         (extChartAt I (riemannianExp I M p (t • v)) ∘
           fun r ↦ riemannianExp I M p (r • v)) t :=
-      ((mdifferentiableAt_extChartAt (I := I)
-        (mem_chart_source H (riemannianExp I M p (t • v)))).comp t hγ).differentiableAt
+      hγ.differentiableAt_extChartAt_comp (mem_extChartAt_source _)
     rw [alongCurveWithin_subset _ _ P (subset_univ _) (uniqueDiffOn_Icc hTpos t ht)
       hcoord.differentiableWithinAt hchart.differentiableWithinAt,
       alongCurveWithin_univ]

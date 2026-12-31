@@ -751,10 +751,6 @@ private theorem deriv_lagrangian_add_eq {X₁ X₂ X₃ : ℝ → ℝ → M} {γ
       (by rwa [h0₂])).and ((eventually_mdifferentiableAt_mem_extChartAt_source h₃ two_ne_zero
         (by rwa [h0₃])).and hsum))
   rw [nhds_prod_eq] at hK
-  have hchart : ∀ {c : ℝ → M}, MDifferentiableAt 𝓘(ℝ, ℝ) I c t → c t ∈ ψ.source →
-      DifferentiableAt ℝ (ψ ∘ c) t := fun {c} hc hct ↦
-    mdifferentiableAt_iff_differentiableAt.mp
-      ((mdifferentiableAt_extChartAt (by rw [← extChartAt_source (I := I)]; exact hct)).comp t hc)
   have hev : (fun s ↦ Φ (curveVelocityLift I (X₁ s) t) + Φ (curveVelocityLift I (X₂ s) t)) =ᶠ[𝓝 0]
       fun s ↦ Φ (curveVelocityLift I (X₃ s) t) + Φ (curveVelocityLift I γ t) := by
     filter_upwards [hK.curry] with s hs
@@ -767,8 +763,10 @@ private theorem deriv_lagrangian_add_eq {X₁ X₂ X₃ : ℝ → ℝ → M} {γ
       hs.mono fun r hr ↦ hr.2.2.2
     refine Prod.ext hs.self_of_nhds.2.2.2 ?_
     simp only [Prod.snd_add]
-    rw [← deriv_add (hchart hd₁ hs₁) (hchart hd₂ hs₂),
-      ← deriv_add (hchart hd₃ hs₃) (hchart hγ hsrc)]
+    rw [← deriv_add (hd₁.differentiableAt_extChartAt_comp hs₁)
+        (hd₂.differentiableAt_extChartAt_comp hs₂),
+      ← deriv_add (hd₃.differentiableAt_extChartAt_comp hs₃)
+        (hγ.differentiableAt_extChartAt_comp hsrc)]
     exact hsum'.deriv_eq
   rw [← deriv_add hP₁ hP₂]
   exact hev.deriv_eq.trans (deriv_add_const _)
