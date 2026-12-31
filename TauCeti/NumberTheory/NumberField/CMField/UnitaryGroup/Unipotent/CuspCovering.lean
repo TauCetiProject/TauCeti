@@ -17,11 +17,12 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortBasis.Minkowsk
 /-!
 # Short cusp frames with covered unipotent radical
 
-Below a bound for the lengths of a short lattice basis, a framed Hermitian space has a cusp: a
-nonzero matrix `X` of lattice vectors with `X* J X = 0`, with a complementary matrix `Y` of
-lattice vectors, such that every point `u` of the adelic unipotent radical of `x⁻¹ X` is moved by a
-rational point `γ` of that radical into the set of points within `δ` of `1` at the infinite places
-with finite part in the principal level `K(M)`: `γ * u` lies in that set.
+Below a bound for the lengths of a short `E`-basis of `E^n` contained in its lattice, a framed
+Hermitian space has a cusp: a nonzero matrix `X` of lattice vectors with `X* J X = 0`, with a
+complementary matrix `Y` of lattice vectors, such that every point `u` of the adelic unipotent
+radical of `x⁻¹ X` is moved by a rational point `γ` of that radical into the set of points within
+`δ` of `1` at the infinite places with finite part in the principal level `K(M)`: `γ * u` lies in
+that set.
 
 ## Main results
 
@@ -61,16 +62,16 @@ variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [De
   {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
 
 omit [IsCMField E] [DecidableEq ι] in
-/-- The covering coefficient `6 n³ [E : ℚ]² N M` is at least `1` for `n`, `N`, `M` nonzero. -/
+/-- The covering coefficient `6 n³ [E : ℚ] N M` is at least `1` for `n`, `N`, `M` nonzero. -/
 private theorem one_le_covering_coeff [Nonempty ι] {N M : ℕ} (hN : N ≠ 0) (hM : M ≠ 0) :
-    (1 : ℝ) ≤ 6 * Fintype.card ι ^ 3 * finrank ℚ E ^ 2 * N * M := by
-  have : 6 * Fintype.card ι ^ 3 * finrank ℚ E ^ 2 * N * M ≠ 0 := by
+    (1 : ℝ) ≤ 6 * Fintype.card ι ^ 3 * finrank ℚ E * N * M := by
+  have : 6 * Fintype.card ι ^ 3 * finrank ℚ E * N * M ≠ 0 := by
     simp [Module.finrank_pos.ne', hN, hM]
   exact_mod_cast Nat.one_le_iff_ne_zero.2 this
 
-/-- **Cusps with covered radical.** Let `b` be a rational lattice basis of `ι → E`, of size
-`n + 2 = |ι|` and in any order, with lengths `ℓ`, `N` a natural number in the different of `E`,
-`M` a natural number and `0 ≤ δ ≤ 1`, and let `c = 6 (n + 2)³ [E : ℚ]² N M`. If
+/-- **Cusps with covered radical.** Let `b` be an `E`-basis of `ι → E` contained in the lattice of
+`V`, of size `n + 2 = |ι|` and in any order, with lengths `ℓ`, `N` a natural number in the
+different of `E`, `M` a natural number and `0 ≤ δ ≤ 1`, and let `c = 6 (n + 2)³ [E : ℚ] N M`. If
 `(ℓ (b 0) * ∏ j, ℓ (b j)) ^ 2 < (δ / c) ^ (n + 3)`, which forces `N ≠ 0` and `M ≠ 0`, there are
 a nonzero matrix `X` of lattice vectors with `X* J X = 0` and a matrix `Y` of lattice vectors with
 `X* J Y = 0` and `Y e + f X* J = 1` for some `e`, `f`, whose columns have lengths at most `r ≤ R`
@@ -81,12 +82,12 @@ theorem exists_forall_mem_adelicUnipotentRadical_exists_mul_mem_levelBox {n : �
     (b : Basis (Fin (n + 2)) E (ι → E)) (hb : ∀ i, b i ∈ V.lattice)
     {N : ℕ} (hNd : (N : 𝓞 E) ∈ differentIdeal ℤ (𝓞 E)) {M : ℕ} {δ : ℝ} (hδ : 0 ≤ δ) (hδ₁ : δ ≤ 1)
     (hsmall : (V.vectorLength (b 0) * ∏ j, V.vectorLength (b j)) ^ 2 <
-      (δ / (6 * Fintype.card ι ^ 3 * finrank ℚ E ^ 2 * N * M)) ^ (n + 3)) :
+      (δ / (6 * Fintype.card ι ^ 3 * finrank ℚ E * N * M)) ^ (n + 3)) :
     ∃ (X Y : Matrix ι ι E) (r R : ℝ), X ≠ 0 ∧ Xᴴ * V.gram * X = 0 ∧ Xᴴ * V.gram * Y = 0 ∧
       (∃ e f : Matrix ι ι E, Y * e + f * (Xᴴ * V.gram) = 1) ∧
       (∀ j, X.col j ∈ V.lattice) ∧ (∀ j, Y.col j ∈ V.lattice) ∧
       (∀ j, V.vectorLength (X.col j) ≤ r) ∧ (∀ j, V.vectorLength (Y.col j) ≤ R) ∧ r ≤ R ∧
-      6 * Fintype.card ι ^ 3 * finrank ℚ E ^ 2 * N * M * (r * R) ≤ δ ∧
+      6 * Fintype.card ι ^ 3 * finrank ℚ E * N * M * (r * R) ≤ δ ∧
       ∀ u ∈ adelicUnipotentRadical s (V.adelicFrameInvMul X),
         ∃ γ ∈ V.rationalPoints ⊓ adelicUnipotentRadical s (V.adelicFrameInvMul X),
           γ * u ∈ adelicUnitaryGroup.levelBox s δ
@@ -94,7 +95,7 @@ theorem exists_forall_mem_adelicUnipotentRadical_exists_mul_mem_levelBox {n : �
   -- `N ≠ 0` and `M ≠ 0`: otherwise the right side of `hsmall` is `0`.
   have hNM : N ≠ 0 ∧ M ≠ 0 := by
     by_contra h
-    have h0 : (6 * Fintype.card ι ^ 3 * finrank ℚ E ^ 2 * N * M : ℝ) = 0 := by
+    have h0 : (6 * Fintype.card ι ^ 3 * finrank ℚ E * N * M : ℝ) = 0 := by
       rcases not_and_or.1 h with h | h <;> simp [not_not.1 h]
     rw [h0, div_zero, zero_pow (by omega)] at hsmall
     exact (sq_nonneg _).not_gt hsmall
@@ -108,7 +109,7 @@ theorem exists_forall_mem_adelicUnipotentRadical_exists_mul_mem_levelBox {n : �
     simpa only [Function.comp_apply, hb'i] using Tuple.monotone_sort (V.vectorLength ∘ b) hij
   have hP : 0 ≤ ∏ j, V.vectorLength (b j) := Finset.prod_nonneg fun j _ ↦ V.vectorLength_nonneg _
   have hsmall' : (V.vectorLength (b' 0) * ∏ j, V.vectorLength (b' j)) ^ 2 <
-      (δ / (6 * Fintype.card ι ^ 3 * finrank ℚ E ^ 2 * N * M)) ^ (n + 3) := by
+      (δ / (6 * Fintype.card ι ^ 3 * finrank ℚ E * N * M)) ^ (n + 3) := by
     refine lt_of_le_of_lt ?_ hsmall
     have hprod : ∏ j, V.vectorLength (b' j) = ∏ j, V.vectorLength (b j) := by
       simp only [hb'i]
@@ -118,7 +119,7 @@ theorem exists_forall_mem_adelicUnipotentRadical_exists_mul_mem_levelBox {n : �
     rw [hprod]
     exact pow_le_pow_left₀ (mul_nonneg (V.vectorLength_nonneg _) hP)
       (mul_le_mul_of_nonneg_right h0 hP) 2
-  set c : ℝ := 6 * Fintype.card ι ^ 3 * finrank ℚ E ^ 2 * N * M
+  set c : ℝ := 6 * Fintype.card ι ^ 3 * finrank ℚ E * N * M
   obtain ⟨i₀, -⟩ := Function.ne_iff.1 (b.ne_zero 0)
   have : Nonempty ι := ⟨i₀⟩
   have hc : 1 ≤ c := one_le_covering_coeff hN hM
@@ -172,32 +173,36 @@ theorem one_le_cuspConst (E ι : Type*) [Field E] [NumberField E] [Fintype ι] (
     positivity
   linarith
 
-omit [DecidableEq ι] in
 /-- Auxiliary bounds comparing the two summands of `cuspConst` with `f · n · rd_E` and the covering
-constant `6 n³ [E : ℚ]² N M`. -/
-private theorem cuspConst_bounds {N M : ℕ} [Nonempty ι] :
+constant `6 n³ [E : ℚ] N M`. They hold for every number field `E`, as `[E : ℚ] ≤ 2 f`. -/
+private theorem cuspConst_bounds {E ι : Type*} [Field E] [NumberField E] [Fintype ι] {N M : ℕ} :
     (Fintype.card (InfinitePlace E) * Fintype.card ι : ℝ) * rootDiscr E ≤ cuspConst E ι N ∧
-      6 * (Fintype.card ι : ℝ) ^ 3 * (finrank ℚ E : ℝ) ^ 2 * N * M ≤ M * cuspConst E ι N := by
+      6 * (Fintype.card ι : ℝ) ^ 3 * (finrank ℚ E : ℝ) * N * M ≤ M * cuspConst E ι N := by
   have hrd : 0 ≤ rootDiscr E := by rw [rootDiscr_def]; positivity
-  have hfin : (finrank ℚ E : ℝ) = 2 * Fintype.card (InfinitePlace E) := by
-    exact_mod_cast IsTotallyComplex.finrank_eq_two_mul_card_infinitePlace E
-  have hn1 : (1 : ℝ) ≤ Fintype.card ι := Nat.one_le_cast.2 Fintype.card_pos
-  have hn36 : (Fintype.card ι : ℝ) ^ 3 ≤ (Fintype.card ι : ℝ) ^ 6 :=
-    pow_le_pow_right₀ hn1 (by decide)
+  have hfin : (finrank ℚ E : ℝ) ≤ 2 * Fintype.card (InfinitePlace E) := by
+    have h₁ := InfinitePlace.card_add_two_mul_card_eq_rank E
+    have h₂ := InfinitePlace.card_eq_nrRealPlaces_add_nrComplexPlaces E
+    exact_mod_cast (by omega : finrank ℚ E ≤ 2 * Fintype.card (InfinitePlace E))
+  have hn36 : (Fintype.card ι : ℝ) ^ 3 ≤ (Fintype.card ι : ℝ) ^ 6 := by
+    rw [show (Fintype.card ι : ℝ) ^ 6 = ((Fintype.card ι : ℝ) ^ 3) ^ 2 by rw [← pow_mul]]
+    exact_mod_cast Nat.le_self_pow two_ne_zero _
   have h1 : 0 ≤ (Fintype.card (InfinitePlace E) * Fintype.card ι : ℝ) * rootDiscr E := by
     positivity
   have h2 : 0 ≤ 48 * (Fintype.card ι : ℝ) ^ 6 * (Fintype.card (InfinitePlace E) : ℝ) ^ 2 * N := by
     positivity
   refine ⟨by rw [cuspConst]; linarith, ?_⟩
-  have hEq : 6 * (Fintype.card ι : ℝ) ^ 3 * (finrank ℚ E : ℝ) ^ 2 * N * M =
-      M * (24 * Fintype.card ι ^ 3 * Fintype.card (InfinitePlace E) ^ 2 * N) := by
-    rw [hfin]; ring
-  rw [hEq]
-  refine mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg M)
-  have h24 : 24 * (Fintype.card ι : ℝ) ^ 3 * (Fintype.card (InfinitePlace E) : ℝ) ^ 2 * N ≤
-      48 * (Fintype.card ι : ℝ) ^ 6 * (Fintype.card (InfinitePlace E) : ℝ) ^ 2 * N := by
-    gcongr; norm_num
-  rw [cuspConst]; linarith
+  have hf : (Fintype.card (InfinitePlace E) : ℝ) ≤ Fintype.card (InfinitePlace E) ^ 2 := by
+    exact_mod_cast Nat.le_self_pow two_ne_zero _
+  calc 6 * (Fintype.card ι : ℝ) ^ 3 * (finrank ℚ E : ℝ) * N * M
+      ≤ 6 * (Fintype.card ι : ℝ) ^ 6 * (2 * (Fintype.card (InfinitePlace E) : ℝ) ^ 2) * N * M := by
+        gcongr
+        exact hfin.trans (by gcongr)
+    _ = M * (12 * (Fintype.card ι : ℝ) ^ 6 * (Fintype.card (InfinitePlace E) : ℝ) ^ 2 * N) := by
+        ring
+    _ ≤ M * cuspConst E ι N := by
+        rw [cuspConst]
+        gcongr
+        linarith
 
 /-- **Explicit covered cusps below the cusp threshold.** Let `N ≠ 0` lie in the different of `E`,
 let `M : ℕ`, and let `0 ≤ δ ≤ 1`. If `λ(V) < (δ / (M · κ(N)²)) ^ n` with `κ(N) = cuspConst E ι N`
@@ -230,7 +235,7 @@ theorem exists_covered_cusp_of_firstMinimum_lt {s : ι → ℤˣ} (V : FramedHer
   have : Nonempty ι := Fintype.card_pos_iff.1 (by omega)
   obtain ⟨b, hb, -, hb₀, hprod⟩ := V.exists_basis_mem_lattice_prod_vectorLength_sq_le hm
   obtain ⟨hfn_le, hc_le⟩ := cuspConst_bounds (E := E) (ι := ι) (N := N) (M := M)
-  set c : ℝ := 6 * Fintype.card ι ^ 3 * finrank ℚ E ^ 2 * N * M
+  set c : ℝ := 6 * Fintype.card ι ^ 3 * finrank ℚ E * N * M
   have hc1 : 1 ≤ c := one_le_covering_coeff hN hM
   have hrd : 0 ≤ rootDiscr E := by rw [rootDiscr_def]; positivity
   have hsmall : (V.vectorLength (b 0) * ∏ j, V.vectorLength (b j)) ^ 2 < (δ / c) ^ (m + 3) :=

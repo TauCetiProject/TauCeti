@@ -18,7 +18,7 @@ its second vector has at least `√3 / 2` of its length perpendicular to the fir
 vector pairing to one with the second vector has length equal to the inverse of that height.
 
 This is the classical reduction of a planar lattice basis (Cassels, *An Introduction to the
-Geometry of Numbers*, Chapter II, §§1–2), used for the endpoint of Euclidean transference
+Geometry of Numbers*, Chapter II, §§1–2), used for the rank-two case of Euclidean transference
 (Banaszczyk, *New bounds in some transference theorems in the geometry of numbers*, Theorem 2.1).
 -/
 
