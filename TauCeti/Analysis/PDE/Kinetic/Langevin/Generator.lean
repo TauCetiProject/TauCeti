@@ -8,14 +8,13 @@ module
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Analysis.PDE.Kinetic.Langevin.Basic
 public import TauCeti.Analysis.Semigroups.Generator.Basic
-import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.Gradient
-import TauCeti.Analysis.Calculus.MeanValue.Lipschitz.Compact
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Cutoff
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.WeightedL2
 import TauCeti.Topology.Algebra.Support.Prod
 
 /-!
@@ -34,12 +33,15 @@ the statement that a strongly continuous semigroup on `L²` of the invariant mea
 for an arbitrary potential.
 
 Functions of interest, such as the constants or the coordinates, do not have compact support. The
-main result assumes that the potential is locally Lipschitz. It puts a smooth function `f` in the
-domain of the generator, with the expected image, as soon as `f`, `L f`, `‖ω‖ f` and `∇_ω f` are
+main result assumes that `DΦ` is bounded on every compact set, as it is for a locally Lipschitz
+potential (`LocallyLipschitz.exists_forall_norm_fderiv_le_of_isCompact`). It puts a smooth function
+`f` in the domain of the generator, with the expected image, as soon as `f`, `L f` and `∇_ω f` are
 square-integrable. The proof cuts `f` off in the position and in the velocity at two different
 scales. The scale in the velocity is chosen after the one in the position, large enough to absorb
 the size of `∇Φ` on the support of the first cutoff, so no growth condition on the potential at
-infinity is needed.
+infinity is needed. The derivatives of the cutoffs also produce the function `‖ω‖ f`, which is
+square-integrable because the law of the velocity is Gaussian
+(`TauCeti.Probability.memLp_norm_snd_mul_prod_multivariateGaussian`).
 
 ## Main definitions
 
@@ -58,10 +60,9 @@ infinity is needed.
   coordinate functions `a xᵢ + b ωᵢ`.
 * `TauCeti.langevinOp_fun_mul`: the Leibniz rule
   `L (f g) = f L g + g L f + 2 (α / β) ⟪∇_ω f, ∇_ω g⟫`.
-* `TauCeti.GeneratesLangevin.mem_graph_of_contDiff`: for a locally Lipschitz potential, a criterion
-  for a smooth function to lie in the domain of the generator.
-* `TauCeti.GeneratesLangevin.const_mem_graph`: for a locally Lipschitz potential, the generator
-  annihilates the constants.
+* `TauCeti.GeneratesLangevin.mem_graph_of_contDiff`: a criterion for a smooth function to lie in the
+  domain of the generator.
+* `TauCeti.GeneratesLangevin.const_mem_graph`: the generator annihilates the constants.
 
 ## References
 
@@ -74,7 +75,7 @@ public section
 
 open Filter MeasureTheory ProbabilityTheory InnerProductSpace Laplacian
 open TauCeti.Semigroups (StronglyContinuousSemigroup)
-open scoped ContDiff Gradient RealInnerProductSpace Topology
+open scoped ContDiff Gradient NNReal RealInnerProductSpace Topology
 
 namespace TauCeti
 
@@ -326,7 +327,8 @@ private theorem abs_langevinOp_fst_mul_snd_le {u v : EuclideanSpace ℝ ι → �
 
 /-- Cutoffs `χ n → 1` on phase space with `L (χ n)` of at most linear growth in the velocity and
 `∇_ω (χ n)` bounded, both uniformly in `n`. -/
-private theorem exists_langevin_cutoff (hΦ : LocallyLipschitz Φ) (α β : ℝ) :
+private theorem exists_langevin_cutoff
+    (hΦ : ∀ K, IsCompact K → ∃ C : ℝ≥0, ∀ x ∈ K, ‖fderiv ℝ Φ x‖ ≤ C) (α β : ℝ) :
     ∃ (C : ℝ) (χ : ℕ → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι → ℝ),
       (∀ n, ContDiff ℝ ∞ (χ n)) ∧ (∀ n, HasCompactSupport (χ n)) ∧ (∀ n z, |χ n z| ≤ 1) ∧
       (∀ z, ∀ᶠ n in atTop, χ n =ᶠ[𝓝 z] fun _ ↦ 1) ∧
@@ -334,7 +336,7 @@ private theorem exists_langevin_cutoff (hΦ : LocallyLipschitz Φ) (α β : ℝ)
       ∀ n (z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι), ‖∇ (fun w ↦ χ n (z.1, w)) z.2‖ ≤ C := by
   obtain ⟨C, hC⟩ := exists_forall_contDiff_cutoff_ball_norm_laplacian_le (E := EuclideanSpace ℝ ι)
   -- `G n` bounds `∇ Φ` where the cutoff at scale `n + 1` in the position does not vanish.
-  choose G hG using fun n : ℕ ↦ hΦ.exists_forall_norm_fderiv_le_of_isCompact (𝕜 := ℝ)
+  choose G hG using fun n : ℕ ↦ hΦ _
     (isCompact_closedBall (0 : EuclideanSpace ℝ ι) (2 * ((n : ℝ) + 1)))
   have hn (n : ℕ) : (1 : ℝ) ≤ n + 1 := by linarith [n.cast_nonneg (α := ℝ)]
   have hnG (n : ℕ) : (1 : ℝ) ≤ n + 1 + G n := by linarith [hn n, (G n).coe_nonneg]
@@ -455,20 +457,26 @@ theorem exists_seq_tendsto (hT : GeneratesLangevin Φ α β T)
   exact ⟨f, fun n ↦ (p n).1, fun n ↦ (p n).2, hf, hfc, hu, hw,
     (continuous_fst.tendsto _).comp hlim, (continuous_snd.tendsto _).comp hlim⟩
 
-/-- **Smooth functions in the domain of the Langevin generator.** Let `Φ` be locally Lipschitz and
-let `f` be smooth, not necessarily with compact support. If `f`, `L f`, `‖ω‖ f` and the velocity
-gradient `∇_ω f` are square-integrable for the invariant measure, then `f` lies in the domain of the
-generator, and its image is `L f`. The first two conditions are expressed by the elements `F` and
-`G` of `L²` that represent `f` and `L f`. -/
-theorem mem_graph_of_contDiff (hT : GeneratesLangevin Φ α β T) (hΦ : LocallyLipschitz Φ)
+/-- **Smooth functions in the domain of the Langevin generator.** Let `DΦ` be bounded on every
+compact set, as for a locally Lipschitz potential
+(`LocallyLipschitz.exists_forall_norm_fderiv_le_of_isCompact`), and let `f` be smooth, not
+necessarily with compact support. If `f`, `L f` and the velocity gradient `∇_ω f` are
+square-integrable for the invariant measure, then `f` lies in the domain of the generator, and its
+image is `L f`. The first two conditions are expressed by the elements `F` and `G` of `L²` that
+represent `f` and `L f`. -/
+theorem mem_graph_of_contDiff (hT : GeneratesLangevin Φ α β T)
+    (hΦ : ∀ K, IsCompact K → ∃ C : ℝ≥0, ∀ x ∈ K, ‖fderiv ℝ Φ x‖ ≤ C)
     (hf : ContDiff ℝ ∞ f) {F G : Lp ℝ 2 (langevinMeasure Φ β)}
     (hF : F =ᵐ[langevinMeasure Φ β] f) (hG : G =ᵐ[langevinMeasure Φ β] langevinOp Φ α β f)
-    (hω : MemLp (fun z ↦ ‖z.2‖ * f z) 2 (langevinMeasure Φ β))
     (hD : MemLp (fun z ↦ ∇ (fun w ↦ f (z.1, w)) z.2) 2 (langevinMeasure Φ β)) :
     (F, G) ∈ T.generator.graph := by
   obtain ⟨C, χ, hχ, hχc, hχ1, hχlim, hχL, hχD⟩ := exists_langevin_cutoff hΦ α β
   have hf2 : MemLp f 2 (langevinMeasure Φ β) := (Lp.memLp F).ae_eq hF
   have hLf2 : MemLp (langevinOp Φ α β f) 2 (langevinMeasure Φ β) := (Lp.memLp G).ae_eq hG
+  have hω : MemLp (fun z ↦ ‖z.2‖ * f z) 2 (langevinMeasure Φ β) := by
+    rw [langevinMeasure_def] at hf2 hD ⊢
+    exact Probability.memLp_norm_snd_mul_prod_multivariateGaussian (.of_forall fun x ↦
+      (hf.comp (contDiff_prodMk_right x)).differentiable (by simp)) hf2 hD
   have hs (n) : ContDiff ℝ ∞ fun z ↦ χ n z * f z := (hχ n).mul hf
   -- A square-integrable bound for `L (χ n f)`, uniform in `n`.
   let B (z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) : ℝ := ‖langevinOp Φ α β f z‖ +
@@ -503,19 +511,16 @@ theorem mem_graph_of_contDiff (hT : GeneratesLangevin Φ α β T) (hΦ : Locally
   exact mem_closure_of_tendsto (hlim₁.prodMk_nhds hlim₂) <| .of_forall fun n ↦
     ⟨_, hs n, (hχc n).mul_right, (hu n).coeFn_toLp, (hw n).coeFn_toLp⟩
 
-/-- For a locally Lipschitz potential the generator annihilates the constants. By
+/-- If `DΦ` is bounded on every compact set, as for a locally Lipschitz potential, then the
+generator annihilates the constants. By
 `TauCeti.Semigroups.StronglyContinuousSemigroup.mem_fixedSubmodule_iff_mem_graph_generator`, the
 semigroup fixes them. -/
-theorem const_mem_graph (hT : GeneratesLangevin Φ α β T) (hΦ : LocallyLipschitz Φ) (c : ℝ) :
+theorem const_mem_graph (hT : GeneratesLangevin Φ α β T)
+    (hΦ : ∀ K, IsCompact K → ∃ C : ℝ≥0, ∀ x ∈ K, ‖fderiv ℝ Φ x‖ ≤ C) (c : ℝ) :
     (Lp.const 2 (langevinMeasure Φ β) c, 0) ∈ T.generator.graph := by
-  have hω : MemLp (fun v : EuclideanSpace ℝ ι ↦ ‖v‖ * c) 2
-      (multivariateGaussian 0 (β⁻¹ • (1 : Matrix ι ι ℝ))) :=
-    (IsGaussian.memLp_id _ 2 ENNReal.ofNat_ne_top).norm.mul_const c
-  refine hT.mem_graph_of_contDiff hΦ (f := fun _ ↦ c) contDiff_const (Lp.coeFn_const ..) ?_ ?_ ?_
+  refine hT.mem_graph_of_contDiff hΦ (f := fun _ ↦ c) contDiff_const (Lp.coeFn_const ..) ?_ ?_
   · rw [langevinOp_const]
     exact Lp.coeFn_zero ..
-  · rw [langevinMeasure_def]
-    exact hω.comp_snd _
   · simp [gradient]
 
 end GeneratesLangevin

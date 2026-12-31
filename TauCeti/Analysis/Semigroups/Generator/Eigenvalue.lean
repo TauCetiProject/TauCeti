@@ -45,15 +45,26 @@ open scoped NNReal Topology
 
 namespace TauCeti.Semigroups.StronglyContinuousSemigroup
 
+/-- The generator of `t ↦ exp (-(a + b i) t) S t` is `A - (a + b i)`, where `A` is the complex
+generator of `S`. -/
+private theorem mem_graph_generator_expShift_phaseShift {Y : Type*} [NormedAddCommGroup Y]
+    [NormedSpace ℂ Y] {S : StronglyContinuousSemigroup Y} (hS : S.IsComplexLinear) (a b : ℝ)
+    {y z : Y} : (y, z) ∈ ((S.phaseShift hS b).expShift a).generator.graph ↔
+      (y, z + a • y + (b * Complex.I) • y) ∈ (S.complexGenerator hS).graph := by
+  rw [generator_expShift, LinearPMap.mem_graph_subScalar_iff,
+    ← complexGenerator_restrictScalars _ (hS.phaseShift b), LinearPMap.restrictScalars_graph,
+    Submodule.restrictScalars_mem, complexGenerator_phaseShift, LinearPMap.mem_graph_subScalar_iff]
+
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
   {S : StronglyContinuousSemigroup X} {a b : ℝ} {p q : X}
 
 /-- **The real part of an eigenvalue of the generator is at most the rate of every growth bound.**
-Let the generator send `p ≠ 0` to `a p - b q` and `q` to `b p + a q`, so that `p + i q` is an
-eigenvector for `a + b i`. If `‖S t‖ ≤ M exp (ω t)` for all `t ≥ 0`, then `a ≤ ω`. -/
+Let the generator send `p` to `a p - b q` and `q` to `b p + a q`, with `p` and `q` not both zero, so
+that `p + i q` is an eigenvector for `a + b i`. If `‖S t‖ ≤ M exp (ω t)` for all `t ≥ 0`, then
+`a ≤ ω`. -/
 theorem HasGrowthBound.le_of_mem_graph_generator {ω M : ℝ} (hb : S.HasGrowthBound ω M)
     (hp : (p, a • p - b • q) ∈ S.generator.graph) (hq : (q, b • p + a • q) ∈ S.generator.graph)
-    (hp0 : p ≠ 0) : a ≤ ω := by
+    (hpq : p ≠ 0 ∨ q ≠ 0) : a ≤ ω := by
   by_contra! h
   have hS := S.isComplexLinear_complexify
   let z : Complexification X := ⟨p, q⟩
@@ -61,16 +72,13 @@ theorem HasGrowthBound.le_of_mem_graph_generator {ω M : ℝ} (hb : S.HasGrowthB
   let T := (S.complexify.phaseShift hS b).expShift a
   have hT : T.HasGrowthBound (ω - a) M := (hb.complexify.phaseShift hS b).expShift
   have hz : z ∈ T.fixedSubmodule := by
-    rw [hT.mem_fixedSubmodule_iff_mem_graph_generator, generator_expShift,
-      LinearPMap.mem_graph_subScalar_iff, zero_add,
-      ← complexGenerator_restrictScalars _ (hS.phaseShift b), ← SetLike.mem_coe,
-      LinearPMap.restrictScalars_coe_graph, SetLike.mem_coe, complexGenerator_phaseShift,
-      LinearPMap.mem_graph_subScalar_iff, mem_complexify_complexGenerator_graph_iff]
-    constructor
-    · convert hp using 2
+    have hre : (0 + a • z + (b * Complex.I) • z).re = a • p - b • q := by
       simp [z, sub_eq_add_neg]
-    · convert hq using 2
+    have him : (0 + a • z + (b * Complex.I) • z).im = b • p + a • q := by
       simp [z, add_comm]
+    rw [mem_fixedSubmodule_iff_mem_graph_generator, mem_graph_generator_expShift_phaseShift,
+      mem_complexify_complexGenerator_graph_iff, hre, him]
+    exact ⟨hp, hq⟩
   rw [mem_fixedSubmodule_iff] at hz
   have hle (t : ℝ≥0) : ‖z‖ ≤ M * Real.exp ((ω - a) * t) * ‖z‖ := by
     have := (T.realOperator t).le_of_opNorm_le (hT.bound t t.coe_nonneg) z
@@ -78,6 +86,7 @@ theorem HasGrowthBound.le_of_mem_graph_generator {ω M : ℝ} (hb : S.HasGrowthB
   have hlim : Tendsto (fun t : ℝ≥0 ↦ M * Real.exp ((ω - a) * t) * ‖z‖) atTop (𝓝 0) := by
     simpa using ((Real.tendsto_exp_atBot.comp ((NNReal.tendsto_coe_atTop.2
       tendsto_id).const_mul_atTop_of_neg (sub_neg.2 h))).const_mul M).mul_const ‖z‖
-  exact hp0 (congrArg Complexification.re (norm_le_zero_iff.1 (ge_of_tendsto' hlim hle)))
+  have hz0 : z = 0 := norm_le_zero_iff.1 (ge_of_tendsto' hlim hle)
+  exact hpq.elim (· (congrArg Complexification.re hz0)) (· (congrArg Complexification.im hz0))
 
 end TauCeti.Semigroups.StronglyContinuousSemigroup

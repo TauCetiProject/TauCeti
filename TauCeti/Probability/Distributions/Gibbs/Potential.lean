@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Measure.Tilted
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.MeasureTheory.Integral.Exp.StrongConvex
 import TauCeti.Analysis.Convex.Strong
+import TauCeti.MeasureTheory.Function.PolynomialMemLp
 
 /-!
 # The Gibbs law of a potential
@@ -184,13 +185,9 @@ theorem integrable_norm_pow_gibbsMeasure (hV : StrongConvexOn univ m V) (hm : 0 
 inner product space has finite moments of every order `p < ∞`. -/
 theorem memLp_id_gibbsMeasure (hV : StrongConvexOn univ m V) (hm : 0 < m) {p : ℝ≥0∞}
     (hp : p ≠ ∞) : MemLp id p (gibbsMeasure V) := by
-  obtain ⟨n, hn⟩ := ENNReal.exists_nat_gt hp
-  have hn0 : n ≠ 0 := by
-    rintro rfl
-    simp at hn
-  refine MemLp.mono_exponent (q := n) ?_ hn.le
-  exact (integrable_norm_rpow_iff (by fun_prop) (mod_cast hn0) (ENNReal.natCast_ne_top n)).1
-    (by simpa using hV.integrable_norm_pow_gibbsMeasure hm n)
+  refine (memLp_norm_iff aestronglyMeasurable_id).1 ?_
+  simpa using memLp_pow_of_forall_integrable_pow (g := fun x : E ↦ ‖x‖) (fun x _ _ ↦ norm_pow x _)
+    hp (hV.integrable_norm_pow_gibbsMeasure hm) 1
 
 end StrongConvexOn
 

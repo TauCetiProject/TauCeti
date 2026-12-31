@@ -197,8 +197,6 @@ private theorem norm_weightedOrbit_le (x : X)
 
 end GrowthRenorm
 
-variable [CompleteSpace X]
-
 namespace GrowthRenorm
 
 variable (S : StronglyContinuousSemigroup X) {omega M : ℝ} (hb : S.HasGrowthBound omega M)
@@ -274,7 +272,8 @@ private noncomputable def toOriginal : GrowthRenorm S hb ≃L[ℝ] X :=
 @[simp] private theorem toOriginal_symm_apply (x : X) :
     (toOriginal S hb).symm x = (⟨x⟩ : GrowthRenorm S hb) := rfl
 
-private noncomputable instance instCompleteSpace : CompleteSpace (GrowthRenorm S hb) :=
+private noncomputable instance instCompleteSpace [CompleteSpace X] :
+    CompleteSpace (GrowthRenorm S hb) :=
   Metric.complete_of_cauchySeq_tendsto fun u hu => by
     let e := toOriginal S hb
     have hu' : CauchySeq (fun n => e (u n)) :=
@@ -417,6 +416,8 @@ private theorem unliftSemigroup_hasGrowthBound
     _ = (M * Real.exp (alpha * t)) * ‖x‖ := by ring
 
 end GrowthRenorm
+
+variable [CompleteSpace X]
 
 /-- **The bounded perturbation theorem, operator form.** A bounded perturbation `B +ᵥ A` of a
 densely defined m-dissipative operator `A` generates a strongly continuous semigroup with growth
