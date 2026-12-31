@@ -26,10 +26,8 @@ representation. Its image `ℓ.model` is the Shalika model attached to the chose
 For irreducible `ρ` and nonzero `ℓ`, `ℓ.modelEquiv` identifies `ρ` with this image. When
 `ρ` is smooth, the image lies in smooth induction and consists of locally constant functions.
 
-The construction uses the dual projection formula `TauCeti.coindProjectionHom` for the
-forward direction of restriction–coinduction reciprocity and `Representation.coindEvalOne`
-for its inverse. This gives the analogue of `Rep.resCoindHomEquiv` over a commutative
-semiring with independent universes for the group, the scalars and the carrier.
+The coefficient map is Frobenius reciprocity `Representation.coindLiftEquiv` for the
+Shalika character. Its inverse recovers the functional by evaluation at the identity.
 
 For smooth irreducible representations of a separable group over an uncountable
 algebraically closed field, `Projectivization.shalikaModel_bijective_of_isSmooth`
@@ -71,7 +69,7 @@ namespace ShalikaFunctional
 functions. The inverse evaluates at the identity. -/
 def coefficientEquiv :
     ShalikaFunctional ρ η ψ ≃ₗ[k] ρ.IntertwiningMap (shalikaCoind n η ψ) :=
-  ρ.resCoindHomEquiv _ _
+  coindLiftEquiv _ ρ _
 
 variable (ℓ : ShalikaFunctional ρ η ψ)
 
