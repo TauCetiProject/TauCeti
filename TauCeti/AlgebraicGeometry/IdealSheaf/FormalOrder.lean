@@ -46,7 +46,6 @@ theorem stalkOrder_eq_iInf_order_of_completion_equiv
       (e.toRingHom.comp (algebraMap (X.presheaf.stalk x)
         (AdicCompletion (maximalIdeal (X.presheaf.stalk x)) (X.presheaf.stalk x)))),
       (f : MvPowerSeries σ k).order := by
-  let := e.symm.isLocalRing
   rw [← Ideal.localOrder_eq_iInf_mvPowerSeries_order, ← Ideal.map_map,
     RingEquiv.toRingHom_eq_coe, stalkOrder_def]
   exact ((Ideal.localOrder_map_equiv _ e).trans

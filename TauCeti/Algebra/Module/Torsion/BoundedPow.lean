@@ -37,7 +37,8 @@ condition on `a` alone, stronger than bounded `a`-power torsion of `R`.
   `Module.hasBoundedPowTorsion_pi_iff` is the case of the product itself.
 * `Module.HasBoundedPowTorsion.tensorProduct`: bounded power torsion passes to `M ⊗[R] N` for `N`
   flat, and `Module.HasBoundedPowTorsion.of_flat` from `R` to every flat module.
-* `Module.hasBoundedPowTorsion_algebraMap_iff`: independence of the base ring.
+* `Module.hasBoundedPowTorsion_algebraMap_iff`: independence of the base ring, and
+  `Module.hasBoundedPowTorsion_natCast_iff` for natural numbers.
 * `Module.not_hasBoundedPowTorsion_pi_zmod`: `∏ n, ℤ/pⁿ` does not have bounded `p`-power torsion.
 -/
 
@@ -110,6 +111,13 @@ theorem hasBoundedPowTorsion_pi_iff {ι : Type*} [Finite ι] {N : ι → Type*}
   classical
   exact ⟨fun h i ↦ h.of_injective (LinearMap.single R N i) (Pi.single_injective i),
     fun h ↦ .of_forall_eq_zero h LinearMap.proj fun _ hx ↦ funext hx⟩
+
+/-- Bounded `n`-power torsion for a natural number `n` does not depend on whether `n` acts as a
+natural number or as an element of `R`. -/
+@[simp]
+theorem hasBoundedPowTorsion_natCast_iff {n : ℕ} :
+    HasBoundedPowTorsion M (n : R) ↔ HasBoundedPowTorsion M n := by
+  simp only [hasBoundedPowTorsion_iff, ← Nat.cast_pow, Nat.cast_smul_eq_nsmul]
 
 end Semiring
 

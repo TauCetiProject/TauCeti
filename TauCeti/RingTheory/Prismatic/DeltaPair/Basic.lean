@@ -185,8 +185,10 @@ theorem isPushout_baseChange (h : IsDeltaMap p (algebraMap A A')) :
       { left := s.inr.left
         right := H.desc s.inr.right s.inl.right congr(CommaMorphism.right $(s.condition)).symm
         w := by
-          refine (CommaMorphism.w s.inr).trans ?_
-          exact congr($(H.inl_desc _ _ _)).symm })
+          -- `ofHom (RingHom.id A')` is `𝟙 _`, and `algebraMap A' (A' ⊗[A] R)` is
+          -- `includeLeftRingHom`, both by definition
+          refine (CommaMorphism.w s.inr).trans ((Category.id_comp _).trans ?_)
+          exact (H.inl_desc _ _ _).symm })
     (fun s ↦ ?_) (fun s ↦ ?_) fun s m hl hr ↦ ?_
   -- In the first entry, `(A, A) → (A, R)` and `(A', A') → (A', A' ⊗[A] R)` are
   -- `DeltaRingCat.ofHom (RingHom.id _) _`, which is `𝟙 _` by definition (`DeltaRingCat.ofHom_id`),
@@ -213,8 +215,7 @@ def isBounded : ObjectProperty (DeltaPairCat.{u} p) := fun X ↦
 theorem isBounded_iff : isBounded p X ↔
     Module.HasBoundedPowTorsion X.left (p : X.left) ∧
       Module.HasBoundedPowTorsion X.right (p : X.right) := by
-  simp only [← map_natCast (algebraMap ℕ X.left), ← map_natCast (algebraMap ℕ X.right),
-    Module.hasBoundedPowTorsion_algebraMap_iff, Nat.cast_id, isBounded]
+  simp only [Module.hasBoundedPowTorsion_natCast_iff, isBounded]
 
 instance : (isBounded.{u} p).IsClosedUnderIsomorphisms where
   of_iso {X Y} e h := by
@@ -243,12 +244,12 @@ theorem isBounded_baseChange {A R : Type u} [CommRing A] [DeltaRing p A] [CommRi
     (h : isBounded p (of p (algebraMap A R))) (A' : Type u) [CommRing A'] [DeltaRing p A']
     [Algebra A A'] [Module.Flat A A'] :
     isBounded p (of p (algebraMap A' (A' ⊗[A] R))) := by
-  have hR : Module.HasBoundedPowTorsion R (algebraMap ℕ A p) :=
-    Module.hasBoundedPowTorsion_algebraMap_iff.mpr h.2
-  have hA : Module.HasBoundedPowTorsion A (algebraMap ℕ A p) :=
-    Module.hasBoundedPowTorsion_algebraMap_iff.mpr h.1
-  exact ⟨Module.hasBoundedPowTorsion_algebraMap_iff.mp hA.of_flat,
-    Module.hasBoundedPowTorsion_algebraMap_iff.mp
+  have hA : Module.HasBoundedPowTorsion A (p : A) :=
+    Module.hasBoundedPowTorsion_natCast_iff.mpr h.1
+  have hR : Module.HasBoundedPowTorsion R (p : A) :=
+    Module.hasBoundedPowTorsion_natCast_iff.mpr h.2
+  exact ⟨Module.hasBoundedPowTorsion_natCast_iff.mp hA.of_flat,
+    Module.hasBoundedPowTorsion_natCast_iff.mp
       ((TensorProduct.comm A R A').hasBoundedPowTorsion_iff.mp hR.tensorProduct)⟩
 
 variable [hp : Fact p.Prime]
@@ -256,8 +257,7 @@ variable [hp : Fact p.Prime]
 /-- `(ℤ_p, R)` is bounded exactly when `R` has bounded `p^∞`-torsion. -/
 theorem isBounded_of_padicInt_iff {R : Type} [CommRing R] (φ : ℤ_[p] →+* R) :
     isBounded p (of p φ) ↔ Module.HasBoundedPowTorsion R p :=
-  and_iff_right (Module.hasBoundedPowTorsion_algebraMap_iff.mp
-    (.of_isNoetherian (algebraMap ℕ ℤ_[p] p)))
+  and_iff_right (Module.hasBoundedPowTorsion_natCast_iff.mp (.of_isNoetherian (p : ℤ_[p])))
 
 /-- The `δ`-pairs `(ℤ_p, ℤ/pⁿ)` are bounded. -/
 theorem isBounded_of_toZModPow (n : ℕ) : isBounded p (of p (PadicInt.toZModPow (p := p) n)) :=

@@ -90,6 +90,8 @@ exponential characteristic of `R`.
 * `AdicCompletion.isLocalHom_evalOneₐ`, `AdicCompletion.isUnit_algebraMap_iff`: for any ideal `I`,
   units of `R̂` are detected modulo `I`. For a principal ideal `(a)`, the image of `x ∈ R` is a unit
   exactly when `(a, x) = R` (`AdicCompletion.isUnit_algebraMap_span_singleton_iff`).
+* `AdicCompletion.isLocalRing`: if `R ⧸ I` is a local ring, then so is `R̂`; in particular the
+  completion at a maximal ideal is local (`AdicCompletion.isLocalRing_of_isMaximal`).
 * `AdicCompletion.isLocalHom_algebraMap_of_le_jacobson`: the canonical map `R → R̂` is a local
   homomorphism whenever `I ≤ Ring.jacobson R`.
 * `AdicCompletion.algebraMap_surjective_iff`, `AdicCompletion.algebraMap_surjective`: the
@@ -654,18 +656,13 @@ instance isLocalHom_evalOneₐ (I : Ideal R) :
   map_nonunit x hx := by
     -- `x` is invertible modulo every `I ^ n`, and the inverses are compatible.
     have hu (n : ℕ) : IsUnit (x.val n) := by
-      obtain ⟨r, hr⟩ := Ideal.Quotient.mk_surjective (x.val (n + 1))
-      have h₁ : (evalOneₐ I).toRingHom x = Ideal.Quotient.mk I r := by
-        rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, ← factorₐ_evalₐ_one,
-          ← factor_eval_eq_evalₐ I x (by simp), eval_apply,
-          ← transitionMap_comp_eval_apply I R (Nat.le_add_left 1 n) x, ← hr, transitionMap_ideal_mk,
-          ← Ideal.Quotient.mk_eq_mk, ← Submodule.mkQ_apply, Submodule.factor_mk, Submodule.mkQ_apply,
-          Ideal.Quotient.mk_eq_mk, Ideal.Quotient.factor_mk]
-      rw [h₁, Ideal.Quotient.isUnit_mk_iff] at hx
-      rw [← transitionMap_comp_eval_apply I R n.le_succ x, ← hr, transitionMap_ideal_mk]
-      refine Ideal.Quotient.isUnit_mk_iff.mpr ?_
-      rw [smul_eq_mul, Ideal.mul_top]
-      exact Ideal.sup_pow_eq_top hx
+      obtain ⟨r, hr⟩ := Ideal.Quotient.mk_surjective (evalₐ I (n + 1) x)
+      rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+        evalOneₐ_eq_mk_of_evalₐ_one (evalₐ_eq_mk_of_le (Nat.le_add_left 1 n) hr.symm),
+        Ideal.Quotient.isUnit_mk_iff] at hx
+      rw [← eval_apply, ← factor_evalₐ_eq_eval I x (by simp),
+        evalₐ_eq_mk_of_le n.le_succ hr.symm]
+      exact (Ideal.Quotient.isUnit_mk_iff.mpr (Ideal.sup_pow_eq_top hx)).map _
     refine IsUnit.of_mul_eq_one ⟨fun n ↦ Ring.inverse (x.val n), fun {m n} h ↦ ?_⟩
       (ext fun n ↦ Ring.mul_inverse_cancel _ (hu n))
     -- `transitionMapₐ` is `transitionMap` with its algebra structure, so they agree by definition.
@@ -679,11 +676,21 @@ theorem isUnit_algebraMap_iff {x : R} :
   rw [← isUnit_map_iff (evalOneₐ I).toRingHom, ← evalOneₐ_comp_algebraMap_eq_mk,
     RingHom.comp_apply]
 
-/-- An element `x` of `R` becomes a unit in the completion along a principal ideal `(a)` exactly when
-`a` and `x` generate the unit ideal of `R`. -/
+/-- An element `x` of `R` becomes a unit in the completion along a principal ideal `(a)` exactly
+when `a` and `x` generate the unit ideal of `R`. -/
 theorem isUnit_algebraMap_span_singleton_iff {a x : R} :
     IsUnit (algebraMap R (AdicCompletion (Ideal.span {a}) R) x) ↔ Ideal.span {a, x} = ⊤ := by
   rw [isUnit_algebraMap_iff, Ideal.Quotient.isUnit_mk_iff, Ideal.span_insert, sup_comm]
+
+/-- The completion of a commutative ring along an ideal `I` with `R ⧸ I` local is a local ring. -/
+instance isLocalRing [IsLocalRing (R ⧸ I)] : IsLocalRing (AdicCompletion I R) :=
+  (evalOneₐ I).toRingHom.domain_isLocalRing
+
+/-- The completion of a commutative ring at a maximal ideal is a local ring. -/
+instance isLocalRing_of_isMaximal (J : Ideal R) [J.IsMaximal] :
+    IsLocalRing (AdicCompletion J R) :=
+  letI := Ideal.Quotient.field J
+  isLocalRing
 
 /-- If `I ≤ Ring.jacobson R`, then the canonical map `R →+* AdicCompletion I R` is a local
 homomorphism. -/

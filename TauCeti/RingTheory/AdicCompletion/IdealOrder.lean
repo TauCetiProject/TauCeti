@@ -5,15 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.AdicCompletion.Algebra
+public import TauCeti.RingTheory.AdicCompletion.Algebra
 public import TauCeti.RingTheory.MvPowerSeries.Ideal.LocalOrder
 
 /-!
 # Ideal order and completion
 
-Maximal-adic completion preserves the local order of every ideal when the completion is local.
-No regularity, separation or Noetherian hypothesis is required. In particular,
-this comparison also retains ideals of infinite order in nonseparated local rings.
+Maximal-adic completion preserves the local order of every ideal. No regularity,
+separation or Noetherian hypothesis is required. In particular, this comparison also retains
+ideals of infinite order in nonseparated local rings.
 
 Given an identification of the completion with a power-series ring over a field, the order of
 an ideal is the infimum of the orders of the expansions of its elements, or of any generating
@@ -34,10 +34,9 @@ open IsLocalRing
 
 variable {R : Type*} [CommRing R] [IsLocalRing R]
 
-/-- Maximal-adic completion preserves ideal order when the completion is local,
-even when the original local ring is not separated. -/
-theorem localOrder_map_adicCompletion [IsLocalRing (AdicCompletion (maximalIdeal R) R)]
-    (I : Ideal R) :
+/-- Maximal-adic completion preserves ideal order, even when the original local ring is not
+separated. -/
+theorem localOrder_map_adicCompletion (I : Ideal R) :
     (I.map (algebraMap R (AdicCompletion (maximalIdeal R) R))).localOrder = I.localOrder := by
   apply ENat.eq_of_forall_natCast_le_iff
   intro n
@@ -89,7 +88,6 @@ theorem localOrder_span_singleton_eq_order_of_completion_equiv (f : R)
     (e : AdicCompletion (maximalIdeal R) R ≃+* MvPowerSeries σ k) :
     (span {f}).localOrder =
       (e (algebraMap R (AdicCompletion (maximalIdeal R) R) f)).order := by
-  let := e.symm.isLocalRing
   rw [← localOrder_map_adicCompletion (span {f}),
     ← localOrder_map_equiv _ e]
   simp [Ideal.map_span]

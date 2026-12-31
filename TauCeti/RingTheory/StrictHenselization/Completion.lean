@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.StrictHenselization.MaximalIdeal
+public import TauCeti.RingTheory.AdicCompletion.Algebra
 public import TauCeti.RingTheory.AdicCompletion.Noetherian
 
 /-!
@@ -47,11 +48,6 @@ theorem isNoetherianRing_adicCompletion_of_fg (hR : (maximalIdeal R).FG) :
 instance isNoetherianRing_adicCompletion [IsNoetherianRing R] :
     IsNoetherianRing (AdicCompletion (maximalIdeal (algebra R Ω)) (algebra R Ω)) :=
   isNoetherianRing_adicCompletion_of_fg R Ω (IsNoetherian.noetherian _)
-
-/-- Over a Noetherian local base, the completed pointed étale colimit is local. -/
-instance isLocalRing_adicCompletion [IsNoetherianRing R] :
-    IsLocalRing (AdicCompletion (maximalIdeal (algebra R Ω)) (algebra R Ω)) :=
-  AdicCompletion.isLocalRing_of_fg (maximalIdeal_fg R Ω (IsNoetherian.noetherian _))
 
 /-- The completion map of the pointed étale colimit over a Noetherian local base is local. -/
 instance isLocalHom_adicCompletion [IsNoetherianRing R] :
