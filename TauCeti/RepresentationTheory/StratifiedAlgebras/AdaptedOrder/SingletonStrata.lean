@@ -7,22 +7,30 @@ module
 
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.AdaptedOrder.Essential
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.AdaptedOrder.Orthogonality
-public import TauCeti.RepresentationTheory.StratifiedAlgebras.Prestandard.Basic
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Standard.Comparison
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Standard.Essential
 import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Standard.Hom
-import TauCeti.RepresentationTheory.StratifiedAlgebras.Prestandard.Adapted
 
 /-!
 # The essential order for singleton strata
 
 For an adapted partial order, maps from a standard-filtered module detect
-the same labels for proper and ordinary costandards. For a standardly
-stratified partial order, apply this to the projective covers.
+the same labels for proper and ordinary costandards. The comparison
+on projective covers for a standard stratification is in `Prestandard.StratumMinimality`.
 
-Alternatively, division endomorphism rings identify the costandards themselves
-even without standard stratification. Both arguments give the essential relation
-on individual labels.
+Division endomorphism rings identify the costandards themselves
+even without standard stratification. This gives the essential relation on
+individual labels.
+
+## References
+
+* V. Mazorchuk and E. Persson Westin,
+  *Essential orders on stratified algebras with duality and S-subcategories in 𝒪*,
+  [preprint](https://arxiv.org/abs/2011.11492), J. Pure Appl. Algebra 226 (2022),
+  §2.2, for the two support conditions.
+* T. Conde and J. Külshammer, *Exact Borel subalgebras, idempotent quotients
+  and idempotent subalgebras*, [Definition 2.5](https://doi.org/10.1007/s00209-026-04005-8),
+  for the essential order on individual labels.
 -/
 
 public section
@@ -37,7 +45,9 @@ variable {I : Type w}
 variable {R : Type u} [Ring R] {D : LabelledCovers.{u, v} R I}
   {E : I → ModuleCat.{v} R} {ι : ∀ i, D.L i ⟶ E i}
 
-private theorem stratumEssentialLE_id_of_same_support [LE I] [LT I]
+/-- If proper and ordinary costandards have the same support at every label,
+the essential relation on singleton strata agrees with the ordinary one. -/
+theorem stratumEssentialLE_id_of_same_support [LE I] [LT I]
     (h : ∀ i j, (∃ f : D.P i ⟶ properCostandard ι j, f ≠ 0) ↔
       ∃ f : D.P i ⟶ costandard E j, f ≠ 0) :
     stratumEssentialLE D ι id = essentialLE D E := by
@@ -93,12 +103,5 @@ theorem IsAdapted.exists_hom_properCostandard_ne_zero_iff (h : IsAdapted D)
   have hd : pair.desc g hf = 0 := zero_of_epi_comp e.inv
     (hom_standardQuotient_costandard_eq_zero hι hkj _)
   rw [← pair.g_desc g hf, hd, comp_zero]
-
-/-- For singleton strata, standard stratification suffices for agreement with
-the essential order defined using ordinary costandards. -/
-theorem IsStandardlyStratified.stratumEssentialLE_id (h : IsStandardlyStratified D)
-    (hι : ∀ i, IsEssentialMono (ι i)) : stratumEssentialLE D ι id = essentialLE D E :=
-  stratumEssentialLE_id_of_same_support fun i ↦
-    h.isAdapted.exists_hom_properCostandard_ne_zero_iff hι (h.hasFiniteFlag_P i)
 
 end TauCeti.StratifiedAlgebras

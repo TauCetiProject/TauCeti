@@ -23,6 +23,20 @@ the support of the original standard also vanish. Suppose the allowed standards
 in a flag are supported on the chosen set of labels. Maps to the excluded
 proper costandards then detect support on quotients of the filtered module,
 even when the standards have infinite length.
+
+## References
+
+* I. Ágoston, D. Happel, E. Lukács and L. Unger, *Standardly Stratified
+  Algebras and Tilting*, [preprint](https://agostoni.web.elte.hu/papers/tilting.pdf),
+  Lemma 1.2, for orthogonality in the totally ordered case.
+* A. Frisk, *Dlab's theorem and tilting modules for stratified algebras*,
+  J. Algebra 314 (2007), 507–537, Lemma 4(v) and §4.1, Theorem 2, for Hom and
+  Ext orthogonality for stratified algebras with a preorder.
+* T. Conde, [On certain strongly quasihereditary algebras](https://doi.org/10.5287/ora-qxgmokq2b),
+  Definition 1.4.2, for adapted orders.
+* A. Rodriguez Rasmussen, [Quasi-hereditary skew group algebras](https://arxiv.org/abs/2305.06825),
+  Definition 2.5 and Lemma 2.10, for the pseudostandard comparison used here
+  to obtain degree-one vanishing under adaptedness alone.
 -/
 
 public section

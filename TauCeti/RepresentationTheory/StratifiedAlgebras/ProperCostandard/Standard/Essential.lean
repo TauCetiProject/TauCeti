@@ -19,6 +19,16 @@ order making the map monotone. It is then antisymmetric on partially ordered str
 The construction follows the support description of `essentialLE` in
 `AdaptedOrder.Essential`, using proper costandards and allowing several labels
 in the same stratum.
+
+## References
+
+* V. Mazorchuk and E. Persson Westin,
+  *Essential orders on stratified algebras with duality and S-subcategories in 𝒪*,
+  [preprint](https://arxiv.org/abs/2011.11492), J. Pure Appl. Algebra 226 (2022),
+  §2.2, for the two support conditions.
+* T. Conde and J. Külshammer, *Exact Borel subalgebras, idempotent quotients
+  and idempotent subalgebras*, [Definition 2.5](https://doi.org/10.1007/s00209-026-04005-8),
+  for the essential order on individual labels.
 -/
 
 public section

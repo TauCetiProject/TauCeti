@@ -18,6 +18,16 @@ relation on strata. A maximal label in the support of a proper costandard
 for the original preorder supplies a nonzero map from the competing standard.
 Off-diagonal vanishing determines that label. Only the set of simple labels
 needs to be finite.
+
+## References
+
+* M. Flores, Y. Kimura and B. Rognerud,
+  [Combinatorics of quasi-hereditary structures](https://arxiv.org/abs/2004.04726),
+  Proposition 2.9, for minimality via standard and costandard supports for
+  adapted partial orders. Here we project to strata and use proper costandards.
+* A. Frisk, *Dlab's theorem and tilting modules for stratified algebras*,
+  J. Algebra 314 (2007), 507–537, §2 and Lemma 4(v), for the preorder setting
+  and off-diagonal Hom vanishing.
 -/
 
 public section

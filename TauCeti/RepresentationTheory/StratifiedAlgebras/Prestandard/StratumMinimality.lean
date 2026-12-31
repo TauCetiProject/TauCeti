@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.StratifiedAlgebras.AdaptedOrder.SingletonStrata
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.AdaptedOrder.StratumMinimality
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Prestandard.Basic
-import TauCeti.RepresentationTheory.StratifiedAlgebras.AdaptedOrder.Orthogonality
 import TauCeti.RepresentationTheory.StratifiedAlgebras.Prestandard.Adapted
 import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Standard.Hom
 
@@ -20,6 +20,26 @@ Filter each original standard by quotients of competing standards, then
 test support by maps to the competing proper costandards. The comparison
 using labelled standards only requires adaptedness and is proved in
 `AdaptedOrder.StratumMinimality`.
+
+For singleton strata, apply the comparison of maps out of standard flags
+to the projective covers to recover the ordinary essential relation.
+
+## References
+
+* M. Flores, Y. Kimura and B. Rognerud,
+  [Combinatorics of quasi-hereditary structures](https://arxiv.org/abs/2004.04726),
+  Proposition 2.9, for minimality via standard and costandard supports for
+  adapted partial orders. Here we project to strata and use proper costandards.
+* A. Frisk, *Dlab's theorem and tilting modules for stratified algebras*,
+  J. Algebra 314 (2007), 507–537, §2 and Lemma 4(v), for the preorder setting
+  and off-diagonal Hom vanishing.
+* V. Mazorchuk and E. Persson Westin,
+  *Essential orders on stratified algebras with duality and S-subcategories in 𝒪*,
+  [preprint](https://arxiv.org/abs/2011.11492), J. Pure Appl. Algebra 226 (2022),
+  §2.2, for the two support conditions.
+* T. Conde and J. Külshammer, *Exact Borel subalgebras, idempotent quotients
+  and idempotent subalgebras*, [Definition 2.5](https://doi.org/10.1007/s00209-026-04005-8),
+  for the essential order on individual labels.
 -/
 
 public section
@@ -33,6 +53,14 @@ universe u v w w'
 variable {I : Type w} {Λ : Type w'}
 variable {R : Type u} [Ring R] {D : LabelledCovers.{u, v} R I}
   {E : I → ModuleCat.{v} R} {ι : ∀ i, D.L i ⟶ E i} [∀ i, Injective (E i)]
+variable [PartialOrder I] in
+/-- For singleton strata, standard stratification suffices for agreement with
+the essential order defined using ordinary costandards. -/
+theorem IsStandardlyStratified.stratumEssentialLE_id (h : IsStandardlyStratified D)
+    (hι : ∀ i, IsEssentialMono (ι i)) : stratumEssentialLE D ι id = essentialLE D E :=
+  stratumEssentialLE_id_of_same_support fun i ↦
+    h.isAdapted.exists_hom_properCostandard_ne_zero_iff hι (h.hasFiniteFlag_P i)
+
 variable [s : Preorder I] [Preorder Λ] {ρ : I → Λ}
 
 /-- If the labelled proper costandards agree, the competing prestandard
