@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RingClass.Field
 public import TauCeti.NumberTheory.NumberField.Global.Orders.Overorder
+import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RingClass.Conjugation
+import TauCeti.NumberTheory.NumberField.ComplexConjugation.Basic
 import TauCeti.NumberTheory.NumberField.Embeddings
 
 /-!
@@ -34,6 +37,18 @@ reads the relative Galois theory of `ringClassField O / ringClassField O'` off t
   Gal(ringClassField O / ringClassField O')`.
 * Consequently `[ringClassField O : ringClassField O'] = #ker (Pic O → Pic O')`
   (`finrank_ringClassField_ringClassField`).
+* The square is transitive: for `O ⊆ O' ⊆ O''`, restriction along inclusions is transitive
+  (`IntermediateField.restrictNormalHom_inclusion_restrictNormalHom_inclusion`) and so is extension
+  of Picard classes (`NumberFieldOrder.mapPic_ofLE_mapPic_ofLE`).
+* Over `ℚ`, restriction is compatible with conjugation by an element `τ` of
+  `Gal(ringClassField O / ℚ)` that does not fix `K`, for instance a complex conjugation when `K`
+  is imaginary quadratic. By the dihedral relation, conjugating by `τ` inverts
+  `ringClassArtinEquiv O x`, so its restriction to `ringClassField O'` is `ringClassArtinEquiv O'`
+  of the extension of `x⁻¹` (`restrictNormalHom_mul_restrictScalars_ringClassArtinEquiv_mul_inv`
+  and `restrictNormalHom_mul_restrictScalars_ringClassArtinEquiv_mul_inv_of_isConj`). The
+  restriction of a complex conjugation is the complex conjugation of the restricted embedding
+  (`NumberField.ComplexEmbedding.IsConj.restrictNormalHom`), which inverts the Artin symbols of
+  `ringClassField O'` in the same way, so restriction commutes with the two involutions.
 
 For the orders `O_c = ℤ + c 𝓞 K` of an imaginary quadratic field these are the layers
 `K[c] ⊆ K[c ℓ]` of the tower of ring class fields, whose degrees are computed in
@@ -43,6 +58,7 @@ For the orders `O_c = ℤ + c 𝓞 K` of an imaginary quadratic field these are 
 
 * D. A. Cox, *Primes of the Form x² + ny²*, §9, Theorem 9.18 and Exercise 9.20.
 * B. H. Gross, *Kolyvagin's work on modular elliptic curves*, §3.
+* B. H. Gross, *Heegner points on X₀(N)*, Modular forms (Durham, 1983), §I.4, (4.1)–(4.2).
 -/
 
 public noncomputable section
@@ -130,5 +146,65 @@ theorem finrank_ringClassField_ringClassField (h : O.toSubalgebra ≤ O'.toSubal
   apply Nat.eq_of_mul_eq_mul_left (Module.finrank_pos (R := K) (M := ringClassField O'))
   rw [Module.finrank_mul_finrank_of_numberField, finrank_ringClassField, finrank_ringClassField,
     card_pic_eq_card_ker_mapPic_ofLE_mul h, mul_comm]
+
+/-! ### Restriction over `ℚ` and complex conjugation -/
+
+section Conjugation
+
+variable [Normal ℚ (ringClassField O')]
+
+/-- **Restriction between ring class fields over `ℚ`**: for orders `O ⊆ O'`, restricting
+`ringClassArtinEquiv O x`, as an element of `Gal(ringClassField O / ℚ)`, along the inclusion
+`ringClassField O' ≤ ringClassField O` gives `ringClassArtinEquiv O'` of the extension of `x` to
+`O'`, as an element of `Gal(ringClassField O' / ℚ)`. This is
+`restrictNormalHom_inclusion_ringClassArtinEquiv` after restricting scalars from `K` to `ℚ`. -/
+@[simp]
+theorem restrictNormalHom_restrictScalars_ringClassArtinEquiv
+    (h : O.toSubalgebra ≤ O'.toSubalgebra) (x : Pic O) :
+    ((IntermediateField.inclusion (ringClassField_le_ringClassField h)).restrictScalars
+        ℚ).restrictNormalHom ((ringClassArtinEquiv O x).restrictScalars ℚ) =
+      (ringClassArtinEquiv O' ((Hom.ofLE h).mapPic x)).restrictScalars ℚ := by
+  rw [AlgHom.restrictNormalHom_eq_iff]
+  intro y
+  rw [← restrictNormalHom_inclusion_ringClassArtinEquiv h x]
+  exact (AlgHom.restrictNormalHom_commutes
+    (IntermediateField.inclusion (ringClassField_le_ringClassField h)) _ y).symm
+
+/-- **Restriction in the tower of ring class fields and the dihedral relation.** Let `O ⊆ O'` be
+orders of a quadratic field `K`, and let `τ ∈ Gal(ringClassField O / ℚ)` not fix `K` pointwise.
+Restricting the conjugate `τ ∘ ringClassArtinEquiv O x ∘ τ⁻¹` to `ringClassField O'` gives
+`ringClassArtinEquiv O'` of the extension of `x⁻¹` to `O'`. -/
+theorem restrictNormalHom_mul_restrictScalars_ringClassArtinEquiv_mul_inv
+    (hK : Module.finrank ℚ K = 2) (h : O.toSubalgebra ≤ O'.toSubalgebra)
+    {τ : Gal(ringClassField O/ℚ)}
+    (hτ : ∃ x : K, τ (algebraMap K (ringClassField O) x) ≠ algebraMap K (ringClassField O) x)
+    (x : Pic O) :
+    ((IntermediateField.inclusion (ringClassField_le_ringClassField h)).restrictScalars
+        ℚ).restrictNormalHom (τ * (ringClassArtinEquiv O x).restrictScalars ℚ * τ⁻¹) =
+      (ringClassArtinEquiv O' ((Hom.ofLE h).mapPic x⁻¹)).restrictScalars ℚ := by
+  rw [mul_restrictScalars_mul_inv_eq_of_ringClassField hK hτ, ← map_inv (ringClassArtinEquiv O) x,
+    restrictNormalHom_restrictScalars_ringClassArtinEquiv h]
+
+/-- **Restriction in the tower of ring class fields and complex conjugation.** Let `O ⊆ O'` be
+orders of an imaginary quadratic field `K`, and let `τ ∈ Gal(ringClassField O / ℚ)` be the complex
+conjugation of a complex embedding `φ` of `ringClassField O`. Restricting the conjugate
+`τ ∘ ringClassArtinEquiv O x ∘ τ⁻¹` to `ringClassField O'` gives `ringClassArtinEquiv O'` of the
+extension of `x⁻¹` to `O'`.
+
+The restriction `τ'` of `τ` is the complex conjugation of the restricted embedding
+(`NumberField.ComplexEmbedding.IsConj.restrictNormalHom`), so conjugation by `τ'` inverts
+`Gal(ringClassField O' / K)` (`mul_restrictScalars_mul_inv_eq_of_ringClassField_of_isConj`). Hence
+restriction intertwines conjugation by `τ` with conjugation by `τ'`. -/
+theorem restrictNormalHom_mul_restrictScalars_ringClassArtinEquiv_mul_inv_of_isConj
+    (hK : Module.finrank ℚ K = 2) [IsTotallyComplex K] (h : O.toSubalgebra ≤ O'.toSubalgebra)
+    {φ : ringClassField O →+* ℂ} {τ : Gal(ringClassField O/ℚ)} (hτ : ComplexEmbedding.IsConj φ τ)
+    (x : Pic O) :
+    ((IntermediateField.inclusion (ringClassField_le_ringClassField h)).restrictScalars
+        ℚ).restrictNormalHom (τ * (ringClassArtinEquiv O x).restrictScalars ℚ * τ⁻¹) =
+      (ringClassArtinEquiv O' ((Hom.ofLE h).mapPic x⁻¹)).restrictScalars ℚ := by
+  rw [mul_restrictScalars_mul_inv_eq_of_ringClassField_of_isConj hK hτ,
+    ← map_inv (ringClassArtinEquiv O) x, restrictNormalHom_restrictScalars_ringClassArtinEquiv h]
+
+end Conjugation
 
 end TauCeti.ClassFieldTheory
