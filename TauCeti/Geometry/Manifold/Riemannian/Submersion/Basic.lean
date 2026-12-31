@@ -178,15 +178,22 @@ theorem range_horizontalLift (x : M) :
   · intro hv
     exact ⟨mfderiv I J f x v, h.horizontalLift_mfderiv_of_mem x hv⟩
 
+omit [FiniteDimensional ℝ F] in
 /-- The differential of a Riemannian submersion decreases tangent-vector norms. -/
 theorem norm_mfderiv_le (x : M) (v : TangentSpace I x) :
     ‖mfderiv I J f x v‖ ≤ ‖v‖ := by
+  -- The target is finite-dimensional, being the image of a tangent space under `df`.
+  have : FiniteDimensional ℝ F :=
+    .of_surjective (mfderiv I J f x).toLinearMap (h.isSubmersion.surjective_mfderiv (by simp) x)
   rw [← (h.horizontalLift x).norm_map, h.horizontalLift_mfderiv]
   exact Submodule.norm_starProjection_apply_le _ _
 
+omit [FiniteDimensional ℝ F] in
 /-- Equality in the differential norm bound holds exactly for horizontal vectors. -/
 theorem norm_mfderiv_eq_iff (x : M) (v : TangentSpace I x) :
     ‖mfderiv I J f x v‖ = ‖v‖ ↔ v ∈ (mfderiv I J f x).kerᗮ := by
+  have : FiniteDimensional ℝ F :=
+    .of_surjective (mfderiv I J f x).toLinearMap (h.isSubmersion.surjective_mfderiv (by simp) x)
   rw [← (h.horizontalLift x).norm_map, h.horizontalLift_mfderiv]
   exact (Submodule.mem_iff_norm_starProjection _ v).symm
 
@@ -197,15 +204,17 @@ theorem gram_horizontalLift (x : M) {ι : Type*} (u : ι → TangentSpace J (f x
   ext i j
   exact (h.horizontalLift x).inner_map_map (u i) (u j)
 
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] in
 /-- On a family of horizontal vectors, `mfderiv` preserves the Gram matrix. -/
 theorem gram_mfderiv_of_mem {x : M} {ι : Type*} {u : ι → TangentSpace I x}
     (hu : ∀ i, u i ∈ (mfderiv I J f x).kerᗮ) :
     Matrix.gram ℝ (fun i ↦ mfderiv I J f x (u i)) = Matrix.gram ℝ u := by
-  rw [← h.gram_horizontalLift x]
-  congr 1
-  ext i
-  exact h.horizontalLift_mfderiv_of_mem x (hu i)
+  let L : (mfderiv I J f x).kerᗮ →ₗᵢ[ℝ] TangentSpace J (f x) :=
+    ⟨(mfderiv I J f x).toLinearMap.domRestrict _, fun v ↦ h.norm_mfderiv x v v.property⟩
+  ext i j
+  exact L.inner_map_map ⟨u i, hu i⟩ ⟨u j, hu j⟩
 
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] in
 /-- A family of horizontal vectors at `x` is linearly independent if and only if its projection in
 `TangentSpace J (f x)` is linearly independent. -/
 theorem linearIndependent_mfderiv_iff_of_mem {x : M} {ι : Type*} {u : ι → TangentSpace I x}
@@ -215,6 +224,7 @@ theorem linearIndependent_mfderiv_iff_of_mem {x : M} {ι : Type*} {u : ι → Ta
     ← Matrix.posDef_gram_iff_linearIndependent (𝕜 := ℝ),
     h.gram_mfderiv_of_mem hu]
 
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] in
 /-- A family of horizontal vectors at `x` is orthonormal if and only if its projection in
 `TangentSpace J (f x)` is orthonormal. -/
 theorem orthonormal_mfderiv_iff_of_mem {x : M} {ι : Type*} {u : ι → TangentSpace I x}

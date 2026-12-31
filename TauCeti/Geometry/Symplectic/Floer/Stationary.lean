@@ -61,8 +61,10 @@ is stationary (`SmoothTwoForm.IsNondegenerate.forall_apply_eq_of_forall_contract
 Likewise the limits `L₀` and `L₁` of the action at the two ends of a nonstationary Floer cylinder
 satisfy `L₁ < L₀` (`SmoothTwoForm.IsNondegenerate.lt_of_tendsto_contractibleLoopAction`).
 
-Apart from that totalized equivalence, these are statements about classical solutions; no Sobolev
-completion, compactness or transversality is asserted.
+Apart from that totalized equivalence and the pointwise step
+`SmoothTwoForm.mfderiv_eq_of_isComplexLinearMap_perturbedMFDeriv_of_apply_eq`, which is also stated
+for totalized derivatives, these are statements about classical solutions; no Sobolev completion,
+compactness or transversality is asserted.
 
 ## Main results
 
@@ -72,7 +74,8 @@ completion, compactness or transversality is asserted.
   orbits.
 * `SmoothTwoForm.mem_periodicSolutions_of_forall_apply_eq`: a differentiable Floer cylinder of
   period one in `t` that does not depend on `s` lies over a one-periodic Hamiltonian orbit; the
-  pointwise step is `SmoothTwoForm.mfderiv_eq_of_isComplexLinearMap_perturbedMFDeriv_of_apply_eq`.
+  pointwise step is `SmoothTwoForm.mfderiv_eq_of_isComplexLinearMap_perturbedMFDeriv_of_apply_eq`,
+  an identity of totalized derivatives.
 * `SmoothTwoForm.IsNondegenerate.eqOn_floerEnergyDensity_zero_of_setLIntegral_eq_zero`: the
   energy density of a solution of zero energy over a strip, half-strip or rectangle vanishes there.
 * `SmoothTwoForm.IsNondegenerate.lintegral_floerEnergyDensity_eq_zero_iff`: a solution has zero
@@ -163,7 +166,10 @@ theorem floerEnergyDensity_comp_snd :
 /-- **A Floer cylinder that does not move in `s` moves along the Hamiltonian vector field.** Let
 `v` solve the Floer equation `∂_s v + J_t(v) (∂_t v - X_{H_t}(v)) = 0` for `K = H_t dt` at
 `(a, t)`. If `v (r, t) = v (a, t)` for `r` near `a`, then both components of the perturbed
-derivative vanish at `(a, t)`: `∂_s v = 0` and `∂_t v = X_{H_t}(v)`. -/
+derivative vanish at `(a, t)`: `∂_s v = 0` and `∂_t v = X_{H_t}(v)`. No differentiability is needed:
+the derivatives are Mathlib's totalized ones, `0` where `v` is not differentiable, so
+`∂_t v = X_{H_t}(v)` is Hamilton's equation in the classical sense only when `v` is differentiable
+at `(a, t)`. -/
 theorem mfderiv_eq_of_isComplexLinearMap_perturbedMFDeriv_of_apply_eq
     {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {v : ℝ × ℝ → M} {a t : ℝ}
     (hfl : IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J t (v (a, t)))

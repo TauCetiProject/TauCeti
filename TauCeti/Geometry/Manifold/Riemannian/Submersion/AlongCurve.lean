@@ -118,6 +118,7 @@ theorem curveVelocity_eq_horizontalLift_iff (hγ : MDifferentiableAt 𝓘(ℝ, �
   simpa only [curveVelocityWithin_univ] using
     h.curveVelocityWithin_eq_horizontalLift_iff (s := Set.univ) hγ.mdifferentiableWithinAt
 
+omit [FiniteDimensional ℝ F] in
 /-- Projecting a differentiable curve through a Riemannian submersion does not increase the norm
 of its velocity within `s`. -/
 theorem norm_curveVelocityWithin_comp_le (hγ : MDifferentiableWithinAt 𝓘(ℝ, ℝ) I γ s t) :
@@ -125,6 +126,7 @@ theorem norm_curveVelocityWithin_comp_le (hγ : MDifferentiableWithinAt 𝓘(ℝ
   rw [curveVelocityWithin_map (h.isSubmersion.contMDiff.mdifferentiableAt (by simp)) hγ]
   exact h.norm_mfderiv_le (γ t) _
 
+omit [FiniteDimensional ℝ F] in
 /-- Projecting a differentiable curve through a Riemannian submersion does not increase its
 speed. -/
 theorem norm_curveVelocity_comp_le (hγ : MDifferentiableAt 𝓘(ℝ, ℝ) I γ t) :
@@ -139,10 +141,6 @@ theorem norm_curveVelocityWithin_comp_eq_iff
     (hγ : MDifferentiableWithinAt 𝓘(ℝ, ℝ) I γ s t) :
     ‖curveVelocityWithin J (f ∘ γ) s t‖ = ‖curveVelocityWithin I γ s t‖ ↔
       curveVelocityWithin I γ s t ∈ (mfderiv I J f (γ t)).kerᗮ := by
-  -- The target is finite-dimensional, being the image of a tangent space under `df`.
-  have : FiniteDimensional ℝ F :=
-    .of_surjective (mfderiv I J f (γ t)).toLinearMap
-      (h.isSubmersion.surjective_mfderiv (by simp) (γ t))
   rw [curveVelocityWithin_map (h.isSubmersion.contMDiff.mdifferentiableAt (by simp)) hγ]
   exact h.norm_mfderiv_eq_iff (γ t) _
 
@@ -155,6 +153,7 @@ theorem norm_curveVelocity_comp_eq_iff (hγ : MDifferentiableAt 𝓘(ℝ, ℝ) I
   simpa only [curveVelocityWithin_univ] using
     h.norm_curveVelocityWithin_comp_eq_iff (s := Set.univ) hγ.mdifferentiableWithinAt
 
+omit [FiniteDimensional ℝ F] in
 /-- Projecting a curve differentiable on `(a, b)` through a Riemannian submersion does not
 increase its Riemannian path length on `[a, b]`. -/
 theorem pathELength_comp_le {a b : ℝ} (hγ : MDifferentiableOn 𝓘(ℝ, ℝ) I γ (Ioo a b)) :
