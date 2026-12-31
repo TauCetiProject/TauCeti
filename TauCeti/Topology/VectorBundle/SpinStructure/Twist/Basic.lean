@@ -58,7 +58,8 @@ and each half-spinor bundle is that of `s` tensored with `E`
 
 * `TauCeti.SpinCStructure.twist`: the twist of a `Spinᶜ` structure by a principal `U(1)`-bundle.
 * `TauCeti.SpinCStructure.twistInl`: the canonical map `(p, l) ↦ [(p, l), 1]` from `P ×_X L` to
-  the principal bundle of the twist, which preserves frames
+  the principal bundle of the twist, which is continuous
+  (`TauCeti.SpinCStructure.continuous_twistInl`) and preserves frames
   (`TauCeti.SpinCStructure.frameAt_twist_twistInl`,
   `TauCeti.SpinCStructure.frameFiber_twist_twistInl`).
 * `TauCeti.SpinCStructure.twistEquiv`: twists of equivalent `Spinᶜ` structures by equivalent bundles
@@ -124,6 +125,13 @@ theorem twistInl_def (x : X) (z : FiberProd s.P L x) :
     s.twistInl L x z =
       Extend.inl (spinCGroup.mulCircle _ hQ) (spinCGroup.continuous_mulCircle _ hQ) z :=
   (rfl)
+
+variable (L) in
+/-- The canonical map `(p, l) ↦ [(p, l), 1]` is continuous on total spaces. -/
+theorem continuous_twistInl :
+    Continuous fun z : TotalSpace (spinCGroup _ hQ × Circle) (FiberProd s.P L) ↦
+      TotalSpace.mk' (spinCGroup _ hQ) (E := (s.twist L).P) z.proj (s.twistInl L z.proj z.snd) :=
+  Extend.continuous_inl _ _ (spinCGroup.continuous_mulCircle _ hQ)
 
 /-- The canonical map `(p, l) ↦ [(p, l), 1]` is equivariant along `μ (a, w) = a [1, w]`. -/
 @[simp]
