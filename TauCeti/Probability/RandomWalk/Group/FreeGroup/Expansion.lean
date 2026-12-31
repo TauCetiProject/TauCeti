@@ -13,7 +13,7 @@ import TauCeti.Probability.RandomWalk.Group.Cheeger
 /-!
 # The expansion constant of the simple random walk on a free group
 
-Let `μ` be the simple random walk on the free group of rank `k = |α|`, with mass `1 / (2k)` on
+Let `μ` be the simple random walk on the free group of rank `k = |α| ≥ 1`, with mass `1 / (2k)` on
 each of the `2k` letters. Its edge boundary `∑ₛ μ(s) |sK \ K|` counts, up to the factor `1 / (2k)`,
 the steps from the points of a finite set `K` that leave `K`. Since the Cayley graph is a tree, at
 most `|K| - 1` of its edges lie inside `K` (`FreeGroup.sum_card_mk_singleton_smul_inter_le`), so at
@@ -28,21 +28,23 @@ inequality `ρ(μ) ≤ √(1 - Φ(μ)²)` between the spectral radius and the ex
 (`TauCeti.walkSpectralRadius_le_sqrt_sq_sub_expansionConst_sq`), with Kesten's value
 `ρ(μ) = √(2k - 1)/k` (`TauCeti.walkSpectralRadius_freeGroupStep`), gives
 `Φ(μ)² ≤ 1 - (2k - 1)/k² = ((k - 1)/k)²`. Hence `Φ(μ) = (k - 1)/k`, and the infimum defining it is
-not attained.
+not attained. (The value `Φ(μ) = (k - 1)/k` also holds for `k = 0`, where `μ = 0`, both sides are
+`0` and the infimum is attained.)
 
-In particular the free group attains equality in the inequality `ρ(μ) ≤ √(1 - Φ(μ)²)`: the bound of
-the spectral radius by the expansion constant cannot be improved.
+In particular the free group attains equality in the inequality `ρ(μ) ≤ √(1 - Φ(μ)²)`, so the bound
+`ρ ≤ √(1 - Φ²)` is attained at `Φ = (k - 1)/k` for every `k ≥ 1`.
 
 ## Main results
 
 * `TauCeti.edgeBoundary_freeGroupStep`: the edge boundary of the simple random walk is
   `1 / (2k)` times the number of steps out of `K`.
-* `TauCeti.card_sub_one_div_card_lt_edgeBoundary_freeGroupStep_div`: every finite nonempty `K`
-  has `(k - 1)/k < edgeBoundary μ K / |K|`.
+* `TauCeti.card_sub_one_div_card_lt_edgeBoundary_freeGroupStep_div`: for `k ≥ 1`, every finite
+  nonempty `K` has `(k - 1)/k < edgeBoundary μ K / |K|`.
 * `TauCeti.expansionConst_freeGroupStep`: the expansion constant of the simple random walk on the
   free group of rank `k` is `(k - 1)/k`.
 * `TauCeti.walkSpectralRadius_freeGroupStep_eq_sqrt_one_sub_expansionConst_sq`: the spectral
-  radius and the expansion constant of the simple random walk satisfy `ρ(μ) = √(1 - Φ(μ)²)`.
+  radius and the expansion constant of the simple random walk satisfy `ρ(μ) = √(1 - Φ(μ)²)` for
+  `k ≥ 1`.
 
 ## References
 

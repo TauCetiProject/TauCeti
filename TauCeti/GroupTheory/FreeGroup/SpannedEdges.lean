@@ -25,7 +25,8 @@ each of its orientations. So
 
 The proof avoids graph theory: send each oriented edge inside `K` to its endpoint farther from
 `1`, together with its orientation. Every vertex `c ≠ 1` has exactly one neighbour closer to `1`,
-the one that cancels the first letter of its reduced word, so this map is injective; and an element
+the one that cancels the first letter of its reduced word
+(`FreeGroup.eq_of_norm_mk_singleton_mul_lt`), so this map is injective; and an element
 of `K` of least word length is the far endpoint of no edge inside `K`.
 
 This is the combinatorial input to the expansion constant `(k - 1)/k` of the simple random walk on
@@ -34,8 +35,6 @@ the free group of rank `k`: of the `2k |K|` steps from the points of `K`, at lea
 
 ## Main results
 
-* `FreeGroup.norm_mk_singleton_mul_ne`: neighbours in the Cayley tree have different word lengths.
-* `FreeGroup.eq_of_norm_mk_singleton_mul_lt`: a vertex has at most one neighbour closer to `1`.
 * `FreeGroup.sum_card_mk_singleton_smul_inter_le`: a finite set `K` spans at most `|K| - 1` edges of
   the Cayley tree.
 
@@ -53,30 +52,7 @@ namespace FreeGroup
 
 variable {α : Type*} [DecidableEq α]
 
-/-- Two neighbours `g` and `mk [x] * g` in the Cayley tree have different word lengths: one of them
-is one letter longer than the other. -/
-theorem norm_mk_singleton_mul_ne (x : α × Bool) (g : FreeGroup α) :
-    norm (mk [x] * g) ≠ norm g := by
-  rw [norm_mk_singleton_mul]
-  split_ifs with h
-  · have : 0 < norm g := by
-      rw [norm, List.length_pos_iff]
-      rintro h0
-      simp [h0] at h
-    omega
-  · omega
-
-/-- A vertex of the Cayley tree has at most one neighbour closer to `1`: at most one letter `x`
-shortens `g` when multiplied on the left, the inverse of the first letter of `g`. -/
-theorem eq_of_norm_mk_singleton_mul_lt {x y : α × Bool} {g : FreeGroup α}
-    (hx : norm (mk [x] * g) < norm g) (hy : norm (mk [y] * g) < norm g) : x = y := by
-  have h (z : α × Bool) (hz : norm (mk [z] * g) < norm g) : g ∈ startsWith (z.1, !z.2) :=
-    mem_startsWith_iff_norm_inv_mul_lt.2 (by simpa only [inv_mk_singleton, Bool.not_not] using hz)
-  have hxy := mem_startsWith_iff_head?_eq.1 (h x hx)
-  rw [mem_startsWith_iff_head?_eq.1 (h y hy), Option.some_inj] at hxy
-  simpa [Prod.ext_iff] using hxy.symm
-
-/-- **A finite subset of the Cayley tree spans fewer edges than it has points.** For a finite set
+/-- **A finite subset `K` of the Cayley tree spans at most `|K| - 1` edges.** For a finite set
 `K` in the free group on a finite type, the oriented edges `(c, mk [x]⁻¹ * c)` of the Cayley tree
 with both endpoints in `K`, which are the points of the sets `mk [x] • K ∩ K`, number at most
 `2 (|K| - 1)`. -/
