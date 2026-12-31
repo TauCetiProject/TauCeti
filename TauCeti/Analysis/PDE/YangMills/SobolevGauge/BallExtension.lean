@@ -39,9 +39,10 @@ continuously, and the filling is made smooth with the nearest-point retraction o
 * `ClosedSubgroup.exists_contDiffOn_ball_of_sphereClass_eq_mk_const`: extension of smooth maps.
 * `ClosedSubgroup.MemWkpLoc.exists_memWkpLoc_sup_ballOpens`,
   `ClosedSubgroup.MemWkp.exists_memWkp_sup_ballOpens`: an element of `G^{k,d/k}_loc(Ω)` or of
-  `G^{k,d/k}(Ω)`, where `Ω` contains the annulus, whose class there is that of a constant map,
-  agrees on `{a ≤ ‖x‖}` with an element of the same class on `Ω ∪ {‖x‖ < b}`. For the exterior
-  domain `Ω = {a₀ < ‖x‖}` the extension is defined on all of `E`.
+  `G^{k,d/k}(Ω)`, where `Ω` contains the annulus, whose homotopy class there is that of a constant
+  map, agrees on `{a ≤ ‖x‖}` with an element of `G^{k,d/k}_loc(Ω ∪ {‖x‖ < b})`, respectively of
+  `G^{k,d/k}(Ω ∪ {‖x‖ < b})`. For the exterior domain `Ω = {a₀ < ‖x‖}` the extension is defined on
+  all of `E`.
 * `ClosedSubgroup.MemWkp.exists_memWkp_ballOpens_iff`: the extension criterion.
 
 ## References
