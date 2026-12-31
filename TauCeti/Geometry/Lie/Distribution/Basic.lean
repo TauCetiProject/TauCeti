@@ -9,7 +9,6 @@ public import Mathlib.Algebra.WithConv
 public import Mathlib.Analysis.Distribution.Support
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Complex
-import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Analysis.Distribution.Support
 import TauCeti.Geometry.Lie.Interior
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Complete
@@ -17,6 +16,7 @@ import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Comp
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.CountableSeminorms
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.FunctionalFamily
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.ManifoldFamily
+import TauCeti.Topology.Algebra.Module.Orthogonal
 
 /-!
 # The convolution algebra of compactly supported distributions on a Lie group
@@ -105,17 +105,13 @@ finite-dimensional space `W` of distributions as soon as it kills every function
 theorem mem_of_forall_apply_eq_zero {W : Submodule ℂ (CompactlySupportedDistribution I G)}
     (hW : W.FG) {T : CompactlySupportedDistribution I G}
     (hT : ∀ f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯, (∀ S ∈ W, S f = 0) → T f = 0) : T ∈ W := by
-  let Λ : CompactlySupportedDistribution I G →ₗ[ℂ] Module.Dual ℂ C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ :=
-    ContinuousLinearMap.coeLM ℂ ∘ₗ (WithConv.linearEquiv ℂ _).toLinearMap
-  have hΛ : Function.Injective Λ :=
-    ContinuousLinearMap.coe_injective.comp (WithConv.linearEquiv ℂ _).injective
-  have := (Submodule.fg_iff_finiteDimensional _).1 (hW.map Λ)
-  have h : Λ T ∈ W.map Λ := by
-    rw [← Subspace.dualCoannihilator_dualAnnihilator_eq (W := W.map Λ),
-      Submodule.mem_dualAnnihilator]
-    exact fun f hf ↦ hT f fun S hS ↦
-      (Submodule.mem_dualCoannihilator _).1 hf _ (Submodule.mem_map_of_mem hS)
-  exact hΛ.mem_set_image.1 h
+  let e := WithConv.linearEquiv ℂ (C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ →L[ℂ] ℂ)
+  have := (Submodule.fg_iff_finiteDimensional _).1 (hW.map e.toLinearMap)
+  have h : e T ∈ W.map e.toLinearMap := by
+    rw [← Submodule.orthogonalBilin_orthogonalBilin_topDualPairing_flip_eq_of_finiteDimensional
+      (W.map e.toLinearMap)]
+    exact fun f hf ↦ hT f fun S hS ↦ hf (e S) (Submodule.mem_map_of_mem hS)
+  exact e.injective.mem_set_image.1 h
 
 /-! ### Support -/
 

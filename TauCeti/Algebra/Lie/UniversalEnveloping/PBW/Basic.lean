@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Basic
 public import TauCeti.Algebra.WordFiltration.Basic
-import Mathlib.RingTheory.Finiteness.Subalgebra
 
 /-!
 # The PBW filtration of a universal enveloping algebra
@@ -247,9 +246,8 @@ theorem pbwFiltration_one :
   TauCeti.Algebra.wordFiltration_one _
 
 /-- If `L` is finite as a module, then so is every step of the PBW filtration of `U(L)`. -/
-theorem fg_pbwFiltration [Module.Finite R L] (k : ℕ) : (pbwFiltration R L k).FG := by
-  rw [pbwFiltration_eq_pow, Submodule.one_eq_span]
-  exact ((Submodule.fg_span_singleton _).sup (Submodule.fg_range _)).pow k
+theorem fg_pbwFiltration [Module.Finite R L] (k : ℕ) : (pbwFiltration R L k).FG :=
+  TauCeti.Algebra.fg_wordFiltration (Submodule.fg_range _) k
 
 /-- **A Lie generating set generates the enveloping algebra.** If `S` generates `L` as a Lie
 algebra, then the image of `S` under the canonical map generates `U(L)` as an `R`-algebra.

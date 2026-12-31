@@ -181,8 +181,8 @@ theorem ofEnvelopingAlgebra_ι_tmul' (c : ℂ) (X : GroupLieAlgebra I G) :
 
 /-- A monomial `X₁ ⋯ Xₙ` of the enveloping algebra acts on smooth functions by the iterated
 derivative along the left-invariant vector fields of `X₁, …, Xₙ`. -/
-theorem convolutionOperator_ofEnvelopingAlgebra_pbwMonomial {ι : Type*} (X : ι → GroupLieAlgebra I G)
-    (w : List ι) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
+theorem convolutionOperator_ofEnvelopingAlgebra_pbwMonomial {ι : Type*}
+    (X : ι → GroupLieAlgebra I G) (w : List ι) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
     ⇑(convolutionOperator (ofEnvelopingAlgebra (UniversalEnvelopingAlgebra.pbwMonomial ℂ _
       (fun j ↦ 1 ⊗ₜ X j) w)) f) = frameDerivWord I (fun j ↦ mulInvariantVectorField (X j)) w f := by
   induction w with

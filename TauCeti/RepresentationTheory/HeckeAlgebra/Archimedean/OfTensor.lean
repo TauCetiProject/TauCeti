@@ -70,7 +70,7 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 /-- A distribution supported on `K` and finite under right translation by `K` is a value of the
 comparison map `U(𝔤_ℂ) ⊗ 𝓡(K) → H(𝔤, K)`. -/
-theorem archimedeanHeckeAlgebra.exists_ofTensor_eq {T : CompactlySupportedDistribution I G}
+private theorem archimedeanHeckeAlgebra.exists_ofTensor_eq {T : CompactlySupportedDistribution I G}
     (hT : T ∈ supportedOn (K : Set G))
     (hr : Representation.IsGFinite ((rightTranslation I G).comp K.subtype) T) :
     ∃ z, (archimedeanHeckeAlgebra.ofTensor I K z : CompactlySupportedDistribution I G) = T := by

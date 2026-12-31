@@ -16,9 +16,10 @@ import TauCeti.Analysis.Distribution.Order
 The value of a distribution `T` on a test function `φ` depends only on `φ` near the support of `T`.
 It need not depend only on the restriction of `φ` to the support, as the derivatives of a point mass
 show, but it does depend only on the derivatives of `φ` there. On test functions `φ` whose support
-meets that of `T` inside a fixed compact set `K`, finitely many derivatives suffice: there is an `N`,
-depending on `T` and `K`, such that `T φ = 0` if the derivatives of `φ` of order at most `N` vanish on
-the support of `T`. A single `N` for all `φ` need not exist, since `T` can have infinite order.
+meets that of `T` inside a fixed compact set `K`, finitely many derivatives suffice: there is an
+`N`, depending on `T` and `K`, such that `T φ = 0` if the derivatives of `φ` of order at most `N`
+vanish on the support of `T`. A single `N` for all `φ` need not exist, since `T` can have infinite
+order.
 
 For the proof, multiply `φ` by a cutoff `χ` which is `1` near the support and vanishes at distance
 more than `ε` from it. This does not change `T φ`. The derivatives of `χ` of order `j` are of size

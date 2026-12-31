@@ -20,9 +20,10 @@ import TauCeti.Analysis.Normed.Module.Ball
 Let `u` be a `C^{r+1}` function whose derivatives of order at most `r` vanish on a set `A`, and let
 `ε > 0`. Let `χ` be a `C^r` function supported within distance `ε` of `A`, each of whose
 derivatives of order `l ≤ r` is `O(ε⁻ˡ)`. Then `χ • u` is small in `C^r`: its derivatives of order
-`i ≤ r` are `O(ε ^ (r + 1 - i))` (`TauCeti.norm_iteratedFDeriv_smul_le_of_iteratedFDeriv_eq_zero`). Indeed the
-derivative of order `j ≤ r` of `u` is `O(ε ^ (r + 1 - j))` on the support of `χ`, and the Leibniz
-rule balances the two bounds.
+`i ≤ r` are `O(ε ^ (r + 1 - i))`
+(`TauCeti.norm_iteratedFDeriv_smul_le_of_iteratedFDeriv_eq_zero`). Indeed the derivative of order
+`j ≤ r` of `u` is `O(ε ^ (r + 1 - j))` on the support of `χ`, and the Leibniz rule balances the two
+bounds.
 
 When `A` is a point `y`, the cut-offs `z ↦ χ (ε⁻¹ • (z - y))` of one function `χ` supported in the
 closed unit ball satisfy these hypotheses with a constant that depends only on `χ` and `r`
@@ -56,8 +57,8 @@ the closed balls of radius `ε ≥ 0` about the points of `A`, and let `χ` be a
 supported within distance `ε` of `A` whose derivatives of order `l ≤ r` are bounded by
 `ε⁻¹ ^ l * c`. Then the derivatives of `χ • u` of order `i ≤ r` are bounded by
 `2 ^ r * c * |M| * ε ^ (r + 1 - i)`. -/
-theorem norm_iteratedFDeriv_smul_le_of_iteratedFDeriv_eq_zero {χ : E → ℝ} {u : E → F} {A : Set E} {r : ℕ}
-    {ε c M : ℝ} (hε : 0 ≤ ε) (hχ : ContDiff ℝ r χ)
+theorem norm_iteratedFDeriv_smul_le_of_iteratedFDeriv_eq_zero {χ : E → ℝ} {u : E → F}
+    {A : Set E} {r : ℕ} {ε c M : ℝ} (hε : 0 ≤ ε) (hχ : ContDiff ℝ r χ)
     (hχs : ∀ z ∈ tsupport χ, ∃ y ∈ A, dist z y ≤ ε)
     (hχc : ∀ l ≤ r, ∀ z, ‖iteratedFDeriv ℝ l χ z‖ ≤ ε⁻¹ ^ l * c)
     (hu : ContDiff ℝ (r + 1 : ℕ) u) (hflat : ∀ y ∈ A, ∀ i ≤ r, iteratedFDeriv ℝ i u y = 0)

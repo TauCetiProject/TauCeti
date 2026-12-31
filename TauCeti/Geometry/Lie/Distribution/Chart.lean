@@ -54,8 +54,8 @@ def inChart (T : CompactlySupportedDistribution I M) (x : M) :
   ((T.ofConv ∘L extendChartCLM I x).restrictScalars ℝ) ∘L
     TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM
 
-/-- The value of `T` in the chart at a real test function `θ` is the value of `T` at the extension by
-zero of `θ` from the chart. -/
+/-- The value of `T` in the chart at a real test function `θ` is the value of `T` at the extension
+by zero of `θ` from the chart. -/
 @[simp]
 theorem inChart_apply (T : CompactlySupportedDistribution I M) (x : M)
     (θ : 𝓓(extChartTargetOpens I x, ℝ)) : inChart T x θ =
@@ -64,6 +64,7 @@ theorem inChart_apply (T : CompactlySupportedDistribution I M) (x : M)
 
 /-- The complex-linear extension of `T` in the chart is the pullback of `T` to complex test
 functions. -/
+@[simp]
 theorem complexPairing_inChart (T : CompactlySupportedDistribution I M) (x : M)
     (φ : 𝓓(extChartTargetOpens I x, ℂ)) :
     (inChart T x).complexPairing φ = T (extendChartCLM I x φ) := by

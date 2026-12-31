@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.SesquilinearForm.Orthogonal
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import Mathlib.Topology.Separation.Basic
+import Mathlib.LinearAlgebra.Dual.Lemmas
 
 /-!
 # Topological properties of orthogonal complements for sesquilinear pairings
@@ -17,7 +19,9 @@ the orthogonal complement `S.orthogonalBilin B` of a submodule `S : Submodule R�
 whenever `B x` is continuous for every `x ∈ S`.
 
 For the continuous dual pairing `topDualPairing` over `T1` scalars, taking the closure of
-a submodule does not change its continuous annihilator.
+a submodule does not change its continuous annihilator. Over a topological field, a
+finite-dimensional space of continuous functionals is the continuous annihilator of its
+preannihilator.
 
 ## Main results
 
@@ -25,6 +29,8 @@ a submodule does not change its continuous annihilator.
   when `B x` is continuous for all `x ∈ S` and `M` is `T₁`.
 * `Submodule.orthogonalBilin_topologicalClosure_topDualPairing_flip`: a submodule and its
   closure have the same continuous annihilator.
+* `Submodule.orthogonalBilin_orthogonalBilin_topDualPairing_flip_eq_of_finiteDimensional`: a
+  finite-dimensional subspace of the strong dual is the annihilator of its preannihilator.
 -/
 
 public section
@@ -47,6 +53,24 @@ theorem orthogonalBilin_topologicalClosure_topDualPairing_flip
   intro x hx
   simpa only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] using
     S.topologicalClosure_minimal hker f.isClosed_ker hx
+
+/-- A finite-dimensional subspace of the strong dual is the continuous annihilator of its
+preannihilator: the continuous form of `Subspace.dualCoannihilator_dualAnnihilator_eq`. -/
+@[simp]
+theorem orthogonalBilin_orthogonalBilin_topDualPairing_flip_eq_of_finiteDimensional
+    {𝕜 E : Type*} [Field 𝕜] [TopologicalSpace 𝕜] [IsTopologicalRing 𝕜] [AddCommGroup E]
+    [Module 𝕜 E] [TopologicalSpace E] (G : Submodule 𝕜 (StrongDual 𝕜 E)) [FiniteDimensional 𝕜 G] :
+    (G.orthogonalBilin (topDualPairing 𝕜 E)).orthogonalBilin (topDualPairing 𝕜 E).flip = G := by
+  refine le_antisymm (fun ψ hψ ↦ ?_) le_orthogonalBilin_flip_orthogonalBilin
+  let W : Submodule 𝕜 (Module.Dual 𝕜 E) := G.map (ContinuousLinearMap.coeLM 𝕜)
+  have hW : (ψ : Module.Dual 𝕜 E) ∈ W.dualCoannihilator.dualAnnihilator := by
+    simp only [mem_orthogonalBilin, LinearMap.flip_apply, topDualPairing_apply] at hψ
+    simp only [mem_dualAnnihilator, mem_dualCoannihilator]
+    intro e he
+    exact hψ e fun g hg ↦ he g (mem_map_of_mem hg)
+  rw [Subspace.dualCoannihilator_dualAnnihilator_eq] at hW
+  obtain ⟨g, hg, hgψ⟩ := hW
+  rwa [← ContinuousLinearMap.coe_injective hgψ]
 
 variable {R R₁ R₂ M M₁ M₂ : Type*}
   [CommSemiring R] [CommSemiring R₁] [CommSemiring R₂]
