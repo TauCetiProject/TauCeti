@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Fundamental
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Skew.Ribbon
 import TauCeti.RingTheory.NoncommSymmetricFunction.Pairing
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.InverseDescent
 
 /-!
 # The fundamental coordinates of a symmetric function are ribbon coefficients
@@ -106,6 +107,32 @@ theorem toQuasisymmetricFunction_eq_sum_hallInner (f : stableSymmetricSubmodule 
   rw [toQuasisymmetricFunction_of,
     stableSymmetricToQuasisymmetric_eq_sum_hallInner_smul_stableFundamentalQuasisymmetric, map_sum]
   simp only [DirectSum.of_smul]
+
+open Classical in
+/-- **The fundamental expansion of a ribbon Schur function**: `ι(r_α)` is the sum of `F_(comp σ)`
+over the permutations `σ` with `comp(σ⁻¹) = α`. -/
+theorem toQuasisymmetricFunction_ribbonSchur {n : ℕ} (α : Composition n) :
+    toQuasisymmetricFunction R (ribbonSchur R α) =
+      ∑ σ ∈ univ.filter
+          (fun σ : Equiv.Perm (Fin n) =>
+            Composition.ofDescentSet n (descentSet ⇑σ⁻¹) = α),
+        of _ n (stableFundamentalQuasisymmetric R
+          (Composition.ofDescentSet n (descentSet σ))) := by
+  rw [← of_ribbonSchur_apply α, toQuasisymmetricFunction_eq_sum_hallInner]
+  have hcount (β : Composition n) :
+      hallInner R (ribbonSchur R α) (ribbonSchur R β) =
+        (#{σ : Equiv.Perm (Fin n) |
+            Composition.ofDescentSet n (descentSet σ) = β ∧
+              Composition.ofDescentSet n (descentSet ⇑σ⁻¹) = α} : R) := by
+    rw [hallInner_comm, hallInner_ribbonSchur_eq_natCard_perm_descentSet_eq_and_inv_eq,
+      Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp_rw [of_ribbonSchur_apply, hcount, natCast_card_filter, Finset.sum_smul]
+  rw [sum_comm, sum_filter]
+  refine sum_congr rfl fun σ _ => ?_
+  simp only [Equiv.Perm.inv_def]
+  by_cases hα : Composition.ofDescentSet n (descentSet ⇑(Equiv.symm σ)) = α
+  · simp only [hα, and_true, ite_smul, one_smul, zero_smul, sum_ite_eq, mem_univ, ↓reduceIte]
+  · simp [hα]
 
 end SymmetricFunction
 

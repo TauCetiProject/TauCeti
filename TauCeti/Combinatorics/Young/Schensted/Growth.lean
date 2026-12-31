@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.End
 public import TauCeti.Combinatorics.Young.Schensted.WordShape
 
+import TauCeti.Combinatorics.Young.RSK
 import TauCeti.Data.List.OfFn
 import TauCeti.Data.Multiset.Count.LE
 
@@ -48,6 +49,8 @@ reason for the symmetry of the Robinson--Schensted correspondence, which is dedu
 * `Equiv.Perm.IsRSKGrowth.eq_rskGrowth`: the empty boundary and the local rules determine the growth
   diagram for `0 ≤ i, k ≤ n`.
 * `Equiv.Perm.rskGrowth_inv`: inverting a permutation reflects its growth diagram.
+* `Equiv.Perm.wordShape_ofFn`: the shape of the insertion tableau of a permutation is the Young
+  diagram of its Robinson–Schensted shape.
 
 ## References
 
@@ -346,5 +349,13 @@ theorem rskGrowth_inv (σ : Equiv.Perm (Fin n)) (i k : ℕ) :
     σ⁻¹.rskGrowth i k = σ.rskGrowth k i := by
   rw [← rskGrowth_min_left, ← rskGrowth_min_right, ← σ.rskGrowth_min_left, ← σ.rskGrowth_min_right]
   exact (σ.isRSKGrowth_rskGrowth.inv.eq_rskGrowth (min_le_right _ _) (min_le_right _ _)).symm
+
+/-- The shape of the insertion tableau of a permutation is the Young diagram of its
+Robinson–Schensted shape. -/
+theorem wordShape_ofFn (σ : Equiv.Perm (Fin n)) :
+    (ofFn σ).wordShape = YoungDiagram.ofPartition (TauCeti.rsk n σ).1 :=
+  YoungDiagram.rowLen_injective <| funext fun r => by
+    rw [rowLen_wordShape, ← List.getD_map (f := length) (d := []), List.length_nil,
+      ← rowLens_ofPartition_rsk_apply, YoungDiagram.getD_rowLens]
 
 end Equiv.Perm
