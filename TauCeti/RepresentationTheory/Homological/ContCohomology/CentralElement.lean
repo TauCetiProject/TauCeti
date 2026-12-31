@@ -10,7 +10,6 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.InnerConju
 public import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup
 
 import Mathlib.NumberTheory.Padics.ProperSpace
-import TauCeti.CategoryTheory.Linear.Basic
 
 /-!
 # Central elements acting without fixed vectors kill continuous cohomology
@@ -105,7 +104,8 @@ variable {R : Type*} [CommRing R] [TopologicalSpace R] {G : Type*} [Group G] [To
 theorem subsingleton_continuousCohomology_of_smul_eq (hz : ∀ g, Commute z g) {r : R}
     (hzr : ∀ v, X.ρ z v = r • v) (hr : IsUnit (r - 1)) (n : ℕ) :
     Subsingleton (continuousCohomology n X) := by
-  have : IsIso ((r - 1) • 𝟙 X) := Linear.isIso_units_smul hr.unit (𝟙 X)
+  have : IsIso ((r - 1) • 𝟙 X) :=
+    ⟨(↑hr.unit⁻¹ : R) • 𝟙 X, by simp [smul_smul], by simp [smul_smul]⟩
   refine subsingleton_continuousCohomology_of_commute hz ((r - 1) • 𝟙 X) (fun v => ?_) n
   simp [TopRep.hom_smul, TopRep.hom_sub, ContIntertwiningMap.id_apply, hzr, sub_smul]
 

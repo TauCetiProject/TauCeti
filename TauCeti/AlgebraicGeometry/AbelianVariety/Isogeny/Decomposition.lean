@@ -126,8 +126,7 @@ theorem exists_equiv_isIsogeny_of_isSimple (hB : ∀ i, IsSimple (B i)) (hC : �
   obtain ⟨e'⟩ := exists_isIsogeny_piObj_iff_nonempty_iso_biproduct.mp ⟨g, hg⟩
   obtain ⟨σ, hσ⟩ := exists_equiv_iso_of_biproduct_iso_of_isLocalRing _ _
     (fun i ↦ (hB i).isLocalRing_end_withCoefficients)
-    (fun j ↦ have := (hC j).isLocalRing_end_withCoefficients; indecomposable_of_isLocalRing_end)
-    (e ≪≫ e'.symm)
+    (fun j ↦ (hC j).isLocalRing_end_withCoefficients) (e ≪≫ e'.symm)
   exact ⟨σ, fun i ↦ WithCoefficients.nonempty_iso_iff_exists_isIsogeny.mp (hσ i)⟩
 
 /-! ### Multiplicities -/
@@ -166,7 +165,7 @@ theorem exists_equiv_eq_and_isIsogeny_of_isSimple (hB : ∀ i, IsSimple (B i))
       (not_exists.mpr h))
   obtain ⟨σ, hσ⟩ := exists_equiv_eq_and_iso_of_biproduct_sigma_iso_of_isLocalRing
     (fun i ↦ (hB i).isLocalRing_end_withCoefficients)
-    (fun j ↦ have := (hC j).isLocalRing_end_withCoefficients; indecomposable_of_isLocalRing_end)
+    (fun j ↦ (hC j).isLocalRing_end_withCoefficients)
     (fun _ _ h ↦ key (hBB h)) (fun _ _ h ↦ key (hCC h)) hn hm (e ≪≫ e'.symm)
   exact ⟨σ, fun i ↦ ⟨(hσ i).1, WithCoefficients.nonempty_iso_iff_exists_isIsogeny.mp (hσ i).2⟩⟩
 

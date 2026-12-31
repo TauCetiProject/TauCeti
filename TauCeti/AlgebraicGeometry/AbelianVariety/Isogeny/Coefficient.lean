@@ -24,9 +24,7 @@ with rational coefficients is an isogeny
 (`AbelianVariety.isIso_rat_coefficientFunctor_map_iff_isIsogeny`). More generally, a homomorphism
 with rational coefficients is an isomorphism exactly when the integral homomorphism obtained by
 clearing its denominators is an isogeny
-(`AbelianVariety.WithCoefficients.isIso_iff_isIsogeny_of_zsmul_eq_ofHom`); for an element of
-`End0 A` this characterizes the units (`AbelianVariety.isUnit_iff_isIsogeny_of_one_tmul_eq_zsmul`).
-Therefore two abelian
+(`AbelianVariety.WithCoefficients.isIso_iff_isIsogeny_of_zsmul_eq_ofHom`). Therefore two abelian
 varieties are isomorphic with rational coefficients exactly when there is an isogeny between them
 (`AbelianVariety.WithCoefficients.nonempty_iso_iff_exists_isIsogeny`).
 
@@ -156,14 +154,6 @@ theorem IsIsogeny.isUnit_includeRight (R : Type v) [CommRing R] [Algebra ℚ R]
 theorem IsIsogeny.isUnit_includeRight_end0 {f : A ⟶ A} (hf : IsIsogeny f) :
     IsUnit ((Algebra.TensorProduct.includeRight : End A →ₐ[ℤ] End0 A) (End.ofHom f)) :=
   hf.isUnit_includeRight ℚ
-
-/-- An element `x` of the rational endomorphism algebra is a unit exactly when the integral
-endomorphism `f = n • x`, for a nonzero integer `n`, is an isogeny. -/
-theorem isUnit_iff_isIsogeny_of_one_tmul_eq_zsmul {x : End0 A} {n : ℤ} (hn : n ≠ 0) {f : A ⟶ A}
-    (h : (1 : ℚ) ⊗ₜ[ℤ] End.ofHom f = n • x) : IsUnit x ↔ IsIsogeny f := by
-  rw [← isUnit_smul_iff (Units.mk0 (n : ℚ) (Int.cast_ne_zero.mpr hn)) x, Units.smul_mk0,
-    Int.cast_smul_eq_zsmul, ← h, ← isIso_rat_coefficientFunctor_map_iff_isIsogeny]
-  exact isUnit_includeRight_iff_isIso_coefficientFunctor_map ℚ
 
 /-- The rational endomorphism algebra of an abelian variety of nonzero dimension is nontrivial: no
 nonzero integer multiple of the identity is the zero homomorphism. -/
