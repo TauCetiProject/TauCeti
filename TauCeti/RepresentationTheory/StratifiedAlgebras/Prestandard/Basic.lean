@@ -106,8 +106,11 @@ theorem isPrestandardlyStratified_iff :
       (standardObjects_monotone D.P (Set.subset_univ _)) _ (h.hasFiniteFlag_P i),
       fun i _ hij ↦ ext_eq_zero_of_hasFiniteFlag D.P (h i) (fun _ _ _ ↦ inferInstance) hij⟩
   · rintro ⟨hp, he⟩ i
-    exact hasFiniteFlag_standardObjects_Ioi_standardKernel_of_ext_eq_zero D.P i
-      (((hasFiniteFlag_P_iff D i).mp (hp i)).2) he
+    refine hasFiniteFlag_standardObjects_Ioi_standardKernel_of_ext_eq_zero D.P i
+      ((hasFiniteFlag_P_iff D i).mp (hp i)).2 ?_
+    rintro k (rfl | hk) j hj
+    · exact he _ _ hj
+    · exact he _ _ fun hkj ↦ hj (lt_trans hk hkj)
 
 end Preorder
 

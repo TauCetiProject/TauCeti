@@ -53,6 +53,17 @@ theorem ker_eq_standardKernel_of_triangular (i : I)
       (fun _ _ _ ↦ inferInstance) (fun j hj _ ↦ ⟨q j, hq j hj⟩))
     ((standardKernel_le_ker_iff_supportedOn_range D i (q i)).mpr hs)
 
+/-- If the target at `i` is lower-supported, a flag of the kernel by higher candidates
+identifies the standard kernel. Only the higher presentations need to be epimorphisms. -/
+theorem ker_eq_standardKernel_of_supportedOn_of_filteredBy (i : I)
+    (hs : D.supportedOn (Set.Iic i) (V i))
+    (hk : ExactStructure.filteredBy V (Set.Ioi i) (ModuleCat.of R (LinearMap.ker (q i).hom)))
+    (hq : ∀ j ∈ Set.Ioi i, Epi (q j)) :
+    LinearMap.ker (q i).hom = standardKernel D.P i :=
+  ker_eq_standardKernel_of_triangular D q i
+    ((D.supportedOn _).prop_of_mono (ModuleCat.ofHom (LinearMap.range (q i).hom).subtype) hs)
+    hk hq
+
 variable [∀ i, Epi (q i)]
 
 /-- Triangular presentations of lower-supported candidates give a prestandard
@@ -62,9 +73,8 @@ theorem isPrestandardlyStratified_of_hasFiniteFlag_ker
     (hk : ∀ i, (ExactStructure.abelian _).hasFiniteFlag (ObjectProperty.ofObjOn V (Set.Ioi i))
       (ModuleCat.of R (LinearMap.ker (q i).hom))) :
     IsPrestandardlyStratified D := by
-  have he (i : I) := ker_eq_standardKernel_of_triangular D q i
-    ((D.supportedOn _).prop_of_mono (ModuleCat.ofHom (LinearMap.range (q i).hom).subtype) (hs i))
-    (hk i) (fun _ _ ↦ inferInstance)
+  have he (i : I) := ker_eq_standardKernel_of_supportedOn_of_filteredBy D q i
+    (hs i) (hk i) (fun _ _ ↦ inferInstance)
   rw [isPrestandardlyStratified_def]
   intro i
   have hV : standardObjects D.P (Set.Ioi i) = ObjectProperty.ofObjOn V (Set.Ioi i) :=
@@ -88,9 +98,8 @@ theorem isQuasihereditary_of_hasFiniteFlag_ker [PartialOrder I]
     ⟨fun hz ↦ (isZero_standardQuotient_iff D i).mp hz le_rfl, ?_⟩⟩
   intro f hf
   let e := standardQuotientIsoOfKerEq D.P i (q i)
-    (ker_eq_standardKernel_of_triangular D q i
-      ((D.supportedOn _).prop_of_mono (ModuleCat.ofHom (LinearMap.range (q i).hom).subtype) (hs i))
-      (hk i) (fun _ _ ↦ inferInstance))
+    (ker_eq_standardKernel_of_supportedOn_of_filteredBy D q i (hs i) (hk i)
+      (fun _ _ ↦ inferInstance))
   have h := hEnd i (e.inv ≫ f ≫ e.hom)
     (fun hz ↦ hf ((comp_eq_zero_iff_of_mono e.hom).mp ((comp_eq_zero_iff_of_epi e.inv).mp hz)))
   exact (isIso_comp_right_iff _ _).mp ((isIso_comp_left_iff _ _).mp h)

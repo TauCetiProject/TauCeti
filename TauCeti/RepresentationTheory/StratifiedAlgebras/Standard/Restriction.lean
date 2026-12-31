@@ -69,18 +69,18 @@ end Restrict
 variable {R : Type u} [Ring R] {I : Type w} [Preorder I] (P : I → ModuleCat.{v} R)
   [HasExt.{t} (ModuleCat.{v} R)]
 
-/-- If the kernel is standard-filtered, directed first extensions force all its
-factors to lie strictly above the label. -/
+/-- A standard-filtered kernel at `i` has a flag by strictly higher standards if first
+extensions from `i` and the strictly higher labels to labels outside that upper set vanish. -/
 theorem hasFiniteFlag_standardObjects_Ioi_standardKernel_of_ext_eq_zero
     [∀ i, Projective (P i)] (i : I)
     (hK : (ExactStructure.abelian _).hasFiniteFlag (standardObjects P Set.univ)
       (ModuleCat.of R (standardKernel P i)))
-    (he : ∀ i j, ¬ i < j →
-      ∀ x : Ext.{t} (standardQuotient P i) (standardQuotient P j) 1, x = 0) :
+    (he : ∀ k ∈ insert i (Set.Ioi i), ∀ j ∉ Set.Ioi i,
+      ∀ x : Ext.{t} (standardQuotient P k) (standardQuotient P j) 1, x = 0) :
     (ExactStructure.abelian _).hasFiniteFlag (standardObjects P (Set.Ioi i))
       (ModuleCat.of R (standardKernel P i)) :=
   hasFiniteFlag_standardObjects_of_hom_eq_zero P hK
-    (fun k hk j hj ↦ he k j fun hkj ↦ hj (lt_trans hk hkj)) fun j hj ↦
-    (ext_standardQuotient_eq_zero_iff P hj).mp (he i j hj)
+    (fun k hk ↦ he k (Set.mem_insert_of_mem i hk)) fun j hj ↦
+    (ext_standardQuotient_eq_zero_iff P hj).mp (he i (Set.mem_insert _ _) j hj)
 
 end TauCeti.StratifiedAlgebras
