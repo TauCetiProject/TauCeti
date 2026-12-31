@@ -48,7 +48,7 @@ end TauCeti
 namespace Complex
 
 /-- For purely imaginary `s` and any `a`, `e^{s (z - a)} = O(e^{|Im s| |Im z|})` along any
-filter, with the constant `e^{|Im s| |Im a|}`. -/
+filter. -/
 theorem isBigO_cexp_mul_sub {l : Filter ℂ} {s : ℂ} (hs : s.re = 0) (a : ℂ) :
     (fun z ↦ cexp (s * (z - a))) =O[l] fun z ↦ Real.exp (|s.im| * |z.im|) := by
   have hs' : s = I * s.im := by
@@ -61,7 +61,7 @@ theorem isBigO_cexp_mul_sub {l : Filter ℂ} {s : ℂ} (hs : s.re = 0) (a : ℂ)
   rw [sub_im, add_comm |a.im|]
   exact abs_sub _ _
 
-/-- `cos (z - a) = O(e^{|Im z|})` along any filter, with the constant `e^{|Im a|}`. -/
+/-- `cos (z - a) = O(e^{|Im z|})` along any filter. -/
 theorem isBigO_cos_sub {l : Filter ℂ} (a : ℂ) :
     (fun z ↦ cos (z - a)) =O[l] fun z ↦ Real.exp |z.im| := by
   refine IsBigO.of_bound (Real.exp |a.im|) (Eventually.of_forall fun z ↦ ?_)
@@ -70,7 +70,7 @@ theorem isBigO_cos_sub {l : Filter ℂ} (a : ℂ) :
   rw [sub_im]
   exact abs_sub _ _
 
-/-- `sin (z - a) = O(e^{|Im z|})` along any filter, with the constant `e^{|Im a|}`. -/
+/-- `sin (z - a) = O(e^{|Im z|})` along any filter. -/
 theorem isBigO_sin_sub {l : Filter ℂ} (a : ℂ) :
     (fun z ↦ sin (z - a)) =O[l] fun z ↦ Real.exp |z.im| := by
   refine IsBigO.of_bound (Real.exp |a.im|) (Eventually.of_forall fun z ↦ ?_)
