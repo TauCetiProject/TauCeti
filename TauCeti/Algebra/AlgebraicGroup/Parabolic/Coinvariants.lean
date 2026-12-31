@@ -11,7 +11,6 @@ import TauCeti.Algebra.AlgebraicGroup.Connected.Irreducible
 import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Coinvariants
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.ProjectiveOrbit
-import TauCeti.LinearAlgebra.TensorProduct.Range
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
@@ -44,7 +43,6 @@ the subgroup cut out by `I` contains the subgroup cut out by `B`.
 public section
 
 open CategoryTheory AlgebraicGeometry
-open scoped TensorProduct
 
 namespace TauCeti.HopfIdeal
 
@@ -120,15 +118,9 @@ theorem IsParabolic.coinvariants_eq_bot {H : CommHopfAlgCat.{u} k} [Algebra.Smoo
   have : ConnectedSpace (PrimeSpectrum G) := hH.connectedSpace_algebraicClosureBaseChange
   obtain ⟨J, hJ, hIJ⟩ := hI.exists_le_isBorelOverAlgClosed
   have hbot := hJ.coinvariants_eq_bot_of_le (G := G) hIJ
-  -- Both sides are subspaces, so the inclusion may be checked over the algebraic closure.
-  refine eq_bot_iff.mpr fun x hx ↦ ?_
-  have hx' : (1 : K) ⊗ₜ[k] x ∈
-      (CommHopfAlgCat.baseChangeHopfIdeal (K := K) I).coinvariants :=
-    CommHopfAlgCat.tmul_mem_coinvariants_baseChangeHopfIdeal I 1 hx
-  rw [hbot] at hx'
-  obtain ⟨c, hc⟩ := Algebra.mem_bot.mp hx'
-  rw [← Subalgebra.mem_toSubmodule, ← Submodule.one_tmul_mem_baseChange_iff (A := K), ← hc,
-    Algebra.TensorProduct.algebraMap_apply]
-  exact Submodule.tmul_mem_baseChange_of_mem _ (one_mem (⊥ : Subalgebra k H))
+  -- Coinvariants commute with base change, and equality of subspaces may be checked after it.
+  rw [CommHopfAlgCat.coinvariants_baseChangeHopfIdeal, ← Subalgebra.baseChange_bot (R := k)] at hbot
+  exact Subalgebra.toSubmodule.injective (Submodule.baseChange_injective (A := K)
+    (by simpa only [Subalgebra.toSubmodule_baseChange] using congrArg Subalgebra.toSubmodule hbot))
 
 end TauCeti.HopfIdeal

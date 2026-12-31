@@ -12,7 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.Differential
 import TauCeti.Algebra.AlgebraicGroup.Connected.ComponentGroup.Degree
 import TauCeti.Algebra.AlgebraicGroup.Representation.Coinvariants
 import TauCeti.Algebra.AlgebraicGroup.Representation.Fixed
-import TauCeti.Algebra.AlgebraicGroup.Representation.Normal.SubgroupWeights
+import TauCeti.Algebra.AlgebraicGroup.Representation.Normal.EquivariantHom
 import TauCeti.Algebra.Coalgebra.Comodule.LinearHom.Basic
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 import TauCeti.LinearAlgebra.TensorProduct.Basis
@@ -51,7 +51,7 @@ whole group (`TauCeti.HopfIdeal.IsNormal.eq_bot_of_coinvariants_eq_bot`).
 
 public section
 
-open CategoryTheory WithConv
+open CategoryTheory
 open scoped TensorProduct
 
 namespace TauCeti.HopfIdeal
@@ -101,9 +101,7 @@ private theorem map_coact_of_coinvariants_eq_bot_of_finite [Module.Finite k M]
   -- The map `f` is a vector of the representation `Hom(M, N)` that the subgroup fixes.
   rw [← Comodule.mem_fixedSubcomodule_linearHom_iff, Comodule.mem_fixedSubcomodule,
     coact_eq_tmul_one_iff_of_coinvariants_eq_bot hI, ← GroupLike.val_one (R := k),
-    ← mem_weightSpace, mem_weightSpace_iff_endOfPoint, GroupLike.val_one]
-  refine (Comodule.endOfPoint_linearHom_one_tmul_eq_iff
-    (toConv (Ideal.Quotient.mkₐ k I.toIdeal)) f).mpr ?_
+    ← mem_weightSpace, mem_weightSpace_linearHom_one_iff]
   let q := Bialgebra.Quotient.mkBialgHom (R := k) I.toIdeal
   let : Comodule k (H ⧸ I.toIdeal) M := Comodule.Corestrict q.toCoalgHom
   let : Comodule k (H ⧸ I.toIdeal) M' := Comodule.Corestrict q.toCoalgHom
