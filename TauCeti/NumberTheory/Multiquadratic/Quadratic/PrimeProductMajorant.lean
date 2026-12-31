@@ -12,6 +12,8 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
 
+import TauCeti.Analysis.Real.Sqrt
+
 /-!
 # The prime-product majorant
 
@@ -29,9 +31,8 @@ effective lower bounds for class numbers of imaginary quadratic fields.
 
 ## Main results
 
-* `TauCeti.add_one_sub_two_mul_sqrt_eq`, `TauCeti.add_one_sub_two_mul_sqrt_pos`: for a real
-  `x ≥ 0`, the denominator `x + 1 - 2 √x` equals `(√x - 1)²`, and it is positive for a natural
-  number `p ≥ 2`.
+* `TauCeti.add_one_sub_two_mul_sqrt_pos`: for a natural number `p ≠ 1`, the denominator
+  `p + 1 - 2 √p` is positive.
 * `TauCeti.one_lt_add_one_div_add_one_sub_two_mul_sqrt`: for a natural number `p ≥ 2`, each factor
   is greater than `1`.
 * `TauCeti.primeProductMajorant_zero`, `TauCeti.primeProductMajorant_one`,
@@ -52,26 +53,21 @@ public section
 
 namespace TauCeti
 
-/-- For a real number `x ≥ 0`, the denominator `x + 1 - 2 √x` is the square `(√x - 1)²`. -/
-theorem add_one_sub_two_mul_sqrt_eq {x : ℝ} (hx : 0 ≤ x) :
-    x + 1 - 2 * Real.sqrt x = (Real.sqrt x - 1) ^ 2 := by
-  rw [sub_sq, Real.sq_sqrt hx]
-  ring
-
-/-- For a natural number `p ≥ 2`, the denominator `p + 1 - 2 √p` is positive. -/
-theorem add_one_sub_two_mul_sqrt_pos {p : ℕ} (hp : 2 ≤ p) :
+/-- For a natural number `p ≠ 1`, the denominator `p + 1 - 2 √p` is positive. -/
+theorem add_one_sub_two_mul_sqrt_pos {p : ℕ} (hp : p ≠ 1) :
     0 < (p : ℝ) + 1 - 2 * Real.sqrt p := by
-  have hp' : (2 : ℝ) ≤ p := by exact_mod_cast hp
-  have h1 : 1 < Real.sqrt p := by
-    rw [← Real.sqrt_one]
-    exact Real.sqrt_lt_sqrt zero_le_one (by linarith)
-  rw [add_one_sub_two_mul_sqrt_eq (Nat.cast_nonneg p)]
-  exact pow_pos (sub_pos.mpr h1) 2
+  have hne : Real.sqrt p ≠ 1 := by
+    rw [ne_eq, Real.sqrt_eq_one]
+    exact_mod_cast hp
+  have hsq := Real.sq_sqrt_sub_sqrt (a := (p : ℝ)) (b := 1) (Nat.cast_nonneg p) zero_le_one
+  rw [mul_one, Real.sqrt_one] at hsq
+  rw [← hsq]
+  exact sq_pos_of_ne_zero (sub_ne_zero.mpr hne)
 
 /-- For a natural number `p ≥ 2`, the factor `(p + 1) / (p + 1 - 2 √p)` is greater than `1`. -/
 theorem one_lt_add_one_div_add_one_sub_two_mul_sqrt {p : ℕ} (hp : 2 ≤ p) :
     1 < ((p : ℝ) + 1) / ((p : ℝ) + 1 - 2 * Real.sqrt p) := by
-  rw [one_lt_div (add_one_sub_two_mul_sqrt_pos hp)]
+  rw [one_lt_div (add_one_sub_two_mul_sqrt_pos (by omega))]
   have : 0 < Real.sqrt p := Real.sqrt_pos.mpr (by exact_mod_cast (show 0 < p by omega))
   linarith
 
