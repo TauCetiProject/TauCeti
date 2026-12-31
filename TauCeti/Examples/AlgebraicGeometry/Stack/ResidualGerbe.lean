@@ -40,15 +40,12 @@ variable (K : Type u) [Field K]
 
 /-- The closed substack `Spec K` of `Spec K[ε]` is not all of `Spec K[ε]`. -/
 theorem ofMono_residuePoint_ne_top : Substack.ofMono (residuePoint K) ≠ ⊤ := by
+  rw [Ne, Substack.ofMono_eq_top_iff, residuePoint_def, isIso_SpecMap_iff,
+    ConcreteCategory.isIso_iff_bijective]
+  -- The map `K[ε] ⟶ K` is not injective, since it sends `ε` to `0`.
   intro h
-  -- Otherwise the identity of `Spec K[ε]` factors through `Spec K`, and `ε = 0`.
-  have hid := Substack.top_prop ((ofScheme.objEquiv (Spec (.of (DualNumber K))) _).symm (𝟙 _))
-  rw [← h, Substack.ofMono_prop_iff, Equiv.apply_symm_apply] at hid
-  obtain ⟨t, ht⟩ := hid
-  obtain ⟨ψ, rfl⟩ := Spec.map_surjective t
-  rw [residuePoint_def, ← Spec.map_comp, ← Spec.map_id] at ht
-  have hε := congr(TrivSqZeroExt.snd ($(Spec.map_injective ht) (DualNumber.eps : DualNumber K)))
-  simp at hε
+  have hε : (DualNumber.eps : DualNumber K) = 0 := h.injective (by simp)
+  simpa using congr(TrivSqZeroExt.snd $hε)
 
 /-- The residual gerbe of `Spec K[ε]` at its point is `Spec K`. -/
 theorem residualGerbe_specDualNumber (t : Spec (.of K))

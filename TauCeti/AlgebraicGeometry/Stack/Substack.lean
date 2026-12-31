@@ -569,6 +569,19 @@ theorem isLocallyClosed_ofMono_iff :
     (ofMono j).IsLocallyClosed ↔ _root_.AlgebraicGeometry.IsImmersion j :=
   (isLocallyClosed_range_iff _ _).trans (StackInGroupoids.isImmersion_ofSheafMap_yoneda_map_iff j)
 
+/-- The substack given by a monomorphism of schemes `j` is the largest one exactly when `j` is an
+isomorphism. -/
+@[simp]
+theorem ofMono_eq_top_iff : ofMono j = ⊤ ↔ IsIso j := by
+  refine ⟨fun h ↦ ?_, fun _ ↦ top_unique (le_iff.2 fun T M _ ↦ (ofMono_prop_iff j M).2
+    ⟨StackInGroupoids.ofScheme.objEquiv S T M ≫ inv j, by simp⟩)⟩
+  -- The identity of `S` belongs to the largest substack, so it factors through `j`.
+  obtain ⟨t, ht⟩ := (ofMono_prop_iff j ((StackInGroupoids.ofScheme.objEquiv S S).symm (𝟙 S))).1
+    (by rw [h]; exact top_prop _)
+  rw [Equiv.apply_symm_apply] at ht
+  have : IsSplitEpi j := ⟨⟨t, ht⟩⟩
+  exact isIso_of_mono_of_isSplitEpi j
+
 variable {j} in
 /-- The substack given by `j` is contained in the one given by `k` exactly when `j` factors through
 `k`. -/

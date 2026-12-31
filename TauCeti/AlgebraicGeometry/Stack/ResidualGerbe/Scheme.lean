@@ -75,7 +75,6 @@ theorem residualGerbeExists_schemeEquivPointSet :
 
 /-- **Residual gerbes of schemes** (Stacks, Example 100.11.9). The residual gerbe of a scheme `S` at
 `s` is `Spec κ(s)`: its objects are the morphisms to `S` which factor through `Spec κ(s) ⟶ S`. -/
-@[simp]
 theorem residualGerbe_schemeEquivPointSet
     (h : ResidualGerbeExists (X := ofScheme S) (schemeEquivPointSet S s)) :
     residualGerbe h = Substack.ofMono (S.fromSpecResidueField s) := by

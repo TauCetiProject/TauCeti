@@ -51,6 +51,9 @@ diagonal; the residual gerbe itself is always an algebraic stack.
   contains `x` and whose inclusion is a monomorphism.
 * `StackInGroupoids.residualGerbe_prop_iff_toPoint_eq`: a field-valued object belongs to the
   residual gerbe at `x` exactly when it represents `x`.
+* `StackInGroupoids.residualGerbeExists_of_hasFppfPoint`,
+  `StackInGroupoids.residualGerbe_eq_top_iff`: the algebraic stacks which are their own residual
+  gerbe.
 * `StackInGroupoids.residualGerbeExists_pointSetMap_iff`,
   `StackInGroupoids.comap_residualGerbe_pointSetMap`: residual gerbes and monomorphisms.
 * `StackInGroupoids.residualGerbe_le_comap`: functoriality.
@@ -158,6 +161,15 @@ theorem range_ι (hf : f.IsResidualGerbe x) :
 
 end IsResidualGerbe
 
+/-- The identity of `X` is a residual gerbe at a point of `X` exactly when `X` is an algebraic stack
+with an fppf point. -/
+@[simp]
+theorem isResidualGerbe_id_iff {x : X.toSchPseudofunctor.pointSet} :
+    IsResidualGerbe (Pseudofunctor.StrongTrans.id X.toSchPseudofunctor) x ↔
+      IsAlgebraicStack X ∧ HasFppfPoint X.toSchPseudofunctor :=
+  ⟨fun h ↦ ⟨h.isAlgebraicStack, h.hasFppfPoint⟩, fun h ↦
+    ⟨h.1, isMonomorphism_id X, h.2, x, congrFun (pointSetMap_id X.toSchPseudofunctor) x⟩⟩
+
 /-- **Residual gerbes and monomorphisms.** Let `j : X ⟶ X'` be a monomorphism. A morphism
 `f : Y ⟶ X` is a residual gerbe at `x` exactly when `f ≫ j` is a residual gerbe at `j x`. -/
 theorem isResidualGerbe_vcomp_iff {f : Y.Hom X} {j : X.Hom X'} (hj : j.IsMonomorphism)
@@ -196,6 +208,13 @@ theorem residualGerbeExists_iff :
 theorem Hom.IsResidualGerbe.residualGerbeExists {f : Y.Hom X} (hf : f.IsResidualGerbe x) :
     ResidualGerbeExists x :=
   ⟨Y, f, hf⟩
+
+/-- If `X` is itself an algebraic stack with an fppf point, its residual gerbe exists at every point
+`x`. It is all of `X`, by `residualGerbe_eq_top_iff`. -/
+theorem residualGerbeExists_of_hasFppfPoint (hX : IsAlgebraicStack X)
+    (hX' : HasFppfPoint X.toSchPseudofunctor) (x : X.toSchPseudofunctor.pointSet) :
+    ResidualGerbeExists x :=
+  (Hom.isResidualGerbe_id_iff.2 ⟨hX, hX'⟩).residualGerbeExists
 
 /-- The *residual gerbe* of `X` at `x`, if it exists: the unique substack of `X` whose inclusion is
 a residual gerbe at `x` (compare Stacks, Definition 100.11.8). -/

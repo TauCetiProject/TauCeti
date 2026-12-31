@@ -16,8 +16,9 @@ import TauCeti.AlgebraicGeometry.Stack.Monomorphism.Rigidity
 A stack `Y` *has an fppf point* if there are a field `K` and a morphism `Spec K ⟶ Y` which is
 surjective, flat and locally of finite presentation. Such a stack has exactly one point.
 
-These stacks are rigid: a substack of `Y` which has a point and whose inclusion is a monomorphism is
-all of `Y` (Stacks, Lemma 100.11.4). Hence a morphism `f : Y ⟶ X` factors through every such
+These stacks are rigid: a monomorphism to `Y` from a stack which has a point is an equivalence
+(Stacks, Lemma 100.11.4). In particular a substack of `Y` which has a point and whose inclusion is a
+monomorphism is all of `Y`. Hence a morphism `f : Y ⟶ X` factors through every such
 substack `W` of `X` whose support meets the image of `f`. This is what makes the residual gerbe at a
 point of a stack unique, and what makes residual gerbes functorial.
 
@@ -34,7 +35,9 @@ locally Noetherian and has exactly one point. This file does not prove that equi
 * `TauCeti.AlgebraicGeometry.SchPseudofunctor.HasFppfPoint.nonempty_unique_pointSet`: a stack with
   an fppf point has exactly one point.
 * `TauCeti.AlgebraicGeometry.SchPseudofunctor.hasFppfPoint_ofScheme_iff`: the case of schemes.
-* `TauCeti.AlgebraicGeometry.SchPseudofunctor.HasFppfPoint.eq_top_of_nonempty_support`: rigidity.
+* `TauCeti.AlgebraicGeometry.SchPseudofunctor.HasFppfPoint.isFiberwiseEquiv`: rigidity.
+* `TauCeti.AlgebraicGeometry.SchPseudofunctor.HasFppfPoint.eq_top_of_nonempty_support`: rigidity for
+  substacks.
 * `TauCeti.AlgebraicGeometry.SchPseudofunctor.HasFppfPoint.comap_eq_top`: factorization of morphisms
   through substacks.
 
@@ -130,16 +133,22 @@ namespace HasFppfPoint
 
 variable {X Y : StackInGroupoids.{u}}
 
-/-- **Rigidity** (Stacks, Lemma 100.11.4). Let `Y` be a stack with an fppf point. A substack of `Y`
-which has a point, and whose inclusion is a monomorphism, is all of `Y`. -/
-theorem eq_top_of_nonempty_support (hY : HasFppfPoint Y.toSchPseudofunctor) {W : Substack Y}
-    (hW : W.ι.IsMonomorphism) (h : W.support.Nonempty) : W = ⊤ := by
+/-- **Rigidity** (Stacks, Lemma 100.11.4). Let `Y` be a stack with an fppf point. A monomorphism
+`f : X ⟶ Y` from a stack `X` which has a point is an equivalence. -/
+theorem isFiberwiseEquiv (hY : HasFppfPoint Y.toSchPseudofunctor) {f : X.Hom Y}
+    (hf : f.IsMonomorphism) (h : Nonempty X.toSchPseudofunctor.pointSet) : f.IsFiberwiseEquiv := by
   obtain ⟨K, _, p, hp, hs⟩ := hY
   have := isLocallyEssSurj_of_flat_of_surjective p hp hs
+  obtain ⟨x⟩ := h
+  obtain ⟨x, -⟩ := FieldValuedObject.toPoint_surjective _ x
+  exact hf.isFiberwiseEquiv_of_isLocallyEssSurj p x.obj
+
+/-- **Rigidity for substacks.** Let `Y` be a stack with an fppf point. A substack of `Y` which has a
+point, and whose inclusion is a monomorphism, is all of `Y`. -/
+theorem eq_top_of_nonempty_support (hY : HasFppfPoint Y.toSchPseudofunctor) {W : Substack Y}
+    (hW : W.ι.IsMonomorphism) (h : W.support.Nonempty) : W = ⊤ := by
   rw [Substack.support_def, Set.range_nonempty_iff_nonempty] at h
-  obtain ⟨w⟩ := h
-  obtain ⟨w, -⟩ := FieldValuedObject.toPoint_surjective _ w
-  exact Substack.isFiberwiseEquiv_ι_iff.1 (hW.isFiberwiseEquiv_of_isLocallyEssSurj p w.obj)
+  exact Substack.isFiberwiseEquiv_ι_iff.1 (hY.isFiberwiseEquiv hW h)
 
 /-- Let `Y` be a stack with an fppf point, and let `W` be a substack of `X` whose inclusion is a
 monomorphism. If a morphism `f : Y ⟶ X` sends a point of `Y` into the support of `W`, then all the
