@@ -57,6 +57,10 @@ differentials on `PGLₙ`-opers. The characters `χ` are arbitrary, and need not
   `leftLinearFirstOrderTransportOperSpecialLinear_δₗ_hom_twistElem`, in the namespace
   `TauCeti.CurrentAlgebra`: the lineators are multiplication by `1 - e g⁻¹ (b (g, ξ))` and by
   `1 + e g⁻¹ (b (g, ξ))`.
+* `leftLinearMixedTransportOperSpecialLinear_μₗ_hom_twistElem` and
+  `leftLinearMixedTransportOperSpecialLinear_δₗ_hom_twistElem`, in the same namespace: the lineators
+  of `T(ξ, η)` are multiplication by `1 - e f g⁻¹ (β g)` and by `1 + e f g⁻¹ (β g)`, where
+  `β g = D_ξ (b (g, η)) - D_η (b (g, ξ)) + ⁅b (g, ξ), b (g, η)⁆`.
 * `isLeftLinear_firstOrderTransportBaseChangeIso_operSpecialLinear_hom`, in the same namespace: the
   comparison of `T(ξ)` with base change along `R → S` is equivariant for the loops with coefficients
   in `R`.
@@ -88,7 +92,7 @@ open CategoryTheory MonoidalCategory LieAlgebra TauCeti.LaurentCoordinateAlgebra
   TauCeti.derivationLieAlgebra
 open CategoryTheory.Functor.LaxLeftLinear (μₗ)
 open CategoryTheory.Functor.OplaxLeftLinear (δₗ)
-open scoped LaurentSeries TensorProduct ModuleCat.Algebra
+open scoped LaurentSeries TensorProduct ModuleCat.Algebra MonoidalLeftAction
 
 -- The coefficientwise algebra structure matches the module used by the tensor product.
 attribute [local instance 1100] HahnSeries.instAlgebra
@@ -258,6 +262,69 @@ theorem leftLinearMixedTransportOperSpecialLinear_eq :
         (isInnerCorrection_baseChange_completedLevelDividedDerivation_sugawaraOperLift_specialLinear
           h η) hχ :=
   (rfl)
+
+-- As in the first-order case, the next two lemmas are not simp lemmas: the simpNF linter rejects
+-- the attribute on the first, and the second is treated in the same way.
+-- Restriction of scalars does not change the carrier, so elements of `M` are also elements of
+-- `T(ξ, η) M`. The statements check this in two steps, through `y` and `z` in the restriction along
+-- the first two of the four automorphisms, since checking it in one step is too slow.
+
+/-- The lax lineator `T_g (T(ξ, η) M) ⟶ T(ξ, η) (T_g M)`, for the twists `T_g`, multiplies the
+elements of `M` by `1 - e f g⁻¹ (β g)`, where
+`β g = D_ξ (b (g, η)) - D_η (b (g, ξ)) + ⁅b (g, ξ), b (g, η)⁆`. -/
+theorem leftLinearMixedTransportOperSpecialLinear_μₗ_hom_twistElem
+    (c : Discrete (Derivation.adjointFormStabilizer S⸨X⸩ Φ))
+    (M : (relativeDiscreteCentralCharacterModules.{v} χ).FullSubcategory) (x : M.obj) :
+    letI ρ := baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs a
+    letI b := baseChangeLoopOperCorrection S h
+    letI := relativeDiscreteCentralCharacterMonoidalLeftActionLoop.{v} χ
+      baseChangeLoopCompletedEnvelopingRingAut_specialLinear_one_tmul_center
+    letI := relativeDiscreteCentralCharacterMonoidalLeftActionLoop.{v} χ'
+      baseChangeLoopCompletedEnvelopingRingAut_specialLinear_one_tmul_center
+    letI := leftLinearMixedTransportOperSpecialLinear.{v} h he ξ hf η hχ
+    letI φ := firstOrderAlgEquiv e he (baseChange S (D₀ ξ : derivationLieAlgebra K Û))
+    letI ψ := firstOrderAlgEquiv f hf (baseChange S (D₀ η : derivationLieAlgebra K Û))
+    letI y : (ModuleCat.restrictScalars.{v} ψ.toRingHom).obj
+        ((ModuleCat.restrictScalars.{v} φ.toRingHom).obj M.obj) := x
+    letI z : (ModuleCat.restrictScalars.{v} ψ.toRingHom).obj
+        ((ModuleCat.restrictScalars.{v} φ.toRingHom).obj (c ⊙ₗ M).obj) :=
+      ρ.twistElem c ((1 - (e * f) • (ρ c.as).symm
+        ((baseChange S (D₀ ξ : derivationLieAlgebra K Û)).val (b η c.as) -
+          (baseChange S (D₀ η : derivationLieAlgebra K Û)).val (b ξ c.as) +
+          (b ξ c.as * b η c.as - b η c.as * b ξ c.as))) • x)
+    (μₗ (mixedTransportOperSpecialLinear.{v} h he ξ hf η hχ) c M).hom.hom
+        (ρ.twistElem c (X := ((mixedTransportOperSpecialLinear.{v} h he ξ hf η hχ).obj M).obj) y) =
+      z :=
+  -- The structure is by definition the one of `leftLinearMixedTransport`.
+  leftLinearMixedTransport_μₗ_hom_twistElem _ _ _ he hf _ _ _ _ hχ c M x
+
+/-- The oplax lineator `T(ξ, η) (T_g M) ⟶ T_g (T(ξ, η) M)`, for the twists `T_g`, multiplies the
+elements of `M` by `1 + e f g⁻¹ (β g)`, where
+`β g = D_ξ (b (g, η)) - D_η (b (g, ξ)) + ⁅b (g, ξ), b (g, η)⁆`. -/
+theorem leftLinearMixedTransportOperSpecialLinear_δₗ_hom_twistElem
+    (c : Discrete (Derivation.adjointFormStabilizer S⸨X⸩ Φ))
+    (M : (relativeDiscreteCentralCharacterModules.{v} χ).FullSubcategory) (x : M.obj) :
+    letI ρ := baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs a
+    letI b := baseChangeLoopOperCorrection S h
+    letI := relativeDiscreteCentralCharacterMonoidalLeftActionLoop.{v} χ
+      baseChangeLoopCompletedEnvelopingRingAut_specialLinear_one_tmul_center
+    letI := relativeDiscreteCentralCharacterMonoidalLeftActionLoop.{v} χ'
+      baseChangeLoopCompletedEnvelopingRingAut_specialLinear_one_tmul_center
+    letI := leftLinearMixedTransportOperSpecialLinear.{v} h he ξ hf η hχ
+    letI φ := firstOrderAlgEquiv e he (baseChange S (D₀ ξ : derivationLieAlgebra K Û))
+    letI ψ := firstOrderAlgEquiv f hf (baseChange S (D₀ η : derivationLieAlgebra K Û))
+    letI y : (ModuleCat.restrictScalars.{v} ψ.toRingHom).obj
+        ((ModuleCat.restrictScalars.{v} φ.toRingHom).obj (c ⊙ₗ M).obj) := ρ.twistElem c x
+    letI z : (ModuleCat.restrictScalars.{v} ψ.toRingHom).obj
+        ((ModuleCat.restrictScalars.{v} φ.toRingHom).obj M.obj) :=
+      (1 + (e * f) • (ρ c.as).symm
+        ((baseChange S (D₀ ξ : derivationLieAlgebra K Û)).val (b η c.as) -
+          (baseChange S (D₀ η : derivationLieAlgebra K Û)).val (b ξ c.as) +
+          (b ξ c.as * b η c.as - b η c.as * b ξ c.as))) • x
+    (δₗ (mixedTransportOperSpecialLinear.{v} h he ξ hf η hχ) c M).hom.hom y =
+      ρ.twistElem c (X := ((mixedTransportOperSpecialLinear.{v} h he ξ hf η hχ).obj M).obj) z :=
+  -- The structure is by definition the one of `leftLinearMixedTransport`.
+  leftLinearMixedTransport_δₗ_hom_twistElem _ _ _ he hf _ _ _ _ hχ c M x
 
 variable {ξ η} in
 /-- **Mixed transport along `ξ` and `η` is transport along the bracket, equivariantly.** Let
