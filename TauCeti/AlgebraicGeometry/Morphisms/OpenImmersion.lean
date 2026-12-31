@@ -26,6 +26,10 @@ exactly when it restricts to zero on the image `j ''ᵁ (j ⁻¹ᵁ W)`
 An open immersion out of an empty scheme has empty range
 (`AlgebraicGeometry.Scheme.Hom.opensRange_eq_bot_of_isEmpty`).
 
+If `g : X ⟶ T` sends a point `x` into the range of an open immersion `j : U ⟶ T`, then `g`
+restricted to some affine neighbourhood of `x` factors through `j`
+(`AlgebraicGeometry.Scheme.Hom.exists_affineOpens_lift`).
+
 Composing an open immersion with a further morphism gives an isomorphism exactly when the
 inclusion of its image gives an isomorphism with the same morphism
 (`AlgebraicGeometry.Scheme.Hom.isIso_opensRange_ι_comp_iff`).
@@ -140,6 +144,20 @@ when composing with the open immersion does. -/
 theorem Hom.isIso_opensRange_ι_comp_iff {U X S : Scheme.{u}} (s : U ⟶ X)
     [IsOpenImmersion s] (f : X ⟶ S) : IsIso (s.opensRange.ι ≫ f) ↔ IsIso (s ≫ f) := by
   rw [← s.isoOpensRange_inv_comp, Category.assoc, isIso_comp_left_iff]
+
+/-- If `g : X ⟶ T` sends `x` into the range of an open immersion `j : U ⟶ T`, then there are an
+affine open neighbourhood `V` of `x` and a morphism `h : V ⟶ U` with `h ≫ j` equal to the
+restriction of `g` to `V`. -/
+theorem Hom.exists_affineOpens_lift {X T U : Scheme.{u}} (g : X ⟶ T) (j : U ⟶ T)
+    [IsOpenImmersion j] {x : X} (hx : g x ∈ Set.range j) :
+    ∃ (V : X.affineOpens) (h : V.val.toScheme ⟶ U), x ∈ V.val ∧ h ≫ j = V.val.ι ≫ g := by
+  obtain ⟨V, hV, hxV, hVU⟩ :=
+    exists_isAffineOpen_mem_and_subset (U := g ⁻¹ᵁ j.opensRange) (x := x) hx
+  have hr : Set.range (V.ι ≫ g) ⊆ Set.range j := by
+    rintro _ ⟨y, rfl⟩
+    rw [Scheme.Hom.comp_apply]
+    exact hVU y.property
+  exact ⟨⟨V, hV⟩, IsOpenImmersion.lift j (V.ι ≫ g) hr, hxV, IsOpenImmersion.lift_fac _ _ _⟩
 
 /-- The range of a composite of scheme morphisms lies in the range of the second morphism. -/
 theorem Hom.range_comp_subset_range {T Y X : Scheme.{u}} (g : T ⟶ Y) (x : Y ⟶ X) :

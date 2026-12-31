@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.Gauss
 public import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
 public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Terminating.Basic
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Clausen
 import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.Data.Nat.Choose.Central
 import TauCeti.RingTheory.Polynomial.Pochhammer
@@ -88,37 +89,10 @@ theorem coeff_mk_ordinaryHypergeometricCoefficient_sq_recurrence [CharZero K] (a
   have hu := mk_ordinaryHypergeometricCoefficient_gaussEquation_eulerOperator a b c
     fun k hk => hc k (by rw [hk, neg_neg])
   generalize mk (ordinaryHypergeometricCoefficient a b c) = u at hu ⊢
-  -- The Euler operator `θ = X * d⁄dX`, as a derivation `D`
-  obtain ⟨D, hD⟩ : ∃ D : Derivation K K⟦X⟧ K⟦X⟧, ∀ f, X * d⁄dX f = D f :=
-    ⟨(X : K⟦X⟧) • d⁄dX, fun f => by rw [smul_apply, smul_eq_mul]⟩
-  have hDC (k : K) : D (C k) = 0 := by rw [← hD, derivative_C, mul_zero]
-  have hDX : D X = X := by rw [← hD, derivative_X, mul_one]
-  have hcoeff (m : ℕ) (f : K⟦X⟧) : coeff m (D f) = m * coeff m f := by
-    rw [← hD, coeff_X_mul_derivative]
-  simp only [hD] at hu
-  have hu' := congrArg D hu
-  simp only [map_add, Derivation.leibniz, smul_eq_mul, hDC, hDX, mul_zero, add_zero] at hu'
-  have h1 : D (u ^ 2) = C 2 * (u * D u) := by
-    rw [sq, Derivation.leibniz, smul_eq_mul, map_ofNat]; ring
-  have h2 : D (D (u ^ 2)) = C 2 * (D u ^ 2 + u * D (D u)) := by
-    rw [h1]; simp only [Derivation.leibniz, smul_eq_mul, hDC]; ring
-  have h3 : D (D (D (u ^ 2))) = C 2 * (3 * D u * D (D u) + u * D (D (D u))) := by
-    rw [h2, sq]; simp only [map_add, Derivation.leibniz, smul_eq_mul, hDC]; ring
-  have hY : D (D (D (u ^ 2))) + C (3 * (c - 1)) * D (D (u ^ 2)) +
-        C (2 * (c - 1) ^ 2) * D (u ^ 2) -
-      X * (C 2 * D (D (D (u ^ 2))) + C (3 * (a + b + c - 1)) * D (D (u ^ 2)) +
-        C (4 * a * b + 4 * a * c + 4 * b * c - 3 * a - 3 * b - c + 1) * D (u ^ 2) +
-        C (2 * a * b * (2 * c - 1)) * u ^ 2) +
-      X * (X * (D (D (D (u ^ 2))) + C (3 * (a + b)) * D (D (u ^ 2)) +
-        C (2 * (a + b) ^ 2 + 4 * (a * b)) * D (u ^ 2) +
-        C (4 * (a * b) * (a + b)) * u ^ 2)) = 0 := by
-    rw [h3, h2, h1]
-    simp only [map_mul, map_sub, map_add, map_pow, map_ofNat, map_one] at hu hu' ⊢
-    linear_combination (2 * (1 - X) * u) * hu' +
-      (6 * (1 - X) * D u + (4 * (C c - 1 - X * (C a + C b)) + 2 * X) * u) * hu
+  have hY := symmetricSquareEquation_of_gaussEquation hu
   have h := congrArg (coeff (n + 2)) hY
-  simp only [LinearMap.map_add, LinearMap.map_sub, coeff_succ_X_mul, coeff_C_mul, hcoeff,
-    map_zero] at h
+  simp only [LinearMap.map_add, LinearMap.map_sub, coeff_succ_X_mul, coeff_C_mul,
+    coeff_X_mul_derivative, coeff_derivative, map_zero] at h
   push_cast at h
   linear_combination h
 
@@ -141,17 +115,11 @@ private theorem succ_mul_squareTerm_succ [CharZero K] (a b c : K) (j m : ℕ) :
   have hm : (m : K) + 1 ≠ 0 := Nat.cast_add_one_ne_zero m
   simp only [squareTerm, ← add_assoc, ascPochhammer_succ_eval, Nat.factorial_succ, Nat.cast_mul,
     Nat.cast_add, Nat.cast_one]
-  generalize (m ! : K) = M
-  generalize (j.centralBinom : K) = f
-  generalize (ascPochhammer K j).eval a = P
-  generalize (ascPochhammer K j).eval b = Q
-  generalize (ascPochhammer K j).eval (a + b - c + 1 / 2) = R
-  generalize (ascPochhammer K (j + m)).eval (c - 1 / 2) = S
-  generalize (ascPochhammer K m).eval (2 * a + 2 * j) = A
-  generalize (ascPochhammer K m).eval (2 * b + 2 * j) = B
-  generalize (-1 : K) ^ j = s
-  rw [← mul_div_assoc, ← mul_div_assoc, mul_div_mul_left _ _ hm]
-  ring
+  have cancel (t : K) : (m + 1) * (t / ((m + 1) * m !)) = t / m ! := by
+    field_simp
+  rw [cancel, ← mul_div_assoc]
+  congr 1
+  ac_rfl
 
 /-- The factor `r` of the telescoping certificate `G(n, j + 1) = r(n, j) K(n, j)`. -/
 private def certificateFactor (a b c : K) (n j : ℕ) : K :=
@@ -181,36 +149,23 @@ private theorem succ_mul_certificateFactor_mul_squareTerm [CharZero K] (a b c : 
   simp only [squareTerm, certificateFactor_two_mul_add_add_one, hshift, hsucc]
   simp only [ascPochhammer_succ_eval j, Nat.factorial_succ, Nat.cast_mul, Nat.cast_add,
     Nat.cast_one, pow_succ (-1 : K)]
-  -- With every factor an atom, both sides are monomials.
   rw [← mul_add 2 a, ← mul_add 2 b]
-  generalize (ascPochhammer K (m + 1)).eval (2 * (a + j)) = A at ha ⊢
-  generalize (ascPochhammer K (m + 1)).eval (2 * (b + j)) = B at hb ⊢
-  generalize (ascPochhammer K m).eval (2 * (a + j) + 2) = A' at ha ⊢
-  generalize (ascPochhammer K m).eval (2 * (b + j) + 2) = B' at hb ⊢
-  generalize 2 * (a + (j : K)) + m + 1 = x at ha ⊢
-  generalize 2 * (b + (j : K)) + m + 1 = y at hb ⊢
-  generalize 2 * (a + (j : K)) + 1 = x' at ha ⊢
-  generalize 2 * (b + (j : K)) + 1 = y' at hb ⊢
-  generalize a + (j : K) = p at ha ⊢
-  generalize b + (j : K) = q at hb ⊢
-  generalize a + b - c + 1 / 2 + (j : K) = ρ
-  generalize 2 * c + 2 * (j : K) + m = γ
-  generalize 2 * (j : K) + 1 = δ at hj ⊢
-  generalize (j : K) + 1 = j' at hj ⊢
-  generalize (m : K) + 1 = m' at hm ⊢
-  have hAB := congrArg₂ (· * ·) ha hb
-  generalize (ascPochhammer K j).eval a = P
-  generalize (ascPochhammer K j).eval b = Q
-  generalize (ascPochhammer K j).eval (a + b - c + 1 / 2) = R
-  generalize (ascPochhammer K (j + (m + 1))).eval (c - 1 / 2) = S
-  generalize (j.centralBinom : K) = f at hj ⊢
-  generalize ((j + 1).centralBinom : K) = g at hj ⊢
-  generalize (m ! : K) = M
-  generalize (-1 : K) ^ j = s
-  rw [← mul_div_assoc, ← mul_div_assoc, mul_div_mul_left _ _ hm]
-  linear_combination
-    (δ * γ * ρ / 2 * (s * P * Q * R * S * f) / M) * hAB -
-    (γ * ρ * x' * y' * p * q * A' * B' * (s * P * Q * R * S) / M) * hj
+  -- Clear only the outer denominators, leaving the Pochhammer arguments intact.
+  have clearDenoms (r t v : K) :
+      (m + 1) * (r / 2 * (t / ((m + 1) * m !))) = -(v / m !) ↔ r * t = -(2 * v) := by
+    have hf : (m ! : K) ≠ 0 := by exact_mod_cast m.factorial_ne_zero
+    field_simp
+  rw [← mul_div_assoc _ _ (m ! : K), clearDenoms]
+  simp only [mul_neg, neg_mul, mul_one, neg_neg]
+  -- Keep the factors opaque so that normalization does not expand the linear forms.
+  have combine {A B A' B' x y p q v w d e f g r t s P Q R S : K}
+      (hA : A * x = 2 * p * v * A') (hB : B * y = 2 * q * w * B') (hd : e * g = 2 * d * f) :
+      d * r * t * x * y * (s * P * Q * R * S * A * B * f) =
+        2 * (e * r * v * w * (s * (P * p) * (Q * q) * (R * t) * S * A' * B' * g)) := by
+    linear_combination
+      (d * r * t * s * P * Q * R * S * f) * congrArg₂ (· * ·) hA hB -
+      (2 * r * t * v * w * p * q * A' * B' * s * P * Q * R * S) * hd
+  exact combine ha hb hj
 
 /-- The step `(j, 0) → (j + 1, 0)` in the terms. -/
 private theorem certificateFactor_mul_squareTerm_zero (a b c : K) (j : ℕ) :
@@ -295,23 +250,11 @@ private theorem squareKernel_telescope_of_le [CharZero K] (a b c : K) (j m : ℕ
   rw [add_assoc (2 * j) m 2, add_assoc (2 * j) m 1, squareCertificate]
   simp only [squareKernel_two_mul_add]
   push_cast at h₂ ⊢
-  generalize squareCertificate a b c (2 * j + m) j = G at hG ⊢
-  generalize squareTerm a b c j (m + 2) = T₂ at h₂ ⊢
-  generalize squareTerm a b c j (m + 1) = T₁ at h₁ h₂ hG ⊢
-  generalize squareTerm a b c j m = T₀ at h₁ ⊢
-  generalize middleCoeff a b c (2 * j + m + 1) = q at h₃ ⊢
-  generalize lastCoeff a b c (2 * j + m) = l at h₄ ⊢
-  generalize certificateFactor a b c (2 * j + m) j = r at h₄ ⊢
-  generalize (c - 1 / 2 + j + m) * (2 * a + 2 * j + m) * (2 * b + 2 * j + m) = α at h₁ h₄
-  generalize (c - 1 / 2 + j + (m + 1)) * (2 * a + 2 * j + (m + 1)) *
-    (2 * b + 2 * j + (m + 1)) = β at h₂ h₃
-  generalize (j : K) * (2 * c + 2 * j + m - 1) * (2 * a + 2 * j - 1) * (2 * b + 2 * j - 1) = γ
-    at hG h₃
-  generalize a + b + 3 * (j : K) + m + 1 / 2 = σ at h₃ h₄
-  generalize 2 * c + 2 * (j : K) + m - 1 = ν at h₃ h₄
   refine mul_left_cancel₀ (mul_ne_zero hm₁ hm₂) ?_
-  linear_combination ((m + 1) * (2 * j + m + 2)) * h₂ + (m + 1 : K) * hG + ((m + 1) * T₁) * h₃ +
-    ((m + 1) * (m + 2) * T₀) * h₄ - ((m + 1) * (m + 2) * ν * σ) * h₁
+  linear_combination ((m + 1) * (2 * j + m + 2)) * h₂ + (m + 1 : K) * hG +
+    ((m + 1) * squareTerm a b c j (m + 1)) * h₃ +
+    ((m + 1) * (m + 2) * squareTerm a b c j m) * h₄ -
+    ((m + 1) * (m + 2) * (2 * c + 2 * j + m - 1) * (a + b + 3 * j + m + 1 / 2)) * h₁
 
 /-- The telescoping relation at every index. -/
 private theorem squareKernel_telescope [CharZero K] (a b c : K) (n j : ℕ) :

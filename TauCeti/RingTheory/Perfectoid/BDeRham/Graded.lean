@@ -124,7 +124,6 @@ variable (ht : IsUnit (algebraMap (BDeRhamPlus R p) (BDeRham R p) t))
 /-- The `B_dR⁺`-module `Filⁱ = tⁱ B_dR⁺` is free of rank one on `tⁱ`: the isomorphism
 `B_dR⁺ ≃ Filⁱ`, `b ↦ b tⁱ`. -/
 def bDeRhamFilEquiv (i : ℤ) : B ≃ₗ[B] bDeRhamFil ht i :=
-  have := bDeRham_isFractionRing p C R
   LinearEquiv.ofBijective
     { toFun b := ⟨algebraMap B (BDeRham R p) b * ((ht.unit ^ i : (BDeRham R p)ˣ) : BDeRham R p),
         (mem_bDeRhamFil_iff ht).2 ⟨b, rfl⟩⟩
@@ -144,7 +143,6 @@ theorem coe_bDeRhamFilEquiv_apply (i : ℤ) (b : B) :
 /-- An element `b tⁱ` of `Filⁱ` lies in `Filⁱ⁺¹` exactly when `t` divides `b`. -/
 theorem coe_bDeRhamFilEquiv_mem_bDeRhamFil_add_one_iff (i : ℤ) (b : B) :
     (bDeRhamFilEquiv ht i b : BDeRham R p) ∈ bDeRhamFil ht (i + 1) ↔ t ∣ b := by
-  have : IsFractionRing B (BDeRham R p) := bDeRham_isFractionRing p C R
   have hinj : Function.Injective (algebraMap B (BDeRham R p)) := IsFractionRing.injective B _
   have hpow : ((ht.unit ^ (i + 1) : (BDeRham R p)ˣ) : BDeRham R p) =
       algebraMap B (BDeRham R p) t * ((ht.unit ^ i : (BDeRham R p)ˣ) : BDeRham R p) := by

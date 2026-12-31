@@ -39,6 +39,8 @@ sets.
 * `TauCeti.capacity_ne_zero_iff`: `capacity s A ≠ 0` exactly when some probability measure
   carried by `A` has finite `s`-energy.
 * `TauCeti.energy_dirac` evaluates the energy of a unit mass at a measurable singleton.
+* `TauCeti.energy_le_measure_univ_sq_add_energy`: for `0 ≤ s ≤ t`, the `s`-energy of `μ` is at most
+  its `t`-energy plus the square of its mass.
 * `TauCeti.energy_map`: the energy of a pushforward measure, as an integral against the measure.
   An isometric measurable embedding preserves energy (`Isometry.energy_map`) and capacity
   (`Isometry.capacity_image`).
@@ -115,6 +117,22 @@ theorem energy_mono {μ ν : Measure X} (h : μ ≤ ν) (s : ℝ) : energy s μ 
 @[simp]
 theorem energy_zero_left (μ : Measure X) : energy 0 μ = μ univ ^ 2 := by
   simp [energy, pow_two]
+
+/-- For `0 ≤ s ≤ t`, the `s`-energy of a measure `μ` is at most its `t`-energy plus the square of
+its total mass. In particular, a finite measure of finite `t`-energy has finite `s`-energy. -/
+theorem energy_le_measure_univ_sq_add_energy {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t)
+    (μ : Measure X) : energy s μ ≤ μ univ ^ 2 + energy t μ := by
+  -- the kernel of exponent `s` is at most `1` at distances at least `1`, and at most the kernel of
+  -- exponent `t` at smaller distances
+  have h (d : ℝ≥0∞) : d ^ (-s) ≤ 1 + d ^ (-t) := by
+    rcases le_total 1 d with hd | hd
+    · have := ENNReal.rpow_le_rpow_of_exponent_le hd (neg_nonpos.2 hs)
+      exact (this.trans_eq ENNReal.rpow_zero).trans le_self_add
+    · exact (ENNReal.rpow_le_rpow_of_exponent_ge hd (neg_le_neg hst)).trans le_add_self
+  calc energy s μ ≤ ∫⁻ x, ∫⁻ y, 1 + edist x y ^ (-t) ∂μ ∂μ :=
+        lintegral_mono fun x ↦ lintegral_mono fun y ↦ h _
+    _ = μ univ ^ 2 + energy t μ := by
+        simp [lintegral_add_left measurable_const, energy_def, pow_two]
 
 /-- The `s`-energy of the pushforward of an s-finite measure `μ` along a measurable map `f`, as
 an integral against `μ`. -/

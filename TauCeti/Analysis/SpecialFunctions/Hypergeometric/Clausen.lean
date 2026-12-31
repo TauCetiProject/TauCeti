@@ -56,6 +56,42 @@ namespace TauCeti
 
 open _root_.PowerSeries
 
+/-- For any lower parameter, the square of a formal solution of Gauss's equation
+satisfies a third-order equation quadratic in `X`, with Euler operator `θ = X * d⁄dX`.
+The certificate follows B. Braams, lean-DLMF, GeneralizedHypergeometric/GeneralSquare.lean. -/
+theorem symmetricSquareEquation_of_gaussEquation {K : Type*} [CommRing K] {a b c : K}
+    {u : K⟦X⟧}
+    (hu : X * d⁄dX (X * d⁄dX u) + C (c - 1) * (X * d⁄dX u) =
+      X * (X * d⁄dX (X * d⁄dX u) + C (a + b) * (X * d⁄dX u) + C (a * b) * u)) :
+    let θ := fun f : K⟦X⟧ => X * d⁄dX f
+    θ (θ (θ (u ^ 2))) + C (3 * (c - 1)) * θ (θ (u ^ 2)) +
+        C (2 * (c - 1) ^ 2) * θ (u ^ 2) -
+      X * (C 2 * θ (θ (θ (u ^ 2))) + C (3 * (a + b + c - 1)) * θ (θ (u ^ 2)) +
+        C (4 * a * b + 4 * a * c + 4 * b * c - 3 * a - 3 * b - c + 1) * θ (u ^ 2) +
+        C (2 * a * b * (2 * c - 1)) * u ^ 2) +
+      X * (X * (θ (θ (θ (u ^ 2))) + C (3 * (a + b)) * θ (θ (u ^ 2)) +
+        C (2 * (a + b) ^ 2 + 4 * (a * b)) * θ (u ^ 2) +
+        C (4 * (a * b) * (a + b)) * u ^ 2)) = 0 := by
+  dsimp only
+  -- The Euler operator `θ = X * d⁄dX`, as a derivation `D`
+  obtain ⟨D, hD⟩ : ∃ D : Derivation K K⟦X⟧ K⟦X⟧, ∀ f, X * d⁄dX f = D f :=
+    ⟨(X : K⟦X⟧) • d⁄dX, fun f => by rw [smul_apply, smul_eq_mul]⟩
+  have hDC (k : K) : D (C k) = 0 := by rw [← hD, derivative_C, mul_zero]
+  have hDX : D X = X := by rw [← hD, derivative_X, mul_one]
+  simp only [hD] at hu ⊢
+  have hu' := congrArg D hu
+  simp only [map_add, Derivation.leibniz, smul_eq_mul, hDC, hDX, mul_zero, add_zero] at hu'
+  have h1 : D (u ^ 2) = C 2 * (u * D u) := by
+    rw [sq, Derivation.leibniz, smul_eq_mul, map_ofNat]; ring
+  have h2 : D (D (u ^ 2)) = C 2 * (D u ^ 2 + u * D (D u)) := by
+    rw [h1]; simp only [Derivation.leibniz, smul_eq_mul, hDC]; ring
+  have h3 : D (D (D (u ^ 2))) = C 2 * (3 * D u * D (D u) + u * D (D (D u))) := by
+    rw [h2, sq]; simp only [map_add, Derivation.leibniz, smul_eq_mul, hDC]; ring
+  rw [h3, h2, h1]
+  simp only [map_mul, map_sub, map_add, map_pow, map_ofNat, map_one] at hu hu' ⊢
+  linear_combination (2 * (1 - X) * u) * hu' +
+    (6 * (1 - X) * D u + (4 * (C c - 1 - X * (C a + C b)) + 2 * X) * u) * hu
+
 variable {K : Type*} [Field K]
 
 /-- **The symmetric square of Gauss's equation.** Let `θ = X * d⁄dX` and `c = a + b + 1/2`. If a
@@ -74,52 +110,18 @@ theorem sq_hypergeometricEquation_of_gaussEquation {a b c : K} (habc : a + b + 1
         C (3 * (a + b)) * (X * d⁄dX (X * d⁄dX (u ^ 2))) +
         C (2 * (a + b) ^ 2 + 4 * (a * b)) * (X * d⁄dX (u ^ 2)) +
         C (4 * (a * b) * (a + b)) * u ^ 2) := by
-  have hD (f g : K⟦X⟧) : X * d⁄dX (f * g) = X * d⁄dX f * g + f * (X * d⁄dX g) :=
-    X_mul_derivative_mul f g
-  have hadd (f g : K⟦X⟧) : X * d⁄dX (f + g) = X * d⁄dX f + X * d⁄dX g := by
-    rw [map_add, mul_add]
-  have hC (k : K) (f : K⟦X⟧) : X * d⁄dX (C k * f) = C k * (X * d⁄dX f) := by
-    rw [hD, derivative_C, mul_zero, zero_mul, zero_add]
-  have hX (f : K⟦X⟧) : X * d⁄dX (X * f) = X * f + X * (X * d⁄dX f) := by
-    rw [hD, derivative_X, mul_one]
-  -- The Euler operator applied to the equation of `u`. The rewrites carry explicit arguments so
-  -- that they do not fire inside the nested Euler operators.
-  have hu' : X * d⁄dX (X * d⁄dX (X * d⁄dX u)) + C (c - 1) * (X * d⁄dX (X * d⁄dX u)) =
-      X * (X * d⁄dX (X * d⁄dX u) + C (a + b) * (X * d⁄dX u) + C (a * b) * u) +
-        X * (X * d⁄dX (X * d⁄dX (X * d⁄dX u)) + C (a + b) * (X * d⁄dX (X * d⁄dX u)) +
-          C (a * b) * (X * d⁄dX u)) := by
-    have h := congrArg (fun f ↦ X * d⁄dX f) hu
-    rw [hX (X * d⁄dX (X * d⁄dX u) + C (a + b) * (X * d⁄dX u) + C (a * b) * u),
-      hadd (X * d⁄dX (X * d⁄dX u) + C (a + b) * (X * d⁄dX u)),
-      hadd (X * d⁄dX (X * d⁄dX u)), hadd (X * d⁄dX (X * d⁄dX u)), hC (a + b), hC (a * b),
-      hC (c - 1)] at h
-    exact h
-  have h1 : X * d⁄dX (u ^ 2) = C 2 * (u * (X * d⁄dX u)) := by
-    rw [pow_two, hD, map_ofNat]; ring
-  have h2 : X * d⁄dX (X * d⁄dX (u ^ 2)) =
-      C 2 * ((X * d⁄dX u) ^ 2 + u * (X * d⁄dX (X * d⁄dX u))) := by
-    rw [h1, hC, hD, pow_two]
-  have h3 : X * d⁄dX (X * d⁄dX (X * d⁄dX (u ^ 2))) =
-      C 2 * (3 * (X * d⁄dX u) * (X * d⁄dX (X * d⁄dX u)) +
-        u * (X * d⁄dX (X * d⁄dX (X * d⁄dX u)))) := by
-    rw [h2, hC, hadd, pow_two, hD (X * d⁄dX u), hD u]; ring
-  -- After expressing `θ (u²)`, `θ² (u²)` and `θ³ (u²)` through `u` and its Euler derivatives, the
-  -- claim is a polynomial identity in `u`, `θ u`, `θ² u` and `θ³ u` modulo the two equations.
-  rw [h3, h2, h1]
-  generalize X * d⁄dX (X * d⁄dX (X * d⁄dX u)) = w' at hu' ⊢
-  generalize X * d⁄dX (X * d⁄dX u) = w at hu hu' ⊢
-  generalize X * d⁄dX u = v at hu hu' ⊢
-  have hc : C c = C a + C b + C (1 / 2) := by rw [← habc, map_add, map_add]
-  -- `4 * (1 / 2) = 2` in every field, including those of characteristic two
-  have hhalf : C (1 / 2 : K) * 4 = 2 := by
-    rw [← map_ofNat C 4, ← map_mul, ← map_ofNat C 2]
-    congr 1
-    rcases eq_or_ne (2 : K) 0 with h2 | h2
-    · simp [show (4 : K) = 2 * 2 by norm_num, h2]
-    · field_simp; norm_num
-  simp only [map_mul, map_sub, map_add, map_pow, map_ofNat, map_one, hc] at hu hu' ⊢
-  linear_combination (2 * u) * hu' + (6 * v + 4 * (C a + C b + C (1 / 2) - 1) * u) * hu +
-    (X * ((C a + C b) * u * v + u * w + C a * C b * u ^ 2)) * hhalf
+  rcases eq_or_ne (2 : K) 0 with h | h
+  · have hd : d⁄dX (u ^ 2) = 0 := by
+      rw [sq, Derivation.leibniz, smul_eq_mul, ← two_mul, ← map_ofNat C 2, h, map_zero, zero_mul]
+    simp [hd, show (4 : K) = 2 * 2 by norm_num, h]
+  have hhalf : 2 * C (1 / 2 : K) = 1 := by
+    rw [← map_ofNat C 2, ← map_mul, mul_one_div_cancel h, map_one]
+  have hY := symmetricSquareEquation_of_gaussEquation hu
+  have hunit : IsUnit (1 - X : K⟦X⟧) := isUnit_iff_constantCoeff.mpr (by simp)
+  apply hunit.mul_right_inj.mp
+  simp only [← habc, map_mul, map_sub, map_add, map_pow, map_ofNat, map_one] at hY ⊢
+  linear_combination hY + (X * ((1 - C (1 / 2 : K)) * (X * d⁄dX (u ^ 2)) +
+    2 * C a * C b * u ^ 2)) * hhalf
 
 /-- **Clausen's formula**, as an identity of formal power series: if `2a + 2b` is not a nonpositive
 integer, the square of the Gauss series `∑ (a)ₙ (b)ₙ / ((a + b + 1/2)ₙ n!) Xⁿ` is the series

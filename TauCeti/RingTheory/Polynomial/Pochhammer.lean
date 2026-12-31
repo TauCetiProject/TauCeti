@@ -914,6 +914,15 @@ theorem ascPochhammer_eval_neg_half_mul_factorial {K : Type*} [Field K] (j m : �
     mul_comm (↑(2 * j).factorial : K),
     ← Nat.cast_mul, ← Nat.cast_mul, h]
 
+/-- At two negated natural numbers the signs cancel, so the product of the rising
+factorials of length `k` equals the product of the corresponding falling factorials. -/
+theorem _root_.Nat.ascPochhammer_eval_neg_natCast_mul_eval_neg_natCast [Ring R] (a b k : ℕ) :
+    (ascPochhammer R k).eval (-(a : R)) * (ascPochhammer R k).eval (-(b : R)) =
+      ((a.descFactorial k * b.descFactorial k : ℕ) : R) := by
+  simp only [ascPochhammer_eval_neg_eq_descPochhammer, descPochhammer_eval_eq_descFactorial]
+  rw [mul_assoc, (Nat.cast_commute (a.descFactorial k) ((-1 : R) ^ k)).left_comm,
+    neg_one_pow_mul_neg_one_pow_mul, Nat.cast_mul]
+
 /-- `(−n)ₖ = (−1)ᵏ k! C(n, k)` does not vanish for `k ≤ n` in a ring of characteristic zero:
 the terminating Pochhammer factors of a hypergeometric sum in the parameter `−n` can be
 cancelled up to degree `n`. -/
