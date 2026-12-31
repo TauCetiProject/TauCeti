@@ -42,6 +42,9 @@ In characteristic two all the signs act as `1`, and `σ` cannot be recovered.
 * `TauCeti.QuantizedEnvelopingAlgebra.toSignTwist`,
   `TauCeti.QuantizedEnvelopingAlgebra.ofSignTwist`: the identity maps between a module and its sign
   twist, the first one linear over `K` and the second one semilinear for `τ_σ`.
+* `signTwistCongr`, `signTwistSignTwistEquiv`, `signTwistOneEquiv`, `signTwistEquivOfCastEq`, in the
+  same namespace: the sign twist of an isomorphism, `k_σ ⊗ (k_σ ⊗ M) ≃ M`, `k_1 ⊗ M ≃ M`, and
+  `k_σ ⊗ M ≃ k_τ ⊗ M` if `σ` and `τ` have the same values in the field.
 * `TauCeti.QuantizedEnvelopingAlgebra.signTwistTensorEquiv`: the pullback of `M` along `τ_σ` is
   `k_σ ⊗ M`.
 * `TauCeti.QuantizedEnvelopingAlgebra.typeOneEquivalenceSigned`: the pullback along `τ_σ` as an
@@ -54,6 +57,9 @@ In characteristic two all the signs act as `1`, and `σ` cannot be recovered.
   by `±αᵢ` and preserve the sign.
 * `TauCeti.QuantizedEnvelopingAlgebra.isSignedWeightModule_signTwist_iff`: the twist by `σ` has
   sign `τ` if and only if the module has sign `στ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.isSimpleModule_signTwist_iff`,
+  `TauCeti.QuantizedEnvelopingAlgebra.isSemisimpleModule_signTwist_iff`: the sign twist preserves
+  simple and semisimple modules.
 * `TauCeti.QuantizedEnvelopingAlgebra.isPositiveLocallyFinite_signTwist_iff`: the sign twist
   preserves local finiteness of the positive half.
 * `TauCeti.QuantizedEnvelopingAlgebra.zpow_pairing_eq_units_iff`: for generic `q`, if every
@@ -295,6 +301,12 @@ theorem ofSignTwist_smul (u : QuantizedEnvelopingAlgebra D q) (m : SignTwist D q
     ofSignTwist D q σ M (u • m) = signTwist D q σ u • ofSignTwist D q σ M m :=
   (ofSignTwist D q σ M).map_smulₛₗ u m
 
+omit [Module K M] in
+/-- The inverse of `ofSignTwist` is semilinear for `τ_σ`. -/
+theorem ofSignTwist_symm_smul (u : QuantizedEnvelopingAlgebra D q) (m : M) :
+    (ofSignTwist D q σ M).symm (u • m) = signTwist D q σ u • (ofSignTwist D q σ M).symm m :=
+  (ofSignTwist D q σ M).symm.map_smulₛₗ u m
+
 variable [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
 
 instance : IsScalarTower K (QuantizedEnvelopingAlgebra D q) (SignTwist D q σ M) where
@@ -346,6 +358,111 @@ theorem isTypeOneWeightModule_signTwist_iff :
   rw [← isSignedWeightModule_one, isSignedWeightModule_signTwist_iff, mul_one]
 
 end Twist
+
+/-! ### Isomorphisms of sign twists -/
+
+section TwistEquiv
+
+variable {D q} (σ : Multiplicative Y →* ℤˣ) {M N : Type*}
+  [AddCommGroup M] [Module (QuantizedEnvelopingAlgebra D q) M]
+  [AddCommGroup N] [Module (QuantizedEnvelopingAlgebra D q) N]
+
+/-- The sign twist of a module is simple if and only if the module is. -/
+@[simp]
+theorem isSimpleModule_signTwist_iff :
+    IsSimpleModule (QuantizedEnvelopingAlgebra D q) (SignTwist D q σ M) ↔
+      IsSimpleModule (QuantizedEnvelopingAlgebra D q) M :=
+  LinearMap.isSimpleModule_iff_of_bijective (ofSignTwist D q σ M).toLinearMap
+    (ofSignTwist D q σ M).bijective
+
+/-- The sign twist of a module is semisimple if and only if the module is. -/
+@[simp]
+theorem isSemisimpleModule_signTwist_iff :
+    IsSemisimpleModule (QuantizedEnvelopingAlgebra D q) (SignTwist D q σ M) ↔
+      IsSemisimpleModule (QuantizedEnvelopingAlgebra D q) M :=
+  LinearMap.isSemisimpleModule_iff_of_bijective (ofSignTwist D q σ M).toLinearMap
+    (ofSignTwist D q σ M).bijective
+
+instance [Module K M] [Module.Finite K M] : Module.Finite K (SignTwist D q σ M) :=
+  .equiv (toSignTwist D q σ M)
+
+/-- The sign twist of an isomorphism of modules. -/
+noncomputable def signTwistCongr (g : M ≃ₗ[QuantizedEnvelopingAlgebra D q] N) :
+    SignTwist D q σ M ≃ₗ[QuantizedEnvelopingAlgebra D q] SignTwist D q σ N :=
+  ((ofSignTwist D q σ M).trans g).trans (ofSignTwist D q σ N).symm
+
+@[simp]
+theorem signTwistCongr_apply (g : M ≃ₗ[QuantizedEnvelopingAlgebra D q] N) (m : SignTwist D q σ M) :
+    signTwistCongr σ g m = (ofSignTwist D q σ N).symm (g (ofSignTwist D q σ M m)) :=
+  (rfl)
+
+@[simp]
+theorem signTwistCongr_symm_apply (g : M ≃ₗ[QuantizedEnvelopingAlgebra D q] N)
+    (n : SignTwist D q σ N) :
+    (signTwistCongr σ g).symm n = (ofSignTwist D q σ M).symm (g.symm (ofSignTwist D q σ N n)) :=
+  (rfl)
+
+variable (D q M) in
+/-- The sign twist is an involution: `k_σ ⊗ (k_σ ⊗ M) ≃ M`. -/
+noncomputable def signTwistSignTwistEquiv :
+    SignTwist D q σ (SignTwist D q σ M) ≃ₗ[QuantizedEnvelopingAlgebra D q] M :=
+  (ofSignTwist D q σ (SignTwist D q σ M)).trans (ofSignTwist D q σ M)
+
+@[simp]
+theorem signTwistSignTwistEquiv_apply (m : SignTwist D q σ (SignTwist D q σ M)) :
+    signTwistSignTwistEquiv D q σ M m = ofSignTwist D q σ M (ofSignTwist D q σ _ m) :=
+  (rfl)
+
+@[simp]
+theorem signTwistSignTwistEquiv_symm_apply (m : M) :
+    (signTwistSignTwistEquiv D q σ M).symm m =
+      (ofSignTwist D q σ _).symm ((ofSignTwist D q σ M).symm m) :=
+  (rfl)
+
+variable (D q M) in
+/-- The twist by the trivial character is `M`. -/
+noncomputable def signTwistOneEquiv :
+    SignTwist D q 1 M ≃ₗ[QuantizedEnvelopingAlgebra D q] M where
+  __ := (ofSignTwist D q 1 M).toAddEquiv
+  map_smul' u m := by simp
+
+@[simp]
+theorem signTwistOneEquiv_apply (m : SignTwist D q 1 M) :
+    signTwistOneEquiv D q M m = ofSignTwist D q 1 M m :=
+  (rfl)
+
+@[simp]
+theorem signTwistOneEquiv_symm_apply (m : M) :
+    (signTwistOneEquiv D q M).symm m = (ofSignTwist D q 1 M).symm m :=
+  (rfl)
+
+variable {σ} {τ : Multiplicative Y →* ℤˣ}
+
+variable (M) in
+/-- The twists of `M` by two characters with the same values in the field are isomorphic. In
+characteristic two this applies to all pairs of characters. -/
+noncomputable def signTwistEquivOfCastEq
+    (h : ∀ y, ((σ (.ofAdd y) : ℤ) : K) = ((τ (.ofAdd y) : ℤ) : K)) :
+    SignTwist D q σ M ≃ₗ[QuantizedEnvelopingAlgebra D q] SignTwist D q τ M where
+  __ := (ofSignTwist D q σ M).toAddEquiv.trans (ofSignTwist D q τ M).symm.toAddEquiv
+  map_smul' u m := by
+    have hστ : signTwist D q σ = signTwist D q τ :=
+      AlgEquiv.coe_toAlgHom_injective <| hom_ext (by simp [h]) (by simp) (by simp [h])
+    simp [ofSignTwist_smul, ofSignTwist_symm_smul, hστ]
+
+@[simp]
+theorem signTwistEquivOfCastEq_apply
+    (h : ∀ y, ((σ (.ofAdd y) : ℤ) : K) = ((τ (.ofAdd y) : ℤ) : K)) (m : SignTwist D q σ M) :
+    signTwistEquivOfCastEq M h m = (ofSignTwist D q τ M).symm (ofSignTwist D q σ M m) :=
+  (rfl)
+
+@[simp]
+theorem signTwistEquivOfCastEq_symm_apply
+    (h : ∀ y, ((σ (.ofAdd y) : ℤ) : K) = ((τ (.ofAdd y) : ℤ) : K)) (m : SignTwist D q τ M) :
+    (signTwistEquivOfCastEq M h).symm m = (ofSignTwist D q σ M).symm (ofSignTwist D q τ M m) :=
+  (rfl)
+
+end TwistEquiv
 
 /-! ### The one-dimensional module `k_σ` and the tensor product with it -/
 
@@ -609,7 +726,7 @@ on the module. -/
 @[simp]
 theorem isPositiveLocallyFinite_signTwist_iff :
     IsPositiveLocallyFinite D q (SignTwist D q σ M) ↔ IsPositiveLocallyFinite D q M := by
-  let g := (ofSignTwist D q σ (SignTwist D q σ M)).trans (ofSignTwist D q σ M)
+  let g := signTwistSignTwistEquiv D q σ M
   exact ⟨fun h => (h.signTwist σ).of_surjective g.toLinearMap g.surjective, .signTwist σ⟩
 
 end LocallyFinite

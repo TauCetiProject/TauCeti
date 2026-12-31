@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DeRham.Components
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Center.Cohomology
+import TauCeti.Geometry.Manifold.DeRham.DegreeZero
 import TauCeti.LinearAlgebra.Dimension.Pi
 
 /-!
@@ -30,7 +31,9 @@ cohomology with coefficients in `𝔷`.
   `H^k(B; 𝔷_P) ≃ (ι → H^k_dR(B))` in every degree
   (`TauCeti.PrincipalBundle.adCenterCohomologyEquivPi`). So
   `dim H^k(B; 𝔷_P) = dim 𝔷 · dim H^k_dR(B)`
-  (`TauCeti.PrincipalBundle.finrank_adCenterCohomology`).
+  (`TauCeti.PrincipalBundle.finrank_adCenterCohomology`). Over a connected base the closed central
+  zero-forms, the parallel sections of `𝔷_P`, form a space of dimension `dim 𝔷`
+  (`TauCeti.PrincipalBundle.finrank_adCenterClosedForms_zero`).
 
 When some `Ad(g)` moves `𝔷`, the coordinates of the central part are not all `Ad`-invariant, so this
 construction does not apply. The flat bundle `𝔷_P` may then be nontrivial, and the dimension formula
@@ -297,6 +300,18 @@ theorem finrank_adCenterCohomology :
       finrank ℝ (Lie.centerSubmodule IG G) * finrank ℝ (deRhamCohomology IB B k) := by
   rw [(adCenterCohomologyEquivPi P IB hZ k (Module.finBasis ℝ _)).finrank_eq,
     Module.finrank_fun_eq_nat_card_mul, Nat.card_fin]
+
+include hZ in
+variable (P IB) in
+/-- **The dimension of `H⁰(B; 𝔷_P)`**, the space of closed central zero-forms, is `dim 𝔷` over a
+connected base when the adjoint action fixes the centre `𝔷`. -/
+theorem finrank_adCenterClosedForms_zero [ConnectedSpace B] :
+    finrank ℝ (adCenterClosedForms G P IB IG 0) = finrank ℝ (Lie.centerSubmodule IG G) := by
+  -- There are no nonzero exact forms in degree zero, so a closed form is determined by its class.
+  have hinj : Injective (adCenterCohomology.mk G P IB IG 0) :=
+    (injective_iff_map_eq_zero _).2 fun η hη ↦ by simpa using hη
+  rw [(LinearEquiv.ofBijective _ ⟨hinj, adCenterCohomology.mk_surjective 0⟩).finrank_eq,
+    finrank_adCenterCohomology P IB hZ 0, finrank_deRhamCohomology_zero, mul_one]
 
 include hZ in
 variable (P IB k) in

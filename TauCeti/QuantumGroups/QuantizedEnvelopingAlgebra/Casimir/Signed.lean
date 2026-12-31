@@ -133,7 +133,7 @@ theorem signedCasimirOperator_toSignTwist (hM : IsSignedWeightModule D q (SignTw
       toSignTwist D q σ M (casimirOperator hq ((isSignedWeightModule_signTwist_self_iff D q).mp hM)
         (isPositiveLocallyFinite_signTwist_iff.mp hfin) hφ m) := by
   -- The double twist of `M` is `M`, and `Ω` commutes with this isomorphism.
-  let g := (ofSignTwist D q σ (SignTwist D q σ M)).trans (ofSignTwist D q σ M)
+  let g := signTwistSignTwistEquiv D q σ M
   have h := casimirOperator_map hq ((isTypeOneWeightModule_signTwist_iff D q).mpr hM)
     (isPositiveLocallyFinite_signTwist_iff.mpr hfin) hφ
     ((isSignedWeightModule_signTwist_self_iff D q).mp hM)

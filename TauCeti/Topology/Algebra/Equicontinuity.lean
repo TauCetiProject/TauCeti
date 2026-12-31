@@ -12,7 +12,9 @@ public import Mathlib.Topology.UniformSpace.Equicontinuity
 # Equicontinuous families and the algebraic operations
 
 This file records consequences of equicontinuity at `0` for families of maps that send `0` to
-`0`, such as linear maps between topological modules or additive group homomorphisms.
+`0`, such as linear maps between topological modules or additive group homomorphisms. For
+continuous maps, uniform convergence to zero near `0` along the cofinite filter gives the same
+conclusion, without a uniform structure (`Filter.Tendsto.eventually_forall_apply_mem`).
 
 It also shows that uniform equicontinuity on a set is preserved by the pointwise operations of a
 uniform group: pointwise products (`UniformEquicontinuousOn.mul`) and finite products
@@ -28,7 +30,7 @@ The iterates of a left translation of a left-uniform group are uniformly equicon
 
 public section
 
-open Function Topology
+open Filter Function Topology
 
 variable {ι F M N : Type*} [TopologicalSpace M] [Zero M] [UniformSpace N] [Zero N]
   [FunLike F M N] [ZeroHomClass F M N]
@@ -41,6 +43,23 @@ theorem EquicontinuousAt.eventually_forall_apply_mem {φ : ι → F}
   -- The entourage of pairs whose second entry lies in `W` whenever the first one is `0`.
   filter_upwards [hφ _ (mem_nhds_uniformity_iff_right.mp hW)] with m hm i
   exact hm i (map_zero (φ i))
+
+/-- Let the zero-preserving continuous maps `φ i` tend to zero uniformly near zero, in the sense
+that `φ i m → 0` as `i → ∞` along the cofinite filter and `m → 0`. Then they send some common
+neighbourhood of zero into any given neighbourhood of zero. -/
+theorem Filter.Tendsto.eventually_forall_apply_mem {ι F M N : Type*} [TopologicalSpace M] [Zero M]
+    [TopologicalSpace N] [Zero N] [FunLike F M N] [ZeroHomClass F M N] [ContinuousMapClass F M N]
+    {φ : ι → F} (hφ : Tendsto (fun p : ι × M ↦ φ p.1 p.2) (cofinite ×ˢ 𝓝 0) (𝓝 0)) {W : Set N}
+    (hW : W ∈ 𝓝 0) : ∀ᶠ m in 𝓝 (0 : M), ∀ i, φ i m ∈ W := by
+  obtain ⟨A, hA, V, hV, h⟩ := mem_prod_iff.mp (hφ hW)
+  -- The `φ i` with `i ∉ A` are finitely many continuous maps.
+  have hfin : ∀ᶠ m in 𝓝 (0 : M), ∀ i ∈ Aᶜ, φ i m ∈ W :=
+    (mem_cofinite.mp hA).eventually_all.mpr fun i _ ↦
+      (map_continuous (φ i)).tendsto' 0 0 (map_zero _) hW
+  filter_upwards [hV, hfin] with m hm hm' i
+  by_cases hi : i ∈ A
+  · exact h (a := (i, m)) ⟨hi, hm⟩
+  · exact hm' i hi
 
 section UniformGroup
 

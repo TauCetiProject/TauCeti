@@ -10,6 +10,7 @@ public import Mathlib.Topology.Order.Cadlag
 public import Mathlib.Topology.Order.LeftRightLim
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 import Mathlib.Topology.UniformSpace.UniformApproximation
+import TauCeti.Order.ModularLattice.Cover
 import TauCeti.Topology.Order.Cadlag
 
 /-!
@@ -35,6 +36,7 @@ time.
   is constant.
 * `IsCadlag.hasNoJumps_iff`: a càdlàg function has no jumps if and only if, at every time, its value
   is its left limit and its value at the predecessor, when there is one.
+* `TauCeti.HasNoJumps.comp_min_const`: stopping at a deterministic time creates no jump.
 * `TendstoLocallyUniformly.hasNoJumps`: a locally uniform limit of functions without jumps has no
   jumps.
 -/
@@ -122,6 +124,13 @@ end Preorder
 section LinearOrder
 
 variable [LinearOrder ι] {f : ι → E}
+
+/-- Stopping a function without jumps at a deterministic time gives a function without jumps. -/
+theorem HasNoJumps.comp_min_const [OrderClosedTopology ι] (hf : HasNoJumps f) (u : ι) :
+    HasNoJumps fun t ↦ f (min t u) := by
+  refine ⟨hf.continuous.comp (continuous_id.min continuous_const), fun s t hst ↦ ?_⟩
+  exact (hst.wcovBy.inf_right u).covBy_or_eq.elim (fun h ↦ hf.eq_of_covBy h)
+    fun h ↦ congrArg f h.symm
 
 /-- On a time set in which any two times are finitely many successors apart, such as `ℕ` or `ℤ`, the
 functions without jumps are the constant functions. -/

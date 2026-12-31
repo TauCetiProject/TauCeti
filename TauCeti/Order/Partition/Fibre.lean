@@ -46,6 +46,8 @@ the number of blocks, which reduces the count of such maps to a count of set par
 * `TauCeti.fibrePartition_eq_blocks_ker` and `TauCeti.fibreSizes_eq_sizes_ker`: the fibre
   partition and the fibre sizes of `f` are the partition `Setoid.blocks` into the classes of the
   kernel of `f` and the multiset `Setoid.sizes` of their sizes.
+* `Setoid.sizes_ker_of_surjective` and `Setoid.sizes_eq_map_quotient`: the block sizes of the kernel
+  of a surjection, listed by the points of the target, and of any setoid, listed by its classes.
 * `TauCeti.fibrePartition_eq_comap_bot`: the fibre partition of `f` is the pullback along `f` of
   the finest partition of its values.
 * `TauCeti.map_card_parts_fibrePartition`: the block sizes of the fibre partition of `f` are the
@@ -196,6 +198,29 @@ theorem map_card_parts_fibrePartition [DecidableEq α] (f : α → ι) :
 theorem fibreSizes_eq_sizes_ker (f : α → ι) : fibreSizes f = (Setoid.ker f).sizes := by
   classical
   rw [Setoid.sizes_def, ← fibrePartition_eq_blocks_ker, map_card_parts_fibrePartition]
+
+omit [DecidableEq ι] in
+/-- The block sizes of the kernel of a surjection are the sizes of all its fibres. -/
+theorem _root_.Setoid.sizes_ker_of_surjective {α : Type*} [Finite α] {g : α → ι}
+    (hg : Function.Surjective g) :
+    (Setoid.ker g).sizes = univ.val.map fun i => Nat.card {a // g a = i} := by
+  classical
+  let _ := Fintype.ofFinite α
+  rw [← fibreSizes_eq_sizes_ker, fibreSizes_def, Multiset.filter_eq_self.2]
+  · simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  · simp only [Multiset.mem_map, forall_exists_index, and_imp]
+    rintro _ i - rfl
+    obtain ⟨a, rfl⟩ := hg i
+    exact card_ne_zero_of_mem (mem_filter_univ a |>.2 rfl)
+
+/-- The block sizes of a setoid on a finite type, listed by its classes. -/
+theorem _root_.Setoid.sizes_eq_map_quotient {α : Type*} [Finite α] (p : Setoid α)
+    [Fintype (Quotient p)] :
+    p.sizes = univ.val.map fun x : Quotient p => Nat.card {a // Quotient.mk p a = x} := by
+  classical
+  calc
+    p.sizes = (Setoid.ker (Quotient.mk p)).sizes := by rw [p.ker_mk_eq]
+    _ = _ := Setoid.sizes_ker_of_surjective Quotient.mk_surjective
 
 /-- The fibre sizes of `f` are the nonzero numbers of preimages of elements of the target. -/
 @[simp]

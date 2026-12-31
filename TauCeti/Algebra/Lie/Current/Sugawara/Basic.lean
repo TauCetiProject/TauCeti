@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.Current.Center
 public import TauCeti.Algebra.Lie.Current.NormalOrder.Basic
 public import TauCeti.Algebra.Lie.Killing.Duality
 
+import TauCeti.Algebra.Lie.Killing.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 
 /-!
@@ -99,6 +100,8 @@ central characters on the Sugawara modes.
 * `TauCeti.CurrentAlgebra.two_mul_ne_zero_of_smul_eq_killingForm`,
   `TauCeti.CurrentAlgebra.neZero_two_of_smul_eq_killingForm`: at the critical level of a nontrivial
   Lie algebra `2 a ≠ 0`, and in particular the characteristic is not two.
+* `TauCeti.CurrentAlgebra.neg_six_div_mul_finrank_ne_zero`: in characteristic zero also
+  `-6 / (a dim L) ≠ 0`.
 * `TauCeti.CurrentAlgebra.sugawaraMode_mem_center`: at the critical level `2 a Φ = κ_L`, the
   Segal--Sugawara modes are central.
 * `TauCeti.CurrentAlgebra.limπ_sugawaraMode`, `TauCeti.CurrentAlgebra.limSmul_sugawaraMode`:
@@ -276,6 +279,25 @@ the characteristic is not two. -/
 theorem neZero_two_of_smul_eq_killingForm [Nontrivial L]
     (h : (2 * a) • Φ = killingForm K L) : NeZero (2 : K) :=
   ⟨left_ne_zero_of_mul (two_mul_ne_zero_of_smul_eq_killingForm h)⟩
+
+omit [FiniteDimensional K L] in
+/-- At the critical level `2 a Φ = κ_L` of a nontrivial Lie algebra in characteristic zero the
+scalar `-6 / (a dim L)` is not zero. -/
+theorem neg_six_div_mul_finrank_ne_zero [CharZero K] [Nontrivial L]
+    (h : (2 * a) • Φ = killingForm K L) : -(6 / (a * Module.finrank K L)) ≠ 0 := by
+  have h2 := two_mul_ne_zero_of_smul_eq_killingForm h
+  have : FiniteDimensional K L := finite_of_isKilling
+  simp [right_ne_zero_of_mul h2, Module.finrank_pos.ne']
+
+omit [FiniteDimensional K L] in
+/-- At the critical level `2 a Φ = κ_L` one can halve the central value, even if the Lie algebra is
+zero and the characteristic is two. -/
+theorem two_mul_half_smul_eq_of_smul_eq_killingForm (h : (2 * a) • Φ = killingForm K L) :
+    (2 * (a / 2)) • Φ = a • Φ := by
+  rcases subsingleton_or_nontrivial L with _ | _
+  · exact Subsingleton.elim _ _
+  have := neZero_two_of_smul_eq_killingForm h
+  rw [mul_div_cancel₀ _ two_ne_zero]
 
 /-- **The Segal--Sugawara modes are central at the critical level.** If `2 a Φ = κ_L` (in
 arbitrary characteristic; when `2 ≠ 0`, for the affine level form `κ = -Φ` at central value `1` this

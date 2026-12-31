@@ -31,6 +31,8 @@ neighbourhood inside any given identity neighbourhood.
 
 * `TauCeti.interior_inv`, with its additive form `TauCeti.interior_neg`: the interior commutes
   with pointwise inversion. Mathlib has the analogue for the closure, `inv_closure`.
+* `IsOpen.setOf_exists_prodMk_div_mem`, with its additive form `IsOpen.setOf_exists_prodMk_sub_mem`:
+  the translates of an open subset of `X × G` by a set of elements of `G` form an open set.
 * `TauCeti.closure_div_closure_subset`, with its additive form
   `TauCeti.closure_sub_closure_subset`.
 * `IsClosed.div_mem_of_mem_closure`, with its additive form `IsClosed.sub_mem_of_mem_closure`: if
@@ -56,6 +58,16 @@ public section
 
 open Set Pointwise
 open scoped Topology
+
+/-- The union of the translates of an open subset of `X × G`, in the second coordinate, by the
+elements of a subset `Λ` of `G` is open. -/
+@[to_additive IsOpen.setOf_exists_prodMk_sub_mem /-- The union of the translates of an open subset
+of `X × G`, in the second coordinate, by the elements of a subset `Λ` of `G` is open. -/]
+theorem IsOpen.setOf_exists_prodMk_div_mem {X G : Type*} [TopologicalSpace X] [TopologicalSpace G]
+    [DivInvMonoid G] [SeparatelyContinuousMul G] {O : Set (X × G)} (hO : IsOpen O) (Λ : Set G) :
+    IsOpen {z : X × G | ∃ l ∈ Λ, (z.1, z.2 / l) ∈ O} := by
+  simp only [div_eq_mul_inv, ofPred_exists, ofPred_and]
+  exact isOpen_iUnion fun l ↦ isOpen_const.inter (hO.preimage (by fun_prop))
 
 namespace TauCeti
 

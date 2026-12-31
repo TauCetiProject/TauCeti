@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Distribution.TestFunction
+public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
@@ -28,13 +29,16 @@ integrates it by parts. The vectors `b i` need not form a basis.
 ## Main results
 
 * `TestFunction.divergenceFormCLM_apply_apply`: the value of `L φ` at a point.
+* `TestFunction.divergenceFormCLM_orthonormalBasis_apply`: for an orthonormal basis `b` and
+  `a i j = δᵢⱼ`, the operator is `-Δ + V`.
+* `OrthonormalBasis.sum_sum_ite_mul_inner_mul_inner_ne_zero`: these coefficients are elliptic.
 * `TestFunction.integral_divergenceFormCLM_mul`: integration by parts for `L`.
 -/
 
 public section
 
 open LineDeriv MeasureTheory TopologicalSpace
-open scoped ContDiff Distributions
+open scoped ContDiff Distributions InnerProductSpace Laplacian
 
 namespace TestFunction
 
@@ -85,6 +89,26 @@ theorem divergenceFormCLM_apply_eq_add (b : ι → E) (a : ι → ι → E → �
     divergenceFormCLM Ω b a V φ x = divergenceFormCLM Ω b a 0 φ x + V x * φ x := by
   simp [divergenceFormCLM_apply, smulLeftCLM_apply_apply (n := ⊤) (g := V) hV,
     smulLeftCLM_apply_apply (n := ⊤) (g := (0 : E → ℝ)) contDiff_const]
+
+/-- For an orthonormal basis `b` and the coefficients `a i j = δᵢⱼ`, the divergence-form operator is
+`-Δ + V`. -/
+theorem divergenceFormCLM_orthonormalBasis_apply {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {Ω : Opens E} [DecidableEq ι]
+    (b : OrthonormalBasis ι ℝ E) {V : E → ℝ} (hV : ContDiff ℝ ∞ V) (φ : 𝓓(Ω, ℝ)) (x : E) :
+    divergenceFormCLM Ω b (fun i j _ ↦ if i = j then 1 else 0) V φ x = -Δ ⇑φ x + V x * φ x := by
+  have hφ : DifferentiableAt ℝ (fderiv ℝ φ) x :=
+    (φ.contDiff.fderiv_right (m := 1) (by simp)).differentiable (by simp) x
+  rw [divergenceFormCLM_apply_apply _ (fun _ _ ↦ contDiff_const) hV,
+    InnerProductSpace.laplacian_eq_iteratedFDeriv_orthonormalBasis _ b]
+  simp [iteratedFDeriv_two_apply, fderiv_clm_apply hφ (differentiableAt_const _)]
+
+/-- For an orthonormal basis `b`, the coefficients `a i j = δᵢⱼ` are elliptic: the quadratic form
+`∑ i, ∑ j, a i j ⟪b i, ξ⟫ ⟪b j, ξ⟫ = ‖ξ‖²` does not vanish for `ξ ≠ 0`. -/
+theorem _root_.OrthonormalBasis.sum_sum_ite_mul_inner_mul_inner_ne_zero {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [DecidableEq ι] (b : OrthonormalBasis ι ℝ E)
+    {ξ : E} (hξ : ξ ≠ 0) :
+    ∑ i, ∑ j, (if i = j then 1 else 0) * (⟪b i, ξ⟫_ℝ * ⟪b j, ξ⟫_ℝ) ≠ 0 := by
+  simpa [← sq, b.sum_sq_inner_right] using hξ
 
 /-- **Integration by parts for a divergence-form operator**: with `L = divergenceFormCLM Ω b a V`,
 `∫ (L φ) η = ∫ (∑ i, ∑ j, a i j ∂_{b j} φ ∂_{b i} η + V φ η)`. -/

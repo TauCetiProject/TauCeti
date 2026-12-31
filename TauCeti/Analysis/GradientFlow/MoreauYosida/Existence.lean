@@ -11,6 +11,7 @@ import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.Instances.EReal.Lemmas
 import TauCeti.Data.EReal.Operations
 import TauCeti.Topology.EMetricSpace.Bounded
+import TauCeti.Topology.Semicontinuity.Basic
 
 /-!
 # Existence of resolvent steps and of minimizing movement sequences
@@ -194,8 +195,7 @@ theorem self_mem_moreauYosidaResolvent_zero (hφ : LowerSemicontinuousAt φ x)
   refine mem_moreauYosidaResolvent_iff.2 ⟨by simp, fun z hz ↦ ?_⟩
   rcases eq_or_ne (edist x z) 0 with h0 | h0
   · have hxz : Inseparable x z := EMetric.inseparable_iff.2 h0
-    simpa [h0] using le_of_forall_lt fun c hc ↦
-      (hxz.nhds_eq ▸ hφ c hc : ∀ᶠ y in 𝓝 z, c < φ y).self_of_nhds
+    simpa [h0] using hφ.le_of_specializes hxz.specializes'
   · rw [ENNReal.coe_zero, mul_zero, ENNReal.div_zero (pow_ne_zero 2 h0), EReal.coe_ennreal_top,
       EReal.add_top_of_ne_bot (apply_ne_bot_of_moreauYosida_ne_bot hz h)]
     exact le_top

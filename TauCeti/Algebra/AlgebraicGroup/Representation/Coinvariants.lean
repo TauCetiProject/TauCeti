@@ -102,8 +102,7 @@ theorem matrixCoefficientSubalgebra_le_coinvariants_iff [Module.Projective R M] 
 
 namespace IsNormal
 
-variable {I} [Module.Flat R H] [Module.Flat R I.coinvariants]
-  [Module.Flat R (H ⧸ Subalgebra.toSubmodule I.coinvariants)]
+variable {I} [Module.Flat R H] [Module.Flat R (H ⧸ Subalgebra.toSubmodule I.coinvariants)]
 
 /-- The vectors fixed by a normal subgroup in a projective comodule are exactly those fixed
 by the scheme-theoretic kernel of its coinvariant projection. This compares the whole restricted

@@ -22,8 +22,12 @@ For a linear form `φ`, the vectors `φ y • x - φ x • y` lie in the kernel 
 `x` together with the vectors `φ (y i) • x - φ x • y i` spans
 (`Submodule.span_range_cons_smul_sub_smul_eq_top`).
 
+Scalar multiples of a spanning family span over any second scalar semiring
+(`Submodule.span_range_smul_eq_top_of_span_range_eq_top`).
+
 Replacing one member of a family by `x` gives the span of the other members together with `x`
-(`Submodule.span_range_update`).
+(`Submodule.span_range_update`), and prepending `x` to a family adds the line of `x` to its span
+(`Submodule.span_range_fin_cons`).
 -/
 
 public section
@@ -57,6 +61,21 @@ theorem Submodule.coe_mem_span_image_of_sub_smul_mem_span_image
     (x : M) ∈ span R ((fun j ↦ (u j : M)) '' s) := by
   have hx := (sub_mem_iff_left _ (smul_mem _ r (subset_span (Set.mem_image_of_mem u hi)))).mp h
   simpa only [Set.image_image, subtype_apply] using apply_mem_span_image_of_mem_span W.subtype hx
+
+/-- The `S`-multiples of an `S`-spanning family span over a second scalar semiring `R`. -/
+theorem Submodule.span_range_smul_eq_top_of_span_range_eq_top {R S M ι : Type*}
+    [Semiring R] [Semiring S] [AddCommMonoid M] [Module R M] [Module S M]
+    {V : ι → Type*} (f : ∀ i, V i → M)
+    (h : span S (Set.range fun x : Σ i, V i ↦ f x.1 x.2) = ⊤) :
+    span R (Set.range fun x : Σ t : S × ι, V t.2 ↦ x.1.1 • f x.1.2 x.2) = ⊤ := by
+  refine eq_top_iff.2 fun x hx ↦ ?_
+  replace hx : x ∈ span S (Set.range fun x : Σ i, V i ↦ f x.1 x.2) := h ▸ hx
+  induction hx using closure_induction with
+  | zero => exact zero_mem _
+  | add _ _ _ _ hy hz => exact add_mem hy hz
+  | smul_mem c _ hy =>
+    obtain ⟨⟨i, y⟩, rfl⟩ := hy
+    exact subset_span ⟨⟨(c, i), y⟩, rfl⟩
 
 /-- A semilinear map whose range spans its target vanishes exactly when the target is zero. -/
 theorem LinearMap.eq_zero_iff_subsingleton_of_span_range_eq_top {R R₂ M M₂ : Type*} [Semiring R]
@@ -107,6 +126,12 @@ theorem Submodule.span_range_update {R M ι : Type*} [Semiring R] [AddCommMonoid
   · rintro (⟨i, hi, rfl⟩ | rfl)
     · exact ⟨i, by simp [hi]⟩
     · exact ⟨j, by simp⟩
+
+/-- Prepending `x` to a family adds the span of `x` to the span of the family. -/
+theorem Submodule.span_range_fin_cons {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    {n : ℕ} (x : M) (v : Fin n → M) :
+    span R (Set.range (Fin.cons x v : Fin (n + 1) → M)) = span R {x} ⊔ span R (Set.range v) := by
+  rw [Fin.range_cons, Set.insert_eq, span_union]
 
 section
 

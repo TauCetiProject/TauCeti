@@ -46,6 +46,15 @@ variable {n : ℕ∞ω} {𝕜 B G F : Type*} [NontriviallyNormedField 𝕜]
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
 
+/-- The representing function of a section, read on the charted total space, is
+inverse-equivariant. -/
+theorem sectionFunction_homeomorph_symm_op_smul (s : ∀ b, AssociatedBundle G P F b)
+    (y : ManifoldTotalSpace G P) (g : G) :
+    sectionFunction s ((ManifoldTotalSpace.homeomorph G P).symm (op g • y)) =
+      g⁻¹ • sectionFunction s ((ManifoldTotalSpace.homeomorph G P).symm y) :=
+  (congrArg (sectionFunction s) (ManifoldTotalSpace.homeomorph_symm_smul (op g) y)).trans
+    (sectionFunction_smul s _ g)
+
 /-- A `C^n` section has a `C^n` inverse-equivariant representing function. -/
 theorem contMDiff_sectionFunction (s : ∀ b, AssociatedBundle G P F b)
     (hs : ContMDiff IB (IB.prod IF) n fun b ↦
