@@ -46,6 +46,8 @@ the product of the new reductions.
   information as a relative entropy, `D(ρ ‖ ρ_A ⊗ ρ_B) = I(A : B)`.
 * `Matrix.IsHermitian.mutualInformation_kronecker`: product states have zero mutual information.
 * `Matrix.PosSemidef.mutualInformation_nonneg`: `0 ≤ I(A : B)` when `Tr ρ ≤ 1`.
+* `Matrix.PosSemidef.vonNeumannEntropy_le_partialTraceRight_add_partialTraceLeft`: subadditivity,
+  `S(ρ) ≤ S(ρ_A) + S(ρ_B)` when `Tr ρ ≤ 1`.
 * `Matrix.PosSemidef.mutualInformation_sum_one_kronecker_mul_mul_conjTranspose_le`: monotonicity
   of the mutual information under a channel on the second factor.
 
@@ -202,6 +204,16 @@ theorem PosSemidef.mutualInformation_nonneg {ρ : Matrix (ι × κ) (ι × κ) �
   obtain ⟨h0, him⟩ := RCLike.nonneg_iff.1 hρ.trace_nonneg
   rw [him, mul_zero, sub_zero] at hk
   nlinarith
+
+/-- **Subadditivity of the von Neumann entropy.** For a positive semidefinite `ρ` of trace at most
+one on a bipartite system, indexed by `ι × κ`, the entropy is at most the sum of the entropies of
+its reductions: `S(ρ) ≤ S(Tr₂ ρ) + S(Tr₁ ρ)`. -/
+theorem PosSemidef.vonNeumannEntropy_le_partialTraceRight_add_partialTraceLeft
+    {ρ : Matrix (ι × κ) (ι × κ) 𝕜} (hρ : ρ.PosSemidef) (htr : RCLike.re ρ.trace ≤ 1) :
+    ρ.vonNeumannEntropy ≤
+      ρ.partialTraceRight.vonNeumannEntropy + ρ.partialTraceLeft.vonNeumannEntropy := by
+  have h := hρ.mutualInformation_nonneg htr
+  rwa [mutualInformation_def, sub_nonneg] at h
 
 /-- **Monotonicity of the mutual information** under a channel acting on the second factor: for
 Kraus matrices `K j` with `∑ j, (K j)ᴴ * K j = 1` and a positive semidefinite `ρ`, the mutual

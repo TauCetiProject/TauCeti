@@ -23,9 +23,11 @@ The partial trace preserves the trace, `Matrix.trace_partialTraceRight`, sends a
 `Matrix.partialTraceRight_one`, sends a block-diagonal matrix to the sum of its blocks,
 `Matrix.partialTraceRight_blockDiagonal`, and is a bimodule map over the first factor:
 `Tr₂ ((A ⊗ₖ 1) * Y * (B ⊗ₖ 1)) = A * Tr₂ Y * B`
-(`Matrix.partialTraceRight_kronecker_one_mul`, `Matrix.partialTraceRight_mul_kronecker_one`).
+(`Matrix.partialTraceRight_kronecker_one_mul`, `Matrix.partialTraceRight_mul_kronecker_one`), also
+for rectangular `A` and `B` (`Matrix.partialTraceRight_kronecker_one_mul_mul_kronecker_one`).
 Operators `1 ⊗ₖ B` acting on the traced factor move cyclically under it,
-`Tr₂ ((1 ⊗ₖ B) * Y * (1 ⊗ₖ C)) = Tr₂ (Y * (1 ⊗ₖ (C * B)))`, so conjugating `Y` by `A ⊗ₖ U` with
+`Tr₂ ((1 ⊗ₖ B) * Z) = Tr₂ (Z * (1 ⊗ₖ B))` (`Matrix.partialTraceRight_one_kronecker_mul_comm`), so
+`Tr₂ ((1 ⊗ₖ B) * Y * (1 ⊗ₖ C)) = Tr₂ (Y * (1 ⊗ₖ (C * B)))`, and conjugating `Y` by `A ⊗ₖ U` with
 `U` unitary conjugates `Tr₂ Y` by `A` alone
 (`Matrix.partialTraceRight_kronecker_mul_mul_kronecker`).
 It commutes with conjugate transposition and preserves positive semidefiniteness, since each
@@ -37,7 +39,8 @@ forgets the first subsystem. It has the mirror-image properties: it preserves th
 positive semidefiniteness, sends `A ⊗ₖ B` to `Tr A • B`, and is a bimodule map over the second
 factor, `Tr₁ ((1 ⊗ₖ A) * Y * (1 ⊗ₖ B)) = A * Tr₁ Y * B`, also for rectangular `A` and `B`
 (`Matrix.partialTraceLeft_one_kronecker_mul_mul_one_kronecker`). Operators `A ⊗ₖ 1` acting on the
-traced first factor move cyclically under it, so conjugating `Y` by `U ⊗ₖ B` with `U` unitary
+traced first factor move cyclically under it
+(`Matrix.partialTraceLeft_kronecker_one_mul_comm`), so conjugating `Y` by `U ⊗ₖ B` with `U` unitary
 conjugates `Tr₁ Y` by `B` alone (`Matrix.partialTraceLeft_kronecker_mul_mul_kronecker`). Together,
 `Tr₂ ρ` and `Tr₁ ρ` are the two reduced density matrices of a state `ρ` of a bipartite system. Over
 a nonempty traced factor both partial traces also preserve positive definiteness.
@@ -153,11 +156,33 @@ theorem partialTraceRight_mul_kronecker_one (Y : Matrix (m × n) (m × n) R) (B 
   rw [Finset.sum_comm]
   simp [Matrix.one_apply, Finset.sum_mul]
 
+/-- An operator `A ⊗ₖ 1` on the first factor passes through the partial trace over the second
+factor: `Tr₂ ((A ⊗ₖ 1) * Y * (C ⊗ₖ 1)) = A * Tr₂ Y * C`, for rectangular `A` and `C`. -/
+theorem partialTraceRight_kronecker_one_mul_mul_kronecker_one {p : Type*}
+    (A : Matrix p m R) (Y : Matrix (m × n) (m × n) R) (C : Matrix m p R) :
+    partialTraceRight ((A ⊗ₖ (1 : Matrix n n R)) * Y * (C ⊗ₖ (1 : Matrix n n R))) =
+      A * partialTraceRight Y * C := by
+  ext i j
+  simp only [partialTraceRight_apply, Matrix.mul_apply, kroneckerMap_apply, Matrix.one_apply,
+    mul_ite, mul_one, mul_zero, ite_mul, zero_mul, Fintype.sum_prod_type, Finset.sum_ite_eq,
+    Finset.mem_univ, ↓reduceIte, Finset.sum_mul, Finset.sum_ite_eq', Finset.mul_sum]
+  exact Finset.sum_comm_cycle.symm
+
 end Semiring
 
 section CommSemiring
 
 variable {p : Type*} [CommSemiring R] [Fintype m] [Fintype p]
+
+/-- A rectangular operator `1 ⊗ₖ B` on the second factor moves cyclically under the partial trace
+over that factor: `Tr₂ ((1 ⊗ₖ B) * Z) = Tr₂ (Z * (1 ⊗ₖ B))`. -/
+theorem partialTraceRight_one_kronecker_mul_comm [DecidableEq m] (B : Matrix p n R)
+    (Z : Matrix (m × n) (m × p) R) :
+    partialTraceRight (((1 : Matrix m m R) ⊗ₖ B) * Z) =
+      partialTraceRight (Z * ((1 : Matrix m m R) ⊗ₖ B)) := by
+  ext i j
+  simpa [Matrix.mul_apply, Fintype.sum_prod_type, Matrix.one_apply, mul_comm (B _ _)] using
+    Finset.sum_comm (β := R)
 
 /-- A local operator `1 ⊗ₖ B` on the second factor can be moved cyclically under the partial trace
 over that factor: `Tr₂ ((1 ⊗ₖ B) * Y * (1 ⊗ₖ C)) = Tr₂ (Y * (1 ⊗ₖ (C * B)))`, for rectangular `B`
@@ -166,16 +191,8 @@ theorem partialTraceRight_one_kronecker_mul_mul_one_kronecker [DecidableEq m] (B
     (Y : Matrix (m × n) (m × n) R) (C : Matrix n p R) :
     partialTraceRight (((1 : Matrix m m R) ⊗ₖ B) * Y * ((1 : Matrix m m R) ⊗ₖ C)) =
       partialTraceRight (Y * ((1 : Matrix m m R) ⊗ₖ (C * B))) := by
-  ext i j
-  simp only [partialTraceRight_apply, Matrix.mul_apply, Fintype.sum_prod_type, kronecker_apply,
-    Matrix.one_apply, ite_mul, mul_ite, one_mul, zero_mul, mul_zero, Finset.sum_ite_eq,
-    Finset.sum_ite_eq', Finset.mem_univ, ite_true, Finset.sum_ite_irrel, Finset.sum_const_zero,
-    Finset.sum_mul, Finset.mul_sum]
-  rw [Finset.sum_comm]
-  conv_rhs => rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun _ _ ↦ ?_
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
+  rw [Matrix.mul_assoc, partialTraceRight_one_kronecker_mul_comm, Matrix.mul_assoc,
+    ← mul_kronecker_mul, Matrix.one_mul]
 
 /-- The partial trace over the second factor of a conjugate by a Kronecker product, when the
 second factors satisfy `C * B = 1`: `Tr₂ ((A ⊗ₖ B) * Y * (A' ⊗ₖ C)) = A * Tr₂ Y * A'`. For a unitary
@@ -328,14 +345,23 @@ theorem partialTraceLeft_one_kronecker_mul_mul_one_kronecker [Semiring R] [Decid
     partialTraceLeft (((1 : Matrix m m R) ⊗ₖ B) * Y * ((1 : Matrix m m R) ⊗ₖ C)) =
       B * partialTraceLeft Y * C := by
   ext i j
-  simp only [partialTraceLeft_apply, Matrix.mul_apply, Fintype.sum_prod_type, kronecker_apply,
-    Matrix.one_apply, ite_mul, mul_ite, one_mul, zero_mul, mul_zero, Finset.sum_ite_eq,
-    Finset.sum_ite_eq', Finset.mem_univ, ite_true, Finset.sum_ite_irrel, Finset.sum_const_zero,
-    Finset.sum_mul, Finset.mul_sum]
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
+  simp only [partialTraceLeft_apply, Matrix.mul_apply, kroneckerMap_apply, Matrix.one_apply,
+    ite_mul, one_mul, zero_mul, Fintype.sum_prod_type, Finset.sum_ite_irrel, Finset.sum_const_zero,
+    Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, mul_ite, Finset.sum_mul, mul_zero,
+    Finset.sum_ite_eq', Finset.mul_sum]
+  exact Finset.sum_comm_cycle.symm
 
 variable [CommSemiring R] [Fintype p]
+
+/-- A rectangular operator `A ⊗ₖ 1` on the first factor moves cyclically under the partial trace
+over that factor: `Tr₁ ((A ⊗ₖ 1) * Z) = Tr₁ (Z * (A ⊗ₖ 1))`. -/
+theorem partialTraceLeft_kronecker_one_mul_comm [DecidableEq n] (A : Matrix p m R)
+    (Z : Matrix (m × n) (p × n) R) :
+    partialTraceLeft ((A ⊗ₖ (1 : Matrix n n R)) * Z) =
+      partialTraceLeft (Z * (A ⊗ₖ (1 : Matrix n n R))) := by
+  ext i j
+  simpa [Matrix.mul_apply, Fintype.sum_prod_type, Matrix.one_apply, mul_comm (A _ _)] using
+    Finset.sum_comm (β := R)
 
 /-- A local operator `A ⊗ₖ 1` on the first factor can be moved cyclically under the partial trace
 over that factor: `Tr₁ ((A ⊗ₖ 1) * Y * (C ⊗ₖ 1)) = Tr₁ (Y * ((C * A) ⊗ₖ 1))`, for rectangular `A`
@@ -344,16 +370,8 @@ theorem partialTraceLeft_kronecker_one_mul_mul_kronecker_one [DecidableEq n] (A 
     (Y : Matrix (m × n) (m × n) R) (C : Matrix m p R) :
     partialTraceLeft ((A ⊗ₖ (1 : Matrix n n R)) * Y * (C ⊗ₖ (1 : Matrix n n R))) =
       partialTraceLeft (Y * ((C * A) ⊗ₖ (1 : Matrix n n R))) := by
-  ext i j
-  simp only [partialTraceLeft_apply, Matrix.mul_apply, Fintype.sum_prod_type, kronecker_apply,
-    Matrix.one_apply, ite_mul, mul_ite, zero_mul, mul_one, mul_zero, Finset.sum_ite_eq,
-    Finset.sum_ite_eq', Finset.mem_univ, ite_true, Finset.sum_ite_irrel, Finset.sum_const_zero,
-    Finset.sum_mul, Finset.mul_sum]
-  rw [Finset.sum_comm]
-  conv_rhs => rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun _ _ ↦ ?_
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
+  rw [Matrix.mul_assoc, partialTraceLeft_kronecker_one_mul_comm, Matrix.mul_assoc,
+    ← mul_kronecker_mul, Matrix.one_mul]
 
 /-- The partial trace over the first factor of a conjugate by a Kronecker product, when the first
 factors satisfy `C * A = 1`: `Tr₁ ((A ⊗ₖ B) * Y * (C ⊗ₖ B')) = B * Tr₁ Y * B'`. For a unitary `A`
