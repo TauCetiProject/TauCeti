@@ -43,7 +43,11 @@ every star-subalgebra, and each `E_C` is then the orthogonal projection of `L²(
   `E_{A₁}` commutes with `E_{B₀}` while `A₁ ⊓ B₀ = A₀`.
 * `Subalgebra.isCommutingSquare_comm`: the commuting condition is symmetric in `A₁` and `B₀`.
 * `Subalgebra.isCommutingSquare_iff_forall_traceExpectation_mem`: the square commutes exactly when
-  `E_{A₁}` maps `B₀` into `A₀`.
+  `E_{A₁}` maps `B₀` into `A₀`; for tracial `τ`, also exactly when `E_{B₀}` maps `A₁` into `A₀`
+  (`Subalgebra.isCommutingSquare_iff_forall_traceExpectation_mem_of_comm`).
+* `Subalgebra.IsCommutingSquare.traceExpectation_eq_of_mem` and
+  `Subalgebra.IsCommutingSquare.traceExpectation_mem_of_mem`: in a commuting square, `E_{B₀}`
+  agrees with `E_{A₀}` on `A₁`, so it maps `A₁` into itself.
 * `Subalgebra.isCommutingSquare_map_iff`: commuting squares are carried to commuting squares by
   trace-preserving algebra isomorphisms.
 
@@ -163,6 +167,42 @@ theorem isCommutingSquare_iff_forall_traceExpectation_mem (hA : A₀ ≤ A₁) (
   rw [isCommutingSquare_iff_forall_mem h₀ hB hAB]
   refine forall₂_congr fun b _ ↦ ⟨fun h ↦ h ▸ traceExpectation_mem b, fun h ↦ ?_⟩
   rw [← traceExpectation_traceExpectation_of_le h₀ h₁ hA, traceExpectation_of_mem h₀ h]
+
+omit [FiniteDimensional K A₀] in
+include h₀ h₁ hB in
+/-- For a tracial functional, a square commutes exactly when the expectation onto `B₀` maps `A₁`
+into the corner `A₀`. This is `Subalgebra.isCommutingSquare_iff_forall_traceExpectation_mem` with
+the sides `A₁` and `B₀` exchanged. -/
+theorem isCommutingSquare_iff_forall_traceExpectation_mem_of_comm
+    (hτ : ∀ a b, τ (a * b) = τ (b * a)) (hA : A₀ ≤ A₁) (hAB : A₀ ≤ B₀) :
+    IsCommutingSquare A₀ A₁ B₀ τ ↔ ∀ a ∈ A₁, B₀.traceExpectation τ a ∈ A₀ := by
+  have : FiniteDimensional K A₀ :=
+    Submodule.finiteDimensional_of_le (S₁ := toSubmodule A₀) (S₂ := toSubmodule B₀) hAB
+  exact (isCommutingSquare_comm h₀ h₁ hB hτ hA hAB).trans
+    (isCommutingSquare_iff_forall_traceExpectation_mem h₀ hB h₁ hAB hA)
+
+omit [FiniteDimensional K A₀] in
+include h₀ h₁ hB in
+/-- For a tracial functional, in a commuting square the expectation onto `B₀` agrees on `A₁` with
+the expectation onto `A₀`. -/
+theorem IsCommutingSquare.traceExpectation_eq_of_mem (hτ : ∀ a b, τ (a * b) = τ (b * a))
+    (hAB : A₀ ≤ B₀) (h : IsCommutingSquare A₀ A₁ B₀ τ) {x : A} (hx : x ∈ A₁) :
+    B₀.traceExpectation τ x = A₀.traceExpectation τ x := by
+  have : FiniteDimensional K A₀ :=
+    Submodule.finiteDimensional_of_le (S₁ := toSubmodule A₀) (S₂ := toSubmodule B₀) hAB
+  exact (isCommutingSquare_iff_forall_mem h₀ h₁ (h.le h₀)).mp (h.symm h₀ h₁ hB hτ hAB) x hx
+
+omit [FiniteDimensional K A₀] in
+include h₀ h₁ hB in
+/-- For a tracial functional, in a commuting square the expectation onto `B₀` maps `A₁` into itself
+(into `A₀`, in fact). -/
+theorem IsCommutingSquare.traceExpectation_mem_of_mem (hτ : ∀ a b, τ (a * b) = τ (b * a))
+    (hAB : A₀ ≤ B₀) (h : IsCommutingSquare A₀ A₁ B₀ τ) {x : A} (hx : x ∈ A₁) :
+    B₀.traceExpectation τ x ∈ A₁ := by
+  have : FiniteDimensional K A₀ :=
+    Submodule.finiteDimensional_of_le (S₁ := toSubmodule A₀) (S₂ := toSubmodule B₀) hAB
+  rw [h.traceExpectation_eq_of_mem h₀ h₁ hB hτ hAB hx]
+  exact h.le h₀ (traceExpectation_mem x)
 
 include h₀ h₁ hB in
 /-- **Commuting squares.** For a tracial functional and a square `A₀ ≤ A₁`, `A₀ ≤ B₀` of

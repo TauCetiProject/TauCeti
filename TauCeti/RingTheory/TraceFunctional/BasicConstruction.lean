@@ -355,6 +355,35 @@ theorem adjoinJonesProjection_le_iff {S : Subalgebra K (A.basicConstruction τ)}
     Set.image_subset_iff]
   rfl
 
+/-- Induction on membership in `⟨C, e_A⟩`: a property holding for the Jones projection and the left
+multiplications by elements of `C`, and closed under sums and products, holds on all of
+`⟨C, e_A⟩`. Scalars need no separate case, since they are left multiplications by elements
+of `C`. -/
+@[elab_as_elim]
+theorem adjoinJonesProjection_induction
+    {p : (z : A.basicConstruction τ) → z ∈ A.adjoinJonesProjection τ C → Prop}
+    (jonesProjection : p (A.jonesProjection τ) jonesProjection_mem_adjoinJonesProjection)
+    (toBasicConstruction : ∀ x (hx : x ∈ C),
+      p (A.toBasicConstruction τ x) (toBasicConstruction_mem_adjoinJonesProjection hx))
+    (add : ∀ z w hz hw, p z hz → p w hw → p (z + w) (add_mem hz hw))
+    (mul : ∀ z w hz hw, p z hz → p w hw → p (z * w) (mul_mem hz hw))
+    {z : A.basicConstruction τ} (hz : z ∈ A.adjoinJonesProjection τ C) : p z hz := by
+  induction hz using Algebra.adjoin_induction with
+  | mem z hz =>
+    rcases hz with rfl | ⟨x, hx, rfl⟩
+    · exact jonesProjection
+    · exact toBasicConstruction x hx
+  | algebraMap c =>
+    -- As in `basicConstruction_induction`, the motive depends on the membership proof, so
+    -- generalize the scalar together with its membership proof and substitute.
+    have key : ∀ m (hm : m ∈ A.adjoinJonesProjection τ C),
+        A.toBasicConstruction τ (algebraMap K B c) = m → p m hm := by
+      rintro _ _ rfl
+      exact toBasicConstruction _ (C.algebraMap_mem c)
+    exact key _ _ (AlgHom.commutes _ c)
+  | add z w _ _ hpz hpw => exact add _ _ _ _ hpz hpw
+  | mul z w _ _ hpz hpw => exact mul _ _ _ _ hpz hpw
+
 /-- If the expectation `E_A` maps `C` into itself, then every element of `⟨C, e_A⟩`, as an operator
 on `B`, maps `C` into itself. -/
 theorem apply_mem_of_mem_adjoinJonesProjection (hC : ∀ x ∈ C, A.traceExpectation τ x ∈ C)

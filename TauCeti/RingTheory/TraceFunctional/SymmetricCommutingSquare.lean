@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.TraceFunctional.CommutingSquare
 public import TauCeti.RingTheory.TraceFunctional.MarkovTrace
 
+import TauCeti.LinearAlgebra.End.Restrict
 import TauCeti.RingTheory.Finiteness.Subalgebra
 
 /-!
@@ -215,28 +216,6 @@ theorem IsCommutingSquare.isMarkovTrace_horizontal_iff (hAB : A₀ ≤ B₀)
 
 /-! ### Propagation through the basic construction -/
 
-omit [IsSemisimpleRing A₀] in
-include h₀ h₁ hB hτ in
-/-- In a commuting square the expectation onto `B₀` agrees on `A₁` with the expectation onto
-`A₀`. -/
-private theorem IsCommutingSquare.traceExpectation_eq_of_mem (hAB : A₀ ≤ B₀)
-    (h : IsCommutingSquare A₀ A₁ B₀ τ) {x : A} (hx : x ∈ A₁) :
-    B₀.traceExpectation τ x = A₀.traceExpectation τ x := by
-  have : FiniteDimensional K A₀ :=
-    Submodule.finiteDimensional_of_le (S₁ := toSubmodule A₀) (S₂ := toSubmodule B₀) hAB
-  exact (isCommutingSquare_iff_forall_mem h₀ h₁ (h.le h₀)).mp (h.symm h₀ h₁ hB hτ hAB) x hx
-
-omit [IsSemisimpleRing A₀] in
-include h₀ h₁ hB hτ in
-/-- In a commuting square the expectation onto `B₀` maps `A₁` into itself (into `A₀`, in fact). -/
-private theorem IsCommutingSquare.traceExpectation_mem_of_mem (hAB : A₀ ≤ B₀)
-    (h : IsCommutingSquare A₀ A₁ B₀ τ) {x : A} (hx : x ∈ A₁) :
-    B₀.traceExpectation τ x ∈ A₁ := by
-  have : FiniteDimensional K A₀ :=
-    Submodule.finiteDimensional_of_le (S₁ := toSubmodule A₀) (S₂ := toSubmodule B₀) hAB
-  rw [h.traceExpectation_eq_of_mem h₀ h₁ hB hτ hAB hx]
-  exact h.le h₀ (traceExpectation_mem x)
-
 include h₀ h₁ hB hτ in
 /-- A symmetric commuting square has a quasi-basis `uᵢ, vᵢ ∈ A₁` of the expectation onto `B₀`. -/
 private theorem IsCommutingSquare.exists_mem_sum_mul_traceExpectation_mul_eq (hAB : A₀ ≤ B₀)
@@ -274,78 +253,64 @@ theorem IsCommutingSquare.toSubmodule_range_mul_adjoinJonesProjection_eq_top (hA
 /-! ### The top row of the propagated square -/
 
 omit [FiniteDimensional K B₀] [FiniteDimensional K A₁] [IsSemisimpleRing A₀] in
-/-- The restriction to `A₁` of the elements of `⟨A₁, e_{B₀}⟩`, which preserve `A₁` when `E_{B₀}`
-does. -/
-private noncomputable def adjoinJonesProjectionRestrict
-    (hC : ∀ x ∈ A₁, B₀.traceExpectation τ x ∈ A₁) :
-    B₀.adjoinJonesProjection τ A₁ →ₐ[K] Module.End K A₁ where
-  -- The elements of `toSubmodule A₁` are those of `A₁`, so the restriction is an endomorphism of
-  -- `A₁`.
-  toFun Z := ((Z : B₀.basicConstruction τ) : Module.End K A).restrict (p := toSubmodule A₁)
-    (q := toSubmodule A₁) fun _ hx ↦ apply_mem_of_mem_adjoinJonesProjection hC Z.property hx
-  map_one' := LinearMap.ext fun _ ↦ rfl
-  map_mul' _ _ := LinearMap.ext fun _ ↦ rfl
-  map_zero' := LinearMap.ext fun _ ↦ rfl
-  map_add' _ _ := LinearMap.ext fun _ ↦ rfl
-  commutes' r := LinearMap.ext fun x ↦ Subtype.ext <| by
-    simp [Algebra.algebraMap_eq_smul_one]
-
-omit [FiniteDimensional K B₀] [FiniteDimensional K A₁] [IsSemisimpleRing A₀] in
-private theorem coe_adjoinJonesProjectionRestrict_apply
-    (hC : ∀ x ∈ A₁, B₀.traceExpectation τ x ∈ A₁) (Z : B₀.adjoinJonesProjection τ A₁) (x : A₁) :
-    (adjoinJonesProjectionRestrict hC Z x : A) =
-      ((Z : B₀.basicConstruction τ) : Module.End K A) x :=
-  rfl
-
-omit [FiniteDimensional K B₀] [FiniteDimensional K A₁] [IsSemisimpleRing A₀] in
 /-- The restriction to `A₁` sends `L x` to `L x` for `x ∈ A₁`. -/
-private theorem adjoinJonesProjectionRestrict_toBasicConstruction
-    (hC : ∀ x ∈ A₁, B₀.traceExpectation τ x ∈ A₁) (x : A₁) :
-    adjoinJonesProjectionRestrict hC
+private theorem restrictEnd_toBasicConstruction
+    (hp : ∀ Z, ∀ x ∈ toSubmodule A₁, (B₀.basicConstruction τ).val.comp
+      (B₀.adjoinJonesProjection τ A₁).val Z x ∈ toSubmodule A₁) (x : A₁) :
+    AlgHom.restrictEnd _ (toSubmodule A₁) hp
         ⟨B₀.toBasicConstruction τ x, toBasicConstruction_mem_adjoinJonesProjection x.property⟩ =
-      ((A₀.comap A₁.val).toBasicConstruction (τ ∘ₗ A₁.val.toLinearMap) x : Module.End K A₁) :=
-  LinearMap.ext fun y ↦ Subtype.ext <| by simp [coe_adjoinJonesProjectionRestrict_apply]
+      ((A₀.comap A₁.val).toBasicConstruction (τ ∘ₗ A₁.val.toLinearMap) x : Module.End K A₁) := by
+  refine LinearMap.ext fun y : A₁ ↦ Subtype.ext ?_
+  -- Both sides are `x * y`.
+  have hy : (((A₀.comap A₁.val).toBasicConstruction (τ ∘ₗ A₁.val.toLinearMap) x :
+      Module.End K A₁) y : A) = x * y := by simp
+  exact (AlgHom.coe_restrictEnd_apply _ _ hp _ y).trans (Eq.trans (by simp) hy.symm)
 
 omit [IsSemisimpleRing A₀] in
 include h₀ h₁ hB hτ in
 /-- In a commuting square, the restriction to `A₁` sends the Jones projection `e_{B₀}` to the
 Jones projection `e_{A₀}`, since `E_{B₀}` agrees with `E_{A₀}` on `A₁`. -/
-private theorem IsCommutingSquare.adjoinJonesProjectionRestrict_jonesProjection (hAB : A₀ ≤ B₀)
-    (h : IsCommutingSquare A₀ A₁ B₀ τ) :
-    adjoinJonesProjectionRestrict (fun _ hx ↦ h.traceExpectation_mem_of_mem h₀ h₁ hB hτ hAB hx)
+private theorem IsCommutingSquare.restrictEnd_jonesProjection (hAB : A₀ ≤ B₀)
+    (h : IsCommutingSquare A₀ A₁ B₀ τ)
+    (hp : ∀ Z, ∀ x ∈ toSubmodule A₁, (B₀.basicConstruction τ).val.comp
+      (B₀.adjoinJonesProjection τ A₁).val Z x ∈ toSubmodule A₁) :
+    AlgHom.restrictEnd _ (toSubmodule A₁) hp
         ⟨B₀.jonesProjection τ, jonesProjection_mem_adjoinJonesProjection⟩ =
       ((A₀.comap A₁.val).jonesProjection (τ ∘ₗ A₁.val.toLinearMap) : Module.End K A₁) := by
   have : FiniteDimensional K A₀ :=
     Submodule.finiteDimensional_of_le (S₁ := toSubmodule A₀) (S₂ := toSubmodule B₀) hAB
   refine LinearMap.ext fun x ↦ Subtype.ext ?_
-  rw [coe_adjoinJonesProjectionRestrict_apply, coe_jonesProjection, coe_jonesProjection,
-    traceExpectation_comap_val (h.le h₀), h.traceExpectation_eq_of_mem h₀ h₁ hB hτ hAB x.property]
+  simpa [traceExpectation_comap_val (h.le h₀)] using
+    h.traceExpectation_eq_of_mem h₀ h₁ hB hτ hAB x.property
 
 include h₀ h₁ hB hτ in
-private theorem IsCommutingSquare.adjoinJonesProjectionRestrict_injective (hAB : A₀ ≤ B₀)
-    (h : IsCommutingSquare A₀ A₁ B₀ τ) (hspan : toSubmodule B₀ * toSubmodule A₁ = ⊤) :
-    Function.Injective (adjoinJonesProjectionRestrict
-      (fun _ hx ↦ h.traceExpectation_mem_of_mem h₀ h₁ hB hτ hAB hx)) := by
+/-- For a symmetric commuting square, an element of `⟨A₁, e_{B₀}⟩` is determined by its restriction
+to `A₁`. -/
+private theorem IsCommutingSquare.restrictEnd_injective (hAB : A₀ ≤ B₀)
+    (h : IsCommutingSquare A₀ A₁ B₀ τ) (hspan : toSubmodule B₀ * toSubmodule A₁ = ⊤)
+    (hp : ∀ Z, ∀ x ∈ toSubmodule A₁, (B₀.basicConstruction τ).val.comp
+      (B₀.adjoinJonesProjection τ A₁).val Z x ∈ toSubmodule A₁) :
+    Function.Injective (AlgHom.restrictEnd _ (toSubmodule A₁) hp) := by
   obtain ⟨n, u, v, hu, -, huv⟩ :=
     h.exists_mem_sum_mul_traceExpectation_mul_eq h₀ h₁ hB hτ hAB hspan
-  set hC : ∀ x ∈ A₁, B₀.traceExpectation τ x ∈ A₁ :=
-    fun _ hx ↦ h.traceExpectation_mem_of_mem h₀ h₁ hB hτ hAB hx
   -- An element `Z` of `⟨A, e_{B₀}⟩` is `∑ᵢ L (Z uᵢ) e_{B₀} (L vᵢ)`, determined by `Z` on `A₁`.
   intro Z W hZW
   have hu' (i) : ((Z : B₀.basicConstruction τ) : Module.End K A) (u i) =
       ((W : B₀.basicConstruction τ) : Module.End K A) (u i) := by
-    rw [← coe_adjoinJonesProjectionRestrict_apply hC Z ⟨u i, hu i⟩,
-      ← coe_adjoinJonesProjectionRestrict_apply hC W ⟨u i, hu i⟩, hZW]
+    simpa using congrArg Subtype.val (LinearMap.congr_fun hZW ⟨u i, hu i⟩)
   refine Subtype.ext ?_
   rw [← sum_toBasicConstruction_apply_mul_jonesProjection_mul huv (Z : B₀.basicConstruction τ),
     ← sum_toBasicConstruction_apply_mul_jonesProjection_mul huv (W : B₀.basicConstruction τ)]
   simp only [hu']
 
 include h₀ h₁ hB hτ in
-private theorem IsCommutingSquare.range_adjoinJonesProjectionRestrict (hAB : A₀ ≤ B₀)
-    (h : IsCommutingSquare A₀ A₁ B₀ τ) :
-    (adjoinJonesProjectionRestrict
-      (fun _ hx ↦ h.traceExpectation_mem_of_mem h₀ h₁ hB hτ hAB hx)).range =
+/-- For a commuting square, the restrictions to `A₁` of the elements of `⟨A₁, e_{B₀}⟩` form the
+basic construction of `A₀ ⊆ A₁`. -/
+private theorem IsCommutingSquare.range_restrictEnd (hAB : A₀ ≤ B₀)
+    (h : IsCommutingSquare A₀ A₁ B₀ τ)
+    (hp : ∀ Z, ∀ x ∈ toSubmodule A₁, (B₀.basicConstruction τ).val.comp
+      (B₀.adjoinJonesProjection τ A₁).val Z x ∈ toSubmodule A₁) :
+    (AlgHom.restrictEnd _ (toSubmodule A₁) hp).range =
       (A₀.comap A₁.val).basicConstruction (τ ∘ₗ A₁.val.toLinearMap) := by
   have : FiniteDimensional K A₀ :=
     Submodule.finiteDimensional_of_le (S₁ := toSubmodule A₀) (S₂ := toSubmodule B₀) hAB
@@ -353,18 +318,20 @@ private theorem IsCommutingSquare.range_adjoinJonesProjectionRestrict (hAB : A�
   have : IsSemisimpleRing (A₀.comap A₁.val) :=
     (comapValEquivOfLe A₀ hA₀₁).symm.toRingEquiv.isSemisimpleRing
   refine le_antisymm ?_ (basicConstruction_le_iff.mpr ⟨(AlgHom.mem_range _).mpr
-    ⟨_, (h.adjoinJonesProjectionRestrict_jonesProjection h₀ h₁ hB hτ hAB).trans
+    ⟨_, (h.restrictEnd_jonesProjection h₀ h₁ hB hτ hAB hp).trans
       coe_jonesProjection⟩, fun x ↦ (AlgHom.mem_range _).mpr
-        ⟨_, (adjoinJonesProjectionRestrict_toBasicConstruction (A₀ := A₀) _ x).trans
+        ⟨_, (restrictEnd_toBasicConstruction (A₀ := A₀) hp x).trans
           (coe_toBasicConstruction x)⟩⟩)
   -- The restrictions are right `A₀`-linear, so they lie in `⟨A₁, e_{A₀}⟩`.
   intro _ hZ
   obtain ⟨Z, rfl⟩ := (AlgHom.mem_range _).mp hZ
   refine (mem_basicConstruction_iff ((nondegenerate_comap_val_iff hA₀₁).mpr h₀)
     (nondegenerate_comp_val_iff.mpr h₁)).mpr fun w a ha ↦ Subtype.ext ?_
-  simp only [MulMemClass.coe_mul, coe_adjoinJonesProjectionRestrict_apply]
-  exact apply_mul_of_mem_basicConstruction (Z : B₀.basicConstruction τ).property w
-    (hAB ((mem_comap _ _ _).mp ha))
+  rw [MulMemClass.coe_mul]
+  exact (AlgHom.coe_restrictEnd_apply _ _ hp Z (w * a)).trans <|
+    (apply_mul_of_mem_basicConstruction (Z : B₀.basicConstruction τ).property w
+      (hAB ((mem_comap _ _ _).mp ha))).trans <|
+    congrArg (· * (a : A)) (AlgHom.coe_restrictEnd_apply _ _ hp Z w).symm
 
 include h₀ h₁ hB hτ in
 /-- **The top row of the propagated square is a basic construction.** For a tracial `τ` and a
@@ -376,17 +343,12 @@ noncomputable def IsCommutingSquare.adjoinJonesProjectionEquiv (hAB : A₀ ≤ B
     (h : IsCommutingSquare A₀ A₁ B₀ τ) (hspan : toSubmodule B₀ * toSubmodule A₁ = ⊤) :
     B₀.adjoinJonesProjection τ A₁ ≃ₐ[K]
       (A₀.comap A₁.val).basicConstruction (τ ∘ₗ A₁.val.toLinearMap) :=
-  (AlgEquiv.ofInjective _
-    (h.adjoinJonesProjectionRestrict_injective h₀ h₁ hB hτ hAB hspan)).trans
-    (equivOfEq _ _ (h.range_adjoinJonesProjectionRestrict h₀ h₁ hB hτ hAB))
-
-private theorem IsCommutingSquare.coe_adjoinJonesProjectionEquiv (hAB : A₀ ≤ B₀)
-    (h : IsCommutingSquare A₀ A₁ B₀ τ) (hspan : toSubmodule B₀ * toSubmodule A₁ = ⊤)
-    (Z : B₀.adjoinJonesProjection τ A₁) :
-    (h.adjoinJonesProjectionEquiv h₀ h₁ hB hτ hAB hspan Z : Module.End K A₁) =
-      adjoinJonesProjectionRestrict
-        (fun _ hx ↦ h.traceExpectation_mem_of_mem h₀ h₁ hB hτ hAB hx) Z := by
-  simp [adjoinJonesProjectionEquiv]
+  (AlgEquiv.ofInjective (AlgHom.restrictEnd
+    ((B₀.basicConstruction τ).val.comp (B₀.adjoinJonesProjection τ A₁).val) (toSubmodule A₁)
+    fun Z _ hx ↦ apply_mem_of_mem_adjoinJonesProjection
+      (fun _ hy ↦ h.traceExpectation_mem_of_mem h₀ h₁ hB hτ hAB hy) Z.property hx)
+    (h.restrictEnd_injective h₀ h₁ hB hτ hAB hspan _)).trans
+    (equivOfEq _ _ (h.range_restrictEnd h₀ h₁ hB hτ hAB _))
 
 /-- The isomorphism `⟨A₁, e_{B₀}⟩ ≃ ⟨A₁, e_{A₀}⟩` is the restriction of operators to `A₁`. -/
 @[simp]
@@ -395,7 +357,10 @@ theorem IsCommutingSquare.coe_adjoinJonesProjectionEquiv_apply (hAB : A₀ ≤ B
     (Z : B₀.adjoinJonesProjection τ A₁) (x : A₁) :
     ((h.adjoinJonesProjectionEquiv h₀ h₁ hB hτ hAB hspan Z : Module.End K A₁) x : A) =
       ((Z : B₀.basicConstruction τ) : Module.End K A) x := by
-  rw [h.coe_adjoinJonesProjectionEquiv, coe_adjoinJonesProjectionRestrict_apply]
+  have hx : ((B₀.basicConstruction τ).val.comp (B₀.adjoinJonesProjection τ A₁).val Z) x =
+      ((Z : B₀.basicConstruction τ) : Module.End K A) x := by simp
+  simpa [adjoinJonesProjectionEquiv] using
+    (AlgHom.coe_restrictEnd_apply _ (toSubmodule A₁) _ Z x).trans hx
 
 /-- The isomorphism `⟨A₁, e_{B₀}⟩ ≃ ⟨A₁, e_{A₀}⟩` sends `L x` to `L x` for `x ∈ A₁`. -/
 @[simp]
@@ -404,8 +369,7 @@ theorem IsCommutingSquare.adjoinJonesProjectionEquiv_toBasicConstruction (hAB : 
     h.adjoinJonesProjectionEquiv h₀ h₁ hB hτ hAB hspan
         ⟨B₀.toBasicConstruction τ x, toBasicConstruction_mem_adjoinJonesProjection x.property⟩ =
       (A₀.comap A₁.val).toBasicConstruction (τ ∘ₗ A₁.val.toLinearMap) x :=
-  Subtype.ext <| (h.coe_adjoinJonesProjectionEquiv ..).trans
-    (adjoinJonesProjectionRestrict_toBasicConstruction _ x)
+  Subtype.ext <| LinearMap.ext fun y ↦ Subtype.ext <| by simp
 
 /-- The isomorphism `⟨A₁, e_{B₀}⟩ ≃ ⟨A₁, e_{A₀}⟩` sends the Jones projection `e_{B₀}` to the Jones
 projection `e_{A₀}`. -/
@@ -415,8 +379,8 @@ theorem IsCommutingSquare.adjoinJonesProjectionEquiv_jonesProjection (hAB : A₀
     h.adjoinJonesProjectionEquiv h₀ h₁ hB hτ hAB hspan
         ⟨B₀.jonesProjection τ, jonesProjection_mem_adjoinJonesProjection⟩ =
       (A₀.comap A₁.val).jonesProjection (τ ∘ₗ A₁.val.toLinearMap) :=
-  Subtype.ext <| (h.coe_adjoinJonesProjectionEquiv ..).trans
-    (h.adjoinJonesProjectionRestrict_jonesProjection h₀ h₁ hB hτ hAB)
+  Subtype.ext <| by
+    simpa [adjoinJonesProjectionEquiv] using h.restrictEnd_jonesProjection h₀ h₁ hB hτ hAB _
 
 /-- The inverse of the isomorphism `⟨A₁, e_{B₀}⟩ ≃ ⟨A₁, e_{A₀}⟩` sends `L x` to `L x` for
 `x ∈ A₁`. -/
@@ -529,17 +493,6 @@ private theorem IsCommutingSquare.traceExpectation_range_mem_map
   exact ⟨_, A₁.smul_mem (mul_mem (apply_mem_of_mem_adjoinJonesProjection
     (fun _ hx ↦ h.traceExpectation_mem_of_mem h₀ h₁ hB hτ hAB hx) hZ (hu i)) (hv i)) c, rfl⟩
 
-omit [IsSemisimpleRing A₀] in
-include h₀ h₁ hB hτ in
-/-- For a tracial `τ`, a square commutes when the expectation onto `B₀` maps `A₁` into `A₀`: the
-square with its sides exchanged then commutes by
-`Subalgebra.isCommutingSquare_iff_forall_traceExpectation_mem`. -/
-private theorem isCommutingSquare_of_forall_traceExpectation_mem [FiniteDimensional K A₀]
-    (hA₀₁ : A₀ ≤ A₁) (hAB : A₀ ≤ B₀) (hE : ∀ a ∈ A₁, B₀.traceExpectation τ a ∈ A₀) :
-    IsCommutingSquare A₀ A₁ B₀ τ :=
-  (isCommutingSquare_comm h₀ h₁ hB hτ hA₀₁ hAB).mpr
-    ((isCommutingSquare_iff_forall_traceExpectation_mem h₀ hB h₁ hAB hA₀₁).mpr hE)
-
 omit [FiniteDimensional K B₀] [FiniteDimensional K A₁] [IsSemisimpleRing A₀] in
 /-- Assembling the propagated commuting square from the nondegeneracy of its members and the
 range of the expectation onto `L A`. The hypotheses are stated in the form in which they are
@@ -564,9 +517,9 @@ private theorem isCommutingSquare_adjoinJonesProjection_of_forall [FiniteDimensi
     (A₁.map (B₀.toBasicConstruction τ))
   have := FiniteDimensional.finiteDimensional_subalgebra (E := B₀.basicConstruction τ)
     (B₀.adjoinJonesProjection τ A₁)
-  exact isCommutingSquare_of_forall_traceExpectation_mem hD₀ hD₁ hR
+  exact Iff.mpr (isCommutingSquare_iff_forall_traceExpectation_mem_of_comm hD₀ hD₁ hR
     hM.basicConstructionTrace_mul_comm map_toBasicConstruction_le_adjoinJonesProjection
-    (by rintro _ ⟨x, -, rfl⟩; exact (B₀.toBasicConstruction τ).mem_range_self x) hE
+    (by rintro _ ⟨x, -, rfl⟩; exact (B₀.toBasicConstruction τ).mem_range_self x)) hE
 
 include h₀ h₁ hB in
 /-- **Symmetric commuting squares propagate through the basic construction.** Let `τ` be a Markov
