@@ -7,7 +7,11 @@ module
 
 public import Mathlib.Topology.Algebra.IsOpenUnits
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
+public import Mathlib.Topology.Maps.Proper.Basic
 import TauCeti.Order.Filter.AtTopBot.Group
+import TauCeti.Topology.Algebra.Field
+import TauCeti.Topology.Algebra.Group.Monothetic
+import TauCeti.Topology.Algebra.Group.Quotient.Compact
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
@@ -22,9 +26,17 @@ negative `n`, so one of them lies in the shell `C ∖ C° t`, which is a compact
 Addition plays no role, so the result is stated for a `T₁` group with zero whose units are open with
 continuous inversion (`IsOpenUnits`).
 
+For a locally compact field `K` it follows that sending a pair of nonzero elements to its sum and
+product is a proper map `Kˣ × Kˣ → K × Kˣ`: the roots of a monic quadratic polynomial which splits
+stay in a compact subset of `Kˣ` as long as its coefficients stay in a compact subset of `K × Kˣ`.
+
 ## Main results
 
 * `Units.compactSpace_quotient_zpowers`: `Dˣ ⧸ t ^ ℤ` is compact if `t ^ n → 0`.
+* `Units.isClosedEmbedding_zpow`: `n ↦ t ^ n` is a closed embedding `ℤ → Dˣ` if `t ^ n → 0`.
+* `Units.exists_le_nhds_or_tendsto_zero_or_tendsto_inv_zero`: an ultrafilter on `Dˣ` converges, or
+  tends to `0` in `D`, or its inverse does.
+* `Units.isProperMap_prodMk_add_mul`: `(a, b) ↦ (a + b, a * b)` is a proper map `Kˣ × Kˣ → K × Kˣ`.
 
 ## References
 
@@ -71,5 +83,88 @@ theorem compactSpace_quotient_zpowers (ht : IsTopologicallyNilpotent (t : D)) :
   have hv' : ((x * t ^ (m - 1) : Dˣ) : D) = v :=
     t.isUnit.mul_left_injective (by simpa [zpow_sub_one, mul_assoc] using hvm.symm)
   exact hm' (hv' ▸ interior_subset hv)
+
+omit [WeaklyLocallyCompactSpace D] in
+/-- If `t` is a unit of a `T₁` group with zero and `t ^ n → 0`, then `n ↦ t ^ n` is a closed
+embedding of `ℤ` into the group of units. -/
+theorem isClosedEmbedding_zpow (ht : IsTopologicallyNilpotent (t : D)) :
+    IsClosedEmbedding (t ^ · : ℤ → Dˣ) := by
+  have : T1Space Dˣ := IsOpenUnits.isOpenEmbedding_unitsVal.isEmbedding.t1Space
+  refine TauCeti.isClosedEmbedding_zpow_iff_not_mapClusterPt_one_atTop_pow.2 fun h ↦ ?_
+  -- the product of an element near `0` and one near `1` is not `1`, but `t ^ n * (t ^ n)⁻¹ = 1`
+  have hne : ∀ᶠ p : D × D in 𝓝 0 ×ˢ 𝓝 1, p.1 * p.2 ≠ 1 := by
+    rw [← nhds_prod_eq]
+    exact continuous_mul.continuousAt.eventually_ne (by simp)
+  obtain ⟨p, hp, q, hq, hpq⟩ := eventually_prod_iff.1 hne
+  have hq' : ∀ᶠ u : Dˣ in 𝓝 1, q ((u⁻¹ : Dˣ) : D) :=
+    (Units.continuous_val.comp continuous_inv).continuousAt.eventually (by simpa using hq)
+  obtain ⟨n, hn, hn'⟩ := ((h.frequently hq').and_eventually (ht.eventually hp)).exists
+  exact hpq hn' hn (by simp [← val_pow_eq_pow_val])
+
+/-- **Units leave compact sets only towards `0` and `∞`.** Let `D` be a locally compact `T₁` group
+with zero whose units are open with continuous inversion, and suppose that `t ^ n → 0` for some unit
+`t`. Then an ultrafilter on `Dˣ` converges in `Dˣ`, or tends to `0` in `D`, or its inverse does. -/
+theorem exists_le_nhds_or_tendsto_zero_or_tendsto_inv_zero (ht : IsTopologicallyNilpotent (t : D))
+    (𝒰 : Ultrafilter Dˣ) :
+    (∃ u : Dˣ, 𝒰 ≤ 𝓝 u) ∨ Tendsto (fun u : Dˣ ↦ (u : D)) 𝒰 (𝓝 0) ∨
+      Tendsto (fun u : Dˣ ↦ ((u⁻¹ : Dˣ) : D)) 𝒰 (𝓝 0) := by
+  -- write the units as `u = c * t ^ k` with `c` in a compact set
+  have := compactSpace_quotient_zpowers ht
+  obtain ⟨C, hC, hCt⟩ :=
+    QuotientGroup.exists_isCompact_subset_image_mk (H := Subgroup.zpowers t) isCompact_univ
+  have hex (u : Dˣ) : ∃ c ∈ C, ∃ k : ℤ, u = c * t ^ k := by
+    obtain ⟨c, hc, hcu⟩ := hCt (mem_univ (u : Dˣ ⧸ Subgroup.zpowers t))
+    obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.1 (QuotientGroup.eq.1 hcu)
+    exact ⟨c, hc, k, by simp [hk]⟩
+  choose c hcC k hk using hex
+  obtain ⟨c₀, -, hc₀⟩ := hC.ultrafilter_le_nhds (𝒰.map c) (tendsto_principal.2 (.of_forall hcC))
+  replace hc₀ : Tendsto c 𝒰 (𝓝 c₀) := hc₀
+  have hzpow : Tendsto (fun k : ℤ ↦ ((t ^ k : Dˣ) : D)) atTop (𝓝 0) := by
+    rw [← Nat.map_cast_int_atTop, tendsto_map'_iff]
+    simpa [Function.comp_def, IsTopologicallyNilpotent] using ht
+  -- the exponent `k` is eventually constant, or it tends to `-∞` or to `∞`
+  obtain hcof | ⟨m, hm⟩ := (𝒰.map k).le_cofinite_or_eq_pure
+  · rw [Int.cofinite_eq, Ultrafilter.le_sup_iff] at hcof
+    obtain hbot | htop := hcof
+    · have hx := hzpow.comp (tendsto_neg_atBot_atTop.comp (show Tendsto k 𝒰 atBot from hbot))
+      refine .inr (.inr ?_)
+      rw [← zero_mul ((c₀⁻¹ : Dˣ) : D)]
+      refine (hx.mul ((continuous_val.tendsto _).comp hc₀.inv)).congr fun u ↦ ?_
+      nth_rw 3 [hk u]
+      simp
+    · refine .inr (.inl ?_)
+      rw [← mul_zero (c₀ : D)]
+      refine (((continuous_val.tendsto _).comp hc₀).mul
+        (hzpow.comp (show Tendsto k 𝒰 atTop from htop))).congr fun u ↦ ?_
+      simp only [Function.comp_apply, ← val_mul, ← hk]
+  · have hm' : ∀ᶠ u in (𝒰 : Filter Dˣ), k u = m := show {m} ∈ 𝒰.map k from hm ▸ mem_pure.2 rfl
+    exact .inl ⟨c₀ * t ^ m, (hc₀.mul_const _).congr' (hm'.mono fun u hu ↦ by simp [← hu, ← hk])⟩
+
+/-- **The sum and the product of a pair of units are proper coordinates.** Over a locally compact
+topological field `K` with continuous inversion and a unit `t` such that `t ^ n → 0`, the map
+`(a, b) ↦ (a + b, a * b)` from `Kˣ × Kˣ` to `K × Kˣ` is proper. -/
+theorem isProperMap_prodMk_add_mul {K : Type*} [Field K] [TopologicalSpace K]
+    [IsTopologicalRing K] [WeaklyLocallyCompactSpace K] [IsOpenUnits K] {t : Kˣ}
+    (ht : IsTopologicallyNilpotent (t : K)) :
+    IsProperMap fun p : Kˣ × Kˣ ↦ ((p.1 + p.2 : K), p.1 * p.2) := by
+  have := IsOpenUnits.t2Space K
+  refine isProperMap_iff_ultrafilter_of_t2.2 ⟨by fun_prop, fun 𝒰 ⟨s, n⟩ h ↦ ?_⟩
+  obtain ⟨hs, hn⟩ := Prod.tendsto_iff _ _ |>.1 h
+  have hn' := (Units.continuous_val.tendsto n).comp hn
+  obtain ⟨a, ha⟩ | h0 | h0 :=
+    exists_le_nhds_or_tendsto_zero_or_tendsto_inv_zero ht (𝒰.map Prod.fst)
+  · replace ha : Tendsto Prod.fst (𝒰 : Filter (Kˣ × Kˣ)) (𝓝 a) := ha
+    exact ⟨_, ha.prodMk_nhds ((ha.inv.mul hn).congr fun p ↦ by simp)⟩
+  · -- if `a → 0`, then `a * b = a * (a + b) - a ^ 2` gives `n = 0`
+    replace h0 := tendsto_map'_iff.1 h0
+    refine (n.ne_zero (tendsto_nhds_unique hn' ?_)).elim
+    simpa [mul_add, sq, Function.comp_def] using (h0.mul hs).sub (h0.pow 2)
+  · -- if `a⁻¹ → 0`, then `(a + b) * a⁻¹ - a * b * a⁻¹ ^ 2 = 1` gives `0 = 1`
+    replace h0 := tendsto_map'_iff.1 h0
+    have h1 := ((hs.mul h0).sub (hn'.mul (h0.pow 2))).congr (f₂ := fun _ ↦ (1 : K)) fun p ↦ by
+      simp only [Function.comp_apply, Units.val_mul, Units.val_inv_eq_inv_val]
+      field_simp
+      ring
+    simp at h1
 
 end Units

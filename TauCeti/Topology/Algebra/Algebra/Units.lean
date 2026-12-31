@@ -33,6 +33,8 @@ modulo the powers of the scalar `t`.
   units.
 * `IsModuleTopology.compactSpace_units_quotient_zpowers`: `Dˣ ⧸ t ^ ℤ` is compact for a
   finite-dimensional division algebra `D` over such a field and a unit `t` with `t ^ n → 0`.
+* `IsModuleTopology.continuous_subgroup_units_of_linearMap`: a homomorphism between subgroups of
+  the units of two algebras over a field is continuous if it is the restriction of a linear map.
 -/
 
 public section
@@ -101,5 +103,25 @@ theorem compactSpace_units_quotient_zpowers (K D : Type*) [Field K] [Topological
   have := TauCeti.ModuleTopology.locallyCompactSpace (Module.finBasis K D)
   exact Units.compactSpace_quotient_zpowers
     (ht.map (φ := algebraMap K D) (continuous_algebraMap K D))
+
+/-- **A homomorphism between groups of units which is linear in the algebras is continuous.** Let
+`A` and `B` be algebras over a topological field, with the module topology. A homomorphism from a
+subgroup of `Aˣ` to a subgroup of `Bˣ` is continuous if it is the restriction of a linear map to
+`B`, defined on some subspace of `A`. -/
+theorem continuous_subgroup_units_of_linearMap {K A B : Type*} [Field K] [TopologicalSpace K]
+    [Ring A] [Algebra K A] [TopologicalSpace A] [IsModuleTopology K A]
+    [Ring B] [Algebra K B] [TopologicalSpace B] [IsModuleTopology K B]
+    {S : Submodule K A} (f : S →ₗ[K] B) {H : Subgroup Aˣ} {H' : Subgroup Bˣ} {φ : H →* H'}
+    (hS : ∀ w ∈ H, (w : A) ∈ S)
+    (h : ∀ w : H, ((φ w : Bˣ) : B) = f ⟨(w : Aˣ), hS w w.property⟩) : Continuous φ := by
+  have := toContinuousAdd K B
+  obtain ⟨L, hL⟩ := LinearMap.exists_extend f
+  have hL' (w : H) : L (w : Aˣ) = (φ w : Bˣ) :=
+    (LinearMap.congr_fun hL ⟨(w : Aˣ), hS w w.property⟩).trans (h w).symm
+  have hLc := continuous_of_linearMap L
+  exact IsEmbedding.subtypeVal.continuous_iff.2 <| Units.continuous_iff.2
+    ⟨(hLc.comp (Units.continuous_val.comp continuous_subtypeVal)).congr hL',
+      (hLc.comp (Units.continuous_coe_inv.comp continuous_subtypeVal)).congr fun w ↦ by
+        simpa using hL' w⁻¹⟩
 
 end IsModuleTopology

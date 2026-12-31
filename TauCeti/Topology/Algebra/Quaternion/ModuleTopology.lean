@@ -6,15 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.IsOpenUnits
+public import Mathlib.Topology.Algebra.TopologicallyNilpotent
+public import Mathlib.Topology.Maps.Proper.Basic
 public import TauCeti.Algebra.Quaternion.Map
 public import TauCeti.Algebra.Quaternion.ReducedCharpoly
 public import TauCeti.Topology.Algebra.Module.ModuleTopology
 import TauCeti.Topology.Algebra.Algebra.Units
 import TauCeti.Topology.Algebra.Field
+import TauCeti.Topology.Algebra.Group.Strict
 import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.Topology.Algebra.Group.Units.CompactQuotient
 import TauCeti.Topology.Algebra.Group.Units.Embedding
 import TauCeti.Topology.Algebra.Module.Baire
 import TauCeti.Topology.Algebra.QuadraticForm.Continuity
+import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 
 /-!
 # The module topology on quaternion algebras
@@ -42,6 +47,12 @@ the field is not discrete, they are dense in `Q`
 (`QuaternionAlgebra.dense_setOf_irreducible_and_separable_reducedCharpoly`). If moreover inversion
 is continuous on the nonzero elements of the field, they are dense in `Qˣ`
 (`QuaternionAlgebra.dense_setOf_units_irreducible_and_separable_reducedCharpoly`).
+
+If `Q` is a division algebra over a locally compact field `K` which has a nonzero topologically
+nilpotent element, then `Qˣ` is compact modulo `Kˣ`, and the reduced norm `Qˣ → Kˣ` is a proper map
+(`QuaternionAlgebra.isProperMap_units_map_normFormMonoidHom`). So is the pair of the reduced trace
+and the reduced norm (`QuaternionAlgebra.isProperMap_prodMk_reducedTrace_normFormMonoidHom`), which
+are the coefficients of the reduced characteristic polynomial.
 
 The results apply to any topology on `Q` satisfying `IsModuleTopology R Q`. The usual topology
 on the real Hamilton quaternions `ℍ[ℝ]` satisfies this condition by
@@ -199,6 +210,45 @@ theorem dense_setOf_units_irreducible_and_separable_reducedCharpoly [IsOpenUnits
     IsOpenUnits.isOpenEmbedding_unitsVal.isOpenMap
 
 end Field
+
+section LocallyCompactField
+
+variable {K : Type*} [Field K] [TopologicalSpace K] [IsTopologicalRing K] [LocallyCompactSpace K]
+  [IsOpenUnits K] (a b c : K) [TopologicalSpace ℍ[K,a,b,c]] [IsModuleTopology K ℍ[K,a,b,c]]
+  [IsDomain ℍ[K,a,b,c]] {t : Kˣ}
+
+/-- **The reduced norm of a quaternion division algebra over a locally compact field is proper** on
+the groups of units. The field is required to contain a unit `t` with `t ^ n → 0`; then the scalar
+`t` generates a cocompact subgroup of the units of the quaternion algebra, on which the reduced norm
+is `t ^ n ↦ t ^ (2 * n)`. -/
+theorem isProperMap_units_map_normFormMonoidHom (ht : IsTopologicallyNilpotent (t : K)) :
+    IsProperMap (Units.map (normFormMonoidHom a b c)) := by
+  have := IsOpenUnits.t2Space K
+  let z : ℍ[K,a,b,c]ˣ := Units.map (algebraMap K ℍ[K,a,b,c]).toMonoidHom t
+  have : CompactSpace (ℍ[K,a,b,c]ˣ ⧸ (zpowersHom ℍ[K,a,b,c]ˣ z).range) :=
+    IsModuleTopology.compactSpace_units_quotient_zpowers K ℍ[K,a,b,c] ht
+  refine MonoidHom.isProperMap_of_comp_of_compactSpace_quotient (j := zpowersHom _ z)
+    continuous_of_discreteTopology (continuous_units_map_normFormMonoidHom a b c) ?_
+  have ht2 : IsTopologicallyNilpotent ((t ^ 2 : Kˣ) : K) := by
+    simpa using ht.pow (n := 2) (by simp)
+  convert ((Units.isClosedEmbedding_zpow ht2).comp
+    Homeomorph.ofAdd.symm.isClosedEmbedding).isProperMap using 1
+  have hz : Units.map (normFormMonoidHom a b c) z = t ^ 2 := Units.ext (by simp [z])
+  ext n
+  simp [hz]
+
+/-- On the units of a quaternion division algebra over a locally compact field `K`, the pair of the
+reduced trace and the reduced norm is a proper map to `K × Kˣ`. -/
+theorem isProperMap_prodMk_reducedTrace_normFormMonoidHom (ht : IsTopologicallyNilpotent (t : K)) :
+    IsProperMap fun u : ℍ[K,a,b,c]ˣ ↦
+      (reducedTrace a b c u, Units.map (normFormMonoidHom a b c) u) := by
+  have := IsOpenUnits.t2Space K
+  have : Continuous (reducedTrace a b c) := IsModuleTopology.continuous_of_linearMap _
+  have := continuous_units_map_normFormMonoidHom a b c
+  exact isProperMap_of_comp_of_t2 (by fun_prop) continuous_snd
+    (isProperMap_units_map_normFormMonoidHom a b c ht)
+
+end LocallyCompactField
 
 end QuaternionAlgebra
 
