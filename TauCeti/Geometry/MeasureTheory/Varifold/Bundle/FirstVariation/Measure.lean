@@ -29,15 +29,18 @@ For such a `V` the first variation is integration against a Radon measure `‖δ
 for every compactly supported `C¹` field `X`
 (`TauCeti.grassmannBundle.firstVariation_eq_integral_inner`), and `‖δV‖(U)` is the total first
 variation of `U` for `U` open (`TauCeti.grassmannBundle.firstVariationMeasure_apply`). The pair
-`(‖δV‖, η)` is unique
+`(‖δV‖, η)` is unique, `η` up to equality `‖δV‖`-almost everywhere
 (`TauCeti.grassmannBundle.firstVariationMeasure_eq_and_ae_eq_firstVariationVector`), and `V` is
 stationary exactly when `‖δV‖ = 0` (`TauCeti.grassmannBundle.firstVariationMeasure_eq_zero_iff`).
 
-Moreover `spt ‖δV‖ ⊆ spt ‖V‖` (`TauCeti.grassmannBundle.support_firstVariationMeasure_subset`),
+For every varifold `V`, and `M` only `C²`, `‖δV‖(U)` is at most the total first variation of `U` for
+`U` open (`TauCeti.grassmannBundle.firstVariationMeasure_le_firstVariationMass`). Moreover
+`spt ‖δV‖ ⊆ spt ‖V‖` (`TauCeti.grassmannBundle.support_firstVariationMeasure_subset`),
 `‖δ(V₁ + V₂)‖ ≤ ‖δV₁‖ + ‖δV₂‖` (`TauCeti.grassmannBundle.firstVariationMeasure_add_le`),
-`‖δ(cV)‖ = c ‖δV‖` (`TauCeti.grassmannBundle.firstVariationMeasure_smul`), and `‖δV‖ ≤ μ` when
-`|δV(X)| ≤ ∫ |X| dμ` for every `X` (`TauCeti.grassmannBundle.firstVariationMeasure_le`); for
-`μ = Λ ‖V‖` this is `TauCeti.grassmannBundle.firstVariationMeasure_le_smul`.
+`‖δ(cV)‖ = c ‖δV‖` (`TauCeti.grassmannBundle.firstVariationMeasure_smul`), and `‖δV‖ ≤ μ` when `μ`
+is outer regular and `|δV(X)| ≤ ∫ |X| dμ` for every `X`
+(`TauCeti.grassmannBundle.firstVariationMeasure_le`); for `μ = Λ ‖V‖` this is
+`TauCeti.grassmannBundle.firstVariationMeasure_le_smul`.
 
 Measurability of vector fields is that of sections of the tangent bundle,
 `TauCeti.AEStronglyMeasurableSection`: the coordinates in each bundle chart are measurable. By
@@ -65,20 +68,13 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 local notation "G" => grassmannBundle E (TangentSpace I : M → Type _)
 
+variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [MeasurableSpace M] {k : ℕ}
+
 /-! ### The total variation measure and the polar vector field -/
 
-variable [IsManifold I ∞ M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+section Definitions
 
-/-- A smooth manifold is a `C²` manifold. -/
-private local instance : IsManifold I 2 M := .of_le (n := ∞) (by simp)
-
-variable [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] {k : ℕ}
-
-private local instance : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
-  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 1)
-    (F := E) (V := (TangentSpace I : M → Type _))
-
-variable [MeasurableSpace M]
+variable [IsManifold I 2 M] [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
 
 /-- The measure `μ`, finite on compact sets, and the unit field `η` represent the first variation of
 `V`, and `μ` is the total first variation on open sets. -/
@@ -140,31 +136,105 @@ theorem ae_norm_firstVariationVector_eq_one {V : Measure (G k)} :
   · rw [firstVariationMeasure, dite_eq_right h]
     exact ae_zero.le trivial
 
+/-- Without locally bounded first variation, the total variation measure is `0` by convention. -/
+@[simp]
+theorem firstVariationMeasure_of_not_hasLocallyBoundedFirstVariation
+    {V : Measure (G k)} (hV : ¬HasLocallyBoundedFirstVariation I V) :
+    firstVariationMeasure I V = 0 := by
+  rw [firstVariationMeasure, dite_eq_right]
+  rintro ⟨p, hp, -, hη, h, -⟩
+  exact hV (hasLocallyBoundedFirstVariation_of_eq_integral_inner (hη.mono fun _ h ↦ h.le) h)
+
+/-- Without locally bounded first variation, the polar vector field is `0` by convention. -/
+@[simp]
+theorem firstVariationVector_of_not_hasLocallyBoundedFirstVariation
+    {V : Measure (G k)} (hV : ¬HasLocallyBoundedFirstVariation I V) :
+    firstVariationVector I V = 0 := by
+  rw [firstVariationVector, dite_eq_right]
+  rintro ⟨p, hp, -, hη, h, -⟩
+  exact hV (hasLocallyBoundedFirstVariation_of_eq_integral_inner (hη.mono fun _ h ↦ h.le) h)
+
+/-- **The total variation measure is at most the total first variation.** `‖δV‖(U)` is at most
+`sup {δV(X) | X ∈ C¹_c(U), |X| ≤ 1}` for every open `U` and every varifold `V`. If `V` has locally
+bounded first variation, the two agree (`TauCeti.grassmannBundle.firstVariationMeasure_apply`). -/
+theorem firstVariationMeasure_le_firstVariationMass (V : Measure (G k)) {U : Set M}
+    (hU : IsOpen U) : firstVariationMeasure I V U ≤ firstVariationMass I V U := by
+  by_cases h : ∃ p : Measure M × ((x : M) → TangentSpace I x), Represents I V p.1 p.2
+  · exact ((represents_of_exists h).2.2.2.2 U hU).le
+  · simp [firstVariationMeasure, dite_eq_right h]
+
+/-- A stationary varifold has total variation measure `0`. -/
+theorem IsStationary.firstVariationMeasure_eq_zero {V : Measure (G k)} (h : IsStationary I V) :
+    firstVariationMeasure I V = 0 :=
+  Measure.measure_univ_eq_zero.1 (nonpos_iff_eq_zero.1
+    ((firstVariationMeasure_le_firstVariationMass V isOpen_univ).trans_eq
+      (h.firstVariationMass_eq_zero univ)))
+
+/-- The zero varifold has total variation measure `0`. -/
+@[simp]
+theorem firstVariationMeasure_zero : firstVariationMeasure I (0 : Measure (G k)) = 0 :=
+  (isStationary_zero I).firstVariationMeasure_eq_zero
+
+/-- **The support of `‖δV‖` lies in the support of the weight**: `spt ‖δV‖ ⊆ spt ‖V‖`. -/
+theorem support_firstVariationMeasure_subset [BorelSpace M] {V : Measure (G k)} :
+    (firstVariationMeasure I V).support ⊆ (weight V).support :=
+  Measure.support_subset_of_isClosed Measure.isClosed_support (mem_ae_iff.2
+    (nonpos_iff_eq_zero.1 ((firstVariationMeasure_le_firstVariationMass V
+      Measure.isClosed_support.isOpen_compl).trans_eq (firstVariationMass_compl_support_weight V))))
+
+/-- **Domination of the total variation measure.** If `|δV(X)| ≤ ∫ |X| dμ` for every compactly
+supported `C¹` vector field `X`, for an outer regular measure `μ`, then `‖δV‖ ≤ μ`. -/
+theorem firstVariationMeasure_le {V : Measure (G k)} {μ : Measure M} [μ.OuterRegular]
+    (h : ∀ X : (x : M) → TangentSpace I x,
+      ContMDiff I I.tangent 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)) →
+        HasCompactSupport (β := E) X → ‖firstVariation I V X‖ₑ ≤ ∫⁻ x, ‖X x‖ₑ ∂μ) :
+    firstVariationMeasure I V ≤ μ :=
+  Measure.OuterRegular.le_of_isOpen fun _ hU ↦
+    (firstVariationMeasure_le_firstVariationMass V hU).trans
+      (firstVariationMass_le_measure fun X hX hXc _ ↦ h X hX hXc)
+
+/-- **Domination of `‖δV‖` by the weight.** If the weight is outer regular and
+`|δV(X)| ≤ Λ ∫ |X| d‖V‖` for every compactly supported `C¹` vector field `X`, then
+`‖δV‖ ≤ Λ ‖V‖`. -/
+theorem firstVariationMeasure_le_smul {V : Measure (G k)} [(weight V).OuterRegular] {Λ : ℝ≥0}
+    (h : ∀ X : (x : M) → TangentSpace I x,
+      ContMDiff I I.tangent 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)) →
+        HasCompactSupport (β := E) X →
+          ‖firstVariation I V X‖ₑ ≤ Λ * ∫⁻ x, ‖X x‖ₑ ∂weight V) :
+    firstVariationMeasure I V ≤ Λ • weight V :=
+  firstVariationMeasure_le fun X hX hXc ↦ by
+    simpa only [lintegral_smul_measure, ENNReal.smul_def, smul_eq_mul] using h X hX hXc
+
+end Definitions
+
 /-! ### The Riesz representation of the first variation -/
 
-/-- The `C¹` fields of compact support, as a submodule. -/
-local notation "𝒳" =>
-  ContMDiffSection.compactlySupported I E (1 : ℕ∞) (fun x : M ↦ TangentSpace I x)
+variable {I} [IsManifold I ∞ M]
 
-/-- The first variation as a linear functional on the `C¹` fields of compact support. -/
-private def firstVariationₗ (V : Measure (G k)) [IsFiniteMeasureOnCompacts V] : 𝒳 →ₗ[ℝ] ℝ where
-  toFun X := firstVariation I V X
-  map_add' X Y := firstVariation_add I V X.val.contMDiff Y.val.contMDiff
-    (ContMDiffSection.hasCompactSupport_coe_tangentSpace X.property)
-    (ContMDiffSection.hasCompactSupport_coe_tangentSpace Y.property)
-  map_smul' c X := firstVariation_const_smul I V c
-    (X.val.contMDiff.mdifferentiable one_ne_zero)
+/-- A smooth manifold is a `C²` manifold. -/
+private local instance : IsManifold I 2 M := .of_le (n := ∞) (by simp)
+
+variable [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
+
+private local instance : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 1)
+    (F := E) (V := (TangentSpace I : M → Type _))
 
 variable [I.Boundaryless] [T2Space M] [SecondCountableTopology M] [BorelSpace M]
 
 private theorem represents {V : Measure (G k)} [IsFiniteMeasureOnCompacts V]
     (hV : HasLocallyBoundedFirstVariation I V) :
     Represents I V (firstVariationMeasure I V) (firstVariationVector I V) := by
+  -- The Riesz theorem takes the order of differentiability in `ℕ∞`, so read `1` as a cast from it.
+  obtain ⟨T, hT⟩ : ∃ T : ContMDiffSection.compactlySupported I E (1 : ℕ∞)
+      (fun x : M ↦ TangentSpace I x) →ₗ[ℝ] ℝ, ∀ X, T X = firstVariation I V X :=
+    ⟨firstVariationₗ I V, firstVariationₗ_apply I V⟩
   obtain ⟨μ, η, hμ, hηm, hη, hrep, hsup⟩ := exists_apply_eq_integral_inner_contMDiffSection
-    (F := E) (E := fun x : M ↦ TangentSpace I x) (n := 1) (T := firstVariationₗ V)
+    (F := E) (E := fun x : M ↦ TangentSpace I x) (n := 1) (T := T)
     fun K hK ↦ ((hasLocallyBoundedFirstVariation_def I V).1 hV K hK).imp fun C hC X hXK hX ↦
-      (le_abs_self _).trans
+      (hT X).trans_le <| (le_abs_self _).trans
       (hC X X.val.contMDiff ((ContMDiffSection.tsupport_coe_tangentSpace _).trans_subset hXK) hX)
+  simp only [hT] at hrep hsup
   refine represents_of_exists ⟨(μ, η), hμ, hηm, hη, fun X hX hXc ↦
     hrep ⟨⟨X, hX⟩, (ContMDiffSection.mk_mem_compactlySupported_tangentSpace_iff hX).2 hXc⟩,
     fun U hU ↦ (hsup U hU).trans (le_antisymm (iSup_le fun X ↦ iSup₂_le fun hXU hX ↦ ?_)
@@ -193,26 +263,6 @@ theorem firstVariationMeasure_apply {V : Measure (G k)} [IsFiniteMeasureOnCompac
     firstVariationMeasure I V U = firstVariationMass I V U :=
   (represents hV).2.2.2.2 U hU
 
-omit [I.Boundaryless] [T2Space M] [SecondCountableTopology M] [BorelSpace M] in
-/-- Without locally bounded first variation, the total variation measure is `0` by convention. -/
-@[simp]
-theorem firstVariationMeasure_of_not_hasLocallyBoundedFirstVariation
-    {V : Measure (G k)} (hV : ¬HasLocallyBoundedFirstVariation I V) :
-    firstVariationMeasure I V = 0 := by
-  rw [firstVariationMeasure, dite_eq_right]
-  rintro ⟨p, hp, -, hη, h, -⟩
-  exact hV (hasLocallyBoundedFirstVariation_of_eq_integral_inner (hη.mono fun _ h ↦ h.le) h)
-
-omit [I.Boundaryless] [T2Space M] [SecondCountableTopology M] [BorelSpace M] in
-/-- Without locally bounded first variation, the polar vector field is `0` by convention. -/
-@[simp]
-theorem firstVariationVector_of_not_hasLocallyBoundedFirstVariation
-    {V : Measure (G k)} (hV : ¬HasLocallyBoundedFirstVariation I V) :
-    firstVariationVector I V = 0 := by
-  rw [firstVariationVector, dite_eq_right]
-  rintro ⟨p, hp, -, hη, h, -⟩
-  exact hV (hasLocallyBoundedFirstVariation_of_eq_integral_inner (hη.mono fun _ h ↦ h.le) h)
-
 /-- **Uniqueness of the Riesz representation of the first variation.** If `μ` is finite on compact
 sets, `η` is measurable of norm one `μ`-almost everywhere, and `δV(X) = ∫ ⟪η, X⟫ dμ` for every
 compactly supported `C¹` field `X`, then `μ = ‖δV‖` and `η` is the polar vector field of the first
@@ -227,12 +277,13 @@ theorem firstVariationMeasure_eq_and_ae_eq_firstVariationVector
     firstVariationMeasure I V = μ ∧
       ∀ᵐ x ∂firstVariationMeasure I V, firstVariationVector I V x = η x :=
   measure_eq_and_ae_eq_of_apply_eq_integral_inner_contMDiffSection
-    (T := firstVariationₗ V) aestronglyMeasurableSection_firstVariationVector hηm
+    (T := firstVariationₗ I V) aestronglyMeasurableSection_firstVariationVector hηm
     ae_norm_firstVariationVector_eq_one hη
-    (fun X ↦ firstVariation_eq_integral_inner
+    (fun X ↦ (firstVariationₗ_apply I V X).trans <| firstVariation_eq_integral_inner
       (hasLocallyBoundedFirstVariation_of_eq_integral_inner (hη.mono fun _ h ↦ h.le) h)
       X.val.contMDiff (ContMDiffSection.hasCompactSupport_coe_tangentSpace X.property))
-    fun X ↦ h X X.val.contMDiff (ContMDiffSection.hasCompactSupport_coe_tangentSpace X.property)
+    fun X ↦ (firstVariationₗ_apply I V X).trans <|
+      h X X.val.contMDiff (ContMDiffSection.hasCompactSupport_coe_tangentSpace X.property)
 
 /-! ### Stationary varifolds -/
 
@@ -241,57 +292,11 @@ bounded first variation is stationary if and only if `‖δV‖ = 0`. -/
 theorem firstVariationMeasure_eq_zero_iff {V : Measure (G k)} [IsFiniteMeasureOnCompacts V]
     (hV : HasLocallyBoundedFirstVariation I V) :
     firstVariationMeasure I V = 0 ↔ IsStationary I V := by
-  rw [isStationary_iff]
-  refine ⟨fun h X hX hXc ↦ by simp [firstVariation_eq_integral_inner hV hX hXc, h], fun h ↦ ?_⟩
-  exact (firstVariationMeasure_eq_and_ae_eq_firstVariationVector (μ := 0) (η := 0)
-    (.zero ℝ E (TangentSpace I : M → Type _) _) (ae_zero.le trivial)
-    fun X hX hXc ↦ by simp [h X hX hXc]).1
+  refine ⟨fun h ↦ (isStationary_iff I V).2 fun X hX hXc ↦ ?_,
+    fun h ↦ h.firstVariationMeasure_eq_zero⟩
+  simp [firstVariation_eq_integral_inner hV hX hXc, h]
 
-/-- A stationary varifold has total variation measure `0`. -/
-theorem IsStationary.firstVariationMeasure_eq_zero {V : Measure (G k)}
-    [IsFiniteMeasureOnCompacts V] (h : IsStationary I V) : firstVariationMeasure I V = 0 :=
-  (firstVariationMeasure_eq_zero_iff h.hasLocallyBoundedFirstVariation).2 h
-
-/-- The zero varifold has total variation measure `0`. -/
-@[simp]
-theorem firstVariationMeasure_zero : firstVariationMeasure I (0 : Measure (G k)) = 0 :=
-  (isStationary_zero I).firstVariationMeasure_eq_zero
-
-/-! ### Support, domination, sums and multiples -/
-
-/-- **The support of `‖δV‖` lies in the support of the weight**: `spt ‖δV‖ ⊆ spt ‖V‖`. -/
-theorem support_firstVariationMeasure_subset {V : Measure (G k)} [IsFiniteMeasureOnCompacts V] :
-    (firstVariationMeasure I V).support ⊆ (weight V).support := by
-  by_cases hV : HasLocallyBoundedFirstVariation I V
-  · refine Measure.support_subset_of_isClosed Measure.isClosed_support (mem_ae_iff.2 ?_)
-    rw [firstVariationMeasure_apply hV Measure.isClosed_support.isOpen_compl,
-      firstVariationMass_compl_support_weight]
-  · simp [hV]
-
-/-- **Domination of the total variation measure.** If `|δV(X)| ≤ ∫ |X| dμ` for every compactly
-supported `C¹` vector field `X`, for a measure `μ` finite on compact sets, then `‖δV‖ ≤ μ`. -/
-theorem firstVariationMeasure_le {V : Measure (G k)} [IsFiniteMeasureOnCompacts V]
-    {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
-    (h : ∀ X : (x : M) → TangentSpace I x,
-      ContMDiff I I.tangent 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)) →
-        HasCompactSupport (β := E) X → ‖firstVariation I V X‖ₑ ≤ ∫⁻ x, ‖X x‖ₑ ∂μ) :
-    firstVariationMeasure I V ≤ μ := by
-  have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
-  have := Manifold.metrizableSpace I M
-  refine Measure.OuterRegular.le_of_isOpen fun U hU ↦ ?_
-  rw [firstVariationMeasure_apply (hasLocallyBoundedFirstVariation_of_eNorm_firstVariation_le h) hU]
-  exact firstVariationMass_le_measure fun X hX hXc _ ↦ h X hX hXc
-
-/-- **Domination of `‖δV‖` by the weight.** If `|δV(X)| ≤ Λ ∫ |X| d‖V‖` for every compactly
-supported `C¹` vector field `X`, then `‖δV‖ ≤ Λ ‖V‖`. -/
-theorem firstVariationMeasure_le_smul {V : Measure (G k)} [IsFiniteMeasureOnCompacts V] {Λ : ℝ≥0}
-    (h : ∀ X : (x : M) → TangentSpace I x,
-      ContMDiff I I.tangent 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)) →
-        HasCompactSupport (β := E) X →
-          ‖firstVariation I V X‖ₑ ≤ Λ * ∫⁻ x, ‖X x‖ₑ ∂weight V) :
-    firstVariationMeasure I V ≤ Λ • weight V :=
-  firstVariationMeasure_le fun X hX hXc ↦ by
-    simpa only [lintegral_smul_measure, ENNReal.smul_def, smul_eq_mul] using h X hX hXc
+/-! ### Sums and multiples -/
 
 /-- **Subadditivity in the varifold.** `‖δ(V₁ + V₂)‖ ≤ ‖δV₁‖ + ‖δV₂‖` if at least one of `V₁` and
 `V₂` has locally bounded first variation. -/

@@ -44,12 +44,12 @@ for compactly supported `C¹` fields `X`
 (`TauCeti.grassmannBundle.firstVariation_eq_neg_integral_add_integral`); the existence statement,
 without reference to the definitions, is `TauCeti.grassmannBundle.exists_firstVariation_eq_riesz`.
 Moreover `‖δV‖ = |H_V| ‖V‖ + σ_V`
-(`TauCeti.grassmannBundle.firstVariationMeasure_eq_withDensity_add`). The triple `(H_V, σ_V, η)` is
-determined by the decomposition
-(`TauCeti.grassmannBundle.eq_generalizedBoundaryMeasure`,
-`TauCeti.grassmannBundle.ae_eq_generalizedMeanCurvature`,
-`TauCeti.grassmannBundle.ae_eq_firstVariationVector_of_eq_neg_integral_add_integral`), and `V` is
-stationary exactly when `H_V = 0` almost everywhere and `σ_V = 0`
+(`TauCeti.grassmannBundle.firstVariationMeasure_eq_withDensity_add`). The decomposition
+determines the measure `σ_V` (`TauCeti.grassmannBundle.eq_generalizedBoundaryMeasure`), the field
+`H_V` up to equality `‖V‖`-almost everywhere
+(`TauCeti.grassmannBundle.ae_eq_generalizedMeanCurvature`), and `η` up to equality `σ_V`-almost
+everywhere (`TauCeti.grassmannBundle.ae_eq_firstVariationVector_of_eq_neg_integral_add_integral`).
+Moreover `V` is stationary exactly when `H_V = 0` almost everywhere and `σ_V = 0`
 (in the namespace `TauCeti.grassmannBundle`,
 `isStationary_iff_generalizedMeanCurvature_ae_eq_zero_and_generalizedBoundaryMeasure_eq_zero`).
 Also `|H_V| ≤ Λ` almost everywhere with `σ_V = 0` exactly when `|δV(X)| ≤ Λ ∫ |X| d‖V‖` for every
@@ -78,20 +78,22 @@ namespace TauCeti.grassmannBundle
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E H)
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] [MeasurableSpace M] {k : ℕ}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [MeasurableSpace M] {k : ℕ}
 
 local notation "G" => grassmannBundle E (TangentSpace I : M → Type _)
 
-/-- A smooth manifold is a `C²` manifold. -/
-private local instance : IsManifold I 2 M := .of_le (n := ∞) (by simp)
-
-private local instance : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+private local instance [IsManifold I 1 M]
+    [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] :
+    IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
   IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 1)
     (F := E) (V := (TangentSpace I : M → Type _))
 
 /-! ### The generalized boundary measure and mean curvature -/
+
+section Definitions
+
+variable [IsManifold I 2 M] [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
 
 /-- The **generalized boundary measure** `σ_V` of a varifold `V` on a Riemannian manifold: the
 singular part of the total variation measure `‖δV‖` with respect to the weight `‖V‖`. The polar
@@ -174,9 +176,29 @@ theorem aestronglyMeasurableSection_firstVariationVector_generalizedBoundaryMeas
     AEStronglyMeasurableSection ℝ E (generalizedBoundaryMeasure I V) (firstVariationVector I V) :=
   aestronglyMeasurableSection_firstVariationVector.mono_measure (generalizedBoundaryMeasure_le I V)
 
-variable [T2Space M] [SecondCountableTopology M] [BorelSpace M]
+/-- A stationary varifold has generalized boundary measure `0`. -/
+theorem IsStationary.generalizedBoundaryMeasure_eq_zero {V : Measure (G k)}
+    (h : IsStationary I V) : generalizedBoundaryMeasure I V = 0 := by
+  rw [generalizedBoundaryMeasure_def, h.firstVariationMeasure_eq_zero, Measure.singularPart_zero]
 
-omit [T2Space M] [BorelSpace M] in
+/-- A stationary varifold has generalized mean curvature `0` at `‖V‖`-almost every point. -/
+theorem IsStationary.generalizedMeanCurvature_ae_eq_zero {V : Measure (G k)}
+    (h : IsStationary I V) :
+    ∀ᵐ x ∂weight V, generalizedMeanCurvature I V x = 0 := by
+  filter_upwards [Measure.rnDeriv_zero (weight V)] with x hx
+  simp [generalizedMeanCurvature_apply, h.firstVariationMeasure_eq_zero, hx]
+
+/-- The generalized mean curvature is a measurable section of the tangent bundle. -/
+theorem aestronglyMeasurableSection_generalizedMeanCurvature [OpensMeasurableSpace M]
+    {V : Measure (G k)} :
+    AEStronglyMeasurableSection ℝ E (weight V) (generalizedMeanCurvature I V) := by
+  refine (((aestronglyMeasurableSection_firstVariationVector (V := V)).mono_measure
+    (Measure.withDensity_rnDeriv_le _ (weight V))).toReal_smul_of_withDensity
+      (Measure.measurable_rnDeriv _ _)).neg.congr (.of_forall fun x ↦ ?_)
+  rw [generalizedMeanCurvature_apply, neg_smul]
+
+variable [SecondCountableTopology M]
+
 /-- **The norm of the generalized mean curvature is the density of `‖δV‖`.** At `‖V‖`-almost every
 point, `|H_V| = D_{‖V‖}‖δV‖`. -/
 theorem ae_eNorm_generalizedMeanCurvature_eq_rnDeriv {V : Measure (G k)} :
@@ -190,48 +212,31 @@ theorem ae_eNorm_generalizedMeanCurvature_eq_rnDeriv {V : Measure (G k)} :
     eNorm_norm]
 
 /-- **The total variation measure splits as `‖δV‖ = |H_V| ‖V‖ + σ_V`.** -/
-theorem firstVariationMeasure_eq_withDensity_add {V : Measure (G k)}
-    [IsFiniteMeasureOnCompacts V] :
+theorem firstVariationMeasure_eq_withDensity_add [T2Space M] [BorelSpace M]
+    {V : Measure (G k)} [IsFiniteMeasureOnCompacts V] :
     firstVariationMeasure I V = (weight V).withDensity (fun x ↦ ‖generalizedMeanCurvature I V x‖ₑ) +
       generalizedBoundaryMeasure I V := by
   have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
   rw [withDensity_congr_ae ae_eNorm_generalizedMeanCurvature_eq_rnDeriv,
     generalizedBoundaryMeasure_def, Measure.rnDeriv_add_singularPart]
 
-omit [T2Space M] in
-/-- The generalized mean curvature is a measurable section of the tangent bundle. -/
-theorem aestronglyMeasurableSection_generalizedMeanCurvature {V : Measure (G k)} :
-    AEStronglyMeasurableSection ℝ E (weight V) (generalizedMeanCurvature I V) := by
-  have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
-  refine (((aestronglyMeasurableSection_firstVariationVector (V := V)).mono_measure
-    (Measure.withDensity_rnDeriv_le _ (weight V))).toReal_smul_of_withDensity
-      (Measure.measurable_rnDeriv _ _) (Measure.rnDeriv_lt_top _ _)).neg.congr
-      (.of_forall fun x ↦ ?_)
-  rw [generalizedMeanCurvature_apply, neg_smul]
-
 /-- The generalized mean curvature is integrable for the weight on compact sets. -/
-theorem setLIntegral_eNorm_generalizedMeanCurvature_lt_top {V : Measure (G k)}
-    [IsFiniteMeasureOnCompacts V] {K : Set M} (hK : IsCompact K) :
-    ∫⁻ x in K, ‖generalizedMeanCurvature I V x‖ₑ ∂weight V < ⊤ := by
-  rw [← withDensity_apply _ hK.measurableSet]
-  refine lt_of_le_of_lt ?_ (hK.measure_lt_top (μ := firstVariationMeasure I V))
-  conv_rhs => rw [firstVariationMeasure_eq_withDensity_add]
-  exact Measure.le_add_right le_rfl K
+theorem setLIntegral_eNorm_generalizedMeanCurvature_lt_top {V : Measure (G k)} {K : Set M}
+    (hK : IsCompact K) : ∫⁻ x in K, ‖generalizedMeanCurvature I V x‖ₑ ∂weight V < ⊤ := by
+  rw [lintegral_congr_ae (ae_restrict_of_ae ae_eNorm_generalizedMeanCurvature_eq_rnDeriv)]
+  exact Measure.lintegral_rnDeriv_lt_top_of_measure_ne_top _ hK.measure_lt_top.ne
+
+end Definitions
 
 /-! ### The Riesz decomposition -/
 
-omit [FiniteDimensional ℝ E] [T2Space M] in
-/-- The inner product of a unit field with a compactly supported `C¹` field is integrable. -/
-private theorem integrable_inner {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
-    {η X : (x : M) → TangentSpace I x} (hηm : AEStronglyMeasurableSection ℝ E μ η)
-    (hη : ∀ᵐ x ∂μ, ‖η x‖ = 1)
-    (hX : ContMDiff I I.tangent 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)))
-    (hXc : HasCompactSupport (β := E) X) : Integrable (fun x ↦ ⟪η x, X x⟫) μ :=
-  integrable_inner_compactlySupportedSections hηm (hη.mono fun _ h ↦ h.le)
-    ⟨X, ContMDiffSection.coe_mem_compactlySupportedSections (E := fun x : M ↦ TangentSpace I x)
-      ((ContMDiffSection.mk_mem_compactlySupported_tangentSpace_iff hX).2 hXc)⟩
+variable {I} [IsManifold I ∞ M]
 
-variable [I.Boundaryless]
+/-- A smooth manifold is a `C²` manifold. -/
+private local instance : IsManifold I 2 M := .of_le (n := ∞) (by simp)
+
+variable [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] [I.Boundaryless]
+  [T2Space M] [SecondCountableTopology M] [BorelSpace M]
 
 /-- **The total first variation on open sets.** If `V` has locally bounded first variation, then
 `sup {δV(X) | X ∈ C¹_c(U), |X| ≤ 1} = ∫_U |H_V| d‖V‖ + σ_V(U)` for every open `U`. -/
@@ -254,9 +259,10 @@ theorem firstVariation_eq_neg_integral_add_integral {V : Measure (G k)}
       ∫ x, ⟪firstVariationVector I V x, X x⟫ ∂generalizedBoundaryMeasure I V := by
   have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
   rw [firstVariation_eq_integral_inner hV hX hXc,
-    integral_inner_eq_neg_integral_add_integral_singularPart (μ := weight V)
-      (integrable_inner aestronglyMeasurableSection_firstVariationVector
-        ae_norm_firstVariationVector_eq_one hX hXc)]
+    (aestronglyMeasurableSection_firstVariationVector.integrable_inner
+      (ae_norm_firstVariationVector_eq_one.mono fun _ h ↦ h.le) hX.continuous
+      (hasCompactSupport_def.1 hXc)).integral_inner_eq_neg_integral_add_integral_singularPart
+        (μ := weight V)]
   simp only [generalizedMeanCurvature_apply, generalizedBoundaryMeasure_def]
 
 /-- **Existence of the Riesz decomposition of the first variation.** If `V` has locally bounded
@@ -302,18 +308,6 @@ theorem exists_firstVariation_eq_riesz {V : Measure (G k)} [IsFiniteMeasureOnCom
 
 /-! ### Stationary varifolds -/
 
-/-- A stationary varifold has generalized boundary measure `0`. -/
-theorem IsStationary.generalizedBoundaryMeasure_eq_zero {V : Measure (G k)}
-    [IsFiniteMeasureOnCompacts V] (h : IsStationary I V) : generalizedBoundaryMeasure I V = 0 := by
-  rw [generalizedBoundaryMeasure_def, h.firstVariationMeasure_eq_zero, Measure.singularPart_zero]
-
-/-- A stationary varifold has generalized mean curvature `0` at `‖V‖`-almost every point. -/
-theorem IsStationary.generalizedMeanCurvature_ae_eq_zero {V : Measure (G k)}
-    [IsFiniteMeasureOnCompacts V] (h : IsStationary I V) :
-    ∀ᵐ x ∂weight V, generalizedMeanCurvature I V x = 0 := by
-  filter_upwards [Measure.rnDeriv_zero (weight V)] with x hx
-  simp [generalizedMeanCurvature_apply, h.firstVariationMeasure_eq_zero, hx]
-
 /-- **Stationarity through the Riesz decomposition.** A varifold with locally bounded first
 variation is stationary if and only if `H_V = 0` at `‖V‖`-almost every point and `σ_V = 0`. -/
 theorem isStationary_iff_generalizedMeanCurvature_ae_eq_zero_and_generalizedBoundaryMeasure_eq_zero
@@ -352,6 +346,7 @@ theorem forall_eNorm_firstVariation_le_iff {V : Measure (G k)} [IsFiniteMeasureO
         generalizedBoundaryMeasure I V = 0 := by
   refine ⟨fun h ↦ ?_, fun ⟨hH, hσ⟩ X hX hXc ↦ ?_⟩
   · have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
+    have := Manifold.metrizableSpace I M
     have hle := firstVariationMeasure_le_smul h
     simp only [generalizedMeanCurvature_apply, generalizedBoundaryMeasure_def]
     exact ⟨ae_norm_neg_toReal_rnDeriv_smul_le_of_le_smul hle
@@ -401,7 +396,7 @@ private theorem firstVariationMeasure_eq_and_ae_eq_of_eq {V : Measure (G k)}
   have hζ1 := ae_norm_piecewise_withDensity_add_eq_one hσZ hμZ hf hη1
   refine firstVariationMeasure_eq_and_ae_eq_firstVariationVector hζm hζ1 fun X hX hXc ↦ ?_
   rw [h X hX hXc, integral_inner_piecewise_withDensity_add hσZ hμZ hf
-    (integrable_inner hζm hζ1 hX hXc)]
+    (hζm.integrable_inner (hζ1.mono fun _ h ↦ h.le) hX.continuous (hasCompactSupport_def.1 hXc))]
 
 /-- **Uniqueness of the generalized boundary measure.** If
 `δV(X) = -∫ ⟪h', X⟫ d‖V‖ + ∫ ⟪η', X⟫ dσ` for every compactly supported `C¹` field `X`, with `h'`
@@ -442,8 +437,10 @@ theorem ae_eq_generalizedMeanCurvature {V : Measure (G k)} [IsFiniteMeasureOnCom
   obtain ⟨hν, hζ⟩ := firstVariationMeasure_eq_and_ae_eq_of_eq hσ.measure_nullSet
     hσ.measure_compl_nullSet hm hi hηm hη1 h
   have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
+  have : SigmaFinite ((weight V).withDensity fun x ↦ ‖h' x‖ₑ) :=
+    Measure.sigmaFinite_of_le _ ((Measure.le_add_right le_rfl).trans_eq hν.symm)
   simp only [generalizedMeanCurvature_apply]
-  exact ae_eq_neg_toReal_rnDeriv_smul_of_eq_withDensity_add hσ hσ.measure_compl_nullSet
+  exact hσ.ae_eq_neg_toReal_rnDeriv_smul_of_eq_withDensity_add hσ.measure_compl_nullSet
     (by simpa using hm.aestronglyMeasurable_norm.eNorm) hν hζ
 
 /-- **Uniqueness of the generalized co-normal.** Under the hypotheses of
@@ -462,7 +459,8 @@ theorem ae_eq_firstVariationVector_of_eq_neg_integral_add_integral {V : Measure 
   classical
   obtain ⟨hν, hζ⟩ := firstVariationMeasure_eq_and_ae_eq_of_eq hσ.measure_nullSet
     hσ.measure_compl_nullSet hm hi hηm hη1 h
-  exact ae_eq_of_eq_withDensity_add_of_ae_eq_piecewise hσ.measure_nullSet hν hζ
+  exact (Measure.absolutelyContinuous_of_le
+    (hν ▸ Measure.le_add_left le_rfl)).ae_eq_of_ae_eq_piecewise hσ.measure_nullSet hζ
 
 end Uniqueness
 

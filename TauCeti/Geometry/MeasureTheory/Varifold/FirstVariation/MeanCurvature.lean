@@ -217,7 +217,7 @@ private theorem integral_inner_firstVariationVector_eq {f : W → E}
     ∫ x, ⟪firstVariationVector V x, f x⟫ ∂firstVariationMeasure V =
       -∫ x, ⟪generalizedMeanCurvature V x, f x⟫ ∂(weight V).comap (↑) +
         ∫ x, ⟪firstVariationVector V x, f x⟫ ∂generalizedBoundaryMeasure V := by
-  rw [integral_inner_eq_neg_integral_add_integral_singularPart (μ := (weight V).comap (↑)) hf]
+  rw [hf.integral_inner_eq_neg_integral_add_integral_singularPart (μ := (weight V).comap (↑))]
   simp only [generalizedMeanCurvature_apply, generalizedBoundaryMeasure_def]
 
 /-- **The Riesz decomposition of the extended first variation.** For every compactly supported
@@ -380,7 +380,9 @@ theorem ae_eq_generalizedMeanCurvature :
   classical
   obtain ⟨hν, hζ⟩ := firstVariationMeasure_eq_and_ae_eq_of_eq hσ.measure_nullSet
     hσ.measure_compl_nullSet hH hηm hη1 h
-  exact ae_eq_neg_toReal_rnDeriv_smul_of_eq_withDensity_add hσ hσ.measure_compl_nullSet
+  have : SigmaFinite (((weight V).comap (↑)).withDensity fun x ↦ ‖H x‖ₑ) :=
+    Measure.sigmaFinite_of_le _ ((Measure.le_add_right le_rfl).trans_eq hν.symm)
+  exact hσ.ae_eq_neg_toReal_rnDeriv_smul_of_eq_withDensity_add hσ.measure_compl_nullSet
     hH.aestronglyMeasurable.eNorm hν (hζ.mono fun x hx ↦ hx.symm)
 
 /-- **Uniqueness of the generalized co-normal.** Under the hypotheses of
@@ -391,8 +393,9 @@ theorem ae_eq_firstVariationVector_of_eq_neg_integral_add_integral :
   classical
   obtain ⟨hν, hζ⟩ := firstVariationMeasure_eq_and_ae_eq_of_eq hσ.measure_nullSet
     hσ.measure_compl_nullSet hH hηm hη1 h
-  exact ae_eq_of_eq_withDensity_add_of_ae_eq_piecewise hσ.measure_nullSet hν
-    (hζ.mono fun x hx ↦ hx.symm)
+  exact (Measure.absolutelyContinuous_of_le
+    (hν ▸ Measure.le_add_left le_rfl)).ae_eq_of_ae_eq_piecewise hσ.measure_nullSet
+      (hζ.mono fun x hx ↦ hx.symm)
 
 end Uniqueness
 

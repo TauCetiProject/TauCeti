@@ -141,7 +141,7 @@ theorem integral_divergenceCLM_mul_eq_neg_integral_inner_acDerivativeDensity_sub
   have hint := φ.integrable_inner_subtype (𝕜 := ℝ)
     (locallyIntegrable_polarDensity (μ := μ) (Ω := Ω) (u := u))
   rw [integral_divergenceCLM_mul_eq_neg_integral_inner_polarDensity hu hfin,
-    integral_eq_integral_rnDeriv_smul_add_integral_singularPart (μ := ν) hint]
+    hint.integral_eq_integral_rnDeriv_smul_add_integral_singularPart (μ := ν)]
   simp only [acDerivativeDensity_def, inner_smul_right, smul_eq_mul, neg_add, sub_eq_add_neg]
 
 /-- **Uniqueness of the absolutely continuous derivative density.** Any locally integrable

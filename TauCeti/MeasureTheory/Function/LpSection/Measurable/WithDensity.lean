@@ -31,16 +31,17 @@ variable {B F : Type*} [TopologicalSpace B] [MeasurableSpace B] [OpensMeasurable
   [∀ x, NormedAddCommGroup (E x)] [∀ x, NormedSpace ℝ (E x)] [FiberBundle F E]
   [VectorBundle ℝ F E] {μ : Measure B} {s : ∀ x, E x}
 
-/-- If `s` is a.e.-strongly measurable for the measure with a.e. finite density `f`, then `f • s` is
-a.e.-strongly measurable for the reference measure. -/
+/-- If `s` is a.e.-strongly measurable for the measure with density `f`, then `f • s` is
+a.e.-strongly measurable for the reference measure. The density may be infinite, and `f • s` is `0`
+by convention where it is. -/
 theorem AEStronglyMeasurableSection.toReal_smul_of_withDensity {f : B → ℝ≥0∞} (hf : Measurable f)
-    (hfin : ∀ᵐ x ∂μ, f x < ∞) (hs : AEStronglyMeasurableSection ℝ F (μ.withDensity f) s) :
+    (hs : AEStronglyMeasurableSection ℝ F (μ.withDensity f) s) :
     AEStronglyMeasurableSection ℝ F μ (fun x ↦ (f x).toReal • s x) := by
+  have hs' : AEStronglyMeasurableSection ℝ F (μ.withDensity fun x ↦ ((f x).toNNReal : ℝ≥0∞)) s :=
+    hs.mono_measure (withDensity_mono (ae_of_all _ fun _ ↦ ENNReal.coe_toNNReal_le_self))
   refine .mk fun e _ ↦ ?_
-  have h := hs.aestronglyMeasurable_continuousLinearMapAt e
-  have hfin' : ∀ᵐ x ∂μ.restrict e.baseSet, ((f x).toNNReal : ℝ≥0∞) = f x :=
-    ae_restrict_of_ae (hfin.mono fun x hx ↦ ENNReal.coe_toNNReal hx.ne)
-  rw [restrict_withDensity e.open_baseSet.measurableSet, ← withDensity_congr_ae hfin',
+  have h := hs'.aestronglyMeasurable_continuousLinearMapAt e
+  rw [restrict_withDensity e.open_baseSet.measurableSet,
     aestronglyMeasurable_withDensity_iff hf.ennreal_toNNReal] at h
   refine h.congr (.of_forall fun x ↦ ?_)
   simp only [map_smul, ENNReal.coe_toNNReal_eq_toReal]

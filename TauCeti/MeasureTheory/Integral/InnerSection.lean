@@ -32,8 +32,9 @@ compact sets is bounded on the sections of norm at most one supported in a compa
 
 For a vector bundle with continuous fibre norm, against a measure finite on compact sets and an
 a.e.-strongly measurable section of bounded norm, the fibre inner product with a compactly supported
-continuous section is integrable (`TauCeti.integrable_inner_compactlySupportedSections`). Its
-integral is the linear functional `TauCeti.integralInnerSectionₗ` on these sections.
+continuous section is integrable (`TauCeti.integrable_inner_compactlySupportedSections`; for a
+section given as a function, `TauCeti.AEStronglyMeasurableSection.integrable_inner`). Its integral
+is the linear functional `TauCeti.integralInnerSectionₗ` on these sections.
 -/
 
 public section
@@ -121,6 +122,16 @@ theorem integrable_inner_compactlySupportedSections
   filter_upwards [hη] with x hx
   rw [Real.norm_eq_abs]
   exact (abs_real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right hx (norm_nonneg _))
+
+/-- Against a measure finite on compact sets and an a.e.-strongly measurable section of norm at most
+`C` almost everywhere, the fibre inner product with a continuous section `X` is integrable, if the
+closure of the nonzero locus of `X` is compact. This is
+`TauCeti.integrable_inner_compactlySupportedSections` for a section that is not bundled. -/
+theorem AEStronglyMeasurableSection.integrable_inner (hηm : AEStronglyMeasurableSection ℝ F μ η)
+    {C : ℝ} (hη : ∀ᵐ x ∂μ, ‖η x‖ ≤ C) (hX : Continuous fun x ↦ TotalSpace.mk' F x (X x))
+    (hXc : IsCompact (closure {x | X x ≠ 0})) : Integrable (fun x ↦ ⟪η x, X x⟫) μ :=
+  integrable_inner_compactlySupportedSections hηm hη ⟨X, mem_compactlySupportedSections_iff.2
+    ⟨hX, hasCompactSupport_def.2 (by simpa only [Function.support, norm_ne_zero_iff] using hXc)⟩⟩
 
 /-- The linear functional `X ↦ ∫ ⟪η, X⟫ dμ` on the compactly supported continuous sections, for a
 measure `μ` finite on compact sets and an a.e.-strongly measurable section `η` of norm at most `C`

@@ -352,7 +352,7 @@ misses exactly the part of `p` that `q` cannot see. Only a Lebesgue decompositio
 of `f` for `p` are needed; the density need not be finite almost everywhere. -/
 theorem integral_mul_isWeight [p.HaveLebesgueDecomposition q] (hf : Integrable f p) :
     ∫ x, f x * isWeight p q x ∂q = ∫ x, f x ∂p - ∫ x, f x ∂p.singularPart q := by
-  rw [integral_eq_integral_rnDeriv_smul_add_integral_singularPart (μ := q) hf, add_sub_cancel_right]
+  rw [hf.integral_eq_integral_rnDeriv_smul_add_integral_singularPart (μ := q), add_sub_cancel_right]
   simp only [smul_eq_mul, isWeight_def, mul_comm (f _)]
 
 /-- Under the support condition `p.withDensity (‖f ·‖ₑ) ≪ q`, the weighted integrand `f w` is
