@@ -22,6 +22,8 @@ plane, the derivative of `w ↦ w^s u(w⁻¹)` follows from the chain rule.
 ## Main results
 
 * `Complex.one_sub_inv_cpow`: `(1 − z⁻¹)^p = (z − 1)^p z^{−p}` for `z ≠ 0`.
+* `Complex.one_add_inv_cpow`: `(1 + z⁻¹)^p = (z + 1)^p z^{-p}` for `z ≠ 0` with `1 + z⁻¹` in the
+  slit plane.
 * `Complex.neg_cpow_mul_one_sub_inv_cpow`: `(-z)^p (1 - z⁻¹)^p = (1 - z)^p` for `-z` in the slit
   plane.
 * `Complex.hasDerivAt_cpow_mul_comp_inv`: the derivative of `w ↦ w^s u(w⁻¹)` on the slit plane,
@@ -75,6 +77,21 @@ theorem one_sub_inv_cpow {z : ℂ} (hz : z ≠ 0) (p : ℂ) :
     · rw [arg_ofReal_of_nonneg hpos.le]
       constructor <;> linarith [pi_pos, arg_le_pi (((x - 1) / x : ℝ) : ℂ),
         arg_nonneg_iff.mpr (le_of_eq (ofReal_im ((x - 1) / x)).symm)]
+
+/-- The principal power of `1 + z⁻¹` splits as `(1 + z⁻¹)^p = (z + 1)^p z^{-p}` for `z ≠ 0` with
+`1 + z⁻¹` in the slit plane. -/
+theorem one_add_inv_cpow {z : ℂ} (hz : z ≠ 0) (h : 1 + z⁻¹ ∈ slitPlane) (p : ℂ) :
+    (1 + z⁻¹) ^ p = (z + 1) ^ p * z ^ (-p) := by
+  have hz₁ : z + 1 ≠ 0 := by
+    intro h₀
+    simp [eq_neg_of_add_eq_zero_left h₀] at h
+  -- `1 + z⁻¹` is the inverse of `1 - (z + 1)⁻¹ = z / (z + 1)`
+  have hinv : 1 + z⁻¹ = (1 - (z + 1)⁻¹)⁻¹ := by
+    rw [show 1 - (z + 1)⁻¹ = z / (z + 1) by field_simp; ring, inv_div, add_div,
+      div_self hz, one_div]
+  rw [hinv] at h ⊢
+  rw [inv_cpow _ _ (slitPlane_arg_ne_pi (inv_mem_slitPlane_iff.1 h)), one_sub_inv_cpow hz₁,
+    add_sub_cancel_right, mul_inv, ← cpow_neg, ← cpow_neg, neg_neg, mul_comm]
 
 /-- The principal powers of `-z`, `1 - z⁻¹` and `1 - z = -z (1 - z⁻¹)` are compatible when `-z` is
 in the slit plane. -/
