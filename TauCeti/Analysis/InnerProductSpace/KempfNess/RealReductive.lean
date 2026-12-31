@@ -45,8 +45,8 @@ isometries in `G` and `𝔱` is a maximal abelian subspace of `𝔭`, that is,
   linear groups.
 * `Subgroup.IsRealReductiveLinearGroup.finite_connectedComponents`: a real reductive linear group
   has finitely many connected components.
-* `Submodule.IsMaximalAbelianIn.isSelfAdjoint`, `Submodule.IsMaximalAbelianIn.pairwise_commute`: the
-  elements of a maximal abelian subspace of `𝔭` are self-adjoint and commute with each other.
+* `Submodule.IsMaximalAbelianIn.isSelfAdjoint`: the elements of a maximal abelian subspace of `𝔭`
+  are self-adjoint. They commute with each other by `Submodule.IsMaximalAbelianIn.pairwise_commute`.
 * `Subgroup.isMaximalAbelianSymmetric_map_toMatrixOrthonormal_iff`: comparison of maximal abelian
   subspaces.
 * `Subgroup.exists_conj_mem_of_isMaximalAbelianIn`: every element of `𝔭` is conjugate
@@ -178,13 +178,6 @@ variable [FiniteDimensional ℝ V] {𝔱 : Submodule ℝ (V →L[ℝ] V)}
 theorem _root_.Submodule.IsMaximalAbelianIn.isSelfAdjoint
     (h𝔱 : 𝔱.IsMaximalAbelianIn G.symmetricPartSubmodule) : ∀ A ∈ 𝔱, IsSelfAdjoint A :=
   fun _ hA ↦ (mem_symmetricPart.1 (mem_symmetricPartSubmodule.1 (h𝔱.le hA))).1
-
-omit [CompleteSpace V] [FiniteDimensional ℝ V] in
-/-- The elements of a maximal abelian subspace of a space of operators commute with each other. -/
-theorem _root_.Submodule.IsMaximalAbelianIn.pairwise_commute {S : Submodule ℝ (V →L[ℝ] V)}
-    (h𝔱 : 𝔱.IsMaximalAbelianIn S) :
-    (𝔱 : Set (V →L[ℝ] V)).Pairwise Commute :=
-  fun _ hA _ hB _ ↦ commute_iff_lie_eq.2 (h𝔱.lie_eq_zero hA hB)
 
 /-- Maximal abelian subspaces of the symmetric part of `G` correspond to those of the matrix group
 of `G` in an orthonormal basis. -/
