@@ -166,6 +166,7 @@ theorem torusWeilRestrictionMulEquiv_symm_right
 
 /-- The inverse isomorphism on dual groups. The value at a cocharacter `y` of `Res_{L/K} T` is the
 product of the values of the components at the members of the family of `y`. -/
+@[simp↓]
 theorem pointsMulEquiv_torusWeilRestrictionMulEquiv_symm_left
     [Fintype (Field.absoluteGaloisGroup K ⧸ U)]
     (x : LGroup (inducedAction.{u, u} ((T.dualAction R).comp ((absoluteGaloisGroupExtendEquiv K L σ

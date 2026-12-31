@@ -18,8 +18,10 @@ algebras of `D(G)` and `D(H)`. This bundles the group-algebra product equivalenc
 `TauCeti.MonoidAlgebra.prodTensorBialgEquiv` in the finite-type category. The same holds for finite
 products (`TauCeti.DiagonalizableGroup.piCoordinateRingIso`), and for the group algebras of
 commutative groups that need not be finitely generated
-(`TauCeti.DiagonalizableGroup.piMonoidAlgebraIso`). Over a field, it follows that a product of
-diagonalizable groups is diagonalizable.
+(`TauCeti.DiagonalizableGroup.piMonoidAlgebraIso`). On points this isomorphism is the description of
+a character of a product by its restrictions to the factors
+(`TauCeti.DiagonalizableGroup.pointsMulEquiv_mapDomainMulEquiv_piMonoidAlgebraIso`). Over a field,
+it follows that a product of diagonalizable groups is diagonalizable.
 -/
 
 public section
@@ -28,7 +30,7 @@ open CategoryTheory TensorProduct
 
 namespace TauCeti.DiagonalizableGroup
 
-universe u v
+universe u v w
 
 /-- The coordinate Hopf algebra of the product character group is the tensor product
 of the two coordinate Hopf algebras. -/
@@ -209,6 +211,44 @@ theorem piMonoidAlgebraIso_inv_single_one {κ : Type*} [Fintype κ] [DecidableEq
     piMonoidAlgebraMap_prod_includeFactor_single R e χ
   rw [← h]
   simp
+
+/-- **The points of a finite product of diagonalizable groups.** The product isomorphism turns a
+point `p` of `D(G')` into the family of points of the groups `D(G k)` whose member at `k` sends `χ`
+to the value of `p` at the element that is `χ` at `k` and trivial at the other factors. -/
+@[simp↓]
+theorem pointsMulEquiv_mapDomainMulEquiv_piMonoidAlgebraIso {A : Type w} [CommRing A] [Algebra R A]
+    (p : WithConv (_root_.MonoidAlgebra R G' →ₐ[R] A)) (k : κ) (χ : G k) :
+    pointsMulEquiv (R := R) (_root_.CommHopfAlgCat.iteratedTensorProductPointsMulEquiv.{u, w, v} R
+      (CommAlgCat.of R A) (fun k ↦ .of R (_root_.MonoidAlgebra R (G k)))
+        ((_root_.CommHopfAlgCat.ofIso (piMonoidAlgebraIso R e)).mapDomainMulEquiv p) k) χ =
+      pointsMulEquiv p (e (Pi.mulSingle k χ)) := by
+  rw [BialgEquiv.mapDomainMulEquiv_apply,
+    _root_.CommHopfAlgCat.iteratedTensorProductPointsMulEquiv_apply,
+    ← TauCeti.CommHopfAlgCat.mapDomain_eq_pointsFunctor_map]
+  ext
+  simp only [pointsMulEquiv_apply, charOfPoint_apply_coe, BialgHom.mapDomain_apply_apply,
+    BialgEquiv.coe_toBialgHom]
+  rw [_root_.CommHopfAlgCat.ofIso_apply]
+  exact congrArg p.ofConv (piMonoidAlgebraIso_hom_includeFactor_single R e k χ 1)
+
+/-- The point of `D(G')` attached to a family of points of the groups `D(G k)` sends an element of
+`G'` to the product of the values of the members at its components. -/
+@[simp↓]
+theorem pointsMulEquiv_mapDomainMulEquiv_piMonoidAlgebraIso_symm {κ : Type*} [Fintype κ]
+    [DecidableEq κ] {G : κ → Type v} [∀ k, CommGroup (G k)] (e : (∀ k, G k) ≃* G')
+    {A : Type w} [CommRing A] [Algebra R A]
+    (q : WithConv (_root_.CommHopfAlgCat.iteratedTensorProduct.{u, v} R
+      (fun k ↦ .of R (_root_.MonoidAlgebra R (G k))) →ₐ[R] A)) (χ : G') :
+    pointsMulEquiv
+        ((_root_.CommHopfAlgCat.ofIso (piMonoidAlgebraIso R e)).mapDomainMulEquiv.symm q) χ =
+      ∏ k, pointsMulEquiv (R := R)
+        (_root_.CommHopfAlgCat.iteratedTensorProductPointsMulEquiv.{u, w, v} R (CommAlgCat.of R A)
+          (fun k ↦ .of R (_root_.MonoidAlgebra R (G k))) q k) (e.symm χ k) := by
+  obtain ⟨p, rfl⟩ :=
+    (_root_.CommHopfAlgCat.ofIso (piMonoidAlgebraIso R e)).mapDomainMulEquiv.surjective q
+  rw [MulEquiv.symm_apply_apply]
+  simp only [↓pointsMulEquiv_mapDomainMulEquiv_piMonoidAlgebraIso R e]
+  rw [← map_prod, ← map_prod, Finset.univ_prod_mulSingle, MulEquiv.apply_symm_apply]
 
 end MonoidAlgebra
 

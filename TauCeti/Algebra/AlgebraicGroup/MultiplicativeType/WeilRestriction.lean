@@ -162,6 +162,7 @@ noncomputable def weilRestrictionCocharacterEquiv :
 
 /-- **The pairing of characters and cocharacters of `Res_{L/K} T`** is the sum over the cosets of
 `U` of the pairings of the members of the families. -/
+@[simp↓]
 theorem characterCocharacterPairing_weilRestriction [Fintype (Field.absoluteGaloisGroup K ⧸ U)]
     (x : Field.absoluteGaloisGroup K ⧸ U → CommHopfAlgCat.additiveCharacterGroup T.obj.obj)
     (y : Field.absoluteGaloisGroup K ⧸ U → cocharacterLattice T) :
