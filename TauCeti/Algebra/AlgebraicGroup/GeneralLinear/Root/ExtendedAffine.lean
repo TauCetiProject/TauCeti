@@ -20,6 +20,7 @@ import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Dominance
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.FundamentalGroup
 import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Algebra.Group.Units.Hom
+import TauCeti.Algebra.Ring.Hom
 import TauCeti.GroupTheory.Perm.PermCongr
 import TauCeti.LinearAlgebra.Matrix.Determinant.OffsetSign
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Character
@@ -777,18 +778,9 @@ theorem mk_iwahoriWeylLift_eq_of_mk_eq
       .mk _ (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ w')) :
     TwistedConjClasses.mk (Matrix.GeneralLinearGroup.map σ) (iwahoriWeylLift u w) =
       .mk _ (iwahoriWeylLift u w') := by
-  have hu' : σ (u⁻¹ : Rˣ) = (u⁻¹ : Rˣ) := by
-    simpa using congrArg (fun a : Rˣ ↦ (a⁻¹ : Rˣ).val) (Units.ext hu : Units.map (σ : R →* R) u = u)
+  have hu' : σ (u⁻¹ : Rˣ) = (u⁻¹ : Rˣ) := map_units_inv_of_map_eq hu
   simpa only [mapIwahoriWeylLiftInv_mk, MulEquiv.symm_apply_apply, inv_inv] using
     congrArg (mapIwahoriWeylLiftInv n σ hu') h
-
-/-- The class of the translation by `x` is sent to the class of the diagonal matrix with entries
-`u ^ x i`. -/
-theorem mapIwahoriWeylLiftInv_mk_cocharacterTranslation (x : ULift.{u} (Fin n) → ℤ) :
-    mapIwahoriWeylLiftInv n σ hu
-        (.mk _ ((diagonalRootDatum.{u} n).cocharacterTranslation (.ofAdd x))) =
-      .mk _ (Matrix.GeneralLinearGroup.diagonal fun i ↦ u ^ x (.up i)) := by
-  simp
 
 /-- The image of the class of `f` has the Kottwitz invariant `(∑ i, x i) * ord u`, where `x` is the
 translation part of `f`. -/

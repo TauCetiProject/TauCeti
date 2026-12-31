@@ -55,16 +55,10 @@ theorem root'_baseChange_apply_eq_add {f : N →ᵃ[R] N} {i j : ι} {c : R}
     (hf : ∀ x, P.root' i (f x) = P.root' j x + c) (y : S ⊗[R] N) :
     (P.baseChange S).root' i (f.baseChange S y) =
       (P.baseChange S).root' j y + algebraMap R S c := by
-  have h0 : P.root' i (f 0) = c := by simpa using hf 0
-  have hlin (x : N) : P.root' i (f.linear x) = P.root' j x := by
-    have h := hf x
-    rwa [congrFun f.decomp x, Pi.add_apply, map_add, h0, add_left_inj] at h
-  rw [AffineMap.baseChange_apply, map_add]
-  congr 1
-  · induction y using TensorProduct.inductionOn with
-    | tmul a x => simp [hlin]
-    | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
-  · simp [h0]
+  have h : ((P.baseChange S).root' i).toAffineMap.comp (f.baseChange S) =
+      ((P.baseChange S).root' j).toAffineMap + AffineMap.const S _ (algebraMap R S c) :=
+    AffineMap.ext_one_tmul fun x ↦ by simp [hf]
+  simpa using AffineMap.congr_fun h y
 
 /-- **The affine Weyl group of the extension** is the image of the affine Weyl group under base
 change. -/
