@@ -20,6 +20,8 @@ closed under objectwise colimits.
 * `SSet.coslice.isColimit_of_forall_isColimit`: let `c` be a cocone under a diagram `p` of
   diagrams of shape `L ⋆ Δ[0]` in a quasicategory, all of whose values are colimit cocones. If
   `p k` is a colimit cocone for every vertex `k`, then so is the cone point of `c`.
+* `SSet.coslice.isColimit_map_of_forall_isColimit`: if each functor in a diagram sends a specified
+  cocone to a colimit cocone, then so does the cone point of a pointwise colimit cocone.
 * `SSet.preservesColimitsOfSize_of_forall_isColimit`: if a cocone under a diagram of functors to a
   quasicategory has colimit cocones as values, and every functor in the diagram preserves colimits
   of size `w`, then so does its cone point.
@@ -281,6 +283,40 @@ theorem isColimit_of_forall_isColimit {p : K ⟶ (ihom (join L Δ[0])).obj C} (c
 
 end coslice
 
+/-- Let `c` be a pointwise colimit cocone of a diagram of functors into a quasicategory.
+If every vertex functor sends the cocone `e` to a colimit cocone, then so does the cone point
+of `c`. -/
+theorem coslice.isColimit_map_of_forall_isColimit {C D K L : SSet.{u}} [D.Quasicategory]
+    {p : K ⟶ (ihom C).obj D} (c : (coslice p) _⦋0⦌)
+    (hc : ∀ x, coslice.IsColimit (p ≫ evalAt x D)
+      ((coslice.map (𝟙 K) (evalAt x D) (Category.id_comp _)).app _ c))
+    {q : L ⟶ C} (e : (coslice q) _⦋0⦌)
+    (hp : ∀ k : K _⦋0⦌, coslice.IsColimit (q ≫ ihomObj₀Equiv C D (p.app _ k))
+      ((coslice.map (𝟙 L) (ihomObj₀Equiv C D (p.app _ k)) (Category.id_comp _)).app _ e)) :
+    coslice.IsColimit (q ≫ ihomObj₀Equiv C D ((coslice.π p).app _ c))
+      ((coslice.map (𝟙 L) (ihomObj₀Equiv C D ((coslice.π p).app _ c))
+        (Category.id_comp _)).app _ e) := by
+  let E := (coslice.objEquiv e).val
+  have hpre (x) : ihomObj₀Equiv _ D (((pre E).app D).app _ x) = E ≫ ihomObj₀Equiv _ D x := by
+    rw [← Equiv.eq_symm_apply, ← pre_app_app_ihomObj₀Equiv_symm, Equiv.symm_apply_apply]
+  -- Restrict the family of functors to the cocone `e`.
+  have h' := coslice.isColimit_of_forall_isColimit (p := p ≫ (pre E).app D)
+    ((coslice.map (𝟙 K) ((pre E).app D) (Category.id_comp _)).app _ c) (fun s ↦ by
+      refine (coslice.isColimit_iff_of_val_eq ?_).1 (hc (E.app _ s))
+      rw [coslice.objEquiv_map_app_coe, coslice.objEquiv_map_app_coe,
+        coslice.objEquiv_map_app_coe]
+      simp only [join.map_id, Category.id_comp, Category.assoc, pre_app_comp_evalAt])
+    (fun k ↦ by
+      refine (coslice.isColimit_iff_of_val_eq ?_).1 (hp k)
+      rw [Equiv.apply_symm_apply, coslice.objEquiv_map_app_coe]
+      simp only [join.map_id, Category.id_comp, NatTrans.comp_app_apply, hpre, E])
+  have hπ := congrArg (fun f ↦ f.app _ c)
+    (coslice.map_π (𝟙 K) ((pre E).app D) (Category.id_comp (p ≫ (pre E).app D)))
+  simp only [NatTrans.comp_app_apply] at hπ
+  refine (coslice.isColimit_iff_of_val_eq ?_).1 h'
+  rw [Equiv.apply_symm_apply, coslice.objEquiv_map_app_coe]
+  simp only [join.map_id, Category.id_comp, hπ, hpre, E]
+
 section Size
 
 variable {C D K : SSet.{max w u}} [D.Quasicategory]
@@ -296,24 +332,11 @@ theorem preservesColimitsOfSize_of_forall_isColimit {p : K ⟶ (ihom C).obj D}
     (hp : ∀ k : K _⦋0⦌, PreservesColimitsOfSize.{w} (ihomObj₀Equiv C D (p.app _ k))) :
     PreservesColimitsOfSize.{w} (ihomObj₀Equiv C D ((coslice.π p).app _ c)) where
   isColimit_map L q r h e he := by
-    let E := (coslice.objEquiv e).val
-    have hpre (x) : ihomObj₀Equiv _ D (((pre E).app D).app _ x) = E ≫ ihomObj₀Equiv _ D x := by
-      rw [← Equiv.eq_symm_apply, ← pre_app_app_ihomObj₀Equiv_symm, Equiv.symm_apply_apply]
-    -- Restrict the family of functors to the cocone `e`.
-    have h' := coslice.isColimit_of_forall_isColimit (p := p ≫ (pre E).app D)
-      ((coslice.map (𝟙 K) ((pre E).app D) (Category.id_comp _)).app _ c) (fun s ↦ by
-        refine (coslice.isColimit_iff_of_val_eq ?_).1 (hc (E.app _ s))
-        rw [coslice.objEquiv_map_app_coe, coslice.objEquiv_map_app_coe,
-          coslice.objEquiv_map_app_coe]
-        simp only [join.map_id, Category.id_comp, Category.assoc, pre_app_comp_evalAt])
-      (fun k ↦ by
-        refine (coslice.isColimit_iff_of_val_eq ?_).1 ((hp k).isColimit_map rfl he)
-        rw [Equiv.apply_symm_apply, coslice.objEquiv_map_app_coe, join.map_id, Category.id_comp,
-          NatTrans.comp_app, ConcreteCategory.comp_apply, hpre])
-    refine (coslice.isColimit_iff_of_val_eq ?_).1 h'
-    rw [Equiv.apply_symm_apply, coslice.objEquiv_map_app_coe, join.map_id, Category.id_comp,
-      ← ConcreteCategory.comp_apply, ← NatTrans.comp_app, coslice.map_π, NatTrans.comp_app,
-      ConcreteCategory.comp_apply, hpre]
+    have hr : q ≫ ihomObj₀Equiv C D ((coslice.π p).app _ c) = r := by
+      simpa only [Category.id_comp] using h
+    subst hr
+    exact coslice.isColimit_map_of_forall_isColimit c hc e fun k ↦
+      (hp k).isColimit_map (Category.id_comp _) he
 
 end Size
 
