@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Quotient.AutomorphyBundle.Picard
 import TauCeti.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.LocalInverse
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
 # Bundles whose pull-back to a covering is trivial come from factors of automorphy
@@ -195,35 +196,23 @@ private theorem frameFactorHom_operator (i j : X)
   -- The operator is the value of a continuous map which is this function by definition.
   rfl
 
-/-- The inverse of `IsQuotientCoveringMap.frameFactorHom`. -/
-private noncomputable def frameFactorInv :
-    A.toCore ⟶ (hp.automorphyContMDiffCore IB n (hp.frameFactor φ) hp_diff
-      (hp.contMDiff_frameFactor hφ hp_diff hφn)).toCore :=
-  { operator j i := ⟨_, continuousOn_iff_continuous_domRestrict.1
-      (hp.contMDiffOn_frame_inv_localInverseAt hφ hp_diff hφn j i).continuousOn⟩
-    compatible j j' i i' x hj hj' hi hi' v := by
-      have h₁ := hp.coordChange_comp_frame hφ _ hi hj hj'
-      have h₂ := hp.mul_frameFactor_deckChange hφ _ hi hi' hj'
-      rw [← eq_inv_mul_iff_mul_eq] at h₂
-      set s := hp.isLocalHomeomorph.localInverseAt (Function.surjInv hp.surjective i) x
-      set s' := hp.isLocalHomeomorph.localInverseAt (Function.surjInv hp.surjective i') x
-      have h₃ : (hp.frameFactor φ (hp.deckChange (Function.surjInv hp.surjective i)
-          (Function.surjInv hp.surjective i') x) s).val.comp (φ j s)⁻¹.val =
-            (φ j' s')⁻¹.val.comp (A.toCore.core.coordChange j j' x) := by
-        rw [h₂, Units.val_mul, ← h₁]
-        simp only [← ContinuousLinearMap.mul_def, mul_assoc, Units.mul_inv, mul_one]
-      simpa only [toCore_automorphyContMDiffCore, automorphyFiniteRankCore_coordChange,
-        ContinuousMap.coe_mk, domRestrict_apply, ContinuousLinearMap.comp_apply] using
-        congr($h₃ v) }
+/-- The fibre maps of `IsQuotientCoveringMap.frameFactorHom` are invertible. -/
+private theorem isInvertible_fiberMap_frameFactorHom (x : X) :
+    ((hp.frameFactorHom hφ hp_diff hφn).fiberMap x).IsInvertible := by
+  rw [CoordinateHom.fiberMap_def, frameFactorHom_operator,
+    ContinuousLinearMap.isInvertible_iff_isUnit]
+  exact Units.isUnit _
 
-/-- The operators of `IsQuotientCoveringMap.frameFactorInv` are the inverse of the frame. -/
-private theorem frameFactorInv_operator (j i : X)
+/-- The operators of the inverse of `IsQuotientCoveringMap.frameFactorHom` are the inverse of the
+frame. -/
+private theorem invOfIsInvertible_frameFactorHom_operator (j i : X)
     (x : ↥(A.toCore.core.baseSet j ∩ (hp.automorphyContMDiffCore IB n (hp.frameFactor φ) hp_diff
       (hp.contMDiff_frameFactor hφ hp_diff hφn)).toCore.core.baseSet i)) :
-    (hp.frameFactorInv hφ hp_diff hφn).operator j i x =
-      (φ j (hp.isLocalHomeomorph.localInverseAt (Function.surjInv hp.surjective i) x))⁻¹.val :=
-  -- The operator is the value of a continuous map which is this function by definition.
-  rfl
+    ((hp.frameFactorHom hφ hp_diff hφn).invOfIsInvertible
+      (hp.isInvertible_fiberMap_frameFactorHom hφ hp_diff hφn)).operator j i x =
+      (φ j (hp.isLocalHomeomorph.localInverseAt (Function.surjInv hp.surjective i) x))⁻¹.val := by
+  rw [CoordinateHom.operator_invOfIsInvertible_apply, frameFactorHom_operator,
+    ← ContinuousLinearMap.ringInverse_eq_inverse, Ring.inverse_unit]
 
 /-- **A bundle whose pull-back to the covering has a `C^n` frame is an automorphy bundle.** Let `A`
 be a `C^n` vector bundle on `X`, and let `φ i y`, for `y` over the domain of the chart `i` of `A`,
@@ -234,23 +223,17 @@ noncomputable def frameFactorIso :
       (hp.contMDiff_frameFactor hφ hp_diff hφn) ≅ A :=
   ContMDiffFiniteRankBundleCore.isoMk
     { hom := hp.frameFactorHom hφ hp_diff hφn
-      inv := hp.frameFactorInv hφ hp_diff hφn
-      hom_inv_id := FiniteRankBundleCore.hom_ext fun x ↦ by
-        rw [FiniteRankBundleCore.fiberMap_comp, FiniteRankBundleCore.fiberMap_id,
-          CoordinateHom.fiberMap_def, CoordinateHom.fiberMap_def, frameFactorHom_operator,
-          frameFactorInv_operator, ← ContinuousLinearMap.mul_def, Units.inv_mul,
-          ContinuousLinearMap.one_def]
-      inv_hom_id := FiniteRankBundleCore.hom_ext fun x ↦ by
-        rw [FiniteRankBundleCore.fiberMap_comp, FiniteRankBundleCore.fiberMap_id,
-          CoordinateHom.fiberMap_def, CoordinateHom.fiberMap_def, frameFactorHom_operator,
-          frameFactorInv_operator, ← ContinuousLinearMap.mul_def, Units.mul_inv,
-          ContinuousLinearMap.one_def] }
+      inv := (hp.frameFactorHom hφ hp_diff hφn).invOfIsInvertible
+        (hp.isInvertible_fiberMap_frameFactorHom hφ hp_diff hφn)
+      hom_inv_id := CoordinateHom.invOfIsInvertible_comp _ _
+      inv_hom_id := CoordinateHom.comp_invOfIsInvertible _ _ }
     (CoordinateHom.contMDiff_totalSpaceMap _ fun i j ↦
       (hp.contMDiffOn_frame_localInverseAt hφ hp_diff hφn i j).congr fun x hx ↦ by
         rw [← CoordinateHom.operator_eq _ i j ⟨x, hx⟩, frameFactorHom_operator])
     (CoordinateHom.contMDiff_totalSpaceMap _ fun j i ↦
       (hp.contMDiffOn_frame_inv_localInverseAt hφ hp_diff hφn j i).congr fun x hx ↦ by
-        rw [← CoordinateHom.operator_eq _ j i ⟨x, hx⟩, frameFactorInv_operator])
+        rw [← CoordinateHom.operator_eq _ j i ⟨x, hx⟩,
+          invOfIsInvertible_frameFactorHom_operator])
 
 /-- In the chart `i` of the automorphy bundle and the chart `j` of `A`, the isomorphism
 `IsQuotientCoveringMap.frameFactorIso` is the frame at the value of the local section `i` of the
@@ -271,7 +254,8 @@ theorem frameFactorIso_inv_operator (j i : X)
       (hp.contMDiff_frameFactor hφ hp_diff hφn)).toCore.core.baseSet i)) :
     (hp.frameFactorIso hφ hp_diff hφn).inv.toHom.operator j i x =
       (φ j (hp.isLocalHomeomorph.localInverseAt (Function.surjInv hp.surjective i) x))⁻¹.val := by
-  rw [frameFactorIso, ContMDiffFiniteRankBundleCore.isoMk_inv_toHom, frameFactorInv_operator]
+  rw [frameFactorIso, ContMDiffFiniteRankBundleCore.isoMk_inv_toHom,
+    invOfIsInvertible_frameFactorHom_operator]
 
 end Iso
 
