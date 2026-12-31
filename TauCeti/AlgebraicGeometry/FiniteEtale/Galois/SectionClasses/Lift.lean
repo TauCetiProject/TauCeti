@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.SectionClasses
 import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Category
-import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.PullbackIso
+import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Pullback.Iso
 import TauCeti.AlgebraicGeometry.Geometrically.Connected
 import TauCeti.CategoryTheory.Aut.Basic
 

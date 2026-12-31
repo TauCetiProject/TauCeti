@@ -491,7 +491,8 @@ section Examples
 /-- The integers are reduced: `Div(ℤ) = 0`. -/
 @[simp]
 theorem maxDivisible_int : maxDivisible ℤ = ⊥ :=
-  eq_bot_iff.2 <| maxDivisible_le_divisibleSubgroup.trans divisibleSubgroup_int.le
+  eq_bot_iff.2 <| maxDivisible_le_divisibleSubgroup.trans
+    divisibleSubgroup_eq_bot_of_residuallyFinite.le
 
 end Examples
 

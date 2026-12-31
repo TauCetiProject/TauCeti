@@ -8,7 +8,7 @@ module
 public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.GroupTheory.ResiduallyFinite
 import Mathlib.GroupTheory.FiniteAbelian.Basic
-import TauCeti.GroupTheory.ResiduallyFinite
+import TauCeti.GroupTheory.ResiduallyFinite.Basic
 
 /-!
 # Finitely generated abelian groups are residually finite
