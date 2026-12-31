@@ -102,6 +102,13 @@ theorem symmetrizerLcm_pos : 0 < B.symmetrizerLcm :=
   Nat.pos_of_ne_zero (Finset.lcm_ne_zero_iff.mpr fun k _ ↦
     Int.toNat_eq_zero.not.mpr (B.symmetrizer_pos k).not_ge)
 
+/-- The greatest common divisor of the symmetrizer, computed in `ℕ`. -/
+private theorem gcd_symmetrizer_eq_natCast :
+    Finset.univ.gcd B.symmetrizer =
+      ((Finset.univ.gcd fun k ↦ (B.symmetrizer k).toNat : ℕ) : ℤ) := by
+  rw [Finset.natCast_gcd]
+  exact congrArg _ (funext fun k ↦ (Int.toNat_of_nonneg (B.symmetrizer_pos k).le).symm)
+
 end Lcm
 
 variable {I : Type*} [Fintype I] {U : Set I} [DecidablePred (· ∈ U)]
@@ -225,13 +232,6 @@ private theorem exists_latticeForm_mul_latticeWeight_eq (i : I) {j : I} (hj : j 
       push_cast
       ring⟩
 
-/-- Every coordinate of a vector in the span of the `d_i e_i` is divisible by its weight. -/
-private theorem dvd_of_mem_span_weighted {y : I → ℤ}
-    (hy : y ∈ Submodule.span ℤ (Set.range fun i ↦ B.latticeWeight i • Pi.basisFun ℤ I i))
-    (i : I) : (B.latticeWeight i : ℤ) ∣ y i := by
-  simpa using (Pi.basisFun ℤ I).dvd_repr_of_mem_span_smul (fun i ↦ (B.latticeWeight i : ℤ))
-    (by simpa only [natCast_zsmul] using hy) i
-
 variable [DecidableEq I]
 
 /-- The bilinear form of the Gram matrix takes an integer value on a pair of integer vectors
@@ -273,7 +273,9 @@ private theorem den_toLinearMap₂'_latticeForm_eq_one_of_mem {x y : I → ℤ}
     (Matrix.toLinearMap₂' ℤ B.latticeForm x y).den = 1 :=
   B.den_toLinearMap₂'_latticeForm_eq_one x y fun i j hxi _ ↦ by
     have hi := (Pi.basisFun ℤ I).mem_span_image.mp hx (by simpa using hxi)
-    obtain ⟨t, ht⟩ := B.dvd_of_mem_span_weighted hy j
+    obtain ⟨t, ht⟩ : (B.latticeWeight j : ℤ) ∣ y j := by
+      simpa using (Pi.basisFun ℤ I).dvd_repr_of_mem_span_smul (fun i ↦ (B.latticeWeight i : ℤ))
+        (by simpa only [natCast_zsmul] using hy) j
     refine ⟨x i * t * B.matrix j ⟨i, hi⟩, ?_⟩
     rw [B.latticeForm_apply_of_mem hi, ht]
     have hw : (B.latticeWeight j : ℚ) ≠ 0 := by exact_mod_cast (B.latticeWeight_pos j).ne'
@@ -287,7 +289,9 @@ private theorem den_toLinearMap₂'_latticeForm_eq_one_of_mem_inf (x : I → ℤ
     (Matrix.toLinearMap₂' ℤ B.latticeForm x y).den = 1 :=
   B.den_toLinearMap₂'_latticeForm_eq_one x y fun i j _ hyj ↦ by
     have hj := (Pi.basisFun ℤ I).mem_span_image.mp hy.1 (by simpa using hyj)
-    obtain ⟨t, ht⟩ := B.dvd_of_mem_span_weighted hy.2 j
+    obtain ⟨t, ht⟩ : (B.latticeWeight j : ℤ) ∣ y j := by
+      simpa using (Pi.basisFun ℤ I).dvd_repr_of_mem_span_smul (fun i ↦ (B.latticeWeight i : ℤ))
+        (by simpa only [natCast_zsmul] using (Submodule.mem_inf.mp hy).2) j
     obtain ⟨n, hn⟩ := B.exists_latticeForm_mul_latticeWeight_eq i hj
     refine ⟨x i * t * n, ?_⟩
     rw [ht]
@@ -325,6 +329,21 @@ theorem latticeDatum_unfrozen :
 theorem latticeDatum_dualSublattice :
     B.latticeDatum.dualSublattice =
       Submodule.span ℤ (Set.range fun i ↦ B.latticeWeight i • Pi.basisFun ℤ I i) := (rfl)
+
+/-- A vector lies in the unfrozen sublattice of `latticeDatum` exactly when its frozen
+coordinates vanish. -/
+theorem mem_latticeDatum_unfrozen_iff {x : I → ℤ} :
+    x ∈ B.latticeDatum.unfrozen ↔ ∀ i ∉ U, x i = 0 := by
+  rw [latticeDatum_unfrozen, Module.Basis.mem_span_image]
+  simp [Set.subset_def, not_imp_comm]
+
+/-- A vector lies in the dual sublattice of `latticeDatum` exactly when each coordinate `x_i` is
+divisible by the weight `d_i`. -/
+theorem mem_latticeDatum_dualSublattice_iff {x : I → ℤ} :
+    x ∈ B.latticeDatum.dualSublattice ↔ ∀ i, (B.latticeWeight i : ℤ) ∣ x i := by
+  rw [latticeDatum_dualSublattice]
+  simpa only [natCast_zsmul, Pi.basisFun_repr] using
+    (Pi.basisFun ℤ I).mem_span_smul_iff (fun i ↦ (B.latticeWeight i : ℤ)) (x := x)
 
 /-- The skew form of `latticeDatum` is the bilinear form of the Gram matrix `latticeForm`. -/
 theorem latticeDatum_form : B.latticeDatum.form = Matrix.toLinearMap₂' ℤ B.latticeForm := (rfl)
@@ -402,16 +421,19 @@ common divisor. -/
 @[simp]
 theorem unfrozenWeightLcm_fzToLattice (hU : U.Nonempty) :
     B.fzToLattice.unfrozenWeightLcm =
-      B.symmetrizerLcm / Finset.univ.gcd fun k ↦ (B.symmetrizer k).toNat := by
-  rw [symmetrizerLcm_def, ← Finset.lcm_lcm_div_eq_lcm_div_gcd
-    (Finset.univ_nonempty_iff.mpr hU.to_subtype), ← B.latticeWeight_comp_coe]
+      B.symmetrizerLcm / (Finset.univ.gcd B.symmetrizer).toNat := by
+  rw [gcd_symmetrizer_eq_natCast, Int.toNat_natCast, symmetrizerLcm_def,
+    ← Finset.lcm_lcm_div_eq_lcm_div_gcd (Finset.univ_nonempty_iff.mpr hU.to_subtype),
+    ← B.latticeWeight_comp_coe]
   exact Nat.dvd_antisymm
     (B.fzToLattice.unfrozenWeightLcm_dvd_iff.mpr fun (l : {i // i ∈ U}) ↦
       Finset.dvd_lcm (Finset.mem_univ l))
     (Finset.lcm_dvd fun l _ ↦ B.fzToLattice.weight_dvd_unfrozenWeightLcm l)
 
 /-- The round trip through the lattice presentation divides the symmetrizer by its greatest
-common divisor. -/
+common divisor. It is a `simp↓` lemma so that it fires before the general
+`SkewLatticeDatum.AdaptedBasis.latticeToFZ_symmetrizer`. -/
+@[simp↓]
 theorem latticeToFZ_fzToLattice_symmetrizer (k : {i // i ∈ U}) :
     B.fzToLattice.latticeToFZ.symmetrizer k =
       B.symmetrizer k / Finset.univ.gcd B.symmetrizer := by
@@ -419,12 +441,10 @@ theorem latticeToFZ_fzToLattice_symmetrizer (k : {i // i ∈ U}) :
   have hf (l : {i // i ∈ U}) : (f l : ℤ) = B.symmetrizer l :=
     Int.toNat_of_nonneg (B.symmetrizer_pos l).le
   set G := Finset.univ.gcd f
+  have hG : Finset.univ.gcd B.symmetrizer = (G : ℤ) := B.gcd_symmetrizer_eq_natCast
   -- The least common multiple of the mutable weights `L / s_l` is `L / G`.
-  have hM : B.fzToLattice.unfrozenWeightLcm = Finset.univ.lcm f / G :=
-    B.unfrozenWeightLcm_fzToLattice ⟨k, k.property⟩
-  have hG : Finset.univ.gcd B.symmetrizer = (G : ℤ) := by
-    rw [Finset.natCast_gcd]
-    exact congrArg _ (funext fun l ↦ (hf l).symm)
+  have hM : B.fzToLattice.unfrozenWeightLcm = Finset.univ.lcm f / G := by
+    rw [B.unfrozenWeightLcm_fzToLattice ⟨k, k.property⟩, hG, Int.toNat_natCast, symmetrizerLcm_def]
   rw [SkewLatticeDatum.AdaptedBasis.latticeToFZ_symmetrizer, fzToLattice_weight, hM, hG, ← hf k,
     ← Int.natCast_div]
   congr 1
@@ -446,7 +466,7 @@ has greatest common divisor one. -/
 theorem latticeToFZ_fzToLattice (h : Finset.univ.gcd B.symmetrizer = 1) :
     B.fzToLattice.latticeToFZ = B :=
   ExchangeMatrix.ext B.latticeToFZ_fzToLattice_matrix
-    (funext fun k ↦ by rw [B.latticeToFZ_fzToLattice_symmetrizer, h, Int.ediv_one])
+    (funext fun k ↦ by simp [h])
 
 /-- With a nonempty mutable set, the round trip through the lattice presentation is the identity
 exactly when the symmetrizer has greatest common divisor one. -/

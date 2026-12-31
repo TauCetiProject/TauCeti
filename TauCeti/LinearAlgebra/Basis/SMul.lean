@@ -24,10 +24,10 @@ by diagonal matrices.
 
 * `Module.Basis.smulOfIsRightRegular` rescales the vectors of a basis by right-regular weights
   to give a basis of their span over a possibly noncommutative semiring.
-* `Module.Basis.dvd_repr_of_mem_span_smul`: every coordinate of a vector in the span of the
-  `w i • b i` is divisible by its weight `w i`.
-* `Module.Basis.finiteIndex_span_smul`: over `ℤ`, with finitely many nonzero weights, the span of
-  the `w i • b i` has finite index.
+* `Module.Basis.mem_span_smul_iff`: a vector lies in the span of the `w i • b i` exactly when
+  each of its coordinates is divisible by its weight `w i`.
+* `Module.Basis.finiteIndex_span_smul`: for a finite basis `b` of a `ℤ`-module and nonzero
+  weights `w i`, the span of the `w i • b i` has finite index.
 * `Module.Basis.span_image_unitsSMul`: the vectors of `v.unitsSMul u` indexed by a set `S` span
   the same submodule as the vectors of `v` indexed by `S`.
 * `LinearMap.toMatrix_unitsSMul_unitsSMul`: rescaling the bases of the source and the target by
@@ -80,6 +80,18 @@ theorem dvd_repr_of_mem_span_smul {S N : Type*} [CommSemiring S] [AddCommMonoid 
   | add y z _ _ hy hz => simpa using dvd_add hy hz
   | smul r y _ hy => simpa using hy.mul_left r
 
+/-- A vector lies in the span of the rescaled basis vectors `w i • b i` exactly when each of its
+coordinates is divisible by its weight. -/
+theorem mem_span_smul_iff {S N : Type*} [CommSemiring S] [AddCommMonoid N] [Module S N]
+    (b : Basis ι S N) (w : ι → S) {x : N} :
+    x ∈ Submodule.span S (Set.range fun i ↦ w i • b i) ↔ ∀ i, w i ∣ b.repr x i := by
+  refine ⟨b.dvd_repr_of_mem_span_smul w, fun h ↦ ?_⟩
+  choose c hc using h
+  rw [← b.linearCombination_repr x, Finsupp.linearCombination_apply, Finsupp.sum]
+  refine Submodule.sum_mem _ fun i _ ↦ ?_
+  rw [hc i, mul_comm, mul_smul]
+  exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
+
 open Submodule in
 /-- Rescaling the vectors of a basis by units does not change the span of the vectors indexed by
 any set `S`. -/
@@ -87,8 +99,8 @@ theorem span_image_unitsSMul (v : Basis ι R M) (u : ι → Rˣ) (S : Set ι) :
     span R (v.unitsSMul u '' S) = span R (v '' S) := by
   simpa only [← unitsSMul_apply] using span_image_units_smul (v : ι → M) u S
 
-/-- Rescaling finitely many vectors of a basis of a `ℤ`-module by nonzero integers spans a
-subgroup of finite index. -/
+/-- For a finite basis `b` of a `ℤ`-module and nonzero weights `w i`, the span of the rescaled
+basis vectors `w i • b i` has finite index. -/
 theorem finiteIndex_span_smul {N : Type*} [Finite ι] [AddCommGroup N] (b : Basis ι ℤ N)
     {w : ι → ℤ} (hw : ∀ i, w i ≠ 0) :
     (Submodule.span ℤ (Set.range fun i ↦ w i • b i)).toAddSubgroup.FiniteIndex := by
