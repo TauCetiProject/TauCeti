@@ -237,7 +237,7 @@ theorem permInvariants_fiberSubgroup_eq_adjoin_esymm (f : σ → κ) [∀ k, Fin
   ext p
   simp
 
-variable [Fintype σ] [DecidableEq κ] {S : Type*} [CommRing S]
+variable [Fintype σ] [DecidableEq κ] {S : Type*} [CommSemiring S]
   [Algebra (MvPolynomial σ R) S] [Algebra R S] [IsScalarTower R (MvPolynomial σ R) S]
   [IsLocalization.Away (∏ i, X i : MvPolynomial σ R) S]
 

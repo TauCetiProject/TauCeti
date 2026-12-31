@@ -21,8 +21,8 @@ import TauCeti.LinearAlgebra.Matrix.Diagonal
   injective ring homomorphism `ιB : B →+* FracB`, then `U * Y` semiconjugates any diagonal matrix
   `diagonal p` to `W * diagonal p * W⁻¹`.
 * `Matrix.eq_of_mul_eq_mul_diagonal_of_apply_ne_zero`: over a commutative semiring in
-  which nonzero elements can be cancelled, if `M * P = P * diagonal d` with `P` invertible, `M` block
-  diagonal and the `d i` pairwise distinct, then each column of `P` is supported in one block.
+  which nonzero elements can be cancelled, if `M * P = P * diagonal d` with `P` invertible, `M`
+  block diagonal and the `d i` pairwise distinct, then each column of `P` is supported in one block.
 
 ## Provenance
 
