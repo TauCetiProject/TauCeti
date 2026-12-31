@@ -15,7 +15,8 @@ Mathlib has two descriptions of a star: the graph `SimpleGraph.starGraph c` on a
 in which the centre `c` is adjacent to every other vertex and there are no other edges, and the
 complete bipartite graph `completeBipartiteGraph Unit W` on `Unit ⊕ W`. This file identifies the
 graphs isomorphic to the second with the graphs of the first form, so that a statement about
-graphs isomorphic to `K_{1,n}` can be proved or used with a centre on the vertex type at hand.
+graphs isomorphic to `K_{1,n}` can be proved or used with a centre on the vertex type at hand. It
+also computes the distances in a star.
 
 ## Main statements
 
@@ -26,6 +27,8 @@ graphs isomorphic to `K_{1,n}` can be proved or used with a centre on the vertex
   `completeBipartiteGraph Unit W` if and only if it is `starGraph c` for some vertex `c`.
 * `SimpleGraph.Connected.exists_eq_starGraph_or_eq_top`: a connected graph in which each vertex
   that is not adjacent to some other vertex has degree `1` is a star or a complete graph.
+* `SimpleGraph.dist_starGraph`: in a star, two distinct vertices are at distance `1` when one of
+  them is the centre and at distance `2` otherwise.
 -/
 
 public section
@@ -104,5 +107,21 @@ theorem Connected.exists_eq_starGraph_or_eq_top [G.LocallyFinite] (hG : G.Connec
   by_contra hne
   rw [not_or] at hne
   exact hne.2 (hleaf a hne.1 b hab)
+
+/-- **Distances in a star.** In the star centred at `r`, two distinct vertices are at distance `1`
+when one of them is the centre and at distance `2` otherwise. -/
+theorem dist_starGraph [DecidableEq V] {r : V} (u v : V) :
+    (starGraph r).dist u v = if u = v then 0 else if u = r ∨ v = r then 1 else 2 := by
+  split_ifs with huv hr
+  · simp [huv]
+  · exact dist_eq_one_iff_adj.2 (starGraph_adj.2 ⟨huv, hr⟩)
+  · rw [not_or] at hr
+    have hle : (starGraph r).dist u v ≤ 2 :=
+      dist_le (.cons (starGraph_center_adj' (Ne.symm hr.1))
+        (.cons (starGraph_center_adj (Ne.symm hr.2)) .nil))
+    have h0 : (starGraph r).dist u v ≠ 0 := ((connected_starGraph r).pos_dist_of_ne huv).ne'
+    have h1 : (starGraph r).dist u v ≠ 1 := fun h ↦ by
+      simp_all [dist_eq_one_iff_adj]
+    omega
 
 end SimpleGraph
