@@ -49,8 +49,9 @@ trivially on the characters.
 * `TauCeti.Pinning.comapOfIso_innerConjugationIso_eq_reindex_iff`: the inner automorphism of a point
   carries a pinning to a reindexing of itself exactly when the point is central and the reindexing
   is trivial.
-* `TauCeti.Pinning.comapOfIso_innerConjugationIso_trans_eq_reindex_iff`: two isomorphisms which
-  match the same pinnings, up to reindexing, and differ by an inner automorphism are equal.
+* `TauCeti.Pinning.comapOfIso_innerConjugationIso_trans_eq_reindex_iff`: if an isomorphism matches
+  two pinnings, up to reindexing, then its composite with the inner automorphism of a point does so
+  exactly when the point is central and the two reindexings are equal.
 * `TauCeti.Pinning.exists_comapOfIso_innerAut_eq_reindex_iff_isCentralPoint`: the points which
   conjugate one pinning to another form a coset of the group of central points.
 
@@ -160,10 +161,11 @@ variable {R : Type u} [CommRing R] [IsDomain R] [CharZero R] {H L : CommHopfAlgC
   [Algebra.FiniteType R H] [Algebra.Smooth R H] [Algebra.FiniteType R L] [Algebra.Smooth R L]
   {r : ℕ} {P : Pinning R H r} {Q : Pinning R L r} {φ ψ : AddAut (ULift.{u} (Fin r) →₀ ℤ)}
 
-/-- **Isomorphisms which match two pinnings and differ by an inner automorphism are equal.** Over a
-domain of characteristic zero, let `e` transport `Q` to a reindexing of `P`. Then the composite of
-`e` with the inner automorphism of `g` also does so exactly when `g` is central, and then the
-composite is `e`. -/
+/-- **Isomorphisms which match two pinnings, modulo inner automorphisms.** Over a domain of
+characteristic zero, let `e` transport `Q` to the reindexing of `P` by `φ`. Then the composite of
+the inner automorphism of `g` with `e` transports `Q` to the reindexing of `P` by `ψ` exactly when
+`g` is central and `ψ = φ`. By `CommHopfAlgCat.innerConjugationIso_eq_refl_iff` the composite is
+then `e`. -/
 theorem comapOfIso_innerConjugationIso_trans_eq_reindex_iff {e : H ≅ L}
     (he : Q.comapOfIso e = P.reindex φ) {g : WithConv (H →ₐ[R] R)} :
     Q.comapOfIso (H.innerConjugationIso g ≪≫ e) = P.reindex ψ ↔
