@@ -311,6 +311,15 @@ theorem extension_comp (𝒥 : Y.IdealSheafData) (g : Z ⟶ X) (f : X ⟶ Y) :
   (((gc_extension_contraction f).compose (gc_extension_contraction g)).l_unique
     (gc_extension_contraction (g ≫ f)) fun 𝒦 ↦ (contraction_comp 𝒦 g f).symm).symm
 
+/-- A morphism over a base respects the ideals if the source ideal contains the extended
+base ideal and the target ideal is contained in the extended base ideal. -/
+theorem extension_le_of_comp_eq {𝒥 : X.IdealSheafData} {𝒦 : Y.IdealSheafData}
+    {ℒ : Z.IdealSheafData} {p : X ⟶ Z} {q : Y ⟶ Z} {f : X ⟶ Y} (hf : f ≫ q = p)
+    (hp : ℒ.extension p ≤ 𝒥) (hq : 𝒦 ≤ ℒ.extension q) : 𝒦.extension f ≤ 𝒥 := by
+  refine (extension_mono hq f).trans ?_
+  rw [← extension_comp, hf]
+  exact hp
+
 /-- Extension along `f` commutes with sums of ideal sheaves. -/
 theorem extension_sup (𝒥 𝒥' : Y.IdealSheafData) (f : X ⟶ Y) :
     (𝒥 ⊔ 𝒥').extension f = 𝒥.extension f ⊔ 𝒥'.extension f :=

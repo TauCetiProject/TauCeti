@@ -994,6 +994,20 @@ theorem addConvolutionL_toL1_eq_fourierMultiplierCLM {k : E → ℂ} (hk : Integ
   rw [hS]
   exact (Lp.fourierTransformₗᵢ E F).injective key
 
+/-- The Fourier transform of convolution with an integrable complex kernel on `L²`
+is almost everywhere the product of the Fourier transforms. -/
+theorem _root_.MeasureTheory.Integrable.coeFn_fourier_toLp_convolution {k : E → ℂ}
+    (hk : Integrable k) {f : E → F} (hf : MemLp f 2)
+    (h : MemLp (k ⋆[lsmul ℂ ℂ, volume] f) 2) :
+    ⇑(𝓕 (h.toLp _) : Lp F 2 (volume : Measure E)) =ᵐ[volume]
+      fun ξ ↦ 𝓕 k ξ • (𝓕 (hf.toLp f) : Lp F 2 (volume : Measure E)) ξ := by
+  have hk' : MemLp (𝓕 k) ∞ volume := hk.memLp_fourier_top
+  have he : h.toLp _ = Lp.fourierMultiplierCLM F (hk'.toLp _) (hf.toLp f) := by
+    rw [← addConvolutionL_toL1_eq_fourierMultiplierCLM hk hk'.coeFn_toLp]
+    exact Lp.ext (h.coeFn_toLp.trans (Lp.coeFn_addConvolutionL_toL1_toLp hk hf).symm)
+  rw [he]
+  exact Lp.coeFn_fourier_fourierMultiplierCLM_toLp _ hk'
+
 /-- For an integrable kernel `k` and `f ∈ L²` with values in a complex Hilbert space, the `L²` norm
 of `k ⋆ f` is that of the `L²` Fourier multiplier with symbol `𝓕 k` applied to `f`. -/
 theorem eLpNorm_convolution_eq_eNorm_fourierMultiplierCLM {k : E → ℂ} (hk : Integrable k)

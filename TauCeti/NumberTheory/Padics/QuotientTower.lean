@@ -26,7 +26,8 @@ towers of finite quotients (`TauCeti.FiniteQuotientTower`).
 Both towers include `p = 2` and the trivial level `n = 0`.
 
 Every locally constant function on `ℤ_p` factors through one of the truncations
-(`IsLocallyConstant.exists_comp_toZModPow_eq`).
+(`IsLocallyConstant.exists_comp_toZModPow_eq`); in particular every clopen subset of `ℤ_p` is a
+union of residue classes modulo some `p ^ n` (`IsClopen.exists_toZModPow_preimage_eq`).
 
 ## References
 
@@ -146,3 +147,20 @@ theorem exists_comp_toZModPow_eq {f : ℤ_[p] → A} (hf : IsLocallyConstant f) 
     toAdd_ofAdd] using congrFun hg (Multiplicative.ofAdd x)
 
 end IsLocallyConstant
+
+namespace IsClopen
+
+variable {p : ℕ} [Fact p.Prime]
+
+/-- **Clopen subsets of `ℤ_p` are unions of residue classes**: every clopen subset of `ℤ_p` is the
+preimage of a set of residues modulo some `p ^ n`. -/
+theorem exists_toZModPow_preimage_eq {s : Set ℤ_[p]} (hs : IsClopen s) :
+    ∃ n, ∃ t : Set (ZMod (p ^ n)), PadicInt.toZModPow n ⁻¹' t = s := by
+  classical
+  obtain ⟨n, g, hg⟩ :=
+    (LocallyConstant.ofIsClopen hs).isLocallyConstant.exists_comp_toZModPow_eq
+  refine ⟨n, g ⁻¹' {0}, ?_⟩
+  rw [← Set.preimage_comp, hg]
+  exact LocallyConstant.ofIsClopen_fiber_zero hs
+
+end IsClopen

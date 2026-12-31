@@ -42,6 +42,8 @@ restricted to the character fibers.
 
 ## Main results
 
+* `TauCeti.derivationLieAlgebra.mixedTransport_eq`: the mixed transport as the composite of the
+  transports through given intermediate characters.
 * `TauCeti.derivationLieAlgebra.mixedTransportIso_trans_mixedTransportInnerIso`: the compositor
   carries the comparison of mixed transports to that of transports along the brackets.
 * `TauCeti.derivationLieAlgebra.mixedTransportInnerIso_zero`,
@@ -94,6 +96,22 @@ variable {hD : Continuous (D : Module.End k Λ)} {hE : Continuous (E : Module.En
   {χ χ' : Subalgebra.center k Λ →ₐ[k] S}
   {h : (restrictCenter k Λ ⁅D, E⁆).firstOrderCharacter (e * f)
     (by rw [mul_mul_mul_comm, he, zero_mul]) χ = χ'}
+
+/-- **The mixed transport through given intermediate characters.** If `χ₁`, `χ₂` and `χ₃` are the
+characters after the first three steps, the mixed transport is the composite of the transports
+between the fibers of these characters. -/
+theorem mixedTransport_eq {χ₁ χ₂ χ₃ : Subalgebra.center k Λ →ₐ[k] S}
+    (h₁ : (restrictCenter k Λ D).firstOrderCharacter e he χ = χ₁)
+    (h₂ : (restrictCenter k Λ E).firstOrderCharacter f hf χ₁ = χ₂)
+    (h₃ : (restrictCenter k Λ D).firstOrderCharacter e he χ₃ = χ₂)
+    (h₄ : (restrictCenter k Λ E).firstOrderCharacter f hf χ' = χ₃) :
+    mixedTransport.{w} he hf hD hE h =
+      (firstOrderTransport e he hD h₁).functor ⋙ (firstOrderTransport f hf hE h₂).functor ⋙
+        (firstOrderTransport e he hD h₃).inverse ⋙ (firstOrderTransport f hf hE h₄).inverse := by
+  obtain rfl : χ₃ = (-restrictCenter k Λ D).firstOrderCharacter e he χ₂ :=
+    h₃ ▸ (Derivation.firstOrderCharacter_neg_firstOrderCharacter ..).symm
+  subst h₁ h₂
+  rfl
 
 /-- The module underlying the mixed transport of `M` is the mixed restriction of `M`. -/
 @[simp]
