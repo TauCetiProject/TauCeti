@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.LieAlgebra
 public import TauCeti.RingTheory.LaurentSeries.PrincipalPart
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.Algebra.Quasiregular
 import TauCeti.Algebra.Coalgebra.Convolution.Ideal
 
@@ -44,6 +45,9 @@ negative loop is `1 + δ`.
   checked on generators of `H`.
 * `TauCeti.HopfAlgebra.mapDomain_mem_negativeLoopSubgroup_iff`: strict negativity can be checked in
   a group containing `G` as a closed subgroup.
+* `TauCeti.HopfAlgebra.exists_mem_negativeLoopSubgroup_mapDomain_eq`: a strictly negative loop of a
+  group containing `G` as a closed subgroup comes from `L⁻⁻G` if its inverse satisfies the equations
+  of `G`.
 * `TauCeti.HopfAlgebra.eq_one_of_mem_negativeLoopSubgroup_of_mem_range_positiveLoopToLoop`:
   `L⁻⁻G(R) ∩ L⁺G(R) = 1`.
 * `TauCeti.HopfAlgebra.exists_mem_negativeLoopSubgroup_inv_mul_mem_range`: the factorization
@@ -192,6 +196,26 @@ theorem mapDomain_mem_negativeLoopSubgroup_iff {H' : Type*} [Semiring H']
     fun hg ↦ negativeLoopSubgroup_le_comap_mapDomain φ hg⟩
   have h1 := mem_negativeLoopSubgroup_iff.1 hg h
   rwa [BialgHom.mapDomain_apply_apply, ← CoalgHomClass.counit_comp_apply φ h] at h1
+
+/-- **Strictly negative loops of a closed subgroup.** Let the surjection `φ : H' →ₐc[k] H` present a
+closed subgroup `G` of `G'`. If `n` is a strictly negative loop of `G'` such that `n⁻¹` vanishes on
+the kernel of `φ`, then `n` is the image of a strictly negative loop of `G`. -/
+theorem exists_mem_negativeLoopSubgroup_mapDomain_eq {H' : Type*} [Semiring H']
+    [_root_.HopfAlgebra k H'] {φ : H' →ₐc[k] H} (hφ : Function.Surjective φ)
+    {n : WithConv (H' →ₐ[k] R⸨X⸩)} (hn : n ∈ negativeLoopSubgroup k H' R)
+    (h : ∀ f, φ f = 0 → n⁻¹.ofConv f = 0) :
+    ∃ m ∈ negativeLoopSubgroup k H R, BialgHom.mapDomain φ m = n := by
+  -- `n⁻¹` is constant on the fibres of `φ`, so it descends to `H`.
+  have hfib (a b : H') (hab : φ a = φ b) : n⁻¹.ofConv a = n⁻¹.ofConv b := by
+    have h0 := h (a + (-1 : k) • b) (by simpa [hab] using (add_smul (1 : k) (-1) (φ b)).symm)
+    rwa [map_add, map_smul, neg_one_smul, ← sub_eq_add_neg, sub_eq_zero] at h0
+  let m : H →ₐ[k] R⸨X⸩ := AlgHom.descend (φ : H' →ₐ[k] H) hφ n⁻¹.ofConv hfib
+  have hm : BialgHom.mapDomain φ (toConv m) = n⁻¹ := ofConv_injective <| AlgHom.ext fun x ↦
+    (BialgHom.mapDomain_apply_apply _ _ _).trans (AlgHom.descend_apply ..)
+  refine ⟨(toConv m)⁻¹, inv_mem ((mapDomain_mem_negativeLoopSubgroup_iff hφ).1 ?_), ?_⟩
+  · rw [hm]
+    exact inv_mem hn
+  · rw [map_inv, hm, inv_inv]
 
 /-- **`L⁻⁻G` and `L⁺G` intersect trivially**: a loop that is strictly negative and positive is the
 identity. -/

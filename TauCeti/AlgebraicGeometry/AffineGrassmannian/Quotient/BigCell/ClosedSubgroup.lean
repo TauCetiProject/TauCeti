@@ -83,21 +83,6 @@ private theorem ofConv_apply_eq_zero_of_inv_mul_mapDomain_mem
     · simpa [hf0] using mem_negativeLoopSubgroup_iff.1 (inv_mem hn) f
   exact hle (hker f hf)
 
-/-- Let `φ : H' →ₐc[k] H` present a closed subgroup `G` of `G'`. If `n` is a strictly negative loop
-of `G'` such that `n⁻¹` satisfies the equations of `G`, then `n` is the image of a strictly negative
-loop of `G`. -/
-private theorem exists_mem_negativeLoopSubgroup_mapDomain_eq (hφ : Function.Surjective φ)
-    {n : WithConv (H' →ₐ[k] R⸨X⸩)} (hn : n ∈ negativeLoopSubgroup k H' R)
-    (h : ∀ f, φ f = 0 → n⁻¹.ofConv f = 0) :
-    ∃ m ∈ negativeLoopSubgroup k H R, BialgHom.mapDomain φ m = n := by
-  let m : H →ₐ[k] R⸨X⸩ := AlgHom.liftOfSurjective (φ : H' →ₐ[k] H) hφ n⁻¹.ofConv h
-  have hm : BialgHom.mapDomain φ (toConv m) = n⁻¹ := ofConv_injective <| AlgHom.ext fun x ↦
-    (BialgHom.mapDomain_apply_apply _ _ _).trans (AlgHom.liftOfSurjective_apply ..)
-  refine ⟨(toConv m)⁻¹, inv_mem ((mapDomain_mem_negativeLoopSubgroup_iff hφ).1 ?_), ?_⟩
-  · rw [hm]
-    exact inv_mem hn
-  · rw [map_inv, hm, inv_inv]
-
 end TauCeti.HopfAlgebra
 
 namespace CommHopfAlgCat.Hom

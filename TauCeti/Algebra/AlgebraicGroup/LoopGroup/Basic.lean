@@ -46,8 +46,8 @@ complete. For the trivial group all these groups are trivial.
 * `TauCeti.HopfAlgebra.positiveLoopGroup k H`: the positive formal loop group `L⁺G`.
 * `TauCeti.HopfAlgebra.positiveLoopToLoop k H`: the natural homomorphism `L⁺G → LG`, injective
   at every `R` (`positiveLoopToLoop_app_injective`).
-* `TauCeti.HopfAlgebra.extendLoop A`: the homomorphism `LG(k) → LG(A)` extending loops over the base
-  ring to loops over a `k`-algebra `A`.
+* `TauCeti.HopfAlgebra.extendLoop R`: the homomorphism `LG(k) → LG(R)` extending loops over the base
+  ring to loops over a `k`-algebra `R`.
 * `TauCeti.CommHopfAlgCat.loopGroupFunctor k`, `TauCeti.CommHopfAlgCat.positiveLoopGroupFunctor k`
   and `TauCeti.CommHopfAlgCat.positiveLoopToLoop k`: the same, as functors and a natural
   transformation in both the commutative Hopf algebra and the coefficient algebra.
@@ -220,24 +220,31 @@ theorem _root_.CommAlgCat.Hom.coeff_loopGroup_map_apply {R S : CommAlgCat.{w} k}
   (congrArg (HahnSeries.coeff · n) (f.ofConv_loopGroup_map_apply g h)).trans
     (HahnSeries.map_coeff _ _ _)
 
-/-- The homomorphism `LG(k) → LG(A)` extending loops over the base ring `k` to a commutative
-`k`-algebra `A`, by applying the structure map `k → A` to the coefficients of their values. -/
-noncomputable def extendLoop (A : CommAlgCat.{w} k) :
-    WithConv (H →ₐ[k] k⸨X⸩) →* (loopGroup k H).obj A :=
-  AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k A))
+section ExtendLoop
 
-/-- The extension of `x` is its image under the coefficientwise map `k⸨t⸩ → A⸨t⸩`. -/
-theorem extendLoop_apply (A : CommAlgCat.{w} k) (x : WithConv (H →ₐ[k] k⸨X⸩)) :
-    extendLoop A x = AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k A)) x :=
+variable {k H : Type*} [CommSemiring k] [Semiring H] [Bialgebra k H]
+  (R : Type*) [CommSemiring R] [Algebra k R]
+
+/-- The homomorphism `LG(k) → LG(R)` extending loops over the base ring `k` to a commutative
+`k`-algebra `R`, by applying the structure map `k → R` to the coefficients of their values. -/
+noncomputable def extendLoop : WithConv (H →ₐ[k] k⸨X⸩) →* WithConv (H →ₐ[k] R⸨X⸩) :=
+  AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k R))
+
+/-- The extension of `x` is its image under the coefficientwise map `k⸨t⸩ → R⸨t⸩`. -/
+theorem extendLoop_apply (x : WithConv (H →ₐ[k] k⸨X⸩)) :
+    extendLoop R x = AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k R)) x :=
   (rfl)
 
-/-- The loops `extendLoop A x` are natural in the coefficient algebra `A`. This is not a `simp`
-lemma, because `simp` unfolds `loopGroup` first. -/
-theorem loopGroup_map_extendLoop {A B : CommAlgCat.{w} k} (f : A ⟶ B)
+variable {R} in
+/-- **The loops `extendLoop R x` are natural in `R`.** This is not a `simp` lemma, because `simp`
+unfolds `AlgHom.mapValue` first. -/
+theorem mapValue_extendLoop {S : Type*} [CommSemiring S] [Algebra k S] (f : R →ₐ[k] S)
     (x : WithConv (H →ₐ[k] k⸨X⸩)) :
-    (loopGroup k H).map f (extendLoop A x) = extendLoop B x := by
-  rw [loopGroup_map_apply, extendLoop_apply, extendLoop_apply, AlgHom.mapValue_mapValue,
-    ← HahnSeries.mapAlgHom_comp, Subsingleton.elim (f.hom.comp _) (Algebra.ofId k B)]
+    AlgHom.mapValue (HahnSeries.mapAlgHom f) (extendLoop R x) = extendLoop S x := by
+  rw [extendLoop_apply, extendLoop_apply, AlgHom.mapValue_mapValue, ← HahnSeries.mapAlgHom_comp,
+    Algebra.comp_ofId]
+
+end ExtendLoop
 
 /-- **Positivity of a loop descends along jointly injective families.** If the maps
 `f i : R ⟶ S i` are jointly injective, then a loop over `R` is positive as soon as its images over

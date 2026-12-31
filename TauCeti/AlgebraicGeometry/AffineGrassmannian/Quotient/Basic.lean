@@ -399,11 +399,11 @@ theorem up_extendLoop (A : CommAlgCat.{u} k) (x : WithConv (H →ₐ[k] k⸨X⸩
   -- The presheaf of loops acts on an arrow by `(loopGroup k H).map`, by definition.
   exact congrArg ULift.up (loopGroup_map_apply k H (CommAlgCat.ofHom (Algebra.ofId k A)) x).symm
 
-/-- The extension of the class of a loop `x` is the class of the image of `x`. -/
+/-- The extension of the class of a loop `x` is the class of the extension of `x`. -/
 theorem constPt_loopGrassmannianClass (A : CommAlgCat.{u} k) (x : WithConv (H →ₐ[k] k⸨X⸩)) :
     constPt (loopGrassmannianClass x) A =
-      loopGrassmannianClass (AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k A)) x) := by
-  rw [loopGrassmannianClass_def, ← app_constPt, ← up_extendLoop, extendLoop_apply]
+      loopGrassmannianClass (extendLoop A x) := by
+  rw [loopGrassmannianClass_def, ← app_constPt, ← up_extendLoop]
   -- `exact`, not `rw`: the algebra `A` is `.of k A` only after unfolding.
   exact (loopGrassmannianClass_def _).symm
 

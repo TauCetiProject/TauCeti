@@ -178,8 +178,8 @@ theorem eq_of_mem_positiveLoopOrbit_loopPoint_cocharacter
     (hzν : z ∈ (positiveLoopOrbit (loopPoint k (T.cocharacter P ν))).obj (op (op A))) :
     μ = ν := by
   obtain ⟨K, _, _, -, h⟩ :=
-    exists_field_mapValue_mem_doubleCoset_of_mem_positiveLoopOrbit hzμ hzν
-  rw [mapValue_loopPoint, mapValue_loopPoint, loopPoint_def, loopPoint_def] at h
+    exists_field_extendLoop_mem_doubleCoset_of_mem_positiveLoopOrbit hzμ hzν
+  rw [extendLoop_loopPoint, extendLoop_loopPoint, loopPoint_def, loopPoint_def] at h
   have : IsScalarTower k K⟦X⟧ K⸨X⸩ := .of_algebraMap_eq fun x ↦ by
     simp [HahnSeries.algebraMap_apply, PowerSeries.algebraMap_apply, HahnSeries.C_apply]
   have hX : algebraMap K⟦X⟧ K⸨X⸩ PowerSeries.X = (unitX : K⸨X⸩ˣ) := by simp

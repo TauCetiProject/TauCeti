@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Negative
-public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Basic
+public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Points
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Subfunctor
 
 /-!
@@ -166,6 +166,10 @@ theorem loopGrassmannianBasePoint_mem_loopGrassmannianBigCell (A : ((CommAlgCat.
 
 section Translate
 
+-- In this section loops over `A` are points `WithConv (H →ₐ[k] A⸨X⸩)`, with the action on `Gr_G(A)`
+-- from `Quotient/Points.lean`. The value of `loopGroup k H` at `A` is this group only after
+-- unfolding, so facts about its elements are applied as terms, not with `rw`.
+
 variable (x : WithConv (H →ₐ[k] k⸨X⸩))
 
 /-- The conjugate `x L⁻⁻G x⁻¹` of the strictly negative loops by a loop `x` over `k`, as a
@@ -173,13 +177,19 @@ subfunctor of the loop group: the loops `g` over `A` such that `x⁻¹ g x` is s
 def conjNegativeLoopSubfunctor :
     Subfunctor (((unopUnop (CommAlgCat.{u} k) ⋙ loopGroup k H) ⋙ forget GrpCat) ⋙
       uliftFunctor.{u + 1}) where
-  obj A := ULift.down ⁻¹' {g : (loopGroup k H).obj A.unop.unop |
+  obj A := ULift.down ⁻¹' {g : WithConv (H →ₐ[k] A.unop.unop⸨X⸩) |
     (extendLoop A.unop.unop x)⁻¹ * g * extendLoop A.unop.unop x ∈
       negativeLoopSubgroup k H A.unop.unop}
   map {A B} f g hg := by
-    have h := loopGroup_map_mem_negativeLoopSubgroup f.unop.unop hg
-    rw [map_mul, map_mul, map_inv, loopGroup_map_extendLoop] at h
-    exact h
+    have key (y : WithConv (H →ₐ[k] A.unop.unop⸨X⸩))
+        (hy : (extendLoop A.unop.unop x)⁻¹ * y * extendLoop A.unop.unop x ∈
+          negativeLoopSubgroup k H A.unop.unop) :
+        (extendLoop B.unop.unop x)⁻¹ * AlgHom.mapValue (HahnSeries.mapAlgHom f.unop.unop.hom) y *
+          extendLoop B.unop.unop x ∈ negativeLoopSubgroup k H B.unop.unop := by
+      simpa only [Subgroup.mem_comap, map_mul, map_inv, mapValue_extendLoop] using
+        negativeLoopSubgroup_le_comap_mapValue f.unop.unop.hom hy
+    -- The presheaf of loops acts on an arrow by `AlgHom.mapValue`, by definition.
+    exact key g.down hg
 
 variable {x} in
 /-- A loop `g` over `A` lies in `x L⁻⁻G x⁻¹` exactly when `x⁻¹ g x` is strictly negative. -/
@@ -187,8 +197,8 @@ variable {x} in
 theorem mem_conjNegativeLoopSubfunctor_iff {A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ}
     {g : (loopGroup k H).obj A.unop.unop} :
     dsimp% ULift.up g ∈ (conjNegativeLoopSubfunctor x).obj A ↔
-      (extendLoop A.unop.unop x)⁻¹ * g * extendLoop A.unop.unop x ∈
-        negativeLoopSubgroup k H A.unop.unop :=
+      HMul.hMul (β := WithConv (H →ₐ[k] A.unop.unop⸨X⸩)) (extendLoop A.unop.unop x)⁻¹ g *
+        extendLoop A.unop.unop x ∈ negativeLoopSubgroup k H A.unop.unop :=
   Iff.rfl
 
 variable (k H) in
@@ -196,47 +206,54 @@ variable (k H) in
 @[simp]
 theorem conjNegativeLoopSubfunctor_one :
     conjNegativeLoopSubfunctor (1 : WithConv (H →ₐ[k] k⸨X⸩)) = negativeLoopSubfunctor k H := by
-  ext A ⟨g⟩
-  rw [mem_conjNegativeLoopSubfunctor_iff, mem_negativeLoopSubfunctor_iff, map_one, inv_one, one_mul,
-    mul_one]
+  ext A ⟨g : WithConv (H →ₐ[k] A.unop.unop⸨X⸩)⟩
+  refine mem_conjNegativeLoopSubfunctor_iff.trans ?_
+  rw [map_one, inv_one, one_mul, mul_one]
+  exact mem_negativeLoopSubfunctor_iff.symm
+
+/-- The translation by `x⁻¹` on `Gr_G` is natural in the coefficient algebra. -/
+private theorem loopGrassmannian_map_inv_extendLoop_smul {A B : CommAlgCat.{u} k} (f : A ⟶ B)
+    (z : LoopGrassmannianPoints k H A) :
+    (loopGrassmannian k H).obj.map f.op.op ((extendLoop A x)⁻¹ • z) =
+      HSMul.hSMul (β := LoopGrassmannianPoints k H B) (extendLoop B x)⁻¹
+        ((loopGrassmannian k H).obj.map f.op.op z) := by
+  have h := loopGrassmannianMapValue_smul f.hom (extendLoop A x)⁻¹ z
+  rwa [map_inv, mapValue_extendLoop, loopGrassmannianMapValue_def,
+    loopGrassmannianMapValue_def] at h
 
 /-- The translate `x • C` of the big cell `C` by a loop `x` over `k`: the points `z` over `A` such
 that `x⁻¹ • z` lies in the big cell. -/
 def loopGrassmannianBigCellAt : Subfunctor (loopGrassmannian k H).obj where
-  obj A := {z | (extendLoop A.unop.unop x)⁻¹ • z ∈ (loopGrassmannianBigCell k H).obj A}
-  map {A B} f z hz := by
-    have h := (loopGrassmannianBigCell k H).map f hz
-    rw [Set.mem_preimage, loopGrassmannian_map_smul, map_inv, loopGroup_map_extendLoop] at h
-    exact h
+  obj A := {z : LoopGrassmannianPoints k H A.unop.unop |
+    (extendLoop A.unop.unop x)⁻¹ • z ∈ (loopGrassmannianBigCell k H).obj A}
+  map f z hz :=
+    (loopGrassmannian_map_inv_extendLoop_smul x f.unop.unop z).subst
+      (motive := (· ∈ (loopGrassmannianBigCell k H).obj _)) ((loopGrassmannianBigCell k H).map f hz)
 
 /-- The orbit map `g ↦ g • [x] = [g x]` from `x L⁻⁻G x⁻¹` to the loop Grassmannian. -/
 def loopGrassmannianBigCellMapAt :
     (conjNegativeLoopSubfunctor x).toFunctor ⟶ (loopGrassmannian k H).obj where
-  app A := TypeCat.ofHom fun g ↦ HSMul.hSMul (α := (loopGroup k H).obj A.unop.unop) g.val.down
-    ((loopGrassmannianProjection k H).app A (ULift.up (extendLoop A.unop.unop x)))
+  app A := TypeCat.ofHom fun g ↦ loopGrassmannianClass
+    (HMul.hMul (α := WithConv (H →ₐ[k] A.unop.unop⸨X⸩)) g.val.down (extendLoop A.unop.unop x))
   naturality A B f := by
     ext g
-    -- The class of `x` over `A` maps to the class of `x` over `B`.
-    have hx : (loopGrassmannian k H).obj.map f ((loopGrassmannianProjection k H).app A
-        (ULift.up (extendLoop A.unop.unop x))) =
-          (loopGrassmannianProjection k H).app B (ULift.up (extendLoop B.unop.unop x)) :=
-      (loopGrassmannian_map_projection_app k H f _).trans <|
-        congrArg (fun y ↦ (loopGrassmannianProjection k H).app B (ULift.up y))
-          (loopGroup_map_extendLoop f.unop.unop x)
-    have h := loopGrassmannian_map_smul k H f g.val.down
-      ((loopGrassmannianProjection k H).app A (ULift.up (extendLoop A.unop.unop x)))
-    rw [hx] at h
-    -- The presheaf of loops acts on an arrow by `(loopGroup k H).map`, by definition.
-    exact h.symm
+    have key (y : WithConv (H →ₐ[k] A.unop.unop⸨X⸩)) :
+        loopGrassmannianClass (AlgHom.mapValue (HahnSeries.mapAlgHom f.unop.unop.hom) y *
+          extendLoop B.unop.unop x) =
+            (loopGrassmannian k H).obj.map f.unop.unop.op.op
+              (loopGrassmannianClass (y * extendLoop A.unop.unop x)) := by
+      rw [loopGrassmannian_map_loopGrassmannianClass, map_mul, mapValue_extendLoop]
+    -- The presheaf of loops acts on an arrow by `AlgHom.mapValue`, by definition.
+    exact key g.val.down
 
 /-- The orbit map sends `g` to the class of `g x`. -/
 @[simp]
 theorem loopGrassmannianBigCellMapAt_app (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ)
     {g : (loopGroup k H).obj A.unop.unop}
     (hg : ULift.up g ∈ (conjNegativeLoopSubfunctor x).obj A) :
-    dsimp% (loopGrassmannianBigCellMapAt x).app A ⟨ULift.up g, hg⟩ =
-      (loopGrassmannianProjection k H).app A (ULift.up (g * extendLoop A.unop.unop x)) :=
-  smul_loopGrassmannianProjection_app k H A g _
+    dsimp% (loopGrassmannianBigCellMapAt x).app A ⟨ULift.up g, hg⟩ = loopGrassmannianClass
+      (HMul.hMul (α := WithConv (H →ₐ[k] A.unop.unop⸨X⸩)) g (extendLoop A.unop.unop x)) :=
+  (rfl)
 
 variable {x}
 
@@ -246,7 +263,8 @@ cell. -/
 theorem mem_loopGrassmannianBigCellAt_iff_smul {A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ}
     {z : (loopGrassmannian k H).obj.obj A} :
     z ∈ (loopGrassmannianBigCellAt x).obj A ↔
-      (extendLoop A.unop.unop x)⁻¹ • z ∈ (loopGrassmannianBigCell k H).obj A :=
+      HSMul.hSMul (β := LoopGrassmannianPoints k H A.unop.unop) (extendLoop A.unop.unop x)⁻¹ z ∈
+        (loopGrassmannianBigCell k H).obj A :=
   Iff.rfl
 
 variable (k H) in
@@ -255,16 +273,17 @@ variable (k H) in
 theorem loopGrassmannianBigCellAt_one :
     loopGrassmannianBigCellAt (1 : WithConv (H →ₐ[k] k⸨X⸩)) = loopGrassmannianBigCell k H := by
   ext A z
-  rw [mem_loopGrassmannianBigCellAt_iff_smul, map_one, inv_one, one_smul]
+  refine mem_loopGrassmannianBigCellAt_iff_smul.trans ?_
+  rw [map_one, inv_one, one_smul]
 
 variable (x)
 
 /-- The point `[x]` lies in the translate of the big cell by `x`. -/
 theorem constPt_loopGrassmannianClass_mem_loopGrassmannianBigCellAt (A : CommAlgCat.{u} k) :
     constPt (loopGrassmannianClass x) A ∈ (loopGrassmannianBigCellAt x).obj (op (op A)) := by
-  rw [mem_loopGrassmannianBigCellAt_iff_smul, loopGrassmannianClass_def, ← app_constPt,
-    ← up_extendLoop, smul_loopGrassmannianProjection_app,
-    inv_mul_cancel, loopGrassmannianProjection_app_one]
+  refine mem_loopGrassmannianBigCellAt_iff_smul.2 ?_
+  rw [constPt_loopGrassmannianClass, smul_loopGrassmannianClass, inv_mul_cancel,
+    loopGrassmannianClass_one]
   exact loopGrassmannianBasePoint_mem_loopGrassmannianBigCell _
 
 /-- The image of the orbit map `g ↦ g • [x]` on `x L⁻⁻G x⁻¹` is the translate of the big cell
@@ -273,44 +292,52 @@ by `x`. -/
 theorem range_loopGrassmannianBigCellMapAt :
     Subfunctor.range (loopGrassmannianBigCellMapAt x) = loopGrassmannianBigCellAt x := by
   ext A z
-  rw [mem_loopGrassmannianBigCellAt_iff_smul, mem_loopGrassmannianBigCell_iff]
+  refine Iff.trans ?_ (mem_loopGrassmannianBigCellAt_iff_smul.trans
+    mem_loopGrassmannianBigCell_iff).symm
   constructor
-  · rintro ⟨⟨⟨g⟩, hg⟩, rfl⟩
-    refine ⟨_, mem_conjNegativeLoopSubfunctor_iff.1 hg, ?_⟩
-    rw [loopGrassmannianBigCellMapAt_app, smul_loopGrassmannianProjection_app, mul_assoc]
-  · rintro ⟨g, hg, h⟩
-    have hy : ULift.up (extendLoop A.unop.unop x * g * (extendLoop A.unop.unop x)⁻¹) ∈
-        (conjNegativeLoopSubfunctor x).obj A := by
-      rw [mem_conjNegativeLoopSubfunctor_iff]
+  · rintro ⟨⟨⟨g : WithConv (H →ₐ[k] A.unop.unop⸨X⸩)⟩, hg⟩, rfl⟩
+    refine ⟨_, mem_conjNegativeLoopSubfunctor_iff.1 hg, (loopGrassmannianClass_def _).symm.trans ?_⟩
+    rw [mul_assoc, ← smul_loopGrassmannianClass]
+    exact congrArg _ (loopGrassmannianBigCellMapAt_app x A hg).symm
+  · rintro ⟨g : WithConv (H →ₐ[k] A.unop.unop⸨X⸩), hg : g ∈ negativeLoopSubgroup k H _, h⟩
+    have hy : (extendLoop A.unop.unop x)⁻¹ * (extendLoop A.unop.unop x * g *
+        (extendLoop A.unop.unop x)⁻¹) * extendLoop A.unop.unop x ∈
+          negativeLoopSubgroup k H A.unop.unop := by
       simpa only [mul_assoc, inv_mul_cancel_left, inv_mul_cancel, mul_one] using hg
-    refine ⟨⟨_, hy⟩, ?_⟩
-    have hz := congrArg (HSMul.hSMul (extendLoop A.unop.unop x)) h
-    rw [smul_inv_smul, smul_loopGrassmannianProjection_app] at hz
-    rw [loopGrassmannianBigCellMapAt_app, inv_mul_cancel_right, hz]
+    refine ⟨⟨_, mem_conjNegativeLoopSubfunctor_iff.2 hy⟩,
+      (loopGrassmannianBigCellMapAt_app x A _).trans ?_⟩
+    rw [inv_mul_cancel_right, ← smul_loopGrassmannianClass]
+    exact (inv_smul_eq_iff.1 ((loopGrassmannianClass_def g).trans h).symm).symm
 
 /-- The orbit map `g ↦ g • [x]` on `x L⁻⁻G x⁻¹` is injective on points over every commutative
 algebra. -/
 theorem loopGrassmannianBigCellMapAt_app_injective (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ) :
     Function.Injective ((loopGrassmannianBigCellMapAt x).app A) := by
-  rintro ⟨⟨g⟩, hg⟩ ⟨⟨g'⟩, hg'⟩ h
-  rw [loopGrassmannianBigCellMapAt_app, loopGrassmannianBigCellMapAt_app] at h
-  have h1 := congrArg (HSMul.hSMul (extendLoop A.unop.unop x)⁻¹) h
-  rw [smul_loopGrassmannianProjection_app, smul_loopGrassmannianProjection_app, ← mul_assoc,
-    ← mul_assoc, loopGrassmannianProjection_app_eq_iff_of_mem_negativeLoopSubgroup hg hg',
-    mul_left_inj, mul_right_inj] at h1
-  exact Subtype.ext (ULift.ext h1)
+  rintro ⟨⟨g : WithConv (H →ₐ[k] A.unop.unop⸨X⸩)⟩, hg⟩
+    ⟨⟨g' : WithConv (H →ₐ[k] A.unop.unop⸨X⸩)⟩, hg'⟩ h
+  have h1 : loopGrassmannianClass (g * extendLoop A.unop.unop x) =
+      loopGrassmannianClass (g' * extendLoop A.unop.unop x) :=
+    (loopGrassmannianBigCellMapAt_app x A hg).symm.trans
+      (h.trans (loopGrassmannianBigCellMapAt_app x A hg'))
+  replace h1 := congrArg ((extendLoop A.unop.unop x)⁻¹ • ·) h1
+  simp only [smul_loopGrassmannianClass, ← mul_assoc] at h1
+  rw [loopGrassmannianClass_def, loopGrassmannianClass_def] at h1
+  have hgg' : g = g' := mul_left_cancel (mul_right_cancel
+    ((loopGrassmannianProjection_app_eq_iff_of_mem_negativeLoopSubgroup hg hg').1 h1))
+  exact Subtype.ext (congrArg ULift.up hgg')
 
 /-- If the big cell is an open subfunctor, then so is its translate by a loop `x` over `k`. -/
 theorem isOpenSubfunctor_loopGrassmannianBigCellAt
     (h : IsOpenSubfunctor (loopGrassmannianBigCell k H)) :
     IsOpenSubfunctor (loopGrassmannianBigCellAt x) := by
   refine (isOpenSubfunctor_iff _).2 fun A z ↦ ?_
-  -- Instance search does not find the action for a point over `op (op A)`.
-  obtain ⟨I, hI⟩ := (isOpenSubfunctor_iff _).1 h A
-    (letI := instMulActionLoopGrassmannian k H (op (op A)); (extendLoop A x)⁻¹ • z)
+  let w : LoopGrassmannianPoints k H A := z
+  obtain ⟨I, hI⟩ := (isOpenSubfunctor_iff _).1 h A ((extendLoop A x)⁻¹ • w)
   refine ⟨I, fun B φ ↦ ?_⟩
-  rw [← hI, mem_loopGrassmannianBigCellAt_iff_smul, loopGrassmannian_map_smul, map_inv,
-    loopGroup_map_extendLoop]
+  rw [← hI]
+  exact mem_loopGrassmannianBigCellAt_iff_smul.trans <| iff_of_eq <|
+    congrArg (· ∈ (loopGrassmannianBigCell k H).obj (op (op B)))
+      (loopGrassmannian_map_inv_extendLoop_smul x φ w).symm
 
 /-- **The chart at `[x]`.** If the big cell is an open subfunctor, then the orbit map
 `x L⁻⁻G x⁻¹ ⟶ Gr_G`, `g ↦ g • [x]`, is an open immersion, for every loop `x` over `k`. For

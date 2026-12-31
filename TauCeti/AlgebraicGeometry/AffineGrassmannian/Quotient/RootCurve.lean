@@ -221,7 +221,7 @@ theorem affineRootCurve_app_zero (A : CommAlgCat.{u} k) :
     (D.affineRootCurve y i j).app (op (op A)) (ULift.up (0 : A)) =
       constPt (loopGrassmannianClass (loopPoint k (T.cocharacter P y))) A := by
   rw [affineRootCurve_app_apply, affineRootLoop_zero, constPt_loopGrassmannianClass,
-    mapValue_loopPoint]
+    extendLoop_loopPoint]
   exact (loopGrassmannianClass_def _).symm
 
 variable {D y i j}
@@ -256,7 +256,7 @@ theorem positiveLoopOrbit_loopPoint_cocharacter_weylGroup_smul (w : P.flip.weylG
         positiveLoopOrbit (loopPoint k (T.cocharacter P y)) := by
     rw [positiveLoopOrbit_le_positiveLoopOrbit_iff, loopGrassmannianClass_def]
     refine loopGrassmannianProjection_app_mem_positiveLoopOrbit ?_
-    rw [mapValue_loopPoint, loopPoint_def, loopPoint_def,
+    rw [extendLoop_loopPoint, loopPoint_def, loopPoint_def,
       ← D.doubleCoset_pointsHom_cocharacter_weylGroup_smul _ w]
     exact DoubleCoset.mem_doubleCoset_self _ _ _
   refine (h w y).antisymm ?_
@@ -284,7 +284,7 @@ private theorem affineRootCurve_app_mem_positiveLoopOrbit {A : ((CommAlgCat.{u} 
         HahnSeries.single (-j) a := by
     rw [LaurentSeries.val_unitX_zpow]
     simp [HahnSeries.C_apply]
-  rwa [mapValue_loopPoint, affineRootLoop_def, loopPoint_def, loopPoint_def, ← hs]
+  rwa [extendLoop_loopPoint, affineRootLoop_def, loopPoint_def, loopPoint_def, ← hs]
 
 /-- If `j ≤ 0` or `j ≤ ⟨α_i, y⟩`, then the whole curve lies in the orbit of `t^y`. -/
 theorem affineRootCurve_app_mem_positiveLoopOrbit_self
@@ -361,7 +361,7 @@ private theorem loopGrassmannianClass_mem_of_isUnit {a : A⟦X⟧} (ha : IsUnit 
   refine hZ ν hν hle _ ?_
   rw [loopGrassmannianClass_def]
   refine loopGrassmannianProjection_app_mem_positiveLoopOrbit ?_
-  rwa [mapValue_loopPoint, loopPoint_def, loopPoint_def, ← LaurentSeries.val_unitX_zpow]
+  rwa [extendLoop_loopPoint, loopPoint_def, loopPoint_def, ← LaurentSeries.val_unitX_zpow]
 
 /-- **A closed subfunctor containing the orbits below `μ` contains the classes of `t^y x_i(a)`.**
 Let `y` lie in the saturated set of the coweight `μ`, and let `j` be at most the string length of
