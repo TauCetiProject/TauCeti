@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.RootSystem.WeylGroup
 public import TauCeti.LinearAlgebra.RootSystem.Height
 import TauCeti.Algebra.BigOperators.Finset.Involution
 import TauCeti.Algebra.Group.Submonoid.GroupCompletion
+import TauCeti.Data.SignType.Cardinality
 import TauCeti.LinearAlgebra.LinearIndependent.AddSubmonoidClosure
 import TauCeti.LinearAlgebra.RootSystem.Reduced
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
@@ -199,12 +200,10 @@ theorem _root_.RootPairing.two_mul_ncard_setOf_pos_add_ncard_setOf_eq_zero [Fini
     congr 1
     ext i
     simp
-  have hunion : {i | 0 < f (P.root i)} ∪ {i | f (P.root i) < 0} ∪ {i | f (P.root i) = 0} =
-      univ := eq_univ_of_forall fun i ↦ by
-    rcases lt_trichotomy (f (P.root i)) 0 with h | h | h <;> simp [h]
-  rw [← ncard_univ, ← hunion, ncard_union_eq, ncard_union_eq, hneg, two_mul]
-  · exact disjoint_left.mpr fun i hi hi' ↦ lt_asymm hi hi'
-  · exact disjoint_left.mpr fun i hi hi' ↦ hi.elim (fun h ↦ h.ne' hi') fun h ↦ h.ne hi'
+  have h := SignType.ncard_fiber_zero_add_ncard_fiber_neg_add_ncard_fiber_pos
+    fun i ↦ SignType.sign (f (P.root i))
+  simp only [sign_eq_zero_iff, sign_eq_neg_one_iff, sign_eq_one_iff, hneg] at h
+  omega
 
 /-- The positive roots relative to a base. -/
 def posRoots [CharZero R] (b : P.Base) : Set ι := {i | b.IsPos i}

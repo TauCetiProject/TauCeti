@@ -10,13 +10,11 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.IdentityComponent
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Scheme
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer
 public import Mathlib.RingTheory.KrullDimension.Basic
-import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugation
-import TauCeti.Algebra.AlgebraicGroup.Connected.Irreducible
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.Dimension
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Solvability
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.StabilizerDimension
 import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
-import TauCeti.RingTheory.KrullDimension.Basic
-import TauCeti.RingTheory.KrullDimension.FiniteType
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Regularity
 import TauCeti.RingTheory.KrullDimension.Quotient
 
 /-!
@@ -128,22 +126,18 @@ theorem IsBorelOverAlgClosed.isBorelOverAlgClosed_iff_ringKrullDim_eq {B I : Hop
   have := hsolv hBcand
   refine ⟨fun hI' ↦ (hB.ringKrullDim_quotient_le I).antisymm (hI'.ringKrullDim_quotient_le B),
     fun hdim ↦ ?_⟩
-  -- A conjugate of the given subgroup lies in `B`, and has the dimension of `B`.
-  obtain ⟨g, hg⟩ := hB.exists_le_conjugate_of_isBorelCandidate hI
-  have hconj : ringKrullDim (H ⧸ (I.conjugate g).toIdeal) = ringKrullDim (H ⧸ B.toIdeal) :=
-    (ringKrullDim_eq_of_ringEquiv
-      (I.quotientConjugationEquiv _ g rfl).toAlgEquiv.toRingEquiv).trans hdim
-  -- As `B` is reduced and irreducible, the conjugate is `B`.
-  have : IsReduced (H ⧸ B.toIdeal) := isReduced_of_smoothCommHopfAlgProperty hBcand.smooth
-  have := hBcand.geometricallyConnected.connectedSpace
-  have : IsDomain (H ⧸ B.toIdeal) := _root_.CommHopfAlgCat.isDomain_of_isReduced_of_connectedSpace k
-    (CommHopfAlgCat.quotient H.obj B)
-  have := finiteRingKrullDim_of_finiteType k (H ⧸ B.toIdeal)
-  have heq : B = I.conjugate g := (CommHopfAlgCat.quotientMapOfLe_injective_iff H.obj hg).mp <|
-    (RingHom.injective_iff_ringKrullDim_le_of_surjective
-      (CommHopfAlgCat.quotientMapOfLe H.obj hg).hom.toAlgHom.toRingHom
-      (CommHopfAlgCat.quotientMapOfLe_surjective H.obj hg)).mpr hconj.ge
-  exact (isBorelOverAlgClosed_conjugate_iff I g).mp (heq ▸ hB)
+  refine (isBorelOverAlgClosed_iff _ _ _).mpr ⟨inferInstance,
+    minimal_of_finrank_quotientLie_maximal (IsBorelCandidate k H) (fun hJ ↦ hJ.smooth)
+      (fun hJ ↦ hJ.geometricallyConnected.connectedSpace) hI fun J hJ _ ↦ ?_⟩
+  -- For smooth groups the dimension of the Lie algebra is the dimension of the group.
+  have := hsolv hJ
+  have : Algebra.Smooth k (H ⧸ I.toIdeal) := (smoothCommHopfAlgProperty_iff _).mp hI.smooth
+  have : Algebra.Smooth k (H ⧸ J.toIdeal) := (smoothCommHopfAlgProperty_iff _).mp hJ.smooth
+  have hle := (hB.ringKrullDim_quotient_le J).trans hdim.ge
+  rw [← HopfAlgebra.smooth_iff_finrank_lie_eq_ringKrullDim.mp ‹Algebra.Smooth k (H ⧸ I.toIdeal)›,
+    ← HopfAlgebra.smooth_iff_finrank_lie_eq_ringKrullDim.mp ‹Algebra.Smooth k (H ⧸ J.toIdeal)›]
+    at hle
+  exact_mod_cast hle
 
 /-- **An orbit with a Borel subgroup in its stabilizer is proper.** Let `B` be a Borel subgroup of
 a reduced affine group of finite type over an algebraically closed field, and let `D` cut out the

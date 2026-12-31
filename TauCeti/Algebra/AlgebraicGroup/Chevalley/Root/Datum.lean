@@ -164,6 +164,13 @@ theorem rootDatumBase_support : D.rootDatumBase.support = (t.simplyConnectedBase
   rw [rootDatumBase, RootPairing.Base.support_mapOfPairingIn, Equiv.refl_toEmbedding,
     Finset.map_refl]
 
+/-- The roots positive for the base of the root datum of `D` are the positive roots of `t`. -/
+@[simp]
+theorem isPos_rootDatumBase_iff {γ : Fin t.numRoots} :
+    D.rootDatumBase.IsPos γ ↔ (t.simplyConnectedBase ht).IsPos γ := by
+  rw [rootDatumBase]
+  exact RootPairing.Base.isPos_mapOfPairingIn_iff _ (.refl _) _ γ
+
 /-- The root datum of a Chevalley datum of type `t` has Cartan type `t`. -/
 theorem hasCartanType_rootDatum : HasCartanType D.rootDatum D.rootDatumBase t := by
   rw [rootDatumBase]
