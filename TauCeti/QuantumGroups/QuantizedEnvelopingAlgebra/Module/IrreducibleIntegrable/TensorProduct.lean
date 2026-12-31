@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Bialgebra.Module.TensorProduct.Contraction
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.ContravariantForm
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegrable.KashiwaraEmbedding
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.TensorProduct
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Transport
+import TauCeti.LinearAlgebra.Eigenspace.Smul
 import TauCeti.LinearAlgebra.TensorProduct.Separation
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegrable.Simple
 
@@ -81,26 +83,15 @@ variable {M : Type*} [AddCommMonoid M] [Module K M] [Module (QuantizedEnveloping
 
 variable (hq : q ≠ 0) (hlam : D.IsDominant lam) (hmu : D.IsDominant mu)
 
-/-- Contract the right factor of `M ⊗ V(μ)` with the highest vector using the
-contravariant form, identifying its highest line with the ground field. -/
-def contractHighestRight (M : Type*) [AddCommMonoid M] [Module K M]
-    [Module U M] [IsScalarTower K U M] :
-    Tensor K U M (V mu) →ₗ[K] M :=
-  (TensorProduct.rid K M).toLinearMap.comp
-    (((contravariantForm hq hmu (highestVector D q mu)).lTensor M).comp
-      (tensorEquiv K U M (V mu)).toLinearMap)
+variable {N : Type*} [AddCommMonoid N] [Module K N] [Module (QuantizedEnvelopingAlgebra D q) N]
+  [IsScalarTower K (QuantizedEnvelopingAlgebra D q) N]
+  {η : Module.Dual K N}
 
-@[simp] theorem contractHighestRight_tmul (m : M) (v : V mu) :
-    contractHighestRight hq hmu M (tmul K U m v) =
-      contravariantForm hq hmu (highestVector D q mu) v • m := by
-  simp [contractHighestRight]
-
-/-- Contraction intertwines the action of Kashiwara's half algebra. -/
-theorem contractHighestRight_kashiwaraEmbedding_smul
-    (P : Half (cartanBraiding D q⁻¹) (cartanBraiding_symm D q⁻¹))
-    (z : Tensor K U M (V mu)) :
-    contractHighestRight hq hmu M (kashiwaraEmbedding D hq P • z) =
-      kashiwaraEmbedding D hq P • contractHighestRight hq hmu M z := by
+/-- Contraction intertwines the half algebra if the functional kills all lowering images. -/
+theorem contractSnd_kashiwaraEmbedding_smul (hη : ∀ i v, η (normalizedF D q i • v) = 0)
+    (P : Half (cartanBraiding D q⁻¹) (cartanBraiding_symm D q⁻¹)) (z : Tensor K U M N) :
+    contractSnd U η (kashiwaraEmbedding D hq P • z) =
+      kashiwaraEmbedding D hq P • contractSnd U η z := by
   induction P using half_induction generalizing z with
   | algebraMap c => simp [algebraMap_smul]
   | add a b ha hb => rw [map_add, add_smul, map_add, ha, hb, add_smul]
@@ -110,36 +101,59 @@ theorem contractHighestRight_kashiwaraEmbedding_smul
     induction z using Tensor.inductionOn with
     | hadd x y hx hy => rw [smul_add, map_add, hx, hy, map_add, smul_add]
     | htmul m v =>
-      have hv : contravariantForm hq hmu (highestVector D q mu) (normalizedF D q i • v) = 0 := by
-        rw [← (isContravariant_contravariantForm hq hmu).apply_normalizedE_smul]
-        simp [normalizedE_def, mul_smul]
-      simp only [contractHighestRight, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-        tensorEquiv_smul, tensorAction_apply]
-      simp [hv, smul_comm (normalizedF D q i) (_ : K)]
+      simp [contractSnd_apply, tensorEquiv_smul, tensorAction_apply, hη,
+        smul_comm (normalizedF D q i) (_ : K)]
+
+/-- Contracting with a torus eigenfunctional contributes its eigenvalue. -/
+theorem contractSnd_k_smul (y : Y) {c : K} (hη : ∀ v, η (k D q y • v) = c • η v)
+    (z : Tensor K U M N) :
+    contractSnd U η (k D q y • z) = c • k D q y • contractSnd U η z := by
+  induction z using Tensor.inductionOn with
+  | hadd x y hx hy => rw [smul_add, map_add, hx, hy, map_add, smul_add, smul_add]
+  | htmul m n =>
+    simp [contractSnd_apply, tensorEquiv_smul, tensorAction_apply, hη, mul_smul,
+      smul_comm (k D q y) (_ : K)]
 
 namespace IrreducibleIntegrable
 
 /-- The transition from `V(λ + μ)` to `V(λ)` obtained by contracting the Cartan component
 against the highest vector of `V(μ)`. It is linear over the ground field. -/
 def highestTransition : V (lam + mu) →ₗ[K] V lam :=
-  (contractHighestRight hq hmu (V lam)).comp ((toTensor q hlam hmu).restrictScalars K)
+  (contractSnd U (contravariantForm hq hmu (highestVector D q mu))).comp
+    ((toTensor q hlam hmu).restrictScalars K)
 
 theorem highestTransition_apply (v : V (lam + mu)) :
     highestTransition hq hlam hmu v =
-      contractHighestRight hq hmu (V lam) (toTensor q hlam hmu v) := by
+      contractSnd U (contravariantForm hq hmu (highestVector D q mu)) (toTensor q hlam hmu v) := by
   simp [highestTransition]
+
+/-- The transition intertwines the action of the half algebra on arbitrary vectors. -/
+theorem highestTransition_kashiwaraEmbedding_smul
+    (P : Half (cartanBraiding D q⁻¹) (cartanBraiding_symm D q⁻¹)) (v : V (lam + mu)) :
+    highestTransition hq hlam hmu (kashiwaraEmbedding D hq P • v) =
+      kashiwaraEmbedding D hq P • highestTransition hq hlam hmu v := by
+  rw [highestTransition_apply, map_smul, highestTransition_apply]
+  apply contractSnd_kashiwaraEmbedding_smul
+  intro i w
+  rw [← (isContravariant_contravariantForm hq hmu).apply_normalizedE_smul]
+  simp [normalizedE_def, mul_smul]
+
+@[simp] theorem highestTransition_normalizedF_smul (i : ι) (v : V (lam + mu)) :
+    highestTransition hq hlam hmu (normalizedF D q i • v) =
+      normalizedF D q i • highestTransition hq hlam hmu v := by
+  rw [← kashiwaraEmbedding_generator D hq, highestTransition_kashiwaraEmbedding_smul]
+
+/-- The transition carries the highest vector to the highest vector. -/
+@[simp] theorem highestTransition_highestVector :
+    highestTransition hq hlam hmu (highestVector D q (lam + mu)) = highestVector D q lam := by
+  simp [highestTransition_apply]
 
 /-- Kashiwara's comparison diagram commutes on the entire half algebra. -/
 @[simp] theorem highestTransition_kashiwaraEmbedding_smul_highestVector
     (P : Half (cartanBraiding D q⁻¹) (cartanBraiding_symm D q⁻¹)) :
     highestTransition hq hlam hmu (kashiwaraEmbedding D hq P • highestVector D q (lam + mu)) =
       kashiwaraEmbedding D hq P • highestVector D q lam := by
-  simp [highestTransition_apply, contractHighestRight_kashiwaraEmbedding_smul]
-
-/-- The transition carries the highest vector to the highest vector. -/
-@[simp] theorem highestTransition_highestVector :
-    highestTransition hq hlam hmu (highestVector D q (lam + mu)) = highestVector D q lam := by
-  simpa using highestTransition_kashiwaraEmbedding_smul_highestVector hq hlam hmu 1
+  rw [highestTransition_kashiwaraEmbedding_smul, highestTransition_highestVector]
 
 /-- Increasing the highest weight gives a surjection back to the original module. -/
 theorem highestTransition_surjective : Function.Surjective (highestTransition hq hlam hmu) := by
@@ -152,12 +166,10 @@ theorem highestTransition_k_smul (y : Y) (v : V (lam + mu)) :
     highestTransition hq hlam hmu (k D q y • v) =
       q ^ D.pairing mu y • k D q y • highestTransition hq hlam hmu v := by
   rw [highestTransition_apply, map_smul, highestTransition_apply]
-  induction toTensor q hlam hmu v using Tensor.inductionOn with
-  | hadd x y hx hy => rw [smul_add, map_add, hx, hy, map_add, smul_add, smul_add]
-  | htmul m n =>
-    rw [k_smul_tmul, contractHighestRight_tmul, contractHighestRight_tmul,
-      ← (isContravariant_contravariantForm hq hmu).apply_k_smul, k_smul_highestVector,
-      map_smul, LinearMap.smul_apply, smul_assoc, smul_comm (k D q y) (_ : K)]
+  apply contractSnd_k_smul
+  intro n
+  rw [← (isContravariant_contravariantForm hq hmu).apply_k_smul, k_smul_highestVector,
+    map_smul, LinearMap.smul_apply]
 
 /-- The transition maps the weight space of weight ξ + μ onto that of weight ξ,
 even when distinct weights give the same torus character. -/
@@ -169,18 +181,11 @@ theorem map_highestTransition_weightSpace (ξ : X) :
     q ^ D.pairing mu y • DistribSMul.toLinearMap K (V lam) (k D q y)
   have htop := isTypeOneWeightModule_irreducibleIntegrable (D := D) (q := q) (lam := lam + mu)
   rw [map_iInf_eigenspace_eq_of_intertwine (highestTransition_surjective hq hlam hmu)
-    (g := g) (fun y v => highestTransition_k_smul hq hlam hmu y v) (by
-      rw [eq_top_iff, ← isTypeOneWeightModule_iff.mp htop]
-      refine iSup_le fun ν => ?_
-      rw [weightSpace_eq_iInf_eigenspace]
-      exact le_iSup (fun χ : Y → K =>
-        ⨅ y, Module.End.eigenspace (DistribSMul.toLinearMap K (V (lam + mu)) (k D q y)) (χ y)) _)]
-  ext v
-  simp only [Submodule.mem_iInf, Module.End.mem_eigenspace_iff, g, LinearMap.smul_apply,
-    DistribSMul.toLinearMap_apply, mem_weightSpace, map_add, LinearMap.add_apply]
-  refine forall_congr' fun y => ?_
-  rw [add_comm, zpow_add₀ hq, mul_smul]
-  exact (smul_right_injective _ (zpow_ne_zero _ hq)).eq_iff
+    (g := g) (fun y v => highestTransition_k_smul hq hlam hmu y v)
+    htop.iSup_iInf_eigenspace_eq_top, weightSpace_eq_iInf_eigenspace]
+  refine iInf_congr fun y => ?_
+  rw [map_add, LinearMap.add_apply, add_comm, zpow_add₀ hq]
+  exact Module.End.eigenspace_smul _ (smul_right_injective _ (zpow_ne_zero _ hq)) _
 
 variable (hgen : IsGenericQuantumParameter q)
 
