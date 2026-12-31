@@ -179,10 +179,12 @@ lemma autTrivialSection_eq_iff {j : Fin (k + 1)} {φ : Aut (trivial G Y y U T)}
     autTrivialSection G Y y U j φ = s ↔
       ((bundle G Y y U j).app (.mk (op T))).toFunctor.map φ.asIso.hom =
         ((torsorStackAlong.autTrivialMulEquiv G Y y T).symm s).asIso.hom := by
-  refine (torsorStackAlong.autTrivialMulEquiv G Y y T).eq_symm_apply.symm.trans ?_
-  rw [Aut.ext_iff, Iso.ext_iff]
-  -- The isomorphism underlying the image of `φ` under `Functor.mapAut` is the image of `φ`.
-  rfl
+  rw [autTrivialSection_apply]
+  -- The `j`-th bundle of the trivial chain is the trivial `𝒢`-bundle only by definition, so the
+  -- lemmas are applied as terms.
+  exact (torsorStackAlong.autTrivialMulEquiv G Y y T).eq_symm_apply.symm.trans <|
+    Aut.ext_iff.trans <| Iso.ext_iff.trans <|
+      Eq.congr_left (congrArg Iso.hom (Functor.mapAut_apply_asIso _ _ φ))
 
 /-- An automorphism of the trivial chain is determined by the sections of `𝒢` through which it acts
 on the bundles. -/

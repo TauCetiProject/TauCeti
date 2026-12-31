@@ -52,10 +52,9 @@ systems.
   of natural transformations;
 * `CategoryTheory.Pseudofunctor.map_app_map_comp_eq_mapNatTrans_naturality_comp`: its compatibility
   with a family of objects in the fibres of `F` and morphisms from their pullbacks to each other;
-* `CategoryTheory.Pseudofunctor.IsMapCompCompatible`,
-  `CategoryTheory.Pseudofunctor.IsMapCompatible`: isomorphisms between the pullbacks of a family of
-  objects are compatible with composition, respectively with a morphism of pseudofunctors. The first
-  implies the second for `F.mapNatTrans`
+* `CategoryTheory.Pseudofunctor.IsMapCompatible`: isomorphisms between objects in the fibres of two
+  pseudofunctors are compatible with a morphism of pseudofunctors and with pullback. For
+  `F.mapNatTrans` this follows from `CategoryTheory.Pseudofunctor.IsMapCompCompatible`
   (`CategoryTheory.Pseudofunctor.IsMapCompCompatible.isMapCompatible_mapNatTrans`);
 * `CategoryTheory.Pseudofunctor.mapNatIso`: the equivalence of pullbacks induced by a natural
   isomorphism;
@@ -526,32 +525,17 @@ lemma map_app_map_comp_eq_mapNatTrans_naturality_comp
 
 variable {F F' : Pseudofunctor (LocallyDiscrete Λᵒᵖ) Cat.{v₆, u₆}}
 
-/-- For objects `x U` in the fibres of a pseudofunctor `F` and isomorphisms `m a` from the pullback
-of `x U` along `a : V ⟶ U` to `x V`: the condition that the isomorphisms `m a` are compatible with
-the composition isomorphisms of `F`. -/
--- The bodies of this condition and of the next are exposed, so that they can be proved and applied
--- for given objects and morphisms.
-@[expose]
-def IsMapCompCompatible (F : Pseudofunctor (LocallyDiscrete Λᵒᵖ) Cat.{v₆, u₆})
-    (x : ∀ U : Λ, F.obj (.mk (op U)))
-    (m : ∀ {U V : Λ} (a : V ⟶ U), (F.map a.op.toLoc).toFunctor.obj (x U) ≅ x V) : Prop :=
-  -- The condition `h` is the one that `mapComp'` takes. For specific `F`, the kernel is slow to
-  -- apply the statement with `b ≫ a = ab` instead.
-  ∀ ⦃U V W : Λ⦄ (a : V ⟶ U) (b : W ⟶ V) (ab : W ⟶ U) (h : a.op.toLoc ≫ b.op.toLoc = ab.op.toLoc),
-    (F.mapComp' a.op.toLoc b.op.toLoc ab.op.toLoc h).hom.toNatTrans.app (x U) ≫
-        (F.map b.op.toLoc).toFunctor.map (m a).hom ≫ (m b).hom = (m ab).hom
-
 /-- For a morphism `θ : F ⟶ F'` of pseudofunctors, objects `x U` and `x' U` in their fibres and
 isomorphisms `m a` and `m' a` from the pullbacks of these objects along `a : V ⟶ U` to those over
 `V`: the condition that isomorphisms `c U` from the image of `x U` to `x' U` are compatible with
 pullback. -/
-@[expose]
-def IsMapCompatible (θ : F ⟶ F') (x : ∀ U : Λ, F.obj (.mk (op U)))
+structure IsMapCompatible (θ : F ⟶ F') (x : ∀ U : Λ, F.obj (.mk (op U)))
     (x' : ∀ U : Λ, F'.obj (.mk (op U)))
     (m : ∀ {U V : Λ} (a : V ⟶ U), (F.map a.op.toLoc).toFunctor.obj (x U) ≅ x V)
     (m' : ∀ {U V : Λ} (a : V ⟶ U), (F'.map a.op.toLoc).toFunctor.obj (x' U) ≅ x' V)
-    (c : ∀ U : Λ, (θ.app (.mk (op U))).toFunctor.obj (x U) ≅ x' U) : Prop :=
-  ∀ ⦃U V : Λ⦄ (a : V ⟶ U),
+    (c : ∀ U : Λ, (θ.app (.mk (op U))).toFunctor.obj (x U) ≅ x' U) : Prop where
+  /-- The isomorphisms `c U` are compatible with pullback along `a : V ⟶ U`. -/
+  map_hom_comp ⦃U V : Λ⦄ (a : V ⟶ U) :
     (θ.app (.mk (op V))).toFunctor.map (m a).hom ≫ (c V).hom =
       (θ.naturality a.op.toLoc).hom.toNatTrans.app (x U) ≫
         (F'.map a.op.toLoc).toFunctor.map (c U).hom ≫ (m' a).hom
@@ -565,10 +549,11 @@ lemma IsMapCompCompatible.isMapCompatible_mapNatTrans {x : ∀ U : Λ, F.obj (.m
     (hm : F.IsMapCompCompatible x m) {K K' : Γ ⥤ Λ} (β : K' ⟶ K) :
     IsMapCompatible (F.mapNatTrans (NatTrans.op β)) (fun T ↦ x (K.obj T)) (fun T ↦ x (K'.obj T))
       (fun g ↦ m (K.map g)) (fun g ↦ m (K'.map g)) (fun T ↦ m (β.app T)) :=
-  fun _ _ g ↦ map_app_map_comp_eq_mapNatTrans_naturality_comp (F := F)
+  ⟨fun _ _ g ↦ map_app_map_comp_eq_mapNatTrans_naturality_comp (F := F)
     (x := fun U ↦ x U.unop) (m := fun U V a ↦ (m (U := U.unop) (V := V.unop) a.unop).hom)
-    (fun _ _ _ a b ab h ↦ hm a.unop b.unop ab.unop (congrArg Quiver.Hom.toLoc h))
-    (f := K.op) (g := K'.op) (NatTrans.op β) g.op
+    (fun _ _ _ a b ab h ↦
+      hm.mapComp'_hom_app_comp a.unop b.unop ab.unop (congrArg Quiver.Hom.toLoc h))
+    (f := K.op) (g := K'.op) (NatTrans.op β) g.op⟩
 
 end CatNaturality
 

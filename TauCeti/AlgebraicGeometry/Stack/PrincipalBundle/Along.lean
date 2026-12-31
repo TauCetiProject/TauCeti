@@ -152,6 +152,15 @@ lemma pullback_app (T : LocallyDiscrete (Over S)ᵒᵖ) :
     (pullback G β).app T = (torsorPseudofunctor G).map (β.app T.as.unop).op.toLoc :=
   (rfl)
 
+/-- The morphism `pullback G β` is the one that the stack of torsors attaches to the natural
+transformation `β`. So the general lemmas apply to it, for instance
+`Pseudofunctor.mapNatTrans_naturality`, which gives its naturality isomorphisms. -/
+-- The naturality isomorphisms have no lemma of their own here: Lean takes too long to elaborate the
+-- equation for the pseudofunctor `torsorPseudofunctor G`.
+lemma pullback_eq_mapNatTrans :
+    pullback G β = (torsorPseudofunctor G).mapNatTrans (NatTrans.op β) :=
+  (rfl)
+
 /-- The pullback of the trivial `𝒢`-bundle on `T ×_S Y` along `β_T` is the trivial `𝒢`-bundle on
 `T ×_S Y'`. The pullback of the automorphism given by a section `s` of `𝒢` is the automorphism given
 by `β_T ≫ s`, see `pullback_app_map_comp_pullbackTrivialIso_hom_eq_iff`. -/
@@ -176,7 +185,7 @@ theorem pullback_app_map_mapTrivialIso_hom_comp_pullbackTrivialIso_hom {T T' : O
       ((pullback G β).naturality g.op.toLoc).hom.toNatTrans.app (trivial G Y y T) ≫
         ((torsorStackAlong G Y' y').map g.op.toLoc).toFunctor.map (pullbackTrivialIso G β T).hom ≫
           (mapTrivialIso G Y' y' g).hom :=
-  isMapCompatible_pullback G β g
+  (isMapCompatible_pullback G β).map_hom_comp g
 
 variable {T : Over S}
 

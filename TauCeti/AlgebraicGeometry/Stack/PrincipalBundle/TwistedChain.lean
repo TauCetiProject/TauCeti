@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Stack.PrincipalBundle.ModificationChain
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
+import TauCeti.CategoryTheory.Endomorphism
 
 /-!
 # Chains of modifications of `𝒢`-bundles with a twisted identification of their ends
@@ -176,6 +177,9 @@ def mapTrivialIso {T T' : Over S} (g : T' ⟶ T) :
 
 -- This is not a `simp` lemma, because `simp` rewrites the component of the composite `bundle`
 -- first.
+-- The isomorphism of chains underlying `mapTrivialIso` is the one for the trivial chain, by
+-- `Stack.isoChain.forget_app_mapIso_mapConstTwistedIso`. That is not restated here, because Lean
+-- takes too long to elaborate the equation. The next lemma determines the isomorphism.
 /-- On the `j`-th bundle, the base change of the trivial point is that of the trivial
 `𝒢`-bundle. -/
 lemma bundle_app_mapIso_mapTrivialIso {T T' : Over S} (g : T' ⟶ T) (j : Fin (k + 1)) :
@@ -216,8 +220,10 @@ variable {G Y y U β}
 on the bundles. -/
 lemma aut_trivial_ext {φ ψ : Aut (trivial G Y y U β T)}
     (hs : ∀ j, autTrivialSection G Y y U β j φ = autTrivialSection G Y y U β j ψ) : φ = ψ :=
-  Aut.ext <| Iso.ext <| ((chain G Y y U β).app (.mk (op T))).toFunctor.map_injective <|
-    congrArg (fun φ ↦ φ.asIso.hom) (torsorModificationChainStack.aut_trivial_ext hs)
+  ((chain G Y y U β).app (.mk (op T))).toFunctor.mapAut_injective _ <|
+    torsorModificationChainStack.aut_trivial_ext fun j ↦ by
+      rw [← autTrivialSection_apply, ← autTrivialSection_apply]
+      exact hs j
 
 /-- **The automorphisms of the trivial point.** Sections `s₀, …, s_k` of `𝒢` over `T ×_S Y` come
 from an automorphism of the trivial point if and only if `s_j` and `s_{j + 1}` agree on `T ×_S U_j`
@@ -232,8 +238,8 @@ theorem exists_autTrivialSection_eq_iff
   -- An automorphism of the trivial chain is compatible with `β` if and only if its first and its
   -- last section are.
   have key (ψ : Aut (torsorModificationChainStack.trivial G Y y U T)) :
-      (∃ φ : Aut (trivial G Y y U β T), Functor.mapAut (trivial G Y y U β T)
-        ((chain G Y y U β).app (.mk (op T))).toFunctor φ = ψ) ↔
+      ψ ∈ (Functor.mapAut (trivial G Y y U β T)
+        ((chain G Y y U β).app (.mk (op T))).toFunctor).range ↔
       β.app T ≫ torsorModificationChainStack.autTrivialSection G Y y U 0 ψ =
         torsorModificationChainStack.autTrivialSection G Y y U (Fin.last k) ψ := by
     rw [torsorModificationChainStack.autTrivialSection_apply,
@@ -243,17 +249,20 @@ theorem exists_autTrivialSection_eq_iff
     have H := Stack.isoInserter.exists_map_forget_eq_iff.{u + 1, u}
       (k := trivial G Y y U β T) (l := trivial G Y y U β T) ψ.asIso.hom
     rw [structureIso_trivial] at H
-    refine Iff.trans ⟨fun ⟨φ, hφ⟩ ↦ ⟨φ.asIso.hom, congrArg (fun φ ↦ φ.asIso.hom) hφ⟩, ?_⟩ H
-    exact fun ⟨g, hg⟩ ↦ ⟨.of (@asIso _ _ _ _ g (IsGroupoid.all_isIso g)), Aut.ext (Iso.ext hg)⟩
+    -- In a groupoid, morphisms from the trivial point to itself are automorphisms.
+    exact (Functor.mem_range_mapAut_iff _).trans <| Iff.trans ⟨fun ⟨φ, hφ⟩ ↦ ⟨φ.asIso.hom, hφ⟩,
+      fun ⟨g, hg⟩ ↦ ⟨.of (@asIso _ _ _ _ g (IsGroupoid.all_isIso g)), hg⟩⟩ H
   constructor
   · rintro ⟨φ, hφ⟩
-    refine ⟨⟨_, hφ⟩, ?_⟩
+    simp only [autTrivialSection_apply] at hφ
+    refine ⟨⟨Functor.mapAut (trivial G Y y U β T) ((chain G Y y U β).app (.mk (op T))).toFunctor φ,
+      hφ⟩, ?_⟩
     rw [← hφ, ← hφ]
     exact (key _).mp ⟨φ, rfl⟩
   · rintro ⟨⟨ψ, hψ⟩, h₀⟩
     rw [← hψ, ← hψ] at h₀
     obtain ⟨φ, rfl⟩ := (key ψ).mpr h₀
-    exact ⟨φ, hψ⟩
+    exact ⟨φ, fun j ↦ (autTrivialSection_apply G Y y U β j φ).trans (hψ j)⟩
 
 variable (G β) in
 /-- The group of sections of `𝒢` over `T ×_S Y` that are fixed by precomposition with the

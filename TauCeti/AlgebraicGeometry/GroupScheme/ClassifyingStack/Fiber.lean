@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.ClassifyingStack
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Restrict
+import TauCeti.CategoryTheory.Aut.Conjugation
 import TauCeti.CategoryTheory.Equivalence.Conj
 
 /-!
@@ -160,7 +161,7 @@ theorem mapComp'_hom_app_trivial_comp {W'' : Over S} (a : W' ⟶ W) (b : W'' ⟶
           (Quiver.Hom.op_toLoc_comp_op_toLoc h)).hom.toNatTrans.app (trivial G W) ≫
         ((torsorPseudofunctor G).map b.op.toLoc).toFunctor.map (mapTrivialIso G a).hom ≫
           (mapTrivialIso G b).hom = (mapTrivialIso G ab).hom :=
-  isMapCompCompatible_mapTrivialIso G a b ab _
+  (isMapCompCompatible_mapTrivialIso G).mapComp'_hom_app_comp a b ab _
 
 /-- **Pullback of automorphisms of the trivial torsor.** Under pullback along `a : W' ⟶ W`, with the
 pullback of the trivial torsor identified with the trivial torsor by `mapTrivialIso`, the
@@ -200,8 +201,7 @@ theorem map_map_comp_mapTrivialIso_hom_eq_iff (a : W' ⟶ W) (φ : Aut (trivial 
         (mapTrivialIso G a).hom ≫ ψ.asIso.hom ↔
       a ≫ autTrivialMulEquiv G W φ = autTrivialMulEquiv G W' ψ := by
   rw [← autTrivialMulEquiv_autMulEquivOfIso_mapAut, EmbeddingLike.apply_eq_iff_eq,
-    ← Iso.inv_comp_eq, Aut.ext_iff, Iso.ext_iff, Aut.autMulEquivOfIso_apply_asIso,
-    Functor.mapAut_apply_asIso, Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom]
+    Aut.autMulEquivOfIso_eq_iff, Functor.mapAut_apply_asIso, Functor.mapIso_hom]
 
 /-- The pullbacks along `a : W' ⟶ W` of two automorphisms of the trivial torsor over `W` agree if
 and only if the sections of `G` that they correspond to have the same restriction along `a`. -/
@@ -209,9 +209,9 @@ theorem map_map_asIso_hom_eq_iff (a : W' ⟶ W) (φ ψ : Aut (trivial G W)) :
     ((torsorPseudofunctor G).map a.op.toLoc).toFunctor.map φ.asIso.hom =
         ((torsorPseudofunctor G).map a.op.toLoc).toFunctor.map ψ.asIso.hom ↔
       a ≫ autTrivialMulEquiv G W φ = a ≫ autTrivialMulEquiv G W ψ := by
-  rw [← autTrivialMulEquiv_autMulEquivOfIso_mapAut G a ψ, ← map_map_comp_mapTrivialIso_hom_eq_iff,
-    Aut.autMulEquivOfIso_apply_asIso, Functor.mapAut_apply_asIso, Iso.trans_hom, Iso.trans_hom,
-    Iso.symm_hom, Iso.hom_inv_id_assoc, Functor.mapIso_hom, cancel_mono]
+  rw [← autTrivialMulEquiv_autMulEquivOfIso_mapAut, ← autTrivialMulEquiv_autMulEquivOfIso_mapAut,
+    EmbeddingLike.apply_eq_iff_eq, EmbeddingLike.apply_eq_iff_eq, Aut.ext_iff, Iso.ext_iff,
+    Functor.mapAut_apply_asIso, Functor.mapAut_apply_asIso, Functor.mapIso_hom, Functor.mapIso_hom]
 
 /-! ### Classification by nonabelian cohomology -/
 

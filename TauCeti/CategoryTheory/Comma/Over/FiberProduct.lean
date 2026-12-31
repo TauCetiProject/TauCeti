@@ -63,16 +63,6 @@ lemma fiberProduct_map_app {X Y : Over S} (f : X ⟶ Y) (T : Over S) :
       pullback.map T.hom X.hom T.hom Y.hom (𝟙 _) f.left (𝟙 _) (by simp) (by simp) :=
   Over.pullbackCompMapNatTrans_app_left f.left (Over.w f) T
 
-omit [HasPullbacks C] in
-/-- Composition with a morphism `y : Y ⟶ X`, as a functor from `Over Y` to `Over X`, preserves
-connected limits, for instance pullbacks. -/
-instance preservesLimitsOfShape_map {J : Type w} [Category.{w'} J] [IsConnected J] {X Y : C}
-    (y : Y ⟶ X) : PreservesLimitsOfShape J (Over.map y) := by
-  have : PreservesLimitsOfShape J (Over.map y ⋙ Over.forget X) := by
-    rw [Over.mapForget_eq]
-    infer_instance
-  exact preservesLimitsOfShape_of_reflects_of_preserves (Over.map y) (Over.forget X)
-
 /-- The fibre product with a fixed object over `S` preserves connected limits, for instance
 pullbacks. -/
 instance preservesLimitsOfShape_fiberProduct_obj {J : Type w} [Category.{w'} J] [IsConnected J]

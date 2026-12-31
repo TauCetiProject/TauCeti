@@ -8,7 +8,6 @@ module
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete.Transport
 public import TauCeti.CategoryTheory.Bicategory.Functor.Pi
-public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.LocallyDiscrete
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
 public import TauCeti.CategoryTheory.Sites.Descent.StrongTrans
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Restrict
@@ -531,9 +530,9 @@ lemma isMapCompCompatible_torsorPseudofunctor_transport {P : C → Type*} [∀ U
       (fun {U V} a ↦ (e V).functor.mapIso
         ((Torsor.overMapPullback a).mapIso ((e U).unitIso.app _).symm ≪≫
           Torsor.restrictTrivialIso (J.over V) (Over.map a) (G.over U))) :=
-  fun _ _ _ a b ab h ↦ Pseudofunctor.transport_mapComp'_hom_toNatTrans_app_comp_map_comp
+  ⟨fun _ _ _ a b ab h ↦ Pseudofunctor.transport_mapComp'_hom_toNatTrans_app_comp_map_comp
     _ _ _ _ _ _ _ (torsorPseudofunctor_mapComp'_hom_app_trivial_comp a b ab
-      (Quiver.Hom.op_inj (congrArg Discrete.as h)))
+      (Quiver.Hom.op_inj (congrArg Discrete.as h)))⟩
 
 /-- The ordinary composition isomorphisms lie over those of sheaves on slices. -/
 @[simp]

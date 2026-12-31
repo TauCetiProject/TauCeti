@@ -306,7 +306,8 @@ pullback of the constant chain at `x` to the constant chain at `y`. -/
 noncomputable def mapConstIso :
     ((isoChain.{u', v'} r).map f).toFunctor.obj (const r x) ≅ const r y :=
   objIsoMk.{u', v'} (fun _ ↦ e) fun j ↦ by
-    -- The statement for the pullback functor of `R j`. The naturality isomorphisms cancel.
+    -- The statement for the pullback functor of `R j`. The naturality isomorphisms cancel. It is
+    -- applied as a term, because the objects of the constant chain are `x` only by definition.
     have key {C C' : Type _} [Category C] [Category C'] (F : C ⥤ C') {a b : C'} {c : C}
         (n : a ≅ F.obj c) (f : a ⟶ b) : f ≫ 𝟙 b = (n.hom ≫ F.map (𝟙 c) ≫ n.inv) ≫ f := by simp
     rw [stepIso_map_obj_hom, stepIso_mk, stepIso_mk]
@@ -332,9 +333,10 @@ variable (h : (θ.app Y).toFunctor.map e.hom ≫ d.hom =
   (θ.naturality f).hom.toNatTrans.app x ≫ (M.map f).toFunctor.map c.hom ≫ e.hom)
 
 variable (r) in
-/-- If `e` is an isomorphism from the pullback of `x` along `f` to `y` that is compatible with
-`c : θ x ≅ x` and `d : θ y ≅ y`, then `mapConstIso r f e` is compatible with the isomorphisms of
-`constTwisted r c` and `constTwisted r d`. -/
+/-- An isomorphism `e` from the pullback of `x` along `f` to `y` that is compatible with
+`c : θ x ≅ x` and `d : θ y ≅ y` gives an isomorphism from the pullback of `constTwisted r c` along
+`f` to `constTwisted r d`. Its underlying isomorphism of chains is `mapConstIso r f e`
+(`forget_app_mapIso_mapConstTwistedIso`). -/
 noncomputable def mapConstTwistedIso :
     ((isoInserter.{u', v'} (proj.{u', v'} r 0 ≫ θ) (proj.{u', v'} r (Fin.last k))).map
       f).toFunctor.obj (constTwisted r c) ≅ constTwisted r d :=
@@ -345,7 +347,8 @@ noncomputable def mapConstTwistedIso :
         isoInserter.structureIso.{u', v'} (constTwisted r c) = c :=
       isoInserter.structureIso_mk _ _
     -- The compatibility `h`, with the identities that the naturality isomorphisms of the
-    -- projections contribute.
+    -- projections contribute. It is applied as a term, because the objects of the constant chains
+    -- are `x` and `y`, and `proj r j` commutes with pullback along `f`, only by definition.
     have key {A B : Type _} [Category A] [Category B] (F : A ⥤ B) {a a' : A} {b₁ b₂ b₃ : B}
         {p : a ⟶ a'} {w : F.obj a' ⟶ b₃} {n : F.obj a ⟶ b₁} {m : b₁ ⟶ b₂} {q : b₂ ⟶ b₃}
         (h : F.map p ≫ w = n ≫ m ≫ q) : F.map p ≫ w = ((F.map (𝟙 a) ≫ n) ≫ m ≫ 𝟙 _) ≫ q := by
