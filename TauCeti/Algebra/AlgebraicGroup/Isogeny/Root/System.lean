@@ -29,9 +29,9 @@ then `G' → G` is an isogeny. No surjectivity or finiteness is assumed for `G' 
 The proof shows that the differential `𝔤' → 𝔤` is surjective, and bijective if the cokernel is
 finite.
 
-* The tangent vectors of the tori are the additive maps from the character lattices to the base field
-  `k`, and the differential restricts them along `p`. This is surjective because `k` is divisible. If
-  the cokernel is finite, it is also injective because `k` is torsion-free.
+* The tangent vectors of the tori are the additive maps from the character lattices to the base
+  field `k`, and the differential restricts them along `p`. This is surjective because `k` is
+  divisible. If the cokernel is finite, it is also injective because `k` is torsion-free.
 * It is nonzero on the root space of `T'` for `p α`: if a nonzero root vector `x` goes to zero, then
   so does the element `h = [x, y]` of `Lie T'` in an `sl₂`-triple, and then `h` acts by zero on `x`,
   but `[h, x] = 2x`.
