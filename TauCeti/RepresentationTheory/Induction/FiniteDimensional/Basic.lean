@@ -518,8 +518,10 @@ theorem forget₂_map_indFDRepMap {k G : Type u} [Field k] [Group G] {S : Subgro
   simp only [FGModuleCat.obj_carrier, Rep.hom_comp,
     Representation.IntertwiningMap.comp_toLinearMap, LinearMap.coe_comp,
     Representation.IntertwiningMap.coe_toLinearMap, Function.comp_apply,
-    forget₂_map_indFDRepMap_apply, Rep.indFunctor_map, indFDRepForgetIso_hom_hom_apply,
-    indFDRepForgetIso_inv_hom_apply]
+    forget₂_map_indFDRepMap_apply, Rep.indFunctor_map]
+  -- As in `indFDRepMapUnderlying_hom_apply`, the `Field` and `CommRing` paths to `Semiring k`
+  -- agree at the default transparency of `erw`, but not at the transparency used by `simp`.
+  erw [indFDRepForgetIso_hom_hom_apply A x, indFDRepForgetIso_inv_hom_apply B]
 
 /-- **Induction of intertwiners from a finite-index subgroup is additive**,
 `indFDRepMap (f + g) = indFDRepMap f + indFDRepMap g`.  This is what makes `indFDRepFunctor` an
