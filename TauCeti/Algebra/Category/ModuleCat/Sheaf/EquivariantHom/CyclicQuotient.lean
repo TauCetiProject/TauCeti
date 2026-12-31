@@ -13,7 +13,6 @@ public import TauCeti.Geometry.RingedSpace.SheafedSpace.Pushforward
 
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Eigen.CyclicQuotient
 import TauCeti.Algebra.Module.LinearMap.Semilinear.Conj
-import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.Topology.Category.TopCat.CyclicQuotient
 
 /-!

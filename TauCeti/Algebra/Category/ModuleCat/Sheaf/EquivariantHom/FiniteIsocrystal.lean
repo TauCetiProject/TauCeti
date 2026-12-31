@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.EquivariantHom.CyclicQuot
 
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExactImageSieve
 import TauCeti.CategoryTheory.Sites.LocallyBijective
-import TauCeti.LinearAlgebra.Basis.Semilinear
+import TauCeti.LinearAlgebra.Basis.Semilinear.Dual
 
 /-!
 # The sheaf of modules attached to a finite isocrystal

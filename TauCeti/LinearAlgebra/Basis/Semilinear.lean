@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Star.Module
 public import Mathlib.Algebra.Star.Pi
 public import Mathlib.LinearAlgebra.Determinant
-public import Mathlib.LinearAlgebra.Dual.Basis
 public import Mathlib.LinearAlgebra.StdBasis
 import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
@@ -57,8 +56,6 @@ equivalence form of `Module.Basis.semilinearMap (starRingEnd R) b b`.
 * `Module.Basis.linearIndependent_semilinearMap_comp_iff`: along an injective homomorphism into a
   domain, a family is linearly independent exactly when its image is.
 * `Module.Basis.mapₛₗ`: the image of a basis under a semilinear equivalence.
-* `Module.Basis.exists_zpow_mapₛₗ`: the images of a basis under the powers of a semilinear
-  automorphism.
 * `Module.Basis.conjEquivFun`: the conjugate-linear coordinate equivalence `M ≃ₛₗ[starRingEnd R]
   (ι → R)` of a finite basis.
 * `Module.Basis.coordConj`: the conjugation of the coordinates in a basis.
@@ -76,7 +73,6 @@ equivalence form of `Module.Basis.semilinearMap (starRingEnd R) b b`.
   the standard basis applies `σ` to the coefficients of a linear combination of the family.
 * `Module.Basis.semilinearMapEquivFun`: evaluating `σ`-semilinear maps on a basis gives a
   `K`-linear equivalence `(M →ₛₗ[σ] M') ≃ₗ[K] (ι → M')` for any commuting scalar action of `K`.
-* `Module.Basis.dualBasis_semilinearMapEquivFun_symm_apply`: its inverse for a dual basis.
 
 ## References
 
@@ -177,15 +173,6 @@ theorem semilinearMapEquivFun_symm_single_apply [DecidableEq ι] (i : ι) (m' : 
     simp [Pi.single_eq_of_ne hji]
   · simp
 
-/-- For a finite basis `b`, the semilinear map on the dual module with value `v i` at the `i`-th
-member of the dual basis sends a linear form `ℓ` to `∑ i, σ (ℓ (b i)) • v i`. -/
-theorem dualBasis_semilinearMapEquivFun_symm_apply {R M : Type*} [CommSemiring R]
-    [AddCommMonoid M] [Module R M] [Fintype ι] [DecidableEq ι] (b : Basis ι R M) (σ : R →+* S)
-    (v : ι → M') (ℓ : Module.Dual R M) :
-    (b.dualBasis.semilinearMapEquivFun K σ).symm v ℓ = ∑ i, σ (ℓ (b i)) • v i := by
-  rw [semilinearMapEquivFun_symm_apply, Finsupp.sum_fintype _ _ (by simp)]
-  simp only [dualBasis_repr]
-
 end SemilinearMapEquivFun
 
 section CommRing
@@ -260,17 +247,6 @@ theorem mapₛₗ_eq_map {N : Type*} [AddCommMonoid N] [Module R N] (b : Basis �
     (f : M ≃ₗ[R] N) : b.mapₛₗ f = b.map f := by
   ext
   rw [mapₛₗ_apply, map_apply]
-
-/-- The images `Fᵏ ∘ b` of a basis `b` of `M` under the integer powers of a semilinear automorphism
-`F` of `M`, as bases. -/
-theorem exists_zpow_mapₛₗ {τ τ' : R →+* R} [RingHomInvPair τ τ'] [RingHomInvPair τ' τ]
-    (b : Basis ι R M) (F : M ≃ₛₗ[τ] M) :
-    ∃ B : ℤ → Basis ι R M, B 0 = b ∧ ∀ k, B (k + 1) = (B k).mapₛₗ F := by
-  let T : Equiv.Perm (Basis ι R M) :=
-    ⟨fun b ↦ b.mapₛₗ F, fun b ↦ b.mapₛₗ F.symm, fun b ↦ by ext; simp, fun b ↦ by ext; simp⟩
-  have hT (k : ℤ) : (T ^ (k + 1)) b = T ((T ^ k) b) := by
-    rw [add_comm, zpow_one_add, Equiv.Perm.mul_apply]
-  exact ⟨fun k ↦ (T ^ k) b, by simp, hT⟩
 
 end Map
 
