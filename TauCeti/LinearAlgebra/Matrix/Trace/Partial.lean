@@ -138,24 +138,6 @@ theorem partialTraceRight_one [NonAssocSemiring R] [DecidableEq m] [DecidableEq 
 
 variable [Semiring R] [Fintype m] [DecidableEq n]
 
-/-- The partial trace is left linear over the first factor:
-`Tr₂ ((A ⊗ₖ 1) * Y) = A * Tr₂ Y`. -/
-theorem partialTraceRight_kronecker_one_mul (A : Matrix m m R) (Y : Matrix (m × n) (m × n) R) :
-    partialTraceRight ((A ⊗ₖ (1 : Matrix n n R)) * Y) = A * partialTraceRight Y := by
-  ext i j
-  simp only [partialTraceRight_apply, Matrix.mul_apply, Fintype.sum_prod_type]
-  rw [Finset.sum_comm]
-  simp [Matrix.one_apply, Finset.mul_sum]
-
-/-- The partial trace is right linear over the first factor:
-`Tr₂ (Y * (B ⊗ₖ 1)) = Tr₂ Y * B`. -/
-theorem partialTraceRight_mul_kronecker_one (Y : Matrix (m × n) (m × n) R) (B : Matrix m m R) :
-    partialTraceRight (Y * (B ⊗ₖ (1 : Matrix n n R))) = partialTraceRight Y * B := by
-  ext i j
-  simp only [partialTraceRight_apply, Matrix.mul_apply, Fintype.sum_prod_type]
-  rw [Finset.sum_comm]
-  simp [Matrix.one_apply, Finset.sum_mul]
-
 /-- An operator `A ⊗ₖ 1` on the first factor passes through the partial trace over the second
 factor: `Tr₂ ((A ⊗ₖ 1) * Y * (C ⊗ₖ 1)) = A * Tr₂ Y * C`, for rectangular `A` and `C`. -/
 theorem partialTraceRight_kronecker_one_mul_mul_kronecker_one {p : Type*}
@@ -167,6 +149,20 @@ theorem partialTraceRight_kronecker_one_mul_mul_kronecker_one {p : Type*}
     mul_ite, mul_one, mul_zero, ite_mul, zero_mul, Fintype.sum_prod_type, Finset.sum_ite_eq,
     Finset.mem_univ, ↓reduceIte, Finset.sum_mul, Finset.sum_ite_eq', Finset.mul_sum]
   exact Finset.sum_comm_cycle.symm
+
+/-- The partial trace is left linear over the first factor:
+`Tr₂ ((A ⊗ₖ 1) * Y) = A * Tr₂ Y`. -/
+theorem partialTraceRight_kronecker_one_mul (A : Matrix m m R) (Y : Matrix (m × n) (m × n) R) :
+    partialTraceRight ((A ⊗ₖ (1 : Matrix n n R)) * Y) = A * partialTraceRight Y := by
+  classical
+  simpa using partialTraceRight_kronecker_one_mul_mul_kronecker_one A Y 1
+
+/-- The partial trace is right linear over the first factor:
+`Tr₂ (Y * (B ⊗ₖ 1)) = Tr₂ Y * B`. -/
+theorem partialTraceRight_mul_kronecker_one (Y : Matrix (m × n) (m × n) R) (B : Matrix m m R) :
+    partialTraceRight (Y * (B ⊗ₖ (1 : Matrix n n R))) = partialTraceRight Y * B := by
+  classical
+  simpa using partialTraceRight_kronecker_one_mul_mul_kronecker_one 1 Y B
 
 end Semiring
 
@@ -321,31 +317,9 @@ theorem partialTraceLeft_one [NonAssocSemiring R] [DecidableEq m] [DecidableEq n
 
 variable [Semiring R] [Fintype n] [DecidableEq m]
 
-/-- The partial trace over the first factor is left linear over the second factor:
-`Tr₁ ((1 ⊗ₖ A) * Y) = A * Tr₁ Y`. -/
-theorem partialTraceLeft_one_kronecker_mul (A : Matrix n n R) (Y : Matrix (m × n) (m × n) R) :
-    partialTraceLeft (((1 : Matrix m m R) ⊗ₖ A) * Y) = A * partialTraceLeft Y := by
-  ext i j
-  simp only [partialTraceLeft_apply, Matrix.mul_apply, Fintype.sum_prod_type]
-  simpa [Matrix.one_apply, Finset.mul_sum] using Finset.sum_comm (β := R)
-
-/-- The partial trace over the first factor is right linear over the second factor:
-`Tr₁ (Y * (1 ⊗ₖ B)) = Tr₁ Y * B`. -/
-theorem partialTraceLeft_mul_one_kronecker (Y : Matrix (m × n) (m × n) R) (B : Matrix n n R) :
-    partialTraceLeft (Y * ((1 : Matrix m m R) ⊗ₖ B)) = partialTraceLeft Y * B := by
-  ext i j
-  simp only [partialTraceLeft_apply, Matrix.mul_apply, Fintype.sum_prod_type]
-  simpa [Matrix.one_apply, Finset.sum_mul] using Finset.sum_comm (β := R)
-
-end Semiring
-
-section CommSemiring
-
-variable {p : Type*} [Fintype n]
-
 /-- A local operator `1 ⊗ₖ B` on the second factor passes through the partial trace over the first
 factor: `Tr₁ ((1 ⊗ₖ B) * Y * (1 ⊗ₖ C)) = B * Tr₁ Y * C`, for rectangular `B` and `C`. -/
-theorem partialTraceLeft_one_kronecker_mul_mul_one_kronecker [Semiring R] [DecidableEq m]
+theorem partialTraceLeft_one_kronecker_mul_mul_one_kronecker {p : Type*}
     (B : Matrix p n R) (Y : Matrix (m × n) (m × n) R) (C : Matrix n p R) :
     partialTraceLeft (((1 : Matrix m m R) ⊗ₖ B) * Y * ((1 : Matrix m m R) ⊗ₖ C)) =
       B * partialTraceLeft Y * C := by
@@ -356,7 +330,25 @@ theorem partialTraceLeft_one_kronecker_mul_mul_one_kronecker [Semiring R] [Decid
     Finset.sum_ite_eq', Finset.mul_sum]
   exact Finset.sum_comm_cycle.symm
 
-variable [CommSemiring R] [Fintype p]
+/-- The partial trace over the first factor is left linear over the second factor:
+`Tr₁ ((1 ⊗ₖ A) * Y) = A * Tr₁ Y`. -/
+theorem partialTraceLeft_one_kronecker_mul (A : Matrix n n R) (Y : Matrix (m × n) (m × n) R) :
+    partialTraceLeft (((1 : Matrix m m R) ⊗ₖ A) * Y) = A * partialTraceLeft Y := by
+  classical
+  simpa using partialTraceLeft_one_kronecker_mul_mul_one_kronecker A Y 1
+
+/-- The partial trace over the first factor is right linear over the second factor:
+`Tr₁ (Y * (1 ⊗ₖ B)) = Tr₁ Y * B`. -/
+theorem partialTraceLeft_mul_one_kronecker (Y : Matrix (m × n) (m × n) R) (B : Matrix n n R) :
+    partialTraceLeft (Y * ((1 : Matrix m m R) ⊗ₖ B)) = partialTraceLeft Y * B := by
+  classical
+  simpa using partialTraceLeft_one_kronecker_mul_mul_one_kronecker 1 Y B
+
+end Semiring
+
+section CommSemiring
+
+variable {p : Type*} [Fintype n] [CommSemiring R] [Fintype p]
 
 /-- A rectangular operator `A ⊗ₖ 1` on the first factor moves cyclically under the partial trace
 over that factor: `Tr₁ ((A ⊗ₖ 1) * Z) = Tr₁ (Z * (A ⊗ₖ 1))`. -/

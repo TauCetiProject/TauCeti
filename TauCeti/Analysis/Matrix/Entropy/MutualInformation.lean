@@ -44,6 +44,9 @@ the product of the new reductions.
 
 * `Matrix.PosSemidef.relativeEntropy_partialTraceRight_kronecker_partialTraceLeft`: the mutual
   information as a relative entropy, `D(ρ ‖ ρ_A ⊗ ρ_B) = I(A : B)`.
+* `Matrix.PosSemidef.ker_partialTraceRight_kronecker_partialTraceLeft_le`: the support inclusion
+  `ker (ρ_A ⊗ ρ_B) ≤ ker ρ`.
+* `Matrix.mutualInformation_kronecker_mul_mul_conjTranspose`: invariance under local isometries.
 * `Matrix.IsHermitian.mutualInformation_kronecker`: product states have zero mutual information.
 * `Matrix.PosSemidef.mutualInformation_nonneg`: `0 ≤ I(A : B)` when `Tr ρ ≤ 1`.
 * `Matrix.PosSemidef.vonNeumannEntropy_le_partialTraceRight_add_partialTraceLeft`: subadditivity,
@@ -79,6 +82,11 @@ theorem mutualInformation_def (ρ : Matrix (ι × κ) (ι × κ) 𝕜) :
       ρ.partialTraceLeft.vonNeumannEntropy - ρ.vonNeumannEntropy := by
   rw [mutualInformation]
 
+/-- The zero matrix has zero mutual information. -/
+@[simp]
+theorem mutualInformation_zero : (0 : Matrix (ι × κ) (ι × κ) 𝕜).mutualInformation = 0 := by
+  simp [mutualInformation_def]
+
 /-- The mutual information is symmetric: swapping the two factors does not change it. -/
 theorem mutualInformation_reindex_prodComm (ρ : Matrix (ι × κ) (ι × κ) 𝕜) :
     (reindex (Equiv.prodComm ι κ) (Equiv.prodComm ι κ) ρ).mutualInformation =
@@ -86,6 +94,20 @@ theorem mutualInformation_reindex_prodComm (ρ : Matrix (ι × κ) (ι × κ) �
   rw [mutualInformation_def, mutualInformation_def, partialTraceRight_reindex_prodComm,
     partialTraceLeft_reindex_prodComm, vonNeumannEntropy_reindex]
   ring
+
+/-- The mutual information is invariant under local isometries: if `Aᴴ * A = 1` and
+`Bᴴ * B = 1`, then `I(A : B)` of `(A ⊗ₖ B) * ρ * (A ⊗ₖ B)ᴴ` equals that of `ρ`, for every `ρ`. -/
+theorem mutualInformation_kronecker_mul_mul_conjTranspose {ι' κ' : Type*} [Fintype ι']
+    [DecidableEq ι'] [Fintype κ'] [DecidableEq κ'] {A : Matrix ι' ι 𝕜} {B : Matrix κ' κ 𝕜}
+    (hA : Aᴴ * A = 1) (hB : Bᴴ * B = 1) (ρ : Matrix (ι × κ) (ι × κ) 𝕜) :
+    ((A ⊗ₖ B) * ρ * (A ⊗ₖ B)ᴴ).mutualInformation = ρ.mutualInformation := by
+  have hAB : (A ⊗ₖ B)ᴴ * (A ⊗ₖ B) = 1 := by
+    rw [conjTranspose_kronecker, ← mul_kronecker_mul, hA, hB, one_kronecker_one]
+  rw [mutualInformation_def, mutualInformation_def, conjTranspose_kronecker,
+    partialTraceRight_kronecker_mul_mul_kronecker _ _ hB,
+    partialTraceLeft_kronecker_mul_mul_kronecker hA, ← conjTranspose_kronecker,
+    vonNeumannEntropy_mul_mul_conjTranspose hA, vonNeumannEntropy_mul_mul_conjTranspose hB,
+    vonNeumannEntropy_mul_mul_conjTranspose hAB]
 
 /-- A product `ρ₁ ⊗ ρ₂` of Hermitian matrices of trace one has zero mutual information. -/
 theorem IsHermitian.mutualInformation_kronecker {ρ₁ : Matrix ι ι 𝕜} {ρ₂ : Matrix κ κ 𝕜}
@@ -149,7 +171,8 @@ private theorem PosSemidef.relativeEntropy_kronecker_partialTrace_of_diagonal
 /-- **The mutual information as a relative entropy.** For a positive semidefinite `ρ` on a
 bipartite system, with reductions `ρ_A = Tr₂ ρ` and `ρ_B = Tr₁ ρ`,
 `D(ρ ‖ ρ_A ⊗ ρ_B) = S(ρ_A) + S(ρ_B) - S(ρ)`. In particular the relative entropy is finite: the
-kernel of `ρ_A ⊗ ρ_B` is contained in the kernel of `ρ`. -/
+kernel of `ρ_A ⊗ ρ_B` is contained in the kernel of `ρ`
+(`Matrix.PosSemidef.ker_partialTraceRight_kronecker_partialTraceLeft_le`). -/
 theorem PosSemidef.relativeEntropy_partialTraceRight_kronecker_partialTraceLeft
     {ρ : Matrix (ι × κ) (ι × κ) 𝕜} (hρ : ρ.PosSemidef) :
     relativeEntropy ρ (ρ.partialTraceRight ⊗ₖ ρ.partialTraceLeft) = ρ.mutualInformation := by
@@ -180,15 +203,22 @@ theorem PosSemidef.relativeEntropy_partialTraceRight_kronecker_partialTraceLeft
   have key := (hρ.mul_mul_conjTranspose_same V).relativeEntropy_kronecker_partialTrace_of_diagonal
     (h₁.trans hA.star_eigenvectorUnitary_mul_mul_eigenvectorUnitary)
     (h₂.trans hB.star_eigenvectorUnitary_mul_mul_eigenvectorUnitary)
-  rw [← hσ, relativeEntropy_mul_mul_conjTranspose hV] at key
-  -- The conjugations leave the three entropies unchanged.
-  have e₁ : star U₁ * ρ.partialTraceRight * U₁ = star U₁ * ρ.partialTraceRight * (star U₁)ᴴ := by
-    rw [← star_eq_conjTranspose, star_star]
-  have e₂ : star U₂ * ρ.partialTraceLeft * U₂ = star U₂ * ρ.partialTraceLeft * (star U₂)ᴴ := by
-    rw [← star_eq_conjTranspose, star_star]
-  rw [key, mutualInformation_def, mutualInformation_def, h₁, h₂, e₁, e₂,
-    vonNeumannEntropy_mul_mul_conjTranspose hV, vonNeumannEntropy_mul_mul_conjTranspose hU₁',
-    vonNeumannEntropy_mul_mul_conjTranspose hU₂']
+  -- The conjugation leaves the relative entropy and the mutual information unchanged.
+  rwa [← hσ, relativeEntropy_mul_mul_conjTranspose hV,
+    mutualInformation_kronecker_mul_mul_conjTranspose hU₁' hU₂'] at key
+
+omit [DecidableEq ι] [DecidableEq κ] in
+/-- **Support inclusion.** For a positive semidefinite `ρ` on a bipartite system, the kernel of the
+product `ρ_A ⊗ ρ_B` of its reductions is contained in the kernel of `ρ`. -/
+theorem PosSemidef.ker_partialTraceRight_kronecker_partialTraceLeft_le
+    {ρ : Matrix (ι × κ) (ι × κ) 𝕜} (hρ : ρ.PosSemidef) :
+    LinearMap.ker (ρ.partialTraceRight ⊗ₖ ρ.partialTraceLeft).mulVecLin ≤
+      LinearMap.ker ρ.mulVecLin := by
+  classical
+  by_contra h
+  have h' := relativeEntropy_eq_top_iff.2 h
+  rw [hρ.relativeEntropy_partialTraceRight_kronecker_partialTraceLeft] at h'
+  exact EReal.coe_ne_top _ h'
 
 /-- **Nonnegativity of the mutual information** of a positive semidefinite `ρ` of trace at most
 one; for a density matrix this is the subadditivity of the von Neumann entropy. -/
