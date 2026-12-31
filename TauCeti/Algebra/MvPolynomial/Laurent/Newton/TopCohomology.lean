@@ -145,6 +145,16 @@ theorem coe_newtonConeTwistedEuler_apply (i : K) (f : ↥(⨆ a, newtonFiltratio
     (newtonConeTwistedEuler φ i f : LaurentRing R K) = twistedEuler φ i f :=
   (rfl)
 
+/-- The Newton complex, viewed in the Laurent ring, is the twisted de Rham complex: the Koszul
+differential of the twisted Euler operators on the cone algebra is computed in the Laurent ring. -/
+theorem coe_koszulCochainDifferential_newtonConeTwistedEuler [LinearOrder K]
+    (ω : Finset K → ↥(⨆ a, newtonFiltration φ a)) (J : Finset K) :
+    (koszulCochainDifferential (newtonConeTwistedEuler φ) ω J : LaurentRing R K) =
+      koszulCochainDifferential (twistedEuler φ) (fun J ↦ (ω J : LaurentRing R K)) J :=
+  (congr_fun (koszulCochainDifferential_comp (D := newtonConeTwistedEuler φ) (D' := twistedEuler φ)
+    (⨆ a, newtonFiltration φ a).subtype
+    (fun j ↦ LinearMap.ext fun f ↦ coe_newtonConeTwistedEuler_apply j f) ω) J).symm
+
 /-- The twisted Euler operators on the cone algebra commute, as they do on the Laurent ring. -/
 theorem commute_newtonConeTwistedEuler (i j : K) :
     Commute (newtonConeTwistedEuler φ i) (newtonConeTwistedEuler φ j) :=
@@ -172,7 +182,7 @@ theorem map_subtype_iSup_range_newtonConeTwistedEuler :
 namespace NewtonGraded
 
 /-- The symbol of a twisted Euler operator, in terms of coefficients. -/
-private theorem proj_toGr_twistedEuler (i : K) {a : ℝ} {f : LaurentRing R K}
+theorem proj_toGr_twistedEuler (i : K) {a : ℝ} {f : LaurentRing R K}
     (hf : f ∈ newtonFiltration φ a) :
     GradedAlgebra.proj (newtonGradedPiece φ) (a + 1) (toGr φ (twistedEuler φ i f)) =
       newtonEulerForm φ i * GradedAlgebra.proj (newtonGradedPiece φ) a (toGr φ f) := by
@@ -181,7 +191,7 @@ private theorem proj_toGr_twistedEuler (i : K) {a : ℝ} {f : LaurentRing R K}
   exact newtonSymbol_twistedEuler i ⟨f, hf⟩
 
 /-- The symbol of a twisted Euler operator applied to a lift of a homogeneous element. -/
-private theorem proj_toGr_twistedEuler_ofGr (i : K) {b : ℝ} {z : NewtonGraded φ}
+theorem proj_toGr_twistedEuler_ofGr (i : K) {b : ℝ} {z : NewtonGraded φ}
     (hz : z ∈ newtonGradedPiece φ (b - 1)) :
     GradedAlgebra.proj (newtonGradedPiece φ) b (toGr φ (twistedEuler φ i (ofGr φ z))) =
       z * newtonEulerForm φ i := by
@@ -190,7 +200,7 @@ private theorem proj_toGr_twistedEuler_ofGr (i : K) {b : ℝ} {z : NewtonGraded 
   rw [this, toGr_ofGr, TauCeti.GradedAlgebra.proj_of_mem_same hz, mul_comm]
 
 /-- Multiplying by a leading form shifts homogeneous components by one. -/
-private theorem proj_mul_newtonEulerForm (b : ℝ) (y : NewtonGraded φ) (i : K) :
+theorem proj_mul_newtonEulerForm (b : ℝ) (y : NewtonGraded φ) (i : K) :
     GradedAlgebra.proj (newtonGradedPiece φ) b (y * newtonEulerForm φ i) =
       GradedAlgebra.proj (newtonGradedPiece φ) (b - 1) y * newtonEulerForm φ i := by
   have := DirectSum.coe_decompose_mul_add_of_right_mem (newtonGradedPiece φ) (i := b - 1) (a := y)
