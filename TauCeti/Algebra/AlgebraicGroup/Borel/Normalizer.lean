@@ -54,8 +54,8 @@ freely on the Borel subgroups containing `T`.
     conjugate_eq_self_iff_of_le_of_smooth_of_connectedSpace`: a closed subgroup `P` containing a
   Borel subgroup satisfies `g P g⁻¹ = P` exactly when `g ∈ P(k)`.
 * `TauCeti.HopfIdeal.IsBorelOverAlgClosed.
-    normalizer_quotientPointsSubgroup_of_le_of_smooth_of_connectedSpace`: the rational points of a closed
-  subgroup containing a Borel subgroup form a self-normalizing subgroup.
+    normalizer_quotientPointsSubgroup_of_le_of_smooth_of_connectedSpace`: the rational points of a
+  closed subgroup containing a Borel subgroup form a self-normalizing subgroup.
 * `TauCeti.SplitMaximalTorus.mem_centralizerPointsSubgroup_of_mem_quotientPointsSubgroup`: a
   rational point of a connected solvable subgroup that normalizes a maximal torus of it centralizes
   the torus.
