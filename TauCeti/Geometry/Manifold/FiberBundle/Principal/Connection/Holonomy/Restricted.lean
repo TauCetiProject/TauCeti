@@ -8,21 +8,21 @@ module
 public import TauCeti.Geometry.Lie.Subgroup.Immersed.Basic
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Group
 import TauCeti.Geometry.Lie.Subgroup.Immersed.Arcwise
+import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Horizontal.Family
-import Mathlib.Topology.Homotopy.Lifting
 
 /-!
 # The restricted holonomy group is a connected immersed Lie subgroup
 
 Let `A` be a connection form on a smooth principal `G`-bundle `P → B` and let `x₀` be a point of the
-total space. This file proves that every element of the restricted holonomy group
+total space. When the group model is complete, every element of the restricted holonomy group
 `TauCeti.PrincipalBundle.restrictedHolonomyGroup A x₀` is joined to `1` by a `C¹` curve of `G` which
 stays in this group
 (`TauCeti.PrincipalBundle.IsConnectionForm.exists_contMDiff_of_mem_restrictedHolonomyGroup`).
+Suppose now that `G` is finite-dimensional and second countable and that its model has no boundary.
 By the theorem on subgroups connected by arcs
-(`TauCeti.Lie.isImmersedLieSubgroup_iff_forall_exists_contMDiff`), the restricted holonomy group of
-a connection with finite-dimensional second-countable structure group is a connected immersed Lie
-subgroup
+(`TauCeti.Lie.isImmersedLieSubgroup_iff_forall_exists_contMDiff`), the restricted holonomy group is
+then a connected immersed Lie subgroup of `G`
 (`TauCeti.PrincipalBundle.IsConnectionForm.isImmersedLieSubgroup_restrictedHolonomyGroup`). It need
 not be closed.
 
@@ -49,9 +49,10 @@ be any manifold, also with boundary or corners.
 ## Main results
 
 * `TauCeti.PrincipalBundle.IsConnectionForm.exists_contMDiff_of_mem_restrictedHolonomyGroup`:
-  the restricted holonomy group is connected by `C¹` curves.
+  the restricted holonomy group is connected by `C¹` curves, when the group model is complete.
 * `TauCeti.PrincipalBundle.IsConnectionForm.isImmersedLieSubgroup_restrictedHolonomyGroup`: it is a
-  connected immersed Lie subgroup.
+  connected immersed Lie subgroup, when `G` is finite-dimensional and second countable and its model
+  has no boundary.
 
 ## References
 
@@ -90,40 +91,6 @@ variable {G : Type*}
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)]
   [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
 
-/-! ### Resting curves -/
-
-section RestCurve
-
-variable (IB) in
-/-- A `C²` curve which rests at `b` up to time `0` and at `b'` from time `1` on. -/
-private structure IsRestCurve (σ : ℝ → B) (b b' : B) : Prop where
-  contMDiff : ContMDiff 𝓘(ℝ, ℝ) IB 2 σ
-  left : ∀ t ≤ 0, σ t = b
-  right : ∀ t, 1 ≤ t → σ t = b'
-
-omit [IsManifold IB ∞ B] in
-private theorem IsRestCurve.curveConcat {σ τ : ℝ → B} {b c d : B} (hσ : IsRestCurve IB σ b c)
-    (hτ : IsRestCurve IB τ c d) : IsRestCurve IB (curveConcat σ τ) b d :=
-  ⟨hσ.contMDiff.curveConcat hτ.contMDiff hσ.right hτ.left,
-    fun _ ↦ curveConcat_eq_of_nonpos hσ.left, fun _ ↦ curveConcat_eq_of_one_le hτ.right⟩
-
-omit [IsManifold IB ∞ B] in
-private theorem IsRestCurve.reverse {σ : ℝ → B} {b c : B} (hσ : IsRestCurve IB σ b c) :
-    IsRestCurve IB (σ ∘ fun t ↦ 1 - t) c b :=
-  ⟨hσ.contMDiff.comp (contMDiff_iff_contDiff.2 (by fun_prop)),
-    fun t ht ↦ hσ.right _ (by linarith), fun t ht ↦ hσ.left _ (by linarith)⟩
-
-/-- A concatenation of curves stays where the two curves are. -/
-private theorem curveConcat_mem {X : Type*} {σ τ : ℝ → X} {V : Set X} (hσ : ∀ t, σ t ∈ V)
-    (hτ : ∀ t, τ t ∈ V) (t : ℝ) : curveConcat σ τ t ∈ V := by
-  rcases le_or_gt t 2⁻¹ with h | h
-  · rw [curveConcat_of_le h]
-    exact hσ _
-  · rw [curveConcat_of_lt h]
-    exact hτ _
-
-end RestCurve
-
 /-! ### The part of the restricted holonomy group connected by arcs -/
 
 /-- The elements of the restricted holonomy group joined to `1` by a `C¹` curve in this group. -/
@@ -151,25 +118,13 @@ variable [PrincipalBundle G P] {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace 
 
 namespace IsConnectionForm
 
-private theorem conj_mem_arcHolonomy (hA : IsConnectionForm A) {x : ManifoldTotalSpace G P} (g : G)
-    {h : G} (hh : h ∈ arcHolonomy A x) : g⁻¹ * h * g ∈ arcHolonomy A (op g • x) := by
-  obtain ⟨c, hc, hcK, hc₀, rfl⟩ := hh
-  have : ContMDiffMul IG 1 G := ContMDiffMul.of_le (n := ∞) (by simp)
-  refine ⟨fun t ↦ g⁻¹ * c t * g, (contMDiff_const.mul hc).mul contMDiff_const, fun t ↦ ?_,
-    by simp [hc₀], rfl⟩
-  rw [hA.restrictedHolonomyGroup_op_smul, Subgroup.mem_smul_pointwise_iff_exists]
-  exact ⟨c t, hcK t, by simp [MulAut.smul_def]⟩
-
 /-- Moving the base point by an element of `arcHolonomy A x` does not change this subgroup. -/
 private theorem arcHolonomy_op_smul_of_mem (hA : IsConnectionForm A) {x : ManifoldTotalSpace G P}
     {k : G} (hk : k ∈ arcHolonomy A x) : arcHolonomy A (op k • x) = arcHolonomy A x := by
-  have hk' : k ∈ arcHolonomy A (op k • x) := by simpa using hA.conj_mem_arcHolonomy k hk
-  refine le_antisymm (fun h hh ↦ ?_) fun h hh ↦ ?_
-  · have h₁ : k * h * k⁻¹ ∈ arcHolonomy A x := by
-      simpa [smul_smul, ← op_mul] using hA.conj_mem_arcHolonomy k⁻¹ hh
-    simpa [mul_assoc] using mul_mem (mul_mem (inv_mem hk) h₁) hk
-  · have h₁ := hA.conj_mem_arcHolonomy k hh
-    simpa [mul_assoc] using mul_mem (mul_mem hk' h₁) (inv_mem hk')
+  obtain ⟨c, -, hcK, -, rfl⟩ := hk
+  ext h
+  rw [mem_arcHolonomy, mem_arcHolonomy, hA.restrictedHolonomyGroup_op_smul,
+    Subgroup.conj_smul_eq_self_of_mem (inv_mem (hcK 1))]
 
 variable [CompleteSpace EG]
 
@@ -224,44 +179,17 @@ private theorem holonomy_mem_arcHolonomy_of_family (hA : IsConnectionForm A)
 restricted holonomy group. -/
 private def IsSmall (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) (V : Set B) :
     Prop :=
-  ∀ (x : ManifoldTotalSpace G P) (σ : ℝ → B), IsRestCurve IB σ (proj G P x) (proj G P x) →
+  ∀ (x : ManifoldTotalSpace G P) (σ : ℝ → B), IsRestingCurve IB 2 σ (proj G P x) (proj G P x) →
     (∀ t, σ t ∈ V) → holonomy A σ 0 1 x ∈ arcHolonomy A x
-
-/-- Every neighbourhood `W` of a point of the base contains an open neighbourhood `V` with `C²`
-coordinates `φ` onto a convex set `C`, with inverse `ψ`. When the base has boundary or corners, `C`
-need not be open. -/
-private theorem exists_convex_coordinates {b : B} {W : Set B} (hW : W ∈ 𝓝 b) :
-    ∃ V ⊆ W, IsOpen V ∧ b ∈ V ∧ ∃ (C : Set EB) (φ : B → EB) (ψ : EB → B), Convex ℝ C ∧
-      MapsTo φ V C ∧ MapsTo ψ C V ∧ LeftInvOn ψ φ V ∧ ContMDiffOn IB 𝓘(ℝ, EB) 2 φ V ∧
-      ContMDiffOn 𝓘(ℝ, EB) IB 2 ψ C := by
-  set φ := extChartAt IB b
-  obtain ⟨r, hr, hrW⟩ := Metric.mem_nhdsWithin_iff.1
-    (Filter.inter_mem (extChartAt_target_mem_nhdsWithin (I := IB) b)
-      (mem_nhdsWithin_of_mem_nhds (extChartAt_preimage_mem_nhds (I := IB) hW)))
-  have hV {c : B} (hc : c ∈ φ.source ∩ φ ⁻¹' Metric.ball (φ b) r) :
-      φ c ∈ Metric.ball (φ b) r ∩ range IB :=
-    ⟨hc.2, extChartAt_target_subset_range b (φ.map_source hc.1)⟩
-  refine ⟨φ.source ∩ φ ⁻¹' Metric.ball (φ b) r, fun c hc ↦ ?_,
-    (continuousOn_extChartAt b).isOpen_inter_preimage (isOpen_extChartAt_source b)
-      Metric.isOpen_ball, ⟨mem_extChartAt_source b, Metric.mem_ball_self hr⟩,
-    Metric.ball (φ b) r ∩ range IB, φ, φ.symm, (convex_ball _ _).inter IB.convex_range,
-    fun c hc ↦ hV hc, fun v hv ↦ ⟨φ.map_target (hrW hv).1, ?_⟩, fun c hc ↦ φ.left_inv hc.1,
-    ((contMDiffOn_extChartAt (n := ∞) (x := b)).of_le (by norm_cast)).mono fun c hc ↦
-      extChartAt_source IB b ▸ hc.1,
-    ((contMDiffOn_extChartAt_symm (n := ∞) b).of_le (by norm_cast)).mono fun v hv ↦ (hrW hv).1⟩
-  · have h := (hrW (hV hc)).2
-    rwa [mem_preimage, φ.left_inv hc.1] at h
-  · rw [mem_preimage, φ.right_inv (hrW hv).1]
-    exact hv.1
 
 /-- **Small neighbourhoods.** Every neighbourhood `W` of a point of the base contains an open
 neighbourhood in which all resting loops have holonomy in `arcHolonomy`, and in which any two points
 are joined by a resting curve. -/
 private theorem exists_isSmall (hA : IsConnectionForm A) {b : B} {W : Set B} (hW : W ∈ 𝓝 b) :
     ∃ V ⊆ W, IsOpen V ∧ b ∈ V ∧ IsSmall A V ∧
-      ∀ c ∈ V, ∀ d ∈ V, ∃ σ, IsRestCurve IB σ c d ∧ ∀ t, σ t ∈ V := by
-  obtain ⟨V, hVW, hVo, hbV, C, φ, ψ, hC, hφ, hψ, hψφ, hφs, hψs⟩ :=
-    exists_convex_coordinates (IB := IB) (Filter.inter_mem hW
+      ∀ c ∈ V, ∀ d ∈ V, ∃ σ, IsRestingCurve IB 2 σ c d ∧ ∀ t, σ t ∈ V := by
+  obtain ⟨V, hVW, hVo, hbV, C, φ, ψ, hC, hφ, hψ, hψφ, -, hφs, hψs⟩ :=
+    exists_convex_coordinates (𝕜 := ℝ) (I := IB) (n := 2) (Filter.inter_mem hW
       ((trivializationAt G P b).open_baseSet.mem_nhds (mem_baseSet_trivializationAt G P b)))
   -- The coordinate segments between points of `C`.
   have hmem {v w : EB} (hv : v ∈ C) (hw : w ∈ C) (u : ℝ) :
@@ -270,7 +198,7 @@ private theorem exists_isSmall (hA : IsConnectionForm A) {b : B} {W : Set B} (hW
   refine ⟨V, fun c hc ↦ (hVW hc).1, hVo, hbV, fun x σ hσ hσV ↦ ?_, fun c hc d hd ↦ ?_⟩
   · -- Shrink the loop to its base point along the coordinate segments.
     set c := proj G P x
-    have hc : c ∈ V := hσ.left 0 le_rfl ▸ hσV 0
+    have hc : c ∈ V := hσ.apply_zero ▸ hσV 0
     have hφσ : ContDiff ℝ 2 fun t ↦ φ (σ t) := (hφs.comp_contMDiff hσ.contMDiff hσV).contDiff
     have h := hA.holonomy_mem_arcHolonomy_of_family (x := x) (b₀ := b)
       (Γ := fun u t ↦ ψ (φ c + Real.smoothTransition u • (φ (σ t) - φ c)))
@@ -279,8 +207,8 @@ private theorem exists_isSmall (hA : IsConnectionForm A) {b : B} {W : Set B} (hW
           ((hφσ.comp contDiff_snd).sub contDiff_const))).contMDiff
         fun z ↦ hmem (hφ hc) (hφ (hσV z.2)) z.1)
       (fun u t ↦ (hVW (hψ (hmem (hφ hc) (hφ (hσV t)) u))).2)
-      (fun u ↦ by simp [hσ.left 0 le_rfl, hψφ hc, c])
-      (fun u ↦ by simp [hσ.right 1 le_rfl, hψφ hc, c])
+      (fun u ↦ by simp [hσ.apply_zero, hψφ hc, c])
+      (fun u ↦ by simp [hσ.apply_one, hψφ hc, c])
       (funext fun t ↦ by simp [hψφ hc, c])
     simpa [hψφ (hσV _)] using h
   · -- The coordinate segment from `c` to `d`.
@@ -340,11 +268,11 @@ private theorem arcMk_horizontalLift_congr (hA : IsConnectionForm A) {x y : Mani
 /-- **Transport in a small set does not depend on the path**, up to equivalence. -/
 private theorem arcMk_horizontalLift_eq_of_isSmall (hA : IsConnectionForm A) {V : Set B}
     (hV : IsSmall A V) {x : ManifoldTotalSpace G P} {c : B} {σ τ : ℝ → B}
-    (hσ : IsRestCurve IB σ (proj G P x) c) (hτ : IsRestCurve IB τ (proj G P x) c)
+    (hσ : IsRestingCurve IB 2 σ (proj G P x) c) (hτ : IsRestingCurve IB 2 τ (proj G P x) c)
     (hσV : ∀ t, σ t ∈ V) (hτV : ∀ t, τ t ∈ V) :
     hA.arcMk (horizontalLift A σ 0 x 1) = hA.arcMk (horizontalLift A τ 0 x 1) := by
   have h := hA.horizontalLift_eq_op_holonomy_curveConcat_smul (x₀ := x) hσ.contMDiff hτ.contMDiff
-    (hσ.left 0 le_rfl) hσ.right (hτ.left 0 le_rfl) hτ.right
+    (hσ.apply_zero) hσ.eq_of_one_le (hτ.apply_zero) hτ.eq_of_one_le
   refine (hA.arcMk_eq_iff.2 ⟨_, ?_, h⟩).symm
   rw [hA.arcHolonomy_horizontalLift hτ.contMDiff]
   exact hV x _ (hσ.curveConcat hτ.reverse) (curveConcat_mem hσV fun t ↦ hτV (1 - t))
@@ -353,7 +281,7 @@ private theorem arcMk_horizontalLift_eq_of_isSmall (hA : IsConnectionForm A) {V 
 of the transports of `x` along all resting curves in some neighbourhood of the base point of `x`. -/
 private instance (hA : IsConnectionForm A) : TopologicalSpace hA.ArcQuotient where
   IsOpen O := ∀ x, hA.arcMk x ∈ O → ∃ V ∈ 𝓝 (proj G P x), ∀ (σ : ℝ → B) (c : B),
-    IsRestCurve IB σ (proj G P x) c → (∀ t, σ t ∈ V) → hA.arcMk (horizontalLift A σ 0 x 1) ∈ O
+    IsRestingCurve IB 2 σ (proj G P x) c → (∀ t, σ t ∈ V) → hA.arcMk (horizontalLift A σ 0 x 1) ∈ O
   isOpen_univ _ _ := ⟨univ, Filter.univ_mem, fun _ _ _ _ ↦ mem_univ _⟩
   isOpen_inter O O' hO hO' x hx := by
     obtain ⟨V, hV, h⟩ := hO x hx.1
@@ -368,66 +296,51 @@ private instance (hA : IsConnectionForm A) : TopologicalSpace hA.ArcQuotient whe
 omit [CompleteSpace EG] in
 private theorem isOpen_arcQuotient_iff (hA : IsConnectionForm A) {O : Set hA.ArcQuotient} :
     IsOpen O ↔ ∀ x, hA.arcMk x ∈ O → ∃ V ∈ 𝓝 (proj G P x), ∀ (σ : ℝ → B) (c : B),
-      IsRestCurve IB σ (proj G P x) c → (∀ t, σ t ∈ V) →
+      IsRestingCurve IB 2 σ (proj G P x) c → (∀ t, σ t ∈ V) →
         hA.arcMk (horizontalLift A σ 0 x 1) ∈ O :=
   Iff.rfl
 
 /-- The sheet over `V` through the class of `x`: the classes of the transports of `x` in `V`. -/
 private def arcSheet (hA : IsConnectionForm A) (V : Set B) (x : ManifoldTotalSpace G P) :
     Set hA.ArcQuotient :=
-  {q | ∃ (σ : ℝ → B) (c : B), IsRestCurve IB σ (proj G P x) c ∧ (∀ t, σ t ∈ V) ∧
+  {q | ∃ (σ : ℝ → B) (c : B), IsRestingCurve IB 2 σ (proj G P x) c ∧ (∀ t, σ t ∈ V) ∧
     q = hA.arcMk (horizontalLift A σ 0 x 1)}
-
-private theorem proj_horizontalLift_one (hA : IsConnectionForm A) {x : ManifoldTotalSpace G P}
-    {c : B} {σ : ℝ → B} (hσ : IsRestCurve IB σ (proj G P x) c) :
-    proj G P (horizontalLift A σ 0 x 1) = c :=
-  (hA.proj_horizontalLift hσ.contMDiff (hσ.left 0 le_rfl).symm 1).trans (hσ.right 1 le_rfl)
-
-/-- Transport along a concatenation of resting curves is the composite of the transports. -/
-private theorem horizontalLift_curveConcat_one (hA : IsConnectionForm A)
-    {x : ManifoldTotalSpace G P} {c d : B} {σ τ : ℝ → B} (hσ : IsRestCurve IB σ (proj G P x) c)
-    (hτ : IsRestCurve IB τ c d) :
-    horizontalLift A (curveConcat σ τ) 0 x 1 =
-      horizontalLift A τ 0 (horizontalLift A σ 0 x 1) 1 :=
-  hA.horizontalLift_curveConcat hσ.contMDiff hτ.contMDiff hσ.right hτ.left
-    (hσ.left 0 le_rfl).symm
 
 /-- The projection of the quotient is injective on a sheet over a small set. -/
 private theorem injOn_arcSheet (hA : IsConnectionForm A) {V : Set B} (hV : IsSmall A V)
     (x : ManifoldTotalSpace G P) : (hA.arcSheet V x).InjOn hA.arcProj := by
   rintro _ ⟨σ, c, hσ, hσV, rfl⟩ _ ⟨τ, d, hτ, hτV, rfl⟩ h
-  rw [hA.arcProj_mk, hA.arcProj_mk, hA.proj_horizontalLift_one hσ,
-    hA.proj_horizontalLift_one hτ] at h
+  rw [hA.arcProj_mk, hA.arcProj_mk, hA.proj_horizontalLift_of_isRestingCurve hσ,
+    hA.proj_horizontalLift_of_isRestingCurve hτ] at h
   subst h
   exact hA.arcMk_horizontalLift_eq_of_isSmall hV hσ hτ hσV hτV
 
 /-- Transport in a small set to a fibre and back gives the class of the starting point. -/
 private theorem arcMk_horizontalLift_reverse (hA : IsConnectionForm A) {V : Set B}
     (hV : IsSmall A V) {x : ManifoldTotalSpace G P} {c : B} {σ τ : ℝ → B}
-    (hσ : IsRestCurve IB σ (proj G P x) c) (hτ : IsRestCurve IB τ (proj G P x) c)
+    (hσ : IsRestingCurve IB 2 σ (proj G P x) c) (hτ : IsRestingCurve IB 2 τ (proj G P x) c)
     (hσV : ∀ t, σ t ∈ V) (hτV : ∀ t, τ t ∈ V) :
-    hA.arcMk (horizontalLift A (τ ∘ fun t ↦ 1 - t) 0 (horizontalLift A σ 0 x 1) 1) =
+    hA.arcMk (horizontalLift A (fun t ↦ τ (1 - t)) 0 (horizontalLift A σ 0 x 1) 1) =
       hA.arcMk x := by
-  have hconst : IsRestCurve IB (fun _ ↦ proj G P x) (proj G P x) (proj G P x) :=
-    ⟨contMDiff_const, fun _ _ ↦ rfl, fun _ _ ↦ rfl⟩
-  rw [← hA.horizontalLift_curveConcat_one hσ hτ.reverse, hA.arcMk_horizontalLift_eq_of_isSmall hV
-    (hσ.curveConcat hτ.reverse) hconst (curveConcat_mem hσV fun t ↦ hτV (1 - t))
-    fun _ ↦ hσ.left 0 le_rfl ▸ hσV 0, hA.horizontalLift_const]
+  rw [← hA.horizontalLift_curveConcat_of_isRestingCurve hσ hτ.reverse,
+    hA.arcMk_horizontalLift_eq_of_isSmall hV (hσ.curveConcat hτ.reverse) (.const _)
+      (curveConcat_mem hσV fun t ↦ hτV (1 - t)) fun _ ↦ hσ.apply_zero ▸ hσV 0,
+    hA.horizontalLift_const]
 
 /-- An open part of a sheet is open. -/
 private theorem isOpen_preimage_inter_arcSheet (hA : IsConnectionForm A) {V W : Set B}
     (hWV : W ⊆ V) (hW : IsOpen W) (x : ManifoldTotalSpace G P) :
     IsOpen (hA.arcProj ⁻¹' W ∩ hA.arcSheet V x) := by
   refine hA.isOpen_arcQuotient_iff.2 fun y hy ↦ ⟨W, hW.mem_nhds hy.1, fun τ d hτ hτW ↦ ⟨?_, ?_⟩⟩
-  · rw [mem_preimage, hA.arcProj_mk, hA.proj_horizontalLift_one hτ, ← hτ.right 1 le_rfl]
+  · rw [mem_preimage, hA.arcProj_mk, hA.proj_horizontalLift_of_isRestingCurve hτ, ← hτ.apply_one]
     exact hτW 1
   · obtain ⟨σ, c, hσ, hσV, hq⟩ := hy.2
     have hc : proj G P y = c := by
       have h := congrArg hA.arcProj hq
-      rwa [hA.arcProj_mk, hA.arcProj_mk, hA.proj_horizontalLift_one hσ] at h
+      rwa [hA.arcProj_mk, hA.arcProj_mk, hA.proj_horizontalLift_of_isRestingCurve hσ] at h
     subst hc
     refine ⟨curveConcat σ τ, d, hσ.curveConcat hτ, curveConcat_mem hσV fun t ↦ hWV (hτW t), ?_⟩
-    rw [hA.horizontalLift_curveConcat_one hσ hτ]
+    rw [hA.horizontalLift_curveConcat_of_isRestingCurve hσ hτ]
     exact hA.arcMk_horizontalLift_congr hq hτ.contMDiff 1
 
 /-- A subset of a small set is open when its part of a sheet is open. -/
@@ -442,7 +355,7 @@ private theorem isOpen_of_isOpen_preimage_inter_arcSheet (hA : IsConnectionForm 
   refine Filter.mem_of_superset (hU.mem_nhds hyU) fun d hd ↦ ?_
   obtain ⟨σ, hσ, hσU⟩ := hjoin _ hyU d hd
   have h' := (h σ d hσ fun t ↦ hUV' (hσU t)).1
-  rwa [mem_preimage, hA.arcProj_mk, hA.proj_horizontalLift_one hσ] at h'
+  rwa [mem_preimage, hA.arcProj_mk, hA.proj_horizontalLift_of_isRestingCurve hσ] at h'
 
 /-- Two sheets over a small set through points of one fibre are disjoint, unless the points are
 equivalent: transport back to this fibre. -/
@@ -453,8 +366,8 @@ private theorem arcMk_eq_of_mem_arcSheet (hA : IsConnectionForm A) {V : Set B} (
   obtain ⟨τ, d, hτ, hτV, hq⟩ := hqy
   have hcd : d = c := by
     have h := congrArg hA.arcProj hq
-    rwa [hA.arcProj_mk, hA.arcProj_mk, hA.proj_horizontalLift_one hσ,
-      hA.proj_horizontalLift_one hτ, eq_comm] at h
+    rwa [hA.arcProj_mk, hA.arcProj_mk, hA.proj_horizontalLift_of_isRestingCurve hσ,
+      hA.proj_horizontalLift_of_isRestingCurve hτ, eq_comm] at h
   subst hcd
   have h := hA.arcMk_horizontalLift_congr hq hτ.reverse.contMDiff 1
   rwa [hA.arcMk_horizontalLift_reverse hV hσ (hxy ▸ hτ) hσV hτV,
@@ -476,7 +389,7 @@ private theorem isCoveringMap_arcProj (hA : IsConnectionForm A) : IsCoveringMap 
   have hxb (i : ι) : proj G P (x i) = b := by rw [← hA.arcProj_mk, hx, i.property]
   have hsurj (i : ι) : (hA.arcSheet V (x i)).SurjOn hA.arcProj V := fun c hc ↦ by
     obtain ⟨σ, hσ, hσV⟩ := hjoin _ (hxb i ▸ hbV) c hc
-    exact ⟨_, ⟨σ, c, hσ, hσV, rfl⟩, hA.proj_horizontalLift_one hσ⟩
+    exact ⟨_, ⟨σ, c, hσ, hσV, rfl⟩, hA.proj_horizontalLift_of_isRestingCurve hσ⟩
   refine (IsEvenlyCovered.of_trivialization (t := hVo.trivializationDiscrete
     (fun i : ι ↦ hA.arcSheet V (x i)) V (fun i W hWV ↦
       ⟨fun hW ↦ hA.isOpen_preimage_inter_arcSheet hWV hW (x i),
@@ -489,25 +402,22 @@ private theorem isCoveringMap_arcProj (hA : IsConnectionForm A) : IsCoveringMap 
   · -- Every class over `V` is in the sheet through its transport to the fibre over `b`.
     obtain ⟨y, rfl⟩ := Quotient.exists_rep q
     obtain ⟨σ, hσ, hσV⟩ := hjoin (proj G P y) hq b hbV
-    let i : ι := ⟨hA.arcMk (horizontalLift A σ 0 y 1), hA.proj_horizontalLift_one hσ⟩
-    refine mem_iUnion.2 ⟨i, σ ∘ fun t ↦ 1 - t, proj G P y, hxb i ▸ hσ.reverse,
+    let i : ι := ⟨hA.arcMk (horizontalLift A σ 0 y 1), hA.proj_horizontalLift_of_isRestingCurve hσ⟩
+    refine mem_iUnion.2 ⟨i, fun t ↦ σ (1 - t), proj G P y, hxb i ▸ hσ.reverse,
       fun t ↦ hσV (1 - t), ?_⟩
     rw [hA.arcMk_horizontalLift_congr (hx i) hσ.reverse.contMDiff 1]
     exact (hA.arcMk_horizontalLift_reverse hV hσ hσ hσV hσV).symm
 
 /-- Horizontal lifts of `C²` curves project to continuous curves in the quotient. -/
 private theorem continuous_arcMk_horizontalLift (hA : IsConnectionForm A)
-    {x : ManifoldTotalSpace G P} {γ : ℝ → B} (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
-    (hx : proj G P x = γ 0) : Continuous fun t ↦ hA.arcMk (horizontalLift A γ 0 x t) := by
+    {x : ManifoldTotalSpace G P} {γ : ℝ → B} (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {a : ℝ}
+    (hx : proj G P x = γ a) : Continuous fun t ↦ hA.arcMk (horizontalLift A γ a x t) := by
   refine continuous_def.2 fun O hO ↦ isOpen_iff_mem_nhds.2 fun s hs ↦ ?_
   obtain ⟨V, hV, h⟩ := hA.isOpen_arcQuotient_iff.1 hO _ hs
   rw [hA.proj_horizontalLift hγ hx] at hV h
   obtain ⟨r, hr, hrV⟩ := Metric.mem_nhds_iff.1 (hγ.continuous.continuousAt.preimage_mem_nhds hV)
   refine Filter.mem_of_superset (Metric.ball_mem_nhds s hr) fun t ht ↦ ?_
-  have hσ : IsRestCurve IB (γ ∘ fun τ ↦ s + Real.smoothTransition τ * (t - s)) (γ s) (γ t) :=
-    ⟨hγ.comp_smoothTransition s t, fun _ ↦ comp_smoothTransition_of_nonpos γ s t,
-      fun _ ↦ comp_smoothTransition_of_one_le γ s t⟩
-  have h' := h _ _ hσ fun τ ↦ hrV (by
+  have h' := h _ _ (hγ.isRestingCurve_comp_smoothTransition s t) fun τ ↦ hrV (by
     simpa using (convex_ball s r).add_smul_sub_mem (Metric.mem_ball_self hr) ht
       ⟨Real.smoothTransition.nonneg τ, Real.smoothTransition.le_one τ⟩)
   rwa [hA.horizontalLift_comp_smoothTransition hγ, hA.horizontalLift_horizontalLift hx] at h'
@@ -524,34 +434,14 @@ theorem exists_contMDiff_of_mem_restrictedHolonomyGroup (hA : IsConnectionForm A
   suffices h ∈ arcHolonomy A x₀ from this
   obtain ⟨γ, s, t, hγ, hs, ht, hcl, rfl⟩ :=
     mem_restrictedHolonomySet.1 ((hA.mem_restrictedHolonomyGroup).1 hh)
-  -- Run the loop over `[0, 1]`, and lift it to the covering of the base by the classes.
-  have hφ : ContDiff ℝ 2 fun τ : ℝ ↦ s + τ * (t - s) := by fun_prop
-  have hγφ : ContMDiff 𝓘(ℝ, ℝ) IB 2 (γ ∘ fun τ ↦ s + τ * (t - s)) := hγ.comp hφ.contMDiff
-  have hhol : holonomy A (γ ∘ fun τ ↦ s + τ * (t - s)) 0 1 x₀ = holonomy A γ s t x₀ := by
-    rw [hA.holonomy_comp hγ (hφ.differentiable (by simp))]
-    simp
-  have hφ₀ : (γ ∘ fun τ ↦ s + τ * (t - s)) 0 = proj G P x₀ := by simpa using hs
-  have hφ₁ : (γ ∘ fun τ ↦ s + τ * (t - s)) 1 = proj G P x₀ := by simpa using ht
-  let p : Path (proj G P x₀) (proj G P x₀) :=
-    Path.ofLine (f := fun τ ↦ γ (s + τ * (t - s))) hγφ.continuous.continuousOn hφ₀ hφ₁
-  have hp : Path.Homotopic.Quotient.mk p = .refl _ := by
-    rw [FundamentalGroup.ofCurve_eq_fromPath, _root_.FundamentalGroup.one_def] at hcl
-    exact congrArg _root_.FundamentalGroup.toPath hcl
-  let q : hA.arcProj ⁻¹' {proj G P x₀} := ⟨hA.arcMk x₀, rfl⟩
-  have hmon := congrArg (fun c ↦ hA.isCoveringMap_arcProj.monodromy c q) hp
-  -- The lift of the null-homotopic loop is a loop.
-  have h₁ := hA.isCoveringMap_arcProj.monodromy_eq_apply_one (γ := p) (e := q)
-    (Γ := ⟨fun τ : unitInterval ↦
-      hA.arcMk (horizontalLift A (γ ∘ fun τ ↦ s + τ * (t - s)) 0 x₀ τ),
-      (hA.continuous_arcMk_horizontalLift hγφ hφ₀.symm).comp continuous_subtypeVal⟩)
-    (funext fun τ ↦ hA.proj_horizontalLift hγφ hφ₀.symm τ)
-    (congrArg hA.arcMk (horizontalLift_self _ _ _ _))
-  have h₂ := hA.isCoveringMap_arcProj.monodromy_eq_apply_one (γ := .refl (proj G P x₀)) (e := q)
-    (Γ := .const unitInterval (hA.arcMk x₀)) rfl rfl
-  have h : hA.arcMk x₀ = hA.arcMk (horizontalLift A (γ ∘ fun τ ↦ s + τ * (t - s)) 0 x₀ 1) :=
-    h₂.symm.trans ((congrArg Subtype.val hmon).symm.trans h₁)
+  -- The horizontal lift projects to a lift to the covering of the base by the classes. The loop is
+  -- null-homotopic, so its monodromy is trivial, and the lift ends at the class of `x₀`.
+  have h := hA.isCoveringMap_arcProj.coe_monodromyPerm_ofCurve hγ.continuous hs ht
+    (hA.continuous_arcMk_horizontalLift hγ hs.symm) (fun _ ↦ hA.proj_horizontalLift hγ hs.symm _)
+    (e := ⟨hA.arcMk x₀, rfl⟩) (congrArg hA.arcMk (horizontalLift_self _ _ _ _))
+  rw [hcl, map_one] at h
   obtain ⟨k, hk, hk'⟩ := hA.arcMk_eq_iff.1 h
-  rwa [← hhol, holonomy_eq_of_horizontalLift_eq hk']
+  rwa [holonomy_eq_of_horizontalLift_eq hk']
 
 end IsConnectionForm
 
@@ -569,9 +459,10 @@ variable {EG : Type} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [FiniteDimensi
   [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
   {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 
-/-- **The restricted holonomy group is a Lie subgroup.** For a connection on a principal bundle with
-finite-dimensional second-countable structure group `G`, the restricted holonomy group is a
-connected immersed Lie subgroup of `G`. It need not be closed. The base may be any manifold. -/
+/-- **The restricted holonomy group is a Lie subgroup.** Consider a connection on a principal bundle
+whose structure group `G` is finite-dimensional and second countable, over a model without boundary.
+Its restricted holonomy group is a connected immersed Lie subgroup of `G`. It need not be closed.
+The base may be any manifold, also with boundary or corners. -/
 theorem IsConnectionForm.isImmersedLieSubgroup_restrictedHolonomyGroup [IG.Boundaryless]
     (hA : IsConnectionForm A) (x₀ : ManifoldTotalSpace G P) :
     Lie.IsImmersedLieSubgroup (I := IG) (restrictedHolonomyGroup A x₀) :=

@@ -59,6 +59,9 @@ smooth loop vanishes is exact, with primitive the integral along smooth curves f
   `C^n`.
 * `ContMDiff.comp_smoothTransition`: reparametrizing a `C^n` curve by a smooth transition between
   two times gives a `C^n` curve at rest outside `[0, 1]`.
+* `TauCeti.IsRestingCurve I n γ x y`: the curve `γ` is `C^n`, rests at `x` up to time `0` and rests
+  at `y` from time `1` on. Such curves can be concatenated
+  (`TauCeti.IsRestingCurve.curveConcat`) and reversed (`TauCeti.IsRestingCurve.reverse`).
 * `TauCeti.chartSegment`: the segment in the chart at `x` from `x` to `y`, read back in `M`.
 * `TauCeti.eventually_contMDiff_chartSegment`: for `y` near `x`, the chart segment is a short
   `C^n` curve from `x` to `y`, constant near its ends.
@@ -152,6 +155,31 @@ theorem curveConcat_eq_of_nonpos (h₁ : ∀ t ≤ 0, γ₁ t = y) (ht : t ≤ 0
 theorem curveConcat_eq_of_one_le (h₂ : ∀ t, 1 ≤ t → γ₂ t = y) (ht : 1 ≤ t) :
     curveConcat γ₁ γ₂ t = y := by
   rw [curveConcat_of_lt (by linarith), h₂ _ (by linarith)]
+
+/-- A concatenation stays in a set containing the two curves. -/
+theorem curveConcat_mem {V : Set X} (h₁ : ∀ t, γ₁ t ∈ V) (h₂ : ∀ t, γ₂ t ∈ V) (t : ℝ) :
+    curveConcat γ₁ γ₂ t ∈ V := by
+  rcases le_or_gt t 2⁻¹ with h | h
+  · rw [curveConcat_of_le h]
+    exact h₁ _
+  · rw [curveConcat_of_lt h]
+    exact h₂ _
+
+/-- Let `γ₁` rest at `y` from time `1` on and let `γ₂` rest at `y` up to time `0`. Between the times
+`1/9` and `1/2`, the curve which runs along `γ₁`, along `γ₂` and back along `γ₁` is `γ₂` after a
+change of time. -/
+theorem curveConcat_curveConcat_comp_one_sub_apply (h₁ : ∀ t, 1 ≤ t → γ₁ t = y)
+    (h₂ : ∀ t ≤ 0, γ₂ t = y) (ht : t ∈ Icc (1 / 9) (1 / 2)) :
+    curveConcat (curveConcat γ₁ γ₂) (fun t ↦ γ₁ (1 - t)) t = γ₂ (max (9 * t - 2) 0) := by
+  rw [curveConcat_of_le (by linarith [ht.2])]
+  rcases le_or_gt (3 * t) 2⁻¹ with h | h
+  · rw [curveConcat_of_le h, h₁ _ (by linarith [ht.1]), h₂ _ (max_le (by linarith) le_rfl)]
+  rw [curveConcat_of_lt h]
+  rcases le_total (9 * t - 2) 0 with h' | h'
+  · rw [max_eq_right h', h₂ _ (by linarith), h₂ 0 le_rfl]
+  · rw [max_eq_left h']
+    congr 1
+    ring
 
 /-- The concatenation of two continuous curves, the first resting at `y` from time `1` on and the
 second resting at `y` up to time `0`, is continuous. -/
@@ -361,6 +389,56 @@ on. -/
 theorem comp_smoothTransition_of_one_le {X : Type*} (γ : ℝ → X) (s t : ℝ) {τ : ℝ} (hτ : 1 ≤ τ) :
     (γ ∘ fun τ ↦ s + Real.smoothTransition τ * (t - s)) τ = γ t := by
   simp [Real.smoothTransition.one_of_one_le hτ]
+
+/-! ### Resting curves -/
+
+variable (I) in
+/-- A **resting curve** from `x` to `y`: a `C^n` curve which rests at `x` up to time `0` and at `y`
+from time `1` on. -/
+structure IsRestingCurve (n : WithTop ℕ∞) (γ : ℝ → M) (x y : M) : Prop where
+  /-- The curve is `C^n`. -/
+  contMDiff : ContMDiff 𝓘(ℝ, ℝ) I n γ
+  /-- The curve rests at `x` up to time `0`. -/
+  eq_of_nonpos : ∀ t ≤ 0, γ t = x
+  /-- The curve rests at `y` from time `1` on. -/
+  eq_of_one_le : ∀ t, 1 ≤ t → γ t = y
+
+namespace IsRestingCurve
+
+variable {n : WithTop ℕ∞} {γ γ₁ γ₂ : ℝ → M} {x y z : M}
+
+theorem apply_zero (h : IsRestingCurve I n γ x y) : γ 0 = x :=
+  h.eq_of_nonpos 0 le_rfl
+
+theorem apply_one (h : IsRestingCurve I n γ x y) : γ 1 = y :=
+  h.eq_of_one_le 1 le_rfl
+
+/-- A constant curve is a resting curve. -/
+protected theorem const (x : M) : IsRestingCurve I n (fun _ ↦ x) x x :=
+  ⟨contMDiff_const, fun _ _ ↦ rfl, fun _ _ ↦ rfl⟩
+
+/-- The concatenation of a resting curve from `x` to `y` and one from `y` to `z` is a resting curve
+from `x` to `z`. -/
+protected theorem curveConcat (h₁ : IsRestingCurve I n γ₁ x y) (h₂ : IsRestingCurve I n γ₂ y z) :
+    IsRestingCurve I n (curveConcat γ₁ γ₂) x z :=
+  ⟨h₁.contMDiff.curveConcat h₂.contMDiff h₁.eq_of_one_le h₂.eq_of_nonpos,
+    fun _ ↦ curveConcat_eq_of_nonpos h₁.eq_of_nonpos,
+    fun _ ↦ curveConcat_eq_of_one_le h₂.eq_of_one_le⟩
+
+/-- A resting curve from `x` to `y` run backwards is a resting curve from `y` to `x`. -/
+theorem reverse (h : IsRestingCurve I n γ x y) : IsRestingCurve I n (fun t ↦ γ (1 - t)) y x :=
+  ⟨h.contMDiff.comp (contMDiff_iff_contDiff.2 (by fun_prop)),
+    fun _ ht ↦ h.eq_of_one_le _ (by linarith), fun _ ht ↦ h.eq_of_nonpos _ (by linarith)⟩
+
+end IsRestingCurve
+
+/-- A `C^n` curve reparametrized by the smooth transition from `s` to `t` is a resting curve from
+`γ s` to `γ t`. -/
+theorem _root_.ContMDiff.isRestingCurve_comp_smoothTransition {n : ℕ∞} {γ : ℝ → M}
+    (hγ : ContMDiff 𝓘(ℝ, ℝ) I n γ) (s t : ℝ) :
+    IsRestingCurve I n (γ ∘ fun τ ↦ s + Real.smoothTransition τ * (t - s)) (γ s) (γ t) :=
+  ⟨hγ.comp_smoothTransition s t, fun _ ↦ comp_smoothTransition_of_nonpos γ s t,
+    fun _ ↦ comp_smoothTransition_of_one_le γ s t⟩
 
 /-! ### Smooth path connectivity -/
 

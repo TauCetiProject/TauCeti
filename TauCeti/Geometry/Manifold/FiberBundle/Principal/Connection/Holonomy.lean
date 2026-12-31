@@ -86,6 +86,9 @@ in the stabilizer of `A` takes at every point `p` a value commuting with every h
   `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_symm`: composition and inversion.
 * `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_curveConcat`: the holonomy of a concatenation
   of `C²` loops resting at the junction when the group model is complete.
+* `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_curveConcat_curveConcat_comp_one_sub`: a loop
+  conjugated by a path has the holonomy of the loop, based at the end of the transport along the
+  path, when the group model is complete.
 * `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_comp_one_sub`: reversal inverts holonomy.
 * `TauCeti.PrincipalBundle.IsHorizontalSectionOn.holonomy_eq_one`: loops over a horizontal local
   section have trivial holonomy.
@@ -377,6 +380,27 @@ theorem holonomy_curveConcat (hA : IsConnectionForm A) {γ₁ γ₂ : ℝ → B}
   beta_reduce
   rw [horizontalLift_eq_op_holonomy_smul (h₂₁.trans (h₂ 0 le_rfl).symm),
     smul_smul, ← op_mul]
+
+/-- **Holonomy of a loop conjugated by a path.** Suppose the group model is complete. Let `σ` be a
+`C²` path from the base point of `p` to `b`, resting at `b` from time `1` on, and let `δ` be a `C²`
+loop at `b` resting outside `[0, 1]`. The loop which runs along `σ`, along `δ` and back along `σ`
+has at `p` the holonomy of `δ` at the end of the transport of `p` along `σ`. -/
+theorem holonomy_curveConcat_curveConcat_comp_one_sub (hA : IsConnectionForm A) {σ δ : ℝ → B}
+    {b : B} (hσ : ContMDiff 𝓘(ℝ, ℝ) IB 2 σ) (hδ : ContMDiff 𝓘(ℝ, ℝ) IB 2 δ)
+    (hσ₀ : σ 0 = proj G P p) (hσ₁ : ∀ t, 1 ≤ t → σ t = b) (hδ₀ : ∀ t ≤ 0, δ t = b)
+    (hδ₁ : ∀ t, 1 ≤ t → δ t = b) :
+    holonomy A (curveConcat (curveConcat σ δ) fun t ↦ σ (1 - t)) 0 1 p =
+      holonomy A δ 0 1 (horizontalLift A σ 0 p 1) := by
+  -- Transport along `σ` and then `δ` is transport along `σ` followed by the holonomy of `δ`, and
+  -- also transport along `σ` followed by the holonomy at `p` of the loop out along both and back
+  -- along `σ`.
+  have key := hA.horizontalLift_eq_op_holonomy_curveConcat_smul (x₀ := p)
+    (hσ.curveConcat hδ hσ₁ hδ₀) hσ (curveConcat_zero.trans hσ₀)
+    (fun _ ↦ curveConcat_eq_of_one_le hδ₁) hσ₀ hσ₁
+  rw [hA.horizontalLift_curveConcat hσ hδ hσ₁ hδ₀ hσ₀.symm,
+    horizontalLift_eq_op_holonomy_smul ((hδ₁ 1 le_rfl).trans (hδ₀ 0 le_rfl).symm),
+    op_smul_eq_op_smul_iff] at key
+  exact key.symm
 
 omit [CompleteSpace EG] in
 /-- The holonomy along a constant path is trivial. -/

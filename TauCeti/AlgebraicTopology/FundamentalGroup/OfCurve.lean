@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.FundamentalGroup
+public import Mathlib.Topology.Homotopy.Lifting
 public import TauCeti.Geometry.Manifold.ContMDiff.Curve
 import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 import Mathlib.Analysis.Convex.Contractible
 import TauCeti.Topology.Homotopy.Path
+import TauCeti.Topology.Path.Basic
 
 /-!
 # The loop class of a curve between two times
@@ -30,12 +32,15 @@ multiply, `[s, u] = [t, u] * [s, t]` in Mathlib's convention `p * q = q.trans p`
 class of a concatenation `TauCeti.curveConcat γ₁ γ₂` of two loops resting at `x` near the junction
 is the product of their loop classes (`TauCeti.FundamentalGroup.ofCurve_curveConcat`).
 
-The loop class is constant in continuous families of curves through `x` at both times
-(`TauCeti.FundamentalGroup.ofCurve_eq_of_continuous_uncurry`), and it does not change when a loop
-inside the curve is exchanged for another one of the same class
-(`TauCeti.FundamentalGroup.ofCurve_eq_of_eqOn`). In particular, running along a path, around a
+In a continuous family of curves through `x` at both times, the loop class is constant on each path
+component of the parameter space (`TauCeti.FundamentalGroup.ofCurve_eq_of_continuous_uncurry`). The
+loop class does not change when a loop inside the curve is exchanged for another one of the same
+class (`TauCeti.FundamentalGroup.ofCurve_eq_of_eqOn`). In particular, running along a path, around a
 null-homotopic loop at its end and back along the path gives a null-homotopic loop
 (`TauCeti.FundamentalGroup.ofCurve_curveConcat_curveConcat_comp_one_sub`).
+
+For a covering of `X`, the monodromy of the loop class of `γ` takes the value at time `s` of a lift
+of `γ` to its value at time `t` (`IsCoveringMap.coe_monodromyPerm_ofCurve`).
 
 This lets statements about curves parametrized by `ℝ`, such as the holonomy of a connection from
 time `s` to time `t`, be read on the fundamental group
@@ -231,23 +236,6 @@ theorem ofCurve_eq_one_of_forall_mem_uIcc (hγ : Continuous γ) {s t : ℝ}
   exact (ofCurve_comp (γ := fun _ ↦ x) (φ := fun _ ↦ 0) continuous_const continuous_const rfl
     rfl).trans (ofCurve_self _ _)
 
-omit [TopologicalSpace X] in
-/-- Between the times `1/9` and `1/2`, the curve which runs along `σ`, along `δ` and back along `σ`
-is `δ` after a change of time. -/
-private theorem curveConcat_curveConcat_comp_one_sub_apply {σ δ : ℝ → X} {y : X}
-    (hσ₁ : ∀ t, 1 ≤ t → σ t = y) (hδ₀ : ∀ t ≤ 0, δ t = y) {t : ℝ}
-    (ht : t ∈ Set.Icc (1 / 9) (1 / 2)) :
-    curveConcat (curveConcat σ δ) (fun t ↦ σ (1 - t)) t = δ (max (9 * t - 2) 0) := by
-  rw [curveConcat_of_le (by linarith [ht.2])]
-  rcases le_or_gt (3 * t) 2⁻¹ with h | h
-  · rw [curveConcat_of_le h, hσ₁ _ (by linarith [ht.1]), hδ₀ _ (max_le (by linarith) le_rfl)]
-  rw [curveConcat_of_lt h]
-  rcases le_total (9 * t - 2) 0 with h' | h'
-  · rw [max_eq_right h', hδ₀ _ (by linarith), hδ₀ 0 le_rfl]
-  · rw [max_eq_left h']
-    congr 1
-    ring
-
 /-- **Conjugating a null-homotopic loop.** Let `σ` run from `x` to `y` over `[0, 1]`, resting at `y`
 from time `1` on, and let `δ` be a null-homotopic loop at `y` over `[0, 1]`, resting at `y` outside
 `[0, 1]`. Then the loop at `x` which runs along `σ`, along `δ` and back along `σ` is
@@ -299,5 +287,20 @@ theorem ofCurve_curveConcat_curveConcat_comp_one_sub {σ δ : ℝ → X} {y : X}
     congr 1 <;> norm_num
   · refine Eq.trans ?_ (ofCurve_self hσ hσ₀)
     congr 1 <;> norm_num
+
+/-- **Monodromy of a loop class from an explicit lift.** Let `p` be a covering of `X` and let `Γ` be
+a continuous curve which lifts `γ` between the times `s` and `t`. The monodromy of the loop class of
+`γ` between these times takes the value of `Γ` at time `s` to its value at time `t`. -/
+theorem _root_.IsCoveringMap.coe_monodromyPerm_ofCurve {E : Type*} [TopologicalSpace E] {p : E → X}
+    (hp : IsCoveringMap p) (hγ : Continuous γ) {s t : ℝ} (hs : γ s = x) (ht : γ t = x) {Γ : ℝ → E}
+    (hΓ : Continuous Γ)
+    (hproj : ∀ u : unitInterval, p (Γ (s + u * (t - s))) = γ (s + u * (t - s)))
+    {e : p ⁻¹' {x}} (he : Γ s = e) :
+    (hp.monodromyPerm x (ofCurve hγ hs ht) e : E) = Γ t := by
+  let Γ' : C(unitInterval, E) := ⟨fun u ↦ Γ (s + u * (t - s)), hΓ.comp (by fun_prop)⟩
+  rw [IsCoveringMap.coe_monodromyPerm, ofCurve_eq_fromPath]
+  refine (hp.monodromy_eq_apply_one (Γ := Γ') (funext fun u ↦ ?_) (by simpa [Γ'] using he)).trans
+    (by simp [Γ'])
+  simpa only [Γ', Function.comp_apply, ContinuousMap.coe_mk, Path.ofLine_apply] using hproj u
 
 end TauCeti.FundamentalGroup

@@ -96,6 +96,9 @@ a map of bases, using the pullback connection on the source
   where the path rests.
 * `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_curveConcat`: transport along a
   concatenation of `C²` paths resting at their junction, from a point over the start.
+* `TauCeti.PrincipalBundle.IsConnectionForm.apply_horizontalLift_eq_of_le`: a quantity attached to
+  the points of the total space which can only decrease under transport along resting `C²` curves is
+  invariant under parallel transport.
 * `TauCeti.PrincipalBundle.apply_horizontalLift_of_mfderiv_apply_eq_zero`:
   differentiable horizontally constant maps are invariant under parallel transport.
 * `TauCeti.PrincipalBundle.IsConnectionForm.exists_op_smul_horizontalLift_eq`: points over one
@@ -933,6 +936,41 @@ theorem horizontalLift_curveConcat (hA : IsConnectionForm A) {γ₁ γ₂ : ℝ 
   rw [hL₂ (by norm_num : (1 : ℝ) ∈ Ioi (1 / 3)), hM₂, comp_apply,
     show (3 : ℝ) * (1 / 2) - 2 = -1 / 2 by norm_num, show (3 : ℝ) * 1 - 2 = 1 by norm_num,
     ← hA.horizontalLift_horizontalLift hpz' 0, hz₀]
+
+/-- Assume the group model is complete. Transport along a resting `C²` curve from the base point of
+`p₀` to `b` ends over `b`. -/
+theorem proj_horizontalLift_of_isRestingCurve (hA : IsConnectionForm A) {b : B}
+    (hγ : IsRestingCurve IB 2 γ (proj G P p₀) b) : proj G P (horizontalLift A γ 0 p₀ 1) = b :=
+  (hA.proj_horizontalLift hγ.contMDiff hγ.apply_zero.symm 1).trans hγ.apply_one
+
+/-- Assume the group model is complete. Transport along the concatenation of two resting `C²` curves
+is the composite of the transports. -/
+theorem horizontalLift_curveConcat_of_isRestingCurve (hA : IsConnectionForm A) {γ₁ γ₂ : ℝ → B}
+    {b c : B} (h₁ : IsRestingCurve IB 2 γ₁ (proj G P p₀) b) (h₂ : IsRestingCurve IB 2 γ₂ b c) :
+    horizontalLift A (curveConcat γ₁ γ₂) 0 p₀ 1 =
+      horizontalLift A γ₂ 0 (horizontalLift A γ₁ 0 p₀ 1) 1 :=
+  hA.horizontalLift_curveConcat h₁.contMDiff h₂.contMDiff h₁.eq_of_one_le h₂.eq_of_nonpos
+    h₁.apply_zero.symm
+
+/-- **Invariance under parallel transport from monotonicity.** Assume the group model is complete.
+Let `S` attach to the points of the total space elements of a partially ordered set, for instance
+subsets or subgroups of `G`, and suppose that `S` can only decrease under transport along resting
+`C²` curves. Then `S` does not change along horizontal lifts of `C²` paths: run the path
+backwards. -/
+theorem apply_horizontalLift_eq_of_le (hA : IsConnectionForm A) {α : Type*} [PartialOrder α]
+    {S : ManifoldTotalSpace G P → α}
+    (hS : ∀ {p : ManifoldTotalSpace G P} {σ : ℝ → B} {b : B},
+      IsRestingCurve IB 2 σ (proj G P p) b → S (horizontalLift A σ 0 p 1) ≤ S p)
+    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (t : ℝ) : S (horizontalLift A γ s p₀ t) = S p₀ := by
+  by_cases hp₀ : proj G P p₀ = γ s
+  case neg => rw [horizontalLift_of_proj_ne A γ s _ hp₀]
+  have key {p : ManifoldTotalSpace G P} {s : ℝ} (hp : proj G P p = γ s) (t : ℝ) :
+      S (horizontalLift A γ s p t) ≤ S p := by
+    rw [← hA.horizontalLift_comp_smoothTransition hγ t]
+    exact hS (hp ▸ hγ.isRestingCurve_comp_smoothTransition s t)
+  refine le_antisymm (key hp₀ t) ?_
+  have h := key (hA.proj_horizontalLift hγ hp₀ t) s
+  rwa [hA.horizontalLift_horizontalLift hp₀ t, horizontalLift_self] at h
 
 /-- For a principal connection with complete group model, suppose `y` is the translate by `k` of
 transport along a resting `C²` path. Appending a second resting `C²` path from the base point of
