@@ -143,8 +143,8 @@ theorem jointSumNorm_smul_le_of_forall_jointSumNorm_conj_smul_le (h : Biorthogon
     rw [← sum_finiteDualCoordinates_apply]
     simp [f]
   calc jointSumNorm a p μ (m • x) = ‖∑ i, (m • f) i (x i)‖ₑ := by
-        rw [hfx, hΦx, ← ofReal_norm, RCLike.norm_ofReal, abs_norm, ← Submodule.norm_coe,
-          ofReal_norm, LinearMap.rangeRestrict, LinearMap.codRestrict_apply, enorm_synthesisLp]
+        rw [← enorm_synthesisLp h.memLp_left, hfx, hΦx]
+        simp [← ofReal_norm, ← Submodule.norm_coe, LinearMap.rangeRestrict]
     _ ≤ jointSumNorm (fun i ω ↦ conj (b i ω)) p.conjExponent μ (m • f) *
           jointSumNorm a p μ x := by
         simpa only [jointSumNorm_def] using h.enorm_sum_apply_le (m • f) x

@@ -37,7 +37,8 @@ second bound, a sum with coefficients in `E` is normed by a functional on the sp
 which acts through coordinates in `E⋆`, and the bidual is not used.
 
 By Pisier's theorem a real Banach space of nontrivial type satisfies the hypothesis for real signs
-and `1 < p < ∞`, so its mask constants and those of its dual are finite together
+at `p = 2`. By moment comparison, its mask constants and those of its dual are finite together
+at any two positive finite moments
 (`TauCeti.TypeCotype.maskConst_dual_lt_top_iff_of_tau_lt_top`).
 
 ## References
@@ -123,22 +124,24 @@ theorem maskConst_dual_lt_top_iff (hν' : ν.map star = ν')
 end RCLike
 
 /-- **Mask constants of the dual of a space of nontrivial type.** Let `E` be a real Banach space of
-Rademacher type `p₀ > 1`, for any nonzero moment `s`. For `1 < p < ∞` and the conjugate exponent
-`q`, the contraction constant of `E⋆` at `q` is finite exactly if that of `E` at `p` is finite. The
-same holds for the triangular truncation constants. -/
+Rademacher type `p₀ > 1`, for any nonzero moment `s`. For any positive finite moments `p` and `q`,
+the contraction constant of `E⋆` at `q` is finite exactly if that of `E` at `p` is finite. The same
+holds for the triangular truncation constants. -/
 theorem maskConst_dual_lt_top_iff_of_tau_lt_top {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [CompleteSpace E] {p₀ s p q : ℝ≥0∞} [p.HolderConjugate q] (hp₀ : 1 < p₀)
-    (hs : s ≠ 0) (hT : tau E rademacherMeasure p₀ s < ∞) (hp : 1 < p) (hp' : p ≠ ∞) (M : Mask) :
-    maskConst (StrongDual ℝ E) M rademacherMeasure q < ∞ ↔
-      maskConst E M rademacherMeasure p < ∞ := by
-  have : Fact (1 ≤ p) := ⟨hp.le⟩
-  have h (n : ℕ) : BiorthogonalAt (fun (i : Fin n) (z : Fin n → ℝ) ↦ z i) (fun i z ↦ z i) p
+    [NormedSpace ℝ E] [CompleteSpace E] {p₀ s : ℝ≥0∞} {p q : ℝ} (hp₀ : 1 < p₀)
+    (hs : s ≠ 0) (hT : tau E rademacherMeasure p₀ s < ∞) (hp : 0 < p) (hq : 0 < q) (M : Mask) :
+    maskConst (StrongDual ℝ E) M rademacherMeasure (.ofReal q) < ∞ ↔
+      maskConst E M rademacherMeasure (.ofReal p) < ∞ := by
+  rw [maskConst_rademacherMeasure_lt_top_iff hq zero_lt_two,
+    maskConst_rademacherMeasure_lt_top_iff hp zero_lt_two, ENNReal.ofReal_ofNat]
+  have h (n : ℕ) : BiorthogonalAt (fun (i : Fin n) (z : Fin n → ℝ) ↦ z i) (fun i z ↦ z i) 2
       (Measure.pi fun _ ↦ rademacherMeasure) :=
     isUnitLaw_rademacherMeasure.biorthogonalAt_self
       (fun _ _ hij ↦ (ProbabilityTheory.iIndepFun_pi (X := fun _ (z : ℝ) ↦ z)
         fun _ ↦ aemeasurable_id).indepFun hij)
-      (fun i ↦ (measurePreserving_eval (fun _ ↦ rademacherMeasure) i).hasLaw) p
-  obtain ⟨C, hC⟩ := exists_uniform_rademacherProjection_bound_of_tau_lt_top hp₀ hs hT hp hp'
+      (fun i ↦ (measurePreserving_eval (fun _ ↦ rademacherMeasure) i).hasLaw) 2
+  obtain ⟨C, hC⟩ := exists_uniform_rademacherProjection_bound_of_tau_lt_top hp₀ hs hT
+    ENNReal.one_lt_two ENNReal.ofNat_ne_top
   exact maskConst_dual_lt_top_iff isUnitLaw_rademacherMeasure.map_star_eq h
     (fun n ↦ (h n).enorm_truncation_univ_le_iff_rademacherProjection.2 (hC n)) ENNReal.coe_ne_top M
 

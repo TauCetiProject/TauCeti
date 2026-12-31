@@ -95,7 +95,7 @@ theorem BiorthogonalAt.enorm_truncation_univ_le_iff_rademacherProjection
       rw [← hφ.map_eq, hemb.memLp_map_measure_iff, hFf]
       exact .of_discrete
     have hP := h.enorm_truncation_univ_toLp_eq_eLpNorm_rademacherProjection hF
-    rw [show (fun x : ι → ZMod 2 ↦ F fun i ↦ walsh {i} x) = f from hFf] at hP
+    rw [← Function.comp_def F, hFf] at hP
     have hf : eLpNorm f p (uniformOn Set.univ) = ‖hF.toLp F‖ₑ := by
       rw [Lp.eNorm_toLp, ← eLpNorm_comp_measurePreserving hFm.aestronglyMeasurable hφ, hFf]
     rw [← hP, hf]
