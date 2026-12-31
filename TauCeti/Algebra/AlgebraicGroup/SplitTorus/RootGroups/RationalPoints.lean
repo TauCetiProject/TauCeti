@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.CoordinateBaseChange
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.RationalPoints
-import TauCeti.Algebra.AlgebraicGroup.Connected.GroupScheme
+import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.SmoothConnected
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Density
 import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
@@ -130,25 +130,14 @@ theorem connectedSpace_baseChange_of_vanishingIdeal_eq_bot (D : T.RootGroups P) 
       ⨆ i, (D.rootPoints (A := E) i).range).map
         (AlgHom.baseChangePointsMulEquiv (k := R) (K := E) (A := H) (R := E)).toMonoidHom) = ⊥) :
     ConnectedSpace (PrimeSpectrum (E ⊗[R] H)) := by
-  refine HopfAlgebra.identityComponentHopfIdeal_eq_bot_iff_connectedSpace (k := E).mp
-    (eq_bot_of_le_quotientPointsSubgroup h ?_)
-  have hle {L : Type u} [CommRing L] [HopfAlgebra R L] [ConnectedSpace (PrimeSpectrum (E ⊗[R] L))]
-      (φ : H →ₐc[R] L) : (φ.mapDomain (A := E)).range.map
-        (AlgHom.baseChangePointsMulEquiv (k := R) (K := E)).toMonoidHom ≤
-      CommHopfAlgCat.quotientPointsSubgroup (CommHopfAlgCat.of E (E ⊗[R] H))
-        (HopfAlgebra.identityComponentHopfIdeal (k := E)) (CommAlgCat.of E E) := by
-    rw [MonoidHom.map_range, BialgHom.baseChangePointsMulEquiv_comp_mapDomain,
-      ← MonoidHom.map_range]
-    exact (Subgroup.map_le_range _ _).trans
-      (BialgHom.range_mapDomain_le_quotientPointsSubgroup_identityComponentHopfIdeal _)
   have : ConnectedSpace
       (PrimeSpectrum (E ⊗[R] MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)))) :=
     DiagonalizableGroup.connectedSpace_primeSpectrum_baseChange_coordinateRing R E
       (SplitTorus.characterGroup (ULift.{u} (Fin r)))
   have : ConnectedSpace (PrimeSpectrum (E ⊗[R] SymmetricAlgebra R R)) :=
     AdditiveGroup.connectedSpace_primeSpectrum_baseChange_coordinateHopfAlgebra R E
-  simp_rw [D.range_rootPoints, Subgroup.map_sup, Subgroup.map_iSup]
-  exact sup_le (hle _) (iSup_le fun i ↦ hle _)
+  simp_rw [D.range_rootPoints] at h
+  exact HopfIdeal.connectedSpace_baseChange_of_vanishingIdeal_sup_iSup_range_eq_bot E h
 
 end Connected
 
