@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Data.List.Intervals
 public import TauCeti.Combinatorics.Young.Schensted.KnuthEquiv
-public import TauCeti.Combinatorics.Young.SkewTableau.Basic
+public import TauCeti.Combinatorics.Young.SkewTableau.Restrict
 
 /-!
 # The Knuth reading word of a skew tableau
@@ -34,6 +34,10 @@ segments of the row (`TauCeti.SkewSemistandardYoungTableau.rowSegment`), and the
 can be split at a row
 (`TauCeti.SkewSemistandardYoungTableau.knuthReadingWord_eq_append`).
 
+The word of the restriction of a tableau to an interval of letters is obtained by deleting the other
+letters (`TauCeti.SkewSemistandardYoungTableau.knuthReadingWord_restrict`), which is compatible with
+Knuth equivalence (`List.KnuthEquiv.filter`).
+
 ## Main definitions
 
 * `TauCeti.SkewSemistandardYoungTableau.rowSegment`: the entries of a row in an interval of
@@ -52,7 +56,10 @@ can be split at a row
   https://github.com/AxiomMath/EnumerativeCombinatorics, commit
   21382f1a5df31de0b713e59fd2bd0f8318cd6bfa, Apache-2.0. The word is
   `EnumerativeCombinatorics.SkewFilling.readingWord` in `EnumerativeCombinatorics/Definitions.lean`,
-  there for a filling of any finite set of cells, and
+  there for a filling of any finite set of cells;
+  `TauCeti.SkewSemistandardYoungTableau.knuthReadingWord_restrict` is
+  `EnumerativeCombinatorics.readingWord_restrictEntries` in
+  `EnumerativeCombinatorics/YoungTableau/Evacuation/PermSharp.lean`; and
   `SemistandardYoungTableau.knuthReadingWord_symm_botEquiv` is
   `EnumerativeCombinatorics.SkewFilling.readingWord_ofSSYT` in
   `EnumerativeCombinatorics/YoungTableau/Knuth/KnuthReadingWord.lean`.
@@ -282,6 +289,15 @@ equal. -/
 theorem knuthReadingWord_inj {T U : SkewSemistandardYoungTableau inner outer} :
     T.knuthReadingWord = U.knuthReadingWord ↔ T = U :=
   knuthReadingWord_injective.eq_iff
+
+/-- **The Knuth reading word of a restriction** to the letters in `[k, l)` consists of the letters
+of the Knuth reading word in this interval. -/
+@[simp]
+theorem knuthReadingWord_restrict (T : SkewSemistandardYoungTableau inner outer)
+    {μ ν : YoungDiagram} {k l : ℕ} (hkl : k ≤ l) (hμ : T.splitShape k = μ)
+    (hν : T.splitShape l = ν) :
+    (T.restrict hkl hμ hν).knuthReadingWord = T.knuthReadingWord.filter (· ∈ Set.Ico k l) := by
+  simp only [knuthReadingWord_eq_reverse_readingWord, readingWord_restrict, filter_reverse]
 
 end TauCeti.SkewSemistandardYoungTableau
 

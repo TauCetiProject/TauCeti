@@ -1107,10 +1107,8 @@ private theorem le_apply_and_apply_lt_of_le {T : SkewSemistandardYoungTableau in
     (hμ : T.splitShape k = μ) (hν : T.splitShape l = ν) {c d : ℕ × ℕ} (hcd : c ≤ d) (hc : c ∉ μ)
     (hd : d ∈ ν) : (k ≤ T c.1 c.2 ∧ T c.1 c.2 < l) ∧ k ≤ T d.1 d.2 ∧ T d.1 d.2 < l := by
   subst hμ hν
-  exact ⟨(mem_splitShape_sdiff_splitShape.mp <|
-      Finset.mem_sdiff.mpr ⟨(T.splitShape l).isLowerSet hcd hd, hc⟩).2,
-    (mem_splitShape_sdiff_splitShape.mp <|
-      Finset.mem_sdiff.mpr ⟨hd, fun h => hc ((T.splitShape k).isLowerSet hcd h)⟩).2⟩
+  obtain ⟨hc', hd'⟩ := YoungDiagram.mem_cells_sdiff_of_le hcd hc hd
+  exact ⟨(mem_splitShape_sdiff_splitShape.mp hc').2, (mem_splitShape_sdiff_splitShape.mp hd').2⟩
 
 variable (T : SkewSemistandardYoungTableau inner outer) (hkl : k ≤ l) (hμ : T.splitShape k = μ)
   (hν : T.splitShape l = ν)
@@ -1151,8 +1149,8 @@ theorem restrict_apply_of_mem_sdiff {i j : ℕ} (h : (i, j) ∈ ν.cells \ μ.ce
   subst hμ hν
   rw [restrict_apply, ite_eq_left (mem_splitShape_sdiff_splitShape.mp h).2]
 
-/-- The split shapes of a restriction are those of the tableau, with the cutoff moved into the
-interval. -/
+/-- The split shapes of a restriction to the letters in `[k, l)` are those of the tableau, with the
+cutoff clamped to the closed interval `[k, l]`. -/
 @[simp]
 theorem splitShape_restrict (m : ℕ) :
     (T.restrict hkl hμ hν).splitShape m = T.splitShape (max k (min l m)) := by

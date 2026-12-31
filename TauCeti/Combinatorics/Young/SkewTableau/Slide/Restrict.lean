@@ -76,9 +76,9 @@ theorem slideNext_restrict (hkl : k ≤ l) (hμ : T.splitShape k = μ) (hν : T.
   rw [slideNext_def, slideNext_def]
   grind [mem_splitShape]
 
-/-- When no cell of the split shape `μ` at `k` lies ahead of a hole, its path in the restriction to
-the letters in `[k, l)` is the part of its path in the tableau that lies in the split shape `ν` at
-`l`. -/
+/-- When a hole starts in the split shape `ν` at `l` and no cell of the split shape `μ` at `k` lies
+ahead of it, its path in the restriction to the letters in `[k, l)` is the part of its path in the
+tableau that lies in `ν`. -/
 theorem slidePath_restrict (hkl : k ≤ l) (hμ : T.splitShape k = μ) (hν : T.splitShape l = ν)
     (hc : ∀ d, c < d → d ∉ μ) (hcν : c ∈ ν) :
     (T.restrict hkl hμ hν).slidePath c = (T.slidePath c).filter (· ∈ ν) := by
@@ -98,13 +98,14 @@ theorem slidePath_restrict (hkl : k ≤ l) (hμ : T.splitShape k = μ) (hν : T.
       rw [slidePath_of_slideNext_eq _ hnext, List.filter_eq_nil_iff.mpr fun d hd => ?_]
       simpa using fun hd' => hn (ν.isLowerSet (le_of_mem_slidePath hd) hd')
 
-/-- In the restriction to the letters below `l`, the hole of a slide passes through the cells of its
-path that lie in the split shape at `l`. -/
-private theorem mem_slidePath_restrict_zero (hb : inner.IsCorner b) :
+/-- In the restriction to the letters below `l`, a hole that starts in the split shape at `l`, with
+no cell of the inner diagram ahead of it, passes through the cells of its path that lie in this
+split shape. -/
+private theorem mem_slidePath_restrict_zero (hb : ∀ d, b < d → d ∉ inner)
+    (hbl : b ∈ T.splitShape l) :
     d ∈ (T.restrict l.zero_le T.splitShape_zero rfl).slidePath b ↔
       d ∈ T.slidePath b ∧ d ∈ T.splitShape l := by
-  rw [T.slidePath_restrict _ _ _ (fun _ => hb.notMem_of_lt) (T.le_splitShape l hb.mem),
-    List.mem_filter, decide_eq_true_iff]
+  rw [T.slidePath_restrict _ _ _ hb hbl, List.mem_filter, decide_eq_true_iff]
 
 /-! ### The hole among the entries below a cutoff -/
 
@@ -120,50 +121,76 @@ theorem slideHoleBelow_def (hν : T.splitShape k = ν) (b : ℕ × ℕ) :
   subst hν
   rfl
 
-/-- The hole passes through its position below each cutoff. -/
-theorem slideHoleBelow_mem_slidePath (hb : inner.IsCorner b) (k : ℕ) :
-    T.slideHoleBelow k b ∈ T.slidePath b :=
-  ((T.mem_slidePath_restrict_zero hb).mp (slideHole_mem_slidePath _ _)).1
+/-- A hole outside the split shape at `k` passes no entry below `k`. -/
+theorem slideHoleBelow_of_notMem (hb : b ∉ T.splitShape k) : T.slideHoleBelow k b = b :=
+  slideHole_of_slideNext_eq _ (slideNext_of_notMem _ hb)
 
-/-- When the hole has passed the entries below `k`, it is at a corner of the split shape at `k`. -/
+/-- When no cell of the inner diagram lies ahead of a hole, it passes through its position below
+each cutoff. -/
+theorem slideHoleBelow_mem_slidePath (hb : ∀ d, b < d → d ∉ inner) (k : ℕ) :
+    T.slideHoleBelow k b ∈ T.slidePath b := by
+  by_cases hbk : b ∈ T.splitShape k
+  · exact ((T.mem_slidePath_restrict_zero hb hbk).mp (slideHole_mem_slidePath _ _)).1
+  · simp [T.slideHoleBelow_of_notMem hbk]
+
+/-- When a hole that starts in the split shape at `k` has passed the entries below `k`, it is at a
+corner of this split shape. -/
 theorem isCorner_slideHoleBelow (hb : b ∈ T.splitShape k) :
     (T.splitShape k).IsCorner (T.slideHoleBelow k b) :=
   isCorner_slideHole _ hb
 
-/-- No entry is below `0`, so the hole is still at its first position. -/
+/-- When a hole has passed the entries below `k`, no cell of the split shape at `k` lies ahead of
+it. -/
+theorem notMem_splitShape_of_slideHoleBelow_lt (h : T.slideHoleBelow k b < d) :
+    d ∉ T.splitShape k :=
+  notMem_of_slideHole_lt h
+
+/-- No entry is below `0`, so a hole with no cell of the inner diagram ahead of it is still at its
+first position. -/
 @[simp]
-theorem slideHoleBelow_zero (hb : inner.IsCorner b) : T.slideHoleBelow 0 b = b := by
-  rw [T.slideHoleBelow_def T.splitShape_zero, slideHole_eq_self_iff _ hb.mem]
-  exact hb
+theorem slideHoleBelow_zero (hb : ∀ d, b < d → d ∉ inner) : T.slideHoleBelow 0 b = b := by
+  rw [T.slideHoleBelow_def T.splitShape_zero]
+  exact slideHole_of_slideNext_eq _ <| (slideNext_eq_self_iff _).mpr
+    ⟨hb _ (Prod.mk_lt_mk_iff_left.mpr b.1.lt_succ_self),
+      hb _ (Prod.mk_lt_mk_iff_right.mpr b.2.lt_succ_self)⟩
 
 /-- When all entries are below `k`, the hole is at its last position. -/
 theorem slideHoleBelow_eq_slideHole (hk : T.splitShape k = outer) (b : ℕ × ℕ) :
     T.slideHoleBelow k b = T.slideHole b := by
   rw [T.slideHoleBelow_def hk, restrict_eq_self]
 
-/-- **The hole passes the letters of consecutive intervals in turn**: from its position when it has
-passed the entries below `k`, it goes on through the entries in `[k, l)` to its position when it has
-passed those below `l`. -/
+/-- **The hole passes the letters of consecutive intervals in turn**: when no cell of the inner
+diagram lies ahead of it at first, it goes on from its position when it has passed the entries below
+`k`, through the entries in `[k, l)`, to its position when it has passed those below `l`. -/
 @[simp]
-theorem slideHole_restrict (hb : inner.IsCorner b) (hkl : k ≤ l) (hμ : T.splitShape k = μ)
+theorem slideHole_restrict (hb : ∀ d, b < d → d ∉ inner) (hkl : k ≤ l) (hμ : T.splitShape k = μ)
     (hν : T.splitShape l = ν) :
     (T.restrict hkl hμ hν).slideHole (T.slideHoleBelow k b) = T.slideHoleBelow l b := by
   subst hμ hν
-  have hcorner := T.isCorner_slideHoleBelow (T.le_splitShape k hb.mem)
-  have hpath := T.slideHoleBelow_mem_slidePath hb k
-  have hmem := T.monotone_splitShape hkl hcorner.mem
-  have h₁ := T.slidePath_restrict hkl rfl rfl (fun _ => hcorner.notMem_of_lt) hmem
-  have h₂ := T.slidePath_restrict l.zero_le T.splitShape_zero rfl
-    (fun _ hd => hb.notMem_of_lt ((le_of_mem_slidePath hpath).trans_lt hd)) hmem
-  rw [T.slideHoleBelow_def (k := l) rfl b,
-    ← slideHole_eq_of_mem_slidePath ((T.mem_slidePath_restrict_zero hb).mpr ⟨hpath, hmem⟩)]
-  simp only [slideHole_def, h₁, h₂]
+  by_cases hbl : b ∈ T.splitShape l
+  · have hpath := T.slideHoleBelow_mem_slidePath hb k
+    have hmem : T.slideHoleBelow k b ∈ T.splitShape l := by
+      by_cases hbk : b ∈ T.splitShape k
+      · exact T.monotone_splitShape hkl (T.isCorner_slideHoleBelow hbk).mem
+      · rwa [T.slideHoleBelow_of_notMem hbk]
+    have h₁ := T.slidePath_restrict hkl rfl rfl
+      (fun _ => T.notMem_splitShape_of_slideHoleBelow_lt) hmem
+    have h₂ := T.slidePath_restrict l.zero_le T.splitShape_zero rfl
+      (fun d hd => hb d ((le_of_mem_slidePath hpath).trans_lt hd)) hmem
+    rw [T.slideHoleBelow_def (k := l) rfl b,
+      ← slideHole_eq_of_mem_slidePath ((T.mem_slidePath_restrict_zero hb hbl).mpr ⟨hpath, hmem⟩)]
+    simp only [slideHole_def, h₁, h₂]
+  · -- A hole outside the split shape at `l` moves in neither restriction.
+    rw [T.slideHoleBelow_of_notMem hbl,
+      T.slideHoleBelow_of_notMem (mt (T.monotone_splitShape hkl ·) hbl),
+      slideHole_of_slideNext_eq _ (slideNext_of_notMem _ hbl)]
 
-/-- In a restriction, the hole that starts at its position below `k` is below each cutoff where it
-is in the tableau, with the cutoff moved into the interval. -/
+/-- Suppose that no cell of the inner diagram lies ahead of `b`, and start a hole in the restriction
+to the letters in `[k, l)` at its position below `k` in the tableau. Its position below a cutoff `m`
+is then the one in the tableau below `m` clamped to the closed interval `[k, l]`. -/
 @[simp]
-theorem slideHoleBelow_restrict (hb : inner.IsCorner b) (hkl : k ≤ l) (hμ : T.splitShape k = μ)
-    (hν : T.splitShape l = ν) (m : ℕ) :
+theorem slideHoleBelow_restrict (hb : ∀ d, b < d → d ∉ inner) (hkl : k ≤ l)
+    (hμ : T.splitShape k = μ) (hν : T.splitShape l = ν) (m : ℕ) :
     (T.restrict hkl hμ hν).slideHoleBelow m (T.slideHoleBelow k b) =
       T.slideHoleBelow (max k (min l m)) b := by
   rw [slideHoleBelow_def _ (T.splitShape_restrict hkl hμ hν m),
@@ -177,7 +204,9 @@ when it has passed the entries below `k`. -/
 @[simp]
 theorem splitShape_slide (hb : inner.IsCorner b) (k : ℕ) :
     (T.slide hb).splitShape k = (T.splitShape k).erase (T.slideHoleBelow k b) := by
-  have hcorner := T.isCorner_slideHoleBelow (T.le_splitShape k hb.mem)
+  have hahead (d : ℕ × ℕ) : b < d → d ∉ inner := hb.notMem_of_lt
+  have hbk := T.le_splitShape k hb.mem
+  have hcorner := T.isCorner_slideHoleBelow hbk
   have hhole := T.isCorner_slideHole (T.le hb.mem)
   ext ⟨i, j⟩
   rw [mem_cells, mem_cells, hcorner.mem_erase_iff, mem_splitShape, hhole.mem_erase_iff,
@@ -186,8 +215,9 @@ theorem splitShape_slide (hb : inner.IsCorner b) (k : ℕ) :
   · by_cases hH : (i, j) = T.slideHole b
     · -- The vacated cell: if its entry is below `k`, all moving entries are.
       refine iff_of_false (fun h => h.1.2 hH) fun ⟨hc', hne⟩ => hne (le_antisymm ?_ ?_)
-      · exact le_slideHole_of_mem_slidePath ((T.mem_slidePath_restrict_zero hb).mpr ⟨hc, hc'⟩)
-      · exact hH ▸ le_slideHole_of_mem_slidePath (T.slideHoleBelow_mem_slidePath hb k)
+      · exact le_slideHole_of_mem_slidePath
+          ((T.mem_slidePath_restrict_zero hahead hbk).mpr ⟨hc, hc'⟩)
+      · exact hH ▸ le_slideHole_of_mem_slidePath (T.slideHoleBelow_mem_slidePath hahead k)
     · -- The cell receives the entry of the next cell of the path.
       have hn := mt (slideNext_eq_self_iff_eq_slideHole hc).mp hH
       have hlt : b < T.slideNext (i, j) :=
@@ -197,9 +227,9 @@ theorem splitShape_slide (hb : inner.IsCorner b) (k : ℕ) :
           T (T.slideNext (i, j)).1 (T.slideNext (i, j)).2 < k :=
         mem_splitShape_of_mem_sdiff (by simp [T.slideNext_mem hn, hb.notMem_of_lt hlt])
       have hrestr := T.slideNext_restrict k.zero_le T.splitShape_zero rfl fun d hd =>
-        hb.notMem_of_lt ((le_of_mem_slidePath hc).trans_lt hd)
+        hahead d ((le_of_mem_slidePath hc).trans_lt hd)
       have hstop (h : (i, j) ∈ T.splitShape k) := slideNext_eq_self_iff_eq_slideHole
-        ((T.mem_slidePath_restrict_zero hb).mpr ⟨hc, h⟩)
+        ((T.mem_slidePath_restrict_zero hahead hbk).mpr ⟨hc, h⟩)
       rw [← T.slideHoleBelow_def rfl b] at hstop
       have hdown : T.slideNext (i, j) ∈ T.splitShape k → (i, j) ∈ T.splitShape k :=
         (T.splitShape k).isLowerSet (T.le_slideNext _)
@@ -209,7 +239,8 @@ theorem splitShape_slide (hb : inner.IsCorner b) (k : ℕ) :
   · rw [slide_apply_of_notMem hb hc, mem_splitShape]
     have h₁ : (i, j) ≠ b := fun h => hc (h ▸ T.mem_slidePath_self b)
     have h₂ : (i, j) ≠ T.slideHole b := fun h => hc (h ▸ T.slideHole_mem_slidePath b)
-    have h₃ : (i, j) ≠ T.slideHoleBelow k b := fun h => hc (h ▸ T.slideHoleBelow_mem_slidePath hb k)
+    have h₃ : (i, j) ≠ T.slideHoleBelow k b := fun h =>
+      hc (h ▸ T.slideHoleBelow_mem_slidePath hahead k)
     simp [h₁, h₂, h₃]
 
 /-- **A slide restricts to a slide.** The restriction to the letters in `[k, l)` of the slide of `T`
@@ -219,10 +250,11 @@ the entries below `k`. When none of the entries that move lies in `[k, l)`, this
 theorem restrict_slide (hb : inner.IsCorner b) (hkl : k ≤ l) (hμ : T.splitShape k = μ)
     (hν : T.splitShape l = ν) :
     (T.slide hb).restrict hkl (hμ ▸ T.splitShape_slide hb k)
-        (by rw [T.slideHole_restrict hb, T.splitShape_slide hb, hν]) =
+        (by rw [T.slideHole_restrict fun _ => hb.notMem_of_lt, T.splitShape_slide hb, hν]) =
       (T.restrict hkl hμ hν).slide
         (hμ ▸ T.isCorner_slideHoleBelow (T.le_splitShape k hb.mem)) :=
   splitShape_injective <| funext fun m => by
-    simp only [splitShape_restrict, splitShape_slide, T.slideHoleBelow_restrict hb]
+    simp only [splitShape_restrict, splitShape_slide,
+      T.slideHoleBelow_restrict fun _ => hb.notMem_of_lt]
 
 end TauCeti.SkewSemistandardYoungTableau

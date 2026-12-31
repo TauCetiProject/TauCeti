@@ -133,6 +133,10 @@ theorem slideNext_mem (h : T.slideNext c ≠ c) : T.slideNext c ∈ outer := by
   · exact h' ▸ (T.slideNext_eq_right_iff.mp h').1
   · exact absurd h' h
 
+/-- A hole outside `outer` does not move. -/
+theorem slideNext_of_notMem (hc : c ∉ outer) : T.slideNext c = c :=
+  of_not_not fun h => hc (outer.isLowerSet (T.le_slideNext c) (T.slideNext_mem h))
+
 /-! ### The path of the hole -/
 
 /-- The positions of the hole in an inward slide that starts with a hole at `c`, in order: the hole
@@ -309,6 +313,11 @@ theorem slideHole_slideNext (c : ℕ × ℕ) : T.slideHole (T.slideNext c) = T.s
   · rw [hc]
   · simp [slideHole_def, T.slidePath_of_slideNext_ne hc]
 
+variable (T) in
+/-- A hole that cannot move stops where it starts. -/
+theorem slideHole_of_slideNext_eq (h : T.slideNext c = c) : T.slideHole c = c := by
+  simp [slideHole_def, T.slidePath_of_slideNext_eq h]
+
 /-- A hole that starts at a cell of the path stops where the path ends. -/
 theorem slideHole_eq_of_mem_slidePath (h : d ∈ T.slidePath c) : T.slideHole d = T.slideHole c := by
   induction c using T.slidePath_induction with
@@ -347,6 +356,11 @@ theorem isCorner_slideHole (hc : c ∈ outer) : outer.IsCorner (T.slideHole c) :
   obtain ⟨hb, hr⟩ := T.slideNext_eq_self_iff.mp (T.slideNext_slideHole c)
   exact (isCorner_def _ _).mpr
     ⟨mem_of_mem_slidePath hc (T.slideHole_mem_slidePath c), hr, hb⟩
+
+/-- No cell of the outer diagram lies ahead of the last position of the hole. -/
+theorem notMem_of_slideHole_lt (h : T.slideHole c < d) : d ∉ outer := fun hd =>
+  have hc : c ∈ outer := outer.isLowerSet ((T.le_slideHole c).trans h.le) hd
+  (T.isCorner_slideHole hc).notMem_of_lt h hd
 
 /-- The slide vacates no cell of the rows above a cell of the path. -/
 theorem rowLen_erase_slideHole_of_lt (hd : d ∈ T.slidePath b) {i : ℕ} (hi : i < d.1) :

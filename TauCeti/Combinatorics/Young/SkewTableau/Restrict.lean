@@ -5,27 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Young.SkewTableau.KnuthReadingWord
+public import TauCeti.Combinatorics.Young.SkewTableau.Basic
 
 /-!
-# Reading words of restricted skew tableaux
+# The reading word of a restricted skew tableau
 
 The restriction `TauCeti.SkewSemistandardYoungTableau.restrict` of a semistandard skew tableau to
 the letters in an interval `[k, l)` keeps the entries `x` with `k ≤ x < l` in their cells. This file
-shows that its reading words are those of the tableau with the letters outside `[k, l)` deleted. So
-statements about the entries of a tableau in an interval become statements about the words obtained
-by deleting letters, which is compatible with Knuth equivalence (`List.KnuthEquiv.filter`).
+shows that its Littlewood--Richardson reading word is that of the tableau with the letters outside
+`[k, l)` deleted. So statements about the entries of a tableau in an interval become statements
+about the words obtained by deleting letters.
 
 For example, the restriction to `[1, 3)` of the tableau with rows `0 1` and `2` has `1` in the cell
-`(0, 1)` and `2` in the cell `(1, 0)`. Its Knuth reading word is `2 1`, obtained from the word
-`2 0 1` of the tableau.
+`(0, 1)` and `2` in the cell `(1, 0)`. Its reading word is `1 2`, obtained from the word `1 0 2` of
+the tableau.
 
 ## Main results
 
-* `TauCeti.SkewSemistandardYoungTableau.readingWord_restrict`: the Littlewood--Richardson reading
-  word of a restriction.
-* `TauCeti.SkewSemistandardYoungTableau.knuthReadingWord_restrict`: the Knuth reading word of a
+* `TauCeti.SkewSemistandardYoungTableau.rowReadingWord_restrict`: the word of a row of a
   restriction.
+* `TauCeti.SkewSemistandardYoungTableau.readingWord_restrict`: the reading word of a restriction.
 
 ## References
 
@@ -34,10 +33,10 @@ For example, the restriction to `[1, 3)` of the tableau with rows `0 1` and `2` 
 * C. Defant, AxiomMath/EnumerativeCombinatorics,
   https://github.com/AxiomMath/EnumerativeCombinatorics, commit
   21382f1a5df31de0b713e59fd2bd0f8318cd6bfa, Apache-2.0.
-  `TauCeti.SkewSemistandardYoungTableau.knuthReadingWord_restrict` is
+  `TauCeti.SkewSemistandardYoungTableau.readingWord_restrict` corresponds to
   `EnumerativeCombinatorics.readingWord_restrictEntries` in
-  `EnumerativeCombinatorics/YoungTableau/Evacuation/PermSharp.lean`, there for a filling of any
-  finite set of cells.
+  `EnumerativeCombinatorics/YoungTableau/Evacuation/PermSharp.lean`, there for the reverse word,
+  read from the bottom row up, of a filling of any finite set of cells.
 -/
 
 public section
@@ -77,13 +76,5 @@ theorem readingWord_restrict :
   rw [← (T.restrict hkl hμ hν).flatMap_range_rowReadingWord hcol, readingWord_def,
     List.filter_flatMap]
   exact congrArg (List.flatMap · _) (funext (T.rowReadingWord_restrict hkl hμ hν))
-
-/-- **The Knuth reading word of a restriction** consists of the letters of the Knuth reading word in
-the interval. -/
-@[simp]
-theorem knuthReadingWord_restrict :
-    (T.restrict hkl hμ hν).knuthReadingWord =
-      T.knuthReadingWord.filter (· ∈ Set.Ico k l) := by
-  simp only [knuthReadingWord_eq_reverse_readingWord, readingWord_restrict, List.filter_reverse]
 
 end TauCeti.SkewSemistandardYoungTableau
