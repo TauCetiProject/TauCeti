@@ -134,7 +134,8 @@ theorem exists_formallySmooth_away_of_cocyclesTrivialOn {Γ : Type u} [Group Γ]
       (mem_charEigenspace_dual_iff _ _).2 fun γ z ↦ ?_
   refine Eq.trans ?_ ((mem_charEigenspace_dual_iff _ _).1 hψ γ z)
   refine congrArg (fun a : Module.End K (K ⊗[k] 𝔤) ↦ ψ (a z)) ?_
-  refine c.adjointRepresentation_eq_of_apply_eq (QuotientGroup.lift_mk' N hN γ).symm ?_
+  refine c.adjointRepresentation_eq_of_apply_eq
+    (by simp only [tangentAction_apply, QuotientGroup.lift_mk]) ?_
   rw [← hc]
   exact (cocyclesTrivialOnIso_inv_app_apply_mk hN _ γ).symm
 

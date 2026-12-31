@@ -121,17 +121,9 @@ theorem tensorInclusion_lTensor_semidirectAdjoint (ρ : Θ →* Aut H)
     (hg : AlgHom.mapValue (Ideal.Quotient.mkₐ k I) g = AlgHom.mapValue ψ x.left)
     (z : I ⊗[A] (A ⊗[k] 𝔤)) :
     I.tensorInclusion k A 𝔤 ((semidirectAdjoint ρ A x).lTensor I z) =
-      semidirectAdjoint ρ R ⟨g, x.right⟩ (I.tensorInclusion k A 𝔤 z) := by
-  induction z using TensorProduct.inductionOn with
-  | add z z' hz hz' => simp only [map_add, hz, hz']
-  | tmul n y =>
-    obtain ⟨w, hw⟩ := LinearMap.rTensor_surjective 𝔤
-      (g := (Ideal.Quotient.mkₐ k I).toLinearMap) (Ideal.Quotient.mkₐ_surjective k I)
-      (ψ.toLinearMap.rTensor 𝔤 y)
-    rw [Ideal.tensorInclusion_tmul (ψ := ψ.toLinearMap) hψ n hw, LinearMap.lTensor_tmul,
-      _root_.map_smul]
-    refine Ideal.tensorInclusion_tmul (ψ := ψ.toLinearMap) hψ n ?_
-    rw [AlgHom.rTensor_semidirectAdjoint, AlgHom.rTensor_semidirectAdjoint, hw, hg]
+      semidirectAdjoint ρ R ⟨g, x.right⟩ (I.tensorInclusion k A 𝔤 z) :=
+  Ideal.tensorInclusion_lTensor (ψ := ψ.toLinearMap) hψ (fun y w hw ↦ by
+    rw [AlgHom.rTensor_semidirectAdjoint, AlgHom.rTensor_semidirectAdjoint, hw, hg]) z
 
 include hψ in
 /-- **The adjoint action over `A` is conjugation over `R`.** Let `(x, θ)` be an element of the

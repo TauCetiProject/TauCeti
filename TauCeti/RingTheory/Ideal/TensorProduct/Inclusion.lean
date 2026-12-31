@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import TauCeti.RingTheory.Ideal.Quotient.SquareZero
 
 /-!
@@ -28,6 +29,8 @@ zero, and `Ideal.moduleOfMulSelfLeBot` is such an action. In this case the map s
 ## Main results
 
 * `Ideal.tensorInclusion_tmul`: the value of the map at `n ⊗ y`, if `A` acts through `ψ`.
+* `Ideal.tensorInclusion_lTensor`: the map intertwines linear maps over `A` and over `R` that agree
+  over `R ⧸ I`.
 -/
 
 public section
@@ -95,6 +98,25 @@ theorem tensorInclusion_tmul (n : I) {y : A ⊗[k] M} {w : R ⊗[k] M}
   | tmul a ξ =>
     obtain ⟨r, hr⟩ := Ideal.Quotient.mk_surjective (ψ a)
     simp [tensorInclusion_tmul_tmul, ← hr, hμ, hψ a r n hr, mul_comm]
+
+include hψ in
+/-- Let `A` act on the ideal `I` through a linear map `ψ : A → R ⧸ I`. If a linear map `f` over `A`
+and a linear map `g` over `R` agree over `R ⧸ I`, then `tensorInclusion` intertwines `I ⊗ f` with
+`g`. -/
+theorem tensorInclusion_lTensor {M' : Type*} [AddCommMonoid M'] [Module k M']
+    {f : A ⊗[k] M →ₗ[A] A ⊗[k] M'} {g : R ⊗[k] M →ₗ[R] R ⊗[k] M'}
+    (hfg : ∀ y w, (Ideal.Quotient.mkₐ k I).toLinearMap.rTensor M w = ψ.rTensor M y →
+      (Ideal.Quotient.mkₐ k I).toLinearMap.rTensor M' (g w) = ψ.rTensor M' (f y))
+    (z : I ⊗[A] (A ⊗[k] M)) :
+    tensorInclusion k A I M' (f.lTensor I z) = g (tensorInclusion k A I M z) := by
+  induction z using TensorProduct.inductionOn with
+  | add z z' hz hz' => simp only [map_add, hz, hz']
+  | tmul n y =>
+    obtain ⟨w, hw⟩ := LinearMap.rTensor_surjective M
+      (g := (Ideal.Quotient.mkₐ k I).toLinearMap) (Ideal.Quotient.mkₐ_surjective k I)
+      (ψ.rTensor M y)
+    rw [tensorInclusion_tmul hψ n hw, LinearMap.lTensor_tmul, map_smul]
+    exact tensorInclusion_tmul hψ n (hfg y w hw)
 
 end CommRing
 

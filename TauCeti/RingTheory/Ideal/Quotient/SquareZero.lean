@@ -59,40 +59,38 @@ theorem coe_moduleOfMulSelfLeBot_smul (ψ : A →+* R ⧸ I) (hI : I * I ≤ ⊥
 
 end Module
 
-section Zero
+section SMul
 
-variable {A R : Type*} [Zero A] [Ring R] {I : Ideal R} [I.IsTwoSided] [SMul A I]
+variable {A R : Type*} [Ring R] {I : Ideal R} [I.IsTwoSided] [SMul A I]
 
-/-- If the action of `A` on the two-sided ideal `I` is given by lifts to `R` of the values of a map
-`ψ : A → R ⧸ I` with `ψ 0 = 0`, then `I` has square zero, since the elements of `I` lift `ψ 0`. -/
-theorem mul_self_le_bot_of_forall_smul_eq {F : Type*} [FunLike F A (R ⧸ I)]
-    [ZeroHomClass F A (R ⧸ I)] {ψ : F} (hψ : ∀ (a : A) (r : R) (n : I),
-      Ideal.Quotient.mk I r = ψ a → ((a • n : I) : R) = r * n) : I * I ≤ ⊥ :=
+/-- If the action of a nonempty type `A` on the two-sided ideal `I` is given by lifts to `R` of the
+values of a map `ψ : A → R ⧸ I`, then `I` has square zero, since two lifts of the same value differ
+by an arbitrary element of `I`. -/
+theorem mul_self_le_bot_of_forall_smul_eq [Nonempty A] {ψ : A → R ⧸ I}
+    (hψ : ∀ (a : A) (r : R) (n : I), Ideal.Quotient.mk I r = ψ a → ((a • n : I) : R) = r * n) :
+    I * I ≤ ⊥ :=
   Ideal.mul_le.2 fun r hr n hn ↦ by
-    -- Both `r` and `0` lift `ψ 0`.
-    have h := hψ 0 r ⟨n, hn⟩ (by rwa [map_zero, Ideal.Quotient.eq_zero_iff_mem])
-    simpa using h.symm.trans (hψ 0 0 ⟨n, hn⟩ (by simp))
+    obtain ⟨a⟩ := ‹Nonempty A›
+    obtain ⟨s, hs⟩ := Ideal.Quotient.mk_surjective (ψ a)
+    -- Both `r + s` and `s` lift `ψ a`.
+    have h := hψ a (r + s) ⟨n, hn⟩ <| by
+      rw [map_add, Ideal.Quotient.eq_zero_iff_mem.2 hr, zero_add, hs]
+    simpa [add_mul] using h.symm.trans (hψ a s ⟨n, hn⟩ hs)
 
-end Zero
-
-section Algebra
-
-variable {k A R : Type*} [CommSemiring k] [Semiring A] [Algebra k A] [Ring R] [Algebra k R]
-  {I : Ideal R} [I.IsTwoSided] [SMul A I] {F : Type*} [FunLike F A (R ⧸ I)]
-  [MulActionHomClass F k A (R ⧸ I)] {ψ : F}
-  (hψ : ∀ (a : A) (r : R) (n : I), Ideal.Quotient.mk I r = ψ a → ((a • n : I) : R) = r * n)
-
-include hψ in
 /-- If the action of `A` on the two-sided ideal `I` is given by lifts to `R` of the values of a map
 `ψ : A → R ⧸ I` that commutes with the action of `k`, for example a homomorphism of `k`-algebras,
 then it is compatible with the action of `k`. -/
-theorem isScalarTower_of_forall_smul_eq : IsScalarTower k A I :=
+theorem isScalarTower_of_forall_smul_eq {k F : Type*} [SMul k A] [SMul k R] [IsScalarTower k R R]
+    [FunLike F A (R ⧸ I)] [MulActionHomClass F k A (R ⧸ I)] {ψ : F}
+    (hψ : ∀ (a : A) (r : R) (n : I), Ideal.Quotient.mk I r = ψ a → ((a • n : I) : R) = r * n) :
+    IsScalarTower k A I :=
   ⟨fun r a n ↦ Subtype.ext <| by
     obtain ⟨s, hs⟩ := Ideal.Quotient.mk_surjective (ψ a)
     have h : Ideal.Quotient.mk I (r • s) = ψ (r • a) := by
-      rw [← Ideal.Quotient.mkₐ_eq_mk k, map_smul, map_smul, Ideal.Quotient.mkₐ_eq_mk, hs]
+      rw [map_smul ψ, ← hs, ← Ideal.Quotient.mk_eq_mk, ← Ideal.Quotient.mk_eq_mk,
+        Submodule.Quotient.mk_smul]
     rw [hψ _ _ n h, Submodule.coe_smul_of_tower, hψ a s n hs, smul_mul_assoc]⟩
 
-end Algebra
+end SMul
 
 end Ideal
