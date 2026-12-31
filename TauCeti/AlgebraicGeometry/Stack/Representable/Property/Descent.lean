@@ -113,7 +113,9 @@ theorem of_forall_exists_isFpqcCover {f : X ⟶ Y} (hf : IsRepresentableBySpaces
     (sq.map (sheafToPresheaf Scheme.fppfTopology (Type u))).flip
   -- The fibre product `W ×_T F` of sheaves presents `W ×_Y X`.
   obtain ⟨φ', hφ', hα'⟩ := StackInGroupoids.exists_presentation_pullback φ hφ hα q (Iso.refl _)
-  exact Spaces.DescendsAlongFpqcCovers.of_isPullback q sq' hF (hq.prop _ φ' _ hα')
+  exact Spaces.DescendsAlongFpqcCovers.of_isPullback q sq' hF
+    (StackInGroupoids.prop_hom_of_representableProperty_ofSheafMap
+      ((representableProperty_iff_of_sourceEquiv φ' (eqToIso hα'.symm)).2 hq))
 
 /-- **Descent along a morphism with local lifts.** Let `f : X ⟶ Y` be representable by algebraic
 spaces and let `g : Z ⟶ Y` be a morphism such that every `y : T ⟶ Y` from a scheme lifts to `Z`

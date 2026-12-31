@@ -79,7 +79,9 @@ theorem representableProperty_presheaf_of_fst_of_le_isAffineHom {Q : MorphismPro
   -- by the pasting law.
   obtain ⟨t, ⟨e⟩⟩ := h𝒰 i
   obtain ⟨φ', hφ', hα'⟩ := exists_presentation_pullback φ hφ hα (𝒰.f i) e
-  have hp := ((representableProperty_fst_fst_iff t g f).1 (h.baseChange t)).prop (t ≫ g) φ' _ hα'
+  have hp := prop_hom_of_representableProperty_ofSheafMap
+    ((representableProperty_iff_of_sourceEquiv φ' (eqToIso hα'.symm)).2
+      ((representableProperty_fst_fst_iff t g f).1 (h.baseChange t)))
   -- The pullback of sheaves is the pullback of presheaves, with the two factors exchanged.
   have hsq : IsPullback (pullback.snd (Scheme.fppfTopology.yoneda.map (𝒰.f i)) α).hom
       (pullback.fst (Scheme.fppfTopology.yoneda.map (𝒰.f i)) α).hom α.hom (yoneda.map (𝒰.f i)) :=
