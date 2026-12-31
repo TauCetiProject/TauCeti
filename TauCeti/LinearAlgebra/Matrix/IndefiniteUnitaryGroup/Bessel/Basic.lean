@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ColumnRowFixing
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.SplitGram
 import TauCeti.Algebra.GroupWithZero.Pi
+import TauCeti.Algebra.Star.Basic
 import TauCeti.Data.Matrix.Basic
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.DotProduct
@@ -986,7 +987,7 @@ private theorem mem_columnRowFixingSubgroup_iff_mul_frameColumns {g : GL (Bessel
 
 /-- Changing basis on the left by `x⁻¹` where `x` carries `splitGram ϱ T` to `splitGram ϱ T'` and
 fixes the frame, and on the right by `y` fixing the frame, preserves the frame Gram matrix. -/
-theorem frameGram_inv_mul_mul_of_mem_columnRowFixingSubgroup [StarRing R]
+theorem frameGram_inv_mul_mul_of_mem_columnRowFixingSubgroup [StarMul R]
     {T T' : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R} {x y : GL (BesselIndex ϱ κ) R}
     (hxT : star (x : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) * splitGram ϱ T * x =
       splitGram ϱ T')
@@ -997,19 +998,24 @@ theorem frameGram_inv_mul_mul_of_mem_columnRowFixingSubgroup [StarRing R]
         (((x⁻¹ : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *
           γ * (y : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)) =
       frameGram T γ := by
-  set X : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R := x.val
-  set Xi : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R := (x⁻¹ : GL (BesselIndex ϱ κ) R).val
-  have hxE : X * E = E := mem_columnRowFixingSubgroup_iff_mul_frameColumns.1 hx
-  have hyE := mem_columnRowFixingSubgroup_iff_mul_frameColumns.1 hy
-  have hxx : X * Xi = 1 := by
-    rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
-  rw [← frameColumns_gram, ← frameColumns_gram, Matrix.mul_assoc (_ * γ), hyE, ← hxT,
-    star_eq_conjTranspose]
-  calc
-    Eᴴ * (Xᴴ * splitGram ϱ T * X) * (Xi * γ * E)
-      = (X * E)ᴴ * splitGram ϱ T * ((X * Xi) * (γ * E)) := by
-        simp only [conjTranspose_mul, Matrix.mul_assoc]
-    _ = Eᴴ * splitGram ϱ T * (γ * E) := by rw [hxE, hxx, Matrix.one_mul]
+  have hassoc : splitGram ϱ T' *
+        (((x⁻¹ : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) * γ *
+          (y : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)) =
+      star (x : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) * (splitGram ϱ T * γ) *
+        (y : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) := by
+    simp only [← hxT, Matrix.mul_assoc, Units.mul_inv_cancel_left]
+  ext a b
+  -- The row of `star x` at a frame index is that of `1`, since `x` fixes the frame.
+  have hstar (i : BesselIndex ϱ κ) :
+      star (x : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) (besselFrame a) i =
+        (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) (besselFrame a) i := by
+    rw [star_eq_conjTranspose, conjTranspose_apply,
+      (mem_columnRowFixingSubgroup_iff.1 hx).1 _ ⟨a, rfl⟩ i, Matrix.one_apply, Matrix.one_apply]
+    simp only [apply_ite star, star_one, star_zero_of_starMul, eq_comm]
+  rw [frameGram_apply, frameGram_apply, hassoc,
+    mul_coe_apply_of_mem_columnRowFixingSubgroup hy _ _ ⟨b, rfl⟩, Matrix.mul_apply]
+  simp only [hstar, Matrix.one_apply, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq,
+    Finset.mem_univ, ↓reduceIte]
 
 end FrameColumnsFixing
 

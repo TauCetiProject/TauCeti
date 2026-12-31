@@ -10,6 +10,7 @@ public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
 import Mathlib.LinearAlgebra.FreeModule.PID
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 import TauCeti.RingTheory.Localization.Module.Basis
 
 /-!
@@ -83,8 +84,8 @@ private lemma intDegree_det_add_sum_le {T : Matrix ι ι (RatFunc k)} (hT : T.de
     (hS : ∀ i j, (T * diagonal fun j => (RatFunc.X : RatFunc k) ^ d j) i j ∈
       (infty k).integers) :
     T.det.intDegree + ∑ j, d j ≤ 0 := by
-  have hmem := (Matrix.of fun i j => (⟨_, hS i j⟩ : (infty k).integers)).det.property
-  rwa [coe_det_of_mem_integers, det_mul, det_diagonal,
+  have hmem := det_mem hS
+  rwa [det_mul, det_diagonal,
     Finset.prod_zpow_eq_zpow_sum_of_isUnit _ (isUnit_iff_ne_zero.mpr RatFunc.X_ne_zero),
     mul_X_zpow_mem_integers_infty_iff hT] at hmem
 
@@ -103,8 +104,7 @@ private lemma exists_relation {T : Matrix ι ι (RatFunc k)} {d : ι → ℤ}
   have hres : (S.map (IsLocalRing.residue (infty k).integers)).det = 0 := by
     rw [← RingHom.mapMatrix_apply, ← RingHom.map_det, residue_eq_zero_iff_valuation_lt_one,
       coe_det_of_mem_integers]
-    exact lt_of_le_of_ne
-      (coe_det_of_mem_integers _ hS ▸ (mem_integers_iff _).mp S.det.property) hdet
+    exact lt_of_le_of_ne ((mem_integers_iff _).mp (det_mem hS)) hdet
   obtain ⟨μ, hμ0, hμ⟩ := exists_mulVec_eq_zero_iff.mpr hres
   -- the residue field at infinity is `k`
   let c : ι → k := fun l => (inftyResidueFieldEquiv k).symm (μ l)

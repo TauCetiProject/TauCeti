@@ -10,6 +10,7 @@ public import TauCeti.Analysis.HeisenbergModel.Fock.Moment
 public import Mathlib.Algebra.MvPolynomial.Supported
 import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
+import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 
 /-!
 # Determinant vectors in the Fock model of a dual pair
@@ -162,15 +163,11 @@ theorem detPoly_def :
 positive sign. -/
 theorem detPoly_mem_supported : detPoly ε ε' e F ∈
     supported ℂ {i : T × R × C | blockSign T (pairSigns ε ε') i = 1} := by
-  refine prod_mem fun τ _ ↦ prod_mem fun σ _ ↦ pow_mem ?_ _
-  rw [det_apply]
-  refine sum_mem fun π _ ↦ ?_
-  rw [Units.smul_def]
-  refine zsmul_mem (prod_mem fun i _ ↦ ?_) _
+  refine prod_mem fun τ _ ↦ prod_mem fun σ _ ↦ pow_mem (det_mem fun i l ↦ ?_) _
   rw [signBlockForm_apply]
   refine sum_mem fun c _ ↦ mul_mem (X_mem_supported.2 ?_)
     ((supported ℂ _).algebraMap_mem _)
-  rw [Set.mem_ofPred_eq, blockSign_pairSigns_eq_one_iff, (π i).property, c.property]
+  rw [Set.mem_ofPred_eq, blockSign_pairSigns_eq_one_iff, i.property, c.property]
 
 variable [DecidableEq C] [DecidableEq T]
 

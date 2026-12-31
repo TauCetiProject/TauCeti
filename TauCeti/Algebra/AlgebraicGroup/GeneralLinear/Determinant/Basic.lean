@@ -170,10 +170,8 @@ theorem coordinateHopfAlgebra_induction {motive : coordinateHopfAlgebra R n → 
     rintro _ ⟨ij, rfl⟩
     exact hentry ij.1 ij.2
   -- The determinant is a polynomial in the entries.
-  have hdet : (genericMatrix R n).det ∈ Algebra.adjoin R entries := by
-    rw [Matrix.det_apply]
-    exact Subalgebra.sum_mem _ fun σ _ ↦ Subalgebra.zsmul_mem _
-      (Subalgebra.prod_mem _ fun i _ ↦ Algebra.subset_adjoin (Set.mem_range_self (σ i, i))) _
+  have hdet : (genericMatrix R n).det ∈ Algebra.adjoin R entries :=
+    Matrix.det_mem fun i j ↦ Algebra.subset_adjoin (Set.mem_range_self (i, j))
   refine hadjoin (entries ∪
     {HopfAlgebra.antipode R (determinantGroupLike R n : coordinateHopfAlgebra R n)}) ?_ f ?_
   · rintro a (ha | rfl)

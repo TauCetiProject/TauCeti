@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Star.Unitary
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.SchurMatrix
 import TauCeti.Algebra.Star.Unitary.Basic
+import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 
 /-!
 # Evaluation vectors for determinant-twisted Weyl coefficients
@@ -102,9 +103,7 @@ theorem schurRep_inv_mulVec_detTwistEvalVector_mem [DecidableEq (BoundedSSYT N �
   -- matrices back to `R` recovers their original entries by reduction.
   have hC : C.map f = (↑g⁻¹ : Matrix (Fin N) (Fin N) R) * Y := rfl
   have hW : W.map f = Z := rfl
-  have hd : ((↑g⁻¹ : Matrix (Fin N) (Fin N) R) * Y).det ∈ O := by
-    rw [← hC, ← f.mapMatrix_apply, ← RingHom.map_det f]
-    exact (C.det : O).property
+  have hd : ((↑g⁻¹ : Matrix (Fin N) (Fin N) R) * Y).det ∈ O := det_mem hY
   refine mul_mem (mul_mem (pow_mem hd _) (pow_mem (hO hd) _)) ?_
   rw [← hC, ← hW, ← Matrix.map_mul (f := f)]
   let value := eval (fun p : Fin N × Fin n ↦ (C * W) p.1 p.2)

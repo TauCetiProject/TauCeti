@@ -9,6 +9,7 @@ public import TauCeti.FieldTheory.FunctionField.Differential.Kaehler
 public import TauCeti.FieldTheory.FunctionField.Place.Expansion.Laurent.Derivative
 public import TauCeti.RingTheory.Derivation.Wronskian.Rescale
 import TauCeti.FieldTheory.FunctionField.Place.Degree
+import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 import TauCeti.LinearAlgebra.Vandermonde
 
 /-!
@@ -174,9 +175,7 @@ private lemma det_normalized {n : ℕ} {f : Fin n → F} (hf : ∀ j, f j ≠ 0)
   have hsub : N.det - ((c.det : ℤ) : F) ∈ P.filtration 1 := by
     simpa [hdet] using (residue_eq_iff_sub_mem_filtration_one P).mp hres
   have hN1 : N.det ∉ P.filtration 1 := fun h ↦ hcmem (by simpa using sub_mem h hsub)
-  have hN0 : N.det ∈ P.filtration 0 := by
-    rw [mem_filtration_zero_iff, hdet]
-    exact N'.det.property
+  have hN0 : N.det ∈ P.filtration 0 := (mem_filtration_zero_iff ..).2 (det_mem hint)
   have hne : N.det ≠ 0 := by
     rintro h
     exact hN1 (h ▸ zero_mem _)

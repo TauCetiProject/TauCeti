@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.Rename
 
 import Mathlib.Topology.Instances.Matrix
 import TauCeti.Data.Fin.Basic
+import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.GaussValuation
 import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.NonUnit
 import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.OpenQuotient
@@ -311,13 +312,10 @@ theorem tateSeries.coe_jacobian (F : Fin N → tateSeries N A) :
 theorem tateSeries.jacobian_mem_tateSeriesPlus {Aplus : Subring A} {F : Fin N → tateSeries N A}
     (hF : ∀ i, F i ∈ tateSeriesPlus N A Aplus) :
     tateSeries.jacobian F ∈ tateSeriesPlus N A Aplus := by
-  let Jplus : Matrix (Fin N) (Fin N) (tateSeriesPlus N A Aplus) :=
-    Matrix.of fun i j ↦ ⟨tateSeries.pderiv j (F i), tateSeries.pderiv_mem_tateSeriesPlus (hF i) j⟩
-  have hdet : ((Jplus.det : tateSeriesPlus N A Aplus) : tateSeries N A) =
-      tateSeries.jacobian F := by
-    rw [← Subring.subtype_apply, RingHom.map_det, RingHom.mapMatrix_apply, tateSeries.jacobian_def]
-    congr 1
-  exact hdet ▸ Jplus.det.property
+  rw [tateSeries.jacobian_def]
+  refine Matrix.det_mem fun i j ↦ ?_
+  rw [tateSeries.jacobianMatrix_apply]
+  exact tateSeries.pderiv_mem_tateSeriesPlus (hF i) j
 
 @[simp]
 theorem tateSeries.jacobian_fin_zero (F : Fin 0 → tateSeries 0 A) :

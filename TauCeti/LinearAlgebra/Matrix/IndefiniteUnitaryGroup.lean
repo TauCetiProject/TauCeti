@@ -207,20 +207,14 @@ entries in `𝒪`: it is `star (det g)` times the adjugate of `g`. -/
 theorem inv_mem_matrix_of_mem_unitaryGroupOf (hA : IsUnit A) {𝒪 : Subring R}
     (h𝒪 : ∀ x ∈ 𝒪, star x ∈ 𝒪) {g : GL n R} (hg : g ∈ unitaryGroupOf A)
     (hg𝒪 : (g : Matrix n n R) ∈ 𝒪.matrix) : ((g⁻¹ : GL n R) : Matrix n n R) ∈ 𝒪.matrix := by
-  obtain ⟨M, hM⟩ := exists_map_subtype_val_eq (s := (𝒪 : Set R)) (Subring.mem_matrix.1 hg𝒪)
-  replace hM : (g : Matrix n n R) = M.map 𝒪.subtype := by
-    rw [Subring.coe_subtype]
-    exact hM.symm
-  have h_det : (g : Matrix n n R).det ∈ 𝒪 := by
-    rw [hM, ← RingHom.mapMatrix_apply, ← RingHom.map_det]
-    exact M.det.property
+  rw [Subring.mem_matrix] at hg𝒪
   have h_inv : ((g⁻¹ : GL n R) : Matrix n n R) =
-      star (g : Matrix n n R).det • M.adjugate.map 𝒪.subtype := by
-    rw [← GeneralLinearGroup.det_smul_coe_inv_eq_adjugate_map 𝒪.subtype hM, smul_smul,
+      star (g : Matrix n n R).det • (g : Matrix n n R).adjugate := by
+    rw [adjugate_eq_det_smul_of_mul_eq_one (Units.mul_inv g), smul_smul,
       Unitary.star_mul_self_of_mem (det_mem_unitary_of_mem_unitaryGroupOf hA hg), one_smul]
   refine h_inv ▸ Subring.mem_matrix.2 fun i j ↦ ?_
-  rw [Matrix.smul_apply, Matrix.map_apply, Subring.coe_subtype, smul_eq_mul]
-  exact 𝒪.mul_mem (h𝒪 _ h_det) (M.adjugate i j).property
+  rw [Matrix.smul_apply, smul_eq_mul]
+  exact 𝒪.mul_mem (h𝒪 _ (det_mem hg𝒪)) (adjugate_apply_mem hg𝒪 i j)
 
 section Congruence
 

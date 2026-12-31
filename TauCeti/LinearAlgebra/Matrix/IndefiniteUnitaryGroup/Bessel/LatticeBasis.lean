@@ -126,8 +126,8 @@ theorem isHermitian_latticeMiddleGram [NonAssocRing R] [StarRing R] {N : R} (hN 
   grind
 
 /-- The Gram matrix in the lattice basis has entries in any subring containing `N`. -/
-theorem latticeMiddleGram_mem_matrix [Fintype κ] [Ring R] {𝒪 : Subring R} {N : R} (hN : N ∈ 𝒪) :
-    latticeMiddleGram κ k₀ N ∈ 𝒪.matrix := by
+theorem latticeMiddleGram_mem_matrix [Fintype κ] [NonAssocRing R] {𝒪 : Subring R} {N : R}
+    (hN : N ∈ 𝒪) : latticeMiddleGram κ k₀ N ∈ 𝒪.matrix := by
   refine Subring.mem_matrix.2 ?_
   rintro (i | ⟨⟩) (j | ⟨⟩) <;>
     simp [apply_ite (· ∈ 𝒪), 𝒪.zero_mem, 𝒪.one_mem, 𝒪.neg_mem, hN]

@@ -14,6 +14,7 @@ import Mathlib.RingTheory.Flat.EquationalCriterion
 import Mathlib.RingTheory.Smooth.Flat
 import Mathlib.Topology.Algebra.Algebra
 import TauCeti.LinearAlgebra.Charpoly.Projective
+import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 import TauCeti.LinearAlgebra.PolynomialFamily
 import TauCeti.RingTheory.Huber.OpenIdeal
 import TauCeti.Topology.Algebra.Nonarchimedean.GeometricSeries
@@ -91,10 +92,6 @@ private theorem exists_isUnit_forall_mul_projectiveTrace_mem [Module.Projective 
     (IsPowerBounded.of_isTopologicallyNilpotent hϖ.isTopologicallyNilpotent)
   -- the interpolation points `ϖ⁰, …, ϖⁿ⁺¹`, as elements of `A°`
   set v : Fin (n + 2) → powerBoundedSubring A := fun i ↦ ⟨ϖ, hϖA⟩ ^ (i : ℕ)
-  have hV : vandermonde (fun i ↦ (v i : A)) =
-      (powerBoundedSubring A).subtype.mapMatrix (vandermonde v) := by
-    ext i j
-    simp [vandermonde_apply]
   refine ⟨(vandermonde fun i ↦ (v i : A)).det, ?_, fun b hb ↦ ?_⟩
   · -- `ϖʲ - ϖⁱ = -(ϖⁱ (1 - ϖʲ⁻ⁱ))` is a unit for `i < j`
     rw [det_vandermonde]
@@ -130,8 +127,9 @@ private theorem exists_isUnit_forall_mul_projectiveTrace_mem [Module.Projective 
     simp only [Fin.val_one, smul_eq_mul, hcoeff] at hcramer
     rw [← neg_neg (Algebra.projectiveTrace A B b), mul_neg, hcramer]
     refine neg_mem (sum_mem fun i _ ↦ mul_mem ?_ ?_)
-    · rw [hV, ← RingHom.map_adjugate]
-      exact (adjugate (vandermonde v) 1 i).property
+    · refine adjugate_apply_mem (fun k l ↦ ?_) 1 i
+      rw [vandermonde_apply]
+      exact pow_mem (v k).property _
     · have hi := heval i
       rw [eval_eq_sum_range' hdeg] at hi
       simpa [mul_comm] using hi
