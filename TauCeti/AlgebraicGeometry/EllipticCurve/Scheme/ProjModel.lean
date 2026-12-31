@@ -203,6 +203,11 @@ theorem projModelZero_projModelOver : W.projModelZero ≫ W.projModelOver = 𝟙
   ext r
   simp [awayYEvalZero, ← HomogeneousLocalization.algebraMap_eq]
 
+/-- The origin of the projective model of a Weierstrass curve `W` over a commutative ring `R` is a
+section of its structure morphism to `Spec R`. -/
+theorem projModelZero_over : W.projModelZero ≫ (W.projModel ↘ Spec (.of R)) = 𝟙 _ := by
+  rw [over_projModel, projModelZero_projModelOver]
+
 -- Not `@[simp]`: `simp` proves it with `eqToHom_naturality`.
 /-- The zero sections of equal Weierstrass curves agree through the identification of their
 projective models. -/
