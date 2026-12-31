@@ -30,9 +30,6 @@ open MeasureTheory ProbabilityTheory Filter Set Topology
 open TauCeti TauCeti.Probability
 open scoped NNReal ENNReal Topology BoundedContinuousFunction
 namespace TauCeti.Probability
-private theorem measurable_centered_natCast : Measurable (fun k : ℕ => (k : ℝ) - 1) := by
-  have hc : Measurable (Nat.cast : ℕ → ℝ) := .of_discrete
-  exact hc.sub measurable_const
 /-- The centered coordinates `(ω i : ℝ) - 1` of the infinite product law of `ν` are independent
 and identically distributed with law `ν.map (fun k => (k : ℝ) - 1)`. -/
 theorem isIndependentIdenticallyDistributed_centered_infinitePi {ν : Measure ℕ}
@@ -44,7 +41,8 @@ theorem isIndependentIdenticallyDistributed_centered_infinitePi {ν : Measure �
   let X : ℕ → (ℕ → ℕ) → ℝ := fun i ω => (ω i : ℝ) - 1
   have hhiid : IsIndependentIdenticallyDistributed P (fun i (ω : ℕ → ℕ) => ω i) ν :=
     Measure.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ) ν
-  simpa only [P, X, Function.comp_def] using hhiid.comp measurable_centered_natCast
+  simpa only [P, X, Function.comp_def] using
+    hhiid.comp (f := fun k : ℕ => (k : ℝ) - 1) Measurable.of_discrete
 /-- The normalized partial sums of the centered infinite-product walk converge in distribution to
 a law `Q` whenever their bounded-continuous test-function integrals converge to those of `Q`. -/
 theorem tendstoInDistribution_sum_centered_infinitePi {ν : Measure ℕ} [IsProbabilityMeasure ν]
@@ -75,7 +73,7 @@ theorem offspringMean_eq_one_of_tendsto_stableMeasure {ν : Measure ℕ} [IsProb
   let X : ℕ → (ℕ → ℕ) → ℝ := fun i ω => (ω i : ℝ) - 1
   have hQprob : IsProbabilityMeasure
       (stableMeasure α 1 (stableScale α) (stableLocation α)) :=
-    isProbabilityMeasure_spectrallyPositiveStableMeasure hα
+    (isStableLawWithIndex_spectrallyPositiveStableMeasure hα).isProbabilityMeasure
   have hconvQ := tendstoInDistribution_sum_centered_infinitePi (Q :=
     stableMeasure α 1 (stableScale α) (stableLocation α)) hconv
   have hhiid := isIndependentIdenticallyDistributed_centered_infinitePi (ν := ν)

@@ -472,8 +472,7 @@ theorem tendsto_norming_and_integrable_mean_of_tendsto_stableMeasure
     isStableLawWithIndex_stableMeasure (Ioo_subset_Ioc_self hα0) (by simp)
       (stableScale_pos hαIoc) (stableLocation α)
   have hndegQ : ¬ IsDegenerate (stableMeasure α 1 (stableScale α) (stableLocation α)) :=
-    not_isDegenerate_stableMeasure (α := α) (β := 1)
-      (stableScale_pos hαIoc) (stableLocation α)
+    hstableQ.not_isDegenerate
   have hconv0 : TendstoInDistribution
       (fun n ω => (∑ i ∈ Finset.range n, X i ω - (0 : ℝ)) / B n) atTop id (fun _ : ℕ => P)
       (stableMeasure α 1 (stableScale α) (stableLocation α)) := by

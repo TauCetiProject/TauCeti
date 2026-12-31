@@ -119,9 +119,7 @@ theorem pgfDefect_eq_mul_integral (ν : Measure ℕ) [IsProbabilityMeasure ν]
     rw [integral_const, probReal_univ, one_smul]; norm_num
   have htpos : 0 < t := by
     rw [ht_def]; exact neg_pos.mpr (Real.log_neg h1u (by linarith))
-  have hXmeas : AEMeasurable (fun k : ℕ => (k : ℝ) - 1) ν := by
-    have hc : Measurable (Nat.cast : ℕ → ℝ) := .of_discrete
-    exact (hc.sub measurable_const).aemeasurable
+  have hXmeas : AEMeasurable (fun k : ℕ => (k : ℝ) - 1) ν := AEMeasurable.of_discrete
   have hint_exp : Integrable (fun k : ℕ => Real.exp ((-t) * ((k : ℝ) - 1))) ν :=
     TauCeti.integrable_exp_mul_of_ge (-t) (-1) (by linarith) hXmeas
       (ae_of_all _ fun k => by linarith [Nat.cast_nonneg (α := ℝ) k])

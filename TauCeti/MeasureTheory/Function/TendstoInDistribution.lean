@@ -574,26 +574,4 @@ theorem TendstoInDistribution.isTightMeasureSet_range_map {E : Type*} [Measurabl
 
 end BoundedInProbability
 
-/-- Scaling the norming constants by `c` scales the limit random variable by the inverse factor
-`x ↦ c⁻¹ * x`. The identity is valid also when `c = 0` or the norming vanishes. -/
-protected theorem TendstoInDistribution.div_const_mul {ι Ω' : Type*} {Ω : ι → Type*}
-    [∀ i, MeasurableSpace (Ω i)] {m' : MeasurableSpace Ω'} {μ : (i : ι) → Measure (Ω i)}
-    [∀ i, IsProbabilityMeasure (μ i)] {μ' : Measure Ω'} [IsProbabilityMeasure μ'] {l : Filter ι}
-    {Y : (i : ι) → Ω i → ℝ} {Z : Ω' → ℝ} {B : ι → ℝ} {c : ℝ}
-    (h : TendstoInDistribution (fun i ω => Y i ω / B i) l Z μ μ') :
-    TendstoInDistribution (fun i ω => Y i ω / (c * B i)) l (fun ω => c⁻¹ * Z ω) μ μ' := by
-  have key (x b : ℝ) : c⁻¹ * (x / b) = x / (c * b) := by
-    by_cases hc : c = 0
-    · simp [hc]
-    by_cases hb : b = 0
-    · simp [hb]
-    field_simp [hc, hb]
-  have hcomp := h.continuous_comp (g := fun x : ℝ => c⁻¹ * x) (by fun_prop)
-  have hg : Measurable (fun x : ℝ => c⁻¹ * x) := by fun_prop
-  refine hcomp.congr' (fun i => ?_) (Eventually.of_forall fun i => ?_) (.of_forall fun _ => rfl)
-  · refine (hg.comp_aemeasurable (h.forall_aemeasurable i)).congr (Eventually.of_forall fun ω => ?_)
-    simp only [Function.comp_apply, key]
-  · filter_upwards with ω
-    simp only [Function.comp_apply, key]
-
 end MeasureTheory

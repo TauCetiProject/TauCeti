@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Probability.InfinitelyDivisible.LevyTriplet
 public import TauCeti.Data.Real.Truncation
+public import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.ImaginaryTaylor
 import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
@@ -309,50 +310,35 @@ theorem integrable_indicator_sq (T : LevyTriplet) :
 truncation shrinks. -/
 theorem tendsto_integral_sq_levyMeasure_Icc_zero (T : LevyTriplet) :
     Tendsto (fun c : ℝ => ∫ r in Icc (-c) c, r ^ 2 ∂T.levyMeasure) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
-  have h : Tendsto (fun c : ℝ =>
-      ∫ r, (Icc (-c) c).indicator (fun r : ℝ => r ^ 2) r ∂T.levyMeasure)
-      (𝓝[>] (0 : ℝ)) (𝓝 0) := by
-    have hlim := tendsto_integral_filter_of_dominated_convergence (l := 𝓝[>] (0 : ℝ))
-      (μ := T.levyMeasure) (F := fun c r => (Icc (-c) c).indicator (fun r : ℝ => r ^ 2) r)
-      (f := fun _ => (0 : ℝ)) (fun r => min 1 (r ^ 2)) ?_ ?_ T.integrable_min_one_sq ?_
-    · simpa only [integral_zero] using hlim
-    · refine Eventually.of_forall fun c => ?_
-      exact ((measurable_id.pow_const 2).indicator measurableSet_Icc).aestronglyMeasurable
-    · filter_upwards [self_mem_nhdsWithin,
-        (tendsto_id.mono_left nhdsWithin_le_nhds).eventually (eventually_lt_nhds zero_lt_one)]
-        with c hc hc1
-      have hc0 : 0 < c := hc
-      have hc1' : c < 1 := hc1
-      filter_upwards with r
-      rw [Real.norm_eq_abs]
-      by_cases hr : r ∈ Icc (-c) c
-      · have hmem : r ∈ Icc (-1 : ℝ) 1 :=
-          ⟨by linarith [hr.1, hc0, hc1'], by linarith [hr.2, hc1']⟩
-        have hr2 : r ^ 2 ≤ 1 := (sq_le_one_iff_abs_le_one r).2 (abs_le.2 hmem)
-        rw [indicator_of_mem hr, abs_of_nonneg (sq_nonneg r), min_eq_right hr2]
-      · rw [indicator_of_notMem hr, abs_zero]
-        exact le_min zero_le_one (sq_nonneg r)
-    · filter_upwards with r
-      by_cases hr : r = 0
-      · subst hr
-        have hzero : (fun c : ℝ => (Icc (-c) c).indicator (fun r : ℝ => r ^ 2) 0) =
-            fun _ => 0 := by
-          funext c; simp
-        rw [hzero]
-        exact tendsto_const_nhds
-      · have hne : 0 < |r| := abs_pos.mpr hr
-        have hev : ∀ᶠ c : ℝ in 𝓝[>] (0 : ℝ), c < |r| :=
-          (tendsto_id.mono_left nhdsWithin_le_nhds).eventually (eventually_lt_nhds hne)
-        refine (tendsto_const_nhds (x := (0 : ℝ))).congr' ?_
-        filter_upwards [hev] with c hc
-        have hnot : r ∉ Icc (-c) c := by
-          intro hmem
-          have : |r| ≤ c := abs_le.mpr ⟨hmem.1, hmem.2⟩
-          linarith
-        rw [indicator_of_notMem hnot]
-  refine h.congr' ?_
-  filter_upwards with c
-  exact integral_indicator measurableSet_Icc
+  have hf : IntegrableOn (fun r : ℝ => r ^ 2) (Icc (-1 : ℝ) 1) T.levyMeasure :=
+    (integrable_indicator_iff measurableSet_Icc).1 T.integrable_indicator_sq
+  have hmeas : ∀ᶠ c : ℝ in 𝓝[>] (0 : ℝ), MeasurableSet (Icc (-c) c) :=
+    Eventually.of_forall fun c => measurableSet_Icc
+  have hmem : ∀ᵐ x ∂T.levyMeasure,
+      ∀ᶠ c : ℝ in 𝓝[>] (0 : ℝ), x ∈ Icc (-c) c ↔ x ∈ ({0} : Set ℝ) := by
+    refine .of_forall fun x => ?_
+    by_cases hx : x = 0
+    · subst hx
+      filter_upwards [self_mem_nhdsWithin] with c hc
+      simp [hc.le]
+    · have hxabs : 0 < |x| := abs_pos.mpr hx
+      filter_upwards [(tendsto_id.mono_left nhdsWithin_le_nhds).eventually
+        (eventually_lt_nhds hxabs)] with c hc
+      have hnot : x ∉ Icc (-c) c := by
+        intro hmem
+        have hc' : c < |x| := hc
+        have : |x| ≤ c := abs_le.mpr ⟨hmem.1, hmem.2⟩
+        linarith
+      simp [hnot, hx]
+  have hsub : ∀ᶠ c : ℝ in 𝓝[>] (0 : ℝ), Icc (-c) c ⊆ Icc (-1 : ℝ) 1 := by
+    filter_upwards [(tendsto_id.mono_left nhdsWithin_le_nhds).eventually
+      (eventually_lt_nhds zero_lt_one)] with c hc
+    intro x hx
+    have hc' : c < 1 := hc
+    exact ⟨by linarith [hx.1, hc'], by linarith [hx.2, hc']⟩
+  have h := hf.tendsto_setIntegral_of_eventually_mem_iff (l := 𝓝[>] (0 : ℝ))
+    measurableSet_Icc hmeas (measurableSet_singleton 0) hmem hsub
+  simpa only [setIntegral_measure_zero _ T.measure_zero] using h
 
 /-- For a Lévy measure `ν`, `r² ν {x | r < |x|} → 0` as `r → 0+`. -/
 theorem tendsto_sq_mul_measureReal_abs_gt (T : LevyTriplet) :

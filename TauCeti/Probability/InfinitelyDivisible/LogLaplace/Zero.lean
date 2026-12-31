@@ -101,6 +101,7 @@ theorem tendsto_tripletLogLaplace_div (T : LevyTriplet)
     (hint : IntegrableOn (fun r : ℝ => r) (Ioi (1 : ℝ)) T.levyMeasure) :
     Tendsto (fun y : ℝ => tripletLogLaplace T y / y) (𝓝[>] (0 : ℝ))
       (𝓝 (-(T.drift + ∫ r in Ioi (1 : ℝ), r ∂T.levyMeasure))) := by
+  -- Stage 1: domination of the Laplace integrand divided by y.
   let g : ℝ → ℝ := fun r =>
     (Iic (1 : ℝ)).indicator (fun r => min 1 (r ^ 2)) r +
       (Ioi (1 : ℝ)).indicator (fun r => r) r
@@ -116,6 +117,7 @@ theorem tendsto_tripletLogLaplace_div (T : LevyTriplet)
       (eventually_lt_nhds zero_lt_one)] with y hypos hy1
     filter_upwards [hν] with r hr
     exact abs_levyLaplaceIntegrand_div_le_of_nonneg hr hypos hy1
+  -- Stage 2: pointwise limit and dominated convergence for the integral.
   let f : ℝ → ℝ := -((Ioi (1 : ℝ)).indicator (fun r => r))
   have hlim : ∀ᵐ r ∂T.levyMeasure,
       Tendsto (fun y : ℝ => levyLaplaceIntegrand y r / y) (𝓝[>] (0 : ℝ))
@@ -136,6 +138,7 @@ theorem tendsto_tripletLogLaplace_div (T : LevyTriplet)
       simp only [Pi.neg_apply]
       rw [integral_neg, integral_indicator measurableSet_Ioi]
     simpa only [hval] using h
+  -- Stage 3: assemble the triplet decomposition and pass to the limit.
   have hgauss : Tendsto (fun y : ℝ => (T.gaussVar : ℝ) * y / 2) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
     have h : Tendsto (fun y : ℝ => y) (𝓝[>] (0 : ℝ)) (𝓝 0) :=
       tendsto_id.mono_left nhdsWithin_le_nhds
@@ -171,55 +174,20 @@ theorem integrableOn_id_Ioi (T : LevyTriplet)
     (hint : IntegrableOn (fun r : ℝ => r) (Ioi (1 : ℝ)) T.levyMeasure)
     {c : ℝ} (hc : 0 < c) :
     IntegrableOn (fun r : ℝ => r) (Ioi c) T.levyMeasure := by
-  -- If `c ≥ 1`, restrict the given integrability; otherwise glue `(c, 1]` to `(1, ∞)`.
   rcases le_or_gt 1 c with hc1 | hc1
   · exact hint.mono_set (Ioi_subset_Ioi hc1)
-  · have h1ind : Integrable ((Ioi (1 : ℝ)).indicator (fun r : ℝ => r)) T.levyMeasure :=
-      (integrable_indicator_iff measurableSet_Ioi).2 hint
-    -- On `(c, 1]`, use `r ≤ r² / c ≤ min 1 r² / c` and the small-jump moment bound.
-    have hid : IntegrableOn (fun r : ℝ => r) (Ioc c 1) T.levyMeasure := by
-      have hmin : Integrable (fun r : ℝ => min 1 (r ^ 2)) (T.levyMeasure.restrict (Ioc c 1)) :=
-        T.integrable_min_one_sq.integrableOn
-      have hsq : Integrable (fun r : ℝ => r ^ 2) (T.levyMeasure.restrict (Ioc c 1)) := by
-        refine hmin.congr ?_
-        filter_upwards [ae_restrict_mem measurableSet_Ioc] with r hr
-        have hrpos : 0 < r := lt_trans hc hr.1
-        have hr1 : r ≤ 1 := hr.2
-        have hr2 : r ^ 2 ≤ 1 := by nlinarith [hrpos, hr1]
-        rw [min_eq_right hr2]
-      have hbound : Integrable (fun r : ℝ => r ^ 2 / c) (T.levyMeasure.restrict (Ioc c 1)) :=
-        hsq.div_const c
-      refine hbound.mono' (by fun_prop : AEStronglyMeasurable (fun r : ℝ => r)
-        (T.levyMeasure.restrict (Ioc c 1))) ?_
-      filter_upwards [ae_restrict_mem measurableSet_Ioc] with r hr
-      have hrpos : 0 < r := lt_trans hc hr.1
-      rw [Real.norm_eq_abs, abs_of_pos hrpos, le_div_iff₀ hc]
-      nlinarith [hr.1]
-    have h2ind : Integrable ((Ioc c 1).indicator (fun r : ℝ => r)) T.levyMeasure :=
-      (integrable_indicator_iff measurableSet_Ioc).2 hid
-    have hunion : Integrable ((Ioi (1 : ℝ)).indicator (fun r : ℝ => r) +
-        (Ioc c 1).indicator (fun r : ℝ => r)) T.levyMeasure := h1ind.add h2ind
-    have hindicator : Integrable ((Ioi c).indicator (fun r : ℝ => r)) T.levyMeasure := by
-      refine hunion.congr ?_
-      filter_upwards with r
-      simp only [Pi.add_apply]
-      by_cases h1 : (1 : ℝ) < r
-      · have hc_mem : r ∈ Ioi c := mem_Ioi.mpr (lt_trans hc1 h1)
-        have hn2 : r ∉ Ioc c 1 := fun h => not_lt_of_ge h.2 h1
-        rw [indicator_of_mem (mem_Ioi.mpr h1), indicator_of_notMem hn2, add_zero,
-          indicator_of_mem hc_mem]
-      · have hnot1 : r ∉ Ioi (1 : ℝ) := not_lt.mpr (le_of_not_gt h1)
-        by_cases hc_r : c < r
-        · have hle1 : r ≤ 1 := le_of_not_gt h1
-          have hmem : r ∈ Ioc c 1 := ⟨hc_r, hle1⟩
-          have hc_mem : r ∈ Ioi c := mem_Ioi.mpr hc_r
-          rw [indicator_of_notMem hnot1, indicator_of_mem hmem, zero_add,
-            indicator_of_mem hc_mem]
-        · have hnotc : r ∉ Ioi c := not_lt.mpr (le_of_not_gt hc_r)
-          have hn2 : r ∉ Ioc c 1 := fun h => hc_r h.1
-          rw [indicator_of_notMem hnot1, indicator_of_notMem hn2, add_zero,
-            indicator_of_notMem hnotc]
-    exact (integrable_indicator_iff measurableSet_Ioi).1 hindicator
+  · have hIoc : IntegrableOn (fun r : ℝ => r) (Ioc c 1) T.levyMeasure := by
+      refine Measure.integrableOn_of_bounded (f := fun r : ℝ => r) (s := Ioc c 1)
+        (μ := T.levyMeasure) (M := 1) ?_ ?_ ?_
+      · exact (lt_of_le_of_lt (measure_mono Ioc_subset_Ioi_self)
+          (T.measure_Ioi_lt_top hc)).ne
+      · exact (measurable_id : Measurable fun r : ℝ => r).aestronglyMeasurable
+      · filter_upwards [ae_restrict_mem measurableSet_Ioc] with r hr
+        rw [Real.norm_eq_abs, abs_of_pos (lt_trans hc hr.1)]
+        exact hr.2
+    have hunion : IntegrableOn (fun r : ℝ => r) (Ioc c 1 ∪ Ioi 1) T.levyMeasure :=
+      hIoc.union hint
+    rwa [Set.Ioc_union_Ioi_eq_Ioi hc1.le] at hunion
 
 /-- For a triplet carried by `[0, ∞)` with integrable tail on `(1, ∞)`, `c` times the drift of the
 affine image by `x ↦ c⁻¹ x` equals the drift plus the integral over `(1, ∞)` minus `(c, ∞)`. -/

@@ -263,22 +263,33 @@ private theorem rescaled_stable_limit {Ω : Type*} [MeasurableSpace Ω] {P : Mea
   have hTc : HasLevyTriplet νc Tc := by
     have h := hT.map_mul_add (a := c⁻¹) (by positivity) 0
     simpa only [νc, Tc, add_zero] using h
-  have hcomp := TendstoInDistribution.div_const_mul
-    (Y := fun n ω => ∑ i ∈ Finset.range n, X i ω) (B := B) (l := atTop) (c := c)
-    (Z := id) hconv
   have hconv_c : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / (c * B n))
       atTop id (fun _ : ℕ => P) νc := by
-    refine hcomp.congr_map hcomp.forall_aemeasurable aemeasurable_id (.of_forall fun _ => rfl) ?_
-    change ν.map (fun x : ℝ => c⁻¹ * x) = νc.map id
-    rw [Measure.map_id]
+    have hcomp := hconv.continuous_comp (g := fun x : ℝ => c⁻¹ * x) (by fun_prop)
+    have hkey (n : ℕ) (ω : Ω) :
+        c⁻¹ * ((∑ i ∈ Finset.range n, X i ω) / B n) =
+          (∑ i ∈ Finset.range n, X i ω) / (c * B n) := by
+      simp only [inv_mul_eq_div, div_mul_eq_div_div_swap]
+    have hX : ∀ n : ℕ, AEMeasurable (fun ω : Ω => (∑ i ∈ Finset.range n, X i ω) / (c * B n)) P :=
+      fun n => (hcomp.forall_aemeasurable n).congr (Eventually.of_forall fun ω => hkey n ω)
+    refine hcomp.congr_map hX aemeasurable_id ?_ ?_
+    · filter_upwards with n
+      apply Measure.map_congr
+      filter_upwards with ω
+      exact hkey n ω
+    · change ν.map (fun x : ℝ => c⁻¹ * x) = νc.map id
+      rw [Measure.map_id]
   exact ⟨hνc, hTc, hconv_c⟩
 /-- The intermediate truncation limit `(n * ∫ truncate (c * B n) (X 0)) / (c * B n)
 tends to the drift of the `c⁻¹`-scaled triplet. -/
 private theorem tendsto_truncate_div_rescaled {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ} (hindep : iIndepFun X P)
     (hident : ∀ i, IdentDistrib (X i) (X 0) P P) {ν : Measure ℝ} [IsProbabilityMeasure ν]
-    {T : LevyTriplet} (hν : IsStableLaw ν) (hT : HasLevyTriplet ν T) {B : ℕ → ℝ}
-    (hB : ∀ᶠ n : ℕ in atTop, 0 < B n) {c : ℝ} (hc : 0 < c)
+    {T : LevyTriplet} {c : ℝ} (hc : 0 < c)
+    (hνc : IsStableLaw (ν.map fun x : ℝ => c⁻¹ * x))
+    (hTc : HasLevyTriplet (ν.map fun x : ℝ => c⁻¹ * x)
+      (T.mapAffine (ne_of_gt (inv_pos.mpr hc)) 0))
+    {B : ℕ → ℝ} (hB : ∀ᶠ n : ℕ in atTop, 0 < B n)
     (hconv_c : TendstoInDistribution
       (fun n ω => (∑ i ∈ Finset.range n, X i ω) / (c * B n)) atTop id
       (fun _ : ℕ => P) (ν.map fun x : ℝ => c⁻¹ * x)) :
@@ -286,18 +297,14 @@ private theorem tendsto_truncate_div_rescaled {Ω : Type*} [MeasurableSpace Ω] 
       (𝓝 (T.mapAffine (ne_of_gt (inv_pos.mpr hc)) 0).drift) := by
   let νc : Measure ℝ := ν.map fun x : ℝ => c⁻¹ * x
   let Tc : LevyTriplet := T.mapAffine (ne_of_gt (inv_pos.mpr hc)) 0
-  have hνc : IsStableLaw νc := by
-    have h := hν.map_mul_add (a := c⁻¹) (by positivity) 0
-    simpa only [νc, add_zero] using h
-  have hTc : HasLevyTriplet νc Tc := by
-    have h := hT.map_mul_add (a := c⁻¹) (by positivity) 0
-    simpa only [νc, Tc, add_zero] using h
+  have hνc' : IsStableLaw νc := by simpa only [νc] using hνc
+  have hTc' : HasLevyTriplet νc Tc := by simpa only [νc, Tc] using hTc
   have hconv_c' : TendstoInDistribution
       (fun n ω => (∑ i ∈ Finset.range n, X i ω - (0 : ℝ)) / (c * B n)) atTop id
       (fun _ : ℕ => P) νc := by
     simpa only [νc, sub_zero] using hconv_c
   have h := hindep.tendsto_natCast_mul_integral_truncate_sub_div (b := fun _ => (0 : ℝ))
-    (a := fun n => c * B n) hident hνc hTc hconv_c'
+    (a := fun n => c * B n) hident hνc' hTc' hconv_c'
   refine h.congr' ?_
   filter_upwards [hB] with n hBn
   simp only [sub_zero, abs_of_pos (mul_pos hc hBn)]
@@ -310,8 +317,8 @@ theorem tendsto_natCast_mul_integral_truncate_div {Ω : Type*} [MeasurableSpace 
       (fun _ : ℕ => P) ν) {c : ℝ} (hc : 0 < c) :
     Tendsto (fun n : ℕ => n * ∫ ω, Real.truncate (c * B n) (X 0 ω) / B n ∂P) atTop
       (𝓝 (c * (T.mapAffine (ne_of_gt (inv_pos.mpr hc)) 0).drift)) := by
-  obtain ⟨_, _, hconv_c⟩ := rescaled_stable_limit hν hT hconv hc
-  have hlim := tendsto_truncate_div_rescaled (ν := ν) (T := T) hindep hident hν hT hB hc hconv_c
+  obtain ⟨hνc, hTc, hconv_c⟩ := rescaled_stable_limit hν hT hconv hc
+  have hlim := tendsto_truncate_div_rescaled (ν := ν) (T := T) hindep hident hc hνc hTc hB hconv_c
   -- Cancel the scaling factor `c`.
   have hcpos : c ≠ 0 := hc.ne'
   have h2 := hlim.const_mul c
@@ -333,25 +340,23 @@ theorem tendsto_natCast_mul_integral_truncate_div_sq {Ω : Type*} [MeasurableSpa
     Tendsto (fun n : ℕ => n * ∫ ω, (Real.truncate (c * B n) (X 0 ω) / B n) ^ 2 ∂P) atTop
       (𝓝 ((T.gaussVar : ℝ) + ∫ r in Icc (-c) c, r ^ 2 ∂T.levyMeasure)) := by
   -- Stage 1: rescale the stable limit and its Lévy triplet by `c⁻¹`.
-  let νc : Measure ℝ := ν.map fun x : ℝ => c⁻¹ * x
   let Tc : LevyTriplet := T.mapAffine (ne_of_gt (inv_pos.mpr hc)) 0
-  obtain ⟨hνc_abs, hTc_abs, hconv_c⟩ := rescaled_stable_limit hν hT hconv hc
-  have hνc : IsStableLaw νc := by simpa only [νc] using hνc_abs
-  have hTc : HasLevyTriplet νc Tc := by simpa only [νc, Tc] using hTc_abs
-  have hconv_c' : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω - (0 : ℝ)) /
-      (c * B n)) atTop id (fun _ => P) νc := by
-    simpa only [νc, sub_zero] using hconv_c
+  obtain ⟨hνc, hTc, hconv_c⟩ := rescaled_stable_limit hν hT hconv hc
   have hX : AEMeasurable (X 0) P := (hident 0).aemeasurable_fst
   -- First moment and variance of the truncated summands.
   have hmean : Tendsto (fun n : ℕ => (n * ∫ ω, Real.truncate (c * B n) (X 0 ω) ∂P) / (c * B n))
       atTop (𝓝 Tc.drift) := by
-    simpa only [νc, Tc] using
-      tendsto_truncate_div_rescaled (ν := ν) (T := T) hindep hident hν hT hB hc hconv_c
+    simpa only [Tc] using
+      tendsto_truncate_div_rescaled (ν := ν) (T := T) hindep hident hc hνc hTc hB hconv_c
   -- Stage 2: the truncated variance tends to the truncated second moment of the triplet.
   have hvar : Tendsto (fun n : ℕ => n * Var[fun ω => Real.truncate (c * B n) (X 0 ω); P] / (c * B n)
       ^ 2) atTop (𝓝 Tc.truncVar) := by
+    have hconv_c0 : TendstoInDistribution
+        (fun n ω => (∑ i ∈ Finset.range n, X i ω - (0 : ℝ)) / (c * B n)) atTop id
+        (fun _ : ℕ => P) (ν.map fun x : ℝ => c⁻¹ * x) := by
+      simpa only [sub_zero] using hconv_c
     have h := hindep.tendsto_natCast_mul_variance_truncate_div_sq (b := fun _ => (0 : ℝ))
-      (a := fun n => c * B n) hident hνc hTc hconv_c'
+      (a := fun n => c * B n) hident hνc hTc hconv_c0
     refine h.congr' ?_
     filter_upwards [hB] with n hBn
     simp only [abs_of_pos (mul_pos hc hBn)]

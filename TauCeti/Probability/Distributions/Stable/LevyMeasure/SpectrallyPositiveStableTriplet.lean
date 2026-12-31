@@ -44,23 +44,12 @@ theorem hasLevyTriplet_spectrallyPositiveStableTriplet {α : ℝ} (hα : α ∈ 
   rw [spectrallyPositiveStableTriplet_def hα]
   exact hasLevyTriplet_stableMeasure ⟨by linarith [hα.1], hα.2⟩ (by simp)
     (stableScale_pos ⟨hα.1, hα.2.le⟩).ne' (stableLocation α)
-/-- The spectrally positive stable law `S₀(α, 1, s_α, m_α)` is a probability measure. -/
-theorem isProbabilityMeasure_spectrallyPositiveStableMeasure {α : ℝ} (hα : α ∈ Ioo 1 2) :
-    IsProbabilityMeasure (stableMeasure α 1 (stableScale α) (stableLocation α)) := by
-  have hα0 : α ∈ Ioo (0 : ℝ) 2 := ⟨by linarith [hα.1], hα.2⟩
-  exact isProbabilityMeasure_stableMeasure (Ioo_subset_Ioc_self hα0) (by simp) _ _
 /-- The spectrally positive stable law `S₀(α, 1, s_α, m_α)` has stable index `α`. -/
 theorem isStableLawWithIndex_spectrallyPositiveStableMeasure {α : ℝ} (hα : α ∈ Ioo 1 2) :
     IsStableLawWithIndex α (stableMeasure α 1 (stableScale α) (stableLocation α)) := by
   have hα0 : α ∈ Ioo (0 : ℝ) 2 := ⟨by linarith [hα.1], hα.2⟩
   have hαIoc : α ∈ Ioc (1 : ℝ) 2 := ⟨hα.1, hα.2.le⟩
   exact isStableLawWithIndex_stableMeasure (Ioo_subset_Ioc_self hα0) (by simp)
-    (stableScale_pos hαIoc) (stableLocation α)
-/-- The spectrally positive stable law `S₀(α, 1, s_α, m_α)` is not a point mass. -/
-theorem not_isDegenerate_spectrallyPositiveStableMeasure {α : ℝ} (hα : α ∈ Ioo 1 2) :
-    ¬ IsDegenerate (stableMeasure α 1 (stableScale α) (stableLocation α)) := by
-  have hαIoc : α ∈ Ioc (1 : ℝ) 2 := ⟨hα.1, hα.2.le⟩
-  exact not_isDegenerate_stableMeasure (α := α) (β := 1)
     (stableScale_pos hαIoc) (stableLocation α)
 /-- The Lévy measure is `s_α ^ α` times `stableLevyMeasure α 1`. -/
 @[simp]
@@ -143,13 +132,6 @@ theorem mul_mapAffine_drift_spectrallyPositiveStableTriplet {α c : ℝ} (hα : 
     (integrableOn_id_spectrallyPositiveStableTriplet_Ioi hα one_pos)
   rw [h, spectrallyPositiveStableTriplet_drift_eq hα]
   ring
-/-- The exponential remainder is the Laplace integrand plus the tail indicator. -/
-theorem ae_eq_expNegRemainder_spectrallyPositiveStableTriplet {α : ℝ} (hα : α ∈ Ioo 1 2)
-    (y : ℝ) :
-    (fun r : ℝ => expNegRemainder y r) =ᵐ[(spectrallyPositiveStableTriplet α hα).levyMeasure]
-      fun r => levyLaplaceIntegrand y r +
-        y * ((Ioi (1 : ℝ)).indicator (fun r : ℝ => r) r) :=
-  LevyTriplet.ae_eq_expNegRemainder _ (ae_nonneg_levyMeasure_spectrallyPositiveStableTriplet hα) y
 /-- The exponential remainder is integrable for `0 ≤ y`. -/
 theorem integrable_expNegRemainder_spectrallyPositiveStableTriplet {α : ℝ} (hα : α ∈ Ioo 1 2)
     {y : ℝ} (hy : 0 ≤ y) :
