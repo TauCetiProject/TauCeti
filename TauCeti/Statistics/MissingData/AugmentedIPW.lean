@@ -25,7 +25,8 @@ response is the placeholder `0`. Let the full-data law `Q` be missing at random 
 `π₀`, let `Y` be integrable and `m₀(X)` a version of `E[Y | X]`. The identity
 `E φ_{m,π} - E Y = E[(π₀ - π)(m₀ - m) / π]` holds for every `m` with `m(X)` integrable and every
 measurable `π` bounded below almost surely by a positive constant. Double robustness is
-read off it: the estimating function is unbiased when `π = π₀` or when `m = m₀`. For Hölder
+the unbiasedness of the score when `m = m₀` or when `π = π₀`. In the latter case, almost sure
+positivity of `π₀(X)` suffices even without a uniform lower bound. For Hölder
 conjugates `p, q` the bias is at most `δ⁻¹ ‖π - π₀‖_p ‖m - m₀‖_q` when `π(X) ≥ δ` a.s.
 
 ## Main definitions
@@ -206,14 +207,14 @@ theorem integral_aipwScore_sub (Q : Measure (Bool × X × ℝ)) [IsFiniteMeasure
   ring
 
 /-- **Double robustness.** Let `Q` be missing at random with propensity `π₀`, let `Y` be
-integrable. With the correct propensity bounded below almost surely by a positive constant,
+integrable. With the correct propensity positive almost surely,
 the score is unbiased for every integrable `m(X)`. With an integrable regression
 `m₀(X) = E[Y | X]`, it is unbiased for every a.e. measurable `π(X)` bounded below almost surely
 by a positive constant, without a lower bound on `π₀`. -/
 theorem integral_aipwScore_eq (Q : Measure (Bool × X × ℝ)) [IsFiniteMeasure Q]
     (π₀ : X → ℝ) (hmar : IsMissingAtRandom Q π₀)
     (hY : Integrable (fun w : Bool × X × ℝ ↦ w.2.2) Q) :
-    (∀ δ > 0, (∀ᵐ w ∂Q, δ ≤ π₀ w.2.1) → ∀ m : X → ℝ,
+    ((∀ᵐ w ∂Q, 0 < π₀ w.2.1) → ∀ m : X → ℝ,
       Integrable (fun w : Bool × X × ℝ ↦ m w.2.1) Q →
         ∫ w, aipwScore m π₀ (observe w) ∂Q = ∫ w, w.2.2 ∂Q) ∧
     ∀ m₀ : X → ℝ, (∀ A : Set X, MeasurableSet A →
@@ -222,14 +223,19 @@ theorem integral_aipwScore_eq (Q : Measure (Bool × X × ℝ)) [IsFiniteMeasure 
     ∀ π : X → ℝ, AEMeasurable (fun w : Bool × X × ℝ ↦ π w.2.1) Q →
       ∀ δ' > 0, (∀ᵐ w ∂Q, δ' ≤ π w.2.1) →
       ∫ w, aipwScore m₀ π (observe w) ∂Q = ∫ w, w.2.2 ∂Q := by
-  refine ⟨fun δ hδ hπ₀ m hm ↦ ?_, fun m₀ hreg hm₀i π hπm δ' hδ' hπ ↦ ?_⟩
-  · have hi := integrable_ite_div hY hm (π := π₀)
-      (hmar.measurable.comp (by fun_prop)).aemeasurable hδ hπ₀
+  refine ⟨fun hπ₀ m hm ↦ ?_, fun m₀ hreg hm₀i π hπm δ' hδ' hπ ↦ ?_⟩
+  · let g (p : X × ℝ) := (p.2 - m p.1) / π₀ p.1
+    have he : (fun w ↦ π₀ w.2.1 • g w.2) =ᵐ[Q] fun w ↦ w.2.2 - m w.2.1 :=
+      hπ₀.mono fun _ hw ↦ mul_div_cancel₀ _ hw.ne'
+    have hc := (hmar.integrable_cond_iff g).2 ((hY.sub hm).congr he.symm)
+    have hi : Integrable (fun w ↦ if w.1 then g w.2 else 0) Q := by
+      rw [ProbabilityTheory.integrable_cond_iff (measure_ne_top Q _)] at hc
+      refine ((integrable_indicator_iff (measurable_fst (measurableSet_singleton true))).2
+        hc).congr (ae_of_all _ fun w ↦ ?_)
+      simp [Set.indicator]
     simp_rw [aipwScore_observe]
-    rw [integral_add hm hi, hmar.integral_ite_eq (fun p ↦ (p.2 - m p.1) / π₀ p.1),
-      ← eq_sub_iff_add_eq', ← integral_sub hY hm]
-    refine integral_congr_ae (hπ₀.mono fun w hw ↦ ?_)
-    exact mul_div_cancel₀ _ (hδ.trans_le hw).ne'
+    rw [integral_add hm hi, hmar.integral_ite_eq g, integral_congr_ae he, integral_sub hY hm,
+      add_sub_cancel]
   · have := integral_aipwScore_sub Q π₀ m₀ m₀ π hmar hY hreg hm₀i hπm δ' hδ' hπ hm₀i
     simpa [sub_eq_zero] using this
 

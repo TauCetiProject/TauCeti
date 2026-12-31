@@ -116,7 +116,8 @@ theorem crossFittedAverage_aipwScore_asymptotically_linear {Ω : Type*} [Measura
   have := hiid.iIndepFun.isProbabilityMeasure
   have hπ₀δ := ae_le_of_tendsto_measure_eLpNorm_sub two_ne_zero
     (hπδ ((s 1).fold 0)) (hπconv ((s 1).fold 0))
-  have hmean := (integral_aipwScore_eq Q π₀ hmar hY).1 δ hδ hπ₀δ m₀ hm₀i
+  have hmean := (integral_aipwScore_eq Q π₀ hmar hY).1
+    (hπ₀δ.mono fun _ hw ↦ hδ.trans_le hw) m₀ hm₀i
   have hobs (n : ℕ) (k : Fin K) : Measurable fun p : ((s n).training k → Bool × X × ℝ) ×
       (Bool × X × ℝ) ↦ ((fun j ↦ observe (p.1 j), (observe p.2).2.1) :
         ((s n).training k → Bool × X × ℝ) × X) := by fun_prop
