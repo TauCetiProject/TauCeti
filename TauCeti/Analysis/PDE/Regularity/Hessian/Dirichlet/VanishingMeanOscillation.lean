@@ -30,10 +30,10 @@ Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,1}` graph boundary
 
 `L u = tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u`
 
-have principal coefficients `A` that are bounded and of vanishing mean oscillation on `ℝ^{n+1}` and
-uniformly elliptic on a neighbourhood of `closure Ω`, neither symmetric nor continuous in general,
-and lower-order coefficients `b`, `c` that are bounded and measurable with `c ≤ 0`. For every
-exponent `1 < p < ∞` this file proves:
+have principal coefficients `A` of vanishing mean oscillation on `ℝ^{n+1}` that are bounded and
+uniformly elliptic almost everywhere on `Ω`, neither symmetric nor continuous in general, and
+lower-order coefficients `b`, `c` that are bounded and measurable with `c ≤ 0`. For every exponent
+`1 < p < ∞` this file proves:
 
 * **Unique solvability** (in the `TauCeti.PDE` namespace,
   `existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_add_mul_eq_of_memVMO`):
@@ -113,12 +113,15 @@ and in every dimension; for continuous `A` it is Gilbarg–Trudinger's Lemma 9.1
   (`TauCeti.PDE.exists_norm_le_of_vmoModulus_le_of_lipschitzWith_fderiv_graph`), this gives the
   estimate uniform in the VMO modulus. With a drift, the Aleksandrov–Bakelman–Pucci estimate with a
   drift plays the same role, and its constant depends only on `Ω`, `p`, `λ` and the bound on `b`.
-  For every
-  `p`, the compact error is removed by compactness over the coefficients instead. If the estimate
-  failed, there would be solutions `uₖ` with `‖uₖ‖ = 1` and `L_k uₖ → 0`. Fields with a common VMO
-  modulus have an almost everywhere convergent subsequence whose limit `A₀` is of the same kind
-  (`TauCeti.PDE.exists_memVMO_and_subseq_tendsto_ae_of_vmoModulus_le`), the bounded `cₖ` and
-  `bₖ` have weak-* limits `c` with `-κ ≤ c ≤ 0` and `b` with `‖b‖ ≤ β`
+  For every `p`, the compact error is removed by compactness over the coefficients instead. If the
+  estimate failed, there would be solutions `uₖ` with `‖uₖ‖ = 1` and `L_k uₖ → 0`. Fields that are
+  bounded and elliptic everywhere, with a common VMO modulus, have an almost everywhere convergent
+  subsequence whose limit `A₀` is of the same kind
+  (`TauCeti.PDE.exists_memVMO_and_subseq_tendsto_ae_of_vmoModulus_le`); fields that are so only on
+  `Ω` agree there with such fields (`TauCeti.PDE.exists_forall_elliptic_ae_eq_and_vmoModulus_le`),
+  so they have a subsequence converging almost everywhere on `Ω` to such a field
+  (`TauCeti.PDE.exists_memVMO_and_subseq_tendsto_ae_restrict_of_vmoModulus_le`).
+  The bounded `cₖ` and `bₖ` have weak-* limits `c` with `-κ ≤ c ≤ 0` and `b` with `‖b‖ ≤ β`
   (`MeasureTheory.Lp.exists_strictMono_tendsto_integral_mul_of_eLpNorm_le`,
   `MeasureTheory.Lp.exists_strictMono_tendsto_integral_inner_of_eLpNorm_le`), and the `uₖ` have a
   weak limit `u` in the reflexive space `W^{2,p}(Ω)`, with values and gradients converging in
@@ -161,26 +164,29 @@ local notation "E" => EuclideanSpace ℝ (Fin (n + 1))
 the hypotheses on `A`, `b` and `c`, with the bounds `max 1 Λ` and `min 1 λ` on the principal
 part. -/
 private theorem lineMap_coefficients {Omega : Opens E} {A : E → E →L[ℝ] E} (hA : MemVMO A volume)
-    {Λ : ℝ≥0} (hAΛ : ∀ y, ‖A y‖ ≤ Λ) {W : Set E} {lam : ℝ}
-    (hell : ∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) {b : E → E} {β : ℝ}
+    {Λ : ℝ≥0} (hAΛ : ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖A x‖ ≤ Λ) {lam : ℝ}
+    (hell : ∀ᵐ x ∂volume.restrict (Omega : Set E), ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ)
+    {b : E → E} {β : ℝ}
     (hb : AEStronglyMeasurable b (volume.restrict (Omega : Set E)))
     (hbβ : ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β) {c₀ : E → ℝ} {κ : ℝ}
     (hc : AEStronglyMeasurable c₀ (volume.restrict (Omega : Set E)))
     (hcκ : ∀ᵐ x ∂volume.restrict (Omega : Set E), |c₀ x| ≤ κ)
     (hc0 : ∀ᵐ x ∂volume.restrict (Omega : Set E), c₀ x ≤ 0) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
     MemVMO (fun x => (1 - t) • ContinuousLinearMap.id ℝ E + t • A x) volume ∧
-      (∀ y, ‖(1 - t) • ContinuousLinearMap.id ℝ E + t • A y‖ ≤ max 1 Λ) ∧
-      (∀ y ∈ W, ∀ ξ,
-        min 1 lam * ‖ξ‖ ^ 2 ≤ ⟪((1 - t) • ContinuousLinearMap.id ℝ E + t • A y) ξ, ξ⟫_ℝ) ∧
+      (∀ᵐ x ∂volume.restrict (Omega : Set E),
+        ‖(1 - t) • ContinuousLinearMap.id ℝ E + t • A x‖ ≤ (max 1 Λ : ℝ≥0)) ∧
+      (∀ᵐ x ∂volume.restrict (Omega : Set E), ∀ ξ,
+        min 1 lam * ‖ξ‖ ^ 2 ≤ ⟪((1 - t) • ContinuousLinearMap.id ℝ E + t • A x) ξ, ξ⟫_ℝ) ∧
       AEStronglyMeasurable (fun x => t • b x) (volume.restrict (Omega : Set E)) ∧
       (∀ᵐ x ∂volume.restrict (Omega : Set E), ‖t • b x‖ ≤ β) ∧
       AEStronglyMeasurable (fun x => t * c₀ x) (volume.restrict (Omega : Set E)) ∧
       (∀ᵐ x ∂volume.restrict (Omega : Set E), |t * c₀ x| ≤ κ) ∧
       ∀ᵐ x ∂volume.restrict (Omega : Set E), t * c₀ x ≤ 0 :=
   ⟨(memVMO_const _).add (hA.const_smul t),
-    fun y => by simpa using ContinuousLinearMap.norm_one_sub_smul_id_add_smul_le (hAΛ y) ht,
-    fun y hy => ContinuousLinearMap.min_one_mul_norm_sq_le_inner_one_sub_smul_id_add_smul_apply
-      (hell y hy) ht,
+    hAΛ.mono fun x hx => by
+      simpa using ContinuousLinearMap.norm_one_sub_smul_id_add_smul_le hx ht,
+    hell.mono fun x hx =>
+      ContinuousLinearMap.min_one_mul_norm_sq_le_inner_one_sub_smul_id_add_smul_apply hx ht,
     hb.const_smul t,
     hbβ.mono fun x hx => by
       rw [norm_smul, Real.norm_of_nonneg ht.1]
@@ -201,8 +207,9 @@ private theorem isCompactOperator_valueL_of_hasC11GraphBoundary {Omega : Opens E
 continuous linear maps `W^{2,p}(Ω) → Lᵖ(Ω)`, the endpoints of the segment along which the method
 of continuity runs. -/
 private theorem exists_laplacian_and_traceCLM_comp_add_inner_add_mul {Omega : Opens E}
-    {A : E → E →L[ℝ] E} (hA : MemVMO A volume) {Λ : ℝ≥0} (hAΛ : ∀ y, ‖A y‖ ≤ Λ) {b : E → E}
-    {β : ℝ} (hb : AEStronglyMeasurable b (volume.restrict (Omega : Set E)))
+    {A : E → E →L[ℝ] E} (hA : MemVMO A volume) {Λ : ℝ≥0}
+    (hAΛ : ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖A x‖ ≤ Λ) {b : E → E} {β : ℝ}
+    (hb : AEStronglyMeasurable b (volume.restrict (Omega : Set E)))
     (hbβ : ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β) {c₀ : E → ℝ} {κ : ℝ}
     (hc : AEStronglyMeasurable c₀ (volume.restrict (Omega : Set E)))
     (hcκ : ∀ᵐ x ∂volume.restrict (Omega : Set E), |c₀ x| ≤ κ) :
@@ -220,7 +227,7 @@ private theorem exists_laplacian_and_traceCLM_comp_add_inner_add_mul {Omega : Op
     aestronglyMeasurable_const (ae_of_all _ fun _ => by simp)
   obtain ⟨T₁, hT₁⟩ := exists_continuousLinearMap_traceCLM_comp_add_inner_add_mul (p := p)
     (Omega := Omega) hA.memBMO.locallyIntegrable.aestronglyMeasurable.restrict
-    (ae_of_all _ fun y => hAΛ y) hb hbβ hc hcκ
+    hAΛ hb hbβ hc hcκ
   exact ⟨T₀, T₁, fun u => (hT₀ u).mono fun x hx => by simpa using hx, hT₁⟩
 
 /-- Peetre's argument for the Dirichlet problem with VMO coefficients: uniqueness of solutions in
@@ -229,9 +236,10 @@ private theorem exists_laplacian_and_traceCLM_comp_add_inner_add_mul {Omega : Op
 private theorem exists_norm_le_of_memVMO_of_eq_zero (hp : 1 < p) (hp_top : p ≠ ⊤)
     {Omega : Opens E} (hΩ : Bornology.IsBounded (Omega : Set E))
     (hbdry : (Omega : Set E).HasC11GraphBoundary)
-    {A : E → E →L[ℝ] E} (hA : MemVMO A volume) {Λ : ℝ≥0} (hAΛ : ∀ y, ‖A y‖ ≤ Λ) {W : Set E}
-    (hW : IsOpen W) (hΩW : closure (Omega : Set E) ⊆ W) {lam : ℝ} (hlam : 0 < lam)
-    (hell : ∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) {b : E → E} {β : ℝ}
+    {A : E → E →L[ℝ] E} (hA : MemVMO A volume) {Λ : ℝ≥0}
+    (hAΛ : ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖A x‖ ≤ Λ) {lam : ℝ} (hlam : 0 < lam)
+    (hell : ∀ᵐ x ∂volume.restrict (Omega : Set E), ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ)
+    {b : E → E} {β : ℝ}
     (hb : AEStronglyMeasurable b (volume.restrict (Omega : Set E)))
     (hbβ : ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β) {c₀ : E → ℝ} {κ : ℝ}
     (hc : AEStronglyMeasurable c₀ (volume.restrict (Omega : Set E)))
@@ -248,10 +256,10 @@ private theorem exists_norm_le_of_memVMO_of_eq_zero (hp : 1 < p) (hp_top : p ≠
       ‖u‖ ≤ C * ‖f‖ := by
   obtain ⟨T, hTae⟩ := exists_continuousLinearMap_traceCLM_comp_add_inner_add_mul (p := p)
     (Omega := Omega) hA.memBMO.locallyIntegrable.aestronglyMeasurable.restrict
-    (ae_of_all _ fun y => hAΛ y) hb hbβ hc hcκ
+    hAΛ hb hbβ hc hcκ
   -- Theorem 9.14 for VMO coefficients.
   obtain ⟨D, hD⟩ := exists_norm_le_of_memVMO_of_lipschitzWith_fderiv_graph hp hp_top hΩ hbdry hA
-    hAΛ hW hΩW hlam hell hb hbβ hc hcκ
+    hAΛ hlam hell hb hbβ hc hcκ
   -- `T` is injective on zero boundary values, hence bounded below there.
   obtain ⟨κ', hκ', hκb⟩ := exists_pos_mul_norm_le_of_mem_w1p0Submodule_of_isCompactOperator
     (isCompactOperator_valueL_of_hasC11GraphBoundary hΩ hbdry) T
@@ -271,9 +279,10 @@ the Aleksandrov–Bakelman–Pucci maximum principle gives uniqueness. -/
 private theorem exists_norm_le_of_memVMO_of_lt (hpn : ((n + 1 : ℕ) : ℝ≥0∞) < p)
     (hp_top : p ≠ ⊤) {Omega : Opens E}
     (hΩ : Bornology.IsBounded (Omega : Set E)) (hbdry : (Omega : Set E).HasC11GraphBoundary)
-    {A : E → E →L[ℝ] E} (hA : MemVMO A volume) {Λ : ℝ≥0} (hAΛ : ∀ y, ‖A y‖ ≤ Λ) {W : Set E}
-    (hW : IsOpen W) (hΩW : closure (Omega : Set E) ⊆ W) {lam : ℝ} (hlam : 0 < lam)
-    (hell : ∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) {b : E → E} {β : ℝ}
+    {A : E → E →L[ℝ] E} (hA : MemVMO A volume) {Λ : ℝ≥0}
+    (hAΛ : ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖A x‖ ≤ Λ) {lam : ℝ} (hlam : 0 < lam)
+    (hell : ∀ᵐ x ∂volume.restrict (Omega : Set E), ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ)
+    {b : E → E} {β : ℝ}
     (hb : AEStronglyMeasurable b (volume.restrict (Omega : Set E)))
     (hbβ : ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β) {c₀ : E → ℝ} {κ : ℝ}
     (hc : AEStronglyMeasurable c₀ (volume.restrict (Omega : Set E)))
@@ -287,13 +296,10 @@ private theorem exists_norm_le_of_memVMO_of_lt (hpn : ((n + 1 : ℕ) : ℝ≥0�
       ‖u‖ ≤ C * ‖f‖ := by
   have hL : (Omega : Set E).IsLipschitzDomain (EuclideanSpace ℝ (Fin n)) :=
     hbdry.hasLipschitzGraphBoundary.isLipschitzDomain finrank_euclideanSpace_fin
-  have hell' : ∀ᵐ x ∂volume.restrict (Omega : Set E), ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ :=
-    (ae_restrict_mem Omega.isOpen.measurableSet).mono fun y hy =>
-      hell y (hΩW (subset_closure hy))
   exact exists_norm_le_of_memVMO_of_eq_zero ((Nat.one_le_cast.2 (Nat.le_add_left 1 n)).trans_lt hpn)
-    hp_top hΩ hbdry hA hAΛ hW hΩW hlam hell hb hbβ hc hcκ fun u hu0 heq =>
+    hp_top hΩ hbdry hA hAΛ hlam hell hb hbβ hc hcκ fun u hu0 heq =>
       eq_zero_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_zero_of_uniformlyElliptic
-        (by rw [finrank_euclideanSpace_fin]; exact hpn.le) hp_top hΩ hL hlam hell' hbβ hc0 hu0 heq
+        (by rw [finrank_euclideanSpace_fin]; exact hpn.le) hp_top hΩ hL hlam hell hbβ hc0 hu0 heq
 
 /-- The Dirichlet problem in `W^{2,p}` for VMO coefficients for `n + 1 < p`, by the method of
 continuity from the Laplacian: if `T₀` and `T₁` realize `Δ` and `L` on `W^{2,p}(Ω)`, each
@@ -302,9 +308,10 @@ below on `W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)`. -/
 private theorem existsUnique_of_memVMO_of_lt (hpn : ((n + 1 : ℕ) : ℝ≥0∞) < p) (hp_top : p ≠ ⊤)
     {Omega : Opens E}
     (hΩ : Bornology.IsBounded (Omega : Set E)) (hbdry : (Omega : Set E).HasC11GraphBoundary)
-    {A : E → E →L[ℝ] E} (hA : MemVMO A volume) {Λ : ℝ≥0} (hAΛ : ∀ y, ‖A y‖ ≤ Λ) {W : Set E}
-    (hW : IsOpen W) (hΩW : closure (Omega : Set E) ⊆ W) {lam : ℝ} (hlam : 0 < lam)
-    (hell : ∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) {b : E → E} {β : ℝ}
+    {A : E → E →L[ℝ] E} (hA : MemVMO A volume) {Λ : ℝ≥0}
+    (hAΛ : ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖A x‖ ≤ Λ) {lam : ℝ} (hlam : 0 < lam)
+    (hell : ∀ᵐ x ∂volume.restrict (Omega : Set E), ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ)
+    {b : E → E} {β : ℝ}
     (hb : AEStronglyMeasurable b (volume.restrict (Omega : Set E)))
     (hbβ : ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β) {c₀ : E → ℝ} {κ : ℝ}
     (hc : AEStronglyMeasurable c₀ (volume.restrict (Omega : Set E)))
@@ -327,7 +334,7 @@ private theorem existsUnique_of_memVMO_of_lt (hpn : ((n + 1 : ℕ) : ℝ≥0∞)
       (fun t ht => ?_) (fun g => ?_) f)
   · obtain ⟨hAt, hAtΛ, hellt, hbt, hbtβ, hct, hctκ, hct0⟩ :=
       lineMap_coefficients hA hAΛ hell hb hbβ hc hcκ hc0 ht
-    obtain ⟨C, hC⟩ := exists_norm_le_of_memVMO_of_lt hpn hp_top hΩ hbdry hAt hAtΛ hW hΩW
+    obtain ⟨C, hC⟩ := exists_norm_le_of_memVMO_of_lt hpn hp_top hΩ hbdry hAt hAtΛ
       (lt_min one_pos hlam) hellt hbt hbtβ hct hctκ hct0
     exact ⟨C, fun u hu0 => hC u _ hu0
       (ae_traceCLM_comp_add_inner_add_mul_eq_lineMap_apply hT₀' hT₁ t u)⟩
@@ -346,9 +353,10 @@ private theorem exists_norm_le_mul_norm_lineMap_apply_add_norm_valueL (hp : 1 < 
     (hp_top : p ≠ ⊤)
     {Omega : Opens E}
     (hΩ : Bornology.IsBounded (Omega : Set E)) (hbdry : (Omega : Set E).HasC11GraphBoundary)
-    {A : E → E →L[ℝ] E} (hA : MemVMO A volume) {Λ : ℝ≥0} (hAΛ : ∀ y, ‖A y‖ ≤ Λ) {W : Set E}
-    (hW : IsOpen W) (hΩW : closure (Omega : Set E) ⊆ W) {lam : ℝ} (hlam : 0 < lam)
-    (hell : ∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) {b : E → E} {β : ℝ}
+    {A : E → E →L[ℝ] E} (hA : MemVMO A volume) {Λ : ℝ≥0}
+    (hAΛ : ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖A x‖ ≤ Λ) {lam : ℝ} (hlam : 0 < lam)
+    (hell : ∀ᵐ x ∂volume.restrict (Omega : Set E), ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ)
+    {b : E → E} {β : ℝ}
     (hb : AEStronglyMeasurable b (volume.restrict (Omega : Set E)))
     (hbβ : ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β) {c₀ : E → ℝ} {κ : ℝ}
     (hc : AEStronglyMeasurable c₀ (volume.restrict (Omega : Set E)))
@@ -366,7 +374,7 @@ private theorem exists_norm_le_mul_norm_lineMap_apply_add_norm_valueL (hp : 1 < 
   obtain ⟨hAt, hAtΛ, hellt, hbt, hbtβ, hct, hctκ, -⟩ :=
     lineMap_coefficients hA hAΛ hell hb hbβ hc hcκ hc0 ht
   obtain ⟨D, hD⟩ := exists_norm_le_of_memVMO_of_lipschitzWith_fderiv_graph hp hp_top hΩ hbdry
-    hAt hAtΛ hW hΩW (lt_min one_pos hlam) hellt hbt hbtβ hct hctκ
+    hAt hAtΛ (lt_min one_pos hlam) hellt hbt hbtβ hct hctκ
   refine ⟨D, fun u hu0 => ?_⟩
   rw [valueL_apply]
   exact hD u _ (mem_firstOrderW1p0Submodule.1 hu0)
@@ -380,9 +388,10 @@ private theorem exists_mem_firstOrderW1p0Submodule_lineMap_apply_eq_of_mem_simpl
     (hp_top : p ≠ ⊤)
     {Omega : Opens E}
     (hΩ : Bornology.IsBounded (Omega : Set E)) (hbdry : (Omega : Set E).HasC11GraphBoundary)
-    {A : E → E →L[ℝ] E} (hA : MemVMO A volume) {Λ : ℝ≥0} (hAΛ : ∀ y, ‖A y‖ ≤ Λ) {W : Set E}
-    (hW : IsOpen W) (hΩW : closure (Omega : Set E) ⊆ W) {lam : ℝ} (hlam : 0 < lam)
-    (hell : ∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) {b : E → E} {β : ℝ}
+    {A : E → E →L[ℝ] E} (hA : MemVMO A volume) {Λ : ℝ≥0}
+    (hAΛ : ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖A x‖ ≤ Λ) {lam : ℝ} (hlam : 0 < lam)
+    (hell : ∀ᵐ x ∂volume.restrict (Omega : Set E), ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ)
+    {b : E → E} {β : ℝ}
     (hb : AEStronglyMeasurable b (volume.restrict (Omega : Set E)))
     (hbβ : ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β) {c₀ : E → ℝ} {κ : ℝ}
     (hc : AEStronglyMeasurable c₀ (volume.restrict (Omega : Set E)))
@@ -410,33 +419,32 @@ private theorem exists_mem_firstOrderW1p0Submodule_lineMap_apply_eq_of_mem_simpl
       (Lp.simpleFunc.toSimpleFunc_eq_toFun ⟨g, hg⟩)).mono_exponent le_top
   obtain ⟨u, ⟨hu0, hu⟩, -⟩ := existsUnique_of_memVMO_of_lt
     ((Nat.cast_lt.2 (Nat.lt_succ_self (n + 1))).trans_le (le_max_right _ _))
-    (max_ne_top hp_top (ENNReal.natCast_ne_top _)) hΩ hbdry hAt hAtΛ hW hΩW
+    (max_ne_top hp_top (ENNReal.natCast_ne_top _)) hΩ hbdry hAt hAtΛ
     (lt_min one_pos hlam) hellt hbt hbtβ hct hctκ hct0 (hgq.toLp g)
   -- Lower the exponent of the solution from `q` to `p`.
   set v := ofExponentLEL hpq 2 u
   refine ⟨v, mem_firstOrderW1p0Submodule.2 (firstOrder_ofExponentLEL_mem_w1p0Submodule hpq hu0),
     Lp.ext ?_⟩
   filter_upwards [ae_traceCLM_comp_add_inner_add_mul_eq_lineMap_apply hT₀ hT₁ t v,
-    iteratedGradient_ofExponentLEL_ae hpq 1 u, iteratedGradient_lowerOrder_ofExponentLEL_ae hpq 0 u,
-    value_ofExponentLEL_ae hpq 2 u, hu,
-    hgq.coeFn_toLp] with x h₁ h₂ h₃ h₄ h₅ h₆
-  rw [← h₁, h₂, h₃, h₄, h₅, h₆]
+    ae_traceCLM_comp_ofExponentLEL_add_inner_add_mul_eq hpq hu, hgq.coeFn_toLp] with x h₁ h₂ h₃
+  rw [← h₁, h₂, h₃]
 
-/-- **The Dirichlet problem in `W^{2,p}` for VMO coefficients** (Chiarenza–Frasca–Longo,
-Theorem 4.4). Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,1}` graph boundary
-(`Set.HasC11GraphBoundary`), and let `1 < p < ∞`. Let `A` be a field of endomorphisms of
-`ℝ^{n+1}` of vanishing mean oscillation, neither symmetric nor continuous in general, bounded by
-`Λ` and elliptic with constant `λ > 0` on an open set `W` containing `closure Ω`; let `b` and `c`
-be measurable and bounded on `Ω`, with `c ≤ 0`. Then for every `f ∈ Lᵖ(Ω)` there is exactly one
+/-- **The Dirichlet problem in `W^{2,p}` for VMO coefficients** (Chiarenza–Frasca–Longo, Theorem
+4.4). Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,1}` graph boundary
+(`Set.HasC11GraphBoundary`), and let `1 < p < ∞`. Let `A` be a field of endomorphisms of `ℝ^{n+1}`
+of vanishing mean oscillation, neither symmetric nor continuous in general, bounded by `Λ` and
+elliptic with constant `λ > 0` almost everywhere on `Ω`; let `b` and `c` be measurable and bounded
+on `Ω`, with `c ≤ 0`. Then for every `f ∈ Lᵖ(Ω)` there is exactly one
 `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` with `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f` almost everywhere on `Ω`.
 Its norm is bounded by a multiple of `‖f‖`
 (`TauCeti.PDE.exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_memVMO`). -/
 theorem existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_add_mul_eq_of_memVMO
     (hp : 1 < p) (hp_top : p ≠ ⊤) {Omega : Opens E}
     (hΩ : Bornology.IsBounded (Omega : Set E)) (hbdry : (Omega : Set E).HasC11GraphBoundary)
-    {A : E → E →L[ℝ] E} (hA : MemVMO A volume) {Λ : ℝ≥0} (hAΛ : ∀ y, ‖A y‖ ≤ Λ) {W : Set E}
-    (hW : IsOpen W) (hΩW : closure (Omega : Set E) ⊆ W) {lam : ℝ} (hlam : 0 < lam)
-    (hell : ∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) {b : E → E} {β : ℝ}
+    {A : E → E →L[ℝ] E} (hA : MemVMO A volume) {Λ : ℝ≥0}
+    (hAΛ : ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖A x‖ ≤ Λ) {lam : ℝ} (hlam : 0 < lam)
+    (hell : ∀ᵐ x ∂volume.restrict (Omega : Set E), ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ)
+    {b : E → E} {β : ℝ}
     (hb : AEStronglyMeasurable b (volume.restrict (Omega : Set E)))
     (hbβ : ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β) {c₀ : E → ℝ} {κ : ℝ}
     (hc : AEStronglyMeasurable c₀ (volume.restrict (Omega : Set E)))
@@ -463,10 +471,10 @@ theorem existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_ad
       (firstOrderW1p0Submodule volume Omega p 1)
       (isCompactOperator_valueL_of_hasC11GraphBoundary hΩ hbdry)
       (fun t ht => exists_norm_le_mul_norm_lineMap_apply_add_norm_valueL hp hp_top hΩ hbdry hA hAΛ
-        hW hΩW hlam hell hb hbβ hc hcκ hc0 hT₀' hT₁ ht)
+        hlam hell hb hbβ hc hcκ hc0 hT₀' hT₁ ht)
       (Lp.simpleFunc.dense hp_top)
       (fun t ht g hg => exists_mem_firstOrderW1p0Submodule_lineMap_apply_eq_of_mem_simpleFunc hp_top
-        hΩ hbdry hA hAΛ hW hΩW hlam hell hb hbβ hc hcκ hc0 hT₀' hT₁ ht hg) hinj f
+        hΩ hbdry hA hAΛ hlam hell hb hbβ hc hcκ hc0 hT₀' hT₁ ht hg) hinj f
   refine ⟨u, ⟨mem_firstOrderW1p0Submodule.1 hu0,
     (eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq hT₁ u f).1 hu⟩, fun v ⟨hv0, hv⟩ => ?_⟩
   exact huniq v ⟨mem_firstOrderW1p0Submodule.2 hv0,
@@ -477,9 +485,10 @@ theorem existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_ad
 private theorem eq_zero_of_traceCLM_comp_add_inner_add_mul_eq_zero_of_memVMO (hp : 1 < p)
     (hp_top : p ≠ ⊤) {Omega : Opens E} (hΩ : Bornology.IsBounded (Omega : Set E))
     (hbdry : (Omega : Set E).HasC11GraphBoundary) {A : E → E →L[ℝ] E} (hA : MemVMO A volume)
-    {Λ : ℝ≥0} (hAΛ : ∀ y, ‖A y‖ ≤ Λ) {W : Set E} (hW : IsOpen W)
-    (hΩW : closure (Omega : Set E) ⊆ W) {lam : ℝ} (hlam : 0 < lam)
-    (hell : ∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) {b : E → E} {β : ℝ}
+    {Λ : ℝ≥0} (hAΛ : ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖A x‖ ≤ Λ) {lam : ℝ}
+    (hlam : 0 < lam)
+    (hell : ∀ᵐ x ∂volume.restrict (Omega : Set E), ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ)
+    {b : E → E} {β : ℝ}
     (hb : AEStronglyMeasurable b (volume.restrict (Omega : Set E)))
     (hbβ : ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β) {c₀ : E → ℝ} {κ : ℝ}
     (hc : AEStronglyMeasurable c₀ (volume.restrict (Omega : Set E)))
@@ -492,10 +501,10 @@ private theorem eq_zero_of_traceCLM_comp_add_inner_add_mul_eq_zero_of_memVMO (hp
     u = 0 := by
   obtain ⟨T, hTae⟩ := exists_continuousLinearMap_traceCLM_comp_add_inner_add_mul (p := p)
     (Omega := Omega) hA.memBMO.locallyIntegrable.aestronglyMeasurable.restrict
-    (ae_of_all _ fun y => hAΛ y) hb hbβ hc hcκ
+    hAΛ hb hbβ hc hcκ
   -- `u` and `0` both solve the problem with datum `0`.
   refine (existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_add_mul_eq_of_memVMO
-    hp hp_top hΩ hbdry hA hAΛ hW hΩW hlam hell hb hbβ hc hcκ hc0 0).unique
+    hp hp_top hΩ hbdry hA hAΛ hlam hell hb hbβ hc hcκ hc0 0).unique
     ⟨hu0, ?_⟩
     ⟨by rw [← firstOrderL_apply, map_zero]; exact zero_mem _,
       (eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq hTae 0 0).1 (map_zero T)⟩
@@ -504,18 +513,19 @@ private theorem eq_zero_of_traceCLM_comp_add_inner_add_mul_eq_zero_of_memVMO (hp
 
 /-- **The a priori estimate for the Dirichlet problem with VMO coefficients**
 (Chiarenza–Frasca–Longo, Theorem 4.4; Gilbarg–Trudinger, Lemma 9.17, for continuous coefficients).
-Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,1}` graph boundary, and let `1 < p < ∞`. Let
-`A` be bounded by `Λ` and of vanishing mean oscillation on all of `ℝ^{n+1}`, and elliptic with
-constant `λ > 0` on an open set `W ⊇ closure Ω`; let `b` and `c` be measurable and bounded on `Ω`,
-with `c ≤ 0`. Then there is `C` such that every `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` solving
+Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,1}` graph boundary, and let `1 < p < ∞`. Let `A`
+be of vanishing mean oscillation on `ℝ^{n+1}`, and bounded by `Λ` and elliptic with constant `λ > 0`
+almost everywhere on `Ω`; let `b` and `c` be measurable and bounded on `Ω`, with `c ≤ 0`. Then there
+is `C` such that every `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` solving
 `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ Lᵖ(Ω)` almost everywhere on `Ω` satisfies
 `‖u‖_{W^{2,p}(Ω)} ≤ C ‖f‖_{Lᵖ(Ω)}`. -/
 theorem exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_memVMO
     (hp : 1 < p) (hp_top : p ≠ ⊤) {Omega : Opens E}
     (hΩ : Bornology.IsBounded (Omega : Set E)) (hbdry : (Omega : Set E).HasC11GraphBoundary)
-    {A : E → E →L[ℝ] E} (hA : MemVMO A volume) {Λ : ℝ≥0} (hAΛ : ∀ y, ‖A y‖ ≤ Λ) {W : Set E}
-    (hW : IsOpen W) (hΩW : closure (Omega : Set E) ⊆ W) {lam : ℝ} (hlam : 0 < lam)
-    (hell : ∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) {b : E → E} {β : ℝ}
+    {A : E → E →L[ℝ] E} (hA : MemVMO A volume) {Λ : ℝ≥0}
+    (hAΛ : ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖A x‖ ≤ Λ) {lam : ℝ} (hlam : 0 < lam)
+    (hell : ∀ᵐ x ∂volume.restrict (Omega : Set E), ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ)
+    {b : E → E} {β : ℝ}
     (hb : AEStronglyMeasurable b (volume.restrict (Omega : Set E)))
     (hbβ : ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β) {c₀ : E → ℝ} {κ : ℝ}
     (hc : AEStronglyMeasurable c₀ (volume.restrict (Omega : Set E)))
@@ -527,9 +537,9 @@ theorem exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of
         traceCLM ℝ E (A x ∘L iteratedGradient 1 u x) +
           ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c₀ x * value 2 u x = f x) →
       ‖u‖ ≤ C * ‖f‖ :=
-  exists_norm_le_of_memVMO_of_eq_zero hp hp_top hΩ hbdry hA hAΛ hW hΩW hlam hell hb hbβ hc hcκ
+  exists_norm_le_of_memVMO_of_eq_zero hp hp_top hΩ hbdry hA hAΛ hlam hell hb hbβ hc hcκ
     fun _ hu0 heq => eq_zero_of_traceCLM_comp_add_inner_add_mul_eq_zero_of_memVMO hp hp_top hΩ hbdry
-      hA hAΛ hW hΩW hlam hell hb hbβ hc hcκ hc0 hu0 heq
+      hA hAΛ hlam hell hb hbβ hc hcκ hc0 hu0 heq
 
 /-- The last step of the estimates uniform in the VMO modulus: the a priori estimate
 `‖u‖ ≤ C (‖f‖ + ‖u‖_{Lᵖ})` and the bound `‖u‖_{Lᵖ} ≤ D ‖f‖` give `‖u‖ ≤ max C 0 (1 + D) ‖f‖`. -/
@@ -542,37 +552,36 @@ private theorem le_max_mul_one_add_mul_of_le_mul_add {a v g C D : ℝ} (hu : a �
 
 /-- **The a priori estimate for the Dirichlet problem with a drift, uniformly in the VMO modulus,
 for `p ≥ n + 1`** (Chiarenza–Frasca–Longo, Theorem 4.4). Let `Ω ⊆ ℝ^{n+1}` be a bounded open set
-with `C^{1,1}` graph boundary, let `W` be an open set containing the closure of `Ω`, let
-`n + 1 ≤ p < ∞` with `1 < p`, and fix `λ > 0` and bounds `Λ`, `β`, `κ`. There is a threshold
-`δ > 0` such that for every radius `r₀ > 0` there is a constant `C` with the following property.
-Let `A` be a measurable field of endomorphisms of `ℝ^{n+1}`, neither symmetric nor continuous in
-general, bounded by `Λ` on `ℝ^{n+1}` and elliptic with constant `λ` on `W`, whose VMO modulus
-satisfies
-`η_A(r₀) ≤ δ`, and let `b`, `c` be measurable with `‖b‖ ≤ β`, `|c| ≤ κ` and `c ≤ 0` almost
-everywhere on `Ω`. Then every `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` solving
-`tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ Lᵖ(Ω)` almost everywhere on `Ω` satisfies
+with `C^{1,1}` graph boundary, let `n + 1 ≤ p < ∞` with `1 < p`, and fix `λ > 0` and bounds `Λ`,
+`β`, `κ`. There is a threshold `δ > 0` such that for every radius `r₀ > 0` there is a constant `C`
+with the following property. Let `A` be a measurable field of endomorphisms of `ℝ^{n+1}`, neither
+symmetric nor continuous in general, bounded by `Λ` and elliptic with constant `λ` almost everywhere
+on `Ω`, whose VMO modulus on `ℝ^{n+1}` satisfies `η_A(r₀) ≤ δ`, and let `b`, `c` be measurable with
+`‖b‖ ≤ β`, `|c| ≤ κ` and `c ≤ 0` almost everywhere on `Ω`. Then every
+`u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` solving `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ Lᵖ(Ω)` almost everywhere
+on `Ω` satisfies
 
 `‖u‖_{W^{2,p}(Ω)} ≤ C ‖f‖_{Lᵖ(Ω)}`.
 
-The threshold depends only on `Ω`, `W`, `p`, `λ`, `Λ`, `β` and `κ`, and the constant only on these
-and `r₀`: one constant serves for all coefficient fields sharing a VMO modulus, which is how the
+The threshold depends only on `Ω`, `p`, `λ`, `Λ`, `β` and `κ`, and the constant only on these and
+`r₀`: one constant serves for all coefficient fields sharing a VMO modulus, which is how the
 constant of Chiarenza–Frasca–Longo depends on the coefficients. The compact error `‖u‖_{Lᵖ}` of the
-global estimate is removed by the Aleksandrov–Bakelman–Pucci estimate with a drift, which needs
-`p` at least the dimension `n + 1`. For every `1 < p < ∞`, with a constant depending on a whole
-VMO modulus, see
+global estimate is removed by the Aleksandrov–Bakelman–Pucci estimate with a drift, which needs `p`
+at least the dimension `n + 1`. For every `1 < p < ∞`, with a constant depending on a whole VMO
+modulus, see
 `exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_forall_vmoModulus_le`;
 with a threshold and a constant depending on a single radius `r₀`, see
-`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le`
-in `Dirichlet/SmallMeanOscillation.lean`; for a single field of vanishing mean oscillation see
+`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le` in
+`Dirichlet/SmallMeanOscillation.lean`; for a single field of vanishing mean oscillation see
 `TauCeti.PDE.exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_memVMO`. -/
 theorem exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le_of_le
     (hp : 1 < p) (hpn : ((n + 1 : ℕ) : ℝ≥0∞) ≤ p) (hp_top : p ≠ ⊤) {Omega : Opens E}
     (hΩ : Bornology.IsBounded (Omega : Set E)) (hbdry : (Omega : Set E).HasC11GraphBoundary)
-    {W : Set E} (hW : IsOpen W) (hΩW : closure (Omega : Set E) ⊆ W) (Λ : ℝ≥0) {lam : ℝ}
-    (hlam : 0 < lam) (β κ : ℝ) :
+    (Λ : ℝ≥0) {lam : ℝ} (hlam : 0 < lam) (β κ : ℝ) :
     ∃ δ : ℝ, 0 < δ ∧ ∀ {r₀ : ℝ}, 0 < r₀ → ∃ C : ℝ, ∀ {A : E → E →L[ℝ] E},
-      AEStronglyMeasurable A volume → (∀ y, ‖A y‖ ≤ Λ) →
-      (∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) →
+      AEStronglyMeasurable A volume →
+      (∀ᵐ x ∂volume.restrict (Omega : Set E), ‖A x‖ ≤ Λ) →
+      (∀ᵐ x ∂volume.restrict (Omega : Set E), ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ) →
       vmoModulus A volume r₀ ≤ ENNReal.ofReal δ →
       ∀ {b : E → E} {c₀ : E → ℝ}, AEStronglyMeasurable b (volume.restrict (Omega : Set E)) →
         (∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β) →
@@ -587,7 +596,7 @@ theorem exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of
         ‖u‖ ≤ C * ‖f‖ := by
   -- The a priori estimate with the compact error `‖u‖_{Lᵖ}`, uniformly in the VMO modulus.
   obtain ⟨δ, hδ, hunif⟩ := exists_norm_le_of_vmoModulus_le_of_lipschitzWith_fderiv_graph hp
-    hp_top hΩ hbdry hW hΩW Λ hlam β κ
+    hp_top hΩ hbdry Λ hlam β κ
   -- The Aleksandrov–Bakelman–Pucci bound `‖u‖_{Lᵖ} ≤ D ‖f‖_{Lᵖ}`, uniformly in the coefficients.
   obtain ⟨D, hD⟩ :=
     exists_norm_value_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_isLipschitzDomain
@@ -598,37 +607,35 @@ theorem exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of
   refine ⟨max C 0 * (1 + D),
     fun {A} hAm hAΛ hell hη {b c₀} hb hbβ hc hcκ hc0 u f hu0 heq => ?_⟩
   have hu := hC hAm hAΛ hell hη hb hbβ hc hcκ u f hu0 heq
-  have hv := hD ((ae_restrict_mem Omega.isOpen.measurableSet).mono fun x hx =>
-    hell x (hΩW (subset_closure hx))) hbβ hc0 u f hu0 heq
+  have hv := hD hell hbβ hc0 u f hu0 heq
   exact le_max_mul_one_add_mul_of_le_mul_add hu hv (norm_nonneg _) (norm_nonneg _)
 
 /-- **The a priori estimate for the Dirichlet problem, uniformly in the VMO modulus, for
 `p ≥ n + 1`** (Chiarenza–Frasca–Longo, Theorem 4.4). Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with
-`C^{1,1}` graph boundary, let `W` be an open set containing the closure of `Ω`, let
-`n + 1 ≤ p < ∞` with `1 < p`, and fix `λ > 0` and bounds `Λ`, `κ`. There is a threshold `δ > 0`
-such that for every radius `r₀ > 0` there is a constant `C` with the following property. Let `A`
-be a measurable field of endomorphisms of `ℝ^{n+1}`, neither symmetric nor continuous in general,
-bounded by `Λ` on `ℝ^{n+1}` and elliptic with constant `λ` on `W`, whose VMO modulus satisfies
-`η_A(r₀) ≤ δ`, and let `c` be measurable with `|c| ≤ κ` and `c ≤ 0` almost everywhere on `Ω`. Then
-every `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` solving `tr (A ∘ D²u) + c u = f ∈ Lᵖ(Ω)` almost everywhere
-on `Ω` satisfies
+`C^{1,1}` graph boundary, let `n + 1 ≤ p < ∞` with `1 < p`, and fix `λ > 0` and bounds `Λ`, `κ`.
+There is a threshold `δ > 0` such that for every radius `r₀ > 0` there is a constant `C` with the
+following property. Let `A` be a measurable field of endomorphisms of `ℝ^{n+1}`, neither symmetric
+nor continuous in general, bounded by `Λ` and elliptic with constant `λ` almost everywhere on `Ω`,
+whose VMO modulus on `ℝ^{n+1}` satisfies `η_A(r₀) ≤ δ`, and let `c` be measurable with `|c| ≤ κ` and
+`c ≤ 0` almost everywhere on `Ω`. Then every `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` solving
+`tr (A ∘ D²u) + c u = f ∈ Lᵖ(Ω)` almost everywhere on `Ω` satisfies
 
 `‖u‖_{W^{2,p}(Ω)} ≤ C ‖f‖_{Lᵖ(Ω)}`.
 
-The threshold depends only on `Ω`, `W`, `p`, `λ`, `Λ` and `κ`, and the constant only on these and
-`r₀`: one constant serves for all coefficient fields sharing a VMO modulus, which is how the
-constant of Chiarenza–Frasca–Longo depends on the coefficients. This is the case `b = 0` of
-`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le_of_le`.
-For every `1 < p < ∞`, with a constant depending on a whole VMO modulus and with a drift, see
+The threshold depends only on `Ω`, `p`, `λ`, `Λ` and `κ`, and the constant only on these and `r₀`:
+one constant serves for all coefficient fields sharing a VMO modulus, which is how the constant of
+Chiarenza–Frasca–Longo depends on the coefficients. This is the case `b = 0` of
+`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le_of_le`. For
+every `1 < p < ∞`, with a constant depending on a whole VMO modulus and with a drift, see
 `exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_forall_vmoModulus_le`. -/
 theorem exists_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_vmoModulus_le
     (hp : 1 < p) (hpn : ((n + 1 : ℕ) : ℝ≥0∞) ≤ p) (hp_top : p ≠ ⊤) {Omega : Opens E}
     (hΩ : Bornology.IsBounded (Omega : Set E)) (hbdry : (Omega : Set E).HasC11GraphBoundary)
-    {W : Set E} (hW : IsOpen W) (hΩW : closure (Omega : Set E) ⊆ W) (Λ : ℝ≥0) {lam : ℝ}
-    (hlam : 0 < lam) (κ : ℝ) :
+    (Λ : ℝ≥0) {lam : ℝ} (hlam : 0 < lam) (κ : ℝ) :
     ∃ δ : ℝ, 0 < δ ∧ ∀ {r₀ : ℝ}, 0 < r₀ → ∃ C : ℝ, ∀ {A : E → E →L[ℝ] E},
-      AEStronglyMeasurable A volume → (∀ y, ‖A y‖ ≤ Λ) →
-      (∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) →
+      AEStronglyMeasurable A volume →
+      (∀ᵐ x ∂volume.restrict (Omega : Set E), ‖A x‖ ≤ Λ) →
+      (∀ᵐ x ∂volume.restrict (Omega : Set E), ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ) →
       vmoModulus A volume r₀ ≤ ENNReal.ofReal δ →
       ∀ {c₀ : E → ℝ}, AEStronglyMeasurable c₀ (volume.restrict (Omega : Set E)) →
         (∀ᵐ x ∂volume.restrict (Omega : Set E), |c₀ x| ≤ κ) →
@@ -640,7 +647,7 @@ theorem exists_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_vmoModulu
         ‖u‖ ≤ C * ‖f‖ := by
   obtain ⟨δ, hδ, h⟩ :=
     exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le_of_le hp
-      hpn hp_top hΩ hbdry hW hΩW Λ hlam 0 κ
+      hpn hp_top hΩ hbdry Λ hlam 0 κ
   refine ⟨δ, hδ, fun hr₀ => (h hr₀).imp
     fun C hC {A} hAm hAΛ hell hη {c₀} hc hcκ hc0 u f hu0 heq => ?_⟩
   exact hC hAm hAΛ hell hη (b := 0) aestronglyMeasurable_const (ae_of_all _ fun _ => by simp) hc
@@ -648,33 +655,34 @@ theorem exists_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_vmoModulu
 
 /-- **The a priori estimate for the Dirichlet problem with a drift, uniformly in the VMO modulus,
 for `p ≥ n + 1`, with constants depending on the coefficients only through the ellipticity ratio**
-(Chiarenza–Frasca–Longo, Theorem 4.4). Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,1}`
-graph boundary, let `W` be an open set containing the closure of `Ω`, let `n + 1 ≤ p < ∞` with
-`1 < p`, and fix a bound `K` on the ellipticity ratio and bounds `β`, `κ` on the normalized
-lower-order coefficients. There is a threshold `δ > 0` such that for every radius `r₀ > 0` there
-is a constant `C` with the following property. Let `λ > 0`, let `A` be a measurable field of
-endomorphisms of `ℝ^{n+1}`, bounded by `K λ` on `ℝ^{n+1}` and elliptic with constant `λ` on `W`,
-whose VMO modulus satisfies `η_A(r₀) ≤ λ δ`, and let `b`, `c` be measurable with `‖b‖ ≤ β λ`,
-`|c| ≤ κ λ` and `c ≤ 0` almost everywhere on `Ω`. Then every `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)`
-solving `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ Lᵖ(Ω)` almost everywhere on `Ω` satisfies
+(Chiarenza–Frasca–Longo, Theorem 4.4). Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,1}` graph
+boundary, let `n + 1 ≤ p < ∞` with `1 < p`, and fix a bound `K` on the ellipticity ratio and bounds
+`β`, `κ` on the normalized lower-order coefficients. There is a threshold `δ > 0` such that for
+every radius `r₀ > 0` there is a constant `C` with the following property. Let `λ > 0`, let `A` be a
+measurable field of endomorphisms of `ℝ^{n+1}`, bounded by `K λ` and elliptic with constant `λ`
+almost everywhere on `Ω`, whose VMO modulus on `ℝ^{n+1}` satisfies `η_A(r₀) ≤ λ δ`, and let `b`, `c`
+be measurable with `‖b‖ ≤ β λ`, `|c| ≤ κ λ` and `c ≤ 0` almost everywhere on `Ω`. Then every
+`u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` solving `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ Lᵖ(Ω)` almost everywhere
+on `Ω` satisfies
 
 `λ ‖u‖_{W^{2,p}(Ω)} ≤ C ‖f‖_{Lᵖ(Ω)}`.
 
-The threshold depends only on `Ω`, `W`, `p`, `K`, `β` and `κ`, and the constant only on these and
-`r₀`, not on `λ`. This is the normalized form of
-`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le_of_le`:
-the equation is invariant under dividing `A`, `b`, `c` and `f` by `λ`, which turns the
-coefficients into ones with ellipticity constant `1`, bound `K`, VMO modulus `η_A / λ`,
-`‖b‖ / λ ≤ β` and `|c| / λ ≤ κ`. The factor `λ` in the conclusion cannot be dropped: for `A = λ I`
-and `b = 0`, `c = 0` the solution of `λ Δu = f` is `λ⁻¹` times that of `Δu = f`. -/
+The threshold depends only on `Ω`, `p`, `K`, `β` and `κ`, and the constant only on these and `r₀`,
+not on `λ`. This is the normalized form of
+`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le_of_le`: the
+equation is invariant under dividing `A`, `b`, `c` and `f` by `λ`, which turns the coefficients into
+ones with ellipticity constant `1`, bound `K`, VMO modulus `η_A / λ`, `‖b‖ / λ ≤ β` and
+`|c| / λ ≤ κ`. The factor `λ` in the conclusion cannot be dropped: for `A = λ I` and `b = 0`,
+`c = 0` the solution of `λ Δu = f` is `λ⁻¹` times that of `Δu = f`. -/
 theorem
 exists_mul_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le_of_le
     (hp : 1 < p) (hpn : ((n + 1 : ℕ) : ℝ≥0∞) ≤ p) (hp_top : p ≠ ⊤) {Omega : Opens E}
     (hΩ : Bornology.IsBounded (Omega : Set E)) (hbdry : (Omega : Set E).HasC11GraphBoundary)
-    {W : Set E} (hW : IsOpen W) (hΩW : closure (Omega : Set E) ⊆ W) (K : ℝ≥0) (β κ : ℝ) :
+    (K : ℝ≥0) (β κ : ℝ) :
     ∃ δ : ℝ, 0 < δ ∧ ∀ {r₀ : ℝ}, 0 < r₀ → ∃ C : ℝ, ∀ {lam : ℝ}, 0 < lam →
-      ∀ {A : E → E →L[ℝ] E}, AEStronglyMeasurable A volume → (∀ y, ‖A y‖ ≤ K * lam) →
-      (∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) →
+      ∀ {A : E → E →L[ℝ] E}, AEStronglyMeasurable A volume →
+      (∀ᵐ x ∂volume.restrict (Omega : Set E), ‖A x‖ ≤ K * lam) →
+      (∀ᵐ x ∂volume.restrict (Omega : Set E), ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ) →
       vmoModulus A volume r₀ ≤ ENNReal.ofReal (lam * δ) →
       ∀ {b : E → E} {c₀ : E → ℝ}, AEStronglyMeasurable b (volume.restrict (Omega : Set E)) →
         (∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β * lam) →
@@ -690,22 +698,24 @@ exists_mul_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmo
   -- The estimate for ellipticity constant `1`, applied to the coefficients and data divided by `λ`.
   obtain ⟨δ, hδ, hunif⟩ :=
     exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le_of_le hp
-      hpn hp_top hΩ hbdry hW hΩW K one_pos β κ
+      hpn hp_top hΩ hbdry K one_pos β κ
   refine ⟨δ, hδ, fun {r₀} hr₀ => ?_⟩
   obtain ⟨C, hC⟩ := hunif hr₀
   refine ⟨C, fun {lam} hlam {A} hAm hAΛ hell hη {b c₀} hb hbβ hc hcκ hc0 u f hu0 heq => ?_⟩
-  obtain ⟨hAΛ', hell'⟩ := inv_smul_principal_of_le_mul (S := univ) hlam (fun y _ => hAΛ y) hell
+  obtain ⟨hAΛ', hell'⟩ := eventually_inv_smul_principal_of_le_mul hlam hAΛ hell
   have hη' := vmoModulus_inv_smul_le hlam (hη.trans_eq (ENNReal.ofReal_mul hlam.le))
-  obtain ⟨hbβ', hcκ', heq'⟩ := inv_smul_coefficients_of_le_mul hlam hbβ hcκ heq
+  obtain ⟨hbβ', hcκ', heq'⟩ := inv_smul_coefficients_of_le_mul hlam hbβ hcκ
+    (Lp.coeFn_smul lam⁻¹ f) heq
   exact mul_norm_le_of_norm_le_mul_norm_inv_smul hlam
     (hC (A := lam⁻¹ • A) (b := lam⁻¹ • b) (c₀ := fun x => lam⁻¹ * c₀ x) (hAm.const_smul _)
-      (fun y => hAΛ' y (mem_univ y)) hell' hη' (hb.const_smul _) hbβ' (hc.const_mul _) hcκ'
+      hAΛ' hell' hη' (hb.const_smul _) hbβ' (hc.const_mul _) hcκ'
       (hc0.mono fun x hx => mul_nonpos_of_nonneg_of_nonpos (inv_pos.2 hlam).le hx) u _ hu0 heq')
 
 /-- If `u` solves `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f`, then `a • u` solves it with datum `a • f`. -/
 private theorem ae_traceCLM_comp_add_inner_add_mul_smul_eq {Omega : Opens E}
-    {A : E → E →L[ℝ] E} (hA : AEStronglyMeasurable A volume) {Λ : ℝ} (hAΛ : ∀ y, ‖A y‖ ≤ Λ)
-    {b : E → E} (hb : AEStronglyMeasurable b (volume.restrict (Omega : Set E))) {β : ℝ}
+    {A : E → E →L[ℝ] E} (hA : AEStronglyMeasurable A volume) {Λ : ℝ}
+    (hAΛ : ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖A x‖ ≤ Λ) {b : E → E}
+    (hb : AEStronglyMeasurable b (volume.restrict (Omega : Set E))) {β : ℝ}
     (hbβ : ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β) {c₀ : E → ℝ}
     (hc : AEStronglyMeasurable c₀ (volume.restrict (Omega : Set E))) {κ : ℝ}
     (hcκ : ∀ᵐ x ∂volume.restrict (Omega : Set E), |c₀ x| ≤ κ) {u : Wkp volume Omega p 2}
@@ -719,19 +729,21 @@ private theorem ae_traceCLM_comp_add_inner_add_mul_smul_eq {Omega : Opens E}
           (a • f) x := by
   -- The operator is a continuous linear map `T : W^{2,p}(Ω) → Lᵖ(Ω)`, which commutes with `a • ·`.
   obtain ⟨T, hT⟩ := exists_continuousLinearMap_traceCLM_comp_add_inner_add_mul (p := p)
-    (Omega := Omega) hA.restrict (ae_of_all _ hAΛ) hb hbβ hc hcκ
+    (Omega := Omega) hA.restrict hAΛ hb hbβ hc hcκ
   have key := eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq hT
   exact (key _ _).1 (by rw [map_smul, (key u f).2 heq])
 
 /-- **The limit equation.** Let `uₖ` solve `tr (Aₖ ∘ D²uₖ) + ⟪bₖ, ∇uₖ⟫ + cₖ uₖ = fₖ` with `fₖ → 0`
-in `Lᵖ(Ω)`, where `‖Aₖ‖ ≤ Λ` and `Aₖ → A₀` almost everywhere, and the `bₖ` and `cₖ` are bounded
-in `L^∞(Ω)` and converge weak-* to `b₀` and `c₀`. If `uₖ → u₀` weakly in `W^{2,p}(Ω)` and the
-values and gradients converge in `Lᵖ(Ω)`, then `tr (A₀ ∘ D²u₀) + ⟪b₀, ∇u₀⟫ + c₀ u₀ = 0` almost
+in `Lᵖ(Ω)`, where `‖Aₖ‖ ≤ Λ` and `Aₖ → A₀` almost everywhere on `Ω`, and the `bₖ` and `cₖ` are
+bounded in `L^∞(Ω)` and converge weak-* to `b₀` and `c₀`. If `uₖ → u₀` weakly in `W^{2,p}(Ω)` and
+the values and gradients converge in `Lᵖ(Ω)`, then `tr (A₀ ∘ D²u₀) + ⟪b₀, ∇u₀⟫ + c₀ u₀ = 0` almost
 everywhere on `Ω`. -/
 private theorem ae_traceCLM_comp_add_inner_add_mul_eq_zero_of_tendsto (hp : 1 < p)
     (hp_top : p ≠ ⊤) {Omega : Opens E} {A : ℕ → E → E →L[ℝ] E} {A₀ : E → E →L[ℝ] E}
-    (hAm : ∀ k, AEStronglyMeasurable (A k) volume) {Λ : ℝ} (hAΛ : ∀ k y, ‖A k y‖ ≤ Λ)
-    (hAlim : ∀ᵐ x ∂volume, Tendsto (fun k => A k x) atTop (𝓝 (A₀ x))) {b : ℕ → E → E}
+    (hAm : ∀ k, AEStronglyMeasurable (A k) volume) {Λ : ℝ}
+    (hAΛ : ∀ k, ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖A k x‖ ≤ Λ)
+    (hAlim : ∀ᵐ x ∂volume.restrict (Omega : Set E), Tendsto (fun k => A k x) atTop (𝓝 (A₀ x)))
+    {b : ℕ → E → E}
     {B : ℝ≥0} (hbB : ∀ k, eLpNorm (b k) ∞ (volume.restrict (Omega : Set E)) ≤ B) {b₀ : E → E}
     (hb₀ : MemLp b₀ ∞ (volume.restrict (Omega : Set E)))
     (hblim : ∀ Ψ : Lp E 1 (volume.restrict (Omega : Set E)),
@@ -780,7 +792,7 @@ private theorem ae_traceCLM_comp_add_inner_add_mul_eq_zero_of_tendsto (hp : 1 < 
     ((toWeakSpaceCLM ℝ _).continuous.tendsto 0).comp hf
   -- Moved to the right-hand side, they join the data, and the principal parts pass to the limit.
   have hlim := ae_traceCLM_comp_add_inner_add_mul_eq_of_tendsto_toWeakSpace hp hu
-    (fun k => (hAm k).restrict) (fun k => ae_of_all _ (hAΛ k)) (ae_restrict_of_ae hAlim)
+    (fun k => (hAm k).restrict) hAΛ hAlim
     (b := fun _ _ => (0 : E)) (b₀ := fun _ => 0) (fun _ => aestronglyMeasurable_const) (β := 0)
     (fun _ => ae_of_all _ fun _ => by simp) (ae_of_all _ fun _ => tendsto_const_nhds)
     (c := fun _ _ => 0) (c₀ := fun _ => 0) (fun _ => aestronglyMeasurable_const) (κ := 0)
@@ -827,15 +839,15 @@ private theorem tendsto_value_and_tendsto_iteratedGradient_of_hasC11GraphBoundar
 
 /-- **Compactness of normalized solutions.** Let `uₖ ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` be bounded and
 solve `tr (Aₖ ∘ D²uₖ) + ⟪bₖ, ∇uₖ⟫ + cₖ uₖ = fₖ` with `fₖ → 0` in `Lᵖ(Ω)`, for coefficients bounded
-by `Λ`, elliptic with constant `λ` on `W` and with VMO moduli below `η`, `‖bₖ‖ ≤ β` and
-`-κ ≤ cₖ ≤ 0`. Then the values of a subsequence tend to zero in `Lᵖ(Ω)`. -/
+by `Λ` and elliptic with constant `λ` almost everywhere on `Ω`, with VMO moduli below `η`,
+`‖bₖ‖ ≤ β` and `-κ ≤ cₖ ≤ 0`. Then the values of a subsequence tend to zero in `Lᵖ(Ω)`. -/
 private theorem exists_strictMono_tendsto_value_zero (hp : 1 < p) (hp_top : p ≠ ⊤)
     {Omega : Opens E} (hΩ : Bornology.IsBounded (Omega : Set E))
-    (hbdry : (Omega : Set E).HasC11GraphBoundary) {W : Set E} (hW : IsOpen W)
-    (hΩW : closure (Omega : Set E) ⊆ W) {Λ : ℝ≥0} {lam : ℝ} (hlam : 0 < lam) {β κ : ℝ}
+    (hbdry : (Omega : Set E).HasC11GraphBoundary) {Λ : ℝ≥0} {lam : ℝ} (hlam : 0 < lam) {β κ : ℝ}
     {η : ℝ → ℝ≥0∞} (hη : Tendsto η (𝓝[>] 0) (𝓝 0)) {A : ℕ → E → E →L[ℝ] E}
-    (hAm : ∀ k, AEStronglyMeasurable (A k) volume) (hAΛ : ∀ k y, ‖A k y‖ ≤ Λ)
-    (hell : ∀ k, ∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A k y ξ, ξ⟫_ℝ)
+    (hAm : ∀ k, AEStronglyMeasurable (A k) volume)
+    (hAΛ : ∀ k, ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖A k x‖ ≤ Λ)
+    (hell : ∀ k, ∀ᵐ x ∂volume.restrict (Omega : Set E), ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A k x ξ, ξ⟫_ℝ)
     (hAη : ∀ k r, vmoModulus (A k) volume r ≤ η r) {b : ℕ → E → E}
     (hb : ∀ k, AEStronglyMeasurable (b k) (volume.restrict (Omega : Set E)))
     (hbβ : ∀ k, ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b k x‖ ≤ β) {c : ℕ → E → ℝ}
@@ -850,11 +862,13 @@ private theorem exists_strictMono_tendsto_value_zero (hp : 1 < p) (hp_top : p �
         ⟪b k x, iteratedGradient 0 (lowerOrder 1 (u k)) x⟫_ℝ + c k x * value 2 (u k) x =
           f k x) :
     ∃ φ : ℕ → ℕ, StrictMono φ ∧ Tendsto (fun k => value 2 (u (φ k))) atTop (𝓝 0) := by
-  -- A subsequence of the principal coefficients converges almost everywhere to a field of the
-  -- same class, a further one of the solutions weakly in the reflexive space `W^{2,p}(Ω)`, and
+  -- A subsequence of the principal coefficients converges almost everywhere on `Ω` to a field of
+  -- the same class, a further one of the solutions weakly in the reflexive space `W^{2,p}(Ω)`, and
   -- further ones of the zero-order and first-order coefficients weak-* in `L^∞(Ω)`.
-  obtain ⟨A₀, hA₀Λ, hA₀ell, hA₀, -, φ₁, hφ₁, hA₁⟩ :=
-    exists_memVMO_and_subseq_tendsto_ae_of_vmoModulus_le hAm hAΛ hell hη hAη
+  obtain ⟨_, -, hcomp⟩ := exists_memVMO_and_subseq_tendsto_ae_restrict_of_vmoModulus_le E
+  obtain ⟨A₀, hA₀Λ, hA₀ell, hA₀, -, φ₁, hφ₁, hA₁⟩ := hcomp hAm hlam.le hAΛ hell hη hAη
+  replace hA₀Λ : ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖A₀ x‖ ≤ (max Λ lam.toNNReal : ℝ≥0) :=
+    ae_of_all _ fun y => by simpa [hlam.le] using hA₀Λ y
   obtain ⟨u₀, φ₂, hφ₂, hu₂⟩ := tendsto_subseq_toWeakSpace_of_isBounded
     (Wkp.surjective_inclusionInDoubleDual hp hp_top 2) (hbdd.subset (range_comp_subset_range φ₁ u))
   have hcC (k : ℕ) : eLpNorm (c k) ∞ (volume.restrict (Omega : Set E)) ≤ κ.toNNReal := by
@@ -890,42 +904,42 @@ private theorem exists_strictMono_tendsto_value_zero (hp : 1 < p) (hp_top : p �
     hb₄ (fun j => hcC _) (Lp.memLp H) hH₄ hu₄ hval hgrad (hf.comp hσ.tendsto_atTop)
     fun j => heq _
   have hzero : u₀ = 0 := eq_zero_of_traceCLM_comp_add_inner_add_mul_eq_zero_of_memVMO hp hp_top
-    hΩ hbdry hA₀ hA₀Λ hW hΩW hlam hA₀ell hb₀.aestronglyMeasurable (ae_le_lpNorm_exponent_top hb₀)
-    (Lp.aestronglyMeasurable H) hHκ hH0
+    hΩ hbdry hA₀ hA₀Λ hlam (ae_of_all _ hA₀ell) hb₀.aestronglyMeasurable
+    (ae_le_lpNorm_exponent_top hb₀) (Lp.aestronglyMeasurable H) hHκ hH0
     (firstOrder_mem_w1p0Submodule_of_tendsto_toWeakSpace hu₄ (Eventually.of_forall fun _ => hu0 _))
     hlim
   exact ⟨σ, hσ, by simpa [hzero] using hval⟩
 
 /-- **The a priori estimate for the Dirichlet problem, uniformly in the VMO modulus**
-(Chiarenza–Frasca–Longo, Theorem 4.4). Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,1}`
-graph boundary, let `W` be an open set containing the closure of `Ω`, let `1 < p < ∞`, fix `λ > 0`
-and bounds `Λ`, `β`, `κ`, and let `η` be a function with `η(r) → 0` as `r → 0⁺`. There is a
-constant `C` with the following property. Let `A` be a measurable field of endomorphisms of
-`ℝ^{n+1}`, neither symmetric nor continuous in general, bounded by `Λ` on `ℝ^{n+1}` and elliptic
-with constant `λ` on `W`, whose VMO modulus satisfies `η_A(r) ≤ η(r)` for every `r`, let `b` be a
-measurable vector field with `‖b‖ ≤ β`, and let `c` be measurable with `|c| ≤ κ` and `c ≤ 0`, both
-almost everywhere on `Ω`. Then every `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` solving
-`tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ Lᵖ(Ω)` almost everywhere on `Ω` satisfies
+(Chiarenza–Frasca–Longo, Theorem 4.4). Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,1}` graph
+boundary, let `1 < p < ∞`, fix `λ > 0` and bounds `Λ`, `β`, `κ`, and let `η` be a function with
+`η(r) → 0` as `r → 0⁺`. There is a constant `C` with the following property. Let `A` be a measurable
+field of endomorphisms of `ℝ^{n+1}`, neither symmetric nor continuous in general, bounded by `Λ` and
+elliptic with constant `λ` almost everywhere on `Ω`, whose VMO modulus on `ℝ^{n+1}` satisfies
+`η_A(r) ≤ η(r)` for every `r`, let `b` be a measurable vector field with `‖b‖ ≤ β`, and let `c` be
+measurable with `|c| ≤ κ` and `c ≤ 0`, both almost everywhere on `Ω`. Then every
+`u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` solving `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ Lᵖ(Ω)` almost everywhere
+on `Ω` satisfies
 
 `‖u‖_{W^{2,p}(Ω)} ≤ C ‖f‖_{Lᵖ(Ω)}`.
 
-The constant depends only on `Ω`, `W`, `p`, `λ`, `Λ`, `β`, `κ` and `η`. For every `p`, with a
-drift, it depends on the coefficients only through `η_A(r₀)` at one radius `r₀`, below a threshold
-depending on `r₀`
-(`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le`, in
-`Dirichlet/SmallMeanOscillation.lean`). For `p ≥ n + 1` the threshold does not depend on `r₀`
-(`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le_of_le`,
-and `TauCeti.PDE.exists_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_vmoModulus_le`
-for `b = 0`). -/
+The constant depends only on `Ω`, `p`, `λ`, `Λ`, `β`, `κ` and `η`. For every `p`, with a drift, it
+depends on the coefficients only through `η_A(r₀)` at one radius `r₀`, below a threshold depending
+on `r₀` (`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le`,
+in `Dirichlet/SmallMeanOscillation.lean`). For `p ≥ n + 1` the threshold does not depend on `r₀`
+(`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le_of_le`, and
+`TauCeti.PDE.exists_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_vmoModulus_le` for
+`b = 0`). -/
 theorem
     exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_forall_vmoModulus_le
     (hp : 1 < p) (hp_top : p ≠ ⊤) {Omega : Opens E}
     (hΩ : Bornology.IsBounded (Omega : Set E)) (hbdry : (Omega : Set E).HasC11GraphBoundary)
-    {W : Set E} (hW : IsOpen W) (hΩW : closure (Omega : Set E) ⊆ W) (Λ : ℝ≥0) {lam : ℝ}
-    (hlam : 0 < lam) (β κ : ℝ) {η : ℝ → ℝ≥0∞} (hη : Tendsto η (𝓝[>] 0) (𝓝 0)) :
+    (Λ : ℝ≥0) {lam : ℝ} (hlam : 0 < lam) (β κ : ℝ) {η : ℝ → ℝ≥0∞} (hη : Tendsto η (𝓝[>] 0) (𝓝 0)) :
     ∃ C : ℝ, ∀ {A : E → E →L[ℝ] E},
-      AEStronglyMeasurable A volume → (∀ y, ‖A y‖ ≤ Λ) →
-      (∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) → (∀ r, vmoModulus A volume r ≤ η r) →
+      AEStronglyMeasurable A volume →
+      (∀ᵐ x ∂volume.restrict (Omega : Set E), ‖A x‖ ≤ Λ) →
+      (∀ᵐ x ∂volume.restrict (Omega : Set E), ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ) →
+      (∀ r, vmoModulus A volume r ≤ η r) →
       ∀ {b : E → E} {c₀ : E → ℝ}, AEStronglyMeasurable b (volume.restrict (Omega : Set E)) →
         (∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β) →
         AEStronglyMeasurable c₀ (volume.restrict (Omega : Set E)) →
@@ -940,7 +954,7 @@ theorem
   -- The estimate with the compact error `‖u‖_{Lᵖ}`, at a radius `r₀` where `η` is below the
   -- threshold.
   obtain ⟨δ, hδ, hunif⟩ := exists_norm_le_of_vmoModulus_le_of_lipschitzWith_fderiv_graph hp
-    hp_top hΩ hbdry hW hΩW Λ hlam β κ
+    hp_top hΩ hbdry Λ hlam β κ
   obtain ⟨r₀, hηr₀, hr₀⟩ :=
     ((hη.eventually (gt_mem_nhds (ENNReal.ofReal_pos.2 hδ))).and self_mem_nhdsWithin).exists
   obtain ⟨C₀, hC₀⟩ := hunif hr₀
@@ -965,7 +979,7 @@ theorem
   have hveq (k : ℕ) := ae_traceCLM_comp_add_inner_add_mul_smul_eq (hAm k) (hAΛ k) (hb k) (hbβ k)
     (hc k) (hcκ k) (heq k) ‖u k‖⁻¹
   -- Along a subsequence the values of `vₖ` tend to zero, against `1 ≤ C₀ (‖gₖ‖ + ‖vₖ‖_{Lᵖ})`.
-  obtain ⟨φ, hφm, hφ⟩ := exists_strictMono_tendsto_value_zero hp hp_top hΩ hbdry hW hΩW hlam hη
+  obtain ⟨φ, hφm, hφ⟩ := exists_strictMono_tendsto_value_zero hp hp_top hΩ hbdry hlam hη
     hAm hAΛ hell hAη hb hbβ hc hcκ hc0 (isBounded_iff_forall_norm_le.2 ⟨1, by
       rintro _ ⟨k, rfl⟩; exact (hv k).le⟩) hv0 hg hveq
   have hle (j : ℕ) : 1 ≤ C₀ * (‖g (φ j)‖ + ‖value 2 (v (φ j))‖) := by
@@ -978,34 +992,35 @@ theorem
 
 /-- **The a priori estimate for the Dirichlet problem with a drift, uniformly in the VMO modulus,
 with a constant depending on the coefficients only through the ellipticity ratio**
-(Chiarenza–Frasca–Longo, Theorem 4.4). Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,1}`
-graph boundary, let `W` be an open set containing the closure of `Ω`, let `1 < p < ∞`, fix a bound
-`K` on the ellipticity ratio and bounds `β`, `κ` on the normalized lower-order coefficients, and
-let `η` be a function with `η(r) → 0` as `r → 0⁺`. There is a constant `C` with the following
-property. Let `λ > 0`, let `A` be a measurable field of endomorphisms of `ℝ^{n+1}`, bounded by
-`K λ` on `ℝ^{n+1}` and elliptic with constant `λ` on `W`, whose VMO modulus satisfies
-`η_A(r) ≤ λ η(r)` for every `r`, and let `b`, `c` be measurable with `‖b‖ ≤ β λ`, `|c| ≤ κ λ` and
-`c ≤ 0` almost everywhere on `Ω`. Then every `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` solving
-`tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ Lᵖ(Ω)` almost everywhere on `Ω` satisfies
+(Chiarenza–Frasca–Longo, Theorem 4.4). Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,1}` graph
+boundary, let `1 < p < ∞`, fix a bound `K` on the ellipticity ratio and bounds `β`, `κ` on the
+normalized lower-order coefficients, and let `η` be a function with `η(r) → 0` as `r → 0⁺`. There is
+a constant `C` with the following property. Let `λ > 0`, let `A` be a measurable field of
+endomorphisms of `ℝ^{n+1}`, bounded by `K λ` and elliptic with constant `λ` almost everywhere on
+`Ω`, whose VMO modulus on `ℝ^{n+1}` satisfies `η_A(r) ≤ λ η(r)` for every `r`, and let `b`, `c` be
+measurable with `‖b‖ ≤ β λ`, `|c| ≤ κ λ` and `c ≤ 0` almost everywhere on `Ω`. Then every
+`u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` solving `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ Lᵖ(Ω)` almost everywhere
+on `Ω` satisfies
 
 `λ ‖u‖_{W^{2,p}(Ω)} ≤ C ‖f‖_{Lᵖ(Ω)}`.
 
-The constant depends only on `Ω`, `W`, `p`, `K`, `β`, `κ` and `η`, not on `λ`. This is the
-normalized form of
-`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_forall_vmoModulus_le`:
-the equation is invariant under dividing `A`, `b`, `c` and `f` by `λ`, which turns the
-coefficients into ones with ellipticity constant `1`, bound `K`, VMO modulus `η_A / λ ≤ η`,
-`‖b‖ / λ ≤ β` and `|c| / λ ≤ κ`. The factor `λ` in the conclusion cannot be dropped: for `A = λ I`
-and `b = 0`, `c = 0` the solution of `λ Δu = f` is `λ⁻¹` times that of `Δu = f`. -/
+The constant depends only on `Ω`, `p`, `K`, `β`, `κ` and `η`, not on `λ`. This is the normalized
+form of
+`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_forall_vmoModulus_le`: the
+equation is invariant under dividing `A`, `b`, `c` and `f` by `λ`, which turns the coefficients into
+ones with ellipticity constant `1`, bound `K`, VMO modulus `η_A / λ ≤ η`, `‖b‖ / λ ≤ β` and
+`|c| / λ ≤ κ`. The factor `λ` in the conclusion cannot be dropped: for `A = λ I` and `b = 0`,
+`c = 0` the solution of `λ Δu = f` is `λ⁻¹` times that of `Δu = f`. -/
 theorem
 exists_mul_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_forall_vmoModulus_le
     (hp : 1 < p) (hp_top : p ≠ ⊤) {Omega : Opens E}
     (hΩ : Bornology.IsBounded (Omega : Set E)) (hbdry : (Omega : Set E).HasC11GraphBoundary)
-    {W : Set E} (hW : IsOpen W) (hΩW : closure (Omega : Set E) ⊆ W) (K : ℝ≥0) (β κ : ℝ)
+    (K : ℝ≥0) (β κ : ℝ)
     {η : ℝ → ℝ≥0∞} (hη : Tendsto η (𝓝[>] 0) (𝓝 0)) :
     ∃ C : ℝ, ∀ {lam : ℝ}, 0 < lam →
-      ∀ {A : E → E →L[ℝ] E}, AEStronglyMeasurable A volume → (∀ y, ‖A y‖ ≤ K * lam) →
-      (∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) →
+      ∀ {A : E → E →L[ℝ] E}, AEStronglyMeasurable A volume →
+      (∀ᵐ x ∂volume.restrict (Omega : Set E), ‖A x‖ ≤ K * lam) →
+      (∀ᵐ x ∂volume.restrict (Omega : Set E), ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ) →
       (∀ r, vmoModulus A volume r ≤ ENNReal.ofReal lam * η r) →
       ∀ {b : E → E} {c₀ : E → ℝ}, AEStronglyMeasurable b (volume.restrict (Omega : Set E)) →
         (∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β * lam) →
@@ -1021,13 +1036,14 @@ exists_mul_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_for
   -- The estimate for ellipticity constant `1`, applied to the coefficients and data divided by `λ`.
   obtain ⟨C, hC⟩ :=
     exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_forall_vmoModulus_le
-      hp hp_top hΩ hbdry hW hΩW K one_pos β κ hη
+      hp hp_top hΩ hbdry K one_pos β κ hη
   refine ⟨C, fun {lam} hlam {A} hAm hAΛ hell hAη {b c₀} hb hbβ hc hcκ hc0 u f hu0 heq => ?_⟩
-  obtain ⟨hAΛ', hell'⟩ := inv_smul_principal_of_le_mul (S := univ) hlam (fun y _ => hAΛ y) hell
-  obtain ⟨hbβ', hcκ', heq'⟩ := inv_smul_coefficients_of_le_mul hlam hbβ hcκ heq
+  obtain ⟨hAΛ', hell'⟩ := eventually_inv_smul_principal_of_le_mul hlam hAΛ hell
+  obtain ⟨hbβ', hcκ', heq'⟩ := inv_smul_coefficients_of_le_mul hlam hbβ hcκ
+    (Lp.coeFn_smul lam⁻¹ f) heq
   exact mul_norm_le_of_norm_le_mul_norm_inv_smul hlam
     (hC (A := lam⁻¹ • A) (b := lam⁻¹ • b) (c₀ := fun x => lam⁻¹ * c₀ x) (hAm.const_smul _)
-      (fun y => hAΛ' y (mem_univ y)) hell' (fun r => vmoModulus_inv_smul_le hlam (hAη r))
+      hAΛ' hell' (fun r => vmoModulus_inv_smul_le hlam (hAη r))
       (hb.const_smul _) hbβ' (hc.const_mul _) hcκ'
       (hc0.mono fun x hx => mul_nonpos_of_nonneg_of_nonpos (inv_pos.2 hlam).le hx) u _ hu0 heq')
 

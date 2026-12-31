@@ -1,0 +1,366 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.Morse.DG.CriticalLevel.Basic
+public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Representing
+import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Additivity
+import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.FiberHomotopy.MoorePath
+import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Relative.Kunneth
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band
+import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.LowerPair
+import TauCeti.LinearAlgebra.Finsupp.Supported
+
+/-!
+# The critical levels of the DG Morse complex for representing chain systems
+
+Let `f` be a Morse function on a compact boundaryless manifold `M` with a Morse–Smale adapted
+pseudo-gradient, and `θ : M → Y` a map sending every critical point to one point `y₀`. The DG Morse
+complex with coefficients in the loop chains, `K_m = ⟨Crit f⟩ ⊗ C_*(Ω_{y₀} Y)`, maps to the chains
+of the pulled-back path fibration `θ^*P_{y₀} Y` by the evaluated chains of the Latour cells `Ū(x)`
+(`TauCeti.IsAdaptedPseudoGradient.morsePathPullbackComparison`).
+`TauCeti.Geometry.Manifold.Morse.DG.CriticalLevel.Basic` deduces that the path-loop fibration has
+the homology of a point from the condition that this comparison is a quasi-isomorphism at every
+critical level of `f` (`TauCeti.IsAdaptedPseudoGradient.IsMorseCriticalLevelQuasiIso`).
+
+This file proves the condition when the chains of the Latour cells represent fundamental classes of
+the cells relative to their boundaries
+(`TauCeti.IsAdaptedPseudoGradient.isMorseCriticalLevelQuasiIso_of_isRepresenting`), as the
+representing chain systems of the theory do. So for them the DG Morse complex is a Brown model of
+the base `Y` when `θ` is a weak homotopy equivalence
+(`TauCeti.IsAdaptedPseudoGradient.morseBrownModel`), with no condition left on the critical levels.
+Some condition on the chains is needed: for chains which are all zero the comparison is zero. The
+fibration theorem of Barraud, Damian, Humilière and Oancea for these chains is in
+`TauCeti.Geometry.Manifold.Morse.DG.Fibration.Representing`, and
+`TauCeti.Geometry.Manifold.Morse.DG.Fibration.Homology` states it as natural quasi-isomorphisms to
+the chains on `Z`, for every map `p : Z → Y`, with no CW structure on the base.
+
+## Outline of the proof
+
+Let `c₀` be a critical value, `ε > 0` small, and `A(x) ⊆ Ū(x)` the half-trajectories ending in
+`{f ≤ c₀ - ε}`, for a critical point `x` on the level `c₀`.
+
+* The twisted differential, on the critical points in `{f ≤ c₀ + ε}` modulo those in
+  `{f ≤ c₀ - ε}`, is the differential of the coefficients, since the Barraud–Cornea cocycle lowers
+  the value of `f`.
+* The relative homology of `(Ū(x), A(x))` is free of rank one, in the degree of the index of `x`, on
+  the image of a fundamental class
+  (`eventually_isZero_homology_and_exists_isCubicalRepresentative_morseLatourCellLowerPair` in
+  `TauCeti.IsAdaptedPseudoGradient`).
+* The projections from the pullbacks of `θ^*P_{y₀} Y` to the Latour cells exhibit its homology
+  across the level as a coproduct
+  (`exists_nonempty_isColimit_cofan_singularHomologyMap_morseLatourCellPullbackPairMap` in
+  `TauCeti.IsAdaptedPseudoGradient`). The evaluation is a section of the pullback to `Ū(x)`, so the
+  action of the loops on it gives isomorphisms from the homology of `Ω_{y₀} Y × (Ū(x), A(x))`
+  (`TauCeti.MoorePathPullback.isIso_homologyMap_cubicalChainComplexMap_actionPairMap`).
+* By the Künneth theorem the chains `a ↦ a × Γ(x)` are then a free model of the relative chains
+  across the level (`TauCeti.exists_differential_eq_and_sum_cubicalChainPairing_add_sub_mem`), and
+  the comparison is the image of this model under the action.
+
+## Main results
+
+In the namespace `TauCeti.IsAdaptedPseudoGradient`:
+
+* `isMorseCriticalLevelQuasiIso_of_isRepresenting`: for chains representing fundamental classes of
+  the Latour cells, the comparison is a quasi-isomorphism at every critical level.
+* `exists_rowFiniteTwistedDifferential_eq_and_linearCombination_add_eq_of_isRepresenting`: then, for
+  a weak homotopy equivalence `θ`, the path-loop fibration has the homology of a point.
+
+## References
+
+* E. H. Brown, *Twisted tensor products, I*, Ann. of Math. (2) 69 (1959), 223–246.
+* J.-F. Barraud, O. Cornea, *Lagrangian intersections and the Serre spectral sequence*, Ann. of
+  Math. (2) 166 (2007), 657–722.
+* J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Morse homology with differential graded
+  coefficients*, Progress in Mathematics 360, Birkhäuser, 2025, Chapter 7 (Theorem 7.2.1).
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory Filter Limits Set Topology
+open scoped ContDiff Manifold
+
+namespace TauCeti
+
+namespace IsAdaptedPseudoGradient
+
+universe u
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {M : Type u} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
+  [CompactSpace M] [T2Space M]
+  {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {ι : Type u} [Countable ι]
+  (hX : IsAdaptedPseudoGradient f X) {c : ι → ℝ} (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
+  (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
+  (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
+  {Y : Type u} [TopologicalSpace Y] {θ : C(M, Y)} {y₀ : Y}
+  (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀)
+
+/-! ### The action maps of the Latour cells of a critical level -/
+
+/-- The evaluation of the Latour cell of `x` lies over the end point map. -/
+private theorem point_evaluation (x : criticalPoints 𝓘(ℝ, E) f) (w : hX.morseLatourCell c x) :
+    (hX.morsePathPullbackEvaluation h hf hc hdense hθ x w).point =
+      hX.morseLatourCellEndpoint c x w :=
+  (hX.point_morsePathPullbackEvaluation h hf hc hdense hθ x w).trans
+    (hX.morseLatourCellEndpoint_apply c x w).symm
+
+/-- The action map `(ω, w) ↦ ω • ev(w)` of the Latour cell of `x`, relative to its part ending in
+`{f ≤ a}`, into the pulled-back path fibration over `({f ≤ b}, {f ≤ a})`. -/
+private def morseActionPairMap (x : criticalPoints 𝓘(ℝ, E) f) {a b : ℝ} (hab : a ≤ b)
+    (hxb : f x ≤ b) :
+    (hX.morseLatourCellLowerPair c x a).prodLeft (TopCat.of (MooreLoopSpace Y y₀)) ⟶
+      sublevelPair (f ∘ MoorePathPullback.proj θ y₀) hab :=
+  MoorePathPullback.actionPairMap (e := hX.morseLatourCellEndpoint c x)
+      (hX.morsePathPullbackEvaluation h hf hc hdense hθ x)
+      (hX.point_evaluation h hf hc hdense hθ x) _ ≫
+    hX.morseLatourCellPullbackPairMap c (TopCat.ofHom (MoorePathPullback.proj θ y₀)) hab hxb
+
+/-- The action map sends `(ω, w)` to `ω • ev(w)`. -/
+private theorem coe_morseActionPairMap_fst_apply (x : criticalPoints 𝓘(ℝ, E) f) {a b : ℝ}
+    (hab : a ≤ b) (hxb : f x ≤ b) (z : MooreLoopSpace Y y₀ × hX.morseLatourCell c x) :
+    (TopPair.Hom.fst (hX.morseActionPairMap h hf hc hdense hθ x hab hxb) z :
+      {z | (f ∘ MoorePathPullback.proj θ y₀) z ≤ b}).val =
+        z.1 • hX.morsePathPullbackEvaluation h hf hc hdense hθ x z.2 := by
+  rw [morseActionPairMap, TopPair.Hom.fst_comp]
+  refine (hX.coe_morseLatourCellPullbackPairMap_fst_apply c _ hab hxb _).trans ?_
+  exact congrArg Prod.snd (MoorePathPullback.coe_actionPairMap_fst_apply _ _ _ z)
+
+/-- **The action maps of the Latour cells of a level exhibit the homology of the path fibration
+across it as a coproduct.** -/
+private theorem eventually_nonempty_isColimit_cofan_homologyMap_morseActionPairMap (c₀ : ℝ) :
+    ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (hab : c₀ - ε ≤ c₀ + ε)
+      (hb : ∀ x : ↥(criticalPoints 𝓘(ℝ, E) f ∩ f ⁻¹' {c₀}), f x ≤ c₀ + ε)
+      (k : Type u) [CommRing k] (n : ℕ),
+      Nonempty (IsColimit (Cofan.mk
+        (((sublevelPair (f ∘ MoorePathPullback.proj θ y₀) hab).cubicalChainComplex k).homology n)
+        fun x : ↥(criticalPoints 𝓘(ℝ, E) f ∩ f ⁻¹' {c₀}) ↦ HomologicalComplex.homologyMap
+          (TopPair.cubicalChainComplexMap k (hX.morseActionPairMap h hf hc hdense hθ
+            (inclusion inter_subset_left x) hab (hb x))) n)) := by
+  obtain ⟨ε₀, hε₀, H⟩ :=
+    hX.exists_nonempty_isColimit_cofan_singularHomologyMap_morseLatourCellPullbackPairMap c hf hc c₀
+  filter_upwards [self_mem_nhdsWithin, eventually_nhdsWithin_of_eventually_nhds
+    (eventually_le_nhds hε₀)] with ε hε hεε₀ hab hb k _ n
+  exact (H ε hε hεε₀ (TopCat.ofHom (MoorePathPullback.proj θ y₀))
+    (TopCat.mem_serreFibrations_restrictPreimage (IsHurewiczFibration.mem_serreFibrations
+      (MoorePathPullback.isHurewiczFibration_proj.{0} θ y₀)) _) k n).map <|
+    TopPair.isColimitCofanCubicalHomologyCompOfSingularHomology k fun x ↦
+      MoorePathPullback.isIso_homologyMap_cubicalChainComplexMap_actionPairMap
+        (hX.morsePathPullbackEvaluation h hf hc hdense hθ (inclusion inter_subset_left x))
+        (hX.point_evaluation h hf hc hdense hθ _) _ k n
+
+/-! ### The comparison modulo the lower levels -/
+
+variable {R : Type u} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f)]
+  {ind : criticalPoints 𝓘(ℝ, E) f → ℤ}
+  {S : TwistingChainSystem ind (hX.morseBrokenTrajectorySpaceComp hc) R}
+
+omit [Countable ι] in
+/-- **Across one critical level the twisted differential is the differential of the coefficients**:
+the Barraud–Cornea cocycle lowers the value of `f`, so its entries out of the critical points in
+`{f ≤ b}` end in `{f ≤ a}`. -/
+private theorem rowFiniteTwistedDifferential_sub_mapRange_mem_supported {a b c₀ : ℝ}
+    (hcrit : ∀ y ∈ criticalPoints 𝓘(ℝ, E) f, f y ∈ Icc a b → f y = c₀)
+    {u : criticalPoints 𝓘(ℝ, E) f →₀ loopChainAlgebra Y y₀ R}
+    (hu : u ∈ Finsupp.supported (loopChainAlgebra Y y₀ R) R
+      {x : criticalPoints 𝓘(ℝ, E) f | f x ≤ b}) :
+    rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra Y y₀ R)
+          (𝒜 := cubicalChainGrading (MooreLoopSpace Y y₀) R)
+          (d := cubicalChainDifferential (MooreLoopSpace Y y₀) R)
+          (hX.barraudCorneaCocycle hf hdense hθ hc S).toRowFinite.m u -
+        Finsupp.mapRange.linearMap (cubicalChainDifferential (MooreLoopSpace Y y₀) R) u ∈
+      Finsupp.supported (loopChainAlgebra Y y₀ R) R
+        {x : criticalPoints 𝓘(ℝ, E) f | f x ≤ a} := by
+  rw [← RowFiniteTwistingCocycle.coefficientDifferential_isDGRightModule
+    (hA := cubicalChain_isDGAlgebra (MooreLoopSpace Y y₀) R)]
+  refine RowFiniteTwistingCocycle.coefficientDifferential_sub_mapRange_mem_supported _ _
+    (fun x hx y hy ↦ ?_) hu
+  rw [TwistingCocycle.toRowFinite_m, hX.barraudCorneaCocycle_m_eq_zero_of_le hf hdense hθ hc S]
+  by_contra! hyx
+  exact hyx.ne ((hcrit y y.property ⟨(not_le.1 hy).le, hyx.le.trans hx⟩).trans
+    (hcrit x x.property ⟨((not_le.1 hy).trans hyx).le, hx⟩).symm)
+
+variable (K : Type*) (Γ : CellChainSystem (hX.morseLatourCellComp hc) S)
+
+/-- **The comparison is the action on the chains of the Latour cells**: on the critical points of a
+level, read in the chains of the loop space, it pairs a coefficient with the chain of the Latour
+cell along `(ω, w) ↦ ω • ev(w)`. -/
+private theorem morsePathPullbackComparison_mapDomain {κ : Type*}
+    (j : κ → criticalPoints 𝓘(ℝ, E) f) {m : κ → ℕ}
+    {e : ∀ i, NormalizedCubicalChain (hX.morseLatourCell c (j i)) R (m i)}
+    (he : ∀ i, cubicalChainLof _ R (m i) (e i) = Γ.chain (j i))
+    (v : κ →₀ cubicalChainModule (MooreLoopSpace Y y₀) K R) :
+    hX.morsePathPullbackComparison h hf hc hdense hθ K Γ (Finsupp.mapDomain j
+        (Finsupp.mapRange.linearMap (cubicalChainModuleEquiv _ K R).toLinearMap v)) =
+      v.sum fun i a ↦ cubicalChainPairing K K R
+        ((leftActMap (MooreLoopSpace Y y₀) (MoorePathPullback θ y₀)).comp
+          ((ContinuousMap.id _).prodMap (hX.morsePathPullbackEvaluation h hf hc hdense hθ (j i))))
+        a (cubicalChainModuleLof _ K R (m i) (e i)) := by
+  induction v using Finsupp.induction_linear with
+  | zero => simp
+  | add v w hv hw =>
+    rw [map_add, Finsupp.mapDomain_add, map_add, hv, hw, Finsupp.sum_add_index'] <;> simp
+  | single i a =>
+    rw [Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_single, Finsupp.mapDomain_single,
+      morsePathPullbackComparison_single, Finsupp.sum_single_index (by simp)]
+    refine (cubicalChainModuleEquiv_smul_eq_cubicalChainPairing _ _).trans ?_
+    rw [← cubicalChainPairing_cubicalChainModuleLinearMap_right (K := K)]
+    refine congrArg _ ((cubicalChainModuleEquiv _ K R).injective ?_)
+    rw [CellChainSystem.cubicalChainModuleEquiv_evaluatedChain, cubicalChainModuleEquiv_linearMap,
+      cubicalChainModuleEquiv_lof]
+    exact congrArg _ (he i).symm
+
+/-- **The comparison is a quasi-isomorphism across a critical level** as soon as the action maps of
+its Latour cells exhibit the homology of the path fibration across it as a coproduct, and the chains
+of these cells represent generators of their homology relative to the part ending in `{f ≤ a}`. -/
+private theorem isMorseSublevelQuasiIso_of_isColimit {a b c₀ : ℝ} (hab : a ≤ b) (hac : a < c₀)
+    (hcrit : ∀ y ∈ criticalPoints 𝓘(ℝ, E) f, f y ∈ Icc a b → f y = c₀)
+    (hb : ∀ x : ↥(criticalPoints 𝓘(ℝ, E) f ∩ f ⁻¹' {c₀}), f x ≤ b)
+    {m : ↥(criticalPoints 𝓘(ℝ, E) f ∩ f ⁻¹' {c₀}) → ℕ}
+    (hP : ∀ x : ↥(criticalPoints 𝓘(ℝ, E) f ∩ f ⁻¹' {c₀}), ∀ q ≠ m x,
+      IsZero (((hX.morseLatourCellLowerPair c x a).cubicalChainComplex R).homology q))
+    {ν : ∀ x : ↥(criticalPoints 𝓘(ℝ, E) f ∩ f ⁻¹' {c₀}),
+      ((hX.morseLatourCellLowerPair c x a).cubicalChainComplex R).homology (m x)}
+    (hν : ∀ x, Function.Bijective (LinearMap.toSpanSingleton R _ (ν x)))
+    {e : ∀ x : ↥(criticalPoints 𝓘(ℝ, E) f ∩ f ⁻¹' {c₀}),
+      NormalizedCubicalChain (hX.morseLatourCell c x) R (m x)}
+    (he : ∀ x, cubicalChainLof _ R (m x) (e x) = Γ.chain (inclusion inter_subset_left x))
+    (heν : ∀ x : ↥(criticalPoints 𝓘(ℝ, E) f ∩ f ⁻¹' {c₀}),
+      (hX.morseLatourCellLowerPair c x a).IsCubicalRepresentative R (e x) (ν x))
+    (hcol : ∀ n, Nonempty (IsColimit (Cofan.mk
+      (((sublevelPair (f ∘ MoorePathPullback.proj θ y₀) hab).cubicalChainComplex R).homology n)
+      fun x : ↥(criticalPoints 𝓘(ℝ, E) f ∩ f ⁻¹' {c₀}) ↦ HomologicalComplex.homologyMap
+        (TopPair.cubicalChainComplexMap R (hX.morseActionPairMap h hf hc hdense hθ
+          (inclusion inter_subset_left x) hab (hb x))) n))) :
+    hX.IsMorseSublevelQuasiIso h hf hc hdense hθ K Γ a b := by
+  refine (hX.isMorseSublevelQuasiIso_iff h hf hc hdense hθ K Γ).2 fun u hu w hw hdu huw ↦ ?_
+  let j := inclusion (inter_subset_left (s := criticalPoints 𝓘(ℝ, E) f) (t := f ⁻¹' {c₀}))
+  have hj : Function.Injective j := inclusion_injective inter_subset_left
+  let A := cubicalChainModuleEquiv (MooreLoopSpace Y y₀) K R
+  -- The part of the path fibration over `{f ≤ b}`, relative to the part over `{f ≤ a}`.
+  let ι' : C((sublevelPair (f ∘ MoorePathPullback.proj θ y₀) hab).fst, MoorePathPullback θ y₀) :=
+    ContinuousMap.subtypeVal {z | (f ∘ MoorePathPullback.proj θ y₀) z ≤ b}
+  have hι' : range ι' = MoorePathPullback.proj θ y₀ ⁻¹' {y | f y ≤ b} := Subtype.range_coe
+  have hιa : Subtype.val '' range (sublevelPair (f ∘ MoorePathPullback.proj θ y₀) hab).map =
+      MoorePathPullback.proj θ y₀ ⁻¹' {y | f y ≤ a} := image_val_range_sublevelPair_map _ hab
+  -- Across the level, the twisted differential is that of the coefficients, and the comparison is
+  -- the relative Künneth map of the Latour cells of the level, read in the chains of the loops.
+  refine Finsupp.exists_sub_mem_supported_and_add_sub_mem_of_mapDomain R hj hb
+    (fun x ↦ (hac.trans_eq (show f x = c₀ from x.property.2).symm).not_ge)
+    (fun x hx ↦ or_iff_not_imp_right.2 fun hxa ↦
+      ⟨⟨x, x.property, hcrit x x.property ⟨(not_le.1 hxa).le, hx⟩⟩, rfl⟩)
+    (fun v hv ↦ hX.rowFiniteTwistedDifferential_sub_mapRange_mem_supported hf hc hdense hθ hcrit
+      (S := S) hv)
+    (fun v hv ↦ hX.morsePathPullbackComparison_mem_cubicalChainModuleSupportedIn h hf hc hdense hθ
+      K Γ hv)
+    (fun u₀ hdu₀ w hw hyw ↦ ?_) hu hw hdu huw
+  have hdu₀' (x) : cubicalChainDifferential (MooreLoopSpace Y y₀) R (u₀ x) = 0 :=
+    (Finsupp.mapRange_apply (hf := map_zero _)).symm.trans (DFunLike.congr_fun hdu₀ x)
+  let y := Finsupp.mapRange.linearMap A.symm.toLinearMap u₀
+  have hAy : Finsupp.mapRange.linearMap A.toLinearMap y = u₀ := Finsupp.ext fun x ↦ by simp [y]
+  have hdy : Finsupp.mapRange.linearMap (cubicalChainModuleDifferential _ K R) y = 0 :=
+    Finsupp.ext fun x ↦ by simp [y, A, ← cubicalChainModuleEquiv_symm_differential, hdu₀']
+  rw [← hAy, hX.morsePathPullbackComparison_mapDomain h hf hc hdense hθ K Γ _ he y] at hyw
+  obtain ⟨y', w', hw', hy', hyw'⟩ :=
+    exists_differential_eq_and_sum_cubicalChainPairing_add_sub_mem K K hP hν heν hcol
+      (ι := ι') IsEmbedding.subtypeVal
+      (φ := fun x ↦ (leftActMap (MooreLoopSpace Y y₀) (MoorePathPullback θ y₀)).comp
+        ((ContinuousMap.id _).prodMap (hX.morsePathPullbackEvaluation h hf hc hdense hθ (j x))))
+      (fun x z ↦ (leftActMap_apply _ _ _).trans
+        (hX.coe_morseActionPairMap_fst_apply h hf hc hdense hθ (j x) hab (hb x) z).symm)
+      (y := y) (w := w) hdy (hι' ▸ hw) (hιa ▸ hyw)
+  refine ⟨Finsupp.mapRange.linearMap A.toLinearMap y', w', hι' ▸ hw', ?_, ?_⟩
+  · rw [← hAy, ← hy']
+    exact Finsupp.ext fun x ↦ by simp [A, cubicalChainModuleEquiv_differential]
+  · rw [hX.morsePathPullbackComparison_mapDomain h hf hc hdense hθ K Γ j he y', ← hιa]
+    exact hyw'
+
+/-- **Fundamental chains of the Latour cells give a quasi-isomorphism at every critical level.** Let
+the chains of the cell chain system `Γ` on the Latour cells represent fundamental classes of the
+cells relative to their boundaries. Then for every critical point `x` the comparison
+`K_m → C_*(θ^*P_{y₀} Y)` is a quasi-isomorphism at the critical level of `x`: the free module over
+the loop chains on the critical points of the level maps quasi-isomorphically, by their evaluated
+Latour cells, to the relative chains of the pulled-back path fibration across the level. -/
+theorem isMorseCriticalLevelQuasiIso_of_isRepresenting
+    (hind : ∀ x : criticalPoints 𝓘(ℝ, E) f, ind x = manifoldMorseIndex 𝓘(ℝ, E) f x)
+    {ν : ∀ x : criticalPoints 𝓘(ℝ, E) f, ((TopPair.ofSubset
+      (X := TopCat.of (hX.morseLatourCell c x))
+        (hX.morseLatourCellBoundary c x)).cubicalChainComplex R).homology (ind x).toNat}
+    (hν : ∀ x, IsFundamentalClassRel (ν x))
+    (hΓ : CellChainSystem.IsRepresenting
+      (U := fun x : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseLatourCell c x))
+      (fun x : criticalPoints 𝓘(ℝ, E) f ↦ hX.morseLatourCellBoundary c x) Γ ν)
+    (x : criticalPoints 𝓘(ℝ, E) f) :
+    hX.IsMorseCriticalLevelQuasiIso h hf hc hdense hθ K Γ x := by
+  let j := inclusion (inter_subset_left (s := criticalPoints 𝓘(ℝ, E) f) (t := f ⁻¹' {f x}))
+  have hfin := hf.finite_criticalPoints
+  have : Finite ↥(criticalPoints 𝓘(ℝ, E) f ∩ f ⁻¹' {f x}) := (hfin.inter_of_left _).to_subtype
+  have hcont := hf.contMDiff.continuous
+  -- For small `ε`, the level of `x` is the only critical one in `[f x - ε, f x + ε]`, and the
+  -- chains of the Latour cells of the level represent generators relative to the lower level.
+  have hcell := eventually_all.2 fun y : ↥(criticalPoints 𝓘(ℝ, E) f ∩ f ⁻¹' {f x}) ↦
+    eventually_isZero_homology_and_exists_isCubicalRepresentative_morseLatourCellLowerPair
+      (hX := hX) hf hc y (m := (ind (j y)).toNat) (by simp [hind, j])
+  obtain ⟨ε, ⟨hε, -, -, hcrit⟩, hcell, hcol⟩ :=
+    ((hcont.continuousOn.eventually_criticalPoints_inter_preimage_Icc_subset (c := f x) one_pos
+      (isClosed_Icc.preimage hcont).isCompact ((hfin.inter_of_left _).image f)).and (hcell.and
+        (hX.eventually_nonempty_isColimit_cofan_homologyMap_morseActionPairMap h hf hc hdense hθ
+          (f x)))).exists
+  replace hcrit : ∀ y ∈ criticalPoints 𝓘(ℝ, E) f, f y ∈ Icc (f x - ε) (f x + ε) → f y = f x :=
+    fun y hy hyε ↦ hcrit ⟨hy, hyε⟩
+  have hb (y : ↥(criticalPoints 𝓘(ℝ, E) f ∩ f ⁻¹' {f x})) : f y ≤ f x + ε :=
+    (show f y = f x from y.property.2).trans_le (by linarith)
+  refine (hX.isMorseCriticalLevelQuasiIso_iff h hf hc hdense hθ K Γ).2
+    ⟨f x - ε, f x + ε, sub_lt_self _ hε, lt_add_of_pos_right _ hε, hcrit, ?_⟩
+  choose e he heν using fun y ↦ (isRepresentingChain_iff _ _).1
+    ((CellChainSystem.isRepresenting_iff _ _).1 hΓ (j y) (by simp [hind]))
+  choose μ hbij heμ using fun y ↦ (hcell y R).2 (hν (j y)) (heν y)
+  exact hX.isMorseSublevelQuasiIso_of_isColimit h hf hc hdense hθ K Γ (by linarith) (by linarith)
+    hcrit hb (fun y ↦ (hcell y R).1) hbij he heμ (hcol (by linarith) hb R)
+
+/-- **The path-loop fibration has the homology of a point, on representing chain systems.** Let
+`θ : M → Y` be a weak homotopy equivalence, and let the chains of the cell chain system `Γ`
+represent fundamental classes of the Latour cells relative to their boundaries. Then the
+augmentation `u ↦ ε(g(u))` of the evaluated Latour cells is a quasi-isomorphism from the DG Morse
+complex with coefficients in the loop chains onto the ground ring: the hypothesis of
+`TauCeti.IsAdaptedPseudoGradient.morseBrownModel`. -/
+theorem exists_rowFiniteTwistedDifferential_eq_and_linearCombination_add_eq_of_isRepresenting
+    (hind : ∀ x : criticalPoints 𝓘(ℝ, E) f, ind x = manifoldMorseIndex 𝓘(ℝ, E) f x)
+    {ν : ∀ x : criticalPoints 𝓘(ℝ, E) f, ((TopPair.ofSubset
+      (X := TopCat.of (hX.morseLatourCell c x))
+        (hX.morseLatourCellBoundary c x)).cubicalChainComplex R).homology (ind x).toNat}
+    (hν : ∀ x, IsFundamentalClassRel (ν x))
+    (hΓ : CellChainSystem.IsRepresenting
+      (U := fun x : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseLatourCell c x))
+      (fun x : criticalPoints 𝓘(ℝ, E) f ↦ hX.morseLatourCellBoundary c x) Γ ν)
+    (hθw : θ.IsWeakHomotopyEquivalence)
+    (u : criticalPoints 𝓘(ℝ, E) f →₀ loopChainAlgebra Y y₀ R)
+    (w : Bimodule (loopChainAugmentation Y y₀ R).toGradedAlgHom.toAlgHom)
+    (hu : rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra Y y₀ R)
+      (𝒜 := cubicalChainGrading (MooreLoopSpace Y y₀) R)
+      (d := cubicalChainDifferential (MooreLoopSpace Y y₀) R)
+      (hX.barraudCorneaCocycle hf hdense hθ hc S).toRowFinite.m u = 0)
+    (hw : Finsupp.linearCombination (loopChainAlgebra Y y₀ R)
+        (pathFromChainAugmentationHom Y y₀ K R ∘
+          Γ.evaluatedChain (hX.morseCellEvaluation h hf hc hdense hθ) K) u =
+      (loopChainAugmentation Y y₀ R).bimoduleDifferential w) :
+    ∃ u' w', rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra Y y₀ R)
+        (𝒜 := cubicalChainGrading (MooreLoopSpace Y y₀) R)
+        (d := cubicalChainDifferential (MooreLoopSpace Y y₀) R)
+        (hX.barraudCorneaCocycle hf hdense hθ hc S).toRowFinite.m u' = u ∧
+      Finsupp.linearCombination (loopChainAlgebra Y y₀ R) (pathFromChainAugmentationHom Y y₀ K R ∘
+          Γ.evaluatedChain (hX.morseCellEvaluation h hf hc hdense hθ) K) u' +
+        (loopChainAugmentation Y y₀ R).bimoduleDifferential w' = w :=
+  hX.exists_rowFiniteTwistedDifferential_eq_and_linearCombination_add_eq_of_criticalLevels
+    h hf hc hdense hθ K Γ hθw
+    (hX.isMorseCriticalLevelQuasiIso_of_isRepresenting h hf hc hdense hθ K Γ hind hν hΓ)
+    u w hu hw
+
+end IsAdaptedPseudoGradient
+
+end TauCeti

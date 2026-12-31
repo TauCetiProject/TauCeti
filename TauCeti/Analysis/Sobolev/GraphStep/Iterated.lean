@@ -15,8 +15,10 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Coordinates
 import TauCeti.Analysis.Sobolev.WeakDeriv.Iterated.Local
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.ContinuousLinearEquiv
+import TauCeti.MeasureTheory.Function.Lp.FiniteDimensional
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.Multilinear
+import TauCeti.Topology.Sets.OpenCover
 
 /-!
 # Banach-valued Sobolev spaces of arbitrary order
@@ -234,15 +236,8 @@ theorem memWkp_one_iff_exists_hasWeakFDerivOn
     let b := Module.finBasis ℝ E
     choose g hgLp hg using fun i =>
       hu.exists_hasWeakIteratedLineDerivOn (n := 1) le_rfl (fun _ => b i)
-    let c : Fin (Module.finrank ℝ E) → E →L[ℝ] ℝ :=
-      fun i => (b.coord i).toContinuousLinearMap
-    let D : E → E →L[ℝ] X := fun x => ∑ i, (c i).smulRight (g i x)
-    refine ⟨hu.memLp, D, b.hasWeakFDerivOn_sum_smulRight hzero.locallyIntegrableOn
-      (fun i => ?_), ?_⟩
-    · exact (hasWeakIteratedLineDerivOn_one_iff _).1 (hg i)
-    · exact memLp_finsetSum (f := fun i x => (c i).smulRight (g i x)) Finset.univ fun i _ =>
-        (hgLp i).continuousLinearMap_comp (𝕜 := ℝ) (F := E →L[ℝ] X)
-          (ContinuousLinearMap.smulRightL ℝ ℝ ℝ E X (c i))
+    exact ⟨hu.memLp, _, b.hasWeakFDerivOn_sum_smulRight hzero.locallyIntegrableOn
+      (fun i => (hasWeakIteratedLineDerivOn_one_iff _).1 (hg i)), b.memLp_sum_smulRight hgLp⟩
   · rintro ⟨hu, D, hD, hDLp⟩
     exact hD.memWkp_one hu hDLp
 
@@ -263,6 +258,22 @@ theorem MemWkp.clm_comp (h : MemWkp k p Ω u μ) (L : X →L[ℝ] Y) :
   refine ⟨L.comp_memLp' h.memLp, fun n hn v => ?_⟩
   obtain ⟨u', hu', hd⟩ := h.exists_hasWeakIteratedLineDerivOn hn v
   exact ⟨fun x => L (u' x), L.comp_memLp' hu', hd.clm_comp L⟩
+
+omit [CompleteSpace Y] in
+/-- `W^{k,p}(Ω; X)` is closed under addition. -/
+theorem MemWkp.add {w : E → X} (hu : MemWkp k p Ω u μ) (hw : MemWkp k p Ω w μ) :
+    MemWkp k p Ω (u + w) μ := by
+  refine ⟨hu.memLp.add hw.memLp, fun n hn v => ?_⟩
+  obtain ⟨u', hu', hd⟩ := hu.exists_hasWeakIteratedLineDerivOn hn v
+  obtain ⟨w', hw', hd'⟩ := hw.exists_hasWeakIteratedLineDerivOn hn v
+  exact ⟨u' + w', hu'.add hw', hd.add hd'⟩
+
+omit [CompleteSpace Y] in
+/-- `W^{k,p}(Ω; X)` is closed under finite sums, provided the fibre is complete. -/
+theorem memWkp_finsetSum [CompleteSpace X] {κ : Type*} (s : Finset κ) {w : κ → E → X}
+    (h : ∀ j ∈ s, MemWkp k p Ω (w j) μ) : MemWkp k p Ω (∑ j ∈ s, w j) μ :=
+  Finset.sum_induction w (MemWkp k p Ω · μ) (fun _ _ => MemWkp.add)
+    ⟨.zero, fun _ _ _ => ⟨0, .zero, hasWeakIteratedLineDerivOn_zero⟩⟩ h
 
 /-- An isomorphism of fibres identifies `W^{k,p}(Ω; X)` with `W^{k,p}(Ω; Y)`. -/
 theorem _root_.ContinuousLinearEquiv.comp_memWkp_iff [CompleteSpace X] (e : X ≃L[ℝ] Y) :
@@ -317,11 +328,9 @@ theorem memWkp_of_forall_mem_closure (hΩ : IsCompact (closure (Ω : Set E)))
     (h : ∀ x ∈ closure (Ω : Set E), ∃ V : Opens E, x ∈ V ∧ MemWkp k p V u μ) :
     MemWkp k p Ω u μ := by
   choose! V hxV hV using h
-  obtain ⟨t, ht⟩ := hΩ.elim_finite_subcover (fun x : closure (Ω : Set E) => (V x : Set E))
-    (fun x => (V x).isOpen) fun x hx => Set.mem_iUnion.2 ⟨⟨x, hx⟩, hxV x hx⟩
-  refine memWkp_of_le_iSup (fun i : t => V i) (fun x hx => ?_) fun i => hV _ i.val.property
-  obtain ⟨i, hi, hxi⟩ := Set.mem_iUnion₂.1 (ht (subset_closure hx))
-  exact Opens.mem_iSup.2 ⟨⟨i, hi⟩, hxi⟩
+  obtain ⟨t, htΩ, ht⟩ := hΩ.exists_finset_subset_iSup_opens hxV
+  exact memWkp_of_le_iSup (fun x : t => V x) (subset_closure.trans ht)
+    fun x => hV x (htΩ x x.property)
 
 /-- **Smooth functions are Sobolev on relatively compact sets.** If `u` is `Cᵏ` on an open
 neighbourhood `U` of the compact closure of `Ω`, then `u ∈ W^{k,p}(Ω; X)` for every `p`, for an

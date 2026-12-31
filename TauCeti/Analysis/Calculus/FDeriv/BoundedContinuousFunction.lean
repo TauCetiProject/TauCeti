@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Calculus.ContDiff.UniformOn
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import TauCeti.Analysis.Calculus.MeanValue
 public import TauCeti.Topology.ContinuousMap.Bounded.Normed
+public import TauCeti.Topology.ContinuousMap.Bounded.CompLeft
 
 /-!
 # Differentiability of superposition operators on bounded continuous functions
@@ -63,8 +64,9 @@ operator into `C^n` dependence of its fixed points on parameters.
 * `BoundedContinuousFunction.contDiffAt_prod_comp_of_uniformContDiffOn`: for a family `H c` of
   maps with a common Lipschitz constant, uniformly `C^n` in `(c, x)`, the parametric superposition
   `(c, f) ↦ H c ∘ f` is jointly `C^n`.
-* `BoundedContinuousFunction.exists_contDiffAt_forall_apply_eq`: for `G` of class `C^n`, a
-  superposition operator near a function whose values stay inside a compact set is `C^n` there.
+* `BoundedContinuousFunction.contDiffAt_compLeft`: for `G` of class `C^n` near a compact set, the
+  superposition operator `BoundedContinuousFunction.compLeft G` is `C^n` at a function whose values
+  stay a distance `δ > 0` inside this compact set.
 * `BoundedContinuousFunction.exists_contDiff_apply_eq`: for `G` smooth on a product of proper
   spaces and `ρ` continuous with values in a ball, `c ↦ (t ↦ G (c, ρ t))` is a smooth family of
   bounded continuous functions.
@@ -87,22 +89,6 @@ variable {α 𝕜 X Y : Type*} [TopologicalSpace α] [NontriviallyNormedField �
   {G : X → Y} {C : ℝ≥0} {G' : X → X →L[𝕜] Y} {s : Set X} {f₀ : α →ᵇ X} {δ : ℝ}
   {Φ : α →ᵇ (X →L[𝕜] Y)}
 
-open scoped Classical in
-/-- The superposition `t ↦ H (f t)` along a function `f` with values in `s`, as a bounded
-continuous function when `H` is continuous on `s` and bounded by `C` there, and `0` otherwise. It
-is used for the family of derivatives `t ↦ G' (f t)`. -/
-private noncomputable def derivFamily {Z : Type*} [NormedAddCommGroup Z] {H : X → Z} {C : ℝ}
-    (hH : ContinuousOn H s) (hC : ∀ x ∈ s, ‖H x‖ ≤ C) (f : α →ᵇ X) : α →ᵇ Z :=
-  if hf : ∀ t, f t ∈ s then
-    ofNormedAddCommGroup (fun t ↦ H (f t)) (hH.comp_continuous f.continuous hf) C
-      fun t ↦ hC _ (hf t)
-  else 0
-
-private theorem derivFamily_apply {Z : Type*} [NormedAddCommGroup Z] {H : X → Z} {C : ℝ}
-    (hH : ContinuousOn H s) (hC : ∀ x ∈ s, ‖H x‖ ≤ C) {f : α →ᵇ X} (hf : ∀ t, f t ∈ s) (t : α) :
-    derivFamily hH hC f t = H (f t) := by
-  simp [derivFamily, hf]
-
 /-- Along a function `f` with values in `s`, the derivatives `t ↦ G' (f t)` form a bounded
 continuous family: they are bounded by the Lipschitz constant of `G`. This supplies the family `Φ`
 in `BoundedContinuousFunction.hasFDerivAt_comp` and
@@ -110,8 +96,7 @@ in `BoundedContinuousFunction.hasFDerivAt_comp` and
 theorem exists_eq_comp (hG : LipschitzWith C G) (hGs : ∀ x ∈ s, HasFDerivAt G (G' x) x)
     (hG' : ContinuousOn G' s) {f : α →ᵇ X} (hf : ∀ t, f t ∈ s) :
     ∃ Φ : α →ᵇ (X →L[𝕜] Y), ∀ t, Φ t = G' (f t) :=
-  ⟨derivFamily hG' (fun x hx ↦ (hGs x hx).le_of_lipschitz hG) f,
-    derivFamily_apply hG' (fun x hx ↦ (hGs x hx).le_of_lipschitz hG) hf⟩
+  ⟨compLeft G' f, compLeft_apply_of_continuousOn hG' (fun x hx ↦ (hGs x hx).le_of_lipschitz hG) hf⟩
 
 variable [IsRCLikeNormedField 𝕜]
 
@@ -173,14 +158,15 @@ private theorem continuousAt_fderiv_comp (hG : LipschitzWith C G)
     (hf₀ : ∀ t, ball (f₀ t) δ ⊆ s) : ContinuousAt (fderiv 𝕜 (comp G hG)) f₀ := by
   have hC : ∀ x ∈ s, ‖G' x‖ ≤ C := fun x hx ↦ (hGs x hx).le_of_lipschitz hG
   -- The derivative is `applyCLM` of the family of derivatives, which is continuous in `f`.
-  have hfam : ContinuousAt (derivFamily hG'.continuousOn hC) f₀ :=
-    continuousAt_of_forall_apply_eq hG' hδ hf₀ fun f hf t ↦ derivFamily_apply _ _
-      (apply_mem_of_mem_ball hf₀ hf) t
+  have hfam : ContinuousAt (compLeft G') f₀ :=
+    continuousAt_of_forall_apply_eq hG' hδ hf₀ fun f hf t ↦
+      compLeft_apply_of_continuousOn hG'.continuousOn hC (apply_mem_of_mem_ball hf₀ hf) t
   refine (applyCLM.continuous.continuousAt.comp hfam).congr ?_
   filter_upwards [ball_mem_nhds f₀ (half_pos hδ)] with f hf
   have hfs := ball_half_subset_of_mem_ball hf₀ hf
-  exact (hasFDerivAt_comp hG hGs hG' (half_pos hδ) hfs fun t ↦ derivFamily_apply _ _
-    (fun t ↦ hfs t (mem_ball_self (half_pos hδ))) t).fderiv.symm
+  exact (hasFDerivAt_comp hG hGs hG' (half_pos hδ) hfs fun t ↦
+    compLeft_apply_of_continuousOn hG'.continuousOn hC
+      (fun t ↦ hfs t (mem_ball_self (half_pos hδ))) t).fderiv.symm
 
 /-- **Strict differentiability of a superposition operator.** Under the hypotheses of
 `BoundedContinuousFunction.hasFDerivAt_comp`, the derivative
@@ -221,16 +207,16 @@ private theorem contDiffAt_of_uniformContDiffOn_step {n : ℕ}
   obtain ⟨-, G', hGs, ⟨C, hC⟩, hG'n⟩ := TauCeti.uniformContDiffOn_succ_iff.1 hG
   have hG'c : ContinuousOn G' s := hG'n.continuousOn
   -- The family of derivatives along a function with values in `s`.
-  have hΘ' : ∀ f ∈ ball f₀ (δ / 2), ∀ t, derivFamily hG'c hC f t = G' (f t) := fun f hf t ↦
-    derivFamily_apply hG'c hC (fun t ↦ ball_half_subset_of_mem_ball hf₀ hf t
+  have hΘ' : ∀ f ∈ ball f₀ (δ / 2), ∀ t, compLeft G' f t = G' (f t) := fun f hf t ↦
+    compLeft_apply_of_continuousOn hG'c hC (fun t ↦ ball_half_subset_of_mem_ball hf₀ hf t
       (mem_ball_self (half_pos hδ))) t
-  have hΘ'C : ContDiffAt 𝕜 n (derivFamily hG'c hC) f₀ :=
+  have hΘ'C : ContDiffAt 𝕜 n (compLeft G') f₀ :=
     hstep G' hG'n (half_pos hδ)
       (fun t ↦ (ball_subset_ball (by linarith)).trans (hf₀ t)) hΘ'
   rw [contDiffAt_succ_iff_hasFDerivAt]
   have hA : ContDiff 𝕜 n (applyCLM : (α →ᵇ (X →L[𝕜] Y)) →L[𝕜] (α →ᵇ X) →L[𝕜] α →ᵇ Y) :=
     ContinuousLinearMap.contDiff _
-  refine ⟨fun f ↦ applyCLM (derivFamily hG'c hC f),
+  refine ⟨fun f ↦ applyCLM (compLeft G' f),
     ⟨ball f₀ (δ / 2), ball_mem_nhds f₀ (half_pos hδ), fun f hf ↦ ?_⟩,
     hA.comp_contDiffAt f₀ hΘ'C⟩
   exact hasFDerivAt_of_forall_apply_eq hGs hG'n.uniformContinuousOn (half_pos hδ)
@@ -337,9 +323,10 @@ theorem contDiffAt_prod_comp_of_uniformContDiffOn {Λ : Type*} [NormedAddCommGro
     linarith
   -- The superposition by `Hp` along functions with values in the tube, which agrees with
   -- `F ↦ Hp ∘ F` on the ball of radius `ρ`.
-  set Θ : (α →ᵇ Λ × X) → α →ᵇ Y := derivFamily (hHn.continuousOn.mono hs'u) hbound
+  set Θ : (α →ᵇ Λ × X) → α →ᵇ Y := compLeft Hp
   have hΘ : ∀ F ∈ ball (L (c₀, f₀)) ρ, ∀ t, Θ F t = Hp (F t) := fun F hF ↦
-    derivFamily_apply _ _ fun t ↦ mem_iUnion.2 ⟨t, (dist_coe_le_dist t).trans_lt (mem_ball.1 hF)⟩
+    compLeft_apply_of_continuousOn (hHn.continuousOn.mono hs'u) hbound fun t ↦
+      mem_iUnion.2 ⟨t, (dist_coe_le_dist t).trans_lt (mem_ball.1 hF)⟩
   have hΘc : ContDiffAt 𝕜 n Θ (L (c₀, f₀)) := contDiffAt_of_forall_apply_eq hHn hρ hball hΘ
   refine (hΘc.comp (c₀, f₀) L.contDiff.contDiffAt).congr_of_eventuallyEq ?_
   filter_upwards [L.continuous.continuousAt.preimage_mem_nhds (ball_mem_nhds _ hρ)] with p hp
@@ -358,21 +345,19 @@ open scoped ContDiff
 
 variable {α 𝕜 : Type*} [TopologicalSpace α] [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
 
-/-- **Superposition by a `C^n` map near a function with values in a compact set.** If `G` is `C^n`
-and the values of `f₀` stay a distance `δ > 0` inside a compact set `K`, then an operator on the
-bounded continuous functions that is the superposition `f ↦ G ∘ f` on the ball of radius `δ` about
-`f₀` is `C^n` at `f₀`. -/
-theorem exists_contDiffAt_forall_apply_eq {X Y : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
-    [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] {G : X → Y} {n : ℕ} (hG : ContDiff 𝕜 n G)
-    {K : Set X} (hK : IsCompact K) {f₀ : α →ᵇ X} {δ : ℝ} (hδ : 0 < δ)
-    (hf₀ : ∀ t, ball (f₀ t) δ ⊆ K) :
-    ∃ Θ : (α →ᵇ X) → α →ᵇ Y, ContDiffAt 𝕜 n Θ f₀ ∧ ∀ f ∈ ball f₀ δ, ∀ t, Θ f t = G (f t) := by
-  obtain ⟨D, hD⟩ := hK.exists_bound_of_continuousOn hG.continuous.continuousOn
-  have hΘ : ∀ f ∈ ball f₀ δ, ∀ t, derivFamily hG.continuous.continuousOn hD f t = G (f t) :=
-    fun f hf ↦ derivFamily_apply _ _ fun t ↦
-      hf₀ t ((BoundedContinuousFunction.dist_coe_le_dist t).trans_lt (mem_ball.1 hf))
-  exact ⟨_, contDiffAt_of_forall_apply_eq
-    (hG.contDiffOn.uniformContDiffOn univ_mem hK) hδ hf₀ hΘ, hΘ⟩
+/-- **Superposition by a map `C^n` near a compact set.** If `G` is `C^n` on a neighbourhood `U` of
+a compact set `K`, and the values of `f₀` stay a distance `δ > 0` inside `K`, then the
+superposition operator `f ↦ G ∘ f`, that is `BoundedContinuousFunction.compLeft G`, is `C^n` at
+`f₀`, for `n` finite or `∞`. Nothing is assumed about `G` off `U`. -/
+theorem contDiffAt_compLeft {X Y : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+    [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] {G : X → Y} {n : ℕ∞} {U K : Set X}
+    (hG : ContDiffOn 𝕜 n G U) (hU : U ∈ 𝓝ˢ K) (hK : IsCompact K) {f₀ : α →ᵇ X} {δ : ℝ}
+    (hδ : 0 < δ) (hf₀ : ∀ t, ball (f₀ t) δ ⊆ K) : ContDiffAt 𝕜 n (compLeft G) f₀ :=
+  contDiffWithinAt_univ.1 <| contDiffWithinAt_iff_forall_nat_le.2 fun _ hm ↦
+    (contDiffAt_of_forall_apply_eq
+      ((hG.of_le (by exact_mod_cast hm)).uniformContDiffOn hU hK) hδ hf₀ fun _ hf t ↦
+        compLeft_apply_of_isCompact hK (hG.continuousOn.mono (subset_of_mem_nhdsSet hU))
+          (fun t ↦ hf₀ t ((dist_coe_le_dist t).trans_lt (mem_ball.1 hf))) t).contDiffWithinAt
 
 variable {X Y Z : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X] [ProperSpace X]
   [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] [ProperSpace Y] [NormedAddCommGroup Z]
@@ -394,7 +379,7 @@ theorem exists_contDiff_apply_eq {G : X × Y → Z} (hG : ContDiff 𝕜 ∞ G) {
     (hC c), ?_, fun _ _ ↦ rfl⟩
   -- Near each `c₀` the family is a superposition operator applied to the affine family
   -- `c ↦ (t ↦ (c, ρ t))`.
-  refine contDiff_infty.2 fun n ↦ contDiff_iff_contDiffAt.2 fun c₀ ↦ ?_
+  refine contDiff_iff_contDiffAt.2 fun c₀ ↦ ?_
   -- The superposition by `G` near `t ↦ (c₀, ρ t)`, whose values stay inside a compact set.
   set f₀ : α →ᵇ X × Y := .ofNormedAddCommGroup (fun t ↦ (c₀, ρ t))
     (continuous_const.prodMk hρ) (max ‖c₀‖ R) fun t ↦ by
@@ -407,15 +392,14 @@ theorem exists_contDiff_apply_eq {G : X × Y → Z} (hG : ContDiff 𝕜 ∞ G) {
     rw [← dist_eq_norm] at h
     simp only [f₀, BoundedContinuousFunction.coe_ofNormedAddCommGroup] at hp
     linarith [hp.2, hρR t]
-  obtain ⟨Θ, hΘc, hΘ⟩ := exists_contDiffAt_forall_apply_eq (hG.of_le (by exact_mod_cast le_top))
-    ((isCompact_closedBall _ _).prod (isCompact_closedBall _ _)) (by norm_num) hf₀
+  have hK := (isCompact_closedBall c₀ 1).prod (isCompact_closedBall (0 : Y) (R + 1))
+  have hΘc := contDiffAt_compLeft (n := ⊤) hG.contDiffOn univ_mem hK (by norm_num) hf₀
   -- The affine family `c ↦ (t ↦ (c, ρ t))`.
   set L : X →L[𝕜] α →ᵇ X × Y := constCLM α 𝕜 ∘L .inl 𝕜 X Y
   set ι : X → α →ᵇ X × Y := fun c ↦ f₀ + L (c - c₀)
   have hι : ContDiff 𝕜 ∞ ι := contDiff_const.add (L.contDiff.comp (contDiff_id.sub contDiff_const))
   have hι₀ : ι c₀ = f₀ := by simp [ι]
-  refine ((hι₀ ▸ hΘc).comp c₀
-    (hι.contDiffAt.of_le (by exact_mod_cast le_top))).congr_of_eventuallyEq ?_
+  refine ((hι₀ ▸ hΘc).comp c₀ hι.contDiffAt).congr_of_eventuallyEq ?_
   filter_upwards [ball_mem_nhds c₀ (by norm_num : (0 : ℝ) < 1 / 2)] with c hc
   have hιc : ι c ∈ ball f₀ (1 / 2) := by
     rw [mem_ball, dist_eq_norm]
@@ -423,7 +407,8 @@ theorem exists_contDiff_apply_eq {G : X × Y → Z} (hG : ContDiff 𝕜 ∞ G) {
     calc ‖L (c - c₀)‖ ≤ ‖c - c₀‖ := (norm_le (norm_nonneg _)).2 fun t ↦ by simp [L]
       _ < 1 / 2 := by rw [← dist_eq_norm]; exact mem_ball.1 hc
   ext t
-  rw [Function.comp_apply, hΘ _ hιc t]
+  rw [Function.comp_apply, compLeft_apply_of_isCompact hK hG.continuous.continuousOn
+    (fun t ↦ hf₀ t ((dist_coe_le_dist t).trans_lt (mem_ball.1 hιc))) t]
   simp [ι, L, f₀]
 
 end Family

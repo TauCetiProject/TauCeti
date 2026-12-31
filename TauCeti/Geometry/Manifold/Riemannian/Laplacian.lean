@@ -26,6 +26,7 @@ import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Geometry.Manifold.ContMDiff.Defs
 import TauCeti.Geometry.Manifold.IsManifold.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.ChainRule
@@ -394,16 +395,7 @@ theorem hessian_div_eq_mvfderiv_add [IsManifold I 2 M]
   have hfx : MDiffAt f x := hf.mdifferentiableAt (by simp)
   have hdY : MDiffAt (fun x ↦ mvfderiv I f x (Y x)) x :=
     mdifferentiableAt_mvfderiv_apply hf le_rfl hY
-  rw [hessian_apply_eq_mvfderiv_sub x hf X Y hY]
-  have hinv : mvfderiv I (fun x ↦ (f x)⁻¹) x (X x) =
-      -(f x ^ 2)⁻¹ * mvfderiv I f x (X x) := by
-    simpa only [Function.comp_def, fderiv_inv, ContinuousLinearMap.toSpanSingleton_apply,
-      smul_eq_mul, mul_comm] using
-      (mvfderiv_comp_apply_of_differentiableAt
-        (differentiableAt_inv hf₀) hfx (X x))
-  simp only [div_eq_mul_inv]
-  rw [mvfderiv_fun_mul (g := fun x ↦ (f x)⁻¹) hdY (hfx.inv hf₀)]
-  simp only [add_apply, smul_apply, smul_eq_mul, hinv]
+  rw [hessian_apply_eq_mvfderiv_sub x hf X Y hY, mvfderiv_fun_div_apply hdY hfx hf₀]
   field_simp [hf₀]
   ring
 
@@ -875,11 +867,32 @@ theorem laplaceBeltrami_add {f g : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) 2 f)
     laplaceBeltrami I (f + g) x = laplaceBeltrami I f x + laplaceBeltrami I g x :=
   laplaceBeltrami_add_of_contMDiffAt I (hf x) (hg x)
 
+/-- The Laplace–Beltrami operator distributes over a finite sum of functions that are
+`C²` at the evaluation point. -/
+theorem _root_.ModelWithCorners.laplaceBeltrami_sum_of_contMDiffAt {ι : Type*} (s : Finset ι)
+    {f : ι → M → ℝ} {x : M}
+    (hf : ∀ i ∈ s, ContMDiffAt I 𝓘(ℝ) 2 (f i) x) :
+    laplaceBeltrami I (∑ i ∈ s, f i) x = ∑ i ∈ s, laplaceBeltrami I (f i) x := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp only [Finset.sum_empty, laplaceBeltrami_zero]
+  | insert a s ha ih =>
+    have hs (i : ι) (hi : i ∈ s) := hf i (Finset.mem_insert_of_mem hi)
+    rw [Finset.sum_insert ha, Finset.sum_insert ha,
+      laplaceBeltrami_add_of_contMDiffAt I (hf a (Finset.mem_insert_self a s))
+        (contMDiffAt_finsetSum' hs), ih hs]
+
 /-- Adding a constant leaves the Laplace–Beltrami operator unchanged. -/
 @[simp]
 theorem _root_.ModelWithCorners.laplaceBeltrami_add_const (a : M → ℝ) (c : ℝ) (x : M) :
     laplaceBeltrami I (fun y ↦ a y + c) x = laplaceBeltrami I a x := by
   simp only [laplaceBeltrami_def, mgradient_add_const]
+
+/-- The Laplace–Beltrami operator commutes with finite sums of `C²` functions. -/
+theorem _root_.ModelWithCorners.laplaceBeltrami_sum {ι : Type*} (s : Finset ι) {f : ι → M → ℝ}
+    (hf : ∀ i ∈ s, ContMDiff I 𝓘(ℝ) 2 (f i)) (x : M) :
+    laplaceBeltrami I (∑ i ∈ s, f i) x = ∑ i ∈ s, laplaceBeltrami I (f i) x :=
+  I.laplaceBeltrami_sum_of_contMDiffAt s fun i hi ↦ hf i hi x
 
 /-- The Laplacian product rule uses only local `C²` regularity of both factors. -/
 theorem laplaceBeltrami_mul_of_contMDiffAt {f g : M → ℝ} {x : M}

@@ -105,6 +105,11 @@ theorem edist_wordMap (w : List ι) (x y : X) :
   | nil => simp
   | cons i w ih => simp [hF.edist_image, ih, mul_assoc]
 
+/-- The composites of nonempty words in a similarity system form a similarity system. -/
+protected theorem wordSystem {κ : Type*} (u : κ → List ι) (hu : ∀ k, u k ≠ []) :
+    (F.wordSystem u hu).IsSimilarity :=
+  ⟨fun k x y ↦ by rw [wordSystem_apply, wordSystem_ratio, hF.dist_wordMap]⟩
+
 /-- The maps of a similarity system are injective, since their ratios are positive. -/
 protected theorem injective (i : ι) : Injective (F i) := fun x y h ↦ by
   simpa [h, F.ratio_ne_zero i] using hF.dist_image i x y

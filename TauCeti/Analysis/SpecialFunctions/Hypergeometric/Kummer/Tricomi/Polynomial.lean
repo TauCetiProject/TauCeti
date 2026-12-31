@@ -42,6 +42,7 @@ branch for `z ≠ 0`.
 ## Main results
 
 * `Complex.kummerULog_neg_natCast_left`, `Complex.kummerU_neg_nat` — DLMF 13.2.7.
+* `Complex.kummerULog_neg_natCast_left_congr` — `kummerULog (-m) b w` depends only on `e^w`.
 * `Complex.kummerULog_neg_one_left`, `Complex.kummerU_neg_one_left` — `U(-1, b, z) = z - b`.
 * `Complex.kummerULog_add_natCast_add_one`, `Complex.kummerU_add_natCast_add_one` — DLMF 13.2.8.
 
@@ -98,6 +99,12 @@ theorem kummerULog_neg_natCast_left (m : ℕ) (b w : ℂ) :
     field_simp
   rw [hM, ascPochhammer_eval_mul_Gamma_mul_regularizedHGFun_singleton_neg_natCast
     fun k hk => hc' (-k) (by simpa using hk)]
+
+/-- At a nonpositive integer `a = -m`, `kummerULog (-m) b w` depends only on `e^w`, since
+`U(-m, b, ·)` is a polynomial (DLMF 13.2.7). -/
+theorem kummerULog_neg_natCast_left_congr (m : ℕ) (b : ℂ) {w w' : ℂ} (h : exp w = exp w') :
+    kummerULog (-m) b w = kummerULog (-m) b w' := by
+  rw [kummerULog_neg_natCast_left, kummerULog_neg_natCast_left, h]
 
 /-- **DLMF 13.2.7**: for every natural `m`, every complex `b` and `z ≠ 0`,
 `U(-m, b, z) = (-1)ᵐ ∑_{s ≤ m} C(m, s) (b + s)_{m - s} (-z)^s`, and for `b` outside the

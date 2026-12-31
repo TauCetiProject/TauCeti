@@ -36,12 +36,12 @@ periodic orbits of `φ` are candidates of the weighted count of embedded curves
 its least period and is not injective (`TauCeti.SmoothMappingTorus.injective_orbitTorus_iff`); it
 enters a configuration through a multiplicity on that image, not as a candidate of its own.
 
-The class of such a candidate in `H₂((ℝ / ℤ) × Y_φ; ℤ)` is minus the integral class of the
+The class of such a candidate in `H₂((ℝ / ℤ) × Y_φ; ℤ)` is the integral class of the
 parametrized orbit torus, the cross product `[ℝ / ℤ] × [γ]` of the time circle with the closed
 orbit (`TauCeti.SmoothMappingTorus.orbitTorusHomologyClass`)
 (`TauCeti.SmoothMappingTorus.uliftIntHomologyIso_embeddedCurveClass_range_orbitTorus`). The
 candidate carries the complex orientation of its parametrizing Riemann surface, that of the frame
-`(∂_s, ∂_t)`, whose fundamental class is minus the cross product of the circuit classes of the two
+`(∂_s, ∂_t)`, whose fundamental class is the cross product of the circuit classes of the two
 circles
 (`TauCeti.singularHomologyMap_rectangularLatticeQuotientDiffeomorph_intFundamentalClass`).
 
@@ -53,7 +53,7 @@ circles
 * `isEmbeddedPseudoholomorphicImage_range_orbitTorus_suspensionAlmostComplexStructure`, in the
   namespace `TauCeti.SmoothMappingTorus`: the same for the descended block structures.
 * `TauCeti.SmoothMappingTorus.uliftIntHomologyIso_embeddedCurveClass_range_orbitTorus`: read with
-  coefficients `ℤ`, the class of that image is minus the class of the orbit torus.
+  coefficients `ℤ`, the class of that image is the class of the orbit torus.
 * `uliftIntHomologyIso_embeddedCurveClass_range_orbitTorus_suspensionAlmostComplexStructure`, in
   the namespace `TauCeti.SmoothMappingTorus`: the same for the descended block structures.
 
@@ -135,7 +135,7 @@ variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensiona
 and `J` an almost complex structure on `(ℝ / ℤ) × Y_φ` sending `∂_s` to the suspension vector
 field `T` along the orbit torus of `x`. Read with coefficients `ℤ`, the class of the embedded
 `J`-holomorphic image `(ℝ / ℤ) × γ` of the orbit torus, for the complex orientation of its
-parametrizing Riemann surface, is minus the integral class `[ℝ / ℤ] × [γ]` of the parametrized
+parametrizing Riemann surface, is the integral class `[ℝ / ℤ] × [γ]` of the parametrized
 orbit torus. -/
 theorem uliftIntHomologyIso_embeddedCurveClass_range_orbitTorus
     {J : SmoothAlmostComplexStructure (𝓘(ℝ).prod (𝓘(ℝ).prod I))
@@ -146,7 +146,7 @@ theorem uliftIntHomologyIso_embeddedCurveClass_range_orbitTorus
         (Manifold.tangentSpaceProdEquiv y).symm ((0 : ℝ), timeVectorField φ y.2)) :
     (uliftIntHomologyIso (TopCat.of (UnitAddCircle × SmoothMappingTorus φ)) 2).hom.hom
         (embeddedCurveClass J (range (orbitTorus φ hx))) =
-      -orbitTorusHomologyClass hx := by
+      orbitTorusHomologyClass hx := by
   rw [← periodicTorus_eq_orbitTorus] at hJ
   -- The orbit torus parametrizes an embedded curve through `ℂ ⧸ (ℤ + d i ℤ)`.
   have hhol := (isPseudoholomorphic_periodicTorus_iff hx).2 hJ
@@ -166,7 +166,7 @@ theorem uliftIntHomologyIso_embeddedCurveClass_range_orbitTorus
 /-- **The class of an orbit torus for the block structures.** Read with coefficients `ℤ`, the class
 of the image of the orbit torus of a periodic point of least period `d > 0`, an embedded
 pseudoholomorphic image for every block almost complex structure descended from a periodic family
-of vertical structures satisfying the seam identity, is minus the integral class of the
+of vertical structures satisfying the seam identity, is the integral class of the
 parametrized orbit torus. -/
 theorem uliftIntHomologyIso_embeddedCurveClass_range_orbitTorus_suspensionAlmostComplexStructure
     {K : ∀ p : (ℝ × ℝ) × M, AlmostComplexStructure (TangentSpace I p.2)}
@@ -181,7 +181,7 @@ theorem uliftIntHomologyIso_embeddedCurveClass_range_orbitTorus_suspensionAlmost
     (uliftIntHomologyIso (TopCat.of (UnitAddCircle × SmoothMappingTorus φ)) 2).hom.hom
         (embeddedCurveClass (suspensionAlmostComplexStructure φ hK hs ht)
           (range (orbitTorus φ hx))) =
-      -orbitTorusHomologyClass hx :=
+      orbitTorusHomologyClass hx :=
   uliftIntHomologyIso_embeddedCurveClass_range_orbitTorus hx hmin fun y _ ↦
     suspensionAlmostComplexStructure_apply_symm_one_zero φ hK hs ht y
 

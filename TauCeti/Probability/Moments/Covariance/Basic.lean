@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Probability.Moments.CovarianceBilin
 import Mathlib.Analysis.Matrix.Hermitian
 import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
+import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
@@ -46,6 +47,8 @@ totalized coordinate by coordinate.
 * `TauCeti.posSemidef_covMatrix` and `TauCeti.posSemidef_covMatrix_map` prove that covariance
   matrices of finite measures and laws of random vectors are positive semidefinite under the same
   moment hypotheses.
+* `TauCeti.memLp_two_id_of_covMatrix_diag_ne_zero` derives a finite second moment from a nowhere
+  vanishing diagonal of the covariance matrix.
 * `TauCeti.integral_inner_toEuclideanLin_sub_integral_eq_trace_mul_covMatrix` computes the mean
   of a quadratic form of the centred variable as a trace against the covariance matrix.
 * `TauCeti.integral_inner_toEuclideanLin_sub_integral_eq_trace_mul_covMatrix_map` is the same
@@ -271,6 +274,15 @@ theorem posSemidef_covMatrix_map [Fintype ι] {Ω : Type*} [MeasurableSpace Ω] 
     [IsFiniteMeasure P] {X : Ω → EuclideanSpace ℝ ι} (hX : MemLp X 2 P) :
     (covMatrix (P.map X)).PosSemidef :=
   posSemidef_covMatrix _ hX.id_map
+
+/-- A finite measure whose covariance matrix has no zero on its diagonal, for instance a positive
+definite one, has a finite second moment: the variance of a coordinate that is not square integrable
+is `0` by convention. -/
+theorem memLp_two_id_of_covMatrix_diag_ne_zero [Fintype ι] {μ : Measure (EuclideanSpace ℝ ι)}
+    [IsFiniteMeasure μ] (h : ∀ i, covMatrix μ i i ≠ 0) : MemLp id 2 μ :=
+  MemLp.of_eval_piLp fun i ↦ memLp_two_of_variance_ne_zero (by fun_prop) <| by
+    simpa [covariance_self (by fun_prop : AEMeasurable (fun z : EuclideanSpace ℝ ι ↦ z i) μ)]
+      using h i
 
 /-- Pushing forward a real measure along `u ↦ u • v` yields the rank-one covariance matrix
 `Var[id; μ] • Matrix.vecMulVec v v`. -/

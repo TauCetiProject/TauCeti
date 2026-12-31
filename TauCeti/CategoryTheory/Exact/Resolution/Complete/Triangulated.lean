@@ -15,7 +15,7 @@ public import TauCeti.CategoryTheory.Exact.Stable.Pretriangulated
 # The stable category and `K_ac(P)` as triangulated categories
 
 Let `E` be a Frobenius exact structure on `C`. The complete-resolution functor from the stable
-category to the homotopy category `K(C)` is a triangle functor, for Happel's triangulation of the
+category to the homotopy category `K(C)` is a triangle functor, for the triangulation of the
 stable category. Consequently `K_ac(P)`, the complexes homotopy equivalent to spliced complexes
 of complete resolutions, is a triangulated subcategory of `K(C)`, and the equivalence between
 the stable category and `K_ac(P)` is a triangle equivalence.
@@ -499,7 +499,7 @@ noncomputable def stableToCompleteResolutionHomotopyCategoryCommShift :
   exact Functor.CommShift.ofComp hE.stableToCompleteResolutionHomotopyCategoryCompιIso ℤ
 
 /-- **The equivalence between the stable category and `K_ac(P)` is a triangle functor**, for
-Happel's triangulation of the stable category and the triangulation of `K_ac(P)` as a
+the triangulation of the stable category and the triangulation of `K_ac(P)` as a
 triangulated subcategory of the homotopy category. -/
 theorem stableToCompleteResolutionHomotopyCategory_isTriangulated :
     letI := hE.stableHasShift

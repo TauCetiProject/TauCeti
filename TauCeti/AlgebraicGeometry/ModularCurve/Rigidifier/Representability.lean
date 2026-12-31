@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.IsoClasses
 public import TauCeti.AlgebraicGeometry.ModularCurve.Rigidifier.Quotient
-import TauCeti.AlgebraicGeometry.ModularCurve.YOne.Basic
+import TauCeti.AlgebraicGeometry.ModularCurve.YOne.BaseChange
 import TauCeti.AlgebraicGeometry.Morphisms.Affine.TargetLocal
 import TauCeti.AlgebraicGeometry.Sites.Big.Representability
 
@@ -250,7 +250,6 @@ private theorem IsRigid.exists_isAffine_isoClasses_representableBy_of_natCast_ne
     (hN : ∀ b : B, (N : B.residueField b) ≠ 0) :
     ∃ M : Over B, IsAffine M.left ∧ Nonempty (P.isoClasses.RepresentableBy M) := by
   have : NeZero N := ⟨by omega⟩
-  have := EllObj.isAffine_yOne_base B N hN
   have het := gammaOneNaiveRelRepData (B := B) (N := N) |>.hasProperty_iff.1
     (hasProperty_etale_gammaOneNaiveRelRepData hN)
   exact hP.exists_isAffine_isoClasses_representableBy D hD (gammaOneNaiveRelRepData (N := N))
@@ -283,10 +282,7 @@ theorem IsRigid.exists_isAffineHom_representableBy (hP : P.IsRigid) (D : P.RelRe
     have : IsAffine (W b) := hW b
     obtain ⟨M, _, ⟨e⟩⟩ :=
       (hP.restrict (W b).ι).exists_isAffine_isoClasses_representableBy_of_natCast_ne_zero
-        (D.restrict _) ((RelRepData.hasProperty_iff _).2 fun X ↦ by
-          rw [RelRepData.restrict_rep]
-          exact D.hasProperty_iff.1 hD _)
-        (hN4 b) (hN b)
+        (D.restrict _) (hD.restrict _) (hN4 b) (hN b)
     exact ⟨M, inferInstance, ⟨e.ofIso (P.isoClassesRestrictIso (W b).ι)⟩⟩
   choose M hM e using hrep
   -- and these schemes glue, since the isomorphism classes form a sheaf

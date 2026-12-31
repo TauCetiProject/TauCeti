@@ -41,9 +41,13 @@ be `1` and `0`: they are both `1/2` for some `g`.
 
 * `TauCeti.IsDecentPoint`: decent points, with their period and cocharacter.
 * `TauCeti.isDecentPoint_iff_pow_eq`: the semilinear power equation.
+* `TauCeti.isDecentPoint_of_twistedNorm_eq_pointsHom`: the criterion for a cocharacter `l` of `G`
+  over `E`.
 * `TauCeti.isDecentPoint_pointsHom`: for a cocharacter `l` of `G` over `E`, the point `l(π)` is
   decent of period `1`. In particular `π ^ m` is a decent point of the multiplicative group
   (`TauCeti.isDecentPoint_pointsMulEquiv_symm_zpow`).
+* `TauCeti.isDecentPoint_trivialCocharacter_iff`: `b` is decent of period `r` with the trivial
+  cocharacter exactly when `b σ(b) ⋯ σ^(r-1)(b) = 1`.
 * `TauCeti.IsDecentPoint.conj`: twisted conjugation `g b σ(g)⁻¹` by a point `g` fixed by `σ ^ r`
   preserves decency and conjugates the cocharacter by `g`.
 * `TauCeti.IsDecentPoint.mapDomain`: the image of a decent point under a homomorphism of groups is
@@ -113,13 +117,19 @@ structure IsDecentPoint (σ : L ≃ₐ[E] L) (π : Lˣ) (b : WithConv (H →ₐ[
 variable {σ : L ≃ₐ[E] L} {π : Lˣ} {b : WithConv (H →ₐ[E] L)} {r : ℕ}
 variable {l : L ⊗[E] H →ₐc[L] LaurentPolynomial L}
 
+/-- Let `l` be a cocharacter defined over `E`. If the product `b σ(b) ⋯ σ^(r-1)(b)` is `l(π)`, then
+`b` is decent of period `r`, with cocharacter `l`. -/
+theorem isDecentPoint_of_twistedNorm_eq_pointsHom {l : H →ₐc[E] LaurentPolynomial E} (hr : 0 < r)
+    (h : (AlgHom.mapValue (σ : L →ₐ[E] L)).twistedNorm r b = pointsHom L l π) :
+    IsDecentPoint σ π b r (l.baseChangeCocharacter L) where
+  pos := hr
+  scalarConjCocharacter_pow_eq := l.scalarConjCocharacter_baseChangeCocharacter _
+  twistedNorm_eq := by rw [h, baseChangePointsMulEquiv_pointsHom]
+
 /-- For a cocharacter `l` defined over `E`, the point `l(π)` is decent of period `1`. -/
 theorem isDecentPoint_pointsHom (σ : L ≃ₐ[E] L) (π : Lˣ) (l : H →ₐc[E] LaurentPolynomial E) :
-    IsDecentPoint σ π (pointsHom L l π) 1 (l.baseChangeCocharacter L) where
-  pos := one_pos
-  scalarConjCocharacter_pow_eq := l.scalarConjCocharacter_baseChangeCocharacter _
-  twistedNorm_eq := by
-    simp [baseChangePointsMulEquiv_pointsHom, -AlgHom.mapValue_apply]
+    IsDecentPoint σ π (pointsHom L l π) 1 (l.baseChangeCocharacter L) :=
+  isDecentPoint_of_twistedNorm_eq_pointsHom one_pos (by simp [-AlgHom.mapValue_apply])
 
 /-- The point `π ^ m` of the multiplicative group is decent of period `1`, with cocharacter
 `T ↦ T ^ m`. -/
@@ -130,22 +140,20 @@ theorem isDecentPoint_pointsMulEquiv_symm_zpow (σ : L ≃ₐ[E] L) (π : Lˣ) (
   rw [BialgHom.pointsHom_powCocharacter, pointsHom_apply, BialgHom.mapDomain_id,
     MonoidHom.id_apply, MultiplicativeGroup.pointsMulEquiv_symm_apply]
 
+/-- A point is decent of period `r > 0` with the trivial cocharacter exactly when its norm
+`b σ(b) ⋯ σ^(r-1)(b)` is `1`. -/
+theorem isDecentPoint_trivialCocharacter_iff :
+    IsDecentPoint σ π b r (trivialCocharacter L (L ⊗[E] H)) ↔
+      0 < r ∧ (AlgHom.mapValue (σ : L →ₐ[E] L)).twistedNorm r b = 1 := by
+  refine ⟨fun h ↦ ⟨h.pos, ?_⟩, fun h ↦
+    ⟨h.1, BialgHom.scalarConjCocharacter_trivialCocharacter _, ?_⟩⟩
+  · simpa [-AlgHom.mapValue_apply] using h.twistedNorm_eq
+  · rw [h.2, map_one, pointsHom_trivialCocharacter, one_apply]
+
 /-- The identity of `G(L)` is decent of every positive period, with the trivial cocharacter. -/
 theorem isDecentPoint_one (σ : L ≃ₐ[E] L) (π : Lˣ) (hr : 0 < r) :
-    IsDecentPoint (H := H) σ π 1 r
-      ((Bialgebra.unitBialgHom L (LaurentPolynomial L)).comp (Bialgebra.counitBialgHom L _)) where
-  pos := hr
-  scalarConjCocharacter_pow_eq := by
-    refine BialgHom.coe_toAlgHom_injective
-      (Algebra.TensorProduct.ext_ring (AlgHom.ext fun h ↦ ?_))
-    ext n
-    simp [← LaurentPolynomial.C_eq_algebraMap, Algebra.smul_def, LaurentPolynomial.C_apply,
-      apply_ite]
-    split_ifs <;> simp_all
-  twistedNorm_eq := by
-    rw [MonoidHom.twistedNorm_one, map_one]
-    ext h
-    simp [pointsHom_apply]
+    IsDecentPoint (H := H) σ π 1 r (trivialCocharacter L (L ⊗[E] H)) :=
+  isDecentPoint_trivialCocharacter_iff.2 ⟨hr, MonoidHom.twistedNorm_one _ _⟩
 
 namespace IsDecentPoint
 

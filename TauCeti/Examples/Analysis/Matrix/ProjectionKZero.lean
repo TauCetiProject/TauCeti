@@ -35,13 +35,8 @@ def diagOneZero : Matrix (Fin 2) (Fin 2) ℂ := !![1, 0; 0, 0]
 
 /-- `diag(1, 0)` is a projection. -/
 theorem isStarProjection_diagOneZero : IsStarProjection diagOneZero := by
-  refine ⟨?_, ?_⟩
-  · rw [IsIdempotentElem, diagOneZero]
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp
-  · rw [IsSelfAdjoint, diagOneZero, star_eq_conjTranspose]
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp
+  rw [diagOneZero]
+  exact isStarProjection_fin_two_of_one_zero_zero_zero
 
 /-- The row `v = (1 0)` implements the equivalence of `diag(1, 0)` in `M₂(ℂ)` with `1` in
 `M₁(ℂ)`: `vᴴ v = diag(1, 0)` and `v vᴴ = 1`. -/

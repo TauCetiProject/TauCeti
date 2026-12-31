@@ -25,6 +25,13 @@ Length is the infimum of the sums of the metric along strictly increasing time p
 For the Dirichlet metric, equality in Bergström's inequality characterizes the paths of
 maximal length as affine paths.
 
+In the references a path is a continuous function on its time interval. Here a path is an arbitrary
+function `ℝ → X`, for an arbitrary type `X` without a topology, and `TauCeti.IsDirectedGeodesic`
+does not ask for continuity. This is weaker even for a continuous metric. For
+`e((x, s), (y, t)) = -||x| - |y||` on `ℝ`, the path which is `-1` at time `0` and `1` at all other
+times is a directed geodesic from `(-1, 0)` to `(1, 1)`, and no continuous path is one. For the
+geodesics of the references, add the hypothesis `ContinuousOn γ (Set.Icc s t)`.
+
 ## References
 
 * S. Das, D. Dauvergne and B. Virág, *Upper tail large deviations of the directed landscape*,
@@ -46,7 +53,8 @@ noncomputable def directedPathLength {X : Type*} (e : X × ℝ → X × ℝ → 
       (_ : τ (Fin.last (n + 1)) = t),
     ∑ i : Fin (n + 1), e (γ (τ i.castSucc), τ i.castSucc) (γ (τ i.succ), τ i.succ)
 
-/-- A directed geodesic has length equal to the metric between its endpoints. -/
+/-- A directed geodesic has length equal to the metric between its endpoints. The function `γ` is
+arbitrary: unlike in the literature, continuity on `[s, t]` is not part of the predicate. -/
 def IsDirectedGeodesic {X : Type*} (e : X × ℝ → X × ℝ → EReal)
     (γ : ℝ → X) (s t : ℝ) : Prop :=
   directedPathLength e γ s t = e (γ s, s) (γ t, t)
@@ -63,6 +71,24 @@ theorem directedPathLength_def {X : Type*} (e : X × ℝ → X × ℝ → EReal)
 theorem isDirectedGeodesic_iff {X : Type*} (e : X × ℝ → X × ℝ → EReal)
     (γ : ℝ → X) (s t : ℝ) : IsDirectedGeodesic e γ s t ↔
       directedPathLength e γ s t = e (γ s, s) (γ t, t) := Iff.rfl
+
+/-- Directed length depends only on the path on the closed time interval. -/
+theorem _root_.Set.EqOn.directedPathLength_eq {X : Type*} {e : X × ℝ → X × ℝ → EReal}
+    {γ δ : ℝ → X} {s t : ℝ} (h : EqOn γ δ (Icc s t)) :
+    directedPathLength e γ s t = directedPathLength e δ s t := by
+  simp only [directedPathLength_def]
+  refine iInf_congr fun n ↦ iInf_congr fun τ ↦ iInf_congr fun hm ↦
+    iInf_congr fun hs ↦ iInf_congr fun ht ↦ ?_
+  have he (i : Fin (n + 2)) : γ (τ i) = δ (τ i) :=
+    h (hm.monotone.mem_Icc_of_map_zero_of_map_last hs ht i)
+  exact Finset.sum_congr rfl fun i _ ↦ by rw [he, he]
+
+/-- Agreement on an ordered closed interval preserves geodesicity there. -/
+theorem _root_.Set.EqOn.isDirectedGeodesic_iff {X : Type*} {e : X × ℝ → X × ℝ → EReal}
+    {γ δ : ℝ → X} {s t : ℝ} (h : EqOn γ δ (Icc s t)) (hst : s ≤ t) :
+    IsDirectedGeodesic e γ s t ↔ IsDirectedGeodesic e δ s t := by
+  rw [TauCeti.isDirectedGeodesic_iff, TauCeti.isDirectedGeodesic_iff, h.directedPathLength_eq,
+    h (left_mem_Icc.mpr hst), h (right_mem_Icc.mpr hst)]
 
 /-- A lower bound for directed path length is exactly a lower bound for every admissible
 partition sum. -/
@@ -82,14 +108,15 @@ theorem directedPathLength_le_sum {X : Type*} {e : X × ℝ → X × ℝ → ERe
   rw [directedPathLength_def]
   exact iInf_le_of_le n (iInf_le_of_le τ (iInf_le_of_le hτ (iInf_le_of_le hs (iInf_le _ ht))))
 
-/-- Using the partition with just the two endpoints bounds length by the endpoint value. -/
+/-- For `s < t`, using the partition with just the two endpoints bounds length by the endpoint
+value. -/
 theorem directedPathLength_le {X : Type*} (e : X × ℝ → X × ℝ → EReal)
     (γ : ℝ → X) {s t : ℝ} (hst : s < t) :
     directedPathLength e γ s t ≤ e (γ s, s) (γ t, t) := by
   have hm : StrictMono (![s, t] : Fin 2 → ℝ) := strictMono_vecEmpty.vecCons hst
   simpa using (directedPathLength_le_sum (e := e) (γ := γ) (n := 0) (τ := ![s, t]) hm rfl rfl)
 
-/-- Under the reverse triangle inequality, a path is a geodesic precisely when every
+/-- Under the reverse triangle inequality and for `s < t`, a path is a geodesic precisely when every
 partition realizes the endpoint value. No continuity or finiteness is required. -/
 theorem isDirectedGeodesic_iff_forall_sum_eq {X : Type*} {e : X × ℝ → X × ℝ → EReal}
     (h : ∀ x y z, e x y + e y z ≤ e x z) {γ : ℝ → X} {s t : ℝ} (hst : s < t) :
@@ -107,6 +134,19 @@ theorem isDirectedGeodesic_iff_forall_sum_eq {X : Type*} {e : X × ℝ → X × 
   · intro hp
     exact le_antisymm (directedPathLength_le _ _ hst)
       (le_directedPathLength_iff.mpr fun n τ hτ hs ht ↦ (hp n τ hτ hs ht).ge)
+
+/-- For `s < t`, every path is geodesic for differences of a real potential on space-time.
+The increments telescope along any partition. Taking the time coordinate as the
+potential gives the elapsed time between the endpoints. -/
+theorem isDirectedGeodesic_sub {X : Type*} (u : X × ℝ → ℝ) (γ : ℝ → X)
+    {s t : ℝ} (hst : s < t) :
+    IsDirectedGeodesic (fun p q ↦ ↑(u q - u p)) γ s t := by
+  refine le_antisymm (directedPathLength_le _ _ hst) (le_directedPathLength_iff.mpr ?_)
+  intro n τ _ hs ht
+  rw [← EReal.coe_finsetSum]
+  have h := Fin.sum_univ_succ_sub_castSucc (fun i ↦ u (γ (τ i), τ i))
+  rw [hs, ht] at h
+  exact le_of_eq (congrArg (fun r : ℝ ↦ (r : EReal)) h.symm)
 
 /-- For an increasing time partition, the Dirichlet sum equals the endpoint value exactly
 when all spatial increments are proportional to their time increments. -/
@@ -136,7 +176,8 @@ theorem sum_dirichletMetric_eq_iff {n : ℕ} {τ : Fin (n + 2) → ℝ} (hτ : S
       (b := fun i : Fin (n + 1) ↦ τ i.succ - τ i.castSucc)
       (fun i _ ↦ sub_pos.mpr (hstep i)))
 
-/-- The geodesics of the Dirichlet metric are precisely the paths affine on the time interval. -/
+/-- For `s < t`, the geodesics of the Dirichlet metric are precisely the paths affine on the time
+interval. -/
 theorem isDirectedGeodesic_dirichletMetric_iff {γ : ℝ → ℝ} {s t : ℝ} (hst : s < t) :
     IsDirectedGeodesic dirichletMetric γ s t ↔
       ∀ r ∈ Icc s t, γ r = γ s + (r - s) / (t - s) * (γ t - γ s) := by

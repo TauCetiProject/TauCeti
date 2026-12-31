@@ -37,6 +37,11 @@ those fibres.
 * `TauCeti.IsSmoothForm.contMDiff_alternatingFormInner`,
   `TauCeti.IsSmoothForm.continuous_alternatingFormInner`: the Gram pairing of `C^n` forms is `C^n`,
   and that of continuous forms is continuous for a continuous metric.
+* `TauCeti.IsSmoothForm.continuous_norm_alternatingFormEquiv_symm_sq`,
+  `TauCeti.IsSmoothForm.continuous_norm_alternatingFormEquiv_symm`: the pointwise squared norm and
+  the pointwise norm of a continuous form, read as a field of `k`-vectors, are continuous for a
+  continuous metric. The norm is bounded if the form vanishes off a compact set
+  (`TauCeti.IsSmoothForm.exists_norm_alternatingFormEquiv_symm_le`).
 * `TauCeti.IsSmoothForm.contMDiff_sqrt_alternatingFormInner_add`: the regularized norm
   `√(|α|² + ε)` of a `C^n` form is `C^n`.
 * `TauCeti.continuous_alternatingFormInner_of_continuous`: for a continuous metric, the Gram
@@ -45,6 +50,8 @@ those fibres.
   is the `C^n` Riemannian metric `TauCeti.alternatingFormRiemannianMetric` on the bundle of forms.
 * `TauCeti.IsSmoothForm.exists_bound_norm_of_isCompact`: for a continuous metric, the comass of a
   continuous form is bounded on compact sets.
+* `TauCeti.SmoothForm.exists_forall_abs_apply_le`: on a compact manifold with a continuous metric, a
+  smooth two-form `ν` satisfies `|ν(u, w)| ≤ C |u| |w|`.
 * `TauCeti.RoughForm.norm_wedge_apply_le`: pointwise, the comass of `φ ∧ ψ` for a one-form `φ` is
   at most the product of the comasses.
 * `TauCeti.RoughForm.norm_cast_apply`: transporting a form along an equality of degrees does not
@@ -184,6 +191,34 @@ theorem IsSmoothForm.continuous_alternatingFormInner
     IsContinuousRiemannianBundle.toIsContMDiffZero
   exact (hα.contMDiff_alternatingFormInner hβ).continuous
 
+/-- The pointwise squared norm of a continuous real `k`-form, read as a field of `k`-vectors
+through `TauCeti.alternatingFormEquiv`, is continuous when the Riemannian metric is continuous. -/
+theorem IsSmoothForm.continuous_norm_alternatingFormEquiv_symm_sq
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] {α : RoughForm I M ℝ k}
+    (hα : IsSmoothForm I 0 α) :
+    Continuous fun x ↦ ‖(alternatingFormEquiv (TangentSpace I x) k).symm (α x)‖ ^ 2 :=
+  (hα.continuous_alternatingFormInner hα).congr fun x ↦ by
+    rw [alternatingFormInner_apply, real_inner_self_eq_norm_sq]
+
+/-- The pointwise norm of a continuous real `k`-form, read as a field of `k`-vectors through
+`TauCeti.alternatingFormEquiv`, is continuous when the Riemannian metric is continuous. -/
+theorem IsSmoothForm.continuous_norm_alternatingFormEquiv_symm
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] {α : RoughForm I M ℝ k}
+    (hα : IsSmoothForm I 0 α) :
+    Continuous fun x ↦ ‖(alternatingFormEquiv (TangentSpace I x) k).symm (α x)‖ :=
+  hα.continuous_norm_alternatingFormEquiv_symm_sq.sqrt.congr fun _ ↦ Real.sqrt_sq (norm_nonneg _)
+
+/-- The `k`-vectors representing a continuous real `k`-form that vanishes off a compact set are
+bounded in norm when the Riemannian metric is continuous. -/
+theorem IsSmoothForm.exists_norm_alternatingFormEquiv_symm_le
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] {α : RoughForm I M ℝ k}
+    (hα : IsSmoothForm I 0 α) {K : Set M} (hK : IsCompact K) (hαK : ∀ x ∉ K, α x = 0) :
+    ∃ C : ℝ≥0, ∀ x, ‖(alternatingFormEquiv (TangentSpace I x) k).symm (α x)‖ ≤ C := by
+  obtain ⟨C, hC⟩ := (isCompact_range_of_support_subset_isCompact
+    hα.continuous_norm_alternatingFormEquiv_symm hK <| Function.support_subset_iff'.2 fun x hx ↦ by
+      rw [hαK x hx, map_zero, norm_zero]).bddAbove
+  exact ⟨C.toNNReal, fun x ↦ (hC (Set.mem_range_self x)).trans (Real.le_coe_toNNReal C)⟩
+
 /-- The comass of a continuous real form is bounded on each compact set when the Riemannian
 metric is continuous. -/
 theorem IsSmoothForm.exists_bound_norm_of_isCompact
@@ -195,6 +230,14 @@ theorem IsSmoothForm.exists_bound_norm_of_isCompact
   exact ⟨C.toNNReal, fun x hx ↦ (α x).norm_le_sqrt_alternatingFormInner_self.trans <|
     (hC (Set.mem_image_of_mem _ hx)).trans (Real.le_coe_toNNReal C)⟩
 
+/-- A smooth two-form `ν` on a compact manifold with a continuous Riemannian metric is bounded:
+`|ν(u, w)| ≤ C |u| |w|`. -/
+theorem SmoothForm.exists_forall_abs_apply_le [CompactSpace M]
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] (ν : SmoothForm I M ℝ 2) :
+    ∃ C ≥ 0, ∀ x (u w : TangentSpace I x), |ν.val x ![u, w]| ≤ C * ‖u‖ * ‖w‖ := by
+  obtain ⟨C, hC⟩ := (ν.isSmoothForm.of_le bot_le).exists_bound_norm_of_isCompact isCompact_univ
+  refine ⟨C, C.coe_nonneg, fun x u w ↦ ?_⟩
+  simpa [Fin.prod_univ_two, mul_assoc] using (ν.val x).le_of_opNorm_le (hC x trivial) ![u, w]
 
 section ModelSpace
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.OpenPartialHomeomorph.Constructions
+public import Mathlib.Topology.OpenPartialHomeomorph.IsImage
 
 /-!
 # Constructions for open partial homeomorphisms
@@ -37,6 +38,10 @@ Finite products of open partial homeomorphisms commute with inverses and composi
 * `OpenPartialHomeomorph.subtypeFst` restricts an open partial homeomorphism with values in a
   product `Y × W` to the subtype it reads as `t × W`, for a subset `t` of the first factor.
 
+* `OpenPartialHomeomorph.subtypeMap` restricts an open partial homeomorphism to subsets `s` of its
+  source space and `t` of its target space which correspond under it
+  (`OpenPartialHomeomorph.IsImage`).
+
 * `OpenPartialHomeomorph.subtypeProd` combines open partial homeomorphisms of subspaces `s` of `X`
   and `t` of `Y` into one of the subspace `s ×ˢ t` of `X × Y`.
 
@@ -67,6 +72,14 @@ theorem isOpenEmbedding_comp (e : OpenPartialHomeomorph X Y) {g : Z → X}
   have hgc : IsOpenEmbedding (e.source.codRestrict g hgs') :=
     .of_isEmbedding_isOpenMap (hg.isEmbedding.codRestrict _ _) (hg.isOpenMap.codRestrict _)
   simpa only [Set.domRestrict_comp_codRestrict] using e.isOpenEmbedding_restrict.comp hgc
+
+/-- A point `x` of the source of `e` lies in the source of `e.trans e'` when `y = e x` lies in the
+source of `e'`. Here `y` is a variable, so that `e x` can be a point known by another name. -/
+theorem mem_trans_source_of_apply_eq {e : OpenPartialHomeomorph X Y}
+    {e' : OpenPartialHomeomorph Y Z} {x : X} {y : Y} (hx : x ∈ e.source) (hxy : e x = y)
+    (hy : y ∈ e'.source) : x ∈ (e.trans e').source := by
+  subst hxy
+  exact e.trans_source e' ▸ ⟨hx, hy⟩
 
 /-- An open embedding of a nonempty open subset `U` of `X` into `Y` is the restriction of an open
 partial homeomorphism of `X` into `Y` with source `U`, obtained from
@@ -269,6 +282,65 @@ theorem subtypeFst_trans_prod_refl_apply {y : s} (hy : (y : X) ∈ e.source) :
   simp only [prod_apply, refl_apply, id_eq]
 
 end SubtypeFst
+
+section SubtypeMap
+
+variable (e : OpenPartialHomeomorph X Y) {s : Set X} {t : Set Y} [Nonempty s] [Nonempty t]
+  (h : e.IsImage s t)
+
+omit [Nonempty s] in
+include h in
+open Classical in
+/-- On the source of `e`, a point of `s` is read in `t` without moving it. -/
+private theorem coe_dite_eq {x : X} (hx : x ∈ e.source) (hxs : x ∈ s) :
+    ((if hy : e x ∈ t then ⟨e x, hy⟩ else Classical.arbitrary t : t) : Y) = e x := by
+  simp [(h.apply_mem_iff hx).2 hxs]
+
+open Classical in
+/-- The restriction `s ⇀ t` of an open partial homeomorphism `e : X ⇀ Y` to nonempty subsets
+`s ⊆ X` and `t ⊆ Y` which correspond under `e` on its source. It is `subtypeFst` without
+the second factor of the target. -/
+noncomputable def subtypeMap : OpenPartialHomeomorph s t :=
+  e.subtypeCoord s inferInstance Subtype.val
+    (fun y ↦ if hy : y ∈ t then ⟨y, hy⟩ else Classical.arbitrary t)
+    (fun {y} hy ↦ (h.symm_apply_mem_iff hy).2 y.property) (e.coe_dite_eq h)
+    -- The ascription keeps this hypothesis in `LeftInvOn` form, so the `subtypeCoord` lemmas apply.
+    (show LeftInvOn _ _ _ from fun z _ ↦ by simp) continuous_subtypeVal
+    (by
+      rw [IsInducing.subtypeVal.continuousOn_iff]
+      refine continuousOn_id.congr fun y hy ↦ ?_
+      obtain ⟨z, rfl⟩ := hy.2
+      simp)
+
+/- The `subtypeCoord` lemmas below are given the membership proof `hι` of `subtypeMap` explicitly:
+unification does not recover it from the unfolded definition. -/
+
+/-- The source of `subtypeMap` is the part of `s` in the source of `e`. -/
+@[simp]
+theorem subtypeMap_source : (e.subtypeMap h).source = Subtype.val ⁻¹' e.source :=
+  subtypeCoord_source (hι := fun {y} hy ↦ (h.symm_apply_mem_iff hy).2 y.property) ..
+
+/-- The target of `subtypeMap` is the part of `t` in the target of `e`. -/
+@[simp]
+theorem subtypeMap_target : (e.subtypeMap h).target = Subtype.val ⁻¹' e.target :=
+  subtypeCoord_target (hι := fun {y} hy ↦ (h.symm_apply_mem_iff hy).2 y.property) ..
+
+/-- On the source of `e`, the restriction `s ⇀ t` is `e`. -/
+@[simp]
+theorem coe_subtypeMap_apply {x : s} (hx : (x : X) ∈ e.source) :
+    (e.subtypeMap h x : Y) = e x := by
+  rw [subtypeMap, subtypeCoord_apply (hι := fun {y} hy ↦ (h.symm_apply_mem_iff hy).2 y.property)]
+  exact e.coe_dite_eq h hx x.property
+
+/-- On the target of `e`, the inverse of the restriction `s ⇀ t` is the inverse of `e`. -/
+@[simp]
+theorem coe_subtypeMap_symm_apply {y : t} (hy : (y : Y) ∈ e.target) :
+    ((e.subtypeMap h).symm y : X) = e.symm y := by
+  rw [subtypeMap]
+  exact coe_subtypeCoord_symm_apply (hι := fun {y} hy ↦ (h.symm_apply_mem_iff hy).2 y.property)
+    _ _ _ _ _ _ _ _ _ hy
+
+end SubtypeMap
 
 section SubtypeProd
 

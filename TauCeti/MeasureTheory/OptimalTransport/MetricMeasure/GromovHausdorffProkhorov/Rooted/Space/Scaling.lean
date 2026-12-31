@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdor
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Space.Scaling
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Map
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.Estimates
+import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.Scaling
 
 /-!
 # Scaling in the rooted Gromov–Hausdorff–Prokhorov space
@@ -24,6 +25,9 @@ distances are multiplied by `|a|`. For `a = 0` the carrier collapses to its root
 along. It is computed on any rooted space `(X, x₀, μ)` in the class by the rule
 `TauCeti.RootedGHPSpace.scale_toRootedGHPSpace`: if `g` maps `X` onto `Y` and multiplies distances
 by `|a|`, then the class of `(X, x₀, μ)` scaled by `a` is the class of `(Y, g x₀, μ.map g)`.
+
+The scaled class depends continuously on the factor and the class together. This follows from two
+Lipschitz bounds, one in the class for a fixed factor and one in the factor for a fixed class.
 
 ## Main definitions
 
@@ -42,11 +46,20 @@ by `|a|`, then the class of `(X, x₀, μ)` scaled by `a` is the class of `(Y, g
 * `TauCeti.RootedGHPSpace.scale_abs`, `TauCeti.RootedGHPSpace.scale_neg`: only the absolute value of
   the factor matters.
 * `TauCeti.RootedGHPSpace.scale_injective`: scaling by a nonzero factor is injective.
+* `TauCeti.RootedGHPSpace.dist_scale_le`: scaling two rooted classes by `a` multiplies their
+  distance by at most `max |a| 1`.
+* `TauCeti.RootedGHPSpace.dist_scale_scale_le`: scaling one rooted class by `a` and by `b` gives
+  classes at distance at most `3 / 2 * |a - b|` times the diameter of the carrier.
+* `TauCeti.RootedGHPSpace.continuous_scale`: scaling is jointly continuous in the factor and the
+  rooted class.
 
 ## References
 
-* See also random-trees-lean v1.0.1, `BGW/MetricMeasure/RootedScaling.lean`,
-  `RootedMeasuredGHSpace.scale`, for the scaling by positive factors in another representation.
+* See also random-trees-lean v1.0.1, `BGW/MetricMeasure/RootedScaling.lean` and
+  `RootedScalingContinuity.lean`, `RootedMeasuredGHSpace.scale`,
+  `RootedMeasuredGHSpace.dist_scale_le` and `RootedMeasuredGHSpace.continuous_scale_joint`, for the
+  scaling by positive factors in another representation, its Lipschitz bound in the class and its
+  joint continuity.
 -/
 
 public section
@@ -187,6 +200,41 @@ theorem scale_scale (a b : ℝ) (p : RootedGHPSpace) : (p.scale a).scale b = p.s
 point. -/
 theorem scale_injective {a : ℝ} (ha : a ≠ 0) : Injective (scale a) :=
   LeftInverse.injective (g := scale a⁻¹) fun p ↦ by rw [scale_scale, inv_mul_cancel₀ ha, scale_one]
+
+/-- **Scaling two rooted classes by one factor** multiplies their distance by at most `max |a| 1`.
+For `0 < |a| < 1` the constant cannot be replaced by `|a|`: scaling shrinks the carriers, but not
+the masses that enter the Lévy–Prokhorov term. -/
+theorem dist_scale_le (a : ℝ) (p q : RootedGHPSpace) :
+    dist (p.scale a) (q.scale a) ≤ max |a| 1 * dist p q := by
+  obtain ⟨g, hg, hgd, hgm, hgr⟩ := p.exists_surjective_measurePreserving_scale a
+  obtain ⟨h, hh, hhd, hhm, hhr⟩ := q.exists_surjective_measurePreserving_scale a
+  rw [dist_def, dist_def, ← hgm.map_eq, ← hhm.map_eq, ← hgr, ← hhr]
+  exact hg.denseRange.rootedGHPDist_map_map_le_max_mul_of_dist_eq_mul hh.denseRange hgm.aemeasurable
+    hhm.aemeasurable hgd hhd (rootedGHPEDist_ne_top (by simp) _ _)
+
+/-- **Scaling one rooted class by two factors** `a` and `b` gives classes at distance at most
+`3 / 2 * |a - b|` times the diameter of the whole carrier. For the class of `(X, x₀, μ)` this is the
+diameter of `X`, by `TauCeti.exists_isometryEquiv_rep_toRootedGHPSpace`. The unrooted bound
+`TauCeti.GHPSpace.dist_scale_scale_le` has the constant `1`. Matching the two roots adds
+`1 / 2 * |a - b|` times the diameter, and the constant `3 / 2` cannot be lowered. -/
+theorem dist_scale_scale_le (a b : ℝ) (p : RootedGHPSpace) :
+    dist (p.scale a) (p.scale b) ≤ 3 / 2 * |a - b| * Metric.diam (Set.univ : Set p.Rep) := by
+  obtain ⟨g, hg, hgd, hgm, hgr⟩ := p.exists_surjective_measurePreserving_scale a
+  obtain ⟨h, hh, hhd, hhm, hhr⟩ := p.exists_surjective_measurePreserving_scale b
+  rw [dist_def, ← hgm.map_eq, ← hhm.map_eq, ← hgr, ← hhr]
+  refine (hg.denseRange.rootedGHPDist_map_map_le_mul_abs_sub_mul_diam hh.denseRange hgm.aemeasurable
+    hhm.aemeasurable hgd hhd _).trans ?_
+  gcongr _ * ?_ * _
+  exact abs_abs_sub_abs_le a b
+
+/-- The rooted class `p.scale a` depends continuously on the factor `a` and the rooted class `p`
+together. -/
+@[continuity, fun_prop]
+theorem continuous_scale : Continuous fun z : ℝ × RootedGHPSpace ↦ z.2.scale z.1 := by
+  refine continuous_iff_continuousAt.2 fun ⟨a, p⟩ ↦ tendsto_iff_dist_tendsto_zero.2 <|
+    squeeze_zero (fun _ ↦ dist_nonneg) (fun z ↦ (dist_triangle _ (p.scale z.1) _).trans
+      (add_le_add (dist_scale_le z.1 z.2 p) (dist_scale_scale_le z.1 a p))) ?_
+  exact Continuous.tendsto' (by fun_prop) _ _ (by simp)
 
 end RootedGHPSpace
 

@@ -19,9 +19,10 @@ and equivalences lift along it with a prescribed source: for every vertex `x₀`
 equivalence `e : p x₀ ⟶ y₁` of `Y` there is an equivalence `e' : x₀ ⟶ x₁` of `X` with
 `p e' = e`. When `Y` is a quasicategory these are exactly the fibrations of the Joyal model
 structure (Joyal's theorem, HTT Corollary 2.4.6.5); that comparison is not proved here, and for
-other targets the two notions need not agree. Categorical fibrations are the maps along which
-relative left Kan extensions and relative colimits are formed: inner horn lifting alone does not
-suffice, since equivalences also have to lift.
+other targets the two notions need not agree. Relative colimits and relative left Kan extensions
+are defined along any inner fibration (HTT Definitions 4.3.1.1 and 4.3.2.2). Some results about
+them need equivalences to lift as well, and are stated for categorical fibrations, for instance the
+restriction of diagrams along a relative left Kan extension (HTT Lemma 4.3.2.7).
 
 Isomorphisms are categorical fibrations, and categorical fibrations are closed under composition.
 A map to a terminal simplicial set is a categorical fibration exactly when its source is a
@@ -59,7 +60,7 @@ object has no lift.
 
 ## References
 
-* J. Lurie, *Higher Topos Theory*, Corollary 2.4.6.5 (printed p. 137) and §4.3.2.
+* J. Lurie, *Higher Topos Theory*, Corollary 2.4.6.5 (printed p. 137), §4.3.1 and §4.3.2.
 -/
 
 public section
@@ -74,8 +75,12 @@ variable {X Y Z : SSet.{u}}
 
 /-- A map of simplicial sets is a *categorical fibration* when it is an inner fibration along
 which equivalences lift with prescribed source: every equivalence of `Y` out of the image of a
-vertex `x₀` of `X` is the image of an equivalence of `X` out of `x₀`. For a quasicategory `Y`
-these are the fibrations of the Joyal model structure (HTT Corollary 2.4.6.5). -/
+vertex `x₀` of `X` is the image of an equivalence of `X` out of `x₀`.
+
+This is a characterization used as the definition. Lurie defines categorical fibrations by the right
+lifting property against the monomorphisms that are categorical equivalences, that is, as the
+fibrations of the Joyal model structure. For a quasicategory `Y` the two notions agree (HTT
+Corollary 2.4.6.5), which is not proved here; for other targets they need not agree. -/
 @[mk_iff]
 class CategoricalFibration (p : X ⟶ Y) : Prop extends InnerFibration p where
   /-- Equivalences out of the image of a vertex lift to equivalences out of that vertex. -/

@@ -233,8 +233,6 @@ theorem exists_eventually_forall_norm_le_exists_rightInverse_fderiv_preglueAffin
       (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I) z)
       (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L₀) (hG'L : ∀ z, LipschitzWith N (G' z))
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
-      (fun x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)) y)
     (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
       (fun x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I)) y)
     {C₁ : ℝ}
@@ -281,7 +279,7 @@ theorem exists_eventually_forall_norm_le_exists_rightInverse_fderiv_preglueAffin
   exact ω.exists_eventually_forall_norm_le_exists_rightInverse_fderiv_floerConformalSection
     (G' := fun _ ↦ G') hasBoundedGeometry_cappedCylindricalWeight finite_compl_cappedDomain hκ hw
     hB' hp hpt hCF hJc (fun _ ↦ hGc) hJ'c (fun _ ↦ hG'c) hJC hJ hJ'K hJ'L (fun _ ↦ hG)
-    (fun _ ↦ hG'K) (fun _ ↦ hG'L) (fun _ ↦ hKs) (fun _ ↦ hKt) hQ
+    (fun _ ↦ hG'K) (fun _ ↦ hG'L) (fun _ ↦ hKt) hQ
 
 /-- **Near the map pre-glued at the recentred output end of the capped surface, the solutions form
 a graph over the kernel.** Under the hypotheses of
@@ -350,8 +348,6 @@ exists_pos_eventually_exists_rightInverse_ae_preglueAffineEnd_add_sub_apply_eq_o
       (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I) z)
       (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L₀) (hG'L : ∀ z, LipschitzWith N (G' z))
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
-      (fun x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)) y)
     (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
       (fun x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I)) y)
     {C₁ : ℝ}
@@ -461,6 +457,6 @@ exists_pos_eventually_exists_rightInverse_ae_preglueAffineEnd_add_sub_apply_eq_o
   exact ω.exists_pos_eventually_exists_rightInverse_ae_floerConformal_add_sub_apply_eq
     (G' := fun _ ↦ G') hasBoundedGeometry_cappedCylindricalWeight finite_compl_cappedDomain hκ hw
     hB' hp hpt hCF hJc (fun _ ↦ hGc) hJ'c (fun _ ↦ hG'c) hJC hJ hJ'K hJ'L (fun _ ↦ hG)
-    (fun _ ↦ hG'K) (fun _ ↦ hG'L) (fun _ ↦ hKs) (fun _ ↦ hKt) hQ
+    (fun _ ↦ hG'K) (fun _ ↦ hG'L) (fun _ ↦ hKt) hQ
 
 end TauCeti.SymplecticForm

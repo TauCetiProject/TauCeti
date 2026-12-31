@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.Quadratic.DedekindZeta
 public import TauCeti.NumberTheory.DirichletCharacter.GeneralizedBernoulli
 public import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Realization
 import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.Basic
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.NonpositiveIntegers
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Meromorphic
 
@@ -44,6 +45,8 @@ point of the plane and as an equality of values away from `s = 1`.
 * `TauCeti.LFunctions.dedekindZetaC_eventuallyEq_riemannZeta_mul_LFunction`: the continued
   Dedekind zeta function of a quadratic field has the punctured germ of `ζ(s) L(s, χ_D)` at every
   point.
+* `TauCeti.LFunctions.meromorphicOrderAt_dedekindZetaC_of_finrank_eq_two`: the signed order
+  of the product is the sum of the two orders, including at shared zeros.
 * `TauCeti.LFunctions.dedekindZetaC_eq_riemannZeta_mul_LFunction`:
   `dedekindZetaC K s = ζ(s) L(s, χ_D)` for every `s ≠ 1`.
 * `TauCeti.LFunctions.dedekindZetaC_one_sub_natCast`: `ζ_K(1 - k) = B'ₖ Bₖ,χ_D / k²` for
@@ -111,6 +114,18 @@ theorem dedekindZetaC_eventuallyEq_riemannZeta_mul_LFunction (s : ℂ) :
   rw [dedekindZetaC_def]
   exact meromorphicContinuation_eventuallyEq (meromorphic_riemannZeta_mul_LFunction hK)
     (analyticOnNhd_riemannZeta_mul_LFunction hK) (eqOn_riemannZeta_mul_LFunction hK) s
+
+/-- The orders of the Riemann zeta function and of the quadratic factor add
+at every point, including the pole and any shared zero. -/
+theorem meromorphicOrderAt_dedekindZetaC_of_finrank_eq_two (s : ℂ) :
+    meromorphicOrderAt (dedekindZetaC K) s = meromorphicOrderAt riemannZeta s +
+      meromorphicOrderAt (DirichletCharacter.LFunction
+        (fundamentalDiscriminantCharCast ℂ (discr K)
+          (@isFundamentalDiscr_discr K _ _ ⟨hK⟩))) s := by
+  rw [meromorphicOrderAt_congr (dedekindZetaC_eventuallyEq_riemannZeta_mul_LFunction hK s),
+    ← fundamentalDiscriminantCharCast_int, fundamentalDiscriminantCharCast_ringHomComp]
+  exact meromorphicOrderAt_mul (meromorphic_riemannZeta s)
+    (DirichletCharacter.meromorphic_LFunction _ s)
 
 /-- **The quadratic factorization of the continued Dedekind zeta function.** If `K` is a
 quadratic field of discriminant `D`, then `dedekindZetaC K s = ζ(s) L(s, χ_D)` at every `s ≠ 1`,

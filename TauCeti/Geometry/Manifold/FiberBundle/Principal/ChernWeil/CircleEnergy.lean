@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Measure
 /-!
 # The curvature energy of a circle connection on a four-manifold
 
-Let `P → M` be a principal circle bundle over a closed connected oriented four-manifold, `A` a
+Let `P → M` be a principal circle bundle over a closed oriented four-manifold, `A` a
 connection form on `P` with curvature `F_A = i F`
 (`TauCeti.PrincipalBundle.IsConnectionForm.circleCurvature`), and `l = c₁(P ×_{U(1)} ℂ)`. This file
 proves
@@ -56,14 +56,14 @@ namespace TauCeti.PrincipalBundle.IsConnectionForm
 variable {E H : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   {M : Type} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
-  [CompactSpace M] [ConnectedSpace M] [ChartedSpace E M]
+  [CompactSpace M] [ChartedSpace E M]
   {P : M → Type} [TopologicalSpace (TotalSpace Circle P)] [∀ x, TopologicalSpace (P x)]
   [FiberBundle Circle P] [∀ x, MulAction Circleᵐᵒᵖ (P x)] [PrincipalBundle Circle P]
   [ContMDiffFiberBundle ∞ Circle P I (𝓡 1)]
   {A : SmoothForm (I.prod (𝓡 1)) (ManifoldTotalSpace Circle P) (EuclideanSpace ℝ (Fin 1)) 1}
 
 /-- **The curvature square of a circle connection integrates to a Chern number.** Let `P` be a
-principal circle bundle over a closed connected four-manifold `M` oriented by `o`, `A` a connection
+principal circle bundle over a closed four-manifold `M` oriented by `o`, `A` a connection
 form on `P` with curvature `F_A = i F`, and `l = c₁(P ×_{U(1)} ℂ)`. Then
 `∫_M F ∧ F = 4π² ⟨l ⌣ l, [M]⟩`. -/
 theorem integralTopForm_wedge_self_circleCurvature (hE : finrank ℝ E = 3 + 1)
@@ -88,7 +88,7 @@ local instance : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)
     (IB := I) (n := 1) (F := E) (V := fun x : M ↦ TangentSpace I x)
 
 /-- **The curvature energy of a circle connection from its self-dual part.** Let `P` be a principal
-circle bundle over a closed connected Riemannian four-manifold `M` oriented by `o`, `A` a connection
+circle bundle over a closed Riemannian four-manifold `M` oriented by `o`, `A` a connection
 form on `P` with curvature `F_A = i F`, and `l = c₁(P ×_{U(1)} ℂ)`. Then
 `∫ |F|² = 2 ∫ |F⁺|² - 4π² ⟨l ⌣ l, [M]⟩`, against the Riemannian volume. -/
 theorem integral_inner_circleCurvature_self (hE : finrank ℝ E = 3 + 1)

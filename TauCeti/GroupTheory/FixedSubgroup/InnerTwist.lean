@@ -12,6 +12,7 @@ public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.GroupTheory.GroupAction.Defs
 public import Mathlib.GroupTheory.Subgroup.Centralizer
 import Mathlib.GroupTheory.OrderOfElement
+import Mathlib.Tactic.Group
 
 /-!
 # The fixed points of an inner twist of an endomorphism
@@ -53,12 +54,21 @@ shift of `m` copies of a group `Q`, they are isomorphic to the centralizer of th
   cases of the representative `1` and of the identity endomorphism.
 * `MonoidHom.map_fixedSubgroupConjEquiv` shows that this transport commutes with intertwining
   homomorphisms.
-
+* `MonoidHom.conj_comp_comp_conj_comp_of_comp_eq`: an intertwining homomorphism `ψ` followed by
+  conjugation with `y` intertwines the inner twists by `t` and by `b`, for
+  `ψ t = y⁻¹ * b * F' y`.
 * `MonoidHom.mem_fixedSubgroup_conj_comp_iff`: `g` is fixed by the inner twist of `F` by `x`
   when `x * F g * x⁻¹ = g`; equivalently, by
   `MonoidHom.mem_fixedSubgroup_conj_comp_iff_mul_eq_mul`, when `x * F g = g * x`.
+* `MonoidHom.conj_mem_fixedSubgroup_conj_comp_iff`: for `g` fixed by `F`, the conjugate
+  `y * g * y⁻¹` is fixed by the inner twist of `F` by `b` exactly when `y⁻¹ * b * F y` commutes
+  with `g`.
 * `MonoidHom.stabilizer_twistedConjAction`: the stabilizer of `x` under `F`-twisted conjugation
-  is the fixed subgroup of the inner twist of `F` by `x`.
+  is the fixed subgroup of the inner twist of `F` by `x`. The resulting isomorphism is
+  `MonoidHom.stabilizerTwistedConjActionEquiv`.
+* `MonoidHom.map_stabilizer_twistedConjAction`: if all `g` with `g⁻¹ * κ b * τ g = κ b` come from
+  the source of an injective intertwining homomorphism `κ`, the stabilizer of `κ b` is the image of
+  the stabilizer of `b`.
 * `MonoidHom.twistedCentralizer_const_eq_fixedSubgroup`: this fixed subgroup is the twisted
   centralizer `TauCeti.twistedCentralizer` of the constant families `F` and `x`.
 * `MonoidHom.twistedConjugate_eq_self_iff` and
@@ -112,6 +122,28 @@ theorem stabilizer_twistedConjAction (F : G →* G) (x : G) :
   rw [mem_stabilizer_twistedConjAction_iff, mem_fixedSubgroup_conj_comp_iff_mul_eq_mul,
     mul_inv_eq_iff_eq_mul, eq_comm]
 
+/-- The stabilizer of `x` under `F`-twisted conjugation is isomorphic to the fixed subgroup of the
+inner twist `g ↦ x * F g * x⁻¹` of `F` by `x`. The isomorphism does not change the element of
+`G`. -/
+def stabilizerTwistedConjActionEquiv (F : G →* G) (x : G) :
+    @MulAction.stabilizer G G _ F.twistedConjAction x ≃*
+      fixedSubgroup ((MulAut.conj x : G →* G).comp F) :=
+  MulEquiv.subgroupCongr (stabilizer_twistedConjAction F x)
+
+/-- The isomorphism `stabilizerTwistedConjActionEquiv` keeps the element of `G`. -/
+@[simp]
+theorem coe_stabilizerTwistedConjActionEquiv_apply (F : G →* G) (x : G)
+    (g : @MulAction.stabilizer G G _ F.twistedConjAction x) :
+    (F.stabilizerTwistedConjActionEquiv x g : G) = g :=
+  MulEquiv.subgroupCongr_apply _ _
+
+/-- The inverse of `stabilizerTwistedConjActionEquiv` keeps the element of `G`. -/
+@[simp]
+theorem coe_stabilizerTwistedConjActionEquiv_symm_apply (F : G →* G) (x : G)
+    (g : fixedSubgroup ((MulAut.conj x : G →* G).comp F)) :
+    ((F.stabilizerTwistedConjActionEquiv x).symm g : G) = g :=
+  MulEquiv.subgroupCongr_symm_apply _ _
+
 /-- The twisted centralizer `TauCeti.twistedCentralizer` of the constant families `F` and `x` is the
 fixed subgroup of the inner twist `g ↦ x * F g * x⁻¹` of `F` by `x`. So the results on twisted
 transporters apply to this fixed subgroup. -/
@@ -136,6 +168,15 @@ theorem twistedConjugate_eq_twistedConjugate_iff (F : G →* G) (x g h : G) :
   rw [← twistedConjugate_eq_self_iff, twistedConjugate_mul, inv_inv, map_inv,
     mul_inv_eq_iff_eq_mul, ← eq_inv_mul_iff_mul_eq, twistedConjugate_apply F x h, mul_assoc]
 
+/-- For `g` fixed by `F`, the conjugate `y * g * y⁻¹` is fixed by the inner twist of `F` by `b`
+exactly when `y⁻¹ * b * F y` commutes with `g`. -/
+theorem conj_mem_fixedSubgroup_conj_comp_iff {F : G →* G} {g : G} (hg : F g = g) (b y : G) :
+    y * g * y⁻¹ ∈ fixedSubgroup ((MulAut.conj b : G →* G).comp F) ↔
+      y⁻¹ * b * F y ∈ Subgroup.centralizer {g} := by
+  rw [← twistedConjugate_eq_twistedConjugate_iff, twistedConjugate_mul, hg, mul_assoc,
+    inv_mul_eq_iff_eq_mul, twistedConjugate_apply, Subgroup.mem_centralizer_singleton_iff,
+    commute_iff_eq]
+
 /-- If the inner twist `g ↦ x * F g * x⁻¹` of `F` by `x` has finitely many fixed points, the
 orbit map `g ↦ g⁻¹ * x * F g` of `x` for `F`-twisted conjugation has finite fibres: each nonempty
 fibre is a coset of the fixed subgroup of the inner twist. -/
@@ -159,6 +200,18 @@ theorem comp_conj_comp_of_comp_eq {G' : Type*} [Group G'] {F : G →* G} {F' : G
   have hx : ψ (F x) = F' (ψ x) := DFunLike.congr_fun hψ x
   simp only [comp_apply, MonoidHom.coe_ofClass, MulAut.conj_apply, map_mul, map_inv, hx]
 
+/-- **Descent of twisted centralizers.** Let `κ : G →* G'` be an injective homomorphism intertwining
+`σ` with `τ`, and suppose that every `g` whose `τ`-twisted conjugate of `κ b` is `κ b` lies in the
+image of `κ`. Then the `τ`-centralizer of `κ b` is the image of the `σ`-centralizer of `b`. -/
+theorem map_stabilizer_twistedConjAction {G' : Type*} [Group G'] {σ : G →* G} {τ : G' →* G'}
+    {κ : G →* G'} (hκ : κ.comp σ = τ.comp κ) (hinj : Function.Injective κ) {b : G}
+    (h : ∀ g, τ.twistedConjugate (κ b) g = κ b → g ∈ κ.range) :
+    (@MulAction.stabilizer _ _ _ σ.twistedConjAction b).map κ =
+      @MulAction.stabilizer _ _ _ τ.twistedConjAction (κ b) := by
+  rw [stabilizer_twistedConjAction, stabilizer_twistedConjAction]
+  exact κ.map_fixedSubgroup_eq_of_injective (comp_conj_comp_of_comp_eq κ hκ b) hinj
+    fun g hg ↦ h g ((twistedConjugate_eq_self_iff τ (κ b) g).2 hg)
+
 /-- Conjugation by `g` intertwines the inner twist of `F` by `b` with the inner twist of `F`
 by `g * b * (F g)⁻¹`. -/
 theorem conj_comp_conj_comp (F : G →* G) (b g : G) :
@@ -168,6 +221,17 @@ theorem conj_comp_conj_comp (F : G →* G) (b g : G) :
   ext x
   simp only [comp_apply, MonoidHom.coe_ofClass, MulAut.conj_apply]
   simp only [map_mul, map_inv, mul_inv_rev, inv_inv, mul_assoc, inv_mul_cancel_left]
+
+/-- Let `ψ` intertwine `F` with `F'`, and let `ψ t = y⁻¹ * b * F' y`. The homomorphism
+`x ↦ y * ψ x * y⁻¹` intertwines the inner twist of `F` by `t` with the inner twist of `F'` by
+`b`. -/
+theorem conj_comp_comp_conj_comp_of_comp_eq {G' : Type*} [Group G'] {F : G →* G} {F' : G' →* G'}
+    (ψ : G →* G') (hψ : ψ.comp F = F'.comp ψ) {t : G} {b y : G'} (ht : ψ t = y⁻¹ * b * F' y) :
+    ((MulAut.conj y : G' →* G').comp ψ).comp ((MulAut.conj t : G →* G).comp F) =
+      ((MulAut.conj b : G' →* G').comp F').comp ((MulAut.conj y : G' →* G').comp ψ) := by
+  have hb : y * ψ t * (F' y)⁻¹ = b := by rw [ht]; group
+  rw [comp_assoc, comp_conj_comp_of_comp_eq ψ hψ t, ← comp_assoc, conj_comp_conj_comp, hb,
+    comp_assoc]
 
 /-- Changing the representative `b` to `g * b * (F g)⁻¹` transports the fixed subgroup
 of the inner twist by conjugation with `g`. -/

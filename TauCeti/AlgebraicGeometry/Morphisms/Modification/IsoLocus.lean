@@ -15,7 +15,6 @@ import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 import TauCeti.AlgebraicGeometry.Birational.FunctionField.Basic
 import TauCeti.AlgebraicGeometry.Birational.Irreducible
 import TauCeti.AlgebraicGeometry.Birational.RationalMap.ValuationRing
-import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Centre
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Normalization.Normal
@@ -108,11 +107,6 @@ theorem exists_isDominant_section_genericPoint [IrreducibleSpace Y] [IsModificat
   have hs : s ≫ f = Y.fromSpecStalk (genericPoint Y) := by
     simp [s, ← morphismRestrict_ι]
   have : IsDominant (f ⁻¹ᵁ U).ι := Opens.isDominant_ι hpre
-  have : IsDominant (U.fromSpecStalkOfMem (genericPoint Y) hη ≫ U.ι) := by
-    rw [Opens.fromSpecStalkOfMem_ι]
-    infer_instance
-  have : IsDominant (U.fromSpecStalkOfMem (genericPoint Y) hη) :=
-    IsDominant.of_comp_of_isOpenImmersion _ U.ι
   exact ⟨s, hs, inferInstanceAs (IsDominant (_ ≫ inv (f ∣_ U) ≫ (f ⁻¹ᵁ U).ι))⟩
 
 /-- **A modification is an isomorphism at valuation rings.** A modification with reduced source and
@@ -271,10 +265,8 @@ the generic points of the curves contracted by `f`, together with finitely many 
 theorem Scheme.Hom.finite_setOf_mem_preimage_centre_coheight_eq_one {X Y : Scheme.{u}}
     [IrreducibleSpace X] [NoetherianSpace X] (f : X ⟶ Y) [IsModification f] :
     {x ∈ f ⁻¹' f.centre | coheight x = 1}.Finite := by
-  have := f.irreducibleSpace_of_isDominant
-  have : Nonempty f.isoLocus := (IsModification.dense_isoLocus f).nonempty.to_subtype
-  have : Nonempty (f ⁻¹ᵁ f.isoLocus) := ⟨⟨genericPoint X, f.mem_preimage.mpr
-    (f.genericPoint_eq_of_isDominant ▸ Scheme.genericPoint_mem f.isoLocus)⟩⟩
+  have : Nonempty (f ⁻¹ᵁ f.isoLocus) :=
+    ⟨⟨genericPoint X, f.mem_preimage.mpr (f.map_genericPoint_mem_isoLocus f)⟩⟩
   exact ((CodimensionOnePoint.finite_setOfPred_notMem (f ⁻¹ᵁ f.isoLocus)).image
     Subtype.val).subset fun x ⟨hx, h1⟩ ↦
       ⟨⟨x, h1⟩, fun h ↦ f.mem_isoLocus_iff_notMem_centre.mp (f.mem_preimage.mp h) hx, rfl⟩

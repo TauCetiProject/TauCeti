@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Localization.UniversalProp
 public import TauCeti.RingTheory.Huber.AdicHom.Localization
 public import TauCeti.RingTheory.Huber.LocalizationTopology.Pair
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Integral
+import TauCeti.RingTheory.Huber.Henselian.Basic
 
 /-!
 # The geometric universal property for morphisms of Huber pairs
@@ -32,6 +33,10 @@ rational localisations.
 
 ## Main results
 
+* `TauCeti.Huber.Pair.Hom.isUnit_of_forall_spaComap_mem_rationalSubset` and
+  `TauCeti.Huber.Pair.Hom.mul_inv_mem_plus_of_forall_spaComap_mem_rationalSubset`: if `Spa(f)`
+  lands in `R(T/s)`, then `f s` is a unit when the target is henselian, and each `f t / f s` lies
+  in `B⁺` whenever `f s` is a unit.
 * `TauCeti.Huber.PairOfDefinition.existsUnique_pairHom_of_forall_spaComap_mem_rationalSubset`:
   existence and uniqueness of the extended Huber-pair morphism.
 * `TauCeti.Huber.PairOfDefinition.pairHomOfForallSpaComapMemRationalSubset_comp_toCompletionLocHom`,
@@ -48,16 +53,48 @@ rational localisations.
 
 * R. Huber, *A generalization of formal schemes and rigid analytic varieties*, Math. Z. 217 (1994),
   §1, Lemma 1.5.
-* [T. Wedhorn, *Adic Spaces*][wedhorn_adic] (arXiv:1910.05934v1), §8.1, Lemma 8.1.
+* [T. Wedhorn, *Adic Spaces*][wedhorn_adic] (arXiv:1910.05934v1), §8.1, Lemma 8.1, and
+  Proposition 7.52.
 -/
 
 public section
 
 open UniformSpace
 
-namespace TauCeti.Huber.PairOfDefinition
+namespace TauCeti.Huber
 
 open ValuationSpectrum
+
+/-! ### Morphisms whose adic spectrum lands in a rational subset -/
+
+namespace Pair.Hom
+
+variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
+  {B : Type*} [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B]
+  {U : Pair A} {V : Pair B} {f : Hom U V} {T : Finset A} {s : A}
+
+/-- **The denominator becomes a unit.** If `Spa(f)` lands in `R(T/s)` and the target is a henselian
+Huber pair, then `f s` is a unit (Wedhorn, Proposition 7.52(2)). -/
+theorem isUnit_of_forall_spaComap_mem_rationalSubset [IsHenselian B]
+    (hf : ∀ w : spa V.plus, f.spaComap w ∈ Subtype.val ⁻¹' rationalSubset U.plus T s) :
+    IsUnit (f.toRingHom s) :=
+  isUnit_of_forall_comap_mem_rationalSubset T V.isRingOfIntegralElements fun w hw ↦ by
+    simpa only [Set.mem_preimage, spaComap_val] using hf ⟨w, hw⟩
+
+/-- **The fractions become integral.** If `Spa(f)` lands in `R(T/s)` and `f s` is a unit, then each
+`f t / f s`, `t ∈ T`, lies in `B⁺` (Wedhorn, Proposition 7.52(1)). For a henselian target the unit
+is supplied by `isUnit_of_forall_spaComap_mem_rationalSubset`. -/
+theorem mul_inv_mem_plus_of_forall_spaComap_mem_rationalSubset (hs : IsUnit (f.toRingHom s))
+    (hf : ∀ w : spa V.plus, f.spaComap w ∈ Subtype.val ⁻¹' rationalSubset U.plus T s) {t : A}
+    (ht : t ∈ T) :
+    f.toRingHom t * ↑hs.unit⁻¹ ∈ V.plus :=
+  V.isRingOfIntegralElements.mem_of_forall_vle_one fun w hw ↦
+    vle_one_of_comap_mem_rationalSubset hs
+      (by simpa only [Set.mem_preimage, spaComap_val] using hf ⟨w, hw⟩) ht
+
+end Pair.Hom
+
+namespace PairOfDefinition
 
 local macro "withLocHuber " P:term:max T:term:max s:term:max S:term:max hden:term:max
     " in " t:term : term =>
@@ -92,13 +129,12 @@ theorem existsUnique_pairHom_of_forall_spaComap_mem_rationalSubset :
     obtain ⟨g₀, ⟨hg₀c, hg₀⟩, hg₀_uniq⟩ :=
       existsUnique_continuous_ringHom_of_forall_comap_mem_rationalSubset P UA.plus T s S hden
         UB.plus UB.isRingOfIntegralElements f.continuous_toRingHom.continuousAt hfac
+    have hs := Pair.Hom.isUnit_of_forall_spaComap_mem_rationalSubset hf
     have hg₀_plus : ∀ x ∈ (rationalLocalizationPair P UA hP T s S hden).plus, g₀ x ∈ UB.plus := by
       rw [rationalLocalizationPair_plus]
-      intro x hx
-      refine UB.isRingOfIntegralElements.mem_of_forall_vle_one fun w hw ↦ ?_
-      have hmem := comap_mem_spa_completedPlusSubring P UA.plus T s S hden g₀ hg₀c
-        ((mem_spa_iff _ _).mp hw).1 (hg₀.symm ▸ hfac w hw)
-      simpa only [comap_vle, map_one] using ((mem_spa_iff _ _).mp hmem).2 x hx
+      exact lift_mem_plus P UA T s S hden f hs
+        (fun _ ht ↦ Pair.Hom.mul_inv_mem_plus_of_forall_spaComap_mem_rationalSubset hs hf ht)
+        g₀ hg₀c hg₀
     refine ⟨⟨g₀, hg₀c, hg₀_plus⟩, Pair.Hom.ext ?_, fun k hk ↦ Pair.Hom.ext ?_⟩
     · simpa only [Pair.Hom.toRingHom_comp, toRingHom_toCompletionLocHom] using hg₀
     · refine hg₀_uniq k.toRingHom ⟨k.continuous_toRingHom, ?_⟩
@@ -197,4 +233,6 @@ theorem rationalLocalizationPair_hom_ext {B : Type*} [CommRing B] [UniformSpace 
 
 end StructureMorphism
 
-end TauCeti.Huber.PairOfDefinition
+end PairOfDefinition
+
+end TauCeti.Huber

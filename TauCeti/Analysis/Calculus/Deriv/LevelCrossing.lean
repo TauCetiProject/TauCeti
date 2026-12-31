@@ -8,21 +8,27 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.Topology.Order.IntermediateValue
+public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
+import TauCeti.Analysis.Calculus.Deriv.InjOn
 import TauCeti.Analysis.Calculus.Deriv.SignChange
 import TauCeti.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.Darboux
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.Calculus.Deriv.Shift
+import Mathlib.Topology.UniformSpace.UniformApproximation
 import Mathlib.Tactic.Linarith
 
 /-!
 # Crossing a scalar level
 
 Let `g : ℝ → ℝ` be continuous on `[a, b]`, and suppose that at every point of `[a, b]` where `g`
-takes the value `c` it is differentiable with positive derivative. Then `g` can cross the level
-`c` only upwards: once `g ≥ c`, it stays strictly above `c` at every later time of `[a, b]`
-(`TauCeti.lt_image_of_deriv_pos_boundary`), and once `g ≤ c`, it was strictly below `c` at every
-earlier time (`TauCeti.image_lt_of_deriv_pos_boundary`).
+takes the value `c` it is differentiable within `[a, b]` with positive derivative. Then `g` can
+cross the level `c` only upwards: once `g ≥ c`, it stays strictly above `c` at every later time of
+`[a, b]` (`TauCeti.lt_image_of_derivWithin_pos_boundary`), and once `g ≤ c`, it was strictly below
+`c` at every earlier time (`TauCeti.image_lt_of_derivWithin_pos_boundary`). The versions for
+two-sided derivatives are `TauCeti.lt_image_of_deriv_pos_boundary` and
+`TauCeti.image_lt_of_deriv_pos_boundary`.
 
 No differentiability is assumed away from the level. The statements are the strict, one-level
 counterpart of Mathlib's fencing inequalities such as `image_le_of_deriv_right_lt_deriv_boundary`,
@@ -40,11 +46,22 @@ converging to `g` pointwise near `x₀` also cross that level, at points `s i` w
 convergence of derivatives is needed, and the crossings of `f i` need not be transverse or unique.
 For maps into a normed space the same holds for the crossings of a hyperplane `m = c` along a line
 `s ↦ z₀ + s • e` on which the derivative of `m ∘ g` is nonzero.
+This also applies to maps on a half-space of `ℝ × E`, for any topological space `E`, whose
+translates by `T i → ∞` in the first coordinate converge: they cross the hyperplane at heights
+`T i + s i` above `z₀`, with `s i → 0`.
+
+Conversely, locally uniform convergence of derivatives makes such a crossing unique nearby: if the
+derivatives of maps `w k` converge locally uniformly to a family of linear maps `D` that is
+continuous at `z` and with `l (D z e) ≠ 0` for a functional `l`, then `l ∘ w k` takes its value at
+`z` at no other nearby point of the line `b ↦ z + b • e`, for large `k`
+(`TendstoLocallyUniformly.eventually_eq_zero_of_apply_add_smul_eq`).
 
 ## Main results
 
-* `TauCeti.lt_image_of_deriv_pos_boundary`: if `c ≤ g a`, then `c < g t` for every `t ∈ (a, b]`.
-* `TauCeti.image_lt_of_deriv_pos_boundary`: if `g b ≤ c`, then `g t < c` for every `t ∈ [a, b)`.
+* `TauCeti.lt_image_of_derivWithin_pos_boundary`, `TauCeti.lt_image_of_deriv_pos_boundary`: if
+  `c ≤ g a`, then `c < g t` for every `t ∈ (a, b]`.
+* `TauCeti.image_lt_of_derivWithin_pos_boundary`, `TauCeti.image_lt_of_deriv_pos_boundary`: if
+  `g b ≤ c`, then `g t < c` for every `t ∈ [a, b)`.
 * `TauCeti.existsUnique_level_of_le_abs_deriv`: quantitative existence and uniqueness.
 * `TauCeti.surjective_of_le_abs_deriv`: a real function whose absolute derivative is bounded
   below by a positive constant is surjective.
@@ -52,6 +69,12 @@ For maps into a normed space the same holds for the crossings of a hyperplane `m
   persist under pointwise convergence.
 * `TauCeti.exists_tendsto_eventually_apply_add_smul_eq_of_hasLineDerivAt`: the same for
   crossings of a hyperplane along a line.
+* `Filter.Tendsto.exists_tendsto_eventually_apply_prodMk_add_eq`: the same for maps whose
+  translates by `T i → ∞` in the first coordinate converge.
+* `Filter.Tendsto.exists_tendsto_sub_eventually_apply_add_prodMk_eq`: the same for translates by
+  `c * R i`, with the crossing at `z₀ + (c * R' i, 0)` for adjusted parameters `R' i - R i → 0`.
+* `TendstoLocallyUniformly.eventually_eq_zero_of_apply_add_smul_eq`: under locally uniform
+  convergence of derivatives, such a crossing does not recur nearby.
 
 ## References
 
@@ -69,11 +92,11 @@ variable {g g' : ℝ → ℝ} {a b c : ℝ}
 namespace TauCeti
 
 /-- **A level crossed with positive derivative is crossed only upwards.** Let `g` be continuous
-on `[a, b]`, with a positive derivative at every point of `[a, b]` where it takes the value `c`.
-If `c ≤ g a`, then `c < g t` for every `t ∈ (a, b]`. -/
-theorem lt_image_of_deriv_pos_boundary (hg : ContinuousOn g (Icc a b))
-    (hg' : ∀ t ∈ Icc a b, g t = c → HasDerivAt g (g' t) t ∧ 0 < g' t) (ha : c ≤ g a) :
-    ∀ ⦃t⦄, t ∈ Ioc a b → c < g t := by
+on `[a, b]`, with a positive derivative within `[a, b]` at every point of `[a, b]` where it takes
+the value `c`. If `c ≤ g a`, then `c < g t` for every `t ∈ (a, b]`. -/
+theorem lt_image_of_derivWithin_pos_boundary (hg : ContinuousOn g (Icc a b))
+    (hg' : ∀ t ∈ Icc a b, g t = c → HasDerivWithinAt g (g' t) (Icc a b) t ∧ 0 < g' t)
+    (ha : c ≤ g a) : ∀ ⦃t⦄, t ∈ Ioc a b → c < g t := by
   -- First `c ≤ g` on `[a, b]`, by continuous induction.
   have hle : Icc a b ⊆ {t | c ≤ g t} := by
     refine IsClosed.Icc_subset_of_forall_exists_gt ?_ ha fun x ⟨hx, hxab⟩ y hy ↦ ?_
@@ -87,24 +110,45 @@ theorem lt_image_of_deriv_pos_boundary (hg : ContinuousOn g (Icc a b))
       exact (this.and (Ioc_mem_nhdsGT hy)).exists.imp fun s hs ↦ ⟨hs.1.le, hs.2⟩
     · -- On the level, `g` increases for a while since its derivative is positive.
       obtain ⟨hd, hpos⟩ := hg' x (Ico_subset_Icc_self hxab) heq.symm
-      exact ((hd.hasDerivWithinAt.eventually_nhdsGT_lt_of_pos hpos).and
+      exact (((hd.mono_of_mem_nhdsWithin hnhds).eventually_nhdsGT_lt_of_pos hpos).and
         (Ioc_mem_nhdsGT hy)).exists.imp fun s hs ↦ ⟨(heq.trans_lt hs.1).le, hs.2⟩
   -- A later return to the level would be approached from below, contradicting `c ≤ g`.
   intro t ht
   refine (hle (Ioc_subset_Icc_self ht)).lt_of_ne fun heq ↦ ?_
   obtain ⟨hd, hpos⟩ := hg' t (Ioc_subset_Icc_self ht) heq.symm
-  obtain ⟨s, hs, hsab⟩ := ((hd.hasDerivWithinAt.eventually_nhdsLT_lt_of_pos hpos).and
+  obtain ⟨s, hs, hsab⟩ := (((hd.mono_of_mem_nhdsWithin
+    (Icc_mem_nhdsLT_of_mem ht)).eventually_nhdsLT_lt_of_pos hpos).and
     (Ioo_mem_nhdsLT ht.1)).exists
   exact (heq ▸ hs).not_ge (hle ⟨hsab.1.le, hsab.2.le.trans ht.2⟩)
 
 /-- **A level crossed with positive derivative is crossed only upwards, looking backwards.** Let
-`g` be continuous on `[a, b]`, with a positive derivative at every point of `[a, b]` where it takes
-the value `c`. If `g b ≤ c`, then `g t < c` for every `t ∈ [a, b)`. -/
+`g` be continuous on `[a, b]`, with a positive derivative within `[a, b]` at every point of
+`[a, b]` where it takes the value `c`. If `g b ≤ c`, then `g t < c` for every `t ∈ [a, b)`. -/
+theorem image_lt_of_derivWithin_pos_boundary (hg : ContinuousOn g (Icc a b))
+    (hg' : ∀ t ∈ Icc a b, g t = c → HasDerivWithinAt g (g' t) (Icc a b) t ∧ 0 < g' t)
+    (hb : g b ≤ c) : ∀ ⦃t⦄, t ∈ Ico a b → g t < c := fun _ ht ↦ not_le.1 fun hct ↦
+  have hsub := Icc_subset_Icc_left ht.1
+  (lt_image_of_derivWithin_pos_boundary (hg.mono hsub)
+    (fun s hs hsc ↦ (hg' s (hsub hs) hsc).imp_left fun h ↦ h.mono hsub) hct
+    ⟨ht.2, le_rfl⟩).not_ge hb
+
+/-- **A level crossed with positive derivative is crossed only upwards**, for two-sided
+derivatives. Let `g` be continuous on `[a, b]`, with a positive derivative at every point of
+`[a, b]` where it takes the value `c`. If `c ≤ g a`, then `c < g t` for every `t ∈ (a, b]`. -/
+theorem lt_image_of_deriv_pos_boundary (hg : ContinuousOn g (Icc a b))
+    (hg' : ∀ t ∈ Icc a b, g t = c → HasDerivAt g (g' t) t ∧ 0 < g' t) (ha : c ≤ g a) :
+    ∀ ⦃t⦄, t ∈ Ioc a b → c < g t :=
+  lt_image_of_derivWithin_pos_boundary hg
+    (fun t ht htc ↦ (hg' t ht htc).imp_left HasDerivAt.hasDerivWithinAt) ha
+
+/-- **A level crossed with positive derivative is crossed only upwards, looking backwards**, for
+two-sided derivatives. Let `g` be continuous on `[a, b]`, with a positive derivative at every point
+of `[a, b]` where it takes the value `c`. If `g b ≤ c`, then `g t < c` for every `t ∈ [a, b)`. -/
 theorem image_lt_of_deriv_pos_boundary (hg : ContinuousOn g (Icc a b))
     (hg' : ∀ t ∈ Icc a b, g t = c → HasDerivAt g (g' t) t ∧ 0 < g' t) (hb : g b ≤ c) :
-    ∀ ⦃t⦄, t ∈ Ico a b → g t < c := fun _ ht ↦ not_le.1 fun hct ↦
-  (lt_image_of_deriv_pos_boundary (hg.mono (Icc_subset_Icc_left ht.1))
-    (fun s hs ↦ hg' s (Icc_subset_Icc_left ht.1 hs)) hct ⟨ht.2, le_rfl⟩).not_ge hb
+    ∀ ⦃t⦄, t ∈ Ico a b → g t < c :=
+  image_lt_of_derivWithin_pos_boundary hg
+    (fun t ht htc ↦ (hg' t ht htc).imp_left HasDerivAt.hasDerivWithinAt) hb
 
 /-- A positive derivative lower bound on `(a, b)` forces a unique crossing of each level
 whose distance from `F x₀` is less than the bound times the distance from `x₀` to the nearer
@@ -253,3 +297,95 @@ theorem exists_tendsto_eventually_apply_add_smul_eq_of_hasLineDerivAt {ι E V : 
     (m.hasFDerivAt.comp_hasDerivAt (0 : ℝ) hg) hm
 
 end TauCeti
+
+/-- **Transverse crossings of a hyperplane persist along an end.** Let `T k → ∞`, and let maps
+`g k`, continuous on the half-space `{z | a < z.1}` of `ℝ × E`, translated by `T k` in the first
+coordinate, converge to `v` at every point near `z₀`. Let `v'` be the derivative of `v` at `z₀` in
+the first coordinate, and `m` a functional with `m v' ≠ 0`. Then there are `s k → 0` for which `g k`
+meets the hyperplane `m = m (v z₀)` at `(z₀.1 + (T k + s k), z₀.2)`, for all large `k`. -/
+theorem Filter.Tendsto.exists_tendsto_eventually_apply_prodMk_add_eq {ι E V : Type*}
+    {l : Filter ι} [TopologicalSpace E] [NormedAddCommGroup V] [NormedSpace ℝ V]
+    {g : ι → ℝ × E → V} {v : ℝ × E → V} {v' : V} {z₀ : ℝ × E} {a : ℝ} {T : ι → ℝ}
+    (hT : Tendsto T l atTop) (hg : ∀ᶠ k in l, ContinuousOn (g k) {z | a < z.1})
+    (hgv : ∀ᶠ z in 𝓝 z₀, Tendsto (fun k ↦ g k (z.1 + T k, z.2)) l (𝓝 (v z)))
+    (hv : HasDerivAt (fun s ↦ v (s, z₀.2)) v' z₀.1) {m : V →L[ℝ] ℝ} (hm : m v' ≠ 0) :
+    ∃ s : ι → ℝ, Tendsto s l (𝓝 0) ∧
+      ∀ᶠ k in l, m (g k (z₀.1 + (T k + s k), z₀.2)) = m (v z₀) := by
+  -- Along the line through `z₀` in the first coordinate this is a crossing of a real level.
+  have hline : Continuous fun s : ℝ ↦ (z₀.1 + s, z₀.2) := by fun_prop
+  have hz₀ : Tendsto (fun s : ℝ ↦ (z₀.1 + s, z₀.2)) (𝓝 0) (𝓝 z₀) := by
+    simpa using hline.tendsto 0
+  have hc : ∀ᶠ k in l, ContinuousOn (fun s ↦ m (g k (z₀.1 + s + T k, z₀.2))) (Ioi (-1)) := by
+    filter_upwards [hg, hT.eventually_ge_atTop (a - z₀.1 + 1)] with k hk hTk
+    refine m.continuous.comp_continuousOn (hk.comp (by fun_prop) fun s (hs : -1 < s) ↦ ?_)
+    simp only [mem_ofPred_eq]
+    linarith
+  obtain ⟨s, hs, hsv⟩ := TauCeti.exists_tendsto_eventually_eq_of_tendsto_of_hasDerivAt
+    (g := fun s ↦ m (v (z₀.1 + s, z₀.2))) (Ioi_mem_nhds (neg_one_lt_zero (R := ℝ))) hc
+    ((hz₀.eventually hgv).mono fun s hs ↦ (m.continuous.tendsto _).comp hs)
+    (m.hasFDerivAt.comp_hasDerivAt (0 : ℝ) (.comp_const_add z₀.1 0 (by rwa [add_zero]))) hm
+  refine ⟨s, hs, hsv.mono fun k hk ↦ ?_⟩
+  simpa [add_assoc, add_comm (T k)] using hk
+
+/-- **Transverse crossings of a hyperplane persist along an end, after adjusting the parameter.**
+Let `R k → ∞`, `c > 0`, and let maps `g k`, continuous on the half-space `{z | a < z.1}` of
+`ℝ × E`, translated by `c * R k` in the first coordinate, converge to `v` at every point near `z₀`.
+Let `v'` be the derivative of `v` at `z₀` in the first coordinate, and `m` a functional with
+`m v' ≠ 0`. Then there are parameters `R' k` with `R' k - R k → 0`, so that also
+`(c * R' k, 0) - (c * R k, 0) → 0`, for which `g k` meets the hyperplane `m = m (v z₀)` at
+`z₀ + (c * R' k, 0)`, for all large `k`. -/
+theorem Filter.Tendsto.exists_tendsto_sub_eventually_apply_add_prodMk_eq {ι E V : Type*}
+    {l : Filter ι} [AddGroup E] [TopologicalSpace E] [NormedAddCommGroup V] [NormedSpace ℝ V]
+    {g : ι → ℝ × E → V} {v : ℝ × E → V} {v' : V} {z₀ : ℝ × E} {a c : ℝ} {R : ι → ℝ}
+    (hR : Tendsto R l atTop) (hc : 0 < c) (hg : ∀ᶠ k in l, ContinuousOn (g k) {z | a < z.1})
+    (hgv : ∀ᶠ z in 𝓝 z₀, Tendsto (fun k ↦ g k (z + (c * R k, 0))) l (𝓝 (v z)))
+    (hv : HasDerivAt (fun s ↦ v (s, z₀.2)) v' z₀.1) {m : V →L[ℝ] ℝ} (hm : m v' ≠ 0) :
+    ∃ R' : ι → ℝ, Tendsto (fun k ↦ R' k - R k) l (𝓝 0) ∧
+      Tendsto (fun k ↦ ((c * R' k, 0) - (c * R k, 0) : ℝ × E)) l (𝓝 0) ∧
+      ∀ᶠ k in l, m (g k (z₀ + (c * R' k, 0))) = m (v z₀) := by
+  have hadd (z : ℝ × E) (b : ℝ) : z + (b, 0) = (z.1 + b, z.2) := Prod.ext rfl (add_zero _)
+  obtain ⟨s, hs, hsm⟩ := (hR.const_mul_atTop hc).exists_tendsto_eventually_apply_prodMk_add_eq
+    hg (hgv.mono fun z hz ↦ by simpa only [hadd] using hz) hv hm
+  refine ⟨fun k ↦ R k + s k / c, by simpa using hs.div_const c, ?_,
+    hsm.mono fun k hk ↦ by rwa [mul_add, mul_div_cancel₀ _ hc.ne', hadd]⟩
+  simpa [mul_add, mul_div_cancel₀ _ hc.ne', Prod.mk_zero_zero] using
+    hs.prodMk_nhds (tendsto_const_nhds (x := (0 : E)))
+
+/-- **A transverse crossing of a hyperplane cannot recur nearby.** Let `w k` be maps
+whose derivatives converge locally uniformly to a family of linear maps `D` continuous at `z`, for
+instance the derivative of a limit map, and let `l (D z e) ≠ 0` for a continuous linear functional
+`l`. If `a k → 0` and, eventually, `l ∘ w k` takes the same value at `z + a k • e` as at `z`, then
+`a k = 0` eventually. -/
+theorem TendstoLocallyUniformly.eventually_eq_zero_of_apply_add_smul_eq {E V ι : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup V] [NormedSpace ℝ V]
+    {p : Filter ι} {w : ι → E → V} {D : E → E →L[ℝ] V}
+    (hwf : TendstoLocallyUniformly (fun k ↦ fderiv ℝ (w k)) D p)
+    {z e : E} (hf : ContinuousAt D z)
+    {l : V →L[ℝ] ℝ} (hl : l (D z e) ≠ 0) {a : ι → ℝ} (ha : Tendsto a p (𝓝 0))
+    (h : ∀ᶠ k in p, l (w k (z + a k • e)) = l (w k z)) : ∀ᶠ k in p, a k = 0 := by
+  -- For large `k` the derivative of `l ∘ w k` along `e` does not vanish near `z`.
+  have hlim : Tendsto (fun q : ι × E ↦ l (fderiv ℝ (w q.1) q.2 e)) (p ×ˢ 𝓝 z) (𝓝 (l (D z e))) := by
+    have hwf' : TendstoLocallyUniformly (fun q : ι × E ↦ fderiv ℝ (w q.1)) D (p ×ˢ 𝓝 z) :=
+      fun U hU y ↦ (hwf U hU y).imp fun _ ht ↦ ⟨ht.1, tendsto_fst.eventually ht.2⟩
+    exact (l.continuous.tendsto _).comp
+      (((ContinuousLinearMap.apply ℝ V e).continuous.tendsto _).comp
+        (hwf'.tendsto_comp hf tendsto_snd))
+  obtain ⟨P, hP, Q, hQ, hPQ⟩ := eventually_prod_iff.1 (hlim.eventually_ne hl)
+  have hline : Tendsto (fun b : ℝ ↦ z + b • e) (𝓝 0) (𝓝 z) := by
+    simpa using (by fun_prop : Continuous fun b : ℝ ↦ z + b • e).tendsto 0
+  obtain ⟨δ, hδ, hδQ⟩ := Metric.eventually_nhds_iff.1 (hline.eventually hQ)
+  filter_upwards [hP, h, Metric.tendsto_nhds.1 ha δ hδ] with k hPk hk hak
+  have hd (b : ℝ) (hb : |b| < δ) : HasDerivAt (fun b : ℝ ↦ l (w k (z + b • e)))
+      (l (fderiv ℝ (w k) (z + b • e) e)) b := by
+    have h₁ : HasDerivAt (fun b : ℝ ↦ z + b • e) e b := by
+      simpa using ((hasDerivAt_id b).smul_const e).const_add z
+    have h₂ : DifferentiableAt ℝ (w k) (z + b • e) := by
+      by_contra h0
+      exact hPQ hPk (hδQ (by simpa using hb)) (by simp [fderiv_zero_of_not_differentiableAt h0])
+    exact l.hasFDerivAt.comp_hasDerivAt b (h₂.hasFDerivAt.comp_hasDerivAt b h₁)
+  -- So `l ∘ w k` is injective on the line near `z`.
+  have hinj : InjOn (fun b : ℝ ↦ l (w k (z + b • e))) (Ioo (-δ) δ) :=
+    ordConnected_Ioo.injOn_of_deriv_ne_zero fun b hb ↦ by
+      rw [(hd b (abs_lt.2 hb)).deriv]
+      exact hPQ hPk (hδQ (by simpa using abs_lt.2 hb))
+  exact hinj (abs_lt.1 (by simpa using hak)) ⟨neg_lt_zero.2 hδ, hδ⟩ (by simpa using hk)

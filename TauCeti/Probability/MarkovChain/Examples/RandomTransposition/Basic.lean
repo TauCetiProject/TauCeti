@@ -36,6 +36,8 @@ comparison of the two walks is in
 * `TauCeti.Probability.randomTransposition_singleton_one` and
   `TauCeti.Probability.randomTransposition_singleton_swap`: the point masses of the law of a random
   transposition.
+* `TauCeti.Probability.randomTransposition_singleton_conj`: the law of a random transposition is
+  constant on conjugacy classes.
 * `TauCeti.Probability.adjacentTransposition_singleton_one` and
   `TauCeti.Probability.adjacentTransposition_singleton_transposition`: the point masses of the law
   of a lazy random adjacent transposition.
@@ -43,7 +45,8 @@ comparison of the two walks is in
 ## References
 
 * D. A. Levin and Y. Peres, with contributions by E. L. Wilmer, *Markov Chains and Mixing Times*,
-  second edition, 2017: Section 16.1 for the two shuffles.
+  second edition, 2017: Section 16.1 for the two shuffles and (8.3), p. 102 for the step law.
+* L. Saloff-Coste, *Random walks on finite groups*, 2004, (4.1), p. 283.
 -/
 
 public section
@@ -72,6 +75,23 @@ instance : IsFiniteMeasure (randomTransposition n) := by
 instance [NeZero n] : IsProbabilityMeasure (randomTransposition n) := by
   rw [randomTransposition_def]
   infer_instance
+
+@[simp]
+theorem randomTransposition_zero {_ : MeasurableSpace (Perm (Fin 0))} :
+    randomTransposition 0 = 0 := by
+  rw [randomTransposition_def, ← Finset.coe_univ, Finset.uniformOn_coe_finset_eq_uniformOfFinset,
+    Measure.eq_zero_of_isEmpty (Measure.uniformOfFinset _),
+    Measure.map_zero]
+
+/-- The mass of a measurable set is the count of ordered draws producing it, divided by `n²`. -/
+theorem randomTransposition_apply {s : Set (Perm (Fin n))} [DecidablePred (· ∈ s)]
+    (hs : MeasurableSet s) :
+    randomTransposition n s =
+      (Finset.univ.filter fun p : Fin n × Fin n ↦ swap p.1 p.2 ∈ s).card / (n : ℝ≥0∞) ^ 2 := by
+  rw [randomTransposition_def, ← Finset.coe_univ, Finset.uniformOn_coe_finset_eq_uniformOfFinset,
+    Measure.map_apply Measurable.of_discrete hs,
+    Measure.uniformOfFinset_apply]
+  simp [Fintype.card_prod, sq]
 
 /-- The law of a lazy random adjacent transposition: with probability `1/2` it is the identity, and
 otherwise it is uniform among the `n - 1` adjacent transpositions. For `n ≤ 1` there is no adjacent
@@ -104,17 +124,6 @@ theorem integral_randomTransposition {E : Type*} [NormedAddCommGroup E] [NormedS
   rw [randomTransposition_def, ← Finset.coe_univ, Finset.integral_map_uniformOn_finset]
   simp [Fintype.sum_prod_type, sq]
 
-private theorem randomTransposition_apply_singleton (σ : Perm (Fin n)) :
-    randomTransposition n {σ} =
-      (Finset.univ.filter fun p : Fin n × Fin n ↦ swap p.1 p.2 = σ).card / (n : ℝ≥0∞) ^ 2 := by
-  have : (fun p : Fin n × Fin n ↦ swap p.1 p.2) ⁻¹' {σ} =
-      (Finset.univ.filter fun p : Fin n × Fin n ↦ swap p.1 p.2 = σ : Finset (Fin n × Fin n)) := by
-    ext p
-    simp
-  rw [randomTransposition_def, Measure.map_apply .of_discrete (measurableSet_singleton σ), this,
-    uniformOn_univ, Measure.count_apply_finset]
-  simp [sq]
-
 /-- A random transposition of `n ≥ 1` cards is the identity with probability `1 / n`. -/
 @[simp]
 theorem randomTransposition_singleton_one [NeZero n] :
@@ -122,7 +131,9 @@ theorem randomTransposition_singleton_one [NeZero n] :
   have : (Finset.univ.filter fun p : Fin n × Fin n ↦ swap p.1 p.2 = 1) = Finset.univ.diag := by
     ext p
     simp [swap_eq_one_iff]
-  rw [randomTransposition_apply_singleton, this, Finset.diag_card, Finset.card_univ,
+  rw [randomTransposition_apply n (measurableSet_singleton _)]
+  simp only [Set.mem_singleton_iff]
+  rw [this, Finset.diag_card, Finset.card_univ,
     Fintype.card_fin, sq, ENNReal.div_eq_inv_mul, ENNReal.mul_inv (by simp) (by simp), mul_assoc,
     ENNReal.inv_mul_cancel (by simp [NeZero.ne n]) (by simp), mul_one]
 
@@ -142,7 +153,9 @@ theorem randomTransposition_singleton_swap {a b : Fin n} (h : a ≠ b) :
       grind
     · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
       exacts [rfl, swap_comm _ _]
-  rw [randomTransposition_apply_singleton, this, Finset.card_pair (by simp [h])]
+  rw [randomTransposition_apply n (measurableSet_singleton _)]
+  simp only [Set.mem_singleton_iff]
+  rw [this, Finset.card_pair (by simp [h])]
   norm_num
 
 /-- The law of a random transposition charges the transpositions and, for `n ≥ 1`, the identity. -/
@@ -151,6 +164,48 @@ theorem randomTransposition_singleton_ne_zero_iff {σ : Perm (Fin n)} :
   rw [randomTransposition_def, Measure.map_apply .of_discrete (measurableSet_singleton σ), Ne,
     uniformOn_eq_zero_iff Set.finite_univ, Set.univ_inter, ← Ne, Set.ne_empty_iff_nonempty]
   simp [Set.Nonempty]
+
+/-- The singleton masses, with the diagonal contribution written as `n/n²` so it also
+gives zero for the empty deck. -/
+theorem randomTransposition_apply_singleton (σ : Perm (Fin n)) :
+    open scoped Classical in
+    randomTransposition n {σ} =
+      (if σ = 1 then (n : ℝ≥0∞) else if σ.IsSwap then 2 else 0) / (n : ℝ≥0∞) ^ 2 := by
+  classical
+  split_ifs with hσ hs
+  · subst σ
+    cases n with
+    | zero => simp
+    | succ m =>
+      rw [randomTransposition_singleton_one, sq]
+      simpa using (ENNReal.mul_div_mul_left 1 ((m + 1 : ℕ) : ℝ≥0∞)
+        (by simp) (by simp)).symm
+  · obtain ⟨i, j, hij, rfl⟩ := hs
+    exact randomTransposition_singleton_swap hij
+  · rw [ENNReal.zero_div]
+    by_contra h
+    obtain ⟨i, j, rfl⟩ := randomTransposition_singleton_ne_zero_iff.mp h
+    exact hs ⟨i, j, mt swap_eq_one_iff.mpr hσ, rfl⟩
+
+/-- **The law of a random transposition is constant on conjugacy classes**: conjugation permutes
+the transpositions and fixes the identity. -/
+@[simp]
+theorem randomTransposition_singleton_conj (σ τ : Perm (Fin n)) :
+    randomTransposition n {τ * σ * τ⁻¹} = randomTransposition n {σ} := by
+  by_cases h : ∃ a b, swap a b = σ
+  · obtain ⟨a, b, rfl⟩ := h
+    rw [← swap_apply_apply]
+    rcases eq_or_ne a b with rfl | hab
+    · simp only [swap_self]
+    · rw [randomTransposition_singleton_swap hab,
+        randomTransposition_singleton_swap (τ.injective.ne hab)]
+  · have h' : ¬∃ a b, swap a b = τ * σ * τ⁻¹ := by
+      rintro ⟨a, b, hab⟩
+      refine h ⟨τ⁻¹ a, τ⁻¹ b, ?_⟩
+      rw [swap_apply_apply, hab]
+      simp [mul_assoc]
+    rw [not_ne_iff.mp (mt randomTransposition_singleton_ne_zero_iff.mp h),
+      not_ne_iff.mp (mt randomTransposition_singleton_ne_zero_iff.mp h')]
 
 private theorem adjacentTransposition_apply_singleton (σ : Perm (Fin n)) :
     adjacentTransposition n {σ} = 2⁻¹ * (({σ} : Set (Perm (Fin n))).indicator 1 1 +

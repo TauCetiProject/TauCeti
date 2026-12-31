@@ -27,7 +27,8 @@ subspace.  The associated long homology sequence is the long exact sequence of t
 `⋯ ⟶ Hₙ(A, B) ⟶ Hₙ(X, B) ⟶ Hₙ(X, A) ⟶ Hₙ₋₁(A, B) ⟶ ⋯`.
 
 Each of the three pairs is a functor of the triple, so the three relative homology groups are
-functorial as well, and the connecting morphism is natural for morphisms of triples.
+functorial as well, and the connecting morphism is natural for morphisms of triples and in the
+coefficients (`TopTriple.singularHomologyδ_coefficient_naturality`).
 
 The short exact sequence and its connecting morphism use an abelian coefficient category.  The
 zero composite and the degree-zero epimorphism also hold for preadditive coefficients with
@@ -148,19 +149,28 @@ lemma singularHomologyMap_innerToTotal_comp_totalToOuter [CategoryWithHomology C
   simp [← HomologicalComplex.homologyMap_comp,
     T.singularChainComplexMap_innerToTotal_comp_totalToOuter R]
 
-/-- The map `H₀(X, B) ⟶ H₀(X, A)` at the end of the homology sequence of a triple is an
-epimorphism. -/
+/-- For a triple `(X, A, B)`, the map `Hₙ(X) ⟶ Hₙ(X, A)` factors through `Hₙ(X, B)`. -/
+@[reassoc (attr := simp)]
+lemma singularHomologyπ_comp_singularHomologyMap_totalToOuter [CategoryWithHomology C] (n : ℕ) :
+    (totalPair.obj T).singularHomologyπ R n ≫
+        TopPair.singularHomologyMap (totalToOuter.app T) R n =
+      (outerPair.obj T).singularHomologyπ R n :=
+  (HomologicalComplex.homologyMap_comp _ _ n).symm.trans
+    (congrArg (HomologicalComplex.homologyMap · n) (T.singularChainComplexπ_comp_totalToOuter R))
+
+/-- For a triple `(X, A, B)`, the map `Hₙ(X, B) ⟶ Hₙ(X, A)` is an epimorphism when
+`Hₙ(X) ⟶ Hₙ(X, A)` is. -/
+lemma epi_singularHomologyMap_totalToOuter_of_epi [CategoryWithHomology C] (n : ℕ)
+    (h : Epi ((outerPair.obj T).singularHomologyπ R n)) :
+    Epi (TopPair.singularHomologyMap (totalToOuter.app T) R n) :=
+  -- The epimorphism is supplied explicitly: instance search does not identify the two
+  -- forms of the ambient homology.
+  @epi_of_epi_fac _ _ _ _ _ _ _ _ h (T.singularHomologyπ_comp_singularHomologyMap_totalToOuter R n)
+
+/-- The map on relative homology from the total pair to the outer pair is epi in degree zero. -/
 instance [CategoryWithHomology C] :
-    Epi (TopPair.singularHomologyMap (totalToOuter.app T) R 0) := by
-  have hπ : Epi (((outerPair.obj T).singularChainComplexπ R).f 0) :=
-    inferInstanceAs (Epi (((TopPair.toSSetPair.obj (outerPair.obj T)).chainComplexπ R).f 0))
-  -- The two quotient maps share an ambient chain complex through different pairs, so supply
-  -- the epimorphism explicitly rather than asking instance search to identify those forms.
-  have : Epi ((TopPair.singularChainComplexMap (totalToOuter.app T) R).f 0) :=
-    @epi_of_epi_fac _ _ _ _ _ _ _ _ hπ
-      ((HomologicalComplex.comp_f _ _ _).symm.trans
-        (congrArg (fun f ↦ f.f 0) (T.singularChainComplexπ_comp_totalToOuter R)))
-  exact HomologicalComplex.epi_homologyMap_of_epi_of_not_rel _ _ (by simp)
+    Epi (TopPair.singularHomologyMap (totalToOuter.app T) R 0) :=
+  T.epi_singularHomologyMap_totalToOuter_of_epi R 0 inferInstance
 
 /-- In each degree, the map `Cₙ(A, B) ⟶ Cₙ(X, B)` of relative singular chains of a triple
 `(X, A, B)` is a split monomorphism: a retraction of `Cₙ(A) ⟶ Cₙ(X)` is the identity on the chains
@@ -277,8 +287,8 @@ theorem isIso_singularHomologyδ_of_isZero (n m : ℕ)
   (T.shortExact_singularChainComplexShortComplex R).isIso_δ n m (by simpa) hn hm
 
 /-- **Serre classes pass from the inner and outer pairs to the total pair**: if `Hₙ(A, B)` and
-`Hₙ(X, A)` lie in a Serre class `Q`, so does `Hₙ(X, B)`, which is an extension of a quotient of
-the first by a subobject of the second. -/
+`Hₙ(X, A)` lie in a Serre class `Q`, so does `Hₙ(X, B)`: it has a subobject which is a quotient of
+the first, and the quotient by it is a subobject of the second. -/
 theorem prop_singularHomology_totalPair (Q : ObjectProperty A) [Q.IsSerreClass] (n : ℕ)
     (hinner : Q ((innerPair.obj T).singularHomology R n))
     (houter : Q ((outerPair.obj T).singularHomology R n)) :
@@ -350,6 +360,22 @@ lemma singularHomologyδ_naturality {T T' : TopTriple.{w}} (φ : T ⟶ T') (R : 
     (T.shortExact_singularChainComplexShortComplex R)
     (T'.shortExact_singularChainComplexShortComplex R) n m (by simpa)
 
+/-- **The connecting morphism `Hₙ(X, A) ⟶ Hₘ(A, B)` of a triple is natural in the
+coefficients.** -/
+@[reassoc]
+lemma singularHomologyδ_coefficient_naturality {R R' : A} (φ : R ⟶ R') (T : TopTriple.{w})
+    (n m : ℕ) (h : m + 1 = n := by lia) :
+    T.singularHomologyδ R n m h ≫ (innerPair.obj T).singularHomologyCoefficientMap φ m =
+      (outerPair.obj T).singularHomologyCoefficientMap φ n ≫ T.singularHomologyδ R' n m h := by
+  have hδ := (outerPair.obj T).singularHomologyδ_coefficient_naturality φ n m h
+  have hπ := (TopPair.toSSetPair.obj (innerPair.obj T)).homologyπ_coefficient_naturality φ m
+  rw [singularHomologyδ_eq_comp_singularHomologyπ _ _ n m h,
+    singularHomologyδ_eq_comp_singularHomologyπ _ _ n m h]
+  -- The homology of `A` is the target of `δ` and the source of `π` only up to unfolding, so the
+  -- two naturality squares are composed as terms.
+  exact (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·) hπ.symm).trans
+    ((Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) hδ).trans (Category.assoc _ _ _))))
+
 /-- **Enlarging the smallest subspace of a triple.** For nested subspaces `s ⊆ s' ⊆ t ⊆ r`, the
 connecting morphism `Hₙ(r, t) ⟶ Hₘ(t, s)` of the triple `(r, t, s)`, followed by the map
 `Hₘ(t, s) ⟶ Hₘ(t, s')` induced by the identity of `t`, is the connecting morphism of the triple
@@ -362,16 +388,12 @@ lemma singularHomologyδ_comp_singularHomologyMap_totalToOuter {X : TopCat.{w}}
     (ofInclusions (hss'.trans hs't) htr).singularHomologyδ R n m h ≫
         TopPair.singularHomologyMap (totalToOuter.app (ofInclusions hss' hs't)) R m =
       (ofInclusions hs't htr).singularHomologyδ R n m h := by
-  have hπ := TopPair.singularHomologyπ_naturality (R := R)
-    (f := totalToOuter.app (ofInclusions hss' hs't)) (n := m)
-  rw [totalToOuter_app_fst] at hπ
   rw [singularHomologyδ_eq_comp_singularHomologyπ _ _ n m h,
     singularHomologyδ_eq_comp_singularHomologyπ _ _ n m h]
   -- The homology of `t` is the target of `δ` and the source of `π` only up to unfolding, so the
   -- composite is reassociated as a term.
-  exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (hπ.symm.trans ((congrArg (· ≫ _)
-    ((congrArg (SSet.homologyMap · R m) (TopCat.toSSet.map_id _)).trans
-      (SSet.homologyMap_id _ R m))).trans (Category.id_comp _))))
+  exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·)
+    ((ofInclusions hss' hs't).singularHomologyπ_comp_singularHomologyMap_totalToOuter R m))
 
 /-- The connecting morphisms of two triples of nested subsets of a space agree, up to the
 transports along the equalities of the pairs, when the subsets do. -/

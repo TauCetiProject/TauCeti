@@ -9,6 +9,8 @@ public import Mathlib.CategoryTheory.Monoidal.Action.Opposites
 public import Mathlib.CategoryTheory.Monoidal.Opposite.Mon
 public import TauCeti.CategoryTheory.Monoidal.Mod.Basic
 public import TauCeti.CategoryTheory.Monoidal.Mod.InternalHom
+import Mathlib.CategoryTheory.Monad.Coequalizer
+import TauCeti.CategoryTheory.Monoidal.Mod.Free.Right
 
 /-!
 # Tensor actions on internal module categories
@@ -16,14 +18,28 @@ public import TauCeti.CategoryTheory.Monoidal.Mod.InternalHom
 The existing right tensor functors define a right action on left internal modules, without
 braiding. Passing to the monoidal opposite gives the left action on right internal modules.
 
+For this left action, the action `M ⊗ A ⟶ M` of `A` on a right `A`-module `M` is a morphism of
+right modules out of the free right module `M ⊗ A`, the action of the underlying object of `M` on
+the regular right module (`CategoryTheory.Mod.rightModSmulHom`). For the regular module itself
+this is the multiplication `A ⊗ A ⟶ A` (`CategoryTheory.Mod.rightModMulHom`).
+
+Every right `A`-module is presented by free right modules: `M` is the coequalizer, in right
+`A`-modules, of the two morphisms `(M ⊗ A) ⊗ A ⇉ M ⊗ A` given by the action on `M` and the
+multiplication of `A` (`CategoryTheory.Mod.isColimitRightModSmulHomCofork`). This is Beck's
+coequalizer of free algebras (`CategoryTheory.Monad.beckAlgebraCoequalizer`) for the monad
+`X ↦ X ⊗ A`, whose algebras are right `A`-modules
+(`TauCeti.freeRightModAdjunction_comparison_isEquivalence`), so no colimit assumptions are needed.
+A functor that preserves this coequalizer and commutes with the action of `C` on free modules is
+thus recovered from its value on the regular module.
+
 ## References
 
-* [P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor categories*][egno15], §7.8.
+* [P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor categories*][egno15], §§7.8 and 7.11.
 -/
 
 public section
 
-open CategoryTheory MonoidalCategory MonoidalLeftAction MonoidalOpposite MonObj
+open CategoryTheory MonoidalCategory MonoidalLeftAction MonoidalOpposite MonObj Limits
 
 namespace CategoryTheory.Mod
 
@@ -244,5 +260,156 @@ theorem rightModLeftAction_actionObj_smul (X : C) (M : Mod Cᴹᵒᵖ (mop A)) :
   change ((tensorLeft M).obj (mop X)).mod.smul.unmop = _
   rw [tensorLeft_smul]
   rfl
+
+/-- A morphism of right modules out of `X ⊗ M` is compatible with the actions of `A`, written in
+the ambient category. -/
+theorem rightModLeftAction_smul_comp_hom_unmop {X : C} {M N : Mod Cᴹᵒᵖ (mop A)}
+    (f : (letI := rightModLeftAction (C := C) (A := A); X ⊙ₗ M) ⟶ N) :
+    (α_ X (unmop M.X) A).hom ≫ X ◁ γ[mop A, M.X].unmop ≫ f.hom.unmop =
+      f.hom.unmop ▷ A ≫ γ[mop A, N.X].unmop := by
+  let _ := rightModLeftAction (C := C) (A := A)
+  have h := congrArg Quiver.Hom.unmop (IsModHom.smul_hom (A := mop A) (f := f.hom))
+  rw [unmop_comp, unmop_comp, rightModLeftAction_actionObj_smul, Category.assoc] at h
+  exact h
+
+section SmulHom
+
+attribute [local instance] rightModLeftAction
+
+/-- The action `M ⊗ A ⟶ M` of `A` on a right module `M`, as a morphism of right modules from the
+free right module `M ⊗ A`. This is the counit of the free right-module adjunction
+`TauCeti.freeRightModAdjunction`, with the free module written as the action of the underlying
+object of `M` on the regular module, the form to which the lineators of module functors apply. -/
+def rightModSmulHom (M : Mod Cᴹᵒᵖ (mop A)) : unmop M.X ⊙ₗ regular (mop A) ⟶ M :=
+  Hom.mk' γ[mop A, M.X] (by
+    rw [tensorLeft_smul]
+    exact (Category.assoc _ _ _).trans
+      ((Iso.inv_comp_eq _).2 (ModObj.mul_smul_self (mop A) M.X)))
+
+/-- The underlying morphism of `rightModSmulHom M` is the action of `A` on `M`. -/
+@[simp]
+theorem rightModSmulHom_hom_unmop (M : Mod Cᴹᵒᵖ (mop A)) :
+    (rightModSmulHom M).hom.unmop = γ[mop A, M.X].unmop := (rfl)
+
+variable (A) in
+/-- The multiplication `A ⊗ A ⟶ A`, as a morphism of right modules from the free right module
+`A ⊗ A` to the regular right module. It is `rightModSmulHom` for the regular module, with source
+written as the action of `A` itself. -/
+def rightModMulHom : A ⊙ₗ regular (mop A) ⟶ regular (mop A) :=
+  rightModSmulHom (regular (mop A))
+
+/-- For the regular module, `rightModSmulHom` is the multiplication `rightModMulHom`. -/
+theorem rightModSmulHom_regular : rightModSmulHom (regular (mop A)) = rightModMulHom A := (rfl)
+
+/-- The underlying morphism of `rightModMulHom A` is the multiplication of `A`. -/
+@[simp]
+theorem rightModMulHom_hom_unmop : (rightModMulHom A).hom.unmop = μ[A] := (rfl)
+
+/-- `rightModSmulHom` is natural in the right module. -/
+@[reassoc]
+theorem actionHomLeft_rightModSmulHom {M N : Mod Cᴹᵒᵖ (mop A)} (f : M ⟶ N) :
+    f.hom.unmop ⊵ₗ regular (mop A) ≫ rightModSmulHom N = rightModSmulHom M ≫ f := by
+  ext
+  exact (IsModHom.smul_hom (A := mop A) (f := f.hom)).symm
+
+/-- Associativity of the action of `A` on a right module `M`, as an identity of morphisms of
+right modules `(M ⊗ A) ⊗ A ⟶ M`. -/
+@[reassoc]
+theorem actionHomLeft_smul_rightModSmulHom (M : Mod Cᴹᵒᵖ (mop A)) :
+    γ[mop A, M.X].unmop ⊵ₗ regular (mop A) ≫ rightModSmulHom M =
+      (αₗ (unmop M.X) A (regular (mop A))).hom ≫
+        unmop M.X ⊴ₗ rightModMulHom A ≫ rightModSmulHom M := by
+  ext
+  apply Quiver.Hom.unmop_inj
+  simp only [Mod.comp_hom', unmop_comp, rightModLeftAction_actionAssocIso_hom_hom,
+    rightModLeftAction_actionHomRight_hom, rightModLeftAction_actionHomLeft_hom,
+    rightModSmulHom_hom_unmop, rightModMulHom_hom_unmop]
+  have h := congrArg Quiver.Hom.unmop (ModObj.mul_smul_self (mop A) M.X)
+  simp only [unmop_comp, unmop_whiskerRight, unmop_hom_associator, unmop_whiskerLeft] at h
+  exact (Iso.inv_comp_eq _).1 h.symm
+
+variable (A) in
+/-- Associativity of the multiplication of `A`, as an identity of morphisms of right modules
+`(A ⊗ A) ⊗ A ⟶ A`. -/
+@[reassoc]
+theorem actionHomLeft_mul_rightModMulHom :
+    μ[A] ⊵ₗ regular (mop A) ≫ rightModMulHom A =
+      (αₗ A A (regular (mop A))).hom ≫ A ⊴ₗ rightModMulHom A ≫ rightModMulHom A :=
+  actionHomLeft_smul_rightModSmulHom (regular (mop A))
+
+variable (A) in
+/-- The unit of `A` acts trivially on the regular right module, as an identity of morphisms of
+right modules `𝟙 ⊗ A ⟶ A`. -/
+@[reassoc]
+theorem actionHomLeft_one_rightModMulHom :
+    η[A] ⊵ₗ regular (mop A) ≫ rightModMulHom A = (λₗ (regular (mop A))).hom := by
+  ext
+  apply Quiver.Hom.unmop_inj
+  simp only [Mod.comp_hom', unmop_comp, rightModLeftAction_actionUnitIso_hom_hom,
+    rightModLeftAction_actionHomLeft_hom, rightModMulHom_hom_unmop]
+  exact MonObj.one_mul A
+
+/-- The action of `A` on `X ⊗ M` is `X` tensored with the action on `M`. -/
+theorem rightModSmulHom_actionObj (X : C) (M : Mod Cᴹᵒᵖ (mop A)) :
+    rightModSmulHom (X ⊙ₗ M) =
+      (αₗ X (unmop M.X) (regular (mop A))).hom ≫ X ⊴ₗ rightModSmulHom M := by
+  ext
+  apply Quiver.Hom.unmop_inj
+  simp only [Mod.comp_hom', unmop_comp, rightModLeftAction_actionAssocIso_hom_hom,
+    rightModLeftAction_actionHomRight_hom, rightModSmulHom_hom_unmop]
+  exact rightModLeftAction_actionObj_smul X M
+
+/-! ### The presentation of a right module by free right modules -/
+
+/-- A right `A`-module `M` is the coequalizer, in right `A`-modules, of the two morphisms of free
+right modules `(M ⊗ A) ⊗ A ⇉ M ⊗ A` given by the action of `A` on `M` and by the multiplication of
+`A`, through the action `rightModSmulHom M : M ⊗ A ⟶ M`. This is the canonical presentation of a
+module by free modules: Beck's coequalizer `Monad.beckAlgebraCoequalizer` for the monad
+`X ↦ X ⊗ A`, transported along the equivalence between its algebras and right `A`-modules. -/
+noncomputable def isColimitRightModSmulHomCofork (M : Mod Cᴹᵒᵖ (mop A)) :
+    IsColimit (Cofork.ofπ (rightModSmulHom M)
+      ((actionHomLeft_smul_rightModSmulHom M).trans (Category.assoc _ _ _).symm)) := by
+  open TauCeti in
+  -- The comparison with algebras over `X ↦ X ⊗ A` sends the free right module `X ⊗ A` to the free
+  -- algebra on `X`; both have carrier `X ⊗ A` and action `(α_ X A A).hom ≫ X ◁ μ`.
+  let e (X : C) : (Monad.comparison (freeRightModAdjunction A)).obj (X ⊙ₗ regular (mop A)) ≅
+      (freeRightModAdjunction A).toMonad.free.obj X :=
+    Monad.Algebra.isoMk (Iso.refl (X ⊗ A)) (by
+      simp only [Iso.refl_hom, Monad.free_obj_a, freeRightModAdjunction_toMonad_μ_app,
+        freeRightModAdjunction_comparison_obj_a, rightModLeftAction_actionObj_smul]
+      -- The two carriers agree only by definition, so `Functor.map_id` cannot fire on the
+      -- identity. Restate the goal in `C`: the monad is `- ▷ A`
+      -- (`freeRightModAdjunction_toMonad_map`) and the regular module acts by multiplication.
+      change 𝟙 (X ⊗ A) ▷ A ≫ (α_ X A A).hom ≫ X ◁ μ[A] = ((α_ X A A).hom ≫ X ◁ μ[A]) ≫ 𝟙 (X ⊗ A)
+      rw [id_whiskerRight, Category.id_comp, Category.comp_id])
+  have ha := freeRightModAdjunction_comparison_obj_a A M
+  -- The comparison is an equivalence, so it reflects the Beck coequalizer of `M`.
+  apply isColimitOfIsColimitCoforkMap (Monad.comparison (freeRightModAdjunction A))
+  refine Cofork.isColimitOfIsos _ (Monad.beckAlgebraCoequalizer
+    ((Monad.comparison (freeRightModAdjunction A)).obj M)) _ (e _).symm (e _).symm (Iso.refl _)
+    ?_ ?_ ?_
+  -- The underlying morphisms of `e` are identities, and the carriers on the two sides agree only by
+  -- definition, so `Monad.Algebra.comp_f` and `Monad.Algebra.isoMk_hom_f` cannot rewrite these
+  -- goals. Each one is restated in `C`: the top and bottom maps of the Beck cofork are the free
+  -- monad `- ▷ A` applied to the action of `M` and the multiplication of the monad, and its
+  -- projection is the action of `M`.
+  all_goals ext
+  · change 𝟙 _ ≫ γ[mop A, M.X].unmop ▷ A =
+      ((Monad.comparison (freeRightModAdjunction A)).obj M).a ▷ A ≫ 𝟙 _
+    rw [Category.id_comp, Category.comp_id]
+    exact congrArg (· ▷ A) ha.symm
+  · change 𝟙 _ ≫ ((αₗ (unmop M.X) A (regular (mop A))).hom ≫
+        unmop M.X ⊴ₗ rightModMulHom A).hom.unmop =
+      (freeRightModAdjunction A).toMonad.μ.app (unmop M.X) ≫ 𝟙 _
+    rw [Category.id_comp, Category.comp_id, freeRightModAdjunction_toMonad_μ_app, Mod.comp_hom',
+      unmop_comp, rightModLeftAction_actionAssocIso_hom_hom, rightModLeftAction_actionHomRight_hom,
+      rightModMulHom_hom_unmop]
+    -- The carrier `(regular (mop A)).X.unmop` is `A` by definition (`Mod.regular_X`).
+    rfl
+  · change 𝟙 _ ≫ ((Monad.comparison (freeRightModAdjunction A)).obj M).a ≫ 𝟙 _ =
+      (rightModSmulHom M).hom.unmop
+    rw [Category.id_comp, Category.comp_id, ha, rightModSmulHom_hom_unmop]
+
+end SmulHom
 
 end CategoryTheory.Mod

@@ -65,6 +65,12 @@ Neither statement is proved or used here.
 * `CoxeterSystem.HasReductionPolynomials.eq_sup_filter_support`: the same formula when `D(x)` is
   `ℓ(x) - c` or `-∞` for terminal `x`. This is the shape of He's formula for the dimension of an
   affine Deligne–Lusztig variety.
+* `CoxeterSystem.HasReductionPolynomials.hasReductionPath` and
+  `CoxeterSystem.exists_hasReductionPolynomials_add`: the monomials `z ^ n` of `f_x` come from
+  reduction paths `MonoidHom.HasReductionPath` from `w` to `x` with `n` steps `w ↦ s w`, and every
+  such path occurs in some family `f`.
+* `CoxeterSystem.hasReductionPath_zero_iff_twistedReduces`: the reduction paths without steps
+  `w ↦ s w` are the reductions `MonoidHom.TwistedReduces`.
 * `CoxeterSystem.isTwistedTerminal_id_of_length_le_two`: for `φ = id`, the elements of length at
   most two are terminal.
 * `CoxeterSystem.hasReductionPolynomials_simple_mul_simple_mul_simple`: for `φ = id` and a reduced
@@ -146,19 +152,20 @@ theorem _root_.CoxeterSystem.exists_hasReductionPolynomials
   | _ n ih
   by_cases hw : φ.IsTwistedTerminal cs.length cs.simple w
   · exact ⟨_, .of_isTwistedTerminal hw⟩
-  obtain ⟨v, hwv, hv, i, hi⟩ :=
-    MonoidHom.exists_twistedReduces_length_lt_of_not_isTwistedTerminal hw
-  rw [← map_inv, cs.inv_simple] at hi
-  have h₁ := cs.length_simple_mul v i
-  have h₂ : ℓ (cs.simple i * v * φ (cs.simple i)) = ℓ (cs.simple i * v) + 1 ∨
-      ℓ (cs.simple i * v * φ (cs.simple i)) + 1 = ℓ (cs.simple i * v) := by
+  have hr (i : B) (x : W) : ℓ (x * (φ (cs.simple i))⁻¹) = ℓ x + 1 ∨
+      ℓ (x * (φ (cs.simple i))⁻¹) + 1 = ℓ x := by
     obtain ⟨j, hj⟩ := hφ i
-    exact hj ▸ cs.length_mul_simple (cs.simple i * v) j
+    rw [hj, cs.inv_simple]
+    exact cs.length_mul_simple x j
+  obtain ⟨v, i, hwv, hv, h₁, h₂, -, -⟩ :=
+    MonoidHom.exists_hasReductionPath_of_not_isTwistedTerminal
+      (fun i x ↦ cs.length_simple_mul x i) hr hw
+  rw [← map_inv, cs.inv_simple] at h₂
   obtain ⟨f, hf⟩ := ih _ (by omega) (cs.simple i * v) rfl
   obtain ⟨g, hg⟩ := ih _ (by omega) (cs.simple i * v * φ (cs.simple i)) rfl
   exact ⟨_, .of_twistedReduces hwv hv (.reduce (by omega) (by omega) hf hg)⟩
 
-/-! ### The elements and exponents that occur -/
+/-! ### The elements that occur -/
 
 /-- The elements with a nonzero reduction polynomial are terminal. -/
 theorem isTwistedTerminal (h : cs.HasReductionPolynomials φ w f) (hx : x ∈ f.support) :
@@ -173,27 +180,6 @@ theorem isTwistedTerminal (h : cs.HasReductionPolynomials φ w f) (hx : x ∈ f.
     simp only [add_apply, smul_apply, smul_eq_mul, add_ne_zero, mul_ne_zero_iff,
       X_ne_zero, ne_eq, not_false_eq_true, true_and] at hx
     exact hx.elim ihf ihg
-
-/-- **The exponents that occur.** If the monomial `X ^ n` occurs in the reduction polynomial of `w`
-at `x`, then `ℓ(w) - ℓ(x) - n` is even and nonnegative. -/
-theorem exists_add_length_add_two_mul_eq (h : cs.HasReductionPolynomials φ w f) {n : ℕ}
-    (hn : (f x).coeff n ≠ 0) : ∃ k, n + ℓ x + 2 * k = ℓ w := by
-  induction h generalizing n with
-  | of_isTwistedTerminal =>
-    obtain ⟨rfl, -⟩ := Finsupp.single_apply_ne_zero.mp (ne_zero_of_coeff_ne_zero hn)
-    obtain rfl : n = 0 := by simpa [coeff_one] using hn
-    exact ⟨0, by omega⟩
-  | conj hw _ ih => exact hw ▸ ih hn
-  | reduce hw hw' _ _ ihf ihg =>
-    simp only [add_apply, smul_apply, smul_eq_mul, coeff_add, add_ne_zero] at hn
-    rcases hn with hn | hn
-    · obtain _ | n := n
-      · simp at hn
-      rw [coeff_X_mul] at hn
-      obtain ⟨k, hk⟩ := ihf hn
-      exact ⟨k, by omega⟩
-    · obtain ⟨k, hk⟩ := ihg hn
-      exact ⟨k + 1, by omega⟩
 
 /-- **The reduction polynomials of a terminal element.** They are `1` at a single element, which is
 a reduction of it. -/
@@ -211,6 +197,84 @@ theorem exists_eq_single (h : cs.HasReductionPolynomials φ w f)
     have hlt : ℓ (cs.simple i * w * φ (cs.simple i)) < ℓ w := by omega
     exact absurd (hw.length_eq ((MonoidHom.TwistedReduces.refl w).conj_of_mul_self_eq_one
       (cs.simple_mul_simple_self i) hlt.le)) hlt.ne
+
+/-! ### Reduction paths and the exponents that occur -/
+
+/-- **Monomials of reduction polynomials come from reduction paths.** If `X ^ n` occurs in the
+reduction polynomial of `w` at `x`, then there is a reduction path from `w` to `x` with `n` steps
+`w ↦ s w`. -/
+theorem hasReductionPath (h : cs.HasReductionPolynomials φ w f) {n : ℕ}
+    (hn : (f x).coeff n ≠ 0) : φ.HasReductionPath cs.length cs.simple n w x := by
+  have hφ (i : B) : (φ (cs.simple i))⁻¹ = φ (cs.simple i) := by rw [← map_inv, cs.inv_simple]
+  induction h generalizing n with
+  | of_isTwistedTerminal =>
+    obtain ⟨rfl, -⟩ := Finsupp.single_apply_ne_zero.mp (ne_zero_of_coeff_ne_zero hn)
+    obtain rfl : n = 0 := by simpa [coeff_one] using hn
+    exact .refl _
+  | @conj _ i _ hw _ ih => exact .conj i (by rwa [hφ]) (by rw [hφ]; exact ih hn)
+  | @reduce _ i _ _ hw hw' _ _ ihf ihg =>
+    simp only [add_apply, smul_apply, smul_eq_mul, coeff_add, add_ne_zero] at hn
+    rcases hn with hn | hn
+    · obtain _ | n := n
+      · simp at hn
+      rw [coeff_X_mul] at hn
+      exact .mul i hw (by rwa [hφ]) (ihf hn)
+    · exact .conj_of_lt i hw (by rwa [hφ]) (by rw [hφ]; exact ihg hn)
+
+/-- **The exponents that occur.** If the monomial `X ^ n` occurs in the reduction polynomial of `w`
+at `x`, then `ℓ(w) - ℓ(x) - n` is even and nonnegative. -/
+theorem exists_add_length_add_two_mul_eq (h : cs.HasReductionPolynomials φ w f) {n : ℕ}
+    (hn : (f x).coeff n ≠ 0) : ∃ k, n + ℓ x + 2 * k = ℓ w :=
+  (h.hasReductionPath hn).exists_length_add_eq.imp fun _ _ ↦ by omega
+
+/-- **The reduction paths without steps `w ↦ s w` are exactly the reductions**, if `φ` maps simple
+reflections to simple reflections. This hypothesis is only needed to turn a reduction into a path;
+the other direction is `MonoidHom.HasReductionPath.twistedReduces`. -/
+theorem _root_.CoxeterSystem.hasReductionPath_zero_iff_twistedReduces
+    (hφ : ∀ i, ∃ j, φ (cs.simple i) = cs.simple j) :
+    φ.HasReductionPath cs.length cs.simple 0 w x ↔ φ.TwistedReduces cs.length cs.simple w x := by
+  refine ⟨MonoidHom.HasReductionPath.twistedReduces, fun h ↦ ?_⟩
+  rw [MonoidHom.twistedReduces_iff_reflTransGen] at h
+  induction h using Relation.ReflTransGen.head_induction_on with
+  | refl => exact .refl _
+  | @head w _ hstep _ ih =>
+    obtain ⟨i, rfl, hle⟩ := MonoidHom.twistedReductionStep_iff.mp hstep
+    -- Both factors of the conjugation change the length by one.
+    have h₁ := cs.length_simple_mul w i
+    have h₂ := cs.length_mul_simple (cs.simple i * w) (hφ i).choose
+    rw [← (hφ i).choose_spec, ← cs.inv_simple i, map_inv, cs.inv_simple] at h₂
+    obtain h | h := hle.eq_or_lt
+    · exact .conj i h ih
+    · exact .conj_of_lt i (by omega) (by omega) ih
+
+/-- **Every reduction path occurs in reduction polynomials.** If there is a reduction path from `w`
+to `x` with `n` steps `w ↦ s w`, and `x` has the reduction polynomials `g`, then `w` has reduction
+polynomials of the form `X ^ n • g + p`. -/
+theorem _root_.CoxeterSystem.exists_hasReductionPolynomials_add
+    (hφ : ∀ i, ∃ j, φ (cs.simple i) = cs.simple j) {n : ℕ}
+    (h : φ.HasReductionPath cs.length cs.simple n w x) {g : W →₀ ℕ[X]}
+    (hg : cs.HasReductionPolynomials φ x g) :
+    ∃ p, cs.HasReductionPolynomials φ w ((X ^ n : ℕ[X]) • g + p) := by
+  have hinv (i : B) : (φ (cs.simple i))⁻¹ = φ (cs.simple i) := by rw [← map_inv, cs.inv_simple]
+  induction h with
+  | refl => exact ⟨0, by simpa using hg⟩
+  | conj i hw _ ih =>
+    rw [hinv] at hw ih
+    exact (ih hg).imp fun _ ↦ .conj hw
+  | mul i hw hw' _ ih =>
+    rw [hinv] at hw'
+    obtain ⟨p, hp⟩ := ih hg
+    obtain ⟨q, hq⟩ := cs.exists_hasReductionPolynomials φ hφ _
+    refine ⟨(X : ℕ[X]) • p + q, ?_⟩
+    rw [← add_assoc, pow_succ', mul_smul, ← smul_add]
+    exact .reduce hw hw' hp hq
+  | conj_of_lt i hw hw' _ ih =>
+    rw [hinv] at hw' ih
+    obtain ⟨p, hp⟩ := ih hg
+    obtain ⟨q, hq⟩ := cs.exists_hasReductionPolynomials φ hφ _
+    refine ⟨(X : ℕ[X]) • q + p, ?_⟩
+    rw [add_left_comm]
+    exact .reduce hw hw' hq hp
 
 /-! ### Recursions along simple conjugations -/
 

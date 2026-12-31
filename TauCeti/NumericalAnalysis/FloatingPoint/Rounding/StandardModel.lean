@@ -60,11 +60,10 @@ theorem IsRounding.hasRelativeError_add (h : F.IsRounding mode rnd) (ha : a ∈ 
     (hb : b ∈ F.numbers) (hab : |a + b| ≤ F.maxFinite) :
     ∃ y : ℝ, rnd (a + b) = y ∧ HasRelativeError (F.unitRoundoff mode) (a + b) y ∧
       HasRelativeError (F.unitRoundoff mode) y (a + b) := by
-  rcases lt_or_ge |a + b| F.minNormal with hlt | hge
+  rcases add_mem_numbers_or_mem_normalRange ha hb hab with hmem | hnorm
   · have hu := (F.unitRoundoff_pos mode).le
-    exact ⟨a + b, h.eq_coe_of_mem (add_mem_numbers_of_abs_lt ha hb hlt),
-      hasRelativeError_self hu, hasRelativeError_self hu⟩
-  obtain ⟨y, hy, ⟨δ, hδ, hyδ⟩, hy', -⟩ := h.relativeError (F.mem_normalRange_iff.2 ⟨hge, hab⟩)
+    exact ⟨a + b, h.eq_coe_of_mem hmem, hasRelativeError_self hu, hasRelativeError_self hu⟩
+  obtain ⟨y, hy, ⟨δ, hδ, hyδ⟩, hy', -⟩ := h.relativeError hnorm
   exact ⟨y, hy, ⟨δ, hδ.le, hyδ⟩, hy'⟩
 
 /-- **The standard model for subtraction.** For numbers `a, b` of the format with

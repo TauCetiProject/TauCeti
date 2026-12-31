@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Nilpotent.Exp
 public import TauCeti.LinearAlgebra.End.JordanChain.Basic
+public import TauCeti.LinearAlgebra.TensorProduct.Kernel
 import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.LinearAlgebra.End.Exp
@@ -37,6 +38,8 @@ quotients: for each `r ≥ 0`, `N ^ r (F (c + r)) ⊔ F (c - r - 1) = F (c - r)`
 ## Main definitions and results
 
 * `Module.End.monodromyFiltration N a`: the kernel-image formula.
+* `Module.End.monodromyFiltration_eq_finset_sup`: for a nilpotent endomorphism, a step is a finite
+  supremum.
 * `Module.End.IsMonodromyFiltration N c F`: `F` is a finite increasing filtration, lowered by
   two steps by `N`, for which the powers of `N` induce isomorphisms between the graded pieces
   placed symmetrically about the centre `c`.
@@ -70,6 +73,8 @@ quotients: for each `r ≥ 0`, `N ^ r (F (c + r)) ⊔ F (c - r - 1) = F (c - r)`
   `Module.End.map_monodromyFiltration_of_conj_eq_smul`: transport under conjugation, invariance
   under nonzero scalars, and stability under automorphisms that rescale `N`, such as Frobenius
   with `N F = q F N`.
+* `Module.End.monodromyFiltration_baseChange`: flat extension of scalars commutes with the
+  monodromy filtration.
 
 ## References
 
@@ -116,6 +121,21 @@ theorem ker_pow_inf_range_pow_le_monodromyFiltration_of_eq {i j : ℕ} {a : ℤ}
     (h : (i : ℤ) - j = a) :
     LinearMap.ker (N ^ (i + 1)) ⊓ LinearMap.range (N ^ j) ≤ N.monodromyFiltration a :=
   (N.monodromyFiltration_le_iff.1 le_rfl) i j h
+
+/-- If `N ^ d = 0`, the step `a` of the monodromy filtration is the finite supremum of
+`ker N ^ (j + a + 1) ⊓ range N ^ j` over `j < d`. The terms with `j + a < 0` vanish. -/
+theorem monodromyFiltration_eq_finset_sup {d : ℕ} (hd : N ^ d = 0) (a : ℤ) :
+    N.monodromyFiltration a = (Finset.range d).sup fun j ↦
+      LinearMap.ker (N ^ (j + a + 1).toNat) ⊓ LinearMap.range (N ^ j) := by
+  refine le_antisymm (N.monodromyFiltration_le_iff.2 fun i j h ↦ ?_) (Finset.sup_le fun j _ ↦ ?_)
+  · by_cases hj : j < d
+    · refine Finset.le_sup_of_le (Finset.mem_range.2 hj) ?_
+      rw [show (j + a + 1).toNat = i + 1 by omega]
+    · simp [pow_eq_zero_of_le (not_lt.1 hj) hd]
+  · by_cases hj : 0 ≤ j + a
+    · rw [show (j + a + 1).toNat = (j + a).toNat + 1 by omega]
+      exact N.ker_pow_inf_range_pow_le_monodromyFiltration_of_eq (by omega)
+    · simp [show (j + a + 1).toNat = 0 by omega, Module.End.one_eq_id]
 
 /-- The monodromy filtration is increasing. -/
 theorem monodromyFiltration_mono : Monotone N.monodromyFiltration := by
@@ -562,6 +582,23 @@ theorem monodromyFiltration_neg : (-N).monodromyFiltration = N.monodromyFiltrati
     (Commute.neg_one_left N)
 
 end Neg
+
+section BaseChange
+
+open scoped TensorProduct
+
+variable [CommRing R] [AddCommGroup V] [Module R V] (N : Module.End R V)
+
+/-- **The monodromy filtration commutes with flat base change**: the steps of the monodromy
+filtration of `A ⊗ N` on `A ⊗[R] V` are the scalar extensions of those of `N`. -/
+@[simp]
+theorem monodromyFiltration_baseChange (A : Type*) [Ring A] [Algebra R A] [Module.Flat R A]
+    (a : ℤ) :
+    Module.End.monodromyFiltration (N.baseChange A) a = (N.monodromyFiltration a).baseChange A := by
+  simp only [monodromyFiltration_def, baseChange_iSup, baseChange_inf_of_flat,
+    ← LinearMap.baseChange_pow, LinearMap.ker_baseChange_of_flat, LinearMap.range_baseChange]
+
+end BaseChange
 
 section Exp
 

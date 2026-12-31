@@ -71,6 +71,16 @@ theorem dualLattice_antitone : Antitone (dualLattice (R := R) (V := V) K) := by
   intro M N h φ hφ
   exact (mem_dualLattice M φ).mpr fun x hx => (mem_dualLattice N φ).mp hφ x (h hx)
 
+/-- The integral dual of a linear image is the inverse image under the transpose. -/
+theorem dualLattice_map [IsScalarTower R K V] [IsScalarTower R K W]
+    (M : Submodule R V) (f : V →ₗ[K] W) :
+    (M.map (f.restrictScalars R)).dualLattice K =
+      (M.dualLattice K).comap (f.dualMap.restrictScalars R) := by
+  ext φ
+  simp only [mem_dualLattice, mem_comap, mem_map, LinearMap.restrictScalars_apply,
+    LinearMap.dualMap_apply, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
+
+
 /-- Precomposition with a lattice-preserving map preserves the corresponding integral duals. -/
 theorem dualMap_mem_dualLattice (M : Submodule R V) (N : Submodule R W)
     (f : V →ₗ[K] W) (hf : ∀ x ∈ M, f x ∈ N)

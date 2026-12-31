@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Basic
 public import Mathlib.Algebra.GroupWithZero.Units.Basic
 public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Data.Nat.Cast.Basic
+import Mathlib.Algebra.Algebra.Hom
 import Mathlib.Algebra.Module.NatInt
 import Mathlib.Tactic.Abel
 
@@ -32,6 +33,7 @@ are `(1 + x) ^ n = 1 + n • x`. For scalars `s` and `t` of square zero, the fac
 * `Commute.add_pow_succ_of_mul_self_eq_zero`: if `x` commutes with `y` and `x * x = 0`, then
   `(x + y) ^ (n + 1) = y ^ (n + 1) + (n + 1) • (x * y ^ n)`.
 * `TauCeti.one_add_pow_of_sq_eq_zero`: `(1 + x) ^ n = 1 + n • x` when `x ^ 2 = 0`.
+* `TauCeti.one_sub_pow_of_sq_eq_zero`: `(1 - x) ^ n = 1 - n • x` when `x ^ 2 = 0`.
 * `TauCeti.semiconjBy_one_add_one_add_pow_iff_of_sq_eq_zero`: `y` intertwines `1 + x` and
   `(1 + x) ^ n` exactly when `y * x = n • (x * y)`.
 * `TauCeti.eq_zero_of_one_add_pow_eq_one_of_sq_eq_zero`: if `x ^ 2 = 0`, `(1 + x) ^ n = 1` and
@@ -40,7 +42,8 @@ are `(1 + x) ^ n = 1 + n • x`. For scalars `s` and `t` of square zero, the fac
   `TauCeti.one_add_mul_one_sub_of_mul_self_eq_zero`: `(1 ∓ x) (1 ± x) = 1` when `x * x = 0`, so
   `1 + x` is a unit with inverse `1 - x`.
 * `TauCeti.oneAddSmulUnit`: for a square-zero scalar `e`, the units `1 + e • b` multiply
-  by adding their parameters (`TauCeti.oneAddSmulUnit_mul_oneAddSmulUnit`).
+  by adding their parameters (`TauCeti.oneAddSmulUnit_mul_oneAddSmulUnit`), and homomorphisms
+  compatible with the scalars act on the parameters (`TauCeti.map_val_oneAddSmulUnit`).
 * `TauCeti.one_add_smul_mul_one_add_smul_of_mul_self_eq_zero`: for scalars `s` and `t` of square
   zero, exchanging the factors of `(1 + s • X) * (1 + t • Y)` costs the factor
   `1 + (s * t) • (X * Y - Y * X)`.
@@ -83,6 +86,12 @@ theorem one_add_pow_of_sq_eq_zero [Semiring A] {x : A} (hx : x ^ 2 = 0) (n : ℕ
   | succ n =>
     rw [add_comm, (Commute.one_right x).add_pow_succ_of_mul_self_eq_zero (by rw [← sq, hx])]
     simp
+
+/-- If `x ^ 2 = 0`, then `(1 - x) ^ n = 1 - n • x`. -/
+theorem one_sub_pow_of_sq_eq_zero [Ring A] {x : A} (hx : x ^ 2 = 0) (n : ℕ) :
+    (1 - x) ^ n = 1 - n • x := by
+  simpa only [← sub_eq_add_neg, smul_neg] using
+    one_add_pow_of_sq_eq_zero (x := -x) (by rw [neg_sq, hx]) n
 
 /-- If `x ^ 2 = 0`, then `y` intertwines `1 + x` and `(1 + x) ^ n` exactly when
 `y * x = n • (x * y)`. -/
@@ -181,5 +190,14 @@ theorem oneAddSmulUnit_neg (b : A) : oneAddSmulUnit he (-b) = (oneAddSmulUnit he
   rw [oneAddSmulUnit_mul_oneAddSmulUnit, add_neg_cancel, oneAddSmulUnit_zero]
 
 end
+
+/-- A ring homomorphism which is compatible with the scalars carries the unit `1 + e • b` to the
+unit `1 + e • f b`. -/
+theorem map_val_oneAddSmulUnit {K B F : Type*} [CommSemiring K] [Ring A] [Ring B] [Algebra K A]
+    [Algebra K B] [FunLike F A B] [RingHomClass F A B] {e : K} (he : e * e = 0) (f : F)
+    (hf : ∀ r, f (algebraMap K A r) = algebraMap K B r) (b : A) :
+    f (oneAddSmulUnit he b : A) = oneAddSmulUnit he (f b) := by
+  rw [val_oneAddSmulUnit, val_oneAddSmulUnit, map_add, map_one,
+    map_smul_of_commutes f (map_mul f) hf]
 
 end TauCeti

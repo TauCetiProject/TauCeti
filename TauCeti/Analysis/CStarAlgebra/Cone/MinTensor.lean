@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.Cone.Basic
+public import TauCeti.Analysis.CStarAlgebra.MinTensor.Assoc
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.ContinuousMap.ZeroAtInfty
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.Scalar
 import TauCeti.Topology.Order.Interval.LocallyCompact
@@ -25,6 +26,21 @@ they carry the cone extension `0 → Sℂ → Cℂ → ℂ → 0`, tensored with
 `0 → SA → CA → A → 0` of `A`: the inclusion by `CStarCone.minTensorEquiv_comp_map_toCone` and the
 quotient map by `CStarCone.evalOne_minTensorEquiv`, where `ℂ ⊗min A` is identified with `A` by
 `TauCeti.MinTensorProduct.lidCLM`.
+
+More generally, a suspension coordinate can be moved out of either factor of a minimal tensor
+product, by `TauCeti.MinTensorProduct.zeroAtInftyLeftEquiv` and
+`TauCeti.MinTensorProduct.zeroAtInftyRightEquiv`:
+
+* `TauCeti.CStarSuspension.minTensorLeftEquiv A B : SA ⊗min B ≃⋆ₐ[ℂ] S(A ⊗min B)`,
+  `f ⊗ b ↦ (t ↦ f t ⊗ b)`;
+* `TauCeti.CStarSuspension.minTensorRightEquiv A B : A ⊗min SB ≃⋆ₐ[ℂ] S(A ⊗min B)`,
+  `a ⊗ f ↦ (t ↦ a ⊗ f t)`.
+
+Both are natural in `A` and `B` (`CStarSuspension.minTensorLeftEquiv_comp_map`,
+`CStarSuspension.minTensorRightEquiv_comp_map`), and compatible with the associators
+(`CStarSuspension.minTensorLeftEquiv_assoc`,
+`CStarSuspension.minTensorLeftEquiv_minTensorRightEquiv_assoc`,
+`CStarSuspension.minTensorRightEquiv_assoc`).
 
 ## References
 
@@ -110,6 +126,109 @@ theorem minTensorEquiv_comp_map_right {B : Type*} [NonUnitalCStarAlgebra B]
       (map ψ).comp (minTensorEquiv A).toNonUnitalStarAlgHom :=
   NonUnitalStarAlgHom.ext fun u ↦ ZeroAtInftyContinuousMap.ext fun t ↦ by
     simpa [map_apply, minTensorEquiv] using MinTensorProduct.zeroAtInftyEquiv_map_right ψ u t
+
+section Factor
+
+open CStarTensorProduct
+
+variable (A B : Type*) [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
+
+/-- **A suspension coordinate in the left factor**, `SA ⊗min B ≅ S(A ⊗min B)`,
+`f ⊗ b ↦ (t ↦ f t ⊗ b)`. -/
+def minTensorLeftEquiv :
+    MinTensorProduct (CStarSuspension A) B ≃⋆ₐ[ℂ] CStarSuspension (MinTensorProduct A B) :=
+  MinTensorProduct.zeroAtInftyLeftEquiv (Ioo (0 : ℝ) 1) A B
+
+/-- `CStarSuspension.minTensorLeftEquiv` is the associator of `Sℂ ⊗min A ⊗min B`, when `SA` and
+`S(A ⊗min B)` are written as minimal tensor products with `Sℂ`. -/
+theorem minTensorLeftEquiv_comp_map_minTensorEquiv :
+    (minTensorLeftEquiv A B).toNonUnitalStarAlgHom.comp
+        (MinTensorProduct.map (minTensorEquiv A).toNonUnitalStarAlgHom (.id ℂ B)) =
+      (minTensorEquiv (MinTensorProduct A B)).toNonUnitalStarAlgHom.comp
+        (MinTensorProduct.assoc (CStarSuspension ℂ) A B).toNonUnitalStarAlgHom :=
+  MinTensorProduct.zeroAtInftyLeftEquiv_comp_map_zeroAtInftyEquiv (Ioo (0 : ℝ) 1) A B
+
+variable {A B}
+
+@[simp]
+theorem minTensorLeftEquiv_of_tmul_apply (f : CStarSuspension A) (b : B) (t : Ioo (0 : ℝ) 1) :
+    minTensorLeftEquiv A B (of (minCStarTensorNorm (CStarSuspension A) B) (f ⊗ₜ b)) t =
+      of (minCStarTensorNorm A B) (f t ⊗ₜ b) :=
+  MinTensorProduct.zeroAtInftyLeftEquiv_of_tmul_apply f b t
+
+/-- Naturality of `CStarSuspension.minTensorLeftEquiv`. -/
+theorem minTensorLeftEquiv_comp_map {A' B' : Type*} [NonUnitalCStarAlgebra A']
+    [NonUnitalCStarAlgebra B'] (φ : A →⋆ₙₐ[ℂ] A') (ψ : B →⋆ₙₐ[ℂ] B') :
+    (minTensorLeftEquiv A' B').toNonUnitalStarAlgHom.comp (MinTensorProduct.map (map φ) ψ) =
+      (map (MinTensorProduct.map φ ψ)).comp (minTensorLeftEquiv A B).toNonUnitalStarAlgHom := by
+  simpa only [map_eq_compLeftNonUnitalStarAlgHom, minTensorLeftEquiv] using
+    MinTensorProduct.zeroAtInftyLeftEquiv_comp_map φ ψ
+
+variable (A B) in
+/-- **A suspension coordinate in the right factor**, `A ⊗min SB ≅ S(A ⊗min B)`,
+`a ⊗ f ↦ (t ↦ a ⊗ f t)`. -/
+def minTensorRightEquiv :
+    MinTensorProduct A (CStarSuspension B) ≃⋆ₐ[ℂ] CStarSuspension (MinTensorProduct A B) :=
+  MinTensorProduct.zeroAtInftyRightEquiv (Ioo (0 : ℝ) 1) A B
+
+@[simp]
+theorem minTensorRightEquiv_of_tmul_apply (a : A) (f : CStarSuspension B) (t : Ioo (0 : ℝ) 1) :
+    minTensorRightEquiv A B (of (minCStarTensorNorm A (CStarSuspension B)) (a ⊗ₜ f)) t =
+      of (minCStarTensorNorm A B) (a ⊗ₜ f t) :=
+  MinTensorProduct.zeroAtInftyRightEquiv_of_tmul_apply a f t
+
+/-- Naturality of `CStarSuspension.minTensorRightEquiv`. -/
+theorem minTensorRightEquiv_comp_map {A' B' : Type*} [NonUnitalCStarAlgebra A']
+    [NonUnitalCStarAlgebra B'] (φ : A →⋆ₙₐ[ℂ] A') (ψ : B →⋆ₙₐ[ℂ] B') :
+    (minTensorRightEquiv A' B').toNonUnitalStarAlgHom.comp (MinTensorProduct.map φ (map ψ)) =
+      (map (MinTensorProduct.map φ ψ)).comp (minTensorRightEquiv A B).toNonUnitalStarAlgHom := by
+  simpa only [map_eq_compLeftNonUnitalStarAlgHom, minTensorRightEquiv] using
+    MinTensorProduct.zeroAtInftyRightEquiv_comp_map φ ψ
+
+/-! The next three statements compare the two ways of moving a suspension coordinate out of a
+threefold minimal tensor product. -/
+
+section Assoc
+
+variable (A B) (C : Type*) [NonUnitalCStarAlgebra C]
+
+/-- Moving a suspension coordinate out of the first factor of `SA ⊗min B ⊗min C` is compatible with
+the associators. -/
+theorem minTensorLeftEquiv_assoc :
+    (map (MinTensorProduct.assoc A B C).toNonUnitalStarAlgHom).comp
+        ((minTensorLeftEquiv _ C).toNonUnitalStarAlgHom.comp
+          (MinTensorProduct.map (minTensorLeftEquiv A B).toNonUnitalStarAlgHom (.id ℂ C))) =
+      (minTensorLeftEquiv A _).toNonUnitalStarAlgHom.comp
+        (MinTensorProduct.assoc (CStarSuspension A) B C).toNonUnitalStarAlgHom := by
+  simpa only [map_eq_compLeftNonUnitalStarAlgHom, minTensorLeftEquiv] using
+    MinTensorProduct.zeroAtInftyLeftEquiv_assoc (Ioo (0 : ℝ) 1) A B C
+
+/-- Moving a suspension coordinate out of the middle factor of `A ⊗min SB ⊗min C` is compatible with
+the associators. -/
+theorem minTensorLeftEquiv_minTensorRightEquiv_assoc :
+    (map (MinTensorProduct.assoc A B C).toNonUnitalStarAlgHom).comp
+        ((minTensorLeftEquiv _ C).toNonUnitalStarAlgHom.comp
+          (MinTensorProduct.map (minTensorRightEquiv A B).toNonUnitalStarAlgHom (.id ℂ C))) =
+      ((minTensorRightEquiv A _).toNonUnitalStarAlgHom.comp
+        (MinTensorProduct.map (.id ℂ A) (minTensorLeftEquiv B C).toNonUnitalStarAlgHom)).comp
+        (MinTensorProduct.assoc A (CStarSuspension B) C).toNonUnitalStarAlgHom := by
+  simpa only [map_eq_compLeftNonUnitalStarAlgHom, minTensorLeftEquiv, minTensorRightEquiv] using
+    MinTensorProduct.zeroAtInftyLeftEquiv_zeroAtInftyRightEquiv_assoc (Ioo (0 : ℝ) 1) A B C
+
+/-- Moving a suspension coordinate out of the last factor of `A ⊗min B ⊗min SC` is compatible with
+the associators. -/
+theorem minTensorRightEquiv_assoc :
+    (map (MinTensorProduct.assoc A B C).toNonUnitalStarAlgHom).comp
+        (minTensorRightEquiv _ C).toNonUnitalStarAlgHom =
+      ((minTensorRightEquiv A _).toNonUnitalStarAlgHom.comp
+        (MinTensorProduct.map (.id ℂ A) (minTensorRightEquiv B C).toNonUnitalStarAlgHom)).comp
+        (MinTensorProduct.assoc A B (CStarSuspension C)).toNonUnitalStarAlgHom := by
+  simpa only [map_eq_compLeftNonUnitalStarAlgHom, minTensorRightEquiv] using
+    MinTensorProduct.zeroAtInftyRightEquiv_assoc (Ioo (0 : ℝ) 1) A B C
+
+end Assoc
+
+end Factor
 
 end CStarSuspension
 

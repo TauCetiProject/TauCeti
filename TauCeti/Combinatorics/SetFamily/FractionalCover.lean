@@ -16,6 +16,7 @@ import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 import TauCeti.Analysis.Convex.Polyhedron.LinearProgram
 import TauCeti.Geometry.Convex.Cone.Farkas
+import TauCeti.Geometry.Convex.LinearProgramming.Duality
 
 /-!
 # Fractional covers of finite set systems
@@ -26,7 +27,8 @@ gives a fractional cover of the same cost by taking its indicator.
 
 Weak duality bounds the total price of the elements by the cost of any fractional cover,
 provided the prices are nonnegative and the elements of each set cost at most its budget.
-This is the price bound used in the analysis of greedy set cover.
+This is the price bound used in the analysis of greedy set cover. For nonnegative costs the
+bound is sharp: some fractional cover and some prices have the same value (strong duality).
 
 Let every element lie in at most `f` sets and let the costs be nonnegative. Then the sets `i`
 with `1 ≤ f * x i` form a cover whose cost is at most `f` times the cost of the fractional
@@ -49,6 +51,7 @@ among all fractional covers with real weights.
   total price.
 * `TauCeti.IsFractionalCover.finsum_tight_cost_le_mul`: the tight sets of a pricing cost at most
   `f` times the cost of a fractional cover.
+* `TauCeti.exists_isFractionalCover_sum_eq_sum_mul`: strong duality, for nonnegative costs.
 * `TauCeti.exists_isFractionalCover_ratCast_sum_mul_le`: for nonnegative rational costs, the
   least cost of a fractional cover is attained, at rational weights.
 
@@ -64,6 +67,7 @@ public section
 namespace TauCeti
 
 open Finset
+open scoped Matrix
 
 variable {ι α : Type*} [Fintype ι] [DecidableEq α]
 
@@ -229,6 +233,63 @@ private theorem coverMatrix_mulVec_le_iff [DecidableEq ι] [PartialOrder 𝕜]
   simp [coverMatrix_mulVec, coverBound, Pi.le_def, forall_comm (α := ι)]
 
 end LinearProgram
+
+/-- **Strong duality for set cover.** For nonnegative costs, some fractional cover `x` and some
+nonnegative prices `y`, under which the elements of each set cost at most its budget, have the
+same value: the total price is the cost of `x`. By weak duality
+(`TauCeti.IsFractionalCover.sum_le_sum_mul`) both are optimal. -/
+theorem exists_isFractionalCover_sum_eq_sum_mul (S : ι → Finset α) (hc : ∀ i, 0 ≤ c i) :
+    ∃ (x : ι → ℝ) (y : α → ℝ), IsFractionalCover S x ∧ (∀ e, 0 ≤ y e) ∧
+      (∀ i, ∑ e ∈ S i, y e ≤ c i) ∧ ∑ e ∈ univ.biUnion S, y e = ∑ i, c i * x i := by
+  -- The standard form has a variable for each set and a surplus for each element of the union.
+  let M : Matrix (univ.biUnion S) ι ℝ := .of fun e i ↦ if (e : α) ∈ S i then 1 else 0
+  let A : Matrix (univ.biUnion S) (ι ⊕ univ.biUnion S) ℝ := .fromCols M (-1)
+  have hA (x : ι → ℝ) (z : univ.biUnion S → ℝ) (e : univ.biUnion S) :
+      (A *ᵥ Sum.elim x z) e = ∑ i with (e : α) ∈ S i, x i - z e := by
+    rw [Matrix.fromCols_mulVec_sumElim, Matrix.neg_mulVec, Matrix.one_mulVec]
+    simp [M, Matrix.mulVec, dotProduct, sum_filter, sub_eq_add_neg]
+  have hAt (y : univ.biUnion S → ℝ) :
+      Aᵀ *ᵥ y = Sum.elim (fun i ↦ ∑ e : univ.biUnion S, if (e : α) ∈ S i then y e else 0) (-y) := by
+    rw [Matrix.transpose_fromCols, Matrix.fromRows_mulVec, Matrix.transpose_neg,
+      Matrix.transpose_one, Matrix.neg_mulVec, Matrix.one_mulVec]
+    exact congrArg (Sum.elim · _) (funext fun i ↦ by simp [M, Matrix.mulVec, dotProduct])
+  have hc' : 0 ≤ (Sum.elim c 0 : ι ⊕ univ.biUnion S → ℝ) := by
+    rintro (i | e)
+    exacts [hc i, le_rfl]
+  have hfeas : 0 ≤ (Sum.elim 1 fun e ↦ ∑ i with (e : α) ∈ S i, (1 : ℝ) - 1 :
+      ι ⊕ univ.biUnion S → ℝ) := by
+    rintro (i | e)
+    · exact zero_le_one
+    · obtain ⟨j, -, hj⟩ := mem_biUnion.1 e.property
+      simpa [Nat.one_le_cast, Finset.Nonempty] using ⟨j, hj⟩
+  obtain ⟨⟨x, y, hx, hAx, hy, heq, -⟩, -⟩ := A.linearProgramming_duality 1 (Sum.elim c 0)
+    ⟨_, hfeas, funext fun e ↦ by simp [hA]⟩
+    ⟨0, fun x hx _ ↦ sum_nonneg fun j _ ↦ mul_nonneg (hc' j) (hx j)⟩
+  rw [hAt] at hy
+  obtain ⟨x, z, rfl⟩ : ∃ x' z, x = Sum.elim x' z := ⟨_, _, (Sum.elim_comp_inl_inr x).symm⟩
+  -- Extend the prices by zero off the union.
+  let y' (e : α) : ℝ := if h : e ∈ univ.biUnion S then y ⟨e, h⟩ else 0
+  have hy' (e : univ.biUnion S) : y' e = y e := dite_eq_left e.property
+  refine ⟨x, y', ⟨fun i ↦ hx (.inl i), fun j e he ↦ ?_⟩, fun e ↦ ?_, fun i ↦ ?_, ?_⟩
+  · have h := (hA x z ⟨e, mem_biUnion.2 ⟨j, mem_univ j, he⟩⟩).symm.trans (congrFun hAx _)
+    have hz : 0 ≤ z ⟨e, mem_biUnion.2 ⟨j, mem_univ j, he⟩⟩ := hx (.inr _)
+    rw [Pi.one_apply] at h
+    linarith
+  · by_cases h : e ∈ univ.biUnion S
+    · exact (neg_nonpos.1 (hy (.inr ⟨e, h⟩))).trans_eq (hy' ⟨e, h⟩).symm
+    · simp only [y', dite_eq_right h, le_refl]
+  · calc
+      _ = ∑ e ∈ univ.biUnion S, if e ∈ S i then y' e else 0 := by
+        rw [sum_ite_mem, inter_eq_right.2 (subset_biUnion_of_mem S (mem_univ i))]
+      _ = ∑ e : univ.biUnion S, if (e : α) ∈ S i then y e else 0 := by
+        rw [← sum_coe_sort]
+        exact sum_congr rfl fun e _ ↦ by rw [hy']
+      _ ≤ c i := hy (.inl i)
+  · calc
+      _ = ∑ e : univ.biUnion S, y e := by
+        rw [← sum_coe_sort]
+        exact sum_congr rfl fun e _ ↦ hy' e
+      _ = _ := by simpa [dotProduct] using heq.symm
 
 /-- **Rational optimal fractional covers.** For nonnegative rational costs, the least cost of a
 fractional cover is attained, and it is attained at rational weights. -/

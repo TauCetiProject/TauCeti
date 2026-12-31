@@ -37,7 +37,7 @@ pants.
   `TauCeti.ConformalSobolev.toLp_orthonormalJet_mem_W1p_of_exhaustion`).
 * **Small elements.** Consequently, if `C²` maps `f k` have orthonormal jets whose `Lᵖ` norms tend
   to zero, then for every `r > 0` their jets are eventually elements of `W^{1,p}(ℂ, V)` of norm at
-  most `r` (`TauCeti.ConformalSobolev.eventually_exists_ae_eq_orthonormalJet_and_norm_le`, given
+  most `r` (`Filter.Eventually.eventually_exists_ae_eq_orthonormalJet_and_norm_le`, given
   this membership), the form of the hypothesis `‖ξ‖ ≤ r` of the gluing theorem.
 
 ## Main results
