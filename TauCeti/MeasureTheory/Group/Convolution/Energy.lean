@@ -38,7 +38,8 @@ statements follow their `Finset` counterparts in Mathlib, `Finset.le_card_mul_mu
 ## Main declarations
 
 * `MeasureTheory.indicator_one_mconvolution_indicator_one_apply`:
-  `(1_A ⋆ₘ[μ] 1_B) x = μ.real (A ∩ x • B⁻¹)`.
+  `(1_A ⋆ₘ[μ] 1_B) x = μ.real (A ∩ x • B⁻¹)`, and
+  `MeasureTheory.indicator_one_mconvolution_indicator_one_eq`, the same as an equality of functions.
 * `MeasureTheory.support_indicator_one_mconvolution_indicator_one_subset`: the convolution of
   indicators is supported in `A * B`.
 * `MeasureTheory.indicator_one_mconvolution_indicator_one_le_measureReal`,
@@ -49,6 +50,9 @@ statements follow their `Finset` counterparts in Mathlib, `Finset.le_card_mul_mu
 * `MeasureTheory.integrable_indicator_one_mconvolution_indicator_one`,
   `MeasureTheory.memLp_indicator_one_mconvolution_indicator_one`: for measurable sets of finite
   measure it is integrable and in `Lᵖ` for every `1 ≤ p`.
+* `MeasureTheory.integrable_measureReal_inter_smul_inv`,
+  `MeasureTheory.integral_measureReal_inter_smul_inv`: the integrability and the integral, stated
+  for the function `x ↦ μ.real (A ∩ x • B⁻¹)`.
 * `MeasureTheory.indicator_one_mconvolution_indicator_one_subgroup`: for a subgroup `H`,
   `1_H ⋆ₘ[μ] 1_H = μ.real H • 1_H`.
 * `MeasureTheory.Measure.mulEnergy`: the multiplicative energy `μ.mulEnergy A B`.
@@ -96,6 +100,13 @@ theorem indicator_one_mconvolution_indicator_one_apply [MeasurableMul G] [Measur
     integral_indicator_const _ (hA.inter (hB.inv.const_smul x)), RCLike.real_smul_eq_coe_mul,
     mul_one]
 
+/-- The convolution of the indicators of measurable sets `A` and `B` is the function
+`x ↦ μ.real (A ∩ x • B⁻¹)`. -/
+theorem indicator_one_mconvolution_indicator_one_eq [MeasurableMul G] [MeasurableInv G]
+    (hA : MeasurableSet A) (hB : MeasurableSet B) :
+    A.indicator (1 : G → 𝕜) ⋆ₘ[μ] B.indicator 1 = fun x ↦ (μ.real (A ∩ x • B⁻¹) : 𝕜) :=
+  funext (indicator_one_mconvolution_indicator_one_apply hA hB)
+
 /-- The convolution of the indicators of `A` and `B` is supported in the product set `A * B`. -/
 theorem support_indicator_one_mconvolution_indicator_one_subset (A B : Set G) (μ : Measure G) :
     support (A.indicator (1 : G → 𝕜) ⋆ₘ[μ] B.indicator 1) ⊆ A * B :=
@@ -138,6 +149,13 @@ theorem integrable_indicator_one_mconvolution_indicator_one (hA : MeasurableSet 
   ((integrable_indicator_iff hA).2 (integrableOn_const hAfin)).mconvolution
     ((integrable_indicator_iff hB).2 (integrableOn_const hBfin))
 
+/-- For measurable sets `A` and `B` of finite measure, the function `x ↦ μ.real (A ∩ x • B⁻¹)` is
+integrable. -/
+theorem integrable_measureReal_inter_smul_inv (hA : MeasurableSet A) (hB : MeasurableSet B)
+    (hAfin : μ A ≠ ∞) (hBfin : μ B ≠ ∞) : Integrable (fun x ↦ μ.real (A ∩ x • B⁻¹)) μ := by
+  simpa [indicator_one_mconvolution_indicator_one_eq hA hB] using
+    integrable_indicator_one_mconvolution_indicator_one (𝕜 := ℝ) hA hB hAfin hBfin
+
 /-- The convolution of the indicators of measurable sets of finite measure is in `Lᵖ` for every
 `1 ≤ p`. For `p = 2` and real values, `MeasureTheory.Measure.mulEnergy` is its squared `L²`
 norm. -/
@@ -156,6 +174,14 @@ theorem integral_indicator_one_mconvolution_indicator_one (hA : MeasurableSet A)
     ((integrable_indicator_iff hB).2 (integrableOn_const hBfin)),
     integral_indicator_const _ hA, integral_indicator_const _ hB, RCLike.real_smul_eq_coe_mul,
     RCLike.real_smul_eq_coe_mul, mul_one, mul_one]
+
+/-- For measurable sets `A` and `B` of finite measure, the function `x ↦ μ.real (A ∩ x • B⁻¹)` has
+integral `μ.real A * μ.real B`. -/
+theorem integral_measureReal_inter_smul_inv (hA : MeasurableSet A) (hB : MeasurableSet B)
+    (hAfin : μ A ≠ ∞) (hBfin : μ B ≠ ∞) :
+    ∫ x, μ.real (A ∩ x • B⁻¹) ∂μ = μ.real A * μ.real B := by
+  simpa [indicator_one_mconvolution_indicator_one_eq hA hB] using
+    integral_indicator_one_mconvolution_indicator_one (𝕜 := ℝ) hA hB hAfin hBfin
 
 end Indicator
 

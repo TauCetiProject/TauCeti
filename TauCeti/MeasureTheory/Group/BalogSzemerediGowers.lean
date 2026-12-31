@@ -7,7 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Group.Convolution.Energy
 import Mathlib.MeasureTheory.Function.L2Space
-import Mathlib.MeasureTheory.Group.Prod
 import TauCeti.MeasureTheory.Group.LIntegral
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Group.Ruzsa
@@ -60,27 +59,6 @@ namespace MeasureTheory.Measure
 variable {G : Type*} {mG : MeasurableSpace G} [Group G] [MeasurableMul₂ G] [MeasurableInv G]
   {μ : Measure G} [SFinite μ] [μ.IsMulLeftInvariant] {A B P : Set G}
 
-omit [SFinite μ] [μ.IsMulLeftInvariant] in
-/-- The convolution of the indicators of `A` and `B`, as a real function. -/
-private theorem indicator_one_mconvolution_indicator_one_eq (hA : MeasurableSet A)
-    (hB : MeasurableSet B) :
-    A.indicator (1 : G → ℝ) ⋆ₘ[μ] B.indicator 1 = fun x ↦ μ.real (A ∩ x • B⁻¹) :=
-  funext fun x ↦ by simpa using indicator_one_mconvolution_indicator_one_apply (𝕜 := ℝ) hA hB x
-
-/-- The function `x ↦ μ.real (A ∩ x • B⁻¹)` is integrable. -/
-private theorem integrable_measureReal_inter_smul_inv (hA : MeasurableSet A)
-    (hB : MeasurableSet B) (hAfin : μ A ≠ ∞) (hBfin : μ B ≠ ∞) :
-    Integrable (fun x ↦ μ.real (A ∩ x • B⁻¹)) μ := by
-  simpa only [indicator_one_mconvolution_indicator_one_eq hA hB] using
-    integrable_indicator_one_mconvolution_indicator_one (𝕜 := ℝ) hA hB hAfin hBfin
-
-/-- The function `x ↦ μ.real (A ∩ x • B⁻¹)` has integral `μ.real A * μ.real B`. -/
-private theorem integral_measureReal_inter_smul_inv (hA : MeasurableSet A)
-    (hB : MeasurableSet B) (hAfin : μ A ≠ ∞) (hBfin : μ B ≠ ∞) :
-    ∫ x, μ.real (A ∩ x • B⁻¹) ∂μ = μ.real A * μ.real B := by
-  simpa [indicator_one_mconvolution_indicator_one_eq hA hB] using
-    integral_indicator_one_mconvolution_indicator_one (𝕜 := ℝ) hA hB hAfin hBfin
-
 omit [μ.IsMulLeftInvariant] in
 /-- The superlevel sets of `x ↦ μ.real (A ∩ x • B⁻¹)` are measurable. -/
 private theorem measurableSet_setOf_le_measureReal_inter_smul_inv (hA : MeasurableSet A)
@@ -98,7 +76,7 @@ private theorem mulEnergy_le_mul_setIntegral_add (hA : MeasurableSet A) (hB : Me
   have hr0 (x : G) : 0 ≤ r x := measureReal_nonneg
   have hri : Integrable r μ := integrable_measureReal_inter_smul_inv hA hB hAfin hBfin
   have hr2 : Integrable (fun x ↦ r x ^ 2) μ := by
-    simpa only [indicator_one_mconvolution_indicator_one_eq hA hB] using
+    simpa [indicator_one_mconvolution_indicator_one_eq hA hB] using
       (memLp_indicator_one_mconvolution_indicator_one (𝕜 := ℝ) one_le_two
         hA hB hAfin hBfin).integrable_sq
   set P := {x | t ≤ r x}
@@ -135,8 +113,8 @@ private theorem exists_measurableSet_popular [μ.IsInvInvariant] (hA : Measurabl
   have hrs (x : G) : μ.real (A ∩ x • B⁻¹) ≤ s := by
     refine Real.le_sqrt_of_sq_le ((sq _).trans_le (mul_le_mul ?_ ?_ measureReal_nonneg hA0.le))
     · exact measureReal_mono inter_subset_left hAfin
-    · exact (congrFun (indicator_one_mconvolution_indicator_one_eq hA hB) x).symm.trans_le
-        (indicator_one_mconvolution_indicator_one_le_measureReal_right hBfin x)
+    · simpa [indicator_one_mconvolution_indicator_one_eq hA hB] using
+        indicator_one_mconvolution_indicator_one_le_measureReal_right (A := A) hBfin x
   -- A product is popular if it has at least `t = s / (2 * K)` representations.
   set t := s / (2 * K)
   have ht : 0 < t := by positivity
@@ -267,15 +245,20 @@ theorem balog_szemeredi_gowers [μ.IsInvInvariant] (hA : MeasurableSet A)
 
 /-- **The Balog–Szemerédi–Gowers theorem for measures**, for a single set. If `μ` is a measure on a
 group invariant under left translation and inversion, and
-`μ.real A ^ 3 ≤ K * μ.mulEnergy A A` with `1 ≤ K`, then `A` has a measurable subset
-`A'` of proportion at least `1 / (16 * K)` with
-`μ (A' * A'⁻¹) ≤ 2 ^ 43 * K ^ 17 * μ.real A`. -/
+`μ.real A ^ 3 ≤ K * μ.mulEnergy A A`, then `A` has a measurable subset `A'` of proportion at least
+`1 / (16 * K)` with `μ (A' * A'⁻¹) ≤ 2 ^ 43 * K ^ 17 * μ.real A`. If `μ.real A` is positive, then
+the hypothesis implies `1 ≤ K`. -/
 theorem balog_szemeredi_gowers_mul_inv [μ.IsInvInvariant]
-    (hA : MeasurableSet A) {K : ℝ} (hK : 1 ≤ K) (h : μ.real A ^ 3 ≤ K * μ.mulEnergy A A) :
+    (hA : MeasurableSet A) {K : ℝ} (h : μ.real A ^ 3 ≤ K * μ.mulEnergy A A) :
     ∃ A' ⊆ A, MeasurableSet A' ∧ μ.real A ≤ 16 * K * μ.real A' ∧
       μ (A' * A'⁻¹) ≤ ENNReal.ofReal (2 ^ 43 * K ^ 17 * μ.real A) := by
   rcases (measureReal_nonneg (μ := μ) (s := A)).eq_or_lt with hA0 | hA0
   · exact ⟨∅, empty_subset _, .empty, by simp [← hA0], by simp⟩
+  have hAfin : μ A ≠ ∞ := (ENNReal.toReal_pos_iff.1 hA0).2.ne
+  -- The energy is positive and at most `μ.real A ^ 3`, so `1 ≤ K`.
+  have hK : 1 ≤ K := by
+    refine le_of_mul_le_mul_right ?_ (mulEnergy_pos hA hA hA0 hA0)
+    linarith [mulEnergy_le_sq_measureReal_mul_measureReal hAfin hAfin]
   obtain ⟨A', hA'A, B', -, hA', -, hμA, hμB, hAB⟩ := balog_szemeredi_gowers hA hA hK (by
     rw [← Real.rpow_add hA0]
     norm_num

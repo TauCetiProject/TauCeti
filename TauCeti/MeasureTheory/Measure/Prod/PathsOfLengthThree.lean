@@ -158,7 +158,7 @@ private theorem exists_forall_measureReal_le [IsFiniteMeasure μ] {D : Set (X ×
     positivity
   have hDU' : MeasurableSet {p : X × X | (p.1 ∈ U ∧ p.2 ∈ U) ∧ p ∈ D} :=
     ((measurable_fst hU).inter (measurable_snd hU)).inter hD
-  have hle := (mul_measureReal_le_measureReal_prod (μ := μ) (ν := μ) hDU'
+  have hle := (mul_measureReal_le_measureReal_prod_left (μ := μ) (ν := μ) hDU'
     (measure_ne_top _ _) (t := U \ V) (r := 2 * θ * μ.real U) fun x hx ↦ ?_).trans h
   · have hUV := measureReal_inter_add_sdiff (μ := μ) (s := U) hV
     have : 0 < θ * μ.real U := by positivity
@@ -184,7 +184,7 @@ private theorem exists_forall_half_mul_le_measureReal [IsProbabilityMeasure μ]
     measurableSet_le measurable_const (measurable_measure_prodMk_right hEU).ennreal_toReal
   have hle : r * μ.real U ≤ r / 2 * μ.real U + μ.real U * ν.real V :=
     calc r * μ.real U ≤ (μ.prod ν).real {p | p.1 ∈ U ∧ p ∈ E} :=
-          mul_measureReal_le_measureReal_prod hEU (measure_ne_top _ _)
+          mul_measureReal_le_measureReal_prod_left hEU (measure_ne_top _ _)
             fun x hx ↦ by simpa [hx] using h x hx
       _ = ∫ y, μ.real {x | x ∈ U ∧ (x, y) ∈ E} ∂ν :=
           (integral_measureReal_prodMk_right hEU (measure_ne_top _ _)).symm
@@ -250,13 +250,10 @@ theorem exists_forall_le_measureReal_paths [IsProbabilityMeasure μ] [IsProbabil
       ((hE.preimage (by fun_prop)).inter (hE.preimage (by fun_prop)))
   calc δ ^ 5 / 4096 = η * (δ / 8 * (δ / 4)) := by ring
     _ ≤ η * μ.real S := by gcongr; exact le_trans (by gcongr) hS
-    _ ≤ (μ.prod ν).real (Prod.swap ⁻¹' T) := by
-        refine mul_measureReal_le_measureReal_prod (measurable_swap hT) (measure_ne_top _ _)
-          fun x₁ hx₁ ↦ ?_
+    _ ≤ (ν.prod μ).real T := by
+        refine mul_measureReal_le_measureReal_prod_right hT (measure_ne_top _ _) fun x₁ hx₁ ↦ ?_
         refine (not_lt.1 fun h ↦ hx₁.2 ⟨hx₁.1.1, h⟩).trans (measureReal_mono fun z hz ↦ ?_)
         exact ⟨hz.1.2, hz.2.2, hx₁.1.2⟩
-    _ = (ν.prod μ).real T :=
-        Measure.measurePreserving_swap.measureReal_preimage hT.nullMeasurableSet
 
 /-- **Gowers' lemma on paths of length three**, relative to sets. Let `E ⊆ X × Y` be a measurable
 bipartite graph, and `A ⊆ X`, `B ⊆ Y` measurable sets such that `E` contains a proportion at least

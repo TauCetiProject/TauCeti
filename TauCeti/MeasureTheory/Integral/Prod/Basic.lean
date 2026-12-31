@@ -136,10 +136,13 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
   of a set of finite measure to its measure.
 * `MeasureTheory.Measure.integrable_measure_prodMk_right` and
   `MeasureTheory.integral_measureReal_prodMk_right` are the counterparts for the horizontal slices
-  `(·, y) ⁻¹' s`, and `MeasureTheory.mul_measureReal_le_measureReal_prod` is the Markov inequality
-  for slices: if the vertical slices over the points of a set `t` have measure at least `r`, then
-  `r * μ.real t ≤ (μ.prod ν).real s`. These are the double-counting steps for a measurable
-  bipartite graph `s ⊆ α × β`, whose slices are the neighbourhoods of its vertices.
+  `(·, y) ⁻¹' s`.
+* `MeasureTheory.mul_measureReal_le_measureReal_prod_left` is the Markov inequality for slices: if
+  the vertical slices over the points of a set `t` have measure at least `r`, then
+  `r * μ.real t ≤ (μ.prod ν).real s`; `MeasureTheory.mul_measureReal_le_measureReal_prod_right` is
+  the counterpart for horizontal slices. With the integrals of the slice measures, these are the
+  double-counting steps for a measurable bipartite graph `s ⊆ α × β`, whose slices are the
+  neighbourhoods of its vertices.
 * `MeasureTheory.Integrable.mul_setIntegral_Iic`: the product of an integrable function on the line
   with the cumulative integral `x ↦ ∫ y in Iic x, g y ∂ν` of an integrable `g` is integrable.
 
@@ -1103,7 +1106,7 @@ theorem integral_measureReal_prodMk_right [SFinite μ] [SFinite ν] {s : Set (α
 /-- **Markov's inequality for slices**: if the vertical slices of a measurable set `s` of finite
 measure in a product over the points of `t` have measure at least `r`, then `s` has measure at
 least `r * μ.real t`. The set `t` need not be measurable. -/
-theorem mul_measureReal_le_measureReal_prod [SFinite ν] {s : Set (α × β)}
+theorem mul_measureReal_le_measureReal_prod_left [SFinite ν] {s : Set (α × β)}
     (hs : MeasurableSet s) (h2s : μ.prod ν s ≠ ⊤) {t : Set α} {r : ℝ}
     (h : ∀ x ∈ t, r ≤ ν.real (Prod.mk x ⁻¹' s)) :
     r * μ.real t ≤ (μ.prod ν).real s := by
@@ -1114,6 +1117,17 @@ theorem mul_measureReal_le_measureReal_prod [SFinite ν] {s : Set (α × β)}
   exact (mul_le_mul_of_nonneg_left
     (measureReal_mono (fun x hx ↦ h x hx) (hi.measure_ge_lt_top hr).ne) hr.le).trans
     (mul_meas_ge_le_integral_of_nonneg (.of_forall fun _ ↦ measureReal_nonneg) hi r)
+
+/-- **Markov's inequality for horizontal slices**: if the slices `(·, y) ⁻¹' s` of a measurable set
+`s` of finite measure in a product over the points `y` of `t` have measure at least `r`, then `s`
+has measure at least `r * ν.real t`. The set `t` need not be measurable. -/
+theorem mul_measureReal_le_measureReal_prod_right [SFinite μ] [SFinite ν] {s : Set (α × β)}
+    (hs : MeasurableSet s) (h2s : μ.prod ν s ≠ ⊤) {t : Set β} {r : ℝ}
+    (h : ∀ y ∈ t, r ≤ μ.real ((·, y) ⁻¹' s)) :
+    r * ν.real t ≤ (μ.prod ν).real s :=
+  (mul_measureReal_le_measureReal_prod_left (s := Prod.swap ⁻¹' s) (measurable_swap hs)
+    (by rwa [Measure.measurePreserving_swap.measure_preimage hs.nullMeasurableSet]) h).trans_eq
+      (Measure.measurePreserving_swap.measureReal_preimage hs.nullMeasurableSet)
 
 end MeasureTheory
 
