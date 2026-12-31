@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LocalField.Herbrand.SwanSlope
 public import TauCeti.NumberTheory.LocalField.WorkedExamples.DyadicSqrt.Herbrand
+import TauCeti.NumberTheory.LocalField.Padic
 
 /-!
 # The Swan slope of `ℚ₂(√2)/ℚ₂`
