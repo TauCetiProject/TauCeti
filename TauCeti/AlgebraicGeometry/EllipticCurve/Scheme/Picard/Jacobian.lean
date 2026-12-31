@@ -237,7 +237,7 @@ theorem jacobianPointAsPicardComponent_basePoint :
   apply Multiplicative.toAdd.injective
   rw [picardComponentZeroHomMulEquiv_toAdd, jacobianPointAsPicardComponent,
     ← jacobianRepresentableBy_homEquiv]
-  exact homEquiv_basePoint_comp_abelJacobi (W.projModel ↘ Spec (.of K)) W.projModelZero_over _
+  exact homEquiv_basePoint_comp_abelJacobi (W.projModel ↘ Spec (.of K)) W.projModelZero_over _ _
 
 /-- The line-bundle class on the fibre of `projModel W` over `Spec K` represented by a `K`-point `φ`
 of the Jacobian of the elliptic curve `W`. -/
@@ -479,7 +479,7 @@ noncomputable def jacobianPointsPicZeroAddEquiv :
     apply Subtype.ext
     dsimp [jacobianPointPicZero]
     rw [pointsAsOverMkId_add, W.jacobianPointFibreClass_mul, LineBundleClass.pullback_mul]
-      rfl
+    rfl
 
 /-- For an elliptic Weierstrass curve `W` over `K`, the equivalence assigns to a `K`-point `P`
 of the Jacobian the Picard class of the corresponding morphism out of `Spec K`. -/
