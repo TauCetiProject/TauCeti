@@ -9,11 +9,9 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.RootGroups
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.SimplyConnected
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.ProdTorus
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Cover
-import Mathlib.GroupTheory.IndexNSmul
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Cover
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.Smooth
 import TauCeti.LinearAlgebra.RootSystem.Base.Integral
-import TauCeti.LinearAlgebra.RootSystem.EquivComp
 
 /-!
 # Split groups over `ℤ` for simply connected root data times tori
@@ -85,7 +83,7 @@ omit [DecidableEq P.Component] in
 /-- The split group for the simply connected cover times a torus is smooth over `ℤ`. -/
 instance smooth_simplyConnectedProdTorusHopfAlgebra :
     Algebra.Smooth ℤ b.simplyConnectedProdTorusHopfAlgebra :=
-  SplitMaximalTorus.smooth_prodTorusFactor _ _ fun C ↦
+  SplitMaximalTorus.smooth_iteratedTensorProduct_prodTorusFactor _ _ fun C ↦
     (smoothCommHopfAlgProperty_iff _).mp <| (algebraSmooth_iff_smooth_hopfSpec ℤ _).mpr <|
       (smoothAffineGroupSchemeProperty_iff _ _).mpr
         (b.scChevalleyDatum C).smooth_groupScheme_X_hom
@@ -125,6 +123,34 @@ theorem coordinateEquivSimplyConnectedProdTorus_weightMap_apply_snd_finBasis
     piProdTorusEquivSimplyConnectedProdTorus_weightMap_apply, ← Basis.dualBasis_repr]
   simpa using congr($(((finBasis ℤ P.flip.corootKer).dualBasis.reindex
     Equiv.ulift.symm).repr.apply_symm_apply x.2) ⟨i⟩)
+
+/-- On the component `C`, a coweight of the simply connected cover times a torus corresponds to a
+coweight in coordinates as for the Chevalley group scheme `G_C`. -/
+@[simp]
+theorem coordinateEquivSimplyConnectedProdTorus_coweightMap_apply_fst
+    (y : (∀ C : P.Component, Fin (b.componentDynkinType C).rank → ℤ) × P.flip.corootKer)
+    (C : P.Component) :
+    (b.coordinateEquivSimplyConnectedProdTorus.coweightMap y).1 C =
+      ((b.scChevalleyDatum C).coordinateRootDatumEquiv
+        ((b.componentDynkinType C).scChevalleyDatum_weightLattice _)).coweightMap (y.1 C) := by
+  rw [coordinateEquivSimplyConnectedProdTorus,
+    piProdTorusEquivSimplyConnectedProdTorus_coweightMap_apply]
+
+/-- The coordinates of a cocharacter of the torus are those in the basis of the coweights killed by
+every root. -/
+@[simp]
+theorem coordinateEquivSimplyConnectedProdTorus_coweightMap_apply_snd_single
+    (y : (∀ C : P.Component, Fin (b.componentDynkinType C).rank → ℤ) × P.flip.corootKer)
+    (i : ULift.{0} (Fin (finrank ℤ P.flip.corootKer))) :
+    (b.coordinateEquivSimplyConnectedProdTorus.coweightMap y).2 (Finsupp.single i 1) =
+      (finBasis ℤ P.flip.corootKer).repr y.2 i.down := by
+  have h : (b.coordinateEquivSimplyConnectedProdTorus.coweightMap y).2 =
+      (Dual.eval ℤ (ULift.{0} (Fin (finrank ℤ P.flip.corootKer)) →₀ ℤ)).flip.toPerfPair
+        (b.coordinateEquivSimplyConnectedProdTorus.coweightMap y).2 := by
+    ext; simp
+  rw [h, coordinateEquivSimplyConnectedProdTorus,
+    piProdTorusEquivSimplyConnectedProdTorus_coweightMap_apply]
+  simp
 
 @[simp]
 theorem coordinateEquivSimplyConnectedProdTorus_indexEquiv :

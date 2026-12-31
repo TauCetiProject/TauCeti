@@ -232,11 +232,8 @@ theorem coordinateRootDatumEquiv_weightMap_apply (hD : D.weightLattice = ⊤)
     (x : ULift.{0} (Fin t.rank) →₀ ℤ) :
     (D.coordinateRootDatumEquiv hD).weightMap x =
       ((D.weightLatticeBasis.reindex Equiv.ulift.symm).repr.symm x : Fin t.rank → ℤ) := by
-  rw [← RootPairing.Equiv.weightEquiv_apply, coordinateRootDatumEquiv,
-    RootPairing.Equiv.weightEquiv_comp, LinearEquiv.trans_apply,
-    RootPairing.Equiv.weightEquiv_symm, rootDatumEquivCoordinate_weightEquiv,
-    RootPairing.Equiv.weightEquiv_apply, rootDatumEquiv_toHom, rootDatumHom_weightMap,
-    Submodule.subtype_apply]
+  rw [← RootPairing.Equiv.weightEquiv_apply]
+  simp [coordinateRootDatumEquiv]
 
 @[simp]
 theorem coordinateRootDatumEquiv_indexEquiv (hD : D.weightLattice = ⊤) :
@@ -263,6 +260,18 @@ theorem rootDatumEquivCoordinate_coweightMap : D.rootDatumEquivCoordinate.coweig
   ext φ x
   simpa using (LinearMap.congr_fun (RootPairing.Hom.weight_coweight_transpose_apply _ _ φ
     D.rootDatumEquivCoordinate.toHom) x).symm
+
+/-- On coweights, the equivalence with the simply connected root datum sends `y` to the functional
+which pairs `y` with the weight of given coordinates. -/
+@[simp]
+theorem coordinateRootDatumEquiv_coweightMap_apply (hD : D.weightLattice = ⊤)
+    (y : Fin t.rank → ℤ) (x : ULift.{0} (Fin t.rank) →₀ ℤ) :
+    (D.coordinateRootDatumEquiv hD).coweightMap y x =
+      (t.simplyConnectedRootDatum ht).toLinearMap
+        ((D.weightLatticeBasis.reindex Equiv.ulift.symm).repr.symm x : Fin t.rank → ℤ) y := by
+  rw [← coordinateRootDatumEquiv_weightMap_apply D hD, ← RootPairing.Equiv.weightEquiv_apply,
+    RootPairing.Equiv.toLinearMap_weightEquiv, coordinateRootDatum_toLinearMap,
+    Module.Dual.eval_apply, RootPairing.Equiv.coweightEquiv_apply]
 
 /-- The coordinates of a coroot are its values at the chosen basis of `Λ(D)`. -/
 @[simp]

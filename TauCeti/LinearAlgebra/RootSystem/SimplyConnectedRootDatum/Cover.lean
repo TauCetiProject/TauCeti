@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Component.DynkinType
 public import TauCeti.LinearAlgebra.RootSystem.CorootKer
 public import TauCeti.LinearAlgebra.RootSystem.Isogeny.Basic
-public import TauCeti.LinearAlgebra.RootSystem.Pi
 public import TauCeti.LinearAlgebra.RootSystem.ProdTorus
 public import TauCeti.LinearAlgebra.RootSystem.Sublattice
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
@@ -382,6 +381,17 @@ theorem piProdTorusEquivSimplyConnectedProdTorus_weightMap_apply (x : (∀ C, V 
       (fun C ↦ (e C).weightMap (x.1 C), f x.2) :=
   (Equiv.prodTorus_weightMap_apply ..).trans
     (Prod.ext (funext fun C ↦ Equiv.weightMap_pi_apply e x.1 C) rfl)
+
+/-- On coweights, the equivalence acts by `e C` on the component `C` and by the transpose of `f` on
+the torus. -/
+@[simp]
+theorem piProdTorusEquivSimplyConnectedProdTorus_coweightMap_apply
+    (y : (∀ C : P.Component, Fin (b.componentDynkinType C).rank → ℤ) × P.flip.corootKer) :
+    (b.piProdTorusEquivSimplyConnectedProdTorus e q f).coweightMap y =
+      (fun C ↦ (e C).coweightMap (y.1 C),
+        q.flip.toPerfPair.symm (Dual.eval ℤ P.flip.corootKer y.2 ∘ₗ f.toLinearMap)) :=
+  (Equiv.prodTorus_coweightMap_apply ..).trans
+    (Prod.ext (funext fun C ↦ Equiv.coweightMap_pi_apply e y.1 C) rfl)
 
 @[simp]
 theorem piProdTorusEquivSimplyConnectedProdTorus_indexEquiv :

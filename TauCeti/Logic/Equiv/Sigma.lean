@@ -18,6 +18,10 @@ initial fiber `β 0` (`Equiv.sigmaFstLeZeroEquiv`), and at `k + 1` it splits int
 fiber `β 0` and the tail `Σ i : Fin k, β i.succ`. These recurrences identify stagewise cumulative
 cell or generator index sets along sequential towers.
 
+For a family over `Option α` whose fiber at `none` is empty, the values of Mathlib's
+`Equiv.sigmaOptionEquivOfSome` are `Equiv.sigmaOptionEquivOfSome_mk_some` and
+`Equiv.sigmaOptionEquivOfSome_symm_mk`.
+
 For arbitrary index types, an equivalence `(Σ i, A i) ≃ Σ k, B k` that preserves and reflects lying
 in a common fiber matches the nonempty fibers (`Equiv.exists_equiv_nonempty_equiv_of_fst_eq_iff`).
 -/
@@ -95,6 +99,16 @@ def sigmaFinSucc {k : ℕ} (β : Fin (k + 1) → Type*) :
 @[simp] theorem sigmaFinSucc_symm_inr {k : ℕ} (β : Fin (k + 1) → Type*)
     (q : Σ j : Fin k, β j.succ) :
     (sigmaFinSucc β).symm (Sum.inr q) = ⟨q.fst.succ, q.snd⟩ := (rfl)
+
+/-- `Equiv.sigmaOptionEquivOfSome` removes `some` from the index. -/
+@[simp] theorem sigmaOptionEquivOfSome_mk_some {α : Type*} (β : Option α → Type*)
+    (h : IsEmpty (β none)) (a : α) (x : β (some a)) :
+    sigmaOptionEquivOfSome β h ⟨some a, x⟩ = ⟨a, x⟩ := (rfl)
+
+/-- The inverse of `Equiv.sigmaOptionEquivOfSome` applies `some` to the index. -/
+@[simp] theorem sigmaOptionEquivOfSome_symm_mk {α : Type*} (β : Option α → Type*)
+    (h : IsEmpty (β none)) (a : α) (x : β (some a)) :
+    (sigmaOptionEquivOfSome β h).symm ⟨a, x⟩ = ⟨some a, x⟩ := (rfl)
 
 /-- Suppose that an equivalence of dependent sums sends two elements to the same fiber exactly when
 they lie in the same fiber. Then it matches the nonempty fibers of the two sums, and corresponding
