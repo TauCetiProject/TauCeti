@@ -9,6 +9,7 @@ public import Mathlib.RepresentationTheory.Irreducible
 public import Mathlib.RingTheory.SimpleModule.Isotypic
 public import TauCeti.RepresentationTheory.Admissible
 public import TauCeti.RingTheory.SimpleModule.Isotypic
+import TauCeti.Algebra.Module.Generator
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
@@ -36,6 +37,8 @@ of `M.ρ` are `K`-stable but not `𝔤`-stable in general, since `𝔤` moves `K
 
 ## Main statements
 
+* `Representation.isotypicComponent_congr`: equivalent representations have the same isotypic
+  component.
 * `Representation.asModuleEquiv_mem_isotypicComponent`: over a commutative ring, the sum of
   copies of `σ.asModule` lies in the sum of the images of all intertwiners from `σ`.
 * `Representation.mem_isotypicComponent_iff`: the two sums agree when `σ.asModule` is simple.
@@ -43,6 +46,9 @@ of `M.ρ` are `K`-stable but not `𝔤`-stable in general, since `𝔤` moves `K
   its own `σ`-isotypic component receives a nonzero `G`-equivariant map from `σ`.
 * `Representation.asAlgebraHom_apply_of_mem_isotypicComponent`: an element of `k[G]` acting on `σ`
   by a scalar acts by the same scalar on the `σ`-isotypic component.
+* `Representation.asAlgebraHom_apply_sum_eq`: an element of `k[G]` acting as the identity on `σ i`
+  and as zero on the other `σ j` projects a finite sum of vectors of the `σ j`-isotypic components
+  onto its `i`-th summand.
 * `Representation.isotypicComponent_eq_top_iff`: for irreducible `σ`, the isotypic component is
   everything exactly when `ρ` is semisimple and isotypic of type `σ`.
 * `Representation.isotypicComponent_eq_top_of_injective`: a representation embedding into one that
@@ -63,6 +69,9 @@ of `M.ρ` are `K`-stable but not `𝔤`-stable in general, since `𝔤` moves `K
 * `Representation.exists_asAlgebraHom_eq_ite`: for finitely many pairwise inequivalent
   finite-dimensional irreducible representations, some element of `k[G]` acts as the identity on
   one of them and as zero on the others.
+  `Representation.exists_asAlgebraHom_eq_one_and_eq_zero` is the same for any family of pairwise
+  inequivalent irreducible representations when `k[G]` is semisimple, and
+  `Representation.eq_of_nonempty_equiv_of_asAlgebraHom_eq_one_and_eq_zero` is the converse.
 * `Representation.iSup_isotypicComponent_eq_top`: a semisimple representation is the sum of the
   isotypic components of a family containing every irreducible subrepresentation up to
   equivalence.
@@ -112,6 +121,26 @@ theorem apply_mem_isotypicComponent (f : IntertwiningMap σ ρ) (w : W) :
     f w ∈ ρ.isotypicComponent σ :=
   range_le_isotypicComponent f ⟨w, rfl⟩
 
+/-- An intertwining map sends isotypic components into isotypic components. -/
+theorem IntertwiningMap.map_mem_isotypicComponent {V' : Type*} [AddCommMonoid V'] [Module k V']
+    {ρ' : Representation k G V'} (f : IntertwiningMap ρ ρ') (σ : Representation k G W) {v : V}
+    (hv : v ∈ ρ.isotypicComponent σ) : f v ∈ ρ'.isotypicComponent σ := by
+  refine (ρ.isotypicComponent_le_iff σ
+    (P := (ρ'.isotypicComponent σ).comap f.toLinearMap)).2 ?_ hv
+  rintro φ _ ⟨w, rfl⟩
+  exact apply_mem_isotypicComponent (f.comp φ) w
+
+variable (ρ) in
+/-- Equivalent representations have the same isotypic component. -/
+theorem isotypicComponent_congr {W' : Type*} [AddCommMonoid W'] [Module k W']
+    {τ : Representation k G W'} (e : σ.Equiv τ) :
+    ρ.isotypicComponent σ = ρ.isotypicComponent τ := by
+  refine le_antisymm ((ρ.isotypicComponent_le_iff σ).2 ?_) ((ρ.isotypicComponent_le_iff τ).2 ?_)
+  · rintro f _ ⟨w, rfl⟩
+    simpa using apply_mem_isotypicComponent (f.comp e.symm.toIntertwiningMap) (e w)
+  · rintro f _ ⟨w, rfl⟩
+    simpa using apply_mem_isotypicComponent (f.comp e.toIntertwiningMap) (e.symm w)
+
 /-- A nontrivial representation that is its own `σ`-isotypic component receives a nonzero
 `G`-equivariant map from `σ`. -/
 theorem exists_ne_zero_of_isotypicComponent_eq_top [Nontrivial V]
@@ -145,6 +174,38 @@ theorem asAlgebraHom_apply_of_mem_isotypicComponent {a : k[G]} {c : k}
   · simp
   · intro x y hx hy
     rw [map_add, hx, hy, smul_add]
+
+open scoped MonoidAlgebra in
+/-- If an element of `k[G]` acts as the identity on `σ i` and as zero on the other `σ j`, `j ∈ s`,
+it acts on `∑ j ∈ s, x j`, with `x j` in the `σ j`-isotypic component, as the projection onto the
+`i`-th summand. -/
+theorem asAlgebraHom_apply_sum_eq {ι : Type*} {W : ι → Type*} [∀ i, AddCommMonoid (W i)]
+    [∀ i, Module k (W i)] {σ : ∀ i, Representation k G (W i)} {s : Finset ι} {i : ι} (hi : i ∈ s)
+    {e : k[G]} (he : (σ i).asAlgebraHom e = 1)
+    (he' : ∀ j ∈ s, j ≠ i → (σ j).asAlgebraHom e = 0) (x : ∀ j, ρ.isotypicComponent (σ j)) :
+    ρ.asAlgebraHom e (∑ j ∈ s, (x j : V)) = x i := by
+  rw [map_sum, Finset.sum_eq_single_of_mem i hi]
+  · rw [asAlgebraHom_apply_of_mem_isotypicComponent (c := 1) (by rw [he, one_smul]) (x i).property,
+      one_smul]
+  · intro j hj hji
+    rw [asAlgebraHom_apply_of_mem_isotypicComponent (c := 0) (by rw [he' j hj hji, zero_smul])
+      (x j).property, zero_smul]
+
+open scoped MonoidAlgebra in
+/-- Nonzero representations separated by elements of `k[G]` are pairwise inequivalent. This is the
+converse of `Representation.exists_asAlgebraHom_eq_one_and_eq_zero`. -/
+theorem eq_of_nonempty_equiv_of_asAlgebraHom_eq_one_and_eq_zero {ι : Type*} {W : ι → Type*}
+    [∀ i, AddCommMonoid (W i)] [∀ i, Module k (W i)] [∀ i, Nontrivial (W i)]
+    {σ : ∀ i, Representation k G (W i)}
+    (hσ : ∀ i, ∃ e : k[G], (σ i).asAlgebraHom e = 1 ∧ ∀ j, j ≠ i → (σ j).asAlgebraHom e = 0)
+    (i j : ι) (h : Nonempty ((σ i).Equiv (σ j))) : i = j := by
+  by_contra hij
+  obtain ⟨f⟩ := h
+  obtain ⟨e, he, he'⟩ := hσ i
+  obtain ⟨w, hw⟩ := exists_ne (0 : W i)
+  have h := IntertwiningMap.apply_asAlgebraHom f.toIntertwiningMap e w
+  rw [he, he' j (Ne.symm hij), one_apply_eq_self, LinearMap.zero_apply] at h
+  exact hw (f.injective (h.trans (map_zero f).symm))
 
 variable (ρ σ)
 
@@ -384,6 +445,31 @@ theorem exists_asAlgebraHom_eq_ite [Finite ι] [DecidableEq ι] [∀ i, (σ i).I
   · exact (asAlgebraHom_eq_one_iff_forall_smul_eq_self _).2 fun m ↦ by rw [he, ite_eq_left hij]
   · exact (mem_annihilator_asModule_iff _).1 <| Module.mem_annihilator.2 fun m ↦ by
       rw [he, ite_eq_right hij]
+
+open scoped MonoidAlgebra in
+/-- **Separating irreducible representations of a semisimple group algebra.** When `k[G]` is
+semisimple, for pairwise inequivalent irreducible representations `σ j`, finitely many or not and of
+any dimension, some element of `k[G]` acts as the identity on `σ i` and as zero on every other
+`σ j`. -/
+theorem exists_asAlgebraHom_eq_one_and_eq_zero [IsSemisimpleRing k[G]] [∀ i, (σ i).IsIrreducible]
+    (hσ : ∀ i j, Nonempty ((σ i).Equiv (σ j)) → i = j) (i : ι) :
+    ∃ e : k[G], (σ i).asAlgebraHom e = 1 ∧ ∀ j, j ≠ i → (σ j).asAlgebraHom e = 0 := by
+  classical
+  obtain ⟨e, he⟩ :=
+    IsSemisimpleModule.exists_forall_smul_eq_ite (R := k[G]) (M := k[G]) (σ i).asModule
+  have key (j : ι) (y : (σ j).asModule) :
+      e • y = if Nonempty ((σ i).asModule ≃ₗ[k[G]] (σ j).asModule) then y else 0 := by
+    have : IsSimpleModule k[G] (σ j).asModule :=
+      (irreducible_iff_isSimpleModule_asModule (σ j)).1 inferInstance
+    obtain ⟨I, ⟨f⟩⟩ :=
+      IsSemisimpleRing.exists_linearEquiv_ideal_of_isSimpleModule k[G] (σ j).asModule
+    exact IsSemisimpleModule.smul_eq_ite_of_injective he (I.subtype ∘ₗ f.toLinearMap)
+      (I.subtype_injective.comp f.injective) y
+  refine ⟨e, (asAlgebraHom_eq_one_iff_forall_smul_eq_self _).2 fun m ↦ ?_, fun j hji ↦
+    (mem_annihilator_asModule_iff _).1 <| Module.mem_annihilator.2 fun m ↦ ?_⟩
+  · rw [key, ite_eq_left ⟨LinearEquiv.refl _ _⟩]
+  · rw [key, ite_eq_right fun h ↦
+      hji (hσ i j (TauCeti.Representation.nonempty_equiv_iff.2 h)).symm]
 
 /-- **A semisimple representation is the sum of the isotypic components** of a family of
 representations to one of which each irreducible subrepresentation is equivalent. -/
