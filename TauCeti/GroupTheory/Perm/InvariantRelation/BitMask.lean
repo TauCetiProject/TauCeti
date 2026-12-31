@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Nat.Bit.Blocks
 public import TauCeti.Data.Nat.Bit.DeltaSwap
 public import TauCeti.Data.Nat.Bit.Indices.Below
 public import TauCeti.Data.Nat.Bit.Planes
@@ -189,18 +190,17 @@ small. The body is exposed so that the kernel can evaluate the walk in importing
 
 /-- The row of the point `x` among the rows recorded by `TauCeti.bitRowWalk` in the list
 `chunks`: field `x` of width `w` of the table `pos` is `c * i + j` when the row of `x` is the
-field `j` of width `n` of the entry `i` of `chunks`. The case distinction on `x` made by
-`Nat.force` keeps the walk from being evaluated before `x` is a numeral. The body is exposed so
-that the kernel can evaluate the row in importing modules. -/
+field `j` of width `n` of the entry `i` of `chunks` (`Nat.readBlocks`). The case distinction on `x`
+made by `Nat.force` keeps the walk from being evaluated before `x` is a numeral. The body is
+exposed so that the kernel can evaluate the row in importing modules. -/
 @[expose] def bitRowWalkRow (n c w : ℕ) (chunks : List ℕ) (pos x : ℕ) : ℕ :=
-  Nat.force x fun x ↦ Nat.force (Nat.readField w pos x) fun p ↦
-    Nat.readField n (chunks.getD (Nat.div p c) 0) (Nat.mod p c)
+  Nat.force x fun x ↦ Nat.readBlocks n c chunks (Nat.readField w pos x)
 
 /-- The rows read by `TauCeti.bitRowWalkRow` are bit masks of `n` bits. -/
 theorem bitRowWalkRow_lt (n c w : ℕ) (chunks : List ℕ) (pos x : ℕ) :
     bitRowWalkRow n c w chunks pos x < 2 ^ n := by
-  rw [bitRowWalkRow, Nat.force_eq, Nat.force_eq, Nat.readField_eq_bitField]
-  exact Nat.bitField_lt _ _ _
+  rw [bitRowWalkRow, Nat.force_eq]
+  exact Nat.readBlocks_lt ..
 
 /-! ### Sets of points preserved by the stabilizer of a list of points -/
 
