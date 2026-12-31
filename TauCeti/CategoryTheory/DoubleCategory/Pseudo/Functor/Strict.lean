@@ -37,7 +37,8 @@ coherence laws hold because the associators and unitors on both sides are equali
 * `TauCeti.StrictPseudoDoubleFunctor.toStrictDoubleFunctor`: the strict double functor between
   the associated strict double categories induced by a strict pseudo double functor between
   strict pseudo double categories, with `TauCeti.StrictPseudoDoubleFunctor.id_toStrictDoubleFunctor`
-  and `TauCeti.StrictPseudoDoubleFunctor.comp_toStrictDoubleFunctor`.
+  and `TauCeti.StrictPseudoDoubleFunctor.comp_toStrictDoubleFunctor`, and the induced double
+  isomorphism `TauCeti.PseudoDoubleIso.toStrictDoubleIso`.
 
 ## References
 
@@ -196,6 +197,60 @@ theorem comp_toStrictDoubleFunctor (F : StrictPseudoDoubleFunctor D E)
 
 end StrictPseudoDoubleFunctor
 
+namespace PseudoDoubleIso
+
+variable {D : Type u₁} [Category.{v₁} D] [PseudoDoubleCategory.{u₁, v₁, w₁, x₁} D]
+  [PseudoDoubleCategory.Strict D]
+  {E : Type u₂} [Category.{v₂} E] [PseudoDoubleCategory.{u₂, v₂, w₂, x₂} E]
+  [PseudoDoubleCategory.Strict E]
+  {K : Type u₃} [Category.{v₃} K] [PseudoDoubleCategory.{u₃, v₃, w₃, x₃} K]
+  [PseudoDoubleCategory.Strict K]
+
+/-- An isomorphism of strict pseudo double categories induces a double isomorphism of the
+associated strict double categories. -/
+def toStrictDoubleIso (e : PseudoDoubleIso D E) :
+    StrictDoubleIso (PseudoDoubleCategory.Strict.toStrictDoubleCategory D)
+      (PseudoDoubleCategory.Strict.toStrictDoubleCategory E) where
+  hom := e.hom.toStrictDoubleFunctor
+  inv := e.inv.toStrictDoubleFunctor
+  hom_inv_id := by
+    rw [← StrictPseudoDoubleFunctor.comp_toStrictDoubleFunctor, e.hom_inv_id,
+      StrictPseudoDoubleFunctor.id_toStrictDoubleFunctor]
+  inv_hom_id := by
+    rw [← StrictPseudoDoubleFunctor.comp_toStrictDoubleFunctor, e.inv_hom_id,
+      StrictPseudoDoubleFunctor.id_toStrictDoubleFunctor]
+
+@[simp]
+theorem toStrictDoubleIso_hom (e : PseudoDoubleIso D E) :
+    e.toStrictDoubleIso.hom = e.hom.toStrictDoubleFunctor :=
+  (rfl)
+
+@[simp]
+theorem toStrictDoubleIso_inv (e : PseudoDoubleIso D E) :
+    e.toStrictDoubleIso.inv = e.inv.toStrictDoubleFunctor :=
+  (rfl)
+
+variable (D) in
+@[simp]
+theorem refl_toStrictDoubleIso : (refl D).toStrictDoubleIso = StrictDoubleIso.refl _ :=
+  StrictDoubleIso.ext (by rw [toStrictDoubleIso_hom, refl_hom, StrictDoubleIso.refl_hom,
+    StrictPseudoDoubleFunctor.id_toStrictDoubleFunctor])
+
+@[simp]
+theorem symm_toStrictDoubleIso (e : PseudoDoubleIso D E) :
+    e.symm.toStrictDoubleIso = e.toStrictDoubleIso.symm :=
+  StrictDoubleIso.ext (by rw [toStrictDoubleIso_hom, symm_hom, StrictDoubleIso.symm_hom,
+    toStrictDoubleIso_inv])
+
+@[simp]
+theorem trans_toStrictDoubleIso (e : PseudoDoubleIso D E) (e' : PseudoDoubleIso E K) :
+    (e.trans e').toStrictDoubleIso = e.toStrictDoubleIso.trans e'.toStrictDoubleIso :=
+  StrictDoubleIso.ext (by rw [toStrictDoubleIso_hom, trans_hom, StrictDoubleIso.trans_hom,
+    StrictPseudoDoubleFunctor.comp_toStrictDoubleFunctor, toStrictDoubleIso_hom,
+    toStrictDoubleIso_hom])
+
+end PseudoDoubleIso
+
 /-! ### Strict double functors between strict double categories -/
 
 namespace OfStrictDouble
@@ -289,6 +344,24 @@ theorem mapIso_hom (e : StrictDoubleIso S₁ S₂) : (mapIso e).hom = map e.hom 
 @[simp]
 theorem mapIso_inv (e : StrictDoubleIso S₁ S₂) : (mapIso e).inv = map e.inv :=
   (rfl)
+
+variable (S₁) in
+@[simp]
+theorem mapIso_refl : mapIso (StrictDoubleIso.refl S₁) = PseudoDoubleIso.refl _ :=
+  PseudoDoubleIso.ext_hom (by
+    rw [mapIso_hom, StrictDoubleIso.refl_hom, PseudoDoubleIso.refl_hom, map_id])
+
+@[simp]
+theorem mapIso_symm (e : StrictDoubleIso S₁ S₂) : mapIso e.symm = (mapIso e).symm :=
+  PseudoDoubleIso.ext_hom (by
+    rw [mapIso_hom, StrictDoubleIso.symm_hom, PseudoDoubleIso.symm_hom, mapIso_inv])
+
+@[simp]
+theorem mapIso_trans (e : StrictDoubleIso S₁ S₂) (e' : StrictDoubleIso S₂ S₃) :
+    mapIso (e.trans e') = (mapIso e).trans (mapIso e') :=
+  PseudoDoubleIso.ext_hom (by
+    rw [mapIso_hom, StrictDoubleIso.trans_hom, PseudoDoubleIso.trans_hom, map_comp, mapIso_hom,
+      mapIso_hom])
 
 end OfStrictDouble
 
