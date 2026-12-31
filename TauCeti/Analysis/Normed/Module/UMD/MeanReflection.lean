@@ -28,7 +28,7 @@ in each factor. A uniform law on scalar sign vectors gives the lower bound `|3 -
 For `N ≤ 4`, give each single-coordinate flip mass `1/4` and the all-ones vector the
 remaining mass. Reflection sends the flips to twice the coordinate vectors and the
 all-ones vector to zero. This gives the lower bound `√N` for `p ≥ 2`. At exponent two
-the bound is sharp for any family of at most four nonzero inner product spaces.
+the bound is sharp for at most four inner product spaces with nonzero seminorm.
 
 Unequal input norms in dimension two and conjugate phases on complex coordinates
 give lower bounds also below exponent two. All tests use one scalar sign for the
@@ -224,9 +224,9 @@ theorem sqrt_card_le_beta_pi (hι : Fintype.card ι ≤ 4) (hp : 2 ≤ p) :
   norm_num at h ⊢
   linarith
 
-/-- The exponent-two UMD constant of a supremum product of at most four nonzero real
-or complex inner product spaces is the square root of the number of factors. -/
-@[simp] theorem beta_pi_two_eq_sqrt_card {E : ι → Type*} [∀ i, NormedAddCommGroup (E i)]
+/-- The exponent-two UMD constant of a supremum product of at most four real or complex
+inner product spaces with nonzero seminorm is the square root of the number of factors. -/
+@[simp] theorem beta_pi_two_eq_sqrt_card {E : ι → Type*} [∀ i, SeminormedAddCommGroup (E i)]
     [∀ i, InnerProductSpace 𝕜 (E i)] [∀ i, NontrivialTopology (E i)] (hι : Fintype.card ι ≤ 4) :
     beta 𝕜 (∀ i, E i) 2 = ENNReal.ofReal (Real.sqrt (Fintype.card ι)) := by
   refine le_antisymm beta_pi_two_le_sqrt_card ?_
