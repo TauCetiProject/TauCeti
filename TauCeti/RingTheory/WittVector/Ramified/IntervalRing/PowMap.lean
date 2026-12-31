@@ -168,9 +168,8 @@ theorem exists_norm_sub_sum_lt_and_intervalRingPowMap_eq_teichmullerMonomial (b 
       (hπ := hπ) (hc := hc) (hr := hr) (hs := hs) (Finset.mem_range.1 hj).le (-N) (a j)
   rw [← norm_intervalRingPowMap hpow hπ hc hr hs n, h k hk,
     ← norm_intervalRingPowMap hpow hπ hc hr hs n (Finset.sum _ _), map_sum, Finset.sum_congr rfl h]
-  simpa only [Function.Embedding.trans_apply, Nat.castEmbedding_apply, addLeftEmbedding_apply] using
-    norm_teichmullerMonomial_le_norm_sum_embedding
-      (Nat.castEmbedding.trans (addLeftEmbedding (-N : ℤ))) (fun j ↦ a j ^ q ^ (n - j)) hk
+  exact norm_teichmullerMonomial_le_norm_sum_of_injOn (φ := fun j : ℕ ↦ (-N : ℤ) + j)
+    (fun i _ j _ hij ↦ by simpa using hij) (fun j ↦ a j ^ q ^ (n - j)) hk
 
 /-- **Approximation by monomials for every coefficient algebra.** The image of every element of
 `B_[r,s]` under `Ψₙ`, for some `n`, is close to a finite sum of monomials. If the `q`-th power map

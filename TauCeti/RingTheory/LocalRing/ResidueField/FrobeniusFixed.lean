@@ -160,21 +160,16 @@ theorem frobeniusFixedSubalgebra_eq_bot [PreconnectedSpace (PrimeSpectrum A)] :
 
 end CommSemiring
 
-section CommRing
-
-variable [CommRing A] [Algebra O A]
-
 /-- If `A` is an algebra over the residue field `κ`, then the solutions of `a ^ q = a` are the
 elements fixed by the Frobenius of `A` over `κ`. -/
-theorem restrictScalars_frobeniusFixedSubalgebra [Fintype (ResidueField O)]
-    [Algebra (ResidueField O) A] [IsScalarTower O (ResidueField O) A] :
+theorem restrictScalars_frobeniusFixedSubalgebra {O A : Type*} [CommRing O] [IsLocalRing O]
+    [Fintype (ResidueField O)] [CommRing A] [Algebra O A] [Algebra (ResidueField O) A]
+    [IsScalarTower O (ResidueField O) A] :
     (TauCeti.FiniteField.frobeniusFixedSubalgebra (ResidueField O) A 1).restrictScalars O =
       frobeniusFixedSubalgebra
         (TauCeti.maximalIdeal_le_ker_algebraMap_of_isScalarTower O A) := by
   ext a
   simp
-
-end CommRing
 
 end TauCeti.IsLocalRing
 

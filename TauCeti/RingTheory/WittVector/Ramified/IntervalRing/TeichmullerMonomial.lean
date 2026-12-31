@@ -300,14 +300,17 @@ theorem norm_teichmullerMonomial_le_norm_sum {S : Finset ℤ} (d : ℤ → A) {i
   exact max_le_max (key hr) (key hs)
 
 /-- The norm of a finite sum of monomials with different exponents of `π` is at least the norm of
-each term, for a sum over any finite set. -/
-theorem norm_teichmullerMonomial_le_norm_sum_embedding {ι : Type*} {T : Finset ι} (φ : ι ↪ ℤ)
-    (a : ι → A) {k : ι} (hk : k ∈ T) :
+each term, for a sum over any finite set `T` on which the exponents `φ` are injective. -/
+theorem norm_teichmullerMonomial_le_norm_sum_of_injOn {ι : Type*} {T : Finset ι} {φ : ι → ℤ}
+    (hφ : Set.InjOn φ T) (a : ι → A) {k : ι} (hk : k ∈ T) :
     ‖t (φ k) (a k)‖ ≤ ‖∑ j ∈ T, t (φ j) (a j)‖ := by
   classical
-  simpa [φ.injective.extend_apply] using norm_teichmullerMonomial_le_norm_sum
-    (hpow := hpow) (hπ := hπ) (hc := hc) (hr := hr) (hs := hs) (Function.extend φ a 0)
-    (Finset.mem_map_of_mem φ hk)
+  let ψ : T ↪ ℤ := ⟨fun j ↦ φ j, hφ.injective⟩
+  have h := norm_teichmullerMonomial_le_norm_sum (hpow := hpow) (hπ := hπ) (hc := hc) (hr := hr)
+    (hs := hs) (Function.extend ψ (fun j ↦ a j) 0)
+    (Finset.mem_map_of_mem ψ (Finset.mem_attach T ⟨k, hk⟩))
+  simp only [Finset.sum_map, ψ.injective.extend_apply] at h
+  rwa [← Finset.sum_attach T]
 
 /-- The norm of a finite sum of monomials with different exponents of `π` is the largest norm of
 its terms. -/
