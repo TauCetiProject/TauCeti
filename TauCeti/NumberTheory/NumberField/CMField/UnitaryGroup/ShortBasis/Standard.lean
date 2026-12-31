@@ -19,7 +19,7 @@ adelic unitary group of the standard form `⟨1, …, 1⟩` on `E^n`.
   `Y ∈ GL_n(E)` with `g⁻¹ Y` integral and `|φ(Y_ij)| ≤ f n N` for every complex embedding `φ`
   (`TauCeti.finiteAdelicUnitaryGroup.exists_inv_mul_mem_integralAdeles_norm_le`).
 * If a nonzero `d` lies in the different of `E`, then for every adele `(z, y)` there is `a ∈ E`
-  with `y - a` integral and `|z_w - a| ≤ 2 f² |d|_w` at every infinite place `w`
+  with `y - a` integral and `|z_w - a| ≤ f |d|_w` at every infinite place `w`
   (`TauCeti.NumberField.exists_sub_mem_integralAdeles_norm_sub_embedding_le`), and entrywise
   for matrices (`TauCeti.NumberField.exists_matrix_sub_mem_integralAdeles_norm_le`).
 
@@ -89,13 +89,13 @@ namespace NumberField
 
 /-- **Effective approximation of adeles.** If a nonzero `d` lies in the different of `E`, then
 for every `z : InfinitePlace E → ℂ` and every finite adele `y` there is `a ∈ E` with `y - a`
-integral and `|z_w - w.embedding a| ≤ [E : ℚ]² / 2 · |w.embedding d|` at every infinite place `w`.
+integral and `|z_w - w.embedding a| ≤ [E : ℚ] / 2 · |w.embedding d|` at every infinite place `w`.
 -/
 theorem exists_sub_mem_integralAdeles_norm_sub_embedding_le {d : E} (hd₀ : d ≠ 0)
     (hd : d ∈ (differentIdeal ℤ (𝓞 E) : FractionalIdeal (𝓞 E)⁰ E))
     (z : InfinitePlace E → ℂ) (y : 𝔸ᶠ[E]) :
     ∃ a : E, y - algebraMap E 𝔸ᶠ[E] a ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E ∧
-      ∀ w : InfinitePlace E, ‖z w - w.embedding a‖ ≤ finrank ℚ E ^ 2 / 2 * ‖w.embedding d‖ := by
+      ∀ w : InfinitePlace E, ‖z w - w.embedding a‖ ≤ finrank ℚ E / 2 * ‖w.embedding d‖ := by
   obtain ⟨r, -, hr⟩ :=
     FiniteAdeleRing.exists_algebraMap_mem_and_sub_mem_integralAdeles y Filter.univ_mem
   -- Cover `(z - r) / d` by `d⁻¹ 𝓞_E` in the standard space of rank one.
@@ -105,9 +105,6 @@ theorem exists_sub_mem_integralAdeles_norm_sub_embedding_le {d : E} (hd₀ : d �
     WithLp.toLp 2 fun p ↦ (z p.2 - p.2.embedding r) / p.2.embedding d
   obtain ⟨a, ha, hu⟩ := W.exists_mem_lattice_norm_sub_archCoords_inv_smul_le hd₀ hd u
   rw [firstMinimum_standard, Fintype.card_unit, Nat.cast_one, mul_one, mul_one] at hu
-  have hsq : (finrank ℚ E : ℝ) / 2 ≤ finrank ℚ E ^ 2 / 2 := by
-    gcongr
-    exact_mod_cast Nat.le_self_pow two_ne_zero _
   obtain ⟨c, hc⟩ := mem_lattice_standard_iff.mp ha ()
   refine ⟨r + a (), ?_, fun w ↦ ?_⟩
   · have hc' : algebraMap E 𝔸ᶠ[E] (a ()) ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E :=
@@ -118,7 +115,7 @@ theorem exists_sub_mem_integralAdeles_norm_sub_embedding_le {d : E} (hd₀ : d �
       ring
     rw [heq]
     exact sub_mem (neg_mem hr) hc'
-  · have hw := (PiLp.norm_apply_le (u - W.archCoords (d⁻¹ • a)) ((), w)).trans (hu.trans hsq)
+  · have hw := (PiLp.norm_apply_le (u - W.archCoords (d⁻¹ • a)) ((), w)).trans hu
     have hd' : w.embedding d ≠ 0 := (map_ne_zero _).mpr hd₀
     rw [PiLp.sub_apply, archCoords_apply_eq_embedding _ hW] at hw
     simp only [u, Pi.smul_apply, smul_eq_mul, map_mul, map_inv₀] at hw
@@ -131,7 +128,7 @@ theorem exists_sub_mem_integralAdeles_norm_sub_embedding_le {d : E} (hd₀ : d �
 /-- **Effective approximation of adelic matrices.** If a nonzero `d` lies in the different of
 `E`, then for every matrix `z` over `E_∞` and every matrix `y` over `𝔸_f` there is a matrix `P`
 over `E` with `y - P` integral and every entry of `z - P` of size at most
-`[E : ℚ]² / 2 · |w.embedding d|` at every infinite place `w`. -/
+`[E : ℚ] / 2 · |w.embedding d|` at every infinite place `w`. -/
 theorem exists_matrix_sub_mem_integralAdeles_norm_le {m n : Type*} {d : E} (hd₀ : d ≠ 0)
     (hd : d ∈ (differentIdeal ℤ (𝓞 E) : FractionalIdeal (𝓞 E)⁰ E))
     (z : Matrix m n (InfiniteAdeleRing E)) (y : Matrix m n 𝔸ᶠ[E]) :
@@ -139,7 +136,7 @@ theorem exists_matrix_sub_mem_integralAdeles_norm_le {m n : Type*} {d : E} (hd�
       (∀ i j, (y - P.map (algebraMap E 𝔸ᶠ[E])) i j ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E) ∧
       ∀ w : InfinitePlace E, ∀ i j,
         ‖((z - P.map (algebraMap E (InfiniteAdeleRing E))).map
-          (infiniteAdeleToComplex E w)) i j‖ ≤ finrank ℚ E ^ 2 / 2 * ‖w.embedding d‖ := by
+          (infiniteAdeleToComplex E w)) i j‖ ≤ finrank ℚ E / 2 * ‖w.embedding d‖ := by
   choose P hP₁ hP₂ using fun i j ↦ exists_sub_mem_integralAdeles_norm_sub_embedding_le hd₀ hd
     (fun w ↦ infiniteAdeleToComplex E w (z i j)) (y i j)
   refine ⟨Matrix.of P, hP₁, fun w i j ↦ ?_⟩

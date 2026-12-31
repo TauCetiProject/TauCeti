@@ -37,7 +37,7 @@ short.
 
 * `TauCeti.FramedHermitianSpace.exists_mem_rationalPoints_mul_mem_levelBox`: if the columns of
   `X` and of `Y` have lengths at most `r ≤ R`, a positive integer `N` lies in the different of
-  `E`, `M ≠ 0` and `6 n³ [E : ℚ]² N M r R ≤ δ ≤ 1`, then for every `u ∈ N_X` there is a rational
+  `E`, `M ≠ 0` and `6 n³ [E : ℚ] N M r R ≤ δ ≤ 1`, then for every `u ∈ N_X` there is a rational
   point `γ ∈ N_X` with `γ u` in `TauCeti.adelicUnitaryGroup.levelBox s δ K(M)`.
 * `TauCeti.adelicUnitaryGroup.norm_archMatrixAt_sub_one_le_of_coe_eq_radicalElem` and
   `TauCeti.finiteAdelicUnitaryGroup.mem_principalUnitaryLevel_of_coe_eq_radicalElem`: a radical
@@ -330,7 +330,7 @@ private theorem exists_mem_rationalPoints_mul_eq_radicalElem {p : Type*} [Fintyp
 /-- **Covering the adelic unipotent radical by rational points.** Let the columns of `X` and of
 `Y` be lattice vectors of lengths at most `r ≤ R`, with `X* J X = 0`, `X* J Y = 0` and
 `Y e + b X* J = 1`, and let `a` be the adelic matrix of `x⁻¹ X`. If a positive integer `N` lies in
-the different of `E`, `M ≠ 0` and `6 n³ [E : ℚ]² N M r R ≤ δ ≤ 1`, then every `u` in the adelic
+the different of `E`, `M ≠ 0` and `6 n³ [E : ℚ] N M r R ≤ δ ≤ 1`, then every `u` in the adelic
 unipotent radical of `a` is moved by a rational point `γ` of that radical into the box of the
 points within `δ` of `1` at every infinite place with finite part in the principal level `K(M)`.
 -/
@@ -341,7 +341,7 @@ theorem exists_mem_rationalPoints_mul_mem_levelBox {N : ℕ} (hN : N ≠ 0)
     (hYL : ∀ j, Y.col j ∈ V.lattice) {r R : ℝ} (hrR : r ≤ R)
     (hXr : ∀ j, V.vectorLength (X.col j) ≤ r) (hYR : ∀ j, V.vectorLength (Y.col j) ≤ R)
     {δ : ℝ} (hδ : δ ≤ 1)
-    (h_small : 6 * Fintype.card ι ^ 3 * finrank ℚ E ^ 2 * N * M * (r * R) ≤ δ)
+    (h_small : 6 * Fintype.card ι ^ 3 * finrank ℚ E * N * M * (r * R) ≤ δ)
     {a : Matrix ι ι 𝔸[E]}
     (ha_fst : a.map Prod.fst = (↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *
       X.map (algebraMap E (InfiniteAdeleRing E)))

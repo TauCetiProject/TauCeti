@@ -130,7 +130,9 @@ theorem finite_and_natCard_doubleCosetQuotient_standard_le_of_mem_differentIdeal
       0 z
     refine ⟨a, ha, fun w ↦ (hw w).trans_eq' ?_ |>.trans ?_⟩
     · rw [Pi.zero_apply, zero_sub, norm_neg, InfinitePlace.norm_embedding_eq]
-    · rw [map_natCast, Complex.norm_natCast, hd]
+    · have hf : (Fintype.card (InfinitePlace E) : ℝ) ≤ Fintype.card (InfinitePlace E) ^ 2 := by
+        exact_mod_cast Nat.le_self_pow two_ne_zero _
+      rw [map_natCast, Complex.norm_natCast, hd]
       push_cast
       nlinarith [hN₀]
 
